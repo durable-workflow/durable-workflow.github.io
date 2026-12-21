@@ -101,9 +101,10 @@ func syncFeed(ctx workflow.Context, feed Feed) (string, error) {
 }
 ```
 
-Geben Sie den Fehler von `workflow.ContinueAsNew` zurück. Das Go-SDK setzt mit
-demselben Workflow-Typ in derselben Queue fort und kann keinen Ziel-Build
-auswählen.
+Geben Sie den Fehler von `workflow.ContinueAsNew` zurück. Um Typ, Queue oder
+Build des nächsten Laufs zu ändern, geben Sie `workflow.ContinueAsNewWithOptions`
+mit einer `workflow.ContinueAsNewOptions{WorkflowType, TaskQueue, TargetBuild}`
+zurück. Leere Felder behalten Typ und Queue des aktuellen Laufs bei.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -224,7 +225,7 @@ Historie darauf erneut abzuspielen. Worker und Server müssen die Fähigkeit
 
 | SDK | Den promoteten Build adressieren |
 | --- | --- |
-| Go | Nicht verfügbar. |
+| Go | `return "", workflow.ContinueAsNewWithOptions(ctx, workflow.ContinueAsNewOptions{TargetBuild: workflow.ContinueAsNewTargetBuildPromoted}, feed)` |
 | PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
 | Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
@@ -260,22 +261,43 @@ ein früherer Schritt die spätere Gesamtsumme sieht. Lesen Sie sie nur an einer
 Stelle, an der sich die Entscheidung beim Replay nicht ändern kann, etwa
 einmal zu Beginn des Laufs.
 
-Das PHP-SDK ab 3.63.0 und das Python-SDK ab 2.56.0 zeichnen den gelesenen Wert
-stattdessen auf. Beide geben dieselben Werte für den aktuellen Task zurück,
-zeichnen sie als Seiteneffekt `durable-workflow.history-budget` in der Historie
-auf und geben bei jedem Replay den aufgezeichneten Wert zurück. Eine Schleife
-kann die Empfehlung in jeder Iteration prüfen und setzt beim Replay trotzdem an
-derselben Stelle fort. Jeder Aufruf zeichnet ein Ereignis auf, und ein Replay,
-das dort, wo ein gelesener Wert aufgezeichnet wurde, einen anderen Seiteneffekt
-findet, schlägt als nichtdeterministisch fehl.
+Das Go-SDK ab 1.20.0, das PHP-SDK ab 3.63.0 und das Python-SDK ab 2.56.0
+zeichnen den gelesenen Wert stattdessen auf. Jedes gibt dieselben Werte für den
+aktuellen Task zurück, zeichnet sie als Seiteneffekt
+`durable-workflow.history-budget` in der Historie auf und gibt bei jedem Replay
+den aufgezeichneten Wert zurück. Eine Schleife kann die Empfehlung in jeder
+Iteration prüfen und setzt beim Replay trotzdem an derselben Stelle fort. Jeder
+Aufruf zeichnet ein Ereignis auf, und ein Replay, das dort, wo ein gelesener
+Wert aufgezeichnet wurde, einen anderen Seiteneffekt findet, schlägt als
+nichtdeterministisch fehl.
 
 | SDK | Budget lesen | Fortsetzen, wenn |
 | --- | --- | --- |
+| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
 | PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
 | Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
 
-Die SDKs für Go und TypeScript stellen das Budget dem Workflow-Code nicht
-bereit.
+In Go:
+
+```go
+budget, err := workflow.GetHistoryBudget(ctx)
+if err != nil {
+	return "", err
+}
+if budget.ContinueAsNewRecommended {
+	return "", workflow.ContinueAsNew(ctx, feed)
+}
+```
+
+Das `workflow.HistoryBudget` enthält `EventCount`, `SizeBytes` und `FanOut`
+der Historie zu Beginn des Workflow-Tasks, ihren `Pressure`
+(`workflow.HistoryBudgetOK`, `workflow.HistoryBudgetApproaching` oder
+`workflow.HistoryBudgetContinueAsNew`), die zugrunde liegenden
+`PressureDimensions` und `ContinueAsNewRecommended`. Ein aufgezeichneter
+Seiteneffekt, der kein gelesener Budgetwert ist, lässt das Go-Replay mit
+`history_budget_record_mismatch` fehlschlagen.
+
+Das TypeScript-SDK stellt das Budget dem Workflow-Code nicht bereit.
 
 ## Nachrichtenströme und offene Kinder {#message-streams-and-children}
 

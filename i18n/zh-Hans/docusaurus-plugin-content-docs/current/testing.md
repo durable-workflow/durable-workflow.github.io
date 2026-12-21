@@ -207,7 +207,7 @@ dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.
 信号、更新、子工作流、Worker 会话、外部载荷存储和历史导出。
 
 在 Go 中，`workflowtest` 模块（`go.durable-workflow.com/sdk/workflowtest`
-v1.19.9）会为每个测试启动这样一个 Server。它在首次使用时下载并验证固定版本的 CLI 2.36.0
+v1.19.10）会为每个测试启动这样一个 Server。它在首次使用时下载并验证固定版本的 CLI 2.36.0
 （其 Server 为 Native Server 3.71.0），并为每个测试分配一个空闲的回环端口、各自的数据目录和一个新令牌：
 
 ```go
@@ -230,7 +230,8 @@ func TestChargeOrderOnServer(t *testing.T) {
 }
 ```
 
-`server.ExportHistory(ctx, workflowID, runID)` 返回该运行的历史导出，供 `worker.ReplayExport` 使用。参见
+`server.ExportHistory(ctx, workflowID, runID)` 返回该运行的历史导出，供 `worker.ReplayExport` 使用；
+`server.Restart(t)` 会在原地重启 Server，保留相同的地址和数据。参见
 Go SDK 指南中的[使用开发 Server 测试](./polyglot/go.md#testing)。
 
 ## 部署或回滚前进行重放 {#replay-before-deployment}

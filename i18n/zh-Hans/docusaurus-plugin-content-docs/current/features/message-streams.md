@@ -1,7 +1,7 @@
 ---
 sidebar_position: 18
 title: 消息流
-description: 在 Durable Workflow Server 上向工作流追加有序且去重的消息，并在 PHP、Python 和 Rust 工作流代码中分批接收它们，跨越 Worker 重启和 continue-as-new。
+description: 在 Durable Workflow Server 上向工作流追加有序且去重的消息，并在 Go、PHP、Python 和 Rust 工作流代码中分批接收它们，跨越 Worker 重启和 continue-as-new。
 tags:
   - message-streams
   - workflows
@@ -78,9 +78,63 @@ Worker 的下一次完成会推进游标，Server 会记录一个 `MessageCursor
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Go SDK 不提供消息流。Go 工作流以信号的形式接收重复输入；参见 Go SDK 指南中的
-[信号](../polyglot/go.md#signals)。Go 程序仍然可以通过向上述追加路由发送 HTTP 请求，
-向由 PHP、Python 或 Rust 工作流读取的流追加消息。
+```go
+package orders
+
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type OrderEvent struct {
+	SKU      string `json:"sku"`
+	Quantity int    `json:"quantity"`
+}
+
+type Received struct {
+	MessageID string `json:"message_id"`
+	Position  int64  `json:"position"`
+}
+
+var OrderEvents = dw.MessageStream[OrderEvent]("order-events")
+
+var OrderInbox = dw.Workflow[dw.Unit, []Received]("orders.message-inbox")
+
+func orderInbox(ctx workflow.Context, _ dw.Unit) ([]Received, error) {
+	// Waits for at least one message, then returns up to ten in position order.
+	messages, err := workflow.ReceiveMessages(ctx, OrderEvents, 10)
+	if err != nil {
+		return nil, err
+	}
+	received := make([]Received, 0, len(messages))
+	for _, message := range messages {
+		received = append(received, Received{MessageID: message.MessageID, Position: message.Position})
+	}
+	return received, nil
+}
+
+func appendEvent(ctx context.Context, sdk *client.Client) error {
+	handle, err := client.SelectWorkflow[[]Received](ctx, sdk, "order-1042")
+	if err != nil {
+		return err
+	}
+	appended, err := client.AppendMessage(ctx, handle, OrderEvents, "order-event:77", OrderEvent{SKU: "sku-1", Quantity: 2})
+	if err != nil {
+		return err
+	}
+	_ = appended.Position // appended.Duplicate is true for a repeated message ID
+	return nil
+}
+```
+
+`workflow.ReceiveMessage` 返回单条消息。每个 `workflow.Message`
+包含 `MessageID`、`Position` 和类型化的 `Input`。接收消息需要一个声明了
+`message_streams` 的 Server，以及一个没有负载 `Protector` 的 Worker；否则工作流任务会以
+`message_streams_unavailable` 失败。参见 Go SDK 指南中的
+[消息流](../polyglot/go.md#message-streams)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

@@ -86,20 +86,21 @@ import (
 	"go.durable-workflow.com/sdk/client"
 )
 
-func terminateOrder(ctx context.Context, c *client.Client) error {
+func stopOrder(ctx context.Context, c *client.Client) error {
 	handle, err := client.SelectWorkflow[any](ctx, c, "order-42")
 	if err != nil {
 		return err
 	}
-	_, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
+	_, err = handle.Cancel(ctx, client.CancelOptions{Reason: "Customer withdrew the order"})
+	// or: _, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
 	return err
 }
 ```
 
-Клієнт Go примусово завершує вибраний запуск і запитує скасування за
-допомогою `handle.RequestCancellation`, але не має негайного cancel. Для цього
-використовуйте маршрут `/cancel` або CLI `dw`. `client.SelectRun` прив'язує
-відомий ідентифікатор запуску, тож його команди адресують конкретний запуск.
+Handle у Go вибирає один запуск, тож `Cancel` і `Terminate` адресують
+конкретний запуск: `client.SelectWorkflow` визначає поточний запуск, а
+`client.SelectRun` прив'язує відомий ідентифікатор запуску. Кожен із них
+повертає квитанцію з `CommandID` команди.
 
 </TabItem>
 <TabItem value="php" label="PHP">

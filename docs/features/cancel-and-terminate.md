@@ -83,20 +83,20 @@ import (
 	"go.durable-workflow.com/sdk/client"
 )
 
-func terminateOrder(ctx context.Context, c *client.Client) error {
+func stopOrder(ctx context.Context, c *client.Client) error {
 	handle, err := client.SelectWorkflow[any](ctx, c, "order-42")
 	if err != nil {
 		return err
 	}
-	_, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
+	_, err = handle.Cancel(ctx, client.CancelOptions{Reason: "Customer withdrew the order"})
+	// or: _, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
 	return err
 }
 ```
 
-The Go client terminates a selected run and requests cancellation with
-`handle.RequestCancellation`, but has no immediate cancel. Use the
-`/cancel` route or the `dw` CLI for that. `client.SelectRun` binds a known run
-ID, so its commands are run-targeted.
+A Go handle selects one run, so `Cancel` and `Terminate` are run-targeted:
+`client.SelectWorkflow` resolves the current run, and `client.SelectRun` binds
+a known run ID. Each returns a receipt with the command's `CommandID`.
 
 </TabItem>
 <TabItem value="php" label="PHP">

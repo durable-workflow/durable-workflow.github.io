@@ -58,7 +58,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 
 | Модуль | Остання версія | Вміст |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.9` | Запускає ізольований сервер розробки для тестів. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.10` | Запускає ізольований сервер розробки для тестів. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Адаптує meter OpenTelemetry до `metrics.Recorder` і створює spans завдань і спроб. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
@@ -172,7 +172,7 @@ Durable-операції — це функції пакета `workflow`:
 | `workflow.CallActivity(ctx, ref, input)` | Планує віддалену activity й очікує її типізований результат. |
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Задає чергу, граничні строки, політику повторних спроб і політику скасування для цього виклику activity. |
 | `workflow.CallChildWorkflow(ctx, ref, input)` | Запускає дочірній workflow у черзі батьківського workflow й очікує його типізований результат. |
-| `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | Запускає дочірній workflow із політикою скасування. Див. [Скасування](#cancellation). |
+| `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | Запускає дочірній workflow з ідентифікатором workflow, task queue, політикою повторних спроб, тайм-аутами, а також політиками скасування та закриття батьківського workflow. Див. [Параметри дочірніх workflow](#child-options) і [Скасування](#cancellation). |
 | `workflow.CallServiceOperation(ctx, ref, input, options)` | Викликає сервісну операцію, зазвичай в іншому namespace, й очікує її типізований результат. Див. [Сервісні операції](#service-operations). |
 | `workflow.Sleep(ctx, duration)` | Очікує на durable timer. Тривалість — додатне ціле число секунд. |
 | `workflow.AwaitSignal(ctx, ref)` | Очікує наступні вхідні дані signal. |
@@ -181,7 +181,12 @@ Durable-операції — це функції пакета `workflow`:
 | `workflow.RandomInt64(ctx)`, `workflow.RandomUUID(ctx)` | Записує випадкове `int64` або UUID версії 4 у нижньому регістрі як side effect. |
 | `workflow.Patched(ctx, changeID)` | Відтворює записане рішення щодо патча. Поетапна активація потребує Native Server, який узгоджує протокол 1.24. |
 | `workflow.DeprecatePatch(ctx, changeID)` | Зберігає маркер версії в місці патча після видалення застарілої гілки. |
+| `workflow.GetVersion(ctx, changeID, minSupported, maxSupported)` | Повертає версію точки зміни: `maxSupported`, коли run уперше доходить до неї, записану версію під час replay і `workflow.DefaultVersion` для run, який пройшов її до появи маркера. Див. [Діапазони версій](../features/versioning.md#get-version). |
 | `workflow.ContinueAsNew(ctx, input)` | Закриває run і запускає новий run того самого workflow у тій самій черзі. |
+| `workflow.ContinueAsNewWithOptions(ctx, options, input)` | Продовжує як інший тип workflow, в іншій task queue або на просунутій збірці черги. Див. [Continue As New](../features/continue-as-new.md). |
+| `workflow.GetHistoryBudget(ctx)` | Записує бюджет історії Server для run як side effect, тож цикл може виконати continue-as-new, коли Server це рекомендує. Див. [Бюджет історії](../features/continue-as-new.md#history-budget). |
+| `workflow.UpsertMemo(ctx, entries)`, `workflow.UpsertSearchAttributes(ctx, updates...)` | Об’єднують записи з memo або search attributes run. Див. [Memo і search attributes](#memo-and-search-attributes). |
+| `workflow.ReceiveMessages(ctx, ref, maxItems)`, `workflow.ReceiveMessage(ctx, ref)` | Очікують наступні повідомлення у вхідному потоці повідомлень. Див. [Потоки повідомлень](#message-streams). |
 | `workflow.Parallel`, `workflow.All`, `workflow.Select` | Виконують групу durable-очікувань разом. Див. [Паралельні групи та futures](#parallel-groups) і [Вибір першого завершення](#selection). |
 | `workflow.AppendStream`, `workflow.CloseStream`, `workflow.FailStream` | Створюють елементи в іменованих вихідних потоках run. Див. [Потоки workflow](#workflow-streams). |
 | `ctx.Now()` | Повертає відтворений час workflow. |
@@ -256,6 +261,83 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
+### Параметри дочірніх workflow {#child-options}
+
+`workflow.ChildWorkflowOptions` задає ідентифікатор workflow, task queue,
+повторні спроби й тайм-аути дочірнього workflow, а також його політики
+скасування та закриття батьківського workflow:
+
+```go
+receipt, err := workflow.CallChildWorkflowWithOptions(ctx, ChargeOrder, order,
+	workflow.ChildWorkflowOptions{
+		WorkflowID:       "charge-" + order.ID,
+		TaskQueue:        "payments",
+		RetryPolicy:      &workflow.ChildWorkflowRetryPolicy{MaxAttempts: 3, Backoff: []time.Duration{10 * time.Second}},
+		ExecutionTimeout: time.Hour,
+		RunTimeout:       10 * time.Minute,
+		TimeoutCleanup:   time.Minute,
+	})
+```
+
+- `WorkflowID` замінює ідентифікатор, який призначає Server. Він потребує
+  Server, що оголошує `child_workflow_explicit_id`; інакше workflow task
+  завершується невдачею з `child_workflow_explicit_id_unavailable` ще до
+  будь-якого надсилання. Якщо ідентифікатор утримує інший workflow у namespace,
+  відкритий чи закритий, Server відхиляє завершення з
+  `child_workflow_id_unavailable`, а повторений task натрапляє на той самий
+  конфлікт, тож використовуйте ідентифікатори, унікальні для виклику.
+- `TaskQueue` запускає дочірній workflow в іншій черзі. Порожнє значення
+  використовує чергу батьківського workflow.
+- `RetryPolicy` запускає новий run дочірнього workflow після невдалого run, до
+  `MaxAttempts` run, очікуючи між run тривалості з `Backoff`. Батьківський
+  workflow бачить лише результат останнього run.
+- `ExecutionTimeout` обмежує дочірній workflow на всіх повторних спробах і run
+  після continue-as-new, а `RunTimeout` обмежує кожен run. Дочірній workflow,
+  що перевищив тайм-аут, завершує виклик батьківського невдачею з
+  `*dw.ChildWorkflowError`.
+- `TimeoutCleanup` резервує час на очищення перед жорстким тайм-аутом
+  дочірнього workflow, так само як `client.StartOptions.TimeoutCleanup` для
+  запуску. Він потребує тайм-ауту й Server, що оголошує `timeout_cleanup`;
+  інакше workflow task завершується невдачею з `timeout_cleanup_unavailable`.
+
+Ці параметри застосовуються й до `workflow.PrepareChildWorkflowWithOptions`, а
+отже й до дочірніх workflow у `workflow.Parallel`, `workflow.All` і
+`workflow.Select`. Див.
+[Дочірні workflow](../features/child-workflows.md#child-options).
+
+### Memo і search attributes {#memo-and-search-attributes}
+
+Код workflow змінює memo свого run через `workflow.UpsertMemo`, а його search
+attributes — через `workflow.UpsertSearchAttributes`:
+
+```go
+if err := workflow.UpsertMemo(ctx, map[string]any{"stage": "shipped", "draft": nil}); err != nil {
+	return "", err
+}
+if err := workflow.UpsertSearchAttributes(ctx,
+	workflow.SearchAttributeKeyword("Stage", "shipped"),
+	workflow.SearchAttributeDatetime("ShippedAt", ctx.Now()),
+	workflow.RemoveSearchAttribute("Attempts"),
+); err != nil {
+	return "", err
+}
+```
+
+Кожен upsert об’єднується з тим, що run уже має. Значення memo `nil` і
+`workflow.RemoveSearchAttribute` видаляють ключ. Кожен search attribute
+називає свій тип своїм конструктором: `SearchAttributeString`,
+`SearchAttributeKeyword`, `SearchAttributeKeywordList`, `SearchAttributeInt`,
+`SearchAttributeFloat`, `SearchAttributeBool` або `SearchAttributeDatetime`.
+Upsert не очікує: він входить до завершення workflow task і записується як
+`MemoUpserted` або `SearchAttributesUpserted`. Replay порівнює кожен upsert із
+записаним і завершується невдачею з `memo_update_mismatch`,
+`search_attribute_value_mismatch` або `search_attribute_type_mismatch`, коли
+вони відрізняються. Worker реєструє `memo_upserts` і `typed_search_attributes`
+там, де Server їх оголошує (Native 3.71.0); без них upsert завершує workflow
+task невдачею. Релізи до v1.20.0 не можуть відтворити історію з цими подіями.
+Див. [Memo](../features/memo.md) і
+[Search attributes](../features/search-attributes.md).
+
 ## Паралельні групи та futures {#parallel-groups}
 
 `workflow.Parallel` виконує гілки в авторському порядку до їхніх
@@ -282,7 +364,8 @@ results, err := workflow.Parallel(ctx,
 зовнішньої групи, а її результати повертаються гілці, що її викликала.
 Повторні спроби activity залишаються всередині групи. Перший записаний
 остаточний збій activity або дочірнього workflow, `*dw.ActivityError` чи
-`*dw.ChildWorkflowError`, повертається одразу, не відновлюючи інші гілки.
+`*dw.ChildWorkflowError`, повертається одразу, не відновлюючи інші гілки,
+якщо група не називає іншої [політики невдач](#parallel-failure-policies).
 
 `*workflow.Future[T]` — це durable-операція, підготовлена в поточному
 виконанні workflow:
@@ -328,6 +411,40 @@ activities, дочірніх workflows або timers; update виконуєть�
 або timers отримує [кооперативне скасування](#cancellation), вона повертає
 `*workflow.CancellationError`. Група очікувань умов або група з дочірнім
 workflow не може отримати скасування.
+
+### Політики невдач {#parallel-failure-policies}
+
+`workflow.ParallelWithOptions` і `workflow.AllWithOptions` приймають
+`workflow.ParallelOptions` з `FailurePolicy`, а `workflow.ParallelSettled` і
+`workflow.AllSettled` очікують на кожного учасника:
+
+```go
+_, err := workflow.ParallelWithOptions(ctx,
+	workflow.ParallelOptions{FailurePolicy: workflow.ParallelCancelRemaining},
+	reserveStock, chargeCard, holdTimer)
+
+outcomes, err := workflow.ParallelSettled(ctx, quoteUPS, quoteDHL, quoteFedEx)
+for _, outcome := range outcomes {
+	if outcome.Err == nil {
+		best = min(best, outcome.Value)
+	}
+}
+```
+
+| Політика | Коли учасник зазнає невдачі |
+| --- | --- |
+| Немає або `workflow.ParallelPropagate` | Група одразу повертає першу записану невдачу. Інші учасники продовжують виконуватися. |
+| `workflow.ParallelCancelRemaining` | Server скасовує відкриті activities і timers групи, після чого група повертає першу невдачу. Згруповані дочірні workflows не приймають політики скасування, тож продовжують виконуватися. |
+| `workflow.ParallelSettle` | Група очікує, доки кожен учасник не матиме результату, і повертає результат або помилку кожного учасника як `workflow.ParallelOutcome`. |
+
+Явна політика записується разом із групою, і replay її перевіряє, тож
+`ParallelPropagate` записується там, де група без політики не записується.
+Worker реєструє кожну політику, яку Server оголошує в
+`parallel_group_policies`; політика, яку worker не зареєстрував, завершує
+workflow task невдачею з `parallel_group_policy_unavailable` ще до будь-якого
+надсилання. Вкладений виклик `workflow.Parallel` бере політику найзовнішньої
+групи й не може назвати власну, а групи очікувань умов не приймають жодної.
+Див. [Вибір політики невдач](../features/concurrency.md#failure-policy).
 
 ## Вибір першого завершення {#selection}
 
@@ -447,6 +564,13 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   heartbeat, наприклад поза callback activity, і
   `worker.ErrActivityHeartbeatTooLarge`, коли прогрес перевищує оголошений
   ліміт payload.
+- **Відновлення з останнього heartbeat.** `worker.LastActivityHeartbeat(ctx)`
+  повертає `*worker.ActivityHeartbeatCheckpoint` з `Details` і `RecordedAt`
+  останнього heartbeat із деталями, який записала попередня спроба, або nil
+  для першої спроби. Worker оголошує `activity_heartbeat_resume` там, де Server
+  його оголошує. Деінде, наприклад у local activity, виклик повертає
+  `worker.ErrActivityHeartbeatResumeUnavailable`. Див.
+  [Відновлення з останнього heartbeat](../features/heartbeats.md#acknowledged-checkpoint).
 - **Скасування і крайні строки.** Контекст activity завершується, коли
   спроба зупиняється. `context.Cause(ctx)` повідомляє причину:
   `worker.ErrActivityCancelled`, коли Server скасовує спробу,
@@ -812,6 +936,12 @@ if handle.StartOutcome == client.StartOutcomeReturnedExistingActive {
   [фільтр списку](#list-workflows) може його знайти. Server відхиляє недійсні
   значення з `validation_failed`. Див.
   [Search attributes](../features/search-attributes.md).
+- `TimeoutCleanup` резервує останню частину тайм-ауту, щоб workflow виконав
+  очищення, у цілих секундах від 1 до 86 400, і має бути коротшим за кожен
+  заданий тайм-аут. Server потребує тайм-ауту виконання або run, з якого його
+  резервувати. Без Server, що оголошує `timeout_cleanup`, запуск повертає
+  `*client.Error`, у якого `Code` дорівнює `timeout_cleanup_unavailable`. Див.
+  [Очищення за дедлайном](../features/timeouts.md#timeout-cleanup).
 
 `Handle.StartOutcome` дорівнює `client.StartOutcomeStartedNew` для нового run
 або `client.StartOutcomeReturnedExistingActive` для відкритого run, який
@@ -856,6 +986,8 @@ if description.Status == dw.RunStatusWaiting {
 (`ClosedReasonCompleted`, `ClosedReasonContinued`, `ClosedReasonFailed`,
 `ClosedReasonTimedOut`, `ClosedReasonCancelled`, `ClosedReasonTerminated`).
 Новіший Server може повідомити значення, якого цей реліз не називає.
+`description.Memo()` і `description.SearchAttributes()` повертають поточні memo
+і search attributes run, зокрема upsert-и з коду workflow.
 
 ### Список workflows {#list-workflows}
 
@@ -922,6 +1054,29 @@ workers черги; інакше `Code` відмови дорівнює
 | `run_not_failed` | Run не завершився збоєм. |
 | `service_redrive_history_not_qualified` | Run застосував signal або update чи завершив дочірній workflow, перш ніж зазнав збою. |
 | `unrecorded_failure_boundary` | Run зазнав збою на worker, старішому за 1.5.0, який не записав крок зі збоєм. |
+
+### Repair run {#repair}
+
+`handle.Repair` просить Server відновити вибраний відкритий run, коли його
+поступ залежить від task, який відсутній, прострочений, утримується
+простроченим lease або заблокований на replay. Використовуйте його після
+розгортання виправленого worker для run, чий workflow task не пройшов replay:
+
+```go
+receipt, err := handle.Repair(ctx)
+if err != nil {
+	return err
+}
+if receipt.Outcome == client.RepairNotNeeded {
+	// The run already had the task it needed.
+}
+```
+
+Квитанція містить `CommandID` і `Outcome` зі значенням
+`client.RepairDispatched` або `client.RepairNotNeeded`. Уже закритий run
+відхиляється з `*client.Error`, у якого `Code` дорівнює `run_not_active`, а
+run, що вже не є поточним, — з `historical_run_command_rejected`. Див.
+[Repair](../failures-and-recovery.md#repair).
 
 ### Розклади {#schedules}
 
@@ -1390,17 +1545,27 @@ workflow. Зі старішим Server відкриття області пов�
 новіші запускають Native 3.58.0, тож виконують області. Поведінку, спільну для всіх SDK, описано в розділі
 [області скасування](/docs/polyglot/cancellation#cancellation-scopes).
 
-Щоб зупинити run негайно й без очищення, примусово завершіть його
-(termination):
+Щоб зупинити run негайно й без очищення, скасуйте його (cancel) або примусово
+завершіть (termination):
 
 ```go
-receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
+receipt, err := handle.Cancel(ctx, client.CancelOptions{Reason: "customer withdrew the order"})
+// or: receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
 ```
 
-Run закривається зі статусом `terminated`, а `receipt.CommandID` ідентифікує
-команду сервера. Причина необов’язкова, до 1000 символів. Уже закритий run
-відхиляється з `*client.Error`, у якого `Code` дорівнює `run_not_active`, а run,
-що вже не є поточним, — з `historical_run_command_rejected`.
+`Cancel` закриває run зі статусом `cancelled`, а `Terminate` — зі статусом
+`terminated`. Жоден із них не виконує код очищення workflow.
+`receipt.CommandID` ідентифікує команду сервера. Причина необов’язкова, до 1000
+символів. Уже закритий run відхиляється з `*client.Error`, у якого `Code`
+дорівнює `run_not_active`, а run, що вже не є поточним, — з
+`historical_run_command_rejected`. Див.
+[Скасування та примусове завершення](../features/cancel-and-terminate.md).
+
+Коли run, запущений із `client.StartOptions.TimeoutCleanup`, досягає свого
+робочого дедлайну, його очікування повертає `*workflow.CancellationError`, чий
+`Cause` — `workflow.CancellationTimeout`; інші скасування повідомляють
+`workflow.CancellationRequested`. Див.
+[Очищення за дедлайном](../features/timeouts.md#timeout-cleanup).
 
 ## Потоки workflow {#workflow-streams}
 
@@ -1462,6 +1627,37 @@ long-poll до 60 секунд у пошуку нових. Скасування 
 стабільні ключі ідемпотентності, щоб повторне додавання зберігало їхні перші
 зміщення. `PayloadReference` елемента — це зовнішнє посилання, яке SDK
 передає далі, не відкриваючи.
+
+## Потоки повідомлень {#message-streams}
+
+Потік повідомлень — це впорядкована вхідна скринька екземпляра workflow.
+Виробники додають повідомлення через `client.AppendMessage`, а код workflow
+отримує їх через `workflow.ReceiveMessages` або `workflow.ReceiveMessage`.
+Типізоване посилання `dw.MessageStream` називає потік і його тип вхідних даних
+для обох сторін:
+
+```go
+var OrderEvents = dw.MessageStream[OrderEvent]("order-events")
+
+// Producer: the message ID is the producer's key for the message.
+appended, err := client.AppendMessage(ctx, handle, OrderEvents, "order-event:77", OrderEvent{SKU: "sku-1"})
+
+// Workflow code: wait for the first message, then take up to 10.
+messages, err := workflow.ReceiveMessages(ctx, OrderEvents, 10)
+```
+
+Кожне `workflow.Message` містить `StreamName`, `MessageID`, `Position` і
+типізований `Input`. Отримання очікує, доки в потоці не з’явиться
+повідомлення, якого workflow ще не отримав, а потім повертає до розміру
+пакета, від 1 до 100, у порядку позицій. `client.MessageAppend` містить
+`RunID`, `Position`, `CursorPosition` і прапорець `Duplicate` для повтореного
+ідентифікатора повідомлення з тими самими вхідними даними. Continue-as-new
+зберігає позицію кожного потоку й повідомлення, яких run не отримав. Для
+отримання потрібен Server, що оголошує `message_streams` (Native 3.71.0 і
+новіші); без цього, або на worker із payload-`Protector`, отримання завершує
+workflow task невдачею з `message_streams_unavailable`. Клієнт із `Protector`
+відхиляє додавання, бо Server передає вхідні дані повідомлень коду workflow
+незахищеними. Див. [Потоки повідомлень](../features/message-streams.md).
 
 ## Компенсація saga {#saga-compensation}
 
@@ -1859,7 +2055,7 @@ timers. Фейк локальної activity виконується один р�
 
 ## Тестування із сервером розробки {#testing}
 
-Модуль `workflowtest` (`v1.19.9`) запускає для кожного тесту ізольований
+Модуль `workflowtest` (`v1.19.10`) запускає для кожного тесту ізольований
 сервер розробки `dw` з вільним loopback-портом, власними даними SQLite
 і новим токеном. Під час першого використання він завантажує й перевіряє
 зафіксований CLI 2.36.0, сервер якого містить Native Server 3.71.0:
@@ -1870,7 +2066,9 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 ```
 
 `server.ExportHistory(ctx, workflowID, runID)` зберігає run як експорт історії
-для `worker.ReplayExport`.
+для `worker.ReplayExport`. `server.Restart(t)` зупиняє сервер і знову запускає
+його на місці, з тією самою адресою й даними, тож тест може перевірити, що run
+переживає перезапуск Server.
 
 ## Перевірка коду workflow через workflowcheck {#workflowcheck}
 
@@ -1916,7 +2114,7 @@ Go SDK дотримується семантичного версіонуван�
 
 ## Ще не підтримується {#not-yet-supported}
 
-Версія 1.19.0 не надає:
+Версія 1.20.0 не надає:
 
 - вибору першого завершення понад два futures або для пар, інших, ніж
   перелічені для `workflow.Select`
@@ -1924,10 +2122,8 @@ Go SDK дотримується семантичного версіонуван�
   що має обробники update
 - доставки скасування до групи з дочірнім workflow або до вибору з
   учасником-дочірнім workflow чи signal
-- upsert memo чи search attributes з коду workflow, читання memo run або
-  реєстрації search attributes; див. [Memo](../features/memo.md) і
+- реєстрації search attributes; див.
   [Search attributes](../features/search-attributes.md)
-- [потоків повідомлень](../features/message-streams.md)
 
 Кожна можливість з'являється в цьому посібнику, щойно стає доступною
 в основній гілці SDK.

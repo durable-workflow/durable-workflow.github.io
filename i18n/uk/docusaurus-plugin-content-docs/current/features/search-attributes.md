@@ -97,13 +97,31 @@ import (
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
 type Order struct {
 	ID string
 }
 
-var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+var (
+	ProcessOrder = dw.Workflow[Order, string]("orders.process")
+	Charge       = dw.Activity[Order, string]("orders.charge")
+)
+
+func processOrder(ctx workflow.Context, order Order) (string, error) {
+	if err := workflow.UpsertSearchAttributes(ctx, workflow.SearchAttributeKeyword("OrderStatus", "charging")); err != nil {
+		return "", err
+	}
+	receipt, err := workflow.CallActivity(ctx, Charge, order)
+	if err != nil {
+		return "", err
+	}
+	if err := workflow.UpsertSearchAttributes(ctx, workflow.SearchAttributeKeyword("OrderStatus", "charged")); err != nil {
+		return "", err
+	}
+	return receipt, nil
+}
 
 func StartOrder(ctx context.Context, sdk *client.Client) error {
 	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
@@ -128,10 +146,14 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 
 Клієнт Go задає search attributes під час запуску за допомогою
 `client.StartOptions.SearchAttributes` і фільтрує за ними списки workflow за
-допомогою `ListOptions.Query`. Go SDK не виконує upsert search attributes з
-коду workflow і не реєструє їх. Щоб зареєструвати `OrderStatus`,
-використовуйте клієнт іншого SDK, CLI або HTTP API. Див.
-[Параметри запуску](../polyglot/go.md#start-options) у посібнику з Go SDK.
+допомогою `ListOptions.Query`. У коді workflow `workflow.UpsertSearchAttributes`
+приймає типізовані конструктори, як-от `workflow.SearchAttributeKeyword` і
+`workflow.SearchAttributeDatetime`, а `workflow.RemoveSearchAttribute` видаляє
+ключ. `description.SearchAttributes()` повертає поточні атрибути запуску. Go SDK
+не реєструє search attributes; щоб зареєструвати `OrderStatus`, використовуйте
+клієнт іншого SDK, CLI або HTTP API. Див.
+[Memo і search attributes](../polyglot/go.md#memo-and-search-attributes) у
+посібнику з Go SDK.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -296,7 +318,7 @@ TypeScript SDK.
 | --- | --- | --- | --- | --- | --- |
 | Реєстрація, перелік і видалення визначень | Ні | Так | Так | Ні | Ні |
 | Задавання під час запуску | Так | Так | Так | Так | Так |
-| Upsert з коду workflow | Ні | Так | Так | Так | Так |
+| Upsert з коду workflow | Так | Так | Так | Так | Так |
 | Фільтрування списків workflow | Так | Так | Так | Так | Так |
 
 ## Обмеження та відмови {#limits-and-refusals}

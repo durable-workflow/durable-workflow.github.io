@@ -85,8 +85,9 @@ func syncFeed(ctx workflow.Context, feed Feed) (string, error) {
 }
 ```
 
-返回 `workflow.ContinueAsNew` 给出的错误。Go SDK 在同一个队列上继续同一个
-工作流类型，并且无法选择目标构建。
+返回 `workflow.ContinueAsNew` 给出的错误。如需更改下一次运行的类型、队列或构建，
+请返回带有 `workflow.ContinueAsNewOptions{WorkflowType, TaskQueue, TargetBuild}` 的
+`workflow.ContinueAsNewWithOptions`。留空的字段会沿用当前运行的类型和队列。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -202,7 +203,7 @@ Worker 和 Server 必须在 Worker 协议 1.21 上协商
 
 | SDK | 以已提升的构建为目标 |
 | --- | --- |
-| Go | 不可用。 |
+| Go | `return "", workflow.ContinueAsNewWithOptions(ctx, workflow.ContinueAsNewOptions{TargetBuild: workflow.ContinueAsNewTargetBuildPromoted}, feed)` |
 | PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
 | Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
@@ -230,18 +231,37 @@ Rust SDK 还会把 Server 针对当前工作流任务给出的数据暴露出来
 因此在重放时，较早的步骤会看到后来的总量。请只在决策不会因重放而改变的位置
 读取它们，例如在运行开始时读取一次。
 
-PHP SDK 自 3.63.0 起和 Python SDK 自 2.56.0 起改为记录读取到的值。
-二者都返回当前任务的相同数据，把它们作为 `durable-workflow.history-budget`
+Go SDK 自 1.20.0 起、PHP SDK 自 3.63.0 起和 Python SDK 自 2.56.0 起改为记录读取到的值。
+它们都返回当前任务的相同数据，把它们作为 `durable-workflow.history-budget`
 副作用记录到历史中，并在每次重放时返回记录的值。循环可以在每次迭代时检查
 该建议，并在重放时仍然在同一位置继续为新运行。每次调用会记录一个事件；
 如果重放时在记录读取值的位置发现了不同的副作用，则会以非确定性错误失败。
 
 | SDK | 读取预算 | 何时继续 |
 | --- | --- | --- |
+| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
 | PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
 | Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
 
-Go 和 TypeScript SDK 不会把预算暴露给工作流代码。
+在 Go 中：
+
+```go
+budget, err := workflow.GetHistoryBudget(ctx)
+if err != nil {
+	return "", err
+}
+if budget.ContinueAsNewRecommended {
+	return "", workflow.ContinueAsNew(ctx, feed)
+}
+```
+
+`workflow.HistoryBudget` 包含工作流任务开始时历史的 `EventCount`、`SizeBytes` 和 `FanOut`，
+其 `Pressure`（`workflow.HistoryBudgetOK`、`workflow.HistoryBudgetApproaching` 或
+`workflow.HistoryBudgetContinueAsNew`）、导致该压力的 `PressureDimensions`，以及
+`ContinueAsNewRecommended`。如果记录的副作用不是一次读取，Go 重放会以
+`history_budget_record_mismatch` 失败。
+
+TypeScript SDK 不会把预算暴露给工作流代码。
 
 ## 消息流与未关闭的子工作流 {#message-streams-and-children}
 

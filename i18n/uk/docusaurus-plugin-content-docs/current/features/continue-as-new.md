@@ -93,8 +93,10 @@ func syncFeed(ctx workflow.Context, feed Feed) (string, error) {
 }
 ```
 
-Повертайте помилку з `workflow.ContinueAsNew`. Go SDK продовжує той самий тип
-workflow у тій самій черзі й не може вибрати цільову збірку.
+Повертайте помилку з `workflow.ContinueAsNew`. Щоб змінити тип, чергу або
+збірку наступного запуску, повертайте `workflow.ContinueAsNewWithOptions` з
+`workflow.ContinueAsNewOptions{WorkflowType, TaskQueue, TargetBuild}`. Порожні
+поля зберігають тип і чергу поточного запуску.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -214,7 +216,7 @@ export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string =
 
 | SDK | Перехід на просунуту збірку |
 | --- | --- |
-| Go | Недоступно. |
+| Go | `return "", workflow.ContinueAsNewWithOptions(ctx, workflow.ContinueAsNewOptions{TargetBuild: workflow.ContinueAsNewTargetBuildPromoted}, feed)` |
 | PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
 | Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
@@ -247,21 +249,42 @@ Rust SDK також надає показники Server для поточног
 точці, де рішення не може змінитися під час replay, наприклад один раз на
 початку запуску.
 
-PHP SDK, починаючи з 3.63.0, і Python SDK, починаючи з 2.56.0, натомість
-записують зчитане значення. Кожен із них повертає ті самі показники для
-поточного task, записує їх в історію як side effect
-`durable-workflow.history-budget` і під час кожного replay повертає записане
-значення. Цикл може перевіряти рекомендацію на кожній ітерації й однаково
-продовжити в тій самій точці під час replay. Кожен виклик записує одну подію,
-а replay, який знаходить інший side effect там, де було записано зчитане
-значення, завершується помилкою недетермінованості.
+Go SDK, починаючи з 1.20.0, PHP SDK, починаючи з 3.63.0, і Python SDK,
+починаючи з 2.56.0, натомість записують зчитане значення. Кожен із них
+повертає ті самі показники для поточного task, записує їх в історію як side
+effect `durable-workflow.history-budget` і під час кожного replay повертає
+записане значення. Цикл може перевіряти рекомендацію на кожній ітерації й
+однаково продовжити в тій самій точці під час replay. Кожен виклик записує
+одну подію, а replay, який знаходить інший side effect там, де було записано
+зчитане значення, завершується помилкою недетермінованості.
 
 | SDK | Як прочитати бюджет | Коли продовжувати |
 | --- | --- | --- |
+| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
 | PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
 | Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
 
-Go і TypeScript SDK не надають бюджет коду workflow.
+У Go:
+
+```go
+budget, err := workflow.GetHistoryBudget(ctx)
+if err != nil {
+	return "", err
+}
+if budget.ContinueAsNewRecommended {
+	return "", workflow.ContinueAsNew(ctx, feed)
+}
+```
+
+`workflow.HistoryBudget` містить `EventCount`, `SizeBytes` і `FanOut`
+історії на момент початку workflow task, її `Pressure`
+(`workflow.HistoryBudgetOK`, `workflow.HistoryBudgetApproaching` або
+`workflow.HistoryBudgetContinueAsNew`), `PressureDimensions`, що за ним стоять,
+і `ContinueAsNewRecommended`. Записаний side effect, який не є зчитаним
+значенням бюджету, завершує replay у Go невдачею з
+`history_budget_record_mismatch`.
+
+TypeScript SDK не надає бюджет коду workflow.
 
 ## Потоки повідомлень і відкриті дочірні workflow {#message-streams-and-children}
 

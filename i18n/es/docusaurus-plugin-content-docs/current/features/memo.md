@@ -77,34 +77,63 @@ package orders
 
 import (
 	"context"
+	"fmt"
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
 type Order struct {
 	ID string
 }
 
-var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+var (
+	ProcessOrder = dw.Workflow[Order, string]("orders.process")
+	Charge       = dw.Activity[Order, string]("orders.charge")
+)
+
+func processOrder(ctx workflow.Context, order Order) (string, error) {
+	lines := []map[string]any{{"sku": "sku-1", "quantity": 2}}
+	if err := workflow.UpsertMemo(ctx, map[string]any{"stage": "charging", "lines": lines}); err != nil {
+		return "", err
+	}
+	receipt, err := workflow.CallActivity(ctx, Charge, order)
+	if err != nil {
+		return "", err
+	}
+	// A nil value removes the key; other keys stay as they are.
+	if err := workflow.UpsertMemo(ctx, map[string]any{"stage": "charged", "lines": nil}); err != nil {
+		return "", err
+	}
+	return receipt, nil
+}
 
 func StartOrder(ctx context.Context, sdk *client.Client) error {
-	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+	handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
 		WorkflowID: "order-1042",
 		TaskQueue:  "orders",
 		Memo:       map[string]any{"source": "checkout"},
 	}, Order{ID: "1042"})
-	return err
+	if err != nil {
+		return err
+	}
+	description, err := handle.Describe(ctx)
+	if err != nil {
+		return err
+	}
+	fmt.Println(description.Memo())
+	return nil
 }
 ```
 
 `client.StartOptions.Memo` fija el memo al iniciar, y una programación creada
 con `client.ScheduleOptions.Memo` copia su memo en cada ejecución que inicia.
-El SDK de Go no hace upsert de un memo desde el código de workflow, y su
-descripción de workflow no incluye el memo. Léelo con otro SDK, la
-[CLI](../polyglot/cli-reference.md) o la API HTTP. Consulta
-[Opciones de inicio](../polyglot/go.md#start-options) en la guía del SDK de
-Go.
+`workflow.UpsertMemo` se une a la finalización de la tarea de workflow, y el
+replay falla con `memo_update_mismatch` cuando el código hace upsert de un memo
+distinto. `description.Memo()` devuelve el memo fusionado. Consulta
+[Memo y atributos de búsqueda](../polyglot/go.md#memo-and-search-attributes)
+en la guía del SDK de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -254,8 +283,8 @@ en la guía del SDK de TypeScript.
 | Operación | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | Fijar al iniciar | Sí | Sí | Sí | Sí | Sí |
-| Upsert desde el código de workflow | No | Sí | Sí | Sí | Sí |
-| Leer de la descripción | No | `memo` | `memo` | Campos sin procesar | Campos sin procesar |
+| Upsert desde el código de workflow | Sí | Sí | Sí | Sí | Sí |
+| Leer de la descripción | `Memo()` | `memo` | `memo` | Campos sin procesar | Campos sin procesar |
 
 ## Memo y atributos de búsqueda {#memo-vs-search-attributes}
 

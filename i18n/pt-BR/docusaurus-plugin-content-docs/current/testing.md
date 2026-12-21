@@ -242,7 +242,7 @@ atualizações, workflows filhos, sessões de worker, armazenamento externo de
 payloads e exportação de histórico.
 
 Em Go, o módulo `workflowtest` (`go.durable-workflow.com/sdk/workflowtest`
-v1.19.9) inicia esse Server para cada teste. Ele baixa e verifica a CLI
+v1.19.10) inicia esse Server para cada teste. Ele baixa e verifica a CLI
 2.36.0 fixada no primeiro uso, cujo Server é o Native Server 3.71.0, e dá a
 cada teste uma porta de loopback livre, seu próprio diretório de dados e um
 token novo:
@@ -268,7 +268,8 @@ func TestChargeOrderOnServer(t *testing.T) {
 ```
 
 `server.ExportHistory(ctx, workflowID, runID)` devolve a exportação de
-histórico da execução para `worker.ReplayExport`. Consulte
+histórico da execução para `worker.ReplayExport`, e `server.Restart(t)`
+reinicia o Server no lugar, com o mesmo endereço e os mesmos dados. Consulte
 [Teste com um servidor de desenvolvimento](./polyglot/go.md#testing) no guia
 do SDK de Go.
 

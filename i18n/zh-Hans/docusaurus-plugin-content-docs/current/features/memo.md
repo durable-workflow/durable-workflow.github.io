@@ -66,31 +66,61 @@ package orders
 
 import (
 	"context"
+	"fmt"
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
 type Order struct {
 	ID string
 }
 
-var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+var (
+	ProcessOrder = dw.Workflow[Order, string]("orders.process")
+	Charge       = dw.Activity[Order, string]("orders.charge")
+)
+
+func processOrder(ctx workflow.Context, order Order) (string, error) {
+	lines := []map[string]any{{"sku": "sku-1", "quantity": 2}}
+	if err := workflow.UpsertMemo(ctx, map[string]any{"stage": "charging", "lines": lines}); err != nil {
+		return "", err
+	}
+	receipt, err := workflow.CallActivity(ctx, Charge, order)
+	if err != nil {
+		return "", err
+	}
+	// A nil value removes the key; other keys stay as they are.
+	if err := workflow.UpsertMemo(ctx, map[string]any{"stage": "charged", "lines": nil}); err != nil {
+		return "", err
+	}
+	return receipt, nil
+}
 
 func StartOrder(ctx context.Context, sdk *client.Client) error {
-	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+	handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
 		WorkflowID: "order-1042",
 		TaskQueue:  "orders",
 		Memo:       map[string]any{"source": "checkout"},
 	}, Order{ID: "1042"})
-	return err
+	if err != nil {
+		return err
+	}
+	description, err := handle.Describe(ctx)
+	if err != nil {
+		return err
+	}
+	fmt.Println(description.Memo())
+	return nil
 }
 ```
 
 `client.StartOptions.Memo` 在启动时设置 memo，使用 `client.ScheduleOptions.Memo`
-创建的计划会把其 memo 复制到它启动的每次运行。Go SDK 不会从工作流代码中 upsert memo，
-它的工作流描述也不包含 memo。请使用其他 SDK、[CLI](../polyglot/cli-reference.md)
-或 HTTP API 读取它。参见 Go SDK 指南中的[启动选项](../polyglot/go.md#start-options)。
+创建的计划会把其 memo 复制到它启动的每次运行。
+`workflow.UpsertMemo` 会随工作流任务的完成一起提交；如果代码 upsert 了不同的 memo，
+重放会以 `memo_update_mismatch` 失败。`description.Memo()` 返回合并后的 memo。
+参见 Go SDK 指南中的[Memo 与搜索属性](../polyglot/go.md#memo-and-search-attributes)。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -234,8 +264,8 @@ console.log((await handle.describe()).raw['memo']);
 | 操作 | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | 在启动时设置 | 是 | 是 | 是 | 是 | 是 |
-| 从工作流代码中 upsert | 否 | 是 | 是 | 是 | 是 |
-| 从描述中读取 | 否 | `memo` | `memo` | 原始字段 | 原始字段 |
+| 从工作流代码中 upsert | 是 | 是 | 是 | 是 | 是 |
+| 从描述中读取 | `Memo()` | `memo` | `memo` | 原始字段 | 原始字段 |
 
 ## Memo 与搜索属性 {#memo-vs-search-attributes}
 

@@ -47,7 +47,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 | 模块 | 最新版本 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.9` | 为测试启动隔离的开发服务器。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.10` | 为测试启动隔离的开发服务器。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | 为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`，并创建任务和尝试 span。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
@@ -137,7 +137,7 @@ type Note struct {
 | `workflow.CallActivity(ctx, ref, input)` | 调度一个远程活动并等待其类型化结果。 |
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | 为本次活动调用设置队列、期限、重试策略和取消策略。 |
 | `workflow.CallChildWorkflow(ctx, ref, input)` | 在父工作流所在的队列上启动子工作流，并等待其类型化结果。 |
-| `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | 使用取消策略启动子工作流。请参阅[取消](#cancellation)。 |
+| `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | 使用工作流 ID、任务队列、重试策略、超时以及取消策略和父工作流关闭策略启动子工作流。请参阅[子工作流选项](#child-options)和[取消](#cancellation)。 |
 | `workflow.CallServiceOperation(ctx, ref, input, options)` | 调用一个服务操作（通常位于另一个命名空间），并等待其类型化结果。请参阅[服务操作](#service-operations)。 |
 | `workflow.Sleep(ctx, duration)` | 在持久定时器上等待。时长必须是正整数秒。 |
 | `workflow.AwaitSignal(ctx, ref)` | 等待某个信号的下一个输入。 |
@@ -146,7 +146,12 @@ type Note struct {
 | `workflow.RandomInt64(ctx)`, `workflow.RandomUUID(ctx)` | 以副作用形式记录一个随机 `int64` 或一个小写的第 4 版 UUID。 |
 | `workflow.Patched(ctx, changeID)` | 重放已记录的补丁决策。分阶段激活需要能够协商协议 1.24 的 Native Server。 |
 | `workflow.DeprecatePatch(ctx, changeID)` | 移除旧分支后，在补丁位置保留版本标记。 |
+| `workflow.GetVersion(ctx, changeID, minSupported, maxSupported)` | 返回某个变更点的版本：运行首次到达该点时为 `maxSupported`，重放时为已记录的版本，对于在标记出现之前已经越过该点的运行则为 `workflow.DefaultVersion`。请参阅[范围版本](../features/versioning.md#get-version)。 |
 | `workflow.ContinueAsNew(ctx, input)` | 关闭当前运行，并在同一队列上启动同一工作流的新运行。 |
+| `workflow.ContinueAsNewWithOptions(ctx, options, input)` | 以另一种工作流类型、在另一个任务队列上，或在该队列已提升的构建上继续为新运行。请参阅[继续为新运行](../features/continue-as-new.md)。 |
+| `workflow.GetHistoryBudget(ctx)` | 把 Server 为该运行给出的历史预算作为副作用记录下来，使循环可以在 Server 建议时继续为新运行。请参阅[历史预算](../features/continue-as-new.md#history-budget)。 |
+| `workflow.UpsertMemo(ctx, entries)`、`workflow.UpsertSearchAttributes(ctx, updates...)` | 把条目合并到运行的 memo 或搜索属性中。请参阅[Memo 与搜索属性](#memo-and-search-attributes)。 |
+| `workflow.ReceiveMessages(ctx, ref, maxItems)`、`workflow.ReceiveMessage(ctx, ref)` | 等待入站消息流上的下一批消息。请参阅[消息流](#message-streams)。 |
 | `workflow.Parallel`, `workflow.All`, `workflow.Select` | 同时运行一组持久等待。请参阅[并行组和 future](#parallel-groups) 以及[首个完成选择](#selection)。 |
 | `workflow.AppendStream`、`workflow.CloseStream`、`workflow.FailStream` | 向运行的具名输出流输出。请参阅[工作流输出流](#workflow-streams)。 |
 | `ctx.Now()` | 返回重放的工作流时间。 |
@@ -205,6 +210,49 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
+### 子工作流选项 {#child-options}
+
+`workflow.ChildWorkflowOptions` 设置子工作流的工作流 ID、任务队列、重试和超时，以及其取消策略和父工作流关闭策略：
+
+```go
+receipt, err := workflow.CallChildWorkflowWithOptions(ctx, ChargeOrder, order,
+	workflow.ChildWorkflowOptions{
+		WorkflowID:       "charge-" + order.ID,
+		TaskQueue:        "payments",
+		RetryPolicy:      &workflow.ChildWorkflowRetryPolicy{MaxAttempts: 3, Backoff: []time.Duration{10 * time.Second}},
+		ExecutionTimeout: time.Hour,
+		RunTimeout:       10 * time.Minute,
+		TimeoutCleanup:   time.Minute,
+	})
+```
+
+- `WorkflowID` 替代 Server 分配的 ID。它需要一个声明了 `child_workflow_explicit_id` 的 Server；否则工作流任务会在发送任何内容之前以 `child_workflow_explicit_id_unavailable` 失败。如果该命名空间中的另一个工作流（无论打开还是已关闭）持有该 ID，Server 会以 `child_workflow_id_unavailable` 拒绝这次完成，重试的任务也会遇到同样的冲突，因此请使用对该调用唯一的 ID。
+- `TaskQueue` 让子工作流在另一个队列上运行。留空时使用父工作流的队列。
+- `RetryPolicy` 在子工作流的一次运行失败后启动新的运行，最多 `MaxAttempts` 次运行，各次运行之间等待 `Backoff` 中的时长。父工作流只看到最后一次运行的结果。
+- `ExecutionTimeout` 限定子工作流跨越各次重试和 continue-as-new 运行的总时长，`RunTimeout` 限定每次运行的时长。超时的子工作流会让父工作流的调用以 `*dw.ChildWorkflowError` 失败。
+- `TimeoutCleanup` 在子工作流的硬超时之前预留清理时间，与 `client.StartOptions.TimeoutCleanup` 对启动的作用相同。它需要设置超时，并需要一个声明了 `timeout_cleanup` 的 Server；否则工作流任务会以 `timeout_cleanup_unavailable` 失败。
+
+这些选项同样适用于 `workflow.PrepareChildWorkflowWithOptions`，因此也适用于 `workflow.Parallel`、`workflow.All` 和 `workflow.Select` 中的子工作流。请参阅[子工作流](../features/child-workflows.md#child-options)。
+
+### Memo 与搜索属性 {#memo-and-search-attributes}
+
+工作流代码使用 `workflow.UpsertMemo` 更改其运行的 memo，使用 `workflow.UpsertSearchAttributes` 更改其搜索属性：
+
+```go
+if err := workflow.UpsertMemo(ctx, map[string]any{"stage": "shipped", "draft": nil}); err != nil {
+	return "", err
+}
+if err := workflow.UpsertSearchAttributes(ctx,
+	workflow.SearchAttributeKeyword("Stage", "shipped"),
+	workflow.SearchAttributeDatetime("ShippedAt", ctx.Now()),
+	workflow.RemoveSearchAttribute("Attempts"),
+); err != nil {
+	return "", err
+}
+```
+
+每次 upsert 都会合并到运行已有的内容中。`nil` memo 值和 `workflow.RemoveSearchAttribute` 会移除一个键。每个搜索属性通过其构造函数指明类型：`SearchAttributeString`、`SearchAttributeKeyword`、`SearchAttributeKeywordList`、`SearchAttributeInt`、`SearchAttributeFloat`、`SearchAttributeBool` 或 `SearchAttributeDatetime`。upsert 不会等待：它随工作流任务的完成一起提交，并记录为 `MemoUpserted` 或 `SearchAttributesUpserted`。重放会把每次 upsert 与已记录的值进行比较，不一致时以 `memo_update_mismatch`、`search_attribute_value_mismatch` 或 `search_attribute_type_mismatch` 失败。Worker 会在 Server 声明 `memo_upserts` 和 `typed_search_attributes` 时（Native 3.71.0）注册它们；没有它们时，upsert 会让工作流任务失败。v1.20.0 之前的版本无法重放包含这些事件的历史。请参阅 [Memo](../features/memo.md) 和[搜索属性](../features/search-attributes.md)。
+
 ## 并行组和 future {#parallel-groups}
 
 `workflow.Parallel` 按编写顺序运行各分支，直到它们的持久等待处，等待所有等待完成，然后恢复各分支，并按相同顺序返回结果。请使用传给每个回调的分支上下文。
@@ -220,7 +268,7 @@ results, err := workflow.Parallel(ctx,
 )
 ```
 
-每个分支可以调用一个活动、调用一个子工作流、休眠一次、等待一个条件、调用一次 `workflow.Parallel` 来嵌套一个组，或立即返回。一个组可以混合活动、子工作流和定时器，但条件等待不能与它们同组。嵌套组的等待并入外层组，其结果返回给调用它的分支。活动重试保留在组内。第一个已记录的活动或子工作流最终失败（`*dw.ActivityError` 或 `*dw.ChildWorkflowError`）会立即返回，而不恢复其他分支。
+每个分支可以调用一个活动、调用一个子工作流、休眠一次、等待一个条件、调用一次 `workflow.Parallel` 来嵌套一个组，或立即返回。一个组可以混合活动、子工作流和定时器，但条件等待不能与它们同组。嵌套组的等待并入外层组，其结果返回给调用它的分支。活动重试保留在组内。第一个已记录的活动或子工作流最终失败（`*dw.ActivityError` 或 `*dw.ChildWorkflowError`）会立即返回，而不恢复其他分支，除非该组指定了另一种[失败策略](#parallel-failure-policies)。
 
 `*workflow.Future[T]` 是在当前工作流执行中准备好的持久操作：
 
@@ -244,6 +292,31 @@ charges, err := workflow.All(ctx, first, second)
 ```
 
 从 1.11.0 版本起，组可以包含子工作流，可以混合活动、子工作流和定时器，也可以嵌套。组内的子工作流不接受显式取消策略。从 1.6.0 版本起，带有[更新处理器](#updates)的工作流可以使用活动、子工作流或定时器组；更新在组处运行，先于各分支恢复。条件等待组仍不能用于带有更新处理器的工作流。活动或定时器组收到[协作式取消](#cancellation)时，会返回 `*workflow.CancellationError`。条件等待组，或包含子工作流的组，无法接收取消。
+
+### 失败策略 {#parallel-failure-policies}
+
+`workflow.ParallelWithOptions` 和 `workflow.AllWithOptions` 接受带有 `FailurePolicy` 的 `workflow.ParallelOptions`，而 `workflow.ParallelSettled` 和 `workflow.AllSettled` 会等待每个成员：
+
+```go
+_, err := workflow.ParallelWithOptions(ctx,
+	workflow.ParallelOptions{FailurePolicy: workflow.ParallelCancelRemaining},
+	reserveStock, chargeCard, holdTimer)
+
+outcomes, err := workflow.ParallelSettled(ctx, quoteUPS, quoteDHL, quoteFedEx)
+for _, outcome := range outcomes {
+	if outcome.Err == nil {
+		best = min(best, outcome.Value)
+	}
+}
+```
+
+| 策略 | 成员失败时 |
+| --- | --- |
+| 无，或 `workflow.ParallelPropagate` | 组立即返回第一个已记录的失败。其他成员继续运行。 |
+| `workflow.ParallelCancelRemaining` | Server 取消该组中打开的活动和定时器，然后组返回第一个失败。组内的子工作流不接受取消策略，因此它们继续运行。 |
+| `workflow.ParallelSettle` | 组等待每个成员都有结果，并以 `workflow.ParallelOutcome` 返回每个成员的结果或错误。 |
+
+显式策略会随组一起记录，并由重放检查，因此 `ParallelPropagate` 会被记录，而没有策略的组则不会。Worker 会注册 Server 在 `parallel_group_policies` 中声明的每种策略；Worker 未注册的策略会在发送任何内容之前让工作流任务以 `parallel_group_policy_unavailable` 失败。嵌套的 `workflow.Parallel` 调用采用最外层组的策略，不能指定自己的策略，条件等待组不接受策略。请参阅[选择失败策略](../features/concurrency.md#failure-policy)。
 
 ## 首个完成选择 {#selection}
 
@@ -320,6 +393,7 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
 ```
 
 - **心跳。** `worker.RecordActivityHeartbeat` 报告进度，并在 Server 公布支持租约续期时续期任务租约。该次尝试的执行截止时间保持不变。如果上下文没有心跳发送器（例如在活动回调之外），它返回 `worker.ErrActivityHeartbeatUnavailable`；如果进度超过公布的负载上限，则返回 `worker.ErrActivityHeartbeatTooLarge`。
+- **从最后一次心跳恢复。** `worker.LastActivityHeartbeat(ctx)` 返回一个 `*worker.ActivityHeartbeatCheckpoint`，其中包含之前某次尝试记录的最后一次带详情心跳的 `Details` 和 `RecordedAt`；首次尝试时返回 nil。Worker 会在 Server 声明 `activity_heartbeat_resume` 时声明它。在其他情况下（例如在本地活动中），该调用返回 `worker.ErrActivityHeartbeatResumeUnavailable`。请参阅[从最后一次心跳恢复](../features/heartbeats.md#acknowledged-checkpoint)。
 - **取消和截止时间。** 尝试停止时，活动上下文随之结束。`context.Cause(ctx)` 会说明原因：Server 取消该尝试时为 `worker.ErrActivityCancelled`，Server 拒绝 Worker 的认领时为 `worker.ErrActivityWorkerLost`，Worker 停止时为 `worker.ErrWorkerShutdown`，超时则为带有超时 `Kind` 的 `*worker.ActivityTimeoutError`。
 - **尝试标识。** `worker.ActivityInfoFromContext(ctx)` 返回当前尝试的 `TaskID`、`ExecutionID`（各次重试共享）、`AttemptID`、`AttemptNumber`、`WorkflowID`、`RunID` 和 `WorkerID`，远程活动和本地活动均适用。`WorkflowID` 和 `RunID` 指明调度该活动的工作流和运行；当 Server 省略工作流 ID 时，`WorkflowID` 为空。例如，`info.WorkflowID + "/" + info.ExecutionID` 可作为外部系统的键，且在每次重试时保持不变。`worker.ActivityLogger(ctx)` 返回带有该标识的 logger。
 - **进度。** `worker.ActivityProgress` 包含可选的 `Message`、`Current`、`Total`、`Unit`，以及一个 JSON 对象或数组形式的 `Details`。零值会记录一次不带进度的心跳。
@@ -550,6 +624,7 @@ if handle.StartOutcome == client.StartOutcomeReturnedExistingActive {
 - `ExecutionTimeout` 限定整个工作流执行的时长，涵盖包括 continue-as-new 后继运行在内的每次运行。`RunTimeout` 限定单次运行的时长。两者都是以整秒为单位的 `time.Duration`，取值为 1 到 3,153,600,000 秒。请参阅[超时](../features/timeouts.md#workflow-timeouts)。
 - `Memo` 是随运行记录但不建索引的 `map[string]any`。Server 会以 `workflow_memo_validation_failed` 拒绝无效的 memo。请参阅 [Memo](../features/memo.md)。
 - `SearchAttributes` 是随运行建立索引的 `map[string]any`，因此[列表筛选](#list-workflows)可以找到该运行。Server 会以 `validation_failed` 拒绝无效的值。请参阅[搜索属性](../features/search-attributes.md)。
+- `TimeoutCleanup` 为工作流预留超时的最后一段用于清理，以整秒计，取值为 1 到 86,400，并且必须短于所设置的每个超时。Server 需要一个执行超时或运行超时才能从中预留这段时间。如果没有声明了 `timeout_cleanup` 的 Server，启动会返回 `Code` 为 `timeout_cleanup_unavailable` 的 `*client.Error`。请参阅[由截止时间触发的清理](../features/timeouts.md#timeout-cleanup)。
 
 对于新运行，`Handle.StartOutcome` 为 `client.StartOutcomeStartedNew`；对于 `use-existing` 返回的打开运行，则为 `client.StartOutcomeReturnedExistingActive`。在来自 `SelectRun` 或 `SelectWorkflow` 的句柄上，它为空。
 
@@ -575,7 +650,7 @@ if description.Status == dw.RunStatusWaiting {
 
 `client.SelectWorkflow` 通过一次请求解析工作流的当前运行。未知工作流会返回 `Code` 为 `instance_not_found` 的 `*client.Error`。句柄会保留该运行，因此要跟随 continue-as-new，请再次调用 `SelectWorkflow`。`client.SelectRun(sdk, workflowID, runID)` 无需请求即可绑定你已有的 ID。
 
-`Handle.Describe` 读取运行的状态，而不等待其关闭。`client.Description` 包含 `WorkflowID`、`RunID`、`WorkflowType`、`TaskQueue`、`Status`、`ClosedReason`、`Closed` 和 `CurrentRun`。`Status` 是 `dw.RunStatus`（`RunStatusPending`、`RunStatusRunning`、`RunStatusWaiting`、`RunStatusCompleted`、`RunStatusFailed`、`RunStatusCancelled`、`RunStatusTerminated`），`ClosedReason` 是 `dw.ClosedReason`（`ClosedReasonCompleted`、`ClosedReasonContinued`、`ClosedReasonFailed`、`ClosedReasonTimedOut`、`ClosedReasonCancelled`、`ClosedReasonTerminated`）。较新的 Server 可能报告本版本未命名的值。
+`Handle.Describe` 读取运行的状态，而不等待其关闭。`client.Description` 包含 `WorkflowID`、`RunID`、`WorkflowType`、`TaskQueue`、`Status`、`ClosedReason`、`Closed` 和 `CurrentRun`。`Status` 是 `dw.RunStatus`（`RunStatusPending`、`RunStatusRunning`、`RunStatusWaiting`、`RunStatusCompleted`、`RunStatusFailed`、`RunStatusCancelled`、`RunStatusTerminated`），`ClosedReason` 是 `dw.ClosedReason`（`ClosedReasonCompleted`、`ClosedReasonContinued`、`ClosedReasonFailed`、`ClosedReasonTimedOut`、`ClosedReasonCancelled`、`ClosedReasonTerminated`）。较新的 Server 可能报告本版本未命名的值。`description.Memo()` 和 `description.SearchAttributes()` 返回运行当前的 memo 和搜索属性，包括来自工作流代码的 upsert。
 
 ### 列出工作流 {#list-workflows}
 
@@ -615,6 +690,22 @@ Redrive 要求客户端和 Worker 都使用 SDK 1.5.0 或更高版本。如果�
 | `run_not_failed` | 该运行没有失败。 |
 | `service_redrive_history_not_qualified` | 该运行在失败之前应用了信号或更新，或完成了子工作流。 |
 | `unrecorded_failure_boundary` | 该运行在早于 1.5.0 的 Worker 上失败，该 Worker 没有记录失败的步骤。 |
+
+### 修复运行 {#repair}
+
+当所选打开运行的进展依赖于一个缺失、逾期、由已过期租约持有或因重放而阻塞的任务时，`handle.Repair` 会请求 Server 恢复该运行。在为工作流任务重放失败的运行部署修复后的 Worker 之后使用它：
+
+```go
+receipt, err := handle.Repair(ctx)
+if err != nil {
+	return err
+}
+if receipt.Outcome == client.RepairNotNeeded {
+	// The run already had the task it needed.
+}
+```
+
+回执包含 `CommandID`，以及值为 `client.RepairDispatched` 或 `client.RepairNotNeeded` 的 `Outcome`。已关闭的运行会被拒绝，返回 `Code` 为 `run_not_active` 的 `*client.Error`；已不是当前运行的运行则以 `historical_run_command_rejected` 被拒绝。请参阅[修复](../failures-and-recovery.md#repair)。
 
 ### 计划 {#schedules}
 
@@ -876,13 +967,16 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
 
 作用域需要通告 `cancellation_scopes` 版本 1 的 Server（Native 3.58.0 及更高版本），以及已协商协作式工作流取消的 Worker。在较旧的 Server 上，打开作用域会返回原因为 `cancellation_scope_execution_not_supported` 的 `*workflow.CancellationScopeError`。已记录的作用域历史可以通过 `worker.ReplayExport` 重放。`workflowtest` v1.6.0 及更高版本运行 Native 3.58.0，因此可以运行作用域。所有 SDK 共有的行为请参阅[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)。
 
-如需立即停止运行且不执行清理，请终止该运行：
+如需立即停止运行且不执行清理，请取消或终止该运行：
 
 ```go
-receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
+receipt, err := handle.Cancel(ctx, client.CancelOptions{Reason: "customer withdrew the order"})
+// or: receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
 ```
 
-运行以状态 `terminated` 关闭，`receipt.CommandID` 标识 Server 的命令。原因是可选的，最多 1000 个字符。已关闭的运行会被拒绝，返回 `Code` 为 `run_not_active` 的 `*client.Error`；已不是当前运行的运行则以 `historical_run_command_rejected` 被拒绝。
+`Cancel` 以状态 `cancelled` 关闭运行，`Terminate` 以状态 `terminated` 关闭运行。两者都不会运行工作流清理代码。`receipt.CommandID` 标识 Server 的命令。原因是可选的，最多 1000 个字符。已关闭的运行会被拒绝，返回 `Code` 为 `run_not_active` 的 `*client.Error`；已不是当前运行的运行则以 `historical_run_command_rejected` 被拒绝。请参阅[取消与终止](../features/cancel-and-terminate.md)。
+
+当使用 `client.StartOptions.TimeoutCleanup` 启动的运行到达其工作截止时间时，它的等待会返回一个 `*workflow.CancellationError`，其 `Cause` 为 `workflow.CancellationTimeout`；其他取消报告 `workflow.CancellationRequested`。请参阅[由截止时间触发的清理](../features/timeouts.md#timeout-cleanup)。
 
 ## 工作流输出流 {#workflow-streams}
 
@@ -924,6 +1018,22 @@ offset = page.NextOffset // store it once the page's effects are durable
 ```
 
 `Read` 从包含该位置的偏移量开始返回条目，使用 `Wait` 时最多长轮询 60 秒等待新条目。取消 `ctx` 会取消轮询。`page.Terminal` 表示流已结束且读取已到达末尾。句柄还可以对该流执行 `Describe`、`Append`、`Close` 和 `Fail`。客户端追加属于外部生产者：请为其条目提供稳定的幂等键，使重试的追加保持其首次偏移量。条目的 `PayloadReference` 是外部引用，SDK 原样传递而不打开它。
+
+## 消息流 {#message-streams}
+
+消息流是工作流实例上的有序收件箱。生产者使用 `client.AppendMessage` 追加消息，工作流代码使用 `workflow.ReceiveMessages` 或 `workflow.ReceiveMessage` 接收消息。类型化的 `dw.MessageStream` 引用为双方指明流及其输入类型：
+
+```go
+var OrderEvents = dw.MessageStream[OrderEvent]("order-events")
+
+// Producer: the message ID is the producer's key for the message.
+appended, err := client.AppendMessage(ctx, handle, OrderEvents, "order-event:77", OrderEvent{SKU: "sku-1"})
+
+// Workflow code: wait for the first message, then take up to 10.
+messages, err := workflow.ReceiveMessages(ctx, OrderEvents, 10)
+```
+
+每个 `workflow.Message` 包含 `StreamName`、`MessageID`、`Position` 和类型化的 `Input`。接收会一直等待，直到流中有工作流尚未接收的消息，然后按位置顺序最多返回批大小（1 到 100）条消息。`client.MessageAppend` 包含 `RunID`、`Position`、`CursorPosition`，以及一个 `Duplicate` 标志，用于表示以相同输入重复的消息 ID。continue-as-new 会保留每个流的位置以及该运行未接收的消息。接收需要一个声明了 `message_streams` 的 Server（Native 3.71.0 及更高版本）；没有它，或者在带有负载 `Protector` 的 Worker 上，接收会让工作流任务以 `message_streams_unavailable` 失败。带有 `Protector` 的客户端会拒绝追加，因为 Server 会把消息输入以未受保护的形式交付给工作流代码。请参阅[消息流](../features/message-streams.md)。
 
 ## Saga 补偿 {#saga-compensation}
 
@@ -1178,14 +1288,14 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 使用开发服务器测试 {#testing}
 
-`workflowtest` 模块（`v1.19.9`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.36.0，其服务器内嵌 Native Server 3.71.0：
+`workflowtest` 模块（`v1.19.10`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.36.0，其服务器内嵌 Native Server 3.71.0：
 
 ```go
 server := workflowtest.StartDevServer(t)
 cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 ```
 
-`server.ExportHistory(ctx, workflowID, runID)` 将一次运行捕获为历史导出，供 `worker.ReplayExport` 使用。
+`server.ExportHistory(ctx, workflowID, runID)` 将一次运行捕获为历史导出，供 `worker.ReplayExport` 使用。`server.Restart(t)` 会停止服务器并在原地重新启动它，保留相同的地址和数据，因此测试可以检查运行能否在 Server 重启后继续存在。
 
 ## 使用 workflowcheck 检查工作流代码 {#workflowcheck}
 
@@ -1211,14 +1321,13 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 
 ## 尚不支持的功能 {#not-yet-supported}
 
-1.19.0 版本未提供：
+1.20.0 版本未提供：
 
 - 对两个以上 future 的首个完成选择，或对 `workflow.Select` 所列组合之外的配对的选择
 - 与其他种类同组的条件等待，或在带有更新处理器的工作流中使用条件等待组
 - 向包含子工作流的组，或包含子工作流或信号成员的选择传递取消
-- 从工作流代码中 upsert memo 或搜索属性、读取运行的 memo，或注册搜索属性；参见
-  [Memo](../features/memo.md) 和[搜索属性](../features/search-attributes.md)
-- [消息流](../features/message-streams.md)
+- 注册搜索属性；参见
+  [搜索属性](../features/search-attributes.md)
 
 每项功能在 SDK 的 main 分支上可用后，都会加入本指南。
 

@@ -305,7 +305,7 @@ Waterline та експорт історії показують останній
 
 | SDK | Читання останнього heartbeat під час повторної спроби |
 | --- | --- |
-| Go | Немає |
+| Go | `worker.LastActivityHeartbeat(ctx)`, що повертає nil, якщо heartbeat не записано, і `worker.ErrActivityHeartbeatResumeUnavailable`, коли claim не може його передати, наприклад у local activity |
 | PHP | `$context->lastHeartbeatCheckpoint()`, що повертає `null`, якщо heartbeat не записано |
 | Python | `ctx.last_heartbeat_checkpoint()`, що повертає `None`, якщо heartbeat не записано |
 | Rust | `ctx.last_heartbeat_checkpoint()`, що повертає `Ok(None)`, якщо heartbeat не записано |
@@ -320,6 +320,5 @@ Heartbeat, відповіді на який worker так і не отримав
 потребує виключного володіння, нехай постачальник відхиляє застарілі
 fencing-токени. Див.
 [повторні спроби та ідемпотентність activity](../constraints/execution-guarantees.md#activity-execution-is-at-least-once).
-Прогалини Go і TypeScript відстежуються в
-[issue 452 у sdk-go](https://github.com/durable-workflow/sdk-go/issues/452) і
+Прогалина TypeScript відстежується в
 [issue 50 у sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).

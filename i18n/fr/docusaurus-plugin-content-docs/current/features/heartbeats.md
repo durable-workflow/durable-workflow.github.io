@@ -313,7 +313,7 @@ enregistré par une tentative antérieure de la même activité.
 
 | SDK | Lire le dernier heartbeat lors d’une relance |
 | --- | --- |
-| Go | Non fourni |
+| Go | `worker.LastActivityHeartbeat(ctx)`, qui renvoie nil sans heartbeat enregistré, et `worker.ErrActivityHeartbeatResumeUnavailable` là où la réclamation ne peut pas en transporter, par exemple dans une activité locale |
 | PHP | `$context->lastHeartbeatCheckpoint()`, qui renvoie `null` sans heartbeat enregistré |
 | Python | `ctx.last_heartbeat_checkpoint()`, qui renvoie `None` sans heartbeat enregistré |
 | Rust | `ctx.last_heartbeat_checkpoint()`, qui renvoie `Ok(None)` sans heartbeat enregistré |
@@ -329,6 +329,5 @@ Quand une opération externe exige une possession exclusive, faites en sorte
 que le fournisseur refuse les jetons de barrière (fencing tokens) périmés.
 Consultez
 [les relances d’activité et l’idempotence](../constraints/execution-guarantees.md#activity-execution-is-at-least-once).
-Les manques en Go et en TypeScript sont suivis dans
-[l’issue 452 de sdk-go](https://github.com/durable-workflow/sdk-go/issues/452)
-et [l’issue 50 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).
+Le manque en TypeScript est suivi dans
+[l’issue 50 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).

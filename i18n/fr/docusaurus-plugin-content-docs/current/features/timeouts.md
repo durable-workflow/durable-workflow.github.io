@@ -241,25 +241,50 @@ l’interruption. Rendez la compensation idempotente et exécutez-la sur chaque
 chemin qui peut retourner après l’échéance du travail.
 
 Les workers annoncent `timeout_cleanup` quand l’annulation coopérative est
-activée : SDK PHP 3.32.0 et versions ultérieures, SDK Python 2.24.0 et
-versions ultérieures, et SDK Rust 4.25.0 et versions ultérieures. Les workers
-Go et TypeScript ne l’annoncent pas. L’admission vérifie seulement qu’au
+activée : SDK Go 1.20.0 et versions ultérieures, SDK PHP 3.32.0 et versions
+ultérieures, SDK Python 2.24.0 et versions ultérieures, et SDK Rust 4.25.0 et
+versions ultérieures. Les workers TypeScript ne l’annoncent pas. L’admission vérifie seulement qu’au
 moins un worker actif de la file la prend en charge : mettez donc à jour
 chaque worker d’une file avant d’y démarrer des exécutions avec
 `timeout_cleanup_seconds`.
 
-Trois clients SDK fixent la marge sur un démarrage, un signal-with-start et
-un démarrage d’enfant. Chacun vérifie les règles ci-dessus avant l’envoi et
-lève une erreur typée en cas de refus `422` :
+Quatre clients SDK fixent la marge sur un démarrage, un signal-with-start et
+un démarrage d’enfant. Chacun vérifie la marge avant l’envoi et signale le
+refus `422` avec sa propre erreur :
 
 | SDK | Démarrage et signal-with-start | Enfant | Refus `422` |
 | --- | --- | --- | --- |
+| Go 1.20.0 et versions ultérieures | `client.StartOptions.TimeoutCleanup` sur `client.Start`, `StartNamed` et `client.SignalWithStart` | `workflow.ChildWorkflowOptions.TimeoutCleanup` | `*client.Error` dont le `Code` vaut `timeout_cleanup_not_supported` |
 | PHP 3.63.0 et versions ultérieures | `timeoutCleanupSeconds` sur `startWorkflow()` et `signalWithStart()` | l’option enfant `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
 | Python 2.56.0 et versions ultérieures | `timeout_cleanup_seconds=` sur `start_workflow()`, `signal_with_start()` et `prepare_signal_with_start()` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`, avec `task_queue` |
 | Rust 6.8.0 et versions ultérieures | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`, avec la file de tâches |
 
-Consultez [Nettoyage à l’expiration et budget d’historique](../polyglot/php.md#timeout-cleanup-and-history-budget)
-pour PHP. Les clients Go et TypeScript ne fixent pas la marge. Depuis ceux-ci,
+En Go, l’attente du workflow renvoie une `*workflow.CancellationError` dont la
+`Cause` est `workflow.CancellationTimeout` :
+
+```go
+_, err := sdk.StartNamed(ctx, "orders.await-payment", client.StartOptions{
+	WorkflowID:     "order-42",
+	TaskQueue:      "orders",
+	RunTimeout:     time.Hour,
+	TimeoutCleanup: 5 * time.Minute,
+}, "order-42")
+
+// In the workflow:
+err := workflow.Sleep(ctx, 24*time.Hour)
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) && cancelled.Cause == workflow.CancellationTimeout {
+	_, _ = workflow.CallActivity(ctx, ReleaseHold, orderID)
+	return "", err
+}
+```
+
+Le client Go refuse aussi la marge avec `timeout_cleanup_unavailable` lorsque
+le Server n’annonce pas `timeout_cleanup` ; consultez
+[Options de démarrage](../polyglot/go.md#start-options) dans le guide du SDK
+Go. Consultez
+[Nettoyage à l’expiration et budget d’historique](../polyglot/php.md#timeout-cleanup-and-history-budget)
+pour PHP. Le client TypeScript ne fixe pas la marge. Depuis celui-ci,
 envoyez-la dans le corps de `POST /api/workflows`, ou dans une commande
 `start_child_workflow` ; consultez la
 [référence de l’API du Server](../polyglot/server-api-reference.md)

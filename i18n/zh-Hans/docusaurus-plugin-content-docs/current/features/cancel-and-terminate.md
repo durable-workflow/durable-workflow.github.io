@@ -77,19 +77,20 @@ import (
 	"go.durable-workflow.com/sdk/client"
 )
 
-func terminateOrder(ctx context.Context, c *client.Client) error {
+func stopOrder(ctx context.Context, c *client.Client) error {
 	handle, err := client.SelectWorkflow[any](ctx, c, "order-42")
 	if err != nil {
 		return err
 	}
-	_, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
+	_, err = handle.Cancel(ctx, client.CancelOptions{Reason: "Customer withdrew the order"})
+	// or: _, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
 	return err
 }
 ```
 
-Go 客户端可以终止所选运行，并用 `handle.RequestCancellation` 请求取消，
-但没有立即取消。如需立即取消，请使用 `/cancel` 路由或 `dw` CLI。
-`client.SelectRun` 绑定一个已知的运行 ID，因此它的命令都是指定运行的命令。
+Go 句柄选定一个运行，因此 `Cancel` 和 `Terminate` 都是指定运行的命令：
+`client.SelectWorkflow` 解析当前运行，`client.SelectRun` 绑定一个已知的运行 ID。
+每个命令都返回一个回执，其中包含该命令的 `CommandID`。
 
 </TabItem>
 <TabItem value="php" label="PHP">

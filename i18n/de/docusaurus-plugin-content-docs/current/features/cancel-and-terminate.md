@@ -87,21 +87,21 @@ import (
 	"go.durable-workflow.com/sdk/client"
 )
 
-func terminateOrder(ctx context.Context, c *client.Client) error {
+func stopOrder(ctx context.Context, c *client.Client) error {
 	handle, err := client.SelectWorkflow[any](ctx, c, "order-42")
 	if err != nil {
 		return err
 	}
-	_, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
+	_, err = handle.Cancel(ctx, client.CancelOptions{Reason: "Customer withdrew the order"})
+	// or: _, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
 	return err
 }
 ```
 
-Der Go-Client beendet einen ausgewählten Lauf und fordert mit
-`handle.RequestCancellation` einen Abbruch an, bietet aber kein sofortiges
-Abbrechen. Verwenden Sie dafür die Route `/cancel` oder die `dw`-CLI.
-`client.SelectRun` bindet eine bekannte Lauf-ID, sodass seine Befehle
-laufbezogen sind.
+Ein Go-Handle wählt einen Lauf aus, daher sind `Cancel` und `Terminate`
+laufbezogen: `client.SelectWorkflow` löst den aktuellen Lauf auf, und
+`client.SelectRun` bindet eine bekannte Lauf-ID. Beide geben eine Quittung mit
+der `CommandID` des Befehls zurück.
 
 </TabItem>
 <TabItem value="php" label="PHP">

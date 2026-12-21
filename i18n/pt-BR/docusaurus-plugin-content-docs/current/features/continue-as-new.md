@@ -101,8 +101,10 @@ func syncFeed(ctx workflow.Context, feed Feed) (string, error) {
 }
 ```
 
-Retorne o erro de `workflow.ContinueAsNew`. O SDK de Go continua o mesmo tipo
-de workflow na mesma fila e não pode selecionar um build de destino.
+Retorne o erro de `workflow.ContinueAsNew`. Para mudar o tipo, a fila ou o
+build da próxima execução, retorne `workflow.ContinueAsNewWithOptions` com um
+`workflow.ContinueAsNewOptions{WorkflowType, TaskQueue, TargetBuild}`. Campos
+vazios mantêm o tipo e a fila da execução atual.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -223,7 +225,7 @@ worker e o Server precisam negociar a capacidade
 
 | SDK | Direcionar ao build promovido |
 | --- | --- |
-| Go | Não disponível. |
+| Go | `return "", workflow.ContinueAsNewWithOptions(ctx, workflow.ContinueAsNewOptions{TargetBuild: workflow.ContinueAsNewTargetBuildPromoted}, feed)` |
 | PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
 | Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
@@ -256,21 +258,41 @@ histórico inteiro no momento da tarefa, então, no replay, um passo anterior
 vê o total posterior. Leia-os apenas em um ponto em que a decisão não possa
 mudar no replay, por exemplo uma vez no início da execução.
 
-O SDK de PHP a partir da 3.63.0 e o SDK de Python a partir da 2.56.0
-registram a leitura em vez disso. Cada um devolve os mesmos números para a
-tarefa atual, registra-os no histórico como um efeito colateral
-`durable-workflow.history-budget` e devolve o valor registrado em cada
-replay. Um loop pode verificar a recomendação a cada iteração e ainda assim
-continuar no mesmo ponto no replay. Cada chamada registra um evento, e um
-replay que encontra um efeito colateral diferente onde uma leitura foi
+O SDK de Go a partir da 1.20.0, o SDK de PHP a partir da 3.63.0 e o SDK de
+Python a partir da 2.56.0 registram a leitura em vez disso. Cada um devolve os
+mesmos números para a tarefa atual, registra-os no histórico como um efeito
+colateral `durable-workflow.history-budget` e devolve o valor registrado em
+cada replay. Um loop pode verificar a recomendação a cada iteração e ainda
+assim continuar no mesmo ponto no replay. Cada chamada registra um evento, e
+um replay que encontra um efeito colateral diferente onde uma leitura foi
 registrada falha como não determinístico.
 
 | SDK | Ler o orçamento | Continuar quando |
 | --- | --- | --- |
+| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
 | PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
 | Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
 
-Os SDKs de Go e TypeScript não expõem o orçamento ao código de workflow.
+Em Go:
+
+```go
+budget, err := workflow.GetHistoryBudget(ctx)
+if err != nil {
+	return "", err
+}
+if budget.ContinueAsNewRecommended {
+	return "", workflow.ContinueAsNew(ctx, feed)
+}
+```
+
+O `workflow.HistoryBudget` tem o `EventCount`, o `SizeBytes` e o `FanOut` do
+histórico quando a tarefa de workflow começou, sua `Pressure`
+(`workflow.HistoryBudgetOK`, `workflow.HistoryBudgetApproaching` ou
+`workflow.HistoryBudgetContinueAsNew`), as `PressureDimensions` por trás dela e
+`ContinueAsNewRecommended`. Um efeito colateral registrado que não seja uma
+leitura faz o replay em Go falhar com `history_budget_record_mismatch`.
+
+O SDK de TypeScript não expõe o orçamento ao código de workflow.
 
 ## Fluxos de mensagens e filhos abertos {#message-streams-and-children}
 

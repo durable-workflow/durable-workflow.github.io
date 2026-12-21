@@ -233,7 +233,7 @@ timer-и за годинником Server, signal-и, update, дочірні wor
 worker, зовнішнє сховище payload та експорт історії.
 
 У Go модуль `workflowtest` (`go.durable-workflow.com/sdk/workflowtest`
-v1.19.9) запускає такий Server для кожного тесту. Під час першого
+v1.19.10) запускає такий Server для кожного тесту. Під час першого
 використання він завантажує й перевіряє закріплений CLI 2.36.0, чий Server —
 Native Server 3.71.0, і дає кожному тесту вільний loopback-порт, власний
 каталог даних і новий токен:
@@ -259,7 +259,8 @@ func TestChargeOrderOnServer(t *testing.T) {
 ```
 
 `server.ExportHistory(ctx, workflowID, runID)` повертає експорт історії
-запуску для `worker.ReplayExport`. Див.
+запуску для `worker.ReplayExport`, а `server.Restart(t)` перезапускає Server
+на місці, з тією самою адресою й даними. Див.
 [Тестування із сервером для розробки](./polyglot/go.md#testing) у посібнику
 з Go SDK.
 

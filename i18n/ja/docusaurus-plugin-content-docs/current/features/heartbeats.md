@@ -288,7 +288,7 @@ Go SDK の `worker.ActivityProgress` と TypeScript SDK のハートビートオ
 
 | SDK | リトライ時に最後のハートビートを読み取る |
 | --- | --- |
-| Go | 提供されていません |
+| Go | `worker.LastActivityHeartbeat(ctx)`。記録されたハートビートがなければ nil を返し、ローカルアクティビティなど、取得結果にハートビートを含められない場合は `worker.ErrActivityHeartbeatResumeUnavailable` を返します |
 | PHP | `$context->lastHeartbeatCheckpoint()`。記録されたハートビートがなければ `null` を返します |
 | Python | `ctx.last_heartbeat_checkpoint()`。記録されたハートビートがなければ `None` を返します |
 | Rust | `ctx.last_heartbeat_checkpoint()`。記録されたハートビートがなければ `Ok(None)` を返します |
@@ -300,7 +300,6 @@ details が記録するのはアクティビティ自身の進捗だけです。
 あるため、それを繰り返す前に安定した冪等キーを再利用し、プロバイダーの処理結果を確認してください。
 外部の操作に排他的な所有権が必要な場合は、古いフェンシングトークンをプロバイダーに拒否させて
 ください。[アクティビティのリトライと冪等性](../constraints/execution-guarantees.md#activity-execution-is-at-least-once)を
-参照してください。Go と TypeScript で不足している機能は
-[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452) と
+参照してください。TypeScript で不足している機能は
 [sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) で追跡されて
 います。

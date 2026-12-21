@@ -282,11 +282,12 @@ Server のメンテナンスパスも 1 分ごとに修復を実行します。�
 | インターフェース | 呼び出し |
 | --- | --- |
 | CLI | `dw workflow:repair <workflow-id>` |
+| Go SDK | `handle.Repair(ctx)`（ハンドルが選択したランが対象）。`Outcome` が `client.RepairDispatched` または `client.RepairNotNeeded` の `client.RepairReceipt` を返します |
 | PHP SDK | `Client::repairWorkflow($workflowId, $runId)` |
 | Python SDK | `await client.repair_workflow(workflow_id)`（現在のランが対象） |
 | Rust SDK | `client.repair_workflow(workflow_id)`（現在のランが対象）、`client.repair_workflow_run(workflow_id, run_id)`（選択したランが対象） |
 
-Go と TypeScript の SDK には修復の呼び出しがありません。CLI または HTTP ルートを使ってください。
+TypeScript SDK には修復の呼び出しがありません。CLI または HTTP ルートを使ってください。
 
 ## サービスのエントリの拒否と復旧 {#service-entry-recovery}
 

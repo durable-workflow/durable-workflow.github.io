@@ -319,12 +319,12 @@ imediatamente.
 | Superfície | Chamada |
 | --- | --- |
 | CLI | `dw workflow:repair <workflow-id>` |
+| SDK de Go | `handle.Repair(ctx)` para a execução que o handle seleciona, retornando um `client.RepairReceipt` cujo `Outcome` é `client.RepairDispatched` ou `client.RepairNotNeeded` |
 | SDK de PHP | `Client::repairWorkflow($workflowId, $runId)` |
 | SDK de Python | `await client.repair_workflow(workflow_id)`, para a execução atual |
 | SDK de Rust | `client.repair_workflow(workflow_id)` para a execução atual, `client.repair_workflow_run(workflow_id, run_id)` para uma execução selecionada |
 
-Os SDKs de Go e TypeScript não têm chamada de reparo; use a CLI ou a rota
-HTTP.
+O SDK de TypeScript não tem chamada de reparo; use a CLI ou a rota HTTP.
 
 ## Recusa de entrada no serviço e recuperação {#service-entry-recovery}
 

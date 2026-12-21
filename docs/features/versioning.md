@@ -174,7 +174,7 @@ runs record the newest; runs without a marker get `-1`.
 
 | SDK | Call |
 | --- | --- |
-| Go | Not available; use one `workflow.Patched` change ID per change. |
+| Go | `version, err := workflow.GetVersion(ctx, "orders.pricing", workflow.DefaultVersion, 2)` |
 | PHP | `$version = $context->getVersion('orders.pricing', -1, 2);` |
 | Python | `version = yield ctx.get_version("orders.pricing", -1, 2)` |
 | Rust | `let version = ctx.get_version("orders.pricing", -1, 2)?;` |

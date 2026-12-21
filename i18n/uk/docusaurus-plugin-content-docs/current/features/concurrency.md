@@ -238,14 +238,17 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 
 | SDK | `cancel_remaining` | `settle` | Налаштування worker |
 | --- | --- | --- | --- |
-| Go | Немає | Немає | Не потрібне. Групи прокидаються за першої невдачі й залишають інших учасників виконуватися. |
+| Go | `workflow.ParallelWithOptions(ctx, workflow.ParallelOptions{FailurePolicy: workflow.ParallelCancelRemaining}, branches...)` | `workflow.ParallelSettled(ctx, branches...)`, що повертає `workflow.ParallelOutcome` для кожного учасника | Не потрібне. Worker реєструє кожну політику, яку оголошує Server. |
 | PHP | `$context->all($calls, failurePolicy: 'cancel_remaining')` | `$context->all($calls, failurePolicy: 'settle')`, що повертає `ParallelOutcome` для кожного учасника | `parallelGroupPolicies: [...]` на worker |
 | Python | `ctx.parallel(calls, on_failure="cancel_remaining")` | `ctx.parallel(calls, on_failure="settle")`, що повертає `ParallelOutcome` для кожного учасника | `parallel_group_policies=[...]` на worker |
 | Rust | `ctx.parallel_cancel_remaining(calls)` | `ctx.parallel_settled(calls)` | `.parallel_group_policies([...])` на worker |
 | TypeScript | `ctx.all(members, { onFailure: 'cancel_remaining' })` | `ctx.allSettled(members)`, що повертає значення `PromiseSettledResult` | Не потрібне. Worker реєструє всі три політики. |
 
-Відсутні політики Go відстежуються в
-[issue 452 у sdk-go](https://github.com/durable-workflow/sdk-go/issues/452).
+`workflow.AllWithOptions` і `workflow.AllSettled` у Go приймають ті самі
+політики для підготовлених futures. Група Go без політики або з
+`workflow.ParallelPropagate` повертає першу невдачу й залишає інших учасників
+виконуватися. Див.
+[Політики невдач у Go](../polyglot/go.md#parallel-failure-policies).
 
 ## Очікування першого завершення {#selection}
 

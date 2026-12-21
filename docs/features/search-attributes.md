@@ -94,13 +94,31 @@ import (
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
 type Order struct {
 	ID string
 }
 
-var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+var (
+	ProcessOrder = dw.Workflow[Order, string]("orders.process")
+	Charge       = dw.Activity[Order, string]("orders.charge")
+)
+
+func processOrder(ctx workflow.Context, order Order) (string, error) {
+	if err := workflow.UpsertSearchAttributes(ctx, workflow.SearchAttributeKeyword("OrderStatus", "charging")); err != nil {
+		return "", err
+	}
+	receipt, err := workflow.CallActivity(ctx, Charge, order)
+	if err != nil {
+		return "", err
+	}
+	if err := workflow.UpsertSearchAttributes(ctx, workflow.SearchAttributeKeyword("OrderStatus", "charged")); err != nil {
+		return "", err
+	}
+	return receipt, nil
+}
 
 func StartOrder(ctx context.Context, sdk *client.Client) error {
 	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
@@ -125,10 +143,14 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 
 A Go client sets search attributes at start with
 `client.StartOptions.SearchAttributes` and filters workflow lists by them with
-`ListOptions.Query`. The Go SDK doesn't upsert search attributes from workflow
-code, and doesn't register them. Use another SDK's client, the CLI or the HTTP
-API to register `OrderStatus`. See
-[Start options](../polyglot/go.md#start-options) in the Go SDK guide.
+`ListOptions.Query`. In workflow code, `workflow.UpsertSearchAttributes` takes
+typed constructors such as `workflow.SearchAttributeKeyword` and
+`workflow.SearchAttributeDatetime`, and `workflow.RemoveSearchAttribute`
+removes a key. `description.SearchAttributes()` returns the run's current
+attributes. The Go SDK doesn't register search attributes; use another SDK's
+client, the CLI or the HTTP API to register `OrderStatus`. See
+[Memo and search attributes](../polyglot/go.md#memo-and-search-attributes) in
+the Go SDK guide.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -292,7 +314,7 @@ TypeScript SDK guide.
 | --- | --- | --- | --- | --- | --- |
 | Register, list and delete definitions | No | Yes | Yes | No | No |
 | Set at start | Yes | Yes | Yes | Yes | Yes |
-| Upsert from workflow code | No | Yes | Yes | Yes | Yes |
+| Upsert from workflow code | Yes | Yes | Yes | Yes | Yes |
 | Filter workflow lists | Yes | Yes | Yes | Yes | Yes |
 
 ## Limits and refusals {#limits-and-refusals}

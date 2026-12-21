@@ -90,13 +90,31 @@ import (
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
 type Order struct {
 	ID string
 }
 
-var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+var (
+	ProcessOrder = dw.Workflow[Order, string]("orders.process")
+	Charge       = dw.Activity[Order, string]("orders.charge")
+)
+
+func processOrder(ctx workflow.Context, order Order) (string, error) {
+	if err := workflow.UpsertSearchAttributes(ctx, workflow.SearchAttributeKeyword("OrderStatus", "charging")); err != nil {
+		return "", err
+	}
+	receipt, err := workflow.CallActivity(ctx, Charge, order)
+	if err != nil {
+		return "", err
+	}
+	if err := workflow.UpsertSearchAttributes(ctx, workflow.SearchAttributeKeyword("OrderStatus", "charged")); err != nil {
+		return "", err
+	}
+	return receipt, nil
+}
 
 func StartOrder(ctx context.Context, sdk *client.Client) error {
 	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
@@ -120,10 +138,13 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 ```
 
 Go クライアントは、`client.StartOptions.SearchAttributes` で開始時に検索属性を設定し、
-`ListOptions.Query` を使ってそれらでワークフローの一覧を絞り込みます。Go SDK はワークフローコードから
-検索属性を upsert せず、登録もしません。`OrderStatus` の登録には、別の SDK のクライアント、CLI、
-HTTP API を使ってください。Go SDK ガイドの
-[開始オプション](../polyglot/go.md#start-options)を参照してください。
+`ListOptions.Query` を使ってそれらでワークフローの一覧を絞り込みます。ワークフローコードでは、
+`workflow.UpsertSearchAttributes` が `workflow.SearchAttributeKeyword` や
+`workflow.SearchAttributeDatetime` などの型付きコンストラクターを受け取り、
+`workflow.RemoveSearchAttribute` はキーを削除します。`description.SearchAttributes()` は実行の
+現在の属性を返します。Go SDK は検索属性を登録しません。`OrderStatus` の登録には、別の SDK の
+クライアント、CLI、HTTP API を使ってください。Go SDK ガイドの
+[メモと検索属性](../polyglot/go.md#memo-and-search-attributes)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -283,7 +304,7 @@ SDK ガイドの[副作用、バージョニング、メタデータ](../polyglo
 | --- | --- | --- | --- | --- | --- |
 | 定義の登録、一覧表示、削除 | いいえ | はい | はい | いいえ | いいえ |
 | 開始時に設定する | はい | はい | はい | はい | はい |
-| ワークフローコードから upsert する | いいえ | はい | はい | はい | はい |
+| ワークフローコードから upsert する | はい | はい | はい | はい | はい |
 | ワークフローの一覧を絞り込む | はい | はい | はい | はい | はい |
 
 ## 制限と拒否 {#limits-and-refusals}

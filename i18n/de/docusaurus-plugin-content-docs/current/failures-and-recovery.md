@@ -323,12 +323,13 @@ einen Durchlauf aus.
 | Oberfläche | Aufruf |
 | --- | --- |
 | CLI | `dw workflow:repair <workflow-id>` |
+| Go SDK | `handle.Repair(ctx)` für den Lauf, den das Handle auswählt; gibt eine `client.RepairReceipt` zurück, deren `Outcome` `client.RepairDispatched` oder `client.RepairNotNeeded` ist |
 | PHP SDK | `Client::repairWorkflow($workflowId, $runId)` |
 | Python SDK | `await client.repair_workflow(workflow_id)`, für den aktuellen Lauf |
 | Rust SDK | `client.repair_workflow(workflow_id)` für den aktuellen Lauf, `client.repair_workflow_run(workflow_id, run_id)` für einen ausgewählten Lauf |
 
-Das Go- und TypeScript-SDK haben keinen Repair-Aufruf; verwenden Sie die CLI
-oder die HTTP-Route.
+Das TypeScript-SDK hat keinen Repair-Aufruf; verwenden Sie die CLI oder die
+HTTP-Route.
 
 ## Ablehnung am Einstieg im Servicemodus und Wiederherstellung {#service-entry-recovery}
 

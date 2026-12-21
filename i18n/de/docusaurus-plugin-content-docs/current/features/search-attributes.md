@@ -98,13 +98,31 @@ import (
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
 type Order struct {
 	ID string
 }
 
-var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+var (
+	ProcessOrder = dw.Workflow[Order, string]("orders.process")
+	Charge       = dw.Activity[Order, string]("orders.charge")
+)
+
+func processOrder(ctx workflow.Context, order Order) (string, error) {
+	if err := workflow.UpsertSearchAttributes(ctx, workflow.SearchAttributeKeyword("OrderStatus", "charging")); err != nil {
+		return "", err
+	}
+	receipt, err := workflow.CallActivity(ctx, Charge, order)
+	if err != nil {
+		return "", err
+	}
+	if err := workflow.UpsertSearchAttributes(ctx, workflow.SearchAttributeKeyword("OrderStatus", "charged")); err != nil {
+		return "", err
+	}
+	return receipt, nil
+}
 
 func StartOrder(ctx context.Context, sdk *client.Client) error {
 	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
@@ -130,10 +148,15 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 
 Ein Go-Client setzt Suchattribute beim Start mit
 `client.StartOptions.SearchAttributes` und filtert Workflow-Listen mit
-`ListOptions.Query` danach. Das Go SDK führt keinen Upsert von Suchattributen
-aus dem Workflow-Code aus und registriert sie nicht. Verwenden Sie den Client
-eines anderen SDK, die CLI oder die HTTP-API, um `OrderStatus` zu registrieren.
-Siehe [Startoptionen](../polyglot/go.md#start-options) im Go-SDK-Leitfaden.
+`ListOptions.Query` danach. Im Workflow-Code nimmt
+`workflow.UpsertSearchAttributes` typisierte Konstruktoren wie
+`workflow.SearchAttributeKeyword` und `workflow.SearchAttributeDatetime`, und
+`workflow.RemoveSearchAttribute` entfernt einen Schlüssel.
+`description.SearchAttributes()` gibt die aktuellen Attribute des Laufs zurück.
+Das Go SDK registriert keine Suchattribute; verwenden Sie den Client eines
+anderen SDK, die CLI oder die HTTP-API, um `OrderStatus` zu registrieren. Siehe
+[Memo und Suchattribute](../polyglot/go.md#memo-and-search-attributes) im
+Go-SDK-Leitfaden.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -302,7 +325,7 @@ TypeScript-SDK-Leitfaden.
 | --- | --- | --- | --- | --- | --- |
 | Definitionen registrieren, auflisten und löschen | Nein | Ja | Ja | Nein | Nein |
 | Beim Start setzen | Ja | Ja | Ja | Ja | Ja |
-| Upsert aus dem Workflow-Code | Nein | Ja | Ja | Ja | Ja |
+| Upsert aus dem Workflow-Code | Ja | Ja | Ja | Ja | Ja |
 | Workflow-Listen filtern | Ja | Ja | Ja | Ja | Ja |
 
 ## Grenzen und Ablehnungen {#limits-and-refusals}

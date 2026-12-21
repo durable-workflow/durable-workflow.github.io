@@ -97,13 +97,31 @@ import (
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
 type Order struct {
 	ID string
 }
 
-var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+var (
+	ProcessOrder = dw.Workflow[Order, string]("orders.process")
+	Charge       = dw.Activity[Order, string]("orders.charge")
+)
+
+func processOrder(ctx workflow.Context, order Order) (string, error) {
+	if err := workflow.UpsertSearchAttributes(ctx, workflow.SearchAttributeKeyword("OrderStatus", "charging")); err != nil {
+		return "", err
+	}
+	receipt, err := workflow.CallActivity(ctx, Charge, order)
+	if err != nil {
+		return "", err
+	}
+	if err := workflow.UpsertSearchAttributes(ctx, workflow.SearchAttributeKeyword("OrderStatus", "charged")); err != nil {
+		return "", err
+	}
+	return receipt, nil
+}
 
 func StartOrder(ctx context.Context, sdk *client.Client) error {
 	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
@@ -128,12 +146,15 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 
 Un client Go définit des attributs de recherche au démarrage avec
 `client.StartOptions.SearchAttributes` et filtre les listes de workflows selon
-leur valeur avec `ListOptions.Query`. Le SDK Go ne fait pas d’upsert
-d’attributs de recherche depuis le code de workflow, et ne les enregistre pas.
-Utilisez le client d’un autre SDK, la CLI ou l’API HTTP pour enregistrer
-`OrderStatus`. Consultez
-[Options de démarrage](../polyglot/go.md#start-options) dans le guide du SDK
-Go.
+leur valeur avec `ListOptions.Query`. Dans le code de workflow,
+`workflow.UpsertSearchAttributes` accepte des constructeurs typés comme
+`workflow.SearchAttributeKeyword` et `workflow.SearchAttributeDatetime`, et
+`workflow.RemoveSearchAttribute` supprime une clé.
+`description.SearchAttributes()` renvoie les attributs actuels de l’exécution.
+Le SDK Go n’enregistre pas d’attributs de recherche ; utilisez le client d’un
+autre SDK, la CLI ou l’API HTTP pour enregistrer `OrderStatus`. Consultez
+[Mémo et attributs de recherche](../polyglot/go.md#memo-and-search-attributes)
+dans le guide du SDK Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -300,7 +321,7 @@ guide du SDK TypeScript.
 | --- | --- | --- | --- | --- | --- |
 | Enregistrer, lister et supprimer des définitions | Non | Oui | Oui | Non | Non |
 | Définir au démarrage | Oui | Oui | Oui | Oui | Oui |
-| Upsert depuis le code de workflow | Non | Oui | Oui | Oui | Oui |
+| Upsert depuis le code de workflow | Oui | Oui | Oui | Oui | Oui |
 | Filtrer les listes de workflows | Oui | Oui | Oui | Oui | Oui |
 
 ## Limites et refus {#limits-and-refusals}
