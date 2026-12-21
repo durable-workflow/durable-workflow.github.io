@@ -474,7 +474,7 @@ native Server [3.11.0](https://github.com/durable-workflow/server/releases/tag/3
 | `unsupported_timer` | scope、並列グループ、キャンセル cleanup、条件、シグナルタイムアウトのタイマーは単純タイマーの対象外です。 |
 | `incomplete_timer_step` | ステップのイベント不足、逆順、重複、または元タイマー ID の不在、文字列以外、不一致があります。 |
 
-キャンセル済みタイマーは引き続き `unsupported_history` です。ステップの衝突、欠落、無効な失敗境界は既存の明示的な拒否を維持します。定義/フィンガープリント、親/ローカルアクティビティ、外部ペイロード、ワークフロー内 upsert の制限も維持します。この範囲はシグナル、更新、子ワークフローの native redrive を追加しません。Describe と redrive は構造上の適格性を共有し、redrive リクエスト時には既存の Worker フィンガープリント比較も適用します。
+キャンセル済みタイマーは引き続き `unsupported_history` です。ステップの衝突、欠落、無効な失敗境界は既存の明示的な拒否を維持します。redrive が再利用するほかのステップとすべての拒否は、[失敗したランを redrive できる条件](../failures-and-recovery.md#redrive-eligibility)に記載しています。Describe と redrive は構造上の適格性を共有し、redrive リクエスト時には既存の Worker フィンガープリント比較も適用します。
 
 [実際の PHP/Python/Rust コールド Worker コホート](https://github.com/durable-workflow/server/issues/980#issuecomment-6865541932)は、コールド置換と繰り返し redrive で同じワークフロー定義/フィンガープリントを維持する必要があります。非ゼロ小数部を持つ元の `TimerFired` の観測時刻と、完全精度で解析した UTC 時点を比較し、元履歴を保持して元の callback 数、新しいタイマー ID、タイマー処理の再実行がないことを確認します。秒単位の表示では精度を検証できず、その結果を作るためにインストール済み環境の履歴を書き換えてはいけません。制御した時刻を使うソーステストは別の証拠です。
 
