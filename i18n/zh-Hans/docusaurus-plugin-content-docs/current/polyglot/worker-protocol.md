@@ -60,6 +60,14 @@ Worker 可以不再在每个响应中接收该对象。它在 Worker 平面请�
 
 轮询前，每个 Worker 必须通过 `POST /api/worker/register` 注册命名空间、任务队列、运行时、支持的类型键和本地容量。[命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)参考规定了注册负载和按角色限定权限的认证契约。这些操作背后的就绪任务发现和租约分配契约见[任务匹配与派发](/docs/polyglot/task-matching-dispatch)。多个持久步骤间的活动亲和性见[服务模式支持矩阵](/docs/polyglot/portable-worker-affinity/)中的 Worker 会话。
 
+`runtime` 是 Worker 所基于的 SDK 的名称：`go`、`php`、`python`、`rust` 或 `typescript`。Native Server 3.74.0 及更高版本还接受 `other`，用于不使用 SDK 编写的 Worker。任何 Worker 都可以添加 `runtime_detail`，即最多 128 个字符的自由文本：
+
+```json
+{"runtime": "other", "runtime_detail": "bash 5.2, curl, jq 1.7"}
+```
+
+Worker 列表、任务队列详情和 Waterline 会在运行时旁边显示该文本。服务器不会解释它，并拒绝控制字符、零宽字符和双向格式字符。该文本由 Worker 编写，因此在任何显示它的地方都要进行转义。`GET /api/cluster/info` 在 `worker_protocol.worker_runtimes` 中列出接受的名称。不发送该成员的服务器会以 `422` 拒绝 `other`。
+
 ## 执行语义 {#execution-semantics}
 
 Worker 传输采用至少一次的分布式协调，不保证恰好一次投递：

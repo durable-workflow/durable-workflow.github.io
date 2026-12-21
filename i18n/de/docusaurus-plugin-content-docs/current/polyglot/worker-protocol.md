@@ -109,6 +109,23 @@ beschreibt [Task-Zuordnung und -Zuweisung](/docs/polyglot/task-matching-dispatch
 Für Aktivitätsaffinität über mehrere dauerhafte Schritte siehe die Worker-Sitzungen in der
 [Unterstützungsmatrix für den Dienstmodus](/docs/polyglot/portable-worker-affinity/).
 
+`runtime` ist der Name des SDK, auf dem der Worker aufbaut: `go`, `php`, `python`,
+`rust` oder `typescript`. Native Server ab 3.74.0 akzeptiert außerdem `other` für
+einen Worker, der ohne SDK geschrieben ist. Jeder Worker kann `runtime_detail`
+hinzufügen, einen freien Text mit höchstens 128 Zeichen:
+
+```json
+{"runtime": "other", "runtime_detail": "bash 5.2, curl, jq 1.7"}
+```
+
+Worker-Listen, Task-Warteschlangen-Details und Waterline zeigen den Text neben
+der Laufzeitumgebung. Der Server wertet ihn nicht aus und lehnt Steuerzeichen,
+Zeichen ohne Breite und bidirektionale Formatzeichen ab. Der Text stammt von
+einem Worker, maskieren Sie ihn deshalb überall, wo Sie ihn anzeigen.
+`GET /api/cluster/info` führt die akzeptierten Namen unter
+`worker_protocol.worker_runtimes` auf. Ein Server, der dieses Feld nicht sendet,
+lehnt `other` mit `422` ab.
+
 ## Ausführungssemantik {#execution-semantics}
 
 Worker-Transport ist verteilte Koordination mit Mindestens-einmal-Zustellung,
