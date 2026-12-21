@@ -126,7 +126,7 @@ other.
 | **SDK internals** | Each SDK is written in its own language | The .NET, Python, Ruby and TypeScript SDKs [share a core written in Rust](https://github.com/temporalio/sdk-rust) |
 | **Smallest production setup** | One container and its database. The Server creates its own tables | [One server container, PostgreSQL or MySQL, a schema tool and a UI container](https://docs.temporal.io/self-hosted-guide/small-deployment) |
 | **SQLite** | Supported for a single Server | [Development and testing only](https://docs.temporal.io/self-hosted-guide/small-deployment) |
-| **Scaling out** | [Two or three Servers](./deployment.md#small-clustered-deployments) sharing MySQL or PostgreSQL | Each service scales separately, across [up to 128K shards](https://docs.temporal.io/temporal-service/temporal-server#history-shard) |
+| **Scaling out** | [Two or three Servers](./deployment.md#small-clustered-deployments) sharing MySQL or PostgreSQL, to add capacity. [Failover isn't self-serve](#our-limits) | Each service scales separately, across [up to 128K shards](https://docs.temporal.io/temporal-service/temporal-server#history-shard) |
 | **Managed service** | None | [Temporal Cloud](https://docs.temporal.io/evaluate/cloud), with a contractual SLA |
 
 **Choose Temporal** when you want a managed service with an SLA, need proof at very large scale, write
@@ -183,6 +183,10 @@ Rust.
 - **Large payloads need a shared disk.** The Server stores
   [external payloads](./features/external-payload-storage.md) in a directory. Several Servers need one
   mount that they all share.
+- **Failover isn't self-serve, even in one region.** No published Server release has passed the full
+  failover test, so
+  [single-region high availability](./deployment.md#single-region-high-availability-and-failover) is
+  support-led. Switching to a standby database is yours to set up and run.
 - **One region.** Running active in several regions isn't supported. See
   [Deployment](./deployment.md).
 

@@ -25,8 +25,6 @@ Die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`), bei der eine 
 | --- | --- | --- | --- |
 | Selbst betriebener Server | Ihr Team übernimmt Bereitstellung, Absicherung, Skalierung, Sicherungen und Upgrades von Server und Speicher. | Server, Anwendungsclients und Go-, PHP-, Python-, Rust- oder TypeScript-Worker. Optional die in den Server integrierte Waterline-Oberfläche aktivieren. | [Selbst betriebener Server](/docs/polyglot/server/) |
 
-Beide verwenden dasselbe Client- und Worker-Modell. Sie unterscheiden sich in Betriebsverantwortung und Zugangsdaten. Der Workflow-Code folgt demselben Modell.
-
 ## Was sich beim Wechsel einer eingebetteten Bereitstellung ändert {#same-durable-model-different-boundary}
 
 Die eingebettete Bibliothek und der Dienstmodus verwenden denselben v2-Kern. Wechselt eine bestehende eingebettete Bereitstellung in den Dienstmodus, ändern sich die Grenzen, die Hosting, Authentifizierung und Transport darum bilden. Im Dienstmodus liegt derselbe Kern hinter HTTP+JSON-Steuerungs- und Worker-Schnittstellen. Es gibt keine Pflicht zu gRPC und keine zweite Engine.

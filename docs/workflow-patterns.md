@@ -32,14 +32,19 @@ The examples show the workflow or client code for each pattern. To run one,
 register it with a worker, together with the activities it names, as the
 [Quickstart](./quickstart.md) does.
 
-Two rules hold for every pattern here:
+Three rules hold for every pattern here:
 
 - **Finished steps aren't repeated.** The Server records each activity's result.
   After a crash, the workflow replays, reads the recorded results and carries on at
   the first step without one.
-- **The step that was running may run again.** Activities run at least once. Use the
+- **The step that was running may run again.** An activity can be retried after it already did
+  its work. Use the
   [activity execution ID](./constraints/execution-guarantees.md#service-activity-identity)
   as an idempotency key wherever a repeat would hurt.
+- **Set a retry policy on real activities.** Without a
+  [retry policy](./polyglot/activity-options.md), an activity gets one attempt. If it fails, or
+  its worker dies, the activity fails, and the run fails with it unless your code handles that.
+  Some examples here leave the policy out to stay short.
 
 ## Approvals with a deadline {#approval-with-deadline}
 

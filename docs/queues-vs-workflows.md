@@ -80,7 +80,7 @@ keeps its current step in its own data and switches on it. That works well for t
 or three steps. After that you're maintaining a small workflow engine.
 
 A workflow saves each finished step for you. A retry repeats only the step that
-failed.
+failed, up to the limit you set.
 
 ### Status columns and sweepers {#status-and-cron}
 

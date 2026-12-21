@@ -15,10 +15,10 @@ const FeatureList = [
   },
   {
     id: 'runtime',
-    title: <Translate id="homepage.features.runtime.title">Self-host the standalone Server</Translate>,
+    title: <Translate id="homepage.features.runtime.selfHost">Self-host the standalone Server</Translate>,
     description: (
-      <Translate id="homepage.features.runtime.description">
-        Run the standalone Server yourself with SQLite or PostgreSQL and connect workers over HTTP.
+      <Translate id="homepage.features.runtime.databases">
+        Run the standalone Server yourself with SQLite, MySQL, MariaDB, or PostgreSQL and connect workers over HTTP.
       </Translate>
     ),
   },

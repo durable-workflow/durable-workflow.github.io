@@ -274,8 +274,8 @@ it gave the call to another worker. That's why the new worker is quiet for a few
 ID. The tool saves its result under that ID, sees it on the second try, and returns it. A real tool passes the ID to
 the booking service as an idempotency key.
 
-Take that check out, and you get two flights. The engine guarantees that the call is *finished*. Making it safe to
-repeat is up to you.
+Take that check out, and you get two flights. The engine keeps trying until the call finishes or its attempts run
+out, which is five here. Making the call safe to repeat is up to you.
 
 ## What survives, and what doesn't
 
@@ -283,7 +283,7 @@ repeat is up to you.
 | --- | --- |
 | Finished model and tool calls | Kept. Their results come from the history. |
 | The conversation | Rebuilt from those results. |
-| A call that was running | Runs again, up to its retry limit. A model may answer differently this time. |
+| A call that was running | Runs again, up to its retry limit. If every attempt fails, so does the agent, unless your code handles it. A model may answer differently this time. |
 | Anything a tool did without an idempotency key | May happen twice. |
 | The Server's database | It's the record. Back it up. |
 

@@ -100,13 +100,6 @@ publishes no topology manifest.
 
 ## Quick Start
 
-:::info Managed alternative
-
-Prices are in USD per runtime. Dev has no uptime
-SLA. HA plans are planned and not yet available to provision.
-
-:::
-
 ### Published Image + SQLite
 
 The fastest source-free way to run the server is the published Docker image.

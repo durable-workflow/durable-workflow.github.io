@@ -65,14 +65,6 @@ Siehe [Server-Rollentopologie](/docs/polyglot/server-role-topology) für Rollenb
 
 ## Schnellstart {#quick-start}
 
-:::info Verwaltete Alternative
-
-Die Preise sind in
-USD pro Laufzeitumgebung. Dev hat kein Verfügbarkeits-SLA. HA-Pläne sind geplant
-und noch nicht buchbar.
-
-:::
-
 ### Veröffentlichtes Image und SQLite {#published-image--sqlite}
 
 Der schnellste Start ohne Quellcode verwendet das veröffentlichte Docker-Image. Das native Image verwendet standardmäßig SQLite unter `/app/database/database.sqlite`; binden Sie `/app/database` als Volume ein, damit die Datenbank einen Austausch des Containers übersteht:
