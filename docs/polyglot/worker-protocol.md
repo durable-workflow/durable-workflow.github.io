@@ -106,6 +106,22 @@ verbs, see [Task Matching and Dispatch](/docs/polyglot/task-matching-dispatch).
 For activity affinity across multiple durable steps, see worker sessions in the
 [service-mode support matrix](/docs/polyglot/portable-worker-affinity/).
 
+`runtime` is the name of the SDK the worker is built on: `go`, `php`, `python`,
+`rust` or `typescript`. Native Server 3.74.0 and later also accept `other`, for
+a worker written without an SDK. Any worker can add `runtime_detail`, free text
+of at most 128 characters:
+
+```json
+{"runtime": "other", "runtime_detail": "bash 5.2, curl, jq 1.7"}
+```
+
+Worker listings, task-queue details and Waterline show the text beside the
+runtime. The Server doesn't interpret it, and refuses control, zero-width and
+bidirectional-format characters. A worker wrote it, so escape it wherever you
+display it. `GET /api/cluster/info` lists the accepted names as
+`worker_protocol.worker_runtimes`. A Server that doesn't send that member
+refuses `other` with `422`.
+
 ## Execution Semantics
 
 Worker transport is at-least-once distributed coordination, not exactly-once

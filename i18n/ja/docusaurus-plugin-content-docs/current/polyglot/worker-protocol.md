@@ -60,6 +60,14 @@ Worker は、このオブジェクトをすべてのレスポンスで受け取�
 
 ポーリング前に各 Worker は `POST /api/worker/register` で名前空間、タスクキュー、ランタイム、対応型キー、ローカル容量を登録する必要があります。[名前空間、認証、Worker 登録](/docs/polyglot/namespace-auth-workers)は登録ペイロードとロール別認証契約を固定します。これらの操作を支える実行可能タスク検出とリース割り当てのより広い契約は、[タスクのマッチングとディスパッチ](/docs/polyglot/task-matching-dispatch)を参照してください。複数の永続ステップにわたるアクティビティのアフィニティは、[サービスモードの対応表](/docs/polyglot/portable-worker-affinity/)の Worker セッションを参照してください。
 
+`runtime` は、Worker の基盤となる SDK の名前です: `go`、`php`、`python`、`rust`、`typescript`。Native Server 3.74.0 以降は、SDK を使わずに書かれた Worker 向けに `other` も受け付けます。どの Worker も、最大 128 文字の自由記述テキスト `runtime_detail` を追加できます。
+
+```json
+{"runtime": "other", "runtime_detail": "bash 5.2, curl, jq 1.7"}
+```
+
+Worker 一覧、タスクキューの詳細、Waterline は、このテキストをランタイムの横に表示します。Server はこれを解釈せず、制御文字、ゼロ幅文字、双方向書式文字を拒否します。Worker が書いたテキストなので、表示するときは必ずエスケープしてください。`GET /api/cluster/info` は、受け付ける名前を `worker_protocol.worker_runtimes` に列挙します。このメンバーを送信しない Server は `other` を `422` で拒否します。
+
 ## 実行の意味 {#execution-semantics}
 
 Worker トランスポートは少なくとも1回の分散調整であり、正確に1回の配信ではありません。

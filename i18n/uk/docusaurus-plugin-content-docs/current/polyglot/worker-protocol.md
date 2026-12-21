@@ -113,6 +113,22 @@ runtime, підтримувані ключі типів та локальну м
 Affinity activity між кількома durable-кроками описано в розділі про worker sessions
 [матриці підтримки сервісного режиму](/docs/polyglot/portable-worker-affinity/).
 
+`runtime` — це назва SDK, на якому побудований worker: `go`, `php`, `python`,
+`rust` або `typescript`. Native Server 3.74.0 і новіших версій також приймає
+`other` для worker, написаного без SDK. Будь-який worker може додати
+`runtime_detail` — довільний текст завдовжки до 128 символів:
+
+```json
+{"runtime": "other", "runtime_detail": "bash 5.2, curl, jq 1.7"}
+```
+
+Списки workers, відомості про task queue та Waterline показують цей текст поруч
+із runtime. Server не інтерпретує його та відхиляє керівні символи, символи
+нульової ширини й символи двонапрямленого форматування. Текст написав worker,
+тож екрануйте його всюди, де показуєте. `GET /api/cluster/info` перелічує
+прийнятні назви у `worker_protocol.worker_runtimes`. Server, який не надсилає
+цього поля, відхиляє `other` з `422`.
+
 ## Семантика виконання {#execution-semantics}
 
 Транспорт worker є розподіленою координацією at-least-once,

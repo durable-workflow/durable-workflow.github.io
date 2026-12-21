@@ -60,6 +60,14 @@ Lee estos campos antes de enviar campos opcionales de comandos:
 
 Antes de sondear, cada worker debe registrar espacio de nombres, cola, runtime, claves de tipos y capacidad local con `POST /api/worker/register`. La referencia de [Espacios de nombres, autenticación y registro de workers](/docs/polyglot/namespace-auth-workers) fija esa carga y el contrato de autenticación por rol. Para el descubrimiento de tareas listas y asignación de leases subyacente, consulta [Asignación y despacho de tareas](/docs/polyglot/task-matching-dispatch). Para afinidad de actividades entre pasos duraderos, consulta las sesiones de worker en la [matriz de compatibilidad del modo servicio](/docs/polyglot/portable-worker-affinity/).
 
+`runtime` es el nombre del SDK en el que se basa el worker: `go`, `php`, `python`, `rust` o `typescript`. Native Server 3.74.0 y versiones posteriores también aceptan `other`, para un worker escrito sin SDK. Cualquier worker puede añadir `runtime_detail`, un texto libre de 128 caracteres como máximo:
+
+```json
+{"runtime": "other", "runtime_detail": "bash 5.2, curl, jq 1.7"}
+```
+
+Las listas de workers, los detalles de las colas de tareas y Waterline muestran el texto junto al runtime. El servidor no lo interpreta y rechaza los caracteres de control, de ancho cero y de formato bidireccional. Lo escribió un worker, así que escápalo dondequiera que lo muestres. `GET /api/cluster/info` enumera los nombres aceptados en `worker_protocol.worker_runtimes`. Un servidor que no envía ese campo rechaza `other` con `422`.
+
 ## Semántica de ejecución {#execution-semantics}
 
 El transporte de workers es coordinación distribuida al menos una vez, no entrega exactamente una vez:
