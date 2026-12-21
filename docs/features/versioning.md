@@ -213,8 +213,8 @@ that can't replay a recorded patch hands the task to one that can.
 
 Staged patches need Native Server 3.37.0 or later with
 `DW_WORKFLOW_TURN_ENROLLMENT=true`, and workers on protocol 1.24. Go, PHP,
-Python and Rust workers declare supported patch IDs; TypeScript workers
-don't. [Staged Patches](../polyglot/staged-patches.md) covers the lifecycle
+Python, Rust and TypeScript (0.4.0 and later) workers declare supported patch
+IDs. [Staged Patches](../polyglot/staged-patches.md) covers the lifecycle
 (stage, roll out, activate, deprecate and remove), rollback, and examples.
 
 ## Check open runs before retiring a branch {#check-version-usage}
