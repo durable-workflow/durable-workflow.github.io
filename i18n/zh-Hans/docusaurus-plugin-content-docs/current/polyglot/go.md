@@ -37,7 +37,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 | `go.durable-workflow.com/sdk/workflow` | 可安全重放的工作流操作、future、并行组、选择和 `workflow.Context`。 |
 | `go.durable-workflow.com/sdk/worker` | 注册表、受管的 `Worker`、活动辅助函数、离线重放器和进程内测试运行器。 |
 | `go.durable-workflow.com/sdk/worker/interop` | 实验性适配器，用于重放由其他 SDK 记录的历史。 |
-| `go.durable-workflow.com/sdk/client` | 启动和选择运行、查看运行详情，以及发送信号、查询、更新、取消和终止，以及读写工作流输出流。客户端从不导入 Worker 代码。 |
+| `go.durable-workflow.com/sdk/client` | 启动和选择运行、查看运行详情并读取其历史，发送信号、查询、更新、取消和终止，读写工作流输出流，Server 发现，以及管理计划和命名空间。客户端从不导入 Worker 代码。 |
 | `go.durable-workflow.com/sdk/payload` | `Codec` 和用于负载保护的 `Protector` 接口。 |
 | `go.durable-workflow.com/sdk/avro` | 共享的 Avro `Value` 编解码器及其 Go 值映射。 |
 | `go.durable-workflow.com/sdk/metrics` | `Recorder` 接口、`NoopRecorder` 和共享的指标名称。 |
@@ -47,7 +47,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 | 模块 | 最新版本 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.13` | 为测试启动隔离的开发服务器。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.14` | 为测试启动隔离的开发服务器。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | 为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`，并创建任务和尝试 span。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
@@ -707,6 +707,73 @@ if receipt.Outcome == client.RepairNotNeeded {
 
 回执包含 `CommandID`，以及值为 `client.RepairDispatched` 或 `client.RepairNotNeeded` 的 `Outcome`。已关闭的运行会被拒绝，返回 `Code` 为 `run_not_active` 的 `*client.Error`；已不是当前运行的运行则以 `historical_run_command_rejected` 被拒绝。请参阅[修复](../failures-and-recovery.md#repair)。
 
+### 读取运行历史 {#run-history}
+
+从版本 1.21.0 起，`handle.HistoryEvents` 产出所选运行的每一个已记录事件，并在迭代过程中逐页读取：
+
+```go
+for event, err := range handle.HistoryEvents(ctx, client.HistoryOptions{PageSize: 200}) {
+	if err != nil {
+		return err
+	}
+	fmt.Println(event.Sequence, event.EventType, event.FailureType)
+}
+```
+
+`handle.History(ctx, options)` 读取一页。将其 `NextPageToken` 通过 `client.HistoryOptions` 传回即可读取下一页。`PageSize` 的取值范围是 1 到 1,000，默认为 100。`client.HistoryEvent` 包含 `Sequence`、`EventType`、`Timestamp`、引发该事件的 `Principal`，以及原始 JSON `Payload`，其中的工作流和活动值保持编码状态。对于失败、重试或超时的活动尝试，`FailureType` 指明失败，`TimeoutKind` 指明超时。
+
+迭代在目前已记录的最后一个事件处结束，即使运行仍处于打开状态也是如此。历史已被保留策略清理的运行没有任何事件，`History` 对其报告的 `Complete` 为 false。要重放运行，请改为导出它；参见[重放](#replay)。
+
+### 发现 Server {#discover-the-server}
+
+从版本 1.21.0 起，`sdk.ClusterInfo` 读取 Server 的版本、协议版本和能力，以及客户端的命名空间是否存在：
+
+```go
+info, err := sdk.ClusterInfo(ctx)
+if err != nil {
+	return err
+}
+if !info.Namespace.Exists {
+	return fmt.Errorf("Server %s has no namespace %s", info.Version, info.Namespace.Name)
+}
+if info.HasCapability("message_streams") {
+	// This Server accepts message stream appends.
+}
+```
+
+有些能力是布尔值，有些则是对象或列表，因此 `info.Capabilities` 以原始 JSON 保存每一项能力。对于值为 `true` 的能力以及带有 `"supported": true` 的对象，`HasCapability` 返回 true。`info.Raw` 保存完整的响应。
+
+### 管理命名空间 {#namespaces}
+
+从版本 1.21.0 起，使用 `admin` 凭据的客户端可以创建、修改和删除命名空间，无论其自身的 `Config` 指定哪个命名空间：
+
+```go
+_, err := sdk.CreateNamespace(ctx, "billing", client.CreateNamespaceOptions{
+	Description:           "Invoices and refunds",
+	RetentionDays:         14,
+	MaxWorkflowRunTimeout: 24 * time.Hour,
+})
+if err != nil {
+	return err
+}
+
+noMaximum := time.Duration(0)
+namespace, err := sdk.UpdateNamespace(ctx, "billing", client.NamespaceUpdate{
+	RetentionDays:         30,
+	MaxWorkflowRunTimeout: &noMaximum,
+})
+```
+
+| 方法 | 作用 |
+| --- | --- |
+| `ListNamespaces`、`DescribeNamespace` | 读取配置。`operator` 凭据即可。 |
+| `CreateNamespace` | 创建命名空间。`RetentionDays` 为零时取 30。 |
+| `UpdateNamespace` | 修改你设置的项，其余保持不变。指向零时长的指针会恢复 Server 的默认活动超时，或清除工作流超时上限。 |
+| `SetNamespaceExternalStorage` | 替换[外部负载存储](../features/external-payload-storage.md)策略。Native Server 接受 `local` 驱动。 |
+| `DeleteNamespace` | 删除命名空间及其工作流、历史、计划和已存储的负载，并返回数量。此操作无法撤销。 |
+
+被拒绝时返回 `*client.Error`，其 `Code` 例如为 `namespace_already_exists`、`namespace_not_found` 或 `invalid_namespace_definition`。这些方法不会重试。参见[命名空间契约](./namespace-auth-workers.md#namespace-contract)。
+
 ### 计划 {#schedules}
 
 `sdk.CreateSchedule` 创建一个计划，在 `Spec` 中的每个 cron 或间隔时间启动工作流。`ScheduleAction` 指定工作流、它的任务队列和输入。对类型化引用使用 `client.ScheduleWorkflow` 构建，对在别处定义的工作流使用 `client.ScheduleNamedWorkflow` 构建：
@@ -1288,7 +1355,7 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 使用开发服务器测试 {#testing}
 
-`workflowtest` 模块（`v1.19.13`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.38.0，其服务器内嵌 Native Server 3.73.0：
+`workflowtest` 模块（`v1.19.14`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.38.0，其服务器内嵌 Native Server 3.73.0：
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1321,7 +1388,7 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 
 ## 尚不支持的功能 {#not-yet-supported}
 
-1.20.0 版本未提供：
+1.21.0 版本未提供：
 
 - 对两个以上 future 的首个完成选择，或对 `workflow.Select` 所列组合之外的配对的选择
 - 与其他种类同组的条件等待，或在带有更新处理器的工作流中使用条件等待组

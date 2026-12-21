@@ -29,7 +29,7 @@ Rust SDK 4.12.0 は、Server のルートを呼び出し、正確なレスポン
 raw リクエストは一度だけ試行します。アプリケーションコードには型付きの
 クライアントメソッドを使ってください。
 
-安定版 Rust SDK は、永続タイマー、子ワークフロー、アクティビティの再試行とタイムアウト、ローカルアクティビティ、Worker セッション、スティッキー実行、シグナル、リプレイされるクエリハンドラー、キャンセルと終了、Server が強制するワークフロー期限、型付き副作用、バージョンマーカー、更新、スケジュール（6.8.0 から）、型付きの終了・リプレイ失敗に対応します。全 SDK が同じ機能範囲を持つと想定せず、[機能インデックス](/docs/capabilities/)を使ってください。
+安定版 Rust SDK は、永続タイマー、子ワークフロー、アクティビティの再試行とタイムアウト、ローカルアクティビティ、Worker セッション、スティッキー実行、シグナル、リプレイされるクエリハンドラー、キャンセルと終了、Server が強制するワークフロー期限、型付き副作用、バージョンマーカー、更新、サービス操作、スケジュール（6.8.0 から）、名前空間の管理（6.9.0 から）、型付きの終了・リプレイ失敗に対応します。全 SDK が同じ機能範囲を持つと想定せず、[機能インデックス](/docs/capabilities/)を使ってください。
 
 ## Sample App を試す {#try-the-sample-app}
 
@@ -205,6 +205,53 @@ Ok(())
 履歴の反復は元の workflow/run を維持して利用可能なイベントを列挙し、continue-as-new を追跡せず、無期限の購読もしません。イベントのメタデータと payload の wire envelope を保持します。オフライン replay には履歴の一部ではなく、`Client::export_workflow_history` と `testing::WorkflowHistory::from_export` を使います。[オフライン replay](#rust-replay-export)を参照してください。
 
 公開 Server 2.11 は既定で一覧50件（最大200）、履歴100イベント（最大1,000）を1ページに返します。ページサイズは変更せず Server の検証に渡します。必要な結果が得られたら止め、適切なサイズとアプリのタイムアウトを選んでください。同時に実行が変わる場合、ページ分割はスナップショット分離を追加しません。[公開された読み取り専用の例](https://github.com/durable-workflow/sdk-rust/blob/4.6.0/examples/workflow_pagination.rs)、[Client API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html)、[ページ分割の型](https://rust.durable-workflow.com/durable_workflow/pagination/index.html)を参照してください。
+
+## 名前空間を管理する {#namespaces}
+
+バージョン 6.9.0 から、`admin` の認証情報を持つクライアントは、クライアント自身が使う
+名前空間にかかわらず、名前空間を作成、変更、削除できます。
+
+```rust
+use durable_workflow::{Client, CreateNamespaceOptions, NamespaceUpdate};
+
+async fn provision(client: &Client) -> durable_workflow::Result<()> {
+    let created = client
+        .create_namespace(
+            "billing",
+            CreateNamespaceOptions::new()
+                .description("Invoices and refunds")
+                .retention_days(14)
+                .max_workflow_run_timeout_seconds(86_400),
+        )
+        .await;
+    match created {
+        Err(error) if !error.is_namespace_already_exists() => return Err(error),
+        _ => {}
+    }
+
+    client
+        .update_namespace(
+            "billing",
+            NamespaceUpdate::new()
+                .retention_days(30)
+                .clear_max_workflow_run_timeout(),
+        )
+        .await?;
+    Ok(())
+}
+```
+
+| メソッド | 内容 |
+| --- | --- |
+| `list_namespaces`、`describe_namespace` | 設定を読み取ります。`operator` の認証情報で十分です。 |
+| `create_namespace` | 名前空間を作成します。指定しない場合、`retention_days` は 30 です。 |
+| `update_namespace` | 指定した設定を変更し、ほかはそのまま残します。`reset_default_activity_start_to_close_timeout` と `clear_…` メソッドは、タイムアウトを Server の既定値に戻します。 |
+| `set_namespace_external_storage` | [外部ペイロードストレージ](../features/external-payload-storage.md)のポリシーを置き換えます。Native Server は `local` ドライバーを受け付けます。 |
+| `delete_namespace` | 名前空間を、そのワークフロー、履歴、スケジュール、保存済みペイロードとともに削除し、件数を返します。元に戻すことはできません。 |
+
+`Error::is_namespace_already_exists` と `Error::is_namespace_not_found` は、よくある拒否を
+判別します。これらのメソッドは再試行しません。
+[名前空間の契約](./namespace-auth-workers.md#namespace-contract)を参照してください。
 
 ## メトリクスと Prometheus エクスポート {#rust-sdk-metrics}
 
@@ -675,6 +722,35 @@ if selected.key == SelectionKey::Name("deadline".to_string()) {
 ```
 
 `SelectionResult` は安定したキー・インデックス、操作種別と ID、型付きの値または失敗、各メンバーの `DurableOperationHandle` を保持します。非勝者は、後でワークフローコードが `handle.await_result()` または `handle.cancel()` を await しない限り続行します。キャンセル Future の解決値は unit です。キャンセルが勝ったことを証明するのは、コミットされた `SelectionOperationCancelled` 履歴だけです。リプレイは印のない要求を越えて進み、先にコミットした完了を `await_result()` が引き続き返します。再起動とリプレイは保存済みの勝者を使い、後続や重複した終了イベントで勝者が変わることはありません。
+
+## サービス操作 {#service-operations}
+
+バージョン 4.0.0 から、`ctx.call_nexus_service_with_options` は名前空間がサービスカタログ
+(Nexus) で公開する操作を呼び出し、`ctx.call_nexus_service` はワークフロー自身の名前空間に
+ある操作を呼び出します。操作の公開方法は
+[名前空間をまたぐサービス呼び出し](./service-operations.md)を参照してください。
+リプレイでは、再度呼び出さずに記録済みの結果を返します。
+
+```rust
+use durable_workflow::{NexusServiceOptions, Value, WorkflowContext};
+
+async fn bill(ctx: WorkflowContext, order: Value) -> durable_workflow::Result<Value> {
+    let mut options = NexusServiceOptions::new();
+    options.target_namespace = Some("billing".into());
+    let reply = ctx
+        .call_nexus_service_with_options("billing", "invoices", "create", options, order)
+        .await?;
+    reply.result.deserialize()
+}
+```
+
+失敗した呼び出しは `Error::NexusOperationFailed` を返します。その `status`、
+`exception_type`、`message` は失敗の内容を示し、`service_call_id` は呼び出しを識別します。
+
+呼び出しは既定で結果を待ちます。`options.wait_for` を `NexusWaitFor::Accepted` に設定すると、
+呼び出しが受け付けられた時点で戻り、その後の呼び出しの結果はワークフローに届きません。
+サービス呼び出しを実行しない Server では、`Error::ServiceOperationsUnavailable` を返し、
+何も送信しません。
 
 ## Saga 補償 {#saga-compensation}
 

@@ -27,7 +27,7 @@ Rust SDK 4.12.0 还提供 [`RawRequest`](https://rust.durable-workflow.com/durab
 供需要调用 Server 路由并检查响应的准确字节、标头和状态码的工具使用。
 raw 请求只尝试一次。应用代码请使用类型化的客户端方法。
 
-稳定版 Rust SDK 支持持久定时器、子工作流、活动重试和超时、本地活动、Worker 会话、粘性执行、信号、经重放的查询处理器、取消和终止、Server 强制执行的工作流截止时间、类型化副作用、版本标记、更新、计划（自 6.8.0 起），以及类型化终态/重放失败。请使用 [能力索引](/docs/capabilities/)，不要假定每个 SDK 的功能覆盖范围完全一致。
+稳定版 Rust SDK 支持持久定时器、子工作流、活动重试和超时、本地活动、Worker 会话、粘性执行、信号、经重放的查询处理器、取消和终止、Server 强制执行的工作流截止时间、类型化副作用、版本标记、更新、服务操作、计划（自 6.8.0 起）、命名空间管理（自 6.9.0 起），以及类型化终态/重放失败。请使用 [能力索引](/docs/capabilities/)，不要假定每个 SDK 的功能覆盖范围完全一致。
 
 ## 试用 Sample App {#try-the-sample-app}
 
@@ -198,6 +198,50 @@ Ok(())
 历史迭代固定原始 workflow/run 身份，枚举可用事件，不追随 continue-as-new，也不无限订阅。事件元数据和 payload 线协议封装保持不变。离线 replay 请用 `Client::export_workflow_history` 与 `testing::WorkflowHistory::from_export`，不要传入部分历史页。参见[离线 replay](#rust-replay-export)。
 
 发布的 Server 2.11 默认每页 50 条列表记录（最多 200）和 100 条历史事件（最多 1,000）。页大小原样传给 Server 验证。结果足够时提前停止，选择适当页大小并设置应用超时。运行并发变化时，分页不增加快照隔离。参见[发布的只读示例](https://github.com/durable-workflow/sdk-rust/blob/4.6.0/examples/workflow_pagination.rs)、[Client API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html) 和[分页类型](https://rust.durable-workflow.com/durable_workflow/pagination/index.html)。
+
+## 管理命名空间 {#namespaces}
+
+从版本 6.9.0 起，使用 `admin` 凭据的客户端可以创建、修改和删除命名空间，无论客户端自身使用哪个命名空间：
+
+```rust
+use durable_workflow::{Client, CreateNamespaceOptions, NamespaceUpdate};
+
+async fn provision(client: &Client) -> durable_workflow::Result<()> {
+    let created = client
+        .create_namespace(
+            "billing",
+            CreateNamespaceOptions::new()
+                .description("Invoices and refunds")
+                .retention_days(14)
+                .max_workflow_run_timeout_seconds(86_400),
+        )
+        .await;
+    match created {
+        Err(error) if !error.is_namespace_already_exists() => return Err(error),
+        _ => {}
+    }
+
+    client
+        .update_namespace(
+            "billing",
+            NamespaceUpdate::new()
+                .retention_days(30)
+                .clear_max_workflow_run_timeout(),
+        )
+        .await?;
+    Ok(())
+}
+```
+
+| 方法 | 作用 |
+| --- | --- |
+| `list_namespaces`、`describe_namespace` | 读取配置。`operator` 凭据即可。 |
+| `create_namespace` | 创建命名空间。除非另行设置，`retention_days` 为 30。 |
+| `update_namespace` | 修改你设置的项，其余保持不变。`reset_default_activity_start_to_close_timeout` 和各个 `clear_…` 方法将超时恢复为 Server 的默认值。 |
+| `set_namespace_external_storage` | 替换[外部负载存储](../features/external-payload-storage.md)策略。Native Server 接受 `local` 驱动。 |
+| `delete_namespace` | 删除命名空间及其工作流、历史、计划和已存储的负载，并返回数量。此操作无法撤销。 |
+
+`Error::is_namespace_already_exists` 和 `Error::is_namespace_not_found` 用于识别常见的拒绝情形。这些方法不会重试。参见[命名空间契约](./namespace-auth-workers.md#namespace-contract)。
 
 ## 指标与 Prometheus 导出 {#rust-sdk-metrics}
 
@@ -663,6 +707,27 @@ if selected.key == SelectionKey::Name("deadline".to_string()) {
 ```
 
 `SelectionResult` 保留稳定键/索引、操作种类和标识、类型化值或失败，以及每个成员的 `DurableOperationHandle`。未胜出操作继续运行，除非工作流代码随后等待 `handle.await_result()` 或等待 `handle.cancel()`。取消 future 解析为 unit；只有已提交的 `SelectionOperationCancelled` 历史证明取消胜出。重放会越过未有对应记录的请求；先提交完成时，`await_result()` 仍返回该完成结果。重启和重放消费持久化的胜出项；后续或重复终态事件不能更改它。
+
+## 服务操作 {#service-operations}
+
+从版本 4.0.0 起，`ctx.call_nexus_service_with_options` 调用某个命名空间在服务目录（Nexus）中发布的操作，`ctx.call_nexus_service` 则调用工作流自身命名空间中的操作。如何发布操作请参见[跨命名空间服务调用](./service-operations.md)。重放会返回已记录的结果，而不会再次调用：
+
+```rust
+use durable_workflow::{NexusServiceOptions, Value, WorkflowContext};
+
+async fn bill(ctx: WorkflowContext, order: Value) -> durable_workflow::Result<Value> {
+    let mut options = NexusServiceOptions::new();
+    options.target_namespace = Some("billing".into());
+    let reply = ctx
+        .call_nexus_service_with_options("billing", "invoices", "create", options, order)
+        .await?;
+    reply.result.deserialize()
+}
+```
+
+调用失败时返回 `Error::NexusOperationFailed`，其 `status`、`exception_type` 和 `message` 描述失败情况，`service_call_id` 标识该次调用。
+
+调用默认等待结果。将 `options.wait_for` 设为 `NexusWaitFor::Accepted` 后，调用一经接纳即返回，其后续结果不会传达给工作流。在不运行服务调用的 Server 上，它返回 `Error::ServiceOperationsUnavailable`，且不发送任何内容。
 
 ## Saga 补偿 {#saga-compensation}
 

@@ -43,7 +43,7 @@ Go SDK が現在対応している内容だけを扱います。
 | `go.durable-workflow.com/sdk/workflow` | リプレイしても安全なワークフロー操作、Future、並列グループ、選択、`workflow.Context`。 |
 | `go.durable-workflow.com/sdk/worker` | レジストリ、管理された `Worker`、アクティビティ用のヘルパー、オフラインリプレイヤー、プロセス内テストランナー。 |
 | `go.durable-workflow.com/sdk/worker/interop` | 別の SDK が記録した履歴をリプレイする実験的なアダプター。 |
-| `go.durable-workflow.com/sdk/client` | 実行の開始と選択、実行の詳細の取得、シグナル、クエリ、更新、キャンセル、終了の送信、ワークフローストリームの読み書き。クライアントは Worker のコードをインポートしません。 |
+| `go.durable-workflow.com/sdk/client` | 実行の開始と選択、実行の詳細の取得と履歴の読み取り、シグナル、クエリ、更新、キャンセル、終了の送信、ワークフローストリームの読み書き、Server ディスカバリー、スケジュールと名前空間の管理。クライアントは Worker のコードをインポートしません。 |
 | `go.durable-workflow.com/sdk/payload` | `Codec` と、ペイロード保護のための `Protector` インターフェース。 |
 | `go.durable-workflow.com/sdk/avro` | 共通の Avro `Value` コーデックと、その Go の値との対応付け。 |
 | `go.durable-workflow.com/sdk/metrics` | `Recorder` インターフェース、`NoopRecorder`、共通のメトリクス名。 |
@@ -54,7 +54,7 @@ Go SDK が現在対応している内容だけを扱います。
 
 | モジュール | 最新版 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.13` | テスト用に分離された開発用サーバーを起動します。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.14` | テスト用に分離された開発用サーバーを起動します。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させ、タスクとアテンプトの span を作成します。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
@@ -966,6 +966,89 @@ if receipt.Outcome == client.RepairNotNeeded {
 なくなった実行は `historical_run_command_rejected` で拒否されます。
 [修復](../failures-and-recovery.md#repair)を参照してください。
 
+### 実行の履歴を読み取る {#run-history}
+
+バージョン 1.21.0 から、`handle.HistoryEvents` は選択した実行の記録済みイベントをすべて
+返し、ページを順に読み取ります。
+
+```go
+for event, err := range handle.HistoryEvents(ctx, client.HistoryOptions{PageSize: 200}) {
+	if err != nil {
+		return err
+	}
+	fmt.Println(event.Sequence, event.EventType, event.FailureType)
+}
+```
+
+`handle.History(ctx, options)` は 1 ページを読み取ります。次のページを取得するには、その
+`NextPageToken` を `client.HistoryOptions` に指定して渡します。`PageSize` は 1 から 1,000 で、
+既定は 100 です。`client.HistoryEvent` には `Sequence`、`EventType`、`Timestamp`、
+そのイベントを発生させた `Principal`、生の JSON の `Payload` があり、ワークフローと
+アクティビティの値はエンコードされたままです。アクティビティの試行が失敗、再試行、
+タイムアウトした場合は、`FailureType` が失敗を、`TimeoutKind` がタイムアウトの種類を示します。
+
+反復は、実行が開いている間でも、その時点までに記録された最後のイベントで終了します。
+履歴が保持期間により削除された実行にはイベントがなく、`History` は `Complete` に false を
+返します。実行をリプレイするには、代わりにエクスポートしてください。
+[リプレイ](#replay)を参照してください。
+
+### Server を検出する {#discover-the-server}
+
+バージョン 1.21.0 から、`sdk.ClusterInfo` は Server のバージョン、プロトコルバージョン、
+機能と、クライアントの名前空間が存在するかどうかを読み取ります。
+
+```go
+info, err := sdk.ClusterInfo(ctx)
+if err != nil {
+	return err
+}
+if !info.Namespace.Exists {
+	return fmt.Errorf("Server %s has no namespace %s", info.Version, info.Namespace.Name)
+}
+if info.HasCapability("message_streams") {
+	// This Server accepts message stream appends.
+}
+```
+
+機能には真偽値のものもあれば、オブジェクトやリストのものもあるため、`info.Capabilities` は
+それぞれを生の JSON として保持します。`HasCapability` は、`true` と
+`"supported": true` を持つオブジェクトに対して true を返します。`info.Raw` は応答全体を
+保持します。
+
+### 名前空間を管理する {#namespaces}
+
+バージョン 1.21.0 から、`admin` の認証情報を持つクライアントは、自身の `Config` が指定する
+名前空間にかかわらず、名前空間を作成、変更、削除できます。
+
+```go
+_, err := sdk.CreateNamespace(ctx, "billing", client.CreateNamespaceOptions{
+	Description:           "Invoices and refunds",
+	RetentionDays:         14,
+	MaxWorkflowRunTimeout: 24 * time.Hour,
+})
+if err != nil {
+	return err
+}
+
+noMaximum := time.Duration(0)
+namespace, err := sdk.UpdateNamespace(ctx, "billing", client.NamespaceUpdate{
+	RetentionDays:         30,
+	MaxWorkflowRunTimeout: &noMaximum,
+})
+```
+
+| メソッド | 内容 |
+| --- | --- |
+| `ListNamespaces`、`DescribeNamespace` | 設定を読み取ります。`operator` の認証情報で十分です。 |
+| `CreateNamespace` | 名前空間を作成します。`RetentionDays` がゼロの場合は 30 になります。 |
+| `UpdateNamespace` | 指定した設定を変更し、ほかはそのまま残します。ゼロの期間へのポインターを指定すると、アクティビティのタイムアウトは Server の既定値に戻り、ワークフローのタイムアウト上限は解除されます。 |
+| `SetNamespaceExternalStorage` | [外部ペイロードストレージ](../features/external-payload-storage.md)のポリシーを置き換えます。Native Server は `local` ドライバーを受け付けます。 |
+| `DeleteNamespace` | 名前空間を、そのワークフロー、履歴、スケジュール、保存済みペイロードとともに削除し、件数を返します。元に戻すことはできません。 |
+
+拒否は `*client.Error` で返り、その `Code` は、たとえば `namespace_already_exists`、
+`namespace_not_found`、`invalid_namespace_definition` です。これらのメソッドは再試行しません。
+[名前空間の契約](./namespace-auth-workers.md#namespace-contract)を参照してください。
+
 ### スケジュール {#schedules}
 
 `sdk.CreateSchedule` は、`Spec` の cron または間隔の各時刻にワークフローを開始する
@@ -1833,7 +1916,7 @@ Native と同じように記録されます。フェイクがない場合、フ�
 
 ## 開発用サーバーでテストする {#testing}
 
-`workflowtest` モジュール（`v1.19.13`）は、テストごとに分離された `dw` 開発用サーバーを
+`workflowtest` モジュール（`v1.19.14`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
 使います。初回使用時に、バージョン固定の CLI 2.38.0 をダウンロードして検証します。この CLI の
 サーバーには Native Server 3.73.0 が組み込まれています。
@@ -1885,7 +1968,7 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 
 ## 未対応の機能 {#not-yet-supported}
 
-バージョン 1.20.0 では、次の機能を提供していません。
+バージョン 1.21.0 では、次の機能を提供していません。
 
 - 三つ以上の Future に対する最初に完了したものの選択、または `workflow.Select` が挙げる組み合わせ以外の
   ペアに対する選択

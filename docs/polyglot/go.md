@@ -47,7 +47,7 @@ covers only what the Go SDK supports today.
 | `go.durable-workflow.com/sdk/workflow` | Replay-safe workflow operations, futures, parallel groups, selection and `workflow.Context`. |
 | `go.durable-workflow.com/sdk/worker` | The registry, the managed `Worker`, activity helpers, the offline replayer and the in-process test runner. |
 | `go.durable-workflow.com/sdk/worker/interop` | Experimental adapters that replay histories recorded by another SDK. |
-| `go.durable-workflow.com/sdk/client` | Starting and selecting runs, describing them, sending signals, queries, updates, cancellation and termination, and reading and writing workflow streams. The client never imports worker code. |
+| `go.durable-workflow.com/sdk/client` | Starting and selecting runs, describing them and reading their history, sending signals, queries, updates, cancellation and termination, reading and writing workflow streams, Server discovery, and administering schedules and namespaces. The client never imports worker code. |
 | `go.durable-workflow.com/sdk/payload` | `Codec` and the `Protector` interface for payload protection. |
 | `go.durable-workflow.com/sdk/avro` | The shared Avro `Value` codec and its Go value mapping. |
 | `go.durable-workflow.com/sdk/metrics` | The `Recorder` interface, `NoopRecorder` and the shared metric names. |
@@ -58,7 +58,7 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.13` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.14` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapts an OpenTelemetry meter to `metrics.Recorder` and creates task and attempt spans. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
@@ -1053,6 +1053,91 @@ or `client.RepairNotNeeded`. A run that already closed is refused with a
 current with `historical_run_command_rejected`. See
 [Repair](../failures-and-recovery.md#repair).
 
+### Read run history {#run-history}
+
+From version 1.21.0, `handle.HistoryEvents` yields every recorded event of the
+selected run and reads the pages as it goes:
+
+```go
+for event, err := range handle.HistoryEvents(ctx, client.HistoryOptions{PageSize: 200}) {
+	if err != nil {
+		return err
+	}
+	fmt.Println(event.Sequence, event.EventType, event.FailureType)
+}
+```
+
+`handle.History(ctx, options)` reads one page. Pass its `NextPageToken` back in
+`client.HistoryOptions` for the next page. `PageSize` is from 1 to 1,000, 100
+by default. A `client.HistoryEvent` has the `Sequence`, `EventType`,
+`Timestamp`, the `Principal` that caused it, and the raw JSON `Payload`, whose
+workflow and activity values stay encoded. For a failed, retried or timed out
+activity attempt, `FailureType` names the failure and `TimeoutKind` the
+timeout.
+
+The iteration ends at the last event recorded so far, also while the run is
+open. A run whose history retention pruned has no events, and `History` reports
+`Complete` false for it. To replay a run, export it instead; see
+[Replay](#replay).
+
+### Discover the Server {#discover-the-server}
+
+From version 1.21.0, `sdk.ClusterInfo` reads the Server's version, protocol
+versions and capabilities, and whether the client's namespace exists:
+
+```go
+info, err := sdk.ClusterInfo(ctx)
+if err != nil {
+	return err
+}
+if !info.Namespace.Exists {
+	return fmt.Errorf("Server %s has no namespace %s", info.Version, info.Namespace.Name)
+}
+if info.HasCapability("message_streams") {
+	// This Server accepts message stream appends.
+}
+```
+
+Some capabilities are booleans, and others are objects or lists, so
+`info.Capabilities` holds each one as raw JSON. `HasCapability` reports true
+for `true` and for an object with `"supported": true`. `info.Raw` holds the
+whole answer.
+
+### Administer namespaces {#namespaces}
+
+From version 1.21.0, a client with an `admin` credential creates, changes and
+deletes namespaces, whichever namespace its own `Config` names:
+
+```go
+_, err := sdk.CreateNamespace(ctx, "billing", client.CreateNamespaceOptions{
+	Description:           "Invoices and refunds",
+	RetentionDays:         14,
+	MaxWorkflowRunTimeout: 24 * time.Hour,
+})
+if err != nil {
+	return err
+}
+
+noMaximum := time.Duration(0)
+namespace, err := sdk.UpdateNamespace(ctx, "billing", client.NamespaceUpdate{
+	RetentionDays:         30,
+	MaxWorkflowRunTimeout: &noMaximum,
+})
+```
+
+| Method | What it does |
+| --- | --- |
+| `ListNamespaces`, `DescribeNamespace` | Read the configuration. An `operator` credential is enough. |
+| `CreateNamespace` | Creates a namespace. `RetentionDays` is 30 when zero. |
+| `UpdateNamespace` | Changes the settings you set and leaves the others. A pointer to a zero duration restores the Server's default activity timeout or clears a workflow timeout maximum. |
+| `SetNamespaceExternalStorage` | Replaces the [external payload storage](../features/external-payload-storage.md) policy. Native Server accepts the `local` driver. |
+| `DeleteNamespace` | Deletes the namespace with its workflows, histories, schedules and stored payloads, and returns the counts. It can't be undone. |
+
+A refusal is a `*client.Error` whose `Code` is, for example,
+`namespace_already_exists`, `namespace_not_found` or
+`invalid_namespace_definition`. The methods don't retry. See
+[Namespace contract](./namespace-auth-workers.md#namespace-contract).
+
 ### Schedules {#schedules}
 
 `sdk.CreateSchedule` creates a schedule that starts a workflow at every cron
@@ -2039,7 +2124,7 @@ error with the history recorded so far. Give each parallel test its own `Registr
 
 ## Test with a development server {#testing}
 
-The `workflowtest` module (`v1.19.13`) starts an isolated `dw` development
+The `workflowtest` module (`v1.19.14`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
 fresh token. It downloads and verifies the pinned CLI 2.38.0 on first use,
 whose server embeds Native Server 3.73.0:
@@ -2096,7 +2181,7 @@ lists every change since v0.33.
 
 ## Not yet supported {#not-yet-supported}
 
-Version 1.20.0 does not provide:
+Version 1.21.0 does not provide:
 
 - first-completion selection over more than two futures, or over pairs other
   than those `workflow.Select` lists
