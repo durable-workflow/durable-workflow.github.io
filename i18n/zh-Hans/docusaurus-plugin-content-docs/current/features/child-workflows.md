@@ -216,8 +216,10 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 ```
 
 `ctx.child()` 接受一个工作流定义或一个线上名称。这些选项还接受
-`cancellationPolicy`、`executionTimeoutSeconds` 和
-`runTimeoutSeconds`，但不接受重试策略。参见
+`cancellationPolicy`、`retryPolicy`、`executionTimeoutSeconds`、
+`runTimeoutSeconds` 和 `timeoutCleanupSeconds`。带有 `retryPolicy`
+的子工作流需要 Server 的 `child_workflow_retry_policy` 能力；没有该能力时，SDK
+会在发送任何内容之前拒绝它。参见
 [TypeScript 子工作流](../polyglot/typescript.md#child-workflows)。
 
 </TabItem>
@@ -231,11 +233,9 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 | 任务队列 | `TaskQueue` | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | 父关闭策略 | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | 取消策略 | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
-| 重试策略 | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | 未提供 |
+| 重试策略 | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | `retryPolicy` |
 | 执行超时和运行超时 | `ExecutionTimeout`, `RunTimeout` | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
 
-TypeScript 子工作流重试策略在
-[sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) 中跟踪。
 Go 的时长是以整秒计的 `time.Duration` 值。
 
 ### 子工作流失败时 {#child-failures}

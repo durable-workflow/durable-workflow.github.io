@@ -309,7 +309,7 @@ Waterline та експорт історії показують останній
 | PHP | `$context->lastHeartbeatCheckpoint()`, що повертає `null`, якщо heartbeat не записано |
 | Python | `ctx.last_heartbeat_checkpoint()`, що повертає `None`, якщо heartbeat не записано |
 | Rust | `ctx.last_heartbeat_checkpoint()`, що повертає `Ok(None)`, якщо heartbeat не записано |
-| TypeScript | Немає |
+| TypeScript | `ctx.lastHeartbeatCheckpoint()`, що повертає `null`, якщо heartbeat не записано, і викидає `ActivityHeartbeatResumeUnavailable`, коли claim не може його передати, наприклад у local activity |
 
 Heartbeat, відповіді на який worker так і не отримав, міг бути записаний, а
 міг і ні, тому відновлюйтеся з того, що вказано в claim, а не з того, що
@@ -320,5 +320,3 @@ Heartbeat, відповіді на який worker так і не отримав
 потребує виключного володіння, нехай постачальник відхиляє застарілі
 fencing-токени. Див.
 [повторні спроби та ідемпотентність activity](../constraints/execution-guarantees.md#activity-execution-is-at-least-once).
-Прогалина TypeScript відстежується в
-[issue 50 у sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).

@@ -306,7 +306,7 @@ same activity recorded.
 | PHP | `$context->lastHeartbeatCheckpoint()`, which returns `null` without a recorded heartbeat |
 | Python | `ctx.last_heartbeat_checkpoint()`, which returns `None` without a recorded heartbeat |
 | Rust | `ctx.last_heartbeat_checkpoint()`, which returns `Ok(None)` without a recorded heartbeat |
-| TypeScript | Not provided |
+| TypeScript | `ctx.lastHeartbeatCheckpoint()`, which returns `null` without a recorded heartbeat and throws `ActivityHeartbeatResumeUnavailable` where the claim can't carry one, such as in a local activity |
 
 A heartbeat whose answer the worker never received may or may not have been
 recorded, so resume from what the claim says, not from what the previous
@@ -316,5 +316,3 @@ idempotency key and check the provider's receipt before repeating it. When
 an external operation needs exclusive ownership, have the provider reject
 stale fencing tokens. See
 [activity retries and idempotency](../constraints/execution-guarantees.md#activity-execution-is-at-least-once).
-The TypeScript gap is tracked in
-[sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50).

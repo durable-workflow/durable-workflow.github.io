@@ -222,8 +222,11 @@ mit Worker-Protokoll `1.20` und deklariert keine unterstützten Patch-IDs.
 Solange ein TypeScript-Workflow-Worker die Task-Queue bedient, wird die
 Aktivierung daher mit `staged_workflow_patch_unready` abgelehnt. Verzweigen Sie
 einen TypeScript-Workflow stattdessen mit einem gewöhnlichen
-`ctx.patched()`-Aufruf; siehe
+`ctx.patched()`-Aufruf und mustern Sie ihn mit `ctx.deprecatePatch()` aus; siehe
 [Seiteneffekte, Versionierung und Metadaten](./typescript.md#versioning).
+Gestufte Patches werden in
+[sdk-typescript-Issue 73](https://github.com/durable-workflow/sdk-typescript/issues/73)
+verfolgt.
 
 </TabItem>
 </Tabs>
@@ -398,8 +401,10 @@ worker.register_workflow("orders.process", |ctx, input| async move {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-Das TypeScript SDK hat kein `deprecatePatch()`, weil es keine gestuften
-Patches unterstützt.
+Das TypeScript SDK unterstützt keine gestuften Patches. Sein
+`ctx.deprecatePatch(changeId)` mustert einen gewöhnlichen `ctx.patched()`-Aufruf
+auf dieselbe Weise aus; siehe
+[Den alten Zweig entfernen](../features/versioning.md#deprecate-patch).
 
 </TabItem>
 </Tabs>

@@ -80,14 +80,15 @@ workflow та activity. Його посібник описує
 
 ### TypeScript SDK {#typescript-sdk}
 
-`Client` TypeScript SDK запускає workflow, надсилає їм signal зі
-signal-with-start або без нього, виконує query та update, описує run, читає
-його результат та історію, скасовує або запитує скасування, припиняє run і
-керує розкладами. Його `Worker` виконує workflow як `async`-функції, що
+`Client` TypeScript SDK запускає workflow, виводить їх списки, надсилає їм
+signal зі signal-with-start або без нього, додає повідомлення до їхніх потоків
+повідомлень, виконує query та update, описує run, читає його результат та
+історію, скасовує або запитує скасування, припиняє run, виконує redrive і
+repair run і керує розкладами. Його `Worker` виконує workflow як `async`-функції, що
 відтворюються з історії, з activity, локальними activity, query, update і
 валідаторами update. Клієнт також працює в Cloudflare Workers і в браузерах.
-Списки workflow, історія аудиту розкладів і адміністрування просторів імен
-до нього не входять. Дивіться [посібник TypeScript SDK](./typescript.md) і
+Історія аудиту розкладів і адміністрування просторів імен до нього не
+входять. Дивіться [посібник TypeScript SDK](./typescript.md) і
 згенерований [довідник TypeScript API](https://typescript.durable-workflow.com/).
 
 ## Докази спільного контракту {#shared-contract-evidence}

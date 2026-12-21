@@ -183,8 +183,7 @@ export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string =
 });
 ```
 
-第二个参数接受 `workflowType` 和 `taskQueue`。TypeScript SDK
-无法选择目标构建。
+第二个参数接受 `workflowType`、`taskQueue` 和 `targetBuild`。
 
 </TabItem>
 </Tabs>
@@ -207,7 +206,7 @@ Worker 和 Server 必须在 Worker 协议 1.21 上协商
 | PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
 | Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
-| TypeScript | 不可用。 |
+| TypeScript | `return ctx.continueAsNew([cursor], { targetBuild: 'promoted' });` |
 
 已提升的构建必须能接受你传入的参数。如果没有已提升的构建服务该类型，
 Server 会拒绝该命令，当前运行保持打开，Worker 会通过工作流任务的重试路径
@@ -231,7 +230,7 @@ Rust SDK 还会把 Server 针对当前工作流任务给出的数据暴露出来
 因此在重放时，较早的步骤会看到后来的总量。请只在决策不会因重放而改变的位置
 读取它们，例如在运行开始时读取一次。
 
-Go SDK 自 1.20.0 起、PHP SDK 自 3.63.0 起和 Python SDK 自 2.56.0 起改为记录读取到的值。
+Go SDK 自 1.20.0 起、PHP SDK 自 3.63.0 起、Python SDK 自 2.56.0 起和 TypeScript SDK 自 0.3.0 起改为记录读取到的值。
 它们都返回当前任务的相同数据，把它们作为 `durable-workflow.history-budget`
 副作用记录到历史中，并在每次重放时返回记录的值。循环可以在每次迭代时检查
 该建议，并在重放时仍然在同一位置继续为新运行。每次调用会记录一个事件；
@@ -242,6 +241,7 @@ Go SDK 自 1.20.0 起、PHP SDK 自 3.63.0 起和 Python SDK 自 2.56.0 起改�
 | Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
 | PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
 | Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
+| TypeScript | `const budget = await ctx.historyBudget();` | `budget.continueAsNewRecommended` |
 
 在 Go 中：
 
@@ -261,7 +261,11 @@ if budget.ContinueAsNewRecommended {
 `ContinueAsNewRecommended`。如果记录的副作用不是一次读取，Go 重放会以
 `history_budget_record_mismatch` 失败。
 
-TypeScript SDK 不会把预算暴露给工作流代码。
+TypeScript `HistoryBudget` 包含相同的数据：`eventCount`、
+`sizeBytes`、`fanOut`、`pressure`（`'ok'`、`'approaching'` 或
+`'continue_as_new_recommended'`）、`pressureDimensions` 和
+`continueAsNewRecommended`。如果该位置记录的副作用不是一次预算读取，
+重放会以非确定性错误失败。
 
 ## 消息流与未关闭的子工作流 {#message-streams-and-children}
 

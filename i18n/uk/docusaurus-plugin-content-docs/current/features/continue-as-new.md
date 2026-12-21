@@ -195,8 +195,7 @@ export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string =
 });
 ```
 
-Другий аргумент приймає `workflowType` і `taskQueue`. TypeScript SDK не може
-вибрати цільову збірку.
+Другий аргумент приймає `workflowType`, `taskQueue` і `targetBuild`.
 
 </TabItem>
 </Tabs>
@@ -220,7 +219,7 @@ export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string =
 | PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
 | Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
-| TypeScript | Недоступно. |
+| TypeScript | `return ctx.continueAsNew([cursor], { targetBuild: 'promoted' });` |
 
 Просунута збірка має приймати аргументи, які ви передаєте. Якщо тип не
 обслуговує жодна просунута збірка, Server відхиляє команду, поточний запуск
@@ -249,8 +248,9 @@ Rust SDK також надає показники Server для поточног
 точці, де рішення не може змінитися під час replay, наприклад один раз на
 початку запуску.
 
-Go SDK, починаючи з 1.20.0, PHP SDK, починаючи з 3.63.0, і Python SDK,
-починаючи з 2.56.0, натомість записують зчитане значення. Кожен із них
+Go SDK, починаючи з 1.20.0, PHP SDK, починаючи з 3.63.0, Python SDK,
+починаючи з 2.56.0, і TypeScript SDK, починаючи з 0.3.0, натомість записують
+зчитане значення. Кожен із них
 повертає ті самі показники для поточного task, записує їх в історію як side
 effect `durable-workflow.history-budget` і під час кожного replay повертає
 записане значення. Цикл може перевіряти рекомендацію на кожній ітерації й
@@ -263,6 +263,7 @@ effect `durable-workflow.history-budget` і під час кожного replay 
 | Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
 | PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
 | Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
+| TypeScript | `const budget = await ctx.historyBudget();` | `budget.continueAsNewRecommended` |
 
 У Go:
 
@@ -284,7 +285,12 @@ if budget.ContinueAsNewRecommended {
 значенням бюджету, завершує replay у Go невдачею з
 `history_budget_record_mismatch`.
 
-TypeScript SDK не надає бюджет коду workflow.
+TypeScript `HistoryBudget` містить ті самі показники: `eventCount`,
+`sizeBytes`, `fanOut`, `pressure` (`'ok'`, `'approaching'` або
+`'continue_as_new_recommended'`), `pressureDimensions` і
+`continueAsNewRecommended`. Записаний side effect, який не є зчитаним
+значенням бюджету в цій позиції, завершує replay помилкою
+недетермінованості.
 
 ## Потоки повідомлень і відкриті дочірні workflow {#message-streams-and-children}
 

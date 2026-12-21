@@ -203,7 +203,7 @@ export const processOrder = defineWorkflow('orders.process', async (ctx, orderId
 | PHP | `$context->deprecatePatch('orders.fraud-check');` |
 | Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
-| TypeScript | Недоступно. Зберігайте виклик `patched()` і стару гілку, доки жоден відкритий запуск не матиме маркера. |
+| TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
 
 ## Поетапні патчі для поступових розгортань {#staged-patches}
 

@@ -184,7 +184,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK 不支持暂存补丁。它以 Worker 协议 `1.20` 注册，并且不声明支持的补丁 ID，因此只要有 TypeScript 工作流 Worker 在服务该队列，激活就会以 `staged_workflow_patch_unready` 被拒绝。请改用普通的 `ctx.patched()` 调用为 TypeScript 工作流分支；参见[副作用、版本控制和元数据](./typescript.md#versioning)。
+TypeScript SDK 不支持暂存补丁。它以 Worker 协议 `1.20` 注册，并且不声明支持的补丁 ID，因此只要有 TypeScript 工作流 Worker 在服务该队列，激活就会以 `staged_workflow_patch_unready` 被拒绝。请改用普通的 `ctx.patched()` 调用为 TypeScript 工作流分支，并用 `ctx.deprecatePatch()` 将其退役；参见[副作用、版本控制和元数据](./typescript.md#versioning)。暂存补丁在 [sdk-typescript issue 73](https://github.com/durable-workflow/sdk-typescript/issues/73) 中跟踪。
 
 </TabItem>
 </Tabs>
@@ -314,7 +314,7 @@ worker.register_workflow("orders.process", |ctx, input| async move {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK 不支持暂存补丁，因此没有 `deprecatePatch()`。
+TypeScript SDK 不支持暂存补丁。它的 `ctx.deprecatePatch(changeId)` 以同样的方式退役普通的 `ctx.patched()` 调用；参见[移除旧分支](../features/versioning.md#deprecate-patch)。
 
 </TabItem>
 </Tabs>

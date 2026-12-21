@@ -81,14 +81,15 @@ El SDK de Rust publicado ofrece operaciones del plano de control y del ciclo de 
 
 ### SDK de TypeScript {#typescript-sdk}
 
-El `Client` del SDK de TypeScript inicia workflows, les envía señales con o sin
-signal-with-start, los consulta y actualiza, describe una ejecución, lee su
-resultado e historial, cancela o solicita la cancelación, termina y gestiona
-programaciones. Su `Worker` ejecuta workflows como funciones `async` que se
+El `Client` del SDK de TypeScript inicia workflows, los lista, les envía señales
+con o sin signal-with-start, añade mensajes a sus flujos de mensajes, los
+consulta y actualiza, describe una ejecución, lee su resultado e historial,
+cancela o solicita la cancelación, termina, hace redrive y repair de ejecuciones
+y gestiona programaciones. Su `Worker` ejecuta workflows como funciones `async` que se
 reproducen, con actividades, actividades locales, consultas, actualizaciones y
 validadores de actualizaciones. El cliente también funciona en Cloudflare
-Workers y en navegadores. El listado de workflows, el historial de auditoría de
-las programaciones y la administración de namespaces no forman parte de él.
+Workers y en navegadores. El historial de auditoría de las programaciones y la
+administración de namespaces no forman parte de él.
 Consulta la [guía del SDK de TypeScript](./typescript.md) y la
 [referencia de la API de TypeScript](https://typescript.durable-workflow.com/) generada.
 

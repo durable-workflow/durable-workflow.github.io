@@ -203,8 +203,7 @@ export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string =
 });
 ```
 
-O segundo argumento aceita `workflowType` e `taskQueue`. O SDK de TypeScript
-não pode selecionar um build de destino.
+O segundo argumento aceita `workflowType`, `taskQueue` e `targetBuild`.
 
 </TabItem>
 </Tabs>
@@ -229,7 +228,7 @@ worker e o Server precisam negociar a capacidade
 | PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
 | Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
-| TypeScript | Não disponível. |
+| TypeScript | `return ctx.continueAsNew([cursor], { targetBuild: 'promoted' });` |
 
 O build promovido precisa aceitar os argumentos que você passar. Se nenhum
 build promovido atender o tipo, o Server recusa o comando, a execução atual
@@ -258,9 +257,9 @@ histórico inteiro no momento da tarefa, então, no replay, um passo anterior
 vê o total posterior. Leia-os apenas em um ponto em que a decisão não possa
 mudar no replay, por exemplo uma vez no início da execução.
 
-O SDK de Go a partir da 1.20.0, o SDK de PHP a partir da 3.63.0 e o SDK de
-Python a partir da 2.56.0 registram a leitura em vez disso. Cada um devolve os
-mesmos números para a tarefa atual, registra-os no histórico como um efeito
+O SDK de Go a partir da 1.20.0, o SDK de PHP a partir da 3.63.0, o SDK de
+Python a partir da 2.56.0 e o SDK de TypeScript a partir da 0.3.0 registram a
+leitura em vez disso. Cada um devolve os mesmos números para a tarefa atual, registra-os no histórico como um efeito
 colateral `durable-workflow.history-budget` e devolve o valor registrado em
 cada replay. Um loop pode verificar a recomendação a cada iteração e ainda
 assim continuar no mesmo ponto no replay. Cada chamada registra um evento, e
@@ -272,6 +271,7 @@ registrada falha como não determinístico.
 | Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
 | PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
 | Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
+| TypeScript | `const budget = await ctx.historyBudget();` | `budget.continueAsNewRecommended` |
 
 Em Go:
 
@@ -292,7 +292,11 @@ histórico quando a tarefa de workflow começou, sua `Pressure`
 `ContinueAsNewRecommended`. Um efeito colateral registrado que não seja uma
 leitura faz o replay em Go falhar com `history_budget_record_mismatch`.
 
-O SDK de TypeScript não expõe o orçamento ao código de workflow.
+O `HistoryBudget` de TypeScript tem os mesmos números: `eventCount`,
+`sizeBytes`, `fanOut`, `pressure` (`'ok'`, `'approaching'` ou
+`'continue_as_new_recommended'`), `pressureDimensions` e
+`continueAsNewRecommended`. Um efeito colateral registrado que não seja uma
+leitura do orçamento nessa posição faz o replay falhar como não determinístico.
 
 ## Fluxos de mensagens e filhos abertos {#message-streams-and-children}
 

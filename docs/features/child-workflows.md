@@ -230,8 +230,10 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 ```
 
 `ctx.child()` takes a workflow definition or a wire name. The options also
-take `cancellationPolicy`, `executionTimeoutSeconds` and
-`runTimeoutSeconds`, but no retry policy. See
+take `cancellationPolicy`, `retryPolicy`, `executionTimeoutSeconds`,
+`runTimeoutSeconds` and `timeoutCleanupSeconds`. A child with a
+`retryPolicy` needs the Server's `child_workflow_retry_policy` capability,
+and the SDK refuses it before sending anything without one. See
 [TypeScript child workflows](../polyglot/typescript.md#child-workflows).
 
 </TabItem>
@@ -245,11 +247,9 @@ take `cancellationPolicy`, `executionTimeoutSeconds` and
 | Task queue | `TaskQueue` | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | Parent-close policy | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | Cancellation policy | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
-| Retry policy | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | Not provided |
+| Retry policy | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | `retryPolicy` |
 | Execution and run timeouts | `ExecutionTimeout`, `RunTimeout` | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
 
-A TypeScript child retry policy is tracked in
-[sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50).
 Go durations are `time.Duration` values of whole seconds.
 
 ### When the child fails {#child-failures}

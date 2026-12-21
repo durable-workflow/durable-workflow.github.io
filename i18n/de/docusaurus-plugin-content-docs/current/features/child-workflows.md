@@ -244,8 +244,11 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 ```
 
 `ctx.child()` nimmt eine Workflow-Definition oder einen Wire-Namen entgegen. Die
-Optionen nehmen auch `cancellationPolicy`, `executionTimeoutSeconds` und
-`runTimeoutSeconds` entgegen, aber keine Wiederholungsrichtlinie. Siehe
+Optionen nehmen auch `cancellationPolicy`, `retryPolicy`,
+`executionTimeoutSeconds`, `runTimeoutSeconds` und `timeoutCleanupSeconds`
+entgegen. Ein Kind mit einer `retryPolicy` benötigt die Server-Fähigkeit
+`child_workflow_retry_policy`; fehlt sie, lehnt das SDK das Kind ab, bevor es
+etwas sendet. Siehe
 [Kind-Workflows in TypeScript](../polyglot/typescript.md#child-workflows).
 
 </TabItem>
@@ -259,12 +262,10 @@ Optionen nehmen auch `cancellationPolicy`, `executionTimeoutSeconds` und
 | Task-Queue | `TaskQueue` | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | Parent-Close-Richtlinie | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | Abbruchrichtlinie | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
-| Wiederholungsrichtlinie | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | Nicht vorhanden |
+| Wiederholungsrichtlinie | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | `retryPolicy` |
 | Ausführungs- und Lauf-Timeouts | `ExecutionTimeout`, `RunTimeout` | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
 
-Eine Wiederholungsrichtlinie für TypeScript-Kinder wird in
-[sdk-typescript-Issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50)
-verfolgt. Go-Dauern sind `time.Duration`-Werte in ganzen Sekunden.
+Go-Dauern sind `time.Duration`-Werte in ganzen Sekunden.
 
 ### Wenn das Kind fehlschlägt {#child-failures}
 

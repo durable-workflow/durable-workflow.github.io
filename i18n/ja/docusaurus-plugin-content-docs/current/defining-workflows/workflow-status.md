@@ -214,4 +214,4 @@ export async function observe(client: Client): Promise<unknown> {
 | PHP | 1 ページなら `Client::listWorkflows()`、全ページなら `Client::iterateWorkflows()`。[ワークフローの一覧と履歴のページ](../polyglot/php.md#workflow-list-and-history-pages)を参照 |
 | Python | 1 ページなら `client.list_workflows()`、全ページなら `client.iter_workflows()`。[ワークフローの一覧と履歴のページ](../polyglot/python.md#workflow-list-and-history-pages)を参照 |
 | Rust | 1 ページなら `Client::list_workflows`、全ページなら `Client::iter_workflows`。[ワークフローの一覧と実行の完全な履歴](../polyglot/rust.md#workflow-lists-and-history)を参照 |
-| TypeScript | 提供されていません。HTTP ルートか別の SDK を使ってください。[SDK が提供しないもの](../polyglot/typescript.md#not-provided)を参照してください。 |
+| TypeScript | 1 ページなら `client.listWorkflows()`、全ページなら `client.workflows()`。[ワークフローの一覧](../polyglot/typescript.md#list-workflows)を参照してください |

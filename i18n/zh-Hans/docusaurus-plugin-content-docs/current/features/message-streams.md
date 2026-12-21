@@ -1,7 +1,7 @@
 ---
 sidebar_position: 18
 title: 消息流
-description: 在 Durable Workflow Server 上向工作流追加有序且去重的消息，并在 Go、PHP、Python 和 Rust 工作流代码中分批接收它们，跨越 Worker 重启和 continue-as-new。
+description: 在 Durable Workflow Server 上向工作流追加有序且去重的消息，并在 Go、PHP、Python、Rust 和 TypeScript 工作流代码中分批接收它们，跨越 Worker 重启和 continue-as-new。
 tags:
   - message-streams
   - workflows
@@ -244,9 +244,28 @@ async fn append(client: &Client) -> durable_workflow::Result<()> {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK 不提供消息流。TypeScript 工作流以信号的形式接收重复输入；参见
-TypeScript SDK 指南中的[信号](../polyglot/typescript.md#signals)和
-[SDK 不提供的内容](../polyglot/typescript.md#not-provided)。
+```ts title="message-inbox.ts"
+import type { Client } from '@durable-workflow/sdk/client';
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const orderInbox = defineWorkflow('orders.message-inbox', async (ctx) => {
+  // Waits for at least one message, then returns up to ten in position order.
+  const messages = await ctx.messageStream('order-events').receive(10);
+  return messages.map((message) => ({ messageId: message.messageId, position: message.position }));
+});
+
+export async function append(client: Client): Promise<void> {
+  const receipt = await client.handle('order-1042').appendMessage('order-events', 'order-event:77', { sku: 'sku-1', quantity: 2 });
+  console.log(receipt.outcome, receipt.position); // receipt.duplicate is true for a repeated message ID
+}
+```
+
+`ctx.messageStream()` 检查流名称，`receive(maxItems)` 等待第一条消息，
+`receiveOne()` 返回单条消息。每个 `MessageStreamMessage` 都包含 `messageId`、
+`position` 和 `args`。接收操作要单独 await：它不能作为 `ctx.all()` 或
+`ctx.race()` 的成员。`handle.appendMessage(stream, messageId, ...args)` 返回一个
+`MessageAppendReceipt`，其中包含 `outcome`、`position` 和 `cursorPosition`。
+参见 TypeScript SDK 指南中的[消息流](../polyglot/typescript.md#message-streams)。
 
 </TabItem>
 </Tabs>

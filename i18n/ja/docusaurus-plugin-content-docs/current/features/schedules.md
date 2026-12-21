@@ -368,7 +368,7 @@ ID は発生回から導出されるため、同じ発生回が二度開始さ�
 | PHP | `$context->scheduleOrigin()` は、`scheduleId`、`occurrenceTime`、`triggerNumber` を持つ `ScheduleOrigin`、または `null` を返します |
 | Python | `ctx.schedule_origin` は `schedule_id`、`occurrence_time`、`trigger_number` を持つか、`None` です |
 | Rust | `ctx.schedule_origin()?` は、`schedule_id`、`occurrence_time`、`trigger_number` を持つ `Option<ScheduleOrigin>` を返します |
-| TypeScript | 利用できません。期間をスケジュールの入力で渡すか、クライアントを通じて実行の履歴から `ScheduleTriggered` を読み取ります。 |
+| TypeScript | `ctx.scheduleOrigin()` は、`scheduleId`、`occurrenceTime`、`triggerNumber` を持つ `ScheduleOrigin`、または `null` を返します |
 
 たとえば、日次レポートは発生時刻の前の 24 時間を対象にできます。そうすれば、過去の三つの
 深夜 0 時をバックフィルすると、三つの実行がすべて今開始されても、三つの異なるレポートが

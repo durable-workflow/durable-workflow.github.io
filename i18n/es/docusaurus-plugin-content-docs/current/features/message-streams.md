@@ -1,7 +1,7 @@
 ---
 sidebar_position: 18
 title: Flujos de mensajes
-description: Añade mensajes ordenados y deduplicados a un workflow en el Durable Workflow Server y recíbelos por lotes desde el código de workflow de Go, PHP, Python y Rust, a través de reinicios de workers y de continue-as-new.
+description: Añade mensajes ordenados y deduplicados a un workflow en el Durable Workflow Server y recíbelos por lotes desde el código de workflow de Go, PHP, Python, Rust y TypeScript, a través de reinicios de workers y de continue-as-new.
 tags:
   - message-streams
   - workflows
@@ -265,10 +265,29 @@ en la referencia del SDK de Rust.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-El SDK de TypeScript no proporciona flujos de mensajes. Un workflow de
-TypeScript recibe las entradas repetidas como señales; consulta
-[Señales](../polyglot/typescript.md#signals) y
-[Lo que el SDK no proporciona](../polyglot/typescript.md#not-provided) en la
+```ts title="message-inbox.ts"
+import type { Client } from '@durable-workflow/sdk/client';
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const orderInbox = defineWorkflow('orders.message-inbox', async (ctx) => {
+  // Waits for at least one message, then returns up to ten in position order.
+  const messages = await ctx.messageStream('order-events').receive(10);
+  return messages.map((message) => ({ messageId: message.messageId, position: message.position }));
+});
+
+export async function append(client: Client): Promise<void> {
+  const receipt = await client.handle('order-1042').appendMessage('order-events', 'order-event:77', { sku: 'sku-1', quantity: 2 });
+  console.log(receipt.outcome, receipt.position); // receipt.duplicate is true for a repeated message ID
+}
+```
+
+`ctx.messageStream()` comprueba el nombre del flujo, `receive(maxItems)` espera
+el primer mensaje y `receiveOne()` devuelve un único mensaje. Cada
+`MessageStreamMessage` tiene el `messageId`, la `position` y los `args`. Una
+recepción se espera por sí sola: no puede ser miembro de `ctx.all()` ni de
+`ctx.race()`. `handle.appendMessage(stream, messageId, ...args)` devuelve un
+`MessageAppendReceipt` con el `outcome`, la `position` y la `cursorPosition`.
+Consulta [Flujos de mensajes](../polyglot/typescript.md#message-streams) en la
 guía del SDK de TypeScript.
 
 </TabItem>

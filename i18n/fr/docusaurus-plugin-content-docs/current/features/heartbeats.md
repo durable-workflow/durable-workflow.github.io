@@ -317,7 +317,7 @@ enregistré par une tentative antérieure de la même activité.
 | PHP | `$context->lastHeartbeatCheckpoint()`, qui renvoie `null` sans heartbeat enregistré |
 | Python | `ctx.last_heartbeat_checkpoint()`, qui renvoie `None` sans heartbeat enregistré |
 | Rust | `ctx.last_heartbeat_checkpoint()`, qui renvoie `Ok(None)` sans heartbeat enregistré |
-| TypeScript | Non fourni |
+| TypeScript | `ctx.lastHeartbeatCheckpoint()`, qui renvoie `null` sans heartbeat enregistré et lève `ActivityHeartbeatResumeUnavailable` là où la réclamation ne peut pas en transporter, par exemple dans une activité locale |
 
 Un heartbeat dont le worker n’a jamais reçu la réponse peut avoir été
 enregistré ou non : reprenez donc à partir de ce qu’indique la réclamation,
@@ -329,5 +329,3 @@ Quand une opération externe exige une possession exclusive, faites en sorte
 que le fournisseur refuse les jetons de barrière (fencing tokens) périmés.
 Consultez
 [les relances d’activité et l’idempotence](../constraints/execution-guarantees.md#activity-execution-is-at-least-once).
-Le manque en TypeScript est suivi dans
-[l’issue 50 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).

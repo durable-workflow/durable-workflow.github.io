@@ -359,7 +359,7 @@ schedule.ns:{namespace hash}:{schedule ID length}:{schedule ID}:backfill:{occurr
 | PHP | `$context->scheduleOrigin()` 返回一个带有 `scheduleId`、`occurrenceTime` 和 `triggerNumber` 的 `ScheduleOrigin`，或返回 `null` |
 | Python | `ctx.schedule_origin` 带有 `schedule_id`、`occurrence_time` 和 `trigger_number`，或为 `None` |
 | Rust | `ctx.schedule_origin()?` 返回带有 `schedule_id`、`occurrence_time` 和 `trigger_number` 的 `Option<ScheduleOrigin>` |
-| TypeScript | 不可用。请在调度的输入中传入时间窗口，或通过客户端从运行的历史中读取 `ScheduleTriggered`。 |
+| TypeScript | `ctx.scheduleOrigin()` 返回一个包含 `scheduleId`、`occurrenceTime` 和 `triggerNumber` 的 `ScheduleOrigin`，或返回 `null` |
 
 例如，日报可以覆盖其时点时间之前的 24 小时，这样即使三个运行都在现在启动，
 对过去三个午夜的回填也会生成三份不同的报告。继续为新运行的运行会保留其调度来源：

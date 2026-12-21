@@ -317,7 +317,7 @@ früherer Versuch derselben Aktivität aufgezeichnet hat.
 | PHP | `$context->lastHeartbeatCheckpoint()`, das ohne aufgezeichneten Heartbeat `null` zurückgibt |
 | Python | `ctx.last_heartbeat_checkpoint()`, das ohne aufgezeichneten Heartbeat `None` zurückgibt |
 | Rust | `ctx.last_heartbeat_checkpoint()`, das ohne aufgezeichneten Heartbeat `Ok(None)` zurückgibt |
-| TypeScript | Nicht vorhanden |
+| TypeScript | `ctx.lastHeartbeatCheckpoint()`, das ohne aufgezeichneten Heartbeat `null` zurückgibt und `ActivityHeartbeatResumeUnavailable` wirft, wo der Claim keinen mitführen kann, etwa in einer lokalen Aktivität |
 
 Ein Heartbeat, dessen Antwort der Worker nie erhalten hat, wurde möglicherweise
 aufgezeichnet oder auch nicht. Setzen Sie daher mit dem fort, was die Übernahme
@@ -328,6 +328,3 @@ Idempotenzschlüssel wieder und prüfen Sie den Beleg des Anbieters, bevor Sie s
 wiederholen. Wenn eine externe Operation exklusiven Besitz benötigt, lassen Sie
 den Anbieter veraltete Fencing-Token ablehnen. Siehe
 [Wiederholungen von Aktivitäten und Idempotenz](../constraints/execution-guarantees.md#activity-execution-is-at-least-once).
-Die Lücke in TypeScript wird in
-[sdk-typescript-Issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50)
-verfolgt.

@@ -45,7 +45,7 @@ case "$target" in
         exec "$CARGO_BIN" add 'durable-workflow@6'
         ;;
     typescript)
-        exec "$NPM_BIN" install '@durable-workflow/sdk@^0.2'
+        exec "$NPM_BIN" install '@durable-workflow/sdk@^0.3'
         ;;
     *)
         usage

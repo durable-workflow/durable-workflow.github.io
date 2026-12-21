@@ -64,7 +64,9 @@ Crypto), тому працює в кількох середовищах вико
 | `@durable-workflow/sdk` | Усе перелічене, а також кодек payloads і `ApplicationFailure` |
 
 SDK працює з протоколом worker `1.20` і версією `2` площини керування, тож
-йому потрібен Server, що оголошує протокол worker `1.20` або новіший.
+йому потрібен Server, що оголошує протокол worker `1.20` або новіший. Worker
+надсилає `1.21` лише в запитах, що несуть
+[цільову збірку для continue-as-new](#continue-as-new).
 [Platform Conformance Suite](/docs/platform-conformance/) фіксує Server, на
 якому кваліфіковано кожен випуск, а
 [Сумісність версій](/docs/compatibility/) перелічує підтримувані версії.
@@ -182,6 +184,10 @@ activity. Функція отримує `ActivityContext` і аргументи 
   Передавайте його в `fetch` та інші виклики, що підтримують скасування.
 - `ctx.heartbeat(progress)` записує прогрес (`message`, `current`, `total`,
   `unit`, `details`) і не дає спливти тайм-ауту heartbeat.
+- `ctx.lastHeartbeatCheckpoint()` повертає останні деталі heartbeat, які
+  записала попередня спроба, щоб повторна спроба могла продовжити з них, або
+  `null` під час першої спроби та повторної спроби, чиї попередні спроби не
+  записали деталей.
 
 Викидайте `ApplicationFailure`, щоб повідомити переносний тип збою, ознаку
 «без повторних спроб» і деталі. Інші SDK бачать той самий тип і повідомлення.
@@ -211,6 +217,37 @@ export const reserveActivity = implementActivity(reserve, async (ctx, sku, quant
   return reservationId;
 });
 ```
+
+Worker оголошує `activity_heartbeat_resume`, коли Server оголошує цю
+можливість (Native 3.71.0 і новіші), і тоді Server передає контрольну точку в
+claim кожної повторної спроби. Контрольна точка має `details()`, що повертає
+свіжу копію, і `acknowledgedAt` — час, коли Server записав heartbeat. Там, де
+claim не несе інформації про контрольну точку, що завжди так у локальній
+activity, `lastHeartbeatCheckpoint()` викидає
+`ActivityHeartbeatResumeUnavailable`.
+
+```ts title="resume.ts"
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+import { implementActivity } from '@durable-workflow/sdk/worker';
+
+export const importRows = defineActivity<[rows: string[]], number>('imports.import-rows', {
+  startToCloseTimeout: 3_600,
+  heartbeatTimeout: 30,
+  retryPolicy: { maxAttempts: 5 },
+});
+
+export const importRowsActivity = implementActivity(importRows, async (ctx, rows) => {
+  const details = ctx.lastHeartbeatCheckpoint()?.details();
+  const start = details !== undefined && !Array.isArray(details) && typeof details['next'] === 'number' ? details['next'] : 0;
+  for (let index = start; index < rows.length; index++) {
+    // Write rows[index] idempotently, then record the next row to import.
+    await ctx.heartbeat({ current: index + 1, total: rows.length, details: { next: index + 1 } });
+  }
+  return rows.length;
+});
+```
+
+Див. [Відновлення з останнього heartbeat](../features/heartbeats.md#acknowledged-checkpoint).
 
 Параметри activity задаються в цілих секундах. Встановлюйте їх у посиланні
 через `defineActivity(name, options)` або для одного виклику через
@@ -264,7 +301,8 @@ const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
-`client.start()` також приймає `runTimeoutSeconds`, `duplicatePolicy`,
+`client.start()` також приймає `runTimeoutSeconds`, `timeoutCleanupSeconds`
+(див. [Очищення за дедлайном](#timeout-cleanup)), `duplicatePolicy`,
 `businessKey`, `memo` і `searchAttributes`. З `duplicatePolicy: 'fail'`, що є
 типовим значенням, повторний старт відкритого ID workflow відхиляється з
 `ServerError`, у якого `reason` дорівнює `instance_already_started`;
@@ -273,10 +311,12 @@ console.log(description.status, description.runId);
 run не завершився успішно. `client.handle(workflowId, runId?)` повертає handle
 для run, який запустив інший процес.
 
-Handle також скасовує й завершує (terminate) run і читає його історію через
-`handle.history()`. `client.createSchedule()` створює розклад і повертає
-`ScheduleHandle`, який описує, оновлює, призупиняє, відновлює, запускає,
-дозаповнює (backfill) і видаляє його.
+Handle також скасовує й завершує (terminate) run, читає його історію через
+`handle.history()`, додає повідомлення до його
+[потоків повідомлень](#message-streams), а також виконує його
+[redrive і repair](#redrive-and-repair). `client.createSchedule()` створює
+розклад і повертає `ScheduleHandle`, який описує, оновлює, призупиняє,
+відновлює, запускає, дозаповнює (backfill) і видаляє його.
 
 ### Список workflows {#list-workflows}
 
@@ -312,6 +352,99 @@ Server — 50). Передайте `nextPageToken` сторінки назад �
 workflow і run, тип, бізнес-ключ, чергу завдань, статус, час старту й закриття
 та search attributes, а також повний запис Server у `raw`. Перелік використовує
 лише `fetch`, тож працює всюди, де працює клієнт, зокрема в Cloudflare Workers.
+
+### Очищення за дедлайном {#timeout-cleanup}
+
+`timeoutCleanupSeconds` (від 1 до 86 400) у `client.start()`,
+`client.signalWithStart()` і `ctx.child()` резервує кінець тайм-ауту
+виконання або тайм-ауту run для очищення. На робочому дедлайні виклик, якого
+очікує workflow, відхиляється з `CancelledError`, у якого `cancellationCause`
+дорівнює `'timeout'`. Workflow може прибрати за собою, наприклад виконати
+компенсації своєї [saga](#sagas), і run потім закривається як такий, що
+вичерпав тайм-аут.
+
+```ts title="timeout-cleanup.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const releaseHold = defineActivity<[orderId: string], void>('orders.release-hold');
+
+export const awaitPayment = defineWorkflow('orders.await-payment', async (ctx, orderId: string) => {
+  try {
+    await ctx.sleep(86_400);
+    return 'expired';
+  } catch (error) {
+    if (error instanceof CancelledError && error.cancellationCause === 'timeout') {
+      await ctx.activity(releaseHold, orderId);
+    }
+    throw error;
+  }
+});
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+await client.start(awaitPayment, {
+  workflowId: 'order-42',
+  taskQueue: 'orders',
+  args: ['order-42'],
+  runTimeoutSeconds: 3_600,
+  timeoutCleanupSeconds: 300,
+});
+```
+
+Запас часу потребує `executionTimeoutSeconds` або `runTimeoutSeconds`, кожен
+довший за цей запас, і клієнт перевіряє це перед надсиланням. Server приймає
+старт, лише коли живий worker у черзі tasks оголошує очищення за дедлайном, як
+це робить кожен TypeScript worker, що виконує workflows; інакше старт викидає
+`TimeoutCleanupNotSupportedError` з `taskQueue`, і нічого не запускається.
+Див. [Очищення за дедлайном](../features/timeouts.md#timeout-cleanup).
+
+### Redrive і repair {#redrive-and-repair}
+
+`handle.redrive({ requestId })` продовжує невдалий run у новому run, який
+повторно використовує результати кроків до збою, а `handle.repair()` відновлює
+відкритий run, чий workflow task було втрачено або заблоковано. Для redrive
+потрібен handle на невдалий run, і run має бути запущений з workflow,
+визначеного з `revision`:
+
+```ts title="redrive.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const charge = defineActivity<[orderId: string], string>('orders.charge');
+
+export const checkout = defineWorkflow(
+  'orders.checkout',
+  async (ctx, orderId: string) => ctx.activity(charge, orderId),
+  { revision: 'v2' },
+);
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+
+const redriven = await client.handle('order-45', 'run-id-of-the-failed-run').redrive({ requestId: 'incident-42' });
+console.log(redriven.runId, redriven.resumeStepSequence);
+
+const repaired = await client.handle('order-46').repair();
+console.log(repaired.outcome); // 'repair_dispatched' or 'repair_not_needed'
+```
+
+Revision — це від 1 до 128 ASCII-літер, цифр, крапок, підкреслень або дефісів,
+що починається з літери чи цифри. Worker реєструє її як відбиток визначення
+workflow `revision:v1:<revision>` — той самий відбиток, який реєструє Go worker
+для тієї самої revision. Native записує відбиток на кожному run, який
+запускає, і порівнює його перед redrive. Зберігайте revision, коли код
+змінюється сумісно, як-от під час рефакторингу чи перезбирання, і змінюйте її,
+коли код відтворював би наявні історії інакше. Workflow, визначений без
+revision, не реєструє відбитка, і Server відмовляє в redrive його runs з
+`workflow_definition_unavailable_or_changed`.
+
+`RedriveReceipt` має `sourceRunId`, `runId`, `resumeStepSequence`, `taskId` і
+`handle` на новий run; redrive run, для якого redrive уже виконано, повертає
+його новий run. `handle.repair()` відновлює run, який вибирає handle, або
+поточний run, коли handle не має ID run, а його `RepairReceipt` має `runId`,
+`commandId`, `outcome` і `definitionRouting` від Server. Відмови — це
+`ServerError` із причиною від Server. Жоден із запитів не повторюється. Див.
+[Redrive невдалого запуску](../failures-and-recovery.md#redrive) і
+[Repair](../failures-and-recovery.md#repair).
 
 ## Signals {#signals}
 
@@ -407,6 +540,45 @@ signal, дає результат (`delivered: false` з `outcome` і `reason`),
 скасування, або як учасника `ctx.all()` чи `ctx.race()`, а два signals не
 очікуються одночасно через `Promise.all()`. SDK відхиляє такі форми до того, як
 щось надіслати.
+
+## Потоки повідомлень {#message-streams}
+
+Потік повідомлень — це впорядкована вхідна скринька workflow без дублікатів.
+Виробник додає повідомлення через `handle.appendMessage(stream, messageId, ...args)`,
+а код workflow читає їх через `ctx.messageStream(stream).receive(maxItems)` або
+`.receiveOne()`.
+
+```ts title="message-streams.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const assistant = defineWorkflow('support.assistant', async (ctx, ticketId: string) => {
+  const turns = ctx.messageStream('chat-turns');
+  const transcript: unknown[] = [];
+  while (transcript.length < 20) {
+    // Waits for the next message, then returns up to five in position order.
+    for (const message of await turns.receive(5)) {
+      transcript.push(message.args[0]);
+    }
+  }
+  return { ticketId, transcript };
+});
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const receipt = await client.handle('ticket-9').appendMessage('chat-turns', 'turn-1', { text: 'Where is my order?' });
+console.log(receipt.position, receipt.duplicate);
+```
+
+Server присвоює кожному повідомленню наступну позицію потоку й відкидає
+повторний ID повідомлення: додавання того самого ID з тими самими аргументами
+повертає початкову позицію з `duplicate: true` і нічого не доставляє, а з
+іншими аргументами дає `ServerError` з причиною `message_identity_conflict`.
+Отримання повертає кожне повідомлення один раз, у порядку позицій, попри
+replay, заміну worker і continue-as-new. Його очікують окремо, а не як
+учасника `ctx.all()` чи `ctx.race()`. Імена потоків мають від 1 до 128, а ID
+повідомлень — від 1 до 191 символу з літер, цифр, `.`, `_`, `:` або `-`, що
+перевіряється перед надсиланням, а аргументи завжди надсилаються inline. Див.
+[Потоки повідомлень](../features/message-streams.md).
 
 ## Queries {#queries}
 
@@ -557,15 +729,56 @@ export const track = defineWorkflow('shipping.track', async (ctx, trackingId: st
 ```
 
 Параметри дочірнього workflow: `args`, `workflowId`, `taskQueue`,
-`parentClosePolicy`, `cancellationPolicy`, `executionTimeoutSeconds` і
-`runTimeoutSeconds`. Server відхиляє ID дочірнього workflow, який уже
-використав інший workflow у namespace (`child_workflow_id_unavailable`).
-Виводьте його з чогось унікального для run або пропустіть, і Server
-призначить ID сам.
+`parentClosePolicy`, `cancellationPolicy`, `executionTimeoutSeconds`,
+`runTimeoutSeconds`, `retryPolicy` і `timeoutCleanupSeconds` (див.
+[Очищення за дедлайном](#timeout-cleanup)). Server відхиляє ID дочірнього
+workflow, який уже використав інший workflow у namespace
+(`child_workflow_id_unavailable`). Виводьте його з чогось унікального для run
+або пропустіть, і Server призначить ID сам.
 
-`ctx.continueAsNew(args, { workflowType, taskQueue })` закриває run і запускає
-чистий run з тим самим ID workflow. Клієнтський `handle.result()` проходить
-ланцюжком до останнього run.
+`retryPolicy` приймає `maxAttempts`, `backoffSeconds` і
+`nonRetryableErrorTypes`, які перевіряються так само, як політика повторних
+спроб activity. Після кожного збою, що допускає повторну спробу, Server
+запускає новий run з тим самим ID дочірнього workflow, а батьківський workflow
+бачить лише результат або збій останнього run. Новому дочірньому workflow з
+політикою потрібна можливість Server `child_workflow_retry_policy`, і без неї
+SDK відхиляє його ще до того, як щось надіслати.
+
+### Continue-as-new {#continue-as-new}
+
+`ctx.continueAsNew(args, { workflowType, taskQueue, targetBuild })` закриває
+run і запускає чистий run з тим самим ID workflow. Клієнтський
+`handle.result()` проходить ланцюжком до останнього run.
+`targetBuild: 'promoted'` запускає наступний run на просунутій збірці черги
+tasks, а `'inherited'`, типове значення Server, зберігає збірку цього run. Коли
+черга не має просунутої збірки, worker завершує workflow task збоєм
+`promoted_build_unavailable`, і Server пізніше повторює його. Див.
+[Продовження на просунутій збірці](../features/continue-as-new.md#continue-on-a-promoted-build).
+
+`ctx.historyBudget()` читає з Server кількість подій, розмір, fan-out і тиск
+для run та записує показник як побічний ефект, тож цикл, що продовжується за
+рекомендацією Server, на replay ухвалює те саме рішення:
+
+```ts title="history-budget.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const processBatch = defineActivity<[cursor: string], string>('feeds.process-batch');
+
+export const drain = defineWorkflow('feeds.drain', async (ctx, start: string) => {
+  let cursor = start;
+  while (cursor !== '') {
+    cursor = await ctx.activity(processBatch, cursor);
+    const budget = await ctx.historyBudget();
+    if (budget.continueAsNewRecommended) {
+      return ctx.continueAsNew([cursor], { targetBuild: 'promoted' });
+    }
+  }
+  return 'drained';
+});
+```
+
+Кожен виклик записує один показник. Див.
+[Бюджет історії](../features/continue-as-new.md#history-budget).
 
 ## Паралельні групи та вибір {#parallel-groups}
 
@@ -660,6 +873,45 @@ export const deliver = defineWorkflow(
 усередині групи не може належати до області. Див.
 [Скасування в сервісному режимі](./cancellation.md).
 
+## Saga {#sagas}
+
+`ctx.saga()` повертає `Saga`. Реєструйте компенсацію після успіху кожного
+прямого кроку через `addCompensation(activity, ...args)` або
+`addCompensation(name, fn)`, де `fn` отримує контекст workflow і робить власні
+durable-виклики. `saga.run(forward)` виконує `forward` із saga і, коли той
+викидає виняток, виконує компенсації та повторно викидає його;
+`saga.compensate(failure)` робить те саме для збою, який ви перехопили самі.
+
+```ts title="sagas.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const reserve = defineActivity<[orderId: string], string>('inventory.reserve');
+const release = defineActivity<[reservationId: string], void>('inventory.release');
+const charge = defineActivity<[orderId: string], string>('payments.charge');
+const refund = defineActivity<[chargeId: string], void>('payments.refund');
+const ship = defineActivity<[orderId: string], string>('shipping.ship');
+
+export const placeOrder = defineWorkflow('orders.place', async (ctx, orderId: string) => {
+  return await ctx.saga().run(async (saga) => {
+    const reservationId = await ctx.activity(reserve, orderId);
+    saga.addCompensation(release, reservationId);
+
+    const chargeId = await ctx.activity(charge, orderId);
+    saga.addCompensation(refund, chargeId);
+
+    return await ctx.activity(ship, orderId);
+  });
+});
+```
+
+Компенсації виконуються у зворотному порядку реєстрації, по одній, у кореневій
+області з відкладеним скасуванням run, тож скасований run чи область усе одно
+виконує компенсації. Перша компенсація, що завершилася збоєм, зупиняє решту з
+`SagaCompensationFailed`, який містить `initiatingFailure`,
+`compensationFailure`, а також ім'я компенсації, тип activity і порядковий
+номер реєстрації. Saga живе в пам'яті workflow і нічого не записує сама; replay
+відновлює її. Див. [Saga](../features/sagas.md).
+
 ## Ідентичність workflow і журналювання {#identity-and-logging}
 
 `ctx.workflowId` і `ctx.runId` читають ідентичність run. Обидва однакові під
@@ -699,6 +951,14 @@ task. Обробники queries і валідатори updates читають 
   `ctx.getVersion(changeId, min, max)` — форма з діапазоном, яка повертає
   `DEFAULT_VERSION` (`-1`) для runs, записаних без маркера. Див.
   [Версіонування](../features/versioning.md).
+- `ctx.deprecatePatch(changeId)` замінює `ctx.patched(changeId)` у тому самому
+  місці, коли жоден відкритий run не йде старою гілкою і ви її видаляєте.
+  Новий run записує той самий маркер, а runs, які його записали, і далі
+  відтворюються. Він не повертає рішення.
+- `ctx.scheduleOrigin()` повертає спрацювання розкладу, яке запустило run
+  (`scheduleId`, `occurrenceTime` і `triggerNumber`), прочитане із записаної
+  події `ScheduleTriggered`, або `null`, коли run запустив не розклад. Див.
+  [Читання настання в коді workflow](../features/schedules.md#reading-the-occurrence).
 - `ctx.upsertMemo(entries)` і `ctx.upsertSearchAttributes(attributes, types)`
   змінюють memo та типізовані атрибути пошуку run.
 
@@ -716,8 +976,25 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 });
 ```
 
-SDK не має `deprecatePatch()` і не оголошує підтримувані ID patches, які
-потрібні [поетапним patches](./staged-patches.md) з протоколом worker `1.24`.
+Коли жоден відкритий run не йде старою гілкою, видаліть її й залиште точку
+зміни:
+
+```ts title="deprecate-patch.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const priceV2 = defineActivity<[orderId: string], number>('orders.price-v2');
+
+export const price = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  const quoteId = await ctx.sideEffect(() => crypto.randomUUID());
+  await ctx.deprecatePatch('pricing-v2');
+  const total = await ctx.activity(priceV2, orderId);
+  ctx.upsertSearchAttributes({ OrderTotal: total }, { OrderTotal: 'float' });
+  return { quoteId, total };
+});
+```
+
+SDK не оголошує підтримувані ID patches, які потрібні
+[поетапним patches](./staged-patches.md) з протоколом worker `1.24`.
 
 ## Payloads {#payloads}
 
@@ -757,11 +1034,14 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 | `ApplicationFailure` | Activities і workflows | Збій із переносним `type`, ознакою `nonRetryable` і `details`. |
 | `ActivityFailure` | Код workflow | Activity завершилася збоєм після повторних спроб. Її описують `failureType`, `nonRetryable`, `details` і `timeoutKind`. |
 | `ChildWorkflowFailure` | Код workflow | Дочірній workflow завершився збоєм, був скасований або примусово завершений. |
-| `CancelledError` | Код workflow | Область або run скасовано на виклику, якого очікували. |
+| `CancelledError` | Код workflow | Область або run скасовано на виклику, якого очікували. `cancellationCause` дорівнює `'timeout'`, коли почалося [очищення за дедлайном](#timeout-cleanup) run. |
+| `SagaCompensationFailed` | Код workflow | Компенсація [saga](#sagas) завершилася збоєм. |
+| `ActivityHeartbeatResumeUnavailable` | Activities | Claim спроби не несе інформації про контрольну точку heartbeat. |
 | `WorkflowFailedError` | Клієнт | Run завершився збоєм. |
 | `WorkflowClosedError` | Клієнт | Run скасовано, примусово завершено або сплив його тайм-аут. |
 | `WorkflowQueryFailedError` | Клієнт | Query не мав обробника або його обробник викинув виняток. |
 | `WorkflowUpdateFailedError` | Клієнт | Update завершився збоєм або був відхилений. |
+| `TimeoutCleanupNotSupportedError` | Клієнт | Жоден живий worker у черзі tasks не оголошує очищення за дедлайном, тому старт відхилено. |
 | `ServerError`, `TransportError` | Клієнт і worker | Server відхилив запит, або його не вдалося надіслати чи прочитати. |
 
 Workflow, що викидає виняток, завершує свій run збоєм. Форма, якої протокол не
@@ -785,16 +1065,20 @@ workflow.
 - Обробників updates, що очікують durable-викликів, і гілок учасників
   комбінаторів, що роблять більше одного durable-виклику; див.
   [Updates](#updates) і [Паралельні групи та вибір](#parallel-groups).
-- Допоміжних засобів saga,
-  [потоків повідомлень](../features/message-streams.md),
-  [workflow streams](./workflow-streams.md),
+- [Workflow streams](./workflow-streams.md),
   [сервісних операцій](./service-operations.md),
   [сесій worker](../features/worker-sessions.md),
   [sticky execution](../features/sticky-execution.md),
-  [поетапних patches](./staged-patches.md) та історії розкладів.
-- Викликів [redrive і repair](../failures-and-recovery.md#redrive), відбитків
-  визначень workflow, ланцюжків причин невдач activity і засобу виконання
-  тестів у процесі з фіктивними activity.
+  [поетапних patches](./staged-patches.md) та історії аудиту розкладів. Сесії
+  worker і sticky execution відстежуються в
+  [issue 52 у sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/52),
+  а поетапні patches — у
+  [issue 73 у sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/73).
+- Викликів redrive і repair на рівні клієнта за ID workflow; натомість
+  виконуйте redrive і repair через [handle](#redrive-and-repair).
+- Клієнтського методу для [використання версій](../features/versioning.md#check-version-usage),
+  ланцюжків причин невдач activity і засобу виконання тестів у процесі з
+  фіктивними activity.
 
 [Індекс можливостей](/docs/capabilities/) порівнює підтримку в кожному SDK.
 

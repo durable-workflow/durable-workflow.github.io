@@ -188,8 +188,11 @@ El SDK de TypeScript no admite parches escalonados. Se registra con el
 protocolo de worker `1.20` y no declara ID de parche admitidos, así que,
 mientras un worker de workflows de TypeScript atienda la cola, la activación se
 rechaza con `staged_workflow_patch_unready`. Ramifica un workflow de TypeScript
-con una llamada `ctx.patched()` ordinaria; consulta
-[Efectos secundarios, versionado y metadatos](./typescript.md#versioning).
+con una llamada `ctx.patched()` ordinaria y retírala con `ctx.deprecatePatch()`;
+consulta
+[Efectos secundarios, versionado y metadatos](./typescript.md#versioning). Los
+parches escalonados se siguen en el
+[issue 73 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/73).
 
 </TabItem>
 </Tabs>
@@ -319,8 +322,10 @@ worker.register_workflow("orders.process", |ctx, input| async move {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-El SDK de TypeScript no tiene `deprecatePatch()`, porque no admite parches
-escalonados.
+El SDK de TypeScript no admite parches escalonados. Su
+`ctx.deprecatePatch(changeId)` retira del mismo modo una llamada `ctx.patched()`
+ordinaria; consulta
+[Eliminar la rama heredada](../features/versioning.md#deprecate-patch).
 
 </TabItem>
 </Tabs>

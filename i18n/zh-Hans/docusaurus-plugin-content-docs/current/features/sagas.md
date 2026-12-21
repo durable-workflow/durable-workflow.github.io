@@ -1,7 +1,7 @@
 ---
 sidebar_position: 11
 title: Saga
-description: 当后续步骤失败时撤销已完成的步骤：Go、PHP、Python 和 Rust SDK 中的 saga 补偿、TypeScript 中的手写模式，以及 Durable Workflow Server 为此记录的内容。
+description: 当后续步骤失败时撤销已完成的步骤：Go、PHP、Python、Rust 和 TypeScript SDK 中的 saga 补偿，以及 Durable Workflow Server 为此记录的内容。
 tags:
   - sagas
   - compensation
@@ -53,10 +53,11 @@ Server 没有 saga 命令，也没有 saga 事件。saga 就是普通的工作�
 | PHP | `$context->saga()`, `$saga->addCompensation($activity, $args, $options)`, `$saga->run($forward)` 或 `$saga->compensate($failure)` | 在取消屏蔽内按相反顺序逐个运行。在第一个补偿失败时以 `SagaCompensationFailed` 停止。 |
 | Python | `ctx.saga()`, `saga.add_compensation(activity, args, ...)`, `yield from saga.run(forward)` 或 `yield from saga.compensate(failure)` | 在取消屏蔽内按相反顺序逐个运行。在第一个补偿失败时以 `SagaCompensationFailed` 停止。 |
 | Rust | `ctx.saga()`, `saga.add_compensation(activity, args)`, `saga.finish(outcome)` 或 `saga.compensate(error)` | 在取消屏蔽内按相反顺序逐个运行。在第一个补偿失败时以 `Error::SagaCompensationFailed` 停止。 |
-| TypeScript | 未提供 | 像下方 TypeScript 选项卡中那样手写该模式；辅助工具在 [sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) 中跟踪。 |
+| TypeScript | `ctx.saga()`, `saga.addCompensation(activity, ...args)` 或 `saga.addCompensation(name, fn)`, `saga.run(forward)` 或 `saga.compensate(failure)` | 在取消屏蔽内按相反顺序逐个运行。在第一个补偿失败时以 `SagaCompensationFailed` 停止。 |
 
 PHP、Python 和 Rust 的辅助工具以活动类型及其实参和选项的形式接受补偿。
 Go 的辅助工具接受一个函数，因此补偿可以是任何工作流代码，例如一次活动调用或一个子工作流。
+TypeScript 的辅助工具既可以接受活动引用及其实参，也可以接受一个具名函数。
 这些辅助工具抛出的每种失败类型，都会同时保留触发补偿的失败和补偿自身的失败，
 并附带补偿的注册顺序。没有任何辅助工具会并行运行补偿。
 
@@ -223,29 +224,24 @@ const cancelHotel = defineActivity<[hotelId: string], string>('trip.cancel-hotel
 const charge = defineActivity<[tripId: string], string>('trip.charge');
 
 export const bookTrip = defineWorkflow('trip.book', async (ctx, tripId: string) => {
-  const compensations: Array<() => PromiseLike<unknown>> = [];
-  try {
+  return await ctx.saga().run(async (saga) => {
     const flight = await ctx.activity(reserveFlight, tripId);
-    compensations.push(() => ctx.activity(cancelFlight, flight));
+    saga.addCompensation(cancelFlight, flight);
 
     const hotel = await ctx.activity(reserveHotel, tripId);
-    compensations.push(() => ctx.activity(cancelHotel, hotel));
+    saga.addCompensation(cancelHotel, hotel);
 
     await ctx.activity(charge, tripId);
     return 'booked';
-  } catch (error) {
-    for (const compensate of compensations.reverse()) {
-      await compensate();
-    }
-    throw error;
-  }
+  });
 });
 ```
 
-TypeScript SDK 没有 saga 辅助工具，因此工作流自己维护一个列表，
-并按相反顺序逐个调用地运行它。取消请求会以 `CancelledError` 的形式到达，
-在它之后的补偿会正常运行，直到清理截止时间；参见
-[受保护清理](./cancel-and-terminate.md#protected-cleanup)。
+`run()` 会补偿正向函数抛出的任何失败，包括取消请求带来的 `CancelledError`，
+然后重新抛出它。当你在自己的 `try` 块中捕获失败时，请自行调用
+`saga.compensate(failure)`。`addCompensation(name, fn)` 注册一个函数，它接收
+工作流上下文并发起自己的持久调用，例如一个子工作流。参见 TypeScript SDK
+指南中的 [Saga](../polyglot/typescript.md#sagas)。
 
 </TabItem>
 </Tabs>
@@ -255,8 +251,8 @@ TypeScript SDK 没有 saga 辅助工具，因此工作流自己维护一个列�
 补偿按注册的相反顺序逐个运行，因为后面的步骤往往依赖前面的步骤：
 先释放座位分配，再取消它所属的航班。
 
-补偿也可能失败。其活动会先按自己的重试策略重试；如果仍然失败，Go、PHP、Python
-和 Rust 的辅助工具会停止，并抛出一个补偿失败，其中指明失败的补偿并保留原始失败。
+补偿也可能失败。其活动会先按自己的重试策略重试；如果仍然失败，Go、PHP、Python、
+Rust 和 TypeScript 的辅助工具会停止，并抛出一个补偿失败，其中指明失败的补偿并保留原始失败。
 其余更早注册的补偿不会运行，除非工作流捕获该错误，否则工作流会以该错误而失败。
 Go 的 `ContinueOnError` 选项会运行其余补偿并报告每个失败。请为补偿活动设置宽松的
 重试策略，并让它们保持幂等，这样重试或 Worker 重启后的重放都是安全的。

@@ -211,7 +211,7 @@ lui-même dès qu’aucune exécution ouverte n’a plus ce marqueur.
 | PHP | `$context->deprecatePatch('orders.fraud-check');` |
 | Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
-| TypeScript | Non disponible. Conservez l’appel `patched()` et l’ancienne branche jusqu’à ce qu’aucune exécution ouverte n’ait plus le marqueur. |
+| TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
 
 ## Correctifs échelonnés pour les déploiements progressifs {#staged-patches}
 

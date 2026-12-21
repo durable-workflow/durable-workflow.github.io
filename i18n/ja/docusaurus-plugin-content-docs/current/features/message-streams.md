@@ -1,7 +1,7 @@
 ---
 sidebar_position: 18
 title: メッセージストリーム
-description: Durable Workflow Server でワークフローに順序付きで重複排除されたメッセージを追加し、Worker の再起動や continue-as-new をまたいで、Go、PHP、Python、Rust のワークフローコードでバッチとして受信します。
+description: Durable Workflow Server でワークフローに順序付きで重複排除されたメッセージを追加し、Worker の再起動や continue-as-new をまたいで、Go、PHP、Python、Rust、TypeScript のワークフローコードでバッチとして受信します。
 tags:
   - message-streams
   - workflows
@@ -253,10 +253,29 @@ async fn append(client: &Client) -> durable_workflow::Result<()> {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK はメッセージストリームを提供していません。TypeScript のワークフローは、
-繰り返し届く入力をシグナルとして受信します。TypeScript SDK ガイドの
-[シグナル](../polyglot/typescript.md#signals)と
-[SDK が提供しないもの](../polyglot/typescript.md#not-provided)を参照してください。
+```ts title="message-inbox.ts"
+import type { Client } from '@durable-workflow/sdk/client';
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const orderInbox = defineWorkflow('orders.message-inbox', async (ctx) => {
+  // Waits for at least one message, then returns up to ten in position order.
+  const messages = await ctx.messageStream('order-events').receive(10);
+  return messages.map((message) => ({ messageId: message.messageId, position: message.position }));
+});
+
+export async function append(client: Client): Promise<void> {
+  const receipt = await client.handle('order-1042').appendMessage('order-events', 'order-event:77', { sku: 'sku-1', quantity: 2 });
+  console.log(receipt.outcome, receipt.position); // receipt.duplicate is true for a repeated message ID
+}
+```
+
+`ctx.messageStream()` はストリーム名を確認し、`receive(maxItems)` は最初のメッセージを
+待ち、`receiveOne()` は単一のメッセージを返します。各 `MessageStreamMessage` には
+`messageId`、`position`、`args` があります。受信は単独で await し、`ctx.all()` や
+`ctx.race()` のメンバーにはできません。`handle.appendMessage(stream, messageId, ...args)` は、
+`outcome`、`position`、`cursorPosition` を持つ `MessageAppendReceipt` を返します。
+TypeScript SDK ガイドの[メッセージストリーム](../polyglot/typescript.md#message-streams)を
+参照してください。
 
 </TabItem>
 </Tabs>

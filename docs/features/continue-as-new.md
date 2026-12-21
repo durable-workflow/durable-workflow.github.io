@@ -192,8 +192,7 @@ export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string =
 });
 ```
 
-The second argument takes `workflowType` and `taskQueue`. The TypeScript SDK
-can't select a target build.
+The second argument takes `workflowType`, `taskQueue` and `targetBuild`.
 
 </TabItem>
 </Tabs>
@@ -217,7 +216,7 @@ negotiate the `continue_as_new_target_build` capability on worker protocol
 | PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
 | Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
-| TypeScript | Not available. |
+| TypeScript | `return ctx.continueAsNew([cursor], { targetBuild: 'promoted' });` |
 
 The promoted build must accept the arguments you pass. If no promoted build
 serves the type, the Server refuses the command, the current run stays open,
@@ -246,10 +245,11 @@ at the time of the task, so on replay an earlier step sees the later total.
 Read them only at a point where the decision can't change on replay, such as
 once at the start of the run.
 
-The Go SDK from 1.20.0, the PHP SDK from 3.63.0 and the Python SDK from
-2.56.0 record the reading instead. Each returns the same figures for the
-current task, records them in history as a `durable-workflow.history-budget`
-side effect, and returns the recorded value on every replay. A loop can check
+The Go SDK from 1.20.0, the PHP SDK from 3.63.0, the Python SDK from
+2.56.0 and the TypeScript SDK from 0.3.0 record the reading instead. Each
+returns the same figures for the current task, records them in history as a
+`durable-workflow.history-budget` side effect, and returns the recorded value
+on every replay. A loop can check
 the recommendation at each iteration and still continue at the same point on
 replay. Each call records one event, and a replay that finds a different side
 effect where a reading was recorded fails as nondeterministic.
@@ -259,6 +259,7 @@ effect where a reading was recorded fails as nondeterministic.
 | Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
 | PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
 | Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
+| TypeScript | `const budget = await ctx.historyBudget();` | `budget.continueAsNewRecommended` |
 
 In Go:
 
@@ -279,7 +280,11 @@ of the history when the workflow task began, its `Pressure`
 `ContinueAsNewRecommended`. A recorded side effect that isn't a reading fails
 Go replay with `history_budget_record_mismatch`.
 
-The TypeScript SDK doesn't expose the budget to workflow code.
+The TypeScript `HistoryBudget` has the same figures: `eventCount`,
+`sizeBytes`, `fanOut`, `pressure` (`'ok'`, `'approaching'` or
+`'continue_as_new_recommended'`), `pressureDimensions` and
+`continueAsNewRecommended`. A recorded side effect that isn't a budget reading
+at that position fails replay as nondeterministic.
 
 ## Message streams and open children {#message-streams-and-children}
 

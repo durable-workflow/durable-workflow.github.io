@@ -203,8 +203,7 @@ export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string =
 });
 ```
 
-Le second argument accepte `workflowType` et `taskQueue`. Le SDK TypeScript
-ne peut pas sélectionner de build cible.
+Le second argument accepte `workflowType`, `taskQueue` et `targetBuild`.
 
 </TabItem>
 </Tabs>
@@ -229,7 +228,7 @@ historique. Le worker et le Server doivent négocier la capacité
 | PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
 | Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
-| TypeScript | Non disponible. |
+| TypeScript | `return ctx.continueAsNew([cursor], { targetBuild: 'promoted' });` |
 
 Le build promu doit accepter les arguments que vous passez. Si aucun build
 promu ne sert le type, le Server refuse la commande, l’exécution courante
@@ -260,8 +259,9 @@ décrivent tout l’historique au moment de la tâche ; lors de la relecture, un
 la décision ne peut pas changer à la relecture, par exemple une seule fois au
 début de l’exécution.
 
-Le SDK Go à partir de 1.20.0, le SDK PHP à partir de 3.63.0 et le SDK Python à
-partir de 2.56.0 enregistrent plutôt la lecture. Chacun renvoie les mêmes
+Le SDK Go à partir de 1.20.0, le SDK PHP à partir de 3.63.0, le SDK Python à
+partir de 2.56.0 et le SDK TypeScript à partir de 0.3.0 enregistrent plutôt la
+lecture. Chacun renvoie les mêmes
 chiffres pour la tâche courante, les enregistre dans l’historique comme effet
 de bord `durable-workflow.history-budget` et renvoie la valeur enregistrée à
 chaque relecture. Une boucle peut vérifier la recommandation à chaque
@@ -275,6 +275,7 @@ non-déterminisme.
 | Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
 | PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
 | Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
+| TypeScript | `const budget = await ctx.historyBudget();` | `budget.continueAsNewRecommended` |
 
 En Go :
 
@@ -296,7 +297,12 @@ justifient et `ContinueAsNewRecommended`. Un effet de bord enregistré qui
 n’est pas une lecture fait échouer la relecture Go avec
 `history_budget_record_mismatch`.
 
-Le SDK TypeScript n’expose pas le budget au code de workflow.
+Le `HistoryBudget` TypeScript contient les mêmes chiffres sous les noms
+`eventCount`, `sizeBytes`, `fanOut`, `pressure` (`'ok'`, `'approaching'` ou
+`'continue_as_new_recommended'`), `pressureDimensions` et
+`continueAsNewRecommended`. Un effet de bord enregistré qui n’est pas une
+lecture du budget à cette position fait échouer la relecture pour cause de
+non-déterminisme.
 
 ## Flux de messages et enfants ouverts {#message-streams-and-children}
 

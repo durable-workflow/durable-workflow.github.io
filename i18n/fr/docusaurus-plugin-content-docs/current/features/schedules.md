@@ -415,7 +415,7 @@ l’origine est vide pour une exécution qu’aucune planification n’a démarr
 | PHP | `$context->scheduleOrigin()` renvoie un `ScheduleOrigin` avec `scheduleId`, `occurrenceTime` et `triggerNumber`, ou `null` |
 | Python | `ctx.schedule_origin` a `schedule_id`, `occurrence_time` et `trigger_number`, ou vaut `None` |
 | Rust | `ctx.schedule_origin()?` renvoie `Option<ScheduleOrigin>` avec `schedule_id`, `occurrence_time` et `trigger_number` |
-| TypeScript | Non disponible. Passez la fenêtre dans l’entrée de la planification, ou lisez `ScheduleTriggered` dans l’historique de l’exécution via le client. |
+| TypeScript | `ctx.scheduleOrigin()` renvoie un `ScheduleOrigin` avec `scheduleId`, `occurrenceTime` et `triggerNumber`, ou `null` |
 
 Par exemple, un rapport quotidien peut couvrir les 24 heures qui précèdent
 son heure d’occurrence ; un rattrapage de trois minuits passés produit ainsi

@@ -223,8 +223,10 @@ s’enregistre avec le protocole worker `1.20` et ne déclare aucun identifiant 
 correctif pris en charge : tant qu’un worker de workflows TypeScript sert la
 file, l’activation est refusée avec `staged_workflow_patch_unready`. Faites
 plutôt bifurquer un workflow TypeScript avec un appel `ctx.patched()`
-ordinaire ; voir
-[Effets de bord, versionnage et métadonnées](./typescript.md#versioning).
+ordinaire, et retirez-le avec `ctx.deprecatePatch()` ; voir
+[Effets de bord, versionnage et métadonnées](./typescript.md#versioning). Les
+correctifs échelonnés sont suivis dans
+[l’issue 73 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/73).
 
 </TabItem>
 </Tabs>
@@ -401,8 +403,10 @@ worker.register_workflow("orders.process", |ctx, input| async move {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-Le SDK TypeScript n’a pas de `deprecatePatch()`, car il ne prend pas en
-charge les correctifs échelonnés.
+Le SDK TypeScript ne prend pas en charge les correctifs échelonnés. Son
+`ctx.deprecatePatch(changeId)` retire de la même façon un appel
+`ctx.patched()` ordinaire ; voir
+[Supprimer l’ancienne branche](../features/versioning.md#deprecate-patch).
 
 </TabItem>
 </Tabs>

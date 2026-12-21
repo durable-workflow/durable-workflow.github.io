@@ -1,7 +1,7 @@
 ---
 sidebar_position: 11
 title: Sagas
-description: Desfaça etapas concluídas quando uma etapa posterior falha, com a compensação de saga nos SDKs de Go, PHP, Python e Rust e um padrão escrito à mão em TypeScript, e o que o Durable Workflow Server registra para isso.
+description: Desfaça etapas concluídas quando uma etapa posterior falha, com a compensação de saga nos SDKs de Go, PHP, Python, Rust e TypeScript, e o que o Durable Workflow Server registra para isso.
 tags:
   - sagas
   - compensation
@@ -59,12 +59,14 @@ execução para decide se ela tem essa chance:
 | PHP | `$context->saga()`, `$saga->addCompensation($activity, $args, $options)`, `$saga->run($forward)` ou `$saga->compensate($failure)` | Ordem inversa, uma de cada vez, dentro de uma proteção contra cancelamento. Para na primeira falha de compensação com `SagaCompensationFailed`. |
 | Python | `ctx.saga()`, `saga.add_compensation(activity, args, ...)`, `yield from saga.run(forward)` ou `yield from saga.compensate(failure)` | Ordem inversa, uma de cada vez, dentro de uma proteção contra cancelamento. Para na primeira falha de compensação com `SagaCompensationFailed`. |
 | Rust | `ctx.saga()`, `saga.add_compensation(activity, args)`, `saga.finish(outcome)` ou `saga.compensate(error)` | Ordem inversa, uma de cada vez, dentro de uma proteção contra cancelamento. Para na primeira falha de compensação com `Error::SagaCompensationFailed`. |
-| TypeScript | Não disponível | Escreva o padrão à mão, como na aba TypeScript abaixo; um helper é acompanhado na [issue 50 do sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50). |
+| TypeScript | `ctx.saga()`, `saga.addCompensation(activity, ...args)` ou `saga.addCompensation(name, fn)`, `saga.run(forward)` ou `saga.compensate(failure)` | Ordem inversa, uma de cada vez, dentro de uma proteção contra cancelamento. Para na primeira falha de compensação com `SagaCompensationFailed`. |
 
 Os helpers de PHP, Python e Rust recebem uma compensação como um tipo de
 atividade com seus argumentos e opções. O helper de Go recebe uma função,
 então uma compensação pode ser qualquer código de workflow, como uma chamada
-de atividade ou um workflow filho. Todo tipo de falha que os helpers lançam
+de atividade ou um workflow filho. O helper de TypeScript recebe uma
+referência de atividade com seus argumentos ou uma função nomeada. Todo tipo
+de falha que os helpers lançam
 guarda tanto a falha que iniciou a compensação quanto a falha da própria
 compensação, com a ordem de registro da compensação. Nenhum helper executa
 compensações em paralelo.
@@ -239,30 +241,26 @@ const cancelHotel = defineActivity<[hotelId: string], string>('trip.cancel-hotel
 const charge = defineActivity<[tripId: string], string>('trip.charge');
 
 export const bookTrip = defineWorkflow('trip.book', async (ctx, tripId: string) => {
-  const compensations: Array<() => PromiseLike<unknown>> = [];
-  try {
+  return await ctx.saga().run(async (saga) => {
     const flight = await ctx.activity(reserveFlight, tripId);
-    compensations.push(() => ctx.activity(cancelFlight, flight));
+    saga.addCompensation(cancelFlight, flight);
 
     const hotel = await ctx.activity(reserveHotel, tripId);
-    compensations.push(() => ctx.activity(cancelHotel, hotel));
+    saga.addCompensation(cancelHotel, hotel);
 
     await ctx.activity(charge, tripId);
     return 'booked';
-  } catch (error) {
-    for (const compensate of compensations.reverse()) {
-      await compensate();
-    }
-    throw error;
-  }
+  });
 });
 ```
 
-O SDK de TypeScript não tem helper de saga, então o workflow mantém sua
-própria lista e a executa em ordem inversa, uma chamada de cada vez. Uma
-solicitação de cancelamento chega como um `CancelledError`, e as compensações
-depois dela rodam normalmente até o prazo de limpeza; consulte
-[limpeza protegida](./cancel-and-terminate.md#protected-cleanup).
+`run()` compensa qualquer falha lançada pela função de avanço, inclusive um
+`CancelledError` de uma solicitação de cancelamento, e depois a relança.
+Chame `saga.compensate(failure)` você mesmo quando capturar a falha no seu
+próprio bloco `try`. `addCompensation(name, fn)` registra uma função que
+recebe o contexto do workflow e faz as suas próprias chamadas duráveis, como
+um workflow filho. Consulte [Sagas](../polyglot/typescript.md#sagas) no guia
+do SDK de TypeScript.
 
 </TabItem>
 </Tabs>
@@ -275,7 +273,7 @@ assento antes de cancelar o voo ao qual ela pertence.
 
 Uma compensação pode falhar. Sua atividade primeiro faz retentativas segundo
 sua própria política de retentativa; se ainda assim falhar, os helpers de Go,
-PHP, Python e Rust param e lançam uma falha de compensação que nomeia a
+PHP, Python, Rust e TypeScript param e lançam uma falha de compensação que nomeia a
 compensação que falhou e guarda a falha original. As compensações restantes,
 anteriores, não rodam, e o workflow falha com esse erro, a menos que o
 capture. A opção `ContinueOnError` de Go executa as compensações restantes e

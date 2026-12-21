@@ -220,4 +220,4 @@ export async function observe(client: Client): Promise<unknown> {
 | PHP | `Client::listWorkflows()` для однієї сторінки, `Client::iterateWorkflows()` для всіх сторінок; див. [Сторінки списку workflow та історії](../polyglot/php.md#workflow-list-and-history-pages) |
 | Python | `client.list_workflows()` для однієї сторінки, `client.iter_workflows()` для всіх сторінок; див. [Сторінки списку workflow та історії](../polyglot/python.md#workflow-list-and-history-pages) |
 | Rust | `Client::list_workflows` для однієї сторінки, `Client::iter_workflows` для всіх сторінок; див. [Списки workflow і повна історія запуску](../polyglot/rust.md#workflow-lists-and-history) |
-| TypeScript | Не надається; використовуйте HTTP-маршрут або інший SDK. Див. [Чого SDK не надає](../polyglot/typescript.md#not-provided). |
+| TypeScript | `client.listWorkflows()` для однієї сторінки, `client.workflows()` для всіх сторінок; див. [Список workflows](../polyglot/typescript.md#list-workflows) |

@@ -394,7 +394,7 @@ schedule.ns:{namespace hash}:{schedule ID length}:{schedule ID}:backfill:{occurr
 | PHP | `$context->scheduleOrigin()` повертає `ScheduleOrigin` з `scheduleId`, `occurrenceTime` і `triggerNumber` або `null` |
 | Python | `ctx.schedule_origin` має `schedule_id`, `occurrence_time` і `trigger_number` або дорівнює `None` |
 | Rust | `ctx.schedule_origin()?` повертає `Option<ScheduleOrigin>` з `schedule_id`, `occurrence_time` і `trigger_number` |
-| TypeScript | Недоступно. Передайте вікно у вхідних даних розкладу або прочитайте `ScheduleTriggered` з історії запуску через клієнт. |
+| TypeScript | `ctx.scheduleOrigin()` повертає `ScheduleOrigin` зі `scheduleId`, `occurrenceTime` і `triggerNumber` або `null` |
 
 Наприклад, щоденний звіт може охоплювати 24 години перед своїм часом
 настання, тож backfill трьох минулих півночей створює три різні звіти, хоча

@@ -292,7 +292,7 @@ Go SDK の `worker.ActivityProgress` と TypeScript SDK のハートビートオ
 | PHP | `$context->lastHeartbeatCheckpoint()`。記録されたハートビートがなければ `null` を返します |
 | Python | `ctx.last_heartbeat_checkpoint()`。記録されたハートビートがなければ `None` を返します |
 | Rust | `ctx.last_heartbeat_checkpoint()`。記録されたハートビートがなければ `Ok(None)` を返します |
-| TypeScript | 提供されていません |
+| TypeScript | `ctx.lastHeartbeatCheckpoint()`。記録されたハートビートがなければ `null` を返し、ローカルアクティビティなど、取得結果にハートビートを含められない場合は `ActivityHeartbeatResumeUnavailable` をスローします |
 
 Worker が応答を受け取らなかったハートビートは、記録された可能性もそうでない可能性もあるため、前の
 試行が送ったと考えていた内容ではなく、取得結果が示す内容から再開してください。ハートビートの
@@ -300,6 +300,4 @@ details が記録するのはアクティビティ自身の進捗だけです。
 あるため、それを繰り返す前に安定した冪等キーを再利用し、プロバイダーの処理結果を確認してください。
 外部の操作に排他的な所有権が必要な場合は、古いフェンシングトークンをプロバイダーに拒否させて
 ください。[アクティビティのリトライと冪等性](../constraints/execution-guarantees.md#activity-execution-is-at-least-once)を
-参照してください。TypeScript で不足している機能は
-[sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) で追跡されて
-います。
+参照してください。

@@ -286,8 +286,7 @@ Server のメンテナンスパスも 1 分ごとに修復を実行します。�
 | PHP SDK | `Client::repairWorkflow($workflowId, $runId)` |
 | Python SDK | `await client.repair_workflow(workflow_id)`（現在のランが対象） |
 | Rust SDK | `client.repair_workflow(workflow_id)`（現在のランが対象）、`client.repair_workflow_run(workflow_id, run_id)`（選択したランが対象） |
-
-TypeScript SDK には修復の呼び出しがありません。CLI または HTTP ルートを使ってください。
+| TypeScript SDK | `handle.repair()`（ハンドルが選択したラン、またはハンドルにラン ID がない場合は現在のランが対象）。`outcome` が `repair_dispatched` または `repair_not_needed` の `RepairReceipt` を返します |
 
 ## サービスのエントリの拒否と復旧 {#service-entry-recovery}
 
@@ -430,10 +429,20 @@ pub async fn redrive(client: &Client, workflow_id: &str, failed_run_id: &str) ->
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK は redrive を提供していません。その Worker はワークフロー定義のフィンガープリントを
-報告しないため、Server はそれらの Worker が開始したランの redrive を
-`workflow_definition_unavailable_or_changed` で拒否します。TypeScript SDK ガイドの
-[SDK が提供しないもの](./polyglot/typescript.md#not-provided)を参照してください。
+```ts title="redrive.ts"
+import type { Client } from '@durable-workflow/sdk/client';
+
+export async function redrive(client: Client, workflowId: string, failedRunId: string): Promise<string> {
+  const receipt = await client.handle(workflowId, failedRunId).redrive({ requestId: 'incident-42' });
+  return receipt.runId;
+}
+```
+
+Server はリビジョンで定義を比較するため、ランは `defineWorkflow(name, run, { revision })` で
+定義したワークフローから開始されている必要があり、そのキューの Worker がまだそのリビジョンを
+登録している必要があります。リビジョンなしで定義したワークフローも実行はできますが、Server は
+その redrive を拒否します。TypeScript SDK ガイドの
+[redrive と修復](./polyglot/typescript.md#redrive-and-repair)を参照してください。
 
 </TabItem>
 </Tabs>

@@ -309,8 +309,7 @@ closes runs whose deadline passed and enforces activity deadlines.
 | PHP SDK | `Client::repairWorkflow($workflowId, $runId)` |
 | Python SDK | `await client.repair_workflow(workflow_id)`, for the current run |
 | Rust SDK | `client.repair_workflow(workflow_id)` for the current run, `client.repair_workflow_run(workflow_id, run_id)` for a selected run |
-
-The TypeScript SDK has no repair call; use the CLI or the HTTP route.
+| TypeScript SDK | `handle.repair()` for the run the handle selects, or the current run when the handle has no run ID, returning a `RepairReceipt` whose `outcome` is `repair_dispatched` or `repair_not_needed` |
 
 ## Service entry refusal and recovery {#service-entry-recovery}
 
@@ -465,10 +464,20 @@ Server refuses to redrive it.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-The TypeScript SDK doesn't provide redrive. Its workers report no workflow
-definition fingerprint, so the Server refuses to redrive runs they started
-with `workflow_definition_unavailable_or_changed`. See
-[What the SDK does not provide](./polyglot/typescript.md#not-provided) in the
+```ts title="redrive.ts"
+import type { Client } from '@durable-workflow/sdk/client';
+
+export async function redrive(client: Client, workflowId: string, failedRunId: string): Promise<string> {
+  const receipt = await client.handle(workflowId, failedRunId).redrive({ requestId: 'incident-42' });
+  return receipt.runId;
+}
+```
+
+The Server compares definitions by revision, so the run must have started
+from a workflow defined with `defineWorkflow(name, run, { revision })`, and
+the workers on its queue must still register that revision. A workflow
+defined without a revision still runs, but the Server refuses to redrive it.
+See [Redrive and repair](./polyglot/typescript.md#redrive-and-repair) in the
 TypeScript SDK guide.
 
 </TabItem>
