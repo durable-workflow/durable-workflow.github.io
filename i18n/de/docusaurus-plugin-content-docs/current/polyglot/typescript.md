@@ -68,7 +68,9 @@ Jeder Teil des SDK hat einen eigenen Einstiegspunkt:
 Das SDK spricht Worker-Protokoll `1.20` und Control-Plane-Version `2` und
 braucht daher einen Server, der Worker-Protokoll `1.20` oder neuer anbietet.
 Ein Worker sendet `1.21` nur bei den Anfragen, die einen
-[Ziel-Build für Continue-as-new](#continue-as-new) mitführen. Die
+[Ziel-Build für Continue-as-new](#continue-as-new) mitführen, und verwendet
+`1.24` für die Workflow-Tasks eines Workers mit
+[gestaffelten Patches](./staged-patches.md). Die
 [Platform Conformance Suite](/docs/platform-conformance/) hält fest, gegen
 welchen Server jedes Release qualifiziert ist, und
 [Versionskompatibilität](/docs/compatibility/) nennt die unterstützten
@@ -165,16 +167,19 @@ Zu den Worker-Optionen gehören:
 | --- | --- | --- |
 | `maxConcurrentWorkflowTasks` | `4` | Workflow-Tasks, die der Worker gleichzeitig ausführt. |
 | `maxConcurrentActivityTasks` | `8` | Aktivitäts-Tasks, die der Worker gleichzeitig ausführt. |
-| `stickyCacheSize` | `100` | Warme Runs, die dieser Prozess zwischen Tasks behält. `0` behält keine. |
+| `stickyCacheSize` | `100` | Warme Runs, die dieser Prozess zwischen Tasks behält. `0` behält keine und schaltet [Sticky Execution](../features/sticky-execution.md) aus. |
+| `stickyCacheTtlSeconds` | `300` | Wie lange der Server diesen Worker nach einem Task als Sticky-Inhaber eines Runs behandelt, 1 bis 3.600 Sekunden. |
+| `workerSessions` | aus | Hält [Worker-Sitzungen](#worker-sessions). `true` oder `capabilities` und `maxConcurrentSessions` (10). |
+| `supportedPatchIds` | aus | Die [gestaffelten Patches](./staged-patches.md), die der Code dieses Workers unterstützt. |
 | `buildId` | | Die Build-ID, die der Worker registriert, für [Build-ID-Rollouts](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` dekodiert jeden Avro-Long als `bigint`. |
 | `externalPayloads` | aus | Lagert große Payloads aus; siehe [Payloads](#payloads). |
 | `logger` | | Empfängt die Ereignisse `debug`, `info`, `warn` und `error` des Workers sowie die `ctx.logger`-Einträge des Workflow-Codes. |
 
-Der Worker hält warme Runs in einem begrenzten prozesslokalen Cache, aber jeder
-Task enthält die vollständige Historie. Er deklariert Sticky Execution und
-Worker-Sessions als nicht unterstützt, sodass jeder Worker der Queue den
-nächsten Task eines Runs übernehmen kann.
+Der Worker hält warme Runs in einem begrenzten prozesslokalen Cache. Übernimmt
+er den nächsten Task eines Runs, sendet der Server nur die seitdem
+aufgezeichneten Ereignisse. Jeder andere Worker der Queue kann diesen Task
+ebenfalls übernehmen und gibt dann die gesamte Historie wieder.
 
 ## Aktivitäten {#activities}
 
@@ -271,6 +276,7 @@ Aktivitätsoptionen sind ganze Sekunden. Setzen Sie sie an der Referenz mit
 | `heartbeatTimeout` | `heartbeat_timeout` |
 | `retryPolicy` (`maxAttempts`, `backoffSeconds`, `nonRetryableErrorTypes`) | `retry_policy` |
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
+| `workerSession` | `worker_session`; siehe [Worker-Sitzungen](#worker-sessions) |
 
 [Aktivitätsoptionen der SDKs im Vergleich](./activity-options.md) stellt sie
 den anderen SDKs gegenüber.
@@ -285,6 +291,25 @@ noch `scheduleToStartTimeout`. Jeder erneute Versuch wartet seinen Backoff ab,
 während er den Workflow-Task hält, und ein verlorener Worker führt die
 Aktivität ab Versuch 1 erneut aus. Halten Sie lokale Aktivitäten daher kurz und
 idempotent. Verwenden Sie `ctx.activity()` für lange Wiederholungspläne.
+
+### Worker-Sitzungen {#worker-sessions}
+
+Eine [Worker-Sitzung](../features/worker-sessions.md) führt eine Folge von
+Aktivitäten auf dem einen Worker aus, der ihr Lease hält. Setzen Sie
+`workerSession` in den Optionen jeder Aktivität und `workerSessions` an den
+Workern, auch an denen, die den Workflow ausführen. Die Felder der Sitzung sind
+`id`, `taskQueue`, `requirements`, `leaseSeconds`, `ttlSeconds` und
+`maxConcurrentActivities`. `mustExist: true` führt die Aktivität nur in einer
+Sitzung aus, die bereits existiert, und `noReacquire: true` verhindert, dass
+ein anderer Worker die Sitzung übernimmt.
+
+Der Worker erneuert seine Sitzungen, auch während er laufende Arbeit auslaufen
+lässt, und schließt sie, wenn er herunterfährt. In einer Aktivität nennt
+`ctx.info.workerSessionId` die Sitzung, und `ctx.closeWorkerSession(reason)`
+schließt sie, bevor das Ergebnis des Versuchs gemeldet wird. Verliert der
+Worker die Sitzung, bricht `ctx.signal` mit dem Grund `session_lost` ab.
+`client.workerSessions()` listet die Sitzungen des Namespace auf, und
+`client.workerSession(id)` beschreibt eine einzelne.
 
 ## Einen Workflow mit dem Client starten {#client}
 
@@ -363,6 +388,35 @@ Business Key, die Task Queue, den Status, Start- und Abschlusszeit und die
 Suchattribute sowie den vollständigen Servereintrag in `raw`. Das Auflisten
 verwendet nur `fetch` und läuft daher überall, wo der Client läuft,
 einschließlich Cloudflare Workers.
+
+### Namespaces {#namespaces}
+
+Der Client verwaltet Namespaces mit einem `admin`-Token:
+
+```ts title="namespaces.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+const admin = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_ADMIN_TOKEN });
+
+await admin.createNamespace('orders-prod', {
+  description: 'Production order workflows',
+  retentionDays: 14,
+  maxWorkflowRunTimeoutSeconds: 86_400,
+});
+await admin.updateNamespace('orders-prod', { retentionDays: 30 }); // the other settings stay
+await admin.setNamespaceExternalStorage('orders-prod', { driver: 'local', thresholdBytes: 65_536 });
+
+for (const namespace of await admin.listNamespaces()) {
+  console.log(namespace.name, namespace.retentionDays);
+}
+```
+
+`createNamespace()` bewahrt geschlossene Runs 30 Tage lang auf, sofern Sie
+`retentionDays` nicht setzen. In `updateNamespace()` setzt der Wert `null` ein
+Aktivitäts-Timeout auf den Standardwert des Servers zurück oder hebt das
+jeweilige Workflow-Maximum auf. `describeNamespace(name)` liest einen einzelnen
+Namespace. `deleteNamespace(name)` löscht den Namespace und alles darin,
+einschließlich offener Runs, und lässt sich nicht rückgängig machen.
 
 ### Timeout-Cleanup {#timeout-cleanup}
 
@@ -1028,9 +1082,11 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 });
 ```
 
-Das SDK deklariert keine unterstützten Patch-IDs, die
-[gestaffelte Patches](./staged-patches.md) zusammen mit Worker-Protokoll
-`1.24` brauchen.
+Damit ein Operator einen Patch einschalten kann, nachdem jeder Worker ihn hat,
+führen Sie dessen Änderungs-ID in `supportedPatchIds` des Workers auf.
+`ctx.patched()` folgt dann dem Rollout, den
+[Gestaffelte Patches](./staged-patches.md) beschreibt. Eine gestaffelte
+Änderungs-ID lässt sich nicht mit `ctx.getVersion()` verwenden.
 
 ## Payloads {#payloads}
 
@@ -1081,6 +1137,7 @@ Server es anbietet; siehe [Avro-JSON-Worker](./avro-json-workers.md).
 | `WorkflowClosedError` | Client | Der Run wurde abgebrochen, terminiert oder hat sein Timeout überschritten. |
 | `WorkflowQueryFailedError` | Client | Die Abfrage hatte keinen Handler, oder ihr Handler hat geworfen. |
 | `WorkflowUpdateFailedError` | Client | Das Update ist gescheitert oder wurde abgelehnt. |
+| `UnsupportedWorkflowPatchError` | `replay()` | Die Historie enthält einen [gestaffelten Patch](./staged-patches.md), den `stagedPatchIds` nicht aufführt. |
 | `TimeoutCleanupNotSupportedError` | Client | Kein aktiver Worker an der Task Queue kündigt Timeout-Cleanup an, daher wurde der Start abgelehnt. |
 | `ServerError`, `TransportError` | Client und Worker | Der Server hat eine Anfrage abgelehnt, oder sie konnte nicht gesendet oder gelesen werden. |
 
@@ -1098,6 +1155,10 @@ würde. Ein `outcome` von `nondeterminism` nennt die Sequenz und das
 aufgezeichnete Ereignis, zu dem der Code nicht mehr passt. Führen Sie es gegen
 exportierte Historien aus, bevor Sie eine Workflow-Änderung ausrollen.
 
+Übergeben Sie für einen Run mit [gestaffelten Patches](./staged-patches.md)
+außerdem deren IDs als `stagedPatchIds` und die `workflow_task_turns` des
+Exports als `turns`. Exportieren Sie einen solchen Run mit `?schema_version=3`.
+
 ## Was das SDK nicht bietet {#not-provided}
 
 - Eine Replay-sichere Workflow-Uhr. Übergeben Sie Zeitpunkte als Argumente
@@ -1106,14 +1167,8 @@ exportierte Historien aus, bevor Sie eine Workflow-Änderung ausrollen.
   Kombinatoren, die mehr als einen dauerhaften Aufruf ausführen; siehe
   [Updates](#updates) und [Parallele Gruppen und Auswahl](#parallel-groups).
 - [Workflow-Streams](./workflow-streams.md),
-  [Service-Operationen](./service-operations.md),
-  [Worker-Sitzungen](../features/worker-sessions.md),
-  [Sticky Execution](../features/sticky-execution.md),
-  [gestaffelte Patches](./staged-patches.md) und die Audit-Historie von
-  Zeitplänen. Worker-Sitzungen und Sticky Execution werden in
-  [sdk-typescript-Issue 52](https://github.com/durable-workflow/sdk-typescript/issues/52)
-  verfolgt, gestaffelte Patches in
-  [sdk-typescript-Issue 73](https://github.com/durable-workflow/sdk-typescript/issues/73).
+  [Service-Operationen](./service-operations.md) und die Audit-Historie von
+  Zeitplänen.
 - Redrive- und Repair-Aufrufe auf Client-Ebene über die Workflow-ID; verwenden
   Sie für Redrive und Repair stattdessen ein [Handle](#redrive-and-repair).
 - Eine Client-Methode für die

@@ -64,7 +64,8 @@ SDK の各部分には独自のエントリポイントがあります。
 
 SDK は Worker プロトコル `1.20` とコントロールプレーンバージョン `2` を話すため、
 Worker プロトコル `1.20` 以降を通知する Server が必要です。Worker が `1.21` を送るのは、
-[continue-as-new の対象ビルド](#continue-as-new)を伴うリクエストだけです。
+[continue-as-new の対象ビルド](#continue-as-new)を伴うリクエストだけで、
+[段階的パッチ](./staged-patches.md)を使う Worker のワークフロータスクには `1.24` を使います。
 [Platform Conformance Suite](/docs/platform-conformance/) には各リリースが
 認定された Server が記録されており、
 [バージョン互換性](/docs/compatibility/) にはサポート対象のバージョンが
@@ -158,16 +159,19 @@ Server が `401`、`403`、`unsupported_protocol_version` を返した Worker �
 | --- | --- | --- |
 | `maxConcurrentWorkflowTasks` | `4` | Worker が同時に実行するワークフロータスク数。 |
 | `maxConcurrentActivityTasks` | `8` | Worker が同時に実行するアクティビティタスク数。 |
-| `stickyCacheSize` | `100` | タスク間でこのプロセスに保持するウォームな実行の数。`0` は保持しません。 |
+| `stickyCacheSize` | `100` | タスク間でこのプロセスに保持するウォームな実行の数。`0` は何も保持せず、[スティッキー実行](../features/sticky-execution.md)を無効にします。 |
+| `stickyCacheTtlSeconds` | `300` | タスクの後、Server がこの Worker を実行のスティッキーな所有者として扱う時間。1〜3,600 秒です。 |
+| `workerSessions` | オフ | [Worker セッション](#worker-sessions)を保持します。`true`、または `capabilities` と `maxConcurrentSessions`（10）を指定します。 |
+| `supportedPatchIds` | オフ | この Worker のコードがサポートする[段階的パッチ](./staged-patches.md)。 |
 | `buildId` | | Worker が登録するビルド ID。[ビルド ID ロールアウト](./worker-build-id-rollout.md)用です。 |
 | `longs` | `'number'` | `'bigint'` はすべての Avro long を `bigint` としてデコードします。 |
 | `externalPayloads` | オフ | 大きなペイロードをオフロードします。[ペイロード](#payloads)を参照してください。 |
 | `logger` | | Worker の `debug`、`info`、`warn`、`error` イベントと、ワークフローコードの `ctx.logger` のレコードを受け取ります。 |
 
-Worker はウォームな実行を上限付きのプロセスローカルキャッシュに保持しますが、
-各タスクは完全な履歴を運びます。スティッキー実行と Worker セッションは
-非対応として宣言するため、キュー上のどの Worker でも実行の次のタスクを
-処理できます。
+Worker はウォームな実行を上限付きのプロセスローカルキャッシュに保持します。
+その Worker が実行の次のタスクを取得すると、Server はそれ以降に記録された
+イベントだけを送ります。キュー上の他のどの Worker もそのタスクを取得でき、
+その場合は履歴全体をリプレイします。
 
 ## アクティビティ {#activities}
 
@@ -259,6 +263,7 @@ export const importRowsActivity = implementActivity(importRows, async (ctx, rows
 | `heartbeatTimeout` | `heartbeat_timeout` |
 | `retryPolicy` (`maxAttempts`, `backoffSeconds`, `nonRetryableErrorTypes`) | `retry_policy` |
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
+| `workerSession` | `worker_session`。[Worker セッション](#worker-sessions)を参照してください |
 
 [SDK 間のアクティビティオプション](./activity-options.md)では、これらを他の
 SDK と比較しています。
@@ -273,6 +278,24 @@ Server の `local_activities` 機能が必要です。ローカルアクティ�
 ままバックオフを待ち、Worker が失われると試行 1 からアクティビティを再実行する
 ため、ローカルアクティビティは短く冪等性のあるものにしてください。長い再試行
 スケジュールには `ctx.activity()` を使います。
+
+### Worker セッション {#worker-sessions}
+
+[Worker セッション](../features/worker-sessions.md)は、一連のアクティビティを、
+セッションのリースを保持する一つの Worker で実行します。各アクティビティの
+オプションに `workerSession` を設定し、ワークフローを実行する Worker も含めて、
+Worker に `workerSessions` を設定します。セッションのフィールドは `id`、
+`taskQueue`、`requirements`、`leaseSeconds`、`ttlSeconds`、
+`maxConcurrentActivities` です。`mustExist: true` は、すでに存在するセッションで
+のみアクティビティを実行し、`noReacquire: true` は、別の Worker がセッションを
+引き継ぐことを防ぎます。
+
+Worker はドレイン中も含めてセッションを更新し、シャットダウン時に閉じます。
+アクティビティでは、`ctx.info.workerSessionId` がセッションの ID を示し、
+`ctx.closeWorkerSession(reason)` が、試行の結果が報告される前にセッションを
+閉じます。Worker がセッションを失うと、`ctx.signal` は理由 `session_lost` で
+中断されます。`client.workerSessions()` は名前空間のセッションを一覧し、
+`client.workerSession(id)` は一つのセッションの説明を返します。
 
 ## クライアントでワークフローを開始する {#client}
 
@@ -346,6 +369,35 @@ for await (const run of client.workflows({ workflowType: 'orders.fulfil', status
 型、業務キー、タスクキュー、状態、開始時刻と終了時刻、検索属性に加えて、
 `raw` に Server のエントリー全体が含まれます。一覧は `fetch` だけを使うため、
 Cloudflare Workers を含め、クライアントが動作する場所ならどこでも動作します。
+
+### 名前空間 {#namespaces}
+
+クライアントは `admin` トークンを使って名前空間を管理します。
+
+```ts title="namespaces.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+const admin = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_ADMIN_TOKEN });
+
+await admin.createNamespace('orders-prod', {
+  description: 'Production order workflows',
+  retentionDays: 14,
+  maxWorkflowRunTimeoutSeconds: 86_400,
+});
+await admin.updateNamespace('orders-prod', { retentionDays: 30 }); // the other settings stay
+await admin.setNamespaceExternalStorage('orders-prod', { driver: 'local', thresholdBytes: 65_536 });
+
+for (const namespace of await admin.listNamespaces()) {
+  console.log(namespace.name, namespace.retentionDays);
+}
+```
+
+`createNamespace()` は、`retentionDays` を設定しない限り、閉じた実行を 30 日間
+保持します。`updateNamespace()` では、`null` に設定したタイムアウトは、
+アクティビティのタイムアウトであれば Server の既定値に戻り、ワークフローの
+上限であればその上限が削除されます。`describeNamespace(name)` は一つの名前空間を
+読み取ります。`deleteNamespace(name)` は、名前空間と、開いている実行を含む
+その中のすべてを削除し、元に戻すことはできません。
 
 ### タイムアウト時のクリーンアップ {#timeout-cleanup}
 
@@ -969,8 +1021,10 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 });
 ```
 
-SDK はサポートするパッチ ID を宣言しません。これは Worker プロトコル `1.24` とともに
-[段階的パッチ](./staged-patches.md)が必要とするものです。
+すべての Worker にパッチが行き渡った後で運用者がパッチを有効化できるようにするには、
+その変更 ID を Worker の `supportedPatchIds` に列挙します。すると `ctx.patched()` は、
+[段階的パッチ](./staged-patches.md)で説明しているロールアウトに従います。段階的パッチの
+変更 ID は `ctx.getVersion()` では使えません。
 
 ## ペイロード {#payloads}
 
@@ -1018,6 +1072,7 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 | `WorkflowClosedError` | クライアント | 実行がキャンセル、終了、またはタイムアウトしました。 |
 | `WorkflowQueryFailedError` | クライアント | クエリにハンドラーがないか、ハンドラーがスローしました。 |
 | `WorkflowUpdateFailedError` | クライアント | 更新が失敗したか拒否されました。 |
+| `UnsupportedWorkflowPatchError` | `replay()` | 履歴に、`stagedPatchIds` に列挙されていない[段階的パッチ](./staged-patches.md)が記録されています。 |
 | `TimeoutCleanupNotSupportedError` | クライアント | タスクキュー上の稼働中の Worker がタイムアウト時のクリーンアップを通知していないため、開始が拒否されました。 |
 | `ServerError`、`TransportError` | クライアントと Worker | Server がリクエストを拒否したか、リクエストを送信または読み取れませんでした。 |
 
@@ -1033,6 +1088,10 @@ Server も Worker もなしで、記録された履歴イベントに対して�
 コードがもはや一致しないシーケンスと記録済みイベントが示されます。ワークフローの
 変更をデプロイする前に、エクスポートした履歴に対して実行してください。
 
+[段階的パッチ](./staged-patches.md)を使う実行では、そのパッチ ID を `stagedPatchIds` として、
+エクスポートの `workflow_task_turns` を `turns` として、あわせて渡します。そのような実行は
+`?schema_version=3` を付けてエクスポートしてください。
+
 ## SDK が提供しないもの {#not-provided}
 
 - リプレイ安全なワークフロー時計。時刻は引数として渡すか、`ctx.sideEffect()`
@@ -1041,15 +1100,7 @@ Server も Worker もなしで、記録された履歴イベントに対して�
   コンビネーターのメンバーブランチ。[更新](#updates)と
   [並列グループと選択](#parallel-groups)を参照してください。
 - [ワークフローストリーム](./workflow-streams.md)、
-  [サービス操作](./service-operations.md)、
-  [Worker セッション](../features/worker-sessions.md)、
-  [スティッキー実行](../features/sticky-execution.md)、
-  [段階的パッチ](./staged-patches.md)、スケジュールの監査履歴。Worker セッションと
-  スティッキー実行は
-  [sdk-typescript issue 52](https://github.com/durable-workflow/sdk-typescript/issues/52) で、
-  段階的パッチは
-  [sdk-typescript issue 73](https://github.com/durable-workflow/sdk-typescript/issues/73) で
-  追跡されています。
+  [サービス操作](./service-operations.md)、スケジュールの監査履歴。
 - ワークフロー ID によるクライアントレベルの redrive と修復の呼び出し。代わりに
   [ハンドル](#redrive-and-repair)を通じて redrive と修復を行ってください。
 - [バージョンの使用状況](../features/versioning.md#check-version-usage)を取得する

@@ -75,7 +75,7 @@ Go, PHP, Python, Rust і TypeScript — офіційні окремі SDK, ко�
 фіксованого типізованого Value через офіційні мовні пакети Avro.
 [Індекс можливостей](/docs/capabilities/) фіксує точні мінімальні
 версії та навмисні прогалини, як відсутність API керування розкладами в Rust
-та адміністрування просторів імен у Go, Rust і TypeScript.
+та адміністрування просторів імен у Go і Rust.
 
 ## Чи потрібен Laravel команді Python або Rust? {#does-a-python-or-rust-team-need-laravel}
 

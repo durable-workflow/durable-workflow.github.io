@@ -2,7 +2,7 @@
 sidebar_position: 6
 title: Staged Patches
 description: Deploy a workflow patch to every worker before any run takes the new branch, then activate, deprecate and remove it.
-tags: [Go, PHP, Python, Rust, versioning, rollouts, operations]
+tags: [Go, PHP, Python, Rust, TypeScript, versioning, rollouts, operations]
 keywords: [staged patches, staged workflow patches, rolling deploy, patched, deprecate patch, workflow versioning, activate patch]
 ---
 
@@ -16,8 +16,8 @@ takes it. You ship code that contains both branches, wait until every worker
 on the task queue can replay the new branch, and then activate it with one
 operator action.
 
-This page covers service mode: a Native Server with Go, PHP, Python or Rust
-workers. For change IDs, markers and the version-usage check, see
+This page covers service mode: a Native Server with Go, PHP, Python, Rust or
+TypeScript workers. For change IDs, markers and the version-usage check, see
 [Versioning](../features/versioning.md).
 
 ## Why stage a patch {#why-stage}
@@ -45,8 +45,9 @@ A staged patch removes that window:
   notes.
 - Workers that negotiate worker protocol 1.24 and declare their supported
   patch IDs. Support first shipped in Go SDK v0.3.0, PHP SDK 3.47.0, Python
-  SDK 2.40.0 and Rust SDK 5.8.0. The examples on this page use Go SDK v1.0.0,
-  PHP SDK 3.52.0, Python SDK 2.44 and Rust SDK 5.12.1.
+  SDK 2.40.0, Rust SDK 5.8.0 and TypeScript SDK 0.4.0. The examples on this
+  page use Go SDK v1.0.0, PHP SDK 3.52.0, Python SDK 2.44, Rust SDK 5.12.1 and
+  TypeScript SDK 0.4.0.
 - An `operator` or `admin` token for the stage and activate requests.
 
 Only runs that use logical workflow turns can take a staged patch. A new run
@@ -209,14 +210,31 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-The TypeScript SDK does not support staged patches. It registers with worker
-protocol `1.20` and declares no supported patch IDs, so while a TypeScript
-workflow worker serves the queue, activation is refused with
-`staged_workflow_patch_unready`. Branch a TypeScript workflow with an ordinary
-`ctx.patched()` call instead, and retire it with `ctx.deprecatePatch()`; see
-[Side effects, versioning and metadata](./typescript.md#versioning). Staged
-patches are tracked in
-[sdk-typescript issue 73](https://github.com/durable-workflow/sdk-typescript/issues/73).
+```ts title="staged.ts"
+import { Worker } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const PRICING_PATCH = 'pricing-v2';
+const priceV1 = defineActivity<[orderId: string], string>('orders.price-v1');
+const priceV2 = defineActivity<[orderId: string], string>('orders.price-v2');
+
+const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  if (await ctx.patched(PRICING_PATCH)) {
+    return ctx.activity(priceV2, orderId);
+  }
+  return ctx.activity(priceV1, orderId);
+});
+
+const worker = new Worker({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+  taskQueue: 'orders',
+  workflows: [processOrder],
+  supportedPatchIds: [PRICING_PATCH],
+});
+
+await worker.run();
+```
 
 </TabItem>
 </Tabs>
@@ -382,10 +400,17 @@ worker.register_workflow("orders.process", |ctx, input| async move {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-The TypeScript SDK does not support staged patches. Its
-`ctx.deprecatePatch(changeId)` retires an ordinary `ctx.patched()` call in the
-same way; see
-[Remove the legacy branch](../features/versioning.md#deprecate-patch).
+```ts title="staged-deprecated.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const PRICING_PATCH = 'pricing-v2';
+const priceV2 = defineActivity<[orderId: string], string>('orders.price-v2');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  await ctx.deprecatePatch(PRICING_PATCH);
+  return ctx.activity(priceV2, orderId);
+});
+```
 
 </TabItem>
 </Tabs>

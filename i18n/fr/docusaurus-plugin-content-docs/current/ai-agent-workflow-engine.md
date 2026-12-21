@@ -79,7 +79,7 @@ langages utilisent des types chaîne enregistrés et l’enveloppe Avro commune.
 Ils préservent la sémantique Value typée fixe via les paquets Avro officiels de chaque langage.
 L’[index des capacités](/docs/capabilities/) consigne les versions minimales
 exactes et les limites délibérées, comme l’absence d’API de gestion des
-planifications en Rust et d’administration des espaces de noms en Go, Rust et TypeScript.
+planifications en Rust et d’administration des espaces de noms en Go et Rust.
 
 ## Une équipe Python ou Rust a-t-elle besoin de Laravel ? {#does-a-python-or-rust-team-need-laravel}
 

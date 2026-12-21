@@ -1,7 +1,7 @@
 ---
 sidebar_position: 24
 title: Worker 会话
-description: 在一个持有会话租约的 Worker 上运行一系列活动，以利用 GPU 内存、本地文件或其他进程本地状态，并介绍 Durable Workflow Server 强制执行的租约、接纳和持有者丢失规则，附有 Go、PHP、Python 和 Rust SDK 示例。
+description: 在一个持有会话租约的 Worker 上运行一系列活动，以利用 GPU 内存、本地文件或其他进程本地状态，并介绍 Durable Workflow Server 强制执行的租约、接纳和持有者丢失规则，附有 Go、PHP、Python、Rust 和 TypeScript SDK 示例。
 tags:
   - activities
   - workers
@@ -274,10 +274,40 @@ Rust SDK 3.2.0 及更高版本。Worker 通过 `Worker::worker_sessions(true)` �
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK 不提供 Worker 会话。它的 Worker 声明 `worker_sessions` 为不受支持，
-因此 Server 绝不会把会话的活动提供给它们。请把这些步骤作为一个活动运行，
-或者在 Go、PHP、Python 或 Rust Worker 上运行会话的活动。参见 TypeScript SDK 指南中的
-[SDK 不提供的内容](../polyglot/typescript.md#not-provided)。
+```ts title="documents.ts"
+import { type ActivityImplementation, Worker } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-workflow/sdk/workflow';
+
+export const download = defineActivity<[jobId: string, url: string], string>('documents.download');
+export const convert = defineActivity<[path: string], string>('documents.convert');
+
+export const convertDocument = defineWorkflow('documents.convert-document', async (ctx, jobId: string, url: string) => {
+  const options = {
+    startToCloseTimeout: 60,
+    scheduleToStartTimeout: 300,
+    workerSession: { id: `documents:${jobId}`, requirements: ['fs:documents'] },
+  };
+  const path = await ctx.activity(withActivityOptions(download, options), jobId, url);
+  return ctx.activity(withActivityOptions(convert, options), path);
+});
+
+export function buildWorker(activities: ActivityImplementation<readonly never[], unknown>[]): Worker {
+  return new Worker({
+    endpoint: 'http://localhost:8080',
+    token: process.env.DW_WORKER_TOKEN,
+    taskQueue: 'documents',
+    workflows: [convertDocument],
+    activities,
+    workerSessions: { capabilities: ['fs:documents'] },
+  });
+}
+```
+
+TypeScript SDK 0.4.0 及更高版本。Worker 通过 `workerSessions` 选择启用：
+`capabilities` 列出它满足的要求，`maxConcurrentSessions` 限制它持有的会话数（默认为 10）。
+只运行工作流的 Worker 需要设置 `workerSessions: true`。在活动内部，
+`ctx.closeWorkerSession(reason)` 会关闭会话。本地活动不能使用会话路由。参见 TypeScript SDK 指南中的
+[Worker 会话](../polyglot/typescript.md#worker-sessions)。
 
 </TabItem>
 </Tabs>

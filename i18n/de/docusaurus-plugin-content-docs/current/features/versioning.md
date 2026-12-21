@@ -223,8 +223,8 @@ Patch nicht erneut abspielen kann, übergibt den Task an einen, der es kann.
 
 Gestufte Patches benötigen Native Server 3.37.0 oder neuer mit
 `DW_WORKFLOW_TURN_ENROLLMENT=true` und Worker mit Protokoll 1.24. Go-, PHP-,
-Python- und Rust-Worker deklarieren unterstützte Patch-IDs; TypeScript-Worker
-nicht. [Gestufte Patches](../polyglot/staged-patches.md) beschreibt den
+Python- und Rust-Worker sowie TypeScript-Worker ab 0.4.0 deklarieren
+unterstützte Patch-IDs. [Gestufte Patches](../polyglot/staged-patches.md) beschreibt den
 Lebenszyklus (vormerken, ausrollen, aktivieren, als veraltet markieren und
 entfernen), das Zurückrollen und Beispiele.
 

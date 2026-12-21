@@ -2,7 +2,7 @@
 sidebar_position: 6
 title: Correctifs échelonnés
 description: Déployer un correctif de workflow sur tous les workers avant qu’une exécution ne prenne la nouvelle branche, puis l’activer, le déprécier et le supprimer.
-tags: [Go, PHP, Python, Rust, versioning, rollouts, operations]
+tags: [Go, PHP, Python, Rust, TypeScript, versioning, rollouts, operations]
 keywords: [correctifs échelonnés, staged patches, déploiement progressif, patched, déprécier un correctif, gestion des versions des workflows, activer un correctif]
 ---
 
@@ -17,8 +17,8 @@ deux branches, attendez que chaque worker de la file de tâches puisse relire la
 nouvelle branche, puis l’activez par une seule action d’opérateur.
 
 Cette page couvre le mode service : un Native Server avec des workers Go, PHP,
-Python ou Rust. Pour les identifiants de changement, les marqueurs et la
-vérification de l’utilisation des versions, consultez
+Python, Rust ou TypeScript. Pour les identifiants de changement, les marqueurs
+et la vérification de l’utilisation des versions, consultez
 [Gestion des versions](../features/versioning.md).
 
 ## Pourquoi échelonner un correctif {#why-stage}
@@ -49,9 +49,10 @@ Un correctif échelonné supprime cette fenêtre :
   [correctifs de workflow échelonnés](https://github.com/durable-workflow/server/blob/3.53.0/docs/native-crate.md#staged-workflow-patches).
 - Des workers qui négocient le protocole de worker 1.24 et déclarent les
   identifiants de correctif qu’ils prennent en charge. La prise en charge est
-  apparue dans le SDK Go v0.3.0, le SDK PHP 3.47.0, le SDK Python 2.40.0 et le
-  SDK Rust 5.8.0. Les exemples de cette page utilisent le SDK Go v1.0.0, le SDK
-  PHP 3.52.0, le SDK Python 2.44 et le SDK Rust 5.12.1.
+  apparue dans le SDK Go v0.3.0, le SDK PHP 3.47.0, le SDK Python 2.40.0, le
+  SDK Rust 5.8.0 et le SDK TypeScript 0.4.0. Les exemples de cette page
+  utilisent le SDK Go v1.0.0, le SDK PHP 3.52.0, le SDK Python 2.44, le SDK Rust
+  5.12.1 et le SDK TypeScript 0.4.0.
 - Un jeton `operator` ou `admin` pour les requêtes de préparation et
   d’activation.
 
@@ -218,15 +219,31 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-Le SDK TypeScript ne prend pas en charge les correctifs échelonnés. Il
-s’enregistre avec le protocole worker `1.20` et ne déclare aucun identifiant de
-correctif pris en charge : tant qu’un worker de workflows TypeScript sert la
-file, l’activation est refusée avec `staged_workflow_patch_unready`. Faites
-plutôt bifurquer un workflow TypeScript avec un appel `ctx.patched()`
-ordinaire, et retirez-le avec `ctx.deprecatePatch()` ; voir
-[Effets de bord, versionnage et métadonnées](./typescript.md#versioning). Les
-correctifs échelonnés sont suivis dans
-[l’issue 73 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/73).
+```ts title="staged.ts"
+import { Worker } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const PRICING_PATCH = 'pricing-v2';
+const priceV1 = defineActivity<[orderId: string], string>('orders.price-v1');
+const priceV2 = defineActivity<[orderId: string], string>('orders.price-v2');
+
+const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  if (await ctx.patched(PRICING_PATCH)) {
+    return ctx.activity(priceV2, orderId);
+  }
+  return ctx.activity(priceV1, orderId);
+});
+
+const worker = new Worker({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+  taskQueue: 'orders',
+  workflows: [processOrder],
+  supportedPatchIds: [PRICING_PATCH],
+});
+
+await worker.run();
+```
 
 </TabItem>
 </Tabs>
@@ -403,10 +420,17 @@ worker.register_workflow("orders.process", |ctx, input| async move {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-Le SDK TypeScript ne prend pas en charge les correctifs échelonnés. Son
-`ctx.deprecatePatch(changeId)` retire de la même façon un appel
-`ctx.patched()` ordinaire ; voir
-[Supprimer l’ancienne branche](../features/versioning.md#deprecate-patch).
+```ts title="staged-deprecated.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const PRICING_PATCH = 'pricing-v2';
+const priceV2 = defineActivity<[orderId: string], string>('orders.price-v2');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  await ctx.deprecatePatch(PRICING_PATCH);
+  return ctx.activity(priceV2, orderId);
+});
+```
 
 </TabItem>
 </Tabs>

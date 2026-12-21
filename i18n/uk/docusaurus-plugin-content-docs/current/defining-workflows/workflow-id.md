@@ -247,9 +247,9 @@ pub fn register(worker: &mut Worker) {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK не надає коду workflow жодного з ідентифікаторів. Activity
-читає обидва з `ctx.info`. Коли коду workflow потрібен ідентифікатор
-workflow, передайте його як аргумент під час запуску workflow.
+Код workflow читає `ctx.workflowId` і `ctx.runId`; див.
+[Ідентичність workflow і журналювання](../polyglot/typescript.md#identity-and-logging).
+Activity читає обидва з `ctx.info`.
 
 ```ts title="receipt.ts"
 import { implementActivity } from '@durable-workflow/sdk/worker';

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 25
 title: スティッキー実行
-description: Worker がワークフロータスクの間にランの履歴を上限付きのキャッシュに保持できるようにする仕組みと、Durable Workflow Server が記録する参考情報としてのアフィニティ、リプレイモード、履歴サフィックスを、Go、PHP、Python、Rust の SDK で説明します。
+description: Worker がワークフロータスクの間にランの履歴を上限付きのキャッシュに保持できるようにする仕組みと、Durable Workflow Server が記録する参考情報としてのアフィニティ、リプレイモード、履歴サフィックスを、Go、PHP、Python、Rust、TypeScript の SDK で説明します。
 tags:
   - sticky-execution
   - replay
@@ -178,11 +178,31 @@ Rust SDK 3.4.0 以降。キャッシュは既定で無効です。キャッシ�
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK はスティッキー実行を提供していません。その Worker は `sticky_execution` を非対応と
-宣言するため、すべてのワークフロータスクはランの完全な履歴を持ちます。Worker は最大
-`stickyCacheSize` 個のウォームなランをプロセスローカルなキャッシュに保持しますが（既定値は 100、
-0 にすると常にコールドリプレイします）、Server がそれを見ることはありません。TypeScript SDK
-ガイドの[SDK が提供しないもの](../polyglot/typescript.md#not-provided)を参照してください。
+```ts title="sticky-worker.ts"
+import { type ActivityImplementation, Worker } from '@durable-workflow/sdk/worker';
+import type { WorkflowDefinition } from '@durable-workflow/sdk/workflow';
+
+export function ordersWorker(
+  workflows: WorkflowDefinition<readonly never[], unknown>[],
+  activities: ActivityImplementation<readonly never[], unknown>[],
+): Worker {
+  return new Worker({
+    endpoint: 'http://localhost:8080',
+    token: process.env.DW_WORKER_TOKEN,
+    taskQueue: 'orders',
+    workflows,
+    activities,
+    stickyCacheSize: 200,
+    stickyCacheTtlSeconds: 300,
+  });
+}
+```
+
+TypeScript SDK 0.4.0 以降。スティッキー実行は既定で有効で、100 個のランを 300 秒の TTL で保持します。
+`stickyCacheSize: 0` にすると無効になります。Worker は実行中のワークフローそのものをメモリに保持する
+ため、ウォームなタスクは新しいイベントだけでワークフローを続行します。それらのランについて保持する
+履歴は、Worker ごとに約 16 MiB に制限されます。TypeScript SDK ガイドの
+[Worker を実行する](../polyglot/typescript.md#worker)を参照してください。
 
 </TabItem>
 </Tabs>
@@ -241,7 +261,7 @@ Worker が報告するキャッシュメトリクスを比較してください�
 | PHP | すべての Worker。サイズと TTL を設定可能。 |
 | Python | `sticky_cache_capacity` を 0 より大きくした場合。 |
 | Rust | 3.4.0 以降、`Worker::sticky_cache(...)` を指定。 |
-| TypeScript | 非対応と宣言。すべてのタスクが完全な履歴を持ちます。 |
+| TypeScript | 0.4.0 以降、`stickyCacheSize` が 0 でない場合。 |
 
 Worker がケイパビリティを宣言する方法については
 [言語間で共通の Worker アフィニティ](../polyglot/portable-worker-affinity.md)を参照してください。

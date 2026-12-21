@@ -1,7 +1,7 @@
 ---
 sidebar_position: 24
 title: Worker Sessions
-description: Run a series of activities on one worker that holds a session lease, for GPU memory, local files or other process-local state, with the lease, admission and holder-loss rules the Durable Workflow Server enforces, in the Go, PHP, Python and Rust SDKs.
+description: Run a series of activities on one worker that holds a session lease, for GPU memory, local files or other process-local state, with the lease, admission and holder-loss rules the Durable Workflow Server enforces, in the Go, PHP, Python, Rust and TypeScript SDKs.
 tags:
   - activities
   - workers
@@ -303,12 +303,43 @@ session's handle. Local activities can't use session routing. See
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-The TypeScript SDK doesn't provide worker sessions. Its workers declare
-`worker_sessions` unsupported, so the Server never offers them a session's
-activity. Run the steps as one activity, or run the session's activities on
-Go, PHP, Python or Rust workers. See
-[What the SDK does not provide](../polyglot/typescript.md#not-provided) in the
-TypeScript SDK guide.
+```ts title="documents.ts"
+import { type ActivityImplementation, Worker } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-workflow/sdk/workflow';
+
+export const download = defineActivity<[jobId: string, url: string], string>('documents.download');
+export const convert = defineActivity<[path: string], string>('documents.convert');
+
+export const convertDocument = defineWorkflow('documents.convert-document', async (ctx, jobId: string, url: string) => {
+  const options = {
+    startToCloseTimeout: 60,
+    scheduleToStartTimeout: 300,
+    workerSession: { id: `documents:${jobId}`, requirements: ['fs:documents'] },
+  };
+  const path = await ctx.activity(withActivityOptions(download, options), jobId, url);
+  return ctx.activity(withActivityOptions(convert, options), path);
+});
+
+export function buildWorker(activities: ActivityImplementation<readonly never[], unknown>[]): Worker {
+  return new Worker({
+    endpoint: 'http://localhost:8080',
+    token: process.env.DW_WORKER_TOKEN,
+    taskQueue: 'documents',
+    workflows: [convertDocument],
+    activities,
+    workerSessions: { capabilities: ['fs:documents'] },
+  });
+}
+```
+
+TypeScript SDK 0.4.0 and later. The worker opts in with `workerSessions`:
+`capabilities` lists the requirements it satisfies, and
+`maxConcurrentSessions` caps the sessions it holds (10 by default). A worker
+that only runs the workflow needs `workerSessions: true`. Inside an activity,
+`ctx.closeWorkerSession(reason)` closes the session. Local activities can't
+use session routing. See
+[Worker sessions](../polyglot/typescript.md#worker-sessions) in the TypeScript
+SDK guide.
 
 </TabItem>
 </Tabs>

@@ -77,8 +77,8 @@ davon ab, dass ein bestimmter Prozess weiterläuft.
 | Primitiv | Was sich ändert | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- | --- |
 | [Lokale Aktivitäten](./local-activities.md) | Die Aktivität läuft innerhalb des Workflow-Tasks auf dem Worker, der ihn hält, ohne Aktivitäts-Task. | 1.10.0 und neuer, mit Aktivierung im Worker | Ja | Ja | 3.1.0 und neuer, mit Aktivierung im Worker | Ja, außerhalb von Abbruchbereichen und Kombinatoren |
-| [Worker-Sitzungen](./worker-sessions.md) | Eine Folge gewöhnlicher Aktivitäten läuft auf dem einen Worker, der eine Sitzungs-Lease hält. | 1.14.0 und neuer, mit Aktivierung im Worker | Ja | Ja | 3.2.0 und neuer, mit Aktivierung im Worker | Nicht vorhanden |
-| [Sticky Execution](./sticky-execution.md) | Ein Worker hält den Replay-Zustand eines Laufs zwischen Workflow-Tasks im Speicher. | 1.13.0 und neuer, mit Aktivierung im Worker | Ja | Begrenzter Cache, per Aktivierung | Begrenzter Cache, per Aktivierung | Nicht vorhanden |
+| [Worker-Sitzungen](./worker-sessions.md) | Eine Folge gewöhnlicher Aktivitäten läuft auf dem einen Worker, der eine Sitzungs-Lease hält. | 1.14.0 und neuer, mit Aktivierung im Worker | Ja | Ja | 3.2.0 und neuer, mit Aktivierung im Worker | 0.4.0 und neuer, mit Aktivierung im Worker |
+| [Sticky Execution](./sticky-execution.md) | Ein Worker hält den Replay-Zustand eines Laufs zwischen Workflow-Tasks im Speicher. | 1.13.0 und neuer, mit Aktivierung im Worker | Ja | Begrenzter Cache, per Aktivierung | Begrenzter Cache, per Aktivierung | 0.4.0 und neuer, standardmäßig eingeschaltet |
 
 Die Fähigkeiten, die jedes SDK aushandelt, zeigt die Unterstützungsmatrix unter
 [Portable Worker-Affinität](../polyglot/portable-worker-affinity.md).

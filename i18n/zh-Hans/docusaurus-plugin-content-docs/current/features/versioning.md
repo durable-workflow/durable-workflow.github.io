@@ -200,8 +200,8 @@ export const processOrder = defineWorkflow('orders.process', async (ctx, orderId
 会把任务交给能够重放的 Worker。
 
 暂存补丁需要启用了 `DW_WORKFLOW_TURN_ENROLLMENT=true` 的 Native Server 3.37.0
-或更高版本，以及使用协议 1.24 的 Worker。Go、PHP、Python 和 Rust 的 Worker
-会声明支持的补丁 ID；TypeScript 的 Worker 不会。
+或更高版本，以及使用协议 1.24 的 Worker。Go、PHP、Python、Rust 和
+TypeScript（0.4.0 及更高版本）的 Worker 会声明支持的补丁 ID。
 [暂存补丁](../polyglot/staged-patches.md)介绍其生命周期（暂存、滚动发布、激活、
 弃用和移除）、回滚以及示例。
 

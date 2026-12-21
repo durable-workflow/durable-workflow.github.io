@@ -226,8 +226,8 @@ rejouer un correctif enregistré cède la tâche à un worker qui le peut.
 
 Les correctifs échelonnés nécessitent Native Server 3.37.0 ou ultérieur avec
 `DW_WORKFLOW_TURN_ENROLLMENT=true`, et des workers sur le protocole 1.24. Les
-workers Go, PHP, Python et Rust déclarent les identifiants de correctif pris
-en charge ; les workers TypeScript ne le font pas.
+workers Go, PHP, Python, Rust et TypeScript (0.4.0 et versions ultérieures)
+déclarent les identifiants de correctif pris en charge.
 [Correctifs échelonnés](../polyglot/staged-patches.md) décrit le cycle de vie
 (préparation, déploiement, activation, dépréciation et suppression), le
 retour arrière, et des exemples.

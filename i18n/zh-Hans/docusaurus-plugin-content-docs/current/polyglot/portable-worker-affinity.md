@@ -23,9 +23,9 @@ tags:
 | PHP | 支持 | 支持 | 支持 |
 | Python | 支持起始版本：2.2.0 | 支持起始版本：2.3.0 | 支持起始版本：2.5.0，要求 `sticky_cache_capacity` 大于零 |
 | Rust | 支持起始版本：3.1.0，设置 `Worker::local_activities(true)` | 支持起始版本：3.2.0，设置 `Worker::worker_sessions(true)` | 支持起始版本：3.4.0，设置 `Worker::sticky_cache(...)` |
-| TypeScript | 支持（取消作用域和组合器之外） | 声明为不支持 | 声明为不支持；热运行保留在进程本地缓存中，每个任务都携带完整历史 |
+| TypeScript | 支持（取消作用域和组合器之外） | 支持起始版本：0.4.0，设置 Worker 选项 `workerSessions` | 支持起始版本：0.4.0，默认开启，除非 `stickyCacheSize` 为 0 |
 
-Worker 只通告其配置中已实现并启用的能力。Rust 本地活动及 sticky 执行、Go 和 Rust 会话，以及 Go 和 Python sticky 执行均须显式启用。旧 SDK 拒绝未实现能力。普通工作流和队列活动无需这些优化，使用完整持久化历史重放。
+Worker 只通告其配置中已实现并启用的能力。Go 和 Rust 本地活动，Go、Rust 和 TypeScript 会话，以及 Go、Python 和 Rust sticky 执行均须显式启用。旧 SDK 拒绝未实现能力。普通工作流和队列活动无需这些优化，使用完整持久化历史重放。
 
 ## 本地活动记录 {#local-activity-recording}
 
@@ -43,7 +43,7 @@ Go 在 Worker 进程内运行每次尝试，并在运行期间续租工作流任
 
 ## Worker 会话生命周期 {#worker-session-lifecycle}
 
-Go、PHP、Python 和 Rust SDK 提供带类型的会话选项，以及创建、使用、续约和关闭操作。选项包括要求、队列、租约时长、总 TTL、活动最大并发数与重新获取策略。Worker 正常关闭时会关闭自己持有的会话。
+Go、PHP、Python、Rust 和 TypeScript SDK 提供带类型的会话选项，以及创建、使用、续约和关闭操作。选项包括要求、队列、租约时长、总 TTL、活动最大并发数与重新获取策略。Worker 正常关闭时会关闭自己持有的会话。
 
 持有者消失后，其租约和并发预留会过期。要求匹配时，新持有者可以重新获取会话，但首次活动使用前必须重建 Worker 本地资源。会话标识不会让进程内存持久化。
 

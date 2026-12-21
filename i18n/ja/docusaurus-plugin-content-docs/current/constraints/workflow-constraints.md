@@ -117,7 +117,7 @@ SDK はワークフロータスクのたびにワークフローを履歴から�
 | PHP | `$context->logger()` は、Server がワークフロータスクを受け付けた後に、実行の識別情報とともに Worker の PSR-3 ロガーを通して書き込みます。[リプレイを考慮したワークフローのログ出力](../polyglot/php.md#workflow-logging)を参照してください。 |
 | Python | `ctx.logger` はリプレイ中は何も出力せず、実行の識別情報も付加しません。[リプレイを考慮したログ出力](../polyglot/python.md#replay-aware-logging)を参照してください。 |
 | Rust | `ctx.logger()` は、実行の識別情報とともにアプリケーションの `tracing` サブスクライバーに書き込みます。[リプレイを考慮したワークフローのログ出力](../polyglot/rust.md#workflow-logging)を参照してください。 |
-| TypeScript | 提供されていません。アクティビティからログを出力するか、繰り返しても安全なものだけをログに出力します。 |
+| TypeScript | `ctx.logger` は、実行の識別情報とともに Worker の `logger` に書き込み、リプレイ中のレコードを破棄します。[ワークフローの ID とログ](../polyglot/typescript.md#identity-and-logging)を参照してください。 |
 
 ログ出力はプロセスの観測であり、永続的な作用ではありません。ワークフローの判断は、リプレイの
 状態やログの配信に依存させないでください。リプレイを考慮したロガーは exactly-once の outbox では

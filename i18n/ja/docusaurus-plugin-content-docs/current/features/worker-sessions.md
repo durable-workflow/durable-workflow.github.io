@@ -1,7 +1,7 @@
 ---
 sidebar_position: 24
 title: Worker セッション
-description: GPU メモリ、ローカルファイル、その他のプロセスローカルな状態のために、セッションリースを保持する一つの Worker で一連のアクティビティを実行する方法と、Durable Workflow Server が強制するリース、受け入れ、保持者喪失のルールを、Go、PHP、Python、Rust の SDK で説明します。
+description: GPU メモリ、ローカルファイル、その他のプロセスローカルな状態のために、セッションリースを保持する一つの Worker で一連のアクティビティを実行する方法と、Durable Workflow Server が強制するリース、受け入れ、保持者喪失のルールを、Go、PHP、Python、Rust、TypeScript の SDK で説明します。
 tags:
   - activities
   - workers
@@ -293,11 +293,41 @@ Rust SDK 3.2.0 以降。Worker は `Worker::worker_sessions(true)` でオプト�
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK は Worker セッションを提供していません。その Worker は `worker_sessions` を非対応と
-宣言するため、Server がそれらの Worker にセッションのアクティビティを提供することはありません。
-ステップを一つのアクティビティとして実行するか、セッションのアクティビティを Go、PHP、Python、
-Rust の Worker で実行してください。TypeScript SDK ガイドの
-[SDK が提供しないもの](../polyglot/typescript.md#not-provided)を参照してください。
+```ts title="documents.ts"
+import { type ActivityImplementation, Worker } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-workflow/sdk/workflow';
+
+export const download = defineActivity<[jobId: string, url: string], string>('documents.download');
+export const convert = defineActivity<[path: string], string>('documents.convert');
+
+export const convertDocument = defineWorkflow('documents.convert-document', async (ctx, jobId: string, url: string) => {
+  const options = {
+    startToCloseTimeout: 60,
+    scheduleToStartTimeout: 300,
+    workerSession: { id: `documents:${jobId}`, requirements: ['fs:documents'] },
+  };
+  const path = await ctx.activity(withActivityOptions(download, options), jobId, url);
+  return ctx.activity(withActivityOptions(convert, options), path);
+});
+
+export function buildWorker(activities: ActivityImplementation<readonly never[], unknown>[]): Worker {
+  return new Worker({
+    endpoint: 'http://localhost:8080',
+    token: process.env.DW_WORKER_TOKEN,
+    taskQueue: 'documents',
+    workflows: [convertDocument],
+    activities,
+    workerSessions: { capabilities: ['fs:documents'] },
+  });
+}
+```
+
+TypeScript SDK 0.4.0 以降。Worker は `workerSessions` でオプトインします。`capabilities` には Worker が
+満たす要件を列挙し、`maxConcurrentSessions` は保持するセッションの数を制限します（既定値は 10）。
+ワークフローだけを実行する Worker には `workerSessions: true` が必要です。アクティビティの中では、
+`ctx.closeWorkerSession(reason)` がセッションを閉じます。ローカルアクティビティはセッションの
+ルーティングを使えません。TypeScript SDK ガイドの
+[Worker セッション](../polyglot/typescript.md#worker-sessions)を参照してください。
 
 </TabItem>
 </Tabs>
