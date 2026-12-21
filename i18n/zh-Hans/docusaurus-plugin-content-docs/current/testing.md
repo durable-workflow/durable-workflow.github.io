@@ -207,8 +207,8 @@ dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.
 信号、更新、子工作流、Worker 会话、外部载荷存储和历史导出。
 
 在 Go 中，`workflowtest` 模块（`go.durable-workflow.com/sdk/workflowtest`
-v1.19.11）会为每个测试启动这样一个 Server。它在首次使用时下载并验证固定版本的 CLI 2.37.0
-（其 Server 为 Native Server 3.72.0），并为每个测试分配一个空闲的回环端口、各自的数据目录和一个新令牌：
+v1.19.13）会为每个测试启动这样一个 Server。它在首次使用时下载并验证固定版本的 CLI 2.38.0
+（其 Server 为 Native Server 3.73.0），并为每个测试分配一个空闲的回环端口、各自的数据目录和一个新令牌：
 
 ```go
 package orders
