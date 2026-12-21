@@ -354,19 +354,22 @@ where execution resumes.
 
 The successor replays workflow code from the start:
 
-- An activity that completed in the failed run, including one that
-  completed after retries, returns its recorded result without running again.
+- An activity, local activity or child workflow that completed in the failed
+  run, including one that completed after retries, returns its recorded result
+  without running again.
 - A side effect or version marker before the failed step returns its
   recorded value.
 - A plain timer that fired before the failed step is recorded as fired, and
   isn't waited for again.
-- If an activity failure ended the run, that activity is scheduled again as a
-  new activity execution, with fresh attempts under the workflow's retry
-  policy.
+- A signal the workflow waited for, and an activity failure it caught, are
+  replayed as recorded.
+- If an activity's failure or timeout ended the run, that activity is scheduled
+  again as a new activity execution, with fresh attempts under the workflow's
+  retry policy.
 - If a structural limit ended the run, the successor resumes at the step
   workflow code never reached.
-- Memos and search attributes set when the run started carry over, as they
-  do for continue-as-new.
+- Memos and search attributes carry over, both the ones set when the run
+  started and the ones workflow code wrote before the failed step.
 - The successor keeps the failed run's execution deadline. Its run timeout
   starts again.
 - Each reused step carries `reused_from_run_id` and `reused_recorded_at`, so a
@@ -502,13 +505,16 @@ its effects and start a new workflow on the fixed code.
 The Server accepts a redrive when all of these are true:
 
 - the run is the instance's current run and its status is `failed`;
-- an activity failure that workflow code didn't catch, or a structural limit,
-  ended the run. A workflow-code failure or a workflow timeout is refused;
-- every step before the failed step is a completed activity, a side effect,
-  a version marker or a fired plain timer, and their results are stored
-  inline;
-- the run has no parent workflow and no local activities, and its input is
-  stored inline;
+- an activity failure or timeout that workflow code didn't catch, or a
+  structural limit, ended the run. A workflow-code failure or a workflow
+  timeout is refused;
+- every step before the failed step is one the successor can replay from its
+  record: a completed activity, local activity or child workflow, alone or in a
+  finished parallel group; an activity failure that workflow code caught; a
+  side effect; a version marker; a memo or search-attribute upsert; a signal
+  the workflow waited for; or a fired plain timer;
+- the failed activity wasn't in a parallel group, and the run has no parent
+  workflow;
 - the execution deadline hasn't passed;
 - the workflow definition fingerprint recorded at start matches the one the
   workers on the run's queue report.
@@ -519,17 +525,21 @@ A refusal names the first rule that failed:
 | --- | --- |
 | `run_not_failed` | The run isn't in the `failed` state. |
 | `source_run_not_current` | A newer run of the instance exists. |
-| `unrecorded_failure_boundary` | The run's failure has no recorded step. |
 | `workflow_code_failure_requires_corrected_definition` | Workflow code threw, so the same code would throw again. |
+| `unrecorded_failure_boundary` | The run's failure doesn't name the activity that caused it, so the Server can't tell which step to run again. The PHP, Rust and TypeScript SDKs don't name an activity that timed out, and no SDK names a local activity. |
+| `unsupported_parallel_group` | The failed activity was in a parallel group. Workers start a group's members together, so a successor with only some of them recorded would wait forever. The Go SDK also doesn't replay a finished group from a failed run. |
+| `unsupported_history`, `unsupported_timer` | The history before the failure has a step redrive can't copy: a condition wait, a cancelled timer or activity, a selection, a service call, or a timer in a cancellation scope or parallel group. What these return depends on what else happened around them. The PHP and Python SDKs wait for signals through conditions. |
+| `service_redrive_history_not_qualified` | The steps before the failure include an applied update. Its handler ran between two steps, and a redrive doesn't keep that position. |
+| `unsupported_child_outcome`, `unsupported_open_child` | A child workflow call failed, or was cancelled, terminated or still open. |
 | `workflow_definition_unavailable_or_changed` | No definition fingerprint was recorded, or the workers now report a different one. |
-| `service_redrive_history_not_qualified` | The steps before the failure include a signal wait, an applied update, a completed child workflow call, or a memo or search-attribute upsert. SDK workers don't yet replay these reused steps. |
+| `unsupported_source_metadata`, `unsupported_source_link_or_payload` | The run is a child of another workflow, and the parent already received its failure. The second reason is also returned when the run's input is no longer in external payload storage. |
+| `unsupported_pending_signal`, `unsupported_pending_update` | The run had accepted a signal or update that workflow code hadn't handled yet. The successor can't take it over. |
+| `unsupported_local_activity` | The run has a local activity in a parallel group or cancellation scope. With Go workers, any local activity is refused, because the Go SDK doesn't replay one from a failed run. |
+| `external_activity_payload_not_supported`, `external_signal_payload_not_supported`, `external_update_payload_not_supported` | A payload other than a result, such as a signal's arguments, is in external payload storage. Retention could delete it while the successor still needs it. |
+| `external_activity_result_not_supported`, `external_side_effect_result_not_supported` | A result is in external storage that the Server doesn't manage. |
+| `missing_activity_result`, `unavailable_activity_result` | A completed activity result is missing, can't be decoded, or is no longer in external payload storage. |
 | `unsupported_visibility_metadata` | Workflow code wrote a memo or search attribute at a step the successor wouldn't reuse. |
-| `unsupported_source_metadata`, `unsupported_source_link_or_payload` | The run is a child of another workflow, or its input is in external payload storage. |
-| `unsupported_local_activity` | The history contains a local activity. |
-| `unsupported_history`, `unsupported_timer` | The history before the failure has a step redrive can't reuse, such as a cancelled timer or a timer in a cancellation scope or parallel group. |
 | `invalid_activity_retry_history` | A retried activity's attempts don't form one consistent retry sequence. |
-| `external_activity_result_not_supported`, `external_side_effect_result_not_supported` | A reused result is stored in external payload storage. |
-| `missing_activity_result`, `unavailable_activity_result` | A completed activity result is missing or can't be decoded. |
 | `execution_deadline_elapsed` | The execution deadline has passed. |
 | `redrive_turn_projection_not_qualified` | The Server can't rebuild the workflow turns the successor replays. |
 | `request_id_already_used` | The `request_id` was used for another redrive of the instance. |
@@ -555,8 +565,11 @@ workers' current fingerprint.
 Native Server 3.7.0 carries start-time memos and search attributes to the
 successor and reports `can_redrive`. 3.8.0 reuses side effects and version
 markers, and 3.11.0 reuses fired plain timers. From 3.54.0, the Server reuses
-retried activities, so a run whose failed activity exhausted its retries can
-be redriven, and it accepts structural-limit failures.
+retried activities, so a run whose failed activity exhausted its retries can be
+redriven, and it accepts structural-limit failures. From 3.74.0, it also reuses
+local activities, child workflows, waited-for signals, caught activity
+failures, parallel groups, memo and search-attribute upserts and results in
+external payload storage, and accepts an activity timeout as the failed step.
 
 ## Workflow-level retry {#workflow-level-retry}
 

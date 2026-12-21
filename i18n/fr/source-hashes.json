@@ -20,7 +20,7 @@
   "defining-workflows/workflow-status.md": "bf1a70f9125aa5f59a6b5332c5cce23a4126de5f2cd27eb1a92dbfe236e827eb",
   "defining-workflows/workflows.md": "d13857938899167133ec0438ab82038bd216176f4e21ae7d92af5f5bc7a532b5",
   "deployment.md": "f9e2d1b7ca8db7c605156c7cb107753c73b6ca0bdc859f22cc6430cfd084ec41",
-  "failures-and-recovery.md": "6b16fc27406904c16783c68ed758cd73eeb956dde340c809ffdb617eabcc28a9",
+  "failures-and-recovery.md": "6568e8aa978d79f5bf65dff59f13907bdb29f3ed785520de32a97886da3d4ba3",
   "features/activity-execution-model.md": "90d6fa556f7039eec6dd5ae33bcdbbd35f3ddff197ac5d5a71648b7fec2fbb94",
   "features/cancel-and-terminate.md": "f6e081cad9f3335132af9c5a5f79c26b9b6892292a9c52180eb394809dec9443",
   "features/child-workflows.md": "d0c8956a3dd6c3bcde4c517ca7e148c84952d5abf67dd24d704824827d9983c7",

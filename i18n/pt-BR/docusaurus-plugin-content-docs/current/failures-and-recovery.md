@@ -370,20 +370,23 @@ e seu evento `WorkflowStarted` registra `recovery_kind: redrive` e
 
 A sucessora faz o replay do código de workflow desde o início:
 
-- Uma atividade concluída na execução com falha, inclusive uma que foi
-  concluída após retentativas, devolve seu resultado registrado sem rodar de
-  novo.
+- Uma atividade, uma atividade local ou um workflow filho concluídos na
+  execução com falha, inclusive após retentativas, devolvem o resultado
+  registrado sem rodar de novo.
 - Um efeito colateral ou marcador de versão anterior à etapa com falha
   devolve seu valor registrado.
 - Um temporizador simples que disparou antes da etapa com falha é registrado
   como disparado, e não é esperado de novo.
-- Se uma falha de atividade encerrou a execução, essa atividade é agendada de
-  novo como uma nova execução de atividade, com tentativas novas sob a
-  política de retentativa do workflow.
+- Um sinal que o workflow esperou e uma falha de atividade que ele capturou
+  passam por replay como foram registrados.
+- Se a falha ou o timeout de uma atividade encerrou a execução, essa atividade
+  é agendada de novo como uma nova execução de atividade, com tentativas novas
+  sob a política de retentativa do workflow.
 - Se um limite estrutural encerrou a execução, a sucessora é retomada na
   etapa que o código de workflow nunca alcançou.
-- Os memos e os atributos de busca definidos quando a execução começou passam
-  para a sucessora, como acontece com continue-as-new.
+- Os memos e os atributos de busca passam para a sucessora, tanto os definidos
+  quando a execução começou quanto os que o código de workflow gravou antes da
+  etapa com falha.
 - A sucessora mantém o prazo da execução completa da execução com falha. Seu
   timeout de cada execução recomeça.
 - Cada etapa reutilizada carrega `reused_from_run_id` e `reused_recorded_at`,
@@ -528,14 +531,17 @@ inicie um novo workflow com o código corrigido.
 O Server aceita um redrive quando todas estas condições são verdadeiras:
 
 - a execução é a execução atual da instância e seu status é `failed`;
-- uma falha de atividade que o código de workflow não capturou, ou um limite
-  estrutural, encerrou a execução. Uma falha do código de workflow ou um
-  timeout de workflow é recusado;
-- toda etapa anterior à etapa com falha é uma atividade concluída, um efeito
-  colateral, um marcador de versão ou um temporizador simples disparado, e os
-  resultados delas estão armazenados inline;
-- a execução não tem workflow pai nem atividades locais, e sua entrada está
-  armazenada inline;
+- uma falha ou um timeout de atividade que o código de workflow não capturou,
+  ou um limite estrutural, encerrou a execução. Uma falha do código de workflow
+  ou um timeout de workflow é recusado;
+- a sucessora consegue fazer o replay de toda etapa anterior à etapa com falha
+  a partir do registro dela: uma atividade, uma atividade local ou um workflow
+  filho concluídos, sozinhos ou em um grupo paralelo terminado; uma falha de
+  atividade que o código de workflow capturou; um efeito colateral; um marcador
+  de versão; um upsert de memo ou de atributo de busca; um sinal que o workflow
+  esperou; ou um temporizador simples disparado;
+- a atividade com falha não estava em um grupo paralelo, e a execução não tem
+  workflow pai;
 - o prazo da execução completa não passou;
 - a impressão digital de definição do workflow registrada no início
   corresponde à que os workers da fila da execução informam.
@@ -546,17 +552,21 @@ Uma recusa nomeia a primeira regra que falhou:
 | --- | --- |
 | `run_not_failed` | A execução não está no estado `failed`. |
 | `source_run_not_current` | Existe uma execução mais recente da instância. |
-| `unrecorded_failure_boundary` | A falha da execução não tem etapa registrada. |
 | `workflow_code_failure_requires_corrected_definition` | O código de workflow lançou um erro, então o mesmo código lançaria de novo. |
+| `unrecorded_failure_boundary` | A falha da execução não nomeia a atividade que a causou, então o Server não sabe qual etapa rodar de novo. Os SDKs de PHP, Rust e TypeScript não nomeiam uma atividade que esgotou o timeout, e nenhum SDK nomeia uma atividade local. |
+| `unsupported_parallel_group` | A atividade com falha estava em um grupo paralelo. Os workers iniciam juntos os membros de um grupo, então uma sucessora com apenas alguns deles registrados esperaria para sempre. O SDK de Go também não faz o replay de um grupo terminado de uma execução com falha. |
+| `unsupported_history`, `unsupported_timer` | O histórico anterior à falha tem uma etapa que o redrive não consegue copiar: uma espera de condição, um temporizador ou uma atividade cancelados, uma seleção, uma chamada de serviço, ou um temporizador em um escopo de cancelamento ou em um grupo paralelo. O que elas devolvem depende do que mais aconteceu ao redor delas. Os SDKs de PHP e Python esperam sinais por meio de condições. |
+| `service_redrive_history_not_qualified` | As etapas anteriores à falha incluem uma atualização aplicada. O handler dela rodou entre duas etapas, e um redrive não mantém essa posição. |
+| `unsupported_child_outcome`, `unsupported_open_child` | Uma chamada de workflow filho falhou, foi cancelada ou encerrada, ou ainda estava aberta. |
 | `workflow_definition_unavailable_or_changed` | Nenhuma impressão digital de definição foi registrada, ou os workers agora informam uma diferente. |
-| `service_redrive_history_not_qualified` | As etapas anteriores à falha incluem uma espera de sinal, uma atualização aplicada, uma chamada de workflow filho concluída ou um upsert de memo ou de atributo de busca. Os workers dos SDKs ainda não fazem o replay dessas etapas reutilizadas. |
+| `unsupported_source_metadata`, `unsupported_source_link_or_payload` | A execução é filha de outro workflow, e o pai já recebeu a falha dela. O segundo motivo também é devolvido quando a entrada da execução não está mais no armazenamento externo de payloads. |
+| `unsupported_pending_signal`, `unsupported_pending_update` | A execução tinha aceitado um sinal ou uma atualização que o código de workflow ainda não havia tratado. A sucessora não pode assumi-los. |
+| `unsupported_local_activity` | A execução tem uma atividade local em um grupo paralelo ou em um escopo de cancelamento. Com workers de Go, qualquer atividade local é recusada, porque o SDK de Go não faz o replay das de uma execução com falha. |
+| `external_activity_payload_not_supported`, `external_signal_payload_not_supported`, `external_update_payload_not_supported` | Um payload que não é um resultado, como os argumentos de um sinal, está no armazenamento externo de payloads. A retenção poderia apagá-lo enquanto a sucessora ainda precisa dele. |
+| `external_activity_result_not_supported`, `external_side_effect_result_not_supported` | Um resultado está em um armazenamento externo que o Server não gerencia. |
+| `missing_activity_result`, `unavailable_activity_result` | O resultado de uma atividade concluída está ausente, não pode ser decodificado ou não está mais no armazenamento externo de payloads. |
 | `unsupported_visibility_metadata` | O código de workflow gravou um memo ou atributo de busca em uma etapa que a sucessora não reutilizaria. |
-| `unsupported_source_metadata`, `unsupported_source_link_or_payload` | A execução é filha de outro workflow, ou sua entrada está no armazenamento externo de payloads. |
-| `unsupported_local_activity` | O histórico contém uma atividade local. |
-| `unsupported_history`, `unsupported_timer` | O histórico anterior à falha tem uma etapa que o redrive não consegue reutilizar, como um temporizador cancelado ou um temporizador em um escopo de cancelamento ou em um grupo paralelo. |
 | `invalid_activity_retry_history` | As tentativas de uma atividade com retentativas não formam uma sequência de retentativas única e consistente. |
-| `external_activity_result_not_supported`, `external_side_effect_result_not_supported` | Um resultado reutilizado está armazenado no armazenamento externo de payloads. |
-| `missing_activity_result`, `unavailable_activity_result` | O resultado de uma atividade concluída está ausente ou não pode ser decodificado. |
 | `execution_deadline_elapsed` | O prazo da execução completa passou. |
 | `redrive_turn_projection_not_qualified` | O Server não consegue reconstruir os turnos de workflow de que a sucessora faz replay. |
 | `request_id_already_used` | O `request_id` foi usado para outro redrive da instância. |
@@ -581,11 +591,14 @@ com a impressão digital atual dos workers.
 
 O Native Server 3.7.0 passa os memos e os atributos de busca do início para a
 sucessora e informa `can_redrive`. A 3.8.0 reutiliza efeitos colaterais e
-marcadores de versão, e a 3.11.0 reutiliza temporizadores simples
-disparados. A partir da 3.54.0, o Server reutiliza atividades com
-retentativas, então uma execução cuja atividade com falha esgotou suas
-retentativas pode passar por redrive, e ele aceita falhas de limite
-estrutural.
+marcadores de versão, e a 3.11.0 reutiliza temporizadores simples disparados. A
+partir da 3.54.0, o Server reutiliza atividades com retentativas, então uma
+execução cuja atividade com falha esgotou suas retentativas pode passar por
+redrive, e ele aceita falhas de limite estrutural. A partir da 3.74.0, ele
+também reutiliza atividades locais, workflows filhos, sinais esperados, falhas
+de atividade capturadas, grupos paralelos, upserts de memo e de atributos de
+busca e resultados no armazenamento externo de payloads, e aceita um timeout de
+atividade como etapa com falha.
 
 ## Retentativa no nível do workflow {#workflow-level-retry}
 

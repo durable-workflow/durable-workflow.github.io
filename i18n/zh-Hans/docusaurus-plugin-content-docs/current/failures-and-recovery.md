@@ -296,12 +296,13 @@ redrive 会在同一工作流实例的新运行中继续一个失败的运行。
 
 后继运行从头重放工作流代码：
 
-- 在失败运行中已完成的活动（包括经过重试后完成的活动）返回其记录结果，而不会再次运行。
+- 在失败运行中已完成的活动、本地活动或子工作流（包括经过重试后完成的）返回其记录结果，而不会再次运行。
 - 失败步骤之前的副作用或版本标记返回其记录的值。
 - 在失败步骤之前已触发的普通定时器会被记录为已触发，不会再次等待。
-- 如果运行因活动失败而结束，该活动会作为新的活动执行再次被调度，并在工作流的重试策略下重新开始尝试。
+- 工作流等待过的信号，以及它捕获的活动失败，会按记录重放。
+- 如果运行因活动失败或超时而结束，该活动会作为新的活动执行再次被调度，并在工作流的重试策略下重新开始尝试。
 - 如果运行因结构限制而结束，后继运行会从工作流代码未曾到达的步骤处恢复执行。
-- 运行开始时设置的备忘录和搜索属性会像 continue-as-new 一样传递给后继运行。
+- 备忘录和搜索属性会传递给后继运行，既包括运行开始时设置的，也包括工作流代码在失败步骤之前写入的。
 - 后继运行保留失败运行的执行截止时间。它的运行超时重新开始计算。
 - 每个被复用的步骤都带有 `reused_from_run_id` 和 `reused_recorded_at`，因此后继运行可以再次 redrive，
   并且每个步骤只被复用一次。
@@ -424,9 +425,11 @@ redrive 在与失败运行相同的工作流定义上运行后继运行。当工
 当以下条件全部成立时，Server 会接受 redrive：
 
 - 该运行是实例的当前运行，且其状态为 `failed`；
-- 结束运行的是工作流代码未捕获的活动失败或结构限制。工作流代码失败或工作流超时会被拒绝；
-- 失败步骤之前的每个步骤都是已完成的活动、副作用、版本标记或已触发的普通定时器，且它们的结果以内联方式存储；
-- 运行没有父工作流，也没有本地活动，且其输入以内联方式存储；
+- 结束运行的是工作流代码未捕获的活动失败或活动超时，或者结构限制。工作流代码失败或工作流超时会被拒绝；
+- 后继运行能够根据记录重放失败步骤之前的每个步骤：单独或在已结束的并行组中完成的活动、本地活动或子工作流；
+  工作流代码捕获的活动失败；副作用；版本标记；备忘录或搜索属性的 upsert；工作流等待过的信号；
+  或已触发的普通定时器；
+- 失败的活动不在并行组中，且运行没有父工作流；
 - 执行截止时间尚未过去；
 - 启动时记录的工作流定义指纹与运行队列上的 Worker 报告的指纹一致。
 
@@ -436,17 +439,21 @@ redrive 在与失败运行相同的工作流定义上运行后继运行。当工
 | --- | --- |
 | `run_not_failed` | 运行不处于 `failed` 状态。 |
 | `source_run_not_current` | 该实例存在一个更新的运行。 |
-| `unrecorded_failure_boundary` | 运行的失败没有已记录的步骤。 |
 | `workflow_code_failure_requires_corrected_definition` | 工作流代码抛出了异常，因此同样的代码会再次抛出。 |
+| `unrecorded_failure_boundary` | 运行的失败没有指明是哪个活动造成的，因此 Server 无法判断要重新运行哪个步骤。PHP、Rust 和 TypeScript SDK 不会指明超时的活动，也没有任何 SDK 会指明本地活动。 |
+| `unsupported_parallel_group` | 失败的活动位于并行组中。Worker 会同时启动一个组的所有成员，因此只记录了部分成员的后继运行会永远等待。此外，Go SDK 不会重放来自失败运行的已结束的组。 |
+| `unsupported_history`, `unsupported_timer` | 失败之前的历史中有 redrive 无法复制的步骤：条件等待、已取消的定时器或活动、选择、服务调用，或者位于取消作用域或并行组中的定时器。它们的返回值取决于周围发生的其他事情。PHP 和 Python SDK 通过条件来等待信号。 |
+| `service_redrive_history_not_qualified` | 失败之前的步骤包含已应用的更新。它的处理程序在两个步骤之间运行，而 redrive 不会保留这个位置。 |
+| `unsupported_child_outcome`, `unsupported_open_child` | 某个子工作流调用失败、被取消、被终止，或者仍未结束。 |
 | `workflow_definition_unavailable_or_changed` | 没有记录定义指纹，或者 Worker 现在报告的指纹不同。 |
-| `service_redrive_history_not_qualified` | 失败之前的步骤包含信号等待、已应用的更新、已完成的子工作流调用，或备忘录或搜索属性的 upsert。SDK Worker 尚不会重放这些被复用的步骤。 |
+| `unsupported_source_metadata`, `unsupported_source_link_or_payload` | 该运行是另一个工作流的子工作流，且父工作流已经收到了它的失败。当运行的输入已不在外部载荷存储中时，也会返回第二个原因。 |
+| `unsupported_pending_signal`, `unsupported_pending_update` | 运行已接受某个信号或更新，但工作流代码尚未处理它。后继运行无法接手。 |
+| `unsupported_local_activity` | 运行中有位于并行组或取消作用域中的本地活动。使用 Go Worker 时，任何本地活动都会被拒绝，因为 Go SDK 不会重放来自失败运行的本地活动。 |
+| `external_activity_payload_not_supported`, `external_signal_payload_not_supported`, `external_update_payload_not_supported` | 某个不是结果的载荷（例如信号的参数）位于外部载荷存储中。保留策略可能在后继运行仍需要它时将其删除。 |
+| `external_activity_result_not_supported`, `external_side_effect_result_not_supported` | 某个结果位于 Server 不管理的外部存储中。 |
+| `missing_activity_result`, `unavailable_activity_result` | 某个已完成活动的结果缺失、无法解码，或已不在外部载荷存储中。 |
 | `unsupported_visibility_metadata` | 工作流代码在后继运行不会复用的步骤上写入了备忘录或搜索属性。 |
-| `unsupported_source_metadata`, `unsupported_source_link_or_payload` | 该运行是另一个工作流的子工作流，或其输入位于外部载荷存储中。 |
-| `unsupported_local_activity` | 历史中包含本地活动。 |
-| `unsupported_history`, `unsupported_timer` | 失败之前的历史中有 redrive 无法复用的步骤，例如已取消的定时器，或者位于取消作用域或并行组中的定时器。 |
 | `invalid_activity_retry_history` | 某个被重试活动的各次尝试没有构成一个一致的重试序列。 |
-| `external_activity_result_not_supported`, `external_side_effect_result_not_supported` | 某个被复用的结果存储在外部载荷存储中。 |
-| `missing_activity_result`, `unavailable_activity_result` | 某个已完成活动的结果缺失或无法解码。 |
 | `execution_deadline_elapsed` | 执行截止时间已过。 |
 | `redrive_turn_projection_not_qualified` | Server 无法重建后继运行要重放的工作流回合。 |
 | `request_id_already_used` | 该 `request_id` 已用于该实例的另一次 redrive。 |
@@ -468,6 +475,8 @@ redrive 在与失败运行相同的工作流定义上运行后继运行。当工
 Native Server 3.7.0 会把启动时的备忘录和搜索属性传递给后继运行，并报告 `can_redrive`。3.8.0
 复用副作用和版本标记，3.11.0 复用已触发的普通定时器。从 3.54.0 起，Server 会复用经过重试的活动，
 因此失败活动已耗尽其重试的运行也可以 redrive，并且 Server 接受结构限制失败。
+从 3.74.0 起，它还会复用本地活动、子工作流、等待过的信号、捕获的活动失败、并行组、
+备忘录和搜索属性的 upsert 以及外部载荷存储中的结果，并接受以活动超时作为失败步骤。
 
 ## 工作流级重试 {#workflow-level-retry}
 
