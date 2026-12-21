@@ -41,23 +41,71 @@
   "homepage.tagline": {
     "message": "L’exécution durable pour Go, PHP, Python, Rust et TypeScript."
   },
-  "homepage.description": {
-    "message": "Une plateforme d’exécution durable indépendante du langage pour Go, PHP, Python, Rust et TypeScript. Hébergez vous-même le Server autonome et exécutez les workers dans votre langage."
+  "homepage.problemLede": {
+    "message": "Écrivez un processus à plusieurs étapes comme du code ordinaire. Après un plantage, un déploiement ou trois jours d’attente, il reprend là où il s’était arrêté."
+  },
+  "homepage.problemDescription": {
+    "message": "Un moteur d’exécution durable open source pour Go, PHP, Python, Rust et TypeScript. Hébergez vous-même le Server et connectez vos workers en simple HTTP."
+  },
+  "homepage.problems.queue.title": {
+    "message": "Mon job est relancé et débite la carte deux fois"
+  },
+  "homepage.problems.queue.answer": {
+    "message": "Enregistrez chaque étape terminée : seule celle qui a échoué est relancée."
+  },
+  "homepage.problems.status.title": {
+    "message": "Un cron surveille ma colonne de statut"
+  },
+  "homepage.problems.status.answer": {
+    "message": "Donnez à chaque enregistrement un processus qui attend, envoie les rappels et se termine tout seul."
+  },
+  "homepage.problems.approval.title": {
+    "message": "Il faut d’abord que quelqu’un valide"
+  },
+  "homepage.problems.approval.answer": {
+    "message": "Attendez des jours sans occuper de worker, puis sollicitez la personne suivante."
+  },
+  "homepage.problems.agent.title": {
+    "message": "Mon agent IA a planté au 14e tour"
+  },
+  "homepage.problems.agent.answer": {
+    "message": "Repartez du dernier tour enregistré au lieu de tous les payer une seconde fois."
+  },
+  "homepage.problems.saga.title": {
+    "message": "Deux services ont réussi, le troisième a échoué"
+  },
+  "homepage.problems.saga.answer": {
+    "message": "Annulez les étapes terminées dans l’ordre inverse, d’un service et d’un langage à l’autre."
+  },
+  "homepage.problems.serverless.title": {
+    "message": "Ma fonction dépasse son temps limite"
+  },
+  "homepage.problems.serverless.answer": {
+    "message": "Lancez le travail, répondez tout de suite et laissez un worker le terminer."
+  },
+  "homepage.problems.heading": {
+    "message": "Partez de votre problème."
+  },
+  "homepage.problems.queuesGuide": {
+    "message": "Me faut-il un workflow, ou une file suffit-elle ?"
+  },
+  "homepage.problems.compareGuide": {
+    "message": "Comparer avec Temporal, Airflow et d’autres"
+  },
+  "homepage.features.runtime.selfHost": {
+    "message": "Hébergez vous-même le Server autonome"
+  },
+  "homepage.features.runtime.databases": {
+    "message": "Exécutez vous-même le Server autonome avec SQLite, MySQL, MariaDB ou PostgreSQL et connectez vos workers en HTTP."
   },
   "homepage.getStarted": {
     "message": "Commencer"
-  },
-  "homepage.deploymentModes": {
-    "message": "Choisir un déploiement"
   },
   "homepage.features.languages.title": {
     "message": "Développez en Go, PHP, Python, Rust ou TypeScript"
   },
   "homepage.features.languages.description": {
     "message": "Créez clients, workflows et activités avec les SDK officiels. Partagez un protocole public et un format Avro utilisable entre langages."
-  },
-  "homepage.features.runtime.title": {
-    "message": "Choisissez qui exploite le runtime"
   },
   "homepage.features.recovery.title": {
     "message": "Reprenez après une défaillance"

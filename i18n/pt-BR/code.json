@@ -38,23 +38,71 @@
   "homepage.tagline": {
     "message": "Execução durável para Go, PHP, Python, Rust e TypeScript."
   },
-  "homepage.description": {
-    "message": "Uma plataforma de execução durável neutra em relação à linguagem para Go, PHP, Python, Rust e TypeScript. Hospede você mesmo o Server independente e execute workers na sua linguagem."
+  "homepage.problemLede": {
+    "message": "Escreva um processo de muitas etapas como código comum. Depois de uma queda, de um deploy ou de uma espera de três dias, ele continua de onde parou."
+  },
+  "homepage.problemDescription": {
+    "message": "Um motor de execução durável de código aberto para Go, PHP, Python, Rust e TypeScript. Hospede você mesmo o Server e conecte os workers por HTTP simples."
+  },
+  "homepage.problems.queue.title": {
+    "message": "Meu job tenta de novo e cobra o cartão duas vezes"
+  },
+  "homepage.problems.queue.answer": {
+    "message": "Salve cada etapa concluída, para que uma nova tentativa repita só a que falhou."
+  },
+  "homepage.problems.status.title": {
+    "message": "Um cron job vive varrendo minha coluna de status"
+  },
+  "homepage.problems.status.answer": {
+    "message": "Dê a cada registro um processo que espera, lembra e termina sozinho."
+  },
+  "homepage.problems.approval.title": {
+    "message": "Alguém precisa aprovar isso antes"
+  },
+  "homepage.problems.approval.answer": {
+    "message": "Espere por dias sem ocupar um worker e depois peça à próxima pessoa."
+  },
+  "homepage.problems.agent.title": {
+    "message": "Meu agente de IA caiu no turno 14"
+  },
+  "homepage.problems.agent.answer": {
+    "message": "Continue do último turno registrado, em vez de pagar por todos de novo."
+  },
+  "homepage.problems.saga.title": {
+    "message": "Dois serviços deram certo e o terceiro falhou"
+  },
+  "homepage.problems.saga.answer": {
+    "message": "Desfaça as etapas concluídas em ordem inversa, entre serviços e linguagens."
+  },
+  "homepage.problems.serverless.title": {
+    "message": "Minha função estoura o tempo limite"
+  },
+  "homepage.problems.serverless.answer": {
+    "message": "Inicie o trabalho, responda na hora e deixe um worker terminar."
+  },
+  "homepage.problems.heading": {
+    "message": "Comece pelo problema que você tem."
+  },
+  "homepage.problems.queuesGuide": {
+    "message": "Preciso de um workflow ou uma fila já resolve?"
+  },
+  "homepage.problems.compareGuide": {
+    "message": "Compare com Temporal, Airflow e outros"
+  },
+  "homepage.features.runtime.selfHost": {
+    "message": "Hospede você mesmo o Server independente"
+  },
+  "homepage.features.runtime.databases": {
+    "message": "Rode você mesmo o Server independente com SQLite, MySQL, MariaDB ou PostgreSQL e conecte os workers por HTTP."
   },
   "homepage.getStarted": {
     "message": "Comece aqui"
-  },
-  "homepage.deploymentModes": {
-    "message": "Escolha um modelo de implantação"
   },
   "homepage.features.languages.title": {
     "message": "Desenvolva com Go, PHP, Python, Rust ou TypeScript"
   },
   "homepage.features.languages.description": {
     "message": "Crie clientes, workflows e atividades com os SDKs oficiais, que compartilham um protocolo público e um formato de dados Avro portável."
-  },
-  "homepage.features.runtime.title": {
-    "message": "Escolha quem opera o ambiente"
   },
   "homepage.features.recovery.title": {
     "message": "Retome o trabalho após uma falha"

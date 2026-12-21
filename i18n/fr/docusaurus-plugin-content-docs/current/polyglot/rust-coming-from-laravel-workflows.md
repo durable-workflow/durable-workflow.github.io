@@ -156,7 +156,6 @@ l’expiration avec `APP_KEY`. Un lien modifié ou expiré reçoit donc `403`.
   l’ordre, et les effets de bord sont enregistrés une seule fois.
 - **Des workers polyglottes**. Le même workflow peut appeler des activités écrites en Go, PHP,
   Python, Rust ou TypeScript, car les payloads utilisent un seul schéma de valeurs Avro.
-  exécution, son historique et ses échecs.
 
 ## Installation {#install}
 

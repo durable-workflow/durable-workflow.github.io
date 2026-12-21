@@ -41,23 +41,71 @@
   "homepage.tagline": {
     "message": "Dauerhafte Ausführung für Go, PHP, Python, Rust und TypeScript."
   },
-  "homepage.description": {
-    "message": "Eine sprachneutrale Plattform für dauerhafte Ausführung in Go, PHP, Python, Rust und TypeScript. Betreiben Sie den eigenständigen Server selbst und führen Sie Worker in Ihrer Sprache aus."
+  "homepage.problemLede": {
+    "message": "Schreiben Sie einen Prozess mit vielen Schritten als gewöhnlichen Code. Nach einem Absturz, einem Deployment oder drei Tagen Wartezeit macht er dort weiter, wo er stehen geblieben ist."
+  },
+  "homepage.problemDescription": {
+    "message": "Eine Open-Source-Engine für dauerhafte Ausführung in Go, PHP, Python, Rust und TypeScript. Betreiben Sie den Server selbst und verbinden Sie Worker über einfaches HTTP."
+  },
+  "homepage.problems.queue.title": {
+    "message": "Mein Job startet neu und belastet die Karte doppelt"
+  },
+  "homepage.problems.queue.answer": {
+    "message": "Speichern Sie jeden fertigen Schritt. Wiederholt wird dann nur der, der fehlgeschlagen ist."
+  },
+  "homepage.problems.status.title": {
+    "message": "Ein Cronjob klappert meine Statusspalte ab"
+  },
+  "homepage.problems.status.answer": {
+    "message": "Geben Sie jedem Datensatz einen Prozess, der von selbst wartet, erinnert und abschließt."
+  },
+  "homepage.problems.approval.title": {
+    "message": "Das muss erst jemand freigeben"
+  },
+  "homepage.problems.approval.answer": {
+    "message": "Warten Sie tagelang, ohne einen Worker zu belegen, und fragen Sie dann die nächste Person."
+  },
+  "homepage.problems.agent.title": {
+    "message": "Mein KI-Agent ist in Runde 14 abgestürzt"
+  },
+  "homepage.problems.agent.answer": {
+    "message": "Machen Sie bei der letzten aufgezeichneten Runde weiter, statt alle noch einmal zu bezahlen."
+  },
+  "homepage.problems.saga.title": {
+    "message": "Zwei Dienste waren durch, der dritte schlug fehl"
+  },
+  "homepage.problems.saga.answer": {
+    "message": "Machen Sie die fertigen Schritte in umgekehrter Reihenfolge rückgängig, über Dienste und Sprachen hinweg."
+  },
+  "homepage.problems.serverless.title": {
+    "message": "Meine Funktion läuft in den Timeout"
+  },
+  "homepage.problems.serverless.answer": {
+    "message": "Starten Sie die Arbeit, antworten Sie sofort und lassen Sie einen Worker den Rest erledigen."
+  },
+  "homepage.problems.heading": {
+    "message": "Beginnen Sie bei Ihrem Problem."
+  },
+  "homepage.problems.queuesGuide": {
+    "message": "Brauche ich einen Workflow, oder reicht eine Queue?"
+  },
+  "homepage.problems.compareGuide": {
+    "message": "Vergleich mit Temporal, Airflow und anderen"
+  },
+  "homepage.features.runtime.selfHost": {
+    "message": "Den eigenständigen Server selbst hosten"
+  },
+  "homepage.features.runtime.databases": {
+    "message": "Betreiben Sie den eigenständigen Server selbst mit SQLite, MySQL, MariaDB oder PostgreSQL und verbinden Sie Worker über HTTP."
   },
   "homepage.getStarted": {
     "message": "Erste Schritte"
-  },
-  "homepage.deploymentModes": {
-    "message": "Bereitstellung wählen"
   },
   "homepage.features.languages.title": {
     "message": "Entwickeln Sie mit Go, PHP, Python, Rust oder TypeScript"
   },
   "homepage.features.languages.description": {
     "message": "Erstellen Sie Clients, Workflows und Aktivitäten mit den offiziellen SDKs. Nutzen Sie ein gemeinsames öffentliches Protokoll und ein sprachübergreifendes Avro-Format."
-  },
-  "homepage.features.runtime.title": {
-    "message": "Wählen Sie, wer die Laufzeitumgebung betreibt"
   },
   "homepage.features.recovery.title": {
     "message": "Nach einem Ausfall fortsetzen"

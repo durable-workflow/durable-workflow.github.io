@@ -148,7 +148,6 @@ signal name, arguments, request ID and expiry with `APP_KEY`, so a changed or ex
   effects are recorded once.
 - **Polyglot workers**. The same workflow can call activities written in Go, PHP, Python, Rust or TypeScript,
   because payloads use one Avro value schema.
-  failures.
 
 ## Install {#install}
 

@@ -41,23 +41,71 @@
   "homepage.tagline": {
     "message": "Go、PHP、Python、Rust、TypeScript のための永続実行。"
   },
-  "homepage.description": {
-    "message": "Go、PHP、Python、Rust、TypeScript に対応した、言語に依存しない永続実行プラットフォーム。スタンドアロンの Server をセルフホストし、使い慣れた言語でワーカーを実行できます。"
+  "homepage.problemLede": {
+    "message": "いくつものステップがあるプロセスを、普通のコードで書けます。クラッシュしても、デプロイしても、3 日待っても、止まったところから続きます。"
+  },
+  "homepage.problemDescription": {
+    "message": "Go、PHP、Python、Rust、TypeScript に対応したオープンソースの永続実行エンジン。Server を自分でホストし、普通の HTTP でワーカーを接続します。"
+  },
+  "homepage.problems.queue.title": {
+    "message": "ジョブのリトライでカードに二重課金された"
+  },
+  "homepage.problems.queue.answer": {
+    "message": "完了したステップを保存し、失敗したステップだけをリトライします。"
+  },
+  "homepage.problems.status.title": {
+    "message": "cron でステータス列を巡回している"
+  },
+  "homepage.problems.status.answer": {
+    "message": "待機、リマインド、完了までを自分で進めるプロセスを、レコードごとに用意します。"
+  },
+  "homepage.problems.approval.title": {
+    "message": "先に誰かの承認が必要"
+  },
+  "homepage.problems.approval.answer": {
+    "message": "ワーカーを占有せずに何日でも待ち、返事がなければ次の人に依頼します。"
+  },
+  "homepage.problems.agent.title": {
+    "message": "AI エージェントが 14 ターン目で落ちた"
+  },
+  "homepage.problems.agent.answer": {
+    "message": "全ターンの料金を払い直さず、最後に記録したターンから続けます。"
+  },
+  "homepage.problems.saga.title": {
+    "message": "二つ成功した後、三つ目のサービスで失敗した"
+  },
+  "homepage.problems.saga.answer": {
+    "message": "サービスや言語をまたいで、完了したステップを逆順に取り消します。"
+  },
+  "homepage.problems.serverless.title": {
+    "message": "関数が時間切れになる"
+  },
+  "homepage.problems.serverless.answer": {
+    "message": "処理を開始したらすぐに戻り、残りはワーカーに任せます。"
+  },
+  "homepage.problems.heading": {
+    "message": "抱えている問題から始める。"
+  },
+  "homepage.problems.queuesGuide": {
+    "message": "ワークフローは必要？ それともキューで十分？"
+  },
+  "homepage.problems.compareGuide": {
+    "message": "Temporal や Airflow などと比較する"
+  },
+  "homepage.features.runtime.selfHost": {
+    "message": "スタンドアロンの Server をセルフホスト"
+  },
+  "homepage.features.runtime.databases": {
+    "message": "スタンドアロンの Server を SQLite、MySQL、MariaDB、PostgreSQL のいずれかで自分で運用し、HTTP でワーカーを接続します。"
   },
   "homepage.getStarted": {
     "message": "はじめる"
-  },
-  "homepage.deploymentModes": {
-    "message": "デプロイ方法を選ぶ"
   },
   "homepage.features.languages.title": {
     "message": "Go、PHP、Python、Rust、TypeScript で開発"
   },
   "homepage.features.languages.description": {
     "message": "公式 SDK でクライアント、ワークフロー、アクティビティを作成。共通の公開プロトコルと、言語をまたいで利用できる Avro 形式を使います。"
-  },
-  "homepage.features.runtime.title": {
-    "message": "ランタイムの運用方法を選ぶ"
   },
   "homepage.features.recovery.title": {
     "message": "障害後も処理を続ける"

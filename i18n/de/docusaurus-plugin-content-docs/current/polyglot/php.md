@@ -63,7 +63,7 @@ Sie stellen eine Anwendung von der eingebetteten Laravel-Bibliothek
 - Für die Laravel-Service-Modus-Brücke ab PHP SDK 3.51.0: PHP 8.2 oder neuer und
   Laravel 12.77.0 oder neuer in 12.x oder Laravel 13.46.0 oder neuer in 13.x mit
   PHP 8.3 oder neuer
-- Ein erreichbarer [selbst gehosteter Server](/docs/polyglot/server/) oder eine
+- Ein erreichbarer [selbst gehosteter Server](/docs/polyglot/server/)
 
 ## Installation {#install}
 

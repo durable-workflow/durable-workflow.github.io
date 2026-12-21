@@ -38,7 +38,7 @@ Use o produtor que realmente fornece a exportação. Acompanhe a [qualificação
 
 Confirme que não restam execuções não terminais da origem em todos os namespaces relevantes e em todas as páginas de listagem. Inclua pais/filhos em espera e execuções criadas por produtores restantes. Um endpoint saudável, uma primeira página vazia ou métricas indisponíveis não comprovam ausência de trabalho aberto. Confirme que nenhum chamador, callback ou worker depende da origem e que os arquivos necessários podem ser lidos.
 
-Desprovisionar remove dados ativos e credenciais e não é pausar/retomar. Use os termos retornados pelo plano vigente; este procedimento não cria reembolso automático nem exceção de cobrança.
+Desprovisionar remove dados ativos e credenciais e não é pausar/retomar.
 
 ## Reverta o roteamento sem mover execuções {#rollback}
 

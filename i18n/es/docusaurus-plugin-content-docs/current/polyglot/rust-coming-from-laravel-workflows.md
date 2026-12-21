@@ -154,7 +154,6 @@ con `APP_KEY`, así que un enlace modificado o caducado recibe `403`.
   los efectos secundarios se registran una sola vez.
 - **Workers políglotas**. El mismo workflow puede llamar a actividades escritas en Go, PHP, Python,
   Rust o TypeScript, porque los payloads usan un único esquema de valores Avro.
-  su historial y sus fallos.
 
 ## Instalación {#install}
 

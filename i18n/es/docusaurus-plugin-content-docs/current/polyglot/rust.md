@@ -723,9 +723,9 @@ Se admite desde el SDK de Rust 3.4.0 y la base cualificada de Server. Consulta l
 
 ## Preparar el ejemplo publicado del repositorio {#prepare-the-released-repository-example}
 
-El [ejemplo `hello_world`](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs) registra un worker Rust, inicia un workflow, envía una señal, ejecuta una actividad, comunica un latido de actividad y espera el resultado completado. Como ejecuta cliente y worker en un proceso, la ruta sin cuenta siguiente lo conecta a Server autohospedado.
+El [ejemplo `hello_world`](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs) registra un worker Rust, inicia un workflow, envía una señal, ejecuta una actividad, comunica un latido de actividad y espera el resultado completado. Como ejecuta cliente y worker en un proceso, la ruta siguiente lo conecta a Server autohospedado.
 
-Para un ejercicio reproducible, obtén el código exacto del crate registrado en la combinación cualificada. El valor siguiente se genera desde esa autoridad legible por máquinas. El directorio del ejemplo es absoluto para que ambas rutas de conexión puedan acceder directamente:
+Para un ejercicio reproducible, obtén el código exacto del crate registrado en la combinación cualificada. El valor siguiente se genera desde esa autoridad legible por máquinas. El directorio del ejemplo es absoluto para que el siguiente paso pueda acceder a él directamente:
 
 <!-- docs-example id="rust.sdk.repository-source" -->
 ```bash

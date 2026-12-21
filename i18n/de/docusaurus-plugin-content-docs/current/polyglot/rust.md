@@ -819,12 +819,12 @@ Das [`hello_world`-Beispiel](https://github.com/durable-workflow/sdk-rust/blob/4
 registriert einen Rust-Worker, startet einen Workflow, sendet ein Signal,
 führt eine Aktivität aus, meldet einen Aktivitäts-Heartbeat und wartet auf das
 abgeschlossene Ergebnis. Da Anwendungsclient und Worker in einem Prozess laufen,
-verbindet der kontofreie Weg unten mit selbst gehostetem Server.
+verbindet der Weg unten mit selbst gehostetem Server.
 
 Für eine reproduzierbare Quellcodeübung holen Sie genau den im qualifizierten
 Tupel vermerkten Crate-Quellcode. Der Wert unten wird aus dieser maschinenlesbaren
-Autorität erzeugt. Das Beispielverzeichnis ist absolut, damit beide
-Verbindungswege direkt dorthin wechseln können:
+Autorität erzeugt. Das Beispielverzeichnis ist absolut, damit der nächste
+Schritt direkt dorthin wechseln kann:
 
 <!-- docs-example id="rust.sdk.repository-source" -->
 ```bash

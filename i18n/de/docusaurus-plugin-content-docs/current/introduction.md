@@ -1,5 +1,6 @@
 ---
 sidebar_position: 1
+description: Betreiben Sie den selbst gehosteten Durable Workflow Server und schließen Sie mit einem offiziellen SDK Ihren ersten Workflow ab.
 tags:
   - concepts
   - getting-started
@@ -16,63 +17,69 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # Einführung {#introduction}
 
-Durable Workflow speichert den Zustand und die Historie von Workflows außerhalb kurzlebiger Anwendungsprozesse. So können Go-, PHP-, Python-, Rust- und TypeScript-Worker nach einem Neustart sicher fortfahren. Beginnen Sie beim ersten Besuch mit dem [Schnellstart](/docs/quickstart/). Er führt einen Workflow bis zum Zustand `completed`, bevor Sie den umfangreicheren [Funktionsindex](/docs/capabilities/) lesen.
+Manche Arbeit besteht aus mehreren Schritten und dauert länger als eine Anfrage. Eine Zahlung geht durch, und der nächste Aufruf schlägt fehl. Eine Freigabe braucht drei Tage. Ein Agent bleibt in Runde 14 stehen. Mittendrin kommt ein Deployment.
 
-## Ein Bereitstellungsmodell wählen {#choose-a-deployment-model}
+Durable Workflow merkt sich, wie weit diese Arbeit gekommen ist. Sie schreiben die Schritte als gewöhnlichen Code in Go, PHP, Python, Rust oder TypeScript. Ein Server, den Sie selbst betreiben, zeichnet jeden abgeschlossenen Schritt auf. Nach einem Absturz oder Neustart geht es deshalb an dieser Stelle weiter. Das nennt man *dauerhafte Ausführung* (Durable Execution).
 
-### Dienstmodus {#service-mode}
+Neu hier? Führen Sie mit dem [Schnellstart](/docs/quickstart/) Ihren ersten Workflow aus.
 
-Anwendungen greifen über die offiziellen SDKs auf eine entfernte Laufzeitumgebung zu. Wählen Sie, wer sie betreibt:
+## Beginnen Sie bei Ihrem Problem {#start-from-your-problem}
 
-- **[Ein selbst betriebener Server](/docs/polyglot/server/)** bietet dieselbe Dienstschnittstelle. Ihr Team übernimmt Bereitstellung, Absicherung, Skalierung, Sicherungen und Upgrades. Ab 3.52.1 enthält der Server Waterline, die Operatoroberfläche; sie bleibt deaktiviert, bis Sie sie aktivieren.
+- **Ihre Job-Queue wird unübersichtlich:** [Queues und Workflows im Vergleich](./queues-vs-workflows.md) zeigt, wann eine Queue genügt und wann nicht.
+- **Sie haben ein konkretes Problem:** Die [Workflow-Muster](./workflow-patterns.md) enthalten Code für Freigaben, KI-Agenten, Statusspalten, Rollbacks und Serverless-Timeouts.
+- **Sie suchen das passende Werkzeug:** [Workflow-Engines im Vergleich](./comparing-workflow-engines.md) behandelt Temporal, Airflow, Camunda und andere und sagt, wann Sie besser zu diesen greifen.
+- **Sie möchten etwas nachschlagen:** Nutzen Sie die [Fähigkeitsübersicht](/docs/capabilities/).
 
-Beide Angebote verwenden dieselbe versionierte HTTP+JSON-Steuerungsschnittstelle, dasselbe Worker-Protokoll, dasselbe Namespace-Modell und dasselbe sprachunabhängige Payload-Format. Die [Bereitstellungsmodelle](/docs/polyglot/deployment-modes/) erklären die jeweiligen Verantwortlichkeiten.
+## Selbst gehosteter Server {#self-hosted-server}
 
-## Ein SDK für den Dienstmodus wählen {#choose-a-service-mode-sdk}
+Anwendungen und Worker verbinden sich über die offiziellen SDKs mit einem **[selbst gehosteten Server](/docs/polyglot/server/)**. Ihr Team übernimmt Bereitstellung, Absicherung, Skalierung, Sicherungen und Upgrades der Laufzeitumgebung. Ab 3.52.1 enthält der Server Waterline, die Operatoroberfläche; sie bleibt deaktiviert, bis Sie sie einschalten.
+
+Der Server stellt eine versionierte HTTP+JSON-Steuerungsschnittstelle, ein Worker-Protokoll, ein Namespace-Modell und ein sprachunabhängiges Payload-Format bereit.
+
+## Ein SDK wählen {#choose-an-sdk}
 
 - **[Go-SDK](/docs/polyglot/go/):** Schreiben Sie deterministische Workflows und Aktivitäten in Go gegen dasselbe öffentliche Worker-Protokoll.
 - **[PHP-SDK](/docs/polyglot/php/):** Installieren Sie `durable-workflow/sdk` in einer frameworkunabhängigen PHP-Anwendung oder einem entfernten Worker.
-- **[Python-SDK](/docs/polyglot/python/):** Schreiben Sie deterministische Workflows und Aktivitäten und nutzen Sie den asynchronen Steuerungsclient. Die <PythonPackageReleaseLink authority="qualified">stabile Python-Version</PythonPackageReleaseLink> steht im selben maschinenlesbaren Versionsmanifest wie der Server-Schnellstart.
+- **[Python-SDK](/docs/polyglot/python/):** Schreiben Sie deterministische Workflows und Aktivitäten und nutzen Sie den asynchronen Steuerungsclient. Die <PythonPackageReleaseLink authority="qualified">stabile Python-Version</PythonPackageReleaseLink> steht im selben maschinenlesbaren Manifest stabiler Versionen wie der Server-Schnellstart.
 - **[Rust-SDK](/docs/polyglot/rust/):** Schreiben Sie deterministische Workflows und Aktivitäten und betreiben Sie native Worker-Dienste.
-- **[TypeScript-SDK](/docs/polyglot/typescript/):** Schreiben Sie Workflows als wiedergegebene `async`-Funktionen und betreiben Sie Worker auf Node.js, Bun oder Deno. Der Client läuft außerdem auf Cloudflare Workers und im Browser.
+- **[TypeScript-SDK](/docs/polyglot/typescript/):** Schreiben Sie Workflows als `async`-Funktionen, die per Replay erneut abgespielt werden, und betreiben Sie Worker auf Node.js, Bun oder Deno. Der Client läuft außerdem auf Cloudflare Workers und im Browser.
 
-Alle offiziellen SDKs sind Implementierungen derselben öffentlichen Dienstschnittstelle. Der Leitfaden [Client- und Worker-Funktionen](/docs/polyglot/cli-python-parity/) zeigt unterstützte Funktionen und bewusste Unterschiede zwischen den Clients und Workern.
+Alle offiziellen SDKs implementieren dieselbe öffentliche Dienstschnittstelle. Der Leitfaden [Client- und Worker-Fähigkeiten](/docs/polyglot/cli-python-parity/) zeigt, was Clients und Worker unterstützen und wo sie sich bewusst unterscheiden.
 
-## Einen ersten Workflow abschließen {#your-first-completed-workflow}
+## Ihr erster abgeschlossener Workflow {#your-first-completed-workflow}
 
-Der [Schnellstart](/docs/quickstart/) nennt zuerst Ziel, Laufzeitumgebung, Voraussetzungen, Zeitbedarf und erwartetes Ergebnis. Go, PHP, Python, Rust und TypeScript stehen gleichberechtigt zur Wahl. Es wird jeweils nur ein ausführbarer Sprachpfad angezeigt. Der lokale, selbst betriebene Weg verwendet veröffentlichte Pakete und Images ohne Quellcode-Checkout.
+Der [Schnellstart](/docs/quickstart/) nennt gleich zu Beginn Ziel, Voraussetzungen, Zeitbedarf und erwartetes Ergebnis. Go, PHP, Python, Rust und TypeScript stehen gleichberechtigt zur Wahl; angezeigt wird immer nur ein ausführbarer Weg für eine Sprache.
 
-## Die Bestandteile des Dienstmodus {#how-service-mode-fits-together}
+## So greifen die Teile von Durable Workflow ineinander {#how-durable-workflow-fits-together}
 
-Eine Bereitstellung im Dienstmodus besteht aus drei Teilen:
+Eine Durable-Workflow-Bereitstellung besteht aus drei Teilen:
 
-- **Anwendungs-Worker** führen Workflow- und Aktivitätscode über das [Go-](/docs/polyglot/go/), PHP-, Python-, Rust- oder TypeScript-SDK aus. Sie können zusammen mit der Anwendung oder als eigenständige Dienste bereitgestellt und unabhängig von der Laufzeitumgebung skaliert werden.
-- **Clients und Betriebswerkzeuge** starten, prüfen und steuern denselben Laufzeitzustand über SDK-Clients, die `dw`-CLI, HTTP-APIs, maschinenlesbare Schemas, Waterline und Agentenschnittstellen.
+- **Die Laufzeitumgebung** verwaltet den dauerhaften Zustand, zeichnet Befehle und Historie auf, teilt Tasks zu und ist für Timer, Zeitpläne, Namespaces und authentifizierte Protokolle zuständig.
+- **Anwendungs-Worker** führen Workflow- und Aktivitätscode über das [Go-](/docs/polyglot/go/), PHP-, Python-, Rust- oder TypeScript-SDK aus. Sie können zusammen mit einer Anwendung oder als eigenständige Dienste bereitgestellt und unabhängig von der Laufzeitumgebung skaliert werden.
+- **Clients und Betriebswerkzeuge** starten, prüfen und steuern denselben von der Laufzeitumgebung verwalteten Zustand über SDK-Clients, die `dw`-CLI, HTTP-APIs, maschinenlesbare Schemas, Waterline und Agentenschnittstellen.
 
 ## Ein öffentlicher Vertrag für dauerhafte Ausführung {#one-public-durable-execution-contract}
 
 Die offiziellen SDKs verwenden registrierte Zeichenketten als Workflow- und Aktivitätstypnamen sowie ein gemeinsames öffentliches Payload-Format. Dieses kennzeichnet den Codec und enthält portable Werte statt PHP-Serialisierung, Python-Pickles oder Rust-Implementierungstypen.
 
-Workflow-Worker rekonstruieren Entscheidungen aus dauerhaft gespeicherten Befehlen und Historieneinträgen. Eingaben und Ergebnisse von Aktivitäten und untergeordneten Workflows können Sprachgrenzen überqueren, wenn die Worker denselben öffentlichen Codec unterstützen und passende Typnamen registrieren. Prüfen Sie den [Funktionsindex](/docs/capabilities/) und die Fähigkeitenerkennung der Laufzeitumgebung, bevor Sie eine bestimmte SDK-Funktion voraussetzen.
+Workflow-Worker rekonstruieren Entscheidungen aus dauerhaft gespeicherten Befehlen und Historieneinträgen. Eingaben und Ergebnisse von Aktivitäten und Kind-Workflows können Sprachgrenzen überqueren, wenn die Worker denselben öffentlichen Codec anbieten und passende Typnamen registrieren. Prüfen Sie die [Fähigkeitsübersicht](/docs/capabilities/) und die Fähigkeitenerkennung der Laufzeitumgebung, bevor Sie sich auf eine bestimmte SDK-Funktion verlassen.
 
-## Die passenden Beispiele verwenden {#learn-from-the-matching-examples}
+## Mit den passenden Beispielen lernen {#learn-from-the-matching-examples}
 
-- **Dienstmodus und mehrere Sprachen:** Nutzen Sie den [Schnellstart](/docs/quickstart/) und den SDK-Leitfaden für [Go](/docs/polyglot/go/), PHP, Python, Rust oder [TypeScript](/docs/polyglot/typescript/).
-
-Die eingebettete Beispielgalerie richtet sich an Laravel-Nutzer.
+Durchgängige Beispiele zum Ausführen finden Sie im [Schnellstart](/docs/quickstart/) und in den SDK-Leitfäden für [Go](/docs/polyglot/go/), [PHP](/docs/polyglot/php/), [Python](/docs/polyglot/python/), [Rust](/docs/polyglot/rust/) und [TypeScript](/docs/polyglot/typescript/).
 
 ## Ein Vertrag für Agenten und Menschen {#agent-operable-by-contract}
 
-Menschen und autonome Agenten verwenden denselben maschinenlesbaren Vertrag. Der überprüfbare Ablauf lautet **Erkennen -> Ändern -> Ausführen -> Diagnostizieren -> Reparieren**. Dazu gehören Versions- und Funktionsmanifeste, explizite Workflow-Befehle, strukturierte Ergebnisse, typisierte Historie, Worker- und Warteschlangendiagnosen, sichere Änderungen und eine anschließende Prüfung. Lesen Sie den [Betriebsablauf für Agenten](/docs/agent-operating-loop/) und die [Bewertung für KI-Agenten](/docs/ai-agent-workflow-engine/).
+Menschen im Betrieb und autonome Agenten verwenden denselben maschinenlesbaren Vertrag. Der überprüfbare Ablauf lautet **Erkennen -> Ändern -> Ausführen -> Diagnostizieren -> Reparieren**. Dazu gehören Versions- und Fähigkeitsmanifeste, explizite Workflow-Befehle, strukturierte Ergebnisse, typisierte Historie, Worker- und Queue-Diagnosen, sichere Änderungen und eine anschließende Prüfung. Mehr dazu im [Arbeitszyklus für Agenten](/docs/agent-operating-loop/) und in der [Bewertung für KI-Agenten](/docs/ai-agent-workflow-engine/).
 
 ## Brauchen Sie einen Workflow? {#do-you-need-a-workflow}
 
-Ein Workflow ist wahrscheinlich sinnvoll, wenn:
+Wahrscheinlich ja, wenn:
 
 - der Prozess Minuten, Stunden oder Tage dauert
-- Sie auf eine menschliche Freigabe warten müssen
+- Sie auf die Freigabe durch einen Menschen warten müssen
 - Sie auf einen Webhook oder ein anderes externes Ereignis warten müssen
-- Sie pausieren und später fortfahren möchten, ohne einen Prozess laufen zu lassen
-- Sie nach einem Absturz fortfahren müssen, ohne Fehler oder doppelte Arbeit zu verursachen
+- Sie pausieren und später fortfahren müssen, ohne einen Prozess laufen zu lassen
+- Sie nach einem Absturz neu starten können müssen, ohne Fehler oder doppelte Arbeit zu verursachen
 
-Für „fünf Queue-Jobs nacheinander ausführen und beim ersten Fehler abbrechen“ reicht meist eine Job-Kette. Durable Workflow eignet sich für Prozesse, bei denen der nächste Schritt von einem externen Ereignis, einer Wartezeit oder einer vorab unbekannten Entscheidung abhängt.
+Lautet Ihre Aufgabe „fünf Queue-Jobs nacheinander ausführen und beim ersten Fehler abbrechen“, passt eine Job-Kette meist besser. Durable Workflow ist für Fälle gedacht, in denen der nächste Schritt von einem externen Ereignis, einer Wartezeit oder einer vorab unbekannten Entscheidung abhängt.

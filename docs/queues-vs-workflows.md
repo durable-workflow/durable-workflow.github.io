@@ -153,7 +153,8 @@ would charge the customer again. Here only the reservation is retried.
 
 Start the local Server and install an SDK as the
 [Quickstart](./quickstart.md#2-start-the-local-server) shows, then run one of these.
-Each program holds the workflow, its activities, a worker and a client.
+Each example has the workflow, its activities, a worker and a client in one program, or in
+two for PHP.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -543,8 +544,8 @@ try {
 one shipment. The charge isn't repeated, because the Server had already recorded
 its result.
 
-If you stop the program halfway, its order stays open on the Server. The next run's
-worker finishes that order too, and the counts then include both.
+If you stop the program halfway, its order stays open on the Server. The next time you
+run it, the worker finishes that order too, and the counts then include both.
 
 ## What a workflow doesn't fix {#what-stays-your-job}
 

@@ -611,7 +611,7 @@ Server 记录终态结果以供冷重放。Worker 丢失后，未提交的本地
 
 ## 准备已发布的仓库示例 {#prepare-the-released-repository-example}
 
-为获得可重复的源码练习，请获取已验证组合记录的精确 crate 源码。下方值由该机器可读权威数据生成。示例目录是绝对路径，因此任一连接路径都能直接进入：
+为获得可重复的源码练习，请获取已验证组合记录的精确 crate 源码。下方值由该机器可读权威数据生成。示例目录是绝对路径，因此下一步可以直接进入：
 
 <!-- docs-example id="rust.sdk.repository-source" -->
 ```bash

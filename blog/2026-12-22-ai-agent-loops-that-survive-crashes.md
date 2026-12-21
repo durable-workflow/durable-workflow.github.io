@@ -4,7 +4,6 @@ title: "AI Agent Loops That Survive Crashes"
 description: "Kill an AI agent's worker in the middle of a booking and watch another one finish the job. Complete Python and TypeScript programs, with the real output, and a plain account of what can still run twice."
 authors: [richard]
 tags: [ai, agents, python, typescript]
-draft: true
 ---
 
 import Tabs from '@theme/Tabs';

@@ -60,8 +60,8 @@ o [guia Python e exemplo executável](https://python.durable-workflow.com/guides
 ## Requisitos {#requirements}
 
 - Python 3.10 ou posterior
-- Docker (para o Server local deste início rápido), um
-  [Server sob sua administração](/docs/polyglot/server) existente ou um
+- Docker (para o Server local deste início rápido) ou um
+  [Server sob sua administração](/docs/polyglot/server) existente
 
 ## Instalação {#installation}
 

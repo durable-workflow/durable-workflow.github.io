@@ -38,7 +38,7 @@ Vérifiez le producteur qui sert réellement l’export. Suivez la [qualificatio
 
 Confirmez l’absence d’exécutions non terminales appartenant à la source dans tous les espaces de noms concernés et toutes les pages de listes. Incluez parents/enfants en attente et exécutions créées par les producteurs restants. Un endpoint sain, une première page vide ou des métriques indisponibles ne prouvent pas l’absence de travail ouvert. Confirmez qu’aucun appelant, callback ou worker ne dépend encore de la source et que les archives requises sont lisibles.
 
-Le déprovisionnement supprime les données actives et les identifiants et n’est pas une pause avec reprise. Utilisez les conditions renvoyées par le plan existant ; cette procédure ne crée ni remboursement automatique ni exception de facturation.
+Le déprovisionnement supprime les données actives et les identifiants et n’est pas une pause avec reprise.
 
 ## Revenir sur le routage sans déplacer les exécutions {#rollback}
 

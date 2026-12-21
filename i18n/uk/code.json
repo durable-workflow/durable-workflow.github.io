@@ -370,23 +370,71 @@
   "homepage.tagline": {
     "message": "Стійке виконання для Go, PHP, Python, Rust і TypeScript."
   },
-  "homepage.description": {
-    "message": "Мовно-нейтральна платформа стійкого виконання для Go, PHP, Python, Rust і TypeScript. Розгорніть автономний Server на власній інфраструктурі та запускайте worker-процеси вашою мовою."
+  "homepage.problemLede": {
+    "message": "Опишіть багатокроковий процес звичайним кодом. Після збою, розгортання чи триденного очікування він продовжиться з місця зупинки."
+  },
+  "homepage.problemDescription": {
+    "message": "Рушій стійкого виконання з відкритим кодом для Go, PHP, Python, Rust і TypeScript. Розгорніть Server у себе й підключайте worker-и через звичайний HTTP."
+  },
+  "homepage.problems.queue.title": {
+    "message": "Завдання повторилося й двічі списало гроші з картки"
+  },
+  "homepage.problems.queue.answer": {
+    "message": "Зберігайте кожен завершений крок, щоб повторювався лише той, що не вдався."
+  },
+  "homepage.problems.status.title": {
+    "message": "Мій cron постійно перебирає колонку статусу"
+  },
+  "homepage.problems.status.answer": {
+    "message": "Дайте кожному запису процес, який сам чекає, нагадує й завершується."
+  },
+  "homepage.problems.approval.title": {
+    "message": "Спершу це має хтось схвалити"
+  },
+  "homepage.problems.approval.answer": {
+    "message": "Чекайте днями, не займаючи worker, а потім запитайте наступну людину."
+  },
+  "homepage.problems.agent.title": {
+    "message": "Мій AI-агент упав на 14-й ітерації"
+  },
+  "homepage.problems.agent.answer": {
+    "message": "Продовжуйте з останньої записаної ітерації, а не платіть за всі знову."
+  },
+  "homepage.problems.saga.title": {
+    "message": "Два сервіси спрацювали, а третій — ні"
+  },
+  "homepage.problems.saga.answer": {
+    "message": "Скасуйте завершені кроки у зворотному порядку, між сервісами й мовами."
+  },
+  "homepage.problems.serverless.title": {
+    "message": "Моя функція не вкладається в ліміт часу"
+  },
+  "homepage.problems.serverless.answer": {
+    "message": "Запустіть роботу, одразу поверніть відповідь, а завершить усе worker."
+  },
+  "homepage.problems.heading": {
+    "message": "Почніть зі своєї проблеми."
+  },
+  "homepage.problems.queuesGuide": {
+    "message": "Мені потрібен workflow чи вистачить черги?"
+  },
+  "homepage.problems.compareGuide": {
+    "message": "Порівняння з Temporal, Airflow та іншими"
+  },
+  "homepage.features.runtime.selfHost": {
+    "message": "Розгорніть автономний Server у себе"
+  },
+  "homepage.features.runtime.databases": {
+    "message": "Самостійно запускайте автономний Server із SQLite, MySQL, MariaDB або PostgreSQL і підключайте worker-и через HTTP."
   },
   "homepage.getStarted": {
     "message": "Почати"
-  },
-  "homepage.deploymentModes": {
-    "message": "Обрати режим розгортання"
   },
   "homepage.features.languages.title": {
     "message": "Розробляйте на Go, PHP, Python, Rust або TypeScript"
   },
   "homepage.features.languages.description": {
     "message": "Створюйте клієнти, workflow й activity з офіційними SDK, які мають спільний публічний протокол та переносиму модель даних Avro."
-  },
-  "homepage.features.runtime.title": {
-    "message": "Обирайте, хто експлуатує середовище виконання"
   },
   "homepage.features.recovery.title": {
     "message": "Відновлюйте роботу після збоїв"

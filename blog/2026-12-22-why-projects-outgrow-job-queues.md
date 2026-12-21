@@ -4,7 +4,6 @@ title: "Why Projects Outgrow Job Queues"
 description: "A job queue is the right start for background work. This is how one job turns into a hand-made workflow engine, one sensible fix at a time, and how to tell when to stop."
 authors: [richard]
 tags: [queues, sagas, python]
-draft: true
 ---
 
 Nobody sets out to build a workflow engine. You add a job queue, because
