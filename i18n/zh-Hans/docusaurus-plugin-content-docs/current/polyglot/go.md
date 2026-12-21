@@ -47,7 +47,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 | 模块 | 最新版本 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.11` | 为测试启动隔离的开发服务器。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.13` | 为测试启动隔离的开发服务器。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | 为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`，并创建任务和尝试 span。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
@@ -67,7 +67,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 ## 运行第一个工作流 {#run-from-source}
 
-你需要 Go 1.26 或 1.27、`curl`，以及提供开发服务器的 [Durable Workflow CLI](./cli.mdx)。本示例使用 CLI 2.37.0。在一个终端中使用私有令牌文件启动服务器：
+你需要 Go 1.26 或 1.27、`curl`，以及提供开发服务器的 [Durable Workflow CLI](./cli.mdx)。本示例使用 CLI 2.38.0。在一个终端中使用私有令牌文件启动服务器：
 
 ```sh
 workdir=$(mktemp -d)
@@ -1288,7 +1288,7 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 使用开发服务器测试 {#testing}
 
-`workflowtest` 模块（`v1.19.11`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.37.0，其服务器内嵌 Native Server 3.72.0：
+`workflowtest` 模块（`v1.19.13`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.38.0，其服务器内嵌 Native Server 3.73.0：
 
 ```go
 server := workflowtest.StartDevServer(t)
