@@ -222,8 +222,8 @@ puede.
 
 Los parches escalonados requieren Native Server 3.37.0 o posterior con
 `DW_WORKFLOW_TURN_ENROLLMENT=true`, y workers con el protocolo 1.24. Los workers
-de Go, PHP, Python y Rust declaran los ID de parche admitidos; los workers de
-TypeScript no. [Parches escalonados](../polyglot/staged-patches.md) cubre el
+de Go, PHP, Python, Rust y TypeScript (0.4.0 y posteriores) declaran los ID de
+parche admitidos. [Parches escalonados](../polyglot/staged-patches.md) cubre el
 ciclo de vida (escalonar, desplegar, activar, retirar y eliminar), la reversión
 y ejemplos.
 

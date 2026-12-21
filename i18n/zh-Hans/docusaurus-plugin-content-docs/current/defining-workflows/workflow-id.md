@@ -223,8 +223,8 @@ pub fn register(worker: &mut Worker) {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK 不向工作流代码暴露这两个 ID。活动可以从 `ctx.info` 读取两者。
-当工作流代码需要工作流 ID 时，请在启动工作流时把它作为参数传入。
+工作流代码读取 `ctx.workflowId` 和 `ctx.runId`；参见
+[工作流标识和日志](../polyglot/typescript.md#identity-and-logging)。活动可以从 `ctx.info` 读取两者。
 
 ```ts title="receipt.ts"
 import { implementActivity } from '@durable-workflow/sdk/worker';

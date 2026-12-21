@@ -1,7 +1,7 @@
 ---
 sidebar_position: 25
 title: 粘性执行
-description: 让 Worker 在两个工作流任务之间把运行的历史保存在一个有界缓存中，并介绍 Durable Workflow Server 记录的建议性亲和性、重放模式和历史后缀，附有 Go、PHP、Python 和 Rust SDK 示例。
+description: 让 Worker 在两个工作流任务之间把运行的历史保存在一个有界缓存中，并介绍 Durable Workflow Server 记录的建议性亲和性、重放模式和历史后缀，附有 Go、PHP、Python、Rust 和 TypeScript SDK 示例。
 tags:
   - sticky-execution
   - replay
@@ -163,10 +163,30 @@ Rust SDK 3.4.0 及更高版本。缓存默认关闭。它保存的是编码后�
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK 不提供粘性执行。它的 Worker 声明 `sticky_execution` 为不受支持，
-因此每个工作流任务都携带运行的完整历史。Worker 会在一个进程本地缓存中保留最多
-`stickyCacheSize` 个预热的运行（默认为 100；为 0 时始终冷重放），Server 永远看不到这个缓存。参见
-TypeScript SDK 指南中的 [SDK 不提供的内容](../polyglot/typescript.md#not-provided)。
+```ts title="sticky-worker.ts"
+import { type ActivityImplementation, Worker } from '@durable-workflow/sdk/worker';
+import type { WorkflowDefinition } from '@durable-workflow/sdk/workflow';
+
+export function ordersWorker(
+  workflows: WorkflowDefinition<readonly never[], unknown>[],
+  activities: ActivityImplementation<readonly never[], unknown>[],
+): Worker {
+  return new Worker({
+    endpoint: 'http://localhost:8080',
+    token: process.env.DW_WORKER_TOKEN,
+    taskQueue: 'orders',
+    workflows,
+    activities,
+    stickyCacheSize: 200,
+    stickyCacheTtlSeconds: 300,
+  });
+}
+```
+
+TypeScript SDK 0.4.0 及更高版本。粘性执行默认开启，保留 100 个运行，TTL 为 300 秒；
+`stickyCacheSize: 0` 会将其关闭。Worker 把正在运行的工作流本身保留在内存中，
+因此预热的任务只需新事件即可让它继续执行。Worker 为这些运行保留的历史以每个 Worker 约 16 MiB 为上限。
+参见 TypeScript SDK 指南中的[运行 Worker](../polyglot/typescript.md#worker)。
 
 </TabItem>
 </Tabs>
@@ -218,6 +238,6 @@ Worker 会重放完整历史。
 | PHP | 每个 Worker，大小和 TTL 可配置。 |
 | Python | 需 `sticky_cache_capacity` 大于零。 |
 | Rust | 3.4.0 及更高版本，需设置 `Worker::sticky_cache(...)`。 |
-| TypeScript | 声明为不受支持；每个任务都携带完整历史。 |
+| TypeScript | 0.4.0 及更高版本，除非 `stickyCacheSize` 为 0。 |
 
 Worker 如何声明该能力，参见[可移植 Worker 亲和性](../polyglot/portable-worker-affinity.md)。

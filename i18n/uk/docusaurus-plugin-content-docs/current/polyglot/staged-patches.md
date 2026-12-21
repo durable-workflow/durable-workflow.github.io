@@ -2,7 +2,7 @@
 sidebar_position: 6
 title: Поетапні патчі
 description: Розгорніть патч workflow на всіх worker, перш ніж будь-який запуск обере нову гілку, а потім активуйте, виведіть з ужитку й видаліть його.
-tags: [Go, PHP, Python, Rust, versioning, rollouts, operations]
+tags: [Go, PHP, Python, Rust, TypeScript, versioning, rollouts, operations]
 keywords: [поетапні патчі, staged patches, поетапні патчі workflow, поступове розгортання, patched, deprecate patch, керування версіями workflow, активація патча]
 ---
 
@@ -17,7 +17,7 @@ import TabItem from '@theme/TabItem';
 активуєте її однією дією оператора.
 
 Ця сторінка стосується сервісного режиму: Native Server із worker на Go, PHP,
-Python або Rust. Про ідентифікатори змін, маркери та перевірку використання
+Python, Rust або TypeScript. Про ідентифікатори змін, маркери та перевірку використання
 версій див. [Керування версіями](../features/versioning.md).
 
 ## Навіщо поетапно впроваджувати патч {#why-stage}
@@ -47,9 +47,9 @@ Python або Rust. Про ідентифікатори змін, маркери
   [поетапних патчів workflow](https://github.com/durable-workflow/server/blob/3.53.0/docs/native-crate.md#staged-workflow-patches).
 - Worker, які узгоджують протокол worker 1.24 і оголошують ідентифікатори
   патчів, що їх підтримують. Підтримка вперше з’явилася в Go SDK v0.3.0, PHP SDK
-  3.47.0, Python SDK 2.40.0 і Rust SDK 5.8.0. Приклади на цій сторінці
-  використовують Go SDK v1.0.0, PHP SDK 3.52.0, Python SDK 2.44 і Rust SDK
-  5.12.1.
+  3.47.0, Python SDK 2.40.0, Rust SDK 5.8.0 і TypeScript SDK 0.4.0. Приклади на
+  цій сторінці використовують Go SDK v1.0.0, PHP SDK 3.52.0, Python SDK 2.44,
+  Rust SDK 5.12.1 і TypeScript SDK 0.4.0.
 - Токен `operator` або `admin` для запитів на підготовку та активацію.
 
 Поетапний патч можуть застосувати лише запуски, що використовують логічні ходи
@@ -214,14 +214,31 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK не підтримує поетапні патчі. Він реєструється з протоколом
-worker `1.20` і не оголошує підтримуваних ідентифікаторів патчів, тому, доки
-workflow worker на TypeScript обслуговує чергу, активацію відхиляють із
-`staged_workflow_patch_unready`. Розгалужуйте workflow на TypeScript звичайним
-викликом `ctx.patched()` і виводьте його з ужитку через `ctx.deprecatePatch()`;
-див. [Побічні ефекти, версіонування та метадані](./typescript.md#versioning).
-Поетапні патчі відстежуються в
-[issue 73 у sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/73).
+```ts title="staged.ts"
+import { Worker } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const PRICING_PATCH = 'pricing-v2';
+const priceV1 = defineActivity<[orderId: string], string>('orders.price-v1');
+const priceV2 = defineActivity<[orderId: string], string>('orders.price-v2');
+
+const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  if (await ctx.patched(PRICING_PATCH)) {
+    return ctx.activity(priceV2, orderId);
+  }
+  return ctx.activity(priceV1, orderId);
+});
+
+const worker = new Worker({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+  taskQueue: 'orders',
+  workflows: [processOrder],
+  supportedPatchIds: [PRICING_PATCH],
+});
+
+await worker.run();
+```
 
 </TabItem>
 </Tabs>
@@ -391,10 +408,17 @@ worker.register_workflow("orders.process", |ctx, input| async move {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK не підтримує поетапні патчі. Його
-`ctx.deprecatePatch(changeId)` так само виводить з ужитку звичайний виклик
-`ctx.patched()`; див.
-[Видалення старої гілки](../features/versioning.md#deprecate-patch).
+```ts title="staged-deprecated.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const PRICING_PATCH = 'pricing-v2';
+const priceV2 = defineActivity<[orderId: string], string>('orders.price-v2');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  await ctx.deprecatePatch(PRICING_PATCH);
+  return ctx.activity(priceV2, orderId);
+});
+```
 
 </TabItem>
 </Tabs>

@@ -2,7 +2,7 @@
 sidebar_position: 6
 title: Patches preparados
 description: Implante um patch de workflow em todos os workers antes que qualquer execução siga a nova ramificação e, depois, ative, descontinue e remova o patch.
-tags: [Go, PHP, Python, Rust, versioning, rollouts, operations]
+tags: [Go, PHP, Python, Rust, TypeScript, versioning, rollouts, operations]
 keywords: [patches preparados, staged patches, staged workflow patches, implantação gradual, patched, descontinuar patch, versionamento de workflows, ativar patch]
 ---
 
@@ -17,8 +17,8 @@ ramificações, espera até que todos os workers da fila de tarefas consigam faz
 replay da nova ramificação e, então, a ativa com uma única ação de operador.
 
 Esta página trata do modo de serviço: um Native Server com workers Go, PHP,
-Python ou Rust. Para IDs de mudança, marcadores e a verificação de uso de
-versões, consulte [Versionamento](../features/versioning.md).
+Python, Rust ou TypeScript. Para IDs de mudança, marcadores e a verificação de
+uso de versões, consulte [Versionamento](../features/versioning.md).
 
 ## Por que preparar um patch {#why-stage}
 
@@ -48,8 +48,9 @@ Um patch preparado elimina essa janela:
   [patches de workflow preparados](https://github.com/durable-workflow/server/blob/3.53.0/docs/native-crate.md#staged-workflow-patches).
 - Workers que negociam o protocolo de workers 1.24 e declaram os IDs de patch
   que suportam. O suporte foi lançado no SDK Go v0.3.0, no SDK PHP 3.47.0, no
-  SDK Python 2.40.0 e no SDK Rust 5.8.0. Os exemplos desta página usam o SDK Go
-  v1.0.0, o SDK PHP 3.52.0, o SDK Python 2.44 e o SDK Rust 5.12.1.
+  SDK Python 2.40.0, no SDK Rust 5.8.0 e no SDK TypeScript 0.4.0. Os exemplos
+  desta página usam o SDK Go v1.0.0, o SDK PHP 3.52.0, o SDK Python 2.44, o SDK
+  Rust 5.12.1 e o SDK TypeScript 0.4.0.
 - Um token `operator` ou `admin` para as requisições de preparação e ativação.
 
 Só execuções que usam turnos lógicos de workflow podem adotar um patch
@@ -213,15 +214,31 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-O SDK TypeScript não oferece suporte a patches preparados. Ele se registra
-com o protocolo de worker `1.20` e não declara IDs de patch compatíveis, então,
-enquanto um worker de workflows TypeScript atender a fila, a ativação é
-recusada com `staged_workflow_patch_unready`. Ramifique um workflow TypeScript
-com uma chamada comum de `ctx.patched()` e aposente-a com
-`ctx.deprecatePatch()`; consulte
-[Efeitos colaterais, versionamento e metadados](./typescript.md#versioning).
-Os patches preparados são acompanhados na
-[issue 73 do sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/73).
+```ts title="staged.ts"
+import { Worker } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const PRICING_PATCH = 'pricing-v2';
+const priceV1 = defineActivity<[orderId: string], string>('orders.price-v1');
+const priceV2 = defineActivity<[orderId: string], string>('orders.price-v2');
+
+const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  if (await ctx.patched(PRICING_PATCH)) {
+    return ctx.activity(priceV2, orderId);
+  }
+  return ctx.activity(priceV1, orderId);
+});
+
+const worker = new Worker({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+  taskQueue: 'orders',
+  workflows: [processOrder],
+  supportedPatchIds: [PRICING_PATCH],
+});
+
+await worker.run();
+```
 
 </TabItem>
 </Tabs>
@@ -394,10 +411,17 @@ worker.register_workflow("orders.process", |ctx, input| async move {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-O SDK TypeScript não oferece suporte a patches preparados. O seu
-`ctx.deprecatePatch(changeId)` aposenta uma chamada comum de `ctx.patched()`
-da mesma forma; consulte
-[Remova a ramificação legada](../features/versioning.md#deprecate-patch).
+```ts title="staged-deprecated.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const PRICING_PATCH = 'pricing-v2';
+const priceV2 = defineActivity<[orderId: string], string>('orders.price-v2');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  await ctx.deprecatePatch(PRICING_PATCH);
+  return ctx.activity(priceV2, orderId);
+});
+```
 
 </TabItem>
 </Tabs>

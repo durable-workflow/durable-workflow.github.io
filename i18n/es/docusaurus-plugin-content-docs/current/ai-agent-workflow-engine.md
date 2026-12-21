@@ -79,7 +79,7 @@ y el sobre Avro compartido, conservando la semántica fija y tipada de Value
 mediante los paquetes oficiales de Avro de cada lenguaje. El
 [Índice de capacidades](/docs/capabilities/) registra las versiones
 mínimas exactas y las carencias deliberadas, como la falta de una API de gestión
-de programaciones en Rust y de administración de namespaces en Go, Rust y TypeScript.
+de programaciones en Rust y de administración de namespaces en Go y Rust.
 
 ## ¿Necesita Laravel un equipo de Python o Rust? {#does-a-python-or-rust-team-need-laravel}
 

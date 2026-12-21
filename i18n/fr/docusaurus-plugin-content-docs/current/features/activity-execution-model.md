@@ -79,8 +79,8 @@ dépend jamais du maintien en vie d’un processus particulier.
 | Primitive | Ce qui change | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- | --- |
 | [Activités locales](./local-activities.md) | L’activité s’exécute à l’intérieur de la tâche de workflow, sur le worker qui la détient, sans tâche d’activité. | 1.10.0 et versions ultérieures, avec activation sur le worker | Oui | Oui | 3.1.0 et versions ultérieures, avec activation sur le worker | Oui, hors des portées d’annulation et des combinateurs |
-| [Sessions de worker](./worker-sessions.md) | Une suite d’activités ordinaires s’exécute sur le seul worker qui détient un bail de session. | 1.14.0 et versions ultérieures, avec activation sur le worker | Oui | Oui | 3.2.0 et versions ultérieures, avec activation sur le worker | Non fourni |
-| [Exécution persistante](./sticky-execution.md) | Un worker conserve en mémoire l’état de relecture d’une exécution entre deux tâches de workflow. | 1.13.0 et versions ultérieures, avec activation sur le worker | Oui | Cache borné, sur activation | Cache borné, sur activation | Non fourni |
+| [Sessions de worker](./worker-sessions.md) | Une suite d’activités ordinaires s’exécute sur le seul worker qui détient un bail de session. | 1.14.0 et versions ultérieures, avec activation sur le worker | Oui | Oui | 3.2.0 et versions ultérieures, avec activation sur le worker | 0.4.0 et versions ultérieures, avec activation sur le worker |
+| [Exécution persistante](./sticky-execution.md) | Un worker conserve en mémoire l’état de relecture d’une exécution entre deux tâches de workflow. | 1.13.0 et versions ultérieures, avec activation sur le worker | Oui | Cache borné, sur activation | Cache borné, sur activation | 0.4.0 et versions ultérieures, activée par défaut |
 
 Consultez la matrice de prise en charge de
 l’[affinité portable des workers](../polyglot/portable-worker-affinity.md) pour

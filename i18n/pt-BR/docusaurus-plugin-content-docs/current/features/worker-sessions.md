@@ -1,7 +1,7 @@
 ---
 sidebar_position: 24
 title: Sessões de worker
-description: Execute uma série de atividades em um único worker que mantém um lease de sessão, para memória de GPU, arquivos locais ou outro estado local ao processo, com as regras de lease, de admissão e de perda do detentor que o Durable Workflow Server impõe, nos SDKs de Go, PHP, Python e Rust.
+description: Execute uma série de atividades em um único worker que mantém um lease de sessão, para memória de GPU, arquivos locais ou outro estado local ao processo, com as regras de lease, de admissão e de perda do detentor que o Durable Workflow Server impõe, nos SDKs de Go, PHP, Python, Rust e TypeScript.
 tags:
   - activities
   - workers
@@ -309,12 +309,43 @@ SDK de Rust.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-O SDK de TypeScript não oferece sessões de worker. Seus workers declaram
-`worker_sessions` como não suportado, então o Server nunca lhes oferece a
-atividade de uma sessão. Execute as etapas como uma única atividade, ou
-execute as atividades da sessão em workers de Go, PHP, Python ou Rust.
-Consulte [O que o SDK não oferece](../polyglot/typescript.md#not-provided) no
-guia do SDK de TypeScript.
+```ts title="documents.ts"
+import { type ActivityImplementation, Worker } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-workflow/sdk/workflow';
+
+export const download = defineActivity<[jobId: string, url: string], string>('documents.download');
+export const convert = defineActivity<[path: string], string>('documents.convert');
+
+export const convertDocument = defineWorkflow('documents.convert-document', async (ctx, jobId: string, url: string) => {
+  const options = {
+    startToCloseTimeout: 60,
+    scheduleToStartTimeout: 300,
+    workerSession: { id: `documents:${jobId}`, requirements: ['fs:documents'] },
+  };
+  const path = await ctx.activity(withActivityOptions(download, options), jobId, url);
+  return ctx.activity(withActivityOptions(convert, options), path);
+});
+
+export function buildWorker(activities: ActivityImplementation<readonly never[], unknown>[]): Worker {
+  return new Worker({
+    endpoint: 'http://localhost:8080',
+    token: process.env.DW_WORKER_TOKEN,
+    taskQueue: 'documents',
+    workflows: [convertDocument],
+    activities,
+    workerSessions: { capabilities: ['fs:documents'] },
+  });
+}
+```
+
+SDK de TypeScript 0.4.0 e posteriores. O worker opta pelo recurso com
+`workerSessions`: `capabilities` lista os requisitos que ele atende, e
+`maxConcurrentSessions` limita as sessões que ele mantém (10 por padrão). Um
+worker que só executa o workflow precisa de `workerSessions: true`. Dentro de
+uma atividade, `ctx.closeWorkerSession(reason)` fecha a sessão. Atividades
+locais não podem usar roteamento por sessão. Consulte
+[Sessões de worker](../polyglot/typescript.md#worker-sessions) no guia do SDK
+de TypeScript.
 
 </TabItem>
 </Tabs>

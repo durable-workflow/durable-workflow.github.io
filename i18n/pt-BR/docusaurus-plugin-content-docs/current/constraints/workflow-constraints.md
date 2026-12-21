@@ -127,7 +127,7 @@ apenas quando o código roda pela primeira vez.
 | PHP | `$context->logger()` escreve pelo logger PSR-3 do worker, com a identidade da execução, depois que o Server aceita a tarefa de workflow. Consulte [Logging de workflow ciente de replay](../polyglot/php.md#workflow-logging). |
 | Python | `ctx.logger` fica em silêncio durante o replay e não adiciona identidade da execução. Consulte [Logging ciente de replay](../polyglot/python.md#replay-aware-logging). |
 | Rust | `ctx.logger()` escreve no subscriber `tracing` da aplicação com a identidade da execução. Consulte [Logging de workflow ciente de replay](../polyglot/rust.md#workflow-logging). |
-| TypeScript | Não fornecido. Registre logs a partir de atividades ou registre apenas o que é seguro repetir. |
+| TypeScript | `ctx.logger` escreve no `logger` do worker com a identidade da execução, e descarta registros durante o replay. Consulte [Identidade e logs do workflow](../polyglot/typescript.md#identity-and-logging). |
 
 O logging é uma observação do processo, não um efeito durável. Mantenha as
 decisões do workflow independentes do estado de replay e da entrega dos

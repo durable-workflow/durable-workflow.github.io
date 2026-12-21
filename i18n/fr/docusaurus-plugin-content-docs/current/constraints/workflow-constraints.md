@@ -132,7 +132,7 @@ relecture. Il n’écrit que lorsque le code s’exécute pour la première fois
 | PHP | `$context->logger()` écrit via le journaliseur PSR-3 du worker, avec l’identité de l’exécution, une fois que le Server a accepté la tâche de workflow. Consultez [Journalisation de workflow tenant compte de la relecture](../polyglot/php.md#workflow-logging). |
 | Python | `ctx.logger` est silencieux pendant la relecture et n’ajoute aucune identité d’exécution. Consultez [Journalisation tenant compte de la relecture](../polyglot/python.md#replay-aware-logging). |
 | Rust | `ctx.logger()` écrit dans le subscriber `tracing` de l’application avec l’identité de l’exécution. Consultez [Journalisation de workflow tenant compte de la relecture](../polyglot/rust.md#workflow-logging). |
-| TypeScript | Non fourni. Journalisez depuis les activités, ou ne journalisez que ce qui peut être répété sans danger. |
+| TypeScript | `ctx.logger` écrit dans le `logger` du worker avec l’identité de l’exécution, et ignore les enregistrements pendant la relecture. Consultez [Identité du workflow et journalisation](../polyglot/typescript.md#identity-and-logging). |
 
 La journalisation est une observation du processus, pas un effet durable.
 Gardez les décisions du workflow indépendantes de l’état de relecture et de la

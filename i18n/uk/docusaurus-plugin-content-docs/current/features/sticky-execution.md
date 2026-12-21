@@ -1,7 +1,7 @@
 ---
 sidebar_position: 25
 title: Sticky execution
-description: Дозвольте worker зберігати історію запуску в обмеженому кеші між workflow task з рекомендаційною прив'язкою, режимами replay і суфіксами історії, які записує Durable Workflow Server, у Go, PHP, Python і Rust SDK.
+description: Дозвольте worker зберігати історію запуску в обмеженому кеші між workflow task з рекомендаційною прив'язкою, режимами replay і суфіксами історії, які записує Durable Workflow Server, у Go, PHP, Python, Rust і TypeScript SDK.
 tags:
   - sticky-execution
   - replay
@@ -188,13 +188,32 @@ Rust SDK 3.4.0 і новіші. Типово кеш вимкнено. Він з�
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK не надає sticky execution. Його worker-и оголошують
-`sticky_execution` непідтримуваним, тож кожен workflow task містить повну
-історію запуску. Worker зберігає до `stickyCacheSize` прогрітих запусків у
-локальному кеші процесу (типово 100; 0 означає завжди холодний replay),
-якого Server ніколи не бачить. Див.
-[Чого SDK не надає](../polyglot/typescript.md#not-provided) у посібнику з
-TypeScript SDK.
+```ts title="sticky-worker.ts"
+import { type ActivityImplementation, Worker } from '@durable-workflow/sdk/worker';
+import type { WorkflowDefinition } from '@durable-workflow/sdk/workflow';
+
+export function ordersWorker(
+  workflows: WorkflowDefinition<readonly never[], unknown>[],
+  activities: ActivityImplementation<readonly never[], unknown>[],
+): Worker {
+  return new Worker({
+    endpoint: 'http://localhost:8080',
+    token: process.env.DW_WORKER_TOKEN,
+    taskQueue: 'orders',
+    workflows,
+    activities,
+    stickyCacheSize: 200,
+    stickyCacheTtlSeconds: 300,
+  });
+}
+```
+
+TypeScript SDK 0.4.0 і новіші. Sticky execution типово увімкнено, зі 100
+запусками й TTL 300 секунд; `stickyCacheSize: 0` вимикає його. Worker
+зберігає в пам'яті сам workflow, що виконується, тож прогрітий task продовжує
+його лише з новими подіями. Історії, які він зберігає для цих запусків,
+обмежено приблизно 16 MiB на worker. Див.
+[Запуск worker](../polyglot/typescript.md#worker) у посібнику з TypeScript SDK.
 
 </TabItem>
 </Tabs>
@@ -259,7 +278,7 @@ replay означає, що кеш не заощаджує роботу, а не
 | PHP | Кожен worker, з налаштовуваними розміром і TTL. |
 | Python | Із `sticky_cache_capacity`, більшим за нуль. |
 | Rust | 3.4.0 і новіші, з `Worker::sticky_cache(...)`. |
-| TypeScript | Оголошено непідтримуваним; кожен task містить повну історію. |
+| TypeScript | 0.4.0 і новіші, якщо `stickyCacheSize` не дорівнює 0. |
 
 Див. [Переносну прив'язку worker](../polyglot/portable-worker-affinity.md),
 щоб дізнатися, як worker-и оголошують цю можливість.

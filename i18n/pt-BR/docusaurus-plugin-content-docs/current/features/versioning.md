@@ -222,8 +222,8 @@ tarefa para outro que consiga.
 
 Os patches preparados exigem o Native Server 3.37.0 ou posterior com
 `DW_WORKFLOW_TURN_ENROLLMENT=true` e workers no protocolo 1.24. Os workers de
-Go, PHP, Python e Rust declaram os IDs de patch suportados; os workers de
-TypeScript não. [Patches preparados](../polyglot/staged-patches.md) aborda o
+Go, PHP, Python, Rust e TypeScript (0.4.0 e posteriores) declaram os IDs de
+patch suportados. [Patches preparados](../polyglot/staged-patches.md) aborda o
 ciclo de vida (preparar, implantar, ativar, descontinuar e remover), o
 rollback e exemplos.
 

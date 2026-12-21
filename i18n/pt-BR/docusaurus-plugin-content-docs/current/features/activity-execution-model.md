@@ -76,8 +76,8 @@ continuar de pé.
 | Primitiva | O que muda | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- | --- |
 | [Atividades locais](./local-activities.md) | A atividade roda dentro da tarefa de workflow, no worker que a detém, sem tarefa de atividade. | 1.10.0 e posteriores, com habilitação no worker | Sim | Sim | 3.1.0 e posteriores, com habilitação no worker | Sim, fora de escopos de cancelamento e de combinadores |
-| [Sessões de worker](./worker-sessions.md) | Uma sequência de atividades comuns roda no único worker que detém um lease de sessão. | 1.14.0 e posteriores, com habilitação no worker | Sim | Sim | 3.2.0 e posteriores, com habilitação no worker | Não disponível |
-| [Execução sticky](./sticky-execution.md) | Um worker mantém o estado de replay de uma execução em memória entre tarefas de workflow. | 1.13.0 e posteriores, com habilitação no worker | Sim | Cache limitado, habilitado explicitamente | Cache limitado, habilitado explicitamente | Não disponível |
+| [Sessões de worker](./worker-sessions.md) | Uma sequência de atividades comuns roda no único worker que detém um lease de sessão. | 1.14.0 e posteriores, com habilitação no worker | Sim | Sim | 3.2.0 e posteriores, com habilitação no worker | 0.4.0 e posteriores, com habilitação no worker |
+| [Execução sticky](./sticky-execution.md) | Um worker mantém o estado de replay de uma execução em memória entre tarefas de workflow. | 1.13.0 e posteriores, com habilitação no worker | Sim | Cache limitado, habilitado explicitamente | Cache limitado, habilitado explicitamente | 0.4.0 e posteriores, ativada por padrão |
 
 Consulte a matriz de suporte de
 [Afinidade portável de workers](../polyglot/portable-worker-affinity.md) para

@@ -2,7 +2,7 @@
 sidebar_position: 6
 title: Parches escalonados
 description: Despliega un parche de workflow en todos los workers antes de que ninguna ejecución tome la rama nueva y, después, actívalo, retíralo y elimínalo.
-tags: [Go, PHP, Python, Rust, versioning, rollouts, operations]
+tags: [Go, PHP, Python, Rust, TypeScript, versioning, rollouts, operations]
 keywords: [parches escalonados, staged patches, parches de workflow escalonados, despliegue gradual, patched, retirar parche, versionado de workflows, activar parche]
 ---
 
@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 
 Un parche escalonado permite que un despliegue entienda un cambio de workflow antes de que ninguna ejecución lo adopte. Publicas código que contiene ambas ramas, esperas hasta que todos los workers de la cola de tareas puedan reproducir la rama nueva y, después, la activas con una única acción del operador.
 
-Esta página trata el modo servicio: un Native Server con workers de Go, PHP, Python o Rust. Para los ID de cambio, los marcadores y la comprobación de uso de versiones, consulta [Versionado](../features/versioning.md).
+Esta página trata el modo servicio: un Native Server con workers de Go, PHP, Python, Rust o TypeScript. Para los ID de cambio, los marcadores y la comprobación de uso de versiones, consulta [Versionado](../features/versioning.md).
 
 ## Por qué usar un parche escalonado {#why-stage}
 
@@ -28,7 +28,7 @@ Un parche escalonado elimina ese intervalo:
 ## Requisitos {#requirements}
 
 - Un Native Server con `DW_WORKFLOW_TURN_ENROLLMENT=true` en todos los nodos de servicio. La compatibilidad se publicó por primera vez en Server 3.37.0. Actualiza el esquema y todos los nodos de servicio antes de activar la inscripción; consulta las notas sobre [parches de workflow escalonados](https://github.com/durable-workflow/server/blob/3.53.0/docs/native-crate.md#staged-workflow-patches) del Server.
-- Workers que negocien el protocolo de worker 1.24 y declaren los ID de parche que admiten. La compatibilidad se publicó por primera vez en el SDK de Go v0.3.0, el SDK de PHP 3.47.0, el SDK de Python 2.40.0 y el SDK de Rust 5.8.0. Los ejemplos de esta página usan el SDK de Go v1.0.0, el SDK de PHP 3.52.0, el SDK de Python 2.44 y el SDK de Rust 5.12.1.
+- Workers que negocien el protocolo de worker 1.24 y declaren los ID de parche que admiten. La compatibilidad se publicó por primera vez en el SDK de Go v0.3.0, el SDK de PHP 3.47.0, el SDK de Python 2.40.0, el SDK de Rust 5.8.0 y el SDK de TypeScript 0.4.0. Los ejemplos de esta página usan el SDK de Go v1.0.0, el SDK de PHP 3.52.0, el SDK de Python 2.44, el SDK de Rust 5.12.1 y el SDK de TypeScript 0.4.0.
 - Un token `operator` o `admin` para las solicitudes de preparación y activación.
 
 Solo las ejecuciones que usan turnos lógicos de workflow pueden tomar un parche escalonado. Una ejecución nueva se inscribe cuando la inscripción está activada, al menos un worker de workflow activo atiende la cola y todos los workers de workflow activos de esa cola admiten turnos de workflow. Una ejecución que empieza en una cola vacía o mixta conserva el formato de historial anterior durante toda su vida, y en ella un parche escalonado siempre toma la rama heredada.
@@ -184,15 +184,31 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-El SDK de TypeScript no admite parches escalonados. Se registra con el
-protocolo de worker `1.20` y no declara ID de parche admitidos, así que,
-mientras un worker de workflows de TypeScript atienda la cola, la activación se
-rechaza con `staged_workflow_patch_unready`. Ramifica un workflow de TypeScript
-con una llamada `ctx.patched()` ordinaria y retírala con `ctx.deprecatePatch()`;
-consulta
-[Efectos secundarios, versionado y metadatos](./typescript.md#versioning). Los
-parches escalonados se siguen en el
-[issue 73 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/73).
+```ts title="staged.ts"
+import { Worker } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const PRICING_PATCH = 'pricing-v2';
+const priceV1 = defineActivity<[orderId: string], string>('orders.price-v1');
+const priceV2 = defineActivity<[orderId: string], string>('orders.price-v2');
+
+const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  if (await ctx.patched(PRICING_PATCH)) {
+    return ctx.activity(priceV2, orderId);
+  }
+  return ctx.activity(priceV1, orderId);
+});
+
+const worker = new Worker({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+  taskQueue: 'orders',
+  workflows: [processOrder],
+  supportedPatchIds: [PRICING_PATCH],
+});
+
+await worker.run();
+```
 
 </TabItem>
 </Tabs>
@@ -322,10 +338,17 @@ worker.register_workflow("orders.process", |ctx, input| async move {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-El SDK de TypeScript no admite parches escalonados. Su
-`ctx.deprecatePatch(changeId)` retira del mismo modo una llamada `ctx.patched()`
-ordinaria; consulta
-[Eliminar la rama heredada](../features/versioning.md#deprecate-patch).
+```ts title="staged-deprecated.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const PRICING_PATCH = 'pricing-v2';
+const priceV2 = defineActivity<[orderId: string], string>('orders.price-v2');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  await ctx.deprecatePatch(PRICING_PATCH);
+  return ctx.activity(priceV2, orderId);
+});
+```
 
 </TabItem>
 </Tabs>

@@ -23,9 +23,9 @@ Les activités locales, sessions worker et caches sticky suivent une même règl
 | PHP | Prises en charge | Prises en charge | Prise en charge |
 | Python | Depuis 2.2.0 | Depuis 2.3.0 | Depuis 2.5.0 avec `sticky_cache_capacity` supérieur à zéro |
 | Rust | Depuis 3.1.0 avec `Worker::local_activities(true)` | Depuis 3.2.0 avec `Worker::worker_sessions(true)` | Depuis 3.4.0 avec `Worker::sticky_cache(...)` |
-| TypeScript | Prises en charge, hors des portées d’annulation et des combinateurs | Déclarées non prises en charge | Déclarée non prise en charge ; les exécutions actives restent dans un cache local au processus et chaque tâche transporte l’historique complet |
+| TypeScript | Prises en charge, hors des portées d’annulation et des combinateurs | Prises en charge depuis 0.4.0 avec l’option de worker `workerSessions` | Prise en charge depuis 0.4.0, activée sauf si `stickyCacheSize` vaut 0 |
 
-Les workers n’annoncent que les capacités implémentées et activées dans leur profil. Les activités locales, sessions et caches sticky Rust, les sessions Go, ainsi que les caches sticky Go et Python, exigent une activation explicite. Les anciens SDK refusent les capacités non implémentées. Les workflows ordinaires et les activités en file relisent entièrement l’historique durable sans ces optimisations.
+Les workers n’annoncent que les capacités implémentées et activées dans leur profil. Les activités locales Go et Rust, les sessions Go, Rust et TypeScript, ainsi que les caches sticky Go, Python et Rust, exigent une activation explicite. Les anciens SDK refusent les capacités non implémentées. Les workflows ordinaires et les activités en file relisent entièrement l’historique durable sans ces optimisations.
 
 ## Enregistrement des activités locales {#local-activity-recording}
 
@@ -43,7 +43,7 @@ Go exécute chaque tentative dans le processus du worker et renouvelle le bail d
 
 ## Cycle de vie d’une session worker {#worker-session-lifecycle}
 
-Les SDK Go, PHP, Python et Rust exposent des options de session typées et des opérations de création, utilisation, renouvellement et fermeture. Les options couvrent exigences, file, bail, TTL total, activités simultanées et politique de réattribution. Le worker ferme ses sessions pendant un arrêt propre.
+Les SDK Go, PHP, Python, Rust et TypeScript exposent des options de session typées et des opérations de création, utilisation, renouvellement et fermeture. Les options couvrent exigences, file, bail, TTL total, activités simultanées et politique de réattribution. Le worker ferme ses sessions pendant un arrêt propre.
 
 Si le détenteur disparaît, son bail et sa réservation de concurrence expirent. Un nouveau détenteur peut reprendre la session si les exigences correspondent, mais doit reconstruire ses ressources locales avant la première activité. L’identité de session ne rend jamais durable la mémoire du processus.
 

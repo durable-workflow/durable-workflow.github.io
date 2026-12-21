@@ -2,7 +2,7 @@
 sidebar_position: 6
 title: 暂存补丁
 description: 先将工作流补丁部署到每个 Worker，再让任何运行采用新分支，然后激活、弃用并移除该补丁。
-tags: [Go, PHP, Python, Rust, versioning, rollouts, operations]
+tags: [Go, PHP, Python, Rust, TypeScript, versioning, rollouts, operations]
 keywords: [暂存补丁, 暂存工作流补丁, 滚动部署, patched, 弃用补丁, 工作流版本管理, 激活补丁]
 ---
 
@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 
 暂存补丁让部署在任何运行采用某项工作流变更之前就能理解该变更。你发布同时包含两个分支的代码，等到任务队列上的每个 Worker 都能重放新分支，然后通过一次运维操作将其激活。
 
-本页介绍服务模式：Native Server 搭配 Go、PHP、Python 或 Rust Worker。有关变更 ID、标记和版本使用检查，请参见[版本管理](../features/versioning.md)。
+本页介绍服务模式：Native Server 搭配 Go、PHP、Python、Rust 或 TypeScript Worker。有关变更 ID、标记和版本使用检查，请参见[版本管理](../features/versioning.md)。
 
 ## 为什么要暂存补丁 {#why-stage}
 
@@ -28,7 +28,7 @@ import TabItem from '@theme/TabItem';
 ## 要求 {#requirements}
 
 - 每个服务节点都设置了 `DW_WORKFLOW_TURN_ENROLLMENT=true` 的 Native Server。首个支持该功能的版本是 Server 3.37.0。开启纳入之前，请先升级数据库架构和每个服务节点；参见 Server 的[暂存工作流补丁](https://github.com/durable-workflow/server/blob/3.53.0/docs/native-crate.md#staged-workflow-patches)说明。
-- 协商 Worker 协议 1.24 并声明其支持的补丁 ID 的 Worker。首个支持该功能的版本是 Go SDK v0.3.0、PHP SDK 3.47.0、Python SDK 2.40.0 和 Rust SDK 5.8.0。本页示例使用 Go SDK v1.0.0、PHP SDK 3.52.0、Python SDK 2.44 和 Rust SDK 5.12.1。
+- 协商 Worker 协议 1.24 并声明其支持的补丁 ID 的 Worker。首个支持该功能的版本是 Go SDK v0.3.0、PHP SDK 3.47.0、Python SDK 2.40.0、Rust SDK 5.8.0 和 TypeScript SDK 0.4.0。本页示例使用 Go SDK v1.0.0、PHP SDK 3.52.0、Python SDK 2.44、Rust SDK 5.12.1 和 TypeScript SDK 0.4.0。
 - 用于暂存和激活请求的 `operator` 或 `admin` 令牌。
 
 只有使用逻辑工作流轮次的运行才能采用暂存补丁。当纳入已开启、至少有一个存活的工作流 Worker 服务该队列，且该队列上每个存活的工作流 Worker 都支持工作流轮次时，新运行才会被纳入。在空队列或混合队列上启动的运行在整个生命周期内都保留较旧的历史格式，暂存补丁在这类运行中始终采用旧分支。
@@ -184,7 +184,31 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK 不支持暂存补丁。它以 Worker 协议 `1.20` 注册，并且不声明支持的补丁 ID，因此只要有 TypeScript 工作流 Worker 在服务该队列，激活就会以 `staged_workflow_patch_unready` 被拒绝。请改用普通的 `ctx.patched()` 调用为 TypeScript 工作流分支，并用 `ctx.deprecatePatch()` 将其退役；参见[副作用、版本控制和元数据](./typescript.md#versioning)。暂存补丁在 [sdk-typescript issue 73](https://github.com/durable-workflow/sdk-typescript/issues/73) 中跟踪。
+```ts title="staged.ts"
+import { Worker } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const PRICING_PATCH = 'pricing-v2';
+const priceV1 = defineActivity<[orderId: string], string>('orders.price-v1');
+const priceV2 = defineActivity<[orderId: string], string>('orders.price-v2');
+
+const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  if (await ctx.patched(PRICING_PATCH)) {
+    return ctx.activity(priceV2, orderId);
+  }
+  return ctx.activity(priceV1, orderId);
+});
+
+const worker = new Worker({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+  taskQueue: 'orders',
+  workflows: [processOrder],
+  supportedPatchIds: [PRICING_PATCH],
+});
+
+await worker.run();
+```
 
 </TabItem>
 </Tabs>
@@ -314,7 +338,17 @@ worker.register_workflow("orders.process", |ctx, input| async move {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK 不支持暂存补丁。它的 `ctx.deprecatePatch(changeId)` 以同样的方式退役普通的 `ctx.patched()` 调用；参见[移除旧分支](../features/versioning.md#deprecate-patch)。
+```ts title="staged-deprecated.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const PRICING_PATCH = 'pricing-v2';
+const priceV2 = defineActivity<[orderId: string], string>('orders.price-v2');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  await ctx.deprecatePatch(PRICING_PATCH);
+  return ctx.activity(priceV2, orderId);
+});
+```
 
 </TabItem>
 </Tabs>

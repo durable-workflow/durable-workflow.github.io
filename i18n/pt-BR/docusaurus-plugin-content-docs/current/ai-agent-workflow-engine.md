@@ -79,7 +79,7 @@ registrados e o envelope Avro compartilhado, preservando a semântica fixa
 do Value tipado por meio dos pacotes Avro oficiais de cada linguagem.
 O [Índice de capacidades](/docs/capabilities/) registra as versões mínimas
 exatas e as lacunas deliberadas, como a falta de uma API de gestão de
-agendamentos no Rust e de administração de namespaces no Go, no Rust e no TypeScript.
+agendamentos no Rust e de administração de namespaces no Go e no Rust.
 
 ## Uma equipe Python ou Rust precisa de Laravel? {#does-a-python-or-rust-team-need-laravel}
 

@@ -60,8 +60,8 @@ Server 对普通模型提供三种改变。每一种都是 Server 与 Worker 之
 | 原语 | 改变了什么 | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- | --- |
 | [本地活动](./local-activities.md) | 活动在工作流任务内部、在持有该任务的 Worker 上运行，没有活动任务。 | 1.10.0 及更高版本，需要 Worker 显式启用 | 是 | 是 | 3.1.0 及更高版本，需要 Worker 显式启用 | 是，但须在取消作用域和组合器之外 |
-| [Worker 会话](./worker-sessions.md) | 一系列普通活动在持有会话租约的那一个 Worker 上运行。 | 1.14.0 及更高版本，需要 Worker 显式启用 | 是 | 是 | 3.2.0 及更高版本，需要 Worker 显式启用 | 未提供 |
-| [粘性执行](./sticky-execution.md) | Worker 在两个工作流任务之间把运行的重放状态保存在内存中。 | 1.13.0 及更高版本，需要 Worker 显式启用 | 是 | 需显式启用的有界缓存 | 需显式启用的有界缓存 | 未提供 |
+| [Worker 会话](./worker-sessions.md) | 一系列普通活动在持有会话租约的那一个 Worker 上运行。 | 1.14.0 及更高版本，需要 Worker 显式启用 | 是 | 是 | 3.2.0 及更高版本，需要 Worker 显式启用 | 0.4.0 及更高版本，需要 Worker 显式启用 |
+| [粘性执行](./sticky-execution.md) | Worker 在两个工作流任务之间把运行的重放状态保存在内存中。 | 1.13.0 及更高版本，需要 Worker 显式启用 | 是 | 需显式启用的有界缓存 | 需显式启用的有界缓存 | 0.4.0 及更高版本，默认开启 |
 
 各 SDK 协商哪些能力，参见[可移植 Worker 亲和性](../polyglot/portable-worker-affinity.md)
 中的支持矩阵。
