@@ -37,7 +37,7 @@ identifiants de workflows ou de tâches, ni des libellés d'affichage.
 | --- | --- | --- | --- |
 | Découverte `GET /api/cluster/info` | `worker`, `operator` ou `admin` | aucun | `X-Namespace` facultatif pour le contexte |
 | Listage/description des espaces de noms | `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | cible de la route ou contexte de la requête |
-| Création/mise à jour/politique de stockage des espaces de noms | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | cible de la route ou corps de la requête |
+| Création/mise à jour/suppression/politique de stockage des espaces de noms | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | cible de la route ou corps de la requête |
 | Visibilité des workflows, planifications, files de tâches, adaptateurs de passerelle et workers | `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, puis valeur par défaut |
 | Santé système, métriques, passes et tests de stockage | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, puis valeur par défaut |
 | Inscription, interrogation, heartbeats et finalisation des workers | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=`, puis valeur par défaut |
@@ -160,6 +160,11 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
     "retention_days": 90
   }'
 ```
+
+La commande `dw namespace:create` de la CLI fait de même, tout comme les
+clients des SDK [Go](./go.md#namespaces), PHP,
+[Python](./python.md#namespaces), [Rust](./rust.md#namespaces) et
+[TypeScript](./typescript.md#namespaces).
 
 Les noms d'espaces de noms sont normalisés en minuscules et peuvent contenir
 des lettres, chiffres, points, tirets bas et tirets. Ils sont uniques après

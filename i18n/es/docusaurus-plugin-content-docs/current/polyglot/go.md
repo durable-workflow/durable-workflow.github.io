@@ -47,7 +47,7 @@ SDK. Esta página solo cubre lo que el SDK de Go admite hoy.
 | `go.durable-workflow.com/sdk/workflow` | Operaciones de workflow seguras para la reproducción, futures, grupos paralelos, selección y `workflow.Context`. |
 | `go.durable-workflow.com/sdk/worker` | El registro, el `Worker` gestionado, las utilidades para actividades, el reproductor sin conexión y el ejecutor de pruebas en proceso. |
 | `go.durable-workflow.com/sdk/worker/interop` | Adaptadores experimentales que reproducen historiales registrados por otro SDK. |
-| `go.durable-workflow.com/sdk/client` | Inicio y selección de ejecuciones, su descripción y el envío de señales, consultas, actualizaciones, cancelaciones y terminaciones, y la lectura y escritura de flujos de salida de workflows. El cliente nunca importa código de worker. |
+| `go.durable-workflow.com/sdk/client` | Inicio y selección de ejecuciones, su descripción y la lectura de su historial, el envío de señales, consultas, actualizaciones, cancelaciones y terminaciones, la lectura y escritura de flujos de salida de workflows, el descubrimiento de Server y la administración de programaciones y espacios de nombres. El cliente nunca importa código de worker. |
 | `go.durable-workflow.com/sdk/payload` | `Codec` y la interfaz `Protector` para la protección de cargas útiles. |
 | `go.durable-workflow.com/sdk/avro` | El códec Avro `Value` compartido y su correspondencia con valores de Go. |
 | `go.durable-workflow.com/sdk/metrics` | La interfaz `Recorder`, `NoopRecorder` y los nombres de métricas compartidos. |
@@ -58,7 +58,7 @@ independientes tienen sus propias versiones:
 
 | Módulo | Última versión | Contenido |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.13` | Inicia un servidor de desarrollo aislado para las pruebas. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.14` | Inicia un servidor de desarrollo aislado para las pruebas. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Un llavero XChaCha20-Poly1305 para `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapta un medidor de OpenTelemetry a `metrics.Recorder` y crea spans de tareas e intentos. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | El analizador de vet `workflowcheck` para código de workflow no seguro para la reproducción. |
@@ -1096,6 +1096,95 @@ El recibo tiene el `CommandID` y un `Outcome` de `client.RepairDispatched` o
 la actual, con `historical_run_command_rejected`. Consulta
 [Repair](../failures-and-recovery.md#repair).
 
+### Leer el historial de una ejecución {#run-history}
+
+Desde la versión 1.21.0, `handle.HistoryEvents` entrega todos los eventos
+registrados de la ejecución seleccionada y lee las páginas a medida que avanza:
+
+```go
+for event, err := range handle.HistoryEvents(ctx, client.HistoryOptions{PageSize: 200}) {
+	if err != nil {
+		return err
+	}
+	fmt.Println(event.Sequence, event.EventType, event.FailureType)
+}
+```
+
+`handle.History(ctx, options)` lee una página. Vuelve a pasar su
+`NextPageToken` en `client.HistoryOptions` para obtener la página siguiente.
+`PageSize` va de 1 a 1.000, 100 de forma predeterminada. Un
+`client.HistoryEvent` tiene el `Sequence`, el `EventType`, el `Timestamp`, el
+`Principal` que lo causó y el `Payload` JSON sin procesar, cuyos valores de
+workflow y actividad permanecen codificados. En un intento de actividad
+fallido, reintentado o con tiempo de espera agotado, `FailureType` indica el
+fallo y `TimeoutKind`, el tiempo de espera.
+
+La iteración termina en el último evento registrado hasta el momento, también
+mientras la ejecución está abierta. Una ejecución cuyo historial fue depurado
+por la retención no tiene eventos, y `History` devuelve `Complete` como false
+para ella. Para reproducir una ejecución, expórtala; consulta
+[Reproducción](#replay).
+
+### Descubrir el Server {#discover-the-server}
+
+Desde la versión 1.21.0, `sdk.ClusterInfo` lee la versión del Server, las
+versiones de protocolo y las capacidades, y si existe el espacio de nombres del
+cliente:
+
+```go
+info, err := sdk.ClusterInfo(ctx)
+if err != nil {
+	return err
+}
+if !info.Namespace.Exists {
+	return fmt.Errorf("Server %s has no namespace %s", info.Version, info.Namespace.Name)
+}
+if info.HasCapability("message_streams") {
+	// This Server accepts message stream appends.
+}
+```
+
+Algunas capacidades son booleanos y otras son objetos o listas, así que
+`info.Capabilities` guarda cada una como JSON sin procesar. `HasCapability`
+devuelve true para `true` y para un objeto con `"supported": true`. `info.Raw`
+contiene la respuesta completa.
+
+### Administrar espacios de nombres {#namespaces}
+
+Desde la versión 1.21.0, un cliente con una credencial `admin` crea, modifica y
+elimina espacios de nombres, sea cual sea el espacio de nombres que indique su
+propio `Config`:
+
+```go
+_, err := sdk.CreateNamespace(ctx, "billing", client.CreateNamespaceOptions{
+	Description:           "Invoices and refunds",
+	RetentionDays:         14,
+	MaxWorkflowRunTimeout: 24 * time.Hour,
+})
+if err != nil {
+	return err
+}
+
+noMaximum := time.Duration(0)
+namespace, err := sdk.UpdateNamespace(ctx, "billing", client.NamespaceUpdate{
+	RetentionDays:         30,
+	MaxWorkflowRunTimeout: &noMaximum,
+})
+```
+
+| Método | Qué hace |
+| --- | --- |
+| `ListNamespaces`, `DescribeNamespace` | Leen la configuración. Basta con una credencial `operator`. |
+| `CreateNamespace` | Crea un espacio de nombres. `RetentionDays` es 30 cuando es cero. |
+| `UpdateNamespace` | Cambia los ajustes que definas y deja los demás. Un puntero a una duración cero restaura el tiempo de espera de actividad predeterminado del Server o elimina un máximo de tiempo de espera de workflow. |
+| `SetNamespaceExternalStorage` | Sustituye la política de [almacenamiento externo de cargas útiles](../features/external-payload-storage.md). Native Server acepta el controlador `local`. |
+| `DeleteNamespace` | Elimina el espacio de nombres con sus workflows, historiales, programaciones y cargas útiles almacenadas, y devuelve los recuentos. No se puede deshacer. |
+
+Un rechazo es un `*client.Error` cuyo `Code` es, por ejemplo,
+`namespace_already_exists`, `namespace_not_found` o
+`invalid_namespace_definition`. Los métodos no reintentan. Consulta
+[Contrato de espacios de nombres](./namespace-auth-workers.md#namespace-contract).
+
 ### Programaciones {#schedules}
 
 `sdk.CreateSchedule` crea una programación que inicia un workflow en cada
@@ -2109,7 +2198,7 @@ propio `Registry`.
 
 ## Pruebas con un servidor de desarrollo {#testing}
 
-El módulo `workflowtest` (`v1.19.13`) inicia para cada prueba un servidor de
+El módulo `workflowtest` (`v1.19.14`) inicia para cada prueba un servidor de
 desarrollo `dw` aislado, con un puerto de loopback libre, sus propios datos
 SQLite y un token nuevo. En el primer uso descarga y verifica la CLI 2.38.0
 fijada, cuyo servidor incluye Native Server 3.73.0:
@@ -2170,7 +2259,7 @@ enumera todos los cambios desde v0.33.
 
 ## Todavía no admitido {#not-yet-supported}
 
-La versión 1.20.0 no ofrece:
+La versión 1.21.0 no ofrece:
 
 - selección de la primera finalización sobre más de dos futures, o sobre pares
   distintos de los que lista `workflow.Select`

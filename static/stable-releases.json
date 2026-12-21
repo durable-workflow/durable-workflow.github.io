@@ -5,10 +5,10 @@
   "artifacts": {
     "cli": "2.38.0",
     "helm-chart": "6.20.0",
-    "sdk-go": "1.20.1",
+    "sdk-go": "1.21.0",
     "sdk-php": "3.63.1",
     "sdk-python": "2.56.1",
-    "sdk-rust": "6.8.1",
+    "sdk-rust": "6.9.0",
     "sdk-typescript": "0.4.0",
     "server": "3.73.0",
     "waterline": "2.25.11",

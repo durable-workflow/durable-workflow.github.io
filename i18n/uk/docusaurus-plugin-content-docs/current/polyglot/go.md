@@ -47,7 +47,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 | `go.durable-workflow.com/sdk/workflow` | Безпечні для replay операції workflow, futures, паралельні групи, вибір і `workflow.Context`. |
 | `go.durable-workflow.com/sdk/worker` | Реєстр, керований `Worker`, допоміжні функції activity, офлайн-replayer і внутрішньопроцесний запускач тестів. |
 | `go.durable-workflow.com/sdk/worker/interop` | Експериментальні адаптери, що відтворюють історії, записані іншим SDK. |
-| `go.durable-workflow.com/sdk/client` | Запуск і вибір runs, їх опис та надсилання signals, queries, updates, скасування й примусового завершення, а також читання й запис потоків workflow. Клієнт ніколи не імпортує код worker. |
+| `go.durable-workflow.com/sdk/client` | Запуск і вибір runs, їх опис і читання їхньої історії, надсилання signals, queries, updates, скасування й примусового завершення, читання й запис потоків workflow, виявлення Server та адміністрування schedules і namespaces. Клієнт ніколи не імпортує код worker. |
 | `go.durable-workflow.com/sdk/payload` | `Codec` та інтерфейс `Protector` для захисту payload. |
 | `go.durable-workflow.com/sdk/avro` | Спільний кодек Avro `Value` і його відображення на значення Go. |
 | `go.durable-workflow.com/sdk/metrics` | Інтерфейс `Recorder`, `NoopRecorder` і спільні назви метрик. |
@@ -58,7 +58,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 
 | Модуль | Остання версія | Вміст |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.13` | Запускає ізольований сервер розробки для тестів. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.14` | Запускає ізольований сервер розробки для тестів. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Адаптує meter OpenTelemetry до `metrics.Recorder` і створює spans завдань і спроб. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
@@ -1078,6 +1078,91 @@ if receipt.Outcome == client.RepairNotNeeded {
 run, що вже не є поточним, — з `historical_run_command_rejected`. Див.
 [Repair](../failures-and-recovery.md#repair).
 
+### Читання історії run {#run-history}
+
+Починаючи з версії 1.21.0, `handle.HistoryEvents` видає кожну записану подію
+вибраного run і читає сторінки поступово:
+
+```go
+for event, err := range handle.HistoryEvents(ctx, client.HistoryOptions{PageSize: 200}) {
+	if err != nil {
+		return err
+	}
+	fmt.Println(event.Sequence, event.EventType, event.FailureType)
+}
+```
+
+`handle.History(ctx, options)` читає одну сторінку. Щоб отримати наступну,
+передайте її `NextPageToken` назад у `client.HistoryOptions`. `PageSize` — від
+1 до 1 000, за замовчуванням 100. `client.HistoryEvent` має `Sequence`,
+`EventType`, `Timestamp`, `Principal`, який спричинив подію, і необроблений
+JSON `Payload`, у якому значення workflow та activity залишаються
+закодованими. Для спроби activity, яка зазнала збою, повторюється чи
+перевищила тайм-аут, `FailureType` називає збій, а `TimeoutKind` — тайм-аут.
+
+Ітерація закінчується на останній записаній на цей момент події, навіть коли
+run відкритий. Run, історію якого видалено за політикою retention, не має
+подій, і `History` повідомляє для нього `Complete`, що дорівнює false. Щоб
+відтворити run, натомість експортуйте його; див. [Replay](#replay).
+
+### Виявлення Server {#discover-the-server}
+
+Починаючи з версії 1.21.0, `sdk.ClusterInfo` читає версію Server, версії
+протоколів і можливості, а також чи існує namespace клієнта:
+
+```go
+info, err := sdk.ClusterInfo(ctx)
+if err != nil {
+	return err
+}
+if !info.Namespace.Exists {
+	return fmt.Errorf("Server %s has no namespace %s", info.Version, info.Namespace.Name)
+}
+if info.HasCapability("message_streams") {
+	// This Server accepts message stream appends.
+}
+```
+
+Деякі можливості — булеві значення, а інші — об'єкти чи списки, тому
+`info.Capabilities` зберігає кожну з них як необроблений JSON.
+`HasCapability` повертає true для `true` і для об'єкта з
+`"supported": true`. `info.Raw` містить усю відповідь.
+
+### Адміністрування namespaces {#namespaces}
+
+Починаючи з версії 1.21.0, клієнт з обліковими даними `admin` створює, змінює
+та видаляє namespaces, хоч який namespace указано в його власному `Config`:
+
+```go
+_, err := sdk.CreateNamespace(ctx, "billing", client.CreateNamespaceOptions{
+	Description:           "Invoices and refunds",
+	RetentionDays:         14,
+	MaxWorkflowRunTimeout: 24 * time.Hour,
+})
+if err != nil {
+	return err
+}
+
+noMaximum := time.Duration(0)
+namespace, err := sdk.UpdateNamespace(ctx, "billing", client.NamespaceUpdate{
+	RetentionDays:         30,
+	MaxWorkflowRunTimeout: &noMaximum,
+})
+```
+
+| Метод | Що робить |
+| --- | --- |
+| `ListNamespaces`, `DescribeNamespace` | Читають конфігурацію. Достатньо облікових даних `operator`. |
+| `CreateNamespace` | Створює namespace. `RetentionDays` дорівнює 30, коли задано нуль. |
+| `UpdateNamespace` | Змінює задані вами параметри й залишає решту. Вказівник на нульову тривалість відновлює типовий тайм-аут activity Server або знімає максимум тайм-ауту workflow. |
+| `SetNamespaceExternalStorage` | Замінює політику [зовнішнього сховища payload](../features/external-payload-storage.md). Native Server приймає драйвер `local`. |
+| `DeleteNamespace` | Видаляє namespace разом з його workflows, історіями, schedules і збереженими payload та повертає кількості. Це не можна скасувати. |
+
+Відмова — це `*client.Error`, у якого `Code` дорівнює, наприклад,
+`namespace_already_exists`, `namespace_not_found` або
+`invalid_namespace_definition`. Ці методи не повторюють спроби. Див.
+[Контракт namespace](./namespace-auth-workers.md#namespace-contract).
+
 ### Розклади {#schedules}
 
 `sdk.CreateSchedule` створює розклад, що запускає workflow у кожен момент cron
@@ -2055,7 +2140,7 @@ timers. Фейк локальної activity виконується один р�
 
 ## Тестування із сервером розробки {#testing}
 
-Модуль `workflowtest` (`v1.19.13`) запускає для кожного тесту ізольований
+Модуль `workflowtest` (`v1.19.14`) запускає для кожного тесту ізольований
 сервер розробки `dw` з вільним loopback-портом, власними даними SQLite
 і новим токеном. Під час першого використання він завантажує й перевіряє
 зафіксований CLI 2.38.0, сервер якого містить Native Server 3.73.0:
@@ -2114,7 +2199,7 @@ Go SDK дотримується семантичного версіонуван�
 
 ## Ще не підтримується {#not-yet-supported}
 
-Версія 1.20.0 не надає:
+Версія 1.21.0 не надає:
 
 - вибору першого завершення понад два futures або для пар, інших, ніж
   перелічені для `workflow.Select`

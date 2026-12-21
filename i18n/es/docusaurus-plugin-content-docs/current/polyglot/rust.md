@@ -33,7 +33,7 @@ bytes exactos de la respuesta, sus cabeceras y códigos de estado. Las
 solicitudes raw hacen un intento. Usa los métodos tipados del cliente para
 el código de aplicación.
 
-El SDK estable de Rust admite temporizadores duraderos, workflows hijos, reintentos y tiempos de espera de actividades, actividades locales, sesiones de worker, ejecución sticky, señales, manejadores de consulta mediante reproducción, cancelación y terminación, plazos de workflow exigidos por el servidor, efectos secundarios tipados, marcadores de versión, actualizaciones, programaciones (desde 6.8.0) y fallos tipados terminales y de reproducción. Consulta el [índice de capacidades](/docs/capabilities/) en lugar de suponer que todos los SDK tienen el mismo alcance.
+El SDK estable de Rust admite temporizadores duraderos, workflows hijos, reintentos y tiempos de espera de actividades, actividades locales, sesiones de worker, ejecución sticky, señales, manejadores de consulta mediante reproducción, cancelación y terminación, plazos de workflow exigidos por el servidor, efectos secundarios tipados, marcadores de versión, actualizaciones, operaciones de servicio, programaciones (desde 6.8.0), administración de espacios de nombres (desde 6.9.0) y fallos tipados terminales y de reproducción. Consulta el [índice de capacidades](/docs/capabilities/) en lugar de suponer que todos los SDK tienen el mismo alcance.
 
 ## Probar la Sample App {#try-the-sample-app}
 
@@ -237,6 +237,54 @@ Ok(())
 El historial mantiene la identidad original de workflow/ejecución y enumera eventos disponibles; no sigue continue-as-new ni se suscribe indefinidamente. Conserva metadatos y sobres de payload. Para reproducción sin servidor use `Client::export_workflow_history` con `testing::WorkflowHistory::from_export`, en lugar de una página parcial. Véase [reproducción sin servidor](#rust-replay-export).
 
 Server 2.11 publicado usa por defecto 50 filas de lista (máximo 200) y 100 eventos de historial (máximo 1.000) por página. Envía los tamaños sin modificar para validación del Server. Deténgase cuando tenga suficientes resultados, elija un tamaño adecuado y aplique un timeout de aplicación. La paginación no añade aislamiento de instantánea ante cambios concurrentes. Véanse el [ejemplo publicado de solo lectura](https://github.com/durable-workflow/sdk-rust/blob/4.6.0/examples/workflow_pagination.rs), [API Client](https://rust.durable-workflow.com/durable_workflow/struct.Client.html) y [tipos de paginación](https://rust.durable-workflow.com/durable_workflow/pagination/index.html).
+
+## Administrar espacios de nombres {#namespaces}
+
+Desde la versión 6.9.0, un cliente con una credencial `admin` crea, modifica y
+elimina espacios de nombres, sea cual sea el espacio de nombres que use el
+propio cliente:
+
+```rust
+use durable_workflow::{Client, CreateNamespaceOptions, NamespaceUpdate};
+
+async fn provision(client: &Client) -> durable_workflow::Result<()> {
+    let created = client
+        .create_namespace(
+            "billing",
+            CreateNamespaceOptions::new()
+                .description("Invoices and refunds")
+                .retention_days(14)
+                .max_workflow_run_timeout_seconds(86_400),
+        )
+        .await;
+    match created {
+        Err(error) if !error.is_namespace_already_exists() => return Err(error),
+        _ => {}
+    }
+
+    client
+        .update_namespace(
+            "billing",
+            NamespaceUpdate::new()
+                .retention_days(30)
+                .clear_max_workflow_run_timeout(),
+        )
+        .await?;
+    Ok(())
+}
+```
+
+| Método | Qué hace |
+| --- | --- |
+| `list_namespaces`, `describe_namespace` | Leen la configuración. Basta con una credencial `operator`. |
+| `create_namespace` | Crea un espacio de nombres. `retention_days` es 30 salvo que lo definas. |
+| `update_namespace` | Cambia los ajustes que definas y deja los demás. `reset_default_activity_start_to_close_timeout` y los métodos `clear_…` devuelven un tiempo de espera al valor predeterminado del Server. |
+| `set_namespace_external_storage` | Sustituye la política de [almacenamiento externo de cargas útiles](../features/external-payload-storage.md). Native Server acepta el controlador `local`. |
+| `delete_namespace` | Elimina el espacio de nombres con sus workflows, historiales, programaciones y cargas útiles almacenadas, y devuelve los recuentos. No se puede deshacer. |
+
+`Error::is_namespace_already_exists` y `Error::is_namespace_not_found`
+identifican los rechazos habituales. Los métodos no reintentan. Consulta
+[Contrato de espacios de nombres](./namespace-auth-workers.md#namespace-contract).
 
 ## Métricas y exportación a Prometheus {#rust-sdk-metrics}
 
@@ -787,6 +835,39 @@ if selected.key == SelectionKey::Name("deadline".to_string()) {
 ```
 
 `SelectionResult` conserva clave/índice estable, tipo e identidad de operación, valor o fallo tipado y un `DurableOperationHandle` por miembro. Un miembro que no gana continúa salvo que el workflow espere posteriormente `handle.await_result()` o `handle.cancel()`. El futuro de cancelación devuelve unit; solo el historial confirmado `SelectionOperationCancelled` demuestra que ganó la cancelación. La reproducción avanza más allá de una solicitud sin marca y `await_result()` sigue devolviendo una finalización confirmada antes. El reinicio y la reproducción consumen el ganador persistido; los eventos terminales posteriores o duplicados no lo cambian.
+
+## Operaciones de servicio {#service-operations}
+
+Desde la versión 4.0.0, `ctx.call_nexus_service_with_options` llama a una
+operación que un espacio de nombres publica en el catálogo de servicios
+(Nexus), y `ctx.call_nexus_service` llama a una del propio espacio de nombres
+del workflow. Consulta
+[Llamadas de servicio entre espacios de nombres](./service-operations.md) para
+publicar una. La reproducción devuelve el resultado registrado sin volver a
+llamar:
+
+```rust
+use durable_workflow::{NexusServiceOptions, Value, WorkflowContext};
+
+async fn bill(ctx: WorkflowContext, order: Value) -> durable_workflow::Result<Value> {
+    let mut options = NexusServiceOptions::new();
+    options.target_namespace = Some("billing".into());
+    let reply = ctx
+        .call_nexus_service_with_options("billing", "invoices", "create", options, order)
+        .await?;
+    reply.result.deserialize()
+}
+```
+
+Una llamada fallida devuelve `Error::NexusOperationFailed`, cuyos `status`,
+`exception_type` y `message` describen el fallo y cuyo `service_call_id`
+identifica la llamada.
+
+La llamada espera el resultado de forma predeterminada. Con `options.wait_for`
+establecido en `NexusWaitFor::Accepted`, retorna en cuanto la llamada es
+admitida, y su desenlace posterior no llega al workflow. En un Server que no
+ejecuta llamadas de servicio, devuelve `Error::ServiceOperationsUnavailable` y
+no envía nada.
 
 ## Compensación de sagas {#saga-compensation}
 

@@ -30,7 +30,7 @@ Durable Workflow は、名前空間、認証ロール、プロトコルバージ
 | --- | --- | --- | --- |
 | ディスカバリー `GET /api/cluster/info` | `worker`、`operator`、`admin` のいずれか | なし | コンテキスト用の任意の `X-Namespace` |
 | 名前空間の一覧・説明 | `operator` または `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ルートの対象またはリクエストコンテキスト |
-| 名前空間の作成・更新・ストレージポリシー | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ルートの対象またはリクエスト本文 |
+| 名前空間の作成・更新・削除・ストレージポリシー | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ルートの対象またはリクエスト本文 |
 | ワークフロー、スケジュール、タスクキュー、ブリッジアダプター、Worker の可視性 | `operator` または `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`、`?namespace=`、既定値の順 |
 | システムのヘルス、メトリクス、保守処理、ストレージテスト | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`、`?namespace=`、既定値の順 |
 | Worker の登録、ポーリング、ハートビート、完了 | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`、`?namespace=`、既定値の順 |
@@ -105,6 +105,11 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
     "retention_days": 90
   }'
 ```
+
+CLI の `dw namespace:create` も同じことを行います。[Go](./go.md#namespaces)、PHP、
+[Python](./python.md#namespaces)、[Rust](./rust.md#namespaces)、
+[TypeScript](./typescript.md#namespaces) の各 SDK の
+クライアントも同様です。
 
 名前空間名は小文字に正規化され、英字、数字、ドット、アンダースコア、ダッシュを含められます。正規化後に一意です。たとえば `Production` を作成してから `production` を作ると、`reason: "namespace_already_exists"` の競合になります。
 

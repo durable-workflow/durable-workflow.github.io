@@ -36,7 +36,7 @@ workflow, tasks чи назв для відображення.
 | --- | --- | --- | --- |
 | Discovery `GET /api/cluster/info` | `worker`, `operator` або `admin` | немає | необов'язковий `X-Namespace` для контексту |
 | Список та опис namespaces | `operator` або `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ціль маршруту або контекст запиту |
-| Створення, зміна та політика зберігання namespace | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ціль маршруту або тіло запиту |
+| Створення, зміна, видалення та політика зберігання namespace | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ціль маршруту або тіло запиту |
 | Огляд workflows, schedules, task queues, bridge adapters та workers | `operator` або `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, потім стандартний namespace |
 | Стан системи, метрики, проходи обслуговування та тести сховища | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, потім стандартний namespace |
 | Реєстрація worker, polling, heartbeats і завершення tasks | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=`, потім стандартний namespace |
@@ -154,6 +154,11 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
     "retention_days": 90
   }'
 ```
+
+CLI-команда `dw namespace:create` робить те саме, як і клієнти SDK
+[Go](./go.md#namespaces), PHP, [Python](./python.md#namespaces),
+[Rust](./rust.md#namespaces) та
+[TypeScript](./typescript.md#namespaces).
 
 Назви namespace переводяться в нижній регістр і можуть містити літери,
 цифри, крапку, підкреслення та дефіс. Після нормалізації вони мають бути

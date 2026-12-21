@@ -36,7 +36,7 @@ Workflow-IDs, Task-IDs oder Anzeigebezeichnungen ab.
 | --- | --- | --- | --- |
 | Erkennung `GET /api/cluster/info` | `worker`, `operator` oder `admin` | keiner | optionales `X-Namespace` als Kontext |
 | Namespaces auflisten/beschreiben | `operator` oder `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | Routenziel oder Anfragekontext |
-| Namespace erstellen/aktualisieren/Speicherrichtlinie | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | Routenziel oder Anfrageinhalt |
+| Namespace erstellen/aktualisieren/löschen/Speicherrichtlinie | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | Routenziel oder Anfrageinhalt |
 | Einsicht in Workflows, Zeitpläne, Task-Warteschlangen, Brückenadapter und Worker | `operator` oder `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, dann Standard |
 | Systemzustand, Metriken, Durchläufe und Speichertests | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, dann Standard |
 | Worker-Registrierung, Abfragen, Heartbeats und Abschluss | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=`, dann Standard |
@@ -159,6 +159,11 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
     "retention_days": 90
   }'
 ```
+
+`dw namespace:create` der CLI bewirkt dasselbe, ebenso die Clients der SDKs
+für [Go](./go.md#namespaces), PHP, [Python](./python.md#namespaces),
+[Rust](./rust.md#namespaces) und
+[TypeScript](./typescript.md#namespaces).
 
 Namespace-Namen werden in Kleinbuchstaben normalisiert und dürfen Buchstaben,
 Zahlen, Punkt, Unterstrich und Bindestrich enthalten. Nach Normalisierung sind
