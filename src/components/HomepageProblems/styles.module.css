@@ -1,0 +1,10 @@
+.problems { padding: 2rem 0; }
+.problems h2 { font-size: 1.75rem; margin-bottom: 1.5rem; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
+.problem { display: block; height: 100%; padding: 1.5rem; background: var(--dw-surface); border: 1px solid var(--dw-line); border-radius: 8px; color: var(--dw-ink); }
+.problem:hover { text-decoration: none; border-color: var(--dw-action); color: var(--dw-ink); }
+.problem strong { display: block; font-size: 1.125rem; font-weight: 600; line-height: 1.35; }
+.problem span { display: block; margin-top: .5rem; color: var(--dw-ink-2); }
+.guides { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin: 1.5rem 0 0; }
+@media (max-width: 996px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .grid { grid-template-columns: 1fr; gap: 1rem; } }
