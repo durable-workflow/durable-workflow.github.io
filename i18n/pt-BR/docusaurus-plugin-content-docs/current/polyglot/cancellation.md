@@ -59,7 +59,7 @@ versões dos SDKs, um tempo menor pode fazer você perder toda a limpeza:
 | TypeScript 0.4.5 a 0.4.7 | A limpeza pode ser perdida | A limpeza pode começar com cerca de 60 segundos de atraso |
 | TypeScript 0.1.1, 0.2.0 e 0.4.4 | A limpeza pode ser perdida | A limpeza também pode ser perdida |
 
-Esses resultados foram medidos com o Server 3.74.0. O PHP 3.64.0, o
+Esses resultados foram medidos com o Server 3.74.0. O Go v1.21.3, o PHP 3.64.0, o
 Python 2.56.5, o Rust 6.9.2 e o TypeScript 0.4.8 fazem a limpeza em poucos segundos. As outras versões não
 foram medidas.
 
@@ -271,24 +271,27 @@ escudo vivo durante as chamadas de limpeza.
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-Uma [saga](../features/sagas.md) retém o segundo cancelamento enquanto compensa.
-Em um bloco `catch` próprio, repita a primeira chamada de limpeza se ela for
-rejeitada com um `CancelledError` cujo `scopeId` é `'root'`. Use o TypeScript
-0.4.8 ou posterior: com as versões 0.4.5 a 0.4.7, uma execução cancelada dentro
-de um escopo pode ficar travada até que seu tempo de limpeza se esgote.
+`cancellationShield()` exige o TypeScript 0.5.0 ou posterior. Com a versão 0.4.8 ou
+0.4.9, faça a limpeza com uma [saga](../features/sagas.md) em vez disso. Com as
+versões 0.4.5 a 0.4.7, uma execução cancelada dentro de um escopo pode ficar travada até que
+seu tempo de limpeza se esgote.
 
 </TabItem>
 </Tabs>

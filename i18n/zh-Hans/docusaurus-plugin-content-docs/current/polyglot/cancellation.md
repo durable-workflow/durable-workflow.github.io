@@ -42,7 +42,7 @@ Content-Type: application/json
 | TypeScript 0.4.5 至 0.4.7 | 清理可能丢失 | 清理可能推迟约 60 秒才开始 |
 | TypeScript 0.1.1、0.2.0 和 0.4.4 | 清理可能丢失 | 清理同样可能丢失 |
 
-以上结果均在 Server 3.74.0 上测得。PHP 3.64.0、Python 2.56.5、Rust 6.9.2 和 TypeScript 0.4.8 会在几秒内完成清理。其他版本未经测量。
+以上结果均在 Server 3.74.0 上测得。Go v1.21.3、PHP 3.64.0、Python 2.56.5、Rust 6.9.2 和 TypeScript 0.4.8 会在几秒内完成清理。其他版本未经测量。
 
 当请求在工作流任务运行期间到达，而该任务随后以等待信号、条件、子工作流、组或选择结束时，就会发生这种情况。以等待活动或定时器结束的任务不受影响。Server 会拒绝该任务，以便先交付取消。这些版本没有正确交还被拒绝的任务。在清理只是推迟开始的版本中，运行会在 60 秒后租约结束时得到下一个任务。在其他版本中，运行不会再得到任务，或者每个新任务都会再次失败。在 PHP 3.64.0、Python 2.56.5 和 Rust 6.9.2 中，如果被拒绝的任务以等待组或选择结束，清理会在第一个步骤之后停止。
 
@@ -214,20 +214,24 @@ pub fn register(worker: &mut Worker) {
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-[Saga](../features/sagas.md) 会在补偿期间暂缓第二个取消。在自行编写的 `catch` 块中，如果第一个清理调用因 `scopeId` 为 `'root'` 的 `CancelledError` 而失败，请再次发起该调用。请使用 TypeScript 0.4.8 或更高版本：使用 0.4.5 至 0.4.7 时，在作用域中被取消的运行可能会卡住，直到其清理时间用完。
+`cancellationShield()` 需要 TypeScript 0.5.0 或更高版本。使用 0.4.8 或 0.4.9 时，请改用 [Saga](../features/sagas.md) 进行清理。使用 0.4.5 至 0.4.7 时，在作用域中被取消的运行可能会卡住，直到其清理时间用完。
 
 </TabItem>
 </Tabs>

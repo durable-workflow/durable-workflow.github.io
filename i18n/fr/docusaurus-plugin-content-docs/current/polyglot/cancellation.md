@@ -60,7 +60,7 @@ courte peut vous faire perdre tout le nettoyage :
 | TypeScript 0.4.5 à 0.4.7 | Le nettoyage peut être perdu | Le nettoyage peut commencer avec environ 60 secondes de retard |
 | TypeScript 0.1.1, 0.2.0 et 0.4.4 | Le nettoyage peut être perdu | Le nettoyage peut être perdu aussi |
 
-Ces résultats ont été mesurés avec Server 3.74.0. PHP 3.64.0,
+Ces résultats ont été mesurés avec Server 3.74.0. Go v1.21.3, PHP 3.64.0,
 Python 2.56.5, Rust 6.9.2 et TypeScript 0.4.8 effectuent le nettoyage en quelques secondes. Les autres
 versions n'ont pas été mesurées.
 
@@ -273,25 +273,27 @@ du bouclier en vie pendant les appels de nettoyage.
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-Une [saga](../features/sagas.md) retient la seconde annulation pendant qu'elle
-compense. Dans votre propre bloc `catch`, refaites le premier appel de nettoyage
-s'il est rejeté avec un `CancelledError` dont le `scopeId` vaut `'root'`.
-Utilisez TypeScript 0.4.8 ou une version ultérieure : avec les versions 0.4.5 à
-0.4.7, une exécution annulée dans une portée peut rester bloquée jusqu'à la fin
-de son temps de nettoyage.
+`cancellationShield()` nécessite TypeScript 0.5.0 ou une version ultérieure. Avec
+0.4.8 ou 0.4.9, faites plutôt le nettoyage avec une [saga](../features/sagas.md).
+Avec les versions 0.4.5 à 0.4.7, une exécution annulée dans une portée peut
+rester bloquée jusqu'à la fin de son temps de nettoyage.
 
 </TabItem>
 </Tabs>

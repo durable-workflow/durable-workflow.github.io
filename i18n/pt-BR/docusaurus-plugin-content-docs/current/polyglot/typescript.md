@@ -997,8 +997,10 @@ um workflow filho dentro de um grupo não pode pertencer a um escopo. Veja
 
 Se a execução é cancelada enquanto o workflow espera dentro de um escopo de
 cancelamento, uma chamada de limpeza comum depois do escopo nunca começa.
-Consulte
-[Fazer a limpeza em torno de um escopo](./cancellation.md#cleanup-around-scope).
+`ctx.cancellationShield(body)` retém o cancelamento da execução enquanto `body` é
+executado. Use-o para fazer a limpeza depois de um escopo. Consulte
+[Fazer a limpeza em torno de um escopo](./cancellation.md#cleanup-around-scope). Desde o
+SDK de TypeScript 0.5.1, ele também protege um escopo que você abre dentro dele.
 
 ## Sagas {#sagas}
 

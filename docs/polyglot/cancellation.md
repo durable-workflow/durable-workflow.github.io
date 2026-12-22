@@ -56,7 +56,7 @@ shorter time can cost you the whole cleanup:
 | TypeScript 0.4.5 to 0.4.7 | The cleanup can be lost | The cleanup can start about 60 seconds late |
 | TypeScript 0.1.1, 0.2.0 and 0.4.4 | The cleanup can be lost | The cleanup can be lost too |
 
-These results were measured on Server 3.74.0. PHP 3.64.0, Python 2.56.5,
+These results were measured on Server 3.74.0. Go v1.21.3, PHP 3.64.0, Python 2.56.5,
 Rust 6.9.2 and TypeScript 0.4.8 clean up within seconds. Other versions weren't
 measured.
 
@@ -264,24 +264,26 @@ alive for the cleanup calls.
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-A [saga](../features/sagas.md) holds the second cancellation back while it
-compensates. In a `catch` block of your own, make the first cleanup call again if
-it rejects with a `CancelledError` whose `scopeId` is `'root'`. Use TypeScript
-0.4.8 or later: with 0.4.5 to 0.4.7, a run that is cancelled in a scope can get
-stuck until its cleanup time is over.
+`cancellationShield()` needs TypeScript 0.5.0 or later. With 0.4.8 or 0.4.9,
+clean up with a [saga](../features/sagas.md) instead. With 0.4.5 to 0.4.7, a run
+that is cancelled in a scope can get stuck until its cleanup time is over.
 
 </TabItem>
 </Tabs>

@@ -59,7 +59,7 @@ Bei einigen SDK-Versionen kann eine kürzere Zeit Sie die ganze Bereinigung kost
 | TypeScript 0.4.5 bis 0.4.7 | Die Bereinigung kann verloren gehen | Die Bereinigung kann mit etwa 60 Sekunden Verspätung beginnen |
 | TypeScript 0.1.1, 0.2.0 und 0.4.4 | Die Bereinigung kann verloren gehen | Die Bereinigung kann auch dann verloren gehen |
 
-Diese Ergebnisse wurden mit Server 3.74.0 gemessen. PHP 3.64.0, Python
+Diese Ergebnisse wurden mit Server 3.74.0 gemessen. Go v1.21.3, PHP 3.64.0, Python
 2.56.5, Rust 6.9.2 und TypeScript 0.4.8 erledigen die Bereinigung innerhalb von Sekunden. Andere
 Versionen wurden nicht gemessen.
 
@@ -273,25 +273,27 @@ Shield-Guard für die Bereinigungsaufrufe am Leben.
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-Eine [Saga](../features/sagas.md) hält den zweiten Abbruch zurück, während sie
-kompensiert. In einem eigenen `catch`-Block wiederholen Sie den ersten
-Bereinigungsaufruf, wenn er mit einem `CancelledError` fehlschlägt, dessen
-`scopeId` `'root'` ist. Verwenden Sie TypeScript 0.4.8 oder neuer: Mit 0.4.5 bis
-0.4.7 kann ein Lauf, der in einem Bereich abgebrochen wird, hängen bleiben, bis
-seine Bereinigungszeit abgelaufen ist.
+`cancellationShield()` erfordert TypeScript 0.5.0 oder neuer. Mit 0.4.8 oder 0.4.9
+führen Sie die Bereinigung stattdessen mit einer [Saga](../features/sagas.md)
+aus. Mit 0.4.5 bis 0.4.7 kann ein Lauf, der in einem Bereich abgebrochen wird,
+hängen bleiben, bis seine Bereinigungszeit abgelaufen ist.
 
 </TabItem>
 </Tabs>

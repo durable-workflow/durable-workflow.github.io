@@ -1021,8 +1021,11 @@ und ein Child-Workflow innerhalb einer Gruppe kann nicht zu einem Scope gehören
 Siehe [Abbruch im Service-Modus](./cancellation.md).
 
 Wird der Run abgebrochen, während der Workflow in einem Abbruch-Scope wartet,
-startet ein einfacher Aufräumaufruf nach dem Scope nie. Siehe
-[Bereinigung rund um einen Bereich](./cancellation.md#cleanup-around-scope).
+startet ein einfacher Aufräumaufruf nach dem Scope nie.
+`ctx.cancellationShield(body)` hält den Abbruch des Runs zurück, während `body`
+läuft. Verwenden Sie es, um nach einem Scope aufzuräumen. Siehe
+[Bereinigung rund um einen Bereich](./cancellation.md#cleanup-around-scope). Seit dem
+TypeScript-SDK 0.5.1 schützt es auch einen Scope, den Sie darin öffnen.
 
 ## Sagas {#sagas}
 
