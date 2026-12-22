@@ -358,10 +358,14 @@ registra.
 
 Antes de implantar um workflow com escopos de cancelamento, dê a todos os workers
 da fila de tarefas dele a mesma configuração, com o cancelamento cooperativo
-ativado. Se um worker que não consegue executar escopos pegar a tarefa que abre
-um, o workflow pode receber um erro ali, embora nada tenha falhado. Uma saga
-executa então sua compensação, e um tratador de erros segue seu caminho de erro.
-Um Server sem suporte a escopos tem o mesmo efeito.
+ativado. Um worker que não consegue executar escopos faz falhar a tarefa que abre
+um e registra o motivo no log. O Server tenta a tarefa de novo, e a execução
+continua quando um worker que consegue executar escopos a pega.
+
+Isso exige Go v1.22.0, PHP 3.65.2, Python 2.57.0, Rust 6.10.0 ou TypeScript 0.5.2,
+ou versões posteriores. Em versões anteriores de Go, PHP, Python e Rust, o
+workflow recebe um erro ali, embora nada tenha falhado. Uma saga executa então sua
+compensação, e um tratador de erros segue seu caminho de erro.
 
 :::
 
@@ -389,6 +393,16 @@ Um Server sem suporte a escopos tem o mesmo efeito.
   não protegidos. Um escopo protegido não é alcançado nem pelo cancelamento do
   escopo pai nem pelo cancelamento da execução, então seus membros são
   executados até a conclusão.
+- Depois que o cancelamento de um escopo é entregue, nenhum passo novo começa
+  nele. Cada passo seguinte ali recebe imediatamente o mesmo cancelamento. Um
+  passo protegido ainda é executado: ele pertence ao escopo envolvente mais
+  próximo que não esteja cancelado, ou à execução. Por isso, faça a limpeza depois
+  do escopo ou dentro de uma proteção. Isso exige Go v1.22.0, PHP 3.65.2, Python
+  2.57.0, Rust 6.10.0 ou TypeScript 0.5.3, ou versões posteriores. Em versões
+  anteriores de Go, PHP, Python e Rust, um passo assim pode deixar a execução
+  travada.
+- Um laço que ignora o cancelamento e continua iniciando passos no escopo faz sua
+  tarefa de workflow falhar depois de 1.000 deles. O erro informa o escopo.
 - O cancelamento da execução ainda alcança todo escopo não protegido. Depois
   que o cancelamento de uma execução é solicitado, nenhum novo escopo é aberto.
   Escopos pertencem a uma única execução: uma execução continuada começa sem
@@ -414,8 +428,9 @@ Um Server sem suporte a escopos tem o mesmo efeito.
   Rust 6.3.0 e posteriores com `QueryContext::request_scope_cancellation`.
 
 Contra um Server sem a capacidade, abrir um escopo falha com
-`cancellation_scope_execution_not_supported` e nada é registrado. Go, PHP,
-Python e Rust devolvem esse erro ao código do workflow.
+`cancellation_scope_execution_not_supported` e nada é registrado. A tarefa de
+workflow falha com esse erro, e o código do workflow não o recebe. Em versões
+anteriores a Go v1.22.0, PHP 3.65.2, Python 2.57.0 e Rust 6.10.0, ele o recebe.
 
 Cada SDK documenta seus próprios limites. Em Go, os membros de um escopo são
 executados um de cada vez, e `Parallel`, `All` e `Select` são recusados dentro

@@ -1616,8 +1616,7 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   `WithCancellationScope` devolve o motivo
   `cancellation_scope_run_not_active`.
 - Os membros de um escopo são executados um de cada vez. `workflow.Parallel`,
-  `workflow.All` e `workflow.Select` são recusados dentro de um escopo com um
-  `*workflow.CancellationScopeError`. Workflows filhos aceitam qualquer política
+  `workflow.All` e `workflow.Select` são recusados dentro de um escopo. Workflows filhos aceitam qualquer política
   de cancelamento.
 - A partir da versão 1.17.0, uma atividade em um escopo pode usar
   `ActivityCancellationAbandon` quando o Server lista `abandon` em
@@ -1639,11 +1638,20 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   espera que retornou antes mantém seu resultado, e um sinal que chega após o
   cancelamento fica em buffer para o próximo `AwaitSignal` do seu nome. Com um
   Server mais antigo, uma espera que abriria em um escopo é recusada.
+- Depois que o cancelamento do escopo é entregue, nenhum passo novo começa nele. A
+  partir da versão 1.22.0, cada passo seguinte ali devolve imediatamente o mesmo
+  `*workflow.CancellationError`. Faça a limpeza depois do escopo, ou em um escopo
+  com `Shielded` definido.
+- A partir da versão 1.22.0, um passo recusado não é um erro no seu workflow. A
+  tarefa de workflow falha com um `*workflow.CancellationScopeError`, o worker o
+  registra no log e o Server tenta a tarefa de novo. Um worker que consegue
+  executar o passo continua então a execução. Em versões anteriores, o workflow
+  recebia o erro, e uma saga executava sua compensação.
 
 Escopos exigem um Server que anuncie `cancellation_scopes` na versão 1 (Native
 3.58.0 e posteriores) e um worker que tenha negociado o
-cancelamento cooperativo de workflows. Com um Server mais antigo, abrir um
-escopo devolve um `*workflow.CancellationScopeError` com o motivo
+cancelamento cooperativo de workflows. Com um Server mais antigo, a abertura
+de um escopo é recusada com o motivo
 `cancellation_scope_execution_not_supported`. Históricos de escopos
 registrados são reproduzidos com `worker.ReplayExport`. `workflowtest` v1.6.0 e
 posteriores executam o Native 3.58.0, então executam escopos. Consulte

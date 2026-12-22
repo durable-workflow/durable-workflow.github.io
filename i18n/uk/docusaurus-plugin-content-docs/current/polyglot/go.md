@@ -1595,8 +1595,7 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   відкриваються, а `WithCancellationScope` повертає причину
   `cancellation_scope_run_not_active`.
 - Учасники області виконуються по одному. `workflow.Parallel`, `workflow.All`
-  і `workflow.Select` відхиляються всередині області з
-  `*workflow.CancellationScopeError`. Дочірні workflows приймають будь-яку
+  і `workflow.Select` відхиляються всередині області. Дочірні workflows приймають будь-яку
   політику скасування.
 - Починаючи з версії 1.17.0, activity в області може використовувати
   `ActivityCancellationAbandon`, коли Server перелічує `abandon` у
@@ -1617,12 +1616,20 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   завершилося раніше, зберігає свій результат, а signal, що надходить після
   скасування, буферизується для наступного `AwaitSignal` з його іменем. Зі
   старішим Server очікування, що відкрилося б в області, відхиляється.
+- Після доставки скасування області в ній не починається жоден новий крок.
+  Починаючи з версії 1.22.0, кожен наступний крок у ній одразу повертає ту саму
+  `*workflow.CancellationError`. Виконуйте очищення після області або в області,
+  де задано `Shielded`.
+- Починаючи з версії 1.22.0, відхилений крок не є помилкою у вашому workflow.
+  Завдання workflow завершується помилкою `*workflow.CancellationScopeError`,
+  worker записує її в журнал, а Server повторює завдання. Потім worker, який може
+  виконати цей крок, продовжує run. У попередніх версіях workflow отримував
+  помилку, і saga виконувала свою компенсацію.
 
 Області потребують Server, що оголошує `cancellation_scopes` версії 1
 (Native 3.58.0 і новіші), і worker, що узгодив кооперативне скасування
-workflow. Зі старішим Server відкриття області повертає
-`*workflow.CancellationScopeError` із причиною
-`cancellation_scope_execution_not_supported`. Записані історії з областями
+workflow. Зі старішим Server відкриття області відхиляється з
+причиною `cancellation_scope_execution_not_supported`. Записані історії з областями
 відтворюються через `worker.ReplayExport`. `workflowtest` v1.6.0 і
 новіші запускають Native 3.58.0, тож виконують області. Поведінку, спільну для всіх SDK, описано в розділі
 [області скасування](/docs/polyglot/cancellation#cancellation-scopes).

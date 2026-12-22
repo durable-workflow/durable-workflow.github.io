@@ -1633,8 +1633,7 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   ningún ámbito nuevo, y `WithCancellationScope` devuelve el motivo
   `cancellation_scope_run_not_active`.
 - Los miembros de un ámbito se ejecutan de uno en uno. `workflow.Parallel`,
-  `workflow.All` y `workflow.Select` se rechazan dentro de un ámbito con un
-  `*workflow.CancellationScopeError`. Los workflows hijos admiten cualquier
+  `workflow.All` y `workflow.Select` se rechazan dentro de un ámbito. Los workflows hijos admiten cualquier
   política de cancelación.
 - Desde la versión 1.17.0, una actividad en un ámbito puede usar
   `ActivityCancellationAbandon` cuando el Server lista `abandon` en
@@ -1657,11 +1656,20 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   después de la cancelación se guarda en búfer para el siguiente `AwaitSignal`
   con su nombre. Con un Server anterior, se rechaza una espera que se abriría en
   un ámbito.
+- Una vez entregada la cancelación del ámbito, no empieza ningún paso nuevo en él.
+  Desde la versión 1.22.0, cada paso posterior dentro del ámbito devuelve de
+  inmediato el mismo `*workflow.CancellationError`. Haz la limpieza después del
+  ámbito, o en un ámbito con `Shielded` activado.
+- Desde la versión 1.22.0, un paso rechazado no es un error en tu workflow. La
+  tarea de workflow falla con un `*workflow.CancellationScopeError`, el worker lo
+  registra en su log y el Server reintenta la tarea. Un worker que puede ejecutar
+  el paso continúa entonces la ejecución. En versiones anteriores, el workflow
+  recibía el error, y una saga ejecutaba su compensación.
 
 Los ámbitos necesitan un Server que anuncie `cancellation_scopes` en la
 versión 1 (Native 3.58.0 y posteriores) y un worker que haya
 negociado la cancelación cooperativa de workflows. Con un Server anterior,
-abrir un ámbito devuelve un `*workflow.CancellationScopeError` con el motivo
+se rechaza abrir un ámbito, con el motivo
 `cancellation_scope_execution_not_supported`. Los historiales registrados con
 ámbitos se reproducen con `worker.ReplayExport`. `workflowtest` v1.6.0 y
 posteriores ejecutan Native 3.58.0, así que ejecutan ámbitos. Consulta
