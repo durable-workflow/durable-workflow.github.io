@@ -89,10 +89,8 @@ dw --version
 ```
 
 Installer записує `dw.exe` до `%USERPROFILE%\.durable-workflow\bin`
-і додає цей каталог до `PATH` користувача.
-
-Щоб залишити користувацький `PATH` без змін, наприклад для тимчасового
-встановлення в CI, спершу задайте
+і додає цей каталог до `PATH` користувача. Щоб залишити користувацький `PATH`
+без змін, наприклад для тимчасового встановлення в CI, спершу задайте
 `$env:DURABLE_WORKFLOW_INSTALL_NO_PATH_UPDATE = '1'`.
 
 </details>
@@ -231,13 +229,18 @@ dw workflow:start \
   --type=quickstart.order \
   --workflow-id=quickstart-order-001 \
   --task-queue=quickstart \
-  --input='{"order_id":"order-001","total":42.50}' \
+  --input='[{"order_id":"order-001","total":42.50}]' \
   --json
 
 dw workflow:describe quickstart-order-001 --output=json
 dw workflow:history quickstart-order-001 <run-id-from-start-or-describe>
 dw task-queue:describe quickstart
 ```
+
+Worker тут не працює. Напишіть його за допомогою SDK, як у
+[швидкому старті](/docs/quickstart/), або дайте команді
+[`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) створити worker на Bash
+чи Python, якому SDK не потрібен.
 
 Run тепер є durable-станом Server. Поки worker типу `quickstart.order`
 не опитує чергу `quickstart`, `dw task-queue:describe quickstart`
@@ -256,6 +259,9 @@ dw server:health          # Check server health
 dw server:info            # Show server version, protocols, and worker fleet
 ```
 
+`dw server:info` відтворює `GET /api/cluster/info`. Використовуйте
+`--output=json`, коли автоматизації потрібні необроблені поля.
+
 ### Workflows {#workflows}
 
 ```bash
@@ -270,11 +276,16 @@ dw workflow:terminate <workflow-id>                        # Force terminate
 dw workflow:history <workflow-id> <run-id>                 # Show run history
 ```
 
-Кожна команда з payload ініціатора використовує однакову форму:
-`--input` для inline-значень, `--input-file` для шляху файлу
-чи `-` для stdin, `--input-encoding=json|raw|base64` для кодування.
-Стандартно JSON. Raw та base64 input передаються як один
-позиційний аргумент workflow.
+`--input` — це JSON-список аргументів, навіть якщо аргумент лише один:
+`--input='[{"order_id":"order-1"}]'`. Починаючи з CLI 2.40.0, дужки можна не
+писати, якщо єдиний аргумент є об'єктом. `--input-file` читає те саме з файлу
+або, з `-`, зі stdin. `--input-encoding=raw` і `base64` передають текст як
+один аргумент.
+
+Зараз Server змінює деякі значення у вводі JSON: прибирає пробіли й переноси
+рядків на початку та в кінці рядкового значення, а порожній рядок перетворює на
+`null` і порожній об'єкт — на порожній список. Надсилайте такі значення через
+[SDK](/docs/quickstart/): його це не стосується.
 
 Використовуйте `dw workflow:update-outcome`, щоб пізніше прочитати прийнятий
 update без повторного надсилання. Очікування відрізняється від завершення з
@@ -333,16 +344,13 @@ dw task-queue:list                # List active task queues
 dw task-queue:describe <queue>    # Describe a task queue
 ```
 
-`dw task-queue:list` є стислим оглядом fleet.
-Він показує admission status columns для workflow, activity та query tasks.
-`dw task-queue:describe` розгортає той самий payload Server з pollers,
-поточними leases, dispatch capacity черги, namespace та downstream budget groups,
-залишковою capacity, джерелом budget і pending capacity query tasks.
+`dw task-queue:list` є стислим оглядом fleet. Він показує стовпці зі станом
+приймання для workflow, activity та query tasks. `dw task-queue:describe`
+також показує workers, які опитують чергу, поточні leases та очікувані query.
 
-Для scripts `dw task-queue:describe --json` надає локальні backlog,
-lease, poller та admission state черги. Використовуйте його,
-щоб розрізняти відсутність workers, admission throttling
-і одну чергу з наростанням backlog:
+Для scripts `dw task-queue:describe --json` надає локальні для черги backlog,
+leases, pollers і стан приймання. Так видно, чи бракує workers, чи
+backlog наростає в одній черзі:
 
 ```bash
 dw task-queue:describe orders --json | jq '.stats | {
@@ -366,24 +374,6 @@ dw system:operator-metrics --json | jq '.operator_metrics.backlog | {
 
 Операторський контракт налаштування цих полів описано в
 [прийманні task queue](/docs/polyglot/task-queue-admission).
-
-Для контракту маршрутизації matching вузла, який ви запитали,
-прочитайте блок `matching_role` того самого payload:
-
-```bash
-dw system:operator-metrics --json | jq '.operator_metrics.matching_role | {
-  queue_wake_enabled,
-  shape,
-  task_dispatch_mode,
-  partition_primitives,
-  backpressure_model
-}'
-```
-
-`partition_primitives` закріплює осі маршрутизації
-(`connection`, `queue`, `compatibility`, `namespace`), а
-`backpressure_model` визначає використання рушієм зайнятих leases
-або іншої межі приймання роботи. Поточний v2 повідомляє `lease_ownership`.
 
 ### Простори імен {#namespaces}
 

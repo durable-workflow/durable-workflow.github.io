@@ -16,14 +16,11 @@ keywords:
 
 # Інтерфейс зовнішнього виконання {#external-execution-surface}
 
-Durable Workflow визначає зовнішнє виконання публічним контрактом
-продукту. PHP Server 2.x публікував його машиночитаний загальний опис
-через `GET /api/cluster/info` у
-`worker_protocol.external_execution_surface_contract`.
+Durable Workflow визначає зовнішнє виконання публічним контрактом продукту, а
+не домовленостями про shell чи одним транспортом worker.
 
-Контракт називається `activity_grade_external_execution`. Він призначений
-для стійкої обмеженої роботи, яка може виконуватися поза повним runtime
-workflow:
+Воно призначене для стійкої обмеженої роботи, яка може виконуватися поза
+повним runtime workflow:
 
 - activity обслуговування оператора;
 - автоматизація платформи;
@@ -35,6 +32,11 @@ workflow:
 Основний напрям — автоматизація операцій, платформи та інтеграцій.
 AI-агенти й скрипти є важливими споживачами стабільних інтерфейсів,
 але не змінюють межі runtime.
+
+Виконуйте таку роботу звичайним activity worker на SDK для Go, PHP, Python, Rust
+або TypeScript. Починаючи з випуску 3.68.0, Server також може надсилати
+сервісні виклики на ваш власний HTTPS endpoint через
+[invocable carriers](./invocable-carrier.md#service-call-invocable-carriers).
 
 ## Межа {#boundary}
 
@@ -112,6 +114,4 @@ dw bridge:webhook stripe \
 
 Відповідь JSON відповідає контракту результатів адаптера мосту, включно з
 `outcome`, `reason`, `control_plane_outcome`, `idempotency_key` і прихованим
-від чутливих даних описом `target`. PHP Server 2.x також публікував цей контракт
-через `/api/cluster/info`; нативний Server повертає ті самі поля, не публікуючи
-контракту.
+від чутливих даних описом `target`.

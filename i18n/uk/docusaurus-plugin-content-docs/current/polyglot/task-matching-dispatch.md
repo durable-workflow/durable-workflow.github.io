@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: Зіставлення й диспетчеризація завдань
-description: Як Durable Workflow перетворює готові стійкі завдання на призначення worker, від пробудження long-poll до окремої ролі matching.
+description: Як Durable Workflow через long-poll перетворює готові стійкі завдання на призначення worker.
 tags:
   - worker-protocol
   - task-queues
@@ -12,16 +12,13 @@ keywords:
   - диспетчеризація завдань
   - роль matching
   - виявлення готових завдань
-  - пробудження черги
 ---
 
 # Зіставлення й диспетчеризація завдань {#task-matching-and-dispatch}
 
-Використовуйте цей посібник, щоб зрозуміти, як Durable Workflow
-знаходить готову роботу, призначає сумісним worker і масштабує цей
-шлях поза опитуванням усього кожним вузлом. Це контракт опитування
-завдань workflow та activity, пробудження черг і окремого розгортання
-ролі matching.
+Використовуйте цей посібник, щоб зрозуміти, як Durable Workflow знаходить
+готову роботу й призначає її сумісним worker. Це контракт опитування завдань
+workflow та activity.
 
 Durable Workflow розділяє дві відповідальності:
 
@@ -49,11 +46,13 @@ replay workflow і виконання завдань залишаються ок
 
 ## Matching HTTP усередині Server {#in-server-http-matching}
 
-У розгортанні окремого Server зовнішні worker звертаються до того
-самого контракту matching через протокол worker:
+Worker звертаються до контракту matching через протокол worker:
 
 - `POST /api/worker/workflow-tasks/poll`
 - `POST /api/worker/activity-tasks/poll`
+
+Кожен вузол Server виконує matching сам. Окремого процесу matching запускати не
+потрібно.
 
 ## Виявлення готових завдань {#ready-task-discovery}
 
@@ -127,7 +126,7 @@ curl -fsS "$DW_SERVER_URL/api/workflows/$WORKFLOW_ID/runs/$RUN_ID/debug" \
   -H "X-Namespace: $DW_NAMESPACE"
 ```
 
-Якщо приймання на сервері доступне й не обмежене, видимість черги повідомляє `admission.activity_tasks.status: no_active_workers`, коли в цій черзі не зареєстровано активного, не застарілого worker. Відповідь налагодження запуску містить `pending_activities[].queue`, `activity_task_queues` та висновки на кшталт `pending_activity_queue_without_active_pollers`. Якщо worker є, але вони не оголошують потрібний тип activity, шукайте `pending_activity_type_unsupported`. Сама реєстрація не доводить, що worker просуває роботу.
+Видимість черги повідомляє `admission.activity_tasks.status: no_active_workers`, коли в цій черзі не зареєстровано активного, не застарілого worker. Відповідь налагодження запуску містить `pending_activities[].queue`, `activity_task_queues` та висновки на кшталт `pending_activity_queue_without_active_pollers`. Якщо worker є, але вони не оголошують потрібний тип activity, шукайте `pending_activity_type_unsupported`. Сама реєстрація не доводить, що worker просуває роботу.
 
 Відповідь налагодження — обмежений знімок запуску, а не повна інвентаризація черги. Вона містить щонайбільше 25 activity в очікуванні. Лічильники черги та порожні знімки не доводять, що паралельна чи майбутня робота більше не залежить від старого пулу.
 
@@ -139,12 +138,10 @@ curl -fsS "$DW_SERVER_URL/api/workflows/$WORKFLOW_ID/runs/$RUN_ID/debug" \
 
 Використовуйте ці інтерфейси разом:
 
-- видимість черг завдань для глибини готової роботи, активних слотів
-  і throttling;
+- видимість черг завдань для глибини готової роботи й активних слотів
 - видимість набору worker для активних і застарілих poller кожної черги;
 - `dw system:operator-metrics --json` або `/api/system/operator-metrics`
-  для того самого локального контракту `matching_role` поруч із живими
-  лічильниками backlog, відновлення, worker і здоров’я процесу відповіді;
+  для живих лічильників backlog, відновлення, worker і здоров’я
 - здоров’я та діагностику Waterline для нездорових завдань, застарілих
   оренд і прогалин сумісних worker;
 - перевірки поступового оновлення під час вікна співіснування,
@@ -159,9 +156,9 @@ worker, шлях matching не просуває роботу достатньо 
 
 - [Протокол worker](/docs/polyglot/worker-protocol) для poll, heartbeat,
   complete і fail.
-- [Допуск черги завдань](/docs/polyglot/task-queue-admission) для бюджетів
-  слотів, оренд і диспетчеризації поверх matching.
+- [Допуск черги завдань](/docs/polyglot/task-queue-admission) для слотів worker
+  і обмежень poll поверх matching
 - [Поступові оновлення](/docs/rolling-upgrades) для процесу оновлення,
   де одночасно діють matching і сумісність.
 - [Довідник конфігурації Server](/docs/polyglot/server-config-reference)
-  для `DW_V2_MATCHING_ROLE_QUEUE_WAKE`, часу poll і сигналів пробудження.
+  для часу poll

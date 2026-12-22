@@ -32,6 +32,12 @@ Go, PHP, Python і Rust.
 - [Довідник API](https://typescript.durable-workflow.com/), згенерований для
   кожної точки входу
 
+Уперше працюєте з Durable Workflow? Спершу пройдіть
+[швидкий старт](/docs/quickstart/#choose-one-language). За кілька хвилин ви
+запустите Server і повну програму на TypeScript. Далі
+[ваш другий workflow](/docs/second-workflow/) додає повторні спроби, signal,
+перезапуск worker і зміну коду.
+
 ## Спробуйте Sample App {#try-the-sample-app}
 
 Застосунок [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) у Sample App — це
@@ -97,6 +103,10 @@ npm install --save-dev typescript @types/node
   }
 }
 ```
+
+Якщо ваш проєкт має збирання, яке створює JavaScript, замініть `noEmit` на
+`outDir`, а `allowImportingTsExtensions` — на
+`"rewriteRelativeImportExtensions": true`.
 
 Кожна частина SDK має власну точку входу:
 
@@ -532,7 +542,6 @@ workflow. `describeNamespace(name)` читає один namespace.
 вичерпав тайм-аут.
 
 ```ts title="timeout-cleanup.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const releaseHold = defineActivity<[orderId: string], void>('orders.release-hold');
@@ -548,6 +557,13 @@ export const awaitPayment = defineWorkflow('orders.await-payment', async (ctx, o
     throw error;
   }
 });
+```
+
+Клієнт задає тайм-аут і запас часу на очищення під час старту run:
+
+```ts title="start-with-timeout.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { awaitPayment } from './timeout-cleanup.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 await client.start(awaitPayment, {
@@ -575,7 +591,6 @@ await client.start(awaitPayment, {
 визначеного з `revision`:
 
 ```ts title="redrive.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const charge = defineActivity<[orderId: string], string>('orders.charge');
@@ -585,6 +600,12 @@ export const checkout = defineWorkflow(
   async (ctx, orderId: string) => ctx.activity(charge, orderId),
   { revision: 'v2' },
 );
+```
+
+Redrive або repair запускає окрема програма:
+
+```ts title="redrive-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 
@@ -621,7 +642,6 @@ signal через `ctx.waitForSignal()` або обробляє кожен че�
 `ctx.setSignalHandler()`. Server відхиляє signal, якого worker не оголосив.
 
 ```ts title="signals.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const approve = defineSignal<[approver: string]>('orders.approve');
@@ -640,6 +660,13 @@ export const review = defineWorkflow(
   },
   { signals: [approve, addNote] },
 );
+```
+
+Зареєструйте `review` у worker. Клієнт — це окрема програма:
+
+```ts title="send-signals.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addNote, approve, review } from './signals.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(review, { workflowId: 'review-42', taskQueue: 'orders', args: ['order-42'] });
@@ -717,7 +744,6 @@ signal, дає результат (`delivered: false` з `outcome` і `reason`),
 `.receiveOne()`.
 
 ```ts title="message-streams.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const assistant = defineWorkflow('support.assistant', async (ctx, ticketId: string) => {
@@ -731,6 +757,12 @@ export const assistant = defineWorkflow('support.assistant', async (ctx, ticketI
   }
   return { ticketId, transcript };
 });
+```
+
+Клієнт додає повідомлення зі своєї окремої програми:
+
+```ts title="append-message.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const receipt = await client.handle('ticket-9').appendMessage('chat-turns', 'turn-1', { text: 'Where is my order?' });
@@ -755,7 +787,6 @@ replay, заміну worker і continue-as-new. Його очікують окр
 повинен змінювати стан.
 
 ```ts title="queries.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineQuery, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineSignal<[sku: string]>('cart.add-item');
@@ -775,6 +806,13 @@ export const cart = defineWorkflow(
   },
   { signals: [addItem, checkout], queries: [itemCount] },
 );
+```
+
+Клієнт надсилає queries зі своєї окремої програми:
+
+```ts title="query-cart.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { itemCount } from './queries.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = client.handle<string[]>('cart-7');
@@ -791,7 +829,6 @@ Update змінює стан workflow і повертає результат в�
 викликайте через `handle.update(reference, args)`.
 
 ```ts title="updates.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineUpdate, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineUpdate<[sku: string, quantity: number], number>('orders.add-item');
@@ -823,6 +860,13 @@ export const order = defineWorkflow(
   },
   { updates: [addItem, close], updateValidators: [addItem] },
 );
+```
+
+Клієнт надсилає updates зі своєї окремої програми:
+
+```ts title="update-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addItem, close, order } from './updates.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(order, { workflowId: 'order-44', taskQueue: 'orders', args: ['order-44'] });
@@ -1225,8 +1269,9 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 
 Workflow, що викидає виняток, завершує свій run збоєм. Форма, якої протокол не
 може виразити, як-от незгруповане паралельне очікування, натомість завершує
-збоєм workflow task із типізованою відмовою; run залишається відкритим, і
-виправлене розгортання відновлює його.
+збоєм workflow task із типізованою відмовою. Run залишається відкритим.
+Розгорніть виправлений код, а потім
+[відновіть run](../features/versioning.md#blocked-run).
 
 ## Тести replay {#replay}
 

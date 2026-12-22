@@ -1,12 +1,13 @@
 ---
 title: "Перехід між середовищами виконання"
+description: "Завершення наявних запусків і перенесення нових стартів між самостійно розгорнутими Server."
 tags:
   - migration
   - operations
   - polyglot
 ---
 
-# Перехід між середовищами виконання
+# Перехід між середовищами виконання {#moving-between-runtimes}
 
 Спрямовуйте нові старти до цільового середовища, поки наявні запуски завершуються у вихідному. Ця процедура стосується незалежних середовищ service mode. Експорт історії зберігає докази, але не переносить активний запуск із Server. Підтримуваний [імпорт embedded v2](./embedded-to-server.md#phase-e-import-eligible-embedded-v2-runs) приймає лише придатні embedded-джерела.
 
@@ -15,6 +16,75 @@ tags:
 | Перехід | Підготовка цілі |
 | --- | --- |
 | Власний Server до іншого власного Server | Розгорніть ціль із власною авторитетною базою даних, сховищем payload і обліковими даними. Дотримуйтеся [посібника з розгортання](../deployment.md). |
+| PHP Server 2.x до поточного Server | [Перехід із PHP Server 2.x](#php-server-2). |
+
+## Перехід із PHP Server 2.x {#php-server-2}
+
+Останній випуск PHP Server 2.x — 2.11.8, і виправлень безпеки він більше не
+отримує. Його образ містить версію Laravel з відомими вразливостями. Доки ви не
+перейшли, блокуйте перед ним усі запити до `/storage/*` і прочитайте
+[повідомлення про безпеку](https://github.com/durable-workflow/server/blob/3f21b754418ffea5e786f2bd48481a35c92ab1a2/docs/security/retired-php-server-2026-11-13.md).
+
+Є два шляхи:
+
+- **Дати йому допрацювати.** Запустіть поруч поточний Server, спрямовуйте нові
+  workflow туди й зупиніть старий, коли завершиться його останній запуск. Решта
+  цієї сторінки описує саме цей шлях.
+- **Перейняти його базу даних.** `upgrade-takeover` перетворює базу PHP Server
+  2.11.8 на базу для поточного Server. Це працює з SQLite, MySQL 8.0 і
+  PostgreSQL 17. Спершу зупиніть усі процеси PHP і зробіть резервну копію, бо
+  повернутися можна лише відновленням із неї. Відрепетируйте перехід на копії.
+  Команди й перелік того, що буде відхилено, наведено в
+  [посібнику з переходу](%%artifact.serverTakeoverRunbookUrl%%).
+
+У поточному Server немає Redis, queue worker, планувальника чи команди
+bootstrap, і він не приймає підписів HMAC. Натомість видайте клієнтам і воркерам
+[токен](./server.md#authentication).
+
+### Налаштування Server 2.x, через які старт не відбудеться {#settings-that-stop-the-start}
+
+Приберіть ці налаштування із середовища перед запуском поточного Server. Якщо
+одне з них має нетипове значення, Server відмовляється запускатися й називає
+його. Допустимі значення наведено в
+[довіднику Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#settings-native-refuses).
+
+| Область | Налаштування |
+| --- | --- |
+| Ролі процесів | `DW_MODE`, `DW_SERVER_PROCESS_CLASS`, `DW_SERVER_TOPOLOGY_SHAPE`, `DW_TASK_DISPATCH_MODE`, `DW_V2_MULTI_NODE` |
+| Автентифікація | `DW_AUTH_DRIVER=signature`, `DW_AUTH_PROVIDER`, `DW_PRINCIPAL_TOKENS`, `DW_AUTH_BACKWARD_COMPATIBLE=false`, `DW_TRUST_FORWARDED_ATTRIBUTION_HEADERS` |
+| Простори імен і протокол | `DW_DEFAULT_NAMESPACE`, `DW_WORKER_PROTOCOL_VERSION` |
+| Зіставлення обробників activity | `DW_EXTERNAL_EXECUTOR_CONFIG_PATH`, `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` |
+| Обмеження завдань | `DW_WORKFLOW_TASK_MAX_*`, `DW_ACTIVITY_TASK_MAX_*`, `DW_TASK_QUEUE_ADMISSION_OVERRIDES`, `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` |
+| Обмеження просторів імен | `DW_NAMESPACE_MAX_*`, `DW_NAMESPACE_HARD_MAX_*`, `DW_NAMESPACE_ADMISSION_OVERRIDES`, `DW_NAMESPACE_DURABLE_*` |
+| Обмеження сервісів | `DW_SERVICE_BOUNDARY_*`, `DW_MAX_NEXUS_OPERATIONS_PER_CALLER`, `DW_MAX_OPERATION_NAME_LENGTH` |
+| Сховище | `DW_EXTERNAL_PAYLOAD_S3_BUCKET`, `DW_STORAGE_CONNECTION`, `DW_SERIALIZER`, `DW_V2_LEGACY_SCHEDULE_STORAGE_TIMEZONE`, `DW_WORKFLOW_MEMO_MIGRATION_RECOVERY` |
+| Сумісність воркерів | `DW_V2_NAMESPACE`, `DW_V2_CURRENT_COMPATIBILITY`, `DW_V2_SUPPORTED_COMPATIBILITIES`, `DW_V2_COMPATIBILITY_*`, `DW_V2_PIN_TO_RECORDED_FINGERPRINT`, `DW_V2_FLEET_VALIDATION_MODE` |
+| Рушій і метрики | `DW_V1_ENABLED`, `DW_V2_LIMIT_COMMAND_BATCH_SIZE`, `DW_V2_TASK_REPAIR_REDISPATCH_AFTER_SECONDS`, `DW_V2_TASK_REPAIR_SCAN_LIMIT`, `DW_V2_TASK_REPAIR_FAILURE_BACKOFF_MAX_SECONDS`, `DW_METRICS_PROMETHEUS_*`, `DW_METRICS_WORKFLOW_TASK_FAILURE_TYPE_LIMIT`, `DW_EXPOSE_PACKAGE_PROVENANCE` |
+
+### Перенесення зіставлення з PHP Server 2.x {#moving-a-php-server-2x-mapping}
+
+Приберіть `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` і
+`DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` перед запуском нативного Server. Щоб
+зберегти HTTPS endpoint, перенесіть його в carrier для сервісних викликів:
+
+- Скопіюйте carrier до файлу carriers. Поля carriers і `auth_refs` називаються
+  так само, як у `durable-workflow.external-executor.config`. Додайте
+  `namespaces` і задайте `auth_ref` на самому carrier, бо у файлі carriers
+  немає `defaults`, `mappings` чи накладок.
+- Використовуйте посилання автентифікації `env`, `token_file` або `hmac_sha256`.
+  Нативний Server відхиляє `profile`, `mtls` і `signed_headers`.
+- Опублікуйте сервісну операцію для кожного колишнього зіставлення. Перенесіть
+  `handler` зіставлення в `handler_binding` операції та викликайте операцію з
+  workflow замість планування activity.
+
+Endpoint і далі отримує оболонку `external-task-input` та повертає оболонку
+`external-task-result`.
+
+### Перенесення випуску Helm {#moving-a-helm-release}
+
+Чарт 5.12.0 — останній, який може запускати PHP Server 2.x з `runtime: php`.
+Спершу переведіть випуск на поточний Server у межах чарту 5.x, а потім
+оновіться до чарту 6.
 
 ## Підготуйте обидва середовища {#prepare}
 
@@ -32,7 +102,7 @@ tags:
 
 Експортуйте потрібну історію, зокрема кожен необхідний запуск продовження, початкові байти payload і кодеки. Перевірте повноту та цілісність сумісним споживачем і збережіть точну ідентичність виробника. [Посібник з експорту історії та replay](../testing.md#service-sdk-replay) пояснює окремі перевірки. Аудитні експорти не роблять запуски із Server придатними для імпорту активного стану.
 
-Перевіряйте виробника, який фактично надає експорт. Стежте за окремою [кваліфікацією HTTP-виробника й образу Server](https://github.com/durable-workflow/server/issues/692). Старі пакети з втратою даних залишаються недійсними. Не змінюйте числа чи контрольні суми для примусового прийняття та не знищуйте авторитетне джерело, поки потрібні докази недоступні або неперевірені.
+Експортуйте з тієї системи, яка виконувала workflow. Якщо перевірка відхиляє експорт, не змінюйте числа чи контрольні суми для примусового прийняття та не знищуйте авторитетне джерело, поки потрібні докази недоступні або неперевірені.
 
 ## Виводьте джерело з експлуатації останнім {#retire-source}
 

@@ -21,7 +21,7 @@ keywords:
 Для виконання роботи потрібно узгодити три окремі контракти Server:
 
 - запит визначає namespace через `X-Namespace`, `?namespace=` або
-  стандартний namespace Server
+  використовує namespace `default`
 - облікові дані мають роль, потрібну для цієї групи маршрутів
 - workers реєструють ті самі namespace, task queue, runtime, ключі типів
   та місткість, які використовують запуск workflow і polling tasks
@@ -38,7 +38,7 @@ workflow, tasks чи назв для відображення.
 | Список та опис namespaces | `operator` або `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ціль маршруту або контекст запиту |
 | Створення, зміна, видалення та політика зберігання namespace | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ціль маршруту або тіло запиту |
 | Огляд workflows, schedules, task queues, bridge adapters та workers | `operator` або `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, потім стандартний namespace |
-| Стан системи, метрики, проходи обслуговування та тести сховища | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, потім стандартний namespace |
+| Стан системи, метрики, проходи обслуговування та тести сховища | читання: `viewer`, `operator` або `admin`. Проходи й тести: `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, потім стандартний namespace |
 | Реєстрація worker, polling, heartbeats і завершення tasks | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=`, потім стандартний namespace |
 
 На маршрутах із перевіркою ролі Server перевіряє роль перед існуванням
@@ -58,10 +58,11 @@ DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
 
-Якщо розгортання використовує один спільний `DW_AUTH_TOKEN`, цей токен
-фактично має дозволи на всі маршрути. Для production віддавайте перевагу
-токенам з окремими ролями, щоб процес worker не міг змінювати namespaces
-чи запускати системне обслуговування.
+Server не запускається без `DW_AUTH_TOKEN`. Якщо це єдиний токен, він має
+дозволи на всі маршрути. Якщо ви задаєте ще й токен ролі, він діє як токен
+адміністратора й не може отримувати роботу через polling. Для production
+використовуйте токени з окремими ролями, щоб процес worker не міг змінювати
+namespaces чи запускати системне обслуговування.
 
 ### Token відхилено через пробільні символи {#token-whitespace}
 
@@ -92,9 +93,9 @@ printf '%s' "$DW_WORKER_TOKEN" | kubectl create secret generic durable-workflow-
 та правила namespace. Маршрути signal для workflow потребують облікових даних
 із роллю `operator` або `admin`. Ці дозволи на маршрути не реалізують policy
 погодження замовлення у вашому застосунку. Перевіряйте це бізнес-рішення в
-довіреному шлюзі застосунку до передавання signal або в підтримуваному
-власному auth provider. Зберігайте привілейовані облікові дані Server у цій
-довіреній межі, якщо кінцеві користувачі не мають надсилати signal напряму.
+довіреному шлюзі застосунку до передавання signal. Зберігайте привілейовані
+облікові дані Server у цій довіреній межі, якщо кінцеві користувачі не мають
+надсилати signal напряму.
 
 Server визначає `principal` команди з автентифікованих облікових даних.
 Аргумент signal на кшталт `approvedBy` залишається даними застосунку, навіть
@@ -109,7 +110,16 @@ Server визначає `principal` команди з автентифікова
 у workflow. Відсутність метаданих principal не підтверджує конкретного
 відправника.
 
+Використовуйте облікові дані runtime, коли журналам аудиту потрібні сталі
+ідентифікатори виконавців: кожні такі облікові дані мають власний `subject`.
+Увімкніть їх через `DW_RUNTIME_CREDENTIALS_ENABLED=true` і створюйте запитом
+`POST /api/runtime-credentials`. Спільний токен ролі не ідентифікує окремого
+користувача застосунку.
+
 ## Контракт namespace {#namespace-contract}
+
+Server створює namespace `default` і використовує його для кожного запиту, у
+якому namespace не вказано.
 
 Створюйте namespace кожного tenant або середовища перед підключенням
 до нього клієнтів чи workers:

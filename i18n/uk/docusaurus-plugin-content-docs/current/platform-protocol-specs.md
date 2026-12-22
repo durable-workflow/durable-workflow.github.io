@@ -54,9 +54,6 @@ AsyncAPI або JSON Schema.
 - цей посібник для пояснень читачам.
 
 URL-адреса JSON є джерелом істини каталогу для машинного використання.
-PHP Server 2.x також повторно публікував каталог як platform_protocol_specs у
-GET /api/cluster/info. Нативний Server цього не робить, тому клієнти читають
-URL-адресу JSON.
 
 <WorkerProtocolAuthorityRoles />
 
@@ -103,9 +100,9 @@ durable-workflow.v2.local-activity-runtime.
 
 ### Примітки конверта cluster-info {#cluster-info-envelope-notes}
 
-Ця схема охоплює GET /api/cluster/info нативного Server: ідентичність і збірку
+Ця схема охоплює GET /api/cluster/info: ідентичність і збірку
 сервера, прапорці можливостей, ліміти, політику зберігання запитаного простору
-імен, шляхи виявлення, члени, які нативний Server пропускає
+імен, шляхи виявлення, члени, які Server пропускає
 (native_unqualified), і вкладені маніфести протоколів, які він публікує. Її
 стабільний ідентифікатор — durable-workflow.v2.cluster-info-envelope.
 

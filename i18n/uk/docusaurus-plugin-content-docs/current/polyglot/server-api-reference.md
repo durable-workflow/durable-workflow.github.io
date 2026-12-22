@@ -85,7 +85,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
 ### Системне здоров'я namespace {#namespace-scoped-system-health}
 
 `GET /api/system/health` є автентифікованою поверхнею безпечності розгортання
-й координації одного namespace. Вимагає admin і
+й координації одного namespace. Вимагає токена viewer, operator або admin і
 `X-Durable-Workflow-Control-Plane-Version: 2`, визначає namespace за
 звичайними правилами запиту control-plane й повертає точний оцінений
 namespace та поточний знімок `health`:
@@ -189,6 +189,18 @@ Server також надає кооперативні маршрути `request-
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/repair` | Виправити лише поточне вибране виконання. |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | Запустити redrive для вибраного невдалого запуску: стартує наступник, який повторно використовує завершені кроки. Запуск, для якого вже зроблено redrive, повертає наявного наступника, а `request_id`, уже використаний для іншого redrive, відхиляється. Відмова повертає `reason`. Див. [Redrive невдалого запуску](../failures-and-recovery.md#redrive). |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | Архівувати лише поточне й закрите вибране виконання. |
+
+### Ввід JSON {#json-input}
+
+`input` у запитах start, signal, query, update і schedule — це список аргументів,
+наприклад `"input": [{"order_id": "order-1"}]`. Загортайте об'єкт у список: з
+об'єкта без дужок Server бере лише значення.
+
+Зараз Server змінює деякі значення у звичайному вводі JSON і в значеннях memo.
+Він прибирає пробіли й переноси рядків на початку та в кінці рядкового значення,
+а порожній рядок перетворює на `null` і порожній об'єкт — на порожній список.
+Payload у форматі Avro (`{"codec": "avro", "blob": "…"}`) надходить без змін.
+Саме його надсилають SDK.
 
 ### Тіла запитів signal, query і update {#command-request-bodies}
 
@@ -531,8 +543,8 @@ Server керує зберіганням. Клієнтського маршру�
 ## Адміністративні API каталогу сервісів {#service-catalog-admin-apis}
 
 Маршрути каталогу сервісів є автентифікованими admin маршрутами control-plane.
-Вони використовують ті самі визначення namespace, перевірку ролі топології й
-вимогу `X-Durable-Workflow-Control-Plane-Version: 2`.
+Вони використовують ті самі визначення namespace й вимогу
+`X-Durable-Workflow-Control-Plane-Version: 2`, що й решта control plane.
 
 Реєструйте метадані endpoint, сервісів і операцій у namespace для каталогу
 викликів між namespace. Ввід назв нечутливий до регістру, а відповіді й
@@ -724,8 +736,8 @@ workflow, query чи валідація update з прапорцями надх�
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | Позначити групу build-id як draining для припинення отримання нових завдань. |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | Зняти попередній drain для відновлення отримання нових завдань. |
 
-Відповіді черг розрізняють відсутність worker, насичені слоти, ліміти
-активних lease, бюджети dispatch і зворотний тиск query. Drain і resume
+Відповіді черг розрізняють відсутність worker, насичені слоти worker і
+заповнену чергу query. Drain і resume
 приймають JSON `{"build_id": "..."}` (або `{"build_id": null}` для
 неверсіонованої групи), є ідемпотентними та зберігають намір оператора,
 навіть після вилучення worker. Коли heartbeat worker бачить
@@ -772,7 +784,7 @@ workflow, query чи валідація update з прапорцями надх�
 
 ### Фільтри списку розкладів і продовження {#schedule-list-filters}
 
-`GET /api/schedules` читає простір імен запиту. [Перевірка звичайного опублікованого PHP Server](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227) підтверджує поєднання фільтрів і продовження. Передавайте такі параметри запиту зі звичайним URL-кодуванням:
+`GET /api/schedules` читає простір імен запиту. Передавайте такі параметри запиту зі звичайним URL-кодуванням:
 
 | Параметр | Допустиме значення |
 | --- | --- |
@@ -801,8 +813,9 @@ workflow, query чи валідація update з прапорцями надх�
 
 ## Системні операції {#system-operations}
 
-Системні маршрути вимагають admin. Це явні операторські проходи.
-В автоматизації спочатку використовуйте status, а потім pass.
+Маршрути `GET` приймають токен viewer, operator або admin. Маршрути `POST`
+запускають прохід і потребують токена admin. В автоматизації спочатку
+використовуйте status, а потім pass.
 
 | Метод | Шлях | Призначення |
 | --- | --- | --- |
@@ -852,7 +865,7 @@ Prometheus. Назви й виміри метрик обмежені політ�
 | `409` | Дублікат чи конфлікт, наприклад уже запущений workflow, неправильне цільове виконання або повторно використаний [ключ команди](#command-keys) (`request_id_conflict` чи `request_id_ambiguous`). |
 | `422` | Перевірка не пройшла. Відповідь містить деталі полів. |
 | `429` | Місткість допуску чи черги завдань вичерпана. |
-| `503` | Запит потрапив на вузол без потрібних ролей топології. Повертає `reason: "topology_role_unavailable"` та `current_shape`, `current_process_class`, `current_roles`, `required_roles`, `missing_roles`. Той самий статус із `reason: "workflow_v2_blocked"`, `blocked_by`, `remediation` охоплює start/mutation workflow, зміни schedule, bridge-adapter і worker за блокування bootstrap v2. Читання schedule (`GET /api/schedules`, `GET /api/schedules/{scheduleId}`, `GET /api/schedules/{scheduleId}/history`) доступне для перевірки під час відновлення. |
+| `503` | Server зараз не може обслужити запит, наприклад через недоступність бази даних. `reason` називає причину. |
 | `500` | Помилка Server. Повторюйте лише ідемпотентну операцію чи операцію з ключем ідемпотентності. |
 
 Відповіді перевірки містять `reason: "validation_failed"` і `errors` чи

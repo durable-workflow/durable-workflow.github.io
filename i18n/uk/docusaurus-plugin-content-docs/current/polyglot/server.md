@@ -16,95 +16,103 @@ keywords:
 
 # Server {#server}
 
-Опублікований Durable Workflow Server є самостійним сервісом оркестрації
-workflow. Server 3.x — це нативна реалізація (Rust), яка працює як один процес
-і надає незалежні від мови HTTP+JSON площину керування та протокол worker.
-Мова реалізації не є вимогою до мови застосунку. PHP Server 2.x, який виконував
-вбудований рушій PHP за цією межею, заморожено на версії 2.11.8, і нових
-випусків він не отримуватиме.
+Server зберігає стан ваших workflow і роздає роботу вашим worker. Це одна
+програма, опублікована як образ контейнера, і все вона зберігає в одній базі
+даних. Клієнти й worker спілкуються з нею через HTTP мовами
+[Go](./go.md), [PHP](./php.md), [Python](./python.md), [Rust](./rust.md),
+[TypeScript](./typescript.md) у будь-якому поєднанні.
 
-## Це лише для команд PHP? {#is-this-only-for-php-teams}
-
-Ні. [Go](./go.md), PHP, Python, Rust і [TypeScript](./typescript.md) мають офіційні SDK. Команда
-застосунку лише на Go, Python, Rust чи TypeScript може розгорнути опублікований Server як інфраструктуру, писати
-workflow й activity своїм SDK та спілкуватися публічним протоколом.
-Її застосунок не вбудовує Laravel і не стає застосунком Laravel.
-
-Оператори розгортають опублікований образ Server і його базу. Команди
-застосунків запускають worker Go, PHP, Python, Rust чи TypeScript проти цього endpoint.
-Server володіє станом оркестрації та публічною межею control-plane/worker.
-Laravel-застосунки використовують міст Laravel із PHP SDK; більше ніде
-встановлювати Laravel не потрібно.
-
-Використовуйте самостійний Server, якщо потрібні:
-- **Міжмовні workflow:** worker workflow й activity Go, PHP, Python, Rust і TypeScript зі спільним runtime
-- **Оркестрація мікросервісів:** сервіси різними мовами
-- **Централізований runtime workflow:** кілька застосунків на одному рушії
-- **Середовища без Laravel:** Durable Workflow поза Laravel
-
-Якщо зараз ви використовуєте вбудовану бібліотеку Laravel або Workflow v1,
-виконайте кроки зі сторінки [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/):
-розгорніть Server поруч із наявним застосунком, підключіть worker і направляйте
-лише нові запуски workflow до Server.
-
-[Сумісність і маршрутизація worker](/docs/polyglot/worker-compatibility-routing)
-допомагають розгортати групи збірок, виконувати drain старих груп і
-зберігати прив'язку тривалих виконань до сумісних виконавців під час відкату.
-
-[Топологія ролей Server](/docs/multi-node-checklist/) визначає
-словник ролей, класи процесів, повноваження, області відмов і шлях міграції,
-які PHP Server 2.x публікує з `GET /api/cluster/info`. Нативний Server 3.x
-працює як один процес і не публікує маніфест топології.
+Якщо ви ще не запускали жодного workflow, почніть зі [швидкого старту](/docs/quickstart/).
+Щоб перейти з Laravel-пакета `durable-workflow/workflow`, прочитайте
+[Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/). Для
+переходу з PHP Server 2.x є сторінка
+[Перехід між середовищами виконання](./runtime-migration.md#php-server-2).
 
 ## Швидкий початок {#quick-start}
 
+| Що вам потрібно | Що використати |
+| --- | --- |
+| спробувати на своєму комп’ютері | [SQLite](#published-image--sqlite) |
+| Server із PostgreSQL | [PostgreSQL](#published-image-postgresql) |
+| Server із MySQL | [MySQL](#published-image-mysql) або [файл Compose](#published-image--compose) |
+| production | [посібник із розгортання](/docs/deployment/) |
+
+Під час першого запуску Server створює свої таблиці та namespace `default`. Без
+`DW_AUTH_TOKEN` він не запускається. Цей токен надсилають ваші клієнти й worker.
+У прикладах нижче це `dev-token`, а Server доступний лише з вашого комп’ютера.
+
 ### Опублікований образ і SQLite {#published-image--sqlite}
 
-Найшвидший спосіб запуску без вихідного коду: опублікований образ Docker.
-Нативний образ типово використовує SQLite у `/app/database/database.sqlite`;
-змонтуйте `/app/database` на том, щоб база пережила заміну контейнера:
-
 ```bash
-server_image=%%artifact.serverDockerHubImage%%
-export DW_AUTH_TOKEN=dev-token
-
-docker volume create durable-workflow-server-quickstart
-
 docker rm -f durable-workflow-server >/dev/null 2>&1 || true
 docker run -d --name durable-workflow-server \
   -p 127.0.0.1:8080:8080 \
-  -v durable-workflow-server-quickstart:/app/database \
-  -e DW_AUTH_TOKEN="$DW_AUTH_TOKEN" \
-  "$server_image"
+  -v durable-workflow-quickstart:/app/database \
+  -e DW_AUTH_TOKEN=dev-token \
+  %%artifact.serverDockerHubImage%%
 
 until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
-curl http://localhost:8080/api/health
-curl -H "Authorization: Bearer $DW_AUTH_TOKEN" \
-  http://localhost:8080/api/cluster/info \
-  | jq '{version, implementation}'
+echo "The Server is ready."
 ```
 
-Під час першого запуску Server створює схему й namespace `default`. Той самий
-процес обробляє спрацювання стійких timer і розкладів та виконує проходи
-обслуговування, зокрема застосування тайм-аутів activity, навіть коли worker
-SDK зупинені. Команди bootstrap, queue worker чи планувальника немає. Server
-відмовляється запускатися без `DW_AUTH_TOKEN`.
+База даних — це один файл у томі, тому вона переживе заміну контейнера. Якщо
+за хвилину Server ще не готовий, причину покаже
+`docker logs durable-workflow-server`.
 
-API прив’язаний до loopback, а `dev-token` призначений для цього локального
-прикладу. Для віддаленого доступу використовуйте розгортання Compose із
-власними обліковими даними, TLS та контролем мережевого доступу.
-
-Після завершення видаліть контейнер і базу даних локального прикладу:
+### Опублікований образ і PostgreSQL {#published-image-postgresql}
 
 ```bash
-docker rm -f durable-workflow-server
-docker volume rm durable-workflow-server-quickstart
+docker network create durable-workflow
+
+docker run -d --name durable-workflow-db --network durable-workflow \
+  -v durable-workflow-db:/var/lib/postgresql/data \
+  -e POSTGRES_DB=durable_workflow \
+  -e POSTGRES_USER=durable_workflow \
+  -e POSTGRES_PASSWORD=change-me \
+  postgres:17
+
+docker run -d --name durable-workflow-server --network durable-workflow \
+  -p 127.0.0.1:8080:8080 \
+  -e DW_AUTH_TOKEN=dev-token \
+  -e DB_CONNECTION=pgsql \
+  -e DB_HOST=durable-workflow-db \
+  -e DB_DATABASE=durable_workflow \
+  -e DB_USERNAME=durable_workflow \
+  -e DB_PASSWORD=change-me \
+  %%artifact.serverDockerHubImage%%
+
+until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
+echo "The Server is ready."
 ```
+
+Це працює і з PostgreSQL 18, але його образ зберігає дані в іншому місці, тому
+вкажіть для нього `-v durable-workflow-db:/var/lib/postgresql`. Щоб використати
+наявну базу даних, пропустіть другу команду й задайте свої значення `DB_`.
+
+### Опублікований образ і MySQL {#published-image-mysql}
+
+Виконайте ті самі команди, що й для PostgreSQL, але з цією базою даних і з
+`DB_CONNECTION=mysql` для Server:
+
+```bash
+docker run -d --name durable-workflow-db --network durable-workflow \
+  -v durable-workflow-db:/var/lib/mysql \
+  -e MYSQL_DATABASE=durable_workflow \
+  -e MYSQL_USER=durable_workflow \
+  -e MYSQL_PASSWORD=change-me \
+  -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
+  mysql:8.4 --log-bin-trust-function-creators=1
+```
+
+Server створює у своїй базі даних тригери. Коли MySQL веде бінарний журнал
+(MySQL 8 робить це типово), звичайний користувач може створювати тригери лише з
+`log_bin_trust_function_creators=1`. Без цього Server під час першого запуску
+зупиняється з `native_child_checkpoint_trigger_privilege_required`. Для MySQL у
+хмарного провайдера задайте `log_bin_trust_function_creators` у групі параметрів.
 
 ### Опублікований образ і Compose {#published-image--compose}
 
-Використовуйте опублікований Compose для стека з MySQL без вихідного коду.
-Завантажте його з вибраного випуску й закріпіть образ:
+Опублікований файл Compose запускає Server із MySQL 8.0:
 
 ```bash
 curl -fsSLO %%artifact.serverComposeUrl%%
@@ -113,23 +121,28 @@ export %%artifact.serverImageEnv%%
 export DW_AUTH_TOKEN=dev-token
 
 docker compose -f docker-compose.published.yml up -d --wait
-curl -H "Authorization: Bearer $DW_AUTH_TOKEN" \
-  http://localhost:8080/api/cluster/info \
-  | jq '{version, implementation}'
 ```
 
-Стек складається з нативного Server і MySQL. Compose не запуститься, доки не
-задано `DW_AUTH_TOKEN`. [Посібник розгортання](/docs/deployment#single-node-production)
-описує production-файл env, резервні копії та оновлення.
+[Посібник із розгортання](/docs/deployment#single-node-production) описує
+налаштування для production, резервні копії та оновлення. Перш ніж оновлювати
+наявний Server, прочитайте про [оновлення схеми](../deployment.md#native-schema-upgrade-3-10).
 
-Оновлення до native 3.10.0, зокрема з 3.9.x, потребує [явного оновлення схеми](../deployment.md#native-schema-upgrade-3-10) до перезапуску. Старіші версії також потребують проміжних кроків. Створіть резервні копії бази та зовнішнього сховища payload; відкат відновлює ці копії.
+### Прибирання {#clean-up}
+
+Ці команди видаляють Server і базу даних із прикладів разом з усіма даними:
+
+```bash
+docker rm -f durable-workflow-server durable-workflow-db
+docker volume rm -f durable-workflow-quickstart durable-workflow-db
+docker network rm -f durable-workflow
+```
 
 ### Порти {#ports}
 
 | Сервіс | Порт | Призначення |
 |---------|------|---------|
-| Server API | 8080 | Endpoint площини керування й протоколу worker; типово публікується на `127.0.0.1` (`SERVER_BIND_ADDRESS`, `SERVER_PORT`) |
-| MySQL | 3306 | База даних, доступна лише в мережі Compose |
+| Server API і Waterline | 8080 | Клієнти, worker і вебсторінка. Файл Compose публікує порт на `127.0.0.1` (`SERVER_BIND_ADDRESS`, `SERVER_PORT`) |
+| База даних | 3306 або 5432 | У прикладах вище доступна лише з мережі Docker |
 
 ## Конфігурація {#configuration}
 
@@ -148,13 +161,16 @@ DB_USERNAME=workflow
 DB_PASSWORD=secret
 ```
 
-Заявлені базові версії: MySQL 8.0, PostgreSQL 13 і SQLite 3.35. [Таблиця баз даних](./database-support.md) відрізняє ці заяви сумісності від точних тестів коду й кваліфікації випущених образів. Нативний Server приймає `DB_CONNECTION=sqlite` (типово), `mysql`, `mariadb` або `pgsql` та очікує MySQL чи PostgreSQL, що ще не приймає з’єднань.
+`DB_CONNECTION` — це `sqlite` (типово), `mysql`, `mariadb` або `pgsql`. `DB_PORT`
+потрібен, лише якщо ваша база працює на нестандартному порту. Якщо база даних ще
+не приймає з’єднань, Server чекає на неї. Версії перелічено на сторінці
+[Сумісність баз даних](./database-support.md).
 
 ### Автентифікація {#authentication}
 
 Нативний Server використовує автентифікацію за токеном. Спільний
-`DW_AUTH_TOKEN` обов’язковий: без нього Server відмовляється запускатися, а
-сам токен приймається для кожної ролі.
+`DW_AUTH_TOKEN` обов’язковий: без нього Server відмовляється запускатися. Поки
+це єдиний токен, він має всі повноваження.
 
 ```bash
 DW_AUTH_DRIVER=token
@@ -164,9 +180,8 @@ DW_AUTH_TOKEN=your-secret-token-here
 Усі запити мають надсилати `Authorization: Bearer your-secret-token-here`.
 
 Для клієнтів із мінімальними повноваженнями додайте токени окремих ролей і
-видайте worker та застосункам вужчий токен. Тримайте спільний токен у
-секреті, як і токен admin: нативний Server відхиляє
-`DW_AUTH_BACKWARD_COMPATIBLE=false`, тому вимкнути спільний токен не можна.
+видайте worker та застосункам вужчий токен. Тоді спільний токен діє як токен
+admin і не може опитувати черги завдань. Тримайте його в секреті.
 
 ```bash
 DW_AUTH_DRIVER=token
@@ -183,8 +198,8 @@ DW_ADMIN_TOKEN=admin-secret
 спостерігати workflow. Токени admin відкривають адміністративні endpoint,
 наприклад керування namespace і строками зберігання історії.
 
-Нативний Server відхиляє драйвер `signature`. Образ випуску також відхиляє
-`DW_AUTH_DRIVER=none`, який допускав би кожен запит як адміністратора.
+Образ випуску відхиляє `DW_AUTH_DRIVER=none`, який допускав би кожен запит як
+адміністратора.
 
 ### Retention {#retention}
 
@@ -222,7 +237,7 @@ Replay-експорт потребує збереження об'єктів, н�
 
 ##### Попередній перегляд і застосування зміни retention {#preview-and-apply-a-retention-change}
 
-Нативний Server 3.30.0 і новіші можуть показати вплив запропонованої політики до того, як вона набуде чинності, а потім застосувати її лише доти, доки цей попередній перегляд залишається чинним. Обидва маршрути вимагають облікових даних admin. PHP Server 2.x і ранні нативні випуски їх не пропонують. `PUT /api/namespaces/{namespace}`, описаний нижче, не змінився. Він і далі активує політику одразу, без плану чи підтвердження, тож наявні клієнти працюють як раніше.
+Нативний Server 3.30.0 і новіші можуть показати вплив запропонованої політики до того, як вона набуде чинності, а потім застосувати її лише доти, доки цей попередній перегляд залишається чинним. Обидва маршрути вимагають облікових даних admin. `PUT /api/namespaces/{namespace}`, описаний нижче, не змінився. Він і далі активує політику одразу, без плану чи підтвердження, тож наявні клієнти працюють як раніше.
 
 Запросіть план із запропонованими `retention_mode` і `retention_days`. Поля підпорядковуються правилам оновлення namespace, а пропущене поле зберігає поточне значення. Необов'язковий `scan_limit` (типово 1000, не більше 10000) обмежує кожен підрахунок. Необов'язковий `hold_scan_limit` (типово 100, не більше 1000) обмежує кількість виконань, які перевіряються на утримання.
 
@@ -331,23 +346,15 @@ heartbeat worker уже можуть запустити малий обмеже�
 перед очищенням. Опублікований API не має операції скасування архівування.
 Тому проходи retention Server не можуть згодом видалити архівоване виконання.
 
+Експорт історії зберігає зовнішні посилання, а не незалежні копії їхніх об’єктів. На native Server 3.0.3 або новішому `dw workflow:history-archive` (dw 2.13.0 або новіший, облікові дані адміністратора) записує самодостатній перевірений архів. Він містить експорт, точні байти кожного зовнішнього об’єкта, на який посилається експорт, маніфест їхніх дайджестів і квитанцію. Архів залишається придатним для читання після того, як політика зберігання очистить виконання, а також без Server чи його сховища payload. Див. [команди архівів історії](./cli-reference.md#history-archives) і [посібник із формату архіву](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md) Server. Native Server 3.30.0 додає лише офлайн-перевірку `durable-workflow-server history-archive verify`. Також відхиляйте вже очищену історію, а не довіряйте ознаці `history_complete`: відомий випадок хибної повноти залишається відкритим у [Workflow #856](https://github.com/durable-workflow/workflow/issues/856).
+
 Pruning видаляє історію, пов'язані деталі й придатні зовнішні payload.
 Подальше збільшення строку їх не поверне.
-
-Експорт історії зберігає зовнішні посилання, а не незалежні копії їхніх об’єктів. На native Server 3.0.3 або новішому `dw workflow:history-archive` (dw 2.13.0 або новіший, облікові дані адміністратора) записує самодостатній перевірений архів. Він містить експорт, точні байти кожного зовнішнього об’єкта, на який посилається експорт, маніфест їхніх дайджестів і квитанцію. Архів залишається придатним для читання після того, як політика зберігання очистить виконання, а також без Server чи його сховища payload. Див. [команди архівів історії](./cli-reference.md#history-archives) і [посібник із формату архіву](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md) Server. Native Server 3.30.0 додає лише офлайн-перевірку `durable-workflow-server history-archive verify`. Також відхиляйте вже очищену історію, а не довіряйте ознаці `history_complete`: відомий випадок хибної повноти залишається відкритим у [Workflow #856](https://github.com/durable-workflow/workflow/issues/856).
 
 ### Namespace {#namespaces}
 
 Нативний Server створює namespace `default` разом зі схемою під час запуску,
-а запит без заголовка namespace використовує `default`. Нативний Server
-відмовляється запускатися, якщо `DW_DEFAULT_NAMESPACE` має будь-яке значення,
-крім `default`. У PHP 2.x команда `server-bootstrap` виконує міграції й
-створює namespace, а `DW_DEFAULT_NAMESPACE` змінює namespace запитів без
-заголовка:
-
-```bash
-DW_DEFAULT_NAMESPACE=default
-```
+а запит без заголовка namespace використовує `default`.
 
 Створюйте namespace через API:
 
@@ -435,10 +442,8 @@ curl http://localhost:8080/api/ready
   опублікованому образі. Збірка з вихідного коду без версії релізу повідомляє
   `true` і `"unpublished_execution_slice"`.
 
-Нативний Server не має перевірок міграцій, висновку щодо безпеки розгортання
-чи перевірки bootstrap. Він створює або перевіряє свою схему під час запуску
-й відмовляється запускатися з базою даних PHP чи невідомою базою, доки не
-виконано [перехід на нативний Server](%%artifact.serverTakeoverRunbookUrl%%).
+Server створює або перевіряє свою схему під час запуску й відмовляється
+запускатися з невідомою йому базою даних.
 
 ### Можливості Server {#server-capabilities}
 
@@ -449,109 +454,51 @@ curl http://localhost:8080/api/cluster/info \
 
 Повертає ідентичність збірки, прапорці можливостей, маніфести протоколів,
 ліміти та дані виявлення для namespace, названого в `X-Namespace` (або в
-параметрі запиту `namespace`, інакше `default`). Скорочений вивід образу 3.5.0:
+параметрі запиту `namespace`, інакше `default`). Скорочений вивід:
 
 ```json
 {
-  "version": "3.5.0",
+  "version": "3.74.0",
   "implementation": "rust",
-  "development": false,
-  "server_id": "2145ce2abb12",
   "default_namespace": "default",
   "supported_sdk_versions": {
+    "go": ">=1.0.0,<2.0.0",
     "php": ">=3.8.1,<4.0.0",
     "python": ">=2.13.0,<3.0.0",
-    "rust": ">=4.10.3,<5.0.0",
+    "rust": ">=4.10.3,<7.0.0",
+    "typescript": ">=0.1.1,<1.0.0",
     "cli": ">=2.0.0,<3.0.0"
-  },
-  "client_compatibility": {
-    "schema": "durable-workflow.v2.client-compatibility",
-    "version": 2,
-    "authority": "protocol_manifests",
-    "fail_closed": true,
-    "...": "..."
   },
   "capabilities": {
     "workflow_tasks": true,
-    "activity_tasks": true,
     "signals": true,
-    "queries": true,
-    "updates": true,
     "schedules": true,
-    "child_workflow_start_turn": true,
-    "condition_wait_occurrence_deadline": true,
-    "timer_runtime_contract": false,
     "payload_codecs": ["avro"],
-    "response_compression": []
+    "response_compression": ["gzip", "deflate"],
+    "...": "..."
   },
-  "control_plane": {
-    "version": "2",
-    "request_contract": { "schema": "durable-workflow.v2.control-plane-request.contract", "version": 1, "...": "..." }
-  },
+  "control_plane": { "version": "2", "...": "..." },
   "worker_protocol": {
     "version": "1.20",
-    "server_capabilities": {
-      "supported_workflow_task_commands": ["schedule_activity", "start_timer", "complete_workflow", "..."],
-      "query_tasks": true,
-      "workflow_updates": true,
-      "sticky_execution": { "supported": true, "...": "..." },
-      "sticky_history_suffix": { "supported": true, "version": 1 },
-      "activity_workflow_continuation": { "version": 1, "...": "..." },
-      "...": "..."
-    }
+    "server_capabilities": { "query_tasks": true, "workflow_updates": true, "...": "..." },
+    "...": "..."
   },
   "namespace": { "name": "default", "exists": true, "status": "active", "...": "..." },
   "limits": { "max_payload_bytes": 2097152, "...": "..." },
-  "structural_limits": { "...": "..." },
-  "discovery": {
-    "mode": "compatibility",
-    "operator_metrics_path": "/api/system/operator-metrics",
-    "task_repair_path": "/api/system/repair"
-  },
-  "native_unqualified": {
-    "topology": "Native runs as one process role and publishes no topology manifest.",
-    "...": "..."
-  },
-  "payload_codec": "avro",
-  "qualified_for_php_takeover": false
+  "...": "..."
 }
 ```
 
-Ключові поля для клієнтського коду:
+SDK читають це за вас. Якщо ви пишете власний клієнт:
 
-- Версія збірки міститься в `version`, а не в `server_version`. На нативному
-  Server `implementation` має значення `"rust"`.
-- Перевіряйте `control_plane.version` і `worker_protocol.version` перед
-  викликами API. Нативний 3.5.0 обслуговує площину керування `2` і протокол
-  worker `1.20`, а також приймає запити worker із будь-якою версією протоколу
-  від `1.0` до `1.20`.
-- Команди workflow-task містяться в
-  `worker_protocol.server_capabilities.supported_workflow_task_commands`.
-- Починаючи з 3.5.0, `worker_protocol.server_capabilities` оголошує `sticky_execution` і `sticky_history_suffix`. Починаючи з 3.4.0, воно оголошує `activity_workflow_continuation`. Починаючи з 3.31.2, цей об'єкт також містить `2` у `supported_versions` і член `v2`. Workers PHP SDK 3.38.0 і новіших версій за замовчуванням використовують версію 2, коли Server її оголошує, а інакше завершують activities звичайним способом. Workers старіших версій PHP SDK використовують цю можливість лише після власного ввімкнення. У нашому бенчмарку з 200 workflows по п'ять кроків версія 2 скоротила медіанний час виконання на 27–29% ([вимірювання](https://github.com/durable-workflow/server/issues/1181#issuecomment-7236357754)).
-- Прапорець можливості зі значенням `false` позначає функцію чи опублікований
-  контракт, який нативний Server не обслуговує. `response_compression`
-  порожній, бо нативний Server надсилає нестиснені відповіді.
-- `native_unqualified` перелічує кожен член відповіді PHP 2.x, який нативний
-  Server пропускає, разом із причиною. Серед них `topology`.
-- Починаючи з 3.1.0, нативний Server також обслуговує `supported_sdk_versions`
-  і `client_compatibility`, які читають `server:info` і `doctor` CLI.
-  `client_compatibility.authority` має значення `"protocol_manifests"`:
-  перед викликами API перевіряйте маніфести протоколів, а не діапазони SDK.
-- Єдиний кодек payload — Avro: `capabilities.payload_codecs` дорівнює точно
-  `["avro"]`.
-- `qualified_for_php_takeover` завжди дорівнює `false`. Поле описує запущений
-  Server, який під час запуску ніколи не перебирає на себе базу даних, а не те,
-  чи прийме `upgrade-takeover` вашу.
-- Відповідь також містить маніфести `auth_composition_contract`,
-  `principal_attribution_contract`, `service_catalog_read_contract` і
-  `message_streams_contract`.
-- `worker_protocol` містить лише `version`, `server_capabilities` і, починаючи
-  з 3.31.5, `negotiation`, що описує типове допущення заголовків worker.
-  Нативний Server не публікує жодного маніфесту зовнішнього виконання PHP 2.x:
-  немає `external_execution_surface_contract`, `external_task_input_contract`, `external_task_result_contract`, `invocable_carrier_contract` чи
-  `external_executor_config_contract`, а `capabilities.external_executor_config_contract` і
-  `capabilities.invocable_carrier_contract` мають значення `false`. Див.
-  [зовнішнє виконання](/docs/polyglot/external-execution).
+- Версія Server міститься в `version`. Орієнтуйтеся не на неї, а на
+  `control_plane.version`, `worker_protocol.version` і прапорці можливостей.
+- Server приймає запити worker з версією протоколу від `1.0` до вказаної в
+  `worker_protocol.version`.
+- Можливості зі значенням `false` цей Server не має.
+- `worker_protocol.server_capabilities.supported_workflow_task_commands`
+  перелічує команди, якими можна завершити workflow task.
+- Payload завжди в Avro.
 
 ## Підключення worker {#connecting-workers}
 
@@ -626,8 +573,9 @@ Server поверне `404` із `reason: "namespace_not_found"`.
 
 Приклад із curl є в [README Server](https://github.com/durable-workflow/server#getting-started-end-to-end-workflow).
 
-[Допуск черг завдань](/docs/polyglot/task-queue-admission) описує слоти worker,
-ліміти активних lease, хвилинні бюджети dispatch і зворотний тиск query.
+[Допуск черг завдань](/docs/polyglot/task-queue-admission) пояснює, як
+перевірити, чи мають worker вільні слоти, і як виконувати менше завдань
+одночасно.
 
 ## CLI {#cli}
 
@@ -658,24 +606,30 @@ dw workflow:start --type=my-workflow --input-file=input.json
 [Встановлення CLI](/docs/polyglot/cli#install) містить інсталятор із
 визначенням платформи й прямі завантаження бінарних файлів.
 
-Команди черг містять стан допуску workflow, activity і query.
-Вони розрізняють відсутніх worker, насичені слоти, ліміти активних lease
-чи швидкості dispatch та переповнення query.
+Команди черг показують стан допуску workflow, activity і query. З нього видно,
+чи бракує worker, чи зайняті всі їхні слоти або чи забагато query в очікуванні.
 
 ## Операторський UI (Waterline) {#operator-ui-waterline}
 
-Server 3.52.1 і новіші обслуговують Waterline — операторський інтерфейс — на
-власному порту. Типово його вимкнено. Увімкніть його одним параметром:
+Waterline — це вебсторінка Server. Вона показує список ваших workflow і кожен
+крок виконання. Типово її вимкнено. Увімкніть її під час запуску Server:
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
 ```
 
-Потім відкрийте `https://<server>/waterline/` і увійдіть із токеном `viewer`,
-`operator` або `admin`. `DW_WATERLINE_PATH` переносить його за інший абсолютний
-шлях. UI доступний лише англійською, нічого не завантажує з інших хостів і не
-надсилає телеметрії. [Моніторинг](/docs/monitoring#built-in-waterline) коротко
-описує вхід, сесії та проксі.
+Потім відкрийте `/waterline/` за адресою самого Server, наприклад
+`https://server.example.com/waterline/`, і увійдіть із токеном `viewer`,
+`operator` або `admin` чи з `DW_AUTH_TOKEN`. Поки Waterline вимкнено, ця адреса
+відповідає лише `Invalid or missing authentication token.`
+
+На власному комп’ютері без HTTPS задайте також `DW_WATERLINE_COOKIE_SECURE=false`,
+інакше деякі браузери не збережуть вхід. Потім відкрийте
+`http://localhost:8080/waterline/`.
+
+`DW_WATERLINE_PATH` переносить сторінку за інший абсолютний шлях. Вона доступна
+лише англійською, нічого не завантажує з інших хостів і не надсилає телеметрії.
+[Моніторинг](/docs/monitoring#built-in-waterline) описує сесії та проксі.
 
 Окремий сервісний образ `durableworkflow/waterline` визнано застарілим
 починаючи з 3.52.1, і він отримує виправлення безпеки до 2027-06-30.
@@ -744,15 +698,14 @@ Server надає три поверхні API:
 `control_plane.run_id` для розрізнення команд екземпляра й вибраного виконання.
 
 Видимість черги допомагає визначити, чи відставання спричинене зростанням
-черги збережених невиконаних завдань, відсутністю доступних слотів worker чи
-лімітами допуску Server.
+черги збережених невиконаних завдань, чи відсутністю вільних слотів worker.
 `GET /api/task-queues` повертає зведення кожної черги, а
 `GET /api/task-queues/{taskQueue}` додає `pollers` і `current_leases`.
 Обидва надають `stats.approximate_backlog_count`,
 `stats.approximate_backlog_age_seconds` і лічильники готовності/lease
 `stats.workflow_tasks.*` та `stats.activity_tasks.*`. Детальний маршрут
-містить `admission` для розрізнення місткості worker і обмежень Server.
-Швидкості надходження й dispatch усього парку містяться в
+містить також об'єкт `admission`, з якого автоматизація бачить, чи досягли межі
+worker або query. Швидкості надходження й dispatch усього парку містяться в
 `operator_metrics.backlog.tasks_added_last_minute` і
 `operator_metrics.backlog.tasks_dispatched_last_minute`. Маршрути черг
 також надають `stats.tasks_added_last_minute` і
@@ -793,14 +746,12 @@ Worker виконують register, poll, heartbeat і complete.
 1. Worker зареєстровані? `curl http://localhost:8080/api/workers -H "Authorization: Bearer $TOKEN" -H "X-Durable-Workflow-Control-Plane-Version: 2" -H "X-Namespace: default"`
 2. Worker опитують правильну чергу?
 3. Workflow запущений із тією самою чергою?
-4. Лише PHP 2.x: бекенд кешу спільний між екземплярами Server?
 
 ### Long-poll одразу завершується тайм-аутом {#long-poll-connections-timing-out-immediately}
 
 **Перевірте:**
-1. Тайм-аут балансувальника вищий за тайм-аут long-poll (типово 60 с)?
-2. Лише PHP 2.x: драйвер кешу підтримує атомарні блокування? Виконайте `php artisan workflow:v2:doctor --strict`
-3. Лише PHP 2.x: Redis доступний із Server?
+1. Тайм-аут вашого проксі або балансувальника довший за опитування worker? Див.
+   [бюджети тайм-аутів](../deployment.md#worker-long-poll-timeout-budgets).
 
 ### Помилки з'єднання з базою {#database-connection-errors}
 
@@ -808,17 +759,18 @@ Worker виконують register, poll, heartbeat і complete.
 1. Хост і порт бази правильні?
 2. Облікові дані чинні?
 3. База існує?
-4. Нативний Server: чи журналює Server відмову через схему під час запуску?
-   Він відхиляє базу PHP або невідому базу, доки не виконано
-   [перехід на нативний Server](%%artifact.serverTakeoverRunbookUrl%%).
-   PHP 2.x: міграції виконані? `php artisan migrate:status`
+4. У журналі Server є `native_child_checkpoint_trigger_privilege_required`? Тоді
+   MySQL потребує [ще одного налаштування](#published-image-mysql).
+5. Server під час запуску записує в журнал відмову через схему? Він відхиляє
+   невідому йому базу даних. Якщо це база Server 2.x, див.
+   [Перехід між середовищами виконання](./runtime-migration.md#php-server-2).
 
 ### Помилки автентифікації {#auth-failures}
 
 **Перевірте:**
 1. `DW_AUTH_DRIVER` відповідає методу клієнта?
-2. Токен (або, у PHP 2.x, секрет HMAC) однаковий на Server і клієнті?
-3. Є заголовки автентифікації `Authorization: Bearer $TOKEN` чи підпису HMAC?
+2. Токен однаковий на Server і клієнті?
+3. Є заголовок автентифікації? `Authorization: Bearer $TOKEN`
 
 ## Докладніше {#learn-more}
 

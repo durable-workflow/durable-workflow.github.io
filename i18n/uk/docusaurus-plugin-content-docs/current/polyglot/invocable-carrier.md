@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Invocable HTTP carrier
-description: Carrier invocable_http лише для activities був зіставленням обробників PHP Server 2.x, яке нативний Server відхиляє. Натомість використовуйте invocable carriers для сервісних викликів або звичайний activity worker.
+description: Надсилайте сервісні виклики із Server на власний HTTPS endpoint або викликайте свій HTTP-сервіс зі звичайного activity worker.
 tags:
   - external-execution
   - invocable-carrier
@@ -9,7 +9,6 @@ tags:
 keywords:
   - invocable carrier
   - invocable_http
-  - конфігурація зовнішнього виконавця
   - DW_INVOCABLE_CARRIERS_PATH
   - HTTP-обробник activity
   - оболонка вхідних даних external task
@@ -20,7 +19,7 @@ keywords:
 
 ## Invocable carriers для сервісних викликів {#service-call-invocable-carriers}
 
-Починаючи з релізу 3.68.0, нативний Server сам надсилає запити invocable carriers
+Починаючи з релізу 3.68.0, Server сам надсилає запити invocable carriers
 для **сервісних викликів**: сервісних операцій між namespace, прив'язка яких
 у каталозі має `handler_binding_kind: invocable_http`. Оператор перелічує
 єдині endpoint, до яких може звертатися Server, у файлі
@@ -78,10 +77,9 @@ worker на Go, PHP, Python, Rust або TypeScript SDK. Зареєструйт�
 ## Пов'язані поверхні {#related-surfaces}
 
 - [Виклики сервісів між namespace](./service-operations.md) — публікація та
-  виклик сервісних операцій, які виконують нативні carriers для сервісних викликів.
+  виклик сервісних операцій, які виконують carriers.
 - [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
-  у довіднику Server — нативний файл `DW_INVOCABLE_CARRIERS_PATH` і
-  його правила.
+  у довіднику Server — файл `DW_INVOCABLE_CARRIERS_PATH` і його правила.
 - [Зовнішнє виконання](./external-execution.md) — незалежна від carrier
   продуктова межа, яку реалізує цей carrier.
 - [Викличний PHP-обробник activity](./invocable-php-handler.md) — PHP-помічник,

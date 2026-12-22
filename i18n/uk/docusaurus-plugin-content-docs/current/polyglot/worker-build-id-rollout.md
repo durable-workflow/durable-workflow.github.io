@@ -6,7 +6,7 @@ tags: [worker-protocol, operations, rollouts, build-ids, task-queues]
 keywords: [збірки воркерів, дренування, відкат, канаркове розгортання, неверсіоновані воркери]
 ---
 
-# Розгортання збірок воркерів
+# Розгортання збірок воркерів {#worker-build-id-rollout}
 
 ## Replay перед зміною build {#replay-before-changing-builds}
 
@@ -127,7 +127,7 @@ dw task-queue:resume orders-critical --namespace orders-prod --build-id orders-v
 
 ## Виведення збірки або черги з експлуатації {#retire-a-build-or-queue}
 
-Native Server 3.14.0 і новіші визначають, чи можна безпечно прибрати збірку або чергу, і відмовляють у виведенні з експлуатації, доки лишається будь-яка жива залежність. Вимагайте, щоб `capabilities.worker_build_retirement` у `GET /api/cluster/info` мало значення саме `true`; PHP Server 2.x цих маршрутів не обслуговує. Використовуйте токен оператора чи адміністратора та простір імен, як і для інших маршрутів build-id.
+Native Server 3.14.0 і новіші визначають, чи можна безпечно прибрати збірку або чергу, і відмовляють у виведенні з експлуатації, доки лишається будь-яка жива залежність. Вимагайте, щоб `capabilities.worker_build_retirement` у `GET /api/cluster/info` мало значення саме `true`. Використовуйте токен оператора чи адміністратора та простір імен, як і для інших маршрутів build-id.
 
 | Намір | HTTP endpoint |
 | --- | --- |

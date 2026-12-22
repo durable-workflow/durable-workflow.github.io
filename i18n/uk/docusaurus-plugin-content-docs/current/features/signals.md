@@ -283,6 +283,9 @@ await client.handle<string>('order-1042').signal(approve, 'Ada');
 </TabItem>
 </Tabs>
 
+Якщо очікування має дедлайн, тримайте worker запущеним: signal, що надійшов
+вчасно, усе одно може програти. Див. [Signal + Timer](./signal+timer.md).
+
 ## Підтримка signal-ів за SDK {#signal-support-by-sdk}
 
 | Операція | Go | PHP | Python | Rust | TypeScript |

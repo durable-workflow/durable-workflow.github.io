@@ -30,9 +30,8 @@ description: Обмеження для кожного запуску, які Dur
 
 Значення `0` або менше вимикає відповідне обмеження. Server відмовляється
 запускатися, коли `DW_V2_LIMIT_COMMAND_BATCH_SIZE` має будь-яке значення, крім
-`1000`. Server не має попереджень про м'які обмеження: він ігнорує
-`DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT`. Memo та search attributes також мають
-фіксовані обмеження, описані нижче.
+`1000`. Memo та search attributes також мають фіксовані обмеження, описані
+нижче.
 
 Історія одного запуску не обмежена. Server рекомендує
 [continue-as-new](../features/continue-as-new.md) після 10 000 подій
@@ -124,7 +123,6 @@ Search attributes мають фіксовані обмеження: щонайб
 обмежено `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` байтами (128), а кожне рядкове
 значення — `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` (2 048). Namespace може
 зареєструвати щонайбільше `DW_MAX_SEARCH_ATTRIBUTES` власних атрибутів (100).
-Server ігнорує `DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES`.
 
 Запуск або команда `upsert_search_attributes` перевіряється до того, як щось
 буде записано, а недійсне значення відхиляється з `422` і полями, що не

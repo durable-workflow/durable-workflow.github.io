@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: Викличний PHP-обробник activity
-description: Використання PHP-помічника InvocableActivityHandler для розміщення обробників за HTTPS endpoint, наприклад нативним invocable carrier для сервісних викликів, який отримує оболонки вхідних даних external task та повертає оболонки результату.
+description: Використання PHP-помічника InvocableActivityHandler для розміщення обробників за HTTPS endpoint, наприклад invocable carrier для сервісних викликів, який отримує оболонки вхідних даних external task та повертає оболонки результату.
 tags:
   - external-execution
   - invocable-carrier
@@ -21,12 +21,10 @@ PHP-помічник `Workflow\V2\Support\InvocableActivityHandler` перетв
 оболонку `external-task-input`, надіслану на HTTPS endpoint, на
 оболонку `external-task-result`, яку узгоджує Server.
 
-На нативному Server, починаючи з релізу 3.68.0, ці запити надходять від
+Починаючи з Server 3.68.0, ці запити надходять від
 [invocable carriers для сервісних викликів](./invocable-carrier.md#service-call-invocable-carriers):
 Server надсилає оболонку `activity_task` carrier, якого оператор указав
-у `DW_INVOCABLE_CARRIERS_PATH`. На PHP Server 2.x вони надходили від
-процесу, який ви запускали для зіставлення обробника activity. Нативний Server
-відхиляє такі зіставлення під час запуску.
+у `DW_INVOCABLE_CARRIERS_PATH`.
 
 Використовуйте його для інтеграції обробника activity з:
 
@@ -75,11 +73,10 @@ Invocable HTTP carrier відповідає за контракт carrier: HTTPS
 ## Реєстрація обробників {#registering-handlers}
 
 Перший аргумент конструктора є map із ключами, що відповідають
-`task.handler` у вхідній оболонці від Server. На нативному Server це значення
-`handler` у `handler_binding` сервісної операції (або `carrier_handler`
-чи `handler_name`), інакше `handler_target_reference` операції, інакше
-назва операції. На PHP Server 2.x це було значення поля `handler`
-відповідного запису конфігурації зовнішнього виконавця:
+`task.handler` у вхідній оболонці від Server. Це значення `handler` у
+`handler_binding` сервісної операції (або `carrier_handler` чи
+`handler_name`), інакше `handler_target_reference` операції, інакше
+назва операції:
 
 ```php
 new InvocableActivityHandler(
@@ -243,9 +240,8 @@ Driver має виконувати той самий контракт, який 
 Посилання, яке зовнішній процес не може отримати, дає
 `decode_failure` замість прихованого порожнього payload.
 
-Нативний Server завжди надсилає carrier для сервісних викликів байти аргументів
-inline, а не посилання, тому driver потрібен лише там, де оболонки можуть
-містити посилання, наприклад для зіставлень PHP Server 2.x.
+Server завжди надсилає carrier байти аргументів inline, а не посилання, тому
+для його сервісних викликів driver не потрібен.
 
 ## Інтеграція у виробничому середовищі {#production-wiring}
 
@@ -280,9 +276,8 @@ final class BillingActivityController
 
 ## Пов'язані поверхні {#related-surfaces}
 
-- [Invocable HTTP carrier](./invocable-carrier.md) — нативні carriers
-  для сервісних викликів, які доставляють вхідні оболонки й узгоджують оболонки
-  результату, а також виведений з підтримки carrier activity PHP Server 2.x.
+- [Invocable HTTP carrier](./invocable-carrier.md) — carriers для сервісних
+  викликів, які доставляють вхідні оболонки й узгоджують оболонки результату.
 - [Зовнішнє виконання](./external-execution.md) — незалежна від carrier
   продуктова межа, включно зі schemas вхідних даних і результату,
   які реалізує помічник.

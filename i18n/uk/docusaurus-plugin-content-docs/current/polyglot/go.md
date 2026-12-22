@@ -92,32 +92,14 @@ Payload використовують спільний формат Avro `Value`,
 
 ## Запуск першого workflow {#run-from-source}
 
-Вам потрібні Go 1.26 або 1.27, `curl` і
-[Durable Workflow CLI](./cli.mdx), який надає сервер розробки. Для цього
-прикладу використовуйте CLI 2.39.0. В одному терміналі запустіть сервер
-із приватним файлом токена:
+Уперше працюєте з Durable Workflow? Спершу пройдіть
+[швидкий старт](/docs/quickstart/#choose-one-language). За кілька хвилин ви
+запустите Server і повну програму на Go. Далі
+[ваш другий workflow](/docs/second-workflow/) додає повторні спроби, signal,
+перезапуск worker і зміну коду.
 
-```sh
-workdir=$(mktemp -d)
-printf '%s\n' "$workdir"
-(umask 077; openssl rand -hex 24 > "$workdir/token")
-dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
-  --data-dir="$workdir/data" --token-file="$workdir/token"
-```
-
-У другому терміналі відкрийте порожній каталог. Замініть `PORT` на порт, оголошений сервером, а `/path/to/workdir` — на каталог, який було виведено в першому терміналі:
-
-```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v1.0.0/examples/firstworkflow/main.go
-go mod init hello-workflow
-go get %%artifact.goModulePin%%
-DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
-```
-
-Приклад реєструє Go worker, запускає run, завершує його завдання workflow
-і виводить `Hello, Durable Workflow!`.
-
-[Короткий посібник у репозиторії](https://github.com/durable-workflow/sdk-go/tree/v1.0.0#run-your-first-workflow) також показує, як запустити приклад із локальної копії репозиторію.
+Worker на Go потребує `WorkerID`. Дайте кожному процесу власний і зберігайте
+його після перезапуску. Два процеси з однаковим ID одночасно не працюватимуть.
 
 ## Імена workflows та activities {#typed-references}
 
@@ -221,9 +203,20 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 	if err := workflow.Sleep(ctx, 30*time.Second); err != nil {
 		return "", err
 	}
-	return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID})
+	return workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID},
+		workflow.ActivityOptions{
+			StartToCloseTimeout: 30 * time.Second,
+			RetryPolicy: &workflow.ActivityRetryPolicy{
+				MaxAttempts: 5,
+				Backoff:     []time.Duration{2 * time.Second},
+			},
+		})
 }
 ```
+
+Задавайте кожній activity обмеження часу й політику повторних спроб, як у
+прикладі вище. Без політики спроба лише одна, тож один збій або одна втрата
+worker завершує workflow. Див. [Параметри activity](./activity-options.md).
 
 Одразу повертайте помилку кожної durable-операції. SDK використовує її, щоб
 призупинити workflow на цій операції та відновити його в наступному завданні.

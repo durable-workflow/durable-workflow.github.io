@@ -61,7 +61,7 @@ runtime v1 і незавершені запуски під час цього о�
 
 ## 1. Запустіть Server {#start-a-server}
 
-Для розробки запустіть [локальний Server зі швидкого старту](/docs/quickstart/#2-start-the-local-server).
+Для розробки запустіть [локальний Server зі швидкого старту](/docs/quickstart/#start-the-local-server).
 Для спільних середовищ розгорніть [власний Server](/docs/polyglot/server/)
 з обліковими даними ролей, TLS і резервними копіями та створіть namespace,
 який використовуватиме застосунок, наприклад командою `dw namespace:create production`.

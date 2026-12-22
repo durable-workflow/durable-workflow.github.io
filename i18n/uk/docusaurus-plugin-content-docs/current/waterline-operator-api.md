@@ -197,14 +197,11 @@ Waterline. У вбудованому режимі Laravel-застосунок �
 Prometheus scrape. Для latency runtime та власної телеметрії застосунку
 використовуйте метрики SDK worker.
 
-[Операторські межі експлуатації](/docs/monitoring/)
-визначають читання цієї діагностики під час rollout і реагування
-на інциденти. Зокрема:
+Під час rollout або інциденту найважливіші такі поля:
 
 | Група полів | Значення |
 | --- | --- |
 | `operator_metrics.backlog.*` | Кількість durable-роботи, готової до виконання, відкладеної, leased, нездорової, з потребою repair, невдалим claim чи блокуванням сумісності, та загальні для fleet факти потоку черги `tasks_added_last_minute` і `tasks_dispatched_last_minute`. |
-| `operator_metrics.matching_role.*` | Локальний контракт matching/dispatch вузла для процесу, що обслуговує запит: `queue_wake_enabled`, форма розгортання `shape`, `task_dispatch_mode`, закріплені `partition_primitives` і поточний `backpressure_model`. |
 | `operator_metrics.repair.*` | Обсяг проходу repair loop, включно з вибраними candidates, їхнім віком і тиском scan. |
 | `operator_metrics.projections.*` | Кількість drift projections для зведень runs, waits, timelines, timers та lineage. |
 | `operator_metrics.command_contracts.*` | Старі snapshots контрактів WorkflowStarted, які ще потребують backfill. |
@@ -225,8 +222,8 @@ Prometheus scrape. Для latency runtime та власної телеметрі
 Використовуйте загальні значення потоку черги разом із маршрутами
 огляду task queue Server. Waterline показує, чи durable inflow випереджає
 dispatch, а `/api/task-queues` та `/api/task-queues/{taskQueue}` —
-чи навантажена черга є `saturated`, навмисно `throttled`,
-`no_active_workers` або має іншу нестачу здорових pollers чи slots.
+чи навантажена черга є `saturated`, має стан `no_active_workers` або їй інакше
+бракує workers чи slots.
 
 `GET /waterline/api/v2/health` надає ті самі дані окремих черг
 у Waterline. Scripts і dashboards для поточного стану черг одного
@@ -234,16 +231,7 @@ namespace мають читати `queue_visibility.task_queues[]` для ста
 кожної черги та `coordination_alerts[]` для зведення умов черги
 або health checks, які зараз потребують уваги оператора.
 
-Поля `matching_role` показують, яку форму matching зараз надає цей вузол.
-`shape` розрізняє `in_worker` і `dedicated`, `partition_primitives`
-закріплює осі маршрутизації `connection`/`queue`/`compatibility`/`namespace`,
-а `backpressure_model` зараз повідомляє `lease_ownership`.
-Цей блок описує локальний процес. Під час rollout зі змішаними формами
-порівнюйте його між вузлами перед висновком, що різниця backlog чи polls
-означає проблему worker.
-
-`GET /waterline/api/v2/health` використовує той самий поділ:
-`error` блокує, `warning` є рекомендаційним,
+У `GET /waterline/api/v2/health` `error` блокує, `warning` є рекомендаційним,
 а `ok` означає готовність поточного операторського bridge v2.
 
 ## Списки {#list-views}
