@@ -1069,7 +1069,7 @@ rechazos son un `*client.Error` cuyo `Code` indica el motivo:
 | `Code` | Significado |
 | --- | --- |
 | `run_not_failed` | La ejecución no falló. |
-| `service_redrive_history_not_qualified` | La ejecución aplicó una señal o una actualización, o completó un workflow hijo, antes de fallar. |
+| `service_redrive_history_not_qualified` | La ejecución aplicó una actualización antes de fallar. |
 | `unrecorded_failure_boundary` | La ejecución falló en un worker anterior a 1.5.0, que no registró ningún paso fallido. |
 
 ### Hacer repair de una ejecución {#repair}

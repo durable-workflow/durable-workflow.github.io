@@ -941,7 +941,7 @@ Server はワークフロー定義をリビジョンで比較するため、`wor
 | `Code` | 意味 |
 | --- | --- |
 | `run_not_failed` | 実行が失敗していません。 |
-| `service_redrive_history_not_qualified` | 実行が失敗する前に、シグナルや更新を適用したか、子ワークフローを完了しました。 |
+| `service_redrive_history_not_qualified` | 実行が失敗する前に、更新を適用しました。 |
 | `unrecorded_failure_boundary` | 実行が 1.5.0 より古い Worker で失敗したため、失敗したステップが記録されていません。 |
 
 ### 実行を修復する {#repair}

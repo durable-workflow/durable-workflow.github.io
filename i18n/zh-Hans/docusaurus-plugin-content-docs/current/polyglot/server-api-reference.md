@@ -473,7 +473,7 @@ dw workflow:signal order-123 approve --input='["Grace"]' --request-id=approve-or
 | `unsupported_timer` | scope、并行组、取消清理、条件或信号超时定时器不属于简单定时器范围。 |
 | `incomplete_timer_step` | 定时器步骤缺少事件、事件逆序或重复，或源定时器 ID 缺失、不是字符串或不匹配。 |
 
-已取消定时器仍为 `unsupported_history`。步骤冲突、缺口和无效失败边界继续使用现有明确拒绝。定义/指纹、父级/本地活动、外部载荷和工作流代码 upsert 限制仍适用。此范围不为信号、更新或子工作流增加原生重驱动支持。Describe 与重驱动共享结构资格；请求重驱动时仍执行现有 Worker 指纹比较。
+已取消定时器仍为 `unsupported_history`。步骤冲突、缺口和无效失败边界继续使用现有明确拒绝。重驱动复用的其他步骤和所有拒绝原因见[失败的运行何时可以 redrive](../failures-and-recovery.md#redrive-eligibility)。Describe 与重驱动共享结构资格；请求重驱动时仍执行现有 Worker 指纹比较。
 
 [实际 PHP/Python/Rust 冷 Worker 验证组](https://github.com/durable-workflow/server/issues/980#issuecomment-6865541932)必须在冷替换和重复重驱动期间保持相同工作流定义/指纹。它将完整精度解析的 UTC 时刻与实际观察到的、含非零小数部分的源 `TimerFired` 比较，保留源历史，并检查原始回调次数、新定时器标识以及没有重复定时器工作。仅显示整秒不能证明该精度；不得改写已安装环境的历史来制造结果。使用受控时间戳的源码测试是独立证据。
 

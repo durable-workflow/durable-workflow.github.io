@@ -366,20 +366,23 @@ el paso en el que se reanuda la ejecución.
 
 El sucesor reproduce con replay el código de workflow desde el principio:
 
-- Una actividad que se completó en el run fallido, incluida una que se
-  completó tras reintentos, devuelve su resultado registrado sin volver a
-  ejecutarse.
+- Una actividad, una actividad local o un workflow hijo que se completó en el
+  run fallido, incluso tras reintentos, devuelve su resultado registrado sin
+  volver a ejecutarse.
 - Un efecto secundario o un marcador de versión anterior al paso fallido
   devuelve su valor registrado.
 - Un temporizador simple que se disparó antes del paso fallido se registra
   como disparado, y no se vuelve a esperar.
-- Si un fallo de actividad terminó el run, esa actividad se programa de nuevo
-  como una nueva ejecución de actividad, con intentos nuevos según la política
-  de reintentos del workflow.
+- Una señal que el workflow esperó y un fallo de actividad que capturó se
+  reproducen con replay tal como se registraron.
+- Si el fallo o el timeout de una actividad terminó el run, esa actividad se
+  programa de nuevo como una nueva ejecución de actividad, con intentos nuevos
+  según la política de reintentos del workflow.
 - Si un límite estructural terminó el run, el sucesor se reanuda en el paso al
   que el código de workflow nunca llegó.
-- Los memos y los atributos de búsqueda fijados al iniciarse el run se
-  trasladan, igual que en continue-as-new.
+- Los memos y los atributos de búsqueda se trasladan, tanto los fijados al
+  iniciarse el run como los que el código de workflow escribió antes del paso
+  fallido.
 - El sucesor conserva el plazo de ejecución del run fallido. Su timeout de run
   vuelve a empezar.
 - Cada paso reutilizado lleva `reused_from_run_id` y `reused_recorded_at`, de
@@ -521,14 +524,17 @@ inicia un workflow nuevo con el código corregido.
 El Server acepta un redrive cuando se cumplen todas estas condiciones:
 
 - el run es el run actual de la instancia y su estado es `failed`;
-- un fallo de actividad que el código de workflow no capturó, o un límite
-  estructural, terminó el run. Un fallo del código de workflow o un timeout de
-  workflow se rechazan;
-- cada paso anterior al paso fallido es una actividad completada, un efecto
-  secundario, un marcador de versión o un temporizador simple disparado, y sus
-  resultados se almacenan en línea;
-- el run no tiene workflow padre ni actividades locales, y su entrada se
-  almacena en línea;
+- un fallo o un timeout de actividad que el código de workflow no capturó, o un
+  límite estructural, terminó el run. Un fallo del código de workflow o un
+  timeout de workflow se rechazan;
+- el sucesor puede reproducir cada paso anterior al paso fallido a partir de su
+  registro: una actividad, una actividad local o un workflow hijo completados,
+  solos o en un grupo paralelo terminado; un fallo de actividad que el código
+  de workflow capturó; un efecto secundario; un marcador de versión; un upsert
+  de memo o de atributo de búsqueda; una señal que el workflow esperó; o un
+  temporizador simple disparado;
+- la actividad fallida no estaba en un grupo paralelo y el run no tiene
+  workflow padre;
 - el plazo de ejecución no ha vencido;
 - la huella de definición de workflow registrada al inicio coincide con la que
   informan los workers de la cola del run.
@@ -539,17 +545,21 @@ Un rechazo nombra la primera regla que no se cumplió:
 | --- | --- |
 | `run_not_failed` | El run no está en el estado `failed`. |
 | `source_run_not_current` | Existe un run más reciente de la instancia. |
-| `unrecorded_failure_boundary` | El fallo del run no tiene ningún paso registrado. |
 | `workflow_code_failure_requires_corrected_definition` | El código de workflow lanzó un error, de modo que el mismo código volvería a lanzarlo. |
+| `unrecorded_failure_boundary` | El fallo del run no nombra la actividad que lo causó, así que el Server no sabe qué paso volver a ejecutar. Los SDK de PHP, Rust y TypeScript no nombran una actividad que agotó su timeout, y ningún SDK nombra una actividad local. |
+| `unsupported_parallel_group` | La actividad fallida estaba en un grupo paralelo. Los workers inician juntos los miembros de un grupo, así que un sucesor con solo algunos registrados esperaría para siempre. Además, el SDK de Go no reproduce con replay un grupo terminado de un run fallido. |
+| `unsupported_history`, `unsupported_timer` | El historial anterior al fallo tiene un paso que redrive no puede copiar: una espera de condición, un temporizador o una actividad cancelados, una selección, una llamada a servicio, o un temporizador en un ámbito de cancelación o un grupo paralelo. Lo que devuelven depende de lo que ocurrió a su alrededor. Los SDK de PHP y Python esperan las señales mediante condiciones. |
+| `service_redrive_history_not_qualified` | Los pasos anteriores al fallo incluyen una actualización aplicada. Su handler se ejecutó entre dos pasos, y un redrive no conserva esa posición. |
+| `unsupported_child_outcome`, `unsupported_open_child` | Una llamada a workflow hijo falló, se canceló, se terminó o seguía abierta. |
 | `workflow_definition_unavailable_or_changed` | No se registró ninguna huella de definición, o los workers informan ahora de una distinta. |
-| `service_redrive_history_not_qualified` | Los pasos anteriores al fallo incluyen una espera de señal, una actualización aplicada, una llamada a workflow hijo completada o un upsert de memo o de atributo de búsqueda. Los workers de los SDK todavía no reproducen con replay estos pasos reutilizados. |
+| `unsupported_source_metadata`, `unsupported_source_link_or_payload` | El run es hijo de otro workflow, y el padre ya recibió su fallo. El segundo motivo también se devuelve cuando la entrada del run ya no está en el almacenamiento externo de payloads. |
+| `unsupported_pending_signal`, `unsupported_pending_update` | El run había aceptado una señal o una actualización que el código de workflow aún no había procesado. El sucesor no puede hacerse cargo de ella. |
+| `unsupported_local_activity` | El run tiene una actividad local en un grupo paralelo o un ámbito de cancelación. Con workers de Go se rechaza cualquier actividad local, porque el SDK de Go no reproduce con replay las de un run fallido. |
+| `external_activity_payload_not_supported`, `external_signal_payload_not_supported`, `external_update_payload_not_supported` | Un payload que no es un resultado, como los argumentos de una señal, está en el almacenamiento externo de payloads. La retención podría borrarlo cuando el sucesor aún lo necesita. |
+| `external_activity_result_not_supported`, `external_side_effect_result_not_supported` | Un resultado está en un almacenamiento externo que el Server no gestiona. |
+| `missing_activity_result`, `unavailable_activity_result` | El resultado de una actividad completada falta, no puede decodificarse o ya no está en el almacenamiento externo de payloads. |
 | `unsupported_visibility_metadata` | El código de workflow escribió un memo o un atributo de búsqueda en un paso que el sucesor no reutilizaría. |
-| `unsupported_source_metadata`, `unsupported_source_link_or_payload` | El run es hijo de otro workflow, o su entrada está en el almacenamiento externo de payloads. |
-| `unsupported_local_activity` | El historial contiene una actividad local. |
-| `unsupported_history`, `unsupported_timer` | El historial anterior al fallo tiene un paso que redrive no puede reutilizar, como un temporizador cancelado o un temporizador en un ámbito de cancelación o un grupo paralelo. |
 | `invalid_activity_retry_history` | Los intentos de una actividad reintentada no forman una secuencia de reintentos coherente. |
-| `external_activity_result_not_supported`, `external_side_effect_result_not_supported` | Un resultado reutilizado está almacenado en el almacenamiento externo de payloads. |
-| `missing_activity_result`, `unavailable_activity_result` | Falta el resultado de una actividad completada o no puede decodificarse. |
 | `execution_deadline_elapsed` | El plazo de ejecución ha vencido. |
 | `redrive_turn_projection_not_qualified` | El Server no puede reconstruir los turnos de workflow que reproduce el sucesor. |
 | `request_id_already_used` | El `request_id` se usó para otro redrive de la instancia. |
@@ -577,7 +587,11 @@ inicio e informa de `can_redrive`. 3.8.0 reutiliza efectos secundarios y
 marcadores de versión, y 3.11.0 reutiliza temporizadores simples disparados. A
 partir de 3.54.0, el Server reutiliza actividades reintentadas, de modo que se
 puede hacer redrive de un run cuya actividad fallida agotó sus reintentos, y
-acepta los fallos por límite estructural.
+acepta los fallos por límite estructural. A partir de 3.74.0, también reutiliza
+actividades locales, workflows hijos, señales esperadas, fallos de actividad
+capturados, grupos paralelos, upserts de memo y de atributos de búsqueda y
+resultados en el almacenamiento externo de payloads, y acepta un timeout de
+actividad como paso fallido.
 
 ## Reintentos a nivel de workflow {#workflow-level-retry}
 

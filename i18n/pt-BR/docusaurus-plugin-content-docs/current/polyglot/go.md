@@ -1062,7 +1062,7 @@ são um `*client.Error` cujo `Code` indica o motivo:
 | `Code` | Significado |
 | --- | --- |
 | `run_not_failed` | A execução não falhou. |
-| `service_redrive_history_not_qualified` | A execução aplicou um sinal ou uma atualização, ou concluiu um workflow filho, antes de falhar. |
+| `service_redrive_history_not_qualified` | A execução aplicou uma atualização antes de falhar. |
 | `unrecorded_failure_boundary` | A execução falhou em um worker anterior à 1.5.0, que não registrou nenhum passo com falha. |
 
 ### Reparar uma execução {#repair}

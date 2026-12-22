@@ -377,20 +377,23 @@ reprend.
 
 Le successeur rejoue le code de workflow depuis le début :
 
-- Une activité terminée dans l’exécution échouée, y compris une activité
-  terminée après des relances, renvoie son résultat enregistré sans
-  s’exécuter à nouveau.
+- Une activité, une activité locale ou un workflow enfant terminés dans
+  l’exécution échouée, y compris après des relances, renvoient leur résultat
+  enregistré sans s’exécuter à nouveau.
 - Un effet de bord ou un marqueur de version antérieur à l’étape échouée
   renvoie sa valeur enregistrée.
 - Un temporisateur simple déclenché avant l’étape échouée est enregistré
   comme déclenché, et n’est pas attendu à nouveau.
-- Si un échec d’activité a mis fin à l’exécution, cette activité est
-  planifiée à nouveau comme une nouvelle exécution d’activité, avec de
-  nouvelles tentatives selon la politique de relance du workflow.
+- Un signal que le workflow a attendu et un échec d’activité qu’il a intercepté
+  sont rejoués tels qu’ils ont été enregistrés.
+- Si l’échec ou l’expiration d’une activité a mis fin à l’exécution, cette
+  activité est planifiée à nouveau comme une nouvelle exécution d’activité,
+  avec de nouvelles tentatives selon la politique de relance du workflow.
 - Si une limite structurelle a mis fin à l’exécution, le successeur reprend
   à l’étape que le code de workflow n’a jamais atteinte.
-- Les mémos et les attributs de recherche définis au démarrage de
-  l’exécution passent au successeur, comme pour continue-as-new.
+- Les mémos et les attributs de recherche passent au successeur, qu’ils aient
+  été définis au démarrage de l’exécution ou écrits par le code de workflow
+  avant l’étape échouée.
 - Le successeur conserve l’échéance globale de l’exécution échouée. Son délai
   d’expiration d’exécution repart à zéro.
 - Chaque étape réutilisée porte `reused_from_run_id` et `reused_recorded_at` ;
@@ -536,14 +539,18 @@ Le Server accepte un redrive quand toutes ces conditions sont vraies :
 
 - l’exécution est l’exécution courante de l’instance et son statut est
   `failed` ;
-- un échec d’activité que le code de workflow n’a pas intercepté, ou une
-  limite structurelle, a mis fin à l’exécution. Un échec du code de workflow
-  ou un dépassement du délai d’expiration du workflow est refusé ;
-- chaque étape antérieure à l’étape échouée est une activité terminée, un
-  effet de bord, un marqueur de version ou un temporisateur simple déclenché,
-  et leurs résultats sont stockés en ligne ;
-- l’exécution n’a pas de workflow parent ni d’activités locales, et son
-  entrée est stockée en ligne ;
+- un échec ou une expiration d’activité que le code de workflow n’a pas
+  intercepté, ou une limite structurelle, a mis fin à l’exécution. Un échec du
+  code de workflow ou un dépassement du délai d’expiration du workflow est
+  refusé ;
+- le successeur peut rejouer chaque étape antérieure à l’étape échouée à partir
+  de son enregistrement : une activité, une activité locale ou un workflow
+  enfant terminés, seuls ou dans un groupe parallèle terminé ; un échec
+  d’activité que le code de workflow a intercepté ; un effet de bord ; un
+  marqueur de version ; un upsert de mémo ou d’attribut de recherche ; un
+  signal que le workflow a attendu ; ou un temporisateur simple déclenché ;
+- l’activité échouée n’était pas dans un groupe parallèle, et l’exécution n’a
+  pas de workflow parent ;
 - l’échéance globale n’est pas dépassée ;
 - l’empreinte de définition de workflow enregistrée au démarrage correspond
   à celle que signalent les workers de la file de l’exécution.
@@ -554,17 +561,21 @@ Un refus nomme la première règle qui a échoué :
 | --- | --- |
 | `run_not_failed` | L’exécution n’est pas dans l’état `failed`. |
 | `source_run_not_current` | Une exécution plus récente de l’instance existe. |
-| `unrecorded_failure_boundary` | L’échec de l’exécution n’a pas d’étape enregistrée. |
 | `workflow_code_failure_requires_corrected_definition` | Le code de workflow a levé une erreur ; le même code la lèverait donc à nouveau. |
+| `unrecorded_failure_boundary` | L’échec de l’exécution ne nomme pas l’activité qui l’a causé ; le Server ne sait donc pas quelle étape relancer. Les SDK PHP, Rust et TypeScript ne nomment pas une activité dont le délai a expiré, et aucun SDK ne nomme une activité locale. |
+| `unsupported_parallel_group` | L’activité échouée était dans un groupe parallèle. Les workers démarrent ensemble les membres d’un groupe ; un successeur où seuls certains sont enregistrés attendrait donc indéfiniment. De plus, le SDK Go ne rejoue pas un groupe terminé issu d’une exécution échouée. |
+| `unsupported_history`, `unsupported_timer` | L’historique antérieur à l’échec contient une étape que le redrive ne peut pas copier : une attente de condition, un temporisateur ou une activité annulés, une sélection, un appel de service, ou un temporisateur dans une portée d’annulation ou un groupe parallèle. Ce qu’elles renvoient dépend de ce qui s’est passé autour d’elles. Les SDK PHP et Python attendent les signaux au moyen de conditions. |
+| `service_redrive_history_not_qualified` | Les étapes antérieures à l’échec comprennent une mise à jour appliquée. Son gestionnaire s’est exécuté entre deux étapes, et un redrive ne conserve pas cette position. |
+| `unsupported_child_outcome`, `unsupported_open_child` | Un appel de workflow enfant a échoué, a été annulé ou terminé de force, ou était encore ouvert. |
 | `workflow_definition_unavailable_or_changed` | Aucune empreinte de définition n’a été enregistrée, ou les workers en signalent désormais une différente. |
-| `service_redrive_history_not_qualified` | Les étapes antérieures à l’échec comprennent une attente de signal, une mise à jour appliquée, un appel de workflow enfant terminé, ou un upsert de mémo ou d’attribut de recherche. Les workers SDK ne rejouent pas encore ces étapes réutilisées. |
+| `unsupported_source_metadata`, `unsupported_source_link_or_payload` | L’exécution est l’enfant d’un autre workflow, et le parent a déjà reçu son échec. La seconde raison est aussi renvoyée quand l’entrée de l’exécution n’est plus dans le stockage externe des charges utiles. |
+| `unsupported_pending_signal`, `unsupported_pending_update` | L’exécution avait accepté un signal ou une mise à jour que le code de workflow n’avait pas encore traité. Le successeur ne peut pas les reprendre. |
+| `unsupported_local_activity` | L’exécution comporte une activité locale dans un groupe parallèle ou une portée d’annulation. Avec des workers Go, toute activité locale est refusée, car le SDK Go n’en rejoue pas depuis une exécution échouée. |
+| `external_activity_payload_not_supported`, `external_signal_payload_not_supported`, `external_update_payload_not_supported` | Une charge utile autre qu’un résultat, comme les arguments d’un signal, se trouve dans le stockage externe des charges utiles. La rétention pourrait la supprimer alors que le successeur en a encore besoin. |
+| `external_activity_result_not_supported`, `external_side_effect_result_not_supported` | Un résultat se trouve dans un stockage externe que le Server ne gère pas. |
+| `missing_activity_result`, `unavailable_activity_result` | Le résultat d’une activité terminée est absent, ne peut pas être décodé ou n’est plus dans le stockage externe des charges utiles. |
 | `unsupported_visibility_metadata` | Le code de workflow a écrit un mémo ou un attribut de recherche à une étape que le successeur ne réutiliserait pas. |
-| `unsupported_source_metadata`, `unsupported_source_link_or_payload` | L’exécution est l’enfant d’un autre workflow, ou son entrée se trouve dans le stockage externe des charges utiles. |
-| `unsupported_local_activity` | L’historique contient une activité locale. |
-| `unsupported_history`, `unsupported_timer` | L’historique antérieur à l’échec contient une étape que le redrive ne peut pas réutiliser, comme un temporisateur annulé ou un temporisateur dans une portée d’annulation ou un groupe parallèle. |
 | `invalid_activity_retry_history` | Les tentatives d’une activité relancée ne forment pas une séquence de relances unique et cohérente. |
-| `external_activity_result_not_supported`, `external_side_effect_result_not_supported` | Un résultat réutilisé est stocké dans le stockage externe des charges utiles. |
-| `missing_activity_result`, `unavailable_activity_result` | Le résultat d’une activité terminée est absent ou ne peut pas être décodé. |
 | `execution_deadline_elapsed` | L’échéance globale est dépassée. |
 | `redrive_turn_projection_not_qualified` | Le Server ne peut pas reconstruire les tours de workflow que le successeur rejoue. |
 | `request_id_already_used` | Le `request_id` a été utilisé pour un autre redrive de l’instance. |
@@ -589,12 +600,16 @@ l’empreinte actuelle des workers.
 ### Historique des versions {#redrive-earlier-releases}
 
 Native Server 3.7.0 transmet au successeur les mémos et les attributs de
-recherche du démarrage et indique `can_redrive`. 3.8.0 réutilise les effets
-de bord et les marqueurs de version, et 3.11.0 réutilise les temporisateurs
+recherche du démarrage et indique `can_redrive`. 3.8.0 réutilise les effets de
+bord et les marqueurs de version, et 3.11.0 réutilise les temporisateurs
 simples déclenchés. À partir de 3.54.0, le Server réutilise les activités
 relancées ; une exécution dont l’activité échouée a épuisé ses relances peut
 donc faire l’objet d’un redrive, et il accepte les échecs de limite
-structurelle.
+structurelle. À partir de 3.74.0, il réutilise aussi les activités locales, les
+workflows enfants, les signaux attendus, les échecs d’activité interceptés, les
+groupes parallèles, les upserts de mémos et d’attributs de recherche et les
+résultats du stockage externe des charges utiles, et il accepte l’expiration
+d’une activité comme étape échouée.
 
 ## Relance au niveau du workflow {#workflow-level-retry}
 

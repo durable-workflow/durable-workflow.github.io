@@ -1094,7 +1094,7 @@ Andere Ablehnungen sind ein `*client.Error`, dessen `Code` den Grund nennt:
 | `Code` | Bedeutung |
 | --- | --- |
 | `run_not_failed` | Die Ausführung ist nicht fehlgeschlagen. |
-| `service_redrive_history_not_qualified` | Die Ausführung hat vor ihrem Fehlschlag ein Signal oder Update angewendet oder einen Kind-Workflow abgeschlossen. |
+| `service_redrive_history_not_qualified` | Die Ausführung hat vor ihrem Fehlschlag ein Update angewendet. |
 | `unrecorded_failure_boundary` | Die Ausführung ist auf einem Worker älter als 1.5.0 fehlgeschlagen, der keinen fehlgeschlagenen Schritt aufgezeichnet hat. |
 
 ### Eine Ausführung reparieren {#repair}

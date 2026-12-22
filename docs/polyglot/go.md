@@ -1027,7 +1027,7 @@ request ID returns its existing successor. Other refusals are a
 | `Code` | Meaning |
 | --- | --- |
 | `run_not_failed` | The run did not fail. |
-| `service_redrive_history_not_qualified` | The run applied a signal or update, or completed a child workflow, before it failed. |
+| `service_redrive_history_not_qualified` | The run applied an update before it failed. |
 | `unrecorded_failure_boundary` | The run failed on a worker older than 1.5.0, which recorded no failed step. |
 
 ### Repair a run {#repair}

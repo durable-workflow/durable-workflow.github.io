@@ -1089,7 +1089,7 @@ raison :
 | `Code` | Signification |
 | --- | --- |
 | `run_not_failed` | L’exécution n’a pas échoué. |
-| `service_redrive_history_not_qualified` | L’exécution a appliqué un signal ou une mise à jour, ou terminé un workflow enfant, avant d’échouer. |
+| `service_redrive_history_not_qualified` | L’exécution a appliqué une mise à jour avant d’échouer. |
 | `unrecorded_failure_boundary` | L’exécution a échoué sur un worker antérieur à la version 1.5.0, qui n’a enregistré aucune étape en échec. |
 
 ### Réparer une exécution {#repair}

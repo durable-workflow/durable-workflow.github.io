@@ -376,20 +376,23 @@ wird.
 
 Der Nachfolger spielt den Workflow-Code von Anfang an ab:
 
-- Eine Aktivität, die im fehlgeschlagenen Lauf abgeschlossen wurde, auch eine,
-  die nach Wiederholungen abgeschlossen wurde, gibt ihr aufgezeichnetes
-  Ergebnis zurück, ohne erneut zu laufen.
+- Eine Aktivität, eine lokale Aktivität oder ein Kind-Workflow, die im
+  fehlgeschlagenen Lauf abgeschlossen wurden, auch nach Wiederholungen, geben
+  ihr aufgezeichnetes Ergebnis zurück, ohne erneut zu laufen.
 - Ein Seiteneffekt oder Versionsmarker vor dem fehlgeschlagenen Schritt gibt
   seinen aufgezeichneten Wert zurück.
 - Ein einfacher Timer, der vor dem fehlgeschlagenen Schritt ausgelöst wurde,
   wird als ausgelöst aufgezeichnet, und es wird nicht erneut auf ihn gewartet.
-- Hat ein Aktivitätsfehler den Lauf beendet, wird diese Aktivität erneut als
-  neue Aktivitätsausführung geplant, mit frischen Versuchen unter der
-  Wiederholungsrichtlinie des Workflows.
+- Ein Signal, auf das der Workflow gewartet hat, und ein Aktivitätsfehler, den
+  er abgefangen hat, werden wie aufgezeichnet erneut abgespielt.
+- Hat der Fehler oder das Timeout einer Aktivität den Lauf beendet, wird diese
+  Aktivität erneut als neue Aktivitätsausführung geplant, mit frischen
+  Versuchen unter der Wiederholungsrichtlinie des Workflows.
 - Hat eine strukturelle Grenze den Lauf beendet, setzt der Nachfolger an dem
   Schritt fort, den der Workflow-Code nie erreicht hat.
-- Memos und Suchattribute, die beim Start des Laufs gesetzt wurden, werden
-  übernommen, wie bei Continue-as-new.
+- Memos und Suchattribute werden übernommen, sowohl die beim Start des Laufs
+  gesetzten als auch die, die Workflow-Code vor dem fehlgeschlagenen Schritt
+  geschrieben hat.
 - Der Nachfolger behält die Ausführungsfrist des fehlgeschlagenen Laufs. Sein
   Lauf-Timeout beginnt neu.
 - Jeder wiederverwendete Schritt trägt `reused_from_run_id` und
@@ -534,14 +537,18 @@ Effekte ab und starten Sie einen neuen Workflow auf dem korrigierten Code.
 Der Server akzeptiert ein Redrive, wenn alle diese Bedingungen zutreffen:
 
 - der Lauf ist der aktuelle Lauf der Instanz, und sein Status ist `failed`;
-- ein Aktivitätsfehler, den der Workflow-Code nicht abgefangen hat, oder eine
-  strukturelle Grenze hat den Lauf beendet. Ein Fehler im Workflow-Code oder
-  ein Workflow-Timeout wird abgelehnt;
-- jeder Schritt vor dem fehlgeschlagenen Schritt ist eine abgeschlossene
-  Aktivität, ein Seiteneffekt, ein Versionsmarker oder ein ausgelöster
-  einfacher Timer, und ihre Ergebnisse sind inline gespeichert;
-- der Lauf hat keinen Eltern-Workflow und keine lokalen Aktivitäten, und seine
-  Eingabe ist inline gespeichert;
+- ein Aktivitätsfehler oder Aktivitäts-Timeout, den der Workflow-Code nicht
+  abgefangen hat, oder eine strukturelle Grenze hat den Lauf beendet. Ein
+  Fehler im Workflow-Code oder ein Workflow-Timeout wird abgelehnt;
+- jeder Schritt vor dem fehlgeschlagenen Schritt lässt sich aus seiner
+  Aufzeichnung erneut abspielen: eine abgeschlossene Aktivität, lokale
+  Aktivität oder ein abgeschlossener Kind-Workflow, einzeln oder in einer
+  beendeten parallelen Gruppe; ein Aktivitätsfehler, den der Workflow-Code
+  abgefangen hat; ein Seiteneffekt; ein Versionsmarker; ein Upsert eines Memos
+  oder Suchattributs; ein Signal, auf das der Workflow gewartet hat; oder ein
+  ausgelöster einfacher Timer;
+- die fehlgeschlagene Aktivität war nicht in einer parallelen Gruppe, und der
+  Lauf hat keinen Eltern-Workflow;
 - die Ausführungsfrist ist nicht verstrichen;
 - der beim Start aufgezeichnete Fingerabdruck der Workflow-Definition stimmt
   mit dem überein, den die Worker in der Queue des Laufs melden.
@@ -552,17 +559,21 @@ Eine Ablehnung nennt die erste Regel, die nicht erfüllt ist:
 | --- | --- |
 | `run_not_failed` | Der Lauf ist nicht im Zustand `failed`. |
 | `source_run_not_current` | Es existiert ein neuerer Lauf der Instanz. |
-| `unrecorded_failure_boundary` | Der Fehler des Laufs hat keinen aufgezeichneten Schritt. |
 | `workflow_code_failure_requires_corrected_definition` | Workflow-Code hat eine Exception geworfen, daher würde derselbe Code erneut werfen. |
+| `unrecorded_failure_boundary` | Der Fehler des Laufs nennt nicht die Aktivität, die ihn verursacht hat, daher weiß der Server nicht, welcher Schritt erneut laufen soll. Die SDKs für PHP, Rust und TypeScript nennen eine Aktivität nicht, deren Timeout abgelaufen ist, und kein SDK nennt eine lokale Aktivität. |
+| `unsupported_parallel_group` | Die fehlgeschlagene Aktivität war in einer parallelen Gruppe. Worker starten die Mitglieder einer Gruppe gemeinsam, daher würde ein Nachfolger, in dem nur einige aufgezeichnet sind, ewig warten. Das Go SDK spielt außerdem eine beendete Gruppe aus einem fehlgeschlagenen Lauf nicht erneut ab. |
+| `unsupported_history`, `unsupported_timer` | Die Historie vor dem Fehler hat einen Schritt, den Redrive nicht kopieren kann: ein Warten auf eine Bedingung, einen abgebrochenen Timer oder eine abgebrochene Aktivität, eine Auswahl, einen Service-Aufruf oder einen Timer in einem Abbruchbereich oder einer parallelen Gruppe. Was sie zurückgeben, hängt davon ab, was sonst um sie herum geschah. Die SDKs für PHP und Python warten über Bedingungen auf Signale. |
+| `service_redrive_history_not_qualified` | Die Schritte vor dem Fehler enthalten ein angewendetes Update. Sein Handler lief zwischen zwei Schritten, und ein Redrive behält diese Position nicht bei. |
+| `unsupported_child_outcome`, `unsupported_open_child` | Ein Kind-Workflow-Aufruf ist fehlgeschlagen, wurde abgebrochen oder beendet oder war noch offen. |
 | `workflow_definition_unavailable_or_changed` | Es wurde kein Definitions-Fingerabdruck aufgezeichnet, oder die Worker melden jetzt einen anderen. |
-| `service_redrive_history_not_qualified` | Die Schritte vor dem Fehler enthalten ein Warten auf ein Signal, ein angewendetes Update, einen abgeschlossenen Kind-Workflow-Aufruf oder ein Upsert eines Memos oder Suchattributs. SDK-Worker spielen diese wiederverwendeten Schritte noch nicht erneut ab. |
+| `unsupported_source_metadata`, `unsupported_source_link_or_payload` | Der Lauf ist ein Kind eines anderen Workflows, und der Eltern-Workflow hat seinen Fehler bereits erhalten. Der zweite Grund wird auch gemeldet, wenn die Eingabe des Laufs nicht mehr im externen Payload-Speicher liegt. |
+| `unsupported_pending_signal`, `unsupported_pending_update` | Der Lauf hatte ein Signal oder Update angenommen, das der Workflow-Code noch nicht verarbeitet hatte. Der Nachfolger kann es nicht übernehmen. |
+| `unsupported_local_activity` | Der Lauf hat eine lokale Aktivität in einer parallelen Gruppe oder einem Abbruchbereich. Bei Go-Workern wird jede lokale Aktivität abgelehnt, weil das Go SDK keine aus einem fehlgeschlagenen Lauf erneut abspielt. |
+| `external_activity_payload_not_supported`, `external_signal_payload_not_supported`, `external_update_payload_not_supported` | Ein Payload, der kein Ergebnis ist, etwa die Argumente eines Signals, liegt im externen Payload-Speicher. Die Aufbewahrung könnte ihn löschen, während der Nachfolger ihn noch braucht. |
+| `external_activity_result_not_supported`, `external_side_effect_result_not_supported` | Ein Ergebnis liegt in einem externen Speicher, den der Server nicht verwaltet. |
+| `missing_activity_result`, `unavailable_activity_result` | Ein abgeschlossenes Aktivitätsergebnis fehlt, kann nicht dekodiert werden oder liegt nicht mehr im externen Payload-Speicher. |
 | `unsupported_visibility_metadata` | Workflow-Code hat ein Memo oder Suchattribut an einem Schritt geschrieben, den der Nachfolger nicht wiederverwenden würde. |
-| `unsupported_source_metadata`, `unsupported_source_link_or_payload` | Der Lauf ist ein Kind eines anderen Workflows, oder seine Eingabe liegt im externen Payload-Speicher. |
-| `unsupported_local_activity` | Die Historie enthält eine lokale Aktivität. |
-| `unsupported_history`, `unsupported_timer` | Die Historie vor dem Fehler hat einen Schritt, den Redrive nicht wiederverwenden kann, etwa einen abgebrochenen Timer oder einen Timer in einem Abbruchbereich oder einer parallelen Gruppe. |
 | `invalid_activity_retry_history` | Die Versuche einer wiederholten Aktivität bilden keine einheitliche Wiederholungsfolge. |
-| `external_activity_result_not_supported`, `external_side_effect_result_not_supported` | Ein wiederverwendetes Ergebnis liegt im externen Payload-Speicher. |
-| `missing_activity_result`, `unavailable_activity_result` | Ein abgeschlossenes Aktivitätsergebnis fehlt oder kann nicht dekodiert werden. |
 | `execution_deadline_elapsed` | Die Ausführungsfrist ist verstrichen. |
 | `redrive_turn_projection_not_qualified` | Der Server kann die Workflow-Durchgänge, die der Nachfolger erneut abspielt, nicht rekonstruieren. |
 | `request_id_already_used` | Die `request_id` wurde für ein anderes Redrive der Instanz verwendet. |
@@ -593,7 +604,10 @@ Versionsmarker wieder, und 3.11.0 verwendet ausgelöste einfache Timer wieder.
 Ab 3.54.0 verwendet der Server wiederholte Aktivitäten wieder, sodass ein Lauf,
 dessen fehlgeschlagene Aktivität ihre Wiederholungen ausgeschöpft hat, per
 Redrive fortgesetzt werden kann, und er akzeptiert Fehler wegen struktureller
-Grenzen.
+Grenzen. Ab 3.74.0 verwendet er auch lokale Aktivitäten, Kind-Workflows,
+erwartete Signale, abgefangene Aktivitätsfehler, parallele Gruppen, Upserts von
+Memos und Suchattributen und Ergebnisse im externen Payload-Speicher wieder und
+akzeptiert ein Aktivitäts-Timeout als fehlgeschlagenen Schritt.
 
 ## Wiederholung auf Workflow-Ebene {#workflow-level-retry}
 

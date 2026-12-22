@@ -688,7 +688,7 @@ Redrive 要求客户端和 Worker 都使用 SDK 1.5.0 或更高版本。如果�
 | `Code` | 含义 |
 | --- | --- |
 | `run_not_failed` | 该运行没有失败。 |
-| `service_redrive_history_not_qualified` | 该运行在失败之前应用了信号或更新，或完成了子工作流。 |
+| `service_redrive_history_not_qualified` | 该运行在失败之前应用了更新。 |
 | `unrecorded_failure_boundary` | 该运行在早于 1.5.0 的 Worker 上失败，该 Worker 没有记录失败的步骤。 |
 
 ### 修复运行 {#repair}

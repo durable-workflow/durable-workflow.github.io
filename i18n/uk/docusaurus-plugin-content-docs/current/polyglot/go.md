@@ -1052,7 +1052,7 @@ workers черги; інакше `Code` відмови дорівнює
 | `Code` | Значення |
 | --- | --- |
 | `run_not_failed` | Run не завершився збоєм. |
-| `service_redrive_history_not_qualified` | Run застосував signal або update чи завершив дочірній workflow, перш ніж зазнав збою. |
+| `service_redrive_history_not_qualified` | Run застосував update, перш ніж зазнав збою. |
 | `unrecorded_failure_boundary` | Run зазнав збою на worker, старішому за 1.5.0, який не записав крок зі збоєм. |
 
 ### Repair run {#repair}
