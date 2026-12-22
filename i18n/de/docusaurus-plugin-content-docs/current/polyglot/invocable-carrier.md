@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Aufrufbarer HTTP-Transportadapter
-description: Der auf Aktivitäten begrenzte invocable_http-Transportadapter war eine Handler-Zuordnung von PHP Server 2.x, die der native Server ablehnt. Verwenden Sie stattdessen aufrufbare Transportadapter für Service-Aufrufe oder einen gewöhnlichen Aktivitäts-Worker.
+description: Einen Service-Aufruf vom Server an Ihren eigenen HTTPS-Endpunkt senden oder Ihren HTTP-Dienst aus einem gewöhnlichen Aktivitäts-Worker aufrufen.
 tags:
   - external-execution
   - invocable-carrier
@@ -9,7 +9,6 @@ tags:
 keywords:
   - aufrufbarer Transportadapter
   - invocable_http
-  - externe Executor-Konfiguration
   - DW_INVOCABLE_CARRIERS_PATH
   - HTTP-Aktivitäts-Handler
   - externe Task-Eingabe-Envelope
@@ -20,7 +19,7 @@ keywords:
 
 ## Aufrufbare Transportadapter für Service-Aufrufe {#service-call-invocable-carriers}
 
-Ab Release 3.68.0 sendet der native Server selbst Anfragen an aufrufbare
+Ab Release 3.68.0 sendet der Server selbst Anfragen an aufrufbare
 Transportadapter, und zwar für **Service-Aufrufe**: Namespace-übergreifende
 Service-Operationen, deren Katalogbindung `handler_binding_kind: invocable_http`
 lautet. Der Betreiber führt die einzigen Endpunkte, die der Server erreichen
@@ -81,11 +80,11 @@ Zugangsdaten des Dienstes bleiben beim Worker. Siehe
 ## Verwandte Oberflächen {#related-surfaces}
 
 - [Namespace-übergreifende Service-Aufrufe](./service-operations.md): wie Sie
-  die Service-Operationen veröffentlichen und aufrufen, die native
-  Transportadapter für Service-Aufrufe ausführen.
+  die Service-Operationen veröffentlichen und aufrufen, die Transportadapter
+  ausführen.
 - [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
-  in der Server-Referenz: die native Datei `DW_INVOCABLE_CARRIERS_PATH` und
-  ihre Regeln.
+  in der Server-Referenz: die Datei `DW_INVOCABLE_CARRIERS_PATH` und ihre
+  Regeln.
 - [Oberfläche für externe Ausführung](./external-execution.md): die
   transportneutrale Produktgrenze, die dieser Transportadapter implementiert.
 - [Aufrufbarer PHP-Aktivitäts-Handler](./invocable-php-handler.md): die PHP-Hilfe,

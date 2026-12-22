@@ -87,10 +87,10 @@ savoir comment décider d'après la réponse.
 ### Santé système par espace de noms {#namespace-scoped-system-health}
 
 `GET /api/system/health` est l'interface authentifiée de santé de sûreté du
-déploiement et de coordination d'un espace de noms. Elle exige
-l'authentification admin et `X-Durable-Workflow-Control-Plane-Version: 2`,
-résout l'espace de noms selon les règles normales du plan de contrôle et
-renvoie l'espace exact évalué avec l'instantané `health` actuel :
+déploiement et de coordination d'un espace de noms. Elle exige un jeton viewer,
+operator ou admin et `X-Durable-Workflow-Control-Plane-Version: 2`, résout
+l'espace de noms selon les règles normales du plan de contrôle et renvoie
+l'espace exact évalué avec l'instantané `health` actuel :
 
 <!-- docs-example id="server.system-health.curl" -->
 ```bash
@@ -197,6 +197,19 @@ historiques ou les mauvaises exécutions :
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/repair` | Réparer uniquement l'exécution actuelle sélectionnée. |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | Faire un redrive de l’exécution échouée sélectionnée : démarre un successeur qui réutilise ses étapes terminées. Une exécution qui a déjà fait l’objet d’un redrive renvoie son successeur existant, et un `request_id` déjà utilisé pour un autre redrive est refusé. Un refus renvoie `reason`. Voir [Faire un redrive d’une exécution échouée](../failures-and-recovery.md#redrive). |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | Archiver uniquement l'exécution sélectionnée actuelle et fermée. |
+
+### Entrée JSON {#json-input}
+
+Dans une requête de démarrage, de signal, de lecture, de mise à jour ou de
+planification, `input` est la liste des arguments, par exemple
+`"input": [{"order_id": "order-1"}]`. Placez un objet dans une liste : d'un objet
+seul, le Server ne prend que les valeurs.
+
+Actuellement, le Server modifie certaines valeurs des entrées JSON simples et des
+mémos. Il supprime les espaces et les sauts de ligne aux deux extrémités d'une
+chaîne, et transforme une chaîne vide en `null` et un objet vide en liste vide.
+Une charge utile Avro (`{"codec": "avro", "blob": "…"}`) arrive intacte. C'est ce
+que les SDK envoient.
 
 ### Corps des requêtes de signal, de requête et de mise à jour {#command-request-bodies}
 
@@ -546,9 +559,9 @@ Le contrat complet d’autorité des requêtes, de résolution des espaces de no
 ## API d'administration du catalogue de services {#service-catalog-admin-apis}
 
 Les routes du catalogue de services sont des routes authentifiées admin du
-plan de contrôle. Elles utilisent les mêmes résolution d'espace de noms,
-contrôle des rôles de topologie et exigence
-`X-Durable-Workflow-Control-Plane-Version: 2` que le reste du plan hébergé.
+plan de contrôle. Elles utilisent la même résolution d'espace de noms et la même
+exigence `X-Durable-Workflow-Control-Plane-Version: 2` que le reste du plan
+hébergé.
 
 Cette famille de routes inscrit les métadonnées de points de terminaison,
 services et opérations propres à un espace de noms pour le catalogue
@@ -802,7 +815,7 @@ Chaque résumé est borné à 4096 octets UTF-8 sérialisés. Une transition inc
 
 ### Filtres et continuation des listes de planifications {#schedule-list-filters}
 
-`GET /api/schedules` lit l’espace de noms de la requête. La [qualification de PHP Server publié avec une installation normale](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227) vérifie les filtres combinés et la continuation. Envoyez les paramètres suivants avec l’encodage URL habituel :
+`GET /api/schedules` lit l’espace de noms de la requête. Envoyez les paramètres suivants avec l’encodage URL habituel :
 
 | Paramètre | Valeur acceptée |
 | --- | --- |
@@ -831,8 +844,9 @@ Les [exemples CLI de filtrage et de pagination des planifications](/docs/polyglo
 
 ## Opérations système {#system-operations}
 
-Les routes système exigent le rôle admin. Ce sont des passes opérateur
-explicites : privilégiez les routes d'état avant les passes en automatisation.
+Les routes `GET` acceptent un jeton viewer, operator ou admin. Les routes `POST`
+exécutent une passe et exigent un jeton admin. Privilégiez les routes d'état avant
+les routes de passe en automatisation.
 
 | Méthode | Chemin | Rôle |
 | --- | --- | --- |
@@ -887,7 +901,7 @@ imbriqués du plan de contrôle/protocole worker, pas les messages rédigés.
 | `409` | Doublon ou conflit, comme un workflow déjà démarré, une cible d'exécution invalide ou une [clé de commande](#command-keys) réutilisée (`request_id_conflict` ou `request_id_ambiguous`). |
 | `422` | Échec de validation ; la réponse contient les détails par champ. |
 | `429` | Capacité d'admission ou de file de tâches pleine. |
-| `503` | La requête a atteint un nœud sans les rôles de topologie requis. Les routes hébergées renvoient `reason: "topology_role_unavailable"` avec `current_shape`, `current_process_class`, `current_roles`, `required_roles` et `missing_roles`. Le même état avec `reason: "workflow_v2_blocked"`, `blocked_by` et `remediation` couvre les routes de démarrage/modification de workflow, modification de planification, adaptateur de passerelle et protocole worker pendant un blocage d'initialisation v2. Les lectures de planification (`GET /api/schedules`, `GET /api/schedules/{scheduleId}`, `GET /api/schedules/{scheduleId}/history`) restent disponibles pour inspecter l'état pendant la reprise. |
+| `503` | Le Server ne peut pas traiter la requête pour le moment, par exemple parce que sa base de données est indisponible. `reason` en donne la cause. |
 | `500` | Échec serveur. Ne le considérez comme réessayable que si l'opération est idempotente ou possède une clé d'idempotence. |
 
 Les réponses de validation incluent `reason: "validation_failed"` avec

@@ -18,12 +18,10 @@ keywords:
 
 Durable Workflow traite l'exécution externe comme une interface produit
 définie par son contrat, plutôt que comme une convention shell ou un transport
-worker unique. PHP Server 2.x publiait le contrat global lisible par machine
-à `GET /api/cluster/info`, sous
-`worker_protocol.external_execution_surface_contract`.
+worker unique.
 
-Ce contrat s'appelle `activity_grade_external_execution`. Il concerne les
-tâches durables et bornées pouvant s'exécuter hors d'un runtime de workflow complet :
+Elle concerne les tâches durables et bornées pouvant s'exécuter hors d'un
+runtime de workflow complet :
 
 - activités de maintenance des opérateurs ;
 - automatisation de plateforme ;
@@ -35,6 +33,11 @@ L'usage principal est l'automatisation des opérations, de la plateforme et des
 intégrations. Les agents IA et les scripts sont des consommateurs importants
 car ils ont besoin de handles stables, mais ils ne redéfinissent pas la
 frontière du runtime.
+
+Exécutez ces tâches avec un worker d'activité ordinaire du SDK Go, PHP, Python,
+Rust ou TypeScript. À partir de la version 3.68.0, le Server peut aussi envoyer
+des appels de service à votre propre point de terminaison HTTPS par des
+[transporteurs invocables](./invocable-carrier.md#service-call-invocable-carriers).
 
 ## Frontière {#boundary}
 
@@ -111,6 +114,4 @@ dw bridge:webhook stripe \
 
 La réponse JSON suit le contrat de résultat d'adaptateur de passerelle,
 comprenant `outcome`, `reason`, `control_plane_outcome`, `idempotency_key` et
-le résumé `target` expurgé. PHP Server 2.x publiait aussi ce contrat depuis
-`/api/cluster/info` ; le Server natif renvoie les mêmes champs sans publier le
-contrat.
+le résumé `target` expurgé.

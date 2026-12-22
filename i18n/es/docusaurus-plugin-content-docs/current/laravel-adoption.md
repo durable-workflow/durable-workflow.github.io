@@ -64,7 +64,7 @@ actualización.
 
 ## 1. Inicia un Server {#start-a-server}
 
-Para desarrollo, inicia el [Server local del inicio rápido](/docs/quickstart/#2-start-the-local-server).
+Para desarrollo, inicia el [Server local del inicio rápido](/docs/quickstart/#start-the-local-server).
 En entornos compartidos, despliega el [Server autogestionado](/docs/polyglot/server/)
 con credenciales por rol, TLS y copias de seguridad, y crea el namespace que
 usará la aplicación, por ejemplo con `dw namespace:create production`. Ejecuta

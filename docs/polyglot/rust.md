@@ -140,11 +140,8 @@ is `Ok(Value::Null)`. Receipt reads preserve the explicit `update_status`.
 See the [Client API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.update_outcome)
 for the Rust interface.
 
-Rust SDK 4.16 uses the Server's explicit
-`limits.max_workflow_task_completion_bytes` budget for completion planning.
-Older producers without that field keep the conservative ordinary cap. See
-[completion planning](./server-config-reference.md#rust-completion-planning)
-for the qualified native 3.9.1 tuple and payload-placement limits.
+The worker plans its commands so that a completion fits into the Server's
+[size limit](./server-config-reference.md#workflow-task-completion-size).
 
 ## Condition wait deadlines {#condition-wait-deadlines}
 

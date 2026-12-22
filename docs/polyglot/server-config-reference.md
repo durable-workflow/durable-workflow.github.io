@@ -319,67 +319,30 @@ and `queue` have an additional 191-byte guard that can return
 128 copies of `é` is 256 bytes and is refused despite having only 128
 characters. The new character checks do not remove these byte guards.
 
-Native Server 3.9.1 includes the [published correction](https://github.com/durable-workflow/server/releases/tag/3.9.1#other-changes):
-field-specific `422 validation_failed` refusals, such as
-`commands.0.activity_type`, before writes. Native 3.8.0 did not consistently
-validate these character bounds; SQLite could silently store over-long names
-while other backends could return database errors. Review existing activity
-types and signal waits longer than 191 characters before upgrading: new
-commands using those names are now refused. The remaining identifier sweep is
-tracked in [Server #607](https://github.com/durable-workflow/server/issues/607).
-The 256-byte HTTP operation-name ceiling above is a separate boundary.
+Names that are too long get `422 validation_failed` with the field, such as
+`commands.0.activity_type`, before anything is written. The 256-byte HTTP
+operation-name ceiling above is a separate boundary.
 
 ### Workflow-task completion size {#workflow-task-completion-size}
 
-On native Server 3.6.0 and later, a request that completes a workflow task
-with commands (`POST /api/worker/workflow-tasks/{id}/complete` and
+A request that completes a workflow task with commands
+(`POST /api/worker/workflow-tasks/{id}/complete` and
 `POST /api/worker/activity-tasks/{id}/continuation/complete`) may be up to 16
-times `max_payload_bytes`: 32 MiB with the default 2 MiB. It follows
-`DW_MAX_PAYLOAD_BYTES` and has no setting of its own. Each command's arguments
-still meet the per-payload limit inside the completion. Earlier
-releases cap a completion at one payload limit, like any other request.
+times `DW_MAX_PAYLOAD_BYTES`: 32 MiB with the default 2 MiB. It has no setting
+of its own. Each command's arguments
+still meet the per-payload limit inside the completion.
 
-Native 3.9.1 advertises the actual budget as
-`limits.max_workflow_task_completion_bytes` in cluster info. It measures the
-complete encoded JSON request body, including envelopes, metadata and commands,
-for both completion routes. Use that advertised value rather than inferring a
-multiplier from the Server version or summing decoded arguments. Per-value and
-ordinary-route limits remain unchanged. The field grants no additional external
-payload upload or reference-placement authority.
-
-Rust SDK 4.16 completion planning honors a positive advertised cap even below
-the ordinary limit. An absent field preserves the conservative fallback; an explicitly
-malformed, null, zero, negative or non-integer value refuses completion planning
-before upload. Ordinary routes ignore this unused completion field.
+Cluster info has the budget as `limits.max_workflow_task_completion_bytes`. It
+counts the whole encoded request body, including envelopes and metadata. Use
+this value instead of calculating it.
 
 A larger completion is refused with `413 payload_too_large` and
 `limit_kind: workflow_task_completion_bytes` before anything is recorded.
 Replaying the task produces the same commands, so sending the completion again
-gets the same refusal. When PHP SDK 3.17.0 or later receives this typed refusal, it does not resend
-the completion: the worker fails the run once with a `fail_workflow` command whose message starts
+gets the same refusal. The PHP, Python and Rust workers don't resend it: they fail the run once with a message that starts
 `Structural limit exceeded: workflow_task_completion_bytes:` and names both
 sizes, and the Server records the failure with
 `failure_category = structural_limit`.
-
-Python SDK 2.17 and Rust SDK 4.15 include handling for the typed refusal.
-On Server 3.8.0, a published Python control hit `httpx.ReadError` before receiving
-HTTP 413 and left the workflow pending. Native 3.9.1 corrects that response
-path with bounded request discard: at most 64 MiB of remaining upload data for
-at most two seconds before returning the original refusal and closing the
-connection. Uploads beyond either bound may still encounter transport errors.
-Published Python SDK 2.17.1 with qualified native Server 3.9.1
-(linux/amd64, SQLite) now passes the
-[actual installed-worker controls](https://github.com/durable-workflow/.github/issues/228#issuecomment-6853834512):
-300 × 10 KB within-cap fan-out, one typed 413 and one structural failure with
-zero partial activities for an oversized completion, then a successful task on
-the same worker. This qualifies that exact Python/Server tuple.
-
-[Published PHP SDK 3.18.1 / native Server 3.9.1 controls](https://github.com/durable-workflow/.github/issues/228#issuecomment-6855610551)
-(PHP 8.3.36, linux/amd64, SQLite) also pass 300 × 10 KB without external storage,
-one typed 413 and one structural failure with zero partial activities for a
-60 × 450 KB completion, then fresh work on the same Worker. This qualifies that
-exact PHP/Server tuple; Rust 4.16 is qualified below. Cross-product closure under
-shared #228 and request-key acceptance under shared #216 remain separate.
 
 To keep a completion within the limit:
 
@@ -388,18 +351,6 @@ To keep a completion within the limit:
 - Use external payload storage only for supported payload placements.
   Activity-continuation command arguments remain inline; an activity/result
   upload allowance does not authorize references in those command arguments.
-
-#### Rust command planning {#rust-completion-planning}
-
-Rust SDK 4.16 uses the positive explicit completion budget advertised by the
-producer. The [published 4.16/native 3.9.1 controls](https://github.com/durable-workflow/sdk-rust/pull/258#issuecomment-6854288671)
-(linux/amd64, SQLite) pass 300 × 10 KB inline fan-out without external storage,
-an oversized 60 × 450 KB batch failing structurally with zero partial activities,
-and a successful follow-up on the same worker. Without the explicit field,
-older producers keep the conservative ordinary cap. The larger budget grants
-no new upload or reference-placement authority; activity-continuation command
-arguments remain inline. These controls do not qualify request-key retries
-under shared #216 or native timeout cleanup.
 
 ## Startup Audit
 

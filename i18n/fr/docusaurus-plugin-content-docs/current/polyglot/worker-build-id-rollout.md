@@ -6,7 +6,7 @@ tags: [worker-protocol, operations, rollouts, build-ids, task-queues]
 keywords: [build des workers, drainage, retour arrière, canary, workers sans version]
 ---
 
-# Déploiement des identifiants de build des workers
+# Déploiement des identifiants de build des workers {#worker-build-id-rollout}
 
 ## Relecture avant un changement de build {#replay-before-changing-builds}
 
@@ -127,7 +127,7 @@ Drainer ou arrêter tous les workers ne prouve pas que l'artefact est supprimabl
 
 ## Retirer un build ou une file {#retire-a-build-or-queue}
 
-Native Server 3.14.0 et versions ultérieures indiquent si un build ou une file peut être supprimé sans risque, et refusent le retrait tant qu'une dépendance active subsiste. Exigez que `capabilities.worker_build_retirement` vaille exactement `true` dans `GET /api/cluster/info` ; PHP Server 2.x ne sert pas ces routes. Utilisez un jeton opérateur ou administrateur et le namespace, comme pour les autres routes build-id.
+Native Server 3.14.0 et versions ultérieures indiquent si un build ou une file peut être supprimé sans risque, et refusent le retrait tant qu'une dépendance active subsiste. Exigez que `capabilities.worker_build_retirement` vaille exactement `true` dans `GET /api/cluster/info`. Utilisez un jeton opérateur ou administrateur et le namespace, comme pour les autres routes build-id.
 
 | Intention | Endpoint HTTP |
 | --- | --- |

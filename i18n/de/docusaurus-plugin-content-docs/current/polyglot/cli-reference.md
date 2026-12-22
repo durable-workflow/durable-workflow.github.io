@@ -46,10 +46,11 @@ Befehle mit Aufrufernutzlasten verwenden einen gemeinsamen Eingabevertrag:
 | `--input-file` | Eingabe aus einer Datei oder `-` für stdin lesen. Schließt `--input` aus. |
 | `--input-encoding=json\|raw\|base64` | Eingabe als JSON decodieren, Rohtext als ein Argument übergeben oder Base64 als ein Argument decodieren. Standard `json`. |
 
-JSON-Eingaben für Workflow-Starts, Signale, Abfragen, Updates, Zeitpläne und
-Aktivitätsabschlüsse repräsentieren das v2-Array der Positionsargumente.
-Raw- und Base64-Eingaben werden zu einem Positionsargument, sodass der Server
-weiterhin das kanonische Array `input` erhält.
+Bei Workflow-Starts, Signalen, Abfragen, Updates und Zeitplänen ist die
+JSON-Eingabe die Liste der Argumente. Ab CLI 2.40.0 gilt ein Objekt ohne
+Klammern als ein Argument. Bei einem Aktivitätsabschluss ist sie das Ergebnis.
+Raw- und Base64-Eingaben werden zu einem Argument. Der Server
+[ändert einige Werte in JSON-Eingaben](./server-api-reference.md#json-input).
 
 ## Verbindung und Diagnose {#connection-and-diagnostics}
 
@@ -57,7 +58,7 @@ weiterhin das kanonische Array `input` erhält.
 | --- | --- | --- |
 | `dw --version` | CLI-Build-Identität ausgeben. Wenn `DW_ENV` oder `DURABLE_WORKFLOW_SERVER_URL` ein Ziel auswählt, zusätzlich eine kurze Kompatibilitätsprüfung durchführen. | `-V`, `--version` |
 | `dw server:health` | Server-Zustand und Erreichbarkeit der Authentifizierung prüfen. | globale Optionen, `--json` |
-| `dw server:info` | Server-Version, Rollentopologiemanifest, Protokollmanifeste, Anfragevertrag, Worker-Protokoll, Worker-Flottenangaben und Kompatibilitätsmetadaten anzeigen. | globale Optionen, `--json` |
+| `dw server:info` | Server-Version, Protokollmanifeste, Anfragevertrag, Worker-Protokoll, Worker-Flottenangaben und Kompatibilitätsmetadaten anzeigen. | globale Optionen, `--json` |
 | `dw doctor` | Aufgelösten Profil-/Server-/Token-/TLS-Zustand, entfernte Kompatibilitätswarnungen und nächste Schritte erklären. | globale Optionen, `--json` |
 | `dw debug workflow <workflow-id>` | Diagnose eines festhängenden Workflow-Laufs erfassen: Zustand, ausstehende Tasks, Warteschlangenangaben, Fehler und Kompatibilitätsmetadaten. | `--run-id`, globale Optionen, `--json` |
 | `dw server:start-dev` | Einen lokalen Entwicklungs-Server ausführen, der in `dw` eingebaut ist, mit gebündeltem SQLite. Benötigt weder PHP noch Docker noch eine separate Server-Installation. | `--port` (Standard `8080`; `0` wählt einen freien Port), `--host` (nur Loopback, Standard `127.0.0.1`), `--data-dir`, `--token-file`, `--token`, `--db=sqlite` |
@@ -296,8 +297,8 @@ Aufruf liest das Ergebnis einmal und reicht das Update niemals erneut ein.
 `--wait-timeout` erfordert `--wait=completed` und eine ganze Zahl von mindestens
 einer Sekunde. Ein fehlgeschlagenes Update endet mit Exitcode 2. Eine unbekannte
 oder entfernte Update-ID endet mit 5. Das beweist nicht, dass das Update nie
-angenommen wurde. Ohne die Fähigkeit, auch bei PHP Server 2.x, endet der Befehl
-mit 8, bevor eine Ergebnisanfrage gesendet wird.
+angenommen wurde. Hat der Server die Fähigkeit nicht, beendet sich `dw` mit 8,
+bevor eine Ergebnisanfrage gesendet wird.
 
 ### Historienarchive {#history-archives}
 
@@ -431,7 +432,7 @@ Bereitstellung, die noch keine Arbeit starten sollen.
 
 ### Zeitpläne filtern und seitenweise abrufen {#schedule-list-filters}
 
-`dw schedule:list` liefert eine gefilterte Seite im aufgelösten Namespace. Ohne `--namespace` wird nur der aufgelöste Standard-Namespace ausgewählt, nicht jeder Namespace. Status, Workflow-Typ und Sichtbarkeitsprädikate werden mit `AND` verknüpft. Die [Prüfung der regulär veröffentlichten CLI- und PHP-Server-Artefakte](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227) bestätigt diese Optionen.
+`dw schedule:list` liefert eine gefilterte Seite im aufgelösten Namespace. Ohne `--namespace` wird nur der aufgelöste Standard-Namespace ausgewählt, nicht jeder Namespace. Status, Workflow-Typ und Sichtbarkeitsprädikate werden mit `AND` verknüpft.
 
 | CLI-Option | Server-Abfrageparameter | Bedeutung |
 | --- | --- | --- |
@@ -526,10 +527,9 @@ eines Builds zu stoppen, verwenden Sie `dw task-queue:drain`.
 
 Die drei Befehle benötigen einen Server, der
 `capabilities.task_queue_activity_dispatch_pause` meldet (nativer Server 3.8.0
-oder neuer). Auf jedem anderen Server, auch dem veröffentlichten PHP-Server
-2.x, beendet sich `dw` mit Code `8`, bevor die Anfrage gesendet wird.
-`dw task-queue:describe` und `dw task-queue:list` zeigen den Zustand der
-Activity-Zuteilung, wenn der Server ihn meldet.
+oder neuer). Auf jedem anderen Server beendet sich `dw` mit Code `8`, bevor die
+Anfrage gesendet wird. `dw task-queue:describe` und `dw task-queue:list` zeigen
+den Zustand der Activity-Zuteilung, wenn der Server ihn meldet.
 
 ## Worker und Clients ohne SDK {#scaffold}
 
@@ -596,6 +596,12 @@ Python erhält und liefert die Funktion Python-Werte, und die Aktivität schläg
 fehl, wenn sie eine Ausnahme auslöst. `handle()` eines Workflow-Workers erhält
 die Argumente und die bisherigen Ergebnisse und gibt den nächsten Schritt zurück:
 eine Aktivität, ein Ergebnis oder einen Fehler.
+
+**Die Schritte ändern.** Lassen Sie offene Läufe zu Ende laufen, bevor Sie die
+Schritte in `handle()` eines Workflow-Workers ändern, oder geben Sie dem
+geänderten Workflow einen anderen Typ. Die Datei zählt die Ergebnisse, um den
+nächsten Schritt zu finden. Trifft ein offener Lauf auf andere Schritte, kann er
+daher eine Aktivität wiederholen und mit einem falschen Ergebnis enden.
 
 **Wiederholungen.** Wie oft eine Aktivität versucht wird, entscheidet der
 Workflow, nicht der Worker. Ohne `retry_policy` erhält eine Aktivität einen

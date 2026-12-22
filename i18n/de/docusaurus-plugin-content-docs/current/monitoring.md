@@ -80,8 +80,6 @@ Trace-, Run-, Activity-, Versuchs- und Anfrage-IDs bleiben getrennt. Baggage ist
 
 Das Dashboard zeigt Gesamtzahlen, Zähler jüngster Läufe und flottenweite Metriken. So erkennen Sie auf einen Blick, ob Arbeit fließt, stockt oder fehlschlägt.
 
-Verwenden Sie die [Betriebsgrenzen für Operatoren](/docs/monitoring/), wenn Sie den Rollout- und Betriebsvertrag zu diesen Fakten benötigen: welche Diagnosen Verkehr blockieren, welche nur Hinweise geben, wie Warteschlangenzustände zwischen Waterline und Worker-Telemetrie aufgeteilt sind und wie Neuaufbau, Export und Archivierung zu prüfen sind.
-
 ### Workflow-Ansicht {#workflow-view}
 
 ![Waterline-Workflow-Details](https://raw.githubusercontent.com/durable-workflow/waterline/refs/heads/main/docs/screenshots/workflow-detail.png)
@@ -129,7 +127,7 @@ Der native Server meldet `replay_blocked` und die Prüfung `replay_blocked_runs`
 
 Ab Workflow 2.27 zählt `operator_metrics.namespace_scope_refusals` die Arbeit, die die Namespace-Allowlist der App in den letzten 15 Minuten abgelehnt hat, nach Namespace und Pfad. `job` zählt übersprungene eingereihte Jobs. `repair`, `timeout` und `schedule_tick` zählen Reparaturkandidaten, abgelaufene Fristen und fällige Zeitpläne, die länger als zwei Minuten in einem Namespace außerhalb der Allowlist liegen geblieben sind. Die beratende Health-Prüfung `namespace_scope_refusals` warnt, solange weiter Ablehnungen eintreffen, und wird 15 Minuten nach der letzten zurückgesetzt. Die Zähler liegen im Standard-Cache-Store. Verwenden Sie daher einen gemeinsamen Store (Redis, Datenbank oder Memcached), damit der Webprozess, der den Health-Status liefert, die Zähler der Worker sieht.
 
-### Fehlgeschlagene Workflow-Tasks im Server {#workflow-task-failure-metric}
+### Fehlgeschlagene Workflow-Tasks im Server {#server-workflow-task-failures}
 
 Der Server meldet fehlgeschlagene Workflow-Tasks in `GET /api/system/metrics` unter `metrics.dw_workflow_task_consecutive_failures`:
 
@@ -139,7 +137,7 @@ Der Server meldet fehlgeschlagene Workflow-Tasks in `GET /api/system/metrics` un
 
 Alarmieren Sie, wenn `max_consecutive_failures` weiter steigt: Dann schlägt ein Workflow-Task auf Workern immer wieder fehl, statt abzuschließen.
 
-### Reparatur {#repair-stuck-runs}
+### Reparatur {#repair}
 
 - `workflow_replay_blocked`: Stellen Sie Workflow-Code bereit, der den aufgezeichneten Verlauf wiedergeben kann (siehe [Versionierung](./features/versioning.md)), und reparieren Sie dann den Lauf.
 - `repair_needed`: Reparieren Sie den Lauf oder überlassen Sie es dem Reparaturdurchlauf (`workflow:v2:repair-pass` eingebettet, `dw system:repair-pass` im Server). Der Server akzeptiert auch `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
@@ -150,7 +148,13 @@ Was die Reparatur tut, beschreibt [Fehler und Wiederherstellung](./failures-and-
 
 Öffne den betroffenen Lauf in Waterline und ermittle im Verlauf das letzte aufgezeichnete Ereignis. Untersuche denselben Lauf mit `dw debug workflow <workflow-id> --run-id <run-id> --output=json`. Wähle seinen Namespace in der CLI. `execution.liveness_state` zeigt reguläre Wartezustände. `findings` erläutert Zustellungs- oder Wiederherstellungsprobleme. Die Debug-Ausgabe erfasst eine begrenzte Auswahl ausstehender Arbeit.
 
-Prüfe zuerst `diagnostic_status`. Bei `waiting` zeigen der aktuelle Wartezustand und das nächste geplante Ereignis, ob ein Signal oder Timer erwartet wird. Bei `pending_work` prüfst du bereite und geleaste Tasks sowie deren Queues. `queue_backlog` verweist auf Rückstand und Worker-Zustand. Bei `needs_attention` prüfst du den Befund und die letzten Fehler vor einer Reparatur. Bei `running` oder `terminal` zeigt der Verlauf den letzten Fortschritt oder das Ergebnis.
+| `diagnostic_status` | Was zu prüfen ist |
+| --- | --- |
+| `waiting` | Sehen Sie sich den aktuellen Wartezustand und sein nächstes geplantes Ereignis an. Ein Lauf, der auf ein Signal oder einen Timer wartet, kann bis zum erwarteten Auslöser stillstehen. |
+| `pending_work` | Prüfen Sie bereite und geleaste Tasks sowie deren Queues. Anhand der Befunde erkennen Sie, ob Worker, Routing oder Kapazität das Problem sind. |
+| `queue_backlog` | Prüfen Sie das Alter des Queue-Rückstands und den Zustand der Worker. Der Rückstand allein erklärt nicht, warum dieser Lauf stillsteht. |
+| `needs_attention` | Prüfen Sie den Befund und den letzten Fehler, bevor Sie eine Reparatur versuchen. |
+| `running`, `terminal` | Der Verlauf zeigt den letzten Fortschritt oder das Endergebnis. |
 
 | Befund | Bedeutung und nächster Schritt |
 | --- | --- |
@@ -170,7 +174,7 @@ Prüfe zuerst `diagnostic_status`. Bei `waiting` zeigen der aktuelle Wartezustan
 | `no_eligible_workflow_worker` | Für Build und Typ des Workflow-Tasks ist kein Worker aktiv. Starte einen passenden Worker und prüfe Registrierung und Polling. |
 | `workflow_definition_routing_blocked` | Für den bereiten Task gibt es keine geeignete Workflow-Definitionsroute. Prüfe die Routing-Anforderungen des Laufs und die Definitionen der Worker seiner Queue. |
 
-Der Befund setzt aktuelle Slot-Berichte aller geeigneten Worker voraus. Bei fehlenden oder alten Angaben bleibt die Kapazität unbekannt. Prüfe serverseitige Dispatch-Grenzen in PHP Server 2.x mit `dw task-queue:describe <queue> --json`. `throttled` kennzeichnet eine erschöpfte Lease- oder Dispatch-Grenze. Native Server 3.x steuert diese Task-Arten über die Worker-Parallelität. [Queue-Zulassung](./polyglot/task-queue-admission.md)
+Der Befund zu belegten Slots setzt einen aktuellen Slot-Bericht jedes geeigneten Workers voraus. Fehlt ein Bericht oder ist er veraltet, bleibt die Kapazität unbekannt. Siehe [Queue-Zulassung](./polyglot/task-queue-admission.md).
 
 ## Waterline-Bereitstellung und Zugriff {#waterline-deployment-and-access}
 
@@ -384,6 +388,5 @@ Im Dienst-Image leitet Waterline unterstützte Befehle über das PHP-SDK weiter.
 
 - [Wechsel zum in den Server integrierten Waterline](./waterline-migration.md) ersetzt das abgekündigte Dienst-Image.
 - [Ausführungsgarantien und Idempotenz](./constraints/execution-guarantees.md) erklärt den Vertrag für Replay, Wiederholung, Lease-Ablauf und dauerhafte Ergebnisse, der Operatornachweise prägt.
-- [Betriebsgrenzen für Operatoren](/docs/monitoring/) verbindet Erwartungen an Zustand, Warteschlangen, Neuaufbau, Export, Archivierung und Topologie in einem Operatorvertrag.
 - [Fehler und Wiederherstellung](./failures-and-recovery.md) erklärt erschöpfte Wiederholungen, nicht wiederholbare Fehler, Timeouts und Reparaturverhalten hinter den Dashboard-Fakten.
 - [KI-gestützte Entwicklung](./ai-assisted-development.md) benennt die Server-, Waterline-, CLI- und LLM-lesbaren Verträge, die Agenten zur Diagnose des Workflow-Zustands verwenden sollten.

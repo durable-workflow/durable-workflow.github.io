@@ -16,66 +16,105 @@ keywords:
 
 # Server {#server}
 
-Durable Workflow Server se publica como un servicio independiente de orquestación de workflows. Server 3.x es una implementación nativa (Rust) que se ejecuta como un único proceso y expone un plano de control HTTP+JSON y un protocolo de workers independientes del lenguaje. El lenguaje de implementación no es un requisito para el lenguaje de la aplicación. PHP Server 2.x, que ejecutaba el motor PHP integrado detrás de esta frontera, está congelado en la versión 2.11.8 y no recibirá más publicaciones.
+El Server guarda el estado de sus workflows y reparte el trabajo entre sus workers.
+Es un solo programa, se publica como imagen de contenedor y lo almacena todo en una
+única base de datos. Sus clientes y workers se comunican con él por HTTP, en
+[Go](./go.md), [PHP](./php.md), [Python](./python.md), [Rust](./rust.md),
+[TypeScript](./typescript.md) o cualquier combinación de ellos.
 
-## ¿Es solo para equipos PHP? {#is-this-only-for-php-teams}
-
-No. [Go](./go.md), PHP, Python, Rust y [TypeScript](./typescript.md) tienen SDK oficiales. Un equipo que solo use Go, Python, Rust o TypeScript puede desplegar Server como infraestructura, escribir workflows y actividades con su SDK nativo y comunicarse por el protocolo público. Su aplicación no integra Laravel ni se convierte en una aplicación Laravel.
-
-Los operadores despliegan la imagen publicada de Server y su base de datos. Los equipos de aplicación ejecutan workers Go, PHP, Python, Rust o TypeScript contra ese endpoint. Server controla el estado de orquestación y la frontera pública del plano de control y los workers. Las aplicaciones Laravel usan el puente Laravel del SDK PHP; no hace falta instalar Laravel en ningún otro lugar.
-
-Use Server independiente cuando necesite:
-- **Workflows multilenguaje**: workers de workflows y actividades Go, PHP, Python, Rust y TypeScript que comparten un runtime duradero
-- **Orquestación de microservicios**: coordinar servicios escritos en distintos lenguajes
-- **Runtime centralizado**: varias aplicaciones comparten un motor de workflows
-- **Entornos sin Laravel**: usar Durable Workflow fuera de Laravel
-
-Si hoy ejecuta la biblioteca Laravel integrada o Workflow v1, siga [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/) para desplegar Server junto a la aplicación existente, conectar workers y dirigir solo los nuevos inicios de workflow a Server.
-
-Consulte [Compatibilidad y enrutamiento de workers](/docs/polyglot/worker-compatibility-routing) al desplegar cohortes de compilación, drenar cohortes antiguas o mantener ejecuciones prolongadas fijadas a ejecutores compatibles durante una reversión.
-
-Consulte [Topología de roles de Server](/docs/multi-node-checklist/) para conocer el vocabulario de roles, clases de proceso, límites de autoridad, dominios de fallo y vía de migración que PHP Server 2.x publica desde `GET /api/cluster/info`. El Server nativo 3.x se ejecuta como un único proceso y no publica ningún manifiesto de topología.
+Si todavía no ha ejecutado ningún workflow, empiece por el
+[Inicio rápido](/docs/quickstart/). Si viene del paquete de Laravel
+`durable-workflow/workflow`, lea
+[Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/). Si viene de
+PHP Server 2.x, lea
+[Trasladar cargas entre runtimes](./runtime-migration.md#php-server-2).
 
 ## Inicio rápido {#quick-start}
 
+| Quiere | Use |
+| --- | --- |
+| probarlo en su máquina | [SQLite](#published-image--sqlite) |
+| un Server con PostgreSQL | [PostgreSQL](#published-image-postgresql) |
+| un Server con MySQL | [MySQL](#published-image-mysql) o el [archivo Compose](#published-image--compose) |
+| producción | la [guía de despliegue](/docs/deployment/) |
+
+En su primer arranque, el Server crea sus tablas y el namespace `default`. No
+arranca sin `DW_AUTH_TOKEN`, el token que envían sus clientes y workers. En estos
+ejemplos es `dev-token`, y solo se puede acceder al Server desde su propia máquina.
+
 ### Imagen publicada y SQLite {#published-image--sqlite}
 
-La forma más rápida de ejecutar Server sin código fuente es la imagen Docker publicada. La imagen nativa usa por defecto SQLite en `/app/database/database.sqlite`; monte `/app/database` en un volumen para que la base de datos sobreviva al reemplazo del contenedor:
-
 ```bash
-server_image=%%artifact.serverDockerHubImage%%
-export DW_AUTH_TOKEN=dev-token
-
-docker volume create durable-workflow-server-quickstart
-
 docker rm -f durable-workflow-server >/dev/null 2>&1 || true
 docker run -d --name durable-workflow-server \
   -p 127.0.0.1:8080:8080 \
-  -v durable-workflow-server-quickstart:/app/database \
-  -e DW_AUTH_TOKEN="$DW_AUTH_TOKEN" \
-  "$server_image"
+  -v durable-workflow-quickstart:/app/database \
+  -e DW_AUTH_TOKEN=dev-token \
+  %%artifact.serverDockerHubImage%%
 
 until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
-curl http://localhost:8080/api/health
-curl -H "Authorization: Bearer $DW_AUTH_TOKEN" \
-  http://localhost:8080/api/cluster/info \
-  | jq '{version, implementation}'
+echo "The Server is ready."
 ```
 
-En el primer arranque, Server crea su esquema y el namespace `default`. El mismo proceso dispara los temporizadores duraderos y las programaciones y ejecuta sus pasadas de mantenimiento, incluida la aplicación de timeouts de actividad, mientras los workers de los SDK están detenidos. No hay comando de inicialización, worker de cola ni planificador. Server se niega a arrancar sin `DW_AUTH_TOKEN`.
+La base de datos es un archivo del volumen, así que se conserva al cambiar de
+contenedor. Si el Server no está listo en un minuto,
+`docker logs durable-workflow-server` indica por qué.
 
-La API se vincula a la interfaz de bucle local y `dev-token` solo sirve para este ejercicio. Para acceso remoto, use el despliegue Compose con credenciales propias, TLS y controles de red.
-
-Elimine el contenedor y la base de datos de este ejercicio al terminar:
+### Imagen publicada y PostgreSQL {#published-image-postgresql}
 
 ```bash
-docker rm -f durable-workflow-server
-docker volume rm durable-workflow-server-quickstart
+docker network create durable-workflow
+
+docker run -d --name durable-workflow-db --network durable-workflow \
+  -v durable-workflow-db:/var/lib/postgresql/data \
+  -e POSTGRES_DB=durable_workflow \
+  -e POSTGRES_USER=durable_workflow \
+  -e POSTGRES_PASSWORD=change-me \
+  postgres:17
+
+docker run -d --name durable-workflow-server --network durable-workflow \
+  -p 127.0.0.1:8080:8080 \
+  -e DW_AUTH_TOKEN=dev-token \
+  -e DB_CONNECTION=pgsql \
+  -e DB_HOST=durable-workflow-db \
+  -e DB_DATABASE=durable_workflow \
+  -e DB_USERNAME=durable_workflow \
+  -e DB_PASSWORD=change-me \
+  %%artifact.serverDockerHubImage%%
+
+until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
+echo "The Server is ready."
 ```
+
+También funciona con PostgreSQL 18. Su imagen guarda los datos en otro lugar, así
+que use con ella `-v durable-workflow-db:/var/lib/postgresql`. Para usar una base de
+datos que ya tiene, omita el segundo comando y ponga sus propios valores en las
+variables `DB_`.
+
+### Imagen publicada y MySQL {#published-image-mysql}
+
+Use los comandos de PostgreSQL, pero con esta base de datos y con
+`DB_CONNECTION=mysql` para el Server:
+
+```bash
+docker run -d --name durable-workflow-db --network durable-workflow \
+  -v durable-workflow-db:/var/lib/mysql \
+  -e MYSQL_DATABASE=durable_workflow \
+  -e MYSQL_USER=durable_workflow \
+  -e MYSQL_PASSWORD=change-me \
+  -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
+  mysql:8.4 --log-bin-trust-function-creators=1
+```
+
+El Server crea triggers en su base de datos. Cuando MySQL escribe un log binario,
+como hace MySQL 8 por defecto, un usuario normal solo puede crearlos con
+`log_bin_trust_function_creators=1`. Sin ese ajuste, el Server se detiene en su
+primer arranque con `native_child_checkpoint_trigger_privilege_required`. En un MySQL
+gestionado, defina `log_bin_trust_function_creators` en su grupo de parámetros.
 
 ### Imagen publicada y Compose {#published-image--compose}
 
-Use el artefacto Compose publicado para un conjunto sin código fuente respaldado por MySQL. Descárguelo de la versión seleccionada y fije la imagen:
+El archivo Compose publicado inicia el Server con MySQL 8.0:
 
 ```bash
 curl -fsSLO %%artifact.serverComposeUrl%%
@@ -84,21 +123,29 @@ export %%artifact.serverImageEnv%%
 export DW_AUTH_TOKEN=dev-token
 
 docker compose -f docker-compose.published.yml up -d --wait
-curl -H "Authorization: Bearer $DW_AUTH_TOKEN" \
-  http://localhost:8080/api/cluster/info \
-  | jq '{version, implementation}'
 ```
 
-El conjunto contiene el Server nativo y MySQL. Compose se niega a arrancar hasta que se defina `DW_AUTH_TOKEN`. La [guía de despliegue](/docs/deployment#single-node-production) cubre el archivo de entorno de producción, las copias de seguridad y las actualizaciones.
+La [guía de despliegue](/docs/deployment#single-node-production) cubre los ajustes de
+producción, las copias de seguridad y las actualizaciones. Antes de actualizar un
+Server existente, lea
+[actualizaciones del esquema](../deployment.md#native-schema-upgrade-3-10).
 
-Actualizar a native 3.10.0, incluso desde 3.9.x, exige la [actualización explícita del esquema](../deployment.md#native-schema-upgrade-3-10) antes de reiniciar. Las versiones anteriores también necesitan sus pasos intermedios. Copie tanto la base como el almacenamiento de payloads externos; la reversión restaura esa copia.
+### Limpieza {#clean-up}
+
+Esto elimina el Server y la base de datos de estos ejemplos, con todos los datos:
+
+```bash
+docker rm -f durable-workflow-server durable-workflow-db
+docker volume rm -f durable-workflow-quickstart durable-workflow-db
+docker network rm -f durable-workflow
+```
 
 ### Puertos {#ports}
 
 | Servicio | Puerto | Propósito |
 |---------|------|---------|
-| API de Server | 8080 | Endpoints del plano de control y del protocolo de workers, publicados en `127.0.0.1` de forma predeterminada (`SERVER_BIND_ADDRESS`, `SERVER_PORT`) |
-| MySQL | 3306 | Base de datos, accesible solo desde la red de Compose |
+| API de Server y Waterline | 8080 | Clientes, workers y la página web. El archivo Compose lo publica en `127.0.0.1` (`SERVER_BIND_ADDRESS`, `SERVER_PORT`) |
+| Base de datos | 3306 o 5432 | En los ejemplos anteriores, solo accesible desde la red de Docker |
 
 ## Configuración {#configuration}
 
@@ -115,11 +162,16 @@ DB_USERNAME=workflow
 DB_PASSWORD=secret
 ```
 
-Las bases declaradas son MySQL 8.0, PostgreSQL 13 y SQLite 3.35. La [tabla de bases de datos](./database-support.md) separa esas declaraciones de compatibilidad de las pruebas de código exactas y la cualificación de imágenes publicadas. El Server nativo acepta `DB_CONNECTION=sqlite` (predeterminado), `mysql`, `mariadb` o `pgsql`, y espera una base MySQL o PostgreSQL que todavía no acepta conexiones.
+`DB_CONNECTION` es `sqlite` (predeterminado), `mysql`, `mariadb` o `pgsql`. `DB_PORT`
+solo hace falta si su base de datos no usa el puerto habitual. Si la base de datos
+todavía no acepta conexiones, el Server la espera.
+[Compatibilidad de bases de datos](./database-support.md) enumera las versiones.
 
 ### Autenticación {#authentication}
 
-El Server nativo usa autenticación por token. Se requiere un `DW_AUTH_TOKEN` compartido: Server se niega a arrancar sin él y acepta ese token para todos los roles.
+El Server nativo usa autenticación por token. Se requiere un `DW_AUTH_TOKEN`
+compartido, y el Server se niega a arrancar sin él. Mientras sea el único token, puede
+hacerlo todo.
 
 ```bash
 DW_AUTH_DRIVER=token
@@ -128,7 +180,7 @@ DW_AUTH_TOKEN=your-secret-token-here
 
 Todas las solicitudes deben enviar `Authorization: Bearer your-secret-token-here`.
 
-Para clientes con privilegios mínimos, añada tokens limitados por rol y entregue a workers y aplicaciones el token más restringido. Mantenga en secreto el token compartido, igual que el de administrador; el Server nativo rechaza `DW_AUTH_BACKWARD_COMPATIBLE=false`, así que no se puede desactivar.
+Para clientes con privilegios mínimos, añada tokens limitados por rol y entregue a workers y aplicaciones el token más restringido. El token compartido funciona entonces como token de administrador y no puede sondear trabajo. Manténgalo en secreto.
 
 ```bash
 DW_AUTH_DRIVER=token
@@ -140,7 +192,7 @@ DW_ADMIN_TOKEN=admin-secret
 
 Los tokens de worker permiten registrar workers, sondear tareas, enviar heartbeats y finalizar trabajo. Los de operador permiten iniciar, listar, señalizar, consultar, actualizar, reparar, cancelar, terminar, archivar y observar workflows. Los de administrador permiten usar endpoints administrativos como la gestión de namespaces y retención.
 
-El Server nativo rechaza el controlador `signature`. Una imagen de publicación también rechaza `DW_AUTH_DRIVER=none`, que admitiría cada solicitud como administrador.
+Una imagen de publicación rechaza `DW_AUTH_DRIVER=none`, que admitiría cada solicitud como administrador.
 
 ### Retención {#retention}
 
@@ -167,7 +219,7 @@ Antes de reducir la retención, revise las fechas de cierre y conserve el histor
 
 ##### Previsualizar y aplicar un cambio de retención {#preview-and-apply-a-retention-change}
 
-El Server nativo 3.30.0 y posteriores puede mostrar el impacto de una política propuesta antes de que entre en vigor y aplicarla solo mientras esa vista previa siga vigente. Ambas rutas requieren una credencial de administrador. PHP Server 2.x y las versiones nativas anteriores no las ofrecen. `PUT /api/namespaces/{namespace}`, descrito más abajo, no cambia. Sigue activando una política de inmediato, sin plan ni confirmación, por lo que los clientes existentes siguen funcionando.
+El Server nativo 3.30.0 y posteriores puede mostrar el impacto de una política propuesta antes de que entre en vigor y aplicarla solo mientras esa vista previa siga vigente. Ambas rutas requieren una credencial de administrador. `PUT /api/namespaces/{namespace}`, descrito más abajo, no cambia. Sigue activando una política de inmediato, sin plan ni confirmación, por lo que los clientes existentes siguen funcionando.
 
 Solicite un plan con los valores propuestos de `retention_mode` y `retention_days`. Los campos siguen las reglas de la actualización del namespace, y un campo omitido conserva su valor actual. El parámetro opcional `scan_limit` (por defecto 1000, como máximo 10000) limita cada recuento. El parámetro opcional `hold_scan_limit` (por defecto 100, como máximo 1000) limita cuántas ejecuciones se revisan en busca de bloqueos.
 
@@ -257,17 +309,13 @@ Las pasadas de retención omiten ejecuciones archivadas y namespaces configurado
 
 Para conservar un registro más allá de la ventana acotada de 1 a 365 días, elija entre mantener el historial en la base de datos o conservar exportaciones verificadas independientes. El [procedimiento de historial a largo plazo](../retention.md#keeping-history-beyond-database-retention) explica la selección `CloseTime`, paginación, bytes externos y conciliación previa al borrado. La API publicada no permite desarchivar. Una ejecución archivada no puede eliminarse después mediante las pasadas de retención de Server.
 
-La depuración elimina el historial, los detalles relacionados y las cargas externas elegibles. Una ampliación posterior de la política no puede recuperarlos.
-
 Una exportación del historial conserva referencias externas, no copias independientes de sus objetos. En el Server native 3.0.3 o posterior, `dw workflow:history-archive` (dw 2.13.0 o posterior, credencial de administrador) escribe un archivo autosuficiente verificado. Contiene la exportación, los bytes exactos de cada objeto externo que esta referencia, un manifiesto con sus resúmenes y un recibo. El archivo sigue siendo legible después de que la retención depure la ejecución, y también sin el Server ni su almacén de cargas. Consulte los [comandos de archivo de historial](./cli-reference.md#history-archives) y la [guía del formato de archivo](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md) del Server. Server native 3.30.0 solo añade el verificador sin conexión `durable-workflow-server history-archive verify`. Rechace también el historial ya depurado en lugar de confiar en su marca `history_complete`: el caso conocido de falsa completitud sigue abierto en [Workflow #856](https://github.com/durable-workflow/workflow/issues/856).
+
+La depuración elimina el historial, los detalles relacionados y las cargas externas elegibles. Una ampliación posterior de la política no puede recuperarlos.
 
 ### Namespaces {#namespaces}
 
-El Server nativo crea el namespace `default` al crear su esquema durante el arranque, y una solicitud que omite la cabecera de namespace usa `default`. El Server nativo se niega a arrancar si `DW_DEFAULT_NAMESPACE` tiene un valor distinto de `default`. En PHP 2.x, el comando `server-bootstrap` ejecuta migraciones y crea el namespace, y `DW_DEFAULT_NAMESPACE` cambia el namespace usado cuando una solicitud omite la cabecera:
-
-```bash
-DW_DEFAULT_NAMESPACE=default
-```
+El Server nativo crea el namespace `default` al crear su esquema durante el arranque, y una solicitud que omite la cabecera de namespace usa `default`.
 
 Cree namespaces mediante la API:
 
@@ -338,7 +386,7 @@ En caso contrario, devuelve `503 Service Unavailable` con `"status":"not_ready"`
 - `checks.database.tls` informa de lo que garantizan para la conexión los ajustes de [TLS de la base de datos](/docs/polyglot/server-config-reference#database-tls). El ejemplo muestra SQLite, donde no se aplica TLS.
 - `development` es `false` y `qualification` es `"release"` en una imagen publicada. Una compilación desde el código fuente sin versión de publicación informa `true` y `"unpublished_execution_slice"`.
 
-El Server nativo no tiene comprobaciones de migraciones, veredicto de seguridad del despliegue ni bloqueo de inicialización. Crea o comprueba su esquema al arrancar y se niega a iniciarse contra una base de datos PHP o desconocida hasta que se haya ejecutado la [toma de control nativa](%%artifact.serverTakeoverRunbookUrl%%).
+El Server crea o comprueba su esquema al arrancar y se niega a iniciarse contra una base de datos que no conoce.
 
 ### Capacidades de Server {#server-capabilities}
 
@@ -419,16 +467,14 @@ Notas sobre los campos clave para el código cliente:
 
 - La versión de la compilación es `version`, no `server_version`. `implementation` es `"rust"` en el Server nativo.
 - Compruebe `control_plane.version` y `worker_protocol.version` antes de llamar a la API. El Server nativo 3.5.0 sirve el plano de control `2` y el protocolo de workers `1.20`, y acepta solicitudes de workers que envíen cualquier versión de protocolo desde `1.0` hasta `1.20`.
-- Desde 3.5.0, `worker_protocol.server_capabilities` anuncia `sticky_execution` y `sticky_history_suffix`. Desde 3.4.0 anuncia `activity_workflow_continuation`. Desde 3.31.2 ese objeto también incluye `2` en `supported_versions` y un miembro `v2`. Los workers de PHP SDK 3.38.0 y posteriores usan la versión 2 de forma predeterminada cuando el Server la anuncia y, en caso contrario, completan las actividades por la vía ordinaria. Los workers de versiones anteriores del PHP SDK solo usan la capacidad tras activarla explícitamente. En nuestro benchmark de 200 workflows de cinco pasos, la versión 2 redujo la mediana del tiempo total entre un 27 y un 29 % ([medición](https://github.com/durable-workflow/server/issues/1181#issuecomment-7236357754)).
 - Los comandos de tareas de workflow están en `worker_protocol.server_capabilities.supported_workflow_task_commands`.
+- Desde 3.5.0, `worker_protocol.server_capabilities` anuncia `sticky_execution` y `sticky_history_suffix`. Desde 3.4.0 anuncia `activity_workflow_continuation`. Desde 3.31.2 ese objeto también incluye `2` en `supported_versions` y un miembro `v2`. Los workers de PHP SDK 3.38.0 y posteriores usan la versión 2 de forma predeterminada cuando el Server la anuncia y, en caso contrario, completan las actividades por la vía ordinaria. Los workers de versiones anteriores del PHP SDK solo usan la capacidad tras activarla explícitamente. En nuestro benchmark de 200 workflows de cinco pasos, la versión 2 redujo la mediana del tiempo total entre un 27 y un 29 % ([medición](https://github.com/durable-workflow/server/issues/1181#issuecomment-7236357754)).
 - Un indicador de capacidad con valor `false` designa una función o un contrato publicado que el Server nativo no sirve. `response_compression` está vacío porque el Server nativo envía respuestas sin comprimir.
-- `native_unqualified` enumera cada miembro de la respuesta de PHP 2.x que el Server nativo omite, junto con el motivo. Incluye `topology`.
+- `native_unqualified` enumera las partes de la respuesta que este Server omite, junto con el motivo.
 - Desde 3.1.0, el Server nativo también sirve `supported_sdk_versions` y `client_compatibility`, que leen `server:info` y `doctor` de la CLI. `client_compatibility.authority` es `"protocol_manifests"`: compruebe los manifiestos de protocolo, no los intervalos de SDK, antes de llamar a la API.
 - El único codec de cargas es Avro: `capabilities.payload_codecs` es exactamente `["avro"]`.
-- `qualified_for_php_takeover` siempre es `false`. Describe el Server en ejecución, que nunca toma el control de una base de datos al arrancar, no si `upgrade-takeover` aceptará la suya.
 - La respuesta también incluye los manifiestos `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract` y `message_streams_contract`.
-- `worker_protocol` contiene solo `version`, `server_capabilities` y, desde 3.31.5, `negotiation`, que describe la admisión predeterminada de cabeceras de workers. El Server nativo no publica ninguno de los manifiestos de ejecución externa de PHP 2.x: no hay `external_execution_surface_contract`, `external_task_input_contract`, `external_task_result_contract`, `invocable_carrier_contract` ni `external_executor_config_contract`, y `capabilities.external_executor_config_contract` y `capabilities.invocable_carrier_contract` son `false`. Consulte [Interfaz de ejecución externa](/docs/polyglot/external-execution).
-
+- `worker_protocol` contiene solo `version`, `server_capabilities` y, desde 3.31.5, `negotiation`, que describe la admisión predeterminada de la cabecera de los workers.
 ## Conectar workers {#connecting-workers}
 
 Los workers sondean Server y ejecutan código de workflow o actividades. Consulte la referencia del [protocolo de workers](/docs/polyglot/worker-protocol) para el contrato completo. Para la matriz de roles de rutas, reglas de namespace y datos exactos de registro, consulte [Namespace, autenticación y registro de workers](/docs/polyglot/namespace-auth-workers).
@@ -529,18 +575,27 @@ Los comandos de colas muestran el estado de admisión de tareas de workflow, act
 
 ## Interfaz de operador (Waterline) {#operator-ui-waterline}
 
-Server 3.52.1 y posteriores sirven Waterline, la interfaz de operador, desde su propio puerto.
-Está desactivado de forma predeterminada. Actívelo con un solo ajuste:
+Waterline es la página web del Server. Muestra la lista de sus workflows y cada paso
+de una ejecución. Está desactivada de forma predeterminada. Actívela al iniciar el
+Server:
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
 ```
 
-Después abra `https://<server>/waterline/` e inicie sesión con un token `viewer`,
-`operator` o `admin`. `DW_WATERLINE_PATH` lo traslada a otra ruta absoluta.
-La interfaz solo está en inglés, no carga nada de otros hosts y no envía
-telemetría. [Monitorización](/docs/monitoring#built-in-waterline) resume el
-inicio de sesión, las sesiones y los proxies.
+Después abra `/waterline/` en la dirección del propio Server, por ejemplo
+`https://server.example.com/waterline/`, e inicie sesión con un token `viewer`,
+`operator` o `admin`, o con `DW_AUTH_TOKEN`. Mientras Waterline está desactivada, esa
+dirección solo responde `Invalid or missing authentication token.`
+
+En su propia máquina y sin HTTPS, defina también `DW_WATERLINE_COOKIE_SECURE=false`; de
+lo contrario, algunos navegadores descartan el inicio de sesión. Después abra
+`http://localhost:8080/waterline/`.
+
+`DW_WATERLINE_PATH` traslada la página a otra ruta absoluta. Solo está en inglés, no
+carga nada de otros hosts y no envía telemetría.
+[Monitorización](/docs/monitoring#built-in-waterline) trata las sesiones y los
+proxies.
 
 La imagen de servicio separada `durableworkflow/waterline` está obsoleta desde
 3.52.1 y recibe correcciones de seguridad hasta 2027-06-30. Abandónela siguiendo
@@ -627,14 +682,11 @@ Los únicos endpoints que **no** requieren `X-Durable-Workflow-Control-Plane-Ver
 1. ¿Se registraron los workers? `curl http://localhost:8080/api/workers -H "Authorization: Bearer $TOKEN" -H "X-Durable-Workflow-Control-Plane-Version: 2" -H "X-Namespace: default"`
 2. ¿Sondean la cola correcta?
 3. ¿Se inició el workflow con esa cola?
-4. Solo PHP 2.x: ¿se comparte la caché entre las instancias de Server?
 
 ### Las conexiones de long polling vencen de inmediato {#long-poll-connections-timing-out-immediately}
 
 **Compruebe:**
 1. ¿El tiempo de espera del balanceador supera el de long polling, que es de 60 s por defecto?
-2. Solo PHP 2.x: ¿el controlador de caché permite bloqueos atómicos? Pruebe `php artisan workflow:v2:doctor --strict`
-3. Solo PHP 2.x: ¿Server puede acceder a Redis?
 
 ### Errores de conexión a la base de datos {#database-connection-errors}
 
@@ -642,14 +694,18 @@ Los únicos endpoints que **no** requieren `X-Durable-Workflow-Control-Plane-Ver
 1. ¿Son correctos el host y el puerto de la base de datos?
 2. ¿Son válidas las credenciales?
 3. ¿Existe la base de datos?
-4. Nativo: ¿registra Server un rechazo del esquema al arrancar? Rechaza una base de datos PHP o desconocida hasta que se haya ejecutado la [toma de control nativa](%%artifact.serverTakeoverRunbookUrl%%). PHP 2.x: ¿se ejecutaron las migraciones? `php artisan migrate:status`
+4. ¿Registra el Server `native_child_checkpoint_trigger_privilege_required`? Entonces
+   MySQL necesita [un ajuste más](#published-image-mysql).
+5. ¿Registra el Server un rechazo del esquema al arrancar? Rechaza las bases de datos
+   que no conoce. Si es de Server 2.x, consulte
+   [Trasladar cargas entre runtimes](./runtime-migration.md#php-server-2).
 
 ### Errores de autenticación {#auth-failures}
 
 **Compruebe:**
 1. ¿`DW_AUTH_DRIVER` coincide con el método del cliente?
-2. ¿Coincide el token (o, en PHP 2.x, el secreto HMAC) entre Server y cliente?
-3. ¿Se envían `Authorization: Bearer $TOKEN` o las cabeceras de firma HMAC?
+2. ¿Coincide el token entre Server y cliente?
+3. ¿Se envía la cabecera de autenticación `Authorization: Bearer $TOKEN`?
 
 ## Más información {#learn-more}
 

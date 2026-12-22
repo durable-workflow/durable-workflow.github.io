@@ -65,7 +65,6 @@ declara `standalone_server`, `worker_protocol_implementation` y
 | `repair_actionability_surface` | `worker_protocol`, `server_api` | `failure_repair_actionability` |
 | `prerelease_release_candidate` | `server_api`, `official_sdks`, `cli_json`, `waterline_api`, `cluster_info_manifests` | `skew_refusal_matrix_contract`, `workflow_update_runtime_contract`, `principal_attribution_contract`, `prerelease_readiness_contract` |
 
-
 Los objetivos son estables. Añadir uno, añadirle una interfaz o categoría
 obligatoria, promover una categoría provisional a obligatoria, cambiar
 `operations` o `pass_criteria` de un escenario estable, cambiar sus requisitos
@@ -103,7 +102,6 @@ y aceptando los bytes solo si su huella SHA-256 coincide con la del catálogo.
 | `failure_repair_actionability` | `stable` | [`durable-workflow.v2.repair-actionability-objects@catalog-16`](https://raw.githubusercontent.com/durable-workflow/durable-workflow.github.io/f781ced1ae33c8697835bd527a125bdf3eaf4321/static/platform-protocol-specs/repair-actionability-objects.schema.json) |
 | `cli_json_envelopes` | `stable` | [`durable-workflow.cli.output-schema-manifest@3`](https://durable-workflow.github.io/cli-json-envelopes/v3/manifest.json) |
 | `principal_attribution_contract` | `stable` | [`durable-workflow.v2.platform-conformance.runtime-scenarios/principal_attribution_contract@38`](https://raw.githubusercontent.com/durable-workflow/workflow/75dfd5c869823409ef3d6c4b009a7882159ae9a2/resources/conformance/suite-v38/platform-conformance/principal-attribution-scenarios.json) |
-
 
 La fila conserva la revisión de esquema CLI v3 como evidencia histórica
 inmutable. El contrato CLI actual es el conjunto cerrado

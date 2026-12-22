@@ -30,9 +30,8 @@ konfigurierten Grenze.
 
 Ein Wert von `0` oder darunter schaltet die jeweilige Grenze ab. Der Server
 verweigert den Start, wenn `DW_V2_LIMIT_COMMAND_BATCH_SIZE` auf einen anderen
-Wert als `1000` gesetzt ist. Der Server kennt keine Warnungen für weiche
-Grenzen: Er ignoriert `DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT`. Memo und
-Suchattribute haben außerdem die unten beschriebenen festen Obergrenzen.
+Wert als `1000` gesetzt ist. Memo und Suchattribute haben außerdem die unten
+beschriebenen festen Obergrenzen.
 
 Die Historie pro Lauf ist nicht begrenzt. Der Server empfiehlt
 [Continue-as-new](../features/continue-as-new.md) ab 10.000 Ereignissen
@@ -128,7 +127,7 @@ Zeichen und insgesamt 65.536 Bytes. Beim Start ist jeder Schlüssel auf
 `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` Bytes (128) und jeder String-Wert auf
 `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` (2.048) begrenzt. Ein Namespace kann
 höchstens `DW_MAX_SEARCH_ATTRIBUTES` benutzerdefinierte Attribute (100)
-registrieren. Der Server ignoriert `DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES`.
+registrieren.
 
 Ein Start oder ein `upsert_search_attributes`-Befehl wird geprüft, bevor etwas
 geschrieben wird, und ein ungültiger Wert wird mit `422` und den fehlerhaften

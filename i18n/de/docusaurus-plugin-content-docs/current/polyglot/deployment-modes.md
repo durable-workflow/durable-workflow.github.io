@@ -37,7 +37,7 @@ Die eingebettete Bibliothek und der Dienstmodus verwenden denselben v2-Kern. Wec
 | Standard-Aufgabenzustellung | Aufgaben gehen normalerweise innerhalb der Anwendung an die Laravel-Queue. | Externe Worker finden Aufgaben über HTTP-Polling. Betreiber eines selbst betriebenen Servers können diesen Standard explizit ändern. | Der Lebenszyklus bereit/geleast/Reparatur und das dauerhafte Aufgabenmodell bleiben gleich. |
 | Workflow- und Aktivitätstypen | PHP-Aliasse können lokale Klassen der Anwendung auflösen. | Worker melden unterstützte Typkennungen bei der Registrierung. | Öffentliche Typkennungen bleiben stabil und sprachunabhängig. Vollqualifizierte PHP-Klassennamen oder gespiegelte PHP-Platzhaltertypen dürfen nicht zum öffentlichen Vertrag werden. |
 | Betriebsoberfläche | Das eingebettete Waterline-Paket oder lokale Werkzeuge lesen den Anwendungszustand im Prozess. | Die in den Server integrierte Waterline-Oberfläche (3.52.1 und neuer) mit `DW_WATERLINE_ENABLED=true` aktivieren. | Suchattribute, Memos, Laufstatus, Warteschlangendiagnosen und Historienexport bleiben dauerhafte Fakten der zuständigen Laufzeitumgebung. Waterline führt Laufzeitumgebungen oder Namespaces nicht zusammen. |
-| Authentifizierung und Mandantengrenze | Die Laravel-Anwendung bestimmt die Authentifizierung ihrer Routen und Sitzungen. | Namespace-Auswahl sowie Server-Tokens oder Signaturen sind verbindliche API-Grenzen. | Namespace-Namen, Aufgabenwarteschlangen, Kompatibilitätsmarker und der feste Avro-Payload-Vertrag bleiben bei einer Umstellung stabil. |
+| Authentifizierung und Mandantengrenze | Die Laravel-Anwendung bestimmt die Authentifizierung ihrer Routen und Sitzungen. | Namespace-Auswahl und Server-Tokens sind verbindliche API-Grenzen. | Namespace-Namen, Aufgabenwarteschlangen, Kompatibilitätsmarker und der feste Avro-Payload-Vertrag bleiben bei einer Umstellung stabil. |
 | Erkennung der Laufzeitumgebung | Die Anwendung löst Dienste im Prozess oder über lokale Konfiguration auf. | Clients und Worker verwenden eine explizite entfernte Basis-URL. | Koppeln Sie die Modelle nicht an gemeinsame `APP_URL`- oder `APP_KEY`-Werte, localhost-Annahmen oder Erkennung im selben Container. |
 | Migration | Bestehende eingebettete Läufe bleiben dort, wo sie gestartet wurden. | Neue Läufe starten auf dem Ziel-Server. | Es gibt keine automatische Live-Migration laufender Workflows zwischen den Modellen. Export dient Prüfung und Fehlersuche, nicht dem Import laufenden Zustands. |
 
@@ -46,7 +46,7 @@ Die eingebettete Bibliothek und der Dienstmodus verwenden denselben v2-Kern. Wec
 - Ein Server kann mehrere Anwendungen und Teams bedienen.
 - Worker, Steuerungsclients und Betriebswerkzeuge können jede unterstützte Sprache verwenden.
 - Namespaces und Authentifizierungstokens bilden eine explizite entfernte Grenze zwischen Clients und Workflow-Engine.
-- API-Zugriff, Aufgabenzuordnung und Worker skalieren innerhalb der unterstützten [Server-Rollentopologie](/docs/multi-node-checklist/) unabhängig voneinander.
+- Server-Knoten und Worker skalieren unabhängig voneinander.
 - Waterline, in den Server integriert, ist die Operatoroberfläche für serververwaltete Namespaces.
 
 Beginnen Sie mit dem [Schnellstart](/docs/quickstart/), danach mit [Server](/docs/polyglot/server/) und [Selbst gehostete Bereitstellungen](/docs/deployment/). Wählen Sie dann das [Go-SDK](/docs/polyglot/go/), [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/) oder [Rust-SDK](/docs/polyglot/rust/). Im Selbstbetrieb helfen die [Server-API-Referenz](/docs/polyglot/server-api-reference/) und [Monitoring](/docs/monitoring#built-in-waterline) beim Aktivieren der integrierten Waterline-Oberfläche.
@@ -56,10 +56,11 @@ Beginnen Sie mit dem [Schnellstart](/docs/quickstart/), danach mit [Server](/doc
 Der unterstützte Wechsel erfolgt schrittweise. Bereits laufender Zustand wird nicht live übergeben:
 
 - Folgen Sie für die Änderungen an der Anwendung [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/) und für die serverseitige Umstellung der [Migration vom eingebetteten Modus zum Server](/docs/polyglot/embedded-to-server).
-- Prüfen Sie mit `GET /api/cluster/info` Server-Build, Topologie und Funktionsvertrag, bevor Sie Datenverkehr umstellen.
+- Prüfen Sie mit `GET /api/cluster/info` Server-Build und Funktionsvertrag, bevor Sie Datenverkehr umstellen.
 - Prüfen Sie mit `POST /api/worker/register` und dem Worker-Protokoll, ob externe Worker die gewählten stabilen Typkennungen ausführen können.
 - Prüfen Sie mit `GET /api/system/operator-metrics`, `dw worker:list` oder Waterline die Worker-Registrierung und kompatible Flottenabdeckung, bevor Sie Produktionsverkehr verlagern.
 - Nutzen Sie [Client- und Worker-Funktionen](/docs/polyglot/cli-python-parity/), wenn Sie lokale Steuerungsaufrufe durch Server-Automatisierung ersetzen.
+- Verwenden Sie Waterline oder den servereigenen Verlaufsexport als Audit-Nachweis. Bestehende Läufe enden auf ihrer ursprünglichen Laufzeit.
 
 Drei Regeln sind verbindlich:
 
@@ -68,6 +69,8 @@ Drei Regeln sind verbindlich:
 3. Signale, Abfragen, Updates, Reparatur, Abbruch, Terminierung und Archivierung gehen an die Laufzeitumgebung des jeweiligen Laufs.
 
 ## Weitere Referenzen {#related-references}
+
+[Workloads zwischen Laufzeiten verschieben](/docs/polyglot/runtime-migration/) beschreibt, wie Sie die Quelle auslaufen lassen und neue Starts zum Ziel-Server leiten.
 
 - [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)

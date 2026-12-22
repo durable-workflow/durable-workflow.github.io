@@ -53,10 +53,7 @@ El catálogo también está disponible mediante:
   https://durable-workflow.github.io/platform-protocol-specs.json;
 - esta guía, que aporta contexto para las personas.
 
-La URL JSON es la referencia del catálogo consumible por máquinas. PHP Server 2.x
-también volvía a exponer el catálogo como platform_protocol_specs en
-GET /api/cluster/info. El Server nativo no lo hace, así que los clientes leen la
-URL JSON.
+La URL del JSON es la fuente autorizada del catálogo para consumo automático.
 
 <WorkerProtocolAuthorityRoles />
 
@@ -104,10 +101,10 @@ durable-workflow.v2.local-activity-runtime.
 
 ### Notas sobre el sobre de información del clúster {#cluster-info-envelope-notes}
 
-Este esquema cubre GET /api/cluster/info en el Server nativo: identidad y build
+Este esquema cubre GET /api/cluster/info: identidad y build
 del servidor, indicadores de capacidades, límites, la política de almacenamiento
 del espacio de nombres solicitado, rutas de descubrimiento, los miembros que el
-Server nativo omite (native_unqualified) y los manifiestos de protocolo anidados
+Server omite (native_unqualified) y los manifiestos de protocolo anidados
 que publica. Su identificador estable es
 durable-workflow.v2.cluster-info-envelope.
 

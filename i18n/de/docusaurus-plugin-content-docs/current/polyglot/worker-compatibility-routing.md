@@ -6,7 +6,7 @@ tags: [worker-protocol, compatibility, operations, rollouts]
 keywords: [Worker-Kompatibilität, Worker-Rollout, Kompatibilitätsmarker, Build-ID-Routing, Worker-Rollback]
 ---
 
-# Worker-Kompatibilität und Routing
+# Worker-Kompatibilität und Routing {#worker-compatibility-and-routing}
 
 Kompatibilität ist ein Routing-Vertrag. Halten Sie Worker für das Replay bestehender Historien bereit, während Sie den Build für neue Starts ändern. Drain überträgt Läufe nicht auf einen anderen Build.
 
@@ -35,7 +35,7 @@ Beim Claim werden ursprüngliche Task-Kompatibilität und Worker-Identität gepr
 
 ## Weiterentwicklung des Definitionsfingerabdrucks {#definition-fingerprint-evolution}
 
-**Veröffentlichte Unterstützung.** Server 2.9.9 sowie PHP SDK 2.5.4, Python SDK 2.6.2 und Rust SDK 3.5.6 haben den Einstiegsschutz und das nachfolgend beschriebene Routing-/Wiederherstellungsverhalten eingeführt. Dies sind die Mindestversionen für diese Funktionen. Installieren Sie aktuelle stabile Versionen, um Sicherheitskorrekturen zu erhalten.
+**Veröffentlichte Unterstützung.** PHP SDK 2.5.4, Python SDK 2.6.2 und Rust SDK 3.5.6 haben den Einstiegsschutz und das nachfolgend beschriebene Routing-/Wiederherstellungsverhalten eingeführt. Dies sind die Mindestversionen für diese Funktionen. Installieren Sie aktuelle stabile Versionen, um Sicherheitskorrekturen zu erhalten.
 
 Die ursprüngliche Build-Bindung und der Definitionsfingerabdruck beantworten unterschiedliche Fragen. Ein Replay-kompatibler neuer Build kann zur selben Build-Familie gehören und trotzdem einen anderen Quellcode-Fingerabdruck haben. Standardmäßig bevorzugt der Server einen geeigneten Worker mit dem bei `WorkflowStarted` aufgezeichneten Fingerabdruck. Ist keiner mehr vorhanden, kann eine geänderte Definition das Original nur übernehmen, wenn ihr Worker `workflow_entry_arguments_validation` ankündigt. Diese Fähigkeit verspricht eine Ablehnung vor dem Einstieg, ohne den fachlichen Lauf fehlschlagen zu lassen. Sie wird weder aus der Laufzeitsprache noch aus der Protokollversion abgeleitet. Das manuelle Ergänzen dieser Zeichenfolge macht eine unsichere Worker-Implementierung nicht sicher.
 
@@ -80,4 +80,4 @@ Der Rollout-Zustand beschreibt registrierte Kapazität sowie neue Start- und Leb
 - [Namespace, Authentifizierung und Worker-Registrierung](/docs/polyglot/namespace-auth-workers)
 - [Rollout von Worker-Build-IDs](/docs/polyglot/worker-build-id-rollout)
 - [Server-Konfigurationsreferenz](/docs/polyglot/server-config-reference)
-- [Betriebsrahmen](/docs/monitoring/)
+- [Monitoring](/docs/monitoring)

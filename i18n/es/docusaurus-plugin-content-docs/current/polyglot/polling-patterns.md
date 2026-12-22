@@ -95,7 +95,7 @@ Esto llama a `POST /api/workflows/{workflowId}/signal/{signalName}` del Server c
 ### Callbacks tempranos, continuaciones y callbacks tardíos {#early-continued-and-late-callbacks}
 
 - Declare la señal antes de iniciar el run. Un callback que llega antes de su espera se conserva y consume en orden duradero; Python reconstruye el estado del manejador durante el replay. Un registro posterior no puede reescribir las declaraciones de un run antiguo.
-- Los callbacks dirigidos a la instancia siguen continue-as-new; las llamadas dirigidas explícitamente a un run siguen limitadas a ese run. En runtimes compatibles Core 2.7.0+, las señales de instancia recibidas y aptas conservan su identidad y orden al transferirse. El estado de callbacks **ya aplicados** debe pasarse en la entrada de continuación si la aplicación aún lo necesita.
+- Los callbacks dirigidos a la instancia siguen continue-as-new; las llamadas dirigidas explícitamente a un run siguen limitadas a ese run. Las señales recibidas que el run aún no ha aplicado pasan en orden al nuevo run. El estado de callbacks **ya aplicados** debe pasarse en la entrada de continuación si la aplicación aún lo necesita.
 - Un callback tras el cierre terminal se rechaza explícitamente. Con el Server publicado, Python expone `SignalFailed.reason == "run_not_active"` y estado409. Una señal admitida pero no aplicada puede conservar en cambio una disposición de rechazo por cierre; no se borra su recibo de admisión anterior. Consulte [admisión y cierre de señales](../features/signals.md#acceptance-and-closure).
 - El plazo de espera no cancela el trabajo externo. Reconcilie su resultado o solicite su cancelación al proveedor mediante una actividad. Un resultado tardío puede requerir una decisión de recuperación de la aplicación; no inicie silenciosamente trabajo de sustitución.
 
@@ -173,9 +173,9 @@ class PollDemo:
 
 Registre `PollDemo` y `check_status` en el mismo [worker Python](./python.md), y luego inicie con los argumentos `[2, 30]` y timeouts finitos de ejecución lógica y de ejecución individual. Observe la instancia actual del workflow para seguir a su sucesora; un handle asociado a una ejecución concreta sigue seleccionando la ejecución original.
 
-El ejemplo de Python se ejecutó en las versiones publicadas Server **2.9.7 / Core 2.7.2**, con Python **2.6.1** instalado normalmente y la entrada de prueba `[2, 1]`. Completó dos consultas reales en dos ejecuciones. Continue-as-new reinicia el historial de la ejecución, añade costes de ejecución y enlace, y conserva el plazo original de la ejecución lógica. No proporciona una duración ilimitada.
+Continue-as-new reinicia el historial de la ejecución, añade costes de ejecución y enlace, y conserva el plazo original de la ejecución lógica. No proporciona una duración ilimitada.
 
-Use esperas duraderas relativas. `ctx.replay_now()` (SDK de Python 2.15.0+) avanza con los pasos duraderos consumidos y, a partir del SDK de Python 2.24.0, también tiene un valor en la entrada (consulta [Reloj de replay que avanza](./python.md#advancing-replay-clock)); las lecturas del presupuesto de historial estables durante la reproducción siguen siendo un trabajo separado sobre el [presupuesto](https://github.com/durable-workflow/workflow/issues/859). Esta receta no toma decisiones mediante `ctx.now()` ni una longitud de historial recalculada. No considere `DW_MAX_HISTORY_EVENTS` una transición automática aplicada obligatoriamente: [Server #504](https://github.com/durable-workflow/server/issues/504) sigue esa carencia.
+Use esperas duraderas relativas. `ctx.replay_now()` (SDK de Python 2.15.0+) avanza con los pasos duraderos consumidos y, a partir del SDK de Python 2.24.0, también tiene un valor en la entrada (consulta [Reloj de replay que avanza](./python.md#advancing-replay-clock)); las lecturas del presupuesto de historial estables durante la reproducción siguen siendo un trabajo separado sobre el [presupuesto](https://github.com/durable-workflow/workflow/issues/859). Esta receta no toma decisiones mediante `ctx.now()` ni una longitud de historial recalculada.
 
 ## Interrumpa y reconcilie {#interrupt-and-reconcile}
 

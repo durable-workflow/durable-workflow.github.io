@@ -62,7 +62,7 @@ Bewahren Sie während dieses Upgrades ihre v1-Laufzeit und offenen Läufe.
 
 ## 1. Einen Server starten {#start-a-server}
 
-Starten Sie für die Entwicklung den [lokalen Server aus dem Schnellstart](/docs/quickstart/#2-start-the-local-server).
+Starten Sie für die Entwicklung den [lokalen Server aus dem Schnellstart](/docs/quickstart/#start-the-local-server).
 Stellen Sie für gemeinsame Umgebungen den [selbst gehosteten Server](/docs/polyglot/server/)
 mit Rollenzugangsdaten, TLS und Sicherungen bereit und legen Sie den Namespace
 an, den die Anwendung verwenden wird, zum Beispiel mit

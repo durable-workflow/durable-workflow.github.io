@@ -506,108 +506,52 @@ curl http://localhost:8080/api/cluster/info \
 
 Returns the build identity, capability flags, protocol manifests, limits and
 discovery for the namespace named by `X-Namespace` (or the `namespace` query
-parameter, else `default`). Abridged output from the 3.5.0 image:
+parameter, else `default`). Shortened output:
 
 ```json
 {
-  "version": "3.5.0",
+  "version": "3.74.0",
   "implementation": "rust",
-  "development": false,
-  "server_id": "2145ce2abb12",
   "default_namespace": "default",
   "supported_sdk_versions": {
+    "go": ">=1.0.0,<2.0.0",
     "php": ">=3.8.1,<4.0.0",
     "python": ">=2.13.0,<3.0.0",
-    "rust": ">=4.10.3,<5.0.0",
+    "rust": ">=4.10.3,<7.0.0",
+    "typescript": ">=0.1.1,<1.0.0",
     "cli": ">=2.0.0,<3.0.0"
-  },
-  "client_compatibility": {
-    "schema": "durable-workflow.v2.client-compatibility",
-    "version": 2,
-    "authority": "protocol_manifests",
-    "fail_closed": true,
-    "...": "..."
   },
   "capabilities": {
     "workflow_tasks": true,
-    "activity_tasks": true,
     "signals": true,
-    "queries": true,
-    "updates": true,
     "schedules": true,
-    "child_workflow_start_turn": true,
-    "condition_wait_occurrence_deadline": true,
-    "timer_runtime_contract": false,
     "payload_codecs": ["avro"],
-    "response_compression": []
+    "response_compression": ["gzip", "deflate"],
+    "...": "..."
   },
-  "control_plane": {
-    "version": "2",
-    "request_contract": { "schema": "durable-workflow.v2.control-plane-request.contract", "version": 1, "...": "..." }
-  },
+  "control_plane": { "version": "2", "...": "..." },
   "worker_protocol": {
     "version": "1.20",
-    "server_capabilities": {
-      "supported_workflow_task_commands": ["schedule_activity", "start_timer", "complete_workflow", "..."],
-      "query_tasks": true,
-      "workflow_updates": true,
-      "sticky_execution": { "supported": true, "...": "..." },
-      "sticky_history_suffix": { "supported": true, "version": 1 },
-      "activity_workflow_continuation": { "version": 1, "...": "..." },
-      "...": "..."
-    }
+    "server_capabilities": { "query_tasks": true, "workflow_updates": true, "...": "..." },
+    "...": "..."
   },
   "namespace": { "name": "default", "exists": true, "status": "active", "...": "..." },
   "limits": { "max_payload_bytes": 2097152, "...": "..." },
-  "structural_limits": { "...": "..." },
-  "discovery": {
-    "mode": "compatibility",
-    "operator_metrics_path": "/api/system/operator-metrics",
-    "task_repair_path": "/api/system/repair"
-  },
-  "native_unqualified": {
-    "topology": "Native runs as one process role and publishes no topology manifest.",
-    "...": "..."
-  },
-  "payload_codec": "avro",
-  "qualified_for_php_takeover": false
+  "...": "..."
 }
 ```
 
-Key field notes for client code:
+The SDKs read this for you. If you write your own client:
 
-- The build version is `version`, not `server_version`. `implementation` is
-  `"rust"` on the native Server.
-- Check `control_plane.version` and `worker_protocol.version` before calling
-  the API. Native 3.5.0 serves control plane `2` and worker protocol `1.20`,
-  and accepts worker requests that send any protocol version from `1.0` to
-  `1.20`.
-- Workflow-task commands live under
-  `worker_protocol.server_capabilities.supported_workflow_task_commands`.
-- Since 3.5.0, `worker_protocol.server_capabilities` advertises
-  `sticky_execution` and `sticky_history_suffix`. Since 3.4.0 it advertises
-  `activity_workflow_continuation`. Since 3.31.2 that object also lists `2` in
-  `supported_versions` and carries a `v2` member. PHP SDK 3.38.0 and later
-  workers use version 2 by default when the Server advertises it, and
-  otherwise complete activities the ordinary way. Older PHP SDK workers use the
-  capability only after their own opt-in. In our benchmark of 200 five-step
-  workflows, version 2 cut median wall time by 27–29% ([measurement](https://github.com/durable-workflow/server/issues/1181#issuecomment-7236357754)).
-- A capability flag set to `false` names a feature or published contract that
-  native does not serve. `response_compression` is empty because native sends
-  uncompressed responses.
-- `native_unqualified` lists parts of the response that this Server leaves out,
-  with the reason.
-- Since 3.1.0, native also serves `supported_sdk_versions` and
-  `client_compatibility`, which the CLI's `server:info` and `doctor` read.
-  `client_compatibility.authority` is `"protocol_manifests"`: check the
-  protocol manifests, not the SDK ranges, before calling the API.
-- The sole payload codec is Avro: `capabilities.payload_codecs` is exactly
-  `["avro"]`.
-- The response also carries `auth_composition_contract`,
-  `principal_attribution_contract`, `service_catalog_read_contract` and
-  `message_streams_contract` manifests.
-- `worker_protocol` holds only `version`, `server_capabilities` and, since
-  3.31.5, `negotiation`, which describes default worker header admission.
+- The Server's version is `version`. Don't decide by it, but by
+  `control_plane.version`, `worker_protocol.version` and the capability flags.
+- The Server accepts worker requests with a protocol version from `1.0` to the
+  one in `worker_protocol.version`.
+- A capability with the value `false` is one that this Server doesn't have.
+- `worker_protocol.server_capabilities.supported_workflow_task_commands` lists
+  the commands that a workflow task may complete with.
+- Payloads are always Avro.
+
 ## Connecting Workers
 
 Workers poll the server for tasks and execute workflow code or activities. See the [Worker Protocol](/docs/polyglot/worker-protocol) reference for the full API contract.
@@ -682,9 +626,8 @@ server returns `404` with `reason: "namespace_not_found"`.
 
 See the [server README](https://github.com/durable-workflow/server#getting-started-end-to-end-workflow) for a curl-based walkthrough.
 
-See [Task Queue Admission](/docs/polyglot/task-queue-admission) to tune
-worker registration slots, server-side active lease caps, per-minute dispatch
-budgets, and query-task backpressure.
+See [Task Queue Admission](/docs/polyglot/task-queue-admission) to see
+whether workers have free slots, and to run fewer tasks at a time.
 
 ## CLI
 
@@ -715,9 +658,8 @@ dw workflow:start --type=my-workflow --input-file=input.json
 See the [CLI install page](/docs/polyglot/cli#install) for a platform-detecting installer and direct binary downloads.
 
 Task queue commands include admission status for workflow tasks, activity
-tasks, and query tasks. Use them to distinguish missing workers, saturated
-worker slots, server-side active lease or dispatch-rate throttling, and
-query-task overflow.
+tasks, and query tasks. They show whether workers are missing, all their
+slots are taken, or too many queries wait.
 
 ## Operator UI (Waterline) {#operator-ui-waterline}
 
@@ -829,15 +771,14 @@ the URL `run_id` in the response and `control_plane.run_id`, so clients can
 distinguish instance-level commands from explicit selected-run commands.
 
 Task queue visibility is the operator surface for deciding whether a queue is
-falling behind because durable backlog is growing, workers have no available
-slots, or the server is enforcing admission limits. `GET /api/task-queues`
+falling behind because durable backlog is growing or workers have no available
+slots. `GET /api/task-queues`
 returns one summary entry per queue; `GET /api/task-queues/{taskQueue}`
 expands one queue with `pollers` and `current_leases`. Both routes expose
 `stats.approximate_backlog_count`, `stats.approximate_backlog_age_seconds`,
 and the per-kind `stats.workflow_tasks.*` / `stats.activity_tasks.*` readiness
 and lease counters. The detailed route also includes the `admission` object so
-automation can separate worker-capacity pressure from server-side queue or
-query-task throttling. Fleet-level durable inflow versus dispatch rates live on
+automation can see whether workers or query tasks are at their limit. Fleet-level durable inflow versus dispatch rates live on
 the operator-metrics surfaces (`operator_metrics.backlog.tasks_added_last_minute`
 and `operator_metrics.backlog.tasks_dispatched_last_minute`). The task-queue
 routes also expose `stats.tasks_added_last_minute` and
@@ -879,7 +820,8 @@ The only endpoints that do **not** require `X-Durable-Workflow-Control-Plane-Ver
 ### Long-poll connections timing out immediately
 
 **Check:**
-1. Load balancer timeout set higher than long-poll timeout (default: 60s)?
+1. Is the timeout of your proxy or load balancer longer than the workers' polls? See
+   [timeout budgets](../deployment.md#worker-long-poll-timeout-budgets).
 
 ### Database connection errors
 

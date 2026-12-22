@@ -445,7 +445,7 @@ Tokens belong to the namespace and filter selection. Start again without a token
 | `dw worker:heartbeat <worker-id>` | Report a registered worker alive so it does not go stale, once or every `--interval` seconds until interrupted. | `--interval`, `--registration-token`, `--json` |
 | `dw worker:deregister <worker-id>` | Deregister one worker. | `--json` |
 | `dw task-queue:list` | List active task queues and admission status. | global output options |
-| `dw task-queue:describe <queue>` | Describe worker capacity, leases, dispatch budgets, and pending query-task capacity. | `--json` |
+| `dw task-queue:describe <queue>` | Describe worker slots, leases and pending queries. | `--json` |
 | `dw task-queue:build-ids <queue>` | Inspect per-build-id cohort state and rollout status for one queue. | `--json` |
 | `dw task-queue:drain <queue>` | Mark a build-id cohort as draining so it stops claiming new tasks. | `--build-id <value>`, `--unversioned`, `--json` |
 | `dw task-queue:resume <queue>` | Clear a previous drain so the cohort can claim new tasks again. | `--build-id <value>`, `--unversioned`, `--json` |

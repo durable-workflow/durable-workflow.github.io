@@ -188,8 +188,7 @@ para el ejemplo y los dos límites de autenticación.
 JSON de Waterline, no como una interfaz de recogida Prometheus. Para latencia de
 ejecución y telemetría personalizada, usa métricas de los SDK de workers.
 
-El [ámbito operativo del operador](/docs/monitoring/) define cómo
-interpretar estos diagnósticos en despliegues e incidentes. En concreto:
+Estos campos son los más importantes durante un despliegue o un incidente:
 
 | Familia de campos | Significado |
 | --- | --- |

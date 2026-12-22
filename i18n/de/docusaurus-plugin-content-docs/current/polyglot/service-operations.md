@@ -85,7 +85,7 @@ Halten Sie Ziel-Namespace, Katalogadresse, Payload und Warteoptionen für offene
 
 Der Namespace-übergreifende Standard ist `allow`. Authentifizierung, Rollenprüfungen, andere Grenzrichtlinien und Namespace-Autorisierung gelten weiterhin. Die Aufruferidentität stammt aus dem Workflow mit gültigem Lease. Anwendungseingaben können keinen anderen Aufrufer-Namespace vortäuschen.
 
-Der Server startet nur, wenn `DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT` nicht gesetzt oder `allow` ist; der Standard lässt sich also nicht auf `deny` umstellen. Um Aufrufer aus anderen Namespaces abzulehnen, führen Sie sie in `deny_callers` auf, oder führen Sie die einzigen zugelassenen Aufrufer in `allow_callers` auf, jeweils in der `boundary_policy` der Operation. Die Listen gelten auch für Aufrufer im eigenen Namespace des Ziels, daher muss eine Zulassungsliste diesen nennen. Für eine Operation in `orders-prod`, die nur ihren eigenen Namespace und `billing-prod` zulässt:
+Dieser Standard lässt sich nicht auf `deny` umstellen. Um Aufrufer aus anderen Namespaces abzulehnen, führen Sie sie in `deny_callers` auf, oder führen Sie die einzigen zugelassenen Aufrufer in `allow_callers` auf, jeweils in der `boundary_policy` der Operation. Die Listen gelten auch für Aufrufer im eigenen Namespace des Ziels, daher muss eine Zulassungsliste diesen nennen. Für eine Operation in `orders-prod`, die nur ihren eigenen Namespace und `billing-prod` zulässt:
 
 ```json
 {"allow_callers": ["orders-prod", "billing-prod"]}

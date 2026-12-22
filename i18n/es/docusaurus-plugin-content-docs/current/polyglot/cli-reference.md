@@ -41,7 +41,7 @@ Los comandos que aceptan cargas del usuario comparten un contrato de entrada:
 | `--input-file` | Leer un archivo, o `-` para stdin. Excluyente con `--input`. |
 | `--input-encoding=json\|raw\|base64` | Decodificar JSON, pasar texto sin procesar como un argumento o decodificar base64 como un argumento. Predeterminado: `json`. |
 
-La entrada JSON de inicios de workflow, señales, consultas, actualizaciones, programaciones y finalizaciones de actividad representa el array de argumentos posicionales v2. Raw y base64 se convierten en un argumento posicional para que el servidor siga recibiendo el array canónico `input`.
+En los inicios de workflow, señales, consultas, actualizaciones y programaciones, la entrada JSON es la lista de los argumentos. Desde CLI 2.40.0, un objeto sin corchetes es un solo argumento. En la finalización de una actividad, es el resultado. La entrada raw y base64 se convierte en un único argumento. El Server [cambia algunos valores de la entrada JSON](./server-api-reference.md#json-input).
 
 ## Conexión y diagnóstico {#connection-and-diagnostics}
 
@@ -49,7 +49,7 @@ La entrada JSON de inicios de workflow, señales, consultas, actualizaciones, pr
 | --- | --- | --- |
 | `dw --version` | Imprimir la identidad de compilación de CLI. Si `DW_ENV` o `DURABLE_WORKFLOW_SERVER_URL` selecciona un destino, también realiza una comprobación breve de compatibilidad. | `-V`, `--version` |
 | `dw server:health` | Comprobar salud del servidor y acceso autenticado. | opciones globales, `--json` |
-| `dw server:info` | Mostrar versión, manifiesto de topología, manifiestos de protocolo, contrato de solicitudes, protocolo de workers, datos de flota y metadatos de compatibilidad. | opciones globales, `--json` |
+| `dw server:info` | Mostrar versión, manifiestos de protocolo, contrato de solicitudes, protocolo de workers, datos de flota y metadatos de compatibilidad. | opciones globales, `--json` |
 | `dw doctor` | Explicar perfil/servidor/token/TLS resueltos, advertencias remotas de compatibilidad y siguientes pasos. | opciones globales, `--json` |
 | `dw debug workflow <workflow-id>` | Capturar diagnósticos de una ejecución atascada: estado, tareas pendientes, cola, fallos y compatibilidad. | `--run-id`, opciones globales, `--json` |
 | `dw server:start-dev` | Ejecutar un Server de desarrollo local integrado en `dw`, con SQLite incluido. No necesita PHP, Docker ni una instalación de Server aparte. | `--port` (predeterminado `8080`; `0` elige un puerto libre), `--host` (solo loopback, predeterminado `127.0.0.1`), `--data-dir`, `--token-file`, `--token`, `--db=sqlite` |
@@ -217,8 +217,8 @@ actualización.
 `--wait-timeout` requiere `--wait=completed` y un entero de al menos un segundo.
 Una actualización fallida sale con código 2. Un ID desconocido o eliminado
 sale con 5, lo que no demuestra que la actualización nunca fuera aceptada.
-Un Server sin la capacidad, incluido PHP Server 2.x, produce el código 8 antes
-de enviar una solicitud de resultado.
+Con un Server sin la capacidad, `dw` sale con código 8 antes de enviar una
+solicitud de resultado.
 
 ### Archivos de historial {#history-archives}
 
@@ -332,7 +332,7 @@ Utiliza `--cron` o `--interval` al crear programaciones basadas en intervalos. U
 
 ### Filtrar y paginar programaciones {#schedule-list-filters}
 
-`dw schedule:list` devuelve una página filtrada en el espacio de nombres resuelto. Si se omite `--namespace`, se selecciona el espacio predeterminado resuelto, no todos los espacios. El estado, el tipo de workflow y los predicados de visibilidad se combinan con `AND`. La [verificación de los artefactos publicados normales de CLI y PHP Server](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227) confirma estas opciones.
+`dw schedule:list` devuelve una página filtrada en el espacio de nombres resuelto. Si se omite `--namespace`, se selecciona el espacio predeterminado resuelto, no todos los espacios. El estado, el tipo de workflow y los predicados de visibilidad se combinan con `AND`.
 
 | Opción de CLI | Parámetro de consulta de Server | Significado |
 | --- | --- | --- |
@@ -402,7 +402,7 @@ dw task-queue:resume-activities orders
 
 Mientras una cola está pausada, no se concede ningún lease de tarea de actividad en ella. Las tareas listas siguen listas y conservan su número de intentos, las actividades que ya se ejecutan terminan y los plazos de actividad siguen corriendo, así que un timeout schedule-to-start o schedule-to-close sigue disparándose. Las tareas de workflow, señales, consultas y updates se entregan como antes. `--reason` admite hasta 1000 caracteres. Pausar y reanudar son idempotentes: `--json` devuelve el `outcome` del Server (`paused`, `already_paused`, `resumed` o `not_paused`) con el estado `activity_dispatch`. Una pausa no es un drenaje de build-id: para detener los workers de un build, use `dw task-queue:drain`.
 
-Los tres comandos necesitan un Server que anuncie `capabilities.task_queue_activity_dispatch_pause` (Server nativo 3.8.0 o posterior). Con cualquier otro Server, incluido el Server PHP 2.x publicado, `dw` termina con el código `8` antes de enviar la solicitud. `dw task-queue:describe` y `dw task-queue:list` muestran el estado del despacho de actividades cuando el Server lo informa.
+Los tres comandos necesitan un Server que anuncie `capabilities.task_queue_activity_dispatch_pause` (Server nativo 3.8.0 o posterior). Con cualquier otro Server, `dw` termina con el código `8` antes de enviar la solicitud. `dw task-queue:describe` y `dw task-queue:list` muestran el estado del despacho de actividades cuando el Server lo informa.
 
 ## Workers y clientes sin SDK {#scaffold}
 
@@ -446,6 +446,12 @@ Cada script lee `avro_json.sh` o `avro_json.py`, que se escribe junto a él, as�
 **Ajustes del Server.** `dw server:start-dev` tiene activados los ajustes de Avro JSON. En cualquier otro Server están desactivados hasta que [los actives](/docs/polyglot/avro-json-workers/#switches-and-capabilities). Un worker de actividad necesita los tres ajustes de actividad; un worker de workflow, los tres ajustes de workflow; y `signal`, `update` y `message` del cliente, un ajuste de [entrada de clientes](/docs/polyglot/avro-json-workers/#client-input) cada uno. Un script nombra cualquier ajuste que le falte.
 
 **La función que editas.** El `handle()` de un worker de actividad recibe los argumentos de la actividad y devuelve su resultado. En bash los recibe como un array JSON en `$1` e imprime el resultado como JSON, y la actividad falla cuando falla un comando, con stderr como mensaje. En Python recibe y devuelve valores de Python, y la actividad falla cuando lanza una excepción. El `handle()` de un worker de workflow recibe los argumentos y los resultados obtenidos hasta el momento, y devuelve el paso siguiente: una actividad, un resultado o un fallo.
+
+**Cambiar los pasos.** Deja que terminen las ejecuciones abiertas antes de cambiar
+los pasos de `handle()` en un worker de workflows, o dale otro tipo al workflow
+modificado. El archivo cuenta los resultados para encontrar el siguiente paso, así
+que una ejecución abierta que se encuentra con otros pasos puede repetir una
+actividad y terminar con un resultado incorrecto.
 
 **Reintentos.** El workflow decide cuántas veces se intenta una actividad, no el worker. Sin una `retry_policy`, una actividad tiene un solo intento, así que una actividad falla si se mata su worker. El worker de workflow generado muestra cómo permitir más. Mientras se ejecuta `handle()`, el worker renueva su lease de la actividad. Ctrl+C o SIGTERM le permite terminar e informar antes de detenerse.
 

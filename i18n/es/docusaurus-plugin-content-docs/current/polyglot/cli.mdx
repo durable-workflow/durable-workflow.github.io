@@ -71,9 +71,7 @@ Un ejemplo de GitHub Actions:
 dw --version
 ```
 
-El instalador escribe `dw.exe` en `%USERPROFILE%\.durable-workflow\bin` y añade ese directorio al `PATH` del usuario.
-
-Defina antes `$env:DURABLE_WORKFLOW_INSTALL_NO_PATH_UPDATE = '1'` para dejar el
+El instalador escribe `dw.exe` en `%USERPROFILE%\.durable-workflow\bin` y añade ese directorio al `PATH` del usuario. Define antes `$env:DURABLE_WORKFLOW_INSTALL_NO_PATH_UPDATE = '1'` para dejar el
 `PATH` del usuario sin cambios, por ejemplo en una instalación temporal de CI.
 
 </details>
@@ -192,13 +190,18 @@ dw workflow:start \
   --type=quickstart.order \
   --workflow-id=quickstart-order-001 \
   --task-queue=quickstart \
-  --input='{"order_id":"order-001","total":42.50}' \
+  --input='[{"order_id":"order-001","total":42.50}]' \
   --json
 
 dw workflow:describe quickstart-order-001 --output=json
 dw workflow:history quickstart-order-001 <run-id-from-start-or-describe>
 dw task-queue:describe quickstart
 ```
+
+Aquí no hay ningún worker en marcha. Escribe uno con un SDK, como en el
+[Inicio rápido](/docs/quickstart/), o deja que
+[`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) genere uno en Bash o
+Python que no necesita SDK.
 
 La ejecución ya es estado duradero del servidor. Hasta que un worker para `quickstart.order` sondee la cola `quickstart`, `dw task-queue:describe quickstart` es la forma más rápida de ver por qué espera. Con un worker conectado, utiliza `dw watch workflow quickstart-order-001` para seguirla hasta un estado terminal. Para una ejecución completa con un worker publicado del SDK de Python y `status=completed`, sigue el [inicio rápido](/docs/quickstart).
 
@@ -210,6 +213,9 @@ La ejecución ya es estado duradero del servidor. Hasta que un worker para `quic
 dw server:health          # Check server health
 dw server:info            # Show server version, protocols, and worker fleet
 ```
+
+`dw server:info` refleja `GET /api/cluster/info`. Usa `--output=json` cuando la
+automatización necesite los campos sin procesar.
 
 ### Workflows {#workflows}
 
@@ -225,7 +231,16 @@ dw workflow:terminate <workflow-id>                        # Force terminate
 dw workflow:history <workflow-id> <run-id>                 # Show run history
 ```
 
-Todos los comandos que aceptan cargas del usuario comparten la misma entrada: `--input` para valores en línea, `--input-file` para una ruta o `-` para stdin y `--input-encoding=json|raw|base64`. JSON es el valor predeterminado; las entradas raw y base64 se pasan como un argumento posicional de workflow.
+`--input` es la lista JSON de los argumentos, aunque solo haya uno:
+`--input='[{"order_id":"order-1"}]'`. Desde CLI 2.40.0 puedes omitir los
+corchetes cuando el único argumento es un objeto. `--input-file` lee lo mismo de
+un archivo, o de stdin con `-`. `--input-encoding=raw` y `base64` pasan el texto
+como un solo argumento.
+
+Hoy el Server cambia algunos valores de la entrada JSON: elimina los espacios y
+saltos de línea al principio y al final de una cadena, y convierte una cadena
+vacía en `null` y un objeto vacío en una lista vacía. Envía esos valores con un
+[SDK](/docs/quickstart/), que no tiene este problema.
 
 Use `dw workflow:update-outcome` para leer más tarde una actualización aceptada
 sin volver a enviarla. Pendiente y completada con resultado null son estados

@@ -92,31 +92,16 @@ de anidamiento, por ejemplo a 64, y un límite más bajo también rechaza cargas
 
 ## Iniciar e inspeccionar un workflow {#start-and-inspect-a-workflow}
 
-El inicio rápido del SDK crea un proyecto Composer limpio, define un workflow
-y una actividad con atributos, inicia el worker, inicia un workflow único y
-espera el resultado. Los mismos archivos incluidos `bootstrap.php`, `worker.php`
-y `client.php` se instalan desde el paquete y se ejecutan en la prueba protegida
-de artefactos publicados; esta página no mantiene una segunda copia del código.
+¿Es tu primera vez con Durable Workflow? Haz antes el
+[Inicio rápido](/docs/quickstart/#choose-one-language): inicia un Server y ejecuta
+un programa PHP completo en unos minutos. Después,
+[Tu segundo workflow](/docs/second-workflow/) añade reintentos, una señal, un
+reinicio del worker y un cambio de código.
 
-Elige únicamente el valor de conexión al runtime:
-
-| Runtime | Valor pasado a `Client` | Comportamiento de las rutas de solicitud del SDK |
-| --- | --- | --- |
-| Server autohospedado | Origen sin ruta, como `http://localhost:8080` | Añade un segmento `/api`; quien llama no añade `/api`. |
-
-Abre la [ruta PHP probada](https://php.durable-workflow.com/) para los comandos
-exactos y el código visible. Las operaciones de cliente leen
-`DURABLE_WORKFLOW_CLIENT_TOKEN`; el sondeo del worker lee
-`DURABLE_WORKFLOW_WORKER_TOKEN`. La guía mantiene estas credenciales en procesos
-separados sin imprimirlas ni guardarlas en Git.
-
-`Worker::register()` descubre manejadores `#[Workflow]` y `#[Activity]` en el
-mismo archivo. La guía también documenta la alternativa directa
-`registerWorkflow()`/`registerActivity()` para código basado en funciones.
-El arranque evita que el usuario tenga que elegir la ruta del autoloader cuando
-estos archivos se ejecutan en un proyecto independiente, checkout del SDK,
-paquete instalado o entorno/contenedor que los sitúe junto al directorio
-Composer `vendor/`.
+Para una aplicación Laravel, sigue la
+[guía de Laravel](https://php.durable-workflow.com/frameworks/laravel/). El
+[portal de PHP](https://php.durable-workflow.com/) tiene más ejemplos y la
+referencia generada de la API.
 
 `WorkflowHandle` sigue la ejecución actual después de continuar como nuevo.
 Utiliza sus métodos de ejecución seleccionada si una operación debe quedar
@@ -405,7 +390,7 @@ Cada llamada registra un evento.
 
 ## Compatibilidad de entrada y recuperación {#entry-compatibility-and-recovery}
 
-**Soporte publicado.** El SDK PHP 2.5.4 incorporó la protección de entrada descrita a continuación, con enrutamiento y recuperación en Server 2.9.9. Son las versiones mínimas para estas funciones; instale las versiones estables actuales para recibir correcciones de seguridad.
+**Soporte publicado.** El SDK PHP 2.5.4 incorporó la protección de entrada descrita a continuación. Es la versión mínima. Instala la versión estable actual para recibir correcciones de seguridad.
 
 El worker gestionado comprueba la entrada posicional registrada del manejador antes de entrar en su Fiber. La ausencia de argumentos obligatorios o un tipo PHP declarado incompatible provoca `DurableWorkflow\Exception\WorkflowEntryArgumentsMismatch` y el motivo de tarea `workflow_entry_arguments_mismatch`. Los valores predeterminados opcionales solo rellenan entradas omitidas; nunca reemplazan un valor registrado incompatible. Un `TypeError` lanzado después de entrar correctamente sigue siendo un fallo de aplicación.
 
@@ -415,9 +400,11 @@ Inspeccione el original con `Client::describeWorkflow($workflowId, $runId)` y el
 
 ## Puentes para Laravel y Symfony {#laravel-and-symfony-bridges}
 
-El mismo paquete incluye puentes oficiales de
-[modo servicio para Laravel](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
-y [modo servicio para Symfony](https://github.com/durable-workflow/sdk-php#symfony-service-mode).
+El mismo paquete incluye puentes oficiales para
+[Laravel](https://php.durable-workflow.com/frameworks/laravel/) y
+[Symfony](https://php.durable-workflow.com/frameworks/symfony/). Conservan la
+inyección de dependencias, la configuración, los logs, los workers de consola y
+los dobles de prueba del framework mientras se conectan a Server.
 
 Desde el SDK PHP 3.51.0, el puente Laravel lee las
 [variables de entorno compartidas por todos los SDK](./sdk-environment.md) para la
@@ -429,34 +416,25 @@ biblioteca integrada a este puente, incluidos drenaje y reversión, sigue
 
 ### Registrar los handlers del puente de Laravel {#laravel-bridge-handlers}
 
-El worker de Laravel en modo servicio solo atiende las clases listadas en `handlers` de
-`config/durable-workflow.php`. Resuelve cada clase listada desde el contenedor y registra sus
-métodos `#[Workflow]` y `#[Activity]`. No busca clases con atributos en la aplicación, así que
-una clase que no esté en la lista nunca se atiende, y el worker no avisa de ello. Añade cada
-nueva clase de workflow o de actividad a la lista en el mismo cambio:
+El worker encuentra en tu aplicación las clases con métodos `#[Workflow]` y
+`#[Activity]`. Para atender solo determinadas clases, enuméralas en `handlers`,
+dentro de `config/durable-workflow.php`. La
+[guía de Laravel](https://php.durable-workflow.com/frameworks/laravel/) tiene los
+detalles.
 
-```php
-// config/durable-workflow.php
-'handlers' => [
-    App\Workflows\OrderWorkflow::class,
-    App\Activities\OrderActivities::class,
-],
-```
-
-Cuando `php artisan durable-workflow:worker` se ha registrado en el Server, muestra los tipos
-de workflow y de actividad que atiende:
+Cuando `php artisan durable-workflow:work` se ha registrado en el Server, muestra
+los tipos que atiende:
 
 ```text
-Registered and polling: runtime=localhost:8080 namespace=default queue=php-workers workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
+Registered and polling: runtime=localhost:8080 namespace=default queue=default workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
 ```
 
 Comprueba que cada tipo que necesita el despliegue aparezca en `workflows=[...]` o
 `activities=[...]`, incluidas las actividades que llaman los workflows de Rust o Python. El
 worker también registra los mismos valores en el log como `worker.registered_and_polling`, con
 `workflow_types` y `activity_types` en el contexto, para que una comprobación de despliegue
-pueda leerlos del log. Con una lista `handlers` vacía, el worker no arranca.
-[Opciones de actividad entre SDKs](./activity-options.md) relaciona las opciones que los
-workflows de PHP, Python y Rust pasan a la misma actividad.
+pueda leerlos del log. [Opciones de actividad entre SDKs](./activity-options.md) relaciona las
+opciones que los workflows de PHP, Python y Rust pasan a la misma actividad.
 
 ## Interceptores de worker {#worker-interceptors}
 

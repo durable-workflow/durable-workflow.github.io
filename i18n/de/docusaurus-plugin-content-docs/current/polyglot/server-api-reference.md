@@ -85,10 +85,10 @@ anhand der Antwort entscheiden, beschreibt
 ### Namespace-bezogener Systemzustand {#namespace-scoped-system-health}
 
 `GET /api/system/health` ist die authentifizierte Rollout-Sicherheits- und
-Koordinationszustandsoberfläche eines Namespace. Sie benötigt Admin-Authentifizierung
-und `X-Durable-Workflow-Control-Plane-Version: 2`, löst den Namespace nach den
-normalen Control-Plane-Regeln auf und liefert den tatsächlich bewerteten
-Namespace mit aktuellem `health`-Snapshot:
+Koordinationszustandsoberfläche eines Namespace. Sie benötigt ein Viewer-,
+Operator- oder Admin-Token und `X-Durable-Workflow-Control-Plane-Version: 2`,
+löst den Namespace nach den normalen Control-Plane-Regeln auf und liefert den
+tatsächlich bewerteten Namespace mit aktuellem `health`-Snapshot:
 
 <!-- docs-example id="server.system-health.curl" -->
 ```bash
@@ -189,6 +189,19 @@ Laufbezogene Befehlsrouten lehnen historische oder falsche Laufziele explizit ab
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/repair` | Nur reparieren, wenn der gewählte Lauf aktuell ist. |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | Den ausgewählten fehlgeschlagenen Lauf per Redrive fortsetzen: Ein Nachfolger startet und verwendet die abgeschlossenen Schritte wieder. Ein bereits per Redrive fortgesetzter Lauf gibt seinen vorhandenen Nachfolger zurück, und eine bereits für einen anderen Redrive verwendete `request_id` wird abgelehnt. Eine Ablehnung liefert `reason`. Siehe [Einen fehlgeschlagenen Lauf per Redrive fortsetzen](../failures-and-recovery.md#redrive). |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | Nur archivieren, wenn der gewählte Lauf aktuell und geschlossen ist. |
+
+### JSON-Eingaben {#json-input}
+
+`input` ist in einer Start-, Signal-, Abfrage-, Update- oder Zeitplananfrage die
+Liste der Argumente, zum Beispiel `"input": [{"order_id": "order-1"}]`. Setzen
+Sie ein Objekt in eine Liste: Von einem Objekt ohne Liste übernimmt der Server
+nur die Werte.
+
+Derzeit ändert der Server einige Werte in einfachen JSON-Eingaben und in
+Memo-Werten. Er entfernt Leerzeichen und Zeilenumbrüche an beiden Enden eines
+Strings und macht aus einem leeren String `null` und aus einem leeren Objekt eine
+leere Liste. Ein Avro-Payload (`{"codec": "avro", "blob": "…"}`) kommt
+unverändert an. Die SDKs senden dieses Format.
 
 ### Anfrage-Bodys für Signale, Abfragen und Updates {#command-request-bodies}
 
@@ -490,7 +503,7 @@ Den vollständigen Anfragevertrag einschließlich Namespace-Auflösung, rollenbe
 ## Verwaltungs-APIs des Dienstkatalogs {#service-catalog-admin-apis}
 
 Dienstkatalogrouten sind authentifizierte Admin-Control-Plane-Routen. Sie nutzen
-dieselbe Namespace-Auflösung, Topologierollenschranke und Anforderung
+dieselbe Namespace-Auflösung und Anforderung
 `X-Durable-Workflow-Control-Plane-Version: 2` wie die übrige gehostete Control Plane.
 
 Registrieren Sie über diese Routenfamilie Namespace-bezogene Endpunkt-, Dienst-
@@ -739,7 +752,7 @@ Jede Zusammenfassung ist auf 4096 serialisierte UTF-8-Bytes begrenzt. Kann ein �
 
 ### Filter und Fortsetzung für Zeitplanlisten {#schedule-list-filters}
 
-`GET /api/schedules` liest den Namespace der Anfrage. Die [Prüfung des regulär veröffentlichten PHP Servers](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227) bestätigt kombinierte Filter und Fortsetzung. Senden Sie folgende Abfrageparameter mit normaler URL-Kodierung:
+`GET /api/schedules` liest den Namespace der Anfrage. Senden Sie folgende Abfrageparameter mit normaler URL-Kodierung:
 
 | Parameter | Zulässiger Wert |
 | --- | --- |
@@ -768,8 +781,9 @@ Die [CLI-Beispiele zum Filtern und seitenweisen Abrufen von Zeitplänen](/docs/p
 
 ## Systemoperationen {#system-operations}
 
-Systemrouten benötigen die Admin-Rolle. Sie sind explizite Betriebsdurchläufe.
-Verwenden Sie in Automatisierung bevorzugt Statusrouten vor Durchlaufrouten.
+Die `GET`-Routen akzeptieren ein Viewer-, Operator- oder Admin-Token. Die
+`POST`-Routen führen einen Durchlauf aus und benötigen ein Admin-Token. Verwenden
+Sie in Automatisierung bevorzugt Statusrouten vor Durchlaufrouten.
 
 | Methode | Pfad | Zweck |
 | --- | --- | --- |
@@ -823,7 +837,7 @@ Häufige Statuscodes:
 | `409` | Duplikat oder Konflikt, etwa bereits gestarteter Workflow, ungültiges Laufziel oder wiederverwendeter [Befehlsschlüssel](#command-keys) (`request_id_conflict` oder `request_id_ambiguous`). |
 | `422` | Validierung fehlgeschlagen; Antwort enthält Details je Feld. |
 | `429` | Zulassungs- oder Task-Warteschlangenkapazität ist voll. |
-| `503` | Anfrage erreichte einen Knoten ohne die erforderlichen Topologierollen. Gehostete Routen liefern `reason: "topology_role_unavailable"` mit `current_shape`, `current_process_class`, `current_roles`, `required_roles` und `missing_roles`. Derselbe Status mit `reason: "workflow_v2_blocked"`, `blocked_by` und `remediation` gilt für Workflow-Start/-Änderung, Zeitplanänderung, Brückenadapter und Worker-Protokoll, während Workflow-v2-Bootstrap blockiert ist. Zeitplan-Leserouten (`GET /api/schedules`, `GET /api/schedules/{scheduleId}`, `GET /api/schedules/{scheduleId}/history`) bleiben zur Inspektion während Wiederherstellung verfügbar. |
+| `503` | Der Server kann die Anfrage gerade nicht bedienen, zum Beispiel weil seine Datenbank nicht verfügbar ist. `reason` nennt die Ursache. |
 | `500` | Serverfehler. Nur als wiederholbar behandeln, wenn die Operation idempotent ist oder einen Idempotenzschlüssel hat. |
 
 Validierungsantworten enthalten `reason: "validation_failed"` plus `errors`

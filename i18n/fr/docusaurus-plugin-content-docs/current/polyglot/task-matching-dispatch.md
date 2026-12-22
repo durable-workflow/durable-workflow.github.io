@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: Appariement et distribution des tâches
-description: Comprendre comment Durable Workflow affecte les tâches durables prêtes aux workers, des réveils d'interrogation longue aux déploiements dédiés au rôle d'appariement.
+description: Comprendre comment Durable Workflow affecte les tâches durables prêtes aux workers par interrogation longue.
 tags:
   - worker-protocol
   - task-queues
@@ -12,16 +12,13 @@ keywords:
   - distribution des tâches
   - rôle d'appariement
   - découverte des tâches prêtes
-  - réveil de file
 ---
 
 # Appariement et distribution des tâches {#task-matching-and-dispatch}
 
 Utilisez ce guide pour comprendre comment Durable Workflow trouve le travail
-prêt, l'affecte à des workers compatibles et fait évoluer ce chemin
-d'affectation au-delà du modèle « chaque nœud interroge tout ». C'est le
-contrat sous-jacent aux interrogations des tâches de workflow et d'activité,
-aux réveils des files et aux déploiements dédiés au rôle d'appariement.
+prêt et l'affecte à des workers compatibles. C'est le contrat sous-jacent aux
+interrogations des tâches de workflow et d'activité.
 
 L'idée centrale est que Durable Workflow sépare deux responsabilités :
 
@@ -49,11 +46,13 @@ ni l'exécution des tâches. Il décide qui pourra exécuter la prochaine tâche
 
 ## Appariement HTTP dans le serveur {#in-server-http-matching}
 
-Dans les déploiements de serveur autonome, les workers externes accèdent au
-même contrat d'appariement via le protocole worker :
+Les workers accèdent au contrat d'appariement via le protocole worker :
 
 - `POST /api/worker/workflow-tasks/poll`
 - `POST /api/worker/activity-tasks/poll`
+
+Chaque nœud du Server fait lui-même l'appariement. Il n'y a pas de processus
+d'appariement séparé à exécuter.
 
 ## Découverte des tâches prêtes {#ready-task-discovery}
 
@@ -130,7 +129,7 @@ curl -fsS "$DW_SERVER_URL/api/workflows/$WORKFLOW_ID/runs/$RUN_ID/debug" \
   -H "X-Namespace: $DW_NAMESPACE"
 ```
 
-Si l’admission côté serveur est disponible et non limitée, la visibilité des files indique `admission.activity_tasks.status: no_active_workers` lorsqu’aucun worker actif et non périmé n’est inscrit sur cette file. La réponse de débogage de l’exécution contient `pending_activities[].queue`, `activity_task_queues` et des constats tels que `pending_activity_queue_without_active_pollers`. Si des workers sont présents mais n’annoncent pas le type d’activité requis, cherchez `pending_activity_type_unsupported`. L’inscription seule ne prouve pas qu’un worker progresse.
+La visibilité des files indique `admission.activity_tasks.status: no_active_workers` lorsqu’aucun worker actif et non périmé n’est inscrit sur cette file. La réponse de débogage de l’exécution contient `pending_activities[].queue`, `activity_task_queues` et des constats tels que `pending_activity_queue_without_active_pollers`. Si des workers sont présents mais n’annoncent pas le type d’activité requis, cherchez `pending_activity_type_unsupported`. L’inscription seule ne prouve pas qu’un worker progresse.
 
 La réponse de débogage est un instantané borné d’une exécution, pas un inventaire complet de la file. Elle comprend au plus 25 activités en attente. Les compteurs de file et les instantanés vides ne prouvent pas que du travail concurrent ou futur ne dépend plus de l’ancien pool.
 
@@ -142,12 +141,11 @@ Un délai schedule-to-start fini peut expirer pendant qu’une activité attend 
 
 Utilisez ces interfaces ensemble :
 
-- la visibilité des files de tâches pour la profondeur prête, les
-  emplacements actifs et la limitation ;
+- la visibilité des files de tâches pour la profondeur prête et les
+  emplacements actifs ;
 - la visibilité de la flotte de workers pour les demandeurs actifs ou périmés sur chaque file ;
 - `dw system:operator-metrics --json` ou `/api/system/operator-metrics` pour
-  le même contrat `matching_role` local au nœud, avec les compteurs actuels de
-  retard, de réparation, de workers et de santé du processus répondant ;
+  les compteurs actuels de retard, de réparation, de workers et de santé ;
 - les diagnostics de santé et Waterline pour les tâches défaillantes, les
   baux périmés et les manques de workers compatibles ;
 - les contrôles de mise à niveau progressive pendant une fenêtre de
@@ -164,8 +162,8 @@ par l'appariement.
 - [Protocole worker](/docs/polyglot/worker-protocol) pour les opérations
   d'interrogation, de heartbeat, de finalisation et d'échec.
 - [Admission des files de tâches](/docs/polyglot/task-queue-admission) pour
-  les budgets d'emplacements, de baux et de distribution au-dessus de l'appariement.
+  les emplacements des workers et les limites de polls au-dessus de l'appariement.
 - [Mises à niveau progressives](/docs/rolling-upgrades) pour la procédure de
   déploiement combinant appariement et compatibilité.
 - [Référence de configuration de Server](/docs/polyglot/server-config-reference)
-  pour `DW_V2_MATCHING_ROLE_QUEUE_WAKE`, les délais d'interrogation et les réglages des réveils.
+  pour les délais d'interrogation.

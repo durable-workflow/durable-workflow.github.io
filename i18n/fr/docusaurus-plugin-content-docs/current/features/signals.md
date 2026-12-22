@@ -289,6 +289,10 @@ TypeScript.
 </TabItem>
 </Tabs>
 
+Si une attente a une échéance, gardez un worker en marche : un signal qui
+arrive à temps peut quand même perdre. Consultez
+[Signal + temporisateur](./signal+timer.md).
+
 ## Prise en charge des signaux par SDK {#signal-support-by-sdk}
 
 | Opération | Go | PHP | Python | Rust | TypeScript |

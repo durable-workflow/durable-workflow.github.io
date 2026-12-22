@@ -18,12 +18,10 @@ keywords:
 
 Durable Workflow behandelt externe Ausführung als Produktoberfläche mit
 explizitem Vertrag. Sie ist weder eine Shell-Konvention noch ein einzelner
-Worker-Transport. PHP Server 2.x veröffentlichte den maschinenlesbaren
-übergreifenden Vertrag unter `GET /api/cluster/info` in
-`worker_protocol.external_execution_surface_contract`.
+Worker-Transport.
 
-Dieser Vertrag heißt `activity_grade_external_execution`. Er dient dauerhafter,
-begrenzter Arbeit, die außerhalb einer vollständigen Workflow-Runtime laufen kann:
+Sie ist für dauerhafte, begrenzte Arbeit gedacht, die außerhalb einer
+vollständigen Workflow-Runtime laufen kann:
 
 - Wartungsaktivitäten des Betriebs
 - Plattformautomatisierung
@@ -34,6 +32,12 @@ begrenzter Arbeit, die außerhalb einer vollständigen Workflow-Runtime laufen k
 Der primäre Anwendungsbereich ist Automatisierung für Betrieb, Plattformen und
 Integrationen. KI-Agenten und Skripte sind wichtige Verbraucher, da sie stabile
 Handles benötigen. Sie definieren die Runtime-Grenze jedoch nicht neu.
+
+Führen Sie solche Arbeit mit einem gewöhnlichen Aktivitäts-Worker im Go-, PHP-,
+Python-, Rust- oder TypeScript-SDK aus. Ab Release 3.68.0 kann der Server
+Service-Aufrufe außerdem über
+[aufrufbare Transportadapter](./invocable-carrier.md#service-call-invocable-carriers)
+an Ihren eigenen HTTPS-Endpunkt senden.
 
 ## Grenze {#boundary}
 
@@ -107,6 +111,4 @@ dw bridge:webhook stripe \
 
 Die JSON-Antwort folgt dem Ergebnisvertrag des Brückenadapters, einschließlich
 `outcome`, `reason`, `control_plane_outcome`, `idempotency_key` und der
-geschwärzten `target`-Zusammenfassung. PHP Server 2.x veröffentlichte diesen
-Vertrag außerdem unter `/api/cluster/info`; der native Server liefert dieselben
-Felder, ohne den Vertrag zu veröffentlichen.
+geschwärzten `target`-Zusammenfassung.

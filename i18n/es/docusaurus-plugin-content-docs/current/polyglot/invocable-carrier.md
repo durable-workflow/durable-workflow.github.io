@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Transportador HTTP invocable
-description: El transportador invocable_http exclusivo de actividades era una asignación de manejadores de PHP Server 2.x que el Server nativo rechaza. Utiliza en su lugar transportadores invocables de llamadas de servicio o un worker de actividades normal.
+description: Envía una llamada de servicio desde el Server a tu propio endpoint HTTPS, o llama a tu servicio HTTP desde un worker de actividades normal.
 tags:
   - external-execution
   - invocable-carrier
@@ -9,7 +9,6 @@ tags:
 keywords:
   - transportador invocable
   - invocable_http
-  - configuración de ejecutor externo
   - DW_INVOCABLE_CARRIERS_PATH
   - manejador HTTP de actividad
   - sobre de entrada de tarea externa
@@ -20,7 +19,7 @@ keywords:
 
 ## Transportadores invocables de llamadas de servicio {#service-call-invocable-carriers}
 
-A partir de la versión 3.68.0, el Server nativo envía él mismo las solicitudes a
+A partir de la versión 3.68.0, el Server envía él mismo las solicitudes a
 los transportadores invocables para las **llamadas de servicio**: operaciones de
 servicio entre espacios de nombres cuyo vínculo de catálogo es
 `handler_binding_kind: invocable_http`. El operador enumera los únicos
@@ -84,9 +83,9 @@ worker. Consulta
 
 - [Llamadas de servicio entre espacios de nombres](./service-operations.md):
   cómo publicar y llamar las operaciones de servicio que ejecutan los
-  transportadores nativos de llamadas de servicio.
+  transportadores.
 - [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
-  en la referencia del Server: el archivo nativo `DW_INVOCABLE_CARRIERS_PATH` y
+  en la referencia del Server: el archivo `DW_INVOCABLE_CARRIERS_PATH` y
   sus reglas.
 - [Interfaz de ejecución externa](./external-execution.md): el límite de producto
   independiente del transportador que implementa este componente.

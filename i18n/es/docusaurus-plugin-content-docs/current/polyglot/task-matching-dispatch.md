@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: Asignación y despacho de tareas
-description: Entiende cómo Durable Workflow asigna tareas duraderas listas a workers, desde avisos de sondeo largo hasta despliegues con un rol de asignación dedicado.
+description: Entiende cómo Durable Workflow asigna tareas duraderas listas a workers mediante sondeos largos.
 tags:
   - worker-protocol
   - task-queues
@@ -12,16 +12,13 @@ keywords:
   - despacho de tareas
   - rol de asignación
   - descubrimiento de tareas listas
-  - aviso de cola
 ---
 
 # Asignación y despacho de tareas {#task-matching-and-dispatch}
 
-Utiliza esta guía para entender cómo Durable Workflow encuentra trabajo listo,
-lo asigna a workers compatibles y escala esa ruta de asignación más allá de
-que cada nodo lo sondee todo. Es el contrato que sustenta el sondeo de tareas
-de workflow y actividad, los avisos de cola y los despliegues con un rol de
-asignación dedicado.
+Utiliza esta guía para entender cómo Durable Workflow encuentra trabajo listo y lo
+asigna a workers compatibles. Es el contrato que sustenta el sondeo de tareas de
+workflow y de actividad.
 
 La idea central es que Durable Workflow separa dos responsabilidades:
 
@@ -47,13 +44,15 @@ El rol de asignación se encarga de:
 La asignación no sustituye el historial duradero, la reproducción del workflow
 ni la ejecución de tareas. Decide quién obtiene la siguiente oportunidad de ejecutar.
 
-## Asignación HTTP en el servidor {#in-server-http-matching}
+## Asignación HTTP dentro del Server {#in-server-http-matching}
 
-En los despliegues de servidor independiente, los workers externos acceden al
-mismo contrato de asignación mediante el protocolo de workers:
+Los workers acceden al contrato de asignación mediante el protocolo de workers:
 
 - `POST /api/worker/workflow-tasks/poll`
 - `POST /api/worker/activity-tasks/poll`
+
+Cada nodo de Server hace la asignación por sí mismo. No hay que ejecutar ningún
+proceso de asignación aparte.
 
 ## Descubrimiento de tareas listas {#ready-task-discovery}
 
@@ -127,7 +126,7 @@ curl -fsS "$DW_SERVER_URL/api/workflows/$WORKFLOW_ID/runs/$RUN_ID/debug" \
   -H "X-Namespace: $DW_NAMESPACE"
 ```
 
-Si la admisión del servidor está disponible y no está limitada, la visibilidad de colas informa `admission.activity_tasks.status: no_active_workers` cuando no hay un worker activo y no obsoleto registrado en esa cola. La respuesta de depuración de la ejecución incluye `pending_activities[].queue`, `activity_task_queues` y hallazgos como `pending_activity_queue_without_active_pollers`. Si hay workers pero no anuncian el tipo de actividad necesario, busca `pending_activity_type_unsupported`. Registrarse no demuestra por sí solo que el worker progrese.
+La visibilidad de colas informa `admission.activity_tasks.status: no_active_workers` cuando no hay un worker activo y no obsoleto registrado en esa cola. La respuesta de depuración de la ejecución incluye `pending_activities[].queue`, `activity_task_queues` y hallazgos como `pending_activity_queue_without_active_pollers`. Si hay workers pero no anuncian el tipo de actividad necesario, busca `pending_activity_type_unsupported`. Registrarse no demuestra por sí solo que el worker progrese.
 
 La respuesta de depuración es una instantánea acotada de una ejecución, no un inventario completo de la cola. Incluye como máximo 25 actividades pendientes. Los contadores de cola y las instantáneas vacías no demuestran que el trabajo concurrente o futuro ya no dependa del grupo antiguo.
 
@@ -139,11 +138,10 @@ Un timeout finito de schedule-to-start puede vencer mientras una actividad esper
 
 Utiliza estas interfaces en conjunto:
 
-- visibilidad de colas para profundidad de trabajo listo, slots activos y limitación
+- visibilidad de colas para profundidad de trabajo listo y slots activos
 - visibilidad de flota para sondeadores activos u obsoletos en cada cola
-- `dw system:operator-metrics --json` o `/api/system/operator-metrics` para el
-  mismo contrato `matching_role` local al nodo junto a contadores actuales de
-  trabajo acumulado, reparación, workers y salud del proceso que responde
+- `dw system:operator-metrics --json` o `/api/system/operator-metrics` para los
+  contadores actuales de trabajo acumulado, reparación, workers y salud
 - diagnósticos de salud y Waterline para tareas defectuosas, leases
   obsoletas y falta de workers compatibles
 - comprobaciones de actualización progresiva si hay una ventana de coexistencia
@@ -159,8 +157,8 @@ compatibilidad, no de pérdida en la asignación.
 - [Protocolo de workers](/docs/polyglot/worker-protocol) para las operaciones de
   sondeo, latido, finalización y fallo
 - [Admisión en colas de tareas](/docs/polyglot/task-queue-admission) para los
-  presupuestos de slots, leases y despacho sobre la asignación
+  slots de workers y los límites de sondeo sobre la asignación
 - [Actualizaciones progresivas](/docs/rolling-upgrades) para el procedimiento de
   despliegue cuando intervienen asignación y compatibilidad
 - [Referencia de configuración del servidor](/docs/polyglot/server-config-reference)
-  para `DW_V2_MATCHING_ROLE_QUEUE_WAKE`, tiempos de sondeo y ajustes de avisos
+  para los tiempos de sondeo

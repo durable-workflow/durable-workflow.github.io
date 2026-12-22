@@ -44,7 +44,7 @@ Der Katalog ist außerdem verfügbar über:
 - den öffentlichen JSON-Katalog unter https://durable-workflow.github.io/platform-protocol-specs.json;
 - diesen Leitfaden für menschenlesbaren Kontext.
 
-Die JSON-URL ist die maßgebliche maschinell nutzbare Katalogquelle. PHP Server 2.x hat den Katalog zusätzlich als platform_protocol_specs in GET /api/cluster/info exportiert. Der native Server tut das nicht, daher lesen Clients die JSON-URL.
+Die JSON-URL ist die maßgebliche maschinell nutzbare Katalogquelle.
 
 <WorkerProtocolAuthorityRoles />
 
@@ -83,7 +83,7 @@ Dieses Schema umfasst Fähigkeitsermittlung für lokale Aktivitäten, Optionsmom
 
 ### Hinweise zur Cluster-Info-Hülle {#cluster-info-envelope-notes}
 
-Dieses Schema umfasst GET /api/cluster/info auf dem nativen Server: Serveridentität und Build, Fähigkeitsflags, Limits, die Speicherrichtlinie des angefragten Namespace, Ermittlungspfade, die Elemente, die der native Server auslässt (native_unqualified), und die verschachtelten Protokollmanifeste, die er veröffentlicht. Seine stabile Kennung lautet durable-workflow.v2.cluster-info-envelope.
+Dieses Schema umfasst GET /api/cluster/info: Serveridentität und Build, Fähigkeitsflags, Limits, die Speicherrichtlinie des angefragten Namespace, Ermittlungspfade, die Elemente, die der Server auslässt (native_unqualified), und die verschachtelten Protokollmanifeste, die er veröffentlicht. Seine stabile Kennung lautet durable-workflow.v2.cluster-info-envelope.
 
 ## Formate {#formats}
 

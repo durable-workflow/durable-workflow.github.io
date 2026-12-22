@@ -205,7 +205,7 @@ call itself once no open run has that marker.
 ## When a run can't follow the new code {#blocked-run}
 
 A run stops when a worker can't replay it with the code it has. It keeps its history,
-but it doesn't go on by itself, also not after you have gone back to the old
+but it doesn't go on by itself, not even after you have gone back to the old
 code. Waterline shows "Replay blocked" and the place in the code.
 
 1. Deploy code that can replay the run: the old code, or the new code with a

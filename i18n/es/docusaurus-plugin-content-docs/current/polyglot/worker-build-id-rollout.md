@@ -6,7 +6,7 @@ tags: [worker-protocol, operations, rollouts, build-ids, task-queues]
 keywords: [compilación de workers, drenaje, reversión, canary, workers sin versión]
 ---
 
-# Despliegue de identificadores de compilación de workers
+# Despliegue de identificadores de compilación de workers {#worker-build-id-rollout}
 
 ## Replay antes de cambiar builds {#replay-before-changing-builds}
 
@@ -127,7 +127,7 @@ Drenar o detener todos los workers no demuestra que se pueda eliminar el artefac
 
 ## Retirar una compilación o una cola {#retire-a-build-or-queue}
 
-Native Server 3.14.0 y posteriores indican si una compilación o una cola puede eliminarse con seguridad, y rechazan retirarla mientras quede alguna dependencia viva. Exige que `capabilities.worker_build_retirement` sea exactamente `true` en `GET /api/cluster/info`; PHP Server 2.x no ofrece estas rutas. Usa un token de operador o administrador y el namespace, como en las demás rutas de build-id.
+Native Server 3.14.0 y posteriores indican si una compilación o una cola puede eliminarse con seguridad, y rechazan retirarla mientras quede alguna dependencia viva. Exige que `capabilities.worker_build_retirement` sea exactamente `true` en `GET /api/cluster/info`. Usa un token de operador o administrador y el namespace, como en las demás rutas de build-id.
 
 | Intención | Endpoint HTTP |
 | --- | --- |

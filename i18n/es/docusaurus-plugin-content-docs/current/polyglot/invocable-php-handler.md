@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: Manejador PHP de actividades invocables
-description: Utiliza InvocableActivityHandler de PHP para alojar manejadores en un endpoint HTTPS, como un transportador invocable nativo de llamadas de servicio, que recibe sobres de entrada de tareas externas y devuelve sobres de resultado.
+description: Utiliza InvocableActivityHandler de PHP para alojar manejadores en un endpoint HTTPS, como un transportador invocable de llamadas de servicio, que recibe sobres de entrada de tareas externas y devuelve sobres de resultado.
 tags:
   - external-execution
   - invocable-carrier
@@ -21,12 +21,10 @@ El auxiliar PHP `Workflow\V2\Support\InvocableActivityHandler` convierte un
 sobre `external-task-input`, enviado por POST a un endpoint HTTPS, en el sobre
 `external-task-result` que concilia el servidor.
 
-En el Server nativo, a partir de la versión 3.68.0, estas solicitudes proceden
-de [transportadores invocables de llamadas de servicio](./invocable-carrier.md#service-call-invocable-carriers):
+A partir de Server 3.68.0, estas solicitudes proceden de
+[transportadores invocables de llamadas de servicio](./invocable-carrier.md#service-call-invocable-carriers):
 el Server envía por POST un sobre `activity_task` a un transportador que el
-operador incluye en `DW_INVOCABLE_CARRIERS_PATH`. En PHP Server 2.x procedían de
-un proceso que ejecutabas para una asignación de manejador de actividad. El
-Server nativo rechaza esas asignaciones al arrancar.
+operador incluye en `DW_INVOCABLE_CARRIERS_PATH`.
 
 Utilízalo para conectar un manejador de actividad a:
 
@@ -75,12 +73,11 @@ codificar resultados y clasificar fallos.
 ## Registrar manejadores {#registering-handlers}
 
 El primer argumento del constructor es un mapa cuya clave es el valor
-`task.handler` que envía el servidor en el sobre de entrada. En el Server
-nativo, ese valor es el `handler` del `handler_binding` de la operación de
-servicio (o `carrier_handler` o `handler_name`); si no existe, el
+`task.handler` que envía el servidor en el sobre de entrada. Ese valor es el
+`handler` del `handler_binding` de la operación de servicio (o
+`carrier_handler` o `handler_name`); si no existe, el
 `handler_target_reference` de la operación y, en su defecto, el nombre de la
-operación. En PHP Server 2.x era el campo `handler` de la entrada coincidente de
-la configuración del ejecutor externo:
+operación:
 
 ```php
 new InvocableActivityHandler(
@@ -242,10 +239,9 @@ escribir la carga, para que coincidan referencia, hash y códec. Una referencia
 que el proceso externo no pueda resolver produce `decode_failure` en lugar de
 una carga vacía silenciosa.
 
-El Server nativo siempre envía los bytes de los argumentos en línea a un
-transportador de llamadas de servicio, nunca una referencia, por lo que el
-controlador solo es necesario donde los sobres pueden contener referencias, como
-en las asignaciones de PHP Server 2.x.
+El Server siempre envía a un transportador los bytes de los argumentos en línea,
+nunca una referencia, así que sus llamadas de servicio no necesitan el
+controlador.
 
 ## Conexión en producción {#production-wiring}
 
@@ -281,8 +277,8 @@ solo se aplica al desarrollo local.
 ## Interfaces relacionadas {#related-surfaces}
 
 - [Transportador HTTP invocable](./invocable-carrier.md): los transportadores
-  nativos de llamadas de servicio, que entregan sobres de entrada y concilian los
-  de resultado, y el transportador de actividades retirado de PHP Server 2.x.
+  de llamadas de servicio, que entregan sobres de entrada y concilian los de
+  resultado.
 - [Interfaz de ejecución externa](./external-execution.md): el límite de producto
   independiente del transportador, incluidos los esquemas de entrada y resultado
   que implementa el auxiliar.

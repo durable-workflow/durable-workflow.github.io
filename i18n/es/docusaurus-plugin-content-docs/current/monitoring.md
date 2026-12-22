@@ -114,12 +114,6 @@ Los identificadores de traza, run, actividad, intento y petición siguen separad
 El panel muestra totales de ejecuciones, contadores recientes y métricas de toda
 la flota para ver si el trabajo avanza, se atasca o falla.
 
-Consulta el [ámbito operativo del operador](/docs/monitoring/)
-para conocer el contrato de despliegue y procedimientos: qué diagnósticos
-bloquean tráfico, cuáles son informativos, cómo se reparte la salud de colas entre
-Waterline y la telemetría de workers, y cómo verificar reconstrucción,
-exportación y archivado.
-
 ### Vista del workflow {#workflow-view}
 
 ![Detalle de workflow en Waterline](https://raw.githubusercontent.com/durable-workflow/waterline/refs/heads/main/docs/screenshots/workflow-detail.png)
@@ -168,7 +162,7 @@ El Server nativo informa `replay_blocked` y la comprobación `replay_blocked_run
 
 Desde Workflow 2.27, `operator_metrics.namespace_scope_refusals` cuenta el trabajo que la lista de espacios de nombres permitidos de la aplicación rechazó en los últimos 15 minutos, por espacio de nombres y por ruta. `job` cuenta los jobs en cola omitidos. `repair`, `timeout` y `schedule_tick` cuentan candidatos a reparación, plazos vencidos y programaciones pendientes que quedaron más de dos minutos en un espacio de nombres fuera de la lista. La comprobación de salud consultiva `namespace_scope_refusals` avisa mientras sigan llegando rechazos y se borra 15 minutos después del último. Los contadores se guardan en el almacén de caché predeterminado, así que use un almacén compartido (Redis, base de datos o Memcached) para que el proceso web que sirve la salud vea los contadores de los workers.
 
-### Fallos de tareas de workflow en Server {#workflow-task-failure-metric}
+### Fallos de tareas de workflow en Server {#server-workflow-task-failures}
 
 Server informa de las tareas de workflow fallidas en `GET /api/system/metrics`, bajo `metrics.dw_workflow_task_consecutive_failures`:
 
@@ -178,7 +172,7 @@ Server informa de las tareas de workflow fallidas en `GET /api/system/metrics`, 
 
 Alerta cuando `max_consecutive_failures` siga subiendo: una tarea de workflow sigue fallando en los workers en lugar de completarse.
 
-### Reparación {#repair-stuck-runs}
+### Reparación {#repair}
 
 - `workflow_replay_blocked`: despliega código de workflow que pueda reproducir el historial registrado (consulta [Versionado](./features/versioning.md)) y luego repara la ejecución.
 - `repair_needed`: repara la ejecución o deja que lo haga el pase de reparación (`workflow:v2:repair-pass` embebido, `dw system:repair-pass` en Server). Server también acepta `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
@@ -189,7 +183,13 @@ Consulta [Fallos y recuperación](./failures-and-recovery.md) para saber qué ha
 
 Abre la ejecución afectada en Waterline y localiza el último evento registrado en su línea de tiempo. Inspecciona esa misma ejecución con `dw debug workflow <workflow-id> --run-id <run-id> --output=json`. Selecciona su namespace en la CLI. `execution.liveness_state` indica las esperas normales y `findings` ayuda a diagnosticar problemas de entrega o recuperación. La salida incluye una muestra limitada del trabajo pendiente.
 
-Consulta primero `diagnostic_status`. En `waiting`, revisa la espera actual y el próximo evento programado para saber si se espera una señal o un temporizador. En `pending_work`, comprueba las tareas listas o bajo lease y sus colas. En `queue_backlog`, revisa la antigüedad del trabajo y la salud de los workers. En `needs_attention`, revisa el hallazgo y los fallos recientes antes de reparar. En `running` o `terminal`, la línea de tiempo muestra el último avance o el resultado.
+| `diagnostic_status` | Qué revisar |
+| --- | --- |
+| `waiting` | Lee la espera actual y su próximo evento programado. Una señal o un temporizador puede dejar una ejecución inactiva hasta que llegue lo que espera. |
+| `pending_work` | Revisa las tareas listas o bajo lease y sus colas. Los hallazgos permiten distinguir un problema de workers, de enrutamiento o de capacidad. |
+| `queue_backlog` | Comprueba la antigüedad del trabajo acumulado y la salud de los workers. El trabajo acumulado por sí solo no explica por qué esta ejecución está inactiva. |
+| `needs_attention` | Revisa el hallazgo y el fallo reciente antes de intentar una reparación. |
+| `running`, `terminal` | Consulta la línea de tiempo para ver el último avance o el resultado final. |
 
 | Hallazgo | Significado y siguiente paso |
 | --- | --- |
@@ -209,7 +209,7 @@ Consulta primero `diagnostic_status`. En `waiting`, revisa la espera actual y el
 | `no_eligible_workflow_worker` | Ningún worker activo atiende el build y el tipo de la tarea. Inicia un worker compatible y comprueba su registro y sus consultas a la cola. |
 | `workflow_definition_routing_blocked` | La tarea lista carece de una ruta de definición de workflow elegible. Revisa los requisitos de enrutamiento de la ejecución y las definiciones anunciadas en la cola. |
 
-El hallazgo requiere informes recientes de todos los workers elegibles. Los informes antiguos o ausentes dejan la capacidad sin confirmar. En PHP Server 2.x, usa `dw task-queue:describe <queue> --json` para identificar la admisión `throttled` y el límite agotado de leases o despachos. El Server nativo 3.x usa la concurrencia de los workers para estas tareas. [Admisión en colas](./polyglot/task-queue-admission.md)
+El hallazgo de slots ocupados requiere un informe de slots reciente de cada worker elegible. Un informe antiguo o ausente deja la capacidad sin confirmar. Consulta [Admisión en colas de tareas](./polyglot/task-queue-admission.md).
 
 ## Despliegue y acceso a Waterline {#waterline-deployment-and-access}
 
@@ -518,8 +518,6 @@ siempre pueden usar directamente la API o la CLI del servidor.
 - [Garantías de ejecución e idempotencia](./constraints/execution-guarantees.md)
   explica el contrato de reproducción, reintento, vencimiento de leases y
   resultados duraderos que determina la evidencia del operador.
-- [Ámbito operativo del operador](/docs/monitoring/) reúne salud,
-  colas, reconstrucción, exportación, archivado y topología en un contrato.
 - [Fallos y recuperación](./failures-and-recovery.md) explica el agotamiento de
   reintentos, fallos no reintentables, tiempos de espera y reparaciones que
   aparecen en el panel.

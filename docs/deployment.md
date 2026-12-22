@@ -9,7 +9,7 @@ description: Choose a supported Durable Workflow self-hosting path and the artif
 Keep existing runs at their source while new starts move.
 
 Durable Workflow supports several self-hosted shapes. Pick the smallest path
-that matches the environment you operate, then keep the image, database, cache,
+that matches the environment you operate, then keep the image, database,
 auth, readiness, and upgrade contract explicit.
 
 This guide covers the standalone server distribution. To move an application

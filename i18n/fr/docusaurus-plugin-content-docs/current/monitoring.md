@@ -118,12 +118,6 @@ Le tableau de bord présente les totaux en cours, les compteurs d'exécutions
 récentes et les métriques de l'ensemble des workers pour voir rapidement si
 le travail progresse, stagne ou échoue.
 
-Consultez le [périmètre d'exploitation opérateur](/docs/monitoring/)
-pour le contrat de déploiement et les procédures associés : diagnostics qui
-bloquent le trafic ou restent indicatifs, répartition des faits de santé des
-files entre Waterline et télémétrie worker, vérification de la reconstruction,
-de l'export et de l'archivage.
-
 ### Vue du workflow {#workflow-view}
 
 ![Détail d'un workflow Waterline](https://raw.githubusercontent.com/durable-workflow/waterline/refs/heads/main/docs/screenshots/workflow-detail.png)
@@ -173,7 +167,7 @@ Le Server natif signale `replay_blocked` et la vérification `replay_blocked_run
 
 Depuis Workflow 2.27, `operator_metrics.namespace_scope_refusals` compte le travail que la liste d’autorisation des espaces de noms de l’application a refusé au cours des 15 dernières minutes, par espace de noms et par chemin. `job` compte les jobs en file ignorés. `repair`, `timeout` et `schedule_tick` comptent les candidats à la réparation, les échéances dépassées et les planifications dues restées plus de deux minutes dans un espace de noms hors de la liste. La vérification de santé consultative `namespace_scope_refusals` avertit tant que des refus arrivent et s’efface 15 minutes après le dernier. Les compteurs sont stockés dans le cache par défaut : utilisez un stockage partagé (Redis, base de données ou Memcached) pour que le processus web qui sert la santé voie les compteurs des workers.
 
-### Échecs de tâches de workflow côté Server {#workflow-task-failure-metric}
+### Échecs de tâches de workflow côté Server {#server-workflow-task-failures}
 
 Le Server signale les tâches de workflow en échec dans `GET /api/system/metrics`, sous `metrics.dw_workflow_task_consecutive_failures` :
 
@@ -183,7 +177,7 @@ Le Server signale les tâches de workflow en échec dans `GET /api/system/metric
 
 Déclenchez une alerte quand `max_consecutive_failures` continue d’augmenter : une tâche de workflow échoue encore et encore sur les workers au lieu de se terminer.
 
-### Réparation {#repair-stuck-runs}
+### Réparation {#repair}
 
 - `workflow_replay_blocked`: déployez un code de workflow capable de rejouer l’historique enregistré (voir [Versionnage](./features/versioning.md)), puis réparez l’exécution.
 - `repair_needed`: réparez l’exécution, ou laissez la passe de réparation s’en charger (`workflow:v2:repair-pass` en mode embarqué, `dw system:repair-pass` côté Server). Le Server accepte aussi `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
@@ -214,7 +208,7 @@ Consultez d’abord `diagnostic_status`. Pour `waiting`, l’attente actuelle et
 | `no_eligible_workflow_worker` | Aucun worker actif ne correspond au build et au type de la tâche. Démarrez un worker compatible et vérifiez son enregistrement et ses interrogations de la file. |
 | `workflow_definition_routing_blocked` | La tâche prête ne dispose d’aucune route de définition de workflow admissible. Vérifiez les exigences de routage et les définitions déclarées sur sa file. |
 
-Le constat exige une mesure récente de chaque worker admissible. En l’absence de mesure récente, la capacité reste inconnue. Sur PHP Server 2.x, `dw task-queue:describe <queue> --json` indique l’admission `throttled` et la limite de baux ou de distribution atteinte. Le Server natif 3.x utilise la concurrence des workers pour ces tâches. [Admission des files](./polyglot/task-queue-admission.md)
+Le constat exige une mesure récente de chaque worker admissible. En l’absence de mesure récente, la capacité reste inconnue. Consultez [Admission des files de tâches](./polyglot/task-queue-admission.md).
 
 ## Déploiement et accès à Waterline {#waterline-deployment-and-access}
 
@@ -528,9 +522,6 @@ utilisables directement sans Waterline.
 - Les [garanties d'exécution et l'idempotence](./constraints/execution-guarantees.md)
   expliquent le contrat de relecture, de nouvelles tentatives, d'expiration des
   baux et de résultats durables qui détermine les preuves opérateur.
-- Le [périmètre d'exploitation opérateur](/docs/monitoring/)
-  relie santé, état des files, reconstruction, export, archivage et topologie
-  dans un même contrat opérateur.
 - Les [échecs et la reprise](./failures-and-recovery.md) expliquent l'épuisement
   des tentatives, les échecs permanents, les délais et la réparation derrière
   les faits du tableau de bord.

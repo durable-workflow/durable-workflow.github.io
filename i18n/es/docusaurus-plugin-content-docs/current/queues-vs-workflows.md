@@ -158,7 +158,7 @@ está «desconectado», así que `orders.reserve` falla una vez. Con un único t
 una cola, el reintento volvería a cobrar al cliente. Aquí solo se reintenta la reserva.
 
 Inicia el Server local e instala un SDK como explica la
-[Guía de inicio rápido](./quickstart.md#2-start-the-local-server), y después ejecuta
+[Guía de inicio rápido](./quickstart.md#start-the-local-server), y después ejecuta
 uno de estos programas. Cada ejemplo reúne el workflow, sus actividades, un worker y un
 cliente en un solo programa, o en dos en el caso de PHP.
 

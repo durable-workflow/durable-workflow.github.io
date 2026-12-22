@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: Admission des files de tâches
-description: Régler les emplacements des workers, les budgets des files côté serveur et la contre-pression des tâches de requête de lecture du serveur autonome.
+description: Dimensionner les emplacements des workers, limiter les polls en attente et comprendre pourquoi une file de tâches attend sur le Server.
 tags:
   - admission
   - operations
@@ -9,38 +9,53 @@ tags:
   - bounded-growth
 keywords:
   - admission des files de tâches
-  - budget de distribution
-  - limites des files
+  - emplacements des workers
   - files de workers bornées
 ---
 
 # Admission des files de tâches {#task-queue-admission}
 
 L'admission empêche une file, un locataire ou une dépendance aval de consommer
-toute la flotte de workers. Durable Workflow expose l'admission en trois couches :
+toute la flotte de workers. Elle comporte trois éléments :
 
 - les inscriptions des workers annoncent des emplacements locaux de workflow et d'activité ;
+- chaque nœud du Server peut limiter le nombre de polls de workers qu'il garde en attente ;
 - les tâches de requête de lecture disposent d'une file d'attente bornée pour
   que les lectures synchrones échouent rapidement au lieu de croître sans limite.
 
 L'admission se superpose au contrat d'appariement. Lisez
 [Appariement et distribution des tâches](/docs/polyglot/task-matching-dispatch)
-pour comprendre comment le travail prêt est découvert et loué avant que ces
-budgets décident si la prochaine tâche est autorisée à passer.
+pour comprendre comment le travail prêt est découvert et loué.
 
 ## Application du budget {#how-the-budget-is-applied}
 
 L'interrogation des tâches de workflow et d'activité part des workers
 actuellement inscrits pour un espace de noms et une file de tâches. Chaque
 worker annonce `max_concurrent_workflow_tasks` et
-`max_concurrent_activity_tasks`. Le serveur additionne les workers actifs non
-périmés pour calculer la capacité d'emplacements inscrite de la file.
+`max_concurrent_activity_tasks`. Le Server additionne les workers actifs non
+périmés pour calculer la capacité d'emplacements inscrite de la file. C'est le
+nombre d'emplacements et de workers qui limite le nombre de tâches exécutées en
+même temps. Le Server n'a lui-même ni limite de baux ni limite de débit de
+distribution.
+
+`DW_WORKER_LONG_POLL_MAX_CONCURRENT` limite les polls de workflow et d'activité
+qu'un nœud garde en attente, et `DW_QUERY_TASK_POLL_MAX_CONCURRENT` ses polls de
+tâches de requête de lecture. Un poll qui devrait attendre au-delà de la limite
+reçoit HTTP `429` avec `long_poll_capacity_exhausted` et `Retry-After: 1`. Sans
+valeur, il n'y a pas de limite. Consultez la
+[référence de configuration](./server-config-reference.md#native-server-3x).
+
+Le Server conserve une requête de lecture jusqu'à ce qu'un worker y réponde. Un
+espace de noms peut avoir 16 tâches de requête de lecture en attente ou sous bail.
+Les requêtes suivantes reçoivent HTTP `429` avec `query_task_queue_full`.
 
 ## Charge des nouvelles tentatives et budgets du service dépendant {#retry-load-and-downstream-budgets}
 
-**Premiers essais et nouvelles tentatives comptent tous** dans les plafonds de dispatch par file, namespace et groupe. Le plafond couvre les tentatives de tâches d’activité effectivement acquises entre workflows, pas seulement les réessais. Un plafond plein laisse le travail attendre sans faire échouer l’activité à lui seul. Les délais schedule-to-start, schedule-to-close et ceux du workflow continuent ; l’attente peut donc épuiser un timeout configuré.
+Les premières tentatives comme les nouvelles occupent un emplacement de worker. Quand tous les emplacements sont occupés, le travail admissible attend. L’attente ne fait pas échouer l’activité, mais les délais schedule-to-start et schedule-to-close et les échéances du workflow continuent de courir ; elle peut donc épuiser un timeout.
 
-Combinez ce plafond Server avec des tentatives et un backoff bornés. Cet exemple Python SDK 2.9.0 suppose que votre application fournit un breaker partagé asynchrone et un client de paiement via `myapp.payments` ; bornez les I/O et utilisez une idempotence stable dans ce client. Enregistrez `charge` sur le worker `payments` de `production`, et `PaymentWorkflow` sur son worker de workflows :
+Pour protéger une API à débit limité, placez ses activités sur leur propre file de tâches et donnez peu d’emplacements d’activité aux workers de cette file. Les emplacements limitent le nombre d’appels simultanés, pas le nombre d’appels par minute. Une seule tentative d’activité peut aussi produire plusieurs appels HTTP si votre activité ou votre client HTTP réessaie en interne ; bornez donc ces appels séparément.
+
+Combinez les emplacements avec des tentatives et un backoff bornés. Cet exemple Python SDK 2.9.0 suppose que votre application fournit un breaker partagé asynchrone et un client de paiement via `myapp.payments` ; bornez les I/O et utilisez une idempotence stable dans ce client. Enregistrez `charge` sur le worker `payments` de `production`, et `PaymentWorkflow` sur son worker de workflows :
 
 ```python
 from durable_workflow import NonRetryableError, activity, workflow
@@ -66,14 +81,15 @@ class PaymentWorkflow:
 
 Un breaker applicatif ouvert lève `NonRetryableError` avant le paiement ; les erreurs réessayables peuvent utiliser au plus trois tentatives avec le backoff configuré. Les timeouts d’origine peuvent expirer avant. Le workflow peut intercepter l’échec final selon le métier ; un échec final non intercepté peut le fermer. Choisissez séparément le délai global du workflow.
 
+Gardez les appels aval protégés dans des **activités ordinaires passant par la file**. Une [activité locale](./portable-worker-affinity.md) s’exécute dans le worker de workflow et n’utilise pas la file d’activités ; les emplacements de cette file ne la limitent donc pas.
+
 ## Inscription des emplacements des workers {#worker-slot-registration}
 
 Pour donner aux gestionnaires Python de workflows et d'activités des
 ressources de processus indépendantes, utilisez l'[exemple de processus worker
 séparés](https://python.durable-workflow.com/guides/separate-workers/).
 Choisissez les listes de gestionnaires inscrits pour séparer les rôles.
-Gardez les deux valeurs de concurrence positives et appliquez des plafonds
-serveur si le total entre processus doit être borné.
+Gardez les deux valeurs de concurrence positives.
 
 Les workers Python exposent les sémaphores locaux via `Worker(...)` et
 envoient les mêmes valeurs à l'inscription :
@@ -104,6 +120,11 @@ Pour les workers HTTP personnalisés, envoyez les champs d'emplacements à
 }
 ```
 
+Les emplacements décrivent ce que les workers actifs peuvent traiter
+actuellement. Plus il y a de workers, plus il y a d'emplacements : si une file a
+besoin d'un plafond, planifiez ensemble les emplacements par processus et le
+nombre de processus.
+
 ## Inspecter l'admission {#inspect-admission}
 
 Utilisez la CLI pour le débogage :
@@ -119,7 +140,8 @@ Le serveur expose les mêmes données via :
 - `GET /api/task-queues`
 - `GET /api/task-queues/{name}`
 
-Une charge utile d'admission comporte trois sections :
+Une charge utile d'admission comporte trois sections. Cet exemple omet les champs
+`server_*`, dont les limites valent toujours `null` :
 
 ```json
 {
@@ -156,23 +178,26 @@ Une charge utile d'admission comporte trois sections :
 
 | Section | État | Signification |
 |---------|--------|---------|
-| Workflow/activité | `accepting` | Les workers actifs ont des emplacements disponibles et aucun plafond serveur n'est atteint. |
-| Workflow/activité | `saturated` | Tous les emplacements inscrits des workers sont sous bail, même sans plafond serveur configuré. |
+| Workflow/activité | `accepting` | Les workers actifs ont des emplacements disponibles. |
+| Workflow/activité | `saturated` | Tous les emplacements inscrits des workers sont sous bail. |
 | Workflow/activité | `no_slots` | Les workers actifs ont inscrit zéro emplacement pour ce type de tâche. |
 | Workflow/activité | `no_active_workers` | Aucun worker actif non périmé n'interroge cette file. |
 | Requête de lecture | `accepting` | La file des tâches de requête en attente dispose encore de capacité. |
-| Requête de lecture | `full` | Les tâches de requête en attente ont atteint `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` ; les nouvelles requêtes renvoient HTTP `429`. |
+| Requête de lecture | `full` | L'espace de noms a 16 tâches de requête de lecture en attente ou sous bail. Les nouvelles requêtes renvoient HTTP `429`. |
 
 ## Méthode de réglage {#tuning-pattern}
 
 1. Dimensionnez d'abord les emplacements des workers selon le processus : le
    nombre de tâches de workflow limitées par le CPU est généralement inférieur
    à celui des tâches d'activité riches en entrées/sorties.
-7. Inspectez `dw task-queue:describe <queue>` sous charge. `saturated` indique
+2. Donnez au travail qui appelle une API à débit limité ou une base de données
+   partagée sa propre file de tâches et peu d'emplacements d'activité.
+3. Inspectez `dw task-queue:describe <queue>` sous charge. `saturated` indique
    qu'il faut ajouter de la capacité worker ou réduire le parallélisme du
-   workflow. `throttled` indique qu'un plafond de baux actifs ou de débit de
-   distribution remplit son rôle. `no_active_workers` indique que la file n'a
-   aucun demandeur sain.
+   workflow. `no_active_workers` indique que la file n'a aucun demandeur sain.
+4. Suspendez les nouvelles activités avec
+   `dw task-queue:pause-activities <queue>` pendant la panne d'une dépendance, et
+   libérez-les avec `dw task-queue:resume-activities <queue>`.
 
 ## Guides associés {#related-guides}
 

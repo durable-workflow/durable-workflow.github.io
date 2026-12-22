@@ -21,7 +21,7 @@ Ausstellen von Automatisierungszugangsdaten oder Implementieren einer
 Worker-Laufzeitumgebung. Der Server hat drei getrennte Verträge, die
 zusammenpassen müssen, bevor Arbeit fließen kann:
 
-- Die Anfrage nennt einen Namespace über `X-Namespace`, `?namespace=` oder den Server-Standard-Namespace.
+- Die Anfrage nennt einen Namespace über `X-Namespace` oder `?namespace=`, sonst gilt der Namespace `default`.
 - Die Zugangsdaten besitzen die für die Routenfamilie erforderliche Rolle.
 - Worker registrieren denselben Namespace, dieselbe Task-Warteschlange,
   Laufzeitumgebung, Typschlüssel und Kapazität wie Workflow-Starts und Task-Abfragen.
@@ -38,7 +38,7 @@ Workflow-IDs, Task-IDs oder Anzeigebezeichnungen ab.
 | Namespaces auflisten/beschreiben | `operator` oder `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | Routenziel oder Anfragekontext |
 | Namespace erstellen/aktualisieren/löschen/Speicherrichtlinie | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | Routenziel oder Anfrageinhalt |
 | Einsicht in Workflows, Zeitpläne, Task-Warteschlangen, Brückenadapter und Worker | `operator` oder `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, dann Standard |
-| Systemzustand, Metriken, Durchläufe und Speichertests | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, dann Standard |
+| Systemzustand, Metriken, Durchläufe und Speichertests | Lesen: `viewer`, `operator` oder `admin`. Durchläufe und Tests: `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, dann Standard |
 | Worker-Registrierung, Abfragen, Heartbeats und Abschluss | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=`, dann Standard |
 
 Bei rollengeschützten Endpunkten prüft der Server die Routenrolle vor der
@@ -58,10 +58,11 @@ DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
 
-Verwendet eine Bereitstellung ein gemeinsames `DW_AUTH_TOKEN`, besitzt dieses
-effektiv alle Routenberechtigungen. Bevorzugen Sie rollenspezifische Tokens in
-der Produktion, damit ein Worker-Prozess weder Namespaces ändern noch
-Systemwartungsdurchläufe ausführen kann.
+Ohne `DW_AUTH_TOKEN` startet der Server nicht. Ist es das einzige Token, besitzt
+es alle Routenberechtigungen. Setzen Sie zusätzlich ein Rollen-Token, wirkt es
+als Admin-Token und kann keine Arbeit mehr abholen. Verwenden Sie in der
+Produktion rollenspezifische Tokens, damit ein Worker-Prozess weder Namespaces
+ändern noch Systemwartungsdurchläufe ausführen kann.
 
 ### Token wegen Leerraum abgelehnt {#token-whitespace}
 
@@ -94,8 +95,7 @@ die konfigurierte Rollen- und Namespace-Richtlinie. Die Workflow-Signalrouten
 verlangen `operator`- oder `admin`-Zugangsdaten. Diese Routenberechtigungen
 implementieren nicht die Bestellfreigaberichtlinie Ihrer Anwendung. Erzwingen
 Sie diese Geschäftsentscheidung in einem vertrauenswürdigen Anwendungsgateway,
-bevor Sie das Signal weiterleiten, oder in Ihrem unterstützten eigenen
-Authentifizierungsanbieter. Halten Sie privilegierte Server-Zugangsdaten
+bevor Sie das Signal weiterleiten. Halten Sie privilegierte Server-Zugangsdaten
 innerhalb dieser vertrauenswürdigen Grenze, wenn Endnutzer Signale nicht direkt
 senden dürfen.
 
@@ -113,7 +113,16 @@ den aufgezeichneten Principal. Der gespeicherte Befehl enthält ihn unter
 benannten Signal-Warteaufrufs im Workflow. Fehlende Principal-Metadaten belegen
 keinen bestimmten Absender.
 
+Verwenden Sie Laufzeit-Zugangsdaten, wenn Audit-Spuren stabile Akteur-Subjekte
+benötigen. Jeder dieser Zugänge hat sein eigenes `subject`. Schalten Sie sie mit
+`DW_RUNTIME_CREDENTIALS_ENABLED=true` ein und legen Sie sie mit
+`POST /api/runtime-credentials` an. Ein gemeinsames Rollen-Token identifiziert
+keinen einzelnen Anwendungsnutzer.
+
 ## Namespace-Vertrag {#namespace-contract}
+
+Der Server legt den Namespace `default` an und verwendet ihn für jede Anfrage,
+die keinen Namespace nennt.
 
 Erstellen Sie jeden Mandanten- oder Umgebungs-Namespace, bevor Sie Clients oder
 Worker darauf richten:

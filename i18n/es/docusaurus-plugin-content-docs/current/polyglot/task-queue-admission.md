@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: Admisión en colas de tareas
-description: Ajusta los slots de workers, los presupuestos de cola del servidor y la contrapresión de tareas de consulta en el servidor independiente.
+description: Dimensiona los slots de workers, limita los sondeos retenidos y averigua por qué una cola de tareas está esperando en el Server.
 tags:
   - admission
   - operations
@@ -9,32 +9,37 @@ tags:
   - bounded-growth
 keywords:
   - admisión en colas de tareas
-  - presupuesto de despacho
-  - límites de cola
+  - slots de workers
   - colas de workers acotadas
 ---
 
 # Admisión en colas de tareas {#task-queue-admission}
 
-La admisión en colas de tareas impide que una cola, un inquilino o una dependencia posterior consuma toda la flota de workers. Durable Workflow ofrece controles de admisión en tres capas:
+La admisión en colas de tareas impide que una cola, un inquilino o una dependencia posterior consuma toda la flota de workers. Tiene tres partes:
 
 - los registros de workers anuncian slots locales para workflows y actividades
+- cada nodo de Server puede limitar cuántos sondeos de workers mantiene abiertos
 - las tareas de consulta tienen una cola de pendientes acotada para que las lecturas síncronas fallen rápidamente en lugar de crecer sin límite
 
 La admisión se aplica sobre el contrato de asignación. Consulta
 [Asignación y despacho de tareas](/docs/polyglot/task-matching-dispatch) para
-entender cómo se descubre y arrienda el trabajo listo antes de que estos
-presupuestos decidan si puede pasar la siguiente tarea.
+entender cómo se descubre el trabajo listo y se entrega bajo lease.
 
 ## Cómo se aplica el presupuesto {#how-the-budget-is-applied}
 
-El sondeo de workflows y actividades parte de los workers registrados actualmente para un espacio de nombres y una cola de tareas. Cada worker anuncia `max_concurrent_workflow_tasks` y `max_concurrent_activity_tasks`; el servidor suma los workers activos y no obsoletos para calcular la capacidad de slots registrada de la cola.
+El sondeo de workflows y actividades parte de los workers registrados actualmente para un espacio de nombres y una cola de tareas. Cada worker anuncia `max_concurrent_workflow_tasks` y `max_concurrent_activity_tasks`; el Server suma los workers activos y no obsoletos para obtener la capacidad de slots registrada de la cola. El número de slots y de workers es lo que limita cuántas tareas se ejecutan a la vez. El Server no tiene límites propios de leases ni de tasa de despacho.
+
+`DW_WORKER_LONG_POLL_MAX_CONCURRENT` limita los sondeos de workflows y actividades que un nodo mantiene abiertos, y `DW_QUERY_TASK_POLL_MAX_CONCURRENT`, los de tareas de consulta. Un sondeo que tendría que esperar por encima del límite recibe HTTP `429` con `long_poll_capacity_exhausted` y `Retry-After: 1`. Sin un valor no hay límite. Consulta la [referencia de configuración](./server-config-reference.md#native-server-3x).
+
+El Server retiene una consulta hasta que un worker la responde. Un espacio de nombres puede tener 16 tareas de consulta pendientes o bajo lease. Las siguientes consultas reciben HTTP `429` con `query_task_queue_full`.
 
 ## Carga de reintentos y presupuestos del servicio dependiente {#retry-load-and-downstream-budgets}
 
-**Tanto los primeros intentos como los reintentos cuentan** en los límites de despacho por cola, namespace y grupo. El límite cubre intentos de tareas de actividad obtenidos correctamente entre workflows, no solo reintentos. Al llenarse, el trabajo espera; eso no hace fallar por sí solo la actividad. Los relojes schedule-to-start, schedule-to-close y los plazos del workflow siguen corriendo, por lo que la espera puede agotar un timeout.
+Tanto los primeros intentos como los reintentos ocupan un slot de worker. Cuando todos los slots están ocupados, el trabajo elegible espera. La espera no hace fallar la actividad, pero los relojes schedule-to-start y schedule-to-close y los plazos del workflow siguen corriendo, así que puede agotar un timeout.
 
-Combine el límite del Server con intentos y backoff acotados. Este ejemplo de Python SDK 2.9.0 supone que su aplicación proporciona un breaker compartido asíncrono y cliente de pagos mediante `myapp.payments`; configure I/O acotado e idempotencia estable en ese cliente. Registre `charge` en el worker de `payments` de `production`, y `PaymentWorkflow` en su worker de workflows:
+Para proteger una API con límite de peticiones, pon sus actividades en una cola de tareas propia y da pocos slots de actividad a los workers de esa cola. Los slots limitan cuántas llamadas se ejecutan a la vez, no cuántas por minuto. Además, un intento de actividad puede hacer varias llamadas HTTP si tu actividad o tu cliente HTTP reintenta internamente, así que acota esas llamadas por separado.
+
+Combine los slots con intentos de actividad y backoff acotados. Este ejemplo de Python SDK 2.9.0 supone que su aplicación proporciona un breaker compartido asíncrono y cliente de pagos mediante `myapp.payments`; configure I/O acotado e idempotencia estable en ese cliente. Registre `charge` en el worker de `payments` de `production`, y `PaymentWorkflow` en su worker de workflows:
 
 ```python
 from durable_workflow import NonRetryableError, activity, workflow
@@ -60,13 +65,14 @@ class PaymentWorkflow:
 
 Un breaker de aplicación abierto lanza `NonRetryableError` antes del pago; fallos de pago reintentables pueden usar como máximo tres intentos con el backoff definido. Los timeouts originales pueden vencer antes. El workflow puede capturar el fallo final según la lógica de negocio; un fallo final sin capturar puede cerrar el workflow. Elija aparte su plazo global.
 
+Mantenga las llamadas protegidas a sistemas externos en **actividades en cola normales**. Una [actividad local](./portable-worker-affinity.md) se ejecuta dentro del worker de workflows y no usa la cola de actividades, así que los slots de esa cola no la limitan.
+
 ## Registro de slots de workers {#worker-slot-registration}
 
 Para dar a los manejadores Python de workflows y actividades recursos de proceso
 independientes, utiliza el [ejemplo de procesos de worker separados](https://python.durable-workflow.com/guides/separate-workers/).
 Separa las funciones mediante las listas de manejadores registrados. Mantén
-positivos ambos valores de concurrencia y aplica límites de servidor cuando
-debas acotar el total entre procesos.
+positivos ambos valores de concurrencia.
 
 Los workers de Python ofrecen semáforos locales mediante `Worker(...)` y envían esos mismos valores al registrarse:
 
@@ -95,6 +101,8 @@ Para workers HTTP propios, envía los campos de slots a `POST /api/worker/regist
 }
 ```
 
+Los slots de workers describen lo que pueden procesar ahora los workers activos. Más workers significan más slots, así que planifica juntos los slots por proceso y el número de procesos cuando una cola necesite un tope.
+
 ## Inspeccionar la admisión {#inspect-admission}
 
 Utiliza la CLI para diagnosticar problemas:
@@ -110,7 +118,7 @@ El servidor ofrece los mismos datos mediante:
 - `GET /api/task-queues`
 - `GET /api/task-queues/{name}`
 
-La carga útil de admisión tiene tres secciones:
+La carga útil de admisión tiene tres secciones. Este ejemplo omite los campos `server_*`, cuyos límites son siempre `null`:
 
 ```json
 {
@@ -147,17 +155,19 @@ La carga útil de admisión tiene tres secciones:
 
 | Sección | Estado | Significado |
 |---------|--------|---------|
-| Workflow/actividad | `accepting` | Los workers activos tienen slots disponibles y no se ha alcanzado ningún límite del servidor. |
-| Workflow/actividad | `saturated` | Todos los slots registrados están ocupados por leases, incluso si no hay límites del servidor. |
+| Workflow/actividad | `accepting` | Los workers activos tienen slots disponibles. |
+| Workflow/actividad | `saturated` | Todos los slots registrados están ocupados por leases. |
 | Workflow/actividad | `no_slots` | Los workers activos registraron cero slots para ese tipo de tarea. |
 | Workflow/actividad | `no_active_workers` | Ningún worker activo y no obsoleto está sondeando esa cola. |
 | Consulta | `accepting` | La cola de tareas de consulta pendientes tiene capacidad restante. |
-| Consulta | `full` | Las tareas de consulta pendientes alcanzaron `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE`; las nuevas consultas devuelven HTTP `429`. |
+| Consulta | `full` | El espacio de nombres tiene 16 tareas de consulta pendientes o bajo lease. Las nuevas consultas devuelven HTTP `429`. |
 
 ## Patrón de ajuste {#tuning-pattern}
 
 1. Dimensiona los slots del worker según el proceso: las tareas de workflow limitadas por CPU suelen requerir menos que las actividades con mucha E/S.
-7. Inspecciona `dw task-queue:describe <queue>` bajo carga. `saturated` indica que debes añadir capacidad de workers o reducir el paralelismo del workflow. `throttled` indica que funciona un límite de leases activas o de tasa de despacho. `no_active_workers` indica que la cola no tiene ningún sondeador sano.
+2. Da una cola de tareas propia y pocos slots de actividad al trabajo que llama a una API con límite de peticiones o a una base de datos compartida.
+3. Inspecciona `dw task-queue:describe <queue>` bajo carga. `saturated` indica que debes añadir capacidad de workers o reducir el paralelismo del workflow. `no_active_workers` indica que la cola no tiene ningún sondeador sano.
+4. Retén el trabajo de actividades nuevo con `dw task-queue:pause-activities <queue>` mientras una dependencia esté caída y libéralo con `dw task-queue:resume-activities <queue>`.
 
 ## Guías relacionadas {#related-guides}
 

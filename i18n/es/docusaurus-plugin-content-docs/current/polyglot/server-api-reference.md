@@ -68,7 +68,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
 
 ### Salud del sistema por espacio de nombres {#namespace-scoped-system-health}
 
-`GET /api/system/health` es la interfaz autenticada de seguridad de despliegue y coordinación de un espacio. Requiere admin y `X-Durable-Workflow-Control-Plane-Version: 2`, resuelve el espacio según las reglas normales y devuelve el espacio exacto evaluado y la instantánea actual `health`:
+`GET /api/system/health` es la interfaz autenticada de seguridad de despliegue y coordinación de un espacio. Necesita un token viewer, operator o admin y `X-Durable-Workflow-Control-Plane-Version: 2`, resuelve el espacio según las reglas normales y devuelve el espacio exacto evaluado y la instantánea actual `health`:
 
 <!-- docs-example id="server.system-health.curl" -->
 ```bash
@@ -165,6 +165,18 @@ Los comandos dirigidos a ejecución rechazan explícitamente destinos histórico
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/repair` | Reparar solo si la ejecución es actual. |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | Hacer redrive de la ejecución fallida seleccionada: inicia un sucesor que reutiliza sus pasos completados. Una ejecución que ya recibió un redrive devuelve su sucesor existente, y un `request_id` ya usado para otro redrive se rechaza. Un rechazo devuelve `reason`. Consulte [Hacer redrive de una ejecución fallida](../failures-and-recovery.md#redrive). |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | Archivar solo si la ejecución es actual y está cerrada. |
+
+### Entrada JSON {#json-input}
+
+En una solicitud de inicio, señal, consulta, actualización o programación, `input` es
+la lista de los argumentos, por ejemplo `"input": [{"order_id": "order-1"}]`. Pon los
+objetos dentro de una lista: de un objeto suelto, el Server toma solo los valores.
+
+Hoy el Server cambia algunos valores de la entrada JSON sin codificar y de los
+memos. Elimina los espacios y saltos de línea al principio y al final de una cadena,
+y convierte una cadena vacía en `null` y un objeto vacío en una lista vacía. Un
+payload Avro (`{"codec": "avro", "blob": "…"}`) llega sin cambios. Es lo que envían
+los SDK.
 
 ### Cuerpos de solicitud de señales, consultas y actualizaciones {#command-request-bodies}
 
@@ -447,7 +459,7 @@ El contrato completo de autoridad de solicitudes, resolución de espacios de nom
 
 ## API administrativas del catálogo de servicios {#service-catalog-admin-apis}
 
-Las rutas del catálogo son del plano de control autenticadas como admin. Comparten resolución de espacios, restricción de topología y requisito `X-Durable-Workflow-Control-Plane-Version: 2` con el resto del plano alojado.
+Las rutas del catálogo son del plano de control autenticadas como admin. Comparten resolución de espacios y requisito `X-Durable-Workflow-Control-Plane-Version: 2` con el resto del plano alojado.
 
 Utilízalas para registrar metadatos de endpoint, servicio y operación acotados a un espacio para el catálogo entre espacios. Los nombres no distinguen mayúsculas en entrada y se normalizan a minúsculas en respuestas y búsquedas.
 
@@ -623,7 +635,7 @@ Cada resumen está limitado a 4096 bytes UTF-8 serializados. Una transición inc
 
 ### Filtros y continuación de listas de programaciones {#schedule-list-filters}
 
-`GET /api/schedules` lee el espacio de nombres de la solicitud. La [verificación de PHP Server publicado mediante instalación normal](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227) confirma los filtros combinados y la continuación. Envíe estos parámetros de consulta con la codificación URL habitual:
+`GET /api/schedules` lee el espacio de nombres de la solicitud. Envíe estos parámetros de consulta con la codificación URL habitual:
 
 | Parámetro | Valor admitido |
 | --- | --- |
@@ -652,7 +664,7 @@ Los [ejemplos de filtrado y paginación de programaciones en CLI](/docs/polyglot
 
 ## Operaciones del sistema {#system-operations}
 
-Requieren admin. Son pasadas explícitas del operador; en automatización consulta el estado antes de ejecutar una pasada.
+Las rutas `GET` aceptan un token viewer, operator o admin. Las rutas `POST` ejecutan una pasada y necesitan un token admin. En automatización, consulta el estado antes de ejecutar una pasada.
 
 | Método | Ruta | Finalidad |
 | --- | --- | --- |
@@ -689,7 +701,7 @@ Estados habituales:
 | `409` | Duplicado o conflicto, como workflow ya iniciado, destino de ejecución no válido o una [clave de comando](#command-keys) reutilizada (`request_id_conflict` o `request_id_ambiguous`). |
 | `422` | Validación fallida con detalles por campo. |
 | `429` | Admisión o capacidad de cola completa. |
-| `503` | El nodo no aloja los roles requeridos. Las rutas alojadas devuelven `reason: "topology_role_unavailable"` con `current_shape`, `current_process_class`, `current_roles`, `required_roles` y `missing_roles`. El mismo estado con `reason: "workflow_v2_blocked"`, `blocked_by` y `remediation` cubre inicio/modificación de workflows, modificación de programaciones, adaptadores puente y protocolo de workers si el arranque v2 está bloqueado; las lecturas (`GET /api/schedules`, `GET /api/schedules/{scheduleId}`, `GET /api/schedules/{scheduleId}/history`) siguen disponibles durante la recuperación. |
+| `503` | El Server no puede atender la solicitud en este momento, por ejemplo porque su base de datos no está disponible. `reason` indica la causa. |
 | `500` | Fallo del servidor. Reintenta solo si la operación es idempotente o tiene clave de idempotencia. |
 
 Las validaciones devuelven `reason: "validation_failed"` y `errors` o `validation_errors`. Las respuestas de comandos de workflow también proyectan detalles de validación y operación en el objeto anidado `control_plane`.

@@ -67,7 +67,7 @@ mise à niveau.
 
 ## 1. Démarrer un Server {#start-a-server}
 
-En développement, démarrez le [Server local du démarrage rapide](/docs/quickstart/#2-start-the-local-server).
+En développement, démarrez le [Server local du démarrage rapide](/docs/quickstart/#start-the-local-server).
 Pour les environnements partagés, déployez le [Server auto-hébergé](/docs/polyglot/server/)
 avec des identifiants par rôle, TLS et des sauvegardes, puis créez l'espace de
 noms que l'application utilisera, par exemple avec

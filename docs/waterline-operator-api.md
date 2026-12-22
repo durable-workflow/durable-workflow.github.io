@@ -196,7 +196,6 @@ These fields matter most during a rollout or an incident:
 | Field family | Meaning |
 | --- | --- |
 | `operator_metrics.backlog.*` | Durable runnable, delayed, leased, unhealthy, repair-needed, claim-failed, and compatibility-blocked work counts, plus the fleet-level `tasks_added_last_minute` and `tasks_dispatched_last_minute` queue-flow facts. |
-| `operator_metrics.matching_role.*` | The node-local matching/dispatch contract for the process serving the request: `queue_wake_enabled`, deployment `shape`, `task_dispatch_mode`, frozen `partition_primitives`, and current `backpressure_model`. |
 | `operator_metrics.repair.*` | Repair-loop sweep footprint, including selected candidates, candidate age, and scan pressure. |
 | `operator_metrics.projections.*` | Projection-drift counts for run summaries, waits, timelines, timers, and lineage. |
 | `operator_metrics.command_contracts.*` | Legacy WorkflowStarted contract snapshots that still need backfill. |
@@ -217,8 +216,8 @@ successful dispatch landed in that same window.
 Use the queue-flow totals with the server task-queue visibility routes rather
 than by themselves. Waterline tells you whether durable inflow is outrunning
 dispatch, while `/api/task-queues` and `/api/task-queues/{taskQueue}` tell you
-whether the hot queue is `saturated`, intentionally `throttled`,
-`no_active_workers`, or otherwise short on healthy pollers or slots.
+whether the hot queue is `saturated`, has `no_active_workers`, or is
+otherwise short of workers or slots.
 
 `GET /waterline/api/v2/health` exposes the same queue-local evidence without
 leaving the Waterline surface. Scripts and dashboards that need one namespace's
@@ -226,15 +225,7 @@ current queue posture should read `queue_visibility.task_queues[]` for
 per-queue stats and `coordination_alerts[]` for the summary of which queue or
 health-check condition currently needs operator attention.
 
-The `matching_role` fields answer a different question: which matching shape is
-this node currently serving? `shape` distinguishes `in_worker` from
-`dedicated`, `partition_primitives` freezes the routing axes as
-`connection`/`queue`/`compatibility`/`namespace`, and `backpressure_model`
-currently reports `lease_ownership`. Treat that block as process-local. During
-mixed-shape rollouts, compare it across nodes before assuming backlog or poll
-differences mean worker trouble.
-
-`GET /waterline/api/v2/health` uses the same distinction: `error` is blocking,
+In `GET /waterline/api/v2/health`, `error` is blocking,
 `warning` is advisory, and `ok` means the current v2 operator bridge is ready.
 
 ## List Views

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Transporteur HTTP invocable
-description: Le transporteur invocable_http réservé aux activités était une correspondance de gestionnaires de PHP Server 2.x que le Server natif refuse. Utilisez à la place les transporteurs invocables d'appels de service ou un worker d'activité ordinaire.
+description: Envoyez un appel de service du Server vers votre propre point de terminaison HTTPS, ou appelez votre service HTTP depuis un worker d'activité ordinaire.
 tags:
   - external-execution
   - invocable-carrier
@@ -9,7 +9,6 @@ tags:
 keywords:
   - transporteur invocable
   - invocable_http
-  - configuration d'exécuteur externe
   - DW_INVOCABLE_CARRIERS_PATH
   - gestionnaire HTTP d'activité
   - enveloppe d'entrée de tâche externe
@@ -20,7 +19,7 @@ keywords:
 
 ## Transporteurs invocables d'appels de service {#service-call-invocable-carriers}
 
-À partir de la version 3.68.0, le Server natif envoie lui-même les requêtes aux
+À partir de la version 3.68.0, le Server envoie lui-même les requêtes aux
 transporteurs invocables pour les **appels de service** : des opérations de
 service entre espaces de noms dont la liaison de catalogue est
 `handler_binding_kind: invocable_http`. L'opérateur liste les seuls points de
@@ -82,10 +81,10 @@ service restent auprès du worker. Consultez
 
 - [Appels de service entre espaces de noms](./service-operations.md) :
   publication et appel des opérations de service qu'exécutent les
-  transporteurs d'appels de service natifs.
-- [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
-  dans la référence du Server : fichier natif `DW_INVOCABLE_CARRIERS_PATH` et
-  ses règles.
+  transporteurs.
+- [Transporteurs invocables](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
+  dans la référence du Server : fichier `DW_INVOCABLE_CARRIERS_PATH` et ses
+  règles.
 - [Interface d'exécution externe](./external-execution.md) : frontière produit
   indépendante du transporteur que ce transporteur implémente.
 - [Gestionnaire d'activité PHP invocable](./invocable-php-handler.md) : outil

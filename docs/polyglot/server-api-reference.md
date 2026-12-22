@@ -778,7 +778,7 @@ admission. They are control-plane routes.
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | Clear a previous drain so the cohort can claim new tasks again. |
 
 Use task queue responses to distinguish no-worker conditions from saturated
-worker slots, active lease caps, dispatch budgets, and query-task backpressure.
+worker slots and a full query queue.
 Drain and resume take a JSON body of `{"build_id": "..."}` (or
 `{"build_id": null}` for the unversioned cohort), are idempotent, and persist
 operator intent on the cohort so rollout state stays honest even after the

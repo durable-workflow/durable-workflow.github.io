@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: Référence de configuration de Server
-description: Variables d’environnement de Durable Workflow Server, valeurs par défaut, anciens alias et paramètres d’infrastructure.
+description: Variables d’environnement de Durable Workflow Server, valeurs par défaut, anciens noms et paramètres de base de données.
 tags:
   - server
   - config
@@ -16,27 +16,27 @@ keywords:
 
 # Référence de configuration de Server {#server-config-reference}
 
-Cette page décrit le contrat des variables d’environnement `DW_*` destiné aux opérateurs de l’image Durable Workflow Server. Utilisez-la pour préparer vos modèles de déploiement, vérifier la configuration de production ou remplacer les anciens noms `WORKFLOW_*` / `ACTIVITY_*` par le contrat Server v2. Le Server actuel est le Server natif 3.x ; la section [Server natif 3.x](#native-server-3x) indique les paramètres qu’il applique, ignore ou refuse. PHP Server 2.x est figé en 2.11.8.
+Cette page liste les variables d’environnement `DW_*` de Durable Workflow Server destinées aux opérateurs. Utilisez-la pour préparer vos modèles de déploiement ou vérifier une configuration de production. Le Server lit aussi les variables de base de données décrites sous [Variables de l’infrastructure d’exécution](#runtime-infrastructure-variables).
 
-## Server natif 3.x {#native-server-3x}
+## Comment le Server lit ses paramètres {#native-server-3x}
 
-Le natif lit son environnement une seule fois, au démarrage du processus, et ne conserve aucun cache de configuration. Pour modifier un paramètre, redémarrez ou remplacez le processus Server. Comme `env:audit` côté PHP, l’audit natif signale les noms `DW_*` inconnus et les anciens noms, et `DW_ENV_AUDIT_STRICT=1` transforme ces avertissements en refus de démarrer.
+Le Server lit son environnement une seule fois, au démarrage du processus, et ne conserve aucun cache de configuration. Pour modifier un paramètre, redémarrez ou remplacez le processus Server. Un paramètre que le Server ne peut pas appliquer empêche le démarrage. L’erreur de démarrage nomme le paramètre, la valeur acceptée et la raison.
 
-Le natif 3.68.0 et versions ultérieures lit `DW_INVOCABLE_CARRIERS_PATH`, le chemin d’un fichier `durable-workflow.invocable-carriers.config`. Ce fichier liste les seuls points de terminaison que peuvent atteindre les appels de service liés à un transporteur invocable (`invocable_http`). Le natif le lit une seule fois au démarrage, et un fichier invalide refuse le démarrage avec un message nommant le transporteur et la règle. Ce n’est pas une configuration d’exécuteur externe : le natif refuse toujours `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` et `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`, qui associaient les tâches d’activité à des transporteurs sous PHP 2.x. Consultez [transporteurs invocables d’appels de service](./invocable-carrier.md#service-call-invocable-carriers) et [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) dans la référence du Server.
+Server 3.68.0 et versions ultérieures lit `DW_INVOCABLE_CARRIERS_PATH`, le chemin d’un fichier `durable-workflow.invocable-carriers.config`. Ce fichier liste les seuls points de terminaison que peuvent atteindre les appels de service liés à un transporteur invocable (`invocable_http`). Le Server le lit une seule fois au démarrage, et un fichier invalide refuse le démarrage avec un message nommant le transporteur et la règle. Consultez [transporteurs invocables d’appels de service](./invocable-carrier.md#service-call-invocable-carriers) et [Transporteurs invocables](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) dans la référence du Server.
 
 Le runtime natif 3.9.1 prend en charge l’admission de stockage optionnelle à partir d’une observation locale publiée par l’opérateur. Définissez `DW_STORAGE_ADMISSION_FILE` avec son chemin absolu et `DW_STORAGE_ADMISSION_SOURCE` avec l’identité de source attendue ; `DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` vaut 15 par défaut (plage 1–300). Sans chemin ni source, la fonction est désactivée. Une observation absente, invalide ou périmée refuse le nouveau travail avec `503 storage_admission_unavailable` ; `draining` ou `fenced` le refuse avec `503 storage_pressure`. Readiness renvoie aussi 503 tandis que la santé de la base peut rester à 200. Les [contrôles publiés du consommateur de fichier 3.9.1](https://github.com/durable-workflow/server/issues/951#issuecomment-6853859351) vérifient ces cas et la reprise après remplacement atomique du fichier. Ils ne qualifient pas la mesure physique des quotas. Il s’agit d’un contrôle d’admission, pas d’une barrière d’écriture ou d’une réservation d’octets.
 
 Le runtime natif 3.9.2 exige aussi que le descripteur d’observation déjà ouvert appartienne à root ou à l’UID effectif du Server. Un autre propriétaire entraîne `storage_admission_unavailable` ; les contrôles propriétaire/type/mode/contenu utilisent le même descripteur. Les opérateurs doivent fournir des ancêtres de confiance et le mappage de conteneur en lecture seule prévu : le runtime n’impose pas la propriété des ancêtres. La [correction publiée en 3.9.2](https://github.com/durable-workflow/server/releases/tag/3.9.2#storage-admission-observation-ownership) n’établit pas l’acceptation d’un collecteur physique et n’ajoute aucune tolérance pour les envois de complétion pendant `draining`.
 
-Le natif n’a ni plafonds côté serveur de baux ou de distribution des files de tâches, ni groupes de budget, ni admission des requêtes par namespace, ni quotas d’état durable par namespace, ni plafonds des polls en attente par namespace, et il n’en existe encore aucun équivalent natif. Ses plafonds des polls en attente sont ceux à l’échelle du nœud décrits ci-dessus. Chaque processus Server natif ouvre au plus quatre connexions à la base de données. Les tâches de requête de lecture ont une borne fixe de 16 tâches en attente ou louées par namespace ; au-delà, les nouvelles requêtes de lecture sont refusées avec HTTP `429` et `query_task_queue_full`, comme sur PHP. Cette borne n’est pas configurable. Pour borner la concurrence des tâches sur le natif, dimensionnez les emplacements de chaque worker SDK et le nombre de workers. [Admission des files de tâches](/docs/polyglot/task-queue-admission) décrit les contrôles de PHP 2.x.
+Chaque processus Server ouvre au plus quatre connexions à la base de données. Les tâches de requête de lecture ont une borne fixe de 16 tâches en attente ou louées par namespace. Au-delà, les nouvelles requêtes de lecture sont refusées avec HTTP `429` et `query_task_queue_full`. Pour borner la concurrence des tâches, dimensionnez les emplacements de chaque worker SDK et le nombre de workers. Consultez [Admission des files de tâches](/docs/polyglot/task-queue-admission).
 
-Le natif lit aussi des paramètres hors du contrat PHP :
+Le Server lit aussi ces paramètres :
 
 - `DW_BIND_ADDRESS` : l’adresse d’écoute. Le binaire utilise par défaut `127.0.0.1:8080` ; l’image publiée définit `0.0.0.0:8080`.
 - `DW_RUST_MAINTENANCE_LOOP` : `1` ou `true` ajoute la passe de réparation (réparation des tâches et délais d’expiration des activités) à la boucle in-process des timers et schedules. L’image publiée définit `1`, car elle n’a pas de planificateur séparé.
 - `DW_RUST_EXPERIMENTAL` : requis à `1` uniquement par les builds de développement sans version de release. Les images de release n’en ont pas besoin.
-- `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` (ancien nom `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`) : appliqué avant même son ajout au contrat PHP.
-- Des paramètres propres au natif, comme `DW_WORKER_LEASE_CREDENTIAL`, `DW_WORKER_REGISTRATION_RETENTION_SECONDS`, `DW_HTTP_ACCESS_LOG`, `DW_HTTP_BODY_READ_TIMEOUT_SECONDS`, `DW_TRANSITION_RUN_SNAPSHOT`, ainsi que les seuils d’avertissement et de fan-out de l’historique. La [référence des variables d’environnement du Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference) donne chaque paramètre que le natif lit, refuse ou ignore.
+- `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` (ancien nom `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`) : le nombre maximal de lignes qu’un achèvement de tâche de workflow peut écrire dans une transaction.
+- `DW_WORKER_LEASE_CREDENTIAL`, `DW_WORKER_REGISTRATION_RETENTION_SECONDS`, `DW_HTTP_ACCESS_LOG`, `DW_HTTP_BODY_READ_TIMEOUT_SECONDS`, `DW_TRANSITION_RUN_SNAPSHOT`, ainsi que les seuils d’avertissement et de fan-out de l’historique. La [référence des variables d’environnement du Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference) les décrit, comme tous les autres paramètres.
 - `DW_VIEWER_TOKEN` : un jeton `viewer` en lecture seule. Il doit différer de tous
   les autres jetons.
 - `DW_WATERLINE_ENABLED` (par défaut `false`), `DW_WATERLINE_PATH` (par défaut
@@ -66,10 +66,10 @@ Le natif lit aussi des paramètres hors du contrat PHP :
 
 ## Prise en compte des modifications {#how-changes-take-effect}
 
-Pendant une mise à jour progressive, chaque nœud applique les limites qu’il a chargées. Les compteurs d’admission partagés n’uniformisent pas des configurations différentes. Un réplica API peut donc accepter une requête qu’un autre refuse. Pour appliquer une nouvelle limite de façon cohérente :
+Pendant une mise à jour progressive, chaque réplica applique les paramètres de son démarrage. Un réplica API peut donc accepter une requête qu’un autre refuse. Pour appliquer une nouvelle limite de façon cohérente :
 
-1. Suspendez les nouvelles requêtes des appelants et retirez les réplicas API concernés de l’ingress. Laissez les requêtes en cours se terminer. Arrêtez proprement les rôles de file et de planificateur concernés dans leurs budgets d’arrêt.
-2. Appliquez la même configuration à chaque rôle concerné, puis redémarrez-les ou remplacez-les. Laissez le point d’entrée de chaque conteneur reconstruire son cache de configuration.
+1. Suspendez les nouvelles requêtes des appelants et retirez les réplicas API concernés de l’ingress. Laissez les requêtes en cours se terminer.
+2. Appliquez la même configuration à chaque réplica, puis redémarrez-les ou remplacez-les.
 3. Recherchez les erreurs de configuration dans les journaux de démarrage, vérifiez la disponibilité et testez la limite modifiée avant de rétablir l’ingress et les requêtes des appelants. Consultez le [guide de déploiement et de disponibilité](/docs/deployment#readiness-contract).
 
 Les paramètres opérateur stockés dans la base ont un autre cycle de vie. Les mutations réussies ci-dessous sont disponibles pour les opérations suivantes sans redémarrer Server :
@@ -77,14 +77,14 @@ Les paramètres opérateur stockés dans la base ont un autre cycle de vie. Les 
 | Paramètre | Modification sans redémarrage | Portée et limites |
 | --- | --- | --- |
 | Description et conservation du namespace | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage), ou [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | La politique régit les passages de conservation suivants. Sa modification ne restaure pas les données déjà supprimées. Voir [Conservation Server](/docs/polyglot/server#retention). |
-| Politique de stockage externe des payloads du namespace | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | Modifie la politique stockée du namespace. Les identifiants du fournisseur, les disques de système de fichiers configurés et les autres paramètres de processus nécessitent toujours le redémarrage décrit ci-dessus. Préservez l’accès aux objets référencés par les runs existants. |
+| Politique de stockage externe des payloads du namespace | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | Modifie la politique stockée du namespace. La configuration du processus nécessite toujours le redémarrage décrit ci-dessus. Préservez l’accès aux objets référencés par les runs existants. |
 | Définitions d’attributs de recherche du namespace | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | Met à jour l’enregistrement des requêtes suivantes. Ne réécrit pas l’historique et ne remplace pas les plafonds de taille ou de nombre définis par l’environnement. |
 
 Les valeurs par défaut et plafonds `DW_*` de cette référence restent des paramètres de processus, sauf lorsqu’une opération documentée du plan de contrôle modifie explicitement l’état stocké. Server ne surveille pas les fichiers de configuration pour détecter leurs modifications.
 
 ## Vérification du contrat {#how-the-contract-is-enforced}
 
-Le dépôt Server conserve le contrat canonique dans `config/dw-contract.php`. Le natif 3.x exécute l’audit équivalent au démarrage, comme décrit dans [Server natif 3.x](#native-server-3x). Sous PHP 2.x, au démarrage du conteneur, `php artisan env:audit` signale les variables `DW_*` inconnues et les anciens noms. Définissez `DW_ENV_AUDIT_STRICT=1` pour que le point d’entrée échoue au lieu de démarrer avec des avertissements.
+Au démarrage, le Server émet un avertissement pour les variables `DW_*` inconnues et les anciens noms. Définissez `DW_ENV_AUDIT_STRICT=1` pour qu’il refuse de démarrer au lieu de se contenter d’avertissements.
 
 ```bash
 DW_ENV_AUDIT_STRICT=1
@@ -101,31 +101,31 @@ Les anciens noms servent uniquement de repli. Préférez le nom `DW_*` dans chaq
 
 | Variable | Valeur par défaut | Rôle | Ancien alias |
 | --- | --- | --- | --- |
-| `DW_SERVER_ID` | `gethostname()` | Identifiant unique de l’instance Server, utilisé pour la propriété des baux et l’enregistrement des workers. | `WORKFLOW_SERVER_ID` |
-| `DW_SERVER_KEY` | générée au démarrage du conteneur | Clé interne facultative du runtime Server. Les images Docker en génèrent une si elle n’est pas définie. | - |
+| `DW_SERVER_ID` | le nom d’hôte | Identifiant de ce processus Server, publié sous `server_id` dans la découverte du cluster. Donnez le sien à chaque réplica. | `WORKFLOW_SERVER_ID` |
+| `DW_SERVER_KEY` | non définie | Clé qui signe les jetons de continuation des listes de planifications. Si elle n’est pas définie, le Server utilise `APP_KEY`, puis `DW_AUTH_TOKEN`. Donnez la même valeur à chaque réplica. | - |
 
 ## Authentification {#authentication}
 
 | Variable | Valeur par défaut | Rôle | Ancien alias |
 | --- | --- | --- | --- |
-| `DW_AUTH_DRIVER` | `token` | Pilote d’authentification PHP 2.x : `none`, `token` ou `signature`. Le natif 3.x n’accepte que `token`. | `WORKFLOW_SERVER_AUTH_DRIVER` |
-| `DW_AUTH_TOKEN` | non définie | PHP 2.x : jeton bearer partagé lorsqu’aucun jeton limité à un rôle n’est configuré. Natif 3.x : obligatoire, et accepté pour tous les rôles. | `WORKFLOW_SERVER_AUTH_TOKEN` |
+| `DW_AUTH_DRIVER` | `token` | Seul `token` est accepté. Les builds de développement acceptent aussi `none`, qui admet chaque requête en tant qu’administrateur. | `WORKFLOW_SERVER_AUTH_DRIVER` |
+| `DW_AUTH_TOKEN` | obligatoire | Jeton bearer partagé obligatoire. Sans aucun jeton de rôle, il donne un accès complet. Dès qu’un jeton de rôle est défini, il agit comme un jeton d’administration et n’atteint plus les routes worker. | `WORKFLOW_SERVER_AUTH_TOKEN` |
 | `DW_WORKER_TOKEN` | non définie | Jeton bearer pour l’enregistrement, le polling, les heartbeats et les réponses de fin des workers. | `WORKFLOW_SERVER_WORKER_TOKEN` |
 | `DW_OPERATOR_TOKEN` | non définie | Jeton bearer pour les lectures et les actions opérateur du plan de contrôle. | `WORKFLOW_SERVER_OPERATOR_TOKEN` |
 | `DW_ADMIN_TOKEN` | non définie | Jeton bearer pour les mutations administratives : espaces de noms, conservation et autres paramètres. | `WORKFLOW_SERVER_ADMIN_TOKEN` |
 
-En production, utilisez des identifiants limités à leur rôle. Sous PHP 2.x, `DW_AUTH_DRIVER=none` est réservé aux vérifications locales : tous les points d’accès deviennent accessibles sans jeton bearer ni signature. Les images de release natives le refusent.
+En production, utilisez des identifiants limités à leur rôle.
 
 ## Polling et admission des workers {#worker-polling-and-admission}
 
-Ces valeurs règlent les délais du long polling, la coordination des réveils, les plafonds d’admission côté serveur et les budgets bornés de distribution des tâches.
+Ces valeurs règlent les délais du long polling et le nombre de polls qu’un nœud garde en attente.
 
 | Variable | Valeur par défaut | Rôle | Ancien alias |
 | --- | --- | --- | --- |
 | `DW_WORKER_POLL_TIMEOUT` | `30` | Attente par défaut si le poll omet `timeout_seconds`. Le délai envoyé par le SDK prévaut ; ce n’est pas son maximum. Voir les [budgets de bout en bout](../deployment.md#worker-long-poll-timeout-budgets). | `WORKFLOW_SERVER_WORKER_POLL_TIMEOUT` |
-| `DW_WORKER_LONG_POLL_MAX_CONCURRENT` | non définie ; calculée pour `PHP_CLI_SERVER_WORKERS` | Plafond facultatif des attentes long poll de tâches de workflow/activité sur ce nœud Server. Les polls de requêtes de lecture ont un budget distinct. Le Server natif 3.x l’applique comme plafond à l’échelle du nœud, sans valeur par défaut dérivée ; voir [Server natif 3.x](#native-server-3x). | `WORKFLOW_SERVER_WORKER_LONG_POLL_MAX_CONCURRENT` |
-| `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | `2` | Workers PHP CLI réservés à la santé et au plan de contrôle pour calculer le plafond des attentes long poll de workflow/activité. Le Server natif 3.x réserve à la place des connexions à la base de données du pool de requêtes, aucune par défaut ; voir [Server natif 3.x](#native-server-3x). | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
-| `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Nombre maximal de tâches de workflow expirées récupérées par passage. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
+| `DW_WORKER_LONG_POLL_MAX_CONCURRENT` | non définie | Plafond, à l’échelle du nœud, des attentes de polls de workflow et d’activité. Un poll qui devrait attendre au-delà reçoit aussitôt `429 long_poll_capacity_exhausted` et `Retry-After: 1`. Si la variable n’est pas définie, les attentes ne sont pas bornées. `0` refuse toute attente. Les polls de requêtes de lecture ont leur propre plafond. | `WORKFLOW_SERVER_WORKER_LONG_POLL_MAX_CONCURRENT` |
+| `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | non définie | Connexions à la base de données du pool de requêtes que les sondes des polls worker laissent libres pour la santé, la disponibilité et le plan de contrôle. Si la variable n’est pas définie, aucune n’est réservée. | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
+| `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Nombre maximal de tâches de workflow, louées à chaque worker périmé, qu’une sonde de poll récupère, au moins 1. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 
 L’exécution sticky n’a pas de variables d’environnement propres à l’image Server. Consultez la [matrice de prise en charge du mode service](/docs/polyglot/portable-worker-affinity/) pour l’exécution sticky dans chaque SDK.
 
@@ -133,17 +133,17 @@ L’exécution sticky n’a pas de variables d’environnement propres à l’im
 
 | Variable | Valeur par défaut | Rôle | Ancien alias |
 | --- | --- | --- | --- |
-| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` | Taille de page par défaut pour la lecture d’historique par les workers. | `WORKFLOW_SERVER_HISTORY_PAGE_SIZE_DEFAULT` |
-| `DW_HISTORY_PAGE_SIZE_MAX` | `WorkerProtocolVersion::MAX_HISTORY_PAGE_SIZE` | Taille de page maximale acceptée pour la lecture d’historique par les workers. | `WORKFLOW_SERVER_HISTORY_PAGE_SIZE_MAX` |
+| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Taille de page par défaut pour la lecture d’historique par les workers. | `WORKFLOW_SERVER_HISTORY_PAGE_SIZE_DEFAULT` |
+| `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Taille de page maximale acceptée pour la lecture d’historique par les workers. Chaque page contient de 1 à 1000 événements. | `WORKFLOW_SERVER_HISTORY_PAGE_SIZE_MAX` |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | Secondes pendant lesquelles le plan de contrôle attend le résultat d’un validateur synchrone avant d’accepter une mise à jour. | `WORKFLOW_SERVER_UPDATE_VALIDATION_TIMEOUT` |
 | `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Durée en secondes du bail d’une tâche de validation de mise à jour avant qu’un autre worker capable de validation puisse réessayer. | `WORKFLOW_SERVER_UPDATE_VALIDATION_LEASE_TIMEOUT` |
-| `DW_QUERY_TASK_TIMEOUT` | `DW_WORKER_POLL_TIMEOUT` | Secondes pendant lesquelles le plan de contrôle attend la réponse du worker à une requête de lecture. | `WORKFLOW_SERVER_QUERY_TASK_TIMEOUT` |
-| `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | Durée du bail des tâches éphémères de requête de lecture confiées aux workers. | `WORKFLOW_SERVER_QUERY_TASK_LEASE_TIMEOUT` |
-| `DW_QUERY_TASK_TTL_SECONDS` | `180` | Durée de conservation des lignes de résultat des tâches de requête de lecture avant leur nettoyage. | `WORKFLOW_SERVER_QUERY_TASK_TTL_SECONDS` |
-| `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | Attente maximale en secondes d’un poll worker inactif de requête de lecture avant de revérifier la pression des tâches de workflow et la disponibilité du plan de contrôle. | `WORKFLOW_SERVER_QUERY_TASK_POLL_TIMEOUT` |
-| `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | non définie ; calculée pour `PHP_CLI_SERVER_WORKERS` | Plafond facultatif des attentes long poll inactives de requête de lecture sur ce nœud. Les tâches en attente peuvent toujours être attribuées immédiatement avant cette attente. Le Server natif 3.x l’applique comme plafond à l’échelle du nœud, sans valeur par défaut dérivée ; voir [Server natif 3.x](#native-server-3x). | `WORKFLOW_SERVER_QUERY_TASK_POLL_MAX_CONCURRENT` |
+| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | Secondes pendant lesquelles le plan de contrôle attend la réponse du worker à une tâche de requête de lecture. | `WORKFLOW_SERVER_QUERY_TASK_TIMEOUT` |
+| `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | Durée du bail des tâches de requête de lecture confiées aux workers, au moins 1 seconde. Un bail ne dépasse jamais l’échéance d’origine de la requête. | `WORKFLOW_SERVER_QUERY_TASK_LEASE_TIMEOUT` |
+| `DW_QUERY_TASK_TTL_SECONDS` | `180` | Durée minimale, en secondes, pendant laquelle le Server conserve les lignes de résultat des tâches de requête de lecture. Il les conserve plus longtemps si le délai de la requête et celui du bail l’exigent. | `WORKFLOW_SERVER_QUERY_TASK_TTL_SECONDS` |
+| `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | Attente maximale en secondes de chaque poll worker inactif de requête de lecture. | `WORKFLOW_SERVER_QUERY_TASK_POLL_TIMEOUT` |
+| `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | non définie | Plafond, à l’échelle du nœud, des attentes de polls de requête de lecture et de validation de mise à jour, distinct de `DW_WORKER_LONG_POLL_MAX_CONCURRENT`. Une tâche de requête en attente est toujours attribuée avant qu’un poll n’attende. Si la variable n’est pas définie, les attentes ne sont pas bornées. | `WORKFLOW_SERVER_QUERY_TASK_POLL_MAX_CONCURRENT` |
 | `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Durée par défaut, en secondes, du bail d’une tâche de workflow. | `WORKFLOW_TASK_TIMEOUT` |
-| `DW_ACTIVITY_TASK_TIMEOUT` | `300` | Durée par défaut, en secondes, du bail d’une tâche d’activité. | `ACTIVITY_TASK_TIMEOUT` |
+| `DW_ACTIVITY_TASK_TIMEOUT` | `300` | Durée par défaut du bail d’une tâche d’activité, un entier de 1 à 86400 secondes. Toute autre valeur empêche le démarrage. | `ACTIVITY_TASK_TIMEOUT` |
 | `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Secondes après le dernier heartbeat avant que l’enregistrement du worker soit considéré comme périmé. | `WORKFLOW_SERVER_WORKER_STALE_AFTER_SECONDS` |
 | `DW_WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10` | Cadence en secondes annoncée aux SDK dans les accusés de réception d’enregistrement et de heartbeat. | `WORKFLOW_SERVER_WORKER_HEARTBEAT_INTERVAL_SECONDS` |
 
@@ -153,43 +153,38 @@ Ces paramètres limitent les requêtes et la croissance de l’état. Si une app
 
 | Variable | Valeur par défaut | Rôle | Ancien alias |
 | --- | --- | --- | --- |
-| `DW_HISTORY_RETENTION_DAYS` | `30` | Nombre de jours de conservation par défaut de l’historique d’un run fermé, sauf surcharge du namespace. | `WORKFLOW_HISTORY_RETENTION_DAYS` |
+| `DW_HISTORY_RETENTION_DAYS` | `30` | Nombre de jours de conservation par défaut de l’historique d’un run fermé, sauf surcharge du namespace, un entier de 1 à 365. Toute autre valeur empêche le démarrage. | `WORKFLOW_HISTORY_RETENTION_DAYS` |
 | `DW_MAX_PAYLOAD_BYTES` | `2097152` | Nombre maximal d’octets sérialisés d’un payload. | `WORKFLOW_MAX_PAYLOAD_BYTES` |
 | `DW_EXTERNAL_PAYLOAD_MAX_BYTES` | `67108864` | Taille encodée maximale, en octets (64 MiB), acceptée par le transport authentifié de dépôt et de récupération des payloads externes. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_MAX_BYTES` |
 | `DW_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` | `30` | Budget de délai des requêtes client de dépôt et de récupération annoncé par Server, en secondes. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` |
 | `DW_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` | `3600` | Secondes pendant lesquelles un payload externe déposé peut rester non réclamé avant l’expiration de sa référence opaque. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` |
-| `DW_MAX_MEMO_BYTES` | `262144` | Nombre maximal d’octets sérialisés d’un memo de workflow. | `WORKFLOW_MAX_MEMO_BYTES` |
+| `DW_MAX_MEMO_BYTES` | `262144` | Nombre maximal d’octets sérialisés d’un memo de planification. `DW_V2_LIMIT_MEMO_SIZE_BYTES` borne le memo d’un run de workflow. | `WORKFLOW_MAX_MEMO_BYTES` |
 | `DW_MAX_SEARCH_ATTRIBUTES` | `100` | Nombre maximal d’attributs de recherche d’un workflow. | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
 | `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | `128` | Longueur maximale en octets d’une clé d’attribut de recherche. | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` |
 | `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` | `2048` | Taille maximale en octets d’une valeur chaîne d’attribut de recherche. | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` |
-| `DW_MAX_PENDING_ACTIVITIES` | `2000` | Nombre maximal d’activités en attente par run avant le refus d’un lot de commandes. | `WORKFLOW_MAX_PENDING_ACTIVITIES` |
-| `DW_MAX_PENDING_CHILDREN` | `2000` | Nombre maximal de workflows enfants en attente par run avant le refus d’un lot de commandes. | `WORKFLOW_MAX_PENDING_CHILDREN` |
-| `DW_COMPRESSION_ENABLED` | `true` | Active la compression des réponses JSON au-dessus du seuil minimal. | `WORKFLOW_SERVER_COMPRESSION_ENABLED` |
+| `DW_MAX_PENDING_ACTIVITIES` | `2000` | Annoncé sous `limits.max_pending_activities` dans la découverte du cluster. `DW_V2_LIMIT_PENDING_ACTIVITIES` est le plafond que le Server applique. | `WORKFLOW_MAX_PENDING_ACTIVITIES` |
+| `DW_MAX_PENDING_CHILDREN` | `2000` | Annoncé sous `limits.max_pending_children` dans la découverte du cluster. `DW_V2_LIMIT_PENDING_CHILDREN` est le plafond que le Server applique. | `WORKFLOW_MAX_PENDING_CHILDREN` |
+| `DW_COMPRESSION_ENABLED` | `true` | Compresse avec gzip ou deflate les réponses JSON d’au moins 1024 octets quand l’en-tête `Accept-Encoding` de la requête le permet. | `WORKFLOW_SERVER_COMPRESSION_ENABLED` |
 
 ## Limites à l’entrée des requêtes Server {#server-request-boundary-limits}
 
 Avec le serveur autonome, un ensemble distinct de limites s’applique à l’entrée des requêtes HTTP, avant qu’une tâche de workflow, un signal, une mise à jour ou une requête de lecture atteigne le plan de contrôle. Ces contrôles renvoient immédiatement `422 validation_failed`, ou `413 payload_too_large` pour la taille du corps entier. Le client connaît ainsi le motif du refus sans qu’aucune ligne soit écrite en base.
 
-| Limite | Valeur par défaut | Clé de configuration | Ce qu’elle plafonne |
+| Limite | Valeur par défaut | Paramètre | Ce qu’elle plafonne |
 |---|---|---|---|
-| Taille du corps | 2 MiB | `server.limits.max_payload_bytes` | Nombre total d’octets du corps HTTP, sauf pour un achèvement de tâche de workflow sur Server natif 3.6.0 ou ultérieur (ligne suivante) |
-| Taille d’un achèvement de tâche de workflow | 32 MiB (16 × taille du corps) | dérivée de `server.limits.max_payload_bytes` | Server natif 3.6.0 ou ultérieur : une requête qui achève une tâche de workflow avec des commandes. Les arguments de chaque commande respectent toujours la limite par payload |
-| Taille du mémo | 256 KiB | `server.limits.max_memo_bytes` | Mémo sérialisé sur `POST /workflows` et `POST /schedules` |
-| Nombre d’attributs de recherche | 100 | `server.limits.max_search_attributes` | Attributs personnalisés enregistrés par espace de noms |
-| Longueur de clé d’attribut de recherche | 128 octets | `server.limits.max_search_attribute_key_length` | Longueur d’une clé d’attribut au démarrage |
-| Taille de valeur d’attribut de recherche | 2 KiB | `server.limits.max_search_attribute_value_bytes` | Chaque valeur chaîne et chaque élément d’un tableau au démarrage |
-| Nom de signal / mise à jour / requête de lecture | 256 octets | `server.limits.max_operation_name_length` | Segment d’URL des noms de signal, mise à jour ou requête de lecture |
-| Longueur de `workflow_id` | 128 caractères | validateur du contrôleur | Identifiant du workflow sur `POST /workflows` |
-| `workflow_type` / `task_queue` / `business_key` | 255 caractères | validateur du contrôleur | Champs chaîne sur `POST /workflows` |
-| `request_id` | 255 caractères | validateur du contrôleur | Jeton de déduplication des signaux/mises à jour/annulations/arrêts forcés |
-| `reason` | 1 000 caractères | validateur du contrôleur | Motif des annulations/arrêts forcés/archivages |
+| Taille du corps | 2 MiB | `DW_MAX_PAYLOAD_BYTES` | Nombre total d’octets du corps HTTP, sauf pour un achèvement de tâche de workflow (ligne suivante) |
+| Taille d’un achèvement de tâche de workflow | 32 MiB (16 × taille du corps) | dérivée de `DW_MAX_PAYLOAD_BYTES` | Une requête qui achève une tâche de workflow avec des commandes. Les arguments de chaque commande respectent toujours la limite par payload |
+| Taille du mémo | 256 KiB | `DW_MAX_MEMO_BYTES` pour les planifications, `DW_V2_LIMIT_MEMO_SIZE_BYTES` pour les runs | Mémo sérialisé sur `POST /workflows` et `POST /schedules` |
+| Nombre d’attributs de recherche | 100 | `DW_MAX_SEARCH_ATTRIBUTES` | Attributs personnalisés enregistrés par espace de noms |
+| Longueur de clé d’attribut de recherche | 128 octets | `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | Longueur d’une clé d’attribut au démarrage |
+| Taille de valeur d’attribut de recherche | 2 KiB | `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` | Chaque valeur chaîne et chaque élément d’un tableau au démarrage |
+| Nom de signal / mise à jour / requête de lecture | 256 octets | fixe | Segment d’URL des noms de signal, mise à jour ou requête de lecture |
+| Longueur de `workflow_id` | 128 caractères | fixe | Identifiant du workflow sur `POST /workflows` |
+| `workflow_type` / `task_queue` / `business_key` | 255 caractères | fixe | Champs chaîne sur `POST /workflows` |
+| `request_id` | 255 caractères | fixe | Jeton de déduplication des signaux/mises à jour/annulations/arrêts forcés |
+| `reason` | 1 000 caractères | fixe | Motif des annulations/arrêts forcés/archivages |
 
-Utilisez les paramètres `DW_*` documentés pour les limites configurables de
-PHP Server 2.x. Les bornes de validation du contrôleur sont fixes. Native
-Server 3.x prend en charge les paramètres de ses [notes d'implémentation](#native-server-3x).
-Sur native 3.8.0, `DW_MAX_PAYLOAD_BYTES=0` fixe un plafond de zéro octet pour
-les requêtes ordinaires et les complétions de tâches de workflow, refusant les
-corps non vides. Le plafond des noms d'opérations est fixé à 256 octets.
+`DW_MAX_PAYLOAD_BYTES=0` fixe un plafond de zéro octet pour les requêtes ordinaires et les achèvements de tâches de workflow : le Server refuse donc les corps non vides.
 
 Le runtime natif 3.9.2 applique la limite existante de 255 points de code Unicode aux clés de commandes signal et update durant toute l’admission. Un `request_id` multioctet de 255 caractères est accepté ; 256 caractères sont refusés sans admission. Cela corrige le [refus en octets UTF-8 de 3.9.1](https://github.com/durable-workflow/server/issues/934#issuecomment-6853943056). Utilisez le `request_id` du corps comme clé de nouvelle tentative ; l’en-tête HTTP `X-Request-Id` n’est pas une clé de commande.
 
@@ -244,7 +239,7 @@ Le Server natif 3.9.1 inclut la [correction publiée](https://github.com/durable
 
 ### Taille d’un achèvement de tâche de workflow {#workflow-task-completion-size}
 
-Sur Server natif 3.6.0 et ultérieur, une requête qui achève une tâche de workflow avec des commandes (`POST /api/worker/workflow-tasks/{id}/complete` et `POST /api/worker/activity-tasks/{id}/continuation/complete`) peut atteindre 16 fois `max_payload_bytes` : 32 MiB avec la valeur par défaut de 2 MiB. Elle suit `DW_MAX_PAYLOAD_BYTES` et n’a pas de réglage propre. Les arguments de chaque commande respectent toujours la limite par payload à l’intérieur de l’achèvement. Server PHP 2.x et les versions natives antérieures limitent un achèvement à une limite de payload, comme toute autre requête.
+Sur Server natif 3.6.0 et ultérieur, une requête qui achève une tâche de workflow avec des commandes (`POST /api/worker/workflow-tasks/{id}/complete` et `POST /api/worker/activity-tasks/{id}/continuation/complete`) peut atteindre 16 fois `max_payload_bytes` : 32 MiB avec la valeur par défaut de 2 MiB. Elle suit `DW_MAX_PAYLOAD_BYTES` et n’a pas de réglage propre. Les arguments de chaque commande respectent toujours la limite par payload à l’intérieur de l’achèvement. Les versions antérieures limitent un achèvement à une limite de payload, comme toute autre requête.
 
 Le runtime natif 3.9.1 publie le budget réel dans `limits.max_workflow_task_completion_bytes` via cluster info. Il mesure le corps JSON encodé complet, avec les enveloppes, métadonnées et commandes, pour les deux routes de finalisation. Utilisez cette valeur au lieu de déduire un multiplicateur de la version ou d’additionner les arguments décodés. Les limites par valeur et des routes ordinaires restent inchangées. Ce champ n’accorde aucune autorisation supplémentaire de téléversement de payloads externes ou de placement de références.
 
@@ -268,33 +263,36 @@ Pour garder un achèvement sous la limite :
 
 Rust SDK 4.16 utilise le budget de finalisation positif et explicite annoncé par le producteur. Les [contrôles publiés 4.16/native 3.9.1](https://github.com/durable-workflow/sdk-rust/pull/258#issuecomment-6854288671) (linux/amd64, SQLite) réussissent un fan-out inline de 300 × 10 KB sans stockage externe, un lot trop grand de 60 × 450 KB échouant structurellement sans activité partielle, puis une tâche réussie sur le même Worker. Sans le champ explicite, les anciens producteurs gardent le plafond ordinaire conservateur. Le budget supérieur n’accorde aucun droit supplémentaire de téléversement ou placement de références ; les arguments des commandes de continuation d’activité restent inline. Ces contrôles ne qualifient ni les reprises avec clé du #216 partagé ni le nettoyage natif après timeout.
 
-## Initialisation Docker {#startup-audit}
+## Audit au démarrage {#startup-audit}
 
 | Variable | Valeur par défaut | Rôle | Ancien alias |
 | --- | --- | --- | --- |
-| `DW_ENV_AUDIT_STRICT` | `0` | Fait échouer le démarrage du conteneur si `env:audit` détecte des variables `DW_*` inconnues ou anciennes. | - |
+| `DW_ENV_AUDIT_STRICT` | `0` | `1` empêche le démarrage si l’audit trouve des noms `DW_*` inconnus ou d’anciens noms. | - |
 
-## Paramètres du package Workflow {#workflow-engine-settings}
+## Paramètres du moteur de workflow {#workflow-engine-settings}
+
+Ces paramètres du moteur de workflow utilisent le préfixe `DW_V2_*`.
 
 | Variable | Valeur par défaut | Rôle | Ancien alias |
 | --- | --- | --- | --- |
-| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `10000` | Nombre d’événements d’historique auquel le package recommande continue-as-new à l’auteur du workflow. | `WORKFLOW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` |
-| `DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` | `5242880` | Taille en octets de l’historique sérialisé à laquelle le package recommande continue-as-new. | `WORKFLOW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` |
+| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `10000` | Nombre d’événements d’historique à partir duquel continue-as-new est recommandé. | `WORKFLOW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` |
+| `DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` | `5242880` | Taille en octets de l’historique sérialisé à partir de laquelle continue-as-new est recommandé. | `WORKFLOW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY` | non définie | Clé HMAC facultative pour authentifier les archives exportées de l’historique. | `WORKFLOW_V2_HISTORY_EXPORT_SIGNING_KEY` |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` | non définie | Identifiant de clé enregistré avec les exports d’historique signés. | `WORKFLOW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` |
-| `DW_V2_UPDATE_WAIT_COMPLETION_TIMEOUT_SECONDS` | `10` | Secondes d’attente d’une mise à jour jusqu’à un état terminal. | `WORKFLOW_V2_UPDATE_WAIT_COMPLETION_TIMEOUT_SECONDS` |
-| `DW_V2_LIMIT_PENDING_ACTIVITIES` | `2000` | Plafond des activités en attente au niveau du package. | `WORKFLOW_V2_LIMIT_PENDING_ACTIVITIES` |
-| `DW_V2_LIMIT_PENDING_CHILDREN` | `1000` | Plafond des workflows enfants en attente au niveau du package. | `WORKFLOW_V2_LIMIT_PENDING_CHILDREN` |
-| `DW_V2_LIMIT_PENDING_TIMERS` | `2000` | Plafond des temporisateurs en attente au niveau du package. | `WORKFLOW_V2_LIMIT_PENDING_TIMERS` |
-| `DW_V2_LIMIT_PENDING_SIGNALS` | `5000` | Plafond des signaux en attente au niveau du package. | `WORKFLOW_V2_LIMIT_PENDING_SIGNALS` |
-| `DW_V2_LIMIT_PENDING_UPDATES` | `500` | Plafond des mises à jour en attente au niveau du package. | `WORKFLOW_V2_LIMIT_PENDING_UPDATES` |
-| `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | `2097152` | Plafond en octets d’un payload au niveau du package. | `WORKFLOW_V2_LIMIT_PAYLOAD_SIZE_BYTES` |
-| `DW_V2_LIMIT_MEMO_SIZE_BYTES` | `262144` | Plafond en octets d’un memo de workflow au niveau du package. | `WORKFLOW_V2_LIMIT_MEMO_SIZE_BYTES` |
-| `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | `5000` | Plafond du nombre d’événements d’une transaction d’historique au niveau du package. | `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` |
-| `DW_V2_MATCHING_ROLE_QUEUE_WAKE` | `true` | Détermine si les workers de file déclenchent le réveil du rôle d’attribution à chaque événement Looping. Définissez `false` pour exclure les nœuds d’exécution de ce réveil général lorsqu’un démon dédié `php artisan workflow:v2:repair-pass --loop` gère le balayage. | `WORKFLOW_V2_MATCHING_ROLE_QUEUE_WAKE` |
-| `DW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS` | `5` | Délai minimal en secondes entre les passages de réparation de tâches par file. | `WORKFLOW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS` |
+| `DW_V2_UPDATE_WAIT_COMPLETION_TIMEOUT_SECONDS` | `10` | Secondes pendant lesquelles le Server attend qu’une mise à jour atteigne un état terminal quand la requête omet `wait_timeout_seconds`. Les valeurs supérieures à 60 sont ramenées à 60. | `WORKFLOW_V2_UPDATE_WAIT_COMPLETION_TIMEOUT_SECONDS` |
+| `DW_V2_LIMIT_PENDING_ACTIVITIES` | `2000` | Activités en attente ou en cours qu’un run peut avoir. | `WORKFLOW_V2_LIMIT_PENDING_ACTIVITIES` |
+| `DW_V2_LIMIT_PENDING_CHILDREN` | `1000` | Workflows enfants ouverts qu’un run peut avoir. | `WORKFLOW_V2_LIMIT_PENDING_CHILDREN` |
+| `DW_V2_LIMIT_PENDING_TIMERS` | `2000` | Temporisateurs en attente qu’un run peut avoir. | `WORKFLOW_V2_LIMIT_PENDING_TIMERS` |
+| `DW_V2_LIMIT_PENDING_SIGNALS` | `5000` | Signaux reçus qu’un run peut avoir. | `WORKFLOW_V2_LIMIT_PENDING_SIGNALS` |
+| `DW_V2_LIMIT_PENDING_UPDATES` | `500` | Mises à jour acceptées qu’un run peut avoir. | `WORKFLOW_V2_LIMIT_PENDING_UPDATES` |
+| `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | `2097152` | Octets d’un payload sérialisé. | `WORKFLOW_V2_LIMIT_PAYLOAD_SIZE_BYTES` |
+| `DW_V2_LIMIT_MEMO_SIZE_BYTES` | `262144` | Octets du memo d’un run de workflow. | `WORKFLOW_V2_LIMIT_MEMO_SIZE_BYTES` |
+| `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | `5000` | Événements d’historique qu’un achèvement de tâche de workflow peut écrire. | `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` |
+| `DW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` | `134217728` | Octets d’historique qu’un achèvement de tâche de workflow peut écrire. `0` désactive la limite. Si la variable n’est pas définie, elle vaut quatre fois la limite de taille d’un achèvement, et jamais moins de 16 MiB. | `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` |
+| `DW_V2_MATCHING_ROLE_QUEUE_WAKE` | `true` | `false` ou `0` désactive la passe de réparation de la boucle de maintenance, qui récupère les tâches expirées et orphelines. Le Server n’a pas de processus de réparation séparé : ne définissez donc pas cette variable. | `WORKFLOW_V2_MATCHING_ROLE_QUEUE_WAKE` |
+| `DW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS` | `5` | Délai minimal en secondes entre les passes limitées de réparation de tâches, partagé par toutes les portées du processus. `0` désactive cette limitation. | `WORKFLOW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS` |
 
-## Quotas de payload externe et paramètres S3 {#external-payload-quotas-and-s3}
+## Quotas de payload externe {#external-payload-quotas-and-s3}
 
 | Variable | Valeur par défaut | Rôle | Ancien alias |
 | --- | --- | --- | --- |
@@ -309,7 +307,7 @@ Rust SDK 4.16 utilise le budget de finalisation positif et explicite annoncé pa
 
 | Variable | Valeur par défaut | Rôle | Ancien alias |
 | --- | --- | --- | --- |
-| `DW_OBSERVABILITY_CONTEXT_ENABLED` | `false` | Activer la persistance et la transmission bornées du trace context et la découverte lorsque leur API et leur schéma optionnels sont installés. | - |
+| `DW_OBSERVABILITY_CONTEXT_ENABLED` | `false` | `true` ou `1` accepte le `traceparent` W3C d’un appelant au démarrage d’un workflow, sur un signal, une mise à jour et une annulation, et le transmet aux polls qui l’ont activé. | - |
 | `DW_STORAGE_ADMISSION_FILE` | `unset` | Fichier local facultatif d’observation de pression du stockage, en lecture seule ; les observations invalides ou anciennes bloquent les écritures. | - |
 | `DW_STORAGE_ADMISSION_SOURCE` | `unset` | Identité attendue de la ressource de stockage dans l’observation d’admission. | - |
 | `DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` | `15` | Âge maximal de l’observation de stockage en secondes, de 1 à 300. | - |
@@ -317,36 +315,36 @@ Rust SDK 4.16 utilise le budget de finalisation positif et explicite annoncé pa
 
 ## Variables de l’infrastructure d’exécution {#runtime-infrastructure-variables}
 
+Le Server lit ces variables en plus de ses paramètres `DW_*`.
+
 | Groupe | Variables | Utilisation |
 | --- | --- | --- |
-| Base de données | `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_SOCKET`, `DB_URL`, `DB_SSLMODE` (`DB_SSL_MODE`), `DB_SSLROOTCERT` (`DB_SSL_ROOT_CERT`), `MYSQL_ATTR_SSL_CA`, jeu de caractères, collation et clés étrangères | Stockage SQL des tables de workflows, namespaces, workers et projections. Voir [TLS de la base de données](#database-tls). |
+| Application | `APP_KEY` | Signe les jetons de continuation des listes de planifications quand `DW_SERVER_KEY` n’est pas définie. |
+| Base de données | `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_SOCKET`, `DB_URL`, `DB_SSLMODE` (`DB_SSL_MODE`), `DB_SSLROOTCERT` (`DB_SSL_ROOT_CERT`), `MYSQL_ATTR_SSL_CA` | La connexion du Server à sa base de données. Voir [TLS de la base de données](#database-tls). |
 
 ## TLS de la base de données {#database-tls}
 
-Le natif 3.x interprète ces réglages comme PHP 2.x : mêmes entrées, alias,
-noms de modes et refus. Il n’a qu’un processus Server à configurer, plus toute
-commande `schema-upgrade` ou de reprise exécutée sur la même base. Sous PHP
-2.x, appliquez les mêmes réglages TLS au serveur API, au worker de file, au job
-d'initialisation/migration et à l'ordonnanceur. PostgreSQL utilise `prefer` par
-défaut ; MySQL/MariaDB conservent leurs réglages de connexion sans mode explicite.
-Aucun de ces défauts ne garantit une connexion chiffrée et authentifiée.
+Définissez ces réglages sur chaque réplica du Server et pour chaque commande de
+schéma (`schema-bootstrap`, `schema-upgrade`, `schema-check`) qui utilise la même
+base. PostgreSQL utilise `prefer` par défaut ; MySQL et MariaDB conservent leurs
+réglages de connexion si aucun mode n'est défini. Aucun de ces défauts ne garantit
+une connexion chiffrée et authentifiée.
 
 | `DB_SSLMODE` | PostgreSQL | MySQL / MariaDB |
 | --- | --- | --- |
 | `disable` | Sans TLS. | Sans TLS ; les options TLS contradictoires sont refusées. |
 | `allow`, `prefer` | TLS opportuniste sans garantie de chiffrement ni d'identité. | Refusés. |
-| `require` | Chiffrement obligatoire. | Chiffrement obligatoire avec mysqlnd et OpenSSL. |
-| `verify-ca` | Chiffrement et chaîne de certificats de confiance obligatoires. | Refusé : PDO mysqlnd ne peut pas vérifier la chaîne indépendamment du nom d'hôte. |
+| `require` | Chiffrement obligatoire. | Chiffrement obligatoire. |
+| `verify-ca` | Chiffrement et chaîne de certificats de confiance obligatoires. | Refusé : le Server ne propose pas de vérification de la chaîne sans vérification du nom d'hôte. |
 | `verify-full` | Chiffrement, chaîne de confiance et nom d'hôte correspondant obligatoires. | Chiffrement, chaîne de confiance et nom d'hôte correspondant obligatoires. |
 
 `DB_SSL_MODE` est un alias de `DB_SSLMODE` ; `DB_SSL_ROOT_CERT`, de
 `DB_SSLROOTCERT`. Pour vérifier les certificats, montez un fichier CA lisible au
-chemin configuré dans **chaque rôle**, migrations comprises. `MYSQL_ATTR_SSL_CA`
+chemin configuré dans chaque conteneur Server. `MYSQL_ATTR_SSL_CA`
 peut fournir la CA pour un `verify-full` explicite sur MySQL/MariaDB. Les
 contradictions entre réglages canoniques, alias ou URL empêchent le démarrage.
 TLS obligatoire exige un nom d'hôte TCP explicite ; les sockets Unix sont
-refusés. Les modes TLS explicites de MySQL/MariaDB nécessitent PDO MySQL avec
-mysqlnd et OpenSSL.
+refusés.
 
 ```dotenv
 DB_CONNECTION=pgsql
@@ -357,12 +355,13 @@ DB_SSLROOTCERT=/run/database-ca/ca.pem
 
 Utilisez le nom DNS du certificat. Avec Helm, configurez
 `externalDatabase.sslMode` et `externalDatabase.tls.existingSecret` / `caKey`.
-Créez le Secret avant l'installation ou la mise à niveau ; le chart monte sa
-CA dans les quatre rôles, hook d'initialisation compris. Redémarrez les rôles
-persistants après modification de l'environnement : la configuration est mise
-en cache au démarrage.
+Créez le Secret avant l'installation ou la mise à niveau. Le chart monte sa CA
+dans les pods du Server et dans le hook de mise à niveau du schéma.
 
 ## Journaux des conteneurs {#container-logs}
+
+Le Server écrit ses journaux sur la sortie d'erreur standard, où `docker logs` ou
+`kubectl logs` peuvent les récupérer.
 
 ## Notes de migration {#migration-notes}
 

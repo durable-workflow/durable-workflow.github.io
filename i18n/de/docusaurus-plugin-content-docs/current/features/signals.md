@@ -127,7 +127,6 @@ func SendApproval(ctx context.Context, sdk *client.Client) (client.SignalReceipt
 }
 ```
 
-
 `workflow.AwaitSignal` gibt die nächste Eingabe des Signals zurück, auch eine,
 die früher eingetroffen ist. Die Eingabe eines Signals ist ein Struct.
 `client.Signal` sendet ein Signal ohne Request-ID, und `client.PrepareSignal`
@@ -179,7 +178,6 @@ $receipt = $client->signalWorkflow(
 );
 ```
 
-
 Eine `#[Signal]`-Methode deklariert den Namen und die Parameter des Signals.
 Der Workflow-Code liest mit `$context->signals()` die Argumente der Signale,
 die der Lauf angewendet hat, in der Reihenfolge ihres Eintreffens.
@@ -216,7 +214,6 @@ async def send_approval(client: Client) -> None:
     print(receipt["outcome"])
 ```
 
-
 Eine `@workflow.signal`-Methode läuft bei jedem Replay in der Reihenfolge der
 Historie und ändert den Zustand des Workflows im Speicher. Sie muss synchron
 sein und darf keine dauerhafte Arbeit planen. `handle.signal()` sendet dieselbe
@@ -251,7 +248,6 @@ async fn send_approval(client: &Client) -> durable_workflow::Result<()> {
 }
 ```
 
-
 `ctx.next_signal()` gibt jedes Signal eines Namens genau einmal zurück, in der
 Reihenfolge des Eintreffens. `ctx.wait_signal()` wartet nur auf ein Signal, das
 nach dem Beginn der Wartezeit gesendet wird, und `ctx.signals()` gibt für ein
@@ -284,7 +280,6 @@ const client = new Client({
 await client.handle<string>('order-1042').signal(approve, 'Ada');
 ```
 
-
 `ctx.setSignalHandler()` behandelt jedes Signal eines Namens, das außerhalb
 einer `waitForSignal()`-Wartezeit eintrifft. `handle.signal()` sendet eine
 zufällige Request-ID, und `handle.signalWithOptions()` nimmt Ihre eigene an,
@@ -293,6 +288,10 @@ aufzeichnet. Siehe [Signale](../polyglot/typescript.md#signals) im TypeScript-SD
 
 </TabItem>
 </Tabs>
+
+Hat ein Wartezustand eine Frist, lassen Sie immer einen Worker laufen: Auch ein
+rechtzeitig eintreffendes Signal kann sonst verlieren. Siehe
+[Signal + Timer](./signal+timer.md).
 
 ## Signalunterstützung nach SDK {#signal-support-by-sdk}
 

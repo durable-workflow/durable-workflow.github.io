@@ -51,7 +51,7 @@ second moteur.
 | Distribution des tâches par défaut | Les tâches sont normalement envoyées à la file Laravel depuis le processus applicatif. | Le runtime du service utilise une distribution par polling pour que les workers externes découvrent les tâches sur HTTP. Les opérateurs d’un Server auto-hébergé peuvent explicitement modifier ce comportement par défaut. | Le cycle prêt/attribué/réparé et le modèle durable des tâches restent identiques. |
 | Clés de type des workflows et activités | Les alias PHP peuvent désigner des classes locales de l’application. | Les workers déclarent les clés de type prises en charge lors de leur enregistrement. | Les clés publiques doivent rester stables et indépendantes du langage. Ne faites pas des noms de classes PHP entièrement qualifiés, ni de leurs classes PHP de substitution, le contrat public. |
 | Interface opérateur | Le package Waterline intégré ou les outils de l’application lisent l’état durable Laravel dans le même processus. | Activez l’interface Waterline intégrée au Server (3.52.1 et versions ultérieures) avec `DW_WATERLINE_ENABLED=true`. | Les attributs de recherche, les memos, l’état des exécutions, les diagnostics des files et les exports d’historique sont des faits durables du runtime responsable de l’exécution. Waterline ne fusionne pas des runtimes ou des espaces de noms. |
-| Authentification et isolation | L’authentification est celle que l’application Laravel expose pour ses routes et sessions. | La sélection de l’espace de noms et les jetons d’authentification ou signatures Server sont des frontières obligatoires de l’API. | Les noms des espaces de noms, les files de tâches, les marqueurs de compatibilité et le contrat fixe des données Avro doivent rester stables pendant la transition. |
+| Authentification et isolation | L’authentification est celle que l’application Laravel expose pour ses routes et sessions. | La sélection de l’espace de noms et les jetons d’authentification du Server sont des frontières obligatoires de l’API. | Les noms des espaces de noms, les files de tâches, les marqueurs de compatibilité et le contrat fixe des données Avro doivent rester stables pendant la transition. |
 | Découverte du runtime | L’application résout les services dans son processus ou via sa configuration locale. | Les clients et les workers doivent cibler explicitement une URL distante. | Ne liez pas ces modes à un `APP_URL` ou `APP_KEY` partagé, à des hypothèses sur localhost ou à une découverte dans le même conteneur. |
 | Frontière de migration | Les exécutions intégrées existantes continuent là où elles ont démarré. | Les nouvelles exécutions démarrent sur le Server de destination. | Il n’y a pas de migration automatique à chaud des exécutions en cours entre les modes. L’export sert à l’audit et au diagnostic, pas à importer un état actif. |
 
@@ -62,9 +62,7 @@ second moteur.
   utiliser n’importe quel langage pris en charge.
 - Les espaces de noms et les jetons d’authentification établissent une
   frontière distante explicite entre les clients et le moteur de workflows.
-- Les entrées API, l’affectation et la distribution des tâches, et les workers
-  se dimensionnent séparément dans la
-  [topologie de rôles Server prise en charge](/docs/multi-node-checklist/).
+- Les nœuds du Server et les workers se dimensionnent séparément.
 - Waterline, intégré au Server, est l’interface opérateur pour les espaces de
   noms gérés par Server.
 
@@ -87,8 +85,8 @@ sans transfert à chaud de l’état en cours :
   l’application, et la
   [migration du mode intégré vers Server](/docs/polyglot/embedded-to-server)
   pour la transition côté Server.
-- Utilisez `GET /api/cluster/info` pour vérifier la version, la topologie et
-  les capacités du Server cible avant de rediriger le trafic.
+- Utilisez `GET /api/cluster/info` pour vérifier la version et le contrat de
+  capacités du Server cible avant de rediriger le trafic.
 - Utilisez `POST /api/worker/register` et le protocole des workers pour
   vérifier que les workers externes servent les clés de type stables choisies.
 - Utilisez `GET /api/system/operator-metrics`, `dw worker:list` ou les vues
@@ -97,8 +95,8 @@ sans transfert à chaud de l’état en cours :
 - Consultez les [capacités des clients et workers](/docs/polyglot/cli-python-parity/)
   pour remplacer les appels locaux au plan de contrôle par une automatisation
   reposant sur Server.
-  diagnostic. Les exports ne permettent pas d’importer des exécutions actives
-  gérées par Server.
+- Utilisez Waterline ou l’export d’historique natif de Server comme preuve
+  d’audit. Les exécutions existantes se terminent sur leur runtime source.
 
 Trois règles de migration sont impératives :
 
@@ -111,6 +109,8 @@ Trois règles de migration sont impératives :
    l’exécution concernée.
 
 ## Références associées {#related-references}
+
+[Déplacer les charges entre runtimes](/docs/polyglot/runtime-migration/) explique comment drainer la source et diriger les nouveaux démarrages vers un Server de destination.
 
 - [Passer une application Laravel en mode service](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
