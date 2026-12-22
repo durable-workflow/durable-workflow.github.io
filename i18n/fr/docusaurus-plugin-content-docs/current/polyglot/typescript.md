@@ -34,6 +34,23 @@ natif, ni décorateurs.
 - [Référence de l’API](https://typescript.durable-workflow.com/), générée pour
   chaque point d’entrée
 
+## Essayer la Sample App {#try-the-sample-app}
+
+Dans la Sample App, [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) est une
+application [Fastify](https://fastify.dev) qui exécute son workflow avec le SDK TypeScript. Clonez la Sample App ou
+[ouvrez-la dans GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+et exécutez :
+
+<!-- docs-example id="sdk.typescript.sample-app-typescript-fastify" -->
+```bash
+scripts/dev typescript-fastify
+```
+
+La commande démarre un Server et Waterline en local, puis l’application et son
+worker. Le README de l’application indique les fichiers à lire en premier, et
+`scripts/dev test typescript-fastify` exécute contre elle le scénario commun d’approbation
+de commande.
+
 ## Installation {#install}
 
 Installez la version stable :

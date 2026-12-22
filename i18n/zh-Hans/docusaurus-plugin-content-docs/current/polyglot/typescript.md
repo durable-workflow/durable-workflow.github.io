@@ -29,6 +29,17 @@ TypeScript Worker 可以与 Go、PHP、Python 和 Rust Worker 交换输入和结
 - [源码仓库](https://github.com/durable-workflow/sdk-typescript)
 - [API 参考](https://typescript.durable-workflow.com/)，按入口点生成
 
+## 试用 Sample App {#try-the-sample-app}
+
+Sample App 中的 [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) 应用是一个 [Fastify](https://fastify.dev) 应用，它通过 TypeScript SDK 运行工作流。克隆 Sample App，或[在 GitHub Codespaces 中打开它](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)，然后运行：
+
+<!-- docs-example id="sdk.typescript.sample-app-typescript-fastify" -->
+```bash
+scripts/dev typescript-fastify
+```
+
+该命令先启动本地 Server 和 Waterline，再启动应用及其 Worker。应用的 README 列出了应先阅读的文件，`scripts/dev test typescript-fastify` 会针对该应用运行共享的订单审批场景。
+
 ## 安装 {#install}
 
 安装稳定版本：
