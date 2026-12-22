@@ -1904,14 +1904,10 @@ The SDK records:
 | `durable_workflow_worker_poll_duration_seconds` | Histogram | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_tasks` | Counter | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_task_duration_seconds` | Histogram | `task_kind`, `task_queue`, `outcome` |
+| `durable_workflow_worker_task_schedule_to_start_seconds` | Histogram | `task_kind`, `task_queue` |
 
-The separate `durable_workflow_worker_task_schedule_to_start_seconds` histogram
-is not in the selected stable package. Its [SDK source hook](https://github.com/durable-workflow/sdk-python/pull/264)
-is merged but unreleased, and Server publication plus installed/exported
-acceptance remain pending in [#188](https://github.com/durable-workflow/sdk-python/issues/188).
-The six metrics above do not provide that measurement. Use the
-queue age that [Monitoring](/docs/monitoring) shows
-while that delivery is pending.
+The last one is the time that a task waited before a worker took it. When it
+rises, you need more workers.
 
 ## Schedules
 

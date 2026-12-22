@@ -6,11 +6,9 @@ description: Choisir un parcours d'auto-hébergement Durable Workflow pris en ch
 
 # Déploiements auto-hébergés {#self-hosting-deployments}
 
-Les exécutions existantes restent à la source pendant que les nouveaux démarrages changent de destination.
-
 Durable Workflow prend en charge plusieurs topologies auto-hébergées.
 Choisissez la plus petite adaptée à votre environnement, puis explicitez les
-contrats d'image, de base, de cache, d'authentification, de disponibilité et de
+contrats d'image, de base de données, d'authentification, de disponibilité et de
 mise à niveau.
 
 Ce guide couvre la distribution du serveur autonome. Pour faire passer au Server

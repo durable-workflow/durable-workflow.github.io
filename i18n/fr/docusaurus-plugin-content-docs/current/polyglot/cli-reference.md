@@ -473,7 +473,7 @@ Les jetons appartiennent à l’espace de noms et à la sélection de filtres. R
 | `dw worker:heartbeat <worker-id>` | Signaler qu'un worker inscrit est actif pour qu'il ne devienne pas obsolète, une fois ou toutes les `--interval` secondes jusqu'à interruption. | `--interval`, `--registration-token`, `--json` |
 | `dw worker:deregister <worker-id>` | Désinscrire un worker. | `--json` |
 | `dw task-queue:list` | Lister les files de tâches actives et leur état d'admission. | options globales de sortie |
-| `dw task-queue:describe <queue>` | Décrire la capacité des workers, les baux, budgets de distribution et la capacité des tâches de requête en attente. | `--json` |
+| `dw task-queue:describe <queue>` | Décrire les emplacements des workers, les baux et les requêtes en attente. | `--json` |
 | `dw task-queue:build-ids <queue>` | Inspecter l'état des cohortes par build-id et du déploiement d'une file. | `--json` |
 | `dw task-queue:drain <queue>` | Marquer une cohorte build-id en drainage pour arrêter les nouvelles prises de tâches. | `--build-id <value>`, `--unversioned`, `--json` |
 | `dw task-queue:resume <queue>` | Effacer un drainage antérieur pour reprendre les nouvelles prises de tâches. | `--build-id <value>`, `--unversioned`, `--json` |

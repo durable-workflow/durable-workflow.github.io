@@ -190,7 +190,7 @@ Les réessais, les exécutions enfants et le continue-as-new ordinaire héritent
 
 Les routes de promotion, de drainage et de reprise acceptent `{"build_id":"orders-v2"}` ou `{"build_id":null}` pour la cohorte non versionnée. Les routes de retrait acceptent un corps optionnel `{"expected_inventory_revision":"..."}`. Les commandes CLI choisissent soit `--build-id`, soit `--unversioned`, jamais les deux.
 
-Le cycle de vie complet utilise `GET /api/deployments` et `POST /api/deployments/{name}/{promote,drain,resume,rollback}`. Reprenez le nom retourné, par exemple `orders-prod/orders-critical@orders-v2`, et son namespace d'origine. Sur le chemin Apache publié, gardez le séparateur `/` du nom : encoder le nom composé entier peut produire une HTML404 Apache avant d'atteindre l'API. Une action refusée retourne HTTP409 avec un `reason` typé et un tableau `blockages`. Consultez `expected_resolution` ; un refus n'est pas une promotion réussie. [Server #521](https://github.com/durable-workflow/server/issues/521) concerne le miroir OpenAPI actuel incomplet, pas une nouvelle implémentation ni un changement des schémas figés.
+Le cycle de vie complet utilise `GET /api/deployments` et `POST /api/deployments/{name}/{promote,drain,resume,rollback}`. Reprenez le nom retourné, par exemple `orders-prod/orders-critical@orders-v2`, et son namespace d'origine. Gardez la barre oblique du nom telle quelle, sans l'encoder. Une action refusée retourne HTTP 409 avec un `reason` typé et un tableau `blockages`. Consultez `expected_resolution` ; un refus n'est pas une promotion réussie.
 
 ## Références associées {#related-references}
 

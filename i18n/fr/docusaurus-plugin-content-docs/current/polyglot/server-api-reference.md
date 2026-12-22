@@ -765,9 +765,8 @@ de l'admission des files. Elles appartiennent au plan de contrôle.
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | Marquer une cohorte build-id en drainage pour arrêter les nouvelles prises de tâches. |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | Effacer un drainage antérieur pour permettre de nouvelles prises de tâches. |
 
-Les réponses des files distinguent l'absence de workers des emplacements
-saturés, plafonds de baux actifs, budgets de distribution et contre-pression
-des tâches de requête. Le drainage et la réactivation prennent un corps JSON
+Les réponses des files permettent de distinguer l'absence de workers, des
+emplacements tous occupés et une file de requêtes pleine. Le drainage et la réactivation prennent un corps JSON
 `{"build_id": "..."}` (ou `{"build_id": null}` pour la cohorte non versionnée),
 sont idempotents et persistent l'intention de l'opérateur pour conserver un
 état fidèle même après retrait des workers. Lorsqu'un heartbeat observe

@@ -1,5 +1,6 @@
 ---
 title: "Déplacer les charges entre runtimes"
+description: "Drainer les exécutions existantes et déplacer les nouveaux démarrages entre des déploiements de Server auto-hébergés."
 tags:
   - migration
   - operations
@@ -75,7 +76,7 @@ Consignez chaque endpoint source, espace de noms, ID d’instance et d’exécut
 
 Exportez l’historique à conserver, notamment chaque exécution de continuation nécessaire, les octets originaux des payloads et les codecs. Vérifiez intégrité et exhaustivité avec un consommateur compatible et conservez l’identité exacte du producteur. Le [guide d’export et de replay](../testing.md#service-sdk-replay) explique les contrôles distincts. Les exports d’audit ne rendent pas les exécutions Server éligibles à l’import d’état actif.
 
-Vérifiez le producteur qui sert réellement l’export. Suivez la [qualification séparée du producteur HTTP et de l’image Server](https://github.com/durable-workflow/server/issues/692). Les anciens bundles avec pertes restent invalides. Ne modifiez ni nombres ni sommes de contrôle pour forcer leur acceptation, et ne détruisez pas la source autoritative tant que les preuves requises sont indisponibles ou invérifiables.
+Exportez depuis le système qui a exécuté le workflow. Si une vérification refuse un export, ne modifiez ni nombres ni sommes de contrôle pour forcer son acceptation, et ne détruisez pas la source autoritative tant que les preuves requises sont indisponibles ou invérifiables.
 
 ## Retirer la source en dernier {#retire-source}
 

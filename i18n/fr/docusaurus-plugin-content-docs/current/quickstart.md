@@ -642,7 +642,9 @@ intermédiaires.
 
 ## 4. Nettoyer {#clean-up}
 
-Ces commandes suppriment le Server et tout ce qu’il a stocké :
+Vous continuez avec [votre deuxième workflow](/docs/second-workflow/) ? Gardez
+alors le Server, car vous en aurez besoin. Sinon, ces commandes le suppriment,
+avec tout ce qu’il a stocké :
 
 ```bash
 docker rm -f durable-workflow-server

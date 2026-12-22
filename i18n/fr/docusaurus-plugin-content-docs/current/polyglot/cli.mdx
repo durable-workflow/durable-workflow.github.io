@@ -353,14 +353,12 @@ dw task-queue:describe <queue>    # Describe a task queue
 
 `dw task-queue:list` est la vue compacte de la flotte. Elle affiche des
 colonnes d'état d'admission pour les tâches de workflow, d'activité et de
-requête de lecture. `dw task-queue:describe` développe la même charge serveur
-avec les demandeurs, baux actuels, capacités de distribution de la file, de
-l'espace de noms et du groupe de budget aval, capacité restante, source du
-budget et capacité des tâches de requête en attente.
+requête de lecture. `dw task-queue:describe` montre aussi les workers qui
+interrogent la file, les baux actuels et les requêtes en attente.
 
 Pour les scripts, `dw task-queue:describe --json` expose les états locaux à la
-file du retard, des baux, demandeurs et de l'admission. Distinguez ainsi
-l'absence de workers d'une limitation d'admission ou d'une file qui accumule du retard :
+file du retard, des baux, des demandeurs et de l'admission. Vous voyez ainsi si
+des workers manquent ou si une file accumule du retard :
 
 ```bash
 dw task-queue:describe orders --json | jq '.stats | {
@@ -384,24 +382,6 @@ dw system:operator-metrics --json | jq '.operator_metrics.backlog | {
 
 Consultez l'[admission des files de tâches](/docs/polyglot/task-queue-admission)
 pour le contrat de réglage opérationnel derrière ces champs.
-
-Pour inspecter le contrat de routage du rôle d'appariement sur le nœud
-interrogé, lisez le bloc `matching_role` de la même charge utile :
-
-```bash
-dw system:operator-metrics --json | jq '.operator_metrics.matching_role | {
-  queue_wake_enabled,
-  shape,
-  task_dispatch_mode,
-  partition_primitives,
-  backpressure_model
-}'
-```
-
-`partition_primitives` fige les axes de routage (`connection`, `queue`,
-`compatibility`, `namespace`) et `backpressure_model` indique si le moteur
-s'appuie sur l'occupation des baux ou une autre frontière d'admission. La v2
-actuelle annonce `lease_ownership`.
 
 ### Espaces de noms {#namespaces}
 

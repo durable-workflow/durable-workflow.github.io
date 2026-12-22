@@ -9,44 +9,16 @@ keywords:
   - supervision des workflows
   - historique durable
   - télémétrie du runtime
-  - actions possibles Waterline
-  - preuves uniquement diagnostiques
   - état de réparation
 ---
 
 # Supervision {#monitoring}
 
-[Waterline](#built-in-waterline) est l'interface et
-l'API opérateur pour l'état des workflows.
-
-Waterline existe sous trois formes :
-
-- **Intégré au Server.** À partir de Server 3.52.1, le Server sert Waterline
-  sur son propre port lorsque vous définissez `DW_WATERLINE_ENABLED=true`. C'est
-  ainsi que l'on utilise Waterline avec un [Server auto-hébergé](./polyglot/server.md).
-  Consultez [Intégré au Server](#built-in-waterline).
-- **L'image de service** `durableworkflow/waterline` lit l'état d'un Server
-  autonome via le SDK PHP. Elle est **obsolète** depuis Server 3.52.1 et reçoit
-  des correctifs de sécurité jusqu'au 2027-06-30. Passez à l'interface intégrée
-  avec le [guide de migration](./waterline-migration.md).
-- **Le paquet Composer** s'exécute dans une application Laravel embarquée
-  existante et lit son état durable dans le même processus. Le paquet 2.x est
-  figé : il reste pris en charge et reçoit les correctifs de sécurité, mais
-  aucune nouvelle fonctionnalité, et rien n'est retiré pour les utilisateurs
-  existants. Pour faire passer l'application et ses exécutions au Server,
-  suivez [Passer une application Laravel en mode service](./laravel-adoption.md).
-
-Le paquet embarqué et l'image de service exposent la même interface Waterline
-et les mêmes familles de routes opérateur `/waterline/api/...`. L'interface
-intégrée au Server lit plutôt l'API propre du Server. Aucune de ces formes ne
-fusionne les états des runtimes : chaque vue se limite aux exécutions de son
-runtime et de son espace de noms. Pour Server auto-hébergé, les interfaces
-opérateur natives API, CLI et SDK restent disponibles, que vous activiez
-Waterline ou non. Consultez la
-[référence API Server](./polyglot/server-api-reference.md) pour ces routes
-natives et la
-[référence API opérateur Waterline](./waterline-operator-api.md) pour les routes
-et contrats de réponse du paquet.
+[Waterline](#built-in-waterline) est la page web du Server consacrée à l'état des
+workflows. Elle fait partie du Server et s'active avec
+`DW_WATERLINE_ENABLED=true`. La [CLI](./polyglot/cli.mdx) et
+l'[API du Server](./polyglot/server-api-reference.md) montrent les mêmes faits,
+que Waterline soit activé ou non.
 
 Durable Workflow a deux plans d'observabilité :
 
@@ -126,7 +98,7 @@ Chaque exécution ouverte a un `liveness_state` qui indique ce qu’elle attend,
 | `timer_scheduled` | Attend un minuteur. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Attend un signal, un changement de condition ou un workflow enfant. |
 | `activity_running_without_task` | Une activité s’exécute sans tâche ouverte. La réparation attend pour que le travail ne s’exécute pas deux fois. |
-| `workflow_replay_blocked` | La tâche de workflow ne peut pas rejouer l’historique enregistré, par exemple après une modification de code incompatible. L’exécution reste ouverte jusqu’à la correction du code. |
+| `workflow_replay_blocked` | La tâche de workflow ne peut pas rejouer l’historique enregistré, par exemple après une modification de code incompatible. [Corrigez le code et réparez l’exécution](./features/versioning.md#blocked-run). |
 | `repair_needed` | L’exécution n’a aucun moyen fiable de continuer, par exemple après un bail expiré, un envoi échoué ou une tâche manquante. Cela inclut les tâches de workflow en mode service que les workers continuent de faire échouer. |
 | `closed` | L’exécution est fermée. |
 
@@ -140,7 +112,7 @@ Les exécutions dont les tâches de workflow posent problème ont `task_problem 
 
 ### Métriques et santé {#stuck-run-metrics}
 
-Les métriques opérateur embarquées (`operator_metrics` dans les statistiques Waterline) comptent les exécutions ouvertes dans chaque état problématique. Les exécutions fermées ne sont pas comptées.
+`dw system:operator-metrics` compte les exécutions ouvertes dans chaque état problématique. Les exécutions fermées ne sont pas comptées.
 
 | Champ | Signification |
 | --- | --- |
@@ -149,10 +121,6 @@ Les métriques opérateur embarquées (`operator_metrics` dans les statistiques 
 | `operator_metrics.runs.repair_needed`, `operator_metrics.runs.oldest_repair_needed_at`, `operator_metrics.runs.max_repair_needed_age_ms` | La même chose pour `repair_needed`. |
 
 La vérification de santé consultative `replay_blocked_runs` (catégorie `correctness`) signale `warning` tant qu’une exécution ouverte est bloquée au rejeu.
-
-Le Server natif signale `replay_blocked` et la vérification `replay_blocked_runs` depuis la 3.6.0.
-
-Depuis Workflow 2.27, `operator_metrics.namespace_scope_refusals` compte le travail que la liste d’autorisation des espaces de noms de l’application a refusé au cours des 15 dernières minutes, par espace de noms et par chemin. `job` compte les jobs en file ignorés. `repair`, `timeout` et `schedule_tick` comptent les candidats à la réparation, les échéances dépassées et les planifications dues restées plus de deux minutes dans un espace de noms hors de la liste. La vérification de santé consultative `namespace_scope_refusals` avertit tant que des refus arrivent et s’efface 15 minutes après le dernier. Les compteurs sont stockés dans le cache par défaut : utilisez un stockage partagé (Redis, base de données ou Memcached) pour que le processus web qui sert la santé voie les compteurs des workers.
 
 ### Échecs de tâches de workflow côté Server {#server-workflow-task-failures}
 
@@ -167,7 +135,7 @@ Déclenchez une alerte quand `max_consecutive_failures` continue d’augmenter :
 ### Réparation {#repair}
 
 - `workflow_replay_blocked`: déployez un code de workflow capable de rejouer l’historique enregistré (voir [Versionnage](./features/versioning.md)), puis réparez l’exécution.
-- `repair_needed`: réparez l’exécution, ou laissez la passe de réparation s’en charger (`workflow:v2:repair-pass` en mode embarqué, `dw system:repair-pass` côté Server). Le Server accepte aussi `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
+- `repair_needed`: réparez l’exécution, ou laissez la passe de réparation s’en charger (`dw system:repair-pass`). Le Server accepte aussi `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
 
 Voir [Échecs et reprise](./failures-and-recovery.md) pour ce que fait la réparation.
 
@@ -175,7 +143,13 @@ Voir [Échecs et reprise](./failures-and-recovery.md) pour ce que fait la répar
 
 Ouvrez l’exécution concernée dans Waterline et repérez le dernier événement enregistré dans sa chronologie. Inspectez la même exécution avec `dw debug workflow <workflow-id> --run-id <run-id> --output=json`. Sélectionnez son espace de noms dans la CLI. `execution.liveness_state` indique les attentes normales et `findings` aide à diagnostiquer les problèmes de distribution ou de reprise. La sortie contient un échantillon limité du travail en attente.
 
-Consultez d’abord `diagnostic_status`. Pour `waiting`, l’attente actuelle et le prochain événement planifié indiquent si un signal ou un minuteur est attendu. Pour `pending_work`, examinez les tâches prêtes ou sous bail et leurs files. Pour `queue_backlog`, vérifiez l’ancienneté du retard et la santé des workers. Pour `needs_attention`, examinez le constat et les échecs récents avant de réparer. Pour `running` ou `terminal`, la chronologie indique la dernière avancée ou l’issue.
+| `diagnostic_status` | Que vérifier |
+| --- | --- |
+| `waiting` | Consultez l’attente actuelle et le prochain événement planifié. Une exécution peut rester inactive jusqu’à l’arrivée du signal ou du minuteur attendu. |
+| `pending_work` | Examinez les tâches prêtes ou sous bail et leurs files. Les constats permettent de distinguer un problème de worker, de routage ou de capacité. |
+| `queue_backlog` | Vérifiez l’ancienneté du retard de la file et la santé des workers. Le retard à lui seul n’explique pas pourquoi cette exécution est inactive. |
+| `needs_attention` | Examinez le constat et l’échec récent avant de tenter une réparation. |
+| `running`, `terminal` | Cherchez dans la chronologie la dernière avancée ou l’issue finale. |
 
 | Constat | Signification et prochaine action |
 | --- | --- |
@@ -240,35 +214,15 @@ session. Pour quitter l'image de service, suivez
 
 ### Bandeau d’environnement {#waterline-environment-banner}
 
-Distinguez les onglets de production et hors production avec le bandeau Waterline. Waterline intégré au Server lit `DW_WATERLINE_ENV_NAME` et `DW_WATERLINE_ENV_COLOR`, et la couleur est un nom : `blue`, `green`, `orange`, `purple`, `red`, `yellow` ou `neutral`. Le [guide de migration](./waterline-migration.md#environment-badge-colors) convertit les valeurs hexadécimales ci-dessous en ces noms.
-
-Ces variables fonctionnent en Laravel embarqué et avec l'image de service autonome :
+Donnez à la production sa propre couleur, pour que personne ne la confonde avec
+un système de test :
 
 ```dotenv
-WATERLINE_ENV_NAME=production
-WATERLINE_ENV_COLOR="#dc3545"
+DW_WATERLINE_ENV_NAME=production
+DW_WATERLINE_ENV_COLOR=red
 ```
 
-`WATERLINE_ENV_COLOR` sélectionne une palette fixe compatible avec la CSP :
-
-| Valeur acceptée | Couleur du bandeau |
-| --- | --- |
-| `#0d6efd` ou `#2563eb` | Bleu |
-| `#198754` ou `#28a745` | Vert |
-| `#6f42c1` ou `#7746ec` | Violet |
-| `#dc3545` | Rouge |
-| `#fd7e14` | Orange |
-| `#ffc107` | Jaune |
-
-Les autres valeurs donnent un gris neutre, y compris des couleurs hexadécimales valides comme `#ff0000`. Utilisez une valeur du tableau pour la couleur souhaitée.
-
-En Laravel embarqué, les clés résolues `env_name` et `env_color` de `config/waterline.php` font autorité. La configuration publiée peut remplacer les valeurs issues de l’environnement. Après modification, reconstruisez le cache de configuration de l’application dans son déploiement habituel :
-
-```bash
-php artisan config:cache
-```
-
-Si le bandeau diffère de `.env`, inspectez la configuration résolue de Waterline : le cache reste effectif jusqu’à sa reconstruction. En mode service autonome, mettez à jour l’environnement du déploiement Waterline puis recréez ou redéployez son conteneur pour charger les valeurs. Ce sont des réglages d’affichage Waterline ; appliquez-les au service Waterline décrit plus haut.
+La couleur est `blue`, `green`, `orange`, `purple`, `red`, `yellow` ou `neutral`.
 
 ## Actions du plan de contrôle depuis Waterline {#control-plane-actions-from-waterline}
 
@@ -280,15 +234,13 @@ Waterline intégré au Server envoie chaque commande au Server avec la session
 connectée. Le rôle de la session détermine les commandes proposées, et le Server
 vérifie chaque requête.
 
-Avec l'image de service, Waterline transmet les commandes prises en charge via le SDK
-PHP. Les mutations nécessitent à la fois `WATERLINE_ACCESS_MODE=operator` et un
-identifiant serveur autorisé pour la commande. L'API serveur et la CLI restent
-utilisables directement sans Waterline.
+[Waterline et l'API du Server](./waterline-operator-api.md) indique la route qui
+correspond à chaque page et à chaque action.
 
 ## Guides associés {#related-guides}
 
 - [Passer au Waterline intégré au Server](./waterline-migration.md)
-  remplace l'image de service obsolète.
+  s'adresse à ceux qui utilisent encore l'ancienne image Waterline.
 - Les [garanties d'exécution et l'idempotence](./constraints/execution-guarantees.md)
   expliquent le contrat de relecture, de nouvelles tentatives, d'expiration des
   baux et de résultats durables qui détermine les preuves opérateur.

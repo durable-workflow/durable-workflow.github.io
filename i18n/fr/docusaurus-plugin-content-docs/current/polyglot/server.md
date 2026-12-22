@@ -366,86 +366,48 @@ curl http://localhost:8080/api/cluster/info \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-Renvoie l’identité du build, les indicateurs de capacités, les manifestes de protocole, les limites et la découverte pour le namespace désigné par `X-Namespace` (ou le paramètre de requête `namespace`, à défaut `default`). Sortie abrégée de l’image 3.5.0 :
+Renvoie l’identité du build, les indicateurs de capacités, les manifestes de protocole, les limites et la découverte pour le namespace désigné par `X-Namespace` (ou le paramètre de requête `namespace`, à défaut `default`). Sortie raccourcie :
 
 ```json
 {
-  "version": "3.5.0",
+  "version": "3.74.0",
   "implementation": "rust",
-  "development": false,
-  "server_id": "2145ce2abb12",
   "default_namespace": "default",
   "supported_sdk_versions": {
+    "go": ">=1.0.0,<2.0.0",
     "php": ">=3.8.1,<4.0.0",
     "python": ">=2.13.0,<3.0.0",
-    "rust": ">=4.10.3,<5.0.0",
+    "rust": ">=4.10.3,<7.0.0",
+    "typescript": ">=0.1.1,<1.0.0",
     "cli": ">=2.0.0,<3.0.0"
-  },
-  "client_compatibility": {
-    "schema": "durable-workflow.v2.client-compatibility",
-    "version": 2,
-    "authority": "protocol_manifests",
-    "fail_closed": true,
-    "...": "..."
   },
   "capabilities": {
     "workflow_tasks": true,
-    "activity_tasks": true,
     "signals": true,
-    "queries": true,
-    "updates": true,
     "schedules": true,
-    "child_workflow_start_turn": true,
-    "condition_wait_occurrence_deadline": true,
-    "timer_runtime_contract": false,
     "payload_codecs": ["avro"],
-    "response_compression": []
+    "response_compression": ["gzip", "deflate"],
+    "...": "..."
   },
-  "control_plane": {
-    "version": "2",
-    "request_contract": { "schema": "durable-workflow.v2.control-plane-request.contract", "version": 1, "...": "..." }
-  },
+  "control_plane": { "version": "2", "...": "..." },
   "worker_protocol": {
     "version": "1.20",
-    "server_capabilities": {
-      "supported_workflow_task_commands": ["schedule_activity", "start_timer", "complete_workflow", "..."],
-      "query_tasks": true,
-      "workflow_updates": true,
-      "sticky_execution": { "supported": true, "...": "..." },
-      "sticky_history_suffix": { "supported": true, "version": 1 },
-      "activity_workflow_continuation": { "version": 1, "...": "..." },
-      "...": "..."
-    }
+    "server_capabilities": { "query_tasks": true, "workflow_updates": true, "...": "..." },
+    "...": "..."
   },
   "namespace": { "name": "default", "exists": true, "status": "active", "...": "..." },
   "limits": { "max_payload_bytes": 2097152, "...": "..." },
-  "structural_limits": { "...": "..." },
-  "discovery": {
-    "mode": "compatibility",
-    "operator_metrics_path": "/api/system/operator-metrics",
-    "task_repair_path": "/api/system/repair"
-  },
-  "native_unqualified": {
-    "topology": "Native runs as one process role and publishes no topology manifest.",
-    "...": "..."
-  },
-  "payload_codec": "avro",
-  "qualified_for_php_takeover": false
+  "...": "..."
 }
 ```
 
-Points clés pour le code client :
+Les SDK lisent ces informations pour vous. Si vous écrivez votre propre client :
 
-- La version du build est `version`, pas `server_version`. `implementation` vaut `"rust"` sur le Server natif.
-- Vérifiez `control_plane.version` et `worker_protocol.version` avant d’appeler l’API. Le natif 3.5.0 sert le plan de contrôle `2` et le protocole worker `1.20`, et accepte les requêtes worker annonçant toute version de protocole de `1.0` à `1.20`.
-- Les commandes de tâche workflow se trouvent sous `worker_protocol.server_capabilities.supported_workflow_task_commands`.
-- Depuis 3.5.0, `worker_protocol.server_capabilities` annonce `sticky_execution` et `sticky_history_suffix`. Depuis 3.4.0, il annonce `activity_workflow_continuation`. Depuis 3.31.2, cet objet inclut aussi `2` dans `supported_versions` et un membre `v2`. Les workers du PHP SDK 3.38.0 et suivants utilisent la version 2 par défaut lorsque le Server l'annonce, et terminent sinon les activités par la voie ordinaire. Les workers des versions antérieures du PHP SDK n'utilisent la capacité qu'après leur propre activation. Dans notre benchmark de 200 workflows à cinq étapes, la version 2 a réduit la durée médiane de 27 à 29 % ([mesure](https://github.com/durable-workflow/server/issues/1181#issuecomment-7236357754)).
-- Un indicateur de capacité à `false` désigne une fonctionnalité ou un contrat publié que le natif ne sert pas. `response_compression` est vide, car le natif envoie des réponses non compressées.
-- `native_unqualified` liste les parties de la réponse que ce Server omet, avec la raison.
-- Depuis 3.1.0, le natif sert aussi `supported_sdk_versions` et `client_compatibility`, que lisent `server:info` et `doctor` de la CLI. `client_compatibility.authority` vaut `"protocol_manifests"` : vérifiez les manifestes de protocole, et non les plages de SDK, avant d’appeler l’API.
-- Le seul codec de payload est Avro : `capabilities.payload_codecs` vaut exactement `["avro"]`.
-- La réponse contient aussi les manifestes `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract` et `message_streams_contract`.
-- `worker_protocol` ne contient que `version`, `server_capabilities` et, depuis 3.31.5, `negotiation`, qui décrit l’admission par défaut des en-têtes de worker.
+- La version du Server est `version`. Ne vous fondez pas sur elle, mais sur `control_plane.version`, `worker_protocol.version` et les indicateurs de capacités.
+- Le Server accepte les requêtes worker dont la version de protocole va de `1.0` à celle de `worker_protocol.version`.
+- Une capacité à `false` est une capacité que ce Server n’a pas.
+- `worker_protocol.server_capabilities.supported_workflow_task_commands` liste les commandes avec lesquelles une tâche de workflow peut se terminer.
+- Les payloads sont toujours en Avro.
 
 ## Connecter les workers {#connecting-workers}
 
@@ -513,7 +475,7 @@ Server vérifie l’existence du namespace. Créez-le avec `POST /api/namespaces
 
 Le [README Server](https://github.com/durable-workflow/server#getting-started-end-to-end-workflow) propose un parcours avec curl.
 
-Consultez [Admission des files](/docs/polyglot/task-queue-admission) pour régler les emplacements des workers, baux actifs côté serveur, budgets par minute et contre-pression des requêtes.
+Consultez [Admission des files](/docs/polyglot/task-queue-admission) pour voir si les workers ont des emplacements libres et pour exécuter moins de tâches à la fois.
 
 ## CLI {#cli}
 
@@ -543,7 +505,7 @@ dw workflow:start --type=my-workflow --input-file=input.json
 
 La [page d’installation CLI](/docs/polyglot/cli#install) propose un installateur qui détecte la plateforme et des binaires directs.
 
-Les commandes de file incluent l’admission des tâches de workflow, activité et requête de lecture. Elles distinguent workers absents, emplacements saturés, plafonds serveur de baux ou de débit, et débordement des requêtes.
+Les commandes de file incluent l’admission des tâches de workflow, activité et requête de lecture. Elles montrent si des workers manquent, si tous leurs emplacements sont occupés ou si trop de requêtes attendent.
 
 ## Interface opérateur (Waterline) {#operator-ui-waterline}
 
@@ -621,7 +583,7 @@ Les réponses de contrôle, y compris les listes d’historique, incluent les m�
 
 Une validation échouée renvoie HTTP 422 avec `reason: validation_failed`, `errors` et `validation_errors`. Les routes workflow projettent aussi ces détails dans `control_plane.reason` et `control_plane.validation_errors`. Les commandes ciblant un run renvoient le `run_id` de l’URL dans la réponse et `control_plane.run_id`, pour distinguer commandes d’instance et commandes de run explicite.
 
-La visibilité des files aide à distinguer un retard durable croissant, l’absence d’emplacements worker et les limites d’admission. `GET /api/task-queues` résume chaque file. `GET /api/task-queues/{taskQueue}` ajoute `pollers` et `current_leases`. Les deux exposent `stats.approximate_backlog_count`, `stats.approximate_backlog_age_seconds`, `stats.workflow_tasks.*` et `stats.activity_tasks.*`. Le détail inclut `admission` pour distinguer capacité worker et plafonds serveur ou requêtes. Les débits d’entrée et de distribution de flotte sont `operator_metrics.backlog.tasks_added_last_minute` et `operator_metrics.backlog.tasks_dispatched_last_minute`. Les files exposent le même comparatif via `stats.tasks_added_last_minute` et `stats.tasks_dispatched_last_minute`.
+La visibilité des files permet de voir si une file prend du retard parce que le travail durable s’accumule ou parce que les workers n’ont plus d’emplacement libre. `GET /api/task-queues` résume chaque file. `GET /api/task-queues/{taskQueue}` ajoute `pollers` et `current_leases`. Les deux exposent `stats.approximate_backlog_count`, `stats.approximate_backlog_age_seconds`, `stats.workflow_tasks.*` et `stats.activity_tasks.*`. Le détail inclut aussi l’objet `admission`, qui permet à l’automatisation de voir si les workers ou les tâches de requête ont atteint leur limite. Les débits d’entrée et de distribution de flotte sont `operator_metrics.backlog.tasks_added_last_minute` et `operator_metrics.backlog.tasks_dispatched_last_minute`. Les files exposent le même comparatif via `stats.tasks_added_last_minute` et `stats.tasks_dispatched_last_minute`.
 
 ### Protocole worker {#worker-protocol}
 
@@ -659,7 +621,7 @@ Seuls les points de découverte et de santé n’exigent **pas** `X-Durable-Work
 ### Les connexions long poll expirent immédiatement {#long-poll-connections-timing-out-immediately}
 
 **À vérifier :**
-1. Le délai du répartiteur est-il supérieur au long poll, par défaut 60 s ?
+1. Le délai d’expiration de votre proxy ou répartiteur de charge est-il plus long que les polls des workers ? Consultez les [budgets de délais](../deployment.md#worker-long-poll-timeout-budgets).
 
 ### Erreurs de connexion à la base {#database-connection-errors}
 

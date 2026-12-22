@@ -70,8 +70,9 @@ Commencez par le [démarrage rapide](/docs/quickstart/), puis consultez
 [Server](/docs/polyglot/server/) et les
 [déploiements auto-hébergés](/docs/deployment/). Choisissez ensuite le
 [SDK Go](/docs/polyglot/go/), le [SDK PHP](/docs/polyglot/php/), le
-[SDK Python](/docs/polyglot/python/) ou le
-[SDK Rust](/docs/polyglot/rust/). Les opérateurs auto-hébergés peuvent consulter la
+[SDK Python](/docs/polyglot/python/), le
+[SDK Rust](/docs/polyglot/rust/) ou le
+[SDK TypeScript](/docs/polyglot/typescript/). Les opérateurs auto-hébergés peuvent consulter la
 [référence de l’API Server](/docs/polyglot/server-api-reference/) et la
 [supervision](/docs/monitoring#built-in-waterline) pour activer l’interface
 Waterline intégrée.

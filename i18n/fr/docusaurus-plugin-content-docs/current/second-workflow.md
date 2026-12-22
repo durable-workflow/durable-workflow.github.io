@@ -26,8 +26,8 @@ approuve la commande, puis l’expédie.
 
 ## Avant de commencer {#before-you-begin}
 
-- Suivez d’abord le [démarrage rapide](./quickstart.md). Son Server tourne
-  encore, et vous êtes dans le dossier de son projet.
+- Suivez d’abord le [démarrage rapide](./quickstart.md), mais sautez sa dernière
+  étape, le nettoyage. Cette page utilise son Server et son dossier de projet.
 - Installez la [CLI](./polyglot/cli.mdx) et indiquez-lui où se trouve le Server :
 
 ```bash
@@ -581,10 +581,10 @@ Waterline affiche « Replay blocked » et l’endroit concerné dans votre code.
 Corrigez le code, ou revenez à l’ancien, redémarrez le worker et lancez
 `dw workflow:repair order-2`.
 
-Ne tardez pas à réparer si l’attente de l’exécution a une échéance. L’exécution
-ne reprend pas toute seule, et une fois l’échéance dépassée, un signal arrivé
-entre-temps ne compte plus. Server 3.74.0 refuse de réparer une telle exécution.
-Dans ce cas, envoyez le signal une deuxième fois.
+L’exécution ne reprend pas toute seule. Si son attente a une échéance, réparez-la
+avant que celle-ci soit dépassée, car ensuite un signal arrivé entre-temps ne
+compte plus. Server 3.74.0 refuse cette réparation. Envoyez alors plutôt le
+signal une deuxième fois.
 [Gestion des versions](./features/versioning.md) donne les règles pour les
 modifications plus importantes.
 

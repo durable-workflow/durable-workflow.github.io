@@ -83,9 +83,8 @@ et rejette les champs de référence propres à un dépôt.
 
 <WorkerProtocolAuthorityRoles />
 
-Chaque entrée du catalogue des protocoles porte l'état `published`. Chaque
-entrée disponible renvoie directement à un document public OpenAPI, AsyncAPI ou
-JSON Schema. Le schéma
+Chaque entrée du catalogue renvoie directement à un document public OpenAPI,
+AsyncAPI ou JSON Schema. Le schéma
 [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
 fixe la réponse de `GET /api/cluster/info` du Server.
 

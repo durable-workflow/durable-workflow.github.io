@@ -4,7 +4,7 @@ title: Langage de requêtes de visibilité
 description: Filtrer les exécutions du Server par état, temps, identité et attributs de recherche typés, avec exemples HTTP et pagination.
 ---
 
-# Langage de requêtes de visibilité
+# Langage de requêtes de visibilité {#visibility-query-language}
 
 Utilisez `GET /api/workflows?query=...` pour trouver des exécutions dans un espace de noms du Server. Cette référence décrit le Server natif publié sélectionné dans le [manifeste de compatibilité](../compatibility.md#last-qualified-reproducible-tuple), actuellement `%%artifact.serverVersion%%`. La liste lit les données de visibilité stockées. Elle ne lance pas le gestionnaire de requête de lecture nommé du workflow.
 

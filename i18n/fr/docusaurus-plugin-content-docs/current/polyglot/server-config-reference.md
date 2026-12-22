@@ -159,7 +159,7 @@ Ces paramètres limitent les requêtes et la croissance de l’état. Si une app
 | `DW_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` | `30` | Budget de délai des requêtes client de dépôt et de récupération annoncé par Server, en secondes. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` |
 | `DW_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` | `3600` | Secondes pendant lesquelles un payload externe déposé peut rester non réclamé avant l’expiration de sa référence opaque. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` |
 | `DW_MAX_MEMO_BYTES` | `262144` | Nombre maximal d’octets sérialisés d’un memo de planification. `DW_V2_LIMIT_MEMO_SIZE_BYTES` borne le memo d’un run de workflow. | `WORKFLOW_MAX_MEMO_BYTES` |
-| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | Nombre maximal d’attributs de recherche d’un workflow. | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
+| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | Nombre maximal d’attributs de recherche personnalisés enregistrés dans un namespace. | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
 | `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | `128` | Longueur maximale en octets d’une clé d’attribut de recherche. | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` |
 | `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` | `2048` | Taille maximale en octets d’une valeur chaîne d’attribut de recherche. | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` |
 | `DW_MAX_PENDING_ACTIVITIES` | `2000` | Annoncé sous `limits.max_pending_activities` dans la découverte du cluster. `DW_V2_LIMIT_PENDING_ACTIVITIES` est le plafond que le Server applique. | `WORKFLOW_MAX_PENDING_ACTIVITIES` |
@@ -211,8 +211,7 @@ Les erreurs de validation utilisent l’enveloppe d’erreur standard du plan de
 
 ### Noms et identifiants des commandes des workers natifs {#native-worker-command-name-limits}
 
-Le tableau indique les limites de stockage en caractères. Les contrôles
-d’octets du runtime décrits ci-dessous s’appliquent aussi. La ligne de l’ID du
+Le tableau indique les limites en caractères. La ligne de l’ID du
 workflow concerne la limite distincte de l’API de démarrage ; les champs des
 appels enfants ont des limites plus strictes que les autres commandes.
 
@@ -227,41 +226,28 @@ appels enfants ont des limites plus strictes que les autres commandes.
 | `workflow_type` | 255 | `continue_as_new` |
 | `workflow_type` / `queue` | 191 | `start_child_workflow` |
 
-Les runtimes natifs 3.8.0 et 3.9.1 conservent aussi des contrôles d’octets UTF-8. `activity_type`, `open_signal_wait.signal_name`, une
-`schedule_activity.queue` explicite et `continue_as_new.workflow_type` / `queue`
-ont un plafond d’analyse de 255 octets (`422 invalid_request`). Les champs
-`workflow_type` et `queue` d’un enfant ont un contrôle supplémentaire de
-191 octets pouvant renvoyer `422 unsupported_child_options`. Par exemple, un
-type d’activité contenant 128 copies de `é` occupe 256 octets et est refusé
-malgré ses 128 caractères. Les nouveaux contrôles de caractères ne suppriment pas ces contrôles d’octets.
+Un nom qui contient trop de caractères est refusé avec `422 validation_failed` et
+le champ concerné, par exemple `commands.0.activity_type`, avant toute écriture.
 
-Le Server natif 3.9.1 inclut la [correction publiée](https://github.com/durable-workflow/server/releases/tag/3.9.1#other-changes) : des refus `422 validation_failed` propres aux champs, comme `commands.0.activity_type`, avant les écritures. Le runtime natif 3.8.0 ne validait pas systématiquement ces limites de caractères ; SQLite pouvait stocker silencieusement des noms trop longs, tandis que d’autres backends renvoyaient des erreurs de base de données. Avant la mise à niveau, vérifiez les types d’activité et les attentes de signal dont les noms dépassent 191 caractères : les nouvelles commandes avec ces noms sont désormais refusées. L’examen des autres identifiants reste suivi dans [Server #607](https://github.com/durable-workflow/server/issues/607). Le plafond HTTP de 256 octets pour les noms d’opérations ci-dessus est distinct.
+Les lettres comme `é` occupent plus d’un octet, et il existe aussi des limites en
+octets : 255 pour `activity_type`, `open_signal_wait.signal_name`,
+`schedule_activity.queue` ainsi que `workflow_type` et `queue` de
+`continue_as_new` (`422 invalid_request`), et 191 pour `workflow_type` et `queue`
+d’un workflow enfant (`422 unsupported_child_options`).
 
 ### Taille d’un achèvement de tâche de workflow {#workflow-task-completion-size}
 
-Sur Server natif 3.6.0 et ultérieur, une requête qui achève une tâche de workflow avec des commandes (`POST /api/worker/workflow-tasks/{id}/complete` et `POST /api/worker/activity-tasks/{id}/continuation/complete`) peut atteindre 16 fois `max_payload_bytes` : 32 MiB avec la valeur par défaut de 2 MiB. Elle suit `DW_MAX_PAYLOAD_BYTES` et n’a pas de réglage propre. Les arguments de chaque commande respectent toujours la limite par payload à l’intérieur de l’achèvement. Les versions antérieures limitent un achèvement à une limite de payload, comme toute autre requête.
+Une requête qui achève une tâche de workflow avec des commandes (`POST /api/worker/workflow-tasks/{id}/complete` et `POST /api/worker/activity-tasks/{id}/continuation/complete`) peut atteindre 16 fois `DW_MAX_PAYLOAD_BYTES` : 32 MiB avec la valeur par défaut de 2 MiB. Elle n’a pas de réglage propre. Les arguments de chaque commande respectent toujours la limite par payload à l’intérieur de l’achèvement.
 
-Le runtime natif 3.9.1 publie le budget réel dans `limits.max_workflow_task_completion_bytes` via cluster info. Il mesure le corps JSON encodé complet, avec les enveloppes, métadonnées et commandes, pour les deux routes de finalisation. Utilisez cette valeur au lieu de déduire un multiplicateur de la version ou d’additionner les arguments décodés. Les limites par valeur et des routes ordinaires restent inchangées. Ce champ n’accorde aucune autorisation supplémentaire de téléversement de payloads externes ou de placement de références.
+Les informations du cluster indiquent ce budget dans `limits.max_workflow_task_completion_bytes`. Il compte tout le corps encodé de la requête, y compris les enveloppes et les métadonnées. Utilisez cette valeur au lieu de la calculer.
 
-Le planificateur de finalisations de Rust SDK 4.16 respecte un plafond positif publié même inférieur à la limite ordinaire. L’absence du champ conserve le repli conservateur ; une valeur explicite mal formée, nulle, zéro, négative ou non entière refuse la planification avant le téléversement. Les routes ordinaires ignorent ce champ de finalisation inutilisé.
-
-Un achèvement plus grand est refusé avec `413 payload_too_large` et `limit_kind: workflow_task_completion_bytes` avant tout enregistrement. Rejouer la tâche produit les mêmes commandes : renvoyer l’achèvement obtient donc le même refus. Lorsque PHP SDK 3.17.0 ou ultérieur reçoit ce refus typé, il ne renvoie pas cet achèvement : le worker fait échouer l’exécution une seule fois avec une commande `fail_workflow` dont le message commence par `Structural limit exceeded: workflow_task_completion_bytes:` et indique les deux tailles, et le Server enregistre l’échec avec `failure_category = structural_limit`.
-
-Python SDK 2.17 et Rust SDK 4.15 gèrent le refus typé. Sur Server 3.8.0, un contrôle Python publié rencontrait `httpx.ReadError` avant HTTP 413 et laissait le workflow en attente. Le runtime natif 3.9.1 corrige cette réponse par une lecture puis un abandon bornés du reste de la requête : au plus 64 MiB pendant deux secondes avant de renvoyer le refus original et fermer la connexion. Au-delà de l’une de ces bornes, des erreurs de transport restent possibles.
-
-Le SDK Python 2.17.1 publié avec le Server natif 3.9.1 qualifié (linux/amd64, SQLite) réussit désormais les [contrôles sur le Worker réellement installé](https://github.com/durable-workflow/.github/issues/228#issuecomment-6853834512) : fan-out de 300 × 10 KB dans la limite, un seul 413 typé et un seul échec structurel sans activité partielle pour une finalisation trop grande, puis une tâche réussie sur le même Worker. Cela qualifie ce couple exact Python/Server.
-
-Les [contrôles du PHP SDK 3.18.1 publié / Server natif 3.9.1](https://github.com/durable-workflow/.github/issues/228#issuecomment-6855610551) (PHP 8.3.36, linux/amd64, SQLite) réussissent aussi 300 × 10 KB sans stockage externe, un seul 413 typé et un échec structurel sans activité partielle pour une finalisation de 60 × 450 KB, puis un nouveau travail sur le même Worker. Cela qualifie ce couple exact PHP/Server ; Rust 4.16 est qualifié ci-dessous. La clôture interproduits du #228 partagé et l’acceptation des clés du #216 partagé restent distinctes.
+Un achèvement plus grand est refusé avec `413 payload_too_large` et `limit_kind: workflow_task_completion_bytes` avant tout enregistrement. Rejouer la tâche produit les mêmes commandes : renvoyer l’achèvement obtient donc le même refus. Les workers PHP, Python et Rust ne le renvoient pas : ils font échouer l’exécution une seule fois avec un message qui commence par `Structural limit exceeded: workflow_task_completion_bytes:` et indique les deux tailles, et le Server enregistre l’échec avec `failure_category = structural_limit`.
 
 Pour garder un achèvement sous la limite :
 
 - Découpez un fan-out important en lots plus petits répartis sur plusieurs tâches de workflow.
 - Déplacez du travail dans des workflows enfants, ou utilisez continue-as-new.
 - N’utilisez le stockage externe que pour les emplacements de payloads pris en charge. Les arguments des commandes de continuation d’activité restent inline ; une autorisation de téléversement d’activité/résultat ne permet pas d’y placer des références.
-
-#### Planification des commandes Rust {#rust-completion-planning}
-
-Rust SDK 4.16 utilise le budget de finalisation positif et explicite annoncé par le producteur. Les [contrôles publiés 4.16/native 3.9.1](https://github.com/durable-workflow/sdk-rust/pull/258#issuecomment-6854288671) (linux/amd64, SQLite) réussissent un fan-out inline de 300 × 10 KB sans stockage externe, un lot trop grand de 60 × 450 KB échouant structurellement sans activité partielle, puis une tâche réussie sur le même Worker. Sans le champ explicite, les anciens producteurs gardent le plafond ordinaire conservateur. Le budget supérieur n’accorde aucun droit supplémentaire de téléversement ou placement de références ; les arguments des commandes de continuation d’activité restent inline. Ces contrôles ne qualifient ni les reprises avec clé du #216 partagé ni le nettoyage natif après timeout.
 
 ## Audit au démarrage {#startup-audit}
 

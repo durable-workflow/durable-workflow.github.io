@@ -35,8 +35,9 @@ workflow history and current run state.
 Worker and client setup also remains separate from the operator surface. Use
 the [Go SDK API reference](https://pkg.go.dev/go.durable-workflow.com/sdk),
 the generated [PHP SDK API reference](https://php.durable-workflow.com/api/),
-[Python SDK API reference](https://python.durable-workflow.com/), or
-[Rust SDK API reference](https://rust.durable-workflow.com/) alongside the
+[Python SDK API reference](https://python.durable-workflow.com/),
+[Rust SDK API reference](https://rust.durable-workflow.com/), or
+[TypeScript SDK API reference](https://typescript.durable-workflow.com/) alongside the
 language guides when connecting application clients and workers to the runtime
 that owns the namespace.
 

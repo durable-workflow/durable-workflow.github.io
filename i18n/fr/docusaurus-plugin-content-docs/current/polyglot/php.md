@@ -1,6 +1,7 @@
 ---
 sidebar_position: 9
 title: SDK PHP
+description: Connectez des applications PHP indépendantes du framework et des workers distants à un Server auto-hébergé.
 tags:
   - php
   - sdk
