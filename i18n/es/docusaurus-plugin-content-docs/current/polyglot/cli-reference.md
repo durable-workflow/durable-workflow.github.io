@@ -493,7 +493,7 @@ continúe. Para usar pasos nuevos, espera a que terminen las ejecuciones abierta
 o usa otro tipo de workflow. Un script generado con `dw` 2.39.0 no lo comprueba:
 genéralo de nuevo con `--force`.
 
-**Reintentos.** El workflow decide cuántas veces se intenta una actividad, no el worker. Sin una `retry_policy`, una actividad tiene un solo intento, así que falla si se mata su worker. El paso generado permite tres intentos y tiene un timeout de heartbeat de 10 segundos, para que se note pronto que se mató un worker. Quita la `retry_policy` del paso si el trabajo no debe hacerse dos veces, como un pago. Mientras se ejecuta el `handle()` de un worker de actividades, el worker renueva su lease de la actividad. Con Ctrl+C o SIGTERM, primero termina la actividad e informa del resultado.
+**Reintentos.** El workflow decide cuántas veces se intenta una actividad, no el worker. Sin una `retry_policy`, una actividad tiene un solo intento, así que falla si se mata su worker. El paso generado permite tres intentos y tiene un timeout de heartbeat de 10 segundos, para que se note pronto que se mató un worker. Quita la `retry_policy` del paso si el trabajo no debe hacerse dos veces, como un pago. Mientras se ejecuta el `handle()` de un worker de actividad, el worker renueva su lease de la actividad. Con Ctrl+C o SIGTERM, primero termina la actividad e informa del resultado.
 
 **Tipos de valores.** Los valores conservan su tipo, y los mapas, el orden de sus miembros. Python usa `int`, `float`, `str` y `bytes`. En bash, y en las líneas de comandos de ambos clientes:
 
