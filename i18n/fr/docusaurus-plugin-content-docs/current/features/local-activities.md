@@ -161,6 +161,10 @@ construit avec `enableCooperativeCancellation: true` et
 `enablePreparedLocalActivities: true` utilise le chemin préparé, qui autorise
 aussi une `cancellation_policy`.
 
+N'utilisez pas d'activités locales et de portées d'annulation dans le même workflow PHP.
+L'exécution reste bloquée, et l'activité locale peut s'exécuter plusieurs fois. Utilisez plutôt une
+activité normale.
+
 </TabItem>
 <TabItem value="python" label="Python">
 

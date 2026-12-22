@@ -141,6 +141,8 @@ final class CheckAddressWorkflow
 `enableCooperativeCancellation: true` と `enablePreparedLocalActivities: true` を指定して構築した
 Worker は準備済みパスを使い、このパスでは `cancellation_policy` も指定できます。
 
+同じ PHP ワークフローでローカルアクティビティとキャンセルスコープを併用しないでください。実行が止まったままになり、ローカルアクティビティが何度も実行されることがあります。代わりに通常のアクティビティを使ってください。
+
 </TabItem>
 <TabItem value="python" label="Python">
 

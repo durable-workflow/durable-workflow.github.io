@@ -176,6 +176,22 @@ einschließlich einer Abbruchanforderung, und löst ihn dann erneut aus. Rufen
 Sie `$saga->compensate($failure)` selbst auf, wenn Sie den Fehlschlag in Ihrem
 eigenen `try`-Block abfangen.
 
+Verwenden Sie das PHP-SDK 3.65.1 oder neuer. In 3.38.0 bis 3.65.0 konnte eine Saga ihre
+Kompensation ausführen, obwohl nichts fehlgeschlagen war, wenn nach einer Aktivität eine
+lokale Aktivität oder ein Abbruchbereich kam. In den
+[Release Notes zu 3.65.1](https://github.com/durable-workflow/sdk-php/releases/tag/3.65.1)
+steht, wie Sie betroffene Läufe finden und was Sie prüfen sollten.
+
+Geben Sie allen Workern einer Task-Queue dieselben Einstellungen und schalten Sie
+`enableCooperativeCancellation` überall ein, bevor Sie einen Workflow mit
+Abbruchbereichen ausliefern. Ein Worker ohne diese Einstellung lehnt den Abbruchbereich ab, und die
+Saga führt dann ihre Kompensation aus.
+
+Mit dieser Einstellung bricht ein Worker seine laufende Aktivität sofort ab, wenn er gestoppt
+wird, zum Beispiel bei jedem Deployment. Der Versuch gilt als fehlgeschlagen. Geben Sie
+Aktivitäten eine Wiederholungsrichtlinie, sorgen Sie dafür, dass sie gefahrlos wiederholt werden
+können, und stoppen Sie Worker möglichst dann, wenn sie nichts zu tun haben.
+
 </TabItem>
 <TabItem value="python" label="Python">
 

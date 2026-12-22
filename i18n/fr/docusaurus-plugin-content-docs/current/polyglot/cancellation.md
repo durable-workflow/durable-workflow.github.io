@@ -215,6 +215,11 @@ deux processus worker. Un processus worker PHP traite une seule tâche à la
 fois : s'il est seul, il ne peut pas commencer le nettoyage avant la fin de
 l'activité.
 
+Avec ce réglage, un worker que l'on arrête interrompt aussitôt l'activité en cours, par exemple à
+chaque déploiement. La tentative compte comme un échec. Donnez aux activités une politique de
+relance, faites en sorte qu'elles puissent être répétées sans risque et, si possible,
+arrêtez les workers lorsqu'ils sont inactifs.
+
 N'utilisez pas d'activités locales et de portées d'annulation dans le même workflow PHP.
 L'exécution reste bloquée, et l'activité locale peut s'exécuter plusieurs fois. Utilisez plutôt une
 activité normale.
