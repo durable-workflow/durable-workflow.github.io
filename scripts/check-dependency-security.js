@@ -19,7 +19,7 @@ const EXPECTED_IMAGE_SIZE_PARENT = "node_modules/@docusaurus/mdx-loader";
 const EXPECTED_DEEPMERGE_VERSION = "4.3.1";
 const EXPECTED_DEEPMERGE_PARENT = "node_modules/@svgr/plugin-svgo";
 const EXPECTED_ADVISORIES = [
-  "GHSA-5p2g-fcmc-qvqq", "GHSA-gcqx-w48m-w2h4", "GHSA-w3rx-r6r6-pgpr",
+  "GHSA-42h4-gpjh-8xhf", "GHSA-5p2g-fcmc-qvqq", "GHSA-gcqx-w48m-w2h4", "GHSA-w3rx-r6r6-pgpr",
 ];
 const VULNERABLE_IMAGE_EXTENSIONS = new Set([
   ".avif",
@@ -178,6 +178,17 @@ function checkDependencyGraph(lockfile = lockfileManifest) {
     [EXPECTED_DEEPMERGE_PARENT],
     "the deepmerge disposition requires review when its consumers change",
   );
+  const domutils = securityPolicy.advisory_dispositions.find(({dependency}) => dependency === "domutils");
+  assert.deepEqual(
+    lockedEntries("domutils", lockfile).map(({entry}) => entry.version).sort(),
+    domutils.locked_versions,
+    "the domutils disposition requires review when its versions or copy count change",
+  );
+  assert.deepEqual(
+    dependencyParents("domutils", lockfile),
+    domutils.dependency_parents,
+    "the domutils disposition requires review when its consumers change",
+  );
 }
 
 function checkRecordedDispositions(policy = securityPolicy) {
@@ -215,6 +226,11 @@ function checkRecordedDispositions(policy = securityPolicy) {
   assert.equal(deepmerge.published_site_node_runtime, false);
   assert.ok(deepmerge.justification.length > 0);
   assert.ok(deepmerge.review_when.length > 0);
+  const domutils = dispositions.find(({dependency}) => dependency === "domutils");
+  assert.equal(domutils.disposition, "accepted_trusted_build_input");
+  assert.equal(domutils.published_site_node_runtime, false);
+  assert.ok(domutils.justification.length > 0);
+  assert.ok(domutils.review_when.length > 0);
 }
 
 function checkReviewedDeepmergeSource(source) {

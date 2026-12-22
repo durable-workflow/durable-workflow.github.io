@@ -68,6 +68,36 @@
         "SVG compilation accepts untrusted SVGO configuration",
         "the published site adds request-time Node processing"
       ]
+    },
+    {
+      "advisory": "GHSA-42h4-gpjh-8xhf",
+      "dependency": "domutils",
+      "reviewed_on": "2026-12-22",
+      "affected_versions": ">=1.3.0 <=4.0.2",
+      "locked_versions": ["2.8.0", "3.2.2"],
+      "disposition": "accepted_trusted_build_input",
+      "dependency_parents": [
+        "node_modules/@easyops-cn/docusaurus-search-local/node_modules/cheerio",
+        "node_modules/@easyops-cn/docusaurus-search-local/node_modules/htmlparser2",
+        "node_modules/cheerio",
+        "node_modules/cheerio-select",
+        "node_modules/css-select",
+        "node_modules/htmlparser2",
+        "node_modules/renderkid/node_modules/css-select",
+        "node_modules/renderkid/node_modules/htmlparser2"
+      ],
+      "input_sources": [
+        "repository_documentation",
+        "repository_page_templates"
+      ],
+      "published_site_node_runtime": false,
+      "justification": "The advisory is about CPU time on deeply nested or wide HTML. Only the static build and its checks run domutils, on HTML that this repository's own pages produce. No visitor can supply HTML, and the published site runs no Node process. The fixed 4.1.0 doesn't work with any published cheerio release: with 4.1.2, css-select fails with 'adapter.isTag is not a function'. The affected versions are not fixed and the audit is not clean.",
+      "review_when": [
+        "a cheerio and css-select release accepts domutils 4.1.0 or later",
+        "the locked domutils versions or their consumers change",
+        "the build reads HTML from outside this repository",
+        "the published site adds request-time Node processing"
+      ]
     }
   ]
 }

@@ -205,6 +205,14 @@ for (const [description, lockedPath, field] of [
     assert.throws(() => checkDependencyGraph(fixture), /deepmerge disposition requires review/);
   });
 }
+test("a changed domutils version or consumer requires renewed review", () => {
+  const version = structuredClone(lockfile);
+  version.packages["node_modules/domutils"].version = "3.2.3";
+  assert.throws(() => checkDependencyGraph(version), /domutils disposition requires review/);
+  const consumer = structuredClone(lockfile);
+  consumer.packages["node_modules/review-fixture"] = {dependencies: {domutils: "^3.2.2"}};
+  assert.throws(() => checkDependencyGraph(consumer), /domutils disposition requires review/);
+});
 test("the unpatched disposition cannot disappear silently", () => {
   const fixture = structuredClone(policy);
   fixture.advisory_dispositions = fixture.advisory_dispositions.filter(
