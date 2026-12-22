@@ -196,7 +196,7 @@ Sticky execution не має окремих змінних середовища 
 | `DW_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` | `30` | Оголошений Server budget timeout запитів завантаження та отримання для клієнтів у секундах. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` |
 | `DW_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` | `3600` | Секунди, протягом яких завантажений зовнішній payload може залишатися незатребуваним до спливу його непрозорого посилання. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` |
 | `DW_MAX_MEMO_BYTES` | `262144` | Максимальна кількість серіалізованих bytes memo schedule. Memo run workflow обмежує `DW_V2_LIMIT_MEMO_SIZE_BYTES`. | `WORKFLOW_MAX_MEMO_BYTES` |
-| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | Максимальна кількість search attributes одного workflow. | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
+| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | Максимальна кількість власних search attributes, зареєстрованих в одному namespace. | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
 | `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | `128` | Максимальна довжина ключа search attribute у bytes. | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` |
 | `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` | `2048` | Максимальний розмір одного рядкового значення search attribute у bytes. | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` |
 | `DW_MAX_PENDING_ACTIVITIES` | `2000` | Cluster discovery повертає це значення як `limits.max_pending_activities`. Обмеження, яке застосовує Server, задає `DW_V2_LIMIT_PENDING_ACTIVITIES`. | `WORKFLOW_MAX_PENDING_ACTIVITIES` |
@@ -258,9 +258,9 @@ HTTP-запиту до того, як завдання workflow, signal, update 
 
 ### Імена та ID команд нативних воркерів {#native-worker-command-name-limits}
 
-Таблиця показує межі зберігання в символах. Описані нижче перевірки байтів у
-runtime також діють. Рядок ID workflow стосується окремого обмеження API запуску;
-поля викликів дочірніх workflow мають суворіші межі, ніж інші команди.
+Таблиця показує межі в символах. Рядок ID workflow стосується окремого обмеження
+API запуску; поля викликів дочірніх workflow мають суворіші межі, ніж інші
+команди.
 
 | Поле | Максимум символів | Область застосування |
 |---|---|---|
@@ -273,16 +273,13 @@ runtime також діють. Рядок ID workflow стосується ок�
 | `workflow_type` | 255 | `continue_as_new` |
 | `workflow_type` / `queue` | 191 | `start_child_workflow` |
 
-Нативні runtime 3.8.0 та 3.9.1 також зберігають перевірки байтів UTF-8.
-`activity_type`, `open_signal_wait.signal_name`, явно задана
-`schedule_activity.queue` та `continue_as_new.workflow_type` / `queue`
-мають межу парсера у 255 байтів (`422 invalid_request`). Поля `workflow_type`
-і `queue` дочірнього workflow додатково мають перевірку 191 байта, що може
-повернути `422 unsupported_child_options`. Наприклад, тип активності зі
-128 повторень `é` займає 256 байтів і відхиляється, хоча має лише 128 символів.
-Нові перевірки символів не скасовують цих перевірок байтів.
+Якщо в імені забагато символів, Server повертає `422 validation_failed` із назвою поля, наприклад `commands.0.activity_type`, ще до запису.
 
-Для задовгих імен Server повертає `422 validation_failed` із назвою поля, наприклад `commands.0.activity_type`, ще до запису. Зазначена вище HTTP-межа імен операцій у 256 байтів є окремою.
+Літери на кшталт `é` займають більше ніж один байт, а для байтів теж є межі: 255
+для `activity_type`, `open_signal_wait.signal_name`, `schedule_activity.queue`, а
+також `workflow_type` і `queue` у `continue_as_new` (`422 invalid_request`) та 191
+для `workflow_type` і `queue` дочірнього workflow
+(`422 unsupported_child_options`).
 
 ### Розмір завершення завдання workflow {#workflow-task-completion-size}
 

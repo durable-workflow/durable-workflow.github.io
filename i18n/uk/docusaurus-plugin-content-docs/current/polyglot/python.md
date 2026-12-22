@@ -17,9 +17,38 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # Python SDK {#python-sdk}
 
-Він дозволяє процесам Python запускати, спостерігати, надсилати signal і
-скасовувати workflow через control-plane API та реєструватися як worker
-для виконання завдань workflow й activity.
+Уперше працюєте з Durable Workflow? Спершу пройдіть
+[швидкий старт](/docs/quickstart/#choose-one-language). За кілька хвилин ви
+запустите Server і повну програму на Python. Далі
+[ваш другий workflow](/docs/second-workflow/) додає повторні спроби, signal,
+перезапуск worker і зміну коду.
+
+Python SDK — легкий асинхронний клієнт для самостійно розгорнутого Durable
+Workflow Server. Він дозволяє процесам Python запускати workflow, спостерігати за
+ними, надсилати їм signal і скасовувати їх через control-plane API, а також
+реєструватися як worker для виконання завдань workflow й activity.
+
+## Встановлення {#installation}
+
+SDK потребує Python 3.10 або новішого.
+
+Ці команди встановлюють <PythonPackageReleaseLink authority="qualified">версію, з
+якою перевірено документацію</PythonPackageReleaseLink>:
+
+<!-- docs-example id="python.sdk.install" -->
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install %%artifact.pythonPackagePin%%
+```
+
+Перші два рядки створюють віртуальне середовище. Без нього `pip` відмовляється
+встановлювати пакети в сучасних Debian і Ubuntu. Там спершу може знадобитися
+`sudo apt install python3-venv`.
+
+SDK залежить від [httpx](https://www.python-httpx.org/) для HTTP та пакета
+`fastavro` для кодування Apache Avro єдиного публічного кодека payload v2.
+Підтримка метрик Prometheus необов'язкова.
 
 ## Спробуйте Sample App {#try-the-sample-app}
 
@@ -37,166 +66,26 @@ scripts/dev python-django
 README застосунку перелічує файли, з яких варто почати читання, а
 `scripts/dev test python-django` запускає на ньому спільний сценарій схвалення замовлення.
 
-Встановлення пакета, quickstart, довідник API й приклад репозиторію нижче
-залишаються прямими шляхами для користувачів без Sample App.
+Більший приклад: [`examples/order_processing`](https://github.com/durable-workflow/sdk-python/tree/main/examples/order_processing)
+у репозиторії SDK. Стек Docker Compose запускає worker Python і виконує
+workflow замовлення наскрізно.
+
+## SDK та інші мови {#other-languages}
 
 SDK використовує ту саму надійну модель, що й пакет PHP: спільні ID
 екземплярів і виконань, події історії, черги й ключі типів.
 Worker Python може виконувати activity для workflow PHP і навпаки.
 
-Порівняння PHP SDK, Python SDK, Rust SDK і `dw` наведено в
-[можливостях клієнтів і worker](/docs/polyglot/cli-python-parity/).
+Що вміють кожен SDK і CLI, показує
+[каталог можливостей](/docs/capabilities/).
 
 Сигнатури конструкторів, типи результатів, класи винятків і назви метрик є
 в згенерованому [довіднику API Python SDK](https://python.durable-workflow.com/).
 
-Python SDK 2.5.0 додає необов'язковий обмежений кеш історії для sticky execution.
-Використовуйте Server 2.5.10 або новіший і вмикайте кеш для кожного worker.
+Worker може тримати нещодавні історії в пам’яті, що заощаджує replay. Це sticky
+execution вимкнено, доки ви не ввімкнете його для кожного worker.
 Дивіться [переносну спорідненість workers](/docs/polyglot/portable-worker-affinity) та
 [посібник Python і готовий приклад](https://python.durable-workflow.com/guides/sticky-execution/).
-
-Quickstart нижче використовує локальні значення самостійного Server.
-
-## Вимоги {#requirements}
-
-- Python 3.10 чи новіший
-- Docker для локального Server цього quickstart або наявний
-  [самостійний Server](/docs/polyglot/server)
-
-## Встановлення {#installation}
-
-Встановіть <PythonPackageReleaseLink authority="qualified">стабільний реліз
-Python SDK</PythonPackageReleaseLink>. Точна вимога генерується з того
-самого кортежу, що й quickstart Server. Файл lock чи constraints
-може зберегти її для відтворюваності.
-
-<!-- docs-example id="python.sdk.install" -->
-```bash
-pip install %%artifact.pythonPackagePin%%
-```
-
-SDK залежить від [httpx](https://www.python-httpx.org/) для HTTP та пакета
-`fastavro` для кодування Apache Avro єдиного публічного кодека payload v2.
-Підтримка метрик Prometheus необов'язкова.
-
-## Оновлення worker {#upgrading-workers}
-
-Python SDK 2.14.1 виправляє відбитки `wait_condition()`, які змінювалися між
-версіями Python або після перезапуску worker. Оновлюйте разом усі worker, що
-використовують одну чергу завдань. Щойно запуск запише відбиток очікування v2,
-усі worker, які можуть виконувати його replay, мають залишатися на 2.14.1 або
-новішій версії. Не повертайте worker цієї черги до версії SDK нижче 2.14.1.
-
-Застарілі відбитки v1, які більше не збігаються, приймаються як такі, що
-неможливо перевірити, тому цей механізм сумісності не виявляє змін предиката.
-Лямбда-вирази `wait_condition()` з виразами включення `list`, `dict` або `set`,
-розміщені на одному рядку, мають спільний об'єднаний відбиток. У нових
-визначеннях workflow розміщуйте такі предикати на окремих рядках, щоб можна
-було виявити перемикання між ними. Див.
-[примітки щодо сумісності для тегу 2.14.1](https://github.com/durable-workflow/sdk-python/blob/2.14.1/CHANGELOG.md#2141---2026-11-04).
-
-Python SDK 2.15 і 2.16 додають:
-
-- **Sticky-суфікси історії (2.16).** Workers зі sticky-кешем (`sticky_cache_capacity > 0`) оголошують `sticky_history_suffix`. На Server 3.5.0 або новішому sticky-влучання отримує лише історію після закешованої послідовності. Суфікс, що не продовжує закешовану історію точно, відкидається, і завантажується повна історія.
-- **Типізовані значення workflow (2.15).** `@workflow.defn(..., typed=True)` декодує аргументи `run` і handlers за їхніми анотаціями, а `result_type=` декодує результати дочірніх workflows і клієнта. Нетипізовані workflows, як і раніше, отримують прості значення, тож поточні історії відтворюються без змін.
-- **Ліниві сторінки (2.15).** `Client.iter_workflows`, `Client.iter_history` і `WorkflowHandle.iter_history` переходять за токенами сторінок, тримаючи лише одну сторінку.
-  Див. [сторінки списку workflow та історії](#workflow-list-and-history-pages) щодо обходу, відновлення та обробки помилок.
-- **Активності запуску (2.15).** `Client.get_run_activities` і `WorkflowHandle.get_activities` повертають типізовані метадані активностей і спроб, а `ActivityInfo.activity_execution_id` надає логічну ідентичність активності.
-- **Backoff локальних активностей (2.15.1).** Повторні спроби після кінця списку backoff повторюють останній запис замість негайної повторної спроби.
-
-Повний перелік див. у [журналі змін 2.16.0](https://github.com/durable-workflow/sdk-python/blob/2.16.0/CHANGELOG.md).
-
-Python SDK 2.17 додає `Client.update_outcome` і
-`Client.update_outcome_receipt`, щоб читати прийнятий update пізніше без
-повторного надсилання. Ці методи потребують `capabilities.update_outcome_reads`
-(native Server 3.6.0 або новіший). `update_outcome` за замовчуванням чекає
-завершення й піднімає `UpdateStillPending`, якщо update ще не завершився.
-Повернене `None` є завершеним результатом null. `update_outcome_receipt` за
-замовчуванням використовує етап прийняття й зберігає явний `update_status`.
-Приклади для цієї мови наведено в [посібнику Python SDK](https://python.durable-workflow.com/reference/client/#read-an-update-outcome).
-
-Python SDK 2.18 додає:
-
-- **Згенеровані повторні спроби з обмеженням.** `ActivityRetryPolicy.exponential(...)` генерує затримки між повторними спробами activity зі стандартним максимальним інтервалом 60 секунд. Див. [повторні спроби й тайм-аути activity](#activity-retries-and-timeouts).
-- **Відмова через бюджет історії завершує запуск помилкою.** Коли Server відхиляє завершення workflow task через перевищення бюджету транзакції історії, worker один раз завершує запуск помилкою `structural_limit` (`WorkflowTaskHistoryLimitExceeded`), а не залишає його заблокованим для replay.
-
-## Швидкий початок {#quickstart}
-
-Ця повна програма Python визначає workflow з однією activity,
-запускає його на локальному Durable Workflow Server і чекає результату:
-
-<!-- docs-example id="python.quickstart.worker" -->
-```python
-import asyncio
-import uuid
-
-from durable_workflow import Client, Worker, workflow, activity
-
-@activity.defn(name="greet")
-async def greet(name: str) -> dict:
-    return {"greeting": f"Hello, {name}!", "length": len(name)}
-
-@workflow.defn(name="greeter")
-class GreeterWorkflow:
-    def run(self, ctx, *args):
-        result = yield ctx.schedule_activity("greet", list(args))
-        return result
-
-async def main():
-    workflow_id = f"greeting-{uuid.uuid4().hex}"
-
-    async with Client("http://localhost:8080", token="dev-token", namespace="default") as client:
-        handle = await client.start_workflow(
-            workflow_type="greeter",
-            task_queue="default",
-            workflow_id=workflow_id,
-            input=["world"],
-        )
-
-        worker = Worker(
-            client,
-            task_queue="default",
-            workflows=[GreeterWorkflow],
-            activities=[greet],
-        )
-
-        await worker.run_until(workflow_id=workflow_id, timeout=30.0)
-        result = await handle.result(timeout=10.0)
-
-    print(result)  # {"greeting": "Hello, world!", "length": 5}
-
-asyncio.run(main())
-```
-
-### Запуск із локальним Server {#running-against-a-local-server}
-
-Програма вище очікує Server на `http://localhost:8080` з локальним
-`dev-token`. Найшвидший запуск без вихідного коду: опублікований образ Server:
-
-```bash
-export DW_SERVER_IMAGE=%%artifact.serverDockerHubImage%%
-export DW_AUTH_TOKEN=dev-token
-
-docker volume create durable-workflow-python-quickstart
-
-docker rm -f durable-workflow-server >/dev/null 2>&1 || true
-docker run -d --name durable-workflow-server \
-  -p 127.0.0.1:8080:8080 \
-  -v durable-workflow-python-quickstart:/app/database \
-  -e DW_AUTH_TOKEN="$DW_AUTH_TOKEN" \
-  "$DW_SERVER_IMAGE"
-
-until curl -sf http://localhost:8080/api/ready > /dev/null; do sleep 1; done
-```
-
-Нативний Server створює схему SQLite та namespace `default` під час
-першого запуску, тому окремого кроку bootstrap немає. Production розгортання,
-автентифікацію, налаштування бази й TLS описано в
-[посібнику налаштування Server](/docs/polyglot/server).
-
-Більший приклад: [`examples/order_processing`](https://github.com/durable-workflow/sdk-python/tree/main/examples/order_processing)
-у репозиторії SDK. Стек Docker Compose запускає worker Python і виконує
-workflow замовлення наскрізно.
 
 ## Довідник API клієнта {#client-api-reference}
 
@@ -382,7 +271,7 @@ Server приймає лише `driver="local"` і зберігає з `config` 
 | `await client.health()` | `dict[str, Any]` | Викликає endpoint здоров'я для перевірки життя. |
 | `await client.get_cluster_info()` | `dict[str, Any]` | Читає версію Server, протокол, можливості й метадані сумісності. |
 | `await client.list_task_queues()` | `TaskQueueList` | Показує видимі черги namespace. |
-| `await client.describe_task_queue(name)` | `TaskQueueDescription` | Повертає місткість worker, lease, допуск query та бюджет dispatch. |
+| `await client.describe_task_queue(name)` | `TaskQueueDescription` | Повертає слоти worker, поточні lease і query в очікуванні. |
 | `await client.list_task_queue_build_ids(task_queue)` | `TaskQueueBuildIdRollout` | Знімок груп build-id черги, включно з неверсіонованими worker групи `build_id=None`. |
 | `await client.drain_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | Позначає групу build-id як draining без нових завдань. `build_id=None` виконує drain неверсіонованих worker. Ідемпотентний. |
 | `await client.resume_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | Знімає drain для відновлення роботи групи. `build_id=None` відновлює неверсіонованих worker. Ідемпотентний. |
@@ -419,8 +308,6 @@ Server приймає лише `driver="local"` і зберігає з `config` 
 | `await client.get_result(handle, poll_interval=0.5, timeout=30.0)` | декодований результат workflow | `WorkflowFailed`, `WorkflowCancelled`, `WorkflowTerminated`, `TimeoutError` |
 
 `signal_workflow` повертає квитанцію прийняття разом із `request_id`. `query_workflow` і `WorkflowHandle.query` повертають квитанцію запиту; читайте `receipt["result"]` для декодованого значення обробника, навіть коли він успішно повертає `None`. Дивіться [посібник клієнта Python](https://python.durable-workflow.com/reference/client/#read-a-query-result).
-
-Python SDK 2.17.2 виправляє коректні результати Avro-запитів, що містять байти. `result_envelope` залишається авторитетним поданням; пропускається лише необов’язкова проста JSON-проєкція, яку неможливо закодувати. [Перевірки встановленого опублікованого 2.17.2 / нативного Server 3.9.1](https://github.com/durable-workflow/sdk-python/pull/318#issuecomment-6857958320) (linux/amd64, SQLite) підтверджують квитанції запитів із вкладеними байтами та `None`, холодну заміну Worker і читання оновлень від очікування до завершеного null. Форма повернення запитів залишається описаною вище. Цей патч не оголошує можливостей очищення після тайм-ауту чи політик паралелізму. Попередні докази розміру завершення для 2.17.1 зберігають точний обсяг версії та експерименту.
 
 `update_workflow` за замовчуванням використовує `wait_for="accepted"`.
 Підтвердження може містити `update_status="accepted"` і `result=None`. З
@@ -634,6 +521,8 @@ namespace. `run_ids` обмежує список виконань, `instance_id`
 
 Workflow є класами Python з `@workflow.defn`. Метод `run` — це звичайна синхронна функція або синхронний генератор, який передає durable-команди Server через yield. Коли workflow потребує durable-операцій, використовуйте генератор; `async def run` не підтримується.
 
+Кожен виклик `ctx`, який виконує стійку роботу, потребує `yield`, зокрема й `ctx.patched(...)`. Без нього activity ніколи не запуститься, а workflow піде далі без жодної помилки.
+
 ```python
 from durable_workflow import workflow
 
@@ -822,7 +711,7 @@ replay повертає записане значення. Тому цикл, я
 
 ### Сумісність входу та відновлення {#entry-compatibility-and-recovery}
 
-**Підтримка в опублікованих випусках.** SDK Python 2.6.2 запровадив наведений нижче захист входу, а Server 2.9.9 додав маршрутизацію та відновлення. Це мінімальні версії для цих можливостей. Установлюйте поточні стабільні випуски, щоб отримувати виправлення безпеки.
+**Підтримка в опублікованих випусках.** SDK Python 2.6.2 запровадив наведений нижче захист входу. Це мінімальна версія. Установлюйте поточний стабільний випуск, щоб отримувати виправлення безпеки.
 
 До виклику `run(ctx, *start_input)` worker зіставляє записані аргументи із сигнатурою входу. Відсутній обов’язковий аргумент або несумісна кількість аргументів спричиняє `WorkflowEntryArgumentsMismatchError` із причиною `workflow_entry_arguments_mismatch` до виконання тіла. Значення за замовчуванням заповнюють лише пропущені аргументи. Анотації Python не перевіряються: зміна анотації не перевіряє і не перетворює записані дані. `TypeError` у звичайному або генераторному тілі після успішного входу залишається помилкою застосунку.
 
@@ -1424,11 +1313,7 @@ activity inline не мають допущеного ID виконання й н
 що зовнішній сервіс враховує ключ. ID виконання є публічними метаданими,
 а не доказом активного claim чи дозволом на зовнішній ефект. Зберігайте
 облікові дані, fencing поточної спроби та узгодження результатів.
-[Квитанція звичайної повторної спроби з опублікованим пакетом](https://github.com/durable-workflow/.github/issues/211#issuecomment-6869562527)
-пов’язує Python SDK 2.17.2 із нативним Server 3.9.2. Вона доводить сталість
-ідентичності логічного виконання, workflow та запуску і різні ID задачі та
-спроби між спробами 1 і 2. Локальна й сесійна поведінка зберігають окремо
-визначені межі. Спільний контракт ідемпотентності див. у
+Спільний контракт ідемпотентності див. у
 [гарантіях виконання](../constraints/execution-guarantees.md#service-activity-identity).
 
 #### Отримана retry policy та початкова спроба {#activity-retry-metadata}
@@ -1756,7 +1641,7 @@ worker = Worker(
 
 ### Worker sessions {#worker-sessions}
 
-Використовуйте `WorkerSessionOptions`, коли послідовним віддаленим activity потрібен локальний ресурс одного worker. Приклад перевірено з Python SDK **2.9.0** і Server **2.11.0**; див. [вимоги версій для переносимої прив’язки](./portable-worker-affinity.md). Задавайте унікальний `job_id` для кожного запуску workflow, щоб новий запуск не використовував завершений ідентифікатор сесії.
+Використовуйте `WorkerSessionOptions`, коли послідовним віддаленим activity потрібен локальний ресурс одного worker. Див. [вимоги версій для переносимої прив’язки](./portable-worker-affinity.md). Задавайте унікальний `job_id` для кожного запуску workflow, щоб новий запуск не використовував завершений ідентифікатор сесії.
 
 Кеш нижче є тимчасовим. Кожна activity може відновити його з надійно збережених бізнес-вхідних даних, тому новий власник не залежить від пам’яті попереднього процесу:
 
@@ -1828,7 +1713,7 @@ await worker.run()
 
 Після втрати власника або завершення lease параметр `allow_reacquire_after_failure=True` дозволяє іншому придатному worker отримати сесію повторно. Він має відновити локальний ресурс. Уже зафіксовані результати activity відтворюються, але незафіксовані ефекти можуть повторитися: використовуйте надійні ідентифікатори ресурсів та ідемпотентні зовнішні операції. Сесія не переносить пам’ять, файли чи відкриті дескриптори.
 
-Явне закриття та завершення абсолютного TTL є остаточними для цього ідентифікатора сесії. Наступна activity не відкриє його повторно й може залишатися недопущеною, доки runtime не застосує налаштований таймаут. Нативний Server застосовує таймаути activity у власному циклі обслуговування, який увімкнено в опублікованому образі. Для PHP Server 2.x запускайте роль scheduler/maintenance з [рецепта розгортання PHP](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml); лише API-процесу PHP недостатньо для застосування таймаутів. Workflow обробляє остаточну помилку activity через `ActivityFailed` і повертає `resource_unavailable`; тоді застосунок може вибрати нову сесію й відновити ресурс із бізнес-вхідних даних. Приклад не обіцяє негайного винятку закритої сесії чи автоматичного відкриття завершеної сесії.
+Явне закриття та завершення абсолютного TTL є остаточними для цього ідентифікатора сесії. Наступна activity не відкриє його повторно й може залишатися недопущеною, доки не спрацює її налаштований таймаут. Server сам застосовує таймаути activity. Workflow обробляє остаточну помилку activity через `ActivityFailed` і повертає `resource_unavailable`; тоді застосунок може вибрати нову сесію й відновити ресурс із бізнес-вхідних даних. Приклад не обіцяє негайного винятку закритої сесії чи автоматичного відкриття завершеної сесії.
 
 Для явного життєвого циклу власника використовуйте `worker.worker_session(options)` та методи `create()`, `renew()` і `close(reason)`. Коректне завершення worker закриває утримувані ним сесії. Див. [спільний контракт життєвого циклу](../features/worker-sessions.md#lifecycle).
 
@@ -1947,8 +1832,10 @@ SDK записує:
 | `durable_workflow_worker_poll_duration_seconds` | Гістограма | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_tasks` | Лічильник | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_task_duration_seconds` | Гістограма | `task_kind`, `task_queue`, `outcome` |
+| `durable_workflow_worker_task_schedule_to_start_seconds` | Гістограма | `task_kind`, `task_queue` |
 
-Окремої гістограми `durable_workflow_worker_task_schedule_to_start_seconds` немає у вибраному стабільному пакеті. Її [вихідний hook SDK](https://github.com/durable-workflow/sdk-python/pull/264) злитий, але не випущений. Публікація Server і перевірка встановленого пакета та експорту очікуються в [#188](https://github.com/durable-workflow/sdk-python/issues/188). Шість метрик вище не дають цього виміру. Поки що використовуйте [сигнали віку черги з посібника оператора](/docs/monitoring/).
+Остання метрика — це час, який завдання чекало, доки його взяв worker. Якщо він
+зростає, потрібно більше worker.
 
 ## Розклади {#schedules-1}
 
@@ -2423,10 +2310,9 @@ for command in outcome.commands:
 
 ### Avro вбудовано {#avro-support-is-built-in}
 
-Зафіксований артефакт SDK 2.0 встановлює `fastavro` як залежність runtime.
-Тому `start_workflow`, `signal_workflow`, `query_workflow`, `update_workflow`,
-кодування результату activity й дії schedule надсилають Avro payload
-оптимізованим production шляхом. Додатковий codec пакет не потрібен.
+SDK встановлює `fastavro`, тому `start_workflow`, `signal_workflow`, `query_workflow`,
+`update_workflow`, кодування результату activity й дії schedule надсилають Avro
+payload оптимізованим production шляхом. Додатковий codec пакет не потрібен.
 
 ### Обмеження декодування {#avro-decode-limits}
 
@@ -2498,7 +2384,8 @@ activity й повертає Avro результат. Інший тег відх
 | --- | --- |
 | Аргументи activity | `@activity.defn(..., typed=True)` декодує позиційні аргументи за анотаціями параметрів. |
 | Результати activity | `ctx.schedule_activity(..., result_type=T)` декодує завершений результат у yield workflow, зокрема в паралельних групах та `ctx.select(...)`. |
-| Значення workflow, дочірніх workflow, client, signal, query, update та validator | Розширені адаптери [SDK #255](https://github.com/durable-workflow/sdk-python/pull/255) злиті, але не випущені. На цих межах зберігайте явне перетворення на нейтральні значення. |
+| Аргументи workflow та обробники signal, query й update | `@workflow.defn(..., typed=True)` декодує аргументи `run` і обробників за їхніми анотаціями. |
+| Результати дочірніх workflow і клієнта | `result_type=T` декодує результат. |
 
 Підтримувані анотації отримання: dataclass, `Enum` (також `IntEnum` і `StrEnum`), `Optional[T]` / `T | None`, `list[T]`, `dict[str, T]`, `str`, `int`, `float`, `bool`, `bytes` та `Any`. Інші анотації, зокрема об'єднання двох типів, відмінних від `None`, спричиняють `TypeError` під час оголошення чи виклику. Декодування залишається явним. `result_type` є локальним: його не надсилають, не порівнюють і не записують в історію. [Опублікований довідник SDK](https://github.com/durable-workflow/sdk-python/blob/2.14.1/docs/sdk-reference.md#typed-activity-values) пояснює типові значення, невідомі поля й `TypedValueError`.
 
@@ -2506,9 +2393,9 @@ activity й повертає Avro результат. Інший тег відх
 
 ## Запуск зі спільним Server {#running-against-a-shared-server}
 
-[Quickstart](#quickstart) вище запускає локальний Server з опублікованим
-образом Docker. У командному середовищі worker Python зазвичай
-підключається до наявного Server (тестового, production чи спільного dev):
+[Швидкий старт](/docs/quickstart/) запускає локальний Server. У командному
+середовищі worker Python зазвичай підключається до наявного Server (тестового,
+production чи спільного dev):
 
 ```python
 from durable_workflow import Client
@@ -2546,8 +2433,6 @@ async with Client.from_env() as client:
 іменовані аргументи передаються конструктору. `durable_workflow.sync.Client.from_env()`
 робить те саме для синхронного клієнта. Пряме створення `Client(...)` не читає
 середовище.
-
-Не заміняйте URL адресою самостійного Server. Див.
 
 ## Сторінки списку workflow та історії {#workflow-list-and-history-pages}
 

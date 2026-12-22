@@ -9,48 +9,22 @@ keywords:
   - моніторинг workflow
   - стійка історія
   - телеметрія runtime
-  - доступні дії waterline
-  - суто діагностичні докази
   - стан відновлення
 ---
 
 # Моніторинг {#monitoring}
 
-[Waterline](#built-in-waterline) — UI та API
-оператора для стану workflow.
-
-Waterline існує у трьох формах:
-
-- **У складі Server.** Server 3.52.1 і новіші обслуговують Waterline на
-  власному порту, якщо задати `DW_WATERLINE_ENABLED=true`. Саме так
-  Waterline запускають із [власним Server](./polyglot/server.md). Див.
-  [У складі Server](#built-in-waterline).
-- **Сервісний образ** `durableworkflow/waterline` читає стан окремого
-  Server через PHP SDK. Його **визнано застарілим** починаючи з Server
-  3.52.1; виправлення безпеки він отримує до 2027-06-30. Перейдіть на UI у
-  складі Server за [посібником із переходу](./waterline-migration.md).
-- **Пакет Composer** працює всередині наявного Laravel-застосунку з вбудованим
-  рушієм і читає стійкий стан цього застосунку в процесі. Пакет 2.x
-  заморожено: він і далі підтримується й отримує виправлення безпеки, але не
-  отримує нових функцій, і для наявних користувачів нічого не прибирають. Щоб
-  перенести застосунок і його run на Server, виконайте кроки зі сторінки
-  [Перенесення застосунку Laravel у сервісний режим](./laravel-adoption.md).
-
-Вбудований пакет і сервісний образ надають той самий UI Waterline та
-сімейства маршрутів оператора `/waterline/api/...`. UI у складі Server
-натомість читає власний API Server. Жодна з форм не об’єднує стан runtime:
-кожне подання обмежене run свого runtime та простору імен. Для операцій
-власного Server його API, CLI та операторські інтерфейси SDK доступні
-незалежно від того, чи ввімкнено Waterline. Використовуйте
-[довідник Server API](./polyglot/server-api-reference.md) для власних
-маршрутів Server і [довідник API оператора Waterline](./waterline-operator-api.md)
-для маршрутів пакета та контрактів відповідей.
+[Waterline](#built-in-waterline) — це вебсторінка Server, яка показує стан
+workflow. Вона входить до складу Server і вмикається параметром
+`DW_WATERLINE_ENABLED=true`. [CLI](./polyglot/cli.mdx) і
+[Server API](./polyglot/server-api-reference.md) показують ті самі факти
+незалежно від того, чи ввімкнено Waterline.
 
 Durable Workflow має дві площини спостереження:
 
 | Площина | Джерело істини | Типові питання |
 | --- | --- | --- |
-| Стійкий стан | База даних workflow та API runtime-власника, проєкції Waterline й експорт історії | Чи почався workflow? Який run поточний? Які signal, update, timer, activity, повторна спроба або помилка зафіксовані? Яка дія оператора зараз безпечна? |
+| Стійкий стан | Server API, Waterline й експорт історії | Чи почався workflow? Який run поточний? Які signal, update, timer, activity, повторна спроба або помилка зафіксовані? Яка дія оператора зараз безпечна? |
 | Телеметрія worker/runtime | Журнали worker черг, реєстратори метрик SDK, endpoint Prometheus/OpenMetrics і трасування застосунку | Чи worker опитують черги? Скільки тривають завдання? Чи налаштований exporter? Чи власні метрики застосунку вийшли з процесу worker? |
 
 Waterline навмисно не замінює метрики worker.
@@ -63,8 +37,9 @@ Waterline навмисно не замінює метрики worker.
 простору імен використовуйте
 [Go SDK API](https://pkg.go.dev/go.durable-workflow.com/sdk), згенеровані
 [PHP SDK API](https://php.durable-workflow.com/api/),
-[Python SDK API](https://python.durable-workflow.com/) або
-[Rust SDK API](https://rust.durable-workflow.com/) разом із мовними
+[Python SDK API](https://python.durable-workflow.com/),
+[Rust SDK API](https://rust.durable-workflow.com/) або
+[TypeScript SDK API](https://typescript.durable-workflow.com/) разом із мовними
 посібниками.
 
 Коли телеметрія worker показує повторні claims, змагання пізніх завершень
@@ -82,7 +57,7 @@ Rust SDK **4.7.0 або новіший** надає змінні recorder мет
 
 Пов’язуйте запити застосунку, завдання workflow та спроби activity між процесами за допомогою необов’язкового трасування OpenTelemetry. Виберіть налаштування для середовища виконання, яке керує вашими запусками.
 
-### Трасування в сервісному режимі {#service-mode-tracing}
+### Налаштування трасування {#set-up-tracing}
 
 Налаштуйте провайдер, семплювання, пропагатори та обмежений експорт перед увімкненням телеметрії SDK. Використовуйте [посібник із трасування Go](./polyglot/go.md#tracing), [посібник PHP](https://php.durable-workflow.com/operate/tracing/), [посібник Python](https://python.durable-workflow.com/telemetry/) або [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) англійською.
 
@@ -124,8 +99,8 @@ signal, timer і дочірні workflow в порядку подій, коже�
 | `timer_scheduled` | Чекає на таймер. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Чекає на сигнал, зміну умови або дочірній workflow. |
 | `activity_running_without_task` | Активність виконується без відкритого завдання. Відновлення чекає, щоб робота не виконалася двічі. |
-| `workflow_replay_blocked` | Завдання workflow не може відтворити записану історію, наприклад після несумісної зміни коду. Запуск лишається відкритим, доки код не виправлено. |
-| `repair_needed` | Запуск не має надійного способу продовжити, наприклад після простроченої оренди, невдалої доставки або відсутнього завдання. Сюди входять і завдання workflow у сервісному режимі, які воркери раз у раз провалюють. |
+| `workflow_replay_blocked` | Завдання workflow не може відтворити записану історію, наприклад після несумісної зміни коду. [Виправте код і відновіть запуск](./features/versioning.md#blocked-run). |
+| `repair_needed` | Запуск не має надійного способу продовжити, наприклад після простроченої оренди, невдалої доставки або відсутнього завдання. Сюди входять і завдання workflow, які раз у раз зазнають збою у worker. |
 | `closed` | Запуск закрито. |
 
 ### Фільтр проблем із завданнями {#task-problem-filter}
@@ -138,7 +113,7 @@ signal, timer і дочірні workflow в порядку подій, коже�
 
 ### Метрики та стан {#stuck-run-metrics}
 
-Вбудовані операторські метрики (`operator_metrics` у статистиці Waterline) рахують відкриті запуски в кожному проблемному стані. Закриті запуски не враховуються.
+`dw system:operator-metrics` рахує відкриті запуски в кожному проблемному стані. Закриті запуски не враховуються.
 
 | Поле | Значення |
 | --- | --- |
@@ -147,10 +122,6 @@ signal, timer і дочірні workflow в порядку подій, коже�
 | `operator_metrics.runs.repair_needed`, `operator_metrics.runs.oldest_repair_needed_at`, `operator_metrics.runs.max_repair_needed_age_ms` | Те саме для `repair_needed`. |
 
 Дорадча перевірка стану `replay_blocked_runs` (категорія `correctness`) повідомляє `warning`, доки будь-який відкритий запуск заблоковано на відтворенні.
-
-Нативний Server повідомляє `replay_blocked` і перевірку `replay_blocked_runs` починаючи з 3.6.0.
-
-Починаючи з Workflow 2.27, `operator_metrics.namespace_scope_refusals` рахує роботу, яку список дозволених просторів імен застосунку відхилив за останні 15 хвилин, за простором імен і шляхом. `job` рахує пропущені завдання в черзі. `repair`, `timeout` і `schedule_tick` рахують кандидатів на відновлення, прострочені дедлайни й розклади до виконання, що понад дві хвилини лишалися в просторі імен поза списком. Рекомендаційна перевірка стану `namespace_scope_refusals` попереджає, поки відмови надходять, і скидається через 15 хвилин після останньої. Лічильники зберігаються в типовому сховищі кешу, тож використовуйте спільне сховище (Redis, базу даних або Memcached), щоб вебпроцес, який віддає стан, бачив лічильники worker-процесів.
 
 ### Збої завдань workflow у Server {#server-workflow-task-failures}
 
@@ -165,7 +136,7 @@ Server повідомляє про невдалі завдання workflow у `
 ### Відновлення {#repair}
 
 - `workflow_replay_blocked`: розгорніть код workflow, який може відтворити записану історію (див. [Версіонування](./features/versioning.md)), а потім відновіть запуск.
-- `repair_needed`: відновіть запуск або дайте це зробити проходу відновлення (`workflow:v2:repair-pass` у вбудованому режимі, `dw system:repair-pass` у Server). Server також приймає `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
+- `repair_needed`: відновіть запуск або дайте це зробити проходу відновлення (`dw system:repair-pass`). Server також приймає `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
 
 Що робить відновлення, описано в [Збоях і відновленні](./failures-and-recovery.md).
 
@@ -242,56 +213,32 @@ DW_WATERLINE_ENABLED=true
 
 ### Позначка середовища {#waterline-environment-banner}
 
-Позначайте вкладки production та інших середовищ банером Waterline. Waterline у складі Server читає `DW_WATERLINE_ENV_NAME` і `DW_WATERLINE_ENV_COLOR`, а колір задають назвою: `blue`, `green`, `orange`, `purple`, `red`, `yellow` або `neutral`. [Посібник із переходу](./waterline-migration.md#environment-badge-colors) перетворює наведені нижче hex-значення на ці назви.
-
-Ці змінні працюють у вбудованому Laravel і окремому сервісному образі:
+Дайте production окремий колір, щоб ніхто не сплутав його з тестовою системою:
 
 ```dotenv
-WATERLINE_ENV_NAME=production
-WATERLINE_ENV_COLOR="#dc3545"
+DW_WATERLINE_ENV_NAME=production
+DW_WATERLINE_ENV_COLOR=red
 ```
 
-`WATERLINE_ENV_COLOR` обирає колір із фіксованої палітри, сумісної з CSP:
-
-| Прийняте значення | Колір банера |
-| --- | --- |
-| `#0d6efd` або `#2563eb` | Синій |
-| `#198754` або `#28a745` | Зелений |
-| `#6f42c1` або `#7746ec` | Фіолетовий |
-| `#dc3545` | Червоний |
-| `#fd7e14` | Помаранчевий |
-| `#ffc107` | Жовтий |
-
-Інші значення дають нейтральний сірий колір, зокрема коректні hex-кольори на кшталт `#ff0000`. Для потрібного кольору використовуйте значення з таблиці.
-
-У вбудованому Laravel визначальними є розв’язані ключі `env_name` та `env_color` у `config/waterline.php`. Опублікована конфігурація може перевизначати значення зі змінних середовища. Після зміни такої конфігурації перебудуйте кеш конфігурації застосунку звичайним шляхом розгортання:
-
-```bash
-php artisan config:cache
-```
-
-Якщо банер відрізняється від `.env`, перевірте розв’язану конфігурацію Waterline. Кешовані значення діють до перебудови. У standalone service mode оновіть середовище розгортання Waterline та створіть контейнер заново або повторно розгорніть його, щоб завантажити нові значення. Це налаштування відображення Waterline; задавайте їх для описаного вище сервісу Waterline.
+Доступні кольори: `blue`, `green`, `orange`, `purple`, `red`, `yellow` і `neutral`.
 
 ## Дії площини керування з Waterline {#control-plane-actions-from-waterline}
 
 Оператори можуть скасувати, припинити, відновити й архівувати workflow
-безпосередньо з деталей. Кожна дія відповідає `POST` для того самого ID
-run і повертає `200` з отриманим станом або `409`, коли дія недопустима
-для поточного стану run.
+безпосередньо з деталей. Якщо дія недопустима для поточного стану run, Server
+відхиляє її з `409`.
 
 Waterline у складі Server надсилає кожну команду до Server від імені сесії,
 у якій виконано вхід. Роль сесії визначає, які команди UI пропонує, а Server
 перевіряє кожен запит.
 
-У сервісному образі Waterline передає підтримувані команди через PHP SDK.
-Для змін потрібні `WATERLINE_ACCESS_MODE=operator` та облікові дані Server,
-авторизовані для команди. За відсутності Waterline оператори завжди можуть
-використовувати Server API або CLI безпосередньо.
+[Waterline і Server API](./waterline-operator-api.md) показує, який маршрут стоїть
+за кожною сторінкою й дією.
 
 ## Пов’язані посібники {#related-guides}
 
-- [Перехід на Waterline у складі Server](./waterline-migration.md)
-  замінює застарілий сервісний образ.
+- [Перехід на Waterline у складі Server](./waterline-migration.md) — для тих, хто
+  досі використовує старий образ Waterline.
 - [Гарантії виконання й ідемпотентність](./constraints/execution-guarantees.md)
   пояснюють контракт replay, повторних спроб, спливання оренди та стійких
   результатів, що визначає докази оператора.
