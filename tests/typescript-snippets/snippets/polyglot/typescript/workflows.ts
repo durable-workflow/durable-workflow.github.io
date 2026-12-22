@@ -10,6 +10,6 @@ export const charge = defineActivity<[orderId: string, amount: number], string>(
 
 export const fulfil = defineWorkflow('orders.fulfil', async (ctx, orderId: string, amount: number) => {
   const receipt = await ctx.activity(charge, orderId, amount);
-  await ctx.sleep(60); // a durable timer, in whole seconds
+  await ctx.sleep(5); // a durable timer, in whole seconds
   return { orderId, receipt };
 });

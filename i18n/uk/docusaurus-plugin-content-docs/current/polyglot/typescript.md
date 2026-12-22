@@ -50,6 +50,14 @@ README застосунку перелічує файли, з яких варт�
 
 ## Встановлення {#install}
 
+У порожньому каталозі спершу створіть проєкт. З `type=module` Node.js читає ваші
+файли як модулі ES:
+
+```bash
+npm init -y
+npm pkg set type=module
+```
+
 Встановіть стабільний випуск:
 
 ```bash
@@ -68,6 +76,27 @@ Crypto), тому працює в кількох середовищах вико
 Проєктам TypeScript потрібен `moduleResolution` зі значенням `nodenext`,
 `node16` або `bundler`, які читають мапу `exports` пакета. Код CommonJS може
 завантажити пакет через `require()`.
+
+Node.js виконує файли TypeScript без `tsconfig.json`. Для редактора та перевірки
+типів через `npx tsc` установіть два пакети й збережіть цей файл:
+
+```bash
+npm install --save-dev typescript @types/node
+```
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "target": "es2023",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  }
+}
+```
 
 Кожна частина SDK має власну точку входу:
 
@@ -109,7 +138,7 @@ export const charge = defineActivity<[orderId: string, amount: number], string>(
 
 export const fulfil = defineWorkflow('orders.fulfil', async (ctx, orderId: string, amount: number) => {
   const receipt = await ctx.activity(charge, orderId, amount);
-  await ctx.sleep(60); // a durable timer, in whole seconds
+  await ctx.sleep(5); // a durable timer, in whole seconds
   return { orderId, receipt };
 });
 ```
@@ -161,6 +190,7 @@ const worker = new Worker({
 });
 
 const shutdown = new AbortController();
+process.once('SIGINT', () => shutdown.abort()); // Ctrl+C
 process.once('SIGTERM', () => shutdown.abort());
 await worker.run({ signal: shutdown.signal });
 ```
@@ -169,9 +199,11 @@ await worker.run({ signal: shutdown.signal });
 версією SDK, необов'язковим `buildId`, wire-іменами та signals, queries і
 updates, які оголошує кожен workflow. Потім опитує чергу, доки сигнал не буде
 перервано. Під час зупинки завершує поточну роботу й скасовує реєстрацію.
-Worker, якому Server відповідає `401`, `403` або
-`unsupported_protocol_version`, зупиняється, бо повторні спроби цього не
-виправлять.
+Worker, якому Server відповідає `unsupported_protocol_version`, зупиняється, бо
+повторні спроби цього не виправлять. Він також зупиняється, якщо під час запуску
+його токен відхилено з `401` або `403`. Якщо це стається пізніше, він записує
+помилку в журнал і пробує далі, а зупиняється, коли запити одного виду
+відхиляються протягом `refusedTokenTimeout` секунд.
 
 Параметри worker включають:
 
@@ -187,7 +219,17 @@ Worker, якому Server відповідає `401`, `403` або
 | `longs` | `'number'` | `'bigint'` декодує кожен Avro long як `bigint`. |
 | `externalPayloads` | вимкнено | Виносить великі payloads назовні; див. [Payloads](#payloads). |
 | `unhandledRejections` | `'task'` | Що відбувається, коли код workflow або activity залишає по собі відхилений promise. Див. [Необроблені відхилення](#unhandled-rejections). |
-| `logger` | | Отримує події worker `debug`, `info`, `warn` і `error`, а також записи `ctx.logger` з коду workflow. |
+| `activityShutdownGraceMs` | `25000` | Скільки мілісекунд мають запущені activities, щоб завершитися, коли worker зупиняють. Див. абзац під таблицею. |
+| `refusedTokenTimeout` | `300` | Скільки секунд запущений worker пробує далі, коли Server відхиляє його токен. `0` зупиняє його після першої відмови. |
+| `logger` | | Отримує події worker `debug`, `info`, `warn` і `error`, а також записи `ctx.logger` з коду workflow. Типово все, крім `debug`, потрапляє до стандартного потоку помилок. `{}` нічого не виводить. |
+
+Коли worker зупиняють, запущені activities мають 25 секунд, щоб завершитися.
+Потім їхній `ctx.signal` переривається. Activity, яка через це зупиняється,
+завершується помилкою, а її політика повторних спроб визначає, чи виконається вона
+ще раз. Якщо ні, workflow бачить помилку, а saga виконує компенсацію. Час змінює
+`activityShutdownGraceMs`. Тримайте його на кілька секунд меншим за час, після
+якого платформа примусово завершує процес. У Kubernetes це
+`terminationGracePeriodSeconds`, типово 30 секунд.
 
 Worker зберігає теплі runs в обмеженому локальному кеші процесу. Коли він бере
 наступний task run, Server надсилає лише події, записані відтоді. Будь-який
@@ -369,26 +411,41 @@ import { Client } from '@durable-workflow/sdk/client';
 import { fulfil } from './workflows.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const orderId = `order-${crypto.randomUUID().slice(0, 8)}`;
 
 const handle = await client.start(fulfil, {
-  workflowId: 'order-42',
-  taskQueue: 'orders',
-  args: ['order-42', 1999],
+  workflowId: orderId, // each workflow ID can be used once
+  taskQueue: 'orders', // the worker's task queue
+  args: [orderId, 1999],
   executionTimeoutSeconds: 86_400,
 });
 const { receipt } = await handle.result();
-console.log(receipt); // 'receipt-order-42-1999'
+console.log(receipt); // receipt-order-…-1999
 
 const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
+Щоб запустити обидва файли з локальним Server зі
+[швидкого старту](/docs/quickstart/), запустіть worker в одному терміналі. Ctrl+C
+зупиняє його:
+
+```bash
+DW_WORKER_TOKEN=dev-token node worker.ts
+```
+
+Запустіть клієнт в іншому. Приблизно за п'ять секунд він виведе квитанцію:
+
+```bash
+DW_OPERATOR_TOKEN=dev-token node client.ts
+```
+
 `client.start()` також приймає `runTimeoutSeconds`, `timeoutCleanupSeconds`
 (див. [Очищення за дедлайном](#timeout-cleanup)), `duplicatePolicy`,
 `businessKey`, `memo` і `searchAttributes`. З `duplicatePolicy: 'fail'`, що є
-типовим значенням, повторний старт відкритого ID workflow відхиляється з
-`ServerError`, у якого `reason` дорівнює `instance_already_started`;
-`'use-existing'` натомість повертає відкритий run. `handle.result()` опитує run кожні 250 мс, переходить за continue-as-new до
+типовим значенням, повторний старт із тим самим ID workflow відхиляється з
+`ServerError`, у якого `reason` дорівнює `instance_already_started`, навіть якщо
+run уже закрито. `'use-existing'` повертає run, якщо він ще відкритий. `handle.result()` опитує run кожні 250 мс, переходить за continue-as-new до
 поточного run і викидає `WorkflowFailedError` або `WorkflowClosedError`, якщо
 run не завершився успішно. `client.handle(workflowId, runId?)` повертає handle
 для run, який запустив інший процес.
