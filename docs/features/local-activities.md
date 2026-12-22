@@ -150,6 +150,10 @@ Every PHP worker supports local activities; no opt-in is needed.
 `enableCooperativeCancellation: true` and `enablePreparedLocalActivities: true`
 uses the prepared path, which also allows a `cancellation_policy`.
 
+Don't use local activities and cancellation scopes in the same PHP workflow. The
+run gets stuck, and the local activity can run several times. Use a normal
+activity instead.
+
 </TabItem>
 <TabItem value="python" label="Python">
 

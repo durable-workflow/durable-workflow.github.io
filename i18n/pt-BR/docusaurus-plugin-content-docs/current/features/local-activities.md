@@ -157,6 +157,10 @@ com `enableCooperativeCancellation: true` e
 `enablePreparedLocalActivities: true` usa o caminho preparado, que também
 permite uma `cancellation_policy`.
 
+Não use atividades locais e escopos de cancelamento no mesmo workflow PHP. A
+execução fica travada, e a atividade local pode ser executada várias vezes. Use uma atividade
+normal no lugar.
+
 </TabItem>
 <TabItem value="python" label="Python">
 

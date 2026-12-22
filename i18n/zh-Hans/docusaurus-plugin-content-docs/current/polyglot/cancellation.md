@@ -157,6 +157,8 @@ final class ShipOrderWorkflow
 
 创建 Worker 时请设置 `enableCooperativeCancellation: true`，并至少运行两个 Worker 进程。一个 PHP Worker 进程一次只处理一个任务，因此只有一个进程时，在活动结束之前无法开始清理。
 
+启用该设置后，worker 在被停止时会立即中断正在运行的活动，例如每次部署时都会发生。该次尝试会计为失败。请为活动设置重试策略，确保活动可以安全地重复执行，并尽可能在 worker 空闲时停止它。
+
 不要在同一个 PHP 工作流中同时使用本地活动和取消作用域。运行会卡住，本地活动还可能执行多次。请改用普通活动。
 
 </TabItem>

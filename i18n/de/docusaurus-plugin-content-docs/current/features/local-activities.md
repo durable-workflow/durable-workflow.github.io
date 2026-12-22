@@ -159,6 +159,10 @@ Option `InvalidArgumentException`. Ein Worker, der mit
 erstellt wurde, nutzt den vorbereiteten Pfad, der auch eine
 `cancellation_policy` erlaubt.
 
+Verwenden Sie lokale Aktivitäten und Abbruchbereiche nicht im selben PHP-Workflow. Der
+Lauf bleibt hängen, und die lokale Aktivität kann mehrmals laufen. Verwenden Sie stattdessen eine
+normale Aktivität.
+
 </TabItem>
 <TabItem value="python" label="Python">
 
