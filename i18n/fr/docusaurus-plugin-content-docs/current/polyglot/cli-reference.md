@@ -648,9 +648,9 @@ comme annulée, quelle que soit l'étape attendue, et n'appelle plus `handle()`.
 Une activité déjà en cours n'est pas interrompue, mais son résultat est ignoré.
 
 **Modifier les étapes.** Une exécution garde les étapes avec lesquelles elle a
-commencé. Si une étape terminée porte un autre nom ou est d'une autre sorte que ce
-que `handle()` donne maintenant, le worker ne planifie rien et nomme l'étape, et
-l'exécution reste ouverte. Remettez les anciennes étapes et redémarrez le script
+commencé. Si le nom ou le type d'une étape terminée diffère de ce que `handle()`
+donne maintenant, le worker ne planifie rien et indique l'étape concernée.
+L'exécution reste ouverte. Remettez les anciennes étapes et redémarrez le script
 pour la poursuivre. Pour de nouvelles étapes, attendez la fin des exécutions
 ouvertes ou utilisez un autre type de workflow. Un script généré par `dw` 2.39.0
 ne fait pas cette vérification : générez-le de nouveau avec `--force`.
@@ -660,8 +660,8 @@ de fois une activité est tentée. Sans `retry_policy`, une activité n'a droit 
 une tentative : une activité dont le worker est tué échoue donc. L'étape
 générée autorise trois tentatives et a un délai de heartbeat de 10 secondes, pour
 qu'un worker tué soit vite remarqué. Retirez sa `retry_policy` pour un travail qui
-ne doit pas être fait deux fois, comme un paiement. Pendant que `handle()`
-s'exécute, le worker renouvelle son bail sur l'activité. Ctrl+C ou SIGTERM le
+ne doit pas être fait deux fois, comme un paiement. Pendant que le `handle()`
+d'un worker d'activité s'exécute, le worker renouvelle son bail sur l'activité. Ctrl+C ou SIGTERM le
 laisse d'abord terminer et communiquer le résultat.
 
 **Types de valeurs.** Les valeurs gardent leur type, et les maps l'ordre de leurs

@@ -628,21 +628,23 @@ execução como cancelada, seja qual for o passo que espera, e não chama
 `handle()` de novo. Uma atividade que já está em execução não é interrompida,
 mas o resultado dela é descartado.
 
-**Mudar as etapas.** Uma execução mantém as etapas com que começou. Se uma etapa
-concluída tem outro nome ou outro tipo do que `handle()` informa agora, o worker
-não agenda nada e diz qual é a etapa, e a execução continua aberta. Restaure as
-etapas antigas e reinicie o script para continuá-la. Para usar etapas novas,
-espere as execuções abertas terminarem ou use outro tipo de workflow. Um script
-gerado pelo `dw` 2.39.0 não verifica isso: gere-o de novo com `--force`.
+**Mudar os passos.** Uma execução mantém os passos com que começou. Se o nome ou
+o tipo de um passo concluído for diferente do que `handle()` informa agora, o
+worker não agenda nada e diz qual é o passo, e a execução continua aberta.
+Restaure os passos antigos e reinicie o script para que ela continue. Para usar
+passos novos, espere as execuções abertas terminarem ou use outro tipo de
+workflow. Um script gerado pelo `dw` 2.39.0 não verifica isso: gere-o de novo com
+`--force`.
 
 **Novas tentativas.** Quem decide quantas vezes uma atividade é tentada é o
 workflow, não o worker. Sem uma `retry_policy`, uma atividade tem uma única
-tentativa, então uma atividade cujo worker é morto falha. A etapa gerada permite
-três tentativas e tem um timeout de heartbeat de 10 segundos, para que um worker
-morto seja notado logo. Remova a `retry_policy` dela se o trabalho não pode ser
-feito duas vezes, como um pagamento. Enquanto `handle()` é executado, o worker
-renova sua reserva da atividade. Com Ctrl+C ou SIGTERM, ele primeiro termina a
-atividade e informa o resultado.
+tentativa, então ela falha se o worker for morto. O passo gerado permite três
+tentativas e tem um timeout de heartbeat de 10 segundos, para que um worker morto
+seja notado logo. Remova a `retry_policy` dele se o trabalho não pode ser feito
+duas vezes, como um pagamento. Enquanto o `handle()` de um worker de
+atividade é executado, o worker renova
+seu lease da atividade. Com Ctrl+C ou SIGTERM, ele primeiro termina a atividade
+e informa o resultado.
 
 **Tipos de valores.** Os valores mantêm seu tipo, e os mapas, a ordem de seus
 membros. Python usa `int`, `float`, `str` e `bytes`. Em bash e nas linhas de

@@ -152,7 +152,7 @@ Prefiere `--token-env=NAME` en producción para mantener secretos en el entorno 
 | `dw workflow:describe <workflow-id>` | Describir la ejecución actual o seleccionada. | `--run-id`, `--follow`, `--json` |
 | `dw workflow:list-runs <workflow-id>` | Listar ejecuciones de una instancia. | `--json` |
 | `dw workflow:show-run <workflow-id> <run-id>` | Mostrar una ejecución. | `--follow`, `--json` |
-| `dw workflow:history <workflow-id> [<run-id>]` | Leer eventos del historial. Sin ID de ejecución, lee la ejecución actual (`dw` 2.40.0 o posterior). | `--follow`, `--page-size`, `--json` |
+| `dw workflow:history <workflow-id> [<run-id>]` | Leer eventos del historial de una ejecución. Sin ID de ejecución, lee la ejecución actual (`dw` 2.40.0 o posterior). | `--follow`, `--page-size`, `--json` |
 | `dw workflow:history-export <workflow-id> <run-id>` | Exportar el paquete del historial de la ejecución. Las cargas externas siguen siendo referencias. | `--output-file`, opciones globales |
 | `dw workflow:history-archive <workflow-id> <run-id> <directory>` | Escribir un archivo autosuficiente verificado de una ejecución cerrada, con los bytes de cada carga externa (Server native). | `--hold-ttl`, `--json`, opciones globales |
 | `dw workflow:history-archive-check <directory>` | Verificar un archivo de historial solo a partir de sus ficheros. | `--json` |
@@ -485,15 +485,15 @@ Una señal que llega antes de su paso no se pierde. Cada paso toma la señal má
 
 **Cancelación.** Tras una solicitud de cancelación, el worker termina la ejecución como cancelada, sea cual sea el paso que espera, y no vuelve a llamar a `handle()`. Una actividad que ya está en curso no se interrumpe, pero su resultado se descarta.
 
-**Cambiar los pasos.** Una ejecución conserva los pasos con los que empezó. Si un
-paso terminado tiene otro nombre u otro tipo que el que `handle()` da ahora, el
-worker no programa nada e indica qué paso es, y la ejecución sigue abierta.
-Restaura los pasos anteriores y reinicia el script para continuarla. Para usar
-pasos nuevos, espera a que terminen las ejecuciones abiertas o usa otro tipo de
-workflow. Un script generado con `dw` 2.39.0 no lo comprueba: genéralo de nuevo
-con `--force`.
+**Cambiar los pasos.** Una ejecución conserva los pasos con los que empezó. Si el
+nombre o el tipo de un paso terminado no coincide con el que `handle()` da ahora,
+el worker no programa nada e indica qué paso es, y la ejecución sigue abierta.
+Restaura los pasos anteriores y reinicia el script para que la ejecución
+continúe. Para usar pasos nuevos, espera a que terminen las ejecuciones abiertas
+o usa otro tipo de workflow. Un script generado con `dw` 2.39.0 no lo comprueba:
+genéralo de nuevo con `--force`.
 
-**Reintentos.** El workflow decide cuántas veces se intenta una actividad, no el worker. Sin una `retry_policy`, una actividad tiene un solo intento, así que una actividad falla si se mata su worker. El paso generado permite tres intentos y tiene un timeout de heartbeat de 10 segundos, para que se note pronto que se mató un worker. Quita su `retry_policy` si el trabajo no debe hacerse dos veces, como un pago. Mientras se ejecuta `handle()`, el worker renueva su lease de la actividad. Ctrl+C o SIGTERM le permite terminar e informar antes de detenerse.
+**Reintentos.** El workflow decide cuántas veces se intenta una actividad, no el worker. Sin una `retry_policy`, una actividad tiene un solo intento, así que falla si se mata su worker. El paso generado permite tres intentos y tiene un timeout de heartbeat de 10 segundos, para que se note pronto que se mató un worker. Quita la `retry_policy` del paso si el trabajo no debe hacerse dos veces, como un pago. Mientras se ejecuta el `handle()` de un worker de actividades, el worker renueva su lease de la actividad. Con Ctrl+C o SIGTERM, primero termina la actividad e informa del resultado.
 
 **Tipos de valores.** Los valores conservan su tipo, y los mapas, el orden de sus miembros. Python usa `int`, `float`, `str` y `bytes`. En bash, y en las líneas de comandos de ambos clientes:
 

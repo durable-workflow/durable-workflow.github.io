@@ -626,17 +626,18 @@ activity that already runs isn't interrupted, but its result is dropped.
 
 **Changing the steps.** A run keeps the steps it started with. When a finished
 step has another name or kind than `handle()` now gives, the worker schedules
-nothing and names the step, and the run stays open. Put the old steps back and
-restart the script to continue it. For new steps, wait until the open runs have
-finished, or use another workflow type. A script that `dw` 2.39.0 wrote doesn't
-check this: write it again with `--force`.
+nothing and prints which step it is, and the run stays open. Put the old steps
+back and restart the script to continue the run. For new steps, wait until the
+open runs have finished, or use another workflow type. A script that `dw` 2.39.0
+wrote doesn't check this: write it again with `--force`.
 
 **Retries.** The workflow decides how often an activity is tried, not the
 worker. Without a `retry_policy` an activity gets one attempt, so an activity
 whose worker is killed fails. The generated step allows three attempts and has
 a heartbeat timeout of 10 seconds, so a killed worker is noticed soon. Remove its
-`retry_policy` for work that must not happen twice, such as a payment. While `handle()` runs, the worker renews its claim on the activity. Ctrl+C
-or SIGTERM lets it finish and report first.
+`retry_policy` for work that must not happen twice, such as a payment. While an
+activity worker's `handle()` runs, the worker renews its claim on the activity.
+Ctrl+C or SIGTERM lets it finish and report first.
 
 **Value types.** Values keep their type, and maps the order of their members.
 Python uses `int`, `float`, `str` and `bytes`. In bash, and on both clients'

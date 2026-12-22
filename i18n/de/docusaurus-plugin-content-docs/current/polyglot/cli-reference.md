@@ -648,21 +648,22 @@ wird verworfen.
 
 **Die Schritte ändern.** Ein Lauf behält die Schritte, mit denen er begonnen hat.
 Hat ein abgeschlossener Schritt einen anderen Namen oder eine andere Art, als
-`handle()` jetzt angibt, plant der Worker nichts ein und nennt den Schritt. Der
+`handle()` jetzt angibt, plant der Worker nichts ein und gibt aus, welcher Schritt es ist. Der
 Lauf bleibt offen. Stellen Sie die alten Schritte wieder her und starten Sie das
-Skript neu, um ihn fortzusetzen. Warten Sie für neue Schritte, bis die offenen
-Läufe abgeschlossen sind, oder verwenden Sie einen anderen Workflow-Typ. Ein von
-`dw` 2.39.0 erzeugtes Skript prüft das nicht: Erzeugen Sie es mit `--force` neu.
+Skript neu, um ihn fortzusetzen. Wenn Sie neue Schritte verwenden möchten, warten
+Sie, bis die offenen Läufe abgeschlossen sind, oder nehmen Sie einen anderen
+Workflow-Typ. Ein von `dw` 2.39.0 erzeugtes Skript prüft das nicht: Erzeugen Sie
+es mit `--force` neu.
 
 **Wiederholungen.** Wie oft eine Aktivität versucht wird, entscheidet der
 Workflow, nicht der Worker. Ohne `retry_policy` erhält eine Aktivität einen
 einzigen Versuch. Wird ihr Worker gewaltsam beendet, schlägt sie daher fehl. Der
-erzeugte Schritt erlaubt drei Versuche und hat ein Heartbeat-Timeout von
-10 Sekunden, damit ein gewaltsam beendeter Worker schnell auffällt. Entfernen Sie
+erzeugte Schritt erlaubt drei Versuche und hat ein Heartbeat-Timeout von 10
+Sekunden, damit ein gewaltsam beendeter Worker schnell auffällt. Entfernen Sie
 seine `retry_policy` bei Arbeit, die nicht zweimal geschehen darf, etwa einer
-Zahlung. Solange
-`handle()` läuft, verlängert der Worker seine Lease für die Aktivität. Bei Strg+C
-oder SIGTERM schließt er sie erst ab und meldet das Ergebnis.
+Zahlung. Solange `handle()` eines Aktivitäts-Workers läuft, verlängert der Worker
+seine Lease für die Aktivität. Bei Strg+C oder SIGTERM schließt er sie erst ab und meldet das
+Ergebnis.
 
 **Werttypen.** Werte behalten ihren Typ und Maps die Reihenfolge ihrer Member.
 Python verwendet `int`, `float`, `str` und `bytes`. In Bash und auf der
