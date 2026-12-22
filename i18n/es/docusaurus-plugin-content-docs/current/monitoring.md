@@ -9,42 +9,16 @@ keywords:
   - supervisión de workflows
   - historial duradero
   - telemetría de ejecución
-  - acciones disponibles de waterline
-  - evidencia solo de diagnóstico
   - estado de reparación
 ---
 
 # Supervisión {#monitoring}
 
-[Waterline](#built-in-waterline) es la interfaz de
-operador y API del estado de los workflows.
-
-Waterline se ofrece de tres formas:
-
-- **Incorporado en Server:** Server 3.52.1 y posteriores sirven Waterline desde
-  su propio puerto cuando defines `DW_WATERLINE_ENABLED=true`. Es la forma de
-  usar Waterline con un [Server autogestionado](./polyglot/server.md). Consulta
-  [Incorporado en Server](#built-in-waterline).
-- **La imagen de servicio** `durableworkflow/waterline` lee el estado de un
-  Server independiente mediante el SDK PHP. Está **obsoleta** desde Server
-  3.52.1 y recibe correcciones de seguridad hasta 2027-06-30. Pasa a la
-  interfaz incorporada con la [guía de migración](./waterline-migration.md).
-- **El paquete Composer** se ejecuta dentro de una aplicación Laravel integrada
-  existente y lee su estado duradero dentro del proceso. El paquete 2.x está
-  congelado: sigue teniendo soporte y recibe correcciones de seguridad, pero no
-  funciones nuevas, y no se elimina nada para los usuarios existentes. Para
-  llevar la aplicación y sus ejecuciones a Server, sigue
-  [Llevar una aplicación Laravel al modo servicio](./laravel-adoption.md).
-
-El paquete integrado y la imagen de servicio exponen la misma interfaz de
-Waterline y las mismas familias de rutas de operador `/waterline/api/...`. La
-interfaz incorporada en Server lee en su lugar la propia API de Server. Ninguna
-forma combina estados de entornos: cada vista se limita a las ejecuciones de su
-entorno y namespace. Para Server autogestionado, las interfaces nativas API, CLI
-y SDK de operador siguen disponibles tengas o no Waterline activado. Consulta la
-[referencia de la API de Server](./polyglot/server-api-reference.md) para esas
-rutas, y la [referencia de la API de operadores de Waterline](./waterline-operator-api.md)
-para las rutas y contratos de respuesta del paquete.
+[Waterline](#built-in-waterline) es la página web del Server para ver el estado de
+los workflows. Forma parte del Server y se activa con `DW_WATERLINE_ENABLED=true`. La
+[CLI](./polyglot/cli.mdx) y la
+[API de Server](./polyglot/server-api-reference.md) muestran los mismos datos, esté
+Waterline activado o no.
 
 Durable Workflow tiene dos planos de observabilidad:
 
@@ -61,8 +35,9 @@ duradero y el estado de la ejecución actual.
 La configuración de workers y clientes también es independiente de la interfaz
 de operador. Usa la [referencia de la API del SDK Go](https://pkg.go.dev/go.durable-workflow.com/sdk),
 la [referencia generada de la API del SDK PHP](https://php.durable-workflow.com/api/),
-la [referencia de la API del SDK Python](https://python.durable-workflow.com/) o
-la [referencia de la API del SDK Rust](https://rust.durable-workflow.com/), junto
+la [referencia de la API del SDK Python](https://python.durable-workflow.com/),
+la [referencia de la API del SDK Rust](https://rust.durable-workflow.com/) o
+la [referencia de la API del SDK TypeScript](https://typescript.durable-workflow.com/), junto
 con las guías de cada lenguaje, para conectar clientes y workers al entorno
 propietario del namespace.
 
@@ -122,7 +97,7 @@ Cada ejecución abierta tiene un `liveness_state` que indica qué espera y una f
 | `timer_scheduled` | Espera un temporizador. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Espera una señal, un cambio de condición o un workflow hijo. |
 | `activity_running_without_task` | Una actividad se está ejecutando sin tarea abierta. La reparación espera para no ejecutar el trabajo dos veces. |
-| `workflow_replay_blocked` | La tarea del workflow no puede reproducir el historial registrado, por ejemplo tras un cambio de código incompatible. La ejecución sigue abierta hasta que se corrija el código. |
+| `workflow_replay_blocked` | La tarea del workflow no puede reproducir el historial registrado, por ejemplo tras un cambio de código incompatible. [Corrige el código y repara la ejecución](./features/versioning.md#blocked-run). |
 | `repair_needed` | La ejecución no tiene una forma fiable de continuar, por ejemplo tras un lease vencido, un despacho fallido o una tarea ausente. Incluye las tareas de workflow en modo servicio que los workers siguen fallando. |
 | `closed` | La ejecución está cerrada. |
 
@@ -136,7 +111,7 @@ Las ejecuciones con problemas en tareas de workflow tienen `task_problem = true`
 
 ### Métricas y salud {#stuck-run-metrics}
 
-Las métricas de operador embebidas (`operator_metrics` en las estadísticas de Waterline) cuentan las ejecuciones abiertas en cada estado problemático. Las ejecuciones cerradas no se cuentan.
+`dw system:operator-metrics` cuenta las ejecuciones abiertas en cada estado problemático. Las ejecuciones cerradas no se cuentan.
 
 | Campo | Significado |
 | --- | --- |
@@ -145,10 +120,6 @@ Las métricas de operador embebidas (`operator_metrics` en las estadísticas de 
 | `operator_metrics.runs.repair_needed`, `operator_metrics.runs.oldest_repair_needed_at`, `operator_metrics.runs.max_repair_needed_age_ms` | Lo mismo para `repair_needed`. |
 
 La comprobación de salud informativa `replay_blocked_runs` (categoría `correctness`) informa `warning` mientras alguna ejecución abierta esté bloqueada en la reproducción.
-
-El Server nativo informa `replay_blocked` y la comprobación `replay_blocked_runs` desde la 3.6.0.
-
-Desde Workflow 2.27, `operator_metrics.namespace_scope_refusals` cuenta el trabajo que la lista de espacios de nombres permitidos de la aplicación rechazó en los últimos 15 minutos, por espacio de nombres y por ruta. `job` cuenta los jobs en cola omitidos. `repair`, `timeout` y `schedule_tick` cuentan candidatos a reparación, plazos vencidos y programaciones pendientes que quedaron más de dos minutos en un espacio de nombres fuera de la lista. La comprobación de salud consultiva `namespace_scope_refusals` avisa mientras sigan llegando rechazos y se borra 15 minutos después del último. Los contadores se guardan en el almacén de caché predeterminado, así que use un almacén compartido (Redis, base de datos o Memcached) para que el proceso web que sirve la salud vea los contadores de los workers.
 
 ### Fallos de tareas de workflow en Server {#server-workflow-task-failures}
 
@@ -163,7 +134,7 @@ Alerta cuando `max_consecutive_failures` siga subiendo: una tarea de workflow si
 ### Reparación {#repair}
 
 - `workflow_replay_blocked`: despliega código de workflow que pueda reproducir el historial registrado (consulta [Versionado](./features/versioning.md)) y luego repara la ejecución.
-- `repair_needed`: repara la ejecución o deja que lo haga el pase de reparación (`workflow:v2:repair-pass` embebido, `dw system:repair-pass` en Server). Server también acepta `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
+- `repair_needed`: repara la ejecución o deja que lo haga el pase de reparación (`dw system:repair-pass`). Server también acepta `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
 
 Consulta [Fallos y recuperación](./failures-and-recovery.md) para saber qué hace la reparación.
 
@@ -240,35 +211,15 @@ sesión. Para dejar la imagen de servicio, sigue
 
 ### Banner de entorno {#waterline-environment-banner}
 
-Distinga las pestañas de producción y otros entornos con el banner de Waterline. Waterline incorporado en Server lee `DW_WATERLINE_ENV_NAME` y `DW_WATERLINE_ENV_COLOR`, y el color es un nombre: `blue`, `green`, `orange`, `purple`, `red`, `yellow` o `neutral`. La [guía de migración](./waterline-migration.md#environment-badge-colors) convierte los valores hexadecimales siguientes a esos nombres.
-
-Estas variables funcionan en Laravel integrado y en la imagen de servicio independiente:
+Dale a producción un color propio para que nadie la confunda con un sistema de
+pruebas:
 
 ```dotenv
-WATERLINE_ENV_NAME=production
-WATERLINE_ENV_COLOR="#dc3545"
+DW_WATERLINE_ENV_NAME=production
+DW_WATERLINE_ENV_COLOR=red
 ```
 
-`WATERLINE_ENV_COLOR` selecciona una paleta fija compatible con CSP:
-
-| Valor aceptado | Color del banner |
-| --- | --- |
-| `#0d6efd` o `#2563eb` | Azul |
-| `#198754` o `#28a745` | Verde |
-| `#6f42c1` o `#7746ec` | Morado |
-| `#dc3545` | Rojo |
-| `#fd7e14` | Naranja |
-| `#ffc107` | Amarillo |
-
-Los demás valores se muestran en gris neutro, incluidos colores hex válidos como `#ff0000`. Use un valor de la tabla para obtener el color deseado.
-
-En Laravel integrado, los valores resueltos de `env_name` y `env_color` en `config/waterline.php` son los que mandan. La configuración publicada puede sobrescribir los valores basados en entorno. Tras modificarlos, reconstruya la caché de configuración de la aplicación mediante su despliegue habitual:
-
-```bash
-php artisan config:cache
-```
-
-Si el banner difiere de `.env`, inspeccione la configuración resuelta de Waterline. La caché sigue vigente hasta reconstruirla. En modo servicio independiente, actualice el entorno del despliegue de Waterline y vuelva a crear o desplegar su contenedor para cargar los nuevos valores. Son ajustes visuales de Waterline; aplíquelos al servicio Waterline descrito arriba.
+El color es `blue`, `green`, `orange`, `purple`, `red`, `yellow` o `neutral`.
 
 ## Acciones del plano de control desde Waterline {#control-plane-actions-from-waterline}
 
@@ -281,15 +232,13 @@ Waterline incorporado en Server envía cada comando a Server con la sesión
 iniciada. El rol de la sesión determina qué comandos ofrece, y Server comprueba
 cada petición.
 
-En la imagen de servicio, Waterline reenvía comandos admitidos mediante el SDK PHP.
-Las mutaciones requieren tanto `WATERLINE_ACCESS_MODE=operator` como una
-credencial del servidor autorizada para el comando. Sin Waterline, los operadores
-siempre pueden usar directamente la API o la CLI del servidor.
+[Waterline y la API de Server](./waterline-operator-api.md) enumera la ruta que hay
+detrás de cada página y cada acción.
 
 ## Guías relacionadas {#related-guides}
 
 - [Migrar a Waterline incorporado en Server](./waterline-migration.md)
-  sustituye a la imagen de servicio obsoleta.
+  es para quienes todavía usan la antigua imagen de Waterline.
 - [Garantías de ejecución e idempotencia](./constraints/execution-guarantees.md)
   explica el contrato de reproducción, reintento, vencimiento de leases y
   resultados duraderos que determina la evidencia del operador.

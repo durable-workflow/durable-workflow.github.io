@@ -6,11 +6,9 @@ description: Elige una opción admitida de alojamiento propio de Durable Workflo
 
 # Despliegues autogestionados {#self-hosting-deployments}
 
-Las ejecuciones existentes permanecen en el origen mientras se trasladan los nuevos inicios.
-
 Durable Workflow admite varias topologías autogestionadas. Elige la más
 sencilla que corresponda al entorno que operas y define explícitamente el
-contrato de imagen, base de datos, caché, autenticación, disponibilidad y actualización.
+contrato de imagen, base de datos, autenticación, disponibilidad y actualización.
 
 Esta guía cubre la distribución del servidor independiente. Para llevar al Server
 una aplicación que ejecuta la biblioteca Laravel integrada, sigue

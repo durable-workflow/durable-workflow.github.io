@@ -596,7 +596,7 @@ Estas rutas del plano de control exponen diagnósticos de flotas y admisión:
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | Marcar una cohorte como drenando para que no reclame nuevas tareas. |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | Borrar un drenaje para volver a reclamar tareas. |
 
-Utiliza las respuestas para distinguir ausencia de workers de slots saturados, límites de leases activas, presupuestos de despacho y contrapresión de consultas. Drenaje y reanudación reciben `{"build_id": "..."}` (o `{"build_id": null}` para la cohorte sin versión), son idempotentes y conservan la intención del operador aunque se retiren workers. Cuando un latido observa `drain_intent: "draining"`, los sondeos devuelven HTTP `409`, `poll_status: "draining"` y `reason: "worker_draining"` en lugar de conceder leases nuevas. Consulta [Despliegue de workers por build id](/docs/polyglot/worker-build-id-rollout) para transición, canary, drenaje y reversión completos.
+Utiliza las respuestas para distinguir ausencia de workers de slots saturados y de una cola de consultas llena. Drenaje y reanudación reciben `{"build_id": "..."}` (o `{"build_id": null}` para la cohorte sin versión), son idempotentes y conservan la intención del operador aunque se retiren workers. Cuando un latido observa `drain_intent: "draining"`, los sondeos devuelven HTTP `409`, `poll_status: "draining"` y `reason: "worker_draining"` en lugar de conceder leases nuevas. Consulta [Despliegue de workers por build id](/docs/polyglot/worker-build-id-rollout) para transición, canary, drenaje y reversión completos.
 
 ## Programaciones y atributos de búsqueda {#schedules-and-search-attributes}
 

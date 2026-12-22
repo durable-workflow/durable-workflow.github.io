@@ -369,7 +369,7 @@ Los tokens pertenecen al espacio de nombres y a la selección de filtros. Empiec
 | `dw worker:heartbeat <worker-id>` | Informar de que un worker registrado sigue activo para que no quede obsoleto, una vez o cada `--interval` segundos hasta que se interrumpa. | `--interval`, `--registration-token`, `--json` |
 | `dw worker:deregister <worker-id>` | Dar de baja un worker. | `--json` |
 | `dw task-queue:list` | Listar colas activas y estado de admisión. | opciones globales de salida |
-| `dw task-queue:describe <queue>` | Describir capacidad, leases, presupuestos de despacho y capacidad pendiente de consultas. | `--json` |
+| `dw task-queue:describe <queue>` | Describir los slots de los workers, los leases y las consultas pendientes. | `--json` |
 | `dw task-queue:build-ids <queue>` | Inspeccionar estado de cohortes por build id y despliegue de una cola. | `--json` |
 | `dw task-queue:drain <queue>` | Marcar una cohorte como drenando para que deje de reclamar tareas nuevas. | `--build-id <value>`, `--unversioned`, `--json` |
 | `dw task-queue:resume <queue>` | Borrar un drenaje anterior para volver a reclamar tareas. | `--build-id <value>`, `--unversioned`, `--json` |

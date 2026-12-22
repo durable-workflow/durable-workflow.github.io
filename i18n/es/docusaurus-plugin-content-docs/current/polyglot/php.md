@@ -15,7 +15,8 @@ keywords:
 
 # SDK de PHP {#php-sdk}
 
-Este SDK oficial es independiente
+Usa `durable-workflow/sdk` cuando una aplicación PHP o un worker remoto se conecte al
+Durable Workflow Server independiente. Este SDK oficial es independiente
 del framework: ofrece cliente del plano de control, autenticación, transporte,
 códec público de cargas útiles, manejador de reproducción y ciclo de vida
 gestionado de workers remotos sin necesitar Laravel.

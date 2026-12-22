@@ -68,8 +68,8 @@ Empieza con la [guía de inicio rápido](/docs/quickstart/) y continúa con
 [Server](/docs/polyglot/server/) y
 [Despliegues autogestionados](/docs/deployment/). Elige después el
 [SDK Go](/docs/polyglot/go/), [SDK PHP](/docs/polyglot/php/),
-[SDK Python](/docs/polyglot/python/) o
-[SDK Rust](/docs/polyglot/rust/). Para activar la interfaz Waterline incorporada
+[SDK Python](/docs/polyglot/python/),
+[SDK Rust](/docs/polyglot/rust/) o [SDK TypeScript](/docs/polyglot/typescript/). Para activar la interfaz Waterline incorporada
 en un entorno autogestionado, consulta la
 [API de Server](/docs/polyglot/server-api-reference/) y
 [Monitorización](/docs/monitoring#built-in-waterline).

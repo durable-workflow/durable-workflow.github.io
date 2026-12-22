@@ -87,8 +87,7 @@ de autoridad locales del repositorio.
 
 <WorkerProtocolAuthorityRoles />
 
-Cada entrada del catálogo está marcada como `published`.
-Cada entrada disponible enlaza
+Cada entrada del catálogo enlaza
 directamente un documento público OpenAPI, AsyncAPI o JSON Schema. El esquema
 [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
 fija la respuesta de `GET /api/cluster/info` del Server.

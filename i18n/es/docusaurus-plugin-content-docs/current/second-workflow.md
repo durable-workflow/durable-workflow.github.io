@@ -26,8 +26,8 @@ apruebe el pedido y lo envía.
 
 ## Antes de empezar {#before-you-begin}
 
-- Haz primero el [Inicio rápido](./quickstart.md). Su Server sigue en marcha y estás
-  en la carpeta de su proyecto.
+- Haz primero el [Inicio rápido](./quickstart.md), pero sáltate el último paso, la
+  limpieza. Esta página usa su Server y la carpeta de su proyecto.
 - Instala la [CLI](./polyglot/cli.mdx) e indícale dónde está el Server:
 
 ```bash
@@ -579,10 +579,10 @@ Si olvidas `patched`, `order-2` se detiene donde el código deja de encajar. Wat
 muestra "Replay blocked" y el punto de tu código. Corrige el código o vuelve al
 anterior, reinicia el worker y ejecuta `dw workflow:repair order-2`.
 
-Haz la reparación pronto si la ejecución espera con un plazo. La ejecución no continúa
-por sí sola y, cuando vence el plazo, una señal que haya llegado entretanto ya no
-cuenta. Server 3.74.0 rechaza la reparación de una ejecución así. En ese caso, envía la
-señal otra vez.
+La ejecución no continúa por sí sola. Si espera con un plazo, repárala antes de que
+venza, porque después ya no cuenta una señal que haya llegado entretanto. Server 3.74.0
+se niega a reparar una ejecución que espera con un plazo. En ese caso, envía la señal
+otra vez.
 [Versionado](./features/versioning.md) contiene las reglas para cambios mayores.
 
 ## Cuando algo no avanza {#when-something-does-not-move}

@@ -297,9 +297,9 @@ dw task-queue:list                # List active task queues
 dw task-queue:describe <queue>    # Describe a task queue
 ```
 
-`dw task-queue:list` es la vista compacta de la flota. Muestra columnas de admisión de tareas de workflow, actividad y consulta. `dw task-queue:describe` amplía la misma carga del servidor con sondeadores, leases actuales, capacidad de despacho de cola, espacio de nombres y grupos de presupuesto posteriores, capacidad restante, origen del presupuesto y capacidad pendiente de consultas.
+`dw task-queue:list` es la vista compacta de la flota. Muestra columnas de admisión de tareas de workflow, actividad y consulta. `dw task-queue:describe` muestra además los workers que sondean la cola, los leases actuales y las consultas pendientes.
 
-Para scripts, `dw task-queue:describe --json` expone trabajo acumulado, leases, sondeadores y admisión locales a la cola. Utilízalo para distinguir workers ausentes de limitación de admisión o una cola concreta que acumula trabajo:
+Para scripts, `dw task-queue:describe --json` expone trabajo acumulado, leases, sondeadores y admisión locales a la cola. Utilízalo para ver si faltan workers o si una cola concreta acumula trabajo:
 
 ```bash
 dw task-queue:describe orders --json | jq '.stats | {
@@ -320,20 +320,6 @@ dw system:operator-metrics --json | jq '.operator_metrics.backlog | {
 ```
 
 Consulta [Admisión en colas de tareas](/docs/polyglot/task-queue-admission) para el contrato de ajuste operativo de esos campos.
-
-Para inspeccionar el contrato de enrutamiento del rol de asignación en el nodo consultado, lee el bloque `matching_role` de la misma carga:
-
-```bash
-dw system:operator-metrics --json | jq '.operator_metrics.matching_role | {
-  queue_wake_enabled,
-  shape,
-  task_dispatch_mode,
-  partition_primitives,
-  backpressure_model
-}'
-```
-
-`partition_primitives` fija los ejes de enrutamiento (`connection`, `queue`, `compatibility`, `namespace`) y `backpressure_model` indica si el motor depende de la ocupación de leases u otro límite de admisión. V2 actual informa de `lease_ownership`.
 
 ### Espacios de nombres {#namespaces}
 
