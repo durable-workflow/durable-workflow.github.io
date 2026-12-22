@@ -250,7 +250,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 クリーンアップはキャンセルシールドを使って、永続アクティビティとタイマーを実行できます。[クリーンアップで使えるもの](#cleanup-steps)を参照してください。シールドは元の期限を維持します。Worker が停止した場合、代替 Worker は同じ配信境界と完了済みのクリーンアップ呼び出しをリプレイしてから再開します。期限切れや終了は、残っている実行権限を取り消します。
 
-PHP、Python、Rust、TypeScript の SDK の Saga 補償は自動的に保護の中で実行されます。
+PHP、Python、Rust、TypeScript の SDK の Saga 補償は自動的にシールドの中で実行されます。
 
 フェンシング済みの古いアクティビティ試行は結果を公開できません。すでに受理された外部副作用には、引き続きアプリケーションの冪等性または整合処理が必要です。
 

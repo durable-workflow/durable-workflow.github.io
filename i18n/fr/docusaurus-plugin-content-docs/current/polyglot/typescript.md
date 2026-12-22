@@ -1002,10 +1002,10 @@ attente de signal ou de condition ou une activité locale dans la même tâche,
 et un workflow enfant à l’intérieur d’un groupe ne peut pas appartenir à une
 portée. Voir [Annulation en mode service](./cancellation.md).
 
-Si l'exécution est annulée pendant que le workflow attend dans une portée
-d'annulation, un simple appel de nettoyage placé après la portée ne démarre
+Si l’exécution est annulée pendant que le workflow attend dans une portée
+d’annulation, un simple appel de nettoyage placé après la portée ne démarre
 jamais. Voir
-[Nettoyer autour d'une portée](./cancellation.md#cleanup-around-scope).
+[Nettoyer autour d’une portée](./cancellation.md#cleanup-around-scope).
 
 ## Sagas {#sagas}
 

@@ -224,10 +224,10 @@ workflow enfant et quelques autres sont refusés, et le reste du nettoyage est
 perdu. Voir
 [Ce que le nettoyage peut utiliser](../polyglot/cancellation.md#cleanup-steps).
 
-Si l'exécution est annulée pendant que le workflow attend dans une portée
-d'annulation, un simple appel de nettoyage placé après la portée ne démarre
+Si l’exécution est annulée pendant que le workflow attend dans une portée
+d’annulation, un simple appel de nettoyage placé après la portée ne démarre
 jamais. Voir
-[Nettoyer autour d'une portée](../polyglot/cancellation.md#cleanup-around-scope).
+[Nettoyer autour d’une portée](../polyglot/cancellation.md#cleanup-around-scope).
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

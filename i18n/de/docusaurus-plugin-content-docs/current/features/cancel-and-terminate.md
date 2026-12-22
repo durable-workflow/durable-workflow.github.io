@@ -224,7 +224,7 @@ geht verloren. Siehe
 [Was die Bereinigung verwenden kann](../polyglot/cancellation.md#cleanup-steps).
 
 Wird der Lauf abgebrochen, während der Workflow in einem Abbruchbereich wartet,
-startet ein einfacher Bereinigungsaufruf nach dem Bereich nie. Siehe
+startet ein einfacher Aufräumaufruf nach dem Bereich nie. Siehe
 [Bereinigung rund um einen Bereich](../polyglot/cancellation.md#cleanup-around-scope).
 
 <Tabs groupId="sdk-language">

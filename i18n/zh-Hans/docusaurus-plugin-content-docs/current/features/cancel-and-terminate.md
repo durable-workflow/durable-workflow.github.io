@@ -198,7 +198,7 @@ TypeScript SDK 都支持，其中 PHP、Python 和 Rust 的 Worker 需要显式�
 并非所有步骤都能在清理中使用。并行组、新的子工作流以及其他一些步骤会被拒绝，其余的清理也会丢失。
 请参阅[清理可以使用的步骤](../polyglot/cancellation.md#cleanup-steps)。
 
-如果运行在工作流于取消作用域中等待时被取消，作用域之后的普通清理调用永远不会开始。请参阅[使用作用域时的清理](../polyglot/cancellation.md#cleanup-around-scope)。
+当工作流正在取消作用域中等待时，如果运行被取消，作用域之后的普通清理调用永远不会开始。请参阅[使用作用域时的清理](../polyglot/cancellation.md#cleanup-around-scope)。
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

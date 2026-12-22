@@ -250,7 +250,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 清理可以使用取消屏蔽来执行持久化活动和定时器；请参阅[清理可以使用的步骤](#cleanup-steps)。屏蔽保留原始截止时间。如果 Worker 退出，替代 Worker 会先重放相同的交付边界及已完成的清理调用，再继续执行。截止时间到期或终止会撤销剩余的执行权限。
 
-PHP、Python、Rust 和 TypeScript SDK 中的 Saga 补偿会自动在保护范围内运行。
+PHP、Python、Rust 和 TypeScript SDK 中的 Saga 补偿会自动在取消屏蔽内运行。
 
 旧活动尝试被隔离后，不能再发布结果。已被外部系统接受的副作用仍需要应用幂等性或对账处理。
 

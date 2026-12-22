@@ -326,8 +326,8 @@ original. Se um worker morrer, seu substituto reproduz o mesmo ponto de entrega
 e as chamadas de limpeza concluídas antes de retomar. A expiração ou a
 terminação revoga a autoridade de execução restante.
 
-A compensação de sagas nos SDKs de PHP, Python, Rust e TypeScript é executada sob
-proteção automaticamente.
+A compensação de sagas nos SDKs de PHP, Python, Rust e TypeScript é executada
+automaticamente sob um escudo.
 
 Uma tentativa antiga de atividade não pode publicar um resultado depois de ser
 isolada por fencing. Efeitos externos já aceitos ainda precisam de idempotência
