@@ -214,10 +214,10 @@ procesos de worker. Un proceso de worker de PHP realiza una sola tarea a la vez,
 así que un único proceso no puede empezar la limpieza antes de que termine la
 actividad.
 
-Con esta opción, un worker que se detiene interrumpe de inmediato la actividad en curso, por
-ejemplo en cada despliegue. El intento cuenta como fallido. Da a las actividades una política de
-reintentos, haz que se puedan repetir sin riesgo y, si puedes, detén los workers cuando estén
-inactivos.
+Un worker que se detiene, por ejemplo en un despliegue, termina primero la actividad en curso.
+Una segunda señal la interrumpe de inmediato, igual que el límite
+`shutdownTimeoutSeconds`. Ese intento cuenta entonces como fallido, así que da a las actividades
+una política de reintentos y haz que se puedan repetir sin riesgo.
 
 No uses actividades locales y ámbitos de cancelación en el mismo workflow de PHP. La
 ejecución se queda bloqueada, y la actividad local puede ejecutarse varias veces. Usa una actividad

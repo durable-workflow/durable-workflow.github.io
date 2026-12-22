@@ -215,10 +215,10 @@ Sie mindestens zwei Worker-Prozesse. Ein PHP-Worker-Prozess bearbeitet immer nur
 einen Task auf einmal. Ein einzelner Prozess kann die Bereinigung daher nicht
 starten, bevor die Aktivität endet.
 
-Mit dieser Einstellung bricht ein Worker seine laufende Aktivität sofort ab, wenn er gestoppt
-wird, zum Beispiel bei jedem Deployment. Der Versuch gilt als fehlgeschlagen. Geben Sie
-Aktivitäten eine Wiederholungsrichtlinie, sorgen Sie dafür, dass sie gefahrlos wiederholt werden
-können, und stoppen Sie Worker möglichst dann, wenn sie nichts zu tun haben.
+Ein Worker, der gestoppt wird, zum Beispiel bei einem Deployment, beendet zuerst seine laufende
+Aktivität. Ein zweites Signal bricht die Aktivität sofort ab, ebenso das Zeitlimit
+`shutdownTimeoutSeconds`. Der Versuch gilt dann als fehlgeschlagen. Geben Sie Aktivitäten deshalb
+eine Wiederholungsrichtlinie und sorgen Sie dafür, dass sie gefahrlos wiederholt werden können.
 
 Verwenden Sie lokale Aktivitäten und Abbruchbereiche nicht im selben PHP-Workflow. Der
 Lauf bleibt hängen, und die lokale Aktivität kann mehrmals laufen. Verwenden Sie stattdessen eine
