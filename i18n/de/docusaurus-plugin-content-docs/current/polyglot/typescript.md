@@ -174,12 +174,47 @@ Zu den Worker-Optionen gehören:
 | `buildId` | | Die Build-ID, die der Worker registriert, für [Build-ID-Rollouts](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` dekodiert jeden Avro-Long als `bigint`. |
 | `externalPayloads` | aus | Lagert große Payloads aus; siehe [Payloads](#payloads). |
+| `unhandledRejections` | `'task'` | Was geschieht, wenn Workflow- oder Aktivitätscode ein abgelehntes Promise zurücklässt. Siehe [Unbehandelte Ablehnungen](#unhandled-rejections). |
 | `logger` | | Empfängt die Ereignisse `debug`, `info`, `warn` und `error` des Workers sowie die `ctx.logger`-Einträge des Workflow-Codes. |
 
 Der Worker hält warme Runs in einem begrenzten prozesslokalen Cache. Übernimmt
 er den nächsten Task eines Runs, sendet der Server nur die seitdem
 aufgezeichneten Ereignisse. Jeder andere Worker der Queue kann diesen Task
 ebenfalls übernehmen und gibt dann die gesamte Historie wieder.
+
+### Unbehandelte Ablehnungen {#unhandled-rejections}
+
+Warten Sie auf jedes Promise, das Ihr Code erzeugt, oder ergänzen Sie ein
+`catch`. Standardmäßig beendet Node.js den Prozess, wenn ein Promise abgelehnt
+wird und die Ablehnung unbehandelt bleibt. Der Worker verhindert das für den
+Code, den er ausführt. Er protokolliert den Fehler mit seinem Stack, und nur der
+Task, aus dem der Fehler stammt, schlägt fehl:
+
+- **Workflow-Code:** Der Workflow-Task schlägt fehl. Der Server bietet ihn in
+  wachsenden Abständen erneut an, sodass der Run weiterläuft, sobald Sie eine
+  korrigierte Version bereitstellen.
+- **Aktivitätscode:** Läuft die Funktion noch, schlägt der Versuch fehl, und die
+  Wiederholungsrichtlinie der Aktivität entscheidet, ob die Aktivität erneut
+  ausgeführt wird. Eine spätere Ablehnung geht an Node.js, das dann den Prozess
+  beendet.
+
+Das geschieht auch, wenn der Workflow zuerst auf etwas anderes wartet. Hier
+bleibt die Ablehnung von `p` während der Wartezeit unbehandelt:
+
+```ts
+const p = work(ctx); // an async function that throws
+await ctx.sleep(1);
+await p; // too late
+```
+
+Starten Sie die Funktion erst nach der Wartezeit, oder geben Sie dem Promise
+sofort ein `catch`. Ein Promise, das eine `ctx`-Methode wie `ctx.activity()`
+zurückgibt, braucht beides nicht.
+
+Ablehnungen im übrigen Prozess gehen wie gewohnt an Node.js. Mit
+`unhandledRejections: 'process'` gilt das auch für die des Workers. Ein Fehler,
+der in einem `setTimeout`- oder Ereignis-Callback geworfen wird, ist keine
+Ablehnung und beendet den Prozess immer.
 
 ## Aktivitäten {#activities}
 

@@ -173,12 +173,45 @@ Las opciones del worker incluyen:
 | `buildId` | | El ID de compilación que registra el worker, para [despliegues por ID de compilación](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` decodifica cada long de Avro como `bigint`. |
 | `externalPayloads` | desactivado | Descarga los payloads grandes; consulta [Payloads](#payloads). |
+| `unhandledRejections` | `'task'` | Qué ocurre cuando el código de un workflow o de una actividad deja una promesa rechazada sin controlar. Consulta [Rechazos no controlados](#unhandled-rejections). |
 | `logger` | | Recibe los eventos `debug`, `info`, `warn` y `error` del worker, y los registros de `ctx.logger` del código de workflow. |
 
 El worker conserva las ejecuciones activas en una caché local del proceso con
 tamaño limitado. Cuando ese worker toma la siguiente tarea de una ejecución, el
 Server envía solo los eventos registrados desde entonces. Cualquier otro worker
 de la cola también puede tomar esa tarea, y reproduce todo el historial.
+
+### Rechazos no controlados {#unhandled-rejections}
+
+Espera cada promesa que cree tu código o añade un `catch`. De forma
+predeterminada, Node.js termina el proceso cuando una promesa se rechaza y nada
+controla el rechazo. El worker lo evita para el código que ejecuta. Registra el
+error con su traza de pila, y solo falla la tarea de la que procede:
+
+- **Código de workflow:** falla la tarea de workflow. El Server la vuelve a
+  ofrecer con una espera cada vez mayor, así que la ejecución continúa en cuanto
+  despliegues una versión corregida.
+- **Código de actividad:** si su función aún se está ejecutando, el intento
+  falla, y la política de reintentos de la actividad decide si esta se ejecuta
+  de nuevo. Un rechazo posterior llega a Node.js, que termina el proceso.
+
+Esto también ocurre si el workflow espera primero otra cosa. Aquí nada controla
+el rechazo de `p` durante la espera:
+
+```ts
+const p = work(ctx); // an async function that throws
+await ctx.sleep(1);
+await p; // too late
+```
+
+Inicia la función después de la espera o añade un `catch` a la promesa de
+inmediato. Una promesa que devuelve un método de `ctx`, como `ctx.activity()`,
+no necesita ninguna de las dos cosas.
+
+Los rechazos del resto del proceso llegan a Node.js como siempre. Con
+`unhandledRejections: 'process'` también llegan los del worker. Un error lanzado
+en un callback de `setTimeout` o de un evento no es un rechazo, y siempre
+termina el proceso.
 
 ## Actividades {#activities}
 

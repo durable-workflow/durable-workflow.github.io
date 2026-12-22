@@ -154,11 +154,39 @@ Worker 选项包括：
 | `buildId` | | Worker 注册的构建 ID，用于[构建 ID 发布](./worker-build-id-rollout.md)。 |
 | `longs` | `'number'` | `'bigint'` 会将每个 Avro long 解码为 `bigint`。 |
 | `externalPayloads` | 关闭 | 卸载大型载荷；请参阅[载荷](#payloads)。 |
+| `unhandledRejections` | `'task'` | 工作流或活动代码遗留了被拒绝的 Promise 时的处理方式。请参阅[未处理的拒绝](#unhandled-rejections)。 |
 | `logger` | | 接收 Worker 的 `debug`、`info`、`warn` 和 `error` 事件，以及工作流代码的 `ctx.logger` 记录。 |
 
 Worker 将热运行保存在有界的进程本地缓存中。当它领取某次运行的下一个任务时，
 Server 只发送此后记录的事件。队列上的任何其他 Worker 也可以领取该任务，并重放
 整个历史。
+
+### 未处理的拒绝 {#unhandled-rejections}
+
+请等待代码创建的每个 Promise，或者为它添加 `catch`。默认情况下，当某个 Promise
+被拒绝而没有任何代码处理时，Node.js 会结束进程。对于 Worker 所运行的代码，Worker
+会防止这种情况：它把错误连同堆栈写入日志，并且只有错误所属的任务会失败：
+
+- **工作流代码**：工作流任务失败。Server 会以逐渐增加的延迟再次提供该任务，因此
+  一旦部署修复后的版本，运行就会继续。
+- **活动代码**：如果函数仍在运行，该次尝试失败，并由活动的重试策略决定是否再次
+  运行。之后出现的拒绝由 Node.js 处理，Node.js 会结束进程。
+
+如果工作流先等待了其他操作，也会发生这种情况。下面的示例中，休眠期间没有任何代码
+处理 `p` 的拒绝：
+
+```ts
+const p = work(ctx); // an async function that throws
+await ctx.sleep(1);
+await p; // too late
+```
+
+请在休眠之后再启动该函数，或者立即为 Promise 添加 `catch`。`ctx` 方法（例如
+`ctx.activity()`）返回的 Promise 两者都不需要。
+
+进程其余部分的拒绝照常由 Node.js 处理。设置 `unhandledRejections: 'process'` 后，
+Worker 代码中的拒绝也由 Node.js 处理。在 `setTimeout` 或事件回调中抛出的错误不是
+拒绝，始终会结束进程。
 
 ## 活动 {#activities}
 
