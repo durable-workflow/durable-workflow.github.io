@@ -16,7 +16,7 @@ import TabItem from '@theme/TabItem';
 
 # 2 つ目のワークフロー {#your-second-workflow}
 
-[クイックスタート](./quickstart.md)では、ワークフローを最初から最後まで一度に実行しました。このページでは、ワークフローが本当に役立つ場面を試します。失敗してリトライされる処理、外部から届く判断、途中で止まる Worker、そして実行が開いたままの間のコード変更です。
+[クイックスタート](./quickstart.md)では、ワークフローを最初から最後まで一度に実行しました。このページでは、ワークフローが本当に役立つ場面を試します。失敗してリトライされる処理、外部から届く判断、途中で止まる Worker、そして、開いている実行が残っているときのコード変更です。
 
 題材は注文です。ワークフローは在庫を確認し、誰かが注文を承認するまで待ってから、出荷します。
 
@@ -50,6 +50,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"syscall"
 	"time"
 
 	dw "go.durable-workflow.com/sdk"
@@ -122,7 +123,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	w := worker.New(&registry, worker.Config{
 		Endpoint: "http://localhost:8080", Token: "dev-token",
@@ -426,7 +427,7 @@ node worker.ts
 </TabItem>
 </Tabs>
 
-Worker は動かしたままにし、次の手順には二つ目のターミナルを使います。上の二つの変数は、そちらでも設定してください。
+Worker は動かしたままにし、次の手順には 2 つ目のターミナルを使います。上の二つの変数は、そちらでも設定してください。
 
 ## 2. 注文を開始する {#start-an-order}
 
@@ -472,7 +473,7 @@ Worker が `ship order-1` と出力します。注文は完了し、その出力
 
 ## 5. 注文が待っている間にコードを変更する {#change-the-code}
 
-二つ目の注文を開始し、承認待ちの状態にします。
+2 つ目の注文を開始し、承認待ちの状態にします。
 
 ```bash
 dw workflow:start --type=orders.process --task-queue=orders \

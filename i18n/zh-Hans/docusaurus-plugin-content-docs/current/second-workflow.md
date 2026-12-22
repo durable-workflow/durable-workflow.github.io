@@ -50,6 +50,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"syscall"
 	"time"
 
 	dw "go.durable-workflow.com/sdk"
@@ -122,7 +123,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	w := worker.New(&registry, worker.Config{
 		Endpoint: "http://localhost:8080", Token: "dev-token",
