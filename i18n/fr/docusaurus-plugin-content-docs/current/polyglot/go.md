@@ -1661,8 +1661,7 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   s’ouvre, et `WithCancellationScope` renvoie le motif
   `cancellation_scope_run_not_active`.
 - Les membres d’une portée s’exécutent un par un. `workflow.Parallel`,
-  `workflow.All` et `workflow.Select` sont refusés dans une portée avec une
-  `*workflow.CancellationScopeError`. Les workflows enfants acceptent n’importe
+  `workflow.All` et `workflow.Select` sont refusés dans une portée. Les workflows enfants acceptent n’importe
   quelle politique d’annulation.
 - Depuis la version 1.17.0, une activité dans une portée peut utiliser
   `ActivityCancellationAbandon` lorsque le Server liste `abandon` dans
@@ -1685,11 +1684,21 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   qui arrive après l’annulation est mis en mémoire tampon pour le prochain
   `AwaitSignal` de son nom. Avec un Server plus ancien, une attente qui
   s’ouvrirait dans une portée est refusée.
+- Une fois l’annulation de la portée livrée, aucune nouvelle étape ne démarre dans
+  cette portée. Depuis la version 1.22.0, chaque étape suivante y renvoie aussitôt
+  la même `*workflow.CancellationError`. Faites le nettoyage après la portée, ou
+  dans une portée où `Shielded` est activé.
+- Depuis la version 1.22.0, une étape refusée n’est pas une erreur dans votre
+  workflow. La tâche de workflow échoue avec une
+  `*workflow.CancellationScopeError`, le worker la journalise et le Server relance
+  la tâche. Un worker capable d’exécuter l’étape poursuit alors l’exécution. Dans
+  les versions antérieures, le workflow recevait l’erreur, et une saga exécutait
+  sa compensation.
 
 Les portées exigent un Server qui annonce `cancellation_scopes` en version 1
 (Native 3.58.0 et versions ultérieures) et un worker qui a négocié
-l’annulation coopérative des workflows. Avec un Server plus ancien, ouvrir une
-portée renvoie une `*workflow.CancellationScopeError` avec le motif
+l’annulation coopérative des workflows. Avec un Server plus ancien, l’ouverture
+d’une portée est refusée avec le motif
 `cancellation_scope_execution_not_supported`. Les historiques enregistrés avec
 des portées se relisent avec `worker.ReplayExport`. `workflowtest` v1.6.0 et
 versions ultérieures exécutent Native 3.58.0, donc aussi les portées. Consultez les

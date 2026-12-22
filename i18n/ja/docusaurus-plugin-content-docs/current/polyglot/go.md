@@ -1423,7 +1423,7 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   返します。
 - スコープのメンバーは一度に一つずつ実行されます。`workflow.Parallel`、
   `workflow.All`、`workflow.Select` は、
-  スコープ内では `*workflow.CancellationScopeError` で拒否されます。子ワークフローには任意の
+  スコープ内では拒否されます。子ワークフローには任意の
   キャンセルポリシーを指定できます。
 - バージョン 1.17.0 以降では、Server が `cancellation_scopes.activity_cancellation_policies` に
   `abandon` を挙げている場合（Native 3.67.0 以降）、スコープ内のアクティビティで
@@ -1440,11 +1440,12 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   `*workflow.CancellationError` を返します。先に戻った待機は結果を保持し、
   キャンセル後に届いたシグナルは、同じ名前の次の `AwaitSignal` のためにバッファーされます。古い
   Server では、スコープ内で開こうとする待機は拒否されます。
+- スコープのキャンセルが配信された後は、そのスコープで新しいステップは開始されません。バージョン 1.22.0 以降では、それ以降のステップはすぐに同じ `*workflow.CancellationError` を返します。クリーンアップは、スコープの後か、`Shielded` を設定したスコープの中で行ってください。
+- バージョン 1.22.0 以降では、拒否されたステップはワークフロー内のエラーにはなりません。ワークフロータスクが `*workflow.CancellationScopeError` で失敗し、Worker がそれをログに出力し、Server がタスクを再試行します。その後、ステップを実行できる Worker が実行を続けます。それより前のバージョンでは、ワークフローがエラーを受け取り、サガが補償を実行していました。
 
 スコープには、`cancellation_scopes` のバージョン 1 を広告する Server（Native 3.58.0
 以降）と、協調ワークフローキャンセルをネゴシエートした Worker が必要です。古い Server では、
-スコープを開くと理由 `cancellation_scope_execution_not_supported` を持つ
-`*workflow.CancellationScopeError` が返ります。記録されたスコープの履歴は `worker.ReplayExport` で
+スコープを開く操作は理由 `cancellation_scope_execution_not_supported` で拒否されます。記録されたスコープの履歴は `worker.ReplayExport` で
 リプレイできます。`workflowtest` v1.6.0 以降は Native 3.58.0 を実行するため、スコープも実行できます。すべての SDK に共通する動作は
 [キャンセルスコープ](/docs/polyglot/cancellation#cancellation-scopes)を参照してください。
 

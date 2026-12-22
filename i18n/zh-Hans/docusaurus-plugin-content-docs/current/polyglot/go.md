@@ -1020,11 +1020,13 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
 - `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: "..."})` 从主体中请求取消。更新处理器可以通过 `workflow.CurrentCancellationScope(ctx).Cancel` 取消工作流正在其中等待的作用域。取消会传递到该作用域的下一次等待：一个仍处于打开状态的活动、定时器或子工作流，或者主体启动的下一个此类操作。`CleanupTimeout` 设置清理时间预算，以整秒计，范围为 1 秒到 1 小时，默认 30 秒。
 - 作用域可以嵌套。取消一个作用域会取消其未屏蔽的内层作用域。使用 `CancellationScopeOptions{Shielded: true}` 打开的作用域不会随其父作用域或运行一起被取消，因此其成员会运行至完成。
 - 运行取消以作用域取消的形式传递到未屏蔽的作用域。随后，运行自身的 `*workflow.CancellationError`（`ScopeID` 为空）会传递到所有作用域之外的下一次等待。返回该错误即可使运行以已取消状态关闭。运行的取消一经请求，就不会再打开新的作用域，`WithCancellationScope` 会返回原因 `cancellation_scope_run_not_active`。
-- 作用域的成员一次运行一个。`workflow.Parallel`、`workflow.All` 和 `workflow.Select` 在作用域内会被拒绝，并返回 `*workflow.CancellationScopeError`。子工作流可以使用任意取消策略。
+- 作用域的成员一次运行一个。`workflow.Parallel`、`workflow.All` 和 `workflow.Select` 在作用域内会被拒绝。子工作流可以使用任意取消策略。
 - 自 1.17.0 版本起，当 Server 在 `cancellation_scopes.activity_cancellation_policies` 中列出 `abandon` 时（Native 3.67.0 及更高版本），作用域中的活动可以使用 `ActivityCancellationAbandon`。作用域的取消会让该活动继续运行，直到其 `ScheduleToCloseTimeout`。如果历史在取消传递到该等待之前已记录活动的结果，等待它会返回该结果；否则返回该作用域的 `*workflow.CancellationError`。之后的结果会被记录，但不会改变该等待已返回的内容。如果运行在活动仍在运行时完成，Server 会将其与运行的其他打开工作一起取消。在较旧的 Server 上，该活动会以原因 `cancellation_scope_activity_abandon_not_supported` 被拒绝。
 - 自 1.14.0 版本起，当 Server 将 `signal_wait` 和 `condition_wait` 列为作用域成员时（Native 3.63.0 及更高版本），`workflow.AwaitSignal`、`workflow.AwaitCondition` 以及预备的信号和条件 future 会加入该作用域。作用域的取消会取消处于打开状态的等待及其超时，等待返回该作用域的 `*workflow.CancellationError`。先返回的等待保留其结果，取消之后到达的信号会为下一个同名的 `AwaitSignal` 缓冲。在较旧的 Server 上，会在作用域中打开的等待会被拒绝。
+- 作用域的取消交付之后，该作用域中不会再开始新的步骤。自 1.22.0 版本起，其中后续的每个步骤都会立即返回同一个 `*workflow.CancellationError`。请在作用域之后，或在设置了 `Shielded` 的作用域中执行清理。
+- 自 1.22.0 版本起，被拒绝的步骤不再是工作流中的错误。工作流任务会以 `*workflow.CancellationScopeError` 失败，Worker 会将其写入日志，Server 会重试该任务。随后，能够运行该步骤的 Worker 会继续该运行。在更早的版本中，工作流会收到该错误，Saga 会执行其补偿。
 
-作用域需要通告 `cancellation_scopes` 版本 1 的 Server（Native 3.58.0 及更高版本），以及已协商协作式工作流取消的 Worker。在较旧的 Server 上，打开作用域会返回原因为 `cancellation_scope_execution_not_supported` 的 `*workflow.CancellationScopeError`。已记录的作用域历史可以通过 `worker.ReplayExport` 重放。`workflowtest` v1.6.0 及更高版本运行 Native 3.58.0，因此可以运行作用域。所有 SDK 共有的行为请参阅[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)。
+作用域需要通告 `cancellation_scopes` 版本 1 的 Server（Native 3.58.0 及更高版本），以及已协商协作式工作流取消的 Worker。在较旧的 Server 上，打开作用域会以原因 `cancellation_scope_execution_not_supported` 被拒绝。已记录的作用域历史可以通过 `worker.ReplayExport` 重放。`workflowtest` v1.6.0 及更高版本运行 Native 3.58.0，因此可以运行作用域。所有 SDK 共有的行为请参阅[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)。
 
 如需立即停止运行且不执行清理，请取消或终止该运行：
 
