@@ -80,4 +80,4 @@ keywords: [ワーカー互換性, ロールアウト, 互換性マーカー, ビ
 - [名前空間、認証、ワーカー登録](/docs/polyglot/namespace-auth-workers)
 - [ビルドIDロールアウト](/docs/polyglot/worker-build-id-rollout)
 - [Server設定リファレンス](/docs/polyglot/server-config-reference)
-- [運用上の境界](/docs/operator-operating-envelope)
+- [運用上の境界](/docs/monitoring/)

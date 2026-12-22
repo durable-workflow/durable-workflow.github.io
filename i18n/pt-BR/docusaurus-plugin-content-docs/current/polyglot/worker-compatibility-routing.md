@@ -80,4 +80,4 @@ O estado de implantação descreve capacidade registrada e intenções de novas 
 - [Namespace, autenticação e registro de workers](/docs/polyglot/namespace-auth-workers)
 - [Implantação de identificadores de build](/docs/polyglot/worker-build-id-rollout)
 - [Referência de configuração Server](/docs/polyglot/server-config-reference)
-- [Limites operacionais](/docs/operator-operating-envelope)
+- [Limites operacionais](/docs/monitoring/)

@@ -72,9 +72,8 @@ the same runbook as the deployment commands:
 
 If you cannot produce that packet on demand, treat the environment as staging
 until the recovery contract is written down and rehearsed. The
-[Operator Operating Envelope](/docs/operator-operating-envelope) defines
-the restore order, verification pass, and rehearsal cadence those packets must
-follow.
+[backup and restore procedure](https://github.com/durable-workflow/server/blob/main/docs/self-hosted-backup-and-restore.md)
+has the order of the steps and the checks.
 
 ## Security, Data, And Audit Posture
 
@@ -1030,8 +1029,7 @@ result before claiming managed-service HA.
 ### Recovery packet additions
 
 A small-cluster or Helm deployment that claims this contract MUST
-extend its recovery packet (per the
-[Operator Operating Envelope](/docs/operator-operating-envelope)) with
+extend its recovery packet with
 rehearsal evidence for each event class:
 
 - a managed-database failover that completes without acknowledged-write
@@ -1152,8 +1150,7 @@ Consistency and latency tradeoffs in steady state:
   the engine does not provide cross-region read-your-writes or RPO=0.
 
 The disaster-recovery boundary is explicit: this candidate design is not a
-substitute for backups or evidence. The recovery packet documented in
-[Operator Operating Envelope](/docs/operator-operating-envelope)
+substitute for backups or evidence. The recovery packet
 remains required, with replication-lag SLO, promotion-runbook latency,
 last successful failover rehearsal date, and the fencing procedure for
 the recovered primary added on top.

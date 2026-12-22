@@ -114,7 +114,7 @@ Los identificadores de traza, run, actividad, intento y petición siguen separad
 El panel muestra totales de ejecuciones, contadores recientes y métricas de toda
 la flota para ver si el trabajo avanza, se atasca o falla.
 
-Consulta el [ámbito operativo del operador](./operator-operating-envelope.md)
+Consulta el [ámbito operativo del operador](/docs/monitoring/)
 para conocer el contrato de despliegue y procedimientos: qué diagnósticos
 bloquean tráfico, cuáles son informativos, cómo se reparte la salud de colas entre
 Waterline y la telemetría de workers, y cómo verificar reconstrucción,
@@ -518,7 +518,7 @@ siempre pueden usar directamente la API o la CLI del servidor.
 - [Garantías de ejecución e idempotencia](./constraints/execution-guarantees.md)
   explica el contrato de reproducción, reintento, vencimiento de leases y
   resultados duraderos que determina la evidencia del operador.
-- [Ámbito operativo del operador](./operator-operating-envelope.md) reúne salud,
+- [Ámbito operativo del operador](/docs/monitoring/) reúne salud,
   colas, reconstrucción, exportación, archivado y topología en un contrato.
 - [Fallos y recuperación](./failures-and-recovery.md) explica el agotamiento de
   reintentos, fallos no reintentables, tiempos de espera y reparaciones que

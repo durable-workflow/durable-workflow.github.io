@@ -80,4 +80,4 @@ keywords: [сумісність воркерів, розгортання, мар
 - [Простір імен, автентифікація та реєстрація](/docs/polyglot/namespace-auth-workers)
 - [Розгортання збірок воркерів](/docs/polyglot/worker-build-id-rollout)
 - [Довідка конфігурації Server](/docs/polyglot/server-config-reference)
-- [Операційні межі](/docs/operator-operating-envelope)
+- [Операційні межі](/docs/monitoring/)

@@ -46,7 +46,7 @@ Die eingebettete Bibliothek und der Dienstmodus verwenden denselben v2-Kern. Wec
 - Ein Server kann mehrere Anwendungen und Teams bedienen.
 - Worker, Steuerungsclients und Betriebswerkzeuge können jede unterstützte Sprache verwenden.
 - Namespaces und Authentifizierungstokens bilden eine explizite entfernte Grenze zwischen Clients und Workflow-Engine.
-- API-Zugriff, Aufgabenzuordnung und Worker skalieren innerhalb der unterstützten [Server-Rollentopologie](/docs/polyglot/server-role-topology) unabhängig voneinander.
+- API-Zugriff, Aufgabenzuordnung und Worker skalieren innerhalb der unterstützten [Server-Rollentopologie](/docs/multi-node-checklist/) unabhängig voneinander.
 - Waterline, in den Server integriert, ist die Operatoroberfläche für serververwaltete Namespaces.
 
 Beginnen Sie mit dem [Schnellstart](/docs/quickstart/), danach mit [Server](/docs/polyglot/server/) und [Selbst gehostete Bereitstellungen](/docs/deployment/). Wählen Sie dann das [Go-SDK](/docs/polyglot/go/), [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/) oder [Rust-SDK](/docs/polyglot/rust/). Im Selbstbetrieb helfen die [Server-API-Referenz](/docs/polyglot/server-api-reference/) und [Monitoring](/docs/monitoring#built-in-waterline) beim Aktivieren der integrierten Waterline-Oberfläche.

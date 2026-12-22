@@ -80,4 +80,4 @@ L'état du déploiement décrit la capacité enregistrée et les intentions de n
 - [Namespace, authentification et inscription des workers](/docs/polyglot/namespace-auth-workers)
 - [Déploiement des identifiants de build](/docs/polyglot/worker-build-id-rollout)
 - [Référence de configuration Server](/docs/polyglot/server-config-reference)
-- [Cadre d'exploitation](/docs/operator-operating-envelope)
+- [Cadre d'exploitation](/docs/monitoring/)

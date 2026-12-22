@@ -1605,7 +1605,7 @@ SDK 记录：
 | `durable_workflow_worker_tasks` | 计数器 | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_task_duration_seconds` | 直方图 | `task_kind`, `task_queue`, `outcome` |
 
-独立直方图 `durable_workflow_worker_task_schedule_to_start_seconds` 不在当前选定的稳定包中。其 [SDK 源码钩子](https://github.com/durable-workflow/sdk-python/pull/264)已合并但尚未发布，Server 发布以及安装包与导出验证仍在 [#188](https://github.com/durable-workflow/sdk-python/issues/188) 中等待完成。上面的六项指标不提供该测量。期间请使用[运维指南中的队列年龄信号](/docs/operator-operating-envelope#worker-and-sdk-telemetry)。
+独立直方图 `durable_workflow_worker_task_schedule_to_start_seconds` 不在当前选定的稳定包中。其 [SDK 源码钩子](https://github.com/durable-workflow/sdk-python/pull/264)已合并但尚未发布，Server 发布以及安装包与导出验证仍在 [#188](https://github.com/durable-workflow/sdk-python/issues/188) 中等待完成。上面的六项指标不提供该测量。期间请使用[运维指南中的队列年龄信号](/docs/monitoring/)。
 
 ## 计划 {#schedules-1}
 

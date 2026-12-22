@@ -74,7 +74,7 @@ trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默
 
 仪表板展示运行总量、近期运行计数及整个 Worker 集群的指标，让你快速判断工作是在流动、停滞还是失败。
 
-需要这些事实对应的发布和运维手册契约时，请阅读[操作运行边界](./operator-operating-envelope.md)：哪些诊断会阻止流量、哪些仅供提醒，队列健康事实如何分布在 Waterline 和 Worker 遥测之间，以及如何验证重建、导出和归档路径。
+需要这些事实对应的发布和运维手册契约时，请阅读[操作运行边界](/docs/monitoring/)：哪些诊断会阻止流量、哪些仅供提醒，队列健康事实如何分布在 Waterline 和 Worker 遥测之间，以及如何验证重建、导出和归档路径。
 
 ### 工作流视图 {#workflow-view}
 
@@ -376,6 +376,6 @@ Waterline 以带版本的可操作性契约标注列表行、所选运行详情�
 
 - [迁移到 Server 内置的 Waterline](./waterline-migration.md)取代已弃用的服务镜像。
 - [执行保证与幂等性](./constraints/execution-guarantees.md)解释形成操作证据的重放、重试、租约过期和持久结果契约。
-- [操作运行边界](./operator-operating-envelope.md)将健康、队列状态、重建、导出、归档和拓扑预期统一为操作契约。
+- [操作运行边界](/docs/monitoring/)将健康、队列状态、重建、导出、归档和拓扑预期统一为操作契约。
 - [失败与恢复](./failures-and-recovery.md)解释仪表板事实背后的重试耗尽、不可重试失败、超时和修复行为。
 - [AI 辅助开发](./ai-assisted-development.md)列明智能体在诊断工作流状态时应使用的 Server、Waterline、CLI 和 LLM 可读契约。

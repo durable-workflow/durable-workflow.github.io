@@ -80,7 +80,7 @@ Trace-, Run-, Activity-, Versuchs- und Anfrage-IDs bleiben getrennt. Baggage ist
 
 Das Dashboard zeigt Gesamtzahlen, Zähler jüngster Läufe und flottenweite Metriken. So erkennen Sie auf einen Blick, ob Arbeit fließt, stockt oder fehlschlägt.
 
-Verwenden Sie die [Betriebsgrenzen für Operatoren](./operator-operating-envelope.md), wenn Sie den Rollout- und Betriebsvertrag zu diesen Fakten benötigen: welche Diagnosen Verkehr blockieren, welche nur Hinweise geben, wie Warteschlangenzustände zwischen Waterline und Worker-Telemetrie aufgeteilt sind und wie Neuaufbau, Export und Archivierung zu prüfen sind.
+Verwenden Sie die [Betriebsgrenzen für Operatoren](/docs/monitoring/), wenn Sie den Rollout- und Betriebsvertrag zu diesen Fakten benötigen: welche Diagnosen Verkehr blockieren, welche nur Hinweise geben, wie Warteschlangenzustände zwischen Waterline und Worker-Telemetrie aufgeteilt sind und wie Neuaufbau, Export und Archivierung zu prüfen sind.
 
 ### Workflow-Ansicht {#workflow-view}
 
@@ -384,6 +384,6 @@ Im Dienst-Image leitet Waterline unterstützte Befehle über das PHP-SDK weiter.
 
 - [Wechsel zum in den Server integrierten Waterline](./waterline-migration.md) ersetzt das abgekündigte Dienst-Image.
 - [Ausführungsgarantien und Idempotenz](./constraints/execution-guarantees.md) erklärt den Vertrag für Replay, Wiederholung, Lease-Ablauf und dauerhafte Ergebnisse, der Operatornachweise prägt.
-- [Betriebsgrenzen für Operatoren](./operator-operating-envelope.md) verbindet Erwartungen an Zustand, Warteschlangen, Neuaufbau, Export, Archivierung und Topologie in einem Operatorvertrag.
+- [Betriebsgrenzen für Operatoren](/docs/monitoring/) verbindet Erwartungen an Zustand, Warteschlangen, Neuaufbau, Export, Archivierung und Topologie in einem Operatorvertrag.
 - [Fehler und Wiederherstellung](./failures-and-recovery.md) erklärt erschöpfte Wiederholungen, nicht wiederholbare Fehler, Timeouts und Reparaturverhalten hinter den Dashboard-Fakten.
 - [KI-gestützte Entwicklung](./ai-assisted-development.md) benennt die Server-, Waterline-, CLI- und LLM-lesbaren Verträge, die Agenten zur Diagnose des Workflow-Zustands verwenden sollten.

@@ -24,4 +24,4 @@ title: 数据库兼容性
 
 新部署应在确切运行时/数据库组合通过验证后，优先选择厂商维护的版本线。[PostgreSQL 策略](https://www.postgresql.org/support/versioning/)标记 13 已停止支持，14 于 2026 年 11 月 12 日结束支持。[Oracle 公告](https://www.mysql.com/support/eol-notice.html)将 MySQL 8.0 自 2026 年 4 月 21 日起列为 Sustaining Support。厂商生命周期不会建立或取消我们的产物验证。
 
-TiDB、Vitess、PlanetScale 等分布式 MySQL 兼容部署在此未经测试。协议兼容性不证明事务隔离、行锁、commit/after-commit 可见性或重试行为。采用前应以确切运行时验证这些语义。此表不将[单区域运行边界](../operator-operating-envelope.md)扩展到多区域运行。
+TiDB、Vitess、PlanetScale 等分布式 MySQL 兼容部署在此未经测试。协议兼容性不证明事务隔离、行锁、commit/after-commit 可见性或重试行为。采用前应以确切运行时验证这些语义。此表不将[单区域运行边界](/docs/monitoring/)扩展到多区域运行。

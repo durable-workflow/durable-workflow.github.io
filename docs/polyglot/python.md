@@ -1975,7 +1975,7 @@ is not in the selected stable package. Its [SDK source hook](https://github.com/
 is merged but unreleased, and Server publication plus installed/exported
 acceptance remain pending in [#188](https://github.com/durable-workflow/sdk-python/issues/188).
 The six metrics above do not provide that measurement. Use the
-[operator guide's interim queue-age signals](/docs/operator-operating-envelope#worker-and-sdk-telemetry)
+queue age that [Monitoring](/docs/monitoring) shows
 while that delivery is pending.
 
 ## Schedules

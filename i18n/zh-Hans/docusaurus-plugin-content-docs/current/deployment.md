@@ -39,7 +39,7 @@ Server 3.52.1 及更高版本内置操作界面 Waterline。它默认关闭；�
 | 单区域高可用评估（证据门槛关闭期间由支持主导） | 集群或 Helm 资料包，加上托管数据库故障转移、API 节点丢失、Worker 丢失以及所有 API 节点重启的演练证据，每项都在[单区域高可用契约](#single-region-high-availability-and-failover)公布的恢复目标内完成，且没有丢失已确认的写入。 |
 | 主备多区域评估（支持团队指导） | 每区域资料包，加数据库复制和隔离设计、测得复制滞后、操作人员负责的 RPO/RTO、提升和回切手册，以及环境特定演练证据。 |
 
-如果无法随时提供该资料包，在恢复契约成文并完成演练前应将环境视为预发布。[操作运行边界](/docs/operator-operating-envelope)定义这些资料包必须遵循的恢复顺序、验证过程和演练频率。
+如果无法随时提供该资料包，在恢复契约成文并完成演练前应将环境视为预发布。[操作运行边界](/docs/monitoring/)定义这些资料包必须遵循的恢复顺序、验证过程和演练频率。
 
 ## 安全、数据与审计状况 {#security-data-and-audit-posture}
 
@@ -616,7 +616,7 @@ scripts/conformance/single-region-failover-published-artifacts.sh \
 
 ### 恢复资料包补充项 {#recovery-packet-additions}
 
-声明此契约的小型集群或 Helm 部署必须（MUST）在其恢复资料包（依据 [Operator Operating Envelope](/docs/operator-operating-envelope)）中补充每类事件的演练证据：
+声明此契约的小型集群或 Helm 部署必须（MUST）在其恢复资料包（依据 [Operator Operating Envelope](/docs/monitoring/)）中补充每类事件的演练证据：
 
 - 一次托管数据库故障转移，在没有丢失已确认写入的情况下，于上述有上限的恢复时间内完成；
 - 一次 API 节点丢失，由负载均衡器在配置的就绪间隔内吸收，没有丢失已确认写入；
@@ -668,7 +668,7 @@ scripts/conformance/single-region-failover-published-artifacts.sh \
 - 调度由主区域中的 Server 副本触发，在没有副本运行时暂停；提升后从持久的调度行继续触发。
 - 可见性读取仅在主区域内具有写后读一致性；引擎不提供跨区域的读己之写或 RPO=0。
 
-灾难恢复边界是明确的：此候选设计不能替代备份或证据。[Operator Operating Envelope](/docs/operator-operating-envelope) 中记录的恢复资料包仍是必需的，并需补充复制延迟 SLO、提升运行手册的耗时、最近一次成功故障转移演练的日期，以及恢复后主库的隔离流程。
+灾难恢复边界是明确的：此候选设计不能替代备份或证据。[Operator Operating Envelope](/docs/monitoring/) 中记录的恢复资料包仍是必需的，并需补充复制延迟 SLO、提升运行手册的耗时、最近一次成功故障转移演练的日期，以及恢复后主库的隔离流程。
 
 对于自托管部署，主备与主主多区域、自动区域故障转移、跨区域同步复制（RPO=0）、跨区域活跃可见性，以及由引擎强制作为路由轴的区域绑定任务队列，仍然[由支持主导](/docs/support)，因为拓扑本身就是产品风险的一部分。
 

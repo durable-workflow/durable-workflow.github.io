@@ -61,7 +61,7 @@ evidências mais recentes no mesmo manual dos comandos de implantação:
 
 Se não conseguir apresentar esse conjunto quando solicitado, trate o ambiente
 como homologação até que o contrato de recuperação esteja documentado e ensaiado.
-Os [Limites operacionais do operador](/docs/operator-operating-envelope) definem
+Os [Limites operacionais do operador](/docs/monitoring/) definem
 a ordem de restauração, a verificação e a frequência de ensaios que esses
 conjuntos devem seguir.
 
@@ -732,7 +732,7 @@ Um resultado valida a interrupção e a recuperação visíveis para o motor con
 
 ### Acréscimos ao conjunto de recuperação {#recovery-packet-additions}
 
-Uma implantação em cluster pequeno ou com Helm que afirme este contrato DEVE ampliar seu conjunto de recuperação (conforme o [Operator Operating Envelope](/docs/operator-operating-envelope)) com evidência de ensaio para cada classe de evento:
+Uma implantação em cluster pequeno ou com Helm que afirme este contrato DEVE ampliar seu conjunto de recuperação (conforme o [Operator Operating Envelope](/docs/monitoring/)) com evidência de ensaio para cada classe de evento:
 
 - um failover do banco gerenciado concluído sem perda de gravações confirmadas e dentro do tempo de recuperação limitado acima;
 - uma perda de nó de API absorvida pelo balanceador dentro do intervalo de prontidão configurado, sem perda de gravações confirmadas;
@@ -784,7 +784,7 @@ Compromissos de consistência e latência em regime normal:
 - Os agendamentos disparam a partir das réplicas do Server na região ativa e ficam pausados enquanto nenhuma réplica está em execução; os disparos retomam a partir das linhas duráveis de agendamento após a promoção.
 - Leituras de visibilidade são read-after-write apenas dentro da região ativa; o motor não oferece read-your-writes entre regiões nem RPO=0.
 
-O limite de recuperação de desastres é explícito: este projeto candidato não substitui backups nem evidências. O conjunto de recuperação documentado no [Operator Operating Envelope](/docs/operator-operating-envelope) continua obrigatório, ampliado com o SLO de atraso de replicação, a latência do runbook de promoção, a data do último ensaio de failover bem-sucedido e o procedimento de isolamento do primário recuperado.
+O limite de recuperação de desastres é explícito: este projeto candidato não substitui backups nem evidências. O conjunto de recuperação documentado no [Operator Operating Envelope](/docs/monitoring/) continua obrigatório, ampliado com o SLO de atraso de replicação, a latência do runbook de promoção, a data do último ensaio de failover bem-sucedido e o procedimento de isolamento do primário recuperado.
 
 Para implantações auto-hospedadas, múltiplas regiões ativo/passivo e ativo/ativo, failover regional automático, replicação síncrona entre regiões (RPO=0), visibilidade ativa entre regiões e filas de tarefas fixadas em uma região como eixo de roteamento imposto pelo motor continuam [com suporte](/docs/support), porque a própria topologia faz parte do risco do produto.
 

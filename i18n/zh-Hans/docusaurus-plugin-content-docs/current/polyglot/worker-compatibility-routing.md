@@ -80,4 +80,4 @@ Worker 请求命名空间、队列和兼容构建群组。poll 选择避免提�
 - [命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)
 - [Worker 构建 ID 发布](/docs/polyglot/worker-build-id-rollout)
 - [Server 配置参考](/docs/polyglot/server-config-reference)
-- [运营边界](/docs/operator-operating-envelope)
+- [运营边界](/docs/monitoring/)

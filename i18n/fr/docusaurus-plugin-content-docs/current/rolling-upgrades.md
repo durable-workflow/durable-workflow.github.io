@@ -119,7 +119,7 @@ Vérifiez chaque phase du déploiement depuis les surfaces opérateur, pas depui
 | Les planifications sont-elles à jour ? | Dans `GET /api/system/operator-metrics`, `schedules.missed` vaut zéro. |
 | Des exécutions bloquées s’accumulent-elles ? | Dans `GET /api/system/operator-metrics`, `runs.repair_needed` reste proche de sa référence d’avant déploiement. |
 
-`dw system:operator-metrics --json` expose le même instantané des métriques opérateur dans la console. L’API du serveur et la CLI sont documentées dans l’[Operator Operating Envelope](/docs/operator-operating-envelope).
+`dw system:operator-metrics --json` expose le même instantané des métriques opérateur dans la console. L’API du serveur et la CLI sont documentées dans l’[Operator Operating Envelope](/docs/monitoring/).
 
 ## Échecs possibles et actions {#failure-modes-and-what-to-do}
 
@@ -136,5 +136,5 @@ Si un symptôme ne figure pas dans cette liste, considérez le déploiement comm
 
 - [Déploiements auto-hébergés](/docs/deployment) pour les formes de déploiement que suppose ce contrat et les mises à niveau de schéma avec arrêt complet.
 - [Déploiement par build-id des workers](/docs/polyglot/worker-build-id-rollout) pour les appels de drainage et de reprise par cohorte.
-- [Operator Operating Envelope](/docs/operator-operating-envelope) pour le contrat de diagnostic, de files et de reconstruction que les opérateurs lisent à côté des signaux de déploiement.
+- [Operator Operating Envelope](/docs/monitoring/) pour le contrat de diagnostic, de files et de reconstruction que les opérateurs lisent à côté des signaux de déploiement.
 - [Référence de l’API du serveur](/docs/polyglot/server-api-reference) pour les points d’accès de disponibilité, d’informations sur le cluster et de métriques opérateur utilisés pour vérifier chaque phase du déploiement.

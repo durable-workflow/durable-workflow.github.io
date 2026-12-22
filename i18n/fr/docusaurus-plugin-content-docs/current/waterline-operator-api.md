@@ -191,7 +191,7 @@ comme des diagnostics JSON propres à Waterline, pas une source de collecte
 Prometheus. Utilisez les métriques SDK worker pour la latence du runtime et la
 télémétrie applicative personnalisée.
 
-Le [périmètre d'exploitation opérateur](./operator-operating-envelope.md) définit
+Le [périmètre d'exploitation opérateur](/docs/monitoring/) définit
 leur interprétation lors des déploiements et incidents. En particulier :
 
 | Famille de champs | Signification |

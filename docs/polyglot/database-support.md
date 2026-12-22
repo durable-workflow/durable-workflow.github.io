@@ -73,6 +73,5 @@ remove our artifact qualification.
 TiDB, Vitess, PlanetScale and other distributed MySQL-compatible deployments are
 untested here. Protocol compatibility does not prove transaction isolation,
 row-lock behavior, commit/after-commit visibility or retry behavior. Validate
-those semantics with the exact runtime before adoption. This table does not
-extend the [single-region operating envelope](../operator-operating-envelope.md)
-to multi-region operation.
+those semantics with the exact runtime before adoption. This table is
+about one region, not about multi-region operation.

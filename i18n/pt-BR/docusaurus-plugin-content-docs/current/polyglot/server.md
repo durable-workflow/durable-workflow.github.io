@@ -34,7 +34,7 @@ Se hoje você executa a biblioteca Laravel incorporada ou o Workflow v1, siga [M
 
 Consulte [Compatibilidade e roteamento de workers](/docs/polyglot/worker-compatibility-routing) ao implantar coortes de compilação, drenar coortes antigas ou manter execuções prolongadas fixadas a executores compatíveis durante uma reversão.
 
-Consulte [Topologia de papéis do Server](/docs/polyglot/server-role-topology) para conhecer o vocabulário de papéis, classes de processo, limites de autoridade, domínios de falha e caminho de migração que o PHP Server 2.x publica em `GET /api/cluster/info`. O Server nativo 3.x é executado como um único processo e não publica manifesto de topologia.
+Consulte [Topologia de papéis do Server](/docs/multi-node-checklist/) para conhecer o vocabulário de papéis, classes de processo, limites de autoridade, domínios de falha e caminho de migração que o PHP Server 2.x publica em `GET /api/cluster/info`. O Server nativo 3.x é executado como um único processo e não publica manifesto de topologia.
 
 ## Início rápido {#quick-start}
 

@@ -191,9 +191,7 @@ the two authentication boundaries.
 scrape surface. Use worker SDK metrics for runtime latency and custom
 application telemetry.
 
-The [Operator Operating Envelope](./operator-operating-envelope.md) defines how
-to interpret those diagnostics during rollouts and incident response. In
-particular:
+These fields matter most during a rollout or an incident:
 
 | Field family | Meaning |
 | --- | --- |

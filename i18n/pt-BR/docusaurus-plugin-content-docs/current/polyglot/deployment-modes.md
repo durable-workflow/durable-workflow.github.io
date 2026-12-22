@@ -60,7 +60,7 @@ Não há gRPC obrigatório nem um segundo mecanismo.
 - Namespaces e tokens de autenticação criam uma fronteira remota explícita
   entre clientes e o mecanismo de workflow.
 - A entrada da API, o matching e despacho e os workers escalam de forma
-  independente, dentro da [Topologia de papéis do Server](/docs/polyglot/server-role-topology)
+  independente, dentro da [Topologia de papéis do Server](/docs/multi-node-checklist/)
   suportada.
 - O Waterline, integrado ao Server, é a interface de operação dos namespaces
   pertencentes ao Server.

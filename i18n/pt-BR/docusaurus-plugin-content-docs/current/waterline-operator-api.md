@@ -195,7 +195,7 @@ implantação e os dois limites de autenticação.
 como interface de coleta Prometheus. Use métricas dos SDKs de workers para
 latência do runtime e telemetria personalizada da aplicação.
 
-Os [Limites operacionais do operador](./operator-operating-envelope.md)
+Os [Limites operacionais do operador](/docs/monitoring/)
 definem como interpretar esses diagnósticos durante implantações e
 resposta a incidentes. Em particular:
 

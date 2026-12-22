@@ -125,7 +125,7 @@ curl -sS "$APP_URL/waterline/api/instances/order-1001" \
 
 `/waterline/api/stats` 是仪表板摘要接口。应将 `operator_metrics` 视为 Waterline 自有的 JSON 诊断，而非 Prometheus 抓取接口。运行时延迟和自定义应用遥测请使用 Worker SDK 指标。
 
-[操作运行边界](./operator-operating-envelope.md)定义如何在发布和事故响应中解读这些诊断，具体包括：
+[操作运行边界](/docs/monitoring/)定义如何在发布和事故响应中解读这些诊断，具体包括：
 
 | 字段族 | 含义 |
 | --- | --- |

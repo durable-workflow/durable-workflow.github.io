@@ -34,7 +34,7 @@ keywords:
 
 滚动发布 Worker 构建群、排空旧构建群，或回滚时保持长期运行固定在兼容执行器上，请参考 [Worker 兼容性与路由](/docs/polyglot/worker-compatibility-routing)。
 
-需要 PHP Server 2.x 从 `GET /api/cluster/info` 公开的角色词汇、进程类别、权限边界、故障域或迁移路径时，参阅 [Server 角色拓扑](/docs/polyglot/server-role-topology)。原生 3.x Server 以单一进程运行，不公开拓扑清单。
+需要 PHP Server 2.x 从 `GET /api/cluster/info` 公开的角色词汇、进程类别、权限边界、故障域或迁移路径时，参阅 [Server 角色拓扑](/docs/multi-node-checklist/)。原生 3.x Server 以单一进程运行，不公开拓扑清单。
 
 ## 快速开始 {#quick-start}
 

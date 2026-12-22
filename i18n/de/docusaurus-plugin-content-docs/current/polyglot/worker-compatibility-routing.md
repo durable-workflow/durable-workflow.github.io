@@ -80,4 +80,4 @@ Der Rollout-Zustand beschreibt registrierte Kapazität sowie neue Start- und Leb
 - [Namespace, Authentifizierung und Worker-Registrierung](/docs/polyglot/namespace-auth-workers)
 - [Rollout von Worker-Build-IDs](/docs/polyglot/worker-build-id-rollout)
 - [Server-Konfigurationsreferenz](/docs/polyglot/server-config-reference)
-- [Betriebsrahmen](/docs/operator-operating-envelope)
+- [Betriebsrahmen](/docs/monitoring/)

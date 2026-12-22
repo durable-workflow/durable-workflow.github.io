@@ -46,7 +46,7 @@ Durable Workflow 以服务模式运行：应用和 Worker 通过 SDK 连接到[�
 - 一个 Server 可以服务多个应用和团队。
 - Worker、控制平面调用方和运维人员可以使用任何受支持的语言。
 - 命名空间和认证令牌在客户端与工作流机制之间提供明确的远程边界。
-- API 入口、匹配与派发以及 Worker 可以在受支持的 [Server 角色拓扑](/docs/polyglot/server-role-topology)中独立扩容。
+- API 入口、匹配与派发以及 Worker 可以在受支持的 [Server 角色拓扑](/docs/multi-node-checklist/)中独立扩容。
 - 内置于 Server 的 Waterline 是 Server 管理的命名空间的操作界面。
 
 从[快速入门](/docs/quickstart/)开始，然后阅读 [Server](/docs/polyglot/server/) 和[自托管部署](/docs/deployment/)，再选择 [Go SDK](/docs/polyglot/go/)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/) 或 [Rust SDK](/docs/polyglot/rust/)。启用内置 Waterline UI 时，自托管运维人员可以参考 [Server API 参考](/docs/polyglot/server-api-reference/)和[监控](/docs/monitoring#built-in-waterline)。

@@ -64,7 +64,7 @@ second moteur.
   frontière distante explicite entre les clients et le moteur de workflows.
 - Les entrées API, l’affectation et la distribution des tâches, et les workers
   se dimensionnent séparément dans la
-  [topologie de rôles Server prise en charge](/docs/polyglot/server-role-topology).
+  [topologie de rôles Server prise en charge](/docs/multi-node-checklist/).
 - Waterline, intégré au Server, est l’interface opérateur pour les espaces de
   noms gérés par Server.
 

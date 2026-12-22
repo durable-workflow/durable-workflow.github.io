@@ -61,7 +61,7 @@ obligatorio ni un segundo motor.
 - Los namespaces y los tokens de autenticación establecen un límite remoto
   explícito entre los clientes y el motor de workflows.
 - Las API, el emparejamiento y despacho, y los workers escalan por separado dentro
-  de la [Topología de roles de Server](/docs/polyglot/server-role-topology)
+  de la [Topología de roles de Server](/docs/multi-node-checklist/)
   admitida.
 - Waterline, incorporado en Server, es la interfaz de operador para los
   namespaces gestionados por Server.

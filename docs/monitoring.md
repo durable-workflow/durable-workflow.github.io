@@ -115,12 +115,6 @@ The dashboard shows running totals, recent-run counters, and fleet-wide
 metrics so you can tell at a glance whether work is flowing, stalling, or
 failing.
 
-Use the [Operator Operating Envelope](./operator-operating-envelope.md) when
-you need the rollout and runbook contract for those facts: which diagnostics
-block traffic, which are advisory, how queue-health facts split between
-Waterline and worker telemetry, and how to verify rebuild, export, and archive
-paths.
-
 ### Workflow View
 
 ![Waterline workflow detail](https://raw.githubusercontent.com/durable-workflow/waterline/refs/heads/main/docs/screenshots/workflow-detail.png)
@@ -531,9 +525,6 @@ API or CLI directly when Waterline is not deployed.
 - [Execution Guarantees and Idempotency](./constraints/execution-guarantees.md)
   explains the replay, retry, lease-expiry, and durable-outcome contract that
   shapes operator evidence.
-- [Operator Operating Envelope](./operator-operating-envelope.md) ties health,
-  queue state, rebuild, export, archive, and topology expectations into one
-  operator contract.
 - [Failures and Recovery](./failures-and-recovery.md) explains retry exhaustion,
   non-retryable failures, timeouts, and repair behavior behind the dashboard
   facts.

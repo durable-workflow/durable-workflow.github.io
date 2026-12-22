@@ -2000,7 +2000,7 @@ Das SDK zeichnet auf:
 | `durable_workflow_worker_tasks` | Zähler | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_task_duration_seconds` | Histogramm | `task_kind`, `task_queue`, `outcome` |
 
-Das separate Histogramm `durable_workflow_worker_task_schedule_to_start_seconds` gehört nicht zum ausgewählten stabilen Paket. Sein [SDK-Quellhook](https://github.com/durable-workflow/sdk-python/pull/264) ist zusammengeführt, aber unveröffentlicht. Server-Veröffentlichung und installierte/exportierte Abnahme stehen in [#188](https://github.com/durable-workflow/sdk-python/issues/188) aus. Die sechs obigen Metriken liefern diese Messung nicht. Nutzen Sie vorläufig die [Warteschlangenalter-Signale im Betreiberleitfaden](/docs/operator-operating-envelope#worker-and-sdk-telemetry).
+Das separate Histogramm `durable_workflow_worker_task_schedule_to_start_seconds` gehört nicht zum ausgewählten stabilen Paket. Sein [SDK-Quellhook](https://github.com/durable-workflow/sdk-python/pull/264) ist zusammengeführt, aber unveröffentlicht. Server-Veröffentlichung und installierte/exportierte Abnahme stehen in [#188](https://github.com/durable-workflow/sdk-python/issues/188) aus. Die sechs obigen Metriken liefern diese Messung nicht. Nutzen Sie vorläufig die [Warteschlangenalter-Signale im Betreiberleitfaden](/docs/monitoring/).
 
 ## Zeitpläne {#schedules-1}
 

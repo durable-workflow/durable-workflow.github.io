@@ -118,7 +118,7 @@ O painel mostra totais em execução, contadores de execuções recentes e
 métricas de toda a frota para identificar rapidamente se o trabalho está
 fluindo, parando ou falhando.
 
-Use os [Limites operacionais do operador](./operator-operating-envelope.md)
+Use os [Limites operacionais do operador](/docs/monitoring/)
 quando precisar do contrato de implantação e procedimentos para esses fatos:
 quais diagnósticos bloqueiam tráfego, quais são consultivos, como os fatos
 de saúde das filas se dividem entre Waterline e telemetria dos workers,
@@ -533,7 +533,7 @@ a API do servidor ou CLI quando o Waterline não estiver implantado.
 - [Garantias de execução e idempotência](./constraints/execution-guarantees.md)
   explica o contrato de replay, novas tentativas, expiração de leases e
   resultados duráveis que determina as evidências operacionais.
-- [Limites operacionais do operador](./operator-operating-envelope.md)
+- [Limites operacionais do operador](/docs/monitoring/)
   reúne saúde, estado de filas, reconstrução, exportação, arquivamento e
   expectativas de topologia em um único contrato operacional.
 - [Falhas e recuperação](./failures-and-recovery.md) explica esgotamento

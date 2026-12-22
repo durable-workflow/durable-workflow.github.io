@@ -118,7 +118,7 @@ Le tableau de bord présente les totaux en cours, les compteurs d'exécutions
 récentes et les métriques de l'ensemble des workers pour voir rapidement si
 le travail progresse, stagne ou échoue.
 
-Consultez le [périmètre d'exploitation opérateur](./operator-operating-envelope.md)
+Consultez le [périmètre d'exploitation opérateur](/docs/monitoring/)
 pour le contrat de déploiement et les procédures associés : diagnostics qui
 bloquent le trafic ou restent indicatifs, répartition des faits de santé des
 files entre Waterline et télémétrie worker, vérification de la reconstruction,
@@ -528,7 +528,7 @@ utilisables directement sans Waterline.
 - Les [garanties d'exécution et l'idempotence](./constraints/execution-guarantees.md)
   expliquent le contrat de relecture, de nouvelles tentatives, d'expiration des
   baux et de résultats durables qui détermine les preuves opérateur.
-- Le [périmètre d'exploitation opérateur](./operator-operating-envelope.md)
+- Le [périmètre d'exploitation opérateur](/docs/monitoring/)
   relie santé, état des files, reconstruction, export, archivage et topologie
   dans un même contrat opérateur.
 - Les [échecs et la reprise](./failures-and-recovery.md) expliquent l'épuisement

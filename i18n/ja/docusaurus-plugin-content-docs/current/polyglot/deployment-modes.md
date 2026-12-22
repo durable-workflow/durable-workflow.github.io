@@ -46,7 +46,7 @@ Laravel アプリケーションがランタイムを直接管理していた組
 - 1 つの Server で複数のアプリケーションとチームに対応できます。
 - Worker、制御 API の呼び出し元、運用者は、対応するどの言語でも使えます。
 - 名前空間と認証トークンにより、クライアントとワークフローエンジンの間に明示的なリモートの境界を設けます。
-- 対応する [Server の役割構成](/docs/polyglot/server-role-topology) の範囲で、API の入口、マッチングと配信、Worker を個別にスケールできます。
+- 対応する [Server の役割構成](/docs/multi-node-checklist/) の範囲で、API の入口、マッチングと配信、Worker を個別にスケールできます。
 - Server に組み込まれた Waterline が、Server が管理する名前空間の運用 UI になります。
 
 [クイックスタート](/docs/quickstart/)から始め、続いて [Server](/docs/polyglot/server/) と[セルフホストのデプロイ](/docs/deployment/)を読んでください。その後、[Go SDK](/docs/polyglot/go/)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) のいずれかを選びます。セルフホストの運用者は、組み込み Waterline UI を有効にする際に [Server API リファレンス](/docs/polyglot/server-api-reference/)と[モニタリング](/docs/monitoring#built-in-waterline)を利用できます。

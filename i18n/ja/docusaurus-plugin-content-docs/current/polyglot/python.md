@@ -1682,7 +1682,7 @@ SDK は次を記録します。
 | `durable_workflow_worker_tasks` | カウンター | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_task_duration_seconds` | ヒストグラム | `task_kind`, `task_queue`, `outcome` |
 
-別のヒストグラム `durable_workflow_worker_task_schedule_to_start_seconds` は、選択中の安定版パッケージには含まれません。[SDK ソースフック](https://github.com/durable-workflow/sdk-python/pull/264)はマージ済みですが未公開で、Server の公開とインストール済み・エクスポート済みの検証は [#188](https://github.com/durable-workflow/sdk-python/issues/188) で未完了です。上記 6 指標からこの値は得られません。当面は[運用ガイドのキュー経過時間シグナル](/docs/operator-operating-envelope#worker-and-sdk-telemetry)を使ってください。
+別のヒストグラム `durable_workflow_worker_task_schedule_to_start_seconds` は、選択中の安定版パッケージには含まれません。[SDK ソースフック](https://github.com/durable-workflow/sdk-python/pull/264)はマージ済みですが未公開で、Server の公開とインストール済み・エクスポート済みの検証は [#188](https://github.com/durable-workflow/sdk-python/issues/188) で未完了です。上記 6 指標からこの値は得られません。当面は[運用ガイドのキュー経過時間シグナル](/docs/monitoring/)を使ってください。
 
 ## スケジュール {#schedules-1}
 

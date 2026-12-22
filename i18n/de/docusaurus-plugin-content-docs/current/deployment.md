@@ -42,7 +42,7 @@ Eine Topologie „produktionsbereit“ zu nennen bedeutet, ihr Wiederherstellung
 | Einregionen-HA-Evaluierung (supportbegleitet, solange die Nachweisprüfung geschlossen ist) | Das Cluster- oder Helm-Paket plus Probenachweise für Failover der verwalteten Datenbank, Verlust eines API-Knotens, Verlust eines Workers und einen Neustart aller API-Knoten, jeweils innerhalb des im [Einregionen-HA-Vertrag](#single-region-high-availability-and-failover) veröffentlichten Wiederherstellungsziels und ohne Verlust bestätigter Schreibvorgänge. |
 | Aktiv/Passiv-Evaluierung über mehrere Regionen, supportbegleitet | Paket je Region sowie Datenbankreplikations- und Fencing-Entwurf, gemessener Replikationsrückstand, operatorverantwortete RPO/RTO, Hochstufungs- und Failback-Betriebsanleitungen sowie umgebungsspezifische Probenachweise. |
 
-Können Sie dieses Paket nicht auf Anfrage vorlegen, behandeln Sie die Umgebung als Staging, bis der Wiederherstellungsvertrag dokumentiert und geprobt ist. Die [Betriebsgrenzen für Operatoren](/docs/operator-operating-envelope) definieren Wiederherstellungsreihenfolge, Prüfdurchlauf und Probenrhythmus für diese Pakete.
+Können Sie dieses Paket nicht auf Anfrage vorlegen, behandeln Sie die Umgebung als Staging, bis der Wiederherstellungsvertrag dokumentiert und geprobt ist. Die [Betriebsgrenzen für Operatoren](/docs/monitoring/) definieren Wiederherstellungsreihenfolge, Prüfdurchlauf und Probenrhythmus für diese Pakete.
 
 ## Sicherheit, Daten und Audit {#security-data-and-audit-posture}
 
@@ -625,7 +625,7 @@ Ein Ergebnis validiert die für die Engine sichtbare Unterbrechung und Wiederher
 
 ### Ergänzungen zum Wiederherstellungspaket {#recovery-packet-additions}
 
-Eine Kleincluster- oder Helm-Bereitstellung, die diesen Vertrag beansprucht, MUSS ihr Wiederherstellungspaket (gemäß [Operator Operating Envelope](/docs/operator-operating-envelope)) um Probenachweise für jede Ereignisklasse erweitern:
+Eine Kleincluster- oder Helm-Bereitstellung, die diesen Vertrag beansprucht, MUSS ihr Wiederherstellungspaket (gemäß [Operator Operating Envelope](/docs/monitoring/)) um Probenachweise für jede Ereignisklasse erweitern:
 
 - ein Failover der verwalteten Datenbank, das ohne Verlust bestätigter Schreibvorgänge und innerhalb der oben genannten begrenzten Wiederherstellungszeit abgeschlossen wird;
 - ein Verlust eines API-Knotens, den der Load Balancer innerhalb des konfigurierten Bereitschaftsintervalls auffängt, ohne Verlust bestätigter Schreibvorgänge;
@@ -677,7 +677,7 @@ Konsistenz- und Latenzabwägungen im Normalbetrieb:
 - Zeitpläne lösen von den Server-Replikaten in der aktiven Region aus und pausieren, solange kein Replikat läuft; nach der Promotion werden Auslösungen aus dauerhaften Zeitplanzeilen fortgesetzt.
 - Sichtbarkeitslesevorgänge sind nur innerhalb der aktiven Region read-after-write; die Engine bietet weder regionsübergreifendes Read-your-Writes noch RPO=0.
 
-Die Grenze der Notfallwiederherstellung ist ausdrücklich: Dieser Kandidatenentwurf ersetzt weder Sicherungen noch Nachweise. Das im [Operator Operating Envelope](/docs/operator-operating-envelope) dokumentierte Wiederherstellungspaket bleibt erforderlich, ergänzt um das SLO für die Replikationsverzögerung, die Latenz des Promotions-Runbooks, das Datum der letzten erfolgreichen Failover-Probe und das Abschottungsverfahren für den wiederhergestellten Primärknoten.
+Die Grenze der Notfallwiederherstellung ist ausdrücklich: Dieser Kandidatenentwurf ersetzt weder Sicherungen noch Nachweise. Das im [Operator Operating Envelope](/docs/monitoring/) dokumentierte Wiederherstellungspaket bleibt erforderlich, ergänzt um das SLO für die Replikationsverzögerung, die Latenz des Promotions-Runbooks, das Datum der letzten erfolgreichen Failover-Probe und das Abschottungsverfahren für den wiederhergestellten Primärknoten.
 
 Für selbst gehostete Bereitstellungen bleiben Aktiv/Passiv und Aktiv/Aktiv über mehrere Regionen, automatisches regionales Failover, synchrone regionsübergreifende Replikation (RPO=0), aktive regionsübergreifende Sichtbarkeit und regionsgebundene Aufgabenwarteschlangen als von der Engine erzwungene Routingachse [supportbegleitet](/docs/support), weil die Topologie selbst Teil des Produktrisikos ist.
 

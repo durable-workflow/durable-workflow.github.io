@@ -62,7 +62,7 @@ preuves dans la même procédure que les commandes de déploiement :
 
 Si vous ne pouvez produire ce dossier à la demande, traitez l'environnement
 comme une préproduction tant que le contrat n'est pas écrit et répété. Le
-[périmètre d'exploitation opérateur](/docs/operator-operating-envelope) définit
+[périmètre d'exploitation opérateur](/docs/monitoring/) définit
 l'ordre de restauration, la vérification et la cadence de répétition à suivre.
 
 ## Sécurité, données et audit {#security-data-and-audit-posture}
@@ -730,7 +730,7 @@ Un résultat ne valide l’interruption et la reprise visibles par le moteur pou
 
 ### Compléments au dossier de reprise {#recovery-packet-additions}
 
-Un déploiement petit cluster ou Helm qui revendique ce contrat DOIT compléter son dossier de reprise (selon l’[Operator Operating Envelope](/docs/operator-operating-envelope)) par des preuves de répétition pour chaque classe d’événement :
+Un déploiement petit cluster ou Helm qui revendique ce contrat DOIT compléter son dossier de reprise (selon l’[Operator Operating Envelope](/docs/monitoring/)) par des preuves de répétition pour chaque classe d’événement :
 
 - un basculement de la base gérée qui se termine sans perte d’écriture validée et dans le temps de reprise borné ci-dessus ;
 - une perte de nœud API absorbée par le répartiteur dans l’intervalle de disponibilité configuré, sans perte d’écriture validée ;
@@ -782,7 +782,7 @@ Compromis de cohérence et de latence en régime normal :
 - Les planifications se déclenchent depuis les réplicas du Server de la région active et sont suspendues tant qu’aucun réplica ne tourne ; les déclenchements reprennent à partir des lignes de planification durables après la promotion.
 - Les lectures de visibilité sont read-after-write uniquement au sein de la région active ; le moteur n’offre ni read-your-writes entre régions ni RPO=0.
 
-La limite de reprise après sinistre est explicite : cette conception candidate ne remplace ni les sauvegardes ni les preuves. Le dossier de reprise documenté dans l’[Operator Operating Envelope](/docs/operator-operating-envelope) reste requis, complété par le SLO de retard de réplication, la latence du runbook de promotion, la date de la dernière répétition de basculement réussie et la procédure d’isolement du primaire récupéré.
+La limite de reprise après sinistre est explicite : cette conception candidate ne remplace ni les sauvegardes ni les preuves. Le dossier de reprise documenté dans l’[Operator Operating Envelope](/docs/monitoring/) reste requis, complété par le SLO de retard de réplication, la latence du runbook de promotion, la date de la dernière répétition de basculement réussie et la procédure d’isolement du primaire récupéré.
 
 Pour les déploiements auto-hébergés, le multirégion actif/passif et actif/actif, le basculement régional automatique, la réplication synchrone entre régions (RPO=0), la visibilité active entre régions et les files de tâches épinglées à une région comme axe de routage imposé par le moteur restent [accompagnés](/docs/support), car la topologie elle-même fait partie du risque produit.
 

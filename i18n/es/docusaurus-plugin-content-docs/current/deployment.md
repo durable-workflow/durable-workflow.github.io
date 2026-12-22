@@ -60,7 +60,7 @@ mismos procedimientos que los comandos de despliegue:
 
 Si no puedes producir ese paquete cuando se solicite, trata el entorno como
 pruebas hasta documentar y ensayar la recuperación. El
-[ámbito operativo del operador](/docs/operator-operating-envelope) define el orden
+[ámbito operativo del operador](/docs/monitoring/) define el orden
 de restauración, verificación y cadencia de ensayos que deben seguir estos paquetes.
 
 ## Seguridad, datos y auditoría {#security-data-and-audit-posture}
@@ -727,7 +727,7 @@ Un resultado valida la interrupción y la recuperación visibles para el motor f
 
 ### Ampliaciones del paquete de recuperación {#recovery-packet-additions}
 
-Un despliegue de clúster pequeño o de Helm que afirme este contrato DEBE ampliar su paquete de recuperación (según el [Operator Operating Envelope](/docs/operator-operating-envelope)) con evidencia de ensayo para cada clase de evento:
+Un despliegue de clúster pequeño o de Helm que afirme este contrato DEBE ampliar su paquete de recuperación (según el [Operator Operating Envelope](/docs/monitoring/)) con evidencia de ensayo para cada clase de evento:
 
 - una conmutación de la base de datos gestionada que se completa sin pérdida de escrituras confirmadas y dentro del tiempo de recuperación acotado anterior;
 - una pérdida de un nodo API que el balanceador absorbe dentro del intervalo de disponibilidad configurado, sin pérdida de escrituras confirmadas;
@@ -779,7 +779,7 @@ Compromisos de consistencia y latencia en régimen normal:
 - Las programaciones se disparan desde las réplicas del Server de la región activa y se pausan mientras no se ejecuta ninguna réplica; los disparos se reanudan desde las filas duraderas de programación tras la promoción.
 - Las lecturas de visibilidad son read-after-write solo dentro de la región activa; el motor no ofrece read-your-writes entre regiones ni RPO=0.
 
-El límite de recuperación ante desastres es explícito: este diseño candidato no sustituye las copias de seguridad ni la evidencia. Sigue siendo obligatorio el paquete de recuperación documentado en el [Operator Operating Envelope](/docs/operator-operating-envelope), ampliado con el SLO del retraso de replicación, la latencia del runbook de promoción, la fecha del último ensayo de conmutación correcto y el procedimiento de aislamiento del primario recuperado.
+El límite de recuperación ante desastres es explícito: este diseño candidato no sustituye las copias de seguridad ni la evidencia. Sigue siendo obligatorio el paquete de recuperación documentado en el [Operator Operating Envelope](/docs/monitoring/), ampliado con el SLO del retraso de replicación, la latencia del runbook de promoción, la fecha del último ensayo de conmutación correcto y el procedimiento de aislamiento del primario recuperado.
 
 Para despliegues autoalojados, el multirregión activo/pasivo y activo/activo, la conmutación regional automática, la replicación síncrona entre regiones (RPO=0), la visibilidad activa entre regiones y las colas de tareas fijadas a una región como eje de enrutamiento aplicado por el motor siguen [requiriendo soporte](/docs/support), porque la propia topología forma parte del riesgo del producto.
 

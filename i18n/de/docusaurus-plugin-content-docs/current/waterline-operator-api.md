@@ -125,7 +125,7 @@ Das eigenständige Dienstimage besitzt keine Benutzer der Hostanwendung. Stellen
 
 `/waterline/api/stats` ist die Zusammenfassungsschnittstelle des Dashboards. Behandeln Sie `operator_metrics` als Waterline-eigene JSON-Diagnose und nicht als Prometheus-Abfrageschnittstelle. Verwenden Sie Worker-SDK-Metriken für Laufzeitlatenz und eigene Anwendungstelemetrie.
 
-Die [Betriebsgrenzen für Operatoren](./operator-operating-envelope.md) definieren die Interpretation dieser Diagnosen bei Rollouts und Vorfällen. Insbesondere:
+Die [Betriebsgrenzen für Operatoren](/docs/monitoring/) definieren die Interpretation dieser Diagnosen bei Rollouts und Vorfällen. Insbesondere:
 
 | Feldfamilie | Bedeutung |
 | --- | --- |

@@ -24,4 +24,4 @@ title: データベースの互換性
 
 新規導入では、正確なランタイムと DB の組み合わせを検証したうえで、ベンダーが保守する系列を選んでください。[PostgreSQL の方針](https://www.postgresql.org/support/versioning/)では 13 はサポート終了、14 は 2026 年 11 月 12 日に終了します。[Oracle の通知](https://www.mysql.com/support/eol-notice.html)では MySQL 8.0 は 2026 年 4 月 21 日から Sustaining Support です。ベンダーの状況は当社の成果物検証を成立・失効させるものではありません。
 
-TiDB、Vitess、PlanetScale などの分散 MySQL 互換構成は、ここでは未検証です。プロトコル互換性は、トランザクション分離、行ロック、commit・after-commit の可視性、再試行動作を証明しません。導入前に正確なランタイムで確認してください。この表は[単一リージョンの運用範囲](../operator-operating-envelope.md)をマルチリージョンへ拡張しません。
+TiDB、Vitess、PlanetScale などの分散 MySQL 互換構成は、ここでは未検証です。プロトコル互換性は、トランザクション分離、行ロック、commit・after-commit の可視性、再試行動作を証明しません。導入前に正確なランタイムで確認してください。この表は[単一リージョンの運用範囲](/docs/monitoring/)をマルチリージョンへ拡張しません。

@@ -1948,7 +1948,7 @@ SDK записує:
 | `durable_workflow_worker_tasks` | Лічильник | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_task_duration_seconds` | Гістограма | `task_kind`, `task_queue`, `outcome` |
 
-Окремої гістограми `durable_workflow_worker_task_schedule_to_start_seconds` немає у вибраному стабільному пакеті. Її [вихідний hook SDK](https://github.com/durable-workflow/sdk-python/pull/264) злитий, але не випущений. Публікація Server і перевірка встановленого пакета та експорту очікуються в [#188](https://github.com/durable-workflow/sdk-python/issues/188). Шість метрик вище не дають цього виміру. Поки що використовуйте [сигнали віку черги з посібника оператора](/docs/operator-operating-envelope#worker-and-sdk-telemetry).
+Окремої гістограми `durable_workflow_worker_task_schedule_to_start_seconds` немає у вибраному стабільному пакеті. Її [вихідний hook SDK](https://github.com/durable-workflow/sdk-python/pull/264) злитий, але не випущений. Публікація Server і перевірка встановленого пакета та експорту очікуються в [#188](https://github.com/durable-workflow/sdk-python/issues/188). Шість метрик вище не дають цього виміру. Поки що використовуйте [сигнали віку черги з посібника оператора](/docs/monitoring/).
 
 ## Розклади {#schedules-1}
 

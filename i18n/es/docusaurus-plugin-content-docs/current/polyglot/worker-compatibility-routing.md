@@ -80,4 +80,4 @@ El estado del despliegue describe capacidad registrada e intenciones de nuevos i
 - [Namespace, autenticación y registro de workers](/docs/polyglot/namespace-auth-workers)
 - [Despliegue de identificadores de compilación](/docs/polyglot/worker-build-id-rollout)
 - [Referencia de configuración Server](/docs/polyglot/server-config-reference)
-- [Marco operativo](/docs/operator-operating-envelope)
+- [Marco operativo](/docs/monitoring/)

@@ -1991,7 +1991,7 @@ Le SDK enregistre :
 | `durable_workflow_worker_tasks` | Compteur | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_task_duration_seconds` | Histogramme | `task_kind`, `task_queue`, `outcome` |
 
-L’histogramme distinct `durable_workflow_worker_task_schedule_to_start_seconds` ne figure pas dans le paquet stable sélectionné. Son [hook source SDK](https://github.com/durable-workflow/sdk-python/pull/264) est intégré mais non publié. La publication du Server et l’acceptation installée/exportée restent en attente dans [#188](https://github.com/durable-workflow/sdk-python/issues/188). Les six métriques ci-dessus ne fournissent pas cette mesure. Utilisez provisoirement les [signaux d’âge de file du guide opérateur](/docs/operator-operating-envelope#worker-and-sdk-telemetry).
+L’histogramme distinct `durable_workflow_worker_task_schedule_to_start_seconds` ne figure pas dans le paquet stable sélectionné. Son [hook source SDK](https://github.com/durable-workflow/sdk-python/pull/264) est intégré mais non publié. La publication du Server et l’acceptation installée/exportée restent en attente dans [#188](https://github.com/durable-workflow/sdk-python/issues/188). Les six métriques ci-dessus ne fournissent pas cette mesure. Utilisez provisoirement les [signaux d’âge de file du guide opérateur](/docs/monitoring/).
 
 ## Planifications {#schedules-1}
 

@@ -34,7 +34,7 @@ Wenn Sie heute die eingebettete Laravel-Bibliothek oder Workflow v1 betreiben, f
 
 Siehe [Worker-Kompatibilität und Routing](/docs/polyglot/worker-compatibility-routing) für Build-Kohorten-Rollouts, Drain alter Kohorten und die Bindung langer Läufe an kompatible Worker bei Rücknahmen.
 
-Siehe [Server-Rollentopologie](/docs/polyglot/server-role-topology) für Rollenbegriffe, Prozessklassen, Zuständigkeitsgrenzen, Fehlerdomänen und Migrationswege, die PHP Server 2.x über `GET /api/cluster/info` veröffentlicht. Der native 3.x-Server läuft als ein einziger Prozess und veröffentlicht kein Topologiemanifest.
+Siehe [Server-Rollentopologie](/docs/multi-node-checklist/) für Rollenbegriffe, Prozessklassen, Zuständigkeitsgrenzen, Fehlerdomänen und Migrationswege, die PHP Server 2.x über `GET /api/cluster/info` veröffentlicht. Der native 3.x-Server läuft als ein einziger Prozess und veröffentlicht kein Topologiemanifest.
 
 ## Schnellstart {#quick-start}
 

@@ -114,4 +114,4 @@ proves that a build can be removed; the guarded retirement inventory decides tha
 - [Namespace, Auth, And Worker Registration](/docs/polyglot/namespace-auth-workers)
 - [Worker Build-Id Rollout](/docs/polyglot/worker-build-id-rollout)
 - [Server Config Reference](/docs/polyglot/server-config-reference)
-- [Operator Operating Envelope](/docs/operator-operating-envelope)
+- [Monitoring](/docs/monitoring)

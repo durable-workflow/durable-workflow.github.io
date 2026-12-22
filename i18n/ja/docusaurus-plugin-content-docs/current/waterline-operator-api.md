@@ -129,7 +129,7 @@ curl -sS "$APP_URL/waterline/api/instances/order-1001" \
 
 `/waterline/api/stats` はダッシュボード概要です。`operator_metrics` は Waterline 所有の JSON 診断であり、Prometheus のスクレイプ先ではありません。実行時遅延・カスタムテレメトリには Worker SDK メトリクスを使います。
 
-[運用者の運用範囲](./operator-operating-envelope.md)は、ロールアウト・障害対応中の解釈を定義します。特に次を扱います。
+[運用者の運用範囲](/docs/monitoring/)は、ロールアウト・障害対応中の解釈を定義します。特に次を扱います。
 
 | フィールド分類 | 意味 |
 | --- | --- |
