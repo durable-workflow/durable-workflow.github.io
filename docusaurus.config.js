@@ -138,37 +138,20 @@ const config = {
           return undefined;
         },
         redirects: [
-          {
-            from: [
-              '/docs/category/service-mode',
-              '/docs/2.0/category/service-mode',
-              '/docs/category/embedded',
-              '/docs/2.0/category/embedded',
-              '/docs/category/defining-workflows',
-              '/docs/2.0/category/defining-workflows',
-              '/docs/category/features',
-              '/docs/2.0/category/features',
-              '/docs/category/constraints',
-              '/docs/2.0/category/constraints',
-            ],
-            to: '/docs/category/building-workflows',
-          },
-          {
-            from: [
-              '/docs/category/run-and-operate',
-              '/docs/2.0/category/run-and-operate',
-              '/docs/category/configuration',
-              '/docs/2.0/category/configuration',
-            ],
-            to: '/docs/category/running-the-server',
-          },
-          {
-            from: [
-              '/docs/category/external-execution-and-ingress',
-              '/docs/2.0/category/external-execution-and-ingress',
-            ],
-            to: '/docs/category/external-workers-and-protocol',
-          },
+          // Categories of the navigation that were renamed or split.
+          ...Object.entries({
+            'service-mode': 'building-workflows',
+            'embedded': 'building-workflows',
+            'defining-workflows': 'building-workflows',
+            'features': 'building-workflows',
+            'constraints': 'building-workflows',
+            'configuration': 'running-the-server',
+            'run-and-operate': 'running-the-server',
+            'external-execution-and-ingress': 'external-workers-and-protocol',
+          }).map(([category, to]) => ({
+            from: [`/docs/category/${category}`, `/docs/2.0/category/${category}`],
+            to: `/docs/category/${to}`,
+          })),
           {
             from: ['/docs/mcp-workflows', '/docs/2.0/mcp-workflows'],
             to: '/docs/agent-tooling-contract',

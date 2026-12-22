@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const {test} = require('node:test');
 const {navigationPages, navigationProblems} = require('./check-navigation');
 
 const sidebar = [
@@ -13,13 +14,23 @@ const sidebar = [
 const listed = navigationPages(sidebar);
 const none = new Map();
 
-assert.deepEqual(listed, ['introduction', 'quickstart', 'build', 'signals', 'timers']);
-assert.deepEqual(navigationProblems(listed, listed, none), []);
-assert.deepEqual(navigationProblems([...listed, 'testing'], listed, none),
-  ['docs/testing is not in the navigation. Add it to sidebars.js.']);
-assert.deepEqual(navigationProblems([...listed, 'testing'], listed, new Map([['testing', 'reason']])), []);
-assert.equal(navigationProblems(listed, listed, new Map([['signals', 'reason']])).length, 1);
-assert.equal(navigationProblems(listed, listed, new Map([['deleted', 'reason']])).length, 1);
-assert.deepEqual(navigationProblems(listed, [...listed, 'timers'], none), ['timers is in the navigation twice.']);
+test('reads the pages of nested categories', () => {
+  assert.deepEqual(listed, ['introduction', 'quickstart', 'build', 'signals', 'timers']);
+  assert.deepEqual(navigationProblems(listed, listed, none), []);
+});
 
-console.log('PASS navigation check finds missing, repeated and wrongly excepted pages.');
+test('reports a page that is missing from the navigation', () => {
+  const pages = [...listed, 'testing'];
+  assert.deepEqual(navigationProblems(pages, listed, none),
+    ['docs/testing is not in the navigation. Add it to sidebars.js.']);
+  assert.deepEqual(navigationProblems(pages, listed, new Map([['testing', 'reason']])), []);
+});
+
+test('reports an exception that is no longer one', () => {
+  assert.equal(navigationProblems(listed, listed, new Map([['signals', 'reason']])).length, 1);
+  assert.equal(navigationProblems(listed, listed, new Map([['deleted', 'reason']])).length, 1);
+});
+
+test('reports a page that is listed twice', () => {
+  assert.deepEqual(navigationProblems(listed, [...listed, 'timers'], none), ['timers is in the navigation twice.']);
+});
