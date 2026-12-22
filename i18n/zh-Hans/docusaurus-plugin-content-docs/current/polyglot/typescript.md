@@ -42,6 +42,13 @@ scripts/dev typescript-fastify
 
 ## 安装 {#install}
 
+在空目录中，请先创建项目。设置 `type=module` 后，Node.js 会将文件作为 ES 模块读取：
+
+```bash
+npm init -y
+npm pkg set type=module
+```
+
 安装稳定版本：
 
 ```bash
@@ -59,6 +66,27 @@ SDK 只使用 Web API（`fetch`、`AbortSignal`、`TextDecoder` 和 Web Crypto�
 
 TypeScript 项目需要将 `moduleResolution` 设置为 `nodenext`、`node16` 或
 `bundler`，它们会读取包的 `exports` 映射。CommonJS 代码可以 `require()` 该包。
+
+Node.js 运行 TypeScript 文件时不需要 `tsconfig.json`。为了便于在编辑器中使用，以及通过
+`npx tsc` 检查类型，请安装两个包并保存以下文件：
+
+```bash
+npm install --save-dev typescript @types/node
+```
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "target": "es2023",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  }
+}
+```
 
 SDK 的每个部分都有自己的入口点：
 
@@ -96,7 +124,7 @@ export const charge = defineActivity<[orderId: string, amount: number], string>(
 
 export const fulfil = defineWorkflow('orders.fulfil', async (ctx, orderId: string, amount: number) => {
   const receipt = await ctx.activity(charge, orderId, amount);
-  await ctx.sleep(60); // a durable timer, in whole seconds
+  await ctx.sleep(5); // a durable timer, in whole seconds
   return { orderId, receipt };
 });
 ```
@@ -143,14 +171,17 @@ const worker = new Worker({
 });
 
 const shutdown = new AbortController();
+process.once('SIGINT', () => shutdown.abort()); // Ctrl+C
 process.once('SIGTERM', () => shutdown.abort());
 await worker.run({ signal: shutdown.signal });
 ```
 
 `worker.run()` 会使用运行时（`typescript`）、SDK 版本、可选的 `buildId`、线路
 名称以及每个工作流声明的信号、查询和更新来注册 Worker。随后它会一直轮询，直到
-信号中止。关闭时，它会先处理完正在运行的工作，再注销。如果 Server 返回 `401`、
-`403` 或 `unsupported_protocol_version`，Worker 会停止，因为重试无法解决这些问题。
+信号中止。关闭时，它会先处理完正在运行的工作，再注销。如果 Server 返回
+`unsupported_protocol_version`，Worker 会停止，因为重试无法解决该问题。如果启动时令牌被拒绝（返回
+`401` 或 `403`），它也会停止。如果之后才被拒绝，它会记录错误并继续尝试；当某一类请求持续
+被拒绝达到 `refusedTokenTimeout` 秒时，它会停止。
 
 Worker 选项包括：
 
@@ -166,7 +197,8 @@ Worker 选项包括：
 | `longs` | `'number'` | `'bigint'` 会将每个 Avro long 解码为 `bigint`。 |
 | `externalPayloads` | 关闭 | 卸载大型载荷；请参阅[载荷](#payloads)。 |
 | `unhandledRejections` | `'task'` | 工作流或活动代码遗留了被拒绝的 Promise 时的处理方式。请参阅[未处理的拒绝](#unhandled-rejections)。 |
-| `logger` | | 接收 Worker 的 `debug`、`info`、`warn` 和 `error` 事件，以及工作流代码的 `ctx.logger` 记录。 |
+| `refusedTokenTimeout` | `300` | Server 拒绝令牌时，运行中的 Worker 继续尝试的秒数。`0` 表示首次被拒绝时就停止。 |
+| `logger` | | 接收 Worker 的 `debug`、`info`、`warn` 和 `error` 事件，以及工作流代码的 `ctx.logger` 记录。默认情况下，除 `debug` 外的所有内容都会写入标准错误输出。传入 `{}` 则不输出任何内容。 |
 
 Worker 将热运行保存在有界的进程本地缓存中。当它领取某次运行的下一个任务时，
 Server 只发送此后记录的事件。队列上的任何其他 Worker 也可以领取该任务，并重放
@@ -329,25 +361,39 @@ import { Client } from '@durable-workflow/sdk/client';
 import { fulfil } from './workflows.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const orderId = `order-${crypto.randomUUID().slice(0, 8)}`;
 
 const handle = await client.start(fulfil, {
-  workflowId: 'order-42',
-  taskQueue: 'orders',
-  args: ['order-42', 1999],
+  workflowId: orderId, // each workflow ID can be used once
+  taskQueue: 'orders', // the worker's task queue
+  args: [orderId, 1999],
   executionTimeoutSeconds: 86_400,
 });
 const { receipt } = await handle.result();
-console.log(receipt); // 'receipt-order-42-1999'
+console.log(receipt); // receipt-order-…-1999
 
 const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
+要使用[快速入门](/docs/quickstart/)中的本地 Server 运行这两个文件，请在一个终端中启动
+Worker。按 Ctrl+C 可将其停止：
+
+```bash
+DW_WORKER_TOKEN=dev-token node worker.ts
+```
+
+在另一个终端中启动客户端。大约五秒后，它会输出收据：
+
+```bash
+DW_OPERATOR_TOKEN=dev-token node client.ts
+```
+
 `client.start()` 还接受 `runTimeoutSeconds`、`timeoutCleanupSeconds`（参见
 [超时清理](#timeout-cleanup)）、`duplicatePolicy`、`businessKey`、`memo`
 和 `searchAttributes`。使用默认的 `duplicatePolicy: 'fail'` 时，
-对已打开的工作流 ID 再次启动会被拒绝，并抛出 `reason` 为 `instance_already_started`
-的 `ServerError`；`'use-existing'` 则返回已打开的运行。
+使用相同的工作流 ID 再次启动会被拒绝，并抛出 `reason` 为 `instance_already_started`
+的 `ServerError`，即使该运行已关闭也是如此。如果运行仍处于打开状态，`'use-existing'` 会返回该运行。
 `handle.result()` 每 250 ms 轮询一次运行，沿 continue-as-new 跟随到当前运行，
 并在运行未完成时抛出 `WorkflowFailedError` 或 `WorkflowClosedError`。
 `client.handle(workflowId, runId?)` 返回由另一个进程启动的运行的句柄。

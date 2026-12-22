@@ -53,6 +53,14 @@ aprobación de pedidos.
 
 ## Instalación {#install}
 
+En un directorio vacío, crea primero un proyecto. Con `type=module`, Node.js lee
+tus archivos como módulos ES:
+
+```bash
+npm init -y
+npm pkg set type=module
+```
+
 Instala la versión estable:
 
 ```bash
@@ -71,6 +79,27 @@ así que funciona en varios entornos de ejecución:
 Los proyectos TypeScript necesitan `moduleResolution` con el valor `nodenext`,
 `node16` o `bundler`, que leen el mapa `exports` del paquete. El código
 CommonJS puede cargar el paquete con `require()`.
+
+Node.js ejecuta archivos TypeScript sin un `tsconfig.json`. Para tu editor y para
+comprobar los tipos con `npx tsc`, instala dos paquetes y guarda este archivo:
+
+```bash
+npm install --save-dev typescript @types/node
+```
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "target": "es2023",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  }
+}
+```
 
 Cada parte del SDK tiene su propio punto de entrada:
 
@@ -114,7 +143,7 @@ export const charge = defineActivity<[orderId: string, amount: number], string>(
 
 export const fulfil = defineWorkflow('orders.fulfil', async (ctx, orderId: string, amount: number) => {
   const receipt = await ctx.activity(charge, orderId, amount);
-  await ctx.sleep(60); // a durable timer, in whole seconds
+  await ctx.sleep(5); // a durable timer, in whole seconds
   return { orderId, receipt };
 });
 ```
@@ -166,6 +195,7 @@ const worker = new Worker({
 });
 
 const shutdown = new AbortController();
+process.once('SIGINT', () => shutdown.abort()); // Ctrl+C
 process.once('SIGTERM', () => shutdown.abort());
 await worker.run({ signal: shutdown.signal });
 ```
@@ -174,8 +204,11 @@ await worker.run({ signal: shutdown.signal });
 la versión del SDK, el `buildId` opcional, los nombres de wire y las señales,
 consultas y actualizaciones que declara cada workflow. Después sondea hasta que
 se aborta la señal. Al apagarse, termina el trabajo en curso y anula su
-registro. Un worker al que el Server responde con `401`, `403` o
+registro. Un worker al que el Server responde con
 `unsupported_protocol_version` se detiene, porque reintentar no lo resuelve.
+También se detiene si su token se rechaza con `401` o `403` al arrancar. Si eso
+ocurre más tarde, registra un error y sigue intentándolo, y se detiene cuando un
+tipo de solicitud se ha rechazado durante `refusedTokenTimeout` segundos.
 
 Las opciones del worker incluyen:
 
@@ -191,7 +224,8 @@ Las opciones del worker incluyen:
 | `longs` | `'number'` | `'bigint'` decodifica cada long de Avro como `bigint`. |
 | `externalPayloads` | desactivado | Descarga los payloads grandes; consulta [Payloads](#payloads). |
 | `unhandledRejections` | `'task'` | Qué ocurre cuando el código de un workflow o de una actividad deja una promesa rechazada sin controlar. Consulta [Rechazos no controlados](#unhandled-rejections). |
-| `logger` | | Recibe los eventos `debug`, `info`, `warn` y `error` del worker, y los registros de `ctx.logger` del código de workflow. |
+| `refusedTokenTimeout` | `300` | Cuántos segundos sigue intentándolo un worker en ejecución cuando el Server rechaza su token. `0` lo detiene en el primer rechazo. |
+| `logger` | | Recibe los eventos `debug`, `info`, `warn` y `error` del worker, y los registros de `ctx.logger` del código de workflow. De forma predeterminada, todo salvo `debug` va a la salida de error estándar. `{}` no imprime nada. |
 
 El worker conserva las ejecuciones activas en una caché local del proceso con
 tamaño limitado. Cuando ese worker toma la siguiente tarea de una ejecución, el
@@ -376,26 +410,42 @@ import { Client } from '@durable-workflow/sdk/client';
 import { fulfil } from './workflows.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const orderId = `order-${crypto.randomUUID().slice(0, 8)}`;
 
 const handle = await client.start(fulfil, {
-  workflowId: 'order-42',
-  taskQueue: 'orders',
-  args: ['order-42', 1999],
+  workflowId: orderId, // each workflow ID can be used once
+  taskQueue: 'orders', // the worker's task queue
+  args: [orderId, 1999],
   executionTimeoutSeconds: 86_400,
 });
 const { receipt } = await handle.result();
-console.log(receipt); // 'receipt-order-42-1999'
+console.log(receipt); // receipt-order-…-1999
 
 const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
+Para ejecutar los dos archivos con el Server local de la
+[guía de inicio rápido](/docs/quickstart/), arranca el worker en una terminal.
+Ctrl+C lo detiene:
+
+```bash
+DW_WORKER_TOKEN=dev-token node worker.ts
+```
+
+Arranca el cliente en otra. Imprime el recibo al cabo de unos cinco segundos:
+
+```bash
+DW_OPERATOR_TOKEN=dev-token node client.ts
+```
+
 `client.start()` también acepta `runTimeoutSeconds`, `timeoutCleanupSeconds`
 (consulta [Limpieza por timeout](#timeout-cleanup)), `duplicatePolicy`,
 `businessKey`, `memo` y `searchAttributes`. Con `duplicatePolicy: 'fail'`, el
-valor predeterminado, un segundo inicio de un ID de workflow abierto se rechaza
-con un `ServerError` cuyo `reason` es `instance_already_started`;
-`'use-existing'` devuelve en su lugar la ejecución abierta. `handle.result()`
+valor predeterminado, un segundo inicio con el mismo ID de workflow se rechaza
+con un `ServerError` cuyo `reason` es `instance_already_started`, incluso después
+de que la ejecución se haya cerrado. `'use-existing'` devuelve la ejecución si
+todavía está abierta. `handle.result()`
 consulta la ejecución cada 250 ms, sigue continue-as-new
 hasta la ejecución actual y lanza `WorkflowFailedError` o `WorkflowClosedError`
 cuando la ejecución no se completó. `client.handle(workflowId, runId?)`
