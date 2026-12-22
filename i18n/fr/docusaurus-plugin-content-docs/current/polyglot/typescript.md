@@ -1021,7 +1021,9 @@ portée. Voir [Annulation en mode service](./cancellation.md).
 
 Si l’exécution est annulée pendant que le workflow attend dans une portée
 d’annulation, un simple appel de nettoyage placé après la portée ne démarre
-jamais. Voir
+jamais.
+`ctx.cancellationShield(body)` retient l’annulation de l’exécution pendant que
+`body` s’exécute. Utilisez-le pour faire le nettoyage après une portée. Voir
 [Nettoyer autour d’une portée](./cancellation.md#cleanup-around-scope).
 
 ## Sagas {#sagas}

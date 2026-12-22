@@ -57,7 +57,7 @@ HTTP 202. Повторний повертає HTTP 200 з початковою �
 | TypeScript від 0.4.5 до 0.4.7 | Очищення може бути втрачено | Очищення може початися приблизно на 60 секунд пізніше |
 | TypeScript 0.1.1, 0.2.0 і 0.4.4 | Очищення може бути втрачено | Очищення теж може бути втрачено |
 
-Ці результати отримано на Server 3.74.0. PHP 3.64.0, Python 2.56.5,
+Ці результати отримано на Server 3.74.0. Go v1.21.3, PHP 3.64.0, Python 2.56.5,
 Rust 6.9.2 і TypeScript 0.4.8 виконують очищення за кілька секунд. Інші версії не вимірювалися.
 
 Це трапляється, коли запит надходить під час виконання workflow task, а task
@@ -264,24 +264,27 @@ pub fn register(worker: &mut Worker) {
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-[Saga](../features/sagas.md) притримує друге скасування, поки виконує
-компенсацію. У власному блоці `catch` повторіть перший виклик очищення, якщо він
-завершується помилкою `CancelledError`, чий `scopeId` дорівнює `'root'`. Використовуйте
-TypeScript 0.4.8 або новішу версію: у версіях від 0.4.5 до 0.4.7 run, скасований
-в області, може зависнути, доки не спливе його час на очищення.
+`cancellationShield()` потребує TypeScript 0.5.0 або новішої версії. У версіях 0.4.8
+і 0.4.9 натомість виконуйте очищення за допомогою [saga](../features/sagas.md).
+У версіях від 0.4.5 до 0.4.7 run, скасований в області, може зависнути, доки не
+спливе його час на очищення.
 
 </TabItem>
 </Tabs>

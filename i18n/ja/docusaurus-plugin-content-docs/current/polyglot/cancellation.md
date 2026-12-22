@@ -42,7 +42,7 @@ Content-Type: application/json
 | TypeScript 0.4.5 から 0.4.7 | クリーンアップが失われることがあります | クリーンアップの開始が約 60 秒遅れることがあります |
 | TypeScript 0.1.1、0.2.0、0.4.4 | クリーンアップが失われることがあります | この場合もクリーンアップが失われることがあります |
 
-これらの結果は Server 3.74.0 で測定したものです。PHP 3.64.0、Python 2.56.5、Rust 6.9.2、TypeScript 0.4.8 は数秒以内にクリーンアップを終えます。その他のバージョンは測定していません。
+これらの結果は Server 3.74.0 で測定したものです。Go v1.21.3、PHP 3.64.0、Python 2.56.5、Rust 6.9.2、TypeScript 0.4.8 は数秒以内にクリーンアップを終えます。その他のバージョンは測定していません。
 
 これは、ワークフロータスクの実行中に要求が届き、そのタスクがシグナル、条件、子ワークフロー、グループ、選択のいずれかの待機で終わる場合に起こります。アクティビティやタイマーの待機で終わるタスクは影響を受けません。Server は、先にキャンセルを配信するためにそのタスクを拒否します。これらのバージョンは、拒否されたタスクを正しく返しません。クリーンアップの開始が遅れるだけのバージョンでは、60 秒後にリースが終わると、実行は次のタスクを受け取ります。その他のバージョンでは、実行は次のタスクを受け取れないか、受け取ったタスクが毎回失敗します。PHP 3.64.0、Python 2.56.5、Rust 6.9.2 では、拒否されたタスクがグループまたは選択の待機で終わっていた場合、クリーンアップは最初のステップの後で止まります。
 
@@ -214,20 +214,24 @@ Worker は `.cooperative_cancellation(true)` を指定してビルドし、ク�
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-[サーガ](../features/sagas.md)は、補償の間、2 つ目のキャンセルを保留します。自分で書いた `catch` ブロックでは、最初のクリーンアップ呼び出しが、`scopeId` が `'root'` の `CancelledError` で失敗した場合に、同じ呼び出しをもう一度行います。TypeScript 0.4.8 以降を使用してください。0.4.5 から 0.4.7 では、スコープ内でキャンセルされた実行が、クリーンアップの時間が過ぎるまで停止したままになることがあります。
+`cancellationShield()` には TypeScript 0.5.0 以降が必要です。0.4.8 または 0.4.9 では、代わりに[サーガ](../features/sagas.md)でクリーンアップを行います。0.4.5 から 0.4.7 では、スコープ内でキャンセルされた実行が、クリーンアップの時間が過ぎるまで停止したままになることがあります。
 
 </TabItem>
 </Tabs>

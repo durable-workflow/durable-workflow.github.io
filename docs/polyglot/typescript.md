@@ -972,7 +972,9 @@ activity in the same task, and a child workflow inside a group can't belong to a
 scope. See [Service-mode cancellation](./cancellation.md).
 
 If the run is cancelled while the workflow waits in a cancellation scope, a
-plain cleanup call after the scope never starts. See
+plain cleanup call after the scope never starts.
+`ctx.cancellationShield(body)` holds the run's cancellation back while `body`
+runs. Use it to clean up after a scope; see
 [Clean up around a scope](./cancellation.md#cleanup-around-scope).
 
 ## Sagas {#sagas}

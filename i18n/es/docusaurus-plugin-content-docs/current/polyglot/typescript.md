@@ -1005,7 +1005,9 @@ un workflow hijo dentro de un grupo no puede pertenecer a un ámbito. Consulta
 
 Si la ejecución se cancela mientras el workflow espera dentro de un ámbito de
 cancelación, una llamada de limpieza normal situada después del ámbito nunca
-empieza. Consulta
+empieza.
+`ctx.cancellationShield(body)` retiene la cancelación de la ejecución mientras se
+ejecuta `body`. Úsalo para hacer la limpieza después de un ámbito. Consulta
 [Limpiar en torno a un ámbito](./cancellation.md#cleanup-around-scope).
 
 ## Sagas {#sagas}

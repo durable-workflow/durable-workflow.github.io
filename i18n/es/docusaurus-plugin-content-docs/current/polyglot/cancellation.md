@@ -60,7 +60,7 @@ hacerte perder toda la limpieza:
 | TypeScript 0.4.5 a 0.4.7 | La limpieza puede perderse | La limpieza puede empezar unos 60 segundos tarde |
 | TypeScript 0.1.1, 0.2.0 y 0.4.4 | La limpieza puede perderse | La limpieza también puede perderse |
 
-Estos resultados se midieron con Server 3.74.0. PHP 3.64.0, Python
+Estos resultados se midieron con Server 3.74.0. Go v1.21.3, PHP 3.64.0, Python
 2.56.5, Rust 6.9.2 y TypeScript 0.4.8 hacen la limpieza en cuestión de segundos. Las demás versiones
 no se midieron.
 
@@ -272,25 +272,27 @@ del escudo durante las llamadas de limpieza.
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-Una [saga](../features/sagas.md) retiene la segunda cancelación mientras
-compensa. En un bloque `catch` propio, repite la primera llamada de limpieza si
-falla con un `CancelledError` cuyo `scopeId` es `'root'`. Usa TypeScript
-0.4.8 o posterior: con las versiones 0.4.5 a 0.4.7, una ejecución que se cancela
-dentro de un ámbito puede quedarse bloqueada hasta que se agote su tiempo de
-limpieza.
+`cancellationShield()` requiere TypeScript 0.5.0 o posterior. Con 0.4.8 o 0.4.9,
+haz la limpieza con una [saga](../features/sagas.md) en su lugar. Con las
+versiones 0.4.5 a 0.4.7, una ejecución que se cancela dentro de un ámbito puede
+quedarse bloqueada hasta que se agote su tiempo de limpieza.
 
 </TabItem>
 </Tabs>
