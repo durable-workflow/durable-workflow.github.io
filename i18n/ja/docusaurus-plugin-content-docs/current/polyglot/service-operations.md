@@ -3,18 +3,22 @@ title: 名前空間をまたぐサービス呼び出し
 description: サービス操作を公開し、別の名前空間から永続的に呼び出します。
 ---
 
+import SdkSupport from '@site/src/components/SdkSupport';
+
 # 名前空間をまたぐサービス呼び出し {#cross-namespace-service-calls}
 
 サービス操作は Nexus 操作とも呼ばれ、同じ Durable Workflow クラスター内の名前空間間でサポートされる永続的な呼び出しです。対象名前空間とエンドポイント/サービス/操作の組で指定します。子ワークフローや通常のシグナルは自身の名前空間に留まります。キュー名や言語を変えても、この規則は変わりません。
 
 ## サポートされる記述インターフェースを選ぶ {#choose-a-supported-authoring-surface}
 
+ワークフローコードでの対応状況：<SdkSupport feature="service_calls" />。
+
 | 呼び出し元 | 公開済みのインターフェース | 対象名前空間 |
 | --- | --- | --- |
-| Go SDK | 1.15.0 以降、Native Server 3.64.0 以降：`workflow.CallServiceOperation(...)`（[Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)） | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
+| Go SDK | Native Server 3.64.0 以降：`workflow.CallServiceOperation(...)`（[Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)） | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | 配列オプション `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | キーワード引数 `target_namespace='billing'` |
-| Rust SDK | 4.0.0 以降：`ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions::new()` に対する `options.target_namespace = Some("billing".into())`（[Rust SDK ガイド](./rust.md#service-operations)） |
+| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions::new()` に対する `options.target_namespace = Some("billing".into())`（[Rust SDK ガイド](./rust.md#service-operations)） |
 
 :::note 呼び出し可能なキャリア
 Server はリリース 3.64.0 から、ワークフローコードに記述したサービス呼び出しを実行します。リリース 3.68.0 からは、呼び出し可能なキャリア（`invocable_http`）にバインドされた操作も実行します。運用者が `DW_INVOCABLE_CARRIERS_PATH` で指定するファイルに記載したキャリアに呼び出しを送信し、キャリアの結果で呼び出しが完了または失敗します。ワークフローの入力がエンドポイントを指定することはありません。バインディングは設定済みのキャリアを名前で選び、そのキャリアは呼び出しの対象 namespace を記載している必要があります。設定済みのキャリアを指定しないバインディングへの呼び出しは、それ以前のリリースでのすべてのキャリア呼び出しを含め、すぐに `invocable_carrier_unavailable` で失敗し、ワークフローはこれを捕捉できます。キャリアファイル、送信時の安全規則、制限については、Server リファレンスの [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) を参照してください。

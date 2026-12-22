@@ -17,6 +17,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Modelo de execução de atividades {#activity-execution-model}
 
@@ -75,11 +76,16 @@ o Server e o worker: um worker que não a suporta deixa o trabalho para um
 worker que suporta, e a corretude nunca depende de um processo específico
 continuar de pé.
 
-| Primitiva | O que muda | Go | PHP | Python | Rust | TypeScript |
-| --- | --- | --- | --- | --- | --- | --- |
-| [Atividades locais](./local-activities.md) | A atividade roda dentro da tarefa de workflow, no worker que a detém, sem tarefa de atividade. | 1.10.0 e posteriores, com habilitação no worker | Sim | Sim | 3.1.0 e posteriores, com habilitação no worker | Sim, fora de escopos de cancelamento e de combinadores |
-| [Sessões de worker](./worker-sessions.md) | Uma sequência de atividades comuns roda no único worker que detém um lease de sessão. | 1.14.0 e posteriores, com habilitação no worker | Sim | Sim | 3.2.0 e posteriores, com habilitação no worker | 0.4.0 e posteriores, com habilitação no worker |
-| [Execução sticky](./sticky-execution.md) | Um worker mantém o estado de replay de uma execução em memória entre tarefas de workflow. | 1.13.0 e posteriores, com habilitação no worker | Sim | Cache limitado, habilitado explicitamente | Cache limitado, habilitado explicitamente | 0.4.0 e posteriores, ativada por padrão |
+| Primitiva | O que muda |
+| --- | --- |
+| [Atividades locais](./local-activities.md) | A atividade roda dentro da tarefa de workflow, no worker que a detém, sem tarefa de atividade. |
+| [Sessões de worker](./worker-sessions.md) | Uma sequência de atividades comuns roda no único worker que detém um lease de sessão. |
+| [Execução sticky](./sticky-execution.md) | Um worker mantém o estado de replay de uma execução em memória entre tarefas de workflow. |
+
+<SdkSupport features="local_activities worker_sessions sticky_execution" />
+
+Em TypeScript, as atividades locais rodam fora de escopos de cancelamento e de
+combinadores, e a execução sticky vem ativada por padrão.
 
 Consulte a matriz de suporte de
 [Afinidade portável de workers](../polyglot/portable-worker-affinity.md) para

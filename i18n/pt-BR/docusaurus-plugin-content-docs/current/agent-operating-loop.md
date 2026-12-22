@@ -38,7 +38,7 @@ dw workflow:list --output=json
 dw task-queue:list --output=json
 ```
 
-Esses comandos retornam a versão do Server, os manifestos de protocolo e capacidades, o contexto de namespace, a visibilidade dos workflows e a saúde das filas de tarefas. `GET /api/cluster/info` retorna os mesmos fatos por HTTP. Consulte o [índice de capacidades](./capabilities.md) do SDK em uso antes de depender de um recurso.
+Esses comandos retornam a versão do Server, os manifestos de protocolo e capacidades, o contexto de namespace, a visibilidade dos workflows e a saúde das filas de tarefas. `GET /api/cluster/info` retorna os mesmos fatos por HTTP. [Descubra o que um Server suporta](./polyglot/discover-server-support.md) explica como decidir a partir deles. Consulte o [índice de capacidades](./capabilities.md) do SDK em uso antes de depender de um recurso.
 
 ## 3. Faça a menor alteração {#3-make-the-smallest-change}
 

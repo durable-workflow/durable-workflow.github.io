@@ -159,6 +159,9 @@ unter seinem Arbeitsverzeichnis. `dw storage:test` schreibt, liest, verifiziert
 und löscht einen kleinen und einen großen Test-Payload über die Richtlinie und
 meldet den Schritt, der fehlgeschlagen ist. Es prüft den Speicherpfad, nicht
 die Workflow-Ausführung jedes SDK und keine Wiederherstellung aus einem Backup.
+Außerdem testet es nur den Knoten, der antwortet, und ist daher auch dann
+erfolgreich, wenn sich Ihre Knoten kein Volume teilen. Siehe
+[Das Payload-Volume prüfen](../multi-node-checklist.md#check-the-payload-volume).
 
 Das Ausschalten der Richtlinie hält bestehende Referenzen lesbar. Zeigt sie auf
 ein neues Verzeichnis, gehen neue Objekte dorthin, während bestehende Objekte

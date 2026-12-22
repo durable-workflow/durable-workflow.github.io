@@ -51,9 +51,9 @@ Server は `GET /api/cluster/info` から対応バージョンと機械可読契
 
 | メソッド | パス | 認証 | 用途 |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | 不要 | 生存確認と応答ノードの機械可読トポロジー概要。 |
-| `GET` | `/api/ready` | 不要 | 準備状態の確認、同じトポロジー概要、ロールアウト安全性のブートストラップ検査。 |
-| `GET` | `/api/cluster/info` | 必要 | Server ID、対応 SDK 範囲、ロールトポロジー、調整ヘルス概要、コントロールプレーン・Worker プロトコル契約、ペイロードコーデック、機能。 |
+| `GET` | `/api/health` | 不要 | 生存確認：`status` とデータベースの検査。 |
+| `GET` | `/api/ready` | 不要 | 準備状態の確認：`status` と、それを決めるデータベースの検査。 |
+| `GET` | `/api/cluster/info` | 必要 | Server ID、対応 SDK 範囲、コントロールプレーン・Worker プロトコル契約、ペイロードコーデック、制限、機能。 |
 
 例:
 
@@ -64,7 +64,11 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
   -H "X-Namespace: default" | jq '.control_plane.version, .worker_protocol.version'
 ```
 
-`/api/cluster/info` は対応バージョンを広告するエンドポイントなので、意図的にコントロールプレーンバージョンヘッダーを要求しません。同じレスポンスは `coordination_health` も含み、Server の準備状態に使われる検査を反映する、全名前空間のロールアウトと準備状態の概要を返します。
+`/api/cluster/info` は対応バージョンを広告するエンドポイントなので、意図的にコントロールプレーンバージョンヘッダーを要求しません。応答から判断する方法は、[Server の対応機能を調べる](./discover-server-support.md)を参照してください。
+
+:::note PHP Server 2.x
+この節の残りの部分は PHP Server 2.x について説明しています。ネイティブ Server 3.x は `topology`、`coordination_health`、`checks.migrations`、`checks.workflow_v2` を送信せず、`topology_role_unavailable` を返すこともありません。
+:::
 
 ### 公開トポロジー概要 {#public-topology-summary}
 

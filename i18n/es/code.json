@@ -358,5 +358,50 @@
   },
   "identity.compatibility": {
     "message": "Compatibilidad de versiones"
+  },
+  "sdkSupport.sdk": {
+    "message": "SDK"
+  },
+  "sdkSupport.yes": {
+    "message": "Sí"
+  },
+  "sdkSupport.no": {
+    "message": "No"
+  },
+  "sdkSupport.since": {
+    "message": "{version} y posteriores"
+  },
+  "sdkSupport.optIn": {
+    "message": "activación explícita"
+  },
+  "sdkSupport.comma": {
+    "message": ", "
+  },
+  "sdkSupport.colon": {
+    "message": ": "
+  },
+  "sdkSupport.open": {
+    "message": " ("
+  },
+  "sdkSupport.close": {
+    "message": ")"
+  },
+  "sdkSupport.localActivities": {
+    "message": "Actividades locales"
+  },
+  "sdkSupport.workerSessions": {
+    "message": "Sesiones de worker"
+  },
+  "sdkSupport.stickyExecution": {
+    "message": "Ejecución sticky"
+  },
+  "sdkSupport.updateValidators": {
+    "message": "Validadores de actualizaciones"
+  },
+  "sdkSupport.serviceCalls": {
+    "message": "Llamadas de servicio entre espacios de nombres"
+  },
+  "sdkSupport.timeoutCleanupOnStart": {
+    "message": "Limpieza por timeout en un inicio"
   }
 }

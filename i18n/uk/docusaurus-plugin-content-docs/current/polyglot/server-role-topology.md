@@ -18,6 +18,13 @@ keywords:
 
 ## Призначення manifest {#why-this-manifest-exists}
 
+:::note PHP Server 2.x
+Ця сторінка описує PHP Server 2.x. Нативний Server 3.x виконує всі ролі в одному
+процесі й не публікує manifest `topology`. Щоб запустити більше ніж один
+нативний вузол, скористайтеся
+[Контрольним списком для кількох вузлів](../multi-node-checklist.md).
+:::
+
 `GET /api/cluster/info` публікує manifest `topology` Server зі schema
 `durable-workflow.v2.role-topology`. Це публічний контракт назв ролей,
 підтримуваних форм розгортання, повноважень durable-запису, очікувань

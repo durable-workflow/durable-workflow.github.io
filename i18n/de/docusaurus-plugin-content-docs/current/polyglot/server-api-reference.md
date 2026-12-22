@@ -64,9 +64,9 @@ Diese Routen dienen Load Balancern, SDK-Bootstraps und Kompatibilitätsprüfunge
 
 | Methode | Pfad | Authentifizierung | Zweck |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | nein | Lebendigkeitsprüfung mit maschinenlesbarer Topologiezusammenfassung des antwortenden Knotens. |
-| `GET` | `/api/ready` | nein | Bereitschaftsprüfung mit derselben Topologiezusammenfassung und Bootstrap-Prüfungen der Rollout-Sicherheit. |
-| `GET` | `/api/cluster/info` | ja | Server-Identität, unterstützte SDK-Bereiche, Rollentopologie, Koordinationszustand, Control-Plane-Vertrag, Worker-Protokollvertrag, Nutzlast-Codecs und Fähigkeiten. |
+| `GET` | `/api/health` | nein | Lebendigkeitsprüfung: `status` und eine Datenbankprüfung. |
+| `GET` | `/api/ready` | nein | Bereitschaftsprüfung: `status` und die Datenbankprüfungen, die ihn bestimmen. |
+| `GET` | `/api/cluster/info` | ja | Server-Identität, unterstützte SDK-Bereiche, Control-Plane-Vertrag, Worker-Protokollvertrag, Nutzlast-Codecs, Grenzen und Fähigkeiten. |
 
 Beispiel:
 
@@ -78,9 +78,15 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
 ```
 
 `/api/cluster/info` benötigt bewusst keinen Control-Plane-Versions-Header, da
-es die unterstützten Versionen erst meldet. Die Antwort enthält auch
-`coordination_health`, die Namespace-übergreifende Rollout- und
-Bereitschaftszusammenfassung derselben Prüfungen, die den Server-Bereitschaftszustand bestimmen.
+es die unterstützten Versionen erst meldet. Wie Sie
+anhand der Antwort entscheiden, beschreibt
+[Ermitteln, was ein Server unterstützt](./discover-server-support.md).
+
+:::note PHP Server 2.x
+Der Rest dieses Abschnitts beschreibt PHP Server 2.x. Der native Server 3.x
+sendet weder `topology` noch `coordination_health`, `checks.migrations` oder
+`checks.workflow_v2` und antwortet nie mit `topology_role_unavailable`.
+:::
 
 ### Öffentliche Topologiezusammenfassung {#public-topology-summary}
 

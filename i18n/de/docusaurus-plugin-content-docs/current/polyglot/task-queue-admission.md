@@ -28,13 +28,13 @@ Verwenden Sie Zulassungssteuerung, wenn eine Warteschlange an eine ratenbegrenzt
 
 :::note Nativer Server 3.x
 
-Der native 3.x-Server setzt keine der serverseitigen Zulassungssteuerungen auf dieser Seite durch, und ein natives Gegenstück gibt es dafür noch nicht. Er verweigert den Start, wenn eine der folgenden Einstellungen eine Grenze setzt:
+Von den serverseitigen Zulassungssteuerungen auf dieser Seite setzt der native 3.x-Server nur die Poll-Grenzen durch, und für die übrigen gibt es noch kein natives Gegenstück. Er verweigert den Start, wenn eine der folgenden Einstellungen eine Grenze setzt:
 
 - eine Lease- oder Zustellungsgrenze für Workflow- oder Aktivitäts-Tasks oder `DW_TASK_QUEUE_ADMISSION_OVERRIDES`
 - eine Einstellung der Anfragezulassung pro Namespace
 - ein Limit für dauerhaften Namespace-Zustand
 
-Er ignoriert `DW_WORKER_LONG_POLL_MAX_CONCURRENT`, `DW_QUERY_TASK_POLL_MAX_CONCURRENT` und deren Varianten pro Namespace. `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` muss nicht gesetzt oder `1024` sein. Stattdessen wendet der native Server eine feste Grenze von 16 ausstehenden oder geleasten Abfrage-Tasks pro Namespace an und lehnt weitere Abfragen wie PHP mit HTTP `429` und `query_task_queue_full` ab.
+Er wendet `DW_WORKER_LONG_POLL_MAX_CONCURRENT` und `DW_QUERY_TASK_POLL_MAX_CONCURRENT` auf die Polls an, die jeder Knoten hält, und ignoriert die Varianten dieser Einstellungen pro Namespace. `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` muss nicht gesetzt oder `1024` sein. Stattdessen wendet der native Server eine feste Grenze von 16 ausstehenden oder geleasten Abfrage-Tasks pro Namespace an und lehnt weitere Abfragen wie PHP mit HTTP `429` und `query_task_queue_full` ab.
 
 Begrenzen Sie die Task-Nebenläufigkeit auf dem nativen Server über die konfigurierten Slots jedes SDK-Workers und die Anzahl der Worker. `GET /api/task-queues/{name}` meldet unter `admission` die registrierten Slots sowie die Zahl geleaster und bereiter Tasks; alle serverseitigen Grenz- und Restkapazitätsfelder sind `null`. Siehe die [native Konfigurationsreferenz](./server-config-reference.md#native-server-3x). Der Rest dieser Seite beschreibt PHP Server 2.x.
 

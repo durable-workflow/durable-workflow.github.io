@@ -16,6 +16,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Локальні activity {#local-activities}
 
@@ -292,13 +293,13 @@ Replay читає записану завершальну подію й пове
 
 ## Підтримка в SDK {#support-by-sdk}
 
-| SDK | Локальні activity |
-| --- | --- |
-| Go | 1.10.0 і новіші, з `worker.Config.LocalActivities`. В областях скасування й паралельних групах починаючи з 1.13.0. |
-| PHP | Кожен worker. Підготовлений шлях — з `enablePreparedLocalActivities`. |
-| Python | Кожен worker, що виконує workflow. |
-| Rust | 3.1.0 і новіші, з `Worker::local_activities(true)`. |
-| TypeScript | Кожен worker, що виконує workflow, у кореневій області та поза комбінаторами. |
+<SdkSupport features="local_activities" />
+
+- **Go:** починаючи з 1.13.0 локальні activity виконуються також в областях
+  скасування й паралельних групах.
+- **PHP:** `enablePreparedLocalActivities` вмикає підготовлений шлях.
+- **TypeScript:** локальні activity виконуються в кореневій області, поза
+  комбінаторами.
 
 Див. [Переносну прив'язку worker](../polyglot/portable-worker-affinity.md), щоб
 дізнатися, як worker-и оголошують цю можливість, і

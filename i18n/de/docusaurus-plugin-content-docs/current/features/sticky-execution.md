@@ -16,6 +16,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Sticky Execution {#sticky-execution}
 
@@ -281,13 +282,13 @@ bewahren und ihn beim nächsten verlieren. Siehe
 
 ## Unterstützung nach SDK {#support-by-sdk}
 
-| SDK | Sticky Execution |
-| --- | --- |
-| Go | 1.13.0 und neuer, mit `worker.Config.StickyExecution`. |
-| PHP | Jeder Worker, mit konfigurierbarer Größe und TTL. |
-| Python | Mit `sticky_cache_capacity` über null. |
-| Rust | 3.4.0 und neuer, mit `Worker::sticky_cache(...)`. |
-| TypeScript | 0.4.0 und neuer, sofern `stickyCacheSize` nicht 0 ist. |
+<SdkSupport features="sticky_execution" />
+
+- **PHP:** Größe und TTL des Caches sind konfigurierbar.
+- **Python:** Der Cache ist eingeschaltet, wenn `sticky_cache_capacity` über
+  null liegt.
+- **TypeScript:** Der Cache ist eingeschaltet, sofern `stickyCacheSize` nicht 0
+  ist.
 
 Wie Worker die Fähigkeit deklarieren, beschreibt
 [Portable Worker-Affinität](../polyglot/portable-worker-affinity.md).

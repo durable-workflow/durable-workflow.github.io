@@ -361,5 +361,50 @@
   },
   "identity.compatibility": {
     "message": "Compatibilité des versions"
+  },
+  "sdkSupport.sdk": {
+    "message": "SDK"
+  },
+  "sdkSupport.yes": {
+    "message": "Oui"
+  },
+  "sdkSupport.no": {
+    "message": "Non"
+  },
+  "sdkSupport.since": {
+    "message": "{version} et versions ultérieures"
+  },
+  "sdkSupport.optIn": {
+    "message": "activation explicite"
+  },
+  "sdkSupport.comma": {
+    "message": ", "
+  },
+  "sdkSupport.colon": {
+    "message": " : "
+  },
+  "sdkSupport.open": {
+    "message": " ("
+  },
+  "sdkSupport.close": {
+    "message": ")"
+  },
+  "sdkSupport.localActivities": {
+    "message": "Activités locales"
+  },
+  "sdkSupport.workerSessions": {
+    "message": "Sessions de worker"
+  },
+  "sdkSupport.stickyExecution": {
+    "message": "Exécution sticky"
+  },
+  "sdkSupport.updateValidators": {
+    "message": "Validateurs de mises à jour"
+  },
+  "sdkSupport.serviceCalls": {
+    "message": "Appels de service entre espaces de noms"
+  },
+  "sdkSupport.timeoutCleanupOnStart": {
+    "message": "Nettoyage à l’expiration lors d’un démarrage"
   }
 }

@@ -17,6 +17,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Сесії worker {#worker-sessions}
 
@@ -181,7 +182,7 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Go SDK 1.14.0 і новіші, з Native 3.62.0 або новішим. Задайте `WorkerSessions`
+Потрібен Native 3.62.0 або новіший. Задайте `WorkerSessions`
 для worker activity і для worker workflow. Activity може закрити свою сесію
 через `worker.CloseWorkerSession(ctx)`, а activity, що виконується і втратила
 сесію, зупиняється з причиною, яка відповідає `worker.ErrWorkerSessionLost`.
@@ -295,7 +296,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Rust SDK 3.2.0 і новіші. Worker вмикає їх через
+Worker вмикає сесії через
 `Worker::worker_sessions(true)` і перелічує вимоги, які він задовольняє,
 через `capabilities(...)`. Усередині activity `ctx.worker_session()` повертає
 дескриптор сесії. Локальні activity не можуть використовувати маршрутизацію
@@ -334,7 +335,7 @@ export function buildWorker(activities: ActivityImplementation<readonly never[],
 }
 ```
 
-TypeScript SDK 0.4.0 і новіші. Worker вмикає їх через `workerSessions`:
+Worker вмикає сесії через `workerSessions`:
 `capabilities` перелічує вимоги, які він задовольняє, а
 `maxConcurrentSessions` обмежує кількість сесій, які він утримує (типово 10).
 Worker, який лише виконує workflow, потребує `workerSessions: true`. Усередині
@@ -370,6 +371,13 @@ TypeScript SDK.
 контракт сесій у `GET /api/cluster/info` у
 `worker_protocol.server_capabilities.worker_sessions` і публікує його як
 [`worker-sessions-runtime.schema.json`](/platform-protocol-specs/worker-sessions-runtime.schema.json).
+
+## Підтримка в SDK {#support-by-sdk}
+
+<SdkSupport features="worker_sessions" />
+
+Щоб утримувати сесії, які мають `requirements`, worker PHP потребує SDK 3.63.0
+або новішого.
 
 ## Коли обирати сесію worker {#choose-a-worker-session}
 

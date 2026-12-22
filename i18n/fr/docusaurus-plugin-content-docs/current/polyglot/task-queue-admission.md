@@ -33,13 +33,13 @@ lorsque des locataires partagent un serveur ou lorsque les opérateurs doivent
 
 :::note Server natif 3.x
 
-Le Server natif 3.x n’applique aucun des contrôles d’admission côté serveur décrits sur cette page, et il n’en existe encore aucun équivalent natif. Il refuse de démarrer lorsque l’un des éléments suivants fixe une limite :
+Parmi les contrôles d’admission côté serveur décrits sur cette page, le Server natif 3.x n’applique que les limites de polls, et il n’existe encore aucun équivalent natif des autres. Il refuse de démarrer lorsque l’un des éléments suivants fixe une limite :
 
 - un plafond de baux ou de distribution des tâches de workflow ou d’activité, ou `DW_TASK_QUEUE_ADMISSION_OVERRIDES` ;
 - un paramètre d’admission des requêtes par namespace ;
 - une limite d’état durable par namespace.
 
-Il ignore `DW_WORKER_LONG_POLL_MAX_CONCURRENT`, `DW_QUERY_TASK_POLL_MAX_CONCURRENT` et leurs variantes par namespace. `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` doit rester non défini ou valoir `1024`. Le natif applique à la place une borne fixe de 16 tâches de requête de lecture en attente ou louées par namespace et refuse les requêtes supplémentaires avec HTTP `429` et `query_task_queue_full`, comme le fait PHP.
+Il applique `DW_WORKER_LONG_POLL_MAX_CONCURRENT` et `DW_QUERY_TASK_POLL_MAX_CONCURRENT` aux polls que chaque nœud garde en attente, et ignore leurs variantes par namespace. `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` doit rester non défini ou valoir `1024`. Le natif applique à la place une borne fixe de 16 tâches de requête de lecture en attente ou louées par namespace et refuse les requêtes supplémentaires avec HTTP `429` et `query_task_queue_full`, comme le fait PHP.
 
 Sur le natif, bornez la concurrence des tâches avec les emplacements configurés de chaque worker SDK et le nombre de workers. `GET /api/task-queues/{name}` indique sous `admission` les emplacements inscrits et le nombre de tâches louées et prêtes, chaque champ de limite côté serveur et de capacité restante valant `null`. Consultez la [référence de configuration native](./server-config-reference.md#native-server-3x). La suite de cette page décrit PHP Server 2.x.
 

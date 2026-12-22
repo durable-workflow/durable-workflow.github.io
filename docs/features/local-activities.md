@@ -16,6 +16,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Local Activities {#local-activities}
 
@@ -282,13 +283,12 @@ as interrupted once its lease runs out, and retried if attempts remain.
 
 ## Support by SDK {#support-by-sdk}
 
-| SDK | Local activities |
-| --- | --- |
-| Go | 1.10.0 and later, with `worker.Config.LocalActivities`. In cancellation scopes and parallel groups from 1.13.0. |
-| PHP | Every worker. The prepared path with `enablePreparedLocalActivities`. |
-| Python | Every worker that runs workflows. |
-| Rust | 3.1.0 and later, with `Worker::local_activities(true)`. |
-| TypeScript | Every worker that runs workflows, in the root scope and outside combinators. |
+<SdkSupport features="local_activities" />
+
+- **Go:** local activities also run in cancellation scopes and parallel groups
+  from 1.13.0.
+- **PHP:** `enablePreparedLocalActivities` turns on the prepared path.
+- **TypeScript:** local activities run in the root scope, outside combinators.
 
 See [Portable Worker Affinity](../polyglot/portable-worker-affinity.md) for
 how workers declare the capability, and

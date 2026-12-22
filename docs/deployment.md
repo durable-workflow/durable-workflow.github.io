@@ -552,6 +552,9 @@ The worker protocol stays at `1.20` and the control plane at version `2`.
 
 ## Small clustered deployments
 
+Work through the [Multi-Node Checklist](./multi-node-checklist.md) before you
+add a second node.
+
 A small cluster is a modest extension of the single-node model. Each native
 Server replica runs the API and its maintenance in one process, so the cluster
 has no bootstrap job, queue worker, scheduler or Redis. The self-serve
@@ -716,8 +719,9 @@ Raising `max_connections` also needs database memory and workload review.
    schema commands only in the planned upgrade window. If safe overlap cannot fit,
    use the documented stop-the-world upgrade posture.
 
-The native Server refuses to start with task-queue admission caps and ignores
-`DW_WORKER_LONG_POLL_MAX_CONCURRENT` and `DW_QUERY_TASK_POLL_MAX_CONCURRENT`.
+The native Server refuses to start with task-queue admission caps.
+`DW_WORKER_LONG_POLL_MAX_CONCURRENT` and `DW_QUERY_TASK_POLL_MAX_CONCURRENT`
+cap the polls that each node holds.
 Its fixed pool of four connections per process bounds its SQL sessions; size
 SDK worker slots and worker counts for task concurrency, and keep capacity for
 completions, heartbeats, operator requests and health checks.

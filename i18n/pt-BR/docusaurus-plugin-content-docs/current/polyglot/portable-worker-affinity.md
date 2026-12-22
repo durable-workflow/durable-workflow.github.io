@@ -9,6 +9,8 @@ tags:
   - multilíngue
 ---
 
+import SdkSupport from '@site/src/components/SdkSupport';
+
 # Afinidade portável dos workers {#portable-worker-affinity}
 
 Os workers de serviço implementam os recursos indicados pelo protocolo do Server. As versões dos SDKs e a configuração do worker determinam sua disponibilidade.
@@ -17,15 +19,11 @@ Atividades locais, sessões de worker e execução sticky compartilham uma regra
 
 ## Compatibilidade dos SDKs {#sdk-support}
 
-| Worker do SDK | Atividades locais | Sessões de worker | Execução sticky |
-| --- | --- | --- | --- |
-| Go | Compatível desde 1.10.0 com `worker.Config.LocalActivities` | Compatível desde 1.14.0 com `worker.Config.WorkerSessions` | Compatível desde 1.13.0 com `worker.Config.StickyExecution` |
-| PHP | Compatível | Compatível | Compatível |
-| Python | Compatível desde 2.2.0 | Compatível desde 2.3.0 | Compatível desde 2.5.0 com `sticky_cache_capacity` maior que zero |
-| Rust | Compatível desde 3.1.0 com `Worker::local_activities(true)` | Compatível desde 3.2.0 com `Worker::worker_sessions(true)` | Compatível desde 3.4.0 com `Worker::sticky_cache(...)` |
-| TypeScript | Compatível, fora de escopos de cancelamento e combinadores | Compatível desde 0.4.0 com a opção de worker `workerSessions` | Compatível desde 0.4.0, ativada a menos que `stickyCacheSize` seja 0 |
+<SdkSupport features="local_activities worker_sessions sticky_execution" />
 
-Os workers anunciam apenas capacidades implementadas e ativadas em seu perfil. As atividades locais do Go e do Rust, as sessões do Go, do Rust e do TypeScript, e sticky do Go, Python e Rust exigem ativação explícita. SDKs antigos recusam capacidades que não implementam. Workflows normais e atividades em fila usam replay completo do histórico sem essas otimizações.
+**Ativação explícita** significa que o recurso fica desativado até você definir a opção mostrada. Em Python, a execução sticky fica ativa quando `sticky_cache_capacity` está acima de zero. Em TypeScript, ela fica ativa a menos que `stickyCacheSize` seja 0, e as atividades locais rodam fora de escopos de cancelamento e combinadores.
+
+Os workers anunciam apenas capacidades implementadas e ativadas em seu perfil. SDKs antigos recusam capacidades que não implementam. Workflows normais e atividades em fila usam replay completo do histórico sem essas otimizações.
 
 ## Registro de atividades locais {#local-activity-recording}
 

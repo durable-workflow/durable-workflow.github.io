@@ -361,5 +361,50 @@
   },
   "identity.compatibility": {
     "message": "バージョン互換性"
+  },
+  "sdkSupport.sdk": {
+    "message": "SDK"
+  },
+  "sdkSupport.yes": {
+    "message": "対応"
+  },
+  "sdkSupport.no": {
+    "message": "非対応"
+  },
+  "sdkSupport.since": {
+    "message": "{version} 以降"
+  },
+  "sdkSupport.optIn": {
+    "message": "明示的な有効化が必要"
+  },
+  "sdkSupport.comma": {
+    "message": "、"
+  },
+  "sdkSupport.colon": {
+    "message": "："
+  },
+  "sdkSupport.open": {
+    "message": "（"
+  },
+  "sdkSupport.close": {
+    "message": "）"
+  },
+  "sdkSupport.localActivities": {
+    "message": "ローカルアクティビティ"
+  },
+  "sdkSupport.workerSessions": {
+    "message": "Worker セッション"
+  },
+  "sdkSupport.stickyExecution": {
+    "message": "スティッキー実行"
+  },
+  "sdkSupport.updateValidators": {
+    "message": "更新のバリデーター"
+  },
+  "sdkSupport.serviceCalls": {
+    "message": "名前空間をまたぐサービス呼び出し"
+  },
+  "sdkSupport.timeoutCleanupOnStart": {
+    "message": "開始時のタイムアウト時クリーンアップの設定"
   }
 }

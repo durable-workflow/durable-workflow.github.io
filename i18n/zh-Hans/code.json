@@ -361,5 +361,50 @@
   },
   "identity.compatibility": {
     "message": "版本兼容性"
+  },
+  "sdkSupport.sdk": {
+    "message": "SDK"
+  },
+  "sdkSupport.yes": {
+    "message": "支持"
+  },
+  "sdkSupport.no": {
+    "message": "不支持"
+  },
+  "sdkSupport.since": {
+    "message": "{version} 及更高版本"
+  },
+  "sdkSupport.optIn": {
+    "message": "需显式启用"
+  },
+  "sdkSupport.comma": {
+    "message": "，"
+  },
+  "sdkSupport.colon": {
+    "message": "："
+  },
+  "sdkSupport.open": {
+    "message": "（"
+  },
+  "sdkSupport.close": {
+    "message": "）"
+  },
+  "sdkSupport.localActivities": {
+    "message": "本地活动"
+  },
+  "sdkSupport.workerSessions": {
+    "message": "Worker 会话"
+  },
+  "sdkSupport.stickyExecution": {
+    "message": "粘性执行"
+  },
+  "sdkSupport.updateValidators": {
+    "message": "更新验证器"
+  },
+  "sdkSupport.serviceCalls": {
+    "message": "跨命名空间服务调用"
+  },
+  "sdkSupport.timeoutCleanupOnStart": {
+    "message": "启动时设置超时清理"
   }
 }

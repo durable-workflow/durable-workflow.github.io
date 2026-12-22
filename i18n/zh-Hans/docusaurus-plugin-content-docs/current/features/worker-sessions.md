@@ -17,6 +17,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Worker 会话 {#worker-sessions}
 
@@ -160,7 +161,7 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Go SDK 1.14.0 及更高版本，需配合 Native 3.62.0 或更高版本。请在活动 Worker 和工作流 Worker
+需要 Native 3.62.0 或更高版本。请在活动 Worker 和工作流 Worker
 上都设置 `WorkerSessions`。活动可以用 `worker.CloseWorkerSession(ctx)` 关闭其会话；
 会话丢失的运行中活动会停止，其原因与 `worker.ErrWorkerSessionLost` 匹配。
 参见 Go SDK 指南中的 [Worker 会话](../polyglot/go.md#worker-sessions)。
@@ -267,7 +268,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Rust SDK 3.2.0 及更高版本。Worker 通过 `Worker::worker_sessions(true)` 选择启用，
+Worker 通过 `Worker::worker_sessions(true)` 选择启用，
 并用 `capabilities(...)` 列出它满足的要求。在活动内部，`ctx.worker_session()` 返回会话的句柄。
 本地活动不能使用会话路由。参见 Rust SDK 指南中的 [Worker 会话](../polyglot/rust.md#worker-sessions)。
 
@@ -303,7 +304,7 @@ export function buildWorker(activities: ActivityImplementation<readonly never[],
 }
 ```
 
-TypeScript SDK 0.4.0 及更高版本。Worker 通过 `workerSessions` 选择启用：
+Worker 通过 `workerSessions` 选择启用：
 `capabilities` 列出它满足的要求，`maxConcurrentSessions` 限制它持有的会话数（默认为 10）。
 只运行工作流的 Worker 需要设置 `workerSessions: true`。在活动内部，
 `ctx.closeWorkerSession(reason)` 会关闭会话。本地活动不能使用会话路由。参见 TypeScript SDK 指南中的
@@ -329,6 +330,12 @@ TypeScript SDK 0.4.0 及更高版本。Worker 通过 `workerSessions` 选择启�
 `GET /api/worker-sessions/{sessionId}` 描述单个会话。Server 在 `GET /api/cluster/info` 的
 `worker_protocol.server_capabilities.worker_sessions` 下声明会话契约，并将其发布为
 [`worker-sessions-runtime.schema.json`](/platform-protocol-specs/worker-sessions-runtime.schema.json)。
+
+## 各 SDK 的支持情况 {#support-by-sdk}
+
+<SdkSupport features="worker_sessions" />
+
+PHP Worker 需要 SDK 3.63.0 或更高版本，才能持有带有 `requirements` 的会话。
 
 ## 选择 Worker 会话 {#choose-a-worker-session}
 

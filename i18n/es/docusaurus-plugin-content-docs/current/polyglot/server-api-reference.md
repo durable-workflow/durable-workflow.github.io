@@ -51,9 +51,9 @@ Los balanceadores, arranques de SDK y comprobaciones de compatibilidad utilizan 
 
 | Método | Ruta | Autenticación | Finalidad |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | no | Sonda de actividad y resumen de topología legible por máquinas del nodo que responde. |
-| `GET` | `/api/ready` | no | Sonda de preparación con el mismo resumen y comprobaciones de arranque para despliegue seguro. |
-| `GET` | `/api/cluster/info` | sí | Identidad, intervalos de SDK admitidos, topología de roles, salud de coordinación, contratos del plano de control y workers, códecs y capacidades. |
+| `GET` | `/api/health` | no | Sonda de actividad: `status` y una comprobación de la base de datos. |
+| `GET` | `/api/ready` | no | Sonda de preparación: `status` y las comprobaciones de la base de datos que lo determinan. |
+| `GET` | `/api/cluster/info` | sí | Identidad, intervalos de SDK admitidos, contratos del plano de control y del protocolo de workers, códecs de payload, límites y capacidades. |
 
 Ejemplo:
 
@@ -64,7 +64,11 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
   -H "X-Namespace: default" | jq '.control_plane.version, .worker_protocol.version'
 ```
 
-`/api/cluster/info` no exige la cabecera de versión del plano de control porque es el endpoint que anuncia las versiones. También incluye `coordination_health`, resumen de despliegue y preparación de todos los espacios que refleja las comprobaciones que ya determinan la preparación del servidor.
+`/api/cluster/info` no exige la cabecera de versión del plano de control porque es el endpoint que anuncia las versiones. Consulta [Descubrir qué admite un Server](./discover-server-support.md) para saber cómo decidir a partir de la respuesta.
+
+:::note PHP Server 2.x
+El resto de esta sección describe PHP Server 2.x. El Server nativo 3.x no envía `topology`, `coordination_health`, `checks.migrations` ni `checks.workflow_v2`, y nunca responde `topology_role_unavailable`.
+:::
 
 ### Resumen público de topología {#public-topology-summary}
 

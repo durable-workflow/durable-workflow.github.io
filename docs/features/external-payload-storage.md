@@ -149,7 +149,9 @@ Without `--uri`, the Server uses `storage/app/external-payloads/<namespace>`
 under its working directory. `dw storage:test` writes, reads, verifies and
 deletes a small and a large test payload through the policy and reports the
 step that failed. It checks the storage path, not every SDK's workflow
-execution or a backup restore.
+execution or a backup restore. It also tests only the node that answers, so it
+passes even when your nodes don't share a volume. See
+[Check the payload volume](../multi-node-checklist.md#check-the-payload-volume).
 
 Turning the policy off keeps existing references readable. Pointing it at a
 new directory sends new objects there, while existing objects keep the

@@ -436,6 +436,8 @@ O protocolo dos workers permanece em `1.20` e o plano de controle na versão `2`
 
 ## Implantações em cluster pequeno {#small-clustered-deployments}
 
+Siga o [Checklist para vários nós](./multi-node-checklist.md) antes de adicionar um segundo nó.
+
 Um cluster pequeno é uma extensão modesta do modelo de nó único. Cada réplica nativa do Server executa a API e a manutenção em um único processo, então o cluster não tem job de bootstrap, worker de fila, agendador nem Redis. O contrato por conta própria é deliberadamente restrito, e o repositório do Server o registra com seu harness de CI no [contrato de cluster pequeno](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md):
 
 - Execute 2–3 réplicas nativas do Server atrás de um balanceador L4 ou L7 sem estado. Saúde, prontidão, descoberta do cluster, registro de workers, polling de tarefas de workflow e sua conclusão precisam funcionar sem sessões fixas.
@@ -540,7 +542,7 @@ O pool fixo mantém baixo o número de sessões do Server nativo, então o limit
 4. Acompanhe a folga de sessões junto com recusas de conexão, latência de transações e commits, esperas por bloqueios, requisições HTTP retidas e crescimento do armazenamento. A prontidão sozinha não prova que um rollout tem capacidade livre.
 5. Perto do limite, reduza o excedente ou drene e retire um grupo antigo de API ou workers antes de iniciar o substituto. Mantenha o acesso de recuperação disponível e execute comandos de esquema apenas na janela de atualização planejada. Se não houver sobreposição segura, use a atualização documentada com parada total.
 
-O Server nativo não inicia limites de admissão de filas de tarefas e ignora `DW_WORKER_LONG_POLL_MAX_CONCURRENT` e `DW_QUERY_TASK_POLL_MAX_CONCURRENT`. Seu pool fixo de quatro conexões por processo limita as sessões SQL; dimensione os slots e o número de workers do SDK pela concorrência de tarefas e reserve capacidade para conclusões, heartbeats, requisições do operador e verificações de saúde.
+O Server nativo se recusa a iniciar se houver limites de admissão de filas de tarefas definidos. `DW_WORKER_LONG_POLL_MAX_CONCURRENT` e `DW_QUERY_TASK_POLL_MAX_CONCURRENT` limitam os polls que cada nó mantém. O pool fixo do Server, de quatro conexões por processo, limita as sessões SQL; dimensione os slots e o número de workers do SDK pela concorrência de tarefas e reserve capacidade para conclusões, heartbeats, requisições do operador e verificações de saúde.
 
 Use um endpoint de banco direto e gravável como referência. Um proxy de conexões deve ser qualificado com a release exata do Server, o modo de pool e as configurações de prepared statements, limites de transação, estado de sessão e bloqueios. A aceitação publicada do PgBouncer cobre apenas o PHP Server 2.9.8; qualifique sua release nativa, a versão do PgBouncer e o modo de pool antes de depender de um proxy. Antes de admitir tráfego, deixe o Server nativo verificar seu esquema na inicialização pelo endpoint escolhido.
 

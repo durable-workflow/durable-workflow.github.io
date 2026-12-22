@@ -9,6 +9,8 @@ tags:
   - multilenguaje
 ---
 
+import SdkSupport from '@site/src/components/SdkSupport';
+
 # Afinidad portable de workers {#portable-worker-affinity}
 
 Los workers de servicio implementan las funciones indicadas mediante el protocolo de Server. Las versiones de los SDK y la configuración del worker determinan su disponibilidad.
@@ -17,15 +19,11 @@ Las actividades locales, sesiones de worker y ejecución sticky comparten una re
 
 ## Compatibilidad de los SDK {#sdk-support}
 
-| Worker del SDK | Actividades locales | Sesiones de worker | Ejecución sticky |
-| --- | --- | --- | --- |
-| Go | Compatible desde 1.10.0 con `worker.Config.LocalActivities` | Compatible desde 1.14.0 con `worker.Config.WorkerSessions` | Compatible desde 1.13.0 con `worker.Config.StickyExecution` |
-| PHP | Compatible | Compatible | Compatible |
-| Python | Compatible desde 2.2.0 | Compatible desde 2.3.0 | Compatible desde 2.5.0 con `sticky_cache_capacity` mayor que cero |
-| Rust | Compatible desde 3.1.0 con `Worker::local_activities(true)` | Compatible desde 3.2.0 con `Worker::worker_sessions(true)` | Compatible desde 3.4.0 con `Worker::sticky_cache(...)` |
-| TypeScript | Compatible, fuera de los ámbitos de cancelación y de los combinadores | Compatible desde 0.4.0 con la opción de worker `workerSessions` | Compatible desde 0.4.0, activada salvo que `stickyCacheSize` sea 0 |
+<SdkSupport features="local_activities worker_sessions sticky_execution" />
 
-Los workers anuncian solo capacidades implementadas y habilitadas en su perfil. Las actividades locales de Go y Rust, las sesiones de Go, Rust y TypeScript, y sticky de Go, Python y Rust requieren activación explícita. Los SDK antiguos rechazan capacidades que no implementan. Los workflows normales y las actividades en cola usan replay completo del historial sin estas optimizaciones.
+**Activación explícita** significa que la función permanece desactivada hasta que se define la opción indicada. En Python, la ejecución sticky está activada cuando `sticky_cache_capacity` es mayor que cero. En TypeScript, está activada salvo que `stickyCacheSize` sea 0, y las actividades locales se ejecutan fuera de los ámbitos de cancelación y de los combinadores.
+
+Los workers anuncian solo capacidades implementadas y habilitadas en su perfil. Los SDK antiguos rechazan capacidades que no implementan. Los workflows normales y las actividades en cola usan replay completo del historial sin estas optimizaciones.
 
 ## Registro de actividades locales {#local-activity-recording}
 

@@ -361,5 +361,50 @@
   },
   "identity.compatibility": {
     "message": "Versionskompatibilität"
+  },
+  "sdkSupport.sdk": {
+    "message": "SDK"
+  },
+  "sdkSupport.yes": {
+    "message": "Ja"
+  },
+  "sdkSupport.no": {
+    "message": "Nein"
+  },
+  "sdkSupport.since": {
+    "message": "ab {version}"
+  },
+  "sdkSupport.optIn": {
+    "message": "Opt-in"
+  },
+  "sdkSupport.comma": {
+    "message": ", "
+  },
+  "sdkSupport.colon": {
+    "message": ": "
+  },
+  "sdkSupport.open": {
+    "message": " ("
+  },
+  "sdkSupport.close": {
+    "message": ")"
+  },
+  "sdkSupport.localActivities": {
+    "message": "Lokale Aktivitäten"
+  },
+  "sdkSupport.workerSessions": {
+    "message": "Worker-Sitzungen"
+  },
+  "sdkSupport.stickyExecution": {
+    "message": "Sticky Execution"
+  },
+  "sdkSupport.updateValidators": {
+    "message": "Update-Validatoren"
+  },
+  "sdkSupport.serviceCalls": {
+    "message": "Namespace-übergreifende Service-Aufrufe"
+  },
+  "sdkSupport.timeoutCleanupOnStart": {
+    "message": "Timeout-Cleanup bei einem Start"
   }
 }

@@ -158,7 +158,10 @@ Sem `--uri`, o Server usa `storage/app/external-payloads/<namespace>` dentro
 do seu diretório de trabalho. `dw storage:test` grava, lê, verifica e exclui
 um payload de teste pequeno e um grande por meio da política e informa a
 etapa que falhou. Ele verifica o caminho de armazenamento, não a execução de
-workflows de cada SDK nem a restauração de um backup.
+workflows de cada SDK nem a restauração de um backup. Ele também testa apenas
+o nó que responde, então passa mesmo quando os seus nós não compartilham um
+volume. Consulte
+[Verifique o volume de payloads](../multi-node-checklist.md#check-the-payload-volume).
 
 Desativar a política mantém as referências existentes legíveis. Apontá-la
 para um novo diretório envia os novos objetos para lá, enquanto os objetos

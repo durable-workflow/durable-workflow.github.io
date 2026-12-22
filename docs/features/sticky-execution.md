@@ -16,6 +16,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Sticky Execution {#sticky-execution}
 
@@ -268,13 +269,11 @@ task, then lose it on the next. See
 
 ## Support by SDK {#support-by-sdk}
 
-| SDK | Sticky execution |
-| --- | --- |
-| Go | 1.13.0 and later, with `worker.Config.StickyExecution`. |
-| PHP | Every worker, with a configurable size and TTL. |
-| Python | With `sticky_cache_capacity` above zero. |
-| Rust | 3.4.0 and later, with `Worker::sticky_cache(...)`. |
-| TypeScript | 0.4.0 and later, unless `stickyCacheSize` is 0. |
+<SdkSupport features="sticky_execution" />
+
+- **PHP:** the cache's size and TTL are configurable.
+- **Python:** the cache is on when `sticky_cache_capacity` is above zero.
+- **TypeScript:** the cache is on unless `stickyCacheSize` is 0.
 
 See [Portable Worker Affinity](../polyglot/portable-worker-affinity.md) for
 how workers declare the capability.

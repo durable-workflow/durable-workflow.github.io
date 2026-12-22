@@ -14,6 +14,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # タイムアウト {#timeouts}
 
@@ -223,16 +224,16 @@ TypeScript SDK 0.3.0 以降の Worker は、オプトインなしでこれを広
 ことだけなので、`timeout_cleanup_seconds` を指定したランをキューで開始する前に、そのキューの
 すべての Worker をアップグレードしてください。
 
-五つの SDK すべてが、開始、シグナル付き開始、子の開始でこの猶予を設定します。いずれも
+五つの SDK すべてが、開始、シグナル付き開始、子の開始でこの猶予を設定します：<SdkSupport feature="timeout_cleanup_on_start" />。いずれも
 送信前に猶予を確認し、`422` の拒否をそれぞれ独自のエラーで報告します。
 
 | SDK | 開始とシグナル付き開始 | 子 | `422` の拒否 |
 | --- | --- | --- | --- |
-| Go 1.20.0 以降 | `client.Start`、`StartNamed`、`client.SignalWithStart` の `client.StartOptions.TimeoutCleanup` | `workflow.ChildWorkflowOptions.TimeoutCleanup` | `Code` が `timeout_cleanup_not_supported` である `*client.Error` |
-| PHP 3.63.0 以降 | `startWorkflow()` と `signalWithStart()` の `timeoutCleanupSeconds` | 子の `timeout_cleanup_seconds` オプション | `TimeoutCleanupNotSupported` |
-| Python 2.56.0 以降 | `start_workflow()`、`signal_with_start()`、`prepare_signal_with_start()` の `timeout_cleanup_seconds=` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`（`task_queue` 付き） |
-| Rust 6.8.0 以降 | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`（タスクキュー付き） |
-| TypeScript 0.3.0 以降 | `client.start()` と `client.signalWithStart()` の `timeoutCleanupSeconds` | `ctx.child()` の `timeoutCleanupSeconds` オプション | `TimeoutCleanupNotSupportedError`（`taskQueue` 付き） |
+| Go | `client.Start`、`StartNamed`、`client.SignalWithStart` の `client.StartOptions.TimeoutCleanup` | `workflow.ChildWorkflowOptions.TimeoutCleanup` | `Code` が `timeout_cleanup_not_supported` である `*client.Error` |
+| PHP | `startWorkflow()` と `signalWithStart()` の `timeoutCleanupSeconds` | 子の `timeout_cleanup_seconds` オプション | `TimeoutCleanupNotSupported` |
+| Python | `start_workflow()`、`signal_with_start()`、`prepare_signal_with_start()` の `timeout_cleanup_seconds=` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`（`task_queue` 付き） |
+| Rust | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`（タスクキュー付き） |
+| TypeScript | `client.start()` と `client.signalWithStart()` の `timeoutCleanupSeconds` | `ctx.child()` の `timeoutCleanupSeconds` オプション | `TimeoutCleanupNotSupportedError`（`taskQueue` 付き） |
 
 Go では、ワークフローの待機は、`Cause` が `workflow.CancellationTimeout` である
 `*workflow.CancellationError` を返します。

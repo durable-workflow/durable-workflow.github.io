@@ -38,7 +38,7 @@ dw workflow:list --output=json
 dw task-queue:list --output=json
 ```
 
-これらのコマンドは、Server のバージョン、プロトコルと機能のマニフェスト、名前空間の情報、ワークフローの可視性、タスクキューの健全性を返します。`GET /api/cluster/info` は同じ検出情報を HTTP で返します。機能に依存する前に、使用する SDK を [機能索引](./capabilities.md)で確認してください。
+これらのコマンドは、Server のバージョン、プロトコルと機能のマニフェスト、名前空間の情報、ワークフローの可視性、タスクキューの健全性を返します。`GET /api/cluster/info` は同じ検出情報を HTTP で返します。その情報から判断する方法は、[Server の対応機能を調べる](./polyglot/discover-server-support.md)で説明しています。機能に依存する前に、使用する SDK を [機能索引](./capabilities.md)で確認してください。
 
 ## 3. 最小限の変更を行う {#3-make-the-smallest-change}
 

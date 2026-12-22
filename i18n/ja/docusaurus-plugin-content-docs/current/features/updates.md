@@ -13,6 +13,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # 更新 {#updates}
 
@@ -406,12 +407,14 @@ Server は次のことを行います。
 これらは同じリクエスト ID で再試行してください。拒否された更新をキー付きで再試行すると、
 バリデーターを再実行せずに、記録された拒否が返ります。
 
+バリデーターを記述できる SDK：<SdkSupport feature="update_validators" />。
+
 | SDK | バリデーター |
 | --- | --- |
 | Go | `worker.RegisterUpdateValidator` |
-| PHP | `#[UpdateValidator]` または `Worker::registerUpdateValidator()`。3.32.0 以降 |
+| PHP | `#[UpdateValidator]` または `Worker::registerUpdateValidator()` |
 | Python | `@add_note.validator` のような更新ハンドラーの `.validator`、または `@workflow.update_validator` |
-| Rust | `register_update_validator`。4.25.0 以降 |
+| Rust | `register_update_validator` |
 | TypeScript | `setUpdateHandler()` の `validator`。`updateValidators` に列挙します |
 
 ## 応答が不確かな場合に回復する {#recover-after-an-uncertain-response}

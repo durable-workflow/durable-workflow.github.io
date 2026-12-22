@@ -14,6 +14,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Timeouts {#timeouts}
 
@@ -243,16 +244,17 @@ daher jeden Worker an einer Queue, bevor Sie dort Läufe mit
 `timeout_cleanup_seconds` starten.
 
 Alle fünf SDKs setzen das Budget bei einem Start, einem Signal-with-Start und
-einem Kind-Start. Jeder prüft das Budget vor dem Senden und meldet die
-`422`-Ablehnung mit einem eigenen Fehler:
+einem Kind-Start: <SdkSupport feature="timeout_cleanup_on_start" />. Jedes prüft
+das Budget vor dem Senden und meldet die `422`-Ablehnung mit einem eigenen
+Fehler:
 
 | SDK | Start und Signal-with-Start | Kind-Workflow | `422`-Ablehnung |
 | --- | --- | --- | --- |
-| Go 1.20.0 und neuer | `client.StartOptions.TimeoutCleanup` an `client.Start`, `StartNamed` und `client.SignalWithStart` | `workflow.ChildWorkflowOptions.TimeoutCleanup` | `*client.Error`, dessen `Code` `timeout_cleanup_not_supported` lautet |
-| PHP 3.63.0 und neuer | `timeoutCleanupSeconds` an `startWorkflow()` und `signalWithStart()` | die Kind-Workflow-Option `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
-| Python 2.56.0 und neuer | `timeout_cleanup_seconds=` an `start_workflow()`, `signal_with_start()` und `prepare_signal_with_start()` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`, mit `task_queue` |
-| Rust 6.8.0 und neuer | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`, mit der Task-Queue |
-| TypeScript 0.3.0 und neuer | `timeoutCleanupSeconds` an `client.start()` und `client.signalWithStart()` | die Option `timeoutCleanupSeconds` von `ctx.child()` | `TimeoutCleanupNotSupportedError`, mit `taskQueue` |
+| Go | `client.StartOptions.TimeoutCleanup` an `client.Start`, `StartNamed` und `client.SignalWithStart` | `workflow.ChildWorkflowOptions.TimeoutCleanup` | `*client.Error`, dessen `Code` `timeout_cleanup_not_supported` lautet |
+| PHP | `timeoutCleanupSeconds` an `startWorkflow()` und `signalWithStart()` | die Kind-Workflow-Option `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
+| Python | `timeout_cleanup_seconds=` an `start_workflow()`, `signal_with_start()` und `prepare_signal_with_start()` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`, mit `task_queue` |
+| Rust | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`, mit der Task-Queue |
+| TypeScript | `timeoutCleanupSeconds` an `client.start()` und `client.signalWithStart()` | die Option `timeoutCleanupSeconds` von `ctx.child()` | `TimeoutCleanupNotSupportedError`, mit `taskQueue` |
 
 In Go gibt das Warten des Workflows einen `*workflow.CancellationError` zurück,
 dessen `Cause` `workflow.CancellationTimeout` ist:

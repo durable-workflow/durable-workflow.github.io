@@ -16,6 +16,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # スティッキー実行 {#sticky-execution}
 
@@ -255,13 +256,11 @@ Worker が報告するキャッシュメトリクスを比較してください�
 
 ## SDK ごとのサポート {#support-by-sdk}
 
-| SDK | スティッキー実行 |
-| --- | --- |
-| Go | 1.13.0 以降、`worker.Config.StickyExecution` を指定。 |
-| PHP | すべての Worker。サイズと TTL を設定可能。 |
-| Python | `sticky_cache_capacity` を 0 より大きくした場合。 |
-| Rust | 3.4.0 以降、`Worker::sticky_cache(...)` を指定。 |
-| TypeScript | 0.4.0 以降、`stickyCacheSize` が 0 でない場合。 |
+<SdkSupport features="sticky_execution" />
+
+- **PHP**：キャッシュのサイズと TTL を設定できます。
+- **Python**：`sticky_cache_capacity` が 0 より大きい場合に、キャッシュが有効になります。
+- **TypeScript**：`stickyCacheSize` が 0 でない限り、キャッシュは有効です。
 
 Worker がケイパビリティを宣言する方法については
 [言語間で共通の Worker アフィニティ](../polyglot/portable-worker-affinity.md)を参照してください。

@@ -3,18 +3,22 @@ title: Llamadas de servicio entre espacios de nombres
 description: Publica una operación de servicio y llámala de forma duradera desde otro espacio de nombres.
 ---
 
+import SdkSupport from '@site/src/components/SdkSupport';
+
 # Llamadas de servicio entre espacios de nombres {#cross-namespace-service-calls}
 
 Una operación de servicio, también llamada operación Nexus, es la llamada duradera admitida entre espacios de nombres de un mismo clúster de Durable Workflow. Se identifica mediante el espacio de nombres de destino y la terna endpoint/servicio/operación. Un workflow hijo o una señal ordinaria permanece en su espacio de nombres. Ni el nombre de la cola ni otro lenguaje cambian esta regla.
 
 ## Elegir una interfaz admitida {#choose-a-supported-authoring-surface}
 
+Compatibilidad en el código de workflow: <SdkSupport feature="service_calls" />.
+
 | Llamante | Interfaz publicada | Espacio de nombres de destino |
 | --- | --- | --- |
-| Go SDK | 1.15.0 o posterior, con Native Server 3.64.0 o posterior: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
+| Go SDK | Con Native Server 3.64.0 o posterior: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Opción de array `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Argumento `target_namespace='billing'` |
-| Rust SDK | 4.0.0 o posterior: `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` en un `NexusServiceOptions::new()` ([guía del SDK de Rust](./rust.md#service-operations)) |
+| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` en un `NexusServiceOptions::new()` ([guía del SDK de Rust](./rust.md#service-operations)) |
 
 :::note Transportadores invocables
 El Server ejecuta las llamadas de servicio escritas en el código del workflow a partir de la versión 3.64.0. A partir de la versión 3.68.0 también ejecuta las operaciones vinculadas a un transportador invocable (`invocable_http`): envía la llamada a un transportador que el operador incluye en el archivo indicado por `DW_INVOCABLE_CARRIERS_PATH`, y el resultado del transportador completa la llamada o la hace fallar. La entrada del workflow nunca proporciona un endpoint. El vínculo nombra un transportador configurado, y ese transportador debe incluir el namespace de destino de la llamada. Una llamada cuyo vínculo no nombra ningún transportador configurado, incluida cualquier llamada a un transportador en una versión anterior, falla de inmediato con `invocable_carrier_unavailable`, que el workflow puede capturar. Consulta [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) en la referencia del Server para el archivo de transportadores, sus reglas de seguridad para conexiones salientes y sus límites.

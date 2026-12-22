@@ -13,6 +13,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Mises à jour {#updates}
 
@@ -431,12 +432,14 @@ Réessayez dans ces cas avec le même identifiant de requête. Une nouvelle
 tentative avec clé d’une mise à jour rejetée renvoie le rejet enregistré sans
 exécuter de nouveau le validateur.
 
+SDK qui permettent d’écrire des validateurs : <SdkSupport feature="update_validators" />.
+
 | SDK | Validateur |
 | --- | --- |
 | Go | `worker.RegisterUpdateValidator` |
-| PHP | `#[UpdateValidator]` ou `Worker::registerUpdateValidator()`, à partir de 3.32.0 |
+| PHP | `#[UpdateValidator]` ou `Worker::registerUpdateValidator()` |
 | Python | `.validator` sur le gestionnaire de mise à jour, par exemple `@add_note.validator`, ou `@workflow.update_validator` |
-| Rust | `register_update_validator`, à partir de 4.25.0 |
+| Rust | `register_update_validator` |
 | TypeScript | `validator` dans `setUpdateHandler()`, listé dans `updateValidators` |
 
 ## Reprendre après une réponse incertaine {#recover-after-an-uncertain-response}

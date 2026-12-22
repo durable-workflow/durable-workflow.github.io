@@ -3,18 +3,22 @@ title: Namespace-übergreifende Service-Aufrufe
 description: Eine Service-Operation veröffentlichen und dauerhaft aus einem anderen Namespace aufrufen.
 ---
 
+import SdkSupport from '@site/src/components/SdkSupport';
+
 # Namespace-übergreifende Service-Aufrufe {#cross-namespace-service-calls}
 
 Eine Service-Operation, auch Nexus-Operation genannt, ist der unterstützte dauerhafte Aufruf zwischen Namespaces eines Durable Workflow-Clusters. Die Adresse besteht aus Ziel-Namespace und Endpunkt/Service/Operation. Ein Kind-Workflow oder gewöhnliches Signal bleibt in seinem Namespace. Weder ein Queue-Name noch eine andere Sprache ändert diese Regel.
 
 ## Eine unterstützte Schnittstelle wählen {#choose-a-supported-authoring-surface}
 
+Unterstützung in Workflow-Code: <SdkSupport feature="service_calls" />.
+
 | Aufrufer | Veröffentlichte Schnittstelle | Ziel-Namespace |
 | --- | --- | --- |
-| Go SDK | Ab 1.15.0, auf Native Server 3.64.0 oder neuer: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
+| Go SDK | Auf Native Server 3.64.0 oder neuer: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Array-Option `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Schlüsselwort `target_namespace='billing'` |
-| Rust SDK | Ab 4.0.0: `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` auf einem `NexusServiceOptions::new()` ([Rust-SDK-Leitfaden](./rust.md#service-operations)) |
+| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` auf einem `NexusServiceOptions::new()` ([Rust-SDK-Leitfaden](./rust.md#service-operations)) |
 
 :::note Aufrufbare Transportadapter
 Der Server führt im Workflow-Code geschriebene Service-Aufrufe ab Release 3.64.0 aus. Ab Release 3.68.0 führt er auch Operationen aus, die an einen aufrufbaren Transportadapter (`invocable_http`) gebunden sind: Er sendet den Aufruf an einen Transportadapter, den der Betreiber in der von `DW_INVOCABLE_CARRIERS_PATH` benannten Datei aufführt, und das Ergebnis des Transportadapters schließt den Aufruf ab oder lässt ihn fehlschlagen. Workflow-Eingaben liefern nie einen Endpunkt. Die Bindung benennt einen konfigurierten Transportadapter, und dieser Transportadapter muss den Ziel-Namespace des Aufrufs aufführen. Ein Aufruf, dessen Bindung keinen konfigurierten Transportadapter benennt, einschließlich jedes Transportadapter-Aufrufs auf einem früheren Release, schlägt sofort mit `invocable_carrier_unavailable` fehl, was der Workflow abfangen kann. Die Transportadapter-Datei, ihre Sicherheitsregeln für ausgehende Verbindungen und ihre Grenzen beschreibt der Abschnitt [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) in der Server-Referenz.
