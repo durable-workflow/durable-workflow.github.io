@@ -979,6 +979,11 @@ espera de sinal ou de condição, ou de uma atividade local, na mesma tarefa, e
 um workflow filho dentro de um grupo não pode pertencer a um escopo. Veja
 [Cancelamento no modo de serviço](./cancellation.md).
 
+Se a execução é cancelada enquanto o workflow espera dentro de um escopo de
+cancelamento, uma chamada de limpeza comum depois do escopo nunca começa.
+Consulte
+[Fazer a limpeza em torno de um escopo](./cancellation.md#cleanup-around-scope).
+
 ## Sagas {#sagas}
 
 `ctx.saga()` retorna uma `Saga`. Registre uma compensação depois que cada

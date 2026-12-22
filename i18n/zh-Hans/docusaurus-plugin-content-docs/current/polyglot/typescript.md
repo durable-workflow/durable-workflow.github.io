@@ -887,6 +887,8 @@ export const deliver = defineWorkflow(
 不能在信号等待、条件等待或本地活动之后打开，组内的子工作流也不能属于某个作用域。
 请参阅[服务模式取消](./cancellation.md)。
 
+当工作流正在取消作用域中等待时，如果运行被取消，作用域之后的普通清理调用永远不会开始。请参阅[使用作用域时的清理](./cancellation.md#cleanup-around-scope)。
+
 ## Saga {#sagas}
 
 `ctx.saga()` 返回一个 `Saga`。在每个正向步骤成功之后，使用

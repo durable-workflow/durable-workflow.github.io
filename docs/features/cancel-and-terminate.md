@@ -194,11 +194,11 @@ for the capability, child and activity policies, and cancellation scopes.
 
 | SDK | Request from the client |
 | --- | --- |
-| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 30 * time.Second})` |
-| PHP | `$client->workflowHandle($id)->requestCancellation('...', 30)` |
-| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=30)` |
-| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(30))` |
-| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 30 })` |
+| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$client->workflowHandle($id)->requestCancellation('...', 300)` |
+| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=300)` |
+| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(300))` |
+| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 300 })` |
 
 ## Protected cleanup after a cancellation request {#protected-cleanup}
 
@@ -209,6 +209,10 @@ reserved stock when shipping is cancelled.
 Cleanup can't use every step. A parallel group, a new child workflow and some
 others are refused, and the rest of the cleanup is lost. See
 [What cleanup can use](../polyglot/cancellation.md#cleanup-steps).
+
+If the run is cancelled while the workflow waits in a cancellation scope, a
+plain cleanup call after the scope never starts. See
+[Clean up around a scope](../polyglot/cancellation.md#cleanup-around-scope).
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

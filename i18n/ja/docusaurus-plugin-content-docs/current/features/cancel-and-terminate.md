@@ -189,11 +189,11 @@ Go、PHP、Python、Rust、TypeScript の SDK はサポートしており、PHP�
 
 | SDK | クライアントからの要求 |
 | --- | --- |
-| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 30 * time.Second})` |
-| PHP | `$client->workflowHandle($id)->requestCancellation('...', 30)` |
-| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=30)` |
-| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(30))` |
-| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 30 })` |
+| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$client->workflowHandle($id)->requestCancellation('...', 300)` |
+| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=300)` |
+| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(300))` |
+| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 300 })` |
 
 ## キャンセル要求後の保護されたクリーンアップ {#protected-cleanup}
 
@@ -204,6 +204,8 @@ Go、PHP、Python、Rust、TypeScript の SDK はサポートしており、PHP�
 クリーンアップですべてのステップを使えるわけではありません。並列グループや新しい子ワークフローなどは
 拒否され、残りのクリーンアップは失われます。
 [クリーンアップで使えるもの](../polyglot/cancellation.md#cleanup-steps)を参照してください。
+
+ワークフローがキャンセルスコープ内で待機している間に実行がキャンセルされた場合、スコープの後で単にクリーンアップを呼び出しても開始されません。[スコープを使うときのクリーンアップ](../polyglot/cancellation.md#cleanup-around-scope)を参照してください。
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

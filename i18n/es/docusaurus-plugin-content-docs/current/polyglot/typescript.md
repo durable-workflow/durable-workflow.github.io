@@ -986,6 +986,11 @@ espera de señal o de condición, ni de una actividad local, en la misma tarea, 
 un workflow hijo dentro de un grupo no puede pertenecer a un ámbito. Consulta
 [Cancelación en modo de servicio](./cancellation.md).
 
+Si la ejecución se cancela mientras el workflow espera dentro de un ámbito de
+cancelación, una llamada de limpieza normal situada después del ámbito nunca
+empieza. Consulta
+[Limpiar en torno a un ámbito](./cancellation.md#cleanup-around-scope).
+
 ## Sagas {#sagas}
 
 `ctx.saga()` devuelve una `Saga`. Registra una compensación después de que

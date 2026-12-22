@@ -184,11 +184,11 @@ TypeScript SDK 都支持，其中 PHP、Python 和 Rust 的 Worker 需要显式�
 
 | SDK | 从客户端发起请求 |
 | --- | --- |
-| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 30 * time.Second})` |
-| PHP | `$client->workflowHandle($id)->requestCancellation('...', 30)` |
-| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=30)` |
-| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(30))` |
-| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 30 })` |
+| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$client->workflowHandle($id)->requestCancellation('...', 300)` |
+| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=300)` |
+| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(300))` |
+| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 300 })` |
 
 ## 取消请求后的受保护清理 {#protected-cleanup}
 
@@ -197,6 +197,8 @@ TypeScript SDK 都支持，其中 PHP、Python 和 Rust 的 Worker 需要显式�
 
 并非所有步骤都能在清理中使用。并行组、新的子工作流以及其他一些步骤会被拒绝，其余的清理也会丢失。
 请参阅[清理可以使用的步骤](../polyglot/cancellation.md#cleanup-steps)。
+
+当工作流正在取消作用域中等待时，如果运行被取消，作用域之后的普通清理调用永远不会开始。请参阅[使用作用域时的清理](../polyglot/cancellation.md#cleanup-around-scope)。
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -310,7 +312,7 @@ pub fn register(worker: &mut Worker) {
 }
 ```
 
-在执行清理调用期间，请保持保护守卫存活。Worker 必须以
+在执行清理调用期间，请保持屏蔽守卫存活。Worker 必须以
 `.cooperative_cancellation(true)` 构建。
 
 </TabItem>
@@ -340,7 +342,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-清理截止时间在保护范围内依然有效，终止和工作流超时也仍会关闭运行。
+清理截止时间在屏蔽范围内依然有效，终止和工作流超时也仍会关闭运行。
 补偿参见 [Sagas](./sagas.md)，由截止时间触发的清理参见
 [超时](./timeouts.md#timeout-cleanup)。
 

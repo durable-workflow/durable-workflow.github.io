@@ -3,6 +3,9 @@ title: 协作式取消
 description: 请求在限定时间内清理工作流、其子工作流及活动。
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # 协作式取消 {#cooperative-cancellation}
 
 Server 2.5.0 通过协议 1.20 增加了协作式取消。此功能要求 Worker 显式启用协作。在使用前，请检查运行时发现结果以及 SDK 的能力支持。
@@ -18,7 +21,7 @@ Authorization: Bearer <operator-token>
 X-Namespace: <namespace>
 Content-Type: application/json
 
-{"reason":"Order withdrawn","cleanup_timeout_seconds":30}
+{"reason":"Order withdrawn","cleanup_timeout_seconds":300}
 ```
 
 选定的运行必须仍是当前运行。首次接受请求时返回 HTTP 202。重复请求返回 HTTP 200，并包含原始请求标识和截止时间。修改重复请求的超时不会延长清理时间预算。
@@ -26,6 +29,26 @@ Content-Type: application/json
 不可变的取消上下文提供请求 ID 和根请求 ID、原因、请求者、来源、原始请求时间、截止时间以及有序的沿袭链。工作流代码在已记录的交付边界接收它。此前已完成的调用正常重放。确定性的 `deadline()` 和 `remaining()` 辅助方法使清理在重启后能够作出相同决定。
 
 现有的 `cancel()` 会立即关闭运行，不会恢复工作流清理。`terminate()` 也会立即关闭运行，结果为 `Terminated`。
+
+## 给清理留出足够的时间 {#cleanup-time}
+
+时间从发出请求时开始计算。Server 的默认值是 600 秒。如果自行设置，请像上面的示例那样，设置得明显大于 60 秒。在某些 SDK 版本中，时间更短可能会丢失整个清理：
+
+| SDK 版本 | 60 秒或更短 | 超过 60 秒 |
+| --- | --- | --- |
+| Go v1.21.2 | 清理可能丢失 | 清理可能推迟约 60 秒才开始 |
+| PHP 3.63.3 | 清理可能丢失 | 未测量 |
+| Python 2.56.4 | 清理可能丢失 | 清理同样可能丢失 |
+| TypeScript 0.4.5 至 0.4.7 | 清理可能丢失 | 清理可能推迟约 60 秒才开始 |
+| TypeScript 0.1.1、0.2.0 和 0.4.4 | 清理可能丢失 | 清理同样可能丢失 |
+
+以上结果均在 Server 3.74.0 上测得。PHP 3.64.0、Python 2.56.5、Rust 6.9.2 和 TypeScript 0.4.8 会在几秒内完成清理。其他版本未经测量。
+
+当请求在工作流任务运行期间到达，而该任务随后以等待信号、条件、子工作流、组或选择结束时，就会发生这种情况。以等待活动或定时器结束的任务不受影响。Server 会拒绝该任务，以便先交付取消。这些版本没有正确交还被拒绝的任务。在清理只是推迟开始的版本中，运行会在 60 秒后租约结束时得到下一个任务。在其他版本中，运行不会再得到任务，或者每个新任务都会再次失败。在 PHP 3.64.0、Python 2.56.5 和 Rust 6.9.2 中，如果被拒绝的任务以等待组或选择结束，清理会在第一个步骤之后停止。
+
+预留时间较短的[截止时间触发的清理](../features/timeouts.md#timeout-cleanup)也可能以同样的方式丢失。
+
+要找出丢失清理的运行，请查找已关闭、有 `CooperativeCancellationRequested` 事件但没有 `CooperativeCancellationDelivered` 的运行。
 
 ## 清理可以使用的步骤 {#cleanup-steps}
 
@@ -51,6 +74,164 @@ Content-Type: application/json
 
 从发出请求到工作流的下一次等待之间，memo、搜索属性、版本标记和新的作用域同样会被拒绝。这时工作流永远不会收到取消。
 
+## 使用作用域时的清理 {#cleanup-around-scope}
+
+当工作流正在[取消作用域](#cancellation-scopes)中等待时，如果运行被取消，就会有两个取消到达。作用域内的等待会收到作用域的取消。作用域之外的下一个步骤会收到运行本身的取消。因此，在所有 SDK 中，作用域之后的普通清理调用会在开始之前就被中断。如果不捕获该错误，其余的清理就不会执行。运行仍会以清理结果 `completed` 关闭。
+
+请在清理期间暂缓第二个取消。每个示例都会在发货被取消时释放已预留的库存：
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package shipping
+
+import (
+	"errors"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var (
+	ShipOrder    = dw.Activity[Order, string]("orders.ship")
+	ReleaseStock = dw.Activity[Order, string]("inventory.release")
+)
+
+func shipOrder(ctx workflow.Context, order Order) (string, error) {
+	var shipment string
+	err := workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{}, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
+		var err error
+		shipment, err = workflow.CallActivity(ctx, ShipOrder, order)
+		return err
+	})
+	var cancelled *workflow.CancellationError
+	if errors.As(err, &cancelled) {
+		_, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order)
+		var second *workflow.CancellationError
+		if errors.As(cleanupErr, &second) && second.ScopeID == "" {
+			// The run's own cancellation arrived before the call started. Make it again.
+			_, cleanupErr = workflow.CallActivity(ctx, ReleaseStock, order)
+		}
+		return "", errors.Join(err, cleanupErr)
+	}
+	return shipment, err
+}
+```
+
+Go SDK 无法暂缓第二个取消。如果第一个清理调用返回 `ScopeID` 为空的 `*workflow.CancellationError`，请再次发起该调用。之后的步骤会正常运行。
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Exception\WorkflowCancelled;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class ShipOrderWorkflow
+{
+    #[Workflow('orders.ship-order')]
+    public function run(WorkflowContext $context, string $orderId): string
+    {
+        try {
+            return $context->cancellationScope(
+                static fn (): string => $context->activity('orders.ship', [$orderId]),
+            );
+        } catch (WorkflowCancelled $request) {
+            $context->cancellationShield(
+                static fn () => $context->activity('inventory.release', [$orderId]),
+            );
+
+            throw $request;
+        }
+    }
+}
+```
+
+创建 Worker 时请设置 `enableCooperativeCancellation: true`，并至少运行两个 Worker 进程。一个 PHP Worker 进程一次只处理一个任务，因此只有一个进程时，在活动结束之前无法开始清理。
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+from durable_workflow.errors import WorkflowCancelled
+
+
+@workflow.defn(name="orders.ship-order")
+class ShipOrder:
+    def run(self, ctx, order_id):
+        def ship():
+            return (yield ctx.schedule_activity("orders.ship", [order_id]))
+
+        try:
+            return (yield from ctx.cancellation_scope(ship))
+        except WorkflowCancelled:
+            with ctx.cancellation_shield():
+                yield ctx.schedule_activity("inventory.release", [order_id])
+            raise
+```
+
+创建 Worker 时请设置 `capabilities=["cooperative_cancellation"]`。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Error, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.ship-order", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let shipped = ctx
+            .cancellation_scope(false, |scope| {
+                let order_id = order_id.clone();
+                async move { scope.activity("orders.ship", json!([order_id])).await }
+            })
+            .await;
+        match shipped {
+            Err(error @ Error::CancellationScopeRequested(_)) => {
+                let _shield = ctx.cancellation_shield()?;
+                ctx.activity("inventory.release", json!([order_id])).await?;
+                Err(error)
+            }
+            other => other,
+        }
+    });
+}
+```
+
+请以 `.cooperative_cancellation(true)` 构建 Worker，并在执行清理调用期间保持屏蔽守卫存活。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="ship-order-scope.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const ship = defineActivity<[orderId: string], string>('orders.ship');
+const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
+
+export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
+  return await ctx.saga().run(async (saga) => {
+    saga.addCompensation(releaseStock, orderId);
+    return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
+  });
+});
+```
+
+[Saga](../features/sagas.md) 会在补偿期间暂缓第二个取消。在自行编写的 `catch` 块中，如果第一个清理调用因 `scopeId` 为 `'root'` 的 `CancelledError` 而失败，请再次发起该调用。请使用 TypeScript 0.4.8 或更高版本：使用 0.4.5 至 0.4.7 时，在作用域中被取消的运行可能会卡住，直到其清理时间用完。
+
+</TabItem>
+</Tabs>
+
 ## 选择操作策略 {#choose-operation-policies}
 
 | 策略 | 子工作流 | 远程活动 | 本地活动 |
@@ -69,7 +250,7 @@ Content-Type: application/json
 
 清理可以使用取消屏蔽来执行持久化活动和定时器；请参阅[清理可以使用的步骤](#cleanup-steps)。屏蔽保留原始截止时间。如果 Worker 退出，替代 Worker 会先重放相同的交付边界及已完成的清理调用，再继续执行。截止时间到期或终止会撤销剩余的执行权限。
 
-PHP 和 Python SDK 中的 Saga 补偿会自动在保护范围内运行。
+PHP、Python、Rust 和 TypeScript SDK 中的 Saga 补偿会自动在取消屏蔽内运行。
 
 旧活动尝试被隔离后，不能再发布结果。已被外部系统接受的副作用仍需要应用幂等性或对账处理。
 

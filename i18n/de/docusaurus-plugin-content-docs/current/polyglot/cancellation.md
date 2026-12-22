@@ -3,6 +3,9 @@ title: Kooperativer Abbruch
 description: Zeitlich begrenzte Bereinigung eines Workflows, seiner Kinder und seiner Aktivitäten anfordern.
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Kooperativer Abbruch {#cooperative-cancellation}
 
 Server 2.5.0 führt mit Protokoll 1.20 den kooperativen Abbruch ein. Er setzt
@@ -23,7 +26,7 @@ Authorization: Bearer <operator-token>
 X-Namespace: <namespace>
 Content-Type: application/json
 
-{"reason":"Order withdrawn","cleanup_timeout_seconds":30}
+{"reason":"Order withdrawn","cleanup_timeout_seconds":300}
 ```
 
 Der ausgewählte Lauf muss weiterhin aktuell sein. Die erste angenommene Anfrage
@@ -41,6 +44,43 @@ die Bereinigung nach einem Neustart dieselben Entscheidungen treffen.
 Das bestehende `cancel()` schließt einen Lauf sofort und setzt die
 Workflow-Bereinigung nicht fort. Auch `terminate()` schließt ihn sofort, mit
 dem Ergebnis `Terminated`.
+
+## Der Bereinigung genug Zeit geben {#cleanup-time}
+
+Die Zeit zählt ab der Anfrage. Der Server gibt standardmäßig 600 Sekunden. Wenn
+Sie eine eigene Zeit setzen, wählen Sie deutlich mehr als 60, wie im Beispiel oben.
+Bei einigen SDK-Versionen kann eine kürzere Zeit Sie die ganze Bereinigung kosten:
+
+| SDK-Version | 60 Sekunden oder weniger | Mehr als 60 Sekunden |
+| --- | --- | --- |
+| Go v1.21.2 | Die Bereinigung kann verloren gehen | Die Bereinigung kann mit etwa 60 Sekunden Verspätung beginnen |
+| PHP 3.63.3 | Die Bereinigung kann verloren gehen | Nicht gemessen |
+| Python 2.56.4 | Die Bereinigung kann verloren gehen | Die Bereinigung kann auch dann verloren gehen |
+| TypeScript 0.4.5 bis 0.4.7 | Die Bereinigung kann verloren gehen | Die Bereinigung kann mit etwa 60 Sekunden Verspätung beginnen |
+| TypeScript 0.1.1, 0.2.0 und 0.4.4 | Die Bereinigung kann verloren gehen | Die Bereinigung kann auch dann verloren gehen |
+
+Diese Ergebnisse wurden mit Server 3.74.0 gemessen. PHP 3.64.0, Python
+2.56.5, Rust 6.9.2 und TypeScript 0.4.8 erledigen die Bereinigung innerhalb von Sekunden. Andere
+Versionen wurden nicht gemessen.
+
+Dazu kommt es, wenn die Anfrage eintrifft, während ein Workflow-Task läuft, und
+der Task dann mit dem Warten auf ein Signal, eine Bedingung, einen
+Kind-Workflow, eine Gruppe oder eine Auswahl endet. Ein Task, der mit dem Warten
+auf eine Aktivität oder einen Timer endet, ist nicht betroffen. Der Server lehnt
+den Task ab, damit er zuerst den Abbruch zustellen kann. Diese Versionen geben
+den abgelehnten Task nicht richtig zurück. Bei den Versionen, deren Bereinigung
+nur verspätet beginnt, bekommt der Lauf den nächsten Task nach dem Ende der
+Lease, also nach 60 Sekunden. Bei den anderen bekommt er keinen Task mehr, oder
+jeder weitere schlägt erneut fehl. Mit PHP 3.64.0, Python 2.56.5 und Rust 6.9.2 bricht die
+Bereinigung nach ihrem ersten Schritt ab, wenn der abgelehnte Task mit dem
+Warten auf eine Gruppe oder eine Auswahl geendet hat.
+
+Auch beim [fristgesteuerten Cleanup](../features/timeouts.md#timeout-cleanup) kann die
+Bereinigung bei einem kurzen Budget auf diese Weise verloren gehen.
+
+Läufe, die ihre Bereinigung verloren haben, erkennen Sie daran, dass sie
+geschlossen sind und ein Ereignis `CooperativeCancellationRequested`, aber kein
+`CooperativeCancellationDelivered` haben.
 
 ## Was die Bereinigung verwenden kann {#cleanup-steps}
 
@@ -80,6 +120,182 @@ Memo, Suchattribute, Versionsmarkierung und ein neuer Bereich werden auch
 zwischen der Anfrage und dem nächsten Warten des Workflows abgelehnt. Der
 Workflow erhält den Abbruch dann nie.
 
+## Bereinigung rund um einen Bereich {#cleanup-around-scope}
+
+Wird ein Lauf abgebrochen, während der Workflow in einem
+[Abbruchbereich](#cancellation-scopes) wartet, treffen zwei Abbrüche ein. Das
+Warten im Bereich erhält den Abbruch des Bereichs. Der nächste Schritt außerhalb
+des Bereichs erhält den Abbruch des Laufs selbst. In allen SDKs wird ein
+einfacher Bereinigungsaufruf nach dem Bereich deshalb unterbrochen, bevor er
+startet. Wird dieser Fehler nicht abgefangen, entfällt der Rest der Bereinigung.
+Der Lauf wird trotzdem mit dem Bereinigungsergebnis `completed` geschlossen.
+
+Halten Sie den zweiten Abbruch während der Bereinigung zurück. Jedes Beispiel
+gibt reservierten Lagerbestand frei, wenn der Versand abgebrochen wird:
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package shipping
+
+import (
+	"errors"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var (
+	ShipOrder    = dw.Activity[Order, string]("orders.ship")
+	ReleaseStock = dw.Activity[Order, string]("inventory.release")
+)
+
+func shipOrder(ctx workflow.Context, order Order) (string, error) {
+	var shipment string
+	err := workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{}, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
+		var err error
+		shipment, err = workflow.CallActivity(ctx, ShipOrder, order)
+		return err
+	})
+	var cancelled *workflow.CancellationError
+	if errors.As(err, &cancelled) {
+		_, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order)
+		var second *workflow.CancellationError
+		if errors.As(cleanupErr, &second) && second.ScopeID == "" {
+			// The run's own cancellation arrived before the call started. Make it again.
+			_, cleanupErr = workflow.CallActivity(ctx, ReleaseStock, order)
+		}
+		return "", errors.Join(err, cleanupErr)
+	}
+	return shipment, err
+}
+```
+
+Das Go SDK kann den zweiten Abbruch nicht zurückhalten. Wiederholen Sie den
+ersten Bereinigungsaufruf, wenn er einen `*workflow.CancellationError` mit
+leerer `ScopeID` zurückgibt. Die Schritte danach laufen normal.
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Exception\WorkflowCancelled;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class ShipOrderWorkflow
+{
+    #[Workflow('orders.ship-order')]
+    public function run(WorkflowContext $context, string $orderId): string
+    {
+        try {
+            return $context->cancellationScope(
+                static fn (): string => $context->activity('orders.ship', [$orderId]),
+            );
+        } catch (WorkflowCancelled $request) {
+            $context->cancellationShield(
+                static fn () => $context->activity('inventory.release', [$orderId]),
+            );
+
+            throw $request;
+        }
+    }
+}
+```
+
+Erstellen Sie den Worker mit `enableCooperativeCancellation: true` und betreiben
+Sie mindestens zwei Worker-Prozesse. Ein PHP-Worker-Prozess bearbeitet immer nur
+einen Task auf einmal. Ein einzelner Prozess kann die Bereinigung daher nicht
+starten, bevor die Aktivität endet.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+from durable_workflow.errors import WorkflowCancelled
+
+
+@workflow.defn(name="orders.ship-order")
+class ShipOrder:
+    def run(self, ctx, order_id):
+        def ship():
+            return (yield ctx.schedule_activity("orders.ship", [order_id]))
+
+        try:
+            return (yield from ctx.cancellation_scope(ship))
+        except WorkflowCancelled:
+            with ctx.cancellation_shield():
+                yield ctx.schedule_activity("inventory.release", [order_id])
+            raise
+```
+
+Erstellen Sie den Worker mit `capabilities=["cooperative_cancellation"]`.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Error, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.ship-order", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let shipped = ctx
+            .cancellation_scope(false, |scope| {
+                let order_id = order_id.clone();
+                async move { scope.activity("orders.ship", json!([order_id])).await }
+            })
+            .await;
+        match shipped {
+            Err(error @ Error::CancellationScopeRequested(_)) => {
+                let _shield = ctx.cancellation_shield()?;
+                ctx.activity("inventory.release", json!([order_id])).await?;
+                Err(error)
+            }
+            other => other,
+        }
+    });
+}
+```
+
+Bauen Sie den Worker mit `.cooperative_cancellation(true)` und halten Sie den
+Shield-Guard für die Bereinigungsaufrufe am Leben.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="ship-order-scope.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const ship = defineActivity<[orderId: string], string>('orders.ship');
+const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
+
+export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
+  return await ctx.saga().run(async (saga) => {
+    saga.addCompensation(releaseStock, orderId);
+    return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
+  });
+});
+```
+
+Eine [Saga](../features/sagas.md) hält den zweiten Abbruch zurück, während sie
+kompensiert. In einem eigenen `catch`-Block wiederholen Sie den ersten
+Bereinigungsaufruf, wenn er mit einem `CancelledError` fehlschlägt, dessen
+`scopeId` `'root'` ist. Verwenden Sie TypeScript 0.4.8 oder neuer: Mit 0.4.5 bis
+0.4.7 kann ein Lauf, der in einem Bereich abgebrochen wird, hängen bleiben, bis
+seine Bereinigungszeit abgelaufen ist.
+
+</TabItem>
+</Tabs>
+
 ## Richtlinien für Operationen wählen {#choose-operation-policies}
 
 | Richtlinie | Kind-Workflow | Entfernte Aktivität | Lokale Aktivität |
@@ -113,7 +329,8 @@ Fällt ein Worker aus, gibt ein Ersatz denselben Zustellungspunkt und die bereit
 abgeschlossenen Bereinigungsaufrufe wieder, bevor er fortfährt. Fristablauf oder
 Terminierung entziehen die verbleibende Ausführungsberechtigung.
 
-Saga-Kompensation in den PHP- und Python-SDKs läuft automatisch unter einem Schutz.
+Saga-Kompensation in den PHP-, Python-, Rust- und TypeScript-SDKs läuft
+automatisch unter einem Schutz.
 
 Ein alter Aktivitätsversuch kann nach seiner Sperrung kein Ergebnis mehr
 veröffentlichen. Bereits angenommene externe Seiteneffekte erfordern weiterhin

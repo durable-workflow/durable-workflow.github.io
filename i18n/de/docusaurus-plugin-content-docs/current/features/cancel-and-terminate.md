@@ -205,11 +205,11 @@ Richtlinien für Kind-Workflows und Aktivitäten sowie Abbruchbereiche beschreib
 
 | SDK | Anforderung vom Client |
 | --- | --- |
-| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 30 * time.Second})` |
-| PHP | `$client->workflowHandle($id)->requestCancellation('...', 30)` |
-| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=30)` |
-| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(30))` |
-| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 30 })` |
+| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$client->workflowHandle($id)->requestCancellation('...', 300)` |
+| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=300)` |
+| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(300))` |
+| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 300 })` |
 
 ## Geschütztes Aufräumen nach einer Abbruchanforderung {#protected-cleanup}
 
@@ -222,6 +222,10 @@ Das Aufräumen kann nicht jeden Schritt verwenden. Eine parallele Gruppe, ein ne
 Kind-Workflow und einige andere werden abgelehnt, und der Rest des Aufräumens
 geht verloren. Siehe
 [Was die Bereinigung verwenden kann](../polyglot/cancellation.md#cleanup-steps).
+
+Wird der Lauf abgebrochen, während der Workflow in einem Abbruchbereich wartet,
+startet ein einfacher Aufräumaufruf nach dem Bereich nie. Siehe
+[Bereinigung rund um einen Bereich](../polyglot/cancellation.md#cleanup-around-scope).
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

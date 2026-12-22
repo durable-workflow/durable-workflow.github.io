@@ -186,8 +186,9 @@ Server 不会先恢复工作流代码。当 Server 强制执行截止时间时�
 把其超时的最后一段预留给清理。这段预留取自现有超时，绝不会在超时之后增加时间：
 
 - 启动时需要设置执行超时或运行超时，而且预留必须短于每个已设置的超时。
-  在 `execution_timeout_seconds: 70` 和 `timeout_cleanup_seconds: 10` 的情况下，
-  正常工作获得 60 秒，清理获得最后 10 秒。
+  在 `execution_timeout_seconds: 3600` 和 `timeout_cleanup_seconds: 300` 的情况下，
+  正常工作获得 55 分钟，清理获得最后 5 分钟。请设置得明显大于 60 秒：某些 SDK 版本
+  [可能会丢失时间更短的清理](../polyglot/cancellation.md#cleanup-time)。
 - 只有当任务队列上有一个存活的 Worker 声明了 `timeout_cleanup` 能力时，
   Server 才会接纳这次启动。否则它会以 `422 timeout_cleanup_not_supported` 拒绝，
   并且不写入任何内容。

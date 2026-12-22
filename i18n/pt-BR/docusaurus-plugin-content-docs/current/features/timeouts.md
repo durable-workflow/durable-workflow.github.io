@@ -210,8 +210,10 @@ sai do timeout existente e nunca acrescenta tempo depois dele:
 
 - O início precisa de um timeout de execução completa ou de cada execução, e
   a reserva precisa ser menor que cada timeout definido. Com
-  `execution_timeout_seconds: 70` e `timeout_cleanup_seconds: 10`, o trabalho
-  recebe 60 segundos e a limpeza os últimos 10.
+  `execution_timeout_seconds: 3600` e `timeout_cleanup_seconds: 300`, o trabalho
+  recebe 55 minutos e a limpeza os últimos 5. Escolha bem mais de 60 segundos:
+  algumas versões dos SDKs
+  [podem perder uma limpeza mais curta](../polyglot/cancellation.md#cleanup-time).
 - O Server só admite o início quando um worker ativo na fila de tarefas
   anuncia a capacidade `timeout_cleanup`. Caso contrário, recusa com
   `422 timeout_cleanup_not_supported` e não grava nada.

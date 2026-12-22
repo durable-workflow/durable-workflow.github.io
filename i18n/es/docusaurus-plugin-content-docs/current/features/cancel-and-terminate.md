@@ -201,11 +201,11 @@ políticas de hijos y actividades y los ámbitos de cancelación.
 
 | SDK | Solicitud desde el cliente |
 | --- | --- |
-| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 30 * time.Second})` |
-| PHP | `$client->workflowHandle($id)->requestCancellation('...', 30)` |
-| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=30)` |
-| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(30))` |
-| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 30 })` |
+| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$client->workflowHandle($id)->requestCancellation('...', 300)` |
+| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=300)` |
+| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(300))` |
+| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 300 })` |
 
 ## Limpieza protegida tras una solicitud de cancelación {#protected-cleanup}
 
@@ -216,6 +216,11 @@ ejemplo libera el stock reservado cuando se cancela el envío.
 La limpieza no puede usar todos los pasos. Un grupo paralelo, un workflow hijo nuevo y
 algunos otros se rechazan, y se pierde el resto de la limpieza. Consulta
 [Qué puede usar la limpieza](../polyglot/cancellation.md#cleanup-steps).
+
+Si la ejecución se cancela mientras el workflow espera dentro de un ámbito de
+cancelación, una llamada de limpieza normal situada después del ámbito nunca
+empieza. Consulta
+[Limpiar en torno a un ámbito](../polyglot/cancellation.md#cleanup-around-scope).
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

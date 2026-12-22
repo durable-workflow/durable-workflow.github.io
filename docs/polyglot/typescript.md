@@ -955,6 +955,10 @@ capability. A scope can't open after a signal or condition wait or a local
 activity in the same task, and a child workflow inside a group can't belong to a
 scope. See [Service-mode cancellation](./cancellation.md).
 
+If the run is cancelled while the workflow waits in a cancellation scope, a
+plain cleanup call after the scope never starts. See
+[Clean up around a scope](./cancellation.md#cleanup-around-scope).
+
 ## Sagas {#sagas}
 
 `ctx.saga()` returns a `Saga`. Register a compensation after each forward step

@@ -198,8 +198,10 @@ catch ブロック、`finally` ブロック、Saga の補償処理は実行さ�
 差し引かれ、タイムアウトの後に時間を追加することはありません。
 
 - 開始には実行タイムアウトまたはランタイムアウトが必要で、猶予は設定された各タイムアウトより
-  短くなければなりません。`execution_timeout_seconds: 70` と `timeout_cleanup_seconds: 10` の
-  場合、作業には 60 秒、クリーンアップには最後の 10 秒が割り当てられます。
+  短くなければなりません。`execution_timeout_seconds: 3600` と `timeout_cleanup_seconds: 300` の
+  場合、作業には 55 分、クリーンアップには最後の 5 分が割り当てられます。60 秒より十分に長く
+  してください。一部の SDK バージョンでは、
+  [それより短いクリーンアップが失われることがあります](../polyglot/cancellation.md#cleanup-time)。
 - Server が開始を受け付けるのは、タスクキュー上の稼働中の Worker が `timeout_cleanup`
   ケイパビリティを広告している場合だけです。そうでなければ `422 timeout_cleanup_not_supported`
   で拒否し、何も書き込みません。
