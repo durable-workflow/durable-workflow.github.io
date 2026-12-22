@@ -102,7 +102,7 @@ Determinismus](../polyglot/rust.md#rust-determinism-rules).
 
 | Statt | Verwenden Sie |
 | --- | --- |
-| `Date.now()`, `new Date()` | Nicht vorhanden: Das TypeScript-SDK hat keine Replay-sichere Uhr. Übergeben Sie die Zeit als Eingabe oder zeichnen Sie sie mit `ctx.sideEffect()` auf. |
+| `Date.now()`, `new Date()` | `ctx.now()` |
 | `setTimeout` | `ctx.sleep()`, `ctx.condition()` |
 | `Math.random()`, `crypto.randomUUID()` | `ctx.sideEffect()` |
 | `Promise.all()`, `Promise.race()` über dauerhafte Aufrufe | `ctx.all()`, `ctx.race()`, `ctx.any()`, `ctx.allSettled()` |

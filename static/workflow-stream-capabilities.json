@@ -39,6 +39,13 @@
       "workflow_authoring": true,
       "cancellation": "dropping_future_cancels_in_flight_poll",
       "external_payload_references": "opaque-reference"
+    },
+    "typescript": {
+      "package": "@durable-workflow/sdk",
+      "operations": ["list", "describe", "subscribe", "append", "close", "error"],
+      "workflow_authoring": true,
+      "cancellation": "abort_signal_cancels_in_flight_poll",
+      "external_payload_references": "opaque-reference-read-only"
     }
   },
   "waterline": {

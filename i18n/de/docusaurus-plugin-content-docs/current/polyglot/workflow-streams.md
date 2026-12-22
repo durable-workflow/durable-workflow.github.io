@@ -1,18 +1,19 @@
 ---
 title: Workflow-Streams
-description: Dauerhafte, laufgebundene Ausgabestreams mit den Go-, PHP-, Python- und Rust-SDKs erzeugen und konsumieren.
+description: Dauerhafte, laufgebundene Ausgabestreams mit den Go-, PHP-, Python-, Rust- und TypeScript-SDKs erzeugen und konsumieren.
 tags:
   - workflow-streams
   - go
   - php
   - python
   - rust
+  - typescript
 ---
 
 # Workflow-Streams {#workflow-streams}
 
 Workflow-Streams sind benannte, laufgebundene Ausgabeprotokolle unter der
-Verantwortung von Durable Workflow Server. Go, PHP, Python und Rust bieten
+Verantwortung von Durable Workflow Server. Go, PHP, Python, Rust und TypeScript bieten
 typisierte Operationen zum Auflisten, Beschreiben, Abonnieren, Anhängen, Schließen und
 Melden von Fehlern, sodass Anwendungen keine HTTP-Anfragen zusammenstellen
 müssen. Die Runtime meldet `durable-workflow.v2.workflow-streams.contract@1`.
@@ -27,7 +28,7 @@ vor diesem Checkpoint kann zur erneuten Zustellung von Elementen führen.
 
 ## Aus Workflow-Code ausgeben {#emit-from-workflow-code}
 
-Die vier SDKs erzeugen Ausgaben an derselben deterministischen Befehlsgrenze:
+Die fünf SDKs erzeugen Ausgaben an derselben deterministischen Befehlsgrenze:
 `record_side_effect.workflow_stream`. Jedes SDK leitet den Idempotenzschlüssel
 eines Elements aus der dauerhaften Workflow-Befehlsidentität des Tasks, der
 Ordnungsnummer des Stream-Befehls und dem Batch-Index ab. Server schreibt die
@@ -76,6 +77,17 @@ ctx.append_workflow_stream("progress", &[item], None)?;
 ctx.close_workflow_stream("progress", None)?;
 ```
 
+TypeScript (ab Version 0.6.0):
+
+```ts
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const report = defineWorkflow('reports.daily', async (ctx) => {
+  ctx.appendWorkflowStream('progress', [{ payload: { percent: 50 } }]);
+  ctx.closeWorkflowStream('progress');
+});
+```
+
 Die Workflow-Hilfsmethoden dienen der deterministischen Implementierung. Code
 außerhalb eines Workflows kann die typisierte `append`-Operation des jeweiligen
 Clients verwenden und einen eigenen stabilen Idempotenzschlüssel angeben.
@@ -87,7 +99,7 @@ auf neue Elemente. Das Abbrechen des `context.Context` eines Go-Lesevorgangs
 bricht dessen Anfrage ab. PHP akzeptiert einen Abbruch-Callback zwischen begrenzten
 Abfragen. Python akzeptiert den normalen Task-Abbruch oder ein `asyncio.Event`,
 das die laufende Abfrage abbricht. Das Verwerfen des Rust-Abonnement-Futures
-bricht dessen Anfrage ab.
+bricht dessen Anfrage ab. TypeScript nimmt ein `AbortSignal` entgegen.
 
 | SDK | Seitenoperation | Wert zum Fortsetzen | Typisierte Iteration |
 | --- | --- | --- | --- |
@@ -95,6 +107,7 @@ bricht dessen Anfrage ab.
 | PHP | `subscribeWorkflowStream(...)` | `WorkflowStreamPage::$nextOffset` | `iterateWorkflowStream(...)` |
 | Python | `await subscribe_workflow_stream(...)` | `WorkflowStreamPage.next_offset` | `iter_workflow_stream(...)` |
 | Rust | `subscribe_workflow_stream(...).await` | `WorkflowStreamPage::next_offset` | Das begrenzte Seiten-Future wiederholen, bis `terminal` erreicht ist. |
+| TypeScript | `handle.workflowStream(name).read(...)` | `WorkflowStreamPage.nextOffset` | `handle.workflowStream(name).items(...)` |
 
 `open`, `closed` und `errored` sind die Lebenszykluszustände. Die typisierte
 Beschreibung enthält außerdem `last_offset`, `total_items`, `pending_items`
@@ -115,6 +128,7 @@ weiteren Transport einzuführen:
 | PHP | Hängt eine opake `payload_reference` an und gibt sie zurück; Hochladen und Abrufen des Speichers bleiben Aufgabe der Anwendung. |
 | Python | Verwendet den konfigurierten Treiber für externen Speicher zum Hochladen, Prüfen der Integrität, Zwischenspeichern, Abrufen und Decodieren einer externen Avro-Envelope. Ohne Treiber können Aufrufer eine opake `payload_reference` anhängen oder untersuchen. |
 | Rust | Hängt eine opake Referenz samt Metadaten an und gibt sie zurück. Das aktuelle Rust SDK beansprucht keinen Treiber für externen Speicher. |
+| TypeScript | Liest eine opake Referenz. Angehängte Elemente sind immer inline. |
 
 ## Vom eingebetteten MessageStream kommend {#workflow-streams-and-embedded-messagestream}
 

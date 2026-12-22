@@ -35,7 +35,7 @@
       "php": {},
       "python": {},
       "rust": {"since": "4.0.0"},
-      "typescript": {"supported": false}
+      "typescript": {"since": "0.6.0"}
     },
     "timeout_cleanup_on_start": {
       "go": {"since": "1.20.0"},

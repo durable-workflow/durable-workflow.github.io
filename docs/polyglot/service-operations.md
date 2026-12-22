@@ -23,6 +23,7 @@ Support in workflow code: <SdkSupport feature="service_calls" />.
 | PHP SDK | `WorkflowContext::serviceOperation()` | Array option `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Keyword `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` on a `NexusServiceOptions::new()` ([Rust SDK guide](./rust.md#service-operations)) |
+| TypeScript SDK | From 0.6.0: `ctx.serviceOperation(...)` ([TypeScript SDK guide](./typescript.md#service-operations)) | Option `namespace: 'billing'` |
 
 :::note Invocable carriers
 The Server runs service calls written in workflow code from release
@@ -106,7 +107,8 @@ business result.
 
 For admission-only behavior, PHP uses `wait_for='accepted'` or
 `mode_override='async'`; Python supports `wait_for='accepted'` or
-`mode='async'` and the `start_nexus_operation()` helper. Preserve the returned
+`mode='async'` and the `start_nexus_operation()` helper. TypeScript has
+`ctx.startServiceOperation()`. Preserve the returned
 call id for inspection. A later completion does not replace the caller's
 original recorded admission. Choose completion waiting when workflow decisions
 need the target result.
@@ -126,7 +128,8 @@ not happen, and target cancellation is a separate policy.
 ## Failures, retries and idempotency {#failures-retries-and-idempotency}
 
 PHP exposes terminal service outcomes through `ServiceOperationFailed`;
-Python raises `NexusOperationFailed` at the yield point. Keep typed failure
+Python raises `NexusOperationFailed` at the yield point. TypeScript throws
+`ServiceOperationFailure`. Keep typed failure
 details and the call id when handling an error. Expected business failures may
 be handled by workflow code; unexpected ones can remain workflow failures.
 

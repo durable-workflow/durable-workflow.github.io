@@ -90,7 +90,7 @@ SDK が時刻を確証できない場合、`replayNow()` は `ReplayClockUnavail
 
 | これの代わりに | 使うもの |
 | --- | --- |
-| `Date.now()`、`new Date()` | ありません。TypeScript SDK にはリプレイ安全な時計がないため、時刻を入力として渡すか、`ctx.sideEffect()` で記録します。 |
+| `Date.now()`、`new Date()` | `ctx.now()` |
 | `setTimeout` | `ctx.sleep()`、`ctx.condition()` |
 | `Math.random()`、`crypto.randomUUID()` | `ctx.sideEffect()` |
 | 永続呼び出しに対する `Promise.all()`、`Promise.race()` | `ctx.all()`、`ctx.race()`、`ctx.any()`、`ctx.allSettled()` |

@@ -210,8 +210,8 @@ export async function createNightlyReport(client: Client): Promise<void> {
 ```
 
 `client.scheduleHandle(id)` renvoie un handle pour une planification
-existante. Le client TypeScript ne lit pas l’historique d’audit d’une
-planification.
+existante. Son `history()` parcourt l’historique d’audit de la planification,
+y compris après la suppression de celle-ci.
 
 </TabItem>
 </Tabs>

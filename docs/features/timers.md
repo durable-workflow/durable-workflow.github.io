@@ -193,13 +193,15 @@ replay-safe clock, which returns the same values on every replay:
 | PHP | `$context->replayNow()` returns the run's start, then the recorded time of each consumed durable step. |
 | Python | `ctx.replay_now()` advances like PHP's; `ctx.now()` stays at the run's start time. |
 | Rust | `ctx.replay_now()` advances like PHP's. |
-| TypeScript | Not provided. Pass the time in as an argument, or record it once with `ctx.sideEffect()`. |
+| TypeScript | `ctx.now()` advances like PHP's. |
 
 Repeated reads between two durable steps return the same value, so a loop
 that compares workflow time with a deadline ends. Where the PHP, Python and
 Rust clocks can't prove a time, such as right after a side effect, they raise
 an error instead of guessing; see
 [Replay-safe workflow time](../polyglot/rust.md#replay-safe-workflow-time).
+TypeScript's keeps its last value there; see
+[Workflow time](../polyglot/typescript.md#workflow-time).
 
 Don't use workflow time to order events: several events can carry the same
 time. Order them by [workflow stream](../polyglot/workflow-streams.md) offset

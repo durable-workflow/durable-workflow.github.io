@@ -19,6 +19,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 | PHP SDK | `WorkflowContext::serviceOperation()` | 数组选项 `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | 关键字参数 `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | 在 `NexusServiceOptions::new()` 上设置 `options.target_namespace = Some("billing".into())`（[Rust SDK 指南](./rust.md#service-operations)） |
+| TypeScript SDK | 自 0.6.0 起：`ctx.serviceOperation(...)`（[TypeScript SDK 指南](./typescript.md#service-operations)） | 选项 `namespace: 'billing'` |
 
 :::note 可调用载体
 Server 从 3.64.0 版本起执行在工作流代码中编写的服务调用。从 3.68.0 版本起，它也执行绑定到可调用载体（`invocable_http`）的操作：它把调用发送给运维方在 `DW_INVOCABLE_CARRIERS_PATH` 所指文件中列出的载体，载体的结果决定调用完成或失败。工作流输入从不提供端点。绑定指定一个已配置的载体，且该载体必须列出调用的目标命名空间。如果绑定没有指定任何已配置的载体（包括更早版本上的所有载体调用），调用会立即以 `invocable_carrier_unavailable` 失败，工作流可以捕获该错误。载体文件、出站安全规则和各项限制，请参阅 Server 参考中的 [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)。
@@ -67,7 +68,7 @@ curl --fail-with-body -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/service-endpoint
 
 PHP SDK 默认使用 `mode_override=sync` 和 `wait_for=completed`。Python 使用 `mode='sync'` 和 `wait_for='completed'`。两者都会挂起，直到服务达到持久终态，再在原调用位置重放记录的结果或带类型的失败。pending 或 started 调用并不是成功的业务结果。
 
-若只等待接纳，PHP 使用 `wait_for='accepted'` 或 `mode_override='async'`；Python 支持 `wait_for='accepted'`、`mode='async'` 和辅助函数 `start_nexus_operation()`。请保存返回的调用 id 以供检查。稍后的完成不会替换调用方原来记录的接纳结果。如果工作流决策需要目标结果，请选择等待完成。
+若只等待接纳，PHP 使用 `wait_for='accepted'` 或 `mode_override='async'`；Python 支持 `wait_for='accepted'`、`mode='async'` 和辅助函数 `start_nexus_operation()`。TypeScript 提供 `ctx.startServiceOperation()`。请保存返回的调用 id 以供检查。稍后的完成不会替换调用方原来记录的接纳结果。如果工作流决策需要目标结果，请选择等待完成。
 
 如上所示，通过目录的 `deadline_policy` 限制服务执行。它只接受以下两项之一：正整数 `timeout_seconds`，或带时区偏移的 RFC3339 `deadline_at`。运行时根据原始接纳记录唯一的 `call_deadline_at`。重放、重试和后续目录修改都不能重置它。null 策略不会创建新的服务截止时间。
 
@@ -75,7 +76,7 @@ PHP SDK 默认使用 `mode_override=sync` 和 `wait_for=completed`。Python 使�
 
 ## 失败、重试与幂等性 {#failures-retries-and-idempotency}
 
-PHP 通过 `ServiceOperationFailed` 暴露服务终态失败；Python 在 yield 位置抛出 `NexusOperationFailed`。处理错误时请保留带类型的详细信息和调用 id。预期的业务失败可由工作流代码处理；意外失败可以继续作为工作流失败传播。
+PHP 通过 `ServiceOperationFailed` 暴露服务终态失败；Python 在 yield 位置抛出 `NexusOperationFailed`。TypeScript 抛出 `ServiceOperationFailure`。处理错误时请保留带类型的详细信息和调用 id。预期的业务失败可由工作流代码处理；意外失败可以继续作为工作流失败传播。
 
 运行时负责已记录的服务重试策略。不要在工作流代码中再添加一层 HTTP 重试循环。PHP 和 Python 会为普通工作流调用生成稳定键。如果应用提供键，请在重试和重放中保持目标、请求及预期操作一致。新键代表新的业务请求，而不是恢复丢失的确认。
 

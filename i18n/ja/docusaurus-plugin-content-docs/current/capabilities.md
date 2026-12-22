@@ -50,9 +50,9 @@ import SdkSupport from '@site/src/components/SdkSupport';
 
 | | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| [ワークフローストリーム](./polyglot/workflow-streams.md) | 対応 | 対応 | 対応 | 対応 | 非対応 |
-| [Server を使わないテスト](./testing.md)でのワークフローの実行 | 対応 | 対応 | 対応 | 対応 | 非対応 |
-| ワークフロー内での時刻の取得 | 対応 | 対応 | 対応 | 対応 | 非対応 |
+| [ワークフローストリーム](./polyglot/workflow-streams.md) | 対応 | 対応 | 対応 | 対応 | 対応 |
+| [Server を使わないテスト](./testing.md)でのワークフローの実行 | 対応 | 対応 | 対応 | 対応 | 対応 |
+| ワークフロー内での時刻の取得 | 対応 | 対応 | 対応 | 対応 | 対応 |
 | [検索属性](./features/search-attributes.md)の登録 | `dw` で可能 | 対応 | 対応 | `dw` で可能 | `dw` で可能 |
 
 新しいバージョンが必要な機能では、そのページに必要なバージョンを記載しています。プログラムから、対応している機能を [Server に問い合わせる](./compatibility.md#ask-the-server)こともできます。

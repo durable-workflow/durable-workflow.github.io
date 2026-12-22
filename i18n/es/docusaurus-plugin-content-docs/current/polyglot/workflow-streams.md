@@ -1,18 +1,19 @@
 ---
 title: Flujos de salida de workflows
-description: Produce y consume flujos de salida duraderos por ejecución con los SDK de Go, PHP, Python y Rust.
+description: Produce y consume flujos de salida duraderos por ejecución con los SDK de Go, PHP, Python, Rust y TypeScript.
 tags:
   - workflow-streams
   - go
   - php
   - python
   - rust
+  - typescript
 ---
 
 # Flujos de salida de workflows {#workflow-streams}
 
 Los Workflow Streams son registros de salida con nombre, asociados a una
-ejecución y administrados por Durable Workflow Server. Go, PHP, Python y Rust
+ejecución y administrados por Durable Workflow Server. Go, PHP, Python, Rust y TypeScript
 ofrecen operaciones tipadas para listar, describir, suscribirse, añadir, cerrar
 y marcar un error, de modo que las aplicaciones no tienen que construir
 solicitudes HTTP.
@@ -28,7 +29,7 @@ Un fallo antes de guardarlo puede provocar una nueva entrega de elementos.
 
 ## Emitir desde el código del workflow {#emit-from-workflow-code}
 
-Los cuatro SDK emiten mediante el mismo límite de comando determinista:
+Los cinco SDK emiten mediante el mismo límite de comando determinista:
 `record_side_effect.workflow_stream`. Cada SDK deriva la clave de idempotencia
 del elemento de la identidad duradera del comando de workflow de la tarea, el
 ordinal del comando de flujo y el índice del lote. Server confirma conjuntamente
@@ -76,6 +77,17 @@ ctx.append_workflow_stream("progress", &[item], None)?;
 ctx.close_workflow_stream("progress", None)?;
 ```
 
+TypeScript (desde la versión 0.6.0):
+
+```ts
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const report = defineWorkflow('reports.daily', async (ctx) => {
+  ctx.appendWorkflowStream('progress', [{ payload: { percent: 50 } }]);
+  ctx.closeWorkflowStream('progress');
+});
+```
+
 Los métodos auxiliares de workflow sirven para la autoría determinista. El código
 externo a un workflow puede utilizar la operación tipada `append` de cada cliente
 y proporcionar su propia clave de idempotencia estable.
@@ -87,6 +99,7 @@ hasta 60 segundos. Cancelar el `context.Context` de la lectura de Go cancela su
 solicitud. PHP acepta un callback de cancelación entre sondeos acotados.
 Python acepta la cancelación normal de tareas o un `asyncio.Event` que cancela
 el sondeo en curso. Descartar el futuro de suscripción de Rust cancela su solicitud.
+TypeScript acepta un `AbortSignal`.
 
 | SDK | Operación de página | Valor de reanudación | Iteración tipada |
 | --- | --- | --- | --- |
@@ -94,6 +107,7 @@ el sondeo en curso. Descartar el futuro de suscripción de Rust cancela su solic
 | PHP | `subscribeWorkflowStream(...)` | `WorkflowStreamPage::$nextOffset` | `iterateWorkflowStream(...)` |
 | Python | `await subscribe_workflow_stream(...)` | `WorkflowStreamPage.next_offset` | `iter_workflow_stream(...)` |
 | Rust | `subscribe_workflow_stream(...).await` | `WorkflowStreamPage::next_offset` | Repetir el futuro de página acotada hasta `terminal`. |
+| TypeScript | `handle.workflowStream(name).read(...)` | `WorkflowStreamPage.nextOffset` | `handle.workflowStream(name).items(...)` |
 
 Los estados del ciclo de vida son `open`, `closed` y `errored`. La descripción
 tipada también expone `last_offset`, `total_items`, `pending_items` y
@@ -113,6 +127,7 @@ inventar otro transporte:
 | PHP | Añade y devuelve un `payload_reference` opaco; la aplicación sigue encargándose de subir y recuperar los datos del almacenamiento. |
 | Python | Utiliza el controlador de almacenamiento externo configurado para subir, verificar la integridad, almacenar en caché, recuperar y decodificar un sobre Avro externo. Sin controlador, se puede añadir o inspeccionar un `payload_reference` opaco. |
 | Rust | Añade y devuelve una referencia opaca y sus metadatos. El SDK actual de Rust no ofrece un controlador de almacenamiento externo. |
+| TypeScript | Lee una referencia opaca. Los elementos añadidos siempre van en línea. |
 
 ## Si vienes del MessageStream integrado {#workflow-streams-and-embedded-messagestream}
 

@@ -678,7 +678,7 @@ de causas e não anuncia nada, então os produtores não enviam nenhuma.
 | PHP | 3.53.0 e posteriores | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 e posteriores | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 e posteriores | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
-| TypeScript | Não oferecido | A `cause` de um erro lançado fica no worker | Não oferecido |
+| TypeScript | 0.6.0 e posteriores | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
 
 ### Implantar as cadeias de causas {#cause-chain-rollout}
 
@@ -687,9 +687,7 @@ workflow que conseguem lê-la. Esses workers registram a capacidade
 `activity_failure_cause_chain_reader`. Implante nesta ordem:
 
 1. Atualize todo worker de workflow da fila para uma das versões de SDK
-   acima, para que cada um se registre como leitor. Os workers de TypeScript
-   não se registram, então mantenha-os fora das filas cujas atividades enviam
-   causas.
+   acima, para que cada um se registre como leitor.
 2. Defina `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` e reinicie o Server.
 3. Publique o código de atividade que encadeia causas.
 

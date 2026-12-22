@@ -115,7 +115,7 @@ npm install --save-dev typescript @types/node
 | `@durable-workflow/sdk/workflow` | Визначення workflows, activities, signals, queries та updates і написання коду workflow з `WorkflowContext` |
 | `@durable-workflow/sdk/worker` | Запуск worker і реалізація activities |
 | `@durable-workflow/sdk/client` | Запуск workflows і надсилання їм signals, queries та updates |
-| `@durable-workflow/sdk/testing` | Відтворення workflow за записаною історією, без Server |
+| `@durable-workflow/sdk/testing` | Тестування workflow без Server і відтворення записаних історій |
 | `@durable-workflow/sdk` | Усе перелічене, а також кодек payloads і `ApplicationFailure` |
 
 SDK працює з протоколом worker `1.20` і версією `2` площини керування, тож йому потрібен
@@ -164,9 +164,8 @@ SDK ніколи не читає `Function.name`, тому мініфікато�
 - Чекайте через `ctx.sleep()` і `ctx.condition()`, а не через `setTimeout`.
 - Записуйте значення на кшталт випадкових чисел чи ідентифікаторів через
   `ctx.sideEffect()`.
-- Не читайте системний годинник для ухвалення рішень. TypeScript SDK не має
-  безпечного для replay годинника workflow; передавайте час як аргумент або
-  записуйте його один раз через `ctx.sideEffect()`.
+- Читайте час через `ctx.now()`, а не через `Date.now()`. Див.
+  [Час workflow](#workflow-time).
 
 Виконуйте паралельні durable-виклики лише через комбінатори SDK
 ([`ctx.all()`, `ctx.race()` та інші](#parallel-groups)). Worker відхиляє task,
@@ -310,7 +309,9 @@ activity. Функція отримує `ActivityContext` і аргументи 
   записали деталей.
 
 Викидайте `ApplicationFailure`, щоб повідомити переносний тип збою, ознаку
-«без повторних спроб» і деталі. Інші SDK бачать той самий тип і повідомлення.
+«без повторних спроб» і деталі. Інші SDK бачать той самий тип і повідомлення. Як
+повідомити workflow, чому це сталося, див. у розділі
+[Причини збоїв](#failure-causes).
 
 ```ts title="activities.ts"
 import { ApplicationFailure } from '@durable-workflow/sdk';
@@ -388,6 +389,44 @@ export const importRowsActivity = implementActivity(importRows, async (ctx, rows
 іншими SDK.
 Без політики повторних спроб activity має
 [одну спробу](../defining-workflows/activities.md#options).
+
+### Причини збоїв {#failure-causes}
+
+Передайте `ApplicationFailure` об’єкт `FailureCause` як `cause`. Ця причина теж
+може мати власну причину, і так далі. Workflow знаходить типи й повідомлення всіх
+причин у `causes` перехопленого `ActivityFailure`, починаючи з безпосередньої:
+
+```ts title="ledger.ts"
+import { ApplicationFailure, FailureCause } from '@durable-workflow/sdk';
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { ActivityFailure, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const post = defineActivity<[entry: string], void>('ledger.post', { startToCloseTimeout: 30 });
+
+export const postActivity = implementActivity(post, async () => {
+  const reset = new FailureCause('Connection reset', { type: 'ledger.connection_reset' });
+  const busy = new FailureCause('Storage is busy', { type: 'ledger.storage_busy', cause: reset });
+  throw new ApplicationFailure('The entry was not posted', { type: 'ledger.not_posted', cause: busy });
+});
+
+export const book = defineWorkflow('ledger.book', async (ctx, entry: string) => {
+  try {
+    await ctx.activity(post, entry);
+    return 'posted';
+  } catch (error) {
+    if (error instanceof ActivityFailure && error.causes.some((cause) => cause.type === 'ledger.storage_busy')) {
+      return 'try again later';
+    }
+    throw error;
+  }
+});
+```
+
+Причини ніколи не впливають на рішення про повторні спроби. Для них потрібне
+налаштування Server, яке типово вимкнене; без нього збій надходить без причин.
+`cause` іншого виду лишається у worker, а причини локальної activity не
+надсилаються. Див.
+[Ланцюжки причин невдач activity](/docs/failures-and-recovery#activity-failure-cause-chains).
 
 ### Локальні activities {#local-activities}
 
@@ -478,7 +517,8 @@ Handle також скасовує й завершує (terminate) run, чита
 [потоків повідомлень](#message-streams), а також виконує його
 [redrive і repair](#redrive-and-repair). `client.createSchedule()` створює
 розклад і повертає `ScheduleHandle`, який описує, оновлює, призупиняє,
-відновлює, запускає, дозаповнює (backfill) і видаляє його.
+відновлює, запускає, дозаповнює (backfill) і видаляє його, а також читає його
+історію аудиту через `history()`.
 
 ### Список workflows {#list-workflows}
 
@@ -793,6 +833,51 @@ replay, заміну worker і continue-as-new. Його очікують окр
 перевіряється перед надсиланням, а аргументи завжди надсилаються inline. Див.
 [Потоки повідомлень](../features/message-streams.md).
 
+## Workflow Streams {#workflow-streams}
+
+Workflow записує перебіг роботи, рядки журналу або токени моделі в іменований
+вихідний потік, а клієнти читають його, поки workflow виконується:
+
+```ts title="import-orders.ts"
+import type { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const importRows = defineActivity<[batch: number], number>('orders.import');
+
+export const importOrders = defineWorkflow('orders.import-all', async (ctx, batches: number) => {
+  for (let batch = 1; batch <= batches; batch++) {
+    const rows = await ctx.activity(importRows, batch);
+    ctx.appendWorkflowStream('progress', [{ payload: { batch, rows } }]);
+  }
+  ctx.closeWorkflowStream('progress');
+});
+
+export async function follow(client: Client): Promise<void> {
+  const handle = await client.start(importOrders, { workflowId: 'import-1', taskQueue: 'orders', args: [3] });
+  for await (const item of handle.workflowStream('progress').items()) {
+    console.log(item.offset, item.payload);
+  }
+}
+```
+
+Цикл чекає на перший елемент потоку, потім на нові й завершується, коли потік
+закрито або workflow успішно завершився. Якщо до того workflow завершується збоєм
+або його скасовують, цикл викидає ту саму помилку, що й `handle.result()`. Якщо
+виробник завершив потік через `ctx.failWorkflowStream()`, цикл викидає
+`WorkflowStreamFailedError`. Коли run переходить у новий через continue-as-new і
+лишає потік відкритим, цикл продовжує читати потік наступного run.
+
+- **Продовження після перезапуску:** зміщення в кожному run починаються з 0.
+  Зберігайте `item.runId` та `item.offset` разом з ефектом елемента. Потім читайте
+  далі через
+  `client.handle(workflowId, runId).workflowStream('progress').items({ from: offset + 1 })`.
+- **Replay** не записує елемент повторно.
+- **Великі елементи:** елемент, який Server зберігає в зовнішньому сховищі, має
+  `payloadReference` замість `payload`.
+
+Про доставку, обмеження та інші SDK див.
+[Workflow Streams](./workflow-streams.md).
+
 ## Queries {#queries}
 
 Обробник query читає стан workflow і синхронно повертає значення. Query task
@@ -914,6 +999,36 @@ durable-виклик. Він має завершитися до кінця workf
 - `ctx.waitForSignal(reference, { timeout })` повертає аргументи signal або
   `null` після тайм-ауту.
 
+### Час workflow {#workflow-time}
+
+`ctx.now()` повертає `Date`, однаковий під час кожного replay, тож код workflow
+може порівнювати його з дедлайном:
+
+```ts title="collect.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const countReplies = defineActivity<[surveyId: string], number>('surveys.count-replies', { startToCloseTimeout: 30 });
+
+export const collect = defineWorkflow('surveys.collect', async (ctx, surveyId: string) => {
+  const deadline = ctx.now().getTime() + 24 * 60 * 60 * 1000;
+  let replies = 0;
+  while (replies < 100 && ctx.now().getTime() < deadline) {
+    await ctx.sleep(600);
+    replies = await ctx.activity(countReplies, surveyId);
+  }
+  return replies;
+});
+```
+
+Відлік починається з часу запуску run. Далі час просувається з кожним результатом,
+який отримує workflow: результатом activity, timer, дочірнього workflow, сервісної
+операції чи тайм-ауту. Після групи це час учасника, який завершився останнім, а
+після race — час, коли визначився його переможець.
+
+- Signal, умова, що стала істинною, side effect і локальна activity його не
+  просувають. Щоб записати час після одного з них, використовуйте
+  `await ctx.sideEffect(() => Date.now())`.
+
 ## Дочірні workflows {#child-workflows}
 
 `ctx.child(workflow, options)` запускає дочірній workflow і повертає його
@@ -968,6 +1083,36 @@ workflow, який уже використав інший workflow у namespace
 бачить лише результат або збій останнього run. Новому дочірньому workflow з
 політикою потрібна можливість Server `child_workflow_retry_policy`, і без неї
 SDK відхиляє його ще до того, як щось надіслати.
+
+### Сервісні операції {#service-operations}
+
+Workflow викликає операцію, яку публікує інший namespace, і отримує її результат:
+
+```ts title="checkout.ts"
+import { defineServiceOperation, defineWorkflow, ServiceOperationFailure } from '@durable-workflow/sdk';
+
+const createInvoice = defineServiceOperation<[{ amount: number }], { id: string }>('billing', 'invoices', 'create', {
+  namespace: 'billing',
+});
+
+export const checkout = defineWorkflow('orders.checkout', async (ctx, amount: number) => {
+  try {
+    const invoice = await ctx.serviceOperation(createInvoice, { args: [{ amount }] });
+    return invoice.id;
+  } catch (error) {
+    if (error instanceof ServiceOperationFailure && error.failureType === 'NoCredit') {
+      return null;
+    }
+    throw error;
+  }
+});
+```
+
+`ctx.startServiceOperation()` повертає ID виклику, щойно виклик прийнято, і не
+чекає на результат. `duplicatePolicy` визначає, що відбувається, коли workflow,
+який запускає операція, уже виконується: `'fail'`, типове значення, або
+`'use-existing'`, щоб дочекатися того run. Як опублікувати операцію, див. у
+розділі [Виклики сервісів між namespace](./service-operations.md).
 
 ### Continue-as-new {#continue-as-new}
 
@@ -1277,7 +1422,8 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 | Помилка | Де | Значення |
 | --- | --- | --- |
 | `ApplicationFailure` | Activities і workflows | Збій із переносним `type`, ознакою `nonRetryable` і `details`. |
-| `ActivityFailure` | Код workflow | Activity завершилася збоєм після повторних спроб. Її описують `failureType`, `nonRetryable`, `details` і `timeoutKind`. |
+| `ActivityFailure` | Код workflow | Activity завершилася збоєм після повторних спроб. Її описують `failureType`, `nonRetryable`, `details`, `timeoutKind` і [`causes`](#failure-causes). |
+| `ServiceOperationFailure` | Код workflow | [Сервісна операція](#service-operations) завершилася збоєм, була відхилена або скасована. Збій описують `failureType`, `outcome` і `closedReason`. |
 | `ChildWorkflowFailure` | Код workflow | Дочірній workflow завершився збоєм, був скасований або примусово завершений. |
 | `CancelledError` | Код workflow | Область або run скасовано на виклику, якого очікували. `cancellationCause` дорівнює `'timeout'`, коли почалося [очищення за дедлайном](#timeout-cleanup) run. |
 | `SagaCompensationFailed` | Код workflow | Компенсація [saga](#sagas) завершилася збоєм. |
@@ -1286,6 +1432,7 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 | `WorkflowClosedError` | Клієнт | Run скасовано, примусово завершено або сплив його тайм-аут. |
 | `WorkflowQueryFailedError` | Клієнт | Query не мав обробника або його обробник викинув виняток. |
 | `WorkflowUpdateFailedError` | Клієнт | Update завершився збоєм або був відхилений. |
+| `WorkflowStreamFailedError` | Клієнт | Виробник завершив із помилкою [потік](#workflow-streams), який читає клієнт. `reason` — це причина, яку вказав виробник. |
 | `ActivityOutcomesLostError` | `worker.run()` | Worker зупинився, поки Server не відповідав, і результат завершеної activity втрачено. `activities` називає кожну з них. |
 | `UnsupportedWorkflowPatchError` | `replay()` | Історія містить [поетапний patch](../features/versioning.md#staged-patches), якого немає в `stagedPatchIds`. |
 | `TimeoutCleanupNotSupportedError` | Клієнт | Жоден живий worker у черзі tasks не оголошує очищення за дедлайном, тому старт відхилено. |
@@ -1310,6 +1457,43 @@ Workflow, що викидає виняток, завершує свій run зб
 | `workflow task failed` з `NondeterminismError` | Ви змінили код workflow, який має відкриті run. Збережіть для них старі кроки за допомогою [`ctx.patched()`](../features/versioning.md), перезапустіть worker і [відновіть run](../features/versioning.md#blocked-run). |
 | Worker виводить `activity attempt failed` | `next` у повідомленні показує, чи буде ще одна спроба. Кількість спроб задає `retryPolicy` цієї activity. |
 
+## Тестування workflows у процесі {#in-process-tests}
+
+`WorkflowTestEnvironment` виконує workflow у вашому тесті, без Server і без
+worker. Очікування не забирають часу, бо годинник середовища переходить одразу до
+наступного timer:
+
+```ts title="fulfil.test.ts"
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { WorkflowTestEnvironment } from '@durable-workflow/sdk/testing';
+import { charge, fulfil } from './workflows.ts';
+
+test('an order is charged', async () => {
+  const env = new WorkflowTestEnvironment();
+  env.mockActivity(charge, (_ctx, orderId) => `receipt-${orderId}`);
+
+  const handle = await env.start(fulfil, { args: ['order-7', 1999] });
+  assert.deepEqual(await handle.result(), { orderId: 'order-7', receipt: 'receipt-order-7' });
+});
+```
+
+- `mockActivity()` замінює activity. Справжні реалізації передавайте в
+  `activities`. Повторні спроби й тайм-аути відповідають параметрам activity, а з
+  `{ takesSeconds: 40 }` фіктивна activity триває 40 секунд за годинником
+  середовища.
+- Дочірні workflows, перелічені в `workflows`, теж виконуються.
+  `mockChildWorkflow()` і `mockServiceOperation()` замінюють дочірні workflows і
+  сервісні операції функцією.
+- Handle надсилає signals, queries, updates і скасування. `env.sleep(3600)`
+  переводить годинник на годину вперед.
+- Недетермінований код призводить до провалу тесту, як і run, що чекає на те, чого
+  ніхто не надсилає.
+
+Середовище не має сесій worker, потоків повідомлень, Workflow Streams і поетапних
+patches та не застосовує тайм-аути heartbeat. Тестуйте їх на
+[Server для розробки](/docs/testing/#test-against-a-development-server).
+
 ## Тести replay {#replay}
 
 `replay(definition, history)` з `@durable-workflow/sdk/testing` виконує визначення
@@ -1326,7 +1510,8 @@ workflow на записаній історії run, без Server і worker, і
 - Події з `await client.handle('order-7').history()`. Вони містять вхідні дані
   run, який запустив клієнт. Для дочірнього workflow, run, запущеного за
   розкладом, або run після continue-as-new передайте вхідні дані в параметрі
-  `input`, наприклад `{ input: ['order-7', 1999] }`.
+  `input`, наприклад `{ input: ['order-7', 1999] }`. Якщо workflow читає `ctx.now()`
+  до свого першого результату, передайте також `startedAt` з опису run.
 
 Якщо ви шифруєте payloads, передайте свій декодер як `decodePayload`. З опцією
 worker `longs: 'bigint'` передайте там
@@ -1339,18 +1524,12 @@ worker `longs: 'bigint'` передайте там
 
 ## Чого SDK не надає {#not-provided}
 
-- Безпечного для replay годинника workflow. Передавайте час як аргументи або
-  записуйте його через `ctx.sideEffect()`.
 - Обробників updates, що очікують durable-викликів, і гілок учасників
   комбінаторів, що роблять більше одного durable-виклику; див.
   [Updates](#updates) і [Паралельні групи та вибір](#parallel-groups).
-- [Workflow streams](./workflow-streams.md),
-  [сервісних операцій](./service-operations.md) та історії аудиту розкладів.
 - Викликів redrive і repair на рівні клієнта за ID workflow; натомість
   виконуйте redrive і repair через [handle](#redrive-and-repair).
-- Клієнтського методу для [використання версій](../features/versioning.md#check-version-usage),
-  ланцюжків причин невдач activity і засобу виконання тестів у процесі з
-  фіктивними activity.
+- Клієнтського методу для [використання версій](../features/versioning.md#check-version-usage).
 
 Сторінка [Що підтримує кожен SDK](/docs/capabilities/) порівнює підтримку в кожному SDK.
 

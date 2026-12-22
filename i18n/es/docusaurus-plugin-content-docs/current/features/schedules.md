@@ -207,7 +207,8 @@ export async function createNightlyReport(client: Client): Promise<void> {
 ```
 
 `client.scheduleHandle(id)` devuelve un handle para una programación existente.
-El cliente de TypeScript no lee el historial de auditoría de una programación.
+Su `history()` recorre el historial de auditoría de la programación, también
+después de que esta se haya eliminado.
 
 </TabItem>
 </Tabs>

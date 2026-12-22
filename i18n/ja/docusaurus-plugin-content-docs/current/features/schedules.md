@@ -195,8 +195,8 @@ export async function createNightlyReport(client: Client): Promise<void> {
 }
 ```
 
-`client.scheduleHandle(id)` は既存のスケジュールのハンドルを返します。TypeScript クライアントは
-スケジュールの監査履歴を読み取りません。
+`client.scheduleHandle(id)` は既存のスケジュールのハンドルを返します。その `history()` は、
+スケジュールの監査履歴を順に読み取ります。スケジュールの削除後も使えます。
 
 </TabItem>
 </Tabs>

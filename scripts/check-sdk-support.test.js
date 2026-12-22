@@ -57,7 +57,7 @@ for (const feature of Object.keys(support.features)) {
 
 assert.equal(
   expandSdkSupport('Support: <SdkSupport feature="service_calls" />.'),
-  `Support: Go (${support.features.service_calls.go.since} and later), PHP (yes), Python (yes), Rust (${support.features.service_calls.rust.since} and later), TypeScript (no).`,
+  `Support: Go (${support.features.service_calls.go.since} and later), PHP (yes), Python (yes), Rust (${support.features.service_calls.rust.since} and later), TypeScript (${support.features.service_calls.typescript.since} and later).`,
 );
 assert.match(expandSdkSupport('<SdkSupport features="local_activities sticky_execution" />'),
   /^\| SDK \| Local activities \| Sticky execution \|\n\| --- \| --- \| --- \|\n\| Go \| [\d.]+ and later, opt-in: `worker\.Config\.LocalActivities` \|/);

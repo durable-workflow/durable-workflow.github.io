@@ -529,7 +529,7 @@ Rust SDK 4.10.1 及更高版本应用相同的上限；已知传输限制更低�
 | PHP | 3.53.0 及更高版本 | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 及更高版本 | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 及更高版本 | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
-| TypeScript | 不提供 | 抛出错误的 `cause` 保留在 Worker 中 | 不提供 |
+| TypeScript | 0.6.0 及更高版本 | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
 
 ### 推出原因链 {#cause-chain-rollout}
 
@@ -537,7 +537,6 @@ Rust SDK 4.10.1 及更高版本应用相同的上限；已知传输限制更低�
 `activity_failure_cause_chain_reader` 能力。请按以下顺序推出：
 
 1. 把队列上的每个工作流 Worker 升级到上表中的 SDK 版本，使每个 Worker 都注册为读取方。
-   TypeScript Worker 不会注册，因此请让它们远离其活动会发送原因的队列。
 2. 设置 `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` 并重启 Server。
 3. 发布会串联原因的活动代码。
 

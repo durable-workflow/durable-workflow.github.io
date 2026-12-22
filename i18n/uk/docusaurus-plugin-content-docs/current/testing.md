@@ -202,10 +202,28 @@ pub async fn test_charge_order() -> Result<()> {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK не має засобу виконання в процесі з фіктивними activity.
-Тестуйте реалізації activity як звичайні функції, використовуйте Server для
-розробки для поведінки workflow і [`replay()`](#service-sdk-replay) для
-записаних історій. Див. [Тести replay](./polyglot/typescript.md#replay) у
+```ts title="charge-order.test.ts"
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { WorkflowTestEnvironment } from '@durable-workflow/sdk/testing';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge');
+const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, orderId: string, amount: number) => ctx.activity(charge, orderId, amount));
+
+test('charges the order', async () => {
+  const env = new WorkflowTestEnvironment();
+  env.mockActivity(charge, (_ctx, orderId) => `receipt-${orderId}`);
+  const handle = await env.start(chargeOrder, { args: ['1042', 4200] });
+  assert.equal(await handle.result(), 'receipt-1042');
+});
+```
+
+`WorkflowTestEnvironment` виконує workflow та його дочірні workflow в одному
+процесі й пропускає затримки timer-ів і повторних спроб. Handle надсилає signal-и,
+query, update і скасування. Activity без реалізації та без фіктивної заміни
+призводить до невдачі тесту. Див.
+[Тестування workflows у процесі](./polyglot/typescript.md#in-process-tests) у
 посібнику з TypeScript SDK.
 
 </TabItem>

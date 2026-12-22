@@ -659,7 +659,7 @@ workflow у кожному SDK, що читає причини, бачить т�
 | PHP | 3.53.0 і новіші | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 і новіші | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 і новіші | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
-| TypeScript | Не надається | `cause` викинутої помилки залишається у worker | Не надається |
+| TypeScript | 0.6.0 і новіші | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
 
 ### Розгортання ланцюжків причин {#cause-chain-rollout}
 
@@ -668,8 +668,7 @@ workflow у кожному SDK, що читає причини, бачить т�
 `activity_failure_cause_chain_reader`. Розгортайте в такому порядку:
 
 1. Оновіть кожен worker workflow у черзі до наведеного вище релізу SDK, щоб
-   кожен із них реєструвався як читач. Worker-и TypeScript цього не роблять,
-   тож тримайте їх подалі від черг, чиї activity надсилають причини.
+   кожен із них реєструвався як читач.
 2. Задайте `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` і перезапустіть Server.
 3. Випустіть код activity, який будує ланцюжки причин.
 

@@ -114,7 +114,7 @@ Each part of the SDK has its own entry point:
 | `@durable-workflow/sdk/workflow` | Defining workflows, activities, signals, queries and updates, and writing workflow code against `WorkflowContext` |
 | `@durable-workflow/sdk/worker` | Running a worker and implementing activities |
 | `@durable-workflow/sdk/client` | Starting workflows and sending them signals, queries and updates |
-| `@durable-workflow/sdk/testing` | Replaying a workflow against a recorded history, without a Server |
+| `@durable-workflow/sdk/testing` | Testing a workflow without a Server, and replaying recorded histories |
 | `@durable-workflow/sdk` | All of the above, plus the payload codec and `ApplicationFailure` |
 
 The SDK speaks worker protocol `1.20` and control plane version `2`, so it
@@ -163,9 +163,8 @@ on every task. Keep it deterministic:
 - Call external systems from activities, not from workflow code.
 - Wait with `ctx.sleep()` and `ctx.condition()`, not `setTimeout`.
 - Record values such as random numbers or IDs with `ctx.sideEffect()`.
-- Don't read the system clock to make decisions. The TypeScript SDK has no
-  replay-safe workflow clock; pass the time in as an argument, or record it
-  once with `ctx.sideEffect()`.
+- Read the time with `ctx.now()`, not `Date.now()`. See
+  [Workflow time](#workflow-time).
 
 Run concurrent durable calls only through the SDK's combinators
 ([`ctx.all()`, `ctx.race()` and the others](#parallel-groups)). The worker
@@ -306,7 +305,8 @@ arguments:
   first attempt and on a retry whose earlier attempts recorded no details.
 
 Throw `ApplicationFailure` to report a portable failure type, a non-retryable
-flag and details. Other SDKs see the same type and message.
+flag and details. Other SDKs see the same type and message. To tell the workflow
+why it happened, see [Failure causes](#failure-causes).
 
 ```ts title="activities.ts"
 import { ApplicationFailure } from '@durable-workflow/sdk';
@@ -384,6 +384,43 @@ Activity options are whole seconds. Set them on the reference with
 other SDKs.
 Without a retry policy, an activity gets
 [one attempt](../defining-workflows/activities.md#options).
+
+### Failure causes {#failure-causes}
+
+Give an `ApplicationFailure` a `FailureCause` as its `cause`. That cause can have a
+cause of its own, and so on. The workflow finds the types and messages of all of them
+in `causes` of the `ActivityFailure` it catches, the immediate cause first:
+
+```ts title="ledger.ts"
+import { ApplicationFailure, FailureCause } from '@durable-workflow/sdk';
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { ActivityFailure, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const post = defineActivity<[entry: string], void>('ledger.post', { startToCloseTimeout: 30 });
+
+export const postActivity = implementActivity(post, async () => {
+  const reset = new FailureCause('Connection reset', { type: 'ledger.connection_reset' });
+  const busy = new FailureCause('Storage is busy', { type: 'ledger.storage_busy', cause: reset });
+  throw new ApplicationFailure('The entry was not posted', { type: 'ledger.not_posted', cause: busy });
+});
+
+export const book = defineWorkflow('ledger.book', async (ctx, entry: string) => {
+  try {
+    await ctx.activity(post, entry);
+    return 'posted';
+  } catch (error) {
+    if (error instanceof ActivityFailure && error.causes.some((cause) => cause.type === 'ledger.storage_busy')) {
+      return 'try again later';
+    }
+    throw error;
+  }
+});
+```
+
+Causes never decide retries. They need a Server setting that is off by default; without
+it the failure arrives without them. A `cause` of another kind stays in the worker,
+and a local activity's causes aren't sent. See
+[Activity failure cause chains](/docs/failures-and-recovery#activity-failure-cause-chains).
 
 ### Local activities {#local-activities}
 
@@ -472,7 +509,8 @@ A handle also cancels and terminates the run, reads its history with
 `handle.history()`, appends to its [message streams](#message-streams), and
 [redrives and repairs](#redrive-and-repair) it. `client.createSchedule()`
 creates a schedule and returns a `ScheduleHandle` that describes, updates,
-pauses, resumes, triggers, backfills and deletes it.
+pauses, resumes, triggers, backfills and deletes it, and reads its audit history
+with `history()`.
 
 ### List workflows {#list-workflows}
 
@@ -784,6 +822,50 @@ IDs 1 to 191 letters, digits, `.`, `_`, `:` or `-`, checked before sending,
 and the arguments are always sent inline. See
 [Message Streams](../features/message-streams.md).
 
+## Workflow streams {#workflow-streams}
+
+A workflow writes progress, log lines or a model's tokens to a named output
+stream, and clients read it while the workflow runs:
+
+```ts title="import-orders.ts"
+import type { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const importRows = defineActivity<[batch: number], number>('orders.import');
+
+export const importOrders = defineWorkflow('orders.import-all', async (ctx, batches: number) => {
+  for (let batch = 1; batch <= batches; batch++) {
+    const rows = await ctx.activity(importRows, batch);
+    ctx.appendWorkflowStream('progress', [{ payload: { batch, rows } }]);
+  }
+  ctx.closeWorkflowStream('progress');
+});
+
+export async function follow(client: Client): Promise<void> {
+  const handle = await client.start(importOrders, { workflowId: 'import-1', taskQueue: 'orders', args: [3] });
+  for await (const item of handle.workflowStream('progress').items()) {
+    console.log(item.offset, item.payload);
+  }
+}
+```
+
+The loop waits for the stream's first item, then for new ones, and ends when the
+stream is closed or the workflow completes. If the workflow fails or is cancelled
+first, the loop throws the error that `handle.result()` throws. A stream that the
+writer ended with `ctx.failWorkflowStream()` throws a `WorkflowStreamFailedError`.
+When a run continues as new and leaves the stream open, the loop goes on with the
+next run's stream.
+
+- **Go on after a restart:** offsets start at 0 in every run. Store `item.runId` and
+  `item.offset` together with the item's effect. Then read on with
+  `client.handle(workflowId, runId).workflowStream('progress').items({ from: offset + 1 })`.
+- **Replay** doesn't write an item again.
+- **Large items:** an item that the Server keeps in external storage has a
+  `payloadReference` in place of its `payload`.
+
+See [Workflow Streams](./workflow-streams.md) for delivery, limits and the other
+SDKs.
+
 ## Queries {#queries}
 
 A query handler reads workflow state and returns a value synchronously. A query
@@ -904,6 +986,35 @@ example above does with `ctx.condition()`.
 - `ctx.waitForSignal(reference, { timeout })` resolves with the signal's
   arguments, or `null` on timeout.
 
+### Workflow time {#workflow-time}
+
+`ctx.now()` returns a `Date` that is the same on every replay, so workflow code can
+compare it with a deadline:
+
+```ts title="collect.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const countReplies = defineActivity<[surveyId: string], number>('surveys.count-replies', { startToCloseTimeout: 30 });
+
+export const collect = defineWorkflow('surveys.collect', async (ctx, surveyId: string) => {
+  const deadline = ctx.now().getTime() + 24 * 60 * 60 * 1000;
+  let replies = 0;
+  while (replies < 100 && ctx.now().getTime() < deadline) {
+    await ctx.sleep(600);
+    replies = await ctx.activity(countReplies, surveyId);
+  }
+  return replies;
+});
+```
+
+It starts with the time the run started. It then moves on with each result the
+workflow receives: an activity's, a timer's, a child workflow's, a service
+operation's or a timeout's. After a group it is the time of the member that finished last, and
+after a race the time the race was decided.
+
+- A signal, a condition that became true, a side effect and a local activity don't move
+  it. To record the time after one of them, use `await ctx.sideEffect(() => Date.now())`.
+
 ## Child workflows {#child-workflows}
 
 `ctx.child(workflow, options)` starts a child workflow and resolves with its
@@ -956,6 +1067,38 @@ retryable failure the Server starts a new run of the same child workflow ID,
 and the parent sees only the last run's result or failure. A new child with a
 policy needs the Server's `child_workflow_retry_policy` capability, and the
 SDK refuses it before sending anything without one.
+
+### Service operations {#service-operations}
+
+A workflow calls an operation that another namespace publishes, and gets its
+result:
+
+```ts title="checkout.ts"
+import { defineServiceOperation, defineWorkflow, ServiceOperationFailure } from '@durable-workflow/sdk';
+
+const createInvoice = defineServiceOperation<[{ amount: number }], { id: string }>('billing', 'invoices', 'create', {
+  namespace: 'billing',
+});
+
+export const checkout = defineWorkflow('orders.checkout', async (ctx, amount: number) => {
+  try {
+    const invoice = await ctx.serviceOperation(createInvoice, { args: [{ amount }] });
+    return invoice.id;
+  } catch (error) {
+    if (error instanceof ServiceOperationFailure && error.failureType === 'NoCredit') {
+      return null;
+    }
+    throw error;
+  }
+});
+```
+
+`ctx.startServiceOperation()` returns the call's ID once the call is admitted,
+and doesn't wait for the result. `duplicatePolicy` says what happens when the
+workflow that the operation starts is running already: `'fail'`, the default, or
+`'use-existing'` to wait for that run. See
+[Cross-namespace service calls](./service-operations.md) for how to publish an
+operation.
 
 ### Continue-as-new {#continue-as-new}
 
@@ -1258,7 +1401,8 @@ the Server advertises it; see [Avro JSON workers](./avro-json-workers.md).
 | Error | Where | Meaning |
 | --- | --- | --- |
 | `ApplicationFailure` | Activities and workflows | A failure with a portable `type`, `nonRetryable` flag and `details`. |
-| `ActivityFailure` | Workflow code | An activity failed after its retries. `failureType`, `nonRetryable`, `details` and `timeoutKind` describe it. |
+| `ActivityFailure` | Workflow code | An activity failed after its retries. `failureType`, `nonRetryable`, `details`, `timeoutKind` and [`causes`](#failure-causes) describe it. |
+| `ServiceOperationFailure` | Workflow code | A [service operation](#service-operations) failed, was refused or was cancelled. `failureType`, `outcome` and `closedReason` describe it. |
 | `ChildWorkflowFailure` | Workflow code | A child workflow failed, was cancelled or was terminated. |
 | `CancelledError` | Workflow code | A scope or the run was cancelled at the awaited call. `cancellationCause` is `'timeout'` when the run's [timeout cleanup](#timeout-cleanup) started. |
 | `SagaCompensationFailed` | Workflow code | A [saga](#sagas) compensation failed. |
@@ -1267,6 +1411,7 @@ the Server advertises it; see [Avro JSON workers](./avro-json-workers.md).
 | `WorkflowClosedError` | Client | The run was cancelled, terminated or timed out. |
 | `WorkflowQueryFailedError` | Client | The query had no handler or its handler threw. |
 | `WorkflowUpdateFailedError` | Client | The update failed or was rejected. |
+| `WorkflowStreamFailedError` | Client | The writer ended the [stream](#workflow-streams) that the client reads with an error. `reason` is the writer's. |
 | `ActivityOutcomesLostError` | `worker.run()` | The worker stopped while the Server didn't answer, and the outcome of a finished activity is lost. `activities` names each one. |
 | `UnsupportedWorkflowPatchError` | `replay()` | The history records a [staged patch](../features/versioning.md#staged-patches) that `stagedPatchIds` doesn't list. |
 | `TimeoutCleanupNotSupportedError` | Client | No live worker on the task queue advertises timeout cleanup, so the start was refused. |
@@ -1290,6 +1435,40 @@ instead. The run stays open. Deploy fixed code, then
 | `workflow task failed` with `NondeterminismError` | You changed the code of a workflow that has open runs. Keep the old steps for them with [`ctx.patched()`](../features/versioning.md), restart the worker, and [repair the run](../features/versioning.md#blocked-run). |
 | The worker prints `activity attempt failed` | `next` in the message says whether another attempt follows. The activity's `retryPolicy` sets how many it has. |
 
+## Test workflows in process {#in-process-tests}
+
+`WorkflowTestEnvironment` runs a workflow in your test, without a Server or a
+worker. Waits take no time, because its clock skips to the next timer:
+
+```ts title="fulfil.test.ts"
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { WorkflowTestEnvironment } from '@durable-workflow/sdk/testing';
+import { charge, fulfil } from './workflows.ts';
+
+test('an order is charged', async () => {
+  const env = new WorkflowTestEnvironment();
+  env.mockActivity(charge, (_ctx, orderId) => `receipt-${orderId}`);
+
+  const handle = await env.start(fulfil, { args: ['order-7', 1999] });
+  assert.deepEqual(await handle.result(), { orderId: 'order-7', receipt: 'receipt-order-7' });
+});
+```
+
+- `mockActivity()` replaces an activity. Pass real implementations in `activities`.
+  Retries and timeouts follow the activity's options, and `{ takesSeconds: 40 }`
+  lets a mock take 40 seconds on the environment's clock.
+- Child workflows listed in `workflows` run too. `mockChildWorkflow()` and
+  `mockServiceOperation()` replace them with a function.
+- The handle sends signals, queries, updates and cancellations. `env.sleep(3600)`
+  moves the clock on by an hour.
+- Code that isn't deterministic fails the test, and so does a run that waits for
+  something nobody sends.
+
+The environment has no worker sessions, message streams, workflow streams or staged
+patches, and doesn't apply heartbeat timeouts. Test those against a
+[development Server](/docs/testing/#test-against-a-development-server).
+
 ## Replay tests {#replay}
 
 `replay(definition, history)` from `@durable-workflow/sdk/testing` runs a
@@ -1306,7 +1485,8 @@ The history is one of these:
 - The events from `await client.handle('order-7').history()`. They hold the input
   of a run that a client started. For a child workflow, a scheduled run or a run
   after continue-as-new, pass it as the option `input`, for example
-  `{ input: ['order-7', 1999] }`.
+  `{ input: ['order-7', 1999] }`. If the workflow reads `ctx.now()` before its
+  first result, also pass `startedAt` from the run's description.
 
 If you encrypt payloads, pass your decoder as `decodePayload`. With the worker
 option `longs: 'bigint'`, pass
@@ -1319,18 +1499,13 @@ from the [export route](/docs/testing/#replay-before-deployment).
 
 ## What the SDK does not provide {#not-provided}
 
-- A replay-safe workflow clock. Pass times in, or record them with
-  `ctx.sideEffect()`.
 - Update handlers that await durable calls, and combinator member branches
   that make more than one durable call; see [Updates](#updates) and
   [Parallel groups and selection](#parallel-groups).
-- [Workflow streams](./workflow-streams.md),
-  [service operations](./service-operations.md) and schedule audit history.
 - Client-level redrive and repair calls by workflow ID; redrive and repair
   through a [handle](#redrive-and-repair) instead.
 - A [version-usage](../features/versioning.md#check-version-usage) client
-  method, activity failure cause chains and an in-process test runner with
-  activity fakes.
+  method.
 
 [What each SDK supports](/docs/capabilities/) compares each SDK's support.
 

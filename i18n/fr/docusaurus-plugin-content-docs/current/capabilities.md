@@ -53,9 +53,9 @@ Ces fonctionnalités sont arrivées plus tard ou doivent être activées :
 
 | | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| [Flux de workflow](./polyglot/workflow-streams.md) | Oui | Oui | Oui | Oui | Non |
-| Exécuter un workflow [dans un test sans Server](./testing.md) | Oui | Oui | Oui | Oui | Non |
-| Lire l’heure dans un workflow | Oui | Oui | Oui | Oui | Non |
+| [Flux de workflow](./polyglot/workflow-streams.md) | Oui | Oui | Oui | Oui | Oui |
+| Exécuter un workflow [dans un test sans Server](./testing.md) | Oui | Oui | Oui | Oui | Oui |
+| Lire l’heure dans un workflow | Oui | Oui | Oui | Oui | Oui |
 | Enregistrer des [attributs de recherche](./features/search-attributes.md) | Avec `dw` | Oui | Oui | Avec `dw` | Avec `dw` |
 
 Si une fonctionnalité demande une version récente, sa page indique laquelle. Un

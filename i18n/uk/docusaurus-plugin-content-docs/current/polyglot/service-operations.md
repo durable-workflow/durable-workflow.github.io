@@ -19,6 +19,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 | PHP SDK | `WorkflowContext::serviceOperation()` | Параметр масиву `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Ключовий аргумент `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` на `NexusServiceOptions::new()` ([посібник Rust SDK](./rust.md#service-operations)) |
+| TypeScript SDK | Від 0.6.0: `ctx.serviceOperation(...)` ([посібник TypeScript SDK](./typescript.md#service-operations)) | Параметр `namespace: 'billing'` |
 
 :::note Invocable carriers
 Server виконує сервісні виклики, написані в коді workflow, починаючи з релізу 3.64.0. Починаючи з релізу 3.68.0, він також виконує операції, прив’язані до invocable carrier (`invocable_http`): надсилає виклик carrier, якого оператор указав у файлі, названому в `DW_INVOCABLE_CARRIERS_PATH`, а результат carrier завершує виклик успішно або збоєм. Вхідні дані workflow ніколи не задають endpoint. Прив’язка називає налаштований carrier, і цей carrier має містити цільовий namespace виклику. Виклик, прив’язка якого не називає жодного налаштованого carrier, зокрема будь-який виклик carrier у попередньому релізі, одразу завершується збоєм з `invocable_carrier_unavailable`, який workflow може перехопити. Файл carrier, його правила безпеки вихідних з’єднань і обмеження описано в розділі [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) довідника Server.
@@ -67,7 +68,7 @@ curl --fail-with-body -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/service-endpoint
 
 PHP SDK за замовчуванням використовує `mode_override=sync` і `wait_for=completed`. Python використовує `mode='sync'` і `wait_for='completed'`. Обидва призупиняють виконання до довговічного кінцевого результату сервісу та відтворюють записаний результат або типізовану помилку в початковому місці виклику. Стан pending або started не є успішним бізнес-результатом.
 
-Щоб чекати лише прийняття, PHP використовує `wait_for='accepted'` або `mode_override='async'`; Python підтримує `wait_for='accepted'`, `mode='async'` і helper `start_nexus_operation()`. Зберігайте повернений id виклику для перевірки. Пізніше завершення не замінює початкове записане прийняття викликача. Якщо рішення workflow потребують результату цілі, вибирайте очікування завершення.
+Щоб чекати лише прийняття, PHP використовує `wait_for='accepted'` або `mode_override='async'`; Python підтримує `wait_for='accepted'`, `mode='async'` і helper `start_nexus_operation()`. TypeScript має `ctx.startServiceOperation()`. Зберігайте повернений id виклику для перевірки. Пізніше завершення не замінює початкове записане прийняття викликача. Якщо рішення workflow потребують результату цілі, вибирайте очікування завершення.
 
 Обмежуйте виконання сервісу через `deadline_policy` каталогу, як вище. Політика приймає рівно одне поле: додатне ціле `timeout_seconds` або RFC3339 `deadline_at` із часовим зміщенням. Runtime записує один `call_deadline_at` від початкового прийняття. Replay, повторні спроби й пізніші зміни каталогу не можуть його скинути. Політика null не створює нового deadline сервісу.
 
@@ -75,7 +76,7 @@ PHP SDK за замовчуванням використовує `mode_override=
 
 ## Помилки, повторні спроби та ідемпотентність {#failures-retries-and-idempotency}
 
-PHP передає кінцеві результати помилок сервісу через `ServiceOperationFailed`; Python піднімає `NexusOperationFailed` у точці yield. Обробляючи помилку, зберігайте типізовані подробиці та id виклику. Очікувані бізнес-помилки може обробити код workflow; неочікувані можуть залишитися помилками workflow.
+PHP передає кінцеві результати помилок сервісу через `ServiceOperationFailed`; Python піднімає `NexusOperationFailed` у точці yield. TypeScript викидає `ServiceOperationFailure`. Обробляючи помилку, зберігайте типізовані подробиці та id виклику. Очікувані бізнес-помилки може обробити код workflow; неочікувані можуть залишитися помилками workflow.
 
 Runtime керує записаною політикою повторних спроб сервісу. Не додавайте другий цикл HTTP-повторів у код workflow. Для звичайних викликів PHP і Python створюють стабільні ключі. Якщо ключ задає застосунок, зберігайте ті самі ціль, запит і задуману операцію для повторів і replay. Новий ключ означає новий бізнес-запит, а не відновлення втраченої відповіді.
 

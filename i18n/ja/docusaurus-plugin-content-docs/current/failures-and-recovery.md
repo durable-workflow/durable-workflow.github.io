@@ -587,7 +587,7 @@ Rust SDK 4.10.1 以降も同じ上限を適用し、より低い転送上限が�
 | PHP | 3.53.0 以降 | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 以降 | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 以降 | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
-| TypeScript | 提供されません | 投げられたエラーの `cause` は Worker 内にとどまります | 提供されません |
+| TypeScript | 0.6.0 以降 | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
 
 ### 原因チェーンをロールアウトする {#cause-chain-rollout}
 
@@ -595,8 +595,7 @@ Rust SDK 4.10.1 以降も同じ上限を適用し、より低い転送上限が�
 `activity_failure_cause_chain_reader` ケイパビリティを登録します。次の順序でロールアウトしてください。
 
 1. キュー上のすべてのワークフロー Worker を上記の SDK リリースにアップグレードし、それぞれが読み取り側
-   として登録されるようにします。TypeScript の Worker は登録しないため、アクティビティが原因を送る
-   キューには置かないでください。
+   として登録されるようにします。
 2. `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` を設定し、Server を再起動します。
 3. 原因を連鎖させるアクティビティのコードをリリースします。
 

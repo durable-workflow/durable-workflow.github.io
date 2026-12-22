@@ -209,12 +209,29 @@ guia do SDK de Rust.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-O SDK de TypeScript não tem um executor no próprio processo com atividades
-falsas. Teste as implementações de atividades como funções comuns, use um
-Server de desenvolvimento para o comportamento do workflow e use
-[`replay()`](#service-sdk-replay) para históricos registrados. Consulte
-[Testes de replay](./polyglot/typescript.md#replay) no guia do SDK de
-TypeScript.
+```ts title="charge-order.test.ts"
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { WorkflowTestEnvironment } from '@durable-workflow/sdk/testing';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge');
+const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, orderId: string, amount: number) => ctx.activity(charge, orderId, amount));
+
+test('charges the order', async () => {
+  const env = new WorkflowTestEnvironment();
+  env.mockActivity(charge, (_ctx, orderId) => `receipt-${orderId}`);
+  const handle = await env.start(chargeOrder, { args: ['1042', 4200] });
+  assert.equal(await handle.result(), 'receipt-1042');
+});
+```
+
+`WorkflowTestEnvironment` executa um workflow e seus workflows filhos em um único
+processo e pula os atrasos de temporizadores e de retentativas. O handle envia
+sinais, consultas, atualizações e cancelamentos. Uma atividade sem implementação e
+sem versão falsa faz o teste falhar. Consulte
+[Teste workflows no próprio processo](./polyglot/typescript.md#in-process-tests)
+no guia do SDK de TypeScript.
 
 </TabItem>
 </Tabs>

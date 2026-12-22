@@ -52,9 +52,9 @@ Estes recursos chegaram depois ou precisam ser ativados:
 
 | | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| [Streams de workflow](./polyglot/workflow-streams.md) | Sim | Sim | Sim | Sim | Não |
-| Executar um workflow [em um teste sem Server](./testing.md) | Sim | Sim | Sim | Sim | Não |
-| Ler a hora em um workflow | Sim | Sim | Sim | Sim | Não |
+| [Streams de workflow](./polyglot/workflow-streams.md) | Sim | Sim | Sim | Sim | Sim |
+| Executar um workflow [em um teste sem Server](./testing.md) | Sim | Sim | Sim | Sim | Sim |
+| Ler a hora em um workflow | Sim | Sim | Sim | Sim | Sim |
 | Registrar [atributos de busca](./features/search-attributes.md) | Com `dw` | Sim | Sim | Com `dw` | Com `dw` |
 
 Se um recurso precisa de uma versão recente, a página dele informa qual. Um

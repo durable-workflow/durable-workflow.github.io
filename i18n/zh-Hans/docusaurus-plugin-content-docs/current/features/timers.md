@@ -185,12 +185,13 @@ Server 以整秒存储延迟。每个 SDK 在发送命令之前都会转换自�
 | PHP | `$context->replayNow()` 先返回运行的开始时间，然后返回每个已消费持久步骤的记录时间。 |
 | Python | `ctx.replay_now()` 的推进方式与 PHP 相同；`ctx.now()` 始终停留在运行的开始时间。 |
 | Rust | `ctx.replay_now()` 的推进方式与 PHP 相同。 |
-| TypeScript | 未提供。请把时间作为参数传入，或用 `ctx.sideEffect()` 记录一次。 |
+| TypeScript | `ctx.now()` 的推进方式与 PHP 相同。 |
 
 在两个持久步骤之间重复读取会返回相同的值，因此一个把工作流时间与截止时间进行比较的循环
 会终止。当 PHP、Python 和 Rust 的时钟无法确证某个时间时（例如紧接在一个副作用之后），
 它们会抛出错误，而不是进行猜测；参见
 [重放安全的工作流时间](../polyglot/rust.md#replay-safe-workflow-time)。
+TypeScript 的时钟在这种情况下会保留上一个值；参见[工作流时间](../polyglot/typescript.md#workflow-time)。
 
 不要用工作流时间对事件排序：多个事件可能带有相同的时间。请按
 [工作流输出流](../polyglot/workflow-streams.md)偏移量或工作流本地计数器对它们排序。

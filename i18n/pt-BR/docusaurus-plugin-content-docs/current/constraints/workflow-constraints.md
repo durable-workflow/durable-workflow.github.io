@@ -101,7 +101,7 @@ Rust](../polyglot/rust.md#rust-determinism-rules).
 
 | Em vez de | Use |
 | --- | --- |
-| `Date.now()`, `new Date()` | Não disponível: o SDK de TypeScript não tem um relógio seguro para replay. Passe o horário como entrada ou registre-o com `ctx.sideEffect()`. |
+| `Date.now()`, `new Date()` | `ctx.now()` |
 | `setTimeout` | `ctx.sleep()`, `ctx.condition()` |
 | `Math.random()`, `crypto.randomUUID()` | `ctx.sideEffect()` |
 | `Promise.all()`, `Promise.race()` sobre chamadas duráveis | `ctx.all()`, `ctx.race()`, `ctx.any()`, `ctx.allSettled()` |
