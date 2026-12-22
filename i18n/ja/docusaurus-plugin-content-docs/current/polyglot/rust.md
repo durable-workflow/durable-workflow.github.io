@@ -17,19 +17,48 @@ keywords:
 
 # Rust SDK {#rust-sdk}
 
+Durable Workflow を初めて使う場合は、先に[クイックスタート](/docs/quickstart/#choose-one-language)を済ませてください。Server を起動し、完全な Rust プログラムを数分で実行できます。続きの [2 つ目のワークフロー](/docs/second-workflow/)では、リトライ、シグナル、Worker の再起動、コードの変更を扱います。
+
+このガイドでは SDK の公開機能を説明します。個々の型とメソッドは、生成された API リファレンスで確認してください。
+
 Laravel for Rust のワークフローから移行しますか？[Laravel ワークフローからの移行 (Rust)](./rust-coming-from-laravel-workflows.md)を参照してください。
 
-Rust SDK 5 から更新する場合は、[Rust SDK 5 から 6 への移行](./rust-migrate-5-to-6.md)を参照してください。Rust SDK 4 からの場合は、まず [Rust SDK 4 から 5 への移行](./rust-migrate-4-to-5.md)を参照してください。
+以前のメジャーバージョンから更新する場合は、[Rust SDK 5 から 6 への移行](./rust-migrate-5-to-6.md)と [Rust SDK 4 から 5 への移行](./rust-migrate-4-to-5.md)を参照してください。
+
+ファーストパーティの Rust SDK は、プロトコル互換のクライアントにとどまらず、ワークフローそのものを記述するための SDK です。決定的なワークフロー、アクティビティ、長時間動く Worker サービスを、PHP や Python と同じ永続実行モデルの上で Rust で記述できます。非同期のコントロールプレーンクライアントは、実行の開始、シグナル、クエリ、更新、キャンセル、強制終了、完了待ちを行います。Worker ランタイムは、ワークフロー履歴をリプレイし、ワークフロー、アクティビティ、更新のハンドラーを実行し、Worker とアクティビティのハートビートを報告し、言語に依存しないペイロードをセルフホスト Server とやり取りします。
 
 [Rust ドキュメントのトップページ](https://rust.durable-workflow.com/)は SDK インデックスと一般的な入口を提供します。crate のモジュール、構造体、トレイト、メソッドは生成された [Rust SDK API リファレンス](https://rust.durable-workflow.com/durable_workflow/)へ進んでください。
 
-Rust SDK 4.12.0 は、Server のルートを呼び出し、正確なレスポンスバイト、
-ヘッダー、ステータスコードを調べるツール向けに
-[`RawRequest`](https://rust.durable-workflow.com/durable_workflow/struct.RawRequest.html)も提供します。
-raw リクエストは一度だけ試行します。アプリケーションコードには型付きの
-クライアントメソッドを使ってください。
+Server のルートを呼び出し、正確なレスポンスバイト、ヘッダー、ステータスコードを調べるツール向けに、[`RawRequest`](https://rust.durable-workflow.com/durable_workflow/struct.RawRequest.html) もあります。raw リクエストは一度だけ試行します。アプリケーションコードには型付きのクライアントメソッドを使ってください。
 
 安定版 Rust SDK は、永続タイマー、子ワークフロー、アクティビティの再試行とタイムアウト、ローカルアクティビティ、Worker セッション、スティッキー実行、シグナル、リプレイされるクエリハンドラー、キャンセルと終了、Server が強制するワークフロー期限、型付き副作用、バージョンマーカー、更新、サービス操作、スケジュール（6.8.0 から）、名前空間の管理（6.9.0 から）、型付きの終了・リプレイ失敗に対応します。全 SDK が同じ機能範囲を持つと想定せず、[機能インデックス](/docs/capabilities/)を使ってください。
+
+## パッケージとソース {#package-and-source}
+
+- [crates.io の crate](https://crates.io/crates/durable-workflow)
+- [ソースリポジトリ](https://github.com/durable-workflow/sdk-rust)
+
+Cargo プロジェクトで次を実行します。
+
+<!-- docs-example id="rust.sdk.install" -->
+```bash
+%%artifact.rustCargoAddCommand%%
+```
+
+または `Cargo.toml` に書きます。
+
+```toml
+[dependencies]
+%%artifact.rustCargoRequirement%%
+```
+
+crate は Rust 1.89 以降が必要です。パッケージメタデータは、その SDK リリースの認定に使った Server バージョン、Worker プロトコルの既定値と最小値、コントロールプレーン 2 を記録します。より新しい Server との互換性は別に検証します。デプロイ時は `GET /api/cluster/info` が広告するプロトコルマニフェストと機能を使ってください。
+
+コア SDK は環境変数を読み取りません。Server URL、認証情報、名前空間は `Client::builder` に渡してください。環境から読み取るアプリケーションは、[すべての SDK で共通の名前](./sdk-environment.md)を使ってください。[`durable-workflow-laravel` 連携機能](./rust-coming-from-laravel-workflows.md)は、リリース 0.7.0 からこれらの名前を読み取ります。
+
+Server はメジャー `1` 内で Worker プロトコルヘッダーをネゴシエーションします。`1.N` を広告する Server は、`M <= N` の場合だけ Worker ヘッダー `1.M` を受け入れます。SDK の既定は `X-Durable-Workflow-Protocol-Version: 1.20` で、`1.20` 以降を広告する Server が必要です。古い互換 Server には、クライアントビルダーの `worker_protocol_version` 設定で `WorkerProtocolVersion::V119` を選びます。オプトインの協調キャンセルプロファイルは `1.20` が必要で、明示的な `1.19` 選択を拒否します。
+
+ネゴシエーションは安全側に失敗します。ヘッダーの欠落・不正、異なるメジャー、Server が広告するマイナーより新しい Worker マイナーは拒否します。SDK と Server のリリースバージョンは独立に管理します。互換性はランタイムのプロトコルマニフェストで決まります。
 
 ## Sample App を試す {#try-the-sample-app}
 
@@ -42,70 +71,17 @@ scripts/dev rust-axum
 
 このコマンドはローカルの Server と Waterline を起動し、続いてアプリとその Worker を起動します。アプリの README に最初に読むべきファイルが載っており、`scripts/dev test rust-axum` は共通の注文承認シナリオをアプリに対して実行します。`rust-laravel` の場合は `scripts/dev rust-laravel` を実行します。
 
-SDK に絞った例については、crate の既存の[型付き入出力例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)、[再試行・タイムアウト・ハートビート・終了失敗のアクティビティポリシー例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs)、[ローカルアクティビティ例](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs)へ進んでください。Sample App を使わない利用者には、以下のパッケージ、リポジトリ例、生成 API リファレンスが直接の経路です。
-
-## パッケージとソース {#package-and-source}
-
-- [crates.io の crate](https://crates.io/crates/durable-workflow)
-- [ソースリポジトリ](https://github.com/durable-workflow/sdk-rust)
-
-最後に合格した認定済みの組から Rust SDK をインストールします。正確な要件は Server クイックスタートと同じ機械可読の正本から生成されます。
-
-<!-- docs-example id="rust.sdk.install" -->
-```bash
-%%artifact.rustCargoAddCommand%%
-```
-
-または同じ認定済み要件を `Cargo.toml` に直接宣言します。
-
-```toml
-[dependencies]
-%%artifact.rustCargoRequirement%%
-```
-
-crate は Rust 1.89 以降が必要です。パッケージメタデータは、その SDK リリースの認定に使った Server バージョン、Worker プロトコルの既定値と最小値、コントロールプレーン 2 を記録します。より新しい Server との互換性は別に検証します。デプロイ時は `GET /api/cluster/info` が広告するプロトコルマニフェストと機能を使ってください。
-
-コア SDK は環境変数を読み取りません。Server URL、認証情報、名前空間は `Client::builder` に渡してください。環境から読み取るアプリケーションは、[すべての SDK で共通の名前](./sdk-environment.md)を使ってください。[`durable-workflow-laravel` 連携機能](./rust-coming-from-laravel-workflows.md)は、リリース 0.7.0 からこれらの名前を読み取ります。
-
-Server はメジャー `1` 内で Worker プロトコルヘッダーをネゴシエーションします。`1.N` を広告する Server は、`M <= N` の場合だけ Worker ヘッダー `1.M` を受け入れます。Rust SDK 3.5.0 の既定は `X-Durable-Workflow-Protocol-Version: 1.20` で、`1.20` 以降を広告する Server が必要です。古い互換 Server には、クライアントビルダーの `worker_protocol_version` 設定で `WorkerProtocolVersion::V119` を選びます。SDK 3.4.x の既定は `1.19` です。オプトインの協調キャンセルプロファイルは `1.20` が必要で、明示的な `1.19` 選択を拒否します。
-
-ネゴシエーションは安全側に失敗します。ヘッダーの欠落・不正、異なるメジャー、Server が広告するマイナーより新しい Worker マイナーは拒否します。SDK と Server のリリースバージョンは独立に管理します。互換性はランタイムのプロトコルマニフェストで決まります。
-
-## Rust SDK 4.13 へのアップグレード {#upgrade-to-4-13}
-
-- **静的トークン。** クライアントの構築時に、形式が正しくない共有、コントロール、ワーカーの静的トークンを、未使用やマスクされたオプションも含めて拒否するようになりました。診断はオプション名だけを示します。アップグレード前に設定済みのトークン値を確認してください。空のトークンの優先順位は変わりません。
-- **ローカルアクティビティのバックオフ。** バックオフリストの終わりを超えたリトライは、すぐにリトライせず最後の項目を繰り返します。Server がスケジュールするアクティビティと同じ動作です。
-- **実行のアクティビティ。** `Client::get_run_activities` は heartbeat の進捗を含む、型付きのアクティビティと試行のメタデータを返します。
-
-[4.13.0 の変更履歴](https://github.com/durable-workflow/sdk-rust/blob/4.13.0/CHANGELOG.md) を参照してください。
+SDK に絞った例については、crate の既存の[型付き入出力例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)、[再試行・タイムアウト・ハートビート・終了失敗のアクティビティポリシー例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs)、[ローカルアクティビティ例](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs)へ進んでください。
 
 ## 保持された更新結果を読み取る {#read-update-outcome}
 
 Rust SDK 4.15 では、受け付け済みの更新を ID で読み取り、再送信を避ける `Client::update_outcome` と `Client::update_outcome_receipt` が追加されました。これらには `capabilities.update_outcome_reads`（native Server 3.6.0 以降）が必要です。`update_outcome` は未完了の更新に対して `Error::UpdateStillPending` を返します。完了した null の結果は `Ok(Value::Null)` です。レシートは明示的な `update_status` を保持します。Rust のインターフェースは [Client API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.update_outcome) を参照してください。
 
-Rust SDK 4.16 は Server が明示する `limits.max_workflow_task_completion_bytes` 予算を完了計画に使います。このフィールドがない古い producer では、保守的な通常の上限を維持します。検証済み native 3.9.1 との組み合わせと payload 配置の制限は[完了計画](./server-config-reference.md#rust-completion-planning)を参照してください。
+Worker は、完了が Server の[サイズ上限](./server-config-reference.md#workflow-task-completion-size)に収まるようにコマンドを計画します。
 
-## 条件待機の期限と Worker のアップグレード {#condition-wait-deadlines}
+## 条件待機の期限 {#condition-wait-deadlines}
 
-Rust SDK 4.11.2 は、グループに含まれない `wait_condition` のタイムアウトを
-最初に待機を開いた時点から計算します。起床時に述語がまだ偽であれば、残り
-時間で待機を再度開くため、無関係なシグナルによって期限が延びることは
-ありません。PHP Server 2.11.8 との互換性のため、`parallel` や `select`
-グループ内の待機は、引き続きコードで指定したタイムアウトで再度開きます。
-
-4.11.1 以前の Worker は、再度開く際のタイムアウトが短くなった履歴を
-拒否します。ローリングデプロイやロールバックの際も、該当する実行は
-4.11.2 以降の Worker で処理してください。
-[4.11.2 タグの互換性に関する注記](https://github.com/durable-workflow/sdk-rust/blob/4.11.2/CHANGELOG.md#4112)を参照してください。
-
-Rust SDK 4.12.0 は、条件待機がまだ開いている間に記録された繰り返しの開始も
-リプレイします。PHP Server 2.x で一つのシグナルによって起床する `parallel` や
-`select` の条件グループも対象です。メンバーの間にタイマーがあっても、各メンバーは
-自分の再開始を消費します。次の開始より前にタイムアウトが記録された場合は、
-引き続きその論理的な待機を終了します。以前の Worker はこれらの履歴を拒否する
-場合があります。該当する実行は 4.12.0 以降で処理し、ロールバックの前に、
-戻す予定の古い Worker でリプレイをテストしてください。
-[4.12.0 タグの互換性に関する注記](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120)を参照してください。
+グループに含まれない `wait_condition` のタイムアウトは、最初に待機を開いた時点から数えます。起床時に述語がまだ偽であれば、残り時間で待機を再度開くため、無関係なシグナルによって期限が延びることはありません。`parallel` や `select` グループ内の待機は、引き続きコードで指定したタイムアウトで再度開きます。
 
 ## シグナルを到着順に読む {#next-signal}
 
@@ -160,7 +136,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 
 ## ワークフロー一覧と実行の全履歴 {#workflow-lists-and-history}
 
-この API には Rust SDK **4.6.0 以降**が必要です。上の独立したインストール構成は古い crate を選ぶ場合があるため、`Cargo.lock` を確認してください。[通常インストールしたパッケージの受け入れ検証](https://github.com/durable-workflow/sdk-rust/issues/122#issuecomment-6363352910)では、公開 Server 2.11.0 に対して一覧3ページ、履歴6ページ、128 KiB payload、エクスポート/replay、読み取り専用の例を確認しています。オフラインテストの補助 API は4.5.0、ここで扱う一覧/履歴メソッドとイテレーターは4.6.0が必要です。選択済み Server/SDK 構成は変えません。
+この API には Rust SDK **4.6.0 以降**が必要です。上の独立したインストール構成は古い crate を選ぶ場合があるため、`Cargo.lock` を確認してください。オフラインテストの補助 API は4.5.0、ここで扱う一覧/履歴メソッドとイテレーターは4.6.0が必要です。選択済み Server/SDK 構成は変えません。
 
 `Client::list_workflows(WorkflowListOptions)` と `Client::get_workflow_history(workflow_id, run_id, WorkflowHistoryOptions)` はそれぞれ**1ページ**を返します。不透明な `next_page_token` で手動継続するか、遅延イテレーターで全件を読みます。Server の検証、フィルター、namespace の範囲を維持し、新たなクエリフィールドや構文は追加しません。例えば、登録済み keyword 属性で未終了の実行を探します。
 
@@ -204,7 +180,7 @@ Ok(())
 
 履歴の反復は元の workflow/run を維持して利用可能なイベントを列挙し、continue-as-new を追跡せず、無期限の購読もしません。イベントのメタデータと payload の wire envelope を保持します。オフライン replay には履歴の一部ではなく、`Client::export_workflow_history` と `testing::WorkflowHistory::from_export` を使います。[オフライン replay](#rust-replay-export)を参照してください。
 
-公開 Server 2.11 は既定で一覧50件（最大200）、履歴100イベント（最大1,000）を1ページに返します。ページサイズは変更せず Server の検証に渡します。必要な結果が得られたら止め、適切なサイズとアプリのタイムアウトを選んでください。同時に実行が変わる場合、ページ分割はスナップショット分離を追加しません。[公開された読み取り専用の例](https://github.com/durable-workflow/sdk-rust/blob/4.6.0/examples/workflow_pagination.rs)、[Client API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html)、[ページ分割の型](https://rust.durable-workflow.com/durable_workflow/pagination/index.html)を参照してください。
+Server は既定で一覧50件（最大200）、履歴100イベント（最大1,000）を1ページに返します。ページサイズは変更せず Server の検証に渡します。必要な結果が得られたら止め、適切なサイズとアプリのタイムアウトを選んでください。同時に実行が変わる場合、ページ分割はスナップショット分離を追加しません。[公開された読み取り専用の例](https://github.com/durable-workflow/sdk-rust/blob/4.6.0/examples/workflow_pagination.rs)、[Client API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html)、[ページ分割の型](https://rust.durable-workflow.com/durable_workflow/pagination/index.html)を参照してください。
 
 ## 名前空間を管理する {#namespaces}
 
@@ -255,7 +231,7 @@ async fn provision(client: &Client) -> durable_workflow::Result<()> {
 
 ## メトリクスと Prometheus エクスポート {#rust-sdk-metrics}
 
-この API は Rust SDK **4.7.0 以降**が必要です。上の独立した構成が旧 crate を選ぶ場合があるため、`Cargo.lock` を確認してください。[通常インストールの受け入れ検証](https://github.com/durable-workflow/sdk-rust/pull/131#issuecomment-6364178456)では、HTTP4項目、公開 Server 2.11.0 と実際の worker による6メトリクス、公開エクスポート例を確認しています。この最低バージョンは選択済み構成を変えません。
+この API は Rust SDK **4.7.0 以降**が必要です。上の独立した構成が旧 crate を選ぶ場合があるため、`Cargo.lock` を確認してください。この最低バージョンは選択済み構成を変えません。
 
 既定の recorder は **no-op** です。`increment(name, count, tags)` と `record(name, seconds, tags)` を実装する `Arc<dyn metrics::MetricsRecorder>` を渡します。クライアント、クローン、新しく作る worker が継承します。`Worker::metrics_recorder` は worker の poll/task 観測を上書きし、要求の観測はクライアントの recorder を使います。コールバックは高速にし、exporter の失敗は内部で処理します。unwinding する recorder の panic は SDK 結果から分離しますが、ブロックする exporter やプロセス abort をこの hook で修復できません。
 
@@ -460,7 +436,7 @@ Rust SDK **4.8.0 以降**では、サービスモードのアクティビティ�
 | `max_attempts: null` を持つオブジェクト | `Unlimited` | `Some(false)` |
 | ポリシー省略、ルートの null、フィールド欠落、不正な上限 | `Unknown` | `None` |
 
-試行番号が不正なゼロの場合も、ヘルパーは `None` を返します。ランタイムのスケジュール既定値は受信メタデータの証明にはなりません。公開済み Server 2.11.0 の明示的なポリシーなしの対照実行では、スナップショットが省略されるため、`Bounded(1)` を推定せず `Unknown` を返します。`policy()` はポリシー省略と受信した JSON null を区別しますが、どちらも無制限とは扱いません。 [通常インストールでの受け入れ検証](https://github.com/durable-workflow/sdk-rust/issues/135#issuecomment-6366200791)には、この対照実行と以下の例が含まれます。
+試行番号が不正なゼロの場合も、ヘルパーは `None` を返します。ランタイムのスケジュール既定値は受信メタデータの証明にはなりません。ポリシーを受信していない場合、ヘルパーは `Bounded(1)` を推定せず `Unknown` を返します。`policy()` はポリシー省略と受信した JSON null を区別しますが、どちらも無制限とは扱いません。
 
 設定上の最終試行でフォールバックを選ぶ、またはアプリケーションのアラートを記録するには、既存の Worker にハンドラーを登録します。
 
@@ -614,7 +590,7 @@ Server はコールドリプレイのために終了結果を記録します。�
 
 セッションリソースは保持者プロセス内にあります。代替プロセスは再構築が必要で、中断された外部効果には冪等性と試行のフェンシングが必要です。コミット済みの結果はコールバックを再実行せずにリプレイします。正常終了は登録解除前に保持中セッションを閉じます。ローカルアクティビティはセッションルーティングを使えません。
 
-セッション対応は Rust SDK 3.2.0 からです。Server 2.5.1 以降を使ってください。[実行可能な例](https://github.com/durable-workflow/sdk-rust/blob/3.2.0/examples/worker_sessions.rs)は、2つの型付きアクティビティでプロセスローカルのキャッシュを再利用し、その世代を表示します。設定とライフサイクルメソッドは [WorkerSessionOptions](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html) と [WorkerSession](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSession.html) を参照してください。
+セッション対応は Rust SDK 3.2.0 からです。[実行可能な例](https://github.com/durable-workflow/sdk-rust/blob/3.2.0/examples/worker_sessions.rs)は、2つの型付きアクティビティでプロセスローカルのキャッシュを再利用し、その世代を表示します。設定とライフサイクルメソッドは [WorkerSessionOptions](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html) と [WorkerSession](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSession.html) を参照してください。
 
 ## 上限付きのスティッキー実行 {#bounded-sticky-execution}
 
@@ -625,6 +601,8 @@ Server はコールドリプレイのために終了結果を記録します。�
 対応は Rust SDK 3.4.0 と認定済み Server ベースラインからです。[設定リファレンス](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)、[実行可能な例](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)、[ポータブル Worker アフィニティガイド](./portable-worker-affinity.md)を参照してください。
 
 ## リリース済みリポジトリ例の準備 {#prepare-the-released-repository-example}
+
+リポジトリの [`hello_world` 例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)は、Rust Worker を登録し、ワークフローを開始してシグナルを送り、アクティビティを実行してハートビートを報告し、完了した結果を待ちます。この例ではアプリケーションのクライアントと Worker が一つのプロセスで動くため、以下の手順ではそのプロセスをセルフホスト Server に接続します。
 
 再現可能なソース演習には、認定済みの組に記録された正確な crate ソースを取得します。以下の値は機械可読の正本から生成されます。次の手順から直接移動できるよう、例のディレクトリは絶対パスです。
 
@@ -647,6 +625,8 @@ DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080 \
 DURABLE_WORKFLOW_AUTH_TOKEN=dev-token \
 cargo run --example hello_world
 ```
+
+この例は、ローカル Server のクイックスタートで用意される `default` 名前空間を使います。既定のタスクキュー `rust-workers` を変えるには、`DURABLE_WORKFLOW_TASK_QUEUE` を使います。
 
 ## Server が強制するワークフロータイムアウトで開始する {#start-with-server-enforced-workflow-timeouts}
 
@@ -843,7 +823,7 @@ SDK が時刻を証明できない場合は `Error::ReplayClockUnavailable` を�
 
 ## オフラインテストとリプレイ {#offline-testing-and-replay}
 
-これらの API には Rust SDK **4.5.0 以降**が必要です。`Cargo.lock` を確認してください。上記の別途選択したインストール構成では、API のない古い crate が選ばれる場合があります。[4.5.0 の通常インストール検証](https://github.com/durable-workflow/sdk-rust/issues/105#issuecomment-6362112580)では、Server 不要の 12 件の検証、このコンパイル済みの例、実際の Server 2.11.0 のエクスポート/リプレイを確認しています。新しい Server/SDK 構成を選択するものではありません。
+これらの API には Rust SDK **4.5.0 以降**が必要です。`Cargo.lock` を確認してください。上記の別途選択したインストール構成では、API のない古い crate が選ばれる場合があります。
 
 ### アクティビティとワークフローの単体テスト {#rust-activity-workflow-tests}
 
@@ -924,7 +904,7 @@ Ok(())
 
 ## エントリの互換性と復旧 {#entry-compatibility-and-recovery}
 
-**公開済みのサポートです。** Rust SDK 3.5.6 で以下のエントリ保護が導入され、Server 2.9.9 でルーティングと復旧がサポートされました。これらは機能の最小対応バージョンです。セキュリティ修正を含む最新の安定版をインストールしてください。
+**公開済みのサポートです。** Rust SDK 3.5.6 で以下のエントリ保護が導入されました。これが最小対応バージョンです。セキュリティ修正を含む最新の安定版をインストールしてください。
 
 `Worker::register_typed_workflow` と型付きの状態保持アダプターは、アプリケーションハンドラーや状態ファクトリーを呼ぶ前に記録済み入力をデシリアライズします。入力構造に互換性がない場合、`fail_workflow` を送らず、タスク失敗型 `WorkflowEntryArgumentsMismatch` と理由 `workflow_entry_arguments_mismatch` を報告します。ワークフロー入力に対する SDK 内のエラーは `Error::HandlerType` であり、記録済みの値ではなくワークフローと期待する Rust 型を示します。生のワークフローハンドラーに、新たな Rust シグネチャ検査が追加されるわけではありません。進入に成功したアプリケーションハンドラーが返すエラーは、その文面がエントリ診断に似ていても、通常のワークフロー失敗として扱われます。
 

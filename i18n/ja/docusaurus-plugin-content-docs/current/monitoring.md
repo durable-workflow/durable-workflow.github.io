@@ -9,22 +9,12 @@ keywords:
   - ワークフロー監視
   - 永続履歴
   - ランタイムテレメトリ
-  - Waterline の操作可否
-  - 診断専用の証拠
   - 修復状態
 ---
 
 # 監視 {#monitoring}
 
-[Waterline](#built-in-waterline) は、ワークフローの状態を確認するための運用 UI と API です。
-
-Waterline には三つの形態があります。
-
-- **Server に組み込み。** Server 3.52.1 以降では、`DW_WATERLINE_ENABLED=true` を設定すると Server 自身のポートから Waterline を提供します。[セルフホスト Server](./polyglot/server.md) で Waterline を使う方法はこれです。[Server への組み込み](#built-in-waterline)を参照してください。
-- **サービスイメージ** `durableworkflow/waterline` は、PHP SDK を通じてスタンドアロン Server が所有する状態を読みます。Server 3.52.1 で**非推奨**となり、セキュリティ修正は 2027-06-30 まで提供されます。[移行ガイド](./waterline-migration.md)に従って組み込み UI へ移行してください。
-- **Composer パッケージ**は既存の組み込み Laravel アプリケーション内で動作し、そのアプリケーションの永続状態をプロセス内で読みます。2.x パッケージは凍結されています。引き続きサポートされセキュリティ修正も提供されますが、新機能は追加されず、既存ユーザー向けの機能も削除されません。アプリケーションとその実行を Server へ移すには、[Laravel アプリをサービスモードへ移行する](./laravel-adoption.md)に従ってください。
-
-組み込みパッケージとサービスイメージは、同じ Waterline UI と `/waterline/api/...` の運用者ルート群を公開します。Server に組み込まれた UI は、代わりに Server 自身の API を読みます。どの形態もランタイムの状態を統合しません。各ビューは、そのランタイムと名前空間が所有する実行に限られます。セルフホスト Server の運用では、Waterline を有効にするかどうかにかかわらず、ネイティブの API、CLI、SDK の運用インターフェースを使えます。それらのネイティブルートには [Server API リファレンス](./polyglot/server-api-reference.md)を、パッケージのルートとレスポンス契約には [Waterline 運用者 API リファレンス](./waterline-operator-api.md)を使ってください。
+[Waterline](#built-in-waterline) は、ワークフローの状態を確認するための Server の Web ページです。Server に含まれており、`DW_WATERLINE_ENABLED=true` で有効にします。[CLI](./polyglot/cli.mdx) と [Server API](./polyglot/server-api-reference.md) では、Waterline を有効にしているかどうかにかかわらず、同じ情報を確認できます。
 
 Durable Workflow には二つの可観測性プレーンがあります。
 
@@ -86,7 +76,7 @@ trace、run、activity、attempt、request の ID は別々です。baggage は�
 | `timer_scheduled` | タイマーを待っています。 |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | シグナル、条件の変化、または子ワークフローを待っています。 |
 | `activity_running_without_task` | アクティビティが開いたタスクなしで実行中です。作業が二重に実行されないよう、修復は待機します。 |
-| `workflow_replay_blocked` | ワークフロータスクが記録済みの履歴をリプレイできません。たとえば互換性のないコード変更の後です。コードが直るまで実行は開いたままです。 |
+| `workflow_replay_blocked` | ワークフロータスクが記録済みの履歴をリプレイできません。たとえば互換性のないコード変更の後です。[コードを直して実行を修復](./features/versioning.md#blocked-run)してください。 |
 | `repair_needed` | 実行を続ける信頼できる手段がありません。たとえばリースの期限切れ、ディスパッチの失敗、タスクの欠落の後です。ワーカーが失敗を繰り返すサービスモードのワークフロータスクも含みます。 |
 | `closed` | 実行は終了しています。 |
 
@@ -100,7 +90,7 @@ trace、run、activity、attempt、request の ID は別々です。baggage は�
 
 ### メトリクスとヘルス {#stuck-run-metrics}
 
-組み込みのオペレーターメトリクス（Waterline の統計の `operator_metrics`）は、問題のある各状態の開いている実行を数えます。終了した実行は数えません。
+`dw system:operator-metrics` は、問題のある各状態の開いている実行を数えます。終了した実行は数えません。
 
 | フィールド | 意味 |
 | --- | --- |
@@ -109,10 +99,6 @@ trace、run、activity、attempt、request の ID は別々です。baggage は�
 | `operator_metrics.runs.repair_needed`, `operator_metrics.runs.oldest_repair_needed_at`, `operator_metrics.runs.max_repair_needed_age_ms` | `repair_needed` について同じもの。 |
 
 助言用のヘルスチェック `replay_blocked_runs`（カテゴリ `correctness`）は、リプレイ停止中の開いている実行がある間 `warning` を報告します。
-
-ネイティブ Server は 3.6.0 から `replay_blocked` と `replay_blocked_runs` チェックを報告します。
-
-Workflow 2.27 以降、`operator_metrics.namespace_scope_refusals` は、アプリの名前空間の許可リストが過去 15 分間に拒否した作業を名前空間とパスごとに数えます。`job` はスキップされたキュー済みジョブを数えます。`repair`、`timeout`、`schedule_tick` は、許可リスト外の名前空間に 2 分を超えて残った修復候補、期限切れ、実行予定のスケジュールを数えます。助言的なヘルスチェック `namespace_scope_refusals` は拒否が続く間は警告し、最後の拒否から 15 分後に解除されます。カウントは既定のキャッシュストアに保存されるため、ヘルスを返す Web プロセスがワーカーのカウントを参照できるよう、共有ストア（Redis、データベース、Memcached）を使用してください。
 
 ### Server のワークフロータスク失敗 {#server-workflow-task-failures}
 
@@ -127,7 +113,7 @@ Server は失敗したワークフロータスクを `GET /api/system/metrics` �
 ### 修復 {#repair}
 
 - `workflow_replay_blocked`: 記録済みの履歴をリプレイできるワークフローコードをデプロイし（[バージョニング](./features/versioning.md)を参照）、その後実行を修復します。
-- `repair_needed`: 実行を修復するか、修復パスに任せます（組み込みでは `workflow:v2:repair-pass`、Server では `dw system:repair-pass`）。Server は `POST /api/workflows/{workflowId}/runs/{runId}/repair` も受け付けます。
+- `repair_needed`: 実行を修復するか、修復パスに任せます（`dw system:repair-pass`）。Server は `POST /api/workflows/{workflowId}/runs/{runId}/repair` も受け付けます。
 
 修復の内容は[障害と復旧](./failures-and-recovery.md)を参照してください。
 
@@ -185,35 +171,14 @@ DW_WATERLINE_ENABLED=true
 
 ### 環境バナー {#waterline-environment-banner}
 
-Waterline の環境バナーで本番と非本番のタブを区別できます。Server に組み込まれた Waterline は `DW_WATERLINE_ENV_NAME` と `DW_WATERLINE_ENV_COLOR` を読み、色は `blue`、`green`、`orange`、`purple`、`red`、`yellow`、`neutral` のいずれかの名前で指定します。下記の十六進数値からこれらの名前への変換は[移行ガイド](./waterline-migration.md#environment-badge-colors)にあります。
-
-以下の変数は組み込み Laravel と独立したサービスイメージの両方で使えます。
+本番環境には専用の色を付けて、テスト環境と取り違えないようにします。
 
 ```dotenv
-WATERLINE_ENV_NAME=production
-WATERLINE_ENV_COLOR="#dc3545"
+DW_WATERLINE_ENV_NAME=production
+DW_WATERLINE_ENV_COLOR=red
 ```
 
-`WATERLINE_ENV_COLOR` は CSP に対応した固定パレットから色を選びます。
-
-| 受け付ける値 | バナーの色 |
-| --- | --- |
-| `#0d6efd` または `#2563eb` | 青 |
-| `#198754` または `#28a745` | 緑 |
-| `#6f42c1` または `#7746ec` | 紫 |
-| `#dc3545` | 赤 |
-| `#fd7e14` | オレンジ |
-| `#ffc107` | 黄 |
-
-それ以外の値は、`#ff0000` のような有効な十六進数色も含めてニュートラルな灰色になります。目的の色には表の値を使ってください。
-
-組み込み Laravel では `config/waterline.php` の解決済み `env_name` と `env_color` が優先されます。公開済みの設定は環境変数に基づく値を上書きできます。環境に基づく設定を変更したら、アプリケーションの通常のデプロイ手順で設定キャッシュを再構築してください。
-
-```bash
-php artisan config:cache
-```
-
-バナーが `.env` と異なる場合は Waterline の解決済み設定を確認します。再構築までキャッシュ値が適用されます。独立サービスモードでは Waterline のデプロイ環境を更新し、コンテナーを再作成または再デプロイして新しい値を読み込ませます。これらは Waterline の表示設定なので、前述の Waterline サービスに適用してください。
+色は `blue`、`green`、`orange`、`purple`、`red`、`yellow`、`neutral` のいずれかです。
 
 ## Waterline からのコントロールプレーン操作 {#control-plane-actions-from-waterline}
 
@@ -221,11 +186,11 @@ php artisan config:cache
 
 Server に組み込まれた Waterline は、サインイン中のセッションで各コマンドを Server に送ります。どのコマンドを表示するかはセッションのロールで決まり、Server はすべてのリクエストを検査します。
 
-サービスイメージでは、Waterline は PHP SDK を通じてサポートするコマンドを転送します。変更には `WATERLINE_ACCESS_MODE=operator` と、コマンド権限を持つ Server 認証情報の両方が必要です。Waterline がなくても Server API・CLI を直接使用できます。
+各ページと各操作に対応するルートは、[Waterline と Server API](./waterline-operator-api.md)にまとめてあります。
 
 ## 関連ガイド {#related-guides}
 
-- [Server の組み込み Waterline への移行](./waterline-migration.md)は、非推奨のサービスイメージからの置き換えを説明します。
+- [Server の組み込み Waterline への移行](./waterline-migration.md)は、以前の Waterline イメージをまだ使っている方向けのガイドです。
 - [実行保証と冪等性](./constraints/execution-guarantees.md)は、運用証拠を形作るリプレイ、リトライ、リース期限切れ、永続結果の契約を説明します。
 - [失敗と復旧](./failures-and-recovery.md)は、ダッシュボードの事実の背後にある、リトライ枯渇、リトライ不可の失敗、タイムアウト、修復の動作を説明します。
 - [AI 支援による開発](./ai-assisted-development.md)は、状態診断時にエージェントが使うべき Server、Waterline、CLI、LLM 可読契約を示します。

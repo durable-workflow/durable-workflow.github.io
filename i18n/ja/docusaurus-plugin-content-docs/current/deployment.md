@@ -6,8 +6,6 @@ description: サポートする Durable Workflow のセルフホスト経路と�
 
 # セルフホストのデプロイ {#self-hosting-deployments}
 
-新しい実行の開始先を移す間も、既存の実行は移行元で続けてください。
-
 Durable Workflow は複数のセルフホスト構成に対応します。運用環境に合う最小の経路を選び、イメージ、DB、認証、準備状態、アップグレードの契約を明示してください。
 
 このガイドはスタンドアロン Server の配布形態を扱います。組み込み Laravel ライブラリで動作するアプリケーションを Server へ移すには、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。

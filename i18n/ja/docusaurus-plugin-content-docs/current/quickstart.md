@@ -594,7 +594,7 @@ node main.ts
 
 ## 4. 片付ける {#clean-up}
 
-次のコマンドで、Server と保存されたデータをすべて削除します。
+このまま [2 つ目のワークフロー](/docs/second-workflow/)へ進む場合は、そこで使うので Server を残しておいてください。進まない場合は、次のコマンドで Server と保存されたデータをすべて削除します。
 
 ```bash
 docker rm -f durable-workflow-server

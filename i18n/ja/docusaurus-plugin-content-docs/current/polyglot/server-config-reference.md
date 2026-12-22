@@ -137,7 +137,7 @@ Sticky 実行には Server イメージ専用の環境変数はありません�
 | `DW_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` | `30` | Server がクライアントに通知するアップロード・取得リクエストのタイムアウト予算（秒）。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` |
 | `DW_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` | `3600` | アップロードされた外部ペイロードを、取得先未確定のまま不透明な参照が期限切れになるまで保持できる秒数。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` |
 | `DW_MAX_MEMO_BYTES` | `262144` | スケジュールのメモのシリアライズ済みバイト数の上限。ワークフロー実行のメモは `DW_V2_LIMIT_MEMO_SIZE_BYTES` で制限します。 | `WORKFLOW_MAX_MEMO_BYTES` |
-| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | 一つのワークフローの検索属性数の上限。 | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
+| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | 一つの名前空間に登録できるカスタム検索属性の最大数。 | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
 | `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | `128` | 検索属性キー一つのバイト長の上限。 | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` |
 | `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` | `2048` | 検索属性の文字列値一つのバイト数の上限。 | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` |
 | `DW_MAX_PENDING_ACTIVITIES` | `2000` | クラスターのディスカバリーで `limits.max_pending_activities` として通知される値。Server が実際に適用する上限は `DW_V2_LIMIT_PENDING_ACTIVITIES` です。 | `WORKFLOW_MAX_PENDING_ACTIVITIES` |
@@ -189,7 +189,7 @@ Native 3.9.2 は Signal と Update のコマンドキーに対し、受理処理
 
 ### native ワーカーコマンドの名前と ID {#native-worker-command-name-limits}
 
-表は保存先の文字数上限を示します。下記の runtime のバイト数チェックも適用されます。workflow ID の行は開始 API の別の上限です。子呼び出しのフィールドには、ほかのコマンドより厳しい上限があります。
+表は文字数の上限を示します。workflow ID の行は開始 API の別の上限です。子呼び出しのフィールドには、ほかのコマンドより厳しい上限があります。
 
 | フィールド | 最大文字数 | 対象 |
 |---|---|---|
@@ -202,9 +202,9 @@ Native 3.9.2 は Signal と Update のコマンドキーに対し、受理処理
 | `workflow_type` | 255 | `continue_as_new` |
 | `workflow_type` / `queue` | 191 | `start_child_workflow` |
 
-native 3.8.0 と 3.9.1 にも、UTF-8 バイト数のチェックが残ります。`activity_type`、`open_signal_wait.signal_name`、明示的な `schedule_activity.queue`、`continue_as_new.workflow_type` / `queue` には、パーサーの 255 バイト上限があります（`422 invalid_request`）。子の `workflow_type` と `queue` には追加の 191 バイトチェックがあり、`422 unsupported_child_options` を返す場合があります。たとえば `é` を 128 個並べた Activity 型は 256 バイトとなり、128 文字しかなくても拒否されます。新しい文字数チェックは、これらのバイト数チェックを削除しません。
+文字数が上限を超える名前には、何も書き込む前に、`commands.0.activity_type` などのフィールドを示す `422 validation_failed` を返します。
 
-長すぎる名前には、何も書き込む前に、`commands.0.activity_type` などのフィールドを示す `422 validation_failed` を返します。上記の HTTP 操作名の 256 バイト上限は別の制限です。
+`é` のような文字は 1 文字で 2 バイト以上になり、バイト数にも上限があります。`activity_type`、`open_signal_wait.signal_name`、`schedule_activity.queue`、`continue_as_new` の `workflow_type` と `queue` は 255 バイト（`422 invalid_request`）、子ワークフローの `workflow_type` と `queue` は 191 バイト（`422 unsupported_child_options`）です。
 
 ### ワークフロータスク完了サイズ {#workflow-task-completion-size}
 

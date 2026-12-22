@@ -221,8 +221,6 @@ replay after the condition has been satisfied.
 
 ## Workflow lists and complete run history {#workflow-lists-and-history}
 
-These APIs require Rust SDK **4.6.0 or later**; check `Cargo.lock` because the separate installation tuple above may select an older crate. Offline testing helpers require 4.5.0; these listing/history methods and iterators require 4.6.0. This does not change the selected Server/SDK tuple.
-
 `Client::list_workflows(WorkflowListOptions)` and `Client::get_workflow_history(workflow_id, run_id, WorkflowHistoryOptions)` each return **one page**. Resume manually with its opaque `next_page_token`, or use lazy iterators for complete reads. The methods preserve Server validation, filters and namespace scope; they add no query fields or grammar. For example, find an open run using a registered keyword search attribute:
 
 ```rust
@@ -315,8 +313,6 @@ the common refusals. The methods don't retry. See
 [Namespace contract](./namespace-auth-workers.md#namespace-contract).
 
 ## Metrics and Prometheus export {#rust-sdk-metrics}
-
-These APIs require Rust SDK **4.7.0 or later**. Check `Cargo.lock`: the separate installation tuple above may select an older crate. This feature minimum does not promote the selected tuple.
 
 The default recorder is a **no-op**. Supply an `Arc<dyn metrics::MetricsRecorder>` implementing `increment(name, count, tags)` and `record(name, seconds, tags)`. The client, its clones and newly constructed workers inherit that recorder. `Worker::metrics_recorder` overrides worker poll/task observations; client request observations keep the client recorder. Callbacks must be fast and handle exporter failures locally. Unwinding recorder panics are isolated from SDK results; blocking exporters or process aborts cannot be repaired by this hook.
 
@@ -517,8 +513,6 @@ there. See the
 for the full interceptor contract.
 
 ## Worker task concurrency {#worker-task-concurrency}
-
-The bounded worker lanes below require Rust SDK **4.3.1 or newer**. Check the crate in `Cargo.lock` before using them: the installation pin above belongs to a separate qualified artifact tuple and may select an older SDK. The [published-package acceptance](https://github.com/durable-workflow/sdk-rust/issues/107#issuecomment-6360719863) verifies three configured slots, a fourth callback admitted after a slot is released, and seven completed workflows including a handled activity failure. This guide does not change the Server protocol requirements above.
 
 `Worker::max_concurrent_workflow_tasks(...)` and `Worker::max_concurrent_activity_tasks(...)` each default to **10**. `run()` and `run_until()` use independent bounded workflow and remote-activity lanes. Set a limit to **1** for serial execution within that task family. For example, configure an existing client before registering your application handlers:
 
@@ -781,10 +775,8 @@ reports an activity heartbeat, and waits for the completed result. Because that
 example runs the application client and worker in one process, the path
 below connects it to a self-hosted Server.
 
-For a reproducible source exercise, obtain the exact crate source recorded by
-the qualified tuple. The value below is generated from that machine-readable
-authority. The example directory is absolute so the next step can enter
-it directly:
+Get the source of the crate version that this page installs. The next step uses
+the example directory:
 
 <!-- docs-example id="rust.sdk.repository-source" -->
 ```bash
@@ -1067,8 +1059,6 @@ A replay must produce the same durable commands in the same order for the record
 Activities still need idempotent external effects; determinism does not make a repeated payment or file write safe. See [idempotency versus determinism](../constraints/idempotent-vs-deterministic.md).
 
 ## Offline tests and replay {#offline-testing-and-replay}
-
-These APIs require Rust SDK **4.5.0 or newer**. Check `Cargo.lock`: the separate installation tuple above may select an older crate without them.
 
 ### Activity and workflow unit tests {#rust-activity-workflow-tests}
 

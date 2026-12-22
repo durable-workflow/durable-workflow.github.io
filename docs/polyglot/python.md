@@ -2473,8 +2473,7 @@ durable value shape is a workflow compatibility change.
 
 ## Running Against a Shared Server
 
-The [Quickstart](#quickstart) above shows how to bring up a local server with
-the published Docker image. In a team environment you usually point the Python
+The [Quickstart](/docs/quickstart/) starts a local Server. In a team environment you usually point the Python
 worker at an existing server (staging, production, or a shared dev instance):
 
 ```python
