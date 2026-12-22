@@ -283,6 +283,14 @@ embedded-команди, а workflow Server — команди площини к
 
 ## Етап E: імпорт допустимих runs embedded v2 {#phase-e-import-eligible-embedded-v2-runs}
 
+:::warning Імпортуйте лише завершені runs
+
+У Server 3.73.0 і раніших версіях імпортуйте лише завершені runs. Відкритим runs дайте завершитися в початковому застосунку.
+
+Import і його dry run приймають також відкриті runs, але багато з них Server не може продовжити. Import — це HTTP-запит `POST /api/workflows/import/embedded-v2`, а не команда Artisan.
+
+:::
+
 Використовуйте export історії як формат імпорту.
 Embedded runtime залишається джерелом істини для набору.
 Server перевіряє його, записує durable-рядки в одній транзакції
@@ -291,7 +299,7 @@ Server перевіряє його, записує durable-рядки в одн�
 Допустимість:
 
 - Schema набору має бути `durable-workflow.v2.history-export`
-  із `schema_version: 1`.
+  із `schema_version: 2`.
 - Початковий run має належати embedded v2, а export має містити
   `workflow.source_runtime: "embedded"`. Історія v1 не входить до області.
 - Нетермінальний run має бути поточним embedded run.
@@ -342,48 +350,24 @@ php artisan workflow:v2:history-export order-123 \
 Виконайте dry run import на Server:
 
 ```bash
-php artisan workflow:v2:history-import storage/workflow-history/order-123.json \
-  --namespace=production \
-  --dry-run \
-  --json
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover-2026-05-05" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "X-Namespace: production" \
+  -H "X-Durable-Workflow-Control-Plane-Version: 2" \
+  -H "Content-Type: application/json" \
+  --data-binary @storage/workflow-history/order-123.json
 ```
 
 Імпортуйте набір:
 
 ```bash
-php artisan workflow:v2:history-import storage/workflow-history/order-123.json \
-  --namespace=production \
-  --import-id=orders-cutover-2026-05-05
-```
-
-Або викличте HTTP endpoint оператора:
-
-```bash
-curl -X POST "$SERVER/api/workflows/import/embedded-v2" \
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover-2026-05-05" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "X-Namespace: production" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2" \
   -H "Content-Type: application/json" \
-  --data-binary @order-123-import-request.json
+  --data-binary @storage/workflow-history/order-123.json
 ```
-
-де `order-123-import-request.json` містить:
-
-```json
-{
-  "import_id": "orders-cutover-2026-05-05",
-  "bundle": {
-    "schema": "durable-workflow.v2.history-export",
-    "schema_version": 1,
-    "workflow": {
-      "source_runtime": "embedded"
-    }
-  }
-}
-```
-
-Об'єкт `bundle` вище скорочено. Передавайте повний JSON-документ
-`workflow:v2:history-export`.
 
 Для керованих Server runs, які потрібно лише зберегти або перевірити:
 
@@ -433,7 +417,7 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 - [ ] Старі embedded-ініціатори призупинені чи переведені, щоб однакові бізнес-ключі
   не починалися в обох runtimes.
 - [ ] Вибрані для import runs embedded v2 експортовані зі спокійного embedded runtime
-  та проходять `workflow:v2:history-import --dry-run`.
+  та проходять `POST /api/workflows/import/embedded-v2?dry_run=true`.
 - [ ] Імпортовані runs показують `engine_source: embedded_v2_import`
   та очікуваний `import_id` у деталях і списках Server.
 - [ ] Закриті старі runs, яким потрібне лише зберігання, експортовані до durable-сховища.

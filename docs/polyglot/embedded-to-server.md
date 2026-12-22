@@ -281,6 +281,14 @@ commands.
 
 ## Phase E: Import Eligible Embedded v2 Runs
 
+:::warning Import only completed runs
+
+On Server 3.73.0 and earlier, import only completed runs. Let open runs finish on the source application.
+
+The import and its dry run also accept open runs, but the Server can't continue many of them. The import is an HTTP request, `POST /api/workflows/import/embedded-v2`, not an Artisan command.
+
+:::
+
 Use history export as the import format. The embedded runtime remains the source
 of truth for the bundle; the server verifies it, writes durable rows inside one
 transaction, and rebuilds server projections from those rows.
@@ -288,7 +296,7 @@ transaction, and rebuilds server projections from those rows.
 Eligibility:
 
 - The bundle schema must be `durable-workflow.v2.history-export` with
-  `schema_version: 1`.
+  `schema_version: 2`.
 - The source run must be embedded v2 and the export must carry
   `workflow.source_runtime: "embedded"`. v1 history remains out of scope.
 - A non-terminal run must be the current embedded run.
@@ -339,48 +347,24 @@ php artisan workflow:v2:history-export order-123 \
 Dry-run the import on the server:
 
 ```bash
-php artisan workflow:v2:history-import storage/workflow-history/order-123.json \
-  --namespace=production \
-  --dry-run \
-  --json
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover-2026-05-05" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "X-Namespace: production" \
+  -H "X-Durable-Workflow-Control-Plane-Version: 2" \
+  -H "Content-Type: application/json" \
+  --data-binary @storage/workflow-history/order-123.json
 ```
 
 Import the bundle:
 
 ```bash
-php artisan workflow:v2:history-import storage/workflow-history/order-123.json \
-  --namespace=production \
-  --import-id=orders-cutover-2026-05-05
-```
-
-Or call the HTTP operator endpoint:
-
-```bash
-curl -X POST "$SERVER/api/workflows/import/embedded-v2" \
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover-2026-05-05" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "X-Namespace: production" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2" \
   -H "Content-Type: application/json" \
-  --data-binary @order-123-import-request.json
+  --data-binary @storage/workflow-history/order-123.json
 ```
-
-where `order-123-import-request.json` is:
-
-```json
-{
-  "import_id": "orders-cutover-2026-05-05",
-  "bundle": {
-    "schema": "durable-workflow.v2.history-export",
-    "schema_version": 1,
-    "workflow": {
-      "source_runtime": "embedded"
-    }
-  }
-}
-```
-
-The `bundle` object above is abbreviated; pass the complete
-`workflow:v2:history-export` JSON document.
 
 For server-managed runs that you only need to preserve or audit:
 
@@ -431,7 +415,7 @@ HTTP implementations, use [the worker protocol reference](/docs/polyglot/worker-
 - [ ] Old embedded starters are paused or moved so duplicate business keys do
   not start in both runtimes.
 - [ ] Embedded v2 runs selected for import are exported from a quiesced embedded
-  runtime and pass `workflow:v2:history-import --dry-run`.
+  runtime and pass `POST /api/workflows/import/embedded-v2?dry_run=true`.
 - [ ] Imported runs show `engine_source: embedded_v2_import` and the expected
   `import_id` in server detail/list surfaces.
 - [ ] Closed old runs that only need retention are exported to durable storage.

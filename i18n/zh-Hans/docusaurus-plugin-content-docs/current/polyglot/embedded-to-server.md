@@ -213,11 +213,19 @@ curl "$SERVER/api/workflows/orders-shadow-1001" \
 
 ## 阶段 E：导入符合条件的嵌入式 v2 运行 {#phase-e-import-eligible-embedded-v2-runs}
 
+:::warning 只导入已完成的运行
+
+在 Server 3.73.0 及更早版本中，请只导入已完成的运行。未结束的运行请让它们在源应用中执行完毕。
+
+导入及其试运行也会接受未结束的运行，但其中许多运行 Server 无法继续执行。导入是一个 HTTP 请求（`POST /api/workflows/import/embedded-v2`），而不是 Artisan 命令。
+
+:::
+
 使用历史导出作为导入格式。嵌入式运行时仍是导出包的事实来源；Server 验证导出包，在一个事务内写入持久数据行，并根据这些行重建 Server 投影。
 
 资格条件：
 
-- 包模式必须为 `durable-workflow.v2.history-export`，且 `schema_version: 1`。
+- 包模式必须为 `durable-workflow.v2.history-export`，且 `schema_version: 2`。
 - 来源运行必须是嵌入式 v2，导出必须包含 `workflow.source_runtime: "embedded"`。v1 历史仍不在范围内。
 - 非终态运行必须是当前嵌入式运行。
 - 终态运行必须有 `history_complete: true`。
@@ -258,47 +266,24 @@ php artisan workflow:v2:history-export order-123 \
 在 Server 上试运行导入：
 
 ```bash
-php artisan workflow:v2:history-import storage/workflow-history/order-123.json \
-  --namespace=production \
-  --dry-run \
-  --json
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover-2026-05-05" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "X-Namespace: production" \
+  -H "X-Durable-Workflow-Control-Plane-Version: 2" \
+  -H "Content-Type: application/json" \
+  --data-binary @storage/workflow-history/order-123.json
 ```
 
 导入包：
 
 ```bash
-php artisan workflow:v2:history-import storage/workflow-history/order-123.json \
-  --namespace=production \
-  --import-id=orders-cutover-2026-05-05
-```
-
-或调用 HTTP 运维端点：
-
-```bash
-curl -X POST "$SERVER/api/workflows/import/embedded-v2" \
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover-2026-05-05" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "X-Namespace: production" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2" \
   -H "Content-Type: application/json" \
-  --data-binary @order-123-import-request.json
+  --data-binary @storage/workflow-history/order-123.json
 ```
-
-其中 `order-123-import-request.json` 内容为：
-
-```json
-{
-  "import_id": "orders-cutover-2026-05-05",
-  "bundle": {
-    "schema": "durable-workflow.v2.history-export",
-    "schema_version": 1,
-    "workflow": {
-      "source_runtime": "embedded"
-    }
-  }
-}
-```
-
-上方 `bundle` 对象经过缩写；请传入完整的 `workflow:v2:history-export` JSON 文档。
 
 对于仅需保留或审计的 Server 管理运行：
 
@@ -338,7 +323,7 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 - [ ] 影子工作流启动、由 Worker 认领并到达预期状态。
 - [ ] 运维人员能够列出工作流、检查任务队列和查看 Worker 注册。
 - [ ] 旧嵌入式启动方已暂停或迁移，避免重复业务键在两个运行时同时启动。
-- [ ] 选定导入的嵌入式 v2 运行从静止的嵌入式运行时导出，并通过 `workflow:v2:history-import --dry-run`。
+- [ ] 选定导入的嵌入式 v2 运行从静止的嵌入式运行时导出，并通过 `POST /api/workflows/import/embedded-v2?dry_run=true`。
 - [ ] 导入运行在 Server 详情/列表接口中显示 `engine_source: embedded_v2_import` 及预期的 `import_id`。
 - [ ] 只需保留的已关闭旧运行已导出到持久存储。
 

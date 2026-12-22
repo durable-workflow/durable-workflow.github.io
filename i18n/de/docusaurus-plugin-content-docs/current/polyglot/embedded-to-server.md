@@ -284,13 +284,21 @@ Server-Control-Plane-Befehle.
 
 ## Phase E: Geeignete eingebettete v2-Läufe importieren {#phase-e-import-eligible-embedded-v2-runs}
 
+:::warning Importieren Sie nur abgeschlossene Läufe
+
+Importieren Sie bis einschließlich Server 3.73.0 nur abgeschlossene Läufe. Lassen Sie offene Läufe in der Quellanwendung zu Ende laufen.
+
+Der Import und sein Probelauf nehmen auch offene Läufe an, aber Server kann viele davon nicht fortsetzen. Der Import ist eine HTTP-Anfrage, `POST /api/workflows/import/embedded-v2`, kein Artisan-Befehl.
+
+:::
+
 Verwenden Sie Historienexport als Importformat. Die eingebettete Laufzeitumgebung
 bleibt maßgebliche Quelle des Pakets. Server prüft es, schreibt dauerhafte Zeilen
 in einer Transaktion und baut daraus Server-Projektionen neu auf.
 
 Voraussetzungen:
 
-- Das Paketschema muss `durable-workflow.v2.history-export` mit `schema_version: 1` sein.
+- Das Paketschema muss `durable-workflow.v2.history-export` mit `schema_version: 2` sein.
 - Der Quelllauf muss eingebettetes v2 sein und der Export
   `workflow.source_runtime: "embedded"` enthalten. v1-Historie bleibt ausgeschlossen.
 - Ein nicht terminaler Lauf muss der aktuelle eingebettete Lauf sein.
@@ -339,48 +347,24 @@ php artisan workflow:v2:history-export order-123 \
 Probelauf des Imports auf Server:
 
 ```bash
-php artisan workflow:v2:history-import storage/workflow-history/order-123.json \
-  --namespace=production \
-  --dry-run \
-  --json
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover-2026-05-05" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "X-Namespace: production" \
+  -H "X-Durable-Workflow-Control-Plane-Version: 2" \
+  -H "Content-Type: application/json" \
+  --data-binary @storage/workflow-history/order-123.json
 ```
 
 Paket importieren:
 
 ```bash
-php artisan workflow:v2:history-import storage/workflow-history/order-123.json \
-  --namespace=production \
-  --import-id=orders-cutover-2026-05-05
-```
-
-Oder den HTTP-Betriebsendpunkt aufrufen:
-
-```bash
-curl -X POST "$SERVER/api/workflows/import/embedded-v2" \
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover-2026-05-05" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "X-Namespace: production" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2" \
   -H "Content-Type: application/json" \
-  --data-binary @order-123-import-request.json
+  --data-binary @storage/workflow-history/order-123.json
 ```
-
-Dabei enthält `order-123-import-request.json`:
-
-```json
-{
-  "import_id": "orders-cutover-2026-05-05",
-  "bundle": {
-    "schema": "durable-workflow.v2.history-export",
-    "schema_version": 1,
-    "workflow": {
-      "source_runtime": "embedded"
-    }
-  }
-}
-```
-
-Das obige Objekt `bundle` ist verkürzt. Übergeben Sie das vollständige
-JSON-Dokument von `workflow:v2:history-export`.
 
 Für serververwaltete Läufe, die Sie nur aufbewahren oder auditieren müssen:
 
@@ -428,7 +412,7 @@ nutzen Sie die [Worker-Protokollreferenz](/docs/polyglot/worker-protocol).
 - [ ] Ein Schatten-Workflow startet, wird übernommen und erreicht den erwarteten Zustand.
 - [ ] Der Betrieb kann Workflows auflisten, Task-Warteschlangen untersuchen und Worker-Registrierungen ansehen.
 - [ ] Alte eingebettete Starter sind pausiert oder verlagert, damit doppelte Geschäftsschlüssel nicht in beiden Laufzeitumgebungen starten.
-- [ ] Zum Import gewählte eingebettete v2-Läufe sind aus einer ruhenden Laufzeitumgebung exportiert und bestehen `workflow:v2:history-import --dry-run`.
+- [ ] Zum Import gewählte eingebettete v2-Läufe sind aus einer ruhenden Laufzeitumgebung exportiert und bestehen `POST /api/workflows/import/embedded-v2?dry_run=true`.
 - [ ] Importierte Läufe zeigen `engine_source: embedded_v2_import` und die erwartete `import_id` in Server-Details/-Listen.
 - [ ] Geschlossene alte Läufe, die nur Aufbewahrung benötigen, sind in dauerhaften Speicher exportiert.
 

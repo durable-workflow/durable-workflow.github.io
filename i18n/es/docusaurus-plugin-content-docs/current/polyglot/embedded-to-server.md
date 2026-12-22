@@ -227,11 +227,19 @@ Cuando funcione esa ruta de prueba, cambia quien llama en producción de `Workfl
 
 ## Fase E: importar ejecuciones aptas de v2 integrado {#phase-e-import-eligible-embedded-v2-runs}
 
+:::warning Importa solo ejecuciones completadas
+
+En Server 3.73.0 y versiones anteriores, importa solo ejecuciones completadas. Deja que las ejecuciones abiertas terminen en la aplicación de origen.
+
+La importación y su simulación también aceptan ejecuciones abiertas, pero el servidor no puede continuar muchas de ellas. La importación es una solicitud HTTP, `POST /api/workflows/import/embedded-v2`, no un comando de Artisan.
+
+:::
+
 Utiliza la exportación de historial como formato de importación. El runtime integrado sigue siendo la fuente de verdad del paquete; el servidor lo verifica, escribe filas duraderas en una transacción y reconstruye sus proyecciones desde esas filas.
 
 Criterios de admisión:
 
-- El esquema del paquete debe ser `durable-workflow.v2.history-export` con `schema_version: 1`.
+- El esquema del paquete debe ser `durable-workflow.v2.history-export` con `schema_version: 2`.
 - La ejecución de origen debe ser v2 integrada y la exportación debe contener `workflow.source_runtime: "embedded"`. El historial v1 queda fuera del alcance.
 - Una ejecución no terminal debe ser la ejecución integrada actual.
 - Una ejecución terminal debe tener `history_complete: true`.
@@ -272,47 +280,24 @@ php artisan workflow:v2:history-export order-123 \
 Simula la importación en el servidor:
 
 ```bash
-php artisan workflow:v2:history-import storage/workflow-history/order-123.json \
-  --namespace=production \
-  --dry-run \
-  --json
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover-2026-05-05" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "X-Namespace: production" \
+  -H "X-Durable-Workflow-Control-Plane-Version: 2" \
+  -H "Content-Type: application/json" \
+  --data-binary @storage/workflow-history/order-123.json
 ```
 
 Importa el paquete:
 
 ```bash
-php artisan workflow:v2:history-import storage/workflow-history/order-123.json \
-  --namespace=production \
-  --import-id=orders-cutover-2026-05-05
-```
-
-O llama al endpoint HTTP del operador:
-
-```bash
-curl -X POST "$SERVER/api/workflows/import/embedded-v2" \
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover-2026-05-05" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "X-Namespace: production" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2" \
   -H "Content-Type: application/json" \
-  --data-binary @order-123-import-request.json
+  --data-binary @storage/workflow-history/order-123.json
 ```
-
-donde `order-123-import-request.json` contiene:
-
-```json
-{
-  "import_id": "orders-cutover-2026-05-05",
-  "bundle": {
-    "schema": "durable-workflow.v2.history-export",
-    "schema_version": 1,
-    "workflow": {
-      "source_runtime": "embedded"
-    }
-  }
-}
-```
-
-El objeto `bundle` anterior está abreviado; proporciona el documento JSON completo de `workflow:v2:history-export`.
 
 Para ejecuciones gestionadas por el servidor que solo necesites conservar o auditar:
 
@@ -352,7 +337,7 @@ Utiliza [la guía del SDK de Go](/docs/polyglot/go), [la del SDK de Python](/doc
 - [ ] Un workflow de prueba inicia, es reclamado y llega al estado esperado.
 - [ ] Los operadores pueden listar workflows, inspeccionar colas y ver registros de workers.
 - [ ] Los iniciadores integrados antiguos se pausan o trasladan para impedir inicios con claves de negocio duplicadas en ambos runtimes.
-- [ ] Las ejecuciones integradas v2 elegidas se exportan desde un runtime en reposo y superan `workflow:v2:history-import --dry-run`.
+- [ ] Las ejecuciones integradas v2 elegidas se exportan desde un runtime en reposo y superan `POST /api/workflows/import/embedded-v2?dry_run=true`.
 - [ ] Las ejecuciones importadas muestran `engine_source: embedded_v2_import` y el `import_id` esperado en listas y detalles del servidor.
 - [ ] Las ejecuciones antiguas cerradas que solo requieren conservación se exportan a almacenamiento duradero.
 
