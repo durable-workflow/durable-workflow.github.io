@@ -190,10 +190,18 @@ Worker はウォームな実行を上限付きのプロセスローカルキャ�
 これは、ワークフローが先に別のものを待つ場合にも起こります。次の例では、
 スリープ中に `p` の拒否を処理するものがありません。
 
-```ts
-const p = work(ctx); // an async function that throws
-await ctx.sleep(1);
-await p; // too late
+```ts title="late-catch.ts"
+import { defineWorkflow, type WorkflowContext } from '@durable-workflow/sdk';
+
+async function reserve(ctx: WorkflowContext): Promise<void> {
+  throw new Error('out of stock');
+}
+
+export const lateCatch = defineWorkflow('late-catch', async (ctx) => {
+  const p = reserve(ctx);
+  await ctx.sleep(1);
+  await p; // too late
+});
 ```
 
 スリープの後で関数を開始するか、Promise にすぐ `catch` を付けてください。

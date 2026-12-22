@@ -202,10 +202,18 @@ l’erreur avec sa pile d’appels, et seule la tâche d’où elle vient échou
 Cela arrive aussi quand le workflow attend d’abord autre chose. Ici, rien ne
 gère le rejet de `p` pendant l’attente :
 
-```ts
-const p = work(ctx); // an async function that throws
-await ctx.sleep(1);
-await p; // too late
+```ts title="late-catch.ts"
+import { defineWorkflow, type WorkflowContext } from '@durable-workflow/sdk';
+
+async function reserve(ctx: WorkflowContext): Promise<void> {
+  throw new Error('out of stock');
+}
+
+export const lateCatch = defineWorkflow('late-catch', async (ctx) => {
+  const p = reserve(ctx);
+  await ctx.sleep(1);
+  await p; // too late
+});
 ```
 
 Lancez la fonction après l’attente, ou ajoutez tout de suite un `catch` à la

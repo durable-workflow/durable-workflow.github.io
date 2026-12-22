@@ -175,10 +175,18 @@ Server 只发送此后记录的事件。队列上的任何其他 Worker 也可�
 如果工作流先等待了其他操作，也会发生这种情况。下面的示例中，休眠期间没有任何代码
 处理 `p` 的拒绝：
 
-```ts
-const p = work(ctx); // an async function that throws
-await ctx.sleep(1);
-await p; // too late
+```ts title="late-catch.ts"
+import { defineWorkflow, type WorkflowContext } from '@durable-workflow/sdk';
+
+async function reserve(ctx: WorkflowContext): Promise<void> {
+  throw new Error('out of stock');
+}
+
+export const lateCatch = defineWorkflow('late-catch', async (ctx) => {
+  const p = reserve(ctx);
+  await ctx.sleep(1);
+  await p; // too late
+});
 ```
 
 请在休眠之后再启动该函数，或者立即为 Promise 添加 `catch`。`ctx` 方法（例如

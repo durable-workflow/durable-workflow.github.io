@@ -194,10 +194,18 @@ Worker запобігає цьому для коду, який він викон
 Так буває й тоді, коли workflow спершу чекає на щось інше. Тут під час паузи
 відхилення `p` залишається необробленим:
 
-```ts
-const p = work(ctx); // an async function that throws
-await ctx.sleep(1);
-await p; // too late
+```ts title="late-catch.ts"
+import { defineWorkflow, type WorkflowContext } from '@durable-workflow/sdk';
+
+async function reserve(ctx: WorkflowContext): Promise<void> {
+  throw new Error('out of stock');
+}
+
+export const lateCatch = defineWorkflow('late-catch', async (ctx) => {
+  const p = reserve(ctx);
+  await ctx.sleep(1);
+  await p; // too late
+});
 ```
 
 Запускайте функцію після паузи або одразу додайте до promise `catch`. Promise,
