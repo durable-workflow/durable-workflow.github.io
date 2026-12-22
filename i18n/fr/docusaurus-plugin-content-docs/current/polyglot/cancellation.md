@@ -85,18 +85,18 @@ fermées qui ont un événement `CooperativeCancellationRequested` et aucun
 
 ## Ce que le nettoyage peut utiliser {#cleanup-steps}
 
-Jusqu'à Server 3.74.0 inclus, le nettoyage d'une exécution annulée ne peut
-utiliser que certaines étapes :
+Le nettoyage d'une exécution annulée ne peut utiliser que certaines étapes.
+Server 3.75.0 en accepte plus que les versions précédentes :
 
-| Étape | Dans le nettoyage d'une exécution annulée |
-| --- | --- |
-| Activité, activité locale, temporisateur, effet de bord | Fonctionne |
-| Attente d'un workflow enfant démarré avant la demande et qui n'est pas annulé avec l'exécution | Fonctionne |
-| Nouveau workflow enfant | Refusée |
-| Groupe parallèle ou sélection, par exemple une activité en concurrence avec un temporisateur | Refusée |
-| Attente d'une condition ou d'un signal | Refusée |
-| Nouvelle portée d'annulation, même protégée | Refusée |
-| Mémo, attributs de recherche, marqueur de version | Refusée |
+| Étape dans le nettoyage d'une exécution annulée | Server 3.75.0 | Server 3.74.0 et versions antérieures |
+| --- | --- | --- |
+| Activité, activité locale, temporisateur, effet de bord | Fonctionne | Fonctionne |
+| Attente d'un workflow enfant démarré avant la demande et qui n'est pas annulé avec l'exécution | Fonctionne | Fonctionne |
+| Mémo, attributs de recherche, marqueur de version, signal à un autre workflow | Fonctionne | Refusée |
+| Nouvelle portée d'annulation, même protégée | Fonctionne jusqu'à l'arrivée de l'annulation de l'exécution elle-même, par exemple dans le [nettoyage après une portée](#cleanup-around-scope) | Refusée |
+| Nouveau workflow enfant | Refusée | Refusée |
+| Groupe parallèle ou sélection, par exemple une activité en concurrence avec un temporisateur | Refusée | Refusée |
+| Attente d'une condition ou d'un signal | Refusée | Refusée |
 
 **Une étape refusée fait perdre le reste du nettoyage.** Le Server refuse chaque
 tentative de la tâche de workflow, donc aucune étape suivante ne s'exécute. Une
@@ -116,9 +116,13 @@ Pour l'éviter :
   gestionnaire de signal ou de mise à jour. L'exécution se ferme alors comme
   terminée, et non comme annulée, sauf si le workflow la fait échouer.
 
-Un mémo, des attributs de recherche, un marqueur de version et une nouvelle
-portée sont aussi refusés entre la demande et la prochaine attente du workflow.
-Le workflow ne reçoit alors jamais l'annulation.
+Les mêmes étapes peuvent se trouver entre la demande et la prochaine attente du
+workflow. Server 3.75.0 les y accepte. Avec 3.74.0 et les versions antérieures, un
+mémo, des attributs de recherche, un marqueur de version, un signal à un autre
+workflow et une nouvelle portée y sont refusés, et le workflow ne reçoit jamais
+l'annulation. Pour ouvrir une portée à cet endroit, il vous faut aussi Go 1.21.3,
+Rust 6.9.3 ou TypeScript 0.4.5, ou une version ultérieure. PHP et Python n'ont
+besoin d'aucune mise à niveau pour cela.
 
 ## Nettoyer autour d'une portée {#cleanup-around-scope}
 
@@ -408,10 +412,13 @@ d'erreur.
 - Une boucle qui ignore l'annulation et continue de démarrer des étapes dans la
   portée fait échouer sa tâche de workflow après 1 000 étapes. L'erreur nomme la
   portée.
-- L'annulation de l'exécution atteint toujours chaque portée non protégée. Une
-  fois l'annulation d'une exécution demandée, aucune nouvelle portée ne
-  s'ouvre. Les portées appartiennent à une seule exécution : une exécution
-  issue d'un continue-as-new démarre sans aucune portée.
+- L'annulation de l'exécution atteint toujours chaque portée non protégée. Sur
+  Server 3.75.0, une portée peut aussi s'ouvrir après la demande d'annulation
+  d'une exécution, jusqu'à ce que le workflow la reçoive. Si la portée n'est pas
+  protégée, elle prend aussitôt la demande en compte. Sur les Server antérieurs,
+  aucune nouvelle portée ne s'ouvre après la demande.
+- Les portées appartiennent à une seule exécution : une exécution issue d'un
+  continue-as-new démarre sans aucune portée.
 - Avec Native 3.67.0 et versions ultérieures, une activité dans une portée peut
   utiliser `Abandon` dans Go 1.17.0, PHP 3.62.0, Python 2.54.0 et Rust 6.6.0, lorsque le
   Server liste
