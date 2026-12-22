@@ -109,13 +109,6 @@ de noms demandé, chemins de découverte, membres que le Server natif omet
 (native_unqualified) et manifestes de protocole imbriqués qu'il publie. Son
 identifiant stable est durable-workflow.v2.cluster-info-envelope.
 
-La version 19 du catalogue a remplacé l'enveloppe de PHP Server 2.x, un
-changement incompatible. Le schéma n'inclut plus surface_stability_contract,
-platform_protocol_specs, platform_conformance_suite, sdk_neutrality_contract,
-task_repair, bridge_adapter_outcome_contract, replay_verification_contract ni
-package_provenance. worker_fleet, topology et coordination_health restent des
-membres facultatifs que le Server natif n'envoie pas.
-
 ## Formats {#formats}
 
 | Format | Utilisation |

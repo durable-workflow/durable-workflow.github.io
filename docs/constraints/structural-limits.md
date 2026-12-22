@@ -28,9 +28,7 @@ current value and the configured limit.
 | Parallel group size | 1,000 | Fixed | Members of one parallel group |
 
 A value of `0` or below turns that limit off. The Server refuses to start when
-`DW_V2_LIMIT_COMMAND_BATCH_SIZE` is set to anything other than `1000`. The
-Server has no soft-limit warnings: it ignores
-`DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT`. Memo and search attributes also have
+`DW_V2_LIMIT_COMMAND_BATCH_SIZE` is set to anything other than `1000`. Memo and search attributes also have
 the fixed caps below.
 
 History per run is not capped. The Server recommends
@@ -118,8 +116,7 @@ values up to 2,048 characters, keyword and keyword-list values up to 255
 characters, and 65,536 bytes in total. On a start, each key is limited to
 `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` bytes (128) and each string value to
 `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` (2,048). A namespace can register at
-most `DW_MAX_SEARCH_ATTRIBUTES` custom attributes (100). The Server ignores
-`DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES`.
+most `DW_MAX_SEARCH_ATTRIBUTES` custom attributes (100).
 
 A start or an `upsert_search_attributes` command is checked before anything is
 written, and an invalid value is refused with `422` and the failing fields.

@@ -109,13 +109,6 @@ durable-workflow.v2.local-activity-runtime.
 (native_unqualified), і вкладені маніфести протоколів, які він публікує. Її
 стабільний ідентифікатор — durable-workflow.v2.cluster-info-envelope.
 
-Версія 19 каталогу замінила конверт PHP Server 2.x, і це несумісна зміна.
-Схема більше не містить surface_stability_contract, platform_protocol_specs,
-platform_conformance_suite, sdk_neutrality_contract, task_repair,
-bridge_adapter_outcome_contract, replay_verification_contract і
-package_provenance. worker_fleet, topology і coordination_health лишаються
-необов'язковими членами, яких нативний Server не надсилає.
-
 ## Формати {#formats}
 
 | Формат | Використання |

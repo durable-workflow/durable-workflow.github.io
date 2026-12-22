@@ -85,8 +85,6 @@ Dieses Schema umfasst Fähigkeitsermittlung für lokale Aktivitäten, Optionsmom
 
 Dieses Schema umfasst GET /api/cluster/info auf dem nativen Server: Serveridentität und Build, Fähigkeitsflags, Limits, die Speicherrichtlinie des angefragten Namespace, Ermittlungspfade, die Elemente, die der native Server auslässt (native_unqualified), und die verschachtelten Protokollmanifeste, die er veröffentlicht. Seine stabile Kennung lautet durable-workflow.v2.cluster-info-envelope.
 
-Katalogversion 19 hat die Hülle von PHP Server 2.x ersetzt, eine inkompatible Änderung. Das Schema enthält surface_stability_contract, platform_protocol_specs, platform_conformance_suite, sdk_neutrality_contract, task_repair, bridge_adapter_outcome_contract, replay_verification_contract und package_provenance nicht mehr. worker_fleet, topology und coordination_health bleiben optionale Elemente, die der native Server nicht sendet.
-
 ## Formate {#formats}
 
 | Format | Verwendung |

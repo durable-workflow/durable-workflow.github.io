@@ -289,6 +289,3 @@ solo se aplica al desarrollo local.
 - [Almacenamiento externo de cargas útiles](../features/external-payload-storage.md):
   cómo se trasladan argumentos o resultados grandes a un controlador configurado
   y se representan mediante un sobre de referencia verificable.
-- [Protocolo de workers](./worker-protocol.md): el contrato general del plano
-  de workers con el que PHP Server 2.x publicaba el contrato del transportador
-  invocable junto a los manejadores basados en sondeo.

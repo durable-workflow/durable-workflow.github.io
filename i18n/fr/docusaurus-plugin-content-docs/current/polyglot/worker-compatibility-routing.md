@@ -49,11 +49,8 @@ Le détail d’exécution, le débogage ciblant l’exécution, les réponses de
 | `replay_required` | Une définition modifiée disposant de la capacité requise peut prendre la tâche. La validation d’entrée et la relecture stricte doivent encore réussir. Ce n’est pas un verdict de blocage. |
 | `entry_validation_unavailable` | Le remplacement ne dispose pas de la capacité de validation d’entrée. Mettez le SDK à niveau ou restaurez la définition enregistrée. |
 | `no_eligible_worker` / `worker_definition_missing` / `recorded_definition_missing` | Inspectez les informations de capacité ou d’empreinte manquantes en préservant les contrôles de routage d’origine. |
-| `pinning_disabled` | La préférence pour le code source correspondant est désactivée ; les autres contrôles de prise de tâche et de relecture restent applicables. |
 
 `blocked = true` décrit une tâche de workflow prête et arrivée à échéance de disponibilité, sans route de définition éligible. Le détail de la file échantillonne au plus dix exécutions et indique si d’autres exécutions prêtes existent ; ce n’est pas un décompte complet des exécutions passives ou bloquées. La réparation ne peut ni créer un worker correspondant ni réécrire l’historique. Après un véritable refus à l’entrée, suivez la [procédure de récupération de la même exécution d’origine](../failures-and-recovery.md#service-entry-recovery).
-
-`DW_V2_PIN_TO_RECORDED_FINGERPRINT=false` supprime la préférence pour le code source correspondant. Cela ne supprime ni les builds fixés, ni les limites de namespace/file/type, ni l’identité d’enregistrement, ni le fencing des leases, ni les contrôles stricts de relecture. Ce réglage ne remplace pas le SDK sûr et la mise à niveau par le chemin par défaut. Les anciens runtimes peuvent laisser silencieusement une définition modifiée sans worker utilisable ou relancer un refus d’entrée non classé ; utilisez la combinaison exacte de runtime et de SDK qualifiée.
 
 ## Configuration opérateur {#what-operators-should-configure}
 

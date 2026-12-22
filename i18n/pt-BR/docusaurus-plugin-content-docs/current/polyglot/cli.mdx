@@ -253,16 +253,8 @@ SDK Python que chega a `status=completed`, siga o
 
 ```bash
 dw server:health          # Check server health
-dw server:info            # Show server version, role topology, protocols, and worker fleet
+dw server:info            # Show server version, protocols, and worker fleet
 ```
-
-`dw server:info` espelha `GET /api/cluster/info`. Além de fatos de build,
-protocolo e frota de workers, imprime o manifesto de topologia de papéis:
-formatos suportados, formato/classe de processo/papéis atuais, detalhes de
-despertar e partição do matching, limites atuais de escrita, limites de escala
-e domínios de falha. Use `--output=json` quando a automação precisar dos campos
-brutos `topology.*` ou leia [Topologia de papéis do Server](./server-role-topology.md)
-para o contrato campo a campo dessa saída.
 
 ### Workflows {#workflows}
 

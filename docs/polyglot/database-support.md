@@ -46,7 +46,7 @@ covers 67 SQLite-backed stream/replay/fake cases. Neither a PHP version nor a
 floating image selector supplies an unreported database version.
 
 The [Server inventory](https://github.com/durable-workflow/server/issues/563#issuecomment-6642659277)
-separates native and legacy PHP source-job scopes. For Server 3.3.2, the
+lists the source jobs. For Server 3.3.2, the
 [release run](https://github.com/durable-workflow/server/actions/runs/42591612884)
 cold-starts the amd64 and arm64 images on SQLite, PostgreSQL 17 and MySQL 8.0,
 checks `/api/ready` and authenticated cluster info, and stops each with SIGTERM.

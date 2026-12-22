@@ -87,8 +87,7 @@ worker-local resources before the first activity uses them. Session identity
 never makes process memory durable.
 
 Reacquisition preserves the session's original absolute TTL. Renewal extends
-holder authority without extending that TTL. Use Server 2.5.1 or newer for
-original TTL preservation and recorded session routing during cold replay.
+holder authority without extending that TTL.
 See the [Rust session example](https://github.com/durable-workflow/sdk-rust/blob/3.2.0/examples/worker_sessions.rs)
 and [WorkerSessionOptions](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html).
 
@@ -99,14 +98,14 @@ ID, and worker build ID. They report `hit`, `miss`, `eviction`, and `forced_cold
 Expiry, eviction, worker replacement, holder loss, or a build mismatch discards
 the optimization and replays complete durable history.
 
-Use Python SDK 2.5.0 with Server 2.5.10 or newer. Its cache is disabled by
+Use Python SDK 2.5.0 or newer. Its cache is disabled by
 default. Enable it with `sticky_cache_capacity` and set the retained history
 byte limit and TTL for your worker. It stores encoded durable history and can
 reuse validated page cursors to save repeated downloads. Allow additional
 memory for decoding and deterministic replay. See the
 [Python sticky execution guide and runnable example](https://python.durable-workflow.com/guides/sticky-execution/).
 
-Rust SDK 3.4.0 supports the same published Server baseline. Enable its cache
+Use Rust SDK 3.4.0 or newer. Enable its cache
 with `Worker::sticky_cache(StickyCacheOptions::new(...))` and configure the
 encoded-history byte limit and TTL. Each replay decodes a fresh snapshot.
 Reused history cursors are checked against the current task lease and durable
@@ -115,7 +114,7 @@ workflow instances or session resources. See
 [StickyCacheOptions](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)
 and the [runnable Rust example](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs).
 
-Server 2.5.10 preserves full replay for PHP SDKs before 2.2.0. Use PHP SDK
+Use PHP SDK
 2.2.0 or newer to consume replay hints for histories beginning with StartAccepted.
 
 Sticky affinity does not reserve ready tasks for the cache owner or give that

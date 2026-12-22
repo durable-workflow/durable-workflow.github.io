@@ -53,9 +53,7 @@ The catalog is also available through:
   https://durable-workflow.github.io/platform-protocol-specs.json;
 - this guide for human-readable context.
 
-The JSON URL is the machine-consumable catalog authority. PHP Server 2.x also
-re-exported the catalog as platform_protocol_specs in GET /api/cluster/info.
-The native Server doesn't, so clients read the JSON URL.
+The JSON URL is the machine-consumable catalog authority.
 
 <WorkerProtocolAuthorityRoles />
 
@@ -101,18 +99,11 @@ identifier is durable-workflow.v2.local-activity-runtime.
 
 ### Cluster-info envelope notes
 
-This schema covers GET /api/cluster/info on the native Server: server identity
+This schema covers GET /api/cluster/info: server identity
 and build, capability flags, limits, the request namespace's storage policy,
-discovery paths, the members the native Server leaves out
+discovery paths, the members the Server leaves out
 (native_unqualified), and the nested protocol manifests it publishes. Its
 stable identifier is durable-workflow.v2.cluster-info-envelope.
-
-Catalog version 19 replaced the PHP Server 2.x envelope, a breaking change.
-The schema no longer includes surface_stability_contract,
-platform_protocol_specs, platform_conformance_suite, sdk_neutrality_contract,
-task_repair, bridge_adapter_outcome_contract, replay_verification_contract or
-package_provenance. worker_fleet, topology and coordination_health remain
-optional members that the native Server doesn't send.
 
 ## Formats
 

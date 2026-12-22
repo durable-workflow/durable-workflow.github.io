@@ -31,12 +31,6 @@ publicación para implementaciones que afirman compatibilidad con Durable Workfl
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-PHP Server 2.x también anunciaba el mismo manifiesto en `GET /api/cluster/info`
-bajo `platform_conformance_suite`. El Server nativo no lo hace y, desde la
-versión 19 del catálogo, la especificación `cluster_info_envelope` del catálogo de
-[especificaciones de protocolos de la plataforma](/docs/platform-protocol-specs)
-ya no lo nombra como familia de objetos.
-
 La suite está subordinada a la autoridad de
 [compatibilidad de versiones](/docs/compatibility). Sus familias de interfaces
 y reglas de estabilidad deben coincidir con ese contrato. La autoridad de

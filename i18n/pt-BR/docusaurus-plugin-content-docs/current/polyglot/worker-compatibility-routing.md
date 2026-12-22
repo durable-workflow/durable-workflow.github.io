@@ -49,11 +49,8 @@ O detalhe da execução, sua depuração selecionada, as respostas de repair e o
 | `replay_required` | Uma definição alterada com a capacidade necessária pode reivindicar a tarefa. A validação de entrada e o replay estrito ainda precisam passar. Não é um diagnóstico de bloqueio. |
 | `entry_validation_unavailable` | A substituição não tem a capacidade de validação de entrada. Atualize o SDK ou restaure a definição registrada. |
 | `no_eligible_worker` / `worker_definition_missing` / `recorded_definition_missing` | Investigue a capacidade ou os dados de fingerprint ausentes, preservando as proteções originais de roteamento. |
-| `pinning_disabled` | A preferência pelo código correspondente está desativada; as demais verificações de claim e replay continuam valendo. |
 
 `blocked = true` descreve uma tarefa de workflow pronta e já disponível sem uma rota de definição elegível. O detalhe da fila inclui no máximo dez execuções e informa se existem outras prontas; não é uma contagem completa de todas as execuções passivas ou bloqueadas. Repair não consegue criar um worker correspondente nem reescrever o histórico. Após uma recusa real de entrada, siga o [procedimento de recuperação do mesmo original](../failures-and-recovery.md#service-entry-recovery).
-
-`DW_V2_PIN_TO_RECORDED_FINGERPRINT=false` remove a preferência pelo código correspondente. Não remove fixações de build, limites de namespace/fila/tipo, identidade de registro, fencing de leases nem replay estrito. Não substitui o SDK seguro nem a atualização pelo caminho padrão. Runtimes antigos podem deixar uma definição alterada parada sem diagnóstico ou repetir uma recusa de entrada não classificada; use a combinação exata e qualificada de runtime e SDK.
 
 ## O que os operadores devem configurar {#what-operators-should-configure}
 

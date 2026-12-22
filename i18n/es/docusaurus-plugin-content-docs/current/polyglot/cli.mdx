@@ -208,10 +208,8 @@ La ejecución ya es estado duradero del servidor. Hasta que un worker para `quic
 
 ```bash
 dw server:health          # Check server health
-dw server:info            # Show server version, role topology, protocols, and worker fleet
+dw server:info            # Show server version, protocols, and worker fleet
 ```
-
-`dw server:info` refleja `GET /api/cluster/info`. Además de datos de versión, protocolo y flota, imprime el manifiesto de topología de roles: formas admitidas, forma/clase de proceso/roles actuales, avisos y particiones de asignación, límites actuales de escritura, límites de escalado y dominios de fallo. Utiliza `--output=json` si la automatización necesita los campos originales `topology.*` o consulta [Topología de roles de Server](./server-role-topology.md) para el contrato de cada campo.
 
 ### Workflows {#workflows}
 

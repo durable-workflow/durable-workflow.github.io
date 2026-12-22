@@ -57,7 +57,7 @@ become one argument. The Server [changes some values in JSON input](./server-api
 | --- | --- | --- |
 | `dw --version` | Print CLI build identity. When `DW_ENV` or `DURABLE_WORKFLOW_SERVER_URL` selects a target, also performs a short compatibility probe. | `-V`, `--version` |
 | `dw server:health` | Check server health and auth reachability. | global options, `--json` |
-| `dw server:info` | Show server version, the role-topology manifest, protocol manifests, request contract, worker protocol, worker-fleet facts, and compatibility metadata. | global options, `--json` |
+| `dw server:info` | Show server version, protocol manifests, request contract, worker protocol, worker-fleet facts, and compatibility metadata. | global options, `--json` |
 | `dw doctor` | Explain the resolved profile/server/token/TLS state, remote compatibility warnings, and next steps. | global options, `--json` |
 | `dw debug workflow <workflow-id>` | Capture stuck-run diagnostics for one workflow: state, pending tasks, queue facts, failures, and compatibility metadata. | `--run-id`, global options, `--json` |
 | `dw server:start-dev` | Run a local development Server built into `dw`, with bundled SQLite. Needs no PHP, Docker or separate Server installation. | `--port` (default `8080`; `0` picks a free port), `--host` (loopback only, default `127.0.0.1`), `--data-dir`, `--token-file`, `--token`, `--db=sqlite` |
@@ -147,94 +147,6 @@ development Server described here.
 
 For a standalone Durable Workflow Server using published images, follow the
 [service quickstart](/docs/quickstart).
-
-### Server Info And Role Topology
-
-`dw server:info` is the CLI surface for `GET /api/cluster/info`. In table mode
-it includes a `Topology:` section that summarizes the role-topology contract
-the server published for the responding node:
-
-- `Supported Shapes` and `Current Shape` identify which deployment shapes are
-  legal and which one this node is serving right now.
-- `Current Process Class` and `Current Roles` name the process class and role
-  bundle on the responding node.
-- `Matching Role`, `Matching Partitions`, and `Matching Backpressure` expose
-  the matching-role shape, wake ownership, task-dispatch mode, and partition
-  primitives that determine how ready work is claimed.
-- `Matching Discovery Limits` summarizes the frozen numeric matching-role
-  contract — `poll_batch_cap`, `availability_ceiling_seconds`,
-  `wake_signal_ttl_seconds`, `workflow_task_lease_seconds`, and
-  `activity_task_lease_seconds` — so operators can verify the deployment
-  matches the documented matching-role contract without grepping the package
-  source.
-- `Current Write Boundaries` lists the durable write surfaces currently owned
-  by the roles on this node.
-- `Scaling Boundaries` and `Failure Domains` tell operators what load driver
-  or first failure signal to expect for each role.
-
-Use `--output=json` when scripts need the raw manifest. `topology.schema` and
-`topology.version` pin the manifest contract revision so scripts can detect
-shape drift; `topology.execution_mode` reports the dispatch mode the
-responding node serves. The stable machine fields live under `topology`,
-including `supported_shapes`, `current_shape`, `current_process_class`,
-`current_roles`, `matching_role`, `role_catalog`, `authority_boundaries`,
-`authority_surfaces`, `supported_topologies`, `scaling_boundaries`, and
-`failure_domains`. The `topology.matching_role` block also publishes
-`partition_primitives` and `backpressure_model` so scripts can check which
-routing axes the responding node uses for ready-task discovery without
-parsing prose. `topology.matching_role.discovery_limits` exposes the frozen
-numeric matching-role contract — `poll_batch_cap`,
-`availability_ceiling_seconds`, `wake_signal_ttl_seconds`,
-`workflow_task_lease_seconds`, and `activity_task_lease_seconds` — so scripts
-can pin the workflow package's matching-role numbers without scraping a
-human-readable section.
-
-```bash
-dw server:info --output=json \
-  | jq '.topology | {current_shape, current_process_class, current_roles, matching_role, scaling_boundaries, failure_domains}'
-```
-
-For the meaning of those fields, see
-[Server Role Topology](/docs/polyglot/server-role-topology).
-
-### Server Info And Coordination Health
-
-`dw server:info` also publishes the server's all-namespaces rollout-safety
-verdict so operators can read coordination health without standing up a
-separate health surface. In table mode the CLI renders a
-`Coordination Health:` section under `Topology:`. In `--output=json` the same
-data lives under `coordination_health`, with these stable machine fields:
-
-- `coordination_health.schema` and `coordination_health.version` pin the
-  manifest contract revision.
-- `coordination_health.namespace_scope` reports whether the verdict covers
-  one namespace or the whole fleet.
-- `coordination_health.status` and `coordination_health.http_status` report
-  the top-level verdict and HTTP gate the server applies to readiness.
-- `coordination_health.generated_at` records when the snapshot was taken.
-- `coordination_health.categories` summarizes per-category counts (such as
-  `correctness`, `safety`, `routing`).
-- `coordination_health.warning_checks` and `coordination_health.error_checks`
-  list the check names that pushed the verdict to warning or error so
-  scripts can branch on the failing surfaces.
-- `coordination_health.checks[]` is the per-check detail array, where each
-  entry pins `name`, `status`, `category`, and `message` automation can use
-  to explain a degraded verdict. The frozen check inventory always includes
-  `worker_compatibility`, `task_transport`, `routing_health`,
-  `durable_resume_paths`, the projection/scheduler checks, and `activity_path`.
-  `activity_path` is the activity-side counterpart of `task_transport`: it
-  surfaces activity executions whose schedule-to-start, start-to-close,
-  schedule-to-close, or heartbeat deadline has passed without enforcement, plus
-  the sustained activity retry backlog. Renaming `activity_path` is a
-  protocol-level change.
-
-```bash
-dw server:info --output=json \
-  | jq '.coordination_health | {status, http_status, namespace_scope, warning_checks, error_checks}'
-```
-
-For the underlying readiness contract behind these fields, see the
-[Server API Reference](/docs/polyglot/server-api-reference).
 
 ### Self-Upgrade
 
@@ -371,8 +283,8 @@ one outcome read and never resubmits the update.
 
 `--wait-timeout` requires `--wait=completed` and an integer of at least one
 second. A failed update exits 2. An unknown or pruned update ID exits 5, which
-does not prove the update was never admitted. A Server without the capability,
-including PHP Server 2.x, exits 8 before an outcome request is sent.
+does not prove the update was never admitted. Against a Server without the
+capability, `dw` exits 8 before an outcome request is sent.
 
 ### History archives {#history-archives}
 
@@ -496,7 +408,7 @@ Use `--paused` for deploy-time registration that should not start work yet.
 
 ### Filter and page schedules {#schedule-list-filters}
 
-`dw schedule:list` returns one filtered page in the resolved namespace. Omitting `--namespace` selects the resolved default namespace, not every namespace. Status, workflow type and visibility predicates combine with `AND`. The [normal published CLI and PHP Server qualification](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227) verifies these options.
+`dw schedule:list` returns one filtered page in the resolved namespace. Omitting `--namespace` selects the resolved default namespace, not every namespace. Status, workflow type and visibility predicates combine with `AND`.
 
 | CLI option | Server query parameter | Meaning |
 | --- | --- | --- |
@@ -599,7 +511,7 @@ state. A pause is not a build-id drain: to stop one build's workers, use
 
 The three commands need a Server that advertises
 `capabilities.task_queue_activity_dispatch_pause` (native Server 3.8.0 or
-later). On any other Server, including published PHP Server 2.x, `dw` exits
+later). On any other Server, `dw` exits
 with code `8` before sending the request. `dw task-queue:describe` and
 `dw task-queue:list` show the activity dispatch state when the Server reports
 it.

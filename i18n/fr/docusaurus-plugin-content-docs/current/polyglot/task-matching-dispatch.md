@@ -28,12 +28,6 @@ L'idée centrale est que Durable Workflow sépare deux responsabilités :
 - l'historique durable et l'état des tâches restent dans la base de données ;
 - l'appariement décide quel worker vivant reçoit la prochaine tâche admissible.
 
-Cette séparation compte avant même d'introduire un service d'appariement
-distinct. Elle permet aux opérateurs de considérer la découverte des tâches
-prêtes, la propriété des files, la rotation des baux et la
-contre-pression comme un rôle explicite, plutôt que comme des effets
-accessoires de chaque processus worker.
-
 ## Responsabilités du rôle d'appariement {#what-the-matching-role-does}
 
 Le rôle d'appariement est responsable de :
@@ -53,58 +47,13 @@ Le rôle d'appariement est responsable de :
 L'appariement ne remplace ni l'historique durable, ni la relecture du workflow,
 ni l'exécution des tâches. Il décide qui pourra exécuter la prochaine tâche.
 
-## Formes de déploiement {#deployment-shapes}
-
-Durable Workflow prend actuellement en charge trois formes pratiques :
-
-### Appariement dans le worker {#in-worker-matching}
-
-C'est la forme par défaut. Les processus worker effectuent des interrogations
-longues pour trouver du travail prêt et utilisent un contrôle d'exclusivité
-lors de la prise en charge pour qu'un seul worker détienne le bail d'une tâche
-à la fois.
-
-Utilisez-la lorsque :
-
-- vous exploitez un nœud unique ou une petite flotte ;
-- la pression sur les files est modérée ;
-- vous n'avez pas encore besoin d'un démon d'appariement dédié.
-
-### Appariement HTTP dans le serveur {#in-server-http-matching}
+## Appariement HTTP dans le serveur {#in-server-http-matching}
 
 Dans les déploiements de serveur autonome, les workers externes accèdent au
 même contrat d'appariement via le protocole worker :
 
 - `POST /api/worker/workflow-tasks/poll`
 - `POST /api/worker/activity-tasks/poll`
-
-Le serveur devient le point d'entrée réseau du même flux de découverte des
-tâches prêtes, de prise en charge, de heartbeat et de finalisation.
-
-### Déploiement dédié au rôle d'appariement {#dedicated-matching-role-deployment}
-
-Les grandes flottes peuvent concentrer la découverte générale des tâches
-prêtes dans un processus dédié au rôle d'appariement. La forme opérationnelle
-documentée actuellement est :
-
-```bash
-php artisan workflow:v2:repair-pass --loop
-```
-
-Exécutez ce démon dans un processus dédié et définissez
-`DW_V2_MATCHING_ROLE_QUEUE_WAKE=0` sur les nœuds d'exécution seule pour qu'ils
-cessent d'effectuer le réveil général des workers de file à chaque tour de boucle.
-
-Utilisez cette forme lorsque :
-
-- les nœuds d'exécution doivent se concentrer sur la relecture et les activités ;
-- les interrogations générales indépendantes créent une contention inutile ;
-- les opérateurs souhaitent un responsable explicite de la découverte des
-  tâches prêtes et de la fréquence des balayages.
-
-Le rôle dédié change le lieu de l'appariement, pas le contrat du protocole
-worker. Les sémantiques d'interrogation, de prise en charge, de bail et de
-relivraison restent identiques.
 
 ## Découverte des tâches prêtes {#ready-task-discovery}
 
@@ -189,33 +138,10 @@ Rétablissez avant l’échéance un worker compatible sur la file **enregistré
 
 Un délai schedule-to-start fini peut expirer pendant qu’une activité attend un worker. Schedule-to-close borne toute l’exécution de l’activité, y compris les délais entre tentatives. Ces limites ne s’appliquent que si elles sont configurées. Leur application ne déplace pas l’activité vers une file active, et rétablir les workers ne réactive pas un timeout déjà terminal. Voir les [timeouts d’activités et de workflows](../features/timeouts.md).
 
-## Signaux de réveil et balayages dédiés {#wake-signals-and-dedicated-sweeps}
-
-Les signaux de réveil réduisent le délai entre « la tâche est devenue prête »
-et « un demandeur l'a remarquée ». Ils ne sont pas la référence durable.
-
-Dans la forme par défaut, les workers de file peuvent émettre des réveils dans
-leur boucle normale. Dans un déploiement dédié au rôle d'appariement, les
-nœuds d'exécution seule désactivent ce chemin général de réveil et le démon
-d'appariement prend en charge la fréquence des balayages.
-
-Ces paramètres servent au réglage :
-
-- `DW_V2_MATCHING_ROLE_QUEUE_WAKE` contrôle si les nœuds d'exécution effectuent
-  le réveil dans le worker ;
-- `DW_WAKE_SIGNAL_TTL_SECONDS` contrôle la durée de visibilité des marqueurs de réveil ;
-- les délais d'interrogation longue contrôlent la durée d'attente des
-  demandeurs à la recherche de travail.
-
 ## Points à surveiller par les opérateurs {#what-operators-should-watch}
 
 Utilisez ces interfaces ensemble :
 
-- `GET /api/cluster/info` pour la topologie des rôles par nœud :
-  `current_shape`, `current_process_class`, les rôles actuels et le contrat
-  `matching_role` complet : `queue_wake_enabled`, `shape` du déploiement,
-  `wake_owner`, `task_dispatch_mode`, les `partition_primitives` figées et le
-  `backpressure_model` actuel ;
 - la visibilité des files de tâches pour la profondeur prête, les
   emplacements actifs et la limitation ;
 - la visibilité de la flotte de workers pour les demandeurs actifs ou périmés sur chaque file ;
@@ -232,21 +158,6 @@ compatibles sont disponibles, le chemin d'appariement ne progresse pas assez
 vite. Si les tâches prêtes sont conservées mais qu'aucun worker compatible ne
 peut les prendre, il s'agit d'un problème de compatibilité, pas d'une perte
 par l'appariement.
-
-## Quand introduire un rôle d'appariement dédié {#when-to-introduce-a-dedicated-matching-role}
-
-Passez de l'appariement par défaut dans les workers à une forme dédiée lorsque :
-
-- les interrogations générales créent une contention visible de la base ou du cache ;
-- les nœuds d'exécution ne doivent plus supporter le coût des balayages des tâches prêtes ;
-- l'équité des files et la responsabilité de la distribution doivent être
-  considérées comme un sous-système explicite ;
-- les opérateurs souhaitent un processus distinct à dimensionner, superviser
-  et déboguer pour découvrir les tâches prêtes.
-
-Conservez la forme par défaut lorsque la flotte actuelle est petite et que le
-besoin principal est un comportement clair de déploiement et de compatibilité,
-plutôt qu'une nouvelle topologie.
 
 ## Références associées {#related-references}
 

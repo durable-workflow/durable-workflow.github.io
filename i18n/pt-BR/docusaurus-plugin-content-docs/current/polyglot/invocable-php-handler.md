@@ -283,6 +283,3 @@ somente à iteração de desenvolvimento.
 - [Armazenamento externo de payloads](../features/external-payload-storage.md):
   como argumentos ou resultados grandes são transferidos a um driver
   configurado e representados por um envelope de referência verificável.
-- [Protocolo de workers](./worker-protocol.md): contrato mais amplo do plano
-  de workers sob o qual o PHP Server 2.x publicava o contrato do transportador
-  invocável junto aos formatos de handlers baseados em poll.

@@ -53,7 +53,7 @@ de noms rejettent les espaces inconnus avec `reason: "namespace_not_found"`.
 L'authentification par jeton est le chemin par défaut en production :
 
 ```bash
-DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
@@ -63,19 +63,6 @@ Si un déploiement utilise un seul `DW_AUTH_TOKEN` partagé, ce jeton possède e
 pratique toutes les permissions de routes. Préférez des jetons limités par
 rôle en production pour qu'un processus worker ne puisse pas modifier les
 espaces de noms ni exécuter les passes de maintenance système.
-
-La même séparation des rôles existe pour l'authentification par signature :
-
-```bash
-DW_AUTH_DRIVER=signature
-DW_WORKER_SIGNATURE_KEY=worker-signature-secret
-DW_OPERATOR_SIGNATURE_KEY=operator-signature-secret
-DW_ADMIN_SIGNATURE_KEY=admin-signature-secret
-```
-
-`DW_AUTH_DRIVER=none` est réservé au développement local. Il supprime la
-frontière d'authentification de toutes les routes et ne doit jamais être
-exposé hors d'un réseau local de confiance.
 
 ### Jeton refusé à cause de caractères blancs {#token-whitespace}
 
@@ -126,25 +113,7 @@ stocke dans `context.principal`, distinct des arguments du signal et de la
 valeur renvoyée par l'attente d'un signal nommé dans le workflow. L'absence de
 métadonnées de principal ne prouve pas l'identité d'un expéditeur.
 
-Utilisez des [jetons de principal nommé](/docs/polyglot/server-config-reference#authentication)
-si les pistes d'audit nécessitent des sujets d'acteur stables. Un jeton de rôle
-partagé n'identifie pas un utilisateur applicatif individuel, et le mode de
-développement sans authentification ne fournit aucune identité humaine
-authentifiée. Les en-têtes transmis d'attribution de l'appelant/authentification
-peuvent ajouter des étiquettes d'audit configurées ; ils ne fournissent pas le
-principal authentifié par Server. Gardez l'attribution transmise désactivée
-tant que les [exigences de passerelle de confiance](/docs/polyglot/server-config-reference#command-attribution)
-ne sont pas satisfaites.
-
 ## Contrat des espaces de noms {#namespace-contract}
-
-Le processus d'initialisation crée l'espace de noms par défaut. Définissez
-`DW_DEFAULT_NAMESPACE` si l'absence d'en-tête d'espace de noms doit conduire
-ailleurs que vers `default` :
-
-```bash
-DW_DEFAULT_NAMESPACE=default
-```
 
 Créez chaque espace de noms de locataire ou d'environnement avant d'y diriger
 des clients ou des workers :

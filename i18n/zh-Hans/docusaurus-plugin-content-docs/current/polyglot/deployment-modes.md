@@ -73,5 +73,4 @@ Durable Workflow 以服务模式运行：应用和 Worker 通过 SDK 连接到[�
 - [Server](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [内嵌到 Server 迁移](/docs/polyglot/embedded-to-server)
-- [Server 角色拓扑](/docs/polyglot/server-role-topology)
 - [Server 配置参考](/docs/polyglot/server-config-reference)

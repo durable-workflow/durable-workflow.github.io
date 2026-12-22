@@ -49,11 +49,8 @@ Worker 请求命名空间、队列和兼容构建群组。poll 选择避免提�
 | `replay_required` | 具备所需能力的更改后定义可以领取任务，但入口验证和严格重放仍必须成功。这不是阻塞结论。 |
 | `entry_validation_unavailable` | 替换 Worker 缺少入口验证能力。请升级 SDK 或恢复已记录定义。 |
 | `no_eligible_worker` / `worker_definition_missing` / `recorded_definition_missing` | 在保留原路由保护条件的前提下，检查缺失的处理能力或指纹信息。 |
-| `pinning_disabled` | 已禁用匹配源码的优先选择；其他领取与重放保护仍有效。 |
 
 `blocked = true` 表示某个已到可执行时间、处于 ready 状态的工作流任务没有合格的定义路由。队列详情最多采样十个运行，并报告是否还有更多 ready 运行；它不是全部被动等待或受阻运行的完整计数。修复操作不能凭空创建匹配 Worker，也不能改写历史。发生实际入口拒绝后，请遵循[同一原运行的恢复流程](../failures-and-recovery.md#service-entry-recovery)。
-
-`DW_V2_PIN_TO_RECORDED_FINGERPRINT=false` 会取消匹配源码的优先选择，但不会取消构建固定、命名空间/队列/类型边界、注册标识、租约隔离或严格重放检查。它不能代替安全 SDK 和默认路径升级。较旧的运行时可能让更改后的定义默默停滞，或重试未分类的入口拒绝；请使用经过验证的确切运行时与 SDK 组合。
 
 ## 运营者应配置什么 {#what-operators-should-configure}
 

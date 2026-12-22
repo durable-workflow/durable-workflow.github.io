@@ -224,7 +224,7 @@ it later. See [Activity Options](./polyglot/activity-options.md) for each
 SDK's defaults and option names.
 
 For a shared attempt budget across workflows and queues, combine retry
-limits with [Server admission and an application breaker](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).
+limits with [worker slots and an application breaker](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).
 
 ### Activity execution identity and idempotency {#activity-execution-identity}
 

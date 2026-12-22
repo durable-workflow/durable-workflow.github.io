@@ -73,5 +73,4 @@ Laravel アプリケーションがランタイムを直接管理していた組
 - [Server](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [組み込みモードから Server への移行](/docs/polyglot/embedded-to-server)
-- [Server の役割構成](/docs/polyglot/server-role-topology)
 - [Server 設定リファレンス](/docs/polyglot/server-config-reference)

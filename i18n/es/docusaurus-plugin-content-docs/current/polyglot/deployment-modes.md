@@ -108,5 +108,4 @@ Respeta estas tres reglas:
 - [Server](/docs/polyglot/server)
 - [SDK PHP](/docs/polyglot/php)
 - [Migración a Server](/docs/polyglot/embedded-to-server)
-- [Topología de roles](/docs/polyglot/server-role-topology)
 - [Configuración de Server](/docs/polyglot/server-config-reference)

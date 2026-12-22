@@ -107,8 +107,6 @@ Démarrez le workflow avant que cette recette soumette le travail. En mode servi
 
 Un socket HTTP/SSE maintenu dans une activité n’est pas durable : perdre le worker ou son processus le ferme, il occupe un slot, et une reconnexion peut répéter ou manquer des événements externes. Soumission et rappels ajoutent encore de l’historique d’activité, de signal et d’attente ; l’exécution n’est ni gratuite ni illimitée. Pour la **sortie durable du workflow**, utilisez [Workflow Streams](./workflow-streams.md) et leur contrat de séquence/curseur persisté au lieu de prendre une connexion de transport pour du stockage.
 
-Les exemples Python ont été exécutés sur **Server 2.9.7 / Core 2.7.2** publié, avec le **SDK Python 2.6.1** installé normalement. Des contrôles PostgreSQL 17.11 distincts ont couvert les rappels précoces et pendant l’attente, le refus tardif et continue-as-new avec rappel en l’absence du worker Python, puis lecture à froid. Cela qualifie la recette, pas toutes les bases, l’authentification du fournisseur, l’arrêt gracieux ou le runtime natif. Le [compte rendu de qualification](https://github.com/durable-workflow/durable-workflow.github.io/issues/321#issuecomment-6292485315) conserve séparément les originaux infructueux.
-
 ### Réessayer la transmission d’un rappel {#retry-a-forwarded-callback}
 
 Dérivez une clé de commande de l’événement du fournisseur, par exemple `job-completed:op-42`, et enregistrez-la dans l’enregistrement de livraison avant la transmission. Avec le SDK Python 2.19.1 ou ultérieur sur le Server natif 3.9.2 ou ultérieur, renvoyer le même signal avec la même clé, les mêmes arguments et la même cible renvoie le reçu initial au lieu d’enregistrer un second signal :

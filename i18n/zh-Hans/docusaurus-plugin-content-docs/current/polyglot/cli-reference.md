@@ -110,45 +110,6 @@ printf '%s\n' "$DEV_TOKEN" | dw server:start-dev --token-file=-
 
 使用已发布镜像运行独立 Durable Workflow Server 时，请按[服务快速入门](/docs/quickstart)操作。
 
-### Server 信息与角色拓扑 {#server-info-and-role-topology}
-
-`dw server:info` 是 `GET /api/cluster/info` 的 CLI 接口。表格模式包含 `Topology:` 部分，汇总 Server 为响应节点公布的角色拓扑契约：
-
-- `Supported Shapes` 和 `Current Shape` 指出哪些部署形态合法，以及节点当前使用哪种形态。
-- `Current Process Class` 和 `Current Roles` 指出响应节点的进程类别和角色组合。
-- `Matching Role`、`Matching Partitions` 和 `Matching Backpressure` 提供决定如何认领就绪工作的匹配角色形态、唤醒归属、任务派发模式及分区原语。
-- `Matching Discovery Limits` 汇总固定的匹配角色数值契约：`poll_batch_cap`、`availability_ceiling_seconds`、`wake_signal_ttl_seconds`、`workflow_task_lease_seconds` 和 `activity_task_lease_seconds`，使运维人员无需搜索包源码就能验证部署符合文档契约。
-- `Current Write Boundaries` 列出此节点角色当前拥有的持久写入接口。
-- `Scaling Boundaries` 和 `Failure Domains` 告诉运维人员每个角色预期的负载驱动因素或首个故障信号。
-
-脚本需要原始清单时使用 `--output=json`。`topology.schema` 和 `topology.version` 固定清单契约修订版，让脚本检测形态偏移；`topology.execution_mode` 报告响应节点提供的派发模式。稳定机器字段位于 `topology` 下，包括 `supported_shapes`、`current_shape`、`current_process_class`、`current_roles`、`matching_role`、`role_catalog`、`authority_boundaries`、`authority_surfaces`、`supported_topologies`、`scaling_boundaries` 和 `failure_domains`。`topology.matching_role` 块还公布 `partition_primitives` 和 `backpressure_model`，使脚本无需解析自然语言就能检查节点发现就绪任务使用的路由维度。`topology.matching_role.discovery_limits` 提供固定的匹配角色数值契约：`poll_batch_cap`、`availability_ceiling_seconds`、`wake_signal_ttl_seconds`、`workflow_task_lease_seconds` 和 `activity_task_lease_seconds`，使脚本无需抓取供人阅读的部分就能固定工作流包的匹配角色数值。
-
-```bash
-dw server:info --output=json \
-  | jq '.topology | {current_shape, current_process_class, current_roles, matching_role, scaling_boundaries, failure_domains}'
-```
-
-这些字段的含义见 [Server 角色拓扑](/docs/polyglot/server-role-topology)。
-
-### Server 信息与协调健康 {#server-info-and-coordination-health}
-
-`dw server:info` 还公布 Server 跨所有命名空间的发布安全结论，使运维人员无需建立独立健康接口即可读取协调健康。表格模式中，CLI 在 `Topology:` 下展示 `Coordination Health:`。`--output=json` 中，相同数据位于 `coordination_health` 下，包含以下稳定机器字段：
-
-- `coordination_health.schema` 和 `coordination_health.version` 固定清单契约修订版。
-- `coordination_health.namespace_scope` 报告结论覆盖单个命名空间还是整个集群。
-- `coordination_health.status` 和 `coordination_health.http_status` 报告顶层结论，以及 Server 对就绪状态应用的 HTTP 准入检查。
-- `coordination_health.generated_at` 记录快照采集时间。
-- `coordination_health.categories` 汇总各类别数量（例如 `correctness`、`safety`、`routing`）。
-- `coordination_health.warning_checks` 和 `coordination_health.error_checks` 列出使结论变为警告或错误的检查名称，让脚本根据失败接口分支处理。
-- `coordination_health.checks[]` 是各检查详情数组，每个条目固定 `name`、`status`、`category` 和 `message`，供自动化解释降级结论。固定检查清单始终包含 `worker_compatibility`、`task_transport`、`routing_health`、`durable_resume_paths`、投影/调度器检查及 `activity_path`。`activity_path` 是活动侧对应于 `task_transport` 的检查：它暴露从调度到启动、从启动到关闭、从调度到关闭或心跳截止时间已过却未被强制执行的活动，以及持续的活动重试积压。重命名 `activity_path` 属于协议级变更。
-
-```bash
-dw server:info --output=json \
-  | jq '.coordination_health | {status, http_status, namespace_scope, warning_checks, error_checks}'
-```
-
-这些字段背后的就绪契约见 [Server API 参考](/docs/polyglot/server-api-reference)。
-
 ### 自升级 {#self-upgrade}
 
 `dw upgrade` 从 `durable-workflow/cli` GitHub 发布下载匹配平台的制品，用发布的 `SHA256SUMS` 验证，且仅在校验和匹配时替换正在运行的二进制文件。用 `--tag` 固定到特定发布标签，用 `--dry-run` 解析目标发布并输出制品 URL 而不下载，用 `--force` 在当前版本与目标版本相同时仍重新下载并替换。

@@ -49,53 +49,8 @@ keywords:
 | 持久化集群总量、积压、修复、兼容性和投影偏移 | `GET /waterline/api/stats` | `GET /api/system/operator-metrics` 与 `dw system:operator-metrics` |
 | 选定运行详情及历史导出 | `GET /waterline/api/instances/...` 与 `/waterline/api/.../history-export` | `GET /api/workflows/{workflowId}`、`/runs/{runId}`、`/runs/{runId}/history/export`（见 [Server API](./polyglot/server-api-reference.md)） |
 | 运维命令（取消、终止、修复、归档、信号/更新/查询） | `POST /waterline/api/instances/.../{cancel\|terminate\|repair\|archive}` 和信号/更新/查询路由 | `POST /api/workflows/{workflowId}/{cancel\|terminate\|repair\|archive}` 与 `POST /api/system/repair/pass` |
-| 拓扑与节点身份发现 | 嵌入式：`php artisan workflow:v2:doctor --json` 的 `topology`；服务模式：连接 Server 原生接口 | `GET /api/cluster/info`、`GET /api/health`、`GET /api/ready`（或 `dw server:info`） |
 
 下述字段组与契约名称不随读取接口变化。Waterline 部署限定于配置的运行时与命名空间，不合并嵌入式和 Server 管理的运行。
-
-## 带日期的证据快照 {#dated-evidence-snapshot}
-
-此快照区分已在发布制品上测量的行为，以及产品支持但运维人员仍须在自己环境演练的流程。通过行仅适用于记载的场景与拓扑，不代表其他底层设施或更大部署的全面保证。
-
-当前证据清单如下：
-
-| 证据与日期（UTC） | 直接测量内容 | 边界 |
-| --- | --- | --- |
-| 单区域故障转移演练，2026-07-28 | 测量跨节点完成、API 节点丢失、MySQL 中断恢复、Redis 中断与 DB 轮询回退、Worker 租约丢失/重新领取及单例调度器重启。每阶段丢失与重复断言均通过。 | 同一区域一个共享端点后方两个 API、一个 MySQL、一个 Redis 加速层、一个队列 Worker 和一个调度/维护进程。DB 与 Redis 是容器中断，不是托管提供方提升测试。 |
-| 定时器重启矩阵，2026-07-28 | 休眠工作流在 Worker 和 Server 重启后完成，各运行只调度并触发一次定时器，无重复重放命令。 | 已发布 Server 测试拓扑上的持久定时器与重放恢复，不涵盖任意进程状态或外部效果恢复。 |
-| 活动运行时矩阵，2026-07-29 | 测量 Worker 重启后的结果恢复、重试与超时、心跳与取消观察、终态结果持久化及所需产品接口上的幂等完成。 | 活动级引擎行为；应用仍负责外部副作用幂等性。 |
-| 工作流生命周期矩阵，2026-07-29 | 跨 PHP、Python、Rust、CLI、API、历史和 Waterline 测量完成/失败、重复启动与 ID 复用策略、超时/重试、历史连续性及重复副作用防止。 | 已运行场景的生命周期正确性，不是可用性或吞吐基准。 |
-
-支持的版本线见[兼容性契约](./compatibility.md)。做出特定拓扑的故障转移承诺前，应在实际部署演练文档中的恢复流程。
-
-### 实测保证与支持流程 {#measured-guarantee-vs-supported-procedure}
-
-| 故障或结果 | 日期证据直接证明 | 支持的运维流程 | 证据未确立的内容 |
-| --- | --- | --- | --- |
-| 丢失一个 API 节点 | 停止两台 API 中的一台，通过共享端点到达存活节点，保留已确认状态并完成运行。 | 用 `/api/ready` 移除故障节点，重试中断请求，恢复流量前核对拓扑和 Worker 注册。 | 整个集群丢失、可用区隔离或任意网络分区。 |
-| 数据库中断 | 两个 API 均变为未就绪，持久状态保留，替代 Worker 在租约到期后重新领取并完成，重复完成被拒绝。 | 先恢复可写数据库，等待就绪，隔离旧所有者，验证代表运行再恢复流量。托管提升需提供方原生隔离、RPO 与耗时证据。 | 托管 DB 提升、脑裂下已确认写入行为或超出实测中断的 RPO/RTO。 |
-| Redis 中断 | 就绪报告加速降级，DB 轮询保留状态；重放相同轮询不产生重复租约，Redis 恢复后就绪恢复。 | 把 Redis 作为加速层，容忍警告，在持久层恢复后修复，并检查轮询发现延迟回归基线。 | Redis 双主、网络分区时缓存行为或提供方提升时序。 |
-| Worker 重启或丢失 | 故障转移证明丢失后重新领取并完成；后续活动矩阵证明重启后结果恢复与幂等完成。 | 允许租约到期或排空，启动兼容替代 Worker，确认注册与领取，外部效果保持幂等。 | 未持久化的进程状态恢复或外部副作用恰好一次。 |
-| Server 或调度器重启 | 定时器矩阵证明 Server 重启后休眠工作流完成，无重复命令；故障演练也保留 API 丢失与单例调度器重启期间进度。 | 恢复持久层，让角色就绪，确认恰好一个调度/维护，再验证 Worker 注册及代表完成。 | 所有 Server 与存储同时丢失、多区域或重复调度器常态。 |
-| 重复交付 | DB 恢复和 Worker 丢失阶段各只有一次逻辑完成，重复完成返回 HTTP `409`；Redis 降级重放原租约而不新建，活动幂等完成也单独通过。 | 使用稳定请求/任务标识，遵守旧尝试拒绝，活动外部效果保持幂等。 | 持久化引擎边界外的普遍恰好一次交付或副作用保证。 |
-| 终态完成 | 跨节点、API 丢失、DB 恢复和 Worker 丢失均达到 `completed`；后续生命周期矩阵覆盖完成、失败、取消、终止、超时和重试。 | 归档或宣布恢复完成前，验证选定运行及历史/导出证据。 | 未实际验证的负载、集成或故障组合的完成。 |
-
-### 当前最大负载单元 {#largest-current-load-cell}
-
-当前最大配置的 Server 负载单元以启动并发 **8** 创建 **1,000 个工作流**，同时运行 **8 个**并发轮询 Worker，持续 120 秒。要求工作流启动完成率至少 98%，并检查端点可用性、缓存键清退、采样覆盖及资源上限。
-
-这只是短时间的**正确性冒烟测试**，不是持续生产规模基准，不确立通用吞吐量、延迟、内存或最大并发保证。应针对计划运行的准确拓扑、Worker 组合、数据库、缓存和版本，通过基准与长浸泡资料确定这些值。
-
-### 明确不在范围内 {#explicitly-out-of-scope}
-
-该证据主张不覆盖：
-
-- 网络分区
-- 人为时钟漂移
-- 多区域运行
-- 脑裂行为
-
-这些实验不是发布前提，只是作出对应网络分区、时钟偏差、多区域或脑裂主张的前提。受支持范围仍是公开拓扑、其恢复资料及文档场景实测行为。不应将不受支持的混沌场景当作文档中单区域流程不可用的证据。
 
 ## 支持的拓扑 {#supported-topologies}
 
@@ -105,12 +60,6 @@ Durable Workflow 支持以下运维形态。第一列名称与 `/api/cluster/inf
 | --- | --- | --- | --- |
 | `embedded`，单节点 | Waterline、控制、健康、重建、导出和归档在一个应用、一份 DB 和一个缓存中运行。 | 同主机 Laravel 进程、DB、缓存。 | 主机/DB 丢失视为全面中断。先恢复持久状态，再启动应用并验证注册后恢复流量。 |
 | `embedded`，同区域小集群 | 共享一个 DB 和用于唤醒的缓存，节点工作流兼容性/配置一致；活动节点位于同一机房或区域，限制队列/定时器唤醒延迟。 | 共享 DB、缓存/唤醒协调、负载均衡及单例调度/维护。 | 单应用丢失只降容量；DB 丢失阻断流量；仅 Redis 丢失降级加速并警告，DB 轮询保持正确性。调度切换与升级为显式流程，非自动 HA 承诺。 |
-| `standalone_server` 发行版 | 按[自托管部署](./deployment.md)矩阵，通过 `/api/system/...`、`/api/workflows/...` 或独立 Waterline 应用相同健康、统计、导出、归档与队列契约。 | 共享 DB、Redis、API 容器群、独立 Worker、可选观察者和单例调度/维护。 | API 与 Waterline 可替换。DB、Redis、单例调度决定恢复顺序；恢复持久层后验证 `/api/ready`、`/api/cluster/info` 及注册，再切回流量。 |
-| `split_control_execution` | 与 `standalone_server` 相同契约，各角色隔离为 `ingress_node`、`control_plane_node`、`scheduler_node`、`matching_node`、`execution_node`。指标、健康和命令按节点适用，管理读取应发送到所查角色。 | 角色各自独立，按 [Server 角色拓扑](./polyglot/server-role-topology.md)故障域清单判断；共享 DB、Redis 和单例调度选举仍属集群边界。 | 顺序同独立形态，宣布就绪前核对每节点 `topology.current_shape`、`topology.current_process_class` 和 `topology.current_roles`。发送到错误节点的路由返回 `503 topology_role_unavailable`。 |
-
-`split_control_execution` 不是独立引擎或产品，而是与 `standalone_server` 相同的运维契约，按 `topology.shape_assignments` 中的进程类别隔离角色。除非章节明确指出特定角色，下文对这两种 Server 形态均适用。[Server 角色拓扑](./polyglot/server-role-topology.md)定义角色词汇、权限边界和迁移路径。
-
-Waterline 服务模式是观察者部署，不是另一种 Server 拓扑。增减它不改变 `topology.current_shape`、Server 原生 API/CLI 可用性或运行所属的运行时。
 
 在实际拓扑运行手册中公布恢复顺序、备份频率、预期故障转移延迟及区域固定行为。产品契约说明要测量的事实，部署契约记录可接受的恢复时序、手动步骤与故障域。
 
@@ -120,8 +69,6 @@ Waterline 服务模式是观察者部署，不是另一种 Server 拓扑。增�
 
 - **嵌入式 Laravel，单节点**：一个应用进程拥有控制、匹配、投影、调度及执行。进程丢失后，持久化命令、工作流进度、调度触发和运维读取全面中断，直到应用连接完好的持久存储并恢复就绪。
 - **嵌入式 Laravel，同区域小集群**：丢失普通应用节点只减少部分 HTTP 与 Worker 容量，其余节点继续从共享持久库领取。共享数据库、共享缓存唤醒路径以及当前单例调度/维护拥有者是主要正确性边界。
-- **独立 Server（`standalone_server`）**：丢失一个 `server_http_node` 只停止该节点入口和控制命令，健康 Worker 可完成已租任务，其他 API 节点继续服务。丢失 `worker_node` 只应增加受影响 `(connection, queue, compatibility)` 范围的积压、队列年龄或兼容性警告。丢失 `scheduler_node` 暂停新调度触发和维护扫描，不使运行中工作流失效。数据库丢失是集群故障；仅 Redis 丢失时保留数据库轮询，报告 `long_poll_wake_acceleration` 降级，并在 Redis 恢复前增加发现延迟。
-- **分角色 Server（`split_control_execution`）**：`ingress_node`、`control_plane_node`、`scheduler_node`、`matching_node`、`execution_node` 各自独立。丢失只影响对应角色：入口丢失停止边缘 HTTP；控制丢失让运维命令快速失败但已租工作继续；匹配丢失回退到直接就绪任务发现；调度丢失暂停触发并记录错过运行；执行丢失积累就绪任务而不丢持久状态。数据库丢失仍是全局故障，仅 Redis 丢失则与独立形态一样降级加速、回退数据库并报告就绪警告。
 
 部署依赖不同假设时，应以单独验证契约和运行手册处理，而不是假定自助指南仍可原样适用。
 
@@ -134,28 +81,8 @@ Waterline 服务模式是观察者部署，不是另一种 Server 拓扑。增�
 | `embedded`，单节点 | DB 备份计划、缓存保留预期、恢复使用的准确应用改订及环境/配置、最大可接受恢复滞后和最近成功演练证据。 |
 | `embedded`，同区域小集群 | 单节点资料全部内容，以及当前调度/维护拥有者、普通节点丢失与共享 DB/缓存丢失的不同影响、恢复队列唤醒协调的切换步骤。 |
 | `standalone_server` 发行版 | DB/Redis 备份频率、固定镜像/摘要、认证材料位置、`server_http_node`/`worker_node`/`scheduler_node` 切换预期、最近 `/api/ready` 与 `/api/cluster/info` 恢复验证和 Worker 重新注册证据。 |
-| `split_control_execution` 发行版 | 独立形态全部资料，加各进程 `ingress_node`、`control_plane_node`、`scheduler_node`、`matching_node`、`execution_node` 扩缩/故障预期，以及错误节点返回 `503 topology_role_unavailable` 时客户端重路由规则。 |
 
 资料缺失、过期或未经验证时，无论当前运行多少节点，都应按开发级拓扑处理。
-
-### 信任基线前验证当前拓扑身份 {#verify-live-topology-identity-before-trusting-the-baseline}
-
-独立及分角色部署中，解释队列、调度器或角色故障前，应先确认产品本身报告的节点身份，权威来源是 `GET /api/cluster/info`：
-
-| 字段 | 用途 |
-| --- | --- |
-| `topology.current_shape` | 确认节点当前通告 `embedded`、`standalone_server` 还是 `split_control_execution`。 |
-| `topology.current_roles` | 确认节点实际承载的逻辑角色。 |
-| `topology.supported_shapes` | 确认当前 Server 构建公开支持的部署形态。 |
-| `topology.shape_assignments` | 将各支持形态映射到文档进程/角色组合，以核对当前角色组合。 |
-
-发布期间首先用这些字段检查拓扑偏移：
-
-- 自助独立 Server 中，API 节点应继续报告 `api_ingress`、`control_plane`、`matching`、`history_projection` 组合，调度节点报告 `scheduler`，Worker 节点报告 `execution_plane`。
-- 分角色形态中，先验证每个节点 `current_roles` 匹配 `shape_assignments` 中记录的组合，再将积压或调度延迟解释为 Worker 问题。
-- 若 `current_roles` 偏离计划，在纠正节点身份前应质疑队列与故障转移基线。
-
-嵌入式不提供 `/api/cluster/info`。可运行 `php artisan workflow:v2:doctor --json` 查看 `topology`，它公开相同角色拓扑模式，包括应用的 `current_shape`、`current_process_class`、`current_roles`、`execution_mode` 和嵌套 `matching_role`。
 
 ## 阻断与建议诊断 {#blocking-and-advisory-diagnostics}
 
@@ -252,30 +179,13 @@ Waterline 的 `GET /waterline/api/v2/health` 在 `queue_visibility.*` 下发布�
 | --- | --- | --- |
 | `accepting` | Worker 仍有空槽位，Server 上限未满。 | 健康基线。 |
 | `saturated` | 所有已注册 Worker 槽位均已租出。 | Worker 容量压力。 |
-| `throttled` | Server 有效租约或分派速率上限有意限制队列。 | 通常为建议，除非上限意外或积压持续超基线增长。 |
 | `no_slots` | 活动 Worker 已注册，但没有通告该任务类型槽位。 | 阻断该队列。 |
 | `no_active_workers` | 队列当前没有健康轮询者。 | 阻断该队列。 |
-| `unavailable` | 无法获取配置准入路径所需锁。 | 准入依赖恢复前阻断。 |
 
 结合这些状态和流量事实判断：
 
 - `tasks_added_last_minute > tasks_dispatched_last_minute` 且 `saturated`，表示持久化流入超过 Worker 容量。
-- 同样速率失衡且 `throttled`，表示显式 Server 上限在限制队列，应按上限意图判断，而不是与无上限吞吐比较。
 - 最老就绪年龄增加且 `no_active_workers` 或轮询者过期，表示队列已失去健康领取者，应视为该范围路由中断。
-
-### 匹配角色部署形态 {#matching-role-deployment-shape}
-
-需要确认当前节点实际提供的匹配/分派契约时，使用 `operator_metrics.matching_role.*`：
-
-| 事实 | 含义 |
-| --- | --- |
-| `operator_metrics.matching_role.queue_wake_enabled` | 此节点是否仍在队列 Worker 循环事件运行 Worker 内广泛轮询唤醒。 |
-| `operator_metrics.matching_role.shape` | 节点仍拥有唤醒路径时为 `in_worker`；由独立 `workflow:v2:repair-pass --loop` 扫描时为 `dedicated`。 |
-| `operator_metrics.matching_role.task_dispatch_mode` | 节点就绪任务采用的 `queue` 或 `poll` 分派模式。 |
-| `operator_metrics.matching_role.partition_primitives` | 固定路由轴，顺序为 `connection`、`queue`、`compatibility`、`namespace`。 |
-| `operator_metrics.matching_role.backpressure_model` | 引擎执行的持久化准入边界，当前 v2 为 `lease_ownership`。 |
-
-这些字段属于节点而非整个集群。混合形态发布时，应读取每个切换节点/Pod，确认匹配角色已按计划移动，再将积压或轮询者变化解释为 Worker 健康问题。
 
 ### Worker 与 SDK 遥测 {#worker-and-sdk-telemetry}
 

@@ -152,7 +152,7 @@ the first time, so `orders.reserve` fails once. In a single queue job, the retry
 would charge the customer again. Here only the reservation is retried.
 
 Start the local Server and install an SDK as the
-[Quickstart](./quickstart.md#2-start-the-local-server) shows, then run one of these.
+[Quickstart](./quickstart.md#start-the-local-server) shows, then run one of these.
 Each example has the workflow, its activities, a worker and a client in one program, or in
 two for PHP.
 

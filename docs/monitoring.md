@@ -217,7 +217,7 @@ In Waterline, open the affected run and use its timeline to identify the last re
 | `no_eligible_workflow_worker` | The workflow task has no active worker for its build and type. Start a matching worker and confirm registration and polling. |
 | `workflow_definition_routing_blocked` | The ready task has no eligible workflow definition route. Check the run's routing requirements and the definitions advertised by workers on its queue. |
 
-The busy-slots finding requires a fresh slot report from every eligible worker. An old or missing report leaves capacity unknown. To check a server-side dispatch cap on PHP Server 2.x, run `dw task-queue:describe <queue> --json` and look for `throttled` admission and the exhausted lease or dispatch limit. Native Server 3.x uses worker concurrency for these task kinds. [Task queue admission](./polyglot/task-queue-admission.md)
+The busy-slots finding requires a fresh slot report from every eligible worker. An old or missing report leaves capacity unknown. See [Task queue admission](./polyglot/task-queue-admission.md).
 
 ## Waterline deployment and access
 

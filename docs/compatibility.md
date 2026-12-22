@@ -46,9 +46,7 @@ manifests, and CI gates can validate themselves against one source of truth:
 - A frozen mirror of the manifest in this repository at
   `static/compatibility-contract.json`, schema
   `durable-workflow.v2.surface-stability.contract`, version `9`.
-- The PHP class `Workflow\V2\Support\SurfaceStabilityContract`. PHP Server
-  2.x re-exported it as `surface_stability_contract` in the response body of
-  `GET /api/cluster/info`. The native Server doesn't publish it.
+- The PHP class `Workflow\V2\Support\SurfaceStabilityContract`.
 
 A release that changes any surface listed below — its stability level, its
 field set, its breaking-change rules — must update this page, the JSON
@@ -74,9 +72,7 @@ should validate against the spec catalog rather than re-reading prose or
 depending on repository-local implementation details.
 
 The catalog is published at
-`https://durable-workflow.github.io/platform-protocol-specs.json`. PHP Server
-2.x also advertised it as `platform_protocol_specs` in `GET /api/cluster/info`.
-The native Server doesn't.
+`https://durable-workflow.github.io/platform-protocol-specs.json`.
 
 <PublicAuthorityIdentity
   manifest={protocolCatalog}
@@ -89,17 +85,11 @@ repository-local authority fields.
 
 <WorkerProtocolAuthorityRoles />
 
-Every platform protocol catalog entry is marked `published`. Catalog version
-19 made the `cluster_info_envelope` schema describe the native Server's
-envelope instead of the PHP Server 2.x one, a breaking change. Catalog version
-18 removed the `invocable_carrier_execution` entry. It described the PHP
-Server 2.x activity carrier: the native Server doesn't publish its discovery
-path, `worker_protocol.invocable_carrier_contract`, and refuses activity
-handler mappings. See [Invocable HTTP Carrier](/docs/polyglot/invocable-carrier).
+Every platform protocol catalog entry is marked `published`.
 Every available entry links
 directly to a public OpenAPI, AsyncAPI, or JSON Schema document. The
 [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
-schema pins the native Server's `GET /api/cluster/info` response.
+schema pins the Server's `GET /api/cluster/info` response.
 
 ## Published Laravel support {#laravel-support}
 
@@ -264,12 +254,12 @@ version bump, this page, and the JSON mirror in the same commit).
 | Family | Stability | Authority manifest in `/api/cluster/info` | What it covers |
 |--------|-----------|-------------------------------------------|----------------|
 | `server_api` | `stable` | `control_plane` | Standalone server HTTP API: control-plane routes, namespace routes, schedule routes, system routes, plus `/api/health`, `/api/ready`, `/api/cluster/info`. Per-route version is governed by `control_plane.request_contract` and `control_plane.response.contract`. The top-level server `version` is build identity, not the client compatibility authority. |
-| `worker_protocol` | `stable` | `worker_protocol` | Worker-plane HTTP API used by external SDK workers to register, poll, heartbeat, manage worker-session leases, complete, and fail workflow, activity, and query tasks. Includes the `worker_sessions` and `local_activities` runtime contracts under `worker_protocol.server_capabilities`. The native Server's `worker_protocol` holds only `version`, `server_capabilities`, and `negotiation`. PHP Server 2.x also published `external_execution_surface_contract`, `external_executor_config_contract`, `invocable_carrier_contract`, `external_task_input_contract`, and `external_task_result_contract`; the native Server publishes none of them. |
+| `worker_protocol` | `stable` | `worker_protocol` | Worker-plane HTTP API used by external SDK workers to register, poll, heartbeat, manage worker-session leases, complete, and fail workflow, activity, and query tasks. Includes the `worker_sessions` and `local_activities` runtime contracts under `worker_protocol.server_capabilities`. The Server's `worker_protocol` holds only `version`, `server_capabilities`, and `negotiation`. |
 | `cli_json` | `stable` | n/a (see CLI reference) | The `--output=json` and `--output=jsonl` shapes emitted by `dw`. JSON exit codes and JSON field names are the durable surface; the human-readable `--output=table` form is documentation, not contract. |
 | `waterline_api` | `stable` | n/a (see Waterline operator API) | Waterline observability HTTP API at `/waterline/api/v2/*`, the engine-source contract, and the dashboard JSON shapes. Waterline must match the workflow package major version. |
 | `official_sdks` | `stable` | `client_compatibility` | The first-party SDKs: the Go `go.durable-workflow.com/sdk` module, PHP `durable-workflow/sdk`, the `durable_workflow` Python SDK, the `durable-workflow` Rust SDK, and the TypeScript `@durable-workflow/sdk` npm package. The `dw` CLI is the official command client. Each SDK's public surface is governed by its own per-package stability document, which must defer to this page. |
 | `history_event_wire_formats` | `frozen` | n/a (frozen shapes; see workflow `docs/api-stability.md`) | The persisted shape of every row in `workflow_history_events` and `workflow_schedule_history_events`. Once a workflow writes an event, every future SDK that replays it must decode the same field set. |
-| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | The protocol manifests published by `GET /api/cluster/info` itself. Each nested manifest carries its own `version`, and all but `control_plane` and `worker_protocol` also carry a `schema`; each evolves under its own contract rules. Removing or renaming a published manifest key is a major change; new keys may be added in a minor release. PHP Server 2.x also published `surface_stability_contract`, `coordination_health`, `platform_protocol_specs`, and `platform_conformance_suite`; the native Server publishes none of them. |
+| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | The protocol manifests published by `GET /api/cluster/info` itself. Each nested manifest carries its own `version`, and all but `control_plane` and `worker_protocol` also carry a `schema`; each evolves under its own contract rules. Removing or renaming a published manifest key is a major change; new keys may be added in a minor release. |
 
 ### Per-package stability documents
 
@@ -381,11 +371,7 @@ and image digests used for each completed check.
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
 | TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `%%artifact.typescriptPackagePin%%` |
 
-The selected Server is the native 3.x Server. PHP Server 2.x is frozen at 2.11.8 and receives no further releases; existing PHP installations can move to native with `upgrade-takeover` by following the [native takeover runbook](%%artifact.serverTakeoverRunbookUrl%%). Takeover is qualified on the published 3.0.4 image within the runbook's stated scope; it is one-way and backup-first.
-
-PHP Server 2.11.8 remains unpatched for the November Laravel advisories. Existing pinned deployments must follow the [conditional exposure and retirement actions](./polyglot/runtime-migration.md#php-server-2); the historical takeover evidence retains its original limits.
-
-The Helm chart's recorded `appVersion` is `%%artifact.helmChartAppVersion%%`, matching the selected Server, and the chart runs the native Server by default. Its [published release receipt](%%artifact.helmChartQualificationUrl%%) records the chart release run, OCI/package digests, source identity, and a kind install in that run; it is not a production cluster qualification. See [chart selection and upgrades](./deployment.md#helm-chart-selection) before installing or overriding the image.
+The Helm chart's recorded `appVersion` is `%%artifact.helmChartAppVersion%%`, matching the selected Server. Its [published release receipt](%%artifact.helmChartQualificationUrl%%) records the chart release run, OCI/package digests, source identity, and a kind install in that run; it is not a production cluster qualification. See [chart selection and upgrades](./deployment.md#helm-chart-selection) before installing or overriding the image.
 
 PyPI renders the Python distribution version as
 `%%artifact.pythonRegistryVersion%%`; the documented PEP 440 install spelling

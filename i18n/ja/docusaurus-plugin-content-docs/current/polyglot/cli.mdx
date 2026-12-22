@@ -205,10 +205,8 @@ dw task-queue:describe quickstart
 
 ```bash
 dw server:health          # Check server health
-dw server:info            # Show server version, role topology, protocols, and worker fleet
+dw server:info            # Show server version, protocols, and worker fleet
 ```
-
-`dw server:info` は `GET /api/cluster/info` に対応します。ビルド、プロトコル、Worker 群の事実に加え、Server ロールトポロジーのマニフェストを表示します。対応構成、現在の構成・プロセス分類・ロール、matching ロールの起動と分割の詳細、現在の書き込み境界、スケール境界、障害ドメインを含みます。自動化で生の `topology.*` フィールドが必要なら `--output=json` を使います。出力の各フィールドの契約は、[Server ロールトポロジー](./server-role-topology.md)を参照してください。
 
 ### ワークフロー {#workflows}
 

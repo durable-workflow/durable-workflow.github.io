@@ -107,8 +107,6 @@ await client.signal_workflow(
 
 活动内保持的 HTTP/SSE 套接字并不持久：工作器或进程丢失时连接会结束，它占用活动槽位，重连还可能重复或遗漏外部事件。提交与回调仍会增加活动、信号和等待历史；执行并非免费或无限。需要持久的**工作流输出**时，请使用 [Workflow Streams](./workflow-streams.md) 及其持久化序列与游标契约，不要把传输连接当成存储。
 
-上述 Python 代码已在发布的 **Server 2.9.7 / Core 2.7.2** 与正常安装的 **Python SDK 2.6.1** 上执行。独立的 PostgreSQL 17.11 检查覆盖了提前回调、等待中回调、迟到拒绝，以及 Python 工作器缺席时接收回调、随后冷读取的 continue-as-new。这些是本方案的证据，不代表所有数据库、供应商身份验证、优雅关闭或原生运行时均已通过资格验证。[验证记录](https://github.com/durable-workflow/durable-workflow.github.io/issues/321#issuecomment-6292485315) 单独保留了未成功的原始尝试。
-
 ### 重试转发的回调 {#retry-a-forwarded-callback}
 
 从供应商的事件派生一个命令键，例如 `job-completed:op-42`，并在转发前将其存入投递记录。使用 Python SDK 2.19.1 或更高版本并连接原生 Server 3.9.2 或更高版本时，以相同的键、参数和目标重新发送同一信号，会返回原始回执，而不是记录第二个信号：

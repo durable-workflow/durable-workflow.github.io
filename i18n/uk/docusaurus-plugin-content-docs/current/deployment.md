@@ -31,14 +31,6 @@ Server 3.52.1 і новіші містять Waterline — операторсь�
 і Redis не потрібні. PHP Server 2.x заморожено на версії 2.11.8, і нових
 випусків він не отримуватиме.
 
-:::note Наявні встановлення PHP Server 2.x
-
-PHP Server 2.11.8 виведено з підтримки й не виправлено щодо листопадових рекомендацій Laravel. Цей посібник охоплює лише нативний Server; він більше не документує встановлення чи експлуатацію стеку PHP 2.x. Доки встановлення PHP із зафіксованою версією не перейде, виконуйте [дії щодо умовної експозиції, ingress і підписаних посилань](./polyglot/runtime-migration.md#php-server-2).
-
-Наявні встановлення PHP 2.x можуть перейти на нативний Server за допомогою `upgrade-takeover`, дотримуючись [runbook нативного перехоплення](%%artifact.serverTakeoverRunbookUrl%%). Перехоплення кваліфіковано на опублікованому образі 3.0.4 (arm64) для баз, записаних PHP 2.11.8 на SQLite, MySQL 8.0 і PostgreSQL 17. MariaDB, amd64 і бази з інших випусків PHP (схеми 2.8.0–2.11.8) мають лише покриття CI зі збірками з вихідного коду. Перехоплення одностороннє, потребує попередньої резервної копії й вимагає, щоб PHP було зупинено. Воно відмовляє для баз і станів, які не може перейняти; [таблиці відмов](%%artifact.serverTakeoverRunbookUrl%%#refusals) runbook перелічують кожен випадок. Спершу відрепетируйте його на відновленій копії резервної копії. Після перехоплення відкату до PHP немає, і перехоплення планують оголосити застарілим у лінійці 3.1.x. У Kubernetes випуск Helm, який досі запускає PHP, переходить на нативний Server на чарті 5.x перед оновленням до чарта 6; дивіться [Чарт Helm для Kubernetes](#helm-chart-for-kubernetes).
-
-:::
-
 ## Матриця підтримки розгортань {#deployment-support-matrix}
 
 | Шлях | Початковий артефакт | Підтримується для | Що цей шлях не обіцяє | Коли потрібна комерційна підтримка |
@@ -170,7 +162,7 @@ DB_PASSWORD=replace-with-random-password
 DB_ROOT_PASSWORD=replace-with-random-root-password
 
 DW_AUTH_DRIVER=token
-# Required. Native accepts the shared token for every role; keep it secret.
+# Required. The shared token has admin rights. Keep it secret.
 DW_AUTH_TOKEN=replace-with-random-shared-token
 DW_WORKER_TOKEN=replace-with-worker-token
 DW_OPERATOR_TOKEN=replace-with-operator-token
@@ -472,8 +464,6 @@ PHP SDK **3.4.0 або новіший** додає **типовий загаль
 | `proxy_read_timeout 1s` | Приблизно за секунду Nginx повернув HTTP **504**, очікуючи заголовок upstream. SDK передав `ServerError`. |
 | `proxy_read_timeout 8s` | Приблизно за три секунди нормальне тихе опитування повернуло HTTP **200**, `task: null` і `poll_status: empty`. |
 
-Типове очікування сервера навмисно становило одну секунду в обох випадках. Явні три секунди в запиті все одно діяли. HTTP-повтори обмежувалися однією спробою, щоб показати першу помилку. Це функціональний приклад, а не вимірювання місткості чи рекомендація для production. [Перевірка в #267](https://github.com/durable-workflow/durable-workflow.github.io/issues/267) містить точні образи, запити та журнали.
-
 Для Nginx задайте належний бюджет читання upstream у наявному location опитувань worker. Вісім секунд нижче стосуються саме прикладу з трисекундним опитуванням:
 
 ```nginx
@@ -553,8 +543,6 @@ helm install durable-workflow \
 
 Чарт запускає нативний Server: один Deployment Server без worker, планувальника, Job міграцій чи Redis. Файл values має вказувати на зовнішню базу MySQL, MariaDB або PostgreSQL, передавати `DW_AUTH_TOKEN` і токени з обмеженням за ролями через наявні Kubernetes Secrets та налаштовувати ingress/TLS для вашого середовища. Без спільного `DW_AUTH_TOKEN` чарт відмовляється генерувати маніфести, а SQLite він не приймає. Нативне встановлення типово запускає одну репліку; для кількох реплік або автомасштабування `native.storage.existingClaim` має вказувати на том ReadWriteMany для об’єктів зовнішніх payload. Чарт не створює сховище чи керовану провайдером інфраструктуру. Для відтворюваного розгортання закріпіть образ Server за digest.
 
-Чарт 6.0.0 вилучив середовище виконання PHP 2.x. `runtime: php` і теги образів 2.x відмовляються рендеритися, а оновлення з порожнім `runtime` відхиляє випуск, який досі запускає PHP. Випуск, що вже працює на нативному Server, оновлюється до 6.0.0, якщо прибрати `runtime` із values або задати `native`. Випуск, що досі запускає PHP, лишається на чарті 5.x (5.12.0 — останній чарт із `runtime: php`), доки не перейде на нативний Server: дотримуйтеся [посібника з переходу з PHP на нативний Server](./polyglot/server.md) і [runbook переходу на нативний Server](%%artifact.serverTakeoverRunbookUrl%%), задайте `runtime: native`, а потім оновіться до чарта 6.0.0. Дивіться [нотатки до чарта 6.0.0](%%artifact.helmChartUpgradeUrl%%#chart-600--server-3530-native).
-
 Чарт 1.1.0 змінює типовий образ із Server 3.0.5 на 3.3.2, якому потрібне [нативне оновлення схеми](#native-schema-upgrade-3-0-to-3-3) з 8 до 11. Звичайний `helm upgrade` із чарта 1.0.x змінює лише образ, і нові Pod відмовляються запускатися з `native_schema_upgrade_required`. Дотримуйтеся [кроків Chart 1.1.0 / Server 3.3.2](%%artifact.helmChartUpgradeUrl%%#chart-110--server-332-native) чарта: масштабуйте Server до нуля з вимкненим автомасштабуванням, створіть резервну копію бази, а потім оновіться до чарта 1.1.0 з `native.schemaUpgrade.enabled=true`. Його hook `pre-upgrade` один раз виконує `schema-upgrade` перед запуском нових Pod і лише тоді, коли `lookup` Helm показує, що всі Server зупинені. Рендеринг через Argo CD, Flux і `helm template` відхиляє цей hook; натомість використовуйте ручний Job із README чарта. `helm rollback` до ревізії чарта 1.0.x не повертає Server, бо 3.0.x відмовляє оновленій базі: натомість відновіть резервну копію.
 
 Chart 1.2.0 змінює типовий образ на Server 3.4.0 без зміни схеми, тому з chart 1.1.0 достатньо звичайного `helm upgrade`. Нативні pods також отримують паузу `preStop` (`native.preStopSleepSeconds`, типово 5) і 70-секундний період завершення. Chart 1.3.0 змінює типовий образ на Server 3.5.0, якому потрібне [оновлення схеми з 11 до 12](#native-schema-upgrade-3-5): масштабуйте Server до нуля, зробіть резервну копію бази й виконайте `helm upgrade` з `native.schemaUpgrade.enabled=true` (або ручний Job), а потім масштабуйте назад. Див. [примітки Chart 1.3.0 / Server 3.5.0](%%artifact.helmChartUpgradeUrl%%#chart-130--server-350-native) до чарту. Повернення до chart 1.2.0 означає відновлення цієї копії. Chart 1.4.0 змінює типовий образ на Server 3.6.0 без зміни схеми, тож із chart 1.3.0 достатньо звичайного `helm upgrade`, а повернення до 1.3.0 — це лише зміна образу. Див. [примітки до Chart 1.4.0 / Server 3.6.0](%%artifact.helmChartUpgradeUrl%%#chart-140--server-360-native) у chart. Chart 1.5.0 змінює типовий образ на Server 3.7.0. У MySQL йому потрібне [оновлення схеми з 12 до 13](#native-schema-upgrade-3-7): масштабуйте Server до нуля, зробіть резервну копію бази й виконайте `helm upgrade` з `native.schemaUpgrade.enabled=true` (або ручний Job), а потім масштабуйте назад. Повернення до chart 1.4.0 у MySQL означає відновлення цієї копії. У MariaDB і PostgreSQL достатньо звичайного `helm upgrade`, а повернення — це лише зміна образу. Див. [примітки до Chart 1.5.0 / Server 3.7.0](%%artifact.helmChartUpgradeUrl%%#chart-150--server-370-native) у chart. Chart 1.6.0 змінює типовий образ на Server 3.8.0, якому на кожному бекенді потрібне [оновлення схеми](#native-schema-upgrade-3-8): масштабуйте Server до нуля, зробіть резервну копію бази й виконайте `helm upgrade` з `native.schemaUpgrade.enabled=true` (або ручний Job), а потім масштабуйте назад. Повернення до chart 1.5.0 означає відновлення цієї копії. Chart закріплює образ за тегом. Для встановлень із контролем змін також задайте `image.digest` рівним мультиархітектурному індексу 3.8.0, `sha256:7988a23525d9e50e997a9f6f02e801300ed4f626de3cf6977033657ae7e9f58e`, до якого розв’язуються і `durableworkflow/server:3.8.0`, і `ghcr.io/durable-workflow/server:3.8.0`. Див. [примітки до Chart 1.6.0 / Server 3.8.0](%%artifact.helmChartUpgradeUrl%%#chart-160--server-380-native) у chart.
@@ -566,8 +554,6 @@ Chart 1.2.0 змінює типовий образ на Server 3.4.0 без зм
 Для іншої версії Server перевірте `Chart.yaml` потрібного опублікованого чарту ([джерело вибраного чарту](%%artifact.helmChartSourceUrl%%) є прикладом) й виберіть точну версію, чий `appVersion` відповідає потрібному Server. Прочитайте [нотатки UPGRADING](%%artifact.helmChartUpgradeUrl%%) вибраного випуску для кожної версії чарту, через яку переходите. Не виводьте версію чарту з версії Server і не вибирайте неопублікований чарт із поточного джерела.
 
 Перевизначення `image.tag` змінює образ, але не записаний `appVersion` чарту. Це власна комбінація чарту й образу, доки вона не пройде перевірку згенерованих маніфестів, bootstrap, rollout і runtime. Включайте звичайні резервні копії бази та межі відкату до плану оновлення; саме успішне генерування маніфестів не доводить працездатність розгортання.
-
-В опублікованій історії є виняток: чарт 0.2.2 перейшов на нову мінорну версію Server під patch-номером чарту. Пізніше [опубліковане виправлення пояснення](https://github.com/durable-workflow/server/blob/2.11.0/k8s/helm/durable-workflow/docs/UPGRADING.md#chart-022--server-210) визнає цей виняток і повертає заявлену політику мінорних версій. Історичні версії незмінні; ця примітка не вибирає новішу комбінацію Server/чарту.
 
 ## Запуск SDK workers у Kubernetes {#sdk-workers-on-kubernetes}
 

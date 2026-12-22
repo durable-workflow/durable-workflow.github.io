@@ -28,8 +28,6 @@ import platformConformanceContract from '@site/static/platform-conformance-contr
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-PHP Server 2.x 还曾在 `GET /api/cluster/info` 的 `platform_conformance_suite` 下声明同一清单。原生 Server 不这样做；自目录版本 19 起，[平台协议规范](/docs/platform-protocol-specs)目录中的 `cluster_info_envelope` 规范不再将其列为对象族。
-
 套件从属于[版本兼容性](/docs/compatibility)权威规则。凡是套件列举接口族或稳定性规则之处，都必须与接口稳定性契约一致。兼容性权威来源定义契约是什么；本页定义实现如何证明自己遵循该契约。
 
 <WorkerProtocolAuthorityRoles />
@@ -231,4 +229,3 @@ PHP/Python 跨语言固定证据必须记录 Worker 运行时身份、工作流�
 套件变更时，一起更新本页和 `static/platform-conformance-contract.json`。如果变更新增目标、添加必需夹具类别、将临时类别提升为稳定、修改稳定运行时场景的 `operations` 或 `pass_criteria`、修改稳定运行时场景的公开要求字段（`artifact_policy`、`common_result_evidence`、`required_matrix`、`scenario_requirements` 或 `host_runner_contract`），或修改通过/失败规则，应在同一发布变更中提升套件版本。发布检查按套件版本化摘要固定稳定运行时场景标准和公开运行时要求快照，避免外部测试框架在旧套件版本下看到新标准或证据策略要求。
 
 已发布运行时场景标准和公开要求摘要条目只能追加。推进稳定运行时场景 `operations` 或 `pass_criteria` 时，保持全部现有 `VERSIONED_RUNTIME_SCENARIO_CRITERIA_DIGESTS` 条目不变，提高套件版本，将场景清单更新至该版本，并为新的当前套件添加标准摘要条目。修改公开运行时清单证据要求、产物策略、必需矩阵、场景要求字段或宿主运行器契约字段时，保持全部现有 `VERSIONED_RUNTIME_SCENARIO_PUBLIC_REQUIREMENT_DIGESTS` 条目不变，提升套件版本，将场景清单更新至该版本，并为新的当前套件添加对应公开要求摘要条目。发布检查将目标分支已发布摘要条目与当前修改比较，因此即使当前套件版本添加了新摘要，编辑或删除旧套件条目仍会失败。
-

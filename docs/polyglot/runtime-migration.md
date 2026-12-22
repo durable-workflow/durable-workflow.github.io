@@ -41,6 +41,52 @@ The current Server has no Redis, queue worker, scheduler or bootstrap command,
 and it doesn't accept HMAC signatures. Give your clients and workers a
 [token](./server.md#authentication) instead.
 
+### Settings from Server 2.x that stop the start {#settings-that-stop-the-start}
+
+Remove these settings from the environment before you start the current Server.
+It refuses to start and names the setting when one of them has a value other
+than its default. The
+[Server reference](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#settings-native-refuses)
+lists the accepted values.
+
+| Area | Settings |
+| --- | --- |
+| Process roles | `DW_MODE`, `DW_SERVER_PROCESS_CLASS`, `DW_SERVER_TOPOLOGY_SHAPE`, `DW_TASK_DISPATCH_MODE`, `DW_V2_MULTI_NODE` |
+| Sign-in | `DW_AUTH_DRIVER=signature`, `DW_AUTH_PROVIDER`, `DW_PRINCIPAL_TOKENS`, `DW_AUTH_BACKWARD_COMPATIBLE=false`, `DW_TRUST_FORWARDED_ATTRIBUTION_HEADERS` |
+| Namespaces and protocol | `DW_DEFAULT_NAMESPACE`, `DW_WORKER_PROTOCOL_VERSION` |
+| Activity handler mappings | `DW_EXTERNAL_EXECUTOR_CONFIG_PATH`, `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` |
+| Task limits | `DW_WORKFLOW_TASK_MAX_*`, `DW_ACTIVITY_TASK_MAX_*`, `DW_TASK_QUEUE_ADMISSION_OVERRIDES`, `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` |
+| Namespace limits | `DW_NAMESPACE_MAX_*`, `DW_NAMESPACE_HARD_MAX_*`, `DW_NAMESPACE_ADMISSION_OVERRIDES`, `DW_NAMESPACE_DURABLE_*` |
+| Service limits | `DW_SERVICE_BOUNDARY_*`, `DW_MAX_NEXUS_OPERATIONS_PER_CALLER`, `DW_MAX_OPERATION_NAME_LENGTH` |
+| Storage | `DW_EXTERNAL_PAYLOAD_S3_BUCKET`, `DW_STORAGE_CONNECTION`, `DW_SERIALIZER`, `DW_V2_LEGACY_SCHEDULE_STORAGE_TIMEZONE`, `DW_WORKFLOW_MEMO_MIGRATION_RECOVERY` |
+| Worker compatibility | `DW_V2_NAMESPACE`, `DW_V2_CURRENT_COMPATIBILITY`, `DW_V2_SUPPORTED_COMPATIBILITIES`, `DW_V2_COMPATIBILITY_*`, `DW_V2_PIN_TO_RECORDED_FINGERPRINT`, `DW_V2_FLEET_VALIDATION_MODE` |
+| Engine and metrics | `DW_V1_ENABLED`, `DW_V2_LIMIT_COMMAND_BATCH_SIZE`, `DW_V2_TASK_REPAIR_REDISPATCH_AFTER_SECONDS`, `DW_V2_TASK_REPAIR_SCAN_LIMIT`, `DW_V2_TASK_REPAIR_FAILURE_BACKOFF_MAX_SECONDS`, `DW_METRICS_PROMETHEUS_*`, `DW_METRICS_WORKFLOW_TASK_FAILURE_TYPE_LIMIT`, `DW_EXPOSE_PACKAGE_PROVENANCE` |
+
+### Moving a PHP Server 2.x mapping {#moving-a-php-server-2x-mapping}
+
+Remove `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` and
+`DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` before you start the native Server. To
+keep the HTTPS endpoint, move it to a service-call carrier:
+
+- Copy the carrier into the carriers file. Carriers and `auth_refs` use the
+  same field names as in `durable-workflow.external-executor.config`. Add
+  `namespaces`, and set `auth_ref` on the carrier itself, because the
+  carriers file has no `defaults`, `mappings` or overlays.
+- Use an `env`, `token_file` or `hmac_sha256` auth reference. The native
+  Server refuses `profile`, `mtls` and `signed_headers`.
+- Publish a service operation for each former mapping. Put the mapping's
+  `handler` in the operation's `handler_binding`, and call the operation from
+  the workflow instead of scheduling an activity.
+
+The endpoint keeps receiving an `external-task-input` envelope and returning
+an `external-task-result` envelope.
+
+### Moving a Helm release {#moving-a-helm-release}
+
+Chart 5.12.0 is the last chart that can run PHP Server 2.x with
+`runtime: php`. Move the release to the current Server on chart 5.x first,
+then upgrade to chart 6.
+
 ## Prepare both runtimes {#prepare}
 
 Record each source endpoint, namespace, workflow instance and run ID, task queue, workflow/activity type and payload-store dependency. Preserve a tested recovery path for self-hosted storage. Verify the actual destination release and capabilities, role credentials, worker registrations and advertised types.

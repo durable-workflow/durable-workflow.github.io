@@ -2,20 +2,20 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const snapshot = require('../tests/fixtures/server-env-contract-2.11.0.json');
+const snapshot = require('../tests/fixtures/server-env-contract-3.74.0.json');
 const locales = ['en', 'uk', 'es', 'pt-BR', 'zh-Hans', 'ja', 'fr', 'de'];
 
-// The versioned input is the qualified published PHP contract. Updating this
-// reference requires reviewing that artifact, not following unreleased main.
+// The versioned input holds the settings that the published Server reads: the
+// contract entries that src/config_audit.rs of the same revision marks Honored.
+// Updating it requires reviewing a release, not following unreleased main.
 function validateSnapshot(contract) {
-  if (contract.schema_version !== 1 || contract.runtime !== 'php'
+  if (contract.schema_version !== 2 || contract.runtime !== 'native'
       || !/^\d+\.\d+\.\d+$/.test(contract.server_version)
       || !/^[a-f0-9]{40}$/.test(contract.source_revision)
       || !/^[a-f0-9]{64}$/.test(contract.contract_file_sha256)
-      || !/^durableworkflow\/server@sha256:[a-f0-9]{64}$/.test(contract.image)
-      || contract.source_url !== `https://github.com/durable-workflow/server/blob/${contract.source_revision}/config/dw-contract.php`
+      || contract.source_url !== `https://github.com/durable-workflow/server/blob/${contract.source_revision}/resources/server-environment-contract.json`
       || !contract.vars || Object.keys(contract.vars).length === 0) {
-    throw new Error('Server configuration snapshot needs a published PHP artifact and exact source identity');
+    throw new Error('Server configuration snapshot needs a published Server release and exact source identity');
   }
   for (const [name, entry] of Object.entries(contract.vars)) {
     if (!/^DW_[A-Z0-9_]+$/.test(name) || !entry.description
@@ -61,7 +61,7 @@ function checkReference(markdown, contract = snapshot, locale = 'en') {
     checkRow(name, rows.get(name), entry, locale);
   }
   for (const name of rows.keys()) {
-    if (!Object.hasOwn(contract.vars, name)) throw new Error(`${locale}: ${name} is outside the published PHP configuration snapshot`);
+    if (!Object.hasOwn(contract.vars, name)) throw new Error(`${locale}: ${name} is outside the published Server configuration snapshot`);
   }
   return rows.size;
 }
@@ -72,7 +72,7 @@ function checkAllReferences() {
       ? path.join(root, 'docs/polyglot/server-config-reference.md')
       : path.join(root, 'i18n', locale, 'docusaurus-plugin-content-docs/current/polyglot/server-config-reference.md');
     const count = checkReference(fs.readFileSync(filename, 'utf8'), snapshot, locale);
-    console.log(`${locale}: ${count} published PHP Server ${snapshot.server_version} configuration rows complete`);
+    console.log(`${locale}: ${count} published Server ${snapshot.server_version} configuration rows complete`);
   }
 }
 

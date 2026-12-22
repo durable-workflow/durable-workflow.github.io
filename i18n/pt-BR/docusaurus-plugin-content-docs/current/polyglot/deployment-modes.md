@@ -111,5 +111,4 @@ Três regras de migração são obrigatórias:
 - [Server](/docs/polyglot/server)
 - [SDK PHP](/docs/polyglot/php)
 - [Migração do modo integrado para Server](/docs/polyglot/embedded-to-server)
-- [Topologia de papéis do Server](/docs/polyglot/server-role-topology)
 - [Referência de configuração do Server](/docs/polyglot/server-config-reference)

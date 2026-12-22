@@ -31,12 +31,6 @@ import platformConformanceContract from '@site/static/platform-conformance-contr
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-PHP Server 2.x також оголошував той самий маніфест у `GET /api/cluster/info`
-під `platform_conformance_suite`. Нативний Server цього не робить, а з версії 19
-каталогу специфікація `cluster_info_envelope` у каталозі
-[специфікацій протоколів платформи](/docs/platform-protocol-specs) більше не
-називає його сімейством об'єктів.
-
 Набір підпорядковується авторитетному джерелу
 [сумісності версій](/docs/compatibility). Назви сімейств поверхонь і правила
 стабільності мають відповідати контракту стабільності поверхонь.

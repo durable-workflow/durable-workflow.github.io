@@ -31,12 +31,6 @@ for implementations that claim Durable Workflow v2 compatibility.
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-PHP Server 2.x also advertised the same manifest in
-`GET /api/cluster/info` under `platform_conformance_suite`. The native
-Server doesn't, and since catalog version 19 the
-[Platform Protocol Specs](/docs/platform-protocol-specs)
-`cluster_info_envelope` spec no longer names it as an object family.
-
 The suite is downstream of the
 [Version Compatibility](/docs/compatibility) authority. Where the suite
 enumerates a surface family or stability rule, it must match the

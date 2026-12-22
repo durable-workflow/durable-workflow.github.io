@@ -49,11 +49,8 @@ Laufdetails, Debug-Antworten für ausgewählte Läufe, Reparaturantworten und De
 | `replay_required` | Eine geänderte Definition mit der erforderlichen Fähigkeit darf übernehmen. Einstiegsprüfung und striktes Replay müssen weiterhin gelingen. Das ist kein Blockierungsurteil. |
 | `entry_validation_unavailable` | Dem Ersatz fehlt die Fähigkeit zur Einstiegsprüfung. Aktualisieren Sie das SDK oder stellen Sie die aufgezeichnete Definition wieder her. |
 | `no_eligible_worker` / `worker_definition_missing` / `recorded_definition_missing` | Prüfen Sie fehlende Kapazität oder Fingerabdruckinformationen, ohne ursprüngliche Routing-Schutzbedingungen zu verändern. |
-| `pinning_disabled` | Die Bevorzugung übereinstimmenden Quellcodes ist deaktiviert; andere Claim- und Replay-Schutzbedingungen gelten weiterhin. |
 
 `blocked = true` beschreibt eine fällige, bereite Workflow-Aufgabe ohne geeigneten Definitionspfad. Die Warteschlangendetails nehmen höchstens zehn Läufe auf und melden, ob weitere bereite Läufe existieren. Das ist keine vollständige Zählung aller passiven oder blockierten Läufe. Eine Reparatur kann keinen passenden Worker erzeugen und keine Historie umschreiben. Folgen Sie nach einer tatsächlichen Einstiegsablehnung dem [Verfahren zur Wiederherstellung desselben Originallaufs](../failures-and-recovery.md#service-entry-recovery).
-
-`DW_V2_PIN_TO_RECORDED_FINGERPRINT=false` hebt die Bevorzugung übereinstimmenden Quellcodes auf. Build-Bindungen, Namespace-/Warteschlangen-/Typgrenzen, Registrierungsidentität, Lease-Fencing und strikte Replay-Prüfungen bleiben bestehen. Die Einstellung ersetzt weder das sichere SDK noch ein Upgrade über den sicheren Standardpfad. Ältere Laufzeiten können eine geänderte Definition stillschweigend ohne ausführenden Worker lassen oder eine nicht klassifizierte Einstiegsablehnung wiederholen. Verwenden Sie die exakt qualifizierte Kombination aus Laufzeit und SDK.
 
 ## Was Betreiber konfigurieren sollten {#what-operators-should-configure}
 

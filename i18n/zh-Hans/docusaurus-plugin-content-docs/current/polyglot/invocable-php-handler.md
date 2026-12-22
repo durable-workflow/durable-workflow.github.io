@@ -218,4 +218,3 @@ final class BillingActivityController
 - [可调用 HTTP 载体](./invocable-carrier.md)：投递输入封装并核对结果封装的原生服务调用载体，以及已退役的 PHP Server 2.x 活动载体。
 - [外部执行接口](./external-execution.md)：与载体无关的产品边界，包括辅助工具实现的输入和结果封装 schema。
 - [外部负载存储](../features/external-payload-storage.md)：如何将过大参数或结果转存到配置的驱动，并表示为可验证的引用封装。
-- [Worker 协议](./worker-protocol.md)：更广泛的 Worker 平面契约，PHP Server 2.x 在该契约下发布可调用载体契约，同时规定基于轮询的处理器形式。

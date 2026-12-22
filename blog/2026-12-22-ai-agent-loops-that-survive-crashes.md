@@ -207,7 +207,7 @@ if (role === 'worker') {
 
 ## Kill it
 
-Start the local Server and install the SDK, as the [Quickstart](/docs/quickstart/#2-start-the-local-server)
+Start the local Server and install the SDK, as the [Quickstart](/docs/quickstart/#start-the-local-server)
 shows. Then start the worker in one terminal, and the agent in another:
 
 <Tabs groupId="sdk-language">

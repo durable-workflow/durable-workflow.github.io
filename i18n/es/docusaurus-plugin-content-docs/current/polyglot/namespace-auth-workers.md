@@ -52,7 +52,7 @@ versión, las rutas acotadas rechazan espacios desconocidos con
 La autenticación por token es la ruta predeterminada para producción:
 
 ```bash
-DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
@@ -62,18 +62,6 @@ Si un despliegue utiliza un `DW_AUTH_TOKEN` compartido, ese token tiene en la
 práctica todos los permisos de rutas. Prefiere tokens por rol en producción
 para impedir que un worker modifique espacios de nombres o ejecute pasadas de
 mantenimiento del sistema.
-
-La autenticación por firma tiene la misma separación de roles:
-
-```bash
-DW_AUTH_DRIVER=signature
-DW_WORKER_SIGNATURE_KEY=worker-signature-secret
-DW_OPERATOR_SIGNATURE_KEY=operator-signature-secret
-DW_ADMIN_SIGNATURE_KEY=admin-signature-secret
-```
-
-`DW_AUTH_DRIVER=none` es exclusivo del desarrollo local. Elimina el límite de
-autenticación de todas las rutas y nunca debe exponerse fuera de una red local de confianza.
 
 ### Token rechazado por espacios en blanco {#token-whitespace}
 
@@ -121,24 +109,7 @@ guarda en `context.principal`, separado de los argumentos de señal y del valor
 devuelto por la espera de señal con nombre del workflow. La ausencia de estos
 metadatos no prueba un remitente concreto.
 
-Utiliza [tokens de principal con nombre](/docs/polyglot/server-config-reference#authentication)
-si la auditoría requiere identificadores estables de actores. Un token de rol
-compartido no identifica a un usuario individual y el desarrollo sin
-autenticación no proporciona identidad humana autenticada. Las cabeceras de
-atribución reenviadas pueden añadir etiquetas de auditoría configuradas, pero
-no aportan el principal autenticado por Server. Mantén deshabilitada la
-atribución reenviada salvo que se cumplan los
-[requisitos del gateway de confianza](/docs/polyglot/server-config-reference#command-attribution).
-
 ## Contrato de espacios de nombres {#namespace-contract}
-
-El arranque crea el espacio de nombres predeterminado. Configura
-`DW_DEFAULT_NAMESPACE` si omitir la cabecera debe resolver a un espacio distinto
-de `default`:
-
-```bash
-DW_DEFAULT_NAMESPACE=default
-```
 
 Crea cada espacio de nombres de inquilino o entorno antes de dirigirle clientes
 o workers:

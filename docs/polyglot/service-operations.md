@@ -146,9 +146,7 @@ boundary policies and namespace authorization still
 apply. Caller identity comes from the leased workflow; application input cannot
 impersonate a different caller namespace.
 
-The Server refuses to start unless `DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT`
-is unset or `allow`, so the default can't be turned to `deny`. To refuse
-callers from other namespaces, list them in `deny_callers`, or list the only
+You can't turn that default to `deny`. To refuse callers from other namespaces, list them in `deny_callers`, or list the only
 admitted callers in `allow_callers`, in the operation's `boundary_policy`.
 The lists apply to callers in the target's own namespace too, so an allow
 list must name it. For an operation in `orders-prod` that admits only its own

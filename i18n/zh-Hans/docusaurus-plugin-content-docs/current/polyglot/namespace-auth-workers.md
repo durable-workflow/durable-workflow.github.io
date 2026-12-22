@@ -42,24 +42,13 @@ Durable Workflow 将命名空间、认证角色和协议版本作为请求权限
 令牌认证是默认的生产路径：
 
 ```bash
-DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
 
 如果部署使用一个共享的 `DW_AUTH_TOKEN`，该令牌实际上拥有全部路由权限。生产环境应优先使用角色限定令牌，防止 Worker 进程修改命名空间或执行系统维护轮次。
-
-签名认证也有相同的角色划分：
-
-```bash
-DW_AUTH_DRIVER=signature
-DW_WORKER_SIGNATURE_KEY=worker-signature-secret
-DW_OPERATOR_SIGNATURE_KEY=operator-signature-secret
-DW_ADMIN_SIGNATURE_KEY=admin-signature-secret
-```
-
-`DW_AUTH_DRIVER=none` 仅用于本地开发。它移除所有路由的认证边界，绝不能暴露到可信本地网络之外。
 
 ### 因空白字符而拒绝令牌 {#token-whitespace}
 
@@ -82,15 +71,7 @@ Server 从已认证的凭据派生命令的 `principal`。`approvedBy` 等信号
 
 为了审计检查，命令响应及关联的命令/历史元数据提供已记录的主体。持久化命令将它存储在 `context.principal` 下；它与信号参数，以及工作流具名信号等待所返回的值相互独立。缺少主体元数据不能证明某个特定发送者。
 
-审计轨迹需要稳定的参与者主体时，请使用[具名主体令牌](/docs/polyglot/server-config-reference#authentication)。共享角色令牌不能标识单个应用用户，禁用认证的开发模式也不提供经过认证的人类身份。转发的调用方/认证归属头可以添加配置的审计标签，但不提供经 Server 认证的主体。除非满足[可信网关要求](/docs/polyglot/server-config-reference#command-attribution)，否则保持禁用转发归属信息。
-
 ## 命名空间契约 {#namespace-contract}
-
-引导过程创建默认命名空间。如果省略命名空间头时应解析到 `default` 以外的命名空间，请设置 `DW_DEFAULT_NAMESPACE`：
-
-```bash
-DW_DEFAULT_NAMESPACE=default
-```
 
 将客户端或 Worker 指向租户或环境命名空间之前，先创建该命名空间：
 

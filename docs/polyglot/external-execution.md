@@ -17,30 +17,9 @@ keywords:
 # External Execution Surface
 
 Durable Workflow treats external execution as a contract-first product
-surface, not as a shell convention or a single worker transport. PHP Server
-2.x published the machine-readable umbrella at `GET /api/cluster/info` under
-`worker_protocol.external_execution_surface_contract`.
+surface, not as a shell convention or a single worker transport.
 
-:::note Native Server 3.x
-
-The native 3.x Server doesn't publish the manifests on this page. Its cluster
-discovery has no `external_execution_surface_contract`,
-`external_task_input_contract`, `external_task_result_contract`,
-`invocable_carrier_contract` or `external_executor_config_contract`, and it
-refuses to start with an external executor configuration
-(`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` or `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`).
-
-On native, run activity work outside a workflow runtime with an ordinary
-activity worker in the Go, PHP, Python, Rust or TypeScript SDK. From release 3.68.0, the
-native Server also sends the external task input envelope to
-[service-call invocable carriers](./invocable-carrier.md#service-call-invocable-carriers)
-and reads back their result envelope. The webhook
-[bridge adapter](#bridge-adapters) works on native.
-
-:::
-
-That contract is named `activity_grade_external_execution`. It is for durable,
-bounded work that can run outside a full workflow runtime:
+It is for durable, bounded work that can run outside a full workflow runtime:
 
 - operator maintenance activities
 - platform automation
@@ -51,6 +30,11 @@ bounded work that can run outside a full workflow runtime:
 The primary wedge is operator, platform, and integration automation. AI agents
 and scripts are important consumers because they need stable handles, but they
 do not redefine the runtime boundary.
+
+Run such work with an ordinary activity worker in the Go, PHP, Python, Rust or
+TypeScript SDK. From release 3.68.0, the Server can also send service calls to
+your own HTTPS endpoint through
+[invocable carriers](./invocable-carrier.md#service-call-invocable-carriers).
 
 ## Boundary
 
@@ -72,23 +56,6 @@ External handlers must not:
 Those rules stay inside the server and real SDK runtimes. A carrier should only
 move declared input and result envelopes across a transport boundary.
 
-## Published Contract Seams
-
-On PHP Server 2.x, read `GET /api/cluster/info` before wiring a carrier. The
-relevant v2 paths are listed below; the native Server publishes none of them.
-
-| Path | Purpose |
-| --- | --- |
-| `worker_protocol.external_execution_surface_contract` | Product boundary, runtime boundary, valid carrier classes, and seam status. |
-| `worker_protocol.external_task_input_contract` | Carrier-neutral input envelope for one leased workflow or activity task. |
-| `worker_protocol.external_task_result_contract` | Carrier-neutral success, failure, and malformed-output envelope. |
-| `worker_protocol.server_capabilities.external_execution_surface` | Compact capability pointer for worker-plane negotiation. |
-
-The external execution surface also names planned seams for deterministic
-auth/profile/TLS composition, config-first handler mappings, bounded bridge
-adapters, payload external storage, and admission/rollout safety. Treat those
-as contract seams, not private implementation details.
-
 ## Carrier Requirements
 
 A valid carrier can be a poll-based CLI or daemon, an HTTP handler invocation,
@@ -105,17 +72,6 @@ Exit codes, stderr, process crashes, HTTP failures, queue visibility timeouts,
 and serverless platform errors are transport facts. They only become workflow
 facts after the carrier maps them to the declared result envelope or to
 `malformed_output`.
-
-The first concrete carrier under this contract was the PHP Server 2.x
-[invocable HTTP carrier](./invocable-carrier.md), published at
-`worker_protocol.invocable_carrier_contract`. It was activity-task only,
-required HTTPS (with loopback HTTP allowed only for development), and resolved
-auth through the external executor configuration. Its transport-level
-`retry_policy` was distinct from the durable activity retry policy, which
-remained the server/runtime authority once a result was reported. The native
-Server refuses these activity handler mappings. From release 3.68.0 it sends
-[service calls to invocable carriers](./invocable-carrier.md#service-call-invocable-carriers)
-that the operator configures in `DW_INVOCABLE_CARRIERS_PATH`.
 
 ## Bridge Adapters
 
@@ -150,23 +106,4 @@ dw bridge:webhook stripe \
 
 The JSON response follows the bridge-adapter outcome contract, including
 `outcome`, `reason`, `control_plane_outcome`, `idempotency_key`, and the
-redacted `target` summary. PHP Server 2.x also published that contract from
-`/api/cluster/info`; the native Server returns the same fields without
-publishing the contract.
-
-## Agent-Operable Shape
-
-The external execution surface is part of the v2 AI-assisted development
-posture. Humans learn the workflow/activity/replay invariant; tools operate
-through stable contracts:
-
-1. read the external execution surface contract
-2. choose a carrier that satisfies the published requirements
-3. emit an external task input envelope
-4. preserve task identity and idempotency
-5. return a success, failure, or malformed-output envelope
-6. report bridge and transport failures with named outcomes
-
-This keeps AI-assisted scaffolding and operator automation boring: the tool can
-cite the protocol manifest, the task envelope, the result envelope, and the
-bridge outcome instead of inferring behavior from one demo script.
+redacted `target` summary.

@@ -261,16 +261,8 @@ Für einen vollständigen Lauf mit einem veröffentlichten Python-SDK-Worker bis
 
 ```bash
 dw server:health          # Check server health
-dw server:info            # Show server version, role topology, protocols, and worker fleet
+dw server:info            # Show server version, protocols, and worker fleet
 ```
-
-`dw server:info` spiegelt `GET /api/cluster/info`. Neben Build-, Protokoll-
-und Worker-Flottenangaben gibt es das Rollentopologiemanifest des Servers aus:
-unterstützte Formen, aktuelle Form/Prozessklasse/Rollen, Aufweck- und
-Aufteilungsdetails der Matching-Rolle, aktuelle Schreibgrenzen,
-Skalierungsgrenzen und Ausfallbereiche. Verwenden Sie `--output=json`, wenn
-Automatisierung die rohen `topology.*`-Felder benötigt. Den Vertrag hinter
-jedem Feld erklärt [Server-Rollentopologie](./server-role-topology.md).
 
 ### Workflows {#workflows}
 

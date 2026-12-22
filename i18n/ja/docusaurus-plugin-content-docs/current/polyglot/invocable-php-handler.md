@@ -218,4 +218,3 @@ final class BillingActivityController
 - [呼び出し可能な HTTP キャリア](./invocable-carrier.md): 入力エンベロープを配信し、結果エンベロープを照合するネイティブのサービス呼び出しキャリアと、サポートを終了した PHP Server 2.x のアクティビティキャリア。
 - [外部実行サーフェス](./external-execution.md): ヘルパーが実装する入力・結果エンベロープのスキーマを含む、キャリアに依存しない製品の境界。
 - [外部ペイロードストレージ](../features/external-payload-storage.md): 大きすぎる引数や結果を設定済みドライバーへ退避し、検証可能な参照エンベロープとして表す方法。
-- [Worker プロトコル](./worker-protocol.md): PHP Server 2.x が呼び出し可能なキャリア契約をポーリング型ハンドラーの構造とともに公開していた、より広い Worker プレーンの契約。
