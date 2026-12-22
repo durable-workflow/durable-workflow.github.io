@@ -253,6 +253,7 @@ dw workflow:history-export "$WORKFLOW_ID" "$RUN_ID" --output-file="replay/$RUN_I
 `GET /api/workflows/{workflowId}/runs/{runId}/history/export` 返回相同的包。
 请挑选打开的和最近关闭的运行，覆盖候选代码可能遇到的活动、重试、信号、更新、子工作流、定时器和版本标记路径，
 并保留以 continue-as-new 继续的运行的每一代。
+Go SDK 只重放已关闭的运行。
 
 请使用完整的历史。Server 会把已清理运行的导出标记为 `history_complete: false` 和
 `workflow.details_state: pruned`，这样的导出无法重放。持有活动失败原因链的运行只能以可移植历史封装导出；参见
@@ -299,17 +300,22 @@ Go SDK 指南中的[重放](./polyglot/go.md#replay)。
 ```php
 <?php
 
+use DurableWorkflow\Codec\AvroPayloadCodec;
 use DurableWorkflow\Exception\NonDeterministicWorkflow;
 use DurableWorkflow\Worker;
 use DurableWorkflow\Worker\Replayer;
 use DurableWorkflow\Worker\ReplayResult;
 
-function replayRecordedRun(Worker $worker, Replayer $replayer, string $exportPath): ReplayResult
+function replayRecordedRun(Worker $worker, string $exportPath): ReplayResult
 {
+    $export = json_decode(file_get_contents($exportPath), true);
+    $codec = new AvroPayloadCodec();
+
     try {
-        return $replayer->replayPortableHistory(
+        return (new Replayer($codec))->replay(
             $worker->registeredHandler('workflow', 'orders.charge-order'),
-            file_get_contents($exportPath),
+            $export['history_events'],
+            $codec->decodeEnvelope($export['payloads']['arguments']['data']),
             $worker->taskQueue,
         );
     } catch (NonDeterministicWorkflow $divergence) {
@@ -318,8 +324,8 @@ function replayRecordedRun(Worker $worker, Replayer $replayer, string $exportPat
 }
 ```
 
-`Replayer::replayPortableHistory()` 验证一个可移植历史导出并重放它；`Replayer::replay()`
-接受原始历史事件以及原始输入和队列。请用应用的载荷编解码器构造 `Replayer`。分歧会抛出
+`Replayer::replay()` 接受导出中的历史事件、原始输入和队列。`Replayer::replayPortableHistory()`
+接受由 `Client::exportPortableWorkflowHistory()` 导出的已关闭运行，并且还会验证它。请用应用的载荷编解码器构造 `Replayer`。分歧会抛出
 `NonDeterministicWorkflow`，其 `workflowSource()` 指明编写的方法、文件和行号。参见
 [PHP 测试指南](https://php.durable-workflow.com/build/testing/)。
 
@@ -379,7 +385,12 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
   return await ctx.activity(charge, orderId, amount);
 });
 
-const events = JSON.parse(await readFile('replay/order-1042.json', 'utf8')) as HistoryEvent[];
+// An export calls the field `type`; replay() reads `event_type`.
+const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
+const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
+  ...event,
+  event_type: event.type,
+}));
 const result = await replay(chargeOrder, events, {
   input: ['1042', 4200],
   decodePayload: (payload) => fromEnvelope(payload),
@@ -391,7 +402,8 @@ if (result.outcome === 'nondeterminism') {
 
 `replay()` 针对已记录的历史事件运行工作流定义，无需 Server 和 Worker，并返回代码接下来将要发送的步骤。
 请传入该运行的原始输入，并传入 `decodePayload` 以解码已记录的结果。`outcome` 为 `nondeterminism`
-时，会指明代码不再匹配的序号和已记录事件。`WorkflowHandle.history()` 读取一个运行的事件。参见
+时，会指明代码不再匹配的序号和已记录事件。`WorkflowHandle.history()` 以 `replay()` 接受的形式
+读取一个运行的事件。参见
 TypeScript SDK 指南中的[重放测试](./polyglot/typescript.md#replay)。
 
 </TabItem>

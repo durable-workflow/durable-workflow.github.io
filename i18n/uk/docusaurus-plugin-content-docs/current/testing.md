@@ -289,6 +289,7 @@ dw workflow:history-export "$WORKFLOW_ID" "$RUN_ID" --output-file="replay/$RUN_I
 шляхи activity, повторних спроб, signal, update, дочірніх workflow, timer-ів
 і маркерів версій, які може зустріти кандидат, і зберігайте кожне покоління
 запуску, що продовжувався як новий (continue-as-new).
+Go SDK виконує replay лише закритих запусків.
 
 Використовуйте повні історії. Server позначає експорт очищеного запуску
 `history_complete: false` і `workflow.details_state: pruned`, і для такого
@@ -344,17 +345,22 @@ func TestReplayRecordedRuns(t *testing.T) {
 ```php
 <?php
 
+use DurableWorkflow\Codec\AvroPayloadCodec;
 use DurableWorkflow\Exception\NonDeterministicWorkflow;
 use DurableWorkflow\Worker;
 use DurableWorkflow\Worker\Replayer;
 use DurableWorkflow\Worker\ReplayResult;
 
-function replayRecordedRun(Worker $worker, Replayer $replayer, string $exportPath): ReplayResult
+function replayRecordedRun(Worker $worker, string $exportPath): ReplayResult
 {
+    $export = json_decode(file_get_contents($exportPath), true);
+    $codec = new AvroPayloadCodec();
+
     try {
-        return $replayer->replayPortableHistory(
+        return (new Replayer($codec))->replay(
             $worker->registeredHandler('workflow', 'orders.charge-order'),
-            file_get_contents($exportPath),
+            $export['history_events'],
+            $codec->decodeEnvelope($export['payloads']['arguments']['data']),
             $worker->taskQueue,
         );
     } catch (NonDeterministicWorkflow $divergence) {
@@ -363,9 +369,9 @@ function replayRecordedRun(Worker $worker, Replayer $replayer, string $exportPat
 }
 ```
 
-`Replayer::replayPortableHistory()` перевіряє переносний експорт історії й
-виконує його replay; `Replayer::replay()` приймає сирі події історії з
-початковими вхідними даними й чергою. Створюйте `Replayer` із кодеком
+`Replayer::replay()` приймає події історії з експорту, початкові вхідні дані й
+чергу. `Replayer::replayPortableHistory()` приймає закритий запуск, експортований через
+`Client::exportPortableWorkflowHistory()`, і додатково перевіряє його. Створюйте `Replayer` із кодеком
 payload застосунку. Розбіжність викидає `NonDeterministicWorkflow`, чий
 `workflowSource()` вказує метод, файл і рядок у коді. Див.
 [посібник із тестування PHP](https://php.durable-workflow.com/build/testing/).
@@ -433,7 +439,12 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
   return await ctx.activity(charge, orderId, amount);
 });
 
-const events = JSON.parse(await readFile('replay/order-1042.json', 'utf8')) as HistoryEvent[];
+// An export calls the field `type`; replay() reads `event_type`.
+const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
+const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
+  ...event,
+  event_type: event.type,
+}));
 const result = await replay(chargeOrder, events, {
   input: ['1042', 4200],
   decodePayload: (payload) => fromEnvelope(payload),
@@ -448,7 +459,7 @@ Server і без worker і повертає кроки, які код надіс
 початкові вхідні дані запуску й `decodePayload` для декодування записаних
 результатів. `outcome` зі значенням `nondeterminism` вказує послідовність і
 записану подію, якій код більше не відповідає. `WorkflowHandle.history()`
-читає події запуску. Див. [Тести replay](./polyglot/typescript.md#replay) у
+читає події запуску у формі, яку приймає `replay()`. Див. [Тести replay](./polyglot/typescript.md#replay) у
 посібнику з TypeScript SDK.
 
 </TabItem>
