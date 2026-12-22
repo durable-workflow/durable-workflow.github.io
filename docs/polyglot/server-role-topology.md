@@ -18,6 +18,12 @@ keywords:
 
 ## Why This Manifest Exists
 
+:::note PHP Server 2.x
+This page describes PHP Server 2.x. The native Server 3.x runs every role in
+one process and publishes no `topology` manifest. To run more than one native
+node, use the [Multi-Node Checklist](../multi-node-checklist.md).
+:::
+
 `GET /api/cluster/info` publishes the server's `topology` manifest under the
 schema `durable-workflow.v2.role-topology`. Treat that manifest as the public
 contract for role names, supported deployment shapes, durable-write authority,

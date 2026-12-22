@@ -13,6 +13,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Updates {#updates}
 
@@ -434,12 +435,14 @@ Wiederholen Sie diese Anfragen mit derselben Request-ID. Eine Wiederholung
 eines abgelehnten Updates mit Schlüssel gibt die aufgezeichnete Ablehnung
 zurück, ohne den Validator erneut auszuführen.
 
+SDKs, mit denen Sie Validatoren schreiben können: <SdkSupport feature="update_validators" />.
+
 | SDK | Validator |
 | --- | --- |
 | Go | `worker.RegisterUpdateValidator` |
-| PHP | `#[UpdateValidator]` oder `Worker::registerUpdateValidator()`, ab 3.32.0 |
+| PHP | `#[UpdateValidator]` oder `Worker::registerUpdateValidator()` |
 | Python | `.validator` am Update-Handler, etwa `@add_note.validator`, oder `@workflow.update_validator` |
-| Rust | `register_update_validator`, ab 4.25.0 |
+| Rust | `register_update_validator` |
 | TypeScript | `validator` in `setUpdateHandler()`, aufgeführt in `updateValidators` |
 
 ## Nach einer unsicheren Antwort wiederherstellen {#recover-after-an-uncertain-response}

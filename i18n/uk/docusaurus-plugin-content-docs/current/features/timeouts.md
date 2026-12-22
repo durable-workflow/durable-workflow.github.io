@@ -14,6 +14,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Тайм-аути {#timeouts}
 
@@ -239,16 +240,16 @@ Go SDK 1.20.0 і новіші, PHP SDK 3.32.0 і новіші, Python SDK 2.24.0
 `timeout_cleanup_seconds`.
 
 Усі п'ять SDK задають цей запас часу під час старту, signal-with-start і
-старту дочірнього workflow. Кожен із них перевіряє запас часу перед
+старту дочірнього workflow: <SdkSupport feature="timeout_cleanup_on_start" />. Кожен із них перевіряє запас часу перед
 надсиланням і повідомляє про відмову `422` власною помилкою:
 
 | SDK | Старт і signal-with-start | Дочірній workflow | Відмова `422` |
 | --- | --- | --- | --- |
-| Go 1.20.0 і новіші | `client.StartOptions.TimeoutCleanup` у `client.Start`, `StartNamed` і `client.SignalWithStart` | `workflow.ChildWorkflowOptions.TimeoutCleanup` | `*client.Error`, чий `Code` — `timeout_cleanup_not_supported` |
-| PHP 3.63.0 і новіші | `timeoutCleanupSeconds` у `startWorkflow()` і `signalWithStart()` | параметр дочірнього workflow `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
-| Python 2.56.0 і новіші | `timeout_cleanup_seconds=` у `start_workflow()`, `signal_with_start()` і `prepare_signal_with_start()` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported` з `task_queue` |
-| Rust 6.8.0 і новіші | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported` з чергою завдань |
-| TypeScript 0.3.0 і новіші | `timeoutCleanupSeconds` у `client.start()` і `client.signalWithStart()` | параметр `timeoutCleanupSeconds` у `ctx.child()` | `TimeoutCleanupNotSupportedError` з `taskQueue` |
+| Go | `client.StartOptions.TimeoutCleanup` у `client.Start`, `StartNamed` і `client.SignalWithStart` | `workflow.ChildWorkflowOptions.TimeoutCleanup` | `*client.Error`, чий `Code` — `timeout_cleanup_not_supported` |
+| PHP | `timeoutCleanupSeconds` у `startWorkflow()` і `signalWithStart()` | параметр дочірнього workflow `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
+| Python | `timeout_cleanup_seconds=` у `start_workflow()`, `signal_with_start()` і `prepare_signal_with_start()` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported` з `task_queue` |
+| Rust | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported` з чергою завдань |
+| TypeScript | `timeoutCleanupSeconds` у `client.start()` і `client.signalWithStart()` | параметр `timeoutCleanupSeconds` у `ctx.child()` | `TimeoutCleanupNotSupportedError` з `taskQueue` |
 
 У Go очікування workflow повертає `*workflow.CancellationError`, чий `Cause` —
 `workflow.CancellationTimeout`:

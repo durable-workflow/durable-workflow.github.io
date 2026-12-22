@@ -16,6 +16,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Sticky execution {#sticky-execution}
 
@@ -272,13 +273,11 @@ replay означає, що кеш не заощаджує роботу, а не
 
 ## Підтримка в SDK {#support-by-sdk}
 
-| SDK | Sticky execution |
-| --- | --- |
-| Go | 1.13.0 і новіші, з `worker.Config.StickyExecution`. |
-| PHP | Кожен worker, з налаштовуваними розміром і TTL. |
-| Python | Із `sticky_cache_capacity`, більшим за нуль. |
-| Rust | 3.4.0 і новіші, з `Worker::sticky_cache(...)`. |
-| TypeScript | 0.4.0 і новіші, якщо `stickyCacheSize` не дорівнює 0. |
+<SdkSupport features="sticky_execution" />
+
+- **PHP:** розмір і TTL кешу можна налаштувати.
+- **Python:** кеш увімкнено, коли `sticky_cache_capacity` більше за нуль.
+- **TypeScript:** кеш увімкнено, якщо `stickyCacheSize` не дорівнює 0.
 
 Див. [Переносну прив'язку worker](../polyglot/portable-worker-affinity.md),
 щоб дізнатися, як worker-и оголошують цю можливість.

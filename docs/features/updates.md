@@ -13,6 +13,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Updates {#updates}
 
@@ -413,12 +414,14 @@ When no validation answer arrives, nothing is admitted:
 Retry these with the same request ID. A keyed retry of a rejected update
 returns the recorded rejection without running the validator again.
 
+SDKs that author validators: <SdkSupport feature="update_validators" />.
+
 | SDK | Validator |
 | --- | --- |
 | Go | `worker.RegisterUpdateValidator` |
-| PHP | `#[UpdateValidator]` or `Worker::registerUpdateValidator()`, from 3.32.0 |
+| PHP | `#[UpdateValidator]` or `Worker::registerUpdateValidator()` |
 | Python | `.validator` on the update handler, such as `@add_note.validator`, or `@workflow.update_validator` |
-| Rust | `register_update_validator`, from 4.25.0 |
+| Rust | `register_update_validator` |
 | TypeScript | `validator` in `setUpdateHandler()`, listed in `updateValidators` |
 
 ## Recover after an uncertain response {#recover-after-an-uncertain-response}

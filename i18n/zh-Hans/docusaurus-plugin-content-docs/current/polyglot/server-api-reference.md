@@ -51,9 +51,9 @@ Server 通过 `GET /api/cluster/info` 公布受支持版本和机器可读契约
 
 | 方法 | 路径 | 认证 | 用途 |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | 否 | 存活探测及响应节点的机器可读拓扑摘要。 |
-| `GET` | `/api/ready` | 否 | 就绪探测，以及相同拓扑摘要和发布安全引导检查。 |
-| `GET` | `/api/cluster/info` | 是 | Server 标识、支持的 SDK 范围、角色拓扑、协调健康摘要、控制平面契约、Worker 协议契约、负载编解码器及功能能力。 |
+| `GET` | `/api/health` | 否 | 存活探测：`status` 和一项数据库检查。 |
+| `GET` | `/api/ready` | 否 | 就绪探测：`status` 以及决定它的各项数据库检查。 |
+| `GET` | `/api/cluster/info` | 是 | Server 标识、支持的 SDK 范围、控制平面契约、Worker 协议契约、负载编解码器、限制及功能能力。 |
 
 示例：
 
@@ -64,7 +64,11 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
   -H "X-Namespace: default" | jq '.control_plane.version, .worker_protocol.version'
 ```
 
-`/api/cluster/info` 有意不要求控制平面版本头，因为它就是公布受支持版本的端点。同一响应还包含 `coordination_health`，即跨所有命名空间的发布和就绪摘要，对应已用于 Server 就绪状态的检查。
+`/api/cluster/info` 有意不要求控制平面版本头，因为它就是公布受支持版本的端点。如何根据响应作出判断，参见[查询 Server 支持的功能](./discover-server-support.md)。
+
+:::note PHP Server 2.x
+本节其余部分介绍 PHP Server 2.x。原生 Server 3.x 不发送 `topology`、`coordination_health`、`checks.migrations` 或 `checks.workflow_v2`，也从不返回 `topology_role_unavailable`。
+:::
 
 ### 公开拓扑摘要 {#public-topology-summary}
 

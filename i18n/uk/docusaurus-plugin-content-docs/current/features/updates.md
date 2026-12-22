@@ -13,6 +13,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Update {#updates}
 
@@ -419,12 +420,14 @@ Server його запише.
 ключем для відхиленого update повертає записану відмову, не запускаючи
 валідатор знову.
 
+SDK, у яких можна писати валідатори: <SdkSupport feature="update_validators" />.
+
 | SDK | Валідатор |
 | --- | --- |
 | Go | `worker.RegisterUpdateValidator` |
-| PHP | `#[UpdateValidator]` або `Worker::registerUpdateValidator()`, починаючи з 3.32.0 |
+| PHP | `#[UpdateValidator]` або `Worker::registerUpdateValidator()` |
 | Python | `.validator` обробника update, як-от `@add_note.validator`, або `@workflow.update_validator` |
-| Rust | `register_update_validator`, починаючи з 4.25.0 |
+| Rust | `register_update_validator` |
 | TypeScript | `validator` у `setUpdateHandler()`, указаний в `updateValidators` |
 
 ## Відновлення після непевної відповіді {#recover-after-an-uncertain-response}

@@ -445,6 +445,8 @@ Le protocole worker reste à `1.20` et le plan de contrôle à la version `2`.
 
 ## Petits clusters {#small-clustered-deployments}
 
+Suivez la [Liste de contrôle multi-nœuds](./multi-node-checklist.md) avant d’ajouter un deuxième nœud.
+
 Un petit cluster est une extension modeste du modèle mononœud. Chaque réplica natif du Server exécute l’API et sa maintenance dans un seul processus ; le cluster n’a donc ni job d’initialisation, ni worker de file, ni ordonnanceur, ni Redis. Le contrat autonome est volontairement étroit, et le dépôt Server le consigne avec son harnais CI dans le [contrat de petit cluster](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md) :
 
 - Exécutez 2 à 3 réplicas natifs du Server derrière un répartiteur de charge L4 ou L7 sans état. La santé, la disponibilité, la découverte du cluster, l’enregistrement des workers, l’interrogation des tâches de workflow et leur achèvement doivent fonctionner sans sessions persistantes.
@@ -550,7 +552,7 @@ Le pool fixe maintient bas le nombre de sessions du Server natif ; la limite est
 4. Surveillez la marge de sessions avec les refus de connexion, la latence des transactions et des commits, les attentes de verrous, les requêtes HTTP retenues et la croissance du stockage. La disponibilité seule ne prouve pas qu’un déploiement dispose de capacité libre.
 5. Près de la limite, réduisez le surplus ou drainez et retirez un ancien groupe d’API ou de workers avant de démarrer son remplaçant. Gardez l’accès de reprise disponible et n’exécutez les commandes de schéma que dans la fenêtre de mise à niveau planifiée. Si aucun chevauchement sûr n’est possible, utilisez la mise à niveau documentée avec arrêt complet.
 
-Le Server natif ne démarre pas de limites d’admission des files de tâches et ignore `DW_WORKER_LONG_POLL_MAX_CONCURRENT` et `DW_QUERY_TASK_POLL_MAX_CONCURRENT`. Son pool fixe de quatre connexions par processus borne ses sessions SQL ; dimensionnez les emplacements et le nombre de workers SDK selon la concurrence des tâches, et gardez de la capacité pour les achèvements, les heartbeats, les requêtes opérateur et les contrôles de santé.
+Le Server natif refuse de démarrer si des limites d’admission des files de tâches sont définies. `DW_WORKER_LONG_POLL_MAX_CONCURRENT` et `DW_QUERY_TASK_POLL_MAX_CONCURRENT` limitent les polls que chaque nœud garde en attente. Son pool fixe de quatre connexions par processus borne ses sessions SQL ; dimensionnez les emplacements et le nombre de workers SDK selon la concurrence des tâches, et gardez de la capacité pour les achèvements, les heartbeats, les requêtes opérateur et les contrôles de santé.
 
 Prenez comme référence un point d’accès direct et accessible en écriture à la base. Un proxy de connexions doit être qualifié avec la version exacte du Server, le mode de pool et les réglages d’instructions préparées, de limites de transaction, d’état de session et de verrous. La validation PgBouncer publiée ne couvre que PHP Server 2.9.8 ; qualifiez votre version native, la version de PgBouncer et le mode de pool avant de vous fier à un proxy. Avant d’admettre du trafic, laissez le Server natif vérifier son schéma au démarrage via le point d’accès choisi.
 

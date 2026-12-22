@@ -16,6 +16,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # 粘性执行 {#sticky-execution}
 
@@ -232,12 +233,10 @@ Worker 会重放完整历史。
 
 ## 各 SDK 的支持情况 {#support-by-sdk}
 
-| SDK | 粘性执行 |
-| --- | --- |
-| Go | 1.13.0 及更高版本，需设置 `worker.Config.StickyExecution`。 |
-| PHP | 每个 Worker，大小和 TTL 可配置。 |
-| Python | 需 `sticky_cache_capacity` 大于零。 |
-| Rust | 3.4.0 及更高版本，需设置 `Worker::sticky_cache(...)`。 |
-| TypeScript | 0.4.0 及更高版本，除非 `stickyCacheSize` 为 0。 |
+<SdkSupport features="sticky_execution" />
+
+- **PHP**：缓存的大小和 TTL 可配置。
+- **Python**：`sticky_cache_capacity` 大于零时，缓存开启。
+- **TypeScript**：除非 `stickyCacheSize` 为 0，否则缓存开启。
 
 Worker 如何声明该能力，参见[可移植 Worker 亲和性](../polyglot/portable-worker-affinity.md)。

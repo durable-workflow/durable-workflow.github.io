@@ -9,6 +9,8 @@ tags:
   - polyglot
 ---
 
+import SdkSupport from '@site/src/components/SdkSupport';
+
 # 言語間で共通の Worker アフィニティ {#portable-worker-affinity}
 
 service モードの Worker は Server の Worker プロトコルを通じて以下の機能を実装します。利用できる機能は SDK バージョンと Worker 設定で決まります。
@@ -17,15 +19,11 @@ service モードの Worker は Server の Worker プロトコルを通じて以
 
 ## SDK の対応状況 {#sdk-support}
 
-| SDK Worker | ローカルアクティビティ | Worker セッション | Sticky 実行 |
-| --- | --- | --- | --- |
-| Go | 対応開始：1.10.0、設定：`worker.Config.LocalActivities` | 対応開始：1.14.0、設定：`worker.Config.WorkerSessions` | 対応開始：1.13.0、設定：`worker.Config.StickyExecution` |
-| PHP | 対応 | 対応 | 対応 |
-| Python | 対応開始：2.2.0 | 対応開始：2.3.0 | 対応開始：2.5.0（`sticky_cache_capacity` がゼロより大きい場合） |
-| Rust | 対応開始：3.1.0、設定：`Worker::local_activities(true)` | 対応開始：3.2.0、設定：`Worker::worker_sessions(true)` | 対応開始：3.4.0、設定：`Worker::sticky_cache(...)` |
-| TypeScript | 対応（キャンセルスコープとコンビネーターの外側） | 対応開始：0.4.0、設定：Worker オプション `workerSessions` | 対応開始：0.4.0（`stickyCacheSize` が 0 でない限り有効） |
+<SdkSupport features="local_activities worker_sessions sticky_execution" />
 
-Worker はそのプロファイルで実装・有効化した能力だけを通知します。Go と Rust のローカルアクティビティ、Go、Rust、TypeScript のセッション、および Go、Python、Rust の Sticky 実行は明示的な有効化が必要です。古い SDK は未実装機能を拒否します。通常のワークフローとキュー経由のアクティビティは、これらの最適化なしでも完全な永続履歴を Replay します。
+**明示的な有効化が必要**とある機能は、表示されているオプションを設定するまで無効です。Python では、`sticky_cache_capacity` が 0 より大きい場合にスティッキー実行が有効になります。TypeScript では、`stickyCacheSize` が 0 でない限りスティッキー実行は有効で、ローカルアクティビティはキャンセルスコープとコンビネーターの外側で実行されます。
+
+Worker はそのプロファイルで実装・有効化した能力だけを通知します。古い SDK は未実装機能を拒否します。通常のワークフローとキュー経由のアクティビティは、これらの最適化なしでも完全な永続履歴を Replay します。
 
 ## ローカルアクティビティの記録 {#local-activity-recording}
 

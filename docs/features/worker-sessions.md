@@ -17,6 +17,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Worker Sessions {#worker-sessions}
 
@@ -181,8 +182,8 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Go SDK 1.14.0 and later, with Native 3.62.0 or later. Set `WorkerSessions`
-on the activity worker and on the workflow worker. An activity can close its
+Needs Native 3.62.0 or later. Set `WorkerSessions` on the activity worker and
+on the workflow worker. An activity can close its
 session with `worker.CloseWorkerSession(ctx)`, and a running activity whose
 session is lost stops with a cause that matches `worker.ErrWorkerSessionLost`.
 See [Worker sessions](../polyglot/go.md#worker-sessions) in the Go SDK guide.
@@ -294,7 +295,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Rust SDK 3.2.0 and later. The worker opts in with
+The worker opts in with
 `Worker::worker_sessions(true)` and lists the requirements it satisfies with
 `capabilities(...)`. Inside an activity, `ctx.worker_session()` returns the
 session's handle. Local activities can't use session routing. See
@@ -332,7 +333,7 @@ export function buildWorker(activities: ActivityImplementation<readonly never[],
 }
 ```
 
-TypeScript SDK 0.4.0 and later. The worker opts in with `workerSessions`:
+The worker opts in with `workerSessions`:
 `capabilities` lists the requirements it satisfies, and
 `maxConcurrentSessions` caps the sessions it holds (10 by default). A worker
 that only runs the workflow needs `workerSessions: true`. Inside an activity,
@@ -367,6 +368,13 @@ requirements, lease and TTL deadlines and failure reason, and
 the session contract in `GET /api/cluster/info` under
 `worker_protocol.server_capabilities.worker_sessions`, and publishes it as
 [`worker-sessions-runtime.schema.json`](/platform-protocol-specs/worker-sessions-runtime.schema.json).
+
+## Support by SDK {#support-by-sdk}
+
+<SdkSupport features="worker_sessions" />
+
+A PHP worker needs SDK 3.63.0 or later to hold sessions that have
+`requirements`.
 
 ## Choose a worker session {#choose-a-worker-session}
 

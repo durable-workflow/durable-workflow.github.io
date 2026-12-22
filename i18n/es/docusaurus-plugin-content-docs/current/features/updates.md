@@ -13,6 +13,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Actualizaciones {#updates}
 
@@ -425,12 +426,14 @@ Reintenta estos casos con el mismo ID de petición. Un reintento con clave de un
 actualización rechazada devuelve el rechazo registrado sin volver a ejecutar el
 validador.
 
+SDK que permiten escribir validadores: <SdkSupport feature="update_validators" />.
+
 | SDK | Validador |
 | --- | --- |
 | Go | `worker.RegisterUpdateValidator` |
-| PHP | `#[UpdateValidator]` o `Worker::registerUpdateValidator()`, desde 3.32.0 |
+| PHP | `#[UpdateValidator]` o `Worker::registerUpdateValidator()` |
 | Python | `.validator` en el manejador de actualización, como `@add_note.validator`, o `@workflow.update_validator` |
-| Rust | `register_update_validator`, desde 4.25.0 |
+| Rust | `register_update_validator` |
 | TypeScript | `validator` en `setUpdateHandler()`, incluido en `updateValidators` |
 
 ## Recuperarse tras una respuesta incierta {#recover-after-an-uncertain-response}

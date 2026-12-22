@@ -1,0 +1,48 @@
+{
+  "schema": "durable-workflow.docs.sdk-support",
+  "version": 1,
+  "features": {
+    "local_activities": {
+      "go": {"since": "1.10.0", "opt_in": "worker.Config.LocalActivities"},
+      "php": {},
+      "python": {"since": "2.2.0"},
+      "rust": {"since": "3.1.0", "opt_in": "Worker::local_activities(true)"},
+      "typescript": {}
+    },
+    "worker_sessions": {
+      "go": {"since": "1.14.0", "opt_in": "worker.Config.WorkerSessions"},
+      "php": {},
+      "python": {"since": "2.3.0"},
+      "rust": {"since": "3.2.0", "opt_in": "Worker::worker_sessions(true)"},
+      "typescript": {"since": "0.4.0", "opt_in": "workerSessions"}
+    },
+    "sticky_execution": {
+      "go": {"since": "1.13.0", "opt_in": "worker.Config.StickyExecution"},
+      "php": {},
+      "python": {"since": "2.5.0", "opt_in": "sticky_cache_capacity"},
+      "rust": {"since": "3.4.0", "opt_in": "Worker::sticky_cache(...)"},
+      "typescript": {"since": "0.4.0"}
+    },
+    "update_validators": {
+      "go": {},
+      "php": {"since": "3.32.0"},
+      "python": {},
+      "rust": {"since": "4.25.0"},
+      "typescript": {}
+    },
+    "service_calls": {
+      "go": {"since": "1.15.0"},
+      "php": {},
+      "python": {},
+      "rust": {"since": "4.0.0"},
+      "typescript": {"supported": false}
+    },
+    "timeout_cleanup_on_start": {
+      "go": {"since": "1.20.0"},
+      "php": {"since": "3.63.0"},
+      "python": {"since": "2.56.0"},
+      "rust": {"since": "6.8.0"},
+      "typescript": {"since": "0.3.0"}
+    }
+  }
+}

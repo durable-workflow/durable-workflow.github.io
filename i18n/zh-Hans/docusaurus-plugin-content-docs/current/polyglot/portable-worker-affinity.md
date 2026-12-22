@@ -9,6 +9,8 @@ tags:
   - polyglot
 ---
 
+import SdkSupport from '@site/src/components/SdkSupport';
+
 # 可移植 Worker 亲和性 {#portable-worker-affinity}
 
 服务模式 Worker 通过 Server Worker 协议实现以下能力。可用能力由 SDK 版本与 Worker 配置决定。
@@ -17,15 +19,11 @@ tags:
 
 ## SDK 支持 {#sdk-support}
 
-| SDK Worker | 本地活动 | Worker 会话 | Sticky 执行 |
-| --- | --- | --- | --- |
-| Go | 支持起始版本：1.10.0，设置 `worker.Config.LocalActivities` | 支持起始版本：1.14.0，设置 `worker.Config.WorkerSessions` | 支持起始版本：1.13.0，设置 `worker.Config.StickyExecution` |
-| PHP | 支持 | 支持 | 支持 |
-| Python | 支持起始版本：2.2.0 | 支持起始版本：2.3.0 | 支持起始版本：2.5.0，要求 `sticky_cache_capacity` 大于零 |
-| Rust | 支持起始版本：3.1.0，设置 `Worker::local_activities(true)` | 支持起始版本：3.2.0，设置 `Worker::worker_sessions(true)` | 支持起始版本：3.4.0，设置 `Worker::sticky_cache(...)` |
-| TypeScript | 支持（取消作用域和组合器之外） | 支持起始版本：0.4.0，设置 Worker 选项 `workerSessions` | 支持起始版本：0.4.0，默认开启，除非 `stickyCacheSize` 为 0 |
+<SdkSupport features="local_activities worker_sessions sticky_execution" />
 
-Worker 只通告其配置中已实现并启用的能力。Go 和 Rust 本地活动，Go、Rust 和 TypeScript 会话，以及 Go、Python 和 Rust sticky 执行均须显式启用。旧 SDK 拒绝未实现能力。普通工作流和队列活动无需这些优化，使用完整持久化历史重放。
+**需显式启用**表示在设置所示选项之前，该功能保持关闭。在 Python 中，`sticky_cache_capacity` 大于零时粘性执行开启。在 TypeScript 中，除非 `stickyCacheSize` 为 0，否则粘性执行开启；本地活动在取消作用域和组合器之外运行。
+
+Worker 只通告其配置中已实现并启用的能力。旧 SDK 拒绝未实现能力。普通工作流和队列活动无需这些优化，使用完整持久化历史重放。
 
 ## 本地活动记录 {#local-activity-recording}
 

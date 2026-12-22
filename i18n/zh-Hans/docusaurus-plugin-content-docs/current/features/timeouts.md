@@ -14,6 +14,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # 超时 {#timeouts}
 
@@ -208,16 +209,16 @@ Python SDK 2.24.0 及更高版本，以及 Rust SDK 4.25.0 及更高版本。运
 TypeScript SDK 0.3.0 及更高版本 Worker 无需选择启用即会声明它。接纳检查只确认队列上至少有一个存活的 Worker 支持它，
 因此在某个队列上启动带有 `timeout_cleanup_seconds` 的运行之前，请先升级该队列上的所有 Worker。
 
-全部五种 SDK 都可以在启动、signal-with-start 和子工作流启动时设置该清理时限。
+全部五种 SDK 都可以在启动、signal-with-start 和子工作流启动时设置该清理时限：<SdkSupport feature="timeout_cleanup_on_start" />。
 每种客户端都会在发送之前检查该清理时限，并以各自的错误报告 `422` 拒绝：
 
 | SDK | 启动和 signal-with-start | 子工作流 | `422` 拒绝 |
 | --- | --- | --- | --- |
-| Go 1.20.0 及更高版本 | 在 `client.Start`、`StartNamed` 和 `client.SignalWithStart` 上使用 `client.StartOptions.TimeoutCleanup` | `workflow.ChildWorkflowOptions.TimeoutCleanup` | `Code` 为 `timeout_cleanup_not_supported` 的 `*client.Error` |
-| PHP 3.63.0 及更高版本 | 在 `startWorkflow()` 和 `signalWithStart()` 上使用 `timeoutCleanupSeconds` | 子工作流选项 `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
-| Python 2.56.0 及更高版本 | 在 `start_workflow()`、`signal_with_start()` 和 `prepare_signal_with_start()` 上使用 `timeout_cleanup_seconds=` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`，带有 `task_queue` |
-| Rust 6.8.0 及更高版本 | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`，带有任务队列 |
-| TypeScript 0.3.0 及更高版本 | 在 `client.start()` 和 `client.signalWithStart()` 上使用 `timeoutCleanupSeconds` | `ctx.child()` 的 `timeoutCleanupSeconds` 选项 | `TimeoutCleanupNotSupportedError`，带有 `taskQueue` |
+| Go | 在 `client.Start`、`StartNamed` 和 `client.SignalWithStart` 上使用 `client.StartOptions.TimeoutCleanup` | `workflow.ChildWorkflowOptions.TimeoutCleanup` | `Code` 为 `timeout_cleanup_not_supported` 的 `*client.Error` |
+| PHP | 在 `startWorkflow()` 和 `signalWithStart()` 上使用 `timeoutCleanupSeconds` | 子工作流选项 `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
+| Python | 在 `start_workflow()`、`signal_with_start()` 和 `prepare_signal_with_start()` 上使用 `timeout_cleanup_seconds=` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`，带有 `task_queue` |
+| Rust | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`，带有任务队列 |
+| TypeScript | 在 `client.start()` 和 `client.signalWithStart()` 上使用 `timeoutCleanupSeconds` | `ctx.child()` 的 `timeoutCleanupSeconds` 选项 | `TimeoutCleanupNotSupportedError`，带有 `taskQueue` |
 
 在 Go 中，工作流的等待会返回一个 `*workflow.CancellationError`，其 `Cause` 为
 `workflow.CancellationTimeout`：

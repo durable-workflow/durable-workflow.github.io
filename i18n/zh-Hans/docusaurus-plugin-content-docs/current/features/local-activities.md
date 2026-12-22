@@ -16,6 +16,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # 本地活动 {#local-activities}
 
@@ -252,13 +253,11 @@ SDK 的普通活动失败到达工作流代码，与排队活动相同；参见
 
 ## 各 SDK 的支持情况 {#support-by-sdk}
 
-| SDK | 本地活动 |
-| --- | --- |
-| Go | 1.10.0 及更高版本，需设置 `worker.Config.LocalActivities`。从 1.13.0 起可在取消作用域和并行组中使用。 |
-| PHP | 每个 Worker。通过 `enablePreparedLocalActivities` 使用预备路径。 |
-| Python | 每个运行工作流的 Worker。 |
-| Rust | 3.1.0 及更高版本，需设置 `Worker::local_activities(true)`。 |
-| TypeScript | 每个运行工作流的 Worker，限于根作用域且不在组合器之内。 |
+<SdkSupport features="local_activities" />
+
+- **Go**：从 1.13.0 起，本地活动也可在取消作用域和并行组中运行。
+- **PHP**：`enablePreparedLocalActivities` 会开启预备路径。
+- **TypeScript**：本地活动在根作用域中、组合器之外运行。
 
 Worker 如何声明该能力，参见[可移植 Worker 亲和性](../polyglot/portable-worker-affinity.md)；
 本地活动与排队活动、Worker 会话和粘性执行相比有何不同，参见

@@ -17,6 +17,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # アクティビティの実行モデル {#activity-execution-model}
 
@@ -66,11 +67,16 @@ Server は、通常のモデルに対する三つの変更を提供していま�
 です。それをサポートしていない Worker は、サポートしている Worker に作業を任せます。また、正しさが
 特定のプロセスが動き続けることに依存することはありません。
 
-| プリミティブ | 変わること | Go | PHP | Python | Rust | TypeScript |
-| --- | --- | --- | --- | --- | --- | --- |
-| [ローカルアクティビティ](./local-activities.md) | アクティビティは、アクティビティタスクなしで、ワークフロータスクの中で、それを保持している Worker 上で実行されます。 | 1.10.0 以降、Worker での明示的な有効化が必要 | 対応 | 対応 | 3.1.0 以降、Worker での明示的な有効化が必要 | 対応。キャンセルスコープとコンビネーターの外側に限ります |
-| [Worker セッション](./worker-sessions.md) | 一連の通常のアクティビティが、セッションのリースを保持している一つの Worker 上で実行されます。 | 1.14.0 以降、Worker での明示的な有効化が必要 | 対応 | 対応 | 3.2.0 以降、Worker での明示的な有効化が必要 | 0.4.0 以降、Worker での明示的な有効化が必要 |
-| [スティッキー実行](./sticky-execution.md) | Worker が、ワークフロータスクの間、実行のリプレイ状態をメモリに保持します。 | 1.13.0 以降、Worker での明示的な有効化が必要 | 対応 | 明示的に有効化するサイズ上限付きキャッシュ | 明示的に有効化するサイズ上限付きキャッシュ | 0.4.0 以降、既定で有効 |
+| プリミティブ | 変わること |
+| --- | --- |
+| [ローカルアクティビティ](./local-activities.md) | アクティビティは、アクティビティタスクなしで、ワークフロータスクの中で、それを保持している Worker 上で実行されます。 |
+| [Worker セッション](./worker-sessions.md) | 一連の通常のアクティビティが、セッションのリースを保持している一つの Worker 上で実行されます。 |
+| [スティッキー実行](./sticky-execution.md) | Worker が、ワークフロータスクの間、実行のリプレイ状態をメモリに保持します。 |
+
+<SdkSupport features="local_activities worker_sessions sticky_execution" />
+
+TypeScript では、ローカルアクティビティはキャンセルスコープとコンビネーターの外側で実行され、
+スティッキー実行は既定で有効です。
 
 各 SDK がネゴシエートするケイパビリティについては、
 [ポータブルな Worker アフィニティ](../polyglot/portable-worker-affinity.md)の対応表を参照して

@@ -18,6 +18,10 @@ keywords:
 
 ## Por qué existe este manifiesto {#why-this-manifest-exists}
 
+:::note PHP Server 2.x
+Esta página describe PHP Server 2.x. El Server nativo 3.x ejecuta todos los roles en un solo proceso y no publica ningún manifiesto `topology`. Para ejecutar más de un nodo nativo, usa la [Lista de comprobación para varios nodos](../multi-node-checklist.md).
+:::
+
 `GET /api/cluster/info` publica el manifiesto `topology` del servidor bajo el esquema `durable-workflow.v2.role-topology`. Trátalo como el contrato público de nombres de rol, formas de despliegue admitidas, autoridad de escritura duradera, expectativas de dominios de fallo, límites de escalado y ruta ordenada de migración desde la distribución independiente actual hacia una topología con control y ejecución separados.
 
 Utiliza esta página para razonar sobre la forma del servidor desde scripts, paneles, procedimientos operativos o automatización de despliegues. Consulta la [referencia de la API del servidor](/docs/polyglot/server-api-reference) para la interfaz HTTP y la [guía del servidor](/docs/polyglot/server) para preparar el despliegue.

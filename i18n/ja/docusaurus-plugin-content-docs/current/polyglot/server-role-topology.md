@@ -18,6 +18,10 @@ keywords:
 
 ## このマニフェストの目的 {#why-this-manifest-exists}
 
+:::note PHP Server 2.x
+このページは PHP Server 2.x について説明しています。ネイティブ Server 3.x はすべてのロールを一つのプロセスで実行し、`topology` マニフェストを公開しません。複数のネイティブノードを動かす場合は、[複数ノード構成のチェックリスト](../multi-node-checklist.md)を使ってください。
+:::
+
 `GET /api/cluster/info` は、スキーマ `durable-workflow.v2.role-topology` の下に Server の `topology` マニフェストを公開します。ロール名、対応するデプロイ構成、永続書き込み権限、障害ドメインの想定、拡張境界、現在のスタンドアロン配布から制御・実行を分離するトポロジーへの順序付き移行経路について、このマニフェストを公開契約として扱ってください。
 
 スクリプト、ダッシュボード、運用手順書、ロールアウト自動化から Server の構成を判断する際にこのページを使います。生の HTTP サーフェスは [Server API リファレンス](/docs/polyglot/server-api-reference)、デプロイのセットアップは [Server ガイド](/docs/polyglot/server)を参照してください。

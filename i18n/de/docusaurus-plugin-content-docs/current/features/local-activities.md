@@ -16,6 +16,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Lokale Aktivitäten {#local-activities}
 
@@ -298,13 +299,13 @@ und wiederholt, wenn noch Versuche übrig sind.
 
 ## Unterstützung nach SDK {#support-by-sdk}
 
-| SDK | Lokale Aktivitäten |
-| --- | --- |
-| Go | 1.10.0 und neuer, mit `worker.Config.LocalActivities`. In Abbruchbereichen und parallelen Gruppen ab 1.13.0. |
-| PHP | Jeder Worker. Der vorbereitete Pfad mit `enablePreparedLocalActivities`. |
-| Python | Jeder Worker, der Workflows ausführt. |
-| Rust | 3.1.0 und neuer, mit `Worker::local_activities(true)`. |
-| TypeScript | Jeder Worker, der Workflows ausführt, im Wurzelbereich und außerhalb von Kombinatoren. |
+<SdkSupport features="local_activities" />
+
+- **Go:** Lokale Aktivitäten laufen ab 1.13.0 auch in Abbruchbereichen und
+  parallelen Gruppen.
+- **PHP:** `enablePreparedLocalActivities` schaltet den vorbereiteten Pfad ein.
+- **TypeScript:** Lokale Aktivitäten laufen im Wurzelbereich, außerhalb von
+  Kombinatoren.
 
 Wie Worker die Fähigkeit deklarieren, beschreibt
 [Portable Worker-Affinität](../polyglot/portable-worker-affinity.md); wie sich

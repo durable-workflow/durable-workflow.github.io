@@ -325,6 +325,8 @@ Worker 协议保持为 `1.20`，控制平面保持为版本 `2`。
 
 ## 小型集群部署 {#small-clustered-deployments}
 
+添加第二个节点之前，请逐项完成[多节点检查清单](./multi-node-checklist.md)。
+
 小型集群是对单节点模型的适度扩展。每个原生 Server 副本都在一个进程中运行 API 和维护任务，因此集群中没有 bootstrap 任务、队列 Worker、调度器或 Redis。自助契约有意保持精简，Server 仓库连同其 CI 测试框架一起将其记录在[小型集群契约](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md)中：
 
 - 在无状态的 L4 或 L7 负载均衡器后运行 2 至 3 个原生 Server 副本。健康检查、就绪检查、集群发现、Worker 注册、工作流任务轮询及其完成都必须在没有粘性会话的情况下工作。
@@ -426,7 +428,7 @@ Worker 重连不证明原代理配置健康。确认轮询和任务完成是否�
 4. 将会话余量与连接拒绝、事务和提交延迟、锁等待、被持有的 HTTP 请求以及存储增长一起监控。仅凭就绪状态无法证明发布有空闲容量。
 5. 接近上限时，减少额外副本，或在启动替代者之前先排空并下线旧的 API 或 Worker 组。保持恢复访问可用，并且只在计划的升级窗口内运行 schema 命令。如果无法安全重叠，请使用文档中的全停机升级。
 
-原生 Server 不会启用任务队列准入限制，并会忽略 `DW_WORKER_LONG_POLL_MAX_CONCURRENT` 和 `DW_QUERY_TASK_POLL_MAX_CONCURRENT`。它每个进程四个连接的固定连接池限定了 SQL 会话数；请按任务并发度确定 SDK Worker 的槽位数和 Worker 数量，并为完成、心跳、运维请求和健康检查预留容量。
+如果设置了任务队列准入限制，原生 Server 会拒绝启动。`DW_WORKER_LONG_POLL_MAX_CONCURRENT` 和 `DW_QUERY_TASK_POLL_MAX_CONCURRENT` 限制每个节点保持的轮询数量。原生 Server 每个进程四个连接的固定连接池限定了 SQL 会话数；请按任务并发度确定 SDK Worker 的槽位数和 Worker 数量，并为完成、心跳、运维请求和健康检查预留容量。
 
 以可写数据库的直连端点作为基线。连接代理必须针对确切的 Server 版本、连接池模式以及预处理语句、事务边界、会话状态和锁的设置进行验证。已发布的 PgBouncer 验收仅覆盖 PHP Server 2.9.8；在依赖代理之前，请验证您的原生版本、PgBouncer 版本和连接池模式。在接收流量之前，让原生 Server 通过所选端点在启动时检查其 schema。
 

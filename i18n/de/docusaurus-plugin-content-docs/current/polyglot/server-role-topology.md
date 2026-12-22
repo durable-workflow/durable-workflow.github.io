@@ -18,6 +18,13 @@ keywords:
 
 ## Zweck dieses Manifests {#why-this-manifest-exists}
 
+:::note PHP Server 2.x
+Diese Seite beschreibt PHP Server 2.x. Der native Server 3.x führt jede Rolle in
+einem Prozess aus und veröffentlicht kein `topology`-Manifest. Um mehr als einen
+nativen Knoten zu betreiben, verwenden Sie die
+[Checkliste für mehrere Knoten](../multi-node-checklist.md).
+:::
+
 `GET /api/cluster/info` veröffentlicht das `topology`-Manifest des Servers mit
 dem Schema `durable-workflow.v2.role-topology`. Behandeln Sie es als öffentlichen
 Vertrag für Rollennamen, unterstützte Bereitstellungsformen, dauerhafte

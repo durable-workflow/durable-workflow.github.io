@@ -16,6 +16,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Execução sticky {#sticky-execution}
 
@@ -284,13 +285,12 @@ seguinte. Consulte
 
 ## Suporte por SDK {#support-by-sdk}
 
-| SDK | Execução sticky |
-| --- | --- |
-| Go | 1.13.0 e posteriores, com `worker.Config.StickyExecution`. |
-| PHP | Todo worker, com tamanho e TTL configuráveis. |
-| Python | Com `sticky_cache_capacity` acima de zero. |
-| Rust | 3.4.0 e posteriores, com `Worker::sticky_cache(...)`. |
-| TypeScript | 0.4.0 e posteriores, a menos que `stickyCacheSize` seja 0. |
+<SdkSupport features="sticky_execution" />
+
+- **PHP:** o tamanho e o TTL do cache são configuráveis.
+- **Python:** o cache fica ativo quando `sticky_cache_capacity` está acima de
+  zero.
+- **TypeScript:** o cache fica ativo, a menos que `stickyCacheSize` seja 0.
 
 Consulte [Afinidade portável dos workers](../polyglot/portable-worker-affinity.md)
 para ver como os workers declaram a capacidade.

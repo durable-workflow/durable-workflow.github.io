@@ -13,6 +13,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # 更新 {#updates}
 
@@ -389,12 +390,14 @@ TypeScript SDK 指南中的[更新](../polyglot/typescript.md#updates)。
 请使用相同的请求 ID 重试这些情况。对已被拒绝的更新进行带键重试，会返回已记录的拒绝，
 而不会再次运行验证器。
 
+可编写验证器的 SDK：<SdkSupport feature="update_validators" />。
+
 | SDK | 验证器 |
 | --- | --- |
 | Go | `worker.RegisterUpdateValidator` |
-| PHP | `#[UpdateValidator]` 或 `Worker::registerUpdateValidator()`，自 3.32.0 起 |
+| PHP | `#[UpdateValidator]` 或 `Worker::registerUpdateValidator()` |
 | Python | 更新处理器上的 `.validator`（例如 `@add_note.validator`），或 `@workflow.update_validator` |
-| Rust | `register_update_validator`，自 4.25.0 起 |
+| Rust | `register_update_validator` |
 | TypeScript | `setUpdateHandler()` 中的 `validator`，并在 `updateValidators` 中列出 |
 
 ## 响应不确定之后的恢复 {#recover-after-an-uncertain-response}

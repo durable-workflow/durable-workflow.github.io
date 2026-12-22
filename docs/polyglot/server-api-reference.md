@@ -65,9 +65,9 @@ checks.
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | no | Liveness probe plus a machine-readable topology summary for the responding node. |
-| `GET` | `/api/ready` | no | Readiness probe plus the same topology summary and rollout-safety bootstrap checks. |
-| `GET` | `/api/cluster/info` | yes | Server identity, supported SDK ranges, role topology, coordination-health summary, control-plane contract, worker-protocol contract, payload codecs, and feature capabilities. |
+| `GET` | `/api/health` | no | Liveness probe: `status` and a database check. |
+| `GET` | `/api/ready` | no | Readiness probe: `status` and the database checks that decide it. |
+| `GET` | `/api/cluster/info` | yes | Server identity, supported SDK ranges, control-plane contract, worker-protocol contract, payload codecs, limits, and feature capabilities. |
 
 Example:
 
@@ -79,10 +79,15 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
 ```
 
 `/api/cluster/info` intentionally does not require the control-plane version
-header because it is the endpoint that advertises the supported versions. The
-same response also includes `coordination_health`, the all-namespaces rollout
-and readiness summary that mirrors the checks already feeding the server's
-readiness posture.
+header because it is the endpoint that advertises the supported versions. See
+[Discover What a Server Supports](./discover-server-support.md) for how to
+decide from the answer.
+
+:::note PHP Server 2.x
+The rest of this section describes PHP Server 2.x. The native Server 3.x
+doesn't send `topology`, `coordination_health`, `checks.migrations` or
+`checks.workflow_v2`, and never answers `topology_role_unavailable`.
+:::
 
 ### Public Topology Summary
 

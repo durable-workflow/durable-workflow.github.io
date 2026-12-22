@@ -9,6 +9,8 @@ tags:
   - polyglot
 ---
 
+import SdkSupport from '@site/src/components/SdkSupport';
+
 # Переносима спорідненість worker {#portable-worker-affinity}
 
 Worker сервісного режиму реалізують наведені нижче можливості через
@@ -23,16 +25,16 @@ Server відхиляє плоску можливість маршрутизац
 
 ## Підтримка SDK {#sdk-support}
 
-| Worker SDK | Локальні activity | Сеанси worker | Sticky execution |
-| --- | --- | --- | --- |
-| Go | Підтримується з 1.10.0 із `worker.Config.LocalActivities` | Підтримується з 1.14.0 із `worker.Config.WorkerSessions` | Підтримується з 1.13.0 із `worker.Config.StickyExecution` |
-| PHP | Підтримується | Підтримується | Підтримується |
-| Python | Підтримується з 2.2.0 | Підтримується з 2.3.0 | Підтримується з 2.5.0, якщо `sticky_cache_capacity` більше нуля |
-| Rust | Підтримується з 3.1.0 із `Worker::local_activities(true)` | Підтримується з 3.2.0 із `Worker::worker_sessions(true)` | Підтримується з 3.4.0 із `Worker::sticky_cache(...)` |
-| TypeScript | Підтримується поза областями скасування й комбінаторами | Підтримується з 0.4.0 із параметром worker `workerSessions` | Підтримується з 0.4.0; увімкнено, якщо `stickyCacheSize` не дорівнює 0 |
+<SdkSupport features="local_activities worker_sessions sticky_execution" />
+
+**Потрібне явне ввімкнення** означає, що можливість залишається вимкненою, доки
+ви не задасте вказаний параметр. У Python sticky execution увімкнено, коли
+`sticky_cache_capacity` більше за нуль. У TypeScript його увімкнено, якщо
+`stickyCacheSize` не дорівнює 0, а локальні activity виконуються поза областями
+скасування й комбінаторами.
 
 Worker оголошують лише реалізовані й увімкнені для свого профілю
-можливості. Локальні activity у Go і Rust, сеанси у Go, Rust і TypeScript, а також sticky execution у Go, Python і Rust потребують явного увімкнення. Старі версії SDK відхиляють нереалізовані
+можливості. Старі версії SDK відхиляють нереалізовані
 можливості. Звичайні workflow та activity
 в черзі використовують повний replay стійкої історії без цих оптимізацій.
 

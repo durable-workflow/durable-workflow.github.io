@@ -65,9 +65,9 @@ worker, JSON Schema `cluster_info` та суміжні схеми історії
 
 | Метод | Шлях | Автентифікація | Призначення |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | ні | Перевірка життя та машиночитане зведення топології вузла. |
-| `GET` | `/api/ready` | ні | Перевірка готовності з тим самим зведенням топології й перевірками bootstrap безпечного розгортання. |
-| `GET` | `/api/cluster/info` | так | Ідентичність Server, діапазони SDK, топологія ролей, стан координації, контракти control-plane і worker, кодеки payload та можливості функцій. |
+| `GET` | `/api/health` | ні | Перевірка життя: `status` і перевірка бази даних. |
+| `GET` | `/api/ready` | ні | Перевірка готовності: `status` і перевірки бази даних, які його визначають. |
+| `GET` | `/api/cluster/info` | так | Ідентичність Server, діапазони SDK, контракти control-plane і worker, кодеки payload, ліміти та можливості функцій. |
 
 Приклад:
 
@@ -79,9 +79,14 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
 ```
 
 `/api/cluster/info` навмисно не вимагає заголовка версії control-plane,
-адже саме цей endpoint оголошує підтримувані версії. Відповідь також містить
-`coordination_health`: зведення розгортання й готовності всіх namespace,
-що відображає перевірки готовності Server.
+адже саме цей endpoint оголошує підтримувані версії. Про те, як ухвалити рішення за відповіддю, див.
+[Як дізнатися, що підтримує Server](./discover-server-support.md).
+
+:::note PHP Server 2.x
+Решта цього розділу описує PHP Server 2.x. Нативний Server 3.x не надсилає
+`topology`, `coordination_health`, `checks.migrations` чи `checks.workflow_v2` і
+ніколи не відповідає `topology_role_unavailable`.
+:::
 
 ### Публічне зведення топології {#public-topology-summary}
 

@@ -17,6 +17,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Activity Execution Model {#activity-execution-model}
 
@@ -72,11 +73,16 @@ contract between the Server and the worker: a worker that doesn't support it
 leaves the work to a worker that does, and correctness never depends on a
 particular process staying up.
 
-| Primitive | What changes | Go | PHP | Python | Rust | TypeScript |
-| --- | --- | --- | --- | --- | --- | --- |
-| [Local activities](./local-activities.md) | The activity runs inside the workflow task, on the worker that holds it, with no activity task. | 1.10.0 and later, with worker opt-in | Yes | Yes | 3.1.0 and later, with worker opt-in | Yes, outside cancellation scopes and combinators |
-| [Worker sessions](./worker-sessions.md) | A sequence of ordinary activities runs on the one worker that holds a session lease. | 1.14.0 and later, with worker opt-in | Yes | Yes | 3.2.0 and later, with worker opt-in | 0.4.0 and later, with worker opt-in |
-| [Sticky execution](./sticky-execution.md) | A worker keeps a run's replay state in memory between workflow tasks. | 1.13.0 and later, with worker opt-in | Yes | Opt-in bounded cache | Opt-in bounded cache | 0.4.0 and later, on by default |
+| Primitive | What changes |
+| --- | --- |
+| [Local activities](./local-activities.md) | The activity runs inside the workflow task, on the worker that holds it, with no activity task. |
+| [Worker sessions](./worker-sessions.md) | A sequence of ordinary activities runs on the one worker that holds a session lease. |
+| [Sticky execution](./sticky-execution.md) | A worker keeps a run's replay state in memory between workflow tasks. |
+
+<SdkSupport features="local_activities worker_sessions sticky_execution" />
+
+In TypeScript, local activities run outside cancellation scopes and
+combinators, and sticky execution is on by default.
 
 See the [Portable Worker Affinity](../polyglot/portable-worker-affinity.md)
 support matrix for the capabilities each SDK negotiates.

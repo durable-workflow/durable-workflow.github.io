@@ -18,6 +18,13 @@ keywords:
 
 ## Raison d'être du manifeste {#why-this-manifest-exists}
 
+:::note PHP Server 2.x
+Cette page décrit PHP Server 2.x. Le Server natif 3.x exécute tous les rôles
+dans un seul processus et ne publie pas de manifeste `topology`. Pour exécuter
+plusieurs nœuds natifs, utilisez la
+[Liste de contrôle multi-nœuds](../multi-node-checklist.md).
+:::
+
 `GET /api/cluster/info` publie le manifeste `topology` du serveur sous le
 schéma `durable-workflow.v2.role-topology`. Considérez ce manifeste comme le
 contrat public des noms de rôles, formes de déploiement prises en charge,

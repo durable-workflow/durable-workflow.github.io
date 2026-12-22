@@ -3,6 +3,8 @@ title: Cross-namespace service calls
 description: Publish a service operation and call it durably from another namespace.
 ---
 
+import SdkSupport from '@site/src/components/SdkSupport';
+
 # Cross-namespace service calls {#cross-namespace-service-calls}
 
 A service operation, also called a Nexus operation, is the supported durable
@@ -13,12 +15,14 @@ different language changes that rule.
 
 ## Choose a supported authoring surface {#choose-a-supported-authoring-surface}
 
+Support in workflow code: <SdkSupport feature="service_calls" />.
+
 | Caller | Published surface | Target namespace |
 | --- | --- | --- |
-| Go SDK | 1.15.0 or later, on Native Server 3.64.0 or later: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
+| Go SDK | On Native Server 3.64.0 or later: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Array option `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Keyword `target_namespace='billing'` |
-| Rust SDK | 4.0.0 or later: `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` on a `NexusServiceOptions::new()` ([Rust SDK guide](./rust.md#service-operations)) |
+| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` on a `NexusServiceOptions::new()` ([Rust SDK guide](./rust.md#service-operations)) |
 
 :::note Invocable carriers
 The Server runs service calls written in workflow code from release

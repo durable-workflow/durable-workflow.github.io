@@ -17,6 +17,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Worker-Sitzungen {#worker-sessions}
 
@@ -185,7 +186,7 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Go SDK 1.14.0 und neuer, mit Native 3.62.0 oder neuer. Setzen Sie
+Benötigt Native 3.62.0 oder neuer. Setzen Sie
 `WorkerSessions` auf dem Aktivitäts-Worker und auf dem Workflow-Worker. Eine
 Aktivität kann ihre Sitzung mit `worker.CloseWorkerSession(ctx)` schließen, und
 eine laufende Aktivität, deren Sitzung verloren geht, stoppt mit einer Ursache,
@@ -302,7 +303,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Rust SDK 3.2.0 und neuer. Der Worker aktiviert sie mit
+Der Worker aktiviert sie mit
 `Worker::worker_sessions(true)` und listet die Anforderungen, die er erfüllt,
 mit `capabilities(...)` auf. Innerhalb einer Aktivität gibt
 `ctx.worker_session()` das Handle der Sitzung zurück. Lokale Aktivitäten
@@ -341,7 +342,7 @@ export function buildWorker(activities: ActivityImplementation<readonly never[],
 }
 ```
 
-TypeScript SDK 0.4.0 und neuer. Der Worker aktiviert sie mit `workerSessions`:
+Der Worker aktiviert sie mit `workerSessions`:
 `capabilities` listet die Anforderungen auf, die er erfüllt, und
 `maxConcurrentSessions` begrenzt die Sitzungen, die er hält (standardmäßig 10).
 Ein Worker, der nur den Workflow ausführt, braucht `workerSessions: true`.
@@ -380,6 +381,13 @@ kündigt den Sitzungsvertrag in `GET /api/cluster/info` unter
 `worker_protocol.server_capabilities.worker_sessions` an und veröffentlicht ihn
 als
 [`worker-sessions-runtime.schema.json`](/platform-protocol-specs/worker-sessions-runtime.schema.json).
+
+## Unterstützung nach SDK {#support-by-sdk}
+
+<SdkSupport features="worker_sessions" />
+
+Ein PHP-Worker benötigt SDK 3.63.0 oder neuer, um Sitzungen mit `requirements`
+zu halten.
 
 ## Eine Worker-Sitzung wählen {#choose-a-worker-session}
 

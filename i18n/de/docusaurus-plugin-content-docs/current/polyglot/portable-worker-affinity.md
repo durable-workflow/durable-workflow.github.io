@@ -9,6 +9,8 @@ tags:
   - polyglot
 ---
 
+import SdkSupport from '@site/src/components/SdkSupport';
+
 # Portable Worker-Affinität {#portable-worker-affinity}
 
 Service-Worker implementieren die unten aufgeführten Funktionen über Servers Worker-Protokoll. SDK-Version und Worker-Konfiguration bestimmen die Verfügbarkeit.
@@ -17,15 +19,11 @@ Lokale Aktivitäten, Worker-Sitzungen und Sticky Execution folgen derselben Port
 
 ## SDK-Unterstützung {#sdk-support}
 
-| SDK-Worker | Lokale Aktivitäten | Worker-Sitzungen | Sticky Execution |
-| --- | --- | --- | --- |
-| Go | Seit 1.10.0 mit `worker.Config.LocalActivities` | Seit 1.14.0 mit `worker.Config.WorkerSessions` | Seit 1.13.0 mit `worker.Config.StickyExecution` |
-| PHP | Unterstützt | Unterstützt | Unterstützt |
-| Python | Seit 2.2.0 | Seit 2.3.0 | Seit 2.5.0 mit `sticky_cache_capacity` größer als null |
-| Rust | Seit 3.1.0 mit `Worker::local_activities(true)` | Seit 3.2.0 mit `Worker::worker_sessions(true)` | Seit 3.4.0 mit `Worker::sticky_cache(...)` |
-| TypeScript | Unterstützt, außerhalb von Abbruchbereichen und Kombinatoren | Seit 0.4.0 mit der Worker-Option `workerSessions` | Seit 0.4.0, eingeschaltet, sofern `stickyCacheSize` nicht 0 ist |
+<SdkSupport features="local_activities worker_sessions sticky_execution" />
 
-Worker melden nur implementierte und im Profil aktivierte Fähigkeiten. Lokale Aktivitäten in Go und Rust, Sitzungen in Go, Rust und TypeScript sowie Sticky Execution in Go, Python und Rust müssen ausdrücklich aktiviert werden. Ältere SDKs lehnen nicht implementierte Fähigkeiten ab. Gewöhnliche Workflows und Queue-Aktivitäten verwenden ohne diese Optimierungen vollständiges Replay dauerhafter Historie.
+**Opt-in** bedeutet, dass die Funktion ausgeschaltet bleibt, bis Sie die angegebene Option setzen. In Python ist Sticky Execution eingeschaltet, wenn `sticky_cache_capacity` über null liegt. In TypeScript ist sie eingeschaltet, sofern `stickyCacheSize` nicht 0 ist, und lokale Aktivitäten laufen außerhalb von Abbruchbereichen und Kombinatoren.
+
+Worker melden nur implementierte und im Profil aktivierte Fähigkeiten. Ältere SDKs lehnen nicht implementierte Fähigkeiten ab. Gewöhnliche Workflows und Queue-Aktivitäten verwenden ohne diese Optimierungen vollständiges Replay dauerhafter Historie.
 
 ## Aufzeichnung lokaler Aktivitäten {#local-activity-recording}
 

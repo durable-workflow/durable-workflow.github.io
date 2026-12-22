@@ -16,6 +16,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # ローカルアクティビティ {#local-activities}
 
@@ -269,13 +270,12 @@ Worker は、ワークフロータスクを保持している間に各試行を�
 
 ## SDK ごとのサポート {#support-by-sdk}
 
-| SDK | ローカルアクティビティ |
-| --- | --- |
-| Go | 1.10.0 以降、`worker.Config.LocalActivities` を指定。1.13.0 からはキャンセルスコープと並列グループの中でも使用可能。 |
-| PHP | すべての Worker。準備済みパスは `enablePreparedLocalActivities` で使用。 |
-| Python | ワークフローを実行するすべての Worker。 |
-| Rust | 3.1.0 以降、`Worker::local_activities(true)` を指定。 |
-| TypeScript | ワークフローを実行するすべての Worker。ルートスコープの中、コンビネーターの外で使用可能。 |
+<SdkSupport features="local_activities" />
+
+- **Go**：1.13.0 以降では、キャンセルスコープと並列グループの中でもローカルアクティビティを
+  実行できます。
+- **PHP**：`enablePreparedLocalActivities` で準備済みパスを有効にします。
+- **TypeScript**：ローカルアクティビティは、ルートスコープの中、コンビネーターの外側で実行されます。
 
 Worker がケイパビリティを宣言する方法については
 [言語間で共通の Worker アフィニティ](../polyglot/portable-worker-affinity.md)を、ローカルアクティビティを

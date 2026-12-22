@@ -690,5 +690,50 @@
   },
   "identity.compatibility": {
     "message": "Сумісність версій"
+  },
+  "sdkSupport.sdk": {
+    "message": "SDK"
+  },
+  "sdkSupport.yes": {
+    "message": "Так"
+  },
+  "sdkSupport.no": {
+    "message": "Ні"
+  },
+  "sdkSupport.since": {
+    "message": "{version} і новіші"
+  },
+  "sdkSupport.optIn": {
+    "message": "потрібне явне ввімкнення"
+  },
+  "sdkSupport.comma": {
+    "message": ", "
+  },
+  "sdkSupport.colon": {
+    "message": ": "
+  },
+  "sdkSupport.open": {
+    "message": " ("
+  },
+  "sdkSupport.close": {
+    "message": ")"
+  },
+  "sdkSupport.localActivities": {
+    "message": "Локальні activity"
+  },
+  "sdkSupport.workerSessions": {
+    "message": "Сесії worker"
+  },
+  "sdkSupport.stickyExecution": {
+    "message": "Sticky execution"
+  },
+  "sdkSupport.updateValidators": {
+    "message": "Валідатори update"
+  },
+  "sdkSupport.serviceCalls": {
+    "message": "Сервісні виклики між namespace"
+  },
+  "sdkSupport.timeoutCleanupOnStart": {
+    "message": "Очищення за тайм-аутом під час запуску"
   }
 }

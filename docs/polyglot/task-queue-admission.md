@@ -28,13 +28,13 @@ Use admission controls when a queue is tied to a rate-limited dependency, tenant
 
 :::note Native Server 3.x
 
-The native 3.x Server enforces none of the server-side admission controls on this page, and there is no native equivalent of them yet. It refuses to start when any of these sets a limit:
+Of the server-side admission controls on this page, the native 3.x Server enforces only the poll limits, and there is no native equivalent of the others yet. It refuses to start when any of these sets a limit:
 
 - a workflow-task or activity-task lease or dispatch cap, or `DW_TASK_QUEUE_ADMISSION_OVERRIDES`
 - a namespace request-admission setting
 - a namespace durable-state limit
 
-It ignores `DW_WORKER_LONG_POLL_MAX_CONCURRENT`, `DW_QUERY_TASK_POLL_MAX_CONCURRENT` and their per-namespace variants. `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` must stay unset or `1024`. Native instead applies a fixed bound of 16 pending or leased query tasks per namespace and refuses further queries with HTTP `429` and `query_task_queue_full`, as PHP does.
+It applies `DW_WORKER_LONG_POLL_MAX_CONCURRENT` and `DW_QUERY_TASK_POLL_MAX_CONCURRENT` to the polls that each node holds, and ignores their per-namespace variants. `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` must stay unset or `1024`. Native instead applies a fixed bound of 16 pending or leased query tasks per namespace and refuses further queries with HTTP `429` and `query_task_queue_full`, as PHP does.
 
 On native, bound task concurrency with each SDK worker's configured slots and the number of workers. `GET /api/task-queues/{name}` reports the registered slots and the leased and ready counts under `admission`, with every server-side limit and remaining-capacity field `null`. See the [native configuration reference](./server-config-reference.md#native-server-3x). The rest of this page describes PHP Server 2.x.
 

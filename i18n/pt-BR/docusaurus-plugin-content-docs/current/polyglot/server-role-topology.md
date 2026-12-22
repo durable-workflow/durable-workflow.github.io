@@ -18,6 +18,13 @@ keywords:
 
 ## Por que este manifesto existe {#why-this-manifest-exists}
 
+:::note PHP Server 2.x
+Esta página descreve o PHP Server 2.x. O Server nativo 3.x executa todos os
+papéis em um único processo e não publica um manifesto `topology`. Para executar
+mais de um nó nativo, use o
+[Checklist para vários nós](../multi-node-checklist.md).
+:::
+
 `GET /api/cluster/info` publica o manifesto `topology` do servidor no schema
 `durable-workflow.v2.role-topology`. Trate esse manifesto como o contrato
 público de nomes de papéis, formatos de implantação suportados, autoridade de

@@ -28,13 +28,13 @@ Use controles de admissão quando uma fila estiver vinculada a uma dependência 
 
 :::note Server nativo 3.x
 
-O Server nativo 3.x não aplica nenhum dos controles de admissão no servidor descritos nesta página, e ainda não há equivalente nativo para eles. Ele se recusa a iniciar quando qualquer um destes define um limite:
+Dos controles de admissão no servidor descritos nesta página, o Server nativo 3.x aplica somente os limites de poll, e ainda não há equivalente nativo para os demais. Ele se recusa a iniciar quando qualquer um destes define um limite:
 
 - um limite de lease ou de despacho de tarefas de workflow ou de atividade, ou `DW_TASK_QUEUE_ADMISSION_OVERRIDES`
 - uma configuração de admissão de requisições por namespace
 - um limite de estado durável por namespace
 
-Ele ignora `DW_WORKER_LONG_POLL_MAX_CONCURRENT`, `DW_QUERY_TASK_POLL_MAX_CONCURRENT` e suas variantes por namespace. `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` deve permanecer não definida ou com `1024`. Em vez disso, o Server nativo aplica um limite fixo de 16 tarefas de consulta pendentes ou com lease por namespace e recusa novas consultas com HTTP `429` e `query_task_queue_full`, como o PHP faz.
+Ele aplica `DW_WORKER_LONG_POLL_MAX_CONCURRENT` e `DW_QUERY_TASK_POLL_MAX_CONCURRENT` aos polls que cada nó mantém, mas ignora as variantes por namespace dessas configurações. `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` deve permanecer não definida ou com `1024`. Em vez disso, o Server nativo aplica um limite fixo de 16 tarefas de consulta pendentes ou com lease por namespace e recusa novas consultas com HTTP `429` e `query_task_queue_full`, como o PHP faz.
 
 No Server nativo, limite a concorrência de tarefas com os slots configurados em cada worker do SDK e com o número de workers. `GET /api/task-queues/{name}` informa os slots registrados e as contagens de tarefas com lease e prontas em `admission`, com todos os campos de limite no servidor e de capacidade restante como `null`. Consulte a [referência de configuração nativa](./server-config-reference.md#native-server-3x). O restante desta página descreve o PHP Server 2.x.
 

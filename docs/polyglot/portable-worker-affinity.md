@@ -9,6 +9,8 @@ tags:
   - polyglot
 ---
 
+import SdkSupport from '@site/src/components/SdkSupport';
+
 # Portable Worker Affinity
 
 Service workers implement the features listed below through Server's worker
@@ -22,17 +24,15 @@ manifest marks the same feature as supported.
 
 ## SDK support
 
-| SDK worker | Local activities | Worker sessions | Sticky execution |
-| --- | --- | --- | --- |
-| Go | Supported since 1.10.0 with `worker.Config.LocalActivities` | Supported since 1.14.0 with `worker.Config.WorkerSessions` | Supported since 1.13.0 with `worker.Config.StickyExecution` |
-| PHP | Supported | Supported | Supported |
-| Python | Supported since 2.2.0 | Supported since 2.3.0 | Supported since 2.5.0 with `sticky_cache_capacity` above zero |
-| Rust | Supported since 3.1.0 with `Worker::local_activities(true)` | Supported since 3.2.0 with `Worker::worker_sessions(true)` | Supported since 3.4.0 with `Worker::sticky_cache(...)` |
-| TypeScript | Supported, outside cancellation scopes and combinators | Supported since 0.4.0 with the `workerSessions` worker option | Supported since 0.4.0, on unless `stickyCacheSize` is 0 |
+<SdkSupport features="local_activities worker_sessions sticky_execution" />
+
+**Opt-in** means that the feature stays off until you set the option shown. In
+Python, sticky execution is on when `sticky_cache_capacity` is above zero. In
+TypeScript, it is on unless `stickyCacheSize` is 0, and local activities run
+outside cancellation scopes and combinators.
 
 Workers advertise only the capabilities implemented and enabled for their
-profile. Go and Rust local activities, Go, Rust and TypeScript sessions, and Go, Python and Rust sticky execution
-require explicit opt-in. Older SDK versions refuse capabilities they do not
+profile. Older SDK versions refuse capabilities they do not
 implement. Ordinary workflows and
 queued activities use complete durable-history replay without these optimizations.
 

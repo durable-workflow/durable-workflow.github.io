@@ -344,6 +344,8 @@ Das Worker-Protokoll bleibt bei `1.20` und die Steuerungsebene bei Version `2`.
 
 ## Kleine Clusterbereitstellungen {#small-clustered-deployments}
 
+Arbeiten Sie die [Checkliste für mehrere Knoten](./multi-node-checklist.md) durch, bevor Sie einen zweiten Knoten hinzufügen.
+
 Ein kleiner Cluster ist eine maßvolle Erweiterung des Einzelknotenmodells. Jedes native Server-Replikat führt API und Wartung in einem Prozess aus; der Cluster hat daher keinen Bootstrap-Job, keinen Queue-Worker, keinen Scheduler und kein Redis. Der selbstständig nutzbare Vertrag ist bewusst eng gefasst; das Serverrepository hält ihn mit seinem CI-Harness im [Vertrag für kleine Cluster](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md) fest:
 
 - Betreiben Sie 2–3 native Server-Replikate hinter einem zustandslosen L4- oder L7-Load-Balancer. Health, Bereitschaft, Clustererkennung, Worker-Registrierung, Abfragen von Workflow-Aufgaben und deren Abschluss müssen ohne Sticky Sessions funktionieren.
@@ -448,7 +450,7 @@ Der feste Pool hält die Sitzungszahl des nativen Servers klein, sodass das Limi
 4. Beobachten Sie den Sitzungsspielraum zusammen mit Verbindungsablehnungen, Transaktions- und Commit-Latenz, Sperrwartezeiten, gehaltenen HTTP-Anfragen und Speicherwachstum. Bereitschaft allein beweist nicht, dass ein Rollout freie Kapazität hat.
 5. Verringern Sie nahe am Limit den Zuschlag oder lassen Sie eine alte API- oder Worker-Gruppe auslaufen und nehmen Sie sie außer Betrieb, bevor ihr Ersatz startet. Halten Sie Wiederherstellungszugriff verfügbar und führen Sie Schemabefehle nur im geplanten Upgradefenster aus. Wenn keine sichere Überlappung möglich ist, verwenden Sie das dokumentierte Upgrade mit vollständiger Unterbrechung.
 
-Der native Server startet nicht mit Zulassungsgrenzen für Aufgabenwarteschlangen und ignoriert `DW_WORKER_LONG_POLL_MAX_CONCURRENT` und `DW_QUERY_TASK_POLL_MAX_CONCURRENT`. Sein fester Pool von vier Verbindungen pro Prozess begrenzt seine SQL-Sitzungen; dimensionieren Sie SDK-Worker-Slots und Worker-Anzahl nach der Aufgabenparallelität und halten Sie Kapazität für Abschlüsse, Heartbeats, Operatoranfragen und Health-Checks frei.
+Der native Server startet nicht, wenn Zulassungsgrenzen für Aufgabenwarteschlangen gesetzt sind. `DW_WORKER_LONG_POLL_MAX_CONCURRENT` und `DW_QUERY_TASK_POLL_MAX_CONCURRENT` begrenzen die Polls, die jeder Knoten hält. Sein fester Pool von vier Verbindungen pro Prozess begrenzt seine SQL-Sitzungen; dimensionieren Sie SDK-Worker-Slots und Worker-Anzahl nach der Aufgabenparallelität und halten Sie Kapazität für Abschlüsse, Heartbeats, Operatoranfragen und Health-Checks frei.
 
 Verwenden Sie einen direkten beschreibbaren Datenbankendpunkt als Ausgangspunkt. Ein Verbindungsproxy muss mit der exakten Serververöffentlichung, dem Pool-Modus und den Einstellungen für Prepared Statements, Transaktionsgrenzen, Sitzungszustand und Sperren qualifiziert werden. Die veröffentlichte PgBouncer-Abnahme gilt nur für PHP Server 2.9.8; qualifizieren Sie Ihre native Veröffentlichung, die PgBouncer-Version und den Pool-Modus, bevor Sie sich auf einen Proxy verlassen. Lassen Sie den nativen Server vor der Annahme von Verkehr sein Schema beim Start über den gewählten Endpunkt prüfen.
 

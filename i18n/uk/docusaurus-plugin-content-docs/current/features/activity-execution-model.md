@@ -17,6 +17,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Модель виконання activity {#activity-execution-model}
 
@@ -71,11 +72,16 @@ Server і worker: worker, який її не підтримує, залишає 
 підтримує, і коректність ніколи не залежить від того, чи продовжує працювати
 певний процес.
 
-| Примітив | Що змінюється | Go | PHP | Python | Rust | TypeScript |
-| --- | --- | --- | --- | --- | --- | --- |
-| [Локальні activity](./local-activities.md) | Activity виконується всередині workflow task, на worker, який його утримує, без activity task. | 1.10.0 і новіші, з явним увімкненням на worker | Так | Так | 3.1.0 і новіші, з явним увімкненням на worker | Так, поза областями скасування й комбінаторами |
-| [Сесії worker](./worker-sessions.md) | Послідовність звичайних activity виконується на одному worker, який утримує оренду сесії. | 1.14.0 і новіші, з явним увімкненням на worker | Так | Так | 3.2.0 і новіші, з явним увімкненням на worker | 0.4.0 і новіші, з явним увімкненням на worker |
-| [Sticky execution](./sticky-execution.md) | Worker зберігає стан replay запуску в пам'яті між workflow task-ами. | 1.13.0 і новіші, з явним увімкненням на worker | Так | Обмежений кеш, що вмикається явно | Обмежений кеш, що вмикається явно | 0.4.0 і новіші, типово увімкнено |
+| Примітив | Що змінюється |
+| --- | --- |
+| [Локальні activity](./local-activities.md) | Activity виконується всередині workflow task, на worker, який його утримує, без activity task. |
+| [Сесії worker](./worker-sessions.md) | Послідовність звичайних activity виконується на одному worker, який утримує оренду сесії. |
+| [Sticky execution](./sticky-execution.md) | Worker зберігає стан replay запуску в пам'яті між workflow task-ами. |
+
+<SdkSupport features="local_activities worker_sessions sticky_execution" />
+
+У TypeScript локальні activity виконуються поза областями скасування й
+комбінаторами, а sticky execution типово увімкнено.
 
 Див. матрицю підтримки [Переносимої спорідненості worker](../polyglot/portable-worker-affinity.md)
 щодо можливостей, які узгоджує кожен SDK.

@@ -66,9 +66,9 @@ aux contrôles de compatibilité.
 
 | Méthode | Chemin | Authentification | Rôle |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | non | Sonde de présence et résumé de topologie lisible par machine du nœud répondant. |
-| `GET` | `/api/ready` | non | Sonde de disponibilité, même résumé de topologie et contrôles préalables de sûreté du déploiement. |
-| `GET` | `/api/cluster/info` | oui | Identité du serveur, plages de SDK prises en charge, topologie des rôles, résumé de santé de coordination, contrats du plan de contrôle et du protocole worker, codecs des charges utiles et capacités fonctionnelles. |
+| `GET` | `/api/health` | non | Sonde de présence : `status` et un contrôle de la base de données. |
+| `GET` | `/api/ready` | non | Sonde de disponibilité : `status` et les contrôles de la base de données qui le déterminent. |
+| `GET` | `/api/cluster/info` | oui | Identité du serveur, plages de SDK prises en charge, contrats du plan de contrôle et du protocole worker, codecs des charges utiles, limites et capacités fonctionnelles. |
 
 Exemple :
 
@@ -80,10 +80,15 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
 ```
 
 `/api/cluster/info` n'exige volontairement pas l'en-tête de version du plan de
-contrôle, car c'est lui qui annonce les versions prises en charge. La même
-réponse inclut `coordination_health`, résumé de déploiement et de disponibilité
-sur tous les espaces de noms reflétant les contrôles qui alimentent déjà la
-disponibilité du serveur.
+contrôle, car c'est lui qui annonce les versions prises en charge. Consultez
+[Découvrir ce qu’un Server prend en charge](./discover-server-support.md) pour
+savoir comment décider d'après la réponse.
+
+:::note PHP Server 2.x
+Le reste de cette section décrit PHP Server 2.x. Le Server natif 3.x n'envoie
+pas `topology`, `coordination_health`, `checks.migrations` ni
+`checks.workflow_v2`, et ne répond jamais `topology_role_unavailable`.
+:::
 
 ### Résumé public de topologie {#public-topology-summary}
 

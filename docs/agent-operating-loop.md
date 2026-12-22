@@ -45,7 +45,9 @@ dw task-queue:list --output=json
 
 These return the Server version, protocol and capability manifests, namespace
 context, workflow visibility, and task-queue health. `GET /api/cluster/info`
-returns the same discovery facts over HTTP. Check the
+returns the same discovery facts over HTTP.
+[Discover What a Server Supports](./polyglot/discover-server-support.md)
+explains how to decide from them. Check the
 [capability index](./capabilities.md) for the SDK in use before relying on a
 feature.
 

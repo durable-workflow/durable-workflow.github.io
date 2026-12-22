@@ -65,9 +65,9 @@ de compatibilidade.
 
 | Método | Caminho | Autenticação | Finalidade |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | não | Sondagem de liveness e resumo de topologia legível por máquina do nó que respondeu. |
-| `GET` | `/api/ready` | não | Sondagem de prontidão, mesmo resumo de topologia e verificações de bootstrap de segurança de rollout. |
-| `GET` | `/api/cluster/info` | sim | Identidade do servidor, faixas de SDK suportadas, topologia de papéis, resumo da saúde da coordenação, contratos de controle e workers, codecs e capacidades. |
+| `GET` | `/api/health` | não | Sondagem de liveness: `status` e uma verificação do banco de dados. |
+| `GET` | `/api/ready` | não | Sondagem de prontidão: `status` e as verificações do banco de dados que o determinam. |
+| `GET` | `/api/cluster/info` | sim | Identidade do servidor, faixas de SDK suportadas, contratos de controle e workers, codecs de payload, limites e capacidades. |
 
 Exemplo:
 
@@ -79,9 +79,15 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
 ```
 
 `/api/cluster/info` intencionalmente não exige cabeçalho de versão do plano
-de controle porque é o endpoint que anuncia as versões suportadas. A mesma
-resposta inclui `coordination_health`, resumo de rollout e prontidão de todos
-os namespaces que espelha as verificações que já alimentam a prontidão do servidor.
+de controle porque é o endpoint que anuncia as versões suportadas. Consulte
+[Descubra o que um Server suporta](./discover-server-support.md) para saber
+como decidir a partir da resposta.
+
+:::note PHP Server 2.x
+O restante desta seção descreve o PHP Server 2.x. O Server nativo 3.x não envia
+`topology`, `coordination_health`, `checks.migrations` nem `checks.workflow_v2`,
+e nunca responde `topology_role_unavailable`.
+:::
 
 ### Resumo público de topologia {#public-topology-summary}
 

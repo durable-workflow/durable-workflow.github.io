@@ -18,6 +18,10 @@ keywords:
 
 ## 为什么需要此清单 {#why-this-manifest-exists}
 
+:::note PHP Server 2.x
+本页介绍 PHP Server 2.x。原生 Server 3.x 在一个进程中运行所有角色，不公布 `topology` 清单。要运行多个原生节点，请使用[多节点检查清单](../multi-node-checklist.md)。
+:::
+
 `GET /api/cluster/info` 按 `durable-workflow.v2.role-topology` 模式公布 Server 的 `topology` 清单。该清单是角色名称、受支持部署形态、持久写入权限、故障域预期、扩容边界，以及从当前独立发行版迁移到控制/执行分离拓扑的有序路径的公开契约。
 
 需要从脚本、仪表盘、操作手册或发布自动化判断 Server 形态时，请使用本页。原始 HTTP 接口见 [Server API 参考](/docs/polyglot/server-api-reference)，部署设置见 [Server 指南](/docs/polyglot/server)。

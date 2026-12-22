@@ -17,6 +17,7 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import SdkSupport from '@site/src/components/SdkSupport';
 
 # Worker セッション {#worker-sessions}
 
@@ -174,7 +175,7 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Go SDK 1.14.0 以降、Native 3.62.0 以降が必要です。アクティビティ Worker とワークフロー Worker の
+Native 3.62.0 以降が必要です。アクティビティ Worker とワークフロー Worker の
 両方に `WorkerSessions` を設定します。アクティビティは `worker.CloseWorkerSession(ctx)` で自分の
 セッションを閉じることができ、セッションを失った実行中のアクティビティは、
 `worker.ErrWorkerSessionLost` に一致する原因で停止します。Go SDK ガイドの
@@ -285,7 +286,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Rust SDK 3.2.0 以降。Worker は `Worker::worker_sessions(true)` でオプトインし、満たす要件を
+Worker は `Worker::worker_sessions(true)` でオプトインし、満たす要件を
 `capabilities(...)` で列挙します。アクティビティの中では、`ctx.worker_session()` がセッションの
 ハンドルを返します。ローカルアクティビティはセッションのルーティングを使えません。Rust SDK ガイドの
 [Worker セッション](../polyglot/rust.md#worker-sessions)を参照してください。
@@ -322,7 +323,7 @@ export function buildWorker(activities: ActivityImplementation<readonly never[],
 }
 ```
 
-TypeScript SDK 0.4.0 以降。Worker は `workerSessions` でオプトインします。`capabilities` には Worker が
+Worker は `workerSessions` でオプトインします。`capabilities` には Worker が
 満たす要件を列挙し、`maxConcurrentSessions` は保持するセッションの数を制限します（既定値は 10）。
 ワークフローだけを実行する Worker には `workerSessions: true` が必要です。アクティビティの中では、
 `ctx.closeWorkerSession(reason)` がセッションを閉じます。ローカルアクティビティはセッションの
@@ -354,6 +355,12 @@ TypeScript SDK 0.4.0 以降。Worker は `workerSessions` でオプトインし�
 `worker_protocol.server_capabilities.worker_sessions` で通知し、
 [`worker-sessions-runtime.schema.json`](/platform-protocol-specs/worker-sessions-runtime.schema.json)
 として公開しています。
+
+## SDK ごとのサポート {#support-by-sdk}
+
+<SdkSupport features="worker_sessions" />
+
+`requirements` を持つセッションを保持するには、PHP Worker に SDK 3.63.0 以降が必要です。
 
 ## Worker セッションを選ぶ {#choose-a-worker-session}
 
