@@ -117,7 +117,7 @@ así que, sin una política de reintentos, perder su worker la hace fallar. Un
 worker que anula su registro mientras tiene una actividad produce el mismo efecto
 de inmediato, con `failure_reason: worker_deregistered`.
 
-:::note Server 3.73.0 y anteriores
+:::note Server 3.74.0 y anteriores
 
 Si un worker se reinicia con el mismo `worker_id`, la actividad que estaba
 ejecutando vuelve a ejecutarse, diga lo que diga su política de reintentos.

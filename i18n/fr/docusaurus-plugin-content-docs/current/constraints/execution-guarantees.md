@@ -117,7 +117,7 @@ sans politique de relance, la perte de son worker la fait donc échouer. Un
 worker qui se désenregistre alors qu’il détient une activité produit le même
 effet immédiatement, avec `failure_reason: worker_deregistered`.
 
-:::note Server 3.73.0 et versions antérieures
+:::note Server 3.74.0 et versions antérieures
 
 Si un worker redémarre avec le même `worker_id`, une activité qu’il exécutait
 s’exécute de nouveau, quoi que dise sa politique de relance.
