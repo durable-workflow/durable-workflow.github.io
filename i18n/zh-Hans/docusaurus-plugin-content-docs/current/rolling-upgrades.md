@@ -119,7 +119,7 @@ Server 副本的切换顺序：
 | 调度是否及时？ | `GET /api/system/operator-metrics` 中的 `schedules.missed` 为零。 |
 | 卡住的运行是否在累积？ | `GET /api/system/operator-metrics` 中的 `runs.repair_needed` 保持在发布前基线附近。 |
 
-`dw system:operator-metrics --json` 在控制台中提供相同的运维指标快照。服务器 API 和 CLI 记录在 [Operator Operating Envelope](/docs/monitoring/) 中。
+`dw system:operator-metrics --json` 在控制台中提供相同的运维指标快照。Server API 和 CLI 记录在 [Server API 参考](/docs/polyglot/server-api-reference)中。
 
 ## 故障模式及应对 {#failure-modes-and-what-to-do}
 
@@ -136,5 +136,5 @@ Server 副本的切换顺序：
 
 - [自托管部署](/docs/deployment)：此契约所假定的部署形态以及全停机 schema 升级。
 - [Worker 构建 ID 发布](/docs/polyglot/worker-build-id-rollout)：按群组排空和恢复的调用。
-- [Operator Operating Envelope](/docs/monitoring/)：运维人员在查看发布信号时一并参考的诊断、队列和重建契约。
+- [监控](/docs/monitoring)：运维人员在查看发布信号时一并参考的数据。
 - [服务器 API 参考](/docs/polyglot/server-api-reference)：用于验证发布每个阶段的就绪、集群信息和运维指标端点。

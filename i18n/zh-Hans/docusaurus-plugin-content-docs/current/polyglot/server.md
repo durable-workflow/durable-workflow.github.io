@@ -16,66 +16,84 @@ keywords:
 
 # Server {#server}
 
-已发布的 Durable Workflow Server 是独立的工作流编排服务。Server 3.x 是原生（Rust）实现，以单个进程运行，公开语言中立的 HTTP+JSON 控制平面和 Worker 协议。实现语言不是应用语言要求。PHP Server 2.x 在此边界之后运行嵌入式 PHP 引擎，已冻结在 2.11.8，不再发布新版本。
+Server 保存工作流的状态，并把工作分配给你的 Worker。它是一个以容器镜像发布的程序，所有内容都存储在一个数据库中。客户端和 Worker 通过 HTTP 与它通信，可以使用 [Go](./go.md)、[PHP](./php.md)、[Python](./python.md)、[Rust](./rust.md)、[TypeScript](./typescript.md)，也可以任意混用。
 
-## 只适用于 PHP 团队吗？ {#is-this-only-for-php-teams}
-
-不是。[Go](./go.md)、PHP、Python、Rust 和 [TypeScript](./typescript.md) 都有第一方 SDK。仅使用 Go、Python、Rust 或 TypeScript 的团队可将已发布的独立 Server 部署为基础设施，以各自 SDK 编写工作流和活动，通过公开协议通信。应用无需嵌入 Laravel，也不会因此变成 Laravel 应用。
-
-运维部署已发布的 Server 镜像及其数据库。应用团队运行 Go、PHP、Python、Rust 或 TypeScript Worker 连接该端点。Server 拥有编排状态及公开控制平面/Worker 边界。Laravel 应用使用 PHP SDK 的 Laravel 桥接；其他地方都无需安装 Laravel。
-
-需要以下能力时可使用独立 Server：
-- **多语言工作流**：Go、PHP、Python、Rust 和 TypeScript 工作流及活动 Worker 共享同一持久化运行时
-- **微服务编排**：编排不同语言编写的服务
-- **集中式工作流运行时**：多个应用共享一个工作流引擎
-- **非 Laravel 环境**：在 Laravel 之外使用 Durable Workflow
-
-如果目前在运行嵌入式 Laravel 库或 Workflow v1，请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)在现有应用旁部署 Server、连接 Worker，并仅将新的工作流启动路由到 Server。
-
-滚动发布 Worker 构建群、排空旧构建群，或回滚时保持长期运行固定在兼容执行器上，请参考 [Worker 兼容性与路由](/docs/polyglot/worker-compatibility-routing)。
-
-需要 PHP Server 2.x 从 `GET /api/cluster/info` 公开的角色词汇、进程类别、权限边界、故障域或迁移路径时，参阅 [Server 角色拓扑](/docs/multi-node-checklist/)。原生 3.x Server 以单一进程运行，不公开拓扑清单。
+如果还没有运行过工作流，请从[快速入门](/docs/quickstart/)开始。要从 Laravel 包 `durable-workflow/workflow` 迁移，请阅读[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。要从 PHP Server 2.x 迁移，请阅读[在运行时之间迁移工作负载](./runtime-migration.md#php-server-2)。
 
 ## 快速开始 {#quick-start}
 
+| 你的需求 | 使用 |
+| --- | --- |
+| 在自己的机器上试用 | [SQLite](#published-image--sqlite) |
+| 使用 PostgreSQL 的 Server | [PostgreSQL](#published-image-postgresql) |
+| 使用 MySQL 的 Server | [MySQL](#published-image-mysql)，或 [Compose 文件](#published-image--compose) |
+| 生产环境 | [部署指南](/docs/deployment/) |
+
+首次启动时，Server 会创建自己的表和 `default` 命名空间。没有 `DW_AUTH_TOKEN`，它不会启动。客户端和 Worker 会发送该令牌。在这些示例中，令牌为 `dev-token`，并且只能从你自己的机器访问 Server。
+
 ### 已发布镜像与 SQLite {#published-image--sqlite}
 
-无需源码运行 Server 的最快方式是已发布的 Docker 镜像。原生镜像默认使用 `/app/database/database.sqlite` 处的 SQLite；将 `/app/database` 挂载到卷上，使数据库在替换容器后仍得以保留：
-
 ```bash
-server_image=%%artifact.serverDockerHubImage%%
-export DW_AUTH_TOKEN=dev-token
-
-docker volume create durable-workflow-server-quickstart
-
 docker rm -f durable-workflow-server >/dev/null 2>&1 || true
 docker run -d --name durable-workflow-server \
   -p 127.0.0.1:8080:8080 \
-  -v durable-workflow-server-quickstart:/app/database \
-  -e DW_AUTH_TOKEN="$DW_AUTH_TOKEN" \
-  "$server_image"
+  -v durable-workflow-quickstart:/app/database \
+  -e DW_AUTH_TOKEN=dev-token \
+  %%artifact.serverDockerHubImage%%
 
 until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
-curl http://localhost:8080/api/health
-curl -H "Authorization: Bearer $DW_AUTH_TOKEN" \
-  http://localhost:8080/api/cluster/info \
-  | jq '{version, implementation}'
+echo "The Server is ready."
 ```
 
-首次启动时，Server 会创建数据库模式和 `default` 命名空间。即使 SDK Worker 已停止，同一进程也会触发持久定时器和计划，并执行维护任务，包括活动超时处理。无需 bootstrap 命令、队列 Worker 或调度器。未设置 `DW_AUTH_TOKEN` 时，Server 会拒绝启动。
+数据库是卷中的一个文件，因此更换容器后仍会保留。如果一分钟后 Server 仍未就绪，可以用 `docker logs durable-workflow-server` 查看原因。
 
-API 绑定回环地址，`dev-token` 只用于此本地练习。远程访问应使用带自有凭据、TLS 和网络访问控制的 Compose 部署。
-
-练习结束后删除此本地容器和数据库：
+### 已发布镜像与 PostgreSQL {#published-image-postgresql}
 
 ```bash
-docker rm -f durable-workflow-server
-docker volume rm durable-workflow-server-quickstart
+docker network create durable-workflow
+
+docker run -d --name durable-workflow-db --network durable-workflow \
+  -v durable-workflow-db:/var/lib/postgresql/data \
+  -e POSTGRES_DB=durable_workflow \
+  -e POSTGRES_USER=durable_workflow \
+  -e POSTGRES_PASSWORD=change-me \
+  postgres:17
+
+docker run -d --name durable-workflow-server --network durable-workflow \
+  -p 127.0.0.1:8080:8080 \
+  -e DW_AUTH_TOKEN=dev-token \
+  -e DB_CONNECTION=pgsql \
+  -e DB_HOST=durable-workflow-db \
+  -e DB_DATABASE=durable_workflow \
+  -e DB_USERNAME=durable_workflow \
+  -e DB_PASSWORD=change-me \
+  %%artifact.serverDockerHubImage%%
+
+until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
+echo "The Server is ready."
 ```
+
+这同样适用于 PostgreSQL 18。它的镜像把数据保存在另一个位置，因此请改用 `-v durable-workflow-db:/var/lib/postgresql`。要使用已有的数据库，请省略第二条命令，并将各个 `DB_` 值改为你自己的值。
+
+### 已发布镜像与 MySQL {#published-image-mysql}
+
+使用 PostgreSQL 的那组命令，但数据库换成下面这个，并为 Server 设置 `DB_CONNECTION=mysql`：
+
+```bash
+docker run -d --name durable-workflow-db --network durable-workflow \
+  -v durable-workflow-db:/var/lib/mysql \
+  -e MYSQL_DATABASE=durable_workflow \
+  -e MYSQL_USER=durable_workflow \
+  -e MYSQL_PASSWORD=change-me \
+  -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
+  mysql:8.4 --log-bin-trust-function-creators=1
+```
+
+Server 会在数据库中创建触发器。当 MySQL 写入二进制日志时（MySQL 8 默认如此），普通用户只有在设置了 `log_bin_trust_function_creators=1` 时才能这样做。没有该设置，Server 会在首次启动时停止，并报告 `native_child_checkpoint_trigger_privilege_required`。在托管 MySQL 上，请在其参数组中设置 `log_bin_trust_function_creators`。
 
 ### 已发布镜像与 Compose {#published-image--compose}
 
-需要由 MySQL 支持的、无需源码的栈时，使用已发布的 Compose 制品。从所选发布获取该文件并固定镜像：
+已发布的 Compose 文件会启动 Server 和 MySQL 8.0：
 
 ```bash
 curl -fsSLO %%artifact.serverComposeUrl%%
@@ -84,21 +102,26 @@ export %%artifact.serverImageEnv%%
 export DW_AUTH_TOKEN=dev-token
 
 docker compose -f docker-compose.published.yml up -d --wait
-curl -H "Authorization: Bearer $DW_AUTH_TOKEN" \
-  http://localhost:8080/api/cluster/info \
-  | jq '{version, implementation}'
 ```
 
-该栈包含原生 Server 和 MySQL。未设置 `DW_AUTH_TOKEN` 时，Compose 会拒绝启动。生产 env 文件、备份和升级见[部署指南](/docs/deployment#single-node-production)。
+生产环境的设置、备份和升级见[部署指南](/docs/deployment#single-node-production)。升级现有 Server 之前，请阅读 [schema 升级](../deployment.md#native-schema-upgrade-3-10)。
 
-升级到 native 3.10.0（包括从 3.9.x）必须在重启前[显式升级 schema](../deployment.md#native-schema-upgrade-3-10)。更早版本还需中间步骤。请备份数据库和外部 payload 存储；回退会恢复此备份。
+### 清理 {#clean-up}
+
+以下命令会删除这些示例中的 Server 和数据库，包括所有数据：
+
+```bash
+docker rm -f durable-workflow-server durable-workflow-db
+docker volume rm -f durable-workflow-quickstart durable-workflow-db
+docker network rm -f durable-workflow
+```
 
 ### 端口 {#ports}
 
 | 服务 | 端口 | 用途 |
 |---------|------|---------|
-| Server API | 8080 | 控制平面与 Worker 协议端点，默认在 `127.0.0.1` 上发布（`SERVER_BIND_ADDRESS`、`SERVER_PORT`） |
-| MySQL | 3306 | 数据库，仅可在 Compose 网络内访问 |
+| Server API 与 Waterline | 8080 | 供客户端、Worker 和网页使用。Compose 文件将其发布在 `127.0.0.1` 上（`SERVER_BIND_ADDRESS`、`SERVER_PORT`） |
+| 数据库 | 3306 或 5432 | 在上述示例中，仅可从 Docker 网络内访问 |
 
 ## 配置 {#configuration}
 
@@ -115,11 +138,11 @@ DB_USERNAME=workflow
 DB_PASSWORD=secret
 ```
 
-声明的基线为 MySQL 8.0、PostgreSQL 13 和 SQLite 3.35。[数据库表](./database-support.md)区分这些兼容性声明、确切源码测试与已发布镜像验证。原生 Server 接受 `DB_CONNECTION=sqlite`（默认）、`mysql`、`mariadb` 或 `pgsql`，并等待尚未接受连接的 MySQL 或 PostgreSQL 数据库。
+`DB_CONNECTION` 可以是 `sqlite`（默认）、`mysql`、`mariadb` 或 `pgsql`。只有当数据库不使用常规端口时才需要 `DB_PORT`。如果数据库尚未接受连接，Server 会等待。支持的版本见[数据库兼容性](./database-support.md)。
 
 ### 身份验证 {#authentication}
 
-原生 Server 使用令牌认证。必须设置共享 `DW_AUTH_TOKEN`：未设置时 Server 会拒绝启动，且该令牌对所有角色均有效。
+原生 Server 使用令牌认证。必须设置共享的 `DW_AUTH_TOKEN`，否则 Server 会拒绝启动。只要它是唯一的令牌，它就能执行所有操作。
 
 ```bash
 DW_AUTH_DRIVER=token
@@ -128,7 +151,7 @@ DW_AUTH_TOKEN=your-secret-token-here
 
 所有请求必须发送 `Authorization: Bearer your-secret-token-here`。
 
-如需为客户端实现最小权限，请添加角色令牌，并为 Worker 和应用分配权限更窄的令牌。请像对待管理员令牌一样对共享令牌保密；原生 Server 拒绝 `DW_AUTH_BACKWARD_COMPATIBLE=false`，因此无法禁用共享令牌。
+如需为客户端实现最小权限，请添加角色令牌，并为 Worker 和应用分配权限更窄的令牌。此时共享令牌作为管理员令牌使用，不能轮询任务。请对它保密。
 
 ```bash
 DW_AUTH_DRIVER=token
@@ -140,7 +163,7 @@ DW_ADMIN_TOKEN=admin-secret
 
 Worker 令牌允许注册、轮询、心跳和完成工作。运维令牌允许启动、列出、发送信号、查询、更新、修复、取消、终止、归档和观察工作流。管理员令牌可访问命名空间、保留管理等管理端点。
 
-原生 Server 拒绝 `signature` 驱动。发布镜像也拒绝 `DW_AUTH_DRIVER=none`，因为它会将每个请求都作为管理员放行。
+发布镜像拒绝 `DW_AUTH_DRIVER=none`，因为它会将每个请求都作为管理员放行。
 
 ### 保留 {#retention}
 
@@ -167,7 +190,7 @@ DW_HISTORY_RETENTION_DAYS=30
 
 ##### 预览并应用保留策略变更 {#preview-and-apply-a-retention-change}
 
-原生 Server 3.30.0 及更高版本可以在拟议策略生效前展示其影响，并且只在该预览仍然有效时应用它。两个路由都需要管理员凭据。PHP Server 2.x 和更早的原生版本不提供这些路由。下文介绍的 `PUT /api/namespaces/{namespace}` 保持不变。它仍会立即激活策略，不需要计划或确认，因此现有客户端可以继续工作。
+原生 Server 3.30.0 及更高版本可以在拟议策略生效前展示其影响，并且只在该预览仍然有效时应用它。两个路由都需要管理员凭据。下文介绍的 `PUT /api/namespaces/{namespace}` 保持不变。它仍会立即激活策略，不需要计划或确认，因此现有客户端可以继续工作。
 
 使用拟议的 `retention_mode` 和 `retention_days` 请求计划。这些字段遵循命名空间更新的规则，省略的字段保持当前值。可选的 `scan_limit`（默认 1000，最多 10000）限制每项计数。可选的 `hold_scan_limit`（默认 100，最多 1000）限制检查保留约束的运行数量。
 
@@ -257,17 +280,13 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/system/retention?limit=100" \
 
 记录需要超过 1 至 365 天有界窗口时，应选择在数据库保留历史，或维护独立的已验证导出。[长期历史流程](../retention.md#keeping-history-beyond-database-retention)说明 `CloseTime` 选择、分页、外部字节和清理前对账。已发布 API 无取消归档操作，因此归档运行以后也不能通过 Server 保留清理删除。
 
-清理移除历史、相关明细及符合条件的外部载荷，之后延长策略无法恢复。
-
 历史导出保留外部引用，而不是对象的独立副本。在 native Server 3.0.3 或更高版本上，`dw workflow:history-archive`（dw 2.13.0 或更高版本、管理员凭据）可写出自包含且经过验证的归档。归档包含导出、导出所引用的每个外部对象的确切字节、记录这些对象摘要的清单以及回执。保留策略清理该运行之后，或在没有 Server 及其载荷存储的情况下，归档仍可读取。参见[历史归档命令](./cli-reference.md#history-archives)和 Server 的[归档格式指南](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md)。native Server 3.30.0 仅新增离线验证命令 `durable-workflow-server history-archive verify`。还应拒绝已清理的历史，不要信任其 `history_complete` 标记；已知的错误完整性问题仍在 [Workflow #856](https://github.com/durable-workflow/workflow/issues/856) 中保持未解决状态。
+
+清理移除历史、相关明细及符合条件的外部载荷，之后延长策略无法恢复。
 
 ### 命名空间 {#namespaces}
 
-原生 Server 在启动时创建数据库模式的同时创建 `default` 命名空间，省略命名空间请求头的请求使用 `default`。如果 `DW_DEFAULT_NAMESPACE` 设为 `default` 以外的值，原生 Server 会拒绝启动。在 PHP 2.x 上，`server-bootstrap` 命令执行迁移并初始化命名空间，`DW_DEFAULT_NAMESPACE` 可更改请求省略该请求头时采用的命名空间：
-
-```bash
-DW_DEFAULT_NAMESPACE=default
-```
+原生 Server 在启动时创建数据库模式的同时创建 `default` 命名空间，省略命名空间请求头的请求使用 `default`。
 
 通过 API 创建命名空间：
 
@@ -338,7 +357,7 @@ curl http://localhost:8080/api/ready
 - `checks.database.tls` 报告 [数据库 TLS](/docs/polyglot/server-config-reference#database-tls) 设置对该连接所做的保证。示例使用 SQLite，不涉及 TLS。
 - 在已发布镜像上，`development` 为 `false`，`qualification` 为 `"release"`。没有发布版本的源码构建则报告 `true` 和 `"unpublished_execution_slice"`。
 
-原生 Server 没有迁移检查、发布安全判断或引导准入门。它在启动时创建或检查自身 schema；在 [原生接管](%%artifact.serverTakeoverRunbookUrl%%) 执行之前，它拒绝针对 PHP 数据库或未知数据库启动。
+Server 在启动时创建或检查自身 schema，并拒绝针对它不认识的数据库启动。
 
 ### Server 能力 {#server-capabilities}
 
@@ -347,87 +366,48 @@ curl http://localhost:8080/api/cluster/info \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-返回构建标识、能力标志、协议清单、限制，以及由 `X-Namespace`（或 `namespace` 查询参数，否则为 `default`）指定的命名空间的发现信息。以下为 3.5.0 镜像的节选输出：
+返回构建标识、能力标志、协议清单、限制，以及由 `X-Namespace`（或 `namespace` 查询参数，否则为 `default`）指定的命名空间的发现信息。以下为节选输出：
 
 ```json
 {
-  "version": "3.5.0",
+  "version": "3.74.0",
   "implementation": "rust",
-  "development": false,
-  "server_id": "2145ce2abb12",
   "default_namespace": "default",
   "supported_sdk_versions": {
+    "go": ">=1.0.0,<2.0.0",
     "php": ">=3.8.1,<4.0.0",
     "python": ">=2.13.0,<3.0.0",
-    "rust": ">=4.10.3,<5.0.0",
+    "rust": ">=4.10.3,<7.0.0",
+    "typescript": ">=0.1.1,<1.0.0",
     "cli": ">=2.0.0,<3.0.0"
-  },
-  "client_compatibility": {
-    "schema": "durable-workflow.v2.client-compatibility",
-    "version": 2,
-    "authority": "protocol_manifests",
-    "fail_closed": true,
-    "...": "..."
   },
   "capabilities": {
     "workflow_tasks": true,
-    "activity_tasks": true,
     "signals": true,
-    "queries": true,
-    "updates": true,
     "schedules": true,
-    "child_workflow_start_turn": true,
-    "condition_wait_occurrence_deadline": true,
-    "timer_runtime_contract": false,
     "payload_codecs": ["avro"],
-    "response_compression": []
+    "response_compression": ["gzip", "deflate"],
+    "...": "..."
   },
-  "control_plane": {
-    "version": "2",
-    "request_contract": { "schema": "durable-workflow.v2.control-plane-request.contract", "version": 1, "...": "..." }
-  },
+  "control_plane": { "version": "2", "...": "..." },
   "worker_protocol": {
     "version": "1.20",
-    "server_capabilities": {
-      "supported_workflow_task_commands": ["schedule_activity", "start_timer", "complete_workflow", "..."],
-      "query_tasks": true,
-      "workflow_updates": true,
-      "sticky_execution": { "supported": true, "...": "..." },
-      "sticky_history_suffix": { "supported": true, "version": 1 },
-      "activity_workflow_continuation": { "version": 1, "...": "..." },
-      "...": "..."
-    }
+    "server_capabilities": { "query_tasks": true, "workflow_updates": true, "...": "..." },
+    "...": "..."
   },
   "namespace": { "name": "default", "exists": true, "status": "active", "...": "..." },
   "limits": { "max_payload_bytes": 2097152, "...": "..." },
-  "structural_limits": { "...": "..." },
-  "discovery": {
-    "mode": "compatibility",
-    "operator_metrics_path": "/api/system/operator-metrics",
-    "task_repair_path": "/api/system/repair"
-  },
-  "native_unqualified": {
-    "topology": "Native runs as one process role and publishes no topology manifest.",
-    "...": "..."
-  },
-  "payload_codec": "avro",
-  "qualified_for_php_takeover": false
+  "...": "..."
 }
 ```
 
-面向客户端代码的关键字段说明：
+SDK 会替你读取这些信息。如果你自己编写客户端：
 
-- 构建版本是 `version`，而不是 `server_version`。在原生 Server 上，`implementation` 为 `"rust"`。
-- 调用 API 之前，请检查 `control_plane.version` 和 `worker_protocol.version`。原生 3.5.0 提供控制平面 `2` 与 Worker 协议 `1.20`，并接受发送 `1.0` 至 `1.20` 之间任一协议版本的 Worker 请求。
-- 自 3.5.0 起，`worker_protocol.server_capabilities` 声明 `sticky_execution` 和 `sticky_history_suffix`。自 3.4.0 起还声明 `activity_workflow_continuation`。自 3.31.2 起，该对象还在 `supported_versions` 中包含 `2`，并带有 `v2` 成员。PHP SDK 3.38.0 及更高版本的 worker 在 Server 声明版本 2 时默认使用它，否则以普通方式完成 activity。更早版本的 PHP SDK worker 只有在自行启用后才会使用该能力。在我们对 200 个五步 workflow 的基准测试中，版本 2 将中位总耗时缩短了 27–29%（[测量结果](https://github.com/durable-workflow/server/issues/1181#issuecomment-7236357754)）。
-- 工作流任务命令位于 `worker_protocol.server_capabilities.supported_workflow_task_commands`。
-- 值为 `false` 的能力标志表示原生 Server 不提供的功能或已发布契约。`response_compression` 为空，因为原生 Server 发送未压缩的响应。
-- `native_unqualified` 列出原生 Server 省略的每个 PHP 2.x 响应成员及其原因，其中包括 `topology`。
-- 自 3.1.0 起，原生 Server 也提供 `supported_sdk_versions` 和 `client_compatibility`，CLI 的 `server:info` 和 `doctor` 会读取它们。`client_compatibility.authority` 为 `"protocol_manifests"`：调用 API 之前，请检查协议清单，而不是 SDK 版本范围。
-- 唯一的载荷编解码器是 Avro：`capabilities.payload_codecs` 恰好为 `["avro"]`。
-- `qualified_for_php_takeover` 始终为 `false`。它描述的是正在运行的 Server（启动时从不接管数据库），而不是表示 `upgrade-takeover` 是否会接受某个数据库。
-- 响应还携带 `auth_composition_contract`、`principal_attribution_contract`、`service_catalog_read_contract` 和 `message_streams_contract` 清单。
-- `worker_protocol` 只包含 `version`、`server_capabilities`，以及从 3.31.5 起描述默认 Worker 请求头准入的 `negotiation`。原生 Server 不公开 PHP 2.x 的任何外部执行清单：没有 `external_execution_surface_contract`、`external_task_input_contract`、`external_task_result_contract`、`invocable_carrier_contract` 或 `external_executor_config_contract`，并且 `capabilities.external_executor_config_contract` 和 `capabilities.invocable_carrier_contract` 为 `false`。参见[外部执行接口](/docs/polyglot/external-execution)。
+- Server 的版本是 `version`。不要根据它做判断，而应根据 `control_plane.version`、`worker_protocol.version` 和能力标志。
+- Server 接受协议版本从 `1.0` 到 `worker_protocol.version` 所示版本的 Worker 请求。
+- 值为 `false` 的能力，表示此 Server 不具备该能力。
+- `worker_protocol.server_capabilities.supported_workflow_task_commands` 列出完成工作流任务时可以使用的命令。
+- 载荷始终为 Avro。
 
 ## 连接 Worker {#connecting-workers}
 
@@ -495,7 +475,7 @@ Server 验证命名空间是否存在。连接 Worker 或客户端之前，先�
 
 curl 操作流程见 [Server README](https://github.com/durable-workflow/server#getting-started-end-to-end-workflow)。
 
-调整 Worker 注册槽位、Server 有效租约上限、每分钟分派预算和查询任务背压，请参阅[任务队列准入](/docs/polyglot/task-queue-admission)。
+要了解 Worker 是否有空闲槽位，或要减少同时运行的任务数，请参阅[任务队列准入](/docs/polyglot/task-queue-admission)。
 
 ## CLI {#cli}
 
@@ -525,17 +505,21 @@ dw workflow:start --type=my-workflow --input-file=input.json
 
 自动识别平台的安装器与直接二进制下载见 [CLI 安装页](/docs/polyglot/cli#install)。
 
-任务队列命令包含工作流任务、活动任务和查询任务的准入状态，可区分缺少 Worker、槽位饱和、Server 有效租约或分派速率节流，以及查询溢出。
+任务队列命令包含工作流任务、活动任务和查询任务的准入状态。它们可以显示是缺少 Worker、槽位已全部占用，还是等待中的查询过多。
 
 ## 操作界面（Waterline） {#operator-ui-waterline}
 
-Server 3.52.1 及更高版本从自己的端口提供操作界面 Waterline。它默认关闭，用一个设置即可启用：
+Waterline 是 Server 的网页。它列出你的工作流，并展示一次运行的每一步。它默认关闭，请在启动 Server 时启用：
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
 ```
 
-然后打开 `https://<server>/waterline/`，使用 `viewer`、`operator` 或 `admin` 令牌登录。`DW_WATERLINE_PATH` 可将其移到另一个绝对路径。该 UI 仅提供英文，不从其他主机加载任何内容，也不发送遥测数据。[监控](/docs/monitoring#built-in-waterline)概述了登录、会话和代理。
+然后在 Server 自己的地址下打开 `/waterline/`，例如 `https://server.example.com/waterline/`，使用 `viewer`、`operator` 或 `admin` 令牌登录，也可以使用 `DW_AUTH_TOKEN`。Waterline 关闭时，该地址只会返回 `Invalid or missing authentication token.`
+
+在自己的机器上不使用 HTTPS 时，还要设置 `DW_WATERLINE_COOKIE_SECURE=false`，否则某些浏览器会丢弃登录状态。然后打开 `http://localhost:8080/waterline/`。
+
+`DW_WATERLINE_PATH` 可将该页面移到另一个绝对路径。它仅提供英文，不从其他主机加载任何内容，也不发送遥测数据。会话和代理见[监控](/docs/monitoring#built-in-waterline)。
 
 单独的 `durableworkflow/waterline` 服务镜像自 3.52.1 起已弃用，安全修复持续到 2027-06-30。请按照[迁移到 Server 内置的 Waterline](/docs/waterline-migration/)从它迁移。
 
@@ -565,7 +549,6 @@ Server 提供三个 API 接口类别：
 启动、描述、发送信号、查询、更新、取消和终止工作流，并管理命名空间、任务队列、调度、搜索属性和 Worker。每个控制平面请求必须包含 `X-Durable-Workflow-Control-Plane-Version: 2`，缺失则以 `missing_control_plane_version` 拒绝。
 
 主要端点：
-
 - `POST /api/workflows`：启动工作流
 - `GET /api/workflows/{id}`：描述工作流
 - `POST /api/workflows/{id}/signal/{name}`：发送信号
@@ -587,14 +570,13 @@ Server 提供三个 API 接口类别：
 
 验证失败返回 HTTP 422、`reason: validation_failed`、`errors` 与 `validation_errors`。工作流操作也将原因与明细投影到 `control_plane.reason` 及 `control_plane.validation_errors`。当前按运行命令在响应和 `control_plane.run_id` 返回 URL 的 `run_id`，以区分实例级和显式选定运行命令。
 
-任务队列可见性用于判断落后是因为持久化积压增长、Worker 缺少空闲槽位，还是 Server 准入限制。`GET /api/task-queues` 返回每队列摘要，`GET /api/task-queues/{taskQueue}` 展开 `pollers` 与 `current_leases`。两者均提供 `stats.approximate_backlog_count`、`stats.approximate_backlog_age_seconds` 以及按类型的 `stats.workflow_tasks.*` / `stats.activity_tasks.*` 就绪与租约计数。详情还包括 `admission`，便于区分 Worker 容量压力与 Server 队列/查询节流。集群级流入与分派率见 `operator_metrics.backlog.tasks_added_last_minute` 和 `operator_metrics.backlog.tasks_dispatched_last_minute`，单队列对比使用 `stats.tasks_added_last_minute` 与 `stats.tasks_dispatched_last_minute`。
+任务队列可见性用于判断落后是因为持久化积压增长，还是 Worker 缺少空闲槽位。`GET /api/task-queues` 返回每队列摘要，`GET /api/task-queues/{taskQueue}` 展开 `pollers` 与 `current_leases`。两者均提供 `stats.approximate_backlog_count`、`stats.approximate_backlog_age_seconds` 以及按类型的 `stats.workflow_tasks.*` / `stats.activity_tasks.*` 就绪与租约计数。详情还包括 `admission` 对象，自动化可据此判断 Worker 或查询任务是否已达上限。集群级持久流入与分派率见 `operator_metrics.backlog.tasks_added_last_minute` 和 `operator_metrics.backlog.tasks_dispatched_last_minute`，单队列对比使用 `stats.tasks_added_last_minute` 与 `stats.tasks_dispatched_last_minute`。
 
 ### Worker 协议 {#worker-protocol}
 
 Worker 注册、轮询、发送心跳并完成任务，需要 `X-Durable-Workflow-Protocol-Version: 1.0`。
 
 主要端点：
-
 - `POST /api/worker/register`：注册 Worker
 - `POST /api/worker/workflow-tasks/poll`：长轮询工作流任务
 - `POST /api/worker/workflow-tasks/{id}/complete`：完成工作流任务
@@ -622,14 +604,11 @@ Worker 注册、轮询、发送心跳并完成任务，需要 `X-Durable-Workflo
 1. Worker 已注册？ `curl http://localhost:8080/api/workers -H "Authorization: Bearer $TOKEN" -H "X-Durable-Workflow-Control-Plane-Version: 2" -H "X-Namespace: default"`
 2. Worker 是否轮询正确任务队列？
 3. 工作流是否使用匹配的任务队列启动？
-4. 仅 PHP 2.x：Server 实例之间是否共享缓存后端？
 
 ### 长轮询连接立即超时 {#long-poll-connections-timing-out-immediately}
 
 **检查：**
-1. 负载均衡超时是否高于长轮询超时（默认 60 秒）？
-2. 仅 PHP 2.x：缓存驱动是否支持原子锁？用 `php artisan workflow:v2:doctor --strict` 验证。
-3. 仅 PHP 2.x：Server 能否连接 Redis？
+1. 代理或负载均衡器的超时是否长于 Worker 的轮询时间？参见[超时预算](../deployment.md#worker-long-poll-timeout-budgets)。
 
 ### 数据库连接错误 {#database-connection-errors}
 
@@ -637,14 +616,15 @@ Worker 注册、轮询、发送心跳并完成任务，需要 `X-Durable-Workflo
 1. 数据库主机和端口正确吗？
 2. 凭据有效吗？
 3. 数据库存在吗？
-4. 原生：Server 启动时是否记录了数据库模式拒绝？在完成[原生接管](%%artifact.serverTakeoverRunbookUrl%%)之前，它会拒绝 PHP 或未知数据库。PHP 2.x：是否执行迁移？ `php artisan migrate:status`
+4. Server 是否记录了 `native_child_checkpoint_trigger_privilege_required`？如果是，MySQL 还需要[一项设置](#published-image-mysql)。
+5. Server 启动时是否记录了数据库模式拒绝？它会拒绝自己不认识的数据库。如果数据库来自 Server 2.x，请参阅[在运行时之间迁移工作负载](./runtime-migration.md#php-server-2)。
 
 ### 身份验证失败 {#auth-failures}
 
 **检查：**
 1. `DW_AUTH_DRIVER` 与客户端认证方式匹配吗？
-2. Server 与客户端的令牌（在 PHP 2.x 上也可能是 HMAC 密钥）是否相同？
-3. 是否发送 `Authorization: Bearer $TOKEN` 或 HMAC 签名请求头？
+2. Server 与客户端的令牌是否相同？
+3. 是否发送认证请求头？`Authorization: Bearer $TOKEN`
 
 ## 了解更多 {#learn-more}
 

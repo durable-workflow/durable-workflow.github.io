@@ -16,6 +16,8 @@ keywords:
 
 # 监控 {#monitoring}
 
+[Waterline](#built-in-waterline) 是用于查看工作流状态的操作界面和 API。
+
 Waterline 有三种形式：
 
 - **内置于 Server**：Server 3.52.1 及更高版本在设置 `DW_WATERLINE_ENABLED=true` 后，从自己的端口提供 Waterline。这是搭配[自托管 Server](./polyglot/server.md) 运行 Waterline 的方式。参见[内置于 Server](#built-in-waterline)。
@@ -74,8 +76,6 @@ trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默
 
 仪表板展示运行总量、近期运行计数及整个 Worker 集群的指标，让你快速判断工作是在流动、停滞还是失败。
 
-需要这些事实对应的发布和运维手册契约时，请阅读[操作运行边界](/docs/monitoring/)：哪些诊断会阻止流量、哪些仅供提醒，队列健康事实如何分布在 Waterline 和 Worker 遥测之间，以及如何验证重建、导出和归档路径。
-
 ### 工作流视图 {#workflow-view}
 
 ![Waterline 工作流详情](https://raw.githubusercontent.com/durable-workflow/waterline/refs/heads/main/docs/screenshots/workflow-detail.png)
@@ -123,7 +123,7 @@ trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默
 
 从 Workflow 2.27 起，`operator_metrics.namespace_scope_refusals` 按命名空间和路径统计应用的命名空间允许列表在过去 15 分钟内拒绝的工作。`job` 统计被跳过的排队作业。`repair`、`timeout` 和 `schedule_tick` 统计在允许列表之外的命名空间中滞留超过两分钟的修复候选、已过期的截止时间和到期的调度。建议性健康检查 `namespace_scope_refusals` 在拒绝持续出现时发出警告，并在最后一次拒绝 15 分钟后清除。计数保存在默认缓存存储中，因此请使用共享存储（Redis、数据库或 Memcached），让提供健康检查的 Web 进程能看到 worker 的计数。
 
-### Server 工作流任务失败 {#workflow-task-failure-metric}
+### Server 工作流任务失败 {#server-workflow-task-failures}
 
 Server 在 `GET /api/system/metrics` 的 `metrics.dw_workflow_task_consecutive_failures` 下报告失败的工作流任务：
 
@@ -133,7 +133,7 @@ Server 在 `GET /api/system/metrics` 的 `metrics.dw_workflow_task_consecutive_f
 
 当 `max_consecutive_failures` 持续上升时告警：说明某个工作流任务在 worker 上反复失败而无法完成。
 
-### 修复 {#repair-stuck-runs}
+### 修复 {#repair}
 
 - `workflow_replay_blocked`: 部署能够重放已记录历史的工作流代码（参见[版本控制](./features/versioning.md)），然后修复该运行。
 - `repair_needed`: 修复该运行，或交给修复轮次处理（嵌入式为 `workflow:v2:repair-pass`，Server 为 `dw system:repair-pass`）。Server 也接受 `POST /api/workflows/{workflowId}/runs/{runId}/repair`。
@@ -144,7 +144,13 @@ Server 在 `GET /api/system/metrics` 的 `metrics.dw_workflow_task_consecutive_f
 
 在 Waterline 中打开受影响的运行，在时间线上找到最近记录的事件。在 CLI 中选择该运行的命名空间，用 `dw debug workflow <workflow-id> --run-id <run-id> --output=json` 检查同一次运行。`execution.liveness_state` 表示正常等待的原因，`findings` 用于诊断派发或恢复问题。调试输出只包含有限数量的待处理任务。
 
-先查看 `diagnostic_status`。`waiting` 时查看当前的等待原因和下一项计划事件，确认是否在等待信号或计时器。`pending_work` 时检查就绪或已租用的任务及其队列。`queue_backlog` 时检查积压时长和 Worker 健康状况。`needs_attention` 时先查看诊断结果和近期失败，再尝试修复。`running` 或 `terminal` 时可在时间线上查看最近进展或最终结果。
+| `diagnostic_status` | 检查什么 |
+| --- | --- |
+| `waiting` | 查看当前的等待和下一项计划事件。在等到预期的触发之前，信号或计时器可能让运行一直空闲。 |
+| `pending_work` | 检查就绪或已租用的任务及其队列。根据诊断结果区分是 Worker、路由还是容量问题。 |
+| `queue_backlog` | 检查队列积压时长和 Worker 健康状况。仅凭积压无法判断这个运行为何空闲。 |
+| `needs_attention` | 先查看诊断结果和近期失败，再尝试修复。 |
+| `running`, `terminal` | 在时间线上查看近期进展或最终结果。 |
 
 | 诊断结果 | 含义和后续操作 |
 | --- | --- |
@@ -164,7 +170,7 @@ Server 在 `GET /api/system/metrics` 的 `metrics.dw_workflow_task_consecutive_f
 | `no_eligible_workflow_worker` | 没有活跃 Worker 支持工作流任务的构建和类型。启动匹配的 Worker，确认注册和轮询。 |
 | `workflow_definition_routing_blocked` | 就绪任务没有符合条件的工作流定义路由。检查运行的路由要求和该队列的 Worker 公布的定义。 |
 
-只有所有符合条件的 Worker 都提供近期的槽位报告时，才会出现这一诊断结果。报告缺失或过时表示容量未知。在 PHP Server 2.x 上，运行 `dw task-queue:describe <queue> --json`，查看 `throttled` 状态以及已达到上限的租约数或派发数。原生 Server 3.x 通过 Worker 并发数控制这些任务。[任务队列准入](./polyglot/task-queue-admission.md)
+只有所有符合条件的 Worker 都提供近期的槽位报告时，才会出现槽位繁忙的诊断结果。报告缺失或过时表示容量未知。参见[任务队列准入](./polyglot/task-queue-admission.md)。
 
 ## Waterline 部署与访问 {#waterline-deployment-and-access}
 
@@ -225,6 +231,8 @@ Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows
 `messages` 包含 signal 和 update；`schedules` 包含暂停、恢复、触发、回填和删除。每个 gate 接收当前宿主用户，并可选择以 HTTP request 作为第二个参数。省略或 null 映射保留默认操作权限。已配置的 gate 必须存在并授权用户；无效设置会拒绝操作。Laravel 通常的访客规则和 `Gate::before` 仍适用，但全局只读优先于管理员覆盖。任何 gate 都不能绕过 namespace 或 runtime 的操作限制。
 
 部署宿主解析后的配置，并用 `php artisan config:cache` 重建缓存；仅修改环境变量不会更新已缓存或字面量配置。安装经过验证的包，并按普通[安装步骤](./waterline-operator-api.md#installation)发布匹配的 assets。被拒绝的写入返回 HTTP 403，包含 `reason=waterline_action_forbidden` 或 `reason=waterline_read_only` 以及 `capability`。界面隐藏不可用的运行操作，并解释被禁用的操作/调度控件；后端也保护旧版和精确运行的变更 URL。
+
+这些是**面向内嵌模式宿主用户的控制项**。服务模式继续使用 `WATERLINE_ACCESS_MODE=read_only` 及其上游令牌权限，而不使用 Laravel 宿主的 gate。
 
 ### Waterline 服务 {#waterline-service}
 
@@ -376,6 +384,5 @@ Waterline 以带版本的可操作性契约标注列表行、所选运行详情�
 
 - [迁移到 Server 内置的 Waterline](./waterline-migration.md)取代已弃用的服务镜像。
 - [执行保证与幂等性](./constraints/execution-guarantees.md)解释形成操作证据的重放、重试、租约过期和持久结果契约。
-- [操作运行边界](/docs/monitoring/)将健康、队列状态、重建、导出、归档和拓扑预期统一为操作契约。
 - [失败与恢复](./failures-and-recovery.md)解释仪表板事实背后的重试耗尽、不可重试失败、超时和修复行为。
 - [AI 辅助开发](./ai-assisted-development.md)列明智能体在诊断工作流状态时应使用的 Server、Waterline、CLI 和 LLM 可读契约。

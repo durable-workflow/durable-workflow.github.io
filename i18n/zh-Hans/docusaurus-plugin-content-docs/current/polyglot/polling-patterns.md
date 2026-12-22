@@ -95,7 +95,7 @@ await client.signal_workflow(
 ### 提前回调、续接与迟到回调 {#early-continued-and-late-callbacks}
 
 - 在启动运行前声明信号。早于等待到达的回调会被保存，并按持久化顺序消费；Python 在回放时重建处理器状态。后续注册不能改写旧运行的声明。
-- 面向实例的回调会跟随 continue-as-new；显式面向某次运行的调用仍被限制在该运行。兼容的 Core 2.7.0+ 运行时会在交接时保留符合条件的已接收实例信号的原始身份与顺序。应用仍需要**已应用**回调的状态时，必须通过续接输入携带这些状态。
+- 面向实例的回调会跟随 continue-as-new；显式面向某次运行的调用仍被限制在该运行。运行已接收但尚未应用的信号会按顺序移交给新运行。应用仍需要**已应用**回调的状态时，必须通过续接输入携带这些状态。
 - 终态关闭之后的回调会被明确拒绝。对于已发布的 Server，Python 暴露 `SignalFailed.reason == "run_not_active"` 和状态409。已接纳但尚未应用的信号，也可能保留因关闭而拒绝的处置状态；原先的接纳回执不会被抹除。参见[信号接纳与关闭](../features/signals.md#acceptance-and-closure)。
 - 等待期限不会取消外部任务。应核对其结果，或通过活动请求供应商取消。迟到结果可能需要应用作出恢复决策；不要悄悄启动替代任务。
 
@@ -135,7 +135,7 @@ except SignalFailed as failed:
 
 Continue-as-new 时，将已应用的修订号和已消费的待处理状态放入后继运行的参数。原生 Server 可以推迟切换，先交付租约期间收到的已声明信号。重放随后产生的任务，并带上新状态重新安排继续运行。新的原子接纳会选择当前后继运行。
 
-为接纳、交付、条件等待、计时器和活动预留历史容量。限制持续输入，并在负载下验证容量。用 `(实体, 修订)` 等键在目标系统中对外部效果去重。即使效果已成功，活动重试也可能再次发送外部请求。
+为接纳、交付、条件等待、计时器和活动预留历史容量。持续的突发输入可能在下次超时之前就填满历史，因此请限制接纳的输入，并在负载下验证容量。用 `(entity, revision)` 等应用键在目标系统中对外部效果去重。即使效果已成功，活动重试也可能再次发送外部请求。
 
 ## 限制重试与历史增长 {#bound-retries-and-history}
 
@@ -173,9 +173,9 @@ class PollDemo:
 
 在同一个 [Python Worker](./python.md)中注册 `PollDemo` 和 `check_status`，然后以参数 `[2, 30]` 以及有限的执行与运行超时启动。观察当前工作流实例以跟随其后继运行；绑定到特定运行的句柄仍然选择原来的运行。
 
-Python 示例已在发布的 Server **2.9.7 / Core 2.7.2** 和正常安装的 Python **2.6.1** 上以测试输入 `[2, 1]` 执行。它在两次运行中完成两次真实检查。Continue-as-new 重置单次运行的历史，增加运行与链接开销，并保留整个执行最初的截止时间。它不会提供无限生命周期。
+Continue-as-new 重置单次运行的历史，增加运行与链接开销，并保留整个执行最初的截止时间。它不会提供无限生命周期。
 
-这里使用相对持久等待。`ctx.replay_now()`（Python SDK 2.15.0+）会随已消费的持久步骤前进，从 Python SDK 2.24.0 起在入口处也有值（参见[会前进的重放时钟](./python.md#advancing-replay-clock)）；重放稳定的历史预算读取仍属于单独的[预算](https://github.com/durable-workflow/workflow/issues/859)任务。本示例不根据 `ctx.now()` 或重新计算的历史长度分支。不要把 `DW_MAX_HISTORY_EVENTS` 当作强制执行的自动切换机制：[Server #504](https://github.com/durable-workflow/server/issues/504) 正在跟踪这一缺口。
+这里使用相对持久等待。`ctx.replay_now()`（Python SDK 2.15.0+）会随已消费的持久步骤前进，从 Python SDK 2.24.0 起在入口处也有值（参见[会前进的重放时钟](./python.md#advancing-replay-clock)）；重放稳定的历史预算读取仍属于单独的[预算](https://github.com/durable-workflow/workflow/issues/859)任务。本示例不根据 `ctx.now()` 或重新计算的历史长度分支。
 
 ## 中断并核对外部结果 {#interrupt-and-reconcile}
 

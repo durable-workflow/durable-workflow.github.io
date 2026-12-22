@@ -37,6 +37,12 @@ import TabItem from '@theme/TabItem';
 | 信号在截止时间之前到达，或谓词在截止时间之前变为 true。 | `SignalApplied` 或 `ConditionWaitSatisfied`。Server 取消定时器并记录 `TimerCancelled`。 |
 | 截止时间先到。 | `TimerFired`；对于条件等待，随后是 `ConditionWaitTimedOut`。 |
 
+:::caution 等待设有截止时间时，请保持 Worker 运行
+
+如果从信号或更新到达起，直到截止时间过去，一直没有 Worker 在运行，工作流就会走超时分支，尽管信号或更新是按时到达的。在 Server 修复此问题之前，请让截止时间长于 Worker 可能停机的时间。
+
+:::
+
 截止时间之后到达的信号仍会按照[信号](./signals.md#what-the-server-records-and-refuses)
 中所述被接受和记录。它不会改变已记录的结果。工作流代码可以在之后的等待中读取它。
 

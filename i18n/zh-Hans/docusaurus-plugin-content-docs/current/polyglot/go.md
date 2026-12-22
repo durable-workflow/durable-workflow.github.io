@@ -67,28 +67,9 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 ## 运行第一个工作流 {#run-from-source}
 
-你需要 Go 1.26 或 1.27、`curl`，以及提供开发服务器的 [Durable Workflow CLI](./cli.mdx)。本示例使用 CLI 2.39.0。在一个终端中使用私有令牌文件启动服务器：
+刚接触 Durable Workflow？请先完成[快速入门](/docs/quickstart/#choose-one-language)。它会启动一个 Server，几分钟内就能运行一个完整的 Go 程序。随后，[你的第二个工作流](/docs/second-workflow/)会加入重试、信号、Worker 重启和代码更改。
 
-```sh
-workdir=$(mktemp -d)
-printf '%s\n' "$workdir"
-(umask 077; openssl rand -hex 24 > "$workdir/token")
-dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
-  --data-dir="$workdir/data" --token-file="$workdir/token"
-```
-
-在第二个终端中打开一个空目录。将 `PORT` 替换为服务器公布的端口，将 `/path/to/workdir` 替换为第一个终端中显示的目录：
-
-```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v1.0.0/examples/firstworkflow/main.go
-go mod init hello-workflow
-go get %%artifact.goModulePin%%
-DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
-```
-
-该示例注册一个 Go Worker，启动一次运行，完成其工作流任务，并输出 `Hello, Durable Workflow!`。
-
-[仓库快速入门](https://github.com/durable-workflow/sdk-go/tree/v1.0.0#run-your-first-workflow)也介绍了如何从本地克隆的仓库运行示例。
+Go Worker 需要一个 `WorkerID`。为每个进程设置各自的 ID，并在进程重启后保持不变。两个进程不能同时使用同一个 ID 运行。
 
 ## 命名工作流和活动 {#typed-references}
 
@@ -183,9 +164,18 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 	if err := workflow.Sleep(ctx, 30*time.Second); err != nil {
 		return "", err
 	}
-	return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID})
+	return workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID},
+		workflow.ActivityOptions{
+			StartToCloseTimeout: 30 * time.Second,
+			RetryPolicy: &workflow.ActivityRetryPolicy{
+				MaxAttempts: 5,
+				Backoff:     []time.Duration{2 * time.Second},
+			},
+		})
 }
 ```
+
+请像上面那样，为每个活动设置时间限制和重试策略。没有策略时，活动只尝试一次，一次失败或一个 Worker 丢失就会结束工作流。参见[活动选项](./activity-options.md)。
 
 每个持久操作返回的错误都要立即返回。SDK 借助该错误在此操作处挂起工作流，并在下一个任务中恢复执行。
 

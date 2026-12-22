@@ -1,6 +1,7 @@
 ---
 sidebar_position: 9
 title: PHP SDK
+description: 将框架无关的 PHP 应用和远程 Worker 连接到自托管 Server。
 tags:
   - php
   - sdk
@@ -14,6 +15,8 @@ keywords:
 ---
 
 # PHP SDK {#php-sdk}
+
+当 PHP 应用或远程 Worker 需要连接独立的 Durable Workflow Server 时，请使用 `durable-workflow/sdk`。这个第一方 SDK 与框架无关：它提供控制平面客户端、认证、传输、公共载荷编解码器、重放处理器和受管理的远程 Worker 生命周期，不需要 Laravel。
 
 ## 试用 Sample App {#try-the-sample-app}
 
@@ -36,6 +39,7 @@ scripts/dev php-laravel
 
 - 框架无关的 SDK 需要 PHP 8.1 或更高版本
 - PHP SDK 3.51.0 及更高版本中的 Laravel 服务模式桥接：需要 PHP 8.2 或更高版本，以及 12.x 中的 Laravel 12.77.0 或更高版本，或 13.x 中的 Laravel 13.46.0 或更高版本（需 PHP 8.3 或更高版本）
+- 一个可访问的[自托管 Server](/docs/polyglot/server/)
 
 ## 安装 {#install}
 
@@ -52,17 +56,9 @@ SDK 使用官方 `apache/avro` Composer 包处理公开负载封装。其生产�
 
 ## 启动并检查工作流 {#start-and-inspect-a-workflow}
 
-SDK 维护的快速入门创建干净的 Composer 项目，定义带特性的工作流和活动，启动 Worker，启动唯一工作流，并等待结果。随包提供的同一套 `bootstrap.php`、`worker.php` 和 `client.php` 从包中安装，并由受保护的已发布制品冒烟测试执行，因此本页不维护另一套代码清单。
+刚接触 Durable Workflow？请先完成[快速入门](/docs/quickstart/#choose-one-language)。它会启动一个 Server，几分钟内就能运行一个完整的 PHP 程序。随后，[你的第二个工作流](/docs/second-workflow/)会加入重试、信号、Worker 重启和代码更改。
 
-只需选择运行时连接值：
-
-| 运行时 | 传给 `Client` 的值 | SDK 请求路径行为 |
-| --- | --- | --- |
-| 自托管 Server | 不带路径的源地址，如 `http://localhost:8080` | 添加一个 `/api` 段；调用方不追加 `/api`。 |
-
-打开[经过测试的 PHP 路径](https://php.durable-workflow.com/) 查看精确命令及可见源码。客户端操作读取 `DURABLE_WORKFLOW_CLIENT_TOKEN`；Worker 轮询读取 `DURABLE_WORKFLOW_WORKER_TOKEN`。指南将凭据保存在独立进程中，不回显或提交任何一个值。
-
-`Worker::register()` 发现同一源码文件中的 `#[Workflow]` 和 `#[Activity]` 处理器。指南也记录面向可调用对象的直接 `registerWorkflow()`/`registerActivity()` 替代方式。随包文件在独立项目、SDK 检出、已安装包，或将其放在 Composer `vendor/` 目录旁的试验环境/容器中运行时，引导文件让用户无需选择自动加载器路径。
+Laravel 应用请按照 [Laravel 指南](https://php.durable-workflow.com/frameworks/laravel/)操作。[PHP 门户](https://php.durable-workflow.com/)提供更多示例和生成的 API 参考。
 
 发生 Continue-As-New 转换后，`WorkflowHandle` 跟随当前运行。如果某操作必须限定在某个特定运行，请使用其选定运行方法。
 
@@ -281,7 +277,7 @@ $client->startWorkflow('orders.process', $orderId, 'orders',
 
 ## 入口兼容性与恢复 {#entry-compatibility-and-recovery}
 
-**已发布支持。** PHP SDK 2.5.4 引入了下述入口保护，Server 2.9.9 提供了配套的路由和恢复支持。这些是相应功能的最低支持版本；请安装当前稳定版本以获取安全修复。
+**已发布支持。** PHP SDK 2.5.4 引入了下述入口保护，这是最低版本。请安装当前稳定版本以获取安全修复。
 
 托管 Worker 会在进入处理器的 Fiber 前检查已记录的位置参数。缺少必需参数或声明的 PHP 类型不兼容时，会抛出 `DurableWorkflow\Exception\WorkflowEntryArgumentsMismatch` 并报告任务原因 `workflow_entry_arguments_mismatch`。可选参数的默认值只用于省略的输入，绝不会替换不兼容的已记录值。成功进入后抛出的 `TypeError` 仍属于应用失败。
 
@@ -291,29 +287,23 @@ Worker 会自动声明 `workflow_entry_arguments_validation`。在配套 Server 
 
 ## Laravel 和 Symfony 桥接 {#laravel-and-symfony-bridges}
 
+同一个包还附带第一方 [Laravel](https://php.durable-workflow.com/frameworks/laravel/) 和 [Symfony](https://php.durable-workflow.com/frameworks/symfony/) 桥接。它们在连接 Server 的同时，保留框架的依赖注入、配置、日志、控制台 Worker 和测试替身。
+
 从 PHP SDK 3.51.0 起，Laravel 桥接通过[所有 SDK 共用的环境变量](./sdk-environment.md)读取 Server URL、凭据、命名空间和任务队列。
 
 要将现有 Laravel 应用从 Workflow v1 或嵌入式库迁移到此桥接（包括排空和回滚），请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
 
 ### 注册 Laravel 桥接的处理器 {#laravel-bridge-handlers}
 
-Laravel 服务模式 Worker 只处理 `config/durable-workflow.php` 中 `handlers` 列出的类。它从容器中解析每个列出的类，并注册其 `#[Workflow]` 和 `#[Activity]` 方法。它不会在应用中查找带属性的类，因此未列出的类永远不会被处理，Worker 也不会发出警告。新增工作流类或活动类时，请在同一次变更中把它加入列表：
+Worker 会在你的应用中查找带有 `#[Workflow]` 和 `#[Activity]` 方法的类。如果只想处理其中某些类，请在 `config/durable-workflow.php` 的 `handlers` 下列出它们。详情见 [Laravel 指南](https://php.durable-workflow.com/frameworks/laravel/)。
 
-```php
-// config/durable-workflow.php
-'handlers' => [
-    App\Workflows\OrderWorkflow::class,
-    App\Activities\OrderActivities::class,
-],
-```
-
-`php artisan durable-workflow:worker` 在 Server 上完成注册后，会输出它处理的工作流类型和活动类型：
+`php artisan durable-workflow:work` 在 Server 上完成注册后，会输出它处理的类型：
 
 ```text
-Registered and polling: runtime=localhost:8080 namespace=default queue=php-workers workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
+Registered and polling: runtime=localhost:8080 namespace=default queue=default workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
 ```
 
-请确认部署所需的每个类型都出现在 `workflows=[...]` 或 `activities=[...]` 中，包括 Rust 或 Python 工作流调用的活动。Worker 还会以 `worker.registered_and_polling` 记录相同的值，并在日志上下文中包含 `workflow_types` 和 `activity_types`，以便部署检查从日志中读取。`handlers` 列表为空时，Worker 会拒绝启动。PHP、Python 和 Rust 工作流传给同一活动的选项如何对应，见[各 SDK 的活动选项](./activity-options.md)。
+请确认部署所需的每个类型都出现在 `workflows=[...]` 或 `activities=[...]` 中，包括 Rust 或 Python 工作流调用的活动。Worker 还会以 `worker.registered_and_polling` 记录相同的值，并在日志上下文中包含 `workflow_types` 和 `activity_types`，以便部署检查从日志中读取。PHP、Python 和 Rust 工作流传给同一活动的选项如何对应，见[各 SDK 的活动选项](./activity-options.md)。
 
 ## Worker 拦截器 {#worker-interceptors}
 

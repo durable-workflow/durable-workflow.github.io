@@ -18,7 +18,7 @@ keywords:
 
 配置独立 Server、签发自动化凭据或实现 Worker 运行时时，请使用本参考。Server 有三个独立契约，必须一致才能执行工作：
 
-- 请求通过 `X-Namespace`、`?namespace=` 或 Server 默认命名空间指定命名空间
+- 请求通过 `X-Namespace`、`?namespace=` 或命名空间 `default` 指定命名空间
 - 凭据具有路由族要求的角色
 - Worker 注册的命名空间、任务队列、运行时、类型键及容量，与工作流启动和任务轮询使用的内容一致
 
@@ -32,7 +32,7 @@ Durable Workflow 将命名空间、认证角色和协议版本作为请求权限
 | 命名空间列表/描述 | `operator` 或 `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 路由目标或请求上下文 |
 | 命名空间创建/更新/删除/存储策略 | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 路由目标或请求体 |
 | 工作流、计划、任务队列、桥接适配器、Worker 可见性 | `operator` 或 `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 依次使用 `X-Namespace`、`?namespace=`、默认值 |
-| 系统健康、指标、维护轮次及存储测试 | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 依次使用 `X-Namespace`、`?namespace=`、默认值 |
+| 系统健康、指标、维护轮次及存储测试 | 读取：`viewer`、`operator` 或 `admin`。维护轮次和测试：`admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 依次使用 `X-Namespace`、`?namespace=`、默认值 |
 | Worker 注册、轮询、心跳、完成 | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | 依次使用 `X-Namespace`、`?namespace=`、默认值 |
 
 在有角色限制的端点上，Server 先检查路由角色，再检查命名空间是否存在。角色不符的令牌收到认证失败，不会获知命名空间是否存在。角色和版本检查通过后，命名空间作用域的路由以 `reason: "namespace_not_found"` 拒绝未知命名空间。
@@ -48,7 +48,7 @@ DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
 
-如果部署使用一个共享的 `DW_AUTH_TOKEN`，该令牌实际上拥有全部路由权限。生产环境应优先使用角色限定令牌，防止 Worker 进程修改命名空间或执行系统维护轮次。
+没有 `DW_AUTH_TOKEN`，Server 不会启动。如果它是唯一的令牌，就拥有全部路由权限。如果你还设置了角色令牌，它就作为管理员令牌使用，不能轮询任务。生产环境请使用角色限定令牌，防止 Worker 进程修改命名空间或执行系统维护轮次。
 
 ### 因空白字符而拒绝令牌 {#token-whitespace}
 
@@ -65,13 +65,17 @@ printf '%s' "$DW_WORKER_TOKEN" | kubectl create secret generic durable-workflow-
 
 ## 信号授权与归属 {#signal-authorization-and-attribution}
 
-接纳信号前，Server 对请求进行认证，并强制执行配置的角色及命名空间策略。工作流信号路由要求 `operator` 或 `admin` 凭据。这些路由权限不实现应用的订单审批策略。请在转发信号前，由可信应用网关或受支持的自定义认证提供器执行该业务决策。如果最终用户不能直接发送信号，请将高权限 Server 凭据保留在该可信边界内。
+接纳信号前，Server 对请求进行认证，并强制执行配置的角色及命名空间策略。工作流信号路由要求 `operator` 或 `admin` 凭据。这些路由权限不实现应用的订单审批策略。请在转发信号前，由可信应用网关执行该业务决策。如果最终用户不能直接发送信号，请将高权限 Server 凭据保留在该可信边界内。
 
 Server 从已认证的凭据派生命令的 `principal`。`approvedBy` 等信号参数仍是应用数据，即使其拼写与参与者主体相同。使用单一服务令牌的网关记录的是该服务的主体，不一定是请求背后的人。任何人工审批字段都应从网关已认证用户及授权决定中派生，不应直接接受客户端提供的值。
 
 为了审计检查，命令响应及关联的命令/历史元数据提供已记录的主体。持久化命令将它存储在 `context.principal` 下；它与信号参数，以及工作流具名信号等待所返回的值相互独立。缺少主体元数据不能证明某个特定发送者。
 
+审计轨迹需要稳定的参与者主体时，请使用运行时凭据。每个凭据都有自己的 `subject`。用 `DW_RUNTIME_CREDENTIALS_ENABLED=true` 启用它们，并通过 `POST /api/runtime-credentials` 创建。共享角色令牌不能标识单个应用用户。
+
 ## 命名空间契约 {#namespace-contract}
+
+Server 会创建命名空间 `default`，凡是未指定命名空间的请求都使用它。
 
 将客户端或 Worker 指向租户或环境命名空间之前，先创建该命名空间：
 

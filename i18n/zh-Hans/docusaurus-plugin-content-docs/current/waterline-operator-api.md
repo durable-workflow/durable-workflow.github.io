@@ -125,12 +125,11 @@ curl -sS "$APP_URL/waterline/api/instances/order-1001" \
 
 `/waterline/api/stats` 是仪表板摘要接口。应将 `operator_metrics` 视为 Waterline 自有的 JSON 诊断，而非 Prometheus 抓取接口。运行时延迟和自定义应用遥测请使用 Worker SDK 指标。
 
-[操作运行边界](/docs/monitoring/)定义如何在发布和事故响应中解读这些诊断，具体包括：
+在发布或事故期间，以下字段最为重要：
 
 | 字段族 | 含义 |
 | --- | --- |
 | `operator_metrics.backlog.*` | 持久的可运行、延迟、已租出、不健康、需要修复、领取失败和兼容性阻塞的工作数量，以及集群级 `tasks_added_last_minute` 和 `tasks_dispatched_last_minute` 队列流量事实。 |
-| `operator_metrics.matching_role.*` | 响应请求的进程所使用的节点本地匹配/分发契约：`queue_wake_enabled`、部署 `shape`、`task_dispatch_mode`、冻结的 `partition_primitives` 以及当前 `backpressure_model`。 |
 | `operator_metrics.repair.*` | 修复循环扫描范围，包括选中候选项、候选项年龄和扫描压力。 |
 | `operator_metrics.projections.*` | 运行摘要、等待、时间线、定时器和谱系的投影漂移计数。 |
 | `operator_metrics.command_contracts.*` | 仍需回填的旧版 WorkflowStarted 契约快照。 |
@@ -144,13 +143,11 @@ curl -sS "$APP_URL/waterline/api/instances/order-1001" \
 
 队列流量字段回答一个具体的运维问题：持久队列输入的到达速度是否超过系统分发速度？`tasks_added_last_minute` 统计过去 60 秒内新建的不同持久任务行，`tasks_dispatched_last_minute` 统计最近一次成功分发发生在同一窗口内的不同持久任务行。
 
-应将队列流量总量与 Server 任务队列可见性路由一起使用。Waterline 告诉你持久流入是否超过分发速度；`/api/task-queues` 和 `/api/task-queues/{taskQueue}` 则说明热点队列是 `saturated`、有意 `throttled`、`no_active_workers`，还是存在其他健康轮询者或槽位不足问题。
+应将队列流量总量与 Server 任务队列可见性路由一起使用。Waterline 告诉你持久流入是否超过分发速度；`/api/task-queues` 和 `/api/task-queues/{taskQueue}` 则说明热点队列是 `saturated`、处于 `no_active_workers`，还是存在其他 Worker 或槽位不足问题。
 
 `GET /waterline/api/v2/health` 无需离开 Waterline 界面即可提供同样的队列本地证据。需要某个命名空间当前队列状态的脚本和仪表板，应读取 `queue_visibility.task_queues[]` 获取每队列统计，并读取 `coordination_alerts[]` 了解当前哪些队列或健康检查条件需要操作人员关注。
 
-`matching_role` 字段回答另一个问题：此节点当前提供哪种匹配形态？`shape` 区分 `in_worker` 与 `dedicated`，`partition_primitives` 将路由轴固定为 `connection`/`queue`/`compatibility`/`namespace`，`backpressure_model` 当前报告 `lease_ownership`。应将此块视为进程本地信息。在混合形态发布期间，先比较各节点，再判断积压或轮询差异是否意味着 Worker 故障。
-
-`GET /waterline/api/v2/health` 使用相同区分：`error` 表示阻塞，`warning` 表示提示，`ok` 表示当前 v2 操作桥接已就绪。
+在 `GET /waterline/api/v2/health` 中，`error` 表示阻塞，`warning` 表示提示，`ok` 表示当前 v2 操作桥接已就绪。
 
 ## 列表视图 {#list-views}
 

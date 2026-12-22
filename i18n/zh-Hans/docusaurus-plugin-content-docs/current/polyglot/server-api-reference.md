@@ -68,7 +68,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
 
 ### 命名空间作用域的系统健康 {#namespace-scoped-system-health}
 
-`GET /api/system/health` 是单个命名空间的认证发布安全与协调健康接口。它要求管理员认证及 `X-Durable-Workflow-Control-Plane-Version: 2`，按普通控制平面请求规则解析命名空间，并返回 Server 实际评估的命名空间及当前 `health` 快照：
+`GET /api/system/health` 是单个命名空间的认证发布安全与协调健康接口。它需要 viewer、operator 或 admin 令牌，以及 `X-Durable-Workflow-Control-Plane-Version: 2`，按普通控制平面请求规则解析命名空间，并返回 Server 实际评估的命名空间及当前 `health` 快照：
 
 <!-- docs-example id="server.system-health.curl" -->
 ```bash
@@ -164,6 +164,12 @@ Server 也提供协作式 `request-cancellation` 路由。有时限清理契约�
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/repair` | 仅在选定运行仍为当前运行时修复。 |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | 对所选的失败运行执行 redrive：启动一个复用其已完成步骤的后继运行。已经 redrive 过的运行会返回现有的后继运行，已用于另一次 redrive 的 `request_id` 会被拒绝。拒绝时返回 `reason`。参见 [对失败的运行执行 redrive](../failures-and-recovery.md#redrive)。 |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | 仅在选定运行为当前运行且已关闭时归档。 |
+
+### JSON 输入 {#json-input}
+
+启动、信号、查询、更新或计划请求中的 `input` 是参数列表，例如 `"input": [{"order_id": "order-1"}]`。请把对象放进列表里：如果直接传对象，Server 只会取其中的值。
+
+目前 Server 会更改普通 JSON 输入和 memo 值中的某些值。它去掉字符串两端的空格和换行，把空字符串变成 `null`，把空对象变成空列表。Avro 载荷（`{"codec": "avro", "blob": "…"}`）会原样到达。SDK 发送的就是这种载荷。
 
 ### 信号、查询与更新请求体 {#command-request-bodies}
 
@@ -446,7 +452,7 @@ Server 管理保留，没有客户端删除路由。缓存淘汰不能删除底�
 
 ## 服务目录管理 API {#service-catalog-admin-apis}
 
-服务目录路由是经过认证的管理员控制平面路由。它们与其余托管控制平面采用相同的命名空间解析、拓扑角色准入检查及 `X-Durable-Workflow-Control-Plane-Version: 2` 要求。
+服务目录路由是经过认证的管理员控制平面路由。它们与其余托管控制平面采用相同的命名空间解析及 `X-Durable-Workflow-Control-Plane-Version: 2` 要求。
 
 使用这组路由为跨命名空间服务目录注册命名空间作用域的端点、服务和操作元数据。输入名称不区分大小写，响应和查找中规范化为小写。
 
@@ -583,7 +589,7 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | 将构建 ID 群组标记为排空，使其停止认领新任务。 |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | 清除之前的排空，使群组能再次认领新任务。 |
 
-使用任务队列响应区分缺少 Worker、Worker 槽位饱和、活动租约上限、派发预算和查询任务背压。排空和恢复接受 JSON 体 `{"build_id": "..."}`（无版本群组使用 `{"build_id": null}`），具有幂等性，并在群组上持久化运维意图，使 Worker 移除后发布状态仍如实反映情况。Worker 心跳一旦观察到 `drain_intent: "draining"`，Worker 轮询路由就返回 HTTP `409`、`poll_status: "draining"` 和 `reason: "worker_draining"`，不再租出新任务。完整的无版本到有版本切换、金丝雀、排空和回滚生命周期见 [Worker 构建 ID 发布](/docs/polyglot/worker-build-id-rollout)。
+使用任务队列响应区分缺少 Worker、Worker 槽位饱和和查询队列已满。排空和恢复接受 JSON 体 `{"build_id": "..."}`（无版本群组使用 `{"build_id": null}`），具有幂等性，并在群组上持久化运维意图，使 Worker 移除后发布状态仍如实反映情况。Worker 心跳一旦观察到 `drain_intent: "draining"`，Worker 轮询路由就返回 HTTP `409`、`poll_status: "draining"` 和 `reason: "worker_draining"`，不再租出新任务。完整的无版本到有版本切换、金丝雀、排空和回滚生命周期见 [Worker 构建 ID 发布](/docs/polyglot/worker-build-id-rollout)。
 
 ## 计划与搜索属性 {#schedules-and-search-attributes}
 
@@ -622,7 +628,7 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 
 ### 计划列表筛选与继续读取 {#schedule-list-filters}
 
-`GET /api/schedules` 读取请求所属的命名空间。[常规发布 PHP Server 的验证](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227)已确认组合筛选和继续读取行为。以下查询参数使用正常的 URL 编码发送：
+`GET /api/schedules` 读取请求所属的命名空间。以下查询参数使用正常的 URL 编码发送：
 
 | 参数 | 允许的值 |
 | --- | --- |
@@ -651,7 +657,7 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 
 ## 系统操作 {#system-operations}
 
-系统路由要求 admin 角色。它们是显式运维轮次；自动化应优先读取状态路由，再调用执行轮次路由。
+`GET` 路由接受 viewer、operator 或 admin 令牌。`POST` 路由会执行一轮维护，需要 admin 令牌。自动化应优先读取状态路由，再调用执行轮次路由。
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
@@ -688,7 +694,7 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 | `409` | 重复或冲突，例如工作流已启动、运行目标无效，或复用了[命令键](#command-keys)（`request_id_conflict` 或 `request_id_ambiguous`）。 |
 | `422` | 验证失败；响应包含字段级验证细节。 |
 | `429` | 准入或任务队列容量已满。 |
-| `503` | 请求到达未托管所需拓扑角色的节点。托管路由返回 `reason: "topology_role_unavailable"` 及 `current_shape`、`current_process_class`、`current_roles`、`required_roles` 和 `missing_roles`。工作流 v2 引导被阻塞时，相同状态配合 `reason: "workflow_v2_blocked"`、`blocked_by` 和 `remediation`，适用于工作流启动/变更、计划变更、桥接适配器及 Worker 协议路由；计划读取路由（`GET /api/schedules`、`GET /api/schedules/{scheduleId}`、`GET /api/schedules/{scheduleId}/history`）仍可用，使运维人员能在恢复期间检查计划状态。 |
+| `503` | Server 目前无法处理该请求，例如因为其数据库不可用。`reason` 指明原因。 |
 | `500` | Server 失败。仅当操作幂等或具有幂等键时才视为可重试。 |
 
 验证响应包含 `reason: "validation_failed"` 及 `errors` 或 `validation_errors`。工作流命令响应还将验证和操作细节投影到嵌套的 `control_plane` 对象。

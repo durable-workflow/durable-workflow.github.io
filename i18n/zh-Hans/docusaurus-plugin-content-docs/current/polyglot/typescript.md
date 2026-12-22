@@ -29,6 +29,8 @@ TypeScript Worker 可以与 Go、PHP、Python 和 Rust Worker 交换输入和结
 - [源码仓库](https://github.com/durable-workflow/sdk-typescript)
 - [API 参考](https://typescript.durable-workflow.com/)，按入口点生成
 
+刚接触 Durable Workflow？请先完成[快速入门](/docs/quickstart/#choose-one-language)。它会启动一个 Server，几分钟内就能运行一个完整的 TypeScript 程序。随后，[你的第二个工作流](/docs/second-workflow/)会加入重试、信号、Worker 重启和代码更改。
+
 ## 试用 Sample App {#try-the-sample-app}
 
 Sample App 中的 [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) 应用是一个 [Fastify](https://fastify.dev) 应用，它通过 TypeScript SDK 运行工作流。克隆 Sample App，或[在 GitHub Codespaces 中打开它](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)，然后运行：
@@ -87,6 +89,8 @@ npm install --save-dev typescript @types/node
   }
 }
 ```
+
+如果你的项目在构建时会输出 JavaScript，请把 `noEmit` 换成 `outDir`，把 `allowImportingTsExtensions` 换成 `"rewriteRelativeImportExtensions": true`。
 
 SDK 的每个部分都有自己的入口点：
 
@@ -478,7 +482,6 @@ for (const namespace of await admin.listNamespaces()) {
 [saga](#sagas) 补偿，随后运行以超时关闭。
 
 ```ts title="timeout-cleanup.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const releaseHold = defineActivity<[orderId: string], void>('orders.release-hold');
@@ -494,6 +497,13 @@ export const awaitPayment = defineWorkflow('orders.await-payment', async (ctx, o
     throw error;
   }
 });
+```
+
+客户端在启动运行时设置超时和清理时间：
+
+```ts title="start-with-timeout.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { awaitPayment } from './timeout-cleanup.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 await client.start(awaitPayment, {
@@ -518,7 +528,6 @@ await client.start(awaitPayment, {
 需要一个指向失败运行的句柄，并且该运行必须由使用 `revision` 定义的工作流启动：
 
 ```ts title="redrive.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const charge = defineActivity<[orderId: string], string>('orders.charge');
@@ -528,6 +537,12 @@ export const checkout = defineWorkflow(
   async (ctx, orderId: string) => ctx.activity(charge, orderId),
   { revision: 'v2' },
 );
+```
+
+用一个单独的程序来重新驱动或修复运行：
+
+```ts title="redrive-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 
@@ -561,7 +576,6 @@ redrive。
 Worker 未声明的信号。
 
 ```ts title="signals.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const approve = defineSignal<[approver: string]>('orders.approve');
@@ -580,6 +594,13 @@ export const review = defineWorkflow(
   },
   { signals: [approve, addNote] },
 );
+```
+
+在 Worker 中注册 `review`。客户端是一个单独的程序：
+
+```ts title="send-signals.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addNote, approve, review } from './signals.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(review, { workflowId: 'review-42', taskQueue: 'orders', args: ['order-42'] });
@@ -650,7 +671,6 @@ Server 在记录该信号的同一事务中投递信号，并以发送方运行�
 `ctx.messageStream(stream).receive(maxItems)` 或 `.receiveOne()` 读取消息。
 
 ```ts title="message-streams.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const assistant = defineWorkflow('support.assistant', async (ctx, ticketId: string) => {
@@ -664,6 +684,12 @@ export const assistant = defineWorkflow('support.assistant', async (ctx, ticketI
   }
   return { ticketId, transcript };
 });
+```
+
+客户端从自己的程序中追加消息：
+
+```ts title="append-message.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const receipt = await client.handle('ticket-9').appendMessage('chat-turns', 'turn-1', { text: 'Where is my order?' });
@@ -684,7 +710,6 @@ ID 由 1 到 191 个字母、数字、`.`、`_`、`:` 或 `-` 组成，会在发
 运行的历史并调用处理器，因此处理器不得更改状态。
 
 ```ts title="queries.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineQuery, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineSignal<[sku: string]>('cart.add-item');
@@ -704,6 +729,13 @@ export const cart = defineWorkflow(
   },
   { signals: [addItem, checkout], queries: [itemCount] },
 );
+```
+
+客户端从自己的程序中发起查询：
+
+```ts title="query-cart.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { itemCount } from './queries.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = client.handle<string[]>('cart-7');
@@ -720,7 +752,6 @@ console.log(await handle.query(itemCount));
 调用它。
 
 ```ts title="updates.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineUpdate, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineUpdate<[sku: string, quantity: number], number>('orders.add-item');
@@ -752,6 +783,13 @@ export const order = defineWorkflow(
   },
   { updates: [addItem, close], updateValidators: [addItem] },
 );
+```
+
+客户端从自己的程序中发送更新：
+
+```ts title="update-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addItem, close, order } from './updates.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(order, { workflowId: 'order-44', taskQueue: 'orders', args: ['order-44'] });
@@ -1112,8 +1150,7 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 | `TimeoutCleanupNotSupportedError` | 客户端 | 任务队列上没有存活的 Worker 声明超时清理，因此启动被拒绝。 |
 | `ServerError`、`TransportError` | 客户端和 Worker | Server 拒绝了请求，或者请求无法发送或读取。 |
 
-抛出异常的工作流会使其运行失败。协议无法表达的形态（例如未分组的并发 await）则会
-以类型化的拒绝使工作流任务失败；运行保持打开，修复后的部署会恢复它。
+抛出异常的工作流会使其运行失败。协议无法表达的形态（例如未分组的并发 await）则会以类型化的拒绝使工作流任务失败。运行保持打开。请部署修正后的代码，然后[修复该运行](../features/versioning.md#blocked-run)。
 
 ## 重放测试 {#replay}
 

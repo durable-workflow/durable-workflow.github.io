@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: 任务队列准入
-description: 为独立服务器调优 Worker 执行槽、服务器端队列预算和查询任务背压。
+description: 规划 Worker 执行槽、限制保持中的轮询，并查明任务队列为何在 Server 上等待。
 tags:
   - admission
   - operations
@@ -9,29 +9,35 @@ tags:
   - bounded-growth
 keywords:
   - 任务队列准入
-  - 派发预算
-  - 队列限制
+  - Worker 执行槽
   - 有界 Worker 队列
 ---
 
 # 任务队列准入 {#task-queue-admission}
 
-任务队列准入防止某个队列、租户或下游依赖占用整个 Worker 集群。Durable Workflow 在 Worker、服务器和查询任务层面提供准入控制：
+任务队列准入防止某个队列、租户或下游依赖占用整个 Worker 集群。它由三部分组成：
 
 - Worker 注册声明本地工作流和活动执行槽
+- 每个 Server 节点可以限制自己同时保持的 Worker 轮询数量
 - 查询任务使用有界待处理队列，使同步读取能够快速失败，避免无限增长
 
-准入控制位于匹配契约之上。就绪工作如何被发现和租用，以及预算如何决定是否放行下一个任务，见[任务匹配与派发](/docs/polyglot/task-matching-dispatch)。
+准入控制位于匹配契约之上。就绪工作如何被发现和租用，见[任务匹配与派发](/docs/polyglot/task-matching-dispatch)。
 
 ## 如何应用预算 {#how-the-budget-is-applied}
 
-工作流和活动轮询从当前在命名空间与任务队列注册的 Worker 开始。每个 Worker 声明 `max_concurrent_workflow_tasks` 和 `max_concurrent_activity_tasks`；服务器汇总活动且未失联的 Worker，计算队列的已注册执行槽容量。
+工作流和活动轮询从当前在命名空间与任务队列注册的 Worker 开始。每个 Worker 声明 `max_concurrent_workflow_tasks` 和 `max_concurrent_activity_tasks`；Server 将活动且未失联的 Worker 相加，得到队列的已注册执行槽容量。同时运行多少任务，取决于执行槽和 Worker 的数量。Server 自身没有租约上限或派发速率上限。
+
+`DW_WORKER_LONG_POLL_MAX_CONCURRENT` 限制一个节点保持的工作流和活动轮询数量，`DW_QUERY_TASK_POLL_MAX_CONCURRENT` 限制其查询任务轮询数量。超出上限仍需等待的轮询会收到 HTTP `429`，附带 `long_poll_capacity_exhausted` 和 `Retry-After: 1`。未设置值时没有上限。参见[配置参考](./server-config-reference.md#native-server-3x)。
+
+Server 会保留查询，直到有 Worker 应答。一个命名空间最多可以有 16 个待处理或已租用的查询任务。更多查询会收到 HTTP `429` 和 `query_task_queue_full`。
 
 ## 重试负载与下游预算 {#retry-load-and-downstream-budgets}
 
-**首次尝试和重试都会计入**队列、namespace 和预算组的调度上限。上限覆盖不同工作流中成功领取的活动任务尝试，而不只是重试。达到上限后任务等待，本身不会让活动失败。schedule-to-start、schedule-to-close 和工作流期限仍在计时，因此等待可能耗尽已配置的超时。
+首次尝试和重试都占用一个 Worker 执行槽。所有执行槽都忙时，符合条件的工作会等待。等待不会让活动失败，但 schedule-to-start、schedule-to-close 和工作流期限仍在计时，因此等待可能耗尽超时。
 
-将 Server 上限与有界活动尝试和退避结合。此 Python SDK 2.9.0 示例假设应用通过 `myapp.payments` 提供异步共享熔断器和支付客户端；在该客户端中限制 I/O，并使用稳定的下游幂等键。将 `charge` 注册到 `production` 中的 `payments` worker，将 `PaymentWorkflow` 注册到其工作流 worker：
+要保护有速率限制的 API，请把调用它的活动放到单独的任务队列，并给该队列的 Worker 配置较少的活动执行槽。执行槽限制的是同时进行的调用数，而不是每分钟的调用数。如果活动或 HTTP 客户端在内部重试，一次活动尝试也可能产生多次 HTTP 请求，因此需要另行限制这些请求。
+
+将执行槽与有界活动尝试和退避结合。此 Python SDK 2.9.0 示例假设应用通过 `myapp.payments` 提供异步共享熔断器和支付客户端；在该客户端中限制 I/O，并使用稳定的下游幂等键。将 `charge` 注册到 `production` 中的 `payments` Worker，将 `PaymentWorkflow` 注册到其工作流 Worker：
 
 ```python
 from durable_workflow import NonRetryableError, activity, workflow
@@ -57,9 +63,11 @@ class PaymentWorkflow:
 
 应用熔断器打开时，在支付请求前抛出 `NonRetryableError`；普通可重试支付错误最多按所设退避执行三次尝试。原始超时可能在三次尝试前到期。业务需要时，工作流可以捕获最终活动错误；未捕获的最终错误可能结束工作流。工作流总期限需单独设置。
 
+请把受保护的下游调用放在**普通的排队活动**中。[本地活动](./portable-worker-affinity.md)在工作流 Worker 内运行，不使用活动队列，因此该队列的执行槽无法限制它。
+
 ## Worker 执行槽注册 {#worker-slot-registration}
 
-需要为 Python 工作流和活动处理器提供独立进程资源时，使用[独立 Worker 进程示例](https://python.durable-workflow.com/guides/separate-workers/)。通过选择注册的处理器列表区分角色。两个并发值都必须为正数；需要限制跨进程总量时，应用服务器上限。
+需要为 Python 工作流和活动处理器提供独立进程资源时，使用[独立 Worker 进程示例](https://python.durable-workflow.com/guides/separate-workers/)。通过选择注册的处理器列表区分角色。两个并发值都必须为正数。
 
 Python Worker 通过 `Worker(...)` 提供本地信号量，并在注册时发送相同的值：
 
@@ -88,6 +96,8 @@ worker = Worker(
 }
 ```
 
+Worker 执行槽描述活动 Worker 当前能处理的工作量。Worker 越多，执行槽就越多，因此当队列需要上限时，请把每个进程的执行槽数和进程数量放在一起规划。
+
 ## 检查准入状态 {#inspect-admission}
 
 调试时使用 CLI：
@@ -103,7 +113,7 @@ dw task-queue:describe payments --json | jq '.admission'
 - `GET /api/task-queues`
 - `GET /api/task-queues/{name}`
 
-准入负载包含三部分：
+准入负载包含三部分。本例省略了 `server_*` 字段，它们的上限始终为 `null`：
 
 ```json
 {
@@ -140,17 +150,19 @@ dw task-queue:describe payments --json | jq '.admission'
 
 | 部分 | 状态 | 含义 |
 |---------|--------|---------|
-| 工作流／活动 | `accepting` | 活动 Worker 有可用执行槽，且没有服务器上限已满。 |
-| 工作流／活动 | `saturated` | 已注册的 Worker 执行槽全部已租用，即使未配置服务器上限也是如此。 |
+| 工作流／活动 | `accepting` | 活动 Worker 有可用执行槽。 |
+| 工作流／活动 | `saturated` | 已注册的 Worker 执行槽全部已租用。 |
 | 工作流／活动 | `no_slots` | 活动 Worker 为该任务种类注册了零个执行槽。 |
 | 工作流／活动 | `no_active_workers` | 没有活动且未失联的 Worker 正在轮询该队列。 |
 | 查询 | `accepting` | 待处理查询任务队列仍有容量。 |
-| 查询 | `full` | 待处理查询任务已达到 `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE`；新查询返回 HTTP `429`。 |
+| 查询 | `full` | 命名空间已有 16 个待处理或已租用的查询任务。新查询返回 HTTP `429`。 |
 
 ## 调优模式 {#tuning-pattern}
 
 1. 首先根据进程能力设置 Worker 执行槽。CPU 密集的工作流任务并发通常低于 I/O 密集的活动任务。
-7. 在负载下检查 `dw task-queue:describe <queue>`。`saturated` 表示需要增加 Worker 容量或减少工作流扇出；`throttled` 表示活动租约或派发速率上限正在发挥作用；`no_active_workers` 表示队列没有健康轮询方。
+2. 对于调用有速率限制的 API 或共享数据库的工作，使用单独的任务队列和较少的活动执行槽。
+3. 在负载下检查 `dw task-queue:describe <queue>`。`saturated` 表示需要增加 Worker 容量或减少工作流扇出；`no_active_workers` 表示队列没有健康轮询方。
+4. 依赖项停机期间，用 `dw task-queue:pause-activities <queue>` 暂停新的活动工作，恢复后用 `dw task-queue:resume-activities <queue>` 放行。
 
 ## 相关指南 {#related-guides}
 

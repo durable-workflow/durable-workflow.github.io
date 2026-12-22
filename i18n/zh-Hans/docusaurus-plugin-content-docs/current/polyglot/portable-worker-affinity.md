@@ -33,11 +33,11 @@ PHP、Python 和已启用能力的 Rust Worker 在工作流 Worker 内运行本�
 
 普通 PHP Worker 内联执行同步处理程序。在尝试前、`ActivityContext::heartbeat()` 或处理程序返回后观察取消，以及心跳、单次尝试和总体超时。这些处理程序应保持短小，并使用安全心跳边界拆分阻塞工作。
 
+Go 在 Worker 进程内运行每次尝试，并在运行期间续租工作流任务。认领结束时，它放弃该次尝试且不报告任何内容。自 1.13.0 起，取消作用域或 `workflow.Parallel` 分支中的 Go 本地活动改用 Native 的预备路径，由 Server 在其运行时接纳并记录每次尝试。参阅 Go 指南中的[本地活动](./go.md#local-activities)。
+
 Python 和 Rust 异步回调必须向语言运行时让出执行。Rust 独立于应用心跳续约准确的工作流任务租约，在超时、权限丢失或 Worker 关闭时丢弃回调，并记录有界尝试与心跳报告。参阅 [Rust 本地活动示例](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs)和 [API 参考](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)。
 
 启用[协作式取消](/docs/polyglot/cancellation)的 PHP Worker 使用协议 1.20，并为已准备的本地活动使用受监督回调进程。Rust 内联本地执行采用独立的普通 Worker 配置，不能与预备的协作式本地监督组合。阻塞回调需要进程监督才能保证物理停止。
-
-Go 在 Worker 进程内运行每次尝试，并在运行期间续租工作流任务。认领结束时，它放弃该次尝试且不报告任何内容。自 1.13.0 起，取消作用域或 `workflow.Parallel` 分支中的 Go 本地活动改用 Native 的预备路径，由 Server 在其运行时接纳并记录每次尝试。参阅 Go 指南中的[本地活动](./go.md#local-activities)。
 
 ## Worker 会话生命周期 {#worker-session-lifecycle}
 
@@ -45,17 +45,17 @@ Go、PHP、Python、Rust 和 TypeScript SDK 提供带类型的会话选项，以
 
 持有者消失后，其租约和并发预留会过期。要求匹配时，新持有者可以重新获取会话，但首次活动使用前必须重建 Worker 本地资源。会话标识不会让进程内存持久化。
 
-重新获取保留会话原始绝对 TTL。续约延长持有权限，但不延长 TTL。使用 Server 2.5.1 或更新版本，以保留原始 TTL，并在冷重放中使用记录的会话路由。参阅 [Rust 会话示例](https://github.com/durable-workflow/sdk-rust/blob/3.2.0/examples/worker_sessions.rs)与 [WorkerSessionOptions](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)。
+重新获取保留会话原始绝对 TTL。续约延长持有权限，但不延长 TTL。参阅 [Rust 会话示例](https://github.com/durable-workflow/sdk-rust/blob/3.2.0/examples/worker_sessions.rs)与 [WorkerSessionOptions](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)。
 
 ## Sticky 执行与冷重放 {#sticky-execution-and-cold-replay}
 
 PHP、Python 和 Rust 缓存均有上限，使用准确的工作流 ID、运行 ID 和 Worker 构建 ID 作为键。它们报告 `hit`、`miss`、`eviction` 和 `forced_cold_replay`。到期、驱逐、Worker 替换、持有者丢失或构建不匹配都会丢弃优化并重放完整持久化历史。
 
-Python SDK 2.5.0 应搭配 Server 2.5.10 或更新版本。其缓存默认禁用。通过 `sticky_cache_capacity` 启用，并设置保留历史的字节上限与 TTL。缓存存储编码后的持久化历史，可复用经验证的分页游标以减少重复下载。应为解码和确定性重放预留额外内存。参阅 [Python Sticky 执行指南与可运行示例](https://python.durable-workflow.com/guides/sticky-execution/)。
+请使用 Python SDK 2.5.0 或更新版本。其缓存默认禁用。通过 `sticky_cache_capacity` 启用，并设置保留历史的字节上限与 TTL。缓存存储编码后的持久化历史，可复用经验证的分页游标以减少重复下载。应为解码和确定性重放预留额外内存。参阅 [Python Sticky 执行指南与可运行示例](https://python.durable-workflow.com/guides/sticky-execution/)。
 
-Rust SDK 3.4.0 支持同一已发布 Server 基线。使用 `Worker::sticky_cache(StickyCacheOptions::new(...))` 启用，并配置编码历史字节上限与 TTL。每次重放解码一个新快照；接受暖命中前，重复使用的游标会与当前任务租约和持久化历史核对。缓存保存历史，不保存活的工作流实例或会话资源。参阅 [StickyCacheOptions](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)和 [Rust 可运行示例](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)。
+请使用 Rust SDK 3.4.0 或更新版本。使用 `Worker::sticky_cache(StickyCacheOptions::new(...))` 启用其缓存，并配置编码历史字节上限与 TTL。每次重放解码一个新快照；接受暖命中前，重复使用的游标会与当前任务租约和持久化历史核对。缓存保存历史，不保存活的工作流实例或会话资源。参阅 [StickyCacheOptions](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)和 [Rust 可运行示例](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)。
 
-Server 2.5.10 为早于 2.2.0 的 PHP SDK 保留完整重放。要使用以 StartAccepted 开头历史的重放提示，请使用 PHP SDK 2.2.0 或更新版本。
+要使用以 StartAccepted 开头历史的重放提示，请使用 PHP SDK 2.2.0 或更新版本。
 
 Sticky 亲和性不会为缓存所有者预留就绪任务，也不给它匹配优先级。其他合格 Worker 可以在所有者亲和性有效时领取，包括所有者没有空闲工作流槽位时，此领取标记为 `forced_cold_replay`。增加 TTL 不会让匹配等待所有者。
 

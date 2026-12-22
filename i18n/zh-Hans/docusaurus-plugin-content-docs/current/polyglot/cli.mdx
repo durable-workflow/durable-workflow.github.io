@@ -71,9 +71,7 @@ GitHub Actions 示例：
 dw --version
 ```
 
-安装器将 `dw.exe` 写入 `%USERPROFILE%\.durable-workflow\bin`，并将该目录加入用户 `PATH`。
-
-如需保持用户 `PATH` 不变（例如临时 CI 安装），请先设置 `$env:DURABLE_WORKFLOW_INSTALL_NO_PATH_UPDATE = '1'`。
+安装器将 `dw.exe` 写入 `%USERPROFILE%\.durable-workflow\bin`，并将该目录加入用户 `PATH`。如需保持用户 `PATH` 不变（例如临时 CI 安装），请先设置 `$env:DURABLE_WORKFLOW_INSTALL_NO_PATH_UPDATE = '1'`。
 
 </details>
 
@@ -189,13 +187,15 @@ dw workflow:start \
   --type=quickstart.order \
   --workflow-id=quickstart-order-001 \
   --task-queue=quickstart \
-  --input='{"order_id":"order-001","total":42.50}' \
+  --input='[{"order_id":"order-001","total":42.50}]' \
   --json
 
 dw workflow:describe quickstart-order-001 --output=json
 dw workflow:history quickstart-order-001 <run-id-from-start-or-describe>
 dw task-queue:describe quickstart
 ```
+
+这里没有 Worker 在运行。你可以像[快速入门](/docs/quickstart/)那样用 SDK 编写一个，也可以让 [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) 用 Bash 或 Python 生成一个不需要 SDK 的 Worker。
 
 运行现在已是 Server 的持久状态。在处理 `quickstart.order` 的 Worker 轮询 `quickstart` 队列之前，`dw task-queue:describe quickstart` 是查看运行等待原因的最快方式。连接 Worker 后，用 `dw watch workflow quickstart-order-001` 跟踪运行直到终态。如需连接已发布 Python SDK Worker 并达到 `status=completed` 的端到端运行，请按 [快速入门](/docs/quickstart)操作。
 
@@ -207,6 +207,8 @@ dw task-queue:describe quickstart
 dw server:health          # Check server health
 dw server:info            # Show server version, protocols, and worker fleet
 ```
+
+`dw server:info` 对应 `GET /api/cluster/info`。自动化需要原始字段时，请使用 `--output=json`。
 
 ### 工作流 {#workflows}
 
@@ -222,7 +224,9 @@ dw workflow:terminate <workflow-id>                        # Force terminate
 dw workflow:history <workflow-id> <run-id>                 # Show run history
 ```
 
-所有接受调用方负载的命令使用同一输入形式：`--input` 传入内联值，`--input-file` 指定文件路径或用 `-` 读取标准输入，`--input-encoding=json|raw|base64` 指定编码。默认 JSON；raw 和 base64 输入作为一个位置工作流参数传入。
+`--input` 是参数的 JSON 列表，只有一个参数时也是如此：`--input='[{"order_id":"order-1"}]'`。自 CLI 2.40.0 起，如果唯一的参数是对象，可以省略方括号。`--input-file` 从文件读取同样的内容，用 `-` 则从 stdin 读取。`--input-encoding=raw` 和 `base64` 将文本作为一个参数传递。
+
+目前 Server 会更改 JSON 输入中的某些值：去掉字符串两端的空格和换行，把空字符串变成 `null`，把空对象变成空列表。这类值请用 [SDK](/docs/quickstart/) 发送，SDK 不受影响。
 
 使用 `dw workflow:update-outcome` 可以稍后读取已接受的更新，而不重新提交。待完成与已完成且结果为 null 是不同的状态。所需的 Server 能力和等待选项见[读取更新结果](./cli-reference.md#read-update-outcome)。
 
@@ -276,9 +280,9 @@ dw task-queue:list                # List active task queues
 dw task-queue:describe <queue>    # Describe a task queue
 ```
 
-`dw task-queue:list` 是精简的集群视图，展示工作流、活动和查询任务的准入状态列。`dw task-queue:describe` 展开相同 Server 负载，包括轮询者、当前租约、队列、命名空间和下游预算组的派发容量、剩余容量、预算来源及查询任务待处理容量。
+`dw task-queue:list` 是精简的集群视图，展示工作流、活动和查询任务的准入状态列。`dw task-queue:describe` 还会显示轮询该队列的 Worker、当前租约和待处理查询。
 
-脚本中，`dw task-queue:describe --json` 提供队列本地积压、租约、轮询者和准入状态。用它区分缺少 Worker、准入限流，或单个队列积压增长：
+脚本中，`dw task-queue:describe --json` 提供队列本地积压、租约、轮询者和准入状态。用它判断是缺少 Worker，还是某个队列正在积压：
 
 ```bash
 dw task-queue:describe orders --json | jq '.stats | {
@@ -299,20 +303,6 @@ dw system:operator-metrics --json | jq '.operator_metrics.backlog | {
 ```
 
 这些字段背后的运维调优契约见[任务队列准入](/docs/polyglot/task-queue-admission)。
-
-要检查所查询节点的匹配角色路由契约，请读取同一负载中的 `matching_role` 块：
-
-```bash
-dw system:operator-metrics --json | jq '.operator_metrics.matching_role | {
-  queue_wake_enabled,
-  shape,
-  task_dispatch_mode,
-  partition_primitives,
-  backpressure_model
-}'
-```
-
-`partition_primitives` 固定路由维度（`connection`、`queue`、`compatibility`、`namespace`），`backpressure_model` 指明引擎依靠租约占用还是其他准入边界。当前 v2 报告 `lease_ownership`。
 
 ### 命名空间 {#namespaces}
 

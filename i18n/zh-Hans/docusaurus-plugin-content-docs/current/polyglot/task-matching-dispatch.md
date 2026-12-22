@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: 任务匹配与派发
-description: 了解 Durable Workflow 如何将就绪的持久任务分配给 Worker，从长轮询唤醒到专用匹配角色部署。
+description: 了解 Durable Workflow 如何通过长轮询将就绪的持久任务分配给 Worker。
 tags:
   - worker-protocol
   - task-queues
@@ -12,12 +12,11 @@ keywords:
   - 任务派发
   - 匹配角色
   - 就绪任务发现
-  - 队列唤醒
 ---
 
 # 任务匹配与派发 {#task-matching-and-dispatch}
 
-本指南解释 Durable Workflow 如何发现就绪工作、将其分配给兼容 Worker，以及如何扩展这条分配路径，避免每个节点都轮询所有内容。工作流任务轮询、活动任务轮询、队列唤醒行为和专用匹配角色部署都遵循此契约。
+本指南解释 Durable Workflow 如何发现就绪工作并将其分配给兼容 Worker。工作流任务轮询和活动任务轮询都遵循此契约。
 
 核心思想是将两项职责分开：
 
@@ -40,10 +39,12 @@ keywords:
 
 ## Server 内 HTTP 匹配 {#in-server-http-matching}
 
-在独立 Server 部署中，外部 Worker 通过 Worker 协议使用相同的匹配契约：
+Worker 通过 Worker 协议使用匹配契约：
 
 - `POST /api/worker/workflow-tasks/poll`
 - `POST /api/worker/activity-tasks/poll`
+
+每个 Server 节点都自行完成匹配，不需要另外运行匹配进程。
 
 ## 就绪任务发现 {#ready-task-discovery}
 
@@ -107,7 +108,7 @@ curl -fsS "$DW_SERVER_URL/api/workflows/$WORKFLOW_ID/runs/$RUN_ID/debug" \
   -H "X-Namespace: $DW_NAMESPACE"
 ```
 
-当服务端准入可用且未被节流，并且队列上没有活跃且未过期的工作器注册时，队列可见性返回 `admission.activity_tasks.status: no_active_workers`。运行调试响应包含 `pending_activities[].queue`、`activity_task_queues`，以及 `pending_activity_queue_without_active_pollers` 等诊断。如果存在工作器但未声明所需的活动类型，请检查 `pending_activity_type_unsupported`。仅有注册不能证明工作器正在推进任务。
+当队列上没有活跃且未过期的 Worker 注册时，队列可见性返回 `admission.activity_tasks.status: no_active_workers`。运行调试响应包含 `pending_activities[].queue`、`activity_task_queues`，以及 `pending_activity_queue_without_active_pollers` 等诊断。如果存在 Worker 但未声明所需的活动类型，请检查 `pending_activity_type_unsupported`。仅有注册不能证明 Worker 正在推进任务。
 
 调试响应只是单个运行的有限快照，并非完整的队列清单，最多包含 25 个待处理活动。队列计数和空快照无法证明并发或未来任务不再依赖旧池。
 
@@ -119,9 +120,9 @@ curl -fsS "$DW_SERVER_URL/api/workflows/$WORKFLOW_ID/runs/$RUN_ID/debug" \
 
 结合使用以下接口：
 
-- 任务队列可见性提供就绪深度、活动执行槽和限流状态
+- 任务队列可见性提供就绪深度和活动执行槽
 - Worker 集群可见性显示每个队列中活动与失联的轮询方
-- `dw system:operator-metrics --json` 或 `/api/system/operator-metrics` 提供相同的节点本地 `matching_role` 契约，以及响应进程的实时积压、修复、Worker 和健康计数器
+- `dw system:operator-metrics --json` 或 `/api/system/operator-metrics` 提供实时积压、修复、Worker 和健康计数器
 - 健康与 Waterline 诊断显示异常任务、过期租约和兼容 Worker 缺口
 - 滚动升级重叠窗口期间，匹配必须阻止不安全的认领，此时应观察滚动升级检查
 
@@ -130,6 +131,6 @@ curl -fsS "$DW_SERVER_URL/api/workflows/$WORKFLOW_ID/runs/$RUN_ID/debug" \
 ## 相关参考 {#related-references}
 
 - [Worker 协议](/docs/polyglot/worker-protocol)：轮询、心跳、完成和失败操作
-- [任务队列准入](/docs/polyglot/task-queue-admission)：匹配之上的执行槽、租约和派发预算
+- [任务队列准入](/docs/polyglot/task-queue-admission)：匹配之上的 Worker 执行槽和轮询上限
 - [滚动升级](/docs/rolling-upgrades)：同时涉及匹配与兼容性时的发布流程
-- [Server 配置参考](/docs/polyglot/server-config-reference)：`DW_V2_MATCHING_ROLE_QUEUE_WAKE`、轮询时序和唤醒信号设置
+- [Server 配置参考](/docs/polyglot/server-config-reference)：轮询时序

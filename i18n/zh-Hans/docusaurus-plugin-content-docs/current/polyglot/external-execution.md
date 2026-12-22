@@ -16,9 +16,9 @@ keywords:
 
 # 外部执行接口 {#external-execution-surface}
 
-Durable Workflow 将外部执行视为以契约为基础的产品接口，而非 shell 约定或单一 Worker 传输方式。PHP Server 2.x 曾在 `GET /api/cluster/info` 的 `worker_protocol.external_execution_surface_contract` 中发布机器可读的总契约。
+Durable Workflow 将外部执行视为以契约为基础的产品接口，而非 shell 约定或单一 Worker 传输方式。
 
-该契约名为 `activity_grade_external_execution`，面向可以在完整工作流运行时之外执行的持久、有界工作：
+它面向可以在完整工作流运行时之外执行的持久、有界工作：
 
 - 运维维护活动
 - 平台自动化
@@ -27,6 +27,8 @@ Durable Workflow 将外部执行视为以契约为基础的产品接口，而非
 - 脚本、守护进程、HTTP、基于队列、无服务器或代理驱动的处理器
 
 主要切入点是运维、平台和集成自动化。AI 代理和脚本需要稳定入口，因此是重要使用方，但它们不改变运行时边界。
+
+这类工作可以用 Go、PHP、Python、Rust 或 TypeScript SDK 中的普通活动 Worker 来运行。自 3.68.0 版本起，Server 还可以通过[可调用载体](./invocable-carrier.md#service-call-invocable-carriers)将服务调用发送到你自己的 HTTPS 端点。
 
 ## 边界 {#boundary}
 
@@ -86,4 +88,4 @@ dw bridge:webhook stripe \
   --json
 ```
 
-JSON 响应遵循桥接适配器结果契约，包含 `outcome`、`reason`、`control_plane_outcome`、`idempotency_key` 和已脱敏的 `target` 摘要。PHP Server 2.x 还从 `/api/cluster/info` 发布该契约；原生 Server 返回相同字段，但不发布该契约。
+JSON 响应遵循桥接适配器结果契约，包含 `outcome`、`reason`、`control_plane_outcome`、`idempotency_key` 和已脱敏的 `target` 摘要。
