@@ -213,10 +213,10 @@ dois processos de worker. Um processo de worker PHP executa uma tarefa por vez,
 então um único processo não consegue começar a limpeza antes que a atividade
 termine.
 
-Com essa opção, um worker que é parado interrompe imediatamente a atividade em execução, por
-exemplo a cada implantação. A tentativa conta como falha. Dê às atividades uma política de
-retentativa, garanta que possam ser repetidas sem risco e, se possível, pare os workers quando
-estiverem ociosos.
+Um worker que é parado, por exemplo em uma implantação, termina primeiro a atividade em execução.
+Um segundo sinal a interrompe imediatamente, assim como o limite
+`shutdownTimeoutSeconds`. Essa tentativa conta então como falha, portanto dê às atividades uma
+política de retentativa e garanta que possam ser repetidas sem risco.
 
 Não use atividades locais e escopos de cancelamento no mesmo workflow PHP. A
 execução fica travada, e a atividade local pode ser executada várias vezes. Use uma atividade
