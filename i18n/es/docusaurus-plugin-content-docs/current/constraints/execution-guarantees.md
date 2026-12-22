@@ -124,6 +124,13 @@ ejecutando vuelve a ejecutarse, diga lo que diga su política de reintentos.
 
 :::
 
+:::note SDK de TypeScript, de la 0.1.1 a la 0.4.0
+
+Un worker inicia otra vez una actividad si esta sigue en ejecución cuando el worker envía
+su heartbeat, cada 10 segundos. Actualiza a la versión 0.4.1 o posterior.
+
+:::
+
 Un `worker_id` pertenece a un solo proceso en ejecución. Dos procesos activos que
 comparten un ID interfieren cada uno en las actividades del otro, así que da a cada uno el suyo.
 

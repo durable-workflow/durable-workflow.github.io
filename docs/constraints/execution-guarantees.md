@@ -117,6 +117,13 @@ again, whatever its retry policy says.
 
 :::
 
+:::note TypeScript SDK 0.1.1 to 0.4.0
+
+A worker starts an activity again if the activity is still running when the
+worker sends its heartbeat, every 10 seconds. Upgrade to 0.4.1 or later.
+
+:::
+
 A `worker_id` belongs to one live process. Two running processes that share an
 ID interfere with each other's activities, so give each its own.
 

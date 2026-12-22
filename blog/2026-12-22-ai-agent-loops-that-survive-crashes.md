@@ -260,10 +260,6 @@ Your flight and hotel are booked.
 `bookings.json` has one flight and one hotel. That's the real output of both programs against Server
 3.73.0.
 
-In TypeScript, you may also see an extra `already done` line. With SDK 0.4.0 and earlier, a worker starts a call
-again if that call is running when the worker sends its heartbeat, every 10 seconds. The bookings stay right,
-because the tool looks up its ID first.
-
 ## What happened
 
 **Turn 1 wasn't repeated.** Neither was the model call of turn 2. The new worker replayed the loop and read those

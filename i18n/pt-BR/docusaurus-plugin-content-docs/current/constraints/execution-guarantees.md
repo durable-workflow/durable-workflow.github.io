@@ -123,6 +123,13 @@ executando roda de novo, diga o que disser sua política de retentativa.
 
 :::
 
+:::note SDK TypeScript, versões 0.1.1 a 0.4.0
+
+Um worker inicia uma atividade de novo se ela ainda estiver em execução quando ele
+envia seu heartbeat, a cada 10 segundos. Atualize para a versão 0.4.1 ou posterior.
+
+:::
+
 Um `worker_id` pertence a um único processo em execução. Dois processos ativos que
 compartilham um ID interferem nas atividades um do outro; dê a cada um o seu.
 
