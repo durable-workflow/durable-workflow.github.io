@@ -22,7 +22,6 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
-import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
 # Quickstart
 
@@ -338,11 +337,6 @@ one process, but they still communicate with the server through the public
 worker and control-plane APIs.
 
 1. **Install the SDK.**
-
-   Use the <PythonPackageReleaseLink authority="qualified">stable Python SDK
-   release</PythonPackageReleaseLink> listed in the manifest above.
-   The generated exact requirement keeps this executable path on the documented
-   stable release line.
 
 <!-- docs-example id="quickstart.python.install" -->
 ```bash

@@ -1,0 +1,51 @@
+name: Quickstart
+
+on:
+  pull_request:
+    paths:
+      - docs/quickstart.md
+      - static/stable-releases.json
+      - scripts/public-artifact-versions.js
+      - scripts/run-quickstart.js
+      - scripts/run-quickstart.test.js
+      - .github/workflows/quickstart.yml
+  schedule:
+    # Weekly, so a change outside this repository that breaks a first install
+    # is noticed.
+    - cron: '41 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quickstart-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run:
+    name: Follow the page (${{ matrix.language }})
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [go, php, python, rust, typescript]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38  # v6
+        with:
+          node-version: 24
+      - name: Use the current stable Rust
+        if: matrix.language == 'rust'
+        run: rustup update stable && rustup default stable
+      - name: Check the page's commands
+        run: node --test scripts/run-quickstart.test.js
+      - name: Run them as a reader does
+        env:
+          DW_LANGUAGE: ${{ matrix.language }}
+        run: node scripts/run-quickstart.js "$DW_LANGUAGE"

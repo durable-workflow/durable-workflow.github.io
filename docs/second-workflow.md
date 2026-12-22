@@ -552,7 +552,7 @@ if ctx.patched("pause-before-approval")? {
 
 Add this above the line with `ctx.waitForSignal`:
 
-```ts
+```js
 if (await ctx.patched('pause-before-approval')) {
   await ctx.sleep(5);
 }
