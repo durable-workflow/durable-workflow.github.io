@@ -84,18 +84,6 @@ Rust SDK **4.7.0 ou posterior** oferece recorders de métricas intercambiáveis 
 
 Conecte requisições da aplicação, tarefas de workflow e tentativas de atividade entre processos com o rastreamento opcional do OpenTelemetry. Escolha a configuração do runtime que gerencia suas execuções.
 
-### Aplicações Laravel embutidas existentes {#embedded-tracing}
-
-Para relacionar os logs da aplicação a uma execução de workflow e a uma tentativa
-de atividade, configure a [integração opcional de rastreamento no modo embutido (em inglês)](https://github.com/durable-workflow/workflow/blob/main/docs/embedded-tracing.md).
-Ela preserva o contexto W3C entre workers de fila, novas tentativas e recuperação,
-e usa o provedor OpenTelemetry e os canais de log do Laravel da sua aplicação.
-O guia explica como habilitar o rastreamento, adicionar o tap de logs, executar
-as migrações do esquema e limitar as exportações. Consulte o diagrama de spans
-e a matriz de capacidades de runtimes e SDKs antes da implantação.
-
-Para rastrear as mesmas execuções no Server, migre a aplicação para o modo de serviço com [Migre uma aplicação Laravel para o modo de serviço](./laravel-adoption.md) e siga [Rastreamento no modo serviço](#service-mode-tracing).
-
 ### Rastreamento no modo serviço {#service-mode-tracing}
 
 Configure o provedor, a amostragem, os propagadores e a exportação limitada antes de ativar a telemetria do SDK. Consulte os [guia de rastreamento Go](./polyglot/go.md#tracing), o [guia PHP](https://php.durable-workflow.com/operate/tracing/), o [guia Python](https://python.durable-workflow.com/telemetry/) ou a [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) em inglês.
@@ -254,58 +242,6 @@ A [referência do Server](https://github.com/durable-workflow/server/blob/main/d
 cobre o comportamento completo, incluindo proxies reversos e a API de sessão.
 Para sair da imagem de serviço, siga
 [Como migrar para o Waterline integrado ao Server](./waterline-migration.md).
-
-### Aplicações Laravel embutidas existentes {#embedded-laravel}
-
-Uma aplicação que executa a biblioteca de workflow embutida instala o pacote
-Composer congelado do Waterline ao lado dela e executa suas migrações. Depois
-que a aplicação [migrar para o modo de serviço](./laravel-adoption.md), use o
-[Waterline integrado ao Server](#built-in-waterline). Consulte
-[durable-workflow/waterline](https://github.com/durable-workflow/waterline)
-para o guia completo de instalação e configuração.
-
-O modo embutido usa a conexão de banco de dados, middleware de rotas,
-gate de autenticação e pacote Workflow da aplicação hospedeira. Continue
-operando aplicação Laravel, workers de fila, agendador, migrações e assets
-do Waterline como um único limite de implantação. A
-[Referência da API do operador Waterline](./waterline-operator-api.md#installation)
-inclui o comando Composer atual e a etapa de publicação de assets.
-
-### Permissões de operadores no modo integrado {#embedded-waterline-operator-permissions}
-
-Estes controles opcionais exigem **Waterline 2.13.0**. Preserve o gate de visualização `viewWaterline`: gates de ações não concedem acesso de leitura. Por padrão, quem pode visualizar o Waterline integrado pode executar suas ações de operador; as novas opções são explícitas e preservam esse comportamento quando não configuradas. Confira `composer.lock`: este mínimo do recurso não atualiza a combinação de instalação selecionada separadamente; seus comandos ainda podem fixar um pacote anterior sem estes controles.
-
-Para bloquear gravações de operador para todos, defina `'read_only' => true` em `config/waterline.php` ou mapeie `WATERLINE_READ_ONLY=true` pela configuração do host antes de reconstruir o cache. Visualização, exportações de histórico, consultas e visualizações/preferências pessoais mantêm a autorização existente. Isso não interrompe os workers do host nem altera permissões diretas do SDK/Server.
-
-Para separar permissões por usuário, defina gates Laravel em um service provider e mapeie cada grupo de ações que deseja restringir. Os nomes de permissões abaixo pertencem à política do seu aplicativo:
-
-```php
-use Illuminate\Support\Facades\Gate;
-
-Gate::define('waterline-messages', fn ($user) => $user->can('support-workflows'));
-Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows'));
-```
-
-Incorpore esta configuração a `config/waterline.php`:
-
-```php
-'authorization' => [
-    'gates' => [
-        'messages' => 'waterline-messages',
-        'repair' => 'waterline-operations',
-        'cancel' => 'waterline-operations',
-        'terminate' => 'waterline-operations',
-        'archive' => 'waterline-operations',
-        'schedules' => 'waterline-operations',
-    ],
-],
-```
-
-`messages` abrange sinais e atualizações; `schedules` abrange pausa, retomada, disparo, backfill e exclusão. Cada gate recebe o usuário atual do host e, opcionalmente, a requisição HTTP como segundo argumento. Um mapeamento nulo ou omitido preserva o acesso padrão. Um gate configurado deve existir e autorizar o usuário; configurações inválidas recusam a ação. As regras normais para convidados e `Gate::before` se aplicam, mas o modo global somente leitura prevalece até sobre exceções de administrador. Nenhum gate ignora restrições de namespace ou runtime.
-
-Implante a configuração resolvida do host e reconstrua o cache com `php artisan config:cache`; mudar apenas o ambiente não atualiza configurações em cache ou literais. Instale o pacote qualificado e publique os assets correspondentes pelas [etapas normais de instalação](./waterline-operator-api.md#installation). Gravações negadas retornam HTTP 403 com `reason=waterline_action_forbidden` ou `reason=waterline_read_only` e uma `capability`. A interface oculta controles de execução indisponíveis e explica ações/controles de agendamento desabilitados; o backend também protege URLs de mutação legadas e de execução exata.
-
-São **controles de usuários do host integrado**. O modo serviço mantém `WATERLINE_ACCESS_MODE=read_only` e permissões do token upstream em vez de gates Laravel do host.
 
 ### Serviço Waterline {#waterline-service}
 

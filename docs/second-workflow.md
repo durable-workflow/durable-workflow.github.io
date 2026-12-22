@@ -26,8 +26,8 @@ approves the order, and ships it.
 
 ## Before you begin {#before-you-begin}
 
-- Do the [Quickstart](./quickstart.md) first. Its Server is still running, and
-  you are in its project folder.
+- Do the [Quickstart](./quickstart.md) first, but skip its last step, the
+  clean-up. This page uses its Server and its project folder.
 - Install the [CLI](./polyglot/cli.mdx) and tell it where the Server is:
 
 ```bash

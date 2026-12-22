@@ -81,18 +81,6 @@ Rust SDK **4.7.0 o posterior** ofrece recorders de métricas intercambiables y e
 
 Conecte las solicitudes de la aplicación, las tareas de workflow y los intentos de actividad entre procesos con las trazas opcionales de OpenTelemetry. Elija la configuración del runtime que gestiona sus ejecuciones.
 
-### Aplicaciones Laravel integradas existentes {#embedded-tracing}
-
-Para relacionar los logs de la aplicación con una ejecución de workflow y un
-intento de actividad, configura la [integración opcional de trazas del modo embebido (en inglés)](https://github.com/durable-workflow/workflow/blob/main/docs/embedded-tracing.md).
-Conserva el contexto W3C entre workers de cola, reintentos y recuperación, y usa
-el proveedor OpenTelemetry y los canales de logs de Laravel de tu aplicación.
-La guía explica cómo activar las trazas, añadir el tap de logs, ejecutar las
-migraciones del esquema y limitar las exportaciones. Revisa el diagrama de spans
-y la matriz de capacidades de runtimes y SDKs antes del despliegue.
-
-Para trazar esas mismas ejecuciones en el Server, lleva la aplicación al modo servicio con [Llevar una aplicación Laravel al modo servicio](./laravel-adoption.md) y sigue después [Trazas en modo servicio](#service-mode-tracing).
-
 ### Trazas en modo servicio {#service-mode-tracing}
 
 Configure el proveedor, muestreo, propagadores y exportación acotada antes de activar la telemetría del SDK. Consulte los [guía de trazas de Go](./polyglot/go.md#tracing), la [guía PHP](https://php.durable-workflow.com/operate/tracing/), la [guía Python](https://python.durable-workflow.com/telemetry/) o la [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) en inglés.
@@ -249,58 +237,6 @@ La [referencia de Server](https://github.com/durable-workflow/server/blob/main/d
 describe el comportamiento completo, incluidos los proxies inversos y la API de
 sesión. Para dejar la imagen de servicio, sigue
 [Migrar a Waterline incorporado en Server](./waterline-migration.md).
-
-### Aplicaciones Laravel integradas existentes {#embedded-laravel}
-
-Una aplicación que ejecuta la biblioteca de workflows integrada instala junto a
-ella el paquete Composer congelado de Waterline y ejecuta sus migraciones.
-Cuando la aplicación [pase al modo servicio](./laravel-adoption.md), usa en su
-lugar [Waterline incorporado en Server](#built-in-waterline). Consulta
-[durable-workflow/waterline](https://github.com/durable-workflow/waterline)
-para la guía completa de instalación y configuración.
-
-El modo integrado usa la conexión de base de datos, middleware de rutas, control
-de autenticación y paquete Workflow de la aplicación anfitriona. Opera la
-aplicación Laravel, workers de colas, programador, migraciones y recursos de
-Waterline como una sola unidad de despliegue. La
-[referencia de la API de operadores de Waterline](./waterline-operator-api.md#installation)
-incluye el comando Composer actual y el paso de publicación de recursos.
-
-### Permisos de operadores en modo integrado {#embedded-waterline-operator-permissions}
-
-Estos controles opcionales requieren **Waterline 2.13.0**. Mantenga el gate de visualización `viewWaterline`: los gates de acciones no conceden acceso de lectura. De forma predeterminada, quienes pueden ver Waterline integrado pueden usar sus acciones de operador; los ajustes son opcionales y conservan ese comportamiento cuando no se configuran. Revise `composer.lock`: este mínimo de la función no actualiza la combinación de instalación seleccionada por separado, cuyos comandos pueden fijar un paquete anterior sin estos controles.
-
-Para impedir escrituras de operador a todos los usuarios, establezca `'read_only' => true` en `config/waterline.php`, o vincule `WATERLINE_READ_ONLY=true` mediante la configuración del host antes de reconstruir la caché. La visualización, exportación de historial, consultas y vistas/preferencias personales conservan su autorización existente. Esto no detiene los workers del host ni cambia los permisos directos del SDK/Server.
-
-Para separar los permisos por usuario, defina gates de Laravel en un service provider y asigne cada grupo de acciones que quiera restringir. Los nombres de permisos siguientes pertenecen a la política de su aplicación:
-
-```php
-use Illuminate\Support\Facades\Gate;
-
-Gate::define('waterline-messages', fn ($user) => $user->can('support-workflows'));
-Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows'));
-```
-
-Incorpore esta configuración a `config/waterline.php`:
-
-```php
-'authorization' => [
-    'gates' => [
-        'messages' => 'waterline-messages',
-        'repair' => 'waterline-operations',
-        'cancel' => 'waterline-operations',
-        'terminate' => 'waterline-operations',
-        'archive' => 'waterline-operations',
-        'schedules' => 'waterline-operations',
-    ],
-],
-```
-
-`messages` abarca señales y actualizaciones; `schedules` abarca pausa, reanudación, activación, backfill y eliminación. Cada gate recibe el usuario actual del host y, opcionalmente, la petición HTTP como segundo argumento. Una asignación nula u omitida conserva el acceso predeterminado. Un gate configurado debe existir y autorizar al usuario; una configuración inválida rechaza la acción. Se aplican las reglas normales de invitados y `Gate::before`, pero el modo global de solo lectura prevalece incluso sobre excepciones de administrador. Ningún gate evita las restricciones del namespace o runtime.
-
-Despliegue la configuración resuelta del host y reconstruya su caché con `php artisan config:cache`; cambiar solo el entorno no actualiza ajustes en caché o literales. Instale el paquete cualificado y publique sus assets correspondientes mediante los [pasos de instalación](./waterline-operator-api.md#installation). Las escrituras denegadas devuelven HTTP 403 con `reason=waterline_action_forbidden` o `reason=waterline_read_only` y una `capability`. La interfaz oculta controles de ejecución no disponibles y explica las acciones/controles de programación deshabilitados; el backend también protege las URL de mutación antiguas y de ejecución exacta.
-
-Son **controles de usuarios del host integrado**. El modo servicio mantiene `WATERLINE_ACCESS_MODE=read_only` y los permisos del token upstream en lugar de gates Laravel del host.
 
 ### Servicio Waterline {#waterline-service}
 

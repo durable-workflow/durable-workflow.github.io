@@ -82,18 +82,6 @@ Rust SDK **4.7.0 або новіший** надає змінні recorder мет
 
 Пов’язуйте запити застосунку, завдання workflow та спроби activity між процесами за допомогою необов’язкового трасування OpenTelemetry. Виберіть налаштування для середовища виконання, яке керує вашими запусками.
 
-### Наявні застосунки з вбудованим Laravel {#embedded-tracing}
-
-Щоб пов'язати журнали застосунку із запуском workflow та спробою activity,
-налаштуйте [необов'язкову інтеграцію трасування для вбудованого режиму (англійською)](https://github.com/durable-workflow/workflow/blob/main/docs/embedded-tracing.md).
-Вона зберігає контекст W3C між worker черги, повторними спробами й відновленням
-та використовує провайдер OpenTelemetry і канали журналювання Laravel вашого
-застосунку. Посібник пояснює, як увімкнути трасування, додати tap журналів,
-виконати міграції схеми й обмежити експорт. Перед розгортанням перегляньте
-діаграму span і матрицю можливостей runtime та SDK.
-
-Щоб натомість трасувати ті самі запуски на Server, переведіть застосунок у сервісний режим за посібником [Перенесення застосунку Laravel у сервісний режим](./laravel-adoption.md), а потім виконайте кроки з розділу [Трасування в сервісному режимі](#service-mode-tracing).
-
 ### Трасування в сервісному режимі {#service-mode-tracing}
 
 Налаштуйте провайдер, семплювання, пропагатори та обмежений експорт перед увімкненням телеметрії SDK. Використовуйте [посібник із трасування Go](./polyglot/go.md#tracing), [посібник PHP](https://php.durable-workflow.com/operate/tracing/), [посібник Python](https://python.durable-workflow.com/telemetry/) або [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) англійською.
@@ -251,57 +239,6 @@ DW_WATERLINE_ENABLED=true
 описує повну поведінку, зокрема зворотні проксі та API сесій. Щоб перейти
 із сервісного образу, скористайтеся посібником
 [Перехід на Waterline у складі Server](./waterline-migration.md).
-
-### Наявні застосунки з вбудованим Laravel {#embedded-laravel}
-
-Застосунок, що використовує вбудовану бібліотеку workflow, встановлює поруч
-із нею заморожений пакет Composer Waterline і виконує його міграції. Після того
-як застосунок [перейде в сервісний режим](./laravel-adoption.md), натомість
-використовуйте [Waterline у складі Server](#built-in-waterline). Повний посібник встановлення й налаштування
-наведено в [durable-workflow/waterline](https://github.com/durable-workflow/waterline).
-
-Вбудований режим використовує підключення до бази даних, middleware
-маршрутів, шлюз автентифікації та пакет Workflow хост-застосунку.
-Обслуговуйте Laravel-застосунок, його worker черг, scheduler, міграції
-та ресурси Waterline як одну межу розгортання.
-[Довідник API оператора Waterline](./waterline-operator-api.md#installation)
-містить поточну команду Composer і крок публікації ресурсів.
-
-### Права операторів у вбудованому режимі {#embedded-waterline-operator-permissions}
-
-Ці необов’язкові засоби потребують **Waterline 2.13.0**. Зберігайте gate `viewWaterline` для перегляду: gate дій не надає доступу до перегляду. Типово користувачі, які бачать вбудований Waterline, можуть виконувати операторські дії; нові параметри застосовуються лише явно й без налаштувань зберігають цю поведінку. Перевіряйте `composer.lock`: ця мінімальна версія функції не змінює окрему вибрану комбінацію встановлення; її команди ще можуть фіксувати старіший пакет без цих засобів.
-
-Щоб заборонити операторські записи всім глядачам, задайте `'read_only' => true` у `config/waterline.php` або підключіть `WATERLINE_READ_ONLY=true` через конфігурацію застосунку перед перебудовою кешу. Перегляд, експорт історії, query та особисті збережені подання/налаштування зберігають чинну авторизацію. Це не зупиняє workflow worker застосунку й не змінює прямі права SDK/Server.
-
-Для окремих прав користувачів визначте Laravel gates у service provider і зіставте кожну групу дій, яку потрібно обмежити. Назви дозволів у прикладі належать політиці вашого застосунку:
-
-```php
-use Illuminate\Support\Facades\Gate;
-
-Gate::define('waterline-messages', fn ($user) => $user->can('support-workflows'));
-Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows'));
-```
-
-Додайте цю конфігурацію до `config/waterline.php`:
-
-```php
-'authorization' => [
-    'gates' => [
-        'messages' => 'waterline-messages',
-        'repair' => 'waterline-operations',
-        'cancel' => 'waterline-operations',
-        'terminate' => 'waterline-operations',
-        'archive' => 'waterline-operations',
-        'schedules' => 'waterline-operations',
-    ],
-],
-```
-
-`messages` охоплює signal і update; `schedules` — pause, resume, trigger, backfill і delete. Кожен gate отримує поточного користувача застосунку, а за потреби — HTTP request другим аргументом. Відсутнє або null-зіставлення зберігає типовий доступ до дій. Налаштований gate має існувати й авторизувати користувача; неправильні параметри відхиляють дію. Звичайні правила Laravel для гостей і `Gate::before` діють, але глобальний read-only переважає навіть адміністраторські винятки. Gate не обходить обмеження namespace чи runtime.
-
-Розгорніть розв’язану конфігурацію застосунку й перебудуйте кеш через `php artisan config:cache`; сама зміна середовища не оновлює кешовані чи буквальні параметри. Встановіть перевірений пакет і опублікуйте відповідні assets за звичайними [кроками встановлення](./waterline-operator-api.md#installation). Заборонені записи повертають HTTP 403 із `reason=waterline_action_forbidden` або `reason=waterline_read_only` і `capability`. UI приховує недоступні дії запуску та пояснює вимкнені дії/елементи schedule; backend також захищає старі й exact-run URL змін.
-
-Це **права користувачів вбудованого застосунку**. Service mode зберігає `WATERLINE_ACCESS_MODE=read_only` та права upstream token замість Laravel gates застосунку.
 
 ### Служба Waterline {#waterline-service}
 

@@ -47,17 +47,6 @@ Rust SDK **4.7.0 以降**は、差し替え可能なメトリクスレコーダ�
 
 任意の OpenTelemetry トレースで、プロセスをまたぐアプリケーションリクエスト、ワークフロータスク、アクティビティ試行を関連付けます。実行を管理するランタイムに合った設定を選んでください。
 
-### 既存の組み込み Laravel アプリケーション {#embedded-tracing}
-
-アプリケーションログをワークフロー実行やアクティビティの試行に関連付けるには、
-任意の[組み込みモードのトレース連携（英語）](https://github.com/durable-workflow/workflow/blob/main/docs/embedded-tracing.md)を設定します。
-キュー Worker、再試行、復旧をまたいで W3C コンテキストを保持し、アプリケーションの
-OpenTelemetry プロバイダーと Laravel ログチャネルを使用します。ガイドでは、
-トレースの有効化、ログ tap の追加、スキーマ移行の実行、エクスポートの制限を説明します。
-ロールアウト前に、Span の関係図とランタイム・SDK の機能対応表を確認してください。
-
-同じ実行を Server でトレースするには、[Laravel アプリをサービスモードへ移行する](./laravel-adoption.md)に従ってアプリケーションをサービスモードへ移し、[サービスモードのトレース](#service-mode-tracing)に従ってください。
-
 ### サービスモードのトレース {#service-mode-tracing}
 
 SDK のテレメトリーを有効にする前に、アプリケーションの provider、サンプリング、propagator、上限付きのエクスポートを設定してください。[Go のトレースガイド](./polyglot/go.md#tracing)、[PHP ガイド](https://php.durable-workflow.com/operate/tracing/)、[Python ガイド](https://python.durable-workflow.com/telemetry/)、[Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)を参照してください（英語）。
@@ -193,48 +182,6 @@ DW_WATERLINE_ENABLED=true
 - **外部ホスト不要。** CDN などの外部ホストから何も読み込まないため、エアギャップ環境でも動作し、テレメトリも送信しません。
 
 リバースプロキシやセッション API を含む動作の全体は [Server リファレンス（英語）](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)にあります。サービスイメージから移行するには、[Server の組み込み Waterline への移行](./waterline-migration.md)に従ってください。
-
-### 既存の組み込み Laravel アプリケーション {#embedded-laravel}
-
-組み込みワークフローライブラリで動作するアプリケーションは、凍結された Waterline Composer パッケージをその横にインストールし、マイグレーションを実行します。アプリケーションが[サービスモードへ移行](./laravel-adoption.md)した後は、代わりに [Server に組み込まれた Waterline](#built-in-waterline) を使ってください。完全なインストール・設定ガイドは [durable-workflow/waterline](https://github.com/durable-workflow/waterline) を参照してください。
-
-組み込みモードは、ホストアプリのデータベース接続、ルートミドルウェア、認証ゲート、Workflow パッケージを使います。Laravel アプリ、そのキュー Worker、スケジューラー、マイグレーション、Waterline アセットを一つのデプロイ境界として運用します。[Waterline 運用者 API リファレンス](./waterline-operator-api.md#installation)に、現在の Composer コマンドとアセット公開手順があります。
-
-### 組み込みモードの操作権限 {#embedded-waterline-operator-permissions}
-
-この任意の制御には **Waterline 2.13.0** が必要です。ホストの閲覧 gate `viewWaterline` を維持してください。操作 gate は閲覧権限を付与しません。既定では組み込み Waterline を閲覧できるユーザーは操作も実行でき、新設定を省略した場合はその動作を保ちます。 `composer.lock` を確認してください。この機能の最低バージョンは別途選択されたインストール構成を更新せず、そのコマンドは制御を含まない旧パッケージを固定している場合があります。
-
-すべての閲覧者による操作の書き込みを禁止するには、`config/waterline.php` に `'read_only' => true` を設定するか、キャッシュ再構築前にホスト設定を通じて `WATERLINE_READ_ONLY=true` を対応付けます。閲覧、履歴エクスポート、クエリ、個人の保存済みビューや設定には既存の認可が適用されます。ホストの workflow worker は停止せず、SDK/Server の直接利用権限も変わりません。
-
-ホストユーザーごとに権限を分けるには、service provider で Laravel gate を定義し、制限する操作グループをすべて対応付けます。以下の能力名はホストアプリ独自のポリシーです。
-
-```php
-use Illuminate\Support\Facades\Gate;
-
-Gate::define('waterline-messages', fn ($user) => $user->can('support-workflows'));
-Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows'));
-```
-
-次の設定を `config/waterline.php` に統合します。
-
-```php
-'authorization' => [
-    'gates' => [
-        'messages' => 'waterline-messages',
-        'repair' => 'waterline-operations',
-        'cancel' => 'waterline-operations',
-        'terminate' => 'waterline-operations',
-        'archive' => 'waterline-operations',
-        'schedules' => 'waterline-operations',
-    ],
-],
-```
-
-`messages` は signal と update、`schedules` は pause、resume、trigger、backfill、delete を対象とします。各 gate は現在のホストユーザーを受け取り、必要に応じて第二引数に HTTP request を受け取ります。null または省略した対応付けは既定の操作権限を維持します。設定済み gate は存在し、ユーザーを認可する必要があり、不正な設定は操作を拒否します。通常の Laravel のゲスト規則と `Gate::before` が適用されますが、全体の読み取り専用設定は管理者の例外より優先されます。namespace や runtime の操作制限を gate で回避できません。
-
-ホストの解決済み設定をデプロイし、`php artisan config:cache` でキャッシュを再構築してください。環境変数だけの変更では、キャッシュ済み設定やリテラル設定は更新されません。検証済みパッケージをインストールし、通常の[インストール手順](./waterline-operator-api.md#installation)で対応する assets を公開します。拒否された書き込みは HTTP 403 と `reason=waterline_action_forbidden` または `reason=waterline_read_only`、`capability` を返します。UI は使用不可の実行操作を隠し、無効な操作やスケジュール操作を説明します。バックエンドは旧 URL と実行を厳密に指定する変更 URL も保護します。
-
-これらは**組み込みアプリのホストユーザー向けの制御**です。サービスモードでは、Laravel のホスト側の gate ではなく、`WATERLINE_ACCESS_MODE=read_only` と接続先 Server のトークン権限をそのまま使います。
 
 ### Waterline サービス {#waterline-service}
 

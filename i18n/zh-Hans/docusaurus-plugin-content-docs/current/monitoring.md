@@ -47,15 +47,6 @@ Rust SDK **4.7.0 或更高版本**提供可插拔的指标记录器和可选的 
 
 通过可选的 OpenTelemetry 追踪，将跨进程的应用请求、工作流任务和活动尝试关联起来。请选择管理这些运行的运行时所对应的配置。
 
-### 现有的嵌入式 Laravel 应用 {#embedded-tracing}
-
-要将应用日志关联到工作流运行和活动尝试，请配置可选的[嵌入式追踪集成（英文）](https://github.com/durable-workflow/workflow/blob/main/docs/embedded-tracing.md)。
-它会在队列 Worker、重试和恢复之间保留 W3C 上下文，并使用应用的 OpenTelemetry
-提供程序和 Laravel 日志通道。该指南说明如何启用追踪、添加日志 tap、执行数据库架构迁移
-以及限制导出。上线前，请查看其中的 Span 关系图以及运行时和 SDK 的能力矩阵。
-
-如需改为在 Server 上追踪这些运行，请按照[将 Laravel 应用迁移到服务模式](./laravel-adoption.md)将应用迁移到服务模式，然后参阅[服务模式追踪](#service-mode-tracing)。
-
 ### 服务模式追踪 {#service-mode-tracing}
 
 启用 SDK 遥测前，请配置应用自己的 provider、采样、propagator 和有界导出。参阅 [Go 追踪指南](./polyglot/go.md#tracing)、[PHP 指南](https://php.durable-workflow.com/operate/tracing/)、[Python 指南](https://python.durable-workflow.com/telemetry/)或 [Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)（英文）。
@@ -191,48 +182,6 @@ DW_WATERLINE_ENABLED=true
 - **不依赖外部主机**：它不从 CDN 或任何其他主机加载内容，因此可在隔离网络中运行，也不发送遥测数据。
 
 [Server 参考（英文）](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)涵盖完整行为，包括反向代理和会话 API。要从服务镜像迁移，请按照[迁移到 Server 内置的 Waterline](./waterline-migration.md)操作。
-
-### 现有的嵌入式 Laravel 应用 {#embedded-laravel}
-
-运行嵌入式工作流库的应用，会在其旁边安装已冻结的 Waterline Composer 软件包并运行其迁移。应用[迁移到服务模式](./laravel-adoption.md)后，请改用[内置于 Server 的 Waterline](#built-in-waterline)。完整安装和配置指南参见 [durable-workflow/waterline](https://github.com/durable-workflow/waterline)。
-
-嵌入模式使用宿主应用的数据库连接、路由中间件、身份验证 gate 和工作流软件包。应将 Laravel 应用、队列 Worker、调度器、迁移和 Waterline 资源继续作为同一个部署边界运维。[Waterline 操作 API 参考](./waterline-operator-api.md#installation)包含当前 Composer 命令和资源发布步骤。
-
-### 嵌入式操作权限 {#embedded-waterline-operator-permissions}
-
-这些可选控制要求 **Waterline 2.13.0**。保留宿主的 `viewWaterline` 查看 gate：操作 gate 不授予查看权限。默认情况下，能查看嵌入式 Waterline 的用户也能执行操作；新设置需明确启用，未配置时保留现有行为。 请检查 `composer.lock`：此功能的最低版本不改变独立选择的安装组合，其命令仍可能固定不含这些控制的旧版包。
-
-要阻止所有查看者进行操作写入，请在 `config/waterline.php` 中设置 `'read_only' => true`，或在重建配置缓存之前通过宿主配置映射 `WATERLINE_READ_ONLY=true`。查看、历史导出、查询和个人保存的视图/偏好仍使用原有授权。这不会停止宿主的工作流 worker，也不会改变直接使用 SDK/Server 的权限。
-
-要按宿主用户区分权限，请在 service provider 中定义 Laravel gate，并映射所有需要限制的操作组。以下能力名称属于宿主应用自己的策略：
-
-```php
-use Illuminate\Support\Facades\Gate;
-
-Gate::define('waterline-messages', fn ($user) => $user->can('support-workflows'));
-Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows'));
-```
-
-将此配置合并到 `config/waterline.php`：
-
-```php
-'authorization' => [
-    'gates' => [
-        'messages' => 'waterline-messages',
-        'repair' => 'waterline-operations',
-        'cancel' => 'waterline-operations',
-        'terminate' => 'waterline-operations',
-        'archive' => 'waterline-operations',
-        'schedules' => 'waterline-operations',
-    ],
-],
-```
-
-`messages` 包含 signal 和 update；`schedules` 包含暂停、恢复、触发、回填和删除。每个 gate 接收当前宿主用户，并可选择以 HTTP request 作为第二个参数。省略或 null 映射保留默认操作权限。已配置的 gate 必须存在并授权用户；无效设置会拒绝操作。Laravel 通常的访客规则和 `Gate::before` 仍适用，但全局只读优先于管理员覆盖。任何 gate 都不能绕过 namespace 或 runtime 的操作限制。
-
-部署宿主解析后的配置，并用 `php artisan config:cache` 重建缓存；仅修改环境变量不会更新已缓存或字面量配置。安装经过验证的包，并按普通[安装步骤](./waterline-operator-api.md#installation)发布匹配的 assets。被拒绝的写入返回 HTTP 403，包含 `reason=waterline_action_forbidden` 或 `reason=waterline_read_only` 以及 `capability`。界面隐藏不可用的运行操作，并解释被禁用的操作/调度控件；后端也保护旧版和精确运行的变更 URL。
-
-这些是**面向内嵌模式宿主用户的控制项**。服务模式继续使用 `WATERLINE_ACCESS_MODE=read_only` 及其上游令牌权限，而不使用 Laravel 宿主的 gate。
 
 ### Waterline 服务 {#waterline-service}
 

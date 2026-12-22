@@ -47,19 +47,6 @@ Rust SDK **4.7.0 oder neuer** bietet austauschbare Recorder und den optionalen A
 
 Verbinden Sie Anwendungsanfragen, Workflow-Tasks und Aktivitätsversuche über Prozessgrenzen hinweg mit optionalem OpenTelemetry-Tracing. Wählen Sie die Einrichtung für die Runtime, die Ihre Runs verwaltet.
 
-### Bestehende eingebettete Laravel-Anwendungen {#embedded-tracing}
-
-Um Anwendungslogs einem Workflow-Lauf und Aktivitätsversuch zuzuordnen, konfigurieren
-Sie die optionale [Tracing-Integration im eingebetteten Modus (Englisch)](https://github.com/durable-workflow/workflow/blob/main/docs/embedded-tracing.md).
-Sie bewahrt den W3C-Kontext über Warteschlangen-Worker, Wiederholungen und
-Wiederherstellung hinweg und nutzt den OpenTelemetry-Provider sowie die
-Laravel-Logkanäle Ihrer Anwendung. Der Leitfaden erklärt, wie Sie Tracing
-aktivieren, den Log-Tap hinzufügen, die Schema-Migrationen ausführen und Exporte
-begrenzen. Prüfen Sie vor dem Rollout das Span-Diagramm und die
-Fähigkeitsmatrix für Laufzeiten und SDKs.
-
-Um dieselben Runs stattdessen auf dem Server zu tracen, überführen Sie die Anwendung mit [Eine Laravel-Anwendung in den Dienstmodus überführen](./laravel-adoption.md) in den Service-Modus und folgen dann [Tracing im Service-Modus](#service-mode-tracing).
-
 ### Tracing im Service-Modus {#service-mode-tracing}
 
 Konfigurieren Sie Provider, Sampling, Propagatoren und begrenzten Export, bevor Sie SDK-Telemetrie aktivieren. Nutzen Sie die [Go-Tracing-Leitfaden](./polyglot/go.md#tracing), den [PHP-Leitfaden](https://php.durable-workflow.com/operate/tracing/), den [Python-Leitfaden](https://python.durable-workflow.com/telemetry/) oder die [Rust-API](https://rust.durable-workflow.com/durable_workflow/telemetry/) auf Englisch.
@@ -195,48 +182,6 @@ DW_WATERLINE_ENABLED=true
 - **Keine fremden Hosts.** Sie lädt nichts von einem CDN oder einem anderen Host, funktioniert daher auch in einem vom Internet getrennten Netzwerk und sendet keine Telemetrie.
 
 Die [Server-Referenz](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline) beschreibt das vollständige Verhalten, einschließlich Reverse Proxys und Sitzungs-API. Für den Wechsel vom Dienst-Image folgen Sie [Wechsel zum in den Server integrierten Waterline](./waterline-migration.md).
-
-### Bestehende eingebettete Laravel-Anwendungen {#embedded-laravel}
-
-Eine Anwendung, die die eingebettete Workflow-Bibliothek ausführt, installiert das eingefrorene Waterline-Composer-Paket daneben und führt dessen Migrationen aus. Nachdem die Anwendung [in den Dienstmodus gewechselt ist](./laravel-adoption.md), verwenden Sie stattdessen das [in den Server integrierte Waterline](#built-in-waterline). Die vollständige Installations- und Konfigurationsanleitung steht unter [durable-workflow/waterline](https://github.com/durable-workflow/waterline).
-
-Der eingebettete Modus verwendet Datenbankverbindung, Routen-Middleware, Authentifizierungs-Gate und Workflow-Paket der Hostanwendung. Betreiben Sie Laravel-Anwendung, Warteschlangen-Worker, Scheduler, Migrationen und Waterline-Assets weiterhin als gemeinsame Bereitstellungsgrenze. Die [Waterline-Operator-API-Referenz](./waterline-operator-api.md#installation) enthält den aktuellen Composer-Befehl und den Schritt zur Veröffentlichung der Assets.
-
-### Bedienrechte im eingebetteten Modus {#embedded-waterline-operator-permissions}
-
-Diese optionalen Kontrollen benötigen **Waterline 2.13.0**. Behalten Sie das Anzeige-Gate `viewWaterline` des Hosts bei: Aktions-Gates gewähren keinen Lesezugriff. Standardmäßig dürfen Benutzer, die das eingebettete Waterline sehen können, dessen Bedienaktionen ausführen. Die neuen Einstellungen sind optional und erhalten ohne Konfiguration dieses Verhalten. Prüfen Sie `composer.lock`: Diese Funktions-Mindestversion aktualisiert nicht die separat gewählte Installationskombination, deren Befehle noch ein älteres Paket ohne diese Kontrollen festlegen können.
-
-Um Bedien-Schreibzugriffe für alle Betrachter zu sperren, setzen Sie `'read_only' => true` in `config/waterline.php` oder binden `WATERLINE_READ_ONLY=true` vor dem Neuaufbau des Caches über die Host-Konfiguration ein. Anzeigen, Verlaufsexporte, Abfragen und persönliche gespeicherte Ansichten/Einstellungen behalten ihre bestehende Autorisierung. Dies stoppt keine Workflow-Worker des Hosts und ändert keine direkten SDK/Server-Rechte.
-
-Für getrennte Benutzerrechte definieren Sie Laravel-Gates in einem Service Provider und ordnen jede einzuschränkende Aktionsgruppe zu. Die folgenden Berechtigungsnamen gehören zur Richtlinie Ihrer Anwendung:
-
-```php
-use Illuminate\Support\Facades\Gate;
-
-Gate::define('waterline-messages', fn ($user) => $user->can('support-workflows'));
-Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows'));
-```
-
-Führen Sie diese Konfiguration mit `config/waterline.php` zusammen:
-
-```php
-'authorization' => [
-    'gates' => [
-        'messages' => 'waterline-messages',
-        'repair' => 'waterline-operations',
-        'cancel' => 'waterline-operations',
-        'terminate' => 'waterline-operations',
-        'archive' => 'waterline-operations',
-        'schedules' => 'waterline-operations',
-    ],
-],
-```
-
-`messages` umfasst Signale und Updates; `schedules` umfasst Pause, Fortsetzen, Auslösen, Backfill und Löschen. Jedes Gate erhält den aktuellen Host-Benutzer und optional den HTTP-Request als zweites Argument. Eine fehlende oder null-Zuordnung erhält den Standardzugriff. Ein konfiguriertes Gate muss existieren und den Benutzer autorisieren; ungültige Einstellungen verweigern die Aktion. Die üblichen Laravel-Regeln für Gäste und `Gate::before` gelten, doch globaler Nur-Lese-Modus hat selbst vor Administrator-Ausnahmen Vorrang. Kein Gate umgeht Namespace- oder Runtime-Beschränkungen.
-
-Stellen Sie die aufgelöste Host-Konfiguration bereit und bauen Sie den Cache mit `php artisan config:cache` neu auf. Allein eine Umgebungsänderung aktualisiert keine zwischengespeicherten oder wörtlich gesetzten Werte. Installieren Sie das qualifizierte Paket und veröffentlichen Sie passende Assets nach den üblichen [Installationsschritten](./waterline-operator-api.md#installation). Verweigerte Schreibzugriffe liefern HTTP 403 mit `reason=waterline_action_forbidden` oder `reason=waterline_read_only` und einer `capability`. Die Oberfläche verbirgt nicht verfügbare Laufaktionen und erläutert deaktivierte Aktionen/Zeitplan-Steuerelemente; das Backend schützt auch alte und laufgenaue Änderungs-URLs.
-
-Dies sind **Benutzerkontrollen des eingebetteten Hosts**. Der Servicemodus verwendet weiterhin `WATERLINE_ACCESS_MODE=read_only` und die Rechte des Upstream-Tokens statt Laravel-Gates des Hosts.
 
 ### Waterline-Dienst {#waterline-service}
 

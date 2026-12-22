@@ -229,7 +229,7 @@ default.
 | `DW_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` | `30` | Client-facing upload and fetch request-timeout budget advertised by the server, in seconds. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` |
 | `DW_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` | `3600` | Seconds an uploaded external payload may remain unclaimed before its opaque reference expires. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` |
 | `DW_MAX_MEMO_BYTES` | `262144` | Maximum serialized bytes for a schedule memo. `DW_V2_LIMIT_MEMO_SIZE_BYTES` bounds the memo of a workflow run. | `WORKFLOW_MAX_MEMO_BYTES` |
-| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | Maximum number of search attributes on one workflow. | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
+| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | Maximum number of custom search attributes registered in one namespace. | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
 | `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | `128` | Maximum byte length for one search-attribute key. | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` |
 | `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` | `2048` | Maximum byte size for one search-attribute string value. | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` |
 | `DW_MAX_PENDING_ACTIVITIES` | `2000` | Advertised as `limits.max_pending_activities` in cluster discovery. `DW_V2_LIMIT_PENDING_ACTIVITIES` is the cap that the Server enforces. | `WORKFLOW_MAX_PENDING_ACTIVITIES` |
@@ -295,8 +295,7 @@ Validation errors are returned in the standard control-plane error envelope with
 
 ### Native worker-command names and IDs {#native-worker-command-name-limits}
 
-The table lists storage-character bounds. Existing runtime byte guards also
-apply, as explained below. The workflow-ID row is the separate start API
+The table lists the limits in characters. The workflow-ID row is the separate start API
 limit; child-call fields have stricter bounds than other commands.
 
 | Field | Maximum characters | Scope |
@@ -310,18 +309,14 @@ limit; child-call fields have stricter bounds than other commands.
 | `workflow_type` | 255 | `continue_as_new` |
 | `workflow_type` / `queue` | 191 | `start_child_workflow` |
 
-Native 3.8.0 and 3.9.1 also retain UTF-8 byte checks.
-`activity_type`, `open_signal_wait.signal_name`, an explicit
-`schedule_activity.queue`, and `continue_as_new.workflow_type` / `queue`
-use a 255-byte parser ceiling (`422 invalid_request`). Child `workflow_type`
-and `queue` have an additional 191-byte guard that can return
-`422 unsupported_child_options`. For example, an activity type containing
-128 copies of `é` is 256 bytes and is refused despite having only 128
-characters. The new character checks do not remove these byte guards.
+A name with too many characters gets `422 validation_failed` with the field, such
+as `commands.0.activity_type`, before anything is written.
 
-Names that are too long get `422 validation_failed` with the field, such as
-`commands.0.activity_type`, before anything is written. The 256-byte HTTP
-operation-name ceiling above is a separate boundary.
+Letters like `é` take more than one byte, and there are limits for bytes as
+well: 255 for `activity_type`, `open_signal_wait.signal_name`,
+`schedule_activity.queue` and the `workflow_type` and `queue` of
+`continue_as_new` (`422 invalid_request`), and 191 for the `workflow_type` and
+`queue` of a child workflow (`422 unsupported_child_options`).
 
 ### Workflow-task completion size {#workflow-task-completion-size}
 
