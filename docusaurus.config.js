@@ -121,6 +121,7 @@ const config = {
 
   plugins: [
     mobileNavigationReachabilityPlugin,
+    './plugins/keep-package-versions.js',
     [
       '@docusaurus/plugin-client-redirects',
       {
