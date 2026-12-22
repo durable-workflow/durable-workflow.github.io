@@ -336,6 +336,17 @@ workflow міг скасувати їх разом, поки run продовж�
 `server_capabilities.cancellation_scopes` версії 1: це Native Server
 3.58.0 і новіші. SDK зчитують цю можливість під час реєстрації worker.
 
+:::warning Спершу налаштуйте всі worker черги
+
+Перш ніж розгортати workflow з областями скасування, задайте всім worker його
+черги завдань однакові налаштування та ввімкніть кооперативне скасування. Якщо
+worker, який не може виконувати області, візьме завдання, що відкриває область,
+workflow може отримати там помилку, хоча нічого не зламалося. Тоді saga виконає
+свою компенсацію, а обробник помилок піде шляхом помилки. Server без підтримки
+областей спричиняє те саме.
+
+:::
+
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
 | Відкрити область | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` або `ctx.open_cancellation_scope(shield_parent)` |
@@ -383,9 +394,8 @@ workflow міг скасувати їх разом, поки run продовж�
   `QueryContext::request_scope_cancellation`.
 
 Із Server без цієї можливості відкриття області завершується помилкою
-`cancellation_scope_execution_not_supported`, і нічого не записується. Go,
-Python і Rust повертають цю помилку коду workflow. PHP натомість завершує
-workflow task з помилкою, тож run продовжиться після оновлення Server.
+`cancellation_scope_execution_not_supported`, і нічого не записується. Go, PHP,
+Python і Rust повертають цю помилку коду workflow.
 
 Кожен SDK документує власні обмеження. У Go учасники області виконуються по
 одному, а `Parallel`, `All` і `Select` усередині області відхиляються. У PHP

@@ -348,6 +348,17 @@ et un Server qui annonce `server_capabilities.cancellation_scopes` en
 version 1 : Native Server 3.58.0 et versions ultérieures. Les SDK lisent
 cette capacité lors de l'enregistrement du worker.
 
+:::warning Configurez d'abord tous les workers de la file
+
+Avant de déployer un workflow avec des portées d'annulation, donnez à tous les
+workers de sa file de tâches les mêmes réglages, avec l'annulation coopérative
+activée. Si un worker qui ne peut pas exécuter de portées prend la tâche qui en
+ouvre une, le workflow peut y recevoir une erreur alors que rien n'a échoué. Une
+saga exécute alors sa compensation, et un gestionnaire d'erreurs suit son chemin
+d'erreur. Un Server qui ne prend pas en charge les portées a le même effet.
+
+:::
+
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
 | Ouvrir une portée | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` ou `ctx.open_cancellation_scope(shield_parent)` |
@@ -400,10 +411,8 @@ cette capacité lors de l'enregistrement du worker.
   versions ultérieures avec `QueryContext::request_scope_cancellation`.
 
 Face à un Server sans cette capacité, l'ouverture d'une portée échoue avec
-`cancellation_scope_execution_not_supported` et rien n'est enregistré. Go,
-Python et Rust renvoient cette erreur au code du workflow. PHP fait plutôt
-échouer la tâche de workflow, si bien que l'exécution reprend une fois le
-Server mis à niveau.
+`cancellation_scope_execution_not_supported` et rien n'est enregistré. Go, PHP,
+Python et Rust renvoient cette erreur au code du workflow.
 
 Chaque SDK documente ses propres limites. En Go, les membres d'une portée
 s'exécutent un par un, et `Parallel`, `All` et `Select` sont refusés dans une

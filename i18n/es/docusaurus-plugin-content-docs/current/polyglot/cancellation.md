@@ -345,6 +345,17 @@ continúa. Los ámbitos necesitan un worker cooperativo y un Server que anuncie
 3.58.0 y posteriores. Los SDK leen la capacidad cuando el
 worker se registra.
 
+:::warning Configure primero todos los workers de la cola
+
+Antes de desplegar un workflow con ámbitos de cancelación, dé a todos los workers
+de su cola de tareas la misma configuración, con la cancelación cooperativa
+activada. Si un worker que no puede ejecutar ámbitos toma la tarea que abre uno,
+el workflow puede recibir ahí un error aunque nada haya fallado. Una saga ejecuta
+entonces su compensación, y un manejador de errores sigue su ruta de error. Un
+Server sin soporte para ámbitos tiene el mismo efecto.
+
+:::
+
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
 | Abrir un ámbito | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` o `ctx.open_cancellation_scope(shield_parent)` |
@@ -394,10 +405,8 @@ worker se registra.
   Rust 6.3.0 y posteriores con `QueryContext::request_scope_cancellation`.
 
 Con un Server sin la capacidad, abrir un ámbito falla con
-`cancellation_scope_execution_not_supported` y no se registra nada. Go, Python
-y Rust devuelven ese error al código del workflow. PHP, en cambio, hace fallar
-la tarea de workflow, de modo que la ejecución continúa una vez actualizado el
-Server.
+`cancellation_scope_execution_not_supported` y no se registra nada. Go, PHP,
+Python y Rust devuelven ese error al código del workflow.
 
 Cada SDK documenta sus propios límites. En Go, los miembros de un ámbito se
 ejecutan de uno en uno, y `Parallel`, `All` y `Select` se rechazan dentro de un

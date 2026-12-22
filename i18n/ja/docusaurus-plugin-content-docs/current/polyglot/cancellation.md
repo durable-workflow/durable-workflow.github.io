@@ -262,6 +262,12 @@ PHP、Python、Rust、TypeScript の SDK の Saga 補償は自動的にシール
 
 キャンセルスコープは、アクティビティ、タイマー、子ワークフローをまとめ、実行を続けたままワークフローコードからそれらを一括でキャンセルできるようにします。スコープには、協調する Worker と、`server_capabilities.cancellation_scopes` のバージョン 1 を通知する Server（Native Server 3.58.0 以降）が必要です。SDK は Worker の登録時にこの機能を読み取ります。
 
+:::warning 先にキューのすべての Worker を設定してください
+
+キャンセルスコープを使うワークフローをデプロイする前に、そのタスクキューのすべての Worker を同じ設定にし、協調キャンセルを有効にしてください。スコープを実行できない Worker がスコープを開くタスクを受け取ると、何も失敗していないのに、ワークフローがそこでエラーを受け取ることがあります。その場合、サガは補償を実行し、エラーハンドラーはエラー用の処理に進みます。スコープをサポートしない Server でも同じことが起こります。
+
+:::
+
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
 | スコープを開く | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` または `ctx.open_cancellation_scope(shield_parent)` |
@@ -278,7 +284,7 @@ PHP、Python、Rust、TypeScript の SDK の Saga 補償は自動的にシール
 - Native 3.63.0 以降では、Go 1.14.0、PHP 3.60.0、Python 2.51.0、Rust 6.4.0 でシグナル待機と条件待機がスコープに参加します。PHP と Python には独立したシグナル待機がないため、参加するのは条件待機だけです。PHP のワークフローは、`signals()` に対する条件でシグナルを待機します。Go 1.13.0 は、Native の準備済みパスでローカルアクティビティもスコープ内で実行します。対応状況は各 SDK のドキュメントを参照してください。
 - 更新ハンドラーは、ワークフローが待機しているスコープをキャンセルできます。Go では `workflow.CurrentCancellationScope(ctx).Cancel` で、PHP 3.59.0 以降では `QueryContext::requestScopeCancellation()` で、Python 2.53.0 以降では `ctx.request_scope_cancellation()` で、Rust 6.3.0 以降では `QueryContext::request_scope_cancellation` で行います。
 
-この機能を持たない Server に対してスコープを開くと、`cancellation_scope_execution_not_supported` で失敗し、何も記録されません。Go、Python、Rust はそのエラーをワークフローコードに返します。PHP は代わりにワークフロータスクを失敗させるため、Server をアップグレードすると実行は続行します。
+この機能を持たない Server に対してスコープを開くと、`cancellation_scope_execution_not_supported` で失敗し、何も記録されません。Go、PHP、Python、Rust はそのエラーをワークフローコードに返します。
 
 制限は SDK ごとに文書化されています。Go では、スコープのメンバーは一度に一つずつ実行され、スコープ内では `Parallel`、`All`、`Select` が拒否されます。PHP では、選択がどのメンバーを組み合わせられるかを Server が決め、`selection_member_pairs` に挙げます。Native 3.67.0 以降の PHP 3.62.0 では、タイマーと子ワークフロー、子のグループ、または条件待機の組み合わせも可能です。Python では、スコープ内の選択は、アクティビティとタイマー、または子ワークフローと条件待機を組み合わせます。Native 3.67.0 以降の Python 2.54.0 では、タイマーと子ワークフロー、子のグループ、または条件待機の組み合わせも可能です。Native 3.63.0 より前では、条件待機はスコープを開く前に行う必要があり、また、選択のメンバーのハンドルはキャンセルを受け取りません。Rust では、PHP と同じく、選択がどのメンバーを組み合わせられるかを Server が決めます。Native 3.67.0 以降の Rust 6.6.0 では、タイマーと子ワークフロー、子のグループ、または条件待機の組み合わせも可能です。[Go ガイド](/docs/polyglot/go#cancellation-scopes)、[PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/)、[Rust](https://rust.durable-workflow.com/) の SDK サイト、各 SDK の README を参照してください。
 
