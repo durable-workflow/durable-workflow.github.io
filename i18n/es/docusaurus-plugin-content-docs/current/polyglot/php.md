@@ -60,7 +60,7 @@ incluidos, resultado esperado y prueba básica con artefactos publicados como un
 - Para el puente Laravel de modo servicio en el SDK PHP 3.51.0 y posteriores: PHP
   8.2 o posterior y Laravel 12.77.0 o posterior en 12.x, o Laravel 13.46.0 o
   posterior en 13.x con PHP 8.3 o posterior
-- Un [Server autohospedado](/docs/polyglot/server/) accesible o un
+- Un [Server autohospedado](/docs/polyglot/server/) accesible
 
 ## Instalar {#install}
 

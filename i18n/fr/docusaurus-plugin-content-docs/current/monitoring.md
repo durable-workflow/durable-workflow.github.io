@@ -521,9 +521,6 @@ PHP. Les mutations nécessitent à la fois `WATERLINE_ACCESS_MODE=operator` et u
 identifiant serveur autorisé pour la commande. L'API serveur et la CLI restent
 utilisables directement sans Waterline.
 
-Les clients ne configurent pas d'identifiant
-Waterline-vers-Server pour cette interface gérée.
-
 ## Guides associés {#related-guides}
 
 - [Passer au Waterline intégré au Server](./waterline-migration.md)

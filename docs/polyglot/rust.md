@@ -807,13 +807,13 @@ The repository's
 [`hello_world` example](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)
 registers a Rust worker, starts a workflow, sends a signal, runs an activity,
 reports an activity heartbeat, and waits for the completed result. Because that
-example runs the application client and worker in one process, the no-account
-path below connects it to a self-hosted Server.
+example runs the application client and worker in one process, the path
+below connects it to a self-hosted Server.
 
 For a reproducible source exercise, obtain the exact crate source recorded by
 the qualified tuple. The value below is generated from that machine-readable
-authority. The example directory is absolute so either connection path can
-enter it directly:
+authority. The example directory is absolute so the next step can enter
+it directly:
 
 <!-- docs-example id="rust.sdk.repository-source" -->
 ```bash

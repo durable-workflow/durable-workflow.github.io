@@ -511,9 +511,6 @@ Las mutaciones requieren tanto `WATERLINE_ACCESS_MODE=operator` como una
 credencial del servidor autorizada para el comando. Sin Waterline, los operadores
 siempre pueden usar directamente la API o la CLI del servidor.
 
-Los clientes no configuran una credencial de conexión
-de Waterline a Server para la interfaz gestionada.
-
 ## Guías relacionadas {#related-guides}
 
 - [Migrar a Waterline incorporado en Server](./waterline-migration.md)

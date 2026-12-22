@@ -65,7 +65,7 @@ Vous faites migrer une application depuis la bibliothèque Laravel embarquée
 - Pour le pont Laravel en mode service à partir du SDK PHP 3.51.0 : PHP 8.2 ou
   ultérieur et Laravel 12.77.0 ou ultérieur en 12.x, ou Laravel 13.46.0 ou ultérieur
   en 13.x avec PHP 8.3 ou ultérieur
-- Un [Server auto-hébergé](/docs/polyglot/server/) accessible ou un
+- Un [Server auto-hébergé](/docs/polyglot/server/) accessible
 
 ## Installation {#install}
 

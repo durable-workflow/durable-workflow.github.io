@@ -65,12 +65,6 @@ Laravel 注册带签名的 `GET /storage/{path}` 和 `PUT /storage/{path}` 路�
 
 ## 快速开始 {#quick-start}
 
-:::info 托管方案
-
-每个运行时以 USD 计价。Dev 没有可用性 SLA。HA 套餐仍在规划中，尚不可配置。
-
-:::
-
 ### 已发布镜像与 SQLite {#published-image--sqlite}
 
 无需源码运行 Server 的最快方式是已发布的 Docker 镜像。原生镜像默认使用 `/app/database/database.sqlite` 处的 SQLite；将 `/app/database` 挂载到卷上，使数据库在替换容器后仍得以保留：

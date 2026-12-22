@@ -5,6 +5,9 @@ const sidebars = {
   tutorialSidebar: [
     'introduction',
     'quickstart',
+    'queues-vs-workflows',
+    'workflow-patterns',
+    'comparing-workflow-engines',
     'capabilities',
     'laravel-adoption',
     {

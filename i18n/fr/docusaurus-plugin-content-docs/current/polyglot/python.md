@@ -63,8 +63,8 @@ Le démarrage rapide ci-dessous utilise des valeurs auto-hébergées locales.
 ## Prérequis {#requirements}
 
 - Python 3.10 ou ultérieur
-- Docker pour le Server local de ce démarrage rapide, un
-  [Server auto-hébergé](/docs/polyglot/server) existant ou un
+- Docker pour le Server local de ce démarrage rapide, ou un
+  [Server auto-hébergé](/docs/polyglot/server) existant
 
 ## Installation {#installation}
 

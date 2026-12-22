@@ -792,12 +792,12 @@ e o [guia de afinidade portátil de workers](./portable-worker-affinity.md).
 O [exemplo `hello_world`](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)
 registra um worker Rust, inicia um workflow, envia um sinal, executa uma
 atividade, informa um heartbeat de atividade e aguarda o resultado concluído. Como esse exemplo executa cliente e worker da aplicação em um processo, o
-caminho sem conta abaixo o conecta a um Server sob sua administração.
+caminho abaixo o conecta a um Server sob sua administração.
 
 Para um exercício reproduzível de código-fonte, obtenha o código exato do crate
 registrado pela tupla qualificada. O valor abaixo é gerado dessa fonte de
 autoridade legível por máquina. O diretório do exemplo é absoluto para que
-qualquer caminho de conexão possa acessá-lo diretamente:
+o próximo passo possa acessá-lo diretamente:
 
 <!-- docs-example id="rust.sdk.repository-source" -->
 ```bash

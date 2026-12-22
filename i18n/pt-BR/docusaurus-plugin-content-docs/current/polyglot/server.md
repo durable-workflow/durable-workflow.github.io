@@ -65,13 +65,6 @@ Consulte [Topologia de papéis do Server](/docs/polyglot/server-role-topology) p
 
 ## Início rápido {#quick-start}
 
-:::info Alternativa gerenciada
-
-Os preços são em USD por runtime. Dev não tem SLA
-de disponibilidade. Os planos HA estão previstos e ainda não podem ser provisionados.
-
-:::
-
 ### Imagem publicada e SQLite {#published-image--sqlite}
 
 A forma mais rápida de executar o Server sem código-fonte é a imagem Docker publicada. A imagem nativa usa por padrão SQLite em `/app/database/database.sqlite`; monte `/app/database` em um volume para que o banco de dados sobreviva à substituição do contêiner:

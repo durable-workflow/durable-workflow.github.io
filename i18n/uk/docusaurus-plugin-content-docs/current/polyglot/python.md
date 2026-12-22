@@ -60,8 +60,8 @@ Quickstart нижче використовує локальні значення
 ## Вимоги {#requirements}
 
 - Python 3.10 чи новіший
-- Docker для локального Server цього quickstart, наявний
-  [самостійний Server](/docs/polyglot/server) або наданий
+- Docker для локального Server цього quickstart або наявний
+  [самостійний Server](/docs/polyglot/server)
 
 ## Встановлення {#installation}
 

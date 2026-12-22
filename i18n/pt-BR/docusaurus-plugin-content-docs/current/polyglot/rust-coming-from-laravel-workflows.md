@@ -153,7 +153,6 @@ então um link alterado ou expirado recebe `403`.
   colaterais são gravados uma única vez.
 - **Workers poliglotas**. O mesmo workflow pode chamar atividades escritas em Go, PHP, Python,
   Rust ou TypeScript, porque os payloads usam um único esquema de valores Avro.
-  execução, seu histórico e suas falhas.
 
 ## Instalação {#install}
 

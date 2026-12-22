@@ -157,8 +157,6 @@ veränderter oder abgelaufener Link erhält daher `403`.
   Reihenfolge, und Nebeneffekte werden einmal aufgezeichnet.
 - **Polyglotte Worker**. Derselbe Workflow kann Aktivitäten in Go, PHP, Python, Rust oder TypeScript aufrufen,
   weil Nutzlasten ein gemeinsames Avro-Wertschema verwenden.
-- **Eine eigene Laufzeitumgebung**. Der selbst gehostete [Server](./server.md) oder Durable
-  seine Historie und seine Fehler.
 
 ## Installation {#install}
 

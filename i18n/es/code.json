@@ -38,23 +38,71 @@
   "homepage.tagline": {
     "message": "Ejecución duradera para Go, PHP, Python, Rust y TypeScript."
   },
-  "homepage.description": {
-    "message": "Una plataforma de ejecución duradera independiente del lenguaje para Go, PHP, Python, Rust y TypeScript. Aloja tú mismo el Server independiente y ejecuta workers en tu lenguaje."
+  "homepage.problemLede": {
+    "message": "Escribe un proceso de muchos pasos como código normal. Tras una caída, un despliegue o una espera de tres días, continúa donde se quedó."
+  },
+  "homepage.problemDescription": {
+    "message": "Un motor de ejecución duradera de código abierto para Go, PHP, Python, Rust y TypeScript. Aloja tú mismo el Server y conecta los workers por HTTP corriente."
+  },
+  "homepage.problems.queue.title": {
+    "message": "Mi cola reintenta y cobra dos veces la tarjeta"
+  },
+  "homepage.problems.queue.answer": {
+    "message": "Guarda cada paso terminado para que un reintento repita solo el que falló."
+  },
+  "homepage.problems.status.title": {
+    "message": "Un cron repasa mi columna de estado"
+  },
+  "homepage.problems.status.answer": {
+    "message": "Da a cada registro un proceso que espera, avisa y termina por sí solo."
+  },
+  "homepage.problems.approval.title": {
+    "message": "Alguien tiene que aprobar esto antes"
+  },
+  "homepage.problems.approval.answer": {
+    "message": "Espera días sin ocupar un worker y después pregunta a la siguiente persona."
+  },
+  "homepage.problems.agent.title": {
+    "message": "Mi agente de IA se cayó en el turno 14"
+  },
+  "homepage.problems.agent.answer": {
+    "message": "Continúa desde el último turno registrado en vez de volver a pagarlos todos."
+  },
+  "homepage.problems.saga.title": {
+    "message": "Dos servicios bien y el tercero falló"
+  },
+  "homepage.problems.saga.answer": {
+    "message": "Deshaz los pasos terminados en orden inverso, entre servicios y lenguajes."
+  },
+  "homepage.problems.serverless.title": {
+    "message": "A mi función se le acaba el tiempo"
+  },
+  "homepage.problems.serverless.answer": {
+    "message": "Inicia el trabajo, responde de inmediato y deja que un worker lo termine."
+  },
+  "homepage.problems.heading": {
+    "message": "Empieza por el problema que tienes."
+  },
+  "homepage.problems.queuesGuide": {
+    "message": "¿Necesito un workflow o me basta con una cola?"
+  },
+  "homepage.problems.compareGuide": {
+    "message": "Comparativa con Temporal, Airflow y otros"
+  },
+  "homepage.features.runtime.selfHost": {
+    "message": "Aloja tú mismo el Server independiente"
+  },
+  "homepage.features.runtime.databases": {
+    "message": "Opera tú mismo el Server independiente con SQLite, MySQL, MariaDB o PostgreSQL y conecta los workers por HTTP."
   },
   "homepage.getStarted": {
     "message": "Empieza aquí"
-  },
-  "homepage.deploymentModes": {
-    "message": "Elige un modelo de despliegue"
   },
   "homepage.features.languages.title": {
     "message": "Desarrolla con Go, PHP, Python, Rust o TypeScript"
   },
   "homepage.features.languages.description": {
     "message": "Crea clientes, workflows y actividades con SDK oficiales que comparten un protocolo público y un modelo de datos Avro portable."
-  },
-  "homepage.features.runtime.title": {
-    "message": "Elige quién opera el entorno"
   },
   "homepage.features.recovery.title": {
     "message": "Recupera el trabajo después de un fallo"

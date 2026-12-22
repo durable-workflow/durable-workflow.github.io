@@ -62,7 +62,7 @@ Vai migrar uma aplicação da biblioteca Laravel embarcada
 - Para a ponte Laravel do modo de serviço no SDK PHP 3.51.0 e posteriores: PHP
   8.2 ou posterior e Laravel 12.77.0 ou posterior na 12.x, ou Laravel 13.46.0 ou
   posterior na 13.x com PHP 8.3 ou posterior
-- Um [Server sob sua administração](/docs/polyglot/server/) acessível ou
+- Um [Server sob sua administração](/docs/polyglot/server/) acessível
 
 ## Instalar {#install}
 

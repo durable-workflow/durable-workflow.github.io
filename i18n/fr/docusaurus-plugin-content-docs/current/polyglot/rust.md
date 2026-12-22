@@ -813,12 +813,12 @@ et le [guide d’affinité portable des workers](./portable-worker-affinity.md).
 L’[exemple `hello_world`](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)
 enregistre un worker Rust, démarre un workflow, envoie un signal, exécute une
 activité, émet un battement d’activité et attend le résultat terminé. Comme il exécute client applicatif et worker dans un même processus, le parcours
-sans compte ci-dessous utilise un Server auto-hébergé.
+ci-dessous utilise un Server auto-hébergé.
 
 Pour un exercice source reproductible, récupérez le code exact de la crate
 indiqué par la combinaison qualifiée. La valeur ci-dessous est générée depuis
 cette référence lisible par machine. Le répertoire d’exemple est absolu afin
-que les deux parcours de connexion puissent y accéder directement :
+que l’étape suivante puisse y accéder directement :
 
 <!-- docs-example id="rust.sdk.repository-source" -->
 ```bash

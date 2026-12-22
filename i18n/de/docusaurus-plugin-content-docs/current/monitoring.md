@@ -380,8 +380,6 @@ Das in den Server integrierte Waterline sendet jeden Befehl mit der angemeldeten
 
 Im Dienst-Image leitet Waterline unterstützte Befehle über das PHP-SDK weiter. Mutationen erfordern sowohl `WATERLINE_ACCESS_MODE=operator` als auch Serverzugangsdaten mit Berechtigung für den Befehl. Ist Waterline nicht bereitgestellt, können Operatoren immer direkt Server-API oder CLI verwenden.
 
-Kunden konfigurieren für die verwaltete Oberfläche keine Waterline-zu-Server-Zugangsdaten.
-
 ## Verwandte Leitfäden {#related-guides}
 
 - [Wechsel zum in den Server integrierten Waterline](./waterline-migration.md) ersetzt das abgekündigte Dienst-Image.

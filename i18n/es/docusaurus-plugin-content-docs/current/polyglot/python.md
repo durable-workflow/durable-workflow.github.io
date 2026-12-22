@@ -64,8 +64,8 @@ siguiente usa valores locales autogestionados.
 ## Requisitos {#requirements}
 
 - Python 3.10 o posterior
-- Docker para el Server local del ejemplo, un
-  [Server autogestionado](/docs/polyglot/server) existente o un
+- Docker para el Server local del ejemplo, o un
+  [Server autogestionado](/docs/polyglot/server) existente
 
 ## Instalación {#installation}
 
