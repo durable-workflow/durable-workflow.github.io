@@ -26,6 +26,20 @@ Payload members are listed as Native writes them. A member marked optional is
 left out when it has no value. New members can be added to any payload, so a
 replayer should ignore members it does not know.
 
+## Event types a worker doesn't know {#unknown-event-types}
+
+A newer Server can record an event type that a worker doesn't know yet. The
+worker passes over such an event and logs one line per type.
+
+There is one exception. If the payload has one of these members, the event
+belongs to a step, a scope or a wait of the workflow:
+`sequence`, `workflow_sequence`, `operation_sequence`, `turn_sequence`,
+`activity_execution_id`, `child_call_id`, `condition_wait_id`, `scope_id`,
+`selection_group_id`, `service_call_id`, `signal_wait_id` or `timer_id`.
+Passing over it could change what the workflow does, so the worker fails the
+workflow task instead. The Server then offers the task again, and a worker that
+knows the type can take it.
+
 ## Event envelopes {#event-envelopes}
 
 The same stored event reaches a reader in one of two envelopes.
@@ -132,6 +146,13 @@ as a duplicate.
 
 Payload: the `StartAccepted` members with `outcome: "rejected_duplicate"` and
 `rejection_reason: "instance_already_started"`.
+
+Gives no workflow task.
+
+`StartRejected` and a second `StartAccepted` are not steps, and replay passes
+over both. They can appear anywhere in an open run's history, also between the
+events of one step. A start refused after the run has closed adds a
+`StartRejected` behind the closing event.
 
 ### `WorkflowStarted` {#workflowstarted}
 

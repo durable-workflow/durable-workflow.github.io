@@ -118,6 +118,10 @@ El tamaño predeterminado es 500 eventos (coincide con `WorkerProtocolVersion::D
 
 El historial de un worker puede mostrar un evento de forma distinta al historial propio de la ejecución. Cuando el historial que lee un worker incluye la aplicación de una señal, el evento `SignalReceived` de esa señal lleva un miembro más en el payload, `workflow_sequence`. Contiene la secuencia del evento `SignalApplied` o `ConditionWaitSatisfied` que aplicó la señal. El evento almacenado nunca cambia, y la ruta del historial de la ejecución y la exportación del historial lo muestran sin el miembro. Una vez presente, el miembro nunca cambia. Un worker que compara un `SignalReceived` en caché con una página nueva debe tratar ambas formas como el mismo evento. La regla es `x-durable-workflow-signal-received-late-sequence` en el [OpenAPI del protocolo de workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
 
+En Native Server, una página del historial puede terminar con eventos registrados después de reclamar la tarea, más allá del `last_history_sequence` que llegó con ella. La página lleva entonces el nuevo `last_history_sequence` de la ejecución. Un worker puede usar esos eventos, y el servidor acepta los comandos que se derivan de ellos. Lee páginas hasta que `next_history_page_token` sea `null` y comprueba que no falte ninguna secuencia.
+
+La siguiente tarea de la ejecución puede anunciar entonces un resultado que el worker ya ha usado. Si esa tarea no aporta nada nuevo, termínala con [`WorkflowTaskWaitingForHistory`](#completion-heartbeat-and-fail-requests). Solo un worker que se registró para `workflow_task_turns` recibe páginas que terminan donde terminaba el historial al reclamar la tarea.
+
 ### Compresión del historial {#history-compression}
 
 Para historiales muy grandes, el puente o servidor puede comprimir eventos y reducir la transferencia. Es opcional: quien llama debe solicitarla con un parámetro de estilo `Accept-Encoding`.
@@ -197,6 +201,7 @@ Los workers deben decidir según `poll_status` antes de hacer suposiciones de ru
 | `throttled` | `200` | La admisión de cola impidió una nueva lease en este intento. |
 | `unavailable` | `503` o `200` | No se pudo coordinar la cola con seguridad y se devuelve indisponibilidad tipada. |
 | `draining` | `409` | La cohorte por build id está drenando; se rechaza trabajo nuevo con `reason: "worker_draining"`. |
+| `stale_worker_registration` | `200` | El registro del worker fue reemplazado, o el worker estuvo demasiado tiempo sin dar señales. Consulta [Heartbeats del worker](#worker-heartbeats). |
 
 ### Solicitudes de finalización, latido y fallo {#completion-heartbeat-and-fail-requests}
 
@@ -280,6 +285,63 @@ Desde Native Server 3.50.0, todos los workers deben enviarlo de forma predetermi
 Los SDK oficiales envían el token desde Go v0.32.0, PHP 3.49.0, Python 2.42.0 y Rust 5.11.0. Actualice los workers antes que el servidor. `DW_WORKER_LEASE_CREDENTIAL=declared` es un ajuste temporal de reversión que exige el token solo a los workers que declaran la capacidad `lease_registration_token`.
 
 Use Native Server 3.50.1 o posterior con workers de Rust en namespaces con nombre, y Rust SDK 5.11.1 o posterior para actividades con tiempo de espera de heartbeat. Ambas versiones corrigen la entrega provisional de actividades a los workers que envían el token.
+
+### Heartbeats del worker {#worker-heartbeats}
+
+Un worker mantiene activo su registro con `POST /api/worker/heartbeat`:
+
+```json
+{
+  "worker_id": "py-worker-1",
+  "registration_token": "<registration-token>",
+  "process_metrics": {
+    "process_id": 4711,
+    "host": "orders-7f9c",
+    "process_started_at": "2026-12-22T08:00:00Z"
+  }
+}
+```
+
+`process_metrics` es opcional, y el registro también lo acepta. Un valor no válido se rechaza con `422 invalid_worker_definition`.
+
+| Miembro | Tipo | Significado |
+| --- | --- | --- |
+| `process_id` | entero ≥ 0 | Identifica el proceso, junto con los dos siguientes. |
+| `host` | cadena de hasta 255 caracteres | El nombre del host o del pod. |
+| `process_started_at` | cadena de hasta 64 caracteres | Cuándo se inició el proceso. |
+| `cpu_percent`, `memory_bytes`, `process_uptime_seconds` | número ≥ 0 | Se muestran a los operadores. |
+
+`GET /api/workers/{workerId}` muestra lo último que informó el worker. La respuesta a un heartbeat incluye:
+
+```json
+{
+  "worker_id": "py-worker-1",
+  "acknowledged": true,
+  "heartbeat_interval_seconds": 10,
+  "stale_after_seconds": 30
+}
+```
+
+- `heartbeat_interval_seconds`: cada cuánto enviar un heartbeat. La respuesta al registro también lo incluye.
+- `stale_after_seconds`: cuánto tiempo puede estar un worker sin dar señales antes de que su registro quede obsoleto. Lo fija [`DW_WORKER_STALE_AFTER_SECONDS`](./server-config-reference.md).
+
+**Después de un silencio.** Un sondeo que lleva el `registration_token` actual cuenta como heartbeat, así que tras una interrupción un worker puede seguir sondeando sin registrarse de nuevo. Un sondeo sin el token devuelve `task: null` con `poll_status: "stale_worker_registration"` hasta que el worker envía un heartbeat o se registra de nuevo.
+
+**Mientras un sondeo está abierto:**
+
+| Suceso | Sondeo con `registration_token` | Sondeo sin él |
+| --- | --- | --- |
+| El worker envía un heartbeat. | Sigue abierto | Sigue abierto |
+| Un heartbeat del mismo `worker_id` nombra otro proceso en `process_metrics`. | Sigue abierto | Termina con `stale_worker_registration` |
+| El mismo `worker_id` se registra de nuevo. | Termina con `stale_worker_registration` | Termina con `stale_worker_registration` |
+
+Envíe el token con cada sondeo. Cuando un sondeo que lo lleva termina con `stale_worker_registration`, ese registro ha terminado y el worker tiene que registrarse de nuevo. Un heartbeat rechazado con `409 worker_registration_superseded` significa lo mismo, pero entonces el worker necesita un `worker_id` nuevo.
+
+:::note Server 3.73.0 y anteriores
+
+Un heartbeat sin `process_metrics` termina los sondeos abiertos del propio worker, y un registro obsoleto rechaza también los sondeos que llevan el token. En ambos casos, registre el worker de nuevo.
+
+:::
 
 ### Tipos de comando {#command-types}
 

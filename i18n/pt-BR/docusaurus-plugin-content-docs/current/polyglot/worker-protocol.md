@@ -202,6 +202,19 @@ as duas formas como o mesmo evento. A regra é
 `x-durable-workflow-signal-received-late-sequence` no
 [OpenAPI do protocolo de workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
 
+No Native Server, uma página do histórico pode terminar com eventos registrados
+depois que a tarefa foi reservada, além do `last_history_sequence` que veio com
+ela. A página traz então o novo `last_history_sequence` da execução. Um worker
+pode usar esses eventos, e o servidor aceita os comandos que decorrem deles.
+Leia as páginas até que `next_history_page_token` seja `null` e confira se não
+falta nenhuma sequência.
+
+A próxima tarefa da execução pode então anunciar um resultado que o worker já
+usou. Se ela não trouxer nada de novo, encerre-a com
+[`WorkflowTaskWaitingForHistory`](#completion-heartbeat-and-fail-requests). Só um
+worker registrado para `workflow_task_turns` recebe páginas que terminam onde o
+histórico terminava quando a tarefa foi reservada.
+
 ### Compressão de histórico {#history-compression}
 
 Para históricos muito grandes, a ponte ou servidor pode comprimir o payload
@@ -297,6 +310,7 @@ específico da rota:
 | `throttled` | `200` | Limites de admissão retiveram um novo lease nesta tentativa. |
 | `unavailable` | `503` ou `200` | O servidor não conseguiu coordenar a fila com segurança e retornou indisponibilidade tipada. |
 | `draining` | `409` | A coorte de build id do worker está drenando; o servidor recusa novos leases e retorna `reason: "worker_draining"`. |
+| `stale_worker_registration` | `200` | O registro do worker foi substituído, ou o worker ficou tempo demais sem dar sinal. Veja [Heartbeats do worker](#worker-heartbeats). |
 
 ### Requisições de conclusão, heartbeat e falha {#completion-heartbeat-and-fail-requests}
 
@@ -388,6 +402,63 @@ A partir do Native Server 3.50.0, todo worker deve enviá-lo por padrão (`DW_WO
 Os SDKs oficiais enviam o token a partir do Go v0.32.0, PHP 3.49.0, Python 2.42.0 e Rust 5.11.0. Atualize os workers antes do servidor. `DW_WORKER_LEASE_CREDENTIAL=declared` é uma configuração temporária de reversão que exige o token apenas de workers que declaram a capability `lease_registration_token`.
 
 Use o Native Server 3.50.1 ou posterior com workers Rust em namespaces nomeados, e o Rust SDK 5.11.1 ou posterior para atividades com tempo limite de heartbeat. As duas versões corrigem a entrega provisória de atividades aos workers que enviam o token.
+
+### Heartbeats do worker {#worker-heartbeats}
+
+Um worker mantém seu registro ativo com `POST /api/worker/heartbeat`:
+
+```json
+{
+  "worker_id": "py-worker-1",
+  "registration_token": "<registration-token>",
+  "process_metrics": {
+    "process_id": 4711,
+    "host": "orders-7f9c",
+    "process_started_at": "2026-12-22T08:00:00Z"
+  }
+}
+```
+
+`process_metrics` é opcional, e o registro também o aceita. Um valor inválido é recusado com `422 invalid_worker_definition`.
+
+| Membro | Tipo | Significado |
+| --- | --- | --- |
+| `process_id` | inteiro ≥ 0 | Identifica o processo, junto com os dois seguintes. |
+| `host` | string de até 255 caracteres | O nome do host ou do pod. |
+| `process_started_at` | string de até 64 caracteres | Quando o processo começou. |
+| `cpu_percent`, `memory_bytes`, `process_uptime_seconds` | número ≥ 0 | Exibidos aos operadores. |
+
+`GET /api/workers/{workerId}` mostra o que o worker informou por último. A resposta a um heartbeat inclui:
+
+```json
+{
+  "worker_id": "py-worker-1",
+  "acknowledged": true,
+  "heartbeat_interval_seconds": 10,
+  "stale_after_seconds": 30
+}
+```
+
+- `heartbeat_interval_seconds`: com que frequência enviar um heartbeat. A resposta ao registro também o traz.
+- `stale_after_seconds`: por quanto tempo um worker pode ficar sem dar sinal antes que seu registro fique desatualizado. [`DW_WORKER_STALE_AFTER_SECONDS`](./server-config-reference.md) define o valor.
+
+**Depois de um silêncio.** Um poll que traz o `registration_token` atual conta como heartbeat. Assim, depois de uma interrupção, um worker pode continuar fazendo poll sem se registrar de novo. Um poll sem o token retorna `task: null` com `poll_status: "stale_worker_registration"` até que o worker envie um heartbeat ou se registre de novo.
+
+**Enquanto um poll está aberto:**
+
+| Evento | Poll com `registration_token` | Poll sem ele |
+| --- | --- | --- |
+| O worker envia um heartbeat. | Continua aberto | Continua aberto |
+| Um heartbeat do mesmo `worker_id` indica outro processo em `process_metrics`. | Continua aberto | Termina com `stale_worker_registration` |
+| O mesmo `worker_id` se registra de novo. | Termina com `stale_worker_registration` | Termina com `stale_worker_registration` |
+
+Envie o token em todo poll. Quando um poll que o traz termina com `stale_worker_registration`, aquele registro acabou, e o worker precisa se registrar de novo. Um heartbeat recusado com `409 worker_registration_superseded` significa o mesmo, mas nesse caso o worker precisa de um novo `worker_id`.
+
+:::note Server 3.73.0 e anteriores
+
+Um heartbeat sem `process_metrics` encerra os polls abertos do próprio worker, e um registro desatualizado recusa também os polls que trazem o token. Nos dois casos, registre o worker de novo.
+
+:::
 
 ### Tipos de comando {#command-types}
 

@@ -63,6 +63,12 @@ uso. As duas políticas criam uma execução quando o ID não está em uso.
 Nenhuma das políticas reabre uma execução fechada ou substitui uma execução.
 Use um novo ID de workflow para uma nova execução.
 
+O Server registra um início assim na execução existente: um início recusado,
+como [`StartRejected`](../polyglot/history-events.md#startrejected), e um início
+ao qual `use-existing` responde com a execução aberta, como um segundo
+[`StartAccepted`](../polyglot/history-events.md#startaccepted). Nenhum dos dois
+dá à execução uma tarefa de workflow.
+
 :::note SDK TypeScript, versões anteriores à 0.4.6
 
 Atualize para a versão 0.4.7 ou posterior. Até a 0.4.5, inclusive, um início

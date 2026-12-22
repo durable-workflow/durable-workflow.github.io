@@ -118,6 +118,10 @@ do {
 
 Worker 的历史可能与运行自身的历史以不同形式显示同一个事件。一旦 Worker 读取的历史包含某个信号的应用，该信号的 `SignalReceived` 事件就会在 payload 中多带一个成员 `workflow_sequence`，其值为应用该信号的 `SignalApplied` 或 `ConditionWaitSatisfied` 事件的序号。已存储的事件从不改变，运行的历史路由和历史导出显示的事件不含该成员。该成员一旦出现就不再改变。将缓存的 `SignalReceived` 与新页面比较的 Worker 必须把两种形式视为同一事件。该规则见 [Worker 协议 OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) 中的 `x-durable-workflow-signal-received-late-sequence`。
 
+在 Native Server 上，历史页的末尾可能包含认领任务之后才记录的事件，即超出随任务返回的 `last_history_sequence` 的事件。此时该页会带有运行新的 `last_history_sequence`。Worker 可以使用这些事件，服务器也接受由此产生的命令。请持续读取页面，直到 `next_history_page_token` 为 `null`，并检查序号没有缺口。
+
+此后，运行的下一个任务告知的结果，可能是 Worker 已经使用过的。如果该任务没有带来新内容，请用 [`WorkflowTaskWaitingForHistory`](#completion-heartbeat-and-fail-requests) 结束它。只有注册了 `workflow_task_turns` 的 Worker，才会收到截止于认领时刻的页面。
+
 ### 历史压缩 {#history-compression}
 
 历史非常大的工作流可以由桥接或服务器压缩历史事件负载，减少传输大小。压缩需要主动选择：调用方必须通过类似 `Accept-Encoding` 的参数请求压缩。
@@ -197,6 +201,7 @@ Worker 应先按 `poll_status` 分支处理，再对 `task` 做路由专用假�
 | `throttled` | `200` | 队列准入限制阻止本次轮询获取新租约。 |
 | `unavailable` | `503` 或 `200` | 服务器无法安全协调队列，返回类型化的不可用结果。 |
 | `draining` | `409` | Worker 的构建 ID 群组正在排空，服务器拒绝租用新工作，返回 `reason: "worker_draining"`。 |
+| `stale_worker_registration` | `200` | Worker 的注册已被替换，或 Worker 失联时间过长。参见 [Worker 心跳](#worker-heartbeats)。 |
 
 ### 完成、心跳和失败请求 {#completion-heartbeat-and-fail-requests}
 
@@ -280,6 +285,63 @@ Native Server 以 `outcome: "waiting_for_history"` 应答，记录该任务携�
 官方 SDK 从 Go v0.32.0、PHP 3.49.0、Python 2.42.0 和 Rust 5.11.0 起发送该令牌。请先升级 worker，再升级服务器。`DW_WORKER_LEASE_CREDENTIAL=declared` 是用于回滚的临时设置，只要求声明了 `lease_registration_token` 能力的 worker 发送令牌。
 
 在命名命名空间中使用 Rust worker 时，请使用 Native Server 3.50.1 或更高版本；对于设置了心跳超时的活动，请使用 Rust SDK 5.11.1 或更高版本。这两个版本都修复了向发送令牌的 worker 进行的临时活动投递。
+
+### Worker 心跳 {#worker-heartbeats}
+
+Worker 通过 `POST /api/worker/heartbeat` 保持其注册有效：
+
+```json
+{
+  "worker_id": "py-worker-1",
+  "registration_token": "<registration-token>",
+  "process_metrics": {
+    "process_id": 4711,
+    "host": "orders-7f9c",
+    "process_started_at": "2026-12-22T08:00:00Z"
+  }
+}
+```
+
+`process_metrics` 是可选的，注册时也可以提供。无效的值会以 `422 invalid_worker_definition` 被拒绝。
+
+| 成员 | 类型 | 含义 |
+| --- | --- | --- |
+| `process_id` | 整数，≥ 0 | 与后两项一起标识进程。 |
+| `host` | 字符串，最多 255 个字符 | 主机名或 Pod 名称。 |
+| `process_started_at` | 字符串，最多 64 个字符 | 进程的启动时间。 |
+| `cpu_percent`、`memory_bytes`、`process_uptime_seconds` | 数字，≥ 0 | 显示给运维人员。 |
+
+`GET /api/workers/{workerId}` 显示 Worker 最近一次上报的内容。心跳的响应包括：
+
+```json
+{
+  "worker_id": "py-worker-1",
+  "acknowledged": true,
+  "heartbeat_interval_seconds": 10,
+  "stale_after_seconds": 30
+}
+```
+
+- `heartbeat_interval_seconds`：发送心跳的间隔。注册响应中也有该值。
+- `stale_after_seconds`：Worker 可以失联多久，超过后其注册即过期。该值由 [`DW_WORKER_STALE_AFTER_SECONDS`](./server-config-reference.md) 设置。
+
+**失联之后。** 携带当前 `registration_token` 的轮询会算作一次心跳，因此 Worker 在中断之后可以继续轮询，无需重新注册。不带令牌的轮询会返回 `task: null` 和 `poll_status: "stale_worker_registration"`，直到 Worker 发送心跳或重新注册。
+
+**轮询处于打开状态时：**
+
+| 事件 | 携带 `registration_token` 的轮询 | 不带令牌的轮询 |
+| --- | --- | --- |
+| Worker 发送心跳。 | 保持打开 | 保持打开 |
+| 同一 `worker_id` 的心跳在 `process_metrics` 中标明了另一个进程。 | 保持打开 | 以 `stale_worker_registration` 结束 |
+| 同一 `worker_id` 重新注册。 | 以 `stale_worker_registration` 结束 | 以 `stale_worker_registration` 结束 |
+
+请在每次轮询时发送令牌。如果携带令牌的轮询以 `stale_worker_registration` 结束，说明该注册已经终止，Worker 必须重新注册。心跳以 `409 worker_registration_superseded` 被拒绝也是同样的意思，但此时 Worker 需要新的 `worker_id`。
+
+:::note Server 3.73.0 及更早版本
+
+不带 `process_metrics` 的心跳会结束该 Worker 自己打开的轮询，而且过期的注册也会拒绝携带令牌的轮询。遇到这两种情况时，请重新注册。
+
+:::
 
 ### 命令类型 {#command-types}
 

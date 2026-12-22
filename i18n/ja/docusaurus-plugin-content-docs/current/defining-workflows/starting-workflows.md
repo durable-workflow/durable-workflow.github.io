@@ -62,6 +62,11 @@ Worker を待つことはありません。キューをポーリングし、そ�
 どちらのポリシーも、閉じた実行を再び開いたり、実行を置き換えたりはしません。新しい実行には
 新しいワークフロー ID を使ってください。
 
+Server は、このような開始を既存の実行に記録します。拒否した開始は
+[`StartRejected`](../polyglot/history-events.md#startrejected) として、`use-existing` が開いている実行を返した開始は
+2 つ目の [`StartAccepted`](../polyglot/history-events.md#startaccepted) として記録されます。どちらも実行に
+ワークフロータスクを与えません。
+
 :::note TypeScript SDK 0.4.6 より前
 
 0.4.7 以降にアップグレードしてください。0.4.5 以前では、開始が拒否されると、開いている

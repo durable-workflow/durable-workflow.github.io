@@ -66,6 +66,13 @@ est inutilisé.
 Aucune politique ne rouvre une exécution fermée ni ne remplace une exécution.
 Utilisez un nouvel identifiant de workflow pour une nouvelle exécution.
 
+Le Server enregistre un tel démarrage sur l’exécution existante : un démarrage
+refusé comme
+[`StartRejected`](../polyglot/history-events.md#startrejected), et un démarrage
+auquel `use-existing` répond par l’exécution ouverte comme un second
+[`StartAccepted`](../polyglot/history-events.md#startaccepted). Aucun des deux ne
+donne de tâche de workflow à l’exécution.
+
 :::note SDK TypeScript, versions antérieures à 0.4.6
 
 Passez à la version 0.4.7 ou ultérieure. Jusqu’à la version 0.4.5 incluse, un

@@ -217,6 +217,20 @@ comme le même événement. La règle est
 `x-durable-workflow-signal-received-late-sequence` dans
 l'[OpenAPI du protocole worker](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
 
+Avec Native Server, une page d'historique peut se terminer par des événements
+enregistrés après la prise de la tâche, au-delà du `last_history_sequence` reçu
+avec elle. La page contient alors le nouveau `last_history_sequence` de
+l'exécution. Un worker peut utiliser ces événements, et le serveur accepte les
+commandes qui en découlent. Lisez les pages jusqu'à ce que
+`next_history_page_token` soit `null`, et vérifiez qu'il ne manque aucune
+séquence.
+
+La tâche suivante de l'exécution peut alors annoncer un résultat que le worker
+a déjà utilisé. Si elle n'apporte rien de nouveau, terminez-la avec
+[`WorkflowTaskWaitingForHistory`](#completion-heartbeat-and-fail-requests). Seul
+un worker enregistré pour `workflow_task_turns` reçoit des pages qui s'arrêtent
+là où s'arrêtait l'historique à la prise de la tâche.
+
 ### Compression de l'historique {#history-compression}
 
 Pour les historiques très volumineux, la passerelle ou le serveur peut
@@ -311,6 +325,7 @@ Les workers devraient examiner `poll_status` avant toute supposition sur
 | `throttled` | `200` | Les limites d'admission de la file ont retenu un nouveau bail pour cette tentative. |
 | `unavailable` | `503` ou `200` | Le serveur n'a pas pu coordonner la file en toute sécurité et a renvoyé un résultat typé d'indisponibilité. |
 | `draining` | `409` | La cohorte build-id du worker est en drainage ; le serveur refuse tout nouveau bail et renvoie `reason: "worker_draining"`. |
+| `stale_worker_registration` | `200` | L'enregistrement du worker a été remplacé, ou le worker est resté silencieux trop longtemps. Voir [Heartbeats du worker](#worker-heartbeats). |
 
 ### Requêtes de finalisation, de heartbeat et d'échec {#completion-heartbeat-and-fail-requests}
 
@@ -404,6 +419,63 @@ Le propriétaire du bail et le numéro de tentative sont visibles par les autres
 Les SDK officiels envoient le jeton à partir de Go v0.32.0, PHP 3.49.0, Python 2.42.0 et Rust 5.11.0. Mettez à jour les workers avant le serveur. `DW_WORKER_LEASE_CREDENTIAL=declared` est un réglage temporaire de retour arrière qui n'exige le jeton que des workers déclarant la capacité `lease_registration_token`.
 
 Utilisez Native Server 3.50.1 ou une version ultérieure avec des workers Rust dans des namespaces nommés, et Rust SDK 5.11.1 ou une version ultérieure pour les activités ayant un délai de heartbeat. Ces deux versions corrigent la livraison provisoire d'activités aux workers qui envoient le jeton.
+
+### Heartbeats du worker {#worker-heartbeats}
+
+Un worker garde son enregistrement actif avec `POST /api/worker/heartbeat` :
+
+```json
+{
+  "worker_id": "py-worker-1",
+  "registration_token": "<registration-token>",
+  "process_metrics": {
+    "process_id": 4711,
+    "host": "orders-7f9c",
+    "process_started_at": "2026-12-22T08:00:00Z"
+  }
+}
+```
+
+`process_metrics` est facultatif, et l'enregistrement l'accepte aussi. Une valeur non valide est refusée avec `422 invalid_worker_definition`.
+
+| Membre | Type | Signification |
+| --- | --- | --- |
+| `process_id` | entier ≥ 0 | Identifie le processus, avec les deux suivants. |
+| `host` | chaîne de 255 caractères au plus | Le nom de l'hôte ou du pod. |
+| `process_started_at` | chaîne de 64 caractères au plus | Le moment où le processus a démarré. |
+| `cpu_percent`, `memory_bytes`, `process_uptime_seconds` | nombre ≥ 0 | Affichés aux opérateurs. |
+
+`GET /api/workers/{workerId}` montre ce que le worker a signalé en dernier. La réponse à un heartbeat contient notamment :
+
+```json
+{
+  "worker_id": "py-worker-1",
+  "acknowledged": true,
+  "heartbeat_interval_seconds": 10,
+  "stale_after_seconds": 30
+}
+```
+
+- `heartbeat_interval_seconds` : la fréquence d'envoi des heartbeats. La réponse à l'enregistrement le contient aussi.
+- `stale_after_seconds` : la durée pendant laquelle un worker peut rester silencieux avant que son enregistrement soit périmé. [`DW_WORKER_STALE_AFTER_SECONDS`](./server-config-reference.md) la fixe.
+
+**Après un silence.** Une interrogation qui porte le `registration_token` actuel compte comme un heartbeat. Après une panne, un worker peut donc continuer à interroger sans s'enregistrer de nouveau. Une interrogation sans le jeton renvoie `task: null` avec `poll_status: "stale_worker_registration"` jusqu'à ce que le worker envoie un heartbeat ou s'enregistre de nouveau.
+
+**Pendant qu'une interrogation est ouverte :**
+
+| Événement | Interrogation avec `registration_token` | Interrogation sans jeton |
+| --- | --- | --- |
+| Le worker envoie un heartbeat. | Reste ouverte | Reste ouverte |
+| Un heartbeat du même `worker_id` désigne un autre processus dans `process_metrics`. | Reste ouverte | Se termine par `stale_worker_registration` |
+| Le même `worker_id` s'enregistre de nouveau. | Se termine par `stale_worker_registration` | Se termine par `stale_worker_registration` |
+
+Envoyez le jeton avec chaque interrogation. Quand une interrogation qui le porte se termine par `stale_worker_registration`, cet enregistrement est terminé et le worker doit s'enregistrer de nouveau. Un heartbeat refusé avec `409 worker_registration_superseded` signifie la même chose, mais le worker a alors besoin d'un nouveau `worker_id`.
+
+:::note Server 3.73.0 et versions antérieures
+
+Un heartbeat sans `process_metrics` met fin aux interrogations ouvertes du worker lui-même, et un enregistrement périmé refuse aussi les interrogations qui portent le jeton. Dans les deux cas, enregistrez de nouveau le worker.
+
+:::
 
 ### Types de commandes {#command-types}
 

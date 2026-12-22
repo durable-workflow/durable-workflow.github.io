@@ -58,6 +58,10 @@ import TabItem from '@theme/TabItem';
 两种策略都不会重新打开已关闭的运行，也不会替换运行。
 要进行新的执行，请使用新的工作流 ID。
 
+Server 会把这样的启动记录在现有运行上：被拒绝的启动记录为
+[`StartRejected`](../polyglot/history-events.md#startrejected)；`use-existing` 返回打开的运行时，则记录为第二个
+[`StartAccepted`](../polyglot/history-events.md#startaccepted)。两者都不会给该运行产生工作流任务。
+
 :::note TypeScript SDK 0.4.6 之前的版本
 
 请升级到 0.4.7 或更高版本。在 0.4.5 及更早版本中，被拒绝的启动会使打开的运行停止：此后它的

@@ -28,6 +28,21 @@ marcado como opcional se omite cuando no tiene valor. Se pueden añadir miembros
 nuevos a cualquier carga útil, así que un reproductor debe ignorar los miembros
 que no conoce.
 
+## Tipos de evento que un worker no conoce {#unknown-event-types}
+
+Un Server más reciente puede registrar un tipo de evento que un worker todavía
+no conoce. El worker pasa por alto ese evento y escribe una línea de log por
+cada tipo.
+
+Hay una excepción. Si la carga útil tiene uno de estos miembros, el evento
+pertenece a un paso, un ámbito o una espera del workflow:
+`sequence`, `workflow_sequence`, `operation_sequence`, `turn_sequence`,
+`activity_execution_id`, `child_call_id`, `condition_wait_id`, `scope_id`,
+`selection_group_id`, `service_call_id`, `signal_wait_id` o `timer_id`.
+Pasarlo por alto podría cambiar lo que hace el workflow, así que el worker hace
+fallar la tarea de workflow. El Server la ofrece entonces de nuevo, y puede
+tomarla un worker que conozca el tipo.
+
 ## Sobres de eventos {#event-envelopes}
 
 El mismo evento almacenado llega al lector en uno de dos sobres.
@@ -140,6 +155,14 @@ workflow se rechaza como duplicado.
 Carga útil: los miembros de `StartAccepted` con
 `outcome: "rejected_duplicate"` y
 `rejection_reason: "instance_already_started"`.
+
+No da una tarea de workflow.
+
+`StartRejected` y un segundo `StartAccepted` no son pasos, y la reproducción
+pasa por alto ambos. Pueden aparecer en cualquier punto del historial de una
+ejecución abierta, también entre los eventos de un mismo paso. Un inicio
+rechazado después de cerrarse la ejecución añade un `StartRejected` detrás del
+evento de cierre.
 
 ### `WorkflowStarted` {#workflowstarted}
 

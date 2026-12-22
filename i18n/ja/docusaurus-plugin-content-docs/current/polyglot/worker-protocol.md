@@ -118,6 +118,10 @@ do {
 
 Worker の履歴は、実行自体の履歴と一つのイベントを異なる形で示すことがあります。Worker が読む履歴にシグナルの適用が含まれると、そのシグナルの `SignalReceived` イベントはペイロードにもう一つのメンバー `workflow_sequence` を持ちます。これは、そのシグナルを適用した `SignalApplied` または `ConditionWaitSatisfied` イベントのシーケンスです。保存されたイベントは決して変わらず、実行の履歴ルートと履歴エクスポートはこのメンバーなしで示します。一度現れたメンバーは決して変わりません。キャッシュした `SignalReceived` を新しいページと比較する Worker は、二つの形を同じイベントとして扱う必要があります。このルールは [Worker プロトコル OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) の `x-durable-workflow-signal-received-late-sequence` です。
 
+Native Server では、履歴ページの末尾に、タスクのクレーム後に記録されたイベントが含まれることがあります。それらは、タスクとともに届いた `last_history_sequence` より後のイベントです。その場合、ページには実行の新しい `last_history_sequence` が入ります。Worker はこれらのイベントを使ってよく、そこから導かれるコマンドを Server は受け入れます。`next_history_page_token` が `null` になるまでページを読み、シーケンスに抜けがないことを確認してください。
+
+その後、実行の次のタスクが、Worker がすでに使った結果を知らせることがあります。そのタスクに新しい内容がなければ、[`WorkflowTaskWaitingForHistory`](#completion-heartbeat-and-fail-requests) で終えてください。クレーム時点の履歴の末尾で終わるページを受け取るのは、`workflow_task_turns` を登録した Worker だけです。
+
 ### 履歴の圧縮 {#history-compression}
 
 非常に大きい履歴では、ブリッジや Server は転送量を減らすためにイベントペイロードを圧縮できます。圧縮はオプトインで、呼び出し元が `Accept-Encoding` 形式のパラメーターで要求する必要があります。
@@ -197,6 +201,7 @@ Worker は `task` についてルート固有の想定をする前に `poll_stat
 | `throttled` | `200` | キュー受け入れ上限がこの試行の新しいリースを保留した。 |
 | `unavailable` | `503` または `200` | Server がキューを安全に調整できず、型付き利用不能結果を返した。 |
 | `draining` | `409` | Worker の build-id コホートがドレイン中で、Server は新規リースを拒否し `reason: "worker_draining"` を返す。 |
+| `stale_worker_registration` | `200` | Worker の登録が置き換えられたか、Worker からの連絡が長く途絶えた。[Worker のハートビート](#worker-heartbeats)を参照。 |
 
 ### 完了、ハートビート、失敗のリクエスト {#completion-heartbeat-and-fail-requests}
 
@@ -280,6 +285,63 @@ Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送�
 公式 SDK は Go v0.32.0、PHP 3.49.0、Python 2.42.0、Rust 5.11.0 からトークンを送信します。サーバーより先にワーカーを更新してください。`DW_WORKER_LEASE_CREDENTIAL=declared` はロールバック用の一時的な設定で、`lease_registration_token` 機能を宣言したワーカーにのみトークンを要求します。
 
 名前付き名前空間で Rust ワーカーを使う場合は Native Server 3.50.1 以降を、ハートビートタイムアウトのあるアクティビティには Rust SDK 5.11.1 以降を使用してください。どちらのリリースも、トークンを送信するワーカーへのアクティビティの暫定配信を修正します。
+
+### Worker のハートビート {#worker-heartbeats}
+
+Worker は `POST /api/worker/heartbeat` で登録を有効に保ちます。
+
+```json
+{
+  "worker_id": "py-worker-1",
+  "registration_token": "<registration-token>",
+  "process_metrics": {
+    "process_id": 4711,
+    "host": "orders-7f9c",
+    "process_started_at": "2026-12-22T08:00:00Z"
+  }
+}
+```
+
+`process_metrics` は任意で、登録時にも指定できます。無効な値は `422 invalid_worker_definition` で拒否されます。
+
+| メンバー | 型 | 意味 |
+| --- | --- | --- |
+| `process_id` | 0 以上の整数 | 次の 2 つと合わせてプロセスを識別します。 |
+| `host` | 255 文字までの文字列 | ホスト名または Pod 名。 |
+| `process_started_at` | 64 文字までの文字列 | プロセスの開始時刻。 |
+| `cpu_percent`、`memory_bytes`、`process_uptime_seconds` | 0 以上の数値 | オペレーターに表示されます。 |
+
+`GET /api/workers/{workerId}` は、Worker が最後に報告した内容を返します。ハートビートへの応答には次の内容が含まれます。
+
+```json
+{
+  "worker_id": "py-worker-1",
+  "acknowledged": true,
+  "heartbeat_interval_seconds": 10,
+  "stale_after_seconds": 30
+}
+```
+
+- `heartbeat_interval_seconds`: ハートビートを送る間隔。登録への応答にも含まれます。
+- `stale_after_seconds`: Worker からの連絡がどれだけ途絶えると登録が古くなるか。[`DW_WORKER_STALE_AFTER_SECONDS`](./server-config-reference.md) で設定します。
+
+**連絡が途絶えた後。** 現在の `registration_token` を含むポーリングはハートビートとして扱われます。そのため Worker は、障害の後も再登録せずにポーリングを続けられます。トークンを含まないポーリングは、Worker がハートビートを送るか再登録するまで、`task: null` と `poll_status: "stale_worker_registration"` を返します。
+
+**ポーリングが開いている間:**
+
+| 出来事 | `registration_token` を含むポーリング | 含まないポーリング |
+| --- | --- | --- |
+| Worker がハートビートを送る。 | 開いたまま | 開いたまま |
+| 同じ `worker_id` のハートビートが、`process_metrics` で別のプロセスを示す。 | 開いたまま | `stale_worker_registration` で終わる |
+| 同じ `worker_id` が再登録される。 | `stale_worker_registration` で終わる | `stale_worker_registration` で終わる |
+
+すべてのポーリングにトークンを含めてください。トークンを含むポーリングが `stale_worker_registration` で終わったら、その登録は終了しており、Worker は再登録する必要があります。ハートビートが `409 worker_registration_superseded` で拒否された場合も同じですが、そのときは新しい `worker_id` が必要です。
+
+:::note Server 3.73.0 以前
+
+`process_metrics` のないハートビートは、その Worker 自身の開いているポーリングを終わらせます。また、古くなった登録は、トークンを含むポーリングも拒否します。どちらの場合も再登録してください。
+
+:::
 
 ### コマンド型 {#command-types}
 
