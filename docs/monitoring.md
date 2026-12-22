@@ -97,7 +97,7 @@ Every open run has a `liveness_state` that says what it is waiting for, and a `l
 | `timer_scheduled` | Waiting for a timer. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Waiting for a signal, a condition change or a child workflow. |
 | `activity_running_without_task` | An activity is running without an open task. Repair waits so the work is not run twice. |
-| `workflow_replay_blocked` | The workflow task cannot replay the recorded history, for example after an incompatible code change. The run stays open until the code is fixed. |
+| `workflow_replay_blocked` | The workflow task cannot replay the recorded history, for example after an incompatible code change. [Fix the code and repair the run](./features/versioning.md#blocked-run). |
 | `repair_needed` | The run has no trusted way to continue, for example after an expired lease, a failed dispatch or a missing task. This includes service-mode workflow tasks that workers keep failing. |
 | `closed` | The run is closed. |
 
@@ -120,10 +120,6 @@ Runs with workflow-task trouble have `task_problem = true`. Filter run lists on 
 | `operator_metrics.runs.repair_needed`, `operator_metrics.runs.oldest_repair_needed_at`, `operator_metrics.runs.max_repair_needed_age_ms` | The same for `repair_needed`. |
 
 The advisory `replay_blocked_runs` health check (category `correctness`) reports `warning` while any open run is replay-blocked.
-
-Native Server reports `replay_blocked` and the `replay_blocked_runs` check from 3.6.0.
-
-From Workflow 2.27, `operator_metrics.namespace_scope_refusals` counts work the app's namespace allowlist refused in the last 15 minutes, by namespace and path. `job` counts skipped queued jobs. `repair`, `timeout` and `schedule_tick` count repair candidates, expired deadlines and due schedules left in a namespace outside the allowlist for more than two minutes. The advisory `namespace_scope_refusals` health check warns while refusals keep arriving and clears 15 minutes after the last one. The counts live in the default cache store, so use a shared store (Redis, database or Memcached) so that the web process serving health sees the workers' counts.
 
 ### Server workflow-task failures
 
