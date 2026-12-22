@@ -53,6 +53,7 @@ Server を利用するすべてのコマンドは、スタンドアロン Server
 | `dw doctor` | 解決したプロファイル・Server・トークン・TLS 状態、リモート互換性警告、次の対応を説明。 | グローバルオプション、`--json` |
 | `dw debug workflow <workflow-id>` | 停滞した1ワークフローの状態、保留タスク、キュー情報、失敗、互換性メタデータを取得。 | `--run-id`、グローバルオプション、`--json` |
 | `dw server:start-dev` | `dw` に組み込まれたローカル開発用 Server を、同梱の SQLite で実行。PHP、Docker、別途の Server インストールは不要。 | `--port`（既定 `8080`、`0` で空きポートを選択）、`--host`（ループバックのみ、既定 `127.0.0.1`）、`--data-dir`、`--token-file`、`--token`、`--db=sqlite` |
+| `dw scaffold worker`、`dw scaffold client` | [SDK を必要としないスクリプト](#scaffold)を bash または Python で書き出す。 | `--lang=bash\|python`, `--kind=activity\|workflow`, `--type`, `--queue`, `--out`, `--force` |
 | `dw watch workflow <workflow-id>` | 終了状態または設定したポーリング上限までワークフローをポーリング。 | `--run-id`, `--interval`, `--max-polls`、グローバルオプション |
 | `dw upgrade` | 稼働中の単独 `dw` バイナリを新しい（または指定した）リリースへ置換。Composer vendor と Homebrew cellar の書き換えは拒否。 | `--tag`, `--dry-run`, `--force`, `--output=table\|json` |
 
@@ -404,9 +405,63 @@ dw task-queue:resume-activities orders
 
 この 3 つのコマンドには、`capabilities.task_queue_activity_dispatch_pause` を通知する Server（native Server 3.8.0 以降）が必要です。それ以外の Server（公開済みの PHP Server 2.x を含む）では、`dw` は要求を送信する前に終了コード `8` で終了します。`dw task-queue:describe` と `dw task-queue:list` は、Server が報告する場合にアクティビティのディスパッチ状態を表示します。
 
+## SDK を使わない Worker とクライアント {#scaffold}
+
+`dw scaffold` は、cron ジョブ、CI のステップ、最小構成のコンテナなど、SDK が適さない場所で使う小さな Worker またはクライアントを書き出します。`dw` 2.39.0 以降が必要です。
+
+```bash
+# A worker for the activity type greet
+dw scaffold worker --kind=activity --type=greet --queue=demo
+
+# A worker for the workflow type greeting, which runs greet and returns its result
+dw scaffold worker --kind=workflow --type=greeting --queue=demo
+
+# A script that starts greeting, reads its result, and sends signals, updates and messages
+dw scaffold client --type=greeting --queue=demo
+```
+
+両方の Worker を起動してから、ワークフローを実行します。
+
+```bash
+dw server:start-dev            # in its own terminal
+./greet-activity-worker.sh     # in its own terminal
+./greeting-workflow-worker.sh  # in its own terminal
+
+./client.sh start hello-1 '["Ada"]'
+./client.sh result hello-1     # "Hello, Ada!"
+```
+
+| オプション | 意味 |
+| --- | --- |
+| `--lang` | `bash`（既定）または `python`。Python のファイル名には、`greet_activity_worker.py` のようにアンダースコアを使います。 |
+| `--kind` | Worker が実行するもの。`activity` または `workflow`。 |
+| `--type` | アクティビティ型またはワークフロー型。クライアントはこのワークフロー型を開始し、既定は `greeting` です。 |
+| `--queue` | タスクキュー。既定は `default`。 |
+| `--out` | 書き込み先のディレクトリ。既定は現在のディレクトリ。 |
+| `--force` | 自分で変更したファイルも置き換えます。指定しない場合、`dw` はそれらのファイルに手を加えず、終了コード 2 で終了します。 |
+
+各スクリプトは、同じ場所に書き出される `avro_json.sh` または `avro_json.py` を読み込むため、コピーするときは2つを一緒にコピーしてください。1つのワークフローを、両方の言語の Worker で処理できます。
+
+**要件。** Bash のスクリプトには curl と jq 1.7 以降が必要です。Python のスクリプトには Python 3.9 以降が必要で、追加のインストールは不要です。どちらにも Native Server 3.74.0 以降が必要で、それより前の Server を検出した Worker は、その旨を表示して停止します。接続には `DURABLE_WORKFLOW_SERVER_URL`、`DURABLE_WORKFLOW_AUTH_TOKEN`、`DURABLE_WORKFLOW_NAMESPACE` を使い、これらがなければ `dw server:start-dev` に接続します。
+
+**Server の設定。** `dw server:start-dev` では Avro JSON の設定がオンです。それ以外の Server では、[オンにする](/docs/polyglot/avro-json-workers/#switches-and-capabilities)までオフです。アクティビティ Worker には3つのアクティビティ用の設定が、ワークフロー Worker には3つのワークフロー用の設定が必要です。クライアントの `signal`、`update`、`message` には、それぞれ1つの[クライアントの入力](/docs/polyglot/avro-json-workers/#client-input)の設定が必要です。不足している設定があれば、スクリプトがその名前を示します。
+
+**編集する関数。** アクティビティ Worker の `handle()` は、アクティビティの引数を受け取り、結果を返します。bash では引数を JSON 配列として `$1` で受け取り、結果を JSON として出力します。コマンドが失敗するとアクティビティは失敗し、stderr の内容がメッセージになります。Python では Python の値を受け取って返し、例外を送出するとアクティビティは失敗します。ワークフロー Worker の `handle()` は、引数とそれまでの結果を受け取り、次のステップとしてアクティビティ、結果、失敗のいずれかを返します。
+
+**再試行。** アクティビティを何回試行するかを決めるのは、Worker ではなくワークフローです。`retry_policy` がなければアクティビティの試行は1回だけなので、Worker が強制終了されたアクティビティは失敗します。試行回数を増やす方法は、生成されたワークフロー Worker に示されています。`handle()` の実行中、Worker はアクティビティのリースを更新し続けます。Ctrl+C または SIGTERM を受けると、Worker は実行中の処理を終えて結果を報告してから停止します。
+
+**値の型。** 値の型は保たれ、マップのメンバーの順序も保たれます。Python では `int`、`float`、`str`、`bytes` を使います。bash と、両方の言語のクライアントのコマンドラインでは、次のようになります。
+
+- `7` は整数、`7.0` は小数です。jq は計算時に `.0` を落とすため、`14 / 2` は整数の `7` になります。結果を小数のまま保つには、`avro_json.sh` の `double` 関数を使います：`jq "$AVRO_JSON .[0] / 2 | double"`。
+- バイト列は `{"$type": "bytes", "base64": "AP8="}` と書きます。
+
+クライアントの `start` は通常の JSON を送ります。バイト列は送れず、空のオブジェクト `{}` は空の配列としてワークフローに届きます。
+
+**代わりに SDK を使う場合。** 生成されたワークフロー Worker は、決まった順序で実行する一連のアクティビティに適しています。ワークフローのコードをリプレイしないため、シグナル、タイマー、並列ステップ、子ワークフロー、バージョニングを伴う変更には SDK が必要です。名前空間の[外部ペイロードストレージ](/docs/features/external-payload-storage/)のしきい値を超える値にも SDK が必要です。これらのスクリプトはそのような値を読み取れず、見つけるとメッセージを表示して停止します。
+
 ## Worker プロトコルコマンド {#worker-protocol-commands}
 
-これらは診断、スモークテスト、SDK を使わない Worker 実験のための低レベルツールです。通常の PHP と Python Worker は SDK の Worker ループを使うべきです。
+これらは診断、スモークテスト、SDK を使わない Worker 実験のための低レベルツールです。通常の Worker は、SDK の Worker ループか、[`dw scaffold`](#scaffold) が生成するスクリプトを使うべきです。
 
 | コマンド | 用途 | 主なオプション |
 | --- | --- | --- |

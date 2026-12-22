@@ -40,6 +40,29 @@ Server перетворює дані на межі HTTP і зберігає ті
 SDK, з кожною map у тому порядку, в якому її надіслав записувач. Див.
 [Порядок map](#map-order).
 
+## Згенеруйте скрипт за допомогою `dw scaffold` {#dw-scaffold}
+
+Найшвидший шлях до строгого worker — доручити його написання `dw` 2.39.0 або
+новішої версії, на bash або на Python лише зі стандартною бібліотекою:
+
+```bash
+dw scaffold worker --lang=python --kind=activity --type=greet --queue=demo
+dw scaffold worker --lang=bash --kind=workflow --type=greeting --queue=demo
+dw scaffold client --lang=python --type=greeting --queue=demo
+```
+
+Ви редагуєте одну функцію, `handle()`. Решта скрипту дотримується правил цієї
+сторінки: він реєструється як строгий worker, перевіряє підтвердження під час
+кожної реєстрації, поновлює свій lease, поки виконується activity, і щоразу
+чекає довше, коли мусить реєструватися знову. Скриптам потрібен Native Server
+3.74.0 або новіший з увімкненими налаштуваннями, описаними нижче; у
+`dw server:start-dev` їх уже ввімкнено. Скрипт називає кожне вимкнене
+налаштування. Усі параметри описано в розділі
+[Worker і клієнти без SDK](/docs/polyglot/cli-reference/#scaffold).
+
+Читайте далі, щоб написати worker іншою мовою або дізнатися, чому скрипти
+працюють саме так.
+
 ## Перемикачі та capabilities {#switches-and-capabilities}
 
 Кожен перемикач є стартовим налаштуванням Native. Кожен типово вимкнений і
@@ -134,6 +157,9 @@ updates і повідомлення stream. Вони не залежать ві�
   UTF-8, тож на таких Servers worker, чиї map зберігають порядок вставлення, має
   записувати бінарним значення, які він читає назад у процесі, як-от результати
   side effect і local activity.
+- **Звичайний JSON.** Цей порядок діє для оболонок payload. Поле `output` у
+  відповіді `GET /api/workflows/{id}`, записане звичайним JSON, показує ключі
+  map відсортованими.
 - **Повторні спроби.** Повтор має надсилати свої map у порядку першого запиту:
   повідомлення stream і завершення workflow task порівнюють збережені байти.
 
@@ -212,7 +238,9 @@ Server, який нічого не знає про строгий режим і 
 **Жодного бінарного формату.** Кожен payload у кожній відповіді має вигляд
 `{"codec":"avro-json","value":…}`. Worker усе одно має читати `codec` кожного
 payload. Якщо якийсь із них виявиться бінарним, наприклад після downgrade,
-worker не повинен його декодувати: він звільняє доставку activity через
+worker не повинен його декодувати. Перевіряйте `codec`, а не наявність ключа
+`blob`, бо map у ваших власних даних може мати ключ із таким ім'ям. Worker
+звільняє доставку activity через
 `POST /api/worker/activity-tasks/{task_id}/release`, якому payload не
 потрібен, і припиняє poll.
 
@@ -421,10 +449,16 @@ replay.
 
 ## Приклад: Python workers лише зі стандартною бібліотекою {#example-standard-library-python-workers}
 
+Ця коротша версія того, що створює [`dw scaffold`](#dw-scaffold), показує
+запити, які робить строгий worker. У ній немає поновлення lease, повторних
+спроб після втрати з'єднання та коректного завершення роботи, тому для
+справжньої роботи використовуйте згенеровані скрипти.
+
 Ці workers використовують лише стандартну бібліотеку Python, без модуля `avro`
 чи `fastavro`. Activity worker виконує `greet`. Workflow worker виконує
 `greeting`, який планує `greet` із вхідними даними workflow і завершується з
-результатом activity. Жоден із них ніколи не отримує бінарний Avro.
+результатом activity. Жоден із них ніколи не отримує бінарний Avro. Вони
+реєструють прапорці версії 2, тому потребують Native Server 3.57.0 або новішого.
 
 Запустіть Server з усіма ввімкненими перемикачами. Опублікований образ
 зберігає дані в SQLite усередині контейнера:
@@ -441,7 +475,7 @@ docker run --rm -p 8080:8080 \
   %%artifact.serverDockerHubImage%%
 ```
 
-Збережіть спільні допоміжні функції як `avro_json.py`. Вони перетворюють
+Збережіть спільні допоміжні функції як `strict_json.py`. Вони перетворюють
 значення Python на Avro JSON і навпаки та реєструють worker, лише коли Server
 підтверджує строгий режим:
 
@@ -450,7 +484,9 @@ docker run --rm -p 8080:8080 \
 import http.client
 import json
 import os
+import time
 import urllib.parse
+import uuid
 
 SERVER = urllib.parse.urlparse(os.environ.get("DW_SERVER_URL", "http://localhost:8080"))
 TOKEN = os.environ["DW_AUTH_TOKEN"]
@@ -483,13 +519,28 @@ def register(body, phase):
     return answer["registration_token"]
 
 
+def poll(kind, registration, token):
+    """Poll once and return (task, token). A stale registration registers again,
+    which checks the strict confirmation again."""
+    status, answer = call(f"/api/worker/{kind}-tasks/poll", {
+        "worker_id": registration["worker_id"], "task_queue": QUEUE, "timeout_seconds": 30,
+        "poll_request_id": str(uuid.uuid4()), "registration_token": token})
+    assert status == 200, (status, answer)
+    if answer.get("poll_status") == "stale_worker_registration":
+        time.sleep(5)
+        return None, register(registration, kind)
+    return answer.get("task"), token
+
+
 def binary_payloads(node):
     """Paths of binary Avro payloads in an answer. A strict worker gets none."""
     found = []
     if isinstance(node, dict):
-        if node.get("codec") == "avro" or "blob" in node:
+        if node.get("codec") == "avro":
             return ["$"]
         for key, value in node.items():
+            # The Server describes its features under this key, and some of the
+            # descriptions name the codec "avro". They aren't payloads.
             if key != "server_capabilities":
                 found += [f"{key}.{path}" for path in binary_payloads(value)]
     elif isinstance(node, list):
@@ -558,22 +609,19 @@ def _to_datum(value):
 """A strict activity worker: it never receives binary Avro."""
 import uuid
 
-from avro_json import QUEUE, binary_payloads, call, decode, encode, register
+from strict_json import QUEUE, binary_payloads, call, decode, encode, poll, register
 
-WORKER = "json-only-activities"
-token = register({
-    "worker_id": WORKER, "task_queue": QUEUE, "runtime": "python",
+registration = {
+    # One ID per process. Two processes that share one take each other's work.
+    "worker_id": f"json-only-activities-{uuid.uuid4()}", "task_queue": QUEUE, "runtime": "python",
     "supported_workflow_types": [], "supported_activity_types": ["greet"],
-    "capabilities": ["avro_json_strict_v1", "avro_json_activity_arguments_v1", "activity_delivery_release_v1"],
-}, phase="activity")
-print("registered", WORKER, flush=True)
+    "capabilities": ["avro_json_strict_v1", "avro_json_activity_arguments_v2", "activity_delivery_release_v1"],
+}
+token = register(registration, phase="activity")
+print("registered for greet", flush=True)
 
 while True:
-    status, answer = call("/api/worker/activity-tasks/poll", {
-        "worker_id": WORKER, "task_queue": QUEUE, "timeout_seconds": 30,
-        "poll_request_id": str(uuid.uuid4()), "registration_token": token})
-    assert status == 200, (status, answer)
-    task = answer.get("task")
+    task, token = poll("activity", registration, token)
     if not task:
         continue  # an empty answer is an ordinary empty poll
     path = f"/api/worker/activity-tasks/{task['task_id']}"
@@ -597,20 +645,20 @@ while True:
 """A strict workflow worker: it reads and writes Avro JSON only."""
 import uuid
 
-from avro_json import QUEUE, binary_payloads, call, register
+from strict_json import QUEUE, binary_payloads, call, poll, register
 
-WORKER = "json-only-workflows"
-token = register({
-    "worker_id": WORKER, "task_queue": QUEUE, "runtime": "python",
+registration = {
+    "worker_id": f"json-only-workflows-{uuid.uuid4()}", "task_queue": QUEUE, "runtime": "python",
     "supported_workflow_types": ["greeting"], "supported_activity_types": [],
-    "capabilities": ["avro_json_strict_v1", "avro_json_workflow_task_responses_v1"],
-}, phase="workflow")
-print("registered", WORKER, flush=True)
+    "capabilities": ["avro_json_strict_v1", "avro_json_workflow_task_responses_v2"],
+}
+token = register(registration, phase="workflow")
+print("registered for greeting", flush=True)
 
 
-def history(task, answer):
+def history(task):
     """Every history event of the task, following the page token."""
-    events, page_token = list(answer["task"].get("history_events", [])), answer["task"].get("next_history_page_token")
+    events, page_token = list(task.get("history_events", [])), task.get("next_history_page_token")
     while page_token:
         status, page = call(f"/api/worker/workflow-tasks/{task['task_id']}/history", {
             "lease_owner": task["lease_owner"], "workflow_task_attempt": task["workflow_task_attempt"],
@@ -622,15 +670,11 @@ def history(task, answer):
 
 
 while True:
-    status, answer = call("/api/worker/workflow-tasks/poll", {
-        "worker_id": WORKER, "task_queue": QUEUE, "timeout_seconds": 30,
-        "poll_request_id": str(uuid.uuid4()), "registration_token": token})
-    assert status == 200, (status, answer)
-    task = answer.get("task")
+    task, token = poll("workflow", registration, token)
     if not task:
         continue
-    assert not binary_payloads(answer), "a strict worker is never sent binary"
-    completed = [event for event in history(task, answer) if event["event_type"] == "ActivityCompleted"]
+    assert not binary_payloads(task), "a strict worker is never sent binary"
+    completed = [event for event in history(task) if event["event_type"] == "ActivityCompleted"]
     if completed:
         # The activity's result is already an Avro JSON envelope: return it.
         commands = [{"type": "complete_workflow", "result": completed[-1]["payload"]["result"]}]
@@ -677,12 +721,12 @@ curl -sS http://localhost:8080/api/workflows/hello-ada \
 виводять:
 
 ```text
-registered json-only-activities
+registered for greet
 completed greet for Ada
 ```
 
 ```text
-registered json-only-workflows
+registered for greeting
 completed hello-ada with schedule_activity
 completed hello-ada with complete_workflow
 ```

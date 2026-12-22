@@ -53,6 +53,7 @@ keywords:
 | `dw doctor` | 解释解析后的配置档/Server/令牌/TLS 状态、远程兼容性警告及后续步骤。 | 全局选项, `--json` |
 | `dw debug workflow <workflow-id>` | 采集一个工作流卡住运行的诊断：状态、待处理任务、队列信息、失败及兼容性元数据。 | `--run-id`, 全局选项, `--json` |
 | `dw server:start-dev` | 运行内置于 `dw` 的本地开发 Server，使用捆绑的 SQLite。无需 PHP、Docker 或单独安装 Server。 | `--port` （默认 `8080`；`0` 选择空闲端口）, `--host` （仅限回环地址，默认 `127.0.0.1`）, `--data-dir`, `--token-file`, `--token`, `--db=sqlite` |
+| `dw scaffold worker`, `dw scaffold client` | 编写[无需 SDK 的脚本](#scaffold)，使用 bash 或 Python。 | `--lang=bash\|python`, `--kind=activity\|workflow`, `--type`, `--queue`, `--out`, `--force` |
 | `dw watch workflow <workflow-id>` | 轮询工作流，直到终态或达到配置的轮询限制。 | `--run-id`, `--interval`, `--max-polls`, 全局选项 |
 | `dw upgrade` | 用更新或固定发布替换当前独立 `dw` 二进制文件。拒绝重写 Composer vendor 和 Homebrew cellar 安装。 | `--tag`, `--dry-run`, `--force`, `--output=table\|json` |
 
@@ -404,9 +405,63 @@ dw task-queue:resume-activities orders
 
 这三个命令需要声明 `capabilities.task_queue_activity_dispatch_pause` 的 Server（原生 Server 3.8.0 或更高版本）。对于其他任何 Server，包括已发布的 PHP Server 2.x，`dw` 会在发送请求之前以退出码 `8` 退出。当 Server 报告活动派发状态时，`dw task-queue:describe` 和 `dw task-queue:list` 会显示该状态。
 
+## 不使用 SDK 的 Worker 和客户端 {#scaffold}
+
+`dw scaffold` 为不适合使用 SDK 的场合编写小型 Worker 或客户端，例如 cron 任务、CI 步骤或极简容器。它需要 `dw` 2.39.0 或更高版本：
+
+```bash
+# A worker for the activity type greet
+dw scaffold worker --kind=activity --type=greet --queue=demo
+
+# A worker for the workflow type greeting, which runs greet and returns its result
+dw scaffold worker --kind=workflow --type=greeting --queue=demo
+
+# A script that starts greeting, reads its result, and sends signals, updates and messages
+dw scaffold client --type=greeting --queue=demo
+```
+
+启动两个 Worker，然后运行工作流：
+
+```bash
+dw server:start-dev            # in its own terminal
+./greet-activity-worker.sh     # in its own terminal
+./greeting-workflow-worker.sh  # in its own terminal
+
+./client.sh start hello-1 '["Ada"]'
+./client.sh result hello-1     # "Hello, Ada!"
+```
+
+| 选项 | 含义 |
+| --- | --- |
+| `--lang` | `bash`（默认）或 `python`。Python 文件名使用下划线，例如 `greet_activity_worker.py`。 |
+| `--kind` | Worker 运行的内容：`activity` 或 `workflow`。 |
+| `--type` | 活动类型或工作流类型。客户端启动的就是这个工作流类型，默认为 `greeting`。 |
+| `--queue` | 任务队列，默认为 `default`。 |
+| `--out` | 写入文件的目录，默认为当前目录。 |
+| `--force` | 替换你改动过的文件。不带此选项时，`dw` 不会动这些文件，并以退出码 2 退出。 |
+
+每个脚本都会读取与它写在同一目录的 `avro_json.sh` 或 `avro_json.py`，因此请将两者一起复制。两种语言的 Worker 可以共同服务同一个工作流。
+
+**要求**。Bash 脚本需要 curl 和 jq 1.7 或更高版本。Python 脚本需要 Python 3.9 或更高版本，无需安装其他任何内容。两者都需要原生 Server 3.74.0 或更高版本；Worker 发现 Server 版本较早时，会说明这一点并停止。它们使用 `DURABLE_WORKFLOW_SERVER_URL`、`DURABLE_WORKFLOW_AUTH_TOKEN` 和 `DURABLE_WORKFLOW_NAMESPACE` 连接；未设置这些变量时，则连接到 `dw server:start-dev`。
+
+**Server 设置**。`dw server:start-dev` 已打开 Avro JSON 设置。在其他任何 Server 上，这些设置都是关闭的，需要你[将其打开](/docs/polyglot/avro-json-workers/#switches-and-capabilities)。活动 Worker 需要三个活动设置，工作流 Worker 需要三个工作流设置，客户端的 `signal`、`update` 和 `message` 则各需要一个[客户端输入](/docs/polyglot/avro-json-workers/#client-input)设置。缺少设置时，脚本会指出是哪一项。
+
+**你要编辑的函数**。活动 Worker 的 `handle()` 接收活动的参数并返回其结果。在 bash 中，它从 `$1` 以 JSON 数组形式接收参数，并将结果以 JSON 形式打印出来；有命令失败时活动即失败，并以 stderr 作为失败消息。在 Python 中，它接收并返回 Python 值，抛出异常时活动即失败。工作流 Worker 的 `handle()` 接收参数和目前已有的结果，并返回下一步：一个活动、一个结果或一个失败。
+
+**重试**。活动尝试多少次由工作流决定，而不是由 Worker 决定。没有 `retry_policy` 时，活动只有一次尝试，因此 Worker 被强制终止时，它正在运行的活动就会失败。生成的工作流 Worker 展示了如何允许更多次尝试。`handle()` 运行期间，Worker 会为它对该活动的认领续期。按 Ctrl+C 或发送 SIGTERM 时，Worker 会先完成当前活动并报告结果，然后退出。
+
+**值类型**。值保持其类型，映射保持其成员的顺序。Python 使用 `int`、`float`、`str` 和 `bytes`。在 bash 中，以及在两种语言的客户端命令行上：
+
+- `7` 是整数，`7.0` 是小数。jq 在计算时会去掉 `.0`，因此 `14 / 2` 得到整数 `7`。要让结果保持为小数，请使用 `avro_json.sh` 中的 `double` 函数：`jq "$AVRO_JSON .[0] / 2 | double"`。
+- 字节写作 `{"$type": "bytes", "base64": "AP8="}`。
+
+客户端的 `start` 发送普通 JSON。它无法携带字节，而空对象 `{}` 到达工作流时会变成空数组。
+
+**何时改用 SDK**。生成的工作流 Worker 适合一系列固定的活动。它不会重放工作流代码，因此信号、定时器、并行步骤、子工作流和版本化的变更都需要 SDK。大于命名空间[外部负载存储](/docs/features/external-payload-storage/)阈值的值也需要 SDK，因为这些脚本无法读取它们，遇到时会给出消息并停止。
+
 ## Worker 协议命令 {#worker-protocol-commands}
 
-这些命令是用于诊断、冒烟测试和非 SDK Worker 实验的底层协议工具。普通 PHP 和 Python Worker 应使用其 SDK Worker 循环。
+这些命令是用于诊断、冒烟测试和非 SDK Worker 实验的底层协议工具。普通 Worker 应使用其 SDK 的 Worker 循环，或使用 [`dw scaffold`](#scaffold) 生成的脚本。
 
 | 命令 | 用途 | 重要选项 |
 | --- | --- | --- |
