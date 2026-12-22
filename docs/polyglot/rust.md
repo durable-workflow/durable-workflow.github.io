@@ -557,7 +557,7 @@ the input as `(Vec<u64>,)`.
 
 ## Received activity retry budgets {#activity-retry-info}
 
-Rust SDK **4.8.0 or newer** exposes `ActivityContext::retry_info()` in service activity handlers. Check the installed crate in `Cargo.lock`: the separately selected installation pin above can be older. The returned `ActivityRetryInfo` preserves the original `attempt_number()` and received `policy()` JSON, including unknown fields. It is an immutable snapshot of this invocation, independent of mutable compatibility fields on the context.
+`ActivityContext::retry_info()` tells an activity which attempt it is and which retry policy it has. The returned `ActivityRetryInfo` preserves the original `attempt_number()` and received `policy()` JSON, including unknown fields. It is an immutable snapshot of this invocation, independent of mutable compatibility fields on the context.
 
 Use `attempt_limit()` and `is_last_configured_attempt()` to interpret the received budget:
 
@@ -591,7 +591,7 @@ Local activities and direct `testing::WorkflowEnvironment::run_activity` calls h
 
 ## Stable activity identity and downstream idempotency {#activity-identity}
 
-Rust SDK **4.9.0 or newer** exposes the original received identity through `ActivityContext`. Check the installed crate in `Cargo.lock`; the separately selected installation pin above can be older. These accessors return immutable `Option<&str>` values captured from the original claim, including worker-session activities.
+`ActivityContext` has the identity that the Server sent with the activity. These accessors return immutable `Option<&str>` values captured from the original claim, including worker-session activities.
 
 | Accessor | Identity and use |
 | --- | --- |
@@ -629,7 +629,7 @@ See [ActivityContext identity accessors](https://rust.durable-workflow.com/durab
 
 ## Bounded failure reports {#bounded-failure-reports}
 
-These reporting limits require an actually installed **Rust SDK 4.10.1 or newer**. Check the worker’s `Cargo.lock`; a newer client or source checkout does not update an older selected worker. The limits apply to outgoing failure reporting, not incoming history or unrelated business payloads.
+The limits apply to outgoing failure reporting, not incoming history or unrelated business payloads.
 
 | Field or envelope | Maximum |
 | --- | --- |
@@ -1064,7 +1064,7 @@ Activities still need idempotent external effects; determinism does not make a r
 
 `testing::WorkflowEnvironment` runs registered workflows and activities in the current process. Use `from_worker(worker)` to reuse the application's registrations, or register callbacks directly; `worker_mut()` exposes the normal typed registration APIs. Mocks are explicit: real activity callbacks execute their own code, so replace external effects deliberately.
 
-Use `durable-workflow = "=4.5.0"` for the qualified recipe, Tokio with `macros`, `rt-multi-thread` and `time`, and `serde_json = "1"` for the export helper below. Save the released example as `examples/workflow_testing.rs` and run `cargo run --example workflow_testing`:
+The example needs Tokio with `macros`, `rt-multi-thread` and `time`, and `serde_json = "1"` for the export helper below. Save it as `examples/workflow_testing.rs` and run `cargo run --example workflow_testing`:
 
 ```rust
 //! Run with `cargo run --example workflow_testing`; no Server is required.

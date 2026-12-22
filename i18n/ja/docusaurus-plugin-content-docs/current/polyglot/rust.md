@@ -136,8 +136,6 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 
 ## ワークフロー一覧と実行の全履歴 {#workflow-lists-and-history}
 
-この API には Rust SDK **4.6.0 以降**が必要です。上の独立したインストール構成は古い crate を選ぶ場合があるため、`Cargo.lock` を確認してください。オフラインテストの補助 API は4.5.0、ここで扱う一覧/履歴メソッドとイテレーターは4.6.0が必要です。選択済み Server/SDK 構成は変えません。
-
 `Client::list_workflows(WorkflowListOptions)` と `Client::get_workflow_history(workflow_id, run_id, WorkflowHistoryOptions)` はそれぞれ**1ページ**を返します。不透明な `next_page_token` で手動継続するか、遅延イテレーターで全件を読みます。Server の検証、フィルター、namespace の範囲を維持し、新たなクエリフィールドや構文は追加しません。例えば、登録済み keyword 属性で未終了の実行を探します。
 
 ```rust
@@ -230,8 +228,6 @@ async fn provision(client: &Client) -> durable_workflow::Result<()> {
 [名前空間の契約](./namespace-auth-workers.md#namespace-contract)を参照してください。
 
 ## メトリクスと Prometheus エクスポート {#rust-sdk-metrics}
-
-この API は Rust SDK **4.7.0 以降**が必要です。上の独立した構成が旧 crate を選ぶ場合があるため、`Cargo.lock` を確認してください。この最低バージョンは選択済み構成を変えません。
 
 既定の recorder は **no-op** です。`increment(name, count, tags)` と `record(name, seconds, tags)` を実装する `Arc<dyn metrics::MetricsRecorder>` を渡します。クライアント、クローン、新しく作る worker が継承します。`Worker::metrics_recorder` は worker の poll/task 観測を上書きし、要求の観測はクライアントの recorder を使います。コールバックは高速にし、exporter の失敗は内部で処理します。unwinding する recorder の panic は SDK 結果から分離しますが、ブロックする exporter やプロセス abort をこの hook で修復できません。
 
@@ -380,8 +376,6 @@ let worker = Worker::new(client, "orders").interceptor(AuditLog);
 オフラインの `WorkflowEnvironment` は、ラップする Worker に登録されたアクティビティのインターセプターを実行します。ワークフロータスクやクエリタスクはないため、それらのフックはそこでは実行されません。インターセプターの完全な契約については、[Rust SDK README](https://github.com/durable-workflow/sdk-rust/blob/main/README.md#worker-interceptors) を参照してください。
 
 ## Worker タスクの並行実行 {#worker-task-concurrency}
-
-以下の有界実行レーンには Rust SDK **4.3.1 以降**が必要です。`Cargo.lock` のバージョンを確認してください。上の固定インストールは別の検証済み構成に属し、古い SDK を選ぶ場合があります。[公開パッケージの受け入れ検証](https://github.com/durable-workflow/sdk-rust/issues/107#issuecomment-6360719863)では、設定した三つのスロット、解放後に初めて入る四つ目のコールバック、処理済みのアクティビティ失敗を含む七つのワークフロー完了を確認しています。前述の Server プロトコル要件は引き続き適用されます。
 
 `Worker::max_concurrent_workflow_tasks(...)` と `Worker::max_concurrent_activity_tasks(...)` は、それぞれ既定値が **10** です。`run()` と `run_until()` はワークフローとリモートアクティビティで独立した有界レーンを使います。各タスク種別を逐次実行するには **1** を指定します。例えば、アプリケーションのハンドラー登録前に既存のクライアントを設定します。
 
@@ -604,7 +598,7 @@ Server はコールドリプレイのために終了結果を記録します。�
 
 リポジトリの [`hello_world` 例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)は、Rust Worker を登録し、ワークフローを開始してシグナルを送り、アクティビティを実行してハートビートを報告し、完了した結果を待ちます。この例ではアプリケーションのクライアントと Worker が一つのプロセスで動くため、以下の手順ではそのプロセスをセルフホスト Server に接続します。
 
-再現可能なソース演習には、認定済みの組に記録された正確な crate ソースを取得します。以下の値は機械可読の正本から生成されます。次の手順から直接移動できるよう、例のディレクトリは絶対パスです。
+このページでインストールするバージョンの crate のソースを取得します。例のディレクトリは次の手順で使います。
 
 <!-- docs-example id="rust.sdk.repository-source" -->
 ```bash
@@ -822,8 +816,6 @@ SDK が時刻を証明できない場合は `Error::ReplayClockUnavailable` を�
 アクティビティの外部副作用には引き続き冪等性が必要です。決定性だけでは、支払いやファイル書き込みの重複は安全になりません。[冪等性と決定性](../constraints/idempotent-vs-deterministic.md)を参照してください。
 
 ## オフラインテストとリプレイ {#offline-testing-and-replay}
-
-これらの API には Rust SDK **4.5.0 以降**が必要です。`Cargo.lock` を確認してください。上記の別途選択したインストール構成では、API のない古い crate が選ばれる場合があります。
 
 ### アクティビティとワークフローの単体テスト {#rust-activity-workflow-tests}
 

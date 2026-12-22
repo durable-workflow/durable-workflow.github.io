@@ -2071,7 +2071,7 @@ SDK は共有 `durable_workflow.protocol.Value` スキーマ内の名前付き�
 
 ## 共有 Server に対して実行する {#running-against-a-shared-server}
 
-[クイックスタート](/docs/quickstart/)は公開 Docker イメージでローカル Server を起動する方法を示します。チーム環境では通常、Python Worker を既存の Server（ステージング、本番、共有開発インスタンス）へ向けます。
+[クイックスタート](/docs/quickstart/)では、ローカルの Server を起動します。チーム環境では通常、Python Worker を既存の Server（ステージング、本番、共有開発インスタンス）へ向けます。
 
 ```python
 from durable_workflow import Client
