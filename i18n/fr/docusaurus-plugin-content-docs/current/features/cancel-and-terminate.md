@@ -219,7 +219,7 @@ Le code de workflow reçoit la demande sous forme d’erreur à l’appel durabl
 qu’il attend. Interceptez-la, effectuez le nettoyage, puis relancez-la. Chaque
 exemple libère le stock réservé quand l’expédition est annulée.
 
-Le nettoyage ne peut pas utiliser toutes les étapes. Un groupe, un nouveau
+Le nettoyage ne peut pas utiliser toutes les étapes. Un groupe parallèle, un nouveau
 workflow enfant et quelques autres sont refusés, et le reste du nettoyage est
 perdu. Voir
 [Ce que le nettoyage peut utiliser](../polyglot/cancellation.md#cleanup-steps).

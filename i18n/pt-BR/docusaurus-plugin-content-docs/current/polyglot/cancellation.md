@@ -52,7 +52,7 @@ alguns passos:
 | Atividade, atividade local, temporizador, efeito colateral | Funciona |
 | Esperar um workflow filho iniciado antes da solicitação e que não é cancelado com a execução | Funciona |
 | Novo workflow filho | Recusado |
-| Grupo ou seleção, por exemplo uma atividade disputando com um temporizador | Recusado |
+| Grupo paralelo ou seleção, por exemplo uma atividade disputando com um temporizador | Recusado |
 | Espera de uma condição ou de um sinal | Recusado |
 | Novo escopo de cancelamento, mesmo protegido | Recusado |
 | Memo, atributos de busca, marcador de versão | Recusado |
@@ -65,15 +65,15 @@ resultado de limpeza `deadline_expired`.
 Para evitar isso:
 
 - **Execute os passos um após o outro.** Se o seu SDK consegue iniciar uma
-  atividade sem esperar por ela, inicie várias e depois espere cada uma. Elas
+  atividade sem esperar por ela, inicie várias e depois espere por cada uma. Elas
   são executadas ao mesmo tempo sem um grupo.
 - **Defina um timeout para a atividade** em vez de colocá-la em disputa com um
   temporizador.
 - **Cancele um escopo em vez da execução** se a limpeza precisar de mais. Depois
   do cancelamento de um [escopo](#cancellation-scopes), todos esses passos
   funcionam. Faça o trabalho em um escopo e cancele-o a partir de um handler de
-  sinal ou de atualização. A execução então é concluída, a menos que o workflow
-  a faça falhar.
+  sinal ou de atualização. A execução então é fechada como concluída, não como
+  cancelada, a menos que o workflow a faça falhar.
 
 Memo, atributos de busca, marcador de versão e um novo escopo também são
 recusados entre a solicitação e a próxima espera do workflow. Nesse caso, o

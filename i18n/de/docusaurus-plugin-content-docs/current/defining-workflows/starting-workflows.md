@@ -68,10 +68,14 @@ Workflow-ID.
 
 :::note TypeScript-SDK vor 0.4.6
 
-Aktualisieren Sie auf 0.4.7 oder neuer. In früheren Versionen hält ein
+Aktualisieren Sie auf 0.4.7 oder neuer. Bis einschließlich 0.4.5 hält ein
 abgelehnter Start den offenen Lauf an: Seine Workflow-Tasks schlagen von da an
 fehl. Verwenden Sie bis zur Aktualisierung `use-existing`. Damit wird der Start
 nicht abgelehnt, solange der Lauf offen ist.
+
+Nach der Aktualisierung laufen Läufe, die beim Warten angehalten wurden, von
+selbst weiter. Läufe, deren Workflow-Task in diesem Moment lief, brauchen
+zusätzlich `handle.repair()`.
 
 :::
 

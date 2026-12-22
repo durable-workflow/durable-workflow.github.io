@@ -49,7 +49,7 @@ steps:
 | Activity, local activity, timer, side effect | Works |
 | Waiting for a child workflow that was started before the request and isn't cancelled with the run | Works |
 | New child workflow | Refused |
-| Group or selection, for example an activity raced against a timer | Refused |
+| Parallel group or selection, for example an activity raced against a timer | Refused |
 | Condition or signal wait | Refused |
 | New cancellation scope, also a shielded one | Refused |
 | Memo, search attributes, version marker | Refused |
@@ -68,7 +68,7 @@ To avoid that:
 - **Cancel a scope instead of the run** if the cleanup needs more. After a
   cancelled [scope](#cancellation-scopes), all these steps work. Do the work in
   a scope, and cancel the scope from a signal or update handler. The run then
-  completes, unless the workflow fails it.
+  closes as completed, not as cancelled, unless the workflow fails it.
 
 A memo, search attributes, a version marker and a new scope are also refused
 between the request and the workflow's next wait. The workflow then never

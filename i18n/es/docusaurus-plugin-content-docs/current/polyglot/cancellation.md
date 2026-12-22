@@ -52,7 +52,7 @@ usar algunos pasos:
 | Actividad, actividad local, temporizador, efecto secundario | Funciona |
 | Esperar un workflow hijo iniciado antes de la solicitud y que no se cancela con la ejecución | Funciona |
 | Workflow hijo nuevo | Rechazado |
-| Grupo o selección, por ejemplo una actividad en carrera con un temporizador | Rechazado |
+| Grupo paralelo o selección, por ejemplo una actividad en carrera con un temporizador | Rechazado |
 | Espera de una condición o de una señal | Rechazado |
 | Ámbito de cancelación nuevo, aunque esté protegido | Rechazado |
 | Memo, atributos de búsqueda, marcador de versión | Rechazado |
@@ -65,15 +65,15 @@ posterior. Cuando se agota el tiempo de limpieza, cierra la ejecución como
 Para evitarlo:
 
 - **Ejecuta los pasos uno tras otro.** Si tu SDK puede iniciar una actividad sin
-  esperarla, inicia varias y espera después cada una. Se ejecutan a la vez sin
+  esperarla, inicia varias y después espera a que termine cada una. Se ejecutan a la vez sin
   necesidad de un grupo.
 - **Pon un tiempo de espera a la actividad** en lugar de hacerla competir con un
   temporizador.
 - **Cancela un ámbito en lugar de la ejecución** si la limpieza necesita más.
   Tras cancelar un [ámbito](#cancellation-scopes), todos estos pasos funcionan.
   Haz el trabajo en un ámbito y cancélalo desde un manejador de señales o de
-  actualizaciones. La ejecución se completa entonces, salvo que el workflow la
-  haga fallar.
+  actualizaciones. La ejecución se cierra entonces como completada, no como
+  cancelada, salvo que el workflow la haga fallar.
 
 El memo, los atributos de búsqueda, el marcador de versión y un ámbito nuevo
 también se rechazan entre la solicitud y la siguiente espera del workflow. En

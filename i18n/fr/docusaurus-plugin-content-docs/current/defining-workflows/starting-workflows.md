@@ -68,10 +68,14 @@ Utilisez un nouvel identifiant de workflow pour une nouvelle exécution.
 
 :::note SDK TypeScript, versions antérieures à 0.4.6
 
-Passez à la version 0.4.7 ou ultérieure. Dans les versions antérieures, un
+Passez à la version 0.4.7 ou ultérieure. Jusqu’à la version 0.4.5 incluse, un
 démarrage refusé arrête l’exécution ouverte : ses tâches de workflow échouent à
 partir de ce moment. En attendant la mise à niveau, utilisez `use-existing`, qui
 ne refuse pas le démarrage tant que l’exécution est ouverte.
+
+Après la mise à niveau, les exécutions arrêtées pendant une attente reprennent
+d’elles-mêmes. Celles dont une tâche de workflow était en cours à ce moment
+nécessitent en plus `handle.repair()`.
 
 :::
 

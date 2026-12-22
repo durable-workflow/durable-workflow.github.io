@@ -65,9 +65,12 @@ for a new execution.
 
 :::note TypeScript SDK before 0.4.6
 
-Upgrade to 0.4.7 or later. In earlier versions, a refused start stops the open
+Upgrade to 0.4.7 or later. In 0.4.5 and earlier, a refused start stops the open
 run: its workflow tasks fail from then on. Until you upgrade, use
 `use-existing`, which doesn't refuse the start while the run is open.
+
+After the upgrade, runs that stopped while they waited go on by themselves. Runs
+whose workflow task was running at that moment also need `handle.repair()`.
 
 :::
 

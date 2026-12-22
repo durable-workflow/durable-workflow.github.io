@@ -65,10 +65,14 @@ un ID de workflow nuevo para una ejecución nueva.
 
 :::note SDK de TypeScript anterior a la 0.4.6
 
-Actualiza a la versión 0.4.7 o posterior. En las versiones anteriores, un inicio
+Actualiza a la versión 0.4.7 o posterior. Hasta la 0.4.5 inclusive, un inicio
 rechazado detiene la ejecución abierta: sus tareas de workflow fallan a partir
 de ese momento. Hasta que actualices, usa `use-existing`, que no rechaza el
 inicio mientras la ejecución está abierta.
+
+Tras la actualización, las ejecuciones que se detuvieron mientras esperaban
+continúan por sí solas. Las que tenían una tarea de workflow en curso en ese
+momento necesitan además `handle.repair()`.
 
 :::
 

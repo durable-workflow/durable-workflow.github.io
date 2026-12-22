@@ -51,11 +51,11 @@ utiliser que certaines étapes :
 | --- | --- |
 | Activité, activité locale, temporisateur, effet de bord | Fonctionne |
 | Attente d'un workflow enfant démarré avant la demande et qui n'est pas annulé avec l'exécution | Fonctionne |
-| Nouveau workflow enfant | Refusé |
-| Groupe ou sélection, par exemple une activité en concurrence avec un temporisateur | Refusé |
-| Attente d'une condition ou d'un signal | Refusé |
-| Nouvelle portée d'annulation, même protégée | Refusé |
-| Mémo, attributs de recherche, marqueur de version | Refusé |
+| Nouveau workflow enfant | Refusée |
+| Groupe parallèle ou sélection, par exemple une activité en concurrence avec un temporisateur | Refusée |
+| Attente d'une condition ou d'un signal | Refusée |
+| Nouvelle portée d'annulation, même protégée | Refusée |
+| Mémo, attributs de recherche, marqueur de version | Refusée |
 
 **Une étape refusée fait perdre le reste du nettoyage.** Le Server refuse chaque
 tentative de la tâche de workflow, donc aucune étape suivante ne s'exécute. Une
@@ -72,8 +72,8 @@ Pour l'éviter :
 - **Annulez une portée plutôt que l'exécution** si le nettoyage a besoin de
   plus. Après l'annulation d'une [portée](#cancellation-scopes), toutes ces
   étapes fonctionnent. Faites le travail dans une portée et annulez-la depuis un
-  gestionnaire de signal ou de mise à jour. L'exécution se termine alors
-  normalement, sauf si le workflow la fait échouer.
+  gestionnaire de signal ou de mise à jour. L'exécution se ferme alors comme
+  terminée, et non comme annulée, sauf si le workflow la fait échouer.
 
 Un mémo, des attributs de recherche, un marqueur de version et une nouvelle
 portée sont aussi refusés entre la demande et la prochaine attente du workflow.

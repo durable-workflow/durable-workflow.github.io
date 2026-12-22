@@ -119,7 +119,7 @@ again, whatever its retry policy says.
 
 :::note TypeScript SDK before 0.4.2
 
-Upgrade to 0.4.4 or later. In 0.4.0 and earlier, a worker starts an activity
+Upgrade to 0.4.7 or later. In 0.4.0 and earlier, a worker starts an activity
 again if it is still running when the worker sends its heartbeat, every 10
 seconds. In 0.4.1 and earlier, a running activity can also start again after its
 worker had no contact with the Server for more than 30 seconds.

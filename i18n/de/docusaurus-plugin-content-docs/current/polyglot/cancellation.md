@@ -52,7 +52,7 @@ nur einige Schritte verwenden:
 | Aktivität, lokale Aktivität, Timer, Seiteneffekt | Funktioniert |
 | Warten auf einen Kind-Workflow, der vor der Anfrage gestartet wurde und nicht mit dem Lauf abgebrochen wird | Funktioniert |
 | Neuer Kind-Workflow | Abgelehnt |
-| Gruppe oder Auswahl, zum Beispiel eine Aktivität im Wettlauf mit einem Timer | Abgelehnt |
+| Parallele Gruppe oder Auswahl, zum Beispiel eine Aktivität im Wettlauf mit einem Timer | Abgelehnt |
 | Warten auf eine Bedingung oder ein Signal | Abgelehnt |
 | Neuer Abbruchbereich, auch ein geschützter | Abgelehnt |
 | Memo, Suchattribute, Versionsmarkierung | Abgelehnt |
@@ -72,8 +72,9 @@ So vermeiden Sie das:
 - **Brechen Sie einen Bereich statt des Laufs ab,** wenn die Bereinigung mehr
   braucht. Nach einem abgebrochenen [Bereich](#cancellation-scopes)
   funktionieren alle diese Schritte. Erledigen Sie die Arbeit in einem Bereich
-  und brechen Sie ihn aus einem Signal- oder Update-Handler ab. Der Lauf wird
-  dann abgeschlossen, sofern der Workflow ihn nicht fehlschlagen lässt.
+  und brechen Sie ihn aus einem Signal- oder Update-Handler ab. Der Lauf
+  schließt dann als abgeschlossen und nicht als abgebrochen, sofern der Workflow
+  ihn nicht fehlschlagen lässt.
 
 Memo, Suchattribute, Versionsmarkierung und ein neuer Bereich werden auch
 zwischen der Anfrage und dem nächsten Warten des Workflows abgelehnt. Der
