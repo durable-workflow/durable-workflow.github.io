@@ -219,8 +219,17 @@ Worker, якому Server відповідає `unsupported_protocol_version`, �
 | `longs` | `'number'` | `'bigint'` декодує кожен Avro long як `bigint`. |
 | `externalPayloads` | вимкнено | Виносить великі payloads назовні; див. [Payloads](#payloads). |
 | `unhandledRejections` | `'task'` | Що відбувається, коли код workflow або activity залишає по собі відхилений promise. Див. [Необроблені відхилення](#unhandled-rejections). |
+| `activityShutdownGraceMs` | `25000` | Скільки мілісекунд мають запущені activities, щоб завершитися, коли worker зупиняють. Див. абзац під таблицею. |
 | `refusedTokenTimeout` | `300` | Скільки секунд запущений worker пробує далі, коли Server відхиляє його токен. `0` зупиняє його після першої відмови. |
 | `logger` | | Отримує події worker `debug`, `info`, `warn` і `error`, а також записи `ctx.logger` з коду workflow. Типово все, крім `debug`, потрапляє до стандартного потоку помилок. `{}` нічого не виводить. |
+
+Коли worker зупиняють, запущені activities мають 25 секунд, щоб завершитися.
+Потім їхній `ctx.signal` переривається. Activity, яка через це зупиняється,
+завершується помилкою, а її політика повторних спроб визначає, чи виконається вона
+ще раз. Якщо ні, workflow бачить помилку, а saga виконує компенсацію. Час змінює
+`activityShutdownGraceMs`. Тримайте його на кілька секунд меншим за час, після
+якого платформа примусово завершує процес. У Kubernetes це
+`terminationGracePeriodSeconds`, типово 30 секунд.
 
 Worker зберігає теплі runs в обмеженому локальному кеші процесу. Коли він бере
 наступний task run, Server надсилає лише події, записані відтоді. Будь-який

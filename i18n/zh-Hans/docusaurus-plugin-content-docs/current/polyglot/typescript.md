@@ -197,8 +197,14 @@ Worker 选项包括：
 | `longs` | `'number'` | `'bigint'` 会将每个 Avro long 解码为 `bigint`。 |
 | `externalPayloads` | 关闭 | 卸载大型载荷；请参阅[载荷](#payloads)。 |
 | `unhandledRejections` | `'task'` | 工作流或活动代码遗留了被拒绝的 Promise 时的处理方式。请参阅[未处理的拒绝](#unhandled-rejections)。 |
+| `activityShutdownGraceMs` | `25000` | 停止 Worker 后，正在运行的活动还有多少毫秒可以完成。请参阅表格下方的段落。 |
 | `refusedTokenTimeout` | `300` | Server 拒绝令牌时，运行中的 Worker 继续尝试的秒数。`0` 表示首次被拒绝时就停止。 |
 | `logger` | | 接收 Worker 的 `debug`、`info`、`warn` 和 `error` 事件，以及工作流代码的 `ctx.logger` 记录。默认情况下，除 `debug` 外的所有内容都会写入标准错误输出。传入 `{}` 则不输出任何内容。 |
+
+停止 Worker 时，正在运行的活动有 25 秒时间来完成。之后，它们的 `ctx.signal` 会中止。
+因信号中止而停止的活动会失败，由其重试策略决定是否再次运行。如果不再运行，工作流会收到该失败，
+Saga 会执行补偿。可以用 `activityShutdownGraceMs` 更改该时间，并使其比平台强制终止进程的
+时间短几秒。在 Kubernetes 中，强制终止前的时间是 `terminationGracePeriodSeconds`，默认为 30 秒。
 
 Worker 将热运行保存在有界的进程本地缓存中。当它领取某次运行的下一个任务时，
 Server 只发送此后记录的事件。队列上的任何其他 Worker 也可以领取该任务，并重放

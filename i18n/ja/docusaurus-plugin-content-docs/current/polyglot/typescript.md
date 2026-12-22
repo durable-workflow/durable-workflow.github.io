@@ -211,8 +211,16 @@ Server が `unsupported_protocol_version` を返した Worker は、再試行し
 | `longs` | `'number'` | `'bigint'` はすべての Avro long を `bigint` としてデコードします。 |
 | `externalPayloads` | オフ | 大きなペイロードをオフロードします。[ペイロード](#payloads)を参照してください。 |
 | `unhandledRejections` | `'task'` | ワークフローやアクティビティのコードが、拒否された Promise を放置したときの動作。[未処理の拒否](#unhandled-rejections)を参照してください。 |
+| `activityShutdownGraceMs` | `25000` | Worker に停止を指示した後、実行中のアクティビティが完了するまでに使えるミリ秒数。表の下の段落を参照してください。 |
 | `refusedTokenTimeout` | `300` | Server にトークンを拒否された実行中の Worker が試行を続ける秒数。`0` にすると最初の拒否で停止します。 |
 | `logger` | | Worker の `debug`、`info`、`warn`、`error` イベントと、ワークフローコードの `ctx.logger` のレコードを受け取ります。既定では、`debug` 以外がすべて標準エラー出力に出力されます。`{}` を渡すと何も出力しません。 |
+
+Worker を停止すると、実行中のアクティビティには完了までに 25 秒が与えられます。
+その後、`ctx.signal` が中断されます。それを受けて停止したアクティビティは失敗し、
+再度実行されるかどうかはリトライポリシーで決まります。再度実行されない場合、
+ワークフローに失敗が伝わり、Saga は補償を行います。この時間は `activityShutdownGraceMs` で
+変更できます。プラットフォームがプロセスを強制終了するまでの時間より数秒短くしてください。
+Kubernetes では `terminationGracePeriodSeconds` が強制終了までの時間に当たり、既定は 30 秒です。
 
 Worker はウォームな実行を上限付きのプロセスローカルキャッシュに保持します。
 その Worker が実行の次のタスクを取得すると、Server はそれ以降に記録された

@@ -217,8 +217,17 @@ Worker options include:
 | `longs` | `'number'` | `'bigint'` decodes every Avro long as a `bigint`. |
 | `externalPayloads` | off | Offloads large payloads; see [Payloads](#payloads). |
 | `unhandledRejections` | `'task'` | What happens when workflow or activity code leaves a rejected promise behind. See [Unhandled rejections](#unhandled-rejections). |
+| `activityShutdownGraceMs` | `25000` | How many milliseconds running activities have to finish after the worker is told to stop. See the paragraph below the table. |
 | `refusedTokenTimeout` | `300` | How many seconds a running worker keeps trying when the Server refuses its token. `0` stops at the first refusal. |
 | `logger` | | Receives the worker's `debug`, `info`, `warn` and `error` events, and workflow code's `ctx.logger` records. By default, everything but `debug` goes to standard error. `{}` prints nothing. |
+
+When the worker is told to stop, running activities have 25 seconds to finish.
+Then their `ctx.signal` aborts. An activity that stops for it fails, and its retry
+policy decides whether it runs again. If it doesn't, the workflow sees the
+failure, and a saga compensates. Change the time with `activityShutdownGraceMs`,
+and keep it a few seconds below the time after which your platform kills the
+process. In Kubernetes that is `terminationGracePeriodSeconds`, 30 seconds by
+default.
 
 The worker keeps warm runs in a bounded process-local cache. When it takes a
 run's next task, the Server sends only the events recorded since. Any other

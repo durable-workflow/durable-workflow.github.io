@@ -227,8 +227,17 @@ Zu den Worker-Optionen gehören:
 | `longs` | `'number'` | `'bigint'` dekodiert jeden Avro-Long als `bigint`. |
 | `externalPayloads` | aus | Lagert große Payloads aus; siehe [Payloads](#payloads). |
 | `unhandledRejections` | `'task'` | Was geschieht, wenn Workflow- oder Aktivitätscode ein abgelehntes Promise zurücklässt. Siehe [Unbehandelte Ablehnungen](#unhandled-rejections). |
+| `activityShutdownGraceMs` | `25000` | Wie viele Millisekunden laufende Aktivitäten noch haben, um fertig zu werden, wenn der Worker gestoppt wird. Siehe den Absatz unter der Tabelle. |
 | `refusedTokenTimeout` | `300` | Wie viele Sekunden ein laufender Worker es weiter versucht, wenn der Server sein Token ablehnt. `0` stoppt bei der ersten Ablehnung. |
 | `logger` | | Empfängt die Ereignisse `debug`, `info`, `warn` und `error` des Workers sowie die `ctx.logger`-Einträge des Workflow-Codes. Standardmäßig geht alles außer `debug` an die Standardfehlerausgabe. `{}` gibt nichts aus. |
+
+Wenn der Worker gestoppt wird, haben laufende Aktivitäten 25 Sekunden Zeit, um
+fertig zu werden. Danach wird ihr `ctx.signal` abgebrochen. Eine Aktivität, die
+deshalb aufhört, schlägt fehl, und ihre Wiederholungsrichtlinie entscheidet, ob
+sie noch einmal läuft. Wenn nicht, sieht der Workflow den Fehler, und eine Saga
+kompensiert. Ändern Sie die Zeit mit `activityShutdownGraceMs`, und halten Sie sie
+ein paar Sekunden unter der Zeit, nach der Ihre Plattform den Prozess beendet. In
+Kubernetes ist das `terminationGracePeriodSeconds`, standardmäßig 30 Sekunden.
 
 Der Worker hält warme Runs in einem begrenzten prozesslokalen Cache. Übernimmt
 er den nächsten Task eines Runs, sendet der Server nur die seitdem

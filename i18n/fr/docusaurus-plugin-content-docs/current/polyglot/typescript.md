@@ -228,8 +228,17 @@ Les options du worker comprennent :
 | `longs` | `'number'` | `'bigint'` décode chaque long Avro en `bigint`. |
 | `externalPayloads` | désactivé | Externalise les payloads volumineux ; voir [Payloads](#payloads). |
 | `unhandledRejections` | `'task'` | Ce qui se passe quand le code d’un workflow ou d’une activité laisse derrière lui une promesse rejetée. Voir [Rejets non gérés](#unhandled-rejections). |
+| `activityShutdownGraceMs` | `25000` | Combien de millisecondes les activités en cours ont pour se terminer quand on arrête le worker. Voir le paragraphe sous le tableau. |
 | `refusedTokenTimeout` | `300` | Pendant combien de secondes un worker en marche continue d’essayer quand le Server refuse son jeton. `0` l’arrête au premier refus. |
 | `logger` | | Reçoit les événements `debug`, `info`, `warn` et `error` du worker, ainsi que les enregistrements `ctx.logger` du code de workflow. Par défaut, tout sauf `debug` va sur la sortie d’erreur standard. `{}` n’affiche rien. |
+
+Quand on arrête le worker, les activités en cours ont 25 secondes pour se
+terminer. Ensuite, leur `ctx.signal` est interrompu. Une activité qui s’arrête pour
+cette raison échoue, et sa politique de nouvelles tentatives décide si elle
+s’exécute de nouveau. Sinon, le workflow voit l’échec et une saga compense.
+Modifiez cette durée avec `activityShutdownGraceMs`, et gardez-la quelques secondes
+en dessous du délai après lequel votre plateforme tue le processus. Dans
+Kubernetes, c’est `terminationGracePeriodSeconds`, 30 secondes par défaut.
 
 Le worker conserve les exécutions chaudes dans un cache local au processus et
 borné. Quand il prend la tâche suivante d’une exécution, le Server n’envoie que
