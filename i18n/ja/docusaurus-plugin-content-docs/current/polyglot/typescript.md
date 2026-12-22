@@ -441,10 +441,16 @@ DW_OPERATOR_TOKEN=dev-token node client.ts
 `memo`、`searchAttributes` も受け取ります。既定の `duplicatePolicy: 'fail'` では、
 同じワークフロー ID で再度開始すると、実行がすでに閉じていても、`reason` が
 `instance_already_started` の `ServerError` で拒否されます。`'use-existing'` は、
-実行がまだ開いていればその実行を返します。`handle.result()` は実行を 250 ms ごとにポーリングし、continue-as-new を
+実行がまだ開いていればその実行を返します。`handle.result()` は実行の終了を待ち、continue-as-new を
 たどって現在の実行まで進み、実行が完了しなかった場合は `WorkflowFailedError`
 または `WorkflowClosedError` をスローします。`client.handle(workflowId, runId?)`
 は、別のプロセスが開始した実行のハンドルを返します。
+
+`handle.result({ timeoutMs: 30_000 })` は 30 秒で待機をやめ、`ResultTimeoutError` を
+スローします。実行はそのまま続きます。タスクキューのどの Worker もそのワークフローや
+次のアクティビティを実行しない場合（多くは名前の入力ミスが原因です）、クライアントは
+5 秒後に警告を出力し、30 秒後にもう一度出力します。`Client` の `logger` オプションで
+出力先を変更できます。
 
 ハンドルは実行のキャンセルと終了も行い、`handle.history()` で履歴を読み、その
 [メッセージストリーム](#message-streams)に追加し、実行を [redrive・修復](#redrive-and-repair)します。
@@ -1231,6 +1237,19 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 await のように、プロトコルで表現できない形はワークフロータスクを型付きの拒否で
 失敗させます。実行は開いたままです。修正したコードをデプロイしてから、
 [実行を修復](../features/versioning.md#blocked-run)してください。
+
+## うまく動かない場合 {#troubleshooting}
+
+| 表示や症状 | 対処 |
+| --- | --- |
+| `Cannot use import statement outside a module` | `npm pkg set type=module` を実行します。 |
+| `HTTP 401 (unauthorized)` | Server の起動時に指定したトークンを設定します。 |
+| `no answer from http://...` | そのアドレス（`endpoint`）で Server が動作していません。 |
+| `HTTP 409 (instance_already_started)` | ワークフローごとに新しい `workflowId` を指定して開始します。 |
+| `workflow "..." waits: no worker ...` | メッセージ内の名前が一致していません。`taskQueue`、またはワークフローかアクティビティの名前を確認します。 |
+| クライアントが待機したままで、Worker が `workflow task failed` を出力する | メッセージが示す問題を修正し、Worker を再起動します。実行は自動的に続行します。 |
+| `NondeterminismError` を伴う `workflow task failed` | 開いている実行があるワークフローのコードを変更しています。[`ctx.patched()`](../features/versioning.md) を使ってそれらの実行のために古いステップを残し、Worker を再起動して、[実行を修復](../features/versioning.md#blocked-run)します。 |
+| Worker が `activity attempt failed` を出力する | メッセージ内の `next` は、次の試行があるかどうかを示します。試行回数はアクティビティの `retryPolicy` で決まります。 |
 
 ## リプレイテスト {#replay}
 

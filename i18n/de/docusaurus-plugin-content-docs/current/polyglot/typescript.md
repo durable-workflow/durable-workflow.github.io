@@ -473,10 +473,16 @@ DW_OPERATOR_TOKEN=dev-token node client.ts
 dem Standard, wird ein zweiter Start mit derselben Workflow-ID mit einem
 `ServerError` abgelehnt, dessen `reason` `instance_already_started` ist, auch wenn
 der Run schon geschlossen ist. `'use-existing'` gibt den Run zurück, wenn er noch
-offen ist. `handle.result()` fragt den Run alle 250 ms ab, folgt Continue-as-new bis zum
+offen ist. `handle.result()` wartet auf das Ende des Runs, folgt Continue-as-new bis zum
 aktuellen Run und wirft `WorkflowFailedError` oder `WorkflowClosedError`, wenn
 der Run nicht abgeschlossen wurde. `client.handle(workflowId, runId?)` gibt ein
 Handle für einen Run zurück, den ein anderer Prozess gestartet hat.
+
+`handle.result({ timeoutMs: 30_000 })` wartet höchstens 30 Sekunden und wirft dann
+einen `ResultTimeoutError`. Der Run läuft weiter. Wenn kein Worker der Task Queue den
+Workflow oder die nächste Aktivität ausführt, oft wegen eines Tippfehlers im Namen,
+gibt der Client nach 5 Sekunden eine Warnung aus und nach 30 Sekunden noch einmal.
+Mit der Option `logger` von `Client` leiten Sie sie um.
 
 Ein Handle bricht den Run außerdem ab, terminiert ihn, liest seine Historie
 mit `handle.history()`, hängt Nachrichten an seine
@@ -1320,6 +1326,19 @@ Protokoll nicht ausdrücken kann, etwa ein ungruppiertes nebenläufiges Warten,
 lässt stattdessen den Workflow-Task mit einer typisierten Ablehnung scheitern.
 Der Run bleibt offen. Stellen Sie korrigierten Code bereit und
 [reparieren Sie dann den Run](../features/versioning.md#blocked-run).
+
+## Wenn etwas nicht funktioniert {#troubleshooting}
+
+| Was Sie sehen | Was Sie tun |
+| --- | --- |
+| `Cannot use import statement outside a module` | Führen Sie `npm pkg set type=module` aus. |
+| `HTTP 401 (unauthorized)` | Geben Sie das Token an, mit dem der Server gestartet wurde. |
+| `no answer from http://...` | Unter dieser Adresse, dem `endpoint`, läuft der Server nicht. |
+| `HTTP 409 (instance_already_started)` | Starten Sie jeden Workflow mit einer neuen `workflowId`. |
+| `workflow "..." waits: no worker ...` | Die Namen in der Meldung stimmen nicht überein: die `taskQueue` oder der Name des Workflows oder der Aktivität. |
+| Der Client wartet, und der Worker gibt `workflow task failed` aus | Beheben Sie, was die Meldung nennt, und starten Sie den Worker neu. Der Run läuft von selbst weiter. |
+| `workflow task failed` mit `NondeterminismError` | Sie haben den Code eines Workflows geändert, der offene Runs hat. Behalten Sie die alten Schritte für diese Runs mit [`ctx.patched()`](../features/versioning.md) bei, starten Sie den Worker neu und [reparieren Sie den Run](../features/versioning.md#blocked-run). |
+| Der Worker gibt `activity attempt failed` aus | `next` in der Meldung sagt, ob ein weiterer Versuch folgt. Die `retryPolicy` der Aktivität legt fest, wie viele Versuche sie hat. |
 
 ## Replay-Tests {#replay}
 
