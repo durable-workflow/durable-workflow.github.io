@@ -582,8 +582,8 @@ Corrija o código ou volte ao antigo, reinicie o worker e execute
 
 A execução não continua sozinha. Se ela espera com um limite de tempo, faça o
 reparo antes que ele termine, porque depois disso um sinal que chegou nesse
-meio-tempo já não conta. O Server 3.74.0 recusa o reparo de uma execução que
-espera com um limite de tempo. Nesse caso, envie o sinal outra vez.
+meio-tempo já não conta. O Server 3.74.0 não consegue reparar uma execução
+assim. Nessa versão, envie o sinal outra vez antes que o limite termine.
 [Versionamento](./features/versioning.md) traz as regras para mudanças maiores.
 
 ## Quando algo não avança {#when-something-does-not-move}

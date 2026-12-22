@@ -24,9 +24,17 @@ Server はプロセス起動時に一度だけ環境変数を読み込み、設�
 
 Server 3.68.0 以降は、`durable-workflow.invocable-carriers.config` ファイルのパスである `DW_INVOCABLE_CARRIERS_PATH` を読み込みます。このファイルには、呼び出し可能なキャリア（`invocable_http`）にバインドされたサービス呼び出しが到達してよいエンドポイントだけを列挙します。Server は起動時に一度だけこのファイルを読み込み、ファイルが無効な場合は、該当するキャリアと規則を示すメッセージを出して起動を拒否します。[サービス呼び出しの呼び出し可能なキャリア](./invocable-carrier.md#service-call-invocable-carriers)と、Server リファレンスの [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) を参照してください。
 
-ネイティブ 3.9.1 は、運用者が公開するローカルの観測に基づく、オプトイン方式のストレージ受付制御をサポートします。`DW_STORAGE_ADMISSION_FILE` にそのファイルの絶対パスを、`DW_STORAGE_ADMISSION_SOURCE` に想定するソース識別子を設定します。`DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` の既定値は 15 です（許容範囲は 1〜300）。パスとソースの両方が未設定の場合、この機能は無効です。観測が存在しない、無効、または古い場合、新しい処理は `503 storage_admission_unavailable` で拒否されます。観測が `draining` または `fenced` の場合は `503 storage_pressure` で拒否されます。readiness も 503 を返しますが、データベースのヘルスは 200 のままの場合があります。[公開済みの 3.9.1 ファイル読み取り側の検証](https://github.com/durable-workflow/server/issues/951#issuecomment-6853859351)は、これらのケースと、ファイルのアトミックな置き換え後の回復を確認しています。物理的なクォータ測定は検証対象外です。これは受付制御であり、書き込みフェンスやバイト予約ではありません。
+Server は、ストレージの空きが残り少なくなると、新しい処理の受け付けを止めることができます。ストレージの測定は利用者側の別のプログラムが行い、結果をローカルファイルに書き込みます。`DW_STORAGE_ADMISSION_FILE` にそのファイルの絶対パスを、`DW_STORAGE_ADMISSION_SOURCE` にファイルに書かれているべきソース名を設定します。両方とも設定しなければ、このチェックは無効です。片方だけを設定した場合、Server はファイルが無効な場合と同じ動作をします。`DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` は、ファイルがどれだけ古くてもよいかを秒数で指定します。既定値は 15 で、1〜300 を指定できます。
 
-ネイティブ 3.9.2 では、すでに開いた観測ファイルのディスクリプターが root または Server の実効 UID の所有であることも必須です。所有者が異なる場合は `storage_admission_unavailable` として安全側に失敗します。所有者・種類・モード・内容のチェックは同じディスクリプターを使います。運用者は引き続き、信頼できる親ディレクトリと、意図した読み取り専用のコンテナマッピングを用意する必要があります。ランタイムは親ディレクトリの所有権を強制しません。[公開済みの 3.9.2 の修正](https://github.com/durable-workflow/server/releases/tag/3.9.2#storage-admission-observation-ownership)は、物理的なコレクターの受け入れを確立するものではなく、ドレイン中の完了アップロードの許容も追加しません。
+ファイルには、次のいずれかの状態が書かれます。
+
+- `normal`：Server は通常どおり動作します。
+- `draining`：Server は新しいワークフロー、シグナル、更新、クエリ、ポーリングを `503 storage_pressure` で拒否します。Worker がすでに受け取っているタスクは、引き続きハートビートを送り、完了できます。
+- `fenced`：Server はすべての変更を `503 storage_pressure` で拒否します。実行中のタスクの結果も受け付けません。読み取りは引き続き可能です。
+
+ファイルがない、無効、または古い場合は `fenced` と同じ扱いになり、理由は `storage_admission_unavailable` です。`normal` 以外の状態では、データベースが正常でも、準備状態のチェックは 503 を返します。Server が容量を予約することはありません。ファイルの形式は [Server リポジトリ](https://github.com/durable-workflow/server/blob/main/docs/storage-admission.md)で説明しています。
+
+ファイルの所有者は、root か、Server を実行しているユーザーでなければなりません。所有者が異なる場合、Server は `storage_admission_unavailable` を返します。Server は親ディレクトリの所有者を確認しないため、信頼できる場所からマウントしてください。
 
 Server の各プロセスは最大 4 本のデータベース接続を開きます。クエリタスクには、名前空間ごとに保留中またはリース中 16 件という固定の上限があります。それを超える新規クエリは、HTTP `429` と `query_task_queue_full` で拒否されます。タスクの並行数を制限するには、各 SDK Worker のスロット数と Worker 数を調整してください。[タスクキューの受け入れ制御](/docs/polyglot/task-queue-admission)を参照してください。
 

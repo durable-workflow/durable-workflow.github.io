@@ -24,7 +24,7 @@ Durable Workflow tiene dos planos de observabilidad:
 
 | Plano | Fuente de referencia | Preguntas habituales |
 | --- | --- | --- |
-| Estado duradero | Base de datos y API del entorno propietario, proyecciones de Waterline y exportación del historial | ¿Arrancó el workflow? ¿Qué ejecución es la actual? ¿Qué señal, actualización, temporizador, actividad, reintento o fallo se confirmó? ¿Qué acción de operador es segura ahora? |
+| Estado duradero | La API del Server, Waterline y la exportación del historial | ¿Arrancó el workflow? ¿Qué ejecución es la actual? ¿Qué señal, actualización, temporizador, actividad, reintento o fallo se confirmó? ¿Qué acción de operador es segura ahora? |
 | Telemetría del worker/entorno | Registros del worker de colas, registradores de métricas del SDK, endpoints Prometheus/OpenMetrics y trazas de la aplicación | ¿Sondean los workers? ¿Cuánto duran las tareas? ¿Hay un exportador configurado? ¿Salieron las métricas personalizadas del proceso del worker? |
 
 Waterline no sustituye las métricas de workers. Si una métrica personalizada se
@@ -56,7 +56,7 @@ Rust SDK **4.7.0 o posterior** ofrece recorders de métricas intercambiables y e
 
 Conecte las solicitudes de la aplicación, las tareas de workflow y los intentos de actividad entre procesos con las trazas opcionales de OpenTelemetry. Elija la configuración del runtime que gestiona sus ejecuciones.
 
-### Trazas en modo servicio {#service-mode-tracing}
+### Configurar las trazas {#set-up-tracing}
 
 Configure el proveedor, muestreo, propagadores y exportación acotada antes de activar la telemetría del SDK. Consulte los [guía de trazas de Go](./polyglot/go.md#tracing), la [guía PHP](https://php.durable-workflow.com/operate/tracing/), la [guía Python](https://python.durable-workflow.com/telemetry/) o la [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) en inglés.
 
@@ -98,7 +98,7 @@ Cada ejecución abierta tiene un `liveness_state` que indica qué espera y una f
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Espera una señal, un cambio de condición o un workflow hijo. |
 | `activity_running_without_task` | Una actividad se está ejecutando sin tarea abierta. La reparación espera para no ejecutar el trabajo dos veces. |
 | `workflow_replay_blocked` | La tarea del workflow no puede reproducir el historial registrado, por ejemplo tras un cambio de código incompatible. [Corrige el código y repara la ejecución](./features/versioning.md#blocked-run). |
-| `repair_needed` | La ejecución no tiene una forma fiable de continuar, por ejemplo tras un lease vencido, un despacho fallido o una tarea ausente. Incluye las tareas de workflow en modo servicio que los workers siguen fallando. |
+| `repair_needed` | La ejecución no tiene una forma fiable de continuar, por ejemplo tras un lease vencido, un despacho fallido o una tarea ausente. Incluye las tareas de workflow que los workers siguen fallando. |
 | `closed` | La ejecución está cerrada. |
 
 ### Filtro de problemas de tareas {#task-problem-filter}
@@ -224,9 +224,8 @@ El color es `blue`, `green`, `orange`, `purple`, `red`, `yellow` o `neutral`.
 ## Acciones del plano de control desde Waterline {#control-plane-actions-from-waterline}
 
 Los operadores pueden cancelar, terminar, reparar y archivar workflows desde
-el detalle. Cada acción corresponde a un `POST` sobre el mismo identificador de
-ejecución y devuelve `200` con el estado resultante, o `409` si no es válida para
-el estado actual.
+el detalle. Si una acción no es válida para el estado actual de la ejecución,
+el Server la rechaza con `409`.
 
 Waterline incorporado en Server envía cada comando a Server con la sesión
 iniciada. El rol de la sesión determina qué comandos ofrece, y Server comprueba

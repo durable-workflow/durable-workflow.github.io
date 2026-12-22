@@ -223,8 +223,8 @@ l’endroit concerné dans le code.
 1. Déployez un code capable de rejouer l’exécution : l’ancien code, ou le
    nouveau avec un appel à `patched()`.
 2. Lancez `dw workflow:repair <workflow-id>` pour chaque exécution bloquée.
-   Server 3.74.0 le refuse si l’attente de l’exécution a une échéance. Dans ce
-   cas, envoyez plutôt son signal une deuxième fois.
+   Server 3.74.0 ne peut pas le faire si l’attente de l’exécution a une échéance.
+   Dans ce cas, envoyez son signal une deuxième fois.
 
 Faites-le avant que l’échéance d’une attente soit dépassée. Passé ce délai, le
 workflow prend la branche d’expiration, même si le signal est arrivé à temps

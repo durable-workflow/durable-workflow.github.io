@@ -25,7 +25,7 @@ Python SDK は、セルフホストの Durable Workflow Server 向けの、非�
 
 SDK には Python 3.10 以降が必要です。
 
-インストールするのは<PythonPackageReleaseLink authority="qualified">安定版 Python SDK リリース</PythonPackageReleaseLink>です。正確な要件は Server クイックスタートと同じ組から生成され、ロックまたは制約ファイルに保持すると再現可能になります。
+次のコマンドは、<PythonPackageReleaseLink authority="qualified">このドキュメントの検証に使っているバージョン</PythonPackageReleaseLink>をインストールします。
 
 <!-- docs-example id="python.sdk.install" -->
 ```bash
@@ -55,7 +55,7 @@ scripts/dev python-django
 
 SDK は PHP パッケージと同じ永続モデルを対象にします。インスタンス ID、実行 ID、履歴イベント、タスクキュー、型キーは言語間で共有されます。Python Worker は PHP で記述したワークフローのアクティビティを処理でき、その逆も可能です。
 
-PHP SDK、Python SDK、Rust SDK、`dw` の機能比較は[クライアントと Worker の機能](/docs/polyglot/cli-python-parity/)を参照してください。
+各 SDK と CLI でできることは、[機能索引](/docs/capabilities/)を参照してください。
 
 コンストラクターシグネチャ、戻り値の型、例外クラス、メトリクス名は、生成された [Python SDK API リファレンス](https://python.durable-workflow.com/)を参照してください。
 
@@ -224,7 +224,7 @@ driver = external_storage_driver_from_policy(
 | `await client.health()` | `dict[str, Any]` | 生存確認用のヘルスエンドポイントを呼ぶ。 |
 | `await client.get_cluster_info()` | `dict[str, Any]` | Server バージョン、プロトコル、機能、互換性メタデータを読む。 |
 | `await client.list_task_queues()` | `TaskQueueList` | 名前空間で可視のタスクキューを一覧する。 |
-| `await client.describe_task_queue(name)` | `TaskQueueDescription` | Worker 容量、現在のリース、クエリ受け入れ、ディスパッチ上限の事実を返す。 |
+| `await client.describe_task_queue(name)` | `TaskQueueDescription` | Worker のスロット、現在のリース、保留中のクエリを返す。 |
 | `await client.list_task_queue_build_ids(task_queue)` | `TaskQueueBuildIdRollout` | キューの build-id 別コホート状態を取得する。`build_id` が `None` のバージョンなしコホートも含む。 |
 | `await client.drain_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | コホートをドレイン中として新しいタスクのクレームを止める。バージョンなし Worker には `build_id=None` を渡す。冪等。 |
 | `await client.resume_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | 以前のドレインを戻して再びクレーム可能にする。バージョンなし Worker には `build_id=None` を渡す。冪等。 |
@@ -255,8 +255,6 @@ driver = external_storage_driver_from_policy(
 | `await client.get_result(handle, poll_interval=0.5, timeout=30.0)` | デコード済みワークフロー出力 | `WorkflowFailed`、`WorkflowCancelled`、`WorkflowTerminated`、`TimeoutError` |
 
 `signal_workflow` は `request_id` を含む受け付けレシートを返します。`query_workflow` と `WorkflowHandle.query` はクエリレシートを返すため、ハンドラーが正常に `None` を返す場合も、デコード済みの値は `receipt["result"]` から取得してください。[Python クライアントガイド](https://python.durable-workflow.com/reference/client/#read-a-query-result)を参照してください。
-
-Python SDK 2.17.2 は、バイトを含む正当な Avro Query 結果を修正します。`result_envelope` が引き続き正規の結果で、エンコードできない任意のプレーン JSON 表現だけを省略します。[公開済み 2.17.2 / native Server 3.9.1 のインストール後検証](https://github.com/durable-workflow/sdk-python/pull/318#issuecomment-6857958320)（linux/amd64、SQLite）では、入れ子のバイトと `None` の Query レシート、コールド Worker 置換、保留から完了 null への Update 読み取りを確認しています。Query の戻り値の形は上記のままです。このパッチは timeout-cleanup や並列ポリシーの capability を広告しません。以前の 2.17.1 の完了サイズに関する証拠は、正確なバージョンと実験の範囲を保持します。
 
 `update_workflow` の既定は `wait_for="accepted"` です。レシートは `update_status="accepted"` と `result=None` を含む場合があります。`wait_for="completed"` では、`wait_timeout_seconds` が待機時間を制限します。期限が切れると、レシートは受け付け済みのまま `wait_timed_out=True` を設定します。`None` を含む完了した結果は、`update_status="completed"` でのみ識別できます。`update_id` を保持し、[後から結果を読み取ってください](https://python.durable-workflow.com/reference/client/#read-an-update-outcome)。
 
@@ -1097,11 +1095,7 @@ Server のアクティビティ ID を作りません。
 を参照してください。異なる外部操作には安定した操作サフィックスを付け、外部
 サービスがキーを尊重することを確認します。実行 ID は公開メタデータであり、有効な
 claim の証明でも外部への副作用の認可でもありません。認証情報、現在の試行の
-fencing、結果の照合を維持してください。[公開パッケージによる通常の再試行のレシート](https://github.com/durable-workflow/.github/issues/211#issuecomment-6869562527)
-は Python SDK 2.17.2 とネイティブ Server 3.9.2 を結び付けています。この証拠は、
-試行 1 と 2 の間で論理アクティビティ実行 ID、ワークフロー ID、ワークフロー実行 ID
-が同じで、タスク ID と試行 ID
-が異なることを示します。ローカル動作とセッション動作の範囲は別途定義されたままです。
+fencing、結果の照合を維持してください。
 共通の冪等性契約は[実行保証](../constraints/execution-guarantees.md#service-activity-identity)
 を参照してください。
 
@@ -1586,8 +1580,9 @@ SDK は次を記録します。
 | `durable_workflow_worker_poll_duration_seconds` | ヒストグラム | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_tasks` | カウンター | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_task_duration_seconds` | ヒストグラム | `task_kind`, `task_queue`, `outcome` |
+| `durable_workflow_worker_task_schedule_to_start_seconds` | ヒストグラム | `task_kind`, `task_queue` |
 
-別のヒストグラム `durable_workflow_worker_task_schedule_to_start_seconds` は、選択中の安定版パッケージには含まれません。[SDK ソースフック](https://github.com/durable-workflow/sdk-python/pull/264)はマージ済みですが未公開で、Server の公開とインストール済み・エクスポート済みの検証は [#188](https://github.com/durable-workflow/sdk-python/issues/188) で未完了です。上記 6 指標からこの値は得られません。当面は、[監視](/docs/monitoring)で確認できるキューの経過時間を使ってください。
+最後の指標は、Worker が受け取るまでにタスクが待った時間です。この値が増えてきたら、Worker を増やす必要があります。
 
 ## スケジュール {#schedules-1}
 
@@ -2020,7 +2015,7 @@ for command in outcome.commands:
 
 ### Avro 対応は組み込み済み {#avro-support-is-built-in}
 
-固定された 2.0 SDK 成果物はランタイム依存として `fastavro` を取得するため、すべての送信サーフェス（`start_workflow`、`signal_workflow`、`query_workflow`、`update_workflow`、アクティビティ結果のエンコード、スケジュールアクション）が最適化された本番経路で Avro タグ付きペイロードを出力します。任意のコーデック extra のインストールは不要です。
+SDK は `fastavro` も一緒にインストールするため、すべての送信サーフェス（`start_workflow`、`signal_workflow`、`query_workflow`、`update_workflow`、アクティビティ結果のエンコード、スケジュールアクション）が最適化された本番経路で Avro タグ付きペイロードを出力します。任意のコーデック extra のインストールは不要です。
 
 ### デコードの上限 {#avro-decode-limits}
 
@@ -2063,7 +2058,8 @@ SDK は共有 `durable_workflow.protocol.Value` スキーマ内の名前付き�
 | --- | --- |
 | アクティビティ引数 | `@activity.defn(..., typed=True)` がパラメーターの型注釈に従って位置引数をデコードします。 |
 | アクティビティ結果 | `ctx.schedule_activity(..., result_type=T)` がワークフローの yield で完了結果をデコードします。並列グループと `ctx.select(...)` も対象です。 |
-| ワークフロー、子、クライアント、シグナル、クエリ、更新、バリデーターの値 | [SDK #255](https://github.com/durable-workflow/sdk-python/pull/255) の拡張アダプターはマージ済みですが未公開です。これらの境界では中立値への明示的な変換を続けてください。 |
+| ワークフロー引数と、シグナル・クエリ・更新のハンドラー | `@workflow.defn(..., typed=True)` が `run` とハンドラーの引数を型注釈でデコードします。 |
+| 子ワークフローとクライアントの結果 | `result_type=T` が結果をデコードします。 |
 
 受信時に使える型注釈は dataclass、`Enum`（`IntEnum`、`StrEnum` を含む）、`Optional[T]` / `T | None`、`list[T]`、`dict[str, T]`、`str`、`int`、`float`、`bool`、`bytes`、`Any` です。`None` 以外の 2 型の Union など、他の注釈は宣言時または呼び出し時に `TypeError` になります。デコードは明示的に有効化します。`result_type` はローカルで、送信、比較、履歴保存の対象になりません。既定値、未知のフィールド、`TypedValueError` の扱いは[公開済み SDK リファレンス](https://github.com/durable-workflow/sdk-python/blob/2.14.1/docs/sdk-reference.md#typed-activity-values)を参照してください。
 
@@ -2111,5 +2107,3 @@ async with Client.from_env() as client:
 走査中は名前空間、フィルター、ページサイズを固定してください。履歴では、同じ明示的な `workflow_id` と `run_id` も必要です。ハンドルのヘルパーは `run_id` のないハンドルを拒否します。名前空間の変更は次のリクエスト前に拒否されます。同じ選択の不透明な継続位置から再開するには `next_page_token` を指定してください。トークンを解析、変更したり、異なるフィルター、名前空間、実行に再利用したりしないでください。変化するワークフロー一覧を走査してもスナップショットにはなりません。
 
 既存の `await client.list_workflows(...)` と `await client.get_history(workflow_id, run_id, ...)` は引き続き **1 ページ**を返します。手動でページングする場合、返された `next_page_token` を次の呼び出しに渡し、最後のトークンが欠落、null、または空なら終了してください。部分的なページやイベント辞書の列はリプレイバンドルではありません。オフラインリプレイには `await client.export_history(workflow_id, run_id)` または `await handle.export_history()` を使用してください。
-
-[インストール済み SDK 2.17.2 / ネイティブ Server 3.9.2 のページング検証](https://github.com/durable-workflow/sdk-python/pull/332#issuecomment-6877331165)では、フィルター付き一覧、選択した実行の履歴、不透明な継続情報による再開、早期終了、名前空間変更の拒否を確認し、[独立した受け入れ確認](https://github.com/durable-workflow/sdk-python/pull/332#issuecomment-6877373099)を得ています。

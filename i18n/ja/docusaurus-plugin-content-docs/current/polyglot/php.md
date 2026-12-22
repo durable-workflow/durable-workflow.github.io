@@ -425,9 +425,7 @@ durable_workflow:
 
 ## バイナリ値を含む Query 結果 {#query-binary-results}
 
-PHP SDK 3.18.2 は、入れ子の `AvroBinaryValue` バイトを含む正当な Avro 結果の Query 完了を修正します。`result_envelope` が引き続き正規の結果です。SDK は JSON にエンコードできない場合だけ任意のプレーン `result` 表現を省略し、通常の JSON 互換の結果ではその表現を保持します。
-
-[公開済み PHP 3.18.2 / native Server 3.9.1 のインストール後検証](https://github.com/durable-workflow/sdk-php/pull/415#issuecomment-6858062312)（PHP 8.3.36、linux/amd64、SQLite）では、実際の Worker で入れ子のバイナリバイト、通常の JSON、符号付きゼロ、`null` を往復させ、Workflow 完了と正常な Worker 登録解除を確認しています。これは互換性を保つ Query 修正であり、capability の追加や、リクエストキー全体・timeout-cleanup の対応を意味しません。[PHP Query ガイド](https://php.durable-workflow.com/build/messages/#register-a-read-only-query)を参照してください。
+Query は、入れ子の `AvroBinaryValue` バイトを含む Avro 値を返せます。JSON ではこのようなバイトを表現できないため、SDK は任意のプレーンな `result` フィールドを省き、値を `result_envelope` だけで送ります。Query がバイナリデータを返す可能性がある場合は、`result_envelope` を読み取ってください。[PHP Query ガイド](https://php.durable-workflow.com/build/messages/#register-a-read-only-query)を参照してください。
 
 ## 受理済み Update を後から読む {#read-an-update-outcome}
 
@@ -435,7 +433,7 @@ PHP SDK 3.18.2 は、入れ子の `AvroBinaryValue` バイトを含む正当な 
 
 これらの GET 読み取りには `update_outcome_reads` capability（native Server 3.6.0 以降）が必要です。非対応なら SDK は `LogicException` を投げ、Update を再送しません。最初の `updateWorkflow()` が保留中の例外には呼び出し元のリクエスト ID が残ります。保留中の GET 読み取りでも `updateId` は保持されますが、元のリクエストキーが不明な場合があります。そのとき `$pending->requestId` は `''`（不明）です。その Update ID で読み取りを続け、空、推測値、内部ハッシュのキーを元のリクエスト ID として送信しないでください。
 
-[公開済み PHP ガイド](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update)にハンドラーとクライアントの手順があります。[インストール済み PHP 3.18.1 / native Server 3.9.1 の検証](https://github.com/durable-workflow/sdk-php/pull/411#issuecomment-6855609359)は、2 回目の Update 受理なしで保留から完了 null への読み取りと、[完了サイズの処理](./server-config-reference.md#workflow-task-completion-size)を確認しています。この証拠は共有 #216 のリクエストキー全体の検証や native timeout-cleanup 対応を意味しません。
+[公開済み PHP ガイド](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update)にハンドラーとクライアントの手順があります。[完了サイズの処理](./server-config-reference.md#workflow-task-completion-size)も参照してください。
 
 ### 更新の入力エラーとリプレイエラー {#update-input-and-replay-failures}
 

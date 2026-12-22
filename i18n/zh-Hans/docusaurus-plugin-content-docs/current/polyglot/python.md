@@ -25,7 +25,7 @@ Python SDK 是面向自托管 Durable Workflow Server 的轻量级、异步优�
 
 SDK 需要 Python 3.10 或更高版本。
 
-安装 <PythonPackageReleaseLink authority="qualified">Python SDK 稳定发布</PythonPackageReleaseLink>。精确依赖约束由与 Server 快速入门相同的制品组合生成，可用锁文件或约束文件保留以确保可重复性。
+以下命令安装<PythonPackageReleaseLink authority="qualified">文档测试时使用的版本</PythonPackageReleaseLink>：
 
 <!-- docs-example id="python.sdk.install" -->
 ```bash
@@ -55,7 +55,7 @@ scripts/dev python-django
 
 SDK 面向与 PHP 包相同的持久模型：实例 ID、运行 ID、历史事件、任务队列和类型键跨语言共享。Python Worker 可以处理 PHP 编写工作流的活动，反之亦然。
 
-PHP SDK、Python SDK、Rust SDK 和 `dw` 之间的能力比较见[客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)。
+各 SDK 和 CLI 支持哪些功能，见[能力索引](/docs/capabilities/)。
 
 构造函数签名、返回类型、异常类和指标名称见生成的 [Python SDK API 参考](https://python.durable-workflow.com/)。
 
@@ -224,7 +224,7 @@ driver = external_storage_driver_from_policy(
 | `await client.health()` | `dict[str, Any]` | 调用健康端点进行存活检查。 |
 | `await client.get_cluster_info()` | `dict[str, Any]` | 读取 Server 版本、协议、能力及兼容性元数据。 |
 | `await client.list_task_queues()` | `TaskQueueList` | 列出命名空间可见的任务队列。 |
-| `await client.describe_task_queue(name)` | `TaskQueueDescription` | 返回 Worker 容量、当前租约、查询准入及派发预算信息。 |
+| `await client.describe_task_queue(name)` | `TaskQueueDescription` | 返回 Worker 执行槽、当前租约和待处理的查询。 |
 | `await client.list_task_queue_build_ids(task_queue)` | `TaskQueueBuildIdRollout` | 采集队列各构建 ID 群组状态快照，包括 `build_id` 为 `None` 的群组下的无版本 Worker。 |
 | `await client.drain_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | 将构建 ID 群组标记为排空，使其停止认领新任务。传入 `build_id=None` 排空无版本 Worker。操作幂等。 |
 | `await client.resume_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | 撤销之前的排空，使群组能再次认领工作。传入 `build_id=None` 恢复无版本 Worker。操作幂等。 |
@@ -255,8 +255,6 @@ driver = external_storage_driver_from_policy(
 | `await client.get_result(handle, poll_interval=0.5, timeout=30.0)` | 已解码工作流输出 | `WorkflowFailed`, `WorkflowCancelled`, `WorkflowTerminated`, `TimeoutError` |
 
 `signal_workflow` 返回包含 `request_id` 的接纳回执。`query_workflow` 和 `WorkflowHandle.query` 返回查询回执；通过 `receipt["result"]` 读取解码后的处理器值，包括成功返回的 `None`。参阅 [Python 客户端指南](https://python.durable-workflow.com/reference/client/#read-a-query-result)。
-
-Python SDK 2.17.2 修复了包含字节的有效 Avro 查询结果。`result_envelope` 仍是权威表示，仅省略无法编码的可选普通 JSON 投影。[已发布 2.17.2 / 原生 Server 3.9.1 的安装后验证](https://github.com/durable-workflow/sdk-python/pull/318#issuecomment-6857958320)（linux/amd64、SQLite）确认嵌套字节与 `None` 查询回执、Worker 冷替换以及从待完成到完成 null 的更新读取。查询返回形态仍如上所述。此补丁不会通告超时清理或并行策略 capability。此前 2.17.1 的完成大小证据保留其确切版本和实验范围。
 
 `update_workflow` 默认为 `wait_for="accepted"`。其回执可能包含 `update_status="accepted"` 和 `result=None`。使用 `wait_for="completed"` 时，`wait_timeout_seconds` 限制等待时间。等待到期后，回执仍为已接受，并设置 `wait_timed_out=True`。只有 `update_status="completed"` 才表示结果已完成，包括 `None`。请保留 `update_id`，以便[稍后读取结果](https://python.durable-workflow.com/reference/client/#read-an-update-outcome)。
 
@@ -1034,10 +1032,7 @@ ID。不使用 Server 的 mock 不会创建 Server 活动身份。
 服务模式示例见 SDK 的[幂等键辅助函数和活动身份指南](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity)。
 为不同的外部操作添加稳定的操作后缀，并确保下游服务遵守幂等键。执行 ID 是公开元数据，
 既不能证明 claim 仍然有效，也不是产生外部副作用的授权。请保留凭据、当前尝试的
-fencing 和结果对账。[使用已发布包的普通重试回执](https://github.com/durable-workflow/.github/issues/211#issuecomment-6869562527)
-将 Python SDK 2.17.2 与原生 Server 3.9.2 绑定。它证明尝试 1 和 2 的逻辑执行、工作流和
-运行身份保持不变，而任务 ID 和尝试 ID 不同。本地和会话行为仍具有单独定义的范围。
-共享幂等契约见[执行保证](../constraints/execution-guarantees.md#service-activity-identity)。
+fencing 和结果对账。共享幂等契约见[执行保证](../constraints/execution-guarantees.md#service-activity-identity)。
 
 #### 收到的重试策略与原始尝试次数 {#activity-retry-metadata}
 
@@ -1945,7 +1940,7 @@ for command in outcome.commands:
 
 ### 内置 Avro 支持 {#avro-support-is-built-in}
 
-固定版本的 2.0 SDK 制品将 `fastavro` 作为运行时依赖，因此每个出站接口（`start_workflow`、`signal_workflow`、`query_workflow`、`update_workflow`、活动结果编码、计划动作）都通过优化的生产路径输出带 Avro 标签的载荷。无需安装可选编解码器附加依赖。
+SDK 会安装 `fastavro`，因此每个出站接口（`start_workflow`、`signal_workflow`、`query_workflow`、`update_workflow`、活动结果编码、计划动作）都通过优化的生产路径输出带 Avro 标签的载荷。无需安装可选编解码器附加依赖。
 
 ### 解码限制 {#avro-decode-limits}
 
@@ -1988,7 +1983,8 @@ SDK 在共享的 `durable_workflow.protocol.Value` 模式中显式选择具名�
 | --- | --- |
 | 活动参数 | `@activity.defn(..., typed=True)` 按参数类型注解解码位置参数。 |
 | 活动结果 | `ctx.schedule_activity(..., result_type=T)` 在工作流的 yield 处解码已完成结果，也适用于并行组和 `ctx.select(...)`。 |
-| 工作流、子工作流、客户端、信号、查询、更新及验证器的值 | [SDK #255](https://github.com/durable-workflow/sdk-python/pull/255) 的扩展适配器已合并但尚未发布。这些边界仍需显式转换为中立值。 |
+| 工作流参数，以及信号、查询和更新处理器 | `@workflow.defn(..., typed=True)` 按类型注解解码 `run` 和各处理器的参数。 |
+| 子工作流和客户端的结果 | `result_type=T` 解码结果。 |
 
 接收时支持的注解为数据类、`Enum`（含 `IntEnum`、`StrEnum`）、`Optional[T]` / `T | None`、`list[T]`、`dict[str, T]`、`str`、`int`、`float`、`bool`、`bytes` 和 `Any`。其他注解，包括两个非 `None` 类型的联合，会在声明或调用时引发 `TypeError`。解码仍需显式启用。`result_type` 仅在本地使用，不发送、不比较，也不写入历史。默认值、未知字段和 `TypedValueError` 的处理见[已发布 SDK 参考](https://github.com/durable-workflow/sdk-python/blob/2.14.1/docs/sdk-reference.md#typed-activity-values)。
 
@@ -2036,5 +2032,3 @@ async with Client.from_env() as client:
 遍历期间保持命名空间、筛选条件和页面大小不变。历史还要求使用相同且显式指定的 `workflow_id` 和 `run_id`。句柄辅助方法会拒绝没有 `run_id` 的句柄。命名空间更改会在下一个请求前被拒绝。传入 `next_page_token` 可从同一选择的不透明继续位置恢复。不要解析、修改令牌，也不要将其用于其他筛选条件、命名空间或运行。遍历正在变化的工作流列表不会创建快照。
 
 现有的 `await client.list_workflows(...)` 和 `await client.get_history(workflow_id, run_id, ...)` 仍然只返回**一页**。手动分页时，将返回的 `next_page_token` 传给下一次调用，并在最终令牌缺失、为 null 或为空时结束。部分页面或事件字典序列不是重放包。离线重放请使用 `await client.export_history(workflow_id, run_id)` 或 `await handle.export_history()`。
-
-[已安装 SDK 2.17.2 / 原生 Server 3.9.2 的分页验证](https://github.com/durable-workflow/sdk-python/pull/332#issuecomment-6877331165)覆盖了筛选列表、所选运行的历史、不透明令牌恢复、提前关闭及命名空间更改拒绝，并已获得[独立验收](https://github.com/durable-workflow/sdk-python/pull/332#issuecomment-6877373099)。

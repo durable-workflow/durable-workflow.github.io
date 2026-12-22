@@ -20,7 +20,7 @@ Durable Workflow hat zwei Beobachtbarkeitsebenen:
 
 | Ebene | Maßgebliche Quelle | Typische Fragen |
 | --- | --- | --- |
-| Dauerhafter Zustand | Workflow-Datenbank und API der verantwortlichen Laufzeit, Waterline-Projektionen und Historienexport | Wurde der Workflow gestartet? Welcher Lauf ist aktuell? Welches Signal, Update, welcher Timer, welche Aktivität, Wiederholung oder welcher Fehler wurde gespeichert? Welche Operatoraktion ist jetzt sicher? |
+| Dauerhafter Zustand | API des Servers, Waterline und der Historienexport | Wurde der Workflow gestartet? Welcher Lauf ist aktuell? Welches Signal, Update, welcher Timer, welche Aktivität, Wiederholung oder welcher Fehler wurde gespeichert? Welche Operatoraktion ist jetzt sicher? |
 | Worker-/Laufzeittelemetrie | Logs der Warteschlangen-Worker, SDK-Metrikrekorder, Prometheus-/OpenMetrics-Endpunkte und Anwendungstraces | Pollen die Worker? Wie lange dauern Aufgaben? Ist ein Exporter konfiguriert? Haben eigene Anwendungsmetriken den Worker-Prozess verlassen? |
 
 Waterline ersetzt bewusst keine Worker-Metriken. Wurde eine eigene Metrik im Aktivitäts- oder Worker-Code aufgezeichnet, fragen Sie den Telemetrieendpunkt des Workers ab. Verwenden Sie Waterline, um dieses Laufzeitsignal mit dauerhafter Workflow-Historie und aktuellem Laufzustand zu korrelieren.
@@ -37,7 +37,7 @@ Rust SDK **4.7.0 oder neuer** bietet austauschbare Recorder und den optionalen A
 
 Verbinden Sie Anwendungsanfragen, Workflow-Tasks und Aktivitätsversuche über Prozessgrenzen hinweg mit optionalem OpenTelemetry-Tracing. Wählen Sie die Einrichtung für die Runtime, die Ihre Runs verwaltet.
 
-### Tracing im Service-Modus {#service-mode-tracing}
+### Tracing einrichten {#set-up-tracing}
 
 Konfigurieren Sie Provider, Sampling, Propagatoren und begrenzten Export, bevor Sie SDK-Telemetrie aktivieren. Nutzen Sie den [Go-Tracing-Leitfaden](./polyglot/go.md#tracing), den [PHP-Leitfaden](https://php.durable-workflow.com/operate/tracing/), den [Python-Leitfaden](https://python.durable-workflow.com/telemetry/) oder die [Rust-API](https://rust.durable-workflow.com/durable_workflow/telemetry/) auf Englisch.
 
@@ -77,7 +77,7 @@ Jeder offene Lauf hat einen `liveness_state`, der angibt, worauf er wartet, und 
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Wartet auf ein Signal, eine Bedingungsänderung oder einen Child-Workflow. |
 | `activity_running_without_task` | Eine Aktivität läuft ohne offenen Task. Die Reparatur wartet, damit die Arbeit nicht doppelt läuft. |
 | `workflow_replay_blocked` | Der Workflow-Task kann den aufgezeichneten Verlauf nicht wiedergeben, etwa nach einer inkompatiblen Codeänderung. [Korrigieren Sie den Code und reparieren Sie den Lauf](./features/versioning.md#blocked-run). |
-| `repair_needed` | Der Lauf hat keinen vertrauenswürdigen Weg zum Fortfahren, etwa nach einem abgelaufenen Lease, einer fehlgeschlagenen Zustellung oder einem fehlenden Task. Dazu gehören auch Workflow-Tasks im Service-Modus, die Worker immer wieder fehlschlagen lassen. |
+| `repair_needed` | Der Lauf hat keinen vertrauenswürdigen Weg zum Fortfahren, etwa nach einem abgelaufenen Lease, einer fehlgeschlagenen Zustellung oder einem fehlenden Task. Dazu gehören auch Workflow-Tasks, die Worker immer wieder fehlschlagen lassen. |
 | `closed` | Der Lauf ist geschlossen. |
 
 ### Filter für Task-Probleme {#task-problem-filter}
@@ -182,7 +182,7 @@ Die Farbe ist `blue`, `green`, `orange`, `purple`, `red`, `yellow` oder `neutral
 
 ## Control-Plane-Aktionen aus Waterline {#control-plane-actions-from-waterline}
 
-Operatoren können Workflows direkt aus der Detailansicht abbrechen, terminieren, reparieren und archivieren. Jede Aktion entspricht einem `POST` auf dieselbe Lauf-ID und liefert entweder `200` mit dem resultierenden Zustand oder `409`, wenn sie für den aktuellen Laufzustand ungültig ist.
+Operatoren können Workflows direkt aus der Detailansicht abbrechen, terminieren, reparieren und archivieren. Passt eine Aktion nicht zum aktuellen Zustand des Laufs, lehnt der Server sie mit `409` ab.
 
 Das in den Server integrierte Waterline sendet jeden Befehl mit der angemeldeten Sitzung an den Server. Die Rolle der Sitzung bestimmt, welche Befehle angeboten werden, und der Server prüft jede Anfrage.
 

@@ -52,7 +52,7 @@ Cargo プロジェクトで次を実行します。
 %%artifact.rustCargoRequirement%%
 ```
 
-crate は Rust 1.89 以降が必要です。パッケージメタデータは、その SDK リリースの認定に使った Server バージョン、Worker プロトコルの既定値と最小値、コントロールプレーン 2 を記録します。より新しい Server との互換性は別に検証します。デプロイ時は `GET /api/cluster/info` が広告するプロトコルマニフェストと機能を使ってください。
+crate には Rust 1.89 以降が必要です。この crate の Worker プロトコルバージョンに対応するすべての Server で動作します。プロトコルバージョンについては、このあと説明します。
 
 コア SDK は環境変数を読み取りません。Server URL、認証情報、名前空間は `Client::builder` に渡してください。環境から読み取るアプリケーションは、[すべての SDK で共通の名前](./sdk-environment.md)を使ってください。[`durable-workflow-laravel` 連携機能](./rust-coming-from-laravel-workflows.md)は、リリース 0.7.0 からこれらの名前を読み取ります。
 
@@ -245,17 +245,17 @@ async fn provision(client: &Client) -> durable_workflow::Result<()> {
 
 クライアントの1観測には内部 transport/storage admission の再試行と応答/payload 処理を含み、アプリや worker が管理する別呼び出しは別観測です。遅延イテレーターは取得ページごとに観測します。worker poll は管理された retry/backoff を含み、`task`、`empty`、`backpressure`、`error` を区別します。task 結果の `completed`、`failed`、`expired` は処理結果であり workflow の終端状態ではありません。これはプロセス観測で、永続カウント、課金単位、schedule-to-start 遅延ではなく、突然のプロセス喪失で最後のサンプルが失われる場合があります。
 
-Rust SDK 4.16 は 7 番目の計測器 `durable_workflow_worker_task_schedule_to_start_seconds` を追加し、タグは `task_kind` と `task_queue` のみです。producer が `claimed_task_ready_age` を広告し、有効な `ready_age_ms` を返す場合に、Server が計測した実行可能時点から claim までの遅延を秒単位で記録します。データの欠落、不正、非対応時にはサンプルを出さず、ゼロを捏造しません。[公開済み 4.16/native 3.9.1 の検証](https://github.com/durable-workflow/sdk-rust/pull/258#issuecomment-6854288671)（linux/amd64、SQLite）は、7 メトリクスすべて、workflow/Activity の ready-age、Prometheus アダプターを確認しています。
+ヒストグラム `durable_workflow_worker_task_schedule_to_start_seconds` のタグは `task_kind` と `task_queue` のみです。producer が `claimed_task_ready_age` を広告し、有効な `ready_age_ms` を返す場合に、Server が計測した実行可能時点から claim までの遅延を秒単位で記録します。データの欠落、不正、非対応時にはサンプルを出さず、ゼロを捏造しません。
 
-公式 Prometheus adapter には任意の Cargo feature `metrics-prometheus` を有効にします。この例は公開済みの依存関係設定を使います。
+公式 Prometheus adapter には任意の Cargo feature `metrics-prometheus` を有効にします。`Cargo.toml` に次のように書きます。
 
 ```toml
 [dependencies]
-durable-workflow = { version = "=4.7.0", features = ["metrics-prometheus"] }
+durable-workflow = { version = "6", features = ["metrics-prometheus"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
-[公開された例](https://github.com/durable-workflow/sdk-rust/blob/4.7.0/examples/metrics_prometheus.rs)を `examples/metrics_prometheus.rs` に保存します。これと同じソースバイトが通常インストールでコンパイル・実行済みで、health 要求のメトリクスを出力します。
+[この例](https://github.com/durable-workflow/sdk-rust/blob/main/examples/metrics_prometheus.rs)を `examples/metrics_prometheus.rs` に保存します。実行すると、health 要求のメトリクスを出力します。
 
 ```rust
 //! Preview application-owned Prometheus export; serve `encode()` from your HTTP metrics route.
@@ -287,7 +287,7 @@ cargo run --features metrics-prometheus --example metrics_prometheus
 
 `PrometheusMetrics::new()` は公式 Prometheus Rust client 0.14 に基づく専用 registry を持ちます。アプリのメトリクスルートから `encode()` のバイトを `Content-Type: text/plain; version=0.0.4` で返します。adapter は listener やグローバル registry を作りません。scrape のアクセス/認証、ネットワーク公開、リソース、終了はアプリが管理します。カウンターには `_total` が付き、ヒストグラムは標準 bucket/sum/count 系列です。`registry()` でアプリ独自の収集や追加メトリクスを扱えます。
 
-OpenTelemetry のメトリクスには既存 meter で recorder を実装し、単位 `1` のカウンターと秒 `s` のヒストグラムを上の名前/タグで作ります。provider、集約、resource label、exporter のライフサイクルはアプリが管理し、実行 tracing とは別です。[recorder API](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html)、[Prometheus API](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html)、[公開契約](https://github.com/durable-workflow/sdk-rust/blob/4.7.0/README.md#client-and-worker-metrics)を参照してください。
+OpenTelemetry のメトリクスには既存 meter で recorder を実装し、単位 `1` のカウンターと秒 `s` のヒストグラムを上の名前/タグで作ります。provider、集約、resource label、exporter のライフサイクルはアプリが管理し、実行 tracing とは別です。[recorder API](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html)、[Prometheus API](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html)、[公開契約](https://github.com/durable-workflow/sdk-rust/blob/main/README.md#client-and-worker-metrics)を参照してください。
 
 ## Worker インターセプター {#worker-interceptors}
 
@@ -420,7 +420,7 @@ PHP では、アクティビティコンテキストの後に 2 つの引数を�
 
 ## 受信したアクティビティのリトライ予算 {#activity-retry-info}
 
-Rust SDK **4.8.0 以降**では、サービスモードのアクティビティハンドラーで `ActivityContext::retry_info()` を使えます。`Cargo.lock` でインストール済み crate を確認してください。上の独立したインストール指定は旧版の場合があります。返される `ActivityRetryInfo` は、元の `attempt_number()` と受信した `policy()` JSON を未知のフィールドも含めて保持します。この呼び出しの変更不能なスナップショットであり、コンテキストの変更可能な互換性フィールドには依存しません。
+`ActivityContext::retry_info()` を使うと、アクティビティは自分が何回目の試行か、どのリトライポリシーが適用されているかを確認できます。返される `ActivityRetryInfo` は、元の `attempt_number()` と受信した `policy()` JSON を未知のフィールドも含めて保持します。この呼び出しの変更不能なスナップショットであり、コンテキストの変更可能な互換性フィールドには依存しません。
 
 受信した予算は `attempt_limit()` と `is_last_configured_attempt()` で解釈します。
 
@@ -454,7 +454,7 @@ pub fn register_charge(worker: &mut Worker) {
 
 ## 安定したアクティビティ識別子と外部処理の冪等性 {#activity-identity}
 
-Rust SDK **4.9.0 以降**では、`ActivityContext` から最初に受信した識別子を取得できます。`Cargo.lock` でインストール済み crate を確認してください。上で独立に選択されているインストール指定は旧版の場合があります。これらのメソッドは、worker session のアクティビティも含め、元の claim から保持した不変の `Option<&str>` 値を返します。
+`ActivityContext` には、Server がアクティビティとともに送った識別子が入っています。これらのメソッドは、worker session のアクティビティも含め、元の claim から保持した不変の `Option<&str>` 値を返します。
 
 | メソッド | 識別対象と用途 |
 | --- | --- |
@@ -488,11 +488,11 @@ pub fn register_charge(worker: &mut Worker) {
 
 安定したキーで副作用の重複を防げるのは、外部システムがそのキーを尊重する場合だけです。[リトライポリシー](./activity-options.md#default-attempts)によって、アクティビティが再び実行されることは引き続きあります。この API は外部処理の exactly-once、heartbeat 進捗の復元、再開可能なアクティビティ checkpoint を提供しません。
 
-[ActivityContext の識別子メソッド](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id)と、ordinary/cooperative、local、worker-session の検証を含む[通常インストール 4.9.0 の記録](https://github.com/durable-workflow/sdk-rust/issues/139#issuecomment-6367230500)を参照してください。共通の契約は[実行保証](../constraints/execution-guarantees.md#service-activity-identity)にあります。
+[ActivityContext の識別子メソッド](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id)を参照してください。共通の冪等性契約は[実行保証](../constraints/execution-guarantees.md#service-activity-identity)にあります。
 
 ## 上限付きの失敗レポート {#bounded-failure-reports}
 
-この上限には、**実際にインストールされた Rust SDK 4.10.1 以降**が必要です。worker の `Cargo.lock` を確認してください。新しい client や checkout だけでは、旧 worker は更新されません。対象は送信する失敗レポートであり、受信した履歴や他の業務 payload ではありません。
+大きすぎる失敗は、SDK が短くしてから送信します。この上限の対象は失敗だけで、アプリケーション自身の payload には適用されません。
 
 | フィールドまたは envelope | 上限 |
 | --- | --- |
@@ -592,7 +592,7 @@ Server はコールドリプレイのために終了結果を記録します。�
 
 キャッシュはワークフロー、実行、ビルドの ID を使います。Worker 交換、期限切れ、追い出し、不正な履歴カーソルでは、完全な永続履歴へフォールバックします。終了したワークフローと停止した Worker はエントリーを破棄します。ワークフローコードは空のキャッシュでも正しくリプレイする必要があります。
 
-対応は Rust SDK 3.4.0 と認定済み Server ベースラインからです。[設定リファレンス](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)、[実行可能な例](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)、[ポータブル Worker アフィニティガイド](./portable-worker-affinity.md)を参照してください。
+[設定リファレンス](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)、[実行可能な例](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)、[ポータブル Worker アフィニティガイド](./portable-worker-affinity.md)を参照してください。
 
 ## リリース済みリポジトリ例の準備 {#prepare-the-released-repository-example}
 
@@ -768,7 +768,7 @@ Rust SDK 4.17.0 はワークフローコードからの観測に `ctx.logger().i
 
 永続コマンドの順序を、この観測状態やログ配送から独立させてください。未確定の試行のログはクラッシュや retry 後に重複し得るため、このロガーは exactly-once outbox ではありません。アプリ所有のログキューなどを用い、handler を有界かつ非ブロッキングにしてください。スタックを巻き戻す subscriber panic はワークフロー結果から隔離されます。プロセスの abort とブロッキング handler はアプリケーションの責任です。
 
-[公開済みロギングガイド](https://github.com/durable-workflow/sdk-rust/blob/4.17.0/README.md#workflow-logging)、[WorkflowLogger API](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowLogger.html)、[WorkflowReplayState API](https://rust.durable-workflow.com/durable_workflow/enum.WorkflowReplayState.html)を参照してください。[registry からの lifecycle/deadline 検証](https://github.com/durable-workflow/sdk-rust/pull/269#issuecomment-6868388853)と[4プロセスのロギング受入検証](https://github.com/durable-workflow/sdk-rust/pull/269#issuecomment-6868494262)は、明記された native Server 3.10.0 linux/amd64 の組合せで記録されました。他の binding や、より広い replay/producer の適格性は別の範囲です。
+[公開済みロギングガイド](https://github.com/durable-workflow/sdk-rust/blob/4.17.0/README.md#workflow-logging)、[WorkflowLogger API](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowLogger.html)、[WorkflowReplayState API](https://rust.durable-workflow.com/durable_workflow/enum.WorkflowReplayState.html)を参照してください。
 
 ## リプレイ安全なワークフロー時刻 {#replay-safe-workflow-time}
 
@@ -821,7 +821,7 @@ SDK が時刻を証明できない場合は `Error::ReplayClockUnavailable` を�
 
 `testing::WorkflowEnvironment` は、登録済みワークフローとアクティビティを現在のプロセスで実行します。`from_worker(worker)` でアプリケーションの登録を再利用するか、直接コールバックを登録してください。`worker_mut()` から通常の型付き登録 API を使用できます。モックは明示的です。実際のアクティビティコールバックは自身のコードを実行するため、外部副作用を意図的に置き換えてください。
 
-検証済みの手順では、`durable-workflow = "=4.5.0"`、`macros`、`rt-multi-thread`、`time` を有効にした Tokio と、以下のエクスポートヘルパー用の `serde_json = "1"` を使います。公開例を `examples/workflow_testing.rs` として保存し、`cargo run --example workflow_testing` を実行してください。
+この例には、`macros`、`rt-multi-thread`、`time` を有効にした Tokio と、以下のエクスポートヘルパー用の `serde_json = "1"` が必要です。例を `examples/workflow_testing.rs` として保存し、`cargo run --example workflow_testing` を実行してください。
 
 ```rust
 //! Run with `cargo run --example workflow_testing`; no Server is required.
@@ -886,7 +886,7 @@ Ok(())
 
 生の履歴では、**すべてのページ**を結合し、`WorkflowHistory::from_history("hello", original_input, response)` を使います。元のタスクキューが欠けていれば指定してください。元の入力と記録済み結果を保持します。削除/伏せ字化したペイロード、未解決の外部参照、残ったページトークンは拒否されます。SDK のエクスポートヘルパーはダウンロード中にペイロード参照を解決します。リプレイ自体は Server に接続せず、アクティビティコールバックも実行しません。
 
-リプレイは Worker のデコード、副作用、バージョンマーカー、記録済み select 解決の処理を使います。変更や並べ替えたコマンドには `Error::NonDeterministicReplay(ReplayFailure)` が返り、`sequence`、`expected`、`actual` を示します。インストール済みパッケージの実エクスポート検証では、シーケンス 3 でアクティビティ変更を検出します。スナップショットを越える新規コマンドも失敗します。未終了のスナップショットは完了ではなく、永続的に待機中のプレフィックスを示す場合があります。期待する結果をアサートし、新しい分岐は新規のプロセス内実行と統合テストで確認してください。[公開済みのリプレイ検証](https://github.com/durable-workflow/sdk-rust/blob/4.5.0/tests/workflow_testing.rs)を参照してください。
+リプレイは Worker のデコード、副作用、バージョンマーカー、記録済み select 解決の処理を使います。変更や並べ替えたコマンドには `Error::NonDeterministicReplay(ReplayFailure)` が返り、`sequence`、`expected`、`actual` を示します。スナップショットを越える新規コマンドも失敗します。未終了のスナップショットは完了ではなく、永続的に待機中のプレフィックスを示す場合があります。期待する結果をアサートし、新しい分岐は新規のプロセス内実行と統合テストで確認してください。[公開済みのリプレイ検証](https://github.com/durable-workflow/sdk-rust/blob/4.5.0/tests/workflow_testing.rs)を参照してください。
 
 ### 実行の制限 {#rust-test-execution-limits}
 
@@ -900,7 +900,7 @@ Ok(())
 
 `Worker::register_typed_workflow` と型付きの状態保持アダプターは、アプリケーションハンドラーや状態ファクトリーを呼ぶ前に記録済み入力をデシリアライズします。入力構造に互換性がない場合、`fail_workflow` を送らず、タスク失敗型 `WorkflowEntryArgumentsMismatch` と理由 `workflow_entry_arguments_mismatch` を報告します。ワークフロー入力に対する SDK 内のエラーは `Error::HandlerType` であり、記録済みの値ではなくワークフローと期待する Rust 型を示します。生のワークフローハンドラーに、新たな Rust シグネチャ検査が追加されるわけではありません。進入に成功したアプリケーションハンドラーが返すエラーは、その文面がエントリ診断に似ていても、通常のワークフロー失敗として扱われます。
 
-管理対象 Worker は `workflow_entry_arguments_validation` を自動的に通知します。検証済みの Server は失敗したタスクをリプレイブロック状態で保持し、元の実行を非終端のままにします。古いランタイムはタスクを再試行する場合があるため、SDK だけでは復旧契約全体は成立しません。
+管理対象 Worker は `workflow_entry_arguments_validation` を自動的に通知します。Server は失敗したタスクをリプレイブロック状態で保持し、実行は開いたままになります。
 
 `Client::describe_workflow_run(workflow_id, run_id)` で元の実行を、実行指定のデバッグエンドポイントでタスク理由を調べます。互換性のある入力デコードとコードを復元してから、[復旧手順](../failures-and-recovery.md#service-entry-recovery)で `Client::repair_workflow_run(workflow_id, run_id)` を呼び出してください。これは `repair_dispatched` または `repair_not_needed` を返し、現在の実行でなくなった実行を `historical_run_command_rejected` で拒否します。元の入力、履歴、名前空間、キュー、ビルド、期限を維持し、互換ハンドラー内で永続コマンドの変更をバージョン分岐して、コールドリプレイを検証します。[定義ルーティング](./worker-compatibility-routing.md#definition-fingerprint-evolution)も参照してください。
 

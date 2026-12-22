@@ -20,7 +20,7 @@ Durable Workflow 有两个可观测性平面：
 
 | 平面 | 事实来源 | 典型问题 |
 | --- | --- | --- |
-| 持久状态 | 所属运行时的工作流数据库和 API、Waterline 投影及历史导出 | 工作流是否已启动？哪个运行实例是当前实例？哪些信号、更新、定时器、活动、重试或失败已经提交？现在执行哪种操作是安全的？ |
+| 持久状态 | Server 的 API 和 Waterline，以及历史导出 | 工作流是否已启动？哪个运行实例是当前实例？哪些信号、更新、定时器、活动、重试或失败已经提交？现在执行哪种操作是安全的？ |
 | Worker/运行时遥测 | 队列 Worker 日志、SDK 指标记录器、Prometheus/OpenMetrics 端点及应用追踪 | Worker 是否在轮询？任务耗时多久？是否配置了导出器？自定义应用指标是否已从 Worker 进程导出？ |
 
 Waterline 刻意不替代 Worker 指标。如果自定义指标在活动或 Worker 代码中记录，应抓取 Worker 的遥测端点。用 Waterline 将该运行时信号与持久工作流历史及当前运行状态关联起来。
@@ -37,7 +37,7 @@ Rust SDK **4.7.0 或更高版本**提供可插拔的指标记录器和可选的 
 
 通过可选的 OpenTelemetry 追踪，将跨进程的应用请求、工作流任务和活动尝试关联起来。请选择管理这些运行的运行时所对应的配置。
 
-### 服务模式追踪 {#service-mode-tracing}
+### 设置追踪 {#set-up-tracing}
 
 启用 SDK 遥测前，请配置应用自己的 provider、采样、propagator 和有界导出。参阅 [Go 追踪指南](./polyglot/go.md#tracing)、[PHP 指南](https://php.durable-workflow.com/operate/tracing/)、[Python 指南](https://python.durable-workflow.com/telemetry/)或 [Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)（英文）。
 
@@ -77,7 +77,7 @@ trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | 正在等待信号、条件变化或子工作流。 |
 | `activity_running_without_task` | 某个活动正在运行，但没有打开的任务。修复会等待，以免重复执行工作。 |
 | `workflow_replay_blocked` | 工作流任务无法重放已记录的历史，例如在不兼容的代码变更之后。[修复代码，然后修复该运行](./features/versioning.md#blocked-run)。 |
-| `repair_needed` | 运行没有可信的继续方式，例如租约过期、派发失败或任务缺失之后。也包括 worker 反复失败的服务模式工作流任务。 |
+| `repair_needed` | 运行没有可信的继续方式，例如租约过期、派发失败或任务缺失之后。也包括在 Worker 上反复失败的工作流任务。 |
 | `closed` | 运行已关闭。 |
 
 ### 任务问题筛选 {#task-problem-filter}
@@ -182,7 +182,7 @@ DW_WATERLINE_ENV_COLOR=red
 
 ## 通过 Waterline 执行控制平面操作 {#control-plane-actions-from-waterline}
 
-操作人员可直接在详情视图中取消、终止、修复和归档工作流。每项操作都映射到针对相同运行 ID 的 `POST`，返回 `200` 和结果状态，或在操作对当前运行状态无效时返回 `409`。
+操作人员可直接在详情视图中取消、终止、修复和归档工作流。如果某项操作不适用于运行的当前状态，Server 会以 `409` 拒绝。
 
 内置于 Server 的 Waterline 使用已登录的会话将每条命令发送到 Server。会话的角色决定它提供哪些命令，Server 会检查每个请求。
 

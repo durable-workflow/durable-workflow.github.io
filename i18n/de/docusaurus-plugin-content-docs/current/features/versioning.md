@@ -220,8 +220,8 @@ zeigt „Replay blocked“ und die Stelle im Code an.
 1. Stellen Sie Code bereit, der den Lauf erneut abspielen kann: den alten Code
    oder den neuen Code mit einem Aufruf von `patched()`.
 2. Führen Sie für jeden blockierten Lauf `dw workflow:repair <workflow-id>` aus.
-   Server 3.74.0 lehnt das bei einem Lauf ab, der mit einer Frist wartet. Senden
-   Sie dann stattdessen sein Signal ein zweites Mal.
+   Bei einem Lauf, der mit einer Frist wartet, kann Server 3.74.0 das nicht.
+   Senden Sie dort sein Signal ein zweites Mal.
 
 Tun Sie das, bevor die Frist eines Wartezustands abläuft. Danach nimmt der
 Workflow den Timeout-Zweig, selbst wenn das Signal rechtzeitig eintraf, während

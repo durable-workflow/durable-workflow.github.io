@@ -588,9 +588,7 @@ contient le contrat complet des intercepteurs.
 
 ## Résultats de requête avec des valeurs binaires {#query-binary-results}
 
-Le PHP SDK 3.18.2 corrige la finalisation des requêtes pour des résultats Avro valides contenant des octets `AvroBinaryValue` imbriqués. `result_envelope` reste la représentation de référence. Le SDK omet uniquement la projection simple facultative `result` lorsqu’elle ne peut pas être encodée en JSON ; les résultats ordinaires compatibles JSON conservent cette projection.
-
-Les [contrôles sur installation du PHP 3.18.2 publié / Server natif 3.9.1](https://github.com/durable-workflow/sdk-php/pull/415#issuecomment-6858062312) (PHP 8.3.36, linux/amd64, SQLite) vérifient un aller-retour réel du Worker pour des octets binaires imbriqués, du JSON ordinaire, un zéro signé et `null`, ainsi que la fin du workflow et la désinscription propre du Worker. C’est une correction compatible des requêtes ; elle n’ajoute aucune capacité et n’établit pas la prise en charge complète des clés de requête ou du nettoyage après timeout. Voir le [guide PHP des requêtes](https://php.durable-workflow.com/build/messages/#register-a-read-only-query).
+Une requête peut renvoyer une valeur Avro contenant des octets `AvroBinaryValue` imbriqués. JSON ne peut pas représenter ces octets. Le SDK omet donc le champ simple facultatif `result` et n’envoie la valeur que dans `result_envelope`. Lisez `result_envelope` si vos requêtes peuvent renvoyer des données binaires. Voir le [guide PHP des requêtes](https://php.durable-workflow.com/build/messages/#register-a-read-only-query).
 
 ## Lire plus tard une mise à jour acceptée {#read-an-update-outcome}
 
@@ -598,7 +596,7 @@ Le PHP SDK %%artifact.publishedPhpSdkVersion%% sélectionné permet de lire une 
 
 Ces lectures GET exigent la capacité `update_outcome_reads` (Server natif 3.6.0 et suivants). Sans elle, le SDK lève `LogicException` et ne renvoie pas la mise à jour. Une exception d’attente du premier `updateWorkflow()` conserve l’ID de requête de l’appelant. Une lecture GET en attente conserve `updateId`, mais la clé d’origine peut manquer : `$pending->requestId` vaut alors `''`, soit inconnue. Continuez la lecture avec cet ID de mise à jour ; ne soumettez jamais de clé vide, déduite ou hachée interne comme ID de requête d’origine.
 
-Le [guide PHP publié](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update) présente le gestionnaire et le parcours client. Les [contrôles avec PHP 3.18.1 installé / Server natif 3.9.1](https://github.com/durable-workflow/sdk-php/pull/411#issuecomment-6855609359) vérifient le passage d’attente à un résultat terminé null sans seconde admission, ainsi que le [traitement de la taille de finalisation](./server-config-reference.md#workflow-task-completion-size). Ces preuves n’établissent ni l’acceptation complète des clés du #216 partagé, ni le nettoyage natif après timeout.
+Le [guide PHP publié](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update) présente le gestionnaire et le parcours client. Voir aussi le [traitement de la taille de finalisation](./server-config-reference.md#workflow-task-completion-size).
 
 ### Échecs d’entrée et de relecture des mises à jour {#update-input-and-replay-failures}
 

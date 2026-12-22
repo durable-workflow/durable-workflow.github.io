@@ -573,9 +573,10 @@ durable_workflow:
 
 ## Результати запитів із бінарними значеннями {#query-binary-results}
 
-PHP SDK 3.18.2 виправляє завершення запитів для коректних результатів Avro із вкладеними байтами `AvroBinaryValue`. `result_envelope` залишається авторитетним поданням. SDK пропускає лише необов’язкову просту проєкцію `result`, коли її неможливо закодувати в JSON; звичайні JSON-сумісні результати зберігають цю проєкцію.
-
-[Перевірки встановленого опублікованого PHP 3.18.2 / нативного Server 3.9.1](https://github.com/durable-workflow/sdk-php/pull/415#issuecomment-6858062312) (PHP 8.3.36, linux/amd64, SQLite) підтверджують фактичний обмін через Worker для вкладених бінарних байтів, звичайного JSON, знакового нуля та `null`, а також завершення workflow і коректне зняття Worker з реєстрації. Це сумісне виправлення запитів; воно не додає можливості та не встановлює повну підтримку ключів запитів чи очищення після тайм-ауту. Див. [посібник PHP із запитів](https://php.durable-workflow.com/build/messages/#register-a-read-only-query).
+Запит може повернути значення Avro із вкладеними байтами `AvroBinaryValue`. JSON
+не може вмістити такі байти, тому SDK пропускає необов’язкове просте поле `result`
+і надсилає значення лише в `result_envelope`. Якщо ваші запити можуть повертати
+бінарні дані, читайте `result_envelope`. Див. [посібник PHP із запитів](https://php.durable-workflow.com/build/messages/#register-a-read-only-query).
 
 ## Прочитати прийняте оновлення пізніше {#read-an-update-outcome}
 
@@ -583,7 +584,7 @@ PHP SDK 3.18.2 виправляє завершення запитів для к�
 
 Ці GET-читання потребують можливості `update_outcome_reads` (нативний Server 3.6.0 і новіші). Без неї SDK породжує `LogicException` і не надсилає оновлення повторно. Виняток очікування початкового `updateWorkflow()` зберігає ID запиту викликача. Незавершене GET-читання зберігає `updateId`, але початковий ключ запиту може бути недоступним: тоді `$pending->requestId` дорівнює `''`, тобто невідомий. Продовжуйте читати за цим ID оновлення; ніколи не надсилайте порожній, виведений або внутрішній хешований ключ як початковий ID запиту.
 
-[Опублікований посібник PHP](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update) показує обробник і шлях клієнта. [Перевірки встановленого PHP 3.18.1 / нативного Server 3.9.1](https://github.com/durable-workflow/sdk-php/pull/411#issuecomment-6855609359) підтверджують читання від очікування до завершеного null без другого прийняття оновлення та [обробку розміру завершення](./server-config-reference.md#workflow-task-completion-size). Ці докази не встановлюють повну перевірку ключів у спільному #216 або нативну підтримку очищення після тайм-ауту.
+[Опублікований посібник PHP](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update) показує обробник і шлях клієнта. Див. також [обробку розміру завершення](./server-config-reference.md#workflow-task-completion-size).
 
 ### Помилки вхідних даних і відтворення update {#update-input-and-replay-failures}
 

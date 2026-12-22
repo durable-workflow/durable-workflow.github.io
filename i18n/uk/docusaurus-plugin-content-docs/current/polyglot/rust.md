@@ -74,11 +74,8 @@ schedules (з 6.8.0), адміністрування просторів імен
 %%artifact.rustCargoRequirement%%
 ```
 
-Crate потребує Rust 1.89 або новішого. Metadata пакета записує версію Server,
-використану для перевірки цього випуску SDK, стандартну та мінімальну версії
-worker-протоколу й площину керування 2. Сумісність із новішим Server
-перевіряється окремо. Під час розгортання використовуйте protocol manifests
-і можливості, оголошені `GET /api/cluster/info`.
+Crate потребує Rust 1.89 або новішого. Він працює з кожним Server, який
+підтримує його версію worker-протоколу. Її пояснено нижче.
 
 Основний SDK не читає змінних середовища: передайте URL Server, облікові дані
 й namespace у `Client::builder`. Застосунки, які читають ці значення із
@@ -327,17 +324,17 @@ async fn provision(client: &Client) -> durable_workflow::Result<()> {
 
 Одне клієнтське спостереження включає внутрішні повтори транспорту/storage admission та обробку відповіді/payload; окремі виклики застосунку чи worker рахуються окремо. Лінивий ітератор спостерігає кожну отриману сторінку. Poll worker включає керовані retry/backoff і розрізняє `task`, `empty`, `backpressure`, `error`. Результати task `completed`, `failed`, `expired` описують обробку dispatch, а не завершення workflow. Це спостереження процесу, не durable-лічильники, одиниці оплати чи schedule-to-start latency; аварійна втрата процесу може втратити останній зразок.
 
-Rust SDK 4.16 додає сьомий інструмент `durable_workflow_worker_task_schedule_to_start_seconds` лише з тегами `task_kind` і `task_queue`. Він записує в секундах виміряну Server затримку від готовності до claim, коли producer оголошує `claimed_task_ready_age` і надає коректний `ready_age_ms`. Відсутні, некоректні чи непідтримувані дані не дають зразка; SDK ніколи не вигадує нуль. [Опубліковані контролі 4.16/native 3.9.1](https://github.com/durable-workflow/sdk-rust/pull/258#issuecomment-6854288671) (linux/amd64, SQLite) кваліфікують усі сім метрик, ready-age workflow/активностей і адаптер Prometheus.
+Гістограма `durable_workflow_worker_task_schedule_to_start_seconds` має лише теги `task_kind` і `task_queue`. Вона записує в секундах виміряну Server затримку від готовності до claim, коли producer оголошує `claimed_task_ready_age` і надає коректний `ready_age_ms`. Відсутні, некоректні чи непідтримувані дані не дають зразка; SDK ніколи не вигадує нуль.
 
-Для офіційного Prometheus adapter увімкніть необов’язковий Cargo feature `metrics-prometheus`. Цей приклад використовує опублікований рецепт залежностей:
+Для офіційного Prometheus adapter увімкніть необов’язковий Cargo feature `metrics-prometheus`. У `Cargo.toml`:
 
 ```toml
 [dependencies]
-durable-workflow = { version = "=4.7.0", features = ["metrics-prometheus"] }
+durable-workflow = { version = "6", features = ["metrics-prometheus"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
-Збережіть [опублікований приклад](https://github.com/durable-workflow/sdk-rust/blob/4.7.0/examples/metrics_prometheus.rs) як `examples/metrics_prometheus.rs`. Приклад друкує метрики своїх health-запитів:
+Збережіть [приклад](https://github.com/durable-workflow/sdk-rust/blob/main/examples/metrics_prometheus.rs) як `examples/metrics_prometheus.rs`. Приклад друкує метрики своїх health-запитів:
 
 ```rust
 //! Preview application-owned Prometheus export; serve `encode()` from your HTTP metrics route.
@@ -369,7 +366,7 @@ cargo run --features metrics-prometheus --example metrics_prometheus
 
 `PrometheusMetrics::new()` володіє окремим registry на офіційному Prometheus Rust client 0.14. Видавайте байти `encode()` з маршруту метрик застосунку з `Content-Type: text/plain; version=0.0.4`. Adapter не створює listener чи глобальний registry. Застосунок відповідає за scrape-доступ/автентифікацію, мережеву доступність, ресурси й завершення. Лічильники отримують `_total`, гістограми — стандартні bucket/sum/count. `registry()` дозволяє власний збір і додаткові метрики.
 
-Для OpenTelemetry реалізуйте recorder через наявний meter: лічильники з одиницею `1` і гістограми секунд `s` з точними назвами/тегами вище. Provider, aggregation, resource labels і життєвий цикл exporter належать застосунку. Це окремо від execution tracing. Див. [recorder API](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html), [Prometheus API](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html) і [опублікований контракт](https://github.com/durable-workflow/sdk-rust/blob/4.7.0/README.md#client-and-worker-metrics).
+Для OpenTelemetry реалізуйте recorder через наявний meter: лічильники з одиницею `1` і гістограми секунд `s` з точними назвами/тегами вище. Provider, aggregation, resource labels і життєвий цикл exporter належать застосунку. Це окремо від execution tracing. Див. [recorder API](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html), [Prometheus API](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html) і [опублікований контракт](https://github.com/durable-workflow/sdk-rust/blob/main/README.md#client-and-worker-metrics).
 
 ## Перехоплювачі worker {#worker-interceptors}
 

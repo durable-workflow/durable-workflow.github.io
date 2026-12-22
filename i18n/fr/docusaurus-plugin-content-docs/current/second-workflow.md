@@ -583,8 +583,8 @@ Corrigez le code, ou revenez à l’ancien, redémarrez le worker et lancez
 
 L’exécution ne reprend pas toute seule. Si son attente a une échéance, réparez-la
 avant que celle-ci soit dépassée, car ensuite un signal arrivé entre-temps ne
-compte plus. Server 3.74.0 refuse de réparer une exécution dont l’attente a une
-échéance. Envoyez alors plutôt le signal une deuxième fois.
+compte plus. Server 3.74.0 ne peut pas réparer une telle exécution. Dans ce cas,
+envoyez le signal une deuxième fois avant cette échéance.
 [Gestion des versions](./features/versioning.md) donne les règles pour les
 modifications plus importantes.
 

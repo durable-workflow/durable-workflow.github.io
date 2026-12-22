@@ -20,12 +20,12 @@ Durable Workflow には二つの可観測性プレーンがあります。
 
 | プレーン | 正しい情報源 | 典型的な質問 |
 | --- | --- | --- |
-| 永続状態 | 所有するランタイムのワークフローデータベースと API、Waterline 投影、履歴エクスポート | 開始したか。現在の実行はどれか。どのシグナル、更新、タイマー、アクティビティ、リトライ、失敗がコミットされたか。今どの運用操作が安全か。 |
+| 永続状態 | Server の API と Waterline、履歴エクスポート | 開始したか。現在の実行はどれか。どのシグナル、更新、タイマー、アクティビティ、リトライ、失敗がコミットされたか。今どの運用操作が安全か。 |
 | Worker・ランタイムのテレメトリ | キュー Worker ログ、SDK メトリクス記録器、Prometheus/OpenMetrics エンドポイント、アプリケーショントレース | Worker はポーリングしているか。タスクに何秒かかるか。エクスポーターは設定済みか。カスタムメトリクスは Worker プロセス外へ送られたか。 |
 
 Waterline は、意図的に Worker メトリクスを置き換えません。アクティビティや Worker コードでカスタムメトリクスを記録した場合は、Worker のテレメトリエンドポイントをスクレイプします。Waterline は、そのランタイムの信号を永続ワークフロー履歴と現在の実行状態に関連付けるために使います。
 
-Worker・クライアントの設定も運用インターフェースと別です。名前空間を所有するランタイムへ接続する際は、言語ガイドとともに、[Go SDK API リファレンス](https://pkg.go.dev/go.durable-workflow.com/sdk)、生成済み [PHP SDK API リファレンス](https://php.durable-workflow.com/api/)、[Python SDK API リファレンス](https://python.durable-workflow.com/)、[Rust SDK API リファレンス](https://rust.durable-workflow.com/)を使用してください。
+Worker・クライアントの設定も運用インターフェースと別です。名前空間を所有するランタイムへ接続する際は、言語ガイドとともに、[Go SDK API リファレンス](https://pkg.go.dev/go.durable-workflow.com/sdk)、生成済み [PHP SDK API リファレンス](https://php.durable-workflow.com/api/)、[Python SDK API リファレンス](https://python.durable-workflow.com/)、[Rust SDK API リファレンス](https://rust.durable-workflow.com/)、[TypeScript SDK API リファレンス](https://typescript.durable-workflow.com/)を使用してください。
 
 Worker テレメトリに繰り返しの取得、遅延完了の競合、停止したリースがある場合は、このガイドと[実行保証と冪等性](./constraints/execution-guarantees.md)を併読してください。この契約は、少なくとも一回の配送で生じる不確実性と、永続結果の重複を分離し、重複して見える証拠から誤った運用判断をしないようにします。
 
@@ -37,7 +37,7 @@ Rust SDK **4.7.0 以降**は、差し替え可能なメトリクスレコーダ�
 
 任意の OpenTelemetry トレースで、プロセスをまたぐアプリケーションリクエスト、ワークフロータスク、アクティビティ試行を関連付けます。実行を管理するランタイムに合った設定を選んでください。
 
-### サービスモードのトレース {#service-mode-tracing}
+### トレースの設定 {#set-up-tracing}
 
 SDK のテレメトリーを有効にする前に、アプリケーションの provider、サンプリング、propagator、上限付きのエクスポートを設定してください。[Go のトレースガイド](./polyglot/go.md#tracing)、[PHP ガイド](https://php.durable-workflow.com/operate/tracing/)、[Python ガイド](https://python.durable-workflow.com/telemetry/)、[Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)を参照してください（英語）。
 
@@ -77,7 +77,7 @@ trace、run、activity、attempt、request の ID は別々です。baggage は�
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | シグナル、条件の変化、または子ワークフローを待っています。 |
 | `activity_running_without_task` | アクティビティが開いたタスクなしで実行中です。作業が二重に実行されないよう、修復は待機します。 |
 | `workflow_replay_blocked` | ワークフロータスクが記録済みの履歴をリプレイできません。たとえば互換性のないコード変更の後です。[コードを直して実行を修復](./features/versioning.md#blocked-run)してください。 |
-| `repair_needed` | 実行を続ける信頼できる手段がありません。たとえばリースの期限切れ、ディスパッチの失敗、タスクの欠落の後です。ワーカーが失敗を繰り返すサービスモードのワークフロータスクも含みます。 |
+| `repair_needed` | 実行を続ける信頼できる手段がありません。たとえばリースの期限切れ、ディスパッチの失敗、タスクの欠落の後です。ワーカーが失敗を繰り返すワークフロータスクも含みます。 |
 | `closed` | 実行は終了しています。 |
 
 ### タスク問題フィルター {#task-problem-filter}
@@ -182,7 +182,7 @@ DW_WATERLINE_ENV_COLOR=red
 
 ## Waterline からのコントロールプレーン操作 {#control-plane-actions-from-waterline}
 
-運用者は詳細ビューから直接、キャンセル、強制終了、修復、アーカイブできます。各操作は同じ実行 ID への `POST` に対応し、結果状態付きの `200`、または現在状態で無効なら `409` を返します。
+運用者は詳細ビューから直接、キャンセル、強制終了、修復、アーカイブできます。実行の現在の状態で行えない操作は、Server が `409` で拒否します。
 
 Server に組み込まれた Waterline は、サインイン中のセッションで各コマンドを Server に送ります。どのコマンドを表示するかはセッションのロールで決まり、Server はすべてのリクエストを検査します。
 

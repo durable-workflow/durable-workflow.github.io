@@ -581,8 +581,8 @@ anterior, reinicia el worker y ejecuta `dw workflow:repair order-2`.
 
 La ejecución no continúa por sí sola. Si espera con un plazo, repárala antes de que
 venza, porque después ya no cuenta una señal que haya llegado entretanto. Server 3.74.0
-se niega a reparar una ejecución que espera con un plazo. En ese caso, envía la señal
-otra vez.
+no puede reparar una ejecución así. Con esa versión, envía la señal otra vez antes de
+que venza el plazo.
 [Versionado](./features/versioning.md) contiene las reglas para cambios mayores.
 
 ## Cuando algo no avanza {#when-something-does-not-move}

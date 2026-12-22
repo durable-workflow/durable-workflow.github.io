@@ -32,10 +32,8 @@ Worker registrieren, die Workflow-Tasks und Aktivitäten ausführen.
 
 Das SDK benötigt Python 3.10 oder neuer.
 
-Installieren Sie das <PythonPackageReleaseLink authority="qualified">stabile
-Python-SDK-Release</PythonPackageReleaseLink>. Die genaue Anforderung wird aus
-demselben Tupel wie der Server-Schnellstart erzeugt. Eine Lock- oder
-Constraints-Datei kann sie für Reproduzierbarkeit festhalten.
+Dieser Befehl installiert die <PythonPackageReleaseLink authority="qualified">Version,
+mit der die Dokumentation getestet wurde</PythonPackageReleaseLink>:
 
 <!-- docs-example id="python.sdk.install" -->
 ```bash
@@ -76,8 +74,8 @@ Ein größeres Beispiel enthält das SDK-Repository unter [`examples/order_proce
 
 Das SDK verwendet dasselbe dauerhafte Modell wie das PHP-Paket: Instanz-IDs, Lauf-IDs, Historienereignisse, Task-Warteschlangen und Typschlüssel sind sprachübergreifend gemeinsam. Ein Python-Worker kann Aktivitäten eines in PHP implementierten Workflows bedienen und umgekehrt.
 
-Den Fähigkeitsvergleich von PHP SDK, Python SDK, Rust SDK und `dw` bietet
-[Client- und Worker-Fähigkeiten](/docs/polyglot/cli-python-parity/).
+Was die einzelnen SDKs und die CLI können, zeigt die
+[Fähigkeitsübersicht](/docs/capabilities/).
 
 Konstruktorsignaturen, Rückgabetypen, Ausnahmeklassen und Metriknamen stehen
 in der generierten [Python-SDK-API-Referenz](https://python.durable-workflow.com/).
@@ -274,7 +272,7 @@ Speichertreiber und liefert `StorageTestResult` mit
 | `await client.health()` | `dict[str, Any]` | Ruft den Zustandsendpunkt für Lebendigkeitsprüfungen auf. |
 | `await client.get_cluster_info()` | `dict[str, Any]` | Liest Server-Version, Protokoll-, Fähigkeits- und Kompatibilitätsmetadaten. |
 | `await client.list_task_queues()` | `TaskQueueList` | Listet im Namespace sichtbare Task-Warteschlangen auf. |
-| `await client.describe_task_queue(name)` | `TaskQueueDescription` | Liefert Worker-Kapazität, aktuelle Leases, Abfragezulassung und Zuweisungsbudgets. |
+| `await client.describe_task_queue(name)` | `TaskQueueDescription` | Liefert die Worker-Slots, die aktuellen Leases und die ausstehenden Abfragen. |
 | `await client.list_task_queue_build_ids(task_queue)` | `TaskQueueBuildIdRollout` | Snapshot des Kohortenzustands je Build-ID einer Warteschlange, einschließlich unversionierter Worker in der Kohorte mit `build_id: None`. |
 | `await client.drain_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | Markiert Build-ID-Kohorte als auslaufend, damit sie keine neuen Tasks übernimmt. `build_id=None` leert unversionierte Worker. Idempotent. |
 | `await client.resume_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | Hebt frühere Leerung auf, damit die Kohorte wieder Arbeit übernimmt. `build_id=None` setzt unversionierte Worker fort. Idempotent. |
@@ -312,8 +310,6 @@ Die entsprechenden CLI-Befehle sind `dw task-queue:build-ids`,
 | `await client.get_result(handle, poll_interval=0.5, timeout=30.0)` | decodierte Workflow-Ausgabe | `WorkflowFailed`, `WorkflowCancelled`, `WorkflowTerminated`, `TimeoutError` |
 
 `signal_workflow` liefert die Annahmequittung einschließlich `request_id`. `query_workflow` und `WorkflowHandle.query` liefern eine Query-Quittung; lesen Sie `receipt["result"]` für den dekodierten Handlerwert, auch wenn der Handler erfolgreich `None` zurückgibt. Siehe den [Python-Client-Leitfaden](https://python.durable-workflow.com/reference/client/#read-a-query-result).
-
-Python SDK 2.17.2 korrigiert gültige Avro-Query-Ergebnisse mit Bytes. `result_envelope` bleibt maßgeblich; nur eine optionale einfache JSON-Projektion, die nicht kodiert werden kann, entfällt. [Kontrollen mit veröffentlichtem, installiertem 2.17.2 / nativem Server 3.9.1](https://github.com/durable-workflow/sdk-python/pull/318#issuecomment-6857958320) (linux/amd64, SQLite) prüfen Query-Belege mit verschachtelten Bytes und `None`, kalten Worker-Ersatz und Update-Lesezugriffe von ausstehend bis abgeschlossenem null. Die Query-Rückgabeform bleibt wie oben beschrieben. Dieser Patch bewirbt keine Timeout-Cleanup- oder Parallel-Policy-Capabilities. Der frühere Completion-Größennachweis für 2.17.1 behält seinen genauen Versions- und Versuchsumfang.
 
 `update_workflow` verwendet standardmäßig `wait_for="accepted"`. Die
 Bestätigung kann `update_status="accepted"` und `result=None` enthalten. Bei
@@ -1360,12 +1356,7 @@ Geben Sie verschiedenen externen Operationen stabile Operationssuffixe und
 stellen Sie sicher, dass der nachgelagerte Dienst den Schlüssel berücksichtigt.
 Eine Ausführungs-ID ist öffentliche Metainformation, kein Nachweis eines aktiven
 Claims und keine Berechtigung für einen externen Effekt. Behalten Sie
-Zugangsdaten, Fencing des aktuellen Versuchs und Ergebnisabgleich bei. Der
-[Beleg für gewöhnliche Wiederholungen mit dem veröffentlichten Paket](https://github.com/durable-workflow/.github/issues/211#issuecomment-6869562527)
-bindet Python SDK 2.17.2 an den nativen Server 3.9.2. Er belegt stabile
-logische Ausführungs-, Workflow- und Run-Identität sowie unterschiedliche
-Task- und Versuchs-IDs für die Versuche 1 und 2. Lokales und Sitzungsverhalten
-behalten ihren gesondert definierten Geltungsbereich. Siehe
+Zugangsdaten, Fencing des aktuellen Versuchs und Ergebnisabgleich bei. Siehe
 [Ausführungsgarantien](../constraints/execution-guarantees.md#service-activity-identity)
 für den gemeinsamen Idempotenzvertrag.
 
@@ -2374,7 +2365,7 @@ Ereignis `WorkflowStarted` enthält.
 
 ### Avro-Unterstützung ist eingebaut {#avro-support-is-built-in}
 
-Das festgelegte 2.0-SDK-Artefakt bindet `fastavro` als Laufzeitabhängigkeit ein.
+Das SDK installiert `fastavro` mit.
 Jede ausgehende Oberfläche (`start_workflow`, `signal_workflow`,
 `query_workflow`, `update_workflow`, Aktivitätsergebniscodierung,
 Zeitplanaktionen) erzeugt daher Avro-getaggte Nutzlasten über den optimierten
@@ -2445,7 +2436,8 @@ Das ausgewählte stabile SDK unterstützt Dataclasses und Enums an Aktivitätsgr
 | --- | --- |
 | Aktivitätsargumente | `@activity.defn(..., typed=True)` dekodiert Positionsargumente anhand der Parameterannotationen. |
 | Aktivitätsergebnisse | `ctx.schedule_activity(..., result_type=T)` dekodiert das abgeschlossene Ergebnis am Yield des Workflows, auch in parallelen Gruppen und `ctx.select(...)`. |
-| Workflow-, Child-, Client-, Signal-, Query-, Update- und Validatorwerte | Die erweiterten Adapter aus [SDK #255](https://github.com/durable-workflow/sdk-python/pull/255) sind zusammengeführt, aber unveröffentlicht. Verwenden Sie hier weiter explizite neutrale Werte. |
+| Workflow-Argumente sowie Signal-, Query- und Update-Handler | `@workflow.defn(..., typed=True)` dekodiert die Argumente von `run` und der Handler anhand ihrer Annotationen. |
+| Ergebnisse von Kind-Workflows und Clients | `result_type=T` dekodiert das Ergebnis. |
 
 Unterstützte Empfangsannotationen sind Dataclasses, `Enum` einschließlich `IntEnum` und `StrEnum`, `Optional[T]` / `T | None`, `list[T]`, `dict[str, T]`, `str`, `int`, `float`, `bool`, `bytes` und `Any`. Andere Annotationen, auch Unions zweier Nicht-`None`-Typen, lösen bei Deklaration oder Aufruf `TypeError` aus. Dekodierung bleibt ausdrücklich aktiviert. `result_type` ist lokal und wird weder gesendet noch verglichen oder in der Historie gespeichert. Die [veröffentlichte SDK-Referenz](https://github.com/durable-workflow/sdk-python/blob/2.14.1/docs/sdk-reference.md#typed-activity-values) erklärt Standardwerte, unbekannte Felder und `TypedValueError`.
 
@@ -2505,5 +2497,3 @@ Jeder Iterator lädt jeweils eine Seite und behält frühere Ergebnisseiten nich
 Behalten Sie Namespace, Filter und Seitengröße während der Traversierung bei. Die Historie erfordert außerdem dieselben expliziten Werte für `workflow_id` und `run_id`. Der Handle-Helfer lehnt ein Handle ohne `run_id` ab. Eine Namespace-Änderung wird vor der nächsten Anfrage abgelehnt. Übergeben Sie `next_page_token`, um dieselbe Auswahl an einer undurchsichtigen Fortsetzung fortzusetzen. Parsen oder verändern Sie das Token nicht und verwenden Sie es nicht für andere Filter, Namespaces oder Läufe. Die Traversierung einer sich ändernden Workflow-Liste erzeugt keinen Snapshot.
 
 Die bestehenden Aufrufe `await client.list_workflows(...)` und `await client.get_history(workflow_id, run_id, ...)` liefern weiterhin **eine Seite**. Übergeben Sie bei manueller Seitennavigation das zurückgegebene `next_page_token` an den nächsten Aufruf und enden Sie beim letzten fehlenden/null/leeren Token. Eine Teilseite oder eine Folge von Ereignis-Dictionaries ist kein Replay-Bundle. Verwenden Sie für Offline-Replay `await client.export_history(workflow_id, run_id)` oder `await handle.export_history()`.
-
-Die [Pagination-Prüfung mit installiertem SDK 2.17.2 / nativem Server 3.9.2](https://github.com/durable-workflow/sdk-python/pull/332#issuecomment-6877331165) deckte gefilterte Listen, die Historie eines ausgewählten Laufs, undurchsichtige Fortsetzung, frühzeitiges Schließen und die Ablehnung einer Namespace-Änderung ab, mit [unabhängiger Abnahme](https://github.com/durable-workflow/sdk-python/pull/332#issuecomment-6877373099).

@@ -82,11 +82,8 @@ Ou no `Cargo.toml`:
 %%artifact.rustCargoRequirement%%
 ```
 
-O crate exige Rust 1.89 ou posterior. Os metadados do pacote registram a versão
-do Server usada para qualificar o release, o padrão e mínimo do protocolo de
-workers e plano de controle 2. A compatibilidade com Server mais recente é
-verificada separadamente. Na implantação, use os manifestos de protocolo e
-capacidades anunciados por `GET /api/cluster/info`.
+O crate exige Rust 1.89 ou posterior. Ele funciona com todo Server que atende
+a versão do protocolo de workers que ele usa, explicada mais abaixo.
 
 O SDK principal não lê variáveis de ambiente: passe a URL do Server, as
 credenciais e o namespace para `Client::builder`. Aplicações que leem esses
@@ -337,17 +334,17 @@ Resultados do cliente incluem `ok`, `http_error`, `bridge_rejected`, `TransportE
 
 Uma observação do cliente inclui repetições internas de transporte/storage admission e tratamento de resposta/payload; chamadas separadas da aplicação/worker são observadas separadamente. Um iterador preguiçoso observa cada página buscada. Polls incluem retry/backoff gerenciados e distinguem `task`, `empty`, `backpressure`, `error`. Resultados `completed`, `failed`, `expired` descrevem o despacho, não o estado terminal do workflow. São observações de processo, não contagens duráveis, unidades de cobrança ou latência schedule-to-start; perda abrupta pode omitir a amostra final.
 
-Rust SDK 4.16 adiciona o sétimo instrumento, `durable_workflow_worker_task_schedule_to_start_seconds`, apenas com as tags `task_kind` e `task_queue`. Ele registra em segundos a demora entre elegibilidade e claim medida pelo Server quando o produtor anuncia `claimed_task_ready_age` e fornece `ready_age_ms` válido. Dados ausentes, inválidos ou não suportados não geram amostra; o SDK nunca inventa zero. Os [controles publicados 4.16/native 3.9.1](https://github.com/durable-workflow/sdk-rust/pull/258#issuecomment-6854288671) (linux/amd64, SQLite) qualificam as sete métricas, ready-age de workflow/atividade e o adaptador Prometheus.
+O histograma `durable_workflow_worker_task_schedule_to_start_seconds` tem apenas as tags `task_kind` e `task_queue`. Ele registra em segundos a demora entre elegibilidade e claim medida pelo Server quando o produtor anuncia `claimed_task_ready_age` e fornece `ready_age_ms` válido. Dados ausentes, inválidos ou não suportados não geram amostra; o SDK nunca inventa zero.
 
-Para o adaptador oficial Prometheus, habilite o feature Cargo opcional `metrics-prometheus`. O exemplo usa a receita publicada de dependências:
+Para o adaptador oficial Prometheus, habilite o feature Cargo opcional `metrics-prometheus`. No `Cargo.toml`:
 
 ```toml
 [dependencies]
-durable-workflow = { version = "=4.7.0", features = ["metrics-prometheus"] }
+durable-workflow = { version = "6", features = ["metrics-prometheus"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
-Salve o [exemplo publicado](https://github.com/durable-workflow/sdk-rust/blob/4.7.0/examples/metrics_prometheus.rs) como `examples/metrics_prometheus.rs`. Esses bytes exatos foram compilados e executados na aceitação instalada; o exemplo imprime métricas de uma requisição de saúde:
+Salve o [exemplo](https://github.com/durable-workflow/sdk-rust/blob/main/examples/metrics_prometheus.rs) como `examples/metrics_prometheus.rs`. O exemplo imprime as métricas de suas requisições de saúde:
 
 ```rust
 //! Preview application-owned Prometheus export; serve `encode()` from your HTTP metrics route.
@@ -379,7 +376,7 @@ cargo run --features metrics-prometheus --example metrics_prometheus
 
 `PrometheusMetrics::new()` possui registro dedicado baseado no cliente oficial Prometheus Rust 0.14. Sirva os bytes de `encode()` pela rota de métricas da aplicação com `Content-Type: text/plain; version=0.0.4`. O adaptador não cria listener ou registro global. A aplicação controla acesso/autenticação de scrape, exposição de rede, recursos e encerramento. Contadores acrescentam `_total`; histogramas usam séries bucket/sum/count. `registry()` permite coleta própria e métricas adicionais.
 
-Para métricas OpenTelemetry, implemente o recorder com seu meter existente: contadores de unidade `1` e histogramas em segundos `s`, com nomes/tags exatos. Provider, agregação, rótulos de recursos e ciclo do exporter pertencem à aplicação. É separado do tracing de execução. Veja a [API recorder](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html), [API Prometheus](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html) e [contrato publicado](https://github.com/durable-workflow/sdk-rust/blob/4.7.0/README.md#client-and-worker-metrics).
+Para métricas OpenTelemetry, implemente o recorder com seu meter existente: contadores de unidade `1` e histogramas em segundos `s`, com nomes/tags exatos. Provider, agregação, rótulos de recursos e ciclo do exporter pertencem à aplicação. É separado do tracing de execução. Veja a [API recorder](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html), [API Prometheus](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html) e [contrato publicado](https://github.com/durable-workflow/sdk-rust/blob/main/README.md#client-and-worker-metrics).
 
 ## Interceptadores de worker {#worker-interceptors}
 
@@ -626,11 +623,11 @@ Quando um Server antigo omite esses campos, eles permanecem `None`. Nunca substi
 
 Uma chave estável só permite impedir efeitos duplicados quando o sistema externo respeita essa chave. A [política de novas tentativas](./activity-options.md#default-attempts) ainda pode executar a atividade de novo; esta API não torna efeitos externos exatamente uma vez, não restaura progresso de heartbeat nem implementa checkpoints retomáveis de atividade.
 
-Consulte os [métodos de identidade de ActivityContext](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id) e a [verificação da instalação normal 4.9.0](https://github.com/durable-workflow/sdk-rust/issues/139#issuecomment-6367230500) com controles ordinary/cooperative, locais e de sessões de worker. O contrato compartilhado está em [garantias de execução](../constraints/execution-guarantees.md#service-activity-identity).
+Consulte os [métodos de identidade de ActivityContext](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id) e as [garantias de execução](../constraints/execution-guarantees.md#service-activity-identity) para o contrato compartilhado de idempotência.
 
 ## Relatórios de falha com limites {#bounded-failure-reports}
 
-Os limites valem para os relatos de falha enviados, não para histórico recebido nem outros payloads de negócio.
+O SDK encurta uma falha grande demais antes de enviá-la. Estes limites valem somente para falhas, não para seus próprios payloads.
 
 | Campo ou envelope | Máximo |
 | --- | --- |
@@ -765,7 +762,7 @@ worker, expiração, expulsão ou cursor de histórico inválido fazem recorrer 
 histórico durável completo. Workflows terminais e workers parados descartam
 suas entradas. O código do workflow deve reproduzir corretamente com cache vazio.
 
-O suporte começa no SDK Rust 3.4.0 e no baseline qualificado do Server. Veja a
+Veja a
 [referência de configuração](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html),
 o [exemplo executável](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)
 e o [guia de afinidade portátil de workers](./portable-worker-affinity.md).
@@ -1012,7 +1009,7 @@ Chamadas comuns de log executam novamente quando um worker reconstrói o histór
 
 Mantenha a ordem de comandos duráveis independente desse estado de observação e da entrega de logs. Um log de tentativa não confirmada pode repetir após falha ou retry; o logger não é um outbox exatamente uma vez. Mantenha os handlers da aplicação limitados e não bloqueantes, por exemplo com uma fila de logging própria. Panics do subscriber com desempilhamento são isolados do resultado do workflow; abortos do processo e handlers bloqueantes continuam sendo responsabilidade da aplicação.
 
-Veja o [guia publicado de logging](https://github.com/durable-workflow/sdk-rust/blob/4.17.0/README.md#workflow-logging), a [API WorkflowLogger](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowLogger.html) e a [API WorkflowReplayState](https://rust.durable-workflow.com/durable_workflow/enum.WorkflowReplayState.html). Os [controles de lifecycle/deadline do registro](https://github.com/durable-workflow/sdk-rust/pull/269#issuecomment-6868388853) e a [aceitação de logging com quatro processos](https://github.com/durable-workflow/sdk-rust/pull/269#issuecomment-6868494262) foram registrados na tupla nomeada native Server 3.10.0 linux/amd64. Outros bindings e qualificações mais amplas de replay/produtor mantêm seus próprios escopos.
+Veja o [guia publicado de logging](https://github.com/durable-workflow/sdk-rust/blob/4.17.0/README.md#workflow-logging), a [API WorkflowLogger](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowLogger.html) e a [API WorkflowReplayState](https://rust.durable-workflow.com/durable_workflow/enum.WorkflowReplayState.html).
 
 ## Horário do workflow seguro para replay {#replay-safe-workflow-time}
 
@@ -1132,7 +1129,7 @@ Ok(())
 
 Para o histórico bruto, combine **todas as páginas** e use `WorkflowHistory::from_history("hello", original_input, response)`, fornecendo a fila original quando ausente. Preserve a entrada e os resultados registrados; payloads removidos/ocultados, referências externas não resolvidas e tokens de página restantes são recusados. O helper de exportação resolve referências ao baixar. O replay não contata Server nem executa callbacks de atividade.
 
-O replay usa os caminhos do worker para decodificação, side effects, marcadores de versão e resoluções select registradas. Comandos alterados ou reordenados retornam `Error::NonDeterministicReplay(ReplayFailure)` com `sequence`, `expected` e `actual`; o controle instalado com exportação real encontra uma atividade alterada na sequência 3. Novos comandos além do snapshot também falham. Um snapshot aberto pode indicar um prefixo duravelmente pendente em vez de conclusão: verifique o resultado esperado e teste novas ramificações com execuções novas no processo e testes de integração. Consulte os [controles publicados de replay](https://github.com/durable-workflow/sdk-rust/blob/4.5.0/tests/workflow_testing.rs).
+O replay usa os caminhos do worker para decodificação, side effects, marcadores de versão e resoluções select registradas. Comandos alterados ou reordenados retornam `Error::NonDeterministicReplay(ReplayFailure)` com `sequence`, `expected` e `actual`. Novos comandos além do snapshot também falham. Um snapshot aberto pode indicar um prefixo duravelmente pendente em vez de conclusão: verifique o resultado esperado e teste novas ramificações com execuções novas no processo e testes de integração. Consulte os [controles publicados de replay](https://github.com/durable-workflow/sdk-rust/blob/4.5.0/tests/workflow_testing.rs).
 
 ### Limites de execução {#rust-test-execution-limits}
 
@@ -1146,7 +1143,7 @@ Simulação de timeouts de atividade, **novas disputas select**, sinais, filhos,
 
 `Worker::register_typed_workflow` e os adaptadores tipados com estado desserializam a entrada registrada antes de invocar o handler da aplicação ou sua fábrica de estado. Um formato de entrada incompatível informa o tipo de falha de tarefa `WorkflowEntryArgumentsMismatch` e o motivo `workflow_entry_arguments_mismatch`, sem enviar `fail_workflow`. O erro local do SDK é `Error::HandlerType` para entrada de workflow, com o workflow e o tipo Rust esperado em vez do valor registrado. Handlers de workflow de baixo nível não recebem novas verificações de assinatura Rust. Um erro retornado pelo handler da aplicação após a entrada bem-sucedida continua sendo uma falha normal de workflow, mesmo que o texto se pareça com o diagnóstico de entrada.
 
-O worker gerenciado anuncia `workflow_entry_arguments_validation` automaticamente. Um Server qualificado mantém a tarefa com falha bloqueada para replay e deixa a execução original não terminal. Runtimes antigos podem repetir a tarefa, portanto somente o SDK não estabelece o contrato completo de recuperação.
+O worker gerenciado anuncia `workflow_entry_arguments_validation` automaticamente. O Server mantém a tarefa com falha bloqueada para replay, e a execução continua aberta.
 
 Use `Client::describe_workflow_run(workflow_id, run_id)` para inspecionar o original e o endpoint de depuração da execução selecionada para consultar o motivo da tarefa. Restaure a decodificação de entrada e o código compatíveis antes de chamar `Client::repair_workflow_run(workflow_id, run_id)` no [procedimento de recuperação](../failures-and-recovery.md#service-entry-recovery). Ele devolve `repair_dispatched` ou `repair_not_needed`, e recusa uma execução que não é mais a atual com `historical_run_command_rejected`. Mantenha entrada, histórico, namespace, fila, build e prazos originais; versione as alterações de comandos duráveis dentro de um handler compatível e valide o replay a frio. Consulte o [roteamento de definições](./worker-compatibility-routing.md#definition-fingerprint-evolution).
 

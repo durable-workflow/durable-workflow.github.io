@@ -41,7 +41,8 @@ The Server can stop taking new work when its storage is nearly full. Another
 program on your side measures the storage and writes the result to a local file.
 Set `DW_STORAGE_ADMISSION_FILE` to the absolute path of that file and
 `DW_STORAGE_ADMISSION_SOURCE` to the source name that the file must contain.
-Without both settings, the check is off. `DW_STORAGE_ADMISSION_MAX_AGE_SECONDS`
+Without these two settings, the check is off. With only one
+of them, the Server acts as if the file were invalid. `DW_STORAGE_ADMISSION_MAX_AGE_SECONDS`
 says how old the file may be: 15 seconds by default, 1 to 300 allowed.
 
 The file names a state:
@@ -54,8 +55,8 @@ The file names a state:
   results of running tasks. Reading still works.
 
 A missing, invalid or old file counts as `fenced`, with the reason
-`storage_admission_unavailable`. The readiness check answers 503 in these cases,
-even when the database is healthy. The Server doesn't reserve space.
+`storage_admission_unavailable`. The readiness check answers 503 in every state
+except `normal`, even when the database is healthy. The Server doesn't reserve space.
 The [Server repository](https://github.com/durable-workflow/server/blob/main/docs/storage-admission.md)
 describes the format of the file.
 

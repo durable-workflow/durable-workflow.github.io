@@ -406,9 +406,7 @@ durable_workflow:
 
 ## 含二进制值的查询结果 {#query-binary-results}
 
-PHP SDK 3.18.2 修复了包含嵌套 `AvroBinaryValue` 字节的有效 Avro 结果在查询完成时的问题。`result_envelope` 仍是权威表示。SDK 仅在无法编码为 JSON 时省略可选的普通 `result` 投影；普通 JSON 兼容结果保留该投影。
-
-[已发布 PHP 3.18.2 / 原生 Server 3.9.1 的安装后验证](https://github.com/durable-workflow/sdk-php/pull/415#issuecomment-6858062312)（PHP 8.3.36、linux/amd64、SQLite）确认实际 Worker 对嵌套二进制字节、普通 JSON、有符号零和 `null` 的往返处理，以及 workflow 完成和 Worker 正常注销。这是兼容的查询修复，不会添加 capability，也不代表完整请求键或超时清理支持。参见 [PHP 查询指南](https://php.durable-workflow.com/build/messages/#register-a-read-only-query)。
+查询可以返回包含嵌套 `AvroBinaryValue` 字节的 Avro 值。JSON 无法容纳这样的字节，因此 SDK 会省略可选的普通 `result` 字段，只通过 `result_envelope` 发送该值。如果你的查询可能返回二进制数据，请读取 `result_envelope`。参见 [PHP 查询指南](https://php.durable-workflow.com/build/messages/#register-a-read-only-query)。
 
 ## 稍后读取已接受的更新 {#read-an-update-outcome}
 
@@ -416,7 +414,7 @@ PHP SDK 3.18.2 修复了包含嵌套 `AvroBinaryValue` 字节的有效 Avro 结�
 
 这些 GET 读取要求 `update_outcome_reads` capability（原生 Server 3.6.0 及以上）。不支持时 SDK 抛出 `LogicException`，不会重新提交更新。首次 `updateWorkflow()` 的等待异常保留调用方请求 ID。待完成的 GET 读取保留 `updateId`，但原始请求键可能不可用：此时 `$pending->requestId` 为 `''`，表示未知。请继续使用该更新 ID 读取；切勿将空键、推测键或内部哈希键当作原始请求 ID 提交。
 
-[已发布的 PHP 指南](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update)展示处理器和客户端流程。[已安装 PHP 3.18.1 / 原生 Server 3.9.1 的验证](https://github.com/durable-workflow/sdk-php/pull/411#issuecomment-6855609359)确认从待完成到完成 null 的读取没有第二次更新受理，并验证了[完成请求大小处理](./server-config-reference.md#workflow-task-completion-size)。这些证据不代表共享 #216 的完整请求键验收或原生超时清理支持。
+[已发布的 PHP 指南](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update)展示处理器和客户端流程。另请参阅[完成请求大小处理](./server-config-reference.md#workflow-task-completion-size)。
 
 ### 更新输入和重放失败 {#update-input-and-replay-failures}
 

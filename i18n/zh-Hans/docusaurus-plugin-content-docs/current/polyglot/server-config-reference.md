@@ -24,9 +24,17 @@ Server 只在进程启动时读取一次环境，并且不保留配置缓存。�
 
 Server 3.68.0 及更高版本读取 `DW_INVOCABLE_CARRIERS_PATH`，即 `durable-workflow.invocable-carriers.config` 文件的路径。该文件列出绑定到可调用载体（`invocable_http`）的服务调用可以访问的全部端点，不在其中的端点一律不可访问。Server 在启动时读取该文件一次；文件无效时拒绝启动，并在消息中指明相关载体和违反的规则。参见[服务调用可调用载体](./invocable-carrier.md#service-call-invocable-carriers)以及 Server 参考中的 [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)。
 
-原生 3.9.1 支持基于运维方发布的本地观测、按需启用的存储准入。将 `DW_STORAGE_ADMISSION_FILE` 设置为该文件的绝对路径，将 `DW_STORAGE_ADMISSION_SOURCE` 设置为预期的来源标识；`DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` 默认为 15（允许范围 1–300）。路径和来源都未设置时，该功能处于禁用状态。观测缺失、无效或过期时，新工作以 `503 storage_admission_unavailable` 被拒绝；观测为 `draining` 或 `fenced` 时，新工作以 `503 storage_pressure` 被拒绝。就绪检查同样返回 503，而数据库健康状态可能仍为 200。[已发布的 3.9.1 文件读取方验证](https://github.com/durable-workflow/server/issues/951#issuecomment-6853859351)验证了这些情况以及文件原子替换后的恢复。它们不验证物理配额测量。这是准入控制，不是写入隔离或字节预留。
+当存储空间快要用尽时，Server 可以停止接受新工作。由你这边的另一个程序测量存储，并将结果写入本地文件。将 `DW_STORAGE_ADMISSION_FILE` 设置为该文件的绝对路径，将 `DW_STORAGE_ADMISSION_SOURCE` 设置为文件中必须包含的来源名称。两项都未设置时，此检查处于关闭状态。只设置其中一项时，Server 的行为与文件无效时相同。`DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` 规定文件最多可以有多旧：默认 15 秒，允许 1 到 300 秒。
 
-原生 3.9.2 还要求已打开的观测文件描述符属于 root 或 Server 的有效 UID。属主不符时以 `storage_admission_unavailable` 失败关闭；属主、类型、模式和内容检查使用同一个描述符。运维方仍须提供可信的上级目录以及预期的只读容器映射：运行时不强制检查上级目录的属主。[已发布的 3.9.2 修正](https://github.com/durable-workflow/server/releases/tag/3.9.2#storage-admission-observation-ownership)并未确立物理采集器的验收，也没有增加排空期间的完成上传豁免。
+文件会给出一种状态：
+
+- `normal`：Server 照常工作。
+- `draining`：Server 以 `503 storage_pressure` 拒绝新的工作流、信号、更新、查询和轮询。Worker 已领取的任务仍可完成并发送心跳。
+- `fenced`：Server 以 `503 storage_pressure` 拒绝一切更改，包括正在运行的任务的结果。读取仍然可用。
+
+文件缺失、无效或过旧时按 `fenced` 处理，原因为 `storage_admission_unavailable`。除 `normal` 外，在其他任何状态下，即使数据库健康，就绪检查也会返回 503。Server 不会预留空间。文件格式见 [Server 仓库](https://github.com/durable-workflow/server/blob/main/docs/storage-admission.md)。
+
+文件必须属于 root 或运行 Server 的用户。属于其他用户时，Server 会返回 `storage_admission_unavailable`。Server 不检查上级目录的属主，因此请从你信任的位置挂载这些目录。
 
 每个 Server 进程最多打开四个数据库连接。查询任务有固定上限：每个命名空间最多 16 个待处理或已租用的任务，超出后新查询会以 HTTP `429` 和 `query_task_queue_full` 被拒绝。要限制任务并发，请调整每个 SDK Worker 的执行槽数量和 Worker 数量。参见[任务队列准入](/docs/polyglot/task-queue-admission)。
 
