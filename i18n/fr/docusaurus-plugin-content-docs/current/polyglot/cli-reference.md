@@ -62,6 +62,7 @@ argument positionnel pour que le serveur reçoive toujours le tableau `input` ca
 | `dw doctor` | Expliquer l'état résolu profil/serveur/jeton/TLS, les avertissements de compatibilité distante et les étapes suivantes. | options globales, `--json` |
 | `dw debug workflow <workflow-id>` | Capturer les diagnostics d'une exécution bloquée : état, tâches en attente, informations de file, échecs et métadonnées de compatibilité. | `--run-id`, options globales, `--json` |
 | `dw server:start-dev` | Exécuter un Server de développement local intégré à `dw`, avec SQLite embarqué. Ne nécessite ni PHP, ni Docker, ni installation séparée du Server. | `--port` (`8080` par défaut ; `0` choisit un port libre), `--host` (boucle locale uniquement, `127.0.0.1` par défaut), `--data-dir`, `--token-file`, `--token`, `--db=sqlite` |
+| `dw scaffold worker`, `dw scaffold client` | Écrire un [script bash ou Python qui n'a pas besoin de SDK](#scaffold). | `--lang=bash\|python`, `--kind=activity\|workflow`, `--type`, `--queue`, `--out`, `--force` |
 | `dw watch workflow <workflow-id>` | Interroger un workflow jusqu'à un état terminal ou à la limite d'interrogations configurée. | `--run-id`, `--interval`, `--max-polls`, options globales |
 | `dw upgrade` | Remplacer le binaire autonome `dw` en cours par une version plus récente ou épinglée. Refuse de réécrire les installations Composer vendor et Homebrew cellar. | `--tag`, `--dry-run`, `--force`, `--output=table\|json` |
 
@@ -619,11 +620,105 @@ se termine avec le code `8` avant d'envoyer la requête.
 `dw task-queue:describe` et `dw task-queue:list` affichent l'état de la
 distribution des activités quand le serveur le communique.
 
+## Workers et clients sans SDK {#scaffold}
+
+`dw scaffold` écrit un petit worker ou un petit client pour les cas où un SDK ne
+convient pas, comme une tâche cron, une étape de CI ou un conteneur minimal. Il
+faut `dw` 2.39.0 ou une version ultérieure :
+
+```bash
+# A worker for the activity type greet
+dw scaffold worker --kind=activity --type=greet --queue=demo
+
+# A worker for the workflow type greeting, which runs greet and returns its result
+dw scaffold worker --kind=workflow --type=greeting --queue=demo
+
+# A script that starts greeting, reads its result, and sends signals, updates and messages
+dw scaffold client --type=greeting --queue=demo
+```
+
+Démarrez les deux workers, puis lancez le workflow :
+
+```bash
+dw server:start-dev            # in its own terminal
+./greet-activity-worker.sh     # in its own terminal
+./greeting-workflow-worker.sh  # in its own terminal
+
+./client.sh start hello-1 '["Ada"]'
+./client.sh result hello-1     # "Hello, Ada!"
+```
+
+| Option | Signification |
+| --- | --- |
+| `--lang` | `bash` (par défaut) ou `python`. Les noms de fichiers Python utilisent des traits de soulignement, comme `greet_activity_worker.py`. |
+| `--kind` | Ce qu'exécute un worker : `activity` ou `workflow`. |
+| `--type` | Le type d'activité ou de workflow. Un client démarre ce type de workflow, `greeting` par défaut. |
+| `--queue` | La file de tâches, `default` par défaut. |
+| `--out` | Le répertoire dans lequel écrire, le répertoire courant par défaut. |
+| `--force` | Remplacer les fichiers que vous avez modifiés. Sans cette option, `dw` les laisse intacts et se termine avec le code 2. |
+
+Chaque script lit `avro_json.sh` ou `avro_json.py`, écrit à côté de lui : copiez
+donc les deux ensemble. Des workers dans les deux langages peuvent servir un même
+workflow.
+
+**Prérequis.** Les scripts bash exigent curl et jq 1.7 ou une version ultérieure.
+Les scripts Python exigent Python 3.9 ou une version ultérieure, sans rien
+installer d'autre. Les deux exigent un Server natif 3.74.0 ou ultérieur, et un
+worker qui trouve une version antérieure le signale et s'arrête. Ils se connectent
+avec `DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_AUTH_TOKEN` et
+`DURABLE_WORKFLOW_NAMESPACE` et, sans ces variables, à `dw server:start-dev`.
+
+**Paramètres du Server.** Les paramètres Avro JSON sont activés dans
+`dw server:start-dev`. Sur tout autre Server, ils sont désactivés jusqu'à ce que
+vous les [activiez](/docs/polyglot/avro-json-workers/#switches-and-capabilities).
+Un worker d'activité a besoin des trois paramètres d'activité, et un worker de
+workflow des trois paramètres de workflow. Les commandes `signal`, `update` et
+`message` du client ont chacune besoin d'un paramètre
+d'[entrée client](/docs/polyglot/avro-json-workers/#client-input). Un script nomme
+tout paramètre qui lui manque.
+
+**La fonction à modifier.** Le `handle()` d'un worker d'activité reçoit les
+arguments de l'activité et renvoie son résultat. En bash, il les reçoit sous forme
+de tableau JSON dans `$1` et affiche le résultat en JSON ; l'activité échoue
+lorsqu'une commande échoue, avec stderr comme message. En Python, il reçoit et
+renvoie des valeurs Python, et l'activité échoue lorsqu'il lève une exception. Le
+`handle()` d'un worker de workflow reçoit les arguments et les résultats obtenus
+jusque-là, et renvoie l'étape suivante : une activité, un résultat ou un échec.
+
+**Nouvelles tentatives.** C'est le workflow, et non le worker, qui décide combien
+de fois une activité est tentée. Sans `retry_policy`, une activité n'a droit qu'à
+une tentative : une activité dont le worker est tué échoue donc. Le worker de
+workflow généré montre comment en autoriser davantage. Pendant que `handle()`
+s'exécute, le worker renouvelle son bail sur l'activité. Ctrl+C ou SIGTERM le
+laisse d'abord terminer et communiquer le résultat.
+
+**Types de valeurs.** Les valeurs gardent leur type, et les maps l'ordre de leurs
+membres. Python utilise `int`, `float`, `str` et `bytes`. En bash, et sur la ligne
+de commande des deux clients :
+
+- `7` est un nombre entier et `7.0` un nombre décimal. jq supprime le `.0`
+  lorsqu'il calcule : `14 / 2` donne donc le nombre entier `7`. Utilisez la
+  fonction `double` de `avro_json.sh` pour qu'un résultat reste décimal :
+  `jq "$AVRO_JSON .[0] / 2 | double"`.
+- Les octets s'écrivent `{"$type": "bytes", "base64": "AP8="}`.
+
+La commande `start` d'un client envoie du JSON simple. Elle ne peut pas
+transporter d'octets, et un objet vide, `{}`, parvient au workflow sous forme de
+tableau vide.
+
+**Quand utiliser plutôt un SDK.** Un worker de workflow généré convient à une
+suite fixe d'activités. Il ne rejoue pas le code du workflow : les signaux,
+temporisateurs, étapes parallèles, workflows enfants et changements versionnés
+exigent donc un SDK. Il en va de même pour les valeurs qui dépassent le seuil de
+[stockage externe des charges utiles](/docs/features/external-payload-storage/)
+de l'espace de noms, que ces scripts ne peuvent pas lire. Ils s'arrêtent avec un
+message lorsqu'ils en rencontrent une.
+
 ## Commandes du protocole worker {#worker-protocol-commands}
 
 Ces outils de protocole de bas niveau servent aux diagnostics, tests rapides
-et expériences de workers sans SDK. Les workers PHP et Python ordinaires
-devraient utiliser les boucles worker de leur SDK.
+et expériences de workers sans SDK. Les workers ordinaires devraient utiliser la
+boucle worker de leur SDK, ou un script de [`dw scaffold`](#scaffold).
 
 | Commande | Rôle | Options importantes |
 | --- | --- | --- |
