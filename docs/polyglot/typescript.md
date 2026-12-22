@@ -66,7 +66,8 @@ Each part of the SDK has its own entry point:
 The SDK speaks worker protocol `1.20` and control plane version `2`, so it
 needs a Server that advertises worker protocol `1.20` or newer. A worker
 sends `1.21` only on the requests that carry a
-[continue-as-new target build](#continue-as-new). The
+[continue-as-new target build](#continue-as-new), and uses `1.24` for the
+workflow tasks of a worker with [staged patches](./staged-patches.md). The
 [Platform Conformance Suite](/docs/platform-conformance/) records the Server
 each release is qualified against, and
 [Version Compatibility](/docs/compatibility/) lists the supported versions.
@@ -160,15 +161,18 @@ Worker options include:
 | --- | --- | --- |
 | `maxConcurrentWorkflowTasks` | `4` | Workflow tasks the worker runs at once. |
 | `maxConcurrentActivityTasks` | `8` | Activity tasks the worker runs at once. |
-| `stickyCacheSize` | `100` | Warm runs kept in this process between tasks. `0` keeps none. |
+| `stickyCacheSize` | `100` | Warm runs kept in this process between tasks. `0` keeps none and turns off [sticky execution](../features/sticky-execution.md). |
+| `stickyCacheTtlSeconds` | `300` | How long the Server treats this worker as a run's sticky owner after a task, 1 to 3,600 seconds. |
+| `workerSessions` | off | Holds [worker sessions](#worker-sessions). `true`, or `capabilities` and `maxConcurrentSessions` (10). |
+| `supportedPatchIds` | off | The [staged patches](./staged-patches.md) this worker's code supports. |
 | `buildId` | | The build ID the worker registers, for [build-ID rollouts](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` decodes every Avro long as a `bigint`. |
 | `externalPayloads` | off | Offloads large payloads; see [Payloads](#payloads). |
 | `logger` | | Receives the worker's `debug`, `info`, `warn` and `error` events, and workflow code's `ctx.logger` records. |
 
-The worker keeps warm runs in a bounded process-local cache, but every task
-carries the full history. It declares sticky execution and worker sessions
-unsupported, so any worker on the queue can take a run's next task.
+The worker keeps warm runs in a bounded process-local cache. When it takes a
+run's next task, the Server sends only the events recorded since. Any other
+worker on the queue can take that task too, and replays the whole history.
 
 ## Activities {#activities}
 
@@ -261,6 +265,7 @@ Activity options are whole seconds. Set them on the reference with
 | `heartbeatTimeout` | `heartbeat_timeout` |
 | `retryPolicy` (`maxAttempts`, `backoffSeconds`, `nonRetryableErrorTypes`) | `retry_policy` |
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
+| `workerSession` | `worker_session`; see [Worker sessions](#worker-sessions) |
 
 [Activity options across SDKs](./activity-options.md) compares these with the
 other SDKs.
@@ -275,6 +280,23 @@ root scope and outside combinators, and takes no `taskQueue` or
 workflow task, and a lost worker runs the activity again from attempt 1, so
 keep local activities short and idempotent. Use `ctx.activity()` for long
 retry schedules.
+
+### Worker sessions {#worker-sessions}
+
+A [worker session](../features/worker-sessions.md) runs a series of activities
+on the one worker that holds its lease. Set `workerSession` in each activity's
+options, and set `workerSessions` on the workers, including the ones that run
+the workflow. The session's fields are `id`, `taskQueue`, `requirements`,
+`leaseSeconds`, `ttlSeconds` and `maxConcurrentActivities`. `mustExist: true`
+runs the activity only in a session that already exists, and
+`noReacquire: true` stops another worker from taking the session over.
+
+The worker renews its sessions, also while it drains, and closes them when it
+shuts down. In an activity, `ctx.info.workerSessionId` names the session, and
+`ctx.closeWorkerSession(reason)` closes it before the attempt's outcome is
+reported. If the worker loses the session, `ctx.signal` aborts with reason
+`session_lost`. `client.workerSessions()` lists the namespace's sessions and
+`client.workerSession(id)` describes one.
 
 ## Start a workflow with the client {#client}
 
@@ -350,6 +372,34 @@ next page. Each `WorkflowSummary` has the workflow and run IDs, type, business
 key, task queue, status, start and close times and search attributes, and the
 whole Server entry in `raw`. Listing uses only `fetch`, so it runs wherever the
 client runs, Cloudflare Workers included.
+
+### Namespaces {#namespaces}
+
+The client administers namespaces with an `admin` token:
+
+```ts title="namespaces.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+const admin = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_ADMIN_TOKEN });
+
+await admin.createNamespace('orders-prod', {
+  description: 'Production order workflows',
+  retentionDays: 14,
+  maxWorkflowRunTimeoutSeconds: 86_400,
+});
+await admin.updateNamespace('orders-prod', { retentionDays: 30 }); // the other settings stay
+await admin.setNamespaceExternalStorage('orders-prod', { driver: 'local', thresholdBytes: 65_536 });
+
+for (const namespace of await admin.listNamespaces()) {
+  console.log(namespace.name, namespace.retentionDays);
+}
+```
+
+`createNamespace()` keeps closed runs for 30 days unless you set
+`retentionDays`. In `updateNamespace()`, a timeout set to `null` goes back to
+the Server's default activity timeout, or removes that workflow maximum.
+`describeNamespace(name)` reads one namespace. `deleteNamespace(name)` deletes
+the namespace and everything in it, open runs included, and can't be undone.
 
 ### Timeout cleanup {#timeout-cleanup}
 
@@ -983,8 +1033,10 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 });
 ```
 
-The SDK does not declare supported patch IDs, which
-[staged patches](./staged-patches.md) need with worker protocol `1.24`.
+To let an operator turn a patch on after every worker has it, list its change
+ID in the worker's `supportedPatchIds`. `ctx.patched()` then follows the
+rollout described in [Staged patches](./staged-patches.md). A staged change ID
+can't be used with `ctx.getVersion()`.
 
 ## Payloads {#payloads}
 
@@ -1031,6 +1083,7 @@ the Server advertises it; see [Avro JSON workers](./avro-json-workers.md).
 | `WorkflowClosedError` | Client | The run was cancelled, terminated or timed out. |
 | `WorkflowQueryFailedError` | Client | The query had no handler or its handler threw. |
 | `WorkflowUpdateFailedError` | Client | The update failed or was rejected. |
+| `UnsupportedWorkflowPatchError` | `replay()` | The history records a [staged patch](./staged-patches.md) that `stagedPatchIds` doesn't list. |
 | `TimeoutCleanupNotSupportedError` | Client | No live worker on the task queue advertises timeout cleanup, so the start was refused. |
 | `ServerError`, `TransportError` | Client and worker | The Server refused a request, or it could not be sent or read. |
 
@@ -1047,6 +1100,10 @@ no worker, and returns the steps the code would send. An `outcome` of
 matches. Run it against exported histories before you deploy a workflow
 change.
 
+For a run with [staged patches](./staged-patches.md), also pass their IDs as
+`stagedPatchIds`, and the export's `workflow_task_turns` as `turns`. Export
+such a run with `?schema_version=3`.
+
 ## What the SDK does not provide {#not-provided}
 
 - A replay-safe workflow clock. Pass times in, or record them with
@@ -1055,14 +1112,7 @@ change.
   that make more than one durable call; see [Updates](#updates) and
   [Parallel groups and selection](#parallel-groups).
 - [Workflow streams](./workflow-streams.md),
-  [service operations](./service-operations.md),
-  [worker sessions](../features/worker-sessions.md),
-  [sticky execution](../features/sticky-execution.md),
-  [staged patches](./staged-patches.md) and schedule audit history. Worker
-  sessions and sticky execution are tracked in
-  [sdk-typescript issue 52](https://github.com/durable-workflow/sdk-typescript/issues/52),
-  and staged patches in
-  [sdk-typescript issue 73](https://github.com/durable-workflow/sdk-typescript/issues/73).
+  [service operations](./service-operations.md) and schedule audit history.
 - Client-level redrive and repair calls by workflow ID; redrive and repair
   through a [handle](#redrive-and-repair) instead.
 - A [version-usage](../features/versioning.md#check-version-usage) client

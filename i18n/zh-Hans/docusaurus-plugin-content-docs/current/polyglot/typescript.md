@@ -61,7 +61,8 @@ SDK 的每个部分都有自己的入口点：
 
 SDK 使用 Worker 协议 `1.20` 和控制平面版本 `2`，因此需要一个声明 Worker 协议
 `1.20` 或更新版本的 Server。Worker 只在携带
-[continue-as-new 目标构建](#continue-as-new)的请求上发送 `1.21`。[Platform Conformance Suite](/docs/platform-conformance/)
+[continue-as-new 目标构建](#continue-as-new)的请求上发送 `1.21`，并对使用
+[分阶段补丁](./staged-patches.md)的 Worker 的工作流任务使用 `1.24`。[Platform Conformance Suite](/docs/platform-conformance/)
 记录了每个版本经过认证所用的 Server，[版本兼容性](/docs/compatibility/)列出了
 受支持的版本。
 
@@ -146,15 +147,18 @@ Worker 选项包括：
 | --- | --- | --- |
 | `maxConcurrentWorkflowTasks` | `4` | Worker 同时运行的工作流任务数。 |
 | `maxConcurrentActivityTasks` | `8` | Worker 同时运行的活动任务数。 |
-| `stickyCacheSize` | `100` | 在任务之间保留在此进程中的热运行数。`0` 表示不保留。 |
+| `stickyCacheSize` | `100` | 在任务之间保留在此进程中的热运行数。`0` 表示不保留，并关闭[粘性执行](../features/sticky-execution.md)。 |
+| `stickyCacheTtlSeconds` | `300` | 一个任务完成后，Server 将此 Worker 视为该运行粘性所有者的时长，1 到 3,600 秒。 |
+| `workerSessions` | 关闭 | 持有 [Worker 会话](#worker-sessions)。取值为 `true`，或 `capabilities` 和 `maxConcurrentSessions`（10）。 |
+| `supportedPatchIds` | 关闭 | 此 Worker 的代码支持的[分阶段补丁](./staged-patches.md)。 |
 | `buildId` | | Worker 注册的构建 ID，用于[构建 ID 发布](./worker-build-id-rollout.md)。 |
 | `longs` | `'number'` | `'bigint'` 会将每个 Avro long 解码为 `bigint`。 |
 | `externalPayloads` | 关闭 | 卸载大型载荷；请参阅[载荷](#payloads)。 |
 | `logger` | | 接收 Worker 的 `debug`、`info`、`warn` 和 `error` 事件，以及工作流代码的 `ctx.logger` 记录。 |
 
-Worker 将热运行保存在有界的进程本地缓存中，但每个任务都携带完整历史。它将粘性
-执行和 Worker 会话声明为不支持，因此队列上的任何 Worker 都可以处理某次运行的
-下一个任务。
+Worker 将热运行保存在有界的进程本地缓存中。当它领取某次运行的下一个任务时，
+Server 只发送此后记录的事件。队列上的任何其他 Worker 也可以领取该任务，并重放
+整个历史。
 
 ## 活动 {#activities}
 
@@ -240,6 +244,7 @@ export const importRowsActivity = implementActivity(importRows, async (ctx, rows
 | `heartbeatTimeout` | `heartbeat_timeout` |
 | `retryPolicy` (`maxAttempts`, `backoffSeconds`, `nonRetryableErrorTypes`) | `retry_policy` |
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
+| `workerSession` | `worker_session`；参见 [Worker 会话](#worker-sessions) |
 
 [跨 SDK 的活动选项](./activity-options.md)将这些选项与其他 SDK 进行了比较。
 
@@ -251,6 +256,21 @@ export const importRowsActivity = implementActivity(importRows, async (ctx, rows
 `scheduleToStartTimeout`。每次重试都会在持有工作流任务的同时等待退避时间，而
 Worker 丢失时会从第 1 次尝试重新运行活动，因此请保持本地活动简短且幂等。较长的
 重试计划请使用 `ctx.activity()`。
+
+### Worker 会话 {#worker-sessions}
+
+[Worker 会话](../features/worker-sessions.md)在持有其租约的那一个 Worker 上运行
+一系列活动。请在每个活动的选项中设置 `workerSession`，并在各个 Worker（包括运行
+该工作流的 Worker）上设置 `workerSessions`。会话的字段为 `id`、`taskQueue`、
+`requirements`、`leaseSeconds`、`ttlSeconds` 和 `maxConcurrentActivities`。
+`mustExist: true` 只在已存在的会话中运行活动，`noReacquire: true` 则阻止其他
+Worker 接管该会话。
+
+Worker 会续租它的会话，在排空期间也是如此，并在关闭时关闭这些会话。在活动中，
+`ctx.info.workerSessionId` 指明所在的会话，`ctx.closeWorkerSession(reason)` 会在
+报告该次尝试的结果之前关闭会话。如果 Worker 失去该会话，`ctx.signal` 会以原因
+`session_lost` 中止。`client.workerSessions()` 列出命名空间的会话，
+`client.workerSession(id)` 描述单个会话。
 
 ## 使用客户端启动工作流 {#client}
 
@@ -320,6 +340,34 @@ for await (const run of client.workflows({ workflowType: 'orders.fulfil', status
 `WorkflowSummary` 包含工作流 ID 和运行 ID、类型、业务键、任务队列、状态、
 开始和关闭时间以及搜索属性，并在 `raw` 中包含完整的 Server 条目。列出操作只使用
 `fetch`，因此可在客户端能运行的任何地方运行，包括 Cloudflare Workers。
+
+### 命名空间 {#namespaces}
+
+客户端使用 `admin` 令牌管理命名空间：
+
+```ts title="namespaces.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+const admin = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_ADMIN_TOKEN });
+
+await admin.createNamespace('orders-prod', {
+  description: 'Production order workflows',
+  retentionDays: 14,
+  maxWorkflowRunTimeoutSeconds: 86_400,
+});
+await admin.updateNamespace('orders-prod', { retentionDays: 30 }); // the other settings stay
+await admin.setNamespaceExternalStorage('orders-prod', { driver: 'local', thresholdBytes: 65_536 });
+
+for (const namespace of await admin.listNamespaces()) {
+  console.log(namespace.name, namespace.retentionDays);
+}
+```
+
+除非设置了 `retentionDays`，否则 `createNamespace()` 会将已关闭的运行保留 30 天。
+在 `updateNamespace()` 中，将某个活动超时设为 `null` 会恢复 Server 的默认活动超时，
+将某个工作流上限设为 `null` 则会移除该上限。`describeNamespace(name)` 读取单个
+命名空间。`deleteNamespace(name)` 会删除该命名空间及其中的所有内容，包括未关闭的
+运行，并且无法撤销。
 
 ### 超时清理 {#timeout-cleanup}
 
@@ -912,8 +960,10 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 });
 ```
 
-SDK 不声明受支持的补丁 ID，而[分阶段补丁](./staged-patches.md)需要这些 ID 以及
-Worker 协议 `1.24`。
+要让运维人员在每个 Worker 都具备某个补丁之后再启用它，请在 Worker 的
+`supportedPatchIds` 中列出其变更 ID。此后 `ctx.patched()` 会遵循
+[分阶段补丁](./staged-patches.md)中描述的发布流程。分阶段补丁的变更 ID 不能与
+`ctx.getVersion()` 一起使用。
 
 ## 载荷 {#payloads}
 
@@ -956,6 +1006,7 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 | `WorkflowClosedError` | 客户端 | 运行被取消、被终止或超时。 |
 | `WorkflowQueryFailedError` | 客户端 | 查询没有处理器，或其处理器抛出了异常。 |
 | `WorkflowUpdateFailedError` | 客户端 | 更新失败或被拒绝。 |
+| `UnsupportedWorkflowPatchError` | `replay()` | 历史记录了 `stagedPatchIds` 未列出的[分阶段补丁](./staged-patches.md)。 |
 | `TimeoutCleanupNotSupportedError` | 客户端 | 任务队列上没有存活的 Worker 声明超时清理，因此启动被拒绝。 |
 | `ServerError`、`TransportError` | 客户端和 Worker | Server 拒绝了请求，或者请求无法发送或读取。 |
 
@@ -969,19 +1020,16 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 将发送的步骤。当 `outcome` 为 `nondeterminism` 时，会指明代码不再匹配的序号和
 记录的事件。在部署工作流变更之前，请针对导出的历史运行它。
 
+对于使用[分阶段补丁](./staged-patches.md)的运行，还要将其 ID 作为 `stagedPatchIds`
+传入，并将导出内容中的 `workflow_task_turns` 作为 `turns` 传入。请使用
+`?schema_version=3` 导出这类运行。
+
 ## SDK 不提供的内容 {#not-provided}
 
 - 可安全重放的工作流时钟。请将时间作为参数传入，或使用 `ctx.sideEffect()` 记录。
 - await 持久调用的更新处理器，以及发起多个持久调用的组合器成员分支；请参阅
   [更新](#updates)和[并行组和选择](#parallel-groups)。
-- [工作流流](./workflow-streams.md)、[服务操作](./service-operations.md)、
-  [Worker 会话](../features/worker-sessions.md)、
-  [粘性执行](../features/sticky-execution.md)、
-  [分阶段补丁](./staged-patches.md)和计划审计历史。Worker 会话和粘性执行在
-  [sdk-typescript issue 52](https://github.com/durable-workflow/sdk-typescript/issues/52)
-  中跟踪，分阶段补丁在
-  [sdk-typescript issue 73](https://github.com/durable-workflow/sdk-typescript/issues/73)
-  中跟踪。
+- [工作流流](./workflow-streams.md)、[服务操作](./service-operations.md)和计划审计历史。
 - 按工作流 ID 进行的客户端级 redrive 和修复调用；请改为通过[句柄](#redrive-and-repair)
   执行 redrive 和修复。
 - [版本使用情况](../features/versioning.md#check-version-usage)客户端方法、活动失败

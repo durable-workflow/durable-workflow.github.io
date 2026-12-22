@@ -230,9 +230,9 @@ pub fn register(worker: &mut Worker) {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK は、どちらの ID もワークフローコードに公開しません。アクティビティは両方を
-`ctx.info` から読み取ります。ワークフローコードでワークフロー ID が必要な場合は、ワークフローを
-開始するときに引数として渡します。
+ワークフローコードは `ctx.workflowId` と `ctx.runId` を読み取ります。
+[ワークフローの ID とログ](../polyglot/typescript.md#identity-and-logging)を参照してください。
+アクティビティは両方を `ctx.info` から読み取ります。
 
 ```ts title="receipt.ts"
 import { implementActivity } from '@durable-workflow/sdk/worker';

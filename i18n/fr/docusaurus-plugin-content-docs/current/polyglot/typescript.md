@@ -68,7 +68,9 @@ Chaque partie du SDK a son propre point d’entrée :
 Le SDK parle le protocole worker `1.20` et la version `2` du plan de contrôle :
 il lui faut donc un Server qui annonce le protocole worker `1.20` ou plus
 récent. Un worker n’envoie `1.21` que sur les requêtes qui portent un
-[build cible de continue-as-new](#continue-as-new). La
+[build cible de continue-as-new](#continue-as-new), et utilise `1.24` pour les
+tâches de workflow d’un worker avec des
+[patchs échelonnés](./staged-patches.md). La
 [Platform Conformance Suite](/docs/platform-conformance/) indique le
 Server sur lequel chaque version est qualifiée, et la page
 [Compatibilité des versions](/docs/compatibility/) liste les versions prises en
@@ -167,16 +169,19 @@ Les options du worker comprennent :
 | --- | --- | --- |
 | `maxConcurrentWorkflowTasks` | `4` | Tâches de workflow exécutées simultanément par le worker. |
 | `maxConcurrentActivityTasks` | `8` | Tâches d’activité exécutées simultanément par le worker. |
-| `stickyCacheSize` | `100` | Exécutions chaudes conservées dans ce processus entre deux tâches. `0` n’en conserve aucune. |
+| `stickyCacheSize` | `100` | Exécutions chaudes conservées dans ce processus entre deux tâches. `0` n’en conserve aucune et désactive l’[exécution sticky](../features/sticky-execution.md). |
+| `stickyCacheTtlSeconds` | `300` | Durée pendant laquelle le Server considère ce worker comme le propriétaire sticky d’une exécution après une tâche, de 1 à 3 600 secondes. |
+| `workerSessions` | désactivé | Détient des [sessions de worker](#worker-sessions). `true`, ou `capabilities` et `maxConcurrentSessions` (10). |
+| `supportedPatchIds` | désactivé | Les [patchs échelonnés](./staged-patches.md) que le code de ce worker prend en charge. |
 | `buildId` | | L’identifiant de build que le worker enregistre, pour les [déploiements par identifiant de build](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` décode chaque long Avro en `bigint`. |
 | `externalPayloads` | désactivé | Externalise les payloads volumineux ; voir [Payloads](#payloads). |
 | `logger` | | Reçoit les événements `debug`, `info`, `warn` et `error` du worker, ainsi que les enregistrements `ctx.logger` du code de workflow. |
 
 Le worker conserve les exécutions chaudes dans un cache local au processus et
-borné, mais chaque tâche contient l’historique complet. Il déclare l’exécution
-sticky et les sessions de worker comme non prises en charge : n’importe quel
-worker de la file peut donc prendre la tâche suivante d’une exécution.
+borné. Quand il prend la tâche suivante d’une exécution, le Server n’envoie que
+les événements enregistrés depuis. N’importe quel autre worker de la file peut
+aussi prendre cette tâche, et rejoue alors tout l’historique.
 
 ## Activités {#activities}
 
@@ -273,6 +278,7 @@ référence avec `defineActivity(name, options)`, ou pour un seul appel avec
 | `heartbeatTimeout` | `heartbeat_timeout` |
 | `retryPolicy` (`maxAttempts`, `backoffSeconds`, `nonRetryableErrorTypes`) | `retry_policy` |
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
+| `workerSession` | `worker_session` ; voir [Sessions de worker](#worker-sessions) |
 
 [Options d’activité selon les SDK](./activity-options.md) les compare avec
 celles des autres SDK.
@@ -288,6 +294,24 @@ délai de backoff en conservant la tâche de workflow, et un worker perdu
 réexécute l’activité depuis la tentative 1 : gardez donc les activités locales
 courtes et idempotentes. Utilisez `ctx.activity()` pour les longs plans de
 nouvelles tentatives.
+
+### Sessions de worker {#worker-sessions}
+
+Une [session de worker](../features/worker-sessions.md) exécute une série
+d’activités sur le seul worker qui détient son bail. Définissez `workerSession`
+dans les options de chaque activité, et `workerSessions` sur les workers, y
+compris ceux qui exécutent le workflow. Les champs de la session sont `id`,
+`taskQueue`, `requirements`, `leaseSeconds`, `ttlSeconds` et
+`maxConcurrentActivities`. `mustExist: true` n’exécute l’activité que dans une
+session qui existe déjà, et `noReacquire: true` empêche un autre worker de
+reprendre la session.
+
+Le worker renouvelle ses sessions, y compris pendant son drainage, et les ferme
+à l’arrêt. Dans une activité, `ctx.info.workerSessionId` donne l’identifiant de
+la session, et `ctx.closeWorkerSession(reason)` la ferme avant que le résultat
+de la tentative ne soit signalé. Si le worker perd la session, `ctx.signal` est
+interrompu avec la raison `session_lost`. `client.workerSessions()` liste les
+sessions de l’espace de noms et `client.workerSession(id)` en décrit une.
 
 ## Démarrer un workflow avec le client {#client}
 
@@ -368,6 +392,35 @@ le type, la clé métier, la file de tâches, le statut, les heures de démarrag
 et de clôture et les attributs de recherche, ainsi que l’entrée complète du
 Server dans `raw`. La liste n’utilise que `fetch` : elle fonctionne donc
 partout où le client fonctionne, Cloudflare Workers compris.
+
+### Espaces de noms {#namespaces}
+
+Le client administre les espaces de noms avec un jeton `admin` :
+
+```ts title="namespaces.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+const admin = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_ADMIN_TOKEN });
+
+await admin.createNamespace('orders-prod', {
+  description: 'Production order workflows',
+  retentionDays: 14,
+  maxWorkflowRunTimeoutSeconds: 86_400,
+});
+await admin.updateNamespace('orders-prod', { retentionDays: 30 }); // the other settings stay
+await admin.setNamespaceExternalStorage('orders-prod', { driver: 'local', thresholdBytes: 65_536 });
+
+for (const namespace of await admin.listNamespaces()) {
+  console.log(namespace.name, namespace.retentionDays);
+}
+```
+
+`createNamespace()` conserve les exécutions closes pendant 30 jours, sauf si
+vous définissez `retentionDays`. Dans `updateNamespace()`, un délai défini à
+`null` revient au délai d’activité par défaut du Server, ou supprime ce maximum
+de workflow. `describeNamespace(name)` lit un espace de noms.
+`deleteNamespace(name)` supprime l’espace de noms et tout ce qu’il contient,
+exécutions ouvertes comprises, de façon irréversible.
 
 ### Nettoyage à l’expiration {#timeout-cleanup}
 
@@ -1033,9 +1086,11 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 });
 ```
 
-Le SDK ne déclare pas d’identifiants de patch pris en charge, dont les
-[patchs échelonnés](./staged-patches.md) ont besoin avec le protocole worker
-`1.24`.
+Pour qu’un opérateur puisse activer un patch une fois que tous les workers
+l’ont, ajoutez son identifiant de changement aux `supportedPatchIds` du worker.
+`ctx.patched()` suit alors le déploiement décrit dans
+[Patchs échelonnés](./staged-patches.md). Un identifiant de changement échelonné
+ne peut pas être utilisé avec `ctx.getVersion()`.
 
 ## Payloads {#payloads}
 
@@ -1086,6 +1141,7 @@ sur les routes où le Server l’annonce ; voir
 | `WorkflowClosedError` | Client | L’exécution a été annulée, arrêtée ou a dépassé son délai. |
 | `WorkflowQueryFailedError` | Client | La requête de lecture n’avait pas de gestionnaire, ou son gestionnaire a levé une erreur. |
 | `WorkflowUpdateFailedError` | Client | La mise à jour a échoué ou a été rejetée. |
+| `UnsupportedWorkflowPatchError` | `replay()` | L’historique enregistre un [patch échelonné](./staged-patches.md) que `stagedPatchIds` ne liste pas. |
 | `TimeoutCleanupNotSupportedError` | Client | Aucun worker actif de la file de tâches n’annonce le nettoyage à l’expiration : le démarrage a donc été refusé. |
 | `ServerError`, `TransportError` | Client et worker | Le Server a refusé une requête, ou elle n’a pas pu être envoyée ou lue. |
 
@@ -1103,6 +1159,10 @@ sans Server ni worker, et renvoie les étapes que le code enverrait. Un
 auxquels le code ne correspond plus. Lancez-le sur des historiques exportés
 avant de déployer une modification de workflow.
 
+Pour une exécution avec des [patchs échelonnés](./staged-patches.md), passez
+aussi leurs identifiants dans `stagedPatchIds`, et le `workflow_task_turns` de
+l’export dans `turns`. Exportez une telle exécution avec `?schema_version=3`.
+
 ## Ce que le SDK ne fournit pas {#not-provided}
 
 - Une horloge de workflow sûre pour la relecture. Passez les heures en
@@ -1112,15 +1172,8 @@ avant de déployer une modification de workflow.
   [Mises à jour](#updates) et
   [Groupes parallèles et sélection](#parallel-groups).
 - Les [flux de workflow](./workflow-streams.md), les
-  [opérations de service](./service-operations.md), les
-  [sessions de worker](../features/worker-sessions.md),
-  l’[exécution sticky](../features/sticky-execution.md), les
-  [patchs échelonnés](./staged-patches.md) et l’historique d’audit des
-  planifications. Les sessions de worker et l’exécution sticky sont suivies
-  dans
-  [l’issue 52 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/52),
-  et les patchs échelonnés dans
-  [l’issue 73 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/73).
+  [opérations de service](./service-operations.md) et l’historique d’audit des
+  planifications.
 - Les appels de redrive et de réparation au niveau du client par identifiant
   de workflow ; faites plutôt le redrive et la réparation via un
   [handle](#redrive-and-repair).

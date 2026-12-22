@@ -255,10 +255,9 @@ quand un Server plus ancien les a omis.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-Le SDK TypeScript n’expose aucun des deux identifiants au code de workflow. Une
-activité lit les deux depuis `ctx.info`. Quand le code de workflow a besoin de
-l’identifiant de workflow, transmettez-le comme argument au démarrage du
-workflow.
+Le code de workflow lit `ctx.workflowId` et `ctx.runId` ; consultez
+[Identité du workflow et journalisation](../polyglot/typescript.md#identity-and-logging).
+Une activité lit les deux depuis `ctx.info`.
 
 ```ts title="receipt.ts"
 import { implementActivity } from '@durable-workflow/sdk/worker';

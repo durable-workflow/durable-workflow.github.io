@@ -42,7 +42,7 @@ Go、PHP、Python、Rust 和 TypeScript 均有官方独立 SDK，每个 SDK 都�
 - Rust 可编写确定性工作流、活动和 Worker 服务。当前最低支持版本提供持久定时器、子工作流、活动重试和超时、信号、重放查询、取消与终止，以及类型化结果。它不只是协议适配器。
 - TypeScript 以重放的 `async` 函数编写工作流，提供活动、信号、查询、更新、子工作流、持久定时器、取消作用域，以及也能在边缘运行时上运行的控制平面客户端。当前范围见 [TypeScript SDK 指南](/docs/polyglot/typescript/)。
 
-这五种 SDK 使用相同的持久执行模型和公开协议。跨语言子工作流和活动使用已注册的字符串类型和共享 Avro 封装，通过各语言的官方 Avro 包保持固定的类型化 Value 语义。[能力索引](/docs/capabilities/)记录确切的最低版本要求和有意保留的功能缺口，例如 Rust 没有计划管理 API，Go、Rust 和 TypeScript 不提供命名空间管理。
+这五种 SDK 使用相同的持久执行模型和公开协议。跨语言子工作流和活动使用已注册的字符串类型和共享 Avro 封装，通过各语言的官方 Avro 包保持固定的类型化 Value 语义。[能力索引](/docs/capabilities/)记录确切的最低版本要求和有意保留的功能缺口。
 
 ## Python 或 Rust 团队需要 Laravel 吗？ {#does-a-python-or-rust-team-need-laravel}
 

@@ -524,9 +524,6 @@ Both `WATERLINE_ACCESS_MODE=operator` and a server credential authorized for
 the command are required for mutations. Operators can always use the server
 API or CLI directly when Waterline is not deployed.
 
-Customers do not configure a Waterline-to-Server credential for
-the managed surface.
-
 ## Related Guides
 
 - [Moving to the Server's built-in Waterline](./waterline-migration.md)

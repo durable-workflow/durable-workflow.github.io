@@ -41,23 +41,71 @@
   "homepage.tagline": {
     "message": "面向 Go、PHP、Python、Rust 和 TypeScript 的持久执行。"
   },
-  "homepage.description": {
-    "message": "面向 Go、PHP、Python、Rust 和 TypeScript 的语言无关持久执行平台。自托管独立 Server，并用你的语言运行 worker。"
+  "homepage.problemLede": {
+    "message": "把多步骤流程写成普通代码。崩溃、部署或等待三天之后，它会从停下的地方接着执行。"
+  },
+  "homepage.problemDescription": {
+    "message": "面向 Go、PHP、Python、Rust 和 TypeScript 的开源持久执行引擎。自己托管 Server，通过普通 HTTP 连接 Worker。"
+  },
+  "homepage.problems.queue.title": {
+    "message": "任务一重试，就扣了两次款"
+  },
+  "homepage.problems.queue.answer": {
+    "message": "保存每个已完成的步骤，重试时只重复失败的那一步。"
+  },
+  "homepage.problems.status.title": {
+    "message": "我在用定时任务扫状态列"
+  },
+  "homepage.problems.status.answer": {
+    "message": "让每条记录都有自己的流程，自行等待、提醒和收尾。"
+  },
+  "homepage.problems.approval.title": {
+    "message": "这件事得先有人审批"
+  },
+  "homepage.problems.approval.answer": {
+    "message": "等上几天也不占用 Worker，没人回复就找下一位。"
+  },
+  "homepage.problems.agent.title": {
+    "message": "我的 AI 智能体跑到第 14 轮崩了"
+  },
+  "homepage.problems.agent.answer": {
+    "message": "从最后记录的一轮接着跑，不必为之前的每一轮再付一次钱。"
+  },
+  "homepage.problems.saga.title": {
+    "message": "两个服务成功了，第三个却失败了"
+  },
+  "homepage.problems.saga.answer": {
+    "message": "按相反顺序撤销已完成的步骤，跨服务、跨语言都可以。"
+  },
+  "homepage.problems.serverless.title": {
+    "message": "函数还没跑完就超时了"
+  },
+  "homepage.problems.serverless.answer": {
+    "message": "启动工作后立即返回，剩下的交给 Worker 完成。"
+  },
+  "homepage.problems.heading": {
+    "message": "从你遇到的问题开始。"
+  },
+  "homepage.problems.queuesGuide": {
+    "message": "我需要工作流，还是用队列就够了？"
+  },
+  "homepage.problems.compareGuide": {
+    "message": "与 Temporal、Airflow 等工具对比"
+  },
+  "homepage.features.runtime.selfHost": {
+    "message": "自托管独立 Server"
+  },
+  "homepage.features.runtime.databases": {
+    "message": "自行运行独立 Server，搭配 SQLite、MySQL、MariaDB 或 PostgreSQL，并通过 HTTP 连接 Worker。"
   },
   "homepage.getStarted": {
     "message": "开始使用"
-  },
-  "homepage.deploymentModes": {
-    "message": "选择部署方式"
   },
   "homepage.features.languages.title": {
     "message": "使用 Go、PHP、Python、Rust 或 TypeScript 开发"
   },
   "homepage.features.languages.description": {
     "message": "通过官方 SDK 编写客户端、工作流和活动，共享公开协议与可跨语言使用的 Avro 数据格式。"
-  },
-  "homepage.features.runtime.title": {
-    "message": "选择由谁运维运行时"
   },
   "homepage.features.recovery.title": {
     "message": "故障后继续执行"

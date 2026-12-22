@@ -60,8 +60,8 @@ Der Schnellstart unten verwendet lokale selbst gehostete Werte.
 ## Voraussetzungen {#requirements}
 
 - Python 3.10 oder neuer
-- Docker für den lokalen Server dieses Schnellstarts, ein bestehender
-  [selbst gehosteter Server](/docs/polyglot/server) oder eine bereitgestellte
+- Docker für den lokalen Server dieses Schnellstarts oder ein bestehender
+  [selbst gehosteter Server](/docs/polyglot/server)
 
 ## Installation {#installation}
 
@@ -2601,8 +2601,6 @@ An `from_env()` übergebene Argumente haben Vorrang vor der Umgebung, weitere
 Schlüsselwortargumente gehen unverändert an den Konstruktor.
 `durable_workflow.sync.Client.from_env()` macht dasselbe für den synchronen
 Client. Wer `Client(...)` direkt erzeugt, liest keine Umgebungsvariablen.
-
-Setzen Sie keine selbst gehostete Server-Adresse ein.
 
 ## Seiten für Workflow-Listen und Verlauf {#workflow-list-and-history-pages}
 

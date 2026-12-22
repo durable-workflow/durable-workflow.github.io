@@ -39,7 +39,7 @@ Use the producer actually serving the export. Core 2.11.4 alone does not qualify
 
 Confirm that no source-owned nonterminal runs remain across every relevant namespace and all list pages. Include waiting parents/children and runs created by remaining start producers. A healthy endpoint, an empty first page or unavailable metrics does not prove zero open work. Confirm that no callers, callbacks or workers still depend on the source and that required archives are readable.
 
-Deprovisioning removes active runtime data and credentials and is not pause/resume. Use the existing plan’s returned billing terms; this procedure creates no automatic refund or billing exception.
+Deprovisioning removes active runtime data and credentials and is not pause/resume.
 
 ## Roll back routing without moving runs {#rollback}
 

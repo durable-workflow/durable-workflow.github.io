@@ -33,9 +33,6 @@ shipped PHP SDK bridge and its Laravel test fake.
 | --- | --- | --- | --- |
 | Self-hosted Server | Your team deploys, secures, scales, backs up, and upgrades the Server and its persistence. | Server plus application clients and Go, PHP, Python, Rust, or TypeScript workers. If wanted, turn on the Server's built-in Waterline UI. | [Self-hosted Server](/docs/polyglot/server/) |
 
-Both choices use the same client and worker model. The difference is runtime
-operations and credentials, not workflow authoring.
-
 ## What changes when an embedded deployment moves {#same-durable-model-different-boundary}
 
 The embedded library and service mode keep one v2 kernel. What changes when an

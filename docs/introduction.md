@@ -17,12 +17,27 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # Introduction
 
-Durable Workflow keeps workflow state and history outside short-lived
-application processes so Go, PHP, Python, Rust, and TypeScript workers can resume safely
-after a restart. If this is your first visit, take the
-[Quickstart](/docs/quickstart/) first: it gets one workflow
-to `completed` before you enter the reference-heavy
-[Capability Index](/docs/capabilities/).
+Some work takes several steps, and longer than one request. A payment goes
+through and the next call fails. An approval takes three days. An agent stops
+on turn 14. A deploy lands in the middle.
+
+Durable Workflow remembers how far that work has got. You write the steps as
+ordinary code in Go, PHP, Python, Rust, or TypeScript. A Server you host records
+each finished step, so after a crash or a restart the work carries on from
+there. This is called *durable execution*.
+
+New here? Take the [Quickstart](/docs/quickstart/) and run your first workflow.
+
+## Start from your problem {#start-from-your-problem}
+
+- **Your job queue is getting complicated:**
+  [Queues vs. workflows](./queues-vs-workflows.md) shows when a queue is enough and
+  when it isn't.
+- **You have a specific problem:** [Workflow patterns](./workflow-patterns.md) has
+  code for approvals, AI agents, status columns, rollbacks and serverless timeouts.
+- **You're choosing a tool:** [Compare workflow engines](./comparing-workflow-engines.md)
+  covers Temporal, Airflow, Camunda and others, and when to pick them instead.
+- **You're looking something up:** go to the [Capability Index](/docs/capabilities/).
 
 ## Self-hosted Server
 

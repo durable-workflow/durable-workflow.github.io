@@ -1,7 +1,7 @@
 ---
 sidebar_position: 25
 title: Exécution sticky
-description: Permettre à un worker de conserver l’historique d’une exécution dans un cache borné entre les tâches de workflow, avec l’affinité indicative, les modes de relecture et les suffixes d’historique que le Durable Workflow Server enregistre, dans les SDK Go, PHP, Python et Rust.
+description: Permettre à un worker de conserver l’historique d’une exécution dans un cache borné entre les tâches de workflow, avec l’affinité indicative, les modes de relecture et les suffixes d’historique que le Durable Workflow Server enregistre, dans les SDK Go, PHP, Python, Rust et TypeScript.
 tags:
   - sticky-execution
   - replay
@@ -202,14 +202,34 @@ le guide du SDK Rust.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-Le SDK TypeScript ne fournit pas l’exécution sticky. Ses workers déclarent
-`sticky_execution` comme non prise en charge ; chaque tâche de workflow
-transporte donc l’historique complet de l’exécution. Un worker conserve
-jusqu’à `stickyCacheSize` exécutions chaudes dans un cache local au processus
-(100 par défaut ; 0 rejoue toujours à froid), que le Server ne voit jamais.
-Consultez
-[Ce que le SDK ne fournit pas](../polyglot/typescript.md#not-provided) dans le
-guide du SDK TypeScript.
+```ts title="sticky-worker.ts"
+import { type ActivityImplementation, Worker } from '@durable-workflow/sdk/worker';
+import type { WorkflowDefinition } from '@durable-workflow/sdk/workflow';
+
+export function ordersWorker(
+  workflows: WorkflowDefinition<readonly never[], unknown>[],
+  activities: ActivityImplementation<readonly never[], unknown>[],
+): Worker {
+  return new Worker({
+    endpoint: 'http://localhost:8080',
+    token: process.env.DW_WORKER_TOKEN,
+    taskQueue: 'orders',
+    workflows,
+    activities,
+    stickyCacheSize: 200,
+    stickyCacheTtlSeconds: 300,
+  });
+}
+```
+
+TypeScript SDK 0.4.0 et versions ultérieures. L’exécution sticky est activée
+par défaut, avec 100 exécutions et un TTL de 300 secondes ;
+`stickyCacheSize: 0` la désactive. Le worker conserve en mémoire le workflow
+en cours lui-même ; une tâche chaude le poursuit donc avec les seuls nouveaux
+événements. Les historiques qu’il conserve pour ces exécutions sont bornés à
+environ 16 Mio par worker. Consultez
+[Exécuter un worker](../polyglot/typescript.md#worker) dans le guide du SDK
+TypeScript.
 
 </TabItem>
 </Tabs>
@@ -278,7 +298,7 @@ perdre à la suivante. Consultez
 | PHP | Tous les workers, avec une taille et un TTL configurables. |
 | Python | Avec une `sticky_cache_capacity` supérieure à zéro. |
 | Rust | 3.4.0 et versions ultérieures, avec `Worker::sticky_cache(...)`. |
-| TypeScript | Déclarée non prise en charge ; chaque tâche transporte l’historique complet. |
+| TypeScript | 0.4.0 et versions ultérieures, sauf si `stickyCacheSize` vaut 0. |
 
 Consultez [Affinité portable des workers](../polyglot/portable-worker-affinity.md)
 pour la façon dont les workers déclarent la capacité.

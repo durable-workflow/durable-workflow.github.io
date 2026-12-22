@@ -112,7 +112,7 @@ SDK 在每个工作流任务上都会从历史中重放工作流，因此工作�
 | PHP | 在 Server 接受工作流任务之后，`$context->logger()` 通过 Worker 的 PSR-3 日志记录器写入，并附带运行的标识。参见[感知重放的工作流日志](../polyglot/php.md#workflow-logging)。 |
 | Python | `ctx.logger` 在重放期间保持静默，并且不会加入运行的标识。参见[感知重放的日志](../polyglot/python.md#replay-aware-logging)。 |
 | Rust | `ctx.logger()` 写入应用的 `tracing` subscriber，并附带运行的标识。参见[感知重放的工作流日志](../polyglot/rust.md#workflow-logging)。 |
-| TypeScript | 未提供。请在活动中记录日志，或只记录可以安全重复的内容。 |
+| TypeScript | `ctx.logger` 写入 Worker 的 `logger`，附带运行的标识，并在重放期间丢弃记录。参见[工作流标识和日志](../polyglot/typescript.md#identity-and-logging)。 |
 
 日志记录是对进程的观察，而不是持久效果。请让工作流决策独立于重放状态和日志投递。
 感知重放的日志记录器不是恰好一次的 outbox：如果 Worker 在 Server 接受任务

@@ -128,7 +128,7 @@ SDK виконує replay workflow з його історії на кожном�
 | PHP | `$context->logger()` пише через PSR-3 журнал worker з ідентичністю запуску після того, як Server прийме workflow task. Див. [Журналювання workflow з урахуванням replay](../polyglot/php.md#workflow-logging). |
 | Python | `ctx.logger` мовчить під час replay і не додає ідентичності запуску. Див. [Журналювання з урахуванням replay](../polyglot/python.md#replay-aware-logging). |
 | Rust | `ctx.logger()` пише в підписника `tracing` застосунку з ідентичністю запуску. Див. [Журналювання workflow з урахуванням replay](../polyglot/rust.md#workflow-logging). |
-| TypeScript | Не надається. Журналюйте з activity або журналюйте лише те, що безпечно повторювати. |
+| TypeScript | `ctx.logger` пише в `logger` worker з ідентичністю запуску й відкидає записи під час replay. Див. [Ідентичність workflow і журналювання](../polyglot/typescript.md#identity-and-logging). |
 
 Журналювання — це спостереження за процесом, а не durable ефект. Тримайте
 рішення workflow незалежними від стану replay і доставки журналів. Журнал з

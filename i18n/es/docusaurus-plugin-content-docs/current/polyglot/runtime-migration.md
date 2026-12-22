@@ -38,7 +38,7 @@ Use el productor que realmente sirve la exportación. Siga la [calificación ind
 
 Confirme que no quedan ejecuciones no terminales del origen en todos los namespaces relevantes y todas las páginas de listas. Incluya padres/hijos en espera y ejecuciones creadas por productores restantes. Un endpoint sano, una primera página vacía o métricas no disponibles no prueban que no haya trabajo abierto. Confirme que ningún cliente, callback o worker depende del origen y que los archivos necesarios se pueden leer.
 
-Desaprovisionar elimina datos activos y credenciales; no es pausar y reanudar. Use los términos devueltos por el plan vigente; este procedimiento no crea reembolsos automáticos ni excepciones de facturación.
+Desaprovisionar elimina datos activos y credenciales; no es pausar y reanudar.
 
 ## Revertir el enrutamiento sin trasladar ejecuciones {#rollback}
 

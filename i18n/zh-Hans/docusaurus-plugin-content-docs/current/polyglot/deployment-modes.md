@@ -25,8 +25,6 @@ Durable Workflow 以服务模式运行：应用和 Worker 通过 SDK 连接到[�
 | --- | --- | --- | --- |
 | 自托管 Server | 团队自行部署、保护、扩容、备份和升级 Server 及其持久存储。 | Server、应用客户端，以及 Go、PHP、Python、Rust 或 TypeScript Worker。需要时，启用 Server 内置的 Waterline UI。 | [自托管 Server](/docs/polyglot/server/) |
 
-两种选择使用相同的客户端与 Worker 模型，区别在于运行时运维和凭据。
-
 ## 嵌入式部署迁移时会发生哪些变化 {#same-durable-model-different-boundary}
 
 嵌入式库和服务模式使用同一个 v2 内核。现有嵌入式部署迁移到服务模式时，改变的是内核周围的托管、认证和传输边界。服务模式通过 HTTP+JSON 控制平面和 Worker 接口提供同一内核，无需强制使用 gRPC，也没有第二套执行机制。

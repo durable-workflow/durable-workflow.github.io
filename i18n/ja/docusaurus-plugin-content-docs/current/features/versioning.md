@@ -202,8 +202,8 @@ export const processOrder = defineWorkflow('orders.process', async (ctx, orderId
 記録済みのパッチをリプレイできない Worker は、リプレイできる Worker にタスクを引き渡します。
 
 段階的パッチには、`DW_WORKFLOW_TURN_ENROLLMENT=true` を設定した Native Server 3.37.0 以降と、
-プロトコル 1.24 の Worker が必要です。Go、PHP、Python、Rust の Worker はサポートするパッチ ID を
-宣言しますが、TypeScript の Worker は宣言しません。[段階的パッチ](../polyglot/staged-patches.md)では、
+プロトコル 1.24 の Worker が必要です。Go、PHP、Python、Rust、TypeScript（0.4.0 以降）の Worker は
+サポートするパッチ ID を宣言します。[段階的パッチ](../polyglot/staged-patches.md)では、
 ライフサイクル（ステージ、ロールアウト、有効化、廃止、削除）、ロールバック、例を説明しています。
 
 ## 分岐を廃止する前に未完了の実行を確認する {#check-version-usage}

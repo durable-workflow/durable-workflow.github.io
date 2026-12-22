@@ -28,10 +28,10 @@ manifest marks the same feature as supported.
 | PHP | Supported | Supported | Supported |
 | Python | Supported since 2.2.0 | Supported since 2.3.0 | Supported since 2.5.0 with `sticky_cache_capacity` above zero |
 | Rust | Supported since 3.1.0 with `Worker::local_activities(true)` | Supported since 3.2.0 with `Worker::worker_sessions(true)` | Supported since 3.4.0 with `Worker::sticky_cache(...)` |
-| TypeScript | Supported, outside cancellation scopes and combinators | Declared unsupported | Declared unsupported; warm runs stay in a process-local cache and every task carries the full history |
+| TypeScript | Supported, outside cancellation scopes and combinators | Supported since 0.4.0 with the `workerSessions` worker option | Supported since 0.4.0, on unless `stickyCacheSize` is 0 |
 
 Workers advertise only the capabilities implemented and enabled for their
-profile. Go and Rust local activities, Go and Rust sessions, and Go, Python and Rust sticky execution
+profile. Go and Rust local activities, Go, Rust and TypeScript sessions, and Go, Python and Rust sticky execution
 require explicit opt-in. Older SDK versions refuse capabilities they do not
 implement. Ordinary workflows and
 queued activities use complete durable-history replay without these optimizations.
@@ -76,7 +76,7 @@ need process supervision to guarantee physical stop.
 
 ## Worker session lifecycle
 
-The Go, PHP, Python and Rust SDKs expose typed session options and create, use, renew, and close
+The Go, PHP, Python, Rust and TypeScript SDKs expose typed session options and create, use, renew, and close
 operations. Options include requirements, queue, lease duration, total TTL,
 maximum concurrent activities, and reacquisition policy. A worker closes the
 sessions it holds during graceful shutdown.

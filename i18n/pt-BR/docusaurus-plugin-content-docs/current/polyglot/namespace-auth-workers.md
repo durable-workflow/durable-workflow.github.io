@@ -35,7 +35,7 @@ ou rótulos de exibição.
 | --- | --- | --- | --- |
 | Descoberta `GET /api/cluster/info` | `worker`, `operator` ou `admin` | nenhum | `X-Namespace` opcional para contexto |
 | Listagem/descrição de namespaces | `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | destino da rota ou contexto da requisição |
-| Criação/atualização/política de armazenamento de namespaces | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | destino da rota ou corpo da requisição |
+| Criação/atualização/exclusão/política de armazenamento de namespaces | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | destino da rota ou corpo da requisição |
 | Visibilidade de workflows, agendamentos, filas de tarefas, adaptadores de ponte e workers | `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` e depois o padrão |
 | Saúde, métricas, passagens de manutenção e testes de armazenamento do sistema | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` e depois o padrão |
 | Registro, polling, heartbeats e conclusão de workers | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=` e depois o padrão |
@@ -157,6 +157,11 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
     "retention_days": 90
   }'
 ```
+
+O `dw namespace:create` da CLI faz o mesmo, assim como os clientes dos SDKs
+[Go](./go.md#namespaces), PHP, [Python](./python.md#namespaces),
+[Rust](./rust.md#namespaces) e
+[TypeScript](./typescript.md#namespaces).
 
 Nomes de namespace são normalizados para minúsculas e podem conter letras,
 números, ponto, sublinhado e hífen. Eles são únicos após a normalização. Por

@@ -30,7 +30,7 @@ Durable Workflow 将命名空间、认证角色和协议版本作为请求权限
 | --- | --- | --- | --- |
 | 发现 `GET /api/cluster/info` | `worker`、`operator` 或 `admin` | 无 | 可选 `X-Namespace` 提供上下文 |
 | 命名空间列表/描述 | `operator` 或 `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 路由目标或请求上下文 |
-| 命名空间创建/更新/存储策略 | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 路由目标或请求体 |
+| 命名空间创建/更新/删除/存储策略 | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 路由目标或请求体 |
 | 工作流、计划、任务队列、桥接适配器、Worker 可见性 | `operator` 或 `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 依次使用 `X-Namespace`、`?namespace=`、默认值 |
 | 系统健康、指标、维护轮次及存储测试 | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 依次使用 `X-Namespace`、`?namespace=`、默认值 |
 | Worker 注册、轮询、心跳、完成 | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | 依次使用 `X-Namespace`、`?namespace=`、默认值 |
@@ -105,6 +105,10 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
     "retention_days": 90
   }'
 ```
+
+CLI 的 `dw namespace:create` 可以完成同样的操作，[Go](./go.md#namespaces)、PHP、[Python](./python.md#namespaces)、
+[Rust](./rust.md#namespaces) 和
+[TypeScript](./typescript.md#namespaces) SDK 的客户端也可以。
 
 命名空间名称会规范化为小写，可以包含字母、数字、点、下划线和连字符。规范化后名称必须唯一。例如先创建 `Production` 再创建 `production`，会产生 `reason: "namespace_already_exists"` 冲突。
 

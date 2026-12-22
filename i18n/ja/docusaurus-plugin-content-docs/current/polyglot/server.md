@@ -65,12 +65,6 @@ PHP Server 2.x が `GET /api/cluster/info` で公開するロール名、プロ�
 
 ## クイックスタート {#quick-start}
 
-:::info マネージドの選択肢
-
-HA プランは計画中で、まだプロビジョニングできません。
-
-:::
-
 ### 公開イメージと SQLite {#published-image--sqlite}
 
 ソースなしで最も簡単に動かす方法は公開 Docker イメージです。ネイティブイメージの既定は `/app/database/database.sqlite` の SQLite です。コンテナを置き換えてもデータベースが残るように、`/app/database` をボリュームにマウントします。

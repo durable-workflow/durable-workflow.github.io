@@ -1,7 +1,7 @@
 ---
 sidebar_position: 25
 title: Sticky Execution
-description: Let a worker keep a run's history in a bounded cache between workflow tasks, with the advisory affinity, replay modes and history suffixes the Durable Workflow Server records, in the Go, PHP, Python and Rust SDKs.
+description: Let a worker keep a run's history in a bounded cache between workflow tasks, with the advisory affinity, replay modes and history suffixes the Durable Workflow Server records, in the Go, PHP, Python, Rust and TypeScript SDKs.
 tags:
   - sticky-execution
   - replay
@@ -186,13 +186,32 @@ the Rust SDK guide.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-The TypeScript SDK doesn't provide sticky execution. Its workers declare
-`sticky_execution` unsupported, so every workflow task carries the run's
-complete history. A worker keeps up to `stickyCacheSize` warm runs in a
-process-local cache (100 by default; 0 always replays cold), which the
-Server never sees. See
-[What the SDK does not provide](../polyglot/typescript.md#not-provided) in the
-TypeScript SDK guide.
+```ts title="sticky-worker.ts"
+import { type ActivityImplementation, Worker } from '@durable-workflow/sdk/worker';
+import type { WorkflowDefinition } from '@durable-workflow/sdk/workflow';
+
+export function ordersWorker(
+  workflows: WorkflowDefinition<readonly never[], unknown>[],
+  activities: ActivityImplementation<readonly never[], unknown>[],
+): Worker {
+  return new Worker({
+    endpoint: 'http://localhost:8080',
+    token: process.env.DW_WORKER_TOKEN,
+    taskQueue: 'orders',
+    workflows,
+    activities,
+    stickyCacheSize: 200,
+    stickyCacheTtlSeconds: 300,
+  });
+}
+```
+
+TypeScript SDK 0.4.0 and later. Sticky execution is on by default, with 100
+runs and a TTL of 300 seconds; `stickyCacheSize: 0` turns it off. The worker
+keeps the running workflow itself in memory, so a warm task continues it with
+only the new events. The histories it keeps for those runs are bounded at
+about 16 MiB per worker. See
+[Run a worker](../polyglot/typescript.md#worker) in the TypeScript SDK guide.
 
 </TabItem>
 </Tabs>
@@ -255,7 +274,7 @@ task, then lose it on the next. See
 | PHP | Every worker, with a configurable size and TTL. |
 | Python | With `sticky_cache_capacity` above zero. |
 | Rust | 3.4.0 and later, with `Worker::sticky_cache(...)`. |
-| TypeScript | Declared unsupported; every task carries the complete history. |
+| TypeScript | 0.4.0 and later, unless `stickyCacheSize` is 0. |
 
 See [Portable Worker Affinity](../polyglot/portable-worker-affinity.md) for
 how workers declare the capability.

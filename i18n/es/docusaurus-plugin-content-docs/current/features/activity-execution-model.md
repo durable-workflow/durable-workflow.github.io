@@ -78,8 +78,8 @@ concreto siga activo.
 | Primitiva | Qué cambia | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- | --- |
 | [Actividades locales](./local-activities.md) | La actividad se ejecuta dentro de la tarea de workflow, en el worker que la tiene, sin tarea de actividad. | 1.10.0 y posteriores, con activación en el worker | Sí | Sí | 3.1.0 y posteriores, con activación en el worker | Sí, fuera de los ámbitos de cancelación y los combinadores |
-| [Sesiones de worker](./worker-sessions.md) | Una secuencia de actividades ordinarias se ejecuta en el único worker que tiene un lease de sesión. | 1.14.0 y posteriores, con activación en el worker | Sí | Sí | 3.2.0 y posteriores, con activación en el worker | No disponible |
-| [Ejecución sticky](./sticky-execution.md) | Un worker conserva en memoria el estado de replay de una ejecución entre tareas de workflow. | 1.13.0 y posteriores, con activación en el worker | Sí | Caché acotada opcional | Caché acotada opcional | No disponible |
+| [Sesiones de worker](./worker-sessions.md) | Una secuencia de actividades ordinarias se ejecuta en el único worker que tiene un lease de sesión. | 1.14.0 y posteriores, con activación en el worker | Sí | Sí | 3.2.0 y posteriores, con activación en el worker | 0.4.0 y posteriores, con activación en el worker |
+| [Ejecución sticky](./sticky-execution.md) | Un worker conserva en memoria el estado de replay de una ejecución entre tareas de workflow. | 1.13.0 y posteriores, con activación en el worker | Sí | Caché acotada opcional | Caché acotada opcional | 0.4.0 y posteriores, activada de forma predeterminada |
 
 Consulta la matriz de compatibilidad de
 [Afinidad de workers portable](../polyglot/portable-worker-affinity.md) para

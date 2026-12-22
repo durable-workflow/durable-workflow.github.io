@@ -73,9 +73,7 @@ public protocol.
 Cross-language child workflows and activities use registered string types and
 the shared Avro envelope, preserving fixed typed Value semantics through the
 official Avro language packages. The [Capability Index](/docs/capabilities/)
-records exact floors and deliberate gaps, such as Rust's lack of a
-schedule-management API and Go, Rust, and TypeScript not offering namespace
-administration.
+records exact floors and deliberate gaps.
 
 ## Does a Python or Rust team need Laravel?
 

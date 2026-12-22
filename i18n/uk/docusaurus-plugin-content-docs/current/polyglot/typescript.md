@@ -66,7 +66,8 @@ Crypto), тому працює в кількох середовищах вико
 SDK працює з протоколом worker `1.20` і версією `2` площини керування, тож
 йому потрібен Server, що оголошує протокол worker `1.20` або новіший. Worker
 надсилає `1.21` лише в запитах, що несуть
-[цільову збірку для continue-as-new](#continue-as-new).
+[цільову збірку для continue-as-new](#continue-as-new), і використовує `1.24`
+для workflow tasks worker із [поетапними patches](./staged-patches.md).
 [Platform Conformance Suite](/docs/platform-conformance/) фіксує Server, на
 якому кваліфіковано кожен випуск, а
 [Сумісність версій](/docs/compatibility/) перелічує підтримувані версії.
@@ -162,15 +163,18 @@ Worker, якому Server відповідає `401`, `403` або
 | --- | --- | --- |
 | `maxConcurrentWorkflowTasks` | `4` | Скільки workflow tasks worker виконує одночасно. |
 | `maxConcurrentActivityTasks` | `8` | Скільки activity tasks worker виконує одночасно. |
-| `stickyCacheSize` | `100` | Теплі runs, які цей процес зберігає між tasks. `0` не зберігає жодного. |
+| `stickyCacheSize` | `100` | Теплі runs, які цей процес зберігає між tasks. `0` не зберігає жодного й вимикає [sticky execution](../features/sticky-execution.md). |
+| `stickyCacheTtlSeconds` | `300` | Як довго після task Server вважає цей worker sticky-власником run: від 1 до 3600 секунд. |
+| `workerSessions` | вимкнено | Утримує [сесії worker](#worker-sessions). `true` або `capabilities` і `maxConcurrentSessions` (10). |
+| `supportedPatchIds` | вимкнено | [Поетапні patches](./staged-patches.md), які підтримує код цього worker. |
 | `buildId` | | Build ID, який реєструє worker, для [розгортань за build ID](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` декодує кожен Avro long як `bigint`. |
 | `externalPayloads` | вимкнено | Виносить великі payloads назовні; див. [Payloads](#payloads). |
 | `logger` | | Отримує події worker `debug`, `info`, `warn` і `error`, а також записи `ctx.logger` з коду workflow. |
 
-Worker зберігає теплі runs в обмеженому локальному кеші процесу, але кожен task
-несе повну історію. Він оголошує sticky execution і worker sessions
-непідтримуваними, тож наступний task run може взяти будь-який worker черги.
+Worker зберігає теплі runs в обмеженому локальному кеші процесу. Коли він бере
+наступний task run, Server надсилає лише події, записані відтоді. Будь-який
+інший worker черги також може взяти цей task і тоді відтворює всю історію.
 
 ## Activities {#activities}
 
@@ -262,6 +266,7 @@ export const importRowsActivity = implementActivity(importRows, async (ctx, rows
 | `heartbeatTimeout` | `heartbeat_timeout` |
 | `retryPolicy` (`maxAttempts`, `backoffSeconds`, `nonRetryableErrorTypes`) | `retry_policy` |
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
+| `workerSession` | `worker_session`; див. [Сесії worker](#worker-sessions) |
 
 [Параметри activity у різних SDK](./activity-options.md) порівнює їх з
 іншими SDK.
@@ -276,6 +281,24 @@ workflow worker під час workflow task, без activity task. Для цьо
 утримуючи workflow task, а втрачений worker запускає activity знову зі спроби
 1, тож робіть локальні activities короткими та ідемпотентними. Для довгих
 розкладів повторних спроб використовуйте `ctx.activity()`.
+
+### Сесії worker {#worker-sessions}
+
+[Сесія worker](../features/worker-sessions.md) виконує послідовність activities
+на одному worker, який утримує її lease. Задайте `workerSession` у параметрах
+кожної activity, а `workerSessions` — на workers, зокрема й на тих, що
+виконують workflow. Поля сесії: `id`, `taskQueue`, `requirements`,
+`leaseSeconds`, `ttlSeconds` і `maxConcurrentActivities`. `mustExist: true`
+виконує activity лише в сесії, яка вже існує, а `noReacquire: true` не дає
+іншому worker перебрати сесію.
+
+Worker поновлює свої сесії, зокрема й тоді, коли завершує поточну роботу перед
+зупинкою, і закриває їх, коли зупиняється. В activity
+`ctx.info.workerSessionId` називає сесію, а `ctx.closeWorkerSession(reason)`
+закриває її до того, як буде повідомлено результат спроби. Якщо worker втрачає
+сесію, `ctx.signal` переривається з причиною `session_lost`.
+`client.workerSessions()` виводить список сесій namespace, а
+`client.workerSession(id)` описує одну з них.
 
 ## Запуск workflow з клієнта {#client}
 
@@ -352,6 +375,35 @@ Server — 50). Передайте `nextPageToken` сторінки назад �
 workflow і run, тип, бізнес-ключ, чергу завдань, статус, час старту й закриття
 та search attributes, а також повний запис Server у `raw`. Перелік використовує
 лише `fetch`, тож працює всюди, де працює клієнт, зокрема в Cloudflare Workers.
+
+### Namespaces {#namespaces}
+
+Клієнт адмініструє namespaces з токеном `admin`:
+
+```ts title="namespaces.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+const admin = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_ADMIN_TOKEN });
+
+await admin.createNamespace('orders-prod', {
+  description: 'Production order workflows',
+  retentionDays: 14,
+  maxWorkflowRunTimeoutSeconds: 86_400,
+});
+await admin.updateNamespace('orders-prod', { retentionDays: 30 }); // the other settings stay
+await admin.setNamespaceExternalStorage('orders-prod', { driver: 'local', thresholdBytes: 65_536 });
+
+for (const namespace of await admin.listNamespaces()) {
+  console.log(namespace.name, namespace.retentionDays);
+}
+```
+
+`createNamespace()` зберігає закриті runs протягом 30 днів, якщо ви не задасте
+`retentionDays`. В `updateNamespace()` тайм-аут зі значенням `null` повертається
+до типового тайм-ауту activity на Server або знімає відповідний максимум для
+workflow. `describeNamespace(name)` читає один namespace.
+`deleteNamespace(name)` видаляє namespace і все, що в ньому є, разом із
+відкритими runs, і скасувати це неможливо.
 
 ### Очищення за дедлайном {#timeout-cleanup}
 
@@ -993,8 +1045,11 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 });
 ```
 
-SDK не оголошує підтримувані ID patches, які потрібні
-[поетапним patches](./staged-patches.md) з протоколом worker `1.24`.
+Щоб оператор міг увімкнути patch після того, як його отримає кожен worker,
+вкажіть його ID зміни в `supportedPatchIds` worker. Тоді `ctx.patched()`
+дотримується порядку розгортання, описаного в
+[Поетапних patches](./staged-patches.md). ID зміни поетапного patch не можна
+використовувати з `ctx.getVersion()`.
 
 ## Payloads {#payloads}
 
@@ -1041,6 +1096,7 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 | `WorkflowClosedError` | Клієнт | Run скасовано, примусово завершено або сплив його тайм-аут. |
 | `WorkflowQueryFailedError` | Клієнт | Query не мав обробника або його обробник викинув виняток. |
 | `WorkflowUpdateFailedError` | Клієнт | Update завершився збоєм або був відхилений. |
+| `UnsupportedWorkflowPatchError` | `replay()` | Історія містить [поетапний patch](./staged-patches.md), якого немає в `stagedPatchIds`. |
 | `TimeoutCleanupNotSupportedError` | Клієнт | Жоден живий worker у черзі tasks не оголошує очищення за дедлайном, тому старт відхилено. |
 | `ServerError`, `TransportError` | Клієнт і worker | Server відхилив запит, або його не вдалося надіслати чи прочитати. |
 
@@ -1058,6 +1114,10 @@ Workflow, що викидає виняток, завершує свій run зб
 збігається. Запускайте його на експортованих історіях перед розгортанням зміни
 workflow.
 
+Для run із [поетапними patches](./staged-patches.md) передайте також їхні ID як
+`stagedPatchIds`, а `workflow_task_turns` з експорту — як `turns`. Експортуйте
+такий run із `?schema_version=3`.
+
 ## Чого SDK не надає {#not-provided}
 
 - Безпечного для replay годинника workflow. Передавайте час як аргументи або
@@ -1066,14 +1126,7 @@ workflow.
   комбінаторів, що роблять більше одного durable-виклику; див.
   [Updates](#updates) і [Паралельні групи та вибір](#parallel-groups).
 - [Workflow streams](./workflow-streams.md),
-  [сервісних операцій](./service-operations.md),
-  [сесій worker](../features/worker-sessions.md),
-  [sticky execution](../features/sticky-execution.md),
-  [поетапних patches](./staged-patches.md) та історії аудиту розкладів. Сесії
-  worker і sticky execution відстежуються в
-  [issue 52 у sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/52),
-  а поетапні patches — у
-  [issue 73 у sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/73).
+  [сервісних операцій](./service-operations.md) та історії аудиту розкладів.
 - Викликів redrive і repair на рівні клієнта за ID workflow; натомість
   виконуйте redrive і repair через [handle](#redrive-and-repair).
 - Клієнтського методу для [використання версій](../features/versioning.md#check-version-usage),

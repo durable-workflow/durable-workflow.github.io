@@ -47,7 +47,7 @@ SDK. Cette page ne décrit que ce que le SDK Go prend en charge aujourd’hui.
 | `go.durable-workflow.com/sdk/workflow` | Opérations de workflow sûres pour la relecture, futures, groupes parallèles, sélection et `workflow.Context`. |
 | `go.durable-workflow.com/sdk/worker` | Le registre, le `Worker` géré, les utilitaires d’activité, le relecteur hors ligne et l’exécuteur de tests en processus. |
 | `go.durable-workflow.com/sdk/worker/interop` | Adaptateurs expérimentaux qui relisent des historiques enregistrés par un autre SDK. |
-| `go.durable-workflow.com/sdk/client` | Démarrage et sélection d’exécutions, description de celles-ci et envoi de signaux, de requêtes de lecture, de mises à jour, d’annulations et de terminaisons, et lecture et écriture des flux de workflow. Le client n’importe jamais le code du worker. |
+| `go.durable-workflow.com/sdk/client` | Démarrage et sélection d’exécutions, description de celles-ci et lecture de leur historique, envoi de signaux, de requêtes de lecture, de mises à jour, d’annulations et de terminaisons, lecture et écriture des flux de workflow, découverte du Server et administration des planifications et des espaces de noms. Le client n’importe jamais le code du worker. |
 | `go.durable-workflow.com/sdk/payload` | `Codec` et l’interface `Protector` pour la protection des payloads. |
 | `go.durable-workflow.com/sdk/avro` | Le codec Avro `Value` partagé et sa correspondance avec les valeurs Go. |
 | `go.durable-workflow.com/sdk/metrics` | L’interface `Recorder`, `NoopRecorder` et les noms de métriques partagés. |
@@ -58,7 +58,7 @@ modules distincts ont leurs propres versions :
 
 | Module | Dernière version | Contenu |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.13` | Démarre un serveur de développement isolé pour les tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.14` | Démarre un serveur de développement isolé pour les tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Un trousseau XChaCha20-Poly1305 pour `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapte un meter OpenTelemetry à `metrics.Recorder` et crée des spans de tâches et de tentatives. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | L’analyseur vet `workflowcheck`, qui détecte le code de workflow incompatible avec la relecture. |
@@ -1089,7 +1089,7 @@ raison :
 | `Code` | Signification |
 | --- | --- |
 | `run_not_failed` | L’exécution n’a pas échoué. |
-| `service_redrive_history_not_qualified` | L’exécution a appliqué un signal ou une mise à jour, ou terminé un workflow enfant, avant d’échouer. |
+| `service_redrive_history_not_qualified` | L’exécution a appliqué une mise à jour avant d’échouer. |
 | `unrecorded_failure_boundary` | L’exécution a échoué sur un worker antérieur à la version 1.5.0, qui n’a enregistré aucune étape en échec. |
 
 ### Réparer une exécution {#repair}
@@ -1116,6 +1116,95 @@ close est refusée avec une `*client.Error` dont le `Code` vaut
 `run_not_active`, et une exécution qui n’est plus l’exécution courante avec
 `historical_run_command_rejected`. Consultez
 [Réparation](../failures-and-recovery.md#repair).
+
+### Lire l’historique d’exécution {#run-history}
+
+À partir de la version 1.21.0, `handle.HistoryEvents` fournit chaque événement
+enregistré de l’exécution sélectionnée et lit les pages au fur et à mesure :
+
+```go
+for event, err := range handle.HistoryEvents(ctx, client.HistoryOptions{PageSize: 200}) {
+	if err != nil {
+		return err
+	}
+	fmt.Println(event.Sequence, event.EventType, event.FailureType)
+}
+```
+
+`handle.History(ctx, options)` lit une page. Repassez son `NextPageToken` dans
+`client.HistoryOptions` pour obtenir la page suivante. `PageSize` va de 1 à
+1 000, avec 100 par défaut. Un `client.HistoryEvent` contient le `Sequence`,
+l’`EventType`, le `Timestamp`, le `Principal` qui l’a provoqué et le `Payload`
+JSON brut, dont les valeurs de workflow et d’activité restent encodées. Pour
+une tentative d’activité échouée, relancée ou expirée, `FailureType` nomme
+l’échec et `TimeoutKind` le délai dépassé.
+
+L’itération s’arrête au dernier événement enregistré jusque-là, y compris tant
+que l’exécution est ouverte. Une exécution dont la rétention a purgé
+l’historique n’a aucun événement, et `History` indique `Complete` à faux pour
+elle. Pour relire une exécution, exportez-la plutôt ; consultez
+[Relecture](#replay).
+
+### Découvrir le Server {#discover-the-server}
+
+À partir de la version 1.21.0, `sdk.ClusterInfo` lit la version du Server, ses
+versions de protocole et ses capacités, et indique si l’espace de noms du
+client existe :
+
+```go
+info, err := sdk.ClusterInfo(ctx)
+if err != nil {
+	return err
+}
+if !info.Namespace.Exists {
+	return fmt.Errorf("Server %s has no namespace %s", info.Version, info.Namespace.Name)
+}
+if info.HasCapability("message_streams") {
+	// This Server accepts message stream appends.
+}
+```
+
+Certaines capacités sont des booléens, d’autres des objets ou des listes :
+`info.Capabilities` conserve donc chacune d’elles en JSON brut.
+`HasCapability` renvoie vrai pour `true` et pour un objet contenant
+`"supported": true`. `info.Raw` contient la réponse complète.
+
+### Administrer les espaces de noms {#namespaces}
+
+À partir de la version 1.21.0, un client muni d’un identifiant `admin` crée,
+modifie et supprime des espaces de noms, quel que soit l’espace de noms désigné
+par sa propre `Config` :
+
+```go
+_, err := sdk.CreateNamespace(ctx, "billing", client.CreateNamespaceOptions{
+	Description:           "Invoices and refunds",
+	RetentionDays:         14,
+	MaxWorkflowRunTimeout: 24 * time.Hour,
+})
+if err != nil {
+	return err
+}
+
+noMaximum := time.Duration(0)
+namespace, err := sdk.UpdateNamespace(ctx, "billing", client.NamespaceUpdate{
+	RetentionDays:         30,
+	MaxWorkflowRunTimeout: &noMaximum,
+})
+```
+
+| Méthode | Ce qu’elle fait |
+| --- | --- |
+| `ListNamespaces`, `DescribeNamespace` | Lisent la configuration. Un identifiant `operator` suffit. |
+| `CreateNamespace` | Crée un espace de noms. `RetentionDays` vaut 30 lorsqu’il est à zéro. |
+| `UpdateNamespace` | Modifie les réglages que vous définissez et conserve les autres. Un pointeur vers une durée nulle rétablit le délai d’activité par défaut du Server ou supprime un maximum de délai de workflow. |
+| `SetNamespaceExternalStorage` | Remplace la politique de [stockage externe des charges utiles](../features/external-payload-storage.md). Native Server accepte le pilote `local`. |
+| `DeleteNamespace` | Supprime l’espace de noms avec ses workflows, historiques, planifications et charges utiles stockées, et renvoie les décomptes. L’opération est irréversible. |
+
+Un refus est une `*client.Error` dont le `Code` vaut, par exemple,
+`namespace_already_exists`, `namespace_not_found` ou
+`invalid_namespace_definition`. Ces méthodes ne font pas de nouvelle tentative.
+Consultez le
+[contrat des espaces de noms](./namespace-auth-workers.md#namespace-contract).
 
 ### Planifications {#schedules}
 
@@ -2148,7 +2237,7 @@ parallèle son propre `Registry`.
 
 ## Tester avec un serveur de développement {#testing}
 
-Le module `workflowtest` (`v1.19.13`) démarre pour chaque test un serveur de
+Le module `workflowtest` (`v1.19.14`) démarre pour chaque test un serveur de
 développement `dw` isolé, avec un port de bouclage libre, ses propres données
 SQLite et un nouveau jeton. Au premier usage, il télécharge et vérifie la CLI
 2.38.0 épinglée, dont le serveur intègre Native Server 3.73.0 :
@@ -2211,7 +2300,7 @@ liste tous les changements depuis la v0.33.
 
 ## Pas encore pris en charge {#not-yet-supported}
 
-La version 1.20.0 ne fournit pas :
+La version 1.21.0 ne fournit pas :
 
 - la sélection de la première complétion sur plus de deux futures, ou sur des
   paires autres que celles listées pour `workflow.Select`
