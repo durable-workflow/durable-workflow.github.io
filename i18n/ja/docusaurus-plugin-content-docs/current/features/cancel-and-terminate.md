@@ -201,6 +201,10 @@ Go、PHP、Python、Rust、TypeScript の SDK はサポートしており、PHP�
 捕捉し、クリーンアップを実行してから、再スローします。各例では、出荷がキャンセルされたときに
 確保済みの在庫を解放します。
 
+クリーンアップですべてのステップを使えるわけではありません。並列グループや新しい子ワークフローなどは
+拒否され、残りのクリーンアップは失われます。
+[クリーンアップで使えるもの](../polyglot/cancellation.md#cleanup-steps)を参照してください。
+
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 

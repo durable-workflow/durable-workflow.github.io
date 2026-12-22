@@ -66,6 +66,19 @@ Keine der beiden Richtlinien öffnet einen geschlossenen Lauf erneut oder
 ersetzt einen Lauf. Verwenden Sie für eine neue Ausführung eine neue
 Workflow-ID.
 
+:::note TypeScript-SDK vor 0.4.6
+
+Aktualisieren Sie auf 0.4.7 oder neuer. Bis einschließlich 0.4.5 hält ein
+abgelehnter Start den offenen Lauf an: Seine Workflow-Tasks schlagen von da an
+fehl. Verwenden Sie bis zur Aktualisierung `use-existing`. Damit wird der Start
+nicht abgelehnt, solange der Lauf offen ist.
+
+Nach der Aktualisierung gehen Läufe, die beim Warten angehalten wurden, von
+selbst weiter. Läufe, deren Workflow-Task gerade ausgeführt wurde, als der Start
+abgelehnt wurde, brauchen zusätzlich `handle.repair()`.
+
+:::
+
 ## Einen Workflow starten {#start-a-workflow}
 
 Jedes Beispiel startet `orders.process` mit der Workflow-ID `order-1042` in der

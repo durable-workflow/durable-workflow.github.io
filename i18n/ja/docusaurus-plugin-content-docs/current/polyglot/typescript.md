@@ -166,12 +166,51 @@ Server が `401`、`403`、`unsupported_protocol_version` を返した Worker �
 | `buildId` | | Worker が登録するビルド ID。[ビルド ID ロールアウト](./worker-build-id-rollout.md)用です。 |
 | `longs` | `'number'` | `'bigint'` はすべての Avro long を `bigint` としてデコードします。 |
 | `externalPayloads` | オフ | 大きなペイロードをオフロードします。[ペイロード](#payloads)を参照してください。 |
+| `unhandledRejections` | `'task'` | ワークフローやアクティビティのコードが、拒否された Promise を放置したときの動作。[未処理の拒否](#unhandled-rejections)を参照してください。 |
 | `logger` | | Worker の `debug`、`info`、`warn`、`error` イベントと、ワークフローコードの `ctx.logger` のレコードを受け取ります。 |
 
 Worker はウォームな実行を上限付きのプロセスローカルキャッシュに保持します。
 その Worker が実行の次のタスクを取得すると、Server はそれ以降に記録された
 イベントだけを送ります。キュー上の他のどの Worker もそのタスクを取得でき、
 その場合は履歴全体をリプレイします。
+
+### 未処理の拒否 {#unhandled-rejections}
+
+コードが作成する Promise は、すべて await するか、`catch` を付けてください。
+既定では、Promise が拒否され、それを処理するものがないと、Node.js はプロセスを
+終了します。Worker は、自身が実行するコードについてこれを防ぎます。エラーを
+スタックとともにログに記録し、発生元のタスクだけが失敗します。
+
+- **ワークフローコード:** ワークフロータスクが失敗します。Server は間隔を
+  広げながらそのタスクを再び提供するため、修正版をデプロイすれば実行は続きます。
+- **アクティビティコード:** 関数がまだ実行中であれば、その試行が失敗します。
+  アクティビティを再度実行するかどうかは、そのリトライポリシーが決めます。
+  その後に起きた拒否は Node.js が扱い、プロセスを終了します。
+
+これは、ワークフローが先に別のものを待つ場合にも起こります。次の例では、
+スリープ中に `p` の拒否を処理するものがありません。
+
+```ts title="late-catch.ts"
+import { defineWorkflow, type WorkflowContext } from '@durable-workflow/sdk';
+
+async function reserve(ctx: WorkflowContext): Promise<void> {
+  throw new Error('out of stock');
+}
+
+export const lateCatch = defineWorkflow('late-catch', async (ctx) => {
+  const p = reserve(ctx);
+  await ctx.sleep(1);
+  await p; // too late
+});
+```
+
+スリープの後で関数を開始するか、Promise にすぐ `catch` を付けてください。
+`ctx.activity()` など `ctx` のメソッドが返す Promise には、どちらも不要です。
+
+プロセスのその他の部分で起きた拒否は、通常どおり Node.js が扱います。
+`unhandledRejections: 'process'` を指定すると、Worker が実行するコードで起きた
+拒否も同様に扱われます。`setTimeout` やイベントのコールバックでスローされた
+エラーは拒否ではなく、常にプロセスを終了させます。
 
 ## アクティビティ {#activities}
 

@@ -168,11 +168,49 @@ Worker options include:
 | `buildId` | | The build ID the worker registers, for [build-ID rollouts](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` decodes every Avro long as a `bigint`. |
 | `externalPayloads` | off | Offloads large payloads; see [Payloads](#payloads). |
+| `unhandledRejections` | `'task'` | What happens when workflow or activity code leaves a rejected promise behind. See [Unhandled rejections](#unhandled-rejections). |
 | `logger` | | Receives the worker's `debug`, `info`, `warn` and `error` events, and workflow code's `ctx.logger` records. |
 
 The worker keeps warm runs in a bounded process-local cache. When it takes a
 run's next task, the Server sends only the events recorded since. Any other
 worker on the queue can take that task too, and replays the whole history.
+
+### Unhandled rejections {#unhandled-rejections}
+
+Wait for every promise your code creates, or add a `catch`. By default Node.js
+ends the process when a promise rejects and nothing handles it. The worker
+prevents that for the code it runs. It logs the error with its stack, and only
+the task it came from fails:
+
+- **Workflow code:** the workflow task fails. The Server offers it again with a
+  growing delay, so the run goes on once you deploy a fixed version.
+- **Activity code:** if its function is still running, the attempt fails, and
+  the activity's retry policy decides whether the activity runs again. A
+  rejection that comes later goes to Node.js, which ends the process.
+
+This also happens if the workflow waits for something else first. Here nothing
+handles `p` during the sleep:
+
+```ts title="late-catch.ts"
+import { defineWorkflow, type WorkflowContext } from '@durable-workflow/sdk';
+
+async function reserve(ctx: WorkflowContext): Promise<void> {
+  throw new Error('out of stock');
+}
+
+export const lateCatch = defineWorkflow('late-catch', async (ctx) => {
+  const p = reserve(ctx);
+  await ctx.sleep(1);
+  await p; // too late
+});
+```
+
+Start the function after the sleep, or give the promise a `catch` at once. A
+promise that a `ctx` method returns, such as `ctx.activity()`, needs neither.
+
+Rejections in the rest of the process go to Node.js as usual. With
+`unhandledRejections: 'process'` the worker's do too. An error thrown in a
+`setTimeout` or event callback isn't a rejection, and always ends the process.
 
 ## Activities {#activities}
 

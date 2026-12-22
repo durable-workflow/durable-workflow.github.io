@@ -129,7 +129,7 @@ dabei noch ausführte, erneut, unabhängig von ihrer Wiederholungsrichtlinie.
 
 :::note TypeScript-SDK vor 0.4.2
 
-Aktualisieren Sie auf 0.4.4 oder neuer. Bis einschließlich 0.4.0 startet ein Worker eine
+Aktualisieren Sie auf 0.4.7 oder neuer. Bis einschließlich 0.4.0 startet ein Worker eine
 Aktivität noch einmal, wenn sie noch läuft, während er seinen Heartbeat sendet, also alle
 10 Sekunden. Bis einschließlich 0.4.1 kann eine laufende Aktivität außerdem noch einmal
 starten, nachdem ihr Worker mehr als 30 Sekunden lang keinen Kontakt zum Server hatte.

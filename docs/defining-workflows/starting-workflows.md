@@ -63,6 +63,18 @@ use. Both policies create a run when the ID is unused.
 Neither policy reopens a closed run or replaces a run. Use a new workflow ID
 for a new execution.
 
+:::note TypeScript SDK before 0.4.6
+
+Upgrade to 0.4.7 or later. In 0.4.5 and earlier, a refused start stops the open
+run: its workflow tasks fail from then on. Until you upgrade, use
+`use-existing`, which doesn't refuse the start while the run is open.
+
+After the upgrade, runs that stopped while they waited go on by themselves. Runs
+whose workflow task was running when the start was refused also need
+`handle.repair()`.
+
+:::
+
 ## Start a workflow {#start-a-workflow}
 
 Each example starts `orders.process` with the workflow ID `order-1042` on the

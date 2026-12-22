@@ -206,6 +206,10 @@ Workflow code receives the request as an error at the durable call it is
 waiting on. Catch it, run the cleanup, then rethrow it. Each example releases
 reserved stock when shipping is cancelled.
 
+Cleanup can't use every step. A parallel group, a new child workflow and some
+others are refused, and the rest of the cleanup is lost. See
+[What cleanup can use](../polyglot/cancellation.md#cleanup-steps).
+
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 

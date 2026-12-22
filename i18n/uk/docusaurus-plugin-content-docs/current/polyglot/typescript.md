@@ -170,11 +170,52 @@ Worker, якому Server відповідає `401`, `403` або
 | `buildId` | | Build ID, який реєструє worker, для [розгортань за build ID](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` декодує кожен Avro long як `bigint`. |
 | `externalPayloads` | вимкнено | Виносить великі payloads назовні; див. [Payloads](#payloads). |
+| `unhandledRejections` | `'task'` | Що відбувається, коли код workflow або activity залишає по собі відхилений promise. Див. [Необроблені відхилення](#unhandled-rejections). |
 | `logger` | | Отримує події worker `debug`, `info`, `warn` і `error`, а також записи `ctx.logger` з коду workflow. |
 
 Worker зберігає теплі runs в обмеженому локальному кеші процесу. Коли він бере
 наступний task run, Server надсилає лише події, записані відтоді. Будь-який
 інший worker черги також може взяти цей task і тоді відтворює всю історію.
+
+### Необроблені відхилення {#unhandled-rejections}
+
+Чекайте на кожен promise, який створює ваш код, або додайте `catch`. Типово
+Node.js завершує процес, коли promise відхиляється й це ніде не обробляється.
+Worker запобігає цьому для коду, який він виконує. Він записує помилку зі стеком
+у журнал, і невдачею завершується лише той task, з якого вона походить:
+
+- **Код workflow:** workflow task завершується невдачею. Server пропонує його
+  знову з дедалі більшою затримкою, тож run продовжиться, щойно ви розгорнете
+  виправлену версію.
+- **Код activity:** якщо функція спроби ще виконується, спроба завершується
+  невдачею, а політика повторних спроб activity вирішує, чи запускати activity
+  знову. Пізніше відхилення обробляє Node.js, який завершує процес.
+
+Так буває й тоді, коли workflow спершу чекає на щось інше. Тут під час паузи
+відхилення `p` залишається необробленим:
+
+```ts title="late-catch.ts"
+import { defineWorkflow, type WorkflowContext } from '@durable-workflow/sdk';
+
+async function reserve(ctx: WorkflowContext): Promise<void> {
+  throw new Error('out of stock');
+}
+
+export const lateCatch = defineWorkflow('late-catch', async (ctx) => {
+  const p = reserve(ctx);
+  await ctx.sleep(1);
+  await p; // too late
+});
+```
+
+Запускайте функцію після паузи або одразу додайте до promise `catch`. Promise,
+який повертає метод `ctx`, наприклад `ctx.activity()`, не потребує ні того, ні
+іншого.
+
+Відхилення в решті процесу, як звичайно, обробляє Node.js. З
+`unhandledRejections: 'process'` він обробляє і відхилення з коду worker.
+Помилка, викинута в callback `setTimeout` або події, не є відхиленням і завжди
+завершує процес.
 
 ## Activities {#activities}
 

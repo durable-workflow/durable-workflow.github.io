@@ -176,12 +176,54 @@ Les options du worker comprennent :
 | `buildId` | | L’identifiant de build que le worker enregistre, pour les [déploiements par identifiant de build](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` décode chaque long Avro en `bigint`. |
 | `externalPayloads` | désactivé | Externalise les payloads volumineux ; voir [Payloads](#payloads). |
+| `unhandledRejections` | `'task'` | Ce qui se passe quand le code d’un workflow ou d’une activité laisse derrière lui une promesse rejetée. Voir [Rejets non gérés](#unhandled-rejections). |
 | `logger` | | Reçoit les événements `debug`, `info`, `warn` et `error` du worker, ainsi que les enregistrements `ctx.logger` du code de workflow. |
 
 Le worker conserve les exécutions chaudes dans un cache local au processus et
 borné. Quand il prend la tâche suivante d’une exécution, le Server n’envoie que
 les événements enregistrés depuis. N’importe quel autre worker de la file peut
 aussi prendre cette tâche, et rejoue alors tout l’historique.
+
+### Rejets non gérés {#unhandled-rejections}
+
+Attendez chaque promesse que crée votre code, ou ajoutez un `catch`. Par défaut,
+Node.js met fin au processus quand une promesse est rejetée et que rien ne gère
+ce rejet. Le worker évite cela pour le code qu’il exécute. Il journalise
+l’erreur avec sa pile d’appels, et seule la tâche d’où elle vient échoue :
+
+- **Code de workflow :** la tâche de workflow échoue. Le Server la propose à
+  nouveau avec un délai croissant ; l’exécution reprend donc dès que vous
+  déployez une version corrigée.
+- **Code d’activité :** si sa fonction est encore en cours d’exécution, la
+  tentative échoue, et la politique de nouvelles tentatives de l’activité décide
+  si celle-ci s’exécute à nouveau. Un rejet plus tardif parvient à Node.js, qui
+  met fin au processus.
+
+Cela arrive aussi quand le workflow attend d’abord autre chose. Ici, rien ne
+gère le rejet de `p` pendant l’attente :
+
+```ts title="late-catch.ts"
+import { defineWorkflow, type WorkflowContext } from '@durable-workflow/sdk';
+
+async function reserve(ctx: WorkflowContext): Promise<void> {
+  throw new Error('out of stock');
+}
+
+export const lateCatch = defineWorkflow('late-catch', async (ctx) => {
+  const p = reserve(ctx);
+  await ctx.sleep(1);
+  await p; // too late
+});
+```
+
+Lancez la fonction après l’attente, ou ajoutez tout de suite un `catch` à la
+promesse. Une promesse renvoyée par une méthode de `ctx`, comme
+`ctx.activity()`, n’a besoin ni de l’un ni de l’autre.
+
+Les rejets du reste du processus parviennent à Node.js comme d’habitude. Avec
+`unhandledRejections: 'process'`, ceux du worker aussi. Une erreur levée dans un
+callback de `setTimeout` ou d’événement n’est pas un rejet, et met toujours fin
+au processus.
 
 ## Activités {#activities}
 
