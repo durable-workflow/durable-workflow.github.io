@@ -44,6 +44,14 @@ scripts/dev typescript-fastify
 
 ## インストール {#install}
 
+空のディレクトリで、まずプロジェクトを作成します。`type=module` を設定すると、
+Node.js はファイルを ES モジュールとして読み込みます。
+
+```bash
+npm init -y
+npm pkg set type=module
+```
+
 安定版リリースをインストールします。
 
 ```bash
@@ -62,6 +70,28 @@ SDK は Web API（`fetch`、`AbortSignal`、`TextDecoder`、Web Crypto）だけ�
 TypeScript プロジェクトでは、パッケージの `exports` マップを読む
 `moduleResolution` の `nodenext`、`node16`、`bundler` のいずれかを設定する
 必要があります。CommonJS のコードからはパッケージを `require()` できます。
+
+Node.js は `tsconfig.json` がなくても TypeScript ファイルを実行します。エディターと
+`npx tsc` による型チェックのために、2 つのパッケージをインストールし、次のファイルを
+保存します。
+
+```bash
+npm install --save-dev typescript @types/node
+```
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "target": "es2023",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  }
+}
+```
 
 SDK の各部分には独自のエントリポイントがあります。
 
@@ -103,7 +133,7 @@ export const charge = defineActivity<[orderId: string, amount: number], string>(
 
 export const fulfil = defineWorkflow('orders.fulfil', async (ctx, orderId: string, amount: number) => {
   const receipt = await ctx.activity(charge, orderId, amount);
-  await ctx.sleep(60); // a durable timer, in whole seconds
+  await ctx.sleep(5); // a durable timer, in whole seconds
   return { orderId, receipt };
 });
 ```
@@ -153,6 +183,7 @@ const worker = new Worker({
 });
 
 const shutdown = new AbortController();
+process.once('SIGINT', () => shutdown.abort()); // Ctrl+C
 process.once('SIGTERM', () => shutdown.abort());
 await worker.run({ signal: shutdown.signal });
 ```
@@ -161,8 +192,10 @@ await worker.run({ signal: shutdown.signal });
 `buildId`、ワイヤー名、各ワークフローが宣言するシグナル、クエリ、更新とともに
 Worker を登録します。その後、シグナルが中断されるまでポーリングします。
 シャットダウン時には実行中の作業を処理し終えてから登録を解除します。
-Server が `401`、`403`、`unsupported_protocol_version` を返した Worker は、
-再試行しても解決しないため停止します。
+Server が `unsupported_protocol_version` を返した Worker は、再試行しても解決しないため
+停止します。起動時にトークンが `401` または `403` で拒否された場合も停止します。
+起動後に拒否された場合は、エラーをログに記録して試行を続け、同じ種類のリクエストが
+`refusedTokenTimeout` 秒間拒否され続けると停止します。
 
 主な Worker オプション:
 
@@ -178,7 +211,16 @@ Server が `401`、`403`、`unsupported_protocol_version` を返した Worker �
 | `longs` | `'number'` | `'bigint'` はすべての Avro long を `bigint` としてデコードします。 |
 | `externalPayloads` | オフ | 大きなペイロードをオフロードします。[ペイロード](#payloads)を参照してください。 |
 | `unhandledRejections` | `'task'` | ワークフローやアクティビティのコードが、拒否された Promise を放置したときの動作。[未処理の拒否](#unhandled-rejections)を参照してください。 |
-| `logger` | | Worker の `debug`、`info`、`warn`、`error` イベントと、ワークフローコードの `ctx.logger` のレコードを受け取ります。 |
+| `activityShutdownGraceMs` | `25000` | Worker に停止を指示した後、実行中のアクティビティが完了するまでに使えるミリ秒数。表の下の段落を参照してください。 |
+| `refusedTokenTimeout` | `300` | Server にトークンを拒否された実行中の Worker が試行を続ける秒数。`0` にすると最初の拒否で停止します。 |
+| `logger` | | Worker の `debug`、`info`、`warn`、`error` イベントと、ワークフローコードの `ctx.logger` のレコードを受け取ります。既定では、`debug` 以外がすべて標準エラー出力に出力されます。`{}` を渡すと何も出力しません。 |
+
+Worker を停止すると、実行中のアクティビティには完了までに 25 秒が与えられます。
+その後、`ctx.signal` が中断されます。それを受けて停止したアクティビティは失敗し、
+再度実行されるかどうかはリトライポリシーで決まります。再度実行されない場合、
+ワークフローに失敗が伝わり、Saga は補償を行います。この時間は `activityShutdownGraceMs` で
+変更できます。プラットフォームがプロセスを強制終了するまでの時間より数秒短くしてください。
+Kubernetes では `terminationGracePeriodSeconds` が強制終了までの時間に当たり、既定は 30 秒です。
 
 Worker はウォームな実行を上限付きのプロセスローカルキャッシュに保持します。
 その Worker が実行の次のタスクを取得すると、Server はそれ以降に記録された
@@ -359,26 +401,40 @@ import { Client } from '@durable-workflow/sdk/client';
 import { fulfil } from './workflows.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const orderId = `order-${crypto.randomUUID().slice(0, 8)}`;
 
 const handle = await client.start(fulfil, {
-  workflowId: 'order-42',
-  taskQueue: 'orders',
-  args: ['order-42', 1999],
+  workflowId: orderId, // each workflow ID can be used once
+  taskQueue: 'orders', // the worker's task queue
+  args: [orderId, 1999],
   executionTimeoutSeconds: 86_400,
 });
 const { receipt } = await handle.result();
-console.log(receipt); // 'receipt-order-42-1999'
+console.log(receipt); // receipt-order-…-1999
 
 const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
+両方のファイルを[クイックスタート](/docs/quickstart/)のローカル Server で実行するには、
+1 つのターミナルで Worker を起動します。Ctrl+C で停止します。
+
+```bash
+DW_WORKER_TOKEN=dev-token node worker.ts
+```
+
+別のターミナルでクライアントを起動します。約 5 秒後に領収書を出力します。
+
+```bash
+DW_OPERATOR_TOKEN=dev-token node client.ts
+```
+
 `client.start()` は `runTimeoutSeconds`、`timeoutCleanupSeconds`
 （[タイムアウト時のクリーンアップ](#timeout-cleanup)を参照）、`duplicatePolicy`、`businessKey`、
 `memo`、`searchAttributes` も受け取ります。既定の `duplicatePolicy: 'fail'` では、
-開いているワークフロー ID を再度開始すると、`reason` が `instance_already_started`
-の `ServerError` で拒否されます。`'use-existing'` は代わりに開いている実行を
-返します。`handle.result()` は実行を 250 ms ごとにポーリングし、continue-as-new を
+同じワークフロー ID で再度開始すると、実行がすでに閉じていても、`reason` が
+`instance_already_started` の `ServerError` で拒否されます。`'use-existing'` は、
+実行がまだ開いていればその実行を返します。`handle.result()` は実行を 250 ms ごとにポーリングし、continue-as-new を
 たどって現在の実行まで進み、実行が完了しなかった場合は `WorkflowFailedError`
 または `WorkflowClosedError` をスローします。`client.handle(workflowId, runId?)`
 は、別のプロセスが開始した実行のハンドルを返します。

@@ -35,7 +35,7 @@ try {
     args: ['TypeScript'],
   });
 
-  const result = await handle.result({ signal: AbortSignal.timeout(30_000) });
+  const result = await handle.result({ timeoutMs: 30_000 });
   const execution = await handle.describe();
 
   console.log(`workflow_id=${execution.workflowId}`);

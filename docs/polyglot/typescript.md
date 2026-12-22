@@ -55,6 +55,14 @@ The app's README lists the files to read first, and
 
 ## Install {#install}
 
+In an empty directory, create a project first. `type=module` makes Node.js read
+your files as ES modules:
+
+```bash
+npm init -y
+npm pkg set type=module
+```
+
 Install the stable release:
 
 ```bash
@@ -74,9 +82,12 @@ TypeScript projects need `moduleResolution` set to `nodenext`, `node16` or
 `bundler`, which read the package's `exports` map. CommonJS code can
 `require()` the package.
 
-The examples import other files as `./workflows.ts`, which Node.js needs when it
-runs TypeScript directly. To compile `src` to `dist` with `tsc` instead, set
-these options and leave out `noEmit`:
+Node.js runs TypeScript files without a `tsconfig.json`. For your editor and for
+type checks with `npx tsc`, install two packages and save this file:
+
+```bash
+npm install --save-dev typescript @types/node
+```
 
 ```json title="tsconfig.json"
 {
@@ -85,14 +96,16 @@ these options and leave out `noEmit`:
     "target": "es2023",
     "types": ["node"],
     "strict": true,
-    "rootDir": "src",
-    "outDir": "dist",
-    "rewriteRelativeImportExtensions": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true
-  },
-  "include": ["src"]
+  }
 }
 ```
+
+If your project has a build that writes JavaScript, replace `noEmit` with
+`outDir`, and `allowImportingTsExtensions` with
+`"rewriteRelativeImportExtensions": true`.
 
 Each part of the SDK has its own entry point:
 
@@ -134,7 +147,7 @@ export const charge = defineActivity<[orderId: string, amount: number], string>(
 
 export const fulfil = defineWorkflow('orders.fulfil', async (ctx, orderId: string, amount: number) => {
   const receipt = await ctx.activity(charge, orderId, amount);
-  await ctx.sleep(60); // a durable timer, in whole seconds
+  await ctx.sleep(5); // a durable timer, in whole seconds
   return { orderId, receipt };
 });
 ```
@@ -185,6 +198,7 @@ const worker = new Worker({
 });
 
 const shutdown = new AbortController();
+process.once('SIGINT', () => shutdown.abort()); // Ctrl+C
 process.once('SIGTERM', () => shutdown.abort());
 await worker.run({ signal: shutdown.signal });
 ```
@@ -193,8 +207,10 @@ await worker.run({ signal: shutdown.signal });
 version, optional `buildId`, wire names and the signals, queries and updates
 each workflow declares. It then polls until the signal aborts. On shutdown it
 drains running work and deregisters. A worker that the Server answers with
-`401`, `403` or `unsupported_protocol_version` stops, because retrying cannot
-fix those.
+`unsupported_protocol_version` stops, because retrying cannot fix that. It also
+stops if its token is refused with `401` or `403` when it starts. If that happens
+later, it logs an error and keeps trying, and stops when one kind of request has
+been refused for `refusedTokenTimeout` seconds.
 
 Worker options include:
 
@@ -210,7 +226,17 @@ Worker options include:
 | `longs` | `'number'` | `'bigint'` decodes every Avro long as a `bigint`. |
 | `externalPayloads` | off | Offloads large payloads; see [Payloads](#payloads). |
 | `unhandledRejections` | `'task'` | What happens when workflow or activity code leaves a rejected promise behind. See [Unhandled rejections](#unhandled-rejections). |
-| `logger` | | Receives the worker's `debug`, `info`, `warn` and `error` events, and workflow code's `ctx.logger` records. |
+| `activityShutdownGraceMs` | `25000` | How many milliseconds running activities have to finish after the worker is told to stop. See the paragraph below the table. |
+| `refusedTokenTimeout` | `300` | How many seconds a running worker keeps trying when the Server refuses its token. `0` stops at the first refusal. |
+| `logger` | | Receives the worker's `debug`, `info`, `warn` and `error` events, and workflow code's `ctx.logger` records. By default, everything but `debug` goes to standard error. `{}` prints nothing. |
+
+When the worker is told to stop, running activities have 25 seconds to finish.
+Then their `ctx.signal` aborts. An activity that stops for it fails, and its retry
+policy decides whether it runs again. If it doesn't, the workflow sees the
+failure, and a saga compensates. Change the time with `activityShutdownGraceMs`,
+and keep it a few seconds below the time after which your platform kills the
+process. In Kubernetes that is `terminationGracePeriodSeconds`, 30 seconds by
+default.
 
 The worker keeps warm runs in a bounded process-local cache. When it takes a
 run's next task, the Server sends only the events recorded since. Any other
@@ -389,26 +415,40 @@ import { Client } from '@durable-workflow/sdk/client';
 import { fulfil } from './workflows.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const orderId = `order-${crypto.randomUUID().slice(0, 8)}`;
 
 const handle = await client.start(fulfil, {
-  workflowId: 'order-42',
-  taskQueue: 'orders',
-  args: ['order-42', 1999],
+  workflowId: orderId, // each workflow ID can be used once
+  taskQueue: 'orders', // the worker's task queue
+  args: [orderId, 1999],
   executionTimeoutSeconds: 86_400,
 });
 const { receipt } = await handle.result();
-console.log(receipt); // 'receipt-order-42-1999'
+console.log(receipt); // receipt-order-…-1999
 
 const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
+To run both files against the local Server of the [Quickstart](/docs/quickstart/),
+start the worker in one terminal. Ctrl+C stops it:
+
+```bash
+DW_WORKER_TOKEN=dev-token node worker.ts
+```
+
+Start the client in another. It prints the receipt after about five seconds:
+
+```bash
+DW_OPERATOR_TOKEN=dev-token node client.ts
+```
+
 `client.start()` also takes `runTimeoutSeconds`, `timeoutCleanupSeconds` (see
 [Timeout cleanup](#timeout-cleanup)), `duplicatePolicy`, `businessKey`, `memo`
 and `searchAttributes`. With `duplicatePolicy: 'fail'`,
-the default, a second start of an open workflow ID is refused with a
-`ServerError` whose `reason` is `instance_already_started`;
-`'use-existing'` returns the open run instead. `handle.result()`
+the default, a second start with the same workflow ID is refused with a `ServerError` whose
+`reason` is `instance_already_started`, even after the run has closed.
+`'use-existing'` returns the run if it's still open. `handle.result()`
 polls the run every 250 ms, follows continue-as-new to the current run, and
 throws `WorkflowFailedError` or `WorkflowClosedError` when the run did not
 complete. `client.handle(workflowId, runId?)` returns a handle for a run
