@@ -85,8 +85,7 @@ repository-local authority fields.
 
 <WorkerProtocolAuthorityRoles />
 
-Every platform protocol catalog entry is marked `published`.
-Every available entry links
+Every entry in the catalog links
 directly to a public OpenAPI, AsyncAPI, or JSON Schema document. The
 [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
 schema pins the Server's `GET /api/cluster/info` response.

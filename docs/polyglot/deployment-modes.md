@@ -68,8 +68,8 @@ Start with the [quickstart](/docs/quickstart/), then
 [Server](/docs/polyglot/server/) and
 [Self-Hosting Deployments](/docs/deployment/). Then choose the
 [Go SDK](/docs/polyglot/go/), [PHP SDK](/docs/polyglot/php/),
-[Python SDK](/docs/polyglot/python/), or
-[Rust SDK](/docs/polyglot/rust/). Self-hosted operators can use the
+[Python SDK](/docs/polyglot/python/),
+[Rust SDK](/docs/polyglot/rust/) or [TypeScript SDK](/docs/polyglot/typescript/). Self-hosted operators can use the
 [Server API Reference](/docs/polyglot/server-api-reference/) and
 [Monitoring](/docs/monitoring#built-in-waterline) when turning on the
 built-in Waterline UI.
