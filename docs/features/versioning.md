@@ -290,6 +290,9 @@ Prefer an additive, optional trailing argument, or a new workflow type for a
 different input contract. Test the stored inputs of real runs against the new
 definition, including a cold replay after a durable wait.
 
+[Change Workflow Input Safely](./changing-workflow-input.md) has a worked
+example with a replay test for each SDK.
+
 ### Service entry safeguard {#service-sdk-entry-safeguard}
 
 The PHP, Python and Rust SDKs check recorded entry arguments before workflow

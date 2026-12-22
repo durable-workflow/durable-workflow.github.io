@@ -13,7 +13,12 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
   return await ctx.activity(charge, orderId, amount);
 });
 
-const events = JSON.parse(await readFile('replay/order-1042.json', 'utf8')) as HistoryEvent[];
+// An export calls the field `type`; replay() reads `event_type`.
+const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
+const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
+  ...event,
+  event_type: event.type,
+}));
 const result = await replay(chargeOrder, events, {
   input: ['1042', 4200],
   decodePayload: (payload) => fromEnvelope(payload),

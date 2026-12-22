@@ -269,6 +269,7 @@ dw workflow:history-export "$WORKFLOW_ID" "$RUN_ID" --output-file="replay/$RUN_I
 通る可能性のある、アクティビティ、リトライ、シグナル、更新、子ワークフロー、タイマー、バージョン
 マーカーの経路を網羅する、開いているランと最近閉じたランを選び、continue-as-new したランは各世代を
 保存してください。
+Go SDK がリプレイするのは、閉じたランだけです。
 
 完全な履歴を使ってください。Server は、削除されたランのエクスポートに `history_complete: false` と
 `workflow.details_state: pruned` を付け、そのようなエクスポートはリプレイできません。アクティビティの
@@ -319,17 +320,22 @@ func TestReplayRecordedRuns(t *testing.T) {
 ```php
 <?php
 
+use DurableWorkflow\Codec\AvroPayloadCodec;
 use DurableWorkflow\Exception\NonDeterministicWorkflow;
 use DurableWorkflow\Worker;
 use DurableWorkflow\Worker\Replayer;
 use DurableWorkflow\Worker\ReplayResult;
 
-function replayRecordedRun(Worker $worker, Replayer $replayer, string $exportPath): ReplayResult
+function replayRecordedRun(Worker $worker, string $exportPath): ReplayResult
 {
+    $export = json_decode(file_get_contents($exportPath), true);
+    $codec = new AvroPayloadCodec();
+
     try {
-        return $replayer->replayPortableHistory(
+        return (new Replayer($codec))->replay(
             $worker->registeredHandler('workflow', 'orders.charge-order'),
-            file_get_contents($exportPath),
+            $export['history_events'],
+            $codec->decodeEnvelope($export['payloads']['arguments']['data']),
             $worker->taskQueue,
         );
     } catch (NonDeterministicWorkflow $divergence) {
@@ -338,8 +344,9 @@ function replayRecordedRun(Worker $worker, Replayer $replayer, string $exportPat
 }
 ```
 
-`Replayer::replayPortableHistory()` は、ポータブル履歴エクスポートを検証してリプレイします。
-`Replayer::replay()` は、生の履歴イベントを元の入力とキューとともに受け取ります。`Replayer` は
+`Replayer::replay()` は、エクスポートの履歴イベント、元の入力、キューを受け取ります。
+`Replayer::replayPortableHistory()` は、`Client::exportPortableWorkflowHistory()` でエクスポートした
+閉じたランを受け取り、検証も行います。`Replayer` は
 アプリケーションのペイロードコーデックを指定して構築してください。食い違いがあると
 `NonDeterministicWorkflow` が投げられ、その `workflowSource()` は記述されたメソッド、ファイル、行を
 示します。[PHP のテストガイド](https://php.durable-workflow.com/build/testing/)を参照してください。
@@ -405,7 +412,12 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
   return await ctx.activity(charge, orderId, amount);
 });
 
-const events = JSON.parse(await readFile('replay/order-1042.json', 'utf8')) as HistoryEvent[];
+// An export calls the field `type`; replay() reads `event_type`.
+const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
+const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
+  ...event,
+  event_type: event.type,
+}));
 const result = await replay(chargeOrder, events, {
   input: ['1042', 4200],
   decodePayload: (payload) => fromEnvelope(payload),
@@ -418,7 +430,7 @@ if (result.outcome === 'nondeterminism') {
 `replay()` は、Server も Worker も使わずに、記録済みの履歴イベントに対してワークフロー定義を実行し、
 コードが次に送るはずのステップを返します。ランの元の入力と、記録済みの結果をデコードするための
 `decodePayload` を渡してください。`outcome` が `nondeterminism` の場合は、コードが一致しなくなった
-シーケンスと記録済みのイベントが示されます。`WorkflowHandle.history()` はランのイベントを読み取り
+シーケンスと記録済みのイベントが示されます。`WorkflowHandle.history()` はランのイベントを、`replay()` が受け取る形式で読み取り
 ます。TypeScript SDK ガイドの[リプレイテスト](./polyglot/typescript.md#replay)を参照してください。
 
 </TabItem>

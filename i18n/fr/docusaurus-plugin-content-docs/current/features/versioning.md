@@ -315,6 +315,9 @@ workflow pour un contrat d’entrée différent. Testez les entrées stockées
 d’exécutions réelles avec la nouvelle définition, y compris une relecture à
 froid après une attente durable.
 
+[Modifier l’entrée d’un workflow sans risque](./changing-workflow-input.md) présente un exemple
+complet avec un test de relecture pour chaque SDK.
+
 ### Protection d’entrée en mode service {#service-sdk-entry-safeguard}
 
 Les SDK PHP, Python et Rust vérifient les arguments d’entrée enregistrés avant

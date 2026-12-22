@@ -307,6 +307,9 @@ para um contrato de entrada diferente. Teste as entradas armazenadas de
 execuções reais contra a nova definição, incluindo um replay a frio após uma
 espera durável.
 
+[Altere a entrada do workflow com segurança](./changing-workflow-input.md) traz um exemplo completo
+com um teste de replay para cada SDK.
+
 ### Proteção de entrada dos SDKs de serviço {#service-sdk-entry-safeguard}
 
 Os SDKs de PHP, Python e Rust verificam os argumentos de entrada registrados

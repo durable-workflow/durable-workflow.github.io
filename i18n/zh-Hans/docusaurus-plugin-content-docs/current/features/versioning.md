@@ -269,6 +269,8 @@ TypeScript（0.4.0 及更高版本）的 Worker 会声明支持的补丁 ID。
 优先采用追加式的可选末尾参数，或为不同的输入契约使用新的工作流类型。
 请用真实运行的已存储输入测试新定义，包括持久等待之后的冷重放。
 
+[安全地更改工作流输入](./changing-workflow-input.md)提供了一个完整示例，其中包含每个 SDK 的重放测试。
+
 ### 服务入口保护 {#service-sdk-entry-safeguard}
 
 PHP、Python 和 Rust SDK 会在工作流代码运行之前检查已记录的入口参数。
