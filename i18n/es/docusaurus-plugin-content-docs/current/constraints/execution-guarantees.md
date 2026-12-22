@@ -126,7 +126,7 @@ ejecutando vuelve a ejecutarse, diga lo que diga su política de reintentos.
 
 :::note SDK de TypeScript anterior a la 0.4.2
 
-Actualiza a la versión 0.4.2 o posterior. Hasta la 0.4.0 inclusive, un worker inicia otra vez
+Actualiza a la versión 0.4.4 o posterior. Hasta la 0.4.0 inclusive, un worker inicia otra vez
 una actividad si esta sigue en ejecución cuando el worker envía su heartbeat, cada 10 segundos.
 Hasta la 0.4.1 inclusive, una actividad en ejecución también puede iniciarse otra vez después
 de que su worker pase más de 30 segundos sin contacto con el Server.
