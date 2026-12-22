@@ -292,7 +292,7 @@ de controle do servidor.
 No Server 3.73.0 e em versões anteriores, a importação aceita algumas execuções abertas que o servidor depois não consegue continuar.
 
 - Você pode importar execuções concluídas e execuções abertas que esperam apenas um sinal ou um temporizador.
-- Se uma execução tiver uma atividade agendada ou precisar de atualizações, deixe-a terminar na aplicação de origem. Depois da importação, a atividade nunca é executada, e o worker PHP que a recebe encerra, de novo após cada reinício. O servidor recusa todas as atualizações de uma execução importada.
+- Se uma execução tiver uma atividade agendada ou precisar de atualizações, deixe-a terminar na aplicação de origem. Depois da importação, a atividade nunca é executada, e o worker PHP que a recebe se encerra, de novo após cada reinício. O servidor recusa todas as atualizações de uma execução importada.
 - A importação é uma requisição HTTP, `POST /api/workflows/import/embedded-v2`, e não um comando Artisan.
 
 :::

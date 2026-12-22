@@ -298,7 +298,7 @@ commandes de son plan de contrôle.
 
 Jusqu’à Server 3.73.0 inclus, l’import accepte certaines exécutions ouvertes que Server ne peut ensuite pas poursuivre.
 
-- Vous pouvez importer les exécutions terminées et les exécutions ouvertes qui n’attendent qu’un signal ou un minuteur.
+- Vous pouvez importer les exécutions terminées et les exécutions ouvertes qui n’attendent qu’un signal ou un temporisateur.
 - Si une exécution a une activité planifiée ou a besoin de mises à jour, laissez-la se terminer dans l’application source. Après l’import, l’activité ne s’exécute jamais et le worker PHP qui la reçoit s’arrête, à nouveau après chaque redémarrage. Server refuse toute mise à jour d’une exécution importée.
 - L’import est une requête HTTP, `POST /api/workflows/import/embedded-v2`, et non une commande Artisan.
 

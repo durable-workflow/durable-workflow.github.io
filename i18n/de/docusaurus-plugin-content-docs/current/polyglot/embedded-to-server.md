@@ -286,7 +286,7 @@ Server-Control-Plane-Befehle.
 
 :::warning Prüfen Sie vor dem Import, worauf ein Lauf wartet
 
-Bis einschließlich Server 3.73.0 nimmt der Import auch offene Läufe an, die Server danach nicht fortsetzen kann.
+Bis einschließlich Server 3.73.0 nimmt der Import auch einige offene Läufe an, die Server danach nicht fortsetzen kann.
 
 - Importieren können Sie abgeschlossene Läufe sowie offene Läufe, die nur auf ein Signal oder einen Timer warten.
 - Hat ein Lauf eine geplante Aktivität oder benötigt er Updates, lassen Sie ihn in der Quellanwendung zu Ende laufen. Nach dem Import wird die Aktivität nie ausgeführt, und der PHP-Worker, der sie erhält, beendet sich, nach jedem Neustart erneut. Server lehnt jedes Update an einen importierten Lauf ab.
