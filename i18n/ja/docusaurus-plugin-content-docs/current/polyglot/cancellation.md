@@ -157,6 +157,8 @@ final class ShipOrderWorkflow
 
 Worker は `enableCooperativeCancellation: true` を指定して作成し、Worker プロセスを 2 つ以上実行します。PHP の Worker プロセスは一度に 1 つのタスクしか処理しないため、プロセスが 1 つだけでは、アクティビティが終わるまでクリーンアップを開始できません。
 
+同じ PHP ワークフローでローカルアクティビティとキャンセルスコープを併用しないでください。実行が止まったままになり、ローカルアクティビティが何度も実行されることがあります。代わりに通常のアクティビティを使ってください。
+
 </TabItem>
 <TabItem value="python" label="Python">
 

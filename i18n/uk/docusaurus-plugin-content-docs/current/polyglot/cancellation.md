@@ -206,6 +206,10 @@ final class ShipOrderWorkflow
 два процеси worker. Процес PHP worker виконує лише один task за раз, тому єдиний
 процес не може почати очищення, доки activity не завершиться.
 
+Не використовуйте локальні activity й області скасування в одному PHP workflow. Запуск
+зависає, а локальна activity може виконатися кілька разів. Натомість використовуйте звичайну
+activity.
+
 </TabItem>
 <TabItem value="python" label="Python">
 

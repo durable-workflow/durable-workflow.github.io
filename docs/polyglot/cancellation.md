@@ -206,6 +206,10 @@ Create the worker with `enableCooperativeCancellation: true`, and run at least t
 worker processes. A PHP worker process does one task at a time, so a single one
 can't start the cleanup before the activity ends.
 
+Don't use local activities and cancellation scopes in the same PHP workflow. The
+run gets stuck, and the local activity can run several times. Use a normal
+activity instead.
+
 </TabItem>
 <TabItem value="python" label="Python">
 

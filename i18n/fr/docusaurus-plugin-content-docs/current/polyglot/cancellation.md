@@ -215,6 +215,10 @@ deux processus worker. Un processus worker PHP traite une seule tâche à la
 fois : s'il est seul, il ne peut pas commencer le nettoyage avant la fin de
 l'activité.
 
+N'utilisez pas d'activités locales et de portées d'annulation dans le même workflow PHP.
+L'exécution reste bloquée, et l'activité locale peut s'exécuter plusieurs fois. Utilisez plutôt une
+activité normale.
+
 </TabItem>
 <TabItem value="python" label="Python">
 
