@@ -84,18 +84,18 @@ geschlossen sind und ein Ereignis `CooperativeCancellationRequested`, aber kein
 
 ## Was die Bereinigung verwenden kann {#cleanup-steps}
 
-Bis einschließlich Server 3.74.0 kann die Bereinigung eines abgebrochenen Laufs
-nur einige Schritte verwenden:
+Die Bereinigung eines abgebrochenen Laufs kann nur einige Schritte verwenden.
+Server 3.75.0 nimmt mehr davon an als frühere Versionen:
 
-| Schritt | In der Bereinigung eines abgebrochenen Laufs |
-| --- | --- |
-| Aktivität, lokale Aktivität, Timer, Seiteneffekt | Funktioniert |
-| Warten auf einen Kind-Workflow, der vor der Anfrage gestartet wurde und nicht mit dem Lauf abgebrochen wird | Funktioniert |
-| Neuer Kind-Workflow | Abgelehnt |
-| Parallele Gruppe oder Auswahl, zum Beispiel eine Aktivität im Wettlauf mit einem Timer | Abgelehnt |
-| Warten auf eine Bedingung oder ein Signal | Abgelehnt |
-| Neuer Abbruchbereich, auch ein geschützter | Abgelehnt |
-| Memo, Suchattribute, Versionsmarkierung | Abgelehnt |
+| Schritt in der Bereinigung eines abgebrochenen Laufs | Server 3.75.0 | Server 3.74.0 und früher |
+| --- | --- | --- |
+| Aktivität, lokale Aktivität, Timer, Seiteneffekt | Funktioniert | Funktioniert |
+| Warten auf einen Kind-Workflow, der vor der Anfrage gestartet wurde und nicht mit dem Lauf abgebrochen wird | Funktioniert | Funktioniert |
+| Memo, Suchattribute, Versionsmarkierung, Signal an einen anderen Workflow | Funktioniert | Abgelehnt |
+| Neuer Abbruchbereich, auch ein geschützter | Funktioniert, bis der eigene Abbruch des Laufs ankommt, zum Beispiel in der [Bereinigung nach einem Bereich](#cleanup-around-scope) | Abgelehnt |
+| Neuer Kind-Workflow | Abgelehnt | Abgelehnt |
+| Parallele Gruppe oder Auswahl, zum Beispiel eine Aktivität im Wettlauf mit einem Timer | Abgelehnt | Abgelehnt |
+| Warten auf eine Bedingung oder ein Signal | Abgelehnt | Abgelehnt |
 
 **Durch einen abgelehnten Schritt geht der Rest der Bereinigung verloren.** Der
 Server lehnt jeden Versuch des Workflow-Tasks ab, sodass kein späterer
@@ -116,9 +116,13 @@ So vermeiden Sie das:
   endet dann als abgeschlossen und nicht als abgebrochen, sofern der Workflow
   ihn nicht fehlschlagen lässt.
 
-Memo, Suchattribute, Versionsmarkierung und ein neuer Bereich werden auch
-zwischen der Anfrage und dem nächsten Warten des Workflows abgelehnt. Der
-Workflow erhält den Abbruch dann nie.
+Dieselben Schritte können zwischen der Anfrage und dem nächsten Warten des
+Workflows vorkommen. Server 3.75.0 nimmt sie dort an. Bis einschließlich 3.74.0
+werden Memo, Suchattribute, Versionsmarkierung, ein Signal an einen anderen
+Workflow und ein neuer Bereich dort abgelehnt, und der Workflow erhält den Abbruch
+nie. Um dort einen Bereich zu öffnen, brauchen Sie außerdem Go 1.21.3, Rust 6.9.3
+oder TypeScript 0.4.5 oder eine spätere Version. PHP und Python brauchen dafür
+kein Upgrade.
 
 ## Bereinigung rund um einen Bereich {#cleanup-around-scope}
 
@@ -406,10 +410,12 @@ dann ihre Kompensation aus, und eine Fehlerbehandlung nimmt ihren Fehlerpfad.
 - Eine Schleife, die den Abbruch ignoriert und im Bereich immer weiter Schritte
   startet, lässt ihren Workflow-Task nach 1.000 solchen Schritten fehlschlagen.
   Der Fehler nennt den Bereich.
-- Der Abbruch eines Laufs erreicht weiterhin jeden ungeschützten Bereich.
-  Sobald der Abbruch eines Laufs angefordert ist, öffnet sich kein neuer
-  Bereich. Bereiche gehören zu einem Lauf: Ein fortgesetzter Lauf beginnt ohne
-  Bereiche.
+- Der Abbruch eines Laufs erreicht weiterhin jeden ungeschützten Bereich. Auf
+  Server 3.75.0 kann sich ein Bereich auch noch öffnen, nachdem der Abbruch eines
+  Laufs angefordert ist, bis der Workflow ihn erhält. Wenn der Bereich nicht
+  geschützt ist, übernimmt er die Anfrage sofort. Auf früheren Servern öffnet sich
+  nach der Anfrage kein neuer Bereich.
+- Bereiche gehören zu einem Lauf: Ein fortgesetzter Lauf beginnt ohne Bereiche.
 - Ab Native 3.67.0 kann eine Aktivität in einem Bereich in Go 1.17.0, PHP
   3.62.0, Python 2.54.0 und Rust 6.6.0 `Abandon` verwenden, wenn der Server `abandon` in
   `cancellation_scopes.activity_cancellation_policies` aufführt. Der Abbruch des

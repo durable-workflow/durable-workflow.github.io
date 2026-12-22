@@ -1665,9 +1665,11 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   Bereichsabbruch. Der eigene `*workflow.CancellationError` der Ausführung,
   mit leerer `ScopeID`, erreicht danach die nächste Wartestelle außerhalb aller
   Bereiche. Geben Sie diesen Fehler zurück, um die Ausführung als abgebrochen
-  zu schließen. Sobald der Abbruch der Ausführung angefordert ist, öffnet sich
-  kein neuer Bereich, und `WithCancellationScope` gibt den Grund
-  `cancellation_scope_run_not_active` zurück.
+  zu schließen. Auf Server 3.75.0 kann sich nach der Anfrage noch ein Bereich
+  öffnen, bis der Abbruch der Ausführung ankommt. Dafür brauchen Sie Go 1.21.3
+  oder eine spätere Version. Danach, und auf früheren Servern sofort nach der
+  Anfrage, öffnet sich kein neuer Bereich, und `WithCancellationScope` gibt den
+  Grund `cancellation_scope_run_not_active` zurück.
 - Die Mitglieder eines Bereichs laufen nacheinander. `workflow.Parallel`,
   `workflow.All` und `workflow.Select` werden innerhalb eines Bereichs
   abgelehnt. Kind-Workflows

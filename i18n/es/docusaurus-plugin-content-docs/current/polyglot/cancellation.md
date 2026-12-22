@@ -84,18 +84,18 @@ cerradas que tengan un evento `CooperativeCancellationRequested` y ningún
 
 ## Qué puede usar la limpieza {#cleanup-steps}
 
-Hasta Server 3.74.0 inclusive, la limpieza de una ejecución cancelada solo puede
-usar algunos pasos:
+La limpieza de una ejecución cancelada solo puede usar algunos pasos. Server
+3.75.0 acepta más que las versiones anteriores:
 
-| Paso | En la limpieza de una ejecución cancelada |
-| --- | --- |
-| Actividad, actividad local, temporizador, efecto secundario | Funciona |
-| Esperar un workflow hijo iniciado antes de la solicitud y que no se cancela con la ejecución | Funciona |
-| Workflow hijo nuevo | Rechazado |
-| Grupo paralelo o selección, por ejemplo una actividad en carrera con un temporizador | Rechazado |
-| Espera de una condición o de una señal | Rechazado |
-| Ámbito de cancelación nuevo, aunque esté protegido | Rechazado |
-| Memo, atributos de búsqueda, marcador de versión | Rechazado |
+| Paso en la limpieza de una ejecución cancelada | Server 3.75.0 | Server 3.74.0 y anteriores |
+| --- | --- | --- |
+| Actividad, actividad local, temporizador, efecto secundario | Funciona | Funciona |
+| Esperar un workflow hijo iniciado antes de la solicitud y que no se cancela con la ejecución | Funciona | Funciona |
+| Memo, atributos de búsqueda, marcador de versión, señal a otro workflow | Funciona | Rechazado |
+| Ámbito de cancelación nuevo, aunque esté protegido | Funciona hasta que llega la cancelación de la propia ejecución, por ejemplo en la [limpieza después de un ámbito](#cleanup-around-scope) | Rechazado |
+| Workflow hijo nuevo | Rechazado | Rechazado |
+| Grupo paralelo o selección, por ejemplo una actividad en carrera con un temporizador | Rechazado | Rechazado |
+| Espera de una condición o de una señal | Rechazado | Rechazado |
 
 **Un paso rechazado hace perder el resto de la limpieza.** El Server rechaza
 todos los intentos de la tarea de workflow, así que no se ejecuta ningún paso
@@ -115,9 +115,12 @@ Para evitarlo:
   actualizaciones. La ejecución se cierra entonces como completada, no como
   cancelada, salvo que el workflow la haga fallar.
 
-El memo, los atributos de búsqueda, el marcador de versión y un ámbito nuevo
-también se rechazan entre la solicitud y la siguiente espera del workflow. En
-ese caso, el workflow nunca recibe la cancelación.
+Los mismos pasos pueden aparecer entre la solicitud y la siguiente espera del
+workflow. Server 3.75.0 los acepta ahí. En 3.74.0 y versiones anteriores, el memo,
+los atributos de búsqueda, el marcador de versión, una señal a otro workflow y un
+ámbito nuevo se rechazan ahí, y el workflow nunca recibe la cancelación. Para
+abrir un ámbito ahí, también necesitas Go 1.21.3, Rust 6.9.3 o TypeScript 0.4.5, o
+una versión posterior. PHP y Python no necesitan ninguna actualización para ello.
 
 ## Limpiar en torno a un ámbito {#cleanup-around-scope}
 
@@ -405,9 +408,12 @@ error.
 - Un bucle que ignora la cancelación y sigue iniciando pasos en el ámbito hace
   fallar su tarea de workflow tras 1000 de ellos. El error nombra el ámbito.
 - La cancelación de la ejecución sigue llegando a todos los ámbitos no
-  protegidos. Una vez solicitada la cancelación de una ejecución, no se abre
-  ningún ámbito nuevo. Los ámbitos pertenecen a una sola ejecución: una
-  ejecución continuada empieza sin ninguno.
+  protegidos. En Server 3.75.0, un ámbito también puede abrirse después de
+  solicitar la cancelación de una ejecución, hasta que el workflow la recibe. Si
+  el ámbito no está protegido, toma la solicitud de inmediato. En los Server
+  anteriores, no se abre ningún ámbito nuevo después de la solicitud.
+- Los ámbitos pertenecen a una sola ejecución: una ejecución continuada empieza
+  sin ninguno.
 - En Native 3.67.0 y posteriores, una actividad dentro de un ámbito puede usar
   `Abandon` con Go 1.17.0, PHP 3.62.0, Python 2.54.0 y Rust 6.6.0, cuando el Server incluye
   `abandon` en

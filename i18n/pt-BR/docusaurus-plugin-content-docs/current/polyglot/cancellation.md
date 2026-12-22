@@ -83,18 +83,18 @@ tenham um evento `CooperativeCancellationRequested` e nenhum
 
 ## O que a limpeza pode usar {#cleanup-steps}
 
-Até o Server 3.74.0, inclusive, a limpeza de uma execução cancelada só pode usar
-alguns passos:
+A limpeza de uma execução cancelada só pode usar alguns passos. O Server 3.75.0
+aceita mais deles do que as versões anteriores:
 
-| Passo | Na limpeza de uma execução cancelada |
-| --- | --- |
-| Atividade, atividade local, temporizador, efeito colateral | Funciona |
-| Esperar um workflow filho iniciado antes da solicitação e que não é cancelado com a execução | Funciona |
-| Novo workflow filho | Recusado |
-| Grupo paralelo ou seleção, por exemplo uma atividade disputando com um temporizador | Recusado |
-| Espera de uma condição ou de um sinal | Recusado |
-| Novo escopo de cancelamento, mesmo protegido | Recusado |
-| Memo, atributos de busca, marcador de versão | Recusado |
+| Passo na limpeza de uma execução cancelada | Server 3.75.0 | Server 3.74.0 e anteriores |
+| --- | --- | --- |
+| Atividade, atividade local, temporizador, efeito colateral | Funciona | Funciona |
+| Esperar um workflow filho iniciado antes da solicitação e que não é cancelado com a execução | Funciona | Funciona |
+| Memo, atributos de busca, marcador de versão, sinal para outro workflow | Funciona | Recusado |
+| Novo escopo de cancelamento, mesmo protegido | Funciona até chegar o cancelamento da própria execução, por exemplo na [limpeza depois de um escopo](#cleanup-around-scope) | Recusado |
+| Novo workflow filho | Recusado | Recusado |
+| Grupo paralelo ou seleção, por exemplo uma atividade disputando com um temporizador | Recusado | Recusado |
+| Espera de uma condição ou de um sinal | Recusado | Recusado |
 
 **Um passo recusado faz perder o restante da limpeza.** O Server recusa todas as
 tentativas da tarefa de workflow, então nenhum passo posterior é executado.
@@ -114,9 +114,13 @@ Para evitar isso:
   sinal ou de atualização. A execução então é fechada como concluída, não como
   cancelada, a menos que o workflow a faça falhar.
 
-Memo, atributos de busca, marcador de versão e um novo escopo também são
-recusados entre a solicitação e a próxima espera do workflow. Nesse caso, o
-workflow nunca recebe o cancelamento.
+Os mesmos passos podem aparecer entre a solicitação e a próxima espera do
+workflow. O Server 3.75.0 os aceita ali. No 3.74.0 e em versões anteriores, memo,
+atributos de busca, marcador de versão, um sinal para outro workflow e um novo
+escopo são recusados ali, e o workflow nunca recebe o cancelamento. Para abrir um
+escopo ali, você também precisa do Go 1.21.3, do Rust 6.9.3 ou do TypeScript
+0.4.5, ou de uma versão posterior. PHP e Python não precisam de atualização para
+isso.
 
 ## Fazer a limpeza em torno de um escopo {#cleanup-around-scope}
 
@@ -403,9 +407,12 @@ compensação, e um tratador de erros segue seu caminho de erro.
   travada.
 - Um laço que ignora o cancelamento e continua iniciando passos no escopo faz sua
   tarefa de workflow falhar depois de 1.000 deles. O erro informa o escopo.
-- O cancelamento da execução ainda alcança todo escopo não protegido. Depois
-  que o cancelamento de uma execução é solicitado, nenhum novo escopo é aberto.
-  Escopos pertencem a uma única execução: uma execução continuada começa sem
+- O cancelamento da execução ainda alcança todo escopo não protegido. No Server
+  3.75.0, um escopo também pode ser aberto depois que o cancelamento de uma
+  execução é solicitado, até o workflow recebê-lo. Se o escopo não for protegido,
+  ele assume a solicitação imediatamente. Em Servers anteriores, nenhum novo
+  escopo é aberto depois da solicitação.
+- Escopos pertencem a uma única execução: uma execução continuada começa sem
   nenhum.
 - No Native 3.67.0 e posteriores, uma atividade dentro de um escopo pode usar
   `Abandon` no Go 1.17.0, no PHP 3.62.0, no Python 2.54.0 e no Rust 6.6.0, quando o Server

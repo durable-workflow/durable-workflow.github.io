@@ -78,18 +78,18 @@ To find runs that lost their cleanup, look for closed runs that have a
 
 ## What cleanup can use {#cleanup-steps}
 
-On Server 3.74.0 and earlier, the cleanup of a cancelled run can use only some
-steps:
+The cleanup of a cancelled run can use only some steps. Server 3.75.0 accepts
+more of them than earlier versions:
 
-| Step | In the cleanup of a cancelled run |
-| --- | --- |
-| Activity, local activity, timer, side effect | Works |
-| Waiting for a child workflow that was started before the request and isn't cancelled with the run | Works |
-| New child workflow | Refused |
-| Parallel group or selection, for example an activity raced against a timer | Refused |
-| Condition or signal wait | Refused |
-| New cancellation scope, also a shielded one | Refused |
-| Memo, search attributes, version marker | Refused |
+| Step in the cleanup of a cancelled run | Server 3.75.0 | Server 3.74.0 and earlier |
+| --- | --- | --- |
+| Activity, local activity, timer, side effect | Works | Works |
+| Waiting for a child workflow that was started before the request and isn't cancelled with the run | Works | Works |
+| Memo, search attributes, version marker, signal to another workflow | Works | Refused |
+| New cancellation scope, also a shielded one | Works until the run's own cancellation arrives, for example in the [cleanup after a scope](#cleanup-around-scope) | Refused |
+| New child workflow | Refused | Refused |
+| Parallel group or selection, for example an activity raced against a timer | Refused | Refused |
+| Condition or signal wait | Refused | Refused |
 
 **A refused step loses the rest of the cleanup.** The Server refuses every
 attempt of the workflow task, so no later cleanup step runs. When the cleanup
@@ -107,9 +107,12 @@ To avoid that:
   a scope, and cancel the scope from a signal or update handler. The run then
   closes as completed, not as cancelled, unless the workflow fails it.
 
-A memo, search attributes, a version marker and a new scope are also refused
-between the request and the workflow's next wait. The workflow then never
-receives the cancellation.
+The same steps can come between the request and the workflow's next wait. Server
+3.75.0 accepts them there. On 3.74.0 and earlier, a memo, search attributes, a
+version marker, a signal to another workflow and a new scope are refused there,
+and the workflow never receives the cancellation. To open a scope there, you also
+need Go 1.21.3, Rust 6.9.3 or TypeScript 0.4.5, or a later version. PHP and
+Python need no upgrade for it.
 
 ## Clean up around a scope {#cleanup-around-scope}
 
@@ -385,9 +388,11 @@ and an error handler takes its error path.
   versions of Go, PHP, Python and Rust, such a step can leave the run stuck.
 - A loop that ignores the cancellation and keeps starting steps in the scope fails
   its workflow task after 1,000 of them. The error names the scope.
-- Run cancellation still reaches every unshielded scope. Once a run's
-  cancellation is requested, no new scope opens. Scopes belong to one run: a
-  continued run starts with none.
+- Run cancellation still reaches every unshielded scope. On Server 3.75.0, a
+  scope can also open after a run's cancellation is requested, until the
+  workflow receives it. Unless the scope is shielded, it takes the request at
+  once. On earlier Servers, no new scope opens after the request.
+- Scopes belong to one run: a continued run starts with none.
 - On Native 3.67.0 and later, a scoped activity can use `Abandon` in Go
   1.17.0, PHP 3.62.0, Python 2.54.0 and Rust 6.6.0, when the Server lists
   `abandon` in `cancellation_scopes.activity_cancellation_policies`. The
