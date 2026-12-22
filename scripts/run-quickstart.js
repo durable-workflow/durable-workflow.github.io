@@ -40,22 +40,22 @@ function main(language) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'quickstart-'));
   const started = Date.now();
   try {
-    execFileSync('bash', ['-ec', server], {cwd: directory, stdio: 'inherit', timeout: 180_000});
-    const run = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', steps.join('\n')], {
+    execFileSync('/bin/bash', ['-ec', server], {cwd: directory, stdio: 'inherit', timeout: 180_000});
+    const run = spawnSync('/bin/bash', ['-e', '-o', 'pipefail', '-c', steps.join('\n')], {
       cwd: directory, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 900_000,
     });
     process.stdout.write(run.stdout);
     const done = run.status === 0 && /^status=completed$/m.test(run.stdout)
       && printsResult(run.stdout, greeting);
     if (!done) {
-      spawnSync('docker', ['logs', '--tail', '50', 'durable-workflow-server'], {stdio: 'inherit'});
+      spawnSync('/bin/bash', ['-c', 'docker logs --tail 50 durable-workflow-server'], {stdio: 'inherit'});
       throw new Error(`the ${greeting} quickstart ended with exit code ${run.status}, without the result that the page promises`);
     }
-    const waterline = execFileSync('curl', ['-s', '-o', '/dev/null', '-w', '%{http_code}', 'http://localhost:8080/waterline/'], {encoding: 'utf8'});
+    const waterline = execFileSync('/bin/bash', ['-c', "curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/waterline/"], {encoding: 'utf8'});
     if (waterline !== '200') throw new Error(`Waterline answered ${waterline}`);
     console.log(`The ${greeting} quickstart works. It took ${Math.round((Date.now() - started) / 1000)} s.`);
   } finally {
-    spawnSync('bash', ['-c', CLEAN_UP], {stdio: 'ignore'});
+    spawnSync('/bin/bash', ['-c', CLEAN_UP], {stdio: 'ignore'});
   }
 }
 
