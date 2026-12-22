@@ -373,11 +373,6 @@ dw system:operator-metrics --json | jq '.operator_metrics.backlog | {
 See [Task Queue Admission](/docs/polyglot/task-queue-admission) for the
 operator tuning contract behind those fields.
 
-`partition_primitives` freezes the routing axes (`connection`, `queue`,
-`compatibility`, `namespace`) and `backpressure_model` tells you whether the
-engine is relying on lease occupancy or some other admission boundary. Current
-v2 reports `lease_ownership`.
-
 ### Namespaces
 
 ```bash
