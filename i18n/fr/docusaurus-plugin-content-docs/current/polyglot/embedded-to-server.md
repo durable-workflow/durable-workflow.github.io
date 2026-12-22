@@ -205,7 +205,7 @@ l’en-tête distinct `X-Durable-Workflow-Protocol-Version: 1.0`.
 
 Les workers doivent s’enregistrer avant d’interroger les tâches.
 L’enregistrement annonce le runtime, la file et les clés de type exécutables.
-Dans une application Laravel, `php artisan durable-workflow:worker`, fourni par
+Dans une application Laravel, `php artisan durable-workflow:work`, fourni par
 la passerelle Laravel du SDK PHP, s’enregistre et interroge les tâches pour
 vous ; consultez
 [exécuter les workers en mode service](/docs/laravel-adoption/#run-workers).

@@ -139,7 +139,7 @@ Server は `X-Durable-Workflow-Control-Plane-Version: 2` のないコントロ�
 
 ## フェーズ C: Worker を接続する {#phase-c-connect-workers}
 
-Worker はポーリング前に登録する必要があります。登録はランタイム、タスクキュー、実行可能な型キーを広告します。Laravel アプリケーションでは、PHP SDK の Laravel ブリッジにある `php artisan durable-workflow:worker` が登録とポーリングを代わりに行います。[サービスモードの Worker を実行する](/docs/laravel-adoption/#run-workers)を参照してください。以下のリクエストは、同じ登録をプロトコルのレベルで示したものです。
+Worker はポーリング前に登録する必要があります。登録はランタイム、タスクキュー、実行可能な型キーを広告します。Laravel アプリケーションでは、PHP SDK の Laravel ブリッジにある `php artisan durable-workflow:work` が登録とポーリングを代わりに行います。[サービスモードの Worker を実行する](/docs/laravel-adoption/#run-workers)を参照してください。以下のリクエストは、同じ登録をプロトコルのレベルで示したものです。
 
 ```bash
 export WORKER_TOKEN=worker-secret

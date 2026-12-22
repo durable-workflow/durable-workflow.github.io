@@ -197,7 +197,7 @@ Workers використовують окремий заголовок
 Workers мають зареєструватися перед polling.
 Реєстрація оголошує runtime, task queue та ключі типів,
 які worker може виконувати. У Laravel-застосунку команда
-`php artisan durable-workflow:worker` із мосту Laravel у PHP SDK сама виконує
+`php artisan durable-workflow:work` із мосту Laravel у PHP SDK сама виконує
 реєстрацію та polling; див.
 [запуск workers сервісного режиму](/docs/laravel-adoption/#run-workers).
 Запит нижче показує ту саму реєстрацію на рівні протоколу.

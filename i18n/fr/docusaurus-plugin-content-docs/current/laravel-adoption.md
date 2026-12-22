@@ -48,7 +48,7 @@ cours diffèrent.
 | --- | --- | --- |
 | Propriétaire du runtime | L'application Laravel exécute le moteur, l'historique, les temporisateurs et la relecture. | Votre équipe exploite un Server auto-hébergé. Laravel exécute des clients et des workers, pas le runtime. |
 | Paquet Composer | `durable-workflow/workflow` | `durable-workflow/sdk`. Il ne dépend pas de `durable-workflow/workflow`. |
-| Processus | Processus web et CLI, plus des workers de file Laravel ou Horizon. | Processus web et CLI, plus `php artisan durable-workflow:worker` et le Server. |
+| Processus | Processus web et CLI, plus des workers de file Laravel ou Horizon. | Processus web et CLI, plus `php artisan durable-workflow:work` et le Server. |
 | État et files | Lignes de workflows dans la base de l'application ; jobs de workflow, d'activité et de temporisateur dans les files Laravel. | Historique et état des tâches dans la persistance du Server. `DURABLE_WORKFLOW_TASK_QUEUE` désigne une file de tâches du Server, pas une connexion de file Laravel. Votre base de données n'a besoin d'aucune table de workflows. |
 | Identité des workflows et des activités | Noms de classes PHP (v1), ou alias sous `workflows.v2.types` (embarqué 2.0). | Clés de type sous forme de chaînes, comme `#[Workflow('orders.fulfill')]`, que des workers de n'importe quel langage peuvent servir. |
 | Interface opérateur | Le paquet Composer Waterline dans l'application. | [Waterline intégré au Server](/docs/monitoring/#built-in-waterline) à partir de 3.52.1, désactivé tant que vous ne l'activez pas. |
@@ -116,7 +116,7 @@ La passerelle lit les [variables d'environnement communes à tous les SDK](/docs
 | `DURABLE_WORKFLOW_NAMESPACE` | L'espace de noms que vous avez créé. |
 | `DURABLE_WORKFLOW_TASK_QUEUE` | La file de tâches par défaut des workers et des nouveaux démarrages. |
 | `DURABLE_WORKFLOW_CLIENT_TOKEN` | L'identifiant des processus web, CLI et de file qui démarrent et inspectent des workflows. |
-| `DURABLE_WORKFLOW_WORKER_TOKEN` | L'identifiant des processus `durable-workflow:worker`. |
+| `DURABLE_WORKFLOW_WORKER_TOKEN` | L'identifiant des processus `durable-workflow:work`. |
 | `DURABLE_WORKFLOW_AUTH_TOKEN` | Un identifiant unique pour les deux rôles, lorsqu'il est volontairement autorisé pour les deux. |
 
 Pour le Server local, `DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080` et
@@ -433,7 +433,7 @@ env -u DURABLE_WORKFLOW_AUTH_TOKEN \
   php artisan config:cache
 env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
   DURABLE_WORKFLOW_WORKER_TOKEN="$WORKER_SECRET" \
-  php artisan durable-workflow:worker
+  php artisan durable-workflow:work
 ```
 
 Sans option `--queue`, le worker Artisan interroge la file de tâches `orders`

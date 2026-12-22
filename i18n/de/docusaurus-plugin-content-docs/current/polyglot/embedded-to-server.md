@@ -197,7 +197,7 @@ Header `X-Durable-Workflow-Protocol-Version: 1.0`.
 
 Worker müssen sich vor dem Abfragen registrieren. Die Registrierung meldet
 Laufzeitumgebung, Task-Warteschlange und die ausführbaren Typschlüssel. In einer
-Laravel-Anwendung übernimmt `php artisan durable-workflow:worker` aus der
+Laravel-Anwendung übernimmt `php artisan durable-workflow:work` aus der
 Laravel-Bridge des PHP SDK Registrierung und Abfragen für Sie; siehe
 [Worker im Dienstmodus ausführen](/docs/laravel-adoption/#run-workers). Die
 folgende Anfrage zeigt dieselbe Registrierung auf Protokollebene.

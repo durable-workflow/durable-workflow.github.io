@@ -194,7 +194,7 @@ The server rejects control-plane requests without
 
 Workers must register before polling. The registration advertises runtime,
 task queue, and the type keys the worker can execute. In a Laravel application,
-`php artisan durable-workflow:worker` from the PHP SDK's Laravel bridge
+`php artisan durable-workflow:work` from the PHP SDK's Laravel bridge
 registers and polls for you; see
 [run service-mode workers](/docs/laravel-adoption/#run-workers). The request
 below shows the same registration at the protocol level.

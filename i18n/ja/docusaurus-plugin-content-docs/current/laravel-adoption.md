@@ -35,7 +35,7 @@ Laravel 組み込みライブラリ（`durable-workflow/workflow`）は、アプ
 | --- | --- | --- |
 | ランタイム所有者 | Laravel アプリケーションがエンジン、履歴、タイマー、リプレイを実行します。 | チームがセルフホスト Server を運用します。Laravel はランタイムではなく、クライアントと Worker を実行します。 |
 | Composer パッケージ | `durable-workflow/workflow` | `durable-workflow/sdk`。`durable-workflow/workflow` には依存しません。 |
-| プロセス | web・CLI プロセスと、Laravel キュー Worker または Horizon。 | web・CLI プロセスと `php artisan durable-workflow:worker`、そして Server。 |
+| プロセス | web・CLI プロセスと、Laravel キュー Worker または Horizon。 | web・CLI プロセスと `php artisan durable-workflow:work`、そして Server。 |
 | 状態とキュー | ワークフロー行はアプリケーション DB に、ワークフロー・アクティビティ・タイマーのジョブは Laravel キューに置かれます。 | 履歴とタスク状態は Server の永続化層に置かれます。`DURABLE_WORKFLOW_TASK_QUEUE` は Laravel キュー接続ではなく、Server のタスクキューを指定します。アプリケーション DB にワークフロー用テーブルは不要です。 |
 | ワークフロー・アクティビティの識別 | PHP クラス名（v1）、または `workflows.v2.types` 配下の別名（組み込み 2.0）。 | `#[Workflow('orders.fulfill')]` のような文字列の型キー。どの言語の Worker でも処理できます。 |
 | 運用 UI | アプリケーション内の Waterline Composer パッケージ。 | 3.52.1 から [Server に組み込まれた Waterline](/docs/monitoring/#built-in-waterline)。有効にするまでは無効です。 |
@@ -83,7 +83,7 @@ return [
 | `DURABLE_WORKFLOW_NAMESPACE` | 作成した名前空間。 |
 | `DURABLE_WORKFLOW_TASK_QUEUE` | Worker と新規開始で使う既定のタスクキュー。 |
 | `DURABLE_WORKFLOW_CLIENT_TOKEN` | ワークフローを開始・確認する web、CLI、キュープロセス用の認証情報。 |
-| `DURABLE_WORKFLOW_WORKER_TOKEN` | `durable-workflow:worker` プロセス用の認証情報。 |
+| `DURABLE_WORKFLOW_WORKER_TOKEN` | `durable-workflow:work` プロセス用の認証情報。 |
 | `DURABLE_WORKFLOW_AUTH_TOKEN` | 両方のロールを意図的に許可する場合の、両ロール共通の認証情報。 |
 
 ローカル Server では、`DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080` と `DURABLE_WORKFLOW_AUTH_TOKEN=dev-token` だけで十分です。以前の SDK リリースで `config/durable-workflow.php` を公開したアプリケーションは、公開時の変数名を読み続けます。設定を公開し直してください。
@@ -372,7 +372,7 @@ env -u DURABLE_WORKFLOW_AUTH_TOKEN \
   php artisan config:cache
 env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
   DURABLE_WORKFLOW_WORKER_TOKEN="$WORKER_SECRET" \
-  php artisan durable-workflow:worker
+  php artisan durable-workflow:work
 ```
 
 `--queue` で上書きしない場合、Artisan Worker は設定済みの `orders` タスクキューをポーリングします。通常のポーリングを始める前に出力される登録・ポーリング診断には、ランタイム、名前空間、キュー、属性付きのワークフロー型とアクティビティ型、Worker 認証情報のロールが表示されます。アプリケーションに必要な型がすべて表示されていることを確認してください。

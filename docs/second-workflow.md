@@ -577,10 +577,10 @@ Waterline shows "Replay blocked" and the place in your code. Correct
 the code, or go back to the old one, restart the worker and run
 `dw workflow:repair order-2`.
 
-Do the repair soon if the run waits with a time limit. The run doesn't go on by
-itself, and when the time limit is over, a signal that arrived in the meantime
-no longer counts. Server 3.74.0 refuses the repair of such a run. Send the
-signal a second time there.
+The run doesn't go on by itself. If it waits with a time limit, repair it before
+the limit is over, because after that a signal that arrived in the meantime no
+longer counts. Server 3.74.0 refuses this repair. Send the signal a second time
+instead.
 [Versioning](./features/versioning.md) has the rules for larger changes.
 
 ## When something doesn't move {#when-something-does-not-move}

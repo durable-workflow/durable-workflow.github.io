@@ -46,7 +46,7 @@ mudam as alterações de código e o tratamento das execuções em andamento.
 | --- | --- | --- |
 | Responsável pelo runtime | A aplicação Laravel executa o mecanismo, o histórico, os temporizadores e o replay. | Sua equipe opera um Server auto-hospedado. O Laravel executa clientes e workers, não o runtime. |
 | Pacote Composer | `durable-workflow/workflow` | `durable-workflow/sdk`. Ele não depende de `durable-workflow/workflow`. |
-| Processos | Processos web e CLI, mais workers de fila Laravel ou Horizon. | Processos web e CLI, mais `php artisan durable-workflow:worker` e o Server. |
+| Processos | Processos web e CLI, mais workers de fila Laravel ou Horizon. | Processos web e CLI, mais `php artisan durable-workflow:work` e o Server. |
 | Estado e filas | Registros de workflow no banco de dados da aplicação; jobs de workflow, atividade e temporizador nas filas Laravel. | Histórico e estado das tarefas na persistência do Server. `DURABLE_WORKFLOW_TASK_QUEUE` nomeia uma fila de tarefas do Server, não uma conexão de fila Laravel. Seu banco de dados não precisa de tabelas de workflow. |
 | Identidade de workflow e atividade | Nomes de classe PHP (v1) ou aliases em `workflows.v2.types` (2.0 integrado). | Chaves de tipo em string, como `#[Workflow('orders.fulfill')]`, que workers em qualquer linguagem podem atender. |
 | Interface de operação | O pacote Composer do Waterline dentro da aplicação. | [Waterline integrado ao Server](/docs/monitoring/#built-in-waterline) a partir da 3.52.1, desativado até que você o ative. |
@@ -111,7 +111,7 @@ A ponte lê as [variáveis de ambiente compartilhadas por todos os SDKs](/docs/p
 | `DURABLE_WORKFLOW_NAMESPACE` | O namespace que você criou. |
 | `DURABLE_WORKFLOW_TASK_QUEUE` | A fila de tarefas padrão para workers e novos inícios. |
 | `DURABLE_WORKFLOW_CLIENT_TOKEN` | A credencial dos processos web, CLI e de fila que iniciam e inspecionam workflows. |
-| `DURABLE_WORKFLOW_WORKER_TOKEN` | A credencial dos processos `durable-workflow:worker`. |
+| `DURABLE_WORKFLOW_WORKER_TOKEN` | A credencial dos processos `durable-workflow:work`. |
 | `DURABLE_WORKFLOW_AUTH_TOKEN` | Uma única credencial para os dois papéis, quando ela for intencionalmente autorizada para ambos. |
 
 Para o Server local, `DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080` e
@@ -425,7 +425,7 @@ env -u DURABLE_WORKFLOW_AUTH_TOKEN \
   php artisan config:cache
 env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
   DURABLE_WORKFLOW_WORKER_TOKEN="$WORKER_SECRET" \
-  php artisan durable-workflow:worker
+  php artisan durable-workflow:work
 ```
 
 Sem uma substituição por `--queue`, o worker Artisan consulta a fila de tarefas
