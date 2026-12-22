@@ -32,10 +32,8 @@ activities.
 
 The SDK needs Python 3.10 or later.
 
-Install the <PythonPackageReleaseLink authority="qualified">stable Python SDK
-release</PythonPackageReleaseLink>. The exact requirement is generated
-from the same tuple as the Server quickstart, and a lock or constraints file can
-retain it for reproducibility.
+This installs the <PythonPackageReleaseLink authority="qualified">version that
+the docs are tested with</PythonPackageReleaseLink>:
 
 <!-- docs-example id="python.sdk.install" -->
 ```bash
@@ -74,9 +72,8 @@ For a larger example, the SDK repository includes [`examples/order_processing`](
 
 The SDK targets the same durable model as the PHP package — instance IDs, run IDs, history events, task queues, and type keys are shared across languages. A Python worker can serve activities for a PHP-authored workflow, and vice versa.
 
-For a capability comparison across the PHP SDK, Python SDK, Rust SDK, and
-`dw`, see
-[Client and Worker Capabilities](/docs/polyglot/cli-python-parity/).
+For what each SDK and the CLI can do, see the
+[Capability Index](/docs/capabilities/).
 
 For constructor signatures, return types, exception classes, and metric names,
 see the generated [Python SDK API reference](https://python.durable-workflow.com/).
@@ -310,7 +307,7 @@ does not make provider envelopes valid Server requests.
 | `await client.health()` | `dict[str, Any]` | Calls the health endpoint for liveness checks. |
 | `await client.get_cluster_info()` | `dict[str, Any]` | Reads server version, protocol, capability, and compatibility metadata. |
 | `await client.list_task_queues()` | `TaskQueueList` | Lists task queues visible in the namespace. |
-| `await client.describe_task_queue(name)` | `TaskQueueDescription` | Returns worker capacity, current leases, query admission, and dispatch-budget facts. |
+| `await client.describe_task_queue(name)` | `TaskQueueDescription` | Returns the worker slots, the current leases and the pending queries. |
 | `await client.list_task_queue_build_ids(task_queue)` | `TaskQueueBuildIdRollout` | Snapshots the per-build-id cohort state for a queue, including unversioned workers under a cohort whose `build_id` is `None`. |
 | `await client.drain_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | Marks a build-id cohort as draining so it stops claiming new tasks. Pass `build_id=None` to drain unversioned workers. Idempotent. |
 | `await client.resume_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | Reverts a previous drain so the cohort can claim work again. Pass `build_id=None` to resume unversioned workers. Idempotent. |
@@ -351,16 +348,6 @@ end-to-end rollout walkthrough; the CLI mirrors of these methods are
 `query_workflow` and `WorkflowHandle.query` return a query receipt; read
 `receipt["result"]` for the decoded handler value, including when the handler successfully
 returns `None`. See the [Python query receipt guide](https://python.durable-workflow.com/reference/client/#read-a-query-result).
-
-Python SDK 2.17.2 fixes valid Avro query results containing bytes. The
-`result_envelope` stays authoritative; only an optional plain JSON projection
-that cannot be encoded is omitted. [Published 2.17.2 / native Server 3.9.1
-installed controls](https://github.com/durable-workflow/sdk-python/pull/318#issuecomment-6857958320)
-(linux/amd64, SQLite) verify nested-byte and `None` query receipts, cold Worker
-replacement and pending-to-completed-null update reads. Query return shapes
-remain as described above. This patch does not advertise timeout-cleanup or
-parallel-policy capabilities. The earlier 2.17.1 completion-size evidence keeps
-its exact version and experiment scope.
 
 `update_workflow` defaults to `wait_for="accepted"`. Its receipt can have
 `update_status="accepted"` and `result=None`. With `wait_for="completed"`,
@@ -1383,11 +1370,7 @@ for the service-mode example. Give different external operations stable
 operation suffixes, and ensure the downstream service honors the key. An
 execution ID is public metadata, not proof of a live claim or authorization
 for an external effect. Keep credentials, current-attempt fencing and outcome
-reconciliation. The [published-package ordinary retry receipt](https://github.com/durable-workflow/.github/issues/211#issuecomment-6869562527)
-binds Python SDK 2.17.2 to native Server 3.9.2. It proves a stable logical
-execution/workflow/run identity and distinct task/attempt IDs across attempts
-1 and 2. Local and session behavior retain their separately defined scope.
-See [execution guarantees](../constraints/execution-guarantees.md#service-activity-identity)
+reconciliation. See [execution guarantees](../constraints/execution-guarantees.md#service-activity-identity)
 for the shared idempotency contract.
 
 #### Received retry policy and original attempt {#activity-retry-metadata}
@@ -2384,7 +2367,7 @@ suite can share one registration across many histories.
 
 ### Avro support is built in
 
-The pinned 2.0 SDK artifact pulls in `fastavro` as a runtime dependency, so
+The SDK installs `fastavro`, so
 every outgoing surface (`start_workflow`, `signal_workflow`, `query_workflow`,
 `update_workflow`, activity result encoding, schedule actions) emits
 Avro-tagged payloads through the optimized production path. There is no
@@ -2453,7 +2436,8 @@ It sends a dataclass as a string-keyed map of its fields and an `Enum` as its
 | --- | --- |
 | Activity arguments | `@activity.defn(..., typed=True)` decodes positional arguments using parameter annotations. |
 | Activity results | `ctx.schedule_activity(..., result_type=T)` decodes the completed result at the workflow's yield, including parallel groups and `ctx.select(...)`. |
-| Workflow, child, client, signal, query, update and validator values | The broader adapters in [SDK #255](https://github.com/durable-workflow/sdk-python/pull/255) are merged but unreleased. Keep explicit neutral-value conversion for these boundaries. |
+| Workflow arguments, and signal, query and update handlers | `@workflow.defn(..., typed=True)` decodes the arguments of `run` and of the handlers using their annotations. |
+| Child workflow and client results | `result_type=T` decodes the result. |
 
 Supported receiving annotations are dataclasses, `Enum` (including `IntEnum`
 and `StrEnum`), `Optional[T]` / `T | None`, `list[T]`, `dict[str, T]`, `str`,

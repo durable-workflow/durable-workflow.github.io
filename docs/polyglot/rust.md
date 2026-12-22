@@ -348,7 +348,7 @@ durable-workflow = { version = "=4.7.0", features = ["metrics-prometheus"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
-Save the [released example](https://github.com/durable-workflow/sdk-rust/blob/4.7.0/examples/metrics_prometheus.rs) as `examples/metrics_prometheus.rs`. These exact source bytes were compiled and run in the normal installed-package acceptance; the example prints health-request metrics:
+Save the [released example](https://github.com/durable-workflow/sdk-rust/blob/4.7.0/examples/metrics_prometheus.rs) as `examples/metrics_prometheus.rs`. The example prints the metrics of its health requests:
 
 ```rust
 //! Preview application-owned Prometheus export; serve `encode()` from your HTTP metrics route.
@@ -625,11 +625,11 @@ When an older Server omits these fields, they remain `None`. Never replace a mis
 
 A stable key makes duplicate effects preventable only when the downstream system honors that key. The [retry policy](./activity-options.md#default-attempts) can still run the activity again; this API does not make external work exactly-once, restore heartbeat progress or implement resumable activity checkpoints.
 
-See [ActivityContext identity accessors](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id) and the [normal installed 4.9.0 receipt](https://github.com/durable-workflow/sdk-rust/issues/139#issuecomment-6367230500) for ordinary/cooperative, local and worker-session controls. See [execution guarantees](../constraints/execution-guarantees.md#service-activity-identity) for the shared idempotency contract.
+See [ActivityContext identity accessors](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id) and [execution guarantees](../constraints/execution-guarantees.md#service-activity-identity) for the shared idempotency contract.
 
 ## Bounded failure reports {#bounded-failure-reports}
 
-The limits apply to outgoing failure reporting, not incoming history or unrelated business payloads.
+The SDK shortens a failure that is too large before it sends it. These limits apply to failures only, not to your own payloads.
 
 | Field or envelope | Maximum |
 | --- | --- |
@@ -761,7 +761,7 @@ eviction or an invalid history cursor falls back to complete durable history.
 Terminal workflows and stopped workers discard their entries. Workflow code
 must replay correctly with an empty cache.
 
-Support starts with Rust SDK 3.4.0 and the qualified Server baseline. See the
+See the
 [configuration reference](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html),
 [runnable example](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)
 and [portable worker-affinity guide](./portable-worker-affinity.md).
@@ -1008,7 +1008,7 @@ Ordinary log calls execute again as a worker reconstructs workflow history. The 
 
 Keep durable command order independent of this observation state and log delivery. A log from an uncommitted attempt can repeat after a crash or retry, so the logger is not an exactly-once outbox. Keep application handlers bounded and nonblocking, for example with an application-owned logging queue. Unwinding subscriber panics are isolated from the workflow result; process aborts and blocking handlers remain application responsibilities.
 
-See the [published logging guide](https://github.com/durable-workflow/sdk-rust/blob/4.17.0/README.md#workflow-logging), [WorkflowLogger API](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowLogger.html) and [WorkflowReplayState API](https://rust.durable-workflow.com/durable_workflow/enum.WorkflowReplayState.html). [Registry lifecycle/deadline controls](https://github.com/durable-workflow/sdk-rust/pull/269#issuecomment-6868388853) and [four-process logging acceptance](https://github.com/durable-workflow/sdk-rust/pull/269#issuecomment-6868494262) were recorded on the named native Server 3.10.0 linux/amd64 tuple. Other bindings and broader replay/producer qualification retain their own scope.
+See the [published logging guide](https://github.com/durable-workflow/sdk-rust/blob/4.17.0/README.md#workflow-logging), [WorkflowLogger API](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowLogger.html) and [WorkflowReplayState API](https://rust.durable-workflow.com/durable_workflow/enum.WorkflowReplayState.html).
 
 ## Replay-safe workflow time {#replay-safe-workflow-time}
 
@@ -1129,7 +1129,7 @@ Ok(())
 
 For raw history, combine **all pages** and use `WorkflowHistory::from_history("hello", original_input, response)`, supplying the original task queue when absent. Keep original input and recorded results; pruned/redacted payloads, unresolved external references and remaining page tokens are refused. The SDK export helper resolves payload references while downloading. Replay itself contacts no Server and runs no activity callbacks.
 
-Replay uses the worker's decoding, side-effect, version-marker and recorded select-resolution paths. Changed or reordered commands return `Error::NonDeterministicReplay(ReplayFailure)` with `sequence`, `expected` and `actual`; the installed real-export control finds a changed activity at sequence 3. New commands beyond the snapshot also fail. An open snapshot may report a durably pending prefix rather than completion: assert the expected outcome, and use fresh in-process execution plus integration tests for new branches. See the [released replay controls](https://github.com/durable-workflow/sdk-rust/blob/4.5.0/tests/workflow_testing.rs).
+Replay uses the worker's decoding, side-effect, version-marker and recorded select-resolution paths. Changed or reordered commands return `Error::NonDeterministicReplay(ReplayFailure)` with `sequence`, `expected` and `actual`. New commands beyond the snapshot also fail. An open snapshot may report a durably pending prefix rather than completion: assert the expected outcome, and use fresh in-process execution plus integration tests for new branches. See the [released replay controls](https://github.com/durable-workflow/sdk-rust/blob/4.5.0/tests/workflow_testing.rs).
 
 ### Execution limits {#rust-test-execution-limits}
 
@@ -1143,7 +1143,7 @@ Activity-timeout simulation, **new select races**, signals, children, services, 
 
 `Worker::register_typed_workflow` and the typed stateful adapters deserialize recorded input before invoking the application handler or its state factory. An incompatible input shape reports task failure type `WorkflowEntryArgumentsMismatch` and reason `workflow_entry_arguments_mismatch`, without submitting `fail_workflow`. The SDK's local error is `Error::HandlerType` for workflow input, with the workflow and expected Rust type rather than the recorded value. Raw workflow handlers are not given new Rust signature checks. An error returned by a successfully entered application handler remains an ordinary workflow failure, even if its text resembles the entry diagnostic.
 
-The managed worker automatically advertises `workflow_entry_arguments_validation`. A qualified Server retains the failed task as replay-blocked and leaves the original run nonterminal. Older runtimes may retry the task instead, so the SDK alone does not establish the complete recovery contract.
+The managed worker automatically advertises `workflow_entry_arguments_validation`. The Server keeps the failed task as replay-blocked, and the run stays open.
 
 Use `Client::describe_workflow_run(workflow_id, run_id)` to inspect the original and the selected-run debug endpoint for the task reason. Restore compatible input decoding and code before calling `Client::repair_workflow_run(workflow_id, run_id)` in the [recovery procedure](../failures-and-recovery.md#service-entry-recovery). It returns `repair_dispatched` or `repair_not_needed`, and refuses a run that is no longer current with `historical_run_command_rejected`. Keep original input, history, namespace, queue, build and deadlines; version durable-command changes inside a compatible handler and qualify cold replay. See [definition routing](./worker-compatibility-routing.md#definition-fingerprint-evolution).
 

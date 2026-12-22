@@ -24,7 +24,7 @@ Durable Workflow has two observability planes:
 
 | Plane | Source of truth | Typical questions |
 | --- | --- | --- |
-| Durable state | The owning runtime's workflow database and API, Waterline projections, and history export | Did the workflow start? Which run is current? Which signal, update, timer, activity, retry, or failure was committed? Which operator action is safe now? |
+| Durable state | The Server's API and Waterline, and the history export | Did the workflow start? Which run is current? Which signal, update, timer, activity, retry, or failure was committed? Which operator action is safe now? |
 | Worker/runtime telemetry | Queue worker logs, SDK metrics recorders, Prometheus/OpenMetrics endpoints, and application traces | Are workers polling? How long do tasks take? Is an exporter configured? Did custom application metrics leave the worker process? |
 
 Waterline intentionally does not replace worker metrics. If a custom metric
@@ -55,7 +55,7 @@ Rust SDK **4.7.0 or later** provides pluggable metrics recorders and an optional
 
 Connect application requests, workflow tasks and activity attempts across processes with optional OpenTelemetry tracing. Choose the setup for the runtime that owns your runs.
 
-### Service-mode tracing
+### Set up tracing
 
 Configure the application's provider, sampling, propagators and bounded exporter before enabling SDK telemetry. Use the [Go tracing guide](./polyglot/go.md#tracing), [PHP tracing guide](https://php.durable-workflow.com/operate/tracing/), [Python telemetry guide](https://python.durable-workflow.com/telemetry/) or [Rust telemetry API](https://rust.durable-workflow.com/durable_workflow/telemetry/).
 
@@ -99,7 +99,7 @@ Every open run has a `liveness_state` that says what it is waiting for, and a `l
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Waiting for a signal, a condition change or a child workflow. |
 | `activity_running_without_task` | An activity is running without an open task. Repair waits so the work is not run twice. |
 | `workflow_replay_blocked` | The workflow task cannot replay the recorded history, for example after an incompatible code change. [Fix the code and repair the run](./features/versioning.md#blocked-run). |
-| `repair_needed` | The run has no trusted way to continue, for example after an expired lease, a failed dispatch or a missing task. This includes service-mode workflow tasks that workers keep failing. |
+| `repair_needed` | The run has no trusted way to continue, for example after an expired lease, a failed dispatch or a missing task. This includes workflow tasks that workers keep failing. |
 | `closed` | The run is closed. |
 
 ### Task problem filter
@@ -223,9 +223,8 @@ The color is `blue`, `green`, `orange`, `purple`, `red`, `yellow` or `neutral`.
 ## Control-plane actions from Waterline
 
 Operators can cancel, terminate, repair, and archive workflows directly
-from the detail view. Each action maps to a `POST` on the same run id and
-returns either `200` with the resulting state or `409` when the action is
-not valid for the run's current state.
+from the detail view. When an action isn't valid for the run's
+current state, the Server refuses it with `409`.
 
 Waterline built into the Server sends each command to the Server with the
 signed-in session. The session's role decides which commands it offers, and
