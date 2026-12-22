@@ -110,7 +110,7 @@ without a retry policy, losing its worker fails it. A worker that deregisters
 while it holds an activity has the same effect at once, with
 `failure_reason: worker_deregistered`.
 
-:::note Server 3.73.0 and earlier
+:::note Server 3.74.0 and earlier
 
 If a worker restarts with the same `worker_id`, an activity it was running runs
 again, whatever its retry policy says.

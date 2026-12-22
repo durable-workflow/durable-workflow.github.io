@@ -93,7 +93,7 @@ Server **不**保证 Worker 只看到一次有副作用的工作。它保证的�
 因此没有重试策略时，丢失 Worker 就会使活动失败。如果 Worker 在持有活动时注销，
 效果相同，而且立即发生，此时附带的是 `failure_reason: worker_deregistered`。
 
-:::note Server 3.73.0 及更早版本
+:::note Server 3.74.0 及更早版本
 
 如果 Worker 以相同的 `worker_id` 重启，它之前正在运行的活动会再次运行，
 无论其重试策略如何规定。

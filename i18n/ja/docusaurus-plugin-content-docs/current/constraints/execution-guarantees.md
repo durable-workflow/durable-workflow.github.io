@@ -102,7 +102,7 @@ Server は、副作用を伴う作業を Worker が一度しか見ないこと�
 登録を解除した場合も結果は同じで、リースの期限切れを待たずにただちに、
 `failure_reason: worker_deregistered` で処理されます。
 
-:::note Server 3.73.0 以前
+:::note Server 3.74.0 以前
 
 Worker が同じ `worker_id` で再起動すると、その Worker が実行していたアクティビティは、リトライ
 ポリシーの内容にかかわらず再び実行されます。

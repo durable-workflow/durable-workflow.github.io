@@ -120,7 +120,7 @@ Ohne Wiederholungsrichtlinie schlägt sie also fehl, wenn ihr Worker verloren
 geht. Meldet sich ein Worker ab, während er eine Aktivität hält, tritt dieselbe
 Wirkung sofort ein, mit `failure_reason: worker_deregistered`.
 
-:::note Server 3.73.0 und älter
+:::note Server 3.74.0 und älter
 
 Startet ein Worker mit derselben `worker_id` neu, läuft eine Aktivität, die er
 dabei noch ausführte, erneut, unabhängig von ihrer Wiederholungsrichtlinie.

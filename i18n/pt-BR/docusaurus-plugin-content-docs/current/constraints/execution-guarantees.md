@@ -116,7 +116,7 @@ então, sem uma política de retentativa, perder o worker faz a atividade falhar
 Um worker que cancela seu registro enquanto detém uma atividade causa o mesmo
 efeito imediatamente, com `failure_reason: worker_deregistered`.
 
-:::note Server 3.73.0 e anteriores
+:::note Server 3.74.0 e anteriores
 
 Se um worker reinicia com o mesmo `worker_id`, uma atividade que ele estava
 executando roda de novo, diga o que disser sua política de retentativa.
