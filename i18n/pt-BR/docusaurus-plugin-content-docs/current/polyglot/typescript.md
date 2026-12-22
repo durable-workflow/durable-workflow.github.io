@@ -459,10 +459,16 @@ DW_OPERATOR_TOKEN=dev-token node client.ts
 padrão, um segundo início com o mesmo ID de workflow é recusado com um
 `ServerError` cujo `reason` é `instance_already_started`, mesmo depois que a
 execução foi fechada. `'use-existing'` retorna a execução se ela ainda estiver
-aberta. `handle.result()` consulta a execução a cada 250 ms, segue o continue-as-new
+aberta. `handle.result()` espera o fim da execução, segue o continue-as-new
 até a execução atual e lança `WorkflowFailedError` ou `WorkflowClosedError`
 quando a execução não foi concluída. `client.handle(workflowId, runId?)`
 retorna um handle para uma execução que outro processo iniciou.
+
+`handle.result({ timeoutMs: 30_000 })` para de esperar após 30 segundos com um
+`ResultTimeoutError`. A execução continua. Quando nenhum worker da fila de tarefas
+executa o workflow ou a próxima atividade, muitas vezes por causa de um nome digitado
+errado, o cliente mostra um aviso após 5 segundos e mais uma vez após 30. A opção
+`logger` de `Client` envia o aviso para outro lugar.
 
 Um handle também cancela e encerra a execução, lê seu histórico com
 `handle.history()`, acrescenta mensagens aos seus
@@ -1289,6 +1295,19 @@ protocolo não consegue expressar, como uma espera concorrente não agrupada,
 faz falhar a tarefa de workflow com uma recusa tipada. A execução continua
 aberta. Implante o código corrigido e depois
 [repare a execução](../features/versioning.md#blocked-run).
+
+## Se algo não funcionar {#troubleshooting}
+
+| O que você vê | O que fazer |
+| --- | --- |
+| `Cannot use import statement outside a module` | Execute `npm pkg set type=module`. |
+| `HTTP 401 (unauthorized)` | Informe o token com que o Server foi iniciado. |
+| `no answer from http://...` | O Server não está em execução nesse endereço, o `endpoint`. |
+| `HTTP 409 (instance_already_started)` | Inicie cada workflow com um novo `workflowId`. |
+| `workflow "..." waits: no worker ...` | Os nomes na mensagem não coincidem: a `taskQueue`, ou o nome do workflow ou da atividade. |
+| O cliente espera, e o worker exibe `workflow task failed` | Corrija o que a mensagem indica e reinicie o worker. A execução continua sozinha. |
+| `workflow task failed` com `NondeterminismError` | Você alterou o código de um workflow que tem execuções abertas. Mantenha os passos antigos para elas com [`ctx.patched()`](../features/versioning.md), reinicie o worker e [repare a execução](../features/versioning.md#blocked-run). |
+| O worker exibe `activity attempt failed` | `next` na mensagem informa se haverá outra tentativa. A `retryPolicy` da atividade define quantas ela tem. |
 
 ## Testes de replay {#replay}
 

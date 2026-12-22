@@ -455,10 +455,16 @@ DW_OPERATOR_TOKEN=dev-token node client.ts
 `businessKey`, `memo` і `searchAttributes`. З `duplicatePolicy: 'fail'`, що є
 типовим значенням, повторний старт із тим самим ID workflow відхиляється з
 `ServerError`, у якого `reason` дорівнює `instance_already_started`, навіть якщо
-run уже закрито. `'use-existing'` повертає run, якщо він ще відкритий. `handle.result()` опитує run кожні 250 мс, переходить за continue-as-new до
+run уже закрито. `'use-existing'` повертає run, якщо він ще відкритий. `handle.result()` чекає на завершення run, переходить за continue-as-new до
 поточного run і викидає `WorkflowFailedError` або `WorkflowClosedError`, якщо
 run не завершився успішно. `client.handle(workflowId, runId?)` повертає handle
 для run, який запустив інший процес.
+
+`handle.result({ timeoutMs: 30_000 })` припиняє очікування через 30 секунд із помилкою
+`ResultTimeoutError`. Run триває далі. Якщо жоден worker цієї черги tasks не виконує
+workflow або наступну activity, часто через помилку в імені, клієнт виводить
+попередження через 5 секунд і ще раз через 30. Параметр `logger` у `Client` дає змогу
+спрямувати його в інше місце.
 
 Handle також скасовує й завершує (terminate) run, читає його історію через
 `handle.history()`, додає повідомлення до його
@@ -1272,6 +1278,19 @@ Workflow, що викидає виняток, завершує свій run зб
 збоєм workflow task із типізованою відмовою. Run залишається відкритим.
 Розгорніть виправлений код, а потім
 [відновіть run](../features/versioning.md#blocked-run).
+
+## Якщо щось не працює {#troubleshooting}
+
+| Що ви бачите | Що робити |
+| --- | --- |
+| `Cannot use import statement outside a module` | Виконайте `npm pkg set type=module`. |
+| `HTTP 401 (unauthorized)` | Вкажіть токен, з яким запущено Server. |
+| `no answer from http://...` | Server не працює за цією адресою, тобто за `endpoint`. |
+| `HTTP 409 (instance_already_started)` | Запускайте кожен workflow з новим `workflowId`. |
+| `workflow "..." waits: no worker ...` | Імена в повідомленні не збігаються: `taskQueue` або ім’я workflow чи activity. |
+| Клієнт чекає, а worker виводить `workflow task failed` | Виправте те, на що вказує повідомлення, і перезапустіть worker. Run продовжиться сам. |
+| `workflow task failed` з `NondeterminismError` | Ви змінили код workflow, який має відкриті run. Збережіть для них старі кроки за допомогою [`ctx.patched()`](../features/versioning.md), перезапустіть worker і [відновіть run](../features/versioning.md#blocked-run). |
+| Worker виводить `activity attempt failed` | `next` у повідомленні показує, чи буде ще одна спроба. Кількість спроб задає `retryPolicy` цієї activity. |
 
 ## Тести replay {#replay}
 

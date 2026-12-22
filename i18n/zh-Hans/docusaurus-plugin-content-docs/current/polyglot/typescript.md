@@ -404,9 +404,13 @@ DW_OPERATOR_TOKEN=dev-token node client.ts
 和 `searchAttributes`。使用默认的 `duplicatePolicy: 'fail'` 时，
 使用相同的工作流 ID 再次启动会被拒绝，并抛出 `reason` 为 `instance_already_started`
 的 `ServerError`，即使该运行已关闭也是如此。如果运行仍处于打开状态，`'use-existing'` 会返回该运行。
-`handle.result()` 每 250 ms 轮询一次运行，沿 continue-as-new 跟随到当前运行，
+`handle.result()` 等待运行结束，沿 continue-as-new 跟随到当前运行，
 并在运行未完成时抛出 `WorkflowFailedError` 或 `WorkflowClosedError`。
 `client.handle(workflowId, runId?)` 返回由另一个进程启动的运行的句柄。
+
+`handle.result({ timeoutMs: 30_000 })` 在 30 秒后停止等待，并抛出 `ResultTimeoutError`，
+运行会继续执行。如果任务队列上没有任何 Worker 能执行该工作流或下一个活动（通常是因为名称写错），
+客户端会在 5 秒后输出一条警告，并在 30 秒后再输出一次。`Client` 的 `logger` 选项可以将警告发送到别处。
 
 句柄还可以取消和终止运行，通过 `handle.history()` 读取其历史，向其
 [消息流](#message-streams)追加消息，并对其执行 [redrive 和修复](#redrive-and-repair)。
@@ -1151,6 +1155,19 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 | `ServerError`、`TransportError` | 客户端和 Worker | Server 拒绝了请求，或者请求无法发送或读取。 |
 
 抛出异常的工作流会使其运行失败。协议无法表达的形态（例如未分组的并发 await）则会以类型化的拒绝使工作流任务失败。运行保持打开。请部署修正后的代码，然后[修复该运行](../features/versioning.md#blocked-run)。
+
+## 如果遇到问题 {#troubleshooting}
+
+| 你看到的情况 | 处理方法 |
+| --- | --- |
+| `Cannot use import statement outside a module` | 运行 `npm pkg set type=module`。 |
+| `HTTP 401 (unauthorized)` | 设置启动 Server 时所用的令牌。 |
+| `no answer from http://...` | Server 没有在该地址（即 `endpoint`）上运行。 |
+| `HTTP 409 (instance_already_started)` | 每次启动工作流时都使用新的 `workflowId`。 |
+| `workflow "..." waits: no worker ...` | 消息中的名称不匹配：`taskQueue`，或者工作流或活动的名称。 |
+| 客户端一直等待，且 Worker 输出 `workflow task failed` | 修复消息中指出的问题，然后重启 Worker。运行会自行继续。 |
+| `workflow task failed`，并带有 `NondeterminismError` | 你更改了某个工作流的代码，而该工作流还有打开的运行。请使用 [`ctx.patched()`](../features/versioning.md) 为这些运行保留旧步骤，重启 Worker，然后[修复该运行](../features/versioning.md#blocked-run)。 |
+| Worker 输出 `activity attempt failed` | 消息中的 `next` 说明是否还会有下一次尝试。活动的 `retryPolicy` 决定总共有多少次尝试。 |
 
 ## 重放测试 {#replay}
 
