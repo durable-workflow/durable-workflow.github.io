@@ -139,6 +139,37 @@ const config = {
         },
         redirects: [
           {
+            from: [
+              '/docs/category/service-mode',
+              '/docs/2.0/category/service-mode',
+              '/docs/category/embedded',
+              '/docs/2.0/category/embedded',
+              '/docs/category/defining-workflows',
+              '/docs/2.0/category/defining-workflows',
+              '/docs/category/features',
+              '/docs/2.0/category/features',
+              '/docs/category/constraints',
+              '/docs/2.0/category/constraints',
+            ],
+            to: '/docs/category/building-workflows',
+          },
+          {
+            from: [
+              '/docs/category/run-and-operate',
+              '/docs/2.0/category/run-and-operate',
+              '/docs/category/configuration',
+              '/docs/2.0/category/configuration',
+            ],
+            to: '/docs/category/running-the-server',
+          },
+          {
+            from: [
+              '/docs/category/external-execution-and-ingress',
+              '/docs/2.0/category/external-execution-and-ingress',
+            ],
+            to: '/docs/category/external-workers-and-protocol',
+          },
+          {
             from: ['/docs/mcp-workflows', '/docs/2.0/mcp-workflows'],
             to: '/docs/agent-tooling-contract',
           },
@@ -215,7 +246,7 @@ const config = {
             to: '/docs/retention',
           },
           // Pages that documented only the embedded Laravel library
-          // (durable-workflow/workflow) point at their service-mode successor.
+          // (durable-workflow/workflow) point at the page that replaced them.
           ...Object.entries({
             'installation': '/docs/quickstart',
             'migration': '/docs/laravel-adoption',
@@ -247,14 +278,6 @@ const config = {
         defaultMode: 'light',
         disableSwitch: false,
         respectPrefersColorScheme: false,
-      },
-      announcementBar: {
-        id: 'server-3-0-launch',
-        backgroundColor: 'var(--dw-surface)',
-        textColor: 'var(--dw-ink)',
-        content:
-          'Durable Workflow Server 3.0 runs as one native process plus a database. <a href="/blog/durable-workflow-server-3-0/">Read the launch post</a>.',
-        isCloseable: true,
       },
       navbar: {
         title: 'Durable Workflow',
