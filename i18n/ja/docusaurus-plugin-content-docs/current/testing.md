@@ -220,8 +220,8 @@ dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.
 タスクのリースとリトライ、Server の時計によるタイマー、シグナル、更新、子ワークフロー、Worker
 セッション、外部ペイロードストレージ、履歴のエクスポートをテストできます。
 
-Go では、`workflowtest` モジュール（`go.durable-workflow.com/sdk/workflowtest` v1.19.14）がテストごとに
-その Server を起動します。初回使用時に、固定された CLI 2.38.0（その Server は Native Server 3.73.0）を
+Go では、`workflowtest` モジュール（`go.durable-workflow.com/sdk/workflowtest` v1.19.16）がテストごとに
+その Server を起動します。初回使用時に、固定された CLI 2.39.0（その Server は Native Server 3.74.0）を
 ダウンロードして検証し、各テストに空いているループバックのポート、専用のデータディレクトリ、新しい
 トークンを与えます。
 
