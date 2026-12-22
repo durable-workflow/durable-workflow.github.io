@@ -206,6 +206,10 @@ Create the worker with `enableCooperativeCancellation: true`, and run at least t
 worker processes. A PHP worker process does one task at a time, so a single one
 can't start the cleanup before the activity ends.
 
+Don't use local activities and cancellation scopes in the same PHP workflow. The
+run gets stuck, and the local activity can run several times. Use a normal
+activity instead.
+
 </TabItem>
 <TabItem value="python" label="Python">
 
@@ -332,6 +336,17 @@ a cooperative worker and a Server that advertises
 `server_capabilities.cancellation_scopes` version 1: Native Server 3.58.0
 and later. The SDKs read the capability when the worker registers.
 
+:::warning Set up every worker of the queue first
+
+Before you deploy a workflow with cancellation scopes, give all workers on its
+task queue the same settings, with cooperative cancellation turned on. If a
+worker that can't run scopes takes the task that opens one, the workflow can get
+an error there, although nothing failed. A saga then runs its compensation, and
+an error handler takes its error path. A Server without scope support has the
+same effect.
+
+:::
+
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
 | Open a scope | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` or `ctx.open_cancellation_scope(shield_parent)` |
@@ -377,9 +392,8 @@ and later. The SDKs read the capability when the worker registers.
   with `QueryContext::request_scope_cancellation`.
 
 Against a Server without the capability, opening a scope fails with
-`cancellation_scope_execution_not_supported` and nothing is recorded. Go,
-Python and Rust return that error to workflow code. PHP fails the workflow
-task instead, so the run continues once the Server is upgraded.
+`cancellation_scope_execution_not_supported` and nothing is recorded. Go, PHP,
+Python and Rust return that error to workflow code.
 
 Each SDK documents its own limits. In Go, a scope's members run one at a
 time, and `Parallel`, `All` and `Select` are refused inside a scope. In PHP,

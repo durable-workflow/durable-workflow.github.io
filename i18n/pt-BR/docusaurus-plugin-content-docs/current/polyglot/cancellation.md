@@ -213,6 +213,10 @@ dois processos de worker. Um processo de worker PHP executa uma tarefa por vez,
 então um único processo não consegue começar a limpeza antes que a atividade
 termine.
 
+Não use atividades locais e escopos de cancelamento no mesmo workflow PHP. A
+execução fica travada, e a atividade local pode ser executada várias vezes. Use uma atividade
+normal no lugar.
+
 </TabItem>
 <TabItem value="python" label="Python">
 
@@ -345,6 +349,17 @@ continua. Escopos exigem um worker cooperativo e um Server que anuncie
 3.58.0 e posteriores. Os SDKs leem a capacidade quando o worker se
 registra.
 
+:::warning Configure primeiro todos os workers da fila
+
+Antes de implantar um workflow com escopos de cancelamento, dê a todos os workers
+da fila de tarefas dele a mesma configuração, com o cancelamento cooperativo
+ativado. Se um worker que não consegue executar escopos pegar a tarefa que abre
+um, o workflow pode receber um erro ali, embora nada tenha falhado. Uma saga
+executa então sua compensação, e um tratador de erros segue seu caminho de erro.
+Um Server sem suporte a escopos tem o mesmo efeito.
+
+:::
+
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
 | Abrir um escopo | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` ou `ctx.open_cancellation_scope(shield_parent)` |
@@ -394,10 +409,8 @@ registra.
   Rust 6.3.0 e posteriores com `QueryContext::request_scope_cancellation`.
 
 Contra um Server sem a capacidade, abrir um escopo falha com
-`cancellation_scope_execution_not_supported` e nada é registrado. Go, Python e
-Rust devolvem esse erro ao código do workflow. PHP, em vez disso, faz a tarefa
-de workflow falhar, então a execução continua assim que o Server for
-atualizado.
+`cancellation_scope_execution_not_supported` e nada é registrado. Go, PHP,
+Python e Rust devolvem esse erro ao código do workflow.
 
 Cada SDK documenta seus próprios limites. Em Go, os membros de um escopo são
 executados um de cada vez, e `Parallel`, `All` e `Select` são recusados dentro

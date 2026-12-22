@@ -215,6 +215,10 @@ Sie mindestens zwei Worker-Prozesse. Ein PHP-Worker-Prozess bearbeitet immer nur
 einen Task auf einmal. Ein einzelner Prozess kann die Bereinigung daher nicht
 starten, bevor die Aktivität endet.
 
+Verwenden Sie lokale Aktivitäten und Abbruchbereiche nicht im selben PHP-Workflow. Der
+Lauf bleibt hängen, und die lokale Aktivität kann mehrmals laufen. Verwenden Sie stattdessen eine
+normale Aktivität.
+
 </TabItem>
 <TabItem value="python" label="Python">
 
@@ -346,6 +350,18 @@ Bereiche benötigen einen kooperativen Worker und einen Server, der
 `server_capabilities.cancellation_scopes` in Version 1 meldet: Native Server
 3.58.0 und neuer. Die SDKs lesen die Fähigkeit bei der Registrierung des Workers.
 
+:::warning Richten Sie zuerst alle Worker der Queue ein
+
+Bevor Sie einen Workflow mit Abbruchbereichen bereitstellen, geben Sie allen
+Workern seiner Task-Queue dieselben Einstellungen und schalten Sie den
+kooperativen Abbruch ein. Übernimmt ein Worker, der keine Bereiche ausführen
+kann, den Task, der einen Bereich öffnet, kann der Workflow dort einen Fehler
+erhalten, obwohl nichts fehlgeschlagen ist. Eine Saga führt dann ihre
+Kompensation aus, und eine Fehlerbehandlung nimmt ihren Fehlerpfad. Ein Server
+ohne Unterstützung für Bereiche hat dieselbe Wirkung.
+
+:::
+
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
 | Einen Bereich öffnen | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` oder `ctx.open_cancellation_scope(shield_parent)` |
@@ -397,9 +413,8 @@ Bereiche benötigen einen kooperativen Worker und einen Server, der
 
 Gegen einen Server ohne diese Fähigkeit schlägt das Öffnen eines Bereichs mit
 `cancellation_scope_execution_not_supported` fehl, und nichts wird
-aufgezeichnet. Go, Python und Rust geben diesen Fehler an den Workflow-Code
-zurück. PHP lässt stattdessen den Workflow-Task fehlschlagen, sodass der Lauf
-fortgesetzt wird, sobald der Server aktualisiert ist.
+aufgezeichnet. Go, PHP, Python und Rust geben diesen Fehler an den Workflow-Code
+zurück.
 
 Jedes SDK dokumentiert seine eigenen Grenzen. In Go laufen die Mitglieder
 eines Bereichs nacheinander, und `Parallel`, `All` und `Select` werden
