@@ -593,7 +593,7 @@ node main.ts
 
 ## 4. 清理 {#clean-up}
 
-以下命令会删除 Server 及其存储的所有内容：
+要继续做[你的第二个工作流](/docs/second-workflow/)吗？那就留着 Server，那里还要用到它。否则，用以下命令删除 Server 及其存储的所有内容：
 
 ```bash
 docker rm -f durable-workflow-server

@@ -9,22 +9,12 @@ keywords:
   - 工作流监控
   - 持久历史
   - 运行时遥测
-  - Waterline 可操作性
-  - 仅供诊断的证据
   - 修复状态
 ---
 
 # 监控 {#monitoring}
 
-[Waterline](#built-in-waterline) 是用于查看工作流状态的操作界面和 API。
-
-Waterline 有三种形式：
-
-- **内置于 Server**：Server 3.52.1 及更高版本在设置 `DW_WATERLINE_ENABLED=true` 后，从自己的端口提供 Waterline。这是搭配[自托管 Server](./polyglot/server.md) 运行 Waterline 的方式。参见[内置于 Server](#built-in-waterline)。
-- **服务镜像** `durableworkflow/waterline`：通过 PHP SDK 读取独立 Server 拥有的状态。自 Server 3.52.1 起，它已**弃用**，安全修复持续到 2027-06-30。请按照[迁移指南](./waterline-migration.md)迁移到内置 UI。
-- **Composer 软件包**：在现有的嵌入式 Laravel 应用中运行，在进程内读取该应用的持久状态。2.x 软件包已冻结：它继续受支持并获得安全修复，但不再添加新功能，也不会为现有用户移除任何功能。要将应用及其运行迁移到 Server，请按照[将 Laravel 应用迁移到服务模式](./laravel-adoption.md)操作。
-
-嵌入式软件包和服务镜像提供相同的 Waterline UI 和 `/waterline/api/...` 操作路由族。内置于 Server 的 UI 则读取 Server 自己的 API。所有形式都不会合并运行时状态：每个视图仅限于其运行时和命名空间拥有的运行实例。对于自托管 Server 运维，无论是否启用 Waterline，原生 API、CLI 和 SDK 操作接口都可用。这些原生路由请参阅 [Server API 参考](./polyglot/server-api-reference.md)，该软件包的路由和响应契约请参阅 [Waterline 操作 API 参考](./waterline-operator-api.md)。
+[Waterline](#built-in-waterline) 是 Server 用来查看工作流状态的网页。它是 Server 的一部分，用 `DW_WATERLINE_ENABLED=true` 启用。无论是否启用 Waterline，[CLI](./polyglot/cli.mdx) 和 [Server API](./polyglot/server-api-reference.md) 都能提供相同的事实。
 
 Durable Workflow 有两个可观测性平面：
 
@@ -35,7 +25,7 @@ Durable Workflow 有两个可观测性平面：
 
 Waterline 刻意不替代 Worker 指标。如果自定义指标在活动或 Worker 代码中记录，应抓取 Worker 的遥测端点。用 Waterline 将该运行时信号与持久工作流历史及当前运行状态关联起来。
 
-Worker 和客户端的配置也独立于运维界面。将应用客户端和 Worker 连接到拥有命名空间的运行时时，应结合语言指南阅读 [Go SDK API 参考](https://pkg.go.dev/go.durable-workflow.com/sdk)、生成的 [PHP SDK API 参考](https://php.durable-workflow.com/api/)、[Python SDK API 参考](https://python.durable-workflow.com/)或 [Rust SDK API 参考](https://rust.durable-workflow.com/)。
+Worker 和客户端的配置也独立于运维界面。将应用客户端和 Worker 连接到拥有命名空间的运行时时，应结合语言指南阅读 [Go SDK API 参考](https://pkg.go.dev/go.durable-workflow.com/sdk)、生成的 [PHP SDK API 参考](https://php.durable-workflow.com/api/)、[Python SDK API 参考](https://python.durable-workflow.com/)、[Rust SDK API 参考](https://rust.durable-workflow.com/)或 [TypeScript SDK API 参考](https://typescript.durable-workflow.com/)。
 
 如果 Worker 遥测显示重复领取、延迟完成的竞争或卡住的租约，请结合本指南阅读[执行保证与幂等性](./constraints/execution-guarantees.md)。该契约区分至少一次传输的不确定性和重复的持久结果，避免对看似重复的证据作出错误运维判断。
 
@@ -86,7 +76,7 @@ trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默
 | `timer_scheduled` | 正在等待定时器。 |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | 正在等待信号、条件变化或子工作流。 |
 | `activity_running_without_task` | 某个活动正在运行，但没有打开的任务。修复会等待，以免重复执行工作。 |
-| `workflow_replay_blocked` | 工作流任务无法重放已记录的历史，例如在不兼容的代码变更之后。运行会保持打开，直到代码修复。 |
+| `workflow_replay_blocked` | 工作流任务无法重放已记录的历史，例如在不兼容的代码变更之后。[修复代码，然后修复该运行](./features/versioning.md#blocked-run)。 |
 | `repair_needed` | 运行没有可信的继续方式，例如租约过期、派发失败或任务缺失之后。也包括 worker 反复失败的服务模式工作流任务。 |
 | `closed` | 运行已关闭。 |
 
@@ -100,7 +90,7 @@ trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默
 
 ### 指标与健康检查 {#stuck-run-metrics}
 
-嵌入式运维指标（Waterline 统计中的 `operator_metrics`）统计处于各问题状态的打开运行。已关闭的运行不计入。
+`dw system:operator-metrics` 统计处于各问题状态的打开运行。已关闭的运行不计入。
 
 | 字段 | 含义 |
 | --- | --- |
@@ -109,10 +99,6 @@ trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默
 | `operator_metrics.runs.repair_needed`, `operator_metrics.runs.oldest_repair_needed_at`, `operator_metrics.runs.max_repair_needed_age_ms` | `repair_needed` 的相同信息。 |
 
 建议性健康检查 `replay_blocked_runs`（类别 `correctness`）在有任何打开运行重放受阻时报告 `warning`。
-
-原生 Server 从 3.6.0 起会报告 `replay_blocked` 和 `replay_blocked_runs` 检查。
-
-从 Workflow 2.27 起，`operator_metrics.namespace_scope_refusals` 按命名空间和路径统计应用的命名空间允许列表在过去 15 分钟内拒绝的工作。`job` 统计被跳过的排队作业。`repair`、`timeout` 和 `schedule_tick` 统计在允许列表之外的命名空间中滞留超过两分钟的修复候选、已过期的截止时间和到期的调度。建议性健康检查 `namespace_scope_refusals` 在拒绝持续出现时发出警告，并在最后一次拒绝 15 分钟后清除。计数保存在默认缓存存储中，因此请使用共享存储（Redis、数据库或 Memcached），让提供健康检查的 Web 进程能看到 worker 的计数。
 
 ### Server 工作流任务失败 {#server-workflow-task-failures}
 
@@ -127,7 +113,7 @@ Server 在 `GET /api/system/metrics` 的 `metrics.dw_workflow_task_consecutive_f
 ### 修复 {#repair}
 
 - `workflow_replay_blocked`: 部署能够重放已记录历史的工作流代码（参见[版本控制](./features/versioning.md)），然后修复该运行。
-- `repair_needed`: 修复该运行，或交给修复轮次处理（嵌入式为 `workflow:v2:repair-pass`，Server 为 `dw system:repair-pass`）。Server 也接受 `POST /api/workflows/{workflowId}/runs/{runId}/repair`。
+- `repair_needed`: 修复该运行，或交给修复轮次处理（`dw system:repair-pass`）。Server 也接受 `POST /api/workflows/{workflowId}/runs/{runId}/repair`。
 
 修复的作用参见[故障与恢复](./failures-and-recovery.md)。
 
@@ -185,35 +171,14 @@ DW_WATERLINE_ENABLED=true
 
 ### 环境横幅 {#waterline-environment-banner}
 
-使用 Waterline 环境横幅区分生产环境与非生产环境的标签页。内置于 Server 的 Waterline 读取 `DW_WATERLINE_ENV_NAME` 和 `DW_WATERLINE_ENV_COLOR`，颜色取名称：`blue`、`green`、`orange`、`purple`、`red`、`yellow` 或 `neutral`。[迁移指南](./waterline-migration.md#environment-badge-colors)将下方的十六进制值转换为这些名称。
-
-以下变量适用于嵌入式 Laravel 和独立服务镜像：
+给生产环境设置专用的颜色，以免有人把它当成测试系统：
 
 ```dotenv
-WATERLINE_ENV_NAME=production
-WATERLINE_ENV_COLOR="#dc3545"
+DW_WATERLINE_ENV_NAME=production
+DW_WATERLINE_ENV_COLOR=red
 ```
 
-`WATERLINE_ENV_COLOR` 从兼容 CSP 的固定调色板中选择颜色：
-
-| 接受的值 | 横幅颜色 |
-| --- | --- |
-| `#0d6efd` 或 `#2563eb` | 蓝色 |
-| `#198754` 或 `#28a745` | 绿色 |
-| `#6f42c1` 或 `#7746ec` | 紫色 |
-| `#dc3545` | 红色 |
-| `#fd7e14` | 橙色 |
-| `#ffc107` | 黄色 |
-
-其他值显示为中性灰色，包括 `#ff0000` 这样有效的十六进制颜色。请使用表中列出的值来获得预期颜色。
-
-在嵌入式 Laravel 中，以 `config/waterline.php` 最终解析的 `env_name` 和 `env_color` 为准。已发布配置可以覆盖环境变量提供的值。修改基于环境的配置后，通过应用正常部署流程重建配置缓存：
-
-```bash
-php artisan config:cache
-```
-
-横幅与 `.env` 不一致时，检查 Waterline 最终解析的配置；重建前仍会使用缓存值。在独立服务模式中，更新 Waterline 部署环境并重新创建或重新部署其容器，使新值生效。这些是 Waterline 显示设置，应配置在上文的 Waterline 服务中。
+颜色可以是 `blue`、`green`、`orange`、`purple`、`red`、`yellow` 或 `neutral`。
 
 ## 通过 Waterline 执行控制平面操作 {#control-plane-actions-from-waterline}
 
@@ -221,11 +186,11 @@ php artisan config:cache
 
 内置于 Server 的 Waterline 使用已登录的会话将每条命令发送到 Server。会话的角色决定它提供哪些命令，Server 会检查每个请求。
 
-在服务镜像中，Waterline 通过 PHP SDK 转发受支持命令。变更操作既需要 `WATERLINE_ACCESS_MODE=operator`，也需要被授权执行该命令的 Server 凭据。未部署 Waterline 时，操作人员始终可以直接使用 Server API 或 CLI。
+[Waterline 与 Server API](./waterline-operator-api.md)列出了每个页面和操作背后的路由。
 
 ## 相关指南 {#related-guides}
 
-- [迁移到 Server 内置的 Waterline](./waterline-migration.md)取代已弃用的服务镜像。
+- [迁移到 Server 内置的 Waterline](./waterline-migration.md)面向仍在运行旧 Waterline 镜像的用户。
 - [执行保证与幂等性](./constraints/execution-guarantees.md)解释形成操作证据的重放、重试、租约过期和持久结果契约。
 - [失败与恢复](./failures-and-recovery.md)解释仪表板事实背后的重试耗尽、不可重试失败、超时和修复行为。
 - [AI 辅助开发](./ai-assisted-development.md)列明智能体在诊断工作流状态时应使用的 Server、Waterline、CLI 和 LLM 可读契约。

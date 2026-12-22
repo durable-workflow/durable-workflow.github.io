@@ -137,7 +137,7 @@ Sticky 执行没有独立的 Server 镜像环境变量。各 SDK 对 sticky 执�
 | `DW_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` | `30` | Server 向客户端通告的上传与获取请求超时预算，单位为秒。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` |
 | `DW_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` | `3600` | 已上传的外部载荷在不透明引用过期前可保持未认领状态的秒数。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` |
 | `DW_MAX_MEMO_BYTES` | `262144` | 计划 memo 序列化后的最大字节数。工作流运行的 memo 由 `DW_V2_LIMIT_MEMO_SIZE_BYTES` 限制。 | `WORKFLOW_MAX_MEMO_BYTES` |
-| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | 单个工作流的搜索属性最大数量。 | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
+| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | 一个命名空间中注册的自定义搜索属性的最大数量。 | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
 | `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | `128` | 单个搜索属性键的最大字节长度。 | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` |
 | `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` | `2048` | 单个搜索属性字符串值的最大字节数。 | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` |
 | `DW_MAX_PENDING_ACTIVITIES` | `2000` | 在集群发现中以 `limits.max_pending_activities` 通告。Server 实际执行的上限是 `DW_V2_LIMIT_PENDING_ACTIVITIES`。 | `WORKFLOW_MAX_PENDING_ACTIVITIES` |
@@ -189,7 +189,7 @@ Sticky 执行没有独立的 Server 镜像环境变量。各 SDK 对 sticky 执�
 
 ### 原生 worker 命令的名称和 ID {#native-worker-command-name-limits}
 
-表中列出存储的字符数上限。下述 runtime 字节检查也仍然适用。workflow ID 一行是启动 API 的独立限制；子调用字段的上限比其他命令更严格。
+表中列出以字符计的上限。workflow ID 一行是启动 API 的独立限制；子调用字段的上限比其他命令更严格。
 
 | 字段 | 最大字符数 | 范围 |
 |---|---|---|
@@ -202,9 +202,9 @@ Sticky 执行没有独立的 Server 镜像环境变量。各 SDK 对 sticky 执�
 | `workflow_type` | 255 | `continue_as_new` |
 | `workflow_type` / `queue` | 191 | `start_child_workflow` |
 
-原生 3.8.0 和 3.9.1 都仍有 UTF-8 字节检查。`activity_type`、`open_signal_wait.signal_name`、显式指定的 `schedule_activity.queue` 以及 `continue_as_new.workflow_type` / `queue` 使用解析器的 255 字节上限（`422 invalid_request`）。子调用的 `workflow_type` 和 `queue` 还受到 191 字节检查，可能返回 `422 unsupported_child_options`。例如，由 128 个 `é` 组成的 activity 类型占 256 字节，即使只有 128 个字符也会被拒绝。新的字符数检查不会取消这些字节检查。
+字符数过多的名称会在写入任何内容之前收到 `422 validation_failed`，并指明字段，例如 `commands.0.activity_type`。
 
-过长的名称会在写入任何内容之前收到 `422 validation_failed`，并指明字段，例如 `commands.0.activity_type`。上述 HTTP 操作名的 256 字节上限是独立限制。
+`é` 这样的字母占用不止一个字节，而字节数也有上限：`activity_type`、`open_signal_wait.signal_name`、`schedule_activity.queue` 以及 `continue_as_new` 的 `workflow_type` 和 `queue` 为 255 字节（`422 invalid_request`），子工作流的 `workflow_type` 和 `queue` 为 191 字节（`422 unsupported_child_options`）。
 
 ### 工作流任务完成大小 {#workflow-task-completion-size}
 

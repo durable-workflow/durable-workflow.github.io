@@ -28,6 +28,8 @@ keywords:
 
 此次弃用为现有用户留出六个月（至 2027-06-30）完成迁移。迁移期间，你可以让镜像和内置 UI 并行运行，因为镜像只通过公开 API 访问 Server。
 
+迁移完成之前，请运行 2.16.0 或更高版本的镜像。2.14.0 和 2.15.0 包含的 Symfony 版本有已知漏洞（CVE-2026-118514 和 CVE-2026-118516）。
+
 ## 变化内容 {#what-changes}
 
 - **单一进程**：UI 编译进 Server 二进制文件。不再有 Waterline 容器、数据库、`/data` 卷、`APP_KEY` 或 PHP SDK 中转。嵌入该 UI 使 Server 二进制文件增大约 283 KiB。
@@ -320,9 +322,9 @@ env:
 
 ## 脚本和 API 使用方 {#scripts-and-api-consumers}
 
-镜像自己位于 `/waterline/api/*` 下的 JSON API（见 [Waterline 操作 API 参考](./waterline-operator-api.md)）不属于内置 UI。在 Server 上，`{path}/api/*` 是 Server 自己的 API，通过浏览器会话进行身份验证，并受 CSRF 令牌保护。它以 Server 响应结构作答，而不是 Waterline 的结构。它会拒绝 `Authorization` 标头。
+镜像自己位于 `/waterline/api/*` 下的 JSON API 不属于内置 UI。在 Server 上，`{path}/api/*` 是 Server 自己的 API，通过浏览器会话进行身份验证，并受 CSRF 令牌保护。它以 Server 响应结构作答，而不是 Waterline 的结构。它会拒绝 `Authorization` 标头。
 
-请改为让脚本、仪表板和智能体使用 bearer 令牌访问 Server 的 `/api/*`，详见 [Server API 参考](./polyglot/server-api-reference.md)。健康探针从镜像的 `/up` 改为 Server 的 `/api/health` 和 `/api/ready`。
+请改为让脚本、仪表板和智能体使用 bearer 令牌访问 Server 的 `/api/*`。[Waterline 与 Server API](./waterline-operator-api.md)列出了每个页面和操作背后的路由。健康探针从镜像的 `/up` 改为 Server 的 `/api/health` 和 `/api/ready`。
 
 ## 相关指南 {#related-guides}
 

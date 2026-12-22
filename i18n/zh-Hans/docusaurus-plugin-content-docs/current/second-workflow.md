@@ -22,7 +22,7 @@ import TabItem from '@theme/TabItem';
 
 ## 开始之前 {#before-you-begin}
 
-- 先完成[快速入门](./quickstart.md)。它的 Server 仍在运行，并且你位于它的项目目录中。
+- 先完成[快速入门](./quickstart.md)，但跳过最后的清理步骤。本页会用到它的 Server 和项目目录。
 - 安装 [CLI](./polyglot/cli.mdx)，并告诉它 Server 的地址：
 
 ```bash
@@ -553,7 +553,7 @@ dw workflow:start --type=orders.process --task-queue=orders \
 
 如果忘了 `patched`，`order-2` 就会停在与代码不再匹配的地方。Waterline 会显示“Replay blocked”以及代码中的位置。请修正代码或换回旧代码，重启 Worker，然后运行 `dw workflow:repair order-2`。
 
-该运行不会自行继续。如果它的等待设有时限，请在时限到期之前修复它，因为时限一过，在此期间到达的信号就不再算数。Server 3.74.0 会拒绝这种修复，这时请改为再发送一次信号。较大改动的规则见[版本控制](./features/versioning.md)。
+该运行不会自行继续。如果它的等待设有时限，请在时限到期之前修复它，因为时限一过，在此期间到达的信号就不再算数。Server 3.74.0 会拒绝修复设有等待时限的运行，这时请改为再发送一次信号。较大改动的规则见[版本控制](./features/versioning.md)。
 
 ## 当运行停滞不前时 {#when-something-does-not-move}
 
