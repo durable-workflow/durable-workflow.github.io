@@ -391,8 +391,22 @@ with `409 lease_credential_mismatch` (worker sessions:
 `409 stale_worker_registration`), and nothing changes. A worker that holds a
 token deregisters through
 `POST /api/worker/registrations/{worker_id}/deregister`. Registering again
-rotates the token and releases the replaced registration's leases. A `worker_id`
-belongs to one live process, so never share it between two running ones.
+rotates the token. A `worker_id` belongs to one live process, so never share it
+between two running ones.
+
+When a worker registers again:
+
+- Its workflow tasks return to the queue at once.
+- A running activity keeps its lease. Until the lease ends, the worker can report
+  and renew the activity with the token that claimed it or with the new one. If
+  the lease ends without a result, the [retry policy](./activity-options.md#default-attempts) decides.
+
+:::note Server 3.74.0 and earlier
+
+Registering again also returns running activities to the queue. They then run
+again, whatever their retry policy says.
+
+:::
 
 The official SDKs send the token from Go v0.32.0, PHP 3.49.0, Python 2.42.0
 and Rust 5.11.0. Upgrade workers before upgrading the Server.

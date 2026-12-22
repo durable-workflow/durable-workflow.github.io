@@ -397,7 +397,18 @@ O dono do lease e o número da tentativa são visíveis para outros workers, ent
 - o heartbeat da frota (`POST /api/worker/heartbeat`);
 - a criação, o heartbeat e o encerramento de sessões de worker.
 
-A partir do Native Server 3.50.0, todo worker deve enviá-lo por padrão (`DW_WORKER_LEASE_CREDENTIAL=required`). Um token ausente ou desatualizado é recusado com `409 lease_credential_mismatch` (sessões de worker: `409 stale_worker_registration`), e nada muda. Um worker que detém um token cancela o registro por `POST /api/worker/registrations/{worker_id}/deregister`. Registrar-se novamente rotaciona o token e libera os leases do registro substituído. Um `worker_id` pertence a um único processo em execução: nunca o compartilhe entre dois processos ativos.
+A partir do Native Server 3.50.0, todo worker deve enviá-lo por padrão (`DW_WORKER_LEASE_CREDENTIAL=required`). Um token ausente ou desatualizado é recusado com `409 lease_credential_mismatch` (sessões de worker: `409 stale_worker_registration`), e nada muda. Um worker que detém um token cancela o registro por `POST /api/worker/registrations/{worker_id}/deregister`. Registrar-se novamente rotaciona o token. Um `worker_id` pertence a um único processo em execução: nunca o compartilhe entre dois processos ativos.
+
+Quando um worker se registra de novo:
+
+- Suas tarefas de workflow voltam à fila imediatamente.
+- Uma atividade em execução mantém seu lease. Até o lease terminar, o worker pode informar o resultado da atividade e renová-la com o token que a reservou ou com o novo. Se o lease terminar sem resultado, a [política de novas tentativas](./activity-options.md#default-attempts) decide.
+
+:::note Server 3.74.0 e anteriores
+
+Registrar-se de novo também devolve à fila as atividades em execução. Elas são então executadas outra vez, seja qual for sua política de novas tentativas.
+
+:::
 
 Os SDKs oficiais enviam o token a partir do Go v0.32.0, PHP 3.49.0, Python 2.42.0 e Rust 5.11.0. Atualize os workers antes do servidor. `DW_WORKER_LEASE_CREDENTIAL=declared` é uma configuração temporária de reversão que exige o token apenas de workers que declaram a capability `lease_registration_token`.
 

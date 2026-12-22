@@ -280,7 +280,18 @@ El propietario del lease y el número de intento son visibles para otros workers
 - el heartbeat de la flota (`POST /api/worker/heartbeat`);
 - la creación, el heartbeat y el cierre de sesiones de worker.
 
-Desde Native Server 3.50.0, todos los workers deben enviarlo de forma predeterminada (`DW_WORKER_LEASE_CREDENTIAL=required`). Un token ausente u obsoleto se rechaza con `409 lease_credential_mismatch` (sesiones de worker: `409 stale_worker_registration`) y no cambia nada. Un worker que tiene un token se da de baja mediante `POST /api/worker/registrations/{worker_id}/deregister`. Registrarse de nuevo rota el token y libera los leases del registro reemplazado. Un `worker_id` pertenece a un solo proceso en ejecución: nunca lo comparta entre dos procesos activos.
+Desde Native Server 3.50.0, todos los workers deben enviarlo de forma predeterminada (`DW_WORKER_LEASE_CREDENTIAL=required`). Un token ausente u obsoleto se rechaza con `409 lease_credential_mismatch` (sesiones de worker: `409 stale_worker_registration`) y no cambia nada. Un worker que tiene un token se da de baja mediante `POST /api/worker/registrations/{worker_id}/deregister`. Registrarse de nuevo rota el token. Un `worker_id` pertenece a un solo proceso en ejecución: nunca lo comparta entre dos procesos activos.
+
+Cuando un worker se registra de nuevo:
+
+- Sus tareas de workflow vuelven a la cola de inmediato.
+- Una actividad en curso conserva su lease. Hasta que el lease termine, el worker puede informar de la actividad y renovarla con el token que la reclamó o con el nuevo. Si el lease termina sin resultado, decide la [política de reintentos](./activity-options.md#default-attempts).
+
+:::note Server 3.74.0 y anteriores
+
+Registrarse de nuevo también devuelve a la cola las actividades en curso. Se ejecutan entonces otra vez, diga lo que diga su política de reintentos.
+
+:::
 
 Los SDK oficiales envían el token desde Go v0.32.0, PHP 3.49.0, Python 2.42.0 y Rust 5.11.0. Actualice los workers antes que el servidor. `DW_WORKER_LEASE_CREDENTIAL=declared` es un ajuste temporal de reversión que exige el token solo a los workers que declaran la capacidad `lease_registration_token`.
 

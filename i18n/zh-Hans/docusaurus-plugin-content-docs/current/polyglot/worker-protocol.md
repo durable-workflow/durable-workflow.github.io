@@ -280,7 +280,18 @@ Native Server 以 `outcome: "waiting_for_history"` 应答，记录该任务携�
 - 集群心跳（`POST /api/worker/heartbeat`）；
 - worker 会话的创建、心跳和关闭。
 
-从 Native Server 3.50.0 起，每个 worker 默认都必须发送它（`DW_WORKER_LEASE_CREDENTIAL=required`）。缺失或过期的令牌会以 `409 lease_credential_mismatch` 被拒绝（worker 会话为 `409 stale_worker_registration`），且不改变任何内容。持有令牌的 worker 通过 `POST /api/worker/registrations/{worker_id}/deregister` 注销。重新注册会轮换令牌，并释放被替换注册的租约。一个 `worker_id` 只属于一个正在运行的进程，切勿由两个同时运行的进程共用。
+从 Native Server 3.50.0 起，每个 worker 默认都必须发送它（`DW_WORKER_LEASE_CREDENTIAL=required`）。缺失或过期的令牌会以 `409 lease_credential_mismatch` 被拒绝（worker 会话为 `409 stale_worker_registration`），且不改变任何内容。持有令牌的 worker 通过 `POST /api/worker/registrations/{worker_id}/deregister` 注销。重新注册会轮换令牌。一个 `worker_id` 只属于一个正在运行的进程，切勿由两个同时运行的进程共用。
+
+Worker 重新注册时：
+
+- 它的工作流任务会立即返回队列。
+- 正在运行的活动会保留其租约。在租约结束之前，Worker 可以使用认领该活动时的令牌或新令牌来上报和续租。如果租约结束时仍没有结果，则由[重试策略](./activity-options.md#default-attempts)决定。
+
+:::note Server 3.74.0 及更早版本
+
+重新注册还会让正在运行的活动返回队列。它们随后会再次运行，不论其重试策略如何规定。
+
+:::
 
 官方 SDK 从 Go v0.32.0、PHP 3.49.0、Python 2.42.0 和 Rust 5.11.0 起发送该令牌。请先升级 worker，再升级服务器。`DW_WORKER_LEASE_CREDENTIAL=declared` 是用于回滚的临时设置，只要求声明了 `lease_registration_token` 能力的 worker 发送令牌。
 
