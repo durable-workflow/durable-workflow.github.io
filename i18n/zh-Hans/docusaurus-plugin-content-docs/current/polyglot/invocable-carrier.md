@@ -20,7 +20,7 @@ keywords:
 
 :::caution 原生 Server 不支持
 
-本页介绍的仅支持活动的 `invocable_http` 载体及其活动处理器映射是 PHP Server 2.x 的功能。PHP Server 2.x 已[退役](./server.md#retired-php-server-security)。原生 3.x Server 不支持活动处理器映射：
+本页介绍的仅支持活动的 `invocable_http` 载体及其活动处理器映射是 PHP Server 2.x 的功能。PHP Server 2.x 已[退役](./runtime-migration.md#php-server-2)。原生 3.x Server 不支持活动处理器映射：
 
 - 设置了 `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` 或 `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` 时，它会拒绝启动。参见[原生 Server 3.x](./server-config-reference.md#native-server-3x)。
 - 它的集群发现不发布 `worker_protocol.invocable_carrier_contract` 或 `worker_protocol.external_executor_config_contract`，并在 `capabilities` 下将两者都报告为 `false`。

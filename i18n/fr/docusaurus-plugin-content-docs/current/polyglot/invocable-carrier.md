@@ -23,7 +23,7 @@ keywords:
 Le transporteur `invocable_http` réservé aux activités décrit sur cette page,
 avec ses correspondances de gestionnaires d'activité, est une fonctionnalité de
 PHP Server 2.x. PHP Server 2.x est
-[retiré](./server.md#retired-php-server-security). Le Server natif 3.x ne prend
+[retiré](./runtime-migration.md#php-server-2). Le Server natif 3.x ne prend
 pas en charge les correspondances de gestionnaires d'activité :
 
 - Il refuse de démarrer lorsque `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` ou

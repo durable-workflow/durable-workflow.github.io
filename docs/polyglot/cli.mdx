@@ -226,13 +226,18 @@ dw workflow:start \
   --type=quickstart.order \
   --workflow-id=quickstart-order-001 \
   --task-queue=quickstart \
-  --input='{"order_id":"order-001","total":42.50}' \
+  --input='[{"order_id":"order-001","total":42.50}]' \
   --json
 
 dw workflow:describe quickstart-order-001 --output=json
 dw workflow:history quickstart-order-001 <run-id-from-start-or-describe>
 dw task-queue:describe quickstart
 ```
+
+No worker runs here. Write one with an SDK, as in the
+[Quickstart](/docs/quickstart/), or let
+[`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) write one in Bash or
+Python that needs no SDK.
 
 The run is now durable server state. Until a worker for `quickstart.order`
 polls the `quickstart` queue, `dw task-queue:describe quickstart` is the fastest
@@ -274,10 +279,16 @@ dw workflow:terminate <workflow-id>                        # Force terminate
 dw workflow:history <workflow-id> <run-id>                 # Show run history
 ```
 
-Every command that accepts caller payloads uses the same input shape:
-`--input` for inline values, `--input-file` for a file path or `-` for stdin,
-and `--input-encoding=json|raw|base64`. JSON is the default; raw and base64
-inputs are passed as one positional workflow argument.
+`--input` is the JSON list of the arguments, also when there is only one:
+`--input='[{"order_id":"order-1"}]'`. From CLI 2.40.0, you can leave out the
+brackets when the only argument is an object. `--input-file` reads the same from
+a file, or from stdin with `-`. `--input-encoding=raw` and `base64` pass the
+text as one argument.
+
+Today the Server changes some values in JSON input: it removes spaces and line
+breaks at both ends of a string, and turns an empty string into `null` and an
+empty object into an empty list. Send such values with an [SDK](/docs/quickstart/),
+which isn't affected.
 
 Use `dw workflow:update-outcome` to read an accepted update later without
 submitting it again. Pending is distinct from a completed null result. See

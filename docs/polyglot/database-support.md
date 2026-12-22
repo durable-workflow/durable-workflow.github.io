@@ -4,6 +4,21 @@ title: Database Compatibility
 
 # Database compatibility and qualification
 
+The Server needs one of these databases:
+
+| Database | Versions we test the Server with | Good for |
+| --- | --- | --- |
+| SQLite | built in | one Server container, trying things out |
+| PostgreSQL | 17 and 18 | production |
+| MySQL | 8.0 and 8.4 | production. MySQL needs [one extra setting](./server.md#published-image-mysql) |
+| MariaDB | 10.11 | after your own test |
+
+The [Server page](./server.md#quick-start) has the commands for SQLite,
+PostgreSQL and MySQL. The Server accepts PostgreSQL from version 13. The rest
+of this page is the evidence behind these choices.
+
+## What was tested {#what-was-tested}
+
 Use this table for embedded Laravel and self-hosted Server database choices.
 
 A declared compatibility baseline is not proof that every later version is

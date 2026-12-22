@@ -61,7 +61,7 @@ open runs intact during that upgrade.
 
 ## 1. Start a Server {#start-a-server}
 
-For development, start the [local Server from the quickstart](/docs/quickstart/#2-start-the-local-server).
+For development, start the [local Server from the quickstart](/docs/quickstart/#start-the-local-server).
 For shared environments, deploy the [self-hosted Server](/docs/polyglot/server/)
 with role credentials, TLS and backups, and create the namespace the
 application will use, for example with `dw namespace:create production`. Run

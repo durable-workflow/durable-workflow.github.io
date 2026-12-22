@@ -20,7 +20,7 @@ keywords:
 
 :::caution ネイティブ Server では非対応
 
-このページで説明するアクティビティ専用の `invocable_http` キャリアとそのアクティビティハンドラーマッピングは、PHP Server 2.x の機能です。PHP Server 2.x は[サポートを終了](./server.md#retired-php-server-security)しています。ネイティブ 3.x Server はアクティビティハンドラーマッピングに対応していません。
+このページで説明するアクティビティ専用の `invocable_http` キャリアとそのアクティビティハンドラーマッピングは、PHP Server 2.x の機能です。PHP Server 2.x は[サポートを終了](./runtime-migration.md#php-server-2)しています。ネイティブ 3.x Server はアクティビティハンドラーマッピングに対応していません。
 
 - `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` または `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` が設定されていると、起動を拒否します。[ネイティブ Server 3.x](./server-config-reference.md#native-server-3x) を参照してください。
 - クラスターディスカバリーは `worker_protocol.invocable_carrier_contract` も `worker_protocol.external_executor_config_contract` も公開せず、`capabilities` の下で両方を `false` と報告します。

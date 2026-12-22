@@ -34,7 +34,7 @@ Server 2.x is frozen at 2.11.8 and receives no further releases.
 PHP Server 2.11.8 is retired and unpatched for the November Laravel advisories.
 This guide covers only the native Server; it no longer documents installing or
 operating the PHP 2.x stack. Until a pinned PHP deployment has moved, follow the
-[conditional exposure and ingress/signed-link actions](./polyglot/server.md#retired-php-server-security).
+[conditional exposure and ingress/signed-link actions](./polyglot/runtime-migration.md#php-server-2).
 
 Existing PHP 2.x installations can move to native with `upgrade-takeover` by
 following the [native takeover runbook](%%artifact.serverTakeoverRunbookUrl%%).

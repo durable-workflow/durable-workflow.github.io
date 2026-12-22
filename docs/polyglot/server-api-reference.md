@@ -501,6 +501,17 @@ Run-targeted command routes reject historical or wrong-run targets explicitly:
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | Redrive the selected failed run: start a successor that reuses its completed steps. A run that was already redriven returns its existing successor, and a `request_id` already used for another redrive is refused. A refusal returns `reason`. See [Redrive a failed run](../failures-and-recovery.md#redrive). |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | Archive only if the selected run is current and closed. |
 
+### JSON input {#json-input}
+
+`input` in a start, signal, query, update or schedule request is the list of the
+arguments, for example `"input": [{"order_id": "order-1"}]`. Put an object in a
+list: from a bare object, the Server takes only the values.
+
+Today the Server changes some values in plain JSON input and memo values. It
+removes spaces and line breaks at both ends of a string, and turns an empty
+string into `null` and an empty object into an empty list. An Avro payload
+(`{"codec": "avro", "blob": "…"}`) arrives unchanged. The SDKs send that.
+
 ### Signal, query and update request bodies {#command-request-bodies}
 
 The signal, query and update routes take one JSON object. Native Server reads

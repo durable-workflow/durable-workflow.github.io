@@ -23,7 +23,7 @@ keywords:
 Der auf dieser Seite beschriebene, auf Aktivitäten begrenzte
 `invocable_http`-Transportadapter mit seinen Aktivitäts-Handler-Zuordnungen ist
 eine Funktion von PHP Server 2.x. PHP Server 2.x ist
-[eingestellt](./server.md#retired-php-server-security). Der native 3.x-Server
+[eingestellt](./runtime-migration.md#php-server-2). Der native 3.x-Server
 unterstützt keine Aktivitäts-Handler-Zuordnungen:
 
 - Er verweigert den Start, wenn `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` oder

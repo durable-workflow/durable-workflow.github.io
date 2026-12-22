@@ -281,6 +281,9 @@ in the TypeScript SDK guide.
 </TabItem>
 </Tabs>
 
+If a wait has a deadline, keep a worker running: a signal that arrives in time
+can still lose. See [Signal + Timer](./signal+timer.md).
+
 ## Signal support by SDK {#signal-support-by-sdk}
 
 | Operation | Go | PHP | Python | Rust | TypeScript |

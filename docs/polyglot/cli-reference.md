@@ -46,10 +46,10 @@ Commands that accept caller payloads use one shared input contract:
 | `--input-file` | Read input from a file, or `-` for stdin. Mutually exclusive with `--input`. |
 | `--input-encoding=json\|raw\|base64` | Decode input as JSON, pass raw text as one argument, or decode base64 as one argument. Defaults to `json`. |
 
-JSON input for workflow starts, signals, queries, updates, schedules, and
-activity completions represents the v2 positional argument array. Raw and
-base64 input become one positional argument so the server still receives the
-canonical `input` array.
+For workflow starts, signals, queries, updates and schedules, JSON input is the
+list of the arguments. From CLI 2.40.0, an object without brackets is one
+argument. For an activity completion, it is the result. Raw and base64 input
+become one argument. The Server [changes some values in JSON input](./server-api-reference.md#json-input).
 
 ## Connection And Diagnostics
 
@@ -665,6 +665,11 @@ with stderr as the message. In Python it gets and returns Python values, and the
 activity fails when it raises an exception. A workflow worker's `handle()` gets
 the arguments and the results so far, and gives back the next step: an activity,
 a result or a failure.
+
+**Changing the steps.** Let open runs finish before you change the steps in a
+workflow worker's `handle()`, or give the changed workflow another type. The file
+counts the results to find the next step, so an open run that meets other steps
+can repeat an activity and finish with a wrong result.
 
 **Retries.** The workflow decides how often an activity is tried, not the
 worker. Without a `retry_policy` an activity gets one attempt, so an activity

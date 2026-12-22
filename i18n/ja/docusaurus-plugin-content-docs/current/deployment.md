@@ -16,7 +16,7 @@ Server 3.52.1 以降には運用 UI の Waterline が含まれます。既定で
 
 :::note 既存の PHP Server 2.x インストール
 
-PHP Server 2.11.8 はサポート終了で、11月の Laravel アドバイザリに対して未修正です。このガイドはネイティブ Server のみを扱い、PHP 2.x スタックのインストールや運用はもう説明しません。バージョン固定の PHP 環境を移行するまでは、[条件付きの露出と ingress・署名リンク対策](./polyglot/server.md#retired-php-server-security)に従ってください。
+PHP Server 2.11.8 はサポート終了で、11月の Laravel アドバイザリに対して未修正です。このガイドはネイティブ Server のみを扱い、PHP 2.x スタックのインストールや運用はもう説明しません。バージョン固定の PHP 環境を移行するまでは、[条件付きの露出と ingress・署名リンク対策](./polyglot/runtime-migration.md#php-server-2)に従ってください。
 
 既存の PHP 2.x インストールは、[ネイティブ引き継ぎ Runbook](%%artifact.serverTakeoverRunbookUrl%%) に従って `upgrade-takeover` でネイティブ Server へ移行できます。引き継ぎは、SQLite、MySQL 8.0、PostgreSQL 17 上で PHP 2.11.8 が書き込んだデータベースについて、公開 3.0.4 イメージ（arm64）で検証済みです。MariaDB、amd64、ほかの PHP リリース（スキーマ構成 2.8.0～2.11.8）のデータベースは、ソースビルドによる CI でのみカバーされています。引き継ぎは一方向で、事前のバックアップと PHP の停止が必要です。引き継げないデータベースや状態は拒否され、Runbook の[拒否一覧](%%artifact.serverTakeoverRunbookUrl%%#refusals)に各ケースがあります。まずバックアップから復元したコピーでリハーサルしてください。引き継ぎ後に PHP へ戻すことはできず、引き継ぎは 3.1.x 系で非推奨になる予定です。Kubernetes では、まだ PHP を実行している Helm リリースはチャート 5.x でネイティブ Server に移行してからチャート 6 へ更新します。[Kubernetes 用 Helm チャート](#helm-chart-for-kubernetes)を参照してください。
 

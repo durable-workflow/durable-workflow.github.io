@@ -35,7 +35,7 @@ worker de file, ni ordonnanceur, ni Redis. PHP Server 2.x est figé à la versio
 
 :::note Installations PHP Server 2.x existantes
 
-PHP Server 2.11.8 est retiré et non corrigé pour les avis Laravel de novembre. Ce guide ne couvre que le Server natif ; il ne documente plus l’installation ni l’exploitation de la pile PHP 2.x. Tant qu’un déploiement PHP épinglé n’a pas migré, suivez les [conditions d’exposition et actions ingress/liens signés](./polyglot/server.md#retired-php-server-security).
+PHP Server 2.11.8 est retiré et non corrigé pour les avis Laravel de novembre. Ce guide ne couvre que le Server natif ; il ne documente plus l’installation ni l’exploitation de la pile PHP 2.x. Tant qu’un déploiement PHP épinglé n’a pas migré, suivez les [conditions d’exposition et actions ingress/liens signés](./polyglot/runtime-migration.md#php-server-2).
 
 Les installations PHP 2.x existantes peuvent passer au natif avec
 `upgrade-takeover` en suivant le

@@ -16,7 +16,7 @@ Server 3.52.1 及更高版本内置操作界面 Waterline。它默认关闭；�
 
 :::note 现有 PHP Server 2.x 安装
 
-PHP Server 2.11.8 已退役，仍未修补 11 月的 Laravel 安全公告问题。本指南只涵盖原生 Server，不再介绍 PHP 2.x 栈的安装或运维。在固定版本的 PHP 部署完成迁移之前，请遵循[有条件的暴露说明及 ingress/签名链接措施](./polyglot/server.md#retired-php-server-security)。
+PHP Server 2.11.8 已退役，仍未修补 11 月的 Laravel 安全公告问题。本指南只涵盖原生 Server，不再介绍 PHP 2.x 栈的安装或运维。在固定版本的 PHP 部署完成迁移之前，请遵循[有条件的暴露说明及 ingress/签名链接措施](./polyglot/runtime-migration.md#php-server-2)。
 
 现有 PHP 2.x 安装可以按照[原生接管运行手册](%%artifact.serverTakeoverRunbookUrl%%)使用 `upgrade-takeover` 迁移到原生 Server。接管已在已发布的 3.0.4 镜像（arm64）上，针对 PHP 2.11.8 在 SQLite、MySQL 8.0 和 PostgreSQL 17 上写入的数据库完成验证。MariaDB、amd64 以及其他 PHP 版本（schema 布局 2.8.0–2.11.8）写入的数据库仅有基于源码构建的 CI 覆盖。接管是单向的，需要事先备份，并要求 PHP 已停止。它会拒绝无法接管的数据库和状态；运行手册的[拒绝情形表](%%artifact.serverTakeoverRunbookUrl%%#refusals)列出了每种情况。请先在从备份恢复的副本上演练。接管后无法回滚到 PHP，并且接管计划在 3.1.x 系列中弃用。在 Kubernetes 上，仍运行 PHP 的 Helm release 需先在 chart 5.x 上迁移到原生 Server，再升级到 chart 6；参见[适用于 Kubernetes 的 Helm chart](#helm-chart-for-kubernetes)。
 

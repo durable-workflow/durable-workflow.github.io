@@ -16,137 +16,103 @@ keywords:
 
 # Server
 
-The published Durable Workflow server is a standalone workflow-orchestration
-service. Server 3.x is a native (Rust) implementation that runs as one process
-and exposes a language-neutral HTTP+JSON control plane and worker protocol.
-The implementation language is not an application-language requirement. PHP
-Server 2.x, which ran the embedded PHP engine behind this boundary, is frozen at
-2.11.8 and receives no further releases.
+The Server keeps the state of your workflows and hands work to your workers.
+It is one program, published as a container image, and it stores everything in
+one database. Your clients and workers talk to it over HTTP, in
+[Go](./go.md), [PHP](./php.md), [Python](./python.md), [Rust](./rust.md),
+[TypeScript](./typescript.md), or any mix of them.
 
-:::note Existing PHP Server 2.x installations
-
-The Server repository no longer ships or documents a PHP 2.x install path; new
-deployments use the native Server through
-[`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) or the
-[Helm chart](/docs/deployment#helm-chart-for-kubernetes).
-Existing PHP 2.x installations can move to native with `upgrade-takeover` by
-following the [native takeover runbook](%%artifact.serverTakeoverRunbookUrl%%).
-It is qualified on the published 3.0.4 image (arm64) for databases written by
-PHP 2.11.8 on SQLite, MySQL 8.0 and PostgreSQL 17. MariaDB, amd64 and databases
-from other PHP releases (layouts 2.8.0–2.11.8) have source-CI coverage only.
-Takeover is one-way and backup-first, and PHP must be stopped. It refuses
-databases and state it cannot carry over; the runbook's
-[refusal tables](%%artifact.serverTakeoverRunbookUrl%%#refusals)
-list each case. Rehearse it on a restored copy of your backup first. There is
-no PHP rollback after takeover, and takeover is planned for deprecation in the
-3.1.x line.
-Configuration below marked as PHP 2.x does not apply to the native Server.
-
-:::
-
-## Retired PHP Server security {#retired-php-server-security}
-
-:::warning Retired and unpatched
-
-PHP Server 2.11.8 is retired and remains unpatched for the November Laravel advisories. Its published image contains Laravel 13.34.0. Updating a source checkout's Composer dependencies does not patch that installed image. Read the [13 November 2026 security notice](https://github.com/durable-workflow/server/blob/3f21b754418ffea5e786f2bd48481a35c92ab1a2/docs/security/retired-php-server-2026-11-13.md) for the reviewed conditions.
-
-Laravel registers signed `GET /storage/{path}` and `PUT /storage/{path}` routes. The shipped application does not issue their temporary signed URLs or call `Concurrency::run()`. The dependency finding does not demonstrate an exploitable default Server journey. Storage-route exposure depends on obtaining or issuing a valid temporary signed URL and the advisory's request-parsing conditions. Review custom routes and extensions separately.
-
-Stop exposing the retired PHP service and plan migration to native. Until retirement:
-
-- Block all `/storage/*` requests at ingress, including GET and PUT, and verify the rule on the actual endpoint. These routes are separate from authenticated `/api/external-payloads/v1` transport.
-- Stop issuing and reusing local-disk temporary download or upload URLs. Review extensions that generate signed routes or call Laravel Concurrency.
-- Preserve a restorable database and external-payload-storage backup. Stop every PHP role during a migration that writes the database.
-
-These controls reduce the identified storage-route exposure; they do not install the fixes or establish that custom extensions are safe. Native uses a Rust runtime outside this Laravel dependency finding. Follow the [backup-first takeover runbook](%%artifact.serverTakeoverRunbookUrl%%) only within its exact version/backend/state limits and rehearse on a restored copy. Native startup is not a PHP database conversion, and the latest native release does not newly qualify takeover. Subsequent native upgrades retain their [explicit schema and restore requirements](../deployment.md#native-schema-upgrade-3-10).
-
-:::
-
-## Is this only for PHP teams?
-
-No. [Go](./go.md), PHP, Python, Rust, and [TypeScript](./typescript.md) are
-first-party SDK surfaces. A Go-, Python-, Rust- or TypeScript-only
-application team can deploy the published standalone server as infrastructure,
-write application workflows and activities with its native SDK, and communicate
-through the public protocol. Its application does not embed Laravel and does
-not become a Laravel application.
-
-Operators deploy the published server image and its database. Application
-teams run Go, PHP, Python, Rust, or TypeScript workers against that endpoint. The server
-owns orchestration state and the public control-plane/worker boundary.
-Laravel applications use the PHP SDK's Laravel bridge; no Laravel install is
-needed anywhere else.
-
-Use the standalone server when you need:
-- **Polyglot workflows** — Go, PHP, Python, Rust, and TypeScript workflow and activity workers sharing one durable runtime
-- **Microservice orchestration** — orchestrate services written in different languages
-- **Centralized workflow runtime** — multiple applications sharing one workflow engine
-- **Non-Laravel environments** — use Durable Workflow outside Laravel
-
-If you run the embedded Laravel library or Workflow v1 today, follow
-[Move a Laravel app to service mode](/docs/laravel-adoption/) to deploy the
-server beside the existing application, connect workers, and route only new
-workflow starts to the server.
-
-Use [Worker Compatibility and Routing](/docs/polyglot/worker-compatibility-routing)
-when you roll worker build cohorts, drain old cohorts, or need to keep
-long-running runs pinned to compatible executors during rollback.
-
-Use [Server Role Topology](/docs/polyglot/server-role-topology) when you
-need the role vocabulary, process classes, authority boundaries, failure
-domains, or migration path that PHP Server 2.x publishes from
-`GET /api/cluster/info`. The native 3.x Server runs as one process and
-publishes no topology manifest.
+If you haven't run a workflow yet, start with the [Quickstart](/docs/quickstart/).
+To move from the `durable-workflow/workflow` Laravel package, read
+[Move a Laravel app to service mode](/docs/laravel-adoption/). To move from PHP
+Server 2.x, read [Moving between runtimes](./runtime-migration.md#php-server-2).
 
 ## Quick Start
 
+| You want | Use |
+| --- | --- |
+| to try it on your machine | [SQLite](#published-image--sqlite) |
+| a Server with PostgreSQL | [PostgreSQL](#published-image-postgresql) |
+| a Server with MySQL | [MySQL](#published-image-mysql), or the [Compose file](#published-image--compose) |
+| production | the [deployment guide](/docs/deployment/) |
+
+On its first start, the Server creates its tables and the `default` namespace.
+It doesn't start without `DW_AUTH_TOKEN`. Your clients and workers send that
+token. In these examples it is `dev-token`, and the Server can only be reached
+from your own machine.
+
 ### Published Image + SQLite
 
-The fastest source-free way to run the server is the published Docker image.
-The native image defaults to SQLite at `/app/database/database.sqlite`; mount
-`/app/database` on a volume so the database survives container replacement:
-
 ```bash
-server_image=%%artifact.serverDockerHubImage%%
-export DW_AUTH_TOKEN=dev-token
-
-docker volume create durable-workflow-server-quickstart
-
 docker rm -f durable-workflow-server >/dev/null 2>&1 || true
 docker run -d --name durable-workflow-server \
   -p 127.0.0.1:8080:8080 \
-  -v durable-workflow-server-quickstart:/app/database \
-  -e DW_AUTH_TOKEN="$DW_AUTH_TOKEN" \
-  "$server_image"
+  -v durable-workflow-quickstart:/app/database \
+  -e DW_AUTH_TOKEN=dev-token \
+  %%artifact.serverDockerHubImage%%
 
 until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
-curl http://localhost:8080/api/health
-curl -H "Authorization: Bearer $DW_AUTH_TOKEN" \
-  http://localhost:8080/api/cluster/info \
-  | jq '{version, implementation}'
+echo "The Server is ready."
 ```
 
-On first start the Server creates its schema and the `default` namespace. The
-same process fires durable timers and schedules and runs its maintenance
-passes, including activity-timeout enforcement, while SDK workers are stopped.
-There is no bootstrap command, queue worker or scheduler. The Server refuses
-to start without `DW_AUTH_TOKEN`.
+The database is one file in the volume, so it survives a new container. If the
+Server isn't ready after a minute, `docker logs durable-workflow-server` says
+why.
 
-The API is bound to loopback and `dev-token` is for this local exercise. For
-remote access, use the Compose deployment with your own credentials, TLS and
-network access controls.
-
-Remove this local exercise container and database when finished:
+### Published Image + PostgreSQL {#published-image-postgresql}
 
 ```bash
-docker rm -f durable-workflow-server
-docker volume rm durable-workflow-server-quickstart
+docker network create durable-workflow
+
+docker run -d --name durable-workflow-db --network durable-workflow \
+  -v durable-workflow-db:/var/lib/postgresql/data \
+  -e POSTGRES_DB=durable_workflow \
+  -e POSTGRES_USER=durable_workflow \
+  -e POSTGRES_PASSWORD=change-me \
+  postgres:17
+
+docker run -d --name durable-workflow-server --network durable-workflow \
+  -p 127.0.0.1:8080:8080 \
+  -e DW_AUTH_TOKEN=dev-token \
+  -e DB_CONNECTION=pgsql \
+  -e DB_HOST=durable-workflow-db \
+  -e DB_DATABASE=durable_workflow \
+  -e DB_USERNAME=durable_workflow \
+  -e DB_PASSWORD=change-me \
+  %%artifact.serverDockerHubImage%%
+
+until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
+echo "The Server is ready."
 ```
+
+This also works with PostgreSQL 18. Its image keeps the data elsewhere, so use
+`-v durable-workflow-db:/var/lib/postgresql` for it. To use a database that you
+already have, leave out the second command and set the `DB_` values to yours.
+
+### Published Image + MySQL {#published-image-mysql}
+
+Use the commands for PostgreSQL with this database instead, and with
+`DB_CONNECTION=mysql` for the Server:
+
+```bash
+docker run -d --name durable-workflow-db --network durable-workflow \
+  -v durable-workflow-db:/var/lib/mysql \
+  -e MYSQL_DATABASE=durable_workflow \
+  -e MYSQL_USER=durable_workflow \
+  -e MYSQL_PASSWORD=change-me \
+  -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
+  mysql:8.4 --log-bin-trust-function-creators=1
+```
+
+The Server creates triggers in its database. When MySQL writes a binary log,
+which MySQL 8 does by default, an ordinary user may only do that with
+`log_bin_trust_function_creators=1`. Without it, the Server stops at its first
+start with `native_child_checkpoint_trigger_privilege_required`. On a managed
+MySQL, set `log_bin_trust_function_creators` in its parameter group.
 
 ### Published Image + Compose
 
-Use the published Compose artifact when you want the source-free stack backed
-by MySQL. Fetch it from the selected release and pin the image:
+The published Compose file starts the Server with MySQL 8.0:
 
 ```bash
 curl -fsSLO %%artifact.serverComposeUrl%%
@@ -155,25 +121,28 @@ export %%artifact.serverImageEnv%%
 export DW_AUTH_TOKEN=dev-token
 
 docker compose -f docker-compose.published.yml up -d --wait
-curl -H "Authorization: Bearer $DW_AUTH_TOKEN" \
-  http://localhost:8080/api/cluster/info \
-  | jq '{version, implementation}'
 ```
 
-The stack is the native Server and MySQL. Compose refuses to start until
-`DW_AUTH_TOKEN` is set. The [deployment guide](/docs/deployment#single-node-production)
-covers the production env file, backups and upgrades.
-Upgrading to native 3.10.0, including from 3.9.x, requires the
-[explicit schema upgrade](../deployment.md#native-schema-upgrade-3-10) before restart.
-Older versions also need their intervening schema steps. Back up both the
-database and external-payload storage; rollback restores that backup.
+The [deployment guide](/docs/deployment#single-node-production) covers the
+settings for production, backups and upgrades. Before you upgrade an existing
+Server, read [schema upgrades](../deployment.md#native-schema-upgrade-3-10).
+
+### Clean up {#clean-up}
+
+This removes the Server and the database from these examples, with all data:
+
+```bash
+docker rm -f durable-workflow-server durable-workflow-db
+docker volume rm -f durable-workflow-quickstart durable-workflow-db
+docker network rm -f durable-workflow
+```
 
 ### Ports
 
 | Service | Port | Purpose |
 |---------|------|---------|
-| Server API | 8080 | Control-plane and worker-protocol endpoints, published on `127.0.0.1` by default (`SERVER_BIND_ADDRESS`, `SERVER_PORT`) |
-| MySQL | 3306 | Database, reachable only on the Compose network |
+| Server API and Waterline | 8080 | Clients, workers and the web page. The Compose file publishes it on `127.0.0.1` (`SERVER_BIND_ADDRESS`, `SERVER_PORT`) |
+| Database | 3306 or 5432 | Only reachable from the Docker network in the examples above |
 
 ## Configuration
 
@@ -192,33 +161,10 @@ DB_USERNAME=workflow
 DB_PASSWORD=secret
 ```
 
-Declared baselines are MySQL 8.0, PostgreSQL 13 and SQLite 3.35. The
-[database table](./database-support.md) separates those compatibility declarations
-from exact source tests and published-image qualification. The native Server
-accepts `DB_CONNECTION=sqlite` (its default), `mysql`, `mariadb` or `pgsql`, and
-waits for a MySQL or PostgreSQL database that is not accepting connections yet.
-
-### Cache and Queue (PHP 2.x only)
-
-The native Server has no cache store, Laravel queue or Redis connection; these
-settings apply only to PHP Server 2.x.
-
-```bash
-CACHE_STORE=redis
-QUEUE_CONNECTION=redis
-
-REDIS_HOST=redis
-REDIS_PORT=6379
-REDIS_PASSWORD=null
-REDIS_DB=0
-```
-
-Cache must support [atomic locks](https://laravel.com/docs/12.x/cache#atomic-locks). Queue drivers: Redis, Amazon SQS, Beanstalkd, database.
-
-On PHP 2.x, atomic cache locks are required for server-side
-[task queue admission caps](/docs/polyglot/task-queue-admission) and
-query-task backpressure. Use Redis for PHP multi-node deployments that need
-workflow, activity, or query admission to hold across every server process.
+`DB_CONNECTION` is `sqlite` (the default), `mysql`, `mariadb` or `pgsql`. `DB_PORT`
+is only needed when your database doesn't use its usual port. The Server waits
+for a database that isn't accepting connections yet.
+[Database compatibility](./database-support.md) lists the versions.
 
 ### Authentication
 
@@ -253,43 +199,6 @@ endpoints such as namespace and retention management.
 
 The native Server refuses the `signature` driver. A release image also refuses
 `DW_AUTH_DRIVER=none`, which would admit every request as an administrator.
-
-**PHP 2.x only — HMAC signature:**
-
-```bash
-DW_AUTH_DRIVER=signature
-DW_SIGNATURE_KEY=your-signature-secret
-```
-
-Requests must include `X-Signature`, calculated as
-`hash_hmac('sha256', request_body, DW_SIGNATURE_KEY)`. PHP 2.x
-also accepts role-scoped signature keys:
-
-```bash
-DW_AUTH_DRIVER=signature
-DW_WORKER_SIGNATURE_KEY=worker-signature-secret
-DW_OPERATOR_SIGNATURE_KEY=operator-signature-secret
-DW_ADMIN_SIGNATURE_KEY=admin-signature-secret
-```
-
-**PHP 2.x only — no auth** (development only):
-
-```bash
-DW_AUTH_DRIVER=none
-```
-
-⚠️ **Do not use `none` in production.** All endpoints become publicly accessible.
-
-### Workflow Package (PHP 2.x only)
-
-The PHP 2.x Docker image installs the `durable-workflow/workflow` package. The
-native image does not. For PHP 2.x builds, control which version:
-
-```bash
-# Build-time arg (set in docker-compose.yml or pass to docker build)
-WORKFLOW_PACKAGE_REF=v2        # branch, tag, or commit
-WORKFLOW_PACKAGE_SOURCE=       # custom Git remote (optional)
-```
 
 ### Retention
 
@@ -329,8 +238,7 @@ and storage backup.
 
 Native Server 3.30.0 and later can show the impact of a proposed policy before
 it takes effect, then apply it only while that preview still holds. Both
-routes need an admin credential. PHP Server 2.x and earlier native releases do
-not offer them. `PUT /api/namespaces/{namespace}`, described below, is
+routes need an admin credential. `PUT /api/namespaces/{namespace}`, described below, is
 unchanged. It still activates a policy at once, with no plan or confirmation,
 so existing clients keep working.
 
@@ -503,13 +411,7 @@ later policy extension cannot recover them.
 The native Server creates the `default` namespace when it creates its schema at
 startup, and a request that omits the namespace header uses `default`. Native
 refuses to start if `DW_DEFAULT_NAMESPACE` is set to anything other than
-`default`. On PHP 2.x, the `server-bootstrap` command runs migrations and seeds
-the namespace, and `DW_DEFAULT_NAMESPACE` changes the namespace used when a
-request omits the header:
-
-```bash
-DW_DEFAULT_NAMESPACE=default
-```
+`default`.
 
 Create namespaces via the API:
 
@@ -698,706 +600,19 @@ Key field notes for client code:
 - A capability flag set to `false` names a feature or published contract that
   native does not serve. `response_compression` is empty because native sends
   uncompressed responses.
-- `native_unqualified` lists each member of the PHP 2.x response that native
-  leaves out, with the reason. It includes `topology`.
+- `native_unqualified` lists parts of the response that this Server leaves out,
+  with the reason.
 - Since 3.1.0, native also serves `supported_sdk_versions` and
   `client_compatibility`, which the CLI's `server:info` and `doctor` read.
   `client_compatibility.authority` is `"protocol_manifests"`: check the
   protocol manifests, not the SDK ranges, before calling the API.
 - The sole payload codec is Avro: `capabilities.payload_codecs` is exactly
   `["avro"]`.
-- `qualified_for_php_takeover` is always `false`. It describes the running
-  server, which never takes over a database at startup, not whether
-  `upgrade-takeover` will accept yours.
 - The response also carries `auth_composition_contract`,
   `principal_attribution_contract`, `service_catalog_read_contract` and
   `message_streams_contract` manifests.
 - `worker_protocol` holds only `version`, `server_capabilities` and, since
   3.31.5, `negotiation`, which describes default worker header admission.
-  Native publishes none of the PHP 2.x external-execution manifests: there is
-  no `external_execution_surface_contract`, `external_task_input_contract`,
-  `external_task_result_contract`, `invocable_carrier_contract` or
-  `external_executor_config_contract`, and
-  `capabilities.external_executor_config_contract` and
-  `capabilities.invocable_carrier_contract` are `false`. See
-  [External Execution Surface](/docs/polyglot/external-execution).
-
-## PHP Server 2.x health, readiness and topology
-
-PHP Server 2.x, frozen at 2.11.8, publishes a larger discovery surface than
-native. Everything in this section applies to PHP 2.x only; the native Server
-publishes none of it.
-
-### PHP 2.x API health
-
-`GET /api/health` returns `200 OK` with the node's topology summary:
-
-```json
-{
-  "status": "serving",
-  "timestamp": "2026-04-15T12:00:00Z",
-  "checks": {
-    "database": "ok"
-  },
-  "topology": {
-    "schema": "durable-workflow.v2.role-topology",
-    "version": 4,
-    "current_shape": "standalone_server",
-    "current_process_class": "server_http_node",
-    "current_roles": ["api_ingress", "control_plane", "matching", "history_projection"],
-    "execution_mode": "remote_worker_protocol",
-    "matching_role": {
-      "queue_wake_enabled": true,
-      "shape": "in_worker",
-      "wake_owner": "worker_loop",
-      "task_dispatch_mode": "poll",
-      "partition_primitives": ["connection", "queue", "compatibility", "namespace"],
-      "backpressure_model": "lease_ownership",
-      "discovery_limits": {
-        "poll_batch_cap": 100,
-        "availability_ceiling_seconds": 1,
-        "wake_signal_ttl_seconds": 60,
-        "workflow_task_lease_seconds": 300,
-        "activity_task_lease_seconds": 300
-      }
-    }
-  }
-}
-```
-
-### Public Topology Summary
-
-Unauthenticated `GET /api/health` and `GET /api/ready` both publish the
-responding node's `topology` summary. That public block is intentionally
-smaller than `/api/cluster/info`, but it still exposes the fields needed to
-identify split-role nodes before control-plane auth or namespace resolution:
-
-- `topology.schema`
-- `topology.version`
-- `topology.current_shape`
-- `topology.current_process_class`
-- `topology.current_roles`
-- `topology.execution_mode`
-- `topology.matching_role.queue_wake_enabled`
-- `topology.matching_role.shape`
-- `topology.matching_role.wake_owner`
-- `topology.matching_role.task_dispatch_mode`
-- `topology.matching_role.partition_primitives`
-- `topology.matching_role.backpressure_model`
-- `topology.matching_role.discovery_limits.poll_batch_cap`
-- `topology.matching_role.discovery_limits.availability_ceiling_seconds`
-- `topology.matching_role.discovery_limits.wake_signal_ttl_seconds`
-- `topology.matching_role.discovery_limits.workflow_task_lease_seconds`
-- `topology.matching_role.discovery_limits.activity_task_lease_seconds`
-
-`topology.matching_role.discovery_limits` is the frozen numeric matching-role
-contract that compiles into the workflow package: `poll_batch_cap` is the
-maximum batch of ready-task rows returned per poll,
-`availability_ceiling_seconds` is the cross-backend tolerance applied to
-`available_at` so freshly-available tasks survive sub-second timestamp drift,
-`wake_signal_ttl_seconds` is the default `CacheLongPollWakeStore` signal TTL,
-and `workflow_task_lease_seconds` / `activity_task_lease_seconds` are the
-default workflow and activity task lease durations. Tightening any of these
-values is a protocol-level change because workers and downstream tooling read
-them as the authoritative matching-role contract.
-
-The same summary appears on `/api/ready` even when the deployment is not ready,
-so probes can still distinguish `server_http_node`, `scheduler_node`,
-`matching_node`, and `execution_node` responses while bootstrap blockers are
-active.
-
-### PHP 2.x readiness
-
-```bash
-curl http://localhost:8080/api/ready
-```
-
-`/api/ready` is the deployment gate. It returns `200 OK` only when bootstrap
-prerequisites and rollout-safety health are in a ready or warning state.
-
-Treat the machine-readable fields as follows:
-
-- `checks.migrations.repository_exists` and `checks.migrations.pending_migrations`
-  tell you whether the migration repository exists and which migration records
-  are still pending.
-- `checks.migrations.adoptable_migrations` lists create-table migrations that
-  only need adoption into migration history. This is a `warning`, not a
-  fail-closed outage, so the server can stay ready while operators schedule the
-  adoption.
-- `checks.migrations.blocking_migrations` lists rollout-safety migration records
-  that must land before the server should admit traffic. When this array is not
-  empty, readiness fails closed with `checks.migrations.status = "pending"`.
-- `checks.migrations.missing_tables` reports durable tables that are still
-  absent, and `checks.migrations.operator_surface` tells you whether the v2
-  operator surface is available enough to explain rollout safety once the server
-  boots.
-- `checks.migrations.readiness_contract.version` pins the boot and migration
-  adoption contract revision that scripts should parse.
-- `checks.workflow_v2` mirrors the all-namespaces rollout-safety verdict. When
-  rollout-safety cannot be evaluated yet it returns `status: "blocked"` plus
-  `blocked_by`, `message`, and `remediation` so operators can fix the upstream
-  readiness gate instead of chasing queue symptoms.
-
-### Workflow Bootstrap Gate
-
-`checks.workflow_v2.status: "blocked"` is also a route-level gate, not just a
-readiness signal. While workflow v2 bootstrap is blocked, the server fails
-closed on workflow start/mutation, schedule mutation, bridge-adapter, and
-worker-protocol routes with HTTP `503` and a machine-readable
-`reason: "workflow_v2_blocked"` payload. The gate runs after role and
-protocol-version validation but before namespace resolution, so blocked
-requests never observe namespace existence.
-
-The bootstrap-gate response always carries:
-
-- `reason: "workflow_v2_blocked"` so callers branch on a machine-readable name
-  instead of a prose message.
-- `blocked_by`: the ordered list of upstream readiness blockers (for example
-  `migrations`).
-- `remediation`: the operator-facing instruction for clearing the listed
-  blockers, mirrored from `/api/ready` `checks.workflow_v2.remediation`.
-
-Bootstrap-gated route families:
-
-- **Workflow start and mutation** — `/api/workflows` start, command, and
-  run-targeted command routes.
-- **Schedule mutation** — `POST /api/schedules`,
-  `PUT /api/schedules/{scheduleId}`, `DELETE /api/schedules/{scheduleId}`,
-  `POST /api/schedules/{scheduleId}/pause`,
-  `POST /api/schedules/{scheduleId}/resume`,
-  `POST /api/schedules/{scheduleId}/trigger`, and
-  `POST /api/schedules/{scheduleId}/backfill`.
-- **Bridge adapters** — `POST /api/bridge-adapters/webhook/{adapter}`.
-- **Worker protocol** — every `/api/worker` and `/api/worker/*` route, including
-  registration, heartbeat, workflow-task, query-task, and activity-task verbs.
-  Worker-protocol routes return the bootstrap-gate payload in the
-  worker-protocol envelope and keep the
-  `X-Durable-Workflow-Protocol-Version` header so worker SDKs can branch on the
-  same `reason: "workflow_v2_blocked"` field they parse from the control plane.
-
-Schedule **reads** are intentionally exempted so operators can inspect
-schedule state during recovery: `GET /api/schedules`,
-`GET /api/schedules/{scheduleId}`, and
-`GET /api/schedules/{scheduleId}/history` continue to serve while the
-bootstrap gate is blocking other routes.
-
-### PHP 2.x server capabilities
-
-```bash
-curl http://localhost:8080/api/cluster/info \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-Returns the server build version, supported SDK versions, engine capabilities,
-the client compatibility policy, and the independently-versioned control-plane
-and worker-protocol manifests:
-
-```json
-{
-  "server_id": "server-1",
-  "version": "2.0.0",
-  "default_namespace": "default",
-  "supported_sdk_versions": {
-    "php": ">=1.0",
-    "python": ">=0.2,<1.0",
-    "cli": ">=0.1,<1.0"
-  },
-  "client_compatibility": {
-    "schema": "durable-workflow.v2.client-compatibility",
-    "version": 1,
-    "authority": "protocol_manifests",
-    "top_level_version_role": "informational",
-    "fail_closed": true
-  },
-  "capabilities": {
-    "workflow_tasks": true,
-    "activity_tasks": true,
-    "signals": true,
-    "queries": true,
-    "updates": true,
-    "schedules": true,
-    "child_workflow_retry_policy": true,
-    "child_workflow_timeouts": true,
-    "payload_codecs": ["avro"],
-    "response_compression": ["gzip", "deflate"]
-  },
-  "control_plane": {
-    "version": "2",
-    "header": "X-Durable-Workflow-Control-Plane-Version",
-    "request_contract": { "schema": "durable-workflow.v2.control-plane-request.contract", "version": 1, "...": "..." },
-    "response_contract": { "schema": "durable-workflow.v2.control-plane-response.contract", "version": 1, "...": "..." }
-  },
-  "worker_protocol": {
-    "version": "1.0",
-    "server_capabilities": {
-      "long_poll_timeout": 30,
-      "supported_workflow_task_commands": [
-        "complete_workflow",
-        "fail_workflow",
-        "continue_as_new",
-        "schedule_activity",
-        "start_timer",
-        "start_child_workflow"
-      ],
-      "workflow_task_poll_request_idempotency": true,
-      "poll_status": true,
-      "history_page_size_default": 500,
-      "history_page_size_max": 1000,
-      "activity_retry_policy": true,
-      "activity_timeouts": true,
-      "child_workflow_retry_policy": true,
-      "child_workflow_timeouts": true,
-      "parent_close_policy": true,
-      "non_retryable_failures": true,
-      "response_compression": ["gzip", "deflate"],
-      "history_compression": {
-        "supported_encodings": ["gzip"],
-        "compression_threshold": 8192
-      }
-    }
-  }
-}
-```
-
-Treat `client_compatibility.authority: "protocol_manifests"` as the rule for
-client checks. The top-level `version` is build identity; CLI and SDK clients
-should fail closed when `control_plane.version`,
-`control_plane.request_contract`, or `worker_protocol.version` is missing or
-unsupported.
-
-### Role topology and deployment shape
-
-The field-by-field reference for this manifest lives on
-[Server Role Topology](/docs/polyglot/server-role-topology). Keep this
-section for the inline `cluster/info` example and use the dedicated page when
-you need the supported shapes, authority boundaries, failure domains, scaling
-boundaries, or migration-path contract in one place.
-
-On PHP Server 2.x, `GET /api/cluster/info` also publishes a `topology`
-manifest. It is the machine-readable role map for the node that answered the
-request, so operators and automation can read one contract instead of
-inferring node duties from container names or rollout runbooks. The native
-Server publishes no `topology` manifest: `native_unqualified.topology` records
-that it runs as one process role.
-
-```json
-{
-  "topology": {
-    "schema": "durable-workflow.v2.role-topology",
-    "version": 2,
-    "supported_shapes": [
-      "embedded",
-      "standalone_server",
-      "split_control_execution"
-    ],
-    "role_vocabulary": [
-      "api_ingress",
-      "control_plane",
-      "matching",
-      "history_projection",
-      "scheduler",
-      "execution_plane"
-    ],
-    "current_shape": "standalone_server",
-    "current_process_class": "server_http_node",
-    "current_roles": [
-      "api_ingress",
-      "control_plane",
-      "matching",
-      "history_projection"
-    ],
-    "execution_mode": "remote_worker_protocol",
-    "matching_role": {
-      "queue_wake_enabled": true,
-      "shape": "in_worker",
-      "wake_owner": "worker_loop",
-      "task_dispatch_mode": "poll",
-      "partition_primitives": [
-        "connection",
-        "queue",
-        "compatibility",
-        "namespace"
-      ],
-      "backpressure_model": "lease_ownership",
-      "discovery_limits": {
-        "poll_batch_cap": 100,
-        "availability_ceiling_seconds": 1,
-        "wake_signal_ttl_seconds": 60,
-        "workflow_task_lease_seconds": 300,
-        "activity_task_lease_seconds": 300
-      }
-    },
-    "shape_assignments": {
-      "embedded": {
-        "process_classes": [
-          {
-            "name": "application_process",
-            "roles": [
-              "control_plane",
-              "matching",
-              "history_projection",
-              "scheduler",
-              "execution_plane"
-            ]
-          }
-        ]
-      },
-      "standalone_server": {
-        "process_classes": [
-          {
-            "name": "server_http_node",
-            "roles": [
-              "api_ingress",
-              "control_plane",
-              "matching",
-              "history_projection"
-            ]
-          },
-          {
-            "name": "scheduler_node",
-            "roles": ["scheduler"]
-          },
-          {
-            "name": "worker_node",
-            "roles": ["execution_plane"]
-          }
-        ]
-      },
-      "split_control_execution": {
-        "process_classes": [
-          {
-            "name": "ingress_node",
-            "roles": ["api_ingress"]
-          },
-          {
-            "name": "control_plane_node",
-            "roles": ["control_plane", "history_projection"]
-          },
-          {
-            "name": "scheduler_node",
-            "roles": ["scheduler"]
-          },
-          {
-            "name": "matching_node",
-            "roles": ["matching"]
-          },
-          {
-            "name": "execution_node",
-            "roles": ["execution_plane"]
-          }
-        ]
-      }
-    },
-    "authority_boundaries": {
-      "control_plane": {
-        "writes": [
-          "workflow_instances",
-          "workflow_runs.status",
-          "workflow_tasks.lifecycle"
-        ]
-      },
-      "execution_plane": {
-        "writes": [
-          "workflow_tasks.outcomes",
-          "activity_attempts",
-          "worker_compatibility_heartbeats"
-        ]
-      },
-      "matching": {
-        "writes": [
-          "workflow_tasks.leases",
-          "activity_tasks.leases"
-        ]
-      },
-      "history_projection": {
-        "writes": [
-          "history_events",
-          "workflow_run_summaries",
-          "workflow_history_exports"
-        ]
-      },
-      "scheduler": {
-        "writes": [
-          "workflow_schedules.fire_state",
-          "workflow_starts.scheduled"
-        ]
-      },
-      "api_ingress": {
-        "writes": ["worker_registrations"]
-      }
-    },
-   "failure_domains": {
-      "control_plane_down": {
-        "effect": "workers_continue_claimed_tasks_only_until_lease_expiry",
-        "operator_signal": "operator_commands_fail_fast"
-      },
-      "execution_plane_down": {
-        "effect": "ready_tasks_accumulate_without_loss",
-        "operator_signal": "operators_see_ready_depth_growth"
-      },
-      "matching_down": {
-        "effect": "claim_falls_back_to_direct_ready_task_discovery",
-        "operator_signal": "ready_depth_rises_while_claim_rate_falls"
-      },
-      "history_projection_down": {
-        "effect": "projection_reads_may_stale_while_durable_writes_continue",
-        "operator_signal": "projection_lag_seconds_may_increase"
-      },
-      "scheduler_down": {
-        "effect": "scheduled_workflows_stop_firing_and_record_missed_runs",
-        "operator_signal": "operators_see_missed_schedule_state"
-      },
-      "api_ingress_down": {
-        "effect": "external_http_traffic_stops_at_the_edge",
-        "operator_signal": "embedded_in_process_calls_may_continue"
-      }
-    },
-    "scaling_boundaries": {
-      "api_ingress": "incoming_http_request_rate",
-      "control_plane": "operator_commands_and_run_lifecycle_transitions",
-      "matching": "ready_task_rate_and_poller_count",
-      "history_projection": "durable_event_rate",
-      "scheduler": "active_schedule_count",
-      "execution_plane": "workflow_and_activity_task_rate"
-    },
-    "migration_path": [
-      {
-        "step": "audit_role_boundaries",
-        "result": "tooling flags cross-role writes before runtime shape changes",
-        "reversible": true
-      },
-      {
-        "step": "expose_role_bindings",
-        "result": "container seams allow out-of-process adapters without patching the package",
-        "reversible": true
-      },
-      {
-        "step": "introduce_dedicated_matching_shape",
-        "result": "matching can run as its own process class without changing the claim contract",
-        "reversible": true
-      },
-      {
-        "step": "split_history_projection",
-        "result": "history and projections can move out of process without introducing a second writer",
-        "reversible": true
-      },
-      {
-        "step": "split_scheduler",
-        "result": "schedule firing can move behind leader election while single-replica deployments stay legal",
-        "reversible": true
-      },
-      {
-        "step": "optional_execution_partitioning",
-        "result": "workers can partition by namespace, connection, queue, and compatibility",
-        "reversible": true
-      }
-    ],
-    "kernel_invariants": [
-      {
-        "id": "single_persistence_engine",
-        "summary": "one workflow database backs every topology shape; role split does not introduce a second persistence engine",
-        "applies_to": ["embedded", "standalone_server", "split_control_execution"]
-      },
-      {
-        "id": "single_worker_protocol",
-        "summary": "one HTTP worker protocol carries claim, complete, fail, and heartbeat traffic across every topology; role split does not fork the worker contract",
-        "applies_to": ["embedded", "standalone_server", "split_control_execution"]
-      },
-      {
-        "id": "single_history_writer",
-        "summary": "history_events has exactly one durable writer per logical event regardless of where the history/projection role runs",
-        "applies_to": ["embedded", "standalone_server", "split_control_execution"]
-      },
-      {
-        "id": "single_control_authority_per_run",
-        "summary": "every mutation of a given workflow run routes through one control-plane authority; per-run row locks serialise transitions across replicas",
-        "applies_to": ["embedded", "standalone_server", "split_control_execution"]
-      },
-      {
-        "id": "embedded_topology_remains_supported",
-        "summary": "the embedded shape where one process fills every role MUST stay legal; existing embedded hosts are never forced to migrate",
-        "applies_to": ["embedded", "standalone_server", "split_control_execution"]
-      },
-      {
-        "id": "role_split_is_topology_only",
-        "summary": "splitting roles is a topology change, not a product fork; collapsing the roles back onto a single process is always a legal topology",
-        "applies_to": ["embedded", "standalone_server", "split_control_execution"]
-      }
-    ]
-  },
-  "coordination_health": {
-    "schema": "durable-workflow.v2.coordination-health.contract",
-    "version": 2,
-    "namespace_scope": "all_namespaces",
-    "status": "ok",
-    "http_status": 200,
-    "warning_checks": [],
-    "error_checks": [],
-    "categories": {
-      "correctness": "ok"
-    },
-    "checks": [
-      {
-        "name": "worker_compatibility",
-        "status": "ok",
-        "category": "correctness",
-        "message": null
-      },
-      {
-        "name": "activity_path",
-        "status": "ok",
-        "category": "correctness",
-        "message": null
-      }
-    ],
-    "routing_drains": {
-      "queues_with_drains": 0,
-      "draining_build_id_count": 0,
-      "active_worker_count": 0,
-      "draining_worker_count": 0,
-      "stale_worker_count": 0,
-      "queues": []
-    }
-  }
-}
-```
-
-Treat `topology.version` as the role-manifest schema version, not as a synonym
-for the top-level server build version. Automation should check that field
-before assuming fields added by a newer topology manifest revision. The
-current public contract includes `supported_shapes`, `role_vocabulary`,
-`current_shape`, `current_process_class`, `current_roles`, `execution_mode`,
-`matching_role`, `role_catalog`, `shape_assignments`,
-`authority_boundaries`, `authority_surfaces`, `failure_domains`,
-`supported_topologies`, `scaling_boundaries`, `migration_path`, and
-`kernel_invariants`.
-
-Read the fields as follows:
-
-- `supported_shapes` names the legal product topologies.
-- `role_vocabulary` is the fixed list of v2 role names. Treat it as the
-  canonical vocabulary for automation and diagnostics.
-- `current_shape`, `current_process_class`, and `current_roles` describe the
-  node you queried right now. Use `current_process_class` as the node's
-  declared identity, then compare the current role bundle against
-  `shape_assignments` for the current shape when you need to validate that
-  declaration.
-- `execution_mode` distinguishes embedded local queue execution
-  (`local_queue_worker`) from standalone server worker-protocol execution
-  (`remote_worker_protocol`).
-- `matching_role.queue_wake_enabled`, `matching_role.shape`,
-  `matching_role.wake_owner`, `matching_role.task_dispatch_mode`,
-  `matching_role.partition_primitives`, and
-  `matching_role.backpressure_model` tell you whether the node still runs the
-  in-worker wake path or expects a dedicated repair or matching loop to own
-  that sweep, which routing axes remain stable, and which durable admission
-  boundary the matching layer currently enforces.
-- `matching_role.discovery_limits` freezes the numeric matching-role contract
-  values the workflow package compiles in: `poll_batch_cap` (the maximum batch
-  of ready-task rows returned per poll), `availability_ceiling_seconds` (the
-  cross-backend tolerance applied to `available_at` so freshly-available tasks
-  survive sub-second timestamp drift), `wake_signal_ttl_seconds` (the default
-  long-poll wake-signal TTL), `workflow_task_lease_seconds` (the default
-  workflow task lease), and `activity_task_lease_seconds` (the default
-  activity task lease). Operators read these to verify the deployment matches
-  the documented matching-role contract without grepping the package source;
-  tightening any value is a protocol-level change.
-- `role_catalog` and `authority_surfaces` tell you which interfaces and
-  durable mutation paths each role owns on the current manifest revision.
-- `shape_assignments` maps each supported shape to the process classes and role
-  bundles that shape is allowed to run.
-- `supported_topologies` summarizes the deployment families the product
-  supports and the node classes each family expects.
-- `authority_boundaries` names which durable write surfaces each role is
-  expected to mutate, so operators can catch cross-role drift before they split
-  a deployment.
-- `failure_domains` describes the first operator-visible degradation signal when
-  a role goes down, instead of leaving that expectation implicit in a runbook.
-- `scaling_boundaries` names the main load dimension for each role when the
-  topology is split.
-- authenticated hosted routes fail closed when the responding node does not
-  host the HTTP control surface. In that case the server returns `503` with
-  `reason: "topology_role_unavailable"` plus `current_shape`,
-  `current_process_class`, `current_roles`, `required_roles`, and
-  `missing_roles` so callers can reroute to a node that actually exposes the
-  requested surface.
-- `coordination_health` is the fleet-wide rollout-safety summary published from
-  the same discovery call. It uses `all_namespaces` scope, summarizes the
-  current status and HTTP posture, lists the normalized warning/error check
-  names that also feed readiness health, and adds `blocked_by`, `message`, plus
-  `remediation` when rollout-safety evaluation is blocked by upstream readiness
-  problems.
-- `coordination_health.checks[]` always includes the frozen check `activity_path`
-  next to `worker_compatibility`, `task_transport`, `routing_health`,
-  `durable_resume_paths`, and the projection/scheduler checks. `activity_path`
-  is the activity-side counterpart of `task_transport`: it surfaces activity
-  executions whose schedule-to-start, start-to-close, schedule-to-close, or
-  heartbeat deadline has passed without enforcement (`timeout_overdue`,
-  `oldest_timeout_overdue_at`, `max_timeout_overdue_age_ms`) and the sustained
-  retry backlog (`retrying`, `oldest_retrying_started_at`,
-  `max_retrying_age_ms`). Renaming the check is a protocol-level change.
-- `coordination_health.routing_drains` summarizes draining build-id cohorts
-  across queues and namespaces. `queues_with_drains` greater than zero means the
-  fleet is intentionally holding traffic away from at least one draining cohort.
-- `migration_path` lists the ordered rollout steps from today's standalone
-  distribution toward more isolated role boundaries without introducing a
-  second engine. Each entry's `reversible: true` flag declares that
-  collapsing back to a less-isolated shape stays a legal topology.
-- `kernel_invariants` enumerates the durable-kernel guarantees the role
-  split must preserve regardless of which supported shape is running:
-  `single_persistence_engine`, `single_worker_protocol`,
-  `single_history_writer`, `single_control_authority_per_run`,
-  `embedded_topology_remains_supported`, and `role_split_is_topology_only`.
-  Each entry's `applies_to` lists the supported shapes the invariant
-  covers; rollout automation MAY use the field to assert that a candidate
-  topology change preserves the kernel before applying the shape change.
-
-On PHP Server 2.x, this keeps the role split as a topology change, not a
-second engine or a separate control-plane API. When a deployment evolves from a narrow
-`standalone_server` fleet toward a more explicit `split_control_execution`
-shape, operators still read the same discovery surface. The values under
-`current_shape`, `current_roles`, `execution_mode`, `matching_role`,
-`shape_assignments`, `authority_boundaries`, `failure_domains`,
-`scaling_boundaries`, and `migration_path` are
-versioned as one manifest so rollout tooling can reason about the same
-topology surface the server ships.
-
-PHP Server 2.x also surfaces the same constraint machine-readably through
-`topology.kernel_invariants` so rollout automation can verify that no
-candidate topology change introduces a second persistence engine, a
-forked worker protocol, a second history writer, or a non-reversible
-migration before applying the change.
-
-PHP Server 2.x applies the hosted-route gate only to authenticated API and
-worker endpoints.
-`GET /api/health`, `GET /api/ready`, and authenticated `GET /api/cluster/info`
-stay available for discovery, liveness, and topology inspection even on
-`scheduler_node`, `matching_node`, or `execution_node` processes that do not
-host the current HTTP control surface.
-
-For carrier-neutral external handlers, PHP Server 2.x also published
-`worker_protocol.external_execution_surface_contract`. That manifest names the
-[activity-grade external execution surface](/docs/polyglot/external-execution),
-links the external task input/result envelope contracts, and keeps workflow
-replay, `ContinueAsNew`, signal/update/query ordering, and event-history
-interpretation inside real runtimes. The native Server doesn't publish it or
-the invocable carrier contract, and refuses activity handler mappings. From
-release 3.68.0 it sends service calls to
-[invocable carriers](/docs/polyglot/invocable-carrier#service-call-invocable-carriers)
-that the operator configures.
-
-Key field notes for PHP 2.x client code (for the native Server, see
-[Server Capabilities](#server-capabilities)):
-
-- The app version is `version`, not `server_version`.
-- Workflow-task command capabilities live under `worker_protocol.server_capabilities.supported_workflow_task_commands`, not at the top of `worker_protocol`. The same nested object is echoed on every worker-plane response via the `server_capabilities` field.
-- `worker_protocol.server_capabilities.poll_status` means poll responses keep a
-  machine-readable `poll_status` field even when no task is leased, so workers
-  can distinguish `empty`, `throttled`, `unavailable`, and `draining` outcomes
-  without scraping prose error messages.
-- Worker command-option capabilities, including retry policies, timeout fields, parent-close policy, and non-retryable failures, are also echoed in `server_capabilities` so workers can negotiate behavior without a separate cluster-info request.
-- The sole v2 payload codec lives under `capabilities.payload_codecs`; the list is exactly `['avro']`. PHP-only v1 import/drain serializers are internal migration mechanics and never appear in runtime capabilities.
-
 ## Connecting Workers
 
 Workers poll the server for tasks and execute workflow code or activities. See the [Worker Protocol](/docs/polyglot/worker-protocol) reference for the full API contract.
@@ -1511,18 +726,25 @@ query-task overflow.
 
 ## Operator UI (Waterline) {#operator-ui-waterline}
 
-Server 3.52.1 and later serve Waterline, the operator UI, from their own port.
-It is off by default. Turn it on with one setting:
+Waterline is the Server's web page. It lists your workflows and shows every
+step of a run. It is off by default. Turn it on when you start the Server:
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
 ```
 
-Then open `https://<server>/waterline/` and sign in with a `viewer`,
-`operator` or `admin` token. `DW_WATERLINE_PATH` moves it to another absolute
-path. The UI is English only, loads nothing from other hosts and sends no
-telemetry. [Monitoring](/docs/monitoring#built-in-waterline) summarizes
-sign-in, sessions and proxies.
+Then open `/waterline/` at the Server's own address, for example
+`https://server.example.com/waterline/`, and sign in with a `viewer`,
+`operator` or `admin` token, or with `DW_AUTH_TOKEN`. While Waterline is off,
+that address only answers `Invalid or missing authentication token.`
+
+On your own machine without HTTPS, also set `DW_WATERLINE_COOKIE_SECURE=false`,
+or some browsers drop the sign-in. Then open
+`http://localhost:8080/waterline/`.
+
+`DW_WATERLINE_PATH` moves the page to another absolute path. It is in English
+only, loads nothing from other hosts and sends no telemetry.
+[Monitoring](/docs/monitoring#built-in-waterline) covers sessions and proxies.
 
 The separate `durableworkflow/waterline` service image is deprecated as of
 3.52.1 and gets security fixes until 2027-06-30. Move from it with
@@ -1658,14 +880,11 @@ The only endpoints that do **not** require `X-Durable-Workflow-Control-Plane-Ver
 1. Workers registered? `curl http://localhost:8080/api/workers -H "Authorization: Bearer $TOKEN" -H "X-Durable-Workflow-Control-Plane-Version: 2" -H "X-Namespace: default"`
 2. Workers polling correct task queue?
 3. Workflow started with matching task queue?
-4. PHP 2.x only: cache backend shared across server instances?
 
 ### Long-poll connections timing out immediately
 
 **Check:**
 1. Load balancer timeout set higher than long-poll timeout (default: 60s)?
-2. PHP 2.x only: cache driver supports atomic locks? Test with `php artisan workflow:v2:doctor --strict`
-3. PHP 2.x only: Redis reachable from server?
 
 ### Database connection errors
 
@@ -1673,16 +892,18 @@ The only endpoints that do **not** require `X-Durable-Workflow-Control-Plane-Ver
 1. Database host and port correct?
 2. Credentials valid?
 3. Database exists?
-4. Native: does the Server log a schema refusal at startup? It refuses a PHP
-   or unknown database until the [native takeover](%%artifact.serverTakeoverRunbookUrl%%)
-   has run. PHP 2.x: migrations run? `php artisan migrate:status`
+4. Does the Server log `native_child_checkpoint_trigger_privilege_required`? Then
+   MySQL needs [one more setting](#published-image-mysql).
+5. Does the Server log a schema refusal at startup? It refuses a PHP or unknown
+   database until the [native takeover](%%artifact.serverTakeoverRunbookUrl%%)
+   has run.
 
 ### Auth failures
 
 **Check:**
 1. `DW_AUTH_DRIVER` matches client auth method?
-2. Token (or, on PHP 2.x, HMAC secret) matches between server and client?
-3. Auth headers present? `Authorization: Bearer $TOKEN` or HMAC signature headers?
+2. Token matches between server and client?
+3. Auth header present? `Authorization: Bearer $TOKEN`
 
 ## Learn More
 

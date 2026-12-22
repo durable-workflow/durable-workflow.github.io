@@ -17,6 +17,11 @@ keywords:
 
 # Rust SDK
 
+New to Durable Workflow? Do the [Quickstart](/docs/quickstart/#choose-one-language)
+first. It starts a Server and runs a complete Rust program in a few minutes.
+[Your second workflow](/docs/second-workflow/) then adds retries, a signal, a
+worker restart and a code change.
+
 Use this guide for the general-access SDK surface, then continue to the
 generated API reference for individual types and methods.
 

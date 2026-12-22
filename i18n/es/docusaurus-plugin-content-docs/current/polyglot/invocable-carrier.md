@@ -23,7 +23,7 @@ keywords:
 El transportador `invocable_http` exclusivo de actividades que se describe en
 esta página, con sus asignaciones de manejadores de actividad, es una función de
 PHP Server 2.x. PHP Server 2.x está
-[retirado](./server.md#retired-php-server-security). El Server nativo 3.x no
+[retirado](./runtime-migration.md#php-server-2). El Server nativo 3.x no
 admite asignaciones de manejadores de actividad:
 
 - Se niega a arrancar cuando se define `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` o

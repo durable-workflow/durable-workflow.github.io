@@ -22,7 +22,7 @@ keywords:
 
 The activity-only `invocable_http` carrier described on this page, with its
 activity handler mappings, is a PHP Server 2.x feature. PHP Server 2.x is
-[retired](./server.md#retired-php-server-security). The native 3.x Server
+[retired](./runtime-migration.md#php-server-2). The native 3.x Server
 doesn't support activity handler mappings:
 
 - It refuses to start when `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` or

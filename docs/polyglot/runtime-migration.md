@@ -16,6 +16,30 @@ Move new starts to the destination while existing runs finish on their source. T
 | Move | Destination preparation |
 | --- | --- |
 | Self-hosted Server to another self-hosted Server | Deploy the destination with its own authoritative database, payload storage and credentials. Follow the [deployment guide](../deployment.md). |
+| PHP Server 2.x to the current Server | [Move from PHP Server 2.x](#php-server-2). |
+
+## Move from PHP Server 2.x {#php-server-2}
+
+PHP Server 2.x ended with 2.11.8 and gets no security fixes. Its image contains
+a Laravel version with known vulnerabilities. Until you have moved, block all
+`/storage/*` requests in front of it, and read the
+[security notice](https://github.com/durable-workflow/server/blob/3f21b754418ffea5e786f2bd48481a35c92ab1a2/docs/security/retired-php-server-2026-11-13.md).
+
+You have two ways:
+
+- **Let it run out.** Start the current Server next to it, send new workflows
+  there, and stop the old one when its last run has ended. The rest of this page
+  describes that.
+- **Take over its database.** `upgrade-takeover` turns the database of PHP Server
+  2.11.8 into one for the current Server. It works with SQLite, MySQL 8.0 and
+  PostgreSQL 17. Stop every PHP process first and make a backup, because there
+  is no way back except restoring it. Rehearse on a copy. The
+  [takeover guide](%%artifact.serverTakeoverRunbookUrl%%) has the commands and
+  lists what is refused.
+
+The current Server has no Redis, queue worker, scheduler or bootstrap command,
+and it doesn't accept HMAC signatures. Give your clients and workers a
+[token](./server.md#authentication) instead.
 
 ## Prepare both runtimes {#prepare}
 

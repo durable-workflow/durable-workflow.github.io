@@ -22,7 +22,7 @@ keywords:
 
 Описаний на цій сторінці carrier `invocable_http` лише для activities разом
 із зіставленнями обробників activity є можливістю PHP Server 2.x. PHP Server 2.x
-[виведено з підтримки](./server.md#retired-php-server-security). Нативний Server 3.x
+[виведено з підтримки](./runtime-migration.md#php-server-2). Нативний Server 3.x
 не підтримує зіставлень обробників activity:
 
 - Він відмовляється стартувати, якщо задано `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` або

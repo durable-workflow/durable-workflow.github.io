@@ -5,6 +5,7 @@ const sidebars = {
   tutorialSidebar: [
     'introduction',
     'quickstart',
+    'second-workflow',
     'queues-vs-workflows',
     'workflow-patterns',
     'comparing-workflow-engines',

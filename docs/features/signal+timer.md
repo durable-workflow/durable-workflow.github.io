@@ -40,6 +40,15 @@ The wait then resolves once:
 | The signal arrives, or the predicate becomes true, before the deadline. | `SignalApplied`, or `ConditionWaitSatisfied`. The Server cancels the timer and records `TimerCancelled`. |
 | The deadline passes first. | `TimerFired`, then `ConditionWaitTimedOut` for a condition wait. |
 
+:::caution Keep a worker running while a wait has a deadline
+
+If no worker runs from the moment a signal or update arrives until the deadline
+has passed, the workflow takes the timeout branch, although the signal or update
+came in time. Until this is fixed in the Server, choose deadlines that are
+longer than the time your workers can be down.
+
+:::
+
 A signal that arrives after the deadline is still accepted and recorded, as
 described in [Signals](./signals.md#what-the-server-records-and-refuses). It
 does not change the recorded result. Workflow code can read it at a later wait.

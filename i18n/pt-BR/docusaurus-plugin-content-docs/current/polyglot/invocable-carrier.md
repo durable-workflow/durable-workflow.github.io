@@ -23,7 +23,7 @@ keywords:
 O transportador `invocable_http` exclusivo de atividades descrito nesta
 página, com seus mapeamentos de handlers de atividade, é um recurso do PHP
 Server 2.x. O PHP Server 2.x está
-[aposentado](./server.md#retired-php-server-security). O Server nativo 3.x
+[aposentado](./runtime-migration.md#php-server-2). O Server nativo 3.x
 não suporta mapeamentos de handlers de atividade:
 
 - Ele se recusa a iniciar quando `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` ou

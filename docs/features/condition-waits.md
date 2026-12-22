@@ -248,6 +248,9 @@ The key identifies the wait, never the predicate's source. Pass a new
   distinct key makes history and Waterline easier to read.
 - Call condition waits from workflow code only, never from activities.
 
+If a wait has a deadline, keep a worker running: a signal or update that arrives
+in time can still lose. See [Signal + Timer](./signal+timer.md).
+
 A condition wait with a timeout is the deadline form of a signal wait; see
 [Signal + Timer](./signal+timer.md). To evolve a predicate across a
 deployment, see [Versioning](./versioning.md).

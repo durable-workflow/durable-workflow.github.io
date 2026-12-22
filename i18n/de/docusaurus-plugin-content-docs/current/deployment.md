@@ -19,7 +19,7 @@ Er läuft als ein Prozess pro Knoten: Er erstellt und prüft sein Datenbankschem
 
 :::note Bestehende Installationen des PHP-Servers 2.x
 
-PHP Server 2.11.8 ist eingestellt und für die Laravel-Sicherheitshinweise vom November ungepatcht. Dieser Leitfaden behandelt nur den nativen Server; Installation und Betrieb des PHP-2.x-Stacks dokumentiert er nicht mehr. Befolgen Sie, bis ein fest gepinntes PHP-Deployment umgestellt ist, die [Bedingungen und Ingress-/Signatur-Link-Maßnahmen](./polyglot/server.md#retired-php-server-security).
+PHP Server 2.11.8 ist eingestellt und für die Laravel-Sicherheitshinweise vom November ungepatcht. Dieser Leitfaden behandelt nur den nativen Server; Installation und Betrieb des PHP-2.x-Stacks dokumentiert er nicht mehr. Befolgen Sie, bis ein fest gepinntes PHP-Deployment umgestellt ist, die [Bedingungen und Ingress-/Signatur-Link-Maßnahmen](./polyglot/runtime-migration.md#php-server-2).
 
 Bestehende PHP-2.x-Installationen können mit `upgrade-takeover` auf den nativen
 Server wechseln; folgen Sie dazu dem

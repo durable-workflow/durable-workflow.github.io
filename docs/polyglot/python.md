@@ -71,8 +71,13 @@ retain it for reproducibility.
 
 <!-- docs-example id="python.sdk.install" -->
 ```bash
+python3 -m venv .venv
+. .venv/bin/activate
 pip install %%artifact.pythonPackagePin%%
 ```
+
+The first two lines create a virtual environment. Without one, `pip` refuses to
+install on current Debian and Ubuntu.
 
 The SDK depends on [httpx](https://www.python-httpx.org/) for HTTP and on the
 `fastavro` Python package to encode the Apache Avro wire format used by the
@@ -141,76 +146,10 @@ Python SDK 2.18 adds:
 
 ## Quickstart
 
-Here is a complete Python program that defines a workflow with one activity, starts it against a local Durable Workflow server, and waits for the result:
-
-<!-- docs-example id="python.quickstart.worker" -->
-```python
-import asyncio
-import uuid
-
-from durable_workflow import Client, Worker, workflow, activity
-
-@activity.defn(name="greet")
-async def greet(name: str) -> dict:
-    return {"greeting": f"Hello, {name}!", "length": len(name)}
-
-@workflow.defn(name="greeter")
-class GreeterWorkflow:
-    def run(self, ctx, *args):
-        result = yield ctx.schedule_activity("greet", list(args))
-        return result
-
-async def main():
-    workflow_id = f"greeting-{uuid.uuid4().hex}"
-
-    async with Client("http://localhost:8080", token="dev-token", namespace="default") as client:
-        handle = await client.start_workflow(
-            workflow_type="greeter",
-            task_queue="default",
-            workflow_id=workflow_id,
-            input=["world"],
-        )
-
-        worker = Worker(
-            client,
-            task_queue="default",
-            workflows=[GreeterWorkflow],
-            activities=[greet],
-        )
-
-        await worker.run_until(workflow_id=workflow_id, timeout=30.0)
-        result = await handle.result(timeout=10.0)
-
-    print(result)  # {"greeting": "Hello, world!", "length": 5}
-
-asyncio.run(main())
-```
-
-### Running against a local server
-
-The program above assumes a Durable Workflow server reachable at
-`http://localhost:8080` with the local `dev-token`. If you don't have one yet,
-the fastest source-free path is the published server image:
-
-```bash
-export DW_SERVER_IMAGE=%%artifact.serverDockerHubImage%%
-export DW_AUTH_TOKEN=dev-token
-
-docker volume create durable-workflow-python-quickstart
-
-docker rm -f durable-workflow-server >/dev/null 2>&1 || true
-docker run -d --name durable-workflow-server \
-  -p 127.0.0.1:8080:8080 \
-  -v durable-workflow-python-quickstart:/app/database \
-  -e DW_AUTH_TOKEN="$DW_AUTH_TOKEN" \
-  "$DW_SERVER_IMAGE"
-
-until curl -sf http://localhost:8080/api/ready > /dev/null; do sleep 1; done
-```
-
-The native Server creates its SQLite schema and the `default` namespace on
-first start, so there is no separate bootstrap step. For production
-deployment — authentication, database config, TLS — see the [server setup guide](/docs/polyglot/server).
+New to Durable Workflow? Do the [Quickstart](/docs/quickstart/#choose-one-language)
+first. It starts a Server and runs a complete Python program in a few minutes.
+[Your second workflow](/docs/second-workflow/) then adds retries, a signal, a
+worker restart and a code change.
 
 For a larger example, the SDK repository includes [`examples/order_processing`](https://github.com/durable-workflow/sdk-python/tree/main/examples/order_processing), a Docker Compose stack that runs a Python worker through an order workflow end to end.
 
