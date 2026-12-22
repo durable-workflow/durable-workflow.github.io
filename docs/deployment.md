@@ -6,10 +6,8 @@ description: Choose a supported Durable Workflow self-hosting path and the artif
 
 # Self-Hosting Deployments
 
-Keep existing runs at their source while new starts move.
-
 Durable Workflow supports several self-hosted shapes. Pick the smallest path
-that matches the environment you operate, then keep the image, database, cache,
+that matches the environment you operate, then keep the image, database,
 auth, readiness, and upgrade contract explicit.
 
 This guide covers the standalone server distribution. To move an application
@@ -23,34 +21,10 @@ The separate `durableworkflow/waterline` service image is deprecated and gets
 security fixes until 2027-06-30; move from it with the
 [migration guide](/docs/waterline-migration/).
 
-The current Server is the native 3.x Server (`%%artifact.serverDockerHubImage%%`).
-It runs as one process per node: it creates and checks its own database schema
+The Server (`%%artifact.serverDockerHubImage%%`)
+runs as one process per node: it creates and checks its own database schema
 at startup and fires timers and schedules and runs its maintenance passes
-itself, so there is no bootstrap job, queue worker, scheduler or Redis. PHP
-Server 2.x is frozen at 2.11.8 and receives no further releases.
-
-:::note Existing PHP Server 2.x installations
-
-PHP Server 2.11.8 is retired and unpatched for the November Laravel advisories.
-This guide covers only the native Server; it no longer documents installing or
-operating the PHP 2.x stack. Until a pinned PHP deployment has moved, follow the
-[conditional exposure and ingress/signed-link actions](./polyglot/server.md#retired-php-server-security).
-
-Existing PHP 2.x installations can move to native with `upgrade-takeover` by
-following the [native takeover runbook](%%artifact.serverTakeoverRunbookUrl%%).
-It is qualified on the published 3.0.4 image (arm64) for databases written by
-PHP 2.11.8 on SQLite, MySQL 8.0 and PostgreSQL 17. MariaDB, amd64 and databases
-from other PHP releases (layouts 2.8.0–2.11.8) have source-CI coverage only.
-Takeover is one-way and backup-first, and PHP must be stopped. It refuses
-databases and state it cannot carry over; the runbook's
-[refusal tables](%%artifact.serverTakeoverRunbookUrl%%#refusals)
-list each case. Rehearse it on a restored copy of your backup first. There is
-no PHP rollback after takeover, and takeover is planned for deprecation in the
-3.1.x line. On Kubernetes, a Helm release that still runs PHP moves to native
-on chart 5.x before it upgrades to chart 6; see
-[Helm chart for Kubernetes](#helm-chart-for-kubernetes).
-
-:::
+itself, so there is no bootstrap job, queue worker, scheduler or Redis.
 
 ## Deployment support matrix
 
@@ -59,7 +33,7 @@ on chart 5.x before it upgrades to chart 6; see
 | Local development and internal non-production | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) with `%%artifact.serverImageEnv%%` | One developer machine, LAN demos, shared staging, SDK and worker integration tests | Internet-facing production, durable backup guarantees, strict secret rotation, multi-node failover | You want help turning a working dev stack into a production runbook |
 | Single-node production | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) with a production env file, MySQL and Server storage volumes, a strong shared token plus role-scoped tokens, backups, TLS through a reverse proxy, and pinned image tags or digests | One VM, VPS, or internal Docker host with persistent workflow state and a simple operational model | Host-level HA, automatic database failover, multi-region recovery, zero-downtime major topology changes | The deployment carries production traffic and you want review of backup, restore, auth, TLS, upgrade, or rollback procedures |
 | Small clustered deployment | Two or three native `%%artifact.serverDockerHubImage%%` replicas behind a stateless load balancer, as in the [small-cluster contract](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md), with one shared external MySQL or PostgreSQL database, one shared volume for the Server's external payload objects, and independently scaled workers | Horizontal API and worker capacity when one node is no longer enough; replacing replicas one at a time within a native minor line under the [rolling-upgrade contract](/docs/rolling-upgrades) | SQLite clustering, active/active multi-writer databases, rolling schema upgrades, self-hosted hands-free regional failover, broad "five-nines" or "zero-downtime" SLA promises, and self-serve single-region HA failover until its [release-evidence gate](#release-evidence-status) passes | You need sizing, failure-domain, rollout, or recovery planning across more than one host, or you intend to claim the gated single-region HA behavior |
-| Helm chart for Kubernetes | The [Server-owned Helm chart](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow) from `oci://ghcr.io/durable-workflow/charts/durable-workflow`, with your external MySQL or PostgreSQL database, ingress, and secret management | A repeatable production install and upgrade path for the native Server: one Server Deployment with service, probes, and policy resources. Chart 6.0.0 removed `runtime=php`; a PHP 2.x install moves to native on chart 5.x first | Bundled persistence, provider-managed infrastructure, active/active multi-region, custom operators, and self-serve single-region HA failover until its [release-evidence gate](#release-evidence-status) passes | You need provider-specific architecture, capacity, recovery, or changes outside the chart's published values contract |
+| Helm chart for Kubernetes | The [Server-owned Helm chart](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow) from `oci://ghcr.io/durable-workflow/charts/durable-workflow`, with your external MySQL or PostgreSQL database, ingress, and secret management | A repeatable production install and upgrade path for the native Server: one Server Deployment with service, probes, and policy resources. | Bundled persistence, provider-managed infrastructure, active/active multi-region, custom operators, and self-serve single-region HA failover until its [release-evidence gate](#release-evidence-status) passes | You need provider-specific architecture, capacity, recovery, or changes outside the chart's published values contract |
 | Active/passive multi-region evaluation | A validated single-node or small-cluster deployment per region, plus asynchronous database replication from active to standby and a reviewed failover/failback runbook | Support-led architecture evaluation and environment-specific rehearsal for regional disaster recovery | A proven self-serve contract, active/active multi-region, automatic or hands-free regional failover, synchronous cross-region replication (RPO=0), cross-region active visibility or federated search, or region-pinned task queues as an engine-enforced routing axis | Before relying on cross-region replication, failover, failback, RPO, or RTO in production |
 | Support-led topologies | A reviewed design based on your environment | Self-hosted active/passive or active/active multi-region, hands-free regional failover, RPO=0 cross-writer replication, bespoke security/networking, private SLOs, custom overlays, migration planning | Self-serve copy/paste operation | The topology itself is part of the product risk |
 
@@ -96,9 +70,8 @@ the same runbook as the deployment commands:
 
 If you cannot produce that packet on demand, treat the environment as staging
 until the recovery contract is written down and rehearsed. The
-[Operator Operating Envelope](/docs/operator-operating-envelope) defines
-the restore order, verification pass, and rehearsal cadence those packets must
-follow.
+[backup and restore procedure](https://github.com/durable-workflow/server/blob/main/docs/self-hosted-backup-and-restore.md)
+has the order of the steps and the checks.
 
 ## Security, Data, And Audit Posture
 
@@ -139,8 +112,7 @@ Use published images for self-hosted server deployments:
 
 Use mutable tags only for local experiments. Production env files should pin a
 specific version tag or digest so upgrade and rollback steps are auditable.
-Native releases are major version 3; the rolling `3` and `latest` tags move to
-each new native release, and `2` stays on the last PHP 2.x release.
+The rolling `3` and `latest` tags move to each new release.
 
 ## Local development and internal non-production
 
@@ -198,16 +170,14 @@ DB_PASSWORD=replace-with-random-password
 DB_ROOT_PASSWORD=replace-with-random-root-password
 
 DW_AUTH_DRIVER=token
-# Required. Native accepts the shared token for every role; keep it secret.
+# Required. The shared token has admin rights. Keep it secret.
 DW_AUTH_TOKEN=replace-with-random-shared-token
 DW_WORKER_TOKEN=replace-with-worker-token
 DW_OPERATOR_TOKEN=replace-with-operator-token
 DW_ADMIN_TOKEN=replace-with-admin-token
 ```
 
-The native Server requires `DW_AUTH_TOKEN` and refuses to start with
-`DW_AUTH_BACKWARD_COMPATIBLE=false`, so the shared token cannot be disabled.
-Treat it like the admin token, and give workers and applications the narrower
+The Server requires `DW_AUTH_TOKEN`. Treat it like the admin token, and give workers and applications the narrower
 role-scoped tokens.
 
 Start with that env file:
@@ -621,22 +591,20 @@ A healthy worker poll can be silent until its server wait ends. Budget for that 
 | Intermediary idle / upstream read / request timeout | Every active-request limit on every hop must permit a legitimate quiet poll and its response. An idle connection keepalive setting between requests is a different limit. |
 | Shutdown / caller deadline | The worker's shutdown budget and any original caller or query authority remain hard bounds. Cancel or drain within those bounds; do not extend a query deadline to accommodate a proxy or a retry. |
 
-Check the installed SDK's arithmetic rather than copying a timeout from another engine. In the verified Python SDK baseline below, a positive poll requests at most 60 seconds on the Server and gets at least five additional seconds of HTTP phase timeout. Its default Worker poll is 35 seconds, which normally selects 40 seconds for those HTTP phases. A 30-second intermediary read limit can therefore interrupt a legitimate default poll. PHP and Rust have their own defaults and retry policies; neither Python's margin nor a gRPC keepalive setting is a portable rule for all SDKs. See the [PHP](https://php.durable-workflow.com/), [Python](https://python.durable-workflow.com/) and [Rust](https://rust.durable-workflow.com/) SDK guides and [task matching reference](./polyglot/task-matching-dispatch.md).
+Check the installed SDK's arithmetic rather than copying a timeout from another engine. In the Python SDK, a positive poll requests at most 60 seconds on the Server and gets at least five additional seconds of HTTP phase timeout. Its default Worker poll is 35 seconds, which normally selects 40 seconds for those HTTP phases. A 30-second intermediary read limit can therefore interrupt a legitimate default poll. PHP and Rust have their own defaults and retry policies; neither Python's margin nor a gRPC keepalive setting is a portable rule for all SDKs. See the [PHP](https://php.durable-workflow.com/), [Python](https://python.durable-workflow.com/) and [Rust](https://rust.durable-workflow.com/) SDK guides and [task matching reference](./polyglot/task-matching-dispatch.md).
 
 PHP SDK **3.2.0** ordinary control-plane `Client` calls do not supply a default total HTTP deadline; see the [verified timeout gap in PHP #203](https://github.com/durable-workflow/sdk-php/issues/203). Configure a bounded HTTP client for those calls and preserve the original caller deadline. A Worker poll timeout is not a general bound on every SDK request.
 
 PHP SDK **3.4.0 or newer** adds a **60-second default total deadline** for SDK-owned ordinary control HTTP requests; configure a finite `requestTimeoutSeconds` value of at least `0.001` seconds. These SDK-owned timeouts carry `reason=request_timeout` and `status=0`. The SDK makes one attempt: a timed-out mutation may already have been accepted, so inspect its original identity/outcome before resubmitting. Injected clients/transports keep their own timeout policy and cannot be combined with this option. This per-request bound does not replace worker long-poll, payload-transfer or workflow/caller deadlines. Check `composer.lock`; this feature minimum does not update the selected installation tuple. See [HTTP client setup](https://php.durable-workflow.com/getting-started/client-setup/) and the [normal installed 3.4.0 receipt](https://github.com/durable-workflow/sdk-php/issues/203#issuecomment-6363909756).
 
-### Verified short-poll example {#verified-poll-timeout-example}
+### Short-poll example {#verified-poll-timeout-example}
 
-An isolated test used published Python SDK **2.9.0**, PHP Server **2.11.0** and Nginx **1.30.5**, with an empty task queue. Both cells kept the SDK poll duration at **3 seconds**, HTTPX connect/read/write/pool timeouts at **8 seconds**, and an outer caller bound of **10 seconds**. Only Nginx's upstream read timeout changed:
+In this example a Python worker polls an empty task queue through Nginx. The SDK poll lasts **3 seconds**, the HTTPX connect/read/write/pool timeouts are **8 seconds**, and the caller stops after **10 seconds**. Only Nginx's upstream read timeout differs:
 
-| Intermediary setting | Observed response |
+| Intermediary setting | Response |
 | --- | --- |
-| `proxy_read_timeout 1s` | Nginx returned HTTP **504** after about one second while waiting for the upstream response header. The SDK surfaced `ServerError`. |
-| `proxy_read_timeout 8s` | The same legitimate quiet poll completed after about three seconds with HTTP **200**, `task: null` and `poll_status: empty`. |
-
-The Server fallback was deliberately one second in both cells; the request's explicit three-second wait still applied. HTTP retries were limited to one attempt to expose the first failure. This is a functional timeout example, not a capacity or production sizing result. The [qualification in #267](https://github.com/durable-workflow/durable-workflow.github.io/issues/267) records the exact images, requests and proxy logs.
+| `proxy_read_timeout 1s` | Nginx returns HTTP **504** after about one second while waiting for the upstream response header. The SDK raises `ServerError`. |
+| `proxy_read_timeout 8s` | The same quiet poll completes after about three seconds with HTTP **200**, `task: null` and `poll_status: empty`. |
 
 For Nginx deployments, apply an appropriate upstream read budget to the existing worker-poll location. The eight-second value below belongs to this three-second example:
 
@@ -649,7 +617,7 @@ proxy_read_timeout 8s;
 
 ### Diagnose the response before restarting workers {#diagnose-poll-disconnects}
 
-- **Normal empty poll:** the runtime returns a successful response with no task. In the verified baseline, the raw response is `poll_status: empty`. Poll again normally.
+- **Normal empty poll:** the runtime returns a successful response with no task. The raw response is `poll_status: empty`. Poll again normally.
 - **Intermediary disconnect:** a transport exception, connection reset, or proxy-generated 502/504 may occur before the legitimate server wait finishes. Correlate the SDK error and elapsed time with proxy/upstream logs. A healthy readiness check and later successful polling can coexist with a misconfigured intermediary.
 - **Runtime unavailable:** inspect the runtime's structured reason and readiness checks for database, cache or admission failures. A gateway's HTML error page is not the runtime's typed refusal.
 - **Namespace or poll admission refusal:** inspect the structured reason, namespace/queue and any retry delay, including HTTP 429. Raising an idle timeout does not grant admission capacity or fix authorization.
@@ -665,8 +633,8 @@ write/commit latency, HTTP request capacity and retained storage growth.
 
 ### Count every SQL-owning process {#count-every-sql-owning-process}
 
-A native 3.x Server process opens at most four database connections, and a
-`schema-bootstrap`, `schema-upgrade` or takeover command opens one more while it
+A Server process opens at most four database connections, and a
+`schema-bootstrap` or `schema-upgrade` command opens one more while it
 runs. Budget four sessions per native Server replica at the highest replica
 count, including any replica a rollout adds before it removes an old one, plus
 these clients:
@@ -674,7 +642,7 @@ these clients:
 | Role | What to count |
 | --- | --- |
 | Server replicas | Four sessions per running replica, old and new, during the largest planned overlap. |
-| Schema and operational tools | `schema-bootstrap`, `schema-upgrade`, takeover, backups, monitoring and interactive SQL clients that can overlap the deployment. Count any deliberately concurrent commands separately. |
+| Schema and operational tools | `schema-bootstrap`, `schema-upgrade`, backups, monitoring and interactive SQL clients that can overlap the deployment. Count any deliberately concurrent commands separately. |
 | SDK clients and workers | Normally zero direct Server-database sessions because the Go, PHP, Python, Rust and TypeScript service-mode SDKs use HTTP. Add connections only if your activity code or other application code actually connects to that database. |
 
 ### A conservative rolling-upgrade example {#a-conservative-rolling-upgrade-example}
@@ -726,7 +694,7 @@ Its fixed pool of four connections per process bounds its SQL sessions; size
 SDK worker slots and worker counts for task concurrency, and keep capacity for
 completions, heartbeats, operator requests and health checks.
 
-Use a direct writable database endpoint as the baseline. A connection proxy must be qualified with the exact Server release, pool mode and settings for prepared statements, transaction boundaries, session state and locking. The published PgBouncer acceptance covers PHP Server 2.9.8 only; qualify your native release, PgBouncer version and pool mode before relying on a proxy. Before admitting traffic, let the native Server check its schema at startup through the selected endpoint.
+Use a direct writable database endpoint as the baseline. A connection proxy must be qualified with the exact Server release, pool mode and settings for prepared statements, transaction boundaries, session state and locking. Test your Server release, PgBouncer version and pool mode together before you rely on a proxy. Before admitting traffic, let the native Server check its schema at startup through the selected endpoint.
 
 `GET /api/ready` exercises a parameter-bound database read (`bound_read_query`) and configured readiness checks; it explicitly leaves write capacity unverified. A successful TCP connection, migration or readiness response does not prove every workflow SQL operation or commit capacity. Read replicas must not replace the authoritative writer used for claims and durable transitions.
 
@@ -754,17 +722,6 @@ one replica by default; more than one replica, or autoscaling, requires
 `native.storage.existingClaim` to name a ReadWriteMany volume for external
 payload objects. The chart does not create persistence or provider-managed
 infrastructure. Pin the Server image by digest for a reproducible deployment.
-
-Chart 6.0.0 removed the PHP 2.x runtime. `runtime: php` and 2.x image tags
-refuse to render, and an upgrade with an empty `runtime` refuses a release that
-still runs PHP. A release that already runs native upgrades to 6.0.0 with
-`runtime` removed from its values or set to `native`. A release that still runs
-PHP stays on chart 5.x (5.12.0 is the last chart with `runtime: php`) until it
-has moved to native: follow the
-[PHP-to-native migration guide](./polyglot/server.md) and the
-[native takeover runbook](%%artifact.serverTakeoverRunbookUrl%%), set
-`runtime: native`, then upgrade to chart 6.0.0. See the chart's
-[Chart 6.0.0 notes](%%artifact.helmChartUpgradeUrl%%#chart-600--server-3530-native).
 
 Chart 1.1.0 changes the default image from Server 3.0.5 to 3.3.2, which needs
 the [native schema upgrade](#native-schema-upgrade-3-0-to-3-3) from 8 to 11.
@@ -820,8 +777,6 @@ One chart release records the Server image it was tested against in `Chart.yaml`
 For another Server version, inspect the candidate published chart's `Chart.yaml` (the [selected chart source](%%artifact.helmChartSourceUrl%%) is an example) and select an exact chart version whose `appVersion` matches your intended Server. Read the selected release's [UPGRADING notes](%%artifact.helmChartUpgradeUrl%%), including every chart version crossed. Do not infer a chart version from the Server version or select an unpublished chart from current source.
 
 Overriding `image.tag` changes the image without changing the chart's recorded `appVersion`. That produces a custom chart/image tuple until it receives its own rendered-manifest, bootstrap, rollout and runtime qualification. Keep ordinary database backups and rollback boundaries in the upgrade plan; a successful render alone does not prove the deployment works.
-
-The published history includes an exception: chart 0.2.2 crossed a Server minor under a chart patch number. The later [published correction](https://github.com/durable-workflow/server/blob/2.11.0/k8s/helm/durable-workflow/docs/UPGRADING.md#chart-022--server-210) acknowledges that exception and resumes the stated minor-version policy. Historical versions stay unchanged; this note does not select the later Server/chart tuple.
 
 ## Running SDK workers on Kubernetes {#sdk-workers-on-kubernetes}
 
@@ -1050,8 +1005,8 @@ scripts/conformance/single-region-failover-published-artifacts.sh \
 The runner requires a concrete public server tag or digest, verifies the
 image's signed provenance against the release tag, pulls every supporting
 image, resolves all runtime images to repository digests, and rejects Compose
-build sections, product-source bind mounts, local or rolling server
-references, and PHP Server 2.x images.
+build sections, product-source bind mounts, and local or rolling server
+references.
 
 The resulting `single-region-failover-result.json` uses schema
 `durable-workflow.v2.single-region-failover.result`. It records exact artifact
@@ -1072,8 +1027,7 @@ result before claiming managed-service HA.
 ### Recovery packet additions
 
 A small-cluster or Helm deployment that claims this contract MUST
-extend its recovery packet (per the
-[Operator Operating Envelope](/docs/operator-operating-envelope)) with
+extend its recovery packet with
 rehearsal evidence for each event class:
 
 - a managed-database failover that completes without acknowledged-write
@@ -1194,8 +1148,7 @@ Consistency and latency tradeoffs in steady state:
   the engine does not provide cross-region read-your-writes or RPO=0.
 
 The disaster-recovery boundary is explicit: this candidate design is not a
-substitute for backups or evidence. The recovery packet documented in
-[Operator Operating Envelope](/docs/operator-operating-envelope)
+substitute for backups or evidence. The recovery packet
 remains required, with replication-lag SLO, promotion-runbook latency,
 last successful failover rehearsal date, and the fencing procedure for
 the recovered primary added on top.

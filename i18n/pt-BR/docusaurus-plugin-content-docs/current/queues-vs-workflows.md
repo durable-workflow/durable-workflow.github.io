@@ -155,7 +155,7 @@ primeira vez, então `orders.reserve` falha uma vez. Em um único job de fila, a
 tentativa cobraria o cliente outra vez. Aqui, só a reserva é repetida.
 
 Inicie o Server local e instale um SDK como mostra o guia
-[Primeiros passos](./quickstart.md#2-start-the-local-server) e depois rode um destes
+[Primeiros passos](./quickstart.md#start-the-local-server) e depois rode um destes
 programas. Cada exemplo reúne o workflow, suas atividades, um worker e um
 cliente em um só programa, ou em dois no caso do PHP.
 

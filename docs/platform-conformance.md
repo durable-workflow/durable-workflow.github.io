@@ -31,12 +31,6 @@ for implementations that claim Durable Workflow v2 compatibility.
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-PHP Server 2.x also advertised the same manifest in
-`GET /api/cluster/info` under `platform_conformance_suite`. The native
-Server doesn't, and since catalog version 19 the
-[Platform Protocol Specs](/docs/platform-protocol-specs)
-`cluster_info_envelope` spec no longer names it as an object family.
-
 The suite is downstream of the
 [Version Compatibility](/docs/compatibility) authority. Where the suite
 enumerates a surface family or stability rule, it must match the
@@ -318,11 +312,11 @@ defines the stable `typescript_sdk_runtime_contract` scenarios for the
 `@durable-workflow/sdk` package installed from npm. They cover binary payloads
 in every direction with the Go, PHP, Python, and Rust SDKs, pairwise failure
 envelopes, payload decode recovery, the worker lifecycle, and cross-release
-replay against the previous release. TypeScript 0.4.2 passed every scenario.
-On Native Server 3.73.0, all 12 binary payload directions passed. On Native
+replay against the previous release. TypeScript 0.5.1 passed every scenario.
+On Native Server 3.74.0, all 12 binary payload directions passed. On Native
 Server 3.69.0, all 20 directions of the five-SDK pairwise failure matrix
 passed. On Native Server 3.68.0, all 7 worker lifecycle cells and payload
-decode recovery passed, and the release comparison with 0.4.1 passed offline
+decode recovery passed, and the release comparison with 0.5.0 passed offline
 and live in both directions. Each scenario links its runner and the recorded evidence, and
 names the cases TypeScript does not support.
 

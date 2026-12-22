@@ -34,6 +34,12 @@ Decorators.
 - [API-Referenz](https://typescript.durable-workflow.com/), für jeden
   Einstiegspunkt generiert
 
+Neu bei Durable Workflow? Beginnen Sie mit dem
+[Schnellstart](/docs/quickstart/#choose-one-language). Er startet einen Server
+und führt in wenigen Minuten ein vollständiges TypeScript-Programm aus. Danach
+ergänzt [Ihr zweiter Workflow](/docs/second-workflow/) Wiederholungen, ein
+Signal, einen Worker-Neustart und eine Codeänderung.
+
 ## Die Sample App ausprobieren {#try-the-sample-app}
 
 Die Anwendung [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) der Sample App ist eine
@@ -54,6 +60,14 @@ Bestellfreigabe-Szenario gegen sie aus.
 
 ## Installation {#install}
 
+Legen Sie in einem leeren Verzeichnis zuerst ein Projekt an. Mit `type=module`
+liest Node.js Ihre Dateien als ES-Module:
+
+```bash
+npm init -y
+npm pkg set type=module
+```
+
 Installieren Sie das stabile Release:
 
 ```bash
@@ -72,6 +86,32 @@ Crypto) und läuft deshalb in mehreren Laufzeitumgebungen:
 TypeScript-Projekte brauchen `moduleResolution` mit dem Wert `nodenext`,
 `node16` oder `bundler`, damit die `exports`-Zuordnung des Pakets gelesen wird.
 CommonJS-Code kann das Paket mit `require()` laden.
+
+Node.js führt TypeScript-Dateien ohne `tsconfig.json` aus. Für Ihren Editor und
+für Typprüfungen mit `npx tsc` installieren Sie zwei Pakete und speichern diese
+Datei:
+
+```bash
+npm install --save-dev typescript @types/node
+```
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "target": "es2023",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  }
+}
+```
+
+Hat Ihr Projekt einen Build, der JavaScript schreibt, ersetzen Sie `noEmit`
+durch `outDir` und `allowImportingTsExtensions` durch
+`"rewriteRelativeImportExtensions": true`.
 
 Jeder Teil des SDK hat einen eigenen Einstiegspunkt:
 
@@ -116,7 +156,7 @@ export const charge = defineActivity<[orderId: string, amount: number], string>(
 
 export const fulfil = defineWorkflow('orders.fulfil', async (ctx, orderId: string, amount: number) => {
   const receipt = await ctx.activity(charge, orderId, amount);
-  await ctx.sleep(60); // a durable timer, in whole seconds
+  await ctx.sleep(5); // a durable timer, in whole seconds
   return { orderId, receipt };
 });
 ```
@@ -167,6 +207,7 @@ const worker = new Worker({
 });
 
 const shutdown = new AbortController();
+process.once('SIGINT', () => shutdown.abort()); // Ctrl+C
 process.once('SIGTERM', () => shutdown.abort());
 await worker.run({ signal: shutdown.signal });
 ```
@@ -176,8 +217,11 @@ await worker.run({ signal: shutdown.signal });
 sowie den Signalen, Abfragen und Updates, die jeder Workflow deklariert.
 Danach fragt er ab, bis das Signal abbricht. Beim Herunterfahren lässt er
 laufende Arbeit auslaufen und meldet sich ab. Ein Worker, dem der Server mit
-`401`, `403` oder `unsupported_protocol_version` antwortet, stoppt, weil ein
-erneuter Versuch daran nichts ändert.
+`unsupported_protocol_version` antwortet, stoppt, weil ein erneuter Versuch daran
+nichts ändert. Er stoppt auch, wenn sein Token beim Start mit `401` oder `403`
+abgelehnt wird. Geschieht das später, protokolliert er einen Fehler und versucht
+es weiter. Er stoppt, wenn eine Art von Anfrage `refusedTokenTimeout` Sekunden
+lang abgelehnt wurde.
 
 Zu den Worker-Optionen gehören:
 
@@ -193,7 +237,17 @@ Zu den Worker-Optionen gehören:
 | `longs` | `'number'` | `'bigint'` dekodiert jeden Avro-Long als `bigint`. |
 | `externalPayloads` | aus | Lagert große Payloads aus; siehe [Payloads](#payloads). |
 | `unhandledRejections` | `'task'` | Was geschieht, wenn Workflow- oder Aktivitätscode ein abgelehntes Promise zurücklässt. Siehe [Unbehandelte Ablehnungen](#unhandled-rejections). |
-| `logger` | | Empfängt die Ereignisse `debug`, `info`, `warn` und `error` des Workers sowie die `ctx.logger`-Einträge des Workflow-Codes. |
+| `activityShutdownGraceMs` | `25000` | Wie viele Millisekunden laufende Aktivitäten noch haben, um fertig zu werden, wenn der Worker gestoppt wird. Siehe den Absatz unter der Tabelle. |
+| `refusedTokenTimeout` | `300` | Wie viele Sekunden ein laufender Worker es weiter versucht, wenn der Server sein Token ablehnt. `0` stoppt bei der ersten Ablehnung. |
+| `logger` | | Empfängt die Ereignisse `debug`, `info`, `warn` und `error` des Workers sowie die `ctx.logger`-Einträge des Workflow-Codes. Standardmäßig geht alles außer `debug` an die Standardfehlerausgabe. `{}` gibt nichts aus. |
+
+Wenn der Worker gestoppt wird, haben laufende Aktivitäten 25 Sekunden Zeit, um
+fertig zu werden. Danach wird ihr `ctx.signal` abgebrochen. Eine Aktivität, die
+deshalb aufhört, schlägt fehl, und ihre Wiederholungsrichtlinie entscheidet, ob
+sie noch einmal läuft. Wenn nicht, sieht der Workflow den Fehler, und eine Saga
+kompensiert. Ändern Sie die Zeit mit `activityShutdownGraceMs`, und halten Sie sie
+ein paar Sekunden unter der Zeit, nach der Ihre Plattform den Prozess beendet. In
+Kubernetes ist das `terminationGracePeriodSeconds`, standardmäßig 30 Sekunden.
 
 Der Worker hält warme Runs in einem begrenzten prozesslokalen Cache. Übernimmt
 er den nächsten Task eines Runs, sendet der Server nur die seitdem
@@ -384,26 +438,42 @@ import { Client } from '@durable-workflow/sdk/client';
 import { fulfil } from './workflows.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const orderId = `order-${crypto.randomUUID().slice(0, 8)}`;
 
 const handle = await client.start(fulfil, {
-  workflowId: 'order-42',
-  taskQueue: 'orders',
-  args: ['order-42', 1999],
+  workflowId: orderId, // each workflow ID can be used once
+  taskQueue: 'orders', // the worker's task queue
+  args: [orderId, 1999],
   executionTimeoutSeconds: 86_400,
 });
 const { receipt } = await handle.result();
-console.log(receipt); // 'receipt-order-42-1999'
+console.log(receipt); // receipt-order-…-1999
 
 const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
+Um beide Dateien mit dem lokalen Server aus dem [Schnellstart](/docs/quickstart/)
+auszuführen, starten Sie den Worker in einem Terminal. Strg+C stoppt ihn:
+
+```bash
+DW_WORKER_TOKEN=dev-token node worker.ts
+```
+
+Starten Sie den Client in einem anderen. Er gibt den Beleg nach etwa fünf
+Sekunden aus:
+
+```bash
+DW_OPERATOR_TOKEN=dev-token node client.ts
+```
+
 `client.start()` akzeptiert außerdem `runTimeoutSeconds`,
 `timeoutCleanupSeconds` (siehe [Timeout-Cleanup](#timeout-cleanup)),
 `duplicatePolicy`, `businessKey`, `memo` und `searchAttributes`. Mit `duplicatePolicy: 'fail'`,
-dem Standard, wird ein zweiter Start einer offenen Workflow-ID mit einem
-`ServerError` abgelehnt, dessen `reason` `instance_already_started` ist;
-`'use-existing'` gibt stattdessen den offenen Run zurück. `handle.result()` fragt den Run alle 250 ms ab, folgt Continue-as-new bis zum
+dem Standard, wird ein zweiter Start mit derselben Workflow-ID mit einem
+`ServerError` abgelehnt, dessen `reason` `instance_already_started` ist, auch wenn
+der Run schon geschlossen ist. `'use-existing'` gibt den Run zurück, wenn er noch
+offen ist. `handle.result()` fragt den Run alle 250 ms ab, folgt Continue-as-new bis zum
 aktuellen Run und wirft `WorkflowFailedError` oder `WorkflowClosedError`, wenn
 der Run nicht abgeschlossen wurde. `client.handle(workflowId, runId?)` gibt ein
 Handle für einen Run zurück, den ein anderer Prozess gestartet hat.
@@ -492,7 +562,6 @@ die Kompensationen seiner [Saga](#sagas) ausführen, und der Run wird danach
 mit Timeout geschlossen.
 
 ```ts title="timeout-cleanup.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const releaseHold = defineActivity<[orderId: string], void>('orders.release-hold');
@@ -508,6 +577,13 @@ export const awaitPayment = defineWorkflow('orders.await-payment', async (ctx, o
     throw error;
   }
 });
+```
+
+Der Client setzt Timeout und Budget, wenn er den Run startet:
+
+```ts title="start-with-timeout.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { awaitPayment } from './timeout-cleanup.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 await client.start(awaitPayment, {
@@ -537,7 +613,6 @@ gescheiterten Run, und der Run muss von einem Workflow gestartet worden sein,
 der mit einer `revision` definiert ist:
 
 ```ts title="redrive.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const charge = defineActivity<[orderId: string], string>('orders.charge');
@@ -547,6 +622,12 @@ export const checkout = defineWorkflow(
   async (ctx, orderId: string) => ctx.activity(charge, orderId),
   { revision: 'v2' },
 );
+```
+
+Ein eigenes Programm setzt einen Run per Redrive fort oder repariert ihn:
+
+```ts title="redrive-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 
@@ -588,7 +669,6 @@ dann mit `ctx.waitForSignal()` auf eines oder behandelt jedes mit
 deklariert hat.
 
 ```ts title="signals.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const approve = defineSignal<[approver: string]>('orders.approve');
@@ -607,6 +687,13 @@ export const review = defineWorkflow(
   },
   { signals: [approve, addNote] },
 );
+```
+
+Registrieren Sie `review` im Worker. Ein Client ist ein eigenes Programm:
+
+```ts title="send-signals.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addNote, approve, review } from './signals.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(review, { workflowId: 'review-42', taskQueue: 'orders', args: ['order-42'] });
@@ -686,7 +773,6 @@ Workflows. Ein Produzent hängt Nachrichten mit
 sie mit `ctx.messageStream(stream).receive(maxItems)` oder `.receiveOne()`.
 
 ```ts title="message-streams.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const assistant = defineWorkflow('support.assistant', async (ctx, ticketId: string) => {
@@ -700,6 +786,12 @@ export const assistant = defineWorkflow('support.assistant', async (ctx, ticketI
   }
   return { ticketId, transcript };
 });
+```
+
+Der Client hängt Nachrichten aus seinem eigenen Programm an:
+
+```ts title="append-message.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const receipt = await client.handle('ticket-9').appendMessage('chat-turns', 'turn-1', { text: 'Where is my order?' });
@@ -726,7 +818,6 @@ wieder und ruft den Handler auf, daher darf ein Handler den Zustand nicht
 ändern.
 
 ```ts title="queries.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineQuery, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineSignal<[sku: string]>('cart.add-item');
@@ -746,6 +837,13 @@ export const cart = defineWorkflow(
   },
   { signals: [addItem, checkout], queries: [itemCount] },
 );
+```
+
+Der Client fragt aus seinem eigenen Programm ab:
+
+```ts title="query-cart.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { itemCount } from './queries.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = client.handle<string[]>('cart-7');
@@ -763,7 +861,6 @@ zurück. Deklarieren Sie es in `defineWorkflow`, setzen Sie einen Handler mit
 auf.
 
 ```ts title="updates.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineUpdate, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineUpdate<[sku: string, quantity: number], number>('orders.add-item');
@@ -795,6 +892,13 @@ export const order = defineWorkflow(
   },
   { updates: [addItem, close], updateValidators: [addItem] },
 );
+```
+
+Der Client sendet Updates aus seinem eigenen Programm:
+
+```ts title="update-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addItem, close, order } from './updates.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(order, { workflowId: 'order-44', taskQueue: 'orders', args: ['order-44'] });
@@ -1021,8 +1125,11 @@ und ein Child-Workflow innerhalb einer Gruppe kann nicht zu einem Scope gehören
 Siehe [Abbruch im Service-Modus](./cancellation.md).
 
 Wird der Run abgebrochen, während der Workflow in einem Abbruch-Scope wartet,
-startet ein einfacher Aufräumaufruf nach dem Scope nie. Siehe
-[Bereinigung rund um einen Bereich](./cancellation.md#cleanup-around-scope).
+startet ein einfacher Aufräumaufruf nach dem Scope nie.
+`ctx.cancellationShield(body)` hält den Abbruch des Runs zurück, während `body`
+läuft. Verwenden Sie es, um nach einem Scope aufzuräumen. Siehe
+[Bereinigung rund um einen Bereich](./cancellation.md#cleanup-around-scope). Seit dem
+TypeScript-SDK 0.5.1 schützt es auch einen Scope, den Sie darin öffnen.
 
 ## Sagas {#sagas}
 
@@ -1210,8 +1317,9 @@ Server es anbietet; siehe [Avro-JSON-Worker](./avro-json-workers.md).
 
 Ein Workflow, der wirft, lässt seinen Run scheitern. Eine Form, die das
 Protokoll nicht ausdrücken kann, etwa ein ungruppiertes nebenläufiges Warten,
-lässt stattdessen den Workflow-Task mit einer typisierten Ablehnung scheitern;
-der Run bleibt offen, und ein korrigiertes Deployment setzt ihn fort.
+lässt stattdessen den Workflow-Task mit einer typisierten Ablehnung scheitern.
+Der Run bleibt offen. Stellen Sie korrigierten Code bereit und
+[reparieren Sie dann den Run](../features/versioning.md#blocked-run).
 
 ## Replay-Tests {#replay}
 

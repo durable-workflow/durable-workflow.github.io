@@ -4,7 +4,7 @@ title: 可见性查询语言
 description: 按状态、时间、标识和带类型的搜索属性筛选 Server 工作流运行，包含 HTTP 示例和分页说明。
 ---
 
-# 可见性查询语言
+# 可见性查询语言 {#visibility-query-language}
 
 使用 `GET /api/workflows?query=...` 查找 Server 某个命名空间中的运行。本参考描述[兼容性清单](../compatibility.md#last-qualified-reproducible-tuple)选定的已发布原生 Server，当前为 `%%artifact.serverVersion%%`。列表读取已存储的可见性数据，不执行工作流的命名查询处理程序。
 

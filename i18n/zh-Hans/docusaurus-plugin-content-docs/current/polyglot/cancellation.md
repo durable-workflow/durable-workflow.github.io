@@ -8,7 +8,7 @@ import TabItem from '@theme/TabItem';
 
 # 协作式取消 {#cooperative-cancellation}
 
-Server 2.5.0 通过协议 1.20 增加了协作式取消。此功能要求 Worker 显式启用协作。在使用前，请检查运行时发现结果以及 SDK 的能力支持。
+协作式取消要求 Worker 显式启用协作。使用前，请检查运行时发现结果以及 SDK 的能力支持。
 
 ## 请求清理 {#request-cleanup}
 
@@ -42,7 +42,7 @@ Content-Type: application/json
 | TypeScript 0.4.5 至 0.4.7 | 清理可能丢失 | 清理可能推迟约 60 秒才开始 |
 | TypeScript 0.1.1、0.2.0 和 0.4.4 | 清理可能丢失 | 清理同样可能丢失 |
 
-以上结果均在 Server 3.74.0 上测得。PHP 3.64.0、Python 2.56.5、Rust 6.9.2 和 TypeScript 0.4.8 会在几秒内完成清理。其他版本未经测量。
+以上结果均在 Server 3.74.0 上测得。Go v1.21.3、PHP 3.64.0、Python 2.56.5、Rust 6.9.2 和 TypeScript 0.4.8 会在几秒内完成清理。其他版本未经测量。
 
 当请求在工作流任务运行期间到达，而该任务随后以等待信号、条件、子工作流、组或选择结束时，就会发生这种情况。以等待活动或定时器结束的任务不受影响。Server 会拒绝该任务，以便先交付取消。这些版本没有正确交还被拒绝的任务。在清理只是推迟开始的版本中，运行会在 60 秒后租约结束时得到下一个任务。在其他版本中，运行不会再得到任务，或者每个新任务都会再次失败。在 PHP 3.64.0、Python 2.56.5 和 Rust 6.9.2 中，如果被拒绝的任务以等待组或选择结束，清理会在第一个步骤之后停止。
 
@@ -157,6 +157,10 @@ final class ShipOrderWorkflow
 
 创建 Worker 时请设置 `enableCooperativeCancellation: true`，并至少运行两个 Worker 进程。一个 PHP Worker 进程一次只处理一个任务，因此只有一个进程时，在活动结束之前无法开始清理。
 
+worker 在被停止时（例如部署时），会先完成正在运行的活动。第二个信号会立即中断该活动，达到 `shutdownTimeoutSeconds` 上限时也是如此。该次尝试会计为失败，因此请为活动设置重试策略，并确保活动可以安全地重复执行。
+
+不要在同一个 PHP 工作流中同时使用本地活动和取消作用域。运行会卡住，本地活动还可能执行多次。请改用普通活动。
+
 </TabItem>
 <TabItem value="python" label="Python">
 
@@ -214,20 +218,24 @@ pub fn register(worker: &mut Worker) {
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-[Saga](../features/sagas.md) 会在补偿期间暂缓第二个取消。在自行编写的 `catch` 块中，如果第一个清理调用因 `scopeId` 为 `'root'` 的 `CancelledError` 而失败，请再次发起该调用。请使用 TypeScript 0.4.8 或更高版本：使用 0.4.5 至 0.4.7 时，在作用域中被取消的运行可能会卡住，直到其清理时间用完。
+`cancellationShield()` 需要 TypeScript 0.5.0 或更高版本。使用 0.4.8 或 0.4.9 时，请改用 [Saga](../features/sagas.md) 进行清理。使用 0.4.5 至 0.4.7 时，在作用域中被取消的运行可能会卡住，直到其清理时间用完。
 
 </TabItem>
 </Tabs>
@@ -258,6 +266,14 @@ PHP、Python、Rust 和 TypeScript SDK 中的 Saga 补偿会自动在取消屏�
 
 取消作用域将活动、定时器和子工作流归为一组，使工作流代码可以在运行继续的同时一并取消它们。作用域需要协作 Worker，以及通告 `server_capabilities.cancellation_scopes` 版本 1 的 Server，即 Native Server 3.58.0 及更高版本。SDK 在 Worker 注册时读取该能力。
 
+:::warning 请先配置好队列的所有 Worker
+
+在部署使用取消作用域的工作流之前，请为其任务队列上的所有 Worker 采用相同的设置，并启用协作取消。无法运行作用域的 Worker 会使打开作用域的任务失败，并在日志中记录原因。Server 会重试该任务，当能够运行作用域的 Worker 领取它时，运行会继续。
+
+这需要 Go v1.22.0、PHP 3.65.2、Python 2.57.0、Rust 6.10.0 或 TypeScript 0.5.2，或更高版本。在 Go、PHP、Python 和 Rust 的更早版本中，即使没有任何失败，工作流也会在那里收到错误。随后，Saga 会执行补偿，错误处理程序会走错误路径。
+
+:::
+
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
 | 打开作用域 | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` 或 `ctx.open_cancellation_scope(shield_parent)` |
@@ -269,12 +285,14 @@ PHP、Python、Rust 和 TypeScript SDK 中的 Saga 补偿会自动在取消屏�
 - 在之后的工作流任务中，工作流正在等待的作用域调用会收到取消。Server 隔离该作用域的活动和定时器，并按各子工作流的取消策略请求其取消。使用 `WaitCancellationCompleted` 的子工作流会推迟交付，直到其关闭。捕获作用域取消即可在作用域之后继续执行。
 - 历史记录请求及其交付，因此重放会在同一调用处抛出取消。
 - 作用域可以嵌套。取消一个作用域会传递到其未屏蔽的内层作用域。被屏蔽的作用域既不受父作用域取消的影响，也不受运行取消的影响，因此其成员会运行至完成。
+- 作用域的取消交付之后，该作用域中不会再开始新的步骤。其中后续的每个步骤都会立即收到同一个取消。被屏蔽的步骤仍会运行：它属于最近的、未被取消的外层作用域，或属于该运行。因此，请在作用域之后或在屏蔽中执行清理。这需要 Go v1.22.0、PHP 3.65.2、Python 2.57.0、Rust 6.10.0 或 TypeScript 0.5.3，或更高版本。在 Go、PHP、Python 和 Rust 的更早版本中，这样的步骤可能使运行卡住。
+- 如果循环忽略取消并继续在作用域中开始步骤，其工作流任务会在 1,000 个这样的步骤之后失败。错误会指明该作用域。
 - 运行取消仍会传递到每个未屏蔽的作用域。运行的取消一经请求，就不会再打开新的作用域。作用域属于单次运行：通过 continue-as-new 继续的运行开始时没有任何作用域。
 - 在 Native 3.67.0 及更高版本上，当 Server 在 `cancellation_scopes.activity_cancellation_policies` 中列出 `abandon` 时，Go 1.17.0、PHP 3.62.0、Python 2.54.0 和 Rust 6.6.0 中作用域内的活动可以使用 `Abandon`。作用域的取消会让该活动继续运行，直到其完成或超过其 schedule-to-close 超时，其结果照常记录。之后对它的等待，只有在历史于作用域的取消交付之前已记录该结果时，才会返回该结果。
 - 在 Native 3.63.0 及更高版本上，Go 1.14.0、PHP 3.60.0、Python 2.51.0 和 Rust 6.4.0 中的信号等待和条件等待可以加入作用域。PHP 和 Python 没有单独的信号等待，因此只有其条件等待会加入。PHP 工作流通过基于 `signals()` 的条件等待信号。Go 1.13.0 还会通过 Native 的预备路径在作用域中运行本地活动。各 SDK 会记录各自的支持情况。
 - 更新处理器可以取消工作流正在其中等待的作用域：在 Go 中通过 `workflow.CurrentCancellationScope(ctx).Cancel`，在 PHP 3.59.0 及更高版本中通过 `QueryContext::requestScopeCancellation()`，在 Python 2.53.0 及更高版本中通过 `ctx.request_scope_cancellation()`，在 Rust 6.3.0 及更高版本中通过 `QueryContext::request_scope_cancellation`。
 
-如果 Server 不具备该能力，打开作用域会以 `cancellation_scope_execution_not_supported` 失败，且不会记录任何内容。Go、Python 和 Rust 会将该错误返回给工作流代码。PHP 则使工作流任务失败，因此 Server 升级后运行会继续。
+如果 Server 不具备该能力，打开作用域会以 `cancellation_scope_execution_not_supported` 失败，且不会记录任何内容。工作流任务会因该错误而失败，工作流代码不会收到它。在 Go v1.22.0、PHP 3.65.2、Python 2.57.0 和 Rust 6.10.0 之前的版本中，工作流代码会收到该错误。
 
 每个 SDK 各自说明其限制。在 Go 中，作用域的成员一次运行一个，作用域内会拒绝 `Parallel`、`All` 和 `Select`。在 PHP 中，由 Server 决定选择可以配对哪些成员，并在 `selection_member_pairs` 中列出。在 Native 3.67.0 及更高版本上，PHP 3.62.0 还会将一个定时器与一个子工作流、一组子工作流或一个条件等待配对。在 Python 中，作用域内的选择将一个活动与一个定时器配对，或将一个子工作流与一个条件等待配对。在 Native 3.67.0 及更高版本上，Python 2.54.0 还会将一个定时器与一个子工作流、一组子工作流或一个条件等待配对。在 Native 3.63.0 之前，条件等待必须在作用域打开之前发起，且选择成员的句柄不会收到取消。在 Rust 中，与 PHP 一样，由 Server 决定选择可以配对哪些成员。在 Native 3.67.0 及更高版本上，Rust 6.6.0 还会将一个定时器与一个子工作流、一组子工作流或一个条件等待配对。参见 [Go 指南](/docs/polyglot/go#cancellation-scopes)、[PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/) 和 [Rust](https://rust.durable-workflow.com/) SDK 站点，以及各 SDK 的 README。
 

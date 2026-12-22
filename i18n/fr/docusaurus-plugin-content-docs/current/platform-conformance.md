@@ -32,12 +32,6 @@ implémentations revendiquant une compatibilité Durable Workflow v2.
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-PHP Server 2.x annonçait aussi le même manifeste dans `GET /api/cluster/info`
-sous `platform_conformance_suite`. Le Server natif ne le fait pas et, depuis la
-version 19 du catalogue, la spécification `cluster_info_envelope` du catalogue des
-[spécifications des protocoles de la plateforme](/docs/platform-protocol-specs)
-ne le nomme plus comme famille d'objets.
-
 La suite dépend de l'autorité de [compatibilité des versions](/docs/compatibility).
 Les familles d'interfaces et règles de stabilité énumérées doivent concorder
 avec le contrat de stabilité des interfaces. L'autorité de compatibilité
@@ -306,7 +300,7 @@ Ces identifiants de scénarios de relecture et leurs critères sont publiés à
 
 Le [catalogue du SDK Go](pathname:///platform-conformance/go-sdk-runtime-scenarios.json) définit les scénarios stables `go_sdk_runtime_contract` pour le SDK Go installé. Ils couvrent les workflows enfants, les temporisateurs, les mises à jour, les sagas et la reprise des activités avec les SDK PHP, Python et Rust, les enveloppes d'échec entre chaque paire de SDK, les chaînes de causes d'échec, la reprise après un échec de décodage des données, le cycle de vie du worker et la relecture entre versions, y compris les marqueurs de version après la fin d'un workflow et après un redémarrage à froid du worker. Go v1.0.0 a réussi tous les scénarios. Chaque scénario renvoie à son exécuteur et aux preuves enregistrées. Les relecteurs inter-environnements sont suivis dans [Server #1476](https://github.com/durable-workflow/server/issues/1476).
 
-Le [catalogue du SDK TypeScript](pathname:///platform-conformance/typescript-sdk-runtime-scenarios.json) définit les scénarios stables `typescript_sdk_runtime_contract` pour le paquet `@durable-workflow/sdk` installé depuis npm. Ils couvrent les données binaires dans chaque direction avec les SDK Go, PHP, Python et Rust, les enveloppes d'échec entre chaque paire de SDK, la reprise après un échec de décodage des données, le cycle de vie du worker et la relecture entre versions face à la version précédente. TypeScript 0.4.2 a réussi tous les scénarios. Sur Native Server 3.73.0, les 12 directions de données binaires ont réussi. Sur Native Server 3.69.0, les 20 directions de la matrice d'échecs par paires des cinq SDK ont réussi. Sur Native Server 3.68.0, les 7 cellules du cycle de vie du worker et la reprise après un échec de décodage des données ont réussi, et la comparaison de versions avec 0.4.1 a réussi hors ligne et en direct dans les deux sens. Chaque scénario renvoie à son exécuteur et aux preuves enregistrées, et nomme les cas que TypeScript ne prend pas en charge.
+Le [catalogue du SDK TypeScript](pathname:///platform-conformance/typescript-sdk-runtime-scenarios.json) définit les scénarios stables `typescript_sdk_runtime_contract` pour le paquet `@durable-workflow/sdk` installé depuis npm. Ils couvrent les données binaires dans chaque direction avec les SDK Go, PHP, Python et Rust, les enveloppes d'échec entre chaque paire de SDK, la reprise après un échec de décodage des données, le cycle de vie du worker et la relecture entre versions face à la version précédente. TypeScript 0.5.1 a réussi tous les scénarios. Sur Native Server 3.74.0, les 12 directions de données binaires ont réussi. Sur Native Server 3.69.0, les 20 directions de la matrice d'échecs par paires des cinq SDK ont réussi. Sur Native Server 3.68.0, les 7 cellules du cycle de vie du worker et la reprise après un échec de décodage des données ont réussi, et la comparaison de versions avec 0.5.0 a réussi hors ligne et en direct dans les deux sens. Chaque scénario renvoie à son exécuteur et aux preuves enregistrées, et nomme les cas que TypeScript ne prend pas en charge.
 
 La catégorie `namespace_runtime_contract` est stable. Son résultat doit
 utiliser des artefacts publiés et couvrir création/mise à jour/description/

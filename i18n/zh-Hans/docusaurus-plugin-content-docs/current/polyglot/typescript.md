@@ -29,6 +29,8 @@ TypeScript Worker 可以与 Go、PHP、Python 和 Rust Worker 交换输入和结
 - [源码仓库](https://github.com/durable-workflow/sdk-typescript)
 - [API 参考](https://typescript.durable-workflow.com/)，按入口点生成
 
+刚接触 Durable Workflow？请先完成[快速入门](/docs/quickstart/#choose-one-language)。它会启动一个 Server，几分钟内就能运行一个完整的 TypeScript 程序。随后，[你的第二个工作流](/docs/second-workflow/)会加入重试、信号、Worker 重启和代码更改。
+
 ## 试用 Sample App {#try-the-sample-app}
 
 Sample App 中的 [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) 应用是一个 [Fastify](https://fastify.dev) 应用，它通过 TypeScript SDK 运行工作流。克隆 Sample App，或[在 GitHub Codespaces 中打开它](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)，然后运行：
@@ -41,6 +43,13 @@ scripts/dev typescript-fastify
 该命令先启动本地 Server 和 Waterline，再启动应用及其 Worker。应用的 README 列出了应先阅读的文件，`scripts/dev test typescript-fastify` 会针对该应用运行共享的订单审批场景。
 
 ## 安装 {#install}
+
+在空目录中，请先创建项目。设置 `type=module` 后，Node.js 会将文件作为 ES 模块读取：
+
+```bash
+npm init -y
+npm pkg set type=module
+```
 
 安装稳定版本：
 
@@ -59,6 +68,29 @@ SDK 只使用 Web API（`fetch`、`AbortSignal`、`TextDecoder` 和 Web Crypto�
 
 TypeScript 项目需要将 `moduleResolution` 设置为 `nodenext`、`node16` 或
 `bundler`，它们会读取包的 `exports` 映射。CommonJS 代码可以 `require()` 该包。
+
+Node.js 运行 TypeScript 文件时不需要 `tsconfig.json`。为了便于在编辑器中使用，以及通过
+`npx tsc` 检查类型，请安装两个包并保存以下文件：
+
+```bash
+npm install --save-dev typescript @types/node
+```
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "target": "es2023",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  }
+}
+```
+
+如果你的项目在构建时会输出 JavaScript，请把 `noEmit` 换成 `outDir`，把 `allowImportingTsExtensions` 换成 `"rewriteRelativeImportExtensions": true`。
 
 SDK 的每个部分都有自己的入口点：
 
@@ -96,7 +128,7 @@ export const charge = defineActivity<[orderId: string, amount: number], string>(
 
 export const fulfil = defineWorkflow('orders.fulfil', async (ctx, orderId: string, amount: number) => {
   const receipt = await ctx.activity(charge, orderId, amount);
-  await ctx.sleep(60); // a durable timer, in whole seconds
+  await ctx.sleep(5); // a durable timer, in whole seconds
   return { orderId, receipt };
 });
 ```
@@ -143,14 +175,17 @@ const worker = new Worker({
 });
 
 const shutdown = new AbortController();
+process.once('SIGINT', () => shutdown.abort()); // Ctrl+C
 process.once('SIGTERM', () => shutdown.abort());
 await worker.run({ signal: shutdown.signal });
 ```
 
 `worker.run()` 会使用运行时（`typescript`）、SDK 版本、可选的 `buildId`、线路
 名称以及每个工作流声明的信号、查询和更新来注册 Worker。随后它会一直轮询，直到
-信号中止。关闭时，它会先处理完正在运行的工作，再注销。如果 Server 返回 `401`、
-`403` 或 `unsupported_protocol_version`，Worker 会停止，因为重试无法解决这些问题。
+信号中止。关闭时，它会先处理完正在运行的工作，再注销。如果 Server 返回
+`unsupported_protocol_version`，Worker 会停止，因为重试无法解决该问题。如果启动时令牌被拒绝（返回
+`401` 或 `403`），它也会停止。如果之后才被拒绝，它会记录错误并继续尝试；当某一类请求持续
+被拒绝达到 `refusedTokenTimeout` 秒时，它会停止。
 
 Worker 选项包括：
 
@@ -166,7 +201,14 @@ Worker 选项包括：
 | `longs` | `'number'` | `'bigint'` 会将每个 Avro long 解码为 `bigint`。 |
 | `externalPayloads` | 关闭 | 卸载大型载荷；请参阅[载荷](#payloads)。 |
 | `unhandledRejections` | `'task'` | 工作流或活动代码遗留了被拒绝的 Promise 时的处理方式。请参阅[未处理的拒绝](#unhandled-rejections)。 |
-| `logger` | | 接收 Worker 的 `debug`、`info`、`warn` 和 `error` 事件，以及工作流代码的 `ctx.logger` 记录。 |
+| `activityShutdownGraceMs` | `25000` | 停止 Worker 后，正在运行的活动还有多少毫秒可以完成。请参阅表格下方的段落。 |
+| `refusedTokenTimeout` | `300` | Server 拒绝令牌时，运行中的 Worker 继续尝试的秒数。`0` 表示首次被拒绝时就停止。 |
+| `logger` | | 接收 Worker 的 `debug`、`info`、`warn` 和 `error` 事件，以及工作流代码的 `ctx.logger` 记录。默认情况下，除 `debug` 外的所有内容都会写入标准错误输出。传入 `{}` 则不输出任何内容。 |
+
+停止 Worker 时，正在运行的活动有 25 秒时间来完成。之后，它们的 `ctx.signal` 会中止。
+因信号中止而停止的活动会失败，由其重试策略决定是否再次运行。如果不再运行，工作流会收到该失败，
+Saga 会执行补偿。可以用 `activityShutdownGraceMs` 更改该时间，并使其比平台强制终止进程的
+时间短几秒。在 Kubernetes 中，强制终止前的时间是 `terminationGracePeriodSeconds`，默认为 30 秒。
 
 Worker 将热运行保存在有界的进程本地缓存中。当它领取某次运行的下一个任务时，
 Server 只发送此后记录的事件。队列上的任何其他 Worker 也可以领取该任务，并重放
@@ -329,25 +371,39 @@ import { Client } from '@durable-workflow/sdk/client';
 import { fulfil } from './workflows.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const orderId = `order-${crypto.randomUUID().slice(0, 8)}`;
 
 const handle = await client.start(fulfil, {
-  workflowId: 'order-42',
-  taskQueue: 'orders',
-  args: ['order-42', 1999],
+  workflowId: orderId, // each workflow ID can be used once
+  taskQueue: 'orders', // the worker's task queue
+  args: [orderId, 1999],
   executionTimeoutSeconds: 86_400,
 });
 const { receipt } = await handle.result();
-console.log(receipt); // 'receipt-order-42-1999'
+console.log(receipt); // receipt-order-…-1999
 
 const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
+要使用[快速入门](/docs/quickstart/)中的本地 Server 运行这两个文件，请在一个终端中启动
+Worker。按 Ctrl+C 可将其停止：
+
+```bash
+DW_WORKER_TOKEN=dev-token node worker.ts
+```
+
+在另一个终端中启动客户端。大约五秒后，它会输出收据：
+
+```bash
+DW_OPERATOR_TOKEN=dev-token node client.ts
+```
+
 `client.start()` 还接受 `runTimeoutSeconds`、`timeoutCleanupSeconds`（参见
 [超时清理](#timeout-cleanup)）、`duplicatePolicy`、`businessKey`、`memo`
 和 `searchAttributes`。使用默认的 `duplicatePolicy: 'fail'` 时，
-对已打开的工作流 ID 再次启动会被拒绝，并抛出 `reason` 为 `instance_already_started`
-的 `ServerError`；`'use-existing'` 则返回已打开的运行。
+使用相同的工作流 ID 再次启动会被拒绝，并抛出 `reason` 为 `instance_already_started`
+的 `ServerError`，即使该运行已关闭也是如此。如果运行仍处于打开状态，`'use-existing'` 会返回该运行。
 `handle.result()` 每 250 ms 轮询一次运行，沿 continue-as-new 跟随到当前运行，
 并在运行未完成时抛出 `WorkflowFailedError` 或 `WorkflowClosedError`。
 `client.handle(workflowId, runId?)` 返回由另一个进程启动的运行的句柄。
@@ -426,7 +482,6 @@ for (const namespace of await admin.listNamespaces()) {
 [saga](#sagas) 补偿，随后运行以超时关闭。
 
 ```ts title="timeout-cleanup.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const releaseHold = defineActivity<[orderId: string], void>('orders.release-hold');
@@ -442,6 +497,13 @@ export const awaitPayment = defineWorkflow('orders.await-payment', async (ctx, o
     throw error;
   }
 });
+```
+
+客户端在启动运行时设置超时和清理时间：
+
+```ts title="start-with-timeout.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { awaitPayment } from './timeout-cleanup.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 await client.start(awaitPayment, {
@@ -466,7 +528,6 @@ await client.start(awaitPayment, {
 需要一个指向失败运行的句柄，并且该运行必须由使用 `revision` 定义的工作流启动：
 
 ```ts title="redrive.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const charge = defineActivity<[orderId: string], string>('orders.charge');
@@ -476,6 +537,12 @@ export const checkout = defineWorkflow(
   async (ctx, orderId: string) => ctx.activity(charge, orderId),
   { revision: 'v2' },
 );
+```
+
+用一个单独的程序来重新驱动或修复运行：
+
+```ts title="redrive-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 
@@ -509,7 +576,6 @@ redrive。
 Worker 未声明的信号。
 
 ```ts title="signals.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const approve = defineSignal<[approver: string]>('orders.approve');
@@ -528,6 +594,13 @@ export const review = defineWorkflow(
   },
   { signals: [approve, addNote] },
 );
+```
+
+在 Worker 中注册 `review`。客户端是一个单独的程序：
+
+```ts title="send-signals.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addNote, approve, review } from './signals.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(review, { workflowId: 'review-42', taskQueue: 'orders', args: ['order-42'] });
@@ -598,7 +671,6 @@ Server 在记录该信号的同一事务中投递信号，并以发送方运行�
 `ctx.messageStream(stream).receive(maxItems)` 或 `.receiveOne()` 读取消息。
 
 ```ts title="message-streams.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const assistant = defineWorkflow('support.assistant', async (ctx, ticketId: string) => {
@@ -612,6 +684,12 @@ export const assistant = defineWorkflow('support.assistant', async (ctx, ticketI
   }
   return { ticketId, transcript };
 });
+```
+
+客户端从自己的程序中追加消息：
+
+```ts title="append-message.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const receipt = await client.handle('ticket-9').appendMessage('chat-turns', 'turn-1', { text: 'Where is my order?' });
@@ -632,7 +710,6 @@ ID 由 1 到 191 个字母、数字、`.`、`_`、`:` 或 `-` 组成，会在发
 运行的历史并调用处理器，因此处理器不得更改状态。
 
 ```ts title="queries.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineQuery, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineSignal<[sku: string]>('cart.add-item');
@@ -652,6 +729,13 @@ export const cart = defineWorkflow(
   },
   { signals: [addItem, checkout], queries: [itemCount] },
 );
+```
+
+客户端从自己的程序中发起查询：
+
+```ts title="query-cart.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { itemCount } from './queries.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = client.handle<string[]>('cart-7');
@@ -668,7 +752,6 @@ console.log(await handle.query(itemCount));
 调用它。
 
 ```ts title="updates.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineUpdate, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineUpdate<[sku: string, quantity: number], number>('orders.add-item');
@@ -700,6 +783,13 @@ export const order = defineWorkflow(
   },
   { updates: [addItem, close], updateValidators: [addItem] },
 );
+```
+
+客户端从自己的程序中发送更新：
+
+```ts title="update-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addItem, close, order } from './updates.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(order, { workflowId: 'order-44', taskQueue: 'orders', args: ['order-44'] });
@@ -898,7 +988,7 @@ export const deliver = defineWorkflow(
 不能在信号等待、条件等待或本地活动之后打开，组内的子工作流也不能属于某个作用域。
 请参阅[服务模式取消](./cancellation.md)。
 
-当工作流正在取消作用域中等待时，如果运行被取消，作用域之后的普通清理调用永远不会开始。请参阅[使用作用域时的清理](./cancellation.md#cleanup-around-scope)。
+当工作流正在取消作用域中等待时，如果运行被取消，作用域之后的普通清理调用永远不会开始。`ctx.cancellationShield(body)` 会在执行 `body` 期间暂缓运行的取消。可用它在作用域之后进行清理。请参阅[使用作用域时的清理](./cancellation.md#cleanup-around-scope)。从 TypeScript SDK 0.5.1 起，它也会保护在其中打开的作用域。
 
 ## Saga {#sagas}
 
@@ -1060,8 +1150,7 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 | `TimeoutCleanupNotSupportedError` | 客户端 | 任务队列上没有存活的 Worker 声明超时清理，因此启动被拒绝。 |
 | `ServerError`、`TransportError` | 客户端和 Worker | Server 拒绝了请求，或者请求无法发送或读取。 |
 
-抛出异常的工作流会使其运行失败。协议无法表达的形态（例如未分组的并发 await）则会
-以类型化的拒绝使工作流任务失败；运行保持打开，修复后的部署会恢复它。
+抛出异常的工作流会使其运行失败。协议无法表达的形态（例如未分组的并发 await）则会以类型化的拒绝使工作流任务失败。运行保持打开。请部署修正后的代码，然后[修复该运行](../features/versioning.md#blocked-run)。
 
 ## 重放测试 {#replay}
 

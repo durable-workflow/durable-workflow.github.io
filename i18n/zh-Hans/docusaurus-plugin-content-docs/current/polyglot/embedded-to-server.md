@@ -21,6 +21,8 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
   JSON 是 HTTP 文档传输格式，不是持久负载编解码器。仅支持 PHP 的 v1 读取器保留在导入/排空路径内部，不能用于新的 v2 运行。参见 <a href="/docs/polyglot/avro-value-protocol/">Avro Value 协议</a>。
 </div>
 
+本页是自托管迁移指南。
+
 ## 当前边界 {#current-boundary}
 
 当前支持：
@@ -139,7 +141,7 @@ Server 拒绝没有 `X-Durable-Workflow-Control-Plane-Version: 2` 的控制平�
 
 ## 阶段 C：连接 Worker {#phase-c-connect-workers}
 
-Worker 必须先注册再轮询。注册公布运行时、任务队列及 Worker 可执行的类型键。在 Laravel 应用中，PHP SDK 的 Laravel 桥接提供的 `php artisan durable-workflow:worker` 会替你完成注册和轮询；参见[运行服务模式 Worker](/docs/laravel-adoption/#run-workers)。下面的请求在协议层面展示了相同的注册过程。
+Worker 必须先注册再轮询。注册公布运行时、任务队列及 Worker 可执行的类型键。在 Laravel 应用中，PHP SDK 的 Laravel 桥接提供的 `php artisan durable-workflow:work` 会替你完成注册和轮询；参见[运行服务模式 Worker](/docs/laravel-adoption/#run-workers)。下面的请求在协议层面展示了相同的注册过程。
 
 ```bash
 export WORKER_TOKEN=worker-secret

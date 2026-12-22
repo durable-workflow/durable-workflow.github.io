@@ -8,9 +8,9 @@ import TabItem from '@theme/TabItem';
 
 # Annulation coopérative {#cooperative-cancellation}
 
-Server 2.5.0 ajoute l'annulation coopérative via le protocole 1.20. Elle exige
-des workers qui activent explicitement la coopération. Vérifiez la découverte
-du runtime et les capacités prises en charge par le SDK avant de l'utiliser.
+L'annulation coopérative exige des workers qui activent explicitement la
+coopération. Vérifiez la découverte du runtime et les capacités prises en charge
+par le SDK avant de l'utiliser.
 
 ## Demander le nettoyage {#request-cleanup}
 
@@ -60,7 +60,7 @@ courte peut vous faire perdre tout le nettoyage :
 | TypeScript 0.4.5 à 0.4.7 | Le nettoyage peut être perdu | Le nettoyage peut commencer avec environ 60 secondes de retard |
 | TypeScript 0.1.1, 0.2.0 et 0.4.4 | Le nettoyage peut être perdu | Le nettoyage peut être perdu aussi |
 
-Ces résultats ont été mesurés avec Server 3.74.0. PHP 3.64.0,
+Ces résultats ont été mesurés avec Server 3.74.0. Go v1.21.3, PHP 3.64.0,
 Python 2.56.5, Rust 6.9.2 et TypeScript 0.4.8 effectuent le nettoyage en quelques secondes. Les autres
 versions n'ont pas été mesurées.
 
@@ -215,6 +215,15 @@ deux processus worker. Un processus worker PHP traite une seule tâche à la
 fois : s'il est seul, il ne peut pas commencer le nettoyage avant la fin de
 l'activité.
 
+Un worker que l'on arrête, par exemple lors d'un déploiement, termine d'abord l'activité en cours.
+Un second signal l'interrompt aussitôt, tout comme la limite
+`shutdownTimeoutSeconds`. Cette tentative compte alors comme un échec : donnez aux activités une
+politique de relance et faites en sorte qu'elles puissent être répétées sans risque.
+
+N'utilisez pas d'activités locales et de portées d'annulation dans le même workflow PHP.
+L'exécution reste bloquée, et l'activité locale peut s'exécuter plusieurs fois. Utilisez plutôt une
+activité normale.
+
 </TabItem>
 <TabItem value="python" label="Python">
 
@@ -273,25 +282,27 @@ du bouclier en vie pendant les appels de nettoyage.
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-Une [saga](../features/sagas.md) retient la seconde annulation pendant qu'elle
-compense. Dans votre propre bloc `catch`, refaites le premier appel de nettoyage
-s'il est rejeté avec un `CancelledError` dont le `scopeId` vaut `'root'`.
-Utilisez TypeScript 0.4.8 ou une version ultérieure : avec les versions 0.4.5 à
-0.4.7, une exécution annulée dans une portée peut rester bloquée jusqu'à la fin
-de son temps de nettoyage.
+`cancellationShield()` nécessite TypeScript 0.5.0 ou une version ultérieure. Avec
+0.4.8 ou 0.4.9, faites plutôt le nettoyage avec une [saga](../features/sagas.md).
+Avec les versions 0.4.5 à 0.4.7, une exécution annulée dans une portée peut
+rester bloquée jusqu'à la fin de son temps de nettoyage.
 
 </TabItem>
 </Tabs>
@@ -346,6 +357,22 @@ et un Server qui annonce `server_capabilities.cancellation_scopes` en
 version 1 : Native Server 3.58.0 et versions ultérieures. Les SDK lisent
 cette capacité lors de l'enregistrement du worker.
 
+:::warning Configurez d'abord tous les workers de la file
+
+Avant de déployer un workflow avec des portées d'annulation, donnez à tous les
+workers de sa file de tâches les mêmes réglages, avec l'annulation coopérative
+activée. Un worker qui ne peut pas exécuter de portées fait échouer la tâche qui
+en ouvre une et journalise la raison. Le Server relance la tâche, et l'exécution
+continue quand un worker capable d'exécuter des portées la prend.
+
+Il faut pour cela Go v1.22.0, PHP 3.65.2, Python 2.57.0, Rust 6.10.0 ou TypeScript
+0.5.2, ou une version ultérieure. Dans les versions antérieures de Go, PHP, Python
+et Rust, le workflow y reçoit une erreur alors que rien n'a échoué. Une saga
+exécute alors sa compensation, et un gestionnaire d'erreurs suit son chemin
+d'erreur.
+
+:::
+
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
 | Ouvrir une portée | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` ou `ctx.open_cancellation_scope(shield_parent)` |
@@ -370,6 +397,17 @@ cette capacité lors de l'enregistrement du worker.
   non protégées. Une portée protégée n'est atteinte ni par l'annulation de sa
   portée parente ni par l'annulation de l'exécution, si bien que ses membres
   s'exécutent jusqu'au bout.
+- Une fois l'annulation d'une portée livrée, aucune nouvelle étape ne démarre dans
+  cette portée. Chaque étape suivante y reçoit aussitôt la même annulation. Une
+  étape protégée s'exécute quand même : elle appartient à la portée englobante la
+  plus proche qui n'est pas annulée, ou à l'exécution. Faites donc le nettoyage
+  après la portée, ou sous une protection. Il faut pour cela Go v1.22.0, PHP
+  3.65.2, Python 2.57.0, Rust 6.10.0 ou TypeScript 0.5.3, ou une version
+  ultérieure. Dans les versions antérieures de Go, PHP, Python et Rust, une telle
+  étape peut laisser l'exécution bloquée.
+- Une boucle qui ignore l'annulation et continue de démarrer des étapes dans la
+  portée fait échouer sa tâche de workflow après 1 000 étapes. L'erreur nomme la
+  portée.
 - L'annulation de l'exécution atteint toujours chaque portée non protégée. Une
   fois l'annulation d'une exécution demandée, aucune nouvelle portée ne
   s'ouvre. Les portées appartiennent à une seule exécution : une exécution
@@ -398,10 +436,10 @@ cette capacité lors de l'enregistrement du worker.
   versions ultérieures avec `QueryContext::request_scope_cancellation`.
 
 Face à un Server sans cette capacité, l'ouverture d'une portée échoue avec
-`cancellation_scope_execution_not_supported` et rien n'est enregistré. Go,
-Python et Rust renvoient cette erreur au code du workflow. PHP fait plutôt
-échouer la tâche de workflow, si bien que l'exécution reprend une fois le
-Server mis à niveau.
+`cancellation_scope_execution_not_supported` et rien n'est enregistré. La
+tâche de workflow échoue avec cette erreur, et le code du workflow ne la reçoit
+pas. Dans les versions antérieures à Go v1.22.0, PHP 3.65.2, Python 2.57.0 et Rust
+6.10.0, il la reçoit.
 
 Chaque SDK documente ses propres limites. En Go, les membres d'une portée
 s'exécutent un par un, et `Parallel`, `All` et `Select` sont refusés dans une

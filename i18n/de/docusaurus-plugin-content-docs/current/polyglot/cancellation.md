@@ -8,9 +8,9 @@ import TabItem from '@theme/TabItem';
 
 # Kooperativer Abbruch {#cooperative-cancellation}
 
-Server 2.5.0 führt mit Protokoll 1.20 den kooperativen Abbruch ein. Er setzt
-Worker voraus, die Kooperation explizit aktivieren. Prüfen Sie vor der Nutzung
-die Runtime-Erkennung und die vom SDK unterstützten Fähigkeiten.
+Kooperativer Abbruch setzt Worker voraus, die Kooperation explizit aktivieren.
+Prüfen Sie vor der Nutzung die Runtime-Erkennung und die vom SDK unterstützten
+Fähigkeiten.
 
 ## Bereinigung anfordern {#request-cleanup}
 
@@ -59,7 +59,7 @@ Bei einigen SDK-Versionen kann eine kürzere Zeit Sie die ganze Bereinigung kost
 | TypeScript 0.4.5 bis 0.4.7 | Die Bereinigung kann verloren gehen | Die Bereinigung kann mit etwa 60 Sekunden Verspätung beginnen |
 | TypeScript 0.1.1, 0.2.0 und 0.4.4 | Die Bereinigung kann verloren gehen | Die Bereinigung kann auch dann verloren gehen |
 
-Diese Ergebnisse wurden mit Server 3.74.0 gemessen. PHP 3.64.0, Python
+Diese Ergebnisse wurden mit Server 3.74.0 gemessen. Go v1.21.3, PHP 3.64.0, Python
 2.56.5, Rust 6.9.2 und TypeScript 0.4.8 erledigen die Bereinigung innerhalb von Sekunden. Andere
 Versionen wurden nicht gemessen.
 
@@ -215,6 +215,15 @@ Sie mindestens zwei Worker-Prozesse. Ein PHP-Worker-Prozess bearbeitet immer nur
 einen Task auf einmal. Ein einzelner Prozess kann die Bereinigung daher nicht
 starten, bevor die Aktivität endet.
 
+Ein Worker, der gestoppt wird, zum Beispiel bei einem Deployment, beendet zuerst seine laufende
+Aktivität. Ein zweites Signal bricht die Aktivität sofort ab, ebenso das Zeitlimit
+`shutdownTimeoutSeconds`. Der Versuch gilt dann als fehlgeschlagen. Geben Sie Aktivitäten deshalb
+eine Wiederholungsrichtlinie und sorgen Sie dafür, dass sie gefahrlos wiederholt werden können.
+
+Verwenden Sie lokale Aktivitäten und Abbruchbereiche nicht im selben PHP-Workflow. Der
+Lauf bleibt hängen, und die lokale Aktivität kann mehrmals laufen. Verwenden Sie stattdessen eine
+normale Aktivität.
+
 </TabItem>
 <TabItem value="python" label="Python">
 
@@ -273,25 +282,27 @@ Shield-Guard für die Bereinigungsaufrufe am Leben.
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-Eine [Saga](../features/sagas.md) hält den zweiten Abbruch zurück, während sie
-kompensiert. In einem eigenen `catch`-Block wiederholen Sie den ersten
-Bereinigungsaufruf, wenn er mit einem `CancelledError` fehlschlägt, dessen
-`scopeId` `'root'` ist. Verwenden Sie TypeScript 0.4.8 oder neuer: Mit 0.4.5 bis
-0.4.7 kann ein Lauf, der in einem Bereich abgebrochen wird, hängen bleiben, bis
-seine Bereinigungszeit abgelaufen ist.
+`cancellationShield()` erfordert TypeScript 0.5.0 oder neuer. Mit 0.4.8 oder 0.4.9
+führen Sie die Bereinigung stattdessen mit einer [Saga](../features/sagas.md)
+aus. Mit 0.4.5 bis 0.4.7 kann ein Lauf, der in einem Bereich abgebrochen wird,
+hängen bleiben, bis seine Bereinigungszeit abgelaufen ist.
 
 </TabItem>
 </Tabs>
@@ -344,6 +355,22 @@ Bereiche benötigen einen kooperativen Worker und einen Server, der
 `server_capabilities.cancellation_scopes` in Version 1 meldet: Native Server
 3.58.0 und neuer. Die SDKs lesen die Fähigkeit bei der Registrierung des Workers.
 
+:::warning Richten Sie zuerst alle Worker der Queue ein
+
+Bevor Sie einen Workflow mit Abbruchbereichen bereitstellen, geben Sie allen
+Workern seiner Task-Queue dieselben Einstellungen und schalten Sie den
+kooperativen Abbruch ein. Ein Worker, der keine Bereiche ausführen kann, lässt den
+Task fehlschlagen, der einen Bereich öffnet, und protokolliert den Grund. Der
+Server wiederholt den Task, und der Lauf geht weiter, sobald ein Worker ihn
+übernimmt, der Bereiche ausführen kann.
+
+Dafür brauchen Sie mindestens Go v1.22.0, PHP 3.65.2, Python 2.57.0, Rust 6.10.0
+oder TypeScript 0.5.2. In früheren Versionen von Go, PHP, Python und Rust erhält
+der Workflow dort einen Fehler, obwohl nichts fehlgeschlagen ist. Eine Saga führt
+dann ihre Kompensation aus, und eine Fehlerbehandlung nimmt ihren Fehlerpfad.
+
+:::
+
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
 | Einen Bereich öffnen | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` oder `ctx.open_cancellation_scope(shield_parent)` |
@@ -368,6 +395,17 @@ Bereiche benötigen einen kooperativen Worker und einen Server, der
   seine ungeschützten inneren Bereiche. Ein geschützter Bereich wird weder vom
   Abbruch seines Elternbereichs noch vom Abbruch des Laufs erreicht, sodass
   seine Mitglieder bis zum Abschluss laufen.
+- Nachdem der Abbruch eines Bereichs zugestellt wurde, beginnt in diesem Bereich
+  kein neuer Schritt mehr. Jeder weitere Schritt dort erhält sofort denselben
+  Abbruch. Ein geschützter Schritt läuft trotzdem: Er gehört zum nächsten
+  umgebenden Bereich, der nicht abgebrochen ist, oder zum Lauf. Räumen Sie also
+  nach dem Bereich auf oder in einem Schutz. Dafür brauchen Sie mindestens Go
+  v1.22.0, PHP 3.65.2, Python 2.57.0, Rust 6.10.0 oder TypeScript 0.5.3. In
+  früheren Versionen von Go, PHP, Python und Rust kann der Lauf durch einen
+  solchen Schritt hängen bleiben.
+- Eine Schleife, die den Abbruch ignoriert und im Bereich immer weiter Schritte
+  startet, lässt ihren Workflow-Task nach 1.000 solchen Schritten fehlschlagen.
+  Der Fehler nennt den Bereich.
 - Der Abbruch eines Laufs erreicht weiterhin jeden ungeschützten Bereich.
   Sobald der Abbruch eines Laufs angefordert ist, öffnet sich kein neuer
   Bereich. Bereiche gehören zu einem Lauf: Ein fortgesetzter Lauf beginnt ohne
@@ -395,9 +433,9 @@ Bereiche benötigen einen kooperativen Worker und einen Server, der
 
 Gegen einen Server ohne diese Fähigkeit schlägt das Öffnen eines Bereichs mit
 `cancellation_scope_execution_not_supported` fehl, und nichts wird
-aufgezeichnet. Go, Python und Rust geben diesen Fehler an den Workflow-Code
-zurück. PHP lässt stattdessen den Workflow-Task fehlschlagen, sodass der Lauf
-fortgesetzt wird, sobald der Server aktualisiert ist.
+aufgezeichnet. Der Workflow-Task schlägt mit diesem Fehler fehl, und der
+Workflow-Code erhält ihn nicht. In Versionen vor Go v1.22.0, PHP 3.65.2, Python
+2.57.0 und Rust 6.10.0 erhält er ihn.
 
 Jedes SDK dokumentiert seine eigenen Grenzen. In Go laufen die Mitglieder
 eines Bereichs nacheinander, und `Parallel`, `All` und `Select` werden

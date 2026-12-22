@@ -202,6 +202,22 @@ call itself once no open run has that marker.
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
 | TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
 
+## When a run can't follow the new code {#blocked-run}
+
+A run stops when a worker can't replay it with the code it has. It keeps its history,
+but it doesn't go on by itself, not even after you have gone back to the old
+code. Waterline shows "Replay blocked" and the place in the code.
+
+1. Deploy code that can replay the run: the old code, or the new code with a
+   `patched()` call.
+2. Run `dw workflow:repair <workflow-id>` for each blocked run. Server 3.74.0
+   can't do this for a run that waits with a time limit. There, send its signal a
+   second time.
+
+Do this before the time limit of a wait is over. When it's over, the workflow
+takes the way for "timed out", even if the signal arrived in time while the run
+was blocked.
+
 ## Staged patches for rolling deploys {#staged-patches}
 
 During a rolling deploy, old and new workers poll the same queue. With a plain

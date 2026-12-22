@@ -8,9 +8,8 @@ import TabItem from '@theme/TabItem';
 
 # Кооперативне скасування {#cooperative-cancellation}
 
-Server 2.5.0 додає кооперативне скасування через протокол 1.20. Потрібні
-worker, що явно вмикають цю можливість. Перед використанням перевірте
-виявлення runtime та підтримку можливості SDK.
+Для кооперативного скасування потрібні worker, що явно вмикають цю можливість.
+Перед використанням перевірте виявлення runtime та її підтримку в SDK.
 
 ## Запит очищення {#request-cleanup}
 
@@ -57,7 +56,7 @@ HTTP 202. Повторний повертає HTTP 200 з початковою �
 | TypeScript від 0.4.5 до 0.4.7 | Очищення може бути втрачено | Очищення може початися приблизно на 60 секунд пізніше |
 | TypeScript 0.1.1, 0.2.0 і 0.4.4 | Очищення може бути втрачено | Очищення теж може бути втрачено |
 
-Ці результати отримано на Server 3.74.0. PHP 3.64.0, Python 2.56.5,
+Ці результати отримано на Server 3.74.0. Go v1.21.3, PHP 3.64.0, Python 2.56.5,
 Rust 6.9.2 і TypeScript 0.4.8 виконують очищення за кілька секунд. Інші версії не вимірювалися.
 
 Це трапляється, коли запит надходить під час виконання workflow task, а task
@@ -206,6 +205,15 @@ final class ShipOrderWorkflow
 два процеси worker. Процес PHP worker виконує лише один task за раз, тому єдиний
 процес не може почати очищення, доки activity не завершиться.
 
+Worker, який зупиняють, наприклад під час розгортання, спершу завершує поточну activity. Другий
+сигнал перериває її одразу, так само як і обмеження
+`shutdownTimeoutSeconds`. Така спроба вважається невдалою, тому задайте для activity політику
+повторних спроб і зробіть їх безпечними для повторення.
+
+Не використовуйте локальні activity й області скасування в одному PHP workflow. Запуск
+зависає, а локальна activity може виконатися кілька разів. Натомість використовуйте звичайну
+activity.
+
 </TabItem>
 <TabItem value="python" label="Python">
 
@@ -264,24 +272,27 @@ pub fn register(worker: &mut Worker) {
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-[Saga](../features/sagas.md) притримує друге скасування, поки виконує
-компенсацію. У власному блоці `catch` повторіть перший виклик очищення, якщо він
-завершується помилкою `CancelledError`, чий `scopeId` дорівнює `'root'`. Використовуйте
-TypeScript 0.4.8 або новішу версію: у версіях від 0.4.5 до 0.4.7 run, скасований
-в області, може зависнути, доки не спливе його час на очищення.
+`cancellationShield()` потребує TypeScript 0.5.0 або новішої версії. У версіях 0.4.8
+і 0.4.9 натомість виконуйте очищення за допомогою [saga](../features/sagas.md).
+У версіях від 0.4.5 до 0.4.7 run, скасований в області, може зависнути, доки не
+спливе його час на очищення.
 
 </TabItem>
 </Tabs>
@@ -333,6 +344,21 @@ workflow міг скасувати їх разом, поки run продовж�
 `server_capabilities.cancellation_scopes` версії 1: це Native Server
 3.58.0 і новіші. SDK зчитують цю можливість під час реєстрації worker.
 
+:::warning Спершу налаштуйте всі worker черги
+
+Перш ніж розгортати workflow з областями скасування, задайте всім worker його
+черги завдань однакові налаштування та ввімкніть кооперативне скасування. Worker,
+який не може виконувати області, завершує помилкою завдання, що відкриває область,
+і записує причину в журнал. Server повторює завдання, і run продовжується, коли
+його візьме worker, який може виконувати області.
+
+Для цього потрібні Go v1.22.0, PHP 3.65.2, Python 2.57.0, Rust 6.10.0 або
+TypeScript 0.5.2 чи новіші версії. У попередніх версіях Go, PHP, Python і Rust
+workflow отримує там помилку, хоча нічого не зламалося. Тоді saga виконує свою
+компенсацію, а обробник помилок іде шляхом помилки.
+
+:::
+
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
 | Відкрити область | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` або `ctx.open_cancellation_scope(shield_parent)` |
@@ -356,6 +382,15 @@ workflow міг скасувати їх разом, поки run продовж�
   незахищених внутрішніх областей. Захищеної області не досягає ні скасування
   батьківської області, ні скасування run, тож її учасники виконуються до
   завершення.
+- Після доставки скасування області в ній не починається жоден новий крок. Кожен
+  наступний крок у ній одразу отримує те саме скасування. Захищений крок усе одно
+  виконується: він належить найближчій зовнішній області, яку не скасовано, або
+  run. Тож виконуйте очищення після області або під захистом. Для цього потрібні
+  Go v1.22.0, PHP 3.65.2, Python 2.57.0, Rust 6.10.0 або TypeScript 0.5.3 чи
+  новіші версії. У попередніх версіях Go, PHP, Python і Rust через такий крок run
+  може зависнути.
+- Цикл, який ігнорує скасування й далі починає кроки в області, завершує своє
+  завдання workflow помилкою після 1000 таких кроків. Помилка називає область.
 - Скасування run і далі доходить до кожної незахищеної області. Щойно
   запитано скасування run, нові області не відкриваються. Області належать
   одному run: продовжений run починає без жодної.
@@ -380,9 +415,9 @@ workflow міг скасувати їх разом, поки run продовж�
   `QueryContext::request_scope_cancellation`.
 
 Із Server без цієї можливості відкриття області завершується помилкою
-`cancellation_scope_execution_not_supported`, і нічого не записується. Go,
-Python і Rust повертають цю помилку коду workflow. PHP натомість завершує
-workflow task з помилкою, тож run продовжиться після оновлення Server.
+`cancellation_scope_execution_not_supported`, і нічого не записується. Завдання
+workflow завершується цією помилкою, а код workflow її не отримує. У версіях до Go
+v1.22.0, PHP 3.65.2, Python 2.57.0 і Rust 6.10.0 він її отримує.
 
 Кожен SDK документує власні обмеження. У Go учасники області виконуються по
 одному, а `Parallel`, `All` і `Select` усередині області відхиляються. У PHP

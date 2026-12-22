@@ -27,8 +27,7 @@ description: Durable Workflow Server が実行ごとに保留中の作業、ペ�
 | 並列グループのサイズ | 1,000 | 固定 | 一つの並列グループのメンバー |
 
 値を `0` 以下にすると、その制限は無効になります。`DW_V2_LIMIT_COMMAND_BATCH_SIZE` が `1000`
-以外に設定されていると、Server は起動を拒否します。Server にはソフトリミットの警告はなく、
-`DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT` は無視されます。メモと検索属性には、以下で説明する
+以外に設定されていると、Server は起動を拒否します。メモと検索属性には、以下で説明する
 固定の上限もあります。
 
 実行ごとの履歴には上限がありません。Server は、10,000 イベント
@@ -106,8 +105,7 @@ SDK は名前空間のしきい値を超えるペイロードをアップロー�
 keyword と keyword-list の値は最大 255 文字、合計で 65,536 バイトです。開始時には、各キーは
 `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` バイト（128）、各文字列の値は
 `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES`（2,048）に制限されます。一つの名前空間に登録できる
-カスタム属性は最大 `DW_MAX_SEARCH_ATTRIBUTES` 個（100）です。Server は
-`DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES` を無視します。
+カスタム属性は最大 `DW_MAX_SEARCH_ATTRIBUTES` 個（100）です。
 
 開始または `upsert_search_attributes` コマンドは、何かを書き込む前に確認され、不正な値は `422` と
 不正なフィールドで拒否されます。[検索属性](../features/search-attributes.md)を参照してください。

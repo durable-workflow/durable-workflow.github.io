@@ -95,7 +95,7 @@ This calls the Server's `POST /api/workflows/{workflowId}/signal/{signalName}` a
 ### Early, continued and late callbacks {#early-continued-and-late-callbacks}
 
 - Declare the signal before starting the run. A callback arriving before its wait is retained and consumed in durable order; Python reconstructs handler state during replay. A later registration cannot rewrite an old run's declarations.
-- Instance-targeted callbacks follow continue-as-new; explicitly run-targeted calls remain fenced to that run. On compatible Core 2.7.0+ runtimes, eligible received instance signals retain original identity and order across handoff. State from **already applied** callbacks must be carried in continuation input when the application still needs it.
+- Instance-targeted callbacks follow continue-as-new; explicitly run-targeted calls remain fenced to that run. Received signals that the run has not applied move to the new run in order. State from **already applied** callbacks must be carried in continuation input when the application still needs it.
 - A callback after terminal closure is explicitly refused. On the published Server, Python exposes `SignalFailed.reason == "run_not_active"` with status409. An accepted but unapplied signal can instead retain a rejected closure disposition; the old acceptance receipt is not erased. See [signal acceptance and closure](../features/signals.md#acceptance-and-closure).
 - A wait deadline does not cancel the external job. Reconcile its outcome or request provider cancellation through an activity. A late result may need an application recovery decision; do not silently start replacement work.
 
@@ -106,8 +106,6 @@ Providers retry callbacks, and a network error can occur after signal admission.
 Start the workflow before this recipe submits work. Service `start(use-existing)` followed by `signal` is **two operations**, with a closure race. On native Server 3.15.0 or later, [signal-with-start](./workflow-signals.md#signal-with-start) starts or reuses the run and records the signal in one transaction.
 
 An HTTP/SSE socket held inside an activity is not durable: worker/process loss ends it, it occupies an activity slot, and reconnecting can replay or miss external events. Submission and callbacks still add activity, signal and wait history; this is not a free or unlimited execution. For durable **workflow output**, use [Workflow Streams](./workflow-streams.md) and their persisted sequence/cursor contract rather than treating a transport connection as storage.
-
-The Python code above was exercised on published **Server 2.9.7 / Core 2.7.2**, with normally installed **Python SDK 2.6.1**. Separate PostgreSQL 17.11 controls covered early and waiting callbacks, late refusal, and continue-as-new with a callback while the Python worker was absent followed by a cold reader. This is recipe evidence, not all-database, provider-authentication, graceful-shutdown or native-runtime qualification. [The qualification record](https://github.com/durable-workflow/durable-workflow.github.io/issues/321#issuecomment-6292485315) preserves the unsuccessful originals separately.
 
 ### Retry a forwarded callback {#retry-a-forwarded-callback}
 
@@ -175,9 +173,9 @@ class PollDemo:
 
 Register `PollDemo` and `check_status` in the same [Python worker](./python.md), then start with arguments `[2, 30]` and finite execution/run timeouts. Observe the current workflow instance to follow its successor; a run-specific handle still selects its original run.
 
-The Python example was exercised on published Server **2.9.7 / Core 2.7.2**, with normally installed Python **2.6.1** and test input `[2, 1]`. It completed two real checks across two runs. Continue-as-new resets run history, adds run/link overhead and preserves the original execution deadline. It does not provide an unlimited lifetime.
+Continue-as-new resets run history, adds run/link overhead and preserves the original execution deadline. It does not provide an unlimited lifetime.
 
-Use relative durable waits here. `ctx.replay_now()` (Python SDK 2.15.0+) advances with consumed durable steps, and from Python SDK 2.24.0 it also has a value at entry (see [Advancing replay clock](./python.md#advancing-replay-clock)); replay-stable history-budget reads remain separate [budget](https://github.com/durable-workflow/workflow/issues/859) work. This recipe does not branch on `ctx.now()` or recomputed history length. Do not treat `DW_MAX_HISTORY_EVENTS` as an enforced automatic rollover: [Server #504](https://github.com/durable-workflow/server/issues/504) tracks that gap.
+Use relative durable waits here. `ctx.replay_now()` (Python SDK 2.15.0+) advances with consumed durable steps, and from Python SDK 2.24.0 it also has a value at entry (see [Advancing replay clock](./python.md#advancing-replay-clock)); replay-stable history-budget reads remain separate [budget](https://github.com/durable-workflow/workflow/issues/859) work. This recipe does not branch on `ctx.now()` or recomputed history length.
 
 ## Interrupt and reconcile {#interrupt-and-reconcile}
 

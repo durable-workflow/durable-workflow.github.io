@@ -8,7 +8,7 @@ import TabItem from '@theme/TabItem';
 
 # 協調キャンセル {#cooperative-cancellation}
 
-Server 2.5.0 はプロトコル 1.20 による協調キャンセルを追加します。協調を明示的に有効にした Worker が必要です。使用前にランタイムのディスカバリーと SDK の機能対応を確認してください。
+協調キャンセルには、協調を明示的に有効にした Worker が必要です。使用前にランタイムのディスカバリーと SDK の機能対応を確認してください。
 
 ## クリーンアップを要求する {#request-cleanup}
 
@@ -42,7 +42,7 @@ Content-Type: application/json
 | TypeScript 0.4.5 から 0.4.7 | クリーンアップが失われることがあります | クリーンアップの開始が約 60 秒遅れることがあります |
 | TypeScript 0.1.1、0.2.0、0.4.4 | クリーンアップが失われることがあります | この場合もクリーンアップが失われることがあります |
 
-これらの結果は Server 3.74.0 で測定したものです。PHP 3.64.0、Python 2.56.5、Rust 6.9.2、TypeScript 0.4.8 は数秒以内にクリーンアップを終えます。その他のバージョンは測定していません。
+これらの結果は Server 3.74.0 で測定したものです。Go v1.21.3、PHP 3.64.0、Python 2.56.5、Rust 6.9.2、TypeScript 0.4.8 は数秒以内にクリーンアップを終えます。その他のバージョンは測定していません。
 
 これは、ワークフロータスクの実行中に要求が届き、そのタスクがシグナル、条件、子ワークフロー、グループ、選択のいずれかの待機で終わる場合に起こります。アクティビティやタイマーの待機で終わるタスクは影響を受けません。Server は、先にキャンセルを配信するためにそのタスクを拒否します。これらのバージョンは、拒否されたタスクを正しく返しません。クリーンアップの開始が遅れるだけのバージョンでは、60 秒後にリースが終わると、実行は次のタスクを受け取ります。その他のバージョンでは、実行は次のタスクを受け取れないか、受け取ったタスクが毎回失敗します。PHP 3.64.0、Python 2.56.5、Rust 6.9.2 では、拒否されたタスクがグループまたは選択の待機で終わっていた場合、クリーンアップは最初のステップの後で止まります。
 
@@ -157,6 +157,10 @@ final class ShipOrderWorkflow
 
 Worker は `enableCooperativeCancellation: true` を指定して作成し、Worker プロセスを 2 つ以上実行します。PHP の Worker プロセスは一度に 1 つのタスクしか処理しないため、プロセスが 1 つだけでは、アクティビティが終わるまでクリーンアップを開始できません。
 
+デプロイなどで停止されたワーカーは、実行中のアクティビティを先に完了させます。2 回目のシグナル、または上限の `shutdownTimeoutSeconds` に達した場合は、アクティビティをすぐに中断します。その試行は失敗として扱われるため、アクティビティにはリトライポリシーを設定し、繰り返しても安全な処理にしてください。
+
+同じ PHP ワークフローでローカルアクティビティとキャンセルスコープを併用しないでください。実行が止まったままになり、ローカルアクティビティが何度も実行されることがあります。代わりに通常のアクティビティを使ってください。
+
 </TabItem>
 <TabItem value="python" label="Python">
 
@@ -214,20 +218,24 @@ Worker は `.cooperative_cancellation(true)` を指定してビルドし、ク�
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-[サーガ](../features/sagas.md)は、補償の間、2 つ目のキャンセルを保留します。自分で書いた `catch` ブロックでは、最初のクリーンアップ呼び出しが、`scopeId` が `'root'` の `CancelledError` で失敗した場合に、同じ呼び出しをもう一度行います。TypeScript 0.4.8 以降を使用してください。0.4.5 から 0.4.7 では、スコープ内でキャンセルされた実行が、クリーンアップの時間が過ぎるまで停止したままになることがあります。
+`cancellationShield()` には TypeScript 0.5.0 以降が必要です。0.4.8 または 0.4.9 では、代わりに[サーガ](../features/sagas.md)でクリーンアップを行います。0.4.5 から 0.4.7 では、スコープ内でキャンセルされた実行が、クリーンアップの時間が過ぎるまで停止したままになることがあります。
 
 </TabItem>
 </Tabs>
@@ -258,6 +266,14 @@ PHP、Python、Rust、TypeScript の SDK の Saga 補償は自動的にシール
 
 キャンセルスコープは、アクティビティ、タイマー、子ワークフローをまとめ、実行を続けたままワークフローコードからそれらを一括でキャンセルできるようにします。スコープには、協調する Worker と、`server_capabilities.cancellation_scopes` のバージョン 1 を通知する Server（Native Server 3.58.0 以降）が必要です。SDK は Worker の登録時にこの機能を読み取ります。
 
+:::warning 先にキューのすべての Worker を設定してください
+
+キャンセルスコープを使うワークフローをデプロイする前に、そのタスクキューのすべての Worker を同じ設定にし、協調キャンセルを有効にしてください。スコープを実行できない Worker は、スコープを開くタスクを失敗させ、理由をログに出力します。Server はタスクを再試行し、スコープを実行できる Worker がタスクを受け取ると実行が続きます。
+
+これには Go v1.22.0、PHP 3.65.2、Python 2.57.0、Rust 6.10.0、TypeScript 0.5.2 以降が必要です。Go、PHP、Python、Rust のそれより前のバージョンでは、何も失敗していないのに、ワークフローがそこでエラーを受け取ります。その場合、サガは補償を実行し、エラーハンドラーはエラー用の処理に進みます。
+
+:::
+
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
 | スコープを開く | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` または `ctx.open_cancellation_scope(shield_parent)` |
@@ -269,12 +285,14 @@ PHP、Python、Rust、TypeScript の SDK の Saga 補償は自動的にシール
 - 後続のワークフロータスクで、ワークフローが待機しているスコープの呼び出しがキャンセルを受け取ります。Server はスコープのアクティビティとタイマーをフェンスし、各子ワークフローにそのキャンセルポリシーに従ってキャンセルを要求します。`WaitCancellationCompleted` の子は、閉じるまで配信を保留します。スコープの後も処理を続けるには、スコープのキャンセルを捕捉します。
 - 履歴は要求とその配信を記録するため、リプレイは同じ呼び出しでキャンセルを送出します。
 - スコープはネストできます。スコープをキャンセルすると、シールドされていない内側のスコープにも届きます。シールドされたスコープには、親のキャンセルも実行のキャンセルも届かないため、そのメンバーは完了まで実行されます。
+- スコープのキャンセルが配信された後は、そのスコープで新しいステップは開始されません。それ以降のステップは、すぐに同じキャンセルを受け取ります。シールドされたステップは実行されます。そのステップは、キャンセルされていない最も近い外側のスコープ、または実行に属します。そのため、クリーンアップはスコープの後か、シールドの中で行ってください。これには Go v1.22.0、PHP 3.65.2、Python 2.57.0、Rust 6.10.0、TypeScript 0.5.3 以降が必要です。Go、PHP、Python、Rust のそれより前のバージョンでは、このようなステップによって実行が止まったままになることがあります。
+- キャンセルを無視してスコープ内でステップを開始し続けるループがあると、1,000 ステップを超えたところでワークフロータスクが失敗します。エラーにはスコープが示されます。
 - 実行のキャンセルは、引き続きシールドされていないすべてのスコープに届きます。実行のキャンセルが要求された後は、新しいスコープは開きません。スコープは一つの実行に属し、continue-as-new による後続実行はスコープのない状態で始まります。
 - Native 3.67.0 以降では、Server が `cancellation_scopes.activity_cancellation_policies` に `abandon` を挙げている場合、Go 1.17.0、PHP 3.62.0、Python 2.54.0、Rust 6.6.0 でスコープ内のアクティビティが `Abandon` を使えます。スコープのキャンセル後も、アクティビティは完了するか schedule-to-close タイムアウトを過ぎるまで実行を続け、その結果は通常どおり記録されます。後でそのアクティビティを待機したときにその結果が返るのは、スコープのキャンセルが配信される前に履歴がその結果を記録していた場合だけです。
 - Native 3.63.0 以降では、Go 1.14.0、PHP 3.60.0、Python 2.51.0、Rust 6.4.0 でシグナル待機と条件待機がスコープに参加します。PHP と Python には独立したシグナル待機がないため、参加するのは条件待機だけです。PHP のワークフローは、`signals()` に対する条件でシグナルを待機します。Go 1.13.0 は、Native の準備済みパスでローカルアクティビティもスコープ内で実行します。対応状況は各 SDK のドキュメントを参照してください。
 - 更新ハンドラーは、ワークフローが待機しているスコープをキャンセルできます。Go では `workflow.CurrentCancellationScope(ctx).Cancel` で、PHP 3.59.0 以降では `QueryContext::requestScopeCancellation()` で、Python 2.53.0 以降では `ctx.request_scope_cancellation()` で、Rust 6.3.0 以降では `QueryContext::request_scope_cancellation` で行います。
 
-この機能を持たない Server に対してスコープを開くと、`cancellation_scope_execution_not_supported` で失敗し、何も記録されません。Go、Python、Rust はそのエラーをワークフローコードに返します。PHP は代わりにワークフロータスクを失敗させるため、Server をアップグレードすると実行は続行します。
+この機能を持たない Server に対してスコープを開くと、`cancellation_scope_execution_not_supported` で失敗し、何も記録されません。ワークフロータスクはそのエラーで失敗し、ワークフローコードはエラーを受け取りません。Go v1.22.0、PHP 3.65.2、Python 2.57.0、Rust 6.10.0 より前のバージョンでは、ワークフローコードがエラーを受け取ります。
 
 制限は SDK ごとに文書化されています。Go では、スコープのメンバーは一度に一つずつ実行され、スコープ内では `Parallel`、`All`、`Select` が拒否されます。PHP では、選択がどのメンバーを組み合わせられるかを Server が決め、`selection_member_pairs` に挙げます。Native 3.67.0 以降の PHP 3.62.0 では、タイマーと子ワークフロー、子のグループ、または条件待機の組み合わせも可能です。Python では、スコープ内の選択は、アクティビティとタイマー、または子ワークフローと条件待機を組み合わせます。Native 3.67.0 以降の Python 2.54.0 では、タイマーと子ワークフロー、子のグループ、または条件待機の組み合わせも可能です。Native 3.63.0 より前では、条件待機はスコープを開く前に行う必要があり、また、選択のメンバーのハンドルはキャンセルを受け取りません。Rust では、PHP と同じく、選択がどのメンバーを組み合わせられるかを Server が決めます。Native 3.67.0 以降の Rust 6.6.0 では、タイマーと子ワークフロー、子のグループ、または条件待機の組み合わせも可能です。[Go ガイド](/docs/polyglot/go#cancellation-scopes)、[PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/)、[Rust](https://rust.durable-workflow.com/) の SDK サイト、各 SDK の README を参照してください。
 

@@ -49,7 +49,7 @@ surfaces; there is no mandatory gRPC and no second engine.
 | Task dispatch default | Tasks are normally dispatched to the Laravel queue in-process with the application. | The service runtime uses poll dispatch so external workers discover work over HTTP. Self-hosted Server operators can explicitly override that default. | The ready/leased/repair lifecycle and durable task model stay the same. |
 | Workflow and activity type keys | PHP aliases can resolve to local classes inside the app. | Workers advertise supported type keys during registration. | Public type keys should stay stable and language-neutral. Do not make PHP FQCNs or mirrored PHP placeholder types the public contract. |
 | Operator surface | The embedded Waterline package or app-local tooling reads the Laravel app's durable state in process. | Turn on the Waterline UI built into the Server (3.52.1 and later) with `DW_WATERLINE_ENABLED=true`. | Visibility facts such as search attributes, memos, run status, queue diagnostics, and history export are durable facts within the runtime that owns the run. Waterline does not combine runtimes or namespaces. |
-| Auth and tenancy boundary | App auth is whatever the Laravel host exposes around its own routes and sessions. | Namespace selection and server auth tokens or signatures are mandatory API boundaries. | Namespace names, task queues, compatibility markers, and the fixed Avro payload contract should stay stable across a cutover. |
+| Auth and tenancy boundary | App auth is whatever the Laravel host exposes around its own routes and sessions. | Namespace selection and server auth tokens are mandatory API boundaries. | Namespace names, task queues, compatibility markers, and the fixed Avro payload contract should stay stable across a cutover. |
 | Runtime discovery | The app can resolve services in-process or through app-local configuration. | Workers and clients must target an explicit remote base URL. | Do not couple either mode to shared `APP_URL`, `APP_KEY`, localhost assumptions, or same-container discovery. |
 | Migration boundary | Existing embedded runs keep executing where they started. | New runs start on the destination Server. | There is no automatic live migration of in-flight runs between modes. Export is for audit/debugging, not for importing live state. |
 
@@ -60,8 +60,7 @@ surfaces; there is no mandatory gRPC and no second engine.
   language.
 - Namespaces and auth tokens give an explicit remote boundary between clients
   and the workflow engine.
-- API ingress, matching/dispatch, and workers scale independently within the
-  supported [server role topology](/docs/polyglot/server-role-topology).
+- Server nodes and workers scale independently.
 - Waterline, built into the Server, is the operator UI for Server-owned
   namespaces.
 
@@ -69,8 +68,8 @@ Start with the [quickstart](/docs/quickstart/), then
 [Server](/docs/polyglot/server/) and
 [Self-Hosting Deployments](/docs/deployment/). Then choose the
 [Go SDK](/docs/polyglot/go/), [PHP SDK](/docs/polyglot/php/),
-[Python SDK](/docs/polyglot/python/), or
-[Rust SDK](/docs/polyglot/rust/). Self-hosted operators can use the
+[Python SDK](/docs/polyglot/python/),
+[Rust SDK](/docs/polyglot/rust/) or [TypeScript SDK](/docs/polyglot/typescript/). Self-hosted operators can use the
 [Server API Reference](/docs/polyglot/server-api-reference/) and
 [Monitoring](/docs/monitoring#built-in-waterline) when turning on the
 built-in Waterline UI.
@@ -84,7 +83,7 @@ live handoff of in-flight state:
   application changes, and
   [Embedded to Server Migration](/docs/polyglot/embedded-to-server) for the
   Server-side cutover.
-- Use `GET /api/cluster/info` to confirm the target server build, topology, and
+- Use `GET /api/cluster/info` to confirm the target server build and
   capability contract before switching traffic.
 - Use `POST /api/worker/register` plus the worker protocol to prove external
   workers can serve the stable type keys you chose.
@@ -113,5 +112,4 @@ Three migration rules are non-negotiable:
 - [Server](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [Embedded to Server Migration](/docs/polyglot/embedded-to-server)
-- [Server Role Topology](/docs/polyglot/server-role-topology)
 - [Server Config Reference](/docs/polyglot/server-config-reference)

@@ -199,7 +199,7 @@ separado `X-Durable-Workflow-Protocol-Version: 1.0`.
 
 Workers devem se registrar antes de fazer polling. O registro anuncia runtime,
 fila e as chaves de tipos que o worker pode executar. Em uma aplicação
-Laravel, `php artisan durable-workflow:worker`, da ponte Laravel do SDK PHP,
+Laravel, `php artisan durable-workflow:work`, da ponte Laravel do SDK PHP,
 faz o registro e o polling por você; consulte
 [executar workers em modo de serviço](/docs/laravel-adoption/#run-workers). A
 requisição abaixo mostra o mesmo registro no nível do protocolo.

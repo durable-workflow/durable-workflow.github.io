@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: Aufrufbarer PHP-Aktivitäts-Handler
-description: Mit der PHP-Hilfe InvocableActivityHandler Handler hinter einem HTTPS-Endpunkt hosten, etwa einem nativen aufrufbaren Transportadapter für Service-Aufrufe, der externe Task-Eingabe-Envelopes empfängt und Ergebnis-Envelopes zurückgibt.
+description: Mit der PHP-Hilfe InvocableActivityHandler Handler hinter einem HTTPS-Endpunkt hosten, etwa einem aufrufbaren Transportadapter für Service-Aufrufe, der externe Task-Eingabe-Envelopes empfängt und Ergebnis-Envelopes zurückgibt.
 tags:
   - external-execution
   - invocable-carrier
@@ -21,13 +21,10 @@ Die PHP-Hilfe `Workflow\V2\Support\InvocableActivityHandler` wandelt eine
 `external-task-input`-Envelope, die per POST an einen HTTPS-Endpunkt gesendet
 wird, in die `external-task-result`-Envelope um, die der Server abgleicht.
 
-Auf dem nativen Server kommen diese Anfragen ab Release 3.68.0 von
+Ab Server 3.68.0 kommen diese Anfragen von
 [aufrufbaren Transportadaptern für Service-Aufrufe](./invocable-carrier.md#service-call-invocable-carriers):
 Der Server sendet eine `activity_task`-Envelope per POST an einen
 Transportadapter, den der Betreiber in `DW_INVOCABLE_CARRIERS_PATH` aufführt.
-Auf PHP Server 2.x kamen sie von einem von Ihnen betriebenen Prozess für eine
-Aktivitäts-Handler-Zuordnung. Der native Server lehnt solche Zuordnungen beim
-Start ab.
 
 Verwenden Sie sie zum Einbinden eines Aktivitäts-Handlers in:
 
@@ -76,11 +73,10 @@ Fehlerklassifikation.
 ## Handler registrieren {#registering-handlers}
 
 Das erste Konstruktorargument ist eine Map mit dem vom Server gesendeten
-`task.handler`-Wert als Schlüssel. Auf dem nativen Server ist dieser Wert der
-`handler` im `handler_binding` der Service-Operation (oder `carrier_handler`
-oder `handler_name`), andernfalls die `handler_target_reference` der Operation,
-andernfalls der Operationsname. Auf PHP Server 2.x war es das Feld `handler`
-des passenden Eintrags in der externen Executor-Konfiguration:
+`task.handler`-Wert als Schlüssel. Dieser Wert ist der `handler` im
+`handler_binding` der Service-Operation (oder `carrier_handler` oder
+`handler_name`), andernfalls die `handler_target_reference` der Operation,
+andernfalls der Operationsname:
 
 ```php
 new InvocableActivityHandler(
@@ -242,10 +238,8 @@ Der Treiber muss denselben Vertrag wie der schreibende Server erfüllen, damit
 Referenz, Hash und Codec zusammenpassen. Eine für den externen Prozess nicht
 auflösbare Referenz erzeugt `decode_failure` statt einer stillen leeren Nutzlast.
 
-Der native Server sendet einem Transportadapter für Service-Aufrufe die
-Argument-Bytes immer inline, nie als Referenz. Der Treiber wird daher nur dort
-gebraucht, wo Envelopes Referenzen enthalten können, etwa bei Zuordnungen von
-PHP Server 2.x.
+Der Server sendet einem Transportadapter die Argument-Bytes immer inline, nie
+als Referenz. Seine Service-Aufrufe brauchen den Treiber daher nicht.
 
 ## Einbindung in der Produktion {#production-wiring}
 
@@ -279,15 +273,11 @@ deklarieren Sie eine `auth_ref`, damit die Route authentifiziert ist. Die Ausnah
 
 ## Verwandte Oberflächen {#related-surfaces}
 
-- [Aufrufbarer HTTP-Transportadapter](./invocable-carrier.md): native
+- [Aufrufbarer HTTP-Transportadapter](./invocable-carrier.md):
   Transportadapter für Service-Aufrufe, die Eingabe-Envelopes zustellen und
-  Ergebnis-Envelopes abgleichen, sowie der eingestellte Aktivitäts-Transportadapter
-  von PHP Server 2.x.
+  Ergebnis-Envelopes abgleichen.
 - [Oberfläche für externe Ausführung](./external-execution.md): die transportneutrale
   Produktgrenze mit den von der Hilfe implementierten Eingabe- und Ergebnisschemas.
 - [Externer Nutzlastspeicher](../features/external-payload-storage.md): wie zu
   große Argumente oder Ergebnisse an einen konfigurierten Treiber ausgelagert
   und als prüfbare Referenz-Envelope dargestellt werden.
-- [Worker-Protokoll](./worker-protocol.md): der umfassendere Worker-Plane-Vertrag,
-  unter dem PHP Server 2.x den aufrufbaren Transportvertrag neben
-  abfragebasierten Handler-Formen veröffentlicht hat.

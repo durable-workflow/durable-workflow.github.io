@@ -45,7 +45,7 @@ code changes and the handling of runs in progress differ.
 | --- | --- | --- |
 | Runtime owner | The Laravel application runs the engine, history, timers and replay. | Your team operates a self-hosted Server. Laravel runs clients and workers, not the runtime. |
 | Composer package | `durable-workflow/workflow` | `durable-workflow/sdk`. It does not depend on `durable-workflow/workflow`. |
-| Processes | Web and CLI processes plus Laravel queue workers or Horizon. | Web and CLI processes plus `php artisan durable-workflow:worker`, and the Server. |
+| Processes | Web and CLI processes plus Laravel queue workers or Horizon. | Web and CLI processes plus `php artisan durable-workflow:work`, and the Server. |
 | State and queues | Workflow rows in the application database; workflow, activity and timer jobs in Laravel queues. | History and task state in Server persistence. `DURABLE_WORKFLOW_TASK_QUEUE` names a Server task queue, not a Laravel queue connection. Your database needs no workflow tables. |
 | Workflow and activity identity | PHP class names (v1), or aliases under `workflows.v2.types` (embedded 2.0). | String type keys such as `#[Workflow('orders.fulfill')]`, which workers in any language can serve. |
 | Operator UI | The Waterline Composer package inside the application. | [Waterline built into the Server](/docs/monitoring/#built-in-waterline) from 3.52.1, off until you turn it on. |
@@ -61,7 +61,7 @@ open runs intact during that upgrade.
 
 ## 1. Start a Server {#start-a-server}
 
-For development, start the [local Server from the quickstart](/docs/quickstart/#2-start-the-local-server).
+For development, start the [local Server from the quickstart](/docs/quickstart/#start-the-local-server).
 For shared environments, deploy the [self-hosted Server](/docs/polyglot/server/)
 with role credentials, TLS and backups, and create the namespace the
 application will use, for example with `dw namespace:create production`. Run
@@ -109,7 +109,7 @@ The bridge reads the [environment variables shared by every SDK](/docs/polyglot/
 | `DURABLE_WORKFLOW_NAMESPACE` | The namespace you created. |
 | `DURABLE_WORKFLOW_TASK_QUEUE` | The default task queue for workers and new starts. |
 | `DURABLE_WORKFLOW_CLIENT_TOKEN` | The credential for web, CLI and queue processes that start and inspect workflows. |
-| `DURABLE_WORKFLOW_WORKER_TOKEN` | The credential for `durable-workflow:worker` processes. |
+| `DURABLE_WORKFLOW_WORKER_TOKEN` | The credential for `durable-workflow:work` processes. |
 | `DURABLE_WORKFLOW_AUTH_TOKEN` | One credential for both roles, when it is intentionally authorized for both. |
 
 For the local Server, `DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080` and
@@ -420,7 +420,7 @@ env -u DURABLE_WORKFLOW_AUTH_TOKEN \
   php artisan config:cache
 env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
   DURABLE_WORKFLOW_WORKER_TOKEN="$WORKER_SECRET" \
-  php artisan durable-workflow:worker
+  php artisan durable-workflow:work
 ```
 
 With no `--queue` override, the Artisan worker polls the configured `orders`

@@ -6,7 +6,7 @@ tags: [worker-protocol, operations, rollouts, build-ids, task-queues]
 keywords: [ワーカービルド, ドレイン, ロールバック, カナリア, バージョンなしワーカー]
 ---
 
-# ワーカーのビルドIDロールアウト
+# ワーカーのビルドIDロールアウト {#worker-build-id-rollout}
 
 ## ビルド変更前のリプレイ {#replay-before-changing-builds}
 
@@ -127,7 +127,7 @@ dw task-queue:resume orders-critical --namespace orders-prod --build-id orders-v
 
 ## ビルドまたはキューを廃止する {#retire-a-build-or-queue}
 
-Native Server 3.14.0以降は、ビルドやキューを安全に削除できるかを判定し、稼働中の依存関係が残っている間は廃止を拒否します。`GET /api/cluster/info`の`capabilities.worker_build_retirement`が厳密に`true`であることを確認してください。PHP Server 2.xはこれらのルートを提供しません。他のビルドIDルートと同様に、オペレーターまたは管理者トークンと名前空間を使います。
+Native Server 3.14.0以降は、ビルドやキューを安全に削除できるかを判定し、稼働中の依存関係が残っている間は廃止を拒否します。`GET /api/cluster/info`の`capabilities.worker_build_retirement`が厳密に`true`であることを確認してください。他のビルドIDルートと同様に、オペレーターまたは管理者トークンと名前空間を使います。
 
 | 目的 | HTTPエンドポイント |
 | --- | --- |
@@ -190,7 +190,7 @@ Native Server 3.14.0以降は、ビルドやキューを安全に削除できる
 
 昇格、ドレイン、再開のルートは`{"build_id":"orders-v2"}`、またはバージョンなしコホート用の`{"build_id":null}`を受け取ります。廃止ルートは省略可能な`{"expected_inventory_revision":"..."}`本文を受け取ります。CLIでは`--build-id`と`--unversioned`のどちらか一方だけを指定します。
 
-完全なライフサイクルには`GET /api/deployments`と`POST /api/deployments/{name}/{promote,drain,resume,rollback}`を使います。返された`orders-prod/orders-critical@orders-v2`のような名前と元の名前空間を使用してください。公開Apache経路では名前の区切りの`/`を保持します。複合名全体を符号化すると、API到達前にApacheのHTML404になる場合があります。拒否は型付き`reason`と`blockages`配列を含むHTTP409です。`expected_resolution`を確認し、拒否を昇格成功として扱わないでください。[Server #521](https://github.com/durable-workflow/server/issues/521)は不完全な現行OpenAPIミラーの課題であり、新実装や凍結スキーマの変更ではありません。
+完全なライフサイクルには`GET /api/deployments`と`POST /api/deployments/{name}/{promote,drain,resume,rollback}`を使います。返された`orders-prod/orders-critical@orders-v2`のような名前と元の名前空間を使用してください。名前に含まれる`/`は、エンコードせずそのまま使います。拒否は型付き`reason`と`blockages`配列を含むHTTP 409です。`expected_resolution`を確認し、拒否を昇格成功として扱わないでください。
 
 ## 関連資料 {#related-references}
 

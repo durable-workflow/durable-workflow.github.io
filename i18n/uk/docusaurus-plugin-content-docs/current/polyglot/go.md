@@ -92,32 +92,14 @@ Payload використовують спільний формат Avro `Value`,
 
 ## Запуск першого workflow {#run-from-source}
 
-Вам потрібні Go 1.26 або 1.27, `curl` і
-[Durable Workflow CLI](./cli.mdx), який надає сервер розробки. Для цього
-прикладу використовуйте CLI 2.39.0. В одному терміналі запустіть сервер
-із приватним файлом токена:
+Уперше працюєте з Durable Workflow? Спершу пройдіть
+[швидкий старт](/docs/quickstart/#choose-one-language). За кілька хвилин ви
+запустите Server і повну програму на Go. Далі
+[ваш другий workflow](/docs/second-workflow/) додає повторні спроби, signal,
+перезапуск worker і зміну коду.
 
-```sh
-workdir=$(mktemp -d)
-printf '%s\n' "$workdir"
-(umask 077; openssl rand -hex 24 > "$workdir/token")
-dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
-  --data-dir="$workdir/data" --token-file="$workdir/token"
-```
-
-У другому терміналі відкрийте порожній каталог. Замініть `PORT` на порт, оголошений сервером, а `/path/to/workdir` — на каталог, який було виведено в першому терміналі:
-
-```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v1.0.0/examples/firstworkflow/main.go
-go mod init hello-workflow
-go get %%artifact.goModulePin%%
-DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
-```
-
-Приклад реєструє Go worker, запускає run, завершує його завдання workflow
-і виводить `Hello, Durable Workflow!`.
-
-[Короткий посібник у репозиторії](https://github.com/durable-workflow/sdk-go/tree/v1.0.0#run-your-first-workflow) також показує, як запустити приклад із локальної копії репозиторію.
+Worker на Go потребує `WorkerID`. Дайте кожному процесу власний і зберігайте
+його після перезапуску. Два процеси з однаковим ID одночасно не працюватимуть.
 
 ## Імена workflows та activities {#typed-references}
 
@@ -221,9 +203,20 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 	if err := workflow.Sleep(ctx, 30*time.Second); err != nil {
 		return "", err
 	}
-	return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID})
+	return workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID},
+		workflow.ActivityOptions{
+			StartToCloseTimeout: 30 * time.Second,
+			RetryPolicy: &workflow.ActivityRetryPolicy{
+				MaxAttempts: 5,
+				Backoff:     []time.Duration{2 * time.Second},
+			},
+		})
 }
 ```
+
+Задавайте кожній activity обмеження часу й політику повторних спроб, як у
+прикладі вище. Без політики спроба лише одна, тож один збій або одна втрата
+worker завершує workflow. Див. [Параметри activity](./activity-options.md).
 
 Одразу повертайте помилку кожної durable-операції. SDK використовує її, щоб
 призупинити workflow на цій операції та відновити його в наступному завданні.
@@ -1602,8 +1595,7 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   відкриваються, а `WithCancellationScope` повертає причину
   `cancellation_scope_run_not_active`.
 - Учасники області виконуються по одному. `workflow.Parallel`, `workflow.All`
-  і `workflow.Select` відхиляються всередині області з
-  `*workflow.CancellationScopeError`. Дочірні workflows приймають будь-яку
+  і `workflow.Select` відхиляються всередині області. Дочірні workflows приймають будь-яку
   політику скасування.
 - Починаючи з версії 1.17.0, activity в області може використовувати
   `ActivityCancellationAbandon`, коли Server перелічує `abandon` у
@@ -1624,12 +1616,20 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   завершилося раніше, зберігає свій результат, а signal, що надходить після
   скасування, буферизується для наступного `AwaitSignal` з його іменем. Зі
   старішим Server очікування, що відкрилося б в області, відхиляється.
+- Після доставки скасування області в ній не починається жоден новий крок.
+  Починаючи з версії 1.22.0, кожен наступний крок у ній одразу повертає ту саму
+  `*workflow.CancellationError`. Виконуйте очищення після області або в області,
+  де задано `Shielded`.
+- Починаючи з версії 1.22.0, відхилений крок не є помилкою у вашому workflow.
+  Завдання workflow завершується помилкою `*workflow.CancellationScopeError`,
+  worker записує її в журнал, а Server повторює завдання. Потім worker, який може
+  виконати цей крок, продовжує run. У попередніх версіях workflow отримував
+  помилку, і saga виконувала свою компенсацію.
 
 Області потребують Server, що оголошує `cancellation_scopes` версії 1
 (Native 3.58.0 і новіші), і worker, що узгодив кооперативне скасування
-workflow. Зі старішим Server відкриття області повертає
-`*workflow.CancellationScopeError` із причиною
-`cancellation_scope_execution_not_supported`. Записані історії з областями
+workflow. Зі старішим Server відкриття області відхиляється з
+причиною `cancellation_scope_execution_not_supported`. Записані історії з областями
 відтворюються через `worker.ReplayExport`. `workflowtest` v1.6.0 і
 новіші запускають Native 3.58.0, тож виконують області. Поведінку, спільну для всіх SDK, описано в розділі
 [області скасування](/docs/polyglot/cancellation#cancellation-scopes).

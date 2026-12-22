@@ -121,6 +121,7 @@ const config = {
 
   plugins: [
     mobileNavigationReachabilityPlugin,
+    './plugins/keep-package-versions.js',
     [
       '@docusaurus/plugin-client-redirects',
       {
@@ -156,6 +157,20 @@ const config = {
               '/docs/2.0/features/portable-worker-affinity',
             ],
             to: '/docs/polyglot/portable-worker-affinity',
+          },
+          {
+            from: [
+              '/docs/polyglot/server-role-topology',
+              '/docs/2.0/polyglot/server-role-topology',
+            ],
+            to: '/docs/multi-node-checklist',
+          },
+          {
+            from: [
+              '/docs/operator-operating-envelope',
+              '/docs/2.0/operator-operating-envelope',
+            ],
+            to: '/docs/monitoring',
           },
           {
             from: '/docs',

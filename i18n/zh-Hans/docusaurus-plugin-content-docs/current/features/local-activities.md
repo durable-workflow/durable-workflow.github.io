@@ -132,6 +132,8 @@ final class CheckAddressWorkflow
 `InvalidArgumentException`。以 `enableCooperativeCancellation: true` 和
 `enablePreparedLocalActivities: true` 构造的 Worker 使用预备路径，该路径还允许设置 `cancellation_policy`。
 
+不要在同一个 PHP 工作流中同时使用本地活动和取消作用域。运行会卡住，本地活动还可能执行多次。请改用普通活动。
+
 </TabItem>
 <TabItem value="python" label="Python">
 

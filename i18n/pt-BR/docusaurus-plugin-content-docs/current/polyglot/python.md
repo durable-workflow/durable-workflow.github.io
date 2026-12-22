@@ -17,9 +17,38 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # SDK Python {#python-sdk}
 
-Ele permite que processos Python iniciem, observem,
-sinalizem e cancelem workflows pela API do plano de controle do runtime e se
-registrem como workers que executam tarefas de workflow e atividades.
+É sua primeira vez com o Durable Workflow? Siga antes o guia
+[Primeiros passos](/docs/quickstart/#choose-one-language). Ele inicia um Server e
+executa um programa Python completo em poucos minutos. Depois,
+[Seu segundo workflow](/docs/second-workflow/) acrescenta retentativas, um sinal,
+um reinício do worker e uma mudança no código.
+
+O SDK Python é um cliente leve e assíncrono para um Durable Workflow Server sob
+sua administração. Ele permite que processos Python iniciem, observem e cancelem
+workflows e enviem sinais a eles pela API do plano de controle do runtime, e que
+se registrem como workers que executam tarefas de workflow e atividades.
+
+## Instalação {#installation}
+
+O SDK exige Python 3.10 ou posterior.
+
+Estes comandos instalam a <PythonPackageReleaseLink authority="qualified">versão
+com a qual a documentação é testada</PythonPackageReleaseLink>:
+
+<!-- docs-example id="python.sdk.install" -->
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install %%artifact.pythonPackagePin%%
+```
+
+As duas primeiras linhas criam um ambiente virtual. Sem ele, o `pip` se recusa a
+instalar pacotes nas versões atuais do Debian e do Ubuntu, onde talvez você
+precise executar antes `sudo apt install python3-venv`.
+
+O SDK depende de [httpx](https://www.python-httpx.org/) para HTTP e do pacote
+Python `fastavro` para codificar o formato de transmissão Apache Avro usado
+pelo único codec público de payload v2. O suporte a métricas Prometheus é opcional.
 
 ## Experimentar a Sample App {#try-the-sample-app}
 
@@ -37,169 +66,27 @@ O comando inicia um Server e um Waterline locais e, em seguida, a aplicação e
 seu worker. O README da aplicação lista os arquivos para ler primeiro, e
 `scripts/dev test python-django` executa nela o cenário compartilhado de aprovação de pedidos.
 
-A instalação do pacote, o início rápido inline, a referência da API e o
-exemplo do repositório abaixo continuam sendo os caminhos diretos para quem
-não deseja a Sample App.
+Para um exemplo maior, o repositório do SDK inclui
+[`examples/order_processing`](https://github.com/durable-workflow/sdk-python/tree/main/examples/order_processing),
+uma stack Docker Compose que executa um worker Python por todo um workflow de pedidos.
+
+## O SDK e as outras linguagens {#other-languages}
 
 O SDK usa o mesmo modelo durável do pacote PHP: IDs de instância, IDs de
 execução, eventos de histórico, filas de tarefas e chaves de tipos são
 compartilhados entre linguagens. Um worker Python pode executar atividades de
 um workflow escrito em PHP e vice-versa.
 
-Para comparar capacidades entre os SDKs PHP, Python e Rust e o `dw`, veja
-[Capacidades de clientes e workers](/docs/polyglot/cli-python-parity/).
+Para saber o que cada SDK e a CLI oferecem, veja o
+[Índice de capacidades](/docs/capabilities/).
 
 Para assinaturas de construtores, tipos de retorno, classes de exceção e nomes
 de métricas, veja a [referência gerada da API do SDK Python](https://python.durable-workflow.com/).
 
-O SDK Python 2.5.0 adiciona um cache opcional e limitado de histórico para
-execução sticky. Use Server 2.5.10 ou posterior e habilite-o em cada worker.
-Veja [Afinidade portátil de workers](/docs/polyglot/portable-worker-affinity) e
+Um worker pode manter históricos recentes na memória, o que evita replays. Essa
+execução sticky fica desativada até você ativá-la em cada worker. Veja
+[Afinidade portátil de workers](/docs/polyglot/portable-worker-affinity) e
 o [guia Python e exemplo executável](https://python.durable-workflow.com/guides/sticky-execution/).
-
-## Requisitos {#requirements}
-
-- Python 3.10 ou posterior
-- Docker (para o Server local deste início rápido) ou um
-  [Server sob sua administração](/docs/polyglot/server) existente
-
-## Instalação {#installation}
-
-Instale o <PythonPackageReleaseLink authority="qualified">release estável do SDK
-Python</PythonPackageReleaseLink>. O requisito exato é gerado da mesma tupla
-do início rápido do Server, e um arquivo de lock ou restrições pode retê-lo
-para reprodução.
-
-<!-- docs-example id="python.sdk.install" -->
-```bash
-pip install %%artifact.pythonPackagePin%%
-```
-
-O SDK depende de [httpx](https://www.python-httpx.org/) para HTTP e do pacote
-Python `fastavro` para codificar o formato de transmissão Apache Avro usado
-pelo único codec público de payload v2. O suporte a métricas Prometheus é opcional.
-
-## Atualizar os workers {#upgrading-workers}
-
-O Python SDK 2.14.1 corrige as impressões digitais de `wait_condition()` que
-mudavam entre versões do Python ou após reiniciar um worker. Atualize juntos
-todos os workers que compartilham uma fila de tarefas. Quando uma execução
-registrar uma impressão digital de espera v2, mantenha todos os workers que
-possam fazer seu replay na versão 2.14.1 ou posterior. Não volte a implantar uma
-versão do SDK anterior à 2.14.1 nessa fila.
-
-As impressões digitais v1 legadas que deixam de coincidir são aceitas como não
-verificáveis, portanto esse caminho de compatibilidade não detecta mudanças
-no predicado. Lambdas de `wait_condition()` na mesma linha que contêm
-compreensões de `list`, `dict` ou `set` compartilham uma impressão digital
-combinada. Nas novas definições de workflow, coloque esses predicados em linhas
-separadas para detectar a troca entre eles. Veja as
-[notas de compatibilidade da tag 2.14.1](https://github.com/durable-workflow/sdk-python/blob/2.14.1/CHANGELOG.md#2141---2026-11-04).
-
-O SDK Python 2.15 e 2.16 adicionam:
-
-- **Sufixos de histórico sticky (2.16).** Workers com cache sticky (`sticky_cache_capacity > 0`) anunciam `sticky_history_suffix`. No Server 3.5.0 ou posterior, um acerto sticky recebe só o histórico após a sequência em cache. Um sufixo que não continua exatamente o histórico em cache é descartado e o histórico completo é buscado.
-- **Valores de workflow tipados (2.15).** `@workflow.defn(..., typed=True)` decodifica os argumentos de `run` e dos handlers conforme suas anotações, e `result_type=` decodifica resultados de workflows filhos e do cliente. Workflows sem tipos recebem valores simples como antes, então históricos em andamento são reproduzidos sem mudança.
-- **Páginas preguiçosas (2.15).** `Client.iter_workflows`, `Client.iter_history` e `WorkflowHandle.iter_history` seguem tokens de página mantendo só uma página.
-  Veja [páginas de lista e histórico de workflows](#workflow-list-and-history-pages) para travessia, retomada e tratamento de erros.
-- **Atividades de uma execução (2.15).** `Client.get_run_activities` e `WorkflowHandle.get_activities` retornam metadados tipados de atividades e tentativas, e `ActivityInfo.activity_execution_id` expõe a identidade lógica da atividade.
-- **Backoff de atividades locais (2.15.1).** Tentativas após o fim da lista de backoff repetem a última entrada em vez de tentar de novo imediatamente.
-
-Veja o [changelog da 2.16.0](https://github.com/durable-workflow/sdk-python/blob/2.16.0/CHANGELOG.md) para a lista completa.
-
-O Python SDK 2.17 adiciona `Client.update_outcome` e
-`Client.update_outcome_receipt` para ler mais tarde uma atualização aceita sem
-enviá-la novamente. Esses métodos exigem `capabilities.update_outcome_reads`
-(Server nativo 3.6.0 ou posterior). `update_outcome` espera a conclusão por
-padrão e lança `UpdateStillPending` se a atualização ainda não terminou. Um
-`None` retornado é um resultado null concluído. `update_outcome_receipt` usa
-por padrão a etapa de aceitação e preserva o `update_status` explícito. Veja o
-[guia do SDK de Python](https://python.durable-workflow.com/reference/client/#read-an-update-outcome)
-para exemplos específicos da linguagem.
-
-O Python SDK 2.18 adiciona:
-
-- **Novas tentativas geradas com limite.** `ActivityRetryPolicy.exponential(...)` gera os intervalos entre novas tentativas de atividades com um intervalo máximo padrão de 60 segundos. Veja [novas tentativas e timeouts de atividades](#activity-retries-and-timeouts).
-- **Recusas por orçamento de histórico fazem a execução falhar.** Quando o Server recusa a conclusão de uma tarefa de workflow acima do orçamento de transação de histórico, o worker faz a execução falhar uma única vez com uma falha `structural_limit` (`WorkflowTaskHistoryLimitExceeded`), em vez de deixá-la bloqueada no replay.
-
-## Início rápido {#quickstart}
-
-Este é um programa Python completo que define um workflow com uma atividade,
-o inicia em um servidor Durable Workflow local e aguarda o resultado:
-
-<!-- docs-example id="python.quickstart.worker" -->
-```python
-import asyncio
-import uuid
-
-from durable_workflow import Client, Worker, workflow, activity
-
-@activity.defn(name="greet")
-async def greet(name: str) -> dict:
-    return {"greeting": f"Hello, {name}!", "length": len(name)}
-
-@workflow.defn(name="greeter")
-class GreeterWorkflow:
-    def run(self, ctx, *args):
-        result = yield ctx.schedule_activity("greet", list(args))
-        return result
-
-async def main():
-    workflow_id = f"greeting-{uuid.uuid4().hex}"
-
-    async with Client("http://localhost:8080", token="dev-token", namespace="default") as client:
-        handle = await client.start_workflow(
-            workflow_type="greeter",
-            task_queue="default",
-            workflow_id=workflow_id,
-            input=["world"],
-        )
-
-        worker = Worker(
-            client,
-            task_queue="default",
-            workflows=[GreeterWorkflow],
-            activities=[greet],
-        )
-
-        await worker.run_until(workflow_id=workflow_id, timeout=30.0)
-        result = await handle.result(timeout=10.0)
-
-    print(result)  # {"greeting": "Hello, world!", "length": 5}
-
-asyncio.run(main())
-```
-
-### Executar em um servidor local {#running-against-a-local-server}
-
-O programa acima pressupõe um servidor Durable Workflow acessível em
-`http://localhost:8080` com o `dev-token` local. Se ainda não tiver um, o
-caminho mais rápido sem código-fonte é a imagem publicada do servidor:
-
-```bash
-export DW_SERVER_IMAGE=%%artifact.serverDockerHubImage%%
-export DW_AUTH_TOKEN=dev-token
-
-docker volume create durable-workflow-python-quickstart
-
-docker rm -f durable-workflow-server >/dev/null 2>&1 || true
-docker run -d --name durable-workflow-server \
-  -p 127.0.0.1:8080:8080 \
-  -v durable-workflow-python-quickstart:/app/database \
-  -e DW_AUTH_TOKEN="$DW_AUTH_TOKEN" \
-  "$DW_SERVER_IMAGE"
-
-until curl -sf http://localhost:8080/api/ready > /dev/null; do sleep 1; done
-```
-
-O Server nativo cria o schema SQLite e o namespace `default` na primeira
-inicialização, portanto não há etapa separada de bootstrap. Para implantação em
-produção, incluindo autenticação, configuração de banco e TLS, veja o
-[guia de configuração do servidor](/docs/polyglot/server).
-
-Para um exemplo maior, o repositório do SDK inclui
-[`examples/order_processing`](https://github.com/durable-workflow/sdk-python/tree/main/examples/order_processing),
-uma stack Docker Compose que executa um worker Python por todo um workflow de pedidos.
 
 ## Referência da API do cliente {#client-api-reference}
 
@@ -266,7 +153,7 @@ Operações normais de `Client` e `Worker` usam automaticamente o transporte aut
 
 A referência do runtime usa o esquema `durable-workflow.v2.runtime-external-payload-reference.v1` e um `reference_id` opaco. Ela não contém `uri` do provedor. Envio e busca usam a credencial e o namespace normais, verificam tamanho e SHA-256 e preservam as barreiras de tentativa da tarefa e lease na conclusão. O [contrato HTTP](./server-api-reference.md#runtime-external-payload-transport) descreve rotas, limites e recusas tipadas. O suporte exige transporte compatível disponível, não apenas um driver configurado.
 
-Os seguintes **helpers diretos de provedor** servem para armazenamento e testes de aplicações que acessam deliberadamente o próprio provedor. Eles usam outro esquema com URI. O Server recusa envelopes de provedor `external_storage` com HTTP `422` e `external_payload_unsupported`.
+Os seguintes **helpers diretos de provedor** servem para armazenamento e testes de aplicações que acessam deliberadamente o próprio provedor. Eles usam outro esquema com URI. Clientes normais do Server não precisam deles, e o Server recusa envelopes de provedor `external_storage` com HTTP `422` e `external_payload_unsupported`.
 
 | API | Papel | Interface de falha |
 | --- | --- | --- |
@@ -385,7 +272,7 @@ Um `driver` diferente de `local` é recusado com
 | `await client.health()` | `dict[str, Any]` | Chama o endpoint de saúde para verificar liveness. |
 | `await client.get_cluster_info()` | `dict[str, Any]` | Lê versão do servidor, protocolo, capacidades e metadados de compatibilidade. |
 | `await client.list_task_queues()` | `TaskQueueList` | Lista filas visíveis no namespace. |
-| `await client.describe_task_queue(name)` | `TaskQueueDescription` | Retorna capacidade de workers, leases atuais, admissão de consultas e fatos do orçamento de despacho. |
+| `await client.describe_task_queue(name)` | `TaskQueueDescription` | Retorna os slots dos workers, os leases atuais e as consultas pendentes. |
 | `await client.list_task_queue_build_ids(task_queue)` | `TaskQueueBuildIdRollout` | Obtém snapshot das coortes por build id de uma fila, incluindo workers sem versão na coorte com `build_id` igual a `None`. |
 | `await client.drain_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | Marca uma coorte como drenando para parar de reservar novas tarefas. Passe `build_id=None` para workers sem versão. Idempotente. |
 | `await client.resume_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | Reverte uma drenagem anterior para voltar a reservar trabalho. Passe `build_id=None` para workers sem versão. Idempotente. |
@@ -423,8 +310,6 @@ o procedimento completo; os equivalentes CLI são `dw task-queue:build-ids`,
 | `await client.get_result(handle, poll_interval=0.5, timeout=30.0)` | saída decodificada do workflow | `WorkflowFailed`, `WorkflowCancelled`, `WorkflowTerminated`, `TimeoutError` |
 
 `signal_workflow` retorna o recibo de admissão, incluindo `request_id`. `query_workflow` e `WorkflowHandle.query` retornam um recibo de consulta; leia `receipt["result"]` para o valor decodificado do handler, inclusive quando retorna `None` com sucesso. Veja o [guia do cliente Python](https://python.durable-workflow.com/reference/client/#read-a-query-result).
-
-O Python SDK 2.17.2 corrige resultados Avro válidos de consultas contendo bytes. `result_envelope` continua sendo a representação autoritativa; apenas uma projeção JSON simples opcional que não possa ser codificada é omitida. Os [controles instalados do 2.17.2 publicado / Server nativo 3.9.1](https://github.com/durable-workflow/sdk-python/pull/318#issuecomment-6857958320) (linux/amd64, SQLite) verificam recibos de consulta com bytes aninhados e `None`, substituição a frio do Worker e leituras de atualização de pendente até concluída com null. Os formatos de retorno das consultas continuam como descritos acima. Esse patch não anuncia capabilities de limpeza por timeout nem de política de paralelismo. A evidência anterior do tamanho de conclusão de 2.17.1 mantém seu escopo exato de versão e experimento.
 
 `update_workflow` usa `wait_for="accepted"` por padrão. Seu recibo pode conter
 `update_status="accepted"` e `result=None`. Com `wait_for="completed"`,
@@ -645,6 +530,8 @@ períodos tranquilos retornam os mesmos contadores `passes` / `repaired` /
 
 Workflows são classes Python decoradas com `@workflow.defn`. O método `run` é uma função síncrona comum ou um gerador síncrono que produz comandos duráveis para o servidor. Use o gerador quando o workflow precisar de trabalho durável; `async def run` não é suportado.
 
+Toda chamada de `ctx` que faz trabalho durável precisa de um `yield`, inclusive `ctx.patched(...)`. Sem ele, a atividade nunca é executada e o workflow continua sem nenhum erro.
+
 ```python
 from durable_workflow import workflow
 
@@ -837,7 +724,7 @@ mesma iteração em todo replay. Cada chamada registra um evento.
 
 ### Compatibilidade de entrada e recuperação {#entry-compatibility-and-recovery}
 
-**Suporte publicado.** O SDK Python 2.6.2 introduziu a proteção de entrada abaixo, com roteamento e recuperação no Server 2.9.9. Essas são as versões mínimas para esses recursos; instale as versões estáveis atuais para receber correções de segurança.
+**Suporte publicado.** O SDK Python 2.6.2 introduziu a proteção de entrada abaixo. Essa é a versão mínima. Instale a versão estável atual para receber correções de segurança.
 
 Antes de chamar `run(ctx, *start_input)`, o worker vincula os argumentos registrados à assinatura de entrada. Um argumento obrigatório ausente ou uma quantidade incompatível de argumentos gera `WorkflowEntryArgumentsMismatchError` com motivo `workflow_entry_arguments_mismatch` antes de executar o corpo. Valores padrão preenchem somente argumentos omitidos. As anotações Python continuam sem imposição: mudar uma anotação não valida nem converte os dados registrados. Um `TypeError` lançado após entrar corretamente no corpo normal ou gerador continua sendo uma falha da aplicação.
 
@@ -1445,12 +1332,7 @@ Atribua sufixos de operação estáveis a operações externas diferentes e
 garanta que o serviço de destino respeite a chave. Um ID de execução é
 metadado público, não prova de um claim ativo nem autorização para um efeito
 externo. Mantenha credenciais, fencing da tentativa atual e reconciliação de
-resultados. O [recibo de nova tentativa comum com o pacote publicado](https://github.com/durable-workflow/.github/issues/211#issuecomment-6869562527)
-vincula Python SDK 2.17.2 ao Server nativo 3.9.2. Ele comprova que os IDs de
-execução lógica de atividade, instância de workflow e execução do workflow
-permanecem estáveis, enquanto os IDs de tarefa e tentativa são distintos entre
-as tentativas 1 e 2. Os comportamentos local e
-de sessão mantêm seu escopo definido separadamente. Veja as
+resultados. Veja as
 [garantias de execução](../constraints/execution-guarantees.md#service-activity-identity)
 para o contrato compartilhado de idempotência.
 
@@ -1782,7 +1664,7 @@ verificadores de tipo exijam todos os hooks.
 
 ### Sessões de worker {#worker-sessions}
 
-Use `WorkerSessionOptions` quando atividades remotas sequenciais precisarem de um recurso local do mesmo worker. Este exemplo foi verificado com Python SDK **2.9.0** e Server **2.11.0**; consulte os [requisitos de versão da afinidade portátil](./portable-worker-affinity.md). Use um `job_id` único por execução do workflow para que uma nova execução não reutilize o identificador de uma sessão terminal.
+Use `WorkerSessionOptions` quando atividades remotas sequenciais precisarem de um recurso local do mesmo worker. Consulte os [requisitos de versão da afinidade portátil](./portable-worker-affinity.md). Use um `job_id` único por execução do workflow para que uma nova execução não reutilize o identificador de uma sessão terminal.
 
 O cache abaixo é descartável. Cada atividade pode reconstruí-lo a partir da entrada de negócio durável, de modo que o novo titular não dependa da memória do processo anterior:
 
@@ -1854,7 +1736,7 @@ Inicie `inspect_document_workflow` na fila de tarefas `documents` com `[job_id]`
 
 Após a perda do titular ou a expiração do lease, `allow_reacquire_after_failure=True` permite que outro worker apto readquira a sessão. Ele precisa reconstruir o recurso local. Resultados de atividade já confirmados são reproduzidos, mas efeitos não confirmados podem se repetir: use identificadores duráveis e operações externas idempotentes. Uma sessão não migra memória, arquivos ou handles abertos.
 
-O fechamento explícito e a expiração do TTL absoluto são terminais para esse identificador de sessão. Uma atividade posterior não pode reabri-lo e pode continuar sem admissão até que o timeout configurado seja aplicado. O Server nativo aplica os timeouts de atividade em seu próprio loop de manutenção, que a imagem publicada habilita. No PHP Server 2.x, execute a função de agendamento/manutenção da [receita de implantação PHP](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml); um processo PHP somente de API não basta para aplicar timeouts. O workflow trata a falha definitiva de atividade com `ActivityFailed` e retorna `resource_unavailable`; a aplicação pode então escolher uma sessão nova e reconstruir a partir da entrada de negócio. O exemplo não promete uma exceção imediata de sessão fechada nem reabre automaticamente uma sessão terminal.
+O fechamento explícito e a expiração do TTL absoluto são terminais para esse identificador de sessão. Uma atividade posterior não pode reabri-lo e pode continuar sem admissão até que o timeout configurado seja aplicado. O próprio Server aplica os timeouts de atividade. O workflow trata a falha definitiva de atividade com `ActivityFailed` e retorna `resource_unavailable`; a aplicação pode então escolher uma sessão nova e reconstruir a partir da entrada de negócio. O exemplo não promete uma exceção imediata de sessão fechada nem reabre automaticamente uma sessão terminal.
 
 Para operações explícitas do ciclo de vida do titular, use `worker.worker_session(options)` e os métodos `create()`, `renew()` e `close(reason)`. O encerramento normal do worker fecha as sessões que ele mantém. Consulte o [contrato de ciclo de vida compartilhado](../features/worker-sessions.md#lifecycle).
 
@@ -1973,8 +1855,10 @@ O SDK registra:
 | `durable_workflow_worker_poll_duration_seconds` | Histograma | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_tasks` | Contador | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_task_duration_seconds` | Histograma | `task_kind`, `task_queue`, `outcome` |
+| `durable_workflow_worker_task_schedule_to_start_seconds` | Histograma | `task_kind`, `task_queue` |
 
-O histograma separado `durable_workflow_worker_task_schedule_to_start_seconds` não está no pacote estável selecionado. Seu [hook de código do SDK](https://github.com/durable-workflow/sdk-python/pull/264) foi integrado, mas não publicado. A publicação do Server e a aceitação instalada/exportada seguem pendentes em [#188](https://github.com/durable-workflow/sdk-python/issues/188). As seis métricas acima não fornecem essa medida. Use por enquanto os [sinais de idade da fila no guia de operação](/docs/operator-operating-envelope#worker-and-sdk-telemetry).
+A última é o tempo que uma tarefa esperou até um worker pegá-la. Quando ele
+sobe, você precisa de mais workers.
 
 ## Agendamentos {#schedules-1}
 
@@ -2453,7 +2337,7 @@ um registro entre muitos históricos.
 
 ### O suporte a Avro é integrado {#avro-support-is-built-in}
 
-O artefato fixado do SDK 2.0 inclui `fastavro` como dependência de runtime,
+O SDK instala o `fastavro`,
 portanto toda interface de saída (`start_workflow`, `signal_workflow`,
 `query_workflow`, `update_workflow`, codificação de resultado de atividade,
 ações de agendamento) emite payloads com tag Avro pelo caminho otimizado de
@@ -2533,7 +2417,8 @@ O SDK estável selecionado aceita dataclasses e enums nos limites de atividade. 
 | --- | --- |
 | Argumentos de atividade | `@activity.defn(..., typed=True)` decodifica argumentos posicionais pelas anotações dos parâmetros. |
 | Resultados de atividade | `ctx.schedule_activity(..., result_type=T)` decodifica o resultado concluído no yield do workflow, inclusive em grupos paralelos e `ctx.select(...)`. |
-| Valores de workflow, filho, cliente, sinal, consulta, atualização e validador | Os adaptadores ampliados do [SDK #255](https://github.com/durable-workflow/sdk-python/pull/255) foram integrados, mas não publicados. Mantenha a conversão explícita para valores neutros nesses limites. |
+| Argumentos do workflow e handlers de sinal, consulta e atualização | `@workflow.defn(..., typed=True)` decodifica os argumentos de `run` e dos handlers pelas anotações deles. |
+| Resultados de workflows filhos e do cliente | `result_type=T` decodifica o resultado. |
 
 As anotações de recebimento aceitas são dataclasses, `Enum` (incluindo `IntEnum` e `StrEnum`), `Optional[T]` / `T | None`, `list[T]`, `dict[str, T]`, `str`, `int`, `float`, `bool`, `bytes` e `Any`. Outras anotações, inclusive união de dois tipos diferentes de `None`, geram `TypeError` na declaração ou chamada. A decodificação continua explícita. `result_type` é local e nunca é enviado, comparado ou gravado no histórico. A [referência publicada do SDK](https://github.com/durable-workflow/sdk-python/blob/2.14.1/docs/sdk-reference.md#typed-activity-values) detalha padrões, campos desconhecidos e `TypedValueError`.
 
@@ -2541,9 +2426,9 @@ Conjuntos, tuplas e objetos datetime, UUID, Decimal, pydantic e attrs ainda prec
 
 ## Executar em um servidor compartilhado {#running-against-a-shared-server}
 
-O [Início rápido](#quickstart) acima mostra como iniciar um servidor local com
-a imagem Docker publicada. Em equipe, normalmente você aponta o worker Python
-para um servidor existente (staging, produção ou desenvolvimento compartilhado):
+O guia [Primeiros passos](/docs/quickstart/) inicia um Server local. Em equipe,
+normalmente você aponta o worker Python para um servidor existente (staging,
+produção ou desenvolvimento compartilhado):
 
 ```python
 from durable_workflow import Client
@@ -2593,5 +2478,3 @@ Cada iterador busca uma página por vez sem reter as páginas de resultados ante
 Mantenha namespace, filtros e tamanho de página fixos durante a travessia. O histórico também exige os mesmos `workflow_id` e `run_id` explícitos. O helper do handle recusa um handle sem `run_id`. Uma mudança de namespace é recusada antes da próxima solicitação. Forneça `next_page_token` para retomar em uma continuação opaca da mesma seleção. Não analise, altere ou reutilize esse token com outros filtros, namespaces ou execuções. Percorrer uma lista de workflows que muda não cria um snapshot.
 
 As chamadas existentes `await client.list_workflows(...)` e `await client.get_history(workflow_id, run_id, ...)` continuam retornando **uma página**. Para paginação manual, passe o `next_page_token` retornado à próxima chamada e termine quando o token final estiver ausente, for nulo ou estiver vazio. Uma página parcial ou sequência de dicionários de eventos não é um bundle de replay. Use `await client.export_history(workflow_id, run_id)` ou `await handle.export_history()` para replay offline.
-
-A [verificação de paginação com SDK 2.17.2 instalado / Server nativo 3.9.2](https://github.com/durable-workflow/sdk-python/pull/332#issuecomment-6877331165) cobriu listas filtradas, histórico de uma execução selecionada, retomada opaca, fechamento antecipado e recusa de mudança de namespace, com [aceitação independente](https://github.com/durable-workflow/sdk-python/pull/332#issuecomment-6877373099).

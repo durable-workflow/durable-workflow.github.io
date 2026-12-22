@@ -46,9 +46,10 @@ keywords:
 | `--input-file` | Читати ввід із файлу або зі stdin через `-`. Несумісний із `--input`. |
 | `--input-encoding=json\|raw\|base64` | Декодувати ввід як JSON, передати сирий текст одним аргументом або декодувати base64 одним аргументом. Типово `json`. |
 
-Ввід JSON для запуску workflow, signal, query, update, schedule та завершення
-activity є позиційним масивом аргументів v2. Ввід raw і base64 стає одним
-позиційним аргументом, тому сервер завжди отримує канонічний масив `input`.
+Для запуску workflow, signal, query, update і schedule ввід JSON — це список
+аргументів. Починаючи з CLI 2.40.0, об'єкт без дужок є одним аргументом. Для
+завершення activity це її результат. Ввід raw і base64 стає одним аргументом.
+Server [змінює деякі значення у вводі JSON](./server-api-reference.md#json-input).
 
 ## З'єднання та діагностика {#connection-and-diagnostics}
 
@@ -56,7 +57,7 @@ activity є позиційним масивом аргументів v2. Вві�
 | --- | --- | --- |
 | `dw --version` | Показати ідентичність збірки CLI. Якщо `DW_ENV` чи `DURABLE_WORKFLOW_SERVER_URL` вибирає ціль, також виконати коротку перевірку сумісності. | `-V`, `--version` |
 | `dw server:health` | Перевірити стан Server і доступність автентифікації. | глобальні параметри, `--json` |
-| `dw server:info` | Показати версію Server, маніфест топології ролей, маніфести протоколів, контракт запиту, протокол worker, факти про парк worker і метадані сумісності. | глобальні параметри, `--json` |
+| `dw server:info` | Показати версію Server, маніфести протоколів, контракт запиту, протокол worker, факти про парк worker і метадані сумісності. | глобальні параметри, `--json` |
 | `dw doctor` | Пояснити визначений стан профілю, Server, token і TLS, попередження віддаленої сумісності та наступні дії. | глобальні параметри, `--json` |
 | `dw debug workflow <workflow-id>` | Зібрати діагностику застряглого виконання: стан, очікувані завдання, відомості про чергу, помилки й метадані сумісності. | `--run-id`, глобальні параметри, `--json` |
 | `dw server:start-dev` | Запустити локальний Server для розробки, вбудований у `dw`, із вбудованою SQLite. Не потребує PHP, Docker чи окремого встановлення Server. | `--port` (типово `8080`; `0` вибирає вільний порт), `--host` (лише loopback, типово `127.0.0.1`), `--data-dir`, `--token-file`, `--token`, `--db=sqlite` |
@@ -148,85 +149,6 @@ printf '%s\n' "$DEV_TOKEN" | dw server:start-dev --token-file=-
 
 Для окремого Durable Workflow Server з опублікованих образів скористайтеся
 [швидким стартом сервісного режиму](/docs/quickstart).
-
-### Інформація про Server і топологію ролей {#server-info-and-role-topology}
-
-`dw server:info` надає CLI доступ до `GET /api/cluster/info`. Табличний режим
-містить розділ `Topology:`, який узагальнює контракт топології ролей,
-опублікований сервером для вузла, що відповідає:
-
-- `Supported Shapes` і `Current Shape` визначають дозволені форми розгортання
-  та форму, яку зараз обслуговує цей вузол.
-- `Current Process Class` і `Current Roles` називають клас процесу та набір ролей вузла.
-- `Matching Role`, `Matching Partitions` і `Matching Backpressure` показують
-  форму ролі matching, володіння пробудженням, режим доставлення завдань та
-  примітиви партицій, що визначають отримання готової роботи.
-- `Matching Discovery Limits` узагальнює зафіксований числовий контракт ролі
-  matching: `poll_batch_cap`, `availability_ceiling_seconds`,
-  `wake_signal_ttl_seconds`, `workflow_task_lease_seconds` і
-  `activity_task_lease_seconds`. Оператори можуть перевірити відповідність
-  розгортання контракту без пошуку у вихідному коді пакета.
-- `Current Write Boundaries` перелічує поверхні надійного запису, якими володіють ролі вузла.
-- `Scaling Boundaries` і `Failure Domains` пояснюють джерела навантаження
-  та перші ознаки збоїв для кожної ролі.
-
-Використовуйте `--output=json`, якщо скрипту потрібен сам маніфест.
-`topology.schema` і `topology.version` фіксують його ревізію для виявлення
-зміни форми, а `topology.execution_mode` показує режим доставлення вузла.
-Стабільні машинні поля містяться в `topology`: `supported_shapes`,
-`current_shape`, `current_process_class`, `current_roles`, `matching_role`,
-`role_catalog`, `authority_boundaries`, `authority_surfaces`,
-`supported_topologies`, `scaling_boundaries` і `failure_domains`.
-Блок `topology.matching_role` також публікує `partition_primitives` і
-`backpressure_model`, щоб скрипти перевіряли осі маршрутизації пошуку готових
-завдань без розбору тексту. `topology.matching_role.discovery_limits`
-надає зафіксований числовий контракт: `poll_batch_cap`,
-`availability_ceiling_seconds`, `wake_signal_ttl_seconds`,
-`workflow_task_lease_seconds` і `activity_task_lease_seconds`. Скрипти можуть
-фіксувати ці числа пакета workflow без читання розділу для людини.
-
-```bash
-dw server:info --output=json \
-  | jq '.topology | {current_shape, current_process_class, current_roles, matching_role, scaling_boundaries, failure_domains}'
-```
-
-Значення цих полів описані в розділі
-[Топологія ролей Server](/docs/polyglot/server-role-topology).
-
-### Інформація про Server і стан координації {#server-info-and-coordination-health}
-
-`dw server:info` також публікує висновок про безпечність розгортання для всіх
-namespace сервера, щоб оператори могли читати стан координації без окремої
-поверхні перевірки здоров'я. Табличний режим показує `Coordination Health:`
-під `Topology:`. У `--output=json` ті самі дані містяться в
-`coordination_health` зі стабільними машинними полями:
-
-- `coordination_health.schema` і `coordination_health.version` фіксують ревізію контракту маніфесту.
-- `coordination_health.namespace_scope` показує, чи висновок охоплює один namespace або весь парк.
-- `coordination_health.status` і `coordination_health.http_status` показують
-  загальний висновок та HTTP перевірку, яку сервер застосовує до готовності.
-- `coordination_health.generated_at` фіксує час знімка.
-- `coordination_health.categories` узагальнює кількість перевірок за категоріями,
-  наприклад `correctness`, `safety`, `routing`.
-- `coordination_health.warning_checks` і `coordination_health.error_checks`
-  перелічують перевірки, що перевели висновок у попередження чи помилку.
-- `coordination_health.checks[]` містить деталі кожної перевірки з `name`,
-  `status`, `category` і `message` для автоматизованого пояснення погіршення.
-  Зафіксований перелік завжди містить `worker_compatibility`, `task_transport`,
-  `routing_health`, `durable_resume_paths`, перевірки проєкцій і планувальника та
-  `activity_path`. `activity_path` є відповідником `task_transport` для activity:
-  він показує виконання activity, чиї дедлайни schedule-to-start, start-to-close,
-  schedule-to-close або heartbeat минули без примусового застосування, а також
-  тривалий backlog повторних спроб activity. Перейменування `activity_path`
-  є зміною рівня протоколу.
-
-```bash
-dw server:info --output=json \
-  | jq '.coordination_health | {status, http_status, namespace_scope, warning_checks, error_checks}'
-```
-
-Базовий контракт готовності цих полів описаний у
-[довіднику API Server](/docs/polyglot/server-api-reference).
 
 ### Самооновлення {#self-upgrade}
 
@@ -362,8 +284,8 @@ dw workflow:update-outcome order-123 "$UPDATE_ID" --wait=completed --wait-timeou
 
 `--wait-timeout` потребує `--wait=completed` і цілого числа не менше однієї
 секунди. Невдалий update завершується з кодом 2. Невідомий або видалений ID
-update дає код 5, що не доводить, ніби update ніколи не приймався. Server без
-цієї можливості, зокрема PHP Server 2.x, дає код 8 до надсилання запиту
+update дає код 5, що не доводить, ніби update ніколи не приймався. Якщо Server
+не має цієї можливості, `dw` завершується з кодом 8 до надсилання запиту
 результату.
 
 ### Архіви історії {#history-archives}
@@ -493,7 +415,7 @@ dw bridge:webhook pagerduty \
 
 ### Фільтрування та сторінки розкладів {#schedule-list-filters}
 
-`dw schedule:list` повертає одну відфільтровану сторінку у визначеному просторі імен. Без `--namespace` вибирається визначений простір імен за замовчуванням, а не всі простори. Статус, тип workflow і предикати видимості поєднуються через `AND`. Ці параметри перевірено на [звичайних опублікованих артефактах CLI та PHP Server](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227).
+`dw schedule:list` повертає одну відфільтровану сторінку у визначеному просторі імен. Без `--namespace` вибирається визначений простір імен за замовчуванням, а не всі простори. Статус, тип workflow і предикати видимості поєднуються через `AND`.
 
 | Параметр CLI | Параметр запиту Server | Значення |
 | --- | --- | --- |
@@ -530,7 +452,7 @@ dw schedule:list --namespace=production --status=paused --type=orders.rollup \
 | `dw worker:heartbeat <worker-id>` | Повідомити, що зареєстрований worker живий, щоб він не став застарілим, один раз або кожні `--interval` секунд, доки його не перервуть. | `--interval`, `--registration-token`, `--json` |
 | `dw worker:deregister <worker-id>` | Скасувати реєстрацію worker. | `--json` |
 | `dw task-queue:list` | Показати активні черги завдань і стан допуску. | глобальні параметри виводу |
-| `dw task-queue:describe <queue>` | Описати місткість worker, lease, бюджети доставлення й місткість очікуваних завдань query. | `--json` |
+| `dw task-queue:describe <queue>` | Описати слоти worker, lease та очікувані query. | `--json` |
 | `dw task-queue:build-ids <queue>` | Перевірити стан груп за build-id і розгортання однієї черги. | `--json` |
 | `dw task-queue:drain <queue>` | Позначити групу build-id як draining, щоб вона перестала отримувати нові завдання. | `--build-id <value>`, `--unversioned`, `--json` |
 | `dw task-queue:resume <queue>` | Зняти попередній drain, щоб група знову отримувала нові завдання. | `--build-id <value>`, `--unversioned`, `--json` |
@@ -585,10 +507,9 @@ build-id: щоб зупинити worker однієї збірки, викори
 
 Усі три команди потребують Server, який оголошує
 `capabilities.task_queue_activity_dispatch_pause` (нативний Server 3.8.0 або
-новіший). З будь-яким іншим Server, зокрема з опублікованим PHP Server 2.x,
-`dw` завершується з кодом `8`, не надсилаючи запит. `dw task-queue:describe`
-і `dw task-queue:list` показують стан диспетчеризації activity, коли Server
-його повідомляє.
+новіший). З будь-яким іншим Server `dw` завершується з кодом `8`, не надсилаючи
+запит. `dw task-queue:describe` і `dw task-queue:list` показують стан
+диспетчеризації activity, коли Server його повідомляє.
 
 ## Worker і клієнти без SDK {#scaffold}
 
@@ -654,6 +575,12 @@ activity теж завершується помилкою з повідомле�
 отримує й повертає значення Python, а activity завершується помилкою, коли
 функція викликає виняток. `handle()` у worker workflow отримує аргументи й уже
 наявні результати та повертає наступний крок: activity, результат або помилку.
+
+**Зміна кроків.** Перш ніж змінювати кроки в `handle()` workflow worker,
+дочекайтеся завершення відкритих виконань або дайте зміненому workflow інший
+тип. Файл визначає наступний крок за кількістю результатів, тому відкрите
+виконання, яке натрапить на інші кроки, може повторити activity й завершитися
+з хибним результатом.
 
 **Повторні спроби.** Скільки разів пробувати виконати activity, вирішує
 workflow, а не worker. Без `retry_policy` activity має одну спробу, тож

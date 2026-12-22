@@ -329,41 +329,6 @@ delivery the task carried (for a signal delivery turn, `SignalApplied`), and
 does not retry the task. The run waits for its next durable wake. Any other
 failure type retries the workflow task with the next `workflow_task_attempt`.
 
-### Lease Registration Token
-
-A lease owner and attempt number are visible to other workers, so they do not
-prove which registration holds a lease. Worker registration returns a
-`registration_token`, and the registration response advertises
-`server_capabilities.lease_registration_token` with
-`field: "registration_token"`. Send that token as `registration_token` on these
-requests:
-
-- every lease request: workflow-task, activity-task, query-task and
-  update-validation completions, failures and heartbeats;
-- lease renewal, and cancellation and cancellation-scope reports;
-- workflow-task history and activity continuation history;
-- the fleet heartbeat (`POST /api/worker/heartbeat`);
-- worker-session create, heartbeat and close.
-
-From Native Server 3.50.0, every worker must send it by default
-(`DW_WORKER_LEASE_CREDENTIAL=required`). A missing or stale token is refused
-with `409 lease_credential_mismatch` (worker sessions:
-`409 stale_worker_registration`), and nothing changes. A worker that holds a
-token deregisters through
-`POST /api/worker/registrations/{worker_id}/deregister`. Registering again
-rotates the token and releases the replaced registration's leases. A `worker_id`
-belongs to one live process, so never share it between two running ones.
-
-The official SDKs send the token from Go v0.32.0, PHP 3.49.0, Python 2.42.0
-and Rust 5.11.0. Upgrade workers before upgrading the Server.
-`DW_WORKER_LEASE_CREDENTIAL=declared` is a temporary rollback setting that
-requires the token only from workers that declare the
-`lease_registration_token` capability.
-
-Use Native Server 3.50.1 or later with Rust workers in named namespaces, and
-Rust SDK 5.11.1 or later for activities with a heartbeat timeout. Both releases
-fix provisional activity delivery to workers that send the token.
-
 Request endpoints and bodies:
 
 - `POST /api/worker/workflow-tasks/{task_id}/complete` — requires `lease_owner`, `workflow_task_attempt`, and a non-empty `commands` array. See [Command Types](#command-types) for the command shapes.
@@ -403,6 +368,41 @@ Example fail request:
   }
 }
 ```
+
+### Lease Registration Token
+
+A lease owner and attempt number are visible to other workers, so they do not
+prove which registration holds a lease. Worker registration returns a
+`registration_token`, and the registration response advertises
+`server_capabilities.lease_registration_token` with
+`field: "registration_token"`. Send that token as `registration_token` on these
+requests:
+
+- every lease request: workflow-task, activity-task, query-task and
+  update-validation completions, failures and heartbeats;
+- lease renewal, and cancellation and cancellation-scope reports;
+- workflow-task history and activity continuation history;
+- the fleet heartbeat (`POST /api/worker/heartbeat`);
+- worker-session create, heartbeat and close.
+
+From Native Server 3.50.0, every worker must send it by default
+(`DW_WORKER_LEASE_CREDENTIAL=required`). A missing or stale token is refused
+with `409 lease_credential_mismatch` (worker sessions:
+`409 stale_worker_registration`), and nothing changes. A worker that holds a
+token deregisters through
+`POST /api/worker/registrations/{worker_id}/deregister`. Registering again
+rotates the token and releases the replaced registration's leases. A `worker_id`
+belongs to one live process, so never share it between two running ones.
+
+The official SDKs send the token from Go v0.32.0, PHP 3.49.0, Python 2.42.0
+and Rust 5.11.0. Upgrade workers before upgrading the Server.
+`DW_WORKER_LEASE_CREDENTIAL=declared` is a temporary rollback setting that
+requires the token only from workers that declare the
+`lease_registration_token` capability.
+
+Use Native Server 3.50.1 or later with Rust workers in named namespaces, and
+Rust SDK 5.11.1 or later for activities with a heartbeat timeout. Both releases
+fix provisional activity delivery to workers that send the token.
 
 ### Worker heartbeats {#worker-heartbeats}
 

@@ -46,7 +46,7 @@ Codeänderungen und der Umgang mit laufenden Workflows unterscheiden sich.
 | --- | --- | --- |
 | Laufzeitverantwortlicher | Die Laravel-Anwendung betreibt Engine, Historie, Timer und Replay. | Ihr Team betreibt einen selbst gehosteten Server. Laravel führt Clients und Worker aus, nicht die Laufzeit. |
 | Composer-Paket | `durable-workflow/workflow` | `durable-workflow/sdk`. Es hängt nicht von `durable-workflow/workflow` ab. |
-| Prozesse | Web- und CLI-Prozesse sowie Laravel-Warteschlangen-Worker oder Horizon. | Web- und CLI-Prozesse sowie `php artisan durable-workflow:worker` und der Server. |
+| Prozesse | Web- und CLI-Prozesse sowie Laravel-Warteschlangen-Worker oder Horizon. | Web- und CLI-Prozesse sowie `php artisan durable-workflow:work` und der Server. |
 | Zustand und Warteschlangen | Workflow-Zeilen in der Anwendungsdatenbank; Workflow-, Aktivitäts- und Timerjobs in Laravel-Warteschlangen. | Historie und Aufgabenzustand in der Persistenz des Servers. `DURABLE_WORKFLOW_TASK_QUEUE` benennt eine Aufgabenwarteschlange des Servers, keine Laravel-Warteschlangenverbindung. Ihre Datenbank benötigt keine Workflow-Tabellen. |
 | Workflow- und Aktivitätsidentität | PHP-Klassennamen (v1) oder Aliasse unter `workflows.v2.types` (eingebettetes 2.0). | Typenschlüssel als Zeichenketten wie `#[Workflow('orders.fulfill')]`, die Worker in jeder Sprache bedienen können. |
 | Operatoroberfläche | Das Waterline-Composer-Paket innerhalb der Anwendung. | [In den Server integriertes Waterline](/docs/monitoring/#built-in-waterline) ab 3.52.1, deaktiviert, bis Sie es einschalten. |
@@ -62,7 +62,7 @@ Bewahren Sie während dieses Upgrades ihre v1-Laufzeit und offenen Läufe.
 
 ## 1. Einen Server starten {#start-a-server}
 
-Starten Sie für die Entwicklung den [lokalen Server aus dem Schnellstart](/docs/quickstart/#2-start-the-local-server).
+Starten Sie für die Entwicklung den [lokalen Server aus dem Schnellstart](/docs/quickstart/#start-the-local-server).
 Stellen Sie für gemeinsame Umgebungen den [selbst gehosteten Server](/docs/polyglot/server/)
 mit Rollenzugangsdaten, TLS und Sicherungen bereit und legen Sie den Namespace
 an, den die Anwendung verwenden wird, zum Beispiel mit
@@ -112,7 +112,7 @@ Die Bridge liest die [Umgebungsvariablen, die alle SDKs gemeinsam verwenden](/do
 | `DURABLE_WORKFLOW_NAMESPACE` | Der Namespace, den Sie angelegt haben. |
 | `DURABLE_WORKFLOW_TASK_QUEUE` | Die Standardaufgabenwarteschlange für Worker und neue Starts. |
 | `DURABLE_WORKFLOW_CLIENT_TOKEN` | Das Zugangsmerkmal für Web-, CLI- und Warteschlangenprozesse, die Workflows starten und untersuchen. |
-| `DURABLE_WORKFLOW_WORKER_TOKEN` | Das Zugangsmerkmal für `durable-workflow:worker`-Prozesse. |
+| `DURABLE_WORKFLOW_WORKER_TOKEN` | Das Zugangsmerkmal für `durable-workflow:work`-Prozesse. |
 | `DURABLE_WORKFLOW_AUTH_TOKEN` | Ein Zugangsmerkmal für beide Rollen, wenn es bewusst für beide autorisiert ist. |
 
 Für den lokalen Server genügen `DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080`
@@ -427,7 +427,7 @@ env -u DURABLE_WORKFLOW_AUTH_TOKEN \
   php artisan config:cache
 env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
   DURABLE_WORKFLOW_WORKER_TOKEN="$WORKER_SECRET" \
-  php artisan durable-workflow:worker
+  php artisan durable-workflow:work
 ```
 
 Ohne Überschreibung durch `--queue` fragt der Artisan-Worker die konfigurierte

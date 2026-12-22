@@ -17,6 +17,27 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # Python SDK {#python-sdk}
 
+Durable Workflow を初めて使う場合は、先に[クイックスタート](/docs/quickstart/#choose-one-language)を済ませてください。Server を起動し、完全な Python プログラムを数分で実行できます。続きの [2 つ目のワークフロー](/docs/second-workflow/)では、リトライ、シグナル、Worker の再起動、コードの変更を扱います。
+
+Python SDK は、セルフホストの Durable Workflow Server 向けの、非同期を基本とする軽量なクライアントです。Python プロセスは、ランタイムのコントロールプレーン API を通じてワークフローの開始、状態の確認、シグナルの送信、キャンセルを行えます。また、Worker として登録し、ワークフロータスクとアクティビティを実行できます。
+
+## インストール {#installation}
+
+SDK には Python 3.10 以降が必要です。
+
+次のコマンドは、<PythonPackageReleaseLink authority="qualified">このドキュメントの検証に使っているバージョン</PythonPackageReleaseLink>をインストールします。
+
+<!-- docs-example id="python.sdk.install" -->
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install %%artifact.pythonPackagePin%%
+```
+
+最初の 2 行は仮想環境を作成して有効にします。現在の Debian と Ubuntu では、仮想環境がないと `pip` がインストールを拒否します。先に `sudo apt install python3-venv` が必要な場合もあります。
+
+SDK は HTTP に [httpx](https://www.python-httpx.org/)、唯一の公開 v2 ペイロードコーデックが使う Apache Avro ワイヤー形式のエンコードに `fastavro` Python パッケージへ依存します。Prometheus メトリクス対応は任意です。
+
 ## Sample App を試す {#try-the-sample-app}
 
 Sample App の [`python-django`](https://github.com/durable-workflow/sample-app/tree/main/apps/python-django) アプリは、Python SDK を使ってワークフローを実行する Django プロジェクトです。Sample App をクローンするか、[GitHub Codespaces で開き](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)、次を実行します。
@@ -28,137 +49,17 @@ scripts/dev python-django
 
 このコマンドはローカルの Server と Waterline を起動し、続いてアプリとその Worker を起動します。アプリの README に最初に読むべきファイルが載っており、`scripts/dev test python-django` は共通の注文承認シナリオをアプリに対して実行します。
 
-Sample App を使わない利用者には、以下のパッケージインストール、インラインのクイックスタート、API リファレンス、リポジトリ例が直接の経路です。
+より大きな例として、SDK リポジトリは Python Worker で注文ワークフローを端から端まで実行する Docker Compose スタック [`examples/order_processing`](https://github.com/durable-workflow/sdk-python/tree/main/examples/order_processing)を含みます。
+
+## SDK とほかの言語 {#other-languages}
 
 SDK は PHP パッケージと同じ永続モデルを対象にします。インスタンス ID、実行 ID、履歴イベント、タスクキュー、型キーは言語間で共有されます。Python Worker は PHP で記述したワークフローのアクティビティを処理でき、その逆も可能です。
 
-PHP SDK、Python SDK、Rust SDK、`dw` の機能比較は[クライアントと Worker の機能](/docs/polyglot/cli-python-parity/)を参照してください。
+各 SDK と CLI でできることは、[機能索引](/docs/capabilities/)を参照してください。
 
 コンストラクターシグネチャ、戻り値の型、例外クラス、メトリクス名は、生成された [Python SDK API リファレンス](https://python.durable-workflow.com/)を参照してください。
 
-Python SDK 2.5.0 はスティッキー実行向けに任意の上限付き履歴キャッシュを追加します。Server 2.5.10 以降を使い、各 Worker で有効にしてください。[ポータブル Worker アフィニティ](/docs/polyglot/portable-worker-affinity)と [Python ガイドおよび実行可能な例](https://python.durable-workflow.com/guides/sticky-execution/)を参照してください。
-
-## 要件 {#requirements}
-
-- Python 3.10 以降
-- Docker（このクイックスタートで使うローカル Server 用）、または既存の
-  [セルフホスト Server](/docs/polyglot/server)
-
-## インストール {#installation}
-
-インストールするのは<PythonPackageReleaseLink authority="qualified">安定版 Python SDK リリース</PythonPackageReleaseLink>です。正確な要件は Server クイックスタートと同じ組から生成され、ロックまたは制約ファイルに保持すると再現可能になります。
-
-<!-- docs-example id="python.sdk.install" -->
-```bash
-pip install %%artifact.pythonPackagePin%%
-```
-
-SDK は HTTP に [httpx](https://www.python-httpx.org/)、唯一の公開 v2 ペイロードコーデックが使う Apache Avro ワイヤー形式のエンコードに `fastavro` Python パッケージへ依存します。Prometheus メトリクス対応は任意です。
-
-## Worker のアップグレード {#upgrading-workers}
-
-Python SDK 2.14.1 は、Python のバージョンや Worker の再起動によって
-`wait_condition()` のフィンガープリントが変わる問題を修正します。同じタスク
-キューを共有するすべての Worker をまとめてアップグレードしてください。
-実行が v2 の待機フィンガープリントを記録した後は、その実行をリプレイする
-可能性のあるすべての Worker を 2.14.1 以降に保ってください。そのキューの
-Worker を SDK 2.14.1 より前のバージョンに戻さないでください。
-
-一致しなくなった従来の v1 フィンガープリントは検証不能として受け入れられる
-ため、この互換経路では述語の変更を検出できません。同じ行にあり、`list`、
-`dict`、`set` の内包表記を含む `wait_condition()` の lambda は、結合された
-フィンガープリントを共有します。新しいワークフロー定義では、これらの述語を
-別々の行に置き、切り替えを検出できるようにしてください。
-[2.14.1 タグの互換性に関する注記](https://github.com/durable-workflow/sdk-python/blob/2.14.1/CHANGELOG.md#2141---2026-11-04)を参照してください。
-
-Python SDK 2.15 と 2.16 では次が追加されています。
-
-- **sticky 履歴サフィックス（2.16）。** sticky キャッシュを持つワーカー（`sticky_cache_capacity > 0`）は `sticky_history_suffix` を示します。Server 3.5.0 以降では、sticky ヒットはキャッシュしたシーケンスより後の履歴だけを受け取ります。キャッシュした履歴に正確に続かないサフィックスは破棄され、完全な履歴を取得します。
-- **型付きワークフロー値（2.15）。** `@workflow.defn(..., typed=True)` は `run` とハンドラーの引数をアノテーションに従ってデコードし、`result_type=` は子ワークフローとクライアントの結果をデコードします。型なしのワークフローはこれまでどおりプレーンな値を受け取るため、進行中の履歴は変わらずリプレイされます。
-- **遅延ページ（2.15）。** `Client.iter_workflows`、`Client.iter_history`、`WorkflowHandle.iter_history` は、1 ページだけを保持しながらページトークンをたどります。
-  走査、再開、エラー処理については[ワークフロー一覧と履歴のページ](#workflow-list-and-history-pages)を参照してください。
-- **実行のアクティビティ（2.15）。** `Client.get_run_activities` と `WorkflowHandle.get_activities` は型付きのアクティビティと試行のメタデータを返し、`ActivityInfo.activity_execution_id` は論理的なアクティビティ ID を公開します。
-- **ローカルアクティビティのバックオフ（2.15.1）。** バックオフリストの終わりを超えたリトライは、すぐにリトライせず最後の項目を繰り返します。
-
-完全な一覧は [2.16.0 の変更履歴](https://github.com/durable-workflow/sdk-python/blob/2.16.0/CHANGELOG.md) を参照してください。
-
-Python SDK 2.17 では、受け付け済みの更新を再送信せずに後から読み取る `Client.update_outcome` と `Client.update_outcome_receipt` が追加されました。これらには `capabilities.update_outcome_reads`（native Server 3.6.0 以降）が必要です。`update_outcome` は既定で完了を待ち、未完了なら `UpdateStillPending` を送出します。返された `None` は、完了した null の結果です。`update_outcome_receipt` は既定で受け付け段階を使い、明示的な `update_status` を保持します。言語固有の例は [Python SDK のガイド](https://python.durable-workflow.com/reference/client/#read-an-update-outcome)を参照してください。
-
-Python SDK 2.18 では次の点が追加されました。
-
-- **上限付きの生成リトライ。** `ActivityRetryPolicy.exponential(...)` は、既定の最大間隔 60 秒でアクティビティのリトライ待機時間を生成します。[アクティビティの再試行とタイムアウト](#activity-retries-and-timeouts)を参照してください。
-- **履歴予算による拒否で実行が失敗します。** Server が履歴トランザクション予算を超えるワークフロータスクの完了を拒否すると、ワーカーは実行をリプレイでブロックされたままにせず、`structural_limit` の失敗（`WorkflowTaskHistoryLimitExceeded`）で実行を一度だけ失敗させます。
-
-## クイックスタート {#quickstart}
-
-次は、アクティビティを1つ持つワークフローを定義し、ローカルの Durable Workflow Server に対して開始して結果を待つ完全な Python プログラムです。
-
-<!-- docs-example id="python.quickstart.worker" -->
-```python
-import asyncio
-import uuid
-
-from durable_workflow import Client, Worker, workflow, activity
-
-@activity.defn(name="greet")
-async def greet(name: str) -> dict:
-    return {"greeting": f"Hello, {name}!", "length": len(name)}
-
-@workflow.defn(name="greeter")
-class GreeterWorkflow:
-    def run(self, ctx, *args):
-        result = yield ctx.schedule_activity("greet", list(args))
-        return result
-
-async def main():
-    workflow_id = f"greeting-{uuid.uuid4().hex}"
-
-    async with Client("http://localhost:8080", token="dev-token", namespace="default") as client:
-        handle = await client.start_workflow(
-            workflow_type="greeter",
-            task_queue="default",
-            workflow_id=workflow_id,
-            input=["world"],
-        )
-
-        worker = Worker(
-            client,
-            task_queue="default",
-            workflows=[GreeterWorkflow],
-            activities=[greet],
-        )
-
-        await worker.run_until(workflow_id=workflow_id, timeout=30.0)
-        result = await handle.result(timeout=10.0)
-
-    print(result)  # {"greeting": "Hello, world!", "length": 5}
-
-asyncio.run(main())
-```
-
-### ローカル Server に対して実行する {#running-against-a-local-server}
-
-上のプログラムは、ローカルの `dev-token` で `http://localhost:8080` に到達できる Durable Workflow Server を想定します。まだない場合、ソース不要の最短経路は公開 Server イメージです。
-
-```bash
-export DW_SERVER_IMAGE=%%artifact.serverDockerHubImage%%
-export DW_AUTH_TOKEN=dev-token
-
-docker volume create durable-workflow-python-quickstart
-
-docker rm -f durable-workflow-server >/dev/null 2>&1 || true
-docker run -d --name durable-workflow-server \
-  -p 127.0.0.1:8080:8080 \
-  -v durable-workflow-python-quickstart:/app/database \
-  -e DW_AUTH_TOKEN="$DW_AUTH_TOKEN" \
-  "$DW_SERVER_IMAGE"
-
-until curl -sf http://localhost:8080/api/ready > /dev/null; do sleep 1; done
-```
-
-ネイティブ Server は初回起動時に SQLite スキーマと `default` Namespace を作成するため、別途ブートストラップ手順は不要です。認証、データベース設定、TLS など本番デプロイは [Server セットアップガイド](/docs/polyglot/server)を参照してください。
-
-より大きな例として、SDK リポジトリは Python Worker で注文ワークフローを端から端まで実行する Docker Compose スタック [`examples/order_processing`](https://github.com/durable-workflow/sdk-python/tree/main/examples/order_processing)を含みます。
+Worker は最近の履歴をメモリに保持して、リプレイを減らせます。このスティッキー実行は、Worker ごとに有効にするまで無効です。[ポータブル Worker アフィニティ](/docs/polyglot/portable-worker-affinity)と [Python ガイドおよび実行可能な例](https://python.durable-workflow.com/guides/sticky-execution/)を参照してください。
 
 ## クライアント API リファレンス {#client-api-reference}
 
@@ -220,6 +121,8 @@ async with Client(
 通常の `Client` と `Worker` 操作は、Server の認証付きランタイム転送を自動で使います。SDK は `GET /api/cluster/info` で名前空間ポリシーと転送上限を検出し、しきい値を超える値やリクエストを収めるために必要な値をアップロードし、参照値を取得してからデコードします。ワークフローとアクティビティのコードはデコード済み値を受け取ります。プロバイダー認証情報は Server に残ります。リモート Worker に boto3、プロバイダークライアント、Server のローカルディレクトリへのアクセスは不要です。
 
 ランタイム参照は `durable-workflow.v2.runtime-external-payload-reference.v1` スキーマと不透明な `reference_id` を持ち、プロバイダーの `uri` は含みません。アップロードと取得は通常のロール認証情報と名前空間を使い、サイズと SHA-256 を検証し、Worker 完了時のタスク試行とリースのフェンスを維持します。経路、上限、型付き拒否は [HTTP 契約](./server-api-reference.md#runtime-external-payload-transport)を参照してください。SDK の対応には利用可能な互換転送が必要であり、ドライバー設定だけでは足りません。
+
+以下の**プロバイダー直接ヘルパー**は、アプリケーションが管理するストレージと、自分のプロバイダーに意図的にアクセスするテストフィクスチャ向けです。使うのは別のプロバイダー URI スキーマです。通常の Server クライアントには必要ありません。プロバイダーの `external_storage` エンベロープを送ると、Server は HTTP `422` と `external_payload_unsupported` で拒否します。
 
 | API | 役割 | 失敗サーフェス |
 | --- | --- | --- |
@@ -321,7 +224,7 @@ driver = external_storage_driver_from_policy(
 | `await client.health()` | `dict[str, Any]` | 生存確認用のヘルスエンドポイントを呼ぶ。 |
 | `await client.get_cluster_info()` | `dict[str, Any]` | Server バージョン、プロトコル、機能、互換性メタデータを読む。 |
 | `await client.list_task_queues()` | `TaskQueueList` | 名前空間で可視のタスクキューを一覧する。 |
-| `await client.describe_task_queue(name)` | `TaskQueueDescription` | Worker 容量、現在のリース、クエリ受け入れ、ディスパッチ上限の事実を返す。 |
+| `await client.describe_task_queue(name)` | `TaskQueueDescription` | Worker のスロット、現在のリース、保留中のクエリを返す。 |
 | `await client.list_task_queue_build_ids(task_queue)` | `TaskQueueBuildIdRollout` | キューの build-id 別コホート状態を取得する。`build_id` が `None` のバージョンなしコホートも含む。 |
 | `await client.drain_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | コホートをドレイン中として新しいタスクのクレームを止める。バージョンなし Worker には `build_id=None` を渡す。冪等。 |
 | `await client.resume_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | 以前のドレインを戻して再びクレーム可能にする。バージョンなし Worker には `build_id=None` を渡す。冪等。 |
@@ -352,8 +255,6 @@ driver = external_storage_driver_from_policy(
 | `await client.get_result(handle, poll_interval=0.5, timeout=30.0)` | デコード済みワークフロー出力 | `WorkflowFailed`、`WorkflowCancelled`、`WorkflowTerminated`、`TimeoutError` |
 
 `signal_workflow` は `request_id` を含む受け付けレシートを返します。`query_workflow` と `WorkflowHandle.query` はクエリレシートを返すため、ハンドラーが正常に `None` を返す場合も、デコード済みの値は `receipt["result"]` から取得してください。[Python クライアントガイド](https://python.durable-workflow.com/reference/client/#read-a-query-result)を参照してください。
-
-Python SDK 2.17.2 は、バイトを含む正当な Avro Query 結果を修正します。`result_envelope` が引き続き正規の結果で、エンコードできない任意のプレーン JSON 表現だけを省略します。[公開済み 2.17.2 / native Server 3.9.1 のインストール後検証](https://github.com/durable-workflow/sdk-python/pull/318#issuecomment-6857958320)（linux/amd64、SQLite）では、入れ子のバイトと `None` の Query レシート、コールド Worker 置換、保留から完了 null への Update 読み取りを確認しています。Query の戻り値の形は上記のままです。このパッチは timeout-cleanup や並列ポリシーの capability を広告しません。以前の 2.17.1 の完了サイズに関する証拠は、正確なバージョンと実験の範囲を保持します。
 
 `update_workflow` の既定は `wait_for="accepted"` です。レシートは `update_status="accepted"` と `result=None` を含む場合があります。`wait_for="completed"` では、`wait_timeout_seconds` が待機時間を制限します。期限が切れると、レシートは受け付け済みのまま `wait_timed_out=True` を設定します。`None` を含む完了した結果は、`update_status="completed"` でのみ識別できます。`update_id` を保持し、[後から結果を読み取ってください](https://python.durable-workflow.com/reference/client/#read-an-update-outcome)。
 
@@ -500,6 +401,8 @@ Worker レジストリは、Server が最近観測した Worker と各 Worker �
 ## ワークフローの定義 {#defining-workflows}
 
 ワークフローは `@workflow.defn` でデコレートした Python クラスです。`run` メソッドは通常の同期関数、または永続コマンドを Server に yield する同期ジェネレーターです。永続的な処理が必要な場合はジェネレーター形式を使います。`async def run` はサポートされません。
+
+永続的な処理を行う `ctx` の呼び出しには、`ctx.patched(...)` も含めて、必ず `yield` が必要です。付け忘れると、アクティビティは実行されず、ワークフローはエラーも出さずに先へ進みます。
 
 ```python
 from durable_workflow import workflow
@@ -653,7 +556,7 @@ handle = await client.start_workflow(
 
 ### エントリの互換性と復旧 {#entry-compatibility-and-recovery}
 
-**公開済みのサポートです。** Python SDK 2.6.2 で以下のエントリ保護が導入され、Server 2.9.9 でルーティングと復旧がサポートされました。これらは機能の最小対応バージョンです。セキュリティ修正を含む最新の安定版をインストールしてください。
+**公開済みのサポートです。** Python SDK 2.6.2 で以下のエントリ保護が導入されました。これが最小対応バージョンです。セキュリティ修正を含む最新の安定版をインストールしてください。
 
 Worker は `run(ctx, *start_input)` を呼ぶ前に、記録済み引数をエントリシグネチャに束縛します。必須引数の不足や引数の個数の不整合は、本体が動く前に `WorkflowEntryArgumentsMismatchError` と理由 `workflow_entry_arguments_mismatch` を発生させます。既定値は省略された引数だけを補います。Python の型注釈は引き続き強制されません。注釈の変更だけで記録済みデータが検証・変換されることはありません。通常の本体でもジェネレーター本体でも、進入に成功した後の `TypeError` はアプリケーションの失敗です。
 
@@ -1192,11 +1095,7 @@ Server のアクティビティ ID を作りません。
 を参照してください。異なる外部操作には安定した操作サフィックスを付け、外部
 サービスがキーを尊重することを確認します。実行 ID は公開メタデータであり、有効な
 claim の証明でも外部への副作用の認可でもありません。認証情報、現在の試行の
-fencing、結果の照合を維持してください。[公開パッケージによる通常の再試行のレシート](https://github.com/durable-workflow/.github/issues/211#issuecomment-6869562527)
-は Python SDK 2.17.2 とネイティブ Server 3.9.2 を結び付けています。この証拠は、
-試行 1 と 2 の間で論理アクティビティ実行 ID、ワークフロー ID、ワークフロー実行 ID
-が同じで、タスク ID と試行 ID
-が異なることを示します。ローカル動作とセッション動作の範囲は別途定義されたままです。
+fencing、結果の照合を維持してください。
 共通の冪等性契約は[実行保証](../constraints/execution-guarantees.md#service-activity-identity)
 を参照してください。
 
@@ -1492,7 +1391,7 @@ worker = Worker(
 
 ### Worker セッション {#worker-sessions}
 
-複数のリモートアクティビティが順番に同じ Worker のローカルリソースを使う場合は、`WorkerSessionOptions` を使用します。この例は Python SDK **2.9.0** と Server **2.11.0** で検証済みです。[ポータブルなアフィニティのバージョン要件](./portable-worker-affinity.md)も参照してください。ワークフローの各実行で一意の `job_id` を使い、新しい実行で終端状態のセッション ID を再利用しないようにします。
+複数のリモートアクティビティが順番に同じ Worker のローカルリソースを使う場合は、`WorkerSessionOptions` を使用します。[ポータブルなアフィニティのバージョン要件](./portable-worker-affinity.md)を参照してください。ワークフローの各実行で一意の `job_id` を使い、新しい実行で終端状態のセッション ID を再利用しないようにします。
 
 以下のキャッシュは破棄可能です。各アクティビティは永続化された業務入力から再構築できるため、交代した保持者が前のプロセスのメモリに依存することはありません。
 
@@ -1564,7 +1463,7 @@ await worker.run()
 
 保持者の喪失やリース切れの後は、`allow_reacquire_after_failure=True` により、条件を満たす別の Worker がセッションを再取得できます。その Worker はローカルリソースを再構築する必要があります。確定済みのアクティビティ結果はリプレイされますが、未確定の副作用は繰り返される可能性があります。永続的なリソース識別子と冪等な外部操作を使用してください。セッションはメモリ、ファイル、開いたハンドルを移行しません。
 
-明示的なクローズと絶対 TTL の満了は、そのセッション ID に対する終端状態です。後続のアクティビティは再度開けず、設定したタイムアウトが適用されるまで実行が許可されない場合があります。ネイティブ Server は自身のメンテナンスループでアクティビティのタイムアウトを適用し、公開イメージではこれが有効になっています。PHP Server 2.x では、[PHP デプロイ手順](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml)にあるスケジューラー/メンテナンスロールを実行してください。PHP の API プロセスだけではタイムアウトは適用されません。ワークフローは試行を使い切ったアクティビティの失敗を `ActivityFailed` で処理し、`resource_unavailable` を返します。その後、アプリケーションは新しいセッションを選び、業務入力からリソースを再構築できます。この例は、セッション終了例外の即時送出や終端セッションの自動再開を保証しません。
+明示的なクローズと絶対 TTL の満了は、そのセッション ID に対する終端状態です。後続のアクティビティは再度開けず、設定したタイムアウトが適用されるまで実行が許可されない場合があります。アクティビティのタイムアウトは Server 自身が適用します。ワークフローは試行を使い切ったアクティビティの失敗を `ActivityFailed` で処理し、`resource_unavailable` を返します。その後、アプリケーションは新しいセッションを選び、業務入力からリソースを再構築できます。この例は、セッション終了例外の即時送出や終端セッションの自動再開を保証しません。
 
 保持者のライフサイクルを明示的に操作するには、`worker.worker_session(options)` とその `create()`、`renew()`、`close(reason)` を使用します。Worker の正常なシャットダウンでは、保持中のセッションを閉じます。[共通のライフサイクル契約](../features/worker-sessions.md#lifecycle)を参照してください。
 
@@ -1681,8 +1580,9 @@ SDK は次を記録します。
 | `durable_workflow_worker_poll_duration_seconds` | ヒストグラム | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_tasks` | カウンター | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_task_duration_seconds` | ヒストグラム | `task_kind`, `task_queue`, `outcome` |
+| `durable_workflow_worker_task_schedule_to_start_seconds` | ヒストグラム | `task_kind`, `task_queue` |
 
-別のヒストグラム `durable_workflow_worker_task_schedule_to_start_seconds` は、選択中の安定版パッケージには含まれません。[SDK ソースフック](https://github.com/durable-workflow/sdk-python/pull/264)はマージ済みですが未公開で、Server の公開とインストール済み・エクスポート済みの検証は [#188](https://github.com/durable-workflow/sdk-python/issues/188) で未完了です。上記 6 指標からこの値は得られません。当面は[運用ガイドのキュー経過時間シグナル](/docs/operator-operating-envelope#worker-and-sdk-telemetry)を使ってください。
+最後の指標は、Worker が受け取るまでにタスクが待った時間です。この値が増えてきたら、Worker を増やす必要があります。
 
 ## スケジュール {#schedules-1}
 
@@ -2115,7 +2015,7 @@ for command in outcome.commands:
 
 ### Avro 対応は組み込み済み {#avro-support-is-built-in}
 
-固定された 2.0 SDK 成果物はランタイム依存として `fastavro` を取得するため、すべての送信サーフェス（`start_workflow`、`signal_workflow`、`query_workflow`、`update_workflow`、アクティビティ結果のエンコード、スケジュールアクション）が最適化された本番経路で Avro タグ付きペイロードを出力します。任意のコーデック extra のインストールは不要です。
+SDK は `fastavro` も一緒にインストールするため、すべての送信サーフェス（`start_workflow`、`signal_workflow`、`query_workflow`、`update_workflow`、アクティビティ結果のエンコード、スケジュールアクション）が最適化された本番経路で Avro タグ付きペイロードを出力します。任意のコーデック extra のインストールは不要です。
 
 ### デコードの上限 {#avro-decode-limits}
 
@@ -2158,7 +2058,8 @@ SDK は共有 `durable_workflow.protocol.Value` スキーマ内の名前付き�
 | --- | --- |
 | アクティビティ引数 | `@activity.defn(..., typed=True)` がパラメーターの型注釈に従って位置引数をデコードします。 |
 | アクティビティ結果 | `ctx.schedule_activity(..., result_type=T)` がワークフローの yield で完了結果をデコードします。並列グループと `ctx.select(...)` も対象です。 |
-| ワークフロー、子、クライアント、シグナル、クエリ、更新、バリデーターの値 | [SDK #255](https://github.com/durable-workflow/sdk-python/pull/255) の拡張アダプターはマージ済みですが未公開です。これらの境界では中立値への明示的な変換を続けてください。 |
+| ワークフロー引数と、シグナル・クエリ・更新のハンドラー | `@workflow.defn(..., typed=True)` が `run` とハンドラーの引数を型注釈でデコードします。 |
+| 子ワークフローとクライアントの結果 | `result_type=T` が結果をデコードします。 |
 
 受信時に使える型注釈は dataclass、`Enum`（`IntEnum`、`StrEnum` を含む）、`Optional[T]` / `T | None`、`list[T]`、`dict[str, T]`、`str`、`int`、`float`、`bool`、`bytes`、`Any` です。`None` 以外の 2 型の Union など、他の注釈は宣言時または呼び出し時に `TypeError` になります。デコードは明示的に有効化します。`result_type` はローカルで、送信、比較、履歴保存の対象になりません。既定値、未知のフィールド、`TypedValueError` の扱いは[公開済み SDK リファレンス](https://github.com/durable-workflow/sdk-python/blob/2.14.1/docs/sdk-reference.md#typed-activity-values)を参照してください。
 
@@ -2166,7 +2067,7 @@ SDK は共有 `durable_workflow.protocol.Value` スキーマ内の名前付き�
 
 ## 共有 Server に対して実行する {#running-against-a-shared-server}
 
-上の[クイックスタート](#quickstart)は公開 Docker イメージでローカル Server を起動する方法を示します。チーム環境では通常、Python Worker を既存の Server（ステージング、本番、共有開発インスタンス）へ向けます。
+[クイックスタート](/docs/quickstart/)では、ローカルの Server を起動します。チーム環境では通常、Python Worker を既存の Server（ステージング、本番、共有開発インスタンス）へ向けます。
 
 ```python
 from durable_workflow import Client
@@ -2206,5 +2107,3 @@ async with Client.from_env() as client:
 走査中は名前空間、フィルター、ページサイズを固定してください。履歴では、同じ明示的な `workflow_id` と `run_id` も必要です。ハンドルのヘルパーは `run_id` のないハンドルを拒否します。名前空間の変更は次のリクエスト前に拒否されます。同じ選択の不透明な継続位置から再開するには `next_page_token` を指定してください。トークンを解析、変更したり、異なるフィルター、名前空間、実行に再利用したりしないでください。変化するワークフロー一覧を走査してもスナップショットにはなりません。
 
 既存の `await client.list_workflows(...)` と `await client.get_history(workflow_id, run_id, ...)` は引き続き **1 ページ**を返します。手動でページングする場合、返された `next_page_token` を次の呼び出しに渡し、最後のトークンが欠落、null、または空なら終了してください。部分的なページやイベント辞書の列はリプレイバンドルではありません。オフラインリプレイには `await client.export_history(workflow_id, run_id)` または `await handle.export_history()` を使用してください。
-
-[インストール済み SDK 2.17.2 / ネイティブ Server 3.9.2 のページング検証](https://github.com/durable-workflow/sdk-python/pull/332#issuecomment-6877331165)では、フィルター付き一覧、選択した実行の履歴、不透明な継続情報による再開、早期終了、名前空間変更の拒否を確認し、[独立した受け入れ確認](https://github.com/durable-workflow/sdk-python/pull/332#issuecomment-6877373099)を得ています。

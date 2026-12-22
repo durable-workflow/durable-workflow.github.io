@@ -6,7 +6,7 @@ tags: [worker-protocol, operations, rollouts, build-ids, task-queues]
 keywords: [Worker 构建, 排空, 回滚, 金丝雀, 无版本 Worker]
 ---
 
-# Worker 构建 ID 发布
+# Worker 构建 ID 发布 {#worker-build-id-rollout}
 
 ## 更换构建前进行重放 {#replay-before-changing-builds}
 
@@ -127,7 +127,7 @@ dw task-queue:resume orders-critical --namespace orders-prod --build-id orders-v
 
 ## 退役构建或队列 {#retire-a-build-or-queue}
 
-Native Server 3.14.0 及更高版本会判断构建或队列能否安全移除，并在仍有任何活跃依赖时拒绝退役。要求 `GET /api/cluster/info` 中的 `capabilities.worker_build_retirement` 严格为 `true`；PHP Server 2.x 不提供这些路由。与其他 build-id 路由一样，使用运维或管理员令牌以及命名空间。
+原生 Server 3.14.0 及更高版本会判断构建或队列能否安全移除，并在仍有任何活跃依赖时拒绝退役。要求 `GET /api/cluster/info` 中的 `capabilities.worker_build_retirement` 严格为 `true`。与其他 build-id 路由一样，使用运维或管理员令牌以及命名空间。
 
 | 目的 | HTTP 端点 |
 | --- | --- |
@@ -190,7 +190,7 @@ Native Server 3.14.0 及更高版本会判断构建或队列能否安全移除�
 
 提升、排空和恢复路由接受 `{"build_id":"orders-v2"}`，无版本群组则使用 `{"build_id":null}`。退役路由接受可选的 `{"expected_inventory_revision":"..."}` 请求体。CLI 只能选择 `--build-id` 或 `--unversioned` 之一。
 
-完整生命周期使用 `GET /api/deployments` 及 `POST /api/deployments/{name}/{promote,drain,resume,rollback}`。使用返回的名称，如 `orders-prod/orders-critical@orders-v2`，以及原命名空间。在已发布的 Apache 路径上，应保留名称中的斜杠分隔符：对整个复合名称编码可能在到达 API 前触发 Apache HTML404。被拒绝的操作返回 HTTP409，以及有类型的 `reason` 和 `blockages` 数组。检查 `expected_resolution`；拒绝不等于提升成功。独立的[Server #521](https://github.com/durable-workflow/server/issues/521)跟踪当前不完整的 OpenAPI 镜像，不代表新的运行时实现或冻结模式变更。
+完整生命周期使用 `GET /api/deployments` 及 `POST /api/deployments/{name}/{promote,drain,resume,rollback}`。使用返回的名称，如 `orders-prod/orders-critical@orders-v2`，以及原命名空间。请原样保留名称中的斜杠，不要对它编码。被拒绝的生命周期操作返回 HTTP 409，以及有类型的 `reason` 和 `blockages` 数组。检查 `expected_resolution`；拒绝不等于提升成功。
 
 ## 相关参考 {#related-references}
 

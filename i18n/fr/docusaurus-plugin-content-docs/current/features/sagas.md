@@ -174,6 +174,23 @@ demande d’annulation, puis le relance. Appelez vous-même
 `$saga->compensate($failure)` quand vous interceptez l’échec dans votre propre
 bloc `try`.
 
+Utilisez le SDK PHP 3.65.2 ou une version ultérieure. Dans les versions 3.38.0 à 3.65.0, une saga pouvait exécuter sa
+compensation alors que rien n'avait échoué, lorsqu'une activité locale ou une
+portée d'annulation suivait une activité. Les
+[notes de version de 3.65.1](https://github.com/durable-workflow/sdk-php/releases/tag/3.65.1)
+expliquent comment trouver les exécutions concernées et quoi vérifier. Avant de mettre à
+niveau depuis une version plus ancienne, terminez les exécutions ouvertes qui utilisent des portées d'annulation, ou arrêtez-les avec « terminate ».
+
+Donnez les mêmes réglages à tous les workers d'une file de tâches et activez
+`enableCooperativeCancellation` partout avant de déployer un workflow avec des
+portées d'annulation. Un worker sans ce réglage ne peut pas exécuter la portée : la tâche de
+workflow échoue jusqu'à ce qu'un worker avec ce réglage la prenne.
+
+Un worker que l'on arrête, par exemple lors d'un déploiement, termine d'abord l'activité en cours.
+Un second signal l'interrompt aussitôt, tout comme la limite
+`shutdownTimeoutSeconds`. Cette tentative compte alors comme un échec : donnez aux activités une
+politique de relance et faites en sorte qu'elles puissent être répétées sans risque.
+
 </TabItem>
 <TabItem value="python" label="Python">
 

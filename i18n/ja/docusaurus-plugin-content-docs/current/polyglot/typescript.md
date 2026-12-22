@@ -31,6 +31,10 @@ Worker と入力や結果をやり取りできます。
 - [ソースリポジトリ](https://github.com/durable-workflow/sdk-typescript)
 - [API リファレンス](https://typescript.durable-workflow.com/)（エントリポイントごとに生成）
 
+Durable Workflow が初めてなら、先に[クイックスタート](/docs/quickstart/#choose-one-language)を試して
+ください。Server を起動し、完全な TypeScript プログラムを数分で実行できます。続く
+[2 つ目のワークフロー](/docs/second-workflow/)では、リトライ、シグナル、Worker の再起動、コードの変更を加えます。
+
 ## Sample App を試す {#try-the-sample-app}
 
 Sample App の [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) アプリは、TypeScript SDK を使ってワークフローを実行する [Fastify](https://fastify.dev) アプリです。Sample App をクローンするか、[GitHub Codespaces で開き](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)、次を実行します。
@@ -43,6 +47,14 @@ scripts/dev typescript-fastify
 このコマンドはローカルの Server と Waterline を起動し、続いてアプリとその Worker を起動します。アプリの README に最初に読むべきファイルが載っており、`scripts/dev test typescript-fastify` は共通の注文承認シナリオをアプリに対して実行します。
 
 ## インストール {#install}
+
+空のディレクトリで、まずプロジェクトを作成します。`type=module` を設定すると、
+Node.js はファイルを ES モジュールとして読み込みます。
+
+```bash
+npm init -y
+npm pkg set type=module
+```
 
 安定版リリースをインストールします。
 
@@ -62,6 +74,31 @@ SDK は Web API（`fetch`、`AbortSignal`、`TextDecoder`、Web Crypto）だけ�
 TypeScript プロジェクトでは、パッケージの `exports` マップを読む
 `moduleResolution` の `nodenext`、`node16`、`bundler` のいずれかを設定する
 必要があります。CommonJS のコードからはパッケージを `require()` できます。
+
+Node.js は `tsconfig.json` がなくても TypeScript ファイルを実行します。エディターと
+`npx tsc` による型チェックのために、2 つのパッケージをインストールし、次のファイルを
+保存します。
+
+```bash
+npm install --save-dev typescript @types/node
+```
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "target": "es2023",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  }
+}
+```
+
+JavaScript を出力するビルドがあるプロジェクトでは、`noEmit` を `outDir` に、
+`allowImportingTsExtensions` を `"rewriteRelativeImportExtensions": true` に置き換えてください。
 
 SDK の各部分には独自のエントリポイントがあります。
 
@@ -103,7 +140,7 @@ export const charge = defineActivity<[orderId: string, amount: number], string>(
 
 export const fulfil = defineWorkflow('orders.fulfil', async (ctx, orderId: string, amount: number) => {
   const receipt = await ctx.activity(charge, orderId, amount);
-  await ctx.sleep(60); // a durable timer, in whole seconds
+  await ctx.sleep(5); // a durable timer, in whole seconds
   return { orderId, receipt };
 });
 ```
@@ -153,6 +190,7 @@ const worker = new Worker({
 });
 
 const shutdown = new AbortController();
+process.once('SIGINT', () => shutdown.abort()); // Ctrl+C
 process.once('SIGTERM', () => shutdown.abort());
 await worker.run({ signal: shutdown.signal });
 ```
@@ -161,8 +199,10 @@ await worker.run({ signal: shutdown.signal });
 `buildId`、ワイヤー名、各ワークフローが宣言するシグナル、クエリ、更新とともに
 Worker を登録します。その後、シグナルが中断されるまでポーリングします。
 シャットダウン時には実行中の作業を処理し終えてから登録を解除します。
-Server が `401`、`403`、`unsupported_protocol_version` を返した Worker は、
-再試行しても解決しないため停止します。
+Server が `unsupported_protocol_version` を返した Worker は、再試行しても解決しないため
+停止します。起動時にトークンが `401` または `403` で拒否された場合も停止します。
+起動後に拒否された場合は、エラーをログに記録して試行を続け、同じ種類のリクエストが
+`refusedTokenTimeout` 秒間拒否され続けると停止します。
 
 主な Worker オプション:
 
@@ -178,7 +218,16 @@ Server が `401`、`403`、`unsupported_protocol_version` を返した Worker �
 | `longs` | `'number'` | `'bigint'` はすべての Avro long を `bigint` としてデコードします。 |
 | `externalPayloads` | オフ | 大きなペイロードをオフロードします。[ペイロード](#payloads)を参照してください。 |
 | `unhandledRejections` | `'task'` | ワークフローやアクティビティのコードが、拒否された Promise を放置したときの動作。[未処理の拒否](#unhandled-rejections)を参照してください。 |
-| `logger` | | Worker の `debug`、`info`、`warn`、`error` イベントと、ワークフローコードの `ctx.logger` のレコードを受け取ります。 |
+| `activityShutdownGraceMs` | `25000` | Worker に停止を指示した後、実行中のアクティビティが完了するまでに使えるミリ秒数。表の下の段落を参照してください。 |
+| `refusedTokenTimeout` | `300` | Server にトークンを拒否された実行中の Worker が試行を続ける秒数。`0` にすると最初の拒否で停止します。 |
+| `logger` | | Worker の `debug`、`info`、`warn`、`error` イベントと、ワークフローコードの `ctx.logger` のレコードを受け取ります。既定では、`debug` 以外がすべて標準エラー出力に出力されます。`{}` を渡すと何も出力しません。 |
+
+Worker を停止すると、実行中のアクティビティには完了までに 25 秒が与えられます。
+その後、`ctx.signal` が中断されます。それを受けて停止したアクティビティは失敗し、
+再度実行されるかどうかはリトライポリシーで決まります。再度実行されない場合、
+ワークフローに失敗が伝わり、Saga は補償を行います。この時間は `activityShutdownGraceMs` で
+変更できます。プラットフォームがプロセスを強制終了するまでの時間より数秒短くしてください。
+Kubernetes では `terminationGracePeriodSeconds` が強制終了までの時間に当たり、既定は 30 秒です。
 
 Worker はウォームな実行を上限付きのプロセスローカルキャッシュに保持します。
 その Worker が実行の次のタスクを取得すると、Server はそれ以降に記録された
@@ -359,26 +408,40 @@ import { Client } from '@durable-workflow/sdk/client';
 import { fulfil } from './workflows.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const orderId = `order-${crypto.randomUUID().slice(0, 8)}`;
 
 const handle = await client.start(fulfil, {
-  workflowId: 'order-42',
-  taskQueue: 'orders',
-  args: ['order-42', 1999],
+  workflowId: orderId, // each workflow ID can be used once
+  taskQueue: 'orders', // the worker's task queue
+  args: [orderId, 1999],
   executionTimeoutSeconds: 86_400,
 });
 const { receipt } = await handle.result();
-console.log(receipt); // 'receipt-order-42-1999'
+console.log(receipt); // receipt-order-…-1999
 
 const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
+両方のファイルを[クイックスタート](/docs/quickstart/)のローカル Server で実行するには、
+1 つのターミナルで Worker を起動します。Ctrl+C で停止します。
+
+```bash
+DW_WORKER_TOKEN=dev-token node worker.ts
+```
+
+別のターミナルでクライアントを起動します。約 5 秒後に領収書を出力します。
+
+```bash
+DW_OPERATOR_TOKEN=dev-token node client.ts
+```
+
 `client.start()` は `runTimeoutSeconds`、`timeoutCleanupSeconds`
 （[タイムアウト時のクリーンアップ](#timeout-cleanup)を参照）、`duplicatePolicy`、`businessKey`、
 `memo`、`searchAttributes` も受け取ります。既定の `duplicatePolicy: 'fail'` では、
-開いているワークフロー ID を再度開始すると、`reason` が `instance_already_started`
-の `ServerError` で拒否されます。`'use-existing'` は代わりに開いている実行を
-返します。`handle.result()` は実行を 250 ms ごとにポーリングし、continue-as-new を
+同じワークフロー ID で再度開始すると、実行がすでに閉じていても、`reason` が
+`instance_already_started` の `ServerError` で拒否されます。`'use-existing'` は、
+実行がまだ開いていればその実行を返します。`handle.result()` は実行を 250 ms ごとにポーリングし、continue-as-new を
 たどって現在の実行まで進み、実行が完了しなかった場合は `WorkflowFailedError`
 または `WorkflowClosedError` をスローします。`client.handle(workflowId, runId?)`
 は、別のプロセスが開始した実行のハンドルを返します。
@@ -461,7 +524,6 @@ for (const namespace of await admin.listNamespaces()) {
 タイムアウトとして閉じます。
 
 ```ts title="timeout-cleanup.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const releaseHold = defineActivity<[orderId: string], void>('orders.release-hold');
@@ -477,6 +539,13 @@ export const awaitPayment = defineWorkflow('orders.await-payment', async (ctx, o
     throw error;
   }
 });
+```
+
+タイムアウトと猶予は、クライアントが実行を開始するときに設定します。
+
+```ts title="start-with-timeout.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { awaitPayment } from './timeout-cleanup.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 await client.start(awaitPayment, {
@@ -503,7 +572,6 @@ await client.start(awaitPayment, {
 `revision` を指定して定義したワークフローから開始されている必要があります。
 
 ```ts title="redrive.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const charge = defineActivity<[orderId: string], string>('orders.charge');
@@ -513,6 +581,12 @@ export const checkout = defineWorkflow(
   async (ctx, orderId: string) => ctx.activity(charge, orderId),
   { revision: 'v2' },
 );
+```
+
+実行の redrive や修復は、独立したプログラムから行います。
+
+```ts title="redrive-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 
@@ -548,7 +622,6 @@ Server の `definitionRouting` があります。拒否は Server の理由を�
 処理します。Server は Worker が宣言していないシグナルを拒否します。
 
 ```ts title="signals.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const approve = defineSignal<[approver: string]>('orders.approve');
@@ -567,6 +640,13 @@ export const review = defineWorkflow(
   },
   { signals: [approve, addNote] },
 );
+```
+
+`review` を Worker に登録します。クライアントは独立したプログラムです。
+
+```ts title="send-signals.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addNote, approve, review } from './signals.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(review, { workflowId: 'review-42', taskQueue: 'orders', args: ['order-42'] });
@@ -641,7 +721,6 @@ await することもできません。SDK はこれらの形を、何かを送�
 `ctx.messageStream(stream).receive(maxItems)` または `.receiveOne()` で読み取ります。
 
 ```ts title="message-streams.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const assistant = defineWorkflow('support.assistant', async (ctx, ticketId: string) => {
@@ -655,6 +734,12 @@ export const assistant = defineWorkflow('support.assistant', async (ctx, ticketI
   }
   return { ticketId, transcript };
 });
+```
+
+クライアントは、独立したプログラムからメッセージを追加します。
+
+```ts title="append-message.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const receipt = await client.handle('ticket-9').appendMessage('chat-turns', 'turn-1', { text: 'Where is my order?' });
@@ -677,7 +762,6 @@ Server は各メッセージにストリームの次の位置を割り当て、�
 変更してはいけません。
 
 ```ts title="queries.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineQuery, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineSignal<[sku: string]>('cart.add-item');
@@ -697,6 +781,13 @@ export const cart = defineWorkflow(
   },
   { signals: [addItem, checkout], queries: [itemCount] },
 );
+```
+
+クライアントは、独立したプログラムからクエリを送ります。
+
+```ts title="query-cart.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { itemCount } from './queries.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = client.handle<string[]>('cart-7');
@@ -713,7 +804,6 @@ console.log(await handle.query(itemCount));
 `handle.update(reference, args)` で呼び出します。
 
 ```ts title="updates.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineUpdate, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineUpdate<[sku: string, quantity: number], number>('orders.add-item');
@@ -745,6 +835,13 @@ export const order = defineWorkflow(
   },
   { updates: [addItem, close], updateValidators: [addItem] },
 );
+```
+
+クライアントは、独立したプログラムから更新を送ります。
+
+```ts title="update-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addItem, close, order } from './updates.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(order, { workflowId: 'order-44', taskQueue: 'orders', args: ['order-44'] });
@@ -957,7 +1054,7 @@ export const deliver = defineWorkflow(
 スコープを開くことはできず、グループ内の子ワークフローはスコープに属せません。
 [サービスモードのキャンセル](./cancellation.md)を参照してください。
 
-ワークフローがキャンセルスコープ内で待機している間に実行がキャンセルされた場合、スコープの後で単にクリーンアップを呼び出しても開始されません。[スコープを使うときのクリーンアップ](./cancellation.md#cleanup-around-scope)を参照してください。
+ワークフローがキャンセルスコープ内で待機している間に実行がキャンセルされた場合、スコープの後で単にクリーンアップを呼び出しても開始されません。`ctx.cancellationShield(body)` は、`body` の処理中、実行のキャンセルを保留します。スコープの後でクリーンアップを行うときに使います。[スコープを使うときのクリーンアップ](./cancellation.md#cleanup-around-scope)を参照してください。TypeScript SDK 0.5.1 以降では、`body` の中で開いたスコープも保護されます。
 
 ## Saga {#sagas}
 
@@ -1132,7 +1229,8 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 
 スローしたワークフローはその実行を失敗させます。グループ化されていない並行
 await のように、プロトコルで表現できない形はワークフロータスクを型付きの拒否で
-失敗させます。実行は開いたままで、修正したデプロイが実行を再開します。
+失敗させます。実行は開いたままです。修正したコードをデプロイしてから、
+[実行を修復](../features/versioning.md#blocked-run)してください。
 
 ## リプレイテスト {#replay}
 

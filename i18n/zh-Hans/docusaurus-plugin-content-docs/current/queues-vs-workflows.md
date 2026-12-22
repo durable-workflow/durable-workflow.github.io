@@ -92,7 +92,7 @@ import TabItem from '@theme/TabItem';
 
 这个订单有三个步骤：扣款、预留库存和发货。仓库第一次处于“离线”状态，所以 `orders.reserve` 会失败一次。如果全部写在一个队列任务里，重试就会再次向客户扣款。在这里，只有预留库存会重试。
 
-按照[快速入门](./quickstart.md#2-start-the-local-server)启动本地 Server 并安装一个 SDK，然后运行下面任意一个程序。每个示例都把工作流、活动、Worker 和客户端放在一个程序里，PHP 则分成两个程序。
+按照[快速入门](./quickstart.md#start-the-local-server)启动本地 Server 并安装一个 SDK，然后运行下面任意一个程序。每个示例都把工作流、活动、Worker 和客户端放在一个程序里，PHP 则分成两个程序。
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

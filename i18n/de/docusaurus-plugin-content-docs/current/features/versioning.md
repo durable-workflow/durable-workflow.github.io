@@ -210,6 +210,23 @@ Aufruf selbst, sobald kein offener Lauf diesen Marker mehr hat.
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
 | TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
 
+## Wenn ein Lauf dem neuen Code nicht folgen kann {#blocked-run}
+
+Ein Lauf bleibt stehen, wenn ein Worker ihn mit seinem Code nicht erneut
+abspielen kann. Seine Historie bleibt erhalten, aber er geht nicht von selbst
+weiter, auch dann nicht, wenn Sie zum alten Code zurückgekehrt sind. Waterline
+zeigt „Replay blocked“ und die Stelle im Code an.
+
+1. Stellen Sie Code bereit, der den Lauf erneut abspielen kann: den alten Code
+   oder den neuen Code mit einem Aufruf von `patched()`.
+2. Führen Sie für jeden blockierten Lauf `dw workflow:repair <workflow-id>` aus.
+   Bei einem Lauf, der mit einer Frist wartet, kann Server 3.74.0 das nicht.
+   Senden Sie dort sein Signal ein zweites Mal.
+
+Tun Sie das, bevor die Frist eines Wartezustands abläuft. Danach nimmt der
+Workflow den Timeout-Zweig, selbst wenn das Signal rechtzeitig eintraf, während
+der Lauf blockiert war.
+
 ## Gestufte Patches für schrittweise Bereitstellungen {#staged-patches}
 
 Während einer schrittweisen Bereitstellung fragen alte und neue Worker

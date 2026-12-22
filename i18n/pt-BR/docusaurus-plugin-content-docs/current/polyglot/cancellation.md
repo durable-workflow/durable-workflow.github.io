@@ -8,9 +8,9 @@ import TabItem from '@theme/TabItem';
 
 # Cancelamento cooperativo {#cooperative-cancellation}
 
-O Server 2.5.0 adiciona cancelamento cooperativo por meio do protocolo 1.20.
-Ele exige workers que habilitem explicitamente a cooperação. Verifique a
-descoberta do runtime e o suporte a capacidades do SDK antes de usá-lo.
+O cancelamento cooperativo exige workers que habilitem explicitamente a
+cooperação. Verifique a descoberta do runtime e o suporte a capacidades do SDK
+antes de usá-lo.
 
 ## Solicitar limpeza {#request-cleanup}
 
@@ -59,7 +59,7 @@ versões dos SDKs, um tempo menor pode fazer você perder toda a limpeza:
 | TypeScript 0.4.5 a 0.4.7 | A limpeza pode ser perdida | A limpeza pode começar com cerca de 60 segundos de atraso |
 | TypeScript 0.1.1, 0.2.0 e 0.4.4 | A limpeza pode ser perdida | A limpeza também pode ser perdida |
 
-Esses resultados foram medidos com o Server 3.74.0. O PHP 3.64.0, o
+Esses resultados foram medidos com o Server 3.74.0. O Go v1.21.3, o PHP 3.64.0, o
 Python 2.56.5, o Rust 6.9.2 e o TypeScript 0.4.8 fazem a limpeza em poucos segundos. As outras versões não
 foram medidas.
 
@@ -213,6 +213,15 @@ dois processos de worker. Um processo de worker PHP executa uma tarefa por vez,
 então um único processo não consegue começar a limpeza antes que a atividade
 termine.
 
+Um worker que é parado, por exemplo em uma implantação, termina primeiro a atividade em execução.
+Um segundo sinal a interrompe imediatamente, assim como o limite
+`shutdownTimeoutSeconds`. Essa tentativa conta então como falha, portanto dê às atividades uma
+política de retentativa e garanta que possam ser repetidas sem risco.
+
+Não use atividades locais e escopos de cancelamento no mesmo workflow PHP. A
+execução fica travada, e a atividade local pode ser executada várias vezes. Use uma atividade
+normal no lugar.
+
 </TabItem>
 <TabItem value="python" label="Python">
 
@@ -271,24 +280,27 @@ escudo vivo durante as chamadas de limpeza.
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-Uma [saga](../features/sagas.md) retém o segundo cancelamento enquanto compensa.
-Em um bloco `catch` próprio, repita a primeira chamada de limpeza se ela for
-rejeitada com um `CancelledError` cujo `scopeId` é `'root'`. Use o TypeScript
-0.4.8 ou posterior: com as versões 0.4.5 a 0.4.7, uma execução cancelada dentro
-de um escopo pode ficar travada até que seu tempo de limpeza se esgote.
+`cancellationShield()` exige o TypeScript 0.5.0 ou posterior. Com a versão 0.4.8 ou
+0.4.9, faça a limpeza com uma [saga](../features/sagas.md) em vez disso. Com as
+versões 0.4.5 a 0.4.7, uma execução cancelada dentro de um escopo pode ficar travada até que
+seu tempo de limpeza se esgote.
 
 </TabItem>
 </Tabs>
@@ -342,6 +354,21 @@ continua. Escopos exigem um worker cooperativo e um Server que anuncie
 3.58.0 e posteriores. Os SDKs leem a capacidade quando o worker se
 registra.
 
+:::warning Configure primeiro todos os workers da fila
+
+Antes de implantar um workflow com escopos de cancelamento, dê a todos os workers
+da fila de tarefas dele a mesma configuração, com o cancelamento cooperativo
+ativado. Um worker que não consegue executar escopos faz falhar a tarefa que abre
+um e registra o motivo no log. O Server tenta a tarefa de novo, e a execução
+continua quando um worker que consegue executar escopos a pega.
+
+Isso exige Go v1.22.0, PHP 3.65.2, Python 2.57.0, Rust 6.10.0 ou TypeScript 0.5.2,
+ou versões posteriores. Em versões anteriores de Go, PHP, Python e Rust, o
+workflow recebe um erro ali, embora nada tenha falhado. Uma saga executa então sua
+compensação, e um tratador de erros segue seu caminho de erro.
+
+:::
+
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
 | Abrir um escopo | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` ou `ctx.open_cancellation_scope(shield_parent)` |
@@ -366,6 +393,16 @@ registra.
   não protegidos. Um escopo protegido não é alcançado nem pelo cancelamento do
   escopo pai nem pelo cancelamento da execução, então seus membros são
   executados até a conclusão.
+- Depois que o cancelamento de um escopo é entregue, nenhum passo novo começa
+  nele. Cada passo seguinte ali recebe imediatamente o mesmo cancelamento. Um
+  passo protegido ainda é executado: ele pertence ao escopo envolvente mais
+  próximo que não esteja cancelado, ou à execução. Por isso, faça a limpeza depois
+  do escopo ou dentro de uma proteção. Isso exige Go v1.22.0, PHP 3.65.2, Python
+  2.57.0, Rust 6.10.0 ou TypeScript 0.5.3, ou versões posteriores. Em versões
+  anteriores de Go, PHP, Python e Rust, um passo assim pode deixar a execução
+  travada.
+- Um laço que ignora o cancelamento e continua iniciando passos no escopo faz sua
+  tarefa de workflow falhar depois de 1.000 deles. O erro informa o escopo.
 - O cancelamento da execução ainda alcança todo escopo não protegido. Depois
   que o cancelamento de uma execução é solicitado, nenhum novo escopo é aberto.
   Escopos pertencem a uma única execução: uma execução continuada começa sem
@@ -391,10 +428,9 @@ registra.
   Rust 6.3.0 e posteriores com `QueryContext::request_scope_cancellation`.
 
 Contra um Server sem a capacidade, abrir um escopo falha com
-`cancellation_scope_execution_not_supported` e nada é registrado. Go, Python e
-Rust devolvem esse erro ao código do workflow. PHP, em vez disso, faz a tarefa
-de workflow falhar, então a execução continua assim que o Server for
-atualizado.
+`cancellation_scope_execution_not_supported` e nada é registrado. A tarefa de
+workflow falha com esse erro, e o código do workflow não o recebe. Em versões
+anteriores a Go v1.22.0, PHP 3.65.2, Python 2.57.0 e Rust 6.10.0, ele o recebe.
 
 Cada SDK documenta seus próprios limites. Em Go, os membros de um escopo são
 executados um de cada vez, e `Parallel`, `All` e `Select` são recusados dentro

@@ -6,21 +6,13 @@ description: サポートする Durable Workflow のセルフホスト経路と�
 
 # セルフホストのデプロイ {#self-hosting-deployments}
 
-Durable Workflow は複数のセルフホスト構成に対応します。運用環境に合う最小の経路を選び、イメージ、DB、キャッシュ、認証、準備状態、アップグレードの契約を明示してください。
+Durable Workflow は複数のセルフホスト構成に対応します。運用環境に合う最小の経路を選び、イメージ、DB、認証、準備状態、アップグレードの契約を明示してください。
 
 このガイドはスタンドアロン Server の配布形態を扱います。組み込み Laravel ライブラリで動作するアプリケーションを Server へ移すには、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。
 
 Server 3.52.1 以降には運用 UI の Waterline が含まれます。既定では無効です。Server に `DW_WATERLINE_ENABLED=true` を設定すると `/waterline` で提供されます。[Server に組み込まれた Waterline](/docs/monitoring/#built-in-waterline) を参照してください。独立した `durableworkflow/waterline` サービスイメージは非推奨で、セキュリティ修正は 2027-06-30 まで提供されます。[移行ガイド](/docs/waterline-migration/)に従って移行してください。
 
-現在の Server はネイティブ 3.x Server（`%%artifact.serverDockerHubImage%%`）です。ノードごとに単一プロセスとして動作し、起動時にデータベーススキーマを自ら作成・確認し、タイマーとスケジュールの発火やメンテナンス処理も自ら実行します。そのため、ブートストラップジョブ、キュー Worker、スケジューラー、Redis はありません。PHP Server 2.x は 2.11.8 で凍結され、今後リリースはありません。
-
-:::note 既存の PHP Server 2.x インストール
-
-PHP Server 2.11.8 はサポート終了で、11月の Laravel アドバイザリに対して未修正です。このガイドはネイティブ Server のみを扱い、PHP 2.x スタックのインストールや運用はもう説明しません。バージョン固定の PHP 環境を移行するまでは、[条件付きの露出と ingress・署名リンク対策](./polyglot/server.md#retired-php-server-security)に従ってください。
-
-既存の PHP 2.x インストールは、[ネイティブ引き継ぎ Runbook](%%artifact.serverTakeoverRunbookUrl%%) に従って `upgrade-takeover` でネイティブ Server へ移行できます。引き継ぎは、SQLite、MySQL 8.0、PostgreSQL 17 上で PHP 2.11.8 が書き込んだデータベースについて、公開 3.0.4 イメージ（arm64）で検証済みです。MariaDB、amd64、ほかの PHP リリース（スキーマ構成 2.8.0～2.11.8）のデータベースは、ソースビルドによる CI でのみカバーされています。引き継ぎは一方向で、事前のバックアップと PHP の停止が必要です。引き継げないデータベースや状態は拒否され、Runbook の[拒否一覧](%%artifact.serverTakeoverRunbookUrl%%#refusals)に各ケースがあります。まずバックアップから復元したコピーでリハーサルしてください。引き継ぎ後に PHP へ戻すことはできず、引き継ぎは 3.1.x 系で非推奨になる予定です。Kubernetes では、まだ PHP を実行している Helm リリースはチャート 5.x でネイティブ Server に移行してからチャート 6 へ更新します。[Kubernetes 用 Helm チャート](#helm-chart-for-kubernetes)を参照してください。
-
-:::
+Server（`%%artifact.serverDockerHubImage%%`）は、ノードごとに単一プロセスとして動作します。起動時にデータベーススキーマを自ら作成・確認し、タイマーとスケジュールの発火やメンテナンス処理も自ら実行します。そのため、ブートストラップジョブ、キュー Worker、スケジューラー、Redis はありません。
 
 ## デプロイのサポートマトリクス {#deployment-support-matrix}
 
@@ -29,7 +21,7 @@ PHP Server 2.11.8 はサポート終了で、11月の Laravel アドバイザリ
 | ローカル開発・社内非本番 | `%%artifact.serverImageEnv%%` を使う [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) | 開発マシン一台、LAN デモ、共有ステージング、SDK・Worker 統合テスト | インターネット公開本番、永続バックアップ保証、厳密な秘密ローテーション、マルチノードフェイルオーバー | 開発スタックを本番手順書にする支援が必要 |
 | 単一ノード本番 | 同じ [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) に本番 env、MySQL・Server ストレージのボリューム、強固な共有トークンとロール別トークン、バックアップ、リバースプロキシ TLS、固定タグ・ダイジェストを設定 | 永続状態と単純な運用モデルを持つ VM、VPS、社内 Docker ホスト一台 | ホスト HA、自動 DB フェイルオーバー、マルチリージョン復旧、無停止の大規模トポロジー変更 | 本番でバックアップ、復元、認証、TLS、更新、復帰手順のレビューが必要 |
 | 小規模クラスターデプロイ | [小規模クラスター契約](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md)のとおり、ステートレスなロードバランサーの背後に `%%artifact.serverDockerHubImage%%` のネイティブレプリカを 2～3 個置き、共有の外部 MySQL または PostgreSQL データベース、Server の外部ペイロードオブジェクト用の共有ボリューム、独立してスケールする Worker を使う構成 | 1 ノードでは足りなくなったときの API と Worker の水平容量。[ローリングアップグレード契約](/docs/rolling-upgrades)に従い、ネイティブのマイナー系列内でレプリカを一つずつ置き換えること | SQLite のクラスタリング、複数ライターのアクティブ/アクティブ DB、スキーマのローリングアップグレード、セルフホストでの無人リージョンフェイルオーバー、「ファイブナイン」や「ダウンタイムゼロ」のような包括的 SLA、[リリース証拠ゲート](#release-evidence-status)通過前のセルフサービスでの単一リージョン HA フェイルオーバー | 複数ホストにわたるサイジング、障害ドメイン、ロールアウト、復旧の計画が必要な場合や、ゲート対象の単一リージョン HA 動作を主張したい場合。 |
-| Kubernetes Helm チャート | `oci://ghcr.io/durable-workflow/charts/durable-workflow` の [Server 所有チャート](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow)と外部 MySQL・PostgreSQL、ingress、秘密管理 | ネイティブ Server の再現可能な本番導入・更新。一つの Server Deployment と service、probe、policy をレンダリング。チャート 6.0.0 で `runtime=php` は削除されたため、PHP 2.x 導入はまずチャート 5.x でネイティブへ移行 | 永続化の同梱、プロバイダー管理インフラ、アクティブ/アクティブのマルチリージョン、独自 operator、[証拠ゲート](#release-evidence-status)通過前のセルフサービス HA | プロバイダー固有設計、容量、復旧、公開 values 契約外の変更が必要 |
+| Kubernetes Helm チャート | `oci://ghcr.io/durable-workflow/charts/durable-workflow` の [Server 所有チャート](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow)と外部 MySQL・PostgreSQL、ingress、秘密管理 | ネイティブ Server の再現可能な本番導入・更新。一つの Server Deployment と service、probe、policy をレンダリング | 永続化の同梱、プロバイダー管理インフラ、アクティブ/アクティブのマルチリージョン、独自 operator、[証拠ゲート](#release-evidence-status)通過前のセルフサービス HA | プロバイダー固有設計、容量、復旧、公開 values 契約外の変更が必要 |
 | アクティブ/パッシブのマルチリージョン評価 | リージョンごとの検証済み単一ノード・小規模クラスター、アクティブから待機側への非同期 DB 複製、レビュー済み切替・復帰手順 | サポート主導の地域災害復旧設計評価と環境固有リハーサル | 実証済みセルフサービス契約、アクティブ/アクティブ、自動・無人リージョン切替、同期複製（RPO=0）、リージョン間アクティブ可視性・連合検索、エンジン強制の地域固定キュー | 本番で複製、切替、復帰、RPO、RTO に依存する前 |
 | サポート主導のトポロジー | 環境に合わせてレビューした設計 | セルフホストのアクティブ/パッシブまたはアクティブ/アクティブのマルチリージョン、無人リージョンフェイルオーバー、ライター間の RPO=0 レプリケーション、独自のセキュリティとネットワーク、非公開 SLO、独自オーバーレイ、移行計画 | コピー＆ペーストによるセルフサービス運用 | トポロジー自体が製品リスクの一部であるため。 |
 
@@ -47,7 +39,7 @@ PHP Server 2.11.8 はサポート終了で、11月の Laravel アドバイザリ
 | 単一リージョン HA の評価（証拠ゲートが閉じている間はサポート主導） | クラスターまたは Helm のパケットに加え、マネージド DB のフェイルオーバー、API ノードの喪失、Worker の喪失、全 API ノードの再起動のリハーサル証拠。いずれも[単一リージョン HA 契約](#single-region-high-availability-and-failover)で公開した復旧目標内に、確定済み書き込みを失わずに完了していること。 |
 | アクティブ/パッシブのマルチリージョン評価（サポート主導） | リージョン別パケットに加え、複製・フェンシング設計、測定遅延、運用者所有 RPO/RTO、昇格・復帰手順、環境固有リハーサル。 |
 
-要求時に出せない場合、文書化とリハーサルまでステージングと扱います。[運用者の運用範囲](/docs/operator-operating-envelope)が、復元順序、検証、リハーサル頻度を定めます。
+要求時に出せない場合、復旧の契約を文書化してリハーサルを終えるまで、その環境はステージングと扱います。手順の順序と確認項目は、[バックアップと復元の手順](https://github.com/durable-workflow/server/blob/main/docs/self-hosted-backup-and-restore.md)にあります。
 
 ## セキュリティ、データ、監査の方針 {#security-data-and-audit-posture}
 
@@ -75,7 +67,7 @@ PHP Server 2.11.8 はサポート終了で、11月の Laravel アドバイザリ
 - GitHub Container Registry: `%%artifact.serverGhcrImage%%`
 - ダイジェスト固定: `durableworkflow/server@sha256:...` または `ghcr.io/durable-workflow/server@sha256:...`
 
-可変タグはローカル実験だけに使います。本番 env は特定版・ダイジェストへ固定し、更新と復帰を監査可能にします。ネイティブリリースはメジャーバージョン 3 です。ローリングタグ `3` と `latest` は新しいネイティブリリースごとに移動し、`2` は最後の PHP 2.x リリースに留まります。
+可変タグはローカル実験だけに使います。本番 env は特定版・ダイジェストへ固定し、更新と復帰を監査可能にします。ローリングタグ `3` と `latest` は、新しいリリースごとに移動します。
 
 ## ローカル開発と社内非本番 {#local-development-and-internal-non-production}
 
@@ -126,14 +118,14 @@ DB_PASSWORD=replace-with-random-password
 DB_ROOT_PASSWORD=replace-with-random-root-password
 
 DW_AUTH_DRIVER=token
-# Required. Native accepts the shared token for every role; keep it secret.
+# Required. The shared token has admin rights. Keep it secret.
 DW_AUTH_TOKEN=replace-with-random-shared-token
 DW_WORKER_TOKEN=replace-with-worker-token
 DW_OPERATOR_TOKEN=replace-with-operator-token
 DW_ADMIN_TOKEN=replace-with-admin-token
 ```
 
-ネイティブ Server は `DW_AUTH_TOKEN` を必須とし、`DW_AUTH_BACKWARD_COMPATIBLE=false` では起動を拒否するため、共有トークンを無効にはできません。共有トークンは管理者トークンと同様に扱い、Worker とアプリケーションには権限の狭いロール別トークンを渡してください。
+Server には `DW_AUTH_TOKEN` が必須です。このトークンは管理者トークンと同様に扱い、Worker とアプリケーションには権限の狭いロール別トークンを渡してください。
 
 その env で開始します。
 
@@ -356,22 +348,20 @@ Worker プロトコルは `1.20`、コントロールプレーンはバージョ
 | 中継点の idle / upstream read / 要求タイムアウト | すべての経路の実行中要求の制限で、正常な待機と応答を許容します。要求間のアイドル接続 keepalive は別の制限です。 |
 | 停止 / 呼び出し元の期限 | Worker の停止予算と呼び出し元やクエリの元の権限期限は厳密な上限です。その範囲内でキャンセルまたはドレインし、プロキシや再試行のためにクエリ期限を延長しないでください。 |
 
-インストールした SDK の計算方法を確認してください。以下で検証した Python 版は、正の待機時間をサーバーに最大 60 秒として要求し、HTTP 各フェーズに少なくとも 5 秒を加えます。Worker の既定のポーリングは 35 秒で、通常は各 HTTP フェーズが 40 秒になります。中継点の読み取り制限が 30 秒だと、正常な既定ポーリングを切断する場合があります。PHP と Rust の既定値と再試行ポリシーはそれぞれ異なります。Python の余裕時間や gRPC keepalive 設定は共通ルールではありません。[PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/)、[Rust](https://rust.durable-workflow.com/) SDK と[matching リファレンス](./polyglot/task-matching-dispatch.md)を参照してください。
+別のエンジンのタイムアウトを写すのではなく、インストールした SDK の計算方法を確認してください。Python SDK は、正の待機時間をサーバーに最大 60 秒として要求し、HTTP 各フェーズに少なくとも 5 秒を加えます。Worker の既定のポーリングは 35 秒で、通常は各 HTTP フェーズが 40 秒になります。中継点の読み取り制限が 30 秒だと、正常な既定ポーリングを切断する場合があります。PHP と Rust の既定値と再試行ポリシーはそれぞれ異なります。Python の余裕時間や gRPC keepalive 設定は、すべての SDK に共通するルールではありません。[PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/)、[Rust](https://rust.durable-workflow.com/) SDK のガイドと[タスクマッチングのリファレンス](./polyglot/task-matching-dispatch.md)を参照してください。
 
 PHP SDK **3.2.0** の通常の制御プレーン `Client` 呼び出しには、既定の HTTP 全体期限がありません。[PHP #203 の検証済みの制限](https://github.com/durable-workflow/sdk-php/issues/203)を参照し、有界の HTTP クライアントを設定して、呼び出し元の元の期限を保ってください。Worker のポーリングタイムアウトは、SDK のすべての要求の期限ではありません。
 
 PHP SDK **3.4.0 以降**は SDK 所有のトランスポートによる通常の制御 HTTP 要求に**既定60秒の全体期限**を設けます。`0.001` 秒以上の有限値を `requestTimeoutSeconds` で設定できます。SDK 所有の要求のタイムアウトは `reason=request_timeout` と `status=0` を持ちます。SDK は1回だけ試行します。応答がタイムアウトしても変更は受理済みの可能性があるため、再送前に元の識別子と結果を確認してください。注入したクライアント/トランスポートは独自の方針を保ち、このオプションと併用できません。要求単位の制限は worker long-poll、payload 転送、workflow/呼び出し元の期限を置き換えません。`composer.lock` を確認してください。この最低バージョンは選択済みインストール構成を更新しません。[HTTP 設定](https://php.durable-workflow.com/getting-started/client-setup/)と[3.4.0 の通常インストール検証](https://github.com/durable-workflow/sdk-php/issues/203#issuecomment-6363909756)を参照してください。
 
-### 検証済みの短いポーリング例 {#verified-poll-timeout-example}
+### 短いポーリングの例 {#verified-poll-timeout-example}
 
-独立した検証で、公開済み Python SDK **2.9.0**、PHP Server **2.11.0**、Nginx **1.30.5** と空のタスクキューを使いました。両ケースとも SDK の待機は **3 秒**、HTTPX の connect/read/write/pool は **8 秒**、呼び出し元の外側の期限は **10 秒**で固定しました。変更したのは Nginx の upstream 読み取りタイムアウトだけです。
+この例では、Python Worker が Nginx 経由で空のタスクキューをポーリングします。SDK の待機は **3 秒**、HTTPX の connect/read/write/pool タイムアウトは **8 秒**で、呼び出し元は **10 秒**で打ち切ります。違うのは Nginx の upstream 読み取りタイムアウトだけです。
 
-| 中継点の設定 | 観測した応答 |
+| 中継点の設定 | 応答 |
 | --- | --- |
-| `proxy_read_timeout 1s` | upstream の応答ヘッダーを待つ途中、約 1 秒で Nginx が HTTP **504** を返し、SDK は `ServerError` を報告しました。 |
-| `proxy_read_timeout 8s` | 正常なポーリングが約 3 秒後に HTTP **200**、`task: null`、`poll_status: empty` で完了しました。 |
-
-両ケースでサーバーの既定値は意図的に 1 秒にしましたが、要求の明示的な 3 秒が適用されました。最初の失敗を見るため、HTTP 試行は 1 回だけにしています。これは機能検証であり、容量や本番サイジングの結果ではありません。[#267 の検証記録](https://github.com/durable-workflow/durable-workflow.github.io/issues/267)に正確なイメージ、要求、プロキシログがあります。
+| `proxy_read_timeout 1s` | upstream の応答ヘッダーを待つ途中、約 1 秒で Nginx が HTTP **504** を返し、SDK は `ServerError` を発生させます。 |
+| `proxy_read_timeout 8s` | 同じ空のポーリングが約 3 秒後に HTTP **200**、`task: null`、`poll_status: empty` で完了します。 |
 
 Nginx では既存の Worker ポーリング用 location に適切な upstream 読み取り予算を設定します。次の 8 秒は、この 3 秒ポーリング例の値です。
 
@@ -384,7 +374,7 @@ proxy_read_timeout 8s;
 
 ### Worker を再起動する前に応答を診断する {#diagnose-poll-disconnects}
 
-- **通常の空ポーリング：** runtime がタスクなしで成功応答を返します。検証した版の生の応答は `poll_status: empty` です。通常どおりポーリングを続けます。
+- **通常の空ポーリング：** runtime がタスクなしで成功応答を返します。生の応答は `poll_status: empty` です。通常どおりポーリングを続けます。
 - **中継点の切断：** トランスポート例外、接続リセット、プロキシの 502/504 がサーバーの正常待機終了前に起きる場合があります。SDK エラーと経過時間をプロキシ/upstream ログと照合します。readiness が正常で後続の要求が成功しても、中継点の設定が正しいとは限りません。
 - **runtime が利用不可：** データベース、キャッシュ、受付の構造化された理由と readiness を確認します。ゲートウェイの HTML エラーは runtime の型付き拒否ではありません。
 - **名前空間やポーリングの受付拒否：** HTTP 429 を含め、理由、名前空間/キュー、再試行間隔を確認します。idle 制限を増やしても容量や認可は改善しません。
@@ -400,12 +390,12 @@ API レプリカの追加や、[ローリング更新](/docs/rolling-upgrades)�
 
 ### SQL を使う全プロセスを数える {#count-every-sql-owning-process}
 
-ネイティブ 3.x Server のプロセスはデータベース接続を最大 4 本開き、`schema-bootstrap`、`schema-upgrade`、引き継ぎのコマンドは実行中にさらに 1 本開きます。レプリカ数が最大のとき（ロールアウトで古いレプリカを外す前に追加するレプリカを含む）にネイティブ Server レプリカ 1 個あたり 4 セッションを見込み、さらに次のクライアントを加えます。
+Server のプロセスはデータベース接続を最大 4 本開き、`schema-bootstrap` または `schema-upgrade` のコマンドは実行中にさらに 1 本開きます。レプリカ数が最大のとき（ロールアウトで古いレプリカを外す前に追加するレプリカを含む）にネイティブ Server レプリカ 1 個あたり 4 セッションを見込み、さらに次のクライアントを加えます。
 
 | ロール | 数えるもの |
 | --- | --- |
 | Server レプリカ | 計画上最大の重なりの間、稼働中の新旧各レプリカにつき 4 セッション。 |
-| スキーマと運用ツール | `schema-bootstrap`、`schema-upgrade`、引き継ぎ、バックアップ、監視、およびデプロイと重なり得る対話型 SQL クライアント。意図的に並行実行するコマンドは個別に数えます。 |
+| スキーマと運用ツール | `schema-bootstrap`、`schema-upgrade`、バックアップ、監視、およびデプロイと重なり得る対話型 SQL クライアント。意図的に並行実行するコマンドは個別に数えます。 |
 | SDK クライアントと Worker | サービスモードの Go、PHP、Python、Rust、TypeScript の SDK は HTTP を使うため、通常は Server のデータベースへの直接セッションはありません。アクティビティコードやほかのアプリケーションコードが実際にそのデータベースへ接続する場合だけ接続を加えます。 |
 
 ### 保守的なローリング更新の計算例 {#a-conservative-rolling-upgrade-example}
@@ -432,7 +422,7 @@ API レプリカの追加や、[ローリング更新](/docs/rolling-upgrades)�
 
 ネイティブ Server は、タスクキューの受付制限が設定されていると起動を拒否します。`DW_WORKER_LONG_POLL_MAX_CONCURRENT` と `DW_QUERY_TASK_POLL_MAX_CONCURRENT` は、各ノードが保持するポーリングの数を制限します。プロセスあたり 4 接続の固定プールが SQL セッションの上限になります。SDK Worker のスロット数と Worker 数はタスクの並行性に合わせて決め、完了、ハートビート、運用者リクエスト、ヘルスチェック用の容量を残してください。
 
-基準には、書き込み可能なデータベースへの直接エンドポイントを使います。接続プロキシは、正確な Server リリース、プールモード、プリペアドステートメント、トランザクション境界、セッション状態、ロックの設定で検証する必要があります。公開済みの PgBouncer 受け入れ検証は PHP Server 2.9.8 のみが対象です。プロキシに依存する前に、使うネイティブリリース、PgBouncer のバージョン、プールモードを検証してください。トラフィックを受け付ける前に、選んだエンドポイント経由でネイティブ Server に起動時のスキーマ確認をさせます。
+基準には、書き込み可能なデータベースへの直接エンドポイントを使います。接続プロキシは、正確な Server リリース、プールモード、プリペアドステートメント、トランザクション境界、セッション状態、ロックの設定で検証する必要があります。プロキシに依存する前に、使う Server リリース、PgBouncer のバージョン、プールモードを組み合わせてテストしてください。トラフィックを受け付ける前に、選んだエンドポイント経由でネイティブ Server に起動時のスキーマ確認をさせます。
 
 `GET /api/ready` は、パラメーターをバインドしたデータベース読み取り（`bound_read_query`）と設定済みの準備状態チェックを実行します。書き込み容量は明示的に未検証のままです。TCP 接続、マイグレーション、準備状態の応答が成功しても、すべてのワークフロー SQL 操作やコミット容量は証明されません。リードレプリカで、クレームと永続的な状態遷移に使う正規のライターを置き換えてはいけません。
 
@@ -450,8 +440,6 @@ helm install durable-workflow \
 
 チャートはネイティブ Server を実行します。一つの Server Deployment で構成され、Worker、スケジューラー、マイグレーション Job、Redis はありません。values ファイルでは、外部の MySQL、MariaDB、PostgreSQL データベースを指定し、既存の Kubernetes Secret で `DW_AUTH_TOKEN` とロール別トークンを渡し、環境に合った ingress/TLS を設定してください。共有の `DW_AUTH_TOKEN` がないとチャートはレンダリングを拒否し、SQLite も拒否します。ネイティブ導入は既定で一つのレプリカを実行します。複数レプリカやオートスケーリングには、外部ペイロードオブジェクト用の ReadWriteMany ボリュームを `native.storage.existingClaim` で指定する必要があります。チャートは永続ストレージやプロバイダー管理のインフラを作成しません。再現可能なデプロイのため、Server イメージをダイジェストで固定してください。
 
-チャート 6.0.0 で PHP 2.x ランタイムは削除されました。`runtime: php` と 2.x のイメージタグはレンダリングを拒否し、`runtime` が空のアップグレードはまだ PHP を実行しているリリースを拒否します。すでにネイティブで動作しているリリースは、values から `runtime` を削除するか `native` に設定して 6.0.0 へアップグレードします。まだ PHP を実行しているリリースは、ネイティブへ移行するまでチャート 5.x（`runtime: php` を持つ最後のチャートは 5.12.0）にとどまります。[PHP からネイティブへの移行ガイド](./polyglot/server.md)と[ネイティブ移行（テイクオーバー）手順書](%%artifact.serverTakeoverRunbookUrl%%)に従い、`runtime: native` を設定してから、チャート 6.0.0 へアップグレードしてください。チャートの[チャート 6.0.0 のノート](%%artifact.helmChartUpgradeUrl%%#chart-600--server-3530-native)も参照してください。
-
 チャート 1.1.0 は既定のイメージを Server 3.0.5 から 3.3.2 に変更します。3.3.2 には 8 から 11 への[ネイティブスキーマのアップグレード](#native-schema-upgrade-3-0-to-3-3)が必要です。チャート 1.0.x からの通常の `helm upgrade` はイメージだけを変更するため、新しい Pod は `native_schema_upgrade_required` で起動を拒否します。チャートの[チャート 1.1.0 / Server 3.3.2 の手順](%%artifact.helmChartUpgradeUrl%%#chart-110--server-332-native)に従ってください。オートスケーリングを無効にして Server をゼロにスケールし、データベースをバックアップしてから、`native.schemaUpgrade.enabled=true` でチャート 1.1.0 にアップグレードします。その `pre-upgrade` フックは、新しい Pod の起動前に `schema-upgrade` を一度実行します。ただし実行するのは、Helm の `lookup` ですべての Server が停止していると確認できる場合だけです。Argo CD、Flux、`helm template` によるレンダリングではフックが拒否されるため、代わりにチャート README の手動 Job を使ってください。チャート 1.0.x のリビジョンへ `helm rollback` しても Server は戻りません。3.0.x はアップグレード済みのデータベースを拒否するためです。代わりにバックアップを復元してください。
 
 Chart 1.2.0 はスキーマ変更なしでデフォルトイメージを Server 3.4.0 に変更するため、chart 1.1.0 からは通常の `helm upgrade` で十分です。native Pod には `preStop` のスリープ（`native.preStopSleepSeconds`、デフォルト 5）と 70 秒の終了猶予期間も追加されます。Chart 1.3.0 はデフォルトイメージを Server 3.5.0 に変更し、[スキーマの 11 から 12 へのアップグレード](#native-schema-upgrade-3-5) が必要です。Server をゼロにスケールし、データベースをバックアップしてから、`native.schemaUpgrade.enabled=true` を付けて `helm upgrade`（または手動 Job）を実行し、スケールを戻します。チャートの [Chart 1.3.0 / Server 3.5.0 の注意事項](%%artifact.helmChartUpgradeUrl%%#chart-130--server-350-native) を参照してください。chart 1.2.0 に戻すにはこのバックアップの復元が必要です。 Chart 1.4.0 はスキーマ変更なしで既定のイメージを Server 3.6.0 に変更するため、Chart 1.3.0 からは通常の `helm upgrade` で十分です。1.3.0 に戻すのもイメージの変更だけです。チャートの [Chart 1.4.0 / Server 3.6.0 の注記](%%artifact.helmChartUpgradeUrl%%#chart-140--server-360-native) を参照してください。Chart 1.5.0 は既定のイメージを Server 3.7.0 に変更します。MySQL では [スキーマの 12 から 13 へのアップグレード](#native-schema-upgrade-3-7) が必要です。Server をゼロにスケールし、データベースをバックアップしてから、`native.schemaUpgrade.enabled=true` を付けて `helm upgrade`（または手動 Job）を実行し、スケールを戻します。MySQL で Chart 1.4.0 に戻すにはこのバックアップの復元が必要です。MariaDB と PostgreSQL では通常の `helm upgrade` で十分で、戻すのもイメージの変更だけです。チャートの [Chart 1.5.0 / Server 3.7.0 の注記](%%artifact.helmChartUpgradeUrl%%#chart-150--server-370-native) を参照してください。Chart 1.6.0 は既定のイメージを Server 3.8.0 に変更し、すべてのバックエンドで [スキーマのアップグレード](#native-schema-upgrade-3-8) が必要です。Server をゼロにスケールし、データベースをバックアップしてから、`native.schemaUpgrade.enabled=true` を付けて `helm upgrade`（または手動 Job）を実行し、スケールを戻します。Chart 1.5.0 に戻すにはこのバックアップの復元が必要です。チャートはイメージをタグで固定します。変更管理下のインストールでは、`image.digest` にも 3.8.0 のマルチアーキテクチャインデックス `sha256:7988a23525d9e50e997a9f6f02e801300ed4f626de3cf6977033657ae7e9f58e` を設定してください。`durableworkflow/server:3.8.0` と `ghcr.io/durable-workflow/server:3.8.0` はどちらもこのダイジェストに解決されます。チャートの [Chart 1.6.0 / Server 3.8.0 の注記](%%artifact.helmChartUpgradeUrl%%#chart-160--server-380-native) を参照してください。
@@ -463,8 +451,6 @@ Chart 1.2.0 はスキーマ変更なしでデフォルトイメージを Server 
 別の Server バージョンでは、候補の公開済みチャートの `Chart.yaml` を調べ（[選択済みチャートのソース](%%artifact.helmChartSourceUrl%%)を例として参照）、`appVersion` が目的の Server と一致するチャートの正確なバージョンを選んでください。選択したリリースの [UPGRADING ノート](%%artifact.helmChartUpgradeUrl%%)を、途中で通過するすべてのチャートバージョンについて確認してください。Server のバージョンからチャートのバージョンを推測したり、現在のソースから未公開チャートを選んだりしないでください。
 
 `image.tag` の上書きはイメージを変更しますが、チャートに記録された `appVersion` は変わりません。その組み合わせ自体のレンダリング済みマニフェスト、bootstrap、ロールアウト、ランタイムを検証するまでは、カスタムのチャート/イメージ構成です。通常のデータベースバックアップとロールバック境界をアップグレード計画に含めてください。レンダリングの成功だけではデプロイの動作を証明できません。
-
-公開履歴には例外があります。チャート 0.2.2 は、チャートのパッチ番号で Server のマイナーバージョンを跨ぎました。後の[公開済み訂正](https://github.com/durable-workflow/server/blob/2.11.0/k8s/helm/durable-workflow/docs/UPGRADING.md#chart-022--server-210)はこの例外を認め、明示されたマイナーバージョンの方針に戻しています。過去のバージョンは変更されません。この注記は後の Server/チャート構成を選択するものではありません。
 
 ## Kubernetes で SDK Worker を実行する {#sdk-workers-on-kubernetes}
 
@@ -624,7 +610,7 @@ scripts/conformance/single-region-failover-published-artifacts.sh \
   --result-dir ./failover-result
 ```
 
-ランナーは具体的な公開サーバータグまたはダイジェストを要求し、イメージの署名付き来歴をリリースタグに照らして検証し、補助イメージをすべて取得し、すべての実行時イメージをリポジトリダイジェストに解決します。Compose の build セクション、製品ソースのバインドマウント、ローカルまたは移動するサーバー参照、PHP Server 2.x のイメージは拒否されます。
+ランナーは具体的な公開サーバータグまたはダイジェストを要求し、イメージの署名付き来歴をリリースタグに照らして検証し、補助イメージをすべて取得し、すべての実行時イメージをリポジトリダイジェストに解決します。Compose の build セクション、製品ソースのバインドマウント、ローカルまたは移動するサーバー参照は拒否されます。
 
 生成される `single-region-failover-result.json` は `durable-workflow.v2.single-region-failover.result` スキーマを使います。成果物とツールの正確なバージョン、正規化したトポロジー、準備状態の遷移、測定した復旧時間と境界判定、ワークフロー・実行・タスク・スケジュールの識別情報、そしてノード間の完了、API ノードの喪失、データベースの中断、Worker リースの喪失、全 API ノード再起動をまたぐスケジュールの継続性についての重複・欠落の検査を記録します。
 
@@ -632,7 +618,7 @@ scripts/conformance/single-region-failover-published-artifacts.sh \
 
 ### 復旧パケットへの追加 {#recovery-packet-additions}
 
-この契約を主張する小規模クラスターまたは Helm のデプロイは、（[Operator Operating Envelope](/docs/operator-operating-envelope) に従う）復旧パケットに、イベントの種類ごとのリハーサル証拠を追加しなければなりません（MUST）。
+この契約を主張する小規模クラスターまたは Helm のデプロイは、復旧パケットに、イベントの種類ごとのリハーサル証拠を追加しなければなりません（MUST）。
 
 - 確定済み書き込みを失わず、上記の上限付き復旧時間内に完了したマネージド DB のフェイルオーバー
 - 設定した準備状態の間隔内にロードバランサーが吸収し、確定済み書き込みを失わなかった API ノードの喪失
@@ -684,7 +670,7 @@ namespace、タスクキュー、Worker 登録の動作:
 - スケジュールはアクティブリージョンの Server レプリカから発火し、稼働中のレプリカがない間は停止します。昇格後は永続的なスケジュール行から発火を再開します。
 - 可視性の読み取りが read-after-write になるのはアクティブリージョン内だけです。エンジンはリージョン間の read-your-writes や RPO=0 を提供しません。
 
-災害復旧の境界は明示されています。この候補設計はバックアップや証拠の代わりにはなりません。[Operator Operating Envelope](/docs/operator-operating-envelope) に記載された復旧パケットは引き続き必須で、レプリケーション遅延の SLO、昇格 Runbook の所要時間、最後に成功したフェイルオーバーリハーサルの日付、復旧したプライマリの隔離手順を加えます。
+災害復旧の境界は明示されています。この候補設計はバックアップや証拠の代わりにはなりません。復旧パケットは引き続き必須で、レプリケーション遅延の SLO、昇格 Runbook の所要時間、最後に成功したフェイルオーバーリハーサルの日付、復旧したプライマリの隔離手順を加えます。
 
 セルフホストのデプロイでは、アクティブ/パッシブとアクティブ/アクティブのマルチリージョン、自動リージョンフェイルオーバー、リージョン間の同期レプリケーション（RPO=0）、リージョン間のアクティブな可視性、エンジンが強制するルーティング軸としてのリージョン固定タスクキューは、トポロジー自体が製品リスクの一部であるため、引き続き[サポート主導](/docs/support)です。
 

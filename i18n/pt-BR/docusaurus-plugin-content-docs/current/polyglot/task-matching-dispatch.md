@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: Matching e despacho de tarefas
-description: Entenda como o Durable Workflow transforma tarefas duráveis prontas em atribuições a workers, de notificações de long poll a implantações com papel dedicado de matching.
+description: Entenda como o Durable Workflow transforma tarefas duráveis prontas em atribuições a workers por long polling.
 tags:
   - worker-protocol
   - task-queues
@@ -12,26 +12,18 @@ keywords:
   - despacho de tarefas
   - papel de matching
   - descoberta de tarefas prontas
-  - despertar de fila
 ---
 
 # Matching e despacho de tarefas {#task-matching-and-dispatch}
 
-Use este guia para entender como o Durable Workflow encontra trabalho pronto,
-o atribui a workers compatíveis e escala esse caminho de atribuição além de
-"cada nó consulta tudo". Este é o contrato por trás dos polls de tarefas de
-workflow e atividade, do despertar de filas e de implantações com papel
-dedicado de matching.
+Use este guia para entender como o Durable Workflow encontra trabalho pronto e o
+atribui a workers compatíveis. Este é o contrato por trás dos polls de tarefas de
+workflow e atividade.
 
 A ideia central é que o Durable Workflow separa duas responsabilidades:
 
 - o histórico durável e o estado das tarefas permanecem no banco de dados
 - o matching de tarefas decide qual worker ativo recebe a próxima tarefa elegível
-
-Essa separação importa antes mesmo de introduzir um serviço de matching
-separado. Ela permite aos operadores tratar a descoberta de tarefas prontas, a
-propriedade de filas, a rotatividade de leases e o controle de pressão como um
-papel explícito em vez de efeitos colaterais incidentais de cada processo worker.
 
 ## O que o papel de matching faz {#what-the-matching-role-does}
 
@@ -48,55 +40,15 @@ O papel de matching é responsável por:
 O matching não substitui o histórico durável, o replay de workflows nem a
 execução de tarefas. Ele decide quem tem a oportunidade de executar em seguida.
 
-## Formatos de implantação {#deployment-shapes}
+## Matching HTTP no servidor {#in-server-http-matching}
 
-O Durable Workflow suporta três formatos práticos atualmente:
-
-### Matching no worker {#in-worker-matching}
-
-Este é o formato padrão. Processos worker fazem long poll por trabalho pronto
-e usam fencing na reserva para garantir que apenas um worker detenha o lease
-de uma tarefa por vez.
-
-Use quando:
-
-- você executa um único nó ou uma frota pequena
-- a pressão na fila é moderada
-- ainda não precisa de um daemon dedicado de matching
-
-### Matching HTTP no servidor {#in-server-http-matching}
-
-Em implantações do servidor independente, workers externos acessam o mesmo
-contrato de matching pelo protocolo de workers:
+Os workers acessam o contrato de matching pelo protocolo de workers:
 
 - `POST /api/worker/workflow-tasks/poll`
 - `POST /api/worker/activity-tasks/poll`
 
-O servidor se torna a entrada de rede para o mesmo fluxo de descoberta de
-tarefas prontas, reserva, heartbeat e conclusão.
-
-### Implantação com papel dedicado de matching {#dedicated-matching-role-deployment}
-
-Frotas maiores podem concentrar a descoberta ampla de tarefas prontas em um
-processo com papel dedicado de matching. O formato operacional documentado hoje é:
-
-```bash
-php artisan workflow:v2:repair-pass --loop
-```
-
-Execute esse daemon em um processo dedicado e defina
-`DW_V2_MATCHING_ROLE_QUEUE_WAKE=0` nos nós somente de execução para que parem de
-fazer o despertar amplo dos workers de fila a cada ciclo do loop.
-
-Use este formato quando:
-
-- os nós de execução devem se concentrar em replay e execução de atividades
-- o polling amplo e independente cria contenção desnecessária
-- os operadores querem um responsável explícito pela descoberta de tarefas
-  prontas e pela cadência de varredura
-
-O papel dedicado muda onde o matching acontece, não o contrato do protocolo de
-workers. A semântica de poll, reserva, lease e reentrega permanece igual.
+Cada nó do Server faz o próprio matching. Não há um processo de matching separado
+para executar.
 
 ## Descoberta de tarefas prontas {#ready-task-discovery}
 
@@ -168,7 +120,7 @@ curl -fsS "$DW_SERVER_URL/api/workflows/$WORKFLOW_ID/runs/$RUN_ID/debug" \
   -H "X-Namespace: $DW_NAMESPACE"
 ```
 
-Se a admissão do servidor estiver disponível e não estiver limitada, a visibilidade de filas informa `admission.activity_tasks.status: no_active_workers` quando nenhum worker ativo e não obsoleto está registrado nessa fila. A resposta de depuração da execução inclui `pending_activities[].queue`, `activity_task_queues` e achados como `pending_activity_queue_without_active_pollers`. Se houver workers, mas eles não anunciarem o tipo de atividade necessário, procure `pending_activity_type_unsupported`. O registro sozinho não comprova progresso.
+A visibilidade de filas informa `admission.activity_tasks.status: no_active_workers` quando nenhum worker ativo e não obsoleto está registrado nessa fila. A resposta de depuração da execução inclui `pending_activities[].queue`, `activity_task_queues` e achados como `pending_activity_queue_without_active_pollers`. Se houver workers, mas eles não anunciarem o tipo de atividade necessário, procure `pending_activity_type_unsupported`. O registro sozinho não comprova progresso.
 
 A resposta de depuração é um snapshot limitado de uma execução, não um inventário completo da fila. Ela inclui no máximo 25 atividades pendentes. Contadores de fila e snapshots vazios não comprovam que trabalho concorrente ou futuro deixou de depender do pool antigo.
 
@@ -176,35 +128,14 @@ Restaure um worker compatível na fila **registrada**, com o tipo de atividade n
 
 Um timeout finito de schedule-to-start pode expirar enquanto uma atividade espera por um worker. Schedule-to-close limita toda a execução da atividade, incluindo atrasos entre tentativas. Esses limites só se aplicam quando configurados. A aplicação do prazo não move a atividade para uma fila ativa, e restaurar workers não revive um timeout já terminal. Consulte [timeouts de atividades e workflows](../features/timeouts.md).
 
-## Sinais de despertar e varreduras dedicadas {#wake-signals-and-dedicated-sweeps}
-
-Sinais de despertar reduzem o tempo entre "a tarefa ficou pronta" e "um poller
-a percebeu". Eles não são a fonte durável de verdade.
-
-No formato padrão, workers de fila podem emitir sinais de despertar como
-parte de seu loop normal. Em uma implantação com papel dedicado de matching,
-nós somente de execução desabilitam esse caminho amplo, e o daemon de matching
-assume a cadência de varredura.
-
-Trate estas opções como ajustes:
-
-- `DW_V2_MATCHING_ROLE_QUEUE_WAKE` controla se os nós de execução fazem o despertar no worker
-- `DW_WAKE_SIGNAL_TTL_SECONDS` controla por quanto tempo os marcadores de despertar ficam visíveis
-- as configurações de timeout de long poll controlam por quanto tempo os pollers aguardam trabalho
-
 ## O que os operadores devem observar {#what-operators-should-watch}
 
 Use estas interfaces em conjunto:
 
-- `GET /api/cluster/info` para a topologia de papéis por nó:
-  `current_shape`, `current_process_class`, papéis atuais e o contrato completo
-  `matching_role`: `queue_wake_enabled`, `shape` da implantação, `wake_owner`,
-  `task_dispatch_mode`, `partition_primitives` congeladas e o `backpressure_model` atual
-- visibilidade da fila de tarefas para profundidade de tarefas prontas, slots ativos e limitação
+- visibilidade da fila de tarefas para profundidade de tarefas prontas e slots ativos
 - visibilidade da frota de workers para pollers ativos e desatualizados em cada fila
-- `dw system:operator-metrics --json` ou `/api/system/operator-metrics` para o
-  mesmo contrato `matching_role` local do nó, junto aos contadores de backlog,
-  reparo, workers e saúde do processo que respondeu
+- `dw system:operator-metrics --json` ou `/api/system/operator-metrics` para
+  contadores atuais de backlog, reparo, workers e saúde
 - diagnósticos de saúde e Waterline para tarefas com problemas, leases
   desatualizados e lacunas de workers compatíveis
 - verificações de atualização gradual quando há uma janela de sobreposição
@@ -215,26 +146,13 @@ compatíveis disponíveis, o caminho de matching não está avançando rápido o
 suficiente. Se as tarefas prontas são preservadas, mas nenhum worker compatível
 pode reservá-las, trata-se de um problema de compatibilidade, não de perda no matching.
 
-## Quando introduzir um papel dedicado de matching {#when-to-introduce-a-dedicated-matching-role}
-
-Passe do matching padrão no worker para um papel dedicado quando:
-
-- o polling amplo cria contenção visível no banco ou cache
-- os nós de execução devem deixar de arcar com o custo das varreduras de tarefas prontas
-- a justiça entre filas e a responsabilidade pelo despacho precisam ser tratadas como um subsistema explícito
-- os operadores querem um processo distinto para escalar, supervisionar e depurar a descoberta de tarefas prontas
-
-Mantenha o formato padrão quando a frota atual for pequena e a principal
-necessidade for um comportamento claro de rollout e compatibilidade, em vez de
-uma nova topologia.
-
 ## Referências relacionadas {#related-references}
 
 - [Protocolo de workers](/docs/polyglot/worker-protocol) para as operações de
   poll, heartbeat, conclusão e falha
 - [Admissão de filas de tarefas](/docs/polyglot/task-queue-admission) para
-  orçamentos de slots, leases e despacho aplicados sobre o matching
+  slots de workers e limites de polls aplicados sobre o matching
 - [Atualizações graduais](/docs/rolling-upgrades) para o procedimento de
   rollout quando matching e compatibilidade estão envolvidos
 - [Referência de configuração do Server](/docs/polyglot/server-config-reference)
-  para `DW_V2_MATCHING_ROLE_QUEUE_WAKE`, tempos de poll e configurações dos sinais de despertar
+  para os tempos de poll

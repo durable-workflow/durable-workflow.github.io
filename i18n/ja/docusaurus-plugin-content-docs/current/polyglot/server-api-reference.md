@@ -66,197 +66,9 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
 
 `/api/cluster/info` は対応バージョンを広告するエンドポイントなので、意図的にコントロールプレーンバージョンヘッダーを要求しません。応答から判断する方法は、[Server の対応機能を調べる](./discover-server-support.md)を参照してください。
 
-:::note PHP Server 2.x
-この節の残りの部分は PHP Server 2.x について説明しています。ネイティブ Server 3.x は `topology`、`coordination_health`、`checks.migrations`、`checks.workflow_v2` を送信せず、`topology_role_unavailable` を返すこともありません。
-:::
-
-### 公開トポロジー概要 {#public-topology-summary}
-
-`GET /api/health` と `GET /api/ready` は両方とも、実装済みのヘルス概要契約による最上位の `topology` オブジェクトを返します。コントロールプレーン認証、名前空間解決、広範な `/api/cluster/info` ディスカバリーが成功する前に、どのノードがプローブに答えたかを特定する場合に使います。
-
-公開概要は必ず次を含みます。
-
-- `topology.schema`
-- `topology.version`
-- `topology.current_shape`
-- `topology.current_process_class`
-- `topology.current_roles`
-- `topology.execution_mode`
-- `topology.matching_role.queue_wake_enabled`
-- `topology.matching_role.shape`
-- `topology.matching_role.wake_owner`
-- `topology.matching_role.task_dispatch_mode`
-- `topology.matching_role.partition_primitives`
-- `topology.matching_role.backpressure_model`
-- `topology.matching_role.discovery_limits.poll_batch_cap`
-- `topology.matching_role.discovery_limits.availability_ceiling_seconds`
-- `topology.matching_role.discovery_limits.wake_signal_ttl_seconds`
-- `topology.matching_role.discovery_limits.workflow_task_lease_seconds`
-- `topology.matching_role.discovery_limits.activity_task_lease_seconds`
-
-`topology.matching_role.discovery_limits` は固定されたマッチングロールの数値契約です。`poll_batch_cap` はポーリング1回で返す実行可能タスク行の最大バッチ、`availability_ceiling_seconds` は利用可能になったばかりのタスクが1秒未満の時刻ずれを許容できるよう `available_at` に適用するバックエンド間の許容幅、`wake_signal_ttl_seconds` は既定の `CacheLongPollWakeStore` シグナル TTL、`workflow_task_lease_seconds` / `activity_task_lease_seconds` はワークフロー・アクティビティの既定タスクリース期間です。Worker と下流ツールはこれらをマッチングロールの正本契約として読むため、値を厳しくすることはプロトコルレベルの変更で、フィールド名の変更も破壊的変更です。
-
-最上位の準備状態 `status` が `not_ready` でも `/api/ready` は同じ `topology` を返すため、ブートストラップの阻害要因がある間も `server_http_node`、`scheduler_node`、`matching_node`、`execution_node` の応答を区別できます。
-
-例:
-
-<!-- docs-example id="server.health.topology.curl" -->
-```bash
-curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/health" | jq '{
-  status,
-  topology: {
-    schema: .topology.schema,
-    version: .topology.version,
-    current_shape: .topology.current_shape,
-    current_process_class: .topology.current_process_class,
-    current_roles: .topology.current_roles,
-    execution_mode: .topology.execution_mode,
-    matching_role: .topology.matching_role
-  }
-}'
-```
-
-### 準備状態の阻害要因 {#readiness-blockers}
-
-`GET /api/ready` は最上位の `status` と機械可読の `checks` を返します。2つの検査が、Server がロールアウト安全性ヘルスを安全に評価できるかを定義します。
-
-- `checks.migrations` はブートストラップ・移行の制限。`repository_exists`、`pending_migrations`、`adoptable_migrations`、`blocking_migrations`、`missing_tables`、`operator_surface`、`readiness_contract` を公開する。
-- `adoptable_migrations` は、既存のワークフローテーブルに移行履歴の取り込みだけが必要なことを意味する。Server は準備完了を保ち `status: "warning"` を返し、運用担当者は次の移行処理前に取り込みを予定できる。
-- `blocking_migrations` はロールアウト安全性の移行レコードがまだ必要なことを意味する。Server は最新の状態を装わず、`status: "pending"` と `remediation` 文字列で安全側に失敗する。
-- `operator_surface.available` と `operator_surface.required_tables` は、起動後にロールアウト安全性を説明するための永続テーブルを v2 運用サーフェスが持つかを示す。
-- `readiness_contract.version` は、スクリプトがこれらを解析する際に想定するインストール・取り込み契約リビジョンを固定する。
-- `checks.workflow_v2` は全名前空間のロールアウト安全性判定を反映する。準備の前提が欠ける場合、健全な Worker 群を装わず `status: "blocked"` と `blocked_by`、`message`、`remediation` を返す。
-
-例:
-
-<!-- docs-example id="server.ready.blockers.curl" -->
-```bash
-curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/ready" | jq '{
-  status,
-  migrations: {
-    status: .checks.migrations.status,
-    adoptable_migrations: .checks.migrations.adoptable_migrations,
-    blocking_migrations: (.checks.migrations.blocking_migrations | map(.migration)),
-    missing_tables: .checks.migrations.missing_tables,
-    operator_surface: .checks.migrations.operator_surface,
-    readiness_contract: .checks.migrations.readiness_contract
-  },
-  workflow_v2: {
-    status: .checks.workflow_v2.status,
-    blocked_by: .checks.workflow_v2.blocked_by,
-    remediation: .checks.workflow_v2.remediation
-  }
-}'
-```
-
-### クラスタートポロジーマニフェスト {#cluster-topology-manifest}
-
-`/api/cluster/info` はスキーマ `durable-workflow.v2.role-topology` のノードの `topology` マニフェストも返します。ノードが現在 `standalone_server`、`embedded`、`split_control_execution` のどれとして動くか、所有するロール、Server が `matching_role`、`shape_assignments`、`authority_boundaries`、`failure_domains`、`scaling_boundaries`、`migration_path` に期待する内容を検出する、対応する方法です。同じレスポンスはそのノードのライブなロールアウト安全性状態も公開します。
-
-次のように読みます。
-
-- `topology.current_shape`、`topology.current_process_class`、`topology.current_roles`、`topology.execution_mode` は実際に提供しているロール構成を示す。全 Worker 群ではなく応答ノードを説明する。
-- `topology.role_vocabulary` は有効な v2 ロール名の固定リスト。
-- `topology.matching_role.queue_wake_enabled`、`topology.matching_role.shape`、`topology.matching_role.wake_owner`、`topology.matching_role.task_dispatch_mode`、`topology.matching_role.partition_primitives`、`topology.matching_role.backpressure_model` は、広範な実行可能タスク検出が Worker 内か専用マッチング走査か、走査の所有プロセス、固定ルーティング軸、現在の v2 が強制する永続受け入れ境界を示す。
-- `topology.matching_role.discovery_limits` は固定数値契約 `poll_batch_cap`、`availability_ceiling_seconds`、`wake_signal_ttl_seconds`、`workflow_task_lease_seconds`、`activity_task_lease_seconds` を公開する。文書化された契約との一致を検証するために使う。パッケージは `dw server:info`、運用メトリクススナップショット、名前空間スコープのヘルスに同じ識別子を出力する。
-- `topology.role_catalog` と `topology.authority_surfaces` は、応答ノードで自動化が期待するインターフェース、永続書き込みサーフェス、読み取り経路にロール名を対応付ける。
-- `topology.shape_assignments` は各対応構成の機械可読プロセスクラス一覧。応答ノードを文書化されたプロセスクラスに対応付ける際、現在のロールの組をこの表と比較する。
-- `topology.supported_topologies` は製品が対応するデプロイの系統と、各系統が期待するノードクラスを要約する。
-- `coordination_health` は Worker 群全体のロールアウト・互換性リスクを1つの機械可読ブロックに要約する。`status`、`http_status` に加え、移行不足やデータベース到達性など上流準備問題で評価がブロックされた場合、`blocked_by`、`message`、`remediation` を公開できる。
-- `coordination_health.checks[]` は、`worker_compatibility`、`task_transport`、`routing_health`、`durable_resume_paths`、プロジェクション・スケジューラー検査と並び、固定された `activity_path` を必ず含む。`activity_path` は `task_transport` のアクティビティ側で、強制されないまま schedule-to-start、start-to-close、schedule-to-close、ハートビート期限が過ぎた実行（`timeout_overdue`、`oldest_timeout_overdue_at`、`max_timeout_overdue_age_ms`）と、継続する再試行バックログ（`retrying`、`oldest_retrying_started_at`、`max_retrying_age_ms`）を示す。検査名の変更はプロトコルレベルの変更。
-- `coordination_health.routing_drains` は名前空間とキューを横断してドレイン中 build-id コホートを要約する。`queues_with_drains` と各キューの `build_ids` で、どのドレイン中 Worker から意図的にトラフィックを遠ざけているか確認できる。
-- `execution_mode` は `local_queue_worker` の組み込み実行と `remote_worker_protocol` の Worker プロトコル実行を区別する。
-- `split_control_execution` は対応する製品トポロジーであり、2つ目の Server 製品や別 API ではない。
-
-例:
-
-<!-- docs-example id="server.cluster-info.topology.curl" -->
-```bash
-curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
-  -H "Authorization: Bearer $DURABLE_WORKFLOW_AUTH_TOKEN" \
-  -H "X-Namespace: default" \
-  | jq '{
-    current_shape: .topology.current_shape,
-    current_roles: .topology.current_roles,
-    execution_mode: .topology.execution_mode,
-    matching_role: .topology.matching_role,
-    coordination_health: {
-      status: .coordination_health.status,
-      http_status: .coordination_health.http_status,
-      blocked_by: .coordination_health.blocked_by,
-      queues_with_drains: .coordination_health.routing_drains.queues_with_drains
-    }
-  }'
-```
-
-ロールの語彙と移行経路を含む概念上の契約は [Server ロールのトポロジー](/docs/polyglot/server-role-topology)を参照してください。
-
-### 誤ったノードへのトポロジー拒否 {#wrong-node-topology-rejections}
-
-認証されたホスト型ルートは、応答ノードがエンドポイントに必要な HTTP 制御サーフェスをホストしない場合、安全側に失敗します。この制限はロール・プロトコルバージョン検証後、名前空間解決の前に実行され、誤ったノードへの要求から名前空間の存在を漏らしません。
-
-ブロック時、Server は `503`、`reason: "topology_role_unavailable"` と次を返します。
-
-- `current_shape`: 応答ノードが広告したトポロジー構成。
-- `current_process_class`: `scheduler_node`、`execution_node` など宣言されたプロセスクラス。
-- `current_roles`: 実際にホストするロール。
-- `required_roles`: エンドポイントに必要なホスト型ルートのロール。
-- `missing_roles`: 応答ノードに欠けている `required_roles` の部分集合。
-
-コントロールプレーンルートはこのペイロードをコントロールプレーンエンベロープで返します。Worker プロトコルルートは同じフィールドを Worker プロトコルエンベロープで返し、通常のバージョンヘッダーを保持します。
-
-要求がスケジューラー専用ノードへ届いた場合の `GET /api/workflows` の誤ノード応答例:
-
-```json
-{
-  "reason": "topology_role_unavailable",
-  "message": "This node does not host the topology roles required for this endpoint.",
-  "current_shape": "standalone_server",
-  "current_process_class": "scheduler_node",
-  "current_roles": ["scheduler"],
-  "required_roles": ["api_ingress", "control_plane"],
-  "missing_roles": ["api_ingress", "control_plane"]
-}
-```
-
-現在の HTTP 制御サーフェスをホストしないノードでも、`GET /api/health`、`GET /api/ready`、認証付きの `GET /api/cluster/info` は生存確認とディスカバリーに利用できます。
-
-### ワークフローブートストラップの制限 {#workflow-bootstrap-gate}
-
-workflow v2 トラフィックを変更・提供する認証付きルートは、応答ノードの `checks.workflow_v2.status` が `blocked` の場合も安全側に失敗します。ロール・プロトコルバージョン検証後、名前空間解決前に実行され、ブロック中のロールアウトで送られた要求は名前空間の存在を観測しません。
-
-制限にかかると、Server は `503`、`reason: "workflow_v2_blocked"` と次を返します。
-
-- `blocked_by`: workflow v2 の安全な提供を妨げる、`migrations` などの上流準備阻害要因の順序付きリスト。
-- `remediation`: 列挙した阻害要因を解消する短い運用向け手順。`/api/ready` の `checks.workflow_v2.remediation` と同じ内容。
-
-ブートストラップ制限の対象ルート群:
-
-- **ワークフローの開始と変更:** 開始、説明、コマンド、実行指定コマンドの全 `/api/workflows` ルート。たとえば `POST /api/workflows`、`POST /api/workflows/{workflowId}/signal/{signalName}`、`POST /api/workflows/{workflowId}/runs/{runId}/cancel`。
-- **スケジュール変更:** `POST /api/schedules`、`PUT /api/schedules/{scheduleId}`、`DELETE /api/schedules/{scheduleId}`、`POST /api/schedules/{scheduleId}/pause`、`POST /api/schedules/{scheduleId}/resume`、`POST /api/schedules/{scheduleId}/trigger`、`POST /api/schedules/{scheduleId}/backfill`。
-- **ブリッジアダプター:** `POST /api/bridge-adapters/webhook/{adapter}`。
-- **Worker プロトコル:** 登録、ハートビート、ワークフロー・クエリ・アクティビティタスクの poll/complete/fail/heartbeat を含む、すべての `/api/worker` と `/api/worker/*` ルート。
-
-スケジュールの**読み取り**は、復旧中に状態を検査できるよう意図的に除外します。`GET /api/schedules`、`GET /api/schedules/{scheduleId}`、`GET /api/schedules/{scheduleId}/history` は、他ルートがブロックされても提供し続けます。
-
-コントロールプレーンルートは `X-Durable-Workflow-Control-Plane-Version` ヘッダーを含むコントロールプレーンエンベロープに制限ペイロードを返します。Worker プロトコルルートは同じ `reason`、`blocked_by`、`remediation` を Worker プロトコルエンベロープで返し、`X-Durable-Workflow-Protocol-Version` を保持します。Worker は単なる `503` からキュー状態を推測せず、機械可読の理由で分岐できます。
-
-ロールアウト安全性の移行が不足する場合の `POST /api/workflows` 応答例:
-
-```json
-{
-  "reason": "workflow_v2_blocked",
-  "message": "This node is not ready to serve workflow v2 traffic until bootstrap blockers are cleared.",
-  "blocked_by": ["migrations"],
-  "remediation": "Restore database connectivity and migrate the workflow tables before relying on workflow v2 rollout-safety health."
-}
-```
-
-`/api/worker/*` も同じペイロードを Worker プロトコルエンベロープで返すため、SDK は `reason` で分岐し、上流の阻害要因解消後に再試行できます。
-
 ### 名前空間スコープのシステムヘルス {#namespace-scoped-system-health}
 
-`GET /api/system/health` は、1名前空間の認証付きロールアウト安全性・調整ヘルスサーフェスです。admin 認証と `X-Durable-Workflow-Control-Plane-Version: 2` が必要で、通常のコントロールプレーン要求規則で名前空間を解決し、評価した正確な名前空間と現在の `health` スナップショットを返します。
+`GET /api/system/health` は、1名前空間の認証付きロールアウト安全性・調整ヘルスサーフェスです。viewer、operator、admin のいずれかのトークンと `X-Durable-Workflow-Control-Plane-Version: 2` が必要で、通常のコントロールプレーン要求規則で名前空間を解決し、評価した正確な名前空間と現在の `health` スナップショットを返します。
 
 <!-- docs-example id="server.system-health.curl" -->
 ```bash
@@ -353,6 +165,12 @@ Server は協調的な `request-cancellation` ルートも提供します。時�
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/repair` | 選択実行が現在の場合だけ修復。 |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | 選択した失敗済みの実行を redrive します。完了したステップを再利用する後継実行を開始します。すでに redrive された実行は既存の後継実行を返し、別の redrive ですでに使われた `request_id` は拒否されます。拒否された場合は `reason` を返します。[失敗した実行を redrive する](../failures-and-recovery.md#redrive) を参照してください。 |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | 選択実行が現在かつ閉じている場合だけアーカイブ。 |
+
+### JSON 入力 {#json-input}
+
+開始、シグナル、クエリ、更新、スケジュールのリクエストの `input` は引数のリストです。たとえば `"input": [{"order_id": "order-1"}]` と書きます。オブジェクトはリストに入れてください。オブジェクトをそのまま渡すと、Server は値だけを取り出します。
+
+現在の Server は、通常の JSON 入力とメモの一部の値を変更します。文字列の両端の空白と改行を取り除き、空文字列を `null` に、空のオブジェクトを空のリストに変えます。Avro ペイロード（`{"codec": "avro", "blob": "…"}`）はそのまま届きます。SDK はこの形式で送ります。
 
 ### シグナル、クエリ、更新のリクエスト本文 {#command-request-bodies}
 
@@ -635,7 +453,7 @@ cmp payload.avro.txt fetched.avro.txt
 
 ## サービスカタログ管理 API {#service-catalog-admin-apis}
 
-サービスカタログルートは認証付き admin コントロールプレーンルートです。ほかのホスト型コントロールプレーンと同じ名前空間解決、トポロジーロール制限、`X-Durable-Workflow-Control-Plane-Version: 2` 要件を使います。
+サービスカタログルートは認証付き admin コントロールプレーンルートです。ほかのホスト型コントロールプレーンと同じ名前空間解決と `X-Durable-Workflow-Control-Plane-Version: 2` の要件を使います。
 
 このルート群は、名前空間を横断するサービスカタログに、名前空間スコープのエンドポイント、サービス、操作メタデータを登録します。入力名は大文字小文字を区別せず、レスポンスと検索では小文字に正規化します。
 
@@ -772,7 +590,7 @@ SDK 動作フラグは、SDK がある論理的なワークフローターン以
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | コホートをドレイン中とし新規クレームを止める。 |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | 以前のドレインを消去し新規クレームを再開する。 |
 
-タスクキューレスポンスで、Worker 不在、Worker スロット飽和、有効リース上限、ディスパッチ上限、クエリタスクのバックプレッシャーを区別します。ドレインと再開は JSON 本文 `{"build_id": "..."}`（バージョンなしは `{"build_id": null}`）を受け入れ、冪等で、コホートに運用担当者の意図を永続化します。Worker 削除後もロールアウト状態を正確に保ちます。Worker ハートビートが `drain_intent: "draining"` を観測すると、ポーリングは新規リースを渡さず、HTTP `409`、`poll_status: "draining"`、`reason: "worker_draining"` を返します。バージョンなしからバージョン付きへの切り替え、カナリア、ドレイン、ロールバックの全手順は [Worker Build-Id のロールアウト](/docs/polyglot/worker-build-id-rollout)を参照してください。
+タスクキューのレスポンスで、Worker 不在、Worker スロットの飽和、クエリキューの満杯を区別します。ドレインと再開は JSON 本文 `{"build_id": "..."}`（バージョンなしは `{"build_id": null}`）を受け入れ、冪等で、コホートに運用担当者の意図を永続化します。Worker 削除後もロールアウト状態を正確に保ちます。Worker ハートビートが `drain_intent: "draining"` を観測すると、ポーリングは新規リースを渡さず、HTTP `409`、`poll_status: "draining"`、`reason: "worker_draining"` を返します。バージョンなしからバージョン付きへの切り替え、カナリア、ドレイン、ロールバックの全手順は [Worker Build-Id のロールアウト](/docs/polyglot/worker-build-id-rollout)を参照してください。
 
 ## スケジュールと検索属性 {#schedules-and-search-attributes}
 
@@ -811,7 +629,7 @@ SDK 動作フラグは、SDK がある論理的なワークフローターン以
 
 ### スケジュール一覧のフィルターと継続 {#schedule-list-filters}
 
-`GET /api/schedules` はリクエストの名前空間を読み取ります。[通常の公開 PHP Server の検証](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227)で、フィルターの組み合わせと継続取得を確認しています。次のクエリパラメーターを通常の URL エンコードで送信します。
+`GET /api/schedules` はリクエストの名前空間を読み取ります。次のクエリパラメーターを通常の URL エンコードで送信します。
 
 | パラメーター | 受け付ける値 |
 | --- | --- |
@@ -840,7 +658,7 @@ SDK 動作フラグは、SDK がある論理的なワークフローターン以
 
 ## システム操作 {#system-operations}
 
-システムルートには admin ロールが必要です。明示的な運用処理であり、自動化では pass の前に status ルートを使ってください。
+`GET` ルートは viewer、operator、admin のいずれかのトークンを受け付けます。`POST` ルートは処理を実行し、admin トークンが必要です。自動化では、処理を実行するルートより先に、状態を確認するルートを使ってください。
 
 | メソッド | パス | 用途 |
 | --- | --- | --- |
@@ -877,7 +695,7 @@ SDK 動作フラグは、SDK がある論理的なワークフローターン以
 | `409` | 開始済みワークフロー、不正な実行対象、再利用された[コマンドキー](#command-keys)（`request_id_conflict` または `request_id_ambiguous`）など、重複・競合。 |
 | `422` | 検証失敗。フィールド単位の詳細を含む。 |
 | `429` | 受け入れ容量またはタスクキュー容量が満杯。 |
-| `503` | 必要なトポロジーロールをホストしないノードへ届いた。ホスト型ルートは `reason: "topology_role_unavailable"` と `current_shape`、`current_process_class`、`current_roles`、`required_roles`、`missing_roles` を返す。同じ状態で `reason: "workflow_v2_blocked"`、`blocked_by`、`remediation` がある場合、workflow v2 ブートストラップがブロック中のワークフロー開始・変更、スケジュール変更、ブリッジアダプター、Worker プロトコルを対象とする。復旧中の検査のため、スケジュール読み取り（`GET /api/schedules`、`GET /api/schedules/{scheduleId}`、`GET /api/schedules/{scheduleId}/history`）は利用可能。 |
+| `503` | データベースが利用できないなどの理由で、Server が現在リクエストを処理できません。原因は `reason` に示されます。 |
 | `500` | Server 失敗。操作が冪等または冪等性キーを持つ場合だけ再試行可能と扱う。 |
 
 検証レスポンスは `reason: "validation_failed"` と `errors` または `validation_errors` を含みます。ワークフローコマンドレスポンスは、ネストした `control_plane` オブジェクトにも検証・操作詳細を射影します。

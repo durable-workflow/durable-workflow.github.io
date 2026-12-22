@@ -119,7 +119,7 @@ dw task-queue:drain orders-critical --build-id orders-worker-2026-04-21-z9
 | Чи актуальні розклади? | У `GET /api/system/operator-metrics` `schedules.missed` дорівнює нулю. |
 | Чи накопичуються завислі запуски? | У `GET /api/system/operator-metrics` `runs.repair_needed` лишається близьким до рівня до розгортання. |
 
-`dw system:operator-metrics --json` показує той самий знімок операторських метрик у консолі. API сервера й CLI задокументовано в [операторських межах експлуатації](/docs/operator-operating-envelope).
+`dw system:operator-metrics --json` показує той самий знімок операторських метрик у консолі. API сервера й CLI задокументовано в [довіднику API Server](/docs/polyglot/server-api-reference).
 
 ## Режими відмов і дії {#failure-modes-and-what-to-do}
 
@@ -136,5 +136,5 @@ dw task-queue:drain orders-critical --build-id orders-worker-2026-04-21-z9
 
 - [Самостійне розгортання](/docs/deployment) — форми розгортання, які передбачає цей контракт, і оновлення схеми з повною зупинкою.
 - [Розгортання worker за build-id](/docs/polyglot/worker-build-id-rollout) — виклики спорожнення й відновлення для когорт.
-- [Операторські межі експлуатації](/docs/operator-operating-envelope) — контракт діагностики, черг і перебудови, який оператори читають разом із сигналами розгортання.
+- [Моніторинг](/docs/monitoring) — показники, які оператори читають разом із сигналами розгортання.
 - [Довідник API сервера](/docs/polyglot/server-api-reference) — кінцеві точки готовності, інформації про кластер і операторських метрик, що використовуються для перевірки кожної фази розгортання.

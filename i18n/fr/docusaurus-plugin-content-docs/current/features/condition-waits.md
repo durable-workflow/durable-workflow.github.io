@@ -259,6 +259,11 @@ nouvelle option `revision` quand le sens du prédicat change.
 - N’appelez les attentes de condition que depuis le code de workflow, jamais
   depuis des activités.
 
+Si une attente a une échéance, gardez un worker en marche : sinon, l’échéance
+peut l’emporter même si le signal ou la mise à jour arrive à temps. Consultez
+[Signal + temporisateur](./signal+timer.md).
+
+
 Une attente de condition avec délai d’expiration est la forme à échéance d’une
 attente de signal ; consultez [Signal + temporisateur](./signal+timer.md).
 Pour faire évoluer un prédicat d’un déploiement à l’autre, consultez

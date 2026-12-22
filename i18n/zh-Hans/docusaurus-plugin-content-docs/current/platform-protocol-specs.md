@@ -44,7 +44,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 - 公开 JSON 目录：https://durable-workflow.github.io/platform-protocol-specs.json；
 - 本篇指南提供的可读说明。
 
-JSON URL 是可供机器消费的目录权威来源。PHP Server 2.x 还曾在 GET /api/cluster/info 中以 platform_protocol_specs 重新导出该目录。原生 Server 不这样做，因此客户端读取 JSON URL。
+JSON URL 是可供机器消费的目录权威来源。
 
 <WorkerProtocolAuthorityRoles />
 
@@ -83,9 +83,7 @@ JSON URL 是可供机器消费的目录权威来源。PHP Server 2.x 还曾在 G
 
 ### cluster-info 封装说明 {#cluster-info-envelope-notes}
 
-此 schema 涵盖原生 Server 的 GET /api/cluster/info：服务器身份与构建、能力标志、限制、所请求命名空间的存储策略、发现路径、原生 Server 省略的成员（native_unqualified），以及它发布的嵌套协议清单。其稳定标识符是 durable-workflow.v2.cluster-info-envelope。
-
-目录版本 19 取代了 PHP Server 2.x 的封装，这是不兼容的变更。该 schema 不再包含 surface_stability_contract、platform_protocol_specs、platform_conformance_suite、sdk_neutrality_contract、task_repair、bridge_adapter_outcome_contract、replay_verification_contract 和 package_provenance。worker_fleet、topology 和 coordination_health 仍是可选成员，原生 Server 不会发送它们。
+此 schema 涵盖 GET /api/cluster/info：服务器身份与构建、能力标志、限制、所请求命名空间的存储策略、发现路径、Server 省略的成员（native_unqualified），以及它发布的嵌套协议清单。其稳定标识符是 durable-workflow.v2.cluster-info-envelope。
 
 ## 格式 {#formats}
 

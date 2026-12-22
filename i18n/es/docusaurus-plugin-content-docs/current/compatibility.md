@@ -48,9 +48,7 @@ manifiestos del servidor y controles de CI se validen contra una sola referencia
 - Una copia congelada del manifiesto en
   `static/compatibility-contract.json` de este repositorio, esquema
   `durable-workflow.v2.surface-stability.contract`, versión `9`.
-- La clase PHP `Workflow\V2\Support\SurfaceStabilityContract`. PHP Server 2.x
-  la volvía a exponer como `surface_stability_contract` en el cuerpo de
-  respuesta de `GET /api/cluster/info`. El Server nativo no la publica.
+- La clase PHP `Workflow\V2\Support\SurfaceStabilityContract`.
 
 Una publicación que cambie una interfaz de las siguientes, su estabilidad,
 sus campos o sus reglas para cambios incompatibles, debe actualizar a la vez
@@ -76,9 +74,7 @@ Autores de SDK, agentes y operadores deben validar contra el catálogo, en vez d
 releer prosa o depender de detalles de implementación locales del repositorio.
 
 El catálogo se publica en
-`https://durable-workflow.github.io/platform-protocol-specs.json`. PHP Server
-2.x también lo anunciaba como `platform_protocol_specs` en
-`GET /api/cluster/info`. El Server nativo no lo hace.
+`https://durable-workflow.github.io/platform-protocol-specs.json`.
 
 <PublicAuthorityIdentity
   manifest={protocolCatalog}
@@ -91,18 +87,10 @@ de autoridad locales del repositorio.
 
 <WorkerProtocolAuthorityRoles />
 
-Cada entrada del catálogo está marcada como `published`. La versión 19 del
-catálogo hizo que el esquema `cluster_info_envelope` describa el sobre del Server
-nativo en lugar del de PHP Server 2.x, un cambio incompatible. La versión 18 del
-catálogo eliminó la entrada `invocable_carrier_execution`. Describía el
-transportador de actividades de PHP Server 2.x: el Server nativo no publica su
-ruta de descubrimiento, `worker_protocol.invocable_carrier_contract`, y rechaza
-las asignaciones de manejadores de actividades. Consulta
-[Transportador HTTP invocable](/docs/polyglot/invocable-carrier).
-Cada entrada disponible enlaza
+Cada entrada del catálogo enlaza
 directamente un documento público OpenAPI, AsyncAPI o JSON Schema. El esquema
 [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
-fija la respuesta de `GET /api/cluster/info` del Server nativo.
+fija la respuesta de `GET /api/cluster/info` del Server.
 
 ## Compatibilidad de Laravel publicada {#laravel-support}
 
@@ -232,12 +220,12 @@ reclasificar una familia requiere cambiar el contrato (incremento de versión de
 | Familia | Estabilidad | Manifiesto de autoridad en `/api/cluster/info` | Qué cubre |
 |--------|-----------|-------------------------------------------|----------------|
 | `server_api` | `stable` | `control_plane` | API HTTP del servidor independiente: rutas del plano de control, namespaces, programaciones y sistema, además de `/api/health`, `/api/ready` y `/api/cluster/info`. La versión por ruta se rige por `control_plane.request_contract` y `control_plane.response.contract`. El `version` superior del servidor identifica la compilación, no la autoridad de compatibilidad del cliente. |
-| `worker_protocol` | `stable` | `worker_protocol` | API HTTP del plano de workers que usan los workers externos de SDK para registrarse, sondear, enviar latidos, gestionar leases de sesiones y completar o fallar tareas de workflows, actividades y consultas. Incluye los contratos de ejecución `worker_sessions` y `local_activities` en `worker_protocol.server_capabilities`. En el Server nativo, `worker_protocol` contiene solo `version`, `server_capabilities` y `negotiation`. PHP Server 2.x también publicaba `external_execution_surface_contract`, `external_executor_config_contract`, `invocable_carrier_contract`, `external_task_input_contract` y `external_task_result_contract`; el Server nativo no publica ninguno de ellos. |
+| `worker_protocol` | `stable` | `worker_protocol` | API HTTP del plano de workers que usan los workers externos de SDK para registrarse, sondear, enviar latidos, gestionar leases de sesiones y completar o fallar tareas de workflows, actividades y consultas. Incluye los contratos de ejecución `worker_sessions` y `local_activities` en `worker_protocol.server_capabilities`. El `worker_protocol` del Server contiene solo `version`, `server_capabilities` y `negotiation`. |
 | `cli_json` | `stable` | No aplicable (véase la referencia de la CLI) | Estructuras `--output=json` y `--output=jsonl` emitidas por `dw`. Los códigos de salida JSON y nombres de campos JSON son la interfaz duradera. El formato legible por personas `--output=table` es documentación, no contrato. |
-| `waterline_api` | `stable` | No aplicable (véase la API de operadores de Waterline) | API HTTP de observabilidad de Waterline en `/waterline/api/v2/*`, el contrato de origen del motor y las estructuras JSON del panel. Waterline debe coincidir con la versión mayor del paquete Workflow. |
+| `waterline_api` | `stable` | No aplicable (paquete Composer de Waterline) | API HTTP de observabilidad de Waterline en `/waterline/api/v2/*`, el contrato de origen del motor y las estructuras JSON del panel. Waterline debe coincidir con la versión mayor del paquete Workflow. |
 | `official_sdks` | `stable` | `client_compatibility` | SDK oficiales: Go `go.durable-workflow.com/sdk`, PHP `durable-workflow/sdk`, Python `durable_workflow`, Rust `durable-workflow` y TypeScript `@durable-workflow/sdk`. La CLI `dw` es el cliente de comandos oficial. La interfaz pública de cada SDK se rige por su documento de estabilidad, subordinado a esta página. |
 | `history_event_wire_formats` | `frozen` | No aplicable (estructuras congeladas; véase `docs/api-stability.md` de workflow) | Estructura persistida de cada fila en `workflow_history_events` y `workflow_schedule_history_events`. Tras escribir un evento, todo SDK futuro que lo reproduzca debe decodificar el mismo conjunto de campos. |
-| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | Los propios manifiestos publicados por `GET /api/cluster/info`. Cada manifiesto anidado tiene su `version` y, salvo `control_plane` y `worker_protocol`, también su `schema`; cada uno evoluciona según sus reglas de contrato. Eliminar o renombrar una clave de manifiesto publicada es un cambio mayor; se pueden añadir claves nuevas en una versión menor. PHP Server 2.x también publicaba `surface_stability_contract`, `coordination_health`, `platform_protocol_specs` y `platform_conformance_suite`; el Server nativo no publica ninguno. |
+| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | Los propios manifiestos publicados por `GET /api/cluster/info`. Cada manifiesto anidado tiene su `version` y, salvo `control_plane` y `worker_protocol`, también su `schema`; cada uno evoluciona según sus reglas de contrato. Eliminar o renombrar una clave de manifiesto publicada es un cambio mayor; se pueden añadir claves nuevas en una versión menor. |
 
 ### Documentos de estabilidad por paquete {#per-package-stability-documents}
 
@@ -348,12 +336,7 @@ huellas de imágenes exactas usadas en cada comprobación completada.
 | SDK Rust | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
 | SDK TypeScript | `%%artifact.typescriptSdkVersion%%` | `%%artifact.typescriptPackagePin%%` |
 
-El Server seleccionado es el Server nativo 3.x. PHP Server 2.x está congelado en la versión 2.11.8 y no recibirá más publicaciones; las instalaciones PHP existentes pueden pasar al Server nativo con `upgrade-takeover` siguiendo el [runbook de toma de control nativa](%%artifact.serverTakeoverRunbookUrl%%). La toma de control está validada en la imagen publicada 3.0.4 dentro del alcance indicado en el runbook; es de un solo sentido y exige una copia de seguridad previa.
-
-PHP Server 2.11.8 sigue sin parche para los avisos de Laravel de noviembre. Los despliegues fijados existentes deben seguir las [condiciones de exposición y acciones de retirada](./polyglot/server.md#retired-php-server-security); la evidencia histórica de takeover mantiene sus límites originales.
-
-El `appVersion` registrado del chart de Helm es `%%artifact.helmChartAppVersion%%`, que coincide con el Server seleccionado, y el chart ejecuta el Server nativo de forma predeterminada. Su [comprobante de publicación](%%artifact.helmChartQualificationUrl%%) registra la ejecución de publicación del chart, los digests OCI/del paquete, la identidad del código fuente y una instalación en kind dentro de esa misma ejecución; no es una calificación en un clúster de producción. Consulte la [selección y actualización del chart](./deployment.md#helm-chart-selection) antes de instalar o sustituir la imagen.
-
+El `appVersion` registrado del chart de Helm es `%%artifact.helmChartAppVersion%%`, que coincide con el Server seleccionado. Su [comprobante de publicación](%%artifact.helmChartQualificationUrl%%) registra la ejecución de publicación del chart, los digests OCI/del paquete, la identidad del código fuente y una instalación en kind dentro de esa misma ejecución; no es una calificación en un clúster de producción. Consulte la [selección y actualización del chart](./deployment.md#helm-chart-selection) antes de instalar o sustituir la imagen.
 
 PyPI muestra la versión de distribución de Python como
 `%%artifact.pythonRegistryVersion%%`. La forma de instalación PEP 440 documentada

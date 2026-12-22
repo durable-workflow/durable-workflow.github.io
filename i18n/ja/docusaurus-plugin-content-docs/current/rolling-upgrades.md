@@ -119,7 +119,7 @@ Worker の切り替えはコホート単位です。
 | スケジュールは遅れていないか | `GET /api/system/operator-metrics` の `schedules.missed` が 0。 |
 | 停滞した実行が溜まっていないか | `GET /api/system/operator-metrics` の `runs.repair_needed` がロールアウト前の基準値付近にとどまる。 |
 
-`dw system:operator-metrics --json` は、同じ運用者指標のスナップショットをコンソールに表示します。サーバー API と CLI は [Operator Operating Envelope](/docs/operator-operating-envelope) に記載されています。
+`dw system:operator-metrics --json` は、同じ運用者指標のスナップショットをコンソールに表示します。サーバー API と CLI は [Server API リファレンス](/docs/polyglot/server-api-reference)に記載されています。
 
 ## 失敗モードと対応 {#failure-modes-and-what-to-do}
 
@@ -136,5 +136,5 @@ Worker の切り替えはコホート単位です。
 
 - [セルフホストのデプロイ](/docs/deployment): この契約が前提とするデプロイ構成と、全停止のスキーマアップグレード。
 - [Worker のビルド ID ロールアウト](/docs/polyglot/worker-build-id-rollout): コホート単位のドレインと再開の呼び出し。
-- [Operator Operating Envelope](/docs/operator-operating-envelope): ロールアウトのシグナルとあわせて運用者が参照する、診断、キュー、再構築の契約。
+- [監視](/docs/monitoring): ロールアウトのシグナルとあわせて運用者が確認する数値。
 - [サーバー API リファレンス](/docs/polyglot/server-api-reference): ロールアウトの各段階の確認に使う、準備状態、クラスター情報、運用者指標のエンドポイント。

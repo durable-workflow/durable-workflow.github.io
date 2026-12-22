@@ -92,32 +92,15 @@ Instala la versión publicada desde tu módulo de Go:
 
 ## Ejecutar el primer workflow {#run-from-source}
 
-Necesitas Go 1.26 o 1.27, `curl` y la
-[CLI de Durable Workflow](./cli.mdx), que proporciona el servidor de desarrollo.
-Usa la CLI 2.39.0 para este ejemplo. Inicia el servidor en
-un terminal con un archivo de token privado:
+¿Es tu primera vez con Durable Workflow? Haz antes el
+[Inicio rápido](/docs/quickstart/#choose-one-language): inicia un Server y ejecuta
+un programa Go completo en unos minutos. Después,
+[Tu segundo workflow](/docs/second-workflow/) añade reintentos, una señal, un
+reinicio del worker y un cambio de código.
 
-```sh
-workdir=$(mktemp -d)
-printf '%s\n' "$workdir"
-(umask 077; openssl rand -hex 24 > "$workdir/token")
-dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
-  --data-dir="$workdir/data" --token-file="$workdir/token"
-```
-
-En una segunda terminal, abre un directorio vacío. Sustituye `PORT` por el puerto que anuncia el servidor y `/path/to/workdir` por el directorio que imprime la primera terminal:
-
-```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v1.0.0/examples/firstworkflow/main.go
-go mod init hello-workflow
-go get %%artifact.goModulePin%%
-DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
-```
-
-El ejemplo registra un worker de Go, inicia una ejecución, completa su tarea de
-workflow e imprime `Hello, Durable Workflow!`.
-
-La [guía de inicio rápido del repositorio](https://github.com/durable-workflow/sdk-go/tree/v1.0.0#run-your-first-workflow) también explica cómo ejecutar el ejemplo desde una copia local del repositorio.
+Un worker de Go necesita un `WorkerID`. Da a cada proceso el suyo y consérvalo
+cuando el proceso se reinicie. No es posible ejecutar dos procesos a la vez con el
+mismo ID.
 
 ## Nombrar workflows y actividades {#typed-references}
 
@@ -222,9 +205,21 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 	if err := workflow.Sleep(ctx, 30*time.Second); err != nil {
 		return "", err
 	}
-	return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID})
+	return workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID},
+		workflow.ActivityOptions{
+			StartToCloseTimeout: 30 * time.Second,
+			RetryPolicy: &workflow.ActivityRetryPolicy{
+				MaxAttempts: 5,
+				Backoff:     []time.Duration{2 * time.Second},
+			},
+		})
 }
 ```
+
+Da a cada actividad un límite de tiempo y una política de reintentos, como en el
+ejemplo. Sin política se intenta una sola vez, y un único fallo o la pérdida de un
+worker termina el workflow. Consulta
+[Opciones de actividad](./activity-options.md).
 
 Devuelve de inmediato el error de cada operación duradera. El SDK lo usa para
 suspender el workflow en esa operación y reanudarlo en la siguiente tarea.
@@ -1638,8 +1633,7 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   ningún ámbito nuevo, y `WithCancellationScope` devuelve el motivo
   `cancellation_scope_run_not_active`.
 - Los miembros de un ámbito se ejecutan de uno en uno. `workflow.Parallel`,
-  `workflow.All` y `workflow.Select` se rechazan dentro de un ámbito con un
-  `*workflow.CancellationScopeError`. Los workflows hijos admiten cualquier
+  `workflow.All` y `workflow.Select` se rechazan dentro de un ámbito. Los workflows hijos admiten cualquier
   política de cancelación.
 - Desde la versión 1.17.0, una actividad en un ámbito puede usar
   `ActivityCancellationAbandon` cuando el Server lista `abandon` en
@@ -1662,11 +1656,20 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   después de la cancelación se guarda en búfer para el siguiente `AwaitSignal`
   con su nombre. Con un Server anterior, se rechaza una espera que se abriría en
   un ámbito.
+- Una vez entregada la cancelación del ámbito, no empieza ningún paso nuevo en él.
+  Desde la versión 1.22.0, cada paso posterior dentro del ámbito devuelve de
+  inmediato el mismo `*workflow.CancellationError`. Haz la limpieza después del
+  ámbito, o en un ámbito con `Shielded` activado.
+- Desde la versión 1.22.0, un paso rechazado no es un error en tu workflow. La
+  tarea de workflow falla con un `*workflow.CancellationScopeError`, el worker lo
+  registra en su log y el Server reintenta la tarea. Un worker que puede ejecutar
+  el paso continúa entonces la ejecución. En versiones anteriores, el workflow
+  recibía el error, y una saga ejecutaba su compensación.
 
 Los ámbitos necesitan un Server que anuncie `cancellation_scopes` en la
 versión 1 (Native 3.58.0 y posteriores) y un worker que haya
 negociado la cancelación cooperativa de workflows. Con un Server anterior,
-abrir un ámbito devuelve un `*workflow.CancellationScopeError` con el motivo
+se rechaza abrir un ámbito, con el motivo
 `cancellation_scope_execution_not_supported`. Los historiales registrados con
 ámbitos se reproducen con `worker.ReplayExport`. `workflowtest` v1.6.0 y
 posteriores ejecutan Native 3.58.0, así que ejecutan ámbitos. Consulta

@@ -21,7 +21,7 @@ description: 1つの操作でワークフローを開始または再利用して
 | Rust SDK | 4.21.0 以降: `Client::signal_with_start()` | 4.21.0 以降: `ctx.signal_external_workflow()` |
 | TypeScript SDK | 0.1.1 以降: `client.signalWithStart()` | 0.2.0 以降: `ctx.signalExternalWorkflow()` |
 
-公開済みの PHP Server 2.x はどちらの操作にも対応していません。SDK は送信前に接続先の Server を確認します。古い Server に対しては、クライアント呼び出しが `Code` が `signal_with_start_unavailable` の `*client.Error` を返すか (Go)、`ServerCapabilityUnavailable` (PHP) または `RuntimeCapabilityUnsupported` (Python) を発生させるか、`Error::SignalWithStartUnavailable` を返し (Rust)、何も送信しません。TypeScript クライアントはリクエストを送信し、Server の拒否を `ServerError` として投げます。Worker は何かを送信する前に新しいシグナルコマンドを拒否します (PHP、Python、Rust は `signal_external_workflow_unavailable` で拒否します)。そのためワークフロータスクは完了せず、実行も失敗しません。
+SDK は送信前に接続先の Server を確認します。古い Server に対しては、クライアント呼び出しが `Code` が `signal_with_start_unavailable` の `*client.Error` を返すか (Go)、`ServerCapabilityUnavailable` (PHP) または `RuntimeCapabilityUnsupported` (Python) を発生させるか、`Error::SignalWithStartUnavailable` を返し (Rust)、何も送信しません。TypeScript クライアントはリクエストを送信し、Server の拒否を `ServerError` として投げます。Worker は何かを送信する前に新しいシグナルコマンドを拒否します (PHP、Python、Rust は `signal_external_workflow_unavailable` で拒否します)。そのためワークフロータスクは完了せず、実行も失敗しません。
 
 ## Signal-with-start {#signal-with-start}
 

@@ -402,6 +402,8 @@ TypeScript SDK 指南中的[更新](../polyglot/typescript.md#updates)。
 
 ## 响应不确定之后的恢复 {#recover-after-an-uncertain-response}
 
+如果等待设有截止时间，请保持至少一个 Worker 在运行；否则，即使更新按时到达，等待也可能按超时处理。参见[信号 + 计时器](./signal+timer.md)。
+
 接受、处理器的结果和外部业务效果是相互独立的事实。调用方超时可能让一个已接受的更新
 仍在运行，响应丢失则可能掩盖一个已经记录的结果。之后对新更新的拒绝并不能告诉你原来那个更新的结果。
 

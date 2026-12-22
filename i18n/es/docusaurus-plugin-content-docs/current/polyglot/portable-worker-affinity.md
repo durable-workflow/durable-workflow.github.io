@@ -33,11 +33,11 @@ El replay consume el evento terminal registrado y no vuelve a invocar el manejad
 
 Los workers PHP normales ejecutan el manejador síncrono en línea. La cancelación y los tiempos de espera de heartbeat, por intento y total se observan antes de un intento, en `ActivityContext::heartbeat()` o después del retorno. Mantenga estos manejadores cortos y divida el trabajo bloqueante con puntos seguros de heartbeat.
 
+Go ejecuta cada intento en el proceso del worker y renueva el lease de la tarea de workflow mientras se ejecuta. Si el claim termina, abandona el intento y no informa nada. Desde 1.13.0, una actividad local de Go en un ámbito de cancelación o en una rama de `workflow.Parallel` usa en su lugar la ruta preparada de Native, y el Server admite y registra cada intento mientras se ejecuta. Consulte [Actividades locales](./go.md#local-activities) en la guía de Go.
+
 Los callbacks asíncronos de Python y Rust deben ceder el control a su runtime. Rust renueva el lease exacto del workflow independientemente de los heartbeats de la aplicación, descarta el callback por tiempo de espera, pérdida de autoridad o apagado y registra informes acotados de intentos y heartbeats. Consulte el [ejemplo de actividad local Rust](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs) y la [referencia API](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html).
 
 Los workers PHP que activan la [cancelación cooperativa](/docs/polyglot/cancellation) usan el protocolo 1.20 y procesos supervisados de callback para actividades locales preparadas. La ejecución local en línea de Rust usa otro perfil ordinario y no puede combinarse con supervisión local cooperativa preparada. Los callbacks bloqueantes necesitan supervisión de procesos para garantizar una parada física.
-
-Go ejecuta cada intento en el proceso del worker y renueva el lease de la tarea de workflow mientras se ejecuta. Si el claim termina, abandona el intento y no informa nada. Desde 1.13.0, una actividad local de Go en un ámbito de cancelación o en una rama de `workflow.Parallel` usa en su lugar la ruta preparada de Native, y el Server admite y registra cada intento mientras se ejecuta. Consulta [Actividades locales](./go.md#local-activities) en la guía de Go.
 
 ## Ciclo de vida de las sesiones de worker {#worker-session-lifecycle}
 
@@ -45,17 +45,17 @@ Los SDK Go, PHP, Python, Rust y TypeScript ofrecen opciones tipadas de sesión y
 
 Si desaparece el titular, caducan su lease y reserva de concurrencia. Un nuevo titular puede readquirir la sesión cuando coinciden los requisitos, pero debe reconstruir los recursos locales antes de la primera actividad. La identidad de sesión no hace duradera la memoria del proceso.
 
-La readquisición conserva el TTL absoluto original. Renovar amplía la autoridad del titular sin ampliar ese TTL. Use Server 2.5.1 o posterior para conservarlo y registrar el enrutamiento de sesión durante replay en frío. Consulte el [ejemplo de sesión Rust](https://github.com/durable-workflow/sdk-rust/blob/3.2.0/examples/worker_sessions.rs) y [WorkerSessionOptions](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html).
+La readquisición conserva el TTL absoluto original de la sesión. Renovar amplía la autoridad del titular sin ampliar ese TTL. Consulte el [ejemplo de sesión Rust](https://github.com/durable-workflow/sdk-rust/blob/3.2.0/examples/worker_sessions.rs) y [WorkerSessionOptions](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html).
 
 ## Ejecución sticky y replay en frío {#sticky-execution-and-cold-replay}
 
 Las cachés PHP, Python y Rust están acotadas y usan como clave exacta el ID de workflow, de ejecución y de compilación del worker. Informan `hit`, `miss`, `eviction` y `forced_cold_replay`. Caducidad, expulsión, reemplazo, pérdida del titular o compilación incompatible descartan la optimización y reproducen el historial completo.
 
-Use Python SDK 2.5.0 con Server 2.5.10 o posterior. La caché está desactivada por defecto. Actívela con `sticky_cache_capacity` y establezca el máximo de bytes de historial retenido y el TTL. Almacena historial duradero codificado y puede reutilizar cursores de página validados para evitar descargas repetidas. Reserve memoria adicional para decodificación y replay determinista. Consulte la [guía y el ejemplo de sticky en Python](https://python.durable-workflow.com/guides/sticky-execution/).
+Use Python SDK 2.5.0 o posterior. La caché está desactivada por defecto. Actívela con `sticky_cache_capacity` y establezca el máximo de bytes de historial retenido y el TTL. Almacena historial duradero codificado y puede reutilizar cursores de página validados para evitar descargas repetidas. Reserve memoria adicional para decodificación y replay determinista. Consulte la [guía y el ejemplo de sticky en Python](https://python.durable-workflow.com/guides/sticky-execution/).
 
-Rust SDK 3.4.0 admite la misma base publicada de Server. Active su caché con `Worker::sticky_cache(StickyCacheOptions::new(...))` y configure el límite de bytes de historial codificado y el TTL. Cada replay decodifica un snapshot nuevo. Los cursores reutilizados se comprueban con el lease actual y el historial antes de aceptar un acierto. La caché conserva historial, no instancias vivas ni recursos de sesión. Consulte [StickyCacheOptions](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html) y el [ejemplo Rust ejecutable](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs).
+Use Rust SDK 3.4.0 o posterior. Active su caché con `Worker::sticky_cache(StickyCacheOptions::new(...))` y configure el límite de bytes de historial codificado y el TTL. Cada replay decodifica un snapshot nuevo. Los cursores reutilizados se comprueban con el lease actual y el historial antes de aceptar un acierto. La caché conserva historial, no instancias vivas ni recursos de sesión. Consulte [StickyCacheOptions](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html) y el [ejemplo Rust ejecutable](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs).
 
-Server 2.5.10 conserva replay completo para SDK PHP anteriores a 2.2.0. Use PHP SDK 2.2.0 o posterior para consumir pistas de replay de historiales que empiezan con StartAccepted.
+Use PHP SDK 2.2.0 o posterior para consumir pistas de replay de historiales que empiezan con StartAccepted.
 
 La afinidad sticky no reserva tareas listas para el propietario ni le da prioridad. Un worker elegible puede reclamarlas mientras la afinidad de otro worker activo esté vigente, incluso sin slots libres en el propietario. Esa reclamación se marca `forced_cold_replay`. Aumentar el TTL no hace que la selección espere al propietario.
 

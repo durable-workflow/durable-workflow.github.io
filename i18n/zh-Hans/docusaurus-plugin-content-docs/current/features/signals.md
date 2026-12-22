@@ -267,6 +267,8 @@ TypeScript SDK 指南中的[信号](../polyglot/typescript.md#signals)。
 </TabItem>
 </Tabs>
 
+如果等待设有截止时间，请保持至少一个 Worker 在运行；否则，即使信号按时到达，等待也可能按超时处理。参见[信号 + 计时器](./signal+timer.md)。
+
 ## 各 SDK 的信号支持 {#signal-support-by-sdk}
 
 | 操作 | Go | PHP | Python | Rust | TypeScript |

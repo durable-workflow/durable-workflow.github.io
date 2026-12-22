@@ -22,75 +22,50 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
-import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
 # 快速入门 {#quickstart}
 
+用 Go、PHP、Python、Rust 或 TypeScript 运行你的第一个工作流。除去下载时间，只需几分钟。完成后，工作流已经调用过一个活动，你会拿到它的结果，还能在浏览器中查看这次运行。
+
 ## 开始之前 {#before-you-begin}
 
-**目标：** 用 Go、PHP、Python、Rust 或 TypeScript 运行一个服务模式工作流，并读取已完成的持久结果。
+你需要：
 
-**预计时间：** 运行时就绪后约 15 分钟。
+- Docker 和 `curl`
+- 一种语言：Go 1.26 或 1.27、PHP 8.1+ 和 Composer、Python 3.10+、Rust 1.89+，或 Node.js 22.18+
 
-**完成标志：** 所选 SDK 启动 Worker 和工作流，然后输出工作流 ID、`status=completed` 和 `Hello, <language>!`。
+:::tip 你在使用 Laravel 吗？
 
-**前提条件：**
-
-- `curl` 和终端
-- 用于自托管本地路径的 Docker
-- 一种语言工具链：Go 1.26 或 1.27、PHP 8.1+ 和 Composer、Python 3.10+、Rust 1.86+，或 Node.js 22.18+
-
-服务模式不需要 Laravel。
-
-:::tip 从 Laravel 嵌入式模式或 Workflow v1 迁移？
-
-本快速入门采用服务模式：你的 Worker 连接到 Durable Workflow Server。嵌入式 Laravel 库（`durable-workflow/workflow`）已冻结，只获得安全修复，不再增加新功能。如需迁移现有 Laravel 应用，请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。正在运行的工作流会在原来的位置继续运行直到完成。
+运行本页内容不需要 Laravel。要在 Laravel 应用中使用工作流，请接着阅读 [Laravel 指南](https://php.durable-workflow.com/frameworks/laravel/)。如果你的应用已经在使用较旧的 `durable-workflow/workflow` 包，请[将它迁移到 Server](/docs/laravel-adoption/)。
 
 :::
 
-## 1. 准备本地服务模式 {#1-prepare-for-local-service-mode}
+## 1. 启动 Server {#start-the-local-server}
 
-使用自托管 Server。自 Server 3.52.1 起，设置 `DW_WATERLINE_ENABLED=true` 即可启用其内置的 Waterline 操作界面。
-
-下面的可运行源码使用本地自托管 Server，因此无需账号或检出源码即可完成练习。
-
-## 2. 启动本地 Server {#2-start-the-local-server}
-
-展开并运行固定版本的安装步骤。它会启动一个无需源码、使用 SQLite 和开发令牌的原生 Server。
-
-<details>
-<summary>启动固定版本的 Server 镜像</summary>
+Server 保存工作流的状态。它是一个容器，SQLite 数据库放在 Docker 卷中。
 
 <!-- docs-example id="quickstart.server.setup" -->
 ```bash
-export DW_SERVER_IMAGE=%%artifact.serverDockerHubImage%%
-export DW_AUTH_TOKEN=dev-token
-
-docker volume create durable-workflow-quickstart
-
 docker rm -f durable-workflow-server >/dev/null 2>&1 || true
 docker run -d --name durable-workflow-server \
   -p 127.0.0.1:8080:8080 \
   -v durable-workflow-quickstart:/app/database \
-  -e DW_AUTH_TOKEN="$DW_AUTH_TOKEN" \
-  "$DW_SERVER_IMAGE"
+  -e DW_AUTH_TOKEN=dev-token \
+  -e DW_WATERLINE_ENABLED=true \
+  -e DW_WATERLINE_COOKIE_SECURE=false \
+  %%artifact.serverDockerHubImage%%
 
 until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
-curl -H "Authorization: Bearer $DW_AUTH_TOKEN" \
-  http://localhost:8080/api/cluster/info
+echo "The Server is ready."
 ```
 
-</details>
+如果一分钟后它仍未就绪，可以用 `docker logs durable-workflow-server` 查看原因。如果 8080 端口已被占用，请先停止占用它的程序。
 
-API 仅绑定到本机的回环地址。`dev-token` 只用于这个本地示例。如需远程访问，请使用配置了独立凭据、TLS 和网络访问控制的 [Compose 部署](/docs/polyglot/server/#published-image--compose)。
+`dev-token` 是你的程序使用的密码。两个 `WATERLINE` 设置会启用第 3 步中的网页，并让你无需 HTTPS 即可登录。Server 只在本机上监听。要供他人使用，请阅读 [Server](/docs/polyglot/server/)。
 
-原生 Server 是单个进程。首次启动时，它会在挂载的卷中创建 SQLite 模式和 `default` 命名空间，并自行触发持久定时器和计划、执行维护任务，即使 SDK Worker 已停止也是如此。无需运行引导命令、队列 Worker 或调度器。未设置 `DW_AUTH_TOKEN` 时，Server 会拒绝启动。
+## 2. 运行工作流 {#choose-one-language}
 
-**预期结果：** 就绪请求成功，集群信息报告 `"implementation":"rust"`，版本为 `%%artifact.serverVersion%%`。完成一种语言的入门路径前，请保持 Server 运行。
-
-## 3. 选择一种语言 {#choose-one-language}
-
-每个标签页都针对刚启动的 Server 运行同一个 greeter 工作流。页面只显示选中的标签页，你可以专注于一条路径，无需滚动浏览其他程序。
+选择你的语言。每个标签页都是同一个小程序：一个调用单个活动的工作流、一个运行两者的 Worker，以及一个启动工作流并等待结果的客户端。
 
 <Tabs groupId="quickstart-language" className="quickstart-language-tabs">
 <TabItem value="go" label="Go" default>
@@ -160,7 +135,10 @@ func main() {
 	}
 	if err := worker.RegisterWorkflow(&registry, greeter,
 		func(ctx workflow.Context, input greetInput) (greeting, error) {
-			return workflow.CallActivity(ctx, greet, input)
+			return workflow.CallActivityWithOptions(ctx, greet, input, workflow.ActivityOptions{
+				StartToCloseTimeout: 10 * time.Second,
+				RetryPolicy:         &workflow.ActivityRetryPolicy{MaxAttempts: 3},
+			})
 		}); err != nil {
 		log.Fatal(err)
 	}
@@ -262,7 +240,10 @@ $worker->registerActivity(
 $worker->registerWorkflow(
     'quickstart.greeter',
     static function (WorkflowContext $context, string $name): array {
-        $greeting = $context->activity('quickstart.greet', [$name]);
+        $greeting = $context->activity('quickstart.greet', [$name], [
+            'start_to_close_timeout' => 10,
+            'retry_policy' => ['max_attempts' => 3],
+        ]);
 
         return ['greeting' => $greeting, 'language' => 'php'];
     },
@@ -274,7 +255,7 @@ PHP
 
 #### 客户端与结果读取 {#client-and-result-reader}
 
-客户端启动一个名称唯一的工作流，等待所选运行完成，然后读取 Server 保存的持久终态。
+客户端启动一个名称唯一的工作流，等待该运行完成，然后读取 Server 保存的持久终态。
 
 <!-- docs-example id="quickstart.php.client" -->
 ```bash
@@ -332,8 +313,6 @@ trap - EXIT
 
 1. **安装 SDK。**
 
-   使用上方版本清单列出的 <PythonPackageReleaseLink authority="qualified">Python SDK 稳定版本</PythonPackageReleaseLink>。生成的精确版本要求让这条可执行路径使用文档指定的稳定版本。
-
 <!-- docs-example id="quickstart.python.install" -->
 ```bash
 mkdir durable-workflow-python-quickstart
@@ -355,7 +334,7 @@ cat > greeter.py <<'PY'
 import asyncio
 import time
 
-from durable_workflow import Client, Worker, activity, workflow
+from durable_workflow import ActivityRetryPolicy, Client, Worker, activity, workflow
 
 
 @activity.defn(name="quickstart.greet")
@@ -366,7 +345,13 @@ async def greet(name: str) -> dict:
 @workflow.defn(name="quickstart.greeter")
 class GreeterWorkflow:
     def run(self, ctx, name):
-        return (yield ctx.schedule_activity("quickstart.greet", [name]))
+        greeting = yield ctx.schedule_activity(
+            "quickstart.greet",
+            [name],
+            start_to_close_timeout=10,
+            retry_policy=ActivityRetryPolicy(max_attempts=3),
+        )
+        return greeting
 
 
 async def main():
@@ -408,14 +393,14 @@ python greeter.py
 
 </details>
 
-**预期结果：** 输出 `status=completed`，结果包含 `Hello, Python!`。最后两次 SDK 调用从 Server 读取所选运行的结果和持久终态。
+**预期结果：** 输出 `status=completed`，结果包含 `Hello, Python!`。最后两次 SDK 调用从 Server 读取该运行的结果和持久终态。
 
 接下来阅读 [Python SDK 指南](/docs/polyglot/python/)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-要求：Rust 1.86 或更高版本。此示例在同一个 Tokio 进程中运行原生 Worker 和客户端。
+要求：Rust 1.89 或更高版本。此示例在同一个 Tokio 进程中运行原生 Worker 和客户端。
 
 1. **安装 SDK。**
 
@@ -437,7 +422,9 @@ cargo add tokio --features macros,rt-multi-thread,time
 cat > src/main.rs <<'RS'
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use durable_workflow::{json, Client, Result, Worker, WorkflowResultOptions};
+use durable_workflow::{
+    json, ActivityOptions, ActivityRetryPolicy, Client, Result, Worker, WorkflowResultOptions,
+};
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -458,7 +445,12 @@ async fn main() -> Result<()> {
 
     worker.register_workflow("quickstart.greeter", |context, input| async move {
         let name = input.get(0).and_then(|value| value.as_str()).unwrap_or("Rust");
-        context.activity("quickstart.greet", json!([name])).await
+        let options = ActivityOptions::new()
+            .start_to_close_timeout(Duration::from_secs(10))
+            .retry_policy(ActivityRetryPolicy::new(3));
+        context
+            .activity_with_options("quickstart.greet", options, json!([name]))
+            .await
     });
 
     worker.register().await?;
@@ -506,7 +498,7 @@ cargo run
 
 </details>
 
-**预期结果：** 输出 `status=completed`，JSON 结果包含 `"greeting":"Hello, Rust!"`。示例等待 Worker 完成运行，然后读取所选运行的持久状态和解码后的结果。
+**预期结果：** 输出 `status=completed`，JSON 结果包含 `"greeting":"Hello, Rust!"`。示例等待 Worker 完成运行，然后读取该运行的持久状态和解码后的结果。
 
 接下来阅读 [Rust SDK 指南](/docs/polyglot/rust/)。
 
@@ -536,12 +528,14 @@ npm pkg set type=module
 cat > main.ts <<'TS'
 import { Client } from '@durable-workflow/sdk/client';
 import { implementActivity, Worker } from '@durable-workflow/sdk/worker';
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-workflow/sdk/workflow';
 
 type Greeting = { greeting: string; language: string };
 
 const greet = defineActivity<[name: string], Greeting>('quickstart.greet');
-const greeter = defineWorkflow('quickstart.greeter', async (ctx, name: string) => ctx.activity(greet, name));
+const greetOptions = { startToCloseTimeout: 10, retryPolicy: { maxAttempts: 3 } };
+const greeter = defineWorkflow('quickstart.greeter', async (ctx, name: string) =>
+  ctx.activity(withActivityOptions(greet, greetOptions), name));
 
 const endpoint = 'http://localhost:8080';
 const token = 'dev-token';
@@ -567,7 +561,7 @@ try {
     args: ['TypeScript'],
   });
 
-  const result = await handle.result({ signal: AbortSignal.timeout(30_000) });
+  const result = await handle.result({ timeoutMs: 30_000 });
   const execution = await handle.describe();
 
   console.log(`workflow_id=${execution.workflowId}`);
@@ -591,9 +585,15 @@ node main.ts
 </TabItem>
 </Tabs>
 
-## 4. 清理本地 Server {#4-clean-up-the-local-server}
+在每个标签页中，活动的单次尝试限时 10 秒，最多尝试三次。请为你自己的活动也设置这两项。没有重试策略时，活动只尝试一次，一次失败或一个 Worker 丢失就会结束工作流。对于不能重复发生的操作，重试之前请先阅读[活动选项](/docs/polyglot/activity-options/)。
 
-删除本地 Server：
+## 3. 在浏览器中查看运行 {#waterline}
+
+打开 [http://localhost:8080/waterline/](http://localhost:8080/waterline/)，用 `dev-token` 登录。Waterline 会列出你的运行，状态为已完成。打开它，可以看到输入、结果以及中间的每一步。
+
+## 4. 清理 {#clean-up}
+
+要继续做[你的第二个工作流](/docs/second-workflow/)吗？那就留着 Server，那里还要用到它。否则，用以下命令删除 Server 及其存储的所有内容：
 
 ```bash
 docker rm -f durable-workflow-server
@@ -602,12 +602,9 @@ docker volume rm durable-workflow-quickstart
 
 ## 下一步 {#next-steps}
 
-- 为每个可以安全重复的活动设置[重试策略](/docs/polyglot/activity-options/#default-attempts)。没有重试策略时，活动只有一次尝试。
-- 在[能力索引](/docs/capabilities/)中检查所选运行时和 SDK 的支持范围。
-- 继续阅读服务模式的 [Go SDK](/docs/polyglot/go/)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/)或 [TypeScript SDK](/docs/polyglot/typescript/)指南。
-- 要迁移现有的 Laravel 应用？请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
-- 在[客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)中比较生命周期、消息、调度、可见性和 Worker 执行。
-- 通过[自托管 Server](/docs/polyglot/server/)运维对应的运行时；需要 shell 自动化时，再添加 [CLI](/docs/polyglot/cli/)。
-- 用 [Worker 兼容性与路由](/docs/polyglot/worker-compatibility-routing/)和 [build-ID 发布](/docs/polyglot/worker-build-id-rollout/)规划安全的服务 Worker 部署。
-
-版本发布验证有独立指南。[平台一致性测试套件](/docs/platform-conformance/)包含用于认证的精确制品矩阵、公开源码检查、完整执行记录、实际耗时标准、清理步骤和机器可读的快速入门契约。
+- 继续完成[你的第二个工作流](/docs/second-workflow/)：重试、来自外部的审批、Worker 重启和代码更改。
+- 阅读你所用语言的指南：[Go](/docs/polyglot/go/)、[PHP](/docs/polyglot/php/)、[Python](/docs/polyglot/python/)、[Rust](/docs/polyglot/rust/) 或 [TypeScript](/docs/polyglot/typescript/)。
+- 用 [CLI](/docs/polyglot/cli/) 在终端中启动、查看工作流并向其发送信号。如果某个运行停滞不前，`dw debug workflow <workflow-id>` 会说明原因。
+- 对于 shell 脚本或 CI 任务，[`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) 可以用 Bash 或 Python 生成一个不需要 SDK 的 Worker。
+- 配合 PostgreSQL 或 MySQL 运行 [Server](/docs/polyglot/server/)，供多台机器使用。
+- 更改仍有未完成运行的工作流之前，请阅读 [Worker 兼容性与路由](/docs/polyglot/worker-compatibility-routing/)。

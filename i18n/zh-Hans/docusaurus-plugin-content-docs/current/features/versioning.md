@@ -191,6 +191,15 @@ export const processOrder = defineWorkflow('orders.process', async (ctx, orderId
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
 | TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
 
+## 当运行无法跟上新代码时 {#blocked-run}
+
+如果 Worker 用手头的代码无法重放某个运行，该运行就会停下来。它的历史仍然保留，但它不会自行继续，即使你已经换回旧代码也一样。Waterline 会显示“Replay blocked”以及代码中的位置。
+
+1. 部署能够重放该运行的代码：旧代码，或加上 `patched()` 调用的新代码。
+2. 对每个受阻的运行执行 `dw workflow:repair <workflow-id>`。Server 3.74.0 无法修复正在限时等待的运行，这时请再发送一次它的信号。
+
+请在等待的时限到期之前完成。时限一过，工作流就会走“已超时”的分支，即使信号是在运行受阻期间按时到达的。
+
 ## 用于滚动部署的暂存补丁 {#staged-patches}
 
 在滚动部署期间，新旧 Worker 会轮询同一个队列。如果使用普通的 `patched()`

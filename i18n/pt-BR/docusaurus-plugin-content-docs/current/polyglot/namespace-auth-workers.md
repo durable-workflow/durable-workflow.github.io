@@ -20,7 +20,7 @@ Use esta referência ao provisionar um servidor independente, emitir credenciais
 de automação ou implementar um runtime de worker. O servidor tem três contratos
 separados que devem estar alinhados antes que o trabalho possa fluir:
 
-- a requisição nomeia um namespace por `X-Namespace`, `?namespace=` ou pelo namespace padrão do servidor
+- a requisição nomeia um namespace por `X-Namespace`, `?namespace=` ou pelo namespace `default`
 - a credencial tem o papel exigido pela família de rotas
 - workers registram o mesmo namespace, fila de tarefas, runtime, chaves de tipos
   e capacidade usados pelos inícios de workflow e polls de tarefas
@@ -37,7 +37,7 @@ ou rótulos de exibição.
 | Listagem/descrição de namespaces | `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | destino da rota ou contexto da requisição |
 | Criação/atualização/exclusão/política de armazenamento de namespaces | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | destino da rota ou corpo da requisição |
 | Visibilidade de workflows, agendamentos, filas de tarefas, adaptadores de ponte e workers | `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` e depois o padrão |
-| Saúde, métricas, passagens de manutenção e testes de armazenamento do sistema | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` e depois o padrão |
+| Saúde, métricas, passagens de manutenção e testes de armazenamento do sistema | leituras: `viewer`, `operator` ou `admin`. Passagens e testes: `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` e depois o padrão |
 | Registro, polling, heartbeats e conclusão de workers | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=` e depois o padrão |
 
 O servidor verifica o papel da rota antes da existência do namespace em
@@ -51,29 +51,17 @@ namespaces desconhecidos com `reason: "namespace_not_found"`.
 Autenticação por token é o caminho padrão de produção:
 
 ```bash
-DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
 
-Se uma implantação usar um único `DW_AUTH_TOKEN` compartilhado, esse token terá
-efetivamente todas as permissões de rota. Prefira tokens com escopo por papel
-em produção para que um processo worker não possa alterar namespaces nem
-executar passagens de manutenção do sistema.
-
-A mesma divisão de papéis existe na autenticação por assinatura:
-
-```bash
-DW_AUTH_DRIVER=signature
-DW_WORKER_SIGNATURE_KEY=worker-signature-secret
-DW_OPERATOR_SIGNATURE_KEY=operator-signature-secret
-DW_ADMIN_SIGNATURE_KEY=admin-signature-secret
-```
-
-`DW_AUTH_DRIVER=none` destina-se apenas ao desenvolvimento local. Ele remove
-o limite de autenticação de todas as rotas e nunca deve ser exposto fora de
-uma rede local confiável.
+O Server não inicia sem `DW_AUTH_TOKEN`. Quando esse é o único token, ele tem
+todas as permissões de rota. Quando você também define um token de papel, ele
+funciona como token de administrador e não pode buscar trabalho por polling. Use
+tokens com escopo por papel em produção para que um processo worker não possa
+alterar namespaces nem executar passagens de manutenção do sistema.
 
 ### Token recusado por espaços em branco {#token-whitespace}
 
@@ -105,10 +93,9 @@ Antes de admitir um sinal, o Server autentica a requisição e aplica a polític
 configurada de papel e namespace. As rotas de sinais de workflow exigem uma
 credencial `operator` ou `admin`. Essas permissões de rota não implementam a
 política de aprovação de pedidos da sua aplicação. Aplique essa decisão de
-negócio em um gateway confiável da aplicação antes de encaminhar o sinal, ou
-em seu provedor de autenticação personalizado suportado. Mantenha credenciais
-privilegiadas do Server nesse limite confiável quando usuários finais não
-devem enviar sinais diretamente.
+negócio em um gateway confiável da aplicação antes de encaminhar o sinal.
+Mantenha credenciais privilegiadas do Server nesse limite confiável quando
+usuários finais não devem enviar sinais diretamente.
 
 O Server deriva o `principal` de um comando da credencial autenticada. Um
 argumento de sinal como `approvedBy` continua sendo dado da aplicação, mesmo
@@ -123,25 +110,16 @@ em `context.principal`; isso é separado dos argumentos do sinal e do valor
 retornado por uma espera de sinal nomeado do workflow. A ausência de metadados
 de principal não comprova um remetente específico.
 
-Use [tokens de principal nomeado](/docs/polyglot/server-config-reference#authentication)
-quando trilhas de auditoria precisarem de sujeitos atores estáveis. Um token
-de papel compartilhado não identifica um usuário individual da aplicação, e o
-modo de desenvolvimento sem autenticação não fornece identidade humana
-autenticada. Cabeçalhos encaminhados de atribuição de chamador/autenticação
-podem adicionar rótulos de auditoria configurados; eles não fornecem o
-principal autenticado pelo Server. Mantenha a atribuição encaminhada
-desabilitada, a menos que os
-[requisitos de gateway confiável](/docs/polyglot/server-config-reference#command-attribution)
-sejam atendidos.
+Use credenciais de runtime quando as trilhas de auditoria precisarem de sujeitos
+atores estáveis. Cada uma tem seu próprio `subject`. Ative-as com
+`DW_RUNTIME_CREDENTIALS_ENABLED=true` e crie-as com
+`POST /api/runtime-credentials`. Um token de papel compartilhado não identifica um
+usuário individual da aplicação.
 
 ## Contrato de namespace {#namespace-contract}
 
-O bootstrap cria o namespace padrão. Defina `DW_DEFAULT_NAMESPACE` quando
-cabeçalhos de namespace omitidos devam resolver para algo diferente de `default`:
-
-```bash
-DW_DEFAULT_NAMESPACE=default
-```
+O Server cria o namespace `default` e o usa em toda requisição que não nomeia um
+namespace.
 
 Crie cada namespace de tenant ou ambiente antes de direcionar clientes ou
 workers para ele:

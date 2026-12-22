@@ -6,7 +6,7 @@ tags: [worker-protocol, compatibility, operations, rollouts]
 keywords: [Worker-Kompatibilität, Worker-Rollout, Kompatibilitätsmarker, Build-ID-Routing, Worker-Rollback]
 ---
 
-# Worker-Kompatibilität und Routing
+# Worker-Kompatibilität und Routing {#worker-compatibility-and-routing}
 
 Kompatibilität ist ein Routing-Vertrag. Halten Sie Worker für das Replay bestehender Historien bereit, während Sie den Build für neue Starts ändern. Drain überträgt Läufe nicht auf einen anderen Build.
 
@@ -35,7 +35,7 @@ Beim Claim werden ursprüngliche Task-Kompatibilität und Worker-Identität gepr
 
 ## Weiterentwicklung des Definitionsfingerabdrucks {#definition-fingerprint-evolution}
 
-**Veröffentlichte Unterstützung.** Server 2.9.9 sowie PHP SDK 2.5.4, Python SDK 2.6.2 und Rust SDK 3.5.6 haben den Einstiegsschutz und das nachfolgend beschriebene Routing-/Wiederherstellungsverhalten eingeführt. Dies sind die Mindestversionen für diese Funktionen. Installieren Sie aktuelle stabile Versionen, um Sicherheitskorrekturen zu erhalten.
+**Veröffentlichte Unterstützung.** PHP SDK 2.5.4, Python SDK 2.6.2 und Rust SDK 3.5.6 haben den Einstiegsschutz und das nachfolgend beschriebene Routing-/Wiederherstellungsverhalten eingeführt. Dies sind die Mindestversionen für diese Funktionen. Installieren Sie aktuelle stabile Versionen, um Sicherheitskorrekturen zu erhalten.
 
 Die ursprüngliche Build-Bindung und der Definitionsfingerabdruck beantworten unterschiedliche Fragen. Ein Replay-kompatibler neuer Build kann zur selben Build-Familie gehören und trotzdem einen anderen Quellcode-Fingerabdruck haben. Standardmäßig bevorzugt der Server einen geeigneten Worker mit dem bei `WorkflowStarted` aufgezeichneten Fingerabdruck. Ist keiner mehr vorhanden, kann eine geänderte Definition das Original nur übernehmen, wenn ihr Worker `workflow_entry_arguments_validation` ankündigt. Diese Fähigkeit verspricht eine Ablehnung vor dem Einstieg, ohne den fachlichen Lauf fehlschlagen zu lassen. Sie wird weder aus der Laufzeitsprache noch aus der Protokollversion abgeleitet. Das manuelle Ergänzen dieser Zeichenfolge macht eine unsichere Worker-Implementierung nicht sicher.
 
@@ -49,11 +49,8 @@ Laufdetails, Debug-Antworten für ausgewählte Läufe, Reparaturantworten und De
 | `replay_required` | Eine geänderte Definition mit der erforderlichen Fähigkeit darf übernehmen. Einstiegsprüfung und striktes Replay müssen weiterhin gelingen. Das ist kein Blockierungsurteil. |
 | `entry_validation_unavailable` | Dem Ersatz fehlt die Fähigkeit zur Einstiegsprüfung. Aktualisieren Sie das SDK oder stellen Sie die aufgezeichnete Definition wieder her. |
 | `no_eligible_worker` / `worker_definition_missing` / `recorded_definition_missing` | Prüfen Sie fehlende Kapazität oder Fingerabdruckinformationen, ohne ursprüngliche Routing-Schutzbedingungen zu verändern. |
-| `pinning_disabled` | Die Bevorzugung übereinstimmenden Quellcodes ist deaktiviert; andere Claim- und Replay-Schutzbedingungen gelten weiterhin. |
 
 `blocked = true` beschreibt eine fällige, bereite Workflow-Aufgabe ohne geeigneten Definitionspfad. Die Warteschlangendetails nehmen höchstens zehn Läufe auf und melden, ob weitere bereite Läufe existieren. Das ist keine vollständige Zählung aller passiven oder blockierten Läufe. Eine Reparatur kann keinen passenden Worker erzeugen und keine Historie umschreiben. Folgen Sie nach einer tatsächlichen Einstiegsablehnung dem [Verfahren zur Wiederherstellung desselben Originallaufs](../failures-and-recovery.md#service-entry-recovery).
-
-`DW_V2_PIN_TO_RECORDED_FINGERPRINT=false` hebt die Bevorzugung übereinstimmenden Quellcodes auf. Build-Bindungen, Namespace-/Warteschlangen-/Typgrenzen, Registrierungsidentität, Lease-Fencing und strikte Replay-Prüfungen bleiben bestehen. Die Einstellung ersetzt weder das sichere SDK noch ein Upgrade über den sicheren Standardpfad. Ältere Laufzeiten können eine geänderte Definition stillschweigend ohne ausführenden Worker lassen oder eine nicht klassifizierte Einstiegsablehnung wiederholen. Verwenden Sie die exakt qualifizierte Kombination aus Laufzeit und SDK.
 
 ## Was Betreiber konfigurieren sollten {#what-operators-should-configure}
 
@@ -83,4 +80,4 @@ Der Rollout-Zustand beschreibt registrierte Kapazität sowie neue Start- und Leb
 - [Namespace, Authentifizierung und Worker-Registrierung](/docs/polyglot/namespace-auth-workers)
 - [Rollout von Worker-Build-IDs](/docs/polyglot/worker-build-id-rollout)
 - [Server-Konfigurationsreferenz](/docs/polyglot/server-config-reference)
-- [Betriebsrahmen](/docs/operator-operating-envelope)
+- [Monitoring](/docs/monitoring)

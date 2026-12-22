@@ -21,7 +21,7 @@ credentials, or implementing a worker runtime. The server has three separate
 contracts that must line up before work can flow:
 
 - the request names a namespace through `X-Namespace`, `?namespace=`, or the
-  server default namespace
+  namespace `default`
 - the credential has the role required by the route family
 - workers register the same namespace, task queue, runtime, type keys, and
   capacity that workflow starts and task polls use
@@ -37,7 +37,7 @@ authority. Do not infer them from workflow ids, task ids, or display labels.
 | Namespace list/describe | `operator` or `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | route target or request context |
 | Namespace create/update/delete/storage policy | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | route target or request body |
 | Workflow, schedule, task queue, bridge adapter, worker visibility | `operator` or `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, then default |
-| System health, metrics, passes, and storage tests | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, then default |
+| System health, metrics, passes, and storage tests | reads: `viewer`, `operator` or `admin`. Passes and tests: `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, then default |
 | Worker registration, polling, heartbeats, completion | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=`, then default |
 
 The server checks the route role before namespace existence on role-gated
@@ -50,28 +50,16 @@ routes reject unknown namespaces with `reason: "namespace_not_found"`.
 Token auth is the default production path:
 
 ```bash
-DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
 
-If a deployment uses one shared `DW_AUTH_TOKEN`, that token effectively has all
-route permissions. Prefer role-scoped tokens for production so a worker process
-cannot mutate namespaces or run system maintenance passes.
-
-The same role split exists for signature auth:
-
-```bash
-DW_AUTH_DRIVER=signature
-DW_WORKER_SIGNATURE_KEY=worker-signature-secret
-DW_OPERATOR_SIGNATURE_KEY=operator-signature-secret
-DW_ADMIN_SIGNATURE_KEY=admin-signature-secret
-```
-
-`DW_AUTH_DRIVER=none` is for local development only. It removes the auth
-boundary from every route and should never be exposed outside a trusted local
-network.
+The Server doesn't start without `DW_AUTH_TOKEN`. When it is the only token, it
+has all route permissions. When you also set a role token, it acts as an admin
+token and can't poll for work. Use role-scoped tokens for production so a worker
+process cannot mutate namespaces or run system maintenance passes.
 
 ### Token rejected because of whitespace {#token-whitespace}
 
@@ -102,8 +90,7 @@ Before admitting a signal, Server authenticates the request and enforces the
 configured role and namespace policy. The workflow signal routes require an
 `operator` or `admin` credential. These route permissions do not implement your
 application's order-approval policy. Enforce that business decision in a
-trusted application gateway before forwarding the signal, or in your supported
-custom auth provider. Keep privileged Server credentials in that trusted
+trusted application gateway before forwarding the signal. Keep privileged Server credentials in that trusted
 boundary when end users must not send signals directly.
 
 The Server derives a command's `principal` from the authenticated credential.
@@ -119,24 +106,15 @@ expose the recorded principal. The persisted command stores it under
 value a workflow's named signal wait returns. Missing principal metadata is
 not proof of a particular sender.
 
-Use [named principal tokens](/docs/polyglot/server-config-reference#authentication)
-when audit trails need stable actor subjects. A shared role token does not
-identify an individual application user, and auth-disabled development mode
-provides no authenticated human identity. Forwarded caller/auth attribution
-headers may add configured audit labels; they do not supply the
-Server-authenticated principal. Keep forwarded attribution disabled unless
-the [trusted-gateway requirements](/docs/polyglot/server-config-reference#command-attribution)
-are met.
+Use runtime credentials when audit trails need stable actor subjects. Each one
+has its own `subject`. Turn them on with `DW_RUNTIME_CREDENTIALS_ENABLED=true`
+and create them with `POST /api/runtime-credentials`. A shared role token does
+not identify an individual application user.
 
 ## Namespace Contract
 
-The bootstrap process seeds the default namespace. Set
-`DW_DEFAULT_NAMESPACE` when omitted namespace headers should resolve somewhere
-other than `default`:
-
-```bash
-DW_DEFAULT_NAMESPACE=default
-```
+The Server creates the namespace `default` and uses it for every request that
+names no namespace.
 
 Create every tenant or environment namespace before directing clients or
 workers at it:

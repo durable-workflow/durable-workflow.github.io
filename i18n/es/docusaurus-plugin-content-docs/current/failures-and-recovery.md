@@ -45,7 +45,7 @@ distinto sobre el run:
 | Una actividad agota su timeout | `ActivityTimedOut` con su `timeout_kind` | Lo mismo que un fallo, tras los reintentos. |
 | Se pierde un worker mientras ejecuta una actividad | Lo mismo que un intento fallido, con `failure_reason: lease_expired` | Ninguno si quedan intentos. Si no, el código de workflow recibe el fallo. |
 | El código de workflow lanza o devuelve un error que no maneja | `WorkflowFailed` | El run se cierra como `failed`. |
-| Un worker no puede ejecutar la tarea de workflow, por ejemplo porque el código ya no coincide con el historial | Una tarea de workflow fallida, a menudo marcada como `replay_blocked` | El run sigue abierto. Un despliegue corregido lo reanuda. |
+| Un worker no puede ejecutar la tarea de workflow, por ejemplo porque el código ya no coincide con el historial | Una tarea de workflow fallida, a menudo marcada como `replay_blocked` | El run sigue abierto. Despliega código que pueda hacer su replay y después [repara el run](./features/versioning.md#blocked-run). |
 | Vence el plazo de ejecución o de run | `WorkflowTimedOut` con `timeout_kind` `execution_timeout` o `run_timeout` | El run se cierra como `failed` con `closed_reason: timed_out`. |
 | Un límite estructural detiene el run | `WorkflowFailed` con un fallo de límite estructural | El run se cierra como `failed`. |
 
@@ -230,8 +230,8 @@ hacer que empiece más tarde. Consulta
 predeterminados y los nombres de opción de cada SDK.
 
 Para un presupuesto de intentos compartido entre workflows y colas, combina los
-límites de reintentos con la
-[admisión del Server y un breaker de la aplicación](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).
+límites de reintentos con los
+[slots de los workers y un breaker de la aplicación](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).
 
 ### Identidad de la ejecución de actividad e idempotencia {#activity-execution-identity}
 
@@ -301,6 +301,10 @@ seleccionado, con un `request_id` opcional. Para un run abierto, el Server:
 - vuelve a despachar la tarea cuando el run la necesita, y responde
   `repair_dispatched`;
 - registra `repair_not_needed` en cualquier otro caso.
+
+Después de revertir un despliegue, repara los runs bloqueados antes de que venza
+el plazo de su espera. Consulta [Cuando una ejecución no puede seguir el código
+nuevo](./features/versioning.md#blocked-run).
 
 Un repair de un run cerrado se registra como rechazado con `run_not_active`, y
 la ruta de run seleccionado rechaza un run que no es el actual con

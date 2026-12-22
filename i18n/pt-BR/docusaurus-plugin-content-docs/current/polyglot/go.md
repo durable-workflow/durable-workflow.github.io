@@ -92,32 +92,15 @@ Instale a versão publicada no seu módulo Go:
 
 ## Execute o primeiro workflow {#run-from-source}
 
-Você precisa do Go 1.26 ou 1.27, do `curl` e do
-[CLI do Durable Workflow](./cli.mdx), que fornece o servidor de
-desenvolvimento. Use o CLI 2.39.0 neste exemplo. Inicie
-o servidor em um terminal com um arquivo de token privado:
+É sua primeira vez com o Durable Workflow? Siga antes o guia
+[Primeiros passos](/docs/quickstart/#choose-one-language). Ele inicia um Server e
+executa um programa Go completo em poucos minutos. Depois,
+[Seu segundo workflow](/docs/second-workflow/) acrescenta retentativas, um sinal,
+um reinício do worker e uma mudança no código.
 
-```sh
-workdir=$(mktemp -d)
-printf '%s\n' "$workdir"
-(umask 077; openssl rand -hex 24 > "$workdir/token")
-dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
-  --data-dir="$workdir/data" --token-file="$workdir/token"
-```
-
-Em um segundo terminal, abra um diretório vazio. Substitua `PORT` pela porta anunciada pelo servidor e `/path/to/workdir` pelo diretório exibido no primeiro terminal:
-
-```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v1.0.0/examples/firstworkflow/main.go
-go mod init hello-workflow
-go get %%artifact.goModulePin%%
-DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
-```
-
-O exemplo registra um worker Go, inicia uma execução, conclui a tarefa de
-workflow e exibe `Hello, Durable Workflow!`.
-
-O [guia de início rápido do repositório](https://github.com/durable-workflow/sdk-go/tree/v1.0.0#run-your-first-workflow) também mostra como executar o exemplo a partir de uma cópia local do repositório.
+Um worker Go precisa de um `WorkerID`. Dê a cada processo o seu próprio e
+mantenha-o quando o processo reiniciar. Dois processos com o mesmo ID ao mesmo
+tempo não funcionam.
 
 ## Dê nomes a workflows e atividades {#typed-references}
 
@@ -222,9 +205,20 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 	if err := workflow.Sleep(ctx, 30*time.Second); err != nil {
 		return "", err
 	}
-	return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID})
+	return workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID},
+		workflow.ActivityOptions{
+			StartToCloseTimeout: 30 * time.Second,
+			RetryPolicy: &workflow.ActivityRetryPolicy{
+				MaxAttempts: 5,
+				Backoff:     []time.Duration{2 * time.Second},
+			},
+		})
 }
 ```
+
+Dê a cada atividade um limite de tempo e uma política de retentativa, como acima.
+Sem uma política, ela é tentada uma única vez, e uma falha ou um worker perdido
+encerra o workflow. Consulte [Opções de atividade](./activity-options.md).
 
 Devolva imediatamente o erro de cada operação durável. O SDK usa esse erro para
 suspender o workflow na operação e retomá-lo na próxima tarefa.
@@ -1622,8 +1616,7 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   `WithCancellationScope` devolve o motivo
   `cancellation_scope_run_not_active`.
 - Os membros de um escopo são executados um de cada vez. `workflow.Parallel`,
-  `workflow.All` e `workflow.Select` são recusados dentro de um escopo com um
-  `*workflow.CancellationScopeError`. Workflows filhos aceitam qualquer política
+  `workflow.All` e `workflow.Select` são recusados dentro de um escopo. Workflows filhos aceitam qualquer política
   de cancelamento.
 - A partir da versão 1.17.0, uma atividade em um escopo pode usar
   `ActivityCancellationAbandon` quando o Server lista `abandon` em
@@ -1645,11 +1638,20 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   espera que retornou antes mantém seu resultado, e um sinal que chega após o
   cancelamento fica em buffer para o próximo `AwaitSignal` do seu nome. Com um
   Server mais antigo, uma espera que abriria em um escopo é recusada.
+- Depois que o cancelamento do escopo é entregue, nenhum passo novo começa nele. A
+  partir da versão 1.22.0, cada passo seguinte ali devolve imediatamente o mesmo
+  `*workflow.CancellationError`. Faça a limpeza depois do escopo, ou em um escopo
+  com `Shielded` definido.
+- A partir da versão 1.22.0, um passo recusado não é um erro no seu workflow. A
+  tarefa de workflow falha com um `*workflow.CancellationScopeError`, o worker o
+  registra no log e o Server tenta a tarefa de novo. Um worker que consegue
+  executar o passo continua então a execução. Em versões anteriores, o workflow
+  recebia o erro, e uma saga executava sua compensação.
 
 Escopos exigem um Server que anuncie `cancellation_scopes` na versão 1 (Native
 3.58.0 e posteriores) e um worker que tenha negociado o
-cancelamento cooperativo de workflows. Com um Server mais antigo, abrir um
-escopo devolve um `*workflow.CancellationScopeError` com o motivo
+cancelamento cooperativo de workflows. Com um Server mais antigo, a abertura
+de um escopo é recusada com o motivo
 `cancellation_scope_execution_not_supported`. Históricos de escopos
 registrados são reproduzidos com `worker.ReplayExport`. `workflowtest` v1.6.0 e
 posteriores executam o Native 3.58.0, então executam escopos. Consulte

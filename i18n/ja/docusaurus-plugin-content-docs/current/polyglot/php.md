@@ -1,6 +1,7 @@
 ---
 sidebar_position: 9
 title: PHP SDK
+description: フレームワークに依存しない PHP アプリケーションとリモート Worker をセルフホスト Server に接続します。
 tags:
   - php
   - sdk
@@ -14,6 +15,8 @@ keywords:
 ---
 
 # PHP SDK {#php-sdk}
+
+PHP アプリケーションやリモート Worker を独立した Durable Workflow Server に接続するときは、`durable-workflow/sdk` を使います。この公式 SDK は特定のフレームワークに依存しません。Laravel を必要とせずに、コントロールプレーンクライアント、認証、トランスポート、公開ペイロードコーデック、リプレイハンドラー、リモート Worker のライフサイクル管理を提供します。
 
 ## Sample App を試す {#try-the-sample-app}
 
@@ -36,6 +39,7 @@ Sample App を使わず既存プロジェクトへ SDK を追加したい利用�
 
 - フレームワーク非依存の SDK は PHP 8.1 以降
 - PHP SDK 3.51.0 以降の Laravel サービスモードブリッジは、PHP 8.2 以降と 12.x の Laravel 12.77.0 以降、または PHP 8.3 以降と 13.x の Laravel 13.46.0 以降
+- 接続できる[セルフホスト Server](/docs/polyglot/server/)
 
 ## インストール {#install}
 
@@ -59,17 +63,9 @@ SDK は公開ペイロードエンベロープに公式の `apache/avro` Compose
 
 ## ワークフローの開始と検査 {#start-and-inspect-a-workflow}
 
-SDK 所有のクイックスタートは、空の Composer プロジェクトを作成し、属性付きのワークフローとアクティビティを1つずつ定義し、Worker を起動し、一意なワークフローを開始して結果を待ちます。同じ同梱 `bootstrap.php`、`worker.php`、`client.php` をパッケージからインストールし、保護された公開成果物のスモークテストで実行するため、このページは2つ目のコード一覧を管理しません。
+Durable Workflow が初めてなら、先に[クイックスタート](/docs/quickstart/#choose-one-language)を試してください。Server を起動し、完全な PHP プログラムを数分で実行できます。続く[2 つ目のワークフロー](/docs/second-workflow/)では、リトライ、シグナル、Worker の再起動、コードの変更を加えます。
 
-ランタイムの接続値だけを選びます。
-
-| ランタイム | `Client` へ渡す値 | SDK リクエストパスの動作 |
-| --- | --- | --- |
-| セルフホスト Server | `http://localhost:8080` などのオリジンのみ | `/api` を1つ追加する。呼び出し元は `/api` を付けない。 |
-
-正確なコマンドと確認できるソースは[テスト済み PHP 手順](https://php.durable-workflow.com/)を開いてください。クライアント操作は `DURABLE_WORKFLOW_CLIENT_TOKEN` を読み、Worker のポーリングは `DURABLE_WORKFLOW_WORKER_TOKEN` を読みます。ガイドは両認証情報を別プロセスに保持し、値を表示もコミットもしません。
-
-`Worker::register()` は同じソースファイル内の `#[Workflow]` と `#[Activity]` ハンドラーを検出します。callable を起点とするコード向けに、直接 `registerWorkflow()` / `registerActivity()` を使う代替経路も記載しています。同梱ファイルを独立したプロジェクト、SDK チェックアウト、インストール済みパッケージ、または Composer の `vendor/` の隣に置くプレイグラウンド・コンテナで実行するとき、ブートストラップがオートローダーパスの選択を利用者から取り除きます。
+Laravel アプリケーションでは [Laravel ガイド](https://php.durable-workflow.com/frameworks/laravel/)に従ってください。[PHP ポータル](https://php.durable-workflow.com/)には、ほかの例と生成された API リファレンスがあります。
 
 `WorkflowHandle` は continue-as-new 遷移後の現在の実行を追跡します。操作を特定の1実行に固定して保護する必要がある場合は、選択実行用メソッドを使います。
 
@@ -300,7 +296,7 @@ $client->startWorkflow('orders.process', $orderId, 'orders',
 
 ## エントリの互換性と復旧 {#entry-compatibility-and-recovery}
 
-**公開済みのサポートです。** PHP SDK 2.5.4 で以下のエントリ保護が導入され、Server 2.9.9 でルーティングと復旧がサポートされました。これらは機能の最小対応バージョンです。セキュリティ修正を含む最新の安定版をインストールしてください。
+**公開済みのサポートです。** PHP SDK 2.5.4 で以下のエントリ保護が導入されました。これは最小対応バージョンです。セキュリティ修正を含む最新の安定版をインストールしてください。
 
 管理対象 Worker は、ハンドラーの Fiber に入る前に記録済みの位置引数を確認します。必須引数の不足や宣言された PHP 型との不整合は `DurableWorkflow\Exception\WorkflowEntryArgumentsMismatch` を発生させ、タスク理由 `workflow_entry_arguments_mismatch` を報告します。省略可能な引数の既定値は入力が省略された場合だけ適用され、互換性のない記録済み値を置き換えません。進入に成功した後の `TypeError` は引き続きアプリケーションの失敗です。
 
@@ -310,29 +306,23 @@ Worker は `workflow_entry_arguments_validation` を自動的に通知します�
 
 ## Laravel と Symfony のブリッジ {#laravel-and-symfony-bridges}
 
+同じパッケージに、公式の [Laravel](https://php.durable-workflow.com/frameworks/laravel/) ブリッジと [Symfony](https://php.durable-workflow.com/frameworks/symfony/) ブリッジが含まれます。フレームワークの依存性注入、設定、ログ、コンソール Worker、テスト用フェイクをそのまま使いながら、Server に接続できます。
+
 PHP SDK 3.51.0 以降、Laravel ブリッジは Server URL、認証情報、名前空間、タスクキューを[すべての SDK で共通の環境変数](./sdk-environment.md)から読み取ります。
 
 既存の Laravel アプリケーションを Workflow v1 または組み込みライブラリからこのブリッジへ移行するには、ドレインとロールバックを含めて [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。
 
 ### Laravel ブリッジのハンドラーを登録する {#laravel-bridge-handlers}
 
-Laravel のサービスモード Worker が処理するのは、`config/durable-workflow.php` の `handlers` に列挙したクラスだけです。列挙した各クラスをコンテナから解決し、その `#[Workflow]` メソッドと `#[Activity]` メソッドを登録します。アプリケーション内の属性付きクラスを探すことはしないため、列挙されていないクラスは処理されず、Worker も警告を出しません。新しいワークフローやアクティビティのクラスは、同じ変更の中でリストに追加してください。
+Worker は、アプリケーション内の `#[Workflow]` メソッドと `#[Activity]` メソッドを持つクラスを自動で見つけます。特定のクラスだけを処理させるには、`config/durable-workflow.php` の `handlers` に列挙します。詳しくは [Laravel ガイド](https://php.durable-workflow.com/frameworks/laravel/)を参照してください。
 
-```php
-// config/durable-workflow.php
-'handlers' => [
-    App\Workflows\OrderWorkflow::class,
-    App\Activities\OrderActivities::class,
-],
-```
-
-`php artisan durable-workflow:worker` は Server への登録が済むと、処理するワークフロー型とアクティビティ型を出力します。
+`php artisan durable-workflow:work` は Server への登録が済むと、処理する型を出力します。
 
 ```text
-Registered and polling: runtime=localhost:8080 namespace=default queue=php-workers workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
+Registered and polling: runtime=localhost:8080 namespace=default queue=default workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
 ```
 
-デプロイに必要なすべての型が `workflows=[...]` または `activities=[...]` に含まれていることを確認してください。Rust や Python のワークフローが呼び出すアクティビティも対象です。Worker は同じ値を `worker.registered_and_polling` としてログにも記録し、ログのコンテキストに `workflow_types` と `activity_types` を含めるため、デプロイ時のチェックでログから読み取れます。`handlers` のリストが空の場合、Worker は起動しません。PHP、Python、Rust のワークフローが同じアクティビティに渡すオプションの対応は、[SDK 間のアクティビティオプション](./activity-options.md)を参照してください。
+デプロイに必要なすべての型が `workflows=[...]` または `activities=[...]` に含まれていることを確認してください。Rust や Python のワークフローが呼び出すアクティビティも対象です。Worker は同じ値を `worker.registered_and_polling` としてログにも記録し、ログのコンテキストに `workflow_types` と `activity_types` を含めるため、デプロイ時のチェックでログから読み取れます。PHP、Python、Rust のワークフローが同じアクティビティに渡すオプションの対応は、[SDK 間のアクティビティオプション](./activity-options.md)を参照してください。
 
 ## Worker インターセプター {#worker-interceptors}
 
@@ -435,9 +425,7 @@ durable_workflow:
 
 ## バイナリ値を含む Query 結果 {#query-binary-results}
 
-PHP SDK 3.18.2 は、入れ子の `AvroBinaryValue` バイトを含む正当な Avro 結果の Query 完了を修正します。`result_envelope` が引き続き正規の結果です。SDK は JSON にエンコードできない場合だけ任意のプレーン `result` 表現を省略し、通常の JSON 互換の結果ではその表現を保持します。
-
-[公開済み PHP 3.18.2 / native Server 3.9.1 のインストール後検証](https://github.com/durable-workflow/sdk-php/pull/415#issuecomment-6858062312)（PHP 8.3.36、linux/amd64、SQLite）では、実際の Worker で入れ子のバイナリバイト、通常の JSON、符号付きゼロ、`null` を往復させ、Workflow 完了と正常な Worker 登録解除を確認しています。これは互換性を保つ Query 修正であり、capability の追加や、リクエストキー全体・timeout-cleanup の対応を意味しません。[PHP Query ガイド](https://php.durable-workflow.com/build/messages/#register-a-read-only-query)を参照してください。
+Query は、入れ子の `AvroBinaryValue` バイトを含む Avro 値を返せます。JSON ではこのようなバイトを表現できないため、SDK は任意のプレーンな `result` フィールドを省き、値を `result_envelope` だけで送ります。Query がバイナリデータを返す可能性がある場合は、`result_envelope` を読み取ってください。[PHP Query ガイド](https://php.durable-workflow.com/build/messages/#register-a-read-only-query)を参照してください。
 
 ## 受理済み Update を後から読む {#read-an-update-outcome}
 
@@ -445,7 +433,7 @@ PHP SDK 3.18.2 は、入れ子の `AvroBinaryValue` バイトを含む正当な 
 
 これらの GET 読み取りには `update_outcome_reads` capability（native Server 3.6.0 以降）が必要です。非対応なら SDK は `LogicException` を投げ、Update を再送しません。最初の `updateWorkflow()` が保留中の例外には呼び出し元のリクエスト ID が残ります。保留中の GET 読み取りでも `updateId` は保持されますが、元のリクエストキーが不明な場合があります。そのとき `$pending->requestId` は `''`（不明）です。その Update ID で読み取りを続け、空、推測値、内部ハッシュのキーを元のリクエスト ID として送信しないでください。
 
-[公開済み PHP ガイド](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update)にハンドラーとクライアントの手順があります。[インストール済み PHP 3.18.1 / native Server 3.9.1 の検証](https://github.com/durable-workflow/sdk-php/pull/411#issuecomment-6855609359)は、2 回目の Update 受理なしで保留から完了 null への読み取りと、[完了サイズの処理](./server-config-reference.md#workflow-task-completion-size)を確認しています。この証拠は共有 #216 のリクエストキー全体の検証や native timeout-cleanup 対応を意味しません。
+[公開済み PHP ガイド](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update)にハンドラーとクライアントの手順があります。[完了サイズの処理](./server-config-reference.md#workflow-task-completion-size)も参照してください。
 
 ### 更新の入力エラーとリプレイエラー {#update-input-and-replay-failures}
 

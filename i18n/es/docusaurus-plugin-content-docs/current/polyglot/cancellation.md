@@ -8,9 +8,9 @@ import TabItem from '@theme/TabItem';
 
 # Cancelación cooperativa {#cooperative-cancellation}
 
-Server 2.5.0 incorpora la cancelación cooperativa mediante el protocolo 1.20.
-Requiere workers que habiliten la cooperación explícitamente. Comprueba el
-descubrimiento del runtime y las capacidades del SDK antes de utilizarla.
+La cancelación cooperativa requiere workers que habiliten la cooperación
+explícitamente. Comprueba el descubrimiento del runtime y las capacidades del SDK
+antes de utilizarla.
 
 ## Solicitar la limpieza {#request-cleanup}
 
@@ -60,7 +60,7 @@ hacerte perder toda la limpieza:
 | TypeScript 0.4.5 a 0.4.7 | La limpieza puede perderse | La limpieza puede empezar unos 60 segundos tarde |
 | TypeScript 0.1.1, 0.2.0 y 0.4.4 | La limpieza puede perderse | La limpieza también puede perderse |
 
-Estos resultados se midieron con Server 3.74.0. PHP 3.64.0, Python
+Estos resultados se midieron con Server 3.74.0. Go v1.21.3, PHP 3.64.0, Python
 2.56.5, Rust 6.9.2 y TypeScript 0.4.8 hacen la limpieza en cuestión de segundos. Las demás versiones
 no se midieron.
 
@@ -214,6 +214,15 @@ procesos de worker. Un proceso de worker de PHP realiza una sola tarea a la vez,
 así que un único proceso no puede empezar la limpieza antes de que termine la
 actividad.
 
+Un worker que se detiene, por ejemplo en un despliegue, termina primero la actividad en curso.
+Una segunda señal la interrumpe de inmediato, igual que el límite
+`shutdownTimeoutSeconds`. Ese intento cuenta entonces como fallido, así que da a las actividades
+una política de reintentos y haz que se puedan repetir sin riesgo.
+
+No uses actividades locales y ámbitos de cancelación en el mismo workflow de PHP. La
+ejecución se queda bloqueada, y la actividad local puede ejecutarse varias veces. Usa una actividad
+normal en su lugar.
+
 </TabItem>
 <TabItem value="python" label="Python">
 
@@ -272,25 +281,27 @@ del escudo durante las llamadas de limpieza.
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-Una [saga](../features/sagas.md) retiene la segunda cancelación mientras
-compensa. En un bloque `catch` propio, repite la primera llamada de limpieza si
-falla con un `CancelledError` cuyo `scopeId` es `'root'`. Usa TypeScript
-0.4.8 o posterior: con las versiones 0.4.5 a 0.4.7, una ejecución que se cancela
-dentro de un ámbito puede quedarse bloqueada hasta que se agote su tiempo de
-limpieza.
+`cancellationShield()` requiere TypeScript 0.5.0 o posterior. Con 0.4.8 o 0.4.9,
+haz la limpieza con una [saga](../features/sagas.md) en su lugar. Con las
+versiones 0.4.5 a 0.4.7, una ejecución que se cancela dentro de un ámbito puede
+quedarse bloqueada hasta que se agote su tiempo de limpieza.
 
 </TabItem>
 </Tabs>
@@ -343,6 +354,22 @@ continúa. Los ámbitos necesitan un worker cooperativo y un Server que anuncie
 3.58.0 y posteriores. Los SDK leen la capacidad cuando el
 worker se registra.
 
+:::warning Configura primero todos los workers de la cola
+
+Antes de desplegar un workflow con ámbitos de cancelación, da a todos los workers
+de su cola de tareas la misma configuración, con la cancelación cooperativa
+activada. Un worker que no puede ejecutar ámbitos hace fallar la tarea que abre
+uno y registra el motivo en su log. El Server reintenta la tarea, y la ejecución
+continúa cuando la toma un worker que puede ejecutar ámbitos.
+
+Para ello necesitas Go v1.22.0, PHP 3.65.2, Python 2.57.0, Rust 6.10.0 o
+TypeScript 0.5.2, o versiones posteriores. En versiones anteriores de Go, PHP,
+Python y Rust, el workflow recibe ahí un error aunque nada haya fallado. Una saga
+ejecuta entonces su compensación, y un manejador de errores sigue su ruta de
+error.
+
+:::
+
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
 | Abrir un ámbito | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` o `ctx.open_cancellation_scope(shield_parent)` |
@@ -367,6 +394,16 @@ worker se registra.
   protegidos. A un ámbito protegido no llega ni la cancelación de su padre ni
   la cancelación de la ejecución, así que sus miembros se ejecutan hasta
   completarse.
+- Una vez entregada la cancelación de un ámbito, no empieza ningún paso nuevo en
+  él. Cada paso posterior dentro del ámbito recibe de inmediato la misma
+  cancelación. Un paso protegido sí se ejecuta: pertenece al ámbito envolvente más
+  cercano que no esté cancelado, o a la ejecución. Por eso, haz la limpieza
+  después del ámbito o dentro de una protección. Para ello necesitas Go v1.22.0,
+  PHP 3.65.2, Python 2.57.0, Rust 6.10.0 o TypeScript 0.5.3, o versiones
+  posteriores. En versiones anteriores de Go, PHP, Python y Rust, un paso así
+  puede dejar la ejecución bloqueada.
+- Un bucle que ignora la cancelación y sigue iniciando pasos en el ámbito hace
+  fallar su tarea de workflow tras 1000 de ellos. El error nombra el ámbito.
 - La cancelación de la ejecución sigue llegando a todos los ámbitos no
   protegidos. Una vez solicitada la cancelación de una ejecución, no se abre
   ningún ámbito nuevo. Los ámbitos pertenecen a una sola ejecución: una
@@ -392,10 +429,10 @@ worker se registra.
   Rust 6.3.0 y posteriores con `QueryContext::request_scope_cancellation`.
 
 Con un Server sin la capacidad, abrir un ámbito falla con
-`cancellation_scope_execution_not_supported` y no se registra nada. Go, Python
-y Rust devuelven ese error al código del workflow. PHP, en cambio, hace fallar
-la tarea de workflow, de modo que la ejecución continúa una vez actualizado el
-Server.
+`cancellation_scope_execution_not_supported` y no se registra nada. La tarea
+de workflow falla con ese error, y el código del workflow no lo recibe. En
+versiones anteriores a Go v1.22.0, PHP 3.65.2, Python 2.57.0 y Rust 6.10.0, sí lo
+recibe.
 
 Cada SDK documenta sus propios límites. En Go, los miembros de un ámbito se
 ejecutan de uno en uno, y `Parallel`, `All` y `Select` se rechazan dentro de un

@@ -31,12 +31,6 @@ import platformConformanceContract from '@site/static/platform-conformance-contr
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-PHP Server 2.x також оголошував той самий маніфест у `GET /api/cluster/info`
-під `platform_conformance_suite`. Нативний Server цього не робить, а з версії 19
-каталогу специфікація `cluster_info_envelope` у каталозі
-[специфікацій протоколів платформи](/docs/platform-protocol-specs) більше не
-називає його сімейством об'єктів.
-
 Набір підпорядковується авторитетному джерелу
 [сумісності версій](/docs/compatibility). Назви сімейств поверхонь і правила
 стабільності мають відповідати контракту стабільності поверхонь.
@@ -282,7 +276,7 @@ ID сценаріїв replay та критерії успіху опубліко
 
 [Каталог Go SDK](pathname:///platform-conformance/go-sdk-runtime-scenarios.json) визначає стабільні сценарії `go_sdk_runtime_contract` для встановленого Go SDK. Вони охоплюють дочірні workflow, таймери, оновлення, саги й відновлення activity разом із SDK PHP, Python і Rust, попарні конверти помилок, ланцюжки причин помилок, відновлення після помилок декодування payload, життєвий цикл воркера та відтворення між випусками, зокрема маркери версії після завершення та після холодного перезапуску воркера. Go v1.0.0 пройшов усі сценарії. Кожен сценарій посилається на свій виконавець і записані докази. Відтворення між середовищами виконання відстежує [Server #1476](https://github.com/durable-workflow/server/issues/1476).
 
-[Каталог TypeScript SDK](pathname:///platform-conformance/typescript-sdk-runtime-scenarios.json) визначає стабільні сценарії `typescript_sdk_runtime_contract` для пакета `@durable-workflow/sdk`, встановленого з npm. Вони охоплюють бінарні payload у всіх напрямках разом із SDK Go, PHP, Python і Rust, попарні конверти помилок, відновлення після помилок декодування payload, життєвий цикл воркера та відтворення між випусками з попереднім випуском. TypeScript 0.4.2 пройшов усі сценарії. На Native Server 3.73.0 пройшли всі 12 напрямків бінарних payload. На Native Server 3.69.0 пройшли всі 20 напрямків попарної матриці помилок п’яти SDK. На Native Server 3.68.0 пройшли всі 7 комірок життєвого циклу воркера та відновлення після помилок декодування payload, а порівняння випусків із 0.4.1 пройшло офлайн і наживо в обох напрямках. Кожен сценарій посилається на свій виконавець і записані докази та називає випадки, які TypeScript не підтримує.
+[Каталог TypeScript SDK](pathname:///platform-conformance/typescript-sdk-runtime-scenarios.json) визначає стабільні сценарії `typescript_sdk_runtime_contract` для пакета `@durable-workflow/sdk`, встановленого з npm. Вони охоплюють бінарні payload у всіх напрямках разом із SDK Go, PHP, Python і Rust, попарні конверти помилок, відновлення після помилок декодування payload, життєвий цикл воркера та відтворення між випусками з попереднім випуском. TypeScript 0.5.1 пройшов усі сценарії. На Native Server 3.74.0 пройшли всі 12 напрямків бінарних payload. На Native Server 3.69.0 пройшли всі 20 напрямків попарної матриці помилок п’яти SDK. На Native Server 3.68.0 пройшли всі 7 комірок життєвого циклу воркера та відновлення після помилок декодування payload, а порівняння випусків із 0.5.0 пройшло офлайн і наживо в обох напрямках. Кожен сценарій посилається на свій виконавець і записані докази та називає випадки, які TypeScript не підтримує.
 
 `namespace_runtime_contract` є стабільною категорією runtime сценаріїв.
 Результат використовує опубліковані артефакти й охоплює create/update/describe/list

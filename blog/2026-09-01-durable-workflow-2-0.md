@@ -115,7 +115,7 @@ network-partition safety, clock-skew tolerance, multi-region failover, or an
 unbounded throughput level. Applications still make external activity effects
 idempotent, and operators qualify the topology they intend to run.
 
-The [operator operating envelope](/docs/operator-operating-envelope/)
+The [operator operating envelope](/docs/monitoring/)
 publishes what has been proven and what remains outside the 2.0 evidence
 boundary. That specificity matters more than a blanket resilience claim.
 

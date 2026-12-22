@@ -21,6 +21,8 @@ description: Laravel 組み込み v2 デプロイをスタンドアロンの Dur
   JSON は HTTP ドキュメントのトランスポートであり、永続ペイロードコーデックではありません。PHP 専用の v1 reader はインポート・既存実行完了の内部経路に残り、新しい v2 実行には選択できません。<a href="/docs/polyglot/avro-value-protocol/">Avro Value プロトコル</a>を参照してください。
 </div>
 
+これはセルフホスト向けの移行ガイドです。
+
 ## 現在の境界 {#current-boundary}
 
 現在対応していること:
@@ -139,7 +141,7 @@ Server は `X-Durable-Workflow-Control-Plane-Version: 2` のないコントロ�
 
 ## フェーズ C: Worker を接続する {#phase-c-connect-workers}
 
-Worker はポーリング前に登録する必要があります。登録はランタイム、タスクキュー、実行可能な型キーを広告します。Laravel アプリケーションでは、PHP SDK の Laravel ブリッジにある `php artisan durable-workflow:worker` が登録とポーリングを代わりに行います。[サービスモードの Worker を実行する](/docs/laravel-adoption/#run-workers)を参照してください。以下のリクエストは、同じ登録をプロトコルのレベルで示したものです。
+Worker はポーリング前に登録する必要があります。登録はランタイム、タスクキュー、実行可能な型キーを広告します。Laravel アプリケーションでは、PHP SDK の Laravel ブリッジにある `php artisan durable-workflow:work` が登録とポーリングを代わりに行います。[サービスモードの Worker を実行する](/docs/laravel-adoption/#run-workers)を参照してください。以下のリクエストは、同じ登録をプロトコルのレベルで示したものです。
 
 ```bash
 export WORKER_TOKEN=worker-secret

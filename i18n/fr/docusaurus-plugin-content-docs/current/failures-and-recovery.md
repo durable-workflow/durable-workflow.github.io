@@ -44,7 +44,7 @@ chaque sorte a un effet différent sur l’exécution :
 | Une activité dépasse son délai d’expiration | `ActivityTimedOut` avec son `timeout_kind` | Le même effet qu’un échec, après les relances. |
 | Un worker est perdu pendant qu’il exécute une activité | La même chose que pour une tentative échouée, avec `failure_reason: lease_expired` | Aucun s’il reste des tentatives. Sinon, le code de workflow reçoit l’échec. |
 | Le code de workflow lève ou renvoie une erreur qu’il ne traite pas | `WorkflowFailed` | L’exécution se clôt en `failed`. |
-| Un worker ne peut pas exécuter la tâche de workflow, par exemple parce que le code ne correspond plus à l’historique | Une tâche de workflow échouée, souvent marquée `replay_blocked` | L’exécution reste ouverte. Un déploiement corrigé la fait reprendre. |
+| Un worker ne peut pas exécuter la tâche de workflow, par exemple parce que le code ne correspond plus à l’historique | Une tâche de workflow échouée, souvent marquée `replay_blocked` | L’exécution reste ouverte. Déployez un code capable de la rejouer, puis [réparez l’exécution](./features/versioning.md#blocked-run). |
 | L’échéance globale ou l’échéance d’exécution est dépassée | `WorkflowTimedOut` avec le `timeout_kind` `execution_timeout` ou `run_timeout` | L’exécution se clôt en `failed` avec `closed_reason: timed_out`. |
 | Une limite structurelle arrête l’exécution | `WorkflowFailed` avec un échec de limite structurelle | L’exécution se clôt en `failed`. |
 
@@ -230,7 +230,7 @@ valeurs par défaut et les noms d’options de chaque SDK.
 
 Pour un budget de tentatives partagé entre workflows et files, combinez les
 limites de relance avec
-[l’admission du Server et un disjoncteur applicatif](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).
+[les emplacements des workers et un disjoncteur applicatif](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).
 
 ### Identité d’exécution d’activité et idempotence {#activity-execution-identity}
 
@@ -308,6 +308,10 @@ Server :
 - distribue à nouveau la tâche quand l’exécution en a besoin, et répond
   `repair_dispatched` ;
 - enregistre `repair_not_needed` dans les autres cas.
+
+Après un retour arrière de déploiement, réparez les exécutions bloquées avant
+que l’échéance de leur attente soit dépassée. Consultez
+[Quand une exécution ne peut pas suivre le nouveau code](./features/versioning.md#blocked-run).
 
 Une réparation d’une exécution clôturée est enregistrée comme rejetée avec
 `run_not_active`, et la route ciblant une exécution choisie refuse une

@@ -32,6 +32,11 @@ dependencies, no sandbox, no native addon and no decorators.
 - [API reference](https://typescript.durable-workflow.com/), generated for each
   entry point
 
+New to Durable Workflow? Do the [Quickstart](/docs/quickstart/#choose-one-language)
+first. It starts a Server and runs a complete TypeScript program in a few minutes.
+[Your second workflow](/docs/second-workflow/) then adds retries, a signal, a
+worker restart and a code change.
+
 ## Try the Sample App {#try-the-sample-app}
 
 The Sample App's [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) app is a
@@ -49,6 +54,14 @@ The app's README lists the files to read first, and
 `scripts/dev test typescript-fastify` runs the shared order-approval scenario against it.
 
 ## Install {#install}
+
+In an empty directory, create a project first. `type=module` makes Node.js read
+your files as ES modules:
+
+```bash
+npm init -y
+npm pkg set type=module
+```
 
 Install the stable release:
 
@@ -68,6 +81,31 @@ Crypto), so it runs in several runtimes:
 TypeScript projects need `moduleResolution` set to `nodenext`, `node16` or
 `bundler`, which read the package's `exports` map. CommonJS code can
 `require()` the package.
+
+Node.js runs TypeScript files without a `tsconfig.json`. For your editor and for
+type checks with `npx tsc`, install two packages and save this file:
+
+```bash
+npm install --save-dev typescript @types/node
+```
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "target": "es2023",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  }
+}
+```
+
+If your project has a build that writes JavaScript, replace `noEmit` with
+`outDir`, and `allowImportingTsExtensions` with
+`"rewriteRelativeImportExtensions": true`.
 
 Each part of the SDK has its own entry point:
 
@@ -109,7 +147,7 @@ export const charge = defineActivity<[orderId: string, amount: number], string>(
 
 export const fulfil = defineWorkflow('orders.fulfil', async (ctx, orderId: string, amount: number) => {
   const receipt = await ctx.activity(charge, orderId, amount);
-  await ctx.sleep(60); // a durable timer, in whole seconds
+  await ctx.sleep(5); // a durable timer, in whole seconds
   return { orderId, receipt };
 });
 ```
@@ -160,6 +198,7 @@ const worker = new Worker({
 });
 
 const shutdown = new AbortController();
+process.once('SIGINT', () => shutdown.abort()); // Ctrl+C
 process.once('SIGTERM', () => shutdown.abort());
 await worker.run({ signal: shutdown.signal });
 ```
@@ -168,8 +207,10 @@ await worker.run({ signal: shutdown.signal });
 version, optional `buildId`, wire names and the signals, queries and updates
 each workflow declares. It then polls until the signal aborts. On shutdown it
 drains running work and deregisters. A worker that the Server answers with
-`401`, `403` or `unsupported_protocol_version` stops, because retrying cannot
-fix those.
+`unsupported_protocol_version` stops, because retrying cannot fix that. It also
+stops if its token is refused with `401` or `403` when it starts. If that happens
+later, it logs an error and keeps trying, and stops when one kind of request has
+been refused for `refusedTokenTimeout` seconds.
 
 Worker options include:
 
@@ -185,7 +226,17 @@ Worker options include:
 | `longs` | `'number'` | `'bigint'` decodes every Avro long as a `bigint`. |
 | `externalPayloads` | off | Offloads large payloads; see [Payloads](#payloads). |
 | `unhandledRejections` | `'task'` | What happens when workflow or activity code leaves a rejected promise behind. See [Unhandled rejections](#unhandled-rejections). |
-| `logger` | | Receives the worker's `debug`, `info`, `warn` and `error` events, and workflow code's `ctx.logger` records. |
+| `activityShutdownGraceMs` | `25000` | How many milliseconds running activities have to finish after the worker is told to stop. See the paragraph below the table. |
+| `refusedTokenTimeout` | `300` | How many seconds a running worker keeps trying when the Server refuses its token. `0` stops at the first refusal. |
+| `logger` | | Receives the worker's `debug`, `info`, `warn` and `error` events, and workflow code's `ctx.logger` records. By default, everything but `debug` goes to standard error. `{}` prints nothing. |
+
+When the worker is told to stop, running activities have 25 seconds to finish.
+Then their `ctx.signal` aborts. An activity that stops for it fails, and its retry
+policy decides whether it runs again. If it doesn't, the workflow sees the
+failure, and a saga compensates. Change the time with `activityShutdownGraceMs`,
+and keep it a few seconds below the time after which your platform kills the
+process. In Kubernetes that is `terminationGracePeriodSeconds`, 30 seconds by
+default.
 
 The worker keeps warm runs in a bounded process-local cache. When it takes a
 run's next task, the Server sends only the events recorded since. Any other
@@ -364,26 +415,40 @@ import { Client } from '@durable-workflow/sdk/client';
 import { fulfil } from './workflows.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const orderId = `order-${crypto.randomUUID().slice(0, 8)}`;
 
 const handle = await client.start(fulfil, {
-  workflowId: 'order-42',
-  taskQueue: 'orders',
-  args: ['order-42', 1999],
+  workflowId: orderId, // each workflow ID can be used once
+  taskQueue: 'orders', // the worker's task queue
+  args: [orderId, 1999],
   executionTimeoutSeconds: 86_400,
 });
 const { receipt } = await handle.result();
-console.log(receipt); // 'receipt-order-42-1999'
+console.log(receipt); // receipt-order-…-1999
 
 const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
+To run both files against the local Server of the [Quickstart](/docs/quickstart/),
+start the worker in one terminal. Ctrl+C stops it:
+
+```bash
+DW_WORKER_TOKEN=dev-token node worker.ts
+```
+
+Start the client in another. It prints the receipt after about five seconds:
+
+```bash
+DW_OPERATOR_TOKEN=dev-token node client.ts
+```
+
 `client.start()` also takes `runTimeoutSeconds`, `timeoutCleanupSeconds` (see
 [Timeout cleanup](#timeout-cleanup)), `duplicatePolicy`, `businessKey`, `memo`
 and `searchAttributes`. With `duplicatePolicy: 'fail'`,
-the default, a second start of an open workflow ID is refused with a
-`ServerError` whose `reason` is `instance_already_started`;
-`'use-existing'` returns the open run instead. `handle.result()`
+the default, a second start with the same workflow ID is refused with a `ServerError` whose
+`reason` is `instance_already_started`, even after the run has closed.
+`'use-existing'` returns the run if it's still open. `handle.result()`
 polls the run every 250 ms, follows continue-as-new to the current run, and
 throws `WorkflowFailedError` or `WorkflowClosedError` when the run did not
 complete. `client.handle(workflowId, runId?)` returns a handle for a run
@@ -467,7 +532,6 @@ workflow is awaiting rejects with a `CancelledError` whose
 run its [saga](#sagas) compensations, and the run then closes as timed out.
 
 ```ts title="timeout-cleanup.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const releaseHold = defineActivity<[orderId: string], void>('orders.release-hold');
@@ -483,6 +547,13 @@ export const awaitPayment = defineWorkflow('orders.await-payment', async (ctx, o
     throw error;
   }
 });
+```
+
+The client sets the timeout and the allowance when it starts the run:
+
+```ts title="start-with-timeout.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { awaitPayment } from './timeout-cleanup.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 await client.start(awaitPayment, {
@@ -510,7 +581,6 @@ the failed run, and the run must have started from a workflow defined with a
 `revision`:
 
 ```ts title="redrive.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const charge = defineActivity<[orderId: string], string>('orders.charge');
@@ -520,6 +590,12 @@ export const checkout = defineWorkflow(
   async (ctx, orderId: string) => ctx.activity(charge, orderId),
   { revision: 'v2' },
 );
+```
+
+A program of its own redrives or repairs a run:
+
+```ts title="redrive-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 
@@ -557,7 +633,6 @@ one with `ctx.waitForSignal()` or handles each one with `ctx.setSignalHandler()`
 The Server refuses a signal the worker did not declare.
 
 ```ts title="signals.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const approve = defineSignal<[approver: string]>('orders.approve');
@@ -576,6 +651,13 @@ export const review = defineWorkflow(
   },
   { signals: [approve, addNote] },
 );
+```
+
+Register `review` in the worker. A client is a program of its own:
+
+```ts title="send-signals.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addNote, approve, review } from './signals.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(review, { workflowId: 'review-42', taskQueue: 'orders', args: ['order-42'] });
@@ -652,7 +734,6 @@ code reads with `ctx.messageStream(stream).receive(maxItems)` or
 `.receiveOne()`.
 
 ```ts title="message-streams.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const assistant = defineWorkflow('support.assistant', async (ctx, ticketId: string) => {
@@ -666,6 +747,12 @@ export const assistant = defineWorkflow('support.assistant', async (ctx, ticketI
   }
   return { ticketId, transcript };
 });
+```
+
+The client appends messages from its own program:
+
+```ts title="append-message.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const receipt = await client.handle('ticket-9').appendMessage('chat-turns', 'turn-1', { text: 'Where is my order?' });
@@ -690,7 +777,6 @@ task replays the run's history in a fresh run and calls the handler, so a
 handler must not change state.
 
 ```ts title="queries.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineQuery, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineSignal<[sku: string]>('cart.add-item');
@@ -710,6 +796,13 @@ export const cart = defineWorkflow(
   },
   { signals: [addItem, checkout], queries: [itemCount] },
 );
+```
+
+The client asks from its own program:
+
+```ts title="query-cart.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { itemCount } from './queries.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = client.handle<string[]>('cart-7');
@@ -726,7 +819,6 @@ in `defineWorkflow`, set a handler with `ctx.setUpdateHandler()`, and call it
 with `handle.update(reference, args)`.
 
 ```ts title="updates.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineUpdate, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineUpdate<[sku: string, quantity: number], number>('orders.add-item');
@@ -758,6 +850,13 @@ export const order = defineWorkflow(
   },
   { updates: [addItem, close], updateValidators: [addItem] },
 );
+```
+
+The client sends updates from its own program:
+
+```ts title="update-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addItem, close, order } from './updates.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(order, { workflowId: 'order-44', taskQueue: 'orders', args: ['order-44'] });
@@ -972,8 +1071,11 @@ activity in the same task, and a child workflow inside a group can't belong to a
 scope. See [Service-mode cancellation](./cancellation.md).
 
 If the run is cancelled while the workflow waits in a cancellation scope, a
-plain cleanup call after the scope never starts. See
-[Clean up around a scope](./cancellation.md#cleanup-around-scope).
+plain cleanup call after the scope never starts.
+`ctx.cancellationShield(body)` holds the run's cancellation back while `body`
+runs. Use it to clean up after a scope; see
+[Clean up around a scope](./cancellation.md#cleanup-around-scope). Since
+TypeScript SDK 0.5.1 it also protects a scope that you open inside it.
 
 ## Sagas {#sagas}
 
@@ -1149,7 +1251,8 @@ the Server advertises it; see [Avro JSON workers](./avro-json-workers.md).
 
 A workflow that throws fails its run. A shape the protocol cannot express, such
 as an ungrouped concurrent await, fails the workflow task with a typed refusal
-instead; the run stays open, and a fixed deployment resumes it.
+instead. The run stays open. Deploy fixed code, then
+[repair the run](../features/versioning.md#blocked-run).
 
 ## Replay tests {#replay}
 

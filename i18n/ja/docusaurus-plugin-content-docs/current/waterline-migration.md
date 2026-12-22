@@ -28,6 +28,8 @@ Server 3.52.1 から、Server は運用 UI の Waterline を自身のポート�
 
 非推奨化により、既存ユーザーには 2027-06-30 までの 6 か月の移行期間があります。イメージは公開 API を通じてのみ Server にアクセスするため、移行中はイメージと組み込み UI を並行して動かせます。
 
+移行が済むまでは、イメージ 2.16.0 以降を使ってください。2.14.0 と 2.15.0 には、既知の脆弱性（CVE-2026-118514 と CVE-2026-118516）がある Symfony が含まれています。
+
 ## 変わる点 {#what-changes}
 
 - **単一プロセス。** UI は Server バイナリにコンパイルされています。Waterline のコンテナー、データベース、`/data` ボリューム、`APP_KEY`、PHP SDK を経由する通信はありません。UI の組み込みによる Server バイナリの増加は約 283 KiB です。
@@ -320,9 +322,9 @@ env:
 
 ## スクリプトと API の利用者 {#scripts-and-api-consumers}
 
-[Waterline 運用者 API リファレンス](./waterline-operator-api.md)で説明している、イメージ独自の `/waterline/api/*` 配下の JSON API は、組み込み UI には含まれません。Server 上の `{path}/api/*` は Server 自身の API で、ブラウザーのセッションで認証され、CSRF トークンで保護されます。応答は Waterline の形式ではなく Server のレスポンス形式です。`Authorization` ヘッダーは拒否されます。
+イメージ独自の `/waterline/api/*` 配下の JSON API は、組み込み UI には含まれません。Server 上の `{path}/api/*` は Server 自身の API で、ブラウザーのセッションで認証され、CSRF トークンで保護されます。応答は Waterline の形式ではなく Server のレスポンス形式です。`Authorization` ヘッダーは拒否されます。
 
-スクリプト、ダッシュボード、エージェントは、代わりに [Server API リファレンス](./polyglot/server-api-reference.md)の説明どおり、ベアラートークンを使って Server の `/api/*` に接続してください。ヘルスプローブは、イメージの `/up` から Server の `/api/health` と `/api/ready` に移ります。
+スクリプト、ダッシュボード、エージェントは、代わりにベアラートークンを使って Server の `/api/*` に接続してください。各ページと各操作に対応するルートは、[Waterline と Server API](./waterline-operator-api.md)にまとめてあります。ヘルスプローブは、イメージの `/up` から Server の `/api/health` と `/api/ready` に移ります。
 
 ## 関連ガイド {#related-guides}
 

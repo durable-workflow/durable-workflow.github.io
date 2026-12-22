@@ -4,7 +4,7 @@ title: Lenguaje de consultas de visibilidad
 description: Filtre ejecuciones del Server por estado, tiempo, identidad y atributos de búsqueda tipados, con ejemplos HTTP y paginación.
 ---
 
-# Lenguaje de consultas de visibilidad
+# Lenguaje de consultas de visibilidad {#visibility-query-language}
 
 Use `GET /api/workflows?query=...` para encontrar ejecuciones en un namespace del Server. Esta referencia describe el Server nativo publicado elegido en el [manifiesto de compatibilidad](../compatibility.md#last-qualified-reproducible-tuple), actualmente `%%artifact.serverVersion%%`. El listado lee datos de visibilidad almacenados. No ejecuta el manejador de una consulta con nombre del workflow.
 

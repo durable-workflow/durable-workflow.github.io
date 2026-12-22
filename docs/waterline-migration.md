@@ -38,6 +38,10 @@ The deprecation gives existing users six months, until 2027-06-30, to move.
 You can run the image and the built-in UI side by side while you move, because
 the image reaches the Server only through its public API.
 
+Until you have moved, run image 2.16.0 or later. 2.14.0 and 2.15.0 contain a
+Symfony version with known vulnerabilities (CVE-2026-118514 and
+CVE-2026-118516).
+
 ## What changes
 
 - **One process.** The UI is compiled into the Server binary. There is no
@@ -426,16 +430,15 @@ payload. They say so instead of showing the value.
 
 ## Scripts and API consumers {#scripts-and-api-consumers}
 
-The image's own JSON API under `/waterline/api/*`, described in the
-[Waterline Operator API Reference](./waterline-operator-api.md), is not part of
-the built-in UI. On the Server, `{path}/api/*` is the Server's own API,
+The image's own JSON API under `/waterline/api/*` is not part of the built-in
+UI. On the Server, `{path}/api/*` is the Server's own API,
 authenticated by the browser session and protected by the CSRF token. It
 answers with Server response shapes, not Waterline's. It refuses an
 `Authorization` header.
 
 Point scripts, dashboards and agents at the Server's `/api/*` with a bearer
-token instead, as described in the
-[Server API Reference](./polyglot/server-api-reference.md). Health probes move
+token instead. [Waterline and the Server API](./waterline-operator-api.md) lists
+the route behind each page and action. Health probes move
 from the image's `/up` to the Server's `/api/health` and `/api/ready`.
 
 ## Related guides

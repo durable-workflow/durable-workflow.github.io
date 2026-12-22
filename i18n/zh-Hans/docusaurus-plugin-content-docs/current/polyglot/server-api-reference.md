@@ -66,197 +66,9 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
 
 `/api/cluster/info` 有意不要求控制平面版本头，因为它就是公布受支持版本的端点。如何根据响应作出判断，参见[查询 Server 支持的功能](./discover-server-support.md)。
 
-:::note PHP Server 2.x
-本节其余部分介绍 PHP Server 2.x。原生 Server 3.x 不发送 `topology`、`coordination_health`、`checks.migrations` 或 `checks.workflow_v2`，也从不返回 `topology_role_unavailable`。
-:::
-
-### 公开拓扑摘要 {#public-topology-summary}
-
-`GET /api/health` 和 `GET /api/ready` 都依据已实现的健康摘要契约返回顶层 `topology` 对象。在控制平面认证、命名空间解析或更全面的 `/api/cluster/info` 发现成功之前，需要识别哪个节点响应了探测时，请使用它。
-
-公开摘要始终包含：
-
-- `topology.schema`
-- `topology.version`
-- `topology.current_shape`
-- `topology.current_process_class`
-- `topology.current_roles`
-- `topology.execution_mode`
-- `topology.matching_role.queue_wake_enabled`
-- `topology.matching_role.shape`
-- `topology.matching_role.wake_owner`
-- `topology.matching_role.task_dispatch_mode`
-- `topology.matching_role.partition_primitives`
-- `topology.matching_role.backpressure_model`
-- `topology.matching_role.discovery_limits.poll_batch_cap`
-- `topology.matching_role.discovery_limits.availability_ceiling_seconds`
-- `topology.matching_role.discovery_limits.wake_signal_ttl_seconds`
-- `topology.matching_role.discovery_limits.workflow_task_lease_seconds`
-- `topology.matching_role.discovery_limits.activity_task_lease_seconds`
-
-`topology.matching_role.discovery_limits` 是固定的匹配角色数值契约：`poll_batch_cap` 是每次轮询返回的就绪任务行最大批量；`availability_ceiling_seconds` 是应用到 `available_at` 的跨后端容差，使刚就绪的任务能承受亚秒级时间戳漂移；`wake_signal_ttl_seconds` 是默认 `CacheLongPollWakeStore` 信号 TTL；`workflow_task_lease_seconds` / `activity_task_lease_seconds` 是默认工作流和活动任务租约时长。收紧任何值都是协议级变更，因为 Worker 和下游工具将它们作为权威匹配角色契约读取；重命名字段也是协议级破坏性变更。
-
-即使顶层就绪 `status` 为 `not_ready`，`/api/ready` 仍返回相同 `topology` 块，使探测在引导阻塞存在时仍能区分 `server_http_node`、`scheduler_node`、`matching_node` 和 `execution_node` 响应。
-
-示例：
-
-<!-- docs-example id="server.health.topology.curl" -->
-```bash
-curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/health" | jq '{
-  status,
-  topology: {
-    schema: .topology.schema,
-    version: .topology.version,
-    current_shape: .topology.current_shape,
-    current_process_class: .topology.current_process_class,
-    current_roles: .topology.current_roles,
-    execution_mode: .topology.execution_mode,
-    matching_role: .topology.matching_role
-  }
-}'
-```
-
-### 就绪阻塞项 {#readiness-blockers}
-
-`GET /api/ready` 返回顶层 `status` 及机器可读 `checks`。两项检查决定 Server 能否安全评估发布安全健康：
-
-- `checks.migrations` 是引导和迁移准入检查。它公布 `repository_exists`、`pending_migrations`、`adoptable_migrations`、`blocking_migrations`、`missing_tables`、`operator_surface` 和 `readiness_contract`。
-- `adoptable_migrations` 表示现有工作流表只需补登记迁移历史。Server 保持就绪并报告 `status: "warning"`，使运维人员能在下一次迁移轮次前安排登记。
-- `blocking_migrations` 表示仍需发布安全迁移记录。Server 默认拒绝服务，返回 `status: "pending"` 及 `remediation` 字符串，不会假装集群已是当前版本。
-- `operator_surface.available` 和 `operator_surface.required_tables` 告诉你 v2 运维接口是否具备启动后解释发布安全所需的持久表。
-- `readiness_contract.version` 固定脚本解析这些就绪字段时应预期的安装和登记契约修订版。
-- `checks.workflow_v2` 对应跨所有命名空间的发布安全结论。缺少就绪前提时，它报告 `status: "blocked"` 并添加 `blocked_by`、`message` 和 `remediation`，不会假装集群健康。
-
-示例：
-
-<!-- docs-example id="server.ready.blockers.curl" -->
-```bash
-curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/ready" | jq '{
-  status,
-  migrations: {
-    status: .checks.migrations.status,
-    adoptable_migrations: .checks.migrations.adoptable_migrations,
-    blocking_migrations: (.checks.migrations.blocking_migrations | map(.migration)),
-    missing_tables: .checks.migrations.missing_tables,
-    operator_surface: .checks.migrations.operator_surface,
-    readiness_contract: .checks.migrations.readiness_contract
-  },
-  workflow_v2: {
-    status: .checks.workflow_v2.status,
-    blocked_by: .checks.workflow_v2.blocked_by,
-    remediation: .checks.workflow_v2.remediation
-  }
-}'
-```
-
-### 集群拓扑清单 {#cluster-topology-manifest}
-
-`/api/cluster/info` 还按 `durable-workflow.v2.role-topology` 模式返回节点的 `topology` 清单。应通过此清单发现节点当前以 `standalone_server`、`embedded` 还是 `split_control_execution` 运行、拥有哪些角色，以及 Server 对 `matching_role`、`shape_assignments`、`authority_boundaries`、`failure_domains`、`scaling_boundaries` 和 `migration_path` 的预期。同一响应还公布该节点的实时发布安全状态。
-
-按以下方式阅读清单：
-
-- `topology.current_shape`、`topology.current_process_class`、`topology.current_roles` 和 `topology.execution_mode` 告诉你节点实际提供哪种角色形态。这些字段描述响应节点，不描述整个集群。
-- `topology.role_vocabulary` 是合法 v2 角色名称的固定列表。
-- `topology.matching_role.queue_wake_enabled`、`topology.matching_role.shape`、`topology.matching_role.wake_owner`、`topology.matching_role.task_dispatch_mode`、`topology.matching_role.partition_primitives` 和 `topology.matching_role.backpressure_model` 告诉你广泛的就绪任务发现是在 Worker 内执行还是通过专用匹配角色扫描执行、哪个进程负责扫描、哪些路由维度保持稳定，以及当前 v2 强制执行什么持久准入边界。
-- `topology.matching_role.discovery_limits` 公布固定的匹配角色数值契约：`poll_batch_cap`、`availability_ceiling_seconds`、`wake_signal_ttl_seconds`、`workflow_task_lease_seconds` 和 `activity_task_lease_seconds`。用它们验证部署符合文档中的匹配角色契约；包在 `dw server:info`、运维指标快照和命名空间作用域健康接口中输出相同标识符。
-- `topology.role_catalog` 和 `topology.authority_surfaces` 将角色名称映射到自动化在响应节点上应预期的接口、持久写入接口及读取路径。
-- `topology.shape_assignments` 是每种受支持形态的机器可读进程类别清单。需要将响应节点映射到文档中的进程类别时，将当前角色组合与该表比较。
-- `topology.supported_topologies` 汇总产品支持的部署族及每个族预期的节点类别。
-- `coordination_health` 在一个机器可读块中汇总集群级发布和兼容性风险。除 `status` 和 `http_status` 外，当缺失迁移或数据库不可达等上游就绪问题阻塞发布安全评估时，还可公布 `blocked_by`、`message` 和 `remediation`。
-- `coordination_health.checks[]` 始终包含固定的 `activity_path` 检查，与 `worker_compatibility`、`task_transport`、`routing_health`、`durable_resume_paths` 及投影/调度器检查并列。`activity_path` 是活动侧对应于 `task_transport` 的检查：它暴露从调度到启动、从启动到关闭、从调度到关闭或心跳截止时间已过却未被强制执行的活动（`timeout_overdue`、`oldest_timeout_overdue_at`、`max_timeout_overdue_age_ms`），以及持续的活动重试积压（`retrying`、`oldest_retrying_started_at`、`max_retrying_age_ms`）。重命名此检查属于协议级变更。
-- `coordination_health.routing_drains` 汇总跨命名空间和队列正在排空的构建 ID 群组。用 `queues_with_drains` 和每队列的 `build_ids` 条目查看哪里有意让流量避开正在排空的 Worker。
-- `execution_mode` 区分 `local_queue_worker` 嵌入式执行与 `remote_worker_protocol` Worker 协议执行。
-- `split_control_execution` 是受支持的产品拓扑，不是第二个 Server 产品或另一套 API。
-
-示例：
-
-<!-- docs-example id="server.cluster-info.topology.curl" -->
-```bash
-curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
-  -H "Authorization: Bearer $DURABLE_WORKFLOW_AUTH_TOKEN" \
-  -H "X-Namespace: default" \
-  | jq '{
-    current_shape: .topology.current_shape,
-    current_roles: .topology.current_roles,
-    execution_mode: .topology.execution_mode,
-    matching_role: .topology.matching_role,
-    coordination_health: {
-      status: .coordination_health.status,
-      http_status: .coordination_health.http_status,
-      blocked_by: .coordination_health.blocked_by,
-      queues_with_drains: .coordination_health.routing_drains.queues_with_drains
-    }
-  }'
-```
-
-这些字段背后的概念契约，包括角色词汇和迁移路径，见 [Server 角色拓扑](/docs/polyglot/server-role-topology)。
-
-### 错误节点拓扑拒绝 {#wrong-node-topology-rejections}
-
-响应节点没有托管端点所需 HTTP 控制接口时，经过认证的托管路由默认拒绝。检查在角色和协议版本验证后、命名空间解析前执行，因此错误节点请求不会泄露命名空间是否存在。
-
-检查阻塞请求时，Server 返回 `503` 和 `reason: "topology_role_unavailable"`，并包含：
-
-- `current_shape`：响应节点公布的拓扑形态。
-- `current_process_class`：响应节点声明的进程类别，例如 `scheduler_node` 或 `execution_node`。
-- `current_roles`：节点实际托管的角色。
-- `required_roles`：端点所需的托管路由角色。
-- `missing_roles`：响应节点缺失的 `required_roles` 子集。
-
-控制平面路由在控制平面封装中返回该负载。Worker 协议路由在 Worker 协议封装中返回相同字段，并保留正常的 Worker 协议版本头。
-
-请求落到仅运行调度器的节点时，`GET /api/workflows` 的错误节点响应示例：
-
-```json
-{
-  "reason": "topology_role_unavailable",
-  "message": "This node does not host the topology roles required for this endpoint.",
-  "current_shape": "standalone_server",
-  "current_process_class": "scheduler_node",
-  "current_roles": ["scheduler"],
-  "required_roles": ["api_ingress", "control_plane"],
-  "missing_roles": ["api_ingress", "control_plane"]
-}
-```
-
-即使节点没有托管当前 HTTP 控制接口，`GET /api/health`、`GET /api/ready` 和经认证的 `GET /api/cluster/info` 仍可用于存活检查和发现。
-
-### 工作流引导准入检查 {#workflow-bootstrap-gate}
-
-响应节点的 `checks.workflow_v2.status` 为 `blocked` 时，变更或服务工作流 v2 流量的认证路由也默认拒绝。检查在角色和协议版本验证后、命名空间解析前执行，因此在发布受阻期间发送的请求永远不会观察到命名空间是否存在。
-
-检查触发时，Server 返回 `503` 和 `reason: "workflow_v2_blocked"`，并包含：
-
-- `blocked_by`：阻止工作流 v2 安全服务的有序上游就绪阻塞项列表（例如 `migrations`）。
-- `remediation`：面向运维人员、用于清除所列阻塞项的简短说明，与 `/api/ready` 的 `checks.workflow_v2.remediation` 字段一致。
-
-受引导检查约束的路由族包括：
-
-- **工作流启动与变更**：启动、描述、命令及针对运行的命令组中的每个 `/api/workflows` 路由（例如 `POST /api/workflows`、`POST /api/workflows/{workflowId}/signal/{signalName}`、`POST /api/workflows/{workflowId}/runs/{runId}/cancel`）。
-- **计划变更**：`POST /api/schedules`、`PUT /api/schedules/{scheduleId}`、`DELETE /api/schedules/{scheduleId}`、`POST /api/schedules/{scheduleId}/pause`、`POST /api/schedules/{scheduleId}/resume`、`POST /api/schedules/{scheduleId}/trigger` 和 `POST /api/schedules/{scheduleId}/backfill`。
-- **桥接适配器**：`POST /api/bridge-adapters/webhook/{adapter}`。
-- **Worker 协议**：每个 `/api/worker` 和 `/api/worker/*` 路由，包括注册、心跳，以及工作流任务、查询任务和活动任务的轮询/完成/失败/心跳操作。
-
-计划**读取**被有意豁免，让运维人员在恢复期间仍可检查计划状态：引导检查阻塞其他路由时，`GET /api/schedules`、`GET /api/schedules/{scheduleId}` 和 `GET /api/schedules/{scheduleId}/history` 继续提供服务。
-
-控制平面路由在控制平面封装中返回引导检查负载，并包含 `X-Durable-Workflow-Control-Plane-Version` 头。Worker 协议路由在 Worker 协议封装中返回相同 `reason`、`blocked_by` 和 `remediation` 字段，并保留 `X-Durable-Workflow-Protocol-Version` 头，使 Worker 根据机器可读原因分支，而非从单独的 `503` 推断队列状态。
-
-缺少发布安全迁移时，`POST /api/workflows` 的引导检查响应示例：
-
-```json
-{
-  "reason": "workflow_v2_blocked",
-  "message": "This node is not ready to serve workflow v2 traffic until bootstrap blockers are cleared.",
-  "blocked_by": ["migrations"],
-  "remediation": "Restore database connectivity and migrate the workflow tables before relying on workflow v2 rollout-safety health."
-}
-```
-
-`/api/worker/*` 路由在 Worker 协议封装中返回相同负载，使 Worker SDK 能继续根据 `reason` 分支，并在上游阻塞项清除后重试。
-
 ### 命名空间作用域的系统健康 {#namespace-scoped-system-health}
 
-`GET /api/system/health` 是单个命名空间的认证发布安全与协调健康接口。它要求管理员认证及 `X-Durable-Workflow-Control-Plane-Version: 2`，按普通控制平面请求规则解析命名空间，并返回 Server 实际评估的命名空间及当前 `health` 快照：
+`GET /api/system/health` 是单个命名空间的认证发布安全与协调健康接口。它需要 viewer、operator 或 admin 令牌，以及 `X-Durable-Workflow-Control-Plane-Version: 2`，按普通控制平面请求规则解析命名空间，并返回 Server 实际评估的命名空间及当前 `health` 快照：
 
 <!-- docs-example id="server.system-health.curl" -->
 ```bash
@@ -352,6 +164,12 @@ Server 也提供协作式 `request-cancellation` 路由。有时限清理契约�
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/repair` | 仅在选定运行仍为当前运行时修复。 |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | 对所选的失败运行执行 redrive：启动一个复用其已完成步骤的后继运行。已经 redrive 过的运行会返回现有的后继运行，已用于另一次 redrive 的 `request_id` 会被拒绝。拒绝时返回 `reason`。参见 [对失败的运行执行 redrive](../failures-and-recovery.md#redrive)。 |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | 仅在选定运行为当前运行且已关闭时归档。 |
+
+### JSON 输入 {#json-input}
+
+启动、信号、查询、更新或计划请求中的 `input` 是参数列表，例如 `"input": [{"order_id": "order-1"}]`。请把对象放进列表里：如果直接传对象，Server 只会取其中的值。
+
+目前 Server 会更改普通 JSON 输入和 memo 值中的某些值。它去掉字符串两端的空格和换行，把空字符串变成 `null`，把空对象变成空列表。Avro 载荷（`{"codec": "avro", "blob": "…"}`）会原样到达。SDK 发送的就是这种载荷。
 
 ### 信号、查询与更新请求体 {#command-request-bodies}
 
@@ -634,7 +452,7 @@ Server 管理保留，没有客户端删除路由。缓存淘汰不能删除底�
 
 ## 服务目录管理 API {#service-catalog-admin-apis}
 
-服务目录路由是经过认证的管理员控制平面路由。它们与其余托管控制平面采用相同的命名空间解析、拓扑角色准入检查及 `X-Durable-Workflow-Control-Plane-Version: 2` 要求。
+服务目录路由是经过认证的管理员控制平面路由。它们与其余托管控制平面采用相同的命名空间解析及 `X-Durable-Workflow-Control-Plane-Version: 2` 要求。
 
 使用这组路由为跨命名空间服务目录注册命名空间作用域的端点、服务和操作元数据。输入名称不区分大小写，响应和查找中规范化为小写。
 
@@ -771,7 +589,7 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | 将构建 ID 群组标记为排空，使其停止认领新任务。 |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | 清除之前的排空，使群组能再次认领新任务。 |
 
-使用任务队列响应区分缺少 Worker、Worker 槽位饱和、活动租约上限、派发预算和查询任务背压。排空和恢复接受 JSON 体 `{"build_id": "..."}`（无版本群组使用 `{"build_id": null}`），具有幂等性，并在群组上持久化运维意图，使 Worker 移除后发布状态仍如实反映情况。Worker 心跳一旦观察到 `drain_intent: "draining"`，Worker 轮询路由就返回 HTTP `409`、`poll_status: "draining"` 和 `reason: "worker_draining"`，不再租出新任务。完整的无版本到有版本切换、金丝雀、排空和回滚生命周期见 [Worker 构建 ID 发布](/docs/polyglot/worker-build-id-rollout)。
+使用任务队列响应区分缺少 Worker、Worker 槽位饱和和查询队列已满。排空和恢复接受 JSON 体 `{"build_id": "..."}`（无版本群组使用 `{"build_id": null}`），具有幂等性，并在群组上持久化运维意图，使 Worker 移除后发布状态仍如实反映情况。Worker 心跳一旦观察到 `drain_intent: "draining"`，Worker 轮询路由就返回 HTTP `409`、`poll_status: "draining"` 和 `reason: "worker_draining"`，不再租出新任务。完整的无版本到有版本切换、金丝雀、排空和回滚生命周期见 [Worker 构建 ID 发布](/docs/polyglot/worker-build-id-rollout)。
 
 ## 计划与搜索属性 {#schedules-and-search-attributes}
 
@@ -810,7 +628,7 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 
 ### 计划列表筛选与继续读取 {#schedule-list-filters}
 
-`GET /api/schedules` 读取请求所属的命名空间。[常规发布 PHP Server 的验证](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227)已确认组合筛选和继续读取行为。以下查询参数使用正常的 URL 编码发送：
+`GET /api/schedules` 读取请求所属的命名空间。以下查询参数使用正常的 URL 编码发送：
 
 | 参数 | 允许的值 |
 | --- | --- |
@@ -839,7 +657,7 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 
 ## 系统操作 {#system-operations}
 
-系统路由要求 admin 角色。它们是显式运维轮次；自动化应优先读取状态路由，再调用执行轮次路由。
+`GET` 路由接受 viewer、operator 或 admin 令牌。`POST` 路由会执行一轮维护，需要 admin 令牌。自动化应先读取状态路由，再调用执行维护的路由。
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
@@ -876,7 +694,7 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 | `409` | 重复或冲突，例如工作流已启动、运行目标无效，或复用了[命令键](#command-keys)（`request_id_conflict` 或 `request_id_ambiguous`）。 |
 | `422` | 验证失败；响应包含字段级验证细节。 |
 | `429` | 准入或任务队列容量已满。 |
-| `503` | 请求到达未托管所需拓扑角色的节点。托管路由返回 `reason: "topology_role_unavailable"` 及 `current_shape`、`current_process_class`、`current_roles`、`required_roles` 和 `missing_roles`。工作流 v2 引导被阻塞时，相同状态配合 `reason: "workflow_v2_blocked"`、`blocked_by` 和 `remediation`，适用于工作流启动/变更、计划变更、桥接适配器及 Worker 协议路由；计划读取路由（`GET /api/schedules`、`GET /api/schedules/{scheduleId}`、`GET /api/schedules/{scheduleId}/history`）仍可用，使运维人员能在恢复期间检查计划状态。 |
+| `503` | Server 目前无法处理该请求，例如因为其数据库不可用。`reason` 指明原因。 |
 | `500` | Server 失败。仅当操作幂等或具有幂等键时才视为可重试。 |
 
 验证响应包含 `reason: "validation_failed"` 及 `errors` 或 `validation_errors`。工作流命令响应还将验证和操作细节投影到嵌套的 `control_plane` 对象。

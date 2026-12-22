@@ -42,6 +42,15 @@ Die Wartezeit wird dann genau einmal aufgelöst:
 | Das Signal trifft vor der Frist ein, oder das Prädikat wird vor der Frist wahr. | `SignalApplied` bzw. `ConditionWaitSatisfied`. Der Server bricht den Timer ab und zeichnet `TimerCancelled` auf. |
 | Die Frist läuft zuerst ab. | `TimerFired`, bei einer Bedingungswartezeit danach `ConditionWaitTimedOut`. |
 
+:::caution Lassen Sie einen Worker laufen, solange ein Wartezustand eine Frist hat
+
+Läuft vom Eintreffen eines Signals oder Updates bis zum Ablauf der Frist kein
+Worker, nimmt der Workflow den Timeout-Zweig, obwohl das Signal oder Update
+rechtzeitig kam. Bis das im Server behoben ist, wählen Sie Fristen, die länger
+sind als ein möglicher Ausfall Ihrer Worker.
+
+:::
+
 Ein Signal, das nach der Frist eintrifft, wird trotzdem angenommen und
 aufgezeichnet, wie unter [Signale](./signals.md#what-the-server-records-and-refuses)
 beschrieben. Es ändert das aufgezeichnete Ergebnis nicht. Der Workflow-Code
@@ -127,7 +136,6 @@ func Register(registry *worker.Registry) error {
 }
 ```
 
-
 `workflow.AwaitSignal` hat keine Frist. Verwenden Sie `workflow.AwaitCondition`
 mit einem `Timeout`, und lassen Sie den Signal-Handler den Zustand ändern, den
 das Prädikat liest. `AwaitCondition` gibt `false` zurück, wenn die Frist
@@ -169,7 +177,6 @@ final class OrderApprovalWorkflow
 }
 ```
 
-
 `waitCondition()` gibt `false` zurück, wenn die Frist gewinnt. Das Timeout
 nimmt Sekunden, eine Dauerangabe wie `'24 hours'` oder ein `DateInterval`
 entgegen. Siehe [Dauerangaben](../polyglot/php.md#durations) im
@@ -200,7 +207,6 @@ class OrderApproval:
         return f"{order_id} approved by {self.approved_by}"
 ```
 
-
 `ctx.wait_condition()` liefert `False`, wenn die Frist gewinnt. Das Timeout
 wird in Sekunden angegeben. Siehe
 [Uhr für Bedingungswartevorgänge](../polyglot/python.md#condition-wait-clock)
@@ -229,7 +235,6 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 }
 ```
 
-
 `next_signal(...).timeout(...)` gibt `None` zurück, wenn die Frist gewinnt.
 Für ein Prädikat gibt `wait_condition!(ctx, "key", timeout: ..., predicate)`
 den Wert `ConditionWaitResult::TimedOut` zurück. Siehe
@@ -256,7 +261,6 @@ export const orderApproval = defineWorkflow(
   { signals: [approve] },
 );
 ```
-
 
 `ctx.waitForSignal()` mit einem `timeout` wird zu `null` aufgelöst, wenn die
 Frist gewinnt. `ctx.condition(key, predicate, { timeout })` wird zu `false`

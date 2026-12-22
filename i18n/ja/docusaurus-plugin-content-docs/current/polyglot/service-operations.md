@@ -85,7 +85,7 @@ PHP はサービスの終端失敗を `ServiceOperationFailed` で公開し、Py
 
 名前空間間の既定値は `allow` です。認証、ロール検証、他の境界ポリシー、名前空間の認可は引き続き適用されます。呼び出し元の識別情報はリースを持つワークフローから取得され、アプリケーション入力で別の呼び出し元名前空間を名乗ることはできません。
 
-Server は `DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT` が未設定か `allow` でない限り起動を拒否するため、既定値を `deny` に変えることはできません。ほかの名前空間からの呼び出し元を拒否するには、操作の `boundary_policy` で、それらを `deny_callers` に列挙するか、受け付ける呼び出し元だけを `allow_callers` に列挙します。これらのリストは対象と同じ名前空間の呼び出し元にも適用されるため、許可リストにはその名前空間も含める必要があります。`orders-prod` の操作で、自身の名前空間と `billing-prod` だけを受け付ける例です。
+この既定値を `deny` に変えることはできません。ほかの名前空間からの呼び出し元を拒否するには、操作の `boundary_policy` で、それらを `deny_callers` に列挙するか、受け付ける呼び出し元だけを `allow_callers` に列挙します。これらのリストは対象と同じ名前空間の呼び出し元にも適用されるため、許可リストにはその名前空間も含める必要があります。`orders-prod` の操作で、自身の名前空間と `billing-prod` だけを受け付ける例です。
 
 ```json
 {"allow_callers": ["orders-prod", "billing-prod"]}

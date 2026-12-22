@@ -1,6 +1,7 @@
 ---
 sidebar_position: 9
 title: SDK PHP
+description: Conecte aplicações PHP independentes de framework e workers remotos a um Server sob sua administração.
 tags:
   - php
   - sdk
@@ -15,7 +16,8 @@ keywords:
 
 # SDK PHP {#php-sdk}
 
-Este SDK de primeira parte é independente
+Use `durable-workflow/sdk` quando uma aplicação PHP ou um worker remoto se conecta
+ao Durable Workflow Server independente. Este SDK de primeira parte é independente
 de framework: fornece cliente do plano de controle, autenticação, transporte,
 codec público de payload, handler de replay e ciclo de vida gerenciado de
 worker remoto sem exigir Laravel.
@@ -93,32 +95,16 @@ payloads já registrados em históricos de workflow.
 
 ## Iniciar e inspecionar um workflow {#start-and-inspect-a-workflow}
 
-O início rápido mantido pelo SDK cria um projeto Composer limpo, define um
-workflow e uma atividade com atributos, inicia o worker, inicia um workflow
-único e aguarda o resultado. Os mesmos arquivos distribuídos `bootstrap.php`,
-`worker.php` e `client.php` são instalados a partir do pacote e executados pelo
-teste de fumaça protegido com artefato publicado, portanto esta página não
-mantém uma segunda listagem de código.
+É sua primeira vez com o Durable Workflow? Siga antes o guia
+[Primeiros passos](/docs/quickstart/#choose-one-language). Ele inicia um Server e
+executa um programa PHP completo em poucos minutos. Depois,
+[Seu segundo workflow](/docs/second-workflow/) acrescenta retentativas, um sinal,
+um reinício do worker e uma mudança no código.
 
-Escolha apenas o valor da conexão de runtime:
-
-| Runtime | Valor passado a `Client` | Comportamento do caminho de requisição do SDK |
-| --- | --- | --- |
-| Server sob sua administração | Origem simples como `http://localhost:8080` | Adiciona um segmento `/api`; chamadores não acrescentam `/api`. |
-
-Abra o [caminho PHP testado](https://php.durable-workflow.com/) para os
-comandos exatos e o código visível. Operações de cliente leem
-`DURABLE_WORKFLOW_CLIENT_TOKEN`; o polling do worker lê
-`DURABLE_WORKFLOW_WORKER_TOKEN`. O guia mantém essas credenciais em processos
-separados sem exibir nem versionar seus valores.
-
-`Worker::register()` descobre handlers `#[Workflow]` e `#[Activity]` no mesmo
-arquivo-fonte. O guia também documenta a alternativa direta
-`registerWorkflow()`/`registerActivity()` para código orientado a callables.
-O bootstrap elimina a escolha do caminho do autoloader pelos usuários quando
-esses arquivos distribuídos executam em um projeto independente, checkout do
-SDK, pacote instalado ou playground/container que os coloca ao lado de seu
-diretório Composer `vendor/`.
+Para uma aplicação Laravel, siga o
+[guia do Laravel](https://php.durable-workflow.com/frameworks/laravel/). O
+[portal PHP](https://php.durable-workflow.com/) traz mais exemplos e a
+referência gerada da API.
 
 `WorkflowHandle` acompanha a execução atual após uma transição de continuar
 como novo. Use seus métodos de execução selecionada quando uma operação
@@ -402,7 +388,7 @@ iteração em todo replay. Cada chamada registra um evento.
 
 ## Compatibilidade de entrada e recuperação {#entry-compatibility-and-recovery}
 
-**Suporte publicado.** O SDK PHP 2.5.4 introduziu a proteção de entrada abaixo, com roteamento e recuperação no Server 2.9.9. Essas são as versões mínimas para esses recursos; instale as versões estáveis atuais para receber correções de segurança.
+**Suporte publicado.** O SDK PHP 2.5.4 introduziu a proteção de entrada abaixo. Essa é a versão mínima. Instale a versão estável atual para receber correções de segurança.
 
 O worker gerenciado verifica a entrada posicional registrada do handler antes de entrar em sua Fiber. Argumentos obrigatórios ausentes ou tipos PHP declarados incompatíveis geram `DurableWorkflow\Exception\WorkflowEntryArgumentsMismatch` e o motivo de tarefa `workflow_entry_arguments_mismatch`. Valores padrão opcionais preenchem apenas entradas omitidas; nunca substituem um valor registrado incompatível. Um `TypeError` lançado após a entrada bem-sucedida continua sendo uma falha da aplicação.
 
@@ -413,8 +399,10 @@ Inspecione o original com `Client::describeWorkflow($workflowId, $runId)` e o en
 ## Pontes Laravel e Symfony {#laravel-and-symfony-bridges}
 
 O mesmo pacote distribui integrações de primeira parte para
-[modo de serviço Laravel](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
-e [modo de serviço Symfony](https://github.com/durable-workflow/sdk-php#symfony-service-mode).
+[Laravel](https://php.durable-workflow.com/frameworks/laravel/)
+e [Symfony](https://php.durable-workflow.com/frameworks/symfony/).
+Elas mantêm a injeção de dependências, a configuração, os logs, os workers de
+console e os fakes de teste do framework ao se conectar ao Server.
 
 A partir do SDK PHP 3.51.0, a ponte Laravel lê as
 [variáveis de ambiente compartilhadas por todos os SDKs](./sdk-environment.md)
@@ -426,32 +414,24 @@ embarcada para esta ponte, incluindo drenagem e rollback, siga
 
 ### Registrar os handlers da integração Laravel {#laravel-bridge-handlers}
 
-O worker Laravel em modo de serviço atende apenas as classes listadas em `handlers` no
-`config/durable-workflow.php`. Ele resolve cada classe listada pelo container e registra os
-métodos `#[Workflow]` e `#[Activity]` dela. Ele não procura classes com atributos na aplicação,
-então uma classe que não está na lista nunca é atendida, e o worker não avisa sobre isso.
-Adicione cada nova classe de workflow ou de atividade à lista na mesma alteração:
+O worker encontra na sua aplicação as classes com métodos `#[Workflow]` e
+`#[Activity]`. Para atender apenas determinadas classes, liste-as em `handlers` no
+arquivo `config/durable-workflow.php`. O
+[guia do Laravel](https://php.durable-workflow.com/frameworks/laravel/) traz os
+detalhes.
 
-```php
-// config/durable-workflow.php
-'handlers' => [
-    App\Workflows\OrderWorkflow::class,
-    App\Activities\OrderActivities::class,
-],
-```
-
-Depois que `php artisan durable-workflow:worker` se registra no Server, ele exibe os tipos de
-workflow e de atividade que atende:
+Depois que `php artisan durable-workflow:work` se registra no Server, ele exibe os
+tipos que atende:
 
 ```text
-Registered and polling: runtime=localhost:8080 namespace=default queue=php-workers workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
+Registered and polling: runtime=localhost:8080 namespace=default queue=default workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
 ```
 
 Confira se cada tipo de que a implantação precisa aparece em `workflows=[...]` ou
 `activities=[...]`, inclusive atividades chamadas por workflows em Rust ou Python. O worker
 também registra os mesmos valores no log como `worker.registered_and_polling`, com
 `workflow_types` e `activity_types` no contexto, para que uma verificação de implantação possa
-lê-los do log. Com a lista `handlers` vazia, o worker se recusa a iniciar.
+lê-los do log.
 [Opções de atividade entre SDKs](./activity-options.md) relaciona as opções que workflows em
 PHP, Python e Rust passam para a mesma atividade.
 
@@ -602,9 +582,7 @@ traz o contrato completo dos interceptadores.
 
 ## Resultados de consulta com valores binários {#query-binary-results}
 
-O PHP SDK 3.18.2 corrige a conclusão de consultas para resultados Avro válidos com bytes `AvroBinaryValue` aninhados. `result_envelope` continua sendo a representação autoritativa. O SDK omite apenas a projeção simples opcional `result` quando não pode ser codificada em JSON; resultados comuns compatíveis com JSON mantêm essa projeção.
-
-Os [controles instalados do PHP 3.18.2 publicado / Server nativo 3.9.1](https://github.com/durable-workflow/sdk-php/pull/415#issuecomment-6858062312) (PHP 8.3.36, linux/amd64, SQLite) verificam uma ida e volta real do Worker para bytes binários aninhados, JSON comum, zero com sinal e `null`, além de conclusão do workflow e desregistro limpo do Worker. É uma correção compatível de consultas; não adiciona capability nem estabelece suporte completo a chaves de requisição ou limpeza por timeout. Consulte o [guia PHP de consultas](https://php.durable-workflow.com/build/messages/#register-a-read-only-query).
+Uma consulta pode retornar um valor Avro com bytes `AvroBinaryValue` aninhados. Esses bytes não cabem em JSON. Por isso, o SDK omite o campo simples opcional `result` e envia o valor somente em `result_envelope`. Leia `result_envelope` quando suas consultas puderem retornar dados binários. Consulte o [guia PHP de consultas](https://php.durable-workflow.com/build/messages/#register-a-read-only-query).
 
 ## Ler uma atualização aceita mais tarde {#read-an-update-outcome}
 
@@ -612,7 +590,7 @@ O PHP SDK %%artifact.publishedPhpSdkVersion%% selecionado permite ler uma atuali
 
 Essas leituras GET exigem a capability `update_outcome_reads` (Server nativo 3.6.0 ou posterior). Sem ela, o SDK lança `LogicException` e não reenvia a atualização. Uma exceção pendente do `updateWorkflow()` inicial preserva o ID de requisição do chamador. Uma leitura GET pendente preserva `updateId`, mas a chave original pode estar indisponível: `$pending->requestId` então é `''`, ou seja, desconhecida. Continue lendo com esse ID de atualização; nunca envie uma chave vazia, inferida ou com hash interno como ID original.
 
-O [guia PHP publicado](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update) mostra o handler e a jornada do cliente. Os [controles com PHP 3.18.1 instalado / Server nativo 3.9.1](https://github.com/durable-workflow/sdk-php/pull/411#issuecomment-6855609359) verificam leituras de pendente até concluído com null sem uma segunda admissão, além do [tratamento do tamanho de conclusão](./server-config-reference.md#workflow-task-completion-size). Essa evidência não estabelece aceitação completa de chaves no #216 compartilhado nem suporte nativo a limpeza por timeout.
+O [guia PHP publicado](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update) mostra o handler e a jornada do cliente. Veja também o [tratamento do tamanho de conclusão](./server-config-reference.md#workflow-task-completion-size).
 
 ### Falhas de entrada e replay de atualizações {#update-input-and-replay-failures}
 

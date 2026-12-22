@@ -187,7 +187,7 @@ Verify each phase of the rollout from operator surfaces, not from logs.
 
 `dw system:operator-metrics --json` exposes the same operator-metrics snapshot
 on the console. The server API and CLI are documented in the
-[Operator Operating Envelope](/docs/operator-operating-envelope).
+[Server API Reference](/docs/polyglot/server-api-reference).
 
 ## Failure modes and what to do
 
@@ -208,8 +208,8 @@ restore the previous build before debugging further.
   shapes this contract assumes and the stop-the-world schema upgrades.
 - [Worker Build-Id Rollout](/docs/polyglot/worker-build-id-rollout)
   for the per-cohort drain and resume calls.
-- [Operator Operating Envelope](/docs/operator-operating-envelope)
-  for the diagnostic, queue, and rebuild contract that operators read
+- [Monitoring](/docs/monitoring)
+  for the numbers that operators read
   alongside the rollout signals.
 - [Server API Reference](/docs/polyglot/server-api-reference) for
   the readiness, cluster info, and operator-metrics endpoints used to

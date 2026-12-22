@@ -21,7 +21,7 @@ identifiants d'automatisation ou implémenter un runtime worker. Le serveur
 possède trois contrats distincts qui doivent concorder avant tout traitement :
 
 - la requête désigne un espace de noms via `X-Namespace`, `?namespace=` ou
-  l'espace de noms par défaut du serveur ;
+  l'espace de noms `default` ;
 - l'identifiant possède le rôle requis par la famille de routes ;
 - les workers inscrivent les mêmes espace de noms, file de tâches, runtime,
   clés de types et capacité que ceux des démarrages de workflows et
@@ -39,7 +39,7 @@ identifiants de workflows ou de tâches, ni des libellés d'affichage.
 | Listage/description des espaces de noms | `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | cible de la route ou contexte de la requête |
 | Création/mise à jour/suppression/politique de stockage des espaces de noms | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | cible de la route ou corps de la requête |
 | Visibilité des workflows, planifications, files de tâches, adaptateurs de passerelle et workers | `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, puis valeur par défaut |
-| Santé système, métriques, passes et tests de stockage | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, puis valeur par défaut |
+| Santé système, métriques, passes et tests de stockage | lectures : `viewer`, `operator` ou `admin`. Passes et tests : `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, puis valeur par défaut |
 | Inscription, interrogation, heartbeats et finalisation des workers | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=`, puis valeur par défaut |
 
 Pour les points de terminaison protégés par rôle, le serveur vérifie le rôle
@@ -53,29 +53,18 @@ de noms rejettent les espaces inconnus avec `reason: "namespace_not_found"`.
 L'authentification par jeton est le chemin par défaut en production :
 
 ```bash
-DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
 
-Si un déploiement utilise un seul `DW_AUTH_TOKEN` partagé, ce jeton possède en
-pratique toutes les permissions de routes. Préférez des jetons limités par
-rôle en production pour qu'un processus worker ne puisse pas modifier les
-espaces de noms ni exécuter les passes de maintenance système.
-
-La même séparation des rôles existe pour l'authentification par signature :
-
-```bash
-DW_AUTH_DRIVER=signature
-DW_WORKER_SIGNATURE_KEY=worker-signature-secret
-DW_OPERATOR_SIGNATURE_KEY=operator-signature-secret
-DW_ADMIN_SIGNATURE_KEY=admin-signature-secret
-```
-
-`DW_AUTH_DRIVER=none` est réservé au développement local. Il supprime la
-frontière d'authentification de toutes les routes et ne doit jamais être
-exposé hors d'un réseau local de confiance.
+Le Server ne démarre pas sans `DW_AUTH_TOKEN`. S'il est le seul jeton, il possède
+toutes les permissions de routes. Dès que vous définissez aussi un jeton de rôle,
+il agit comme un jeton d'administration et ne peut plus interroger les files.
+Utilisez des jetons limités par rôle en production pour qu'un processus worker ne
+puisse pas modifier les espaces de noms ni exécuter les passes de maintenance
+système.
 
 ### Jeton refusé à cause de caractères blancs {#token-whitespace}
 
@@ -107,8 +96,7 @@ politique configurée de rôle et d'espace de noms. Les routes de signaux de
 workflow exigent un identifiant `operator` ou `admin`. Ces permissions de
 routes n'implémentent pas la politique d'approbation des commandes de votre
 application. Appliquez cette décision métier dans une passerelle applicative
-de confiance avant de transmettre le signal, ou dans votre fournisseur
-d'authentification personnalisé pris en charge. Gardez les identifiants
+de confiance avant de transmettre le signal. Gardez les identifiants
 privilégiés de Server dans cette frontière de confiance si les utilisateurs
 finaux ne doivent pas envoyer directement de signaux.
 
@@ -126,25 +114,16 @@ stocke dans `context.principal`, distinct des arguments du signal et de la
 valeur renvoyée par l'attente d'un signal nommé dans le workflow. L'absence de
 métadonnées de principal ne prouve pas l'identité d'un expéditeur.
 
-Utilisez des [jetons de principal nommé](/docs/polyglot/server-config-reference#authentication)
-si les pistes d'audit nécessitent des sujets d'acteur stables. Un jeton de rôle
-partagé n'identifie pas un utilisateur applicatif individuel, et le mode de
-développement sans authentification ne fournit aucune identité humaine
-authentifiée. Les en-têtes transmis d'attribution de l'appelant/authentification
-peuvent ajouter des étiquettes d'audit configurées ; ils ne fournissent pas le
-principal authentifié par Server. Gardez l'attribution transmise désactivée
-tant que les [exigences de passerelle de confiance](/docs/polyglot/server-config-reference#command-attribution)
-ne sont pas satisfaites.
+Utilisez des identifiants de runtime quand les journaux d'audit ont besoin de
+sujets d'acteur stables. Chacun a son propre `subject`. Activez-les avec
+`DW_RUNTIME_CREDENTIALS_ENABLED=true` et créez-les avec
+`POST /api/runtime-credentials`. Un jeton de rôle partagé n'identifie pas un
+utilisateur individuel de l'application.
 
 ## Contrat des espaces de noms {#namespace-contract}
 
-Le processus d'initialisation crée l'espace de noms par défaut. Définissez
-`DW_DEFAULT_NAMESPACE` si l'absence d'en-tête d'espace de noms doit conduire
-ailleurs que vers `default` :
-
-```bash
-DW_DEFAULT_NAMESPACE=default
-```
+Le Server crée l'espace de noms `default` et l'utilise pour chaque requête qui
+n'en désigne aucun.
 
 Créez chaque espace de noms de locataire ou d'environnement avant d'y diriger
 des clients ou des workers :

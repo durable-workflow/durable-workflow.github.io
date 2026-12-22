@@ -22,92 +22,66 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
-import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
 # Schnellstart {#quickstart}
 
+Führen Sie Ihren ersten Workflow in Go, PHP, Python, Rust oder TypeScript aus.
+Das dauert ein paar Minuten, dazu kommt die Zeit für die Downloads. Am Ende hat
+ein Workflow eine Aktivität aufgerufen, Sie haben sein Ergebnis und sehen den
+Lauf im Browser.
+
 ## Bevor Sie beginnen {#before-you-begin}
 
-**Ziel:** Führen Sie einen Workflow im Dienstmodus aus und lesen Sie sein dauerhaft gespeichertes Ergebnis mit Go, PHP, Python, Rust oder TypeScript.
+Sie brauchen:
 
-**Zeitbedarf:** ungefähr 15 Minuten, sobald die Laufzeitumgebung verfügbar ist.
+- Docker und `curl`
+- eine Sprache: Go 1.26 oder 1.27, PHP 8.1+ mit Composer, Python 3.10+,
+  Rust 1.89+ oder Node.js 22.18+
 
-**Ergebnis:** Das gewählte SDK startet einen Worker und einen Workflow. Anschließend gibt es eine Workflow-Kennung, `status=completed` und `Hello, <language>!` aus.
+:::tip Verwenden Sie Laravel?
 
-**Voraussetzungen:**
-
-- `curl` und ein Terminal
-- Docker für den lokalen, selbst betriebenen Weg
-- eine Sprachumgebung: Go 1.26 oder 1.27, PHP 8.1+ mit Composer,
-  Python 3.10+, Rust 1.86+ oder Node.js 22.18+
-
-Der Dienstmodus benötigt Laravel nicht.
-
-:::tip Sie kommen vom eingebetteten Laravel-Modus oder von Workflow v1?
-
-Dieser Schnellstart verwendet den Dienstmodus: Ihre Worker verbinden sich mit
-einem Durable Workflow Server. Die eingebettete Laravel-Bibliothek
-(`durable-workflow/workflow`) ist eingefroren. Sie erhält Sicherheitskorrekturen,
-aber keine neuen Funktionen. Um eine bestehende Laravel-Anwendung umzustellen,
-folgen Sie [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
-Bereits laufende Workflows werden dort zu Ende ausgeführt, wo sie gestartet wurden.
+Diese Seite können Sie ohne Laravel durcharbeiten. Wenn Sie Workflows in einer
+Laravel-Anwendung einsetzen möchten, machen Sie mit der
+[Laravel-Anleitung](https://php.durable-workflow.com/frameworks/laravel/) weiter.
+Verwendet Ihre Anwendung bereits das ältere Paket `durable-workflow/workflow`,
+[stellen Sie sie auf den Server um](/docs/laravel-adoption/).
 
 :::
 
-## 1. Den lokalen Dienstmodus vorbereiten {#1-prepare-for-local-service-mode}
+## 1. Den Server starten {#start-the-local-server}
 
-Verwenden Sie den selbst betriebenen Server. Ab Server 3.52.1 aktiviert `DW_WATERLINE_ENABLED=true` die integrierte Waterline-Operatoroberfläche.
-
-Der folgende ausführbare Quellcode verwendet einen lokalen, selbst betriebenen
-Server und lässt sich daher ohne Konto und ohne Quellcode-Checkout ausprobieren.
-
-## 2. Den lokalen Server starten {#2-start-the-local-server}
-
-Klappen Sie die festgelegte Konfiguration auf und führen Sie sie aus. Sie startet einen nativen Server ohne Quellcode mit SQLite und einem Entwicklungstoken.
-
-<details>
-<summary>Das festgelegte Server-Image starten</summary>
+Der Server speichert den Zustand Ihrer Workflows. Er ist ein einzelner Container
+mit einer SQLite-Datenbank in einem Docker-Volume.
 
 <!-- docs-example id="quickstart.server.setup" -->
 ```bash
-export DW_SERVER_IMAGE=%%artifact.serverDockerHubImage%%
-export DW_AUTH_TOKEN=dev-token
-
-docker volume create durable-workflow-quickstart
-
 docker rm -f durable-workflow-server >/dev/null 2>&1 || true
 docker run -d --name durable-workflow-server \
   -p 127.0.0.1:8080:8080 \
   -v durable-workflow-quickstart:/app/database \
-  -e DW_AUTH_TOKEN="$DW_AUTH_TOKEN" \
-  "$DW_SERVER_IMAGE"
+  -e DW_AUTH_TOKEN=dev-token \
+  -e DW_WATERLINE_ENABLED=true \
+  -e DW_WATERLINE_COOKIE_SECURE=false \
+  %%artifact.serverDockerHubImage%%
 
 until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
-curl -H "Authorization: Bearer $DW_AUTH_TOKEN" \
-  http://localhost:8080/api/cluster/info
+echo "The Server is ready."
 ```
 
-</details>
+Ist er nach einer Minute nicht bereit, zeigt `docker logs durable-workflow-server`
+den Grund. Ist Port 8080 schon belegt, beenden Sie zuerst das andere Programm.
 
-Die API ist nur an die Loopback-Adresse dieses Rechners gebunden. `dev-token`
-ist ausschließlich für dieses lokale Beispiel gedacht. Für gezielten Fernzugriff
-nutzen Sie die [Compose-Bereitstellung](/docs/polyglot/server/#published-image--compose)
-mit eigenen Zugangsdaten, TLS und Netzwerkzugriffskontrollen.
+`dev-token` ist das Passwort, das Ihre Programme verwenden. Die beiden
+`WATERLINE`-Einstellungen schalten die Weboberfläche aus Schritt 3 ein und
+erlauben die Anmeldung ohne HTTPS. Der Server ist nur von diesem Rechner aus
+erreichbar. Wie Sie ihn für andere betreiben, steht unter
+[Server](/docs/polyglot/server/).
 
-Der native Server ist ein einzelner Prozess. Beim ersten Start legt er sein
-SQLite-Schema und den Namespace `default` im eingebundenen Volume an. Dauerhafte
-Timer und Zeitpläne löst er ebenso selbst aus wie seine Wartungsdurchläufe, auch
-wenn SDK-Worker gestoppt sind. Es gibt keinen Bootstrap-Befehl, keinen
-Queue-Worker und keinen Scheduler, die Sie starten müssten. Ohne `DW_AUTH_TOKEN`
-verweigert der Server den Start.
+## 2. Einen Workflow ausführen {#choose-one-language}
 
-**Erwartetes Ergebnis:** Die Bereitschaftsabfrage ist erfolgreich und die Clusterinformationen melden `"implementation":"rust"` mit der Version `%%artifact.serverVersion%%`. Lassen Sie ihn laufen, während Sie einen Sprachpfad abschließen.
-
-## 3. Eine Sprache wählen {#choose-one-language}
-
-Jeder Tab führt denselben Begrüßungs-Workflow gegen den Server aus, den Sie
-gerade gestartet haben. Es wird nur der gewählte Tab angezeigt, damit Sie einem
-Weg folgen können, ohne an den anderen Programmen vorbeiscrollen zu müssen.
+Wählen Sie Ihre Sprache. Jeder Tab enthält dasselbe kleine Programm: einen
+Workflow, der eine Aktivität aufruft, einen Worker, der beide ausführt, und einen
+Client, der den Workflow startet und auf das Ergebnis wartet.
 
 <Tabs groupId="quickstart-language" className="quickstart-language-tabs">
 <TabItem value="go" label="Go" default>
@@ -178,7 +152,10 @@ func main() {
 	}
 	if err := worker.RegisterWorkflow(&registry, greeter,
 		func(ctx workflow.Context, input greetInput) (greeting, error) {
-			return workflow.CallActivity(ctx, greet, input)
+			return workflow.CallActivityWithOptions(ctx, greet, input, workflow.ActivityOptions{
+				StartToCloseTimeout: 10 * time.Second,
+				RetryPolicy:         &workflow.ActivityRetryPolicy{MaxAttempts: 3},
+			})
 		}); err != nil {
 		log.Fatal(err)
 	}
@@ -256,7 +233,7 @@ composer require %%artifact.phpSdkComposerPackage%%
 <details>
 <summary>Vollständiger ausführbarer PHP-Quellcode</summary>
 
-Der Worker registriert einen Workflow-Typ und einen Aktivitätstyp in seiner eigenen Aufgabenwarteschlange.
+Der Worker registriert einen Workflow-Typ und einen Aktivitätstyp in seiner eigenen Task-Queue.
 
 <!-- docs-example id="quickstart.php.worker" -->
 ```bash
@@ -283,7 +260,10 @@ $worker->registerActivity(
 $worker->registerWorkflow(
     'quickstart.greeter',
     static function (WorkflowContext $context, string $name): array {
-        $greeting = $context->activity('quickstart.greet', [$name]);
+        $greeting = $context->activity('quickstart.greet', [$name], [
+            'start_to_close_timeout' => 10,
+            'retry_policy' => ['max_attempts' => 3],
+        ]);
 
         return ['greeting' => $greeting, 'language' => 'php'];
     },
@@ -353,8 +333,6 @@ Voraussetzungen: Python 3.10 oder neuer. Worker und Client laufen im selben Proz
 
 1. **Das SDK installieren.**
 
-   Verwenden Sie die <PythonPackageReleaseLink authority="qualified">stabile Python-SDK-Version</PythonPackageReleaseLink> aus dem oben genannten Manifest. Die erzeugte exakte Paketanforderung hält dieses ausführbare Beispiel auf der dokumentierten stabilen Versionslinie.
-
 <!-- docs-example id="quickstart.python.install" -->
 ```bash
 mkdir durable-workflow-python-quickstart
@@ -376,7 +354,7 @@ cat > greeter.py <<'PY'
 import asyncio
 import time
 
-from durable_workflow import Client, Worker, activity, workflow
+from durable_workflow import ActivityRetryPolicy, Client, Worker, activity, workflow
 
 
 @activity.defn(name="quickstart.greet")
@@ -387,7 +365,13 @@ async def greet(name: str) -> dict:
 @workflow.defn(name="quickstart.greeter")
 class GreeterWorkflow:
     def run(self, ctx, name):
-        return (yield ctx.schedule_activity("quickstart.greet", [name]))
+        greeting = yield ctx.schedule_activity(
+            "quickstart.greet",
+            [name],
+            start_to_close_timeout=10,
+            retry_policy=ActivityRetryPolicy(max_attempts=3),
+        )
+        return greeting
 
 
 async def main():
@@ -436,7 +420,7 @@ Fahren Sie mit dem [Python-SDK-Leitfaden](/docs/polyglot/python/) fort.
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-Voraussetzungen: Rust 1.86 oder neuer. Dieses Beispiel führt einen nativen Worker und einen Client in einem Tokio-Prozess aus.
+Voraussetzungen: Rust 1.89 oder neuer. Dieses Beispiel führt einen nativen Worker und einen Client in einem Tokio-Prozess aus.
 
 1. **Das SDK installieren.**
 
@@ -458,7 +442,9 @@ cargo add tokio --features macros,rt-multi-thread,time
 cat > src/main.rs <<'RS'
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use durable_workflow::{json, Client, Result, Worker, WorkflowResultOptions};
+use durable_workflow::{
+    json, ActivityOptions, ActivityRetryPolicy, Client, Result, Worker, WorkflowResultOptions,
+};
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -479,7 +465,12 @@ async fn main() -> Result<()> {
 
     worker.register_workflow("quickstart.greeter", |context, input| async move {
         let name = input.get(0).and_then(|value| value.as_str()).unwrap_or("Rust");
-        context.activity("quickstart.greet", json!([name])).await
+        let options = ActivityOptions::new()
+            .start_to_close_timeout(Duration::from_secs(10))
+            .retry_policy(ActivityRetryPolicy::new(3));
+        context
+            .activity_with_options("quickstart.greet", options, json!([name]))
+            .await
     });
 
     worker.register().await?;
@@ -557,12 +548,14 @@ npm pkg set type=module
 cat > main.ts <<'TS'
 import { Client } from '@durable-workflow/sdk/client';
 import { implementActivity, Worker } from '@durable-workflow/sdk/worker';
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-workflow/sdk/workflow';
 
 type Greeting = { greeting: string; language: string };
 
 const greet = defineActivity<[name: string], Greeting>('quickstart.greet');
-const greeter = defineWorkflow('quickstart.greeter', async (ctx, name: string) => ctx.activity(greet, name));
+const greetOptions = { startToCloseTimeout: 10, retryPolicy: { maxAttempts: 3 } };
+const greeter = defineWorkflow('quickstart.greeter', async (ctx, name: string) =>
+  ctx.activity(withActivityOptions(greet, greetOptions), name));
 
 const endpoint = 'http://localhost:8080';
 const token = 'dev-token';
@@ -588,7 +581,7 @@ try {
     args: ['TypeScript'],
   });
 
-  const result = await handle.result({ signal: AbortSignal.timeout(30_000) });
+  const result = await handle.result({ timeoutMs: 30_000 });
   const execution = await handle.describe();
 
   console.log(`workflow_id=${execution.workflowId}`);
@@ -612,9 +605,25 @@ Fahren Sie mit dem [TypeScript-SDK-Leitfaden](/docs/polyglot/typescript/) fort.
 </TabItem>
 </Tabs>
 
-## 4. Den lokalen Server entfernen {#4-clean-up-the-local-server}
+In jedem Tab hat die Aktivität 10 Sekunden pro Versuch und bis zu drei Versuche.
+Legen Sie beides auch für Ihre eigenen Aktivitäten fest. Ohne
+Wiederholungsrichtlinie gibt es nur einen Versuch, und ein einziger Fehler oder
+ein verlorener Worker beendet den Workflow. Lesen Sie die
+[Aktivitätsoptionen](/docs/polyglot/activity-options/), bevor Sie etwas
+wiederholen lassen, das nicht zweimal passieren darf.
 
-Entfernen Sie den lokalen Server:
+## 3. Den Lauf im Browser ansehen {#waterline}
+
+Öffnen Sie [http://localhost:8080/waterline/](http://localhost:8080/waterline/)
+und melden Sie sich mit `dev-token` an. Waterline führt Ihren Lauf als
+abgeschlossen auf. Öffnen Sie ihn, um Eingabe, Ergebnis und jeden Schritt
+dazwischen zu sehen.
+
+## 4. Aufräumen {#clean-up}
+
+Möchten Sie mit [Ihrem zweiten Workflow](/docs/second-workflow/) weitermachen?
+Dann behalten Sie den Server, denn Sie brauchen ihn dort. Sonst entfernen Sie ihn
+und alles, was er gespeichert hat:
 
 ```bash
 docker rm -f durable-workflow-server
@@ -623,18 +632,19 @@ docker volume rm durable-workflow-quickstart
 
 ## Nächste Schritte {#next-steps}
 
-- Legen Sie für jede Aktivität, die gefahrlos wiederholbar ist, eine [Wiederholungsrichtlinie](/docs/polyglot/activity-options/#default-attempts) fest. Ohne sie bekommt eine Aktivität einen Versuch.
-- Prüfen Sie im [Funktionsindex](/docs/capabilities/) die unterstützten Funktionen Ihrer Laufzeitumgebung und Ihres SDKs.
-- Lesen Sie den Leitfaden zum [Go-SDK](/docs/polyglot/go/),
-  [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/),
-  [Rust-SDK](/docs/polyglot/rust/) oder
-  [TypeScript-SDK](/docs/polyglot/typescript/) im Dienstmodus.
-- Sie stellen eine bestehende Laravel-Anwendung um? Folgen Sie
-  [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
-- Vergleichen Sie Lebenszyklus, Nachrichten, Zeitpläne, Sichtbarkeit und Worker-Ausführung unter [Client- und Worker-Funktionen](/docs/polyglot/cli-python-parity/).
-- Betreiben Sie die passende Laufzeitumgebung mit dem
-  [selbst gehosteten Server](/docs/polyglot/server/) und ergänzen Sie die
-  [CLI](/docs/polyglot/cli/), wenn Shell-Automatisierung hilfreich ist.
-- Planen Sie sichere Worker-Bereitstellungen mit [Worker-Kompatibilität und Routing](/docs/polyglot/worker-compatibility-routing/) sowie [Build-ID-Rollouts](/docs/polyglot/worker-build-id-rollout/).
-
-Die Veröffentlichungsqualifikation ist bewusst von diesem Leitfaden für den ersten Erfolg getrennt. Die [Plattform-Konformitätssuite](/docs/platform-conformance/) enthält die exakte Artefaktmatrix, Prüfungen der öffentlichen Quellen, vollständige Ausführungsprotokolle, Zeitkriterien, Bereinigung und den maschinenlesbaren Schnellstartvertrag für die Zertifizierung.
+- Machen Sie weiter mit [Ihrem zweiten Workflow](/docs/second-workflow/):
+  Wiederholungen, eine Freigabe von außen, ein Worker-Neustart und eine
+  Codeänderung.
+- Lesen Sie den Leitfaden für Ihre Sprache: [Go](/docs/polyglot/go/),
+  [PHP](/docs/polyglot/php/), [Python](/docs/polyglot/python/),
+  [Rust](/docs/polyglot/rust/) oder [TypeScript](/docs/polyglot/typescript/).
+- Mit der [CLI](/docs/polyglot/cli/) starten und untersuchen Sie Workflows im
+  Terminal und senden ihnen Signale. Wenn ein Lauf nicht vorankommt, zeigt
+  `dw debug workflow <workflow-id>` den Grund.
+- Für ein Shell-Skript oder einen CI-Job schreibt
+  [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) einen Worker in Bash
+  oder Python, der kein SDK braucht.
+- Betreiben Sie den [Server](/docs/polyglot/server/) mit PostgreSQL oder MySQL,
+  wenn mehr als ein Rechner ihn nutzen soll.
+- Bevor Sie einen Workflow ändern, der noch offene Läufe hat, lesen Sie
+  [Worker-Kompatibilität und Routing](/docs/polyglot/worker-compatibility-routing/).

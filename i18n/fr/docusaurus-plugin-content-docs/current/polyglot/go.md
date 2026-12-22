@@ -92,32 +92,15 @@ Installez la version publiée depuis votre module Go :
 
 ## Exécuter le premier workflow {#run-from-source}
 
-Il vous faut Go 1.26 ou 1.27, `curl` et la
-[CLI Durable Workflow](./cli.mdx), qui fournit le serveur de développement. Utilisez la CLI 2.39.0 pour
-cet exemple. Démarrez le serveur dans
-un premier terminal avec un fichier de jeton privé :
+Vous découvrez Durable Workflow ? Commencez par le
+[démarrage rapide](/docs/quickstart/#choose-one-language). Il démarre un Server
+et exécute un programme Go complet en quelques minutes.
+[Votre deuxième workflow](/docs/second-workflow/) ajoute ensuite des relances,
+un signal, un redémarrage du worker et une modification du code.
 
-```sh
-workdir=$(mktemp -d)
-printf '%s\n' "$workdir"
-(umask 077; openssl rand -hex 24 > "$workdir/token")
-dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
-  --data-dir="$workdir/data" --token-file="$workdir/token"
-```
-
-Dans un deuxième terminal, ouvrez un répertoire vide. Remplacez `PORT` par le port annoncé par le serveur et `/path/to/workdir` par le répertoire affiché dans le premier terminal :
-
-```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v1.0.0/examples/firstworkflow/main.go
-go mod init hello-workflow
-go get %%artifact.goModulePin%%
-DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
-```
-
-L’exemple enregistre un worker Go, démarre une exécution, termine sa tâche de
-workflow et affiche `Hello, Durable Workflow!`.
-
-Le [guide de démarrage rapide du dépôt](https://github.com/durable-workflow/sdk-go/tree/v1.0.0#run-your-first-workflow) explique aussi comment exécuter l’exemple depuis une copie locale du dépôt.
+Un worker Go a besoin d’un `WorkerID`. Donnez à chaque processus le sien, et
+conservez-le quand le processus redémarre. Deux processus ne peuvent pas
+tourner en même temps avec le même identifiant.
 
 ## Nommer les workflows et les activités {#typed-references}
 
@@ -223,9 +206,21 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 	if err := workflow.Sleep(ctx, 30*time.Second); err != nil {
 		return "", err
 	}
-	return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID})
+	return workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID},
+		workflow.ActivityOptions{
+			StartToCloseTimeout: 30 * time.Second,
+			RetryPolicy: &workflow.ActivityRetryPolicy{
+				MaxAttempts: 5,
+				Backoff:     []time.Duration{2 * time.Second},
+			},
+		})
 }
 ```
+
+Donnez à chaque activité une limite de temps et une politique de relance, comme
+ci-dessus. Sans politique, elle n’est tentée qu’une fois, et un seul échec ou la
+perte d’un worker met fin au workflow. Consultez
+[Options d’activité selon le SDK](./activity-options.md).
 
 Renvoyez immédiatement l’erreur de chaque opération durable. Le SDK s’en sert
 pour suspendre le workflow sur l’opération et le reprendre à la tâche suivante.
@@ -1666,8 +1661,7 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   s’ouvre, et `WithCancellationScope` renvoie le motif
   `cancellation_scope_run_not_active`.
 - Les membres d’une portée s’exécutent un par un. `workflow.Parallel`,
-  `workflow.All` et `workflow.Select` sont refusés dans une portée avec une
-  `*workflow.CancellationScopeError`. Les workflows enfants acceptent n’importe
+  `workflow.All` et `workflow.Select` sont refusés dans une portée. Les workflows enfants acceptent n’importe
   quelle politique d’annulation.
 - Depuis la version 1.17.0, une activité dans une portée peut utiliser
   `ActivityCancellationAbandon` lorsque le Server liste `abandon` dans
@@ -1690,11 +1684,21 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   qui arrive après l’annulation est mis en mémoire tampon pour le prochain
   `AwaitSignal` de son nom. Avec un Server plus ancien, une attente qui
   s’ouvrirait dans une portée est refusée.
+- Une fois l’annulation de la portée livrée, aucune nouvelle étape ne démarre dans
+  cette portée. Depuis la version 1.22.0, chaque étape suivante y renvoie aussitôt
+  la même `*workflow.CancellationError`. Faites le nettoyage après la portée, ou
+  dans une portée où `Shielded` est activé.
+- Depuis la version 1.22.0, une étape refusée n’est pas une erreur dans votre
+  workflow. La tâche de workflow échoue avec une
+  `*workflow.CancellationScopeError`, le worker la journalise et le Server relance
+  la tâche. Un worker capable d’exécuter l’étape poursuit alors l’exécution. Dans
+  les versions antérieures, le workflow recevait l’erreur, et une saga exécutait
+  sa compensation.
 
 Les portées exigent un Server qui annonce `cancellation_scopes` en version 1
 (Native 3.58.0 et versions ultérieures) et un worker qui a négocié
-l’annulation coopérative des workflows. Avec un Server plus ancien, ouvrir une
-portée renvoie une `*workflow.CancellationScopeError` avec le motif
+l’annulation coopérative des workflows. Avec un Server plus ancien, l’ouverture
+d’une portée est refusée avec le motif
 `cancellation_scope_execution_not_supported`. Les historiques enregistrés avec
 des portées se relisent avec `worker.ReplayExport`. `workflowtest` v1.6.0 et
 versions ultérieures exécutent Native 3.58.0, donc aussi les portées. Consultez les

@@ -67,28 +67,9 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 ## 运行第一个工作流 {#run-from-source}
 
-你需要 Go 1.26 或 1.27、`curl`，以及提供开发服务器的 [Durable Workflow CLI](./cli.mdx)。本示例使用 CLI 2.39.0。在一个终端中使用私有令牌文件启动服务器：
+刚接触 Durable Workflow？请先完成[快速入门](/docs/quickstart/#choose-one-language)。它会启动一个 Server，几分钟内就能运行一个完整的 Go 程序。随后，[你的第二个工作流](/docs/second-workflow/)会加入重试、信号、Worker 重启和代码更改。
 
-```sh
-workdir=$(mktemp -d)
-printf '%s\n' "$workdir"
-(umask 077; openssl rand -hex 24 > "$workdir/token")
-dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
-  --data-dir="$workdir/data" --token-file="$workdir/token"
-```
-
-在第二个终端中打开一个空目录。将 `PORT` 替换为服务器公布的端口，将 `/path/to/workdir` 替换为第一个终端中显示的目录：
-
-```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v1.0.0/examples/firstworkflow/main.go
-go mod init hello-workflow
-go get %%artifact.goModulePin%%
-DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
-```
-
-该示例注册一个 Go Worker，启动一次运行，完成其工作流任务，并输出 `Hello, Durable Workflow!`。
-
-[仓库快速入门](https://github.com/durable-workflow/sdk-go/tree/v1.0.0#run-your-first-workflow)也介绍了如何从本地克隆的仓库运行示例。
+Go Worker 需要一个 `WorkerID`。为每个进程设置各自的 ID，并在进程重启后保持不变。两个进程不能同时使用同一个 ID 运行。
 
 ## 命名工作流和活动 {#typed-references}
 
@@ -183,9 +164,18 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 	if err := workflow.Sleep(ctx, 30*time.Second); err != nil {
 		return "", err
 	}
-	return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID})
+	return workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID},
+		workflow.ActivityOptions{
+			StartToCloseTimeout: 30 * time.Second,
+			RetryPolicy: &workflow.ActivityRetryPolicy{
+				MaxAttempts: 5,
+				Backoff:     []time.Duration{2 * time.Second},
+			},
+		})
 }
 ```
+
+请像上面那样，为每个活动设置时间限制和重试策略。没有策略时，活动只尝试一次，一次失败或一个 Worker 丢失就会结束工作流。参见[活动选项](./activity-options.md)。
 
 每个持久操作返回的错误都要立即返回。SDK 借助该错误在此操作处挂起工作流，并在下一个任务中恢复执行。
 
@@ -1030,11 +1020,13 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
 - `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: "..."})` 从主体中请求取消。更新处理器可以通过 `workflow.CurrentCancellationScope(ctx).Cancel` 取消工作流正在其中等待的作用域。取消会传递到该作用域的下一次等待：一个仍处于打开状态的活动、定时器或子工作流，或者主体启动的下一个此类操作。`CleanupTimeout` 设置清理时间预算，以整秒计，范围为 1 秒到 1 小时，默认 30 秒。
 - 作用域可以嵌套。取消一个作用域会取消其未屏蔽的内层作用域。使用 `CancellationScopeOptions{Shielded: true}` 打开的作用域不会随其父作用域或运行一起被取消，因此其成员会运行至完成。
 - 运行取消以作用域取消的形式传递到未屏蔽的作用域。随后，运行自身的 `*workflow.CancellationError`（`ScopeID` 为空）会传递到所有作用域之外的下一次等待。返回该错误即可使运行以已取消状态关闭。运行的取消一经请求，就不会再打开新的作用域，`WithCancellationScope` 会返回原因 `cancellation_scope_run_not_active`。
-- 作用域的成员一次运行一个。`workflow.Parallel`、`workflow.All` 和 `workflow.Select` 在作用域内会被拒绝，并返回 `*workflow.CancellationScopeError`。子工作流可以使用任意取消策略。
+- 作用域的成员一次运行一个。`workflow.Parallel`、`workflow.All` 和 `workflow.Select` 在作用域内会被拒绝。子工作流可以使用任意取消策略。
 - 自 1.17.0 版本起，当 Server 在 `cancellation_scopes.activity_cancellation_policies` 中列出 `abandon` 时（Native 3.67.0 及更高版本），作用域中的活动可以使用 `ActivityCancellationAbandon`。作用域的取消会让该活动继续运行，直到其 `ScheduleToCloseTimeout`。如果历史在取消传递到该等待之前已记录活动的结果，等待它会返回该结果；否则返回该作用域的 `*workflow.CancellationError`。之后的结果会被记录，但不会改变该等待已返回的内容。如果运行在活动仍在运行时完成，Server 会将其与运行的其他打开工作一起取消。在较旧的 Server 上，该活动会以原因 `cancellation_scope_activity_abandon_not_supported` 被拒绝。
 - 自 1.14.0 版本起，当 Server 将 `signal_wait` 和 `condition_wait` 列为作用域成员时（Native 3.63.0 及更高版本），`workflow.AwaitSignal`、`workflow.AwaitCondition` 以及预备的信号和条件 future 会加入该作用域。作用域的取消会取消处于打开状态的等待及其超时，等待返回该作用域的 `*workflow.CancellationError`。先返回的等待保留其结果，取消之后到达的信号会为下一个同名的 `AwaitSignal` 缓冲。在较旧的 Server 上，会在作用域中打开的等待会被拒绝。
+- 作用域的取消交付之后，该作用域中不会再开始新的步骤。自 1.22.0 版本起，其中后续的每个步骤都会立即返回同一个 `*workflow.CancellationError`。请在作用域之后，或在设置了 `Shielded` 的作用域中执行清理。
+- 自 1.22.0 版本起，被拒绝的步骤不再是工作流中的错误。工作流任务会以 `*workflow.CancellationScopeError` 失败，Worker 会将其写入日志，Server 会重试该任务。随后，能够运行该步骤的 Worker 会继续该运行。在更早的版本中，工作流会收到该错误，Saga 会执行其补偿。
 
-作用域需要通告 `cancellation_scopes` 版本 1 的 Server（Native 3.58.0 及更高版本），以及已协商协作式工作流取消的 Worker。在较旧的 Server 上，打开作用域会返回原因为 `cancellation_scope_execution_not_supported` 的 `*workflow.CancellationScopeError`。已记录的作用域历史可以通过 `worker.ReplayExport` 重放。`workflowtest` v1.6.0 及更高版本运行 Native 3.58.0，因此可以运行作用域。所有 SDK 共有的行为请参阅[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)。
+作用域需要通告 `cancellation_scopes` 版本 1 的 Server（Native 3.58.0 及更高版本），以及已协商协作式工作流取消的 Worker。在较旧的 Server 上，打开作用域会以原因 `cancellation_scope_execution_not_supported` 被拒绝。已记录的作用域历史可以通过 `worker.ReplayExport` 重放。`workflowtest` v1.6.0 及更高版本运行 Native 3.58.0，因此可以运行作用域。所有 SDK 共有的行为请参阅[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)。
 
 如需立即停止运行且不执行清理，请取消或终止该运行：
 

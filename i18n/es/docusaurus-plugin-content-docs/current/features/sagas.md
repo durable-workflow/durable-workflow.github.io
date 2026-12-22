@@ -172,6 +172,23 @@ solicitud de cancelación, y después lo vuelve a lanzar. Llama tú mismo a
 `$saga->compensate($failure)` cuando captures el fallo en tu propio bloque
 `try`.
 
+Usa el SDK de PHP 3.65.2 o posterior. En las versiones 3.38.0 a 3.65.0, una saga podía ejecutar su
+compensación aunque nada hubiera fallado, cuando una actividad local o un
+ámbito de cancelación venía después de una actividad. Las
+[notas de la versión 3.65.1](https://github.com/durable-workflow/sdk-php/releases/tag/3.65.1)
+explican cómo encontrar las ejecuciones afectadas y qué comprobar. Antes de actualizar
+desde una versión anterior, completa o termina las ejecuciones abiertas que usan ámbitos de cancelación.
+
+Usa la misma configuración en todos los workers de una cola de tareas y activa
+`enableCooperativeCancellation` en todos antes de desplegar un workflow con
+ámbitos de cancelación. Un worker sin esa opción no puede ejecutar el ámbito, así que la tarea de
+workflow falla hasta que la toma un worker que sí la tiene.
+
+Un worker que se detiene, por ejemplo en un despliegue, termina primero la actividad en curso.
+Una segunda señal la interrumpe de inmediato, igual que el límite
+`shutdownTimeoutSeconds`. Ese intento cuenta entonces como fallido, así que da a las actividades
+una política de reintentos y haz que se puedan repetir sin riesgo.
+
 </TabItem>
 <TabItem value="python" label="Python">
 

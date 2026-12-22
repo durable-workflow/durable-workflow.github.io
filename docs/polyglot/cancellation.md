@@ -8,8 +8,7 @@ import TabItem from '@theme/TabItem';
 
 # Cooperative cancellation
 
-Server 2.5.0 adds cooperative cancellation through protocol 1.20. It requires
-workers that explicitly enable cooperation. Check runtime
+Cooperative cancellation requires workers that explicitly enable cooperation. Check runtime
 discovery and the SDK's capability support before using it.
 
 ## Request cleanup
@@ -56,7 +55,7 @@ shorter time can cost you the whole cleanup:
 | TypeScript 0.4.5 to 0.4.7 | The cleanup can be lost | The cleanup can start about 60 seconds late |
 | TypeScript 0.1.1, 0.2.0 and 0.4.4 | The cleanup can be lost | The cleanup can be lost too |
 
-These results were measured on Server 3.74.0. PHP 3.64.0, Python 2.56.5,
+These results were measured on Server 3.74.0. Go v1.21.3, PHP 3.64.0, Python 2.56.5,
 Rust 6.9.2 and TypeScript 0.4.8 clean up within seconds. Other versions weren't
 measured.
 
@@ -206,6 +205,15 @@ Create the worker with `enableCooperativeCancellation: true`, and run at least t
 worker processes. A PHP worker process does one task at a time, so a single one
 can't start the cleanup before the activity ends.
 
+A worker that is stopped, for example on a deployment, finishes its running activity
+first. A second signal ends the activity at once, and so does the limit
+`shutdownTimeoutSeconds`. That attempt then counts as failed, so give activities a
+retry policy and make them safe to repeat.
+
+Don't use local activities and cancellation scopes in the same PHP workflow. The
+run gets stuck, and the local activity can run several times. Use a normal
+activity instead.
+
 </TabItem>
 <TabItem value="python" label="Python">
 
@@ -264,24 +272,26 @@ alive for the cleanup calls.
 <TabItem value="typescript" label="TypeScript">
 
 ```ts title="ship-order-scope.ts"
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const ship = defineActivity<[orderId: string], string>('orders.ship');
 const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
 
 export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
-  return await ctx.saga().run(async (saga) => {
-    saga.addCompensation(releaseStock, orderId);
+  try {
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
-  });
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+    }
+    throw error;
+  }
 });
 ```
 
-A [saga](../features/sagas.md) holds the second cancellation back while it
-compensates. In a `catch` block of your own, make the first cleanup call again if
-it rejects with a `CancelledError` whose `scopeId` is `'root'`. Use TypeScript
-0.4.8 or later: with 0.4.5 to 0.4.7, a run that is cancelled in a scope can get
-stuck until its cleanup time is over.
+`cancellationShield()` needs TypeScript 0.5.0 or later. With 0.4.8 or 0.4.9,
+clean up with a [saga](../features/sagas.md) instead. With 0.4.5 to 0.4.7, a run
+that is cancelled in a scope can get stuck until its cleanup time is over.
 
 </TabItem>
 </Tabs>
@@ -330,6 +340,21 @@ a cooperative worker and a Server that advertises
 `server_capabilities.cancellation_scopes` version 1: Native Server 3.58.0
 and later. The SDKs read the capability when the worker registers.
 
+:::warning Set up every worker of the queue first
+
+Before you deploy a workflow with cancellation scopes, give all workers on its
+task queue the same settings, with cooperative cancellation turned on. A worker
+that can't run scopes fails the task that opens one and logs the reason. The
+Server retries the task, and the run goes on when a worker takes it that can run
+scopes.
+
+This needs Go v1.22.0, PHP 3.65.2, Python 2.57.0, Rust 6.10.0 or TypeScript
+0.5.2, or later. In earlier versions of Go, PHP, Python and Rust, the workflow
+gets an error there, although nothing failed. A saga then runs its compensation,
+and an error handler takes its error path.
+
+:::
+
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
 | Open a scope | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` or `ctx.open_cancellation_scope(shield_parent)` |
@@ -352,6 +377,14 @@ and later. The SDKs read the capability when the worker registers.
 - Scopes nest. Cancelling a scope reaches its unshielded inner scopes. A
   shielded scope is reached neither by its parent's cancellation nor by run
   cancellation, so its members run to completion.
+- After a scope's cancellation was delivered, no new step starts in the scope.
+  Each further step there receives the same cancellation at once. A shielded step
+  still runs: it belongs to the nearest enclosing scope that isn't cancelled, or
+  to the run. So clean up after the scope, or in a shield. This needs Go v1.22.0,
+  PHP 3.65.2, Python 2.57.0, Rust 6.10.0 or TypeScript 0.5.3, or later. In earlier
+  versions of Go, PHP, Python and Rust, such a step can leave the run stuck.
+- A loop that ignores the cancellation and keeps starting steps in the scope fails
+  its workflow task after 1,000 of them. The error names the scope.
 - Run cancellation still reaches every unshielded scope. Once a run's
   cancellation is requested, no new scope opens. Scopes belong to one run: a
   continued run starts with none.
@@ -375,9 +408,9 @@ and later. The SDKs read the capability when the worker registers.
   with `QueryContext::request_scope_cancellation`.
 
 Against a Server without the capability, opening a scope fails with
-`cancellation_scope_execution_not_supported` and nothing is recorded. Go,
-Python and Rust return that error to workflow code. PHP fails the workflow
-task instead, so the run continues once the Server is upgraded.
+`cancellation_scope_execution_not_supported` and nothing is recorded. The workflow
+task fails with that error, and the workflow's code doesn't receive it. In versions
+before Go v1.22.0, PHP 3.65.2, Python 2.57.0 and Rust 6.10.0, it does.
 
 Each SDK documents its own limits. In Go, a scope's members run one at a
 time, and `Parallel`, `All` and `Select` are refused inside a scope. In PHP,

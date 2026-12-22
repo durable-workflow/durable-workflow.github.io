@@ -119,7 +119,7 @@ Prüfen Sie jede Phase des Rollouts über Operatoroberflächen, nicht über Prot
 | Sind die Zeitpläne aktuell? | `GET /api/system/operator-metrics` `schedules.missed` ist null. |
 | Häufen sich hängende Läufe? | `GET /api/system/operator-metrics` `runs.repair_needed` bleibt nahe dem Ausgangswert vor dem Rollout. |
 
-`dw system:operator-metrics --json` stellt dieselbe Momentaufnahme der Operator-Metriken auf der Konsole bereit. Server-API und CLI sind im [Operator Operating Envelope](/docs/operator-operating-envelope) dokumentiert.
+`dw system:operator-metrics --json` stellt dieselbe Momentaufnahme der Operator-Metriken auf der Konsole bereit. Server-API und CLI sind in der [Server-API-Referenz](/docs/polyglot/server-api-reference) dokumentiert.
 
 ## Fehlermodi und Maßnahmen {#failure-modes-and-what-to-do}
 
@@ -136,5 +136,5 @@ Steht ein Symptom nicht in dieser Liste, behandeln Sie den Rollout als gescheite
 
 - [Selbsthosting-Bereitstellungen](/docs/deployment) für die Bereitstellungsformen, die dieser Vertrag voraussetzt, und die Schema-Upgrades mit vollständiger Unterbrechung.
 - [Build-ID-Rollout von Workern](/docs/polyglot/worker-build-id-rollout) für die Aufrufe zum Auslaufen und Fortsetzen je Kohorte.
-- [Operator Operating Envelope](/docs/operator-operating-envelope) für den Diagnose-, Warteschlangen- und Neuaufbauvertrag, den Operatoren neben den Rollout-Signalen lesen.
+- [Monitoring](/docs/monitoring) für die Zahlen, die Operatoren neben den Rollout-Signalen lesen.
 - [Server-API-Referenz](/docs/polyglot/server-api-reference) für die Endpunkte zu Bereitschaft, Clusterinformationen und Operator-Metriken, mit denen jede Phase des Rollouts geprüft wird.

@@ -42,6 +42,16 @@ L’attente se résout ensuite une seule fois :
 | Le signal arrive, ou le prédicat devient vrai, avant l’échéance. | `SignalApplied`, ou `ConditionWaitSatisfied`. Le Server annule le temporisateur et enregistre `TimerCancelled`. |
 | L’échéance passe en premier. | `TimerFired`, puis `ConditionWaitTimedOut` pour une attente de condition. |
 
+:::caution Gardez un worker en marche tant qu’une attente a une échéance
+
+Si aucun worker ne tourne entre l’arrivée d’un signal ou d’une mise à jour et
+l’échéance, le workflow prend la branche d’expiration, même si le signal ou la
+mise à jour est arrivé à temps. En attendant la correction dans le Server,
+choisissez des échéances plus longues que la durée pendant laquelle vos workers
+peuvent être arrêtés.
+
+:::
+
 Un signal qui arrive après l’échéance est tout de même accepté et enregistré,
 comme le décrit [Signaux](./signals.md#what-the-server-records-and-refuses).
 Il ne modifie pas le résultat enregistré. Le code de workflow peut le lire lors

@@ -28,8 +28,6 @@ import platformConformanceContract from '@site/static/platform-conformance-contr
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-PHP Server 2.x 还曾在 `GET /api/cluster/info` 的 `platform_conformance_suite` 下声明同一清单。原生 Server 不这样做；自目录版本 19 起，[平台协议规范](/docs/platform-protocol-specs)目录中的 `cluster_info_envelope` 规范不再将其列为对象族。
-
 套件从属于[版本兼容性](/docs/compatibility)权威规则。凡是套件列举接口族或稳定性规则之处，都必须与接口稳定性契约一致。兼容性权威来源定义契约是什么；本页定义实现如何证明自己遵循该契约。
 
 <WorkerProtocolAuthorityRoles />
@@ -137,7 +135,7 @@ Rust 单元从 crates.io 安装运行时场景清单声明的确切 `durable-wor
 
 [Go SDK 目录](pathname:///platform-conformance/go-sdk-runtime-scenarios.json)为已安装的 Go SDK 定义了稳定的 `go_sdk_runtime_contract` 场景。这些场景覆盖与 PHP、Python 和 Rust SDK 交互的子工作流、定时器、更新、saga 和活动恢复，成对失败信封、失败原因链、负载解码恢复、Worker 生命周期，以及跨版本重放，包括完成后和 Worker 冷重启后的版本标记。Go v1.0.0 通过了所有场景。每个场景都链接了其运行器和记录的证据。跨运行时读取方由 [Server #1476](https://github.com/durable-workflow/server/issues/1476) 跟踪。
 
-[TypeScript SDK 目录](pathname:///platform-conformance/typescript-sdk-runtime-scenarios.json)为从 npm 安装的 `@durable-workflow/sdk` 软件包定义了稳定的 `typescript_sdk_runtime_contract` 场景。这些场景覆盖与 Go、PHP、Python 和 Rust SDK 之间各个方向的二进制负载、成对失败信封、负载解码恢复、Worker 生命周期，以及与上一个版本之间的跨版本重放。TypeScript 0.4.2 通过了所有场景。在 Native Server 3.73.0 上，全部 12 个二进制负载方向均已通过。在 Native Server 3.69.0 上，五个 SDK 成对失败矩阵的全部 20 个方向均已通过。在 Native Server 3.68.0 上，Worker 生命周期的全部 7 个单元和负载解码恢复均已通过，与 0.4.1 的版本比较在离线和在线两种方式下的两个方向均已通过。每个场景都链接了其运行器和记录的证据，并列出 TypeScript 不支持的用例。
+[TypeScript SDK 目录](pathname:///platform-conformance/typescript-sdk-runtime-scenarios.json)为从 npm 安装的 `@durable-workflow/sdk` 软件包定义了稳定的 `typescript_sdk_runtime_contract` 场景。这些场景覆盖与 Go、PHP、Python 和 Rust SDK 之间各个方向的二进制负载、成对失败信封、负载解码恢复、Worker 生命周期，以及与上一个版本之间的跨版本重放。TypeScript 0.5.1 通过了所有场景。在 Native Server 3.74.0 上，全部 12 个二进制负载方向均已通过。在 Native Server 3.69.0 上，五个 SDK 成对失败矩阵的全部 20 个方向均已通过。在 Native Server 3.68.0 上，Worker 生命周期的全部 7 个单元和负载解码恢复均已通过，与 0.5.0 的版本比较在离线和在线两种方式下的两个方向均已通过。每个场景都链接了其运行器和记录的证据，并列出 TypeScript 不支持的用例。
 
 `namespace_runtime_contract` 是稳定运行时场景类别。结果必须使用已发布产物，覆盖命名空间创建/更新/描述/列表、生命周期清理和重建、工作流可见性和变更隔离、PHP Worker 任务队列隔离、CLI 命名空间上下文和默认范围行为、SDK 命名空间选择对等性、搜索属性 schema 和值查询隔离、计划隔离、Waterline/操作人员范围可见性、明确的 Nexus 跨命名空间调用、保留名称拒绝及产品发现的结果记录路由。命名空间冒烟子集不符合契约，直到每个必需单元均记录为 `pass`、`fail`、`unsupported`、`not_covered` 或 `runner_blocked`，并链接发现。只有 `pass` 单元计入类别通过结果。
 
@@ -231,4 +229,3 @@ PHP/Python 跨语言固定证据必须记录 Worker 运行时身份、工作流�
 套件变更时，一起更新本页和 `static/platform-conformance-contract.json`。如果变更新增目标、添加必需夹具类别、将临时类别提升为稳定、修改稳定运行时场景的 `operations` 或 `pass_criteria`、修改稳定运行时场景的公开要求字段（`artifact_policy`、`common_result_evidence`、`required_matrix`、`scenario_requirements` 或 `host_runner_contract`），或修改通过/失败规则，应在同一发布变更中提升套件版本。发布检查按套件版本化摘要固定稳定运行时场景标准和公开运行时要求快照，避免外部测试框架在旧套件版本下看到新标准或证据策略要求。
 
 已发布运行时场景标准和公开要求摘要条目只能追加。推进稳定运行时场景 `operations` 或 `pass_criteria` 时，保持全部现有 `VERSIONED_RUNTIME_SCENARIO_CRITERIA_DIGESTS` 条目不变，提高套件版本，将场景清单更新至该版本，并为新的当前套件添加标准摘要条目。修改公开运行时清单证据要求、产物策略、必需矩阵、场景要求字段或宿主运行器契约字段时，保持全部现有 `VERSIONED_RUNTIME_SCENARIO_PUBLIC_REQUIREMENT_DIGESTS` 条目不变，提升套件版本，将场景清单更新至该版本，并为新的当前套件添加对应公开要求摘要条目。发布检查将目标分支已发布摘要条目与当前修改比较，因此即使当前套件版本添加了新摘要，编辑或删除旧套件条目仍会失败。
-

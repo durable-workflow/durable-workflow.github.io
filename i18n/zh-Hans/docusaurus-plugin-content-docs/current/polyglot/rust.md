@@ -17,17 +17,50 @@ keywords:
 
 # Rust SDK {#rust-sdk}
 
+刚接触 Durable Workflow？请先完成[快速入门](/docs/quickstart/#choose-one-language)。它会启动一个 Server，并在几分钟内运行一个完整的 Rust 程序。随后，[你的第二个工作流](/docs/second-workflow/)会加入重试、信号、Worker 重启和代码更改。
+
+本指南介绍 SDK 的正式可用接口；各个类型和方法请继续查看生成的 API 参考。
+
 从 Laravel for Rust 工作流迁移？请参阅[从 Laravel 工作流迁移（Rust）](./rust-coming-from-laravel-workflows.md)。
 
-正在从 Rust SDK 5 升级？请参阅[从 Rust SDK 5 迁移到 6](./rust-migrate-5-to-6.md)。如果从 Rust SDK 4 升级，请先参阅[从 Rust SDK 4 迁移到 5](./rust-migrate-4-to-5.md)。
+正在从更早的主版本升级？请参阅[从 Rust SDK 5 迁移到 6](./rust-migrate-5-to-6.md)和[从 Rust SDK 4 迁移到 5](./rust-migrate-4-to-5.md)。
+
+第一方 Rust SDK 是用来编写工作流的，而不只是协议兼容客户端。你可以用 Rust 编写确定性工作流、活动和长期运行的 Worker 服务，它们使用与 PHP 和 Python 相同的持久执行模型。异步控制平面客户端可以启动、查询、更新、取消、终止执行，向其发送信号并等待其结果；Worker 运行时重放工作流历史，运行工作流、活动和更新处理器，上报 Worker 和活动心跳，并与自托管 Server 交换语言中立的载荷。
 
 [Rust 文档首页](https://rust.durable-workflow.com/)提供 SDK 索引及常用入口。crate 模块、结构体、trait 和方法请继续查看生成的 [Rust SDK API 参考](https://rust.durable-workflow.com/durable_workflow/)。
 
-Rust SDK 4.12.0 还提供 [`RawRequest`](https://rust.durable-workflow.com/durable_workflow/struct.RawRequest.html)，
+SDK 还提供 [`RawRequest`](https://rust.durable-workflow.com/durable_workflow/struct.RawRequest.html)，
 供需要调用 Server 路由并检查响应的准确字节、标头和状态码的工具使用。
 raw 请求只尝试一次。应用代码请使用类型化的客户端方法。
 
 稳定版 Rust SDK 支持持久定时器、子工作流、活动重试和超时、本地活动、Worker 会话、粘性执行、信号、经重放的查询处理器、取消和终止、Server 强制执行的工作流截止时间、类型化副作用、版本标记、更新、服务操作、计划（自 6.8.0 起）、命名空间管理（自 6.9.0 起），以及类型化终态/重放失败。请使用 [能力索引](/docs/capabilities/)，不要假定每个 SDK 的功能覆盖范围完全一致。
+
+## 包与源码 {#package-and-source}
+
+- [crates.io 上的 crate](https://crates.io/crates/durable-workflow)
+- [源码仓库](https://github.com/durable-workflow/sdk-rust)
+
+在 Cargo 项目中：
+
+<!-- docs-example id="rust.sdk.install" -->
+```bash
+%%artifact.rustCargoAddCommand%%
+```
+
+或在 `Cargo.toml` 中：
+
+```toml
+[dependencies]
+%%artifact.rustCargoRequirement%%
+```
+
+crate 要求 Rust 1.89 或更新版本。凡是支持其 Worker 协议版本的 Server，它都能配合使用；协议版本见下文说明。
+
+核心 SDK 不读取任何环境变量：请将 Server URL、凭据和命名空间传给 `Client::builder`。从环境中读取这些值的应用应使用[所有 SDK 共用的变量名](./sdk-environment.md)。[`durable-workflow-laravel` 集成](./rust-coming-from-laravel-workflows.md)从 0.7.0 版起读取这些变量名。
+
+Server 在主版本 `1` 内协商 Worker 协议头：公布 `1.N` 的 Server 仅在 `M <= N` 时接受 Worker 头 `1.M`。SDK 默认使用 `X-Durable-Workflow-Protocol-Version: 1.20`，要求 Server 公布 `1.20` 或更新版本。对于较旧但兼容的 Server，可通过客户端构建器的 `worker_protocol_version` 设置选择 `WorkerProtocolVersion::V119`。可选启用的协作式取消配置要求 `1.20`，并拒绝显式选择 `1.19`。
+
+协商默认拒绝不合规请求。缺失或格式错误的头、不同主版本，或高于 Server 公布次版本的 Worker 次版本都会被拒绝。SDK 和 Server 发布版本独立跟踪，由运行时协议清单决定兼容性。
 
 ## 试用 Sample App {#try-the-sample-app}
 
@@ -40,67 +73,17 @@ scripts/dev rust-axum
 
 该命令先启动本地 Server 和 Waterline，再启动应用及其 Worker。应用的 README 列出了应先阅读的文件，`scripts/dev test rust-axum` 会针对该应用运行共享的订单审批场景。对于 `rust-laravel`，请运行 `scripts/dev rust-laravel`。
 
-如需聚焦于 SDK 的示例，请继续查看 crate 现有的[类型化输入/输出示例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)、[重试、超时、心跳和终态失败活动策略示例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs)，以及[本地活动示例](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs)。对于不想使用 Sample App 的用户，下方包、仓库示例及生成的 API 参考仍是直接路径。
-
-## 包与源码 {#package-and-source}
-
-- [crates.io 上的 crate](https://crates.io/crates/durable-workflow)
-- [源码仓库](https://github.com/durable-workflow/sdk-rust)
-
-从最近一次通过资格验证的制品组合安装 Rust SDK。精确依赖约束由与 Server 快速入门相同的机器可读权威数据生成：
-
-<!-- docs-example id="rust.sdk.install" -->
-```bash
-%%artifact.rustCargoAddCommand%%
-```
-
-或在 `Cargo.toml` 中直接声明相同的已验证依赖约束：
-
-```toml
-[dependencies]
-%%artifact.rustCargoRequirement%%
-```
-
-crate 要求 Rust 1.89 或更新版本。包元数据记录用于验证该 SDK 发布的 Server 版本，以及 Worker 协议默认版本和最低版本、控制平面版本 2。与更新 Server 的兼容性单独验证。部署期间，请使用 `GET /api/cluster/info` 公布的协议清单及能力。
-
-核心 SDK 不读取任何环境变量：请将 Server URL、凭据和命名空间传给 `Client::builder`。从环境中读取这些值的应用应使用[所有 SDK 共用的变量名](./sdk-environment.md)。[`durable-workflow-laravel` 集成](./rust-coming-from-laravel-workflows.md)从 0.7.0 版起读取这些变量名。
-
-Server 在主版本 `1` 内协商 Worker 协议头：公布 `1.N` 的 Server 仅在 `M <= N` 时接受 Worker 头 `1.M`。Rust SDK 3.5.0 默认使用 `X-Durable-Workflow-Protocol-Version: 1.20`，要求 Server 公布 `1.20` 或更新版本。对于较旧但兼容的 Server，可通过客户端构建器的 `worker_protocol_version` 设置选择 `WorkerProtocolVersion::V119`。SDK 3.4.x 默认使用 `1.19`。可选启用的协作式取消配置要求 `1.20`，并拒绝显式选择 `1.19`。
-
-协商默认拒绝不合规请求。缺失或格式错误的头、不同主版本，或高于 Server 公布次版本的 Worker 次版本都会被拒绝。SDK 和 Server 发布版本独立跟踪，由运行时协议清单决定兼容性。
-
-## 升级到 Rust SDK 4.13 {#upgrade-to-4-13}
-
-- **静态令牌。** 构造客户端时现在会拒绝格式错误的共享、控制或 worker 静态令牌，包括未使用或被屏蔽的选项。诊断只给出选项名称。升级前请检查已配置的令牌值。空令牌保持原有优先级。
-- **本地活动的退避。** 超出退避列表末尾的重试会重复最后一项，而不是立即重试，与 Server 调度的活动一致。
-- **运行的活动。** `Client::get_run_activities` 返回类型化的活动和尝试元数据，包括 heartbeat 进度。
-
-参见 [4.13.0 变更日志](https://github.com/durable-workflow/sdk-rust/blob/4.13.0/CHANGELOG.md)。
+如需聚焦于 SDK 的示例，请继续查看 crate 现有的[类型化输入/输出示例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)、[重试、超时、心跳和终态失败活动策略示例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs)，以及[本地活动示例](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs)。
 
 ## 读取保留的更新结果 {#read-update-outcome}
 
 Rust SDK 4.15 新增 `Client::update_outcome` 和 `Client::update_outcome_receipt`，用于按 ID 读取已接受的更新，不重新提交。这些方法要求 `capabilities.update_outcome_reads`（native Server 3.6.0 及更高版本）。`update_outcome` 对尚未完成的更新返回 `Error::UpdateStillPending`。已完成的 null 结果为 `Ok(Value::Null)`。回执保留明确的 `update_status`。Rust 接口见 [Client API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.update_outcome)。
 
-Rust SDK 4.16 使用 Server 显式提供的 `limits.max_workflow_task_completion_bytes` 预算规划完成请求。没有该字段的旧 producer 继续使用保守的普通上限。经过验证的 native 3.9.1 组合及 payload 位置限制见[完成规划](./server-config-reference.md#rust-completion-planning)。
+Worker 在规划命令时，会让一次完成请求不超过 Server 的[大小上限](./server-config-reference.md#workflow-task-completion-size)。
 
-## 条件等待期限与 Worker 升级 {#condition-wait-deadlines}
+## 条件等待期限 {#condition-wait-deadlines}
 
-Rust SDK 4.11.2 从未分组的 `wait_condition` 首次打开时开始计算超时。
-如果唤醒时谓词仍为假，等待会以剩余时间重新打开，因此无关信号不会延长
-等待期限。为兼容 PHP Server 2.11.8，`parallel` 或 `select` 组中的等待
-仍使用代码中原先指定的超时重新打开。
-
-使用 4.11.1 或更早版本的 Worker 会拒绝重开超时缩短的历史。在滚动部署
-和回滚期间，请继续使用 4.11.2 或更高版本的 Worker 处理这些运行。参阅
-[4.11.2 标签中的兼容性说明](https://github.com/durable-workflow/sdk-rust/blob/4.11.2/CHANGELOG.md#4112)。
-
-Rust SDK 4.12.0 还可重放条件等待仍打开时记录的重复打开，包括在 PHP
-Server 2.x 上被同一个信号唤醒的 `parallel` 或 `select` 条件组。即使成员
-之间夹有定时器，每个成员也会消费自己的重新打开。若在下一次打开之前已
-记录超时，该逻辑等待仍会结束。旧版 Worker 可能拒绝这些历史。请继续使用
-4.12.0 或更高版本处理受影响的运行，并在回退之前使用计划采用的旧版 Worker
-测试重放。参阅
-[4.12.0 标签中的兼容性说明](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120)。
+未分组的 `wait_condition` 从首次打开时开始计算超时。如果唤醒时谓词仍为假，等待会以剩余时间重新打开，因此无关信号不会延长等待期限。`parallel` 或 `select` 组中的等待仍使用代码中原先指定的超时重新打开。
 
 ## 按到达顺序读取信号 {#next-signal}
 
@@ -153,8 +136,6 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 
 ## 工作流列表与完整运行历史 {#workflow-lists-and-history}
 
-这些 API 要求 Rust SDK **4.6.0 或更新版本**；请检查 `Cargo.lock`，因为上面的独立安装组合可能选择更旧的 crate。[普通安装包验收](https://github.com/durable-workflow/sdk-rust/issues/122#issuecomment-6363352910)已用发布的 Server 2.11.0 验证三页列表、六页历史、128 KiB payload、导出/replay 和只读示例。离线测试辅助 API 要求 4.5.0；这里的列表/历史方法和迭代器要求 4.6.0。这不改变所选 Server/SDK 组合。
-
 `Client::list_workflows(WorkflowListOptions)` 与 `Client::get_workflow_history(workflow_id, run_id, WorkflowHistoryOptions)` 每次返回**一页**。可用不透明的 `next_page_token` 手动继续，也可用惰性迭代器完整读取。这些方法保留 Server 的验证、筛选和 namespace 范围，不增加查询字段或语法。例如，通过已注册的 keyword 属性寻找未结束的运行：
 
 ```rust
@@ -197,7 +178,7 @@ Ok(())
 
 历史迭代固定原始 workflow/run 身份，枚举可用事件，不追随 continue-as-new，也不无限订阅。事件元数据和 payload 线协议封装保持不变。离线 replay 请用 `Client::export_workflow_history` 与 `testing::WorkflowHistory::from_export`，不要传入部分历史页。参见[离线 replay](#rust-replay-export)。
 
-发布的 Server 2.11 默认每页 50 条列表记录（最多 200）和 100 条历史事件（最多 1,000）。页大小原样传给 Server 验证。结果足够时提前停止，选择适当页大小并设置应用超时。运行并发变化时，分页不增加快照隔离。参见[发布的只读示例](https://github.com/durable-workflow/sdk-rust/blob/4.6.0/examples/workflow_pagination.rs)、[Client API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html) 和[分页类型](https://rust.durable-workflow.com/durable_workflow/pagination/index.html)。
+Server 默认每页返回 50 条列表记录（最多 200）和 100 条历史事件（最多 1,000）。页大小原样传给 Server 验证。结果足够时提前停止，选择适当页大小并设置应用超时。运行并发变化时，分页不增加快照隔离。参见[发布的只读示例](https://github.com/durable-workflow/sdk-rust/blob/4.6.0/examples/workflow_pagination.rs)、[Client API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html) 和[分页类型](https://rust.durable-workflow.com/durable_workflow/pagination/index.html)。
 
 ## 管理命名空间 {#namespaces}
 
@@ -238,14 +219,12 @@ async fn provision(client: &Client) -> durable_workflow::Result<()> {
 | `list_namespaces`、`describe_namespace` | 读取配置。`operator` 凭据即可。 |
 | `create_namespace` | 创建命名空间。除非另行设置，`retention_days` 为 30。 |
 | `update_namespace` | 修改你设置的项，其余保持不变。`reset_default_activity_start_to_close_timeout` 和各个 `clear_…` 方法将超时恢复为 Server 的默认值。 |
-| `set_namespace_external_storage` | 替换[外部负载存储](../features/external-payload-storage.md)策略。Native Server 接受 `local` 驱动。 |
-| `delete_namespace` | 删除命名空间及其工作流、历史、计划和已存储的负载，并返回数量。此操作无法撤销。 |
+| `set_namespace_external_storage` | 替换[外部载荷存储](../features/external-payload-storage.md)策略。Native Server 接受 `local` 驱动。 |
+| `delete_namespace` | 删除命名空间及其工作流、历史、计划和已存储的载荷，并返回数量。此操作无法撤销。 |
 
 `Error::is_namespace_already_exists` 和 `Error::is_namespace_not_found` 用于识别常见的拒绝情形。这些方法不会重试。参见[命名空间契约](./namespace-auth-workers.md#namespace-contract)。
 
 ## 指标与 Prometheus 导出 {#rust-sdk-metrics}
-
-这些 API 要求 Rust SDK **4.7.0 或更新版本**。请检查 `Cargo.lock`：上方独立安装组合可能选择旧 crate。[普通安装验收](https://github.com/durable-workflow/sdk-rust/pull/131#issuecomment-6364178456)已验证四项 HTTP 控制、真实 worker 与发布的 Server 2.11.0 产生的全部六项指标，以及导出示例。此最低版本不改变所选组合。
 
 默认 recorder 是 **no-op**。提供实现 `increment(name, count, tags)` 和 `record(name, seconds, tags)` 的 `Arc<dyn metrics::MetricsRecorder>`。客户端、其克隆以及新建 worker 继承该 recorder。`Worker::metrics_recorder` 覆盖 worker 的 poll/task 观测，客户端请求仍使用客户端 recorder。回调必须快速，并在本地处理 exporter 故障。采用 unwinding 的 recorder panic 与 SDK 结果隔离；此 hook 无法修复阻塞 exporter 或进程中止。
 
@@ -263,17 +242,17 @@ async fn provision(client: &Client) -> durable_workflow::Result<()> {
 
 一次客户端观测包含内部传输/storage admission 重试及响应/payload 处理；应用或 worker 管理的独立调用分别计量。惰性迭代器按所请求的每页观测。worker poll 包含管理的 retry/backoff，区分 `task`、`empty`、`backpressure`、`error`。任务结果 `completed`、`failed`、`expired` 描述任务处理，不表示工作流终态。这是进程观测，不是持久计数、计费单位或 schedule-to-start 延迟；进程突然丢失可能遗漏最终样本。
 
-Rust SDK 4.16 添加第七个指标 `durable_workflow_worker_task_schedule_to_start_seconds`，仅带 `task_kind` 和 `task_queue` 标签。当 producer 公布 `claimed_task_ready_age` 并提供有效的 `ready_age_ms` 时，它以秒记录 Server 计量的“可执行到 claim”延迟。数据缺失、无效或不受支持时不产生样本；SDK 不会编造零值。[已发布 4.16/native 3.9.1 的验证](https://github.com/durable-workflow/sdk-rust/pull/258#issuecomment-6854288671)（linux/amd64、SQLite）验证了全部七个指标、workflow/activity ready-age 观测和 Prometheus 适配器。
+直方图 `durable_workflow_worker_task_schedule_to_start_seconds` 仅带 `task_kind` 和 `task_queue` 标签。当 producer 公布 `claimed_task_ready_age` 并提供有效的 `ready_age_ms` 时，它以秒记录 Server 计量的“可执行到 claim”延迟。数据缺失、无效或不受支持时不产生样本；SDK 不会编造零值。
 
-使用官方 Prometheus 适配器时，启用可选 Cargo feature `metrics-prometheus`。示例采用已发布的依赖配置：
+使用官方 Prometheus 适配器时，启用可选 Cargo feature `metrics-prometheus`。在 `Cargo.toml` 中添加：
 
 ```toml
 [dependencies]
-durable-workflow = { version = "=4.7.0", features = ["metrics-prometheus"] }
+durable-workflow = { version = "6", features = ["metrics-prometheus"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
-将[已发布示例](https://github.com/durable-workflow/sdk-rust/blob/4.7.0/examples/metrics_prometheus.rs)保存为 `examples/metrics_prometheus.rs`。这些完全相同的源码字节已通过普通安装编译和运行验收；示例打印健康请求的指标：
+将[示例](https://github.com/durable-workflow/sdk-rust/blob/main/examples/metrics_prometheus.rs)保存为 `examples/metrics_prometheus.rs`。该示例会打印其健康请求的指标：
 
 ```rust
 //! Preview application-owned Prometheus export; serve `encode()` from your HTTP metrics route.
@@ -305,7 +284,7 @@ cargo run --features metrics-prometheus --example metrics_prometheus
 
 `PrometheusMetrics::new()` 拥有基于官方 Prometheus Rust client 0.14 的专用 registry。由应用的指标路由返回 `encode()` 字节，设置 `Content-Type: text/plain; version=0.0.4`。适配器不创建监听器或全局 registry。应用负责 scrape 访问/认证、网络暴露、资源和关闭。计数器导出附加 `_total`，直方图使用标准 bucket/sum/count 序列。`registry()` 支持应用自行采集及添加指标。
 
-使用 OpenTelemetry 指标时，通过现有 meter 实现 recorder：计数器单位为 `1`，直方图单位为秒 `s`，名称和标签严格使用上述值。provider、聚合、资源标签及 exporter 生命周期由应用负责。它与执行 tracing 独立。参见 [recorder API](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html)、[Prometheus API](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html) 和[发布的指标契约](https://github.com/durable-workflow/sdk-rust/blob/4.7.0/README.md#client-and-worker-metrics)。
+使用 OpenTelemetry 指标时，通过现有 meter 实现 recorder：计数器单位为 `1`，直方图单位为秒 `s`，名称和标签严格使用上述值。provider、聚合、资源标签及 exporter 生命周期由应用负责。它与执行 tracing 独立。参见 [recorder API](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html)、[Prometheus API](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html) 和[发布的指标契约](https://github.com/durable-workflow/sdk-rust/blob/main/README.md#client-and-worker-metrics)。
 
 ## Worker 拦截器 {#worker-interceptors}
 
@@ -395,8 +374,6 @@ let worker = Worker::new(client, "orders").interceptor(AuditLog);
 
 ## Worker 任务并发 {#worker-task-concurrency}
 
-以下有界执行通道需要 Rust SDK **4.3.1 或更高版本**。使用前检查 `Cargo.lock` 中的版本：上方的安装固定版本属于另一组已验证构件，可能选择较旧的 SDK。[已发布包验收](https://github.com/durable-workflow/sdk-rust/issues/107#issuecomment-6360719863)验证了三个配置槽位、释放槽位后第四次回调才被接纳，以及七个完成的工作流，其中包括已处理的活动失败。前述 Server 协议要求仍然适用。
-
 `Worker::max_concurrent_workflow_tasks(...)` 和 `Worker::max_concurrent_activity_tasks(...)` 的默认值各为 **10**。`run()` 和 `run_until()` 为工作流与远程活动使用独立的有界通道。设为 **1** 可使该类任务串行执行。例如，在注册应用处理函数前配置现有客户端：
 
 ```rust
@@ -438,7 +415,7 @@ $receipt = $context->activity('orders.charge', ['order-42', 500]);
 
 ## 活动收到的重试预算 {#activity-retry-info}
 
-Rust SDK **4.8.0 或更新版本**在服务模式活动处理函数中提供 `ActivityContext::retry_info()`。请检查 `Cargo.lock` 中实际安装的 crate：上方独立选择的安装版本可能更旧。返回的 `ActivityRetryInfo` 保留原始 `attempt_number()` 和收到的 `policy()` JSON，包括未知字段。这是本次调用的不可变快照，不受上下文中可变兼容字段影响。
+`ActivityContext::retry_info()` 告诉活动当前是第几次尝试，以及适用哪个重试策略。返回的 `ActivityRetryInfo` 保留原始 `attempt_number()` 和收到的 `policy()` JSON，包括未知字段。这是本次调用的不可变快照，不受上下文中可变兼容字段影响。
 
 使用 `attempt_limit()` 和 `is_last_configured_attempt()` 解释收到的预算：
 
@@ -448,7 +425,7 @@ Rust SDK **4.8.0 或更新版本**在服务模式活动处理函数中提供 `Ac
 | 含 `max_attempts: null` 的对象 | `Unlimited` | `Some(false)` |
 | 策略省略、根 null、字段缺失或无效上限 | `Unknown` | `None` |
 
-对于无效的零尝试编号，辅助方法也返回 `None`。运行时的调度默认值不能证明收到的元数据：已发布 Server 2.11.0 的未编写策略对照会省略快照，因此报告 `Unknown`，而非推断为 `Bounded(1)`。`policy()` 区分策略省略与收到 JSON null，但不会将任一情况视为无限重试。 [正常安装验收](https://github.com/durable-workflow/sdk-rust/issues/135#issuecomment-6366200791)包含此对照和下方示例。
+对于无效的零尝试编号，辅助方法也返回 `None`。运行时的调度默认值不能证明收到的元数据：没有收到策略时，辅助方法报告 `Unknown`，而不会推断为 `Bounded(1)`。`policy()` 区分策略省略与收到 JSON null，但不会将任一情况视为无限重试。
 
 若要在配置的最后一次尝试中选择回退或记录应用告警，请在现有 Worker 上注册处理函数：
 
@@ -472,7 +449,7 @@ pub fn register_charge(worker: &mut Worker) {
 
 ## 稳定的活动标识与外部操作幂等性 {#activity-identity}
 
-Rust SDK **4.9.0 或更新版本**通过 `ActivityContext` 提供最初收到的标识。请检查 `Cargo.lock` 中实际安装的 crate；上方独立选择的安装版本可能更旧。这些方法返回从原始 claim 保存的不可变 `Option<&str>`，也适用于 worker session 活动。
+`ActivityContext` 带有 Server 随活动一起发送的标识。这些方法返回从原始 claim 保存的不可变 `Option<&str>`，也适用于 worker session 活动。
 
 | 方法 | 标识及用途 |
 | --- | --- |
@@ -506,11 +483,11 @@ pub fn register_charge(worker: &mut Worker) {
 
 只有外部系统遵守此键时，稳定键才能用于防止重复副作用。[重试策略](./activity-options.md#default-attempts)仍可能让活动再次运行；此 API 不会使外部操作恰好一次，不会恢复 heartbeat 进度，也不提供可恢复的活动检查点。
 
-请参阅 [ActivityContext 标识方法](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id)及包含 ordinary/cooperative、本地和 worker-session 验证的[正常安装 4.9.0 记录](https://github.com/durable-workflow/sdk-rust/issues/139#issuecomment-6367230500)。共享幂等性契约见[执行保证](../constraints/execution-guarantees.md#service-activity-identity)。
+请参阅 [ActivityContext 标识方法](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id)。共享幂等性契约见[执行保证](../constraints/execution-guarantees.md#service-activity-identity)。
 
 ## 有界失败报告 {#bounded-failure-reports}
 
-这些报告上限要求**实际安装 Rust SDK 4.10.1 或更新版本**。应检查 worker 的 `Cargo.lock`；新 client 或源码 checkout 不会更新旧 worker。限制针对发出的失败报告，不针对收到的历史或其他业务 payload。
+如果失败信息过大，SDK 会先将其缩短再发送。这些限制只适用于失败信息，不适用于你自己的载荷。
 
 | 字段或 envelope | 最大值 |
 | --- | --- |
@@ -599,7 +576,7 @@ Server 记录终态结果以供冷重放。Worker 丢失后，未提交的本地
 
 会话资源存在于持有者进程中。替代进程必须重建它们，中断的外部副作用需要幂等性和尝试隔离。已提交结果重放时不重新运行回调。优雅关闭会先关闭持有的会话，再注销。本地活动不能使用会话路由。
 
-会话支持始于 Rust SDK 3.2.0。请使用 Server 2.5.1 或更新版本。[可运行示例](https://github.com/durable-workflow/sdk-rust/blob/3.2.0/examples/worker_sessions.rs) 在两个类型化活动之间复用进程内缓存，并输出其代次。配置和生命周期方法见 [WorkerSessionOptions](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html) 和 [WorkerSession](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSession.html)。
+会话支持始于 Rust SDK 3.2.0。[可运行示例](https://github.com/durable-workflow/sdk-rust/blob/3.2.0/examples/worker_sessions.rs) 在两个类型化活动之间复用进程内缓存，并输出其代次。配置和生命周期方法见 [WorkerSessionOptions](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html) 和 [WorkerSession](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSession.html)。
 
 ## 有界粘性执行 {#bounded-sticky-execution}
 
@@ -607,11 +584,13 @@ Server 记录终态结果以供冷重放。Worker 丢失后，未提交的本地
 
 缓存使用工作流、运行和构建标识。Worker 替换、过期、驱逐或无效历史游标都会回退到完整持久历史。终态工作流和停止的 Worker 丢弃其缓存条目。工作流代码必须能在空缓存下正确重放。
 
-支持始于 Rust SDK 3.4.0 及已通过资格验证的 Server 基线。参见[配置参考](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)、[可运行示例](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)和[可移植 Worker 亲和性指南](./portable-worker-affinity.md)。
+参见[配置参考](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)、[可运行示例](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)和[可移植 Worker 亲和性指南](./portable-worker-affinity.md)。
 
 ## 准备已发布的仓库示例 {#prepare-the-released-repository-example}
 
-为获得可重复的源码练习，请获取已验证组合记录的精确 crate 源码。下方值由该机器可读权威数据生成。示例目录是绝对路径，因此下一步可以直接进入：
+仓库中的 [`hello_world` 示例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)会注册 Rust Worker、启动工作流、发送信号、运行活动、上报活动心跳，并等待完成的结果。该示例在同一个进程中运行应用客户端和 Worker，因此下面的步骤将它连接到自托管 Server。
+
+获取本页所安装的 crate 版本的源码。下一步会用到示例目录：
 
 <!-- docs-example id="rust.sdk.repository-source" -->
 ```bash
@@ -632,6 +611,8 @@ DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080 \
 DURABLE_WORKFLOW_AUTH_TOKEN=dev-token \
 cargo run --example hello_world
 ```
+
+示例使用本地 Server 快速入门预置的 `default` 命名空间。使用 `DURABLE_WORKFLOW_TASK_QUEUE` 可以覆盖默认的 `rust-workers` 任务队列。
 
 ## 使用 Server 强制执行的工作流超时启动 {#start-with-server-enforced-workflow-timeouts}
 
@@ -771,7 +752,7 @@ worker 重建 workflow 历史时，普通日志调用会再次执行。workflow 
 
 持久命令顺序应独立于该观测状态及日志投递。未提交尝试的日志可能在崩溃或 retry 后重复，因此 logger 不是 exactly-once outbox。应用 handler 应有界且非阻塞，例如使用应用自行管理的日志队列。会展开栈的 subscriber panic 与 workflow 结果隔离；进程 abort 和阻塞 handler 仍由应用负责。
 
-参见[已发布日志指南](https://github.com/durable-workflow/sdk-rust/blob/4.17.0/README.md#workflow-logging)、[WorkflowLogger API](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowLogger.html) 和 [WorkflowReplayState API](https://rust.durable-workflow.com/durable_workflow/enum.WorkflowReplayState.html)。[registry lifecycle/deadline 控制](https://github.com/durable-workflow/sdk-rust/pull/269#issuecomment-6868388853)与[四进程日志验收](https://github.com/durable-workflow/sdk-rust/pull/269#issuecomment-6868494262)记录于明确指定的 native Server 3.10.0 linux/amd64 组合。其他 binding 以及更广泛的 replay/producer 验收各自保留范围。
+参见[已发布日志指南](https://github.com/durable-workflow/sdk-rust/blob/4.17.0/README.md#workflow-logging)、[WorkflowLogger API](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowLogger.html) 和 [WorkflowReplayState API](https://rust.durable-workflow.com/durable_workflow/enum.WorkflowReplayState.html)。
 
 ## 对重放安全的工作流时间 {#replay-safe-workflow-time}
 
@@ -814,13 +795,11 @@ Server 3.34.0 或 Workflow 2.48.0）。其他任何已满足的条件等待都�
 
 ## 离线测试与重放 {#offline-testing-and-replay}
 
-这些 API 需要 Rust SDK **4.5.0 或更新版本**。请检查 `Cargo.lock`：上方独立的安装组合可能选择没有这些 API 的旧 crate。[4.5.0 常规安装验证](https://github.com/durable-workflow/sdk-rust/issues/105#issuecomment-6362112580)确认了十二项无需 Server 的检查、本编译示例和真实 Server 2.11.0 的导出/重放。它不会提升当前选择的 Server/SDK 组合。
-
 ### 活动与工作流单元测试 {#rust-activity-workflow-tests}
 
 `testing::WorkflowEnvironment` 在当前进程执行已注册的工作流和活动。通过 `from_worker(worker)` 复用应用注册，或直接注册回调；`worker_mut()` 提供常规类型化注册 API。Mock 必须显式指定：真实活动回调会执行自己的代码，因此应主动替换外部副作用。
 
-已验证方案使用 `durable-workflow = "=4.5.0"`、启用 `macros`、`rt-multi-thread` 和 `time` 的 Tokio，以及供下方导出辅助函数使用的 `serde_json = "1"`。把发布示例保存为 `examples/workflow_testing.rs`，执行 `cargo run --example workflow_testing`：
+示例需要启用 `macros`、`rt-multi-thread` 和 `time` 的 Tokio，以及供下方导出辅助函数使用的 `serde_json = "1"`。把它保存为 `examples/workflow_testing.rs`，执行 `cargo run --example workflow_testing`：
 
 ```rust
 //! Run with `cargo run --example workflow_testing`; no Server is required.
@@ -885,7 +864,7 @@ Ok(())
 
 对于原始历史，应合并**所有分页**，使用 `WorkflowHistory::from_history("hello", original_input, response)`，并在缺失时提供原始任务队列。保留原始输入和已记录结果；被裁剪/隐藏的载荷、未解析的外部引用以及剩余分页令牌会被拒绝。SDK 导出辅助函数会在下载时解析载荷引用。重放本身不会联系 Server，也不会执行活动回调。
 
-重放使用 Worker 的解码、副作用、版本标记和已记录 select 结果处理路径。更改或重排命令会返回 `Error::NonDeterministicReplay(ReplayFailure)`，包含 `sequence`、`expected`、`actual`；已安装包的真实导出检查在序列 3 发现更改的活动。超出快照的新命令也会失败。未结束的快照可能显示持久等待的历史前缀，而不是完成：应断言预期结果，并用新的进程内执行与集成测试覆盖新分支。参见[已发布重放检查](https://github.com/durable-workflow/sdk-rust/blob/4.5.0/tests/workflow_testing.rs)。
+重放使用 Worker 的解码、副作用、版本标记和已记录 select 结果处理路径。更改或重排命令会返回 `Error::NonDeterministicReplay(ReplayFailure)`，包含 `sequence`、`expected`、`actual`。超出快照的新命令也会失败。未结束的快照可能显示持久等待的历史前缀，而不是完成：应断言预期结果，并用新的进程内执行与集成测试覆盖新分支。参见[已发布重放检查](https://github.com/durable-workflow/sdk-rust/blob/4.5.0/tests/workflow_testing.rs)。
 
 ### 执行限制 {#rust-test-execution-limits}
 
@@ -895,11 +874,11 @@ Ok(())
 
 ## 入口兼容性与恢复 {#entry-compatibility-and-recovery}
 
-**已发布支持。** Rust SDK 3.5.6 引入了下述入口保护，Server 2.9.9 提供了配套的路由和恢复支持。这些是相应功能的最低支持版本；请安装当前稳定版本以获取安全修复。
+**已发布支持。** Rust SDK 3.5.6 引入了下述入口保护。这是最低支持版本；请安装当前稳定版本以获取安全修复。
 
 `Worker::register_typed_workflow` 和类型化有状态适配器会先反序列化已记录输入，再调用应用处理器或其状态工厂。输入结构不兼容时，会报告任务失败类型 `WorkflowEntryArgumentsMismatch` 和原因 `workflow_entry_arguments_mismatch`，不会提交 `fail_workflow`。SDK 对工作流输入产生的本地错误为 `Error::HandlerType`，包含工作流和预期 Rust 类型，而不是已记录值。原始工作流处理器不会获得新的 Rust 签名检查。成功进入的应用处理器返回的错误仍是普通工作流失败，即使其文本看起来像入口诊断也不例外。
 
-托管 Worker 会自动声明 `workflow_entry_arguments_validation`。经过验证的 Server 会将失败任务保留为重放受阻状态，并让原运行保持非终态。较旧的运行时可能重试任务，因此仅 SDK 本身不能确立完整恢复契约。
+托管 Worker 会自动声明 `workflow_entry_arguments_validation`。Server 会将失败的任务保留为重放受阻状态，运行保持打开。
 
 使用 `Client::describe_workflow_run(workflow_id, run_id)` 检查原运行，通过指定运行的调试端点查看任务原因。恢复兼容的输入解码和代码之后，再按照[恢复流程](../failures-and-recovery.md#service-entry-recovery)调用 `Client::repair_workflow_run(workflow_id, run_id)`。它返回 `repair_dispatched` 或 `repair_not_needed`，并以 `historical_run_command_rejected` 拒绝不再是当前运行的运行。保留原输入、历史、命名空间、队列、构建和截止时间；在兼容处理器内部对持久命令变更进行版本分支，并验证冷重放。请参阅[定义路由](./worker-compatibility-routing.md#definition-fingerprint-evolution)。
 
@@ -967,7 +946,7 @@ match handle.result(WorkflowResultOptions::default()).await {
 # }
 ```
 
-每个终态结果都携带工作流和运行标识。如果 Server 提供，还保留公开原因、失败类别和标识、异常类型和类、不可重试状态、消息及异常负载。本地等待截止时间的原因为 `result_wait_timeout`，类别为 `client_timeout`；Server 超时是终态 `timed_out` 运行，其稳定原因为 `execution_timeout` 或 `run_timeout`。
+每个终态结果都携带工作流和运行标识。如果 Server 提供，还保留公开原因、失败类别和标识、异常类型和类、不可重试状态、消息及异常载荷。本地等待截止时间的原因为 `result_wait_timeout`，类别为 `client_timeout`；Server 超时是终态 `timed_out` 运行，其稳定原因为 `execution_timeout` 或 `run_timeout`。
 
 任一启动方法返回的句柄都会保留选定的 `run_id`。`WorkflowHandle::result` 描述该运行专属路由，因此即使复用相同工作流 ID 创建更新运行，等待也不会悄悄报告新运行结果。在日志、指标及重试记录中同时保留 `outcome.workflow_id` 和 `outcome.run_id`；只有明确需要跟随当前运行时，才使用实例级查询。
 
@@ -1019,7 +998,7 @@ worker.register_update_validator("orders", "approve", |_ctx: QueryContext, args:
 
 在客户端，`Error::update_validator_rejection()` 返回拒绝的消息、验证错误和 ID，`Error::is_update_validation_failed()` 涵盖超时和 Worker 失败。普通的失败更新不匹配这两者中的任何一个。验证器从不在重放期间运行。Worker 拦截器通过 `execute_update_validation_task` 包裹更新验证任务，能看到验证器的决定，但无法更改。
 
-## 负载封装 {#payload-envelope}
+## 载荷封装 {#payload-envelope}
 
 工作流输入、信号、活动、查询及结果使用已发布的 `PayloadEnvelope` 契约：`codec` 加编码后的 `blob`。SDK 默认的 `avro` 路径使用其声明的 `apache-avro` 依赖及平台固定的带版本 Value 模式；不要手工拼装 blob，也不要用实现专有记录替换封装。
 
@@ -1043,7 +1022,7 @@ fn round_trip() -> Result<()> {
 
 ### 解码限制 {#avro-decode-limits}
 
-从 6.5.0 起，二进制 Avro 解码器执行所有 Durable Workflow SDK 共享的限制。一个负载最多解码出 1,048,576 个值，每个值和每个映射键各计一次；超出时以 `avro_value_limit_exceeded` 拒绝。数组或映射块声明的条目数多于负载中剩余字节数时，会在分配任何内存之前以 `avro_block_count_exceeds_input` 拒绝；嵌套上限仍为 1,024 层。每次拒绝都是 `Error::Codec`，其消息以对应的代码开头。`AvroDecodeLimits::new().with_max_values(n).with_max_depth(d)` 构建限制，`set_avro_decode_limits(...)` 在任何客户端或 Worker 运行之前为整个进程设置限制。`with_max_depth` 只能降低嵌套上限，例如降到 64，而更低的限制也会拒绝工作流历史中已记录的负载。
+从 6.5.0 起，二进制 Avro 解码器执行所有 Durable Workflow SDK 共享的限制。一个载荷最多解码出 1,048,576 个值，每个值和每个映射键各计一次；超出时以 `avro_value_limit_exceeded` 拒绝。数组或映射块声明的条目数多于载荷中剩余字节数时，会在分配任何内存之前以 `avro_block_count_exceeds_input` 拒绝；嵌套上限仍为 1,024 层。每次拒绝都是 `Error::Codec`，其消息以对应的代码开头。`AvroDecodeLimits::new().with_max_values(n).with_max_depth(d)` 构建限制，`set_avro_decode_limits(...)` 在任何客户端或 Worker 运行之前为整个进程设置限制。`with_max_depth` 只能降低嵌套上限，例如降到 64，而更低的限制也会拒绝工作流历史中已记录的载荷。
 
 ## 活动心跳 {#activity-heartbeats}
 

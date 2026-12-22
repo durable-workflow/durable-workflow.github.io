@@ -85,7 +85,7 @@ Gardez stables l’espace cible, le triplet du catalogue, le payload et les opti
 
 La valeur par défaut entre espaces de noms est `allow`. L’authentification, les vérifications de rôles, les autres politiques de frontière et l’autorisation d’espace de noms continuent de s’appliquer. L’identité de l’appelant provient du workflow détenant le bail; les données applicatives ne peuvent pas usurper un autre espace appelant.
 
-Le Server refuse de démarrer à moins que `DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT` soit non définie ou vaille `allow` : la valeur par défaut ne peut donc pas passer à `deny`. Pour refuser les appelants d’autres espaces de noms, listez-les dans `deny_callers`, ou listez les seuls appelants admis dans `allow_callers`, dans la `boundary_policy` de l’opération. Ces listes s’appliquent aussi aux appelants de l’espace de noms de la cible : une liste d’autorisation doit donc le nommer. Pour une opération de `orders-prod` qui n’admet que son propre espace de noms et `billing-prod` :
+Vous ne pouvez pas faire passer cette valeur par défaut à `deny`. Pour refuser les appelants d’autres espaces de noms, listez-les dans `deny_callers`, ou listez les seuls appelants admis dans `allow_callers`, dans la `boundary_policy` de l’opération. Ces listes s’appliquent aussi aux appelants de l’espace de noms de la cible : une liste d’autorisation doit donc le nommer. Pour une opération de `orders-prod` qui n’admet que son propre espace de noms et `billing-prod` :
 
 ```json
 {"allow_callers": ["orders-prod", "billing-prod"]}
