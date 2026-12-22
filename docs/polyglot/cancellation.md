@@ -343,11 +343,15 @@ and later. The SDKs read the capability when the worker registers.
 :::warning Set up every worker of the queue first
 
 Before you deploy a workflow with cancellation scopes, give all workers on its
-task queue the same settings, with cooperative cancellation turned on. If a
-worker that can't run scopes takes the task that opens one, the workflow can get
-an error there, although nothing failed. A saga then runs its compensation, and
-an error handler takes its error path. A Server without scope support has the
-same effect.
+task queue the same settings, with cooperative cancellation turned on. A worker
+that can't run scopes fails the task that opens one and logs the reason. The
+Server retries the task, and the run goes on when a worker takes it that can run
+scopes.
+
+This needs Go v1.22.0, PHP 3.65.2, Python 2.57.0, Rust 6.10.0 or TypeScript
+0.5.2, or later. In earlier versions of Go, PHP, Python and Rust, the workflow
+gets an error there, although nothing failed. A saga then runs its compensation,
+and an error handler takes its error path.
 
 :::
 
@@ -373,6 +377,14 @@ same effect.
 - Scopes nest. Cancelling a scope reaches its unshielded inner scopes. A
   shielded scope is reached neither by its parent's cancellation nor by run
   cancellation, so its members run to completion.
+- After a scope's cancellation was delivered, no new step starts in the scope.
+  Each further step there receives the same cancellation at once. A shielded step
+  still runs: it belongs to the nearest enclosing scope that isn't cancelled, or
+  to the run. So clean up after the scope, or in a shield. This needs Go v1.22.0,
+  PHP 3.65.2, Python 2.57.0, Rust 6.10.0 or TypeScript 0.5.3, or later. In earlier
+  versions of Go, PHP, Python and Rust, such a step can leave the run stuck.
+- A loop that ignores the cancellation and keeps starting steps in the scope fails
+  its workflow task after 1,000 of them. The error names the scope.
 - Run cancellation still reaches every unshielded scope. Once a run's
   cancellation is requested, no new scope opens. Scopes belong to one run: a
   continued run starts with none.
@@ -396,8 +408,9 @@ same effect.
   with `QueryContext::request_scope_cancellation`.
 
 Against a Server without the capability, opening a scope fails with
-`cancellation_scope_execution_not_supported` and nothing is recorded. Go, PHP,
-Python and Rust return that error to workflow code.
+`cancellation_scope_execution_not_supported` and nothing is recorded. The workflow
+task fails with that error, and the workflow's code doesn't receive it. In versions
+before Go v1.22.0, PHP 3.65.2, Python 2.57.0 and Rust 6.10.0, it does.
 
 Each SDK documents its own limits. In Go, a scope's members run one at a
 time, and `Parallel`, `All` and `Select` are refused inside a scope. In PHP,

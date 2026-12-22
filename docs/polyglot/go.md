@@ -1560,9 +1560,8 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   opens, and `WithCancellationScope` returns reason
   `cancellation_scope_run_not_active`.
 - A scope's members run one at a time. `workflow.Parallel`, `workflow.All`
-  and `workflow.Select` are refused inside a scope with a
-  `*workflow.CancellationScopeError`. Child workflows take any cancellation
-  policy.
+  and `workflow.Select` are refused inside a scope. Child workflows take any
+  cancellation policy.
 - From version 1.17.0, an activity in a scope can use
   `ActivityCancellationAbandon` when the Server lists `abandon` in
   `cancellation_scopes.activity_cancellation_policies` (Native 3.67.0 and
@@ -1582,12 +1581,20 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   returned first keeps its result, and a signal that arrives after the
   cancellation is buffered for the next `AwaitSignal` of its name. With an
   older Server, a wait that would open in a scope is refused.
+- After the scope's cancellation was delivered, no new step starts in the scope. From
+  version 1.22.0, each further step there returns the same
+  `*workflow.CancellationError` at once. Run cleanup after the scope, or in a
+  scope with `Shielded` set.
+- From version 1.22.0, a refused step isn't an error in your workflow. The
+  workflow task fails with a `*workflow.CancellationScopeError`, the worker logs
+  it, and the Server retries the task. A worker that can run the step then goes on
+  with the run. In earlier versions the workflow got the error, and a saga ran its
+  compensation.
 
 Scopes need a Server that advertises `cancellation_scopes` version 1 (Native
 3.58.0 and later) and a worker that negotiated cooperative
-workflow cancellation. With an older Server, opening a scope returns a
-`*workflow.CancellationScopeError` with reason
-`cancellation_scope_execution_not_supported`. Recorded scope histories replay
+workflow cancellation. With an older Server, opening a scope is refused with
+reason `cancellation_scope_execution_not_supported`. Recorded scope histories replay
 with `worker.ReplayExport`. `workflowtest` v1.6.0 and later run Native
 3.58.0, so they run scopes. See
 [cancellation scopes](/docs/polyglot/cancellation#cancellation-scopes) for the

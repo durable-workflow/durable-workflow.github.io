@@ -359,11 +359,15 @@ Bereiche benötigen einen kooperativen Worker und einen Server, der
 
 Bevor Sie einen Workflow mit Abbruchbereichen bereitstellen, geben Sie allen
 Workern seiner Task-Queue dieselben Einstellungen und schalten Sie den
-kooperativen Abbruch ein. Übernimmt ein Worker, der keine Bereiche ausführen
-kann, den Task, der einen Bereich öffnet, kann der Workflow dort einen Fehler
-erhalten, obwohl nichts fehlgeschlagen ist. Eine Saga führt dann ihre
-Kompensation aus, und eine Fehlerbehandlung nimmt ihren Fehlerpfad. Ein Server
-ohne Unterstützung für Bereiche hat dieselbe Wirkung.
+kooperativen Abbruch ein. Ein Worker, der keine Bereiche ausführen kann, lässt den
+Task fehlschlagen, der einen Bereich öffnet, und protokolliert den Grund. Der
+Server wiederholt den Task, und der Lauf geht weiter, sobald ein Worker ihn
+übernimmt, der Bereiche ausführen kann.
+
+Dafür brauchen Sie mindestens Go v1.22.0, PHP 3.65.2, Python 2.57.0, Rust 6.10.0
+oder TypeScript 0.5.2. In früheren Versionen von Go, PHP, Python und Rust erhält
+der Workflow dort einen Fehler, obwohl nichts fehlgeschlagen ist. Eine Saga führt
+dann ihre Kompensation aus, und eine Fehlerbehandlung nimmt ihren Fehlerpfad.
 
 :::
 
@@ -391,6 +395,17 @@ ohne Unterstützung für Bereiche hat dieselbe Wirkung.
   seine ungeschützten inneren Bereiche. Ein geschützter Bereich wird weder vom
   Abbruch seines Elternbereichs noch vom Abbruch des Laufs erreicht, sodass
   seine Mitglieder bis zum Abschluss laufen.
+- Nachdem der Abbruch eines Bereichs zugestellt wurde, beginnt in diesem Bereich
+  kein neuer Schritt mehr. Jeder weitere Schritt dort erhält sofort denselben
+  Abbruch. Ein geschützter Schritt läuft trotzdem: Er gehört zum nächsten
+  umgebenden Bereich, der nicht abgebrochen ist, oder zum Lauf. Räumen Sie also
+  nach dem Bereich auf oder in einem Schutz. Dafür brauchen Sie mindestens Go
+  v1.22.0, PHP 3.65.2, Python 2.57.0, Rust 6.10.0 oder TypeScript 0.5.3. In
+  früheren Versionen von Go, PHP, Python und Rust kann der Lauf durch einen
+  solchen Schritt hängen bleiben.
+- Eine Schleife, die den Abbruch ignoriert und im Bereich immer weiter Schritte
+  startet, lässt ihren Workflow-Task nach 1.000 solchen Schritten fehlschlagen.
+  Der Fehler nennt den Bereich.
 - Der Abbruch eines Laufs erreicht weiterhin jeden ungeschützten Bereich.
   Sobald der Abbruch eines Laufs angefordert ist, öffnet sich kein neuer
   Bereich. Bereiche gehören zu einem Lauf: Ein fortgesetzter Lauf beginnt ohne
@@ -418,8 +433,9 @@ ohne Unterstützung für Bereiche hat dieselbe Wirkung.
 
 Gegen einen Server ohne diese Fähigkeit schlägt das Öffnen eines Bereichs mit
 `cancellation_scope_execution_not_supported` fehl, und nichts wird
-aufgezeichnet. Go, PHP, Python und Rust geben diesen Fehler an den Workflow-Code
-zurück.
+aufgezeichnet. Der Workflow-Task schlägt mit diesem Fehler fehl, und der
+Workflow-Code erhält ihn nicht. In Versionen vor Go v1.22.0, PHP 3.65.2, Python
+2.57.0 und Rust 6.10.0 erhält er ihn.
 
 Jedes SDK dokumentiert seine eigenen Grenzen. In Go laufen die Mitglieder
 eines Bereichs nacheinander, und `Parallel`, `All` und `Select` werden

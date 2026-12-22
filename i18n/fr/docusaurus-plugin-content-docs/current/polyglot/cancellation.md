@@ -361,10 +361,15 @@ cette capacité lors de l'enregistrement du worker.
 
 Avant de déployer un workflow avec des portées d'annulation, donnez à tous les
 workers de sa file de tâches les mêmes réglages, avec l'annulation coopérative
-activée. Si un worker qui ne peut pas exécuter de portées prend la tâche qui en
-ouvre une, le workflow peut y recevoir une erreur alors que rien n'a échoué. Une
-saga exécute alors sa compensation, et un gestionnaire d'erreurs suit son chemin
-d'erreur. Un Server qui ne prend pas en charge les portées a le même effet.
+activée. Un worker qui ne peut pas exécuter de portées fait échouer la tâche qui
+en ouvre une et journalise la raison. Le Server relance la tâche, et l'exécution
+continue quand un worker capable d'exécuter des portées la prend.
+
+Il faut pour cela Go v1.22.0, PHP 3.65.2, Python 2.57.0, Rust 6.10.0 ou TypeScript
+0.5.2, ou une version ultérieure. Dans les versions antérieures de Go, PHP, Python
+et Rust, le workflow y reçoit une erreur alors que rien n'a échoué. Une saga
+exécute alors sa compensation, et un gestionnaire d'erreurs suit son chemin
+d'erreur.
 
 :::
 
@@ -392,6 +397,17 @@ d'erreur. Un Server qui ne prend pas en charge les portées a le même effet.
   non protégées. Une portée protégée n'est atteinte ni par l'annulation de sa
   portée parente ni par l'annulation de l'exécution, si bien que ses membres
   s'exécutent jusqu'au bout.
+- Une fois l'annulation d'une portée livrée, aucune nouvelle étape ne démarre dans
+  cette portée. Chaque étape suivante y reçoit aussitôt la même annulation. Une
+  étape protégée s'exécute quand même : elle appartient à la portée englobante la
+  plus proche qui n'est pas annulée, ou à l'exécution. Faites donc le nettoyage
+  après la portée, ou sous une protection. Il faut pour cela Go v1.22.0, PHP
+  3.65.2, Python 2.57.0, Rust 6.10.0 ou TypeScript 0.5.3, ou une version
+  ultérieure. Dans les versions antérieures de Go, PHP, Python et Rust, une telle
+  étape peut laisser l'exécution bloquée.
+- Une boucle qui ignore l'annulation et continue de démarrer des étapes dans la
+  portée fait échouer sa tâche de workflow après 1 000 étapes. L'erreur nomme la
+  portée.
 - L'annulation de l'exécution atteint toujours chaque portée non protégée. Une
   fois l'annulation d'une exécution demandée, aucune nouvelle portée ne
   s'ouvre. Les portées appartiennent à une seule exécution : une exécution
@@ -420,8 +436,10 @@ d'erreur. Un Server qui ne prend pas en charge les portées a le même effet.
   versions ultérieures avec `QueryContext::request_scope_cancellation`.
 
 Face à un Server sans cette capacité, l'ouverture d'une portée échoue avec
-`cancellation_scope_execution_not_supported` et rien n'est enregistré. Go, PHP,
-Python et Rust renvoient cette erreur au code du workflow.
+`cancellation_scope_execution_not_supported` et rien n'est enregistré. La
+tâche de workflow échoue avec cette erreur, et le code du workflow ne la reçoit
+pas. Dans les versions antérieures à Go v1.22.0, PHP 3.65.2, Python 2.57.0 et Rust
+6.10.0, il la reçoit.
 
 Chaque SDK documente ses propres limites. En Go, les membres d'une portée
 s'exécutent un par un, et `Parallel`, `All` et `Select` sont refusés dans une

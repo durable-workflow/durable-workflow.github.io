@@ -358,10 +358,15 @@ worker se registra.
 
 Antes de desplegar un workflow con ámbitos de cancelación, da a todos los workers
 de su cola de tareas la misma configuración, con la cancelación cooperativa
-activada. Si un worker que no puede ejecutar ámbitos toma la tarea que abre uno,
-el workflow puede recibir ahí un error aunque nada haya fallado. Una saga ejecuta
-entonces su compensación, y un manejador de errores sigue su ruta de error. Un
-Server sin soporte para ámbitos tiene el mismo efecto.
+activada. Un worker que no puede ejecutar ámbitos hace fallar la tarea que abre
+uno y registra el motivo en su log. El Server reintenta la tarea, y la ejecución
+continúa cuando la toma un worker que puede ejecutar ámbitos.
+
+Para ello necesitas Go v1.22.0, PHP 3.65.2, Python 2.57.0, Rust 6.10.0 o
+TypeScript 0.5.2, o versiones posteriores. En versiones anteriores de Go, PHP,
+Python y Rust, el workflow recibe ahí un error aunque nada haya fallado. Una saga
+ejecuta entonces su compensación, y un manejador de errores sigue su ruta de
+error.
 
 :::
 
@@ -389,6 +394,16 @@ Server sin soporte para ámbitos tiene el mismo efecto.
   protegidos. A un ámbito protegido no llega ni la cancelación de su padre ni
   la cancelación de la ejecución, así que sus miembros se ejecutan hasta
   completarse.
+- Una vez entregada la cancelación de un ámbito, no empieza ningún paso nuevo en
+  él. Cada paso posterior dentro del ámbito recibe de inmediato la misma
+  cancelación. Un paso protegido sí se ejecuta: pertenece al ámbito envolvente más
+  cercano que no esté cancelado, o a la ejecución. Por eso, haz la limpieza
+  después del ámbito o dentro de una protección. Para ello necesitas Go v1.22.0,
+  PHP 3.65.2, Python 2.57.0, Rust 6.10.0 o TypeScript 0.5.3, o versiones
+  posteriores. En versiones anteriores de Go, PHP, Python y Rust, un paso así
+  puede dejar la ejecución bloqueada.
+- Un bucle que ignora la cancelación y sigue iniciando pasos en el ámbito hace
+  fallar su tarea de workflow tras 1000 de ellos. El error nombra el ámbito.
 - La cancelación de la ejecución sigue llegando a todos los ámbitos no
   protegidos. Una vez solicitada la cancelación de una ejecución, no se abre
   ningún ámbito nuevo. Los ámbitos pertenecen a una sola ejecución: una
@@ -414,8 +429,10 @@ Server sin soporte para ámbitos tiene el mismo efecto.
   Rust 6.3.0 y posteriores con `QueryContext::request_scope_cancellation`.
 
 Con un Server sin la capacidad, abrir un ámbito falla con
-`cancellation_scope_execution_not_supported` y no se registra nada. Go, PHP,
-Python y Rust devuelven ese error al código del workflow.
+`cancellation_scope_execution_not_supported` y no se registra nada. La tarea
+de workflow falla con ese error, y el código del workflow no lo recibe. En
+versiones anteriores a Go v1.22.0, PHP 3.65.2, Python 2.57.0 y Rust 6.10.0, sí lo
+recibe.
 
 Cada SDK documenta sus propios límites. En Go, los miembros de un ámbito se
 ejecutan de uno en uno, y `Parallel`, `All` y `Select` se rechazan dentro de un

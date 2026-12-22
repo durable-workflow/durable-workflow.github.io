@@ -1669,8 +1669,8 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   kein neuer Bereich, und `WithCancellationScope` gibt den Grund
   `cancellation_scope_run_not_active` zurück.
 - Die Mitglieder eines Bereichs laufen nacheinander. `workflow.Parallel`,
-  `workflow.All` und `workflow.Select` werden innerhalb eines Bereichs mit
-  einem `*workflow.CancellationScopeError` abgelehnt. Kind-Workflows
+  `workflow.All` und `workflow.Select` werden innerhalb eines Bereichs
+  abgelehnt. Kind-Workflows
   akzeptieren jede Abbruchrichtlinie.
 - Ab Version 1.17.0 kann eine Aktivität in einem Bereich
   `ActivityCancellationAbandon` verwenden, wenn der Server `abandon` in
@@ -1695,12 +1695,21 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   eintrifft, wird für das nächste `AwaitSignal` mit seinem Namen gepuffert. Bei
   einem älteren Server wird eine Wartestelle, die sich in einem Bereich öffnen
   würde, abgelehnt.
+- Nachdem der Abbruch des Bereichs zugestellt wurde, beginnt in diesem Bereich
+  kein neuer Schritt mehr. Ab Version 1.22.0 gibt jeder weitere Schritt dort
+  sofort denselben `*workflow.CancellationError` zurück. Räumen Sie nach dem
+  Bereich auf oder in einem Bereich, in dem `Shielded` gesetzt ist.
+- Ab Version 1.22.0 ist ein abgelehnter Schritt kein Fehler in Ihrem Workflow. Der
+  Workflow-Task schlägt mit einem `*workflow.CancellationScopeError` fehl, der
+  Worker protokolliert ihn, und der Server wiederholt den Task. Ein Worker, der
+  den Schritt ausführen kann, setzt den Lauf dann fort. In früheren Versionen
+  erhielt der Workflow den Fehler, und eine Saga führte ihre Kompensation aus.
 
 Bereiche benötigen einen Server, der `cancellation_scopes` in Version 1 meldet
 (Native 3.58.0 und neuer), und einen Worker, der den kooperativen
-Workflow-Abbruch ausgehandelt hat. Mit einem älteren Server gibt das Öffnen
-eines Bereichs einen `*workflow.CancellationScopeError` mit dem Grund
-`cancellation_scope_execution_not_supported` zurück. Aufgezeichnete
+Workflow-Abbruch ausgehandelt hat. Mit einem älteren Server wird das Öffnen
+eines Bereichs mit dem Grund `cancellation_scope_execution_not_supported`
+abgelehnt. Aufgezeichnete
 Bereichshistorien lassen sich mit `worker.ReplayExport` wiedergeben.
 `workflowtest` ab v1.6.0 führt Native 3.58.0 aus und damit auch Bereiche. Das für alle SDKs gemeinsame
 Verhalten beschreibt [Abbruchbereiche](/docs/polyglot/cancellation#cancellation-scopes).
