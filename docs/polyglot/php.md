@@ -570,17 +570,10 @@ has the full interceptor contract.
 
 ## Query results with binary values {#query-binary-results}
 
-PHP SDK 3.18.2 fixes query completion for valid Avro results containing nested
-`AvroBinaryValue` bytes. The `result_envelope` remains authoritative. The SDK
-omits only the optional plain `result` projection when it cannot be JSON
-encoded; ordinary JSON-compatible results keep that projection.
-
-[Published PHP 3.18.2 / native Server 3.9.1 installed controls](https://github.com/durable-workflow/sdk-php/pull/415#issuecomment-6858062312)
-(PHP 8.3.36, linux/amd64, SQLite) verify an actual Worker round-trip for nested
-binary bytes, ordinary JSON, signed zero and `null`, plus workflow completion
-and graceful Worker deregistration. This is a compatible query fix; it does
-not add a capability or establish full request-key or timeout-cleanup support.
-See the [PHP query guide](https://php.durable-workflow.com/build/messages/#register-a-read-only-query).
+A query may return an Avro value with nested `AvroBinaryValue` bytes. JSON can't
+hold such bytes, so the SDK leaves out the optional plain `result` field and
+sends the value in `result_envelope` only. Read `result_envelope` when your
+queries can return binary data. See the [PHP query guide](https://php.durable-workflow.com/build/messages/#register-a-read-only-query).
 
 ## Read an accepted update later {#read-an-update-outcome}
 
@@ -600,12 +593,8 @@ unknown. Continue reading with that update ID; never submit an empty, inferred
 or internal hashed key as the original request ID.
 
 The [published PHP guide](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update)
-shows the workflow-side handler and client journey. [Installed PHP 3.18.1 /
-native Server 3.9.1 controls](https://github.com/durable-workflow/sdk-php/pull/411#issuecomment-6855609359)
-verify pending-to-completed-null reads without a second update admission, plus
+shows the workflow-side handler and client journey. See also
 [completion-size handling](./server-config-reference.md#workflow-task-completion-size).
-This evidence does not establish full request-key acceptance under shared #216
-or native timeout-cleanup support.
 
 ### Update input and replay failures {#update-input-and-replay-failures}
 

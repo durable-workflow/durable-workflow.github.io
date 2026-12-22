@@ -37,27 +37,31 @@ startup with a message naming the carrier and the rule. See
 and [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
 in the Server reference.
 
-Native 3.9.1 supports opt-in storage admission from an operator-published local
-observation. Set `DW_STORAGE_ADMISSION_FILE` to its absolute path and
-`DW_STORAGE_ADMISSION_SOURCE` to the expected source identity;
-`DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` defaults to 15 (allowed range 1–300).
-With both path and source unset it is disabled. Missing, invalid or stale
-observations refuse new work with `503 storage_admission_unavailable`;
-`draining` or `fenced` observations refuse it with `503 storage_pressure`.
-Readiness also returns 503 while database health can remain 200. The
-[published 3.9.1 file-consumer controls](https://github.com/durable-workflow/server/issues/951#issuecomment-6853859351)
-verify these cases and recovery after atomic file replacement. They do not
-qualify physical quota measurement. This is admission control, not a write
-fence or byte reservation.
+The Server can stop taking new work when its storage is nearly full. Another
+program on your side measures the storage and writes the result to a local file.
+Set `DW_STORAGE_ADMISSION_FILE` to the absolute path of that file and
+`DW_STORAGE_ADMISSION_SOURCE` to the source name that the file must contain.
+Without both settings, the check is off. `DW_STORAGE_ADMISSION_MAX_AGE_SECONDS`
+says how old the file may be: 15 seconds by default, 1 to 300 allowed.
 
-Native 3.9.2 additionally requires the already-opened observation descriptor to
-belong to root or the effective Server UID. A foreign owner fails closed as
-`storage_admission_unavailable`; the owner/type/mode/content checks use the same
-descriptor. Operators must still provide trusted ancestors and the intended
-read-only container mapping: the runtime does not enforce ancestor ownership.
-The [published 3.9.2 correction](https://github.com/durable-workflow/server/releases/tag/3.9.2#storage-admission-observation-ownership)
-does not establish physical collector acceptance and adds no draining
-completion-upload allowance.
+The file names a state:
+
+- `normal`: the Server works as usual.
+- `draining`: the Server refuses new workflows, signals, updates, queries and
+  polls with `503 storage_pressure`. Tasks that a worker already has can still
+  finish and send heartbeats.
+- `fenced`: the Server refuses every change with `503 storage_pressure`, also the
+  results of running tasks. Reading still works.
+
+A missing, invalid or old file counts as `fenced`, with the reason
+`storage_admission_unavailable`. The readiness check answers 503 in these cases,
+even when the database is healthy. The Server doesn't reserve space.
+The [Server repository](https://github.com/durable-workflow/server/blob/main/docs/storage-admission.md)
+describes the format of the file.
+
+The file must belong to root or to the user that the Server runs as. With another
+owner, the Server answers `storage_admission_unavailable`. The Server doesn't
+check the owners of the parent directories, so mount them from a place you trust.
 
 Each Server process opens at most four database connections. Query tasks have a
 fixed bound of 16 pending or leased tasks per namespace. Beyond it, new queries

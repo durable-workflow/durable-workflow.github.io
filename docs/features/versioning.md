@@ -211,8 +211,8 @@ code. Waterline shows "Replay blocked" and the place in the code.
 1. Deploy code that can replay the run: the old code, or the new code with a
    `patched()` call.
 2. Run `dw workflow:repair <workflow-id>` for each blocked run. Server 3.74.0
-   refuses this for a run that waits with a time limit. Send its signal a second
-   time instead.
+   can't do this for a run that waits with a time limit. There, send its signal a
+   second time.
 
 Do this before the time limit of a wait is over. When it's over, the workflow
 takes the way for "timed out", even if the signal arrived in time while the run

@@ -2525,7 +2525,3 @@ stop at the final missing/null/empty token. A partial page or a sequence of
 event dictionaries is not a replay bundle. Use
 `await client.export_history(workflow_id, run_id)` or
 `await handle.export_history()` for offline replay.
-
-The [installed SDK 2.17.2 / native Server 3.9.2 pagination check](https://github.com/durable-workflow/sdk-python/pull/332#issuecomment-6877331165)
-covered filtered lists, selected-run history, opaque resume, early close and
-namespace refusal, with [independent acceptance](https://github.com/durable-workflow/sdk-python/pull/332#issuecomment-6877373099).

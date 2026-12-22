@@ -78,11 +78,8 @@ Or in `Cargo.toml`:
 %%artifact.rustCargoRequirement%%
 ```
 
-The crate requires Rust 1.89 or newer. Its package metadata records the Server
-version used to qualify that SDK release, plus the worker protocol default and
-minimum and control plane 2. Compatibility with a newer Server is verified
-separately. During deployment, use the protocol manifests and capabilities
-advertised by `GET /api/cluster/info`.
+The crate requires Rust 1.89 or newer. It works with
+every Server that serves its worker protocol version, which is explained below.
 
 The core SDK reads no environment variables: pass the Server URL, credentials
 and namespace to `Client::builder`. Applications that read them from the
@@ -330,25 +327,22 @@ Client outcomes include `ok`, `http_error`, `bridge_rejected`, `TransportError`,
 
 One client observation includes internal transport/storage-admission retries and response/payload handling; application/worker-managed calls are separate observations. A lazy iterator observes each fetched page. Worker polls include managed retry/backoff and distinguish `task`, `empty`, `backpressure`, `error`. Task outcomes `completed`, `failed`, `expired` describe dispatch processing, not the workflow’s terminal state. These are process observations, not durable counts, billing units or schedule-to-start latency; abrupt process loss can omit a final sample.
 
-Rust SDK 4.16 adds the seventh instrument,
-`durable_workflow_worker_task_schedule_to_start_seconds`, with only
+The histogram
+`durable_workflow_worker_task_schedule_to_start_seconds` has only the
 `task_kind` and `task_queue` tags. It records Server-measured eligibility-to-claim
 delay in seconds when the producer advertises `claimed_task_ready_age` and
 supplies valid `ready_age_ms`. Missing, invalid or unsupported data produces no
-sample; the SDK never invents a zero. The
-[published 4.16/native 3.9.1 controls](https://github.com/durable-workflow/sdk-rust/pull/258#issuecomment-6854288671)
-(linux/amd64, SQLite) qualify all seven metrics, workflow/activity ready-age
-observations and the Prometheus adapter.
+sample; the SDK never invents a zero.
 
-For the official Prometheus adapter, enable the optional `metrics-prometheus` Cargo feature. This example uses the exact released dependency recipe:
+For the official Prometheus adapter, enable the optional `metrics-prometheus` Cargo feature. In `Cargo.toml`:
 
 ```toml
 [dependencies]
-durable-workflow = { version = "=4.7.0", features = ["metrics-prometheus"] }
+durable-workflow = { version = "6", features = ["metrics-prometheus"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
-Save the [released example](https://github.com/durable-workflow/sdk-rust/blob/4.7.0/examples/metrics_prometheus.rs) as `examples/metrics_prometheus.rs`. The example prints the metrics of its health requests:
+Save the [example](https://github.com/durable-workflow/sdk-rust/blob/main/examples/metrics_prometheus.rs) as `examples/metrics_prometheus.rs`. The example prints the metrics of its health requests:
 
 ```rust
 //! Preview application-owned Prometheus export; serve `encode()` from your HTTP metrics route.
