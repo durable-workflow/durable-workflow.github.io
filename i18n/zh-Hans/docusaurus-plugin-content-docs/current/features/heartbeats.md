@@ -207,6 +207,7 @@ import { implementActivity } from '@durable-workflow/sdk/worker';
 export const importChunks = defineActivity<[chunks: string[]], number>('imports.import-chunks', {
   startToCloseTimeout: 3_600,
   heartbeatTimeout: 30,
+  retryPolicy: { maxAttempts: 5, backoffSeconds: [1, 5, 30] },
 });
 
 async function storeChunk(chunk: string, signal: AbortSignal): Promise<void> {

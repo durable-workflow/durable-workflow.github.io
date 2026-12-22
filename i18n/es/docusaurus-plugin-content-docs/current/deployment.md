@@ -6,11 +6,9 @@ description: Elige una opción admitida de alojamiento propio de Durable Workflo
 
 # Despliegues autogestionados {#self-hosting-deployments}
 
-Las ejecuciones existentes permanecen en el origen mientras se trasladan los nuevos inicios.
-
 Durable Workflow admite varias topologías autogestionadas. Elige la más
 sencilla que corresponda al entorno que operas y define explícitamente el
-contrato de imagen, base de datos, caché, autenticación, disponibilidad y actualización.
+contrato de imagen, base de datos, autenticación, disponibilidad y actualización.
 
 Esta guía cubre la distribución del servidor independiente. Para llevar al Server
 una aplicación que ejecuta la biblioteca Laravel integrada, sigue
@@ -24,20 +22,11 @@ La imagen de servicio separada `durableworkflow/waterline` está obsoleta y
 recibe correcciones de seguridad hasta 2027-06-30; abandónala siguiendo la
 [guía de migración](/docs/waterline-migration/).
 
-El Server actual es el Server nativo 3.x (`%%artifact.serverDockerHubImage%%`).
-Se ejecuta como un único proceso por nodo: crea y comprueba su propio esquema de
+El Server (`%%artifact.serverDockerHubImage%%`)
+se ejecuta como un único proceso por nodo: crea y comprueba su propio esquema de
 base de datos al arrancar y él mismo dispara temporizadores y programaciones y
 ejecuta sus pasadas de mantenimiento, así que no hay tarea de inicialización,
-worker de cola, programador ni Redis. PHP Server 2.x está congelado en la
-versión 2.11.8 y no recibirá más publicaciones.
-
-:::note Instalaciones existentes de PHP Server 2.x
-
-PHP Server 2.11.8 está retirado y sin parche para los avisos de Laravel de noviembre. Esta guía cubre solo el Server nativo; ya no documenta la instalación ni la operación de la pila PHP 2.x. Hasta que un despliegue PHP fijado haya migrado, siga las [condiciones de exposición y medidas de ingress/enlaces firmados](./polyglot/server.md#retired-php-server-security).
-
-Las instalaciones PHP 2.x existentes pueden pasar al Server nativo con `upgrade-takeover` siguiendo el [runbook de toma de control nativa](%%artifact.serverTakeoverRunbookUrl%%). Está cualificado en la imagen publicada 3.0.4 (arm64) para bases de datos escritas por PHP 2.11.8 en SQLite, MySQL 8.0 y PostgreSQL 17. MariaDB, amd64 y las bases de datos de otras versiones de PHP (esquemas 2.8.0–2.11.8) solo tienen cobertura de CI desde el código fuente. La toma de control es unidireccional, exige una copia de seguridad previa y requiere que PHP esté detenido. Rechaza las bases de datos y los estados que no puede trasladar; las [tablas de rechazos](%%artifact.serverTakeoverRunbookUrl%%#refusals) del runbook enumeran cada caso. Ensáyela primero en una copia restaurada de su copia de seguridad. No hay vuelta atrás a PHP después de la toma de control, y está previsto declararla obsoleta en la línea 3.1.x. En Kubernetes, una release de Helm que todavía ejecuta PHP pasa al Server nativo con el chart 5.x antes de actualizar al chart 6; consulte [Chart Helm para Kubernetes](#helm-chart-for-kubernetes).
-
-:::
+worker de cola, programador ni Redis.
 
 ## Matriz de soporte de despliegue {#deployment-support-matrix}
 
@@ -46,7 +35,7 @@ Las instalaciones PHP 2.x existentes pueden pasar al Server nativo con `upgrade-
 | Desarrollo local y entornos internos que no son de producción | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) con `%%artifact.serverImageEnv%%` | Máquina de desarrollo, demostraciones en LAN, pruebas compartidas, integración de SDK y workers | Producción expuesta a Internet, garantías de copias duraderas, rotación estricta de secretos, conmutación multinodo | Necesitas convertir una instalación de desarrollo en procedimientos de producción |
 | Producción en un solo nodo | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) con archivo de entorno de producción, volúmenes de MySQL y de almacenamiento de Server, un token compartido robusto más tokens por rol, copias, TLS mediante proxy inverso e imágenes fijadas por etiqueta o resumen | VM, VPS o anfitrión Docker interno con estado de workflow persistente y operación sencilla | Alta disponibilidad del anfitrión, conmutación automática de base de datos, recuperación multirregión, cambios mayores de topología sin interrupción | El despliegue atiende tráfico de producción y quieres revisar copias, restauración, autenticación, TLS, actualización o reversión |
 | Clúster pequeño | Dos o tres réplicas nativas de `%%artifact.serverDockerHubImage%%` detrás de un balanceador sin estado, como en el [contrato de clúster pequeño](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md), con una base de datos MySQL o PostgreSQL externa compartida, un volumen compartido para los objetos de payload externos del Server y workers escalados de forma independiente | Capacidad horizontal de API y workers cuando un nodo ya no basta; sustitución de réplicas de una en una dentro de una línea menor nativa según el [contrato de actualización gradual](/docs/rolling-upgrades) | Clústeres SQLite, bases de datos activo/activo con varios escritores, actualizaciones graduales de esquema, conmutación regional autoalojada sin intervención, promesas amplias de SLA de «cinco nueves» o «sin interrupciones» y conmutación de alta disponibilidad en una región de forma autónoma hasta que pase su [control de evidencia de publicación](#release-evidence-status) | Necesita planificación de dimensionamiento, dominios de fallo, despliegue o recuperación en más de un host, o pretende afirmar el comportamiento de alta disponibilidad en una región sujeto al control. |
-| Chart Helm para Kubernetes | [Chart de Server](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow) en `oci://ghcr.io/durable-workflow/charts/durable-workflow`, con tu base de datos MySQL o PostgreSQL externa, ingress y gestión de secretos | Instalación y actualización repetibles de producción para el Server nativo: un único Deployment de Server con servicio, sondas y políticas. El chart 6.0.0 eliminó `runtime=php`; una instalación PHP 2.x pasa primero al Server nativo con el chart 5.x | Persistencia incluida, infraestructura gestionada del proveedor, multirregión activo/activo, operadores personalizados ni conmutación autónoma de alta disponibilidad en una región hasta superar su [control de evidencia](#release-evidence-status) | Necesitas arquitectura, capacidad, recuperación o cambios específicos del proveedor fuera del contrato de valores publicado |
+| Chart Helm para Kubernetes | [Chart de Server](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow) en `oci://ghcr.io/durable-workflow/charts/durable-workflow`, con tu base de datos MySQL o PostgreSQL externa, ingress y gestión de secretos | Instalación y actualización repetibles de producción para el Server nativo: un único Deployment de Server con servicio, sondas y políticas. | Persistencia incluida, infraestructura gestionada del proveedor, multirregión activo/activo, operadores personalizados ni conmutación autónoma de alta disponibilidad en una región hasta superar su [control de evidencia](#release-evidence-status) | Necesitas arquitectura, capacidad, recuperación o cambios específicos del proveedor fuera del contrato de valores publicado |
 | Evaluación multirregión activo/pasivo | Un despliegue validado de un nodo o clúster pequeño por región, replicación asíncrona de base de datos de activo a reserva y procedimientos revisados de conmutación y retorno | Evaluación de arquitectura con soporte y ensayo específico de recuperación de desastres regionales | Contrato autónomo probado, multirregión activo/activo, conmutación automática o sin intervención, replicación síncrona entre regiones (RPO=0), visibilidad activa entre regiones o búsqueda federada, ni colas fijadas a región impuestas por el motor | Antes de depender en producción de replicación, conmutación, retorno, RPO o RTO entre regiones |
 | Topologías con soporte | Un diseño revisado según su entorno | Multirregión activo/pasivo o activo/activo autoalojado, conmutación regional sin intervención, replicación RPO=0 entre escritores, seguridad y redes a medida, SLO privados, overlays personalizados, planificación de migraciones | Operación autónoma de copiar y pegar | La propia topología forma parte del riesgo del producto. |
 
@@ -68,8 +57,8 @@ mismos procedimientos que los comandos de despliegue:
 
 Si no puedes producir ese paquete cuando se solicite, trata el entorno como
 pruebas hasta documentar y ensayar la recuperación. El
-[ámbito operativo del operador](/docs/operator-operating-envelope) define el orden
-de restauración, verificación y cadencia de ensayos que deben seguir estos paquetes.
+[procedimiento de copia de seguridad y restauración](https://github.com/durable-workflow/server/blob/main/docs/self-hosted-backup-and-restore.md)
+indica el orden de los pasos y las comprobaciones.
 
 ## Seguridad, datos y auditoría {#security-data-and-audit-posture}
 
@@ -109,9 +98,7 @@ Usa imágenes publicadas para desplegar Server autogestionado:
 
 Usa etiquetas mutables solo en experimentos locales. En producción fija una
 etiqueta de versión o resumen para auditar actualizaciones y reversiones.
-Las versiones nativas son la versión mayor 3; las etiquetas móviles `3` y
-`latest` avanzan con cada nueva versión nativa, y `2` permanece en la última
-versión PHP 2.x.
+Las etiquetas móviles `3` y `latest` avanzan con cada nueva versión.
 
 ## Desarrollo local y entornos internos que no son de producción {#local-development-and-internal-non-production}
 
@@ -168,17 +155,15 @@ DB_PASSWORD=replace-with-random-password
 DB_ROOT_PASSWORD=replace-with-random-root-password
 
 DW_AUTH_DRIVER=token
-# Required. Native accepts the shared token for every role; keep it secret.
+# Required. The shared token has admin rights. Keep it secret.
 DW_AUTH_TOKEN=replace-with-random-shared-token
 DW_WORKER_TOKEN=replace-with-worker-token
 DW_OPERATOR_TOKEN=replace-with-operator-token
 DW_ADMIN_TOKEN=replace-with-admin-token
 ```
 
-El Server nativo requiere `DW_AUTH_TOKEN` y se niega a arrancar con
-`DW_AUTH_BACKWARD_COMPATIBLE=false`, así que el token compartido no se puede
-desactivar. Trátalo como el token de administrador y entrega a workers y
-aplicaciones los tokens por rol, más restringidos.
+El Server requiere `DW_AUTH_TOKEN`. Trátalo como el token de administrador y
+entrega a workers y aplicaciones los tokens por rol, más restringidos.
 
 Arranca con ese archivo de entorno:
 
@@ -461,22 +446,20 @@ Un poll sano puede permanecer en silencio hasta que termina la espera del servid
 | Timeout idle / lectura upstream / petición de intermediarios | Todos los límites de petición activa de cada salto deben permitir el poll legítimo y su respuesta. El keepalive de una conexión entre peticiones es otro límite. |
 | Apagado / plazo del llamador | El presupuesto de apagado del worker y la autoridad original del llamador o consulta siguen siendo límites estrictos. Cancele o drene dentro de ellos. No amplíe una consulta por un proxy o un reintento. |
 
-Compruebe el cálculo del SDK instalado. En la versión de Python verificada abajo, un poll positivo solicita como máximo 60 segundos al servidor y recibe al menos cinco segundos adicionales de timeout por fase HTTP. El poll predeterminado del Worker es de 35 segundos, que normalmente selecciona 40 segundos para esas fases. Un intermediario con un límite de lectura de 30 segundos puede interrumpir un poll legítimo. PHP y Rust tienen sus propios valores y políticas; ni el margen de Python ni un ajuste gRPC keepalive sirven como regla universal. Consulte las guías de [PHP](https://php.durable-workflow.com/), [Python](https://python.durable-workflow.com/), [Rust](https://rust.durable-workflow.com/) y la [referencia de matching](./polyglot/task-matching-dispatch.md).
+Compruebe el cálculo del SDK instalado en lugar de copiar un timeout de otro motor. En el SDK de Python, un poll positivo solicita como máximo 60 segundos al servidor y recibe al menos cinco segundos adicionales de timeout por fase HTTP. El poll predeterminado del Worker es de 35 segundos, que normalmente selecciona 40 segundos para esas fases. Un intermediario con un límite de lectura de 30 segundos puede interrumpir un poll legítimo. PHP y Rust tienen sus propios valores y políticas; ni el margen de Python ni un ajuste gRPC keepalive sirven como regla universal. Consulte las guías de [PHP](https://php.durable-workflow.com/), [Python](https://python.durable-workflow.com/), [Rust](https://rust.durable-workflow.com/) y la [referencia de matching](./polyglot/task-matching-dispatch.md).
 
 Las llamadas ordinarias de control con `Client` en PHP SDK **3.2.0** no proporcionan un plazo HTTP total predeterminado; véase el [defecto verificado PHP #203](https://github.com/durable-workflow/sdk-php/issues/203). Configure un cliente HTTP acotado para esas llamadas y conserve el plazo original del llamador. El timeout de polling del Worker no limita todas las peticiones del SDK.
 
 PHP SDK **3.4.0 o posterior** añade un **plazo total predeterminado de 60 segundos** a las peticiones HTTP de control normales del transporte propio del SDK; configure un `requestTimeoutSeconds` finito de al menos `0.001` segundos. Estos timeouts del transporte propio del SDK llevan `reason=request_timeout` y `status=0`. El SDK realiza un intento: una mutación agotada puede haber sido aceptada; inspeccione su identidad/resultado original antes de reenviarla. Clientes/transportes inyectados conservan su política y no pueden combinarse con esta opción. El límite por petición no sustituye plazos de long-poll del worker, transferencias de payload ni workflow/llamador. Revise `composer.lock`: este mínimo no cambia la combinación seleccionada. Véanse la [configuración HTTP](https://php.durable-workflow.com/getting-started/client-setup/) y la [aceptación instalada 3.4.0](https://github.com/durable-workflow/sdk-php/issues/203#issuecomment-6363909756).
 
-### Ejemplo verificado de poll corto {#verified-poll-timeout-example}
+### Ejemplo de poll corto {#verified-poll-timeout-example}
 
-Una prueba aislada usó Python SDK **2.9.0**, PHP Server **2.11.0** y Nginx **1.30.5** publicados, con una cola vacía. Ambas celdas conservaron el poll de **3 segundos**, los timeouts connect/read/write/pool de HTTPX de **8 segundos** y el límite exterior del llamador de **10 segundos**. Solo cambió el timeout de lectura upstream de Nginx:
+En este ejemplo, un worker de Python sondea una cola de tareas vacía a través de Nginx. El poll del SDK dura **3 segundos**, los timeouts connect/read/write/pool de HTTPX son de **8 segundos** y el llamador se detiene a los **10 segundos**. Solo cambia el timeout de lectura upstream de Nginx:
 
-| Ajuste del intermediario | Respuesta observada |
+| Ajuste del intermediario | Respuesta |
 | --- | --- |
-| `proxy_read_timeout 1s` | Nginx devolvió HTTP **504** tras aproximadamente un segundo esperando la cabecera upstream. El SDK mostró `ServerError`. |
-| `proxy_read_timeout 8s` | El poll silencioso terminó tras unos tres segundos con HTTP **200**, `task: null` y `poll_status: empty`. |
-
-El valor de reserva del servidor fue deliberadamente de un segundo en ambas celdas; siguió prevaleciendo la espera explícita de tres segundos de la petición. Los reintentos HTTP se limitaron a un intento para mostrar el primer fallo. Es un ejemplo funcional, no un resultado de capacidad ni de dimensionamiento de producción. La [verificación de #267](https://github.com/durable-workflow/durable-workflow.github.io/issues/267) conserva imágenes exactas, peticiones y logs.
+| `proxy_read_timeout 1s` | Nginx devuelve HTTP **504** tras aproximadamente un segundo esperando la cabecera upstream. El SDK lanza `ServerError`. |
+| `proxy_read_timeout 8s` | El mismo poll silencioso termina tras unos tres segundos con HTTP **200**, `task: null` y `poll_status: empty`. |
 
 En Nginx, aplique el presupuesto upstream apropiado al location existente del poll del worker. Los ocho segundos siguientes pertenecen a este ejemplo de tres segundos:
 
@@ -489,7 +472,7 @@ proxy_read_timeout 8s;
 
 ### Diagnosticar la respuesta antes de reiniciar workers {#diagnose-poll-disconnects}
 
-- **Poll vacío normal:** respuesta correcta del runtime sin tarea. En la versión verificada, la respuesta sin procesar incluye `poll_status: empty`. Continúe el polling normalmente.
+- **Poll vacío normal:** respuesta correcta del runtime sin tarea. La respuesta sin procesar es `poll_status: empty`. Continúe el polling normalmente.
 - **Desconexión del intermediario:** una excepción de transporte, un reset o un 502/504 del proxy puede llegar antes de que termine la espera legítima. Correlacione error y duración con logs del proxy/upstream. Un readiness sano y un polling posterior correcto no descartan una mala configuración.
 - **Runtime no disponible:** examine la razón estructurada y los checks de readiness de base de datos, caché y admisión. Una página HTML del gateway no es una negativa tipada del runtime.
 - **Negativa de admisión del namespace o poll:** examine razón, namespace/cola y demora de reintento, incluido HTTP 429. Aumentar el timeout idle no da capacidad ni corrige autorización.
@@ -507,12 +490,12 @@ datos conservados.
 
 ### Cuenta todos los procesos que usan SQL {#count-every-sql-owning-process}
 
-Un proceso del Server nativo 3.x abre como máximo cuatro conexiones de base de datos, y un comando `schema-bootstrap`, `schema-upgrade` o de toma de control abre una más mientras se ejecuta. Presupueste cuatro sesiones por réplica nativa del Server con el mayor número de réplicas, incluida cualquier réplica que un despliegue añada antes de retirar una antigua, más estos clientes:
+Un proceso del Server abre como máximo cuatro conexiones de base de datos, y un comando `schema-bootstrap` o `schema-upgrade` abre una más mientras se ejecuta. Presupueste cuatro sesiones por réplica nativa del Server con el mayor número de réplicas, incluida cualquier réplica que un despliegue añada antes de retirar una antigua, más estos clientes:
 
 | Rol | Qué contar |
 | --- | --- |
 | Réplicas del Server | Cuatro sesiones por réplica en ejecución, antigua y nueva, durante el mayor solapamiento previsto. |
-| Herramientas de esquema y operación | `schema-bootstrap`, `schema-upgrade`, toma de control, copias de seguridad, monitorización y clientes SQL interactivos que puedan coincidir con el despliegue. Cuente por separado los comandos concurrentes deliberados. |
+| Herramientas de esquema y operación | `schema-bootstrap`, `schema-upgrade`, copias de seguridad, monitorización y clientes SQL interactivos que puedan coincidir con el despliegue. Cuente por separado los comandos concurrentes deliberados. |
 | Clientes y workers del SDK | Normalmente ninguna sesión directa con la base de datos del Server, porque los SDK de Go, PHP, Python, Rust y TypeScript en modo servicio usan HTTP. Añada conexiones solo si su código de actividades u otro código de la aplicación se conecta realmente a esa base de datos. |
 
 ### Ejemplo conservador de actualización gradual {#a-conservative-rolling-upgrade-example}
@@ -539,7 +522,7 @@ El pool fijo mantiene bajo el número de sesiones del Server nativo, por lo que 
 
 El Server nativo no arranca si hay límites de admisión de colas de tareas configurados. `DW_WORKER_LONG_POLL_MAX_CONCURRENT` y `DW_QUERY_TASK_POLL_MAX_CONCURRENT` limitan los polls que retiene cada nodo. Su pool fijo de cuatro conexiones por proceso acota sus sesiones SQL; dimensione las ranuras de workers del SDK y el número de workers según la concurrencia de tareas, y reserve capacidad para finalizaciones, heartbeats, peticiones de operador y comprobaciones de salud.
 
-Use un endpoint de base de datos directo y escribible como referencia. Un proxy de conexiones debe cualificarse con la versión exacta del Server, el modo de pool y la configuración de sentencias preparadas, límites de transacción, estado de sesión y bloqueos. La aceptación publicada de PgBouncer cubre solo PHP Server 2.9.8; cualifique su versión nativa, la versión de PgBouncer y el modo de pool antes de depender de un proxy. Antes de admitir tráfico, deje que el Server nativo compruebe su esquema al arrancar a través del endpoint elegido.
+Use un endpoint de base de datos directo y escribible como referencia. Un proxy de conexiones debe cualificarse con la versión exacta del Server, el modo de pool y la configuración de sentencias preparadas, límites de transacción, estado de sesión y bloqueos. Pruebe juntos su versión del Server, la versión de PgBouncer y el modo de pool antes de depender de un proxy. Antes de admitir tráfico, deje que el Server nativo compruebe su esquema al arrancar a través del endpoint elegido.
 
 `GET /api/ready` ejecuta una lectura de base de datos con parámetros vinculados (`bound_read_query`) y las comprobaciones de disponibilidad configuradas; deja explícitamente sin verificar la capacidad de escritura. Una conexión TCP, una migración o una respuesta de disponibilidad correctas no demuestran cada operación SQL del workflow ni la capacidad de commit. Las réplicas de lectura no deben sustituir al escritor autoritativo usado para reclamaciones y transiciones duraderas.
 
@@ -559,8 +542,6 @@ helm install durable-workflow \
 
 El chart ejecuta el Server nativo: un único Deployment de Server, sin worker, programador, Job de migración ni Redis. El archivo de valores debe apuntar a una base de datos MySQL, MariaDB o PostgreSQL externa, proporcionar `DW_AUTH_TOKEN` y los tokens por rol mediante Kubernetes Secrets existentes y configurar ingress/TLS para su entorno. El chart se niega a generar manifiestos sin el `DW_AUTH_TOKEN` compartido y rechaza SQLite. Una instalación nativa ejecuta una réplica de forma predeterminada; más de una réplica, o el autoescalado, requiere que `native.storage.existingClaim` indique un volumen ReadWriteMany para los objetos de carga externa. El chart no crea almacenamiento persistente ni infraestructura administrada por el proveedor. Fije la imagen del Server por digest para un despliegue reproducible.
 
-El chart 6.0.0 eliminó el runtime PHP 2.x. `runtime: php` y las etiquetas de imagen 2.x se niegan a generarse, y una actualización con `runtime` vacío rechaza una versión que todavía ejecuta PHP. Una versión que ya ejecuta el Server nativo pasa a 6.0.0 quitando `runtime` de sus valores o definiéndolo como `native`. Una versión que todavía ejecuta PHP se queda en el chart 5.x (5.12.0 es el último chart con `runtime: php`) hasta pasar al Server nativo: siga la [guía de migración de PHP al Server nativo](./polyglot/server.md) y el [runbook de toma de control nativa](%%artifact.serverTakeoverRunbookUrl%%), defina `runtime: native` y después actualice al chart 6.0.0. Consulte las [notas del chart 6.0.0](%%artifact.helmChartUpgradeUrl%%#chart-600--server-3530-native).
-
 El chart 1.1.0 cambia la imagen predeterminada de Server 3.0.5 a 3.3.2, que necesita la [actualización del esquema nativo](#native-schema-upgrade-3-0-to-3-3) de 8 a 11. Un `helm upgrade` ordinario desde el chart 1.0.x solo cambia la imagen, y los pods nuevos se niegan a arrancar con `native_schema_upgrade_required`. Siga los [pasos de Chart 1.1.0 / Server 3.3.2](%%artifact.helmChartUpgradeUrl%%#chart-110--server-332-native) del chart: escale el Server a cero con el autoescalado desactivado, haga una copia de seguridad de la base de datos y después actualice al chart 1.1.0 con `native.schemaUpgrade.enabled=true`. Su hook `pre-upgrade` ejecuta `schema-upgrade` una vez antes de que arranquen los pods nuevos, y solo cuando el `lookup` de Helm muestra todos los Server detenidos. Los manifiestos generados por Argo CD, Flux y `helm template` rechazan el hook; use en su lugar el Job manual del README del chart. Un `helm rollback` a una revisión del chart 1.0.x no recupera el Server, porque 3.0.x rechaza la base de datos actualizada: restaure la copia de seguridad en su lugar.
 
 El chart 1.2.0 cambia la imagen predeterminada a Server 3.4.0 sin cambio de esquema, así que desde el chart 1.1.0 basta con un `helm upgrade` normal. Los pods native también incorporan una pausa `preStop` (`native.preStopSleepSeconds`, 5 por defecto) y un periodo de gracia de terminación de 70 segundos. El chart 1.3.0 cambia la imagen predeterminada a Server 3.5.0, que necesita la [actualización de esquema de 11 a 12](#native-schema-upgrade-3-5): escale el Server a cero, haga una copia de seguridad de la base de datos y ejecute `helm upgrade` con `native.schemaUpgrade.enabled=true` (o el Job manual), y luego vuelva a escalar. Consulte las [notas de Chart 1.3.0 / Server 3.5.0](%%artifact.helmChartUpgradeUrl%%#chart-130--server-350-native) del chart. Volver al chart 1.2.0 implica restaurar esa copia. Chart 1.4.0 cambia la imagen predeterminada a Server 3.6.0 sin cambio de esquema, así que basta con un `helm upgrade` normal desde el chart 1.3.0, y volver a 1.3.0 es solo un cambio de imagen. Consulte las [notas de Chart 1.4.0 / Server 3.6.0](%%artifact.helmChartUpgradeUrl%%#chart-140--server-360-native) del chart. Chart 1.5.0 cambia la imagen predeterminada a Server 3.7.0. En MySQL necesita la [actualización de esquema de 12 a 13](#native-schema-upgrade-3-7): escale el Server a cero, haga una copia de seguridad de la base de datos y ejecute `helm upgrade` con `native.schemaUpgrade.enabled=true` (o el Job manual), y luego vuelva a escalar. Volver al chart 1.4.0 en MySQL implica restaurar esa copia. En MariaDB y PostgreSQL basta con un `helm upgrade` normal, y volver atrás es solo un cambio de imagen. Consulte las [notas de Chart 1.5.0 / Server 3.7.0](%%artifact.helmChartUpgradeUrl%%#chart-150--server-370-native) del chart. Chart 1.6.0 cambia la imagen predeterminada a Server 3.8.0, que necesita la [actualización de esquema](#native-schema-upgrade-3-8) en todos los backends: escale el Server a cero, haga una copia de seguridad de la base de datos y ejecute `helm upgrade` con `native.schemaUpgrade.enabled=true` (o el Job manual), y luego vuelva a escalar. Volver al chart 1.5.0 implica restaurar esa copia. El chart fija la imagen por etiqueta. Para instalaciones con control de cambios, configure también `image.digest` con el índice multiarquitectura de 3.8.0, `sha256:7988a23525d9e50e997a9f6f02e801300ed4f626de3cf6977033657ae7e9f58e`, al que resuelven tanto `durableworkflow/server:3.8.0` como `ghcr.io/durable-workflow/server:3.8.0`. Consulte las [notas de Chart 1.6.0 / Server 3.8.0](%%artifact.helmChartUpgradeUrl%%#chart-160--server-380-native) del chart.
@@ -572,8 +553,6 @@ Cada versión del chart registra en `appVersion` de `Chart.yaml` la imagen del S
 Para otra versión del Server, inspeccione el `Chart.yaml` del chart publicado candidato (el [código del chart seleccionado](%%artifact.helmChartSourceUrl%%) es un ejemplo) y seleccione una versión exacta cuyo `appVersion` coincida con el Server deseado. Lea las [notas UPGRADING](%%artifact.helmChartUpgradeUrl%%) de la versión seleccionada, incluidas todas las versiones del chart que atraviese. No deduzca la versión del chart a partir de la del Server ni seleccione un chart sin publicar del código actual.
 
 Sustituir `image.tag` cambia la imagen sin cambiar el `appVersion` registrado del chart. Eso produce una combinación personalizada hasta que se valide por separado con sus manifiestos generados, bootstrap, despliegue y runtime. Mantenga las copias de seguridad habituales y los límites de reversión en el plan de actualización; generar correctamente los manifiestos no demuestra que el despliegue funcione.
-
-El historial publicado contiene una excepción: el chart 0.2.2 cruzó una versión menor del Server bajo un número patch del chart. La [corrección publicada posterior](https://github.com/durable-workflow/server/blob/2.11.0/k8s/helm/durable-workflow/docs/UPGRADING.md#chart-022--server-210) reconoce la excepción y retoma la política declarada de versiones menores. Las versiones históricas permanecen intactas; esta nota no selecciona la combinación posterior del Server/chart.
 
 ## Ejecutar workers de SDK en Kubernetes {#sdk-workers-on-kubernetes}
 
@@ -733,7 +712,7 @@ scripts/conformance/single-region-failover-published-artifacts.sh \
   --result-dir ./failover-result
 ```
 
-El ejecutor exige una etiqueta o un digest público concreto del servidor, verifica la procedencia firmada de la imagen contra la etiqueta de versión, descarga cada imagen auxiliar, resuelve todas las imágenes de ejecución a digests de repositorio y rechaza secciones build de Compose, montajes del código fuente del producto, referencias de servidor locales o móviles e imágenes de PHP Server 2.x.
+El ejecutor exige una etiqueta o un digest público concreto del servidor, verifica la procedencia firmada de la imagen contra la etiqueta de versión, descarga cada imagen auxiliar, resuelve todas las imágenes de ejecución a digests de repositorio y rechaza secciones build de Compose, montajes del código fuente del producto y referencias de servidor locales o móviles.
 
 El `single-region-failover-result.json` resultante usa el esquema `durable-workflow.v2.single-region-failover.result`. Registra las versiones exactas de artefactos y herramientas, la topología normalizada, las transiciones de disponibilidad, los tiempos de recuperación medidos y los veredictos de límites, las identidades de workflow, ejecución, tarea y programación, y las aserciones de duplicados y pérdidas para la finalización entre nodos, la pérdida de un nodo API, la interrupción de la base de datos, la pérdida del lease de un worker y la continuidad de las programaciones tras reiniciar todos los nodos API.
 
@@ -741,7 +720,7 @@ Un resultado valida la interrupción y la recuperación visibles para el motor f
 
 ### Ampliaciones del paquete de recuperación {#recovery-packet-additions}
 
-Un despliegue de clúster pequeño o de Helm que afirme este contrato DEBE ampliar su paquete de recuperación (según el [Operator Operating Envelope](/docs/operator-operating-envelope)) con evidencia de ensayo para cada clase de evento:
+Un despliegue de clúster pequeño o de Helm que afirme este contrato DEBE ampliar su paquete de recuperación con evidencia de ensayo para cada clase de evento:
 
 - una conmutación de la base de datos gestionada que se completa sin pérdida de escrituras confirmadas y dentro del tiempo de recuperación acotado anterior;
 - una pérdida de un nodo API que el balanceador absorbe dentro del intervalo de disponibilidad configurado, sin pérdida de escrituras confirmadas;
@@ -793,7 +772,7 @@ Compromisos de consistencia y latencia en régimen normal:
 - Las programaciones se disparan desde las réplicas del Server de la región activa y se pausan mientras no se ejecuta ninguna réplica; los disparos se reanudan desde las filas duraderas de programación tras la promoción.
 - Las lecturas de visibilidad son read-after-write solo dentro de la región activa; el motor no ofrece read-your-writes entre regiones ni RPO=0.
 
-El límite de recuperación ante desastres es explícito: este diseño candidato no sustituye las copias de seguridad ni la evidencia. Sigue siendo obligatorio el paquete de recuperación documentado en el [Operator Operating Envelope](/docs/operator-operating-envelope), ampliado con el SLO del retraso de replicación, la latencia del runbook de promoción, la fecha del último ensayo de conmutación correcto y el procedimiento de aislamiento del primario recuperado.
+El límite de recuperación ante desastres es explícito: este diseño candidato no sustituye las copias de seguridad ni la evidencia. El paquete de recuperación sigue siendo obligatorio, ampliado con el SLO del retraso de replicación, la latencia del runbook de promoción, la fecha del último ensayo de conmutación correcto y el procedimiento de aislamiento del primario recuperado.
 
 Para despliegues autoalojados, el multirregión activo/pasivo y activo/activo, la conmutación regional automática, la replicación síncrona entre regiones (RPO=0), la visibilidad activa entre regiones y las colas de tareas fijadas a una región como eje de enrutamiento aplicado por el motor siguen [requiriendo soporte](/docs/support), porque la propia topología forma parte del riesgo del producto.
 

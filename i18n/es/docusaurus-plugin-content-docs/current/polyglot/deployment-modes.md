@@ -49,7 +49,7 @@ obligatorio ni un segundo motor.
 | Despacho predeterminado | Colas Laravel dentro de la aplicación. | Despacho por polling para workers externos. Server permite cambiarlo explícitamente. | Ciclo de disponibilidad, lease y reparación de tareas duraderas. |
 | Claves de tipo de workflow y actividad | Los alias PHP pueden resolver clases locales de la aplicación. | Los workers anuncian las claves de tipo admitidas al registrarse. | Las claves de tipo públicas deben ser estables e independientes del lenguaje. No conviertas los FQCN PHP ni tipos PHP vacíos que repliquen otros tipos en el contrato público. |
 | Interfaz de operador | El paquete Waterline integrado o las herramientas locales de la aplicación leen su estado duradero de Laravel en el mismo proceso. | Activa la interfaz Waterline incorporada en Server (3.52.1 y posteriores) con `DW_WATERLINE_ENABLED=true`. | Los atributos de búsqueda, memos, estado de ejecución, diagnósticos de colas y exportación del historial son hechos duraderos del runtime que posee la ejecución. Waterline no combina runtimes ni namespaces. |
-| Límite de autenticación y aislamiento entre clientes | La aplicación Laravel define la autenticación que expone para sus propias rutas y sesiones. | La selección de namespace y los tokens o firmas de autenticación de Server son límites obligatorios de la API. | Los nombres de namespaces, colas de tareas, marcas de compatibilidad y contrato fijo de cargas útiles Avro deben mantenerse estables durante la transición. |
+| Límite de autenticación y aislamiento entre clientes | La aplicación Laravel define la autenticación que expone para sus propias rutas y sesiones. | La selección de namespace y los tokens de autenticación de Server son límites obligatorios de la API. | Los nombres de namespaces, colas de tareas, marcas de compatibilidad y contrato fijo de cargas útiles Avro deben mantenerse estables durante la transición. |
 | Descubrimiento del runtime | La aplicación puede resolver servicios en el mismo proceso o mediante su configuración local. | Los workers y clientes deben dirigirse a una URL base remota explícita. | No acoples ningún modo a `APP_URL` o `APP_KEY` compartidos, suposiciones sobre localhost ni descubrimiento dentro del mismo contenedor. |
 | Migración | Las ejecuciones existentes permanecen en su entorno. | Las nuevas empiezan en el entorno elegido. | No hay migración automática de ejecuciones activas. Exportar sirve para auditoría y diagnóstico, no para importar estado activo. |
 
@@ -60,9 +60,7 @@ obligatorio ni un segundo motor.
   lenguaje admitido.
 - Los namespaces y los tokens de autenticación establecen un límite remoto
   explícito entre los clientes y el motor de workflows.
-- Las API, el emparejamiento y despacho, y los workers escalan por separado dentro
-  de la [Topología de roles de Server](/docs/polyglot/server-role-topology)
-  admitida.
+- Los nodos de Server y los workers escalan de forma independiente.
 - Waterline, incorporado en Server, es la interfaz de operador para los
   namespaces gestionados por Server.
 
@@ -70,8 +68,8 @@ Empieza con la [guía de inicio rápido](/docs/quickstart/) y continúa con
 [Server](/docs/polyglot/server/) y
 [Despliegues autogestionados](/docs/deployment/). Elige después el
 [SDK Go](/docs/polyglot/go/), [SDK PHP](/docs/polyglot/php/),
-[SDK Python](/docs/polyglot/python/) o
-[SDK Rust](/docs/polyglot/rust/). Para activar la interfaz Waterline incorporada
+[SDK Python](/docs/polyglot/python/),
+[SDK Rust](/docs/polyglot/rust/) o [SDK TypeScript](/docs/polyglot/typescript/). Para activar la interfaz Waterline incorporada
 en un entorno autogestionado, consulta la
 [API de Server](/docs/polyglot/server-api-reference/) y
 [Monitorización](/docs/monitoring#built-in-waterline).
@@ -84,15 +82,16 @@ no un traspaso en vivo del estado de ejecuciones en curso:
 - Sigue [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/) para los cambios en la aplicación, y
   [Migración del modo integrado a Server](/docs/polyglot/embedded-to-server)
   para la transición en Server.
-- Comprueba la versión, topología y capacidades con `GET /api/cluster/info`.
+- Antes de cambiar el tráfico, comprueba la versión y las capacidades del Server
+  de destino con `GET /api/cluster/info`.
 - Registra workers con `POST /api/worker/register` y verifica que ejecutan los
   nombres de tipos estables elegidos.
 - Antes de cambiar el tráfico, comprueba la cobertura de workers compatibles
   mediante `GET /api/system/operator-metrics`, `dw worker:list` o Waterline.
 - Consulta [Capacidades de clientes y workers](/docs/polyglot/cli-python-parity/)
   al sustituir llamadas locales por automatización remota.
-  de auditoría y diagnóstico. No trates los paquetes exportados como una ruta
-  de importación de ejecuciones activas gestionadas por Server.
+- Usa Waterline o la exportación de historial nativa del Server como evidencia de
+  auditoría. Las ejecuciones existentes terminan en su runtime de origen.
 
 Respeta estas tres reglas:
 
@@ -104,9 +103,10 @@ Respeta estas tres reglas:
 
 ## Referencias relacionadas {#related-references}
 
+[Trasladar cargas entre runtimes](/docs/polyglot/runtime-migration/) explica cómo drenar el origen y dirigir los nuevos inicios a un Server de destino.
+
 - [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
 - [SDK PHP](/docs/polyglot/php)
 - [Migración a Server](/docs/polyglot/embedded-to-server)
-- [Topología de roles](/docs/polyglot/server-role-topology)
 - [Configuración de Server](/docs/polyglot/server-config-reference)

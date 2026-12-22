@@ -21,7 +21,7 @@ credenciales de automatización o implementar un runtime de workers. El servidor
 tiene tres contratos separados que deben coincidir antes de procesar trabajo:
 
 - la solicitud indica un espacio de nombres mediante `X-Namespace`,
-  `?namespace=` o el predeterminado del servidor
+  `?namespace=` o el espacio de nombres `default`
 - la credencial tiene el rol requerido por la familia de rutas
 - los workers registran el mismo espacio de nombres, cola, runtime, claves de
   tipos y capacidad utilizados en los inicios de workflow y sondeos de tareas
@@ -38,7 +38,7 @@ workflows, ID de tareas ni etiquetas de visualización.
 | Listado/descripción de espacios de nombres | `operator` o `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | destino de la ruta o contexto de la solicitud |
 | Creación/actualización/eliminación/política de almacenamiento de espacios de nombres | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | destino de la ruta o cuerpo de la solicitud |
 | Visibilidad de workflows, programaciones, colas, adaptadores puente y workers | `operator` o `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` y luego predeterminado |
-| Salud, métricas, pasadas y pruebas de almacenamiento del sistema | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` y luego predeterminado |
+| Salud, métricas, pasadas y pruebas de almacenamiento del sistema | lecturas: `viewer`, `operator` o `admin`. Pasadas y pruebas: `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` y luego predeterminado |
 | Registro, sondeo, latidos y finalización de workers | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=` y luego predeterminado |
 
 En endpoints protegidos por rol, el servidor comprueba el rol antes de la
@@ -52,28 +52,17 @@ versión, las rutas acotadas rechazan espacios desconocidos con
 La autenticación por token es la ruta predeterminada para producción:
 
 ```bash
-DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
 
-Si un despliegue utiliza un `DW_AUTH_TOKEN` compartido, ese token tiene en la
-práctica todos los permisos de rutas. Prefiere tokens por rol en producción
-para impedir que un worker modifique espacios de nombres o ejecute pasadas de
+El Server no arranca sin `DW_AUTH_TOKEN`. Si es el único token, tiene todos los
+permisos de rutas. Si además defines un token por rol, actúa como token de
+administrador y no puede sondear trabajo. Usa tokens por rol en producción para
+impedir que un worker modifique espacios de nombres o ejecute pasadas de
 mantenimiento del sistema.
-
-La autenticación por firma tiene la misma separación de roles:
-
-```bash
-DW_AUTH_DRIVER=signature
-DW_WORKER_SIGNATURE_KEY=worker-signature-secret
-DW_OPERATOR_SIGNATURE_KEY=operator-signature-secret
-DW_ADMIN_SIGNATURE_KEY=admin-signature-secret
-```
-
-`DW_AUTH_DRIVER=none` es exclusivo del desarrollo local. Elimina el límite de
-autenticación de todas las rutas y nunca debe exponerse fuera de una red local de confianza.
 
 ### Token rechazado por espacios en blanco {#token-whitespace}
 
@@ -104,9 +93,9 @@ Antes de admitir una señal, Server autentica la solicitud y exige la política
 configurada de rol y espacio de nombres. Las rutas de señales requieren una
 credencial `operator` o `admin`. Estos permisos no implementan la política de
 aprobación de pedidos de tu aplicación. Exige esa decisión de negocio en un
-gateway de confianza antes de reenviar la señal, o en tu proveedor personalizado
-de autenticación compatible. Conserva las credenciales privilegiadas de Server
-en ese límite de confianza si los usuarios finales no deben enviar señales directamente.
+gateway de confianza antes de reenviar la señal. Conserva las credenciales
+privilegiadas del Server en ese límite de confianza si los usuarios finales no
+deben enviar señales directamente.
 
 Server deriva el `principal` de un comando de la credencial autenticada. Un
 argumento de señal como `approvedBy` sigue siendo dato de aplicación aunque
@@ -121,24 +110,16 @@ guarda en `context.principal`, separado de los argumentos de señal y del valor
 devuelto por la espera de señal con nombre del workflow. La ausencia de estos
 metadatos no prueba un remitente concreto.
 
-Utiliza [tokens de principal con nombre](/docs/polyglot/server-config-reference#authentication)
-si la auditoría requiere identificadores estables de actores. Un token de rol
-compartido no identifica a un usuario individual y el desarrollo sin
-autenticación no proporciona identidad humana autenticada. Las cabeceras de
-atribución reenviadas pueden añadir etiquetas de auditoría configuradas, pero
-no aportan el principal autenticado por Server. Mantén deshabilitada la
-atribución reenviada salvo que se cumplan los
-[requisitos del gateway de confianza](/docs/polyglot/server-config-reference#command-attribution).
+Usa credenciales de runtime cuando los registros de auditoría necesiten actores
+estables. Cada una tiene su propio `subject`. Actívalas con
+`DW_RUNTIME_CREDENTIALS_ENABLED=true` y créalas con
+`POST /api/runtime-credentials`. Un token por rol compartido no identifica a un
+usuario concreto de la aplicación.
 
 ## Contrato de espacios de nombres {#namespace-contract}
 
-El arranque crea el espacio de nombres predeterminado. Configura
-`DW_DEFAULT_NAMESPACE` si omitir la cabecera debe resolver a un espacio distinto
-de `default`:
-
-```bash
-DW_DEFAULT_NAMESPACE=default
-```
+El Server crea el espacio de nombres `default` y lo usa para cada solicitud que no
+indica ninguno.
 
 Crea cada espacio de nombres de inquilino o entorno antes de dirigirle clientes
 o workers:

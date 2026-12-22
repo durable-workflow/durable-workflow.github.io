@@ -6,7 +6,7 @@ tags: [worker-protocol, operations, rollouts, build-ids, task-queues]
 keywords: [build des workers, drainage, retour arrière, canary, workers sans version]
 ---
 
-# Déploiement des identifiants de build des workers
+# Déploiement des identifiants de build des workers {#worker-build-id-rollout}
 
 ## Relecture avant un changement de build {#replay-before-changing-builds}
 
@@ -127,7 +127,7 @@ Drainer ou arrêter tous les workers ne prouve pas que l'artefact est supprimabl
 
 ## Retirer un build ou une file {#retire-a-build-or-queue}
 
-Native Server 3.14.0 et versions ultérieures indiquent si un build ou une file peut être supprimé sans risque, et refusent le retrait tant qu'une dépendance active subsiste. Exigez que `capabilities.worker_build_retirement` vaille exactement `true` dans `GET /api/cluster/info` ; PHP Server 2.x ne sert pas ces routes. Utilisez un jeton opérateur ou administrateur et le namespace, comme pour les autres routes build-id.
+Native Server 3.14.0 et versions ultérieures indiquent si un build ou une file peut être supprimé sans risque, et refusent le retrait tant qu'une dépendance active subsiste. Exigez que `capabilities.worker_build_retirement` vaille exactement `true` dans `GET /api/cluster/info`. Utilisez un jeton opérateur ou administrateur et le namespace, comme pour les autres routes build-id.
 
 | Intention | Endpoint HTTP |
 | --- | --- |
@@ -190,7 +190,7 @@ Les réessais, les exécutions enfants et le continue-as-new ordinaire héritent
 
 Les routes de promotion, de drainage et de reprise acceptent `{"build_id":"orders-v2"}` ou `{"build_id":null}` pour la cohorte non versionnée. Les routes de retrait acceptent un corps optionnel `{"expected_inventory_revision":"..."}`. Les commandes CLI choisissent soit `--build-id`, soit `--unversioned`, jamais les deux.
 
-Le cycle de vie complet utilise `GET /api/deployments` et `POST /api/deployments/{name}/{promote,drain,resume,rollback}`. Reprenez le nom retourné, par exemple `orders-prod/orders-critical@orders-v2`, et son namespace d'origine. Sur le chemin Apache publié, gardez le séparateur `/` du nom : encoder le nom composé entier peut produire une HTML404 Apache avant d'atteindre l'API. Une action refusée retourne HTTP409 avec un `reason` typé et un tableau `blockages`. Consultez `expected_resolution` ; un refus n'est pas une promotion réussie. [Server #521](https://github.com/durable-workflow/server/issues/521) concerne le miroir OpenAPI actuel incomplet, pas une nouvelle implémentation ni un changement des schémas figés.
+Le cycle de vie complet utilise `GET /api/deployments` et `POST /api/deployments/{name}/{promote,drain,resume,rollback}`. Reprenez le nom retourné, par exemple `orders-prod/orders-critical@orders-v2`, et son namespace d'origine. Gardez la barre oblique du nom telle quelle, sans l'encoder. Une action refusée retourne HTTP 409 avec un `reason` typé et un tableau `blockages`. Consultez `expected_resolution` ; un refus n'est pas une promotion réussie.
 
 ## Références associées {#related-references}
 

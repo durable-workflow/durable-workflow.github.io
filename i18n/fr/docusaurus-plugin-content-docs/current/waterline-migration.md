@@ -38,6 +38,10 @@ L'obsolescence laisse six mois aux utilisateurs existants, jusqu'au 2027-06-30,
 pour migrer. Vous pouvez exécuter l'image et l'interface intégrée côte à côte
 pendant la migration, car l'image n'atteint le Server que par son API publique.
 
+Tant que vous n'avez pas migré, utilisez l'image 2.16.0 ou une version
+ultérieure. Les versions 2.14.0 et 2.15.0 contiennent une version de Symfony aux
+vulnérabilités connues (CVE-2026-118514 et CVE-2026-118516).
+
 ## Ce qui change {#what-changes}
 
 - **Un seul processus.** L'interface est compilée dans le binaire du Server. Il
@@ -454,16 +458,15 @@ l'indiquent au lieu d'afficher la valeur.
 
 ## Scripts et consommateurs de l'API {#scripts-and-api-consumers}
 
-L'API JSON propre à l'image sous `/waterline/api/*`, décrite dans la
-[référence API opérateur Waterline](./waterline-operator-api.md), ne fait pas
-partie de l'interface intégrée. Sur le Server, `{path}/api/*` est l'API propre
+L'API JSON propre à l'image sous `/waterline/api/*` ne fait pas partie de
+l'interface intégrée. Sur le Server, `{path}/api/*` est l'API propre
 du Server, authentifiée par la session du navigateur et protégée par le jeton
 CSRF. Elle répond avec les formats de réponse du Server, pas ceux de Waterline.
 Elle refuse un en-tête `Authorization`.
 
 Dirigez plutôt les scripts, tableaux de bord et agents vers `/api/*` du Server
-avec un jeton porteur, comme le décrit la
-[référence API Server](./polyglot/server-api-reference.md). Les sondes de santé
+avec un jeton porteur. [Waterline et l'API du Server](./waterline-operator-api.md)
+indique la route qui correspond à chaque page et à chaque action. Les sondes de santé
 passent de `/up` de l'image à `/api/health` et `/api/ready` du Server.
 
 ## Guides associés {#related-guides}

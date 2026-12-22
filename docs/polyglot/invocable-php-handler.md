@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: PHP Invocable Activity Handler
-description: Use the PHP InvocableActivityHandler helper to host handlers behind an HTTPS endpoint, such as a native service-call invocable carrier, that receives external task input envelopes and returns result envelopes.
+description: Use the PHP InvocableActivityHandler helper to host handlers behind an HTTPS endpoint, such as a service-call invocable carrier, that receives external task input envelopes and returns result envelopes.
 tags:
   - external-execution
   - invocable-carrier
@@ -21,12 +21,10 @@ The PHP helper `Workflow\V2\Support\InvocableActivityHandler` turns an
 `external-task-input` envelope, posted to an HTTPS endpoint, into the
 `external-task-result` envelope the server reconciles.
 
-On the native Server, from release 3.68.0, these requests come from
+From Server 3.68.0, these requests come from
 [service-call invocable carriers](./invocable-carrier.md#service-call-invocable-carriers):
 the Server posts an `activity_task` envelope to a carrier that the operator
-lists in `DW_INVOCABLE_CARRIERS_PATH`. On PHP Server 2.x, they came from a
-process you ran for an activity handler mapping. The native Server refuses
-those mappings at startup.
+lists in `DW_INVOCABLE_CARRIERS_PATH`.
 
 Use it to wire an activity handler into:
 
@@ -74,11 +72,10 @@ dispatch, deadline enforcement, result encoding, and the failure taxonomy.
 ## Registering Handlers
 
 The first constructor argument is a map keyed by the `task.handler` value the
-server sends on the input envelope. On the native Server, that value is the
+server sends on the input envelope. That value is the
 `handler` in the service operation's `handler_binding` (or `carrier_handler`
 or `handler_name`), else the operation's `handler_target_reference`, else the
-operation name. On PHP Server 2.x, it was the `handler` field on the matching
-entry in the external executor config:
+operation name:
 
 ```php
 new InvocableActivityHandler(
@@ -242,9 +239,8 @@ payload so the reference, hash, and codec all match. A reference that the
 external process cannot resolve produces a `decode_failure` instead of a
 silent empty payload.
 
-The native Server always sends a service-call carrier the argument bytes
-inline, never a reference, so the driver is needed only where envelopes can
-carry references, such as PHP Server 2.x mappings.
+The Server always sends a carrier the argument bytes inline, never a
+reference, so its service calls don't need the driver.
 
 ## Production Wiring
 
@@ -279,15 +275,11 @@ loopback HTTP exemption only applies to developer iteration.
 
 ## Related Surfaces
 
-- [Invocable HTTP Carrier](./invocable-carrier.md) — native service-call
-  carriers, which deliver input envelopes and reconcile result envelopes, and
-  the retired PHP Server 2.x activity carrier.
+- [Invocable HTTP Carrier](./invocable-carrier.md) — service-call
+  carriers, which deliver input envelopes and reconcile result envelopes.
 - [External Execution Surface](./external-execution.md) — the carrier-neutral
   product boundary, including the input and result envelope schemas the
   helper implements.
 - [External Payload Storage](../features/external-payload-storage.md) — how
   oversized arguments or results are offloaded to a configured driver and
   represented as a verifiable reference envelope.
-- [Worker Protocol](./worker-protocol.md) — the broader worker-plane contract
-  under which PHP Server 2.x published the invocable carrier contract
-  alongside poll-based handler shapes.

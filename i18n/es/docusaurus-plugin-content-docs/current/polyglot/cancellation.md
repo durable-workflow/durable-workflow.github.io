@@ -8,9 +8,9 @@ import TabItem from '@theme/TabItem';
 
 # Cancelación cooperativa {#cooperative-cancellation}
 
-Server 2.5.0 incorpora la cancelación cooperativa mediante el protocolo 1.20.
-Requiere workers que habiliten la cooperación explícitamente. Comprueba el
-descubrimiento del runtime y las capacidades del SDK antes de utilizarla.
+La cancelación cooperativa requiere workers que habiliten la cooperación
+explícitamente. Comprueba el descubrimiento del runtime y las capacidades del SDK
+antes de utilizarla.
 
 ## Solicitar la limpieza {#request-cleanup}
 

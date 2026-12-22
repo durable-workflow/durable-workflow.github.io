@@ -45,7 +45,7 @@ sich anders auf den Lauf aus:
 | Eine Aktivität überschreitet ihren Timeout | `ActivityTimedOut` mit ihrer `timeout_kind` | Wie ein Fehler, nach den Wiederholungen. |
 | Ein Worker geht verloren, während er eine Aktivität ausführt | Dasselbe wie bei einem fehlgeschlagenen Versuch, mit `failure_reason: lease_expired` | Keine, wenn noch Versuche übrig sind. Andernfalls erhält Workflow-Code den Fehler. |
 | Workflow-Code wirft eine Exception oder gibt einen Fehler zurück, den er nicht behandelt | `WorkflowFailed` | Der Lauf wird als `failed` geschlossen. |
-| Ein Worker kann den Workflow-Task nicht ausführen, etwa weil der Code nicht mehr zur Historie passt | Ein fehlgeschlagener Workflow-Task, oft als `replay_blocked` markiert | Der Lauf bleibt offen. Eine korrigierte Bereitstellung setzt ihn fort. |
+| Ein Worker kann den Workflow-Task nicht ausführen, etwa weil der Code nicht mehr zur Historie passt | Ein fehlgeschlagener Workflow-Task, oft als `replay_blocked` markiert | Der Lauf bleibt offen. Stellen Sie Code bereit, der ihn wiedergeben kann, und [reparieren Sie dann den Lauf](./features/versioning.md#blocked-run). |
 | Die Ausführungs- oder Lauffrist verstreicht | `WorkflowTimedOut` mit `timeout_kind` `execution_timeout` oder `run_timeout` | Der Lauf wird als `failed` mit `closed_reason: timed_out` geschlossen. |
 | Eine strukturelle Grenze stoppt den Lauf | `WorkflowFailed` mit einem Fehler wegen einer strukturellen Grenze | Der Lauf wird als `failed` geschlossen. |
 
@@ -229,7 +229,7 @@ können. Die Standardwerte und Optionsnamen jedes SDK beschreibt
 
 Für ein gemeinsames Versuchsbudget über Workflows und Queues hinweg
 kombinieren Sie Wiederholungsgrenzen mit
-[Server-Zulassung und einem Anwendungs-Breaker](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).
+[Worker-Slots und einem Anwendungs-Breaker](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).
 
 ### Identität der Aktivitätsausführung und Idempotenz {#activity-execution-identity}
 
@@ -308,6 +308,10 @@ Lauf, mit einer optionalen `request_id`. Für einen offenen Lauf:
 - stellt er den Task erneut zu, wenn der Lauf einen braucht, und antwortet mit
   `repair_dispatched`;
 - zeichnet er andernfalls `repair_not_needed` auf.
+
+Reparieren Sie nach einem zurückgenommenen Deployment die blockierten Läufe,
+bevor die Frist ihres Wartezustands abläuft. Siehe
+[Wenn ein Lauf dem neuen Code nicht folgen kann](./features/versioning.md#blocked-run).
 
 Ein Repair eines geschlossenen Laufs wird als mit `run_not_active` abgelehnt
 aufgezeichnet, und die Route für ausgewählte Läufe lehnt einen Lauf, der nicht

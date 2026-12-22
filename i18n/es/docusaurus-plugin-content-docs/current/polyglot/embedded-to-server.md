@@ -153,7 +153,7 @@ El servidor rechaza solicitudes del plano de control sin `X-Durable-Workflow-Con
 
 ## Fase C: conectar workers {#phase-c-connect-workers}
 
-Los workers deben registrarse antes de sondear. El registro anuncia runtime, cola y claves de tipos que pueden ejecutar. En una aplicación Laravel, `php artisan durable-workflow:worker`, del puente para Laravel del SDK de PHP, se registra y sondea por ti; consulta [ejecutar workers en modo servicio](/docs/laravel-adoption/#run-workers). La solicitud siguiente muestra ese mismo registro a nivel de protocolo.
+Los workers deben registrarse antes de sondear. El registro anuncia runtime, cola y claves de tipos que pueden ejecutar. En una aplicación Laravel, `php artisan durable-workflow:work`, del puente para Laravel del SDK de PHP, se registra y sondea por ti; consulta [ejecutar workers en modo servicio](/docs/laravel-adoption/#run-workers). La solicitud siguiente muestra ese mismo registro a nivel de protocolo.
 
 ```bash
 export WORKER_TOKEN=worker-secret

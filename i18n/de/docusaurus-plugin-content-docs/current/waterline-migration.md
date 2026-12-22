@@ -28,6 +28,8 @@ Abgekündigt ist nur das Dienst-Image. Wenn Sie das Composer-Paket in einer Lara
 
 Die Abkündigung gibt bestehenden Nutzern sechs Monate, bis 2027-06-30, für den Wechsel. Während des Wechsels können Sie das Image und die integrierte Oberfläche parallel betreiben, weil das Image den Server nur über dessen öffentliche API erreicht.
 
+Bis zum Umstieg betreiben Sie das Image 2.16.0 oder neuer. 2.14.0 und 2.15.0 enthalten eine Symfony-Version mit bekannten Sicherheitslücken (CVE-2026-118514 und CVE-2026-118516).
+
 ## Was sich ändert {#what-changes}
 
 - **Ein Prozess.** Die Oberfläche ist in das Server-Binary kompiliert. Es gibt keinen Waterline-Container, keine Datenbank, kein `/data`-Volume, keinen `APP_KEY` und keinen Umweg über das PHP-SDK. Die eingebettete Oberfläche vergrößert das Server-Binary um etwa 283 KiB.
@@ -320,9 +322,9 @@ Bis ein späterer Server JSON-Vorschauen hinzufügt, können die Laufseite und d
 
 ## Skripte und API-Nutzer {#scripts-and-api-consumers}
 
-Die eigene JSON-API des Images unter `/waterline/api/*`, beschrieben in der [Waterline-Operator-API-Referenz](./waterline-operator-api.md), gehört nicht zur integrierten Oberfläche. Auf dem Server ist `{path}/api/*` die eigene API des Servers, authentifiziert durch die Browsersitzung und geschützt durch das CSRF-Token. Sie antwortet mit Antwortstrukturen des Servers, nicht mit denen von Waterline. Einen `Authorization`-Header lehnt sie ab.
+Die eigene JSON-API des Images unter `/waterline/api/*` gehört nicht zur integrierten Oberfläche. Auf dem Server ist `{path}/api/*` die eigene API des Servers, authentifiziert durch die Browsersitzung und geschützt durch das CSRF-Token. Sie antwortet mit Antwortstrukturen des Servers, nicht mit denen von Waterline. Einen `Authorization`-Header lehnt sie ab.
 
-Richten Sie Skripte, Dashboards und Agenten stattdessen mit einem Bearer-Token auf die `/api/*` des Servers aus, wie in der [Server-API-Referenz](./polyglot/server-api-reference.md) beschrieben. Zustandsprüfungen wechseln von `/up` des Images zu `/api/health` und `/api/ready` des Servers.
+Richten Sie Skripte, Dashboards und Agenten stattdessen mit einem Bearer-Token auf die `/api/*` des Servers aus. [Waterline und die Server-API](./waterline-operator-api.md) nennt die Route hinter jeder Seite und Aktion. Zustandsprüfungen wechseln von `/up` des Images zu `/api/health` und `/api/ready` des Servers.
 
 ## Verwandte Leitfäden {#related-guides}
 

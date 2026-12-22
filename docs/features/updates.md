@@ -426,6 +426,9 @@ SDKs that author validators: <SdkSupport feature="update_validators" />.
 
 ## Recover after an uncertain response {#recover-after-an-uncertain-response}
 
+If a wait has a deadline, keep a worker running: an update that arrives in time
+can still lose. See [Signal + Timer](./signal+timer.md).
+
 Acceptance, the handler's result and an external business effect are separate
 facts. A caller timeout can leave an accepted update still running, and a lost
 response can hide a result that was already recorded. A later refusal of a new

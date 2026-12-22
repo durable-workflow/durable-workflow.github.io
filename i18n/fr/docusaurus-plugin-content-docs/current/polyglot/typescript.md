@@ -34,6 +34,12 @@ natif, ni décorateurs.
 - [Référence de l’API](https://typescript.durable-workflow.com/), générée pour
   chaque point d’entrée
 
+Vous découvrez Durable Workflow ? Commencez par le
+[démarrage rapide](/docs/quickstart/#choose-one-language). Il démarre un Server
+et exécute un programme TypeScript complet en quelques minutes.
+[Votre deuxième workflow](/docs/second-workflow/) ajoute ensuite des relances,
+un signal, un redémarrage du worker et une modification du code.
+
 ## Essayer la Sample App {#try-the-sample-app}
 
 Dans la Sample App, [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) est une
@@ -101,6 +107,10 @@ npm install --save-dev typescript @types/node
   }
 }
 ```
+
+Si votre projet a un build qui produit du JavaScript, remplacez `noEmit` par
+`outDir`, et `allowImportingTsExtensions` par
+`"rewriteRelativeImportExtensions": true`.
 
 Chaque partie du SDK a son propre point d’entrée :
 
@@ -553,7 +563,6 @@ peut faire son nettoyage, par exemple exécuter les compensations de sa
 [saga](#sagas), puis l’exécution se clôt comme ayant dépassé son délai.
 
 ```ts title="timeout-cleanup.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const releaseHold = defineActivity<[orderId: string], void>('orders.release-hold');
@@ -569,6 +578,13 @@ export const awaitPayment = defineWorkflow('orders.await-payment', async (ctx, o
     throw error;
   }
 });
+```
+
+Le client définit le délai et la marge quand il démarre l’exécution :
+
+```ts title="start-with-timeout.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { awaitPayment } from './timeout-cleanup.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 await client.start(awaitPayment, {
@@ -598,7 +614,6 @@ workflow a été perdue ou bloquée. Le redrive exige un handle sur l’exécuti
 `revision` :
 
 ```ts title="redrive.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const charge = defineActivity<[orderId: string], string>('orders.charge');
@@ -608,6 +623,12 @@ export const checkout = defineWorkflow(
   async (ctx, orderId: string) => ctx.activity(charge, orderId),
   { revision: 'v2' },
 );
+```
+
+Un programme distinct lance le redrive ou la réparation d’une exécution :
+
+```ts title="redrive-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 
@@ -649,7 +670,6 @@ attend un avec `ctx.waitForSignal()` ou traite chacun avec
 déclaré.
 
 ```ts title="signals.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const approve = defineSignal<[approver: string]>('orders.approve');
@@ -668,6 +688,13 @@ export const review = defineWorkflow(
   },
   { signals: [approve, addNote] },
 );
+```
+
+Enregistrez `review` dans le worker. Un client est un programme distinct :
+
+```ts title="send-signals.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addNote, approve, review } from './signals.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(review, { workflowId: 'review-42', taskQueue: 'orders', args: ['order-42'] });
@@ -747,7 +774,6 @@ workflow. Un producteur ajoute des messages avec
 lit avec `ctx.messageStream(stream).receive(maxItems)` ou `.receiveOne()`.
 
 ```ts title="message-streams.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const assistant = defineWorkflow('support.assistant', async (ctx, ticketId: string) => {
@@ -761,6 +787,12 @@ export const assistant = defineWorkflow('support.assistant', async (ctx, ticketI
   }
   return { ticketId, transcript };
 });
+```
+
+Le client ajoute des messages depuis son propre programme :
+
+```ts title="append-message.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const receipt = await client.handle('ticket-9').appendMessage('chat-turns', 'turn-1', { text: 'Where is my order?' });
@@ -787,7 +819,6 @@ de l’exécution dans une exécution neuve et appelle le gestionnaire : un
 gestionnaire ne doit donc pas modifier l’état.
 
 ```ts title="queries.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineQuery, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineSignal<[sku: string]>('cart.add-item');
@@ -807,6 +838,13 @@ export const cart = defineWorkflow(
   },
   { signals: [addItem, checkout], queries: [itemCount] },
 );
+```
+
+Le client interroge le workflow depuis son propre programme :
+
+```ts title="query-cart.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { itemCount } from './queries.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = client.handle<string[]>('cart-7');
@@ -823,7 +861,6 @@ l’appelant. Déclarez-la dans `defineWorkflow`, définissez un gestionnaire av
 `ctx.setUpdateHandler()` et appelez-la avec `handle.update(reference, args)`.
 
 ```ts title="updates.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineUpdate, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineUpdate<[sku: string, quantity: number], number>('orders.add-item');
@@ -855,6 +892,13 @@ export const order = defineWorkflow(
   },
   { updates: [addItem, close], updateValidators: [addItem] },
 );
+```
+
+Le client envoie les mises à jour depuis son propre programme :
+
+```ts title="update-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addItem, close, order } from './updates.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(order, { workflowId: 'order-44', taskQueue: 'orders', args: ['order-44'] });
@@ -1275,8 +1319,9 @@ sur les routes où le Server l’annonce ; voir
 
 Un workflow qui lève une erreur fait échouer son exécution. Une forme que le
 protocole ne peut pas exprimer, comme une attente concurrente non groupée, fait
-plutôt échouer la tâche de workflow avec un refus typé ; l’exécution reste
-ouverte, et un déploiement corrigé la reprend.
+plutôt échouer la tâche de workflow avec un refus typé. L’exécution reste
+ouverte. Déployez un code corrigé, puis
+[réparez l’exécution](../features/versioning.md#blocked-run).
 
 ## Tests de relecture {#replay}
 

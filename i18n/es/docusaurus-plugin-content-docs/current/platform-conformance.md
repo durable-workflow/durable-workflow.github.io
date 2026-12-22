@@ -31,12 +31,6 @@ publicación para implementaciones que afirman compatibilidad con Durable Workfl
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-PHP Server 2.x también anunciaba el mismo manifiesto en `GET /api/cluster/info`
-bajo `platform_conformance_suite`. El Server nativo no lo hace y, desde la
-versión 19 del catálogo, la especificación `cluster_info_envelope` del catálogo de
-[especificaciones de protocolos de la plataforma](/docs/platform-protocol-specs)
-ya no lo nombra como familia de objetos.
-
 La suite está subordinada a la autoridad de
 [compatibilidad de versiones](/docs/compatibility). Sus familias de interfaces
 y reglas de estabilidad deben coincidir con ese contrato. La autoridad de
@@ -70,7 +64,6 @@ declara `standalone_server`, `worker_protocol_implementation` y
 | `waterline_contract_surface` | `waterline_api` | `signal_query_runtime_contract`, `workflow_update_runtime_contract`, `search_attribute_runtime_contract`, `namespace_runtime_contract`, `saga_runtime_contract`, `worker_versioning_runtime_contract`, `migration_runtime_contract`, `skew_refusal_matrix_contract`, `principal_attribution_contract`, `waterline_observer_envelopes` |
 | `repair_actionability_surface` | `worker_protocol`, `server_api` | `failure_repair_actionability` |
 | `prerelease_release_candidate` | `server_api`, `official_sdks`, `cli_json`, `waterline_api`, `cluster_info_manifests` | `skew_refusal_matrix_contract`, `workflow_update_runtime_contract`, `principal_attribution_contract`, `prerelease_readiness_contract` |
-
 
 Los objetivos son estables. Añadir uno, añadirle una interfaz o categoría
 obligatoria, promover una categoría provisional a obligatoria, cambiar
@@ -109,7 +102,6 @@ y aceptando los bytes solo si su huella SHA-256 coincide con la del catálogo.
 | `failure_repair_actionability` | `stable` | [`durable-workflow.v2.repair-actionability-objects@catalog-16`](https://raw.githubusercontent.com/durable-workflow/durable-workflow.github.io/f781ced1ae33c8697835bd527a125bdf3eaf4321/static/platform-protocol-specs/repair-actionability-objects.schema.json) |
 | `cli_json_envelopes` | `stable` | [`durable-workflow.cli.output-schema-manifest@3`](https://durable-workflow.github.io/cli-json-envelopes/v3/manifest.json) |
 | `principal_attribution_contract` | `stable` | [`durable-workflow.v2.platform-conformance.runtime-scenarios/principal_attribution_contract@38`](https://raw.githubusercontent.com/durable-workflow/workflow/75dfd5c869823409ef3d6c4b009a7882159ae9a2/resources/conformance/suite-v38/platform-conformance/principal-attribution-scenarios.json) |
-
 
 La fila conserva la revisión de esquema CLI v3 como evidencia histórica
 inmutable. El contrato CLI actual es el conjunto cerrado

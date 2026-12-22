@@ -26,9 +26,7 @@ description: Durable Workflow Server 对每次运行在待处理工作、负载�
 | `history_transaction_rows` | 20,000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | 单次工作流任务完成写入的行数 |
 | 并行组大小 | 1,000 | 固定 | 单个并行组的成员 |
 
-值为 `0` 或更小会关闭该项限制。当 `DW_V2_LIMIT_COMMAND_BATCH_SIZE`
-被设置为 `1000` 以外的任何值时，Server 会拒绝启动。Server 没有软限制警告：
-它会忽略 `DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT`。memo 和搜索属性还有下文所述的固定上限。
+值为 `0` 或更小会关闭该项限制。当 `DW_V2_LIMIT_COMMAND_BATCH_SIZE` 被设置为 `1000` 以外的任何值时，Server 会拒绝启动。memo 和搜索属性还有下文所述的固定上限。
 
 每次运行的历史没有上限。Server 建议在历史达到 10,000 个事件
 （`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`）或 5 MiB
@@ -101,12 +99,7 @@ Server 会以 `422`、`reason: "structural_limit_exceeded"`、`limit_kind`、
 
 ### 搜索属性大小 {#search-attribute-size}
 
-搜索属性有固定上限：每次运行最多 100 个属性，字符串值最多 2,048 个字符，
-keyword 和 keyword-list 值最多 255 个字符，总计 65,536 字节。在启动时，
-每个键限制为 `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` 字节（128），
-每个字符串值限制为 `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES`（2,048）。
-一个命名空间最多可以注册 `DW_MAX_SEARCH_ATTRIBUTES` 个自定义属性（100）。
-Server 会忽略 `DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES`。
+搜索属性有固定上限：每次运行最多 100 个属性，字符串值最多 2,048 个字符，keyword 和 keyword-list 值最多 255 个字符，总计 65,536 字节。在启动时，每个键限制为 `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` 字节（128），每个字符串值限制为 `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES`（2,048）。一个命名空间最多可以注册 `DW_MAX_SEARCH_ATTRIBUTES` 个自定义属性（100）。
 
 启动请求或 `upsert_search_attributes` 命令会在写入任何内容之前接受检查，
 无效的值会以 `422` 被拒绝，并附带出错的字段。

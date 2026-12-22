@@ -41,7 +41,7 @@ keywords:
 | `--input-file` | 从文件读取输入，或用 `-` 读取标准输入。与 `--input` 互斥。 |
 | `--input-encoding=json\|raw\|base64` | 将输入解码为 JSON、将原始文本作为一个参数传入，或将 base64 解码为一个参数。默认 `json`。 |
 
-工作流启动、信号、查询、更新、计划及活动完成的 JSON 输入表示 v2 位置参数数组。raw 和 base64 输入转为一个位置参数，使 Server 仍收到规范的 `input` 数组。
+对于工作流启动、信号、查询、更新和计划，JSON 输入是参数列表。自 CLI 2.40.0 起，不带方括号的对象表示单个参数。对于活动完成，JSON 输入就是结果。raw 和 base64 输入会成为一个参数。Server 会[更改 JSON 输入中的某些值](./server-api-reference.md#json-input)。
 
 ## 连接与诊断 {#connection-and-diagnostics}
 
@@ -49,7 +49,7 @@ keywords:
 | --- | --- | --- |
 | `dw --version` | 输出 CLI 构建标识。`DW_ENV` 或 `DURABLE_WORKFLOW_SERVER_URL` 选择了目标时，也执行短时兼容性探测。 | `-V`, `--version` |
 | `dw server:health` | 检查 Server 健康及认证可达性。 | 全局选项, `--json` |
-| `dw server:info` | 展示 Server 版本、角色拓扑清单、协议清单、请求契约、Worker 协议、Worker 集群信息及兼容性元数据。 | 全局选项, `--json` |
+| `dw server:info` | 展示 Server 版本、协议清单、请求契约、Worker 协议、Worker 集群信息及兼容性元数据。 | 全局选项, `--json` |
 | `dw doctor` | 解释解析后的配置档/Server/令牌/TLS 状态、远程兼容性警告及后续步骤。 | 全局选项, `--json` |
 | `dw debug workflow <workflow-id>` | 采集一个工作流卡住运行的诊断：状态、待处理任务、队列信息、失败及兼容性元数据。 | `--run-id`, 全局选项, `--json` |
 | `dw server:start-dev` | 运行内置于 `dw` 的本地开发 Server，使用捆绑的 SQLite。无需 PHP、Docker 或单独安装 Server。 | `--port` （默认 `8080`；`0` 选择空闲端口）, `--host` （仅限回环地址，默认 `127.0.0.1`）, `--data-dir`, `--token-file`, `--token`, `--db=sqlite` |
@@ -109,45 +109,6 @@ printf '%s\n' "$DEV_TOKEN" | dw server:start-dev --token-file=-
 2.9.0 之前的 `dw` 版本中的 `server:start-dev` 不同：它在已配置的现有 Laravel 项目中运行 `php artisan serve`，并要求 `PATH` 中有 PHP。要使用这里介绍的开发 Server，请按照 [CLI 指南](/docs/polyglot/cli)升级 `dw`。
 
 使用已发布镜像运行独立 Durable Workflow Server 时，请按[服务快速入门](/docs/quickstart)操作。
-
-### Server 信息与角色拓扑 {#server-info-and-role-topology}
-
-`dw server:info` 是 `GET /api/cluster/info` 的 CLI 接口。表格模式包含 `Topology:` 部分，汇总 Server 为响应节点公布的角色拓扑契约：
-
-- `Supported Shapes` 和 `Current Shape` 指出哪些部署形态合法，以及节点当前使用哪种形态。
-- `Current Process Class` 和 `Current Roles` 指出响应节点的进程类别和角色组合。
-- `Matching Role`、`Matching Partitions` 和 `Matching Backpressure` 提供决定如何认领就绪工作的匹配角色形态、唤醒归属、任务派发模式及分区原语。
-- `Matching Discovery Limits` 汇总固定的匹配角色数值契约：`poll_batch_cap`、`availability_ceiling_seconds`、`wake_signal_ttl_seconds`、`workflow_task_lease_seconds` 和 `activity_task_lease_seconds`，使运维人员无需搜索包源码就能验证部署符合文档契约。
-- `Current Write Boundaries` 列出此节点角色当前拥有的持久写入接口。
-- `Scaling Boundaries` 和 `Failure Domains` 告诉运维人员每个角色预期的负载驱动因素或首个故障信号。
-
-脚本需要原始清单时使用 `--output=json`。`topology.schema` 和 `topology.version` 固定清单契约修订版，让脚本检测形态偏移；`topology.execution_mode` 报告响应节点提供的派发模式。稳定机器字段位于 `topology` 下，包括 `supported_shapes`、`current_shape`、`current_process_class`、`current_roles`、`matching_role`、`role_catalog`、`authority_boundaries`、`authority_surfaces`、`supported_topologies`、`scaling_boundaries` 和 `failure_domains`。`topology.matching_role` 块还公布 `partition_primitives` 和 `backpressure_model`，使脚本无需解析自然语言就能检查节点发现就绪任务使用的路由维度。`topology.matching_role.discovery_limits` 提供固定的匹配角色数值契约：`poll_batch_cap`、`availability_ceiling_seconds`、`wake_signal_ttl_seconds`、`workflow_task_lease_seconds` 和 `activity_task_lease_seconds`，使脚本无需抓取供人阅读的部分就能固定工作流包的匹配角色数值。
-
-```bash
-dw server:info --output=json \
-  | jq '.topology | {current_shape, current_process_class, current_roles, matching_role, scaling_boundaries, failure_domains}'
-```
-
-这些字段的含义见 [Server 角色拓扑](/docs/polyglot/server-role-topology)。
-
-### Server 信息与协调健康 {#server-info-and-coordination-health}
-
-`dw server:info` 还公布 Server 跨所有命名空间的发布安全结论，使运维人员无需建立独立健康接口即可读取协调健康。表格模式中，CLI 在 `Topology:` 下展示 `Coordination Health:`。`--output=json` 中，相同数据位于 `coordination_health` 下，包含以下稳定机器字段：
-
-- `coordination_health.schema` 和 `coordination_health.version` 固定清单契约修订版。
-- `coordination_health.namespace_scope` 报告结论覆盖单个命名空间还是整个集群。
-- `coordination_health.status` 和 `coordination_health.http_status` 报告顶层结论，以及 Server 对就绪状态应用的 HTTP 准入检查。
-- `coordination_health.generated_at` 记录快照采集时间。
-- `coordination_health.categories` 汇总各类别数量（例如 `correctness`、`safety`、`routing`）。
-- `coordination_health.warning_checks` 和 `coordination_health.error_checks` 列出使结论变为警告或错误的检查名称，让脚本根据失败接口分支处理。
-- `coordination_health.checks[]` 是各检查详情数组，每个条目固定 `name`、`status`、`category` 和 `message`，供自动化解释降级结论。固定检查清单始终包含 `worker_compatibility`、`task_transport`、`routing_health`、`durable_resume_paths`、投影/调度器检查及 `activity_path`。`activity_path` 是活动侧对应于 `task_transport` 的检查：它暴露从调度到启动、从启动到关闭、从调度到关闭或心跳截止时间已过却未被强制执行的活动，以及持续的活动重试积压。重命名 `activity_path` 属于协议级变更。
-
-```bash
-dw server:info --output=json \
-  | jq '.coordination_health | {status, http_status, namespace_scope, warning_checks, error_checks}'
-```
-
-这些字段背后的就绪契约见 [Server API 参考](/docs/polyglot/server-api-reference)。
 
 ### 自升级 {#self-upgrade}
 
@@ -246,7 +207,7 @@ dw workflow:update-outcome order-123 "$UPDATE_ID" --wait=completed --wait-timeou
 
 默认的 `--wait=accepted` 会立即返回。已接受但尚未完成的更新仍处于待完成状态，完成等待超时后也一样。已完成的更新可以返回 null。`--json` 返回经过校验的回执，请用其中的 `update_status` 区分这些情况。每次调用只读取一次结果，绝不重新提交更新。
 
-`--wait-timeout` 要求使用 `--wait=completed`，且值为至少一秒的整数。更新失败时退出码为 2。未知或已清理的更新 ID 对应退出码 5，但这不能证明该更新从未被接受。如果 Server 不支持此能力（包括 PHP Server 2.x），命令会在发送结果请求前以 8 退出。
+`--wait-timeout` 要求使用 `--wait=completed`，且值为至少一秒的整数。更新失败时退出码为 2。未知或已清理的更新 ID 对应退出码 5，但这不能证明该更新从未被接受。如果 Server 不支持此能力，`dw` 会在发送结果请求前以 8 退出。
 
 ### 历史归档 {#history-archives}
 
@@ -333,7 +294,7 @@ dw bridge:webhook pagerduty \
 
 ### 筛选计划并分页读取 {#schedule-list-filters}
 
-`dw schedule:list` 在解析后的命名空间中返回一页筛选结果。省略 `--namespace` 时，只查询解析后的默认命名空间，不会查询所有命名空间。状态、工作流类型和可见性条件通过 `AND` 组合。这些选项已通过[常规发布 CLI 和 PHP Server 的验证](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227)。
+`dw schedule:list` 在解析后的命名空间中返回一页筛选结果。省略 `--namespace` 时，只查询解析后的默认命名空间，不会查询所有命名空间。状态、工作流类型和可见性条件通过 `AND` 组合。
 
 | CLI 选项 | Server 查询参数 | 含义 |
 | --- | --- | --- |
@@ -370,7 +331,7 @@ dw schedule:list --namespace=production --status=paused --type=orders.rollup \
 | `dw worker:heartbeat <worker-id>` | 报告已注册 Worker 仍然存活，避免其变为过期；可只报告一次，也可每隔 `--interval` 秒报告一次，直到被中断。 | `--interval`, `--registration-token`, `--json` |
 | `dw worker:deregister <worker-id>` | 注销一个 Worker。 | `--json` |
 | `dw task-queue:list` | 列出活动任务队列和准入状态。 | 全局输出选项 |
-| `dw task-queue:describe <queue>` | 描述 Worker 容量、租约、派发预算及待处理查询任务容量。 | `--json` |
+| `dw task-queue:describe <queue>` | 描述 Worker 执行槽、租约及待处理查询。 | `--json` |
 | `dw task-queue:build-ids <queue>` | 检查一个队列各构建 ID 群组状态及发布状态。 | `--json` |
 | `dw task-queue:drain <queue>` | 将构建 ID 群组标记为排空，使其停止认领新任务。 | `--build-id <value>`, `--unversioned`, `--json` |
 | `dw task-queue:resume <queue>` | 清除之前的排空，使群组能再次认领新任务。 | `--build-id <value>`, `--unversioned`, `--json` |
@@ -403,7 +364,7 @@ dw task-queue:resume-activities orders
 
 队列暂停期间，该队列上的活动任务都不会被租用。就绪任务保持就绪并保留尝试次数，正在运行的活动会运行完成，活动截止时间继续计时，因此 schedule-to-start 或 schedule-to-close 超时仍会触发。工作流任务、信号、查询和更新照常投递。`--reason` 最多 1000 个字符。暂停和恢复都幂等：`--json` 返回 Server 的 `outcome`（`paused`、`already_paused`、`resumed` 或 `not_paused`）以及 `activity_dispatch` 状态。暂停不是构建 ID 排空：要停止某个构建的 Worker，请使用 `dw task-queue:drain`。
 
-这三个命令需要声明 `capabilities.task_queue_activity_dispatch_pause` 的 Server（原生 Server 3.8.0 或更高版本）。对于其他任何 Server，包括已发布的 PHP Server 2.x，`dw` 会在发送请求之前以退出码 `8` 退出。当 Server 报告活动派发状态时，`dw task-queue:describe` 和 `dw task-queue:list` 会显示该状态。
+这三个命令需要声明 `capabilities.task_queue_activity_dispatch_pause` 的 Server（原生 Server 3.8.0 或更高版本）。对于其他任何 Server，`dw` 会在发送请求之前以退出码 `8` 退出。当 Server 报告活动派发状态时，`dw task-queue:describe` 和 `dw task-queue:list` 会显示该状态。
 
 ## 不使用 SDK 的 Worker 和客户端 {#scaffold}
 
@@ -447,6 +408,8 @@ dw server:start-dev            # in its own terminal
 **Server 设置**。`dw server:start-dev` 已打开 Avro JSON 设置。在其他任何 Server 上，这些设置都是关闭的，需要你[将其打开](/docs/polyglot/avro-json-workers/#switches-and-capabilities)。活动 Worker 需要三个活动设置，工作流 Worker 需要三个工作流设置，客户端的 `signal`、`update` 和 `message` 则各需要一个[客户端输入](/docs/polyglot/avro-json-workers/#client-input)设置。缺少设置时，脚本会指出是哪一项。
 
 **你要编辑的函数**。活动 Worker 的 `handle()` 接收活动的参数并返回其结果。在 bash 中，它从 `$1` 以 JSON 数组形式接收参数，并将结果以 JSON 形式打印出来；有命令失败时活动即失败，并以 stderr 作为失败消息。在 Python 中，它接收并返回 Python 值，抛出异常时活动即失败。工作流 Worker 的 `handle()` 接收参数和目前已有的结果，并返回下一步：一个活动、一个结果或一个失败。
+
+**更改步骤**。更改工作流 Worker 的 `handle()` 中的步骤之前，请先让未完成的运行结束，或给更改后的工作流换一个类型。该文件通过统计已有结果的数量来找到下一步，因此未完成的运行一旦遇到不同的步骤，就可能重复执行某个活动，并以错误的结果结束。
 
 **重试**。活动尝试多少次由工作流决定，而不是由 Worker 决定。没有 `retry_policy` 时，活动只有一次尝试，因此 Worker 被强制终止时，它正在运行的活动就会失败。生成的工作流 Worker 展示了如何允许更多次尝试。`handle()` 运行期间，Worker 会为它对该活动的认领续期。按 Ctrl+C 或发送 SIGTERM 时，Worker 会先完成当前活动并报告结果，然后退出。
 

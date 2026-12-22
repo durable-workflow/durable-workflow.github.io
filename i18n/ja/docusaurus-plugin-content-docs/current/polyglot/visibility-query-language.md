@@ -4,7 +4,7 @@ title: 可視性クエリ言語
 description: 状態、時刻、識別情報、型付き検索属性で Server の実行を絞り込む HTTP 例とページングのリファレンス。
 ---
 
-# 可視性クエリ言語
+# 可視性クエリ言語 {#visibility-query-language}
 
 `GET /api/workflows?query=...` で Server の一つの名前空間にある実行を検索します。このリファレンスは[互換性マニフェスト](../compatibility.md#last-qualified-reproducible-tuple)で選択された公開済みネイティブ Server、現在の `%%artifact.serverVersion%%` を説明します。一覧は保存された可視性情報を読みます。ワークフローの名前付きクエリハンドラーは実行しません。
 

@@ -2,12 +2,14 @@
 // node scripts/check-typescript-snippets.js --write.
 import { Client } from '@durable-workflow/sdk/client';
 import { implementActivity, Worker } from '@durable-workflow/sdk/worker';
-import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-workflow/sdk/workflow';
 
 type Greeting = { greeting: string; language: string };
 
 const greet = defineActivity<[name: string], Greeting>('quickstart.greet');
-const greeter = defineWorkflow('quickstart.greeter', async (ctx, name: string) => ctx.activity(greet, name));
+const greetOptions = { startToCloseTimeout: 10, retryPolicy: { maxAttempts: 3 } };
+const greeter = defineWorkflow('quickstart.greeter', async (ctx, name: string) =>
+  ctx.activity(withActivityOptions(greet, greetOptions), name));
 
 const endpoint = 'http://localhost:8080';
 const token = 'dev-token';
@@ -33,7 +35,7 @@ try {
     args: ['TypeScript'],
   });
 
-  const result = await handle.result({ signal: AbortSignal.timeout(30_000) });
+  const result = await handle.result({ timeoutMs: 30_000 });
   const execution = await handle.describe();
 
   console.log(`workflow_id=${execution.workflowId}`);

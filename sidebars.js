@@ -5,6 +5,7 @@ const sidebars = {
   tutorialSidebar: [
     'introduction',
     'quickstart',
+    'second-workflow',
     'queues-vs-workflows',
     'workflow-patterns',
     'comparing-workflow-engines',
@@ -61,7 +62,6 @@ const sidebars = {
         'polyglot/server-config-reference',
         'polyglot/server-api-reference',
         'polyglot/discover-server-support',
-        'polyglot/server-role-topology',
         'polyglot/namespace-auth-workers',
         'polyglot/worker-compatibility-routing',
         'polyglot/staged-patches',
@@ -81,7 +81,6 @@ const sidebars = {
         'multi-node-checklist',
         'rolling-upgrades',
         'monitoring',
-        'operator-operating-envelope',
         'waterline-operator-api',
         'waterline-migration',
         'compatibility',

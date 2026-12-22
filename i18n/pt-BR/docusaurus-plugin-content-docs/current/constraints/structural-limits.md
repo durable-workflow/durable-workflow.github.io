@@ -30,9 +30,8 @@ atual e o limite configurado.
 
 Um valor de `0` ou menor desativa esse limite. O Server se recusa a iniciar
 quando `DW_V2_LIMIT_COMMAND_BATCH_SIZE` está definido com qualquer valor
-diferente de `1000`. O Server não tem avisos de limite flexível: ele ignora
-`DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT`. Memo e atributos de busca também
-têm os limites fixos abaixo.
+diferente de `1000`. Memo e atributos de busca também têm os limites fixos
+abaixo.
 
 O histórico por execução não tem limite. O Server recomenda
 [continue-as-new](../features/continue-as-new.md) aos 10.000 eventos
@@ -126,8 +125,7 @@ keyword-list com até 255 caracteres e 65.536 bytes no total. Em um início,
 cada chave é limitada a `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` bytes (128) e
 cada valor string a `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` (2.048). Um
 namespace pode registrar no máximo `DW_MAX_SEARCH_ATTRIBUTES` atributos
-personalizados (100). O Server ignora
-`DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES`.
+personalizados (100).
 
 Um início ou um comando `upsert_search_attributes` é verificado antes que
 qualquer coisa seja gravada, e um valor inválido é recusado com `422` e os

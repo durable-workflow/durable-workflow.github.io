@@ -46,9 +46,7 @@ Server manifests та перевірки CI могли звірятися з о�
 - Закріплене дзеркало manifest у цьому репозиторії:
   `static/compatibility-contract.json`, schema
   `durable-workflow.v2.surface-stability.contract`, версія `9`.
-- PHP-клас `Workflow\V2\Support\SurfaceStabilityContract`. PHP Server 2.x
-  повторно експортував його як `surface_stability_contract` у тілі відповіді
-  `GET /api/cluster/info`. Нативний Server його не публікує.
+- PHP-клас `Workflow\V2\Support\SurfaceStabilityContract`.
 
 Випуск, який змінює рівень стабільності, набір полів або правила
 несумісних змін будь-якої наведеної нижче поверхні, має одночасно
@@ -73,9 +71,7 @@ OpenAPI-документ worker protocol узгоджує версії так, �
 а не залежати від повторного читання тексту чи деталей реалізації репозиторію.
 
 Каталог опубліковано за адресою
-`https://durable-workflow.github.io/platform-protocol-specs.json`. PHP Server
-2.x також оголошував його як `platform_protocol_specs` у
-`GET /api/cluster/info`. Нативний Server цього не робить.
+`https://durable-workflow.github.io/platform-protocol-specs.json`.
 
 <PublicAuthorityIdentity
   manifest={protocolCatalog}
@@ -88,18 +84,10 @@ CI документації перевіряє каталог, отримує к
 
 <WorkerProtocolAuthorityRoles />
 
-Кожен запис каталогу протоколів платформи має позначку `published`. Версія
-19 каталогу змусила schema `cluster_info_envelope` описувати конверт нативного
-Server замість конверта PHP Server 2.x, і це несумісна зміна. Версія
-18 каталогу вилучила запис `invocable_carrier_execution`. Він
-описував activity carrier PHP Server 2.x: нативний Server не публікує його шлях
-виявлення, `worker_protocol.invocable_carrier_contract`, і відхиляє
-зіставлення обробників activity. Див.
-[Invocable HTTP carrier](/docs/polyglot/invocable-carrier).
-Кожен доступний запис безпосередньо посилається на публічний документ
+Кожен запис каталогу безпосередньо посилається на публічний документ
 OpenAPI, AsyncAPI чи JSON Schema. Schema
 [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
-закріплює відповідь `GET /api/cluster/info` нативного Server.
+закріплює відповідь Server на `GET /api/cluster/info`.
 
 ## Опублікована підтримка Laravel {#laravel-support}
 
@@ -225,12 +213,12 @@ Workflow 2.28.0 зберігає мінімальні вимоги підтри�
 | Сімейство | Стабільність | Джерело manifest у `/api/cluster/info` | Область |
 |--------|-----------|-------------------------------------------|----------------|
 | `server_api` | `stable` | `control_plane` | HTTP API окремого Server: маршрути керування, namespaces, schedules, системи та `/api/health`, `/api/ready`, `/api/cluster/info`. Версію маршруту визначають `control_plane.request_contract` і `control_plane.response.contract`. Верхньорівнева `version` Server визначає збірку, а не сумісність клієнта. |
-| `worker_protocol` | `stable` | `worker_protocol` | HTTP API worker plane для реєстрації зовнішніх SDK workers, polling, heartbeat, leases worker sessions, успішного завершення та помилок workflow, activity і query tasks. Включає runtime-контракти `worker_sessions` і `local_activities` у `worker_protocol.server_capabilities`. У нативному Server `worker_protocol` містить лише `version`, `server_capabilities` і `negotiation`. PHP Server 2.x також публікував `external_execution_surface_contract`, `external_executor_config_contract`, `invocable_carrier_contract`, `external_task_input_contract` та `external_task_result_contract`; нативний Server не публікує жодного з них. |
+| `worker_protocol` | `stable` | `worker_protocol` | HTTP API worker plane для реєстрації зовнішніх SDK workers, polling, heartbeat, leases worker sessions, успішного завершення та помилок workflow, activity і query tasks. Включає runtime-контракти `worker_sessions` і `local_activities` у `worker_protocol.server_capabilities`. `worker_protocol` на Server містить лише `version`, `server_capabilities` і `negotiation`. |
 | `cli_json` | `stable` | не застосовується (дивіться довідник CLI) | Форми `--output=json` та `--output=jsonl`, які виводить `dw`. JSON exit codes і назви JSON-полів є durable-поверхнею. Людиночитана форма `--output=table` є документацією, а не контрактом. |
-| `waterline_api` | `stable` | не застосовується (дивіться операторський API Waterline) | HTTP API спостереження Waterline під `/waterline/api/v2/*`, контракт engine source та JSON-форми dashboard. Waterline має відповідати major-версії пакета workflow. |
+| `waterline_api` | `stable` | не застосовується (пакет Composer Waterline) | HTTP API спостереження Waterline під `/waterline/api/v2/*`, контракт engine source та JSON-форми dashboard. Waterline має відповідати major-версії пакета workflow. |
 | `official_sdks` | `stable` | `client_compatibility` | Офіційні SDK: Go `go.durable-workflow.com/sdk`, PHP `durable-workflow/sdk`, Python `durable_workflow`, Rust `durable-workflow` та TypeScript `@durable-workflow/sdk`. CLI `dw` є офіційним клієнтом команд. Публічну поверхню кожного SDK визначає його документ стабільності, підпорядкований цій сторінці. |
 | `history_event_wire_formats` | `frozen` | не застосовується (закріплені форми, дивіться workflow `docs/api-stability.md`) | Збережена форма кожного рядка `workflow_history_events` та `workflow_schedule_history_events`. Після запису події workflow кожен майбутній SDK, який replay її, має декодувати той самий набір полів. |
-| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | Самі protocol manifests, опубліковані `GET /api/cluster/info`. Кожен вкладений manifest має власну `version`, а всі, крім `control_plane` і `worker_protocol`, також власну `schema`; кожен змінюється за власними правилами контракту. Вилучення або перейменування опублікованого ключа manifest є major-зміною; нові ключі можна додавати в minor-релізі. PHP Server 2.x також публікував `surface_stability_contract`, `coordination_health`, `platform_protocol_specs` і `platform_conformance_suite`; нативний Server не публікує жодного з них. |
+| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | Самі protocol manifests, опубліковані `GET /api/cluster/info`. Кожен вкладений manifest має власну `version`, а всі, крім `control_plane` і `worker_protocol`, також власну `schema`; кожен змінюється за власними правилами контракту. Вилучення або перейменування опублікованого ключа manifest є major-зміною; нові ключі можна додавати в minor-релізі. |
 
 ### Документи стабільності пакетів {#per-package-stability-documents}
 
@@ -339,12 +327,7 @@ forward compatibility в документах стабільності паке�
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
 | TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `%%artifact.typescriptPackagePin%%` |
 
-Вибраний Server — це нативний Server 3.x. PHP Server 2.x заморожено на версії 2.11.8, і нових випусків він не отримуватиме; наявні PHP-встановлення можна перевести на нативний Server за допомогою `upgrade-takeover` за [runbook переходу на нативний Server](%%artifact.serverTakeoverRunbookUrl%%). Перехід кваліфіковано на опублікованому образі 3.0.4 у межах, зазначених у runbook; він односторонній і вимагає попередньої резервної копії.
-
-PHP Server 2.11.8 залишається невиправленим щодо листопадових рекомендацій Laravel. Наявні встановлення із зафіксованою версією мають виконати [дії щодо умовної експозиції та виведення з експлуатації](./polyglot/server.md#retired-php-server-security); історичні докази takeover зберігають початкові межі.
-
-Записаний `appVersion` чарту Helm — `%%artifact.helmChartAppVersion%%`, що відповідає вибраному Server, і чарт типово запускає нативний Server. [Опублікований звіт про випуск](%%artifact.helmChartQualificationUrl%%) фіксує запуск випуску чарту, OCI/package digests, ідентичність джерела та встановлення в kind у межах цього запуску; це не кваліфікація production-кластера. Перед встановленням або перевизначенням образу див. [вибір і оновлення чарту](./deployment.md#helm-chart-selection).
-
+Записаний `appVersion` чарту Helm — `%%artifact.helmChartAppVersion%%`, що відповідає вибраному Server. [Опублікований звіт про випуск](%%artifact.helmChartQualificationUrl%%) фіксує запуск випуску чарту, OCI/package digests, ідентичність джерела та встановлення в kind у межах цього запуску; це не кваліфікація production-кластера. Перед встановленням або перевизначенням образу див. [вибір і оновлення чарту](./deployment.md#helm-chart-selection).
 
 PyPI показує версію Python distribution як
 `%%artifact.pythonRegistryVersion%%`. Документоване позначення встановлення
@@ -370,7 +353,7 @@ discovery, які можливості доступні у встановлен�
 Protocol manifests runtime надають другу перевірку з відхиленням невідповідності:
 
 | Клієнт | Серія продукту | Площина керування | Стандартний протокол реєстрації worker |
-|--------|---------------|---------------|---------------------------------------|
+|--------|---------------|---------------|--------------------------------------|
 | CLI | `%%artifact.cliVersion%%` | `2` | не застосовується |
 | Go SDK | `%%artifact.goModuleVersion%%` | `2` | `1.20` |
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |

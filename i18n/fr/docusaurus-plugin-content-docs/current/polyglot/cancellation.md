@@ -8,9 +8,9 @@ import TabItem from '@theme/TabItem';
 
 # Annulation coopérative {#cooperative-cancellation}
 
-Server 2.5.0 ajoute l'annulation coopérative via le protocole 1.20. Elle exige
-des workers qui activent explicitement la coopération. Vérifiez la découverte
-du runtime et les capacités prises en charge par le SDK avant de l'utiliser.
+L'annulation coopérative exige des workers qui activent explicitement la
+coopération. Vérifiez la découverte du runtime et les capacités prises en charge
+par le SDK avant de l'utiliser.
 
 ## Demander le nettoyage {#request-cleanup}
 

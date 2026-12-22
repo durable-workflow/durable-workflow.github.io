@@ -189,13 +189,15 @@ dw workflow:start \
   --type=quickstart.order \
   --workflow-id=quickstart-order-001 \
   --task-queue=quickstart \
-  --input='{"order_id":"order-001","total":42.50}' \
+  --input='[{"order_id":"order-001","total":42.50}]' \
   --json
 
 dw workflow:describe quickstart-order-001 --output=json
 dw workflow:history quickstart-order-001 <run-id-from-start-or-describe>
 dw task-queue:describe quickstart
 ```
+
+ここでは Worker は動いていません。[クイックスタート](/docs/quickstart/)のように SDK で書くか、[`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) で SDK の要らない Bash または Python の Worker を生成してください。
 
 実行は永続的な Server 状態になりました。`quickstart.order` 用の Worker が `quickstart` キューをポーリングするまでは、`dw task-queue:describe quickstart` で待機理由を最も手早く確認できます。Worker の接続後は `dw watch workflow quickstart-order-001` で終端状態まで追跡します。公開 Python SDK Worker を接続し、`status=completed` に達する一連の実行には、[クイックスタート](/docs/quickstart)を使います。
 
@@ -205,10 +207,10 @@ dw task-queue:describe quickstart
 
 ```bash
 dw server:health          # Check server health
-dw server:info            # Show server version, role topology, protocols, and worker fleet
+dw server:info            # Show server version, protocols, and worker fleet
 ```
 
-`dw server:info` は `GET /api/cluster/info` に対応します。ビルド、プロトコル、Worker 群の事実に加え、Server ロールトポロジーのマニフェストを表示します。対応構成、現在の構成・プロセス分類・ロール、matching ロールの起動と分割の詳細、現在の書き込み境界、スケール境界、障害ドメインを含みます。自動化で生の `topology.*` フィールドが必要なら `--output=json` を使います。出力の各フィールドの契約は、[Server ロールトポロジー](./server-role-topology.md)を参照してください。
+`dw server:info` は `GET /api/cluster/info` に対応します。自動化で生のフィールドが必要なら `--output=json` を使います。
 
 ### ワークフロー {#workflows}
 
@@ -224,7 +226,9 @@ dw workflow:terminate <workflow-id>                        # Force terminate
 dw workflow:history <workflow-id> <run-id>                 # Show run history
 ```
 
-呼び出し元のペイロードを受け取る全コマンドは同じ入力形式を使います。インライン値は `--input`、ファイルパスまたは標準入力を示す `-` は `--input-file`、エンコードは `--input-encoding=json|raw|base64` です。既定は JSON で、raw と base64 の入力は一つの位置引数としてワークフローに渡します。
+`--input` は引数の JSON リストです。引数が一つだけのときもリストにします：`--input='[{"order_id":"order-1"}]'`。CLI 2.40.0 からは、唯一の引数がオブジェクトなら角括弧を省略できます。`--input-file` は同じ内容をファイルから、`-` を指定すると stdin から読み取ります。`--input-encoding=raw` と `base64` は、テキストを一つの引数として渡します。
+
+現在の Server は、JSON 入力の一部の値を変更します。文字列の両端の空白と改行を取り除き、空文字列を `null` に、空のオブジェクトを空のリストに変えます。そのような値は、影響を受けない [SDK](/docs/quickstart/) から送ってください。
 
 `dw workflow:update-outcome` を使うと、受け付け済みの更新を再送信せずに後から読み取れます。保留中と、null の結果で完了した状態は異なります。必要な Server の機能と待機オプションは、[更新結果の読み取り](./cli-reference.md#read-update-outcome)を参照してください。
 
@@ -278,9 +282,9 @@ dw task-queue:list                # List active task queues
 dw task-queue:describe <queue>    # Describe a task queue
 ```
 
-`dw task-queue:list` は Worker 群の簡潔な一覧で、ワークフロー、アクティビティ、クエリタスクの受付状態を列に示します。`dw task-queue:describe` は同じ Server ペイロードの詳細を示し、ポーラー、現在のリース、キュー・名前空間・下流制限グループの配送容量、残り容量、上限の設定元、保留クエリタスクの容量を含みます。
+`dw task-queue:list` は Worker 群の簡潔な一覧で、ワークフロー、アクティビティ、クエリタスクの受付状態を列に示します。`dw task-queue:describe` は、キューをポーリングしている Worker、現在のリース、保留中のクエリも表示します。
 
-スクリプトでは `dw task-queue:describe --json` がキュー固有のバックログ、リース、ポーラー、受付状態を公開します。Worker 不在、受付のスロットリング、一つのキューへのバックログ蓄積を区別するために使います。
+スクリプトでは `dw task-queue:describe --json` がキュー固有のバックログ、リース、ポーラー、受付状態を公開します。Worker がいないのか、一つのキューにバックログが溜まっているのかを確認するために使います。
 
 ```bash
 dw task-queue:describe orders --json | jq '.stats | {
@@ -301,20 +305,6 @@ dw system:operator-metrics --json | jq '.operator_metrics.backlog | {
 ```
 
 これらのフィールドの運用調整契約は、[タスクキューの受付](/docs/polyglot/task-queue-admission)を参照してください。
-
-問い合わせたノードの matching ロールのルーティング契約を検査するには、同じペイロードの `matching_role` ブロックを読みます。
-
-```bash
-dw system:operator-metrics --json | jq '.operator_metrics.matching_role | {
-  queue_wake_enabled,
-  shape,
-  task_dispatch_mode,
-  partition_primitives,
-  backpressure_model
-}'
-```
-
-`partition_primitives` はルーティング軸（`connection`、`queue`、`compatibility`、`namespace`）を固定し、`backpressure_model` はエンジンがリース占有か別の受付境界に依存するかを示します。現在の v2 は `lease_ownership` を報告します。
 
 ### 名前空間 {#namespaces}
 

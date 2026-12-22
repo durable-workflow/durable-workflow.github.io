@@ -41,6 +41,16 @@ A espera então é resolvida uma única vez:
 | O sinal chega, ou o predicado se torna verdadeiro, antes do prazo. | `SignalApplied`, ou `ConditionWaitSatisfied`. O Server cancela o temporizador e registra `TimerCancelled`. |
 | O prazo passa primeiro. | `TimerFired`, e depois `ConditionWaitTimedOut` para uma espera por condição. |
 
+:::caution Mantenha um worker em execução enquanto uma espera tem prazo
+
+Se nenhum worker estiver em execução desde a chegada de um sinal ou de uma
+atualização até o fim do prazo, o workflow segue a ramificação de timeout, embora
+o sinal ou a atualização tenha chegado a tempo. Até que isso seja corrigido no
+Server, escolha prazos maiores que o tempo em que seus workers podem ficar fora
+do ar.
+
+:::
+
 Um sinal que chega depois do prazo ainda é aceito e registrado, como descrito
 em [Sinais](./signals.md#what-the-server-records-and-refuses). Ele não altera
 o resultado registrado. O código de workflow pode lê-lo em uma espera

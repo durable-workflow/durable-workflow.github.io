@@ -8,7 +8,7 @@ import TabItem from '@theme/TabItem';
 
 # 协作式取消 {#cooperative-cancellation}
 
-Server 2.5.0 通过协议 1.20 增加了协作式取消。此功能要求 Worker 显式启用协作。在使用前，请检查运行时发现结果以及 SDK 的能力支持。
+协作式取消要求 Worker 显式启用协作。使用前，请检查运行时发现结果以及 SDK 的能力支持。
 
 ## 请求清理 {#request-cleanup}
 

@@ -8,7 +8,7 @@ import TabItem from '@theme/TabItem';
 
 # 協調キャンセル {#cooperative-cancellation}
 
-Server 2.5.0 はプロトコル 1.20 による協調キャンセルを追加します。協調を明示的に有効にした Worker が必要です。使用前にランタイムのディスカバリーと SDK の機能対応を確認してください。
+協調キャンセルには、協調を明示的に有効にした Worker が必要です。使用前にランタイムのディスカバリーと SDK の機能対応を確認してください。
 
 ## クリーンアップを要求する {#request-cleanup}
 

@@ -6,7 +6,7 @@ tags: [worker-protocol, operations, rollouts, build-ids, task-queues]
 keywords: [збірки воркерів, дренування, відкат, канаркове розгортання, неверсіоновані воркери]
 ---
 
-# Розгортання збірок воркерів
+# Розгортання збірок воркерів {#worker-build-id-rollout}
 
 ## Replay перед зміною build {#replay-before-changing-builds}
 
@@ -127,7 +127,7 @@ dw task-queue:resume orders-critical --namespace orders-prod --build-id orders-v
 
 ## Виведення збірки або черги з експлуатації {#retire-a-build-or-queue}
 
-Native Server 3.14.0 і новіші визначають, чи можна безпечно прибрати збірку або чергу, і відмовляють у виведенні з експлуатації, доки лишається будь-яка жива залежність. Вимагайте, щоб `capabilities.worker_build_retirement` у `GET /api/cluster/info` мало значення саме `true`; PHP Server 2.x цих маршрутів не обслуговує. Використовуйте токен оператора чи адміністратора та простір імен, як і для інших маршрутів build-id.
+Нативний Server 3.14.0 і новіші визначають, чи можна безпечно прибрати збірку або чергу, і відмовляють у виведенні з експлуатації, доки лишається будь-яка жива залежність. Вимагайте, щоб `capabilities.worker_build_retirement` у `GET /api/cluster/info` мало значення саме `true`. Використовуйте токен оператора чи адміністратора та простір імен, як і для інших маршрутів build-id.
 
 | Намір | HTTP endpoint |
 | --- | --- |
@@ -190,7 +190,7 @@ Native Server 3.14.0 і новіші визначають, чи можна бе�
 
 Маршрути promote, drain і resume приймають `{"build_id":"orders-v2"}` або `{"build_id":null}` для неверсіонованої когорти. Маршрути retire приймають необов’язкове тіло `{"expected_inventory_revision":"..."}`. CLI використовує `--build-id` або `--unversioned`, не обидва.
 
-Повний життєвий цикл доступний через `GET /api/deployments` і `POST /api/deployments/{name}/{promote,drain,resume,rollback}`. Використовуйте повернену назву, як-от `orders-prod/orders-critical@orders-v2`, і початковий простір імен. На опублікованому Apache-шляху зберігайте роздільний `/`: кодування всієї складеної назви може повернути Apache HTML404 ще до API. Відмови повертають HTTP409 із типізованим `reason` і масивом `blockages`. Перевірте `expected_resolution`; відмова не є успішним просуванням. [Server #521](https://github.com/durable-workflow/server/issues/521) стосується неповного поточного OpenAPI-дзеркала, а не нової реалізації чи зміни заморожених схем.
+Повний життєвий цикл доступний через `GET /api/deployments` і `POST /api/deployments/{name}/{promote,drain,resume,rollback}`. Використовуйте повернену назву, як-от `orders-prod/orders-critical@orders-v2`, і початковий простір імен. Залишайте скісну риску в назві як є, не кодуйте її. Відмови повертають HTTP 409 із типізованим `reason` і масивом `blockages`. Перевірте `expected_resolution`; відмова не є успішним просуванням.
 
 ## Пов'язані матеріали {#related-references}
 

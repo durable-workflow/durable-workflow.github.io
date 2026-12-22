@@ -66,197 +66,9 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
 
 `/api/cluster/info` no exige la cabecera de versión del plano de control porque es el endpoint que anuncia las versiones. Consulta [Descubrir qué admite un Server](./discover-server-support.md) para saber cómo decidir a partir de la respuesta.
 
-:::note PHP Server 2.x
-El resto de esta sección describe PHP Server 2.x. El Server nativo 3.x no envía `topology`, `coordination_health`, `checks.migrations` ni `checks.workflow_v2`, y nunca responde `topology_role_unavailable`.
-:::
-
-### Resumen público de topología {#public-topology-summary}
-
-`GET /api/health` y `GET /api/ready` devuelven un objeto superior `topology` del contrato implementado de resumen de salud. Utilízalo para identificar qué nodo respondió antes de lograr autenticación del plano de control, resolución de espacios o descubrimiento completo con `/api/cluster/info`.
-
-El resumen público siempre incluye:
-
-- `topology.schema`
-- `topology.version`
-- `topology.current_shape`
-- `topology.current_process_class`
-- `topology.current_roles`
-- `topology.execution_mode`
-- `topology.matching_role.queue_wake_enabled`
-- `topology.matching_role.shape`
-- `topology.matching_role.wake_owner`
-- `topology.matching_role.task_dispatch_mode`
-- `topology.matching_role.partition_primitives`
-- `topology.matching_role.backpressure_model`
-- `topology.matching_role.discovery_limits.poll_batch_cap`
-- `topology.matching_role.discovery_limits.availability_ceiling_seconds`
-- `topology.matching_role.discovery_limits.wake_signal_ttl_seconds`
-- `topology.matching_role.discovery_limits.workflow_task_lease_seconds`
-- `topology.matching_role.discovery_limits.activity_task_lease_seconds`
-
-`topology.matching_role.discovery_limits` es el contrato numérico fijo del rol de asignación: `poll_batch_cap` es el máximo de filas listas por sondeo; `availability_ceiling_seconds` es la tolerancia entre backends aplicada a `available_at` para evitar excluir tareas recién disponibles por desviaciones temporales inferiores a un segundo; `wake_signal_ttl_seconds` es el TTL predeterminado de `CacheLongPollWakeStore`; y `workflow_task_lease_seconds` / `activity_task_lease_seconds` son las duraciones predeterminadas de leases de workflow y actividad. Reducir estos valores cambia el protocolo porque workers y herramientas posteriores los leen como autoridad del contrato; renombrar un campo también rompe el protocolo.
-
-`/api/ready` devuelve el mismo bloque `topology` incluso con `status` superior `not_ready`, para distinguir respuestas de `server_http_node`, `scheduler_node`, `matching_node` y `execution_node` mientras existan bloqueos de arranque.
-
-Ejemplo:
-
-<!-- docs-example id="server.health.topology.curl" -->
-```bash
-curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/health" | jq '{
-  status,
-  topology: {
-    schema: .topology.schema,
-    version: .topology.version,
-    current_shape: .topology.current_shape,
-    current_process_class: .topology.current_process_class,
-    current_roles: .topology.current_roles,
-    execution_mode: .topology.execution_mode,
-    matching_role: .topology.matching_role
-  }
-}'
-```
-
-### Bloqueos de preparación {#readiness-blockers}
-
-`GET /api/ready` devuelve `status` superior y `checks` legibles por máquinas. Dos comprobaciones determinan si el servidor puede evaluar con seguridad la salud del despliegue:
-
-- `checks.migrations` es la restricción de arranque y migraciones. Publica `repository_exists`, `pending_migrations`, `adoptable_migrations`, `blocking_migrations`, `missing_tables`, `operator_surface` y `readiness_contract`.
-- `adoptable_migrations` significa que las tablas existentes solo necesitan adoptar el historial de migraciones. El servidor sigue listo e informa de `status: "warning"` para programar la adopción antes de la siguiente pasada de migración.
-- `blocking_migrations` significa que aún se necesitan registros de migración para seguridad del despliegue. El servidor rechaza atender con `status: "pending"` y `remediation` en lugar de aparentar una flota actualizada.
-- `operator_surface.available` y `operator_surface.required_tables` indican si la interfaz operativa v2 tiene las tablas duraderas necesarias tras arrancar.
-- `readiness_contract.version` fija la revisión del contrato de instalación y adopción que deben esperar los scripts.
-- `checks.workflow_v2` refleja el dictamen de seguridad de todos los espacios. Si faltan requisitos, informa de `status: "blocked"` y añade `blocked_by`, `message` y `remediation` sin simular salud.
-
-Ejemplo:
-
-<!-- docs-example id="server.ready.blockers.curl" -->
-```bash
-curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/ready" | jq '{
-  status,
-  migrations: {
-    status: .checks.migrations.status,
-    adoptable_migrations: .checks.migrations.adoptable_migrations,
-    blocking_migrations: (.checks.migrations.blocking_migrations | map(.migration)),
-    missing_tables: .checks.migrations.missing_tables,
-    operator_surface: .checks.migrations.operator_surface,
-    readiness_contract: .checks.migrations.readiness_contract
-  },
-  workflow_v2: {
-    status: .checks.workflow_v2.status,
-    blocked_by: .checks.workflow_v2.blocked_by,
-    remediation: .checks.workflow_v2.remediation
-  }
-}'
-```
-
-### Manifiesto de topología del clúster {#cluster-topology-manifest}
-
-`/api/cluster/info` devuelve además el manifiesto `topology` del nodo bajo `durable-workflow.v2.role-topology`. Es la forma admitida de descubrir si actúa como `standalone_server`, `embedded` o `split_control_execution`, sus roles y las expectativas de `matching_role`, `shape_assignments`, `authority_boundaries`, `failure_domains`, `scaling_boundaries` y `migration_path`. La misma respuesta publica el estado actual de seguridad del despliegue del nodo.
-
-Interpreta el manifiesto así:
-
-- `topology.current_shape`, `topology.current_process_class`, `topology.current_roles` y `topology.execution_mode` indican la forma real atendida. Describen el nodo que responde, no toda la flota.
-- `topology.role_vocabulary` es la lista fija de nombres válidos de roles v2.
-- `topology.matching_role.queue_wake_enabled`, `topology.matching_role.shape`, `topology.matching_role.wake_owner`, `topology.matching_role.task_dispatch_mode`, `topology.matching_role.partition_primitives` y `topology.matching_role.backpressure_model` indican si el descubrimiento general ocurre en el worker o en un barrido dedicado, quién lo gestiona, qué ejes siguen estables y qué límite de admisión duradera aplica v2.
-- `topology.matching_role.discovery_limits` publica `poll_batch_cap`, `availability_ceiling_seconds`, `wake_signal_ttl_seconds`, `workflow_task_lease_seconds` y `activity_task_lease_seconds`. Verifica con ellos el despliegue; el paquete emite los mismos identificadores en `dw server:info`, métricas operativas y salud por espacio de nombres.
-- `topology.role_catalog` y `topology.authority_surfaces` asocian los roles con interfaces, escrituras duraderas y rutas de lectura que debe esperar la automatización.
-- `topology.shape_assignments` inventaría las clases de proceso de cada forma. Compara el conjunto actual de roles con esta tabla para identificar la clase documentada del nodo.
-- `topology.supported_topologies` resume las familias de despliegue admitidas y sus clases esperadas de nodo.
-- `coordination_health` resume riesgos de despliegue y compatibilidad de toda la flota. Además de `status` y `http_status`, publica `blocked_by`, `message` y `remediation` cuando faltan requisitos como migraciones o acceso a base de datos.
-- `coordination_health.checks[]` siempre incluye `activity_path` junto a `worker_compatibility`, `task_transport`, `routing_health`, `durable_resume_paths` y comprobaciones de proyección/planificador. `activity_path` es la contraparte de actividad de `task_transport`: muestra plazos de programación a inicio, inicio a cierre, programación a cierre o latido vencidos sin aplicar (`timeout_overdue`, `oldest_timeout_overdue_at`, `max_timeout_overdue_age_ms`) y reintentos de actividad acumulados sostenidos (`retrying`, `oldest_retrying_started_at`, `max_retrying_age_ms`). Renombrarla cambia el protocolo.
-- `coordination_health.routing_drains` resume cohortes por build id drenando entre espacios y colas. Utiliza `queues_with_drains` y las entradas `build_ids` por cola para ver dónde se evita intencionadamente enviar tráfico a workers en drenaje.
-- `execution_mode` distingue ejecución integrada `local_queue_worker` de ejecución por protocolo `remote_worker_protocol`.
-- `split_control_execution` es una topología admitida, no otro producto servidor ni otra API.
-
-Ejemplo:
-
-<!-- docs-example id="server.cluster-info.topology.curl" -->
-```bash
-curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
-  -H "Authorization: Bearer $DURABLE_WORKFLOW_AUTH_TOKEN" \
-  -H "X-Namespace: default" \
-  | jq '{
-    current_shape: .topology.current_shape,
-    current_roles: .topology.current_roles,
-    execution_mode: .topology.execution_mode,
-    matching_role: .topology.matching_role,
-    coordination_health: {
-      status: .coordination_health.status,
-      http_status: .coordination_health.http_status,
-      blocked_by: .coordination_health.blocked_by,
-      queues_with_drains: .coordination_health.routing_drains.queues_with_drains
-    }
-  }'
-```
-
-Para el contrato conceptual, incluidos vocabulario y ruta de migración, consulta [Topología de roles de Server](/docs/polyglot/server-role-topology).
-
-### Rechazos por topología de nodo incorrecto {#wrong-node-topology-rejections}
-
-Las rutas alojadas autenticadas rechazan solicitudes si el nodo no aloja la interfaz de control HTTP necesaria. La restricción se aplica después de validar rol y versión y antes de resolver el espacio de nombres, sin filtrar su existencia.
-
-Al bloquear, devuelve `503` con `reason: "topology_role_unavailable"` y:
-
-- `current_shape`: forma anunciada por el nodo.
-- `current_process_class`: clase declarada, como `scheduler_node` o `execution_node`.
-- `current_roles`: roles realmente alojados.
-- `required_roles`: roles alojados necesarios para el endpoint.
-- `missing_roles`: subconjunto de `required_roles` ausente.
-
-El plano de control devuelve la carga en su sobre. Las rutas de workers devuelven los mismos campos en el suyo y conservan la cabecera de versión normal.
-
-Ejemplo de respuesta de `GET /api/workflows` al llegar a un nodo exclusivo de planificación:
-
-```json
-{
-  "reason": "topology_role_unavailable",
-  "message": "This node does not host the topology roles required for this endpoint.",
-  "current_shape": "standalone_server",
-  "current_process_class": "scheduler_node",
-  "current_roles": ["scheduler"],
-  "required_roles": ["api_ingress", "control_plane"],
-  "missing_roles": ["api_ingress", "control_plane"]
-}
-```
-
-`GET /api/health`, `GET /api/ready` y `GET /api/cluster/info` autenticado siguen disponibles para actividad y descubrimiento incluso en nodos sin la interfaz de control HTTP actual.
-
-### Restricción de arranque de workflow {#workflow-bootstrap-gate}
-
-Las rutas autenticadas que modifican o atienden tráfico v2 también rechazan solicitudes si `checks.workflow_v2.status` es `blocked`. La restricción se aplica tras validar rol y versión y antes de resolver el espacio, por lo que una solicitud durante un despliegue bloqueado nunca observa su existencia.
-
-Al activarse, devuelve `503` con `reason: "workflow_v2_blocked"` y:
-
-- `blocked_by`: lista ordenada de bloqueos de preparación previos (como `migrations`) que impiden atender v2 con seguridad.
-- `remediation`: instrucción breve para eliminarlos, reflejada desde `checks.workflow_v2.remediation` de `/api/ready`.
-
-Las familias restringidas son:
-
-- **Inicio y modificación de workflows**: todas las rutas `/api/workflows` de los grupos de inicio, descripción, comandos y comandos dirigidos a ejecución (por ejemplo, `POST /api/workflows`, `POST /api/workflows/{workflowId}/signal/{signalName}`, `POST /api/workflows/{workflowId}/runs/{runId}/cancel`).
-- **Modificación de programaciones**: `POST /api/schedules`, `PUT /api/schedules/{scheduleId}`, `DELETE /api/schedules/{scheduleId}`, `POST /api/schedules/{scheduleId}/pause`, `POST /api/schedules/{scheduleId}/resume`, `POST /api/schedules/{scheduleId}/trigger` y `POST /api/schedules/{scheduleId}/backfill`.
-- **Adaptadores puente**: `POST /api/bridge-adapters/webhook/{adapter}`.
-- **Protocolo de workers**: todas las rutas `/api/worker` y `/api/worker/*`, incluidos registro, latidos y sondeo/finalización/fallo/latidos de tareas de workflow, consulta y actividad.
-
-Las **lecturas** de programación están exentas para inspeccionar durante la recuperación: `GET /api/schedules`, `GET /api/schedules/{scheduleId}` y `GET /api/schedules/{scheduleId}/history` siguen atendiendo mientras se bloquean otras rutas.
-
-Las rutas del plano de control devuelven la carga de bloqueo en su sobre con `X-Durable-Workflow-Control-Plane-Version`. Las de workers devuelven los mismos `reason`, `blocked_by` y `remediation` en su sobre con `X-Durable-Workflow-Protocol-Version`, para decidir según el motivo legible por máquinas sin inferir estado de cola de un `503` aislado.
-
-Ejemplo de respuesta de `POST /api/workflows` si falta una migración de seguridad del despliegue:
-
-```json
-{
-  "reason": "workflow_v2_blocked",
-  "message": "This node is not ready to serve workflow v2 traffic until bootstrap blockers are cleared.",
-  "blocked_by": ["migrations"],
-  "remediation": "Restore database connectivity and migrate the workflow tables before relying on workflow v2 rollout-safety health."
-}
-```
-
-La misma carga se devuelve en el sobre de workers para `/api/worker/*`, de modo que los SDK sigan usando `reason` y reintenten cuando se resuelva el bloqueo.
-
 ### Salud del sistema por espacio de nombres {#namespace-scoped-system-health}
 
-`GET /api/system/health` es la interfaz autenticada de seguridad de despliegue y coordinación de un espacio. Requiere admin y `X-Durable-Workflow-Control-Plane-Version: 2`, resuelve el espacio según las reglas normales y devuelve el espacio exacto evaluado y la instantánea actual `health`:
+`GET /api/system/health` es la interfaz autenticada de seguridad de despliegue y coordinación de un espacio. Necesita un token viewer, operator o admin y `X-Durable-Workflow-Control-Plane-Version: 2`, resuelve el espacio según las reglas normales y devuelve el espacio exacto evaluado y la instantánea actual `health`:
 
 <!-- docs-example id="server.system-health.curl" -->
 ```bash
@@ -353,6 +165,18 @@ Los comandos dirigidos a ejecución rechazan explícitamente destinos histórico
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/repair` | Reparar solo si la ejecución es actual. |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | Hacer redrive de la ejecución fallida seleccionada: inicia un sucesor que reutiliza sus pasos completados. Una ejecución que ya recibió un redrive devuelve su sucesor existente, y un `request_id` ya usado para otro redrive se rechaza. Un rechazo devuelve `reason`. Consulte [Hacer redrive de una ejecución fallida](../failures-and-recovery.md#redrive). |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | Archivar solo si la ejecución es actual y está cerrada. |
+
+### Entrada JSON {#json-input}
+
+En una solicitud de inicio, señal, consulta, actualización o programación, `input` es
+la lista de los argumentos, por ejemplo `"input": [{"order_id": "order-1"}]`. Pon los
+objetos dentro de una lista: de un objeto suelto, el Server toma solo los valores.
+
+Hoy el Server cambia algunos valores de la entrada JSON sin codificar y de los
+memos. Elimina los espacios y saltos de línea al principio y al final de una cadena,
+y convierte una cadena vacía en `null` y un objeto vacío en una lista vacía. Un
+payload Avro (`{"codec": "avro", "blob": "…"}`) llega sin cambios. Es lo que envían
+los SDK.
 
 ### Cuerpos de solicitud de señales, consultas y actualizaciones {#command-request-bodies}
 
@@ -635,7 +459,7 @@ El contrato completo de autoridad de solicitudes, resolución de espacios de nom
 
 ## API administrativas del catálogo de servicios {#service-catalog-admin-apis}
 
-Las rutas del catálogo son del plano de control autenticadas como admin. Comparten resolución de espacios, restricción de topología y requisito `X-Durable-Workflow-Control-Plane-Version: 2` con el resto del plano alojado.
+Las rutas del catálogo son del plano de control autenticadas como admin. Comparten resolución de espacios y requisito `X-Durable-Workflow-Control-Plane-Version: 2` con el resto del plano alojado.
 
 Utilízalas para registrar metadatos de endpoint, servicio y operación acotados a un espacio para el catálogo entre espacios. Los nombres no distinguen mayúsculas en entrada y se normalizan a minúsculas en respuestas y búsquedas.
 
@@ -772,7 +596,7 @@ Estas rutas del plano de control exponen diagnósticos de flotas y admisión:
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | Marcar una cohorte como drenando para que no reclame nuevas tareas. |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | Borrar un drenaje para volver a reclamar tareas. |
 
-Utiliza las respuestas para distinguir ausencia de workers de slots saturados, límites de leases activas, presupuestos de despacho y contrapresión de consultas. Drenaje y reanudación reciben `{"build_id": "..."}` (o `{"build_id": null}` para la cohorte sin versión), son idempotentes y conservan la intención del operador aunque se retiren workers. Cuando un latido observa `drain_intent: "draining"`, los sondeos devuelven HTTP `409`, `poll_status: "draining"` y `reason: "worker_draining"` en lugar de conceder leases nuevas. Consulta [Despliegue de workers por build id](/docs/polyglot/worker-build-id-rollout) para transición, canary, drenaje y reversión completos.
+Utiliza las respuestas para distinguir ausencia de workers de slots saturados y de una cola de consultas llena. Drenaje y reanudación reciben `{"build_id": "..."}` (o `{"build_id": null}` para la cohorte sin versión), son idempotentes y conservan la intención del operador aunque se retiren workers. Cuando un latido observa `drain_intent: "draining"`, los sondeos devuelven HTTP `409`, `poll_status: "draining"` y `reason: "worker_draining"` en lugar de conceder leases nuevas. Consulta [Despliegue de workers por build id](/docs/polyglot/worker-build-id-rollout) para transición, canary, drenaje y reversión completos.
 
 ## Programaciones y atributos de búsqueda {#schedules-and-search-attributes}
 
@@ -811,7 +635,7 @@ Cada resumen está limitado a 4096 bytes UTF-8 serializados. Una transición inc
 
 ### Filtros y continuación de listas de programaciones {#schedule-list-filters}
 
-`GET /api/schedules` lee el espacio de nombres de la solicitud. La [verificación de PHP Server publicado mediante instalación normal](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227) confirma los filtros combinados y la continuación. Envíe estos parámetros de consulta con la codificación URL habitual:
+`GET /api/schedules` lee el espacio de nombres de la solicitud. Envía estos parámetros de consulta con la codificación URL habitual:
 
 | Parámetro | Valor admitido |
 | --- | --- |
@@ -840,7 +664,7 @@ Los [ejemplos de filtrado y paginación de programaciones en CLI](/docs/polyglot
 
 ## Operaciones del sistema {#system-operations}
 
-Requieren admin. Son pasadas explícitas del operador; en automatización consulta el estado antes de ejecutar una pasada.
+Las rutas `GET` aceptan un token viewer, operator o admin. Las rutas `POST` ejecutan una pasada y necesitan un token admin. En automatización, consulta el estado antes de ejecutar una pasada.
 
 | Método | Ruta | Finalidad |
 | --- | --- | --- |
@@ -877,7 +701,7 @@ Estados habituales:
 | `409` | Duplicado o conflicto, como workflow ya iniciado, destino de ejecución no válido o una [clave de comando](#command-keys) reutilizada (`request_id_conflict` o `request_id_ambiguous`). |
 | `422` | Validación fallida con detalles por campo. |
 | `429` | Admisión o capacidad de cola completa. |
-| `503` | El nodo no aloja los roles requeridos. Las rutas alojadas devuelven `reason: "topology_role_unavailable"` con `current_shape`, `current_process_class`, `current_roles`, `required_roles` y `missing_roles`. El mismo estado con `reason: "workflow_v2_blocked"`, `blocked_by` y `remediation` cubre inicio/modificación de workflows, modificación de programaciones, adaptadores puente y protocolo de workers si el arranque v2 está bloqueado; las lecturas (`GET /api/schedules`, `GET /api/schedules/{scheduleId}`, `GET /api/schedules/{scheduleId}/history`) siguen disponibles durante la recuperación. |
+| `503` | El Server no puede atender la solicitud en este momento, por ejemplo porque su base de datos no está disponible. `reason` indica la causa. |
 | `500` | Fallo del servidor. Reintenta solo si la operación es idempotente o tiene clave de idempotencia. |
 
 Las validaciones devuelven `reason: "validation_failed"` y `errors` o `validation_errors`. Las respuestas de comandos de workflow también proyectan detalles de validación y operación en el objeto anidado `control_plane`.

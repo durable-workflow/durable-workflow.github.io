@@ -6,21 +6,13 @@ description: 选择受支持的 Durable Workflow 自托管路径及起始产物�
 
 # 自托管部署 {#self-hosting-deployments}
 
-Durable Workflow 支持多种自托管形态。选择与你运维环境相符的最小路径，然后明确镜像、数据库、缓存、身份验证、就绪和升级契约。
+Durable Workflow 支持多种自托管形态。选择与你运维环境相符的最小路径，然后明确镜像、数据库、身份验证、就绪和升级契约。
 
 本指南介绍独立 Server 发行版。要将运行嵌入式 Laravel 库的应用迁移到 Server，请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
 
 Server 3.52.1 及更高版本内置操作界面 Waterline。它默认关闭；在 Server 上设置 `DW_WATERLINE_ENABLED=true` 即可在 `/waterline` 提供它。参见[内置于 Server 的 Waterline](/docs/monitoring/#built-in-waterline)。单独的 `durableworkflow/waterline` 服务镜像已弃用，安全修复持续到 2027-06-30；请按照[迁移指南](/docs/waterline-migration/)从它迁移。
 
-当前 Server 为原生 3.x Server（`%%artifact.serverDockerHubImage%%`）。它在每个节点上以单个进程运行：启动时自行创建并检查数据库模式，并自行触发定时器和计划、执行维护任务，因此无需 bootstrap 任务、队列 Worker、调度器或 Redis。PHP Server 2.x 已冻结在 2.11.8，不再发布新版本。
-
-:::note 现有 PHP Server 2.x 安装
-
-PHP Server 2.11.8 已退役，仍未修补 11 月的 Laravel 安全公告问题。本指南只涵盖原生 Server，不再介绍 PHP 2.x 栈的安装或运维。在固定版本的 PHP 部署完成迁移之前，请遵循[有条件的暴露说明及 ingress/签名链接措施](./polyglot/server.md#retired-php-server-security)。
-
-现有 PHP 2.x 安装可以按照[原生接管运行手册](%%artifact.serverTakeoverRunbookUrl%%)使用 `upgrade-takeover` 迁移到原生 Server。接管已在已发布的 3.0.4 镜像（arm64）上，针对 PHP 2.11.8 在 SQLite、MySQL 8.0 和 PostgreSQL 17 上写入的数据库完成验证。MariaDB、amd64 以及其他 PHP 版本（schema 布局 2.8.0–2.11.8）写入的数据库仅有基于源码构建的 CI 覆盖。接管是单向的，需要事先备份，并要求 PHP 已停止。它会拒绝无法接管的数据库和状态；运行手册的[拒绝情形表](%%artifact.serverTakeoverRunbookUrl%%#refusals)列出了每种情况。请先在从备份恢复的副本上演练。接管后无法回滚到 PHP，并且接管计划在 3.1.x 系列中弃用。在 Kubernetes 上，仍运行 PHP 的 Helm release 需先在 chart 5.x 上迁移到原生 Server，再升级到 chart 6；参见[适用于 Kubernetes 的 Helm chart](#helm-chart-for-kubernetes)。
-
-:::
+Server（`%%artifact.serverDockerHubImage%%`）在每个节点上以单个进程运行：启动时自行创建并检查数据库模式，并自行触发定时器和计划、执行维护任务，因此无需 bootstrap 任务、队列 Worker、调度器或 Redis。
 
 ## 部署支持矩阵 {#deployment-support-matrix}
 
@@ -29,7 +21,7 @@ PHP Server 2.11.8 已退役，仍未修补 11 月的 Laravel 安全公告问题�
 | 本地开发和内部非生产环境 | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%)，配合 `%%artifact.serverImageEnv%%` | 单台开发机器、局域网演示、共享预发布环境、SDK 和 Worker 集成测试 | 面向互联网的生产环境、持久备份保证、严格密钥轮换、多节点故障转移 | 希望协助将能运行的开发栈转为生产运维手册 |
 | 单节点生产 | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%)，配合生产 env 文件、MySQL 和 Server 存储卷、强共享令牌及按角色限定权限的令牌、备份、反向代理 TLS，以及固定镜像标签或摘要 | 一台 VM、VPS 或内部 Docker 主机，具有持久工作流状态和简单运维模型 | 主机级高可用、自动数据库故障转移、多区域恢复、重大拓扑变化零停机 | 部署承载生产流量，希望审查备份、恢复、身份验证、TLS、升级或回滚流程 |
 | 小型集群部署 | 按照[小型集群契约](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md)，在无状态负载均衡器后运行两到三个 `%%artifact.serverDockerHubImage%%` 原生副本，使用一个共享的外部 MySQL 或 PostgreSQL 数据库、一个存放 Server 外部 payload 对象的共享卷，以及独立扩缩的 Worker | 单个节点不再够用时的 API 和 Worker 横向容量；按照[滚动升级契约](/docs/rolling-upgrades)在同一原生次版本系列内逐个替换副本 | SQLite 集群、多写入方主主数据库、滚动 schema 升级、自托管的无人值守区域故障转移、“五个九”或“零停机”之类的笼统 SLA 承诺，以及在通过[发布证据门槛](#release-evidence-status)之前自助使用单区域高可用故障转移 | 需要跨多台主机进行容量、故障域、发布或恢复规划，或希望声明受门槛约束的单区域高可用行为。 |
-| Kubernetes Helm chart | 来自 `oci://ghcr.io/durable-workflow/charts/durable-workflow` 的 [Server 所属 Helm chart](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow)，配合外部 MySQL 或 PostgreSQL 数据库、ingress 和密钥管理 | 原生 Server 的可重复生产安装及升级路径：一个 Server Deployment 及 Service、探针和策略资源。Chart 6.0.0 已移除 `runtime=php`；PHP 2.x 安装需先在 Chart 5.x 上迁移到原生 Server | 捆绑持久化、提供商托管基础设施、双活多区域、自定义 operator，以及在[发布证据门槛](#release-evidence-status)通过前自助单区域高可用故障转移 | 需要提供商特定架构、容量、恢复，或超出 chart 已发布 values 契约的变更 |
+| Kubernetes Helm chart | 来自 `oci://ghcr.io/durable-workflow/charts/durable-workflow` 的 [Server 所属 Helm chart](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow)，配合外部 MySQL 或 PostgreSQL 数据库、ingress 和密钥管理 | 原生 Server 的可重复生产安装及升级路径：一个 Server Deployment 及 Service、探针和策略资源。 | 捆绑持久化、提供商托管基础设施、双活多区域、自定义 operator，以及在[发布证据门槛](#release-evidence-status)通过前自助单区域高可用故障转移 | 需要提供商特定架构、容量、恢复，或超出 chart 已发布 values 契约的变更 |
 | 主备多区域评估 | 每区域一个已验证单节点或小型集群部署，加主区域到备用区域的异步数据库复制，以及已审查的故障转移/回切手册 | 支持团队指导下的区域灾难恢复架构评估和环境特定演练 | 已验证的自助契约、双活多区域、自动或无人值守区域故障转移、同步跨区域复制（RPO=0）、跨区域活动可见性或联合搜索，或引擎强制的区域固定任务队列路由轴 | 在生产中依赖跨区域复制、故障转移、回切、RPO 或 RTO 之前 |
 | 由支持主导的拓扑 | 针对您环境审查过的设计 | 自托管的主备或主主多区域、无人值守区域故障转移、写入方之间 RPO=0 的复制、定制安全与网络、私有 SLO、自定义 overlay、迁移规划 | 复制粘贴式的自助运维 | 拓扑本身就是产品风险的一部分。 |
 
@@ -47,7 +39,7 @@ PHP Server 2.11.8 已退役，仍未修补 11 月的 Laravel 安全公告问题�
 | 单区域高可用评估（证据门槛关闭期间由支持主导） | 集群或 Helm 资料包，加上托管数据库故障转移、API 节点丢失、Worker 丢失以及所有 API 节点重启的演练证据，每项都在[单区域高可用契约](#single-region-high-availability-and-failover)公布的恢复目标内完成，且没有丢失已确认的写入。 |
 | 主备多区域评估（支持团队指导） | 每区域资料包，加数据库复制和隔离设计、测得复制滞后、操作人员负责的 RPO/RTO、提升和回切手册，以及环境特定演练证据。 |
 
-如果无法随时提供该资料包，在恢复契约成文并完成演练前应将环境视为预发布。[操作运行边界](/docs/operator-operating-envelope)定义这些资料包必须遵循的恢复顺序、验证过程和演练频率。
+如果无法随时提供该资料包，在恢复契约成文并完成演练前应将环境视为预发布。步骤顺序和检查项见[备份与恢复流程](https://github.com/durable-workflow/server/blob/main/docs/self-hosted-backup-and-restore.md)。
 
 ## 安全、数据与审计状况 {#security-data-and-audit-posture}
 
@@ -75,7 +67,7 @@ PHP Server 2.11.8 已退役，仍未修补 11 月的 Laravel 安全公告问题�
 - GitHub Container Registry：`%%artifact.serverGhcrImage%%`
 - 摘要固定：`durableworkflow/server@sha256:...` 或 `ghcr.io/durable-workflow/server@sha256:...`
 
-可变标签仅用于本地实验。生产 env 文件应固定具体版本标签或摘要，让升级和回滚步骤可审计。原生发布的主版本号为 3；滚动标签 `3` 和 `latest` 会随每个新的原生发布移动，`2` 则停留在最后一个 PHP 2.x 发布。
+可变标签仅用于本地实验。生产 env 文件应固定具体版本标签或摘要，让升级和回滚步骤可审计。滚动标签 `3` 和 `latest` 会随每个新发布移动。
 
 ## 本地开发和内部非生产环境 {#local-development-and-internal-non-production}
 
@@ -126,14 +118,14 @@ DB_PASSWORD=replace-with-random-password
 DB_ROOT_PASSWORD=replace-with-random-root-password
 
 DW_AUTH_DRIVER=token
-# Required. Native accepts the shared token for every role; keep it secret.
+# Required. The shared token has admin rights. Keep it secret.
 DW_AUTH_TOKEN=replace-with-random-shared-token
 DW_WORKER_TOKEN=replace-with-worker-token
 DW_OPERATOR_TOKEN=replace-with-operator-token
 DW_ADMIN_TOKEN=replace-with-admin-token
 ```
 
-原生 Server 要求设置 `DW_AUTH_TOKEN`，并且在 `DW_AUTH_BACKWARD_COMPATIBLE=false` 时拒绝启动，因此无法禁用共享令牌。请像对待 admin 令牌一样保护它，并为 Worker 和应用分配权限更窄、按角色限定的令牌。
+Server 要求设置 `DW_AUTH_TOKEN`。请像对待 admin 令牌一样保护它，并为 Worker 和应用分配权限更窄、按角色限定的令牌。
 
 使用该 env 文件启动：
 
@@ -356,22 +348,20 @@ Worker 协议保持为 `1.20`，控制平面保持为版本 `2`。
 | 中间节点 idle / upstream read / 请求超时 | 每一跳的所有活动请求限制，都必须容许正常静默轮询及其响应。请求之间的空闲连接 keepalive 是另一种限制。 |
 | 关闭 / 调用方截止时间 | Worker 关闭预算和调用方或查询的原始权限期限仍是硬性边界。在边界内取消或排空，不要因代理或重试延长查询期限。 |
 
-请核对已安装 SDK 的计算方式。下述已验证 Python 版本对正数等待最多请求服务端等待 60 秒，并为 HTTP 各阶段至少增加五秒余量。Worker 默认轮询为 35 秒，通常对应 40 秒的 HTTP 阶段超时。30 秒的中间节点读取限制因此可能中断正常默认轮询。PHP 和 Rust 有各自的默认值和重试策略；Python 的余量或 gRPC keepalive 配置都不是通用规则。参见 [PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/)、[Rust](https://rust.durable-workflow.com/) SDK 指南及[任务 matching 参考](./polyglot/task-matching-dispatch.md)。
+请核对已安装 SDK 的计算方式，而不要照搬其他引擎的超时值。Python SDK 对正数等待最多请求服务端等待 60 秒，并为 HTTP 各阶段至少增加五秒余量。Worker 默认轮询为 35 秒，通常对应 40 秒的 HTTP 阶段超时。30 秒的中间节点读取限制因此可能中断正常默认轮询。PHP 和 Rust 有各自的默认值和重试策略；Python 的余量或 gRPC keepalive 配置都不是通用规则。参见 [PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/)、[Rust](https://rust.durable-workflow.com/) SDK 指南及[任务 matching 参考](./polyglot/task-matching-dispatch.md)。
 
 PHP SDK **3.2.0** 的普通控制平面 `Client` 调用不提供默认 HTTP 总期限，见[已验证的 PHP #203 超时缺口](https://github.com/durable-workflow/sdk-php/issues/203)。请为这些调用配置有界 HTTP 客户端，并保留调用方原始截止时间。Worker 轮询超时并不限制所有 SDK 请求。
 
 PHP SDK **3.4.0 或更新版本**为 SDK 自有传输的普通控制 HTTP 请求增加**默认 60 秒总期限**；可用至少 `0.001` 秒的有限数值 `requestTimeoutSeconds` 配置。这些 SDK 自有请求的超时携带 `reason=request_timeout` 和 `status=0`。SDK 只尝试一次：超时的变更可能已经被接受，重发前应检查原始身份及结果。注入的客户端/传输保留自身超时策略，不能与此选项同时使用。每请求的期限不替代 worker 长轮询、payload 传输或工作流/调用方期限。请检查 `composer.lock`：此最低版本不改变所选安装组合。参见 [HTTP 客户端配置](https://php.durable-workflow.com/getting-started/client-setup/) 和[普通安装 3.4.0 验收](https://github.com/durable-workflow/sdk-php/issues/203#issuecomment-6363909756)。
 
-### 已验证的短轮询示例 {#verified-poll-timeout-example}
+### 短轮询示例 {#verified-poll-timeout-example}
 
-隔离验证使用已发布的 Python SDK **2.9.0**、PHP Server **2.11.0** 和 Nginx **1.30.5**，任务队列为空。两个验证单元均保持 **3 秒** SDK 轮询、**8 秒** HTTPX connect/read/write/pool 超时，以及 **10 秒**调用方外层期限。仅改变 Nginx 的 upstream 读取超时：
+本例中，一个 Python Worker 通过 Nginx 轮询空的任务队列。SDK 轮询持续 **3 秒**，HTTPX connect/read/write/pool 超时为 **8 秒**，调用方在 **10 秒**后停止。唯一不同的是 Nginx 的 upstream 读取超时：
 
-| 中间节点配置 | 实际响应 |
+| 中间节点配置 | 响应 |
 | --- | --- |
 | `proxy_read_timeout 1s` | Nginx 等待 upstream 响应头约一秒后返回 HTTP **504**，SDK 抛出 `ServerError`。 |
-| `proxy_read_timeout 8s` | 正常静默轮询约三秒后返回 HTTP **200**、`task: null` 和 `poll_status: empty`。 |
-
-两个单元都故意将服务端默认等待设为一秒，请求显式指定的三秒仍然生效。HTTP 重试限制为一次尝试，以暴露首次失败。这是功能性超时示例，不是容量或生产规模测量。[#267 验证记录](https://github.com/durable-workflow/durable-workflow.github.io/issues/267)包含精确镜像、请求和代理日志。
+| `proxy_read_timeout 8s` | 同样的静默轮询约三秒后完成，返回 HTTP **200**、`task: null` 和 `poll_status: empty`。 |
 
 使用 Nginx 时，在现有 Worker 轮询 location 中设置合适的 upstream 读取预算。下面的八秒仅属于这个三秒轮询示例：
 
@@ -384,7 +374,7 @@ proxy_read_timeout 8s;
 
 ### 重启 Worker 前先诊断响应 {#diagnose-poll-disconnects}
 
-- **正常空轮询：** runtime 成功响应但没有任务。已验证版本的原始响应为 `poll_status: empty`。正常继续轮询。
+- **正常空轮询：** runtime 成功响应但没有任务。原始响应为 `poll_status: empty`。正常继续轮询。
 - **中间节点断连：** 传输异常、连接重置或代理 502/504，可能在服务端正常等待结束前发生。结合 SDK 错误、耗时与代理/upstream 日志判断。readiness 健康、后续轮询成功，都不排除中间节点配置错误。
 - **runtime 不可用：** 检查结构化原因及数据库、缓存、准入的 readiness 检查。网关 HTML 错误页不是 runtime 的类型化拒绝。
 - **命名空间或轮询准入拒绝：** 检查结构化原因、命名空间/队列及重试延迟，包括 HTTP 429。调大 idle 超时不会增加准入容量，也不会修复授权。
@@ -398,12 +388,12 @@ Worker 重连不证明原代理配置健康。确认轮询和任务完成是否�
 
 ### 统计所有使用 SQL 的进程 {#count-every-sql-owning-process}
 
-原生 3.x Server 进程最多打开四个数据库连接，`schema-bootstrap`、`schema-upgrade` 或接管命令在运行期间还会再打开一个。请按副本数最多时为每个原生 Server 副本预留四个会话，包括发布过程中在移除旧副本之前新增的副本，再加上以下客户端：
+Server 进程最多打开四个数据库连接，`schema-bootstrap` 或 `schema-upgrade` 命令在运行期间还会再打开一个。请按副本数最多时为每个原生 Server 副本预留四个会话，包括发布过程中在移除旧副本之前新增的副本，再加上以下客户端：
 
 | 角色 | 需要统计的内容 |
 | --- | --- |
 | Server 副本 | 在计划的最大重叠期间，每个运行中的新旧副本各四个会话。 |
-| Schema 与运维工具 | `schema-bootstrap`、`schema-upgrade`、接管、备份、监控，以及可能与部署重叠的交互式 SQL 客户端。有意并发运行的命令要单独计算。 |
+| Schema 与运维工具 | `schema-bootstrap`、`schema-upgrade`、备份、监控，以及可能与部署重叠的交互式 SQL 客户端。有意并发运行的命令要单独计算。 |
 | SDK 客户端和 Worker | 通常没有直连 Server 数据库的会话，因为服务模式下的 Go、PHP、Python、Rust 和 TypeScript SDK 使用 HTTP。只有当您的活动代码或其他应用代码确实连接该数据库时，才需要加上这些连接。 |
 
 ### 保守的滚动升级预算示例 {#a-conservative-rolling-upgrade-example}
@@ -430,7 +420,7 @@ Worker 重连不证明原代理配置健康。确认轮询和任务完成是否�
 
 如果设置了任务队列准入限制，原生 Server 会拒绝启动。`DW_WORKER_LONG_POLL_MAX_CONCURRENT` 和 `DW_QUERY_TASK_POLL_MAX_CONCURRENT` 限制每个节点保持的轮询数量。原生 Server 每个进程四个连接的固定连接池限定了 SQL 会话数；请按任务并发度确定 SDK Worker 的槽位数和 Worker 数量，并为完成、心跳、运维请求和健康检查预留容量。
 
-以可写数据库的直连端点作为基线。连接代理必须针对确切的 Server 版本、连接池模式以及预处理语句、事务边界、会话状态和锁的设置进行验证。已发布的 PgBouncer 验收仅覆盖 PHP Server 2.9.8；在依赖代理之前，请验证您的原生版本、PgBouncer 版本和连接池模式。在接收流量之前，让原生 Server 通过所选端点在启动时检查其 schema。
+以可写数据库的直连端点作为基线。连接代理必须针对确切的 Server 版本、连接池模式以及预处理语句、事务边界、会话状态和锁的设置进行验证。在依赖代理之前，请将你的 Server 版本、PgBouncer 版本和连接池模式放在一起测试。在接收流量之前，让原生 Server 通过所选端点在启动时检查其 schema。
 
 `GET /api/ready` 会执行一次绑定参数的数据库读取（`bound_read_query`）以及已配置的就绪检查；它明确不验证写入能力。TCP 连接、迁移或就绪响应成功，并不能证明每一项工作流 SQL 操作或提交能力。只读副本不得替代用于认领和持久状态转换的权威写入方。
 
@@ -448,8 +438,6 @@ helm install durable-workflow \
 
 Chart 运行原生 Server：一个 Server Deployment，没有 Worker、调度器、迁移 Job 或 Redis。values 文件必须指向外部 MySQL、MariaDB 或 PostgreSQL 数据库，通过已有 Kubernetes Secret 提供 `DW_AUTH_TOKEN` 和按角色限定权限的令牌，并为环境配置 ingress/TLS。缺少共享 `DW_AUTH_TOKEN` 时 Chart 会拒绝渲染，也不接受 SQLite。原生安装默认运行一个副本；运行多个副本或启用自动扩缩时，必须通过 `native.storage.existingClaim` 指定一个用于外部负载对象的 ReadWriteMany 卷。Chart 不会创建持久化存储或提供商托管基础设施。为了可复现部署，请按摘要固定 Server 镜像。
 
-Chart 6.0.0 已移除 PHP 2.x 运行时。`runtime: php` 和 2.x 镜像标签会拒绝渲染，`runtime` 为空的升级也会拒绝仍在运行 PHP 的发布。已经运行原生 Server 的发布，从 values 中删除 `runtime` 或将其设为 `native` 即可升级到 6.0.0。仍在运行 PHP 的发布需留在 Chart 5.x（5.12.0 是最后一个支持 `runtime: php` 的 Chart），直到迁移到原生 Server：请按照 [PHP 到原生 Server 迁移指南](./polyglot/server.md)和[原生接管运行手册](%%artifact.serverTakeoverRunbookUrl%%)操作，设置 `runtime: native`，然后升级到 Chart 6.0.0。参见 Chart 的 [Chart 6.0.0 说明](%%artifact.helmChartUpgradeUrl%%#chart-600--server-3530-native)。
-
 Chart 1.1.0 将默认镜像从 Server 3.0.5 改为 3.3.2，后者需要执行从 8 到 11 的[原生数据库模式升级](#native-schema-upgrade-3-0-to-3-3)。从 Chart 1.0.x 执行普通 `helm upgrade` 只会更换镜像，新 Pod 会以 `native_schema_upgrade_required` 拒绝启动。请按照 Chart 的 [Chart 1.1.0 / Server 3.3.2 步骤](%%artifact.helmChartUpgradeUrl%%#chart-110--server-332-native)操作：在关闭自动扩缩的情况下将 Server 缩容至零，备份数据库，然后使用 `native.schemaUpgrade.enabled=true` 升级到 Chart 1.1.0。其 `pre-upgrade` 钩子会在新 Pod 启动前运行一次 `schema-upgrade`，且仅在 Helm 的 `lookup` 显示所有 Server 均已停止时运行。Argo CD、Flux 和 `helm template` 渲染会拒绝该钩子；请改用 Chart README 中的手动 Job。`helm rollback` 回到 Chart 1.0.x 修订版本无法让 Server 恢复运行，因为 3.0.x 会拒绝已升级的数据库：请改为恢复备份。
 
 Chart 1.2.0 将默认镜像改为 Server 3.4.0，没有架构变化，因此从 chart 1.1.0 只需普通的 `helm upgrade`。native Pod 还增加了 `preStop` 休眠（`native.preStopSleepSeconds`，默认 5）和 70 秒的终止宽限期。Chart 1.3.0 将默认镜像改为 Server 3.5.0，需要[将架构从 11 升级到 12](#native-schema-upgrade-3-5)：将 Server 缩容到零，备份数据库，使用 `native.schemaUpgrade.enabled=true` 运行 `helm upgrade`（或手动 Job），然后恢复副本数。参见该 chart 的 [Chart 1.3.0 / Server 3.5.0 说明](%%artifact.helmChartUpgradeUrl%%#chart-130--server-350-native)。回到 chart 1.2.0 需要恢复该备份。 Chart 1.4.0 在不改变架构的情况下将默认镜像改为 Server 3.6.0，因此从 chart 1.3.0 升级只需普通的 `helm upgrade`，回退到 1.3.0 也只是更换镜像。请参阅 chart 的 [Chart 1.4.0 / Server 3.6.0 说明](%%artifact.helmChartUpgradeUrl%%#chart-140--server-360-native)。Chart 1.5.0 将默认镜像改为 Server 3.7.0。在 MySQL 上需要[将架构从 12 升级到 13](#native-schema-upgrade-3-7)：将 Server 缩容到零，备份数据库，使用 `native.schemaUpgrade.enabled=true` 运行 `helm upgrade`（或手动 Job），然后恢复副本数。在 MySQL 上回到 chart 1.4.0 需要恢复该备份。在 MariaDB 和 PostgreSQL 上只需普通的 `helm upgrade`，回退也只是更换镜像。请参阅 chart 的 [Chart 1.5.0 / Server 3.7.0 说明](%%artifact.helmChartUpgradeUrl%%#chart-150--server-370-native)。Chart 1.6.0 将默认镜像改为 Server 3.8.0，每种后端都需要[架构升级](#native-schema-upgrade-3-8)：将 Server 缩容到零，备份数据库，使用 `native.schemaUpgrade.enabled=true` 运行 `helm upgrade`（或手动 Job），然后恢复副本数。回到 chart 1.5.0 需要恢复该备份。该 chart 按标签固定镜像。对于受变更控制的安装，还应将 `image.digest` 设置为 3.8.0 的多架构索引 `sha256:7988a23525d9e50e997a9f6f02e801300ed4f626de3cf6977033657ae7e9f58e`，`durableworkflow/server:3.8.0` 和 `ghcr.io/durable-workflow/server:3.8.0` 都解析到该摘要。请参阅 chart 的 [Chart 1.6.0 / Server 3.8.0 说明](%%artifact.helmChartUpgradeUrl%%#chart-160--server-380-native)。
@@ -461,8 +449,6 @@ Chart 1.2.0 将默认镜像改为 Server 3.4.0，没有架构变化，因此从 
 对于其他 Server 版本，请检查候选已发布 Chart 的 `Chart.yaml`（[当前所选 Chart 源码](%%artifact.helmChartSourceUrl%%)可作为示例），选择 `appVersion` 与目标 Server 一致的确切 Chart 版本。阅读所选版本的 [UPGRADING 说明](%%artifact.helmChartUpgradeUrl%%)，包括升级跨越的每个 Chart 版本。不要根据 Server 版本推算 Chart 版本，也不要从当前源码选择尚未发布的 Chart。
 
 覆盖 `image.tag` 会更换镜像，却不会改变 Chart 记录的 `appVersion`。这会形成一个自定义 Chart/镜像组合，直到该组合单独完成渲染清单、初始化、滚动部署和运行时验证。升级计划应包含常规数据库备份和回滚边界；成功渲染清单并不能证明部署可用。
-
-已发布历史中存在一个例外：Chart 0.2.2 在 Chart 补丁版本号下跨越了 Server 的次版本。后续[已发布的更正说明](https://github.com/durable-workflow/server/blob/2.11.0/k8s/helm/durable-workflow/docs/UPGRADING.md#chart-022--server-210)承认了该例外，并恢复所述的次版本策略。历史版本保持不变；这条说明不会选择后续 Server/Chart 组合。
 
 ## 在 Kubernetes 上运行 SDK Worker {#sdk-workers-on-kubernetes}
 
@@ -622,7 +608,7 @@ scripts/conformance/single-region-failover-published-artifacts.sh \
   --result-dir ./failover-result
 ```
 
-运行器要求具体的公开服务器标签或摘要，对照发布标签验证镜像的签名来源，拉取每个辅助镜像，将所有运行时镜像解析为仓库摘要，并拒绝 Compose build 段、产品源码绑定挂载、本地或会变化的服务器引用以及 PHP Server 2.x 镜像。
+运行器要求具体的公开服务器标签或摘要，对照发布标签验证镜像的签名来源，拉取每个辅助镜像，将所有运行时镜像解析为仓库摘要，并拒绝 Compose build 段、产品源码绑定挂载以及本地或会变化的服务器引用。
 
 生成的 `single-region-failover-result.json` 使用 `durable-workflow.v2.single-region-failover.result` schema。它记录确切的产物和工具版本、规范化拓扑、就绪状态转换、实测恢复时间和边界判定、工作流/运行/任务/调度标识，以及针对跨节点完成、API 节点丢失、数据库中断、Worker 租约丢失和所有 API 节点重启前后调度连续性的重复/丢失检查。
 
@@ -630,7 +616,7 @@ scripts/conformance/single-region-failover-published-artifacts.sh \
 
 ### 恢复资料包补充项 {#recovery-packet-additions}
 
-声明此契约的小型集群或 Helm 部署必须（MUST）在其恢复资料包（依据 [Operator Operating Envelope](/docs/operator-operating-envelope)）中补充每类事件的演练证据：
+声明此契约的小型集群或 Helm 部署必须（MUST）在其恢复资料包中补充每类事件的演练证据：
 
 - 一次托管数据库故障转移，在没有丢失已确认写入的情况下，于上述有上限的恢复时间内完成；
 - 一次 API 节点丢失，由负载均衡器在配置的就绪间隔内吸收，没有丢失已确认写入；
@@ -682,7 +668,7 @@ scripts/conformance/single-region-failover-published-artifacts.sh \
 - 调度由主区域中的 Server 副本触发，在没有副本运行时暂停；提升后从持久的调度行继续触发。
 - 可见性读取仅在主区域内具有写后读一致性；引擎不提供跨区域的读己之写或 RPO=0。
 
-灾难恢复边界是明确的：此候选设计不能替代备份或证据。[Operator Operating Envelope](/docs/operator-operating-envelope) 中记录的恢复资料包仍是必需的，并需补充复制延迟 SLO、提升运行手册的耗时、最近一次成功故障转移演练的日期，以及恢复后主库的隔离流程。
+灾难恢复边界是明确的：此候选设计不能替代备份或证据。恢复资料包仍是必需的，并需补充复制延迟 SLO、提升运行手册的耗时、最近一次成功故障转移演练的日期，以及恢复后主库的隔离流程。
 
 对于自托管部署，主备与主主多区域、自动区域故障转移、跨区域同步复制（RPO=0）、跨区域活跃可见性，以及由引擎强制作为路由轴的区域绑定任务队列，仍然[由支持主导](/docs/support)，因为拓扑本身就是产品风险的一部分。
 

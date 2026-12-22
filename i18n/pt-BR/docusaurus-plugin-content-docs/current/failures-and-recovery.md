@@ -45,7 +45,7 @@ efeito diferente sobre a execução:
 | Uma atividade atinge o timeout | `ActivityTimedOut` com seu `timeout_kind` | O mesmo que uma falha, após as retentativas. |
 | Um worker se perde enquanto executa uma atividade | O mesmo que uma tentativa com falha, com `failure_reason: lease_expired` | Nenhum, se restarem tentativas. Caso contrário, o código de workflow recebe a falha. |
 | O código de workflow lança ou devolve um erro que não trata | `WorkflowFailed` | A execução é fechada como `failed`. |
-| Um worker não consegue executar a tarefa de workflow, por exemplo porque o código não corresponde mais ao histórico | Uma tarefa de workflow com falha, muitas vezes marcada como `replay_blocked` | A execução continua aberta. Um deploy corrigido a retoma. |
+| Um worker não consegue executar a tarefa de workflow, por exemplo porque o código não corresponde mais ao histórico | Uma tarefa de workflow com falha, muitas vezes marcada como `replay_blocked` | A execução continua aberta. Implante um código que consiga fazer o replay dela e depois [repare a execução](./features/versioning.md#blocked-run). |
 | O prazo da execução completa ou de cada execução passa | `WorkflowTimedOut` com `timeout_kind` `execution_timeout` ou `run_timeout` | A execução é fechada como `failed` com `closed_reason: timed_out`. |
 | Um limite estrutural interrompe a execução | `WorkflowFailed` com uma falha de limite estrutural | A execução é fechada como `failed`. |
 
@@ -228,8 +228,8 @@ Consulte [Opções de atividade](./polyglot/activity-options.md) para os
 padrões e os nomes das opções em cada SDK.
 
 Para um orçamento de tentativas compartilhado entre workflows e filas,
-combine os limites de retentativa com a
-[admissão do Server e um disjuntor na aplicação](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).
+combine os limites de retentativa com
+[slots de workers e um disjuntor na aplicação](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).
 
 ### Identidade de execução da atividade e idempotência {#activity-execution-identity}
 
@@ -305,6 +305,10 @@ Server:
 - despacha a tarefa de novo quando a execução precisa de uma, e responde
   `repair_dispatched`;
 - registra `repair_not_needed` nos demais casos.
+
+Depois de reverter um deploy, repare as execuções bloqueadas antes que termine o
+limite de tempo da espera delas. Consulte
+[Quando uma execução não consegue seguir o código novo](./features/versioning.md#blocked-run).
 
 O reparo de uma execução fechada é registrado como rejeitado com
 `run_not_active`, e a rota de execução selecionada recusa uma execução que

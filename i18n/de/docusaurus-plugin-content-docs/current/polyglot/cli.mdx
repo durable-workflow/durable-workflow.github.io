@@ -91,9 +91,7 @@ dw --version
 
 Das Installationsprogramm schreibt `dw.exe` nach
 `%USERPROFILE%\.durable-workflow\bin` und ergänzt dieses Verzeichnis im
-Benutzer-`PATH`.
-
-Setzen Sie vorher `$env:DURABLE_WORKFLOW_INSTALL_NO_PATH_UPDATE = '1'`, um den
+Benutzer-`PATH`. Setzen Sie vorher `$env:DURABLE_WORKFLOW_INSTALL_NO_PATH_UPDATE = '1'`, um den
 Benutzer-`PATH` unverändert zu lassen, zum Beispiel bei einer temporären
 CI-Installation.
 
@@ -238,13 +236,18 @@ dw workflow:start \
   --type=quickstart.order \
   --workflow-id=quickstart-order-001 \
   --task-queue=quickstart \
-  --input='{"order_id":"order-001","total":42.50}' \
+  --input='[{"order_id":"order-001","total":42.50}]' \
   --json
 
 dw workflow:describe quickstart-order-001 --output=json
 dw workflow:history quickstart-order-001 <run-id-from-start-or-describe>
 dw task-queue:describe quickstart
 ```
+
+Hier läuft kein Worker. Schreiben Sie einen mit einem SDK wie im
+[Schnellstart](/docs/quickstart/), oder lassen Sie sich von
+[`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) einen in Bash oder
+Python schreiben, der kein SDK braucht.
 
 Der Lauf ist jetzt dauerhafter Server-Zustand. Solange kein Worker für
 `quickstart.order` die Warteschlange `quickstart` abfragt, zeigt
@@ -261,16 +264,11 @@ Für einen vollständigen Lauf mit einem veröffentlichten Python-SDK-Worker bis
 
 ```bash
 dw server:health          # Check server health
-dw server:info            # Show server version, role topology, protocols, and worker fleet
+dw server:info            # Show server version, protocols, and worker fleet
 ```
 
-`dw server:info` spiegelt `GET /api/cluster/info`. Neben Build-, Protokoll-
-und Worker-Flottenangaben gibt es das Rollentopologiemanifest des Servers aus:
-unterstützte Formen, aktuelle Form/Prozessklasse/Rollen, Aufweck- und
-Aufteilungsdetails der Matching-Rolle, aktuelle Schreibgrenzen,
-Skalierungsgrenzen und Ausfallbereiche. Verwenden Sie `--output=json`, wenn
-Automatisierung die rohen `topology.*`-Felder benötigt. Den Vertrag hinter
-jedem Feld erklärt [Server-Rollentopologie](./server-role-topology.md).
+`dw server:info` spiegelt `GET /api/cluster/info`. Verwenden Sie `--output=json`,
+wenn Ihre Automatisierung die Rohfelder benötigt.
 
 ### Workflows {#workflows}
 
@@ -286,10 +284,16 @@ dw workflow:terminate <workflow-id>                        # Force terminate
 dw workflow:history <workflow-id> <run-id>                 # Show run history
 ```
 
-Alle Befehle mit Aufrufernutzlasten verwenden dieselbe Eingabeform: `--input`
-für Inline-Werte, `--input-file` für einen Dateipfad oder `-` für stdin und
-`--input-encoding=json|raw|base64`. JSON ist Standard. Raw- und Base64-Eingaben
-werden als ein Positionsargument des Workflows übergeben.
+`--input` ist die JSON-Liste der Argumente, auch wenn es nur eines gibt:
+`--input='[{"order_id":"order-1"}]'`. Ab CLI 2.40.0 können Sie die Klammern
+weglassen, wenn das einzige Argument ein Objekt ist. `--input-file` liest
+dasselbe aus einer Datei oder mit `-` von stdin. `--input-encoding=raw` und
+`base64` übergeben den Text als ein Argument.
+
+Derzeit ändert der Server einige Werte in JSON-Eingaben: Er entfernt Leerzeichen
+und Zeilenumbrüche an beiden Enden eines Strings und macht aus einem leeren
+String `null` und aus einem leeren Objekt eine leere Liste. Senden Sie solche
+Werte mit einem [SDK](/docs/quickstart/), das davon nicht betroffen ist.
 
 Mit `dw workflow:update-outcome` lesen Sie ein angenommenes Update später,
 ohne es erneut einzureichen. Ausstehend und abgeschlossen mit null-Ergebnis
@@ -350,15 +354,12 @@ dw task-queue:describe <queue>    # Describe a task queue
 
 `dw task-queue:list` ist die kompakte Flottenansicht. Sie zeigt Spalten zum
 Zulassungsstatus von Workflow-, Aktivitäts- und Abfrage-Tasks.
-`dw task-queue:describe` erweitert dieselbe Server-Nutzlast um Abfrager,
-aktuelle Leases, Zuweisungskapazität für Warteschlange, Namespace und
-nachgelagerte Budgetgruppen, verbleibende Kapazität, Budgetquelle und Kapazität
-ausstehender Abfrage-Tasks.
+`dw task-queue:describe` zeigt zusätzlich die Worker, die die Warteschlange
+pollen, die aktuellen Leases und die ausstehenden Abfragen.
 
-Für Skripte zeigt `dw task-queue:describe --json` warteschlangenlokalen
-Rückstau-, Lease-, Abfrager- und Zulassungszustand. Unterscheiden Sie damit
-fehlende Worker von Zulassungsdrosselung oder einer einzelnen Warteschlange
-mit wachsendem Rückstau:
+Für Skripte zeigt `dw task-queue:describe --json` den Zustand einer einzelnen
+Warteschlange: Rückstau, Leases, Poller und Zulassung. Daran sehen Sie, ob Worker
+fehlen oder ob sich in einer Warteschlange Arbeit staut:
 
 ```bash
 dw task-queue:describe orders --json | jq '.stats | {
@@ -382,24 +383,6 @@ dw system:operator-metrics --json | jq '.operator_metrics.backlog | {
 
 Den betrieblichen Abstimmungsvertrag hinter diesen Feldern beschreibt
 [Task-Warteschlangenzulassung](/docs/polyglot/task-queue-admission).
-
-Lesen Sie zum Untersuchen des Matching-Routing-Vertrags des abgefragten Knotens
-den Block `matching_role` derselben Nutzlast:
-
-```bash
-dw system:operator-metrics --json | jq '.operator_metrics.matching_role | {
-  queue_wake_enabled,
-  shape,
-  task_dispatch_mode,
-  partition_primitives,
-  backpressure_model
-}'
-```
-
-`partition_primitives` legt die Routing-Achsen (`connection`, `queue`,
-`compatibility`, `namespace`) fest. `backpressure_model` zeigt, ob die Engine
-auf Lease-Belegung oder eine andere Zulassungsgrenze setzt. v2 meldet aktuell
-`lease_ownership`.
 
 ### Namespaces {#namespaces}
 

@@ -35,7 +35,7 @@ Laravel 应用以服务模式运行 Durable Workflow。自托管 Server 管理�
 | --- | --- | --- |
 | 运行时负责方 | Laravel 应用运行引擎、历史、定时器和重放。 | 你的团队运维自托管 Server。Laravel 运行客户端和 Worker，而不是运行时。 |
 | Composer 软件包 | `durable-workflow/workflow` | `durable-workflow/sdk`。它不依赖 `durable-workflow/workflow`。 |
-| 进程 | Web 和 CLI 进程，加 Laravel 队列 Worker 或 Horizon。 | Web 和 CLI 进程，加 `php artisan durable-workflow:worker`，以及 Server。 |
+| 进程 | Web 和 CLI 进程，加 Laravel 队列 Worker 或 Horizon。 | Web 和 CLI 进程，加 `php artisan durable-workflow:work`，以及 Server。 |
 | 状态与队列 | 工作流行位于应用数据库；工作流、活动和定时器 job 位于 Laravel 队列。 | 历史和任务状态位于 Server 持久化存储。`DURABLE_WORKFLOW_TASK_QUEUE` 指定的是 Server 任务队列，而不是 Laravel 队列连接。你的数据库不需要工作流表。 |
 | 工作流和活动标识 | PHP 类名（v1），或 `workflows.v2.types` 下的别名（嵌入式 2.0）。 | 字符串类型键，例如 `#[Workflow('orders.fulfill')]`，任何语言的 Worker 都可以处理。 |
 | 运维界面 | 应用内的 Waterline Composer 软件包。 | 自 3.52.1 起[内置于 Server 的 Waterline](/docs/monitoring/#built-in-waterline)，在你启用之前保持关闭。 |
@@ -46,7 +46,7 @@ PHP SDK 3.51.0 及更高版本中的 Laravel 桥接要求 12.x 系列的 Laravel
 
 ## 1. 启动 Server {#start-a-server}
 
-开发环境可启动[快速入门中的本地 Server](/docs/quickstart/#2-start-the-local-server)。共享环境请部署配置了角色凭据、TLS 和备份的[自托管 Server](/docs/polyglot/server/)，并创建应用将使用的命名空间，例如使用 `dw namespace:create production`。在现有应用旁运行 Server：此时应用本身无需任何改动。
+开发环境可启动[快速入门中的本地 Server](/docs/quickstart/#start-the-local-server)。共享环境请部署配置了角色凭据、TLS 和备份的[自托管 Server](/docs/polyglot/server/)，并创建应用将使用的命名空间，例如使用 `dw namespace:create production`。在现有应用旁运行 Server：此时应用本身无需任何改动。
 
 ## 2. 安装 PHP SDK 和 Laravel 桥接 {#install-the-sdk}
 
@@ -83,7 +83,7 @@ return [
 | `DURABLE_WORKFLOW_NAMESPACE` | 你创建的命名空间。 |
 | `DURABLE_WORKFLOW_TASK_QUEUE` | Worker 和新启动使用的默认任务队列。 |
 | `DURABLE_WORKFLOW_CLIENT_TOKEN` | 供启动和检查工作流的 Web、CLI 和队列进程使用的凭据。 |
-| `DURABLE_WORKFLOW_WORKER_TOKEN` | 供 `durable-workflow:worker` 进程使用的凭据。 |
+| `DURABLE_WORKFLOW_WORKER_TOKEN` | 供 `durable-workflow:work` 进程使用的凭据。 |
 | `DURABLE_WORKFLOW_AUTH_TOKEN` | 有意授权同时承担两种角色时，两种角色共用的单一凭据。 |
 
 对于本地 Server，设置 `DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080` 和 `DURABLE_WORKFLOW_AUTH_TOKEN=dev-token` 即可。如果应用的 `config/durable-workflow.php` 是由较早的 SDK 版本发布的，它会继续读取发布时使用的变量名；请重新发布该文件。
@@ -372,7 +372,7 @@ env -u DURABLE_WORKFLOW_AUTH_TOKEN \
   php artisan config:cache
 env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
   DURABLE_WORKFLOW_WORKER_TOKEN="$WORKER_SECRET" \
-  php artisan durable-workflow:worker
+  php artisan durable-workflow:work
 ```
 
 没有 `--queue` 覆盖时，Artisan Worker 轮询配置的 `orders` 任务队列。其“已注册并开始轮询”诊断会在正常轮询开始前列出运行时、命名空间、队列、带属性标记的工作流和活动类型，以及 Worker 凭据角色。请确认应用需要的每种类型都已列出。

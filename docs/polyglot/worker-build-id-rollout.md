@@ -190,7 +190,7 @@ immediately, whether or not work is still pinned to it. Use
 Native Server 3.14.0 and later answer whether a build or queue can be removed
 safely, and refuse to retire it while any live dependency remains. Require
 `capabilities.worker_build_retirement` to be exactly `true` on
-`GET /api/cluster/info`; PHP Server 2.x does not serve these routes. Use
+`GET /api/cluster/info`. Use
 an operator or admin token and the namespace, like the other build-id routes.
 
 | Intent | HTTP endpoint |
@@ -290,13 +290,9 @@ optional `{"expected_inventory_revision":"..."}` body. CLI mutation commands use
 For the complete lifecycle, use `GET /api/deployments` and
 `POST /api/deployments/{name}/{promote,drain,resume,rollback}`. Use the returned
 name, such as `orders-prod/orders-critical@orders-v2`, with its original namespace.
-On the published Apache path, preserve the name's slash separator: encoding the
-entire compound name can produce an Apache HTML404 before the API is reached.
-Refused lifecycle actions return HTTP409 with a typed `reason` and `blockages`
+Keep the slash in the name as it is, without encoding it.
+Refused lifecycle actions return HTTP 409 with a typed `reason` and `blockages`
 array. Inspect `expected_resolution`; a refusal is not a successful promotion.
-The separate [Server #521](https://github.com/durable-workflow/server/issues/521)
-tracks the incomplete current OpenAPI mirror, not a new runtime implementation
-or a change to frozen schemas.
 
 ## Related References {#related-references}
 

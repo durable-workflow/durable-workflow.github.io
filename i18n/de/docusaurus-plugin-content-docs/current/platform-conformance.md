@@ -28,8 +28,6 @@ Diese Seite ist die öffentliche maßgebliche Quelle für die **Konformitätstes
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-PHP Server 2.x hat dasselbe Manifest zusätzlich in `GET /api/cluster/info` unter `platform_conformance_suite` ausgewiesen. Der native Server tut das nicht, und seit Katalogversion 19 nennt die Spezifikation `cluster_info_envelope` im Katalog [Protokollspezifikationen der Plattform](/docs/platform-protocol-specs) es nicht mehr als Objektfamilie.
-
 Die Suite ist der maßgeblichen Quelle [Versionskompatibilität](/docs/compatibility) nachgeordnet. Nennt sie eine Schnittstellenfamilie oder Stabilitätsregel, muss dies mit dem Schnittstellenstabilitätsvertrag übereinstimmen. Die Kompatibilitätsquelle bestimmt den Vertrag. Diese Seite bestimmt den Nachweis, dass eine Implementierung ihn einhält.
 
 <WorkerProtocolAuthorityRoles />

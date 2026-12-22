@@ -1,6 +1,7 @@
 ---
 sidebar_position: 2
 title: Modos de implantação
+description: Execute o Durable Workflow em modo serviço com um Server sob sua administração e veja o que muda quando uma implantação Laravel integrada passa para ele.
 tags:
   - deployment
   - server
@@ -48,7 +49,7 @@ Não há gRPC obrigatório nem um segundo mecanismo.
 | Despacho padrão de tarefas | Normalmente, as tarefas são enviadas à fila Laravel no processo da aplicação. | O runtime de serviço usa despacho por polling para que workers externos encontrem trabalho por HTTP. Operadores de Server sob sua administração podem alterar esse padrão explicitamente. | O ciclo de tarefa pronta, adquirida e reparada e o modelo de tarefa durável permanecem iguais. |
 | Chaves de tipos de workflow e atividade | Aliases PHP podem apontar para classes locais da aplicação. | Workers anunciam as chaves de tipos suportadas no registro. | As chaves públicas devem ser estáveis e independentes de linguagem. Nomes de classe PHP totalmente qualificados ou tipos PHP espelhados não devem ser o contrato público. |
 | Ferramentas de operação | O pacote Waterline integrado ou as ferramentas locais leem o estado durável da aplicação Laravel no próprio processo. | Ative a interface Waterline integrada ao Server (3.52.1 e posteriores) com `DW_WATERLINE_ENABLED=true`. | Atributos de busca, memos, estado da execução, diagnóstico de filas e exportação de histórico são fatos duráveis no runtime que possui a execução. Waterline não combina runtimes nem namespaces. |
-| Autenticação e isolamento | A aplicação Laravel define a autenticação de suas próprias rotas e sessões. | A seleção de namespace e os tokens ou assinaturas de autenticação do Server são fronteiras obrigatórias da API. | Nomes de namespace, filas de tarefas, marcadores de compatibilidade e contrato fixo de payload Avro devem permanecer estáveis na transição. |
+| Autenticação e isolamento | A aplicação Laravel define a autenticação de suas próprias rotas e sessões. | A seleção de namespace e os tokens de autenticação do Server são fronteiras obrigatórias da API. | Nomes de namespace, filas de tarefas, marcadores de compatibilidade e contrato fixo de payload Avro devem permanecer estáveis na transição. |
 | Descoberta do runtime | A aplicação resolve serviços no processo ou pela configuração local. | Workers e clientes usam uma URL base remota explícita. | Não dependa de `APP_URL` ou `APP_KEY` compartilhados, de pressupostos sobre localhost nem de descoberta no mesmo container. |
 | Migração | Execuções integradas existentes continuam onde começaram. | Novas execuções começam no Server de destino. | Não há migração automática de execuções em andamento entre modos. A exportação serve para auditoria e diagnóstico, não para importar estado vivo. |
 
@@ -59,9 +60,7 @@ Não há gRPC obrigatório nem um segundo mecanismo.
   linguagem suportada.
 - Namespaces e tokens de autenticação criam uma fronteira remota explícita
   entre clientes e o mecanismo de workflow.
-- A entrada da API, o matching e despacho e os workers escalam de forma
-  independente, dentro da [Topologia de papéis do Server](/docs/polyglot/server-role-topology)
-  suportada.
+- Os nós do Server e os workers escalam de forma independente.
 - O Waterline, integrado ao Server, é a interface de operação dos namespaces
   pertencentes ao Server.
 
@@ -69,8 +68,8 @@ Comece pelo [início rápido](/docs/quickstart/), depois por
 [Server](/docs/polyglot/server/) e
 [Implantações sob sua administração](/docs/deployment/). Em seguida, escolha o
 [SDK Go](/docs/polyglot/go/), [SDK PHP](/docs/polyglot/php/),
-[SDK Python](/docs/polyglot/python/) ou
-[SDK Rust](/docs/polyglot/rust/). Operadores de Server podem consultar a
+[SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/) ou
+[SDK TypeScript](/docs/polyglot/typescript/). Operadores de Server podem consultar a
 [Referência da API do Server](/docs/polyglot/server-api-reference/) e
 [Monitoramento](/docs/monitoring#built-in-waterline) ao ativar a interface
 Waterline integrada.
@@ -84,7 +83,7 @@ transferência de estado de execuções em andamento:
   mudanças na aplicação e
   [Migração do modo integrado para Server](/docs/polyglot/embedded-to-server)
   para a transição no lado do Server.
-- Use `GET /api/cluster/info` para confirmar build, topologia e capacidades do
+- Use `GET /api/cluster/info` para confirmar o build e as capacidades do
   Server de destino antes de mudar o tráfego.
 - Use `POST /api/worker/register` e o protocolo de workers para verificar que
   workers externos atendem às chaves de tipos estáveis escolhidas.
@@ -93,8 +92,8 @@ transferência de estado de execuções em andamento:
   compatível antes de mudar o tráfego de produção.
 - Consulte [Capacidades de clientes e workers](/docs/polyglot/cli-python-parity/)
   ao substituir chamadas locais do plano de controle por automação via Server.
-  diagnóstico. Pacotes exportados não importam execuções vivas gerenciadas pelo
-  Server.
+- Use o Waterline ou a exportação de histórico nativa do Server como evidência de
+  auditoria. As execuções existentes terminam no runtime de origem.
 
 Três regras de migração são obrigatórias:
 
@@ -107,9 +106,10 @@ Três regras de migração são obrigatórias:
 
 ## Referências relacionadas {#related-references}
 
+[Mover cargas entre runtimes](/docs/polyglot/runtime-migration/) explica como drenar a origem e direcionar novos inícios a um Server de destino.
+
 - [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
 - [SDK PHP](/docs/polyglot/php)
 - [Migração do modo integrado para Server](/docs/polyglot/embedded-to-server)
-- [Topologia de papéis do Server](/docs/polyglot/server-role-topology)
 - [Referência de configuração do Server](/docs/polyglot/server-config-reference)

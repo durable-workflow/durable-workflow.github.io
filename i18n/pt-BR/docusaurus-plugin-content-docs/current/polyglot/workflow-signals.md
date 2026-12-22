@@ -26,17 +26,15 @@ O Server nativo 3.15.0 adiciona duas operações de sinal:
 | Rust SDK | 4.21.0 ou posterior: `Client::signal_with_start()` | 4.21.0 ou posterior: `ctx.signal_external_workflow()` |
 | TypeScript SDK | 0.1.1 ou posterior: `client.signalWithStart()` | 0.2.0 ou posterior: `ctx.signalExternalWorkflow()` |
 
-O PHP Server 2.x publicado não oferece nenhuma das duas operações. Os SDKs
-verificam o Server conectado antes do envio. Com um Server mais antigo, uma
-chamada de cliente retorna um `*client.Error` com `Code`
+Os SDKs verificam o Server conectado antes do envio. Com um Server mais antigo,
+uma chamada de cliente retorna um `*client.Error` com `Code`
 `signal_with_start_unavailable` (Go), lança `ServerCapabilityUnavailable` (PHP)
 ou `RuntimeCapabilityUnsupported` (Python), ou retorna
 `Error::SignalWithStartUnavailable` (Rust), e nada é enviado. O cliente
 TypeScript envia a requisição e lança a recusa do Server como `ServerError`.
-Um worker recusa
-um novo comando de sinal antes de enviar qualquer coisa (PHP, Python e Rust com
-`signal_external_workflow_unavailable`); assim, a tarefa de workflow não é
-concluída e a execução não falha.
+Um worker recusa um novo comando de sinal antes de enviar qualquer coisa (PHP,
+Python e Rust com `signal_external_workflow_unavailable`); assim, a tarefa de
+workflow não é concluída e a execução não falha.
 
 ## Signal-with-start {#signal-with-start}
 

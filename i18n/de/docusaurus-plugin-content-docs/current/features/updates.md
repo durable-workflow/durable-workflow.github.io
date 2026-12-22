@@ -166,7 +166,6 @@ func AddGiftNote(ctx context.Context, sdk *client.Client) (int, error) {
 }
 ```
 
-
 Der Update-Handler erhält die Kontextwerte des Workflows und kann sie ändern,
 aber keine dauerhaften Operationen starten. `client.StartUpdate` kehrt zurück,
 sobald das Update angenommen ist, und `Result` wartet auf das Ergebnis. Siehe
@@ -235,7 +234,6 @@ $result = $client->updateWorkflow(
 );
 ```
 
-
 Der `#[Update]`-Handler berechnet das Ergebnis des Updates aus einem
 `QueryContext`. Der Workflow-Code sieht die Argumente jedes angenommenen
 Updates über `$context->updates()`. `updateWorkflow()` wartet standardmäßig auf
@@ -289,7 +287,6 @@ async def add_gift_note(client: Client) -> int:
     return receipt["result"]
 ```
 
-
 Die `@workflow.update`-Methode ändert wie eine Signal-Methode den Zustand der
 Workflow-Instanz und gibt das Ergebnis zurück. `update_workflow()` wartet nur
 auf die Annahme, sofern Sie nicht `wait_for="completed"` übergeben. Siehe
@@ -333,7 +330,6 @@ async fn add_gift_note(client: &Client) -> durable_workflow::Result<()> {
     Ok(())
 }
 ```
-
 
 Der Update-Handler berechnet das Ergebnis aus einem `QueryContext`, und der
 Workflow-Code liest angenommene Updates mit `ctx.updates()`.
@@ -386,7 +382,6 @@ const noteCount = await client
   .handle<string[]>('order-1042')
   .update(addNote, ['gift wrap'], { requestId: 'order-1042-gift-note' });
 ```
-
 
 Der Handler ändert die Variablen des Workflows und gibt das Ergebnis zurück.
 Er kann asynchron sein, darf aber keinen dauerhaften Aufruf erwarten.
@@ -446,6 +441,10 @@ SDKs, mit denen Sie Validatoren schreiben können: <SdkSupport feature="update_v
 | TypeScript | `validator` in `setUpdateHandler()`, aufgeführt in `updateValidators` |
 
 ## Nach einer unsicheren Antwort wiederherstellen {#recover-after-an-uncertain-response}
+
+Hat ein Wartezustand eine Frist, lassen Sie immer einen Worker laufen: Sonst
+kann die Frist gewinnen, obwohl ein Update rechtzeitig eintrifft. Siehe
+[Signal + Timer](./signal+timer.md).
 
 Die Annahme, das Ergebnis des Handlers und eine externe fachliche Wirkung sind
 getrennte Fakten. Ein Timeout beim Aufrufer kann ein angenommenes Update

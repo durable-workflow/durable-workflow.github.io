@@ -155,7 +155,7 @@ la première fois, donc `orders.reserve` échoue une fois. Dans un job unique, l
 débiterait le client une seconde fois. Ici, seule la réservation est relancée.
 
 Démarrez le Server local et installez un SDK comme l’indique le
-[démarrage rapide](./quickstart.md#2-start-the-local-server), puis exécutez l’un de ces
+[démarrage rapide](./quickstart.md#start-the-local-server), puis exécutez l’un de ces
 programmes. Chaque exemple réunit le workflow, ses activités, un worker et un client
 dans un seul programme, ou dans deux pour PHP.
 

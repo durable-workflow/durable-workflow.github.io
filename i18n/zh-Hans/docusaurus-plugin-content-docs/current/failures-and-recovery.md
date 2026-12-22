@@ -39,7 +39,7 @@ Server 按故障发生的位置区分故障，每一类对运行的影响各不�
 | 活动超时 | `ActivityTimedOut`，附带其 `timeout_kind` | 在重试之后，与失败相同。 |
 | Worker 在运行活动时丢失 | 与一次失败的尝试相同，附带 `failure_reason: lease_expired` | 如果还有剩余尝试，则无影响。否则工作流代码会收到该失败。 |
 | 工作流代码抛出或返回一个未处理的错误 | `WorkflowFailed` | 运行以 `failed` 关闭。 |
-| Worker 无法运行工作流任务，例如因为代码已不再与历史匹配 | 一个失败的工作流任务，通常标记为 `replay_blocked` | 运行保持打开。修复后的部署会让它继续。 |
+| Worker 无法运行工作流任务，例如因为代码已不再与历史匹配 | 一个失败的工作流任务，通常标记为 `replay_blocked` | 运行保持打开。部署能够重放它的代码，然后[修复该运行](./features/versioning.md#blocked-run)。 |
 | 执行或运行截止时间已过 | `WorkflowTimedOut`，其 `timeout_kind` 为 `execution_timeout` 或 `run_timeout` | 运行以 `failed` 关闭，并带有 `closed_reason: timed_out`。 |
 | 结构限制使运行停止 | `WorkflowFailed`，附带一个结构限制失败 | 运行以 `failed` 关闭。 |
 
@@ -200,8 +200,7 @@ Server 保存每个活动的重试策略，它在活动被调度时生成快照�
 持久重试延迟的分辨率为整秒，重试在其延迟之后才变为可运行，因此队列延迟和 Worker 负载可能让它更晚开始。
 各 SDK 的默认值和选项名称参见[各 SDK 的活动选项](./polyglot/activity-options.md)。
 
-如需跨工作流和队列共享尝试预算，请把重试限制与
-[Server 准入和应用熔断器](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets)结合使用。
+如需跨工作流和队列共享尝试预算，请把重试限制与 [Worker 执行槽和应用熔断器](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets)结合使用。
 
 ### 活动执行标识与幂等性 {#activity-execution-identity}
 
@@ -249,6 +248,8 @@ Server 保存每个活动的重试策略，它在活动被调度时生成快照�
 - 重试一个被重放阻塞的工作流任务，让修复后的 Worker 可以领取它，并回复 `repair_dispatched`；
 - 在运行需要任务时再次派发该任务，并回复 `repair_dispatched`；
 - 否则记录 `repair_not_needed`。
+
+回滚部署之后，请在受阻运行的等待时限到期之前修复它们。参见[当运行无法跟上新代码时](./features/versioning.md#blocked-run)。
 
 对已关闭运行的修复会被记录为以 `run_not_active` 拒绝；选定运行路由会以
 `409 historical_run_command_rejected` 拒绝一个不是当前运行的运行。

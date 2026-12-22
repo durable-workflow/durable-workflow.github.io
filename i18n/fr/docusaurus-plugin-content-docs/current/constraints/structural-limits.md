@@ -30,9 +30,8 @@ limite lisible par une machine, la valeur actuelle et la limite configurée.
 
 Une valeur de `0` ou moins désactive la limite correspondante. Le Server
 refuse de démarrer quand `DW_V2_LIMIT_COMMAND_BATCH_SIZE` est défini à une
-autre valeur que `1000`. Le Server n’émet pas d’avertissements de limite
-souple : il ignore `DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT`. Le mémo et les
-attributs de recherche ont aussi les plafonds fixes décrits ci-dessous.
+autre valeur que `1000`. Le mémo et les attributs de recherche ont aussi les
+plafonds fixes décrits ci-dessous.
 
 L’historique par exécution n’est pas plafonné. Le Server recommande
 [continue-as-new](../features/continue-as-new.md) à partir de 10 000
@@ -125,8 +124,7 @@ keyword et keyword-list jusqu’à 255 caractères, et 65 536 octets au total. A
 démarrage, chaque clé est limitée à `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH`
 octets (128) et chaque valeur de chaîne à `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES`
 (2 048). Un espace de noms peut enregistrer au plus `DW_MAX_SEARCH_ATTRIBUTES`
-attributs personnalisés (100). Le Server ignore
-`DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES`.
+attributs personnalisés (100).
 
 Un démarrage ou une commande `upsert_search_attributes` est vérifié avant
 toute écriture, et une valeur invalide est refusée avec `422` et les champs en

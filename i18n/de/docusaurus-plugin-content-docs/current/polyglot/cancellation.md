@@ -8,9 +8,9 @@ import TabItem from '@theme/TabItem';
 
 # Kooperativer Abbruch {#cooperative-cancellation}
 
-Server 2.5.0 führt mit Protokoll 1.20 den kooperativen Abbruch ein. Er setzt
-Worker voraus, die Kooperation explizit aktivieren. Prüfen Sie vor der Nutzung
-die Runtime-Erkennung und die vom SDK unterstützten Fähigkeiten.
+Kooperativer Abbruch setzt Worker voraus, die Kooperation explizit aktivieren.
+Prüfen Sie vor der Nutzung die Runtime-Erkennung und die vom SDK unterstützten
+Fähigkeiten.
 
 ## Bereinigung anfordern {#request-cleanup}
 

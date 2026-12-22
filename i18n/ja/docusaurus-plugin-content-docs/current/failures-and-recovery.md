@@ -40,7 +40,7 @@ Server は失敗を発生した場所によって区別し、種類ごとにラ�
 | アクティビティがタイムアウトした | `timeout_kind` を含む `ActivityTimedOut` | リトライの後、失敗と同じ扱いになります。 |
 | アクティビティの実行中に Worker が失われた | 失敗した試行と同じ。`failure_reason: lease_expired` を含みます | 試行回数が残っていれば、なし。残っていなければ、ワークフローコードが失敗を受け取ります。 |
 | ワークフローコードが処理しない例外を投げる、またはエラーを返す | `WorkflowFailed` | ランは `failed` として閉じます。 |
-| コードが履歴と一致しなくなったなどの理由で、Worker がワークフロータスクを実行できない | 失敗したワークフロータスク。多くの場合 `replay_blocked` の印が付きます | ランは開いたままです。修正したデプロイで再開します。 |
+| コードが履歴と一致しなくなったなどの理由で、Worker がワークフロータスクを実行できない | 失敗したワークフロータスク。多くの場合 `replay_blocked` の印が付きます | ランは開いたままです。リプレイできるコードをデプロイしてから、[ランを修復](./features/versioning.md#blocked-run)します。 |
 | 実行またはランの期限を過ぎた | `timeout_kind` が `execution_timeout` または `run_timeout` の `WorkflowTimedOut` | ランは `closed_reason: timed_out` で `failed` として閉じます。 |
 | 構造上の制限によってランが停止した | 構造上の制限による失敗を含む `WorkflowFailed` | ランは `failed` として閉じます。 |
 
@@ -210,7 +210,7 @@ Server は、アクティビティのスケジュール時にスナップショ�
 参照してください。
 
 ワークフローとキューをまたいで試行の予算を共有するには、リトライの上限と
-[Server の受け入れおよびアプリケーションのブレーカー](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets)を
+[Worker スロットおよびアプリケーションのブレーカー](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets)を
 組み合わせてください。
 
 ### アクティビティ実行の識別情報と冪等性 {#activity-execution-identity}
@@ -271,6 +271,9 @@ continue-as-new をまたいでワークフロー全体に適用され、ラン�
   `repair_dispatched` を返します。
 - ランにタスクが必要な場合はタスクを再びディスパッチし、`repair_dispatched` を返します。
 - それ以外の場合は `repair_not_needed` を記録します。
+
+デプロイを元に戻した後は、ブロックされたランを、待機の期限が過ぎる前に修復してください。
+[ランが新しいコードに付いていけない場合](./features/versioning.md#blocked-run)を参照してください。
 
 閉じたランの修復は `run_not_active` で拒否として記録され、選択したランのルートは、現在のランでない
 ランを `409 historical_run_command_rejected` で拒否します。

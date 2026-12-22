@@ -18,31 +18,9 @@ keywords:
 
 O Durable Workflow trata a execução externa como uma interface de produto
 definida primeiro pelo contrato, não como uma convenção de shell ou um único
-transporte de worker. O PHP Server 2.x publicava o contrato abrangente
-legível por máquina em `GET /api/cluster/info`, em
-`worker_protocol.external_execution_surface_contract`.
+transporte de worker.
 
-:::note Server nativo 3.x
-
-O Server nativo 3.x não publica os manifestos desta página. Sua descoberta de
-cluster não tem `external_execution_surface_contract`,
-`external_task_input_contract`, `external_task_result_contract`,
-`invocable_carrier_contract` nem `external_executor_config_contract`, e ele se
-recusa a iniciar com uma configuração de executor externo
-(`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` ou `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`).
-
-No Server nativo, execute trabalho de atividade fora de um runtime de workflow
-com um worker de atividades comum no SDK de Go, PHP, Python, Rust ou TypeScript. A partir
-da versão 3.68.0, o Server nativo também envia o envelope de entrada de tarefa
-externa para
-[transportadores invocáveis de chamadas de serviço](./invocable-carrier.md#service-call-invocable-carriers)
-e lê de volta o envelope de resultado deles. O
-[adaptador de ponte](#bridge-adapters) de webhook funciona no Server nativo.
-
-:::
-
-Esse contrato se chama `activity_grade_external_execution`. Ele se destina a
-trabalho durável e limitado que pode executar fora de um runtime completo de workflow:
+Ela se destina a trabalho durável e limitado que pode executar fora de um runtime completo de workflow:
 
 - atividades de manutenção de operadores
 - automação de plataforma
@@ -53,6 +31,11 @@ trabalho durável e limitado que pode executar fora de um runtime completo de wo
 O foco inicial é automação de operadores, plataforma e integrações. Agentes de
 IA e scripts são consumidores importantes porque precisam de handles estáveis,
 mas não redefinem o limite do runtime.
+
+Execute esse tipo de trabalho com um worker de atividades comum no SDK de Go, PHP,
+Python, Rust ou TypeScript. A partir da versão 3.68.0, o Server também pode enviar
+chamadas de serviço ao seu próprio endpoint HTTPS por meio de
+[transportadores invocáveis](./invocable-carrier.md#service-call-invocable-carriers).
 
 ## Limite {#boundary}
 
@@ -74,25 +57,6 @@ Handlers externos não podem:
 Essas regras ficam no servidor e nos runtimes reais dos SDKs. Um transportador
 deve apenas mover envelopes declarados de entrada e resultado por um limite de transporte.
 
-## Pontos de integração publicados do contrato {#published-contract-seams}
-
-No PHP Server 2.x, leia `GET /api/cluster/info` antes de conectar um
-transportador. Os caminhos v2 relevantes estão listados abaixo; o Server
-nativo não publica nenhum deles.
-
-| Caminho | Finalidade |
-| --- | --- |
-| `worker_protocol.external_execution_surface_contract` | Limite do produto, limite do runtime, classes válidas de transportadores e estado dos pontos de integração. |
-| `worker_protocol.external_task_input_contract` | Envelope de entrada independente de transportador para uma tarefa de workflow ou atividade sob lease. |
-| `worker_protocol.external_task_result_contract` | Envelope independente de transportador para sucesso, falha e saída malformada. |
-| `worker_protocol.server_capabilities.external_execution_surface` | Ponteiro compacto de capacidade para negociação no plano de workers. |
-
-A interface de execução externa também nomeia pontos de integração planejados
-para composição determinística de autenticação/perfil/TLS, mapeamento de
-handlers por configuração, adaptadores de ponte limitados, armazenamento
-externo de payloads e segurança de admissão/rollout. Trate-os como pontos de
-integração do contrato, não como detalhes privados de implementação.
-
 ## Requisitos do transportador {#carrier-requirements}
 
 Um transportador válido pode ser uma CLI ou daemon baseado em poll, uma
@@ -109,18 +73,6 @@ Códigos de saída, stderr, falhas de processo, falhas HTTP, timeouts de
 visibilidade de fila e erros da plataforma serverless são fatos de transporte.
 Eles só se tornam fatos de workflow depois que o transportador os mapeia para
 o envelope de resultado declarado ou para `malformed_output`.
-
-O primeiro transportador concreto sob esse contrato foi o
-[transportador HTTP invocável](./invocable-carrier.md) do PHP Server 2.x,
-publicado em `worker_protocol.invocable_carrier_contract`. Ele servia apenas
-para tarefas de atividade, exigia HTTPS (com HTTP em loopback permitido só
-para desenvolvimento) e resolvia a autenticação pela configuração do executor
-externo. Sua `retry_policy` de transporte era distinta da política de novas
-tentativas da atividade durável, cuja autoridade continuava no
-servidor/runtime depois que um resultado era informado. O Server nativo recusa
-esses mapeamentos de handlers de atividade. A partir da versão 3.68.0, ele
-envia [chamadas de serviço a transportadores invocáveis](./invocable-carrier.md#service-call-invocable-carriers)
-que o operador configura em `DW_INVOCABLE_CARRIERS_PATH`.
 
 ## Adaptadores de ponte {#bridge-adapters}
 
@@ -156,24 +108,4 @@ dw bridge:webhook stripe \
 
 A resposta JSON segue o contrato de resultado de adaptador de ponte,
 incluindo `outcome`, `reason`, `control_plane_outcome`, `idempotency_key` e o
-resumo `target` com dados sensíveis ocultos. O PHP Server 2.x também publicava
-esse contrato em `/api/cluster/info`; o Server nativo retorna os mesmos campos
-sem publicar o contrato.
-
-## Formato operável por agentes {#agent-operable-shape}
-
-A interface de execução externa faz parte da abordagem v2 de desenvolvimento
-assistido por IA. Pessoas aprendem o invariante workflow/atividade/replay;
-ferramentas operam por contratos estáveis:
-
-1. ler o contrato da interface de execução externa
-2. escolher um transportador que atenda aos requisitos publicados
-3. emitir um envelope de entrada de tarefa externa
-4. preservar a identidade e a idempotência da tarefa
-5. retornar um envelope de sucesso, falha ou saída malformada
-6. relatar falhas de ponte e transporte com resultados nomeados
-
-Isso mantém previsíveis o scaffolding assistido por IA e a automação de
-operadores: a ferramenta pode citar o manifesto do protocolo, o envelope da
-tarefa, o envelope de resultado e o resultado da ponte em vez de inferir
-comportamento de um único script de demonstração.
+resumo `target` com dados sensíveis ocultos.

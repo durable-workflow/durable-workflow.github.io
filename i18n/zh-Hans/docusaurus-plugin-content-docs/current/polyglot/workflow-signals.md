@@ -21,7 +21,7 @@ description: 通过一次操作启动或复用工作流并向其发送信号，�
 | Rust SDK | 4.21.0 或更高版本：`Client::signal_with_start()` | 4.21.0 或更高版本：`ctx.signal_external_workflow()` |
 | TypeScript SDK | 0.1.1 或更高版本：`client.signalWithStart()` | 0.2.0 或更高版本：`ctx.signalExternalWorkflow()` |
 
-已发布的 PHP Server 2.x 不支持这两个操作。SDK 在发送前会检查所连接的 Server。针对较旧的 Server，客户端调用会返回 `Code` 为 `signal_with_start_unavailable` 的 `*client.Error`（Go）、引发 `ServerCapabilityUnavailable`（PHP）或 `RuntimeCapabilityUnsupported`（Python），或返回 `Error::SignalWithStartUnavailable`（Rust），且不发送任何内容。TypeScript 客户端会发送请求，并将 Server 的拒绝作为 `ServerError` 抛出。Worker 会在提交任何内容之前拒绝新的信号命令（PHP、Python 和 Rust 使用 `signal_external_workflow_unavailable`），因此工作流任务不会完成，运行也不会失败。
+SDK 在发送前会检查所连接的 Server。针对较旧的 Server，客户端调用会返回 `Code` 为 `signal_with_start_unavailable` 的 `*client.Error`（Go）、引发 `ServerCapabilityUnavailable`（PHP）或 `RuntimeCapabilityUnsupported`（Python），或返回 `Error::SignalWithStartUnavailable`（Rust），且不发送任何内容。TypeScript 客户端会发送请求，并将 Server 的拒绝作为 `ServerError` 抛出。Worker 会在提交任何内容之前拒绝新的信号命令（PHP、Python 和 Rust 使用 `signal_external_workflow_unavailable`），因此工作流任务不会完成，运行也不会失败。
 
 ## Signal-with-start {#signal-with-start}
 

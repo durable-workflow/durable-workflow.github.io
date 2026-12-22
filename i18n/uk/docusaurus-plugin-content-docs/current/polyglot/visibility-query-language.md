@@ -4,7 +4,7 @@ title: Мова запитів видимості
 description: Фільтрування запусків Server за станом, часом, ідентичністю та типізованими атрибутами пошуку, з HTTP-прикладами й пагінацією.
 ---
 
-# Мова запитів видимості
+# Мова запитів видимості {#visibility-query-language}
 
 Використовуйте `GET /api/workflows?query=...`, щоб знайти запуски в одному namespace Server. Цей довідник описує опублікований native Server, вибраний у [маніфесті сумісності](../compatibility.md#last-qualified-reproducible-tuple), зараз `%%artifact.serverVersion%%`. Список читає збережені дані видимості. Він не виконує іменований query-обробник workflow.
 

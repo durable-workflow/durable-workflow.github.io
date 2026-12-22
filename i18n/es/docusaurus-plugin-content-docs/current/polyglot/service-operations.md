@@ -85,7 +85,7 @@ Mantén estables el espacio de destino, la terna del catálogo, el payload y las
 
 El valor predeterminado entre espacios de nombres es `allow`. Siguen aplicándose la autenticación, las comprobaciones de roles, las demás políticas de límites y la autorización del espacio de nombres. La identidad del llamante procede del workflow con arrendamiento; la entrada de la aplicación no puede suplantar otro espacio de nombres llamante.
 
-El Server no arranca salvo que `DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT` esté sin definir o valga `allow`, así que el valor predeterminado no puede cambiarse a `deny`. Para rechazar llamantes de otros espacios de nombres, enuméralos en `deny_callers`, o enumera los únicos llamantes admitidos en `allow_callers`, dentro de la `boundary_policy` de la operación. Las listas también se aplican a los llamantes del propio espacio de nombres del destino, así que una lista de permitidos debe incluirlo. Para una operación de `orders-prod` que solo admite su propio espacio de nombres y `billing-prod`:
+Ese valor predeterminado no puede cambiarse a `deny`. Para rechazar llamantes de otros espacios de nombres, enuméralos en `deny_callers`, o enumera los únicos llamantes admitidos en `allow_callers`, dentro de la `boundary_policy` de la operación. Las listas también se aplican a los llamantes del propio espacio de nombres del destino, así que una lista de permitidos debe incluirlo. Para una operación de `orders-prod` que solo admite su propio espacio de nombres y `billing-prod`:
 
 ```json
 {"allow_callers": ["orders-prod", "billing-prod"]}

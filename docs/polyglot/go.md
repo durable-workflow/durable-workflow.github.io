@@ -90,31 +90,13 @@ Install the published release from your Go module:
 
 ## Run your first workflow {#run-from-source}
 
-You need Go 1.26 or 1.27, `curl`, and the
-[Durable Workflow CLI](./cli.mdx), which provides the development server. Use
-CLI 2.39.0 for this example. Start the server in one terminal with a private token file:
+New to Durable Workflow? Do the [Quickstart](/docs/quickstart/#choose-one-language)
+first. It starts a Server and runs a complete Go program in a few minutes.
+[Your second workflow](/docs/second-workflow/) then adds retries, a signal, a
+worker restart and a code change.
 
-```sh
-workdir=$(mktemp -d)
-printf '%s\n' "$workdir"
-(umask 077; openssl rand -hex 24 > "$workdir/token")
-dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
-  --data-dir="$workdir/data" --token-file="$workdir/token"
-```
-
-In a second terminal, open an empty directory. Replace `PORT` with the port announced by the Server and `/path/to/workdir` with the directory printed in the first terminal:
-
-```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v1.0.0/examples/firstworkflow/main.go
-go mod init hello-workflow
-go get %%artifact.goModulePin%%
-DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
-```
-
-The example registers a Go worker, starts a run, completes its workflow task
-and prints `Hello, Durable Workflow!`.
-
-The [repository quickstart](https://github.com/durable-workflow/sdk-go/tree/v1.0.0#run-your-first-workflow) also shows how to run the example from a checkout.
+A Go worker needs a `WorkerID`. Give every process its own, and keep it when the
+process restarts. Running two processes with the same ID at once doesn't work.
 
 ## Name workflows and activities {#typed-references}
 
@@ -217,9 +199,20 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 	if err := workflow.Sleep(ctx, 30*time.Second); err != nil {
 		return "", err
 	}
-	return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID})
+	return workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID},
+		workflow.ActivityOptions{
+			StartToCloseTimeout: 30 * time.Second,
+			RetryPolicy: &workflow.ActivityRetryPolicy{
+				MaxAttempts: 5,
+				Backoff:     []time.Duration{2 * time.Second},
+			},
+		})
 }
 ```
+
+Give every activity a time limit and a retry policy, as above. Without a policy
+it is tried once, and one failure or one lost worker ends the workflow. See
+[Activity options](./activity-options.md).
 
 Return the error from every durable operation straight away. The SDK uses it
 to suspend the workflow at the operation and resume it on the next task.

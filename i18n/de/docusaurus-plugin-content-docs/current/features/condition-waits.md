@@ -260,6 +260,10 @@ des Prädikats ändert.
 - Rufen Sie Bedingungswartevorgänge nur aus Workflow-Code auf, niemals aus
   Aktivitäten.
 
+Hat ein Wartezustand eine Frist, lassen Sie immer einen Worker laufen: Sonst
+kann die Frist gewinnen, obwohl ein Signal oder Update rechtzeitig eintrifft.
+Siehe [Signal + Timer](./signal+timer.md).
+
 Ein Bedingungswartevorgang mit Timeout ist die Fristform eines
 Signalwartevorgangs; siehe [Signal + Timer](./signal+timer.md). Wie Sie ein
 Prädikat über eine Bereitstellung hinweg weiterentwickeln, beschreibt

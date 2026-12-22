@@ -33,11 +33,11 @@ Replay は記録済みのアクティビティ終端イベントを使用し、�
 
 通常の PHP Worker は同期ハンドラーをインライン実行します。キャンセルとハートビート・試行ごと・全体のタイムアウトは、試行前、`ActivityContext::heartbeat()`、ハンドラーが戻った後に確認します。処理を短くし、ブロックする仕事を安全なハートビート境界で分けてください。
 
+Go は各試行を Worker プロセス内で実行し、その間ワークフロータスクのリースを更新します。クレームが終了すると試行を破棄し、何も報告しません。1.13.0 以降では、キャンセルスコープ内または `workflow.Parallel` の分岐内の Go ローカルアクティビティは、代わりに Native の準備済みパスを使い、Server は各試行を実行中に受け付けて記録します。Go ガイドの[ローカルアクティビティ](./go.md#local-activities)を参照してください。
+
 Python と Rust の非同期コールバックは、言語 runtime に制御を渡す必要があります。Rust はアプリケーションのハートビートとは独立に、正確なワークフロータスクのリースを更新します。タイムアウト、権限喪失、Worker 終了時にはコールバックを破棄し、上限付きの試行とハートビートを報告します。[Rust ローカルアクティビティ例](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs)と [API リファレンス](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)を参照してください。
 
 [協調的キャンセル](/docs/polyglot/cancellation)を有効にした PHP Worker はプロトコル 1.20 と、準備済みローカルアクティビティ用の監督されたコールバックプロセスを使用します。Rust のインライン実行は別の通常プロファイルであり、準備済みの協調ローカル監督と併用できません。ブロックするコールバックの物理停止には、プロセス監督が必要です。
-
-Go は各試行を Worker プロセス内で実行し、その間ワークフロータスクのリースを更新します。クレームが終了すると試行を破棄し、何も報告しません。1.13.0 以降では、キャンセルスコープ内または `workflow.Parallel` の分岐内の Go ローカルアクティビティは、代わりに Native の準備済みパスを使い、Server は各試行を実行中に受け付けて記録します。Go ガイドの[ローカルアクティビティ](./go.md#local-activities)を参照してください。
 
 ## Worker セッションのライフサイクル {#worker-session-lifecycle}
 
@@ -45,17 +45,17 @@ Go、PHP、Python、Rust、TypeScript SDK は型付きセッション設定と�
 
 保有者が消えると、リースと同時実行枠の予約は期限切れになります。条件が合えば別の保有者が再取得できますが、最初のアクティビティの前にローカルリソースを再構築する必要があります。セッションの同一性は、プロセスメモリを永続化しません。
 
-再取得は元の絶対 TTL を保持します。更新は保有権限を延長しますが、TTL は延長しません。元の TTL の維持とコールド Replay 中の記録済みセッションルーティングには、Server 2.5.1 以降を使用します。[Rust セッション例](https://github.com/durable-workflow/sdk-rust/blob/3.2.0/examples/worker_sessions.rs)と [WorkerSessionOptions](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)を参照してください。
+再取得は元の絶対 TTL を保持します。更新は保有権限を延長しますが、TTL は延長しません。[Rust セッション例](https://github.com/durable-workflow/sdk-rust/blob/3.2.0/examples/worker_sessions.rs)と [WorkerSessionOptions](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)を参照してください。
 
 ## Sticky 実行とコールド Replay {#sticky-execution-and-cold-replay}
 
 PHP、Python、Rust のキャッシュは上限付きで、正確なワークフロー ID、実行 ID、Worker ビルド ID をキーにします。`hit`、`miss`、`eviction`、`forced_cold_replay` を報告します。期限切れ、退避、置換、保有者喪失、ビルド不一致で最適化を破棄し、完全な永続履歴を Replay します。
 
-Python SDK 2.5.0 は Server 2.5.10 以降と使います。キャッシュは既定で無効です。`sticky_cache_capacity` で有効化し、保持履歴のバイト上限と TTL を設定します。エンコード済み履歴と、検証済みページカーソルの再利用により、再ダウンロードを減らせます。デコードと決定的 Replay 用の追加メモリも見込んでください。[Python の Sticky 実行ガイドと実行例](https://python.durable-workflow.com/guides/sticky-execution/)を参照してください。
+Python SDK 2.5.0 以降を使います。キャッシュは既定で無効です。`sticky_cache_capacity` で有効化し、保持履歴のバイト上限と TTL を設定します。エンコード済み履歴と、検証済みページカーソルの再利用により、再ダウンロードを減らせます。デコードと決定的 Replay 用の追加メモリも見込んでください。[Python の Sticky 実行ガイドと実行例](https://python.durable-workflow.com/guides/sticky-execution/)を参照してください。
 
-Rust SDK 3.4.0 も同じ公開 Server 基準に対応します。`Worker::sticky_cache(StickyCacheOptions::new(...))` で有効にし、エンコード済み履歴のバイト上限と TTL を設定します。各 Replay は新しいスナップショットをデコードし、温まったキャッシュのヒットを受け入れる前に、再使用カーソルを現在のリースと永続履歴で検証します。キャッシュは履歴であり、生きたワークフローやセッションのリソースではありません。[StickyCacheOptions](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html) と [Rust 実行例](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)を参照してください。
+Rust SDK 3.4.0 以降を使います。`Worker::sticky_cache(StickyCacheOptions::new(...))` でキャッシュを有効にし、エンコード済み履歴のバイト上限と TTL を設定します。各 Replay は新しいスナップショットをデコードし、温まったキャッシュのヒットを受け入れる前に、再使用カーソルを現在のリースと永続履歴で検証します。キャッシュは履歴であり、生きたワークフローやセッションのリソースではありません。[StickyCacheOptions](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html) と [Rust 実行例](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)を参照してください。
 
-Server 2.5.10 は PHP SDK 2.2.0 より前でも完全な Replay を維持します。StartAccepted で始まる履歴の Replay ヒントを使うには、PHP SDK 2.2.0 以降を使用します。
+StartAccepted で始まる履歴の Replay ヒントを使うには、PHP SDK 2.2.0 以降を使用します。
 
 Sticky アフィニティは所有者のためのタスク予約やマッチング優先権ではありません。所有者のワークフロー枠が満杯のときを含め、別の稼働 Worker が有効なアフィニティ中に取得でき、`forced_cold_replay` と表示されます。TTL を増やしても、所有者を待つようにはなりません。
 

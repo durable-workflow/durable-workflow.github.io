@@ -92,7 +92,7 @@ Sie können beides mischen: Orchestrieren Sie die Schritte, die zusammenpassen m
 
 Diese Bestellung hat drei Schritte: belasten, reservieren und versenden. Beim ersten Mal ist das Lager „offline“, deshalb schlägt `orders.reserve` einmal fehl. In einem einzelnen Queue-Job würde die Wiederholung die Karte noch einmal belasten. Hier wird nur die Reservierung wiederholt.
 
-Starten Sie den lokalen Server und installieren Sie ein SDK, wie es der [Schnellstart](./quickstart.md#2-start-the-local-server) zeigt. Führen Sie dann eines dieser Beispiele aus. Jedes Beispiel enthält den Workflow, seine Aktivitäten, einen Worker und einen Client in einem Programm, bei PHP in zwei.
+Starten Sie den lokalen Server und installieren Sie ein SDK, wie es der [Schnellstart](./quickstart.md#start-the-local-server) zeigt. Führen Sie dann eines dieser Beispiele aus. Jedes Beispiel enthält den Workflow, seine Aktivitäten, einen Worker und einen Client in einem Programm, bei PHP in zwei.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

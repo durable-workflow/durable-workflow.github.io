@@ -234,13 +234,18 @@ dw workflow:start \
   --type=quickstart.order \
   --workflow-id=quickstart-order-001 \
   --task-queue=quickstart \
-  --input='{"order_id":"order-001","total":42.50}' \
+  --input='[{"order_id":"order-001","total":42.50}]' \
   --json
 
 dw workflow:describe quickstart-order-001 --output=json
 dw workflow:history quickstart-order-001 <run-id-from-start-or-describe>
 dw task-queue:describe quickstart
 ```
+
+Aucun worker ne tourne ici. Écrivez-en un avec un SDK, comme dans le
+[démarrage rapide](/docs/quickstart/), ou laissez
+[`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) en écrire un en Bash ou
+en Python, sans SDK.
 
 L'exécution est maintenant un état durable du serveur. Tant qu'aucun worker
 pour `quickstart.order` n'interroge la file `quickstart`,
@@ -257,17 +262,11 @@ publié et atteignant `status=completed`, suivez le
 
 ```bash
 dw server:health          # Check server health
-dw server:info            # Show server version, role topology, protocols, and worker fleet
+dw server:info            # Show server version, protocols, and worker fleet
 ```
 
-`dw server:info` reflète `GET /api/cluster/info`. Outre les informations de
-build, de protocole et de flotte de workers, il affiche le manifeste de
-topologie des rôles du serveur : formes prises en charge, forme/classe de
-processus/rôles actuels, détails de réveil et de partition du rôle
-d'appariement, frontières actuelles d'écriture, frontières de dimensionnement
-et domaines de panne. Utilisez `--output=json` pour les champs bruts
-`topology.*` dans l'automatisation, ou lisez la
-[topologie des rôles de Server](./server-role-topology.md) pour leur contrat détaillé.
+`dw server:info` reflète `GET /api/cluster/info`. Utilisez `--output=json` quand
+une automatisation a besoin des champs bruts.
 
 ### Workflows {#workflows}
 
@@ -283,11 +282,16 @@ dw workflow:terminate <workflow-id>                        # Force terminate
 dw workflow:history <workflow-id> <run-id>                 # Show run history
 ```
 
-Chaque commande acceptant une charge utile de l'appelant utilise la même forme
-d'entrée : `--input` pour les valeurs en ligne, `--input-file` pour un chemin
-de fichier ou `-` pour stdin, et `--input-encoding=json|raw|base64`. JSON est
-la valeur par défaut ; les entrées raw et base64 sont transmises comme un
-seul argument positionnel de workflow.
+`--input` est la liste JSON des arguments, même quand il n'y en a qu'un :
+`--input='[{"order_id":"order-1"}]'`. À partir de la CLI 2.40.0, vous pouvez
+omettre les crochets quand l'unique argument est un objet. `--input-file` lit la
+même chose dans un fichier, ou sur stdin avec `-`. `--input-encoding=raw` et
+`base64` transmettent le texte comme un seul argument.
+
+Actuellement, le Server modifie certaines valeurs de l'entrée JSON : il supprime
+les espaces et les sauts de ligne aux deux extrémités d'une chaîne, et transforme
+une chaîne vide en `null` et un objet vide en liste vide. Envoyez ces valeurs avec
+un [SDK](/docs/quickstart/), qui n'est pas concerné.
 
 Utilisez `dw workflow:update-outcome` pour lire plus tard une mise à jour
 acceptée sans la soumettre de nouveau. En attente et terminé avec un résultat
@@ -349,14 +353,12 @@ dw task-queue:describe <queue>    # Describe a task queue
 
 `dw task-queue:list` est la vue compacte de la flotte. Elle affiche des
 colonnes d'état d'admission pour les tâches de workflow, d'activité et de
-requête de lecture. `dw task-queue:describe` développe la même charge serveur
-avec les demandeurs, baux actuels, capacités de distribution de la file, de
-l'espace de noms et du groupe de budget aval, capacité restante, source du
-budget et capacité des tâches de requête en attente.
+requête de lecture. `dw task-queue:describe` montre aussi les workers qui
+interrogent la file, les baux actuels et les requêtes en attente.
 
 Pour les scripts, `dw task-queue:describe --json` expose les états locaux à la
-file du retard, des baux, demandeurs et de l'admission. Distinguez ainsi
-l'absence de workers d'une limitation d'admission ou d'une file qui accumule du retard :
+file du retard, des baux, des demandeurs et de l'admission. Vous voyez ainsi si
+des workers manquent ou si une file accumule du retard :
 
 ```bash
 dw task-queue:describe orders --json | jq '.stats | {
@@ -380,24 +382,6 @@ dw system:operator-metrics --json | jq '.operator_metrics.backlog | {
 
 Consultez l'[admission des files de tâches](/docs/polyglot/task-queue-admission)
 pour le contrat de réglage opérationnel derrière ces champs.
-
-Pour inspecter le contrat de routage du rôle d'appariement sur le nœud
-interrogé, lisez le bloc `matching_role` de la même charge utile :
-
-```bash
-dw system:operator-metrics --json | jq '.operator_metrics.matching_role | {
-  queue_wake_enabled,
-  shape,
-  task_dispatch_mode,
-  partition_primitives,
-  backpressure_model
-}'
-```
-
-`partition_primitives` fige les axes de routage (`connection`, `queue`,
-`compatibility`, `namespace`) et `backpressure_model` indique si le moteur
-s'appuie sur l'occupation des baux ou une autre frontière d'admission. La v2
-actuelle annonce `lease_ownership`.
 
 ### Espaces de noms {#namespaces}
 

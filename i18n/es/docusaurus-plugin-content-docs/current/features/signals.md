@@ -285,6 +285,10 @@ clave registra la señal una sola vez. Consulta
 </TabItem>
 </Tabs>
 
+Si una espera tiene plazo, mantén un worker en marcha: si no, el plazo puede
+ganar aunque la señal llegue a tiempo. Consulta [Señal +
+temporizador](./signal+timer.md).
+
 ## Soporte de señales por SDK {#signal-support-by-sdk}
 
 | Operación | Go | PHP | Python | Rust | TypeScript |

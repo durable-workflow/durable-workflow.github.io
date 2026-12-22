@@ -444,6 +444,10 @@ SDK qui permettent d’écrire des validateurs : <SdkSupport feature="update_val
 
 ## Reprendre après une réponse incertaine {#recover-after-an-uncertain-response}
 
+Si une attente a une échéance, gardez un worker en marche : sinon, l’échéance
+peut l’emporter même si la mise à jour arrive à temps. Consultez [Signal +
+temporisateur](./signal+timer.md).
+
 L’acceptation, le résultat du gestionnaire et un effet métier externe sont des
 faits distincts. Un délai d’expiration côté appelant peut laisser une mise à
 jour acceptée toujours en cours, et une réponse perdue peut masquer un

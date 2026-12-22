@@ -16,17 +16,9 @@ keywords:
 
 # 外部実行サーフェス {#external-execution-surface}
 
-Durable Workflow は、外部実行をシェルの慣習や単一の Worker トランスポートではなく、契約を起点とする製品サーフェスとして扱います。PHP Server 2.x は、機械可読な包括契約を `GET /api/cluster/info` の `worker_protocol.external_execution_surface_contract` で公開していました。
+Durable Workflow は、外部実行をシェルの慣習や単一の Worker トランスポートではなく、契約を起点とする製品サーフェスとして扱います。
 
-:::note ネイティブ Server 3.x
-
-ネイティブ 3.x Server は、このページのマニフェストを公開しません。そのクラスターディスカバリーには `external_execution_surface_contract`、`external_task_input_contract`、`external_task_result_contract`、`invocable_carrier_contract`、`external_executor_config_contract` がなく、外部エグゼキューター設定（`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` または `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`）があると起動を拒否します。
-
-ネイティブでは、ワークフローランタイムの外でアクティビティの処理を実行するには、Go、PHP、Python、Rust、TypeScript の SDK の通常のアクティビティ Worker を使います。リリース 3.68.0 から、ネイティブ Server は[サービス呼び出しの呼び出し可能なキャリア](./invocable-carrier.md#service-call-invocable-carriers)にも外部タスク入力エンベロープを送信し、その結果エンベロープを読み取ります。Webhook の[ブリッジアダプター](#bridge-adapters)はネイティブでも動作します。
-
-:::
-
-この契約の名前は `activity_grade_external_execution` です。完全なワークフローランタイムの外で動かせる、永続的で範囲の制限された処理を対象とします。
+対象は、完全なワークフローランタイムの外で動かせる、永続的で範囲の制限された処理です。
 
 - オペレーターの保守アクティビティ
 - プラットフォームの自動化
@@ -35,6 +27,8 @@ Durable Workflow は、外部実行をシェルの慣習や単一の Worker ト�
 - スクリプト、デーモン、HTTP、キューベース、サーバーレス、エージェント駆動のハンドラー
 
 主な用途はオペレーター、プラットフォーム、統合の自動化です。AI エージェントとスクリプトも安定したハンドルを必要とする重要な利用者ですが、ランタイムの境界を再定義するものではありません。
+
+このような処理は、Go、PHP、Python、Rust、TypeScript SDK の通常のアクティビティ Worker で実行してください。リリース 3.68.0 からは、Server が[呼び出し可能なキャリア](./invocable-carrier.md#service-call-invocable-carriers)を通じて、サービス呼び出しを独自の HTTPS エンドポイントへ送ることもできます。
 
 ## 境界 {#boundary}
 
@@ -55,19 +49,6 @@ Durable Workflow は、外部実行をシェルの慣習や単一の Worker ト�
 
 これらの規則は Server と実際の SDK ランタイム内に残ります。キャリアは、宣言された入力と結果のエンベロープをトランスポート境界の向こうへ運ぶ役割だけを持ちます。
 
-## 公開された契約の接点 {#published-contract-seams}
-
-PHP Server 2.x では、キャリアを接続する前に `GET /api/cluster/info` を確認してください。関連する v2 パスは次のとおりで、ネイティブ Server はこれらをいずれも公開しません。
-
-| パス | 用途 |
-| --- | --- |
-| `worker_protocol.external_execution_surface_contract` | 製品の境界、ランタイムの境界、有効なキャリアのクラス、接点の状態。 |
-| `worker_protocol.external_task_input_contract` | リースされた1件のワークフロータスクまたはアクティビティタスクに対する、キャリアに依存しない入力エンベロープ。 |
-| `worker_protocol.external_task_result_contract` | キャリアに依存しない成功、失敗、不正出力のエンベロープ。 |
-| `worker_protocol.server_capabilities.external_execution_surface` | Worker プレーンのネゴシエーションに使うコンパクトな機能ポインター。 |
-
-外部実行サーフェスは、決定的な認証・プロファイル・TLS の組み合わせ、設定を起点とするハンドラーマッピング、範囲を制限したブリッジアダプター、ペイロードの外部保存、受け入れとロールアウトの安全性に関する、計画中の接点も示します。これらは非公開の実装詳細ではなく、契約の接点として扱ってください。
-
 ## キャリアの要件 {#carrier-requirements}
 
 有効なキャリアには、ポーリング型の CLI やデーモン、HTTP ハンドラー呼び出し、キューベースの Worker、サーバーレス呼び出しを使えます。トランスポートが異なっても、次の要件は変わりません。
@@ -79,8 +60,6 @@ PHP Server 2.x では、キャリアを接続する前に `GET /api/cluster/info
 - 認証、TLS、プロファイル、環境の入力を決定的に解決する
 
 終了コード、stderr、プロセスクラッシュ、HTTP の失敗、キューの可視性タイムアウト、サーバーレスプラットフォームのエラーはトランスポート上の事実です。キャリアが宣言された結果エンベロープまたは `malformed_output` に対応付けて初めて、ワークフロー上の事実になります。
-
-この契約の最初の具体的なキャリアは、`worker_protocol.invocable_carrier_contract` で公開されていた PHP Server 2.x の[呼び出し可能な HTTP キャリア](./invocable-carrier.md)でした。対象はアクティビティタスクだけで、HTTPS が必要でした（ループバック HTTP は開発時のみ許可）。認証は外部エグゼキューター設定から解決していました。トランスポート層の `retry_policy` は、永続アクティビティの再試行ポリシーとは別でした。結果の報告後は、後者を Server とランタイムが引き続き管理していました。ネイティブ Server はこれらのアクティビティハンドラーマッピングを拒否します。リリース 3.68.0 からは、運用担当者が `DW_INVOCABLE_CARRIERS_PATH` で設定する[呼び出し可能なキャリアへサービス呼び出しを送信](./invocable-carrier.md#service-call-invocable-carriers)します。
 
 ## ブリッジアダプター {#bridge-adapters}
 
@@ -109,17 +88,4 @@ dw bridge:webhook stripe \
   --json
 ```
 
-JSON レスポンスはブリッジアダプター結果契約に従い、`outcome`、`reason`、`control_plane_outcome`、`idempotency_key`、機密情報を除去した `target` の概要を含みます。PHP Server 2.x はこの契約を `/api/cluster/info` でも公開していました。ネイティブ Server は契約を公開せずに同じフィールドを返します。
-
-## エージェントが操作できる構造 {#agent-operable-shape}
-
-外部実行サーフェスは v2 の AI 支援開発方針の一部です。人はワークフロー、アクティビティ、リプレイの不変条件を学び、ツールは安定した契約を通じて操作します。
-
-1. 外部実行サーフェスの契約を読む
-2. 公開要件を満たすキャリアを選ぶ
-3. 外部タスク入力エンベロープを出力する
-4. タスク ID と冪等性を保持する
-5. 成功、失敗、不正出力のいずれかのエンベロープを返す
-6. ブリッジとトランスポートの失敗を名前付きの結果で報告する
-
-これにより、AI 支援によるひな形生成と運用自動化は予測可能になります。ツールは、1つのデモスクリプトから動作を推測する代わりに、プロトコルマニフェスト、タスクエンベロープ、結果エンベロープ、ブリッジ結果を根拠として示せます。
+JSON レスポンスはブリッジアダプター結果契約に従い、`outcome`、`reason`、`control_plane_outcome`、`idempotency_key`、機密情報を除去した `target` の概要を含みます。

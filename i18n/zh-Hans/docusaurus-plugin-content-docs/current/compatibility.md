@@ -37,7 +37,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 同一契约也以机器可读形式发布，让 SDK、Server 清单和 CI 门槛依据同一事实来源自检：
 
 - 本仓库 `static/compatibility-contract.json` 中该清单的冻结镜像，schema 为 `durable-workflow.v2.surface-stability.contract`，版本为 `9`。
-- PHP 类 `Workflow\V2\Support\SurfaceStabilityContract`。PHP Server 2.x 曾在 `GET /api/cluster/info` 响应体中以 `surface_stability_contract` 重新导出它。原生 Server 不发布它。
+- PHP 类 `Workflow\V2\Support\SurfaceStabilityContract`。
 
 发布若修改下列任何接口的稳定性级别、字段集或破坏性变更规则，必须在同一修改中更新本页、JSON 镜像、PHP 清单以及所有相关的软件包稳定性文档。文档 CI 检查 JSON 镜像与 workflow 软件包中的 `resources/compatibility-contract.json` 逐字节一致，检查协议规范目录的每个条目都指向此处声明的接口族，并检查 Worker 协议 OpenAPI 文档按 `worker_protocol` 接口族的规定进行协商。本页与清单在文字上的对齐仍是明确的发布审查责任。
 
@@ -45,7 +45,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 本页说明*哪些*接口公开以及*如何*变更。配套的[平台协议规范](/docs/platform-protocol-specs)目录说明每个接口的规范性机器可读规范*位于何处*、采用*何种格式*（HTTP API 使用 OpenAPI，对象族使用 JSON Schema，事件流语义使用 AsyncAPI）、由*哪个仓库*负责、约束哪些对象族，以及哪个公开 URL 可以获取产物。SDK 作者、代理和操作人员应根据规范目录验证，而不必反复阅读正文或依赖仓库本地实现细节。
 
-目录发布在 `https://durable-workflow.github.io/platform-protocol-specs.json`。PHP Server 2.x 还曾在 `GET /api/cluster/info` 中以 `platform_protocol_specs` 声明它。原生 Server 不这样做。
+目录发布在 `https://durable-workflow.github.io/platform-protocol-specs.json`。
 
 <PublicAuthorityIdentity
   manifest={protocolCatalog}
@@ -56,7 +56,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 <WorkerProtocolAuthorityRoles />
 
-每个平台协议目录条目都标记为 `published`。目录版本 19 让 `cluster_info_envelope` schema 描述原生 Server 的封装，而不是 PHP Server 2.x 的封装，这是不兼容的变更。目录版本 18 移除了 `invocable_carrier_execution` 条目。该条目描述的是 PHP Server 2.x 的活动载体：原生 Server 不发布其发现路径 `worker_protocol.invocable_carrier_contract`，并拒绝活动处理程序映射。参见[可调用 HTTP 载体](/docs/polyglot/invocable-carrier)。每个可用条目直接链接公开 OpenAPI、AsyncAPI 或 JSON Schema 文档。[`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) schema 固定了原生 Server 的 `GET /api/cluster/info` 响应。
+目录中的每个条目都直接链接到公开的 OpenAPI、AsyncAPI 或 JSON Schema 文档。[`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) schema 固定了 Server 的 `GET /api/cluster/info` 响应。
 
 ## 已发布的 Laravel 支持范围 {#laravel-support}
 
@@ -98,10 +98,7 @@ Workflow 2.28.1 仅包含安全补丁，将 Laravel 最低版本提升至 12.72.
 保留未完成 v1 运行的原运行时，并按[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption)执行排空或共存。
 修改 Composer 约束不会迁移持久历史。
 
-PHP SDK 3.10 将 Laravel 服务模式桥接的 PHP 和 Laravel 最低版本调整为与 Workflow 2.21 相同，
-并移除了 Laravel 10/11 支持；3.11 至 3.14 保持这些要求不变。其服务提供者会在注册配置、客户端或 Worker 之前，
-拒绝不受支持或未知的框架与 PHP 版本。现有 SDK 3.9.x 应用在平台升级期间保留其自身的契约。
-参见 [PHP SDK 升级说明](/docs/polyglot/php#upgrade-to-3-10-and-3-11)。
+PHP SDK 3.10 将 Laravel 服务模式桥接的 PHP 和 Laravel 最低版本调整为与 Workflow 2.21 相同，并移除了 Laravel 10/11 支持；3.11 至 3.14 保持这些要求不变。其服务提供者会在注册配置、客户端或 Worker 之前，拒绝不受支持或未知的框架与 PHP 版本。现有 SDK 3.9.x 应用在平台升级期间保留其自身的契约。参见 [PHP SDK 升级说明](./polyglot/php.md#upgrade-to-3-10-and-3-11)。
 
 Workflow 2.22 不新增数据库迁移，并保持 2.21 的最低支持版本。其嵌入式 Worker 协议声明 `1.22`，
 同时仍接受 `1.20` 请求。`1.22` 新增了一项可选的单次出现截止时间（occurrence deadline），
@@ -162,12 +159,12 @@ Durable Workflow 中每个公开接口恰好具有以下一个稳定性级别。
 | 接口族 | 稳定性 | `/api/cluster/info` 中的权威清单 | 覆盖范围 |
 |--------|-----------|-------------------------------------------|----------------|
 | `server_api` | `stable` | `control_plane` | 独立 Server HTTP API：控制平面、命名空间、计划和系统路由，以及 `/api/health`、`/api/ready`、`/api/cluster/info`。每路由版本由 `control_plane.request_contract` 和 `control_plane.response.contract` 约束。Server 顶层 `version` 是构建身份，不是客户端兼容性的权威来源。 |
-| `worker_protocol` | `stable` | `worker_protocol` | 外部 SDK Worker 用于注册、轮询、心跳、管理 Worker 会话租约，以及完成或报告工作流、活动和查询任务失败的 Worker 平面 HTTP API。包含 `worker_protocol.server_capabilities` 下的 `worker_sessions` 和 `local_activities` 运行时契约。原生 Server 的 `worker_protocol` 只包含 `version`、`server_capabilities` 和 `negotiation`。PHP Server 2.x 还发布过 `external_execution_surface_contract`、`external_executor_config_contract`、`invocable_carrier_contract`、`external_task_input_contract` 和 `external_task_result_contract`；原生 Server 不发布其中任何一个。 |
+| `worker_protocol` | `stable` | `worker_protocol` | 外部 SDK Worker 用于注册、轮询、心跳、管理 Worker 会话租约，以及完成或报告工作流、活动和查询任务失败的 Worker 平面 HTTP API。包含 `worker_protocol.server_capabilities` 下的 `worker_sessions` 和 `local_activities` 运行时契约。Server 的 `worker_protocol` 只包含 `version`、`server_capabilities` 和 `negotiation`。 |
 | `cli_json` | `stable` | 不适用（参见 CLI 参考） | `dw` 输出的 `--output=json` 和 `--output=jsonl` 结构。JSON 退出码和字段名是持久接口；供人阅读的 `--output=table` 形式是文档，不是契约。 |
-| `waterline_api` | `stable` | 不适用（参见 Waterline 操作 API） | `/waterline/api/v2/*` 下的 Waterline 可观测性 HTTP API、引擎来源契约和仪表板 JSON 结构。Waterline 必须与工作流软件包主版本匹配。 |
+| `waterline_api` | `stable` | 不适用（Waterline Composer 包） | `/waterline/api/v2/*` 下的 Waterline 可观测性 HTTP API、引擎来源契约和仪表板 JSON 结构。Waterline 必须与工作流软件包主版本匹配。 |
 | `official_sdks` | `stable` | `client_compatibility` | 第一方 SDK：Go `go.durable-workflow.com/sdk` 模块、PHP `durable-workflow/sdk`、`durable_workflow` Python SDK、`durable-workflow` Rust SDK 和 TypeScript `@durable-workflow/sdk` npm 软件包。`dw` CLI 是官方命令客户端。各 SDK 公开接口由其软件包稳定性文档约束，且必须服从本页。 |
 | `history_event_wire_formats` | `frozen` | 不适用（冻结结构；参见 Workflow 的 `docs/api-stability.md`） | `workflow_history_events` 和 `workflow_schedule_history_events` 每行的持久化结构。工作流一旦写入事件，未来每个重放它的 SDK 都必须解码同一字段集。 |
-| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | `GET /api/cluster/info` 本身发布的协议清单。每个嵌套清单都有自己的 `version`，除 `control_plane` 和 `worker_protocol` 外还都有自己的 `schema`；每个清单按自己的契约规则演进。删除或重命名已发布的清单键属于 major 变更；新键可以在 minor 版本中加入。PHP Server 2.x 还发布 `surface_stability_contract`、`coordination_health`、`platform_protocol_specs` 和 `platform_conformance_suite`；原生 Server 都不发布。 |
+| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | `GET /api/cluster/info` 本身发布的协议清单。每个嵌套清单都有自己的 `version`，除 `control_plane` 和 `worker_protocol` 外还都有自己的 `schema`；每个清单按自己的契约规则演进。删除或重命名已发布的清单键属于 major 变更；新键可以在 minor 版本中加入。 |
 
 ### 各软件包稳定性文档 {#per-package-stability-documents}
 
@@ -189,14 +186,12 @@ Durable Workflow 中每个公开接口恰好具有以下一个稳定性级别。
 ### 补丁版本 {#patch-releases}
 
 允许：
-
 - 保留文档契约的错误修复
 - 文档修复
 - 不改变公开接口的依赖升级
 - 修改标记为 `experimental` 的接口
 
 禁止：
-
 - 删除或重命名任何 `stable` 或 `frozen` 字段、路由、命令或类
 - 收窄任何 `stable` 路由或命令所接受的输入
 - 改变现有 `stable` 字段的含义
@@ -204,27 +199,23 @@ Durable Workflow 中每个公开接口恰好具有以下一个稳定性级别。
 ### 次版本 {#minor-releases}
 
 允许：
-
 - 向 `stable` 接口添加新字段、路由、命令或类
 - 添加带安全默认值的新可选参数
 - 向发现响应添加新能力标记
 - 将 `prerelease` 或 `experimental` 接口提升为 `stable`
 
 禁止：
-
 - 删除或重命名任何 `stable` 或 `frozen` 字段、路由、命令或类
 - 改变现有 `stable` 或 `frozen` 字段的含义
 
 ### 主版本 {#major-releases}
 
 允许：
-
 - 删除、重命名或收窄 `stable` 接口
 - 提高必需的 `control_plane.version` 或 `worker_protocol.version`
 - 放弃先前支持的 SDK 或 CLI 版本范围
 
 必须：
-
 - 至少在主版本发布前的一个次版本发布说明中预告
 - 可行时，在先前次版本中同时交付新旧接口，让调用方在主版本前迁移
 - 发布前在[迁移指南](/docs/rolling-upgrades/)中记录迁移路径
@@ -259,12 +250,7 @@ Durable Workflow 中每个公开接口恰好具有以下一个稳定性级别。
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
 | TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `%%artifact.typescriptPackagePin%%` |
 
-所选 Server 为原生 3.x Server。PHP Server 2.x 已冻结在 2.11.8，不再发布新版本；现有 PHP 安装可以按照[原生接管运行手册](%%artifact.serverTakeoverRunbookUrl%%)，使用 `upgrade-takeover` 迁移到原生 Server。接管已在运行手册说明的范围内于已发布的 3.0.4 镜像上通过资格验证；它是单向的，且必须先备份。
-
-PHP Server 2.11.8 仍未修补 11 月的 Laravel 安全公告问题。现有固定版本部署必须遵循[有条件的暴露说明和退役措施](./polyglot/server.md#retired-php-server-security)；历史 takeover 证据保留原有限制。
-
-Helm Chart 记录的 `appVersion` 为 `%%artifact.helmChartAppVersion%%`，与所选 Server 一致，且该 Chart 默认运行原生 Server。[已发布的版本发布记录](%%artifact.helmChartQualificationUrl%%)记录了 Chart 的发布运行、OCI/软件包摘要、源码标识，以及该次运行中的 kind 安装；它并不代表生产集群资格验证。安装或覆盖镜像前，请阅读 [Chart 选择与升级](./deployment.md#helm-chart-selection)。
-
+Helm Chart 记录的 `appVersion` 为 `%%artifact.helmChartAppVersion%%`，与所选 Server 一致。[已发布的版本发布记录](%%artifact.helmChartQualificationUrl%%)记录了 Chart 的发布运行、OCI/软件包摘要、源码标识，以及该次运行中的 kind 安装；它并不代表生产集群资格验证。安装或覆盖镜像前，请阅读 [Chart 选择与升级](./deployment.md#helm-chart-selection)。
 
 PyPI 将 Python 分发版本显示为 `%%artifact.pythonRegistryVersion%%`；文档中的 PEP 440 安装写法 `%%artifact.pythonSdkVersion%%` 解析到同一发布。这种规范化不产生第二个受支持版本。
 

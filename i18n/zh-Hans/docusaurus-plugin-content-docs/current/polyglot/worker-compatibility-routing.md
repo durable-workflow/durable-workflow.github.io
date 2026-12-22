@@ -6,7 +6,7 @@ tags: [worker-protocol, compatibility, operations, rollouts]
 keywords: [Worker 兼容性, 构建发布, 兼容性标记, 构建路由, 回滚]
 ---
 
-# Worker 兼容性与路由
+# Worker 兼容性与路由 {#worker-compatibility-and-routing}
 
 兼容性是一项路由契约。改变新工作流使用的构建时，仍需保留能够回放已有历史的 Worker。排空不会把原有运行转移到其他构建。
 
@@ -35,7 +35,7 @@ Worker 请求命名空间、队列和兼容构建群组。poll 选择避免提�
 
 ## 定义指纹的演进 {#definition-fingerprint-evolution}
 
-**已发布支持。** Server 2.9.9 以及 PHP SDK 2.5.4、Python SDK 2.6.2 和 Rust SDK 3.5.6 引入了下述入口保护、路由和恢复行为。这些是相应功能的最低支持版本；请安装当前稳定版本以获取安全修复。
+**已发布支持。** PHP SDK 2.5.4、Python SDK 2.6.2 和 Rust SDK 3.5.6 引入了下述入口保护、路由和恢复行为。这些是相应功能的最低支持版本；请安装当前稳定版本以获取安全修复。
 
 原构建固定与定义指纹回答不同的问题。与重放兼容的重新构建可以保持相同构建系列，同时改变源码指纹。默认情况下，Server 优先选择指纹与 `WorkflowStarted` 中记录值相同的合格 Worker。如果此类 Worker 已全部离开，只有声明 `workflow_entry_arguments_validation` 的 Worker 才能用更改后的定义领取原任务。此能力承诺在进入前拒绝不兼容输入，而不使业务运行失败。不能根据运行时语言或协议版本推断此能力；手动添加该字符串也不会使不安全的 Worker 实现变得安全。
 
@@ -49,11 +49,8 @@ Worker 请求命名空间、队列和兼容构建群组。poll 选择避免提�
 | `replay_required` | 具备所需能力的更改后定义可以领取任务，但入口验证和严格重放仍必须成功。这不是阻塞结论。 |
 | `entry_validation_unavailable` | 替换 Worker 缺少入口验证能力。请升级 SDK 或恢复已记录定义。 |
 | `no_eligible_worker` / `worker_definition_missing` / `recorded_definition_missing` | 在保留原路由保护条件的前提下，检查缺失的处理能力或指纹信息。 |
-| `pinning_disabled` | 已禁用匹配源码的优先选择；其他领取与重放保护仍有效。 |
 
 `blocked = true` 表示某个已到可执行时间、处于 ready 状态的工作流任务没有合格的定义路由。队列详情最多采样十个运行，并报告是否还有更多 ready 运行；它不是全部被动等待或受阻运行的完整计数。修复操作不能凭空创建匹配 Worker，也不能改写历史。发生实际入口拒绝后，请遵循[同一原运行的恢复流程](../failures-and-recovery.md#service-entry-recovery)。
-
-`DW_V2_PIN_TO_RECORDED_FINGERPRINT=false` 会取消匹配源码的优先选择，但不会取消构建固定、命名空间/队列/类型边界、注册标识、租约隔离或严格重放检查。它不能代替安全 SDK 和默认路径升级。较旧的运行时可能让更改后的定义默默停滞，或重试未分类的入口拒绝；请使用经过验证的确切运行时与 SDK 组合。
 
 ## 运营者应配置什么 {#what-operators-should-configure}
 
@@ -83,4 +80,4 @@ Worker 请求命名空间、队列和兼容构建群组。poll 选择避免提�
 - [命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)
 - [Worker 构建 ID 发布](/docs/polyglot/worker-build-id-rollout)
 - [Server 配置参考](/docs/polyglot/server-config-reference)
-- [运营边界](/docs/operator-operating-envelope)
+- [监控](/docs/monitoring)

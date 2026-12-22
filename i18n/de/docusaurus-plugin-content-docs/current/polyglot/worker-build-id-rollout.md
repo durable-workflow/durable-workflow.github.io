@@ -6,7 +6,7 @@ tags: [worker-protocol, operations, rollouts, build-ids, task-queues]
 keywords: [Worker-Build-ID, Worker entleeren, Worker-Rollback, Canary, unversionierte Worker]
 ---
 
-# Rollout von Worker-Build-IDs
+# Rollout von Worker-Build-IDs {#worker-build-id-rollout}
 
 ## Replay vor einem Build-Wechsel {#replay-before-changing-builds}
 
@@ -127,7 +127,7 @@ Drain oder das Stoppen aller Worker beweist nicht, dass das Build-Artefakt gelö
 
 ## Build oder Queue stilllegen {#retire-a-build-or-queue}
 
-Native Server 3.14.0 und neuer beantworten, ob ein Build oder eine Queue sicher entfernt werden kann, und verweigern die Stilllegung, solange eine aktive Abhängigkeit besteht. Setzen Sie voraus, dass `capabilities.worker_build_retirement` in `GET /api/cluster/info` exakt `true` ist; PHP Server 2.x bedient diese Routen nicht. Verwenden Sie wie bei den anderen Build-ID-Routen ein Operator- oder Admin-Token und den Namespace.
+Native Server 3.14.0 und neuer beantworten, ob ein Build oder eine Queue sicher entfernt werden kann, und verweigern die Stilllegung, solange eine aktive Abhängigkeit besteht. Setzen Sie voraus, dass `capabilities.worker_build_retirement` in `GET /api/cluster/info` exakt `true` ist. Verwenden Sie wie bei den anderen Build-ID-Routen ein Operator- oder Admin-Token und den Namespace.
 
 | Absicht | HTTP-Endpunkt |
 | --- | --- |
@@ -190,7 +190,7 @@ Wiederholungsversuche, untergeordnete Läufe und gewöhnliches Continue-as-new �
 
 Promote-, Drain- und Resume-Routen akzeptieren `{"build_id":"orders-v2"}` oder für die unversionierte Kohorte `{"build_id":null}`. Die Retire-Routen nehmen einen optionalen Body `{"expected_inventory_revision":"..."}`. CLI-Mutationen verwenden entweder `--build-id` oder `--unversioned`, niemals beides.
 
-Den vollständigen Lebenszyklus bieten `GET /api/deployments` und `POST /api/deployments/{name}/{promote,drain,resume,rollback}`. Verwenden Sie den zurückgegebenen Namen, etwa `orders-prod/orders-critical@orders-v2`, im ursprünglichen Namespace. Auf dem veröffentlichten Apache-Pfad muss der Schrägstrich des Namens erhalten bleiben: vollständiges Kodieren des zusammengesetzten Namens kann vor Erreichen der API eine Apache-HTML404 auslösen. Abgelehnte Aktionen liefern HTTP409 mit typisiertem `reason` und `blockages`-Array. Prüfen Sie `expected_resolution`; eine Ablehnung ist keine erfolgreiche Promotion. [Server #521](https://github.com/durable-workflow/server/issues/521) betrifft den unvollständigen aktuellen OpenAPI-Spiegel, keine neue Runtime oder Änderung eingefrorener Schemas.
+Den vollständigen Lebenszyklus bieten `GET /api/deployments` und `POST /api/deployments/{name}/{promote,drain,resume,rollback}`. Verwenden Sie den zurückgegebenen Namen, etwa `orders-prod/orders-critical@orders-v2`, im ursprünglichen Namespace. Lassen Sie den Schrägstrich im Namen, wie er ist, und kodieren Sie ihn nicht. Abgelehnte Aktionen liefern HTTP 409 mit typisiertem `reason` und `blockages`-Array. Prüfen Sie `expected_resolution`; eine Ablehnung ist keine erfolgreiche Promotion.
 
 ## Weitere Referenzen {#related-references}
 

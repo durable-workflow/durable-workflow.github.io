@@ -8,8 +8,7 @@ import TabItem from '@theme/TabItem';
 
 # Cooperative cancellation
 
-Server 2.5.0 adds cooperative cancellation through protocol 1.20. It requires
-workers that explicitly enable cooperation. Check runtime
+Cooperative cancellation requires workers that explicitly enable cooperation. Check runtime
 discovery and the SDK's capability support before using it.
 
 ## Request cleanup

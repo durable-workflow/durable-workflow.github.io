@@ -84,31 +84,12 @@ Go モジュールで公開済みのリリースをインストールします�
 
 ## 最初のワークフローを実行する {#run-from-source}
 
-Go 1.26 または 1.27、`curl`、そして開発用サーバーを提供する
-[Durable Workflow CLI](./cli.mdx) が必要です。この例では CLI 2.39.0 を使います。
-一つ目のターミナルで、非公開のトークンファイルを使ってサーバーを起動します。
+Durable Workflow が初めてなら、先に[クイックスタート](/docs/quickstart/#choose-one-language)を試してください。
+Server を起動し、完全な Go プログラムを数分で実行できます。続く
+[2 つ目のワークフロー](/docs/second-workflow/)では、リトライ、シグナル、Worker の再起動、コードの変更を加えます。
 
-```sh
-workdir=$(mktemp -d)
-printf '%s\n' "$workdir"
-(umask 077; openssl rand -hex 24 > "$workdir/token")
-dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
-  --data-dir="$workdir/data" --token-file="$workdir/token"
-```
-
-別のターミナルで空のディレクトリを開きます。`PORT` をサーバーが表示したポート番号に、`/path/to/workdir` を最初のターミナルで表示されたディレクトリに置き換えます。
-
-```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v1.0.0/examples/firstworkflow/main.go
-go mod init hello-workflow
-go get %%artifact.goModulePin%%
-DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
-```
-
-この例は Go の Worker を登録して実行を開始し、そのワークフロータスクを完了して
-`Hello, Durable Workflow!` を表示します。
-
-リポジトリをクローンしてサンプルを実行する方法は、[リポジトリのクイックスタート](https://github.com/durable-workflow/sdk-go/tree/v1.0.0#run-your-first-workflow)を参照してください。
+Go の Worker には `WorkerID` が必要です。プロセスごとに別の ID を付け、プロセスを再起動しても同じ ID を
+使ってください。同じ ID のプロセスを二つ同時に動かすことはできません。
 
 ## ワークフローとアクティビティに名前を付ける {#typed-references}
 
@@ -210,9 +191,20 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 	if err := workflow.Sleep(ctx, 30*time.Second); err != nil {
 		return "", err
 	}
-	return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID})
+	return workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID},
+		workflow.ActivityOptions{
+			StartToCloseTimeout: 30 * time.Second,
+			RetryPolicy: &workflow.ActivityRetryPolicy{
+				MaxAttempts: 5,
+				Backoff:     []time.Duration{2 * time.Second},
+			},
+		})
 }
 ```
+
+上の例のように、すべてのアクティビティに期限とリトライポリシーを設定してください。ポリシーがないと
+試行は 1 回だけで、一度の失敗や Worker の停止でワークフローが終わってしまいます。
+[SDK 間のアクティビティオプション](./activity-options.md)を参照してください。
 
 永続的な操作が返したエラーは、すべてそのまま直ちに返してください。SDK はそのエラーを使って
 ワークフローをその操作の位置で中断し、次のタスクで再開します。

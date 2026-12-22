@@ -46,10 +46,11 @@ Befehle mit Aufrufernutzlasten verwenden einen gemeinsamen Eingabevertrag:
 | `--input-file` | Eingabe aus einer Datei oder `-` für stdin lesen. Schließt `--input` aus. |
 | `--input-encoding=json\|raw\|base64` | Eingabe als JSON decodieren, Rohtext als ein Argument übergeben oder Base64 als ein Argument decodieren. Standard `json`. |
 
-JSON-Eingaben für Workflow-Starts, Signale, Abfragen, Updates, Zeitpläne und
-Aktivitätsabschlüsse repräsentieren das v2-Array der Positionsargumente.
-Raw- und Base64-Eingaben werden zu einem Positionsargument, sodass der Server
-weiterhin das kanonische Array `input` erhält.
+Bei Workflow-Starts, Signalen, Abfragen, Updates und Zeitplänen ist die
+JSON-Eingabe die Liste der Argumente. Ab CLI 2.40.0 gilt ein Objekt ohne
+Klammern als ein Argument. Bei einem Aktivitätsabschluss ist sie das Ergebnis.
+Raw- und Base64-Eingaben werden zu einem Argument. Der Server
+[ändert einige Werte in JSON-Eingaben](./server-api-reference.md#json-input).
 
 ## Verbindung und Diagnose {#connection-and-diagnostics}
 
@@ -57,7 +58,7 @@ weiterhin das kanonische Array `input` erhält.
 | --- | --- | --- |
 | `dw --version` | CLI-Build-Identität ausgeben. Wenn `DW_ENV` oder `DURABLE_WORKFLOW_SERVER_URL` ein Ziel auswählt, zusätzlich eine kurze Kompatibilitätsprüfung durchführen. | `-V`, `--version` |
 | `dw server:health` | Server-Zustand und Erreichbarkeit der Authentifizierung prüfen. | globale Optionen, `--json` |
-| `dw server:info` | Server-Version, Rollentopologiemanifest, Protokollmanifeste, Anfragevertrag, Worker-Protokoll, Worker-Flottenangaben und Kompatibilitätsmetadaten anzeigen. | globale Optionen, `--json` |
+| `dw server:info` | Server-Version, Protokollmanifeste, Anfragevertrag, Worker-Protokoll, Worker-Flottenangaben und Kompatibilitätsmetadaten anzeigen. | globale Optionen, `--json` |
 | `dw doctor` | Aufgelösten Profil-/Server-/Token-/TLS-Zustand, entfernte Kompatibilitätswarnungen und nächste Schritte erklären. | globale Optionen, `--json` |
 | `dw debug workflow <workflow-id>` | Diagnose eines festhängenden Workflow-Laufs erfassen: Zustand, ausstehende Tasks, Warteschlangenangaben, Fehler und Kompatibilitätsmetadaten. | `--run-id`, globale Optionen, `--json` |
 | `dw server:start-dev` | Einen lokalen Entwicklungs-Server ausführen, der in `dw` eingebaut ist, mit gebündeltem SQLite. Benötigt weder PHP noch Docker noch eine separate Server-Installation. | `--port` (Standard `8080`; `0` wählt einen freien Port), `--host` (nur Loopback, Standard `127.0.0.1`), `--data-dir`, `--token-file`, `--token`, `--db=sqlite` |
@@ -156,88 +157,6 @@ Entwicklungs-Server zu verwenden.
 
 Für einen eigenständigen Durable Workflow Server mit veröffentlichten Images
 folgen Sie dem [Service-Schnellstart](/docs/quickstart).
-
-### Server-Info und Rollentopologie {#server-info-and-role-topology}
-
-`dw server:info` ist die CLI-Oberfläche für `GET /api/cluster/info`. Im
-Tabellenmodus enthält es einen Abschnitt `Topology:`, der den vom antwortenden
-Knoten veröffentlichten Rollentopologievertrag zusammenfasst:
-
-- `Supported Shapes` und `Current Shape` zeigen zulässige Bereitstellungsformen
-  und die aktuell von diesem Knoten bediente Form.
-- `Current Process Class` und `Current Roles` benennen Prozessklasse und
-  Rollenbündel des antwortenden Knotens.
-- `Matching Role`, `Matching Partitions` und `Matching Backpressure` zeigen
-  Matching-Form, Aufweckzuständigkeit, Task-Zuweisungsmodus und
-  Aufteilungsmerkmale für die Übernahme bereiter Arbeit.
-- `Matching Discovery Limits` fasst den festgelegten numerischen Matching-Vertrag
-  zusammen: `poll_batch_cap`, `availability_ceiling_seconds`,
-  `wake_signal_ttl_seconds`, `workflow_task_lease_seconds` und
-  `activity_task_lease_seconds`. Der Betrieb kann damit den dokumentierten
-  Vertrag prüfen, ohne den Paketquellcode zu durchsuchen.
-- `Current Write Boundaries` nennt dauerhafte Schreiboberflächen, die aktuell
-  den Rollen dieses Knotens gehören.
-- `Scaling Boundaries` und `Failure Domains` zeigen je Rolle erwartete Lasttreiber
-  oder erste Ausfallsignale.
-
-Verwenden Sie `--output=json`, wenn Skripte das rohe Manifest benötigen.
-`topology.schema` und `topology.version` binden die Vertragsrevision, damit
-Skripte Strukturabweichungen erkennen. `topology.execution_mode` meldet den
-Zuweisungsmodus des antwortenden Knotens. Stabile Maschinenfelder liegen unter
-`topology`, darunter `supported_shapes`, `current_shape`,
-`current_process_class`, `current_roles`, `matching_role`, `role_catalog`,
-`authority_boundaries`, `authority_surfaces`, `supported_topologies`,
-`scaling_boundaries` und `failure_domains`. `topology.matching_role`
-veröffentlicht außerdem `partition_primitives` und `backpressure_model`, damit
-Skripte Routing-Achsen der Suche nach bereiten Tasks ohne Prosaauswertung prüfen
-können. `topology.matching_role.discovery_limits` zeigt den festgelegten
-numerischen Vertrag mit `poll_batch_cap`, `availability_ceiling_seconds`,
-`wake_signal_ttl_seconds`, `workflow_task_lease_seconds` und
-`activity_task_lease_seconds`. Skripte können damit die Matching-Werte des
-Workflow-Pakets binden, ohne menschenlesbare Abschnitte auszuwerten.
-
-```bash
-dw server:info --output=json \
-  | jq '.topology | {current_shape, current_process_class, current_roles, matching_role, scaling_boundaries, failure_domains}'
-```
-
-Die Bedeutung dieser Felder erklärt
-[Server-Rollentopologie](/docs/polyglot/server-role-topology).
-
-### Server-Info und Koordinationszustand {#server-info-and-coordination-health}
-
-`dw server:info` veröffentlicht auch das Namespace-übergreifende Urteil zur
-Rollout-Sicherheit des Servers. Der Betrieb kann den Koordinationszustand ohne
-separate Zustandsoberfläche lesen. Im Tabellenmodus zeigt die CLI unter
-`Topology:` einen Abschnitt `Coordination Health:`. Mit `--output=json` liegen
-dieselben Daten unter `coordination_health` mit stabilen Maschinenfeldern:
-
-- `coordination_health.schema` und `coordination_health.version` binden die Vertragsrevision.
-- `coordination_health.namespace_scope` meldet, ob das Urteil einen Namespace oder die gesamte Flotte abdeckt.
-- `coordination_health.status` und `coordination_health.http_status` melden das Gesamturteil und die HTTP-Bereitschaftsschranke des Servers.
-- `coordination_health.generated_at` hält den Snapshot-Zeitpunkt fest.
-- `coordination_health.categories` fasst Anzahlen je Kategorie zusammen, etwa `correctness`, `safety`, `routing`.
-- `coordination_health.warning_checks` und `coordination_health.error_checks`
-  nennen die Prüfungen, die Warnung oder Fehler ausgelöst haben, damit Skripte
-  nach den fehlerhaften Oberflächen verzweigen können.
-- `coordination_health.checks[]` enthält Details je Prüfung mit `name`,
-  `status`, `category` und `message`, anhand derer Automatisierung ein
-  beeinträchtigtes Urteil erklären kann. Das feste Inventar enthält stets
-  `worker_compatibility`, `task_transport`, `routing_health`,
-  `durable_resume_paths`, die Projektions-/Scheduler-Prüfungen und `activity_path`.
-  `activity_path` ist das Aktivitätsgegenstück zu `task_transport`: Es zeigt
-  Aktivitätsausführungen mit überschrittener, aber nicht durchgesetzter
-  Schedule-to-start-, Start-to-close-, Schedule-to-close- oder Heartbeat-Frist
-  sowie anhaltenden Aktivitätswiederholungsrückstau. Das Umbenennen von
-  `activity_path` ist eine Protokolländerung.
-
-```bash
-dw server:info --output=json \
-  | jq '.coordination_health | {status, http_status, namespace_scope, warning_checks, error_checks}'
-```
-
-Den zugrunde liegenden Bereitschaftsvertrag beschreibt die
-[Server-API-Referenz](/docs/polyglot/server-api-reference).
 
 ### Selbstaktualisierung {#self-upgrade}
 
@@ -378,8 +297,8 @@ Aufruf liest das Ergebnis einmal und reicht das Update niemals erneut ein.
 `--wait-timeout` erfordert `--wait=completed` und eine ganze Zahl von mindestens
 einer Sekunde. Ein fehlgeschlagenes Update endet mit Exitcode 2. Eine unbekannte
 oder entfernte Update-ID endet mit 5. Das beweist nicht, dass das Update nie
-angenommen wurde. Ohne die Fähigkeit, auch bei PHP Server 2.x, endet der Befehl
-mit 8, bevor eine Ergebnisanfrage gesendet wird.
+angenommen wurde. Hat der Server die Fähigkeit nicht, beendet sich `dw` mit 8,
+bevor eine Ergebnisanfrage gesendet wird.
 
 ### Historienarchive {#history-archives}
 
@@ -513,7 +432,7 @@ Bereitstellung, die noch keine Arbeit starten sollen.
 
 ### Zeitpläne filtern und seitenweise abrufen {#schedule-list-filters}
 
-`dw schedule:list` liefert eine gefilterte Seite im aufgelösten Namespace. Ohne `--namespace` wird nur der aufgelöste Standard-Namespace ausgewählt, nicht jeder Namespace. Status, Workflow-Typ und Sichtbarkeitsprädikate werden mit `AND` verknüpft. Die [Prüfung der regulär veröffentlichten CLI- und PHP-Server-Artefakte](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227) bestätigt diese Optionen.
+`dw schedule:list` liefert eine gefilterte Seite im aufgelösten Namespace. Ohne `--namespace` wird nur der aufgelöste Standard-Namespace ausgewählt, nicht jeder Namespace. Status, Workflow-Typ und Sichtbarkeitsprädikate werden mit `AND` verknüpft.
 
 | CLI-Option | Server-Abfrageparameter | Bedeutung |
 | --- | --- | --- |
@@ -550,7 +469,7 @@ Tokens gehören zum Namespace und zur Filterauswahl. Beginnen Sie nach einer Fil
 | `dw worker:heartbeat <worker-id>` | Einen registrierten Worker als aktiv melden, damit er nicht als veraltet gilt, einmalig oder bis zur Unterbrechung alle `--interval` Sekunden. | `--interval`, `--registration-token`, `--json` |
 | `dw worker:deregister <worker-id>` | Einen Worker abmelden. | `--json` |
 | `dw task-queue:list` | Aktive Task-Warteschlangen und Zulassungsstatus auflisten. | globale Ausgabeoptionen |
-| `dw task-queue:describe <queue>` | Worker-Kapazität, Leases, Zuweisungsbudgets und Kapazität ausstehender Abfrage-Tasks beschreiben. | `--json` |
+| `dw task-queue:describe <queue>` | Worker-Slots, Leases und ausstehende Abfragen beschreiben. | `--json` |
 | `dw task-queue:build-ids <queue>` | Kohortenzustand je Build-ID und Rollout-Status einer Warteschlange untersuchen. | `--json` |
 | `dw task-queue:drain <queue>` | Build-ID-Kohorte als auslaufend markieren, damit sie keine neuen Tasks übernimmt. | `--build-id <value>`, `--unversioned`, `--json` |
 | `dw task-queue:resume <queue>` | Frühere Leerung aufheben, sodass die Kohorte wieder neue Tasks übernimmt. | `--build-id <value>`, `--unversioned`, `--json` |
@@ -608,10 +527,9 @@ eines Builds zu stoppen, verwenden Sie `dw task-queue:drain`.
 
 Die drei Befehle benötigen einen Server, der
 `capabilities.task_queue_activity_dispatch_pause` meldet (nativer Server 3.8.0
-oder neuer). Auf jedem anderen Server, auch dem veröffentlichten PHP-Server
-2.x, beendet sich `dw` mit Code `8`, bevor die Anfrage gesendet wird.
-`dw task-queue:describe` und `dw task-queue:list` zeigen den Zustand der
-Activity-Zuteilung, wenn der Server ihn meldet.
+oder neuer). Auf jedem anderen Server beendet sich `dw` mit Code `8`, bevor die
+Anfrage gesendet wird. `dw task-queue:describe` und `dw task-queue:list` zeigen
+den Zustand der Activity-Zuteilung, wenn der Server ihn meldet.
 
 ## Worker und Clients ohne SDK {#scaffold}
 
@@ -678,6 +596,12 @@ Python erhält und liefert die Funktion Python-Werte, und die Aktivität schläg
 fehl, wenn sie eine Ausnahme auslöst. `handle()` eines Workflow-Workers erhält
 die Argumente und die bisherigen Ergebnisse und gibt den nächsten Schritt zurück:
 eine Aktivität, ein Ergebnis oder einen Fehler.
+
+**Die Schritte ändern.** Lassen Sie offene Läufe zu Ende laufen, bevor Sie die
+Schritte in `handle()` eines Workflow-Workers ändern, oder geben Sie dem
+geänderten Workflow einen anderen Typ. Die Datei zählt die Ergebnisse, um den
+nächsten Schritt zu finden. Trifft ein offener Lauf auf andere Schritte, kann er
+daher eine Aktivität wiederholen und mit einem falschen Ergebnis enden.
 
 **Wiederholungen.** Wie oft eine Aktivität versucht wird, entscheidet der
 Workflow, nicht der Worker. Ohne `retry_policy` erhält eine Aktivität einen

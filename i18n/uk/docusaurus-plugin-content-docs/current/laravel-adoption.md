@@ -45,7 +45,7 @@ Artisan, логування, події та тестові fake, а для за
 | --- | --- | --- |
 | Власник runtime | Рушій, історію, timer і replay виконує застосунок Laravel. | Ваша команда обслуговує самостійно розгорнутий Server. Laravel запускає клієнти та worker, а не runtime. |
 | Пакет Composer | `durable-workflow/workflow` | `durable-workflow/sdk`. Він не залежить від `durable-workflow/workflow`. |
-| Процеси | Web- і CLI-процеси, а також worker черг Laravel або Horizon. | Web- і CLI-процеси, `php artisan durable-workflow:worker` і Server. |
+| Процеси | Web- і CLI-процеси, а також worker черг Laravel або Horizon. | Web- і CLI-процеси, `php artisan durable-workflow:work` і Server. |
 | Стан і черги | Рядки workflow у базі даних застосунку; завдання workflow, activity і timer у чергах Laravel. | Історія та стан завдань у сховищі Server. `DURABLE_WORKFLOW_TASK_QUEUE` називає task queue Server, а не підключення черги Laravel. Вашій базі даних не потрібні таблиці workflow. |
 | Ідентичність workflow та activity | Імена PHP-класів (v1) або aliases у `workflows.v2.types` (вбудований 2.0). | Рядкові ключі типів, як-от `#[Workflow('orders.fulfill')]`, які можуть обслуговувати worker будь-якою мовою. |
 | Операторський UI | Пакет Composer Waterline усередині застосунку. | [Waterline, вбудований у Server](/docs/monitoring/#built-in-waterline) починаючи з 3.52.1, вимкнений, доки ви його не ввімкнете. |
@@ -61,7 +61,7 @@ runtime v1 і незавершені запуски під час цього о�
 
 ## 1. Запустіть Server {#start-a-server}
 
-Для розробки запустіть [локальний Server зі швидкого старту](/docs/quickstart/#2-start-the-local-server).
+Для розробки запустіть [локальний Server зі швидкого старту](/docs/quickstart/#start-the-local-server).
 Для спільних середовищ розгорніть [власний Server](/docs/polyglot/server/)
 з обліковими даними ролей, TLS і резервними копіями та створіть namespace,
 який використовуватиме застосунок, наприклад командою `dw namespace:create production`.
@@ -109,7 +109,7 @@ return [
 | `DURABLE_WORKFLOW_NAMESPACE` | Створений вами namespace. |
 | `DURABLE_WORKFLOW_TASK_QUEUE` | Типова task queue для worker і нових запусків. |
 | `DURABLE_WORKFLOW_CLIENT_TOKEN` | Облікові дані для web-, CLI- і queue-процесів, які запускають і переглядають workflow. |
-| `DURABLE_WORKFLOW_WORKER_TOKEN` | Облікові дані для процесів `durable-workflow:worker`. |
+| `DURABLE_WORKFLOW_WORKER_TOKEN` | Облікові дані для процесів `durable-workflow:work`. |
 | `DURABLE_WORKFLOW_AUTH_TOKEN` | Одні облікові дані для обох ролей, якщо їх навмисно дозволено для обох. |
 
 Для локального Server достатньо `DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080`
@@ -421,7 +421,7 @@ env -u DURABLE_WORKFLOW_AUTH_TOKEN \
   php artisan config:cache
 env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
   DURABLE_WORKFLOW_WORKER_TOKEN="$WORKER_SECRET" \
-  php artisan durable-workflow:worker
+  php artisan durable-workflow:work
 ```
 
 Без перевизначення `--queue` Artisan worker опитує налаштовану task queue
