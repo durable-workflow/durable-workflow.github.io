@@ -621,7 +621,9 @@ dazwischen zu sehen.
 
 ## 4. Aufräumen {#clean-up}
 
-Das entfernt den Server und alles, was er gespeichert hat:
+Möchten Sie mit [Ihrem zweiten Workflow](/docs/second-workflow/) weitermachen?
+Dann behalten Sie den Server, denn Sie brauchen ihn dort. Sonst entfernen Sie ihn
+und alles, was er gespeichert hat:
 
 ```bash
 docker rm -f durable-workflow-server

@@ -348,7 +348,7 @@ Installierte Cold-Worker-Belege veröffentlichter SDKs sind gegen nativen Server
 
 ## Eigenständige Aktivitäten starten {#standalone-activities}
 
-Eine eigenständige Aktivität läuft direkt auf einem SDK-Worker. Der native Server unterstützt die folgenden Richtlinien ab Version 3.14.0. Starte einen registrierten Aktivitätstyp mit `POST /api/activities`. `GET /api/activities` listet die Jobs auf, und `GET /api/activities/{activity_id}` beschreibt die aktuelle Ausführung. Frage diese Route ab, bis der Status abgeschlossen ist und das Ergebnis oder der Fehler vorliegt.
+Eine eigenständige Aktivität läuft direkt auf einem SDK-Worker. Der native Server unterstützt die folgenden Richtlinien ab Version 3.14.0. Starten Sie einen registrierten Aktivitätstyp mit `POST /api/activities`. `GET /api/activities` listet die Jobs auf, und `GET /api/activities/{activity_id}` beschreibt die aktuelle Ausführung. Fragen Sie diese Route ab, bis der Status abgeschlossen ist und das Ergebnis oder der Fehler vorliegt.
 
 ```bash
 curl -X POST "$SERVER/api/activities" \
@@ -365,9 +365,9 @@ curl -X POST "$SERVER/api/activities" \
   }'
 ```
 
-Eine neue Ausführung gibt HTTP 201 zurück. Für eine aktive ID liefert die Standardrichtlinie `fail` HTTP 409 mit `activity_already_started`. Eine Wiederholung mit derselben ID und `use-existing` gibt HTTP 200 sowie die ursprüngliche Run- und Ausführungs-ID zurück. Eingabe und Aktivitätstyp bleiben erhalten. Ist die ID abgeschlossen, startet jede Richtlinie einen neuen Lauf. Verwende für jeden eigenständigen Job eine eindeutige ID.
+Eine neue Ausführung gibt HTTP 201 zurück. Für eine aktive ID liefert die Standardrichtlinie `fail` HTTP 409 mit `activity_already_started`. Eine Wiederholung mit derselben ID und `use-existing` gibt HTTP 200 sowie die ursprüngliche Run- und Ausführungs-ID zurück. Eingabe und Aktivitätstyp bleiben erhalten. Ist die ID abgeschlossen, startet jede Richtlinie einen neuen Lauf. Verwenden Sie für jeden eigenständigen Job eine eindeutige ID.
 
-Das Standardlimit für Anfragen beträgt 2 MiB. Zu große Anfragen liefern HTTP 413 `payload_too_large`. Nutze für große Eingaben den externen Payload-Speicher des Namespace. Speicherzulassung, Queue-Drain und die Aufbewahrungsregeln des Servers gelten. Unbekannte IDs liefern HTTP 404. [Felder, Fristen und Aufbewahrung](https://github.com/durable-workflow/server/blob/3.19.0/docs/server-reference.md#standalone-activities)
+Das Standardlimit für Anfragen beträgt 2 MiB. Zu große Anfragen liefern HTTP 413 `payload_too_large`. Nutzen Sie für große Eingaben den externen Payload-Speicher des Namespace. Speicherzulassung, Queue-Drain und die Aufbewahrungsregeln des Servers gelten. Unbekannte IDs liefern HTTP 404. [Felder, Fristen und Aufbewahrung](https://github.com/durable-workflow/server/blob/3.19.0/docs/server-reference.md#standalone-activities)
 
 ## Namespace und Speicher {#namespace-and-storage}
 
@@ -703,13 +703,13 @@ Warteschlangenzulassung.
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | Build-ID-Kohorte als auslaufend markieren, damit sie keine neuen Tasks übernimmt. |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | Frühere Leerung aufheben, damit die Kohorte wieder neue Tasks übernimmt. |
 
-Unterscheiden Sie mit diesen Antworten fehlende Worker von ausgelasteten Slots,
-Grenzen aktiver Leases, Zuweisungsbudgets und Rückstaukontrolle für Abfrage-Tasks.
+Unterscheiden Sie mit diesen Antworten fehlende Worker von ausgelasteten Slots
+und einer vollen Abfrage-Warteschlange.
 Leeren und Fortsetzen erwarten JSON `{"build_id": "..."}` oder
 `{"build_id": null}` für die unversionierte Kohorte. Sie sind idempotent und
 speichern die Betriebsabsicht dauerhaft, damit der Rollout-Zustand auch nach
 Entfernung der Worker ehrlich bleibt. Sobald ein Worker-Heartbeat
-`drain_intent: "draining"` beobachtet, liefern Worker-Abfragerouten HTTP `409`
+`drain_intent: "draining"` beobachtet, liefern die Poll-Routen der Worker HTTP `409`
 mit `poll_status: "draining"` und `reason: "worker_draining"` statt neuer Leases.
 Den vollständigen Lebenszyklus von Umstellung auf Versionierung, Canary,
 Leeren und Rollback erklärt [Worker-Build-ID-Rollout](/docs/polyglot/worker-build-id-rollout).

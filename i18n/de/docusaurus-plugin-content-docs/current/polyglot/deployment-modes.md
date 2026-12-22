@@ -49,7 +49,7 @@ Die eingebettete Bibliothek und der Dienstmodus verwenden denselben v2-Kern. Wec
 - Server-Knoten und Worker skalieren unabhängig voneinander.
 - Waterline, in den Server integriert, ist die Operatoroberfläche für serververwaltete Namespaces.
 
-Beginnen Sie mit dem [Schnellstart](/docs/quickstart/), danach mit [Server](/docs/polyglot/server/) und [Selbst gehostete Bereitstellungen](/docs/deployment/). Wählen Sie dann das [Go-SDK](/docs/polyglot/go/), [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/) oder [Rust-SDK](/docs/polyglot/rust/). Im Selbstbetrieb helfen die [Server-API-Referenz](/docs/polyglot/server-api-reference/) und [Monitoring](/docs/monitoring#built-in-waterline) beim Aktivieren der integrierten Waterline-Oberfläche.
+Beginnen Sie mit dem [Schnellstart](/docs/quickstart/), danach mit [Server](/docs/polyglot/server/) und [Selbst gehostete Bereitstellungen](/docs/deployment/). Wählen Sie dann das [Go-SDK](/docs/polyglot/go/), [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/), [Rust-SDK](/docs/polyglot/rust/) oder [TypeScript-SDK](/docs/polyglot/typescript/). Im Selbstbetrieb helfen die [Server-API-Referenz](/docs/polyglot/server-api-reference/) und [Monitoring](/docs/monitoring#built-in-waterline) beim Aktivieren der integrierten Waterline-Oberfläche.
 
 ## Migration zum selbst betriebenen Dienstmodus {#migration-tooling-to-self-hosted-service-mode}
 

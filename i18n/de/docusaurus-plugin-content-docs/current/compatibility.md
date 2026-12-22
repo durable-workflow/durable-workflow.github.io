@@ -56,7 +56,7 @@ Jedes `surface_family` eines Katalogeintrags muss im obigen Vertrag existieren. 
 
 <WorkerProtocolAuthorityRoles />
 
-Jeder Plattform-Protokollkatalogeintrag ist als `published` markiert. Jeder verfügbare Eintrag verlinkt direkt ein öffentliches OpenAPI-, AsyncAPI- oder JSON-Schema-Dokument. Das Schema [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) legt die Antwort des Servers auf `GET /api/cluster/info` fest.
+Jeder Eintrag des Katalogs verlinkt direkt ein öffentliches OpenAPI-, AsyncAPI- oder JSON-Schema-Dokument. Das Schema [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) legt die Antwort des Servers auf `GET /api/cluster/info` fest.
 
 ## Veröffentlichter Laravel-Support {#laravel-support}
 

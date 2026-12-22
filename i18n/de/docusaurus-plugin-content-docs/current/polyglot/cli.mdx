@@ -91,9 +91,7 @@ dw --version
 
 Das Installationsprogramm schreibt `dw.exe` nach
 `%USERPROFILE%\.durable-workflow\bin` und ergänzt dieses Verzeichnis im
-Benutzer-`PATH`.
-
-Setzen Sie vorher `$env:DURABLE_WORKFLOW_INSTALL_NO_PATH_UPDATE = '1'`, um den
+Benutzer-`PATH`. Setzen Sie vorher `$env:DURABLE_WORKFLOW_INSTALL_NO_PATH_UPDATE = '1'`, um den
 Benutzer-`PATH` unverändert zu lassen, zum Beispiel bei einer temporären
 CI-Installation.
 
@@ -356,15 +354,12 @@ dw task-queue:describe <queue>    # Describe a task queue
 
 `dw task-queue:list` ist die kompakte Flottenansicht. Sie zeigt Spalten zum
 Zulassungsstatus von Workflow-, Aktivitäts- und Abfrage-Tasks.
-`dw task-queue:describe` erweitert dieselbe Server-Nutzlast um Abfrager,
-aktuelle Leases, Zuweisungskapazität für Warteschlange, Namespace und
-nachgelagerte Budgetgruppen, verbleibende Kapazität, Budgetquelle und Kapazität
-ausstehender Abfrage-Tasks.
+`dw task-queue:describe` zeigt zusätzlich die Worker, die die Warteschlange
+pollen, die aktuellen Leases und die ausstehenden Abfragen.
 
-Für Skripte zeigt `dw task-queue:describe --json` warteschlangenlokalen
-Rückstau-, Lease-, Abfrager- und Zulassungszustand. Unterscheiden Sie damit
-fehlende Worker von Zulassungsdrosselung oder einer einzelnen Warteschlange
-mit wachsendem Rückstau:
+Für Skripte zeigt `dw task-queue:describe --json` den Zustand einer einzelnen
+Warteschlange: Rückstau, Leases, Poller und Zulassung. Daran sehen Sie, ob Worker
+fehlen oder ob sich in einer Warteschlange Arbeit staut:
 
 ```bash
 dw task-queue:describe orders --json | jq '.stats | {
@@ -388,24 +383,6 @@ dw system:operator-metrics --json | jq '.operator_metrics.backlog | {
 
 Den betrieblichen Abstimmungsvertrag hinter diesen Feldern beschreibt
 [Task-Warteschlangenzulassung](/docs/polyglot/task-queue-admission).
-
-Lesen Sie zum Untersuchen des Matching-Routing-Vertrags des abgefragten Knotens
-den Block `matching_role` derselben Nutzlast:
-
-```bash
-dw system:operator-metrics --json | jq '.operator_metrics.matching_role | {
-  queue_wake_enabled,
-  shape,
-  task_dispatch_mode,
-  partition_primitives,
-  backpressure_model
-}'
-```
-
-`partition_primitives` legt die Routing-Achsen (`connection`, `queue`,
-`compatibility`, `namespace`) fest. `backpressure_model` zeigt, ob die Engine
-auf Lease-Belegung oder eine andere Zulassungsgrenze setzt. v2 meldet aktuell
-`lease_ownership`.
 
 ### Namespaces {#namespaces}
 

@@ -26,8 +26,9 @@ jemand die Bestellung freigibt, und versendet sie.
 
 ## Bevor Sie beginnen {#before-you-begin}
 
-- Arbeiten Sie zuerst den [Schnellstart](./quickstart.md) durch. Sein Server läuft
-  noch, und Sie sind in seinem Projektordner.
+- Arbeiten Sie zuerst den [Schnellstart](./quickstart.md) durch, aber lassen Sie
+  den letzten Schritt aus, das Aufräumen. Diese Seite verwendet seinen Server und
+  seinen Projektordner.
 - Installieren Sie die [CLI](./polyglot/cli.mdx) und geben Sie an, wo der Server
   läuft:
 
@@ -582,11 +583,11 @@ passt. Waterline zeigt „Replay blocked“ und die Stelle in Ihrem Code an.
 Korrigieren Sie den Code oder kehren Sie zum alten zurück, starten Sie den Worker
 neu und führen Sie `dw workflow:repair order-2` aus.
 
-Warten Sie mit der Reparatur nicht lange, wenn der Lauf mit einer Frist wartet.
-Er geht nicht von selbst weiter, und nach Ablauf der Frist zählt ein inzwischen
-eingetroffenes Signal nicht mehr. Server 3.74.0 lehnt die Reparatur eines solchen
-Laufs ab. Senden Sie das Signal dort ein zweites Mal. Die Regeln für größere
-Änderungen stehen unter [Versionierung](./features/versioning.md).
+Der Lauf geht nicht von selbst weiter. Wartet er mit einer Frist, reparieren Sie
+ihn, bevor sie abläuft, denn danach zählt ein inzwischen eingetroffenes Signal
+nicht mehr. Server 3.74.0 lehnt die Reparatur eines Laufs ab, der mit einer Frist
+wartet. Senden Sie dann stattdessen das Signal ein zweites Mal. Die Regeln für
+größere Änderungen stehen unter [Versionierung](./features/versioning.md).
 
 ## Wenn etwas nicht vorankommt {#when-something-does-not-move}
 

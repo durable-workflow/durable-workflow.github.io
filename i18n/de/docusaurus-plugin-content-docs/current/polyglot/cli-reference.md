@@ -469,7 +469,7 @@ Tokens gehören zum Namespace und zur Filterauswahl. Beginnen Sie nach einer Fil
 | `dw worker:heartbeat <worker-id>` | Einen registrierten Worker als aktiv melden, damit er nicht als veraltet gilt, einmalig oder bis zur Unterbrechung alle `--interval` Sekunden. | `--interval`, `--registration-token`, `--json` |
 | `dw worker:deregister <worker-id>` | Einen Worker abmelden. | `--json` |
 | `dw task-queue:list` | Aktive Task-Warteschlangen und Zulassungsstatus auflisten. | globale Ausgabeoptionen |
-| `dw task-queue:describe <queue>` | Worker-Kapazität, Leases, Zuweisungsbudgets und Kapazität ausstehender Abfrage-Tasks beschreiben. | `--json` |
+| `dw task-queue:describe <queue>` | Worker-Slots, Leases und ausstehende Abfragen beschreiben. | `--json` |
 | `dw task-queue:build-ids <queue>` | Kohortenzustand je Build-ID und Rollout-Status einer Warteschlange untersuchen. | `--json` |
 | `dw task-queue:drain <queue>` | Build-ID-Kohorte als auslaufend markieren, damit sie keine neuen Tasks übernimmt. | `--build-id <value>`, `--unversioned`, `--json` |
 | `dw task-queue:resume <queue>` | Frühere Leerung aufheben, sodass die Kohorte wieder neue Tasks übernimmt. | `--build-id <value>`, `--unversioned`, `--json` |

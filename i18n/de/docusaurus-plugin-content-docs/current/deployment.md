@@ -6,9 +6,7 @@ description: Einen unterstützten Selbsthosting-Weg für Durable Workflow und da
 
 # Selbsthosting-Bereitstellungen {#self-hosting-deployments}
 
-Bestehende Läufe bleiben auf der Quelle, während neue Starts verlagert werden.
-
-Durable Workflow unterstützt mehrere selbst gehostete Formen. Wählen Sie den kleinsten Weg, der zu Ihrer Betriebsumgebung passt, und halten Sie Verträge für Image, Datenbank, Cache, Authentifizierung, Bereitschaft und Upgrades explizit.
+Durable Workflow unterstützt mehrere selbst gehostete Formen. Wählen Sie den kleinsten Weg, der zu Ihrer Betriebsumgebung passt, und halten Sie Verträge für Image, Datenbank, Authentifizierung, Bereitschaft und Upgrades explizit.
 
 Dieser Leitfaden behandelt die eigenständige Serverdistribution. Um eine Anwendung, die die eingebettete Laravel-Bibliothek ausführt, auf den Server umzustellen, folgen Sie [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/). Er verspricht keine regionsübergreifende Replikation, automatisches regionales Failover oder Failback.
 
@@ -531,7 +529,7 @@ Replikazahlen und Ressourcen sind Ausgangsbeispiele, keine Kapazitätsgarantien.
 
 ### SDK-Worker von null Replikaten hochskalieren {#sdk-workers-from-zero}
 
-Mit dem nativen Server ab 3.14.0 kann ein Worker-Deployment bei null Replikaten starten. Prüfe, ob `/api/cluster/info` die Funktion `capabilities.prometheus_text_metrics` meldet. Stelle Prometheus über ein Kubernetes-Secret einen eigenen, nur lesenden Scrape-Token als `DW_METRICS_TOKEN` bereit. Erfasse `/metrics?namespace=default` und richte ein KEDA-`ScaledObject` für dein SDK-Worker-Deployment ein. Setze `minReplicaCount: 0`, `activationThreshold: "0"` und den Schwellenwert entsprechend den Task-Slots pro Replikat. [Scrape- und KEDA-Manifeste](https://github.com/durable-workflow/server/tree/3.19.0/k8s/helm/examples/autoscaling)
+Mit dem nativen Server ab 3.14.0 kann ein Worker-Deployment bei null Replikaten starten. Prüfen Sie, ob `/api/cluster/info` die Funktion `capabilities.prometheus_text_metrics` meldet. Stellen Sie Prometheus über ein Kubernetes-Secret einen eigenen, nur lesenden Scrape-Token als `DW_METRICS_TOKEN` bereit. Erfassen Sie `/metrics?namespace=default` und richten Sie ein KEDA-`ScaledObject` für Ihr SDK-Worker-Deployment ein. Setzen Sie `minReplicaCount: 0`, `activationThreshold: "0"` und den Schwellenwert entsprechend den Task-Slots pro Replikat. [Scrape- und KEDA-Manifeste](https://github.com/durable-workflow/server/tree/3.19.0/k8s/helm/examples/autoscaling)
 
 ```promql
 (
@@ -541,7 +539,7 @@ Mit dem nativen Server ab 3.14.0 kann ein Worker-Deployment bei null Replikaten 
 or (vector(0) and on() up{job="durable-workflow-server"} == 1)
 ```
 
-Die Abfrage nutzt ein verfügbares Scrape-Ziel für den Namespace, um eine leere Queue als null zu erfassen. Passe Namespace, Task-Queue und den `up`-Selektor an dein Deployment an. Tasks mit einer Lease halten Worker aktiv. Pausierte Activity-Tasks warten, bis die Zuteilung fortgesetzt wird. Prüfe vor dem Herunterskalieren eines Worker-Builds die ausstehenden Tasks der Kohorte. [Leitfaden zum Build-ID-Rollout](./polyglot/worker-build-id-rollout.md#pending-workflow-tasks-by-cohort)
+Die Abfrage nutzt ein verfügbares Scrape-Ziel für den Namespace, um eine leere Queue als null zu erfassen. Passen Sie Namespace, Task-Queue und den `up`-Selektor an Ihr Deployment an. Tasks mit einer Lease halten Worker aktiv. Pausierte Activity-Tasks warten, bis die Zuteilung fortgesetzt wird. Prüfen Sie vor dem Herunterskalieren eines Worker-Builds die ausstehenden Tasks der Kohorte. [Leitfaden zum Build-ID-Rollout](./polyglot/worker-build-id-rollout.md#pending-workflow-tasks-by-cohort)
 
 ### SIGTERM zustellen und die Bereinigung abwarten {#sdk-worker-pod-shutdown}
 

@@ -9,22 +9,12 @@ keywords:
   - Workflow-Überwachung
   - dauerhafte Historie
   - Laufzeittelemetrie
-  - Waterline Handlungsmöglichkeiten
-  - rein diagnostische Nachweise
   - Reparaturzustand
 ---
 
 # Überwachung {#monitoring}
 
-[Waterline](#built-in-waterline) ist die Operatoroberfläche und API für den Workflow-Zustand.
-
-Waterline gibt es in drei Formen:
-
-- **In den Server integriert.** Server 3.52.1 und neuer liefern Waterline über ihren eigenen Port aus, wenn Sie `DW_WATERLINE_ENABLED=true` setzen. So betreiben Sie Waterline mit einem [selbst gehosteten Server](./polyglot/server.md). Siehe [In den Server integriert](#built-in-waterline).
-- **Das Dienst-Image** `durableworkflow/waterline` liest den von einem eigenständigen Server verwalteten Zustand über das PHP-SDK. Es ist seit Server 3.52.1 **abgekündigt** und erhält Sicherheitskorrekturen bis 2027-06-30. Wechseln Sie mit dem [Migrationsleitfaden](./waterline-migration.md) zur integrierten Oberfläche.
-- **Das Composer-Paket** läuft in einer bestehenden eingebetteten Laravel-Anwendung und liest deren dauerhaften Zustand im Prozess. Das Paket 2.x ist eingefroren: Es bleibt unterstützt und erhält Sicherheitskorrekturen, aber keine neuen Funktionen, und für bestehende Nutzer wird nichts entfernt. Um die Anwendung und ihre Läufe auf den Server umzustellen, folgen Sie [Eine Laravel-Anwendung in den Dienstmodus überführen](./laravel-adoption.md).
-
-Das eingebettete Paket und das Dienst-Image stellen dieselbe Waterline-Oberfläche und dieselben Operatorroutenfamilien `/waterline/api/...` bereit. Die in den Server integrierte Oberfläche liest stattdessen die eigene API des Servers. Keine der Formen führt Laufzeitzustände zusammen: Jede Ansicht ist auf Läufe ihrer Laufzeit und ihres Namespace begrenzt. Beim selbst gehosteten Server bleiben native API-, CLI- und SDK-Operatorschnittstellen verfügbar, unabhängig davon, ob Sie Waterline aktivieren. Die [Server-API-Referenz](./polyglot/server-api-reference.md) beschreibt diese nativen Routen, die [Waterline-Operator-API-Referenz](./waterline-operator-api.md) die Routen und Antwortverträge des Pakets.
+[Waterline](#built-in-waterline) ist die Webseite des Servers für den Zustand Ihrer Workflows. Es gehört zum Server, und Sie schalten es mit `DW_WATERLINE_ENABLED=true` ein. Die [CLI](./polyglot/cli.mdx) und die [Server-API](./polyglot/server-api-reference.md) zeigen dieselben Fakten, auch wenn Waterline ausgeschaltet ist.
 
 Durable Workflow hat zwei Beobachtbarkeitsebenen:
 
@@ -35,7 +25,7 @@ Durable Workflow hat zwei Beobachtbarkeitsebenen:
 
 Waterline ersetzt bewusst keine Worker-Metriken. Wurde eine eigene Metrik im Aktivitäts- oder Worker-Code aufgezeichnet, fragen Sie den Telemetrieendpunkt des Workers ab. Verwenden Sie Waterline, um dieses Laufzeitsignal mit dauerhafter Workflow-Historie und aktuellem Laufzustand zu korrelieren.
 
-Die Einrichtung von Workern und Clients bleibt ebenfalls von der Operatoroberfläche getrennt. Verwenden Sie beim Verbinden von Anwendungsclients und Workern mit der Namespace-verantwortlichen Laufzeit neben den Sprachleitfäden die [Go-SDK-API-Referenz](https://pkg.go.dev/go.durable-workflow.com/sdk), die generierte [PHP-SDK-API-Referenz](https://php.durable-workflow.com/api/), [Python-SDK-API-Referenz](https://python.durable-workflow.com/) oder [Rust-SDK-API-Referenz](https://rust.durable-workflow.com/).
+Die Einrichtung von Workern und Clients bleibt ebenfalls von der Operatoroberfläche getrennt. Verwenden Sie beim Verbinden von Anwendungsclients und Workern mit der Namespace-verantwortlichen Laufzeit neben den Sprachleitfäden die [Go-SDK-API-Referenz](https://pkg.go.dev/go.durable-workflow.com/sdk), die generierte [PHP-SDK-API-Referenz](https://php.durable-workflow.com/api/), [Python-SDK-API-Referenz](https://python.durable-workflow.com/), [Rust-SDK-API-Referenz](https://rust.durable-workflow.com/) oder [TypeScript-SDK-API-Referenz](https://typescript.durable-workflow.com/).
 
 Zeigt Worker-Telemetrie wiederholte Übernahmen, Rennen um verspätete Abschlüsse oder feststeckende Leases, lesen Sie zusätzlich [Ausführungsgarantien und Idempotenz](./constraints/execution-guarantees.md). Dieser Vertrag trennt Unsicherheit des At-least-once-Transports von doppelten dauerhaften Ergebnissen, damit scheinbar doppelte Nachweise nicht zu falschen Betriebsentscheidungen führen.
 
@@ -49,7 +39,7 @@ Verbinden Sie Anwendungsanfragen, Workflow-Tasks und Aktivitätsversuche über P
 
 ### Tracing im Service-Modus {#service-mode-tracing}
 
-Konfigurieren Sie Provider, Sampling, Propagatoren und begrenzten Export, bevor Sie SDK-Telemetrie aktivieren. Nutzen Sie die [Go-Tracing-Leitfaden](./polyglot/go.md#tracing), den [PHP-Leitfaden](https://php.durable-workflow.com/operate/tracing/), den [Python-Leitfaden](https://python.durable-workflow.com/telemetry/) oder die [Rust-API](https://rust.durable-workflow.com/durable_workflow/telemetry/) auf Englisch.
+Konfigurieren Sie Provider, Sampling, Propagatoren und begrenzten Export, bevor Sie SDK-Telemetrie aktivieren. Nutzen Sie den [Go-Tracing-Leitfaden](./polyglot/go.md#tracing), den [PHP-Leitfaden](https://php.durable-workflow.com/operate/tracing/), den [Python-Leitfaden](https://python.durable-workflow.com/telemetry/) oder die [Rust-API](https://rust.durable-workflow.com/durable_workflow/telemetry/) auf Englisch.
 
 | Runtime | Propagationsgrenze |
 | --- | --- |
@@ -86,7 +76,7 @@ Jeder offene Lauf hat einen `liveness_state`, der angibt, worauf er wartet, und 
 | `timer_scheduled` | Wartet auf einen Timer. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Wartet auf ein Signal, eine Bedingungsänderung oder einen Child-Workflow. |
 | `activity_running_without_task` | Eine Aktivität läuft ohne offenen Task. Die Reparatur wartet, damit die Arbeit nicht doppelt läuft. |
-| `workflow_replay_blocked` | Der Workflow-Task kann den aufgezeichneten Verlauf nicht wiedergeben, etwa nach einer inkompatiblen Codeänderung. Der Lauf bleibt offen, bis der Code korrigiert ist. |
+| `workflow_replay_blocked` | Der Workflow-Task kann den aufgezeichneten Verlauf nicht wiedergeben, etwa nach einer inkompatiblen Codeänderung. [Korrigieren Sie den Code und reparieren Sie den Lauf](./features/versioning.md#blocked-run). |
 | `repair_needed` | Der Lauf hat keinen vertrauenswürdigen Weg zum Fortfahren, etwa nach einem abgelaufenen Lease, einer fehlgeschlagenen Zustellung oder einem fehlenden Task. Dazu gehören auch Workflow-Tasks im Service-Modus, die Worker immer wieder fehlschlagen lassen. |
 | `closed` | Der Lauf ist geschlossen. |
 
@@ -100,7 +90,7 @@ Läufe mit Problemen bei Workflow-Tasks haben `task_problem = true`. Filtern Sie
 
 ### Metriken und Health {#stuck-run-metrics}
 
-Eingebettete Operator-Metriken (`operator_metrics` in den Waterline-Statistiken) zählen offene Läufe in jedem Problemzustand. Geschlossene Läufe werden nicht gezählt.
+`dw system:operator-metrics` zählt die offenen Läufe in jedem Problemzustand. Geschlossene Läufe werden nicht gezählt.
 
 | Feld | Bedeutung |
 | --- | --- |
@@ -109,10 +99,6 @@ Eingebettete Operator-Metriken (`operator_metrics` in den Waterline-Statistiken)
 | `operator_metrics.runs.repair_needed`, `operator_metrics.runs.oldest_repair_needed_at`, `operator_metrics.runs.max_repair_needed_age_ms` | Dasselbe für `repair_needed`. |
 
 Die beratende Health-Prüfung `replay_blocked_runs` (Kategorie `correctness`) meldet `warning`, solange ein offener Lauf wiedergabeblockiert ist.
-
-Der native Server meldet `replay_blocked` und die Prüfung `replay_blocked_runs` ab 3.6.0.
-
-Ab Workflow 2.27 zählt `operator_metrics.namespace_scope_refusals` die Arbeit, die die Namespace-Allowlist der App in den letzten 15 Minuten abgelehnt hat, nach Namespace und Pfad. `job` zählt übersprungene eingereihte Jobs. `repair`, `timeout` und `schedule_tick` zählen Reparaturkandidaten, abgelaufene Fristen und fällige Zeitpläne, die länger als zwei Minuten in einem Namespace außerhalb der Allowlist liegen geblieben sind. Die beratende Health-Prüfung `namespace_scope_refusals` warnt, solange weiter Ablehnungen eintreffen, und wird 15 Minuten nach der letzten zurückgesetzt. Die Zähler liegen im Standard-Cache-Store. Verwenden Sie daher einen gemeinsamen Store (Redis, Datenbank oder Memcached), damit der Webprozess, der den Health-Status liefert, die Zähler der Worker sieht.
 
 ### Fehlgeschlagene Workflow-Tasks im Server {#server-workflow-task-failures}
 
@@ -127,13 +113,13 @@ Alarmieren Sie, wenn `max_consecutive_failures` weiter steigt: Dann schlägt ein
 ### Reparatur {#repair}
 
 - `workflow_replay_blocked`: Stellen Sie Workflow-Code bereit, der den aufgezeichneten Verlauf wiedergeben kann (siehe [Versionierung](./features/versioning.md)), und reparieren Sie dann den Lauf.
-- `repair_needed`: Reparieren Sie den Lauf oder überlassen Sie es dem Reparaturdurchlauf (`workflow:v2:repair-pass` eingebettet, `dw system:repair-pass` im Server). Der Server akzeptiert auch `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
+- `repair_needed`: Reparieren Sie den Lauf oder überlassen Sie es dem Reparaturdurchlauf (`dw system:repair-pass`). Der Server akzeptiert auch `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
 
 Was die Reparatur tut, beschreibt [Fehler und Wiederherstellung](./failures-and-recovery.md).
 
 ### Debug-Befunde für Läufe auf dem nativen Server {#native-run-debug-findings}
 
-Öffne den betroffenen Lauf in Waterline und ermittle im Verlauf das letzte aufgezeichnete Ereignis. Untersuche denselben Lauf mit `dw debug workflow <workflow-id> --run-id <run-id> --output=json`. Wähle seinen Namespace in der CLI. `execution.liveness_state` zeigt reguläre Wartezustände. `findings` erläutert Zustellungs- oder Wiederherstellungsprobleme. Die Debug-Ausgabe erfasst eine begrenzte Auswahl ausstehender Arbeit.
+Öffnen Sie den betroffenen Lauf in Waterline und ermitteln Sie im Verlauf das letzte aufgezeichnete Ereignis. Untersuchen Sie denselben Lauf mit `dw debug workflow <workflow-id> --run-id <run-id> --output=json`. Wählen Sie seinen Namespace in der CLI. `execution.liveness_state` zeigt reguläre Wartezustände. `findings` erläutert Zustellungs- oder Wiederherstellungsprobleme. Die Debug-Ausgabe erfasst eine begrenzte Auswahl ausstehender Arbeit.
 
 | `diagnostic_status` | Was zu prüfen ist |
 | --- | --- |
@@ -145,21 +131,21 @@ Was die Reparatur tut, beschreibt [Fehler und Wiederherstellung](./failures-and-
 
 | Befund | Bedeutung und nächster Schritt |
 | --- | --- |
-| `no_active_pollers` | Arbeit steht aus, aber auf der Queue des Laufs sind keine Poller aktiv. Prüfe Namespace und Queue und starte den zuständigen Worker. |
-| `pending_workflow_type_unsupported` | Der ausstehende Workflow-Typ fehlt in den Registrierungen aktiver Poller. Prüfe die genaue Schreibweise einschließlich Groß- und Kleinschreibung und registriere einen passenden Worker für die gemeldete Queue. |
-| `pending_activity_queue_without_active_pollers` | Auf der eigenen Queue der Activity sind keine Poller aktiv. Starte dort einen Activity-Worker. |
-| `pending_activity_type_unsupported` | Die aktiven Poller der Activity-Queue melden andere Typen. Registriere den gemeldeten Activity-Typ auf dieser Queue. |
-| `eligible_worker_slots_busy` | Alle geeigneten Worker melden in aktuellen Berichten null freie Slots für diese Task-Art. Öffne in Waterline die vollständigen Details und die Laufdiagnose oder prüfe Queue, Typ und Worker-Anzahl im CLI-Befund. Prüfe laufende Arbeit und starte bei anhaltendem Rückstand einen kompatiblen Worker. |
-| `expired_leases` | Auf der Queue gibt es abgelaufene Leases. Prüfe vor der Reparatur den Worker-Zustand sowie Leases und Fehler der betroffenen Tasks. |
-| `task_problem` | Der Lauf hat ein aktives Workflow-Task-Problem. Untersuche den ausstehenden Task und seine letzten Fehler. |
-| `task_recovery_history` | Die Wiederherstellung eines früheren Workflow-Task-Problems ist aufgezeichnet. Prüfe damit die frühere Unterbrechung und kontrolliere den aktuellen Zustand. |
-| `repair_attention` | Der Lauf braucht eine Reparatur. Prüfe fehlende oder fehlgeschlagene Arbeit und folge dem obigen Reparaturverfahren. |
-| `workflow_replay_blocked` | Ein Workflow-Task kann den Verlauf nicht wiedergeben. Stelle kompatiblen Workflow-Code wieder her und repariere dann den ausgewählten Lauf. |
-| `no_compatible_worker` | Der Task erfordert eine Kompatibilitätskennung, die kein aktiver Worker der Queue meldet. Stelle einen Worker für diese Kennung wieder bereit. |
-| `no_update_capable_worker` | Ein bereiter Task trägt ein angenommenes Update, aber kein aktiver Worker für den Typ des Laufs in seiner Queue kann ihn übernehmen. `update_fleet_reason` nennt, was fehlt: `update_capability_missing` (keiner meldet `workflow_updates`), `protected_update_capability_missing` (keiner akzeptiert geschützte Update-Argumente) oder `update_not_declared` (keiner deklariert den Namen des Updates). Starte einen Worker, der den Update-Handler registriert. Server 3.71.0 und neuer melden es. |
-| `workflow_build_draining` | Der Workflow-Task benötigt einen aus der Zuteilung genommenen Build. Setze den Build bei Bedarf fort und prüfe, dass ein kompatibler Worker pollt. |
-| `no_eligible_workflow_worker` | Für Build und Typ des Workflow-Tasks ist kein Worker aktiv. Starte einen passenden Worker und prüfe Registrierung und Polling. |
-| `workflow_definition_routing_blocked` | Für den bereiten Task gibt es keine geeignete Workflow-Definitionsroute. Prüfe die Routing-Anforderungen des Laufs und die Definitionen der Worker seiner Queue. |
+| `no_active_pollers` | Arbeit steht aus, aber auf der Queue des Laufs sind keine Poller aktiv. Prüfen Sie Namespace und Queue und starten Sie den zuständigen Worker. |
+| `pending_workflow_type_unsupported` | Der ausstehende Workflow-Typ fehlt in den Registrierungen aktiver Poller. Prüfen Sie die genaue Schreibweise einschließlich Groß- und Kleinschreibung und registrieren Sie einen passenden Worker für die gemeldete Queue. |
+| `pending_activity_queue_without_active_pollers` | Auf der eigenen Queue der Activity sind keine Poller aktiv. Starten Sie dort einen Activity-Worker. |
+| `pending_activity_type_unsupported` | Die aktiven Poller der Activity-Queue melden andere Typen. Registrieren Sie den gemeldeten Activity-Typ auf dieser Queue. |
+| `eligible_worker_slots_busy` | Alle geeigneten Worker melden in aktuellen Berichten null freie Slots für diese Task-Art. Öffnen Sie in Waterline die vollständigen Details und die Laufdiagnose oder prüfen Sie Queue, Typ und Worker-Anzahl im CLI-Befund. Prüfen Sie laufende Arbeit und starten Sie bei anhaltendem Rückstand einen kompatiblen Worker. |
+| `expired_leases` | Auf der Queue gibt es abgelaufene Leases. Prüfen Sie vor der Reparatur den Worker-Zustand sowie Leases und Fehler der betroffenen Tasks. |
+| `task_problem` | Der Lauf hat ein aktives Workflow-Task-Problem. Untersuchen Sie den ausstehenden Task und seine letzten Fehler. |
+| `task_recovery_history` | Die Wiederherstellung eines früheren Workflow-Task-Problems ist aufgezeichnet. Prüfen Sie damit die frühere Unterbrechung und kontrollieren Sie den aktuellen Zustand. |
+| `repair_attention` | Der Lauf braucht eine Reparatur. Prüfen Sie fehlende oder fehlgeschlagene Arbeit und folgen Sie dem obigen Reparaturverfahren. |
+| `workflow_replay_blocked` | Ein Workflow-Task kann den Verlauf nicht wiedergeben. Stellen Sie kompatiblen Workflow-Code wieder her und reparieren Sie dann den ausgewählten Lauf. |
+| `no_compatible_worker` | Der Task erfordert eine Kompatibilitätskennung, die kein aktiver Worker der Queue meldet. Stellen Sie einen Worker für diese Kennung wieder bereit. |
+| `no_update_capable_worker` | Ein bereiter Task trägt ein angenommenes Update, aber kein aktiver Worker für den Typ des Laufs in seiner Queue kann ihn übernehmen. `update_fleet_reason` nennt, was fehlt: `update_capability_missing` (keiner meldet `workflow_updates`), `protected_update_capability_missing` (keiner akzeptiert geschützte Update-Argumente) oder `update_not_declared` (keiner deklariert den Namen des Updates). Starten Sie einen Worker, der den Update-Handler registriert. Server 3.71.0 und neuer melden es. |
+| `workflow_build_draining` | Der Workflow-Task benötigt einen aus der Zuteilung genommenen Build. Setzen Sie den Build bei Bedarf fort und prüfen Sie, dass ein kompatibler Worker pollt. |
+| `no_eligible_workflow_worker` | Für Build und Typ des Workflow-Tasks ist kein Worker aktiv. Starten Sie einen passenden Worker und prüfen Sie Registrierung und Polling. |
+| `workflow_definition_routing_blocked` | Für den bereiten Task gibt es keine geeignete Workflow-Definitionsroute. Prüfen Sie die Routing-Anforderungen des Laufs und die Definitionen der Worker seiner Queue. |
 
 Der Befund zu belegten Slots setzt einen aktuellen Slot-Bericht jedes geeigneten Workers voraus. Fehlt ein Bericht oder ist er veraltet, bleibt die Kapazität unbekannt. Siehe [Queue-Zulassung](./polyglot/task-queue-admission.md).
 
@@ -185,35 +171,14 @@ Die [Server-Referenz](https://github.com/durable-workflow/server/blob/main/docs/
 
 ### Umgebungsbanner {#waterline-environment-banner}
 
-Kennzeichnen Sie Produktions- und Nichtproduktions-Tabs mit dem Waterline-Umgebungsbanner. Das in den Server integrierte Waterline liest `DW_WATERLINE_ENV_NAME` und `DW_WATERLINE_ENV_COLOR`; die Farbe ist dort ein Name: `blue`, `green`, `orange`, `purple`, `red`, `yellow` oder `neutral`. Der [Migrationsleitfaden](./waterline-migration.md#environment-badge-colors) ordnet die Hexwerte unten diesen Namen zu.
-
-Diese Variablen funktionieren in eingebettetem Laravel und im eigenständigen Dienst-Image:
+Geben Sie der Produktion eine eigene Farbe, damit niemand sie für ein Testsystem hält:
 
 ```dotenv
-WATERLINE_ENV_NAME=production
-WATERLINE_ENV_COLOR="#dc3545"
+DW_WATERLINE_ENV_NAME=production
+DW_WATERLINE_ENV_COLOR=red
 ```
 
-`WATERLINE_ENV_COLOR` wählt aus einer festen CSP-kompatiblen Palette:
-
-| Akzeptierter Wert | Bannerfarbe |
-| --- | --- |
-| `#0d6efd` oder `#2563eb` | Blau |
-| `#198754` oder `#28a745` | Grün |
-| `#6f42c1` oder `#7746ec` | Violett |
-| `#dc3545` | Rot |
-| `#fd7e14` | Orange |
-| `#ffc107` | Gelb |
-
-Andere Werte erscheinen neutral grau, auch gültige Hexfarben wie `#ff0000`. Verwenden Sie einen Tabellenwert für die gewünschte Farbe.
-
-In eingebettetem Laravel sind die aufgelösten Schlüssel `env_name` und `env_color` in `config/waterline.php` maßgeblich. Eine veröffentlichte Konfiguration kann umgebungsbasierte Werte überschreiben. Erstellen Sie nach Änderungen den Konfigurationscache der Anwendung im normalen Deployment neu:
-
-```bash
-php artisan config:cache
-```
-
-Wenn das Banner von `.env` abweicht, prüfen Sie die aufgelöste Waterline-Konfiguration. Der Cache bleibt bis zur Neuerstellung wirksam. Aktualisieren Sie im eigenständigen Service-Modus die Waterline-Deployment-Umgebung und erstellen oder deployen Sie den Waterline-Container neu, damit er die Werte lädt. Dies sind Waterline-Anzeigeeinstellungen; wenden Sie sie auf den oben beschriebenen Waterline-Service an.
+Die Farbe ist `blue`, `green`, `orange`, `purple`, `red`, `yellow` oder `neutral`.
 
 ## Control-Plane-Aktionen aus Waterline {#control-plane-actions-from-waterline}
 
@@ -221,11 +186,11 @@ Operatoren können Workflows direkt aus der Detailansicht abbrechen, terminieren
 
 Das in den Server integrierte Waterline sendet jeden Befehl mit der angemeldeten Sitzung an den Server. Die Rolle der Sitzung bestimmt, welche Befehle angeboten werden, und der Server prüft jede Anfrage.
 
-Im Dienst-Image leitet Waterline unterstützte Befehle über das PHP-SDK weiter. Mutationen erfordern sowohl `WATERLINE_ACCESS_MODE=operator` als auch Serverzugangsdaten mit Berechtigung für den Befehl. Ist Waterline nicht bereitgestellt, können Operatoren immer direkt Server-API oder CLI verwenden.
+[Waterline und die Server-API](./waterline-operator-api.md) nennt die Route hinter jeder Seite und Aktion.
 
 ## Verwandte Leitfäden {#related-guides}
 
-- [Wechsel zum in den Server integrierten Waterline](./waterline-migration.md) ersetzt das abgekündigte Dienst-Image.
+- [Wechsel zum in den Server integrierten Waterline](./waterline-migration.md) ist für alle, die noch das alte Waterline-Image betreiben.
 - [Ausführungsgarantien und Idempotenz](./constraints/execution-guarantees.md) erklärt den Vertrag für Replay, Wiederholung, Lease-Ablauf und dauerhafte Ergebnisse, der Operatornachweise prägt.
 - [Fehler und Wiederherstellung](./failures-and-recovery.md) erklärt erschöpfte Wiederholungen, nicht wiederholbare Fehler, Timeouts und Reparaturverhalten hinter den Dashboard-Fakten.
 - [KI-gestützte Entwicklung](./ai-assisted-development.md) benennt die Server-, Waterline-, CLI- und LLM-lesbaren Verträge, die Agenten zur Diagnose des Workflow-Zustands verwenden sollten.

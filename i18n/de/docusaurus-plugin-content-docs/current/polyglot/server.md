@@ -312,9 +312,9 @@ Aufbewahrungsdurchläufe überspringen archivierte Läufe und `forever`-Namespac
 
 Brauchen Sie die Historie länger als die möglichen 1 bis 365 Tage, behalten Sie sie entweder in der Datenbank oder pflegen unabhängige, geprüfte Exporte. Das [Verfahren für langfristige Historie](../retention.md#keeping-history-beyond-database-retention) beschreibt die Auswahl nach `CloseTime`, die Paginierung, externe Bytes und den Abgleich der Exporte vor der Bereinigung. Die veröffentlichte API kann Archivierung nicht aufheben. Archivierte Läufe können somit später nicht durch Server-Aufbewahrungsdurchläufe gelöscht werden.
 
-Bereinigung entfernt Historie, zugehörige Details und geeignete externe Payloads. Eine spätere Verlängerung stellt sie nicht wieder her.
-
 Ein Historienexport erhält externe Referenzen, keine unabhängigen Kopien der Objekte. Auf nativem Server 3.0.3 oder neuer schreibt `dw workflow:history-archive` (dw 2.13.0 oder neuer, Admin-Zugangsdaten) ein eigenständiges, verifiziertes Archiv. Es enthält den Export, die exakten Bytes jedes referenzierten externen Objekts, ein Manifest ihrer Digests und eine Quittung. Das Archiv bleibt lesbar, nachdem die Aufbewahrung den Lauf bereinigt hat, und auch ohne den Server oder dessen Payload-Speicher. Siehe die [Befehle für Historienarchive](./cli-reference.md#history-archives) und den [Leitfaden zum Archivformat](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md) des Servers. Der native Server 3.30.0 ergänzt nur den Offline-Prüfer `durable-workflow-server history-archive verify`. Lehnen Sie auch bereits bereinigte Historie ab, statt ihrem Merkmal `history_complete` zu vertrauen. Der bekannte falsche Vollständigkeitsnachweis bleibt unter [Workflow #856](https://github.com/durable-workflow/workflow/issues/856) offen.
+
+Bereinigung entfernt Historie, zugehörige Details und geeignete externe Payloads. Eine spätere Verlängerung stellt sie nicht wieder her.
 
 ### Namespaces {#namespaces}
 
@@ -417,102 +417,53 @@ curl http://localhost:8080/api/cluster/info \
 
 Liefert Build-Identität, Fähigkeitsflags, Protokollmanifeste, Limits und
 Erkennungsdaten für den Namespace aus `X-Namespace` (oder dem Abfrageparameter
-`namespace`, sonst `default`). Gekürzte Ausgabe des Images 3.5.0:
+`namespace`, sonst `default`). Gekürzte Ausgabe:
 
 ```json
 {
-  "version": "3.5.0",
+  "version": "3.74.0",
   "implementation": "rust",
-  "development": false,
-  "server_id": "2145ce2abb12",
   "default_namespace": "default",
   "supported_sdk_versions": {
+    "go": ">=1.0.0,<2.0.0",
     "php": ">=3.8.1,<4.0.0",
     "python": ">=2.13.0,<3.0.0",
-    "rust": ">=4.10.3,<5.0.0",
+    "rust": ">=4.10.3,<7.0.0",
+    "typescript": ">=0.1.1,<1.0.0",
     "cli": ">=2.0.0,<3.0.0"
-  },
-  "client_compatibility": {
-    "schema": "durable-workflow.v2.client-compatibility",
-    "version": 2,
-    "authority": "protocol_manifests",
-    "fail_closed": true,
-    "...": "..."
   },
   "capabilities": {
     "workflow_tasks": true,
-    "activity_tasks": true,
     "signals": true,
-    "queries": true,
-    "updates": true,
     "schedules": true,
-    "child_workflow_start_turn": true,
-    "condition_wait_occurrence_deadline": true,
-    "timer_runtime_contract": false,
     "payload_codecs": ["avro"],
-    "response_compression": []
+    "response_compression": ["gzip", "deflate"],
+    "...": "..."
   },
-  "control_plane": {
-    "version": "2",
-    "request_contract": { "schema": "durable-workflow.v2.control-plane-request.contract", "version": 1, "...": "..." }
-  },
+  "control_plane": { "version": "2", "...": "..." },
   "worker_protocol": {
     "version": "1.20",
-    "server_capabilities": {
-      "supported_workflow_task_commands": ["schedule_activity", "start_timer", "complete_workflow", "..."],
-      "query_tasks": true,
-      "workflow_updates": true,
-      "sticky_execution": { "supported": true, "...": "..." },
-      "sticky_history_suffix": { "supported": true, "version": 1 },
-      "activity_workflow_continuation": { "version": 1, "...": "..." },
-      "...": "..."
-    }
+    "server_capabilities": { "query_tasks": true, "workflow_updates": true, "...": "..." },
+    "...": "..."
   },
   "namespace": { "name": "default", "exists": true, "status": "active", "...": "..." },
   "limits": { "max_payload_bytes": 2097152, "...": "..." },
-  "structural_limits": { "...": "..." },
-  "discovery": {
-    "mode": "compatibility",
-    "operator_metrics_path": "/api/system/operator-metrics",
-    "task_repair_path": "/api/system/repair"
-  },
-  "native_unqualified": {
-    "topology": "Native runs as one process role and publishes no topology manifest.",
-    "...": "..."
-  },
-  "payload_codec": "avro",
-  "qualified_for_php_takeover": false
+  "...": "..."
 }
 ```
 
-Wichtige Feldhinweise für Client-Code:
+Die SDKs lesen das für Sie aus. Wenn Sie einen eigenen Client schreiben:
 
-- Die Build-Version steht in `version`, nicht in `server_version`.
-  `implementation` ist auf dem nativen Server `"rust"`.
-- Prüfen Sie `control_plane.version` und `worker_protocol.version`, bevor Sie die
-  API aufrufen. Der native Server 3.5.0 bedient Steuerungsebene `2` und Worker-Protokoll
-  `1.20` und akzeptiert Worker-Anfragen mit jeder Protokollversion von `1.0` bis
-  `1.20`.
-- Workflow-Aufgabenbefehle stehen unter
-  `worker_protocol.server_capabilities.supported_workflow_task_commands`.
-- Seit 3.5.0 meldet `worker_protocol.server_capabilities` `sticky_execution` und `sticky_history_suffix`. Seit 3.4.0 meldet es `activity_workflow_continuation`. Seit 3.31.2 enthält dieses Objekt außerdem `2` in `supported_versions` und ein `v2`-Mitglied. Worker ab PHP SDK 3.38.0 verwenden Version 2 standardmäßig, wenn der Server sie meldet, und schließen Activities sonst auf dem gewöhnlichen Weg ab. Ältere PHP-SDK-Worker verwenden die Fähigkeit nur nach ihrem eigenen Opt-in. In unserem Benchmark mit 200 Workflows zu je fünf Schritten senkte Version 2 die mediane Laufzeit um 27–29 % ([Messung](https://github.com/durable-workflow/server/issues/1181#issuecomment-7236357754)).
-- Ein auf `false` gesetztes Fähigkeitsflag benennt eine Funktion oder einen
-  veröffentlichten Vertrag, den der native Server nicht bedient.
-  `response_compression` ist leer, weil der native Server Antworten
-  unkomprimiert sendet.
-- `native_unqualified` listet Teile der Antwort, die dieser Server auslässt,
-  jeweils mit Begründung.
-- Seit 3.1.0 bedient der native Server auch `supported_sdk_versions` und
-  `client_compatibility`, die `server:info` und `doctor` der CLI lesen.
-  `client_compatibility.authority` ist `"protocol_manifests"`: Prüfen Sie die
-  Protokollmanifeste, nicht die SDK-Bereiche, bevor Sie die API aufrufen.
-- Der einzige Payload-Codec ist Avro: `capabilities.payload_codecs` ist genau
-  `["avro"]`.
-- Die Antwort enthält außerdem die Manifeste `auth_composition_contract`,
-  `principal_attribution_contract`, `service_catalog_read_contract` und
-  `message_streams_contract`.
-- `worker_protocol` enthält nur `version`, `server_capabilities` und seit 3.31.5
-  `negotiation`, das die standardmäßige Zulassung von Worker-Headern beschreibt.
+- Die Version des Servers steht in `version`. Richten Sie sich aber nicht nach ihr,
+  sondern nach `control_plane.version`, `worker_protocol.version` und den
+  Fähigkeitsflags.
+- Der Server akzeptiert Worker-Anfragen mit einer Protokollversion von `1.0` bis zu
+  der in `worker_protocol.version`.
+- Eine Fähigkeit mit dem Wert `false` hat dieser Server nicht.
+- `worker_protocol.server_capabilities.supported_workflow_task_commands` listet die
+  Befehle, mit denen ein Workflow-Task abgeschlossen werden darf.
+- Payloads sind immer Avro.
+
 ## Worker verbinden {#connecting-workers}
 
 Worker pollen Server nach Aufgaben und führen Workflow-Code oder Aktivitäten aus. Siehe [Worker-Protokoll](/docs/polyglot/worker-protocol) für den vollständigen Vertrag. Rollenmatrix, Namespace-Auflösung und genauen Registrierungs-Payload beschreibt [Namespace, Authentifizierung und Registrierung](/docs/polyglot/namespace-auth-workers).
@@ -579,7 +530,7 @@ Server prüft die Existenz des Namespace. Legen Sie ihn vor Worker-/Client-Zugri
 
 Eine curl-Anleitung steht im [Server-README](https://github.com/durable-workflow/server#getting-started-end-to-end-workflow).
 
-Siehe [Queue-Zulassung](/docs/polyglot/task-queue-admission) für Worker-Plätze, serverseitige Lease-Grenzen, Minutenzustellbudgets und Abfrage-Gegendruck.
+Unter [Queue-Zulassung](/docs/polyglot/task-queue-admission) sehen Sie, ob Worker freie Plätze haben und wie Sie weniger Tasks gleichzeitig ausführen.
 
 ## CLI {#cli}
 
@@ -609,7 +560,7 @@ dw workflow:start --type=my-workflow --input-file=input.json
 
 Die [CLI-Installationsseite](/docs/polyglot/cli#install) bietet einen plattformerkennenden Installer und direkte Binärdownloads.
 
-Queue-Befehle enthalten die Zulassungslage für Workflow-, Aktivitäts- und Abfrageaufgaben. Unterscheiden Sie damit fehlende Worker, belegte Plätze, serverseitige Lease-/Ratenbegrenzung und Abfrageüberlauf.
+Queue-Befehle enthalten die Zulassungslage für Workflow-, Aktivitäts- und Abfrageaufgaben. Sie zeigen, ob Worker fehlen, alle ihre Plätze belegt sind oder zu viele Abfragen warten.
 
 ## Operatoroberfläche (Waterline) {#operator-ui-waterline}
 
@@ -682,7 +633,7 @@ Steuerungsantworten einschließlich Historienlisten enthalten verschachtelte `co
 
 Validierungsfehler liefern HTTP 422 mit `reason: validation_failed`, `errors` und `validation_errors`. Workflow-Routen projizieren dies auch nach `control_plane.reason` und `control_plane.validation_errors`. Laufbezogene Befehlsrouten geben die URL-`run_id` in Antwort und `control_plane.run_id` zurück, um Instanzbefehle von ausdrücklich gewählten Läufen zu unterscheiden.
 
-Queue-Sichtbarkeit unterscheidet wachsenden dauerhaften Rückstand, fehlende Worker-Plätze und Server-Zulassungsgrenzen. `GET /api/task-queues` liefert je Queue eine Übersicht; `GET /api/task-queues/{taskQueue}` ergänzt `pollers` und `current_leases`. Beide bieten `stats.approximate_backlog_count`, `stats.approximate_backlog_age_seconds`, `stats.workflow_tasks.*` und `stats.activity_tasks.*`. Das Detailobjekt `admission` trennt Worker-Kapazität von serverseitiger Queue-/Abfragedrosselung. Flottenweiter Zufluss und Versand stehen unter `operator_metrics.backlog.tasks_added_last_minute` und `operator_metrics.backlog.tasks_dispatched_last_minute`; die Queue-Routen bieten denselben Vergleich als `stats.tasks_added_last_minute` und `stats.tasks_dispatched_last_minute`.
+Queue-Sichtbarkeit zeigt, ob eine Queue zurückfällt, weil der dauerhafte Rückstand wächst oder Worker keine freien Plätze haben. `GET /api/task-queues` liefert je Queue eine Übersicht; `GET /api/task-queues/{taskQueue}` ergänzt `pollers` und `current_leases`. Beide bieten `stats.approximate_backlog_count`, `stats.approximate_backlog_age_seconds` sowie die Bereitschafts- und Lease-Zähler `stats.workflow_tasks.*` und `stats.activity_tasks.*`. Am Detailobjekt `admission` erkennt eine Automatisierung, ob Worker oder Abfrageaufgaben an ihrer Grenze sind. Flottenweiter Zufluss und Versand stehen unter `operator_metrics.backlog.tasks_added_last_minute` und `operator_metrics.backlog.tasks_dispatched_last_minute`; die Queue-Routen bieten denselben Vergleich als `stats.tasks_added_last_minute` und `stats.tasks_dispatched_last_minute`.
 
 ### Worker-Protokoll {#worker-protocol}
 
@@ -720,7 +671,8 @@ Nur Erkennungs- und Gesundheitsendpunkte benötigen **kein** `X-Durable-Workflow
 ### Long-Poll-Verbindungen laufen sofort ab {#long-poll-connections-timing-out-immediately}
 
 **Prüfen:**
-1. Liegt das Load-Balancer-Zeitlimit über dem Long-Poll-Zeitlimit, standardmäßig 60 s?
+1. Ist das Timeout Ihres Proxys oder Load Balancers länger als die Polls der Worker?
+   Siehe [Timeout-Budgets](../deployment.md#worker-long-poll-timeout-budgets).
 
 ### Datenbankverbindungsfehler {#database-connection-errors}
 
