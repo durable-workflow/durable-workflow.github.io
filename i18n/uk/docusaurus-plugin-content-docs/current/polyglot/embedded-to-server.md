@@ -7,12 +7,12 @@ description: Перехід Laravel embedded v2 на окремий Durable Work
 # Міграція з embedded до Server {#embedded-to-server-migration}
 
 Це runbook для боку Server під час перенесення вбудованого розгортання Laravel
-(`durable-workflow/workflow`) у сервісний режим. Вбудовану бібліотеку заморожено:
-вона отримує виправлення безпеки, але не нові функції.
+(`durable-workflow/workflow`) на Server. Вбудовану бібліотеку заморожено: вона
+отримує виправлення безпеки, але не нові функції.
 
-Почніть із посібника [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
-Він охоплює обидві відправні точки, Workflow v1 і embedded 2.0, а також зміни
-в застосунку: встановлення PHP SDK і його мосту для Laravel, перенесення коду
+Почніть із посібника [Перехід із пакета Laravel](/docs/laravel-adoption/). Він
+охоплює обидві відправні точки, Workflow v1 і embedded 2.0, а також зміни в
+застосунку: встановлення PHP SDK і його мосту для Laravel, перенесення коду
 workflow та activity, план drain, cutover і відкату. Ця сторінка описує деталі
 на боці Server: розгортання Server поруч із застосунком, перевірку реєстрації
 workers, спрямування нових запусків та імпорт допустимих runs embedded 2.0.
@@ -194,13 +194,12 @@ Workers використовують окремий заголовок
 
 ## Етап C: підключення workers {#phase-c-connect-workers}
 
-Workers мають зареєструватися перед polling.
-Реєстрація оголошує runtime, task queue та ключі типів,
-які worker може виконувати. У Laravel-застосунку команда
+Workers мають зареєструватися перед polling. Реєстрація оголошує runtime, task
+queue та ключі типів, які worker може виконувати. У Laravel-застосунку команда
 `php artisan durable-workflow:work` із мосту Laravel у PHP SDK сама виконує
-реєстрацію та polling; див.
-[запуск workers сервісного режиму](/docs/laravel-adoption/#run-workers).
-Запит нижче показує ту саму реєстрацію на рівні протоколу.
+реєстрацію та polling; див. [запуск
+workers](/docs/laravel-adoption/#run-workers). Запит нижче показує ту саму
+реєстрацію на рівні протоколу.
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -438,7 +437,7 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 
 ## Пов'язані настанови {#related-guides}
 
-- [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/)
+- [Перехід із пакета Laravel](/docs/laravel-adoption/)
 - [Налаштування Server](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [Змінні середовища SDK](/docs/polyglot/sdk-environment)

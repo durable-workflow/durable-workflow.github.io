@@ -433,4 +433,4 @@ workflow див. [Версіонування](./versioning.md).
 - [Debounce та об'єднання ревізій](./debouncing.md) обробляє сплески
   signal-ів.
 - Наявні вбудовані застосунки Laravel переходять на ці виклики за допомогою
-  [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+  [Перехід із пакета Laravel](/docs/laravel-adoption/).

@@ -498,7 +498,7 @@ qu’un effet externe, comme un paiement, ait lieu une seule fois :
    l’issue de la mise à jour et les enregistrements du fournisseur avant
    d’agir de nouveau.
 
-Consultez
-[Idempotent ou déterministe](../constraints/idempotent-vs-deterministic.md).
-Les applications Laravel embarquées existantes passent à ces appels avec
-[Passer une application Laravel en mode service](/docs/laravel-adoption/).
+Consultez [Idempotent ou
+déterministe](../constraints/idempotent-vs-deterministic.md). Les applications
+Laravel embarquées existantes passent à ces appels avec [Migrer depuis le paquet
+Laravel](/docs/laravel-adoption/).

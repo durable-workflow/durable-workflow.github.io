@@ -6,20 +6,18 @@ description: Mova uma implantação v2 embarcada no Laravel para o servidor inde
 
 # Migração do modo embarcado para Server {#embedded-to-server-migration}
 
-Este é o runbook do lado do Server para migrar uma implantação Laravel
-embarcada (`durable-workflow/workflow`) para o modo serviço. A biblioteca
-embarcada está congelada: recebe correções de segurança, mas nenhum recurso
-novo.
+Este é o runbook do lado do Server para migrar uma implantação Laravel embarcada
+(`durable-workflow/workflow`) para o Server. A biblioteca embarcada está
+congelada: recebe correções de segurança, mas nenhum recurso novo.
 
-Comece por [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
-Esse guia cobre os dois pontos de partida, Workflow v1 e 2.0 embarcado, e as
-mudanças na aplicação: instalar o SDK PHP e sua ponte Laravel, portar o
-código de workflows e atividades e o plano de drenagem, transição e rollback.
-Use esta página para os detalhes do lado do Server: implantar o Server ao lado
-da aplicação, verificar o registro dos workers, rotear novos inícios e
-importar execuções 2.0 embarcadas elegíveis. Uma aplicação v1 migra da mesma
-forma, mas suas execuções v1 existentes terminam no v1: elas não podem ser
-importadas.
+Comece por [Migrar do pacote Laravel](/docs/laravel-adoption/). Esse guia cobre
+os dois pontos de partida, Workflow v1 e 2.0 embarcado, e as mudanças na
+aplicação: instalar o SDK PHP e sua ponte Laravel, portar o código de workflows
+e atividades e o plano de drenagem, transição e rollback. Use esta página para
+os detalhes do lado do Server: implantar o Server ao lado da aplicação,
+verificar o registro dos workers, rotear novos inícios e importar execuções 2.0
+embarcadas elegíveis. Uma aplicação v1 migra da mesma forma, mas suas execuções
+v1 existentes terminam no v1: elas não podem ser importadas.
 
 A migração é um caminho de adoção, não uma movimentação do banco no local.
 O servidor independente controla novos inícios pelo plano de controle,
@@ -198,11 +196,11 @@ separado `X-Durable-Workflow-Protocol-Version: 1.0`.
 ## Fase C: conectar workers {#phase-c-connect-workers}
 
 Workers devem se registrar antes de fazer polling. O registro anuncia runtime,
-fila e as chaves de tipos que o worker pode executar. Em uma aplicação
-Laravel, `php artisan durable-workflow:work`, da ponte Laravel do SDK PHP,
-faz o registro e o polling por você; consulte
-[executar workers em modo de serviço](/docs/laravel-adoption/#run-workers). A
-requisição abaixo mostra o mesmo registro no nível do protocolo.
+fila e as chaves de tipos que o worker pode executar. Em uma aplicação Laravel,
+`php artisan durable-workflow:work`, da ponte Laravel do SDK PHP, faz o registro
+e o polling por você; consulte [executar
+workers](/docs/laravel-adoption/#run-workers). A requisição abaixo mostra o
+mesmo registro no nível do protocolo.
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -443,7 +441,7 @@ use a [referência do protocolo de workers](/docs/polyglot/worker-protocol).
 
 ## Guias relacionados {#related-guides}
 
-- [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/)
+- [Migrar do pacote Laravel](/docs/laravel-adoption/)
 - [Configuração do Server](/docs/polyglot/server)
 - [SDK PHP](/docs/polyglot/php)
 - [Variáveis de ambiente dos SDKs](/docs/polyglot/sdk-environment)

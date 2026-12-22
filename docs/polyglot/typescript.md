@@ -1074,7 +1074,7 @@ export const deliver = defineWorkflow(
 Cooperative cancellation and scopes need the Server's `cancellation_scopes`
 capability. A scope can't open after a signal or condition wait or a local
 activity in the same task, and a child workflow inside a group can't belong to a
-scope. See [Service-mode cancellation](./cancellation.md).
+scope. See [Cancellation](./cancellation.md).
 
 If the run is cancelled while the workflow waits in a cancellation scope, a
 plain cleanup call after the scope never starts.

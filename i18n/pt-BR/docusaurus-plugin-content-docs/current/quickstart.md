@@ -453,7 +453,7 @@ cat > src/main.rs <<'RS'
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use durable_workflow::{
-    json, ActivityOptions, ActivityRetryPolicy, Client, Result, Worker, WorkflowResultOptions,
+    ActivityOptions, ActivityRetryPolicy, Client, Result, Worker, WorkflowResultOptions, json,
 };
 
 #[tokio::main]
@@ -474,7 +474,10 @@ async fn main() -> Result<()> {
     });
 
     worker.register_workflow("quickstart.greeter", |context, input| async move {
-        let name = input.get(0).and_then(|value| value.as_str()).unwrap_or("Rust");
+        let name = input
+            .get(0)
+            .and_then(|value| value.as_str())
+            .unwrap_or("Rust");
         let options = ActivityOptions::new()
             .start_to_close_timeout(Duration::from_secs(10))
             .retry_policy(ActivityRetryPolicy::new(3));
@@ -510,7 +513,10 @@ async fn main() -> Result<()> {
     let execution = handle.describe_selected_run().await?;
 
     println!("workflow_id={workflow_id}");
-    println!("status={}", execution.status.as_deref().unwrap_or("unknown"));
+    println!(
+        "status={}",
+        execution.status.as_deref().unwrap_or("unknown")
+    );
     println!("result={result}");
     Ok(())
 }

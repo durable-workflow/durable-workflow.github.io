@@ -183,7 +183,7 @@ For a signal-driven stop, [select a signal against the pending wait](../features
 
 ## Inspect the actual history {#inspect-the-actual-history}
 
-The published Python service-mode measurements above recorded:
+The published Python measurements above recorded:
 
 | Completed case | Canonical history events |
 | --- | --- |

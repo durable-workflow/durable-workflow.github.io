@@ -330,7 +330,7 @@ Replays nach einem dauerhaften Wartevorgang.
 [Workflow-Eingaben sicher ändern](./changing-workflow-input.md) zeigt ein vollständiges Beispiel
 mit einem Replay-Test für jedes SDK.
 
-### Schutz am Workflow-Einstieg im Dienstmodus {#service-sdk-entry-safeguard}
+### Schutz am Workflow-Einstieg {#service-sdk-entry-safeguard}
 
 Die SDKs für PHP, Python und Rust prüfen aufgezeichnete Eingabeargumente,
 bevor Workflow-Code läuft. Eine inkompatible Eingabe lässt den
@@ -342,15 +342,15 @@ prüft Argumentanzahl und Standardwerte; Annotationen werden nicht
 durchgesetzt. Die typisierten Rust-Adapter prüfen, dass sich die Eingabe
 dekodieren lässt. Die SDKs für Go und TypeScript melden diesen Grund nicht.
 
-Prüfen Sie `latest_workflow_task_failure.reason` in der Debug-Antwort des
-Laufs, stellen Sie Code wieder her, der die ursprüngliche Eingabe akzeptiert,
-und folgen Sie dann
-[Ablehnung am Einstieg im Dienstmodus und Wiederherstellung](../failures-and-recovery.md#service-entry-recovery).
-Ersetzen Sie keine Eingabe, ändern Sie keine Historie und setzen Sie keine
-Frist zurück. Anwendungscode, der erfolgreich gebunden wird und dann eine
-Ausnahme auslöst, lässt den Lauf weiterhin wie gewohnt fehlschlagen. Sicheres
-Routing von Ersatz-Workern nutzt außerdem die
-[Worker-Fähigkeit zur Einstiegsprüfung](../polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
+Prüfen Sie `latest_workflow_task_failure.reason` in der Debug-Antwort des Laufs,
+stellen Sie Code wieder her, der die ursprüngliche Eingabe akzeptiert, und
+folgen Sie dann [Ablehnung am Einstieg und
+Wiederherstellung](../failures-and-recovery.md#service-entry-recovery). Ersetzen
+Sie keine Eingabe, ändern Sie keine Historie und setzen Sie keine Frist zurück.
+Anwendungscode, der erfolgreich gebunden wird und dann eine Ausnahme auslöst,
+lässt den Lauf weiterhin wie gewohnt fehlschlagen. Sicheres Routing von
+Ersatz-Workern nutzt außerdem die [Worker-Fähigkeit zur
+Einstiegsprüfung](../polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
 
 ## Argumente und Ergebnisse von Aktivitäten weiterentwickeln {#evolving-activity-arguments-and-results}
 
@@ -400,4 +400,4 @@ erneut ab. Lesen Sie auch die
 [Anleitung zum Weiterentwickeln von Signal-Nutzdaten](./signals.md#evolve-a-signal-payload).
 
 Wenn Sie Workflows mit der eingebetteten Laravel-Bibliothek ausführen, siehe
-[Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+[Vom Laravel-Paket umsteigen](/docs/laravel-adoption/).

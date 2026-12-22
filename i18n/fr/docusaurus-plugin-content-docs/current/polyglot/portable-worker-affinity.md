@@ -13,7 +13,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 
 # Affinité portable des workers {#portable-worker-affinity}
 
-Les workers en mode service implémentent les fonctions ci-dessous via le protocole worker Server. Leur disponibilité dépend de la version et de la configuration du SDK.
+Les workers implémentent les fonctions ci-dessous via le protocole worker Server. Leur disponibilité dépend de la version et de la configuration du SDK.
 
 Les activités locales, sessions worker et caches sticky suivent une même règle : un worker doit déclarer chaque fonction comme prise en charge ou explicitement refusée. Le protocole `1.18` est le minimum pour ces déclarations. Server refuse une capacité de routage simple si le manifeste structuré du worker ne déclare pas la même fonction comme prise en charge.
 
@@ -67,4 +67,4 @@ Les workflows ordinaires ne nécessitent aucune configuration de session ou stic
 
 Le [manifeste publié des scénarios multi-SDK](/platform-conformance/portable-worker-affinity-runtime-scenarios.json) couvre la véracité des déclarations, la relecture d’activités locales, la perte et la reprise de sessions, succès et évictions du cache, remplacement de workers, relecture forcée à froid et workflows sans configuration.
 
-Utilisez l’API du SDK correspondant pour les workers en mode service.
+Utilisez l’API du SDK correspondant pour les workers.

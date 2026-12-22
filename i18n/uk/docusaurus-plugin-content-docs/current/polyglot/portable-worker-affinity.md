@@ -1,7 +1,7 @@
 ---
 sidebar_position: 26
 title: Переносима спорідненість worker
-description: Підтримка й обмеження спорідненості worker сервісного режиму в SDK Go, PHP, Python, Rust і TypeScript.
+description: Підтримка й обмеження спорідненості worker в SDK Go, PHP, Python, Rust і TypeScript.
 tags:
   - workers
   - activities
@@ -13,9 +13,8 @@ import SdkSupport from '@site/src/components/SdkSupport';
 
 # Переносима спорідненість worker {#portable-worker-affinity}
 
-Worker сервісного режиму реалізують наведені нижче можливості через
-протокол worker Server. Доступність визначають версії SDK та налаштування
-worker.
+Worker реалізують наведені нижче можливості через протокол worker Server.
+Доступність визначають версії SDK та налаштування worker.
 
 Локальні activity, сеанси worker і sticky execution мають спільне правило
 переносимості: сервісний worker має оголосити кожну можливість підтримуваною

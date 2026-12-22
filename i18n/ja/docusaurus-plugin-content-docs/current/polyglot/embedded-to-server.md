@@ -6,9 +6,9 @@ description: Laravel 組み込み v2 デプロイをスタンドアロンの Dur
 
 # 組み込みから Server への移行 {#embedded-to-server-migration}
 
-これは、Laravel 組み込みデプロイ（`durable-workflow/workflow`）をサービスモードへ移行するための、Server 側の手順書です。組み込みライブラリは凍結されています。セキュリティ修正は提供されますが、新機能は追加されません。
+これは、Laravel 組み込みデプロイ（`durable-workflow/workflow`）を Server へ移行するための、Server 側の手順書です。組み込みライブラリは凍結されています。セキュリティ修正は提供されますが、新機能は追加されません。
 
-まず [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)から始めてください。そのページでは、Workflow v1 と組み込み 2.0 という二つの出発点と、アプリケーション側の変更（PHP SDK と Laravel ブリッジのインストール、ワークフローとアクティビティのコードの移植、ドレイン・切り替え・ロールバックの計画）を扱います。このページは Server 側の詳細に使います。アプリケーションの隣への Server のデプロイ、Worker 登録の確認、新規開始のルーティング、対象となる組み込み 2.0 実行のインポートです。v1 アプリケーションも同じ方法で移行しますが、既存の v1 実行は v1 で完了させます。v1 実行はインポートできません。
+まず [Laravel パッケージからの移行](/docs/laravel-adoption/)から始めてください。そのページでは、Workflow v1 と組み込み 2.0 という二つの出発点と、アプリケーション側の変更（PHP SDK と Laravel ブリッジのインストール、ワークフローとアクティビティのコードの移植、ドレイン・切り替え・ロールバックの計画）を扱います。このページは Server 側の詳細に使います。アプリケーションの隣への Server のデプロイ、Worker 登録の確認、新規開始のルーティング、対象となる組み込み 2.0 実行のインポートです。v1 アプリケーションも同じ方法で移行しますが、既存の v1 実行は v1 で完了させます。v1 実行はインポートできません。
 
 この移行は採用経路であり、データベースをその場で移すものではありません。スタンドアロン Server は、新しいコントロールプレーンの開始、永続履歴、スケジュール、Worker 登録、HTTP によるタスク配信を所有します。アプリケーション Worker は引き続きワークフローとアクティビティのコードを所有します。
 
@@ -141,7 +141,7 @@ Server は `X-Durable-Workflow-Control-Plane-Version: 2` のないコントロ�
 
 ## フェーズ C: Worker を接続する {#phase-c-connect-workers}
 
-Worker はポーリング前に登録する必要があります。登録はランタイム、タスクキュー、実行可能な型キーを広告します。Laravel アプリケーションでは、PHP SDK の Laravel ブリッジにある `php artisan durable-workflow:work` が登録とポーリングを代わりに行います。[サービスモードの Worker を実行する](/docs/laravel-adoption/#run-workers)を参照してください。以下のリクエストは、同じ登録をプロトコルのレベルで示したものです。
+Worker はポーリング前に登録する必要があります。登録はランタイム、タスクキュー、実行可能な型キーを広告します。Laravel アプリケーションでは、PHP SDK の Laravel ブリッジにある `php artisan durable-workflow:work` が登録とポーリングを代わりに行います。[Worker を実行する](/docs/laravel-adoption/#run-workers)を参照してください。以下のリクエストは、同じ登録をプロトコルのレベルで示したものです。
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -345,7 +345,7 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 
 ## 関連ガイド {#related-guides}
 
-- [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)
+- [Laravel パッケージからの移行](/docs/laravel-adoption/)
 - [Server セットアップ](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [SDK の環境変数](/docs/polyglot/sdk-environment)

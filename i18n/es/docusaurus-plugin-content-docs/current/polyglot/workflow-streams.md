@@ -2,7 +2,6 @@
 title: Flujos de salida de workflows
 description: Produce y consume flujos de salida duraderos por ejecución con los SDK de Go, PHP, Python y Rust.
 tags:
-  - service-mode
   - workflow-streams
   - go
   - php
@@ -117,11 +116,11 @@ inventar otro transporte:
 
 ## Si vienes del MessageStream integrado {#workflow-streams-and-embedded-messagestream}
 
-Si estás [llevando una aplicación Laravel integrada al modo servicio](/docs/laravel-adoption/),
-ten en cuenta que los nombres coinciden cuando el comportamiento coincide, pero
-los modelos no son intercambiables.
+Si estás [migrando desde el paquete integrado de
+Laravel](/docs/laravel-adoption/), ten en cuenta que los nombres coinciden
+cuando el comportamiento coincide, pero los modelos no son intercambiables.
 
-| Concepto | Workflow Stream en modo servicio | MessageStream integrado en Laravel |
+| Concepto | Workflow Stream | MessageStream integrado en Laravel |
 | --- | --- | --- |
 | Dirección de destino | Ejecución del workflow + nombre del flujo | Instancia/ejecución del workflow + clave del flujo |
 | Sentido | Solo salida del workflow | Bandejas de entrada y salida del workflow |

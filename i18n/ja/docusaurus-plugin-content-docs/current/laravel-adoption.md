@@ -1,24 +1,22 @@
 ---
 sidebar_position: 4
-title: Laravel アプリをサービスモードへ移行する
-description: PHP SDK の Laravel ブリッジとセルフホスト Server を使い、Laravel アプリケーションを Workflow v1 または組み込み 2.0 ライブラリからサービスモードへ移行します。ドレイン、切り替え、ロールバックも扱います。
+title: Laravel パッケージからの移行
+description: PHP SDK の Laravel ブリッジとセルフホスト Server を使い、Laravel アプリケーションを Workflow v1 または組み込み 2.0 ライブラリから Server へ移行します。ドレイン、切り替え、ロールバックも扱います。
 tags:
   - laravel
   - migration
-  - service-mode
 keywords:
   - Laravel Durable Workflow の移行
-  - Laravel サービスモード
-  - v1 からサービスモードへ
-  - 組み込みからサービスモードへ
+  - v1 から Server へ
+  - 組み込みから Server へ
   - durable-workflow/sdk Laravel ブリッジ
 ---
 
-# Laravel アプリをサービスモードへ移行する {#move-a-laravel-app-to-service-mode}
+# Laravel パッケージからの移行
 
-Laravel アプリケーションは、Durable Workflow をサービスモードで実行します。セルフホストの Server が永続状態、タイマー、タスク配送を所有します。Laravel アプリケーションは依存性注入、設定、Artisan、ログ、イベント、テスト用 fake をそのまま使い、PHP SDK の Laravel ブリッジでワークフローを開始し、Worker を実行します。
+セルフホストの Server が永続状態、タイマー、タスク配送を所有します。Laravel アプリケーションは依存性注入、設定、Artisan、ログ、イベント、テスト用 fake をそのまま使い、PHP SDK の Laravel ブリッジでワークフローを開始し、Worker を実行します。
 
-Laravel 組み込みライブラリ（`durable-workflow/workflow`）は、アプリケーション内でエンジンを実行していました。このライブラリは凍結されています。セキュリティ修正は提供されますが新機能は追加されず、既存のユーザーから機能が削除されることもありません。このページでは、そのライブラリ（Workflow v1 または組み込み 2.0 系列）を使う既存アプリケーションをサービスモードへ移行します。新しいプロジェクトを始める場合は、[クイックスタート](/docs/quickstart/)と [PHP SDK ガイド](/docs/polyglot/php/)に従ってください。
+Laravel 組み込みライブラリ（`durable-workflow/workflow`）は、アプリケーション内でエンジンを実行していました。このライブラリは凍結されています。セキュリティ修正は提供されますが新機能は追加されず、既存のユーザーから機能が削除されることもありません。このページでは、そのライブラリ（Workflow v1 または組み込み 2.0 系列）を使う既存アプリケーションを Server へ移行します。新しいプロジェクトを始める場合は、[クイックスタート](/docs/quickstart/)と [PHP SDK ガイド](/docs/polyglot/php/)に従ってください。
 
 ## 出発点を確認する {#starting-point}
 
@@ -31,7 +29,7 @@ Laravel 組み込みライブラリ（`durable-workflow/workflow`）は、アプ
 
 ## 変わること {#what-changes}
 
-| 項目 | 移行前：v1 または組み込み 2.0 | 移行後：サービスモード |
+| 項目 | 移行前：v1 または組み込み 2.0 | 移行後：Server |
 | --- | --- | --- |
 | ランタイム所有者 | Laravel アプリケーションがエンジン、履歴、タイマー、リプレイを実行します。 | チームがセルフホスト Server を運用します。Laravel はランタイムではなく、クライアントと Worker を実行します。 |
 | Composer パッケージ | `durable-workflow/workflow` | `durable-workflow/sdk`。`durable-workflow/workflow` には依存しません。 |
@@ -90,7 +88,7 @@ return [
 
 ## 3. ワークフローとアクティビティのコードを移植する {#port-the-code}
 
-サービスモードのクラスは、旧クラスの隣に書きます（例：新しい `App\Durable` 名前空間の下）。旧ランタイムで開始した実行はすべて旧クラスをリプレイし続けるため、それらが完了するまで旧クラスを残してください。
+新しいクラスは、旧クラスの隣に書きます（例：新しい `App\Durable` 名前空間の下）。旧ランタイムで開始した実行はすべて旧クラスをリプレイし続けるため、それらが完了するまで旧クラスを残してください。
 
 | 移行前 | 移行後：PHP SDK |
 | --- | --- |
@@ -104,7 +102,7 @@ return [
 
 型キーは意図して選んでください。v1 からの場合は、ワークフローとアクティビティのクラスごとに安定した文字列を決めます。組み込み 2.0 からの場合は、`workflows.v2.types` 配下の別名を再利用して、型キーを変えないようにします。シグナル、クエリ、更新、子ワークフロー、副作用、Saga については [PHP SDK ガイド](/docs/polyglot/php/)で説明しています。
 
-以下の例は、`orders.fulfill` の在庫を予約します。リトライや完了応答の喪失の後にアクティビティが複数回実行され得るため、在庫予約とビジネスイベントの受信側は冪等でなければなりません。移行元のコードを開いて、サービスモード版と比較してください。
+以下の例は、`orders.fulfill` の在庫を予約します。リトライや完了応答の喪失の後にアクティビティが複数回実行され得るため、在庫予約とビジネスイベントの受信側は冪等でなければなりません。移行元のコードを開いて、新しいコードと比較してください。
 
 <details>
 <summary>移行前：Workflow v1 のコード</summary>
@@ -242,7 +240,7 @@ final class StartOrderFulfillment
 
 </details>
 
-サービスモードのワークフローとアクティビティは、文字列の型キーを使います。Laravel が両方のクラスを構築するため、依存関係は通常のコンストラクターで受け取ります。リプレイされるワークフローが読み取るものは、決定的で設定に基づくものに保ってください。DB、ネットワーク、時計などの副作用はアクティビティに置きます。
+新しいワークフローとアクティビティは、文字列の型キーを使います。Laravel が両方のクラスを構築するため、依存関係は通常のコンストラクターで受け取ります。リプレイされるワークフローが読み取るものは、決定的で設定に基づくものに保ってください。DB、ネットワーク、時計などの副作用はアクティビティに置きます。
 
 <!-- docs-example id="laravel.adoption.service.handlers" -->
 ```php
@@ -356,7 +354,7 @@ $workflows->assertResultRequested('order-1001');
 
 ワークフローとアクティビティのハンドラーのコマンドをテストするときは、SDK の Worker テストハーネスを使ってください。クライアント fake はリモート Worker のコードを実行しません。
 
-## 4. サービスモードの Worker を実行する {#run-workers}
+## 4. Worker を実行する {#run-workers}
 
 設定を公開した後は、秘密でない設定だけをキャッシュします。Worker には、Worker ロールの認証情報だけを与えて開始します。
 
@@ -408,7 +406,7 @@ Composer 要件を変更しても、処理中のワークフロー、その履�
 - **新しい実行**は、Server 検出、名前空間、Worker 登録、タスクキューの確認に合格した後、PHP SDK クライアントから開始します。
 - **ロールバック**するには、新規開始を組み込みの開始処理に戻します。失敗したインポートは部分的な実行を書き込みません。インポートがコミットされた後は Server がその実行を所有するため、組み込み側のコピーを再開しないでください。
 
-### 3. トラフィックを切り替える前にサービスモードを実証する {#3-prove-service-mode-before-switching-traffic}
+### 3. トラフィックを切り替える前に新しい経路を実証する
 
 1. 一つの名前空間、タスクキュー、安定したワークフロー・アクティビティ型の集合を設定します。
 2. 旧ランタイムの隣で、Server とその SDK Worker を起動します。
@@ -431,5 +429,5 @@ Composer 要件を変更しても、処理中のワークフロー、その履�
 - [セルフホスト Server](/docs/polyglot/server/)
 - [SDK の環境変数](/docs/polyglot/sdk-environment/)
 - [組み込みから Server への移行](/docs/polyglot/embedded-to-server/)：対象となる組み込み実行のインポートを含む、Server 側の手順書
-- [サービスモードのランタイム間の移行](/docs/polyglot/runtime-migration/)
+- [Server 間の移行](/docs/polyglot/runtime-migration/)
 - 移行元のコードについては [Workflow v1 のドキュメント](https://github.com/durable-workflow/workflow/tree/1.x)

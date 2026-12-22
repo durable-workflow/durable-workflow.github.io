@@ -2,7 +2,6 @@
 title: Workflow Streams
 description: Створення й читання стійких вихідних потоків окремого run через SDK Go, PHP, Python і Rust.
 tags:
-  - service-mode
   - workflow-streams
   - go
   - php
@@ -115,11 +114,11 @@ Python приймає звичайне скасування завдання а�
 
 ## Перехід із вбудованого MessageStream {#workflow-streams-and-embedded-messagestream}
 
-Якщо ви [переносите вбудований Laravel-застосунок у сервісний режим](/docs/laravel-adoption/),
+Якщо ви [переходите із вбудованого пакета Laravel](/docs/laravel-adoption/),
 зважайте, що назви узгоджені там, де узгоджена поведінка, але моделі не
 взаємозамінні.
 
-| Поняття | Workflow Stream сервісного режиму | MessageStream вбудованого Laravel |
+| Поняття | Workflow Stream | MessageStream вбудованого Laravel |
 | --- | --- | --- |
 | Адреса | Run workflow + назва потоку | Екземпляр/run workflow + ключ потоку |
 | Напрям | Лише вивід workflow | Вхідна й вихідна скриньки workflow |

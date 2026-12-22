@@ -18,7 +18,7 @@ keywords:
 
 Le Server conserve l’état de vos workflows et distribue le travail à vos workers. C’est un seul programme, publié sous forme d’image de conteneur, qui stocke tout dans une seule base de données. Vos clients et vos workers communiquent avec lui en HTTP, en [Go](./go.md), [PHP](./php.md), [Python](./python.md), [Rust](./rust.md) ou [TypeScript](./typescript.md), ou en combinant ces langages.
 
-Si vous n’avez encore exécuté aucun workflow, commencez par le [démarrage rapide](/docs/quickstart/). Si vous utilisez le package Laravel `durable-workflow/workflow`, lisez [Passer une application Laravel en mode service](/docs/laravel-adoption/). Pour quitter PHP Server 2.x, lisez [Déplacer les charges entre runtimes](./runtime-migration.md#php-server-2).
+Si vous n’avez encore exécuté aucun workflow, commencez par le [démarrage rapide](/docs/quickstart/). Si vous utilisez le package Laravel `durable-workflow/workflow`, lisez [Migrer depuis le paquet Laravel](/docs/laravel-adoption/). Pour quitter PHP Server 2.x, lisez [Déplacer les charges entre runtimes](./runtime-migration.md#php-server-2).
 
 ## Démarrage rapide {#quick-start}
 
@@ -642,7 +642,7 @@ Seuls les points de découverte et de santé n’exigent **pas** `X-Durable-Work
 ## Pour aller plus loin {#learn-more}
 
 - [Référence du protocole worker](/docs/polyglot/worker-protocol) : contrat complet des workers
-- [Passer une application Laravel en mode service](/docs/laravel-adoption/) : faire passer une application Laravel intégrée ou v1 au Server
+- [Migrer depuis le paquet Laravel](/docs/laravel-adoption/) : faire passer une application Laravel intégrée ou v1 au Server
 - [SDK Python](/docs/polyglot/python) : créer des workers Python
 - [CLI](/docs/polyglot/cli) : interface en ligne de commande
 - [Dépôt Server](https://github.com/durable-workflow/server) : code, tickets et versions

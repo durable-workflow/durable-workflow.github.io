@@ -1110,7 +1110,7 @@ La cancelación cooperativa y los ámbitos necesitan la capacidad
 `cancellation_scopes` del Server. Un ámbito no puede abrirse después de una
 espera de señal o de condición, ni de una actividad local, en la misma tarea, y
 un workflow hijo dentro de un grupo no puede pertenecer a un ámbito. Consulta
-[Cancelación en modo de servicio](./cancellation.md).
+[Cancelación](./cancellation.md).
 
 Si la ejecución se cancela mientras el workflow espera dentro de un ámbito de
 cancelación, una llamada de limpieza normal situada después del ámbito nunca

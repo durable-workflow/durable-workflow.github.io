@@ -497,7 +497,7 @@ externe Wirkung, etwa eine Zahlung, nur einmal eintritt:
    Ergebnis des Updates und die Aufzeichnungen des Anbieters ab, bevor Sie
    erneut handeln.
 
-Siehe [Idempotent und deterministisch](../constraints/idempotent-vs-deterministic.md).
-Bestehende eingebettete Laravel-Anwendungen wechseln mit
-[Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/)
-zu diesen Aufrufen.
+Siehe [Idempotent und
+deterministisch](../constraints/idempotent-vs-deterministic.md). Bestehende
+eingebettete Laravel-Anwendungen wechseln mit [Vom Laravel-Paket
+umsteigen](/docs/laravel-adoption/) zu diesen Aufrufen.

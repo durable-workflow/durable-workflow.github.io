@@ -201,7 +201,7 @@ esa política guardada aunque el código del workflow cambie después.
 
 ## Clasificar un fallo en varios SDK {#portable-activity-failures}
 
-Un periodo contable cerrado es un fallo de negocio. Informa del mismo tipo y mensaje en cada manejador de actividades en modo servicio. Estos ejemplos indican al worker que detenga los reintentos.
+Un periodo contable cerrado es un fallo de negocio. Informa del mismo tipo y mensaje en cada manejador de actividades. Estos ejemplos indican al worker que detenga los reintentos.
 
 **Go**
 

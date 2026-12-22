@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 
 段階的パッチを使うと、どの実行もワークフローの変更を適用する前に、デプロイ全体にその変更を理解させられます。両方の分岐を含むコードを出荷し、タスクキュー上のすべての Worker が新分岐をリプレイできるようになるまで待ってから、1 回の運用者操作で有効化します。
 
-このページはサービスモード、つまり Go、PHP、Python、Rust、TypeScript の Worker を使う Native Server を対象とします。変更 ID、マーカー、バージョン使用状況チェックについては[バージョニング](../features/versioning.md)を参照してください。
+このページは、Go、PHP、Python、Rust、TypeScript の Worker を使う Native Server を対象とします。変更 ID、マーカー、バージョン使用状況チェックについては[バージョニング](../features/versioning.md)を参照してください。
 
 ## パッチを段階的に導入する理由 {#why-stage}
 

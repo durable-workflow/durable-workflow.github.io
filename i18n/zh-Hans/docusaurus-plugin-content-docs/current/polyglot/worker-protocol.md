@@ -58,7 +58,7 @@ Worker 可以不再在每个响应中接收该对象。它在 Worker 平面请�
 - `query_tasks`：服务器为外部运行时路由的工作流查询任务。
 - `non_retryable_failures`：工作流和活动的失败元数据支持。
 
-轮询前，每个 Worker 必须通过 `POST /api/worker/register` 注册命名空间、任务队列、运行时、支持的类型键和本地容量。[命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)参考规定了注册负载和按角色限定权限的认证契约。这些操作背后的就绪任务发现和租约分配契约见[任务匹配与派发](/docs/polyglot/task-matching-dispatch)。多个持久步骤间的活动亲和性见[服务模式支持矩阵](/docs/polyglot/portable-worker-affinity/)中的 Worker 会话。
+轮询前，每个 Worker 必须通过 `POST /api/worker/register` 注册命名空间、任务队列、运行时、支持的类型键和本地容量。[命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)参考规定了注册负载和按角色限定权限的认证契约。这些操作背后的就绪任务发现和租约分配契约见[任务匹配与派发](/docs/polyglot/task-matching-dispatch)。多个持久步骤间的活动亲和性见[支持矩阵](/docs/polyglot/portable-worker-affinity/)中的 Worker 会话。
 
 `runtime` 是 Worker 所基于的 SDK 的名称：`go`、`php`、`python`、`rust` 或 `typescript`。Native Server 3.74.0 及更高版本还接受 `other`，用于不使用 SDK 编写的 Worker。任何 Worker 都可以添加 `runtime_detail`，即最多 128 个字符的自由文本：
 

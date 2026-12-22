@@ -39,7 +39,7 @@ Go、PHP、Python、Rust、TypeScript はファーストパーティのスタン
 - Go は、同じプロトコルで決定的なワークフローとアクティビティを記述し、型付きの
   シグナル、クエリ、更新を利用できます。現在の
   対応範囲は [Go SDK ガイド](/docs/polyglot/go/)を参照してください。
-- フレームワークに依存しない PHP アプリケーションとリモート Worker は [`durable-workflow/sdk`](/docs/polyglot/php/) を使用し、Laravel アプリケーションはその Laravel ブリッジを使用します。凍結された組み込みライブラリ（`durable-workflow/workflow`）を使うアプリケーションは、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従って移行できます。
+- フレームワークに依存しない PHP アプリケーションとリモート Worker は [`durable-workflow/sdk`](/docs/polyglot/php/) を使用し、Laravel アプリケーションはその Laravel ブリッジを使用します。凍結された組み込みライブラリ（`durable-workflow/workflow`）を使うアプリケーションは、[Laravel パッケージからの移行](/docs/laravel-adoption/)に従って移行できます。
 - Python は決定的なワークフローとアクティビティを記述でき、ワークフロー、スケジュール、名前空間、Worker、キュー、履歴、修復の運用・コントロールプレーンインターフェースでもあります。
 - Rust は決定的なワークフロー、アクティビティ、Worker サービスを記述します。現在の最低対応版では、永続タイマー、子ワークフロー、アクティビティのリトライ・タイムアウト、シグナル、リプレイされるクエリ、キャンセル・強制終了、型付き結果をサポートします。単なるプロトコルアダプターではありません。
 - TypeScript は、リプレイされる `async` 関数としてワークフローを記述し、アクティビティ、シグナル、クエリ、更新、子ワークフロー、永続タイマー、キャンセルスコープ、そしてエッジランタイムでも動くコントロールプレーンクライアントを提供します。現在の対応範囲は [TypeScript SDK ガイド](/docs/polyglot/typescript/)を参照してください。

@@ -23,10 +23,11 @@ le cycle de vie du worker distant géré, sans nécessiter Laravel.
 
 ## Essayer l’application d’exemple {#try-the-sample-app}
 
-Dans l’application d’exemple, [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) est une
-application Laravel standard qui exécute son workflow avec le SDK PHP en mode
-service. Clonez l’application d’exemple ou
-[ouvrez-la dans GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+Dans l’application d’exemple,
+[`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel)
+est une application Laravel standard qui exécute son workflow avec le SDK PHP.
+Clonez l’application d’exemple ou [ouvrez-la dans GitHub
+Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
 et exécutez :
 
 <!-- docs-example id="sdk.php.sample-app-php-laravel" -->
@@ -57,15 +58,15 @@ Les exemples ci-dessous utilisent le même SDK avec
 des valeurs locales auto-hébergées.
 
 Vous faites migrer une application depuis la bibliothèque Laravel embarquée
-(`durable-workflow/workflow`) ou Workflow v1 ? Suivez
-[Passer une application Laravel en mode service](/docs/laravel-adoption/).
+(`durable-workflow/workflow`) ou Workflow v1 ? Suivez [Migrer depuis le paquet
+Laravel](/docs/laravel-adoption/).
 
 ## Prérequis {#requirements}
 
 - PHP 8.1 ou ultérieur pour le SDK indépendant du framework
-- Pour le pont Laravel en mode service à partir du SDK PHP 3.51.0 : PHP 8.2 ou
-  ultérieur et Laravel 12.77.0 ou ultérieur en 12.x, ou Laravel 13.46.0 ou ultérieur
-  en 13.x avec PHP 8.3 ou ultérieur
+- Pour le pont Laravel à partir du SDK PHP 3.51.0 : PHP 8.2 ou ultérieur et
+  Laravel 12.77.0 ou ultérieur en 12.x, ou Laravel 13.46.0 ou ultérieur en 13.x
+  avec PHP 8.3 ou ultérieur
 - Un [Server auto-hébergé](/docs/polyglot/server/) accessible
 
 ## Installation {#install}
@@ -202,7 +203,7 @@ Si le worker meurt entre l’acceptation par le Server et l’écriture, ces lig
 
 Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](./activity-options.md#default-remote-activity-deadline). Sans politique de nouvelle tentative, une activité n’a droit qu’à [une tentative](./activity-options.md#default-attempts).
 
-Le SDK PHP **3.6.1 ou ultérieur** expose `$context->retryInfo`, `$context->workflowId` et `$context->runId` dans les activités en mode service. Vérifiez `$context->retryInfo->isLastConfiguredAttempt() === true` pour reconnaître la dernière tentative configurée d’une politique limitée. `attemptNumber` conserve le numéro de tentative reçu à l’origine.
+Le SDK PHP **3.6.1 ou ultérieur** expose `$context->retryInfo`, `$context->workflowId` et `$context->runId` dans les activités. Vérifiez `$context->retryInfo->isLastConfiguredAttempt() === true` pour reconnaître la dernière tentative configurée d’une politique limitée. `attemptNumber` conserve le numéro de tentative reçu à l’origine.
 
 L’instantané distingue trois états : `policyProvided === false` indique que la politique est absente de la tâche attribuée ; une valeur racine `null` fournie représente une ancienne politique inconnue ; un objet contenant explicitement `max_attempts: null` signifie des tentatives illimitées. Un retour `null` de `maxAttempts()` ne suffit pas à établir ce caractère illimité. Le SDK n’invente aucun budget par défaut. L’annulation, un échec non réessayable, la fermeture du workflow et l’expiration des délais peuvent arrêter l’exécution avant épuisement du budget.
 
@@ -307,22 +308,22 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 
 Chaque valeur est convertie une seule fois en secondes entières, arrondie à la
 seconde supérieure : `'30 minutes'`, `1800` et `CarbonInterval::minutes(30)`
-enregistrent donc le même historique. Les chaînes sont converties exactement comme
-le font `timer()` et `await()` dans la bibliothèque Laravel embarquée : les
-durées restent donc inchangées lors du passage en mode service. Le SDK refuse les chaînes
-ISO 8601 comme `'PT30M'` (passez plutôt `new DateInterval('PT30M')`), les valeurs
-négatives, les fractions de mois ou d’une unité calendaire plus longue, les parties
-de plus de 15 chiffres entiers et le texte impossible à analyser. Une chaîne numérique comme
-`'30'` conserve sa signification antérieure : les temporisateurs et les délais
-d’attente conditionnelle l’arrondissent à la seconde entière supérieure, et les
-options des activités et des workflows enfants la transmettent telle quelle. Une
-durée nulle est valide pour les temporisateurs, les attentes conditionnelles et
-`wait_timeout_seconds` ; les délais des activités et des workflows enfants exigent
-au moins une seconde. Les versions antérieures du SDK acceptent uniquement des
-secondes. Le SDK PHP 3.9.0 ajoute `nesbot/carbon` comme dépendance obligatoire
-pour analyser les durées. Le SDK PHP 3.52.0 et les versions ultérieures exigent
-Carbon 3.15.2 ou une version ultérieure (`^3.15.2`) et abandonnent Carbon 2, qui
-ne corrige ni
+enregistrent donc le même historique. Les chaînes sont converties exactement
+comme le font `timer()` et `await()` dans la bibliothèque Laravel embarquée :
+les durées restent donc inchangées lors du passage au Server. Le SDK refuse les
+chaînes ISO 8601 comme `'PT30M'` (passez plutôt `new DateInterval('PT30M')`),
+les valeurs négatives, les fractions de mois ou d’une unité calendaire plus
+longue, les parties de plus de 15 chiffres entiers et le texte impossible à
+analyser. Une chaîne numérique comme `'30'` conserve sa signification
+antérieure : les temporisateurs et les délais d’attente conditionnelle
+l’arrondissent à la seconde entière supérieure, et les options des activités et
+des workflows enfants la transmettent telle quelle. Une durée nulle est valide
+pour les temporisateurs, les attentes conditionnelles et `wait_timeout_seconds`
+; les délais des activités et des workflows enfants exigent au moins une
+seconde. Les versions antérieures du SDK acceptent uniquement des secondes. Le
+SDK PHP 3.9.0 ajoute `nesbot/carbon` comme dépendance obligatoire pour analyser
+les durées. Le SDK PHP 3.52.0 et les versions ultérieures exigent Carbon 3.15.2
+ou une version ultérieure (`^3.15.2`) et abandonnent Carbon 2, qui ne corrige ni
 [GHSA-5m4p-gmwq-gpww](https://github.com/advisories/GHSA-5m4p-gmwq-gpww) ni
 [GHSA-2v85-79j8-g549](https://github.com/advisories/GHSA-2v85-79j8-g549). Si
 d’autres dépendances de votre application maintiennent Carbon en 2.x, passez à
@@ -331,7 +332,8 @@ comportant des millisecondes ou des microsecondes peuvent être converties en un
 nombre de secondes entières différent sous Carbon 3 et sous Carbon 2. Avant que
 des workers sous Carbon 3 ne fassent le replay d’historiques enregistrés sous
 Carbon 2, vérifiez ces durées ou remplacez-les par des secondes entières. La
-[référence des durées du SDK PHP](https://php.durable-workflow.com/build/workflows-activities/#durations)
+[référence des durées du SDK
+PHP](https://php.durable-workflow.com/build/workflows-activities/#durations)
 répertorie toutes les unités.
 
 ## Heure du workflow sûre pour le replay {#replay-safe-workflow-time}
@@ -401,7 +403,7 @@ Le worker géré vérifie l’entrée positionnelle enregistrée du handler avan
 
 Le worker annonce automatiquement `workflow_entry_arguments_validation`. Avec la prise en charge Server correspondante, une tâche refusée est bloquée pour la relecture et l’exécution d’origine reste non terminale. Un ancien runtime peut au contraire relancer la tâche en échec ; une mise à niveau du SDK seule n’établit donc pas le contrat complet de récupération.
 
-Inspectez l’original avec `Client::describeWorkflow($workflowId, $runId)` et l’endpoint de débogage ciblant l’exécution. Restaurez du code compatible avant d’appeler `Client::repairWorkflow($workflowId, $runId)`, puis vérifiez que cette même exécution reprend sans modifier son entrée, son historique, son identité de routage ou ses échéances. Ne capturez pas cet échec dans le corps du workflow et ne réparez pas en boucle un code incompatible. Consultez la [procédure de récupération en mode service](../failures-and-recovery.md#service-entry-recovery) et le [routage des définitions](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Inspectez l’original avec `Client::describeWorkflow($workflowId, $runId)` et l’endpoint de débogage ciblant l’exécution. Restaurez du code compatible avant d’appeler `Client::repairWorkflow($workflowId, $runId)`, puis vérifiez que cette même exécution reprend sans modifier son entrée, son historique, son identité de routage ou ses échéances. Ne capturez pas cet échec dans le corps du workflow et ne réparez pas en boucle un code incompatible. Consultez la [procédure de récupération](../failures-and-recovery.md#service-entry-recovery) et le [routage des définitions](./worker-compatibility-routing.md#definition-fingerprint-evolution).
 
 ## Ponts Laravel et Symfony {#laravel-and-symfony-bridges}
 
@@ -417,7 +419,7 @@ l’URL du Server, les identifiants, l’espace de noms et la file de tâches.
 
 Pour faire passer une application Laravel existante de Workflow v1 ou de la
 bibliothèque embarquée à ce pont, y compris le drainage et le retour arrière,
-suivez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+suivez [Migrer depuis le paquet Laravel](/docs/laravel-adoption/).
 
 ### Enregistrer les handlers du pont Laravel {#laravel-bridge-handlers}
 
@@ -564,9 +566,9 @@ Passez des instances d'intercepteurs ou des noms de classes. Les noms de classes
 conteneur PSR-11 passé au worker, de la même manière que les handlers déclarés par attributs.
 Sans conteneur, une classe ne doit avoir aucun argument de constructeur obligatoire.
 
-En mode service Laravel et Symfony, listez les classes d'intercepteurs sous
-`worker.interceptors`. Elles sont résolues à partir du conteneur du framework dans cet
-ordre :
+Dans Laravel et Symfony, listez les classes d'intercepteurs sous
+`worker.interceptors`. Elles sont résolues à partir du conteneur du framework
+dans cet ordre :
 
 ```php
 // config/durable-workflow.php
@@ -629,12 +631,11 @@ Lisez le [guide de mise à niveau du SDK PHP](https://github.com/durable-workflo
 avant de déployer. Mettez à niveau ensemble tous les workers pouvant recevoir du
 travail d’une file de tâches, y compris les pools de secours et d’autoscaling.
 
-- **Pont Laravel.** À partir de la 3.10, le pont Laravel en mode service suit
-  Workflow 2.21 : PHP `^8.2` et Laravel corrigé `^12.69.0|^13.30.0`. Laravel
-  10 et 11 ne sont plus pris en charge. Le fournisseur refuse les versions de
-  framework et de PHP non prises en charge ou inconnues avant d’enregistrer quoi
-  que ce soit. Le SDK de base conserve PHP `^8.1` et la prise en charge de
-  Symfony 6.4/7/8.
+- **Pont Laravel.** À partir de la 3.10, le pont Laravel suit Workflow 2.21 :
+  PHP `^8.2` et Laravel corrigé `^12.69.0|^13.30.0`. Laravel 10 et 11 ne sont
+  plus pris en charge. Le fournisseur refuse les versions de framework et de PHP
+  non prises en charge ou inconnues avant d’enregistrer quoi que ce soit. Le SDK
+  de base conserve PHP `^8.1` et la prise en charge de Symfony 6.4/7/8.
 - **Empreintes de condition.** À partir de la 3.10, les nouvelles attentes de
   condition enregistrent des empreintes de prédicat v2 (`dwphp2:sha256:`). Les
   workers plus anciens les rejettent : revenir à des workers antérieurs à la 3.10

@@ -2,7 +2,6 @@
 title: ワークフローストリーム
 description: Go、PHP、Python、Rust SDK で実行スコープの永続出力ストリームを生成し、消費します。
 tags:
-  - service-mode
   - workflow-streams
   - go
   - php
@@ -89,9 +88,9 @@ ctx.close_workflow_stream("progress", None)?;
 
 ## 組み込み MessageStream からの移行 {#workflow-streams-and-embedded-messagestream}
 
-[組み込み Laravel アプリケーションをサービスモードへ移行する](/docs/laravel-adoption/)場合は、次の点に注意してください。動作が一致する部分では名前も揃えていますが、モデルは交換可能ではありません。
+[組み込みの Laravel パッケージから移行する](/docs/laravel-adoption/)場合は、次の点に注意してください。動作が一致する部分では名前も揃えていますが、モデルは交換可能ではありません。
 
-| 概念 | サービスモードのワークフローストリーム | 組み込み Laravel MessageStream |
+| 概念 | ワークフローストリーム | 組み込み Laravel MessageStream |
 | --- | --- | --- |
 | アドレス | ワークフロー実行 + ストリーム名 | ワークフローインスタンス・実行 + ストリームキー |
 | 方向 | ワークフロー出力のみ | ワークフローの受信箱と送信箱 |

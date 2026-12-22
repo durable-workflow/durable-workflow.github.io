@@ -990,7 +990,7 @@ export const deliver = defineWorkflow(
 
 协作取消和作用域需要 Server 的 `cancellation_scopes` 能力。在同一任务中，作用域
 不能在信号等待、条件等待或本地活动之后打开，组内的子工作流也不能属于某个作用域。
-请参阅[服务模式取消](./cancellation.md)。
+请参阅[取消](./cancellation.md)。
 
 当工作流正在取消作用域中等待时，如果运行被取消，作用域之后的普通清理调用永远不会开始。`ctx.cancellationShield(body)` 会在执行 `body` 期间暂缓运行的取消。可用它在作用域之后进行清理。请参阅[使用作用域时的清理](./cancellation.md#cleanup-around-scope)。从 TypeScript SDK 0.5.1 起，它也会保护在其中打开的作用域。
 

@@ -392,4 +392,4 @@ partir de ahí. Un reintento de un workflow hijo también los conserva. Consulta
 
 Para valores estructurados que solo hay que mostrar, usa el [memo](./memo.md).
 Las aplicaciones Laravel integradas existentes pasan a estas llamadas con
-[Mover una aplicación Laravel al modo de servicio](/docs/laravel-adoption/).
+[Migrar desde el paquete de Laravel](/docs/laravel-adoption/).

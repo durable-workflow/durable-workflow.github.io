@@ -1198,7 +1198,7 @@ w := worker.New(&registry, worker.Config{
 - **自定义保护器。** `payload.Protector` 具有作用于 `avro.ProtectedValue` 帧的 `Seal` 和 `Open` 方法。`payload.Context` 将每个负载绑定到其命名空间和 `payload.Boundary`（例如 `payload.ActivityInput`），`Context.AssociatedData(keyID)` 返回经过认证的字节。失败可与 `payload.ErrKeyUnavailable`、`ErrAuthenticationFailed`、`ErrProtectionRequired` 及其他 `payload` 错误匹配。
 - **命令。** 带键的信号和所有更新都必须预备（如[信号](#signals)和[更新](#updates)中所述），以便重试时发送原始密文。带有信号、更新或查询处理器的 Worker 在注册之前，会检查 Server 是否支持受保护的信号、更新和查询。
 
-保护器在各 Worker 槽位上并发运行，因此必须能够安全地并发使用。保护涵盖的范围以及如何跨 SDK 轮换密钥，请参阅[保护服务模式的负载](./payload-protection.md)。
+保护器在各 Worker 槽位上并发运行，因此必须能够安全地并发使用。保护涵盖的范围以及如何跨 SDK 轮换密钥，请参阅[保护载荷](./payload-protection.md)。
 
 ## 外部负载存储 {#external-payload-storage}
 

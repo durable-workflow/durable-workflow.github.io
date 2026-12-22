@@ -113,7 +113,7 @@ DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
 | `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | 未设置 | Worker 轮询探测在请求池中为健康检查、就绪检查和控制平面请求留出的数据库连接数。未设置时不保留。 | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | 对于每个失联的 Worker，一次轮询探测最多恢复多少个租给它的工作流任务，至少为 1。 | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 
-Sticky 执行没有独立的 Server 镜像环境变量。各 SDK 对 sticky 执行的支持情况参见[服务模式支持矩阵](/docs/polyglot/portable-worker-affinity/)。
+Sticky 执行没有独立的 Server 镜像环境变量。各 SDK 对 sticky 执行的支持情况参见[支持矩阵](/docs/polyglot/portable-worker-affinity/)。
 
 ## Worker 协议与查询传输 {#worker-protocol-and-query-transport}
 

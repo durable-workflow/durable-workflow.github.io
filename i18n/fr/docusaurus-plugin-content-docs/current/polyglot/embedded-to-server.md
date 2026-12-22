@@ -7,13 +7,13 @@ description: Déplacez un déploiement Laravel embarqué v2 vers le serveur auto
 # Migration du mode embarqué vers Server {#embedded-to-server-migration}
 
 Ce runbook décrit, côté Server, le passage d’un déploiement Laravel embarqué
-(`durable-workflow/workflow`) au mode service. La bibliothèque embarquée est
-figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle
+(`durable-workflow/workflow`) au Server. La bibliothèque embarquée est figée :
+elle reçoit les correctifs de sécurité, mais plus aucune nouvelle
 fonctionnalité.
 
-Commencez par [Passer une application Laravel en mode service](/docs/laravel-adoption/).
-Ce guide couvre les deux points de départ, Workflow v1 et l’embarqué 2.0, ainsi
-que les modifications de l’application : installer le SDK PHP et sa passerelle
+Commencez par [Migrer depuis le paquet Laravel](/docs/laravel-adoption/). Ce
+guide couvre les deux points de départ, Workflow v1 et l’embarqué 2.0, ainsi que
+les modifications de l’application : installer le SDK PHP et sa passerelle
 Laravel, porter le code des workflows et des activités, et planifier le
 drainage, la bascule et le retour arrière. Utilisez cette page pour le détail
 côté Server : déployer le Server à côté de l’application, vérifier
@@ -205,11 +205,10 @@ l’en-tête distinct `X-Durable-Workflow-Protocol-Version: 1.0`.
 
 Les workers doivent s’enregistrer avant d’interroger les tâches.
 L’enregistrement annonce le runtime, la file et les clés de type exécutables.
-Dans une application Laravel, `php artisan durable-workflow:work`, fourni par
-la passerelle Laravel du SDK PHP, s’enregistre et interroge les tâches pour
-vous ; consultez
-[exécuter les workers en mode service](/docs/laravel-adoption/#run-workers).
-La requête ci-dessous montre le même enregistrement au niveau du protocole.
+Dans une application Laravel, `php artisan durable-workflow:work`, fourni par la
+passerelle Laravel du SDK PHP, s’enregistre et interroge les tâches pour vous ;
+consultez [exécuter les workers](/docs/laravel-adoption/#run-workers). La
+requête ci-dessous montre le même enregistrement au niveau du protocole.
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -455,7 +454,7 @@ utilisez la [référence du protocole worker](/docs/polyglot/worker-protocol).
 
 ## Guides associés {#related-guides}
 
-- [Passer une application Laravel en mode service](/docs/laravel-adoption/)
+- [Migrer depuis le paquet Laravel](/docs/laravel-adoption/)
 - [Préparation de Server](/docs/polyglot/server)
 - [SDK PHP](/docs/polyglot/php)
 - [Variables d’environnement des SDK](/docs/polyglot/sdk-environment)

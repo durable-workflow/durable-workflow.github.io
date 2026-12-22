@@ -474,4 +474,4 @@ as a payment, happen once:
 
 See [Idempotent vs deterministic](../constraints/idempotent-vs-deterministic.md).
 Existing embedded Laravel applications move to these calls with
-[Move a Laravel app to service mode](/docs/laravel-adoption/).
+[Move from the Laravel package](/docs/laravel-adoption/).

@@ -203,7 +203,7 @@ depois.
 
 ## Classificar uma falha em diferentes SDKs {#portable-activity-failures}
 
-Um período contábil encerrado é uma falha de negócio. Informe o mesmo tipo e a mesma mensagem em cada manipulador de atividades no modo de serviço. Estes exemplos instruem o worker a interromper as novas tentativas.
+Um período contábil encerrado é uma falha de negócio. Informe o mesmo tipo e a mesma mensagem em cada manipulador de atividades. Estes exemplos instruem o worker a interromper as novas tentativas.
 
 **Go**
 

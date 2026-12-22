@@ -198,7 +198,7 @@ recorded policy even after the workflow code changes.
 
 ## Classify a failure across SDKs {#portable-activity-failures}
 
-A closed ledger period is a business failure. Report the same type and message in each service-mode activity handler. These examples tell the worker to stop retrying.
+A closed ledger period is a business failure. Report the same type and message in each activity handler. These examples tell the worker to stop retrying.
 
 **Go**
 

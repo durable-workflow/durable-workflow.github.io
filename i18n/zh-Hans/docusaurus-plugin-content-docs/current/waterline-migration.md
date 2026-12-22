@@ -231,7 +231,7 @@ env:
 | `WATERLINE_PATH` | `DW_WATERLINE_PATH`（默认 `/waterline`） | 用途相同。需添加开头的斜杠。还需要 `DW_WATERLINE_ENABLED=true`。 |
 | `WATERLINE_ENV_NAME` | `DW_WATERLINE_ENV_NAME` | 相同的标识，最多 64 个字符。未设置新名称时，仍会读取旧名称并发出警告。 |
 | `WATERLINE_ENV_COLOR` | `DW_WATERLINE_ENV_COLOR` | 取颜色名称，而不是十六进制值；参见[环境标识颜色](#environment-badge-colors)。仍会读取旧名称并发出警告。 |
-| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | 由 Server 判断 Worker 何时过时。镜像在服务模式下本就忽略此设置。 |
+| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | 由 Server 判断 Worker 何时过时。镜像本就忽略此设置。 |
 | `WATERLINE_BACKEND` | 已取消 | Server 自行提供 UI；没有需要选择的后端适配器。 |
 | `WATERLINE_SERVER_ENDPOINT` | 已取消 | UI 由它所读取的 Server 在同一源上提供。 |
 | `WATERLINE_SERVER_TOKEN` | 已取消 | 没有共享令牌。每个人使用自己的 `DW_VIEWER_TOKEN`、`DW_OPERATOR_TOKEN`、`DW_ADMIN_TOKEN` 或运行时凭据登录。 |

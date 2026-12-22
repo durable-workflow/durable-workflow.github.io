@@ -1,7 +1,7 @@
 ---
 sidebar_position: 26
 title: 可移植 Worker 亲和性
-description: Go、PHP、Python、Rust 和 TypeScript SDK 在服务模式下的 Worker 亲和性支持与限制。
+description: Go、PHP、Python、Rust 和 TypeScript SDK 的 Worker 亲和性支持与限制。
 tags:
   - workers
   - activities
@@ -13,7 +13,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 
 # 可移植 Worker 亲和性 {#portable-worker-affinity}
 
-服务模式 Worker 通过 Server Worker 协议实现以下能力。可用能力由 SDK 版本与 Worker 配置决定。
+Worker 通过 Server Worker 协议实现以下能力。可用能力由 SDK 版本与 Worker 配置决定。
 
 本地活动、Worker 会话和 sticky 执行遵循同一可移植性规则：service Worker 必须声明支持或明确拒绝每项能力。这些声明要求最低协议 `1.18`。除非 Worker 结构化清单也将同一功能标为支持，否则 Server 拒绝平面路由能力。
 
@@ -67,4 +67,4 @@ Sticky 亲和性不会为缓存所有者预留就绪任务，也不给它匹配�
 
 已发布的[跨 SDK 场景清单](/platform-conformance/portable-worker-affinity-runtime-scenarios.json)覆盖能力声明真实性、本地活动重放、会话持有者丢失与重新获取、sticky 命中与驱逐、Worker 替换、强制冷重放和零配置工作流。
 
-服务模式 Worker 应使用对应 SDK 的 API。
+Worker 应使用对应 SDK 的 API。

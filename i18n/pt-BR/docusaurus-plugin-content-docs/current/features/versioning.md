@@ -396,5 +396,5 @@ o código de atividade antigo e faça o replay com o código de workflow novo.
 Revise também a
 [receita de evolução do payload de sinais](./signals.md#evolve-a-signal-payload).
 
-Se você executa workflows com a biblioteca Laravel embarcada, consulte
-[Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+Se você executa workflows com a biblioteca Laravel embarcada, consulte [Migrar
+do pacote Laravel](/docs/laravel-adoption/).

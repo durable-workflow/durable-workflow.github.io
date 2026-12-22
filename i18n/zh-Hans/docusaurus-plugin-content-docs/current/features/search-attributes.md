@@ -350,4 +350,4 @@ upsert。子工作流的重试也会保留它们。参见[继续为新运行](./
 
 对于只需展示的结构化值，请使用 [memo](./memo.md)。
 现有的嵌入式 Laravel 应用可以按照
-[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)改用这些调用。
+[从 Laravel 包迁移](/docs/laravel-adoption/)改用这些调用。

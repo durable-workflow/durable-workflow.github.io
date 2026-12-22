@@ -2,7 +2,6 @@
 title: Workflow Streams
 description: Produce and consume run-scoped durable output streams with the Go, PHP, Python, and Rust SDKs.
 tags:
-  - service-mode
   - workflow-streams
   - go
   - php
@@ -114,11 +113,11 @@ each SDK's existing storage contract rather than inventing another transport:
 
 ## Coming from the embedded MessageStream {#workflow-streams-and-embedded-messagestream}
 
-If you are [moving an embedded Laravel application to service mode](/docs/laravel-adoption/),
+If you are [moving from the embedded Laravel package](/docs/laravel-adoption/),
 note that the names align where behavior aligns, but the models are not
 interchangeable.
 
-| Concept | Service-mode Workflow Stream | Embedded Laravel MessageStream |
+| Concept | Workflow Stream | Embedded Laravel MessageStream |
 | --- | --- | --- |
 | Address | Workflow run + stream name | Workflow instance/run + stream key |
 | Direction | Workflow output only | Workflow inbox and outbox |

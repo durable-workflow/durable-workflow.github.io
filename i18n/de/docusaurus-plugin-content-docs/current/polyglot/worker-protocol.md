@@ -101,13 +101,13 @@ Lesen Sie vor dem Senden optionaler Befehlsfelder diese Angaben:
 
 Vor dem Abfragen muss jeder Worker seinen Namespace, die Task-Warteschlange,
 Laufzeitumgebung, unterstützte Typschlüssel und lokale Kapazität über
-`POST /api/worker/register` registrieren.
-[Namespace, Authentifizierung und Worker-Registrierung](/docs/polyglot/namespace-auth-workers)
-legt diese Nutzlast und den rollenspezifischen Authentifizierungsvertrag fest.
-Den umfassenderen Vertrag für Erkennung bereiter Tasks und Lease-Zuweisung
-beschreibt [Task-Zuordnung und -Zuweisung](/docs/polyglot/task-matching-dispatch).
-Für Aktivitätsaffinität über mehrere dauerhafte Schritte siehe die Worker-Sitzungen in der
-[Unterstützungsmatrix für den Dienstmodus](/docs/polyglot/portable-worker-affinity/).
+`POST /api/worker/register` registrieren. [Namespace, Authentifizierung und
+Worker-Registrierung](/docs/polyglot/namespace-auth-workers) legt diese Nutzlast
+und den rollenspezifischen Authentifizierungsvertrag fest. Den umfassenderen
+Vertrag für Erkennung bereiter Tasks und Lease-Zuweisung beschreibt
+[Task-Zuordnung und -Zuweisung](/docs/polyglot/task-matching-dispatch). Für
+Aktivitätsaffinität über mehrere dauerhafte Schritte siehe die Worker-Sitzungen
+in der [Unterstützungsmatrix](/docs/polyglot/portable-worker-affinity/).
 
 `runtime` ist der Name des SDK, auf dem der Worker aufbaut: `go`, `php`, `python`,
 `rust` oder `typescript`. Native Server ab 3.74.0 akzeptiert außerdem `other` für

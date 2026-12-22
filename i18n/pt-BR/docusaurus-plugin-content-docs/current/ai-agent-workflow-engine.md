@@ -54,10 +54,10 @@ Go, PHP, Python, Rust e TypeScript oferecem SDKs oficiais independentes, cada um
   consultas e atualizações tipados pelo mesmo protocolo.
   Consulte o [guia do SDK Go](/docs/polyglot/go/) para conhecer o escopo atual.
 - Aplicações PHP independentes de framework e workers remotos usam
-  [`durable-workflow/sdk`](/docs/polyglot/php/), e aplicações Laravel usam
-  sua ponte Laravel. Aplicações na biblioteca embutida congelada
-  (`durable-workflow/workflow`) podem seguir
-  [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+  [`durable-workflow/sdk`](/docs/polyglot/php/), e aplicações Laravel usam sua
+  ponte Laravel. Aplicações na biblioteca embutida congelada
+  (`durable-workflow/workflow`) podem seguir [Migrar do pacote
+  Laravel](/docs/laravel-adoption/).
 - Python permite criar workflows e atividades determinísticos e também
   oferece uma interface operacional/de plano de controle para workflows,
   agendamentos, namespaces, workers, filas, histórico e reparo.

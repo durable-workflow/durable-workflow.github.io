@@ -17,7 +17,7 @@ keywords:
 
 Durable Workflow はサービスモードで動作します。アプリケーションと Worker は SDK を通じて[セルフホスト Server](/docs/polyglot/server/) に接続し、永続状態は Server が管理します。Server には 3.52.1 から運用 UI の Waterline が含まれます。`DW_WATERLINE_ENABLED=true` で有効にします。
 
-Laravel アプリケーションがランタイムを直接管理していた組み込み Laravel ライブラリ（`durable-workflow/workflow`）は凍結されています。セキュリティ修正は提供されますが、新機能は追加されません。Workflow v1 または組み込みライブラリから既存アプリケーションを移行する Laravel チームは、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。公開済み PHP SDK の Laravel ブリッジとテスト用 fake も説明しています。
+Laravel アプリケーションがランタイムを直接管理していた組み込み Laravel ライブラリ（`durable-workflow/workflow`）は凍結されています。セキュリティ修正は提供されますが、新機能は追加されません。Workflow v1 または組み込みライブラリから既存アプリケーションを移行する Laravel チームは、[Laravel パッケージからの移行](/docs/laravel-adoption/)に従ってください。公開済み PHP SDK の Laravel ブリッジとテスト用 fake も説明しています。
 
 ## サービスモードのランタイムを選ぶ {#choose-a-service-mode-runtime}
 
@@ -55,7 +55,7 @@ Laravel アプリケーションがランタイムを直接管理していた組
 
 組み込みモードからサービスモードへの対応する移行方法は、段階的な導入です。実行中の状態をその場で引き渡す方式ではありません。
 
-- アプリケーション側の変更は [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)で、Server 側の切り替えは [組み込みモードから Server への移行](/docs/polyglot/embedded-to-server) で確認します。
+- アプリケーション側の変更は [Laravel パッケージからの移行](/docs/laravel-adoption/)で、Server 側の切り替えは [組み込みモードから Server への移行](/docs/polyglot/embedded-to-server) で確認します。
 - トラフィックを切り替える前に `GET /api/cluster/info` で、移行先の Server ビルドと機能契約を確認します。
 - `POST /api/worker/register` と Worker プロトコルで、選んだ安定した型キーを外部 Worker が処理できることを確認します。
 - 本番トラフィックを切り替える前に、`GET /api/system/operator-metrics`、`dw worker:list`、Waterline の運用画面で、Worker の登録と互換性のある Worker 群のカバレッジを確認します。
@@ -72,7 +72,7 @@ Laravel アプリケーションがランタイムを直接管理していた組
 
 [ランタイム間でワークロードを移す](/docs/polyglot/runtime-migration/)では、移行元のドレインと、新規開始を移行先の Server へ送る手順を説明しています。
 
-- [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)
+- [Laravel パッケージからの移行](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [組み込みモードから Server への移行](/docs/polyglot/embedded-to-server)

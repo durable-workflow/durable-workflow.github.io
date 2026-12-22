@@ -1893,7 +1893,7 @@ w := worker.New(&registry, worker.Config{
   registers.
 
 The protector runs concurrently on worker slots, so it must be safe for
-concurrent use. See [Protect service-mode payloads](./payload-protection.md)
+concurrent use. See [Protect payloads](./payload-protection.md)
 for what protection covers and how to rotate keys across SDKs.
 
 ## External payload storage {#external-payload-storage}

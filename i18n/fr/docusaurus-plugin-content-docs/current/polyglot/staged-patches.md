@@ -16,10 +16,10 @@ workflow avant qu’une exécution ne l’adopte. Vous livrez du code qui contie
 deux branches, attendez que chaque worker de la file de tâches puisse relire la
 nouvelle branche, puis l’activez par une seule action d’opérateur.
 
-Cette page couvre le mode service : un Native Server avec des workers Go, PHP,
-Python, Rust ou TypeScript. Pour les identifiants de changement, les marqueurs
-et la vérification de l’utilisation des versions, consultez
-[Gestion des versions](../features/versioning.md).
+Cette page couvre un Native Server avec des workers Go, PHP, Python, Rust ou
+TypeScript. Pour les identifiants de changement, les marqueurs et la
+vérification de l’utilisation des versions, consultez [Gestion des
+versions](../features/versioning.md).
 
 ## Pourquoi échelonner un correctif {#why-stage}
 
