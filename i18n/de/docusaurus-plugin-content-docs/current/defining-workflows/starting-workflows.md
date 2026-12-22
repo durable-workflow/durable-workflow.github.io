@@ -73,9 +73,9 @@ abgelehnter Start den offenen Lauf an: Seine Workflow-Tasks schlagen von da an
 fehl. Verwenden Sie bis zur Aktualisierung `use-existing`. Damit wird der Start
 nicht abgelehnt, solange der Lauf offen ist.
 
-Nach der Aktualisierung laufen Läufe, die beim Warten angehalten wurden, von
-selbst weiter. Läufe, deren Workflow-Task in diesem Moment lief, brauchen
-zusätzlich `handle.repair()`.
+Nach der Aktualisierung gehen Läufe, die beim Warten angehalten wurden, von
+selbst weiter. Läufe, deren Workflow-Task gerade ausgeführt wurde, als der Start
+abgelehnt wurde, brauchen zusätzlich `handle.repair()`.
 
 :::
 

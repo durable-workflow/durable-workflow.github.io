@@ -74,8 +74,8 @@ partir de ce moment. En attendant la mise à niveau, utilisez `use-existing`, qu
 ne refuse pas le démarrage tant que l’exécution est ouverte.
 
 Après la mise à niveau, les exécutions arrêtées pendant une attente reprennent
-d’elles-mêmes. Celles dont une tâche de workflow était en cours à ce moment
-nécessitent en plus `handle.repair()`.
+d’elles-mêmes. Celles dont une tâche de workflow était en cours quand le
+démarrage a été refusé nécessitent en plus `handle.repair()`.
 
 :::
 

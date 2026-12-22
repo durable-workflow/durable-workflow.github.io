@@ -73,7 +73,7 @@ So vermeiden Sie das:
   braucht. Nach einem abgebrochenen [Bereich](#cancellation-scopes)
   funktionieren alle diese Schritte. Erledigen Sie die Arbeit in einem Bereich
   und brechen Sie ihn aus einem Signal- oder Update-Handler ab. Der Lauf
-  schließt dann als abgeschlossen und nicht als abgebrochen, sofern der Workflow
+  endet dann als abgeschlossen und nicht als abgebrochen, sofern der Workflow
   ihn nicht fehlschlagen lässt.
 
 Memo, Suchattribute, Versionsmarkierung und ein neuer Bereich werden auch

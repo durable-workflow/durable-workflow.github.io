@@ -71,8 +71,8 @@ Até atualizar, use `use-existing`, que não recusa o início enquanto a execuç
 está aberta.
 
 Depois da atualização, as execuções que pararam enquanto esperavam continuam
-sozinhas. As que tinham uma tarefa de workflow em andamento naquele momento
-também precisam de `handle.repair()`.
+sozinhas. As que tinham uma tarefa de workflow em andamento quando o início
+foi recusado também precisam de `handle.repair()`.
 
 :::
 

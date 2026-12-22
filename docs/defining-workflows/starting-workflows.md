@@ -70,7 +70,8 @@ run: its workflow tasks fail from then on. Until you upgrade, use
 `use-existing`, which doesn't refuse the start while the run is open.
 
 After the upgrade, runs that stopped while they waited go on by themselves. Runs
-whose workflow task was running at that moment also need `handle.repair()`.
+whose workflow task was running when the start was refused also need
+`handle.repair()`.
 
 :::
 
