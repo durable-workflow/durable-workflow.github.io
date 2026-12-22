@@ -32,6 +32,22 @@ Go, PHP, Python і Rust.
 - [Довідник API](https://typescript.durable-workflow.com/), згенерований для
   кожної точки входу
 
+## Спробуйте Sample App {#try-the-sample-app}
+
+Застосунок [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) у Sample App — це
+застосунок на [Fastify](https://fastify.dev), який виконує свій workflow за допомогою TypeScript SDK. Клонуйте Sample App або
+[відкрийте його в GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+і виконайте:
+
+<!-- docs-example id="sdk.typescript.sample-app-typescript-fastify" -->
+```bash
+scripts/dev typescript-fastify
+```
+
+Команда запускає локальні Server і Waterline, а потім застосунок та його worker.
+README застосунку перелічує файли, з яких варто почати читання, а
+`scripts/dev test typescript-fastify` запускає на ньому спільний сценарій схвалення замовлення.
+
 ## Встановлення {#install}
 
 Встановіть стабільний випуск:

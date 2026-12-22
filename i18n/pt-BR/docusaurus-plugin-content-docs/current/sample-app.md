@@ -29,6 +29,7 @@ de pedidos, para que você possa compará-las.
 | [`python-django`](https://github.com/durable-workflow/sample-app/tree/main/apps/python-django) | Python | Django |
 | [`rust-axum`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-axum) | Rust | axum |
 | [`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel) | Rust | Laravel para Rust |
+| [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) | TypeScript | Fastify |
 
 Clone o repositório ou
 [abra-o no GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
@@ -36,8 +37,17 @@ e execute uma aplicação com `scripts/dev`:
 
 ```bash
 scripts/dev list           # the apps and their ports
-scripts/dev python-django  # Server + Waterline, then the app and its worker
+scripts/dev python-django  # the Server, then the app and its worker
 ```
+
+O Server também oferece o Waterline, a interface de workflows, em
+`http://localhost:8080/waterline/`. Entre com o token `dev-token`.
+
+O repositório também tem um [worker em bash, curl e jq](https://github.com/durable-workflow/sample-app/tree/main/scaffold),
+criado com [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold), que mostra que
+qualquer linguagem capaz de usar HTTP pode executar workflows. Ele cobre apenas
+a parte do workflow de pedidos que não precisa de aprovação. Execute-o com
+`scripts/dev scaffold`.
 
 O README de cada aplicação lista os arquivos para ler primeiro. O
 [README das aplicações](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md)

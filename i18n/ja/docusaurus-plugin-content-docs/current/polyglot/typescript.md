@@ -31,6 +31,17 @@ Worker と入力や結果をやり取りできます。
 - [ソースリポジトリ](https://github.com/durable-workflow/sdk-typescript)
 - [API リファレンス](https://typescript.durable-workflow.com/)（エントリポイントごとに生成）
 
+## Sample App を試す {#try-the-sample-app}
+
+Sample App の [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) アプリは、TypeScript SDK を使ってワークフローを実行する [Fastify](https://fastify.dev) アプリです。Sample App をクローンするか、[GitHub Codespaces で開き](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)、次を実行します。
+
+<!-- docs-example id="sdk.typescript.sample-app-typescript-fastify" -->
+```bash
+scripts/dev typescript-fastify
+```
+
+このコマンドはローカルの Server と Waterline を起動し、続いてアプリとその Worker を起動します。アプリの README に最初に読むべきファイルが載っており、`scripts/dev test typescript-fastify` は共通の注文承認シナリオをアプリに対して実行します。
+
 ## インストール {#install}
 
 安定版リリースをインストールします。
