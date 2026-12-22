@@ -113,7 +113,7 @@ Diese Werte steuern die Zeitbudgets für Long-Polls und die Anzahl der Polls, di
 | `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | nicht gesetzt | Datenbankverbindungen im Anfrage-Pool, die Worker-Poll-Prüfungen für Zustands-, Bereitschafts- und Steuerungsanfragen frei lassen. Ohne Wert sind keine reserviert. | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Höchstzahl der an jeden veralteten Worker geleasten Workflow-Aufgaben, die eine Poll-Prüfung wiederherstellt, mindestens 1. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 
-Sticky Execution hat keine eigenen Umgebungsvariablen im Server-Image. Zur Sticky Execution in den einzelnen SDKs siehe die [Unterstützungsmatrix für den Dienstmodus](/docs/polyglot/portable-worker-affinity/).
+Sticky Execution hat keine eigenen Umgebungsvariablen im Server-Image. Zur Sticky Execution in den einzelnen SDKs siehe die [Unterstützungsmatrix](/docs/polyglot/portable-worker-affinity/).
 
 ## Worker-Protokoll und Abfragetransport {#worker-protocol-and-query-transport}
 

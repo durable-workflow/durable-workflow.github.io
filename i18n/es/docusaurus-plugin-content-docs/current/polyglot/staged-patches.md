@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 
 Un parche escalonado permite que un despliegue entienda un cambio de workflow antes de que ninguna ejecución lo adopte. Publicas código que contiene ambas ramas, esperas hasta que todos los workers de la cola de tareas puedan reproducir la rama nueva y, después, la activas con una única acción del operador.
 
-Esta página trata el modo servicio: un Native Server con workers de Go, PHP, Python, Rust o TypeScript. Para los ID de cambio, los marcadores y la comprobación de uso de versiones, consulta [Versionado](../features/versioning.md).
+Esta página trata de un Native Server con workers de Go, PHP, Python, Rust o TypeScript. Para los ID de cambio, los marcadores y la comprobación de uso de versiones, consulta [Versionado](../features/versioning.md).
 
 ## Por qué usar un parche escalonado {#why-stage}
 

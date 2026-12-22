@@ -93,11 +93,11 @@ schema pins the Server's `GET /api/cluster/info` response.
 ## Published Laravel support {#laravel-support}
 
 Select the package release before comparing PHP and Laravel requirements.
-The embedded package and the service-mode SDK have separate support contracts.
+The embedded package and the PHP SDK have separate support contracts.
 The embedded rows serve existing applications: the embedded library is frozen,
 with security fixes but no new features. To move an application to the PHP
 SDK's Laravel bridge, follow
-[Move a Laravel app to service mode](/docs/laravel-adoption/).
+[Move from the Laravel package](/docs/laravel-adoption/).
 
 | Package line | PHP | Laravel |
 | --- | --- | --- |
@@ -139,10 +139,10 @@ supported combination. If that migration is not ready, `~2.20.5` keeps Composer
 on the 2.20 patch line; it does not promise indefinite maintenance. A broad
 `^2.0` constraint can select a later minor once the platform permits it.
 Preserve the original runtime for open v1 runs, and follow
-[Move a Laravel app to service mode](/docs/laravel-adoption) for drain or coexistence.
+[Move from the Laravel package](/docs/laravel-adoption) for drain or coexistence.
 Changing a Composer requirement does not migrate durable history.
 
-PHP SDK 3.10 moved the Laravel service-mode bridge to the same PHP and Laravel
+PHP SDK 3.10 moved the Laravel bridge to the same PHP and Laravel
 floors as Workflow 2.21 and removed Laravel 10/11 support; 3.11 through 3.14 keep them.
 Its provider refuses unsupported or unknown framework and PHP versions before
 registering configuration, clients or workers. Existing SDK 3.9.x applications
@@ -488,5 +488,5 @@ and cross-language examples synchronized.
 - [Python SDK](/docs/polyglot/python) — Python client and worker
 - [Rust SDK](/docs/polyglot/rust) — Rust client and worker
 - [CLI](/docs/polyglot/cli) — Command-line interface
-- [Move a Laravel app to service mode](/docs/laravel-adoption) — Moving from Workflow v1 or the embedded library
+- [Move from the Laravel package](/docs/laravel-adoption) — Moving from Workflow v1 or the embedded library
 - [PHP workflow `docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md) — per-package stability for the PHP workflow package

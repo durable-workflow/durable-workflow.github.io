@@ -407,4 +407,4 @@ eines abgebrochenen oder beendeten Laufs löst den Abbruch- bzw. Beendigungsfehl
 des SDK aus; es öffnet den Lauf nicht erneut.
 
 Wenn Sie Workflows mit der eingebetteten Laravel-Bibliothek ausführen, siehe
-[Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+[Vom Laravel-Paket umsteigen](/docs/laravel-adoption/).

@@ -1124,9 +1124,9 @@ export const deliver = defineWorkflow(
 
 L’annulation coopérative et les portées nécessitent la capacité
 `cancellation_scopes` du Server. Une portée ne peut pas s’ouvrir après une
-attente de signal ou de condition ou une activité locale dans la même tâche,
-et un workflow enfant à l’intérieur d’un groupe ne peut pas appartenir à une
-portée. Voir [Annulation en mode service](./cancellation.md).
+attente de signal ou de condition ou une activité locale dans la même tâche, et
+un workflow enfant à l’intérieur d’un groupe ne peut pas appartenir à une
+portée. Voir [Annulation](./cancellation.md).
 
 Si l’exécution est annulée pendant que le workflow attend dans une portée
 d’annulation, un simple appel de nettoyage placé après la portée ne démarre

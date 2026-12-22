@@ -24,8 +24,8 @@ Durable Workflow працює в сервісному режимі: застос
 Laravel-застосунок безпосередньо володів runtime, заморожено: вона отримує
 виправлення безпеки, але не нові функції. Командам Laravel, які переносять
 наявний застосунок із Workflow v1 або вбудованої бібліотеки, варто скористатися
-сторінкою [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/), зокрема мостом PHP SDK, що
-постачається, та його тестовою підміною Laravel.
+сторінкою [Перехід із пакета Laravel](/docs/laravel-adoption/), зокрема мостом
+PHP SDK, що постачається, та його тестовою підміною Laravel.
 
 ## Оберіть runtime сервісного режиму {#choose-a-service-mode-runtime}
 
@@ -79,9 +79,9 @@ Waterline у складі Server.
 Підтримуваний шлях від вбудованого до сервісного режиму — поетапне
 впровадження, а не передавання стану незавершених виконань між runtime:
 
-- Використовуйте сторінку [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/) для змін
-  у застосунку та [міграцію вбудованого режиму до Server](/docs/polyglot/embedded-to-server)
-  для переходу на боці Server.
+- Використовуйте сторінку [Перехід із пакета Laravel](/docs/laravel-adoption/)
+  для змін у застосунку та [міграцію вбудованого режиму до
+  Server](/docs/polyglot/embedded-to-server) для переходу на боці Server.
 - Використовуйте `GET /api/cluster/info`, щоб підтвердити збірку цільового
   Server і контракт можливостей перед перемиканням трафіку.
 - Використовуйте `POST /api/worker/register` і протокол worker, щоб довести
@@ -108,7 +108,7 @@ Waterline у складі Server.
 
 Сторінка [Перехід між середовищами виконання](/docs/polyglot/runtime-migration/) описує, як завершити роботу джерела та спрямувати нові старти до цільового Server.
 
-- [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/)
+- [Перехід із пакета Laravel](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [Міграція вбудованого режиму до Server](/docs/polyglot/embedded-to-server)

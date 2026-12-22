@@ -336,7 +336,7 @@ activités.
 | SDK Rust | `client.repair_workflow(workflow_id)` pour l’exécution courante, `client.repair_workflow_run(workflow_id, run_id)` pour une exécution choisie |
 | SDK TypeScript | `handle.repair()` pour l’exécution que le handle sélectionne, ou pour l’exécution courante quand le handle n’a pas d’identifiant d’exécution, qui renvoie un `RepairReceipt` dont l’`outcome` vaut `repair_dispatched` ou `repair_not_needed` |
 
-## Refus à l’entrée en mode service et reprise {#service-entry-recovery}
+## Refus à l’entrée et reprise {#service-entry-recovery}
 
 Quand un worker ne peut pas décoder l’entrée enregistrée d’une exécution en
 paramètres du workflow, il signale `workflow_entry_arguments_mismatch` avant

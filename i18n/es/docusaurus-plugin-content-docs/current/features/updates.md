@@ -490,6 +490,7 @@ externo, como un pago, ocurra una sola vez:
 4. Tras una respuesta incierta, concilia tu registro de operación, el resultado
    de la actualización y los registros del proveedor antes de volver a actuar.
 
-Consulta [Idempotente frente a determinista](../constraints/idempotent-vs-deterministic.md).
-Las aplicaciones Laravel integradas existentes pasan a estas llamadas con
-[Mover una aplicación Laravel al modo de servicio](/docs/laravel-adoption/).
+Consulta [Idempotente frente a
+determinista](../constraints/idempotent-vs-deterministic.md). Las aplicaciones
+Laravel integradas existentes pasan a estas llamadas con [Migrar desde el
+paquete de Laravel](/docs/laravel-adoption/).

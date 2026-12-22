@@ -1940,9 +1940,9 @@ w := worker.New(&registry, worker.Config{
   registrar, se o Server suporta sinais, atualizações e consultas protegidos.
 
 O protector é executado concorrentemente nos slots do worker, então precisa ser
-seguro para uso concorrente. Consulte
-[Proteja os payloads no modo de serviço](./payload-protection.md) para saber o
-que a proteção abrange e como trocar as chaves entre SDKs.
+seguro para uso concorrente. Consulte [Proteja os
+payloads](./payload-protection.md) para saber o que a proteção abrange e como
+trocar as chaves entre SDKs.
 
 ## Armazenamento externo de payloads {#external-payload-storage}
 

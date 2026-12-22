@@ -343,7 +343,7 @@ modo integrado que configuraban ya no existe.
 | `WATERLINE_PATH` | `DW_WATERLINE_PATH` (por defecto `/waterline`) | Mismo propósito. Añade la barra inicial. También necesita `DW_WATERLINE_ENABLED=true`. |
 | `WATERLINE_ENV_NAME` | `DW_WATERLINE_ENV_NAME` | Mismo distintivo, de 64 caracteres como máximo. El nombre antiguo se sigue leyendo, con una advertencia, cuando el nuevo no está definido. |
 | `WATERLINE_ENV_COLOR` | `DW_WATERLINE_ENV_COLOR` | Acepta un nombre de color, no un valor hexadecimal; consulta [colores del distintivo de entorno](#environment-badge-colors). El nombre antiguo se sigue leyendo, con una advertencia. |
-| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | Server decide cuándo un worker está obsoleto. La imagen ya ignoraba este ajuste en modo servicio. |
+| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | Server decide cuándo un worker está obsoleto. La imagen ya ignoraba este ajuste. |
 | `WATERLINE_BACKEND` | Desaparece | Server sirve la interfaz él mismo; no hay adaptador de backend que elegir. |
 | `WATERLINE_SERVER_ENDPOINT` | Desaparece | La interfaz la sirve el mismo Server que lee, en el mismo origen. |
 | `WATERLINE_SERVER_TOKEN` | Desaparece | No hay token compartido. Cada persona inicia sesión con su propio `DW_VIEWER_TOKEN`, `DW_OPERATOR_TOKEN`, `DW_ADMIN_TOKEN` o credencial de runtime. |

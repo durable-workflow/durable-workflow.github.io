@@ -240,7 +240,7 @@ async fn provision(client: &Client) -> durable_workflow::Result<()> {
 
 客户端结果包括 `ok`、`http_error`、`bridge_rejected`、`TransportError`、`TimeoutError`、`SdkError`，取消的 future 使用 `pending`。`status_code` 保留观测到的十进制 HTTP 状态，否则为 `none`。Rust 异常结果名称不必与其他 SDK 相同。
 
-一次客户端观测包含内部传输/storage admission 重试及响应/payload 处理；应用或 worker 管理的独立调用分别计量。惰性迭代器按所请求的每页观测。worker poll 包含管理的 retry/backoff，区分 `task`、`empty`、`backpressure`、`error`。任务结果 `completed`、`failed`、`expired` 描述任务处理，不表示工作流终态。这是进程观测，不是持久计数、计费单位或 schedule-to-start 延迟；进程突然丢失可能遗漏最终样本。
+一次客户端观测包含内部传输/storage admission 重试及响应/payload 处理；应用或 worker 管理的独立调用分别计量。惰性迭代器按所请求的每页观测。worker poll 包含管理的 retry/backoff，区分 `task`、`empty`、`backpressure`、`error`。任务结果 `completed`、`failed`、`expired` 描述任务处理，不表示工作流终态。这些是单个进程的观测值，不是持久计数或计费单位。进程被强制终止时，可能缺少最后一个样本。
 
 直方图 `durable_workflow_worker_task_schedule_to_start_seconds` 仅带 `task_kind` 和 `task_queue` 标签。当 producer 公布 `claimed_task_ready_age` 并提供有效的 `ready_age_ms` 时，它以秒记录 Server 计量的“可执行到 claim”延迟。数据缺失、无效或不受支持时不产生样本；SDK 不会编造零值。
 
@@ -284,7 +284,7 @@ cargo run --features metrics-prometheus --example metrics_prometheus
 
 `PrometheusMetrics::new()` 拥有基于官方 Prometheus Rust client 0.14 的专用 registry。由应用的指标路由返回 `encode()` 字节，设置 `Content-Type: text/plain; version=0.0.4`。适配器不创建监听器或全局 registry。应用负责 scrape 访问/认证、网络暴露、资源和关闭。计数器导出附加 `_total`，直方图使用标准 bucket/sum/count 序列。`registry()` 支持应用自行采集及添加指标。
 
-使用 OpenTelemetry 指标时，通过现有 meter 实现 recorder：计数器单位为 `1`，直方图单位为秒 `s`，名称和标签严格使用上述值。provider、聚合、资源标签及 exporter 生命周期由应用负责。它与执行 tracing 独立。参见 [recorder API](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html)、[Prometheus API](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html) 和[发布的指标契约](https://github.com/durable-workflow/sdk-rust/blob/main/README.md#client-and-worker-metrics)。
+使用 OpenTelemetry 指标时，通过现有 meter 实现 recorder：计数器单位为 `1`，直方图单位为秒 `s`，名称和标签严格使用上述值。provider、聚合、资源标签及 exporter 生命周期由应用负责。它与执行 tracing 独立。参见 [recorder API](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html) 和 [Prometheus 适配器 API](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html)。
 
 ## Worker 拦截器 {#worker-interceptors}
 
@@ -370,7 +370,7 @@ let worker = Worker::new(client, "orders").interceptor(AuditLog);
 - `next.run()` 不接受输入，因此验证器始终按收到的任务运行，Worker 发送验证器自身的批准或拒绝。结果是只读视图：`is_approved()`、`is_rejected()`、`is_worker_failure()`、`reason()` 和 `rejection()`。
 - 拦截器返回错误、未运行 `next` 就返回或失败，或者中途丢弃验证，都会使 Worker 改为报告 `update_validation_worker_failed`。更新不会被接受，调用方使用相同请求 ID 重试时会再次询问验证器。
 
-离线 `WorkflowEnvironment` 会运行在其包装的 Worker 上注册的活动拦截器。它没有工作流任务或查询任务，因此这些钩子不会在那里运行。完整的拦截器契约见 [Rust SDK README](https://github.com/durable-workflow/sdk-rust/blob/main/README.md#worker-interceptors)。
+离线 `WorkflowEnvironment` 会运行在其包装的 Worker 上注册的活动拦截器。它没有工作流任务或查询任务，因此这些钩子不会在那里运行。[拦截器 API](https://rust.durable-workflow.com/durable_workflow/interceptors/trait.WorkerInterceptor.html) 列出了所有钩子。
 
 ## Worker 任务并发 {#worker-task-concurrency}
 
@@ -389,6 +389,16 @@ let mut worker = Worker::new(client.clone(), "payments")
 心跳报告的可用容量以实际已领取任务为准，包括输入/历史加载、回调执行和结果确认。空长轮询保留可用容量。成功、失败、拒绝和取消都会释放本地槽位。内联本地活动占用其**工作流任务**槽位，不经过远程活动池，因此活动限制不会单独约束跨工作流的内联执行。
 
 处理函数作为 Tokio async future 执行，必须让出执行权。阻塞工作应使用 `tokio::task::spawn_blocking` 或独立进程，并设置明确的取消和关闭边界。提高并发不会隔离 CPU，也不会使脱离管理的线程可取消。参见已安装 SDK 的 [Worker API](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html)。
+
+## 停止 Worker {#stop-a-worker}
+
+进程收到 SIGTERM 或 Ctrl+C 时，`run()` 会立即结束，正在运行的活动会被中断。在 SDK 6.10.1 及更高版本中，请改为传入 `stop_signal()`：
+
+```rust
+worker.run_until(durable_workflow::stop_signal()).await?;
+```
+
+此后 Worker 不再接收新任务，最多给正在运行的任务 25 秒来完成，然后返回。届时仍未完成的任务会被中断，活动则遵循其重试策略。请让容器或服务管理器等待超过 25 秒，再强制终止进程。
 
 ## 活动的位置参数 {#positional-activity-arguments}
 
@@ -505,6 +515,40 @@ pub fn register_charge(worker: &mut Worker) {
 本地失败在 workflow 代码观察前受到限制，包括已发布 Server 的空白/NUL 规范化。最终请求检查不重写已经观察到的本地 message 或其他业务 payload；这些固定输入放不下时，报告会被拒绝。
 
 这些 SDK 限制不能证明 Core 派生 summary 存储已修复、其他 SDK 已交付或 Server 镜像已采用。旧 worker 仍可能无法报告过大的失败。请参阅[已发布源码策略](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits)和[共享失败指南](../failures-and-recovery.md#rust-failure-report-limits)。
+
+## 自定义错误类型 {#own-error-types}
+
+活动中的 `?` 接受 `durable_workflow::Error`。对于其他错误，例如 `std::io::Error`，请用 `Error::activity_handler` 传入其消息：
+
+```rust
+use durable_workflow::{Error, Result};
+
+fn read_price_list(path: &str) -> Result<String> {
+    std::fs::read_to_string(path).map_err(|error| Error::activity_handler(error.to_string()))
+}
+```
+
+对于你自己的错误类型，只需实现一次 `From`。传给 `ActivityError::new` 的名称会显示在历史和 Waterline 中：
+
+```rust
+use durable_workflow::{ActivityError, Error};
+
+enum ShopError {
+    OutOfStock(String),
+}
+
+impl From<ShopError> for Error {
+    fn from(error: ShopError) -> Self {
+        match error {
+            ShopError::OutOfStock(item) => {
+                ActivityError::new("shop.out_of_stock", format!("{item} is out of stock")).into()
+            }
+        }
+    }
+}
+```
+
+重试策略对两者都适用。如果再次尝试也无济于事，请为 `ActivityError` 加上 `.non_retryable(true)`。
 
 ## 活动失败原因 {#activity-failure-causes}
 
@@ -642,7 +686,7 @@ async fn start(client: &Client) -> Result<()> {
 
 `WorkflowStartOptions` 还可以通过 `.memo(key, value)` 设置新运行的 memo，并通过 `.search_attributes(update)` 使用带类型的 `SearchAttributeUpdate` 设置其搜索属性。二者仅在有条目时才会发送，因此描述或可见性查询在运行的第一个工作流任务之前就能看到它们。`Client::signal_with_start` 通过 `SignalWithStartOptions.start` 接收它们。删除搜索属性在启动时没有意义，会在发送任何内容之前被拒绝。返回已有打开运行的启动会保留该运行的 memo 和搜索属性。
 
-这些是工作流策略，不是 HTTP 或结果轮询超时。尤其是 `WorkflowResultOptions::timeout` 仅停止本地 `result()` 调用等待。它不会关闭、取消或以其他方式更改工作流运行。调用方可以检查返回标识并再次等待。通过 `WorkflowStartOptions` 配置的执行或运行截止时间是持久 Server 状态；到期时，Server 以终态 `timed_out` 结果关闭运行。
+这些是工作流策略，不是 HTTP 或结果轮询超时。尤其是 `WorkflowResultOptions::timeout` 仅停止本地 `result()` 调用等待。它不会关闭、取消或以其他方式更改工作流运行。默认值为 30 秒。之后，调用方可以用同一个句柄再次等待。通过 `WorkflowStartOptions` 配置的执行或运行截止时间是持久 Server 状态；到期时，Server 以终态 `timed_out` 结果关闭运行。
 
 ## 确定性并行组 {#deterministic-parallel-groups}
 
@@ -884,7 +928,7 @@ Ok(())
 
 ## 取消、终止及处理终态结果 {#cancel-terminate-and-handle-terminal-outcomes}
 
-服务模式的 `cancel_workflow` 和 `terminate_workflow` 都立即关闭运行。两者记录不同终态结果，但都不会要求工作流代码执行清理。需要有时限的工作流清理时，请配合协作 Worker 使用 `request_cancellation()`。操作策略、监督和恢复见[协作式取消指南](/docs/polyglot/cancellation)。如需在运行继续的同时取消工作流的一部分，请使用[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)。
+`cancel_workflow` 和 `terminate_workflow` 都立即关闭运行。两者记录不同终态结果，但都不会要求工作流代码执行清理。需要有时限的工作流清理时，请配合协作 Worker 使用 `request_cancellation()`。操作策略、监督和恢复见[协作式取消指南](/docs/polyglot/cancellation)。如需在运行继续的同时取消工作流的一部分，请使用[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)。
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

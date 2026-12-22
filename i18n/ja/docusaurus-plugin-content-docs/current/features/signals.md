@@ -408,5 +408,5 @@ Go、PHP、Python、Rust、TypeScript のワークフローコードは、ワー
 - [条件待機](./condition-waits.md)は、ワークフローの状態に対する述語を待ちます。
 - [リビジョンのデバウンスと集約](./debouncing.md)は、シグナルの集中を処理します。
 - 既存の組み込み型 Laravel アプリケーションは、
-  [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってこれらの
+  [Laravel パッケージからの移行](/docs/laravel-adoption/)に従ってこれらの
   呼び出しに移行します。

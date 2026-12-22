@@ -302,5 +302,5 @@ chaque fois qu’il voit le même historique :
 règles et les utilitaires de chaque SDK, et [Fonctionnement](../how-it-works.md)
 montre une exécution du début à la fin.
 
-Si vous exécutez des workflows avec la bibliothèque Laravel embarquée,
-consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+Si vous exécutez des workflows avec la bibliothèque Laravel embarquée, consultez
+[Migrer depuis le paquet Laravel](/docs/laravel-adoption/).

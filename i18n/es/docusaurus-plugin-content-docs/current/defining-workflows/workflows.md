@@ -299,5 +299,5 @@ cada vez que ve el mismo historial:
 reglas y los helpers de cada SDK, y [Cómo funciona](../how-it-works.md) muestra
 una ejecución de principio a fin.
 
-Si ejecutas workflows con la biblioteca Laravel integrada, consulta
-[Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+Si ejecutas workflows con la biblioteca Laravel integrada, consulta [Migrar
+desde el paquete de Laravel](/docs/laravel-adoption/).

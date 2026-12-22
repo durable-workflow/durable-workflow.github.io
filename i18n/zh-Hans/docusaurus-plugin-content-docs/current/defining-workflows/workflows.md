@@ -280,4 +280,4 @@ Worker 在每个工作流任务上都会从历史的起点重放工作流，而�
 [工作原理](../how-it-works.md)展示了一次运行从开始到结束的全过程。
 
 如果你使用嵌入式 Laravel 库运行工作流，请参见
-[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+[从 Laravel 包迁移](/docs/laravel-adoption/)。

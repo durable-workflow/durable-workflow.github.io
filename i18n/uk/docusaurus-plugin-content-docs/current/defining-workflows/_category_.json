@@ -3,6 +3,6 @@
   "position": 5,
   "link": {
     "type": "generated-index",
-    "description": "Класи workflow й activity у вбудованій бібліотеці Laravel (durable-workflow/workflow), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. «Перенесення застосунку Laravel у сервісний режим»."
+    "description": "Визначайте workflow й activity за допомогою SDK для Go, PHP, Python, Rust і TypeScript, запускайте їх на Durable Workflow Server, передавайте їм дані та читайте їхні ідентифікатори й статус."
   }
 }

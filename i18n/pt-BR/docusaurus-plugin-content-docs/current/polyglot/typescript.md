@@ -1100,9 +1100,9 @@ export const deliver = defineWorkflow(
 
 O cancelamento cooperativo e os escopos precisam da capacidade
 `cancellation_scopes` do Server. Um escopo não pode ser aberto depois de uma
-espera de sinal ou de condição, ou de uma atividade local, na mesma tarefa, e
-um workflow filho dentro de um grupo não pode pertencer a um escopo. Veja
-[Cancelamento no modo de serviço](./cancellation.md).
+espera de sinal ou de condição, ou de uma atividade local, na mesma tarefa, e um
+workflow filho dentro de um grupo não pode pertencer a um escopo. Veja
+[Cancelamento](./cancellation.md).
 
 Se a execução é cancelada enquanto o workflow espera dentro de um escopo de
 cancelamento, uma chamada de limpeza comum depois do escopo nunca começa.

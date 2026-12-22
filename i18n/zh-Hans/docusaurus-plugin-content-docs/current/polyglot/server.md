@@ -18,7 +18,7 @@ keywords:
 
 Server 保存工作流的状态，并把工作分配给你的 Worker。它是一个以容器镜像发布的程序，所有内容都存储在一个数据库中。客户端和 Worker 通过 HTTP 与它通信，可以使用 [Go](./go.md)、[PHP](./php.md)、[Python](./python.md)、[Rust](./rust.md)、[TypeScript](./typescript.md)，也可以任意混用。
 
-如果还没有运行过工作流，请从[快速入门](/docs/quickstart/)开始。要从 Laravel 包 `durable-workflow/workflow` 迁移，请阅读[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。要从 PHP Server 2.x 迁移，请阅读[在运行时之间迁移工作负载](./runtime-migration.md#php-server-2)。
+如果还没有运行过工作流，请从[快速入门](/docs/quickstart/)开始。要从 Laravel 包 `durable-workflow/workflow` 迁移，请阅读[从 Laravel 包迁移](/docs/laravel-adoption/)。要从 PHP Server 2.x 迁移，请阅读[在运行时之间迁移工作负载](./runtime-migration.md#php-server-2)。
 
 ## 快速开始 {#quick-start}
 
@@ -629,7 +629,7 @@ Worker 注册、轮询、发送心跳并完成任务，需要 `X-Durable-Workflo
 ## 了解更多 {#learn-more}
 
 - [Worker 协议参考](/docs/polyglot/worker-protocol)：完整 Worker API 契约
-- [将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)：将嵌入式或 v1 Laravel 应用迁移到 Server
+- [从 Laravel 包迁移](/docs/laravel-adoption/)：将嵌入式或 v1 Laravel 应用迁移到 Server
 - [Python SDK](/docs/polyglot/python)：构建 Python Worker
 - [CLI](/docs/polyglot/cli)：命令行接口
 - [Server 仓库](https://github.com/durable-workflow/server)：源码、问题和发布

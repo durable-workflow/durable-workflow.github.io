@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 
 暂存补丁让部署在任何运行采用某项工作流变更之前就能理解该变更。你发布同时包含两个分支的代码，等到任务队列上的每个 Worker 都能重放新分支，然后通过一次运维操作将其激活。
 
-本页介绍服务模式：Native Server 搭配 Go、PHP、Python、Rust 或 TypeScript Worker。有关变更 ID、标记和版本使用检查，请参见[版本管理](../features/versioning.md)。
+本页介绍 Native Server 搭配 Go、PHP、Python、Rust 或 TypeScript Worker。有关变更 ID、标记和版本使用检查，请参见[版本管理](../features/versioning.md)。
 
 ## 为什么要暂存补丁 {#why-stage}
 

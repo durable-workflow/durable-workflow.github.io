@@ -325,7 +325,7 @@ For the counter/duration pairs above, client tag keys are exactly `method`, `rou
 
 Client outcomes include `ok`, `http_error`, `bridge_rejected`, `TransportError`, `TimeoutError`, `SdkError` and `pending` for a cancelled future. `status_code` keeps an observed decimal HTTP status, otherwise `none`. Rust exception outcome names need not match another SDK’s names.
 
-One client observation includes internal transport/storage-admission retries and response/payload handling; application/worker-managed calls are separate observations. A lazy iterator observes each fetched page. Worker polls include managed retry/backoff and distinguish `task`, `empty`, `backpressure`, `error`. Task outcomes `completed`, `failed`, `expired` describe dispatch processing, not the workflow’s terminal state. These are process observations, not durable counts, billing units or schedule-to-start latency; abrupt process loss can omit a final sample.
+One client observation includes internal transport/storage-admission retries and response/payload handling; application/worker-managed calls are separate observations. A lazy iterator observes each fetched page. Worker polls include managed retry/backoff and distinguish `task`, `empty`, `backpressure`, `error`. Task outcomes `completed`, `failed`, `expired` describe dispatch processing, not the workflow’s terminal state. These are observations of one process, not durable counts or billing units. When the process is killed, the last sample can be missing.
 
 The histogram
 `durable_workflow_worker_task_schedule_to_start_seconds` has only the
@@ -374,7 +374,7 @@ cargo run --features metrics-prometheus --example metrics_prometheus
 
 `PrometheusMetrics::new()` owns a dedicated registry backed by the official Prometheus Rust client 0.14. Serve `encode()` bytes from your application’s metrics route with `Content-Type: text/plain; version=0.0.4`. The adapter creates no listener or global registry. Your application owns scrape access/authentication, network exposure, resources and shutdown. Counter exports append `_total`; histograms use standard bucket/sum/count series. `registry()` allows application-owned collection and additional metrics.
 
-For OpenTelemetry metrics, implement the recorder using your existing meter: count-unit (`1`) counters and second-unit (`s`) histograms with the exact names/tags above. Provider, aggregation, resource labels and exporter lifecycle remain application-owned. This is separate from execution tracing. See the [recorder API](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html), [Prometheus adapter API](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html) and [released metrics contract](https://github.com/durable-workflow/sdk-rust/blob/main/README.md#client-and-worker-metrics).
+For OpenTelemetry metrics, implement the recorder using your existing meter: count-unit (`1`) counters and second-unit (`s`) histograms with the exact names/tags above. Provider, aggregation, resource labels and exporter lifecycle remain application-owned. This is separate from execution tracing. See the [recorder API](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html) and the [Prometheus adapter API](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html).
 
 ## Worker interceptors {#worker-interceptors}
 
@@ -502,9 +502,8 @@ Update-validation interceptors cannot change whether an update is accepted:
 
 The offline `WorkflowEnvironment` runs activity interceptors registered on the
 worker it wraps. It has no workflow or query tasks, so those hooks do not run
-there. See the
-[Rust SDK README](https://github.com/durable-workflow/sdk-rust/blob/main/README.md#worker-interceptors)
-for the full interceptor contract.
+there. The [interceptor API](https://rust.durable-workflow.com/durable_workflow/interceptors/trait.WorkerInterceptor.html)
+lists every hook.
 
 ## Worker task concurrency {#worker-task-concurrency}
 
@@ -523,6 +522,20 @@ Register the workflow and activity handlers, then start `run()` or `run_until()`
 Heartbeat availability follows actual claimed tasks, including input/history loading, callback execution and settlement. An empty long poll leaves capacity available. Success, failure, refusal and cancellation release the local slot. Inline local activities occupy their **workflow-task** slot and bypass the remote-activity pool, so the activity limit does not separately cap inline local execution across workflows.
 
 Handlers are async futures on Tokio and must yield for other work to progress. Use `tokio::task::spawn_blocking` or a separate process for blocking work, with an explicit cancellation and shutdown boundary. Raising concurrency does not provide CPU isolation or make a detached thread cancellable. See the [Worker API](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html) for the installed SDK's controls.
+
+## Stop a worker {#stop-a-worker}
+
+`run()` ends at once when the process gets SIGTERM or Ctrl+C, and running
+activities are cut off. Pass `stop_signal()` instead, in SDK 6.10.1 and later:
+
+```rust
+worker.run_until(durable_workflow::stop_signal()).await?;
+```
+
+The worker then takes no new tasks, gives the running ones up to 25 seconds to
+finish, and returns. A task that isn't finished by then is cut off, and an
+activity follows its retry policy. Give the container or service manager more than 25 seconds
+before it kills the process.
 
 ## Positional activity arguments {#positional-activity-arguments}
 
@@ -641,6 +654,43 @@ The original exception type, retry decision and required claim identity are pres
 Local failures are bounded before workflow code observes them, including the published Server’s whitespace/NUL normalization. The final request check does not rewrite an already observed local message or another business payload; reporting refuses if those fixed inputs cannot fit.
 
 These SDK reporting bounds do not establish a Core derived-summary storage fix, another SDK’s delivery or Server image adoption. Older workers can still fail to report an oversized failure. See the [published-source policy](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits) and [shared failure guidance](../failures-and-recovery.md#rust-failure-report-limits).
+
+## Your own error types {#own-error-types}
+
+`?` in an activity accepts `durable_workflow::Error`. For another error, such as
+`std::io::Error`, take its message with `Error::activity_handler`:
+
+```rust
+use durable_workflow::{Error, Result};
+
+fn read_price_list(path: &str) -> Result<String> {
+    std::fs::read_to_string(path).map_err(|error| Error::activity_handler(error.to_string()))
+}
+```
+
+For an error type of your own, implement `From` once. The name you give to
+`ActivityError::new` appears in the history and in Waterline:
+
+```rust
+use durable_workflow::{ActivityError, Error};
+
+enum ShopError {
+    OutOfStock(String),
+}
+
+impl From<ShopError> for Error {
+    fn from(error: ShopError) -> Self {
+        match error {
+            ShopError::OutOfStock(item) => {
+                ActivityError::new("shop.out_of_stock", format!("{item} is out of stock")).into()
+            }
+        }
+    }
+}
+```
+
+The retry policy applies to both. Add `.non_retryable(true)` to an
+`ActivityError` when another attempt can't help.
 
 ## Activity failure causes {#activity-failure-causes}
 
@@ -839,9 +889,10 @@ returns an existing open run keeps that run's memo and search attributes.
 These are workflow policy, not HTTP or result-polling timeouts. In particular,
 `WorkflowResultOptions::timeout` only stops the local `result()` call from
 waiting. It does not close, cancel, or otherwise change the workflow run. The
-caller can inspect the returned identity and wait again. An execution or run
-deadline configured with `WorkflowStartOptions` is durable server state; when
-it expires, the server closes the run with a terminal `timed_out` outcome.
+default is 30 seconds. After that, the caller can wait again with the same
+handle. An execution or run deadline configured with `WorkflowStartOptions` is
+durable server state; when it expires, the server closes the run with a terminal
+`timed_out` outcome.
 
 ## Deterministic parallel groups
 
@@ -1143,7 +1194,7 @@ Use `Client::describe_workflow_run(workflow_id, run_id)` to inspect the original
 
 ## Cancel, terminate, and handle terminal outcomes
 
-Service-mode `cancel_workflow` and `terminate_workflow` both close the run
+`cancel_workflow` and `terminate_workflow` both close the run
 immediately. They record distinct terminal outcomes, but neither asks workflow
 code to run cleanup. Use `request_cancellation()` with cooperating workers for
 bounded workflow cleanup. See the

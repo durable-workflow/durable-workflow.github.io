@@ -18,7 +18,7 @@ keywords:
 
 Server は、ワークフローの状態を保存し、Worker に処理を渡します。コンテナイメージとして公開された一つのプログラムで、すべてを一つのデータベースに保存します。クライアントと Worker は HTTP で Server と通信します。言語は [Go](./go.md)、[PHP](./php.md)、[Python](./python.md)、[Rust](./rust.md)、[TypeScript](./typescript.md) のどれでもよく、自由に組み合わせられます。
 
-まだワークフローを実行したことがなければ、[クイックスタート](/docs/quickstart/)から始めてください。Laravel パッケージ `durable-workflow/workflow` から移行する場合は [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を、PHP Server 2.x から移行する場合は[ランタイム間でワークロードを移す](./runtime-migration.md#php-server-2)を読んでください。
+まだワークフローを実行したことがなければ、[クイックスタート](/docs/quickstart/)から始めてください。Laravel パッケージ `durable-workflow/workflow` から移行する場合は [Laravel パッケージからの移行](/docs/laravel-adoption/)を、PHP Server 2.x から移行する場合は[ランタイム間でワークロードを移す](./runtime-migration.md#php-server-2)を読んでください。
 
 ## クイックスタート {#quick-start}
 
@@ -629,7 +629,7 @@ Worker が登録、ポーリング、ハートビート、完了に使います�
 ## 関連情報 {#learn-more}
 
 - [Worker プロトコル](/docs/polyglot/worker-protocol)：全 API 契約
-- [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)：組み込みまたは v1 の Laravel アプリケーションを Server へ移行
+- [Laravel パッケージからの移行](/docs/laravel-adoption/)：組み込みまたは v1 の Laravel アプリケーションを Server へ移行
 - [Python SDK](/docs/polyglot/python)：Python Worker の実装
 - [CLI](/docs/polyglot/cli)：コマンドライン
 - [Server リポジトリ](https://github.com/durable-workflow/server)：ソース、Issue、リリース

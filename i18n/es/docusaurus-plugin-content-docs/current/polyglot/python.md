@@ -771,8 +771,8 @@ mide ni el tiempo de procesamiento activo ni el tiempo real transcurrido en Pyth
 #### Reloj de replay que avanza {#advancing-replay-clock}
 
 `ctx.replay_now()` es un reloj UTC adicional que avanza con el historial
-consumido. Los SDK de Rust (`WorkflowContext::replay_now()`) y de PHP en modo
-servicio (`WorkflowContext::replayNow()`) ofrecen el mismo reloj.
+consumido. Los SDK de Rust (`WorkflowContext::replay_now()`) y de PHP
+(`WorkflowContext::replayNow()`) ofrecen el mismo reloj.
 
 - En la entrada normal del workflow, antes de cualquier paso duradero, devuelve
   el inicio canónico del run (para un sucesor de redrive, el inicio del run original). Server 3.6.0 y versiones posteriores envían ese
@@ -962,8 +962,7 @@ Hasta que Core defina una hora persistida para ellos, una lectura del reloj
 inmediatamente después de uno de ellos no es portable entre runners ni en
 flotas mixtas:
 
-- Los SDK en modo servicio (el SDK de PHP, Python y Rust) informan ahí el reloj
-  como no disponible.
+- Los SDK de PHP, Python y Rust informan ahí el reloj como no disponible.
 - En el motor integrado, `Workflow::now()` pasa a la hora registrada del paso.
 - En el runner de workers externos (el `WorkflowFiberRunner` del protocolo de
   workers del paquete integrado, que los workers PHP externos usan a través del
@@ -1012,21 +1011,23 @@ Estas API son deterministas cuando existen, pero no comparten un único reloj:
 
 | Interfaz de autoría | Llamadas repetidas y pasos duraderos | Sucesor de continue-as-new |
 | --- | --- | --- |
-| PHP en modo servicio `WorkflowContext::replayNow()` | Devuelve la hora registrada en los pasos compatibles. | Empieza en el inicio propio del run sucesor. |
+| PHP `WorkflowContext::replayNow()` | Devuelve la hora registrada en los pasos compatibles. | Empieza en el inicio propio del run sucesor. |
 | Python `ctx.now()` | Fija la hora de inicio persistida de este run, incluso después de un temporizador o actividad. | Usa el ancla inicial del run sucesor. |
 | Python `ctx.replay_now()` | Empieza en el inicio del run y avanza a la hora registrada de cada paso consumido compatible. Consulta [Reloj de replay que avanza](#advancing-replay-clock). | Empieza en el inicio propio del run sucesor. |
-| Rust en modo servicio `WorkflowContext::replay_now()` | Devuelve la hora registrada en los pasos compatibles. | Empieza en el inicio propio del run sucesor. |
+| Rust `WorkflowContext::replay_now()` | Devuelve la hora registrada en los pasos compatibles. | Empieza en el inicio propio del run sucesor. |
 
-Los relojes del modo servicio comparten un contrato. Si portas un workflow desde
-la biblioteca Laravel integrada, ten en cuenta que su `Workflow::now()` también pasa a la hora registrada de un paso en línea
-como un efecto secundario, donde los relojes del modo servicio informan la hora
-como no disponible, así que esa lectura no es portable (consulta
-[Las lecturas del reloj tras pasos en línea no son portables](#inline-step-clock-reads)).
-También pasa a la hora de resolución de una espera de condición satisfecha. Los
-relojes del modo servicio leen esa hora solo cuando la satisfacción registra un
-reloj de resolución v1, y en caso contrario conservan el valor anterior (consulta
-[Esperas de condiciones](#condition-wait-clock)). Traslada la operación duradera y la política de plazos en
-lugar de suponer que todos los helpers de reloj se comportan igual.
+Los relojes de los SDK comparten un contrato. Si portas un workflow desde la
+biblioteca Laravel integrada, ten en cuenta que su `Workflow::now()` también
+pasa a la hora registrada de un paso en línea como un efecto secundario, donde
+los relojes de los SDK informan la hora como no disponible, así que esa lectura
+no es portable (consulta [Las lecturas del reloj tras pasos en línea no son
+portables](#inline-step-clock-reads)). También pasa a la hora de resolución de
+una espera de condición satisfecha. Los relojes de los SDK leen esa hora solo
+cuando la satisfacción registra un reloj de resolución v1, y en caso contrario
+conservan el valor anterior (consulta [Esperas de
+condiciones](#condition-wait-clock)). Traslada la operación duradera y la
+política de plazos en lugar de suponer que todos los helpers de reloj se
+comportan igual.
 
 #### Ordena eventos emitidos mediante secuencias {#order-emitted-events-with-sequence-values}
 
@@ -1308,7 +1309,7 @@ Las actividades locales inline no tienen un ID de ejecución admitido y exponen
 `None`, aunque conservan los ID del workflow y de la ejecución padre. Los mocks
 sin Server no crean identidad de actividad de Server.
 
-Consulte el ejemplo de modo servicio en la [guía del SDK sobre el helper de claves de idempotencia y la identidad de actividad](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity).
+Consulte el ejemplo en la [guía del SDK sobre el helper de claves de idempotencia y la identidad de actividad](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity).
 Asigne sufijos de operación estables a las distintas operaciones externas y
 asegúrese de que el servicio de destino respeta la clave. Un ID de ejecución
 es metadato público, no una prueba de un claim activo ni una autorización para
@@ -2366,9 +2367,9 @@ se rechazan con `unsupported_payload_codec`; nunca inspecciona ni adivina format
 | `list` | `ArrayValue` | `array` (lista) |
 | `dict[str, ...]` | `MapValue` | `array` (mapa con claves de cadena) |
 
-### Valores tipados de actividades {#typed-activity-values}
+### Valores tipados {#typed-activity-values}
 
-El SDK estable seleccionado admite dataclasses y enums en los límites de actividad. Envía una dataclass como mapa de sus campos con claves de cadena y un `Enum` como `.value`, con los mismos bytes Avro que los valores neutros explícitos.
+El SDK admite dataclasses y enums en los argumentos y resultados de las actividades, de los workflows y de sus manejadores. Envía una dataclass como mapa de sus campos con claves de cadena y un `Enum` como `.value`, con los mismos bytes Avro que los valores neutros explícitos.
 
 | Límite | Comportamiento publicado con activación explícita |
 | --- | --- |

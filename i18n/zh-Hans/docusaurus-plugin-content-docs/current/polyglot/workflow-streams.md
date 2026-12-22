@@ -2,7 +2,6 @@
 title: 工作流输出流
 description: 使用 Go、PHP、Python 和 Rust SDK 生产和消费作用域限于单次运行的持久化输出流。
 tags:
-  - service-mode
   - workflow-streams
   - go
   - php
@@ -89,9 +88,9 @@ ctx.close_workflow_stream("progress", None)?;
 
 ## 从嵌入式 MessageStream 迁移 {#workflow-streams-and-embedded-messagestream}
 
-如果你正在[将嵌入式 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)，请注意：行为一致的地方采用一致的名称，但两种模型不能互换。
+如果你正在[从嵌入式 Laravel 包迁移](/docs/laravel-adoption/)，请注意：行为一致的地方采用一致的名称，但两种模型不能互换。
 
-| 概念 | 服务模式工作流输出流 | 嵌入式 Laravel MessageStream |
+| 概念 | 工作流输出流 | 嵌入式 Laravel MessageStream |
 | --- | --- | --- |
 | 地址 | 工作流运行 + 流名称 | 工作流实例/运行 + 流键 |
 | 方向 | 仅工作流输出 | 工作流收件箱和发件箱 |

@@ -104,7 +104,7 @@ reference freezes that registration payload and the role-scoped auth contract.
 For the broader ready-task discovery and lease-assignment contract behind these
 verbs, see [Task Matching and Dispatch](/docs/polyglot/task-matching-dispatch).
 For activity affinity across multiple durable steps, see worker sessions in the
-[service-mode support matrix](/docs/polyglot/portable-worker-affinity/).
+[support matrix](/docs/polyglot/portable-worker-affinity/).
 
 `runtime` is the name of the SDK the worker is built on: `go`, `php`, `python`,
 `rust` or `typescript`. Native Server 3.74.0 and later also accept `other`, for

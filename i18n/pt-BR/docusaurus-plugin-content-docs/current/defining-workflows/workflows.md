@@ -300,5 +300,5 @@ mesma ordem toda vez que vê o mesmo histórico:
 regras e os helpers de cada SDK, e [Como funciona](../how-it-works.md)
 mostra uma execução do início ao fim.
 
-Se você executa workflows com a biblioteca Laravel integrada, consulte
-[Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+Se você executa workflows com a biblioteca Laravel integrada, consulte [Migrar
+do pacote Laravel](/docs/laravel-adoption/).

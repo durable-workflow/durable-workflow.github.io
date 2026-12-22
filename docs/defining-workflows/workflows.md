@@ -295,4 +295,4 @@ and helpers for each SDK, and [How It Works](../how-it-works.md) shows a run
 from start to finish.
 
 If you run workflows with the embedded Laravel library, see
-[Move a Laravel app to service mode](/docs/laravel-adoption/).
+[Move from the Laravel package](/docs/laravel-adoption/).

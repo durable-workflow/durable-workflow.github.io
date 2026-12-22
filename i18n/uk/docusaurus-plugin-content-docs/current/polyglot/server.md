@@ -22,10 +22,10 @@ Server зберігає стан ваших workflow і роздає робот�
 [Go](./go.md), [PHP](./php.md), [Python](./python.md), [Rust](./rust.md),
 [TypeScript](./typescript.md) у будь-якому поєднанні.
 
-Якщо ви ще не запускали жодного workflow, почніть зі [швидкого старту](/docs/quickstart/).
-Щоб перейти з Laravel-пакета `durable-workflow/workflow`, прочитайте
-[Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/). Для
-переходу з PHP Server 2.x є сторінка
+Якщо ви ще не запускали жодного workflow, почніть зі [швидкого
+старту](/docs/quickstart/). Щоб перейти з Laravel-пакета
+`durable-workflow/workflow`, прочитайте [Перехід із пакета
+Laravel](/docs/laravel-adoption/). Для переходу з PHP Server 2.x є сторінка
 [Перехід між середовищами виконання](./runtime-migration.md#php-server-2).
 
 ## Швидкий початок {#quick-start}
@@ -777,7 +777,7 @@ Worker виконують register, poll, heartbeat і complete.
 ## Докладніше {#learn-more}
 
 - [Довідник протоколу worker](/docs/polyglot/worker-protocol): повний API worker
-- [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/): перенесення вбудованого Laravel-застосунку або застосунку на v1 на Server
+- [Перехід із пакета Laravel](/docs/laravel-adoption/): перенесення вбудованого Laravel-застосунку або застосунку на v1 на Server
 - [Python SDK](/docs/polyglot/python): створення worker Python
 - [CLI](/docs/polyglot/cli): інтерфейс командного рядка
 - [Репозиторій Server](https://github.com/durable-workflow/server): код, issues, релізи

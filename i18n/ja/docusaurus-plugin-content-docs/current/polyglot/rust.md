@@ -243,7 +243,7 @@ async fn provision(client: &Client) -> durable_workflow::Result<()> {
 
 クライアントの outcome は `ok`、`http_error`、`bridge_rejected`、`TransportError`、`TimeoutError`、`SdkError` と、キャンセルされた future の `pending` を含みます。`status_code` は観測した10進 HTTP 状態を保持し、なければ `none` です。Rust の例外名は他 SDK と同じとは限りません。
 
-クライアントの1観測には内部 transport/storage admission の再試行と応答/payload 処理を含み、アプリや worker が管理する別呼び出しは別観測です。遅延イテレーターは取得ページごとに観測します。worker poll は管理された retry/backoff を含み、`task`、`empty`、`backpressure`、`error` を区別します。task 結果の `completed`、`failed`、`expired` は処理結果であり workflow の終端状態ではありません。これはプロセス観測で、永続カウント、課金単位、schedule-to-start 遅延ではなく、突然のプロセス喪失で最後のサンプルが失われる場合があります。
+クライアントの1観測には内部 transport/storage admission の再試行と応答/payload 処理を含み、アプリや worker が管理する別呼び出しは別観測です。遅延イテレーターは取得ページごとに観測します。worker poll は管理された retry/backoff を含み、`task`、`empty`、`backpressure`、`error` を区別します。task 結果の `completed`、`failed`、`expired` は処理結果であり workflow の終端状態ではありません。これは一つのプロセスの観測値であり、永続カウントや課金単位ではありません。プロセスが強制終了されると、最後のサンプルが欠けることがあります。
 
 ヒストグラム `durable_workflow_worker_task_schedule_to_start_seconds` のタグは `task_kind` と `task_queue` のみです。producer が `claimed_task_ready_age` を広告し、有効な `ready_age_ms` を返す場合に、Server が計測した実行可能時点から claim までの遅延を秒単位で記録します。データの欠落、不正、非対応時にはサンプルを出さず、ゼロを捏造しません。
 
@@ -287,7 +287,7 @@ cargo run --features metrics-prometheus --example metrics_prometheus
 
 `PrometheusMetrics::new()` は公式 Prometheus Rust client 0.14 に基づく専用 registry を持ちます。アプリのメトリクスルートから `encode()` のバイトを `Content-Type: text/plain; version=0.0.4` で返します。adapter は listener やグローバル registry を作りません。scrape のアクセス/認証、ネットワーク公開、リソース、終了はアプリが管理します。カウンターには `_total` が付き、ヒストグラムは標準 bucket/sum/count 系列です。`registry()` でアプリ独自の収集や追加メトリクスを扱えます。
 
-OpenTelemetry のメトリクスには既存 meter で recorder を実装し、単位 `1` のカウンターと秒 `s` のヒストグラムを上の名前/タグで作ります。provider、集約、resource label、exporter のライフサイクルはアプリが管理し、実行 tracing とは別です。[recorder API](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html)、[Prometheus API](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html)、[公開契約](https://github.com/durable-workflow/sdk-rust/blob/main/README.md#client-and-worker-metrics)を参照してください。
+OpenTelemetry のメトリクスには既存 meter で recorder を実装し、単位 `1` のカウンターと秒 `s` のヒストグラムを上の名前/タグで作ります。provider、集約、resource label、exporter のライフサイクルはアプリが管理し、実行 tracing とは別です。[recorder API](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html) と [Prometheus アダプター API](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html) を参照してください。
 
 ## Worker インターセプター {#worker-interceptors}
 
@@ -373,7 +373,7 @@ let worker = Worker::new(client, "orders").interceptor(AuditLog);
 - `next.run()` は入力を受け取らないため、バリデーターは常に受信したとおりのタスクで実行され、Worker はバリデーター自身の承認または拒否を送信します。結果は読み取り専用のビューで、`is_approved()`、`is_rejected()`、`is_worker_failure()`、`reason()`、`rejection()` を提供します。
 - インターセプターがエラーを返した場合、`next` を実行せずに戻ったり失敗したりした場合、または検証を途中で破棄した場合、Worker は代わりに `update_validation_worker_failed` を報告します。更新は受理されず、呼び出し元が同じリクエスト ID で再試行すると、バリデーターにもう一度問い合わせます。
 
-オフラインの `WorkflowEnvironment` は、ラップする Worker に登録されたアクティビティのインターセプターを実行します。ワークフロータスクやクエリタスクはないため、それらのフックはそこでは実行されません。インターセプターの完全な契約については、[Rust SDK README](https://github.com/durable-workflow/sdk-rust/blob/main/README.md#worker-interceptors) を参照してください。
+オフラインの `WorkflowEnvironment` は、ラップする Worker に登録されたアクティビティのインターセプターを実行します。ワークフロータスクやクエリタスクはないため、それらのフックはそこでは実行されません。すべてのフックは[インターセプター API](https://rust.durable-workflow.com/durable_workflow/interceptors/trait.WorkerInterceptor.html) に一覧があります。
 
 ## Worker タスクの並行実行 {#worker-task-concurrency}
 
@@ -392,6 +392,16 @@ let mut worker = Worker::new(client.clone(), "payments")
 ハートビートの空き容量は、入力・履歴の読み込み、コールバック実行、結果確定を含む実際の取得済みタスクに従います。空のロングポーリングは空き容量を残します。成功、失敗、拒否、キャンセルでローカルスロットを解放します。インラインのローカルアクティビティは**ワークフロータスク**のスロットを使い、リモートアクティビティプールを通りません。アクティビティ上限は複数ワークフローのインライン実行を別枠で制限しません。
 
 ハンドラーは Tokio の async future であり、他の処理が進むよう実行権を譲る必要があります。ブロックする処理には `tokio::task::spawn_blocking` または別プロセスを使い、キャンセルと終了の境界を明示してください。並行数を増やしても CPU は分離されず、切り離されたスレッドがキャンセル可能になるわけでもありません。インストールした SDK の [Worker API](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html) を参照してください。
+
+## Worker を停止する {#stop-a-worker}
+
+プロセスが SIGTERM または Ctrl+C を受け取ると `run()` は直ちに終了し、実行中のアクティビティは途中で打ち切られます。SDK 6.10.1 以降では、代わりに `stop_signal()` を渡します。
+
+```rust
+worker.run_until(durable_workflow::stop_signal()).await?;
+```
+
+すると Worker は新しいタスクを受け取らなくなり、実行中のタスクの完了を最大 25 秒待ってから終了します。それまでに完了しなかったタスクは打ち切られ、アクティビティにはそのリトライポリシーが適用されます。コンテナやサービスのマネージャーがプロセスを強制終了するまでの猶予は、25 秒より長くしてください。
 
 ## アクティビティの位置引数 {#positional-activity-arguments}
 
@@ -510,6 +520,40 @@ pub fn register_charge(worker: &mut Worker) {
 ローカル失敗は、公開 Server の空白/NUL 正規化も含め、workflow コードが観測する前に制限します。最終リクエスト検査では、観測済みのローカル message や別の業務 payload を書き換えません。固定された入力が入らなければ reporting を拒否します。
 
 この SDK 上限は、Core の派生 summary 保存修正、他 SDK での提供、Server イメージの採用を証明しません。旧 worker では大きすぎる失敗を報告できない場合があります。[公開 source の方針](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits)と[共通の失敗ガイド](../failures-and-recovery.md#rust-failure-report-limits)を参照してください。
+
+## 独自のエラー型 {#own-error-types}
+
+アクティビティ内の `?` は `durable_workflow::Error` を受け付けます。`std::io::Error` などのほかのエラーは、`Error::activity_handler` でそのメッセージを渡します。
+
+```rust
+use durable_workflow::{Error, Result};
+
+fn read_price_list(path: &str) -> Result<String> {
+    std::fs::read_to_string(path).map_err(|error| Error::activity_handler(error.to_string()))
+}
+```
+
+独自のエラー型には、`From` を一度だけ実装します。`ActivityError::new` に渡した名前は、履歴と Waterline に表示されます。
+
+```rust
+use durable_workflow::{ActivityError, Error};
+
+enum ShopError {
+    OutOfStock(String),
+}
+
+impl From<ShopError> for Error {
+    fn from(error: ShopError) -> Self {
+        match error {
+            ShopError::OutOfStock(item) => {
+                ActivityError::new("shop.out_of_stock", format!("{item} is out of stock")).into()
+            }
+        }
+    }
+}
+```
+
+リトライポリシーは両方に適用されます。再試行しても解決しない場合は、`ActivityError` に `.non_retryable(true)` を付けます。
 
 ## アクティビティ失敗の原因 {#activity-failure-causes}
 
@@ -650,7 +694,7 @@ async fn start(client: &Client) -> Result<()> {
 
 `WorkflowStartOptions` は、`.memo(key, value)` で新しい実行のメモを、`.search_attributes(update)` で型付きの `SearchAttributeUpdate` から検索属性も設定します。それぞれエントリがある場合にだけ送信されるため、describe や可視性クエリは実行の最初のワークフロータスクより前にそれらを確認できます。`Client::signal_with_start` は `SignalWithStartOptions.start` でそれらを受け取ります。検索属性の削除は開始時には意味がなく、何かが送信される前に拒否されます。既存の開いている実行を返す開始では、その実行のメモと検索属性が維持されます。
 
-これらはワークフローポリシーであり、HTTP や結果ポーリングのタイムアウトではありません。特に `WorkflowResultOptions::timeout` は、ローカルの `result()` 呼び出しの待機を止めるだけです。ワークフロー実行を閉じたりキャンセルしたり変更したりしません。呼び出し元は返された ID を検査し、再び待機できます。`WorkflowStartOptions` で設定した実行全体または個別実行の期限は永続的な Server 状態で、期限切れになると Server は終了結果 `timed_out` で実行を閉じます。
+これらはワークフローポリシーであり、HTTP や結果ポーリングのタイムアウトではありません。特に `WorkflowResultOptions::timeout` は、ローカルの `result()` 呼び出しの待機を止めるだけです。ワークフロー実行を閉じたりキャンセルしたり変更したりしません。既定値は 30 秒です。その後、呼び出し元は同じハンドルで再び待機できます。`WorkflowStartOptions` で設定した実行全体または個別実行の期限は永続的な Server 状態で、期限切れになると Server は終了結果 `timed_out` で実行を閉じます。
 
 ## 決定的な並列グループ {#deterministic-parallel-groups}
 
@@ -906,7 +950,7 @@ Ok(())
 
 ## キャンセル、終了、終了結果の処理 {#cancel-terminate-and-handle-terminal-outcomes}
 
-サービスモードの `cancel_workflow` と `terminate_workflow` はともに実行を即時に閉じます。異なる終了結果を記録しますが、どちらもワークフローコードにクリーンアップを依頼しません。時間を制限したワークフロークリーンアップには、協調する Worker と `request_cancellation()` を使います。操作ポリシー、監督、復旧は[協調キャンセルガイド](/docs/polyglot/cancellation)を参照してください。実行を続けたままワークフローの一部をキャンセルするには、[キャンセルスコープ](/docs/polyglot/cancellation#cancellation-scopes)を使います。
+`cancel_workflow` と `terminate_workflow` はともに実行を即時に閉じます。異なる終了結果を記録しますが、どちらもワークフローコードにクリーンアップを依頼しません。時間を制限したワークフロークリーンアップには、協調する Worker と `request_cancellation()` を使います。操作ポリシー、監督、復旧は[協調キャンセルガイド](/docs/polyglot/cancellation)を参照してください。実行を続けたままワークフローの一部をキャンセルするには、[キャンセルスコープ](/docs/polyglot/cancellation#cancellation-scopes)を使います。
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

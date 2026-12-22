@@ -16,9 +16,9 @@ antes que qualquer execução a adote. Você publica código que contém as duas
 ramificações, espera até que todos os workers da fila de tarefas consigam fazer
 replay da nova ramificação e, então, a ativa com uma única ação de operador.
 
-Esta página trata do modo de serviço: um Native Server com workers Go, PHP,
-Python, Rust ou TypeScript. Para IDs de mudança, marcadores e a verificação de
-uso de versões, consulte [Versionamento](../features/versioning.md).
+Esta página trata de um Native Server com workers Go, PHP, Python, Rust ou
+TypeScript. Para IDs de mudança, marcadores e a verificação de uso de versões,
+consulte [Versionamento](../features/versioning.md).
 
 ## Por que preparar um patch {#why-stage}
 

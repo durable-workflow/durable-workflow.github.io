@@ -302,4 +302,4 @@ Regeln und Hilfsfunktionen für jedes SDK auf, und
 [Funktionsweise](../how-it-works.md) zeigt einen Lauf von Anfang bis Ende.
 
 Wenn Sie Workflows mit der eingebetteten Laravel-Bibliothek ausführen, siehe
-[Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+[Vom Laravel-Paket umsteigen](/docs/laravel-adoption/).

@@ -94,12 +94,12 @@ fixa a resposta de `GET /api/cluster/info` do Server.
 
 ## Suporte publicado ao Laravel {#laravel-support}
 
-Escolha a versão do pacote antes de comparar os requisitos de PHP e Laravel.
-O pacote embutido e o SDK de modo de serviço têm contratos separados.
-As linhas do pacote embutido atendem aplicações existentes: a biblioteca
-embutida está congelada e recebe correções de segurança, mas não novos recursos.
-Para migrar uma aplicação para a ponte Laravel do SDK PHP, siga
-[Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+Escolha a versão do pacote antes de comparar os requisitos de PHP e Laravel. O
+pacote embutido e o SDK PHP têm contratos separados. As linhas do pacote
+embutido atendem aplicações existentes: a biblioteca embutida está congelada e
+recebe correções de segurança, mas não novos recursos. Para migrar uma aplicação
+para a ponte Laravel do SDK PHP, siga [Migrar do pacote
+Laravel](/docs/laravel-adoption/).
 
 | Linha do pacote | PHP | Laravel |
 | --- | --- | --- |
@@ -142,15 +142,14 @@ Atualize primeiro PHP e Laravel para uma combinação compatível. Enquanto essa
 migração não estiver pronta, `~2.20.5` mantém Composer nos patches 2.20, sem
 prometer manutenção indefinida. `^2.0` pode selecionar um minor posterior quando
 a plataforma permitir. Preserve o runtime original das execuções v1 abertas e
-siga [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption) para drenagem ou coexistência.
-Alterar a restrição Composer não migra o histórico durável.
+siga [Migrar do pacote Laravel](/docs/laravel-adoption) para drenagem ou
+coexistência. Alterar a restrição Composer não migra o histórico durável.
 
-O SDK PHP 3.10 levou a ponte Laravel do modo de serviço aos mesmos mínimos de
-PHP e Laravel do Workflow 2.21 e removeu o suporte a Laravel 10/11; da 3.11 à 3.14 os
-mantêm. Seu provider recusa versões de framework e PHP não suportadas ou
-desconhecidas antes de registrar configuração, clientes ou workers. Aplicações
-existentes com o SDK 3.9.x mantêm o próprio contrato enquanto a plataforma é
-atualizada. Consulte as
+O SDK PHP 3.10 levou a ponte Laravel aos mesmos mínimos de PHP e Laravel do
+Workflow 2.21 e removeu o suporte a Laravel 10/11; da 3.11 à 3.14 os mantêm. Seu
+provider recusa versões de framework e PHP não suportadas ou desconhecidas antes
+de registrar configuração, clientes ou workers. Aplicações existentes com o SDK
+3.9.x mantêm o próprio contrato enquanto a plataforma é atualizada. Consulte as
 [notas de atualização do SDK PHP](./polyglot/php.md#upgrade-to-3-10-and-3-11).
 
 O Workflow 2.22 não adiciona migração de banco de dados e mantém os mínimos de
@@ -460,5 +459,5 @@ comandos de instalação e exemplos entre linguagens.
 - [SDK Python](/docs/polyglot/python): cliente e worker Python
 - [SDK Rust](/docs/polyglot/rust): cliente e worker Rust
 - [CLI](/docs/polyglot/cli): interface de linha de comando
-- [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption): migração do Workflow v1 ou da biblioteca embutida
+- [Migrar do pacote Laravel](/docs/laravel-adoption): migração do Workflow v1 ou da biblioteca embutida
 - [`docs/api-stability.md` do Workflow PHP](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md): estabilidade específica do pacote Workflow PHP

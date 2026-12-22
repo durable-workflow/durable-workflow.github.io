@@ -6,9 +6,9 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
 
 # 从嵌入式迁移到 Server {#embedded-to-server-migration}
 
-本页是将嵌入式 Laravel 部署（`durable-workflow/workflow`）迁移到服务模式的 Server 端运维手册。嵌入式库已冻结：只获得安全修复，不再增加新功能。
+本页是将嵌入式 Laravel 部署（`durable-workflow/workflow`）迁移到 Server 的服务端运维手册。嵌入式库已冻结：只获得安全修复，不再增加新功能。
 
-请先阅读[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。该指南涵盖 Workflow v1 和嵌入式 2.0 两种起点，以及应用侧的改动：安装 PHP SDK 及其 Laravel 桥接、移植工作流和活动代码，以及排空、切换和回滚计划。本页介绍 Server 端的细节：在应用旁部署 Server、检查 Worker 注册、路由新的启动请求，以及导入符合条件的嵌入式 2.0 运行。v1 应用的迁移方式相同，但其现有 v1 运行会在 v1 上运行完毕，无法导入。
+请先阅读[从 Laravel 包迁移](/docs/laravel-adoption/)。该指南涵盖 Workflow v1 和嵌入式 2.0 两种起点，以及应用侧的改动：安装 PHP SDK 及其 Laravel 桥接、移植工作流和活动代码，以及排空、切换和回滚计划。本页介绍 Server 端的细节：在应用旁部署 Server、检查 Worker 注册、路由新的启动请求，以及导入符合条件的嵌入式 2.0 运行。v1 应用的迁移方式相同，但其现有 v1 运行会在 v1 上运行完毕，无法导入。
 
 迁移是一条采用路径，不是原地数据库搬迁。独立 Server 负责新的控制平面启动、持久历史、计划、Worker 注册及通过 HTTP 交付任务。应用 Worker 继续负责工作流和活动代码。
 
@@ -43,7 +43,7 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
 
 ## 部署模式契约 {#deployment-mode-contract}
 
-嵌入式与服务模式的固定比较见[部署模式](/docs/polyglot/deployment-modes)。本迁移指南在共享契约上增加四条切换规则：
+嵌入式部署与 Server 的固定比较见[部署模式](/docs/polyglot/deployment-modes)。本迁移指南在共享契约上增加四条切换规则：
 
 - 现有嵌入式运行继续在启动位置执行。
 - 新的 Server 管理运行从首次切换起就使用稳定的类型键、命名空间名称、任务队列及 Avro 负载契约。
@@ -141,7 +141,7 @@ Server 拒绝没有 `X-Durable-Workflow-Control-Plane-Version: 2` 的控制平�
 
 ## 阶段 C：连接 Worker {#phase-c-connect-workers}
 
-Worker 必须先注册再轮询。注册公布运行时、任务队列及 Worker 可执行的类型键。在 Laravel 应用中，PHP SDK 的 Laravel 桥接提供的 `php artisan durable-workflow:work` 会替你完成注册和轮询；参见[运行服务模式 Worker](/docs/laravel-adoption/#run-workers)。下面的请求在协议层面展示了相同的注册过程。
+Worker 必须先注册再轮询。注册公布运行时、任务队列及 Worker 可执行的类型键。在 Laravel 应用中，PHP SDK 的 Laravel 桥接提供的 `php artisan durable-workflow:work` 会替你完成注册和轮询；参见[运行 Worker](/docs/laravel-adoption/#run-workers)。下面的请求在协议层面展示了相同的注册过程。
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -345,7 +345,7 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 
 ## 相关指南 {#related-guides}
 
-- [将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)
+- [从 Laravel 包迁移](/docs/laravel-adoption/)
 - [Server 设置](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [SDK 环境变量](/docs/polyglot/sdk-environment)

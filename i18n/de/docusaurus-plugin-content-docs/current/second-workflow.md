@@ -319,9 +319,7 @@ Speichern Sie das als `src/main.rs`:
 ```rust title="src/main.rs"
 use std::time::Duration;
 
-use durable_workflow::{
-    json, ActivityOptions, ActivityRetryPolicy, Client, Error, Result, Worker,
-};
+use durable_workflow::{ActivityOptions, ActivityRetryPolicy, Client, Error, Result, Worker, json};
 
 fn options() -> ActivityOptions {
     ActivityOptions::new()
@@ -345,14 +343,20 @@ async fn main() -> Result<()> {
             .activity_with_options("orders.ship", options(), json!([order]))
             .await?;
         let by = approval[0]["by"].as_str().unwrap_or_default();
-        Ok(json!(format!("{}, approved by {by}", parcel.as_str().unwrap_or_default())))
+        Ok(json!(format!(
+            "{}, approved by {by}",
+            parcel.as_str().unwrap_or_default()
+        )))
     });
     // Tells the Server that this workflow accepts the signal.
     worker.declare_workflow_signals("orders.process", &["approve"])?;
 
     worker.register_activity("orders.check-stock", |ctx, input| async move {
         let attempt = ctx.retry_info().attempt_number();
-        println!("check stock for {}, attempt {}", input[0]["order_id"], attempt);
+        println!(
+            "check stock for {}, attempt {}",
+            input[0]["order_id"], attempt
+        );
         if attempt < 3 {
             return Err(Error::activity_handler("the stock service doesn't answer"));
         }
@@ -365,7 +369,8 @@ async fn main() -> Result<()> {
     });
 
     println!("The worker is running. Stop it with Ctrl+C.");
-    worker.run_until(async { let _ = tokio::signal::ctrl_c().await; }).await
+    worker.run_until(durable_workflow::stop_signal()).await?;
+    Ok(())
 }
 ```
 

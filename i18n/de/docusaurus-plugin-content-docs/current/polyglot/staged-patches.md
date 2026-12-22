@@ -16,9 +16,9 @@ bevor irgendein Lauf sie übernimmt. Sie liefern Code aus, der beide Zweige
 enthält, warten, bis jeder Worker der Task-Queue den neuen Zweig im Replay
 abspielen kann, und aktivieren ihn dann mit einer einzigen Operatoraktion.
 
-Diese Seite behandelt den Dienstmodus: einen Native Server mit Go-, PHP-,
-Python-, Rust- oder TypeScript-Workern. Änderungs-IDs, Marker und die
-Versionsnutzungsprüfung beschreibt [Versionierung](../features/versioning.md).
+Diese Seite behandelt einen Native Server mit Go-, PHP-, Python-, Rust- oder
+TypeScript-Workern. Änderungs-IDs, Marker und die Versionsnutzungsprüfung
+beschreibt [Versionierung](../features/versioning.md).
 
 ## Warum einen Patch vormerken {#why-stage}
 

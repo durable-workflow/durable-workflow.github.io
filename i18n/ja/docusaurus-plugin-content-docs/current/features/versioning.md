@@ -291,7 +291,7 @@ Worker が手元のコードで実行をリプレイできないと、その実�
 [ワークフローの入力を安全に変更する](./changing-workflow-input.md)に、各 SDK のリプレイテストを含む
 完全な例があります。
 
-### サービスモードのエントリ保護 {#service-sdk-entry-safeguard}
+### エントリ保護 {#service-sdk-entry-safeguard}
 
 PHP、Python、Rust の SDK は、ワークフローコードが実行される前に記録済みのエントリ引数を確認
 します。互換性のない入力は、`failure_reason: workflow_entry_arguments_mismatch` で
@@ -302,7 +302,7 @@ PHP、Python、Rust の SDK は、ワークフローコードが実行される�
 報告しません。
 
 実行のデバッグレスポンスで `latest_workflow_task_failure.reason` を確認し、元の入力を受け付ける
-コードに戻してから、[サービスモードのエントリ拒否と復旧](../failures-and-recovery.md#service-entry-recovery)に
+コードに戻してから、[エントリ拒否と復旧](../failures-and-recovery.md#service-entry-recovery)に
 従ってください。入力を置き換えたり、履歴を変更したり、期限をリセットしたりしないでください。
 結び付けに成功した後に例外を投げるアプリケーションコードは、通常どおり実行を失敗させます。
 置き換え用の Worker を安全にルーティングするには、
@@ -346,4 +346,4 @@ TypeScript）または入力構造体の省略可能なフィールド（Go、Ru
 確認してください。
 
 組み込みの Laravel ライブラリでワークフローを実行している場合は、
-[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+[Laravel パッケージからの移行](/docs/laravel-adoption/)を参照してください。

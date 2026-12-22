@@ -4,7 +4,7 @@ tags:
   - encryption
 ---
 
-# Proteja os payloads no modo de serviço {#protect-service-mode-payloads}
+# Proteja os payloads
 
 Use a proteção de payloads quando o ambiente de execução e seus operadores não devem ler os dados de negócio de um workflow. Um cliente do SDK configurado criptografa os valores compatíveis antes de enviá-los ao Server nativo. Os workers abrem as entradas e criptografam os novos valores com chaves mantidas pela aplicação. Ative a proteção apenas nos clientes e workers que atendem à carga de trabalho escolhida.
 

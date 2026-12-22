@@ -1697,7 +1697,7 @@ w := worker.New(&registry, worker.Config{
 
 Protector は Worker のスロット上で並行して実行されるため、並行して使用しても安全である必要があります。
 保護の対象範囲と SDK をまたいだ鍵のローテーション方法については、
-[サービスモードのペイロードを保護する](./payload-protection.md)を参照してください。
+[ペイロードを保護する](./payload-protection.md)を参照してください。
 
 ## 外部ペイロードストレージ {#external-payload-storage}
 

@@ -156,8 +156,8 @@ nécessite PHP dans `PATH`. Mettez `dw` à jour à l'aide du
 [guide de la CLI](/docs/polyglot/cli) pour utiliser le Server de développement
 décrit ici.
 
-Pour un Durable Workflow Server autonome utilisant les images publiées,
-suivez le [démarrage rapide du mode service](/docs/quickstart).
+Pour un Durable Workflow Server autonome utilisant les images publiées, suivez
+le [démarrage rapide](/docs/quickstart).
 
 ### Mise à jour de la CLI {#self-upgrade}
 

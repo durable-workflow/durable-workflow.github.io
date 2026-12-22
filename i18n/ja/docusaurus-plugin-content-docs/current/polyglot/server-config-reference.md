@@ -113,7 +113,7 @@ DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
 | `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | 未設定 | リクエストプールのデータベース接続のうち、Worker のポーリングによる確認が使わず、ヘルス、準備状態、コントロールプレーンのリクエスト用に空けておく数。未設定なら確保しません。 | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | 一回のポーリング確認で、応答のない Worker 一つにつき回収する、リース済みワークフロータスク数の上限。1 以上。 | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 
-Sticky 実行には Server イメージ専用の環境変数はありません。各 SDK の Sticky 実行については、[サービスモードの対応表](/docs/polyglot/portable-worker-affinity/)を参照してください。
+Sticky 実行には Server イメージ専用の環境変数はありません。各 SDK の Sticky 実行については、[対応表](/docs/polyglot/portable-worker-affinity/)を参照してください。
 
 ## Worker プロトコルとクエリ転送 {#worker-protocol-and-query-transport}
 

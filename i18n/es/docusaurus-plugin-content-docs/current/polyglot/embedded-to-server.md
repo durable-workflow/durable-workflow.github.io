@@ -6,9 +6,9 @@ description: Traslada un despliegue Laravel integrado v2 al servidor independien
 
 # Migración de integrado a Server {#embedded-to-server-migration}
 
-Este es el runbook del lado de Server para trasladar un despliegue Laravel integrado (`durable-workflow/workflow`) al modo servicio. La biblioteca integrada está congelada: recibe correcciones de seguridad, pero no funciones nuevas.
+Este es el runbook del lado de Server para trasladar un despliegue Laravel integrado (`durable-workflow/workflow`) al Server. La biblioteca integrada está congelada: recibe correcciones de seguridad, pero no funciones nuevas.
 
-Empieza por [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/). Esa guía cubre los dos puntos de partida, Workflow v1 y 2.0 integrado, y los cambios en la aplicación: instalar el SDK de PHP y su puente para Laravel, portar el código de workflows y actividades, y el plan de drenaje, transición y reversión. Usa esta página para el detalle del lado de Server: desplegar Server junto a la aplicación, comprobar el registro de workers, enrutar los nuevos inicios e importar las ejecuciones 2.0 integradas que reúnan los requisitos. Una aplicación v1 se traslada del mismo modo, pero sus ejecuciones v1 existentes terminan en v1: no se pueden importar.
+Empieza por [Migrar desde el paquete de Laravel](/docs/laravel-adoption/). Esa guía cubre los dos puntos de partida, Workflow v1 y 2.0 integrado, y los cambios en la aplicación: instalar el SDK de PHP y su puente para Laravel, portar el código de workflows y actividades, y el plan de drenaje, transición y reversión. Usa esta página para el detalle del lado de Server: desplegar Server junto a la aplicación, comprobar el registro de workers, enrutar los nuevos inicios e importar las ejecuciones 2.0 integradas que reúnan los requisitos. Una aplicación v1 se traslada del mismo modo, pero sus ejecuciones v1 existentes terminan en v1: no se pueden importar.
 
 La migración es una ruta de adopción, no un traslado de base de datos sobre la misma instalación. El servidor independiente posee los nuevos inicios del plano de control, el historial duradero, las programaciones, los registros de workers y la entrega de tareas por HTTP. Los workers de tu aplicación siguen siendo responsables del código de workflows y actividades.
 
@@ -153,7 +153,7 @@ El servidor rechaza solicitudes del plano de control sin `X-Durable-Workflow-Con
 
 ## Fase C: conectar workers {#phase-c-connect-workers}
 
-Los workers deben registrarse antes de sondear. El registro anuncia runtime, cola y claves de tipos que pueden ejecutar. En una aplicación Laravel, `php artisan durable-workflow:work`, del puente para Laravel del SDK de PHP, se registra y sondea por ti; consulta [ejecutar workers en modo servicio](/docs/laravel-adoption/#run-workers). La solicitud siguiente muestra ese mismo registro a nivel de protocolo.
+Los workers deben registrarse antes de sondear. El registro anuncia runtime, cola y claves de tipos que pueden ejecutar. En una aplicación Laravel, `php artisan durable-workflow:work`, del puente para Laravel del SDK de PHP, se registra y sondea por ti; consulta [ejecutar workers](/docs/laravel-adoption/#run-workers). La solicitud siguiente muestra ese mismo registro a nivel de protocolo.
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -357,7 +357,7 @@ Utiliza [la guía del SDK de Go](/docs/polyglot/go), [la del SDK de Python](/doc
 
 ## Guías relacionadas {#related-guides}
 
-- [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/)
+- [Migrar desde el paquete de Laravel](/docs/laravel-adoption/)
 - [Configuración del servidor](/docs/polyglot/server)
 - [SDK de PHP](/docs/polyglot/php)
 - [Variables de entorno del SDK](/docs/polyglot/sdk-environment)

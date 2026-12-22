@@ -619,7 +619,7 @@ Python で `ctx.now()` 同士を引いても、実処理時間や実時間での
 #### 進行するリプレイ時計 {#advancing-replay-clock}
 
 `ctx.replay_now()` は、消費した履歴とともに進む追加の UTC 時計です。Rust
-(`WorkflowContext::replay_now()`) と PHP サービスモード
+(`WorkflowContext::replay_now()`) と PHP
 (`WorkflowContext::replayNow()`) の SDK も同じ時計を提供します。
 
 - 通常のワークフローエントリーでは、永続ステップの前に実行の正規の開始時刻（再駆動の後続実行では元の実行の開始時刻）を
@@ -794,8 +794,7 @@ SDK が時刻を証明できない場合、`ctx.replay_now()` は他の時刻を
 これらの直後に時計を読み取った結果は、ランナー間や混在フリートで移植可能では
 ありません。
 
-- サービスモードの SDK（PHP SDK、Python、Rust）は、その位置で時計を利用不可として
-  報告します。
+- PHP、Python、Rust の SDK は、その位置で時計を利用不可として報告します。
 - 組み込みエンジンでは、`Workflow::now()` はそのステップの記録時刻に移ります。
 - 外部ワーカーランナー（組み込みパッケージのワーカープロトコル用
   `WorkflowFiberRunner` で、外部 PHP ワーカーがブリッジ経由で使用します）では、
@@ -841,17 +840,17 @@ Worker プロトコルランナー（`WorkflowFiberRunner`）は Workflow 2.42.0
 
 | 記述インターフェース | 繰り返し呼び出しと永続的なステップ | continue-as-new の後続実行 |
 | --- | --- | --- |
-| PHP サービスモード `WorkflowContext::replayNow()` | 対応するステップの記録時刻を返します。 | 後続実行自身の開始時刻から始まります。 |
+| PHP `WorkflowContext::replayNow()` | 対応するステップの記録時刻を返します。 | 後続実行自身の開始時刻から始まります。 |
 | Python `ctx.now()` | タイマーやアクティビティの後も、この実行の永続化された開始時刻に固定されます。 | 後続実行の開始時刻を基準にします。 |
 | Python `ctx.replay_now()` | 実行の開始時刻から始まり、サポートされる消費済みステップごとの記録時刻へ進みます。[進行するリプレイ時計](#advancing-replay-clock)を参照してください。 | 後続実行自身の開始時刻から始まります。 |
-| Rust サービスモード `WorkflowContext::replay_now()` | 対応するステップの記録時刻を返します。 | 後続実行自身の開始時刻から始まります。 |
+| Rust `WorkflowContext::replay_now()` | 対応するステップの記録時刻を返します。 | 後続実行自身の開始時刻から始まります。 |
 
-サービスモードの時計は 1 つの契約を共有します。組み込み Laravel ライブラリから
+SDK の時計は 1 つの契約を共有します。組み込み Laravel ライブラリから
 ワークフローを移植する場合は注意してください。そのライブラリの `Workflow::now()` は、サイドエフェクトなどのインラインステップの
-記録時刻にも移りますが、サービスモードの時計はその時刻を利用不可として報告します。
+記録時刻にも移りますが、SDK の時計はその時刻を利用不可として報告します。
 そのため、この読み取りは移植可能ではありません
 （[インラインステップ直後の時計の読み取りは移植可能ではない](#inline-step-clock-reads)を参照）。
-また、満たされた条件待機の解決時刻にも移ります。サービスモードの時計がその時刻を
+また、満たされた条件待機の解決時刻にも移ります。SDK の時計がその時刻を
 読み取るのは、充足が v1 解決時計を記録している場合だけで、それ以外では前の値を
 保ちます（[条件待機](#condition-wait-clock)を参照）。
 すべての時計ヘルパーが同じように動作すると仮定せず、永続操作と期限ポリシーを
@@ -1091,7 +1090,7 @@ Python SDK 2.15.0 以降は、読み取り専用の省略可能な
 しますが、親ワークフローと実行の ID は保持します。Server を使わないモックは
 Server のアクティビティ ID を作りません。
 
-サービスモードの例は、SDK の[冪等性キーヘルパーとアクティビティ ID のガイド](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity)
+例は、SDK の[冪等性キーヘルパーとアクティビティ ID のガイド](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity)
 を参照してください。異なる外部操作には安定した操作サフィックスを付け、外部
 サービスがキーを尊重することを確認します。実行 ID は公開メタデータであり、有効な
 claim の証明でも外部への副作用の認可でもありません。認証情報、現在の試行の
@@ -2050,9 +2049,9 @@ SDK は共有 `durable_workflow.protocol.Value` スキーマ内の名前付き�
 | `list` | `ArrayValue` | `array`（リスト） |
 | `dict[str, ...]` | `MapValue` | `array`（文字列キーのマップ） |
 
-### 型付きアクティビティ値 {#typed-activity-values}
+### 型付きの値 {#typed-activity-values}
 
-選択中の安定版 SDK は、アクティビティ境界で dataclass と enum をサポートします。dataclass はフィールドの文字列キーマップ、`Enum` は `.value` として送信され、明示的な中立値と同じ Avro バイト列になります。
+SDK は、アクティビティ、ワークフロー、およびそのハンドラーの引数と結果で dataclass と enum をサポートします。dataclass はフィールドの文字列キーマップ、`Enum` は `.value` として送信され、明示的な中立値と同じ Avro バイト列になります。
 
 | 境界 | 公開済みの明示的な有効化 |
 | --- | --- |

@@ -2010,9 +2010,9 @@ w := worker.New(&registry, worker.Config{
   unterstützt.
 
 Der Protector läuft nebenläufig auf Worker-Slots und muss daher für die
-nebenläufige Verwendung sicher sein. Unter
-[Nutzdaten im Service-Modus schützen](./payload-protection.md) erfahren Sie,
-was der Schutz abdeckt und wie Sie Schlüssel SDK-übergreifend rotieren.
+nebenläufige Verwendung sicher sein. Unter [Nutzdaten
+schützen](./payload-protection.md) erfahren Sie, was der Schutz abdeckt und wie
+Sie Schlüssel SDK-übergreifend rotieren.
 
 ## Externer Nutzlastspeicher {#external-payload-storage}
 

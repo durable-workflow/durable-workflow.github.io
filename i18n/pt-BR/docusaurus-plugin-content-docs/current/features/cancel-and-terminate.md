@@ -405,5 +405,5 @@ mostra cada comando com seu motivo e seu resultado. Ler o resultado de uma
 execução cancelada ou terminada lança o erro de cancelamento ou de término do
 SDK; isso não reabre a execução.
 
-Se você executa workflows com a biblioteca Laravel embarcada, consulte
-[Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+Se você executa workflows com a biblioteca Laravel embarcada, consulte [Migrar
+do pacote Laravel](/docs/laravel-adoption/).

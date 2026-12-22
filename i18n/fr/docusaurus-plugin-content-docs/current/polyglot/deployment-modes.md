@@ -24,8 +24,8 @@ La bibliothèque Laravel intégrée (`durable-workflow/workflow`), avec laquelle
 une application Laravel prenait directement en charge le runtime, est gelée :
 elle reçoit des correctifs de sécurité, mais plus de nouvelles fonctionnalités.
 Les équipes Laravel qui font évoluer une application existante, depuis Workflow
-v1 ou la bibliothèque intégrée, doivent suivre
-[Passer une application Laravel en mode service](/docs/laravel-adoption/), qui couvre aussi le pont Laravel du SDK PHP
+v1 ou la bibliothèque intégrée, doivent suivre [Migrer depuis le paquet
+Laravel](/docs/laravel-adoption/), qui couvre aussi le pont Laravel du SDK PHP
 publié et son fake pour les tests Laravel.
 
 ## Choisir un runtime en mode service {#choose-a-service-mode-runtime}
@@ -82,10 +82,9 @@ Waterline intégrée.
 Le passage du mode intégré au mode service se fait par adoption progressive,
 sans transfert à chaud de l’état en cours :
 
-- Suivez [Passer une application Laravel en mode service](/docs/laravel-adoption/) pour les modifications de
-  l’application, et la
-  [migration du mode intégré vers Server](/docs/polyglot/embedded-to-server)
-  pour la transition côté Server.
+- Suivez [Migrer depuis le paquet Laravel](/docs/laravel-adoption/) pour les
+  modifications de l’application, et la [migration du mode intégré vers
+  Server](/docs/polyglot/embedded-to-server) pour la transition côté Server.
 - Utilisez `GET /api/cluster/info` pour vérifier la version et le contrat de
   capacités du Server cible avant de rediriger le trafic.
 - Utilisez `POST /api/worker/register` et le protocole des workers pour
@@ -113,7 +112,7 @@ Trois règles de migration sont impératives :
 
 [Déplacer les charges entre runtimes](/docs/polyglot/runtime-migration/) explique comment drainer la source et diriger les nouveaux démarrages vers un Server de destination.
 
-- [Passer une application Laravel en mode service](/docs/laravel-adoption/)
+- [Migrer depuis le paquet Laravel](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
 - [SDK PHP](/docs/polyglot/php)
 - [Migration du mode intégré vers Server](/docs/polyglot/embedded-to-server)

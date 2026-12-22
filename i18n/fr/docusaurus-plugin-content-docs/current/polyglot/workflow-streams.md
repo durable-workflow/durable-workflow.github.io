@@ -2,7 +2,6 @@
 title: Flux de workflow
 description: Produire et consommer des flux de sortie durables propres à une exécution avec les SDK Go, PHP, Python et Rust.
 tags:
-  - service-mode
   - workflow-streams
   - go
   - php
@@ -118,11 +117,11 @@ d'introduire un nouveau transport :
 
 ## Venir du MessageStream embarqué {#workflow-streams-and-embedded-messagestream}
 
-Si vous [faites passer une application Laravel embarquée en mode service](/docs/laravel-adoption/),
-notez que les noms concordent lorsque le comportement concorde, mais les modèles ne sont
-pas interchangeables.
+Si vous [migrez depuis le paquet Laravel embarqué](/docs/laravel-adoption/),
+notez que les noms concordent lorsque le comportement concorde, mais les modèles
+ne sont pas interchangeables.
 
-| Concept | Workflow Stream en mode service | MessageStream Laravel embarqué |
+| Concept | Workflow Stream | MessageStream Laravel embarqué |
 | --- | --- | --- |
 | Adresse | Exécution de workflow + nom du flux | Instance/exécution de workflow + clé du flux |
 | Direction | Sortie de workflow uniquement | Boîtes de réception et d'envoi du workflow |
@@ -133,8 +132,8 @@ pas interchangeables.
 
 Waterline utilise une table normalisée commune aux deux modes et affiche le
 mode, le cycle de vie, les offsets de tête/curseur, le nombre en attente, la
-direction et l'erreur. Il ne présente pas les flux de sortie du mode service
-comme une boîte de réception de workflow.
+direction et l'erreur. Il ne présente pas les flux de sortie comme une boîte de
+réception de workflow.
 
 ## Qualification {#qualification}
 

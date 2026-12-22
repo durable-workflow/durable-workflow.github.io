@@ -353,7 +353,7 @@ données ou le mode embarqué qu'ils configuraient n'existe plus.
 | `WATERLINE_PATH` | `DW_WATERLINE_PATH` (par défaut `/waterline`) | Même rôle. Ajoutez la barre oblique initiale. Exige aussi `DW_WATERLINE_ENABLED=true`. |
 | `WATERLINE_ENV_NAME` | `DW_WATERLINE_ENV_NAME` | Même badge, 64 caractères au plus. L'ancien nom est encore lu, avec un avertissement, lorsque le nouveau n'est pas défini. |
 | `WATERLINE_ENV_COLOR` | `DW_WATERLINE_ENV_COLOR` | Accepte un nom de couleur, pas une valeur hexadécimale ; consultez les [couleurs du badge d'environnement](#environment-badge-colors). L'ancien nom est encore lu, avec un avertissement. |
-| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | Le Server décide quand un worker est inactif. L'image ignorait déjà ce réglage en mode service. |
+| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | Le Server décide quand un worker est inactif. L'image ignorait déjà ce réglage. |
 | `WATERLINE_BACKEND` | Supprimé | Le Server sert lui-même l'interface ; il n'y a pas d'adaptateur backend à choisir. |
 | `WATERLINE_SERVER_ENDPOINT` | Supprimé | L'interface est servie par le Server qu'elle lit, sur la même origine. |
 | `WATERLINE_SERVER_TOKEN` | Supprimé | Plus de jeton partagé. Chaque personne se connecte avec son propre `DW_VIEWER_TOKEN`, `DW_OPERATOR_TOKEN`, `DW_ADMIN_TOKEN` ou identifiant d'accès runtime. |

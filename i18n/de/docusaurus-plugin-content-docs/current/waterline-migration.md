@@ -231,7 +231,7 @@ Das Dienst-Image, seine Compose-Datei und die darin enthaltene Paketkonfiguratio
 | `WATERLINE_PATH` | `DW_WATERLINE_PATH` (Standard `/waterline`) | Gleicher Zweck. Ergänzen Sie den führenden Schrägstrich. Erfordert außerdem `DW_WATERLINE_ENABLED=true`. |
 | `WATERLINE_ENV_NAME` | `DW_WATERLINE_ENV_NAME` | Gleiches Banner, höchstens 64 Zeichen. Der alte Name wird mit einer Warnung weiterhin gelesen, wenn der neue nicht gesetzt ist. |
 | `WATERLINE_ENV_COLOR` | `DW_WATERLINE_ENV_COLOR` | Erwartet einen Farbnamen, keinen Hexwert; siehe [Farben des Umgebungsbanners](#environment-badge-colors). Der alte Name wird mit einer Warnung weiterhin gelesen. |
-| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | Der Server entscheidet, wann ein Worker als veraltet gilt. Das Image ignorierte diese Einstellung im Dienstmodus bereits. |
+| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | Der Server entscheidet, wann ein Worker als veraltet gilt. Das Image ignorierte diese Einstellung bereits. |
 | `WATERLINE_BACKEND` | Entfällt | Der Server liefert die Oberfläche selbst aus; es gibt keinen Backend-Adapter zur Auswahl. |
 | `WATERLINE_SERVER_ENDPOINT` | Entfällt | Die Oberfläche wird vom Server ausgeliefert, den sie liest, auf demselben Origin. |
 | `WATERLINE_SERVER_TOKEN` | Entfällt | Kein gemeinsames Token. Jede Person meldet sich mit ihrem eigenen `DW_VIEWER_TOKEN`, `DW_OPERATOR_TOKEN`, `DW_ADMIN_TOKEN` oder mit Runtime-Zugangsdaten an. |

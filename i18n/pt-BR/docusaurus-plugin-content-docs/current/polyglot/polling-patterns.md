@@ -103,7 +103,7 @@ Isso chama `POST /api/workflows/{workflowId}/signal/{signalName}` do Server usan
 
 Provedores repetem callbacks, e um erro de rede pode ocorrer após a admissão do sinal. Persista a chave da operação/evento e a intenção exata, deduplique na entrada do callback e no processamento de negócio e mantenha entregas incertas para reconciliação. O manipulador Python mantém o primeiro resultado por operação neste run; isso não garante deduplicação entre runs nem admissão única. Não marque um encaminhamento incerto como processado só porque a requisição foi enviada. No Server nativo 3.9.2 e posteriores, uma chave de comando de sinal torna o próprio encaminhamento seguro para repetir; consulte [repetir um callback encaminhado](#retry-a-forwarded-callback). Um cabeçalho de idempotência ou uma única tentativa de atividade, isoladamente, não garante efeitos externos únicos.
 
-Inicie o workflow antes que esta receita envie o trabalho. Em modo serviço, `start(use-existing)` seguido de `signal` são **duas operações**, sujeitas a uma corrida com o fechamento. No Server nativo 3.15.0 ou posterior, o [signal-with-start](./workflow-signals.md#signal-with-start) inicia ou reutiliza a execução e registra o sinal em uma única transação.
+Inicie o workflow antes que esta receita envie o trabalho. `start(use-existing)` seguido de `signal` são **duas operações**, sujeitas a uma corrida com o fechamento. No Server nativo 3.15.0 ou posterior, o [signal-with-start](./workflow-signals.md#signal-with-start) inicia ou reutiliza a execução e registra o sinal em uma única transação.
 
 Um socket HTTP/SSE mantido dentro de uma atividade não é durável: perder o worker ou processo o encerra, ele ocupa um slot de atividade e a reconexão pode repetir ou perder eventos externos. Envio e callbacks continuam acrescentando histórico de atividade, sinal e espera; a execução não é gratuita nem ilimitada. Para **saída durável do workflow**, use [Workflow Streams](./workflow-streams.md) e seu contrato persistido de sequência/cursor, em vez de tratar uma conexão de transporte como armazenamento.
 
@@ -147,7 +147,7 @@ Repetições são adequadas quando a indisponibilidade é um resultado explicita
 
 Esta demonstração executável consulta uma vez por execução, espera e passa um contador finito de consultas restantes para a próxima execução. Substitua apenas a consulta sintética de estado da atividade por uma solicitação real limitada. O exemplo retorna o último estado mesmo quando o limite de consultas acaba; quem chama precisa verificar `ready`.
 
-### Worker Python no modo serviço {#python-service-worker}
+### Worker Python {#python-service-worker}
 
 ```python
 from durable_workflow import activity, workflow
@@ -183,7 +183,7 @@ Para parar por sinal, [selecione entre um sinal e a espera pendente](../features
 
 ## Inspecione o histórico real {#inspect-the-actual-history}
 
-As medições anteriores do modo serviço Python registraram:
+As medições anteriores em Python registraram:
 
 | Caso concluído | Eventos do histórico canônico |
 | --- | --- |

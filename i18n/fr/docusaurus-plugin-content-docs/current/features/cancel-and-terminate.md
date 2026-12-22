@@ -410,5 +410,5 @@ exécution et affiche chaque commande avec sa raison et son résultat. Lire le
 résultat d’une exécution annulée ou arrêtée de force lève l’erreur
 d’annulation ou d’arrêt forcé du SDK ; cela ne rouvre pas l’exécution.
 
-Si vous exécutez des workflows avec la bibliothèque Laravel embarquée,
-consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+Si vous exécutez des workflows avec la bibliothèque Laravel embarquée, consultez
+[Migrer depuis le paquet Laravel](/docs/laravel-adoption/).

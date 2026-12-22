@@ -54,11 +54,11 @@ chacun avec sa propre branche stable.
 - Go permet d’écrire des workflows et activités déterministes avec des signaux,
   requêtes et mises à jour typés via le même protocole. Consultez le
   [guide du SDK Go](/docs/polyglot/go/) pour connaître son périmètre actuel.
-- Les applications PHP indépendantes du framework et les workers distants utilisent
-  [`durable-workflow/sdk`](/docs/polyglot/php/), et les applications Laravel
-  utilisent son bridge Laravel. Les applications reposant sur la bibliothèque
-  embarquée gelée (`durable-workflow/workflow`) peuvent suivre
-  [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+- Les applications PHP indépendantes du framework et les workers distants
+  utilisent [`durable-workflow/sdk`](/docs/polyglot/php/), et les applications
+  Laravel utilisent son bridge Laravel. Les applications reposant sur la
+  bibliothèque embarquée gelée (`durable-workflow/workflow`) peuvent suivre
+  [Migrer depuis le paquet Laravel](/docs/laravel-adoption/).
 - Python permet d’écrire des workflows et activités déterministes. Il expose
   aussi des opérations d’exploitation et de plan de contrôle pour les workflows,
   planifications, espaces de noms, workers, files, historiques et réparations.

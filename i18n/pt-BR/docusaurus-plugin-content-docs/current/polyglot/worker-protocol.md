@@ -101,13 +101,14 @@ Leia estes campos antes de enviar campos opcionais de comando:
 - `non_retryable_failures`: suporte a metadados de falhas não retentáveis de workflow e atividade.
 
 Antes de fazer polling, cada worker deve registrar namespace, fila, runtime,
-chaves de tipos suportadas e capacidade local por `POST /api/worker/register`.
-A referência [Namespace, autenticação e registro de workers](/docs/polyglot/namespace-auth-workers)
-congela esse payload e o contrato de autenticação com escopo por papel. Para
-o contrato mais amplo de descoberta de tarefas prontas e atribuição de leases,
-veja [Matching e despacho de tarefas](/docs/polyglot/task-matching-dispatch).
-Para afinidade de atividades entre etapas duráveis, veja as sessões de worker na
-[matriz de suporte do modo de serviço](/docs/polyglot/portable-worker-affinity/).
+chaves de tipos suportadas e capacidade local por `POST /api/worker/register`. A
+referência [Namespace, autenticação e registro de
+workers](/docs/polyglot/namespace-auth-workers) congela esse payload e o
+contrato de autenticação com escopo por papel. Para o contrato mais amplo de
+descoberta de tarefas prontas e atribuição de leases, veja [Matching e despacho
+de tarefas](/docs/polyglot/task-matching-dispatch). Para afinidade de atividades
+entre etapas duráveis, veja as sessões de worker na [matriz de
+suporte](/docs/polyglot/portable-worker-affinity/).
 
 `runtime` é o nome do SDK em que o worker se baseia: `go`, `php`, `python`,
 `rust` ou `typescript`. O Native Server 3.74.0 e versões posteriores também

@@ -1128,7 +1128,7 @@ Kooperativer Abbruch und Scopes brauchen die Server-Fähigkeit
 `cancellation_scopes`. Ein Scope kann nicht nach einem Signal- oder
 Bedingungswarten oder einer lokalen Aktivität im selben Task geöffnet werden,
 und ein Child-Workflow innerhalb einer Gruppe kann nicht zu einem Scope gehören.
-Siehe [Abbruch im Service-Modus](./cancellation.md).
+Siehe [Abbruch](./cancellation.md).
 
 Wird der Run abgebrochen, während der Workflow in einem Abbruch-Scope wartet,
 startet ein einfacher Aufräumaufruf nach dem Scope nie.

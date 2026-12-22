@@ -20,7 +20,7 @@ PHP アプリケーションやリモート Worker を独立した Durable Workf
 
 ## Sample App を試す {#try-the-sample-app}
 
-Sample App の [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) アプリは、PHP SDK を使ってサービスモードでワークフローを実行する標準的な Laravel アプリケーションです。Sample App をクローンするか、[GitHub Codespaces で開き](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)、次を実行します。
+Sample App の [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) アプリは、PHP SDK を使ってワークフローを実行する標準的な Laravel アプリケーションです。Sample App をクローンするか、[GitHub Codespaces で開き](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)、次を実行します。
 
 <!-- docs-example id="sdk.php.sample-app-php-laravel" -->
 ```bash
@@ -33,12 +33,12 @@ Sample App を使わず既存プロジェクトへ SDK を追加したい利用�
 
 段階的なオンボーディング、フレームワークごとの手順、テスト、デプロイ、トラブルシューティングには、執筆された [PHP 開発者ポータル](https://php.durable-workflow.com/)を使います。正確なコンストラクターシグネチャ、戻り値の型、例外クラスには、別の[生成 API リファレンス](https://php.durable-workflow.com/api/)を使います。ポータルの[機械可読契約](https://php.durable-workflow.com/quickstart-contract.json)は、パッケージ、ランタイム形式、ロール認証情報、同梱ソースファイル、期待結果、公開成果物のスモークテストを、1つのテスト済み経路として特定します。
 
-組み込み Laravel ライブラリ（`durable-workflow/workflow`）または Workflow v1 からアプリケーションを移行する場合は、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。
+組み込み Laravel ライブラリ（`durable-workflow/workflow`）または Workflow v1 からアプリケーションを移行する場合は、[Laravel パッケージからの移行](/docs/laravel-adoption/)に従ってください。
 
 ## 要件 {#requirements}
 
 - フレームワーク非依存の SDK は PHP 8.1 以降
-- PHP SDK 3.51.0 以降の Laravel サービスモードブリッジは、PHP 8.2 以降と 12.x の Laravel 12.77.0 以降、または PHP 8.3 以降と 13.x の Laravel 13.46.0 以降
+- PHP SDK 3.51.0 以降の Laravel ブリッジは、PHP 8.2 以降と 12.x の Laravel 12.77.0 以降、または PHP 8.3 以降と 13.x の Laravel 13.46.0 以降
 - 接続できる[セルフホスト Server](/docs/polyglot/server/)
 
 ## インストール {#install}
@@ -145,7 +145,7 @@ Server の受理から書き込みまでの間に Worker が停止すると、�
 
 Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。リトライポリシーがなければ、アクティビティの[試行は 1 回](./activity-options.md#default-attempts)です。
 
-PHP SDK **3.6.1 以降**では、サービスモードのアクティビティで `$context->retryInfo`、`$context->workflowId`、`$context->runId` を参照できます。回数制限のあるポリシーの最後の設定済み試行は、`$context->retryInfo->isLastConfiguredAttempt() === true` で判定します。`attemptNumber` は、受信した元の試行番号を保持します。
+PHP SDK **3.6.1 以降**では、アクティビティで `$context->retryInfo`、`$context->workflowId`、`$context->runId` を参照できます。回数制限のあるポリシーの最後の設定済み試行は、`$context->retryInfo->isLastConfiguredAttempt() === true` で判定します。`attemptNumber` は、受信した元の試行番号を保持します。
 
 再試行スナップショットは、次の 3 つを区別します。`policyProvided === false` はクレームにポリシーが含まれていない状態、ルート値として渡された `null` は不明な旧形式のポリシー、明示的な `max_attempts: null` を含むオブジェクトは無制限の試行を意味します。`maxAttempts()` が `null` を返すだけでは、無制限とは判断できません。SDK はデフォルトの試行回数を補いません。キャンセル、再試行不能な失敗、ワークフローの終了、期限切れにより、回数を使い切る前に実行が終了することがあります。
 
@@ -226,7 +226,7 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 
 各値は一度だけ整数秒へ切り上げて変換されます。そのため `'30 minutes'`、`1800`、
 `CarbonInterval::minutes(30)` は同じ履歴を記録します。文字列は組み込み Laravel ライブラリの `timer()` と `await()` と
-まったく同じように変換されるため、サービスモードへ移行しても期間はそのまま引き継がれます。SDK は `'PT30M'` のような ISO 8601 文字列（代わりに
+まったく同じように変換されるため、Server へ移行しても期間はそのまま引き継がれます。SDK は `'PT30M'` のような ISO 8601 文字列（代わりに
 `new DateInterval('PT30M')` を渡してください）、負の値、月またはそれより長い暦単位の端数、
 整数部が 15 桁を超える部分、解析できないテキストを拒否します。`'30'` のような数値文字列は従来の意味を保ちます。
 タイマーと条件タイムアウトでは整数秒に切り上げられ、アクティビティと子ワークフローのオプションでは
@@ -302,7 +302,7 @@ $client->startWorkflow('orders.process', $orderId, 'orders',
 
 Worker は `workflow_entry_arguments_validation` を自動的に通知します。対応する Server 機能があれば、拒否されたタスクはリプレイがブロックされ、元の実行は非終端のままです。古いランタイムは失敗したタスクを再試行する場合があるため、SDK のアップグレードだけでは復旧契約全体は成立しません。
 
-`Client::describeWorkflow($workflowId, $runId)` と実行指定のデバッグエンドポイントで元の実行を調べます。互換コードに戻してから `Client::repairWorkflow($workflowId, $runId)` を呼び、入力、履歴、ルーティング識別情報、期限を変えずに同じ実行が再開することを確認してください。この失敗をワークフロー本体で捕捉したり、互換性のないコードに対して修復を繰り返したりしてはいけません。[サービスモードの復旧手順](../failures-and-recovery.md#service-entry-recovery)と[定義ルーティング](./worker-compatibility-routing.md#definition-fingerprint-evolution)を参照してください。
+`Client::describeWorkflow($workflowId, $runId)` と実行指定のデバッグエンドポイントで元の実行を調べます。互換コードに戻してから `Client::repairWorkflow($workflowId, $runId)` を呼び、入力、履歴、ルーティング識別情報、期限を変えずに同じ実行が再開することを確認してください。この失敗をワークフロー本体で捕捉したり、互換性のないコードに対して修復を繰り返したりしてはいけません。[復旧手順](../failures-and-recovery.md#service-entry-recovery)と[定義ルーティング](./worker-compatibility-routing.md#definition-fingerprint-evolution)を参照してください。
 
 ## Laravel と Symfony のブリッジ {#laravel-and-symfony-bridges}
 
@@ -310,7 +310,7 @@ Worker は `workflow_entry_arguments_validation` を自動的に通知します�
 
 PHP SDK 3.51.0 以降、Laravel ブリッジは Server URL、認証情報、名前空間、タスクキューを[すべての SDK で共通の環境変数](./sdk-environment.md)から読み取ります。
 
-既存の Laravel アプリケーションを Workflow v1 または組み込みライブラリからこのブリッジへ移行するには、ドレインとロールバックを含めて [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。
+既存の Laravel アプリケーションを Workflow v1 または組み込みライブラリからこのブリッジへ移行するには、ドレインとロールバックを含めて [Laravel パッケージからの移行](/docs/laravel-adoption/)に従ってください。
 
 ### Laravel ブリッジのハンドラーを登録する {#laravel-bridge-handlers}
 
@@ -404,7 +404,7 @@ Update 検証インターセプター（`executeUpdateValidation()`）は、Serv
 
 インターセプターのインスタンスまたはクラス名を渡します。クラス名は、属性付きハンドラーと同じ方法で、Worker に渡された PSR-11 コンテナから解決されます。コンテナがない場合、クラス名のコンストラクターには必須の引数があってはなりません。
 
-Laravel と Symfony のサービスモードでは、インターセプタークラスを `worker.interceptors` に列挙します。これらはその順序でフレームワークのコンテナから解決されます。
+Laravel と Symfony では、インターセプタークラスを `worker.interceptors` に列挙します。これらはその順序でフレームワークのコンテナから解決されます。
 
 ```php
 // config/durable-workflow.php
@@ -464,7 +464,7 @@ PHP `^8.1`、Laravel ブリッジの下限、ワーカープロトコル `1.20`�
 
 デプロイ前に [PHP SDK アップグレードガイド](https://github.com/durable-workflow/sdk-php/blob/3.11.0/docs/portal/operate/upgrading.md)を読んでください。待機系やオートスケーリングのプールを含め、タスクキューから処理を受け取る可能性のあるすべての Worker をまとめてアップグレードします。
 
-- **Laravel ブリッジ。** 3.10 以降、Laravel サービスモードブリッジは Workflow 2.21 に合わせ、PHP `^8.2` とパッチ適用済みの Laravel `^12.69.0|^13.30.0` が必要です。Laravel 10 と 11 はサポート対象外になりました。provider は、未対応または不明なフレームワークと PHP のバージョンを、何かを登録する前に拒否します。基本 SDK は PHP `^8.1` と Symfony 6.4/7/8 のサポートを維持します。
+- **Laravel ブリッジ。** 3.10 以降、Laravel ブリッジは Workflow 2.21 に合わせ、PHP `^8.2` とパッチ適用済みの Laravel `^12.69.0|^13.30.0` が必要です。Laravel 10 と 11 はサポート対象外になりました。provider は、未対応または不明なフレームワークと PHP のバージョンを、何かを登録する前に拒否します。基本 SDK は PHP `^8.1` と Symfony 6.4/7/8 のサポートを維持します。
 - **条件フィンガープリント。** 3.10 以降、新しい条件待機は v2（`dwphp2:sha256:`）の述語フィンガープリントを記録します。古い Worker はこれを拒否するため、v2 の待機が存在する状態で Worker を 3.10 未満へロールバックするとリプレイが失敗する場合があります。置き換え後の Worker が起動する前に古い Worker を停止またはドレインし、PHP ソースをアトミックにデプロイして、OPcache を使う Worker を含むすべての長時間稼働 Worker を再起動してください。v2 の待機をリプレイする Worker には PHP の tokenizer が必要です。既存の v1 の待機では、引き続きソース行の完全一致が必要です。
 - **静的資格情報。** 3.10 以降、静的資格情報は与えられたとおりに検証されます。不正な UTF-8、前後端の Unicode 空白、埋め込まれた制御文字は、トリムや無視をされずにエラーになります。アップグレード前に、共有、クライアント、Worker、フレームワークのプロセス間受け渡しの各値を確認してください。
 - **発生期限（occurrence deadline）。** 3.11 では、Server が `condition_wait_occurrence_deadline` を通知する場合（ネイティブ Server 3.3.0 以降）、新しいトップレベルの条件待機は誤った起床（false wake）をまたいで最初の期限を維持します。この機能がない場合、Worker は従来と同じコマンドを送信します。グループ化された条件待機はまだオプトインしません。古い Server では、Server をアップグレードする前に、そのキューのすべての Worker を 3.11 にアップグレードしてください。すでにこの機能を通知している Server では、3.11 の Worker がキューを消費する前に、古い Worker をすべてドレインまたは停止してください。期限が固定された待機が存在するようになったら、そのキューの Worker を 3.11 未満へロールバックしないでください。

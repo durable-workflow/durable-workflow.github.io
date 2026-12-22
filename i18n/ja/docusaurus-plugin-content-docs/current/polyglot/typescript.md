@@ -1058,7 +1058,7 @@ export const deliver = defineWorkflow(
 協調的なキャンセルとスコープには Server の `cancellation_scopes` 機能が
 必要です。同じタスク内でシグナル待機、条件待機、ローカルアクティビティの後に
 スコープを開くことはできず、グループ内の子ワークフローはスコープに属せません。
-[サービスモードのキャンセル](./cancellation.md)を参照してください。
+[キャンセル](./cancellation.md)を参照してください。
 
 ワークフローがキャンセルスコープ内で待機している間に実行がキャンセルされた場合、スコープの後で単にクリーンアップを呼び出しても開始されません。`ctx.cancellationShield(body)` は、`body` の処理中、実行のキャンセルを保留します。スコープの後でクリーンアップを行うときに使います。[スコープを使うときのクリーンアップ](./cancellation.md#cleanup-around-scope)を参照してください。TypeScript SDK 0.5.1 以降では、`body` の中で開いたスコープも保護されます。
 

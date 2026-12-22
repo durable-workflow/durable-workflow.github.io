@@ -148,7 +148,7 @@ printf '%s\n' "$DEV_TOKEN" | dw server:start-dev --token-file=-
 описаний тут Server для розробки.
 
 Для окремого Durable Workflow Server з опублікованих образів скористайтеся
-[швидким стартом сервісного режиму](/docs/quickstart).
+[швидким стартом](/docs/quickstart).
 
 ### Самооновлення {#self-upgrade}
 

@@ -438,4 +438,4 @@ deriva los campos de actor del usuario autenticado de ese gateway. Consulta
 - [Debounce y fusión de revisiones](./debouncing.md) gestiona ráfagas de
   señales.
 - Las aplicaciones Laravel integradas existentes pasan a estas llamadas con
-  [Mover una aplicación Laravel al modo de servicio](/docs/laravel-adoption/).
+  [Migrar desde el paquete de Laravel](/docs/laravel-adoption/).

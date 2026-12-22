@@ -1999,10 +1999,9 @@ w := worker.New(&registry, worker.Config{
   mises à jour et requêtes de lecture protégés.
 
 Le protecteur s’exécute simultanément sur les slots du worker : il doit donc
-pouvoir être utilisé de façon concurrente. Consultez
-[Protéger les charges utiles en mode service](./payload-protection.md) pour
-savoir ce que couvre la protection et comment effectuer une rotation des clés
-entre SDK.
+pouvoir être utilisé de façon concurrente. Consultez [Protéger les charges
+utiles](./payload-protection.md) pour savoir ce que couvre la protection et
+comment effectuer une rotation des clés entre SDK.
 
 ## Stockage externe des payloads {#external-payload-storage}
 

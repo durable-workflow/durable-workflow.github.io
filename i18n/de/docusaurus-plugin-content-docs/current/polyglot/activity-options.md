@@ -204,7 +204,7 @@ Workflow-Code später ändert.
 
 ## Fehler SDK-übergreifend klassifizieren {#portable-activity-failures}
 
-Eine geschlossene Buchungsperiode ist ein fachlicher Fehler. Melden Sie in allen Activity-Handlern im Service-Modus denselben Typ und dieselbe Meldung. In diesen Beispielen beendet der Worker die Wiederholungsversuche.
+Eine geschlossene Buchungsperiode ist ein fachlicher Fehler. Melden Sie in allen Activity-Handlern denselben Typ und dieselbe Meldung. In diesen Beispielen beendet der Worker die Wiederholungsversuche.
 
 **Go**
 

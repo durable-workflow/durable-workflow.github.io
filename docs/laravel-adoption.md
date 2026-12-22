@@ -1,23 +1,20 @@
 ---
 sidebar_position: 4
-title: Move a Laravel App to Service Mode
-description: Move a Laravel application from Workflow v1 or the embedded 2.0 library to service mode, with the PHP SDK's Laravel bridge and a self-hosted Server, including drain, cut-over and rollback.
+title: Move from the Laravel package
+description: Move a Laravel application from Workflow v1 or the embedded 2.0 library to the Server, with the PHP SDK's Laravel bridge and a self-hosted Server, including drain, cut-over and rollback.
 tags:
   - laravel
   - migration
-  - service-mode
 keywords:
   - Laravel Durable Workflow migration
-  - Laravel service mode
-  - v1 to service mode
-  - embedded to service mode
+  - v1 to Server
+  - embedded to Server
   - durable-workflow/sdk Laravel bridge
 ---
 
-# Move a Laravel App to Service Mode
+# Move from the Laravel package
 
-Laravel applications run Durable Workflow in service mode. A self-hosted
-Server owns durable state, timers and task delivery. Your Laravel
+A self-hosted Server owns durable state, timers and task delivery. Your Laravel
 application keeps its dependency injection, configuration, Artisan, logging,
 events and test fakes, and uses the PHP SDK's Laravel bridge to start
 workflows and run workers.
@@ -26,7 +23,7 @@ The embedded Laravel library (`durable-workflow/workflow`) ran the engine
 inside the application. It is frozen: it gets security fixes but no new
 features, and nothing is removed for existing users. This page moves an
 existing application from that library, either Workflow v1 or the embedded
-2.0 line, to service mode. Starting a new project? Follow the
+2.0 line, to the Server. Starting a new project? Follow the
 [quickstart](/docs/quickstart/) and the [PHP SDK guide](/docs/polyglot/php/).
 
 ## Find your starting point {#starting-point}
@@ -41,7 +38,7 @@ code changes and the handling of runs in progress differ.
 
 ## What changes {#what-changes}
 
-| Concern | Before: v1 or embedded 2.0 | After: service mode |
+| Concern | Before: v1 or embedded 2.0 | After: Server |
 | --- | --- | --- |
 | Runtime owner | The Laravel application runs the engine, history, timers and replay. | Your team operates a self-hosted Server. Laravel runs clients and workers, not the runtime. |
 | Composer package | `durable-workflow/workflow` | `durable-workflow/sdk`. It does not depend on `durable-workflow/workflow`. |
@@ -119,7 +116,7 @@ reading the names it was published with; republish it.
 
 ## 3. Port workflow and activity code {#port-the-code}
 
-Write the service-mode classes beside the old ones, for example under a new
+Write the new classes beside the old ones, for example under a new
 `App\Durable` namespace. Keep the old classes until every run that started on
 the old runtime has finished, because those runs still replay them.
 
@@ -143,7 +140,7 @@ The example below reserves inventory for `orders.fulfill`. Inventory
 reservation and any business event consumer must be idempotent, because an
 activity can run more than once after a retry or a lost completion
 acknowledgement. Expand the code you are starting from to compare it with the
-service-mode version.
+new version.
 
 <details>
 <summary>Before: Workflow v1 code</summary>
@@ -281,7 +278,7 @@ final class StartOrderFulfillment
 
 </details>
 
-The service-mode workflow and activity use string type keys. Laravel
+The new workflow and activity use string type keys. Laravel
 constructs both classes, so their dependencies use ordinary constructors.
 Keep anything a replayed workflow reads deterministic and config-backed;
 database, network, clock and other side effects belong in activities:
@@ -403,7 +400,7 @@ $workflows->assertResultRequested('order-1001');
 Use the SDK's worker test harness when testing workflow and activity handler
 commands; the client fake does not execute remote worker code.
 
-## 4. Run service-mode workers {#run-workers}
+## 4. Run workers {#run-workers}
 
 After publishing the configuration, cache only non-secret settings. Start the
 worker with only its worker-role credential:
@@ -489,7 +486,7 @@ Before changing traffic:
   import writes no partial run. After a committed import, the Server owns that
   run; do not resume the embedded copy.
 
-### 3. Prove service mode before switching traffic
+### 3. Prove the new path before switching traffic
 
 1. Configure one namespace, task queue, and stable workflow/activity type set.
 2. Start the Server and its SDK workers beside the old runtime.
@@ -529,6 +526,6 @@ and [Coming from Laravel workflows (Rust)](/docs/polyglot/rust-coming-from-larav
 - [SDK environment variables](/docs/polyglot/sdk-environment/)
 - [Embedded to Server migration](/docs/polyglot/embedded-to-server/): the
   Server-side runbook, including importing eligible embedded runs
-- [Moving between service-mode runtimes](/docs/polyglot/runtime-migration/)
+- [Moving between Servers](/docs/polyglot/runtime-migration/)
 - [Workflow v1 documentation](https://github.com/durable-workflow/workflow/tree/1.x), for the code you are
   moving from

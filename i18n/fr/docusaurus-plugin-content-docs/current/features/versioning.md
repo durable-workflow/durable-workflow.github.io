@@ -335,7 +335,7 @@ froid après une attente durable.
 [Modifier l’entrée d’un workflow sans risque](./changing-workflow-input.md) présente un exemple
 complet avec un test de relecture pour chaque SDK.
 
-### Protection d’entrée en mode service {#service-sdk-entry-safeguard}
+### Protection d’entrée {#service-sdk-entry-safeguard}
 
 Les SDK PHP, Python et Rust vérifient les arguments d’entrée enregistrés avant
 l’exécution du code de workflow. Une entrée incompatible fait échouer la
@@ -348,14 +348,14 @@ vérifie l’arité et les valeurs par défaut ; les annotations ne sont pas
 appliquées. Les adaptateurs typés de Rust vérifient que l’entrée se décode.
 Les SDK Go et TypeScript ne signalent pas cette raison.
 
-Examinez `latest_workflow_task_failure.reason` dans la réponse de débogage
-de l’exécution, restaurez un code qui accepte l’entrée d’origine, puis suivez
-[Refus d’entrée en mode service et reprise](../failures-and-recovery.md#service-entry-recovery).
-Ne remplacez pas l’entrée, ne modifiez pas l’historique et ne réinitialisez
-pas d’échéance. Un code applicatif qui se lie correctement puis lève une
-exception fait toujours échouer l’exécution comme d’habitude. Le routage sûr
-des workers de remplacement utilise aussi la
-[capacité de worker de validation d’entrée](../polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
+Examinez `latest_workflow_task_failure.reason` dans la réponse de débogage de
+l’exécution, restaurez un code qui accepte l’entrée d’origine, puis suivez
+[Refus d’entrée et reprise](../failures-and-recovery.md#service-entry-recovery).
+Ne remplacez pas l’entrée, ne modifiez pas l’historique et ne réinitialisez pas
+d’échéance. Un code applicatif qui se lie correctement puis lève une exception
+fait toujours échouer l’exécution comme d’habitude. Le routage sûr des workers
+de remplacement utilise aussi la [capacité de worker de validation
+d’entrée](../polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
 
 ## Faire évoluer les arguments et les résultats des activités {#evolving-activity-arguments-and-results}
 
@@ -404,5 +404,5 @@ l’ancien code d’activité et rejouez avec le nouveau code de workflow.
 Consultez aussi la
 [recette d’évolution de la charge utile d’un signal](./signals.md#evolve-a-signal-payload).
 
-Si vous exécutez des workflows avec la bibliothèque Laravel embarquée,
-consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+Si vous exécutez des workflows avec la bibliothèque Laravel embarquée, consultez
+[Migrer depuis le paquet Laravel](/docs/laravel-adoption/).

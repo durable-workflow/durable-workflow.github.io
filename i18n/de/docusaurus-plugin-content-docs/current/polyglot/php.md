@@ -23,10 +23,11 @@ Remote-Worker-Lebenszyklus, ohne Laravel vorauszusetzen.
 
 ## Die Sample App ausprobieren {#try-the-sample-app}
 
-Die Anwendung [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) der Sample App ist eine
-Standard-Laravel-Anwendung, die ihren Workflow mit dem PHP SDK im Dienstmodus
-ausführt. Klonen Sie die Sample App oder
-[öffnen Sie sie in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+Die Anwendung
+[`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel)
+der Sample App ist eine Standard-Laravel-Anwendung, die ihren Workflow mit dem
+PHP SDK ausführt. Klonen Sie die Sample App oder [öffnen Sie sie in GitHub
+Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
 und führen Sie Folgendes aus:
 
 <!-- docs-example id="sdk.php.sample-app-php-laravel" -->
@@ -55,15 +56,15 @@ einen getesteten Weg.
 Die Beispiele unten verwenden dasselbe SDK mit lokalen selbst gehosteten Werten.
 
 Sie stellen eine Anwendung von der eingebetteten Laravel-Bibliothek
-(`durable-workflow/workflow`) oder von Workflow v1 um? Folgen Sie
-[Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+(`durable-workflow/workflow`) oder von Workflow v1 um? Folgen Sie [Vom
+Laravel-Paket umsteigen](/docs/laravel-adoption/).
 
 ## Voraussetzungen {#requirements}
 
 - PHP 8.1 oder neuer für das Framework-neutrale SDK
-- Für die Laravel-Service-Modus-Brücke ab PHP SDK 3.51.0: PHP 8.2 oder neuer und
-  Laravel 12.77.0 oder neuer in 12.x oder Laravel 13.46.0 oder neuer in 13.x mit
-  PHP 8.3 oder neuer
+- Für die Laravel-Brücke ab PHP SDK 3.51.0: PHP 8.2 oder neuer und Laravel
+  12.77.0 oder neuer in 12.x oder Laravel 13.46.0 oder neuer in 13.x mit PHP 8.3
+  oder neuer
 - Ein erreichbarer [selbst gehosteter Server](/docs/polyglot/server/)
 
 ## Installation {#install}
@@ -200,7 +201,7 @@ Stirbt der Worker zwischen der Annahme durch den Server und dem Schreiben, gehen
 
 Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](./activity-options.md#default-remote-activity-deadline). Ohne Wiederholungsrichtlinie bekommt eine Aktivität [einen Versuch](./activity-options.md#default-attempts).
 
-Das PHP SDK **ab 3.6.1** stellt `$context->retryInfo`, `$context->workflowId` und `$context->runId` in Aktivitäten im Service-Modus bereit. Mit `$context->retryInfo->isLastConfiguredAttempt() === true` erkennen Sie den letzten konfigurierten Versuch einer begrenzten Richtlinie. `attemptNumber` bewahrt die ursprünglich empfangene Versuchsnummer.
+Das PHP SDK **ab 3.6.1** stellt `$context->retryInfo`, `$context->workflowId` und `$context->runId` in Aktivitäten bereit. Mit `$context->retryInfo->isLastConfiguredAttempt() === true` erkennen Sie den letzten konfigurierten Versuch einer begrenzten Richtlinie. `attemptNumber` bewahrt die ursprünglich empfangene Versuchsnummer.
 
 Der Snapshot unterscheidet drei Zustände: `policyProvided === false` bedeutet, dass die Richtlinie im Claim fehlt. Ein übergebener Wurzelwert `null` bezeichnet eine unbekannte ältere Richtlinie. Ein Objekt mit explizitem `max_attempts: null` bedeutet unbegrenzte Versuche. Ein Rückgabewert `null` von `maxAttempts()` allein belegt keine unbegrenzten Wiederholungen. Das SDK erfindet kein Standardbudget. Abbruch, nicht wiederholbare Fehler, das Ende des Workflows und abgelaufene Fristen können die Ausführung vor Ausschöpfung des Budgets beenden.
 
@@ -306,8 +307,7 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 Jeder Wert wird einmalig in ganze Sekunden umgerechnet und dabei aufgerundet.
 Daher zeichnen `'30 minutes'`, `1800` und `CarbonInterval::minutes(30)`
 dieselbe Historie auf. Strings werden genau wie bei `timer()` und `await()` in der
-eingebetteten Laravel-Bibliothek umgerechnet, sodass Dauerangaben beim Wechsel
-in den Dienstmodus unverändert übernommen werden. Das SDK lehnt ISO-8601-Strings wie `'PT30M'` (übergeben
+eingebetteten Laravel-Bibliothek umgerechnet, sodass Dauerangaben beim Wechsel zum Server unverändert übernommen werden. Das SDK lehnt ISO-8601-Strings wie `'PT30M'` (übergeben
 Sie stattdessen `new DateInterval('PT30M')`), negative Werte, Bruchteile eines
 Monats oder einer längeren Kalendereinheit, Angaben mit mehr als 15 ganzzahligen Ziffern und
 nicht parsebaren Text ab. Ein numerischer String wie `'30'` behält seine
@@ -400,7 +400,7 @@ Der verwaltete Worker prüft die aufgezeichnete positionelle Eingabe des Handler
 
 Der Worker kündigt `workflow_entry_arguments_validation` automatisch an. Mit der passenden Serverunterstützung wird eine abgelehnte Aufgabe für Replay blockiert, während der ursprüngliche Lauf nichtterminal bleibt. Eine ältere Laufzeit kann die fehlgeschlagene Aufgabe stattdessen wiederholen; ein SDK-Upgrade allein belegt daher nicht den vollständigen Wiederherstellungsvertrag.
 
-Prüfen Sie das Original mit `Client::describeWorkflow($workflowId, $runId)` und dem Debug-Endpunkt für den ausgewählten Lauf. Stellen Sie kompatiblen Code wieder her, bevor Sie `Client::repairWorkflow($workflowId, $runId)` aufrufen. Prüfen Sie anschließend, dass derselbe Lauf fortgesetzt wird, ohne Eingabe, Historie, Routing-Identität oder Fristen zu ändern. Fangen Sie diesen Fehler nicht im Workflow-Rumpf ab und reparieren Sie inkompatiblen Code nicht immer wieder. Siehe [Wiederherstellung im Servicemodus](../failures-and-recovery.md#service-entry-recovery) und [Routing nach Definition](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Prüfen Sie das Original mit `Client::describeWorkflow($workflowId, $runId)` und dem Debug-Endpunkt für den ausgewählten Lauf. Stellen Sie kompatiblen Code wieder her, bevor Sie `Client::repairWorkflow($workflowId, $runId)` aufrufen. Prüfen Sie anschließend, dass derselbe Lauf fortgesetzt wird, ohne Eingabe, Historie, Routing-Identität oder Fristen zu ändern. Fangen Sie diesen Fehler nicht im Workflow-Rumpf ab und reparieren Sie inkompatiblen Code nicht immer wieder. Siehe [Wiederherstellung](../failures-and-recovery.md#service-entry-recovery) und [Routing nach Definition](./worker-compatibility-routing.md#definition-fingerprint-evolution).
 
 ## Laravel- und Symfony-Brücken {#laravel-and-symfony-bridges}
 
@@ -417,7 +417,7 @@ für Server-URL, Zugangsdaten, Namespace und Task-Queue.
 
 Um eine bestehende Laravel-Anwendung von Workflow v1 oder der eingebetteten
 Bibliothek auf diese Brücke umzustellen, einschließlich Auslaufen und Rollback,
-folgen Sie [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+folgen Sie [Vom Laravel-Paket umsteigen](/docs/laravel-adoption/).
 
 ### Handler der Laravel-Brücke registrieren {#laravel-bridge-handlers}
 
@@ -570,7 +570,7 @@ dem an den Worker übergebenen PSR-11-Container aufgelöst, genauso wie Handler 
 Attributen. Ohne Container darf ein Klassenname keine erforderlichen
 Konstruktorargumente haben.
 
-Im Service-Modus von Laravel und Symfony listen Sie Interceptor-Klassen unter
+In Laravel und Symfony listen Sie Interceptor-Klassen unter
 `worker.interceptors` auf. Sie werden in dieser Reihenfolge aus dem
 Framework-Container aufgelöst:
 
@@ -635,12 +635,11 @@ Lesen Sie vor der Bereitstellung den [Upgrade-Leitfaden des PHP SDK](https://git
 Aktualisieren Sie alle Worker, die Arbeit aus einer Task-Warteschlange erhalten
 können, gemeinsam, einschließlich Standby- und Autoscaling-Pools.
 
-- **Laravel-Brücke.** Ab 3.10 folgt die Laravel-Service-Modus-Brücke
-  Workflow 2.21: PHP `^8.2` und gepatchtes Laravel `^12.69.0|^13.30.0`. Laravel
-  10 und 11 werden nicht mehr unterstützt. Der Provider verweigert nicht
-  unterstützte oder unbekannte Framework- und PHP-Versionen, bevor er
-  irgendetwas registriert. Das reine SDK behält die Unterstützung für PHP
-  `^8.1` und Symfony 6.4/7/8 bei.
+- **Laravel-Brücke.** Ab 3.10 folgt die Laravel-Brücke Workflow 2.21: PHP `^8.2`
+  und gepatchtes Laravel `^12.69.0|^13.30.0`. Laravel 10 und 11 werden nicht
+  mehr unterstützt. Der Provider verweigert nicht unterstützte oder unbekannte
+  Framework- und PHP-Versionen, bevor er irgendetwas registriert. Das reine SDK
+  behält die Unterstützung für PHP `^8.1` und Symfony 6.4/7/8 bei.
 - **Bedingungs-Fingerprints.** Ab 3.10 zeichnen neue Bedingungswarteoperationen
   v2-Prädikat-Fingerprints (`dwphp2:sha256:`) auf. Ältere Worker lehnen sie ab;
   ein Zurückrollen der Worker unter 3.10, nachdem v2-Warteoperationen

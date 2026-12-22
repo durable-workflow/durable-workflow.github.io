@@ -198,7 +198,7 @@ These values control long-poll timing and the number of polls that a node holds.
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Most workflow tasks leased to each stale worker that one poll probe recovers, at least 1. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 
 Sticky execution has no standalone server-image environment variables. See the
-[service-mode support matrix](/docs/polyglot/portable-worker-affinity/) for
+[support matrix](/docs/polyglot/portable-worker-affinity/) for
 sticky execution in each SDK.
 
 ## Worker Protocol And Query Transport

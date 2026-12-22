@@ -369,4 +369,4 @@ and replay with new workflow code. Review the
 [signal payload evolution recipe](./signals.md#evolve-a-signal-payload) too.
 
 If you run workflows with the embedded Laravel library, see
-[Move a Laravel app to service mode](/docs/laravel-adoption/).
+[Move from the Laravel package](/docs/laravel-adoption/).

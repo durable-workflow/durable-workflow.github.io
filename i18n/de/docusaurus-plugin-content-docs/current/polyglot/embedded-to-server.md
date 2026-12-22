@@ -7,12 +7,12 @@ description: Eine eingebettete Laravel-v2-Bereitstellung zum eigenständigen Dur
 # Migration von eingebettetem Betrieb zu Server {#embedded-to-server-migration}
 
 Dies ist die serverseitige Betriebsanleitung für den Wechsel einer eingebetteten
-Laravel-Bereitstellung (`durable-workflow/workflow`) in den Dienstmodus. Die
+Laravel-Bereitstellung (`durable-workflow/workflow`) auf den Server. Die
 eingebettete Bibliothek ist eingefroren: Sie erhält Sicherheitskorrekturen, aber
 keine neuen Funktionen.
 
-Beginnen Sie mit [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
-Dort werden beide Ausgangspunkte, Workflow v1 und eingebettetes 2.0, sowie die
+Beginnen Sie mit [Vom Laravel-Paket umsteigen](/docs/laravel-adoption/). Dort
+werden beide Ausgangspunkte, Workflow v1 und eingebettetes 2.0, sowie die
 Änderungen an der Anwendung behandelt: die Installation des PHP SDK und seiner
 Laravel-Bridge, die Portierung von Workflow- und Aktivitätscode und der Plan für
 Auslaufen, Umstellung und Rollback. Diese Seite liefert die serverseitigen
@@ -198,9 +198,9 @@ Header `X-Durable-Workflow-Protocol-Version: 1.0`.
 Worker müssen sich vor dem Abfragen registrieren. Die Registrierung meldet
 Laufzeitumgebung, Task-Warteschlange und die ausführbaren Typschlüssel. In einer
 Laravel-Anwendung übernimmt `php artisan durable-workflow:work` aus der
-Laravel-Bridge des PHP SDK Registrierung und Abfragen für Sie; siehe
-[Worker im Dienstmodus ausführen](/docs/laravel-adoption/#run-workers). Die
-folgende Anfrage zeigt dieselbe Registrierung auf Protokollebene.
+Laravel-Bridge des PHP SDK Registrierung und Abfragen für Sie; siehe [Worker
+ausführen](/docs/laravel-adoption/#run-workers). Die folgende Anfrage zeigt
+dieselbe Registrierung auf Protokollebene.
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -432,7 +432,7 @@ nutzen Sie die [Worker-Protokollreferenz](/docs/polyglot/worker-protocol).
 
 ## Verwandte Leitfäden {#related-guides}
 
-- [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/)
+- [Vom Laravel-Paket umsteigen](/docs/laravel-adoption/)
 - [Server-Einrichtung](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [SDK-Umgebungsvariablen](/docs/polyglot/sdk-environment)

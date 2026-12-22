@@ -339,7 +339,7 @@ embutido que elas configuravam não existe mais.
 | `WATERLINE_PATH` | `DW_WATERLINE_PATH` (padrão `/waterline`) | Mesma finalidade. Acrescente a barra inicial. Também exige `DW_WATERLINE_ENABLED=true`. |
 | `WATERLINE_ENV_NAME` | `DW_WATERLINE_ENV_NAME` | Mesmo selo, com no máximo 64 caracteres. O nome antigo ainda é lido, com um aviso, quando o novo não está definido. |
 | `WATERLINE_ENV_COLOR` | `DW_WATERLINE_ENV_COLOR` | Aceita um nome de cor, não um valor hexadecimal; consulte [cores do selo de ambiente](#environment-badge-colors). O nome antigo ainda é lido, com um aviso. |
-| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | O Server decide quando um worker está inativo. A imagem já ignorava esta configuração no modo de serviço. |
+| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | O Server decide quando um worker está inativo. A imagem já ignorava esta configuração. |
 | `WATERLINE_BACKEND` | Removida | O próprio Server serve a interface; não há adaptador de backend a escolher. |
 | `WATERLINE_SERVER_ENDPOINT` | Removida | A interface é servida pelo Server que ela lê, na mesma origem. |
 | `WATERLINE_SERVER_TOKEN` | Removida | Não há token compartilhado. Cada pessoa entra com o próprio `DW_VIEWER_TOKEN`, `DW_OPERATOR_TOKEN`, `DW_ADMIN_TOKEN` ou credencial de runtime. |

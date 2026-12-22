@@ -16,7 +16,7 @@ takes it. You ship code that contains both branches, wait until every worker
 on the task queue can replay the new branch, and then activate it with one
 operator action.
 
-This page covers service mode: a Native Server with Go, PHP, Python, Rust or
+This page covers a Native Server with Go, PHP, Python, Rust or
 TypeScript workers. For change IDs, markers and the version-usage check, see
 [Versioning](../features/versioning.md).
 

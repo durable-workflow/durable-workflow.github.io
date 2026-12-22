@@ -423,4 +423,4 @@ fields from that gateway's authenticated user. See
   state.
 - [Debounce and coalesce revisions](./debouncing.md) handles bursts of signals.
 - Existing embedded Laravel applications move to these calls with
-  [Move a Laravel app to service mode](/docs/laravel-adoption/).
+  [Move from the Laravel package](/docs/laravel-adoption/).
