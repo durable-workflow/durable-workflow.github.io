@@ -7,7 +7,7 @@
     "helm-chart": "6.21.0",
     "sdk-go": "1.21.2",
     "sdk-php": "3.64.0",
-    "sdk-python": "2.56.4",
+    "sdk-python": "2.56.5",
     "sdk-rust": "6.9.2",
     "sdk-typescript": "0.4.7",
     "server": "3.74.0",
