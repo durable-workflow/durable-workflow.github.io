@@ -8,7 +8,7 @@ description: 选择受支持的 Durable Workflow 自托管路径及起始产物�
 
 Durable Workflow 支持多种自托管形态。选择与你运维环境相符的最小路径，然后明确镜像、数据库、身份验证、就绪和升级契约。
 
-本指南介绍独立 Server 发行版。要将运行嵌入式 Laravel 库的应用迁移到 Server，请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
+本指南介绍独立 Server 发行版。要将运行嵌入式 Laravel 库的应用迁移到 Server，请按照[从 Laravel 包迁移](/docs/laravel-adoption/)操作。
 
 Server 3.52.1 及更高版本内置操作界面 Waterline。它默认关闭；在 Server 上设置 `DW_WATERLINE_ENABLED=true` 即可在 `/waterline` 提供它。参见[内置于 Server 的 Waterline](/docs/monitoring/#built-in-waterline)。单独的 `durableworkflow/waterline` 服务镜像已弃用，安全修复持续到 2027-06-30；请按照[迁移指南](/docs/waterline-migration/)从它迁移。
 
@@ -394,7 +394,7 @@ Server 进程最多打开四个数据库连接，`schema-bootstrap` 或 `schema-
 | --- | --- |
 | Server 副本 | 在计划的最大重叠期间，每个运行中的新旧副本各四个会话。 |
 | Schema 与运维工具 | `schema-bootstrap`、`schema-upgrade`、备份、监控，以及可能与部署重叠的交互式 SQL 客户端。有意并发运行的命令要单独计算。 |
-| SDK 客户端和 Worker | 通常没有直连 Server 数据库的会话，因为服务模式下的 Go、PHP、Python、Rust 和 TypeScript SDK 使用 HTTP。只有当您的活动代码或其他应用代码确实连接该数据库时，才需要加上这些连接。 |
+| SDK 客户端和 Worker | 通常没有直连 Server 数据库的会话，因为 Go、PHP、Python、Rust 和 TypeScript SDK 使用 HTTP。只有当您的活动代码或其他应用代码确实连接该数据库时，才需要加上这些连接。 |
 
 ### 保守的滚动升级预算示例 {#a-conservative-rolling-upgrade-example}
 

@@ -327,7 +327,7 @@ inmediato.
 | Rust SDK | `client.repair_workflow(workflow_id)` para el run actual, `client.repair_workflow_run(workflow_id, run_id)` para un run seleccionado |
 | TypeScript SDK | `handle.repair()` para el run que selecciona el handle, o para el run actual cuando el handle no tiene ID de run; devuelve un `RepairReceipt` cuyo `outcome` es `repair_dispatched` o `repair_not_needed` |
 
-## Rechazo de entrada en modo servicio y recuperación {#service-entry-recovery}
+## Rechazo de entrada y recuperación {#service-entry-recovery}
 
 Cuando un worker no puede decodificar la entrada registrada de un run en los
 parámetros del workflow, informa de `workflow_entry_arguments_mismatch` antes

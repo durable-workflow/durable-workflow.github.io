@@ -393,4 +393,4 @@ terminated run raises the SDK's cancelled or terminated error; it doesn't
 reopen the run.
 
 If you run workflows with the embedded Laravel library, see
-[Move a Laravel app to service mode](/docs/laravel-adoption/).
+[Move from the Laravel package](/docs/laravel-adoption/).

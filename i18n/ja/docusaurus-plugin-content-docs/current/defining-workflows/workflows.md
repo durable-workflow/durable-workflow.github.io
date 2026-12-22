@@ -287,4 +287,4 @@ Worker はワークフロータスクのたびにワークフローを履歴の�
 説明しています。
 
 組み込みの Laravel ライブラリでワークフローを実行している場合は、
-[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+[Laravel パッケージからの移行](/docs/laravel-adoption/)を参照してください。

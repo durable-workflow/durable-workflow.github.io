@@ -843,7 +843,7 @@ processing time nor elapsed wall time in Python.
 #### Advancing replay clock {#advancing-replay-clock}
 
 `ctx.replay_now()` is an additive UTC clock that moves with consumed history.
-The Rust (`WorkflowContext::replay_now()`) and PHP service-mode
+The Rust (`WorkflowContext::replay_now()`) and PHP
 (`WorkflowContext::replayNow()`) SDKs provide the same clock.
 
 - At ordinary workflow entry, before any durable step, it returns the run's canonical start (for a redrive successor, the original run's start). Server 3.6.0 and later sends that instant on each workflow
@@ -1021,8 +1021,7 @@ updates, and local activities. Until Core defines a persisted time for them, a
 clock read immediately after one is not portable across runners or mixed
 fleets:
 
-- The service-mode SDKs (the PHP SDK, Python and Rust) report the clock as
-  unavailable there.
+- The PHP, Python and Rust SDKs report the clock as unavailable there.
 - On the embedded engine, `Workflow::now()` moves to the step's recorded time.
 - On the external-worker runner (the embedded package's worker-protocol
   `WorkflowFiberRunner`, which external PHP workers use through the bridge),
@@ -1066,18 +1065,18 @@ These APIs are deterministic where provided, but they do not share one clock:
 
 | Authoring surface | Repeated calls and durable steps | Continue-as-new successor |
 | --- | --- | --- |
-| PHP service-mode `WorkflowContext::replayNow()` | Returns the recorded time at supported boundaries. | Starts at the successor run's own start. |
+| PHP `WorkflowContext::replayNow()` | Returns the recorded time at supported boundaries. | Starts at the successor run's own start. |
 | Python `ctx.now()` | Fixed to this run's persisted start time, including after a timer or activity. | Uses the successor run's start anchor. |
 | Python `ctx.replay_now()` | Starts at the run's start and advances to each supported consumed step's recorded time. See [Advancing replay clock](#advancing-replay-clock). | Starts at the successor run's own start. |
-| Rust service-mode `WorkflowContext::replay_now()` | Returns the recorded time at supported boundaries. | Starts at the successor run's own start. |
+| Rust `WorkflowContext::replay_now()` | Returns the recorded time at supported boundaries. | Starts at the successor run's own start. |
 
-The service-mode clocks share one contract. When you port a workflow from the
+The SDK clocks share one contract. When you port a workflow from the
 embedded Laravel library, note that its `Workflow::now()` also moves to the recorded time of an inline step such as a
-side effect, where the service-mode clocks report the time as unavailable, so
+side effect, where the SDK clocks report the time as unavailable, so
 such a read is not portable (see
 [Clock reads after inline steps are not portable](#inline-step-clock-reads)).
 It also moves to a satisfied condition wait's resolution time. The
-service-mode clocks read that time only when the satisfaction records a v1
+SDK clocks read that time only when the satisfaction records a v1
 resolution clock, and otherwise keep the previous value (see
 [Condition waits](#condition-wait-clock)). Port
 the durable operation and deadline policy rather than assuming that every clock
@@ -1366,7 +1365,7 @@ while retaining parent workflow/run IDs. Server-free mocks do not create
 Server activity identity.
 
 Use the SDK's [idempotency-key helper and activity identity guide](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity)
-for the service-mode example. Give different external operations stable
+for the example. Give different external operations stable
 operation suffixes, and ensure the downstream service honors the key. An
 execution ID is public metadata, not proof of a live claim or authorization
 for an external effect. Keep credentials, current-attempt fencing and outcome
@@ -2426,11 +2425,11 @@ Avro-tagged result. Any other tag fails closed with
 | `list` | `ArrayValue` | `array` (list) |
 | `dict[str, ...]` | `MapValue` | `array` (string-keyed map) |
 
-### Typed activity values {#typed-activity-values}
+### Typed values {#typed-activity-values}
 
-The selected stable SDK supports dataclasses and enums at activity boundaries.
-It sends a dataclass as a string-keyed map of its fields and an `Enum` as its
-`.value`, preserving the same Avro bytes as explicit neutral values.
+The SDK supports dataclasses and enums in the arguments and results of
+activities, workflows and their handlers. It sends a dataclass as a string-keyed
+map of its fields and an `Enum` as its `.value`, preserving the same Avro bytes as explicit neutral values.
 
 | Boundary | Published opt-in behavior |
 | --- | --- |

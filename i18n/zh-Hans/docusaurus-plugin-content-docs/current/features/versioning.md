@@ -330,4 +330,4 @@ Go 和 TypeScript SDK 不会报告这个原因。
 [信号载荷演进方法](./signals.md#evolve-a-signal-payload)。
 
 如果你使用嵌入式 Laravel 库运行工作流，请参见
-[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+[从 Laravel 包迁移](/docs/laravel-adoption/)。

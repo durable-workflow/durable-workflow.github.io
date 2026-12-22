@@ -20,7 +20,7 @@ keywords:
 
 ## 试用 Sample App {#try-the-sample-app}
 
-Sample App 中的 [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) 应用是一个标准 Laravel 应用，它通过 PHP SDK 以服务模式运行工作流。克隆 Sample App，或[在 GitHub Codespaces 中打开它](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)，然后运行：
+Sample App 中的 [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) 应用是一个标准 Laravel 应用，它通过 PHP SDK 运行工作流。克隆 Sample App，或[在 GitHub Codespaces 中打开它](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)，然后运行：
 
 <!-- docs-example id="sdk.php.sample-app-php-laravel" -->
 ```bash
@@ -33,12 +33,12 @@ scripts/dev php-laravel
 
 分步入门、框架路径、测试、部署及故障排查请使用编写的 [PHP 开发者门户](https://php.durable-workflow.com/)。精确的构造函数签名、返回类型和异常类请查看单独的[生成 API 参考](https://php.durable-workflow.com/api/)。门户的[机器可读契约](https://php.durable-workflow.com/quickstart-contract.json) 将包、运行时形式、角色凭据、随包源码文件、预期结果及已发布制品冒烟测试定义为一条经过测试的路径。
 
-要将应用从嵌入式 Laravel 库（`durable-workflow/workflow`）或 Workflow v1 迁移出来？请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
+要将应用从嵌入式 Laravel 库（`durable-workflow/workflow`）或 Workflow v1 迁移出来？请按照[从 Laravel 包迁移](/docs/laravel-adoption/)操作。
 
 ## 要求 {#requirements}
 
 - 框架无关的 SDK 需要 PHP 8.1 或更高版本
-- PHP SDK 3.51.0 及更高版本中的 Laravel 服务模式桥接：需要 PHP 8.2 或更高版本，以及 12.x 中的 Laravel 12.77.0 或更高版本，或 13.x 中的 Laravel 13.46.0 或更高版本（需 PHP 8.3 或更高版本）
+- PHP SDK 3.51.0 及更高版本中的 Laravel 桥接：需要 PHP 8.2 或更高版本，以及 12.x 中的 Laravel 12.77.0 或更高版本，或 13.x 中的 Laravel 13.46.0 或更高版本（需 PHP 8.3 或更高版本）
 - 一个可访问的[自托管 Server](/docs/polyglot/server/)
 
 ## 安装 {#install}
@@ -138,7 +138,7 @@ function approve(WorkflowContext $context, string $orderId): string
 
 从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。没有重试策略时，活动只有[一次尝试](./activity-options.md#default-attempts)。
 
-PHP SDK **3.6.1 及以上版本**在服务模式活动中提供 `$context->retryInfo`、`$context->workflowId` 和 `$context->runId`。对于有次数上限的策略，使用 `$context->retryInfo->isLastConfiguredAttempt() === true` 判断是否已到达配置的最后一次尝试。`attemptNumber` 保留最初收到的尝试编号。
+PHP SDK **3.6.1 及以上版本**在活动中提供 `$context->retryInfo`、`$context->workflowId` 和 `$context->runId`。对于有次数上限的策略，使用 `$context->retryInfo->isLastConfiguredAttempt() === true` 判断是否已到达配置的最后一次尝试。`attemptNumber` 保留最初收到的尝试编号。
 
 重试快照区分三种状态：`policyProvided === false` 表示领取的任务未提供策略；提供的根值 `null` 表示未知的旧版策略；对象中显式设置的 `max_attempts: null` 才表示无限次尝试。仅凭 `maxAttempts()` 返回 `null` 不能认定重试次数无限。SDK 不会自行补充默认次数上限。取消、不可重试的失败、工作流关闭和期限届满都可能在次数用尽之前终止执行。
 
@@ -218,7 +218,7 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 
 每个值只转换一次，向上取整为整秒，因此 `'30 minutes'`、`1800` 和
 `CarbonInterval::minutes(30)` 记录的历史相同。字符串的转换方式与嵌入式 Laravel 库中的 `timer()` 和
-`await()` 完全相同，因此迁移到服务模式时，时长无需修改即可沿用。SDK 会拒绝 `'PT30M'` 之类的 ISO 8601 字符串（请改为传入
+`await()` 完全相同，因此迁移到 Server 时，时长无需修改即可沿用。SDK 会拒绝 `'PT30M'` 之类的 ISO 8601 字符串（请改为传入
 `new DateInterval('PT30M')`）、负值、月或更长日历单位的小数部分、超过 15 位整数数字的部分，
 以及无法解析的文本。`'30'` 之类的数字字符串保持原有含义：定时器和条件超时会将其向上取整为
 整秒，而活动和子工作流选项会原样传递。零时长对定时器、条件等待和 `wait_timeout_seconds` 有效；活动和子工作流超时
@@ -283,7 +283,7 @@ $client->startWorkflow('orders.process', $orderId, 'orders',
 
 Worker 会自动声明 `workflow_entry_arguments_validation`。在配套 Server 支持下，被拒绝的任务会阻止重放，原运行则保持非终态。较旧的运行时可能改为重试失败任务，因此仅升级 SDK 并不能确立完整的恢复契约。
 
-使用 `Client::describeWorkflow($workflowId, $runId)` 和指定运行的调试端点检查原运行。先恢复兼容代码，再调用 `Client::repairWorkflow($workflowId, $runId)`，然后确认同一个运行在不改变输入、历史、路由标识和截止时间的情况下继续执行。不要在工作流方法体中捕获此失败，也不要反复修复不兼容代码。请参阅[服务模式恢复流程](../failures-and-recovery.md#service-entry-recovery)和[定义路由](./worker-compatibility-routing.md#definition-fingerprint-evolution)。
+使用 `Client::describeWorkflow($workflowId, $runId)` 和指定运行的调试端点检查原运行。先恢复兼容代码，再调用 `Client::repairWorkflow($workflowId, $runId)`，然后确认同一个运行在不改变输入、历史、路由标识和截止时间的情况下继续执行。不要在工作流方法体中捕获此失败，也不要反复修复不兼容代码。请参阅[恢复流程](../failures-and-recovery.md#service-entry-recovery)和[定义路由](./worker-compatibility-routing.md#definition-fingerprint-evolution)。
 
 ## Laravel 和 Symfony 桥接 {#laravel-and-symfony-bridges}
 
@@ -291,7 +291,7 @@ Worker 会自动声明 `workflow_entry_arguments_validation`。在配套 Server 
 
 从 PHP SDK 3.51.0 起，Laravel 桥接通过[所有 SDK 共用的环境变量](./sdk-environment.md)读取 Server URL、凭据、命名空间和任务队列。
 
-要将现有 Laravel 应用从 Workflow v1 或嵌入式库迁移到此桥接（包括排空和回滚），请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
+要将现有 Laravel 应用从 Workflow v1 或嵌入式库迁移到此桥接（包括排空和回滚），请按照[从 Laravel 包迁移](/docs/laravel-adoption/)操作。
 
 ### 注册 Laravel 桥接的处理器 {#laravel-bridge-handlers}
 
@@ -385,7 +385,7 @@ $worker = Worker::create($client, 'orders', container: $container,
 
 可以传入拦截器实例或类名。类名通过传给 Worker 的 PSR-11 容器解析，方式与带属性的处理器相同。没有容器时，类名对应的类不能有必需的构造函数参数。
 
-在 Laravel 和 Symfony 服务模式中，在 `worker.interceptors` 下列出拦截器类。它们会按该顺序从框架容器中解析：
+在 Laravel 和 Symfony 中，请在 `worker.interceptors` 下列出拦截器类。它们会按该顺序从框架容器中解析：
 
 ```php
 // config/durable-workflow.php
@@ -445,7 +445,7 @@ PHP `^8.1`、Laravel 桥接的下限、worker 协议 `1.20` 和控制平面 `2` 
 
 部署前请阅读 [PHP SDK 升级指南](https://github.com/durable-workflow/sdk-php/blob/3.11.0/docs/portal/operate/upgrading.md)。可从同一任务队列接收工作的所有 Worker 须一并升级，包括备用池和自动扩缩容池。
 
-- **Laravel 桥接。** 从 3.10 起，Laravel 服务模式桥接与 Workflow 2.21 保持一致：PHP `^8.2` 及已打补丁的 Laravel `^12.69.0|^13.30.0`。不再支持 Laravel 10 和 11。provider 会在注册任何内容之前拒绝不受支持或未知的框架与 PHP 版本。基础 SDK 继续支持 PHP `^8.1` 以及 Symfony 6.4/7/8。
+- **Laravel 桥接。** 从 3.10 起，Laravel 桥接与 Workflow 2.21 保持一致：PHP `^8.2` 及已打补丁的 Laravel `^12.69.0|^13.30.0`。不再支持 Laravel 10 和 11。provider 会在注册任何内容之前拒绝不受支持或未知的框架与 PHP 版本。基础 SDK 继续支持 PHP `^8.1` 以及 Symfony 6.4/7/8。
 - **条件指纹。** 从 3.10 起，新的条件等待会记录 v2（`dwphp2:sha256:`）谓词指纹。旧版 Worker 会拒绝这类指纹，因此在已存在 v2 等待后将 Worker 回滚到 3.10 以下，可能导致 replay 失败。请在替换 Worker 启动前停止或排空旧版 Worker，以原子方式部署 PHP 源码，并重启每个长时间运行的 Worker，包括使用 OPcache 的 Worker。replay v2 等待的 Worker 需要 PHP 的 tokenizer 扩展。现有 v1 等待仍要求源码行完全匹配。
 - **静态凭据。** 从 3.10 起，静态凭据按原样校验。格式错误的 UTF-8、首尾的 Unicode 空白字符以及内嵌的控制字符现在会导致失败，而不再被裁剪或忽略。升级前请检查共享、客户端、Worker 以及框架进程交接中使用的值。
 - **单次出现截止时间。** 在 3.11 中，当 Server 声明 `condition_wait_occurrence_deadline`（原生 Server 3.3.0 或更高版本）时，新的顶层条件等待在虚假唤醒后仍保留其首个截止时间。若没有该能力，Worker 发送的命令与之前相同。分组条件等待暂未启用此行为。对于较旧的 Server，请先将该队列上的所有 Worker 升级到 3.11，再升级 Server。对于已声明该能力的 Server，请在任何 3.11 Worker 消费该队列之前，排空或停止所有旧版 Worker。一旦存在锚定的等待，就不要将该队列的 Worker 回滚到 3.11 以下。

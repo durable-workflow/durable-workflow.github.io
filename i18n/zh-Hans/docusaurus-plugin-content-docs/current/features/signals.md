@@ -382,4 +382,4 @@ Go、PHP、Python、Rust 和 TypeScript 工作流代码可以通过工作流命�
 - [条件等待](./condition-waits.md)等待一个基于工作流状态的谓词。
 - [防抖与合并修订](./debouncing.md)处理成批涌入的信号。
 - 现有的嵌入式 Laravel 应用可以按照
-  [将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)改用这些调用。
+  [从 Laravel 包迁移](/docs/laravel-adoption/)改用这些调用。

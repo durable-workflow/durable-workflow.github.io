@@ -1,7 +1,7 @@
 ---
 sidebar_position: 26
 title: Portable Worker Affinity
-description: Service-mode worker-affinity support and limitations for the Go, PHP, Python, Rust, and TypeScript SDKs.
+description: Worker-affinity support and limitations for the Go, PHP, Python, Rust, and TypeScript SDKs.
 tags:
   - workers
   - activities

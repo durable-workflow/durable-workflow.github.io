@@ -1964,9 +1964,9 @@ w := worker.New(&registry, worker.Config{
   protegidas antes de registrarse.
 
 El protector se ejecuta de forma concurrente en los slots del worker, así que
-debe ser seguro para el uso concurrente. Consulta
-[Protege las cargas útiles en modo de servicio](./payload-protection.md) para
-saber qué abarca la protección y cómo rotar claves entre SDK.
+debe ser seguro para el uso concurrente. Consulta [Protege las cargas
+útiles](./payload-protection.md) para saber qué abarca la protección y cómo
+rotar claves entre SDK.
 
 ## Almacenamiento externo de cargas útiles {#external-payload-storage}
 

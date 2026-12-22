@@ -17,7 +17,7 @@ keywords:
 
 Durable Workflow 以服务模式运行：应用和 Worker 通过 SDK 连接到[自托管 Server](/docs/polyglot/server/)，由 Server 管理持久状态。自 3.52.1 起，Server 内置操作界面 Waterline。使用 `DW_WATERLINE_ENABLED=true` 启用它。
 
-嵌入式 Laravel 库（`durable-workflow/workflow`）曾让 Laravel 应用直接管理运行时，现已冻结：它只获得安全修复，不再添加新功能。要将现有应用从 Workflow v1 或嵌入式库迁移出来的 Laravel 团队，应按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作，其中包括已发布的 PHP SDK 桥接及其 Laravel 测试 fake。
+嵌入式 Laravel 库（`durable-workflow/workflow`）曾让 Laravel 应用直接管理运行时，现已冻结：它只获得安全修复，不再添加新功能。要将现有应用从 Workflow v1 或嵌入式库迁移出来的 Laravel 团队，应按照[从 Laravel 包迁移](/docs/laravel-adoption/)操作，其中包括已发布的 PHP SDK 桥接及其 Laravel 测试 fake。
 
 ## 选择服务模式运行时 {#choose-a-service-mode-runtime}
 
@@ -55,7 +55,7 @@ Durable Workflow 以服务模式运行：应用和 Worker 通过 SDK 连接到[�
 
 从内嵌模式迁移到服务模式采用分阶段切换，不会实时移交执行中的状态：
 
-- 按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)完成应用侧的修改，并按照[内嵌到 Server 迁移](/docs/polyglot/embedded-to-server)完成 Server 侧的切换。
+- 按照[从 Laravel 包迁移](/docs/laravel-adoption/)完成应用侧的修改，并按照[内嵌到 Server 迁移](/docs/polyglot/embedded-to-server)完成 Server 侧的切换。
 - 切换流量前，使用 `GET /api/cluster/info` 确认目标 Server 的构建和能力契约。
 - 使用 `POST /api/worker/register` 和 Worker 协议，证明外部 Worker 能执行选定的稳定类型键。
 - 切换生产流量前，使用 `GET /api/system/operator-metrics`、`dw worker:list` 或 Waterline 操作视图，确认 Worker 注册及兼容 Worker 的覆盖情况。
@@ -72,7 +72,7 @@ Durable Workflow 以服务模式运行：应用和 Worker 通过 SDK 连接到[�
 
 [在运行时之间迁移工作负载](/docs/polyglot/runtime-migration/)说明如何排空来源，并将新启动路由到目标 Server。
 
-- [将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)
+- [从 Laravel 包迁移](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [内嵌到 Server 迁移](/docs/polyglot/embedded-to-server)

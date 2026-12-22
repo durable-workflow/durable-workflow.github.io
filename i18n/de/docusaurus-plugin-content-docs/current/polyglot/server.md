@@ -25,10 +25,10 @@ davon.
 
 Haben Sie noch keinen Workflow ausgeführt, beginnen Sie mit dem
 [Schnellstart](/docs/quickstart/). Für den Umstieg vom Laravel-Paket
-`durable-workflow/workflow` lesen Sie
-[Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/),
-für den Umstieg von PHP Server 2.x
-[Workloads zwischen Laufzeiten verschieben](./runtime-migration.md#php-server-2).
+`durable-workflow/workflow` lesen Sie [Vom Laravel-Paket
+umsteigen](/docs/laravel-adoption/), für den Umstieg von PHP Server 2.x
+[Workloads zwischen Laufzeiten
+verschieben](./runtime-migration.md#php-server-2).
 
 ## Schnellstart {#quick-start}
 
@@ -696,7 +696,7 @@ Nur Erkennungs- und Gesundheitsendpunkte benötigen **kein** `X-Durable-Workflow
 ## Weitere Informationen {#learn-more}
 
 - [Worker-Protokollreferenz](/docs/polyglot/worker-protocol): vollständiger Worker-API-Vertrag
-- [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/): Eine eingebettete oder v1-Laravel-Anwendung auf den Server umstellen
+- [Vom Laravel-Paket umsteigen](/docs/laravel-adoption/): Eine eingebettete oder v1-Laravel-Anwendung auf den Server umstellen
 - [Python-SDK](/docs/polyglot/python): Python-Worker entwickeln
 - [CLI](/docs/polyglot/cli): Befehlszeilenschnittstelle
 - [Server-Repository](https://github.com/durable-workflow/server): Quellcode, Issues und Releases

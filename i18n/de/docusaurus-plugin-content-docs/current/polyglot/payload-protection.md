@@ -4,7 +4,7 @@ tags:
   - encryption
 ---
 
-# Nutzdaten im Service-Modus schützen {#protect-service-mode-payloads}
+# Nutzdaten schützen
 
 Verwende den Nutzdatenschutz, wenn die Laufzeit und ihre Betreiber die Geschäftsdaten eines Workflows nicht lesen sollen. Ein entsprechend konfigurierter SDK-Client verschlüsselt unterstützte Werte, bevor er sie an den nativen Server sendet. Worker entschlüsseln Eingaben und verschlüsseln neue Werte mit Schlüsseln deiner Anwendung. Aktiviere den Schutz nur für Clients und Worker der vorgesehenen Arbeitslast.
 

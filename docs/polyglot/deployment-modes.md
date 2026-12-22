@@ -24,7 +24,7 @@ The embedded Laravel library (`durable-workflow/workflow`), where a Laravel
 application owned the runtime directly, is frozen: it gets security fixes but
 no new features. Laravel teams moving an existing application, from Workflow
 v1 or the embedded library, should follow
-[Move a Laravel app to service mode](/docs/laravel-adoption/), including the
+[Move from the Laravel package](/docs/laravel-adoption/), including the
 shipped PHP SDK bridge and its Laravel test fake.
 
 ## Choose a service-mode runtime
@@ -79,7 +79,7 @@ built-in Waterline UI.
 The supported path from embedded mode to service mode is staged adoption, not a
 live handoff of in-flight state:
 
-- Use [Move a Laravel app to service mode](/docs/laravel-adoption/) for the
+- Use [Move from the Laravel package](/docs/laravel-adoption/) for the
   application changes, and
   [Embedded to Server Migration](/docs/polyglot/embedded-to-server) for the
   Server-side cutover.
@@ -108,7 +108,7 @@ Three migration rules are non-negotiable:
 
 [Moving between runtimes](/docs/polyglot/runtime-migration/) covers draining the source and routing new starts to a destination Server.
 
-- [Move a Laravel app to service mode](/docs/laravel-adoption/)
+- [Move from the Laravel package](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [Embedded to Server Migration](/docs/polyglot/embedded-to-server)

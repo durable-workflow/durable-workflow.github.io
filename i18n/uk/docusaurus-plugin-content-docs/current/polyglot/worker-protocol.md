@@ -103,15 +103,14 @@ Worker, який отримав рядок дайджесту, що не мож�
 - `query_tasks`: спрямовані Server query tasks workflow зовнішніх runtimes.
 - `non_retryable_failures`: підтримка metadata помилок workflow та activity.
 
-Перед polling кожен worker має зареєструвати namespace, task queue,
-runtime, підтримувані ключі типів та локальну місткість через
-`POST /api/worker/register`.
-[Namespace, автентифікація та реєстрація worker](/docs/polyglot/namespace-auth-workers)
-закріплює цей payload і контракт auth ролей.
-Ширший контракт пошуку готових tasks та призначення leases описано в
-[matching та dispatch tasks](/docs/polyglot/task-matching-dispatch).
-Affinity activity між кількома durable-кроками описано в розділі про worker sessions
-[матриці підтримки сервісного режиму](/docs/polyglot/portable-worker-affinity/).
+Перед polling кожен worker має зареєструвати namespace, task queue, runtime,
+підтримувані ключі типів та локальну місткість через
+`POST /api/worker/register`. [Namespace, автентифікація та реєстрація
+worker](/docs/polyglot/namespace-auth-workers) закріплює цей payload і контракт
+auth ролей. Ширший контракт пошуку готових tasks та призначення leases описано в
+[matching та dispatch tasks](/docs/polyglot/task-matching-dispatch). Affinity
+activity між кількома durable-кроками описано в розділі про worker sessions
+[матриці підтримки](/docs/polyglot/portable-worker-affinity/).
 
 `runtime` — це назва SDK, на якому побудований worker: `go`, `php`, `python`,
 `rust` або `typescript`. Native Server 3.74.0 і новіших версій також приймає

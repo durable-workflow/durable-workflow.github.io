@@ -337,5 +337,5 @@ O nome de um fluxo faz parte do contrato do workflow com seus produtores:
 - Teste a mudança contra históricos registrados pelo código antigo antes de
   implantar; consulte [Testes](../testing.md).
 
-Aplicações Laravel embarcadas existentes passam para essas chamadas com
-[Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+Aplicações Laravel embarcadas existentes passam para essas chamadas com [Migrar
+do pacote Laravel](/docs/laravel-adoption/).

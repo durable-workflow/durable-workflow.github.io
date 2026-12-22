@@ -7,10 +7,10 @@ description: Move a Laravel embedded v2 deployment to the standalone Durable Wor
 # Embedded to Server Migration
 
 This is the Server-side runbook for moving an embedded Laravel deployment
-(`durable-workflow/workflow`) to service mode. The embedded library is frozen:
+(`durable-workflow/workflow`) to the Server. The embedded library is frozen:
 it gets security fixes but no new features.
 
-Start with [Move a Laravel app to service mode](/docs/laravel-adoption/). It
+Start with [Move from the Laravel package](/docs/laravel-adoption/). It
 covers both starting points, Workflow v1 and embedded 2.0, and the
 application changes: installing the PHP SDK and its Laravel bridge, porting
 workflow and activity code, and the drain, cut-over and rollback plan. Use
@@ -196,7 +196,7 @@ Workers must register before polling. The registration advertises runtime,
 task queue, and the type keys the worker can execute. In a Laravel application,
 `php artisan durable-workflow:work` from the PHP SDK's Laravel bridge
 registers and polls for you; see
-[run service-mode workers](/docs/laravel-adoption/#run-workers). The request
+[run workers](/docs/laravel-adoption/#run-workers). The request
 below shows the same registration at the protocol level.
 
 ```bash
@@ -436,7 +436,7 @@ HTTP implementations, use [the worker protocol reference](/docs/polyglot/worker-
 
 ## Related Guides
 
-- [Move a Laravel app to service mode](/docs/laravel-adoption/)
+- [Move from the Laravel package](/docs/laravel-adoption/)
 - [Server setup](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [SDK environment variables](/docs/polyglot/sdk-environment)

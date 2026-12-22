@@ -398,6 +398,5 @@ Auch eine Wiederholung eines Kind-Workflows behält sie. Siehe
 | Historie | `SearchAttributesUpserted` pro Upsert | `MemoUpserted` pro Upsert |
 
 Für strukturierte Werte, die nur angezeigt werden müssen, verwenden Sie
-[Memo](./memo.md). Bestehende eingebettete Laravel-Anwendungen wechseln mit
-[Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/)
-zu diesen Aufrufen.
+[Memo](./memo.md). Bestehende eingebettete Laravel-Anwendungen wechseln mit [Vom
+Laravel-Paket umsteigen](/docs/laravel-adoption/) zu diesen Aufrufen.

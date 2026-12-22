@@ -376,4 +376,4 @@ Waterline 在运行详情页提供取消和终止操作，并显示每条命令�
 这不会重新打开该运行。
 
 如果你使用嵌入式 Laravel 库运行工作流，请参见
-[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+[从 Laravel 包迁移](/docs/laravel-adoption/)。

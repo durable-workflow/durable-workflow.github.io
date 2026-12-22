@@ -381,4 +381,4 @@ also keeps them. See [Continue-As-New](./continue-as-new.md).
 
 For structured values that only need to be shown, use [memo](./memo.md).
 Existing embedded Laravel applications move to these calls with
-[Move a Laravel app to service mode](/docs/laravel-adoption/).
+[Move from the Laravel package](/docs/laravel-adoption/).

@@ -1,24 +1,21 @@
 ---
 sidebar_position: 4
-title: Migre uma aplicação Laravel para o modo de serviço
-description: Migre uma aplicação Laravel do Workflow v1 ou da biblioteca integrada 2.0 para o modo de serviço, com a ponte Laravel do SDK PHP e um Server auto-hospedado, incluindo drenagem, transição e reversão.
+title: Migrar do pacote Laravel
+description: Migre uma aplicação Laravel do Workflow v1 ou da biblioteca integrada 2.0 para o Server, com a ponte Laravel do SDK PHP e um Server auto-hospedado, incluindo drenagem, transição e reversão.
 tags:
   - laravel
   - migration
-  - service-mode
 keywords:
   - migração do Durable Workflow no Laravel
-  - modo de serviço no Laravel
-  - migração da v1 para o modo de serviço
-  - integrado para modo de serviço
+  - migração da v1 para o Server
+  - da biblioteca integrada para o Server
   - ponte Laravel do durable-workflow/sdk
 ---
 
-# Migre uma aplicação Laravel para o modo de serviço {#move-a-laravel-app-to-service-mode}
+# Migrar do pacote Laravel
 
-Aplicações Laravel executam o Durable Workflow no modo de serviço. Um Server
-auto-hospedado é responsável pelo estado durável, pelos temporizadores e pela
-entrega de tarefas. Sua aplicação Laravel mantém injeção de dependências,
+Um Server auto-hospedado é responsável pelo estado durável, pelos temporizadores
+e pela entrega de tarefas. Sua aplicação Laravel mantém injeção de dependências,
 configuração, Artisan, logs, eventos e fakes de teste, e usa a ponte Laravel do
 SDK PHP para iniciar workflows e executar workers.
 
@@ -26,9 +23,9 @@ A biblioteca Laravel integrada (`durable-workflow/workflow`) executava o
 mecanismo dentro da aplicação. Ela está congelada: recebe correções de
 segurança, mas nenhum recurso novo, e nada é removido para os usuários
 existentes. Esta página migra uma aplicação existente dessa biblioteca, seja
-Workflow v1 ou a linha integrada 2.0, para o modo de serviço. Vai começar um
-projeto novo? Siga o [guia de primeiros passos](/docs/quickstart/) e o
-[guia do SDK PHP](/docs/polyglot/php/).
+Workflow v1 ou a linha integrada 2.0, para o Server. Vai começar um projeto
+novo? Siga o [guia de primeiros passos](/docs/quickstart/) e o [guia do SDK
+PHP](/docs/polyglot/php/).
 
 ## Identifique seu ponto de partida {#starting-point}
 
@@ -42,7 +39,7 @@ mudam as alterações de código e o tratamento das execuções em andamento.
 
 ## O que muda {#what-changes}
 
-| Aspecto | Antes: v1 ou 2.0 integrado | Depois: modo de serviço |
+| Aspecto | Antes: v1 ou 2.0 integrado | Depois: Server |
 | --- | --- | --- |
 | Responsável pelo runtime | A aplicação Laravel executa o mecanismo, o histórico, os temporizadores e o replay. | Sua equipe opera um Server auto-hospedado. O Laravel executa clientes e workers, não o runtime. |
 | Pacote Composer | `durable-workflow/workflow` | `durable-workflow/sdk`. Ele não depende de `durable-workflow/workflow`. |
@@ -121,10 +118,9 @@ continua lendo os nomes com que foi publicado; publique-o novamente.
 
 ## 3. Porte o código de workflows e atividades {#port-the-code}
 
-Escreva as classes do modo de serviço ao lado das antigas, por exemplo em um
-novo namespace `App\Durable`. Mantenha as classes antigas até que toda execução
-iniciada no runtime antigo termine, porque essas execuções ainda as reproduzem
-no replay.
+Escreva as novas classes ao lado das antigas, por exemplo em um novo namespace
+`App\Durable`. Mantenha as classes antigas até que toda execução iniciada no
+runtime antigo termine, porque essas execuções ainda as reproduzem no replay.
 
 | Antes | Depois: SDK PHP |
 | --- | --- |
@@ -146,7 +142,7 @@ O exemplo abaixo reserva estoque para `orders.fulfill`. A reserva de estoque e
 qualquer consumidor de eventos de negócio devem ser idempotentes, pois uma
 atividade pode executar mais de uma vez após uma nova tentativa ou a perda da
 confirmação de conclusão. Expanda o código do seu ponto de partida para
-compará-lo com a versão em modo de serviço.
+compará-lo com a nova versão.
 
 <details>
 <summary>Antes: código do Workflow v1</summary>
@@ -284,11 +280,11 @@ final class StartOrderFulfillment
 
 </details>
 
-O workflow e a atividade do modo de serviço usam chaves de tipo em string. O
-Laravel constrói as duas classes, então suas dependências usam construtores
-comuns. Mantenha tudo o que um workflow lê durante o replay determinístico e
-baseado em configuração; banco de dados, rede, relógio e outros efeitos
-colaterais pertencem às atividades:
+O novo workflow e a nova atividade usam chaves de tipo em string. O Laravel
+constrói as duas classes, então suas dependências usam construtores comuns.
+Mantenha tudo o que um workflow lê durante o replay determinístico e baseado em
+configuração; banco de dados, rede, relógio e outros efeitos colaterais
+pertencem às atividades:
 
 <!-- docs-example id="laravel.adoption.service.handlers" -->
 ```php
@@ -407,7 +403,7 @@ $workflows->assertResultRequested('order-1001');
 Use o ambiente de testes de worker do SDK ao testar comandos de handlers de
 workflow e atividade; o fake de cliente não executa código de worker remoto.
 
-## 4. Execute workers em modo de serviço {#run-workers}
+## 4. Execute workers {#run-workers}
 
 Depois de publicar a configuração, coloque em cache apenas configurações que
 não sejam secretas. Inicie o worker apenas com sua credencial do papel de
@@ -502,7 +498,7 @@ Antes de alterar o tráfego:
   de uma importação, o Server é responsável pela execução; não retome a cópia
   integrada.
 
-### 3. Comprove o modo de serviço antes de mudar o tráfego {#3-prove-service-mode-before-switching-traffic}
+### 3. Comprove o novo caminho antes de mudar o tráfego
 
 1. Configure um namespace, uma fila de tarefas e um conjunto estável de tipos
    de workflow/atividade.
@@ -547,6 +543,6 @@ e [Vindo dos workflows Laravel (Rust)](/docs/polyglot/rust-coming-from-laravel-w
 - [Migração do modo embarcado para Server](/docs/polyglot/embedded-to-server/):
   o runbook do lado do Server, incluindo a importação de execuções integradas
   elegíveis
-- [Mover cargas entre runtimes em modo de serviço](/docs/polyglot/runtime-migration/)
+- [Mover cargas entre Servers](/docs/polyglot/runtime-migration/)
 - [Documentação do Workflow v1](https://github.com/durable-workflow/workflow/tree/1.x), para o código que
   você está migrando

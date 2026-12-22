@@ -339,4 +339,4 @@ El nombre de un flujo forma parte del contrato del workflow con sus productores:
   de desplegar; consulta [Pruebas](../testing.md).
 
 Las aplicaciones Laravel integradas existentes pasan a estas llamadas con
-[Mover una aplicación Laravel al modo de servicio](/docs/laravel-adoption/).
+[Migrar desde el paquete de Laravel](/docs/laravel-adoption/).

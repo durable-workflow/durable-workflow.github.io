@@ -4,7 +4,7 @@ tags:
   - encryption
 ---
 
-# Protect Service-Mode Payloads
+# Protect Payloads
 
 Use payload protection when a workflow's business values should stay unreadable to the runtime and its operators. A configured SDK client seals supported values before sending them to Native Server. Workers open inputs and seal new values using keys held by your application. Enable protection only on the clients and workers serving the chosen workload.
 

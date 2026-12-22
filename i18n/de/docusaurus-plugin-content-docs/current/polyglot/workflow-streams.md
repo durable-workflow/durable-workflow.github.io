@@ -2,7 +2,6 @@
 title: Workflow-Streams
 description: Dauerhafte, laufgebundene Ausgabestreams mit den Go-, PHP-, Python- und Rust-SDKs erzeugen und konsumieren.
 tags:
-  - service-mode
   - workflow-streams
   - go
   - php
@@ -119,11 +118,11 @@ weiteren Transport einzuführen:
 
 ## Vom eingebetteten MessageStream kommend {#workflow-streams-and-embedded-messagestream}
 
-Wenn Sie [eine eingebettete Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/),
-beachten Sie: Die Namen stimmen dort überein, wo das Verhalten übereinstimmt. Die
-Modelle sind jedoch nicht austauschbar.
+Wenn Sie [vom eingebetteten Laravel-Paket umsteigen](/docs/laravel-adoption/),
+beachten Sie: Die Namen stimmen dort überein, wo das Verhalten übereinstimmt.
+Die Modelle sind jedoch nicht austauschbar.
 
-| Konzept | Workflow-Stream im Service-Modus | Eingebetteter Laravel MessageStream |
+| Konzept | Workflow-Stream | Eingebetteter Laravel MessageStream |
 | --- | --- | --- |
 | Adresse | Workflow-Lauf + Stream-Name | Workflow-Instanz/-Lauf + Stream-Schlüssel |
 | Richtung | Nur Workflow-Ausgabe | Workflow-Posteingang und -ausgang |

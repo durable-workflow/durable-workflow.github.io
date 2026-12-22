@@ -17,7 +17,7 @@ keywords:
 
 Durable Workflow läuft im Dienstmodus: Anwendungen und Worker verbinden sich über SDKs mit einem [selbst betriebenen Server](/docs/polyglot/server/), der den dauerhaften Zustand verwaltet. Der Server enthält ab 3.52.1 Waterline, die Operatoroberfläche. Aktivieren Sie sie mit `DW_WATERLINE_ENABLED=true`.
 
-Die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`), bei der eine Laravel-Anwendung die Laufzeitumgebung direkt betrieb, ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Laravel-Teams, die eine bestehende Anwendung von Workflow v1 oder der eingebetteten Bibliothek umstellen, folgen [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/), einschließlich der veröffentlichten PHP-SDK-Brücke und ihres Laravel-Test-Fakes.
+Die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`), bei der eine Laravel-Anwendung die Laufzeitumgebung direkt betrieb, ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Laravel-Teams, die eine bestehende Anwendung von Workflow v1 oder der eingebetteten Bibliothek umstellen, folgen [Vom Laravel-Paket umsteigen](/docs/laravel-adoption/), einschließlich der veröffentlichten PHP-SDK-Brücke und ihres Laravel-Test-Fakes.
 
 ## Eine Laufzeitumgebung im Dienstmodus wählen {#choose-a-service-mode-runtime}
 
@@ -55,7 +55,7 @@ Beginnen Sie mit dem [Schnellstart](/docs/quickstart/), danach mit [Server](/doc
 
 Der unterstützte Wechsel erfolgt schrittweise. Bereits laufender Zustand wird nicht live übergeben:
 
-- Folgen Sie für die Änderungen an der Anwendung [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/) und für die serverseitige Umstellung der [Migration vom eingebetteten Modus zum Server](/docs/polyglot/embedded-to-server).
+- Folgen Sie für die Änderungen an der Anwendung [Vom Laravel-Paket umsteigen](/docs/laravel-adoption/) und für die serverseitige Umstellung der [Migration vom eingebetteten Modus zum Server](/docs/polyglot/embedded-to-server).
 - Prüfen Sie mit `GET /api/cluster/info` Server-Build und Funktionsvertrag, bevor Sie Datenverkehr umstellen.
 - Prüfen Sie mit `POST /api/worker/register` und dem Worker-Protokoll, ob externe Worker die gewählten stabilen Typkennungen ausführen können.
 - Prüfen Sie mit `GET /api/system/operator-metrics`, `dw worker:list` oder Waterline die Worker-Registrierung und kompatible Flottenabdeckung, bevor Sie Produktionsverkehr verlagern.
@@ -72,7 +72,7 @@ Drei Regeln sind verbindlich:
 
 [Workloads zwischen Laufzeiten verschieben](/docs/polyglot/runtime-migration/) beschreibt, wie Sie die Quelle auslaufen lassen und neue Starts zum Ziel-Server leiten.
 
-- [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/)
+- [Vom Laravel-Paket umsteigen](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
 - [PHP-SDK](/docs/polyglot/php)
 - [Migration vom eingebetteten Modus zum Server](/docs/polyglot/embedded-to-server)

@@ -111,16 +111,17 @@ Lisez ces champs avant d'envoyer des champs de commande facultatifs :
 - `query_tasks` : tâches de requête de workflow routées par le serveur vers les runtimes externes.
 - `non_retryable_failures` : prise en charge des métadonnées d'échec des workflows et activités.
 
-Avant toute interrogation, chaque worker doit inscrire son espace de noms,
-sa file de tâches, son runtime, ses clés de types pris en charge et sa capacité
-locale via `POST /api/worker/register`. La référence
-[Espaces de noms, authentification et inscription des workers](/docs/polyglot/namespace-auth-workers)
-fige cette charge d'inscription et le contrat d'authentification par rôle.
-Consultez [Appariement et distribution des tâches](/docs/polyglot/task-matching-dispatch)
-pour le contrat général de découverte des tâches prêtes et d'attribution des
-baux, et les sessions de workers dans la
-[matrice de prise en charge du mode service](/docs/polyglot/portable-worker-affinity/)
-pour l'affinité des activités entre plusieurs étapes durables.
+Avant toute interrogation, chaque worker doit inscrire son espace de noms, sa
+file de tâches, son runtime, ses clés de types pris en charge et sa capacité
+locale via `POST /api/worker/register`. La référence [Espaces de noms,
+authentification et inscription des
+workers](/docs/polyglot/namespace-auth-workers) fige cette charge d'inscription
+et le contrat d'authentification par rôle. Consultez [Appariement et
+distribution des tâches](/docs/polyglot/task-matching-dispatch) pour le contrat
+général de découverte des tâches prêtes et d'attribution des baux, et les
+sessions de workers dans la [matrice de prise en
+charge](/docs/polyglot/portable-worker-affinity/) pour l'affinité des activités
+entre plusieurs étapes durables.
 
 `runtime` est le nom du SDK sur lequel repose le worker : `go`, `php`, `python`,
 `rust` ou `typescript`. Native Server 3.74.0 et versions ultérieures acceptent

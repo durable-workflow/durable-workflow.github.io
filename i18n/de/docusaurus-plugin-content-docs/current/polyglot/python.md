@@ -797,7 +797,7 @@ Verarbeitungszeit noch verstrichene Wanduhrzeit.
 
 `ctx.replay_now()` ist eine zusätzliche UTC-Uhr, die mit der verarbeiteten
 Historie fortschreitet. Die SDKs für Rust (`WorkflowContext::replay_now()`) und
-PHP im Service-Modus (`WorkflowContext::replayNow()`) bieten dieselbe Uhr.
+PHP (`WorkflowContext::replayNow()`) bieten dieselbe Uhr.
 
 - Beim normalen Workflow-Einstieg, vor jedem dauerhaften Schritt, liefert sie
   den kanonischen Start des Runs (bei einem Redrive-Nachfolger den Start des ursprünglichen Runs). Server 3.6.0 und neuer sendet diesen
@@ -999,8 +999,7 @@ Suchattribut-Aktualisierungen sowie lokale Aktivitäten. Bis Core für sie eine
 gespeicherte Zeit festlegt, ist eine Uhrlesung unmittelbar nach einem solchen
 Schritt weder zwischen Runnern noch in gemischten Flotten portabel:
 
-- Die SDKs im Service-Modus (das PHP SDK, Python und Rust) melden die Uhr dort
-  als nicht verfügbar.
+- Die SDKs für PHP, Python und Rust melden die Uhr dort als nicht verfügbar.
 - In der eingebetteten Engine springt `Workflow::now()` zur aufgezeichneten Zeit
   des Schritts.
 - Im External-Worker-Runner (dem Worker-Protokoll-`WorkflowFiberRunner` des
@@ -1050,21 +1049,24 @@ Diese APIs sind, soweit vorhanden, deterministisch, teilen aber keine gemeinsame
 
 | Autorenschnittstelle | Wiederholte Aufrufe und dauerhafte Schritte | Continue-as-new-Nachfolger |
 | --- | --- | --- |
-| PHP im Service-Modus `WorkflowContext::replayNow()` | Gibt an unterstützten Schritten die aufgezeichnete Zeit zurück. | Beginnt beim eigenen Start des Nachfolger-Runs. |
+| PHP `WorkflowContext::replayNow()` | Gibt an unterstützten Schritten die aufgezeichnete Zeit zurück. | Beginnt beim eigenen Start des Nachfolger-Runs. |
 | Python `ctx.now()` | Bleibt auf der gespeicherten Startzeit dieses Runs, auch nach einem Timer oder einer Aktivität. | Verwendet den Startanker des Nachfolger-Runs. |
 | Python `ctx.replay_now()` | Beginnt beim Start des Runs und schreitet zur aufgezeichneten Zeit jedes unterstützten verarbeiteten Schritts fort. Siehe [Fortschreitende Replay-Uhr](#advancing-replay-clock). | Beginnt beim eigenen Start des Nachfolger-Runs. |
-| Rust im Service-Modus `WorkflowContext::replay_now()` | Gibt an unterstützten Schritten die aufgezeichnete Zeit zurück. | Beginnt beim eigenen Start des Nachfolger-Runs. |
+| Rust `WorkflowContext::replay_now()` | Gibt an unterstützten Schritten die aufgezeichnete Zeit zurück. | Beginnt beim eigenen Start des Nachfolger-Runs. |
 
-Die Uhren im Service-Modus teilen einen Vertrag. Wenn Sie einen Workflow aus der
-eingebetteten Laravel-Bibliothek portieren, beachten Sie: Deren `Workflow::now()` springt außerdem zur aufgezeichneten Zeit eines
-Inline-Schritts wie eines Seiteneffekts, wo die Uhren im Service-Modus die Zeit
-als nicht verfügbar melden; eine solche Lesung ist daher nicht portabel (siehe
-[Uhrlesungen nach Inline-Schritten sind nicht portabel](#inline-step-clock-reads)).
-Es springt außerdem zur Auflösungszeit eines erfüllten Bedingungswartevorgangs.
-Die Uhren im Service-Modus lesen diese Zeit nur, wenn die Erfüllung eine
-v1-Auflösungsuhr aufzeichnet, und behalten andernfalls den vorherigen Wert (siehe
-[Bedingungswartevorgänge](#condition-wait-clock)). Übertragen Sie die dauerhafte Operation und
-Fristenregel, statt anzunehmen, dass sich jeder Uhrhelfer gleich verhält.
+Die Uhren der SDKs teilen einen Vertrag. Wenn Sie einen Workflow aus der
+eingebetteten Laravel-Bibliothek portieren, beachten Sie: Deren
+`Workflow::now()` springt außerdem zur aufgezeichneten Zeit eines
+Inline-Schritts wie eines Seiteneffekts, wo die Uhren der SDKs die Zeit als
+nicht verfügbar melden; eine solche Lesung ist daher nicht portabel (siehe
+[Uhrlesungen nach Inline-Schritten sind nicht
+portabel](#inline-step-clock-reads)). Es springt außerdem zur Auflösungszeit
+eines erfüllten Bedingungswartevorgangs. Die Uhren der SDKs lesen diese Zeit
+nur, wenn die Erfüllung eine v1-Auflösungsuhr aufzeichnet, und behalten
+andernfalls den vorherigen Wert (siehe
+[Bedingungswartevorgänge](#condition-wait-clock)). Übertragen Sie die dauerhafte
+Operation und Fristenregel, statt anzunehmen, dass sich jeder Uhrhelfer gleich
+verhält.
 
 #### Ausgegebene Ereignisse mit Sequenzwerten ordnen {#order-emitted-events-with-sequence-values}
 
@@ -1351,7 +1353,7 @@ zugelassene Ausführungs-ID und liefern `None`, behalten aber die IDs ihres
 übergeordneten Workflows und Runs. Mocks ohne Server erzeugen keine
 Server-Aktivitätsidentität.
 
-Das Dienstmodus-Beispiel finden Sie im [SDK-Leitfaden mit Idempotenzschlüssel-Helfer und Aktivitätsidentität](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity).
+Das Beispiel finden Sie im [SDK-Leitfaden mit Idempotenzschlüssel-Helfer und Aktivitätsidentität](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity).
 Geben Sie verschiedenen externen Operationen stabile Operationssuffixe und
 stellen Sie sicher, dass der nachgelagerte Dienst den Schlüssel berücksichtigt.
 Eine Ausführungs-ID ist öffentliche Metainformation, kein Nachweis eines aktiven
@@ -2428,9 +2430,9 @@ zu erkennen oder zu erraten.
 | `list` | `ArrayValue` | `array` (Liste) |
 | `dict[str, ...]` | `MapValue` | `array` (Map mit Zeichenfolgeschlüsseln) |
 
-### Typisierte Aktivitätswerte {#typed-activity-values}
+### Typisierte Werte {#typed-activity-values}
 
-Das ausgewählte stabile SDK unterstützt Dataclasses und Enums an Aktivitätsgrenzen. Eine Dataclass wird als Map ihrer Felder mit Zeichenfolgeschlüsseln gesendet, ein `Enum` als `.value`. Die Avro-Bytes entsprechen expliziten neutralen Werten.
+Das SDK unterstützt Dataclasses und Enums in den Argumenten und Ergebnissen von Aktivitäten, Workflows und deren Handlern. Eine Dataclass wird als Map ihrer Felder mit Zeichenfolgeschlüsseln gesendet, ein `Enum` als `.value`. Die Avro-Bytes entsprechen expliziten neutralen Werten.
 
 | Grenze | Veröffentlichtes Opt-in-Verhalten |
 | --- | --- |

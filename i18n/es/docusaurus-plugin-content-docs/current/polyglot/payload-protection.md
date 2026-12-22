@@ -4,7 +4,7 @@ tags:
   - encryption
 ---
 
-# Protege las cargas útiles en modo de servicio {#protect-service-mode-payloads}
+# Protege las cargas útiles
 
 Usa la protección de cargas útiles si el entorno de ejecución y sus operadores no deben poder leer los datos de negocio de un workflow. Un cliente del SDK configurado cifra los valores compatibles antes de enviarlos a Server nativo. Los workers descifran las entradas y cifran los valores nuevos con claves que custodia tu aplicación. Activa la protección solo en los clientes y workers de la carga de trabajo elegida.
 

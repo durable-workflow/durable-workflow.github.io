@@ -318,5 +318,5 @@ TypeScript SDK ガイドの[メッセージストリーム](../polyglot/typescri
   [テスト](../testing.md)を参照してください。
 
 既存の組み込み型 Laravel アプリケーションは、
-[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってこれらの呼び出しに
+[Laravel パッケージからの移行](/docs/laravel-adoption/)に従ってこれらの呼び出しに
 移行します。

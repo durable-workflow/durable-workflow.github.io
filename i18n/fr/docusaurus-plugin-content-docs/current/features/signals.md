@@ -452,4 +452,4 @@ authentifié par cette passerelle. Consultez
 - [Regrouper les révisions après une pause](./debouncing.md) traite les
   rafales de signaux.
 - Les applications Laravel embarquées existantes passent à ces appels avec
-  [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+  [Migrer depuis le paquet Laravel](/docs/laravel-adoption/).

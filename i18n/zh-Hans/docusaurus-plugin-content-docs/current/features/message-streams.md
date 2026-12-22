@@ -303,4 +303,4 @@ continue-as-new 时，Server 会为该运行消费过的每个流记录一个游
 - 部署之前，请用旧代码记录的历史测试该变更；参见[测试](../testing.md)。
 
 现有的嵌入式 Laravel 应用可以按照
-[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)改用这些调用。
+[从 Laravel 包迁移](/docs/laravel-adoption/)改用这些调用。

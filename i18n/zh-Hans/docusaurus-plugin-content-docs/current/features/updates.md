@@ -438,4 +438,4 @@ TypeScript SDK 指南中的[更新](../polyglot/typescript.md#updates)。
 
 参见[幂等性与确定性](../constraints/idempotent-vs-deterministic.md)。
 现有的嵌入式 Laravel 应用可以按照
-[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)改用这些调用。
+[从 Laravel 包迁移](/docs/laravel-adoption/)改用这些调用。

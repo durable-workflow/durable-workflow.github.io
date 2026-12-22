@@ -790,8 +790,8 @@ não mede tempo de processamento ativo nem tempo de parede decorrido em Python.
 #### Relógio de replay que avança {#advancing-replay-clock}
 
 `ctx.replay_now()` é um relógio UTC adicional que avança com o histórico
-consumido. Os SDKs de Rust (`WorkflowContext::replay_now()`) e de PHP no modo
-de serviço (`WorkflowContext::replayNow()`) oferecem o mesmo relógio.
+consumido. Os SDKs de Rust (`WorkflowContext::replay_now()`) e de PHP
+(`WorkflowContext::replayNow()`) oferecem o mesmo relógio.
 
 - Na entrada normal do workflow, antes de qualquer passo durável, ele retorna o
   início canônico do run (para um sucessor de redrive, o início do run original). O Server 3.6.0 e versões posteriores enviam esse
@@ -906,9 +906,8 @@ regra de timeout e a regra do valor anterior requerem PHP SDK 3.37.0, Python SDK
 2.31.0 ou Rust SDK 4.31.0. O relógio versionado do executor do Workflow para
 workers externos segue as mesmas regras. A execução embutida no Workflow 2.48.0
 registra o mesmo `condition_wait_resolution_clock` quando uma espera de condição
-raiz é satisfeita, no instante que `Workflow::now()` lê, então um SDK do modo de
-serviço que faz replay desse histórico lê o mesmo valor. Históricos embutidos
-anteriores não têm relógio registrado, e os SDKs do modo de serviço mantêm o
+raiz é satisfeita, no instante que `Workflow::now()` lê, então um SDK que faz replay desse histórico lê o mesmo valor. Históricos embutidos
+anteriores não têm relógio registrado, e os SDKs mantêm o
 valor anterior após essas esperas.
 
 **Pools de workers mistos.** Um run que registra a política ou um relógio de
@@ -980,8 +979,8 @@ e de atributos de pesquisa, e atividades locais. Até que o Core defina um
 horário persistido para eles, uma leitura do relógio logo depois de um deles não
 é portável entre runners nem em frotas mistas:
 
-- Os SDKs do modo de serviço (o SDK de PHP, Python e Rust) informam o relógio
-  como indisponível nesse ponto.
+- Os SDKs de PHP, Python e Rust informam o relógio como indisponível nesse
+  ponto.
 - No motor embutido, `Workflow::now()` passa para o horário registrado do passo.
 - No runner de workers externos (o `WorkflowFiberRunner` do protocolo de workers
   do pacote embutido, que workers PHP externos usam por meio do bridge), efeitos
@@ -1030,22 +1029,22 @@ Essas APIs são determinísticas quando disponíveis, mas não compartilham um �
 
 | Superfície de autoria | Chamadas repetidas e etapas duráveis | Sucessor continue-as-new |
 | --- | --- | --- |
-| PHP no modo de serviço `WorkflowContext::replayNow()` | Retorna a hora registrada nas etapas compatíveis. | Começa no início próprio do run sucessor. |
+| PHP `WorkflowContext::replayNow()` | Retorna a hora registrada nas etapas compatíveis. | Começa no início próprio do run sucessor. |
 | Python `ctx.now()` | Fixo no horário de início persistido deste run, inclusive depois de um temporizador ou atividade. | Usa a referência inicial do run sucessor. |
 | Python `ctx.replay_now()` | Começa no início do run e avança para o horário registrado de cada passo consumido compatível. Veja [Relógio de replay que avança](#advancing-replay-clock). | Começa no início próprio do run sucessor. |
-| Rust no modo de serviço `WorkflowContext::replay_now()` | Retorna a hora registrada nas etapas compatíveis. | Começa no início próprio do run sucessor. |
+| Rust `WorkflowContext::replay_now()` | Retorna a hora registrada nas etapas compatíveis. | Começa no início próprio do run sucessor. |
 
-Os relógios do modo de serviço compartilham um contrato. Ao portar um workflow da
-biblioteca Laravel embutida, observe que o `Workflow::now()` dela também passa para o horário registrado de um passo
-inline, como um efeito colateral, onde os relógios do modo de serviço informam
-o horário como indisponível, então essa leitura não é portável (veja
-[Leituras do relógio após passos inline não são portáveis](#inline-step-clock-reads)).
-Ele também passa para o horário de resolução de uma espera de condição
-satisfeita. Os relógios do modo de serviço leem esse horário somente quando a
-satisfação registra um relógio de resolução v1 e, caso contrário, mantêm o
-valor anterior (veja
-[Esperas de condições](#condition-wait-clock)). Leve a operação durável e a política de prazo em
-vez de presumir que todo helper de relógio se comporta igual.
+Os relógios dos SDKs compartilham um contrato. Ao portar um workflow da
+biblioteca Laravel embutida, observe que o `Workflow::now()` dela também passa
+para o horário registrado de um passo inline, como um efeito colateral, onde os
+relógios dos SDKs informam o horário como indisponível, então essa leitura não é
+portável (veja [Leituras do relógio após passos inline não são
+portáveis](#inline-step-clock-reads)). Ele também passa para o horário de
+resolução de uma espera de condição satisfeita. Os relógios dos SDKs leem esse
+horário somente quando a satisfação registra um relógio de resolução v1 e, caso
+contrário, mantêm o valor anterior (veja [Esperas de
+condições](#condition-wait-clock)). Leve a operação durável e a política de
+prazo em vez de presumir que todo helper de relógio se comporta igual.
 
 #### Ordene eventos emitidos com valores de sequência {#order-emitted-events-with-sequence-values}
 
@@ -1327,7 +1326,7 @@ inline não têm ID de execução admitido e expõem `None`, mas preservam os
 IDs do workflow e da execução pai. Mocks sem Server não criam identidade
 de atividade do Server.
 
-Consulte o exemplo de modo serviço no [guia do SDK sobre o helper de chave de idempotência e a identidade de atividade](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity).
+Consulte o exemplo no [guia do SDK sobre o helper de chave de idempotência e a identidade de atividade](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity).
 Atribua sufixos de operação estáveis a operações externas diferentes e
 garanta que o serviço de destino respeite a chave. Um ID de execução é
 metadado público, não prova de um claim ativo nem autorização para um efeito
@@ -2409,9 +2408,9 @@ retorna um resultado com tag Avro. Qualquer outra tag é rejeitada com
 | `list` | `ArrayValue` | `array` (lista) |
 | `dict[str, ...]` | `MapValue` | `array` (mapa com chaves string) |
 
-### Valores tipados de atividades {#typed-activity-values}
+### Valores tipados {#typed-activity-values}
 
-O SDK estável selecionado aceita dataclasses e enums nos limites de atividade. Envia uma dataclass como mapa dos campos com chaves string e um `Enum` como `.value`, preservando os mesmos bytes Avro dos valores neutros explícitos.
+O SDK aceita dataclasses e enums nos argumentos e resultados de atividades, de workflows e dos handlers deles. Envia uma dataclass como mapa dos campos com chaves string e um `Enum` como `.value`, preservando os mesmos bytes Avro dos valores neutros explícitos.
 
 | Limite | Comportamento publicado com ativação explícita |
 | --- | --- |

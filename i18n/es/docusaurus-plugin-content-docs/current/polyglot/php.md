@@ -23,10 +23,11 @@ gestionado de workers remotos sin necesitar Laravel.
 
 ## Probar la Sample App {#try-the-sample-app}
 
-La aplicación [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) de la Sample App es una
-aplicación Laravel estándar que ejecuta su workflow con el SDK de PHP en modo
-servicio. Clona la Sample App o
-[ábrela en GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+La aplicación
+[`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel)
+de la Sample App es una aplicación Laravel estándar que ejecuta su workflow con
+el SDK de PHP. Clona la Sample App o [ábrela en GitHub
+Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
 y ejecuta:
 
 <!-- docs-example id="sdk.php.sample-app-php-laravel" -->
@@ -52,15 +53,15 @@ incluidos, resultado esperado y prueba básica con artefactos publicados como un
 única ruta probada.
 
 ¿Vas a trasladar una aplicación desde la biblioteca Laravel integrada
-(`durable-workflow/workflow`) o desde Workflow v1? Sigue
-[Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+(`durable-workflow/workflow`) o desde Workflow v1? Sigue [Migrar desde el
+paquete de Laravel](/docs/laravel-adoption/).
 
 ## Requisitos {#requirements}
 
 - PHP 8.1 o posterior para el SDK independiente del framework
-- Para el puente Laravel de modo servicio en el SDK PHP 3.51.0 y posteriores: PHP
-  8.2 o posterior y Laravel 12.77.0 o posterior en 12.x, o Laravel 13.46.0 o
-  posterior en 13.x con PHP 8.3 o posterior
+- Para el puente Laravel en el SDK PHP 3.51.0 y posteriores: PHP 8.2 o posterior
+  y Laravel 12.77.0 o posterior en 12.x, o Laravel 13.46.0 o posterior en 13.x
+  con PHP 8.3 o posterior
 - Un [Server autohospedado](/docs/polyglot/server/) accesible
 
 ## Instalar {#install}
@@ -197,7 +198,7 @@ Si el worker muere entre la aceptación del Server y la escritura, esas líneas 
 
 Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](./activity-options.md#default-remote-activity-deadline). Sin una política de reintentos, una actividad tiene [un solo intento](./activity-options.md#default-attempts).
 
-El SDK de PHP **3.6.1 o posterior** expone `$context->retryInfo`, `$context->workflowId` y `$context->runId` en las actividades en modo servicio. Compruebe `$context->retryInfo->isLastConfiguredAttempt() === true` para detectar el último intento configurado de una política limitada. `attemptNumber` conserva el número de intento recibido originalmente.
+El SDK de PHP **3.6.1 o posterior** expone `$context->retryInfo`, `$context->workflowId` y `$context->runId` en las actividades. Compruebe `$context->retryInfo->isLastConfiguredAttempt() === true` para detectar el último intento configurado de una política limitada. `attemptNumber` conserva el número de intento recibido originalmente.
 
 La instantánea distingue tres estados: `policyProvided === false` indica que la reclamación omitió la política; un valor raíz `null` recibido representa una política heredada desconocida; un objeto con `max_attempts: null` explícito significa intentos ilimitados. Que `maxAttempts()` devuelva `null` no basta para afirmar que los reintentos son ilimitados. El SDK no inventa un límite predeterminado. La cancelación, los fallos no reintentables, el cierre del workflow y los plazos vencidos pueden terminar la ejecución antes de agotar el límite.
 
@@ -305,20 +306,20 @@ Cada valor se convierte una sola vez a segundos enteros, redondeando hacia
 arriba, de modo que `'30 minutes'`, `1800` y `CarbonInterval::minutes(30)`
 registran el mismo historial. Las cadenas se convierten exactamente como hacen
 `timer()` y `await()` en la biblioteca Laravel integrada, de modo que las
-duraciones se mantienen sin cambios al pasar al modo servicio. El SDK rechaza las cadenas ISO 8601 como
-`'PT30M'` (pasa `new DateInterval('PT30M')` en su lugar), los valores negativos,
-las fracciones de un mes o de una unidad de calendario mayor, las partes con más
-de 15 dígitos enteros y el texto que no se puede interpretar. Una cadena numérica como
-`'30'` conserva su significado anterior: los temporizadores y los tiempos de
-espera por condición la redondean hacia arriba a segundos enteros, y las
-opciones de actividades y workflows hijos la pasan sin cambios. Una duración
-cero es válida para temporizadores, esperas por condición y
-`wait_timeout_seconds`; los tiempos de espera de actividades y workflows hijos
-requieren al menos un segundo. Las versiones anteriores del SDK solo aceptan
-segundos. PHP SDK 3.9.0 añade `nesbot/carbon` como dependencia obligatoria
-para interpretar las duraciones. PHP SDK 3.52.0 y posteriores requieren Carbon
-3.15.2 o posterior (`^3.15.2`) y dejan de admitir Carbon 2, que no tiene
-corrección para
+duraciones se mantienen sin cambios al pasar al Server. El SDK rechaza las
+cadenas ISO 8601 como `'PT30M'` (pasa `new DateInterval('PT30M')` en su lugar),
+los valores negativos, las fracciones de un mes o de una unidad de calendario
+mayor, las partes con más de 15 dígitos enteros y el texto que no se puede
+interpretar. Una cadena numérica como `'30'` conserva su significado anterior:
+los temporizadores y los tiempos de espera por condición la redondean hacia
+arriba a segundos enteros, y las opciones de actividades y workflows hijos la
+pasan sin cambios. Una duración cero es válida para temporizadores, esperas por
+condición y `wait_timeout_seconds`; los tiempos de espera de actividades y
+workflows hijos requieren al menos un segundo. Las versiones anteriores del SDK
+solo aceptan segundos. PHP SDK 3.9.0 añade `nesbot/carbon` como dependencia
+obligatoria para interpretar las duraciones. PHP SDK 3.52.0 y posteriores
+requieren Carbon 3.15.2 o posterior (`^3.15.2`) y dejan de admitir Carbon 2, que
+no tiene corrección para
 [GHSA-5m4p-gmwq-gpww](https://github.com/advisories/GHSA-5m4p-gmwq-gpww) ni
 [GHSA-2v85-79j8-g549](https://github.com/advisories/GHSA-2v85-79j8-g549). Si
 otras dependencias de tu aplicación fijan Carbon en 2.x, migra a Carbon 3 antes
@@ -326,8 +327,8 @@ de actualizar el SDK. Las cadenas de duración muy grandes con partes de
 milisegundos o microsegundos pueden convertirse en segundos enteros distintos en
 Carbon 3 que en Carbon 2. Antes de que workers con Carbon 3 hagan el replay de
 historiales registrados con Carbon 2, revisa esas duraciones o cámbialas a
-segundos enteros. La
-[referencia de duraciones del PHP SDK](https://php.durable-workflow.com/build/workflows-activities/#durations)
+segundos enteros. La [referencia de duraciones del PHP
+SDK](https://php.durable-workflow.com/build/workflows-activities/#durations)
 enumera todas las unidades.
 
 ## Hora del workflow segura para replay {#replay-safe-workflow-time}
@@ -412,8 +413,8 @@ Desde el SDK PHP 3.51.0, el puente Laravel lee las
 URL del Server, las credenciales, el namespace y la cola de tareas.
 
 Para trasladar una aplicación Laravel existente desde Workflow v1 o desde la
-biblioteca integrada a este puente, incluidos drenaje y reversión, sigue
-[Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+biblioteca integrada a este puente, incluidos drenaje y reversión, sigue [Migrar
+desde el paquete de Laravel](/docs/laravel-adoption/).
 
 ### Registrar los handlers del puente de Laravel {#laravel-bridge-handlers}
 
@@ -568,7 +569,7 @@ resuelven desde el contenedor PSR-11 pasado al worker, del mismo modo que los
 manejadores con atributos. Sin contenedor, un nombre de clase no debe tener
 argumentos de constructor obligatorios.
 
-En el modo servicio de Laravel y Symfony, enumera las clases de interceptores en
+En Laravel y Symfony, enumera las clases de interceptores en
 `worker.interceptors`. Se resuelven desde el contenedor del framework en ese
 orden:
 
@@ -633,11 +634,11 @@ Lee la [guía de actualización del SDK PHP](https://github.com/durable-workflow
 antes de desplegar. Actualiza a la vez todos los workers que puedan recibir
 trabajo de una cola de tareas, incluidos los grupos en espera y de autoescalado.
 
-- **Puente Laravel.** Desde 3.10, el puente Laravel de modo servicio sigue a
-  Workflow 2.21: PHP `^8.2` y Laravel con parches `^12.69.0|^13.30.0`. Laravel
-  10 y 11 dejan de ser compatibles. El proveedor rechaza versiones del
-  framework y de PHP no compatibles o desconocidas antes de registrar nada. El
-  SDK básico mantiene PHP `^8.1` y la compatibilidad con Symfony 6.4/7/8.
+- **Puente Laravel.** Desde 3.10, el puente Laravel sigue a Workflow 2.21: PHP
+  `^8.2` y Laravel con parches `^12.69.0|^13.30.0`. Laravel 10 y 11 dejan de ser
+  compatibles. El proveedor rechaza versiones del framework y de PHP no
+  compatibles o desconocidas antes de registrar nada. El SDK básico mantiene PHP
+  `^8.1` y la compatibilidad con Symfony 6.4/7/8.
 - **Huellas de condición.** Desde 3.10, las nuevas esperas de condición
   registran huellas de predicado v2 (`dwphp2:sha256:`). Los workers anteriores
   las rechazan, por lo que revertir los workers a una versión anterior a 3.10

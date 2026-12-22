@@ -183,9 +183,9 @@ DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
 | `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | не задано | З'єднання з базою даних у пулі запитів, які перевірки poll workers залишають вільними для health, readiness і запитів control plane. Якщо не задано, нічого не резервується. | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Найбільша кількість workflow tasks, орендованих кожним застарілим worker, яку відновлює одна перевірка poll; щонайменше 1. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 
-Sticky execution не має окремих змінних середовища образу Server.
-Підтримку sticky execution у кожному SDK описано в
-[матриці підтримки сервісного режиму](/docs/polyglot/portable-worker-affinity/).
+Sticky execution не має окремих змінних середовища образу Server. Підтримку
+sticky execution у кожному SDK описано в [матриці
+підтримки](/docs/polyglot/portable-worker-affinity/).
 
 ## Worker-протокол та транспорт query {#worker-protocol-and-query-transport}
 

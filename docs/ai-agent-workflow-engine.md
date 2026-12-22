@@ -55,7 +55,7 @@ each with its own stable release line.
   [`durable-workflow/sdk`](/docs/polyglot/php/), and Laravel applications use
   its Laravel bridge. Applications on the frozen embedded library
   (`durable-workflow/workflow`) can follow
-  [Move a Laravel app to service mode](/docs/laravel-adoption/).
+  [Move from the Laravel package](/docs/laravel-adoption/).
 - Python authors deterministic workflows and activities and is also an
   operational/control-plane surface for workflows, schedules, namespaces,
   workers, queues, history, and repair.
