@@ -283,13 +283,11 @@ embedded-команди, а workflow Server — команди площини к
 
 ## Етап E: імпорт допустимих runs embedded v2 {#phase-e-import-eligible-embedded-v2-runs}
 
-:::warning Перед імпортом перевірте, на що чекає run
+:::warning Імпортуйте лише завершені runs
 
-У Server 3.73.0 і раніших версіях import приймає деякі відкриті runs, які Server потім не може продовжити.
+У Server 3.73.0 і раніших версіях імпортуйте лише завершені runs. Відкритим runs дайте завершитися в початковому застосунку.
 
-- Можна імпортувати завершені runs і відкриті runs, які чекають лише на signal або timer.
-- Якщо run має заплановану activity або потребує updates, дайте йому завершитися в початковому застосунку. Після import ця activity ніколи не виконується, а PHP worker, який її отримує, завершує роботу, і так після кожного перезапуску. Server відхиляє кожен update до імпортованого run.
-- Import — це HTTP-запит `POST /api/workflows/import/embedded-v2`, а не команда Artisan.
+Import і його dry run приймають також відкриті runs, але багато з них Server не може продовжити. Import — це HTTP-запит `POST /api/workflows/import/embedded-v2`, а не команда Artisan.
 
 :::
 

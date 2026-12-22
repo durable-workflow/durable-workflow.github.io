@@ -284,13 +284,11 @@ Server-Control-Plane-Befehle.
 
 ## Phase E: Geeignete eingebettete v2-Läufe importieren {#phase-e-import-eligible-embedded-v2-runs}
 
-:::warning Prüfen Sie vor dem Import, worauf ein Lauf wartet
+:::warning Importieren Sie nur abgeschlossene Läufe
 
-Bis einschließlich Server 3.73.0 nimmt der Import auch einige offene Läufe an, die Server danach nicht fortsetzen kann.
+Importieren Sie bis einschließlich Server 3.73.0 nur abgeschlossene Läufe. Lassen Sie offene Läufe in der Quellanwendung zu Ende laufen.
 
-- Importieren können Sie abgeschlossene Läufe sowie offene Läufe, die nur auf ein Signal oder einen Timer warten.
-- Hat ein Lauf eine geplante Aktivität oder benötigt er Updates, lassen Sie ihn in der Quellanwendung zu Ende laufen. Nach dem Import wird die Aktivität nie ausgeführt, und der PHP-Worker, der sie erhält, beendet sich, nach jedem Neustart erneut. Server lehnt jedes Update an einen importierten Lauf ab.
-- Der Import ist eine HTTP-Anfrage, `POST /api/workflows/import/embedded-v2`, kein Artisan-Befehl.
+Der Import und sein Probelauf nehmen auch offene Läufe an, aber Server kann viele davon nicht fortsetzen. Der Import ist eine HTTP-Anfrage, `POST /api/workflows/import/embedded-v2`, kein Artisan-Befehl.
 
 :::
 

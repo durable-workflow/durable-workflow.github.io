@@ -281,13 +281,11 @@ commands.
 
 ## Phase E: Import Eligible Embedded v2 Runs
 
-:::warning Check what a run is waiting for before you import it
+:::warning Import only completed runs
 
-On Server 3.73.0 and earlier, the import accepts some open runs that the Server then can't continue.
+On Server 3.73.0 and earlier, import only completed runs. Let open runs finish on the source application.
 
-- You can import completed runs, and open runs that are waiting only for a signal or a timer.
-- If a run has a scheduled activity or needs updates, let it finish on the source application. After the import, the activity never runs, and the PHP worker that receives it exits, again after every restart. The Server refuses every update to an imported run.
-- The import is an HTTP request, `POST /api/workflows/import/embedded-v2`, not an Artisan command.
+The import and its dry run also accept open runs, but the Server can't continue many of them. The import is an HTTP request, `POST /api/workflows/import/embedded-v2`, not an Artisan command.
 
 :::
 

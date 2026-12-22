@@ -227,13 +227,11 @@ Cuando funcione esa ruta de prueba, cambia quien llama en producción de `Workfl
 
 ## Fase E: importar ejecuciones aptas de v2 integrado {#phase-e-import-eligible-embedded-v2-runs}
 
-:::warning Comprueba qué espera una ejecución antes de importarla
+:::warning Importa solo ejecuciones completadas
 
-En Server 3.73.0 y versiones anteriores, la importación acepta algunas ejecuciones abiertas que el servidor después no puede continuar.
+En Server 3.73.0 y versiones anteriores, importa solo ejecuciones completadas. Deja que las ejecuciones abiertas terminen en la aplicación de origen.
 
-- Puedes importar ejecuciones completadas y ejecuciones abiertas que solo esperan una señal o un temporizador.
-- Si una ejecución tiene una actividad programada o necesita actualizaciones, deja que termine en la aplicación de origen. Tras la importación, la actividad no se ejecuta nunca y el worker de PHP que la recibe se cierra, de nuevo después de cada reinicio. El servidor rechaza todas las actualizaciones de una ejecución importada.
-- La importación es una solicitud HTTP, `POST /api/workflows/import/embedded-v2`, no un comando de Artisan.
+La importación y su simulación también aceptan ejecuciones abiertas, pero el servidor no puede continuar muchas de ellas. La importación es una solicitud HTTP, `POST /api/workflows/import/embedded-v2`, no un comando de Artisan.
 
 :::
 
