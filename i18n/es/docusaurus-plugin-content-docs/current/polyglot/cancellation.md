@@ -349,9 +349,9 @@ continúa. Los ámbitos necesitan un worker cooperativo y un Server que anuncie
 3.58.0 y posteriores. Los SDK leen la capacidad cuando el
 worker se registra.
 
-:::warning Configure primero todos los workers de la cola
+:::warning Configura primero todos los workers de la cola
 
-Antes de desplegar un workflow con ámbitos de cancelación, dé a todos los workers
+Antes de desplegar un workflow con ámbitos de cancelación, da a todos los workers
 de su cola de tareas la misma configuración, con la cancelación cooperativa
 activada. Si un worker que no puede ejecutar ámbitos toma la tarea que abre uno,
 el workflow puede recibir ahí un error aunque nada haya fallado. Una saga ejecuta
