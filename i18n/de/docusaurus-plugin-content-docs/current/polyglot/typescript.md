@@ -249,6 +249,16 @@ kompensiert. Ändern Sie die Zeit mit `activityShutdownGraceMs`, und halten Sie 
 ein paar Sekunden unter der Zeit, nach der Ihre Plattform den Prozess beendet. In
 Kubernetes ist das `terminationGracePeriodSeconds`, standardmäßig 30 Sekunden.
 
+Das Ergebnis einer fertigen Aktivität muss den Server noch erreichen. Antwortet
+der Server nicht, während der Worker stoppt, wiederholt der Worker die Meldung,
+bis die 25 Sekunden vorbei sind. Bei einer Aktivität, die erst im letzten Moment
+fertig wurde, macht er bis zu 5 Sekunden länger weiter. Geht das
+Ergebnis verloren, protokolliert der Worker die Aktivität, ihren Workflow und den
+Versuch, und `worker.run()` wird mit einem `ActivityOutcomesLostError` abgelehnt,
+sodass der Prozess mit einem Fehler endet. Der Server lässt die Aktivität dann
+noch einmal laufen, wenn ihre Wiederholungsrichtlinie einen weiteren Versuch
+erlaubt.
+
 Der Worker hält warme Runs in einem begrenzten prozesslokalen Cache. Übernimmt
 er den nächsten Task eines Runs, sendet der Server nur die seitdem
 aufgezeichneten Ereignisse. Jeder andere Worker der Queue kann diesen Task
@@ -1317,6 +1327,7 @@ Server es anbietet; siehe [Avro-JSON-Worker](./avro-json-workers.md).
 | `WorkflowClosedError` | Client | Der Run wurde abgebrochen, terminiert oder hat sein Timeout überschritten. |
 | `WorkflowQueryFailedError` | Client | Die Abfrage hatte keinen Handler, oder ihr Handler hat geworfen. |
 | `WorkflowUpdateFailedError` | Client | Das Update ist gescheitert oder wurde abgelehnt. |
+| `ActivityOutcomesLostError` | `worker.run()` | Der Worker wurde gestoppt, während der Server nicht antwortete, und das Ergebnis einer fertigen Aktivität ist verloren. `activities` nennt jede betroffene Aktivität. |
 | `UnsupportedWorkflowPatchError` | `replay()` | Die Historie enthält einen [gestaffelten Patch](./staged-patches.md), den `stagedPatchIds` nicht aufführt. |
 | `TimeoutCleanupNotSupportedError` | Client | Kein aktiver Worker an der Task Queue kündigt Timeout-Cleanup an, daher wurde der Start abgelehnt. |
 | `ServerError`, `TransportError` | Client und Worker | Der Server hat eine Anfrage abgelehnt, oder sie konnte nicht gesendet oder gelesen werden. |
@@ -1342,16 +1353,32 @@ Der Run bleibt offen. Stellen Sie korrigierten Code bereit und
 
 ## Replay-Tests {#replay}
 
-`replay(definition, history, { input })` aus `@durable-workflow/sdk/testing`
-führt eine Workflow-Definition ohne Server und ohne Worker gegen aufgezeichnete
-Historienereignisse aus und gibt die Schritte zurück, die der Code senden
-würde. Ein `outcome` von `nondeterminism` nennt die Sequenz und das
-aufgezeichnete Ereignis, zu dem der Code nicht mehr passt. Führen Sie es gegen
-exportierte Historien aus, bevor Sie eine Workflow-Änderung ausrollen.
+`replay(definition, history)` aus `@durable-workflow/sdk/testing` führt eine
+Workflow-Definition ohne Server und ohne Worker gegen die aufgezeichnete Historie
+eines Runs aus und gibt die Schritte zurück, die der Code senden würde. Tun Sie
+das, bevor Sie eine Workflow-Änderung ausrollen. Ein `outcome` von
+`nondeterminism` bedeutet, dass der geänderte Code nicht mehr zum Run passt, und
+nennt die Sequenz und das aufgezeichnete Ereignis.
 
-Übergeben Sie für einen Run mit [gestaffelten Patches](./staged-patches.md)
-außerdem deren IDs als `stagedPatchIds` und die `workflow_task_turns` des
-Exports als `turns`. Exportieren Sie einen solchen Run mit `?schema_version=3`.
+Die Historie ist eine der folgenden:
+
+- Die geparste Datei, die `dw workflow:history-export` schreibt. Sie enthält
+  alles, was `replay()` braucht. Ein Beispiel steht unter
+  [Replay mit jedem SDK](/docs/testing/#service-sdk-replay).
+- Die Ereignisse aus `await client.handle('order-7').history()`. Sie enthalten die
+  Eingabe eines Runs, den ein Client gestartet hat. Für einen Child-Workflow,
+  einen von einem Zeitplan gestarteten Run oder einen Run nach Continue-as-new
+  übergeben Sie die Eingabe als Option `input`, zum Beispiel
+  `{ input: ['order-7', 1999] }`.
+
+Wenn Sie Payloads verschlüsseln, übergeben Sie Ihren Decoder als `decodePayload`.
+Eine Payload, die sich nicht dekodieren lässt, löst einen Fehler aus, der das
+sagt.
+
+Übergeben Sie für einen Run mit [gestaffelten Patches](./staged-patches.md) deren
+IDs als `stagedPatchIds`, und verwenden Sie für das Replay einen Export, den Sie
+mit `?schema_version=3` über die
+[Export-Route](/docs/testing/#replay-before-deployment) abgerufen haben.
 
 ## Was das SDK nicht bietet {#not-provided}
 

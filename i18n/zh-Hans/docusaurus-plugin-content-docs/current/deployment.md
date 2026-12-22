@@ -546,7 +546,7 @@ or (vector(0) and on() up{job="durable-workflow-server"} == 1)
 | PHP | 安装 `pcntl` 并使用受管理的 `Worker::run()` 循环。信号处理函数请求关闭，活动同步任务到达边界后才执行受管理的清理和注销。围绕 `tick()` 的自定义循环不提供该生命周期。参见 [PHP 优雅关闭](https://php.durable-workflow.com/operate/graceful-shutdown/)。 |
 | Python | 将 `SIGTERM` 接到同一 Worker 的关闭路径，同时 await `Worker.stop()` 及其运行任务。显式设置 `shutdown_timeout`。已接受工作共享该排空期限。取消 await 无法强制停止正在运行的同步线程，未确认停止仍是错误。使用[独立进程与信号连接示例](https://python.durable-workflow.com/guides/separate-workers/)和[生命周期契约](https://python.durable-workflow.com/reference/worker/)。 |
 | Rust | 向 `Worker::run_until(...)` 传入一个在收到 Unix `SIGTERM` 时完成的 future，并 await 其结果。只等待 Ctrl-C 的 future 无法处理 Pod 终止信号。异步处理函数必须让出执行权，并单独限制阻塞工作。参见 [Worker::run_until](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html#method.run_until)。 |
-| TypeScript | 向 `worker.run({ signal })` 传入一个在收到 `SIGTERM` 时中止的 `AbortSignal`，并 await 它。Worker 停止轮询，给正在运行的活动 `activityShutdownGraceMs`（默认 10 秒）的时间，之后以 `worker_shutdown` 中止它们的 `ctx.signal`，然后注销。参见 [TypeScript SDK Worker](/docs/polyglot/typescript/#worker)。 |
+| TypeScript | 向 `worker.run({ signal })` 传入一个在收到 `SIGTERM` 时中止的 `AbortSignal`，并 await 它。Worker 停止轮询，给正在运行的活动 `activityShutdownGraceMs`（默认 25 秒）的时间，之后以 `worker_shutdown` 中止它们的 `ctx.signal`，然后注销。如果已完成活动的结果无法送达 Server，`worker.run()` 会失败，进程会以错误结束。参见 [TypeScript SDK Worker](/docs/polyglot/typescript/#worker)。 |
 
 在 `terminationGracePeriodSeconds` 中，为已安装 SDK 的轮询、已接受任务的关闭，以及 HTTP、会话和注销清理留出足够时间。必须根据应用的实际上限核对示例中的 75 秒。Kubernetes 将任何 `preStop` hook 计入同一宽限期，并在期限结束后强制停止剩余进程。仅执行 sleep 的 hook 不会要求 SDK 排空工作，也不会延长其期限。参见 [Kubernetes Pod 终止流程](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination-flow)。
 

@@ -442,8 +442,7 @@ Rust-SDK-Leitfaden.
 
 ```ts title="replay-charge-order.ts"
 import { readFile } from 'node:fs/promises';
-import { fromEnvelope } from '@durable-workflow/sdk';
-import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { replay } from '@durable-workflow/sdk/testing';
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge', {
@@ -454,29 +453,18 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
   return await ctx.activity(charge, orderId, amount);
 });
 
-// An export calls the field `type`; replay() reads `event_type`.
 const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
-const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
-  ...event,
-  event_type: event.type,
-}));
-const result = await replay(chargeOrder, events, {
-  input: ['1042', 4200],
-  decodePayload: (payload) => fromEnvelope(payload),
-});
+const result = await replay(chargeOrder, run);
 if (result.outcome === 'nondeterminism') {
   throw new Error(result.nondeterminism.message);
 }
 ```
 
-`replay()` führt eine Workflow-Definition gegen aufgezeichnete
-Historienereignisse aus, ohne Server und ohne Worker, und gibt die Schritte
-zurück, die der Code als Nächstes senden würde. Übergeben Sie die
-ursprüngliche Eingabe des Laufs und `decodePayload`, um aufgezeichnete
-Ergebnisse zu dekodieren. Ein `outcome` von `nondeterminism` nennt die Sequenz
-und das aufgezeichnete Ereignis, zu dem der Code nicht mehr passt.
-`WorkflowHandle.history()` liest die Ereignisse eines Laufs in der Form, die
-`replay()` erwartet. Siehe
+`replay()` führt eine Workflow-Definition gegen einen exportierten Lauf aus, ohne
+Server und ohne Worker, und gibt die Schritte zurück, die der Code als Nächstes
+senden würde. Ein `outcome` von `nondeterminism` nennt die Sequenz und das
+aufgezeichnete Ereignis, zu dem der Code nicht mehr passt. `replay()` akzeptiert
+auch die Ereignisse, die `WorkflowHandle.history()` zurückgibt. Siehe
 [Replay-Tests](./polyglot/typescript.md#replay) im TypeScript-SDK-Leitfaden.
 
 </TabItem>

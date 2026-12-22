@@ -400,8 +400,7 @@ pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), 
 
 ```ts title="replay-charge-order.ts"
 import { readFile } from 'node:fs/promises';
-import { fromEnvelope } from '@durable-workflow/sdk';
-import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { replay } from '@durable-workflow/sdk/testing';
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge', {
@@ -412,26 +411,14 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
   return await ctx.activity(charge, orderId, amount);
 });
 
-// An export calls the field `type`; replay() reads `event_type`.
 const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
-const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
-  ...event,
-  event_type: event.type,
-}));
-const result = await replay(chargeOrder, events, {
-  input: ['1042', 4200],
-  decodePayload: (payload) => fromEnvelope(payload),
-});
+const result = await replay(chargeOrder, run);
 if (result.outcome === 'nondeterminism') {
   throw new Error(result.nondeterminism.message);
 }
 ```
 
-`replay()` は、Server も Worker も使わずに、記録済みの履歴イベントに対してワークフロー定義を実行し、
-コードが次に送るはずのステップを返します。ランの元の入力と、記録済みの結果をデコードするための
-`decodePayload` を渡してください。`outcome` が `nondeterminism` の場合は、コードが一致しなくなった
-シーケンスと記録済みのイベントが示されます。`WorkflowHandle.history()` はランのイベントを、`replay()` が受け取る形式で読み取り
-ます。TypeScript SDK ガイドの[リプレイテスト](./polyglot/typescript.md#replay)を参照してください。
+`replay()` は、Server も Worker も使わずに、エクスポートしたランに対してワークフロー定義を実行し、コードが次に送るはずのステップを返します。`outcome` が `nondeterminism` の場合は、コードが一致しなくなったシーケンスと記録済みのイベントが示されます。`replay()` には、`WorkflowHandle.history()` が返すイベントを渡すこともできます。TypeScript SDK ガイドの[リプレイテスト](./polyglot/typescript.md#replay)を参照してください。
 
 </TabItem>
 </Tabs>

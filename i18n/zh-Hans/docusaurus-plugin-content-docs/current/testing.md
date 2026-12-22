@@ -373,8 +373,7 @@ pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), 
 
 ```ts title="replay-charge-order.ts"
 import { readFile } from 'node:fs/promises';
-import { fromEnvelope } from '@durable-workflow/sdk';
-import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { replay } from '@durable-workflow/sdk/testing';
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge', {
@@ -385,26 +384,14 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
   return await ctx.activity(charge, orderId, amount);
 });
 
-// An export calls the field `type`; replay() reads `event_type`.
 const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
-const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
-  ...event,
-  event_type: event.type,
-}));
-const result = await replay(chargeOrder, events, {
-  input: ['1042', 4200],
-  decodePayload: (payload) => fromEnvelope(payload),
-});
+const result = await replay(chargeOrder, run);
 if (result.outcome === 'nondeterminism') {
   throw new Error(result.nondeterminism.message);
 }
 ```
 
-`replay()` 针对已记录的历史事件运行工作流定义，无需 Server 和 Worker，并返回代码接下来将要发送的步骤。
-请传入该运行的原始输入，并传入 `decodePayload` 以解码已记录的结果。`outcome` 为 `nondeterminism`
-时，会指明代码不再匹配的序号和已记录事件。`WorkflowHandle.history()` 以 `replay()` 接受的形式
-读取一个运行的事件。参见
-TypeScript SDK 指南中的[重放测试](./polyglot/typescript.md#replay)。
+`replay()` 针对导出的运行来运行工作流定义，无需 Server 和 Worker，并返回代码接下来将要发送的步骤。`outcome` 为 `nondeterminism` 时，会指明代码不再匹配的序号和已记录事件。`replay()` 也接受 `WorkflowHandle.history()` 返回的事件。参见 TypeScript SDK 指南中的[重放测试](./polyglot/typescript.md#replay)。
 
 </TabItem>
 </Tabs>

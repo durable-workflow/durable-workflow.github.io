@@ -241,6 +241,14 @@ Worker, якому Server відповідає `unsupported_protocol_version`, �
 якого платформа примусово завершує процес. У Kubernetes це
 `terminationGracePeriodSeconds`, типово 30 секунд.
 
+Результат завершеної activity ще має дійти до Server. Якщо Server не відповідає,
+поки worker зупиняється, worker повторює надсилання, доки не сплинуть 25 секунд.
+Для activity, яка завершилася в останній момент, він продовжує ще до 5 секунд. Якщо
+результат втрачено, worker записує в журнал activity, її
+workflow і спробу, а `worker.run()` відхиляється з `ActivityOutcomesLostError`,
+тож процес завершується з помилкою. Тоді Server запускає activity ще раз, якщо її
+політика повторних спроб дозволяє ще одну спробу.
+
 Worker зберігає теплі runs в обмеженому локальному кеші процесу. Коли він бере
 наступний task run, Server надсилає лише події, записані відтоді. Будь-який
 інший worker черги також може взяти цей task і тоді відтворює всю історію.
@@ -1269,6 +1277,7 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 | `WorkflowClosedError` | Клієнт | Run скасовано, примусово завершено або сплив його тайм-аут. |
 | `WorkflowQueryFailedError` | Клієнт | Query не мав обробника або його обробник викинув виняток. |
 | `WorkflowUpdateFailedError` | Клієнт | Update завершився збоєм або був відхилений. |
+| `ActivityOutcomesLostError` | `worker.run()` | Worker зупинився, поки Server не відповідав, і результат завершеної activity втрачено. `activities` називає кожну з них. |
 | `UnsupportedWorkflowPatchError` | `replay()` | Історія містить [поетапний patch](./staged-patches.md), якого немає в `stagedPatchIds`. |
 | `TimeoutCleanupNotSupportedError` | Клієнт | Жоден живий worker у черзі tasks не оголошує очищення за дедлайном, тому старт відхилено. |
 | `ServerError`, `TransportError` | Клієнт і worker | Server відхилив запит, або його не вдалося надіслати чи прочитати. |
@@ -1294,16 +1303,28 @@ Workflow, що викидає виняток, завершує свій run зб
 
 ## Тести replay {#replay}
 
-`replay(definition, history, { input })` з `@durable-workflow/sdk/testing`
-виконує визначення workflow на записаних подіях історії, без Server і worker,
-і повертає кроки, які надіслав би код. `outcome` зі значенням
-`nondeterminism` називає послідовність і записану подію, з якими код більше не
-збігається. Запускайте його на експортованих історіях перед розгортанням зміни
-workflow.
+`replay(definition, history)` з `@durable-workflow/sdk/testing` виконує визначення
+workflow на записаній історії run, без Server і worker, і повертає кроки, які
+надіслав би код. Робіть це перед розгортанням зміни workflow. `outcome` зі
+значенням `nondeterminism` означає, що змінений код більше не збігається з run, і
+називає послідовність і записану подію.
 
-Для run із [поетапними patches](./staged-patches.md) передайте також їхні ID як
-`stagedPatchIds`, а `workflow_task_turns` з експорту — як `turns`. Експортуйте
-такий run із `?schema_version=3`.
+Історія — це одне з такого:
+
+- Файл, який записує `dw workflow:history-export`, після розбору JSON. Він містить усе, що
+  потрібно `replay()`. Приклад є в розділі
+  [Replay у кожному SDK](/docs/testing/#service-sdk-replay).
+- Події з `await client.handle('order-7').history()`. Вони містять вхідні дані
+  run, який запустив клієнт. Для дочірнього workflow, run, запущеного за
+  розкладом, або run після continue-as-new передайте вхідні дані в параметрі
+  `input`, наприклад `{ input: ['order-7', 1999] }`.
+
+Якщо ви шифруєте payloads, передайте свій декодер як `decodePayload`. Payload,
+який не вдається декодувати, викидає помилку, що про це повідомляє.
+
+Для run із [поетапними patches](./staged-patches.md) передайте їхні ID як
+`stagedPatchIds` і виконайте replay експорту, отриманого з `?schema_version=3`
+через [маршрут експорту](/docs/testing/#replay-before-deployment).
 
 ## Чого SDK не надає {#not-provided}
 

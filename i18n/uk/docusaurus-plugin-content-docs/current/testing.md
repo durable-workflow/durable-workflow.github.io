@@ -427,8 +427,7 @@ pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), 
 
 ```ts title="replay-charge-order.ts"
 import { readFile } from 'node:fs/promises';
-import { fromEnvelope } from '@durable-workflow/sdk';
-import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { replay } from '@durable-workflow/sdk/testing';
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge', {
@@ -439,27 +438,18 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
   return await ctx.activity(charge, orderId, amount);
 });
 
-// An export calls the field `type`; replay() reads `event_type`.
 const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
-const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
-  ...event,
-  event_type: event.type,
-}));
-const result = await replay(chargeOrder, events, {
-  input: ['1042', 4200],
-  decodePayload: (payload) => fromEnvelope(payload),
-});
+const result = await replay(chargeOrder, run);
 if (result.outcome === 'nondeterminism') {
   throw new Error(result.nondeterminism.message);
 }
 ```
 
-`replay()` виконує визначення workflow на записаних подіях історії без
-Server і без worker і повертає кроки, які код надіслав би далі. Передайте
-початкові вхідні дані запуску й `decodePayload` для декодування записаних
-результатів. `outcome` зі значенням `nondeterminism` вказує послідовність і
-записану подію, якій код більше не відповідає. `WorkflowHandle.history()`
-читає події запуску у формі, яку приймає `replay()`. Див. [Тести replay](./polyglot/typescript.md#replay) у
+`replay()` виконує визначення workflow на експортованому запуску без Server і без
+worker і повертає кроки, які код надіслав би далі. `outcome` зі значенням
+`nondeterminism` вказує послідовність і записану подію, якій код більше не
+відповідає. `replay()` також приймає події, які повертає
+`WorkflowHandle.history()`. Див. [Тести replay](./polyglot/typescript.md#replay) у
 посібнику з TypeScript SDK.
 
 </TabItem>

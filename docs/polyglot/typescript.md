@@ -238,6 +238,14 @@ and keep it a few seconds below the time after which your platform kills the
 process. In Kubernetes that is `terminationGracePeriodSeconds`, 30 seconds by
 default.
 
+A finished activity's result must still reach the Server. If the Server doesn't
+answer while the worker stops, the worker repeats the report until the 25 seconds
+are over. For an activity that finished in the last moment, it goes on for up to 5
+seconds more. If the result is lost, the worker logs the
+activity, its workflow and the attempt, and `worker.run()` rejects with an
+`ActivityOutcomesLostError`, so the process ends with an error. The Server then runs
+the activity again, if its retry policy allows another attempt.
+
 The worker keeps warm runs in a bounded process-local cache. When it takes a
 run's next task, the Server sends only the events recorded since. Any other
 worker on the queue can take that task too, and replays the whole history.
@@ -1251,6 +1259,7 @@ the Server advertises it; see [Avro JSON workers](./avro-json-workers.md).
 | `WorkflowClosedError` | Client | The run was cancelled, terminated or timed out. |
 | `WorkflowQueryFailedError` | Client | The query had no handler or its handler threw. |
 | `WorkflowUpdateFailedError` | Client | The update failed or was rejected. |
+| `ActivityOutcomesLostError` | `worker.run()` | The worker stopped while the Server didn't answer, and the outcome of a finished activity is lost. `activities` names each one. |
 | `UnsupportedWorkflowPatchError` | `replay()` | The history records a [staged patch](./staged-patches.md) that `stagedPatchIds` doesn't list. |
 | `TimeoutCleanupNotSupportedError` | Client | No live worker on the task queue advertises timeout cleanup, so the start was refused. |
 | `ServerError`, `TransportError` | Client and worker | The Server refused a request, or it could not be sent or read. |
@@ -1275,16 +1284,28 @@ instead. The run stays open. Deploy fixed code, then
 
 ## Replay tests {#replay}
 
-`replay(definition, history, { input })` from `@durable-workflow/sdk/testing`
-runs a workflow definition against recorded history events, with no Server and
-no worker, and returns the steps the code would send. An `outcome` of
-`nondeterminism` names the sequence and the recorded event the code no longer
-matches. Run it against exported histories before you deploy a workflow
-change.
+`replay(definition, history)` from `@durable-workflow/sdk/testing` runs a
+workflow definition against the recorded history of a run, with no Server and no
+worker, and returns the steps the code would send. Do this before you deploy a
+workflow change. An `outcome` of `nondeterminism` means that the changed code no
+longer matches the run, and names the sequence and the recorded event.
 
-For a run with [staged patches](./staged-patches.md), also pass their IDs as
-`stagedPatchIds`, and the export's `workflow_task_turns` as `turns`. Export
-such a run with `?schema_version=3`.
+The history is one of these:
+
+- The parsed file that `dw workflow:history-export` writes. It holds everything
+  that `replay()` needs. [Replay with each SDK](/docs/testing/#service-sdk-replay)
+  has an example.
+- The events from `await client.handle('order-7').history()`. They hold the input
+  of a run that a client started. For a child workflow, a scheduled run or a run
+  after continue-as-new, pass it as the option `input`, for example
+  `{ input: ['order-7', 1999] }`.
+
+If you encrypt payloads, pass your decoder as `decodePayload`. A payload that
+can't be decoded throws an error that says so.
+
+For a run with [staged patches](./staged-patches.md), pass their IDs as
+`stagedPatchIds`, and replay an export that you fetched with `?schema_version=3`
+from the [export route](/docs/testing/#replay-before-deployment).
 
 ## What the SDK does not provide {#not-provided}
 

@@ -241,6 +241,15 @@ não for, o workflow vê a falha e uma saga compensa. Altere o tempo com
 sua plataforma mata o processo. No Kubernetes, é `terminationGracePeriodSeconds`,
 30 segundos por padrão.
 
+O resultado de uma atividade concluída ainda precisa chegar ao Server. Se o Server
+não responder enquanto o worker é encerrado, o worker repete o envio até que os 25
+segundos acabem. Para uma atividade concluída no último momento, ele continua por
+até 5 segundos a mais. Se o resultado se perder, o worker
+registra no log a atividade, o workflow dela e a tentativa, e `worker.run()`
+rejeita com um `ActivityOutcomesLostError`, então o processo termina com um erro.
+O Server então executa a atividade de novo, se a política de novas tentativas dela
+permitir outra tentativa.
+
 O worker mantém execuções aquecidas em um cache local do processo com tamanho
 limitado. Quando ele pega a próxima tarefa de uma execução, o Server envia
 apenas os eventos registrados desde então. Qualquer outro worker da fila também
@@ -1286,6 +1295,7 @@ Server o anuncia; veja [Workers Avro JSON](./avro-json-workers.md).
 | `WorkflowClosedError` | Cliente | A execução foi cancelada, encerrada ou atingiu o timeout. |
 | `WorkflowQueryFailedError` | Cliente | A consulta não tinha handler ou o handler lançou uma exceção. |
 | `WorkflowUpdateFailedError` | Cliente | A atualização falhou ou foi rejeitada. |
+| `ActivityOutcomesLostError` | `worker.run()` | O worker foi encerrado enquanto o Server não respondia, e o resultado de uma atividade concluída se perdeu. `activities` indica cada uma delas. |
 | `UnsupportedWorkflowPatchError` | `replay()` | O histórico registra um [patch preparado](./staged-patches.md) que `stagedPatchIds` não lista. |
 | `TimeoutCleanupNotSupportedError` | Cliente | Nenhum worker ativo na fila de tarefas anuncia a limpeza acionada pelo prazo, então o início foi recusado. |
 | `ServerError`, `TransportError` | Cliente e worker | O Server recusou uma requisição, ou ela não pôde ser enviada ou lida. |
@@ -1311,16 +1321,29 @@ aberta. Implante o código corrigido e depois
 
 ## Testes de replay {#replay}
 
-`replay(definition, history, { input })` de `@durable-workflow/sdk/testing`
-executa uma definição de workflow com eventos de histórico gravados, sem
-Server e sem worker, e retorna os passos que o código enviaria. Um `outcome`
-`nondeterminism` indica a sequência e o evento gravado com os quais o código
-não corresponde mais. Execute-o com históricos exportados antes de implantar
-uma mudança de workflow.
+`replay(definition, history)` de `@durable-workflow/sdk/testing` executa uma
+definição de workflow com o histórico gravado de uma execução, sem Server e sem
+worker, e retorna os passos que o código enviaria. Faça isso antes de implantar
+uma mudança de workflow. Um `outcome` `nondeterminism` significa que o código
+alterado não corresponde mais à execução e indica a sequência e o evento gravado.
 
-Para uma execução com [patches preparados](./staged-patches.md), passe também
-os IDs deles como `stagedPatchIds` e o `workflow_task_turns` da exportação como
-`turns`. Exporte uma execução assim com `?schema_version=3`.
+O histórico é um destes:
+
+- O arquivo que `dw workflow:history-export` grava, já parseado. Ele contém
+  tudo de que `replay()` precisa.
+  [Replay com cada SDK](/docs/testing/#service-sdk-replay) traz um exemplo.
+- Os eventos de `await client.handle('order-7').history()`. Eles contêm a entrada
+  de uma execução que um cliente iniciou. Para um workflow filho, uma execução
+  iniciada por um agendamento ou uma execução após continue-as-new, passe a
+  entrada na opção `input`, por exemplo `{ input: ['order-7', 1999] }`.
+
+Se você criptografa payloads, passe seu decodificador como `decodePayload`. Um
+payload que não pode ser decodificado lança um erro que informa isso.
+
+Para uma execução com [patches preparados](./staged-patches.md), passe os IDs
+deles como `stagedPatchIds` e faça o replay de uma exportação obtida com
+`?schema_version=3` na
+[rota de exportação](/docs/testing/#replay-before-deployment).
 
 ## O que o SDK não oferece {#not-provided}
 

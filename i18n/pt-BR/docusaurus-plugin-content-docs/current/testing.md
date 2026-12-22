@@ -439,8 +439,7 @@ no guia do SDK de Rust.
 
 ```ts title="replay-charge-order.ts"
 import { readFile } from 'node:fs/promises';
-import { fromEnvelope } from '@durable-workflow/sdk';
-import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { replay } from '@durable-workflow/sdk/testing';
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge', {
@@ -451,29 +450,19 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
   return await ctx.activity(charge, orderId, amount);
 });
 
-// An export calls the field `type`; replay() reads `event_type`.
 const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
-const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
-  ...event,
-  event_type: event.type,
-}));
-const result = await replay(chargeOrder, events, {
-  input: ['1042', 4200],
-  decodePayload: (payload) => fromEnvelope(payload),
-});
+const result = await replay(chargeOrder, run);
 if (result.outcome === 'nondeterminism') {
   throw new Error(result.nondeterminism.message);
 }
 ```
 
-`replay()` executa uma definição de workflow contra eventos de histórico
-registrados, sem Server e sem worker, e devolve as etapas que o código
-enviaria em seguida. Passe a entrada original da execução, e `decodePayload`
-para decodificar os resultados registrados. Um `outcome` igual a
-`nondeterminism` nomeia a sequência e o evento registrado com que o código
-não corresponde mais. `WorkflowHandle.history()` lê os eventos de uma execução no
-formato que `replay()` recebe. Consulte [Testes de replay](./polyglot/typescript.md#replay) no
-guia do SDK de TypeScript.
+`replay()` executa uma definição de workflow contra uma execução exportada, sem
+Server e sem worker, e devolve as etapas que o código enviaria em seguida. Um
+`outcome` igual a `nondeterminism` nomeia a sequência e o evento registrado aos
+quais o código não corresponde mais. `replay()` também aceita os eventos que
+`WorkflowHandle.history()` devolve. Consulte
+[Testes de replay](./polyglot/typescript.md#replay) no guia do SDK de TypeScript.
 
 </TabItem>
 </Tabs>
