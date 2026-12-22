@@ -280,7 +280,18 @@ Native Server は `outcome: "waiting_for_history"` で応答し、タスクが�
 - フリートハートビート（`POST /api/worker/heartbeat`）
 - ワーカーセッションの作成、ハートビート、クローズ
 
-Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送信する必要があります（`DW_WORKER_LEASE_CREDENTIAL=required`）。トークンがない、または古い場合は `409 lease_credential_mismatch`（ワーカーセッションでは `409 stale_worker_registration`）で拒否され、何も変更されません。トークンを保持するワーカーは `POST /api/worker/registrations/{worker_id}/deregister` で登録を解除します。再登録するとトークンが更新され、置き換えられた登録のリースが解放されます。`worker_id` は稼働中の 1 つのプロセスだけのものです。稼働中の 2 つのプロセスで共有しないでください。
+Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送信する必要があります（`DW_WORKER_LEASE_CREDENTIAL=required`）。トークンがない、または古い場合は `409 lease_credential_mismatch`（ワーカーセッションでは `409 stale_worker_registration`）で拒否され、何も変更されません。トークンを保持するワーカーは `POST /api/worker/registrations/{worker_id}/deregister` で登録を解除します。再登録するとトークンが更新されます。`worker_id` は稼働中の 1 つのプロセスだけのものです。稼働中の 2 つのプロセスで共有しないでください。
+
+Worker が再登録すると、次のようになります。
+
+- その Worker のワークフロータスクは、すぐにキューへ戻ります。
+- 実行中のアクティビティはリースを保持します。リースが終わるまで、Worker はクレーム時のトークンでも新しいトークンでも、アクティビティの報告とリースの更新ができます。結果がないままリースが終わった場合は、[再試行ポリシー](./activity-options.md#default-attempts)に従います。
+
+:::note Server 3.74.0 以前
+
+再登録すると、実行中のアクティビティもキューに戻ります。その場合、再試行ポリシーの内容にかかわらず、もう一度実行されます。
+
+:::
 
 公式 SDK は Go v0.32.0、PHP 3.49.0、Python 2.42.0、Rust 5.11.0 からトークンを送信します。サーバーより先にワーカーを更新してください。`DW_WORKER_LEASE_CREDENTIAL=declared` はロールバック用の一時的な設定で、`lease_registration_token` 機能を宣言したワーカーにのみトークンを要求します。
 

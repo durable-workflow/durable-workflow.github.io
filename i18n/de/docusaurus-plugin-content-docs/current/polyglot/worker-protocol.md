@@ -374,7 +374,18 @@ Lease-Owner und Versuchsnummer sind für andere Worker sichtbar und beweisen dah
 - dem Flotten-Heartbeat (`POST /api/worker/heartbeat`);
 - dem Erstellen, Heartbeat und Schließen von Worker-Sitzungen.
 
-Ab Native Server 3.50.0 muss jeder Worker es standardmäßig senden (`DW_WORKER_LEASE_CREDENTIAL=required`). Ein fehlendes oder veraltetes Token wird mit `409 lease_credential_mismatch` abgelehnt (Worker-Sitzungen: `409 stale_worker_registration`), und nichts ändert sich. Ein Worker, der ein Token hält, meldet sich über `POST /api/worker/registrations/{worker_id}/deregister` ab. Eine erneute Registrierung rotiert das Token und gibt die Leases der ersetzten Registrierung frei. Eine `worker_id` gehört zu genau einem laufenden Prozess; verwenden Sie sie nie für zwei gleichzeitig laufende.
+Ab Native Server 3.50.0 muss jeder Worker es standardmäßig senden (`DW_WORKER_LEASE_CREDENTIAL=required`). Ein fehlendes oder veraltetes Token wird mit `409 lease_credential_mismatch` abgelehnt (Worker-Sitzungen: `409 stale_worker_registration`), und nichts ändert sich. Ein Worker, der ein Token hält, meldet sich über `POST /api/worker/registrations/{worker_id}/deregister` ab. Eine erneute Registrierung rotiert das Token. Eine `worker_id` gehört zu genau einem laufenden Prozess; verwenden Sie sie nie für zwei gleichzeitig laufende.
+
+Wenn sich ein Worker erneut registriert:
+
+- Seine Workflow-Tasks kehren sofort in die Warteschlange zurück.
+- Eine laufende Activity behält ihren Lease. Bis der Lease endet, kann der Worker mit dem Token, mit dem die Activity übernommen wurde, oder mit dem neuen Token ihr Ergebnis melden und den Lease verlängern. Endet der Lease ohne Ergebnis, entscheidet die [Wiederholungsrichtlinie](./activity-options.md#default-attempts).
+
+:::note Server 3.74.0 und älter
+
+Eine erneute Registrierung bringt auch laufende Activities in die Warteschlange zurück. Sie laufen dann erneut, unabhängig von ihrer Wiederholungsrichtlinie.
+
+:::
 
 Die offiziellen SDKs senden das Token ab Go v0.32.0, PHP 3.49.0, Python 2.42.0 und Rust 5.11.0. Aktualisieren Sie die Worker vor dem Server. `DW_WORKER_LEASE_CREDENTIAL=declared` ist eine vorübergehende Rollback-Einstellung, die das Token nur von Workern verlangt, die die Capability `lease_registration_token` deklarieren.
 

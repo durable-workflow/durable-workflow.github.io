@@ -414,7 +414,18 @@ Le propriétaire du bail et le numéro de tentative sont visibles par les autres
 - le heartbeat de la flotte (`POST /api/worker/heartbeat`) ;
 - la création, le heartbeat et la fermeture des sessions de worker.
 
-À partir de Native Server 3.50.0, chaque worker doit l'envoyer par défaut (`DW_WORKER_LEASE_CREDENTIAL=required`). Un jeton absent ou périmé est refusé avec `409 lease_credential_mismatch` (sessions de worker : `409 stale_worker_registration`), et rien ne change. Un worker qui détient un jeton se désinscrit via `POST /api/worker/registrations/{worker_id}/deregister`. Un nouvel enregistrement fait tourner le jeton et libère les baux de l'enregistrement remplacé. Un `worker_id` appartient à un seul processus en cours d'exécution : ne le partagez jamais entre deux processus actifs.
+À partir de Native Server 3.50.0, chaque worker doit l'envoyer par défaut (`DW_WORKER_LEASE_CREDENTIAL=required`). Un jeton absent ou périmé est refusé avec `409 lease_credential_mismatch` (sessions de worker : `409 stale_worker_registration`), et rien ne change. Un worker qui détient un jeton se désinscrit via `POST /api/worker/registrations/{worker_id}/deregister`. Un nouvel enregistrement fait tourner le jeton. Un `worker_id` appartient à un seul processus en cours d'exécution : ne le partagez jamais entre deux processus actifs.
+
+Quand un worker s'enregistre de nouveau :
+
+- Ses tâches de workflow retournent aussitôt dans la file.
+- Une activité en cours garde son bail. Jusqu'à la fin du bail, le worker peut envoyer le résultat de l'activité et renouveler le bail avec le jeton qui a servi à la prendre ou avec le nouveau. Si le bail se termine sans résultat, la [politique de nouvelle tentative](./activity-options.md#default-attempts) décide.
+
+:::note Server 3.74.0 et versions antérieures
+
+Un nouvel enregistrement remet aussi les activités en cours dans la file. Elles s'exécutent alors de nouveau, quelle que soit leur politique de nouvelle tentative.
+
+:::
 
 Les SDK officiels envoient le jeton à partir de Go v0.32.0, PHP 3.49.0, Python 2.42.0 et Rust 5.11.0. Mettez à jour les workers avant le serveur. `DW_WORKER_LEASE_CREDENTIAL=declared` est un réglage temporaire de retour arrière qui n'exige le jeton que des workers déclarant la capacité `lease_registration_token`.
 
