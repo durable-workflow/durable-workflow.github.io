@@ -16,6 +16,8 @@ keywords:
 
 # 監視 {#monitoring}
 
+[Waterline](#built-in-waterline) は、ワークフローの状態を確認するための運用 UI と API です。
+
 Waterline には三つの形態があります。
 
 - **Server に組み込み。** Server 3.52.1 以降では、`DW_WATERLINE_ENABLED=true` を設定すると Server 自身のポートから Waterline を提供します。[セルフホスト Server](./polyglot/server.md) で Waterline を使う方法はこれです。[Server への組み込み](#built-in-waterline)を参照してください。
@@ -76,8 +78,6 @@ trace、run、activity、attempt、request の ID は別々です。baggage は�
 
 ダッシュボードは、実行中の総数、最近の実行カウンター、フリート全体のメトリクスを表示し、作業が流れているか、停止しているか、失敗しているかを一目で把握できます。
 
-これらの事実に関するロールアウト・運用手順の契約には、[運用者の運用範囲](/docs/monitoring/)を使ってください。トラフィックをブロックする診断と助言のみの診断、Waterline と Worker テレメトリ間のキューヘルスの分担、再構築・エクスポート・アーカイブ経路の検証方法を説明します。
-
 ### ワークフロービュー {#workflow-view}
 
 ![Waterline ワークフロー詳細](https://raw.githubusercontent.com/durable-workflow/waterline/refs/heads/main/docs/screenshots/workflow-detail.png)
@@ -125,7 +125,7 @@ trace、run、activity、attempt、request の ID は別々です。baggage は�
 
 Workflow 2.27 以降、`operator_metrics.namespace_scope_refusals` は、アプリの名前空間の許可リストが過去 15 分間に拒否した作業を名前空間とパスごとに数えます。`job` はスキップされたキュー済みジョブを数えます。`repair`、`timeout`、`schedule_tick` は、許可リスト外の名前空間に 2 分を超えて残った修復候補、期限切れ、実行予定のスケジュールを数えます。助言的なヘルスチェック `namespace_scope_refusals` は拒否が続く間は警告し、最後の拒否から 15 分後に解除されます。カウントは既定のキャッシュストアに保存されるため、ヘルスを返す Web プロセスがワーカーのカウントを参照できるよう、共有ストア（Redis、データベース、Memcached）を使用してください。
 
-### Server のワークフロータスク失敗 {#workflow-task-failure-metric}
+### Server のワークフロータスク失敗 {#server-workflow-task-failures}
 
 Server は失敗したワークフロータスクを `GET /api/system/metrics` の `metrics.dw_workflow_task_consecutive_failures` で報告します。
 
@@ -135,7 +135,7 @@ Server は失敗したワークフロータスクを `GET /api/system/metrics` �
 
 `max_consecutive_failures` が上がり続けたらアラートを出してください。ワークフロータスクが完了せず、ワーカー上で失敗を繰り返しています。
 
-### 修復 {#repair-stuck-runs}
+### 修復 {#repair}
 
 - `workflow_replay_blocked`: 記録済みの履歴をリプレイできるワークフローコードをデプロイし（[バージョニング](./features/versioning.md)を参照）、その後実行を修復します。
 - `repair_needed`: 実行を修復するか、修復パスに任せます（組み込みでは `workflow:v2:repair-pass`、Server では `dw system:repair-pass`）。Server は `POST /api/workflows/{workflowId}/runs/{runId}/repair` も受け付けます。
@@ -146,7 +146,13 @@ Server は失敗したワークフロータスクを `GET /api/system/metrics` �
 
 Waterline で対象の実行を開き、タイムラインで最後に記録されたイベントを確認します。CLI で実行の名前空間を選択し、`dw debug workflow <workflow-id> --run-id <run-id> --output=json` で同じ実行を調べます。`execution.liveness_state` は通常の待機状態を示し、`findings` は配信や復旧の問題の診断に使います。デバッグ出力が示す保留中の処理は件数に上限があります。
 
-まず `diagnostic_status` を確認します。`waiting` では現在の待機と次の予定イベントを見て、シグナルやタイマーを待っているか確認します。`pending_work` では準備済みまたはリース済みのタスクとそのキューを確認します。`queue_backlog` では滞留時間と Worker の状態を確認します。`needs_attention` では修復の前に所見と直近の失敗を確認します。`running` または `terminal` ではタイムラインで直近の進捗または結果を確認します。
+| `diagnostic_status` | 確認すること |
+| --- | --- |
+| `waiting` | 現在の待機と、次に予定されているイベントを確認します。シグナルやタイマーを待つ実行は、それが来るまで動かないことがあります。 |
+| `pending_work` | 準備済みまたはリース済みのタスクと、そのキューを調べます。所見を使って、Worker、ルーティング、容量のどの問題かを見分けます。 |
+| `queue_backlog` | キューの滞留時間と Worker の状態を確認します。滞留だけでは、この実行が動かない理由は特定できません。 |
+| `needs_attention` | 修復を試みる前に、所見と直近の失敗を調べます。 |
+| `running`、`terminal` | タイムラインで直近の進捗、または最終的な結果を確認します。 |
 
 | 所見 | 意味と対処 |
 | --- | --- |
@@ -166,7 +172,7 @@ Waterline で対象の実行を開き、タイムラインで最後に記録さ�
 | `no_eligible_workflow_worker` | タスクのビルドと型に対応するアクティブな Worker がありません。対応する Worker を起動して登録とポーリングを確認します。 |
 | `workflow_definition_routing_blocked` | 準備済みタスクに適格なワークフロー定義の経路がありません。実行のルーティング要件とキュー上の Worker が公開する定義を確認します。 |
 
-この所見には適格な全 Worker の最新のスロット報告が必要です。報告が古い場合や欠けている場合、空き容量は不明です。PHP Server 2.x では `dw task-queue:describe <queue> --json` で `throttled` と上限に達したリース数または配信数を確認します。ネイティブ Server 3.x ではこれらのタスクを Worker の並行処理数で制御します。[キューの受付制御](./polyglot/task-queue-admission.md)
+空きスロットなしの所見には、適格な全 Worker の最新のスロット報告が必要です。報告が古い場合や欠けている場合、空き容量は不明です。[タスクキューの受け入れ制御](./polyglot/task-queue-admission.md)を参照してください。
 
 ## Waterline のデプロイとアクセス {#waterline-deployment-and-access}
 
@@ -227,6 +233,8 @@ Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows
 `messages` は signal と update、`schedules` は pause、resume、trigger、backfill、delete を対象とします。各 gate は現在のホストユーザーを受け取り、必要に応じて第二引数に HTTP request を受け取ります。null または省略した対応付けは既定の操作権限を維持します。設定済み gate は存在し、ユーザーを認可する必要があり、不正な設定は操作を拒否します。通常の Laravel のゲスト規則と `Gate::before` が適用されますが、全体の読み取り専用設定は管理者の例外より優先されます。namespace や runtime の操作制限を gate で回避できません。
 
 ホストの解決済み設定をデプロイし、`php artisan config:cache` でキャッシュを再構築してください。環境変数だけの変更では、キャッシュ済み設定やリテラル設定は更新されません。検証済みパッケージをインストールし、通常の[インストール手順](./waterline-operator-api.md#installation)で対応する assets を公開します。拒否された書き込みは HTTP 403 と `reason=waterline_action_forbidden` または `reason=waterline_read_only`、`capability` を返します。UI は使用不可の実行操作を隠し、無効な操作やスケジュール操作を説明します。バックエンドは旧 URL と実行を厳密に指定する変更 URL も保護します。
+
+これらは**組み込みアプリのホストユーザー向けの制御**です。サービスモードでは、Laravel のホスト側の gate ではなく、`WATERLINE_ACCESS_MODE=read_only` と接続先 Server のトークン権限をそのまま使います。
 
 ### Waterline サービス {#waterline-service}
 
@@ -378,6 +386,5 @@ Server に組み込まれた Waterline は、サインイン中のセッショ�
 
 - [Server の組み込み Waterline への移行](./waterline-migration.md)は、非推奨のサービスイメージからの置き換えを説明します。
 - [実行保証と冪等性](./constraints/execution-guarantees.md)は、運用証拠を形作るリプレイ、リトライ、リース期限切れ、永続結果の契約を説明します。
-- [運用者の運用範囲](/docs/monitoring/)は、ヘルス、キュー状態、再構築、エクスポート、アーカイブ、トポロジーの期待を一つの運用契約に結び付けます。
 - [失敗と復旧](./failures-and-recovery.md)は、ダッシュボードの事実の背後にある、リトライ枯渇、リトライ不可の失敗、タイムアウト、修復の動作を説明します。
 - [AI 支援による開発](./ai-assisted-development.md)は、状態診断時にエージェントが使うべき Server、Waterline、CLI、LLM 可読契約を示します。

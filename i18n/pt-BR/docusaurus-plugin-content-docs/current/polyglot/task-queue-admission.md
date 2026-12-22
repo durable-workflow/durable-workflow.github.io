@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: Admissão de filas de tarefas
-description: Ajuste slots de workers, orçamentos de filas no servidor e controle de pressão de tarefas de consulta no servidor independente.
+description: Dimensione os slots dos workers, limite os polls mantidos em espera e descubra por que uma fila de tarefas está esperando no Server.
 tags:
   - admission
   - operations
@@ -9,32 +9,37 @@ tags:
   - bounded-growth
 keywords:
   - admissão de filas de tarefas
-  - orçamento de despacho
-  - limites de filas
+  - slots de workers
   - filas limitadas de workers
 ---
 
 # Admissão de filas de tarefas {#task-queue-admission}
 
-A admissão de filas de tarefas impede que uma fila, tenant ou dependência downstream consuma toda a frota de workers. O Durable Workflow expõe a admissão em três camadas:
+A admissão de filas de tarefas impede que uma fila, tenant ou dependência downstream consuma toda a frota de workers. Ela tem três partes:
 
 - os registros de workers anunciam slots locais de workflow e atividade
+- cada nó do Server pode limitar quantos polls de workers mantém abertos
 - tarefas de consulta têm uma fila de pendências limitada para que leituras síncronas falhem rapidamente em vez de crescer sem limite
 
 A admissão se aplica sobre o contrato de matching. Leia
 [Matching e despacho de tarefas](/docs/polyglot/task-matching-dispatch) para
-entender como trabalho pronto é descoberto e recebe leases antes que esses
-orçamentos decidam se a próxima tarefa pode passar.
+entender como trabalho pronto é descoberto e recebe leases.
 
 ## Como o orçamento é aplicado {#how-the-budget-is-applied}
 
-O polling de workflow e atividade começa pelos workers atualmente registrados em um namespace e fila de tarefas. Cada worker anuncia `max_concurrent_workflow_tasks` e `max_concurrent_activity_tasks`; o servidor soma os workers ativos e não desatualizados para calcular a capacidade de slots registrados da fila.
+O polling de workflow e atividade começa pelos workers atualmente registrados em um namespace e fila de tarefas. Cada worker anuncia `max_concurrent_workflow_tasks` e `max_concurrent_activity_tasks`; o Server soma os workers ativos e não desatualizados para calcular a capacidade de slots registrados da fila. É o número de slots e de workers que limita quantas tarefas rodam ao mesmo tempo. O Server não tem limite próprio de leases nem de taxa de despacho.
+
+`DW_WORKER_LONG_POLL_MAX_CONCURRENT` limita os polls de workflow e atividade que um nó mantém abertos, e `DW_QUERY_TASK_POLL_MAX_CONCURRENT` limita os polls de tarefas de consulta. Um poll que teria de esperar além do limite recebe HTTP `429` com `long_poll_capacity_exhausted` e `Retry-After: 1`. Sem um valor, não há limite. Consulte a [referência de configuração](./server-config-reference.md#native-server-3x).
+
+O Server retém uma consulta até que um worker a responda. Um namespace pode ter 16 tarefas de consulta pendentes ou com lease. As consultas seguintes recebem HTTP `429` com `query_task_queue_full`.
 
 ## Carga de tentativas e orçamentos do serviço dependente {#retry-load-and-downstream-budgets}
 
-**Primeiras tentativas e repetições contam igualmente** nos limites de despacho por fila, namespace e grupo. O limite abrange tentativas de tarefas de atividade obtidas com sucesso entre workflows, não apenas repetições. Ao atingir o limite, o trabalho espera; isso não falha a atividade por si só. Os relógios schedule-to-start, schedule-to-close e prazos do workflow continuam correndo, podendo esgotar um timeout.
+Primeiras tentativas e repetições ocupam igualmente um slot de worker. Quando todos os slots estão ocupados, o trabalho elegível espera. A espera não falha a atividade, mas os relógios schedule-to-start e schedule-to-close e os prazos do workflow continuam correndo, então ela pode esgotar um timeout.
 
-Combine o limite do Server com tentativas e backoff limitados. Este exemplo do Python SDK 2.9.0 pressupõe que o aplicativo fornece breaker compartilhado assíncrono e cliente de pagamentos por `myapp.payments`; configure I/O limitado e idempotência estável nesse cliente. Registre `charge` no worker de `payments` em `production`, e `PaymentWorkflow` em seu worker de workflows:
+Para proteger uma API com limite de taxa, coloque as atividades dela em uma fila de tarefas própria e dê poucos slots de atividade aos workers dessa fila. Os slots limitam quantas chamadas rodam ao mesmo tempo, não quantas rodam por minuto. Uma tentativa de atividade também pode fazer várias chamadas HTTP se a atividade ou o cliente HTTP repetir internamente, então limite essas chamadas separadamente.
+
+Combine os slots com tentativas e backoff limitados. Este exemplo do Python SDK 2.9.0 pressupõe que o aplicativo fornece breaker compartilhado assíncrono e cliente de pagamentos por `myapp.payments`; configure I/O limitado e idempotência estável nesse cliente. Registre `charge` no worker de `payments` em `production`, e `PaymentWorkflow` em seu worker de workflows:
 
 ```python
 from durable_workflow import NonRetryableError, activity, workflow
@@ -60,13 +65,14 @@ class PaymentWorkflow:
 
 Um breaker aberto gera `NonRetryableError` antes do pagamento; falhas repetíveis podem usar no máximo três tentativas com o backoff definido. Os timeouts originais podem vencer antes. O workflow pode tratar a falha final conforme a regra de negócio; uma falha final não tratada pode encerrá-lo. Escolha o prazo global separadamente.
 
+Mantenha as chamadas protegidas a serviços externos em **atividades comuns enfileiradas**. Uma [atividade local](./portable-worker-affinity.md) roda dentro do worker de workflow e não usa a fila de atividades, então os slots dessa fila não a limitam.
+
 ## Registro de slots de worker {#worker-slot-registration}
 
 Para dar aos handlers Python de workflow e atividade recursos de processo
 independentes, use o [exemplo de processos de worker separados](https://python.durable-workflow.com/guides/separate-workers/).
 Escolha as listas de handlers registrados para separar papéis. Mantenha ambos
-os valores de concorrência positivos e aplique limites no servidor quando o
-total entre processos precisar ser limitado.
+os valores de concorrência positivos.
 
 Workers Python expõem semáforos locais por `Worker(...)` e enviam os mesmos valores durante o registro:
 
@@ -95,6 +101,8 @@ Para workers HTTP personalizados, envie os campos de slots a `POST /api/worker/r
 }
 ```
 
+Os slots de worker descrevem o que os workers ativos podem processar no momento. Mais workers significam mais slots, então planeje juntos os slots por processo e o número de processos quando uma fila precisar de um teto.
+
 ## Inspecionar a admissão {#inspect-admission}
 
 Use a CLI ao depurar:
@@ -110,7 +118,7 @@ O servidor expõe os mesmos dados por:
 - `GET /api/task-queues`
 - `GET /api/task-queues/{name}`
 
-Um payload de admissão tem três seções:
+Um payload de admissão tem três seções. Este exemplo omite os campos `server_*`, cujos limites são sempre `null`:
 
 ```json
 {
@@ -147,17 +155,19 @@ Um payload de admissão tem três seções:
 
 | Seção | Estado | Significado |
 |---------|--------|---------|
-| Workflow/atividade | `accepting` | Workers ativos têm slots disponíveis e nenhum limite do servidor está esgotado. |
-| Workflow/atividade | `saturated` | Todos os slots registrados dos workers estão sob lease, mesmo sem limite configurado no servidor. |
+| Workflow/atividade | `accepting` | Workers ativos têm slots disponíveis. |
+| Workflow/atividade | `saturated` | Todos os slots registrados dos workers estão sob lease. |
 | Workflow/atividade | `no_slots` | Workers ativos registraram zero slots para esse tipo de tarefa. |
 | Workflow/atividade | `no_active_workers` | Nenhum worker ativo e não desatualizado está fazendo poll nessa fila. |
 | Consulta | `accepting` | A fila de tarefas de consulta pendentes tem capacidade restante. |
-| Consulta | `full` | As tarefas de consulta pendentes atingiram `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE`; novas consultas retornam HTTP `429`. |
+| Consulta | `full` | O namespace tem 16 tarefas de consulta pendentes ou com lease. Novas consultas retornam HTTP `429`. |
 
 ## Padrão de ajuste {#tuning-pattern}
 
 1. Comece com slots de worker dimensionados para o processo: tarefas de workflow intensivas em CPU normalmente têm menos slots que tarefas de atividade intensivas em E/S.
-7. Inspecione `dw task-queue:describe <queue>` durante a carga. `saturated` significa adicionar capacidade de workers ou reduzir o fan-out do workflow. `throttled` significa que um limite de leases ativos ou taxa de despacho está cumprindo sua função. `no_active_workers` significa que a fila não tem poller saudável.
+2. Dê ao trabalho que chama uma API com limite de taxa ou um banco de dados compartilhado sua própria fila de tarefas e poucos slots de atividade.
+3. Inspecione `dw task-queue:describe <queue>` durante a carga. `saturated` significa adicionar capacidade de workers ou reduzir o fan-out do workflow. `no_active_workers` significa que a fila não tem poller saudável.
+4. Retenha o novo trabalho de atividades com `dw task-queue:pause-activities <queue>` enquanto uma dependência estiver fora do ar e libere-o com `dw task-queue:resume-activities <queue>`.
 
 ## Guias relacionados {#related-guides}
 

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: Handler PHP de atividade invocável
-description: Use o auxiliar PHP InvocableActivityHandler para hospedar handlers em um endpoint HTTPS, como um transportador invocável de chamadas de serviço nativo, que recebe envelopes de entrada de tarefas externas e retorna envelopes de resultado.
+description: Use o auxiliar PHP InvocableActivityHandler para hospedar handlers em um endpoint HTTPS, como um transportador invocável de chamadas de serviço, que recebe envelopes de entrada de tarefas externas e retorna envelopes de resultado.
 tags:
   - external-execution
   - invocable-carrier
@@ -21,12 +21,10 @@ O auxiliar PHP `Workflow\V2\Support\InvocableActivityHandler` transforma um
 envelope `external-task-input`, enviado por POST a um endpoint HTTPS, no
 envelope `external-task-result` que o servidor reconcilia.
 
-No Server nativo, a partir da versão 3.68.0, essas requisições vêm de
+A partir do Server 3.68.0, essas requisições vêm de
 [transportadores invocáveis de chamadas de serviço](./invocable-carrier.md#service-call-invocable-carriers):
 o Server envia por POST um envelope `activity_task` a um transportador que o
-operador lista em `DW_INVOCABLE_CARRIERS_PATH`. No PHP Server 2.x, elas vinham
-de um processo que você executava para um mapeamento de handler de atividade.
-O Server nativo recusa esses mapeamentos na inicialização.
+operador lista em `DW_INVOCABLE_CARRIERS_PATH`.
 
 Use-o para conectar um handler de atividade a:
 
@@ -74,11 +72,10 @@ codificação do resultado e taxonomia de falhas.
 ## Registrar handlers {#registering-handlers}
 
 O primeiro argumento do construtor é um mapa indexado pelo valor `task.handler`
-que o servidor envia no envelope de entrada. No Server nativo, esse valor é o
+que o servidor envia no envelope de entrada. Esse valor é o
 `handler` no `handler_binding` da operação de serviço (ou `carrier_handler` ou
 `handler_name`); na falta dele, o `handler_target_reference` da operação; e, na
-falta deste, o nome da operação. No PHP Server 2.x, era o campo `handler` na
-entrada correspondente da configuração do executor externo:
+falta deste, o nome da operação:
 
 ```php
 new InvocableActivityHandler(
@@ -237,9 +234,8 @@ O driver deve cumprir o mesmo contrato que o servidor usa para gravar o payload
 para que referência, hash e codec correspondam. Uma referência que o processo
 externo não consegue resolver produz `decode_failure` em vez de um payload vazio silencioso.
 
-O Server nativo sempre envia a um transportador de chamadas de serviço os bytes
-dos argumentos inline, nunca uma referência, então o driver só é necessário
-onde os envelopes podem levar referências, como nos mapeamentos do PHP Server 2.x.
+O Server sempre envia a um transportador os bytes dos argumentos inline, nunca
+uma referência, então suas chamadas de serviço não precisam do driver.
 
 ## Conexão em produção {#production-wiring}
 
@@ -274,9 +270,8 @@ somente à iteração de desenvolvimento.
 ## Interfaces relacionadas {#related-surfaces}
 
 - [Transportador HTTP invocável](./invocable-carrier.md): transportadores
-  nativos de chamadas de serviço, que entregam envelopes de entrada e
-  reconciliam envelopes de resultado, e o transportador de atividades
-  aposentado do PHP Server 2.x.
+  de chamadas de serviço, que entregam envelopes de entrada e
+  reconciliam envelopes de resultado.
 - [Interface de execução externa](./external-execution.md): limite de produto
   independente de transportador, incluindo os schemas de entrada e resultado
   implementados pelo auxiliar.

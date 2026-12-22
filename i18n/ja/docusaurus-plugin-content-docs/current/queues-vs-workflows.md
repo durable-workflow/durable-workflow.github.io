@@ -92,7 +92,7 @@ import TabItem from '@theme/TabItem';
 
 この注文には、課金、在庫確保、発送の三つのステップがあります。最初は倉庫が「オフライン」なので、`orders.reserve` が一度失敗します。一つのキュージョブにまとめていたら、リトライで顧客にもう一度課金してしまうところです。ここでは、在庫確保だけがリトライされます。
 
-[クイックスタート](./quickstart.md#2-start-the-local-server)の手順でローカルの Server を起動し、SDK をインストールしてから、次のいずれかを実行してください。どの例も、ワークフロー、そのアクティビティ、Worker、クライアントを一つのプログラムにまとめています。PHP だけは二つのプログラムに分かれています。
+[クイックスタート](./quickstart.md#start-the-local-server)の手順でローカルの Server を起動し、SDK をインストールしてから、次のいずれかを実行してください。どの例も、ワークフロー、そのアクティビティ、Worker、クライアントを一つのプログラムにまとめています。PHP だけは二つのプログラムに分かれています。
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

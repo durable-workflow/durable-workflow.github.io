@@ -118,12 +118,6 @@ O painel mostra totais em execução, contadores de execuções recentes e
 métricas de toda a frota para identificar rapidamente se o trabalho está
 fluindo, parando ou falhando.
 
-Use os [Limites operacionais do operador](/docs/monitoring/)
-quando precisar do contrato de implantação e procedimentos para esses fatos:
-quais diagnósticos bloqueiam tráfego, quais são consultivos, como os fatos
-de saúde das filas se dividem entre Waterline e telemetria dos workers,
-e como verificar reconstrução, exportação e arquivamento.
-
 ### Visão do workflow {#workflow-view}
 
 ![Detalhes de workflow no Waterline](https://raw.githubusercontent.com/durable-workflow/waterline/refs/heads/main/docs/screenshots/workflow-detail.png)
@@ -173,7 +167,7 @@ O Server nativo informa `replay_blocked` e a verificação `replay_blocked_runs`
 
 A partir do Workflow 2.27, `operator_metrics.namespace_scope_refusals` conta o trabalho que a lista de namespaces permitidos do app recusou nos últimos 15 minutos, por namespace e caminho. `job` conta jobs enfileirados ignorados. `repair`, `timeout` e `schedule_tick` contam candidatos a reparo, prazos vencidos e agendamentos devidos que ficaram mais de dois minutos em um namespace fora da lista. A verificação de saúde consultiva `namespace_scope_refusals` avisa enquanto as recusas continuam chegando e é limpa 15 minutos após a última. As contagens ficam no cache padrão, então use um armazenamento compartilhado (Redis, banco de dados ou Memcached) para que o processo web que serve a saúde veja as contagens dos workers.
 
-### Falhas de tarefas de workflow no Server {#workflow-task-failure-metric}
+### Falhas de tarefas de workflow no Server {#server-workflow-task-failures}
 
 O Server informa tarefas de workflow com falha em `GET /api/system/metrics`, em `metrics.dw_workflow_task_consecutive_failures`:
 
@@ -183,7 +177,7 @@ O Server informa tarefas de workflow com falha em `GET /api/system/metrics`, em 
 
 Alerte quando `max_consecutive_failures` continuar subindo: uma tarefa de workflow continua falhando nos workers em vez de concluir.
 
-### Reparo {#repair-stuck-runs}
+### Reparo {#repair}
 
 - `workflow_replay_blocked`: implante código de workflow capaz de reproduzir o histórico registrado (veja [Versionamento](./features/versioning.md)) e depois repare a execução.
 - `repair_needed`: repare a execução ou deixe o passe de reparo fazer isso (`workflow:v2:repair-pass` embutido, `dw system:repair-pass` no Server). O Server também aceita `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
@@ -194,7 +188,13 @@ Veja [Falhas e recuperação](./failures-and-recovery.md) para saber o que o rep
 
 Abra a execução afetada no Waterline e localize o último evento registrado na linha do tempo. Inspecione a mesma execução com `dw debug workflow <workflow-id> --run-id <run-id> --output=json`. Selecione o namespace dela na CLI. `execution.liveness_state` identifica esperas normais e `findings` ajuda a diagnosticar problemas de despacho ou recuperação. A saída inclui uma amostra limitada do trabalho pendente.
 
-Consulte primeiro `diagnostic_status`. Em `waiting`, veja a espera atual e o próximo evento agendado para identificar um sinal ou temporizador aguardado. Em `pending_work`, confira tarefas prontas ou com lease e suas filas. Em `queue_backlog`, confira há quanto tempo o trabalho aguarda e a saúde dos workers. Em `needs_attention`, veja o achado e as falhas recentes antes de reparar. Em `running` ou `terminal`, a linha do tempo mostra o último avanço ou o desfecho.
+| `diagnostic_status` | O que verificar |
+| --- | --- |
+| `waiting` | Veja a espera atual e o próximo evento agendado. Um sinal ou temporizador pode deixar uma execução parada até o gatilho esperado. |
+| `pending_work` | Confira as tarefas prontas ou com lease e suas filas. Use os achados para distinguir um problema de worker, de roteamento ou de capacidade. |
+| `queue_backlog` | Confira há quanto tempo o trabalho aguarda na fila e a saúde dos workers. O acúmulo por si só não explica por que esta execução está parada. |
+| `needs_attention` | Veja o achado e a falha recente antes de tentar um reparo. |
+| `running`, `terminal` | Veja na linha do tempo o avanço recente ou o desfecho. |
 
 | Achado | Significado e próxima ação |
 | --- | --- |
@@ -214,7 +214,7 @@ Consulte primeiro `diagnostic_status`. Em `waiting`, veja a espera atual e o pr�
 | `no_eligible_workflow_worker` | Nenhum worker ativo atende ao build e ao tipo da tarefa. Inicie um worker compatível e confirme o registro e as consultas à fila. |
 | `workflow_definition_routing_blocked` | A tarefa pronta está sem uma rota elegível de definição de workflow. Confira os requisitos de roteamento da execução e as definições anunciadas na fila. |
 
-O achado exige uma medição recente de cada worker elegível. Com medições antigas ou ausentes, a capacidade fica desconhecida. No PHP Server 2.x, use `dw task-queue:describe <queue> --json` para localizar a admissão `throttled` e o limite atingido de leases ou despachos. O Server nativo 3.x usa a concorrência dos workers para essas tarefas. [Admissão de filas](./polyglot/task-queue-admission.md)
+O achado exige uma medição recente de cada worker elegível. Com medições antigas ou ausentes, a capacidade fica desconhecida. Consulte [Admissão de filas](./polyglot/task-queue-admission.md).
 
 ## Implantação e acesso ao Waterline {#waterline-deployment-and-access}
 
@@ -533,9 +533,6 @@ a API do servidor ou CLI quando o Waterline não estiver implantado.
 - [Garantias de execução e idempotência](./constraints/execution-guarantees.md)
   explica o contrato de replay, novas tentativas, expiração de leases e
   resultados duráveis que determina as evidências operacionais.
-- [Limites operacionais do operador](/docs/monitoring/)
-  reúne saúde, estado de filas, reconstrução, exportação, arquivamento e
-  expectativas de topologia em um único contrato operacional.
 - [Falhas e recuperação](./failures-and-recovery.md) explica esgotamento
   de tentativas, falhas não repetíveis, tempos limite e comportamento de
   reparo por trás dos fatos mostrados no painel.

@@ -6,7 +6,7 @@ tags: [worker-protocol, compatibility, operations, rollouts]
 keywords: [ワーカー互換性, ロールアウト, 互換性マーカー, ビルドルーティング, ロールバック]
 ---
 
-# ワーカーの互換性とルーティング
+# ワーカーの互換性とルーティング {#worker-compatibility-and-routing}
 
 互換性はルーティングの契約です。新規開始用ビルドを変更しても、既存履歴をリプレイできるワーカーを残してください。ドレインで実行が他ビルドへ移ることはありません。
 
@@ -35,7 +35,7 @@ keywords: [ワーカー互換性, ロールアウト, 互換性マーカー, ビ
 
 ## 定義フィンガープリントの変更 {#definition-fingerprint-evolution}
 
-**公開済みのサポートです。** Server 2.9.9 と PHP SDK 2.5.4、Python SDK 2.6.2、Rust SDK 3.5.6 で、以下のエントリ保護とルーティング・復旧動作が導入されました。これらは機能の最小対応バージョンです。セキュリティ修正を含む最新の安定版をインストールしてください。
+**公開済みのサポートです。** PHP SDK 2.5.4、Python SDK 2.6.2、Rust SDK 3.5.6 で、以下のエントリ保護とルーティング・復旧動作が導入されました。これらは機能の最小対応バージョンです。セキュリティ修正を含む最新の安定版をインストールしてください。
 
 元のビルド固定と定義フィンガープリントは、別々の情報です。リプレイ互換の再ビルドは、同じビルドファミリーを維持したままソースのフィンガープリントを変更できます。Server は既定で `WorkflowStarted` に記録されたフィンガープリントを持つ適格な Worker を優先します。その Worker が残っていない場合、変更後の定義が元の実行を取得するには、その Worker が `workflow_entry_arguments_validation` を通知している必要があります。この能力は、業務上の実行を失敗させずに進入前に拒否することを約束します。ランタイムの言語やプロトコルバージョンから推測されるものではなく、この文字列を手動追加しても安全でない Worker 実装が安全になるわけではありません。
 
@@ -80,4 +80,4 @@ keywords: [ワーカー互換性, ロールアウト, 互換性マーカー, ビ
 - [名前空間、認証、ワーカー登録](/docs/polyglot/namespace-auth-workers)
 - [ビルドIDロールアウト](/docs/polyglot/worker-build-id-rollout)
 - [Server設定リファレンス](/docs/polyglot/server-config-reference)
-- [運用上の境界](/docs/monitoring/)
+- [監視](/docs/monitoring)

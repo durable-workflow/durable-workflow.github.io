@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: 呼び出し可能な HTTP キャリア
-description: アクティビティ専用の invocable_http キャリアは、ネイティブ Server が拒否する PHP Server 2.x のハンドラーマッピングでした。代わりにサービス呼び出しの呼び出し可能なキャリアか、通常のアクティビティ Worker を使ってください。
+description: Server からのサービス呼び出しを独自の HTTPS エンドポイントへ送る方法と、通常のアクティビティ Worker から HTTP サービスを呼び出す方法。
 tags:
   - external-execution
   - invocable-carrier
@@ -9,7 +9,6 @@ tags:
 keywords:
   - 呼び出し可能なキャリア
   - invocable_http
-  - 外部エグゼキューター設定
   - DW_INVOCABLE_CARRIERS_PATH
   - アクティビティ HTTP ハンドラー
   - 外部タスク入力エンベロープ
@@ -20,7 +19,7 @@ keywords:
 
 ## サービス呼び出しの呼び出し可能なキャリア {#service-call-invocable-carriers}
 
-リリース 3.68.0 から、ネイティブ Server は**サービス呼び出し**について、呼び出し可能なキャリアへ自らリクエストを送信します。サービス呼び出しとは、カタログのバインディングが `handler_binding_kind: invocable_http` である、名前空間をまたぐサービス操作です。運用担当者は、Server が到達してよいエンドポイントだけを `durable-workflow.invocable-carriers.config` ファイルに列挙し、そのファイルを `DW_INVOCABLE_CARRIERS_PATH` で指定します。各キャリアには、そのキャリアを使用できる対象名前空間を列挙します。
+リリース 3.68.0 から、Server は**サービス呼び出し**について、呼び出し可能なキャリアへ自らリクエストを送信します。サービス呼び出しとは、カタログのバインディングが `handler_binding_kind: invocable_http` である、名前空間をまたぐサービス操作です。運用担当者は、Server が到達してよいエンドポイントだけを `durable-workflow.invocable-carriers.config` ファイルに列挙し、そのファイルを `DW_INVOCABLE_CARRIERS_PATH` で指定します。各キャリアには、そのキャリアを使用できる対象名前空間を列挙します。
 
 ```json
 {
@@ -52,8 +51,8 @@ keywords:
 
 ## 関連サーフェス {#related-surfaces}
 
-- [名前空間をまたぐサービス呼び出し](./service-operations.md): ネイティブのサービス呼び出しキャリアが実行するサービス操作の公開と呼び出し。
-- Server リファレンスの [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers): ネイティブの `DW_INVOCABLE_CARRIERS_PATH` ファイルとその規則。
+- [名前空間をまたぐサービス呼び出し](./service-operations.md): キャリアが実行するサービス操作の公開と呼び出し。
+- Server リファレンスの [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers): `DW_INVOCABLE_CARRIERS_PATH` ファイルとその規則。
 - [外部実行サーフェス](./external-execution.md): このキャリアが実装する、キャリアに依存しない製品の境界。
 - [PHP の呼び出し可能なアクティビティハンドラー](./invocable-php-handler.md): HTTPS エンドポイントで入力エンベロープを解析し、アクティビティの callable をディスパッチし、キャリアが期待する構造化結果エンベロープを出力する PHP ヘルパー。
 - [外部ペイロードストレージ](../features/external-payload-storage.md): 大きすぎるリクエストや結果のペイロードを設定済みドライバーへ退避し、キャリアと同じ入力・結果スキーマの中で検証可能な参照エンベロープとして表す方法。

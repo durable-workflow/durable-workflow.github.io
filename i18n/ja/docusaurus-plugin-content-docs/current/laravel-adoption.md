@@ -46,7 +46,7 @@ PHP SDK 3.51.0 以降の Laravel ブリッジには、12.x 系列なら Laravel 
 
 ## 1. Server を起動する {#start-a-server}
 
-開発用には、[クイックスタートのローカル Server](/docs/quickstart/#2-start-the-local-server) を起動します。共有環境では、ロール別の認証情報、TLS、バックアップを設定した[セルフホスト Server](/docs/polyglot/server/)をデプロイし、アプリケーションが使う名前空間を作成します（例：`dw namespace:create production`）。Server は既存アプリケーションの隣で実行します。この時点では、アプリケーション側は何も変わりません。
+開発用には、[クイックスタートのローカル Server](/docs/quickstart/#start-the-local-server) を起動します。共有環境では、ロール別の認証情報、TLS、バックアップを設定した[セルフホスト Server](/docs/polyglot/server/)をデプロイし、アプリケーションが使う名前空間を作成します（例：`dw namespace:create production`）。Server は既存アプリケーションの隣で実行します。この時点では、アプリケーション側は何も変わりません。
 
 ## 2. PHP SDK と Laravel ブリッジをインストールする {#install-the-sdk}
 

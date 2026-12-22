@@ -129,12 +129,11 @@ curl -sS "$APP_URL/waterline/api/instances/order-1001" \
 
 `/waterline/api/stats` はダッシュボード概要です。`operator_metrics` は Waterline 所有の JSON 診断であり、Prometheus のスクレイプ先ではありません。実行時遅延・カスタムテレメトリには Worker SDK メトリクスを使います。
 
-[運用者の運用範囲](/docs/monitoring/)は、ロールアウト・障害対応中の解釈を定義します。特に次を扱います。
+ロールアウトや障害対応のときに特に重要なフィールドは次のとおりです。
 
 | フィールド分類 | 意味 |
 | --- | --- |
 | `operator_metrics.backlog.*` | 永続的な実行可能、遅延、リース済み、不健全、修復必要、取得失敗、互換性ブロックの作業数と、フリート全体の `tasks_added_last_minute`・`tasks_dispatched_last_minute` のキュー流量。 |
-| `operator_metrics.matching_role.*` | 応答プロセスのノード固有 matching・配送契約。`queue_wake_enabled`、デプロイ `shape`、`task_dispatch_mode`、固定 `partition_primitives`、現在の `backpressure_model`。 |
 | `operator_metrics.repair.*` | 選択候補、候補の経過時間、スキャン負荷を含む修復ループの走査範囲。 |
 | `operator_metrics.projections.*` | 実行概要、待機、タイムライン、タイマー、系譜の投影ずれの件数。 |
 | `operator_metrics.command_contracts.*` | まだバックフィルが必要な古い WorkflowStarted 契約スナップショット。 |
@@ -148,13 +147,11 @@ curl -sS "$APP_URL/waterline/api/instances/order-1001" \
 
 キュー流量は、永続キューへの入力が配送速度を上回るかに答えます。`tasks_added_last_minute` は直近 60 秒に作った異なる永続タスク行数、`tasks_dispatched_last_minute` は同じ期間内に最新の成功した配送が行われた異なる行数です。
 
-単独でなく Server のタスクキュー可視性ルートと合わせて使ってください。Waterline は永続入力が配送を上回るかを示し、`/api/task-queues` と `/api/task-queues/{taskQueue}` は、高負荷キューが `saturated`、意図的な `throttled`、`no_active_workers`、または正常なポーラー・スロット不足かを示します。
+単独でなく Server のタスクキュー可視性ルートと合わせて使ってください。Waterline は永続入力が配送を上回るかを示し、`/api/task-queues` と `/api/task-queues/{taskQueue}` は、高負荷キューが `saturated` か、`no_active_workers` か、ほかの理由で Worker やスロットが不足しているかを示します。
 
 `GET /waterline/api/v2/health` は、Waterline 内で同じキュー固有の証拠を公開します。一つの名前空間の現在状態が必要なスクリプト・ダッシュボードは、キュー別統計を `queue_visibility.task_queues[]`、運用者の注意が必要なキュー・ヘルス条件の概要を `coordination_alerts[]` から読みます。
 
-`matching_role` は、このノードが現在どの matching 構成を提供するかという別の問いに答えます。`shape` は `in_worker` と `dedicated` を区別し、`partition_primitives` は軸を `connection`/`queue`/`compatibility`/`namespace` に固定し、現在の `backpressure_model` は `lease_ownership` を報告します。これはプロセス固有として扱います。構成混在の更新では、バックログやポーリングの差を Worker 問題と決める前にノード間で比較してください。
-
-`GET /waterline/api/v2/health` も、`error` はブロック、`warning` は助言、`ok` は現在の v2 運用ブリッジが準備済み、という区別を使います。
+`GET /waterline/api/v2/health` では、`error` はブロック、`warning` は助言、`ok` は現在の v2 運用ブリッジが準備済みであることを意味します。
 
 ## 一覧ビュー {#list-views}
 

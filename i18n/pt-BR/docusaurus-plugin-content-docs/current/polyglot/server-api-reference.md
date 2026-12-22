@@ -86,7 +86,7 @@ como decidir a partir da resposta.
 ### Saúde do sistema por namespace {#namespace-scoped-system-health}
 
 `GET /api/system/health` é a interface autenticada de saúde da coordenação e
-segurança de rollout de um namespace. Exige admin e
+segurança de rollout de um namespace. Exige um token viewer, operator ou admin e
 `X-Durable-Workflow-Control-Plane-Version: 2`, resolve namespace pelas regras
 normais de controle e retorna o namespace exato avaliado e o snapshot atual `health`:
 
@@ -191,6 +191,19 @@ Rotas por execução rejeitam explicitamente destinos históricos ou incorretos:
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/repair` | Repara somente se a execução for a atual. |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | Fazer redrive da execução com falha selecionada: inicia um sucessor que reutiliza os passos concluídos. Uma execução que já passou por redrive retorna o sucessor existente, e um `request_id` já usado em outro redrive é recusado. Uma recusa retorna `reason`. Veja [Fazer redrive de uma execução com falha](../failures-and-recovery.md#redrive). |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | Arquiva somente se a execução for atual e fechada. |
+
+### Entrada JSON {#json-input}
+
+Em uma requisição de início, sinal, consulta, atualização ou agendamento, `input`
+é a lista dos argumentos, por exemplo `"input": [{"order_id": "order-1"}]`.
+Coloque um objeto dentro de uma lista: de um objeto solto, o Server aproveita só
+os valores.
+
+Hoje o Server altera alguns valores em entradas JSON simples e em valores de memo.
+Ele remove espaços e quebras de linha nas duas pontas de uma string e transforma
+uma string vazia em `null` e um objeto vazio em uma lista vazia. Um payload Avro
+(`{"codec": "avro", "blob": "…"}`) chega sem alterações. É isso que os SDKs
+enviam.
 
 ### Corpos das requisições de sinal, consulta e atualização {#command-request-bodies}
 
@@ -490,7 +503,7 @@ O contrato completo de autoridade de solicitações, resolução de namespaces, 
 ## APIs administrativas do catálogo de serviços {#service-catalog-admin-apis}
 
 Rotas do catálogo são rotas autenticadas admin do plano de controle. Usam a
-mesma resolução de namespace, bloqueio por papel de topologia e exigência de
+mesma resolução de namespace e exigência de
 `X-Durable-Workflow-Control-Plane-Version: 2` do restante do controle hospedado.
 
 Use esta família para registrar metadados de endpoint, serviço e operação por
@@ -686,9 +699,9 @@ São rotas do plano de controle.
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | Marca coorte de build id como drenando para parar novas reservas. |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | Limpa drenagem anterior para voltar a reservar tarefas. |
 
-Use respostas de fila para distinguir ausência de workers de slots saturados,
-limites de leases ativos, orçamentos de despacho e controle de pressão de
-consultas. Drenagem e retomada aceitam corpo JSON `{"build_id": "..."}` (ou
+Use respostas de fila para distinguir ausência de workers de slots saturados
+e de uma fila de consultas cheia. Drenagem e retomada aceitam corpo JSON
+`{"build_id": "..."}` (ou
 `{"build_id": null}` para a coorte sem versão), são idempotentes e persistem
 a intenção do operador para que o estado de rollout permaneça fiel após
 remover workers. Quando um heartbeat observa `drain_intent: "draining"`,
@@ -736,7 +749,7 @@ Cada resumo é limitado a 4096 bytes UTF-8 serializados. Se a transição não p
 
 ### Filtros e continuação da listagem de agendamentos {#schedule-list-filters}
 
-`GET /api/schedules` lê o namespace da requisição. A [qualificação do PHP Server publicado com instalação normal](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227) verifica filtros combinados e continuação. Envie os seguintes parâmetros de consulta com a codificação URL habitual:
+`GET /api/schedules` lê o namespace da requisição. Envie os seguintes parâmetros de consulta com a codificação URL habitual:
 
 | Parâmetro | Valor aceito |
 | --- | --- |
@@ -765,8 +778,9 @@ Os [exemplos de filtragem e paginação de agendamentos na CLI](/docs/polyglot/c
 
 ## Operações do sistema {#system-operations}
 
-Rotas do sistema exigem admin. São passagens explícitas de operador; prefira
-rotas de status antes das de passagem na automação.
+As rotas `GET` aceitam um token viewer, operator ou admin. As rotas `POST`
+executam uma passagem e exigem um token admin. Prefira rotas de status antes das
+de passagem na automação.
 
 | Método | Caminho | Finalidade |
 | --- | --- | --- |
@@ -820,7 +834,7 @@ Status comuns:
 | `409` | Duplicata ou conflito, como workflow já iniciado, destino de execução inválido ou uma [chave de comando](#command-keys) reutilizada (`request_id_conflict` ou `request_id_ambiguous`). |
 | `422` | Validação falhou; a resposta inclui detalhes por campo. |
 | `429` | Capacidade de admissão ou fila de tarefas esgotada. |
-| `503` | A requisição chegou a nó sem os papéis de topologia exigidos. Rotas hospedadas retornam `reason: "topology_role_unavailable"` com `current_shape`, `current_process_class`, `current_roles`, `required_roles` e `missing_roles`. O mesmo status com `reason: "workflow_v2_blocked"`, `blocked_by` e `remediation` cobre início/mutação de workflow, mutação de agendamento, adaptadores de ponte e protocolo de workers durante bloqueio de bootstrap v2; leituras de agendamento (`GET /api/schedules`, `GET /api/schedules/{scheduleId}`, `GET /api/schedules/{scheduleId}/history`) permanecem disponíveis para inspeção na recuperação. |
+| `503` | O Server não consegue atender a requisição no momento, por exemplo porque o banco de dados está indisponível. `reason` informa a causa. |
 | `500` | Falha do servidor. Trate como retentável somente quando a operação for idempotente ou tiver chave de idempotência. |
 
 Respostas de validação incluem `reason: "validation_failed"` e `errors` ou

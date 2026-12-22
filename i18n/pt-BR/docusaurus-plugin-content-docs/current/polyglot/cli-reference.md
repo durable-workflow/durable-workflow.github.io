@@ -46,10 +46,11 @@ Comandos que aceitam payloads do chamador usam um contrato compartilhado de entr
 | `--input-file` | Lê entrada de um arquivo ou `-` para stdin. Mutuamente exclusivo com `--input`. |
 | `--input-encoding=json\|raw\|base64` | Decodifica entrada como JSON, passa texto bruto como um argumento ou decodifica base64 como um argumento. Padrão `json`. |
 
-Entrada JSON para inícios de workflow, sinais, consultas, atualizações,
-agendamentos e conclusões de atividade representa o array de argumentos
-posicionais v2. Entradas raw e base64 tornam-se um argumento posicional para
-que o servidor ainda receba o array canônico `input`.
+Para inícios de workflow, sinais, consultas, atualizações e agendamentos, a
+entrada JSON é a lista dos argumentos. A partir da CLI 2.40.0, um objeto sem
+colchetes é um único argumento. Para uma conclusão de atividade, é o resultado.
+Entradas raw e base64 tornam-se um único argumento. O Server
+[altera alguns valores na entrada JSON](./server-api-reference.md#json-input).
 
 ## Conexão e diagnósticos {#connection-and-diagnostics}
 
@@ -57,7 +58,7 @@ que o servidor ainda receba o array canônico `input`.
 | --- | --- | --- |
 | `dw --version` | Imprime a identidade de build da CLI. Quando `DW_ENV` ou `DURABLE_WORKFLOW_SERVER_URL` seleciona um destino, também faz uma breve sondagem de compatibilidade. | `-V`, `--version` |
 | `dw server:health` | Verifica saúde e acesso autenticado ao servidor. | opções globais, `--json` |
-| `dw server:info` | Mostra versão do servidor, manifesto de topologia de papéis, manifestos de protocolo, contrato de requisições, protocolo de workers, fatos da frota e metadados de compatibilidade. | opções globais, `--json` |
+| `dw server:info` | Mostra versão do servidor, manifestos de protocolo, contrato de requisições, protocolo de workers, fatos da frota e metadados de compatibilidade. | opções globais, `--json` |
 | `dw doctor` | Explica o estado resolvido de perfil/servidor/token/TLS, avisos remotos de compatibilidade e próximos passos. | opções globais, `--json` |
 | `dw debug workflow <workflow-id>` | Captura diagnóstico de execução presa: estado, tarefas pendentes, fatos da fila, falhas e metadados de compatibilidade. | `--run-id`, opções globais, `--json` |
 | `dw server:start-dev` | Executa um Server de desenvolvimento local embutido no `dw`, com SQLite incluído. Não exige PHP, Docker nem uma instalação separada do Server. | `--port` (padrão `8080`; `0` escolhe uma porta livre), `--host` (somente loopback, padrão `127.0.0.1`), `--data-dir`, `--token-file`, `--token`, `--db=sqlite` |
@@ -285,9 +286,8 @@ faz uma leitura do resultado e nunca envia a atualização novamente.
 
 `--wait-timeout` exige `--wait=completed` e um inteiro de pelo menos um segundo.
 Uma atualização que falhou sai com código 2. Um ID desconhecido ou removido sai
-com 5, o que não prova que a atualização nunca foi aceita. Um Server sem a
-capacidade, incluindo PHP Server 2.x, sai com 8 antes de enviar uma requisição
-de resultado.
+com 5, o que não prova que a atualização nunca foi aceita. Com um Server sem a
+capacidade, `dw` sai com 8 antes de enviar uma requisição de resultado.
 
 ### Arquivos de histórico {#history-archives}
 
@@ -417,7 +417,7 @@ Use `--cron` ou `--interval` ao criar agendamentos por intervalo. Use
 
 ### Filtrar e paginar agendamentos {#schedule-list-filters}
 
-`dw schedule:list` retorna uma página filtrada no namespace resolvido. Omitir `--namespace` seleciona apenas o namespace padrão resolvido, não todos os namespaces. Status, tipo de workflow e predicados de visibilidade se combinam com `AND`. A [qualificação dos artefatos publicados normais de CLI e PHP Server](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227) verifica essas opções.
+`dw schedule:list` retorna uma página filtrada no namespace resolvido. Omitir `--namespace` seleciona apenas o namespace padrão resolvido, não todos os namespaces. Status, tipo de workflow e predicados de visibilidade se combinam com `AND`.
 
 | Opção da CLI | Parâmetro de consulta do Server | Significado |
 | --- | --- | --- |
@@ -454,7 +454,7 @@ Os tokens pertencem ao namespace e à seleção de filtros. Reinicie sem token a
 | `dw worker:heartbeat <worker-id>` | Informa que um worker registrado está ativo, para que ele não fique obsoleto, uma vez ou a cada `--interval` segundos até ser interrompido. | `--interval`, `--registration-token`, `--json` |
 | `dw worker:deregister <worker-id>` | Remove o registro de um worker. | `--json` |
 | `dw task-queue:list` | Lista filas ativas e status de admissão. | opções globais de saída |
-| `dw task-queue:describe <queue>` | Descreve capacidade de workers, leases, orçamentos de despacho e capacidade pendente de consultas. | `--json` |
+| `dw task-queue:describe <queue>` | Descreve slots de workers, leases e consultas pendentes. | `--json` |
 | `dw task-queue:build-ids <queue>` | Inspeciona estado das coortes por build id e status de rollout de uma fila. | `--json` |
 | `dw task-queue:drain <queue>` | Marca uma coorte como drenando para parar de reservar novas tarefas. | `--build-id <value>`, `--unversioned`, `--json` |
 | `dw task-queue:resume <queue>` | Limpa uma drenagem anterior para voltar a reservar trabalho. | `--build-id <value>`, `--unversioned`, `--json` |
@@ -510,8 +510,8 @@ use `dw task-queue:drain`.
 
 Os três comandos exigem um Server que anuncie
 `capabilities.task_queue_activity_dispatch_pause` (Server nativo 3.8.0 ou
-posterior). Em qualquer outro Server, incluindo o Server PHP 2.x publicado, o
-`dw` sai com o código `8` antes de enviar a requisição.
+posterior). Em qualquer outro Server, o `dw` sai com o código `8` antes de
+enviar a requisição.
 `dw task-queue:describe` e `dw task-queue:list` mostram o estado do despacho
 de atividades quando o Server o informa.
 
@@ -580,6 +580,12 @@ valores Python, e a atividade falha quando a função lança uma exceção. O
 `handle()` de um worker de workflow recebe os argumentos e os resultados obtidos
 até o momento e devolve o próximo passo: uma atividade, um resultado ou uma
 falha.
+
+**Mudar as etapas.** Espere as execuções abertas terminarem antes de mudar as
+etapas no `handle()` de um worker de workflow, ou dê outro tipo ao workflow
+alterado. O arquivo conta os resultados para achar a próxima etapa, então uma
+execução aberta que encontra outras etapas pode repetir uma atividade e terminar
+com um resultado errado.
 
 **Novas tentativas.** Quem decide quantas vezes uma atividade é tentada é o
 workflow, não o worker. Sem uma `retry_policy`, uma atividade tem uma única

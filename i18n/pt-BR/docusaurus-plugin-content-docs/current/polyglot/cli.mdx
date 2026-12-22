@@ -91,7 +91,6 @@ dw --version
 
 O instalador grava `dw.exe` em `%USERPROFILE%\.durable-workflow\bin` e adiciona
 esse diretório ao `PATH` do usuário.
-
 Defina antes `$env:DURABLE_WORKFLOW_INSTALL_NO_PATH_UPDATE = '1'` para deixar o
 `PATH` do usuário inalterado, por exemplo em uma instalação temporária de CI.
 
@@ -230,13 +229,18 @@ dw workflow:start \
   --type=quickstart.order \
   --workflow-id=quickstart-order-001 \
   --task-queue=quickstart \
-  --input='{"order_id":"order-001","total":42.50}' \
+  --input='[{"order_id":"order-001","total":42.50}]' \
   --json
 
 dw workflow:describe quickstart-order-001 --output=json
 dw workflow:history quickstart-order-001 <run-id-from-start-or-describe>
 dw task-queue:describe quickstart
 ```
+
+Aqui não há nenhum worker em execução. Escreva um com um SDK, como em
+[Primeiros passos](/docs/quickstart/), ou deixe que
+[`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) gere um em Bash ou
+Python que não precisa de SDK.
 
 A execução agora é estado durável do servidor. Até que um worker para
 `quickstart.order` consulte a fila `quickstart`,
@@ -256,6 +260,9 @@ dw server:health          # Check server health
 dw server:info            # Show server version, protocols, and worker fleet
 ```
 
+`dw server:info` espelha `GET /api/cluster/info`. Use `--output=json` quando a
+automação precisar dos campos brutos.
+
 ### Workflows {#workflows}
 
 ```bash
@@ -270,10 +277,16 @@ dw workflow:terminate <workflow-id>                        # Force terminate
 dw workflow:history <workflow-id> <run-id>                 # Show run history
 ```
 
-Todo comando que aceita payloads do chamador usa o mesmo formato de entrada:
-`--input` para valores inline, `--input-file` para um caminho de arquivo ou
-`-` para stdin e `--input-encoding=json|raw|base64`. JSON é o padrão; entradas
-raw e base64 são passadas como um argumento posicional do workflow.
+`--input` é a lista JSON dos argumentos, mesmo quando há só um:
+`--input='[{"order_id":"order-1"}]'`. A partir da CLI 2.40.0, você pode omitir os
+colchetes quando o único argumento é um objeto. `--input-file` lê o mesmo de um
+arquivo ou, com `-`, de stdin. `--input-encoding=raw` e `base64` passam o texto
+como um único argumento.
+
+Hoje o Server altera alguns valores na entrada JSON: remove espaços e quebras de
+linha nas duas pontas de uma string e transforma uma string vazia em `null` e um
+objeto vazio em uma lista vazia. Envie esses valores com um
+[SDK](/docs/quickstart/), que não é afetado.
 
 Use `dw workflow:update-outcome` para ler mais tarde uma atualização aceita
 sem enviá-la novamente. Pendente é diferente de concluída com resultado null.
@@ -334,13 +347,12 @@ dw task-queue:describe <queue>    # Describe a task queue
 
 `dw task-queue:list` é a visão compacta da frota. Mostra colunas de status de
 admissão para tarefas de workflow, atividade e consulta.
-`dw task-queue:describe` expande o mesmo payload com pollers, leases atuais,
-capacidade de despacho da fila, namespace e grupo de orçamento downstream,
-capacidade restante, origem do orçamento e capacidade pendente de consultas.
+`dw task-queue:describe` também mostra os workers que fazem polling na fila, os
+leases atuais e as consultas pendentes.
 
 Para scripts, `dw task-queue:describe --json` expõe backlog, leases, pollers e
-admissão locais da fila. Use-o para distinguir workers ausentes de limitação
-de admissão ou de uma fila isolada que acumula backlog:
+admissão locais da fila. Use-o para ver se faltam workers ou se uma única fila
+está acumulando backlog:
 
 ```bash
 dw task-queue:describe orders --json | jq '.stats | {
@@ -363,23 +375,6 @@ dw system:operator-metrics --json | jq '.operator_metrics.backlog | {
 
 Veja [Admissão de filas de tarefas](/docs/polyglot/task-queue-admission) para
 o contrato de ajuste operacional desses campos.
-
-Para inspecionar o contrato de roteamento do matching no nó consultado, leia
-o bloco `matching_role` do mesmo payload:
-
-```bash
-dw system:operator-metrics --json | jq '.operator_metrics.matching_role | {
-  queue_wake_enabled,
-  shape,
-  task_dispatch_mode,
-  partition_primitives,
-  backpressure_model
-}'
-```
-
-`partition_primitives` congela os eixos de roteamento (`connection`, `queue`,
-`compatibility`, `namespace`), e `backpressure_model` informa se o motor usa
-ocupação de leases ou outro limite de admissão. A v2 atual informa `lease_ownership`.
 
 ### Namespaces {#namespaces}
 

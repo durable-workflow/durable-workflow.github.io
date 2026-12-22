@@ -95,7 +95,7 @@ Isso chama `POST /api/workflows/{workflowId}/signal/{signalName}` do Server usan
 ### Callbacks antecipados, continuações e callbacks atrasados {#early-continued-and-late-callbacks}
 
 - Declare o sinal antes de iniciar o run. Um callback recebido antes da espera é retido e consumido em ordem durável; o Python reconstrói o estado do manipulador durante o replay. Um registro posterior não pode reescrever as declarações de um run antigo.
-- Callbacks direcionados à instância acompanham continue-as-new; chamadas explicitamente direcionadas a um run permanecem restritas àquele run. Em runtimes compatíveis com Core 2.7.0+, sinais de instância recebidos e elegíveis mantêm a identidade e a ordem originais na transição. O estado de callbacks **já aplicados** precisa ser levado nos argumentos de continuação se a aplicação ainda precisar dele.
+- Callbacks direcionados à instância acompanham continue-as-new; chamadas explicitamente direcionadas a um run permanecem restritas àquele run. Os sinais recebidos que o run ainda não aplicou passam em ordem para o novo run. O estado de callbacks **já aplicados** precisa ser levado nos argumentos de continuação se a aplicação ainda precisar dele.
 - Um callback após fechamento terminal é recusado explicitamente. No Server publicado, o Python expõe `SignalFailed.reason == "run_not_active"` com status409. Um sinal admitido mas ainda não aplicado pode receber uma disposição retida de rejeição por fechamento; o recibo de admissão anterior não é apagado. Veja [admissão e fechamento de sinais](../features/signals.md#acceptance-and-closure).
 - O prazo da espera não cancela o trabalho externo. Reconcilie o resultado ou solicite o cancelamento ao provedor por uma atividade. Um resultado atrasado pode exigir uma decisão de recuperação da aplicação; não inicie silenciosamente um trabalho substituto.
 
@@ -173,9 +173,9 @@ class PollDemo:
 
 Registre `PollDemo` e `check_status` no mesmo [worker Python](./python.md), depois inicie com os argumentos `[2, 30]` e timeouts finitos para a execução lógica e a execução individual. Observe a instância atual do workflow para acompanhar a sucessora; um handle específico de uma execução continua selecionando a execução original.
 
-O exemplo em Python foi executado nas versões publicadas Server **2.9.7 / Core 2.7.2**, com Python **2.6.1** instalado normalmente e entrada de teste `[2, 1]`. Ele concluiu duas consultas reais em duas execuções. Continue-as-new reinicia o histórico da execução, acrescenta custos de execução e vínculo e preserva o prazo original da execução lógica. Isso não oferece duração ilimitada.
+Continue-as-new reinicia o histórico da execução, acrescenta custos de execução e vínculo e preserva o prazo original da execução lógica. Isso não oferece duração ilimitada.
 
-Use esperas duráveis relativas. `ctx.replay_now()` (SDK Python 2.15.0+) avança com os passos duráveis consumidos e, a partir do SDK Python 2.24.0, também tem um valor na entrada (veja [Relógio de replay que avança](./python.md#advancing-replay-clock)); as leituras de orçamento do histórico estáveis durante a reprodução continuam sendo um trabalho separado de [orçamento](https://github.com/durable-workflow/workflow/issues/859). Esta receita não decide com base em `ctx.now()` nem no tamanho recalculado do histórico. Não trate `DW_MAX_HISTORY_EVENTS` como uma transição automática obrigatória: [Server #504](https://github.com/durable-workflow/server/issues/504) acompanha essa lacuna.
+Use esperas duráveis relativas. `ctx.replay_now()` (SDK Python 2.15.0+) avança com os passos duráveis consumidos e, a partir do SDK Python 2.24.0, também tem um valor na entrada (veja [Relógio de replay que avança](./python.md#advancing-replay-clock)); as leituras de orçamento do histórico estáveis durante a reprodução continuam sendo um trabalho separado de [orçamento](https://github.com/durable-workflow/workflow/issues/859). Esta receita não decide com base em `ctx.now()` nem no tamanho recalculado do histórico.
 
 ## Interrompa e reconcilie {#interrupt-and-reconcile}
 

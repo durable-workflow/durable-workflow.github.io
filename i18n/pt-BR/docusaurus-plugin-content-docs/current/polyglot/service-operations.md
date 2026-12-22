@@ -85,7 +85,7 @@ Mantenha estáveis o namespace de destino, a combinação do catálogo, o payloa
 
 O padrão entre namespaces é `allow`. Autenticação, verificações de papéis, outras políticas de fronteira e autorização de namespace continuam valendo. A identidade do chamador vem do workflow com lease; a entrada da aplicação não pode se passar por outro namespace chamador.
 
-O Server não inicia a menos que `DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT` esteja não definida ou igual a `allow`, então o padrão não pode ser alterado para `deny`. Para recusar chamadores de outros namespaces, liste-os em `deny_callers`, ou liste apenas os chamadores admitidos em `allow_callers`, na `boundary_policy` da operação. As listas também se aplicam a chamadores do próprio namespace do destino, então uma lista de permissão precisa incluí-lo. Para uma operação em `orders-prod` que admite apenas o próprio namespace e `billing-prod`:
+Não é possível mudar esse padrão para `deny`. Para recusar chamadores de outros namespaces, liste-os em `deny_callers`, ou liste apenas os chamadores admitidos em `allow_callers`, na `boundary_policy` da operação. As listas também se aplicam a chamadores do próprio namespace do destino, então uma lista de permissão precisa incluí-lo. Para uma operação em `orders-prod` que admite apenas o próprio namespace e `billing-prod`:
 
 ```json
 {"allow_callers": ["orders-prod", "billing-prod"]}

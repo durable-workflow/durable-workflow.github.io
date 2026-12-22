@@ -6,7 +6,7 @@ tags: [worker-protocol, compatibility, operations, rollouts]
 keywords: [compatibilidade dos workers, implantação, marcadores, roteamento, reversão]
 ---
 
-# Compatibilidade e roteamento dos workers
+# Compatibilidade e roteamento dos workers {#worker-compatibility-and-routing}
 
 Compatibilidade é um contrato de roteamento. Mantenha workers capazes de reproduzir históricos existentes enquanto muda o build de novas inicializações. Drenar não transfere suas execuções para outro build.
 
@@ -35,7 +35,7 @@ A reivindicação verifica compatibilidade original e identidade do worker. Um w
 
 ## Evolução do fingerprint da definição {#definition-fingerprint-evolution}
 
-**Suporte publicado.** O Server 2.9.9 e os SDKs PHP 2.5.4, Python 2.6.2 e Rust 3.5.6 introduziram as proteções de entrada e o comportamento de roteamento e recuperação descritos abaixo. Essas são as versões mínimas para esses recursos; instale as versões estáveis atuais para receber correções de segurança.
+**Suporte publicado.** Os SDKs PHP 2.5.4, Python 2.6.2 e Rust 3.5.6 introduziram as proteções de entrada e o comportamento de roteamento e recuperação descritos abaixo. Essas são as versões mínimas para esses recursos; instale as versões estáveis atuais para receber correções de segurança.
 
 A fixação original do build e o fingerprint da definição respondem a perguntas diferentes. Uma nova compilação compatível com replay pode manter a família de build enquanto muda o fingerprint do código. Por padrão, o Server prefere um worker elegível com o fingerprint registrado em `WorkflowStarted`. Se não restar nenhum, uma definição alterada só pode reivindicar a tarefa original quando seu worker anuncia `workflow_entry_arguments_validation`. Essa capacidade promete recusar antes da entrada sem fazer a execução de negócio falhar. Ela não é inferida da linguagem do runtime nem da versão do protocolo; adicionar a string manualmente não torna segura uma implementação insegura de worker.
 
@@ -80,4 +80,4 @@ O estado de implantação descreve capacidade registrada e intenções de novas 
 - [Namespace, autenticação e registro de workers](/docs/polyglot/namespace-auth-workers)
 - [Implantação de identificadores de build](/docs/polyglot/worker-build-id-rollout)
 - [Referência de configuração Server](/docs/polyglot/server-config-reference)
-- [Limites operacionais](/docs/monitoring/)
+- [Monitoramento](/docs/monitoring)

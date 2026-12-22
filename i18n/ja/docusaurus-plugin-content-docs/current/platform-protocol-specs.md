@@ -44,7 +44,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 - https://durable-workflow.github.io/platform-protocol-specs.json の公開 JSON カタログ
 - 人が理解するための背景を提供する、このガイド
 
-JSON URL は機械が利用するカタログの規範となる情報源です。PHP Server 2.x はカタログを GET /api/cluster/info の platform_protocol_specs としても再公開していました。ネイティブ Server は再公開しないため、クライアントは JSON URL を読み取ります。
+JSON URL は、機械が利用するカタログの規範となる情報源です。
 
 <WorkerProtocolAuthorityRoles />
 
@@ -83,7 +83,7 @@ JSON URL は機械が利用するカタログの規範となる情報源です�
 
 ### Cluster-info エンベロープの補足 {#cluster-info-envelope-notes}
 
-このスキーマは、ネイティブ Server の GET /api/cluster/info を対象にします。Server の識別情報とビルド、機能フラグ、上限、リクエスト対象の名前空間のストレージポリシー、検出パス、ネイティブ Server が省略するメンバー (native_unqualified)、Server が公開する入れ子のプロトコルマニフェストを含みます。安定した識別子は durable-workflow.v2.cluster-info-envelope です。
+このスキーマは GET /api/cluster/info を対象にします。Server の識別情報とビルド、機能フラグ、上限、リクエスト対象の名前空間のストレージポリシー、検出パス、Server が省略するメンバー (native_unqualified)、Server が公開する入れ子のプロトコルマニフェストを含みます。安定した識別子は durable-workflow.v2.cluster-info-envelope です。
 
 ## 形式 {#formats}
 

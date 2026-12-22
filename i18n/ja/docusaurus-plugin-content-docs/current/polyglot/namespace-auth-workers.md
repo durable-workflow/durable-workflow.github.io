@@ -18,7 +18,7 @@ keywords:
 
 スタンドアロン Server のプロビジョニング、自動化用認証情報の発行、Worker ランタイムの実装に、このリファレンスを使います。Server には3つの独立した契約があり、処理を流す前に一致させる必要があります。
 
-- リクエストは `X-Namespace`、`?namespace=`、または Server の既定の名前空間で対象を指定する
+- リクエストは `X-Namespace`、`?namespace=`、または名前空間 `default` で対象を指定する
 - 認証情報はルート群が要求するロールを持つ
 - Worker は、ワークフロー開始とタスクのポーリングで使うものと同じ名前空間、タスクキュー、ランタイム、型キー、容量を登録する
 
@@ -32,7 +32,7 @@ Durable Workflow は、名前空間、認証ロール、プロトコルバージ
 | 名前空間の一覧・説明 | `operator` または `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ルートの対象またはリクエストコンテキスト |
 | 名前空間の作成・更新・削除・ストレージポリシー | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ルートの対象またはリクエスト本文 |
 | ワークフロー、スケジュール、タスクキュー、ブリッジアダプター、Worker の可視性 | `operator` または `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`、`?namespace=`、既定値の順 |
-| システムのヘルス、メトリクス、保守処理、ストレージテスト | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`、`?namespace=`、既定値の順 |
+| システムのヘルス、メトリクス、保守処理、ストレージテスト | 読み取り：`viewer`、`operator`、`admin` のいずれか。保守処理とテスト：`admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`、`?namespace=`、既定値の順 |
 | Worker の登録、ポーリング、ハートビート、完了 | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`、`?namespace=`、既定値の順 |
 
 ロール制限のあるエンドポイントでは、Server は名前空間の存在より先にルートのロールを検査します。誤ったロールのトークンには、名前空間の存在を示さず認証失敗を返します。ロールとバージョンの検査を通過した後、名前空間スコープのルートは未知の名前空間を `reason: "namespace_not_found"` で拒否します。
@@ -48,7 +48,7 @@ DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
 
-デプロイが単一の共有 `DW_AUTH_TOKEN` を使う場合、そのトークンは実質的にすべてのルート権限を持ちます。Worker プロセスが名前空間を変更したりシステム保守処理を実行したりできないよう、本番環境ではロール別トークンを推奨します。
+`DW_AUTH_TOKEN` がないと Server は起動しません。トークンがこれだけの場合、このトークンはすべてのルート権限を持ちます。ロール別トークンも設定すると、管理者トークンとして働き、タスクのポーリングには使えなくなります。Worker プロセスが名前空間を変更したりシステム保守処理を実行したりできないよう、本番環境ではロール別トークンを使ってください。
 
 ### 空白文字によるトークンの拒否 {#token-whitespace}
 
@@ -65,13 +65,17 @@ printf '%s' "$DW_WORKER_TOKEN" | kubectl create secret generic durable-workflow-
 
 ## シグナルの認可と帰属 {#signal-authorization-and-attribution}
 
-シグナルを受け入れる前に、Server はリクエストを認証し、設定されたロールと名前空間ポリシーを強制します。ワークフローのシグナルルートには `operator` または `admin` の認証情報が必要です。このルート権限は、アプリケーションの注文承認ポリシーを実装するものではありません。シグナルを転送する前に信頼できるアプリケーションゲートウェイ、または対応するカスタム認証プロバイダーで、その業務上の判断を強制してください。エンドユーザーが直接シグナルを送ってはいけない場合、特権 Server 認証情報はその信頼境界内に保管します。
+シグナルを受け入れる前に、Server はリクエストを認証し、設定されたロールと名前空間ポリシーを強制します。ワークフローのシグナルルートには `operator` または `admin` の認証情報が必要です。このルート権限は、アプリケーションの注文承認ポリシーを実装するものではありません。その業務上の判断は、シグナルを転送する前に信頼できるアプリケーションゲートウェイで強制してください。エンドユーザーが直接シグナルを送ってはいけない場合、特権 Server 認証情報はその信頼境界内に保管します。
 
 Server は認証した認証情報からコマンドの `principal` を導出します。`approvedBy` のようなシグナル引数は、アクターの subject と同じつづりでもアプリケーションデータのままです。1つのサービストークンを使うゲートウェイは、そのサービスの principal を記録し、必ずしも背後の要求者である人間を記録しません。人間の承認フィールドはクライアントから受け入れず、ゲートウェイの認証済みユーザーと認可判断から導出してください。
 
 監査の検査では、コマンドレスポンスと関連するコマンド・履歴メタデータが記録済みの principal を公開します。永続化されたコマンドはこれを `context.principal` に保存します。これはシグナル引数や、ワークフローの名前付きシグナル待機が返す値とは別です。principal メタデータの欠落は、特定の送信者の証拠になりません。
 
+監査証跡に安定したアクター subject が必要な場合は、ランタイム認証情報を使います。それぞれが固有の `subject` を持ちます。`DW_RUNTIME_CREDENTIALS_ENABLED=true` で有効にし、`POST /api/runtime-credentials` で作成します。共有ロールトークンでは、個々のアプリケーションユーザーを識別できません。
+
 ## 名前空間の契約 {#namespace-contract}
+
+Server は名前空間 `default` を作成し、名前空間を指定しないすべてのリクエストに使います。
 
 クライアントや Worker を向ける前に、各テナントまたは環境の名前空間を作成します。
 

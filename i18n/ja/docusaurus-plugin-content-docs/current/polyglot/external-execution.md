@@ -16,9 +16,9 @@ keywords:
 
 # 外部実行サーフェス {#external-execution-surface}
 
-Durable Workflow は、外部実行をシェルの慣習や単一の Worker トランスポートではなく、契約を起点とする製品サーフェスとして扱います。PHP Server 2.x は、機械可読な包括契約を `GET /api/cluster/info` の `worker_protocol.external_execution_surface_contract` で公開していました。
+Durable Workflow は、外部実行をシェルの慣習や単一の Worker トランスポートではなく、契約を起点とする製品サーフェスとして扱います。
 
-この契約の名前は `activity_grade_external_execution` です。完全なワークフローランタイムの外で動かせる、永続的で範囲の制限された処理を対象とします。
+対象は、完全なワークフローランタイムの外で動かせる、永続的で範囲の制限された処理です。
 
 - オペレーターの保守アクティビティ
 - プラットフォームの自動化
@@ -27,6 +27,8 @@ Durable Workflow は、外部実行をシェルの慣習や単一の Worker ト�
 - スクリプト、デーモン、HTTP、キューベース、サーバーレス、エージェント駆動のハンドラー
 
 主な用途はオペレーター、プラットフォーム、統合の自動化です。AI エージェントとスクリプトも安定したハンドルを必要とする重要な利用者ですが、ランタイムの境界を再定義するものではありません。
+
+このような処理は、Go、PHP、Python、Rust、TypeScript SDK の通常のアクティビティ Worker で実行してください。リリース 3.68.0 からは、Server が[呼び出し可能なキャリア](./invocable-carrier.md#service-call-invocable-carriers)を通じて、サービス呼び出しを独自の HTTPS エンドポイントへ送ることもできます。
 
 ## 境界 {#boundary}
 
@@ -86,4 +88,4 @@ dw bridge:webhook stripe \
   --json
 ```
 
-JSON レスポンスはブリッジアダプター結果契約に従い、`outcome`、`reason`、`control_plane_outcome`、`idempotency_key`、機密情報を除去した `target` の概要を含みます。PHP Server 2.x はこの契約を `/api/cluster/info` でも公開していました。ネイティブ Server は契約を公開せずに同じフィールドを返します。
+JSON レスポンスはブリッジアダプター結果契約に従い、`outcome`、`reason`、`control_plane_outcome`、`idempotency_key`、機密情報を除去した `target` の概要を含みます。

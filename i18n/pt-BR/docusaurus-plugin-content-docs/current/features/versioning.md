@@ -209,6 +209,23 @@ quando nenhuma execução aberta tiver esse marcador.
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
 | TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
 
+## Quando uma execução não consegue seguir o código novo {#blocked-run}
+
+Uma execução para quando um worker não consegue fazer o replay dela com o código
+que tem. Ela mantém o histórico, mas não continua sozinha, nem mesmo depois que
+você volta ao código antigo. O Waterline mostra "Replay blocked" e o lugar no
+código.
+
+1. Implante um código que consiga fazer o replay da execução: o código antigo, ou
+   o novo com uma chamada a `patched()`.
+2. Execute `dw workflow:repair <workflow-id>` para cada execução bloqueada.
+
+Faça isso antes que termine o limite de tempo de uma espera. Depois disso, o
+workflow segue o caminho de tempo esgotado, mesmo que o sinal tenha chegado a
+tempo enquanto a execução estava bloqueada. O Server 3.74.0 recusa o reparo de
+uma execução que espera com um limite de tempo. Nesse caso, envie o sinal outra
+vez.
+
 ## Patches preparados para implantações graduais {#staged-patches}
 
 Durante uma implantação gradual, workers antigos e novos consultam a mesma

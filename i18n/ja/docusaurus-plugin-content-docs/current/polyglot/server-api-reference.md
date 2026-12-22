@@ -68,7 +68,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
 
 ### 名前空間スコープのシステムヘルス {#namespace-scoped-system-health}
 
-`GET /api/system/health` は、1名前空間の認証付きロールアウト安全性・調整ヘルスサーフェスです。admin 認証と `X-Durable-Workflow-Control-Plane-Version: 2` が必要で、通常のコントロールプレーン要求規則で名前空間を解決し、評価した正確な名前空間と現在の `health` スナップショットを返します。
+`GET /api/system/health` は、1名前空間の認証付きロールアウト安全性・調整ヘルスサーフェスです。viewer、operator、admin のいずれかのトークンと `X-Durable-Workflow-Control-Plane-Version: 2` が必要で、通常のコントロールプレーン要求規則で名前空間を解決し、評価した正確な名前空間と現在の `health` スナップショットを返します。
 
 <!-- docs-example id="server.system-health.curl" -->
 ```bash
@@ -165,6 +165,12 @@ Server は協調的な `request-cancellation` ルートも提供します。時�
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/repair` | 選択実行が現在の場合だけ修復。 |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | 選択した失敗済みの実行を redrive します。完了したステップを再利用する後継実行を開始します。すでに redrive された実行は既存の後継実行を返し、別の redrive ですでに使われた `request_id` は拒否されます。拒否された場合は `reason` を返します。[失敗した実行を redrive する](../failures-and-recovery.md#redrive) を参照してください。 |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | 選択実行が現在かつ閉じている場合だけアーカイブ。 |
+
+### JSON 入力 {#json-input}
+
+開始、シグナル、クエリ、更新、スケジュールのリクエストの `input` は引数のリストです。たとえば `"input": [{"order_id": "order-1"}]` と書きます。オブジェクトはリストに入れてください。オブジェクトをそのまま渡すと、Server は値だけを取り出します。
+
+現在の Server は、通常の JSON 入力とメモの一部の値を変更します。文字列の両端の空白と改行を取り除き、空文字列を `null` に、空のオブジェクトを空のリストに変えます。Avro ペイロード（`{"codec": "avro", "blob": "…"}`）はそのまま届きます。SDK はこの形式で送ります。
 
 ### シグナル、クエリ、更新のリクエスト本文 {#command-request-bodies}
 
@@ -447,7 +453,7 @@ cmp payload.avro.txt fetched.avro.txt
 
 ## サービスカタログ管理 API {#service-catalog-admin-apis}
 
-サービスカタログルートは認証付き admin コントロールプレーンルートです。ほかのホスト型コントロールプレーンと同じ名前空間解決、トポロジーロール制限、`X-Durable-Workflow-Control-Plane-Version: 2` 要件を使います。
+サービスカタログルートは認証付き admin コントロールプレーンルートです。ほかのホスト型コントロールプレーンと同じ名前空間解決と `X-Durable-Workflow-Control-Plane-Version: 2` の要件を使います。
 
 このルート群は、名前空間を横断するサービスカタログに、名前空間スコープのエンドポイント、サービス、操作メタデータを登録します。入力名は大文字小文字を区別せず、レスポンスと検索では小文字に正規化します。
 
@@ -584,7 +590,7 @@ SDK 動作フラグは、SDK がある論理的なワークフローターン以
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | コホートをドレイン中とし新規クレームを止める。 |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | 以前のドレインを消去し新規クレームを再開する。 |
 
-タスクキューレスポンスで、Worker 不在、Worker スロット飽和、有効リース上限、ディスパッチ上限、クエリタスクのバックプレッシャーを区別します。ドレインと再開は JSON 本文 `{"build_id": "..."}`（バージョンなしは `{"build_id": null}`）を受け入れ、冪等で、コホートに運用担当者の意図を永続化します。Worker 削除後もロールアウト状態を正確に保ちます。Worker ハートビートが `drain_intent: "draining"` を観測すると、ポーリングは新規リースを渡さず、HTTP `409`、`poll_status: "draining"`、`reason: "worker_draining"` を返します。バージョンなしからバージョン付きへの切り替え、カナリア、ドレイン、ロールバックの全手順は [Worker Build-Id のロールアウト](/docs/polyglot/worker-build-id-rollout)を参照してください。
+タスクキューのレスポンスで、Worker 不在、Worker スロットの飽和、クエリキューの満杯を区別します。ドレインと再開は JSON 本文 `{"build_id": "..."}`（バージョンなしは `{"build_id": null}`）を受け入れ、冪等で、コホートに運用担当者の意図を永続化します。Worker 削除後もロールアウト状態を正確に保ちます。Worker ハートビートが `drain_intent: "draining"` を観測すると、ポーリングは新規リースを渡さず、HTTP `409`、`poll_status: "draining"`、`reason: "worker_draining"` を返します。バージョンなしからバージョン付きへの切り替え、カナリア、ドレイン、ロールバックの全手順は [Worker Build-Id のロールアウト](/docs/polyglot/worker-build-id-rollout)を参照してください。
 
 ## スケジュールと検索属性 {#schedules-and-search-attributes}
 
@@ -623,7 +629,7 @@ SDK 動作フラグは、SDK がある論理的なワークフローターン以
 
 ### スケジュール一覧のフィルターと継続 {#schedule-list-filters}
 
-`GET /api/schedules` はリクエストの名前空間を読み取ります。[通常の公開 PHP Server の検証](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227)で、フィルターの組み合わせと継続取得を確認しています。次のクエリパラメーターを通常の URL エンコードで送信します。
+`GET /api/schedules` はリクエストの名前空間を読み取ります。次のクエリパラメーターを通常の URL エンコードで送信します。
 
 | パラメーター | 受け付ける値 |
 | --- | --- |
@@ -652,7 +658,7 @@ SDK 動作フラグは、SDK がある論理的なワークフローターン以
 
 ## システム操作 {#system-operations}
 
-システムルートには admin ロールが必要です。明示的な運用処理であり、自動化では pass の前に status ルートを使ってください。
+`GET` ルートは viewer、operator、admin のいずれかのトークンを受け付けます。`POST` ルートは処理を実行し、admin トークンが必要です。自動化では pass の前に status ルートを使ってください。
 
 | メソッド | パス | 用途 |
 | --- | --- | --- |
@@ -689,7 +695,7 @@ SDK 動作フラグは、SDK がある論理的なワークフローターン以
 | `409` | 開始済みワークフロー、不正な実行対象、再利用された[コマンドキー](#command-keys)（`request_id_conflict` または `request_id_ambiguous`）など、重複・競合。 |
 | `422` | 検証失敗。フィールド単位の詳細を含む。 |
 | `429` | 受け入れ容量またはタスクキュー容量が満杯。 |
-| `503` | 必要なトポロジーロールをホストしないノードへ届いた。ホスト型ルートは `reason: "topology_role_unavailable"` と `current_shape`、`current_process_class`、`current_roles`、`required_roles`、`missing_roles` を返す。同じ状態で `reason: "workflow_v2_blocked"`、`blocked_by`、`remediation` がある場合、workflow v2 ブートストラップがブロック中のワークフロー開始・変更、スケジュール変更、ブリッジアダプター、Worker プロトコルを対象とする。復旧中の検査のため、スケジュール読み取り（`GET /api/schedules`、`GET /api/schedules/{scheduleId}`、`GET /api/schedules/{scheduleId}/history`）は利用可能。 |
+| `503` | データベースが利用できないなどの理由で、Server が現在リクエストを処理できません。原因は `reason` に示されます。 |
 | `500` | Server 失敗。操作が冪等または冪等性キーを持つ場合だけ再試行可能と扱う。 |
 
 検証レスポンスは `reason: "validation_failed"` と `errors` または `validation_errors` を含みます。ワークフローコマンドレスポンスは、ネストした `control_plane` オブジェクトにも検証・操作詳細を射影します。

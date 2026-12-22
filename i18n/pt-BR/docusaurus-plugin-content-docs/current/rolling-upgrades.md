@@ -119,7 +119,7 @@ Verifique cada fase do rollout pelas superfícies do operador, não pelos logs.
 | Os agendamentos estão em dia? | Em `GET /api/system/operator-metrics`, `schedules.missed` é zero. |
 | Execuções travadas estão se acumulando? | Em `GET /api/system/operator-metrics`, `runs.repair_needed` fica perto da referência anterior ao rollout. |
 
-`dw system:operator-metrics --json` expõe o mesmo snapshot de métricas do operador no console. A API do servidor e a CLI estão documentadas no [Operator Operating Envelope](/docs/monitoring/).
+`dw system:operator-metrics --json` expõe o mesmo snapshot de métricas do operador no console. A API do servidor e a CLI estão documentadas na [Referência da API do Server](/docs/polyglot/server-api-reference).
 
 ## Modos de falha e ações recomendadas {#failure-modes-and-what-to-do}
 
@@ -136,5 +136,5 @@ Se um sintoma não estiver nesta lista, trate o rollout como falho: pare de adic
 
 - [Implantações auto-hospedadas](/docs/deployment) para as formas de implantação que este contrato pressupõe e as atualizações de esquema com parada total.
 - [Rollout por build-id de workers](/docs/polyglot/worker-build-id-rollout) para as chamadas de drenagem e retomada por coorte.
-- [Operator Operating Envelope](/docs/monitoring/) para o contrato de diagnóstico, filas e reconstrução que os operadores leem junto com os sinais do rollout.
+- [Monitoramento](/docs/monitoring) para os números que os operadores leem junto com os sinais do rollout.
 - [Referência da API do servidor](/docs/polyglot/server-api-reference) para os endpoints de prontidão, informações do cluster e métricas do operador usados para verificar cada fase do rollout.

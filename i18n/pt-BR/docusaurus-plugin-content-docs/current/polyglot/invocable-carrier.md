@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Transportador HTTP invocável
-description: O transportador invocable_http exclusivo de atividades era um mapeamento de handlers do PHP Server 2.x que o Server nativo recusa. Use transportadores invocáveis de chamadas de serviço ou um worker de atividades comum.
+description: Envie uma chamada de serviço do Server ao seu próprio endpoint HTTPS ou chame seu serviço HTTP a partir de um worker de atividades comum.
 tags:
   - external-execution
   - invocable-carrier
@@ -9,7 +9,6 @@ tags:
 keywords:
   - transportador invocável
   - invocable_http
-  - configuração de executor externo
   - DW_INVOCABLE_CARRIERS_PATH
   - handler HTTP de atividade
   - envelope de entrada de tarefa externa
@@ -20,7 +19,7 @@ keywords:
 
 ## Transportadores invocáveis de chamadas de serviço {#service-call-invocable-carriers}
 
-A partir da versão 3.68.0, o próprio Server nativo envia requisições a
+A partir da versão 3.68.0, o próprio Server envia requisições a
 transportadores invocáveis, para **chamadas de serviço**: operações de
 serviço entre namespaces cujo vínculo no catálogo é
 `handler_binding_kind: invocable_http`. O operador lista os únicos endpoints
@@ -81,11 +80,10 @@ atividade se aplicam, e as credenciais do serviço ficam com o worker. Veja
 ## Interfaces relacionadas {#related-surfaces}
 
 - [Chamadas de serviço entre namespaces](./service-operations.md): como
-  publicar e chamar as operações de serviço que os transportadores nativos de
-  chamadas de serviço executam.
+  publicar e chamar as operações de serviço que os transportadores executam.
 - [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
-  na referência do Server: o arquivo nativo `DW_INVOCABLE_CARRIERS_PATH` e
-  suas regras.
+  na referência do Server: o arquivo `DW_INVOCABLE_CARRIERS_PATH` e suas
+  regras.
 - [Interface de execução externa](./external-execution.md): o limite de produto
   independente de transportador implementado por este transportador.
 - [Handler PHP de atividade invocável](./invocable-php-handler.md): auxiliar PHP

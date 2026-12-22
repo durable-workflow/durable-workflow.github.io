@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: タスクのマッチングとディスパッチ
-description: ロングポーリングの起床から専用マッチングロールのデプロイまで、Durable Workflow が実行可能な永続タスクを Worker へ割り当てる仕組みを説明します。
+description: Durable Workflow が、実行可能な永続タスクをロングポーリングで Worker へ割り当てる仕組みを説明します。
 tags:
   - worker-protocol
   - task-queues
@@ -12,12 +12,11 @@ keywords:
   - タスクディスパッチ
   - マッチングロール
   - 実行可能タスクの検出
-  - キューの起床
 ---
 
 # タスクのマッチングとディスパッチ {#task-matching-and-dispatch}
 
-Durable Workflow が実行可能な処理を見つけ、互換性のある Worker へ割り当て、「全ノードがすべてをポーリングする」方式を超えて割り当て経路を拡張する仕組みを理解する際に、このガイドを使ってください。ワークフロータスクのポーリング、アクティビティタスクのポーリング、キューの起床動作、専用マッチングロールのデプロイを支える契約です。
+Durable Workflow が実行可能な処理を見つけ、互換性のある Worker へ割り当てる仕組みを理解する際に、このガイドを使ってください。ワークフロータスクとアクティビティタスクのポーリングを支える契約です。
 
 中心となる考え方は、Durable Workflow が2つの責務を分けることです。
 
@@ -40,10 +39,12 @@ Durable Workflow が実行可能な処理を見つけ、互換性のある Worke
 
 ## Server 内の HTTP マッチング {#in-server-http-matching}
 
-スタンドアロン Server のデプロイでは、外部 Worker は Worker プロトコル経由で同じマッチング契約へアクセスします。
+Worker は、Worker プロトコル経由でマッチング契約へアクセスします。
 
 - `POST /api/worker/workflow-tasks/poll`
 - `POST /api/worker/activity-tasks/poll`
+
+マッチングは、すべての Server ノードが自ら行います。別に動かすマッチングプロセスはありません。
 
 ## 実行可能タスクの検出 {#ready-task-discovery}
 
@@ -107,7 +108,7 @@ curl -fsS "$DW_SERVER_URL/api/workflows/$WORKFLOW_ID/runs/$RUN_ID/debug" \
   -H "X-Namespace: $DW_NAMESPACE"
 ```
 
-サーバー側の受付が利用可能でスロットリングされていない場合、キュー可視性は、そのキューに有効で古くないワーカー登録がない場合、`admission.activity_tasks.status: no_active_workers` を返します。実行のデバッグ応答には `pending_activities[].queue`、`activity_task_queues`、`pending_activity_queue_without_active_pollers` などの指摘が含まれます。ワーカーがいても必要なアクティビティ型を宣言していない場合は、`pending_activity_type_unsupported` を確認します。登録だけでは、ワーカーが処理を進めている証拠にはなりません。
+キュー可視性は、そのキューに有効で古くないワーカー登録がない場合、`admission.activity_tasks.status: no_active_workers` を返します。実行のデバッグ応答には `pending_activities[].queue`、`activity_task_queues`、`pending_activity_queue_without_active_pollers` などの指摘が含まれます。ワーカーがいても必要なアクティビティ型を宣言していない場合は、`pending_activity_type_unsupported` を確認します。登録だけでは、ワーカーが処理を進めている証拠にはなりません。
 
 デバッグ応答は、単一実行の範囲を限定したスナップショットであり、キュー全体のインベントリではありません。保留中のアクティビティは最大 25 件です。キューのカウンターや空のスナップショットだけでは、並行処理や将来の処理が古いプールに依存しないとは証明できません。
 
@@ -119,9 +120,9 @@ curl -fsS "$DW_SERVER_URL/api/workflows/$WORKFLOW_ID/runs/$RUN_ID/debug" \
 
 次のサーフェスを併用します。
 
-- タスクキューの可視性: 実行可能タスク数、有効なスロット、スロットリング
+- タスクキューの可視性: 実行可能タスク数と有効なスロット
 - Worker 群の可視性: 各キューの有効なポーラーと古くなったポーラー
-- `dw system:operator-metrics --json` または `/api/system/operator-metrics`: 応答プロセスのライブなバックログ、修復、Worker、健全性カウンターと並ぶ、同じノードローカルの `matching_role` 契約
+- `dw system:operator-metrics --json` または `/api/system/operator-metrics`: バックログ、修復、Worker、健全性の現在のカウンター
 - ヘルスと Waterline の診断: 不健全なタスク、古いリース、互換 Worker の不足
 - ローリングアップグレードの検査: 重複稼働期間中、マッチングが危険なクレームをブロックすべき場合
 
@@ -130,6 +131,6 @@ curl -fsS "$DW_SERVER_URL/api/workflows/$WORKFLOW_ID/runs/$RUN_ID/debug" \
 ## 関連リファレンス {#related-references}
 
 - [Worker プロトコル](/docs/polyglot/worker-protocol): ポーリング、ハートビート、完了、失敗の操作
-- [タスクキューの受け入れ](/docs/polyglot/task-queue-admission): マッチングに加わるスロット、リース、ディスパッチの上限
+- [タスクキューの受け入れ](/docs/polyglot/task-queue-admission): マッチングに加わる Worker スロットとポーリングの上限
 - [ローリングアップグレード](/docs/rolling-upgrades): マッチングと互換性の両方が関わる場合のロールアウト手順
-- [Server 設定リファレンス](/docs/polyglot/server-config-reference): `DW_V2_MATCHING_ROLE_QUEUE_WAKE`、ポーリング時間、起床シグナルの設定
+- [Server 設定リファレンス](/docs/polyglot/server-config-reference): ポーリング時間の設定

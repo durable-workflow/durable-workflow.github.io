@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: Matching e despacho de tarefas
-description: Entenda como o Durable Workflow transforma tarefas duráveis prontas em atribuições a workers, de notificações de long poll a implantações com papel dedicado de matching.
+description: Entenda como o Durable Workflow transforma tarefas duráveis prontas em atribuições a workers por long polling.
 tags:
   - worker-protocol
   - task-queues
@@ -12,16 +12,13 @@ keywords:
   - despacho de tarefas
   - papel de matching
   - descoberta de tarefas prontas
-  - despertar de fila
 ---
 
 # Matching e despacho de tarefas {#task-matching-and-dispatch}
 
-Use este guia para entender como o Durable Workflow encontra trabalho pronto,
-o atribui a workers compatíveis e escala esse caminho de atribuição além de
-"cada nó consulta tudo". Este é o contrato por trás dos polls de tarefas de
-workflow e atividade, do despertar de filas e de implantações com papel
-dedicado de matching.
+Use este guia para entender como o Durable Workflow encontra trabalho pronto e o
+atribui a workers compatíveis. Este é o contrato por trás dos polls de tarefas de
+workflow e atividade.
 
 A ideia central é que o Durable Workflow separa duas responsabilidades:
 
@@ -45,11 +42,13 @@ execução de tarefas. Ele decide quem tem a oportunidade de executar em seguida
 
 ## Matching HTTP no servidor {#in-server-http-matching}
 
-Em implantações do servidor independente, workers externos acessam o mesmo
-contrato de matching pelo protocolo de workers:
+Os workers acessam o contrato de matching pelo protocolo de workers:
 
 - `POST /api/worker/workflow-tasks/poll`
 - `POST /api/worker/activity-tasks/poll`
+
+Cada nó do Server faz o próprio matching. Não há um processo de matching separado
+para executar.
 
 ## Descoberta de tarefas prontas {#ready-task-discovery}
 
@@ -121,7 +120,7 @@ curl -fsS "$DW_SERVER_URL/api/workflows/$WORKFLOW_ID/runs/$RUN_ID/debug" \
   -H "X-Namespace: $DW_NAMESPACE"
 ```
 
-Se a admissão do servidor estiver disponível e não estiver limitada, a visibilidade de filas informa `admission.activity_tasks.status: no_active_workers` quando nenhum worker ativo e não obsoleto está registrado nessa fila. A resposta de depuração da execução inclui `pending_activities[].queue`, `activity_task_queues` e achados como `pending_activity_queue_without_active_pollers`. Se houver workers, mas eles não anunciarem o tipo de atividade necessário, procure `pending_activity_type_unsupported`. O registro sozinho não comprova progresso.
+A visibilidade de filas informa `admission.activity_tasks.status: no_active_workers` quando nenhum worker ativo e não obsoleto está registrado nessa fila. A resposta de depuração da execução inclui `pending_activities[].queue`, `activity_task_queues` e achados como `pending_activity_queue_without_active_pollers`. Se houver workers, mas eles não anunciarem o tipo de atividade necessário, procure `pending_activity_type_unsupported`. O registro sozinho não comprova progresso.
 
 A resposta de depuração é um snapshot limitado de uma execução, não um inventário completo da fila. Ela inclui no máximo 25 atividades pendentes. Contadores de fila e snapshots vazios não comprovam que trabalho concorrente ou futuro deixou de depender do pool antigo.
 
@@ -133,11 +132,10 @@ Um timeout finito de schedule-to-start pode expirar enquanto uma atividade esper
 
 Use estas interfaces em conjunto:
 
-- visibilidade da fila de tarefas para profundidade de tarefas prontas, slots ativos e limitação
+- visibilidade da fila de tarefas para profundidade de tarefas prontas e slots ativos
 - visibilidade da frota de workers para pollers ativos e desatualizados em cada fila
-- `dw system:operator-metrics --json` ou `/api/system/operator-metrics` para o
-  mesmo contrato `matching_role` local do nó, junto aos contadores de backlog,
-  reparo, workers e saúde do processo que respondeu
+- `dw system:operator-metrics --json` ou `/api/system/operator-metrics` para
+  contadores atuais de backlog, reparo, workers e saúde
 - diagnósticos de saúde e Waterline para tarefas com problemas, leases
   desatualizados e lacunas de workers compatíveis
 - verificações de atualização gradual quando há uma janela de sobreposição
@@ -153,8 +151,8 @@ pode reservá-las, trata-se de um problema de compatibilidade, não de perda no 
 - [Protocolo de workers](/docs/polyglot/worker-protocol) para as operações de
   poll, heartbeat, conclusão e falha
 - [Admissão de filas de tarefas](/docs/polyglot/task-queue-admission) para
-  orçamentos de slots, leases e despacho aplicados sobre o matching
+  slots de workers e limites de polls aplicados sobre o matching
 - [Atualizações graduais](/docs/rolling-upgrades) para o procedimento de
   rollout quando matching e compatibilidade estão envolvidos
 - [Referência de configuração do Server](/docs/polyglot/server-config-reference)
-  para `DW_V2_MATCHING_ROLE_QUEUE_WAKE`, tempos de poll e configurações dos sinais de despertar
+  para os tempos de poll

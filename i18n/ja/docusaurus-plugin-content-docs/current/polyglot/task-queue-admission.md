@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: タスクキューの受け入れ
-description: スタンドアロン Server の Worker スロット、Server 側のキュー上限、クエリタスクのバックプレッシャーを調整します。
+description: Worker スロットの数を決め、保持するポーリングを制限し、タスクキューが Server で待たされている理由を読み取ります。
 tags:
   - admission
   - operations
@@ -9,29 +9,35 @@ tags:
   - bounded-growth
 keywords:
   - タスクキューの受け入れ
-  - ディスパッチ上限
-  - キューの制限
+  - Worker スロット
   - 上限付き Worker キュー
 ---
 
 # タスクキューの受け入れ {#task-queue-admission}
 
-タスクキューの受け入れ制御は、1つのキュー、テナント、下流依存先によって Worker 群全体が消費されるのを防ぎます。Durable Workflow は3層で受け入れ制御を公開します。
+タスクキューの受け入れ制御は、1つのキュー、テナント、下流依存先によって Worker 群全体が消費されるのを防ぎます。次の3つの要素で構成されます。
 
 - Worker 登録はローカルのワークフロー・アクティビティスロットを広告する
+- 各 Server ノードは、保持する Worker のポーリング数を制限できます
 - クエリタスクは保留キューに上限を持ち、同期読み取りが無制限に増える代わりに早期に失敗する
 
-受け入れ制御はマッチング契約の上に位置します。これらの上限が次のタスクを通してよいか判断する前に、実行可能な処理を検出してリースする仕組みは[タスクのマッチングとディスパッチ](/docs/polyglot/task-matching-dispatch)を参照してください。
+受け入れ制御はマッチング契約の上に位置します。実行可能な処理を検出してリースする仕組みは[タスクのマッチングとディスパッチ](/docs/polyglot/task-matching-dispatch)を参照してください。
 
 ## 上限の適用方法 {#how-the-budget-is-applied}
 
-ワークフローとアクティビティのポーリングは、名前空間とタスクキューに現在登録されている Worker を起点にします。各 Worker は `max_concurrent_workflow_tasks` と `max_concurrent_activity_tasks` を広告します。Server は有効で古くなっていない Worker の値を合算し、キューの登録スロット容量を計算します。
+ワークフローとアクティビティのポーリングは、名前空間とタスクキューに現在登録されている Worker を起点にします。各 Worker は `max_concurrent_workflow_tasks` と `max_concurrent_activity_tasks` を広告します。Server は有効で古くなっていない Worker の値を合算し、キューの登録スロット容量を求めます。同時に実行されるタスク数を決めるのは、スロット数と Worker 数です。Server 独自のリース上限やディスパッチレート上限はありません。
+
+`DW_WORKER_LONG_POLL_MAX_CONCURRENT` は、一つのノードが保持するワークフローとアクティビティのポーリング数を制限し、`DW_QUERY_TASK_POLL_MAX_CONCURRENT` はクエリタスクのポーリング数を制限します。上限を超えて待機することになるポーリングには、HTTP `429`、`long_poll_capacity_exhausted`、`Retry-After: 1` が返ります。値を設定しなければ無制限です。[設定リファレンス](./server-config-reference.md#native-server-3x)を参照してください。
+
+Server は、Worker が応答するまでクエリを保持します。一つの名前空間が持てる保留中またはリース中のクエリタスクは 16 件です。それを超えるクエリには、HTTP `429` と `query_task_queue_full` が返ります。
 
 ## 再試行負荷と下流サービスの予算 {#retry-load-and-downstream-budgets}
 
-**初回試行も再試行も**キュー、namespace、予算グループのディスパッチ上限に数えます。上限は複数のワークフローで正常に取得した activity task の試行を対象とし、再試行だけではありません。上限に達するとタスクは待ち、それ自体で activity は失敗しません。schedule-to-start、schedule-to-close、ワークフロー期限は進み続けるため、待機で設定済みタイムアウトを使い切る場合があります。
+初回試行も再試行も Worker スロットを一つ使います。すべてのスロットが埋まっていると、実行可能な処理は待ちます。待つだけでアクティビティが失敗することはありませんが、schedule-to-start、schedule-to-close、ワークフロー期限は進み続けるため、待機でタイムアウトを使い切る場合があります。
 
-Server の上限を有限の試行回数と backoff に組み合わせます。この Python SDK 2.9.0 の例では、アプリが `myapp.payments` から非同期の共有ブレーカーと決済クライアントを提供します。そのクライアントでは I/O を制限し、安定した冪等キーを使ってください。`charge` を `production` の `payments` worker に、`PaymentWorkflow` を対応する workflow worker に登録します。
+レート制限のある API を守るには、その API を呼ぶアクティビティを専用のタスクキューに置き、そのキューの Worker のアクティビティスロットを少なくします。スロットが制限するのは同時に実行される呼び出しの数で、毎分の回数ではありません。アクティビティや HTTP クライアントが内部で再試行すると、1回の試行が複数の HTTP 呼び出しになることもあるため、それは別に制限してください。
+
+スロットを、有限の試行回数と backoff に組み合わせます。この Python SDK 2.9.0 の例では、アプリが `myapp.payments` から非同期の共有ブレーカーと決済クライアントを提供します。そのクライアントでは I/O を制限し、安定した冪等キーを使ってください。`charge` を `production` の `payments` worker に、`PaymentWorkflow` を対応する workflow worker に登録します。
 
 ```python
 from durable_workflow import NonRetryableError, activity, workflow
@@ -57,9 +63,11 @@ class PaymentWorkflow:
 
 アプリのブレーカーが開いていれば決済前に `NonRetryableError` を送出します。通常の再試行可能な決済エラーは、設定した backoff で最大3回試行します。元のタイムアウトが3回より先に切れる場合もあります。業務上必要なら workflow が最終 activity エラーを捕捉し、未捕捉の最終エラーは workflow を閉じる場合があります。全体の workflow 期限は別に選びます。
 
+保護したい下流の呼び出しは、**通常のキュー経由のアクティビティ**に置いてください。[ローカルアクティビティ](./portable-worker-affinity.md)はワークフロー Worker の中で動き、アクティビティキューを使わないため、そのキューのスロットでは制限されません。
+
 ## Worker スロットの登録 {#worker-slot-registration}
 
-Python のワークフローハンドラーとアクティビティハンドラーに独立したプロセスリソースを与えるには、[Worker プロセスを分ける例](https://python.durable-workflow.com/guides/separate-workers/)を使います。登録するハンドラーのリストで役割を分けてください。両方の並行度を正の値に保ち、プロセス全体の合計を制限する必要がある場合は Server の上限を適用します。
+Python のワークフローハンドラーとアクティビティハンドラーに独立したプロセスリソースを与えるには、[Worker プロセスを分ける例](https://python.durable-workflow.com/guides/separate-workers/)を使います。登録するハンドラーのリストで役割を分けてください。両方の並行度は正の値に保ちます。
 
 Python Worker は `Worker(...)` でローカルセマフォを公開し、登録時に同じ値を送ります。
 
@@ -88,6 +96,8 @@ worker = Worker(
 }
 ```
 
+Worker スロットは、現在有効な Worker が処理できる量を示します。Worker を増やすとスロットも増えるため、キューに上限が必要な場合は、プロセスあたりのスロット数とプロセス数を合わせて計画してください。
+
 ## 受け入れ状態の検査 {#inspect-admission}
 
 デバッグ時には CLI を使います。
@@ -103,7 +113,7 @@ Server は次の経路でも同じデータを公開します。
 - `GET /api/task-queues`
 - `GET /api/task-queues/{name}`
 
-受け入れ状態のペイロードには3つのセクションがあります。
+受け入れ状態のペイロードには3つのセクションがあります。この例では、上限が常に `null` になる `server_*` フィールドを省略しています。
 
 ```json
 {
@@ -140,17 +150,19 @@ Server は次の経路でも同じデータを公開します。
 
 | セクション | ステータス | 意味 |
 |---------|--------|---------|
-| ワークフロー・アクティビティ | `accepting` | 有効な Worker に空きスロットがあり、Server の上限にも達していない。 |
-| ワークフロー・アクティビティ | `saturated` | Server 上限の設定がなくても、登録した Worker スロットがすべてリース済み。 |
+| ワークフロー・アクティビティ | `accepting` | 有効な Worker に空きスロットがある。 |
+| ワークフロー・アクティビティ | `saturated` | 登録した Worker スロットがすべてリース済み。 |
 | ワークフロー・アクティビティ | `no_slots` | 有効な Worker がそのタスク種別に0スロットを登録した。 |
 | ワークフロー・アクティビティ | `no_active_workers` | そのキューをポーリングする有効で古くなっていない Worker がいない。 |
 | クエリ | `accepting` | 保留クエリタスクキューに残り容量がある。 |
-| クエリ | `full` | 保留クエリタスクが `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` に達し、新しいクエリは HTTP `429` を返す。 |
+| クエリ | `full` | 名前空間に保留中またはリース中のクエリタスクが 16 件ある。新しいクエリは HTTP `429` を返す。 |
 
 ## 調整の手順 {#tuning-pattern}
 
 1. プロセスに見合う Worker スロット数から始めます。CPU 中心のワークフロータスクは、通常 I/O 中心のアクティビティタスクより少なくします。
-7. 負荷中に `dw task-queue:describe <queue>` を検査します。`saturated` は Worker 容量の追加またはワークフローのファンアウト削減が必要なことを示します。`throttled` は有効リースまたはディスパッチレートの上限が機能していることを示します。`no_active_workers` はキューに健全なポーラーがいないことを示します。
+2. レート制限のある API や共有データベースを呼び出す処理には、専用のタスクキューと少数のアクティビティスロットを割り当てます。
+3. 負荷中に `dw task-queue:describe <queue>` を検査します。`saturated` は Worker 容量の追加またはワークフローのファンアウト削減が必要なことを示します。`no_active_workers` はキューに健全なポーラーがいないことを示します。
+4. 依存先が停止している間は `dw task-queue:pause-activities <queue>` で新しいアクティビティの処理を止め、`dw task-queue:resume-activities <queue>` で再開します。
 
 ## 関連ガイド {#related-guides}
 

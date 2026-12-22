@@ -41,7 +41,7 @@ Server を利用するすべてのコマンドは、スタンドアロン Server
 | `--input-file` | ファイルから入力を読む。`-` は標準入力。`--input` とは排他。 |
 | `--input-encoding=json\|raw\|base64` | JSON としてデコード、生テキストを1引数として渡す、base64 を1引数へデコード。既定 `json`。 |
 
-ワークフロー開始、シグナル、クエリ、更新、スケジュール、アクティビティ完了の JSON 入力は、v2 の位置引数配列を表します。raw と base64 入力は単一の位置引数となるため、Server は引き続き正規の `input` 配列を受け取ります。
+ワークフロー開始、シグナル、クエリ、更新、スケジュールでは、JSON 入力は引数のリストです。CLI 2.40.0 からは、角括弧のないオブジェクトを一つの引数として扱います。アクティビティ完了では、JSON 入力がそのまま結果になります。raw と base64 の入力は一つの引数になります。Server は [JSON 入力の一部の値を変更します](./server-api-reference.md#json-input)。
 
 ## 接続と診断 {#connection-and-diagnostics}
 
@@ -49,7 +49,7 @@ Server を利用するすべてのコマンドは、スタンドアロン Server
 | --- | --- | --- |
 | `dw --version` | CLI ビルド ID を表示。`DW_ENV` または `DURABLE_WORKFLOW_SERVER_URL` が対象を選択する場合、短い互換性プローブも行う。 | `-V`, `--version` |
 | `dw server:health` | Server の健全性と認証到達性を確認。 | グローバルオプション、`--json` |
-| `dw server:info` | Server バージョン、ロールトポロジー・プロトコルマニフェスト、要求契約、Worker プロトコル、Worker 群の事実、互換性メタデータを表示。 | グローバルオプション、`--json` |
+| `dw server:info` | Server バージョン、プロトコルマニフェスト、要求契約、Worker プロトコル、Worker 群の事実、互換性メタデータを表示。 | グローバルオプション、`--json` |
 | `dw doctor` | 解決したプロファイル・Server・トークン・TLS 状態、リモート互換性警告、次の対応を説明。 | グローバルオプション、`--json` |
 | `dw debug workflow <workflow-id>` | 停滞した1ワークフローの状態、保留タスク、キュー情報、失敗、互換性メタデータを取得。 | `--run-id`、グローバルオプション、`--json` |
 | `dw server:start-dev` | `dw` に組み込まれたローカル開発用 Server を、同梱の SQLite で実行。PHP、Docker、別途の Server インストールは不要。 | `--port`（既定 `8080`、`0` で空きポートを選択）、`--host`（ループバックのみ、既定 `127.0.0.1`）、`--data-dir`、`--token-file`、`--token`、`--db=sqlite` |
@@ -207,7 +207,7 @@ dw workflow:update-outcome order-123 "$UPDATE_ID" --wait=completed --wait-timeou
 
 既定の `--wait=accepted` はすぐに応答します。受け付け済みでも完了していない更新は、完了待ちがタイムアウトした場合も保留中です。完了した更新の結果が null の場合もあります。`--json` は検証済みのレシートを返すので、`update_status` で区別してください。各実行は結果を一度読み取るだけで、更新を再送信しません。
 
-`--wait-timeout` には `--wait=completed` と 1 秒以上の整数が必要です。失敗した更新は終了コード 2 を返します。不明または削除済みの更新 ID は 5 を返しますが、更新が一度も受け付けられなかったことを意味しません。PHP Server 2.x など、この機能を持たない Server では、結果のリクエストを送る前に 8 で終了します。
+`--wait-timeout` には `--wait=completed` と 1 秒以上の整数が必要です。失敗した更新は終了コード 2 を返します。不明または削除済みの更新 ID は 5 を返しますが、更新が一度も受け付けられなかったことを意味しません。この機能を持たない Server に対しては、`dw` は結果のリクエストを送る前に 8 で終了します。
 
 ### 履歴アーカイブ {#history-archives}
 
@@ -294,7 +294,7 @@ HTTP 状態だけから動作を推測せず、ブリッジ結果フィールド
 
 ### スケジュールの絞り込みとページ取得 {#schedule-list-filters}
 
-`dw schedule:list` は、解決された名前空間から絞り込み済みの1ページを返します。`--namespace` を省略すると、解決された既定の名前空間だけが対象になり、すべての名前空間は対象になりません。ステータス、ワークフロー型、可視性の条件は `AND` で結合されます。これらのオプションは[通常の公開 CLI と PHP Server の検証](https://github.com/durable-workflow/durable-workflow.github.io/issues/402#issuecomment-6370122227)で確認しています。
+`dw schedule:list` は、解決された名前空間から絞り込み済みの1ページを返します。`--namespace` を省略すると、解決された既定の名前空間だけが対象になり、すべての名前空間は対象になりません。ステータス、ワークフロー型、可視性の条件は `AND` で結合されます。
 
 | CLI オプション | Server のクエリパラメーター | 意味 |
 | --- | --- | --- |
@@ -331,7 +331,7 @@ dw schedule:list --namespace=production --status=paused --type=orders.rollup \
 | `dw worker:heartbeat <worker-id>` | 登録済み Worker の稼働を報告し、古くなったと見なされないようにする。1 回だけ、または中断されるまで `--interval` 秒ごとに報告。 | `--interval`, `--registration-token`, `--json` |
 | `dw worker:deregister <worker-id>` | 1 Worker の登録解除。 | `--json` |
 | `dw task-queue:list` | 有効なタスクキューと受け入れ状態を一覧。 | グローバル出力オプション |
-| `dw task-queue:describe <queue>` | Worker 容量、リース、ディスパッチ上限、保留クエリ容量を説明。 | `--json` |
+| `dw task-queue:describe <queue>` | Worker スロット、リース、保留中のクエリを表示。 | `--json` |
 | `dw task-queue:build-ids <queue>` | 1キューの build-id 別コホートとロールアウト状態を検査。 | `--json` |
 | `dw task-queue:drain <queue>` | コホートをドレイン中として新規クレームを止める。 | `--build-id <value>`, `--unversioned`, `--json` |
 | `dw task-queue:resume <queue>` | 以前のドレインを消去して再び新規クレームを可能にする。 | `--build-id <value>`, `--unversioned`, `--json` |
@@ -364,7 +364,7 @@ dw task-queue:resume-activities orders
 
 キューが一時停止中は、そのキューのアクティビティタスクはリースされません。準備済みのタスクは準備済みのまま試行回数を保ち、実行中のアクティビティは完了まで実行され、アクティビティの期限は進み続けるため、schedule-to-start や schedule-to-close のタイムアウトは引き続き発生します。ワークフロータスク、シグナル、クエリ、更新はこれまでどおり配信されます。`--reason` は最大 1000 文字です。一時停止と再開は冪等です。`--json` は Server の `outcome`（`paused`、`already_paused`、`resumed`、`not_paused`）を `activity_dispatch` の状態とともに返します。一時停止はビルド ID のドレインではありません。1 つのビルドの Worker を止めるには `dw task-queue:drain` を使います。
 
-この 3 つのコマンドには、`capabilities.task_queue_activity_dispatch_pause` を通知する Server（native Server 3.8.0 以降）が必要です。それ以外の Server（公開済みの PHP Server 2.x を含む）では、`dw` は要求を送信する前に終了コード `8` で終了します。`dw task-queue:describe` と `dw task-queue:list` は、Server が報告する場合にアクティビティのディスパッチ状態を表示します。
+この 3 つのコマンドには、`capabilities.task_queue_activity_dispatch_pause` を通知する Server（native Server 3.8.0 以降）が必要です。それ以外の Server では、`dw` は要求を送信する前に終了コード `8` で終了します。`dw task-queue:describe` と `dw task-queue:list` は、Server が報告する場合にアクティビティのディスパッチ状態を表示します。
 
 ## SDK を使わない Worker とクライアント {#scaffold}
 
@@ -408,6 +408,8 @@ dw server:start-dev            # in its own terminal
 **Server の設定。** `dw server:start-dev` では Avro JSON の設定がオンです。それ以外の Server では、[オンにする](/docs/polyglot/avro-json-workers/#switches-and-capabilities)までオフです。アクティビティ Worker には3つのアクティビティ用の設定が、ワークフロー Worker には3つのワークフロー用の設定が必要です。クライアントの `signal`、`update`、`message` には、それぞれ1つの[クライアントの入力](/docs/polyglot/avro-json-workers/#client-input)の設定が必要です。不足している設定があれば、スクリプトがその名前を示します。
 
 **編集する関数。** アクティビティ Worker の `handle()` は、アクティビティの引数を受け取り、結果を返します。bash では引数を JSON 配列として `$1` で受け取り、結果を JSON として出力します。コマンドが失敗するとアクティビティは失敗し、stderr の内容がメッセージになります。Python では Python の値を受け取って返し、例外を送出するとアクティビティは失敗します。ワークフロー Worker の `handle()` は、引数とそれまでの結果を受け取り、次のステップとしてアクティビティ、結果、失敗のいずれかを返します。
+
+**ステップを変更する場合。** ワークフロー Worker の `handle()` のステップを変える前に、開いている実行を最後まで完了させるか、変更したワークフローに別の型名を付けてください。このファイルは結果の数を数えて次のステップを決めます。そのため、開いている実行が途中から違うステップに出会うと、アクティビティを繰り返したり、誤った結果で終わったりすることがあります。
 
 **再試行。** アクティビティを何回試行するかを決めるのは、Worker ではなくワークフローです。`retry_policy` がなければアクティビティの試行は1回だけなので、Worker が強制終了されたアクティビティは失敗します。試行回数を増やす方法は、生成されたワークフロー Worker に示されています。`handle()` の実行中、Worker はアクティビティのリースを更新し続けます。Ctrl+C または SIGTERM を受けると、Worker は実行中の処理を終えて結果を報告してから停止します。
 

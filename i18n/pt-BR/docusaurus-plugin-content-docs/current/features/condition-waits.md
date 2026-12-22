@@ -257,6 +257,10 @@ nova opção `revision` quando o significado do predicado mudar.
 - Chame esperas por condição apenas a partir do código de workflow, nunca a
   partir de atividades.
 
+Se uma espera tem prazo, mantenha um worker em execução: um sinal ou uma
+atualização que chega a tempo ainda pode perder. Consulte
+[Sinal + temporizador](./signal+timer.md).
+
 Uma espera por condição com timeout é a forma com prazo de uma espera por
 sinal; consulte [Sinal + temporizador](./signal+timer.md). Para evoluir um
 predicado ao longo de um deploy, consulte [Versionamento](./versioning.md).

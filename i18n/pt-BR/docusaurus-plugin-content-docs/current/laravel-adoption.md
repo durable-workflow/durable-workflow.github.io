@@ -63,7 +63,7 @@ runtime v1 e as execuções abertas durante essa atualização.
 
 ## 1. Inicie um Server {#start-a-server}
 
-Para desenvolvimento, inicie o [Server local do guia de primeiros passos](/docs/quickstart/#2-start-the-local-server).
+Para desenvolvimento, inicie o [Server local do guia de primeiros passos](/docs/quickstart/#start-the-local-server).
 Em ambientes compartilhados, implante o [Server auto-hospedado](/docs/polyglot/server/)
 com credenciais por papel, TLS e backups, e crie o namespace que a aplicação
 vai usar, por exemplo com `dw namespace:create production`. Execute o Server

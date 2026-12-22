@@ -193,6 +193,20 @@ export const processOrder = defineWorkflow('orders.process', async (ctx, orderId
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
 | TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
 
+## 実行が新しいコードに付いていけない場合 {#blocked-run}
+
+Worker が手元のコードで実行をリプレイできないと、その実行は止まります。履歴は残りますが、
+古いコードに戻しても、ひとりでに再開することはありません。Waterline には「Replay blocked」と、
+コード内の該当箇所が表示されます。
+
+1. 実行をリプレイできるコードをデプロイします。古いコードか、`patched()` の呼び出しを加えた
+   新しいコードです。
+2. ブロックされた実行ごとに `dw workflow:repair <workflow-id>` を実行します。
+
+これは、待機の期限が過ぎる前に行ってください。期限が過ぎると、実行がブロックされている間に
+シグナルが期限内に届いていても、ワークフローは「タイムアウト」の経路に進みます。Server 3.74.0 は、
+期限付きで待機している実行の修復を拒否します。その場合は、シグナルをもう一度送ってください。
+
 ## ローリングデプロイ向けの段階的パッチ {#staged-patches}
 
 ローリングデプロイの間は、古い Worker と新しい Worker が同じキューをポーリングします。単純な

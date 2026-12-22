@@ -31,6 +31,10 @@ Worker と入力や結果をやり取りできます。
 - [ソースリポジトリ](https://github.com/durable-workflow/sdk-typescript)
 - [API リファレンス](https://typescript.durable-workflow.com/)（エントリポイントごとに生成）
 
+Durable Workflow が初めてなら、先に[クイックスタート](/docs/quickstart/#choose-one-language)を試して
+ください。Server を起動し、完全な TypeScript プログラムを数分で実行できます。続く
+[2 つ目のワークフロー](/docs/second-workflow/)では、リトライ、シグナル、Worker の再起動、コードの変更を加えます。
+
 ## Sample App を試す {#try-the-sample-app}
 
 Sample App の [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) アプリは、TypeScript SDK を使ってワークフローを実行する [Fastify](https://fastify.dev) アプリです。Sample App をクローンするか、[GitHub Codespaces で開き](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)、次を実行します。
@@ -92,6 +96,9 @@ npm install --save-dev typescript @types/node
   }
 }
 ```
+
+JavaScript を出力するビルドがあるプロジェクトでは、`noEmit` を `outDir` に、
+`allowImportingTsExtensions` を `"rewriteRelativeImportExtensions": true` に置き換えてください。
 
 SDK の各部分には独自のエントリポイントがあります。
 
@@ -517,7 +524,6 @@ for (const namespace of await admin.listNamespaces()) {
 タイムアウトとして閉じます。
 
 ```ts title="timeout-cleanup.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const releaseHold = defineActivity<[orderId: string], void>('orders.release-hold');
@@ -533,6 +539,13 @@ export const awaitPayment = defineWorkflow('orders.await-payment', async (ctx, o
     throw error;
   }
 });
+```
+
+タイムアウトと猶予は、クライアントが実行を開始するときに設定します。
+
+```ts title="start-with-timeout.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { awaitPayment } from './timeout-cleanup.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 await client.start(awaitPayment, {
@@ -559,7 +572,6 @@ await client.start(awaitPayment, {
 `revision` を指定して定義したワークフローから開始されている必要があります。
 
 ```ts title="redrive.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const charge = defineActivity<[orderId: string], string>('orders.charge');
@@ -569,6 +581,12 @@ export const checkout = defineWorkflow(
   async (ctx, orderId: string) => ctx.activity(charge, orderId),
   { revision: 'v2' },
 );
+```
+
+実行の redrive や修復は、独立したプログラムから行います。
+
+```ts title="redrive-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 
@@ -604,7 +622,6 @@ Server の `definitionRouting` があります。拒否は Server の理由を�
 処理します。Server は Worker が宣言していないシグナルを拒否します。
 
 ```ts title="signals.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const approve = defineSignal<[approver: string]>('orders.approve');
@@ -623,6 +640,13 @@ export const review = defineWorkflow(
   },
   { signals: [approve, addNote] },
 );
+```
+
+`review` を Worker に登録します。クライアントは独立したプログラムです。
+
+```ts title="send-signals.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addNote, approve, review } from './signals.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(review, { workflowId: 'review-42', taskQueue: 'orders', args: ['order-42'] });
@@ -697,7 +721,6 @@ await することもできません。SDK はこれらの形を、何かを送�
 `ctx.messageStream(stream).receive(maxItems)` または `.receiveOne()` で読み取ります。
 
 ```ts title="message-streams.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const assistant = defineWorkflow('support.assistant', async (ctx, ticketId: string) => {
@@ -711,6 +734,12 @@ export const assistant = defineWorkflow('support.assistant', async (ctx, ticketI
   }
   return { ticketId, transcript };
 });
+```
+
+クライアントは、独立したプログラムからメッセージを追加します。
+
+```ts title="append-message.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const receipt = await client.handle('ticket-9').appendMessage('chat-turns', 'turn-1', { text: 'Where is my order?' });
@@ -733,7 +762,6 @@ Server は各メッセージにストリームの次の位置を割り当て、�
 変更してはいけません。
 
 ```ts title="queries.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineQuery, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineSignal<[sku: string]>('cart.add-item');
@@ -753,6 +781,13 @@ export const cart = defineWorkflow(
   },
   { signals: [addItem, checkout], queries: [itemCount] },
 );
+```
+
+クライアントは、独立したプログラムからクエリを送ります。
+
+```ts title="query-cart.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { itemCount } from './queries.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = client.handle<string[]>('cart-7');
@@ -769,7 +804,6 @@ console.log(await handle.query(itemCount));
 `handle.update(reference, args)` で呼び出します。
 
 ```ts title="updates.ts"
-import { Client } from '@durable-workflow/sdk/client';
 import { defineUpdate, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 export const addItem = defineUpdate<[sku: string, quantity: number], number>('orders.add-item');
@@ -801,6 +835,13 @@ export const order = defineWorkflow(
   },
   { updates: [addItem, close], updateValidators: [addItem] },
 );
+```
+
+クライアントは、独立したプログラムから更新を送ります。
+
+```ts title="update-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { addItem, close, order } from './updates.ts';
 
 const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
 const handle = await client.start(order, { workflowId: 'order-44', taskQueue: 'orders', args: ['order-44'] });
@@ -1188,7 +1229,8 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 
 スローしたワークフローはその実行を失敗させます。グループ化されていない並行
 await のように、プロトコルで表現できない形はワークフロータスクを型付きの拒否で
-失敗させます。実行は開いたままで、修正したデプロイが実行を再開します。
+失敗させます。実行は開いたままです。修正したコードをデプロイしてから、
+[実行を修復](../features/versioning.md#blocked-run)してください。
 
 ## リプレイテスト {#replay}
 

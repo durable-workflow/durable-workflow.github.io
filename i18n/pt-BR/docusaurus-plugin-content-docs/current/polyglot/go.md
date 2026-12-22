@@ -92,32 +92,15 @@ Instale a versão publicada no seu módulo Go:
 
 ## Execute o primeiro workflow {#run-from-source}
 
-Você precisa do Go 1.26 ou 1.27, do `curl` e do
-[CLI do Durable Workflow](./cli.mdx), que fornece o servidor de
-desenvolvimento. Use o CLI 2.39.0 neste exemplo. Inicie
-o servidor em um terminal com um arquivo de token privado:
+É sua primeira vez com o Durable Workflow? Siga antes o guia
+[Primeiros passos](/docs/quickstart/#choose-one-language). Ele inicia um Server e
+executa um programa Go completo em poucos minutos. Depois,
+[Seu segundo workflow](/docs/second-workflow/) acrescenta retentativas, um sinal,
+um reinício do worker e uma mudança no código.
 
-```sh
-workdir=$(mktemp -d)
-printf '%s\n' "$workdir"
-(umask 077; openssl rand -hex 24 > "$workdir/token")
-dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
-  --data-dir="$workdir/data" --token-file="$workdir/token"
-```
-
-Em um segundo terminal, abra um diretório vazio. Substitua `PORT` pela porta anunciada pelo servidor e `/path/to/workdir` pelo diretório exibido no primeiro terminal:
-
-```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v1.0.0/examples/firstworkflow/main.go
-go mod init hello-workflow
-go get %%artifact.goModulePin%%
-DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
-```
-
-O exemplo registra um worker Go, inicia uma execução, conclui a tarefa de
-workflow e exibe `Hello, Durable Workflow!`.
-
-O [guia de início rápido do repositório](https://github.com/durable-workflow/sdk-go/tree/v1.0.0#run-your-first-workflow) também mostra como executar o exemplo a partir de uma cópia local do repositório.
+Um worker Go precisa de um `WorkerID`. Dê a cada processo o seu próprio e
+mantenha-o quando o processo reiniciar. Dois processos com o mesmo ID ao mesmo
+tempo não funcionam.
 
 ## Dê nomes a workflows e atividades {#typed-references}
 
@@ -222,9 +205,20 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 	if err := workflow.Sleep(ctx, 30*time.Second); err != nil {
 		return "", err
 	}
-	return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID})
+	return workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID},
+		workflow.ActivityOptions{
+			StartToCloseTimeout: 30 * time.Second,
+			RetryPolicy: &workflow.ActivityRetryPolicy{
+				MaxAttempts: 5,
+				Backoff:     []time.Duration{2 * time.Second},
+			},
+		})
 }
 ```
+
+Dê a cada atividade um limite de tempo e uma política de retentativa, como acima.
+Sem uma política, ela é tentada uma única vez, e uma falha ou um worker perdido
+encerra o workflow. Consulte [Opções de atividade](./activity-options.md).
 
 Devolva imediatamente o erro de cada operação durável. O SDK usa esse erro para
 suspender o workflow na operação e retomá-lo na próxima tarefa.

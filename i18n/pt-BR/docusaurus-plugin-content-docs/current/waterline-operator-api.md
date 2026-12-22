@@ -195,14 +195,11 @@ implantação e os dois limites de autenticação.
 como interface de coleta Prometheus. Use métricas dos SDKs de workers para
 latência do runtime e telemetria personalizada da aplicação.
 
-Os [Limites operacionais do operador](/docs/monitoring/)
-definem como interpretar esses diagnósticos durante implantações e
-resposta a incidentes. Em particular:
+Estes campos são os mais importantes durante um rollout ou um incidente:
 
 | Família de campos | Significado |
 | --- | --- |
 | `operator_metrics.backlog.*` | Contagens de trabalho durável executável, atrasado, sob lease, não saudável, que exige reparo, com falha de reserva e bloqueado por compatibilidade, além dos fatos de fluxo de fila `tasks_added_last_minute` e `tasks_dispatched_last_minute` de toda a frota. |
-| `operator_metrics.matching_role.*` | Contrato local de correspondência/despacho do nó para o processo que atende à requisição: `queue_wake_enabled`, `shape` da implantação, `task_dispatch_mode`, `partition_primitives` congeladas e `backpressure_model` atual. |
 | `operator_metrics.repair.*` | Impacto das varreduras do laço de reparo, incluindo candidatos selecionados, idade dos candidatos e pressão de varredura. |
 | `operator_metrics.projections.*` | Contagens de divergência de projeções para resumos de execução, esperas, linhas do tempo, temporizadores e linhagem. |
 | `operator_metrics.command_contracts.*` | Instantâneos legados de contratos WorkflowStarted que ainda precisam ser preenchidos. |
@@ -223,8 +220,8 @@ duráveis distintas cujo último despacho bem-sucedido ocorreu na mesma janela.
 Use os totais de fluxo com as rotas de visibilidade de filas do servidor,
 e não isoladamente. O Waterline informa se a entrada durável supera o
 despacho, enquanto `/api/task-queues` e `/api/task-queues/{taskQueue}`
-informam se a fila sobrecarregada está `saturated`, intencionalmente
-`throttled`, `no_active_workers` ou com falta de pollers saudáveis ou slots por outro motivo.
+informam se a fila sobrecarregada está `saturated`, com `no_active_workers` ou
+com falta de workers ou slots por outro motivo.
 
 `GET /waterline/api/v2/health` expõe as mesmas evidências locais de fila
 sem sair da interface Waterline. Scripts e painéis que precisam do estado
@@ -232,15 +229,7 @@ atual de filas de um namespace devem ler `queue_visibility.task_queues[]`
 para estatísticas por fila e `coordination_alerts[]` para o resumo das
 condições de fila ou saúde que precisam de atenção do operador.
 
-Os campos `matching_role` respondem a outra pergunta: qual topologia de
-correspondência este nó atende atualmente? `shape` distingue `in_worker`
-de `dedicated`, `partition_primitives` fixa os eixos de roteamento em
-`connection`/`queue`/`compatibility`/`namespace`, e `backpressure_model`
-atualmente informa `lease_ownership`. Trate esse bloco como local ao
-processo. Em implantações com topologias mistas, compare-o entre nós antes
-de presumir que diferenças de pendências ou polls indicam problemas de workers.
-
-`GET /waterline/api/v2/health` usa a mesma distinção: `error` bloqueia,
+Em `GET /waterline/api/v2/health`, `error` bloqueia,
 `warning` é consultivo e `ok` significa que a ponte atual de operação v2 está pronta.
 
 ## Visualizações de listagem {#list-views}

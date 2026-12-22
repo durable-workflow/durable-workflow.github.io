@@ -39,6 +39,14 @@ import TabItem from '@theme/TabItem';
 | 期限の前にシグナルが届くか、述語が true になる。 | `SignalApplied` または `ConditionWaitSatisfied`。Server はタイマーをキャンセルし、`TimerCancelled` を記録します。 |
 | 期限が先に過ぎる。 | `TimerFired`。条件待機ではその後に `ConditionWaitTimedOut`。 |
 
+:::caution 期限付きで待機している間は Worker を動かし続けてください
+
+シグナルや更新が届いてから期限が過ぎるまでの間、Worker が一つも動いていないと、期限内に届いていても
+ワークフローはタイムアウトの分岐に進みます。Server で修正されるまでは、Worker が停止しうる時間より
+長い期限を選んでください。
+
+:::
+
 期限の後に届いたシグナルも、[シグナル](./signals.md#what-the-server-records-and-refuses)で
 説明したとおり受け付けられて記録されます。記録された結果は変わりません。ワークフローコードは
 後の待機でそれを読み取れます。
