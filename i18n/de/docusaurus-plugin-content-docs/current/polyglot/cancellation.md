@@ -59,8 +59,8 @@ Bei einigen SDK-Versionen kann eine kürzere Zeit Sie die ganze Bereinigung kost
 | TypeScript 0.4.5 bis 0.4.7 | Die Bereinigung kann verloren gehen | Die Bereinigung kann mit etwa 60 Sekunden Verspätung beginnen |
 | TypeScript 0.1.1, 0.2.0 und 0.4.4 | Die Bereinigung kann verloren gehen | Die Bereinigung kann auch dann verloren gehen |
 
-Diese Ergebnisse wurden mit Server 3.74.0 gemessen. PHP 3.64.0, Rust 6.9.2 und
-TypeScript 0.4.8 erledigen die Bereinigung innerhalb von Sekunden. Andere
+Diese Ergebnisse wurden mit Server 3.74.0 gemessen. PHP 3.64.0, Python
+2.56.5, Rust 6.9.2 und TypeScript 0.4.8 erledigen die Bereinigung innerhalb von Sekunden. Andere
 Versionen wurden nicht gemessen.
 
 Dazu kommt es, wenn die Anfrage eintrifft, während ein Workflow-Task läuft, und
@@ -71,7 +71,7 @@ den Task ab, damit er zuerst den Abbruch zustellen kann. Diese Versionen geben
 den abgelehnten Task nicht richtig zurück. Bei den Versionen, deren Bereinigung
 nur verspätet beginnt, bekommt der Lauf den nächsten Task nach dem Ende der
 Lease, also nach 60 Sekunden. Bei den anderen bekommt er keinen Task mehr, oder
-jeder weitere schlägt erneut fehl. Mit PHP 3.64.0 und Rust 6.9.2 bricht die
+jeder weitere schlägt erneut fehl. Mit PHP 3.64.0, Python 2.56.5 und Rust 6.9.2 bricht die
 Bereinigung nach ihrem ersten Schritt ab, wenn der abgelehnte Task mit dem
 Warten auf eine Gruppe oder eine Auswahl geendet hat.
 

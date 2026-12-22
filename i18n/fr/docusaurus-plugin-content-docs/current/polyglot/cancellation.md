@@ -60,8 +60,8 @@ courte peut vous faire perdre tout le nettoyage :
 | TypeScript 0.4.5 à 0.4.7 | Le nettoyage peut être perdu | Le nettoyage peut commencer avec environ 60 secondes de retard |
 | TypeScript 0.1.1, 0.2.0 et 0.4.4 | Le nettoyage peut être perdu | Le nettoyage peut être perdu aussi |
 
-Ces résultats ont été mesurés avec Server 3.74.0. PHP 3.64.0, Rust 6.9.2 et
-TypeScript 0.4.8 effectuent le nettoyage en quelques secondes. Les autres
+Ces résultats ont été mesurés avec Server 3.74.0. PHP 3.64.0,
+Python 2.56.5, Rust 6.9.2 et TypeScript 0.4.8 effectuent le nettoyage en quelques secondes. Les autres
 versions n'ont pas été mesurées.
 
 Cela se produit quand la demande arrive pendant l'exécution d'une tâche de
@@ -72,7 +72,7 @@ Server refuse la tâche afin de livrer d'abord l'annulation. Ces versions ne
 rendent pas correctement la tâche refusée. Dans les versions où le nettoyage
 commence seulement en retard, l'exécution reçoit la tâche suivante à la fin du
 bail, au bout de 60 secondes. Dans les autres, elle n'en reçoit plus aucune, ou
-chacune échoue à nouveau. Avec PHP 3.64.0 et Rust 6.9.2, le nettoyage s'arrête
+chacune échoue à nouveau. Avec PHP 3.64.0, Python 2.56.5 et Rust 6.9.2, le nettoyage s'arrête
 après sa première étape si la tâche refusée s'est terminée par l'attente d'un
 groupe ou d'une sélection.
 

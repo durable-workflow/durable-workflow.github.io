@@ -59,8 +59,8 @@ versões dos SDKs, um tempo menor pode fazer você perder toda a limpeza:
 | TypeScript 0.4.5 a 0.4.7 | A limpeza pode ser perdida | A limpeza pode começar com cerca de 60 segundos de atraso |
 | TypeScript 0.1.1, 0.2.0 e 0.4.4 | A limpeza pode ser perdida | A limpeza também pode ser perdida |
 
-Esses resultados foram medidos com o Server 3.74.0. O PHP 3.64.0, o Rust 6.9.2 e
-o TypeScript 0.4.8 fazem a limpeza em poucos segundos. As outras versões não
+Esses resultados foram medidos com o Server 3.74.0. O PHP 3.64.0, o
+Python 2.56.5, o Rust 6.9.2 e o TypeScript 0.4.8 fazem a limpeza em poucos segundos. As outras versões não
 foram medidas.
 
 Isso acontece quando a solicitação chega enquanto uma tarefa de workflow está em
@@ -71,7 +71,7 @@ para poder entregar primeiro o cancelamento. Essas versões não devolvem
 corretamente a tarefa recusada. Nas versões em que a limpeza só começa com
 atraso, a execução recebe a próxima tarefa quando o lease termina, após 60
 segundos. Nas outras, ela não recebe mais nenhuma, ou cada uma falha de novo.
-Com o PHP 3.64.0 e o Rust 6.9.2, a limpeza é interrompida após o primeiro passo
+Com o PHP 3.64.0, o Python 2.56.5 e o Rust 6.9.2, a limpeza é interrompida após o primeiro passo
 se a tarefa recusada terminou na espera de um grupo ou de uma seleção.
 
 A [limpeza acionada pelo prazo](../features/timeouts.md#timeout-cleanup) com uma reserva

@@ -56,8 +56,9 @@ shorter time can cost you the whole cleanup:
 | TypeScript 0.4.5 to 0.4.7 | The cleanup can be lost | The cleanup can start about 60 seconds late |
 | TypeScript 0.1.1, 0.2.0 and 0.4.4 | The cleanup can be lost | The cleanup can be lost too |
 
-These results were measured on Server 3.74.0. PHP 3.64.0, Rust 6.9.2 and
-TypeScript 0.4.8 clean up within seconds. Other versions weren't measured.
+These results were measured on Server 3.74.0. PHP 3.64.0, Python 2.56.5,
+Rust 6.9.2 and TypeScript 0.4.8 clean up within seconds. Other versions weren't
+measured.
 
 It happens when the request arrives while a workflow task is running, and the
 task then ends in a wait for a signal, a condition, a child workflow, a group or
@@ -66,8 +67,9 @@ affected. The Server refuses the task so that it can deliver the cancellation
 first. These versions don't hand the refused task back properly. In the versions
 where the cleanup only starts late, the run gets its next task when the lease
 ends, after 60 seconds. In the others, it gets no further task, or each one
-fails again. With PHP 3.64.0 and Rust 6.9.2, the cleanup stops after its
-first step if the refused task ended in a wait for a group or a selection.
+fails again. With PHP 3.64.0, Python 2.56.5 and Rust 6.9.2, the cleanup stops
+after its first step if the refused task ended in a wait for a group or a
+selection.
 
 [Timeout cleanup](../features/timeouts.md#timeout-cleanup) with a short allowance
 can lose the cleanup in the same way.

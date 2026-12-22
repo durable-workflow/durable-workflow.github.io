@@ -60,8 +60,8 @@ hacerte perder toda la limpieza:
 | TypeScript 0.4.5 a 0.4.7 | La limpieza puede perderse | La limpieza puede empezar unos 60 segundos tarde |
 | TypeScript 0.1.1, 0.2.0 y 0.4.4 | La limpieza puede perderse | La limpieza también puede perderse |
 
-Estos resultados se midieron con Server 3.74.0. PHP 3.64.0, Rust 6.9.2 y
-TypeScript 0.4.8 hacen la limpieza en cuestión de segundos. Las demás versiones
+Estos resultados se midieron con Server 3.74.0. PHP 3.64.0, Python
+2.56.5, Rust 6.9.2 y TypeScript 0.4.8 hacen la limpieza en cuestión de segundos. Las demás versiones
 no se midieron.
 
 Ocurre cuando la solicitud llega mientras se ejecuta una tarea de workflow y la
@@ -71,8 +71,8 @@ un temporizador no se ve afectada. El Server rechaza la tarea para poder
 entregar antes la cancelación. Estas versiones no devuelven bien la tarea
 rechazada. En las versiones en las que la limpieza solo empieza tarde, la
 ejecución recibe la siguiente tarea cuando vence el lease, a los 60 segundos. En
-las demás, no recibe ninguna más, o cada una vuelve a fallar. Con PHP 3.64.0 y
-Rust 6.9.2, la limpieza se detiene después de su primer paso si la tarea
+las demás, no recibe ninguna más, o cada una vuelve a fallar. Con PHP 3.64.0,
+Python 2.56.5 y Rust 6.9.2, la limpieza se detiene después de su primer paso si la tarea
 rechazada terminó en la espera de un grupo o de una selección.
 
 La [limpieza activada por plazo](../features/timeouts.md#timeout-cleanup) con un
