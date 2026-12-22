@@ -1,22 +1,24 @@
 .heroBanner { padding: 6rem 0 5rem; }
-.heroGrid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 5rem; align-items: center; }
+.heroGrid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 3.5rem; align-items: center; }
 .heroBanner h1 { max-width: 12ch; font-size: clamp(3.5rem, 5.2vw, 4.5rem); line-height: 1.05; letter-spacing: -.03em; margin: 1.25rem 0; }
 .lede { font-size: 1.25rem; color: var(--dw-ink); margin-bottom: 1rem; }
 .description { max-width: 36rem; color: var(--dw-ink-2); }
 .buttons { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
-.startCard { min-width: 0; padding: 2rem; background: var(--dw-surface); border: 1px solid var(--dw-line); border-radius: 8px; }
-.startCard h2 { font-size: 1.75rem; margin: .75rem 0 1.5rem; }
-.startLink { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 76px; padding: 1rem 0; border-top: 1px solid var(--dw-line); color: var(--dw-ink); }
-.startLink:hover { text-decoration: none; color: var(--dw-action); }
-.startLink strong { font-weight: 600; }
-.startLink small { display: block; color: var(--dw-muted); margin-top: .25rem; font-size: .8125rem; }
+.sdks { padding: 3rem 0; border-top: 1px solid var(--dw-line); }
+.sdks h2 { font-size: 1.75rem; margin-bottom: 1.5rem; }
+.sdkList { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; }
+.sdk { display: flex; justify-content: space-between; gap: .5rem; height: 100%; min-height: 76px; padding: 1rem; background: var(--dw-surface); border: 1px solid var(--dw-line); border-radius: 8px; color: var(--dw-ink); }
+.sdk:hover { text-decoration: none; color: var(--dw-action); }
+.sdk strong { font-weight: 600; }
+.sdk small { display: block; color: var(--dw-muted); margin-top: .25rem; font-size: .8125rem; }
 @media (max-width: 996px) {
   .heroBanner { padding: 3.5rem 0; }
-  .heroGrid { gap: 2rem; grid-template-columns: 1.1fr 1fr; }
+  .heroGrid { gap: 2rem; grid-template-columns: 1fr; }
+  .sdkList { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 700px) {
   .heroGrid { grid-template-columns: 1fr; }
   .heroBanner h1 { font-size: clamp(2.75rem, 11vw, 3.5rem); }
-  .startCard { padding: 1.5rem; }
+  .sdkList { grid-template-columns: 1fr; }
   .buttons { flex-direction: column; align-items: stretch; }
 }

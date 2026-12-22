@@ -92,26 +92,14 @@
   "homepage.problems.compareGuide": {
     "message": "Temporal や Airflow などと比較する"
   },
-  "homepage.features.runtime.selfHost": {
-    "message": "スタンドアロンの Server をセルフホスト"
+  "homepage.howItWorks": {
+    "message": "仕組み"
   },
-  "homepage.features.runtime.databases": {
-    "message": "スタンドアロンの Server を SQLite、MySQL、MariaDB、PostgreSQL のいずれかで自分で運用し、HTTP でワーカーを接続します。"
+  "homepage.code.caption": {
+    "message": "待機中にワーカーを止めて、もう一度起動してみてください。注文は発送され、二重に請求されることもありません。"
   },
-  "homepage.getStarted": {
-    "message": "はじめる"
-  },
-  "homepage.features.languages.title": {
-    "message": "Go、PHP、Python、Rust、TypeScript で開発"
-  },
-  "homepage.features.languages.description": {
-    "message": "公式 SDK でクライアント、ワークフロー、アクティビティを作成。共通の公開プロトコルと、言語をまたいで利用できる Avro 形式を使います。"
-  },
-  "homepage.features.recovery.title": {
-    "message": "障害後も処理を続ける"
-  },
-  "homepage.features.recovery.description": {
-    "message": "永続履歴、決定的なリプレイ、タイマー、リトライ、シグナル、更新、子ワークフロー、Saga で、長時間の処理を継続できます。"
+  "homepage.code.link": {
+    "message": "最初のワークフローを実行する"
   },
   "navbar.github.repository": {
     "message": "GitHub リポジトリ"
@@ -337,9 +325,6 @@
   },
   "identity.heroTitle": {
     "message": "止まらずに進むワークフロー。"
-  },
-  "identity.startEyebrow": {
-    "message": "次のステップ"
   },
   "identity.startTitle": {
     "message": "使い慣れた環境から始める。"

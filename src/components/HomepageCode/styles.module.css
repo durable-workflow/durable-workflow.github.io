@@ -1,0 +1,21 @@
+/* Without this, a long line of code makes the whole page wider on a phone. */
+.code { min-width: 0; }
+/* The same panel as on the start pages of the five SDKs: dark in both themes. */
+.panel { min-width: 0; overflow: hidden; background: var(--dw-code-background); border: 1px solid #2e3934; border-radius: var(--dw-radius-card); }
+.tabs { margin: 0; overflow-x: auto; border-bottom: 1px solid #2e3934; font: 400 .8125rem var(--dw-font-mono); }
+.tabs li { padding: .75rem .875rem; border-radius: 0; border-bottom-width: 2px; color: var(--dw-code-muted); }
+.tabs li:hover { background: transparent; color: var(--dw-code-foreground); }
+.tabs li[aria-selected='true'] { color: var(--dw-code-foreground); border-bottom-color: #5fe0a6; }
+.panel :global(.margin-top--md) { margin-top: 0 !important; }
+.block { margin: 0; border-radius: 0; box-shadow: none; }
+/* The longest example has 18 lines. A fixed height keeps the page still when the language changes. */
+.block pre { min-height: 26rem; }
+.block pre code { font-size: .8125rem; line-height: 1.65; font-variant-ligatures: none; }
+.caption { margin: .75rem 0 0; font-size: .875rem; color: var(--dw-ink-2); }
+@media (max-width: 600px) {
+  .tabs li { padding: .75rem .5rem; font-size: .75rem; }
+  .block pre { min-height: 0; }
+  /* The rest of a wrapped line starts eight characters in. */
+  .block pre code > div { padding-left: 8ch; text-indent: -8ch; }
+  .block pre code { white-space: pre-wrap; overflow-wrap: anywhere; padding-inline: 10px; font-size: min(.8125rem, 2.6vw); }
+}

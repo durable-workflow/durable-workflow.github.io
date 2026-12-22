@@ -3,7 +3,7 @@ import Head from '@docusaurus/Head';
 import Link from '@docusaurus/Link';
 import Translate, {translate} from '@docusaurus/Translate';
 import Layout from '@theme/Layout';
-import HomepageFeatures from '@site/src/components/HomepageFeatures';
+import HomepageCode from '@site/src/components/HomepageCode';
 import HomepageProblems from '@site/src/components/HomepageProblems';
 import identityLinks from '@site/static/identity/links.json';
 import stableReleases from '@site/static/stable-releases.json';
@@ -43,22 +43,36 @@ function HomepageHeader() {
           <p className={styles.lede}><Translate id="homepage.problemLede">Write a process with many steps as ordinary code. After a crash, a deploy or a three-day wait, it carries on where it stopped.</Translate></p>
           <p className={styles.description}><Translate id="homepage.problemDescription">An open source durable execution engine for Go, PHP, Python, Rust, and TypeScript. Host the Server yourself and connect workers over plain HTTP.</Translate></p>
           <div className={styles.buttons}>
-            <Link className="button button--primary" data-homepage-action="get-started" data-action-priority="primary" to="/docs/introduction/">
-              <Translate id="homepage.getStarted">Get started</Translate><span aria-hidden="true"> →</span>
+            <Link className="button button--primary" data-homepage-action="first-workflow" data-action-priority="primary" to="/docs/quickstart/">
+              <Translate id="homepage.code.link">Run your first workflow</Translate><span aria-hidden="true"> →</span>
+            </Link>
+            <Link className="button button--secondary" data-homepage-action="how-it-works" to="/docs/how-it-works/">
+              <Translate id="homepage.howItWorks">How it works</Translate>
             </Link>
           </div>
         </div>
-        <div className={styles.startCard}>
-          <p className="dw-eyebrow"><Translate id="identity.startEyebrow">Your next step</Translate></p>
-          <h2><Translate id="identity.startTitle">Start where you build.</Translate></h2>
-          {sdkLanguages.map(([language, label]) => (
-            <Link key={language} className={styles.startLink} to={identityLinks[language]}>
-              <span><strong>{label}</strong><small><Translate id="identity.sdkGuide">SDK guide and API reference</Translate></small></span><span aria-hidden="true">↗</span>
-            </Link>
-          ))}
-        </div>
+        <HomepageCode />
       </div>
     </header>
+  );
+}
+
+function HomepageSdks() {
+  return (
+    <section className={styles.sdks} aria-labelledby="homepage-sdks">
+      <div className="container">
+        <h2 id="homepage-sdks"><Translate id="identity.startTitle">Start where you build.</Translate></h2>
+        <ul className={styles.sdkList}>
+          {sdkLanguages.map(([language, label]) => (
+            <li key={language}>
+              <Link className={styles.sdk} to={identityLinks[language]}>
+                <span><strong>{label}</strong><small><Translate id="identity.sdkGuide">SDK guide and API reference</Translate></small></span><span aria-hidden="true">↗</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 
@@ -69,8 +83,8 @@ export default function Home() {
       <Head><meta property="og:title" content="Durable Workflow" /><meta name="twitter:title" content="Durable Workflow" /><script type="application/ld+json">{JSON.stringify(softwareApplication)}</script></Head>
       <main>
         <HomepageHeader />
+        <HomepageSdks />
         <HomepageProblems />
-        <HomepageFeatures />
       </main>
     </Layout>
   );
