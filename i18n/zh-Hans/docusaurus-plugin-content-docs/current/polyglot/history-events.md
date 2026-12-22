@@ -19,6 +19,12 @@ keywords:
 
 负载成员按 Native 写入的形式列出。标记为可选的成员在没有值时省略。任何负载都可能新增成员，因此重放器应忽略它不认识的成员。
 
+## Worker 不认识的事件类型 {#unknown-event-types}
+
+较新的 Server 可能会记录 Worker 尚不认识的事件类型。Worker 会跳过这样的事件，并为每种类型写一行日志。
+
+有一个例外。如果负载包含以下任一成员，该事件就属于工作流的某个步骤、作用域或等待：`sequence`、`workflow_sequence`、`operation_sequence`、`turn_sequence`、`activity_execution_id`、`child_call_id`、`condition_wait_id`、`scope_id`、`selection_group_id`、`service_call_id`、`signal_wait_id` 或 `timer_id`。跳过它可能会改变工作流的行为，因此 Worker 会改为让该工作流任务失败。随后 Server 会再次提供该任务，认识该类型的 Worker 可以接手。
+
 ## 事件封装 {#event-envelopes}
 
 同一个已存储事件会以两种封装之一到达读取方。
@@ -83,6 +89,10 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 当具有相同工作流 ID 的启动作为重复启动被拒绝时，写入现有运行。
 
 负载：`StartAccepted` 的成员，带 `outcome: "rejected_duplicate"` 和 `rejection_reason: "instance_already_started"`。
+
+不产生工作流任务。
+
+`StartRejected` 和第二个 `StartAccepted` 都不是步骤，重放会跳过它们。它们可能出现在打开的运行的历史中的任何位置，也可能位于同一步骤的事件之间。如果启动在运行关闭之后被拒绝，`StartRejected` 会追加在关闭事件之后。
 
 ### `WorkflowStarted` {#workflowstarted}
 

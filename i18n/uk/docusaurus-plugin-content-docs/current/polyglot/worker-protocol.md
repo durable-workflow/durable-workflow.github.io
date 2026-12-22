@@ -206,6 +206,19 @@ do {
 `x-durable-workflow-signal-received-late-sequence` в
 [OpenAPI worker-протоколу](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
 
+У Native Server сторінка історії може закінчуватися подіями, записаними вже після
+отримання task, тобто далі за `last_history_sequence`, що надійшов разом із ним.
+Тоді сторінка містить новий `last_history_sequence` цього run. Воркер може
+використовувати ці події, і Server приймає команди, які з них випливають.
+Читайте сторінки, доки `next_history_page_token` не стане `null`, і перевіряйте,
+що в послідовності немає пропусків.
+
+Наступний task цього run може повідомити про результат, який воркер уже
+використав. Якщо такий task не приносить нічого нового, завершіть його через
+[`WorkflowTaskWaitingForHistory`](#completion-heartbeat-and-fail-requests). Лише
+воркер, зареєстрований для `workflow_task_turns`, отримує сторінки, які
+закінчуються там, де закінчувалася історія в момент отримання task.
+
 ### Стиснення історії {#history-compression}
 
 Для workflows з дуже великою історією bridge чи Server може стиснути
@@ -302,6 +315,7 @@ Workers мають перевіряти `poll_status` перед припуще�
 | `throttled` | `200` | Обмеження приймання черги не дозволили новий lease цієї спроби poll. |
 | `unavailable` | `503` або `200` | Server не міг безпечно координувати чергу й повернув типізований unavailable. |
 | `draining` | `409` | Група build ID worker у drain. Server відмовляє в новому lease і повертає `reason: "worker_draining"`. |
+| `stale_worker_registration` | `200` | Реєстрацію воркера замінено, або воркер надто довго не виходив на зв'язок. Див. [Heartbeat воркера](#worker-heartbeats). |
 
 ### Запити completion, heartbeat і fail {#completion-heartbeat-and-fail-requests}
 
@@ -394,6 +408,63 @@ Endpoints і тіла запитів:
 Офіційні SDK надсилають токен починаючи з Go v0.32.0, PHP 3.49.0, Python 2.42.0 і Rust 5.11.0. Оновіть воркери до сервера. `DW_WORKER_LEASE_CREDENTIAL=declared` — тимчасове налаштування для відкату, яке вимагає токен лише від воркерів, що оголошують можливість `lease_registration_token`.
 
 Використовуйте Native Server 3.50.1 або новішу версію з Rust-worker в іменованих namespace і Rust SDK 5.11.1 або новішу версію для activity з тайм-аутом heartbeat. Обидва випуски виправляють попередню доставку activity до worker, які надсилають токен.
+
+### Heartbeat воркера {#worker-heartbeats}
+
+Воркер підтримує свою реєстрацію активною через `POST /api/worker/heartbeat`:
+
+```json
+{
+  "worker_id": "py-worker-1",
+  "registration_token": "<registration-token>",
+  "process_metrics": {
+    "process_id": 4711,
+    "host": "orders-7f9c",
+    "process_started_at": "2026-12-22T08:00:00Z"
+  }
+}
+```
+
+`process_metrics` необов'язковий, і реєстрація також його приймає. Недійсне значення відхиляється з `422 invalid_worker_definition`.
+
+| Член | Тип | Значення |
+| --- | --- | --- |
+| `process_id` | ціле число ≥ 0 | Разом із двома наступними ідентифікує процес. |
+| `host` | рядок до 255 символів | Ім'я хоста або pod. |
+| `process_started_at` | рядок до 64 символів | Коли процес запущено. |
+| `cpu_percent`, `memory_bytes`, `process_uptime_seconds` | число ≥ 0 | Показуються операторам. |
+
+`GET /api/workers/{workerId}` показує, що воркер повідомив востаннє. Відповідь на heartbeat містить, зокрема:
+
+```json
+{
+  "worker_id": "py-worker-1",
+  "acknowledged": true,
+  "heartbeat_interval_seconds": 10,
+  "stale_after_seconds": 30
+}
+```
+
+- `heartbeat_interval_seconds`: як часто надсилати heartbeat. Відповідь на реєстрацію також його містить.
+- `stale_after_seconds`: як довго воркер може не виходити на зв'язок, перш ніж його реєстрація застаріє. Значення задає [`DW_WORKER_STALE_AFTER_SECONDS`](./server-config-reference.md).
+
+**Після перерви у зв'язку.** Poll із поточним `registration_token` зараховується як heartbeat. Тому після збою воркер може продовжувати poll без повторної реєстрації. Poll без токена повертає `task: null` з `poll_status: "stale_worker_registration"`, доки воркер не надішле heartbeat або не зареєструється знову.
+
+**Поки poll відкритий:**
+
+| Подія | Poll із `registration_token` | Poll без нього |
+| --- | --- | --- |
+| Воркер надсилає heartbeat. | Залишається відкритим | Залишається відкритим |
+| Heartbeat для того самого `worker_id` називає інший процес у `process_metrics`. | Залишається відкритим | Завершується з `stale_worker_registration` |
+| Той самий `worker_id` реєструється знову. | Завершується з `stale_worker_registration` | Завершується з `stale_worker_registration` |
+
+Надсилайте токен з кожним poll. Якщо poll із токеном завершується з `stale_worker_registration`, ця реєстрація закінчилася, і воркер має зареєструватися знову. Heartbeat, відхилений з `409 worker_registration_superseded`, означає те саме, але тоді воркеру потрібен новий `worker_id`.
+
+:::note Server 3.73.0 і раніші версії
+
+Heartbeat без `process_metrics` завершує власні відкриті poll воркера, а застаріла реєстрація відхиляє й poll із токеном. В обох випадках зареєструйте воркер знову.
+
+:::
 
 ### Типи команд {#command-types}
 

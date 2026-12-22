@@ -27,6 +27,20 @@ Os membros de payload aparecem como o Native os grava. Um membro marcado como
 opcional é omitido quando não tem valor. Novos membros podem ser acrescentados
 a qualquer payload, então um replayer deve ignorar os membros que não conhece.
 
+## Tipos de evento que um worker não conhece {#unknown-event-types}
+
+Um Server mais novo pode registrar um tipo de evento que um worker ainda não
+conhece. O worker ignora esse evento e escreve uma linha de log por tipo.
+
+Há uma exceção. Se o payload tiver um destes membros, o evento pertence a um
+passo, a um escopo ou a uma espera do workflow:
+`sequence`, `workflow_sequence`, `operation_sequence`, `turn_sequence`,
+`activity_execution_id`, `child_call_id`, `condition_wait_id`, `scope_id`,
+`selection_group_id`, `service_call_id`, `signal_wait_id` ou `timer_id`.
+Ignorá-lo poderia mudar o que o workflow faz, então o worker faz a tarefa de
+workflow falhar. O Server a oferece de novo, e um worker que conhece o tipo
+pode assumi-la.
+
 ## Envelopes de eventos {#event-envelopes}
 
 O mesmo evento armazenado chega a um leitor em um de dois envelopes.
@@ -138,6 +152,14 @@ recusado como duplicado.
 
 Payload: os membros de `StartAccepted` com `outcome: "rejected_duplicate"` e
 `rejection_reason: "instance_already_started"`.
+
+Não gera tarefa de workflow.
+
+`StartRejected` e um segundo `StartAccepted` não são passos, e o replay ignora
+os dois. Eles podem aparecer em qualquer ponto do histórico de uma execução
+aberta, inclusive entre os eventos de um mesmo passo. Um início recusado
+depois que a execução foi fechada acrescenta um `StartRejected` depois do
+evento de fechamento.
 
 ### `WorkflowStarted` {#workflowstarted}
 

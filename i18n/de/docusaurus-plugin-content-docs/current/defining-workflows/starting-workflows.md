@@ -66,6 +66,13 @@ Keine der beiden Richtlinien öffnet einen geschlossenen Lauf erneut oder
 ersetzt einen Lauf. Verwenden Sie für eine neue Ausführung eine neue
 Workflow-ID.
 
+Der Server zeichnet einen solchen Start am bestehenden Lauf auf: einen
+abgelehnten als
+[`StartRejected`](../polyglot/history-events.md#startrejected) und einen, den
+`use-existing` mit dem offenen Lauf beantwortet, als zweites
+[`StartAccepted`](../polyglot/history-events.md#startaccepted). Keines der beiden
+gibt dem Lauf einen Workflow-Task.
+
 :::note TypeScript-SDK vor 0.4.6
 
 Aktualisieren Sie auf 0.4.7 oder neuer. Bis einschließlich 0.4.5 hält ein

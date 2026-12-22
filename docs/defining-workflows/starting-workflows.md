@@ -63,6 +63,12 @@ use. Both policies create a run when the ID is unused.
 Neither policy reopens a closed run or replaces a run. Use a new workflow ID
 for a new execution.
 
+The Server records such a start on the existing run: a refused one as
+[`StartRejected`](../polyglot/history-events.md#startrejected), and one that
+`use-existing` answers with the open run as a second
+[`StartAccepted`](../polyglot/history-events.md#startaccepted). Neither gives the
+run a workflow task.
+
 :::note TypeScript SDK before 0.4.6
 
 Upgrade to 0.4.7 or later. In 0.4.5 and earlier, a refused start stops the open

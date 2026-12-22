@@ -27,6 +27,20 @@ workflow task. [Довідник команд workflow task](./workflow-task-com
 можуть додаватися нові члени, тож replayer має ігнорувати члени, яких він
 не знає.
 
+## Типи подій, яких воркер не знає {#unknown-event-types}
+
+Новіший Server може записати тип події, якого воркер ще не знає. Воркер
+пропускає таку подію й записує в лог один рядок для кожного типу.
+
+Є один виняток. Якщо payload має один із цих членів, подія належить до кроку,
+scope або очікування workflow:
+`sequence`, `workflow_sequence`, `operation_sequence`, `turn_sequence`,
+`activity_execution_id`, `child_call_id`, `condition_wait_id`, `scope_id`,
+`selection_group_id`, `service_call_id`, `signal_wait_id` або `timer_id`.
+Якщо її пропустити, поведінка workflow може змінитися, тому воркер натомість
+завершує workflow task помилкою. Тоді Server пропонує цей task знову, і його
+може взяти воркер, який знає цей тип.
+
 ## Оболонки подій {#event-envelopes}
 
 Та сама збережена подія доходить до читача в одній із двох оболонок.
@@ -134,6 +148,13 @@ Payload: `workflow_instance_id`, `workflow_run_id`, `workflow_type`,
 
 Payload: члени `StartAccepted` з `outcome: "rejected_duplicate"` і
 `rejection_reason: "instance_already_started"`.
+
+Не дає workflow task.
+
+`StartRejected` і другий `StartAccepted` не є кроками, і replay пропускає
+обидва. Вони можуть з'явитися будь-де в історії відкритого run, навіть між
+подіями одного кроку. Якщо запуск відхилено після закриття run, `StartRejected`
+додається після події закриття.
 
 ### `WorkflowStarted` {#workflowstarted}
 

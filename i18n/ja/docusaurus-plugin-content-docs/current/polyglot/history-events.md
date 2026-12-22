@@ -19,6 +19,12 @@ keywords:
 
 ペイロードメンバーは Native が書き込むとおりに記載しています。任意と記したメンバーは、値がない場合は省略されます。どのペイロードにも新しいメンバーが追加されることがあるため、リプレイヤーは知らないメンバーを無視するべきです。
 
+## Worker が知らないイベント型 {#unknown-event-types}
+
+新しい Server は、Worker がまだ知らないイベント型を記録することがあります。Worker はそのようなイベントを読み飛ばし、型ごとに 1 行のログを出力します。
+
+例外が 1 つあります。ペイロードに次のメンバーのいずれかがある場合、そのイベントはワークフローのステップ、スコープ、または待機に属します: `sequence`、`workflow_sequence`、`operation_sequence`、`turn_sequence`、`activity_execution_id`、`child_call_id`、`condition_wait_id`、`scope_id`、`selection_group_id`、`service_call_id`、`signal_wait_id`、`timer_id`。読み飛ばすとワークフローの動作が変わるおそれがあるため、Worker は代わりにワークフロータスクを失敗させます。Server はそのタスクを再び提供し、その型を知っている Worker が引き受けられます。
+
 ## イベントエンベロープ {#event-envelopes}
 
 同じ保存済みイベントは、2種類のエンベロープのいずれかで読み手に届きます。
@@ -83,6 +89,10 @@ Worker 履歴では、シグナルが適用済みの `SignalReceived` イベン�
 同じワークフロー ID での開始が重複として拒否されたときに、既存の実行に書き込まれます。
 
 ペイロード: `outcome: "rejected_duplicate"` と `rejection_reason: "instance_already_started"` を伴う `StartAccepted` のメンバー。
+
+ワークフロータスクは与えません。
+
+`StartRejected` と 2 つ目の `StartAccepted` はステップではなく、リプレイはどちらも読み飛ばします。開いている実行の履歴のどこにでも現れることがあり、1 つのステップのイベントの間に入ることもあります。実行が閉じた後に開始が拒否されると、終了イベントの後ろに `StartRejected` が追加されます。
 
 ### `WorkflowStarted` {#workflowstarted}
 

@@ -28,6 +28,21 @@ membre indiqué comme facultatif est omis quand il n'a pas de valeur. De
 nouveaux membres peuvent être ajoutés à n'importe quelle charge utile : un
 outil de relecture doit donc ignorer les membres qu'il ne connaît pas.
 
+## Types d'événement qu'un worker ne connaît pas {#unknown-event-types}
+
+Un Server plus récent peut enregistrer un type d'événement qu'un worker ne
+connaît pas encore. Le worker ignore cet événement et écrit une ligne de log
+par type.
+
+Il y a une exception. Si la charge utile contient l'un de ces membres,
+l'événement appartient à une étape, à une portée ou à une attente du workflow :
+`sequence`, `workflow_sequence`, `operation_sequence`, `turn_sequence`,
+`activity_execution_id`, `child_call_id`, `condition_wait_id`, `scope_id`,
+`selection_group_id`, `service_call_id`, `signal_wait_id` ou `timer_id`.
+L'ignorer pourrait changer ce que fait le workflow : le worker fait donc
+échouer la tâche de workflow. Le Server la propose alors de nouveau, et un
+worker qui connaît le type peut la prendre.
+
 ## Enveloppes d'événement {#event-envelopes}
 
 Le même événement stocké parvient à un lecteur dans l'une de deux enveloppes.
@@ -145,6 +160,14 @@ de workflow est refusé comme doublon.
 Charge utile : les membres de `StartAccepted` avec
 `outcome: "rejected_duplicate"` et
 `rejection_reason: "instance_already_started"`.
+
+Ne donne pas de tâche de workflow.
+
+`StartRejected` et un second `StartAccepted` ne sont pas des étapes, et la
+relecture ignore les deux. Ils peuvent apparaître n'importe où dans
+l'historique d'une exécution ouverte, y compris entre les événements d'une même
+étape. Un démarrage refusé après la fermeture de l'exécution ajoute un
+`StartRejected` après l'événement de fermeture.
 
 ### `WorkflowStarted` {#workflowstarted}
 

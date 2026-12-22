@@ -191,6 +191,18 @@ member. Once present, the member never changes. A worker that compares a cached
 The rule is `x-durable-workflow-signal-received-late-sequence` in the
 [worker protocol OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
 
+On Native Server, a history page can end with events recorded after the claim,
+past the `last_history_sequence` that came with the task. The page then carries
+the run's new `last_history_sequence`. A worker may use these events, and the
+Server accepts commands that follow from them. Read pages until
+`next_history_page_token` is `null`, and check that the sequences have no gap.
+
+The run's next task can then announce a result that the worker has already
+used. If such a task brings nothing new, end it with
+[`WorkflowTaskWaitingForHistory`](#completion-heartbeat-and-fail-requests).
+Only a worker that registered for `workflow_task_turns` gets pages that end
+where its claim did.
+
 ### History Compression
 
 For workflows with very large histories, the bridge or server can compress the history events payload to reduce transfer size. Compression is opt-in: the caller must request it via an `Accept-Encoding`-style parameter.
@@ -278,6 +290,7 @@ assumptions about `task`:
 | `throttled` | `200` | Queue admission limits withheld a new lease for this poll attempt. |
 | `unavailable` | `503` or `200` | The server could not safely coordinate the queue and returned a typed unavailable outcome. |
 | `draining` | `409` | The worker's build-id cohort is draining, so the server refuses to lease new work and returns `reason: "worker_draining"`. |
+| `stale_worker_registration` | `200` | The worker's registration was replaced, or the worker was silent for too long. See [Worker heartbeats](#worker-heartbeats). |
 
 ### Completion, Heartbeat, and Fail Requests
 
@@ -390,6 +403,77 @@ Example fail request:
   }
 }
 ```
+
+### Worker heartbeats {#worker-heartbeats}
+
+A worker keeps its registration live with `POST /api/worker/heartbeat`:
+
+```json
+{
+  "worker_id": "py-worker-1",
+  "registration_token": "<registration-token>",
+  "process_metrics": {
+    "process_id": 4711,
+    "host": "orders-7f9c",
+    "process_started_at": "2026-12-22T08:00:00Z"
+  }
+}
+```
+
+`process_metrics` is optional, and the registration accepts it too. An invalid
+value is refused with `422 invalid_worker_definition`.
+
+| Member | Type | Meaning |
+| --- | --- | --- |
+| `process_id` | integer ≥ 0 | Identifies the process, together with the next two. |
+| `host` | string, up to 255 characters | The host or pod name. |
+| `process_started_at` | string, up to 64 characters | When the process started. |
+| `cpu_percent`, `memory_bytes`, `process_uptime_seconds` | number ≥ 0 | Shown to operators. |
+
+`GET /api/workers/{workerId}` shows what the worker last reported. The answer to
+a heartbeat includes:
+
+```json
+{
+  "worker_id": "py-worker-1",
+  "acknowledged": true,
+  "heartbeat_interval_seconds": 10,
+  "stale_after_seconds": 30
+}
+```
+
+- `heartbeat_interval_seconds`: how often to send a heartbeat. The registration
+  response has it too.
+- `stale_after_seconds`: how long a worker may be silent before its registration
+  is stale. [`DW_WORKER_STALE_AFTER_SECONDS`](./server-config-reference.md) sets
+  it.
+
+**After a silence.** A poll that carries the current `registration_token` counts
+as a heartbeat, so a worker can go on polling after an outage without
+registering again. A poll without the token returns `task: null` with
+`poll_status: "stale_worker_registration"` until the worker sends a heartbeat or
+registers again.
+
+**While a poll is open:**
+
+| Event | Poll with `registration_token` | Poll without it |
+| --- | --- | --- |
+| The worker sends a heartbeat. | Stays open | Stays open |
+| A heartbeat for the same `worker_id` names another process in `process_metrics`. | Stays open | Ends with `stale_worker_registration` |
+| The same `worker_id` registers again. | Ends with `stale_worker_registration` | Ends with `stale_worker_registration` |
+
+Send the token with every poll. When a poll that carries it ends with
+`stale_worker_registration`, that registration is over, and the worker has to
+register again. A heartbeat refused with `409 worker_registration_superseded`
+means the same, but the worker then needs a new `worker_id`.
+
+:::note Server 3.73.0 and earlier
+
+A heartbeat without `process_metrics` ends the worker's own open polls, and a
+stale registration refuses polls that carry the token too. In both cases,
+register again.
+
+:::
 
 ### Command Types
 

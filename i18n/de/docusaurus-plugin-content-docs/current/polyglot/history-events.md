@@ -28,6 +28,21 @@ gekennzeichnetes Member fehlt, wenn es keinen Wert hat. Jeder Nutzlast können
 neue Member hinzugefügt werden, daher sollte ein Replayer Member ignorieren,
 die er nicht kennt.
 
+## Ereignistypen, die ein Worker nicht kennt {#unknown-event-types}
+
+Ein neuerer Server kann einen Ereignistyp aufzeichnen, den ein Worker noch
+nicht kennt. Der Worker übergeht ein solches Ereignis und schreibt je Typ eine
+Zeile ins Log.
+
+Es gibt eine Ausnahme. Hat die Nutzlast eines dieser Member, gehört das
+Ereignis zu einem Schritt, einem Bereich oder einer Warteoperation des Workflows:
+`sequence`, `workflow_sequence`, `operation_sequence`, `turn_sequence`,
+`activity_execution_id`, `child_call_id`, `condition_wait_id`, `scope_id`,
+`selection_group_id`, `service_call_id`, `signal_wait_id` oder `timer_id`.
+Es zu übergehen könnte ändern, was der Workflow tut. Deshalb lässt der Worker
+den Workflow-Task fehlschlagen. Der Server bietet den Task dann erneut an, und
+ein Worker, der den Typ kennt, kann ihn übernehmen.
+
 ## Ereignis-Envelopes {#event-envelopes}
 
 Dasselbe gespeicherte Ereignis erreicht einen Leser in einer von zwei
@@ -141,6 +156,14 @@ Duplikat abgelehnt wird.
 
 Nutzlast: die Member von `StartAccepted` mit `outcome: "rejected_duplicate"`
 und `rejection_reason: "instance_already_started"`.
+
+Gibt keinen Workflow-Task.
+
+`StartRejected` und ein zweites `StartAccepted` sind keine Schritte, und das
+Replay übergeht beide. Sie können überall in der Historie eines offenen Laufs
+stehen, auch zwischen den Ereignissen eines einzelnen Schritts. Wird ein Start
+abgelehnt, nachdem der Lauf geschlossen wurde, steht `StartRejected` hinter dem
+abschließenden Ereignis.
 
 ### `WorkflowStarted` {#workflowstarted}
 
