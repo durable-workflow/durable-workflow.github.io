@@ -449,10 +449,16 @@ and `searchAttributes`. With `duplicatePolicy: 'fail'`,
 the default, a second start with the same workflow ID is refused with a `ServerError` whose
 `reason` is `instance_already_started`, even after the run has closed.
 `'use-existing'` returns the run if it's still open. `handle.result()`
-polls the run every 250 ms, follows continue-as-new to the current run, and
+waits for the end of the run, follows continue-as-new to the current run, and
 throws `WorkflowFailedError` or `WorkflowClosedError` when the run did not
 complete. `client.handle(workflowId, runId?)` returns a handle for a run
 another process started.
+
+`handle.result({ timeoutMs: 30_000 })` stops waiting after 30 seconds with a
+`ResultTimeoutError`. The run goes on. When no worker on the task queue runs the
+workflow or the activity that comes next, often because of a mistyped name, the
+client prints a warning after 5 seconds and once more after 30. The `logger` option
+of `Client` sends it elsewhere.
 
 A handle also cancels and terminates the run, reads its history with
 `handle.history()`, appends to its [message streams](#message-streams), and
@@ -1253,6 +1259,19 @@ A workflow that throws fails its run. A shape the protocol cannot express, such
 as an ungrouped concurrent await, fails the workflow task with a typed refusal
 instead. The run stays open. Deploy fixed code, then
 [repair the run](../features/versioning.md#blocked-run).
+
+## If something doesn't work {#troubleshooting}
+
+| What you see | What to do |
+| --- | --- |
+| `Cannot use import statement outside a module` | Run `npm pkg set type=module`. |
+| `HTTP 401 (unauthorized)` | Set the token that the Server was started with. |
+| `no answer from http://...` | The Server isn't running at that address, the `endpoint`. |
+| `HTTP 409 (instance_already_started)` | Start each workflow with a new `workflowId`. |
+| `workflow "..." waits: no worker ...` | The names in the message don't match: the `taskQueue`, or the workflow's or activity's name. |
+| The client waits, and the worker prints `workflow task failed` | Fix what the message names and restart the worker. The run goes on by itself. |
+| `workflow task failed` with `NondeterminismError` | You changed the code of a workflow that has open runs. Keep the old steps for them with [`ctx.patched()`](../features/versioning.md), restart the worker, and [repair the run](../features/versioning.md#blocked-run). |
+| The worker prints `activity attempt failed` | `next` in the message says whether another attempt follows. The activity's `retryPolicy` sets how many it has. |
 
 ## Replay tests {#replay}
 

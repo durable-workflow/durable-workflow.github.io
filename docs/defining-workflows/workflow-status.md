@@ -192,7 +192,7 @@ export async function observe(client: Client): Promise<unknown> {
   const handle = client.handle('order-1042');
   const description = await handle.describe();
   console.log(description.runId, description.status, description.closedReason, description.isTerminal);
-  return handle.result({ signal: AbortSignal.timeout(20_000) });
+  return handle.result({ timeoutMs: 20_000 });
 }
 ```
 

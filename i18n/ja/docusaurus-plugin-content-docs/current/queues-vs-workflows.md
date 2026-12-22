@@ -468,7 +468,7 @@ try {
     taskQueue,
     args: ['1042'],
   });
-  console.log(await handle.result({ signal: AbortSignal.timeout(60_000) }), calls);
+  console.log(await handle.result({ timeoutMs: 60_000 }), calls);
 } finally {
   stop.abort();
   await running;
