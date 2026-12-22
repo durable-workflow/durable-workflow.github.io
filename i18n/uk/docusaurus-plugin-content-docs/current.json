@@ -1,7 +1,75 @@
 {
-  "sidebar.tutorialSidebar.category.Service Mode": {
-    "message": "Режим сервісу",
-    "description": "The label for category 'Service Mode' in sidebar 'tutorialSidebar'"
+  "sidebar.tutorialSidebar.category.Building workflows": {
+    "message": "Створення workflow",
+    "description": "The label for category 'Building workflows' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Building workflows.link.generated-index.description": {
+    "message": "Пишіть workflow та activity на Go, PHP, Python, Rust або TypeScript і тестуйте їх.",
+    "description": "The generated-index page description for category 'Building workflows' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Signals, updates and queries": {
+    "message": "Сигнали, оновлення та запити",
+    "description": "The label for category 'Signals, updates and queries' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Signals, updates and queries.link.generated-index.description": {
+    "message": "Надсилайте дані до workflow, що виконується, чекайте на них і читайте його стан.",
+    "description": "The generated-index page description for category 'Signals, updates and queries' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Timers and schedules": {
+    "message": "Таймери та розклади",
+    "description": "The label for category 'Timers and schedules' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Timers and schedules.link.generated-index.description": {
+    "message": "Чекайте, задавайте обмеження часу й запускайте workflow за розкладом.",
+    "description": "The generated-index page description for category 'Timers and schedules' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Larger workflows": {
+    "message": "Більші workflow",
+    "description": "The label for category 'Larger workflows' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Larger workflows.link.generated-index.description": {
+    "message": "Виконуйте кроки паралельно, розподіляйте роботу між дочірніми workflow, скасовуйте зроблені кроки й тримайте історію короткою.",
+    "description": "The generated-index page description for category 'Larger workflows' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Activities in depth": {
+    "message": "Activity докладно",
+    "description": "The label for category 'Activities in depth' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Activities in depth.link.generated-index.description": {
+    "message": "Heartbeat, параметри та місце виконання activity.",
+    "description": "The generated-index page description for category 'Activities in depth' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Data and search": {
+    "message": "Дані та пошук",
+    "description": "The label for category 'Data and search' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Data and search.link.generated-index.description": {
+    "message": "Знаходьте запуски знову, додавайте до них нотатки, зберігайте або шифруйте великі значення.",
+    "description": "The generated-index page description for category 'Data and search' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Changing running workflows": {
+    "message": "Зміна workflow, що виконуються",
+    "description": "The label for category 'Changing running workflows' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Changing running workflows.link.generated-index.description": {
+    "message": "Розгортайте новий код workflow, поки старі запуски ще відкриті.",
+    "description": "The generated-index page description for category 'Changing running workflows' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Rules and limits": {
+    "message": "Правила та обмеження",
+    "description": "The label for category 'Rules and limits' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Rules and limits.link.generated-index.description": {
+    "message": "Що може робити код workflow, що гарантовано та наскільки великим може стати запуск.",
+    "description": "The generated-index page description for category 'Rules and limits' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.SDKs": {
+    "message": "SDKs",
+    "description": "The label for category 'SDKs' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.SDKs.link.generated-index.description": {
+    "message": "Посібники з SDK для Go, PHP, Python, Rust і TypeScript.",
+    "description": "The generated-index page description for category 'SDKs' in sidebar 'tutorialSidebar'"
   },
   "sidebar.tutorialSidebar.category.CLI": {
     "message": "CLI",
@@ -11,76 +79,36 @@
     "message": "Встановіть операторський клієнт dw та ознайомтеся з повним переліком його команд.",
     "description": "The generated-index page description for category 'CLI' in sidebar 'tutorialSidebar'"
   },
-  "sidebar.tutorialSidebar.category.SDKs": {
-    "message": "SDKs",
-    "description": "The label for category 'SDKs' in sidebar 'tutorialSidebar'"
+  "sidebar.tutorialSidebar.category.Running the Server": {
+    "message": "Експлуатація Server",
+    "description": "The label for category 'Running the Server' in sidebar 'tutorialSidebar'"
   },
-  "sidebar.tutorialSidebar.category.SDKs.link.generated-index.description": {
-    "message": "Створюйте клієнти й worker для режиму сервісу з офіційними SDK для Go, PHP, Python, Rust і TypeScript.",
-    "description": "The generated-index page description for category 'SDKs' in sidebar 'tutorialSidebar'"
+  "sidebar.tutorialSidebar.category.Running the Server.link.generated-index.description": {
+    "message": "Встановлюйте, налаштовуйте, захищайте, спостерігайте, оновлюйте й відновлюйте Server.",
+    "description": "The generated-index page description for category 'Running the Server' in sidebar 'tutorialSidebar'"
   },
-  "sidebar.tutorialSidebar.category.Embedded": {
-    "message": "Вбудований режим",
-    "description": "The label for category 'Embedded' in sidebar 'tutorialSidebar'"
+  "sidebar.tutorialSidebar.category.Reference": {
+    "message": "Довідник",
+    "description": "The label for category 'Reference' in sidebar 'tutorialSidebar'"
   },
-  "sidebar.tutorialSidebar.category.Embedded.link.generated-index.description": {
-    "message": "Встановлюйте, створюйте, тестуйте й налаштовуйте workflow з середовищем виконання всередині застосунку Laravel.",
-    "description": "The generated-index page description for category 'Embedded' in sidebar 'tutorialSidebar'"
+  "sidebar.tutorialSidebar.category.Reference.link.generated-index.description": {
+    "message": "Усі параметри та кінцеві точки API Server.",
+    "description": "The generated-index page description for category 'Reference' in sidebar 'tutorialSidebar'"
   },
-  "sidebar.tutorialSidebar.category.Defining Workflows": {
-    "message": "Визначення workflow",
-    "description": "The label for category 'Defining Workflows' in sidebar 'tutorialSidebar'"
+  "sidebar.tutorialSidebar.category.External workers and protocol": {
+    "message": "Зовнішні worker і протокол",
+    "description": "The label for category 'External workers and protocol' in sidebar 'tutorialSidebar'"
   },
-  "sidebar.tutorialSidebar.category.Defining Workflows.link.generated-index.description": {
-    "message": "Визначайте workflow та activity за допомогою Go, PHP, Python, Rust і TypeScript SDK, запускайте їх на Durable Workflow Server, передавайте дані й читайте їхні ідентифікатори та статус.",
-    "description": "The generated-index page description for category 'Defining Workflows' in sidebar 'tutorialSidebar'"
-  },
-  "sidebar.tutorialSidebar.category.Features": {
-    "message": "Можливості",
-    "description": "The label for category 'Features' in sidebar 'tutorialSidebar'"
-  },
-  "sidebar.tutorialSidebar.category.Features.link.generated-index.description": {
-    "message": "Обирайте потоки повідомлень, стійкі команди, очікування, повторні спроби, версіонування та шаблони обмеження історії для середовища виконання всередині застосунку Laravel.",
-    "description": "The generated-index page description for category 'Features' in sidebar 'tutorialSidebar'"
-  },
-  "sidebar.tutorialSidebar.category.Constraints": {
-    "message": "Обмеження",
-    "description": "The label for category 'Constraints' in sidebar 'tutorialSidebar'"
-  },
-  "sidebar.tutorialSidebar.category.Constraints.link.generated-index.description": {
-    "message": "Обмеження детермінованості та ідемпотентності для workflow та activity, гарантії виконання Server і структурні обмеження, які він застосовує до кожного запуску.",
-    "description": "The generated-index page description for category 'Constraints' in sidebar 'tutorialSidebar'"
-  },
-  "sidebar.tutorialSidebar.category.Configuration": {
-    "message": "Налаштування",
-    "description": "The label for category 'Configuration' in sidebar 'tutorialSidebar'"
-  },
-  "sidebar.tutorialSidebar.category.Configuration.link.generated-index.description": {
-    "message": "Налаштовуйте сховище, з’єднання, межі сервісу та строки зберігання для середовища виконання всередині застосунку Laravel.",
-    "description": "The generated-index page description for category 'Configuration' in sidebar 'tutorialSidebar'"
-  },
-  "sidebar.tutorialSidebar.category.Run And Operate": {
-    "message": "Запуск та експлуатація",
-    "description": "The label for category 'Run And Operate' in sidebar 'tutorialSidebar'"
-  },
-  "sidebar.tutorialSidebar.category.Run And Operate.link.generated-index.description": {
-    "message": "Розгортайте, спостерігайте, діагностуйте, відновлюйте та підтримуйте запущені workflow.",
-    "description": "The generated-index page description for category 'Run And Operate' in sidebar 'tutorialSidebar'"
-  },
-  "sidebar.tutorialSidebar.category.External Execution And Ingress": {
-    "message": "Зовнішнє виконання та вхідні запити",
-    "description": "The label for category 'External Execution And Ingress' in sidebar 'tutorialSidebar'"
-  },
-  "sidebar.tutorialSidebar.category.External Execution And Ingress.link.generated-index.description": {
+  "sidebar.tutorialSidebar.category.External workers and protocol.link.generated-index.description": {
     "message": "Налаштовуйте вхідні HTTP-запити, зовнішні worker, черги завдань та інтеграції на рівні протоколу.",
-    "description": "The generated-index page description for category 'External Execution And Ingress' in sidebar 'tutorialSidebar'"
+    "description": "The generated-index page description for category 'External workers and protocol' in sidebar 'tutorialSidebar'"
   },
-  "sidebar.tutorialSidebar.category.AI And Automation": {
+  "sidebar.tutorialSidebar.category.AI and automation": {
     "message": "ШІ та автоматизація",
-    "description": "The label for category 'AI And Automation' in sidebar 'tutorialSidebar'"
+    "description": "The label for category 'AI and automation' in sidebar 'tutorialSidebar'"
   },
-  "sidebar.tutorialSidebar.category.AI And Automation.link.generated-index.description": {
+  "sidebar.tutorialSidebar.category.AI and automation.link.generated-index.description": {
     "message": "Надавайте агентам програмування й засобам автоматизації стабільну документацію, маніфести, команди та інструменти workflow.",
-    "description": "The generated-index page description for category 'AI And Automation' in sidebar 'tutorialSidebar'"
+    "description": "The generated-index page description for category 'AI and automation' in sidebar 'tutorialSidebar'"
   }
 }

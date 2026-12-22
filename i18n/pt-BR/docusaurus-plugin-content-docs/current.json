@@ -1,6 +1,57 @@
 {
-  "sidebar.tutorialSidebar.category.Service Mode": {
-    "message": "Modo de serviço"
+  "sidebar.tutorialSidebar.category.Building workflows": {
+    "message": "Criar workflows"
+  },
+  "sidebar.tutorialSidebar.category.Building workflows.link.generated-index.description": {
+    "message": "Escreva workflows e atividades em Go, PHP, Python, Rust ou TypeScript e teste-os."
+  },
+  "sidebar.tutorialSidebar.category.Signals, updates and queries": {
+    "message": "Sinais, atualizações e consultas"
+  },
+  "sidebar.tutorialSidebar.category.Signals, updates and queries.link.generated-index.description": {
+    "message": "Envie dados a um workflow em execução, espere por eles e leia o estado dele."
+  },
+  "sidebar.tutorialSidebar.category.Timers and schedules": {
+    "message": "Timers e agendamentos"
+  },
+  "sidebar.tutorialSidebar.category.Timers and schedules.link.generated-index.description": {
+    "message": "Espere, defina limites de tempo e inicie workflows de forma agendada."
+  },
+  "sidebar.tutorialSidebar.category.Larger workflows": {
+    "message": "Workflows maiores"
+  },
+  "sidebar.tutorialSidebar.category.Larger workflows.link.generated-index.description": {
+    "message": "Execute etapas em paralelo, divida o trabalho em workflows filhos, desfaça etapas e mantenha históricos curtos."
+  },
+  "sidebar.tutorialSidebar.category.Activities in depth": {
+    "message": "Atividades em detalhe"
+  },
+  "sidebar.tutorialSidebar.category.Activities in depth.link.generated-index.description": {
+    "message": "Heartbeats, opções e onde uma atividade é executada."
+  },
+  "sidebar.tutorialSidebar.category.Data and search": {
+    "message": "Dados e busca"
+  },
+  "sidebar.tutorialSidebar.category.Data and search.link.generated-index.description": {
+    "message": "Reencontre execuções, adicione notas a elas e armazene ou criptografe valores grandes."
+  },
+  "sidebar.tutorialSidebar.category.Changing running workflows": {
+    "message": "Mudar workflows em execução"
+  },
+  "sidebar.tutorialSidebar.category.Changing running workflows.link.generated-index.description": {
+    "message": "Implante novo código de workflow enquanto execuções antigas ainda estão abertas."
+  },
+  "sidebar.tutorialSidebar.category.Rules and limits": {
+    "message": "Regras e limites"
+  },
+  "sidebar.tutorialSidebar.category.Rules and limits.link.generated-index.description": {
+    "message": "O que o código do workflow pode fazer, o que é garantido e o tamanho máximo de uma execução."
+  },
+  "sidebar.tutorialSidebar.category.SDKs": {
+    "message": "SDKs"
+  },
+  "sidebar.tutorialSidebar.category.SDKs.link.generated-index.description": {
+    "message": "Guias dos SDKs de Go, PHP, Python, Rust e TypeScript."
   },
   "sidebar.tutorialSidebar.category.CLI": {
     "message": "CLI"
@@ -8,58 +59,28 @@
   "sidebar.tutorialSidebar.category.CLI.link.generated-index.description": {
     "message": "Instale o cliente de operação dw e consulte seus comandos."
   },
-  "sidebar.tutorialSidebar.category.SDKs": {
-    "message": "SDKs"
+  "sidebar.tutorialSidebar.category.Running the Server": {
+    "message": "Operar o Server"
   },
-  "sidebar.tutorialSidebar.category.SDKs.link.generated-index.description": {
-    "message": "Crie clientes e workers no modo de serviço com os SDKs oficiais de Go, PHP, Python, Rust e TypeScript."
+  "sidebar.tutorialSidebar.category.Running the Server.link.generated-index.description": {
+    "message": "Instale, configure, proteja, monitore, atualize e repare o Server."
   },
-  "sidebar.tutorialSidebar.category.Embedded": {
-    "message": "Modo integrado"
+  "sidebar.tutorialSidebar.category.Reference": {
+    "message": "Referência"
   },
-  "sidebar.tutorialSidebar.category.Embedded.link.generated-index.description": {
-    "message": "Instale, desenvolva, teste e configure workflows em uma aplicação Laravel."
+  "sidebar.tutorialSidebar.category.Reference.link.generated-index.description": {
+    "message": "Todas as configurações e endpoints de API do Server."
   },
-  "sidebar.tutorialSidebar.category.Defining Workflows": {
-    "message": "Definição de workflows"
+  "sidebar.tutorialSidebar.category.External workers and protocol": {
+    "message": "Workers externos e protocolo"
   },
-  "sidebar.tutorialSidebar.category.Defining Workflows.link.generated-index.description": {
-    "message": "Defina workflows e atividades com os SDKs de Go, PHP, Python, Rust e TypeScript, inicie-os no Durable Workflow Server, passe dados e leia seus IDs e status."
-  },
-  "sidebar.tutorialSidebar.category.Features": {
-    "message": "Recursos"
-  },
-  "sidebar.tutorialSidebar.category.Features.link.generated-index.description": {
-    "message": "Escolha mensagens, comandos duráveis, esperas, novas tentativas, versões e limites de histórico no Laravel integrado."
-  },
-  "sidebar.tutorialSidebar.category.Constraints": {
-    "message": "Restrições"
-  },
-  "sidebar.tutorialSidebar.category.Constraints.link.generated-index.description": {
-    "message": "Restrições de determinismo e idempotência para workflows e atividades, as garantias de execução do Server e os limites estruturais que ele impõe a cada execução."
-  },
-  "sidebar.tutorialSidebar.category.Configuration": {
-    "message": "Configuração"
-  },
-  "sidebar.tutorialSidebar.category.Configuration.link.generated-index.description": {
-    "message": "Configure armazenamento, conexões, limites e retenção no Laravel integrado."
-  },
-  "sidebar.tutorialSidebar.category.Run And Operate": {
-    "message": "Execução e operação"
-  },
-  "sidebar.tutorialSidebar.category.Run And Operate.link.generated-index.description": {
-    "message": "Implante, observe, diagnostique, recupere e mantenha seus workflows."
-  },
-  "sidebar.tutorialSidebar.category.External Execution And Ingress": {
-    "message": "Execução externa e entrada de solicitações"
-  },
-  "sidebar.tutorialSidebar.category.External Execution And Ingress.link.generated-index.description": {
+  "sidebar.tutorialSidebar.category.External workers and protocol.link.generated-index.description": {
     "message": "Conecte APIs HTTP, workers externos, filas e outras integrações de protocolo."
   },
-  "sidebar.tutorialSidebar.category.AI And Automation": {
+  "sidebar.tutorialSidebar.category.AI and automation": {
     "message": "IA e automação"
   },
-  "sidebar.tutorialSidebar.category.AI And Automation.link.generated-index.description": {
+  "sidebar.tutorialSidebar.category.AI and automation.link.generated-index.description": {
     "message": "Forneça documentação, manifestos, comandos e ferramentas estáveis para agentes e automação."
   }
 }
