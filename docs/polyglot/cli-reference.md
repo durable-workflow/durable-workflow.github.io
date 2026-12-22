@@ -61,6 +61,7 @@ canonical `input` array.
 | `dw doctor` | Explain the resolved profile/server/token/TLS state, remote compatibility warnings, and next steps. | global options, `--json` |
 | `dw debug workflow <workflow-id>` | Capture stuck-run diagnostics for one workflow: state, pending tasks, queue facts, failures, and compatibility metadata. | `--run-id`, global options, `--json` |
 | `dw server:start-dev` | Run a local development Server built into `dw`, with bundled SQLite. Needs no PHP, Docker or separate Server installation. | `--port` (default `8080`; `0` picks a free port), `--host` (loopback only, default `127.0.0.1`), `--data-dir`, `--token-file`, `--token`, `--db=sqlite` |
+| `dw scaffold worker`, `dw scaffold client` | Write a bash or Python [script that needs no SDK](#scaffold). | `--lang=bash\|python`, `--kind=activity\|workflow`, `--type`, `--queue`, `--out`, `--force` |
 | `dw watch workflow <workflow-id>` | Poll a workflow until terminal or until a configured polling limit. | `--run-id`, `--interval`, `--max-polls`, global options |
 | `dw upgrade` | Replace the running standalone `dw` binary with a newer (or pinned) release. Refuses to rewrite Composer vendor and Homebrew cellar installs. | `--tag`, `--dry-run`, `--force`, `--output=table\|json` |
 
@@ -603,11 +604,99 @@ with code `8` before sending the request. `dw task-queue:describe` and
 `dw task-queue:list` show the activity dispatch state when the Server reports
 it.
 
+## Workers And Clients Without An SDK {#scaffold}
+
+`dw scaffold` writes a small worker or client for a place where an SDK doesn't
+fit, such as a cron job, a CI step or a minimal container. It needs `dw` 2.39.0
+or later:
+
+```bash
+# A worker for the activity type greet
+dw scaffold worker --kind=activity --type=greet --queue=demo
+
+# A worker for the workflow type greeting, which runs greet and returns its result
+dw scaffold worker --kind=workflow --type=greeting --queue=demo
+
+# A script that starts greeting, reads its result, and sends signals, updates and messages
+dw scaffold client --type=greeting --queue=demo
+```
+
+Start both workers, then run the workflow:
+
+```bash
+dw server:start-dev            # in its own terminal
+./greet-activity-worker.sh     # in its own terminal
+./greeting-workflow-worker.sh  # in its own terminal
+
+./client.sh start hello-1 '["Ada"]'
+./client.sh result hello-1     # "Hello, Ada!"
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--lang` | `bash` (default) or `python`. Python file names use underscores, such as `greet_activity_worker.py`. |
+| `--kind` | What a worker runs: `activity` or `workflow`. |
+| `--type` | The activity or workflow type. A client starts this workflow type, `greeting` by default. |
+| `--queue` | The task queue, `default` by default. |
+| `--out` | The directory to write to, the current one by default. |
+| `--force` | Replace files you changed. Without it, `dw` leaves them alone and exits with code 2. |
+
+Each script reads `avro_json.sh` or `avro_json.py`, which is written beside it,
+so copy the two together. Workers in both languages can serve one workflow.
+
+**Requirements.** Bash scripts need curl and jq 1.7 or later. Python scripts
+need Python 3.9 or later and nothing installed. Both need Native Server 3.74.0
+or later, and a worker that finds an earlier one says so and stops. They connect
+with `DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_AUTH_TOKEN` and
+`DURABLE_WORKFLOW_NAMESPACE`, and without these to `dw server:start-dev`.
+
+**Server settings.** `dw server:start-dev` has the Avro JSON settings on. On any
+other Server they're off until you
+[turn them on](/docs/polyglot/avro-json-workers/#switches-and-capabilities). An
+activity worker needs the three activity settings, a workflow worker the three
+workflow settings, and the client's `signal`, `update` and `message` one
+[client input](/docs/polyglot/avro-json-workers/#client-input) setting each. A
+script names any setting it misses.
+
+**The function you edit.** An activity worker's `handle()` gets the activity's
+arguments and gives back its result. In bash it gets them as a JSON array in
+`$1` and prints the result as JSON, and the activity fails when a command fails,
+with stderr as the message. In Python it gets and returns Python values, and the
+activity fails when it raises an exception. A workflow worker's `handle()` gets
+the arguments and the results so far, and gives back the next step: an activity,
+a result or a failure.
+
+**Retries.** The workflow decides how often an activity is tried, not the
+worker. Without a `retry_policy` an activity gets one attempt, so an activity
+whose worker is killed fails. The generated workflow worker shows how to allow
+more. While `handle()` runs, the worker renews its claim on the activity. Ctrl+C
+or SIGTERM lets it finish and report first.
+
+**Value types.** Values keep their type, and maps the order of their members.
+Python uses `int`, `float`, `str` and `bytes`. In bash, and on both clients'
+command lines:
+
+- `7` is a whole number and `7.0` a decimal one. jq drops the `.0` when it
+  calculates, so `14 / 2` is the whole number `7`. Use the `double` function
+  from `avro_json.sh` to keep a result decimal:
+  `jq "$AVRO_JSON .[0] / 2 | double"`.
+- Bytes are written as `{"$type": "bytes", "base64": "AP8="}`.
+
+A client's `start` sends plain JSON. It can't carry bytes, and an empty object,
+`{}`, reaches the workflow as an empty array.
+
+**When to use an SDK instead.** A generated workflow worker suits a fixed series
+of activities. It doesn't replay workflow code, so signals, timers, parallel
+steps, child workflows and versioned changes need an SDK. So do values larger
+than the namespace's
+[external payload storage](/docs/features/external-payload-storage/) threshold,
+which these scripts can't read. They stop with a message when they meet one.
+
 ## Worker Protocol Commands
 
 These commands are low-level protocol tools for diagnostics, smoke tests, and
-non-SDK worker experiments. Normal PHP and Python workers should use their SDK
-worker loops.
+non-SDK worker experiments. Normal workers should use their SDK's worker loop,
+or a script from [`dw scaffold`](#scaffold).
 
 | Command | Purpose | Important options |
 | --- | --- | --- |

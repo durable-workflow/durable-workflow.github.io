@@ -60,6 +60,7 @@ activity є позиційним масивом аргументів v2. Вві�
 | `dw doctor` | Пояснити визначений стан профілю, Server, token і TLS, попередження віддаленої сумісності та наступні дії. | глобальні параметри, `--json` |
 | `dw debug workflow <workflow-id>` | Зібрати діагностику застряглого виконання: стан, очікувані завдання, відомості про чергу, помилки й метадані сумісності. | `--run-id`, глобальні параметри, `--json` |
 | `dw server:start-dev` | Запустити локальний Server для розробки, вбудований у `dw`, із вбудованою SQLite. Не потребує PHP, Docker чи окремого встановлення Server. | `--port` (типово `8080`; `0` вибирає вільний порт), `--host` (лише loopback, типово `127.0.0.1`), `--data-dir`, `--token-file`, `--token`, `--db=sqlite` |
+| `dw scaffold worker`, `dw scaffold client` | Створити на bash або Python [скрипт, якому не потрібен SDK](#scaffold). | `--lang=bash\|python`, `--kind=activity\|workflow`, `--type`, `--queue`, `--out`, `--force` |
 | `dw watch workflow <workflow-id>` | Опитувати workflow до термінального стану чи заданої межі опитувань. | `--run-id`, `--interval`, `--max-polls`, глобальні параметри |
 | `dw upgrade` | Замінити поточний самостійний бінарний файл `dw` новішим чи зафіксованим релізом. Відмовляється змінювати Composer vendor і Homebrew cellar. | `--tag`, `--dry-run`, `--force`, `--output=table\|json` |
 
@@ -589,11 +590,105 @@ build-id: щоб зупинити worker однієї збірки, викори
 і `dw task-queue:list` показують стан диспетчеризації activity, коли Server
 його повідомляє.
 
+## Worker і клієнти без SDK {#scaffold}
+
+`dw scaffold` створює невеликий worker або клієнт для випадків, коли SDK не
+підходить, наприклад для завдання cron, кроку CI чи мінімального контейнера.
+Потрібен `dw` 2.39.0 або новіший:
+
+```bash
+# A worker for the activity type greet
+dw scaffold worker --kind=activity --type=greet --queue=demo
+
+# A worker for the workflow type greeting, which runs greet and returns its result
+dw scaffold worker --kind=workflow --type=greeting --queue=demo
+
+# A script that starts greeting, reads its result, and sends signals, updates and messages
+dw scaffold client --type=greeting --queue=demo
+```
+
+Запустіть обидва worker, а потім виконайте workflow:
+
+```bash
+dw server:start-dev            # in its own terminal
+./greet-activity-worker.sh     # in its own terminal
+./greeting-workflow-worker.sh  # in its own terminal
+
+./client.sh start hello-1 '["Ada"]'
+./client.sh result hello-1     # "Hello, Ada!"
+```
+
+| Параметр | Значення |
+| --- | --- |
+| `--lang` | `bash` (типово) або `python`. В іменах файлів Python використовуються підкреслення, наприклад `greet_activity_worker.py`. |
+| `--kind` | Що виконує worker: `activity` або `workflow`. |
+| `--type` | Тип activity або workflow. Клієнт запускає workflow цього типу, типово `greeting`. |
+| `--queue` | Черга завдань, типово `default`. |
+| `--out` | Каталог для запису, типово поточний. |
+| `--force` | Замінити файли, які ви змінили. Без цього параметра `dw` їх не чіпає й завершується з кодом 2. |
+
+Кожен скрипт читає `avro_json.sh` або `avro_json.py`, записаний поруч із ним,
+тому копіюйте обидва файли разом. Worker, написані різними мовами, можуть
+обслуговувати один workflow.
+
+**Вимоги.** Скриптам bash потрібні curl і jq 1.7 або новіший. Скриптам Python
+потрібен Python 3.9 або новіший, і нічого встановлювати не треба. І тим, і тим
+потрібен Native Server 3.74.0 або новіший; worker, який виявляє старіший
+Server, повідомляє про це й зупиняється. Скрипти підключаються за допомогою
+`DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_AUTH_TOKEN` і
+`DURABLE_WORKFLOW_NAMESPACE`, а без них — до `dw server:start-dev`.
+
+**Налаштування Server.** У `dw server:start-dev` налаштування Avro JSON
+увімкнено. На будь-якому іншому Server вони вимкнені, доки ви їх
+[не ввімкнете](/docs/polyglot/avro-json-workers/#switches-and-capabilities).
+Worker activity потребує трьох налаштувань activity, worker workflow — трьох
+налаштувань workflow, а команди клієнта `signal`, `update` і `message` — по
+одному налаштуванню
+[вхідних даних клієнтів](/docs/polyglot/avro-json-workers/#client-input) кожна.
+Скрипт називає кожне налаштування, якого йому бракує.
+
+**Функція, яку ви редагуєте.** `handle()` у worker activity отримує аргументи
+activity й повертає її результат. У bash функція отримує їх як JSON-масив у
+`$1` і виводить результат як JSON, а якщо якась команда завершується помилкою,
+activity теж завершується помилкою з повідомленням зі stderr. У Python функція
+отримує й повертає значення Python, а activity завершується помилкою, коли
+функція викликає виняток. `handle()` у worker workflow отримує аргументи й уже
+наявні результати та повертає наступний крок: activity, результат або помилку.
+
+**Повторні спроби.** Скільки разів пробувати виконати activity, вирішує
+workflow, а не worker. Без `retry_policy` activity має одну спробу, тож
+activity, worker якої примусово зупинено, завершується помилкою. Згенерований
+worker workflow показує, як дозволити більше спроб. Поки виконується
+`handle()`, worker поновлює свою оренду activity. Після Ctrl+C або SIGTERM він
+спершу завершує роботу над нею та повідомляє результат.
+
+**Типи значень.** Значення зберігають свій тип, а map — порядок своїх
+елементів. Python використовує `int`, `float`, `str` і `bytes`. У bash і в
+командних рядках обох клієнтів:
+
+- `7` — ціле число, а `7.0` — число з рухомою комою. Під час обчислень jq
+  відкидає `.0`, тому `14 / 2` — це ціле число `7`. Щоб результат лишався
+  числом із рухомою комою, використовуйте функцію `double` з `avro_json.sh`:
+  `jq "$AVRO_JSON .[0] / 2 | double"`.
+- Байти записуються як `{"$type": "bytes", "base64": "AP8="}`.
+
+Команда клієнта `start` надсилає звичайний JSON. Він не може передавати байти,
+а порожній об'єкт, `{}`, надходить у workflow як порожній масив.
+
+**Коли натомість використовувати SDK.** Згенерований worker workflow підходить
+для сталої послідовності activity. Він не виконує replay коду workflow, тому
+для signal, timer, паралельних кроків, дочірніх workflow і версіонованих змін
+потрібен SDK. Він потрібен і для значень, більших за поріг
+[зовнішнього сховища payload](/docs/features/external-payload-storage/) у
+namespace: ці скрипти не можуть їх прочитати. Натрапивши на таке значення, вони
+зупиняються з повідомленням.
+
 ## Команди протоколу worker {#worker-protocol-commands}
 
 Ці команди є низькорівневими інструментами протоколу для діагностики,
-коротких перевірок і експериментів із worker без SDK. Звичайні worker PHP
-і Python мають використовувати цикли своїх SDK.
+коротких перевірок і експериментів із worker без SDK. Звичайні worker мають
+використовувати цикл worker свого SDK або скрипт від
+[`dw scaffold`](#scaffold).
 
 | Команда | Призначення | Важливі параметри |
 | --- | --- | --- |
