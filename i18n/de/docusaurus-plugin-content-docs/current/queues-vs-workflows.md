@@ -484,7 +484,7 @@ Wenn Sie das Programm mittendrin stoppen, bleibt seine Bestellung auf dem Server
 
 ## Was ein Workflow Ihnen nicht abnimmt {#what-stays-your-job}
 
-- **Aktivitäten müssen weiterhin idempotent sein.** Eine Aktivität läuft *mindestens* einmal. Belastet ein Worker die Karte und stirbt, bevor er das Ergebnis meldet, gibt der Server die Belastung an einen anderen Worker. Übergeben Sie dem Zahlungsanbieter die [Aktivitätsausführungs-ID](./constraints/execution-guarantees.md#service-activity-identity) als Idempotenzschlüssel.
+- **Aktivitäten müssen weiterhin idempotent sein.** Belastet ein Worker die Karte und stirbt, bevor er das Ergebnis meldet, übergibt die Wiederholungsrichtlinie oben die Belastung an einen anderen Worker. [Ohne Richtlinie](./polyglot/activity-options.md#default-attempts) schlägt die Aktivität stattdessen fehl, obwohl die Karte belastet wurde. Übergeben Sie dem Zahlungsanbieter die [Aktivitätsausführungs-ID](./constraints/execution-guarantees.md#service-activity-identity) als Idempotenzschlüssel.
 - **Workflow-Code muss deterministisch sein.** Das SDK spielt ihn erneut ab, um seinen Zustand wiederherzustellen. Uhrzeiten, Zufallswerte und Netzwerkaufrufe gehören deshalb in Aktivitäten. Siehe [Workflow-Einschränkungen](./constraints/workflow-constraints.md).
 - **Sie betreiben einen Dienst mehr.** Den [Server](./polyglot/server.md) und seine Datenbank müssen Sie bereitstellen, sichern und aktualisieren.
 - **Codeänderungen brauchen Sorgfalt.** Läufe, die schon offen sind, werden mit Ihrem neuen Code erneut abgespielt. Siehe [Versionierung](./features/versioning.md).

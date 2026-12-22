@@ -136,9 +136,11 @@ Affinity activity між кількома durable-кроками описано 
 
 - replay workflow task відновлює стан із зафіксованої історії
   та не є retry цілого workflow
-- сплив lease activity task може спричинити повторну доставку іншому worker
+- коли спливає lease activity task, спробу витрачено, і Server планує ще одну,
+  лише якщо це дозволяє
+  [політика повторних спроб](./activity-options.md#default-attempts)
 - пізні reports completion чи failure можуть відхилятися як застарілі,
-  бо інша спроба вже перемогла durable race
+  бо їхню спробу вже закрито
 
 Використовуйте `activity_execution_id` як стандартний ключ віддаленої
 ідемпотентності під час звернення worker чи carrier до іншої системи.
@@ -387,7 +389,7 @@ Endpoints і тіла запитів:
 - heartbeat флоту (`POST /api/worker/heartbeat`);
 - створення, heartbeat і закриття сесій воркера.
 
-Починаючи з Native Server 3.50.0, кожен воркер за замовчуванням має його надсилати (`DW_WORKER_LEASE_CREDENTIAL=required`). Відсутній або застарілий токен відхиляється з `409 lease_credential_mismatch` (сесії воркера: `409 stale_worker_registration`), і нічого не змінюється. Воркер, який має токен, знімає реєстрацію через `POST /api/worker/registrations/{worker_id}/deregister`. Повторна реєстрація змінює токен і звільняє lease заміненої реєстрації.
+Починаючи з Native Server 3.50.0, кожен воркер за замовчуванням має його надсилати (`DW_WORKER_LEASE_CREDENTIAL=required`). Відсутній або застарілий токен відхиляється з `409 lease_credential_mismatch` (сесії воркера: `409 stale_worker_registration`), і нічого не змінюється. Воркер, який має токен, знімає реєстрацію через `POST /api/worker/registrations/{worker_id}/deregister`. Повторна реєстрація змінює токен і звільняє lease заміненої реєстрації. `worker_id` належить одному живому процесу: ніколи не використовуйте його для двох запущених процесів.
 
 Офіційні SDK надсилають токен починаючи з Go v0.32.0, PHP 3.49.0, Python 2.42.0 і Rust 5.11.0. Оновіть воркери до сервера. `DW_WORKER_LEASE_CREDENTIAL=declared` — тимчасове налаштування для відкату, яке вимагає токен лише від воркерів, що оголошують можливість `lease_registration_token`.
 

@@ -159,7 +159,7 @@ PHP Server 2.x は HTTP リクエストを自ら送信することはありま�
 - レスポンスの不正な JSON またはスキーマ不一致 → `malformed_output`
 - 未対応のペイロード参照を参照する結果エンベロープ → `unsupported_payload`
 
-ハンドラーは冪等でなければなりません。キャリアがトランスポート配信を再試行したり、ランタイムが未完了のリースを再配信したりすると、同じ `task.id` と `task.idempotency_key` が複数回届く場合があります。
+ハンドラーは冪等でなければなりません。キャリアがトランスポート配信を再試行すると、同じ `task.id` と `task.idempotency_key` が複数回届く場合があります。
 
 ### 設定例 {#configuration-example}
 

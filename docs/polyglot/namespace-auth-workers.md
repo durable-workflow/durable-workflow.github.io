@@ -191,6 +191,9 @@ Every worker process must register before polling. Registration is namespaced,
 so the tuple `(namespace, worker_id)` identifies the worker record. The
 registered `task_queue` must match future poll requests for that worker id.
 
+A `worker_id` belongs to one live process. Two running processes that share an
+ID interfere with each other's activities, so give each its own.
+
 ```bash
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
@@ -233,7 +236,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 
 | Field | Required | Contract |
 | --- | --- | --- |
-| `worker_id` | no | Stable process identity. The server generates one when omitted, but long-running runtimes should set it for logs and task queue diagnostics. |
+| `worker_id` | no | The ID of one live process. The server generates one when omitted, but long-running runtimes should set it for logs and task queue diagnostics. Never share it between running processes. |
 | `task_queue` | yes | Queue this worker polls. Poll requests for a different queue fail with `reason: "task_queue_mismatch"`. |
 | `runtime` | yes | One of `php`, `python`, `rust`, `typescript`, `go`, `java`, or `external`. An accepted runtime identifier does not imply a first-party SDK is available. |
 | `sdk_version` | no | Runtime SDK version shown in worker visibility and diagnostics. |

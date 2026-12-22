@@ -209,7 +209,7 @@ Se o worker morrer entre a aceitação pelo Server e a gravação, essas linhas 
 
 ## Contexto de novas tentativas e execução proprietária da atividade {#activity-retry-context}
 
-A partir do Native Server 3.35.0, atividades remotas recém-agendadas sem prazo de início à conclusão, de agendamento à conclusão ou de heartbeat têm um prazo padrão de uma hora por tentativa. Consulte a [configuração do namespace e as regras de prazo](./activity-options.md#default-remote-activity-deadline).
+A partir do Native Server 3.35.0, atividades remotas recém-agendadas sem prazo de início à conclusão, de agendamento à conclusão ou de heartbeat têm um prazo padrão de uma hora por tentativa. Consulte a [configuração do namespace e as regras de prazo](./activity-options.md#default-remote-activity-deadline). Sem uma política de novas tentativas, uma atividade tem [uma única tentativa](./activity-options.md#default-attempts).
 
 O SDK PHP **3.6.1 ou posterior** expõe `$context->retryInfo`, `$context->workflowId` e `$context->runId` nas atividades em modo de serviço. Verifique `$context->retryInfo->isLastConfiguredAttempt() === true` para identificar a última tentativa configurada de uma política limitada. `attemptNumber` preserva o número da tentativa recebido originalmente.
 
@@ -627,7 +627,7 @@ No Native Server 3.35.0, o recibo de falha entregue ao chamador contém uma mens
 PHP `^8.1`, os pisos da ponte Laravel, o protocolo de workers `1.20` e o plano de controle `2` não mudam em relação à 3.11. Verifique estas mudanças de comportamento antes de implantar:
 
 - **Updates que ultrapassam a espera.** A partir da 3.13, quando uma espera `waitFor: 'completed'` termina antes de o update acabar, `Client::updateWorkflow()` e `WorkflowHandle::update()` lançam `UpdateStillPending`. Versões anteriores devolviam o recibo do Server como se fosse o resultado do update. Para continuar esperando, chame o update de novo com `$pending->requestId`. Isso não aplica o update duas vezes.
-- **Registro de worker obsoleto.** A partir da 3.13, `Worker::run()` se registra de novo após `stale_worker_registration` em vez de parar. As tarefas que o worker isolado mantinha são descartadas sem conclusão, e o Server as entrega de novo. Cada recuperação registra `worker.reregistered` e incrementa `durable_workflow_worker_reregistrations`. Passe `stopOnStaleRegistration: true` para manter o comportamento antigo.
+- **Registro de worker obsoleto.** A partir da 3.13, `Worker::run()` se registra de novo após `stale_worker_registration` em vez de parar. As tarefas que o worker isolado mantinha são descartadas sem conclusão. O Server oferece de novo as tarefas de workflow e dá outra tentativa a uma atividade se a [política de novas tentativas](./activity-options.md#default-attempts) dela permitir. Cada recuperação registra `worker.reregistered` e incrementa `durable_workflow_worker_reregistrations`. Passe `stopOnStaleRegistration: true` para manter o comportamento antigo.
 - **Backoff de atividades locais.** A partir da 3.13, uma atividade local com mais tentativas do que entradas em `backoff_seconds` repete o último atraso em vez de tentar de novo imediatamente, como as atividades agendadas pelo Server.
 - **Esperas de condição em grupos no Server native.** O Server native ainda não aceita uma espera de condição ou de sinal dentro de `all()` ou `parallel()`. A partir da 3.13.1, o worker faz essa tarefa de workflow falhar com `grouped_condition_wait_unsupported` e continua rodando, em vez de encerrar. Aguarde a condição fora do grupo.
 

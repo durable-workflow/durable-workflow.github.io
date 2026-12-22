@@ -133,10 +133,11 @@ keine Genau-einmal-Zustellung:
 
 - Workflow-Task-Replay baut Zustand aus festgeschriebener Historie auf. Es ist
   keine Wiederholung auf Workflow-Ebene.
-- Der Ablauf einer Aktivitäts-Task-Lease kann erneute Zustellung an einen
-  anderen Worker auslösen.
+- Läuft die Lease eines Aktivitäts-Tasks ab, ist der Versuch verbraucht, und der
+  Server plant nur dann einen weiteren ein, wenn die
+  [Wiederholungsrichtlinie](./activity-options.md#default-attempts) das erlaubt.
 - Späte Abschluss- oder Fehlermeldungen können als veraltet abgelehnt werden,
-  weil bereits ein anderer Versuch das dauerhafte Rennen gewonnen hat.
+  weil ihr Versuch bereits geschlossen ist.
 
 Verwenden Sie `activity_execution_id` als Standard-Idempotenzschlüssel für
 entfernte Systeme, wenn ein Worker oder Transportadapter ein anderes System
@@ -368,7 +369,7 @@ Lease-Owner und Versuchsnummer sind für andere Worker sichtbar und beweisen dah
 - dem Flotten-Heartbeat (`POST /api/worker/heartbeat`);
 - dem Erstellen, Heartbeat und Schließen von Worker-Sitzungen.
 
-Ab Native Server 3.50.0 muss jeder Worker es standardmäßig senden (`DW_WORKER_LEASE_CREDENTIAL=required`). Ein fehlendes oder veraltetes Token wird mit `409 lease_credential_mismatch` abgelehnt (Worker-Sitzungen: `409 stale_worker_registration`), und nichts ändert sich. Ein Worker, der ein Token hält, meldet sich über `POST /api/worker/registrations/{worker_id}/deregister` ab. Eine erneute Registrierung rotiert das Token und gibt die Leases der ersetzten Registrierung frei.
+Ab Native Server 3.50.0 muss jeder Worker es standardmäßig senden (`DW_WORKER_LEASE_CREDENTIAL=required`). Ein fehlendes oder veraltetes Token wird mit `409 lease_credential_mismatch` abgelehnt (Worker-Sitzungen: `409 stale_worker_registration`), und nichts ändert sich. Ein Worker, der ein Token hält, meldet sich über `POST /api/worker/registrations/{worker_id}/deregister` ab. Eine erneute Registrierung rotiert das Token und gibt die Leases der ersetzten Registrierung frei. Eine `worker_id` gehört zu genau einem laufenden Prozess; verwenden Sie sie nie für zwei gleichzeitig laufende.
 
 Die offiziellen SDKs senden das Token ab Go v0.32.0, PHP 3.49.0, Python 2.42.0 und Rust 5.11.0. Aktualisieren Sie die Worker vor dem Server. `DW_WORKER_LEASE_CREDENTIAL=declared` ist eine vorübergehende Rollback-Einstellung, die das Token nur von Workern verlangt, die die Capability `lease_registration_token` deklarieren.
 

@@ -184,8 +184,10 @@ licencia MIT, o PHP y Rust.
   [se mantiene con patrocinios](https://github.com/sponsors/durable-workflow).
 - **Es más joven que Temporal,** con un ecosistema más pequeño: menos integraciones, menos cursos y menos
   preguntas ya respondidas.
-- **Las actividades se ejecutan al menos una vez.** Tienen que ser
-  [idempotentes](./constraints/execution-guarantees.md).
+- **Las actividades pueden ejecutarse más de una vez.** Tienen que ser
+  [idempotentes](./constraints/execution-guarantees.md). De forma predeterminada, una actividad tiene
+  [un solo intento](./polyglot/activity-options.md#default-attempts), así que define una política de
+  reintentos si debe sobrevivir a su worker.
 - **El código del workflow debe ser determinista.** Consulta
   [Restricciones de workflows](./constraints/workflow-constraints.md).
 - **Los payloads grandes necesitan un disco compartido.** El Server guarda los

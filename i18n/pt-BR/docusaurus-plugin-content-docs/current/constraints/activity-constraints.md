@@ -6,9 +6,12 @@ description: Por que o código de atividade precisa ser seguro para repetir, com
 # Restrições de atividade {#activity-constraints}
 
 As atividades são onde um workflow atravessa a fronteira durável rumo a IO e
-efeitos colaterais. Elas não passam por replay como o código de workflow. O
-Server as executa **pelo menos uma vez**: retentativas, expiração de lease e
-respostas perdidas podem executar a mesma atividade lógica mais de uma vez.
+efeitos colaterais. Elas não passam por replay como o código de workflow, mas a
+mesma atividade lógica **pode rodar mais de uma vez**. Quando uma tentativa
+falha, atinge o timeout ou perde seu worker, o Server inicia outra se a
+[política de retentativa](../polyglot/activity-options.md#default-attempts)
+permitir. Até uma tentativa única pode fazer seu trabalho e se perder antes de
+reportar o resultado.
 
 Esse é o comportamento normal, não um caminho de erro. Se uma atividade cria
 uma cobrança, envia um e-mail, grava em outro sistema ou altera um recurso
@@ -21,8 +24,8 @@ externo, a operação precisa ser segura para repetir.
 - Cada tentativa também recebe seu próprio `activity_attempt_id` e um número
   de tentativa.
 - Um worker pode concluir o trabalho externo, perder seu lease e reportar
-  com atraso. O Server recusa o relato atrasado porque outra tentativa já
-  detém a atividade, mas o efeito remoto pode ter acontecido mesmo assim.
+  com atraso. O Server recusa o relato atrasado porque essa tentativa já
+  está encerrada, mas o efeito remoto pode ter acontecido mesmo assim.
 - O código de atividade pode usar IO, o relógio, aleatoriedade e estado
   mutável do processo. O código de workflow, não. Mantenha essa fronteira
   clara.

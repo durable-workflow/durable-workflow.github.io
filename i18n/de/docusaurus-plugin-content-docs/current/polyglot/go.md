@@ -558,7 +558,7 @@ empfangen.
 
 ## Aktivitäten {#activities}
 
-Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](./activity-options.md#default-remote-activity-deadline).
+Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](./activity-options.md#default-remote-activity-deadline). Ohne Wiederholungsrichtlinie bekommt eine Aktivität [einen Versuch](./activity-options.md#default-attempts).
 
 Eine Aktivität ist eine gewöhnliche Go-Funktion, die einen `context.Context`
 und eine Eingabe-Struct entgegennimmt. Sie kann I/O ausführen, andere Dienste
@@ -854,6 +854,10 @@ Die Registrierung meldet außerdem die SDK-Version, etwa
 `durable-workflow-go/1.1.0`, die aus den Modulinformationen der Binärdatei
 gelesen wird. Der Server zeigt sie in Worker-Listen und in der
 Build-ID-Ansicht der Task-Queue an.
+
+`WorkerID` ist erforderlich und gehört zu genau einem laufenden Prozess. Wenn Sie
+mehrere Worker betreiben, geben Sie jedem eine eigene ID, sonst stören sie
+gegenseitig ihre Aktivitäten.
 
 Wird eine `WorkerID` wiederverwendet, löst sie den Fence der vorherigen
 Inkarnation im selben Namespace ab. Für Skripte und Tests gibt

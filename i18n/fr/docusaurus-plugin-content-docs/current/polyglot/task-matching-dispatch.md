@@ -43,8 +43,11 @@ Le rôle d'appariement est responsable de :
   famille de compatibilité ;
 - présenter les tâches à un seul worker à la fois ;
 - convertir une prise en charge réussie en bail avec expiration ;
-- conserver la même tâche si la prise en charge échoue, si le bail expire
-  ou si un worker disparaît ;
+- conserver la tâche si la prise en charge échoue, et une tâche de workflow si
+  son bail expire ou si son worker disparaît ;
+- appliquer, quand le bail d'une activité expire, sa
+  [politique de nouvelle tentative](./activity-options.md#default-attempts) :
+  une nouvelle tentative s'il en reste une, un échec sinon ;
 - rendre visibles aux opérateurs les états de réveil et du travail en attente.
 
 L'appariement ne remplace ni l'historique durable, ni la relecture du workflow,
@@ -128,7 +131,9 @@ Ce bail donne à Durable Workflow son comportement de contre-pression :
 - un worker détient la tâche jusqu'au renouvellement, à la finalisation, à la
   libération ou à l'expiration du bail ;
 - un worker défaillant ou périmé ne retient pas définitivement la tâche ;
-- la relivraison est normale et doit être gérée comme partie de l'exécution au moins une fois ;
+- une tâche de workflow est livrée de nouveau après l'expiration de son bail ;
+  une activité n'obtient une autre tentative que si sa politique de nouvelle
+  tentative le permet ;
 - les workers incompatibles ne volent pas le bail ; ils reçoivent un rejet explicite.
 
 Le travail reposant sur des baux, la pression sur les files apparaît sous

@@ -654,6 +654,9 @@ docker volume rm durable-workflow-quickstart
 
 ## Siguientes pasos {#next-steps}
 
+- Define una [política de reintentos](/docs/polyglot/activity-options/#default-attempts)
+  en cada actividad que pueda repetirse sin riesgo. Sin ella, una actividad tiene un
+  solo intento.
 - Consulta el [Índice de capacidades](/docs/capabilities/) para comprobar las
   funciones del entorno y SDK elegidos.
 - Sigue la guía del [SDK de Go](/docs/polyglot/go/),

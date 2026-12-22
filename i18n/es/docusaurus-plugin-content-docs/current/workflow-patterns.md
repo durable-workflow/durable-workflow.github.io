@@ -41,9 +41,9 @@ Todos los patrones de esta página siguen tres reglas:
   reintentarse cuando ya había hecho su trabajo. Usa el
   [ID de ejecución de la actividad](./constraints/execution-guarantees.md#service-activity-identity)
   como clave de idempotencia siempre que una repetición pueda causar daños.
-- **Define una política de reintentos en las actividades reales.** Sin una
-  [política de reintentos](./polyglot/activity-options.md), una actividad tiene un solo
-  intento. Si falla, o si muere su worker, la actividad falla, y la ejecución falla con
+- **Define una política de reintentos en cada actividad que pueda repetirse sin riesgo.**
+  Sin una [política de reintentos](./polyglot/activity-options.md#default-attempts), una
+  actividad tiene un solo intento. Si falla, o si muere su worker, la actividad falla, y la ejecución falla con
   ella salvo que tu código lo gestione. Algunos ejemplos de esta página omiten la
   política para ser breves.
 
@@ -504,7 +504,8 @@ export const agent = defineWorkflow('agent.run', async (ctx, goal: string) => {
 Ten en cuenta lo siguiente:
 
 - **El turno en curso puede volver a ejecutarse.** Si el worker muere durante una llamada
-  al modelo, esa llamada se repite y la respuesta puede ser distinta. Es seguro, porque la
+  al modelo, la política de reintentos repite esa llamada, y la respuesta puede ser
+  distinta. Es seguro, porque la
   primera respuesta nunca se registró. Una herramienta que modifica algo necesita una
   clave de idempotencia.
 - **Limita el número de turnos.** El bucle anterior se detiene a los 20. Si un agente va a

@@ -23,10 +23,11 @@ Antes de fazer a triagem de uma falha, tenha em mente o contrato de execução:
 
 - as tarefas de workflow se recuperam fazendo o replay do histórico
   confirmado;
-- a execução de atividades é at-least-once e pode ser observada mais de uma
-  vez;
-- a expiração de lease e a reentrega são caminhos normais de recuperação, e
-  não prova de que o worker anterior nunca executou o efeito colateral.
+- uma atividade só roda de novo enquanto sua política de retentativa ainda tiver
+  tentativas, e
+  [sem uma política ela tem uma só](./polyglot/activity-options.md#default-attempts);
+- um lease expirado não prova que o worker anterior nunca executou o efeito
+  colateral.
 
 [Garantias de execução e idempotência](./constraints/execution-guarantees.md)
 traz a semântica precisa por trás das retentativas, da reentrega e dos
@@ -42,6 +43,7 @@ efeito diferente sobre a execução:
 | Uma tentativa de atividade falha e sua política de retentativa permite outra | `ActivityRetryScheduled` e uma nova tentativa após o backoff | Nenhum. O workflow continua esperando a mesma atividade. |
 | A última tentativa permitida falha, ou uma falha não admite retentativa | `ActivityFailed` com o tipo da falha, a mensagem, a flag `non_retryable` e a `failure_category` | O código de workflow recebe a falha e pode tratá-la. |
 | Uma atividade atinge o timeout | `ActivityTimedOut` com seu `timeout_kind` | O mesmo que uma falha, após as retentativas. |
+| Um worker se perde enquanto executa uma atividade | O mesmo que uma tentativa com falha, com `failure_reason: lease_expired` | Nenhum, se restarem tentativas. Caso contrário, o código de workflow recebe a falha. |
 | O código de workflow lança ou devolve um erro que não trata | `WorkflowFailed` | A execução é fechada como `failed`. |
 | Um worker não consegue executar a tarefa de workflow, por exemplo porque o código não corresponde mais ao histórico | Uma tarefa de workflow com falha, muitas vezes marcada como `replay_blocked` | A execução continua aberta. Um deploy corrigido a retoma. |
 | O prazo da execução completa ou de cada execução passa | `WorkflowTimedOut` com `timeout_kind` `execution_timeout` ou `run_timeout` | A execução é fechada como `failed` com `closed_reason: timed_out`. |
@@ -231,15 +233,14 @@ combine os limites de retentativa com a
 
 ### Identidade de execução da atividade e idempotência {#activity-execution-identity}
 
-A retentativa não é o único motivo pelo qual a mesma atividade lógica pode
-rodar mais de uma vez. A expiração de lease, a perda de um worker, relatórios
-de conclusão atrasados e a reentrega podem, cada um, produzir outra
-tentativa, ou um relatório atrasado de uma tentativa que o Server já
-substituiu.
+Uma falha, um timeout ou a perda de um worker consome, cada um, uma tentativa,
+e o Server inicia outra enquanto a política de retentativa permitir. A
+tentativa anterior pode já ter feito seu trabalho, e o relatório dela pode
+chegar atrasado.
 
 - `activity_execution_id` identifica a atividade lógica ao longo das
-  retentativas e da reentrega. Use-o como chave de idempotência padrão para
-  efeitos externos.
+  retentativas. Um [redrive](#redrive) dá um novo ID à atividade. Use-o como
+  chave de idempotência padrão para efeitos externos.
 - `activity_attempt_id` identifica uma tentativa. Use-o apenas quando um
   sistema downstream precisar distinguir as tentativas.
 - O Server recusa uma conclusão ou uma falha de uma tentativa substituída.
@@ -310,9 +311,10 @@ O reparo de uma execução fechada é registrado como rejeitado com
 não é a atual com `409 historical_run_command_rejected`.
 
 A passagem de manutenção do Server também executa o reparo a cada minuto:
-ela despacha de novo as tarefas atrasadas, devolve os leases expirados, cria
-uma tarefa de workflow ausente, fecha as execuções cujo prazo passou e impõe
-os prazos das atividades. `GET /api/system/repair` mostra a política e os
+ela despacha de novo as tarefas atrasadas, devolve os leases expirados de
+tarefas de workflow, resolve os leases expirados de atividades conforme a
+política de retentativa de cada uma, cria uma tarefa de workflow ausente, fecha
+as execuções cujo prazo passou e impõe os prazos das atividades. `GET /api/system/repair` mostra a política e os
 candidatos atuais, e `POST /api/system/repair/pass` executa uma passagem
 imediatamente.
 

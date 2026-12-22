@@ -41,8 +41,8 @@ Trois règles valent pour tous les modèles de cette page :
   alors qu’elle avait déjà fait son travail. Utilisez
   l’[identifiant d’exécution d’activité](./constraints/execution-guarantees.md#service-activity-identity)
   comme clé d’idempotence partout où une répétition ferait des dégâts.
-- **Définissez une politique de relance pour vos vraies activités.** Sans
-  [politique de relance](./polyglot/activity-options.md), une activité n’a droit qu’à une
+- **Définissez une politique de relance pour chaque activité qui peut être répétée sans danger.** Sans
+  [politique de relance](./polyglot/activity-options.md#default-attempts), une activité n’a droit qu’à une
   tentative. Si elle échoue, ou si son worker s’arrête, l’activité échoue, et l’exécution
   échoue avec elle, sauf si votre code traite ce cas. Certains exemples de cette page omettent
   la politique pour rester courts.
@@ -503,7 +503,7 @@ export const agent = defineWorkflow('agent.run', async (ctx, goal: string) => {
 Points d’attention :
 
 - **Le tour en cours peut s’exécuter à nouveau.** Si le worker s’arrête pendant un appel au
-  modèle, cet appel est refait, et la réponse peut être différente. C’est sans danger, car la
+  modèle, la politique de relance refait cet appel, et la réponse peut être différente. C’est sans danger, car la
   première réponse n’a jamais été enregistrée. Un outil qui modifie quelque chose a besoin d’une
   clé d’idempotence.
 - **Gardez une limite de tours.** La boucle ci-dessus s’arrête à 20. Pour un agent qui tourne

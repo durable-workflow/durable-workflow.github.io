@@ -26,7 +26,7 @@ keywords:
 | Pergunta | Determinístico | Idempotente |
 | --- | --- | --- |
 | O que permanece igual? | As decisões tomadas a partir das mesmas entradas e do mesmo histórico | O efeito externo pretendido após uma ou várias chamadas |
-| Por que o Durable Workflow precisa disso? | O replay precisa reconstruir o mesmo caminho do workflow | Retentativas e reentregas não podem duplicar efeitos colaterais |
+| Por que o Durable Workflow precisa disso? | O replay precisa reconstruir o mesmo caminho do workflow | Tentativas repetidas não podem duplicar efeitos colaterais |
 | Onde isso se aplica? | Código de workflow e de orquestração | Atividades e os sistemas que elas chamam |
 | Isso proíbe IO ou aleatoriedade? | Sim, dentro do código de workflow que passa por replay, a menos que o resultado seja registrado | Não; uma atividade pode usar IO, tempo ou aleatoriedade e ainda assim tornar seu efeito seguro para repetir |
 
@@ -67,7 +67,7 @@ Para as regras específicas de Rust sobre `HashMap`, relógio, aleatoriedade e o
 
 ## Por que atividades e efeitos colaterais precisam ser idempotentes {#why-activities-and-side-effects-must-be-idempotent}
 
-As atividades atravessam a fronteira durável rumo a bancos de dados, APIs de pagamento, provedores de e-mail, object storage e outros sistemas. O Server pode entregá-las de novo após um timeout, uma retentativa, uma falha de worker ou um lease expirado. Um worker pode até concluir a mudança externa e então falhar antes que o Server receba seu relato.
+As atividades atravessam a fronteira durável rumo a bancos de dados, APIs de pagamento, provedores de e-mail, object storage e outros sistemas. O Server pode executá-las de novo após uma falha, um timeout ou a perda de um worker, até onde a [política de retentativa](../polyglot/activity-options.md#default-attempts) delas permitir. Um worker pode até concluir a mudança externa e então falhar antes que o Server receba seu relato.
 
 Projete o efeito pretendido da atividade para que outra tentativa seja segura:
 

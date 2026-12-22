@@ -602,6 +602,7 @@ docker volume rm durable-workflow-quickstart
 
 ## 下一步 {#next-steps}
 
+- 为每个可以安全重复的活动设置[重试策略](/docs/polyglot/activity-options/#default-attempts)。没有重试策略时，活动只有一次尝试。
 - 在[能力索引](/docs/capabilities/)中检查所选运行时和 SDK 的支持范围。
 - 继续阅读服务模式的 [Go SDK](/docs/polyglot/go/)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/)或 [TypeScript SDK](/docs/polyglot/typescript/)指南。
 - 要迁移现有的 Laravel 应用？请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。

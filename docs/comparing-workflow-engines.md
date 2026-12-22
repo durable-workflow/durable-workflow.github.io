@@ -176,8 +176,10 @@ Rust.
   [supported by sponsors](https://github.com/sponsors/durable-workflow).
 - **It's younger than Temporal,** with a smaller ecosystem: fewer integrations, courses and answered
   questions.
-- **Activities run at least once.** They need to be
-  [idempotent](./constraints/execution-guarantees.md).
+- **Activities can run more than once.** They need to be
+  [idempotent](./constraints/execution-guarantees.md). By default an activity gets
+  [one attempt](./polyglot/activity-options.md#default-attempts), so set a retry policy if
+  it should outlive its worker.
 - **Workflow code must be deterministic.** See
   [Workflow constraints](./constraints/workflow-constraints.md).
 - **Large payloads need a shared disk.** The Server stores

@@ -41,7 +41,8 @@ Die Matching-Rolle ist verantwortlich für:
 - das Eingrenzen geeigneter Tasks nach Namespace, Verbindung, Warteschlange und Kompatibilitätsfamilie
 - das Anbieten eines Tasks an jeweils einen Worker
 - das Umwandeln eines erfolgreichen Claims in eine Lease mit Ablaufzeit
-- das Erhalten desselben Tasks, wenn ein Claim scheitert, eine Lease abläuft oder ein Worker verschwindet
+- das Erhalten des Tasks, wenn ein Claim scheitert, und eines Workflow-Tasks, wenn seine Lease abläuft oder sein Worker verschwindet
+- das Behandeln einer Aktivität, deren Lease abläuft, nach ihrer [Wiederholungsrichtlinie](./activity-options.md#default-attempts): ein neuer Versuch, wenn noch einer übrig ist, sonst ein Fehlschlag
 - das Sichtbarmachen von Aufweck- und Rückstauzustand für den Betrieb
 
 Matching ersetzt weder dauerhafte Historie noch Workflow-Replay oder
@@ -120,7 +121,7 @@ Diese Lease sorgt für die Rückstaukontrolle von Durable Workflow:
 
 - Ein Worker besitzt den Task, bis die Lease erneuert, abgeschlossen, freigegeben oder abgelaufen ist.
 - Ein ausgefallener oder veralteter Worker hält den Task nicht dauerhaft fest.
-- Erneute Zustellung ist normal und muss als Teil einer Mindestens-einmal-Ausführung behandelt werden.
+- Ein Workflow-Task wird nach Ablauf seiner Lease erneut zugestellt; eine Aktivität bekommt nur dann einen weiteren Versuch, wenn ihre Wiederholungsrichtlinie einen erlaubt.
 - Inkompatible Worker stehlen die Lease nicht, sondern erhalten eine explizite Ablehnung.
 
 Da Arbeit auf Leases basiert, zeigt sich Warteschlangendruck als Rückstau,

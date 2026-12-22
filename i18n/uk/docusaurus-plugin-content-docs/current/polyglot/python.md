@@ -277,7 +277,7 @@ async with Client(
 | `fetch_external_payload()` | Отримує байти й перевіряє розмір та SHA-256 до декодування. | `ExternalPayloadIntegrityError` за невідповідності розміру/hash. |
 | `delete_external_payload()` | Видаляє об'єкт і запис кешу. | Помилки сховища драйвера. |
 | `external_storage_envelope()` | Кодує значення всередині до перевищення порогу, потім пише драйвером. | `ValueError` за неправильного порогу чи відсутнього драйвера посилання. |
-| `external_storage_driver_from_policy()` | | `ValueError`, якщо політику вимкнено, драйвер не підтримується або немає потрібного клієнта/bucket/контейнера. |
+| `external_storage_driver_from_policy()` | Створює прямий драйвер із явно переданої політики та клієнтів провайдера, що належать застосунку. Це не дає дозволу на прямий доступ до провайдера на Server. | `ValueError`, якщо політику вимкнено, драйвер не підтримується або немає потрібного клієнта/bucket/контейнера. |
 
 ```python
 from durable_workflow import (
@@ -1154,7 +1154,7 @@ Runner протоколу worker у вбудованому пакеті (`Workfl
 
 ### Повторні спроби й тайм-аути activity {#activity-retries-and-timeouts}
 
-Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](./activity-options.md#default-remote-activity-deadline).
+Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](./activity-options.md#default-remote-activity-deadline). Без політики повторних спроб активність має [одну спробу](./activity-options.md#default-attempts).
 
 Використовуйте `ActivityRetryPolicy` і параметри тайм-ауту
 `ctx.schedule_activity(...)`, якщо виклик потребує іншого бюджету retry
@@ -1676,7 +1676,7 @@ worker та веде workflow до термінального стану пос�
 | `task_queue` | обов'язковий | Черга завдань для poll |
 | `workflows` | `()` | Класи workflow для реєстрації |
 | `activities` | `()` | Функції activity для реєстрації |
-| `worker_id` | автоматичний | Унікальний ID worker |
+| `worker_id` | автоматичний | Унікальний ID worker. Він належить одному живому процесу: ніколи не використовуйте його для кількох запущених worker |
 | `poll_timeout` | `35.0` | Тайм-аут long-poll у секундах |
 | `max_concurrent_workflow_tasks` | `10` | Максимум паралельних завдань workflow |
 | `max_concurrent_activity_tasks` | `10` | Максимум паралельних завдань activity |

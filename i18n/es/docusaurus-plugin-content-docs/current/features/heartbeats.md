@@ -23,7 +23,10 @@ Server que su intento sigue vivo. Renueva el lease del intento, reinicia el
 timeout de heartbeat, registra un progreso opcional y devuelve si el intento
 debe detenerse. Envía heartbeats desde cualquier actividad que dure más de
 unos segundos y dale un timeout de heartbeat, para que un worker caído o
-bloqueado se detecte rápido y no al final de un timeout start-to-close largo.
+bloqueado se detecte rápido y no al final de un timeout start-to-close largo. El
+intento queda entonces consumido, así que define una
+[política de reintentos](../polyglot/activity-options.md#default-attempts) si otro
+worker debe tomar el relevo.
 
 ## Qué registra el Server {#what-the-server-records}
 

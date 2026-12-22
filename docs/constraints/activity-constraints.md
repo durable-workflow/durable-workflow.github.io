@@ -6,9 +6,11 @@ description: Why activity code must be safe to repeat, which identifiers to dedu
 # Activity Constraints {#activity-constraints}
 
 Activities are where a workflow crosses the durable boundary into IO and side
-effects. They are not replayed like workflow code. The Server runs them **at
-least once**: retries, lease expiry and lost responses can all run the same
-logical activity more than once.
+effects. They are not replayed like workflow code, but the same logical activity
+**can run more than once**. When an attempt fails, times out or loses its worker,
+the Server starts another if the
+[retry policy](../polyglot/activity-options.md#default-attempts) allows it. Even a
+single attempt can do its work and be lost before it reports back.
 
 That is normal behavior, not an error path. If an activity creates a charge,
 sends an email, writes to another system or changes an external resource, the
@@ -16,12 +18,12 @@ operation must be safe to repeat.
 
 ## What This Means In Practice {#what-this-means-in-practice}
 
-- Each logical activity has one `activity_execution_id`, the same across all
-  of its retries.
+- Each logical activity has one `activity_execution_id`, the same across all of
+  its retries.
 - Each attempt also gets its own `activity_attempt_id` and an attempt number.
-- A worker can finish external work, lose its lease and report late. The
-  Server refuses the late report because another attempt already holds the
-  activity, but the remote effect may still have happened.
+- A worker can finish external work, lose its lease and report late. The Server
+  refuses the late report because that attempt is already closed, but the
+  remote effect may still have happened.
 - Activity code may use IO, the clock, randomness and mutable process state.
   Workflow code may not. Keep that boundary clear.
 

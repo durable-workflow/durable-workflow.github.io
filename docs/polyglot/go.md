@@ -523,7 +523,7 @@ condition member can't receive cancellation.
 
 ## Activities {#activities}
 
-On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline).
+On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline). Without a retry policy, an activity gets [one attempt](./activity-options.md#default-attempts).
 
 An activity is an ordinary Go function that takes a `context.Context` and an
 input struct. It can do I/O, call other services and block.
@@ -803,6 +803,9 @@ worker runs once.
 Registration also reports the SDK version, such as
 `durable-workflow-go/1.1.0`, read from the binary's module information. The
 Server shows it in worker listings and the task-queue build-ID view.
+
+`WorkerID` is required, and belongs to one live process. If you run several
+workers, give each its own ID, or they interfere with each other's activities.
 
 Reusing a `WorkerID` supersedes the previous incarnation's fence in the same
 namespace. For scripts and tests, `worker.Register` returns a `Registration`

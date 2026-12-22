@@ -484,7 +484,7 @@ try {
 
 ## 工作流解决不了什么 {#what-stays-your-job}
 
-- **活动仍然需要幂等。** 活动会*至少*运行一次。如果 Worker 扣了款，却在上报之前崩溃，Server 会把这次扣款交给另一个 Worker。请把[活动执行 ID](./constraints/execution-guarantees.md#service-activity-identity) 作为幂等键传给支付服务商。
+- **活动仍然需要幂等。** 如果 Worker 扣了款，却在上报之前崩溃，上面的重试策略会把这次扣款交给另一个 Worker。[没有策略时](./polyglot/activity-options.md#default-attempts)，活动则会失败，尽管卡已经扣了款。请把[活动执行 ID](./constraints/execution-guarantees.md#service-activity-identity) 作为幂等键传给支付服务商。
 - **工作流代码必须是确定性的。** SDK 通过重放工作流代码来重建状态，因此读取时钟、生成随机值和网络调用都应该放在活动里。参见[工作流约束](./constraints/workflow-constraints.md)。
 - **你要多运维一个服务。** [Server](./polyglot/server.md) 和它的数据库都需要部署、备份和升级。
 - **修改代码要小心。** 尚未关闭的运行会用你的新代码重放。参见[版本管理](./features/versioning.md)。

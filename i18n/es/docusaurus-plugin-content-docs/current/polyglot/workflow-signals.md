@@ -346,6 +346,6 @@ Usa una actividad que llame al cliente cuando el comando de workflow no encaje:
   señal un id de solicitud estable, para que un reintento de la actividad no
   registre una segunda señal.
 
-Una actividad se ejecuta al menos una vez, así que el id de solicitud estable
+Una actividad puede ejecutarse más de una vez, así que el id de solicitud estable
 es lo que impide que un reintento envíe una segunda señal. El comando de señal
 registra su resultado en el historial sin tarea de actividad.

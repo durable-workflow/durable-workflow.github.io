@@ -207,8 +207,7 @@ Aktivitätsfristen (`schedule_to_start`, `start_to_close`, `schedule_to_close`,
   als seine Lease lief, erzeugt denselben `timeout`-Fehler. Sein Rückgabewert
   wird aus der Envelope verworfen.
 
-Da der Transportadapter die Zustellung wiederholt und die Laufzeitumgebung
-nicht gemeldete Leases erneut zustellt, können dieselbe `task.id` und
+Da der Transportadapter die Zustellung wiederholt, können dieselbe `task.id` und
 `task.idempotency_key` mehrfach eintreffen. Handler-Code muss idempotent sein.
 Der Idempotenzschlüssel jeder Envelope bleibt bei Wiederholungen desselben
 Versuchs stabil.

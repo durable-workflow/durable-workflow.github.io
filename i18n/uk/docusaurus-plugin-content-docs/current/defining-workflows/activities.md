@@ -53,8 +53,8 @@ workflow.
 У Native Server 3.35.0 і новіших activity, яка не задає жодного з тайм-аутів
 start-to-close, schedule-to-close і heartbeat, отримує
 [типовий дедлайн в одну годину](../polyglot/activity-options.md#default-remote-activity-deadline).
-Server відхиляє запізніле завершення від worker, чию оренду він уже передав
-іншій спробі.
+Server відхиляє запізніле завершення від уже закритої спроби, наприклад тому,
+що строк її оренди минув.
 
 ## Визначення та виклик activity {#define-and-call}
 
@@ -243,9 +243,12 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 
 ## Ідемпотентність і durable ідентичність {#idempotency-and-durable-identity}
 
-Виконання activity відбувається щонайменше один раз (at-least-once). Повторна
-спроба, прострочена оренда або втрачена відповідь можуть виконати ту саму
-логічну activity більше одного разу, тож її ефект має бути безпечним для
+Та сама логічна activity може виконатися більше одного разу. Коли спроба
+завершується невдачею, перевищує тайм-аут або втрачає свій worker, Server
+починає ще одну, якщо це дозволяє
+[політика повторних спроб](../polyglot/activity-options.md#default-attempts). Без
+політики спроба лише одна, але й вона може зробити свою роботу й загубитися,
+перш ніж повідомить про результат. Тому ефект має бути безпечним для
 повторення. Кожна спроба несе ідентичність, яку призначив Server:
 
 - **Ідентифікатор виконання activity** позначає одну логічну activity в усіх
@@ -264,8 +267,8 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 | TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
 
 Worker може завершити віддалену роботу, втратити оренду й повідомити про це
-із запізненням. Тоді Server відхиляє запізніле повідомлення, бо activity вже
-утримує інша спроба, але віддалений ефект при цьому міг уже відбутися. Див.
+із запізненням. Тоді Server відхиляє запізніле повідомлення, бо цю спробу вже
+закрито, але віддалений ефект при цьому міг уже відбутися. Див.
 [Гарантії виконання та ідемпотентність](/docs/constraints/execution-guarantees),
 [Heartbeat](/docs/features/heartbeats) і
 [Збої та відновлення](/docs/failures-and-recovery).

@@ -147,6 +147,24 @@ Cada opção define o
 A opção de fila se chama `TaskQueue` em Go, `queue` em PHP e Python, `task_queue` em Rust e
 `taskQueue` em TypeScript. As cinco definem o mesmo campo `queue`. Um `TaskQueue` vazio em Go usa a fila do workflow.
 
+## Tentativas padrão {#default-attempts}
+
+**Sem uma política de novas tentativas, uma atividade tem uma única tentativa.** Os cinco SDKs não
+enviam nenhuma política quando você não define uma, e o Server então permite uma tentativa.
+
+Uma tentativa iniciada é consumida quando a atividade falha, atinge o timeout ou perde seu worker. A
+atividade só roda de novo se ainda restarem tentativas. Quando não resta nenhuma, ela falha, e a
+execução também falha, a menos que o workflow trate a falha.
+
+Defina uma política de novas tentativas em toda atividade que seja segura para repetir. Para uma que
+não seja, mantenha o limite em 1 e trate a falha no workflow.
+
+Uma política que omite o número de tentativas também permite uma só, exceto em Python, em que
+`ActivityRetryPolicy()` permite três.
+
+As [atividades locais](../features/local-activities.md#worker-loss-and-replay) têm o mesmo padrão, mas
+a perda de um worker pode fazê-las rodar de novo, diga o que disser a política.
+
 ## Prazo padrão para atividades remotas {#default-remote-activity-deadline}
 
 A partir do Native Server 3.35.0, atividades remotas recém-agendadas recebem um prazo de uma hora do início à conclusão quando não definem prazos de início à conclusão, de agendamento à conclusão ou de heartbeat. Um prazo de agendamento ao início limita a espera na fila e mantém esse padrão em vigor. A regra também se aplica a atividades remotas independentes.

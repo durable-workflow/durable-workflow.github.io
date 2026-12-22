@@ -51,18 +51,21 @@ Una actividad ordinaria pasa por estos pasos:
    workflow, de modo que el código de workflow se reanuda con el resultado o
    el error.
 
-Un fallo reintentable, o un lease o un timeout vencidos, registran en su lugar
-`ActivityRetryScheduled`, y un nuevo intento espera en la cola de tareas a que
-pase su espera entre reintentos. `ActivityTimedOut` registra un timeout que
+Si a la [política de reintentos](../polyglot/activity-options.md#default-attempts)
+le quedan intentos, un fallo reintentable, un lease vencido o un timeout
+(salvo el de schedule-to-close) registran
+en su lugar `ActivityRetryScheduled`, y un nuevo intento espera en la cola de
+tareas a que pase su espera entre reintentos. Sin una política hay un solo
+intento. `ActivityTimedOut` registra un timeout que
 pone fin a la actividad, y `ActivityCancelled` una cancelación. Una
 finalización o un fallo de un intento cuyo lease ha vencido, o que un intento
 más reciente ha reemplazado, se rechaza, así que solo se registra un
 resultado.
 
 Cualquier worker compatible de la cola puede ejecutar cualquier intento, así
-que un reintento puede acabar en otro proceso, otro host u otro build. Por
-tanto, una actividad se ejecuta al menos una vez: hazla idempotente, con la
-clave de su ID lógico de ejecución de actividad, que se mantiene igual entre
+que un reintento puede acabar en otro proceso, otro host u otro build, después de
+que un intento anterior ya haya hecho su trabajo. Por eso, haz que la actividad
+sea idempotente, con la clave de su ID lógico de ejecución de actividad, que se mantiene igual entre
 reintentos, o de una clave de negocio. Consulta
 [Garantías de ejecución](../constraints/execution-guarantees.md#activity-execution-is-at-least-once),
 [Opciones de actividad](../polyglot/activity-options.md) y

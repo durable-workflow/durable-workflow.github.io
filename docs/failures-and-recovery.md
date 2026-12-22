@@ -22,9 +22,10 @@ import TabItem from '@theme/TabItem';
 Before you triage a failure, keep the execution contract in mind:
 
 - workflow tasks recover by replaying committed history;
-- activity execution is at-least-once and may be observed more than once;
-- lease expiry and redelivery are normal recovery paths, not proof that the
-  previous worker never ran the side effect.
+- an activity runs again only while its retry policy has attempts left, and
+  [without a policy it gets one](./polyglot/activity-options.md#default-attempts);
+- an expired lease isn't proof that the previous worker never ran the side
+  effect.
 
 [Execution Guarantees and Idempotency](./constraints/execution-guarantees.md)
 gives the precise semantics behind retries, redelivery and durable outcomes.
@@ -39,6 +40,7 @@ different effect on the run:
 | An activity attempt fails and its retry policy allows another | `ActivityRetryScheduled`, and a new attempt after the backoff | None. The workflow keeps waiting on the same activity. |
 | The last allowed attempt fails, or a failure is non-retryable | `ActivityFailed` with the failure's type, message, `non_retryable` flag and `failure_category` | Workflow code receives the failure and can handle it. |
 | An activity times out | `ActivityTimedOut` with its `timeout_kind` | The same as a failure, after retries. |
+| A worker is lost while it runs an activity | The same as a failed attempt, with `failure_reason: lease_expired` | None if attempts remain. Otherwise workflow code receives the failure. |
 | Workflow code throws or returns an error it doesn't handle | `WorkflowFailed` | The run closes as `failed`. |
 | A worker can't run the workflow task, for example because code no longer matches history | A failed workflow task, often marked `replay_blocked` | The run stays open. A fixed deployment resumes it. |
 | The execution or run deadline passes | `WorkflowTimedOut` with `timeout_kind` `execution_timeout` or `run_timeout` | The run closes as `failed` with `closed_reason: timed_out`. |
@@ -226,13 +228,13 @@ limits with [Server admission and an application breaker](./polyglot/task-queue-
 
 ### Activity execution identity and idempotency {#activity-execution-identity}
 
-Retry isn't the only reason the same logical activity can run more than
-once. Lease expiry, worker loss, delayed completion reports and redelivery
-can each produce another attempt, or a late report from an attempt the Server
-already superseded.
+A failure, a timeout and a lost worker each use up an attempt, and the Server
+starts another while the retry policy allows it. The earlier attempt may have
+done its work already, and its report can arrive late.
 
-- `activity_execution_id` identifies the logical activity across retries and
-  redelivery. Use it as the default idempotency key for external effects.
+- `activity_execution_id` identifies the logical activity across retries. A
+  [redrive](#redrive) gives the activity a new one. Use it as the default
+  idempotency key for external effects.
 - `activity_attempt_id` identifies one attempt. Use it only when a downstream
   system must tell attempts apart.
 - The Server refuses a completion or failure from a superseded attempt. That
@@ -297,7 +299,8 @@ the selected-run route refuses a run that isn't the current one with
 `409 historical_run_command_rejected`.
 
 The Server's maintenance pass also runs repair every minute: it dispatches
-overdue tasks again, returns expired leases, creates a missing workflow task,
+overdue tasks again, returns expired workflow task leases, settles expired
+activity leases by their retry policy, creates a missing workflow task,
 closes runs whose deadline passed and enforces activity deadlines.
 `GET /api/system/repair` shows the policy and the current candidates, and
 `POST /api/system/repair/pass` runs a pass at once.

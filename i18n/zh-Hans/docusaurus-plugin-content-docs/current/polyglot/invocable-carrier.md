@@ -159,7 +159,7 @@ PHP Server 2.x 从不自行发送 HTTP 请求。它校验映射，并在活动�
 - 响应 JSON 无效或与 schema 不匹配 → `malformed_output`
 - 结果封装引用不受支持的负载引用 → `unsupported_payload`
 
-处理器必须幂等。如果载体重试传输投递，或运行时重新投递未完成租约，相同的 `task.id` 和 `task.idempotency_key` 可能多次到达。
+处理器必须幂等。如果载体重试传输投递，相同的 `task.id` 和 `task.idempotency_key` 可能多次到达。
 
 ### 配置示例 {#configuration-example}
 

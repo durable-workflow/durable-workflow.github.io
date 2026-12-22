@@ -162,7 +162,7 @@ new InvocableActivityHandler(
 - 派发处理器前，任何已过期的截止时间都会直接产生 `timeout` 失败，并由 `details.deadline` 指明过期字段，不调用注册的可调用对象。
 - 处理器返回后，辅助工具再次检查截止时间。处理器运行时间超过租约时，产生相同的 `timeout` 失败，并从封装中丢弃返回值。
 
-载体会重试传输投递，运行时会重新投递未报告结果的租约，因此相同的 `task.id` 和 `task.idempotency_key` 可能多次到达。处理器代码必须幂等。同一次尝试的重试在各封装中使用稳定的幂等键。
+载体会重试传输投递，因此相同的 `task.id` 和 `task.idempotency_key` 可能多次到达。处理器代码必须幂等。同一次尝试的重试在各封装中使用稳定的幂等键。
 
 ## 负载编解码器与外部存储 {#payload-codecs-and-external-storage}
 

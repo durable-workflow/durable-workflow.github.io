@@ -132,9 +132,11 @@ entrega exatamente uma vez:
 
 - replay de tarefa de workflow reconstrói o estado do histórico confirmado;
   não é nova tentativa no nível do workflow
-- expiração do lease de atividade pode causar reentrega a outro worker
+- quando o lease de uma tarefa de atividade expira, a tentativa é consumida, e o
+  Server só agenda outra se a
+  [política de novas tentativas](./activity-options.md#default-attempts) permitir
 - relatos tardios de conclusão ou falha podem ser rejeitados como antigos
-  porque outra tentativa já venceu a disputa durável
+  porque a tentativa deles já está encerrada
 
 Use `activity_execution_id` como chave padrão de idempotência remota quando
 um worker ou transportador se comunicar com outro sistema. Use
@@ -381,7 +383,7 @@ O dono do lease e o número da tentativa são visíveis para outros workers, ent
 - o heartbeat da frota (`POST /api/worker/heartbeat`);
 - a criação, o heartbeat e o encerramento de sessões de worker.
 
-A partir do Native Server 3.50.0, todo worker deve enviá-lo por padrão (`DW_WORKER_LEASE_CREDENTIAL=required`). Um token ausente ou desatualizado é recusado com `409 lease_credential_mismatch` (sessões de worker: `409 stale_worker_registration`), e nada muda. Um worker que detém um token cancela o registro por `POST /api/worker/registrations/{worker_id}/deregister`. Registrar-se novamente rotaciona o token e libera os leases do registro substituído.
+A partir do Native Server 3.50.0, todo worker deve enviá-lo por padrão (`DW_WORKER_LEASE_CREDENTIAL=required`). Um token ausente ou desatualizado é recusado com `409 lease_credential_mismatch` (sessões de worker: `409 stale_worker_registration`), e nada muda. Um worker que detém um token cancela o registro por `POST /api/worker/registrations/{worker_id}/deregister`. Registrar-se novamente rotaciona o token e libera os leases do registro substituído. Um `worker_id` pertence a um único processo em execução: nunca o compartilhe entre dois processos ativos.
 
 Os SDKs oficiais enviam o token a partir do Go v0.32.0, PHP 3.49.0, Python 2.42.0 e Rust 5.11.0. Atualize os workers antes do servidor. `DW_WORKER_LEASE_CREDENTIAL=declared` é uma configuração temporária de reversão que exige o token apenas de workers que declaram a capability `lease_registration_token`.
 

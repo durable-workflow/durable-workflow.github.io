@@ -476,7 +476,7 @@ export DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN=$(dw worker:register cli-worke
 dw workflow-task:poll cli-worker --task-queue=orders --json
 ```
 
-Registrar de nuevo el mismo ID de worker reemplaza el token, y el anterior deja de funcionar. El Server deja de ofrecer tareas a un registro que no ha informado durante 30 segundos. Desde la CLI 2.18.0, `dw worker:heartbeat` informa de que el worker sigue activo; con `--interval` se repite hasta que se interrumpe o se rechaza un heartbeat. Mantén uno en ejecución en segundo plano mientras manejas el worker a mano:
+Registrar de nuevo el mismo ID de worker reemplaza el token, y el anterior deja de funcionar. Da a cada worker en ejecución su propio ID. El Server deja de ofrecer tareas a un registro que no ha informado durante 30 segundos. Desde la CLI 2.18.0, `dw worker:heartbeat` informa de que el worker sigue activo; con `--interval` se repite hasta que se interrumpe o se rechaza un heartbeat. Mantén uno en ejecución en segundo plano mientras manejas el worker a mano:
 
 ```bash
 dw worker:heartbeat cli-worker --interval=10 &

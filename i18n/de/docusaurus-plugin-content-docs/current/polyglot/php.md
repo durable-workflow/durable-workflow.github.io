@@ -212,7 +212,7 @@ Stirbt der Worker zwischen der Annahme durch den Server und dem Schreiben, gehen
 
 ## Wiederholungskontext und zugehöriger Lauf einer Aktivität {#activity-retry-context}
 
-Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](./activity-options.md#default-remote-activity-deadline).
+Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](./activity-options.md#default-remote-activity-deadline). Ohne Wiederholungsrichtlinie bekommt eine Aktivität [einen Versuch](./activity-options.md#default-attempts).
 
 Das PHP SDK **ab 3.6.1** stellt `$context->retryInfo`, `$context->workflowId` und `$context->runId` in Aktivitäten im Service-Modus bereit. Mit `$context->retryInfo->isLastConfiguredAttempt() === true` erkennen Sie den letzten konfigurierten Versuch einer begrenzten Richtlinie. `attemptNumber` bewahrt die ursprünglich empfangene Versuchsnummer.
 
@@ -640,7 +640,7 @@ In Native Server 3.35.0 enthält der Fehlerbeleg für den Aufrufer eine Meldung 
 PHP `^8.1`, die Mindestanforderungen der Laravel-Bridge, Worker-Protokoll `1.20` und Steuerungsebene `2` sind gegenüber 3.11 unverändert. Prüfen Sie vor dem Deployment diese Verhaltensänderungen:
 
 - **Updates, die länger als ihr Warten dauern.** Ab 3.13 werfen `Client::updateWorkflow()` und `WorkflowHandle::update()` `UpdateStillPending`, wenn ein Warten mit `waitFor: 'completed'` endet, bevor das Update fertig ist. Frühere Versionen gaben die Server-Quittung zurück, als wäre sie das Ergebnis des Updates. Um weiter zu warten, rufen Sie das Update erneut mit `$pending->requestId` auf. Das wendet das Update nicht zweimal an.
-- **Veraltete Worker-Registrierung.** Ab 3.13 registriert sich `Worker::run()` nach `stale_worker_registration` erneut, statt anzuhalten. Aufgaben des abgegrenzten Workers werden ohne Abschluss verworfen, und der Server stellt sie erneut zu. Jede Wiederherstellung protokolliert `worker.reregistered` und erhöht `durable_workflow_worker_reregistrations`. Übergeben Sie `stopOnStaleRegistration: true`, um das alte Verhalten beizubehalten.
+- **Veraltete Worker-Registrierung.** Ab 3.13 registriert sich `Worker::run()` nach `stale_worker_registration` erneut, statt anzuhalten. Aufgaben des abgegrenzten Workers werden ohne Abschluss verworfen. Workflow-Aufgaben bietet der Server erneut an, und einer Aktivität gibt er einen weiteren Versuch, wenn ihre [Wiederholungsrichtlinie](./activity-options.md#default-attempts) einen erlaubt. Jede Wiederherstellung protokolliert `worker.reregistered` und erhöht `durable_workflow_worker_reregistrations`. Übergeben Sie `stopOnStaleRegistration: true`, um das alte Verhalten beizubehalten.
 - **Backoff lokaler Aktivitäten.** Ab 3.13 wiederholt eine lokale Aktivität mit mehr Wiederholungen als Einträgen in `backoff_seconds` die letzte Verzögerung, statt sofort erneut zu versuchen, wie vom Server geplante Aktivitäten.
 - **Bedingungswartevorgänge in Gruppen auf dem nativen Server.** Der native Server akzeptiert noch keine Bedingungs- oder Signalwartevorgänge innerhalb von `all()` oder `parallel()`. Ab 3.13.1 lässt der Worker diese Workflow-Aufgabe mit `grouped_condition_wait_unsupported` fehlschlagen und läuft weiter, statt sich zu beenden. Warten Sie auf die Bedingung außerhalb der Gruppe.
 

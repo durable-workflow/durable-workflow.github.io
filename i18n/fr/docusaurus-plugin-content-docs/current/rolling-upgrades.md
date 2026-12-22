@@ -62,7 +62,7 @@ dw task-queue:drain orders-critical --build-id orders-worker-2026-04-21-z9
 
 Le `drain_intent` de la cohorte passe à `draining`. Les workers de ce build terminent le travail en cours mais cessent de réclamer de nouvelles tâches. Attendez que `active_worker_count` et `draining_worker_count` de la cohorte atteignent zéro avant d’arrêter les anciens processus de worker.
 
-Une tâche prête dont la compatibilité requise n’a aucun worker actif est conservée et comptée dans la métrique de backlog `compatibility_blocked_runs`, et le contrôle de santé `worker_compatibility` signale un avertissement. La sécurité du routage ne se transforme jamais silencieusement en perte de tâche ; la garantie d’exécution au moins une fois s’applique toujours après un drainage de routage.
+Une tâche prête dont la compatibilité requise n’a aucun worker actif est conservée et comptée dans la métrique de backlog `compatibility_blocked_runs`, et le contrôle de santé `worker_compatibility` signale un avertissement. La sécurité du routage ne se transforme jamais silencieusement en perte de tâche : la tâche attend un worker compatible.
 
 ## Disponibilité et transition {#readiness-and-cutover}
 

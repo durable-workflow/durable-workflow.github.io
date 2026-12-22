@@ -201,6 +201,9 @@ L'inscription est propre à l'espace de noms, donc le tuple
 `(namespace, worker_id)` identifie l'enregistrement du worker. La `task_queue`
 inscrite doit correspondre aux futures interrogations de cet identifiant worker.
 
+Un `worker_id` appartient à un seul processus en cours d’exécution. Deux processus
+actifs qui partagent un ID perturbent mutuellement leurs activités : donnez à chacun le sien.
+
 ```bash
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
@@ -243,7 +246,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 
 | Champ | Obligatoire | Contrat |
 | --- | --- | --- |
-| `worker_id` | non | Identité stable du processus. Le serveur en génère une si elle est omise, mais les runtimes de longue durée devraient la définir pour les journaux et diagnostics des files. |
+| `worker_id` | non | L’ID d’un seul processus en cours d’exécution. Le serveur en génère un s’il est omis, mais les runtimes de longue durée devraient le définir pour les journaux et diagnostics des files. Ne le partagez jamais entre des processus actifs. |
 | `task_queue` | oui | File interrogée par ce worker. Les interrogations d'une autre file échouent avec `reason: "task_queue_mismatch"`. |
 | `runtime` | oui | Parmi `php`, `python`, `rust`, `typescript`, `go`, `java` ou `external`. L'acceptation d'un identifiant de runtime n'implique pas la disponibilité d'un SDK officiel. |
 | `sdk_version` | non | Version du SDK du runtime affichée dans la visibilité des workers et les diagnostics. |

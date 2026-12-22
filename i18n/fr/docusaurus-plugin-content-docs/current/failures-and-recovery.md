@@ -22,11 +22,11 @@ import TabItem from '@theme/TabItem';
 Avant de trier un échec, gardez en tête le contrat d’exécution :
 
 - les tâches de workflow reprennent en rejouant l’historique validé ;
-- l’exécution des activités se fait au moins une fois et peut être observée
-  plus d’une fois ;
-- l’expiration d’un bail et la nouvelle remise sont des chemins de reprise
-  normaux, pas la preuve que le worker précédent n’a jamais exécuté l’effet
-  de bord.
+- une activité ne s’exécute de nouveau que tant que sa politique de relance a
+  des tentatives restantes, et
+  [sans politique elle n’en a qu’une](./polyglot/activity-options.md#default-attempts) ;
+- un bail expiré ne prouve pas que le worker précédent n’a jamais exécuté
+  l’effet de bord.
 
 [Garanties d’exécution et idempotence](./constraints/execution-guarantees.md)
 donne la sémantique précise des relances, de la nouvelle remise et des
@@ -42,6 +42,7 @@ chaque sorte a un effet différent sur l’exécution :
 | Une tentative d’activité échoue et sa politique de relance en autorise une autre | `ActivityRetryScheduled`, puis une nouvelle tentative après le délai | Aucun. Le workflow continue d’attendre la même activité. |
 | La dernière tentative autorisée échoue, ou un échec est non relançable | `ActivityFailed` avec le type et le message de l’échec, l’indicateur `non_retryable` et la `failure_category` | Le code de workflow reçoit l’échec et peut le traiter. |
 | Une activité dépasse son délai d’expiration | `ActivityTimedOut` avec son `timeout_kind` | Le même effet qu’un échec, après les relances. |
+| Un worker est perdu pendant qu’il exécute une activité | La même chose que pour une tentative échouée, avec `failure_reason: lease_expired` | Aucun s’il reste des tentatives. Sinon, le code de workflow reçoit l’échec. |
 | Le code de workflow lève ou renvoie une erreur qu’il ne traite pas | `WorkflowFailed` | L’exécution se clôt en `failed`. |
 | Un worker ne peut pas exécuter la tâche de workflow, par exemple parce que le code ne correspond plus à l’historique | Une tâche de workflow échouée, souvent marquée `replay_blocked` | L’exécution reste ouverte. Un déploiement corrigé la fait reprendre. |
 | L’échéance globale ou l’échéance d’exécution est dépassée | `WorkflowTimedOut` avec le `timeout_kind` `execution_timeout` ou `run_timeout` | L’exécution se clôt en `failed` avec `closed_reason: timed_out`. |
@@ -233,15 +234,14 @@ limites de relance avec
 
 ### Identité d’exécution d’activité et idempotence {#activity-execution-identity}
 
-La relance n’est pas la seule raison pour laquelle la même activité logique
-peut s’exécuter plus d’une fois. L’expiration d’un bail, la perte d’un
-worker, des rapports de complétion retardés et une nouvelle remise peuvent
-chacun produire une autre tentative, ou un rapport tardif d’une tentative
-que le Server a déjà supplantée.
+Un échec, un délai d’expiration dépassé ou la perte d’un worker consomme
+chaque fois une tentative, et le Server en démarre une autre tant que la
+politique de relance le permet. La tentative précédente a peut-être déjà fait
+son travail, et son rapport peut arriver en retard.
 
-- `activity_execution_id` identifie l’activité logique à travers les relances
-  et les nouvelles remises. Utilisez-le comme clé d’idempotence par défaut
-  pour les effets externes.
+- `activity_execution_id` identifie l’activité logique à travers les relances.
+  Un [redrive](#redrive) en donne un nouveau à l’activité. Utilisez-le comme
+  clé d’idempotence par défaut pour les effets externes.
 - `activity_attempt_id` identifie une tentative. Ne l’utilisez que lorsqu’un
   système en aval doit distinguer les tentatives.
 - Le Server refuse une complétion ou un échec provenant d’une tentative
@@ -316,8 +316,10 @@ exécution qui n’est pas l’exécution courante avec
 
 La passe de maintenance du Server exécute aussi la réparation chaque
 minute : elle distribue à nouveau les tâches en retard, libère les baux
-expirés, crée une tâche de workflow manquante, clôt les exécutions dont
-l’échéance est dépassée et fait respecter les échéances des activités.
+expirés des tâches de workflow, règle les baux d’activité expirés selon leur
+politique de relance, crée une tâche de workflow manquante, clôt les
+exécutions dont l’échéance est dépassée et fait respecter les échéances des
+activités.
 `GET /api/system/repair` affiche la politique et les candidats actuels, et
 `POST /api/system/repair/pass` exécute immédiatement une passe.
 

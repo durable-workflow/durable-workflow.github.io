@@ -148,6 +148,25 @@ gesetzt. Jede Option setzt das
 Die Queue-Option heißt in Go `TaskQueue`, in PHP und Python `queue`, in Rust `task_queue` und
 in TypeScript `taskQueue`. Alle fünf setzen dasselbe Feld `queue`. Eine leere Go-`TaskQueue` verwendet die Queue des Workflows.
 
+## Standardanzahl der Versuche {#default-attempts}
+
+**Ohne Wiederholungsrichtlinie bekommt eine Aktivität einen Versuch.** Alle fünf SDKs senden keine
+Richtlinie, wenn Sie keine festlegen, und der Server erlaubt dann einen Versuch.
+
+Ein gestarteter Versuch ist verbraucht, wenn die Aktivität fehlschlägt, einen Timeout überschreitet
+oder ihren Worker verliert. Die Aktivität läuft nur dann erneut, wenn noch Versuche übrig sind. Ist
+keiner mehr übrig, schlägt sie fehl, und mit ihr der Lauf, sofern der Workflow den Fehlschlag nicht
+behandelt.
+
+Legen Sie für jede Aktivität, die gefahrlos wiederholbar ist, eine Wiederholungsrichtlinie fest. Ist
+eine Aktivität das nicht, belassen Sie die Grenze bei 1 und behandeln Sie den Fehlschlag im Workflow.
+
+Auch eine Richtlinie ohne Angabe der Versuchsanzahl erlaubt einen Versuch, außer in Python: Dort
+erlaubt `ActivityRetryPolicy()` drei.
+
+Für [lokale Aktivitäten](../features/local-activities.md#worker-loss-and-replay) gilt derselbe
+Standard, aber durch einen verlorenen Worker können sie unabhängig von der Richtlinie erneut laufen.
+
 ## Standardzeitlimit für Remote-Aktivitäten {#default-remote-activity-deadline}
 
 Seit Native Server 3.35.0 erhalten neu geplante Remote-Aktivitäten ein Start-to-close-Zeitlimit von einer Stunde, wenn kein Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit angegeben ist. Ein Schedule-to-start-Zeitlimit begrenzt die Wartezeit in der Warteschlange und lässt diesen Standardwert bestehen. Die Regel gilt auch für eigenständige Remote-Aktivitäten.

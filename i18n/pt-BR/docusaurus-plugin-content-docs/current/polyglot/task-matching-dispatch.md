@@ -41,7 +41,8 @@ O papel de matching é responsável por:
 - restringir o conjunto elegível por namespace, conexão, fila e família de compatibilidade
 - oferecer tarefas a um worker por vez
 - converter uma reserva bem-sucedida em um lease com expiração
-- preservar a mesma tarefa quando uma reserva falha, um lease expira ou um worker desaparece
+- preservar a tarefa quando uma reserva falha, e uma tarefa de workflow quando seu lease expira ou seu worker desaparece
+- resolver, conforme sua [política de novas tentativas](./activity-options.md#default-attempts), uma atividade cujo lease expira: uma nova tentativa se ainda restar alguma, uma falha caso contrário
 - tornar o estado de despertar e backlog visível aos operadores
 
 O matching não substitui o histórico durável, o replay de workflows nem a
@@ -121,7 +122,7 @@ Esse lease dá ao Durable Workflow seu comportamento de controle de pressão:
 
 - um worker detém a tarefa até o lease ser renovado, concluído, liberado ou expirar
 - um worker com falha ou desatualizado não prende a tarefa permanentemente
-- reentrega é normal e deve ser tratada como parte da execução pelo menos uma vez
+- uma tarefa de workflow é entregue de novo depois que seu lease expira; uma atividade só recebe outra tentativa se sua política de novas tentativas permitir
 - workers incompatíveis não roubam o lease; recebem uma rejeição explícita
 
 Como o trabalho usa leases, a pressão na fila aparece como backlog, leases

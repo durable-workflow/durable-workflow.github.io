@@ -23,10 +23,11 @@ Replay andere dauerhafte Aufrufe, kann das SDK sie nicht der aufgezeichneten
 Historie zuordnen, und der Workflow-Task schlägt fehl. Die Workflow-Funktion
 muss nicht idempotent sein; Determinismus ist die Anforderung für Replay.
 
-Aktivitäten müssen idempotent sein, weil Aktivitäten mindestens einmal
-ausgeführt werden. Wiederholungen, abgelaufene Leases und verlorene Antworten
-können dieselbe Aktivität mehr als einmal ausführen. Das ist normales
-Verhalten, kein Fehler. Wenn Sie die Aktivität oder ihr externes Ziel gefahrlos
+Aktivitäten müssen idempotent sein, weil dieselbe Aktivität mehr als einmal
+laufen kann. Wenn ein Versuch fehlschlägt, einen Timeout überschreitet oder
+seinen Worker verliert, startet der Server einen weiteren, sofern die
+[Wiederholungsrichtlinie](../polyglot/activity-options.md#default-attempts) das
+erlaubt. Das ist normales Verhalten, kein Fehler. Wenn Sie die Aktivität oder ihr externes Ziel gefahrlos
 wiederholbar machen, mit einem Idempotenzschlüssel, einem vom Workflow
 benannten Ziel oder einer gefahrlos wiederholbaren Operation, erzeugt ein
 zweiter Durchlauf keinen zweiten Effekt.

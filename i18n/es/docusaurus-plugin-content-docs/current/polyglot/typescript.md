@@ -277,6 +277,8 @@ referencia con `defineActivity(name, options)`, o para una sola llamada con
 
 [Opciones de actividad entre SDK](./activity-options.md) las compara con las
 de los demás SDK.
+Sin una política de reintentos, una actividad tiene
+[un solo intento](./activity-options.md#default-attempts).
 
 ### Actividades locales {#local-activities}
 

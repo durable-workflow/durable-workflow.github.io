@@ -130,6 +130,18 @@ Go 的选项是 `workflow.ActivityOptions` 的字段，重试字段位于 `workf
 
 队列选项在 Go 中名为 `TaskQueue`，在 PHP 和 Python 中名为 `queue`，在 Rust 中名为 `task_queue`，在 TypeScript 中名为 `taskQueue`。五者设置的都是同一个 `queue` 字段。Go 的 `TaskQueue` 为空时使用工作流的队列。
 
+## 默认尝试次数 {#default-attempts}
+
+**没有重试策略时，活动只有一次尝试。** 如果你没有设置策略，五个 SDK 都不会发送策略，Server 就只允许一次尝试。
+
+活动失败、超时或丢失其 Worker 时，已开始的那次尝试就用掉了。只有还有剩余尝试时，活动才会再次运行。没有剩余尝试时，活动就会失败；除非工作流处理了该失败，否则运行也会失败。
+
+请为每个可以安全重复的活动设置重试策略。对于不能安全重复的活动，请把上限保持为 1，并在工作流中处理失败。
+
+没有写明尝试次数的策略同样只允许一次，但 Python 例外：`ActivityRetryPolicy()` 允许三次。
+
+[本地活动](../features/local-activities.md#worker-loss-and-replay)的默认值相同，但无论策略如何规定，丢失 Worker 都可能让它们再次运行。
+
 ## 远程活动的默认期限 {#default-remote-activity-deadline}
 
 从 Native Server 3.35.0 开始，新调度的远程活动如果未设置 start-to-close、schedule-to-close 或心跳超时，则使用一小时的 start-to-close 超时。schedule-to-start 超时限制在队列中的等待时间，默认超时仍然适用。此规则也适用于独立的远程活动。

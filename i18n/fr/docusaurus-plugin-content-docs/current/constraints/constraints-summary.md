@@ -24,10 +24,11 @@ l’historique enregistré et la tâche de workflow échoue. La fonction de work
 n’a pas besoin d’être idempotente ; le déterminisme est l’exigence de la
 relecture.
 
-Les activités doivent être idempotentes, car l’exécution des activités est au
-moins une fois (at-least-once). Les relances, l’expiration des baux et les
-réponses perdues peuvent exécuter plusieurs fois la même activité. C’est un
-comportement normal, pas une erreur. Rendre l’activité ou sa cible externe
+Les activités doivent être idempotentes, car la même activité peut s’exécuter
+plusieurs fois. Quand une tentative échoue, dépasse un délai d’expiration ou
+perd son worker, le Server en démarre une autre si la
+[politique de relance](../polyglot/activity-options.md#default-attempts) le
+permet. C’est un comportement normal, pas une erreur. Rendre l’activité ou sa cible externe
 sûre à répéter, avec une clé d’idempotence, une cible nommée par le workflow
 ou une opération qui peut être répétée sans danger, empêche une deuxième
 exécution de produire un deuxième effet.

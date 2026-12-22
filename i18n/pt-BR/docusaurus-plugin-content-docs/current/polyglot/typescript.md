@@ -272,6 +272,8 @@ As opções de atividade são em segundos inteiros. Defina-as na referência com
 
 [Opções de atividade entre SDKs](./activity-options.md) as compara com as dos
 outros SDKs.
+Sem uma política de novas tentativas, uma atividade tem
+[uma única tentativa](./activity-options.md#default-attempts).
 
 ### Atividades locais {#local-activities}
 

@@ -62,7 +62,7 @@ dw task-queue:drain orders-critical --build-id orders-worker-2026-04-21-z9
 
 O `drain_intent` da coorte muda para `draining`. Os workers desse build terminam o trabalho em andamento, mas deixam de reivindicar novas tarefas. Espere `active_worker_count` e `draining_worker_count` da coorte chegarem a zero antes de parar os processos de worker antigos.
 
-Uma tarefa pronta cuja compatibilidade exigida não tem nenhum worker ativo é preservada e contada na métrica de backlog `compatibility_blocked_runs`, e a verificação de saúde `worker_compatibility` informa um aviso. A segurança do roteamento nunca vira perda silenciosa de tarefas; a garantia de execução pelo menos uma vez continua valendo após uma drenagem de roteamento.
+Uma tarefa pronta cuja compatibilidade exigida não tem nenhum worker ativo é preservada e contada na métrica de backlog `compatibility_blocked_runs`, e a verificação de saúde `worker_compatibility` informa um aviso. A segurança do roteamento nunca vira perda silenciosa de tarefas: a tarefa espera por um worker compatível.
 
 ## Prontidão e transição {#readiness-and-cutover}
 

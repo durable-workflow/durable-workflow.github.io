@@ -278,8 +278,10 @@ Aktivitätsoptionen sind ganze Sekunden. Setzen Sie sie an der Referenz mit
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
 | `workerSession` | `worker_session`; siehe [Worker-Sitzungen](#worker-sessions) |
 
-[Aktivitätsoptionen der SDKs im Vergleich](./activity-options.md) stellt sie
+[Aktivitätsoptionen der SDKs im Vergleich](./activity-options.md) stellt diese Optionen
 den anderen SDKs gegenüber.
+Ohne Wiederholungsrichtlinie bekommt eine Aktivität
+[einen Versuch](./activity-options.md#default-attempts).
 
 ### Lokale Aktivitäten {#local-activities}
 

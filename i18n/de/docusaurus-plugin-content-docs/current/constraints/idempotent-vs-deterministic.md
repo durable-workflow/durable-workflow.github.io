@@ -26,7 +26,7 @@ keywords:
 | Frage | Deterministisch | Idempotent |
 | --- | --- | --- |
 | Was bleibt gleich? | Die Entscheidungen aus denselben Eingaben und derselben Historie | Der beabsichtigte externe Effekt nach einem oder vielen Aufrufen |
-| Warum benötigt Durable Workflow dies? | Replay muss denselben Workflow-Pfad rekonstruieren | Wiederholungen und erneute Zustellung dürfen Seiteneffekte nicht duplizieren |
+| Warum benötigt Durable Workflow dies? | Replay muss denselben Workflow-Pfad rekonstruieren | Wiederholte Versuche dürfen Seiteneffekte nicht duplizieren |
 | Wohin gehört es? | Workflow- und Orchestrierungscode | Aktivitäten und die von ihnen aufgerufenen Systeme |
 | Verbietet es Ein-/Ausgabe oder Zufall? | Ja, innerhalb erneut abgespielten Workflow-Codes, sofern das Ergebnis nicht aufgezeichnet wird | Nein; eine Aktivität kann Ein-/Ausgabe, Zeit oder Zufall verwenden und ihren Effekt trotzdem sicher wiederholbar machen |
 
@@ -67,7 +67,7 @@ Rust-spezifische Regeln für `HashMap`, Uhr, Zufall und Future-Reihenfolge stehe
 
 ## Warum Aktivitäten und Seiteneffekte idempotent sein müssen {#why-activities-and-side-effects-must-be-idempotent}
 
-Aktivitäten überschreiten die dauerhafte Grenze zu Datenbanken, Zahlungs-APIs, E-Mail-Anbietern, Objektspeichern und anderen Systemen. Der Server kann sie nach einem Timeout, einer Wiederholung, einem Worker-Ausfall oder einer abgelaufenen Lease erneut zustellen. Ein Worker kann sogar die externe Änderung abschließen und dann ausfallen, bevor der Server seine Meldung erhält.
+Aktivitäten überschreiten die dauerhafte Grenze zu Datenbanken, Zahlungs-APIs, E-Mail-Anbietern, Objektspeichern und anderen Systemen. Der Server kann sie nach einem Fehlschlag, einem Timeout oder dem Verlust eines Workers erneut ausführen lassen, soweit ihre [Wiederholungsrichtlinie](../polyglot/activity-options.md#default-attempts) das erlaubt. Ein Worker kann sogar die externe Änderung abschließen und dann ausfallen, bevor der Server seine Meldung erhält.
 
 Gestalten Sie den beabsichtigten Effekt der Aktivität so, dass ein weiterer Versuch sicher ist:
 

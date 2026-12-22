@@ -267,6 +267,8 @@ export const importRowsActivity = implementActivity(importRows, async (ctx, rows
 
 [SDK 間のアクティビティオプション](./activity-options.md)では、これらを他の
 SDK と比較しています。
+リトライポリシーがなければ、アクティビティの
+[試行は 1 回](./activity-options.md#default-attempts)です。
 
 ### ローカルアクティビティ {#local-activities}
 

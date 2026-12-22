@@ -193,6 +193,9 @@ namespace: вони визначають namespace у маршруті або т
 до namespace, тому пара `(namespace, worker_id)` ідентифікує запис worker.
 Зареєстрована `task_queue` має відповідати подальшим poll-запитам цього worker.
 
+`worker_id` належить одному живому процесу. Два запущені процеси з однаковим ID
+заважають activity один одного, тож давайте кожному власний.
+
 ```bash
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
@@ -235,7 +238,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 
 | Поле | Обов'язкове | Контракт |
 | --- | --- | --- |
-| `worker_id` | ні | Стала ідентичність процесу. Server генерує її, якщо поле відсутнє, але довготривалим runtimes варто задавати його для логів і діагностики task queue. |
+| `worker_id` | ні | ID одного живого процесу. Server генерує його, якщо поле відсутнє, але довготривалим runtimes варто задавати його для логів і діагностики task queue. Ніколи не використовуйте один ID для кількох запущених процесів. |
 | `task_queue` | так | Черга, яку опитує worker. Poll-запит до іншої черги завершується з `reason: "task_queue_mismatch"`. |
 | `runtime` | так | Одне зі значень `php`, `python`, `rust`, `typescript`, `go`, `java` або `external`. Прийняття ідентифікатора runtime не означає наявності офіційного SDK. |
 | `sdk_version` | ні | Версія SDK runtime, видима в огляді workers і діагностиці. |

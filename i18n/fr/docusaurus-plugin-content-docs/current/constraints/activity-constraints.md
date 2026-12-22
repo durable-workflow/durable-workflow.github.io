@@ -7,9 +7,12 @@ description: Pourquoi le code d’activité doit pouvoir être répété sans da
 
 Les activités sont l’endroit où un workflow franchit la frontière durable vers
 les entrées-sorties et les effets de bord. Elles ne sont pas rejouées comme le
-code de workflow. Le Server les exécute **au moins une fois** : les relances,
-l’expiration des baux et les réponses perdues peuvent toutes exécuter
-plusieurs fois la même activité logique.
+code de workflow, mais la même activité logique **peut s’exécuter plusieurs
+fois**. Quand une tentative échoue, dépasse un délai d’expiration ou perd son
+worker, le Server en démarre une autre si la
+[politique de relance](../polyglot/activity-options.md#default-attempts) le
+permet. Même une tentative unique peut faire son travail et être perdue avant
+d’en rendre compte.
 
 C’est un comportement normal, pas un cas d’erreur. Si une activité crée un
 paiement, envoie un e-mail, écrit dans un autre système ou modifie une
@@ -22,8 +25,8 @@ ressource externe, l’opération doit pouvoir être répétée sans danger.
 - Chaque tentative reçoit aussi son propre `activity_attempt_id` et un numéro
   de tentative.
 - Un worker peut terminer le travail externe, perdre son bail et rendre compte
-  en retard. Le Server refuse ce compte rendu tardif parce qu’une autre
-  tentative détient déjà l’activité, mais l’effet distant peut tout de même
+  en retard. Le Server refuse ce compte rendu tardif parce que cette
+  tentative est déjà close, mais l’effet distant peut tout de même
   avoir eu lieu.
 - Le code d’activité peut utiliser les entrées-sorties, l’horloge, l’aléatoire
   et l’état modifiable du processus. Le code de workflow ne le peut pas.

@@ -641,7 +641,7 @@ pub fn register_charge(worker: &mut Worker) {
 
 Якщо старіший Server не передає ці поля, вони залишаються `None`. Не замінюйте відсутній логічний ID activity ідентифікатором завдання чи спроби або номером спроби: під час повтору ключ зміниться. Inline local activities можуть отримувати справжні ID батьківських workflow/run, але не мають серверного ID виконання activity до запису команди сервером. Тести activity без Server не мають отриманої ідентичності claim.
 
-Сталий ключ запобігає дублюванню ефектів лише тоді, коли зовнішня система його враховує. Доставка activity залишається at-least-once; цей API не робить зовнішню роботу exactly-once, не відновлює прогрес heartbeat і не реалізує відновлювані контрольні точки activity.
+Сталий ключ запобігає дублюванню ефектів лише тоді, коли зовнішня система його враховує. [Політика повторних спроб](./activity-options.md#default-attempts) однаково може виконати activity знову; цей API не робить зовнішню роботу exactly-once, не відновлює прогрес heartbeat і не реалізує відновлювані контрольні точки activity.
 
 Див. [методи ідентичності ActivityContext](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id) та [перевірку звичайного встановлення 4.9.0](https://github.com/durable-workflow/sdk-rust/issues/139#issuecomment-6367230500) з ordinary/cooperative, local і worker-session контролями. Спільний контракт ідемпотентності описано в [гарантіях виконання](../constraints/execution-guarantees.md#service-activity-identity).
 
@@ -702,7 +702,7 @@ Workflow-воркери реєструють `activity_failure_cause_chain_reade
 
 ## Затримки повторних спроб activity {#activity-retry-backoff}
 
-Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](./activity-options.md#default-remote-activity-deadline).
+Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](./activity-options.md#default-remote-activity-deadline). Без політики повторних спроб активність має [одну спробу](./activity-options.md#default-attempts).
 
 `ActivityRetryPolicy::new(max_attempts)` рахує загальну кількість спроб разом
 із першою. У `exponential_backoff(initial, coefficient, maximum_interval)`

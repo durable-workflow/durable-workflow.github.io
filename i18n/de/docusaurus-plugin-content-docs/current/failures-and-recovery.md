@@ -23,11 +23,11 @@ Bevor Sie einen Fehler einordnen, behalten Sie den Ausführungsvertrag im Blick:
 
 - Workflow-Tasks werden durch erneutes Abspielen festgeschriebener Historie
   wiederhergestellt;
-- die Ausführung von Aktivitäten ist at-least-once und kann mehr als einmal
-  beobachtet werden;
-- Lease-Ablauf und erneute Zustellung sind normale Wiederherstellungspfade,
-  kein Beweis dafür, dass der vorherige Worker den Seiteneffekt nie ausgeführt
-  hat.
+- eine Aktivität läuft nur dann erneut, wenn ihre Wiederholungsrichtlinie noch
+  Versuche übrig hat, und
+  [ohne Richtlinie bekommt sie einen](./polyglot/activity-options.md#default-attempts);
+- eine abgelaufene Lease ist kein Beweis dafür, dass der vorherige Worker den
+  Seiteneffekt nie ausgeführt hat.
 
 [Ausführungsgarantien und Idempotenz](./constraints/execution-guarantees.md)
 beschreibt die genaue Semantik hinter Wiederholungen, erneuter Zustellung und
@@ -43,6 +43,7 @@ sich anders auf den Lauf aus:
 | Ein Aktivitätsversuch schlägt fehl, und seine Wiederholungsrichtlinie erlaubt einen weiteren | `ActivityRetryScheduled` und nach dem Wiederholungsabstand einen neuen Versuch | Keine. Der Workflow wartet weiter auf dieselbe Aktivität. |
 | Der letzte erlaubte Versuch schlägt fehl, oder ein Fehler ist nicht wiederholbar | `ActivityFailed` mit Typ, Nachricht, `non_retryable`-Flag und `failure_category` des Fehlers | Workflow-Code erhält den Fehler und kann ihn behandeln. |
 | Eine Aktivität überschreitet ihren Timeout | `ActivityTimedOut` mit ihrer `timeout_kind` | Wie ein Fehler, nach den Wiederholungen. |
+| Ein Worker geht verloren, während er eine Aktivität ausführt | Dasselbe wie bei einem fehlgeschlagenen Versuch, mit `failure_reason: lease_expired` | Keine, wenn noch Versuche übrig sind. Andernfalls erhält Workflow-Code den Fehler. |
 | Workflow-Code wirft eine Exception oder gibt einen Fehler zurück, den er nicht behandelt | `WorkflowFailed` | Der Lauf wird als `failed` geschlossen. |
 | Ein Worker kann den Workflow-Task nicht ausführen, etwa weil der Code nicht mehr zur Historie passt | Ein fehlgeschlagener Workflow-Task, oft als `replay_blocked` markiert | Der Lauf bleibt offen. Eine korrigierte Bereitstellung setzt ihn fort. |
 | Die Ausführungs- oder Lauffrist verstreicht | `WorkflowTimedOut` mit `timeout_kind` `execution_timeout` oder `run_timeout` | Der Lauf wird als `failed` mit `closed_reason: timed_out` geschlossen. |
@@ -232,15 +233,14 @@ kombinieren Sie Wiederholungsgrenzen mit
 
 ### Identität der Aktivitätsausführung und Idempotenz {#activity-execution-identity}
 
-Wiederholung ist nicht der einzige Grund, warum dieselbe logische Aktivität
-mehr als einmal laufen kann. Lease-Ablauf, Worker-Verlust, verspätete
-Abschlussmeldungen und erneute Zustellung können jeweils einen weiteren Versuch
-erzeugen oder eine verspätete Meldung eines Versuchs, den der Server bereits
-abgelöst hat.
+Ein Fehlschlag, ein Timeout und ein verlorener Worker verbrauchen jeweils einen
+Versuch, und der Server startet einen weiteren, solange die
+Wiederholungsrichtlinie das erlaubt. Der frühere Versuch hat seine Arbeit
+möglicherweise bereits erledigt, und seine Meldung kann verspätet eintreffen.
 
 - `activity_execution_id` identifiziert die logische Aktivität über
-  Wiederholungen und erneute Zustellung hinweg. Verwenden Sie sie als
-  Standard-Idempotenzschlüssel für externe Effekte.
+  Wiederholungen hinweg. Ein [Redrive](#redrive) gibt der Aktivität eine neue.
+  Verwenden Sie sie als Standard-Idempotenzschlüssel für externe Effekte.
 - `activity_attempt_id` identifiziert einen Versuch. Verwenden Sie sie nur,
   wenn ein nachgelagertes System Versuche unterscheiden muss.
 - Der Server lehnt einen Abschluss oder Fehler eines abgelösten Versuchs ab.
@@ -314,9 +314,10 @@ aufgezeichnet, und die Route für ausgewählte Läufe lehnt einen Lauf, der nich
 der aktuelle ist, mit `409 historical_run_command_rejected` ab.
 
 Der Wartungsdurchlauf des Servers führt Repair außerdem jede Minute aus: Er
-stellt überfällige Tasks erneut zu, gibt abgelaufene Leases zurück, erzeugt
-einen fehlenden Workflow-Task, schließt Läufe, deren Frist verstrichen ist, und
-setzt Aktivitätsfristen durch. `GET /api/system/repair` zeigt die Richtlinie
+stellt überfällige Tasks erneut zu, gibt abgelaufene Leases von Workflow-Tasks
+zurück, behandelt abgelaufene Aktivitäts-Leases nach der jeweiligen
+Wiederholungsrichtlinie, erzeugt einen fehlenden Workflow-Task, schließt Läufe,
+deren Frist verstrichen ist, und setzt Aktivitätsfristen durch. `GET /api/system/repair` zeigt die Richtlinie
 und die aktuellen Kandidaten, und `POST /api/system/repair/pass` führt sofort
 einen Durchlauf aus.
 

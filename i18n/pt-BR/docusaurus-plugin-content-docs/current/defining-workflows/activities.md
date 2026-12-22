@@ -55,8 +55,8 @@ Quando o código de workflow chama uma atividade, o worker devolve um comando
 No Native Server 3.35.0 e posteriores, uma atividade que não define nenhum
 dos timeouts start-to-close, schedule-to-close e de heartbeat recebe um
 [prazo padrão de uma hora](../polyglot/activity-options.md#default-remote-activity-deadline).
-O Server recusa uma conclusão atrasada de um worker cujo lease ele já
-concedeu a outra tentativa.
+O Server recusa uma conclusão atrasada de uma tentativa já encerrada, por
+exemplo porque seu lease expirou.
 
 ## Defina e chame uma atividade {#define-and-call}
 
@@ -245,10 +245,13 @@ opção, sua unidade e o campo do Server que ela define.
 
 ## Idempotência e identidade durável {#idempotency-and-durable-identity}
 
-A execução de atividades é at-least-once. Uma retentativa, um lease expirado
-ou uma resposta perdida pode executar a mesma atividade lógica mais de uma
-vez, então seu efeito precisa ser seguro para repetir. Cada tentativa carrega
-a identidade que o Server atribuiu:
+A mesma atividade lógica pode rodar mais de uma vez. Quando uma tentativa
+falha, atinge o timeout ou perde seu worker, o Server inicia outra se a
+[política de retentativa](../polyglot/activity-options.md#default-attempts)
+permitir. Sem uma política há uma única tentativa, mas mesmo essa pode fazer seu
+trabalho e se perder antes de reportar o resultado. Por isso, o efeito precisa
+ser seguro para repetir. Cada tentativa carrega a identidade que o Server
+atribuiu:
 
 - O **ID de execução da atividade** nomeia uma atividade lógica ao longo de
   todas as suas retentativas. Use-o como chave de idempotência para um
@@ -266,8 +269,8 @@ a identidade que o Server atribuiu:
 | TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
 
 Um worker pode concluir o trabalho remoto, perder seu lease e reportar com
-atraso. O Server então recusa o relato atrasado porque outra tentativa já
-detém a atividade, mas o efeito remoto pode ter acontecido mesmo assim.
+atraso. O Server então recusa o relato atrasado porque essa tentativa já
+está encerrada, mas o efeito remoto pode ter acontecido mesmo assim.
 Consulte [Garantias de execução e idempotência](/docs/constraints/execution-guarantees),
 [Heartbeats](/docs/features/heartbeats) e
 [Falhas e recuperação](/docs/failures-and-recovery).

@@ -181,8 +181,10 @@ Postgres, і окремого сервера оркестрації немає.
   [підтримують спонсори](https://github.com/sponsors/durable-workflow).
 - **Він молодший за Temporal,** і екосистема в нього менша: менше інтеграцій, курсів і запитань, на
   які вже є відповіді.
-- **Activity виконуються щонайменше один раз.** Вони мають бути
-  [ідемпотентними](./constraints/execution-guarantees.md).
+- **Activity можуть виконуватися більше одного разу.** Вони мають бути
+  [ідемпотентними](./constraints/execution-guarantees.md). Типово activity має
+  [одну спробу](./polyglot/activity-options.md#default-attempts), тож задайте політику повторних
+  спроб, якщо activity має пережити втрату свого worker.
 - **Код workflow має бути детермінованим.** Див.
   [Обмеження workflow](./constraints/workflow-constraints.md).
 - **Великі payload потребують спільного диска.** Server зберігає

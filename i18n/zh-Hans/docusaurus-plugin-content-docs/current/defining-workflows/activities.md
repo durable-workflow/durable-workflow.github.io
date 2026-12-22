@@ -47,7 +47,7 @@ import TabItem from '@theme/TabItem';
 在 Native Server 3.35.0 及更高版本中，如果活动既没有设置 start-to-close、
 schedule-to-close，也没有设置心跳超时，就会获得
 [一小时的默认截止时间](../polyglot/activity-options.md#default-remote-activity-deadline)。
-如果 Server 已把某个 Worker 的租约交给另一个尝试，它会拒绝该 Worker 的迟到完成。
+如果某次尝试已经关闭（例如因为租约到期），Server 会拒绝它的迟到完成。
 
 ## 定义并调用活动 {#define-and-call}
 
@@ -230,8 +230,10 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 
 ## 幂等与持久标识 {#idempotency-and-durable-identity}
 
-活动执行是至少一次的。一次重试、一个过期的租约或一个丢失的响应，
-都可能让同一个逻辑活动运行不止一次，因此它的效果必须可以安全地重复。
+同一个逻辑活动可能运行不止一次。当一次尝试失败、超时或丢失其 Worker 时，
+如果[重试策略](../polyglot/activity-options.md#default-attempts)允许，Server 就会发起另一次尝试。
+没有策略时只有一次尝试，但这一次仍可能已经完成了工作，却在上报之前丢失。
+因此它的效果必须可以安全地重复。
 每次尝试都携带 Server 分配的标识：
 
 - **活动执行 ID** 指代一个逻辑活动及其所有重试。把它用作远程系统的幂等键。
@@ -247,7 +249,7 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 | TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
 
 Worker 可能完成了远程工作，却丢失了租约，然后迟到地上报结果。
-此时 Server 会拒绝这次迟到的上报，因为另一个尝试已经持有该活动，
+此时 Server 会拒绝这次迟到的上报，因为该尝试已经关闭，
 但远程效果可能仍然已经发生。参见
 [执行保证与幂等](/docs/constraints/execution-guarantees)、
 [心跳](/docs/features/heartbeats)和

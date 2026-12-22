@@ -658,7 +658,7 @@ pub fn register_charge(worker: &mut Worker) {
 
 Lorsqu’un ancien Server omet ces champs, ils restent `None`. Ne remplacez jamais un ID logique absent par un ID de tâche, un ID de tentative ou un numéro de tentative : la clé changerait lors du retry. Les activités locales inline peuvent recevoir les vrais ID du workflow/run parent, mais ne possèdent pas d’ID d’exécution d’activité du Server avant l’enregistrement de leur commande. Les tests d’activité sans Server ne reçoivent aucune identité de claim.
 
-Une clé stable ne permet d’éviter les effets en double que si le système externe respecte cette clé. La livraison reste au moins une fois ; cette API ne rend pas les effets externes exactement une fois, ne restaure pas la progression des heartbeats et ne fournit pas de checkpoints d’activité permettant une reprise.
+Une clé stable ne permet d’éviter les effets en double que si le système externe respecte cette clé. La [politique de nouvelle tentative](./activity-options.md#default-attempts) peut toujours faire exécuter l’activité à nouveau ; cette API ne rend pas les effets externes exactement une fois, ne restaure pas la progression des heartbeats et ne fournit pas de checkpoints d’activité permettant une reprise.
 
 Consultez les [méthodes d’identité d’ActivityContext](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id) et la [vérification d’installation normale 4.9.0](https://github.com/durable-workflow/sdk-rust/issues/139#issuecomment-6367230500) avec les contrôles ordinary/cooperative, locaux et de sessions de worker. Le contrat commun figure dans les [garanties d’exécution](../constraints/execution-guarantees.md#service-activity-identity).
 
@@ -719,7 +719,7 @@ Les workers de workflow enregistrent `activity_failure_cause_chain_reader`. Mett
 
 ## Backoff des nouvelles tentatives d’activité {#activity-retry-backoff}
 
-Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](./activity-options.md#default-remote-activity-deadline).
+Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](./activity-options.md#default-remote-activity-deadline). Sans politique de nouvelle tentative, une activité n’a droit qu’à [une tentative](./activity-options.md#default-attempts).
 
 `ActivityRetryPolicy::new(max_attempts)` compte toutes les tentatives, y compris
 la première. Avec `exponential_backoff(initial, coefficient, maximum_interval)`,

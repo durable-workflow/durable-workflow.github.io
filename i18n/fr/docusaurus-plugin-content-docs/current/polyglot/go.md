@@ -556,7 +556,7 @@ signal ou condition ne peut pas recevoir d’annulation.
 
 ## Activités {#activities}
 
-Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](./activity-options.md#default-remote-activity-deadline).
+Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](./activity-options.md#default-remote-activity-deadline). Sans politique de nouvelle tentative, une activité n’a droit qu’à [une tentative](./activity-options.md#default-attempts).
 
 Une activité est une fonction Go ordinaire qui reçoit un `context.Context` et
 une structure d’entrée. Elle peut effectuer des entrées/sorties, appeler
@@ -848,6 +848,10 @@ L’enregistrement indique aussi la version du SDK, par exemple
 `durable-workflow-go/1.1.0`, lue dans les informations de module du binaire. Le
 Server l’affiche dans les listes de workers et dans la vue des identifiants de
 build de la file de tâches.
+
+`WorkerID` est obligatoire et appartient à un seul processus en cours d’exécution.
+Si vous lancez plusieurs workers, donnez à chacun son propre ID, sinon ils
+perturbent mutuellement leurs activités.
 
 Réutiliser un `WorkerID` remplace la barrière de l’incarnation précédente
 dans le même espace de noms. Pour les scripts et les tests,

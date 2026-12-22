@@ -28,10 +28,11 @@ deux propriétés n’implique l’autre.
   du SDK, les [effets de bord](../features/side-effects.md) et les activités ;
   consultez [Contraintes des workflows](./workflow-constraints.md).
 
-- **Le code d’activité doit être idempotent.** L’exécution des activités est
-  **au moins une fois** (at-least-once). Les relances, l’expiration des baux et
-  les réponses perdues peuvent toutes exécuter plusieurs fois la même activité
-  logique. C’est un comportement normal, pas une erreur. Le Server enregistre
+- **Le code d’activité doit être idempotent.** La même activité logique peut
+  s’exécuter plusieurs fois. Un échec, un délai d’expiration dépassé ou la perte
+  d’un worker consomme une tentative, et le Server en démarre une autre si la
+  [politique de relance](../polyglot/activity-options.md#default-attempts) le
+  permet. C’est un comportement normal, pas une erreur. Le Server enregistre
   au plus un résultat pour chaque activité, mais le corps d’une activité peut
   démarrer plusieurs fois avant que le Server ne voie le compte rendu retenu.
   Utilisez l’identifiant d’exécution d’activité comme clé d’idempotence,

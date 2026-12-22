@@ -650,6 +650,8 @@ docker volume rm durable-workflow-quickstart
 
 ## Наступні кроки {#next-steps}
 
+- Задайте [політику повторних спроб](/docs/polyglot/activity-options/#default-attempts)
+  кожній activity, яку безпечно повторювати. Без неї activity має одну спробу.
 - Використовуйте [індекс можливостей](/docs/capabilities/) для перевірки
   підтримуваного інтерфейсу обраного runtime та SDK.
 - Продовжіть із посібником сервісного режиму [Go SDK](/docs/polyglot/go/),

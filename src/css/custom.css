@@ -784,6 +784,7 @@ div[class*='codeBlockContainer'] button { color: #e8edea; background: #172019; b
 .navbar__link { font-size: .875rem; font-weight: 400; padding: .5rem .65rem; }
 .navbar__link--active { color: var(--dw-ink); font-weight: 600; }
 .dw-nav-cta { margin: 0 .75rem; }
+.dw-nav-cta.navbar__link--active { color: var(--dw-on-action); }
 .dw-nav-search { display: flex; align-items: center; min-width: 0; margin-right: .25rem; }
 .dw-nav-search .navbar__search { margin-left: 0; }
 .navbar__search-input { border: 1px solid var(--dw-line); border-radius: 6px; font-family: var(--dw-font-body); }
@@ -807,14 +808,28 @@ div[class*='codeBlockContainer'] button { color: #e8edea; background: #172019; b
 .dw-footer li a { color: var(--dw-ink-2); display: inline-block; padding: .15rem 0; }
 .dw-footer a:hover { color: var(--dw-action); }
 .dw-footer-bottom { border-top: 1px solid var(--dw-line); padding-top: 1.5rem; margin-top: 2rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; color: var(--dw-muted); font-size: .8125rem; }
-@media (max-width: 1200px) and (min-width: 997px) {
+/* Translated labels are longer, so the bar stays compact up to 1360px. */
+@media (max-width: 1360px) and (min-width: 997px) {
   .dw-global-navigation { padding: 0 1rem; }
   .navbar__brand { margin-right: .5rem; }
   .dw-wordmark { font-size: 1rem; }
   .navbar__link { padding: .5rem; }
   .dw-nav-cta { margin: 0 .25rem; }
-  .dw-nav-search .navbar__search-input { width: 9rem; }
+  /* The search box gives up width before any label is covered. */
+  .dw-global-navigation > .navbar__items:not(.navbar__items--right) { flex: 1 0 auto; }
+  .dw-global-navigation > .navbar__items--right { flex: 0 1 auto; }
+  .dw-global-navigation > .navbar__items--right > :not(.dw-nav-search) { flex-shrink: 0; }
+  .dw-nav-search { flex: 0 1 9rem; min-width: 6rem; }
+  .dw-nav-search .navbar__search, .dw-nav-search .navbar__search > div { width: 100%; min-width: 0; }
+  .dw-nav-search .navbar__search-input { width: 100%; min-width: 0; }
   .dw-nav-search kbd, .dw-nav-search [class*='searchHintContainer'] { display: none; }
+}
+/* The tightest desktop widths: drop the surface label and show the language menu as its icon. */
+@media (max-width: 1160px) and (min-width: 997px) {
+  .dw-surface-label { display: none; }
+  .dw-global-navigation .navbar__items--right > .dropdown > .navbar__link { display: inline-flex; align-items: center; font-size: 0; }
+  .dw-global-navigation .navbar__items--right > .dropdown > .navbar__link svg { margin-right: 0; }
+  .dw-global-navigation .navbar__items--right > .dropdown > .navbar__link::after { font-size: .875rem; }
 }
 .dw-global-navigation .navbar__link, .dw-sdk-switcher > button { white-space: nowrap; }
 @media (max-width: 996px) {
@@ -840,6 +855,10 @@ div[class*='codeBlockContainer'] button { color: #e8edea; background: #172019; b
 }
 @media (max-width: 440px) {
   .dw-nav-search .navbar__search-input { width: 6rem; }
+}
+@media (max-width: 390px) {
+  .dw-global-navigation { padding-left: .75rem; padding-right: .75rem; }
+  .dw-wordmark { font-size: .875rem; }
 }
 @media (max-width: 360px) {
   .dw-global-navigation { padding-left: .75rem; padding-right: .75rem; }

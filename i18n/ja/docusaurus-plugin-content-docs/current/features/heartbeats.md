@@ -23,7 +23,8 @@ import TabItem from '@theme/TabItem';
 進捗を記録し、試行を停止すべきかどうかを返します。数秒より長く実行されるアクティビティからは
 ハートビートを送り、そのアクティビティにハートビートタイムアウトを設定してください。そうすれば、
 クラッシュした Worker や停止した Worker に、長い start-to-close タイムアウトの終わりではなく、
-すぐに気づけます。
+すぐに気づけます。そのとき試行を 1 回使ったことになるため、別の Worker に引き継がせたい場合は
+[リトライポリシー](../polyglot/activity-options.md#default-attempts)を設定してください。
 
 ## Server が記録するもの {#what-the-server-records}
 

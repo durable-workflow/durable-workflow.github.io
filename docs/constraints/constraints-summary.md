@@ -23,9 +23,10 @@ can't match them to the recorded history and the workflow task fails. The
 workflow function doesn't need to be idempotent; determinism is the replay
 requirement.
 
-Activities must be idempotent because activity execution is at-least-once.
-Retries, lease expiry and lost responses can run the same activity more than
-once. That is normal behavior, not an error. Making the activity or its
+Activities must be idempotent because the same activity can run more than once.
+When an attempt fails, times out or loses its worker, the Server starts another
+if the [retry policy](../polyglot/activity-options.md#default-attempts) allows it.
+That is normal behavior, not an error. Making the activity or its
 external target safe to repeat, with an idempotency key, a target named by
 the workflow or an operation that is safe to repeat, keeps a second run from
 producing a second effect.

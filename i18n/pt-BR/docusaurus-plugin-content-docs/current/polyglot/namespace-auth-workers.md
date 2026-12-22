@@ -197,6 +197,9 @@ escopo de namespace, portanto a tupla `(namespace, worker_id)` identifica o
 registro do worker. O `task_queue` registrado deve corresponder às futuras
 requisições de poll desse ID de worker.
 
+Um `worker_id` pertence a um único processo em execução. Dois processos ativos que
+compartilham um ID interferem nas atividades um do outro; dê a cada um o seu.
+
 ```bash
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
@@ -239,7 +242,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 
 | Campo | Obrigatório | Contrato |
 | --- | --- | --- |
-| `worker_id` | não | Identidade estável do processo. O servidor gera uma quando omitida, mas runtimes de longa duração devem defini-la para logs e diagnósticos da fila. |
+| `worker_id` | não | O ID de um único processo em execução. O servidor gera um quando omitido, mas runtimes de longa duração devem defini-lo para logs e diagnósticos da fila. Nunca o compartilhe entre processos em execução. |
 | `task_queue` | sim | Fila consultada por este worker. Requisições de poll para outra fila falham com `reason: "task_queue_mismatch"`. |
 | `runtime` | sim | Um de `php`, `python`, `rust`, `typescript`, `go`, `java` ou `external`. Aceitar um identificador de runtime não implica disponibilidade de um SDK de primeira parte. |
 | `sdk_version` | não | Versão do SDK do runtime exibida na visibilidade e nos diagnósticos de workers. |

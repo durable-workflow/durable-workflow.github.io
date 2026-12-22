@@ -291,9 +291,8 @@ oder ein Replay nach einem Worker-Neustart sicher ist.
 ## Vorwärtsschritte mit ungewissem Ergebnis {#uncertain-forward-outcomes}
 
 Die Hilfsfunktionen registrieren eine Kompensation, nachdem ihr Vorwärtsschritt
-zurückgekehrt ist. Eine Aktivität läuft mindestens einmal, daher kann ein
-Vorwärtsschritt im anderen System wirksam werden und aus Sicht des Workflows
-trotzdem fehlschlagen, zum Beispiel wenn er nach dem Festschreiben beim Anbieter
+zurückgekehrt ist. Ein Vorwärtsschritt kann im anderen System wirksam werden und
+aus Sicht des Workflows trotzdem fehlschlagen, zum Beispiel wenn er nach dem Festschreiben beim Anbieter
 eine Zeitüberschreitung erreicht oder wenn sein letzter Versuch verloren ging.
 Ein solcher Schritt registriert keine Kompensation, daher macht die Saga ihn
 nicht rückgängig.

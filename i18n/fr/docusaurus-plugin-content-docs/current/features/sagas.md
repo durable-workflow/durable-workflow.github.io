@@ -289,9 +289,8 @@ sans danger.
 ## Étapes d’avancement au résultat incertain {#uncertain-forward-outcomes}
 
 Les utilitaires enregistrent une compensation après le retour de son étape
-d’avancement. Une activité s’exécute au moins une fois : une étape
-d’avancement peut donc produire son effet dans l’autre système et pourtant
-échouer du point de vue du workflow, par exemple quand elle expire après la
+d’avancement. Une étape d’avancement peut produire son effet dans l’autre
+système et pourtant échouer du point de vue du workflow, par exemple quand elle expire après la
 validation chez le fournisseur, ou quand sa dernière tentative a été perdue.
 Une telle étape n’enregistre aucune compensation, et la saga ne la défait
 donc pas.

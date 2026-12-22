@@ -203,9 +203,8 @@ da atividade (`schedule_to_start`, `start_to_close`, `schedule_to_close`,
   handler que executou por mais tempo que seu lease produz a mesma falha
   `timeout`, e o valor de retorno é descartado do envelope.
 
-Como o transportador repete a entrega e o runtime reentrega leases não
-reportados, o mesmo `task.id` e `task.idempotency_key` podem chegar mais de uma
-vez. O código do handler deve ser idempotente. A chave de idempotência em cada
+Como o transportador repete a entrega, o mesmo `task.id` e
+`task.idempotency_key` podem chegar mais de uma vez. O código do handler deve ser idempotente. A chave de idempotência em cada
 envelope é estável entre novas tentativas de transporte da mesma tentativa de tarefa.
 
 ## Codecs de payload e armazenamento externo {#payload-codecs-and-external-storage}

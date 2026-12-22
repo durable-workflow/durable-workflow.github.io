@@ -52,8 +52,12 @@ Server en accorde le bail à un worker en attente :
   tâche avec son résultat ou son échec. Le Server enregistre le résultat et
   crée une tâche de workflow pour que le workflow puisse continuer.
 
-Un worker envoie des heartbeats pendant les tâches longues. Si son bail
-expire, le Server rend la tâche disponible pour un autre worker. Consultez le
+Un worker envoie des heartbeats pendant les tâches longues. Si le bail d’une
+tâche de workflow expire, le Server propose la tâche à un autre worker. Si le
+bail d’une activité expire, cette tentative est consommée, et le Server n’en
+planifie une autre que si la
+[politique de relance](./polyglot/activity-options.md#default-attempts) le
+permet. Consultez le
 [protocole des workers](./polyglot/worker-protocol.md) pour le contrat réseau.
 
 ## Relecture {#replay}
@@ -216,9 +220,9 @@ peut remettre chaque tâche à un worker différent.
 - **Le code de workflow est rejoué.** Livrer de nouveau une tâche de workflow
   reconstruit l’état à partir de l’historique et exécute de nouveau le code de
   workflow déterministe. La relecture ne répète pas les effets externes.
-- **Les activités s’exécutent au moins une fois.** Une relance, un bail expiré
-  ou une réponse perdue peut exécuter plusieurs fois la même activité
-  logique.
+- **Les activités peuvent s’exécuter plusieurs fois.** La politique de relance
+  fixe le nombre de tentatives d’une activité :
+  [une seule, sauf si vous en définissez davantage](./polyglot/activity-options.md#default-attempts).
 - **L’identité des activités est durable.** `activity_execution_id` désigne
   une activité logique à travers ses relances, et `activity_attempt_id`
   désigne un essai. Utilisez `activity_execution_id` comme clé d’idempotence

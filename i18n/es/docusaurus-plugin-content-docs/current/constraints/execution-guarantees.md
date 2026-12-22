@@ -27,8 +27,10 @@ El Server traza una línea firme entre el **replay de workflows** y la
 
 - El código de workflow se reproduce con replay a partir del historial
   confirmado y debe ser determinista.
-- El código de actividad realiza efectos secundarios y se ejecuta **al menos
-  una vez**.
+- El código de actividad realiza efectos secundarios y **puede ejecutarse más de
+  una vez**. El Server inicia tantos intentos como permite la política de
+  reintentos de la actividad, y
+  [uno solo si no hay política](../polyglot/activity-options.md#default-attempts).
 - El historial registra cada resultado confirmado de workflow y de actividad
   exactamente una vez para su identificador durable, incluso cuando el
   transporte entregó el trabajo más de una vez.
@@ -50,24 +52,31 @@ helpers seguros ante el replay del SDK y los valores que entregan las señales,
 las actualizaciones y los resultados de actividades; consulta
 [Restricciones de workflows](./workflow-constraints.md).
 
-## La ejecución de actividades es al menos una vez {#activity-execution-is-at-least-once}
+## Una actividad puede ejecutarse más de una vez {#activity-execution-is-at-least-once}
 
 Las actividades son la parte del sistema con efectos secundarios, así que el
 contrato es distinto:
 
-- El Server cede cada intento de actividad en lease a un solo worker a la vez,
-  pero un lease vencido deja la actividad disponible para otro worker.
+- El Server cede cada intento de actividad en lease a un solo worker a la vez.
+  Si ese worker se pierde, el intento queda consumido y la actividad solo vuelve
+  a ejecutarse si quedan intentos.
 - Un worker puede terminar el trabajo externo, perder su lease e informar tarde.
   El Server rechaza ese informe tardío, pero el efecto externo puede haberse
   producido ya.
 - Un reintento crea un nuevo intento para la misma ejecución lógica de la
   actividad.
-- Una respuesta perdida puede hacer que un worker ejecute trabajo que el Server
-  ya registró.
+- Hacer [redrive](../failures-and-recovery.md#redrive) de una ejecución fallida
+  vuelve a programar la actividad que falló, con un nuevo ID de ejecución de
+  actividad.
+- Una [actividad local](../features/local-activities.md#worker-loss-and-replay)
+  puede volver a ejecutarse, diga lo que diga su política, si su worker se pierde
+  antes de que el Server registre la tarea de workflow.
 
-Ejecutar una actividad más de una vez es, por tanto, **un comportamiento
-normal, no una condición de error**. La actividad, o el sistema remoto al que
-llama, debe poder repetirse sin riesgo.
+**Tener un solo intento no da certeza sobre el resultado.** Un worker
+puede cobrar una tarjeta y morir antes de informar. Sin una política de
+reintentos, el workflow ve entonces un fallo, aunque el cobro se haya hecho. Por
+eso, haz que cada actividad pueda repetirse sin riesgo, o asegúrate de poder
+comprobar lo que hizo, sea cual sea su política.
 
 Consulta [Restricciones de actividades](./activity-constraints.md) para la guía
 de autoría y [Fallos y recuperación](../failures-and-recovery.md) para saber
@@ -88,22 +97,39 @@ no se repite para el mismo identificador durable:
 
 Esa separación es el modelo mental central:
 
-- **El transporte y los workers son al menos una vez.**
+- **El trabajo puede entregarse, y puede ejecutarse, más de una vez.**
 - **El historial confirmado es exactamente una vez por identificador durable.**
 
 ## Vencimiento de leases y reentrega {#lease-expiry-and-redelivery}
 
-El vencimiento de leases es el camino normal de recuperación:
+Una tarea reclamada lleva un propietario del lease y una hora de vencimiento. Si
+el worker muere, el lease vence. Lo que ocurre después depende de la tarea:
 
-- Una tarea de workflow o de actividad reclamada lleva un propietario del lease
-  y una hora de vencimiento.
-- Si el lease vence antes de que el worker envíe un heartbeat o la complete, la
-  tarea vuelve a estar disponible.
-- Otro worker puede entonces reclamar el mismo trabajo lógico.
+| Tarea | Cuando vence su lease |
+| --- | --- |
+| Tarea de workflow | El Server vuelve a ofrecerla. Otro worker reproduce el historial con replay y continúa. Esto no consume reintentos. |
+| Actividad con intentos restantes | El Server registra `ActivityRetryScheduled` y programa un nuevo intento tras la espera entre reintentos. |
+| Actividad sin intentos restantes | El Server registra `ActivityFailed` con `failure_reason: lease_expired`. El workflow recibe el fallo, y la ejecución falla si no lo maneja. |
 
-La reentrega no significa que el Server haya olvidado lo que se confirmó.
-Significa que el Server se está recuperando de una incertidumbre en el worker o
-en la red.
+Una actividad tiene
+[un solo intento de forma predeterminada](../polyglot/activity-options.md#default-attempts),
+así que, sin una política de reintentos, perder su worker la hace fallar. Un
+worker que anula su registro mientras tiene una actividad produce el mismo efecto
+de inmediato, con `failure_reason: worker_deregistered`.
+
+:::note Server 3.73.0 y anteriores
+
+Si un worker se reinicia con el mismo `worker_id`, la actividad que estaba
+ejecutando vuelve a ejecutarse, diga lo que diga su política de reintentos.
+
+:::
+
+Un `worker_id` pertenece a un solo proceso en ejecución. Dos procesos activos que
+comparten un ID interfieren cada uno en las actividades del otro, así que da a cada uno el suyo.
+
+Volver a entregar una tarea de workflow no significa que el Server haya olvidado
+lo que se confirmó. Significa que el Server se está recuperando de una
+incertidumbre en el worker o en la red.
 
 Cuando veas síntomas de ejecución duplicada, hazte dos preguntas por separado:
 
@@ -123,13 +149,15 @@ Estos identificadores son los lugares estables donde deduplicar trabajo:
 | `workflow_id` | Una instancia de workflow | Gestión de inicios duplicados e identidad a nivel de negocio; consulta [ID de workflow](../defining-workflows/workflow-id.md) |
 | `run_id` | Una ejecución de ese workflow | Seleccionar una ejecución para descripción, historial, exportación o diagnóstico |
 | `request_id` de señal y de actualización | Un comando de cliente | Reintentar una señal o una actualización sin entregarla dos veces; consulta [claves de comando](../polyglot/server-api-reference.md#command-keys) |
-| `activity_execution_id` | Una actividad lógica a lo largo de todos sus reintentos | La clave de idempotencia predeterminada para un efecto externo |
+| `activity_execution_id` | Una actividad lógica a lo largo de todos sus reintentos en una misma ejecución | La clave de idempotencia predeterminada para un efecto externo |
 | `activity_attempt_id` | Un intento de esa actividad | Correlación cuando un sistema remoto debe distinguir los intentos |
 | `schedule_id` | Una programación | Deduplicar en torno a la propiedad y los disparos de la programación |
 
 En caso de duda, usa `activity_execution_id` como clave de idempotencia de una
-operación externa. Usa `activity_attempt_id` solo cuando el sistema externo
-deba distinguir cada intento.
+operación externa. Ese ID cambia cuando haces redrive de una ejecución fallida, así que
+usa una clave de tus propios datos, como un ID de pedido, si un redrive no debe
+repetir el efecto. Usa `activity_attempt_id` solo cuando el sistema externo deba
+distinguir cada intento.
 
 ### Identidad de la actividad en cada SDK {#service-activity-identity}
 
@@ -296,7 +324,10 @@ Enfoques habituales:
 Al diagnosticar una ejecución en Waterline, en la CLI o en los logs del Server:
 
 - Considera esperable un intento de actividad repetido tras el vencimiento de un
-  lease, hasta que el resultado registrado de la actividad muestre lo contrario.
+  lease cuando la política de reintentos lo permite, hasta que el resultado
+  registrado de la actividad muestre lo contrario.
+- Considera un `ActivityFailed` con `failure_reason: lease_expired` como un worker
+  perdido, y comprueba si el efecto externo se produjo.
 - Considera una finalización o un fallo tardío rechazado como una carrera que el
   Server resolvió, no como prueba de que el efecto remoto nunca ocurrió.
 - Considera el replay de una tarea de workflow como recuperación, no como un

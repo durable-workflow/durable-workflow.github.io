@@ -542,7 +542,7 @@ grupo, señal o condición no puede recibir cancelación.
 
 ## Actividades {#activities}
 
-Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](./activity-options.md#default-remote-activity-deadline).
+Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](./activity-options.md#default-remote-activity-deadline). Sin una política de reintentos, una actividad tiene [un solo intento](./activity-options.md#default-attempts).
 
 Una actividad es una función de Go normal que recibe un `context.Context` y una
 struct de entrada. Puede realizar E/S, llamar a otros servicios y bloquearse.
@@ -831,6 +831,10 @@ El registro también informa de la versión del SDK, como
 `durable-workflow-go/1.1.0`, leída de la información del módulo del binario. El
 Server la muestra en los listados de workers y en la vista de IDs de
 compilación de la cola de tareas.
+
+`WorkerID` es obligatorio y pertenece a un solo proceso en ejecución. Si ejecutas
+varios workers, da a cada uno su propio ID; de lo contrario, interfieren en las
+actividades de los demás.
 
 Reutilizar un `WorkerID` sustituye el fence de la encarnación anterior en el
 mismo espacio de nombres. Para scripts y pruebas, `worker.Register` devuelve un

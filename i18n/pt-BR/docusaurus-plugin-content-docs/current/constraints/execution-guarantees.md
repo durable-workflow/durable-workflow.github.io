@@ -27,8 +27,10 @@ O Server traça uma linha rígida entre o **replay de workflow** e a
 
 - O código de workflow passa por replay a partir do histórico confirmado e
   precisa ser determinístico.
-- O código de atividade executa efeitos colaterais e roda **pelo menos uma
-  vez**.
+- O código de atividade executa efeitos colaterais e **pode rodar mais de uma
+  vez**. O Server inicia tantas tentativas quantas a política de retentativa da
+  atividade permitir, e
+  [uma só quando não há política](../polyglot/activity-options.md#default-attempts).
 - O histórico registra cada resultado confirmado de workflow e de atividade
   exatamente uma vez para seu identificador durável, mesmo quando o
   transporte entregou o trabalho mais de uma vez.
@@ -51,24 +53,30 @@ Atravesse a fronteira durável com atividades,
 replay do SDK e os valores que sinais, atualizações e resultados de
 atividades entregam; consulte [Restrições de workflow](./workflow-constraints.md).
 
-## A execução de atividades é at-least-once {#activity-execution-is-at-least-once}
+## Uma atividade pode rodar mais de uma vez {#activity-execution-is-at-least-once}
 
 As atividades são a parte do sistema que produz efeitos colaterais, então o
 contrato é diferente:
 
 - O Server concede o lease de cada tentativa de atividade a um worker por
-  vez, mas um lease expirado torna a atividade disponível para outro worker.
+  vez. Se esse worker se perder, a tentativa é consumida, e a atividade só
+  roda de novo se ainda restarem tentativas.
 - Um worker pode concluir o trabalho externo, perder seu lease e reportar
   com atraso. O Server recusa esse relato atrasado, mas o efeito externo
   pode já ter acontecido.
 - Uma retentativa cria uma nova tentativa para a mesma execução lógica de
   atividade.
-- Uma resposta perdida pode fazer um worker executar um trabalho que o
-  Server já registrou.
+- O [redrive](../failures-and-recovery.md#redrive) de uma execução com falha
+  agenda de novo a atividade que falhou, com um novo ID de execução da atividade.
+- Uma [atividade local](../features/local-activities.md#worker-loss-and-replay)
+  pode rodar de novo, diga o que disser sua política, se seu worker se perder
+  antes que o Server registre a tarefa de workflow.
 
-Executar uma atividade mais de uma vez é, portanto, **comportamento normal,
-não uma condição de bug**. A atividade, ou o sistema remoto que ela chama,
-precisa ser segura para repetir.
+**Ter uma única tentativa não significa ter certeza do resultado.** Um worker
+pode cobrar um cartão e morrer antes de reportar o resultado. Sem uma política
+de retentativa, o workflow vê então uma falha, embora a cobrança tenha sido
+feita. Por isso, seja qual for a política, torne toda atividade segura para
+repetir ou garanta que você consiga verificar o que ela fez.
 
 Consulte [Restrições de atividade](./activity-constraints.md) para
 orientações de autoria e [Falhas e recuperação](../failures-and-recovery.md)
@@ -89,22 +97,38 @@ e não se repete para o mesmo identificador durável:
 
 Essa divisão é o modelo mental central:
 
-- **Transporte e workers são at-least-once.**
+- **O trabalho pode ser entregue, e pode rodar, mais de uma vez.**
 - **O histórico confirmado é exactly-once por identificador durável.**
 
 ## Expiração de lease e reentrega {#lease-expiry-and-redelivery}
 
-A expiração de lease é o caminho normal de recuperação:
+Uma tarefa reivindicada carrega um dono do lease e um horário de expiração. Se
+o worker morre, o lease expira. O que acontece depois depende da tarefa:
 
-- Uma tarefa de workflow ou de atividade reivindicada carrega um dono do
-  lease e um horário de expiração.
-- Se o lease expira antes que o worker envie heartbeat ou conclua, a tarefa
-  fica disponível de novo.
-- Outro worker pode então reivindicar o mesmo trabalho lógico.
+| Tarefa | Quando o lease expira |
+| --- | --- |
+| Tarefa de workflow | O Server a oferece de novo. Outro worker faz o replay do histórico e continua. Isso não consome retentativas. |
+| Atividade com tentativas restantes | O Server registra `ActivityRetryScheduled` e agenda uma nova tentativa após o backoff. |
+| Atividade sem tentativas restantes | O Server registra `ActivityFailed` com `failure_reason: lease_expired`. O workflow recebe a falha, e a execução falha se ele não a tratar. |
 
-A reentrega não significa que o Server esqueceu o que foi confirmado.
-Significa que o Server está se recuperando de uma incerteza no worker ou na
-rede.
+Uma atividade tem [uma tentativa por padrão](../polyglot/activity-options.md#default-attempts),
+então, sem uma política de retentativa, perder o worker faz a atividade falhar.
+Um worker que cancela seu registro enquanto detém uma atividade causa o mesmo
+efeito imediatamente, com `failure_reason: worker_deregistered`.
+
+:::note Server 3.73.0 e anteriores
+
+Se um worker reinicia com o mesmo `worker_id`, uma atividade que ele estava
+executando roda de novo, diga o que disser sua política de retentativa.
+
+:::
+
+Um `worker_id` pertence a um único processo em execução. Dois processos ativos que
+compartilham um ID interferem nas atividades um do outro; dê a cada um o seu.
+
+Entregar uma tarefa de workflow de novo não significa que o Server esqueceu o
+que foi confirmado. Significa que o Server está se recuperando de uma incerteza
+no worker ou na rede.
 
 Quando você vir sintomas de execução duplicada, faça duas perguntas
 separadamente:
@@ -125,13 +149,15 @@ Estes identificadores são os lugares estáveis para deduplicar trabalho:
 | `workflow_id` | Uma instância de workflow | Tratamento de inícios duplicados e identidade no nível de negócio; consulte [ID do workflow](../defining-workflows/workflow-id.md) |
 | `run_id` | Uma execução desse workflow | Selecionar uma execução para describe, histórico, exportação ou diagnóstico |
 | `request_id` de sinal e de atualização | Um comando de cliente | Repetir um sinal ou uma atualização sem entregá-lo duas vezes; consulte [chaves de comando](../polyglot/server-api-reference.md#command-keys) |
-| `activity_execution_id` | Uma atividade lógica ao longo de todas as suas retentativas | A chave de idempotência padrão para um efeito externo |
+| `activity_execution_id` | Uma atividade lógica ao longo de todas as suas retentativas em uma mesma execução | A chave de idempotência padrão para um efeito externo |
 | `activity_attempt_id` | Uma tentativa dessa atividade | Correlação quando um sistema remoto precisa distinguir as tentativas |
 | `schedule_id` | Um agendamento | Deduplicação em torno da posse e dos disparos de agendamentos |
 
 Na dúvida, use `activity_execution_id` como chave de idempotência para uma
-operação externa. Use `activity_attempt_id` apenas quando o sistema externo
-precisar distinguir cada tentativa.
+operação externa. Ele muda quando você faz o redrive de uma execução com falha,
+então use uma chave dos seus próprios dados, como o ID de um pedido, se um
+redrive não deve repetir o efeito. Use `activity_attempt_id` apenas quando o
+sistema externo precisar distinguir cada tentativa.
 
 ### Identidade da atividade em cada SDK {#service-activity-identity}
 
@@ -300,7 +326,10 @@ Abordagens comuns:
 Ao diagnosticar uma execução no Waterline, na CLI ou nos logs do Server:
 
 - Trate uma tentativa de atividade repetida após a expiração do lease como
-  esperada, até que o resultado registrado da atividade mostre o contrário.
+  esperada quando a política de retentativa a permite, até que o resultado
+  registrado da atividade mostre o contrário.
+- Trate um `ActivityFailed` com `failure_reason: lease_expired` como um worker
+  perdido e verifique se o efeito externo aconteceu.
 - Trate uma conclusão ou falha atrasada recusada como uma corrida que o
   Server resolveu, não como prova de que o efeito remoto nunca aconteceu.
 - Trate o replay de uma tarefa de workflow como recuperação, não como uma

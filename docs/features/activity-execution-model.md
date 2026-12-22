@@ -48,17 +48,19 @@ An ordinary activity goes through these steps:
    `ActivityCompleted` or `ActivityFailed` and gives the run a workflow task,
    so workflow code resumes with the result or the error.
 
-A retryable failure, or an expired lease or timeout, records
-`ActivityRetryScheduled` instead, and a new attempt waits out its backoff in
-the task queue. `ActivityTimedOut` records a timeout that ends the activity,
-and `ActivityCancelled` a cancellation. A completion or failure from an
-attempt whose lease expired, or that a newer attempt replaced, is refused,
-so only one outcome is ever recorded.
+If the [retry policy](../polyglot/activity-options.md#default-attempts) has
+attempts left, a retryable failure, an expired lease or a timeout
+other than schedule-to-close records `ActivityRetryScheduled` instead, and a new attempt waits out its backoff in
+the task queue. Without a policy there is only one attempt. `ActivityTimedOut`
+records a timeout that ends the activity, and `ActivityCancelled` a
+cancellation. A completion or failure from an attempt whose lease expired, or
+that a newer attempt replaced, is refused, so only one outcome is ever
+recorded.
 
-Any compatible worker on the queue can run any attempt, so a retry can land
-on another process, host or build. An activity therefore runs at least once:
-make it idempotent, keyed by its logical activity execution ID, which stays
-the same across retries, or by a business key. See
+Any compatible worker on the queue can run any attempt, so a retry can land on
+another process, host or build, after an earlier attempt already did its work.
+So make the activity idempotent, keyed by its logical activity execution ID,
+which stays the same across retries, or by a business key. See
 [Execution Guarantees](../constraints/execution-guarantees.md#activity-execution-is-at-least-once),
 [Activity Options](../polyglot/activity-options.md) and
 [Task Matching and Dispatch](../polyglot/task-matching-dispatch.md).

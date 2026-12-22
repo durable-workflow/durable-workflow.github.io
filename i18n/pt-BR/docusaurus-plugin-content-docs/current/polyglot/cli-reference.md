@@ -653,7 +653,7 @@ dw workflow-task:poll cli-worker --task-queue=orders --json
 ```
 
 Registrar de novo o mesmo ID de worker substitui o token, e o antigo deixa de
-funcionar. O Server deixa de oferecer tarefas a um registro que não se reporta
+funcionar. Dê a cada worker em execução seu próprio ID. O Server deixa de oferecer tarefas a um registro que não se reporta
 há 30 segundos. A partir da CLI 2.18.0, `dw worker:heartbeat` informa que o
 worker está ativo; com `--interval`, ele se repete até ser interrompido ou até
 um heartbeat ser recusado. Mantenha um em execução em segundo plano enquanto

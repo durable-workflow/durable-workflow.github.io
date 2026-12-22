@@ -206,8 +206,7 @@ activity deadlines (`schedule_to_start`, `start_to_close`,
   that ran for longer than its lease produces the same `timeout` failure
   and the return value is dropped from the envelope.
 
-Because the carrier retries transport delivery and the runtime redelivers
-leases that were not reported, the same `task.id` and
+Because the carrier retries transport delivery, the same `task.id` and
 `task.idempotency_key` can arrive more than once. Handler code must be
 idempotent. The idempotency key on every envelope is stable across retries
 for the same attempt.

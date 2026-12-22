@@ -284,8 +284,7 @@ um replay após a reinicialização de um worker, seja seguro.
 ## Etapas de avanço com resultado incerto {#uncertain-forward-outcomes}
 
 Os helpers registram uma compensação depois que sua etapa de avanço retorna.
-Uma atividade roda pelo menos uma vez, então uma etapa de avanço pode produzir
-efeito no outro sistema e ainda assim falhar do ponto de vista do workflow,
+Uma etapa de avanço pode produzir efeito no outro sistema e ainda assim falhar do ponto de vista do workflow,
 por exemplo quando atinge o timeout depois que o provedor confirmou a
 operação, ou quando sua última tentativa se perdeu. Uma etapa assim não
 registra compensação, então a saga não a desfaz.

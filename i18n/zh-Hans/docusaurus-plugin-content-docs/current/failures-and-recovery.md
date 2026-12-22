@@ -22,8 +22,9 @@ import TabItem from '@theme/TabItem';
 在排查故障之前，请记住执行契约：
 
 - 工作流任务通过重放已提交的历史来恢复；
-- 活动执行是至少一次的，可能被观察到不止一次；
-- 租约过期和重新投递是正常的恢复路径，并不能证明之前的 Worker 从未执行过副作用。
+- 只有当重试策略还有剩余尝试时，活动才会再次运行，
+  [没有策略时它只有一次尝试](./polyglot/activity-options.md#default-attempts)；
+- 租约过期并不能证明之前的 Worker 从未执行过副作用。
 
 [执行保证与幂等性](./constraints/execution-guarantees.md)给出了重试、重新投递和持久结果背后的准确语义。
 
@@ -36,6 +37,7 @@ Server 按故障发生的位置区分故障，每一类对运行的影响各不�
 | 一次活动尝试失败，且其重试策略允许再次尝试 | `ActivityRetryScheduled`，并在退避后发起新的尝试 | 无。工作流继续等待同一个活动。 |
 | 最后一次允许的尝试失败，或失败不可重试 | `ActivityFailed`，附带失败的类型、消息、`non_retryable` 标志和 `failure_category` | 工作流代码收到该失败，并可以处理它。 |
 | 活动超时 | `ActivityTimedOut`，附带其 `timeout_kind` | 在重试之后，与失败相同。 |
+| Worker 在运行活动时丢失 | 与一次失败的尝试相同，附带 `failure_reason: lease_expired` | 如果还有剩余尝试，则无影响。否则工作流代码会收到该失败。 |
 | 工作流代码抛出或返回一个未处理的错误 | `WorkflowFailed` | 运行以 `failed` 关闭。 |
 | Worker 无法运行工作流任务，例如因为代码已不再与历史匹配 | 一个失败的工作流任务，通常标记为 `replay_blocked` | 运行保持打开。修复后的部署会让它继续。 |
 | 执行或运行截止时间已过 | `WorkflowTimedOut`，其 `timeout_kind` 为 `execution_timeout` 或 `run_timeout` | 运行以 `failed` 关闭，并带有 `closed_reason: timed_out`。 |
@@ -203,10 +205,10 @@ Server 保存每个活动的重试策略，它在活动被调度时生成快照�
 
 ### 活动执行标识与幂等性 {#activity-execution-identity}
 
-重试并不是同一个逻辑活动可能运行不止一次的唯一原因。租约过期、Worker 丢失、延迟的完成上报和重新投递，
-都可能产生另一次尝试，或者来自一个已被 Server 替换的尝试的迟到上报。
+一次失败、一次超时或一个丢失的 Worker 都会用掉一次尝试，只要重试策略允许，Server 就会发起另一次。
+较早的尝试可能已经完成了工作，而它的上报可能会迟到。
 
-- `activity_execution_id` 跨重试和重新投递标识同一个逻辑活动。请把它用作外部效果的默认幂等键。
+- `activity_execution_id` 跨重试标识同一个逻辑活动。[redrive](#redrive) 会给活动一个新的执行 ID。请把它用作外部效果的默认幂等键。
 - `activity_attempt_id` 标识一次尝试。只有当下游系统必须区分各次尝试时才使用它。
 - Server 会拒绝来自已被替换尝试的完成或失败。这种拒绝并不意味着该尝试的外部效果没有发生。
 
@@ -251,7 +253,7 @@ Server 保存每个活动的重试策略，它在活动被调度时生成快照�
 对已关闭运行的修复会被记录为以 `run_not_active` 拒绝；选定运行路由会以
 `409 historical_run_command_rejected` 拒绝一个不是当前运行的运行。
 
-Server 的维护流程也会每分钟运行一次修复：它会再次派发逾期的任务，收回已过期的租约，创建缺失的工作流任务，
+Server 的维护流程也会每分钟运行一次修复：它会再次派发逾期的任务，收回已过期的工作流任务租约，按重试策略处理已过期的活动租约，创建缺失的工作流任务，
 关闭截止时间已过的运行，并强制执行活动截止时间。`GET /api/system/repair` 显示策略和当前的候选项，
 `POST /api/system/repair/pass` 会立即运行一轮。
 

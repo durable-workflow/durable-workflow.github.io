@@ -658,7 +658,7 @@ pub fn register_charge(worker: &mut Worker) {
 
 When an older Server omits these fields, they remain `None`. Never replace a missing logical activity ID with a per-attempt task ID, attempt ID or attempt number: that would produce a different key on retry. Inline local activities can receive real parent workflow/run IDs, but have no Server activity execution ID before the Server records their command. Server-free activity tests have no received claim identity.
 
-A stable key makes duplicate effects preventable only when the downstream system honors that key. Activity delivery remains at-least-once; this API does not make external work exactly-once, restore heartbeat progress or implement resumable activity checkpoints.
+A stable key makes duplicate effects preventable only when the downstream system honors that key. The [retry policy](./activity-options.md#default-attempts) can still run the activity again; this API does not make external work exactly-once, restore heartbeat progress or implement resumable activity checkpoints.
 
 See [ActivityContext identity accessors](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id) and the [normal installed 4.9.0 receipt](https://github.com/durable-workflow/sdk-rust/issues/139#issuecomment-6367230500) for ordinary/cooperative, local and worker-session controls. See [execution guarantees](../constraints/execution-guarantees.md#service-activity-identity) for the shared idempotency contract.
 
@@ -719,7 +719,7 @@ Workflow workers register `activity_failure_cause_chain_reader`. Upgrade them be
 
 ## Activity retry backoff {#activity-retry-backoff}
 
-On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline).
+On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline). Without a retry policy, an activity gets [one attempt](./activity-options.md#default-attempts).
 
 `ActivityRetryPolicy::new(max_attempts)` counts total attempts, including the
 first. With `exponential_backoff(initial, coefficient, maximum_interval)`,

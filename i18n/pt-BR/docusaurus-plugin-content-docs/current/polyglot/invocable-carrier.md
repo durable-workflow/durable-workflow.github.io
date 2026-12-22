@@ -258,8 +258,7 @@ O transportador mapeia fatos de transporte para fatos de resultado deterministic
 - envelope de resultado com referência de payload sem suporte → `unsupported_payload`
 
 Handlers devem ser idempotentes. O mesmo `task.id` e `task.idempotency_key`
-podem chegar mais de uma vez se o transportador repetir a entrega ou o runtime
-reentregar um lease não concluído.
+podem chegar mais de uma vez se o transportador repetir a entrega.
 
 ### Exemplo de configuração {#configuration-example}
 

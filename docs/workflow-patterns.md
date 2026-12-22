@@ -34,17 +34,18 @@ register it with a worker, together with the activities it names, as the
 
 Three rules hold for every pattern here:
 
-- **Finished steps aren't repeated.** The Server records each activity's result.
-  After a crash, the workflow replays, reads the recorded results and carries on at
-  the first step without one.
-- **The step that was running may run again.** An activity can be retried after it already did
-  its work. Use the
+- **Finished steps aren't repeated.** The Server records each activity's
+  result. After a crash, the workflow replays, reads the recorded results and
+  carries on at the first step without one.
+- **The step that was running may run again.** An activity can be retried after
+  it already did its work. Use the
   [activity execution ID](./constraints/execution-guarantees.md#service-activity-identity)
   as an idempotency key wherever a repeat would hurt.
-- **Set a retry policy on real activities.** Without a
-  [retry policy](./polyglot/activity-options.md), an activity gets one attempt. If it fails, or
-  its worker dies, the activity fails, and the run fails with it unless your code handles that.
-  Some examples here leave the policy out to stay short.
+- **Set a retry policy on every activity that is safe to repeat.** Without a
+  [retry policy](./polyglot/activity-options.md#default-attempts), an activity
+  gets one attempt. If it fails, or its worker dies, the activity fails, and
+  the run fails with it unless your code handles that. Some examples here leave
+  the policy out to stay short.
 
 ## Approvals with a deadline {#approval-with-deadline}
 
@@ -501,19 +502,21 @@ export const agent = defineWorkflow('agent.run', async (ctx, goal: string) => {
 
 What to watch for:
 
-- **The turn in progress may run again.** If the worker dies during a model call,
-  that call is made again, and may answer differently. That's safe, because the first
-  answer was never recorded. A tool that changes something needs an idempotency key.
-- **Keep a limit on turns.** The loop above stops at 20. For an agent that runs for
-  days, [continue as new](./features/continue-as-new.md) to start a fresh history.
-- **Conversations grow.** This loop sends the whole conversation to each model call,
-  so each turn records it again. Pass a reference to a transcript you store
-  yourself, or turn on
-  [external payload storage](./features/external-payload-storage.md). The Server
-  writes those payloads to a directory, so several Server nodes need one shared
-  mount.
-- **Dangerous tools need a person.** Put an
-  [approval](#approval-with-deadline) in front of the tool call.
+- **The turn in progress may run again.** If the worker dies during a model
+  call, the retry policy makes that call again, and it may answer differently.
+  That's safe, because the first answer was never recorded. A tool that changes
+  something needs an idempotency key.
+- **Keep a limit on turns.** The loop above stops at 20. For an agent that runs
+  for days, [continue as new](./features/continue-as-new.md) to start a fresh
+  history.
+- **Conversations grow.** This loop sends the whole conversation to each model
+  call, so each turn records it again. Pass a reference to a transcript you
+  store yourself, or turn on
+  [external payload storage](./features/external-payload-storage.md). The
+  Server writes those payloads to a directory, so several Server nodes need one
+  shared mount.
+- **Dangerous tools need a person.** Put an [approval](#approval-with-deadline)
+  in front of the tool call.
 
 **Read more:** [Heartbeats](./features/heartbeats.md) for long tool calls ·
 [Workflow streams](./polyglot/workflow-streams.md) for live output ·

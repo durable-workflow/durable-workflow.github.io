@@ -24,10 +24,11 @@ essas chamadas ao histórico registrado e a tarefa de workflow falha. A
 função de workflow não precisa ser idempotente; o determinismo é o requisito
 do replay.
 
-As atividades precisam ser idempotentes porque a execução de atividades é
-at-least-once. Retentativas, expiração de lease e respostas perdidas podem
-executar a mesma atividade mais de uma vez. Esse é o comportamento normal,
-não um erro. Tornar a atividade ou seu destino externo seguro para repetir,
+As atividades precisam ser idempotentes porque a mesma atividade pode rodar
+mais de uma vez. Quando uma tentativa falha, atinge o timeout ou perde seu
+worker, o Server inicia outra se a
+[política de retentativa](../polyglot/activity-options.md#default-attempts)
+permitir. Esse é o comportamento normal, não um erro. Tornar a atividade ou seu destino externo seguro para repetir,
 com uma chave de idempotência, um destino nomeado pelo workflow ou uma
 operação segura para repetir, impede que uma segunda execução produza um
 segundo efeito.

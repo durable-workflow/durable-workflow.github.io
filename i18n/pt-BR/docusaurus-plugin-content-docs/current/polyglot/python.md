@@ -281,7 +281,7 @@ Os seguintes **helpers diretos de provedor** servem para armazenamento e testes 
 | `fetch_external_payload()` | Busca bytes referenciados e verifica tamanho e SHA-256 antes de decodificar. | `ExternalPayloadIntegrityError` em divergência de tamanho/hash. |
 | `delete_external_payload()` | Exclui o objeto referenciado e remove sua entrada de cache. | Erros de armazenamento lançados pelo driver. |
 | `external_storage_envelope()` | Codifica inline até ultrapassar o limite; depois grava os bytes por um driver. | `ValueError` quando o limite é inválido ou nenhum driver pode resolver uma referência. |
-| `external_storage_driver_from_policy()` | | `ValueError` se a política estiver desativada, não for suportada ou faltar cliente/bucket/contêiner. |
+| `external_storage_driver_from_policy()` | Cria um driver direto a partir de uma política fornecida explicitamente e de clientes do provedor que pertencem à aplicação. Não autoriza o acesso direto ao provedor no Server. | `ValueError` se a política estiver desativada, não for suportada ou faltar cliente/bucket/contêiner. |
 
 ```python
 from durable_workflow import (
@@ -1174,7 +1174,7 @@ Leituras repetidas de `ctx.replay_now()` entre passos duráveis também retornam
 
 ### Novas tentativas e timeouts de atividades {#activity-retries-and-timeouts}
 
-A partir do Native Server 3.35.0, atividades remotas recém-agendadas sem prazo de início à conclusão, de agendamento à conclusão ou de heartbeat têm um prazo padrão de uma hora por tentativa. Consulte a [configuração do namespace e as regras de prazo](./activity-options.md#default-remote-activity-deadline).
+A partir do Native Server 3.35.0, atividades remotas recém-agendadas sem prazo de início à conclusão, de agendamento à conclusão ou de heartbeat têm um prazo padrão de uma hora por tentativa. Consulte a [configuração do namespace e as regras de prazo](./activity-options.md#default-remote-activity-deadline). Sem uma política de novas tentativas, uma atividade tem [uma única tentativa](./activity-options.md#default-attempts).
 
 Use `ActivityRetryPolicy` e argumentos nomeados de timeout em
 `ctx.schedule_activity(...)` quando uma chamada precisar de orçamento de novas
@@ -1700,7 +1700,7 @@ worker e conduz um workflow a um estado terminal com polling sequencial. Use
 | `task_queue` | obrigatório | Fila de tarefas a consultar |
 | `workflows` | `()` | Classes de workflow a registrar |
 | `activities` | `()` | Funções de atividade a registrar |
-| `worker_id` | gerado automaticamente | Identificador único do worker |
+| `worker_id` | gerado automaticamente | Identificador único do worker. Pertence a um único processo em execução: nunca o compartilhe entre workers ativos |
 | `poll_timeout` | `35.0` | Timeout de long poll em segundos |
 | `max_concurrent_workflow_tasks` | `10` | Máximo de tarefas paralelas de workflow |
 | `max_concurrent_activity_tasks` | `10` | Máximo de tarefas paralelas de atividade |

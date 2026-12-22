@@ -109,8 +109,7 @@ reach zero before stopping the old worker processes.
 A ready task whose required compatibility has no live worker is preserved and
 counted under the `compatibility_blocked_runs` backlog metric, and the
 `worker_compatibility` health check reports a warning. Routing safety never
-silently escalates to task loss; the at-least-once execution guarantee still
-applies after a routing drain.
+silently escalates to task loss: the task waits for a compatible worker.
 
 ## Readiness and cutover
 

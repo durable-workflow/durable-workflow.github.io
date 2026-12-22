@@ -653,6 +653,9 @@ docker volume rm durable-workflow-quickstart
 
 ## Próximos passos {#next-steps}
 
+- Defina uma [política de retentativa](/docs/polyglot/activity-options/#default-attempts)
+  em toda atividade que seja segura para repetir. Sem uma, a atividade tem uma
+  única tentativa.
 - Consulte o [Índice de capacidades](/docs/capabilities/) para verificar o que
   seu runtime e SDK oferecem.
 - Continue com o guia de modo serviço do [SDK Go](/docs/polyglot/go/),

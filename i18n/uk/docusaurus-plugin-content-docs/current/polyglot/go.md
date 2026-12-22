@@ -541,7 +541,7 @@ signal. Condition, що програла, більше не обчислюєть
 
 ## Activities {#activities}
 
-Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](./activity-options.md#default-remote-activity-deadline).
+Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](./activity-options.md#default-remote-activity-deadline). Без політики повторних спроб активність має [одну спробу](./activity-options.md#default-attempts).
 
 Activity — це звичайна функція Go, що приймає `context.Context` і вхідну
 структуру. Вона може виконувати введення-виведення, викликати інші сервіси
@@ -823,6 +823,10 @@ workflow і до `MaxConcurrentActivityTasks` завдань activity (типо�
 Реєстрація також повідомляє версію SDK, наприклад
 `durable-workflow-go/1.1.0`, яку зчитано з інформації про модуль у бінарному
 файлі. Server показує її у списках worker і в поданні build ID черги завдань.
+
+`WorkerID` обов'язковий і належить одному живому процесу. Якщо ви запускаєте
+кілька worker, дайте кожному власний ID, інакше вони заважатимуть activity один
+одного.
 
 Повторне використання `WorkerID` замінює fence попереднього екземпляра
 worker у тому самому namespace. Для скриптів і тестів `worker.Register`

@@ -438,7 +438,7 @@ export DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN=$(dw worker:register cli-worke
 dw workflow-task:poll cli-worker --task-queue=orders --json
 ```
 
-使用同一 Worker ID 再次注册会替换令牌，旧令牌随即失效。Server 会停止向 30 秒内未上报的注册提供任务。从 CLI 2.18.0 起，`dw worker:heartbeat` 会报告 Worker 仍然存活；使用 `--interval` 时，它会持续重复，直到被中断或某次心跳被拒绝。手动驱动 Worker 时，请让一个心跳进程在后台持续运行：
+使用同一 Worker ID 再次注册会替换令牌，旧令牌随即失效。请为每个运行中的 Worker 分配各自的 ID。Server 会停止向 30 秒内未上报的注册提供任务。从 CLI 2.18.0 起，`dw worker:heartbeat` 会报告 Worker 仍然存活；使用 `--interval` 时，它会持续重复，直到被中断或某次心跳被拒绝。手动驱动 Worker 时，请让一个心跳进程在后台持续运行：
 
 ```bash
 dw worker:heartbeat cli-worker --interval=10 &

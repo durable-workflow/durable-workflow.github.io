@@ -146,6 +146,25 @@ Cada opción fija el [campo de `schedule_activity`](./worker-protocol.md#command
 La opción de cola se llama `TaskQueue` en Go, `queue` en PHP y Python, `task_queue` en Rust y
 `taskQueue` en TypeScript. Las cinco fijan el mismo campo `queue`. Un `TaskQueue` vacío en Go usa la cola del workflow.
 
+## Intentos predeterminados {#default-attempts}
+
+**Sin una política de reintentos, una actividad tiene un solo intento.** Ninguno de los cinco SDK envía
+una política si no la defines, y el Server permite entonces un intento.
+
+Un intento iniciado queda consumido cuando la actividad falla, agota su timeout o pierde su worker. La
+actividad solo vuelve a ejecutarse si quedan intentos. Si no queda ninguno, falla, y la ejecución del
+workflow también falla salvo que el workflow maneje el fallo.
+
+Define una política de reintentos en cada actividad que pueda repetirse sin riesgo. En las que no, deja el
+límite en 1 y maneja el fallo en el workflow.
+
+Una política que omite el número de intentos también permite uno solo, excepto en Python, donde
+`ActivityRetryPolicy()` permite tres.
+
+Las [actividades locales](../features/local-activities.md#worker-loss-and-replay) tienen el mismo valor
+predeterminado, pero la pérdida de un worker puede hacer que vuelvan a ejecutarse diga lo que diga la
+política.
+
 ## Plazo predeterminado para las actividades remotas {#default-remote-activity-deadline}
 
 Desde Native Server 3.35.0, las actividades remotas recién programadas tienen un plazo de una hora desde el inicio hasta la finalización si omiten los plazos de inicio a fin, de programación a fin y de heartbeat. El plazo de programación a inicio limita la espera en cola y deja vigente ese valor predeterminado. Esta regla también se aplica a las actividades remotas independientes.

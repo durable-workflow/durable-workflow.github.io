@@ -147,7 +147,7 @@ Server の受理から書き込みまでの間に Worker が停止すると、�
 
 ## アクティビティの再試行コンテキストと所属する実行 {#activity-retry-context}
 
-Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。
+Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。リトライポリシーがなければ、アクティビティの[試行は 1 回](./activity-options.md#default-attempts)です。
 
 PHP SDK **3.6.1 以降**では、サービスモードのアクティビティで `$context->retryInfo`、`$context->workflowId`、`$context->runId` を参照できます。回数制限のあるポリシーの最後の設定済み試行は、`$context->retryInfo->isLastConfiguredAttempt() === true` で判定します。`attemptNumber` は、受信した元の試行番号を保持します。
 
@@ -460,7 +460,7 @@ Native Server 3.35.0 では、呼び出し元に返る更新失敗のレシー�
 PHP `^8.1`、Laravel ブリッジの下限、ワーカープロトコル `1.20`、コントロールプレーン `2` は 3.11 から変わりません。デプロイ前に次の動作の変更を確認してください。
 
 - **待機より長くかかる update。** 3.13 以降、`waitFor: 'completed'` の待機が update の完了前に終わると、`Client::updateWorkflow()` と `WorkflowHandle::update()` は `UpdateStillPending` を投げます。以前のリリースは Server の受領を update の結果であるかのように返していました。待機を続けるには `$pending->requestId` を付けて update を再度呼び出します。update が二重に適用されることはありません。
-- **古くなったワーカー登録。** 3.13 以降、`Worker::run()` は `stale_worker_registration` の後に停止せず再登録します。フェンスされたワーカーが保持していたタスクは完了されずに破棄され、Server が再配信します。復旧のたびに `worker.reregistered` をログに記録し、`durable_workflow_worker_reregistrations` を増やします。以前の動作を保つには `stopOnStaleRegistration: true` を渡します。
+- **古くなったワーカー登録。** 3.13 以降、`Worker::run()` は `stale_worker_registration` の後に停止せず再登録します。フェンスされたワーカーが保持していたタスクは完了されずに破棄されます。Server はワークフロータスクを再び提供し、アクティビティには[リトライポリシー](./activity-options.md#default-attempts)が許す場合に次の試行を与えます。復旧のたびに `worker.reregistered` をログに記録し、`durable_workflow_worker_reregistrations` を増やします。以前の動作を保つには `stopOnStaleRegistration: true` を渡します。
 - **ローカルアクティビティのバックオフ。** 3.13 以降、`backoff_seconds` の項目数より多くリトライするローカルアクティビティは、すぐにリトライせず最後の遅延を繰り返します。Server がスケジュールするアクティビティと同じ動作です。
 - **ネイティブ Server でのグループ内の条件待機。** ネイティブ Server は `all()` や `parallel()` 内の条件待機やシグナル待機をまだ受け付けません。3.13.1 以降、ワーカーは終了せず、そのワークフロータスクを `grouped_condition_wait_unsupported` で失敗させて動作を続けます。条件はグループの外で待機してください。
 

@@ -129,9 +129,11 @@ delivery:
 
 - workflow-task replay rebuilds state from committed history; it is not
   workflow-level retry
-- activity-task lease expiry can trigger redelivery to another worker
-- late completion or failure reports can be rejected as stale because another
-  attempt already won the durable race
+- when an activity-task lease expires, the attempt is used up, and the Server
+  schedules another only if the
+  [retry policy](./activity-options.md#default-attempts) allows it
+- late completion or failure reports can be rejected as stale because their
+  attempt is already closed
 
 Use `activity_execution_id` as the default remote idempotency key when a
 worker or carrier talks to another system. Reach for `activity_attempt_id`
@@ -336,7 +338,8 @@ with `409 lease_credential_mismatch` (worker sessions:
 `409 stale_worker_registration`), and nothing changes. A worker that holds a
 token deregisters through
 `POST /api/worker/registrations/{worker_id}/deregister`. Registering again
-rotates the token and releases the replaced registration's leases.
+rotates the token and releases the replaced registration's leases. A `worker_id`
+belongs to one live process, so never share it between two running ones.
 
 The official SDKs send the token from Go v0.32.0, PHP 3.49.0, Python 2.42.0
 and Rust 5.11.0. Upgrade workers before upgrading the Server.

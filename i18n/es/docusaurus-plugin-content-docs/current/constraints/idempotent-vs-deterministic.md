@@ -26,7 +26,7 @@ keywords:
 | Pregunta | Determinista | Idempotente |
 | --- | --- | --- |
 | ¿Qué se mantiene igual? | Las decisiones tomadas a partir de las mismas entradas y el mismo historial | El efecto externo previsto tras una o muchas llamadas |
-| ¿Por qué lo necesita Durable Workflow? | El replay debe reconstruir el mismo recorrido del workflow | Los reintentos y las reentregas no deben duplicar efectos secundarios |
+| ¿Por qué lo necesita Durable Workflow? | El replay debe reconstruir el mismo recorrido del workflow | Los intentos repetidos no deben duplicar efectos secundarios |
 | ¿Dónde corresponde? | En el código de workflow y de orquestación | En las actividades y los sistemas a los que llaman |
 | ¿Prohíbe la E/S o la aleatoriedad? | Sí, dentro del código de workflow que se reproduce, salvo que el resultado quede registrado | No; una actividad puede usar E/S, la hora o la aleatoriedad y aun así hacer que su efecto sea seguro de repetir |
 
@@ -67,7 +67,7 @@ Para las reglas específicas de Rust sobre `HashMap`, el reloj, la aleatoriedad 
 
 ## Por qué las actividades y los efectos secundarios deben ser idempotentes {#why-activities-and-side-effects-must-be-idempotent}
 
-Las actividades cruzan la frontera durable hacia bases de datos, API de pagos, proveedores de correo, almacenamiento de objetos y otros sistemas. El Server puede volver a entregarlas tras un timeout, un reintento, un fallo del worker o un lease vencido. Un worker puede incluso completar el cambio externo y fallar antes de que el Server reciba su informe.
+Las actividades cruzan la frontera durable hacia bases de datos, API de pagos, proveedores de correo, almacenamiento de objetos y otros sistemas. El Server puede volver a ejecutarlas tras un fallo, un timeout o la pérdida de un worker, hasta donde lo permita su [política de reintentos](../polyglot/activity-options.md#default-attempts). Un worker puede incluso completar el cambio externo y fallar antes de que el Server reciba su informe.
 
 Diseña el efecto previsto de la actividad para que otro intento sea seguro:
 

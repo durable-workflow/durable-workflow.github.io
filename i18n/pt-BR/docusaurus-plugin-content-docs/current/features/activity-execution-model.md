@@ -50,17 +50,19 @@ Uma atividade comum passa por estas etapas:
    workflow, para que o código de workflow seja retomado com o resultado ou o
    erro.
 
-Uma falha que admite retentativa, ou um lease expirado ou um timeout,
-registra em vez disso `ActivityRetryScheduled`, e uma nova tentativa espera
-seu backoff na fila de tarefas. `ActivityTimedOut` registra um timeout que
+Se a [política de retentativa](../polyglot/activity-options.md#default-attempts)
+ainda tiver tentativas, uma falha que admite retentativa, um lease expirado ou um
+timeout (exceto o de schedule-to-close) registra em vez disso `ActivityRetryScheduled`, e uma nova tentativa
+espera seu backoff na fila de tarefas. Sem uma política, há uma única tentativa.
+`ActivityTimedOut` registra um timeout que
 encerra a atividade, e `ActivityCancelled`, um cancelamento. Uma conclusão ou
 falha de uma tentativa cujo lease expirou, ou que uma tentativa mais nova
 substituiu, é recusada, então apenas um resultado é registrado.
 
 Qualquer worker compatível na fila pode executar qualquer tentativa, então uma
-retentativa pode cair em outro processo, host ou build. Por isso, uma
-atividade roda pelo menos uma vez: torne-a idempotente, identificada pelo seu
-ID lógico de execução de atividade, que permanece o mesmo ao longo das
+retentativa pode cair em outro processo, host ou build, depois que uma tentativa
+anterior já fez seu trabalho. Por isso, torne a atividade idempotente,
+identificada pelo seu ID lógico de execução de atividade, que permanece o mesmo ao longo das
 retentativas, ou por uma chave de negócio. Consulte
 [Garantias de execução](../constraints/execution-guarantees.md#activity-execution-is-at-least-once),
 [Opções de atividade](../polyglot/activity-options.md) e

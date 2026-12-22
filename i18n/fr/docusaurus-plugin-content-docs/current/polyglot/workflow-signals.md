@@ -354,7 +354,7 @@ convient pas :
   signal un identifiant de requête stable, afin qu’une nouvelle tentative de
   l’activité n’enregistre pas un second signal.
 
-Une activité s’exécute au moins une fois : c’est l’identifiant de requête
+Une activité peut s’exécuter plusieurs fois : c’est l’identifiant de requête
 stable qui empêche une nouvelle tentative d’envoyer un second signal. La
 commande de signal enregistre son résultat dans l’historique sans tâche
 d’activité.

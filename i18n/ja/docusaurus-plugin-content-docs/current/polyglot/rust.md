@@ -516,7 +516,7 @@ pub fn register_charge(worker: &mut Worker) {
 
 旧 Server がこれらのフィールドを省略した場合、値は `None` のままです。欠けた論理アクティビティ ID を試行ごとの task ID、attempt ID、試行番号で代用しないでください。再試行時にキーが変わってしまいます。インラインの local activity には実際の親 workflow/run ID が渡ることがありますが、Server がコマンドを記録する前には Server の activity execution ID がありません。Server を使わないアクティビティテストにも受信した claim 識別子はありません。
 
-安定したキーで副作用の重複を防げるのは、外部システムがそのキーを尊重する場合だけです。アクティビティ配送は引き続き少なくとも1回です。この API は外部処理の exactly-once、heartbeat 進捗の復元、再開可能なアクティビティ checkpoint を提供しません。
+安定したキーで副作用の重複を防げるのは、外部システムがそのキーを尊重する場合だけです。[リトライポリシー](./activity-options.md#default-attempts)によって、アクティビティが再び実行されることは引き続きあります。この API は外部処理の exactly-once、heartbeat 進捗の復元、再開可能なアクティビティ checkpoint を提供しません。
 
 [ActivityContext の識別子メソッド](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id)と、ordinary/cooperative、local、worker-session の検証を含む[通常インストール 4.9.0 の記録](https://github.com/durable-workflow/sdk-rust/issues/139#issuecomment-6367230500)を参照してください。共通の契約は[実行保証](../constraints/execution-guarantees.md#service-activity-identity)にあります。
 
@@ -577,7 +577,7 @@ match ctx.activity("ledger.post", json!([entry])).await {
 
 ## アクティビティ再試行のバックオフ {#activity-retry-backoff}
 
-Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。
+Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。リトライポリシーがなければ、アクティビティの[試行は 1 回](./activity-options.md#default-attempts)です。
 
 `ActivityRetryPolicy::new(max_attempts)` は、最初の試行を含む総試行回数を数えます。
 `exponential_backoff(initial, coefficient, maximum_interval)` に `None` を渡すと、

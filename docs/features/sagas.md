@@ -279,10 +279,10 @@ that a retry, or a replay after a worker restart, is safe.
 
 ## Forward steps with an uncertain outcome {#uncertain-forward-outcomes}
 
-The helpers register a compensation after its forward step returns. An
-activity runs at least once, so a forward step can take effect in the other
-system and still fail from the workflow's point of view, for example when it
-times out after the provider committed, or when its last attempt was lost.
+The helpers register a compensation after its forward step returns. A forward
+step can take effect in the other system and still fail from the workflow's
+point of view, for example when it times out after the provider committed, or
+when its last attempt was lost.
 Such a step registers no compensation, so the saga doesn't undo it.
 
 Handle that case at the activity boundary:

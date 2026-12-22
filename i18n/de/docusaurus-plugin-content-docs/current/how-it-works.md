@@ -52,8 +52,12 @@ verleast der Server ihn an einen abfragenden Worker:
   Ergebnis auf und erzeugt einen Workflow-Task, damit der Workflow fortfahren
   kann.
 
-Ein Worker sendet für lange Tasks Heartbeats. Läuft seine Lease ab, macht der
-Server den Task für einen anderen Worker verfügbar. Den Wire-Vertrag beschreibt
+Ein Worker sendet für lange Tasks Heartbeats. Läuft die Lease eines
+Workflow-Tasks ab, bietet der Server den Task einem anderen Worker an. Läuft die
+Lease einer Aktivität ab, ist dieser Versuch verbraucht, und der Server plant nur
+dann einen weiteren ein, wenn die
+[Wiederholungsrichtlinie](./polyglot/activity-options.md#default-attempts) das
+erlaubt. Den Wire-Vertrag beschreibt
 das [Worker-Protokoll](./polyglot/worker-protocol.md).
 
 ## Replay {#replay}
@@ -218,9 +222,9 @@ anderen Worker übergeben kann.
   Workflow-Tasks rekonstruiert den Zustand aus der Historie und führt den
   deterministischen Workflow-Code erneut aus. Replay wiederholt keine externen
   Effekte.
-- **Aktivitäten laufen mindestens einmal.** Eine Wiederholung, eine abgelaufene
-  Lease oder eine verlorene Antwort kann dieselbe logische Aktivität mehr als
-  einmal ausführen.
+- **Aktivitäten können mehr als einmal laufen.** Die Wiederholungsrichtlinie legt
+  fest, wie viele Versuche eine Aktivität bekommt:
+  [einen, sofern Sie nicht mehr festlegen](./polyglot/activity-options.md#default-attempts).
 - **Die Identität einer Aktivität ist dauerhaft.** `activity_execution_id`
   benennt eine logische Aktivität über alle Wiederholungen hinweg, und
   `activity_attempt_id` benennt einen einzelnen Versuch. Verwenden Sie
