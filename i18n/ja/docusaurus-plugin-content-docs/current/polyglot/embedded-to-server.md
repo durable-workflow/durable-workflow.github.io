@@ -213,11 +213,21 @@ curl "$SERVER/api/workflows/orders-shadow-1001" \
 
 ## フェーズ E: 適格な組み込み v2 実行をインポートする {#phase-e-import-eligible-embedded-v2-runs}
 
+:::warning インポートの前に、実行が何を待っているかを確認してください
+
+Server 3.73.0 以前では、Server がその後続行できない未終了の実行も、一部インポートで受け入れられます。
+
+- インポートできるのは、完了した実行と、シグナルまたはタイマーだけを待っている未終了の実行です。
+- スケジュール済みのアクティビティがある実行や、アップデートが必要な実行は、移行元のアプリケーションで完了させてください。インポート後、そのアクティビティは実行されず、それを受け取った PHP Worker は終了し、再起動のたびに同じことが起こります。インポート済みの実行へのアップデートは、Server がすべて拒否します。
+- インポートは Artisan コマンドではなく、HTTP リクエスト `POST /api/workflows/import/embedded-v2` です。
+
+:::
+
 履歴エクスポートをインポート形式として使います。バンドルの正本は組み込みランタイムです。Server は検証し、単一トランザクション内で永続行を書き込み、その行から Server のプロジェクションを再構築します。
 
 適格性:
 
-- バンドルスキーマは `durable-workflow.v2.history-export`、`schema_version: 1` でなければならない。
+- バンドルスキーマは `durable-workflow.v2.history-export`、`schema_version: 2` でなければならない。
 - 元の実行は組み込み v2 で、エクスポートは `workflow.source_runtime: "embedded"` を含む必要がある。v1 履歴は対象外。
 - 未終了の実行は現在の組み込み実行でなければならない。
 - 終了済みの実行には `history_complete: true` が必要。
@@ -258,47 +268,24 @@ php artisan workflow:v2:history-export order-123 \
 Server でインポートのドライランを行います。
 
 ```bash
-php artisan workflow:v2:history-import storage/workflow-history/order-123.json \
-  --namespace=production \
-  --dry-run \
-  --json
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover-2026-05-05" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "X-Namespace: production" \
+  -H "X-Durable-Workflow-Control-Plane-Version: 2" \
+  -H "Content-Type: application/json" \
+  --data-binary @storage/workflow-history/order-123.json
 ```
 
 バンドルをインポートします。
 
 ```bash
-php artisan workflow:v2:history-import storage/workflow-history/order-123.json \
-  --namespace=production \
-  --import-id=orders-cutover-2026-05-05
-```
-
-または HTTP の運用エンドポイントを呼びます。
-
-```bash
-curl -X POST "$SERVER/api/workflows/import/embedded-v2" \
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover-2026-05-05" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "X-Namespace: production" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2" \
   -H "Content-Type: application/json" \
-  --data-binary @order-123-import-request.json
+  --data-binary @storage/workflow-history/order-123.json
 ```
-
-ここで `order-123-import-request.json` は次の内容です。
-
-```json
-{
-  "import_id": "orders-cutover-2026-05-05",
-  "bundle": {
-    "schema": "durable-workflow.v2.history-export",
-    "schema_version": 1,
-    "workflow": {
-      "source_runtime": "embedded"
-    }
-  }
-}
-```
-
-上記の `bundle` オブジェクトは省略しています。完全な `workflow:v2:history-export` JSON ドキュメントを渡してください。
 
 保持や監査だけが必要な Server 管理実行の場合:
 
@@ -338,7 +325,7 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 - [ ] シャドーワークフローが開始され、Worker にクレームされ、期待状態に達する。
 - [ ] 運用担当者がワークフロー一覧、タスクキューの検査、Worker 登録の表示を行える。
 - [ ] 古い組み込みの開始元は一時停止または移行され、同じビジネスキーが両ランタイムで開始されない。
-- [ ] インポート対象の組み込み v2 実行は静止した組み込みランタイムからエクスポートされ、`workflow:v2:history-import --dry-run` に合格する。
+- [ ] インポート対象の組み込み v2 実行は静止した組み込みランタイムからエクスポートされ、`POST /api/workflows/import/embedded-v2?dry_run=true` に合格する。
 - [ ] インポート済み実行は Server の詳細・一覧で `engine_source: embedded_v2_import` と期待する `import_id` を示す。
 - [ ] 保持だけが必要な閉じた旧実行は永続ストレージへエクスポート済み。
 
