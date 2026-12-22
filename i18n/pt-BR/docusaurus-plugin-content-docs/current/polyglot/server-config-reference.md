@@ -137,7 +137,7 @@ Essas opções controlam os limites das requisições e o crescimento limitado. 
 | `DW_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` | `30` | Orçamento em segundos das requisições de envio e leitura anunciado pelo Server aos clientes. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` |
 | `DW_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` | `3600` | Segundos que um payload externo enviado pode permanecer sem reivindicação antes de sua referência opaca expirar. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` |
 | `DW_MAX_MEMO_BYTES` | `262144` | Máximo de bytes serializados do memo de um agendamento. `DW_V2_LIMIT_MEMO_SIZE_BYTES` limita o memo de uma execução de workflow. | `WORKFLOW_MAX_MEMO_BYTES` |
-| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | Máximo de atributos de pesquisa de um workflow. | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
+| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | Máximo de atributos de pesquisa personalizados registrados em um namespace. | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
 | `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | `128` | Comprimento máximo em bytes de uma chave de atributo de pesquisa. | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` |
 | `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` | `2048` | Tamanho máximo em bytes do valor textual de um atributo de pesquisa. | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` |
 | `DW_MAX_PENDING_ACTIVITIES` | `2000` | Anunciado como `limits.max_pending_activities` na descoberta do cluster. O limite que o Server aplica é `DW_V2_LIMIT_PENDING_ACTIVITIES`. | `WORKFLOW_MAX_PENDING_ACTIVITIES` |
@@ -190,9 +190,7 @@ Erros de validação são retornados no envelope padrão de erro do plano de con
 
 ### Nomes e IDs de comandos de workers nativos {#native-worker-command-name-limits}
 
-A tabela mostra limites de armazenamento em caracteres. As verificações de
-bytes do runtime descritas abaixo também se aplicam. A linha do ID do workflow
-corresponde ao limite separado da API de início; campos de chamadas a filhos
+A tabela mostra os limites em caracteres. A linha do ID do workflow corresponde ao limite separado da API de início; campos de chamadas a filhos
 têm limites mais restritos que os demais comandos.
 
 | Campo | Máximo de caracteres | Escopo |
@@ -206,15 +204,14 @@ têm limites mais restritos que os demais comandos.
 | `workflow_type` | 255 | `continue_as_new` |
 | `workflow_type` / `queue` | 191 | `start_child_workflow` |
 
-Os runtimes nativos 3.8.0 e 3.9.1 também mantêm verificações de bytes UTF-8. `activity_type`, `open_signal_wait.signal_name`, uma
-`schedule_activity.queue` explícita e `continue_as_new.workflow_type` / `queue`
-têm um limite de parser de 255 bytes (`422 invalid_request`). Os campos
-`workflow_type` e `queue` de um filho têm ainda uma verificação de 191 bytes
-que pode retornar `422 unsupported_child_options`. Por exemplo, um tipo de
-atividade com 128 cópias de `é` ocupa 256 bytes e é recusado mesmo tendo apenas
-128 caracteres. As novas verificações de caracteres não removem esses limites de bytes.
+Um nome com caracteres demais recebe `422 validation_failed` com o campo, como
+`commands.0.activity_type`, antes que algo seja gravado.
 
-Nomes longos demais recebem `422 validation_failed` com o campo, como `commands.0.activity_type`, antes que algo seja gravado. O limite HTTP de 256 bytes para nomes de operações acima é separado.
+Letras como `é` ocupam mais de um byte, e também há limites em bytes: 255 para
+`activity_type`, `open_signal_wait.signal_name`, `schedule_activity.queue` e o
+`workflow_type` e a `queue` de `continue_as_new` (`422 invalid_request`), e 191
+para o `workflow_type` e a `queue` de um workflow filho
+(`422 unsupported_child_options`).
 
 ### Tamanho da conclusão de tarefa de workflow {#workflow-task-completion-size}
 

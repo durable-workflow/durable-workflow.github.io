@@ -87,9 +87,7 @@ e rejeita campos normativos locais do repositório.
 
 <WorkerProtocolAuthorityRoles />
 
-Cada entrada do catálogo de protocolos da plataforma está marcada como
-`published`.
-Cada entrada disponível aponta diretamente para um documento público OpenAPI,
+Cada entrada do catálogo aponta diretamente para um documento público OpenAPI,
 AsyncAPI ou JSON Schema. O esquema
 [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
 fixa a resposta de `GET /api/cluster/info` do Server.

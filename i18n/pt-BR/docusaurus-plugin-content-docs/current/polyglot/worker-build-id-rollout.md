@@ -190,7 +190,7 @@ Novas tentativas, execuções filhas e o continue-as-new comum herdam a fixaçã
 
 As rotas de promoção, drenagem e retomada aceitam `{"build_id":"orders-v2"}` ou `{"build_id":null}` para a coorte não versionada. As rotas de retirada aceitam um corpo opcional `{"expected_inventory_revision":"..."}`. Comandos CLI usam `--build-id` ou `--unversioned`, nunca ambos.
 
-Para o ciclo completo, use `GET /api/deployments` e `POST /api/deployments/{name}/{promote,drain,resume,rollback}`. Use o nome retornado, como `orders-prod/orders-critical@orders-v2`, no namespace original. No caminho Apache publicado, preserve a barra separadora: codificar todo o nome composto pode gerar uma HTML404 do Apache antes de chegar à API. Ações recusadas retornam HTTP409 com `reason` tipado e array `blockages`. Examine `expected_resolution`; recusa não é promoção bem-sucedida. [Server #521](https://github.com/durable-workflow/server/issues/521) acompanha o espelho OpenAPI atual incompleto, não uma implementação nova nem mudança de esquemas congelados.
+Para o ciclo completo, use `GET /api/deployments` e `POST /api/deployments/{name}/{promote,drain,resume,rollback}`. Use o nome retornado, como `orders-prod/orders-critical@orders-v2`, no namespace original. Mantenha a barra do nome como está, sem codificá-la. Ações recusadas retornam HTTP 409 com `reason` tipado e array `blockages`. Examine `expected_resolution`; recusa não é promoção bem-sucedida.
 
 ## Referências relacionadas {#related-references}
 

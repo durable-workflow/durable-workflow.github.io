@@ -68,8 +68,8 @@ Comece pelo [início rápido](/docs/quickstart/), depois por
 [Server](/docs/polyglot/server/) e
 [Implantações sob sua administração](/docs/deployment/). Em seguida, escolha o
 [SDK Go](/docs/polyglot/go/), [SDK PHP](/docs/polyglot/php/),
-[SDK Python](/docs/polyglot/python/) ou
-[SDK Rust](/docs/polyglot/rust/). Operadores de Server podem consultar a
+[SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/) ou
+[SDK TypeScript](/docs/polyglot/typescript/). Operadores de Server podem consultar a
 [Referência da API do Server](/docs/polyglot/server-api-reference/) e
 [Monitoramento](/docs/monitoring#built-in-waterline) ao ativar a interface
 Waterline integrada.

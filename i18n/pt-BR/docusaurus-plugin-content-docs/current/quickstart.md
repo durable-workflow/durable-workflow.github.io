@@ -637,7 +637,9 @@ a entrada, o resultado e cada etapa entre os dois.
 
 ## 4. Limpe o ambiente {#clean-up}
 
-Isto remove o Server e tudo o que ele armazenou:
+Vai continuar com [seu segundo workflow](/docs/second-workflow/)? Então mantenha o
+Server, porque você precisa dele lá. Caso contrário, isto remove o Server e tudo o
+que ele armazenou:
 
 ```bash
 docker rm -f durable-workflow-server

@@ -6,8 +6,6 @@ description: Escolha um caminho suportado de implantação do Durable Workflow s
 
 # Implantações sob sua administração {#self-hosting-deployments}
 
-As execuções existentes ficam na origem enquanto novos inícios mudam.
-
 O Durable Workflow suporta várias topologias sob sua administração. Escolha
 o menor caminho que corresponda ao ambiente que você opera e mantenha explícito
 o contrato de imagem, banco de dados, autenticação, prontidão e atualização.

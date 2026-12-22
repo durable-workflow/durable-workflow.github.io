@@ -26,8 +26,8 @@ o pedido e faz o envio.
 
 ## Antes de começar {#before-you-begin}
 
-- Conclua antes o guia [Primeiros passos](./quickstart.md). O Server dele
-  continua em execução, e você está na pasta do projeto.
+- Siga antes o guia [Primeiros passos](./quickstart.md), mas pule a última etapa,
+  a limpeza. Esta página usa o Server e a pasta do projeto de lá.
 - Instale a [CLI](./polyglot/cli.mdx) e informe a ela onde está o Server:
 
 ```bash
@@ -580,10 +580,10 @@ corresponde mais. O Waterline mostra "Replay blocked" e o lugar no seu código.
 Corrija o código ou volte ao antigo, reinicie o worker e execute
 `dw workflow:repair order-2`.
 
-Faça logo o reparo se a execução espera com um limite de tempo. Ela não continua
-sozinha e, quando o limite termina, um sinal que chegou nesse meio-tempo já não
-conta. O Server 3.74.0 recusa o reparo de uma execução assim. Nesse caso, envie o
-sinal outra vez.
+A execução não continua sozinha. Se ela espera com um limite de tempo, faça o
+reparo antes que ele termine, porque depois disso um sinal que chegou nesse
+meio-tempo já não conta. O Server 3.74.0 recusa o reparo de uma execução que
+espera com um limite de tempo. Nesse caso, envie o sinal outra vez.
 [Versionamento](./features/versioning.md) traz as regras para mudanças maiores.
 
 ## Quando algo não avança {#when-something-does-not-move}

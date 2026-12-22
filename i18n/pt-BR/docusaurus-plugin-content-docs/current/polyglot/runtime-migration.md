@@ -105,7 +105,7 @@ Registre cada endpoint de origem, namespace, ID da instância e da execução, f
 
 Exporte o histórico que precisa reter, incluindo cada execução de continuação necessária, bytes originais dos payloads e codecs. Verifique integridade e completude com um consumidor compatível e retenha a identidade exata do produtor. O [guia de exportação e replay](../testing.md#service-sdk-replay) explica as verificações separadas. Exportações de auditoria não tornam execuções do Server elegíveis à importação de estado ativo.
 
-Use o produtor que realmente fornece a exportação. O Core 2.11.4 sozinho não qualifica as exportações do Server, da CLI incluída nem dos SDKs por HTTP. Acompanhe a [qualificação separada do produtor HTTP e da imagem do Server](https://github.com/durable-workflow/server/issues/692). Pacotes antigos com perdas continuam inválidos. Não altere números ou checksums para forçar aceitação nem destrua a origem autoritativa enquanto as evidências necessárias estiverem indisponíveis ou não verificáveis.
+Exporte do sistema que executou o workflow. Se uma verificação recusar uma exportação, não altere números ou checksums para forçar aceitação nem destrua a origem autoritativa enquanto as evidências necessárias estiverem indisponíveis ou não verificáveis.
 
 ## Retire a origem por último {#retire-source}
 

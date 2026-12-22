@@ -38,6 +38,10 @@ A obsolescência dá aos usuários existentes seis meses, até 2027-06-30, para
 migrar. Você pode executar a imagem e a interface integrada lado a lado durante
 a migração, porque a imagem acessa o Server somente pela API pública dele.
 
+Até concluir a migração, execute a imagem 2.16.0 ou posterior. A 2.14.0 e a
+2.15.0 contêm uma versão do Symfony com vulnerabilidades conhecidas
+(CVE-2026-118514 e CVE-2026-118516).
+
 ## O que muda {#what-changes}
 
 - **Um único processo.** A interface é compilada no binário do Server. Não há
@@ -440,17 +444,15 @@ Eles informam isso em vez de mostrar o valor.
 
 ## Scripts e consumidores da API {#scripts-and-api-consumers}
 
-A API JSON própria da imagem em `/waterline/api/*`, descrita na
-[Referência da API do operador Waterline](./waterline-operator-api.md), não faz
-parte da interface integrada. No Server, `{path}/api/*` é a própria API do
+A API JSON própria da imagem em `/waterline/api/*` não faz parte da interface
+integrada. No Server, `{path}/api/*` é a própria API do
 Server, autenticada pela sessão do navegador e protegida pelo token CSRF. Ela
 responde com os formatos de resposta do Server, não com os do Waterline. Ela
 recusa um cabeçalho `Authorization`.
 
 Em vez disso, aponte scripts, painéis e agentes para a `/api/*` do Server com
-um token bearer, como descrito na
-[Referência da API do Server](./polyglot/server-api-reference.md). As sondas de
-saúde passam do `/up` da imagem para `/api/health` e `/api/ready` do Server.
+um token bearer. A página
+[Waterline e a API do Server](./waterline-operator-api.md) lista a rota por trás de cada página e ação. As sondas de saúde passam do `/up` da imagem para `/api/health` e `/api/ready` do Server.
 
 ## Guias relacionados {#related-guides}
 

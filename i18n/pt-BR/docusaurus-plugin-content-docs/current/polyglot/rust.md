@@ -17,25 +17,38 @@ keywords:
 
 # SDK Rust {#rust-sdk}
 
+É sua primeira vez com o Durable Workflow? Siga antes o guia
+[Primeiros passos](/docs/quickstart/#choose-one-language). Ele inicia um Server e
+executa um programa Rust completo em poucos minutos. Depois,
+[Seu segundo workflow](/docs/second-workflow/) acrescenta retentativas, um sinal,
+um reinício do worker e uma mudança no código.
+
 Use este guia para a interface do SDK disponível ao público e depois consulte
 a referência gerada da API para tipos e métodos individuais.
 
 Vem dos workflows do Laravel for Rust? Veja [Vindo dos workflows do Laravel
 (Rust)](./rust-coming-from-laravel-workflows.md).
 
-Vai atualizar a partir do SDK Rust 5? Veja [Migrar do SDK Rust 5 para o 6](./rust-migrate-5-to-6.md). A partir do SDK Rust 4, veja antes [Migrar do SDK Rust 4 para o 5](./rust-migrate-4-to-5.md).
+Vai atualizar a partir de uma versão principal anterior? Veja
+[Migrar do SDK Rust 5 para o 6](./rust-migrate-5-to-6.md) e
+[Migrar do SDK Rust 4 para o 5](./rust-migrate-4-to-5.md).
 
 O SDK Rust de primeira parte é uma interface de autoria de workflows, não
 apenas um cliente de compatibilidade de protocolo. Rust permite criar
 workflows determinísticos, atividades e serviços worker de longa duração no
-mesmo modelo de execução durável usado por PHP e Python.
+mesmo modelo de execução durável usado por PHP e Python. O cliente assíncrono do
+plano de controle inicia, consulta, atualiza, cancela e termina execuções, envia
+sinais a elas e aguarda sua conclusão. O runtime do worker faz o replay do
+histórico, executa os handlers de workflow, atividade e atualização, envia
+heartbeats do worker e das atividades e troca payloads independentes de linguagem
+com um Server sob sua administração.
 
 A [página inicial da documentação Rust](https://rust.durable-workflow.com/)
 fornece o índice do SDK e entradas gerais. Para módulos, structs, traits e
 métodos do crate, prossiga para a
 [referência gerada da API do SDK Rust](https://rust.durable-workflow.com/durable_workflow/).
 
-O SDK Rust 4.12.0 também oferece [`RawRequest`](https://rust.durable-workflow.com/durable_workflow/struct.RawRequest.html)
+O SDK também tem [`RawRequest`](https://rust.durable-workflow.com/durable_workflow/struct.RawRequest.html)
 para ferramentas que precisam chamar rotas do Server e inspecionar os bytes
 exatos da resposta, seus cabeçalhos e códigos de status. Solicitações raw
 fazem uma tentativa. Use os métodos tipados do cliente no código da aplicação.
@@ -49,6 +62,51 @@ agendamentos (a partir da 6.8.0), administração de namespaces (a partir da 6.9
 e falhas tipadas de término/replay. Use o
 [Índice de capacidades](/docs/capabilities/) em vez de presumir que todos
 os SDKs têm a mesma abrangência de recursos.
+
+## Pacote e código-fonte {#package-and-source}
+
+- [Crate no crates.io](https://crates.io/crates/durable-workflow)
+- [Repositório do código-fonte](https://github.com/durable-workflow/sdk-rust)
+
+Em um projeto Cargo:
+
+<!-- docs-example id="rust.sdk.install" -->
+```bash
+%%artifact.rustCargoAddCommand%%
+```
+
+Ou no `Cargo.toml`:
+
+```toml
+[dependencies]
+%%artifact.rustCargoRequirement%%
+```
+
+O crate exige Rust 1.89 ou posterior. Os metadados do pacote registram a versão
+do Server usada para qualificar o release, o padrão e mínimo do protocolo de
+workers e plano de controle 2. A compatibilidade com Server mais recente é
+verificada separadamente. Na implantação, use os manifestos de protocolo e
+capacidades anunciados por `GET /api/cluster/info`.
+
+O SDK principal não lê variáveis de ambiente: passe a URL do Server, as
+credenciais e o namespace para `Client::builder`. Aplicações que leem esses
+valores do ambiente devem usar os [nomes compartilhados por todos os SDKs](./sdk-environment.md).
+A [integração `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md)
+lê esses nomes a partir da versão 0.7.0.
+
+O Server negocia cabeçalhos do protocolo de workers dentro da major `1`: um
+servidor anunciando `1.N` aceita um cabeçalho de worker `1.M` somente quando
+`M <= N`. O SDK usa por padrão
+`X-Durable-Workflow-Protocol-Version: 1.20` e exige um servidor anunciando
+`1.20` ou posterior. Para um Server antigo compatível, selecione
+`WorkerProtocolVersion::V119` na configuração `worker_protocol_version` do
+builder do cliente. O perfil opcional de cancelamento cooperativo exige `1.20`
+e recusa uma seleção explícita de `1.19`.
+
+A negociação rejeita por segurança. Um cabeçalho ausente ou malformado, uma
+major diferente ou uma minor de worker mais nova que a minor anunciada pelo
+servidor é rejeitada. Versões de release do SDK e Server são controladas
+independentemente. Seus manifestos de protocolo em runtime determinam a compatibilidade.
 
 ## Experimentar a Sample App {#try-the-sample-app}
 
@@ -73,62 +131,7 @@ Para exemplos focados no SDK, continue com o
 [exemplo existente de entrada/saída tipada](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs),
 o [exemplo de política de atividade com novas tentativas, timeout, heartbeat e falha terminal](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs)
 e o [exemplo de atividade local](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs)
-do crate. O pacote, exemplo do repositório e referência gerada da API abaixo
-continuam sendo os caminhos diretos para quem não deseja a Sample App.
-
-## Pacote e código-fonte {#package-and-source}
-
-- [Crate no crates.io](https://crates.io/crates/durable-workflow)
-- [Repositório do código-fonte](https://github.com/durable-workflow/sdk-rust)
-
-Instale o SDK Rust da última tupla qualificada aprovada. O requisito exato é
-gerado pela mesma fonte de autoridade legível por máquina do início rápido do Server:
-
-<!-- docs-example id="rust.sdk.install" -->
-```bash
-%%artifact.rustCargoAddCommand%%
-```
-
-Ou declare o mesmo requisito qualificado diretamente em `Cargo.toml`:
-
-```toml
-[dependencies]
-%%artifact.rustCargoRequirement%%
-```
-
-O crate exige Rust 1.89 ou posterior. Os metadados do pacote registram a versão
-do Server usada para qualificar o release, o padrão e mínimo do protocolo de
-workers e plano de controle 2. A compatibilidade com Server mais recente é
-verificada separadamente. Na implantação, use os manifestos de protocolo e
-capacidades anunciados por `GET /api/cluster/info`.
-
-O SDK principal não lê variáveis de ambiente: passe a URL do Server, as
-credenciais e o namespace para `Client::builder`. Aplicações que leem esses
-valores do ambiente devem usar os [nomes compartilhados por todos os SDKs](./sdk-environment.md).
-A [integração `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md)
-lê esses nomes a partir da versão 0.7.0.
-
-O Server negocia cabeçalhos do protocolo de workers dentro da major `1`: um
-servidor anunciando `1.N` aceita um cabeçalho de worker `1.M` somente quando
-`M <= N`. O SDK Rust 3.5.0 usa por padrão
-`X-Durable-Workflow-Protocol-Version: 1.20` e exige um servidor anunciando
-`1.20` ou posterior. Para um Server antigo compatível, selecione
-`WorkerProtocolVersion::V119` na configuração `worker_protocol_version` do
-builder do cliente. O SDK 3.4.x usa `1.19` por padrão. O perfil opcional de
-cancelamento cooperativo exige `1.20` e recusa uma seleção explícita de `1.19`.
-
-A negociação rejeita por segurança. Um cabeçalho ausente ou malformado, uma
-major diferente ou uma minor de worker mais nova que a minor anunciada pelo
-servidor é rejeitada. Versões de release do SDK e Server são controladas
-independentemente. Seus manifestos de protocolo em runtime determinam a compatibilidade.
-
-## Atualizar para o SDK Rust 4.13 {#upgrade-to-4-13}
-
-- **Tokens estáticos.** A construção do cliente agora rejeita um token estático compartilhado, de controle ou de worker malformado, inclusive em opções não usadas ou mascaradas. O diagnóstico nomeia só a opção. Verifique os valores de token configurados antes de atualizar. Tokens vazios mantêm sua precedência.
-- **Backoff de atividades locais.** Tentativas após o fim da lista de backoff repetem a última entrada em vez de tentar de novo imediatamente, como as atividades agendadas pelo Server.
-- **Atividades de uma execução.** `Client::get_run_activities` retorna metadados tipados de atividades e tentativas, incluindo o progresso de heartbeat.
-
-Veja o [changelog da 4.13.0](https://github.com/durable-workflow/sdk-rust/blob/4.13.0/CHANGELOG.md).
+do crate.
 
 ## Ler resultados retidos de atualizações {#read-update-outcome}
 
@@ -141,31 +144,17 @@ resultado null concluído é `Ok(Value::Null)`. Os recibos preservam o
 `update_status` explícito. Veja a [API de Client](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.update_outcome)
 para a interface de Rust.
 
-Rust SDK 4.16 usa o orçamento explícito do Server `limits.max_workflow_task_completion_bytes` para planejar conclusões. Produtores antigos sem esse campo mantêm o limite comum conservador. Veja o [planejamento de conclusões](./server-config-reference.md#rust-completion-planning) para o par qualificado com native 3.9.1 e os limites de posicionamento de payloads.
+O worker planeja seus comandos para que uma conclusão caiba no
+[limite de tamanho](./server-config-reference.md#workflow-task-completion-size)
+do Server.
 
-## Prazos de espera de condições e atualização de workers {#condition-wait-deadlines}
+## Prazos de espera de condições {#condition-wait-deadlines}
 
-O SDK Rust 4.11.2 mede o timeout de um `wait_condition` fora de um grupo
-desde sua primeira abertura. Quando um despertar encontra o predicado ainda
-falso, a espera é reaberta com o tempo restante, de modo que sinais sem
-relação com a condição não prolongam seu prazo. Esperas em grupos `parallel`
-ou `select` continuam sendo reabertas com o timeout definido no código para
-manter a compatibilidade com PHP Server 2.11.8.
-
-Workers na versão 4.11.1 ou anterior recusam históricos que registram um
-timeout menor na reabertura. Mantenha essas execuções em workers com a versão
-4.11.2 ou posterior durante implantações graduais e reversões. Veja as
-[notas de compatibilidade da tag 4.11.2](https://github.com/durable-workflow/sdk-rust/blob/4.11.2/CHANGELOG.md#4112).
-
-O SDK Rust 4.12.0 também reproduz aberturas repetidas registradas enquanto
-uma espera por condição ainda estava aberta, incluindo grupos de condições
-`parallel` ou `select` despertados por um único sinal no PHP Server 2.x. Cada
-membro consome sua própria reabertura, mesmo com um temporizador entre os
-membros. Um timeout registrado antes da próxima abertura continua encerrando
-essa espera lógica. Workers anteriores podem recusar esses históricos.
-Mantenha as execuções afetadas em 4.12.0 ou posterior e teste o replay com o
-worker anterior pretendido antes de reverter. Veja as
-[notas de compatibilidade da tag 4.12.0](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120).
+O timeout de um `wait_condition` fora de um grupo conta desde a primeira
+abertura da espera. Quando um despertar encontra o predicado ainda falso, a
+espera é reaberta com o tempo restante, de modo que sinais sem relação com a
+condição não prolongam seu prazo. Esperas em grupos `parallel` ou `select`
+continuam sendo reabertas com o timeout definido no código.
 
 ## Ler sinais na ordem de chegada {#next-signal}
 
@@ -239,8 +228,6 @@ seja executada no replay após a condição ter sido satisfeita.
 
 ## Listas de workflows e histórico completo de uma execução {#workflow-lists-and-history}
 
-Estas APIs exigem Rust SDK **4.6.0 ou posterior**; confira `Cargo.lock`, pois a combinação de instalação acima pode selecionar um crate mais antigo. A [aceitação do pacote instalado normalmente](https://github.com/durable-workflow/sdk-rust/issues/122#issuecomment-6363352910) verifica três páginas de lista, seis de histórico, payload de 128 KiB, exportação/replay e o exemplo somente leitura com Server 2.11.0 publicado. Testes sem servidor exigem 4.5.0; estes métodos e iteradores de lista/histórico exigem 4.6.0. A combinação selecionada Server/SDK não muda.
-
 `Client::list_workflows(WorkflowListOptions)` e `Client::get_workflow_history(workflow_id, run_id, WorkflowHistoryOptions)` retornam **uma página** cada. Continue manualmente com o `next_page_token` opaco ou use iteradores preguiçosos para leituras completas. Preservam validação, filtros e namespace do Server; não acrescentam campos nem gramática de consulta. Por exemplo, encontre uma execução aberta por um atributo keyword registrado:
 
 ```rust
@@ -283,7 +270,7 @@ Ok(())
 
 A iteração do histórico mantém a identidade original de workflow/execução e enumera eventos disponíveis; não segue continue-as-new nem assina indefinidamente. Preserva metadados e envelopes de payload. Para replay sem servidor use `Client::export_workflow_history` com `testing::WorkflowHistory::from_export`, em vez de uma página parcial. Veja [replay sem servidor](#rust-replay-export).
 
-Server 2.11 publicado usa por padrão 50 linhas de lista (máximo 200) e 100 eventos de histórico (máximo 1.000) por página. Os tamanhos seguem sem alteração para validação do Server. Pare quando houver resultados suficientes, escolha tamanho adequado e aplique timeout da aplicação. Paginação não acrescenta isolamento de snapshot diante de mudanças concorrentes. Veja o [exemplo publicado somente leitura](https://github.com/durable-workflow/sdk-rust/blob/4.6.0/examples/workflow_pagination.rs), a [API Client](https://rust.durable-workflow.com/durable_workflow/struct.Client.html) e os [tipos de paginação](https://rust.durable-workflow.com/durable_workflow/pagination/index.html).
+Por padrão, o Server retorna 50 linhas de lista (máximo 200) e 100 eventos de histórico (máximo 1.000) por página. Os tamanhos seguem sem alteração para validação do Server. Pare quando houver resultados suficientes, escolha tamanho adequado e aplique timeout da aplicação. Paginação não acrescenta isolamento de snapshot diante de mudanças concorrentes. Veja o [exemplo publicado somente leitura](https://github.com/durable-workflow/sdk-rust/blob/4.6.0/examples/workflow_pagination.rs), a [API Client](https://rust.durable-workflow.com/durable_workflow/struct.Client.html) e os [tipos de paginação](https://rust.durable-workflow.com/durable_workflow/pagination/index.html).
 
 ## Administrar namespaces {#namespaces}
 
@@ -333,8 +320,6 @@ identificam as recusas comuns. Os métodos não fazem novas tentativas. Consulte
 o [Contrato de namespace](./namespace-auth-workers.md#namespace-contract).
 
 ## Métricas e exportação Prometheus {#rust-sdk-metrics}
-
-Estas APIs exigem Rust SDK **4.7.0 ou posterior**. Confira `Cargo.lock`: a combinação de instalação acima pode selecionar um crate anterior. A [aceitação instalada normalmente](https://github.com/durable-workflow/sdk-rust/pull/131#issuecomment-6364178456) verifica quatro controles HTTP, as seis métricas de um worker real com Server 2.11.0 publicado e o exemplo de exportação. Esse mínimo não altera a combinação selecionada.
 
 O recorder padrão é **no-op**. Forneça um `Arc<dyn metrics::MetricsRecorder>` com `increment(name, count, tags)` e `record(name, seconds, tags)`. Cliente, clones e novos workers herdam esse recorder. `Worker::metrics_recorder` substitui observações poll/task do worker; requisições mantêm o recorder do cliente. Callbacks devem ser rápidos e tratar falhas do exporter localmente. Pânicos com unwinding são isolados dos resultados do SDK; o hook não corrige exporters bloqueantes ou abortos do processo.
 
@@ -530,8 +515,6 @@ para o contrato completo dos interceptadores.
 
 ## Concorrência de tarefas do worker {#worker-task-concurrency}
 
-As faixas limitadas descritas aqui exigem Rust SDK **4.3.1 ou posterior**. Confira a versão em `Cargo.lock`: a instalação fixada acima pertence a outra tupla qualificada e pode selecionar um SDK anterior. A [aceitação do pacote publicado](https://github.com/durable-workflow/sdk-rust/issues/107#issuecomment-6360719863) verifica três slots configurados, uma quarta chamada admitida após a liberação de um slot e sete workflows concluídos, incluindo uma falha de atividade tratada. Os requisitos de protocolo do Server descritos acima continuam valendo.
-
 `Worker::max_concurrent_workflow_tasks(...)` e `Worker::max_concurrent_activity_tasks(...)` têm padrão **10** cada. `run()` e `run_until()` usam faixas independentes e limitadas para workflow e atividade remota. Defina **1** para execução sequencial dentro da família de tarefas. Por exemplo, configure um cliente existente antes de registrar seus handlers:
 
 ```rust
@@ -575,7 +558,7 @@ entrada como `(Vec<u64>,)`.
 
 ## Orçamentos de tentativas recebidos pela atividade {#activity-retry-info}
 
-Rust SDK **4.8.0 ou posterior** oferece `ActivityContext::retry_info()` nos handlers de atividades em modo de serviço. Confira o crate instalado em `Cargo.lock`: a versão de instalação selecionada separadamente acima pode ser anterior. O `ActivityRetryInfo` retornado preserva o `attempt_number()` original e o JSON de `policy()` recebido, inclusive campos desconhecidos. É um snapshot imutável dessa invocação, independente dos campos de compatibilidade mutáveis do contexto.
+`ActivityContext::retry_info()` informa a uma atividade em qual tentativa ela está e qual é sua política de retentativa. O `ActivityRetryInfo` retornado preserva o `attempt_number()` original e o JSON de `policy()` recebido, inclusive campos desconhecidos. É um snapshot imutável dessa invocação, independente dos campos de compatibilidade mutáveis do contexto.
 
 Use `attempt_limit()` e `is_last_configured_attempt()` para interpretar o orçamento recebido:
 
@@ -585,7 +568,7 @@ Use `attempt_limit()` e `is_last_configured_attempt()` para interpretar o orçam
 | Objeto com `max_attempts: null` | `Unlimited` | `Some(false)` |
 | Política omitida, null na raiz, campo ausente ou limite inválido | `Unknown` | `None` |
 
-O helper também retorna `None` para um número de tentativa zero inválido. O padrão de agendamento do runtime não comprova os metadados recebidos: o controle publicado do Server 2.11.0 sem política definida pelo autor omite o snapshot e informa `Unknown`, sem inferir `Bounded(1)`. `policy()` distingue uma política omitida de um JSON null recebido sem tratar nenhum deles como ilimitado. A [aceitação com instalação normal](https://github.com/durable-workflow/sdk-rust/issues/135#issuecomment-6366200791) inclui esse controle e a receita abaixo.
+O helper também retorna `None` para um número de tentativa zero inválido. O padrão de agendamento do runtime não comprova os metadados recebidos: sem uma política recebida, o helper informa `Unknown`, sem inferir `Bounded(1)`. `policy()` distingue uma política omitida de um JSON null recebido sem tratar nenhum deles como ilimitado.
 
 Para escolher um fallback ou registrar um alerta da aplicação na última tentativa configurada, registre um handler no Worker existente:
 
@@ -609,7 +592,7 @@ Atividades locais e chamadas diretas a `testing::WorkflowEnvironment::run_activi
 
 ## Identidade estável da atividade e idempotência externa {#activity-identity}
 
-Rust SDK **4.9.0 ou posterior** expõe a identidade recebida originalmente por `ActivityContext`. Confira o crate instalado em `Cargo.lock`: a versão de instalação selecionada acima de forma independente pode ser mais antiga. Os métodos retornam valores imutáveis `Option<&str>` capturados do claim original, inclusive para atividades de sessões de worker.
+`ActivityContext` traz a identidade que o Server enviou com a atividade. Estes métodos retornam valores imutáveis `Option<&str>` capturados do claim original, inclusive para atividades de sessões de worker.
 
 | Método | Identidade e uso |
 | --- | --- |
@@ -647,7 +630,7 @@ Consulte os [métodos de identidade de ActivityContext](https://rust.durable-wor
 
 ## Relatórios de falha com limites {#bounded-failure-reports}
 
-Estes limites exigem **Rust SDK 4.10.1 ou posterior realmente instalado**. Confira o `Cargo.lock` do worker: cliente novo ou checkout não atualiza worker antigo. Valem para relatos de falha enviados, não para histórico recebido nem outros payloads de negócio.
+Os limites valem para os relatos de falha enviados, não para histórico recebido nem outros payloads de negócio.
 
 | Campo ou envelope | Máximo |
 | --- | --- |
@@ -763,7 +746,7 @@ tentativas. Resultados confirmados são reproduzidos sem repetir o callback.
 O encerramento gracioso fecha sessões mantidas antes de remover o registro.
 Atividades locais não podem usar roteamento de sessão.
 
-O suporte a sessões começa no SDK Rust 3.2.0. Use Server 2.5.1 ou posterior.
+O suporte a sessões começa no SDK Rust 3.2.0.
 O [exemplo executável](https://github.com/durable-workflow/sdk-rust/blob/3.2.0/examples/worker_sessions.rs)
 reutiliza um cache local do processo entre duas atividades tipadas e imprime
 sua geração. Veja [WorkerSessionOptions](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)
@@ -794,10 +777,8 @@ registra um worker Rust, inicia um workflow, envia um sinal, executa uma
 atividade, informa um heartbeat de atividade e aguarda o resultado concluído. Como esse exemplo executa cliente e worker da aplicação em um processo, o
 caminho abaixo o conecta a um Server sob sua administração.
 
-Para um exercício reproduzível de código-fonte, obtenha o código exato do crate
-registrado pela tupla qualificada. O valor abaixo é gerado dessa fonte de
-autoridade legível por máquina. O diretório do exemplo é absoluto para que
-o próximo passo possa acessá-lo diretamente:
+Obtenha o código-fonte da versão do crate que esta página instala. A próxima
+etapa usa o diretório do exemplo:
 
 <!-- docs-example id="rust.sdk.repository-source" -->
 ```bash
@@ -1082,13 +1063,11 @@ Os efeitos externos das atividades ainda precisam ser idempotentes; determinismo
 
 ## Testes offline e replay {#offline-testing-and-replay}
 
-Estas APIs exigem Rust SDK **4.5.0 ou mais recente**. Confira `Cargo.lock`: a combinação de instalação separada acima pode selecionar um crate antigo sem elas. A [verificação da instalação normal de 4.5.0](https://github.com/durable-workflow/sdk-rust/issues/105#issuecomment-6362112580) valida doze controles sem Server, este exemplo compilado e exportação/replay de um Server 2.11.0 real. Isso não promove uma nova combinação Server/SDK.
-
 ### Testes unitários de atividades e workflows {#rust-activity-workflow-tests}
 
 `testing::WorkflowEnvironment` executa workflows e atividades registrados no processo atual. Use `from_worker(worker)` para reutilizar os registros da aplicação ou registre callbacks diretamente; `worker_mut()` expõe as APIs tipadas normais de registro. Mocks são explícitos: callbacks reais executam seu próprio código, então substitua deliberadamente os efeitos externos.
 
-Use `durable-workflow = "=4.5.0"` na receita qualificada, Tokio com `macros`, `rt-multi-thread` e `time`, e `serde_json = "1"` para o helper de exportação abaixo. Salve o exemplo publicado como `examples/workflow_testing.rs` e execute `cargo run --example workflow_testing`:
+O exemplo precisa do Tokio com `macros`, `rt-multi-thread` e `time`, e de `serde_json = "1"` para o helper de exportação abaixo. Salve-o como `examples/workflow_testing.rs` e execute `cargo run --example workflow_testing`:
 
 ```rust
 //! Run with `cargo run --example workflow_testing`; no Server is required.
@@ -1163,7 +1142,7 @@ Simulação de timeouts de atividade, **novas disputas select**, sinais, filhos,
 
 ## Compatibilidade de entrada e recuperação {#entry-compatibility-and-recovery}
 
-**Suporte publicado.** O SDK Rust 3.5.6 introduziu a proteção de entrada abaixo, com roteamento e recuperação no Server 2.9.9. Essas são as versões mínimas para esses recursos; instale as versões estáveis atuais para receber correções de segurança.
+**Suporte publicado.** O SDK Rust 3.5.6 introduziu a proteção de entrada abaixo. Essa é a versão mínima. Instale a versão estável atual para receber correções de segurança.
 
 `Worker::register_typed_workflow` e os adaptadores tipados com estado desserializam a entrada registrada antes de invocar o handler da aplicação ou sua fábrica de estado. Um formato de entrada incompatível informa o tipo de falha de tarefa `WorkflowEntryArgumentsMismatch` e o motivo `workflow_entry_arguments_mismatch`, sem enviar `fail_workflow`. O erro local do SDK é `Error::HandlerType` para entrada de workflow, com o workflow e o tipo Rust esperado em vez do valor registrado. Handlers de workflow de baixo nível não recebem novas verificações de assinatura Rust. Um erro retornado pelo handler da aplicação após a entrada bem-sucedida continua sendo uma falha normal de workflow, mesmo que o texto se pareça com o diagnóstico de entrada.
 
