@@ -252,8 +252,9 @@ export const awaitApproval = defineWorkflow(
   зрозумілішими.
 - Викликайте очікування умов лише з коду workflow, ніколи з activity.
 
-Якщо очікування має дедлайн, тримайте worker запущеним: signal або update, що
-надійшов вчасно, усе одно може програти. Див. [Signal + Timer](./signal+timer.md).
+Якщо очікування має дедлайн, тримайте worker запущеним: інакше дедлайн може
+випередити signal або update, навіть якщо той надійшов вчасно. Див. [Signal +
+Timer](./signal+timer.md).
 
 Очікування умови з тайм-аутом — це форма signal-очікування з дедлайном; див.
 [Signal + Timer](./signal+timer.md). Щоб змінювати предикат між

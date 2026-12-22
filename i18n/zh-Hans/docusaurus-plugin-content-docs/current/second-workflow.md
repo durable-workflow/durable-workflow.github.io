@@ -480,7 +480,7 @@ dw workflow:start --type=orders.process --task-queue=orders \
   --workflow-id=order-2 --input='[{"order_id":"order-2"}]'
 ```
 
-现在要让新订单在等待批准之前先暂停五秒。Worker 继续一个未完成的运行时，会带着已记录的结果重新走一遍你的代码，因此 `order-2` 必须遇到与之前相同的步骤。`patched` 负责处理这一点：对新运行它为 true，对已经走过此处的运行则为 false。
+现在要让新订单在等待批准之前先暂停五秒。Worker 继续一个未完成的运行时，会带着已记录的结果重新走一遍你的代码，因此 `order-2` 必须遇到与之前相同的步骤。`patched` 负责处理这一点：对新运行它返回 true，对已经走过此处的运行则返回 false。
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -551,7 +551,7 @@ dw workflow:start --type=orders.process --task-queue=orders \
 
 `order-2` 不暂停，直接发货。`order-3` 先暂停，然后等待它自己的批准。
 
-如果忘了 `patched`，`order-2` 就会停在与代码不再匹配的地方。Waterline 会显示 "Replay blocked" 以及代码中的位置。请修正代码或换回旧代码，重启 Worker，然后运行 `dw workflow:repair order-2`。
+如果忘了 `patched`，`order-2` 就会停在与代码不再匹配的地方。Waterline 会显示“Replay blocked”以及代码中的位置。请修正代码或换回旧代码，重启 Worker，然后运行 `dw workflow:repair order-2`。
 
 该运行不会自行继续。如果它的等待设有时限，请在时限到期之前修复它，因为时限一过，在此期间到达的信号就不再算数。Server 3.74.0 会拒绝这种修复，这时请改为再发送一次信号。较大改动的规则见[版本控制](./features/versioning.md)。
 

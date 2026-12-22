@@ -127,7 +127,7 @@ dw task-queue:resume orders-critical --namespace orders-prod --build-id orders-v
 
 ## 退役构建或队列 {#retire-a-build-or-queue}
 
-Native Server 3.14.0 及更高版本会判断构建或队列能否安全移除，并在仍有任何活跃依赖时拒绝退役。要求 `GET /api/cluster/info` 中的 `capabilities.worker_build_retirement` 严格为 `true`。与其他 build-id 路由一样，使用运维或管理员令牌以及命名空间。
+原生 Server 3.14.0 及更高版本会判断构建或队列能否安全移除，并在仍有任何活跃依赖时拒绝退役。要求 `GET /api/cluster/info` 中的 `capabilities.worker_build_retirement` 严格为 `true`。与其他 build-id 路由一样，使用运维或管理员令牌以及命名空间。
 
 | 目的 | HTTP 端点 |
 | --- | --- |

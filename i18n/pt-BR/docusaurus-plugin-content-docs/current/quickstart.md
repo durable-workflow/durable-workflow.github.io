@@ -275,8 +275,8 @@ PHP
 
 #### Cliente e leitura do resultado {#client-and-result-reader}
 
-Este cliente inicia um workflow com nome único, aguarda a execução selecionada
-e consulta o estado terminal durável mantido pelo Server.
+Este cliente inicia um workflow com nome único, aguarda a execução selecionada e
+consulta o estado final durável mantido pelo Server.
 
 <!-- docs-example id="quickstart.php.client" -->
 ```bash
@@ -421,7 +421,7 @@ python greeter.py
 
 **Resultado esperado:** `status=completed` e um resultado contendo
 `Hello, Python!`. As duas últimas chamadas do SDK leem o resultado da execução
-selecionada e seu estado terminal durável no Server.
+selecionada e seu estado final durável no Server.
 
 Continue com o [Guia do SDK Python](/docs/polyglot/python/).
 

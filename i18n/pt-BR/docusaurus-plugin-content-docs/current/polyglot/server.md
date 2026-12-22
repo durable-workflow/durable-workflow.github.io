@@ -150,7 +150,7 @@ docker network rm -f durable-workflow
 
 ## Configuração {#configuration}
 
-O Server é configurado com variáveis de ambiente. As opções principais estão resumidas abaixo. O contrato completo `DW_*` para operadores está documentado na [referência de configuração](/docs/polyglot/server-config-reference).
+O Server é configurado com variáveis de ambiente. As configurações principais estão resumidas abaixo. Todas as configurações `DW_*` para operadores estão na [referência de configuração](/docs/polyglot/server-config-reference).
 
 ### Banco de dados {#database}
 
@@ -189,7 +189,7 @@ DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
 
-Os tokens de worker permitem registrar workers, fazer polling, enviar heartbeats e concluir trabalho. Os de operador permitem iniciar, listar, sinalizar, consultar, atualizar, reparar, cancelar, terminar, arquivar e observar workflows. Os de administrador permitem usar endpoints administrativos, como gestão de namespaces e retenção.
+Os tokens de worker permitem registrar workers, fazer polling, enviar heartbeats e concluir trabalho. Os de operador permitem iniciar, listar, consultar, atualizar, reparar, cancelar, terminar, arquivar e observar workflows, e enviar sinais a eles. Os de administrador permitem usar endpoints administrativos, como gestão de namespaces e retenção.
 
 Uma imagem de release recusa `DW_AUTH_DRIVER=none`, que admitiria todas as requisições como administrador.
 
@@ -214,7 +214,7 @@ Por exemplo, em **19 de outubro às 12:00 UTC**, uma execução encerrada em **1
 
 #### Revisar uma alteração de retenção {#review-a-retention-change}
 
-Antes de reduzir a retenção, revise os instantes de encerramento e preserve o histórico necessário. Exporte execuções importantes pela [API de exportação de histórico](./server-api-reference.md#workflow-control-plane) e mantenha cópias recuperáveis do banco de dados e dos payloads externos. Uma exportação de replay precisa dos objetos referenciados e não substitui um backup do banco de dados e do armazenamento.
+Antes de reduzir a retenção, revise as datas de encerramento e preserve o histórico necessário. Exporte execuções importantes pela [API de exportação de histórico](./server-api-reference.md#workflow-control-plane) e mantenha cópias recuperáveis do banco de dados e dos payloads externos. Uma exportação de replay precisa dos objetos referenciados e não substitui um backup do banco de dados e do armazenamento.
 
 ##### Visualizar e aplicar uma alteração de retenção {#preview-and-apply-a-retention-change}
 
@@ -238,7 +238,7 @@ O plano não grava nada. Ele não altera nenhuma política, não marca nenhuma e
 | `retroactive` | `true` quando a proposta torna elegíveis para remoção execuções encerradas que a política atual mantém, por exemplo com menos dias ou com uma política limitada que substitui `forever`. |
 | `changes` | Execuções encerradas e não arquivadas que se tornam elegíveis (`newly_eligible`), deixam de ser (`no_longer_eligible`), continuam elegíveis (`unchanged_eligible`) ou continuam retidas (`unchanged_retained`). Cada grupo lista até cinco execuções de exemplo, as mais antigas primeiro. |
 | `exclusions` | Execuções arquivadas além do corte proposto (`archived`), execuções encerradas que uma proposta `forever` mantém (`forever`) e execuções abertas (`not_terminal`). Também execuções elegíveis que uma remoção ignoraria agora por causa de uma atividade abandonada ainda aberta (`detached_activity_hold`), de uma referência de payload que o Server não consegue resolver (`external_payload_cleanup_unavailable`) ou de um bloqueio ativo de backup online (`backup_hold`). |
-| `policy_revision`, `plan_revision` | Os valores que a aplicação deve devolver. `policy_revision` identifica a política atual do namespace. `plan_revision` vincula o plano a essa política e a esta proposta exata. |
+| `policy_revision`, `plan_revision` | Os valores que você deve devolver ao aplicar o plano. `policy_revision` identifica a política atual do namespace. `plan_revision` vincula o plano a essa política e a esta proposta exata. |
 
 Cada contagem traz `count`, `lower_bound` e `complete`. Uma contagem que atinge seu limite de busca tem `count: null` e `complete: false`, e a lista `incomplete` do plano a nomeia. Trate essa contagem como um mínimo, não como um número exato. Qualquer alteração do modo ou dos dias de retenção gera uma nova `policy_revision`. Outras atualizações do namespace, como uma mudança de descrição, também alteram `updated_at`, então normalmente geram uma nova revisão, mas apenas na precisão armazenada. PostgreSQL e MySQL arredondam `updated_at` para o segundo inteiro mais próximo e o MariaDB o trunca no segundo, então uma atualização que armazena o mesmo segundo da escrita anterior do namespace deixa a revisão inalterada. O Server grava os horários do SQLite com milissegundos.
 
@@ -254,7 +254,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces/orders-prod/retent
   -d '{"retention_mode":"bounded","retention_days":7,"policy_revision":"sha256:…","plan_revision":"sha256:…","confirm_retroactive_pruning":true}'
 ```
 
-As verificações e a atualização da política rodam em uma única transação de escrita, então nenhuma outra alteração de política pode ocorrer entre elas. A aplicação não altera nada e é recusada quando:
+As verificações e a atualização da política rodam em uma única transação de escrita, então nenhuma outra alteração de política pode ocorrer entre elas. O Server se recusa a aplicar o plano, sem alterar nada, quando:
 
 | Status e motivo | Causa | Próximo passo |
 | --- | --- | --- |
@@ -263,9 +263,9 @@ As verificações e a atualização da política rodam em uma única transação
 | `422 retention_pruning_confirmation_required` | A proposta é retroativa e `confirm_retroactive_pruning` não é `true`. | Revise as execuções que se tornam elegíveis e seus backups, depois confirme. |
 | Erros de validação `422`, `422 invalid_namespace_definition` | Falta uma revisão ou a proposta viola as regras da atualização do namespace. | Corrija a requisição e planeje novamente se a proposta mudar. |
 
-Uma aplicação aceita responde com o schema `durable-workflow.v2.retention-apply.v1`. Ela informa `applied_at`, `retroactive`, `confirmed_retroactive_pruning`, a `previous_policy` com sua `previous_policy_revision` e a `policy` aplicada com sua nova `policy_revision`. Um plano que altera o modo ou os dias de retenção não pode ser aplicado duas vezes, porque aplicá-lo muda a revisão. Um plano que propõe o modo e os dias atuais deixa a política inalterada, mas ainda altera `updated_at`, o que pode deixar desatualizados outros planos pendentes do namespace. Aplicá-lo de novo só é aceito se o `updated_at` armazenado não mudou (no PostgreSQL, MySQL e MariaDB, o mesmo segundo armazenado), e então regrava a mesma política. Caso contrário, é recusado como desatualizado.
+Quando o plano é aplicado, a resposta usa o schema `durable-workflow.v2.retention-apply.v1`. Ela informa `applied_at`, `retroactive`, `confirmed_retroactive_pruning`, a `previous_policy` com sua `previous_policy_revision` e a `policy` aplicada com sua nova `policy_revision`. Um plano que altera o modo ou os dias de retenção não pode ser aplicado duas vezes, porque aplicá-lo muda a revisão. Um plano que propõe o modo e os dias atuais deixa a política inalterada, mas ainda altera `updated_at`, o que pode deixar desatualizados outros planos pendentes do namespace. Aplicá-lo de novo só é aceito se o `updated_at` armazenado não mudou (no PostgreSQL, MySQL e MariaDB, o mesmo segundo armazenado), e então regrava a mesma política. Caso contrário, é recusado como desatualizado.
 
-A aplicação altera apenas a política do namespace. Ela não marca, arquiva nem remove nenhuma execução, e não inicia um período de carência. A política fica ativa a partir de `applied_at`. Cada passagem de retenção posterior remove as execuções encerradas e não arquivadas além do corte vigente nessa passagem. Isso pode incluir execuções encerradas ou envelhecidas depois do plano, e ignora as que estiverem arquivadas ou bloqueadas nesse momento.
+Aplicar o plano altera apenas a política do namespace. Isso não marca, arquiva nem remove nenhuma execução, e não inicia um período de carência. A política fica ativa a partir de `applied_at`. Cada passagem de retenção posterior remove as execuções encerradas e não arquivadas além do corte vigente nessa passagem. Isso pode incluir execuções encerradas ou envelhecidas depois do plano, e ignora as que estiverem arquivadas ou bloqueadas nesse momento.
 
 ##### Atualizar a política diretamente {#update-the-retention-policy-directly}
 
@@ -300,7 +300,7 @@ A atualização não é uma prévia nem um período de carência: heartbeats nor
 
 :::warning IDs explícitos ignoram a busca por idade
 
-Fornecer `run_ids` direciona diretamente essas execuções encerradas, inclusive as mais recentes que a janela de retenção limitada atual. Não há interseção com a lista de execuções expiradas. Revise cada alvo como uma operação destrutiva. Omita `run_ids` na limpeza normal por idade.
+Informar `run_ids` atinge diretamente essas execuções encerradas, inclusive as mais recentes que a janela de retenção limitada atual. O Server não verifica se elas expiraram. Confira cada execução indicada, porque a remoção é definitiva. Omita `run_ids` na limpeza normal por idade.
 
 :::
 
@@ -308,9 +308,9 @@ As passagens de retenção ignoram execuções arquivadas e namespaces configura
 
 Para manter um registro além da janela limitada de 1 a 365 dias, escolha entre preservar o histórico no banco de dados ou manter exportações verificadas independentes. O [procedimento de histórico de longo prazo](../retention.md#keeping-history-beyond-database-retention) explica seleção por `CloseTime`, paginação, bytes externos e reconciliação antes da remoção. A API publicada não permite desarquivar. Uma execução arquivada não pode ser removida depois pelas passagens de retenção do Server.
 
-Uma exportação de histórico preserva referências externas, não cópias independentes dos objetos. No Server native 3.0.3 ou posterior, `dw workflow:history-archive` (dw 2.13.0 ou posterior, credencial de administrador) grava um arquivo autossuficiente verificado. Ele contém a exportação, os bytes exatos de cada objeto externo referenciado por ela, um manifesto com os digests desses objetos e um recibo. O arquivo continua legível depois que a retenção limpa a execução, e também sem o Server ou seu armazenamento de payloads. Consulte os [comandos de arquivo de histórico](./cli-reference.md#history-archives) e o [guia do formato de arquivo](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md) do Server. O Server native 3.30.0 adiciona apenas o verificador offline `durable-workflow-server history-archive verify`. Recuse também históricos já limpos em vez de confiar no indicador `history_complete`: o caso conhecido de falsa completude permanece aberto em [Workflow #856](https://github.com/durable-workflow/workflow/issues/856).
+Uma exportação de histórico preserva referências externas, não cópias independentes dos objetos. No Server nativo 3.0.3 ou posterior, `dw workflow:history-archive` (dw 2.13.0 ou posterior, credencial de administrador) grava um arquivo autossuficiente verificado. Ele contém a exportação, os bytes exatos de cada objeto externo referenciado por ela, um manifesto com os digests desses objetos e um recibo. O arquivo continua legível depois que a retenção limpa a execução, e também sem o Server ou seu armazenamento de payloads. Consulte os [comandos de arquivo de histórico](./cli-reference.md#history-archives) e o [guia do formato de arquivo](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md) do Server. O Server nativo 3.30.0 adiciona apenas o verificador offline `durable-workflow-server history-archive verify`. Recuse também históricos já limpos em vez de confiar no indicador `history_complete`: o caso conhecido de falsa completude permanece aberto em [Workflow #856](https://github.com/durable-workflow/workflow/issues/856).
 
-A limpeza remove histórico, detalhes relacionados e payloads externos elegíveis. Uma ampliação posterior da política não pode recuperá-los.
+A limpeza remove o histórico, os detalhes relacionados e os payloads externos elegíveis. Uma ampliação posterior da política não pode recuperá-los.
 
 ### Namespaces {#namespaces}
 

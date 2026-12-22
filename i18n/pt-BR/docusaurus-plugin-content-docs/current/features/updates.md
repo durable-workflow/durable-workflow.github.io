@@ -439,9 +439,9 @@ SDKs que permitem criar validadores: <SdkSupport feature="update_validators" />.
 
 ## Recupere-se depois de uma resposta incerta {#recover-after-an-uncertain-response}
 
-Se uma espera tem prazo, mantenha um worker em execução: uma atualização que
-chega a tempo ainda pode perder. Consulte
-[Sinal + temporizador](./signal+timer.md).
+Se uma espera tem prazo, mantenha um worker em execução: sem isso, o prazo pode
+vencer a disputa mesmo que a atualização chegue a tempo. Consulte [Sinal +
+temporizador](./signal+timer.md).
 
 A aceitação, o resultado do handler e um efeito de negócio externo são fatos
 separados. Um timeout de quem chama pode deixar uma atualização aceita ainda

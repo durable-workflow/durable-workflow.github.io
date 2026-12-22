@@ -275,8 +275,7 @@ await client.handle<string>('order-1042').signal(approve, 'Ada');
 </TabItem>
 </Tabs>
 
-待機に期限がある場合は、Worker を動かし続けてください。期限内に届いたシグナルでも、
-間に合わなかった扱いになることがあります。[シグナル + タイマー](./signal+timer.md)を参照してください。
+待機に期限がある場合は、Worker を動かし続けてください。Worker が止まっていると、期限内に届いたシグナルでも、間に合わなかった扱いになることがあります。[シグナル + タイマー](./signal+timer.md)を参照してください。
 
 ## SDK ごとのシグナルのサポート {#signal-support-by-sdk}
 

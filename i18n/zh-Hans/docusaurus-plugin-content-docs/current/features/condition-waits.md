@@ -234,7 +234,7 @@ export const awaitApproval = defineWorkflow(
   但不同的键会让历史和 Waterline 更易于阅读。
 - 只在工作流代码中调用条件等待，绝不在活动中调用。
 
-如果等待设有截止时间，请保持至少一个 Worker 在运行：即使信号或更新按时到达，也仍可能输给超时。参见[信号 + 计时器](./signal+timer.md)。
+如果等待设有截止时间，请保持至少一个 Worker 在运行；否则，即使信号或更新按时到达，等待也可能按超时处理。参见[信号 + 计时器](./signal+timer.md)。
 
 带超时的条件等待是信号等待的截止时间形式；参见[信号与定时器](./signal+timer.md)。
 要在部署之间演进谓词，参见[版本管理](./versioning.md)。

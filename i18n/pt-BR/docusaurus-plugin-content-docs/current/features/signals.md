@@ -285,8 +285,9 @@ tentativa com a mesma chave registra o sinal uma única vez. Consulte
 </TabItem>
 </Tabs>
 
-Se uma espera tem prazo, mantenha um worker em execução: um sinal que chega a
-tempo ainda pode perder. Consulte [Sinal + temporizador](./signal+timer.md).
+Se uma espera tem prazo, mantenha um worker em execução: sem isso, o prazo pode
+vencer a disputa mesmo que o sinal chegue a tempo. Consulte [Sinal +
+temporizador](./signal+timer.md).
 
 ## Suporte a sinais por SDK {#signal-support-by-sdk}
 

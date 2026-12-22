@@ -37,7 +37,7 @@ Server 会保留查询，直到有 Worker 应答。一个命名空间最多可�
 
 要保护有速率限制的 API，请把调用它的活动放到单独的任务队列，并给该队列的 Worker 配置较少的活动执行槽。执行槽限制的是同时进行的调用数，而不是每分钟的调用数。如果活动或 HTTP 客户端在内部重试，一次活动尝试也可能产生多次 HTTP 请求，因此需要另行限制这些请求。
 
-将执行槽与有界活动尝试和退避结合。此 Python SDK 2.9.0 示例假设应用通过 `myapp.payments` 提供异步共享熔断器和支付客户端；在该客户端中限制 I/O，并使用稳定的下游幂等键。将 `charge` 注册到 `production` 中的 `payments` Worker，将 `PaymentWorkflow` 注册到其工作流 Worker：
+请把执行槽与有限的活动尝试次数和退避结合使用。此 Python SDK 2.9.0 示例假设应用通过 `myapp.payments` 提供异步共享熔断器和支付客户端；在该客户端中限制 I/O，并使用稳定的下游幂等键。将 `charge` 注册到 `production` 中的 `payments` Worker，将 `PaymentWorkflow` 注册到其工作流 Worker：
 
 ```python
 from durable_workflow import NonRetryableError, activity, workflow
@@ -113,7 +113,7 @@ dw task-queue:describe payments --json | jq '.admission'
 - `GET /api/task-queues`
 - `GET /api/task-queues/{name}`
 
-准入负载包含三部分。本例省略了 `server_*` 字段，它们的上限始终为 `null`：
+准入载荷包含三部分。本例省略了 `server_*` 字段，它们的上限始终为 `null`：
 
 ```json
 {
@@ -161,7 +161,7 @@ dw task-queue:describe payments --json | jq '.admission'
 
 1. 首先根据进程能力设置 Worker 执行槽。CPU 密集的工作流任务并发通常低于 I/O 密集的活动任务。
 2. 对于调用有速率限制的 API 或共享数据库的工作，使用单独的任务队列和较少的活动执行槽。
-3. 在负载下检查 `dw task-queue:describe <queue>`。`saturated` 表示需要增加 Worker 容量或减少工作流扇出；`no_active_workers` 表示队列没有健康轮询方。
+3. 在负载下检查 `dw task-queue:describe <queue>`。`saturated` 表示需要增加 Worker 容量或减少工作流扇出；`no_active_workers` 表示没有活动的 Worker 在轮询该队列。
 4. 依赖项停机期间，用 `dw task-queue:pause-activities <queue>` 暂停新的活动工作，恢复后用 `dw task-queue:resume-activities <queue>` 放行。
 
 ## 相关指南 {#related-guides}

@@ -38,7 +38,7 @@ tags:
   [посібнику з переходу](%%artifact.serverTakeoverRunbookUrl%%).
 
 У поточному Server немає Redis, queue worker, планувальника чи команди
-bootstrap, і він не приймає підписів HMAC. Натомість видайте клієнтам і воркерам
+bootstrap, і він не приймає підписів HMAC. Натомість видайте клієнтам і worker
 [токен](./server.md#authentication).
 
 ### Налаштування Server 2.x, через які старт не відбудеться {#settings-that-stop-the-start}

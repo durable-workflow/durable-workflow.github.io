@@ -779,8 +779,8 @@ Os [exemplos de filtragem e paginação de agendamentos na CLI](/docs/polyglot/c
 ## Operações do sistema {#system-operations}
 
 As rotas `GET` aceitam um token viewer, operator ou admin. As rotas `POST`
-executam uma passagem e exigem um token admin. Prefira rotas de status antes das
-de passagem na automação.
+executam uma passagem e exigem um token admin. Na automação, use primeiro as
+rotas de status e só depois as de passagem.
 
 | Método | Caminho | Finalidade |
 | --- | --- | --- |

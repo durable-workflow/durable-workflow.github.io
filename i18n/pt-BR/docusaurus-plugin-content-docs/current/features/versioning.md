@@ -218,13 +218,13 @@ código.
 
 1. Implante um código que consiga fazer o replay da execução: o código antigo, ou
    o novo com uma chamada a `patched()`.
-2. Execute `dw workflow:repair <workflow-id>` para cada execução bloqueada.
+2. Execute `dw workflow:repair <workflow-id>` para cada execução bloqueada. O
+   Server 3.74.0 recusa isso para uma execução que espera com um limite de
+   tempo. Nesse caso, envie o sinal dela outra vez.
 
 Faça isso antes que termine o limite de tempo de uma espera. Depois disso, o
 workflow segue o caminho de tempo esgotado, mesmo que o sinal tenha chegado a
-tempo enquanto a execução estava bloqueada. O Server 3.74.0 recusa o reparo de
-uma execução que espera com um limite de tempo. Nesse caso, envie o sinal outra
-vez.
+tempo enquanto a execução estava bloqueada.
 
 ## Patches preparados para implantações graduais {#staged-patches}
 

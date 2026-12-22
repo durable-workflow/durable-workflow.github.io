@@ -281,7 +281,7 @@ Server は、`DW_*` の設定のほかに次の変数を読み込みます。
 
 ## データベース TLS {#database-tls}
 
-同じデータベースを使うすべての Server レプリカとすべてのスキーマコマンド（`schema-bootstrap`、`schema-upgrade`、`schema-check`）に、これらを設定してください。PostgreSQL の既定値は `prefer` です。MySQL と MariaDB は、モード未指定時に従来の接続設定を使います。いずれの既定値も、認証された暗号化接続を保証しません。
+同じデータベースを使うすべての Server レプリカとすべてのスキーマコマンド（`schema-bootstrap`、`schema-upgrade`、`schema-check`）に、これらを設定してください。PostgreSQL の既定値は `prefer` です。MySQL と MariaDB は、モード未指定時にはそれぞれの既定の接続設定を使います。いずれの既定値も、認証された暗号化接続を保証しません。
 
 | `DB_SSLMODE` | PostgreSQL | MySQL / MariaDB |
 | --- | --- | --- |

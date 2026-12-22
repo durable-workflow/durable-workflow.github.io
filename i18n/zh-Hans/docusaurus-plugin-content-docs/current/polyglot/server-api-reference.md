@@ -657,7 +657,7 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 
 ## 系统操作 {#system-operations}
 
-`GET` 路由接受 viewer、operator 或 admin 令牌。`POST` 路由会执行一轮维护，需要 admin 令牌。自动化应优先读取状态路由，再调用执行轮次路由。
+`GET` 路由接受 viewer、operator 或 admin 令牌。`POST` 路由会执行一轮维护，需要 admin 令牌。自动化应先读取状态路由，再调用执行维护的路由。
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |

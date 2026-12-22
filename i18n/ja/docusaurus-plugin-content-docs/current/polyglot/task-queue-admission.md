@@ -37,7 +37,7 @@ Server は、Worker が応答するまでクエリを保持します。一つの
 
 レート制限のある API を守るには、その API を呼ぶアクティビティを専用のタスクキューに置き、そのキューの Worker のアクティビティスロットを少なくします。スロットが制限するのは同時に実行される呼び出しの数で、毎分の回数ではありません。アクティビティや HTTP クライアントが内部で再試行すると、1回の試行が複数の HTTP 呼び出しになることもあるため、それは別に制限してください。
 
-スロットを、有限の試行回数と backoff に組み合わせます。この Python SDK 2.9.0 の例では、アプリが `myapp.payments` から非同期の共有ブレーカーと決済クライアントを提供します。そのクライアントでは I/O を制限し、安定した冪等キーを使ってください。`charge` を `production` の `payments` worker に、`PaymentWorkflow` を対応する workflow worker に登録します。
+スロットを、有限の試行回数と backoff に組み合わせます。この Python SDK 2.9.0 の例では、アプリが `myapp.payments` から非同期の共有ブレーカーと決済クライアントを提供します。そのクライアントでは I/O を制限し、安定した冪等キーを使ってください。`charge` を `production` の `payments` Worker に、`PaymentWorkflow` を対応するワークフロー Worker に登録します。
 
 ```python
 from durable_workflow import NonRetryableError, activity, workflow
@@ -161,7 +161,7 @@ Server は次の経路でも同じデータを公開します。
 
 1. プロセスに見合う Worker スロット数から始めます。CPU 中心のワークフロータスクは、通常 I/O 中心のアクティビティタスクより少なくします。
 2. レート制限のある API や共有データベースを呼び出す処理には、専用のタスクキューと少数のアクティビティスロットを割り当てます。
-3. 負荷中に `dw task-queue:describe <queue>` を検査します。`saturated` は Worker 容量の追加またはワークフローのファンアウト削減が必要なことを示します。`no_active_workers` はキューに健全なポーラーがいないことを示します。
+3. 負荷中に `dw task-queue:describe <queue>` を検査します。`saturated` は Worker 容量の追加またはワークフローのファンアウト削減が必要なことを示します。`no_active_workers` は、キューをポーリングしている有効な Worker がいないことを示します。
 4. 依存先が停止している間は `dw task-queue:pause-activities <queue>` で新しいアクティビティの処理を止め、`dw task-queue:resume-activities <queue>` で再開します。
 
 ## 関連ガイド {#related-guides}

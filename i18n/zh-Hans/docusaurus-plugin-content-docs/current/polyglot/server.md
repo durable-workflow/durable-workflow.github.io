@@ -125,7 +125,7 @@ docker network rm -f durable-workflow
 
 ## 配置 {#configuration}
 
-Server 使用环境变量配置。以下汇总主要设置，完整运维 `DW_*` 契约见 [Server 配置参考](/docs/polyglot/server-config-reference)。
+Server 使用环境变量配置。下面汇总主要设置。面向运维人员的全部 `DW_*` 设置见 [Server 配置参考](/docs/polyglot/server-config-reference)。
 
 ### 数据库 {#database}
 
@@ -161,11 +161,11 @@ DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
 
-Worker 令牌允许注册、轮询、心跳和完成工作。运维令牌允许启动、列出、发送信号、查询、更新、修复、取消、终止、归档和观察工作流。管理员令牌可访问命名空间、保留管理等管理端点。
+Worker 令牌允许注册、轮询、心跳和完成工作。运维令牌允许启动、列出、查询、更新、修复、取消、终止、归档和观察工作流，并向其发送信号。管理员令牌可访问命名空间、保留管理等管理端点。
 
 发布镜像拒绝 `DW_AUTH_DRIVER=none`，因为它会将每个请求都作为管理员放行。
 
-### 保留 {#retention}
+### 历史保留 {#retention}
 
 Server 根据命名空间保留策略选择待清理的已关闭运行历史。默认有界时长通过以下值配置：
 
@@ -177,12 +177,12 @@ DW_HISTORY_RETENTION_DAYS=30
 
 | 策略变化 | 对保留的关闭运行的影响 |
 | --- | --- |
-| 缩短有界保留 | 旧运行可在下次扫描时符合条件。 |
-| 延长有界保留 | 仍保留的运行可能不再符合条件，已清理历史不会恢复。 |
-| 改为 `forever` | 扫描不选择运行，显式保留清理也跳过。 |
+| 缩短有界保留 | 较早的运行可能在下次扫描时符合清理条件。 |
+| 延长有界保留 | 仍保留的运行可能不再符合清理条件，已清理的历史不会恢复。 |
+| 改为 `forever` | 扫描不会选中任何运行，显式执行的保留清理也会跳过它们。 |
 | 从 `forever` 改回 `bounded` | 必须提供 `retention_days`，已有关闭历史按此时长判断。 |
 
-例如在 **10 月 19 日 12:00 UTC**，**10 月 1 日 12:00 UTC** 关闭的运行已存在 18 天，超出 7 天窗口但仍在 90 天窗口内。从 90 天改为 7 天会立即使其符合条件，后续清理可处理它。扫描采用严格早于比较，恰好处于截止时刻的运行不在该次选择中。
+例如在 **10 月 19 日 12:00 UTC**，**10 月 1 日 12:00 UTC** 关闭的运行已存在 18 天，超出 7 天窗口但仍在 90 天窗口内。从 90 天改为 7 天会立即使其符合条件，后续清理可处理它。扫描只选择严格早于截止时间关闭的运行，恰好在截止时刻关闭的运行不会被这次扫描选中。
 
 #### 检查保留策略变更 {#review-a-retention-change}
 
@@ -202,7 +202,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces/orders-prod/retent
   -d '{"retention_mode":"bounded","retention_days":7}'
 ```
 
-计划不写入任何内容。它不更改策略，不标记运行，不获取载荷对象，也不清理任何内容。应用前，请检查 `durable-workflow.v2.retention-plan.v1` 响应中的以下字段：
+计划不写入任何内容。它不更改策略，不标记运行，不获取载荷对象，也不清理任何内容。应用计划前，请检查 `durable-workflow.v2.retention-plan.v1` 响应中的以下字段：
 
 | 字段 | 含义 |
 | --- | --- |
@@ -210,7 +210,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces/orders-prod/retent
 | `retroactive` | 当拟议策略使当前策略保留的已关闭运行变为可清理时为 `true`，例如缩短天数，或用有界策略替换 `forever`。 |
 | `changes` | 已关闭且未归档的运行中，变为可清理的（`newly_eligible`）、不再可清理的（`no_longer_eligible`）、仍可清理的（`unchanged_eligible`）和仍被保留的（`unchanged_retained`）。每组按从旧到新列出最多五个示例运行。 |
 | `exclusions` | 早于拟议截止时间的已归档运行（`archived`）、`forever` 拟议策略保留的已关闭运行（`forever`）以及未关闭的运行（`not_terminal`）。还包括可清理但当前清理会跳过的运行，原因是仍未结束的被放弃活动（`detached_activity_hold`）、Server 无法处理的载荷引用（`external_payload_cleanup_unavailable`）或有效的在线备份保留约束（`backup_hold`）。 |
-| `policy_revision`、`plan_revision` | 应用时必须回传的值。`policy_revision` 标识命名空间的当前策略。`plan_revision` 将计划绑定到该策略和这一确切的拟议策略。 |
+| `policy_revision`、`plan_revision` | 应用计划时必须回传的值。`policy_revision` 标识命名空间的当前策略。`plan_revision` 将计划绑定到该策略和这一确切的拟议策略。 |
 
 每项计数都包含 `count`、`lower_bound` 和 `complete`。达到扫描上限的计数为 `count: null` 和 `complete: false`，并会列在计划的 `incomplete` 列表中。应将此类计数视为最小值，而非精确数字。任何保留模式或天数的变更都会产生新的 `policy_revision`。其他命名空间更新（例如修改描述）也会改变 `updated_at`，因此通常会产生新的修订值，但仅限于存储精度。PostgreSQL 和 MySQL 将 `updated_at` 四舍五入到最接近的整秒，MariaDB 则截断到秒，因此存储的秒值与上一次命名空间写入相同的更新不会改变修订值。Server 写入 SQLite 的时间带有毫秒。
 
@@ -226,7 +226,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces/orders-prod/retent
   -d '{"retention_mode":"bounded","retention_days":7,"policy_revision":"sha256:…","plan_revision":"sha256:…","confirm_retroactive_pruning":true}'
 ```
 
-检查和策略更新在同一个写事务中执行，因此其间不会插入其他策略变更。出现以下情况时，应用会被拒绝，且不做任何更改：
+检查和策略更新在同一个写事务中执行，因此其间不会插入其他策略变更。出现以下情况时，Server 会拒绝应用该计划，且不做任何更改：
 
 | 状态和原因 | 起因 | 下一步 |
 | --- | --- | --- |
@@ -235,9 +235,9 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces/orders-prod/retent
 | `422 retention_pruning_confirmation_required` | 拟议策略具有追溯性，且 `confirm_retroactive_pruning` 不为 `true`。 | 检查新变为可清理的运行和备份，然后确认。 |
 | `422` 验证错误、`422 invalid_namespace_definition` | 缺少修订值，或拟议策略违反命名空间更新的规则。 | 更正请求，若拟议策略改变则重新生成计划。 |
 
-被接受的应用以 `durable-workflow.v2.retention-apply.v1` 模式响应。它报告 `applied_at`、`retroactive`、`confirmed_retroactive_pruning`、`previous_policy` 及其 `previous_policy_revision`，以及已应用的 `policy` 及其新的 `policy_revision`。更改保留模式或天数的计划不能应用两次，因为应用它会改变修订值。提议当前模式和天数的计划不会改变策略，但仍会更新 `updated_at`，这可能使该命名空间的其他待应用计划过期。只有在存储的 `updated_at` 未改变时（在 PostgreSQL、MySQL 和 MariaDB 上即存储的秒值相同），再次应用才会被接受，并重写相同的策略。否则会因过期而被拒绝。
+计划应用成功后，响应使用 schema `durable-workflow.v2.retention-apply.v1`，其中包含 `applied_at`、`retroactive`、`confirmed_retroactive_pruning`、`previous_policy` 及其 `previous_policy_revision`，以及已应用的 `policy` 及其新的 `policy_revision`。更改保留模式或天数的计划不能应用两次，因为应用它会改变修订值。提议当前模式和天数的计划不会改变策略，但仍会更新 `updated_at`，这可能使该命名空间的其他待应用计划过期。只有在存储的 `updated_at` 未改变时（在 PostgreSQL、MySQL 和 MariaDB 上即存储的秒值相同），再次应用才会被接受，并重写相同的策略。否则会因过期而被拒绝。
 
-应用只更改命名空间的策略。它不标记、不归档也不清理任何运行，也不会开始宽限期。策略从 `applied_at` 起生效。之后每次保留清理都会删除早于当时截止时间的已关闭、未归档运行。这可能包括计划之后才关闭或超过期限的运行，并会跳过当时已归档或受保留约束的运行。
+应用计划只会更改命名空间的策略，不会标记、归档或清理任何运行，也不会开始宽限期。策略从 `applied_at` 起生效。之后每次保留清理都会删除早于当时截止时间的已关闭、未归档运行。这可能包括计划之后才关闭或超过期限的运行，并会跳过当时已归档或受保留约束的运行。
 
 ##### 直接更新策略 {#update-the-retention-policy-directly}
 
@@ -253,7 +253,7 @@ curl -sS -X PUT "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces/orders-prod" \
 
 `forever` 应发送 `{"retention_mode":"forever","retention_days":null}`。恢复有界保留必须显式指定 1 至 365 天的时长。
 
-检查当前命名空间策略及有界的符合清理条件运行列表：
+查看当前命名空间策略，以及符合清理条件的运行列表（数量有上限）：
 
 ```bash
 curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/system/retention?limit=100" \
@@ -268,19 +268,19 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/system/retention?limit=100" \
 
 #### 清理与保护 {#retention-cleanup-and-protections}
 
-不带 `run_ids` 的 `POST /api/system/retention/pass` 按当前策略选择到期运行，最多达到限制。检查响应的 `pruned`、`skipped`、`failed` 及逐运行原因，区分入选与实际删除完成。
+不带 `run_ids` 的 `POST /api/system/retention/pass` 按当前策略选择到期运行，最多达到限制。检查响应的 `pruned`、`skipped`、`failed` 以及每个运行的原因，以区分被选中与实际已删除。
 
-:::warning 显式运行 ID 绕过年龄扫描
+:::warning 显式指定运行 ID 会绕过时间检查
 
-指定 `run_ids` 会直接定位这些已关闭运行，包括比当前有界保留窗口更年轻的运行，并不是与到期列表取交集。应把每个目标当作破坏性操作检查；普通按年龄清理请省略 `run_ids`。
+指定 `run_ids` 会直接选中这些已关闭的运行，包括关闭时间仍在当前有界保留期内的运行。Server 不会检查它们是否已到期。删除无法撤销，因此请逐一确认每个运行；按时间进行常规清理时，请省略 `run_ids`。
 
 :::
 
-保留清理跳过已归档运行与配置为 `forever` 的命名空间。归档只在同一数据库保留历史，并非独立备份。未完成的分离活动等其他保留约束也可阻止删除。应检查返回原因，不要假定选中就已删除。
+保留清理跳过已归档运行与配置为 `forever` 的命名空间。归档只在同一数据库保留历史，并非独立备份。仍未结束的被放弃活动等其他保留约束也可能阻止删除。应检查返回原因，不要假定选中就已删除。
 
-记录需要超过 1 至 365 天有界窗口时，应选择在数据库保留历史，或维护独立的已验证导出。[长期历史流程](../retention.md#keeping-history-beyond-database-retention)说明 `CloseTime` 选择、分页、外部字节和清理前对账。已发布 API 无取消归档操作，因此归档运行以后也不能通过 Server 保留清理删除。
+如果记录的保留时间需要超过有界保留期（1 至 365 天），请选择在数据库中保留历史，或维护独立的已验证导出。[长期历史流程](../retention.md#keeping-history-beyond-database-retention)说明 `CloseTime` 选择、分页、外部字节和清理前对账。已发布 API 无取消归档操作，因此归档运行以后也不能通过 Server 保留清理删除。
 
-历史导出保留外部引用，而不是对象的独立副本。在 native Server 3.0.3 或更高版本上，`dw workflow:history-archive`（dw 2.13.0 或更高版本、管理员凭据）可写出自包含且经过验证的归档。归档包含导出、导出所引用的每个外部对象的确切字节、记录这些对象摘要的清单以及回执。保留策略清理该运行之后，或在没有 Server 及其载荷存储的情况下，归档仍可读取。参见[历史归档命令](./cli-reference.md#history-archives)和 Server 的[归档格式指南](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md)。native Server 3.30.0 仅新增离线验证命令 `durable-workflow-server history-archive verify`。还应拒绝已清理的历史，不要信任其 `history_complete` 标记；已知的错误完整性问题仍在 [Workflow #856](https://github.com/durable-workflow/workflow/issues/856) 中保持未解决状态。
+历史导出保留外部引用，而不是对象的独立副本。在原生 Server 3.0.3 或更高版本上，`dw workflow:history-archive`（dw 2.13.0 或更高版本、管理员凭据）可写出自包含且经过验证的归档。归档包含导出、导出所引用的每个外部对象的确切字节、记录这些对象摘要的清单以及回执。保留策略清理该运行之后，或在没有 Server 及其载荷存储的情况下，归档仍可读取。参见[历史归档命令](./cli-reference.md#history-archives)和 Server 的[归档格式指南](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md)。原生 Server 3.30.0 仅新增离线验证命令 `durable-workflow-server history-archive verify`。还应拒绝已清理的历史，不要信任其 `history_complete` 标记；已知的错误完整性问题仍在 [Workflow #856](https://github.com/durable-workflow/workflow/issues/856) 中保持未解决状态。
 
 清理移除历史、相关明细及符合条件的外部载荷，之后延长策略无法恢复。
 
@@ -326,7 +326,7 @@ Server 能够对其数据库执行一条简单查询时，返回 `200 OK`：
 curl http://localhost:8080/api/ready
 ```
 
-`/api/ready` 是部署准入门。只有当进程内定时器与维护循环正在运行且健康，并且 Server 能读取其 schema 所需的每张表时，才返回 `200 OK`：
+`/api/ready` 是部署准入检查。只有当进程内定时器与维护循环正在运行且健康，并且 Server 能读取其 schema 所需的每张表时，才返回 `200 OK`：
 
 ```json
 {
@@ -357,7 +357,7 @@ curl http://localhost:8080/api/ready
 - `checks.database.tls` 报告 [数据库 TLS](/docs/polyglot/server-config-reference#database-tls) 设置对该连接所做的保证。示例使用 SQLite，不涉及 TLS。
 - 在已发布镜像上，`development` 为 `false`，`qualification` 为 `"release"`。没有发布版本的源码构建则报告 `true` 和 `"unpublished_execution_slice"`。
 
-Server 在启动时创建或检查自身 schema，并拒绝针对它不认识的数据库启动。
+Server 在启动时创建或检查自身 schema，遇到它不认识的数据库时会拒绝启动。
 
 ### Server 能力 {#server-capabilities}
 

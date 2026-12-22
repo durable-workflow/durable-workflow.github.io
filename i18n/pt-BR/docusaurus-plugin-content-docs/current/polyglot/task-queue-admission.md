@@ -35,11 +35,11 @@ O Server retém uma consulta até que um worker a responda. Um namespace pode te
 
 ## Carga de tentativas e orçamentos do serviço dependente {#retry-load-and-downstream-budgets}
 
-Primeiras tentativas e repetições ocupam igualmente um slot de worker. Quando todos os slots estão ocupados, o trabalho elegível espera. A espera não falha a atividade, mas os relógios schedule-to-start e schedule-to-close e os prazos do workflow continuam correndo, então ela pode esgotar um timeout.
+Primeiras tentativas e repetições ocupam igualmente um slot de worker. Quando todos os slots estão ocupados, o trabalho elegível espera. A espera não faz a atividade falhar, mas os relógios schedule-to-start e schedule-to-close e os prazos do workflow continuam correndo, então ela pode esgotar um timeout.
 
 Para proteger uma API com limite de taxa, coloque as atividades dela em uma fila de tarefas própria e dê poucos slots de atividade aos workers dessa fila. Os slots limitam quantas chamadas rodam ao mesmo tempo, não quantas rodam por minuto. Uma tentativa de atividade também pode fazer várias chamadas HTTP se a atividade ou o cliente HTTP repetir internamente, então limite essas chamadas separadamente.
 
-Combine os slots com tentativas e backoff limitados. Este exemplo do Python SDK 2.9.0 pressupõe que o aplicativo fornece breaker compartilhado assíncrono e cliente de pagamentos por `myapp.payments`; configure I/O limitado e idempotência estável nesse cliente. Registre `charge` no worker de `payments` em `production`, e `PaymentWorkflow` em seu worker de workflows:
+Combine os slots com tentativas e backoff limitados. Este exemplo do Python SDK 2.9.0 pressupõe que sua aplicação fornece, por `myapp.payments`, um breaker assíncrono compartilhado e um cliente de pagamentos; configure I/O limitado e idempotência estável nesse cliente. Registre `charge` no worker de `payments` em `production`, e `PaymentWorkflow` em seu worker de workflows:
 
 ```python
 from durable_workflow import NonRetryableError, activity, workflow
@@ -166,7 +166,7 @@ Um payload de admissão tem três seções. Este exemplo omite os campos `server
 
 1. Comece com slots de worker dimensionados para o processo: tarefas de workflow intensivas em CPU normalmente têm menos slots que tarefas de atividade intensivas em E/S.
 2. Dê ao trabalho que chama uma API com limite de taxa ou um banco de dados compartilhado sua própria fila de tarefas e poucos slots de atividade.
-3. Inspecione `dw task-queue:describe <queue>` durante a carga. `saturated` significa adicionar capacidade de workers ou reduzir o fan-out do workflow. `no_active_workers` significa que a fila não tem poller saudável.
+3. Inspecione `dw task-queue:describe <queue>` durante a carga. `saturated` significa adicionar capacidade de workers ou reduzir o fan-out do workflow. `no_active_workers` significa que nenhum worker ativo faz polling na fila.
 4. Retenha o novo trabalho de atividades com `dw task-queue:pause-activities <queue>` enquanto uma dependência estiver fora do ar e libere-o com `dw task-queue:resume-activities <queue>`.
 
 ## Guias relacionados {#related-guides}

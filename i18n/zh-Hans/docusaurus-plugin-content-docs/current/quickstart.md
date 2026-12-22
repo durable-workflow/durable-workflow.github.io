@@ -255,7 +255,7 @@ PHP
 
 #### 客户端与结果读取 {#client-and-result-reader}
 
-客户端启动一个名称唯一的工作流，等待所选运行完成，然后读取 Server 保存的持久终态。
+客户端启动一个名称唯一的工作流，等待该运行完成，然后读取 Server 保存的持久终态。
 
 <!-- docs-example id="quickstart.php.client" -->
 ```bash
@@ -393,7 +393,7 @@ python greeter.py
 
 </details>
 
-**预期结果：** 输出 `status=completed`，结果包含 `Hello, Python!`。最后两次 SDK 调用从 Server 读取所选运行的结果和持久终态。
+**预期结果：** 输出 `status=completed`，结果包含 `Hello, Python!`。最后两次 SDK 调用从 Server 读取该运行的结果和持久终态。
 
 接下来阅读 [Python SDK 指南](/docs/polyglot/python/)。
 
@@ -498,7 +498,7 @@ cargo run
 
 </details>
 
-**预期结果：** 输出 `status=completed`，JSON 结果包含 `"greeting":"Hello, Rust!"`。示例等待 Worker 完成运行，然后读取所选运行的持久状态和解码后的结果。
+**预期结果：** 输出 `status=completed`，JSON 结果包含 `"greeting":"Hello, Rust!"`。示例等待 Worker 完成运行，然后读取该运行的持久状态和解码后的结果。
 
 接下来阅读 [Rust SDK 指南](/docs/polyglot/rust/)。
 

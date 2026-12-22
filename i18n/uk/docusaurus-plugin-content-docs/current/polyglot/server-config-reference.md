@@ -290,7 +290,7 @@ runtime також діють. Рядок ID workflow стосується ок�
 
 Cluster info повертає цей бюджет як `limits.max_workflow_task_completion_bytes`. Він охоплює все закодоване тіло запиту разом з оболонками й метаданими. Використовуйте це значення, а не обчислюйте його.
 
-Більше завершення відхиляється з `413 payload_too_large` і `limit_kind: workflow_task_completion_bytes` ще до того, як щось буде записано. Повторне відтворення завдання дає ті самі команди, тож повторне надсилання завершення отримає ту саму відмову. Worker на PHP, Python і Rust не надсилають його повторно: вони один раз завершують запуск помилкою, повідомлення якої починається з `Structural limit exceeded: workflow_task_completion_bytes:` і називає обидва розміри, а Server записує помилку з `failure_category = structural_limit`.
+Завершення, що перевищує цю межу, відхиляється з `413 payload_too_large` і `limit_kind: workflow_task_completion_bytes` ще до того, як щось буде записано. Повторне відтворення завдання дає ті самі команди, тож повторне надсилання завершення отримає ту саму відмову. Worker на PHP, Python і Rust не надсилають його повторно: вони один раз завершують запуск помилкою, повідомлення якої починається з `Structural limit exceeded: workflow_task_completion_bytes:` і називає обидва розміри, а Server записує помилку з `failure_category = structural_limit`.
 
 Щоб завершення вкладалося в ліміт:
 

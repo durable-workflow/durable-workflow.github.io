@@ -212,7 +212,7 @@ Sticky 执行没有独立的 Server 镜像环境变量。各 SDK 对 sticky 执�
 
 集群信息以 `limits.max_workflow_task_completion_bytes` 提供该预算。它统计整个编码后的请求体，包括封装和元数据。请直接使用这个值，不要自行计算。
 
-更大的完成请求会在记录任何内容之前以 `413 payload_too_large` 和 `limit_kind: workflow_task_completion_bytes` 被拒绝。重放该任务会生成相同的命令，因此重新发送完成请求会得到同样的拒绝。PHP、Python 和 Rust Worker 不会重新发送：它们让运行失败一次，其消息以 `Structural limit exceeded: workflow_task_completion_bytes:` 开头并给出两个大小，Server 以 `failure_category = structural_limit` 记录该失败。
+更大的完成请求会在记录任何内容之前以 `413 payload_too_large` 和 `limit_kind: workflow_task_completion_bytes` 被拒绝。重放该任务会生成相同的命令，因此重新发送完成请求会得到同样的拒绝。PHP、Python 和 Rust Worker 不会重新发送：它们只会让运行失败一次，失败消息以 `Structural limit exceeded: workflow_task_completion_bytes:` 开头并给出两个大小，Server 以 `failure_category = structural_limit` 记录该失败。
 
 要让完成请求保持在上限之内：
 

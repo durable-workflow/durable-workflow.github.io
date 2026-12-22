@@ -202,7 +202,7 @@ Abra a execução afetada no Waterline e localize o último evento registrado na
 | `no_eligible_workflow_worker` | Nenhum worker ativo atende ao build e ao tipo da tarefa. Inicie um worker compatível e confirme o registro e as consultas à fila. |
 | `workflow_definition_routing_blocked` | A tarefa pronta está sem uma rota elegível de definição de workflow. Confira os requisitos de roteamento da execução e as definições anunciadas na fila. |
 
-O achado exige uma medição recente de cada worker elegível. Com medições antigas ou ausentes, a capacidade fica desconhecida. Consulte [Admissão de filas](./polyglot/task-queue-admission.md).
+O achado de slots ocupados exige uma medição recente de cada worker elegível. Com medições antigas ou ausentes, a capacidade fica desconhecida. Consulte [Admissão de filas](./polyglot/task-queue-admission.md).
 
 ## Implantação e acesso ao Waterline {#waterline-deployment-and-access}
 

@@ -193,7 +193,7 @@ export const processOrder = defineWorkflow('orders.process', async (ctx, orderId
 
 ## 当运行无法跟上新代码时 {#blocked-run}
 
-如果 Worker 用手头的代码无法重放某个运行，该运行就会停下来。它的历史仍然保留，但它不会自行继续，即使你已经换回旧代码也一样。Waterline 会显示 "Replay blocked" 以及代码中的位置。
+如果 Worker 用手头的代码无法重放某个运行，该运行就会停下来。它的历史仍然保留，但它不会自行继续，即使你已经换回旧代码也一样。Waterline 会显示“Replay blocked”以及代码中的位置。
 
 1. 部署能够重放该运行的代码：旧代码，或加上 `patched()` 调用的新代码。
 2. 对每个受阻的运行执行 `dw workflow:repair <workflow-id>`。对于正在进行限时等待的运行，Server 3.74.0 会拒绝修复；这时请改为再发送一次它的信号。

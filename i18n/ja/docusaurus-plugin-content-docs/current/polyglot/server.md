@@ -29,7 +29,7 @@ Server は、ワークフローの状態を保存し、Worker に処理を渡し
 | MySQL を使う Server | [MySQL](#published-image-mysql) または [Compose ファイル](#published-image--compose) |
 | 本番環境 | [デプロイガイド](/docs/deployment/) |
 
-Server は初回起動時に、テーブルと `default` 名前空間を作成します。`DW_AUTH_TOKEN` がないと起動しません。クライアントと Worker は、このトークンを送信します。以下の例では `dev-token` を使い、Server には自分のマシンからしか接続できません。
+Server は初回起動時に、テーブルと `default` Namespace を作成します。`DW_AUTH_TOKEN` がないと起動しません。クライアントと Worker は、このトークンを送信します。以下の例では `dev-token` を使い、Server には自分のマシンからしか接続できません。
 
 ### 公開イメージと SQLite {#published-image--sqlite}
 
@@ -125,7 +125,7 @@ docker network rm -f durable-workflow
 
 ## 設定 {#configuration}
 
-Server は環境変数で設定します。主な値は下記のとおりです。運用者向け `DW_*` 契約の全体は [Server 設定リファレンス](/docs/polyglot/server-config-reference)を参照してください。
+Server は環境変数で設定します。主な設定は下記のとおりです。運用者向けの `DW_*` 設定の一覧は [Server 設定リファレンス](/docs/polyglot/server-config-reference)を参照してください。
 
 ### データベース {#database}
 
@@ -161,7 +161,7 @@ DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
 
-Worker トークンは登録、ポーリング、ハートビート、完了を行えます。運用者トークンは開始、一覧、シグナル、クエリ、Update、修復、キャンセル、強制終了、アーカイブ、観測を行えます。管理者トークンは Namespace や保持管理などの管理エンドポイントを使用できます。
+Worker トークンでは、Worker の登録、タスクのポーリング、ハートビート、タスクの完了ができます。運用者トークンでは、ワークフローの開始、一覧表示、シグナル送信、クエリ、更新、修復、キャンセル、強制終了、アーカイブ、観測ができます。管理者トークンは Namespace や保持管理などの管理エンドポイントを使用できます。
 
 リリースイメージは、すべてのリクエストを管理者として受け入れてしまう `DW_AUTH_DRIVER=none` を拒否します。
 
@@ -179,7 +179,7 @@ DW_HISTORY_RETENTION_DAYS=30
 | --- | --- |
 | 有限保持の短縮 | 次の走査で古い実行が対象になります。 |
 | 有限保持の延長 | 保持中の実行は対象から外れる場合があります。削除済み履歴は戻りません。 |
-| `forever` へ変更 | 走査は何も選ばず、明示的な保持処理も除外します。 |
+| `forever` へ変更 | 走査では何も選ばれず、明示的な保持処理もこれらの実行をスキップします。 |
 | `forever` から `bounded` へ | `retention_days` を指定し、既存の終了履歴もその期間で判定します。 |
 
 例えば **10 月 19 日 12:00 UTC** に、**10 月 1 日 12:00 UTC** に終了した実行は 18 日経過しています。7 日の期間外で、90 日の期間内です。90 日から 7 日へ変えると直ちに対象になり、その後の処理で削除され得ます。選択条件は厳密な「より前」なので、境界時刻と完全に同じ終了時刻はその走査に含まれません。
@@ -235,7 +235,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces/orders-prod/retent
 | `422 retention_pruning_confirmation_required` | 提案が遡及的で、`confirm_retroactive_pruning` が `true` ではありません。 | 新たに削除対象になる実行とバックアップを確認してから承認します。 |
 | `422` 検証エラー、`422 invalid_namespace_definition` | リビジョンがないか、提案が Namespace 更新の規則に反しています。 | リクエストを修正し、提案が変わる場合は再度計画します。 |
 
-受け付けられた適用は、スキーマ `durable-workflow.v2.retention-apply.v1` で応答します。`applied_at`、`retroactive`、`confirmed_retroactive_pruning`、`previous_policy` とその `previous_policy_revision`、適用された `policy` とその新しい `policy_revision` を返します。保持モードや日数を変える計画は、適用するとリビジョンが変わるため、2 回適用できません。現在のモードと日数を提案する計画はポリシーを変えませんが、`updated_at` は更新するため、その Namespace の他の未適用の計画が古くなることがあります。再度の適用は、保存された `updated_at` が変わっていない場合（PostgreSQL、MySQL、MariaDB では保存された秒が同じ場合）にだけ受け付けられ、同じポリシーを書き直します。それ以外の場合は古い計画として拒否されます。
+計画が適用されると、スキーマ `durable-workflow.v2.retention-apply.v1` の応答が返ります。`applied_at`、`retroactive`、`confirmed_retroactive_pruning`、`previous_policy` とその `previous_policy_revision`、適用された `policy` とその新しい `policy_revision` が含まれます。保持モードや日数を変える計画は、適用するとリビジョンが変わるため、2 回適用できません。現在のモードと日数を提案する計画はポリシーを変えませんが、`updated_at` は更新するため、その Namespace の他の未適用の計画が古くなることがあります。再度の適用は、保存された `updated_at` が変わっていない場合（PostgreSQL、MySQL、MariaDB では保存された秒が同じ場合）にだけ受け付けられ、同じポリシーを書き直します。それ以外の場合は古い計画として拒否されます。
 
 適用で変わるのは Namespace のポリシーだけです。実行に印を付けたり、アーカイブしたり、削除したりはせず、猶予期間も始まりません。ポリシーは `applied_at` から有効です。その後の各保持処理は、その時点の境界より古い、アーカイブされていない終了済み実行を削除します。計画の後に終了した実行や境界を過ぎた実行も含まれる場合があり、その時点でアーカイブ済みまたは保持中の実行はスキップされます。
 
@@ -270,17 +270,17 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/system/retention?limit=100" \
 
 `run_ids` なしの `POST /api/system/retention/pass` は、現在の設定で期限切れの実行を上限まで選びます。`pruned`、`skipped`、`failed` と各実行の理由で、選択と削除完了を区別してください。
 
-:::warning 実行 ID を指定すると経過日数の走査を迂回します
+:::warning 実行 ID を指定すると、経過日数による選択は行われません
 
-`run_ids` を指定すると、有限保持期間より新しいものも含め、指定した終了実行を直接対象にします。期限切れ一覧との積集合ではありません。対象ごとに破壊的操作として確認してください。通常の経過日数に基づく削除では `run_ids` を省略します。
+`run_ids` を指定すると、有限保持期間より新しいものも含め、指定した終了実行を直接対象にします。期限切れかどうかは確認されません。削除は元に戻せないため、対象の実行を一つずつ確認してください。通常の経過日数に基づく削除では `run_ids` を省略します。
 
 :::
 
 保持処理はアーカイブ済み実行と `forever` の Namespace を除外します。アーカイブは同じデータベースに履歴を保持するだけで、独立バックアップではありません。切り離したアクティビティの未完了など、他の保持条件でも削除が止まります。対象になっただけで削除済みと考えず、理由を確認してください。
 
-1～365 日の有限保持を超える記録には、データベースに残すか、独立した検証済みエクスポートを管理するかを選びます。[長期履歴の手順](../retention.md#keeping-history-beyond-database-retention)は `CloseTime`、ページング、外部バイト、削除前の照合を説明しています。公開 API にアーカイブ解除はないため、アーカイブ済み実行は後から Server の保持処理で削除できません。
+1～365 日の有限保持より長く記録を残すには、データベースに残すか、独立した検証済みエクスポートを管理するかを選びます。[長期履歴の手順](../retention.md#keeping-history-beyond-database-retention)は `CloseTime`、ページング、外部バイト、削除前の照合を説明しています。公開 API にアーカイブ解除はないため、アーカイブ済み実行は後から Server の保持処理で削除できません。
 
-履歴エクスポートは外部参照を保持しますが、そのオブジェクトの独立したコピーは作りません。native Server 3.0.3 以降では、`dw workflow:history-archive`（dw 2.13.0 以降、管理者資格情報が必要）が自己完結型の検証済みアーカイブを書き出します。アーカイブには、エクスポート、エクスポートが参照するすべての外部オブジェクトの正確なバイト、それらのダイジェストを記したマニフェスト、レシートが含まれます。アーカイブは、保持期間によって実行が削除された後も、Server やそのペイロードストアがなくても読み取れます。[履歴アーカイブのコマンド](./cli-reference.md#history-archives)と Server の[アーカイブ形式ガイド](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md)を参照してください。native Server 3.30.0 が追加するのは、オフライン検証コマンド `durable-workflow-server history-archive verify` だけです。また、削除済み履歴の `history_complete` フラグを信頼せず拒否してください。既知の誤った完全性の問題は [Workflow #856](https://github.com/durable-workflow/workflow/issues/856) で未解決のままです。
+履歴エクスポートは外部参照を保持しますが、そのオブジェクトの独立したコピーは作りません。ネイティブ Server 3.0.3 以降では、`dw workflow:history-archive`（dw 2.13.0 以降、管理者の認証情報が必要）が自己完結型の検証済みアーカイブを書き出します。アーカイブには、エクスポート、エクスポートが参照するすべての外部オブジェクトの正確なバイト、それらのダイジェストを記したマニフェスト、レシートが含まれます。アーカイブは、保持期間によって実行が削除された後も、Server やそのペイロードストアがなくても読み取れます。[履歴アーカイブのコマンド](./cli-reference.md#history-archives)と Server の[アーカイブ形式ガイド](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md)を参照してください。ネイティブ Server 3.30.0 が追加するのは、オフライン検証コマンド `durable-workflow-server history-archive verify` だけです。また、削除済み履歴の `history_complete` フラグを信頼せず拒否してください。既知の誤った完全性の問題は [Workflow #856](https://github.com/durable-workflow/workflow/issues/856) で未解決のままです。
 
 削除は履歴、関連詳細、削除可能な外部ペイロードを取り除きます。後から期間を延長しても復元できません。
 
@@ -304,7 +304,7 @@ curl -X POST http://localhost:8080/api/namespaces \
 
 ## ヘルスチェック {#health-checks}
 
-ネイティブ Server は三つの検出エンドポイントを公開します。`GET /api/health` と `GET /api/ready` は認証情報が不要です。`GET /api/cluster/info` には Worker、オペレーター、管理者のいずれかのトークンが必要です。三つとも、コントロールプレーンのバージョンヘッダーは不要です。
+ネイティブ Server は三つの検出エンドポイントを公開します。`GET /api/health` と `GET /api/ready` は認証情報が不要です。`GET /api/cluster/info` には Worker、運用者、管理者のいずれかのトークンが必要です。三つとも、コントロールプレーンのバージョンヘッダーは不要です。
 
 ### API の稼働確認 {#api-health}
 
@@ -404,7 +404,7 @@ curl http://localhost:8080/api/cluster/info \
 SDK はこれを自動で読み取ります。独自のクライアントを書く場合は、次の点に注意してください。
 
 - Server のバージョンは `version` です。ただし、判断にはこれではなく、`control_plane.version`、`worker_protocol.version`、能力フラグを使ってください。
-- Server は、プロトコルバージョンが `1.0` から `worker_protocol.version` の値までの Worker 要求を受け付けます。
+- Server は、プロトコルバージョンが `1.0` から `worker_protocol.version` の値までの Worker のリクエストを受け付けます。
 - 値が `false` の能力フラグは、この Server にその機能がないことを示します。
 - ワークフロータスクの完了時に使えるコマンドは、`worker_protocol.server_capabilities.supported_workflow_task_commands` に列挙されています。
 - ペイロードは常に Avro です。

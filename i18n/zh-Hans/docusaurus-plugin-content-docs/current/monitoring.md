@@ -137,7 +137,7 @@ Server 在 `GET /api/system/metrics` 的 `metrics.dw_workflow_task_consecutive_f
 
 | `diagnostic_status` | 检查什么 |
 | --- | --- |
-| `waiting` | 查看当前的等待和下一项计划事件。在等到预期的触发之前，信号或计时器可能让运行一直空闲。 |
+| `waiting` | 查看当前的等待和下一项计划事件。等待信号或计时器的运行可以一直空闲，直到预期的事件发生。 |
 | `pending_work` | 检查就绪或已租用的任务及其队列。根据诊断结果区分是 Worker、路由还是容量问题。 |
 | `queue_backlog` | 检查队列积压时长和 Worker 健康状况。仅凭积压无法判断这个运行为何空闲。 |
 | `needs_attention` | 先查看诊断结果和近期失败，再尝试修复。 |
