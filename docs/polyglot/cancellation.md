@@ -205,9 +205,10 @@ Create the worker with `enableCooperativeCancellation: true`, and run at least t
 worker processes. A PHP worker process does one task at a time, so a single one
 can't start the cleanup before the activity ends.
 
-With this setting, a worker that is stopped ends its running activity at once, for
-example on every deployment. The attempt counts as failed. Give activities a retry
-policy, make them safe to repeat, and stop workers when they are idle if you can.
+A worker that is stopped, for example on a deployment, finishes its running activity
+first. A second signal ends the activity at once, and so does the limit
+`shutdownTimeoutSeconds`. That attempt then counts as failed, so give activities a
+retry policy and make them safe to repeat.
 
 Don't use local activities and cancellation scopes in the same PHP workflow. The
 run gets stuck, and the local activity can run several times. Use a normal

@@ -155,11 +155,11 @@ final class BookTripWorkflow
 `run()` 会对正向函数抛出的任何失败（包括取消请求）执行补偿，然后重新抛出它。
 如果你在自己的 `try` 块中捕获失败，请自行调用 `$saga->compensate($failure)`。
 
-请使用 PHP SDK 3.65.1 或更高版本。在 3.38.0 到 3.65.0 中，如果活动之后是本地活动或取消作用域，即使没有任何步骤失败，saga 也可能执行补偿。[3.65.1 发行说明](https://github.com/durable-workflow/sdk-php/releases/tag/3.65.1)说明了如何找到受影响的运行以及需要检查什么。
+请使用 PHP SDK 3.65.2 或更高版本。在 3.38.0 到 3.65.0 中，如果活动之后是本地活动或取消作用域，即使没有任何步骤失败，saga 也可能执行补偿。[3.65.1 发行说明](https://github.com/durable-workflow/sdk-php/releases/tag/3.65.1)说明了如何找到受影响的运行以及需要检查什么。从旧版本升级之前，请先让使用取消作用域的未结束运行完成，或将其终止。
 
-请让任务队列的所有 worker 使用相同的设置，并在部署带有取消作用域的工作流之前，在所有 worker 上启用 `enableCooperativeCancellation`。没有启用该设置的 worker 会拒绝作用域，saga 随后就会执行补偿。
+请让任务队列的所有 worker 使用相同的设置，并在部署带有取消作用域的工作流之前，在所有 worker 上启用 `enableCooperativeCancellation`。没有启用该设置的 worker 无法执行作用域，因此工作流任务会失败，直到启用了该设置的 worker 接手。
 
-启用该设置后，worker 在被停止时会立即中断正在运行的活动，例如每次部署时都会发生。该次尝试会计为失败。请为活动设置重试策略，确保活动可以安全地重复执行，并尽可能在 worker 空闲时停止它。
+worker 在被停止时（例如部署时），会先完成正在运行的活动。第二个信号会立即中断该活动，达到 `shutdownTimeoutSeconds` 上限时也是如此。该次尝试会计为失败，因此请为活动设置重试策略，并确保活动可以安全地重复执行。
 
 </TabItem>
 <TabItem value="python" label="Python">

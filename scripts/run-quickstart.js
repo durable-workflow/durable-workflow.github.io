@@ -29,7 +29,7 @@ function commands(page, language) {
 
 /** Python prints a dict with single quotes, the other languages print JSON. */
 function printsResult(output, greeting) {
-  return new RegExp(`^result=.*["']greeting["']:\\s*["']Hello, ${greeting}!["']`, 'm').test(output);
+  return new RegExp(String.raw`^result=.*["']greeting["']:\s*["']Hello, ${greeting}!["']`, 'm').test(output);
 }
 
 function main(language) {

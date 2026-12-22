@@ -170,21 +170,22 @@ solicitação de cancelamento, e depois a relança. Chame
 `$saga->compensate($failure)` você mesmo quando capturar a falha no seu
 próprio bloco `try`.
 
-Use o SDK de PHP 3.65.1 ou posterior. Nas versões 3.38.0 a 3.65.0, uma saga podia executar sua
+Use o SDK de PHP 3.65.2 ou posterior. Nas versões 3.38.0 a 3.65.0, uma saga podia executar sua
 compensação mesmo sem nenhuma falha, quando uma atividade local ou um
 escopo de cancelamento vinha depois de uma atividade. As
 [notas da versão 3.65.1](https://github.com/durable-workflow/sdk-php/releases/tag/3.65.1)
-explicam como encontrar as execuções afetadas e o que verificar.
+explicam como encontrar as execuções afetadas e o que verificar. Antes de atualizar
+de uma versão anterior, conclua ou encerre as execuções abertas que usam escopos de cancelamento.
 
 Use as mesmas configurações em todos os workers de uma fila de tarefas e ative
 `enableCooperativeCancellation` em todos antes de implantar um workflow com
-escopos de cancelamento. Um worker sem essa opção recusa o escopo, e a saga então executa sua
-compensação.
+escopos de cancelamento. Um worker sem essa opção não consegue executar o escopo, então a tarefa de
+workflow falha até que um worker com a opção a assuma.
 
-Com essa opção, um worker que é parado interrompe imediatamente a atividade em execução, por
-exemplo a cada implantação. A tentativa conta como falha. Dê às atividades uma política de
-retentativa, garanta que possam ser repetidas sem risco e, se possível, pare os workers quando
-estiverem ociosos.
+Um worker que é parado, por exemplo em uma implantação, termina primeiro a atividade em execução.
+Um segundo sinal a interrompe imediatamente, assim como o limite
+`shutdownTimeoutSeconds`. Essa tentativa conta então como falha, portanto dê às atividades uma
+política de retentativa e garanta que possam ser repetidas sem risco.
 
 </TabItem>
 <TabItem value="python" label="Python">
