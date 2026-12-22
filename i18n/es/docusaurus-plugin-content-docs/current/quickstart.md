@@ -277,7 +277,7 @@ PHP
 #### Cliente y lectura del resultado {#client-and-result-reader}
 
 El cliente inicia un workflow con un nombre único, espera a la ejecución
-seleccionada y consulta el estado terminal duradero guardado por Server.
+seleccionada y consulta el estado final duradero que guarda el Server.
 
 <!-- docs-example id="quickstart.php.client" -->
 ```bash
@@ -334,7 +334,7 @@ Continúa con la [Guía del SDK PHP](/docs/polyglot/php/).
 <TabItem value="python" label="Python">
 
 Requisitos: Python 3.10 o posterior. El programa ejecuta el worker y el cliente
-en un proceso. Ambos se comunican con Server mediante las API públicas de
+en un proceso. Ambos se comunican con el Server mediante las API públicas de
 workers y del plano de control.
 
 1. **Instala el SDK.**
@@ -420,9 +420,9 @@ python greeter.py
 
 </details>
 
-**Resultado esperado:** `status=completed` y un resultado con
-`Hello, Python!`. Las dos últimas llamadas del SDK leen de Server el resultado
-y el estado terminal duradero de la ejecución seleccionada.
+**Resultado esperado:** `status=completed` y un resultado con `Hello, Python!`.
+Las dos últimas llamadas del SDK leen del Server el resultado y el estado final
+duradero de la ejecución seleccionada.
 
 Continúa con la [Guía del SDK Python](/docs/polyglot/python/).
 
@@ -653,7 +653,7 @@ docker volume rm durable-workflow-quickstart
 - Lee la guía de tu lenguaje: [Go](/docs/polyglot/go/),
   [PHP](/docs/polyglot/php/), [Python](/docs/polyglot/python/),
   [Rust](/docs/polyglot/rust/) o [TypeScript](/docs/polyglot/typescript/).
-- Inicia, inspecciona y envía señales a workflows desde la terminal con la
+- Inicia e inspecciona workflows y envíales señales desde la terminal con la
   [CLI](/docs/polyglot/cli/). Cuando una ejecución no avanza,
   `dw debug workflow <workflow-id>` indica por qué.
 - Para un script de shell o un job de CI,

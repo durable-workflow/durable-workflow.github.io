@@ -220,9 +220,9 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 }
 ```
 
-Geben Sie jeder Aktivität wie oben ein Zeitlimit und eine Retry-Richtlinie. Ohne
-Richtlinie gibt es nur einen Versuch, und ein einziger Fehler oder ein
-verlorener Worker beendet den Workflow. Siehe
+Geben Sie jeder Aktivität wie oben ein Zeitlimit und eine
+Wiederholungsrichtlinie. Ohne Richtlinie gibt es nur einen Versuch, und ein
+einziger Fehler oder ein verlorener Worker beendet den Workflow. Siehe
 [Aktivitätsoptionen](./activity-options.md).
 
 Geben Sie den Fehler jeder dauerhaften Operation sofort zurück. Das SDK nutzt

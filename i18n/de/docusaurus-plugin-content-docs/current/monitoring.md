@@ -183,80 +183,6 @@ DW_WATERLINE_ENABLED=true
 
 Die [Server-Referenz](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline) beschreibt das vollständige Verhalten, einschließlich Reverse Proxys und Sitzungs-API. Für den Wechsel vom Dienst-Image folgen Sie [Wechsel zum in den Server integrierten Waterline](./waterline-migration.md).
 
-### Waterline-Dienst {#waterline-service}
-
-:::warning Abgekündigt
-
-Das Dienst-Image `durableworkflow/waterline` ist seit Server 3.52.1 abgekündigt. Es erhält Sicherheitskorrekturen bis 2027-06-30 und wird danach nicht mehr unterstützt. Verwenden Sie stattdessen das [in den Server integrierte Waterline](#built-in-waterline) und folgen Sie dem [Migrationsleitfaden](./waterline-migration.md), der jede `WATERLINE_*`-Einstellung zuordnet. Das eingebettete Composer-Paket ist nicht abgekündigt.
-
-:::
-
-Das veröffentlichte Image enthält eine eigene PHP- und Laravel-Laufzeit. Es benötigt weder PHP noch Composer oder das Workflow-Paket auf dem Containerhost und verbindet sich nie mit der Datenbank des eigenständigen Servers.
-
-Dieses Beispiel bindet Waterline an Loopback auf Hostport `8080`, speichert seinen eigenen UI-Zustand in einem benannten Volume und verbindet es mit einem Server-Namespace:
-
-```bash
-export WATERLINE_SERVER_ENDPOINT=https://workflow.example.com
-export WATERLINE_SERVER_TOKEN=replace-with-a-server-token
-
-docker run --detach \
-  --name waterline \
-  --restart unless-stopped \
-  --publish 127.0.0.1:8080:8080 \
-  --volume waterline-data:/data \
-  --env WATERLINE_SERVER_ENDPOINT \
-  --env WATERLINE_SERVER_TOKEN \
-  --env WATERLINE_NAMESPACE=orders \
-  --env WATERLINE_ACCESS_MODE=read_only \
-  --env WATERLINE_ALLOW_UNAUTHENTICATED=true \
-  --env APP_URL=https://waterline.example.com \
-  durableworkflow/waterline:%%artifact.waterlineVersion%%
-```
-
-Verwenden Sie das Image 2.16.0 oder neuer. Das Image 2.14.0 und das auf Docker Hub veröffentlichte, aber nie angekündigte Image 2.15.0 enthalten Symfony 7.4.21, das von CVE-2026-118514 und CVE-2026-118516 betroffen ist. Ein eingebettetes Waterline verwendet die Symfony-Pakete Ihrer Anwendung, aktualisieren Sie sie also dort.
-
-Öffnen Sie `/waterline` über die durch `APP_URL` dargestellte URL. Das Image lauscht auf Containerport `8080`. Setzen Sie `PORT` nur, wenn Sie diesen internen Port bewusst ändern. `WATERLINE_PATH` ändert das Standard-URL-Präfix `waterline`. Das Repository veröffentlicht außerdem eine [Docker-Compose-Dienstdefinition](https://github.com/durable-workflow/waterline/blob/main/deploy/docker-compose.service.yml) mit derselben Verbindungsgrenze.
-
-Der Dienstmodus hat zwei unabhängige Authentifizierungsebenen:
-
-1. `WATERLINE_SERVER_TOKEN` ist das Bearer-Zugangsmerkmal, das Waterline für PHP-SDK-Aufrufe an `WATERLINE_SERVER_ENDPOINT` verwendet. Beobachtung von Workflows, Workern, Warteschlangen und Zeitplänen benötigt eine Server-Operatorrolle. Serverzustand und Operatormetriken können eine Adminrolle benötigen.
-2. Browser- und Waterline-API-Zugriff bilden die äußere Zugriffsgrenze der Bereitstellung. Das eigenständige Image hat kein Laravel-Benutzerverzeichnis der Hostanwendung. `WATERLINE_ALLOW_UNAUTHENTICATED=true` gehört deshalb ausschließlich hinter einen authentifizierenden Reverse Proxy oder an eine private Schnittstelle wie die obige Loopback-Bindung. Behalten Sie `false` bei, sofern diese umgebende Authentifizierungsgrenze nicht vorhanden ist.
-
-Setzen Sie `WATERLINE_NAMESPACE` auf den Namespace, den Operatoren prüfen möchten. Waterline sendet ihn bei jeder SDK-Anfrage. `WATERLINE_ACCESS_MODE=read_only` ist der Standard und blockiert verändernde Waterline-Aktionen. Verwenden Sie `operator` nur mit einem Servertoken, der die erforderlichen Befehle autorisiert.
-
-Das Volume `/data` enthält Waterline-eigene gespeicherte Ansichten, Anzeigeeinstellungen und Laravel-Laufzeitzustand. Standardmäßig enthält es eine dateibasierte SQLite-Datenbank unter `/data/waterline.sqlite`. Es enthält niemals die Workflow-Historie des Servers. Verwenden Sie `DATABASE_URL` oder die üblichen Einstellungen `DB_*`, wenn Waterlines eigener Zustand in MySQL oder PostgreSQL liegen muss.
-
-#### Zustand und Metriken {#health-and-metrics}
-
-Verwenden Sie diese Prüfungen für unterschiedliche Fragen:
-
-| Schnittstelle | Was sie nachweist |
-| --- | --- |
-| `GET /up` | Der Waterline-HTTP-Prozess ist gestartet und kann Anfragen beantworten. Die Docker-Zustandsprüfung des Images verwendet diese Route. |
-| `GET /waterline/api/v2/health` | Waterline kann Namespace-bezogene Nachweise zu Serverzustand, Worker-Registrierung und Aufgabenwarteschlangen über das PHP-SDK zusammenstellen. |
-| `GET /waterline/api/stats` | Dashboard-Gesamtzahlen und die von Waterline verwendete servergestützte Operatorzusammenfassung. |
-| `GET /api/system/health` und `GET /api/system/operator-metrics` auf dem Server | Die nativen Serverzustands- und Operatorverträge, unabhängig von Waterline. |
-
-Behandeln Sie `/waterline/api/stats` als Operator-JSON, nicht als Prometheus-Abfrageendpunkt. Worker-SDK-Metriken, Logs, Traces und eigene Anwendungstelemetrie stammen weiterhin aus Worker-Prozessen. Ein gesundes `/up` bei nicht verfügbarer Waterline-Zustands- oder Statistikantwort weist auf Serververbindung, Autorisierung, Namespace oder SDK-Fähigkeitsgrenze hin, nicht auf einen fehlgeschlagenen Waterline-Prozess.
-
-#### Workflow-Sichtbarkeit und Operatoraktionen {#workflow-visibility-and-operator-actions}
-
-Im Dienstmodus werden Listenansichten, Details ausgewählter Läufe, Historienexport, Zeitpläne, Worker-Status, Aufgabenwarteschlangennachweise, Signale, Updates, Abfragen, Reparatur, Abbruch, Terminierung und Archivierung über das PHP-SDK aus dem konfigurierten eigenständigen Server projiziert. Die Waterline-Routenstrukturen entsprechen weiterhin der [Waterline-Operator-API-Referenz](./waterline-operator-api.md). Die zugrunde liegenden Serververträge stehen weiterhin in der [Server-API-Referenz](./polyglot/server-api-reference.md).
-
-Waterline zeigt nur den konfigurierten Namespace und die vom verbundenen Server verwalteten Läufe. Eingebettete Läufe bleiben über ihre eingebettete Waterline-Bereitstellung sichtbar, serververwaltete Läufe über die Dienstbereitstellung oder native Serverschnittstellen. Ein Wechsel des Waterline-Backends migriert oder vereinigt keine Läufe.
-
-#### Grenzen der Fehlersuche {#troubleshooting-boundaries}
-
-| Symptom | Zu prüfende Grenze |
-| --- | --- |
-| Der Container beendet sich, bevor er `/up` bereitstellt | Erforderliches `WATERLINE_SERVER_ENDPOINT`, beschreibbares `/data`, gültiges `PORT`, Datenbankeinstellungen und begrenzte Logs der Startmigration prüfen. |
-| Waterline erhält `401` oder `403` aus einer servergestützten Ansicht | `WATERLINE_SERVER_TOKEN` und seine Serverrolle prüfen. Eine Ablehnung am äußeren Waterline-Zugang ist ein separates Proxy- oder `WATERLINE_ALLOW_UNAUTHENTICATED`-Problem. |
-| Eine verändernde Route liefert `waterline_read_only` | Die Bereitstellung schreibgeschützt lassen oder ausdrücklich `WATERLINE_ACCESS_MODE=operator` setzen. Der Servertoken muss den Befehl weiterhin autorisieren. |
-| Erwartete Workflows fehlen | `WATERLINE_NAMESPACE`, Serverendpunkt und die Laufzeit prüfen, die den Workflow-Start angenommen hat. Waterline durchsucht keine anderen Namespaces oder eingebetteten Laufzeiten. |
-| `/up` besteht, aber Zustand, Statistik oder eine Ansicht meldet eine nicht verfügbare Fähigkeit | Serverendpunkt direkt über API oder CLI prüfen, dann Tokenrollen und die Verfügbarkeit der benötigten Methode im veröffentlichten Waterline-/PHP-SDK-Tupel prüfen. |
-| Eine Dienstkatalogroute meldet `backend_capability_unavailable` | Der Dienstmodus spiegelt Waterlines eingebetteten Namespace-übergreifenden Dienstkatalog nicht. Verwenden Sie dafür native Dienstendpunkte und API des verbundenen Servers. |
-| Eine eigene Metrik fehlt in Waterline | Den Metrikexporter des Workers prüfen. Waterline meldet dauerhafte Operatorfakten, keine beliebigen Prozessmetriken. |
-
 ### Umgebungsbanner {#waterline-environment-banner}
 
 Kennzeichnen Sie Produktions- und Nichtproduktions-Tabs mit dem Waterline-Umgebungsbanner. Das in den Server integrierte Waterline liest `DW_WATERLINE_ENV_NAME` und `DW_WATERLINE_ENV_COLOR`; die Farbe ist dort ein Name: `blue`, `green`, `orange`, `purple`, `red`, `yellow` oder `neutral`. Der [Migrationsleitfaden](./waterline-migration.md#environment-badge-colors) ordnet die Hexwerte unten diesen Namen zu.
@@ -288,38 +214,6 @@ php artisan config:cache
 ```
 
 Wenn das Banner von `.env` abweicht, prüfen Sie die aufgelöste Waterline-Konfiguration. Der Cache bleibt bis zur Neuerstellung wirksam. Aktualisieren Sie im eigenständigen Service-Modus die Waterline-Deployment-Umgebung und erstellen oder deployen Sie den Waterline-Container neu, damit er die Werte lädt. Dies sind Waterline-Anzeigeeinstellungen; wenden Sie sie auf den oben beschriebenen Waterline-Service an.
-
-## Listen- und Detail-API {#list-and-detail-api}
-
-Waterlines Listenansichten (`/waterline/api/flows/{bucket}`) und der Detailendpunkt für ausgewählte Läufe (`/waterline/api/flows/{id}`) liefern typisierte JSON-Verträge, die Sie direkt aus eigenen Dashboards oder Skripten nutzen können. Die [Waterline-Operator-API-Referenz](./waterline-operator-api.md) dokumentiert Endpunktliste, Feldfamilien ausgewählter Läufe, Historienexport, Handlungsmöglichkeiten, Zeitpläne, gespeicherte Ansichten, Einstellungen und den Operatoraktionsvertrag.
-
-### Vertrag über Handlungsmöglichkeiten {#actionability-contract}
-
-Waterline versieht Listenzeilen, Detailantworten ausgewählter Läufe und Historienexporte mit einem versionierten Vertrag über Handlungsmöglichkeiten. Verbraucher sollten `actionability_contract.schema = waterline.actionability` und `actionability_contract.version = 1` als Vertragskennung für die folgenden Felder behandeln.
-
-`actionability` auf Laufebene beantwortet, ob der ausgewählte Lauf repariert werden kann:
-
-| Feld | Bedeutung |
-| --- | --- |
-| `repair_state` | Einer der Werte `repairable`, `blocked`, `not_needed` oder `unknown`. |
-| `repairable` | Boolesche Kurzform für `repair_state = repairable`. |
-| `blocked_reason` | Stabiler Ursachencode bei `repair_state = blocked`. |
-| `status_bucket` | Die Waterline-Kategorie, die die Entscheidung auf Laufebene bestimmt hat. |
-| `closed_reason` | Dauerhafter Abschlussgrund bei geschlossenem Lauf. |
-| `task_problem` | Ob Waterline ein Problem auf Aufgabenebene im Lauf erkannt hat. |
-| `diagnostic_only_evidence` | Wahr, wenn mindestens eine untergeordnete Nachweiszeile informativ, aber keine Quelle für eine Wiederaufnahme ist. |
-
-Nachweiszeilen unter `activities`, `waits`, `timers`, `exceptions`, `logs` und Zeitleisten-/Exporteinträgen können ebenfalls einen eigenen Block `actionability` enthalten:
-
-| Feld | Bedeutung |
-| --- | --- |
-| `state` | `actionable`, wenn die Zeile eine gültige Reparaturquelle ist, sonst `diagnostic_only`. |
-| `repair_source` | Nur bei Zeilen wahr, die auf einer maßgeblichen reparierbaren Quelle beruhen. |
-| `diagnostic_only` | Wahr, wenn die Zeile nicht als Wiederaufnahmequelle verwendet werden darf. |
-| `history_authority` | Maßgebliche Quelle, etwa `typed_history`, `mutable_open_fallback`, `failure_row_fallback` oder `unsupported_terminal_without_history`. |
-| `history_unsupported_reason` | Stabiler Ursachencode für nicht unterstützte Fallback-Historie. |
-
-Automatisierung sollte Reparatur-, Wiederaufnahme- und Replay-Aktionen anhand von `actionability.repair_state`, `actionability.repairable` und zeilenbezogenem `actionability.repair_source` freigeben. Eine Zeile mit `diagnostic_only = true` ist niemals eine dauerhafte Wiederaufnahmequelle, selbst wenn sie nützliche Fehler- oder Fallback-Metadaten enthält. Zeilen mit `history_authority = unsupported_terminal_without_history` sind ausschließlich diagnostische Nachweise: Sie erklären die Blockierung eines Laufes, belegen aber nicht genügend typisierte Historie für den sicheren Neuaufbau des Fortschritts.
 
 ## Control-Plane-Aktionen aus Waterline {#control-plane-actions-from-waterline}
 

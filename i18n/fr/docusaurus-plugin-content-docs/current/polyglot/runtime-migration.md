@@ -24,7 +24,7 @@ PHP Server 2.x s’est arrêté à la version 2.11.8 et ne reçoit plus de corre
 Vous avez deux possibilités :
 
 - **Le laisser se vider.** Démarrez le Server actuel à côté, envoyez-y les nouveaux workflows et arrêtez l’ancien quand sa dernière exécution est terminée. La suite de cette page décrit cette méthode.
-- **Reprendre sa base de données.** `upgrade-takeover` convertit la base de PHP Server 2.11.8 pour le Server actuel. La commande prend en charge SQLite, MySQL 8.0 et PostgreSQL 17. Arrêtez d’abord tous les processus PHP et faites une sauvegarde : la restaurer est le seul moyen de revenir en arrière. Répétez l’opération sur une copie. Le [guide de reprise](%%artifact.serverTakeoverRunbookUrl%%) donne les commandes et la liste de ce qui est refusé.
+- **Reprendre sa base de données.** `upgrade-takeover` convertit la base de PHP Server 2.11.8 pour le Server actuel. La commande prend en charge SQLite, MySQL 8.0 et PostgreSQL 17. Arrêtez d’abord tous les processus PHP et faites une sauvegarde : la restaurer est le seul moyen de revenir en arrière. Entraînez-vous d’abord sur une copie. Le [guide de reprise](%%artifact.serverTakeoverRunbookUrl%%) donne les commandes et la liste de ce qui est refusé.
 
 Le Server actuel n’a ni Redis, ni worker de file, ni ordonnanceur, ni commande d’initialisation, et il n’accepte pas les signatures HMAC. Donnez plutôt un [jeton](./server.md#authentication) à vos clients et à vos workers.
 

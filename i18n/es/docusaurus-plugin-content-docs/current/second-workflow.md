@@ -483,8 +483,8 @@ dw workflow:describe order-1
 
 El worker imprime `ship order-1`. El pedido queda completado y su salida es
 `order-1 shipped, approved by Ada`. En
-[Waterline](http://localhost:8080/waterline/) ves todos los pasos, con los dos
-intentos fallidos.
+[Waterline](http://localhost:8080/waterline/) ves todos los pasos, incluidos los
+dos intentos fallidos.
 
 Tus propios programas envían señales con su SDK. Consulta
 [Señales](./features/signals.md).

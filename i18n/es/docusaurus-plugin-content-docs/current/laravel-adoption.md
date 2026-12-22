@@ -46,7 +46,7 @@ cambian el código y el tratamiento de las ejecuciones en curso.
 | --- | --- | --- |
 | Propietario del runtime | La aplicación Laravel ejecuta el motor, el historial, los temporizadores y la reproducción. | Tu equipo opera un Server autogestionado. Laravel ejecuta clientes y workers, no el runtime. |
 | Paquete Composer | `durable-workflow/workflow` | `durable-workflow/sdk`. No depende de `durable-workflow/workflow`. |
-| Procesos | Procesos web y CLI, más workers de colas Laravel u Horizon. | Procesos web y CLI, más `php artisan durable-workflow:work` y Server. |
+| Procesos | Procesos web y CLI, más workers de colas Laravel u Horizon. | Procesos web y CLI, más `php artisan durable-workflow:work` y el Server. |
 | Estado y colas | Filas de workflow en la base de datos de la aplicación; trabajos de workflow, actividad y temporizador en colas Laravel. | Historial y estado de tareas en la persistencia de Server. `DURABLE_WORKFLOW_TASK_QUEUE` nombra una cola de tareas de Server, no una conexión de colas Laravel. Tu base de datos no necesita tablas de workflow. |
 | Identidad de workflows y actividades | Nombres de clase PHP (v1) o alias bajo `workflows.v2.types` (2.0 integrado). | Claves de tipo de cadena como `#[Workflow('orders.fulfill')]`, que pueden atender workers de cualquier lenguaje. |
 | Interfaz de operador | El paquete Composer de Waterline dentro de la aplicación. | [Waterline incorporado en Server](/docs/monitoring/#built-in-waterline) desde 3.52.1, desactivado hasta que lo actives. |

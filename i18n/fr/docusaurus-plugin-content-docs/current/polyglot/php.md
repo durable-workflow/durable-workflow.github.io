@@ -405,12 +405,10 @@ Inspectez l’original avec `Client::describeWorkflow($workflowId, $runId)` et l
 ## Ponts Laravel et Symfony {#laravel-and-symfony-bridges}
 
 Le même paquet fournit les ponts officiels
-[Laravel](https://php.durable-workflow.com/frameworks/laravel/)
-et
-[Symfony](https://php.durable-workflow.com/frameworks/symfony/).
-Ils conservent l’injection de dépendances, la configuration, les journaux, les
-workers console et les doublures de test du framework tout en se connectant à
-Server.
+[Laravel](https://php.durable-workflow.com/frameworks/laravel/) et
+[Symfony](https://php.durable-workflow.com/frameworks/symfony/). Ils conservent
+l’injection de dépendances, la configuration, les journaux, les workers console
+et les doublures de test du framework tout en se connectant au Server.
 
 À partir du SDK PHP 3.51.0, le pont Laravel lit les
 [variables d’environnement communes à tous les SDK](./sdk-environment.md) pour

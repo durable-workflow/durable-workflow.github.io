@@ -39,7 +39,7 @@ Tanto los primeros intentos como los reintentos ocupan un slot de worker. Cuando
 
 Para proteger una API con límite de peticiones, pon sus actividades en una cola de tareas propia y da pocos slots de actividad a los workers de esa cola. Los slots limitan cuántas llamadas se ejecutan a la vez, no cuántas por minuto. Además, un intento de actividad puede hacer varias llamadas HTTP si tu actividad o tu cliente HTTP reintenta internamente, así que acota esas llamadas por separado.
 
-Combine los slots con intentos de actividad y backoff acotados. Este ejemplo de Python SDK 2.9.0 supone que su aplicación proporciona un breaker compartido asíncrono y cliente de pagos mediante `myapp.payments`; configure I/O acotado e idempotencia estable en ese cliente. Registre `charge` en el worker de `payments` de `production`, y `PaymentWorkflow` en su worker de workflows:
+Combina los slots con intentos de actividad y backoff acotados. Este ejemplo de Python SDK 2.9.0 supone que tu aplicación proporciona, mediante `myapp.payments`, un breaker asíncrono compartido y un cliente de pagos; configura en ese cliente I/O acotado e idempotencia estable. Registra `charge` en el worker de `payments` de `production`, y `PaymentWorkflow` en su worker de workflows:
 
 ```python
 from durable_workflow import NonRetryableError, activity, workflow
@@ -65,7 +65,7 @@ class PaymentWorkflow:
 
 Un breaker de aplicación abierto lanza `NonRetryableError` antes del pago; fallos de pago reintentables pueden usar como máximo tres intentos con el backoff definido. Los timeouts originales pueden vencer antes. El workflow puede capturar el fallo final según la lógica de negocio; un fallo final sin capturar puede cerrar el workflow. Elija aparte su plazo global.
 
-Mantenga las llamadas protegidas a sistemas externos en **actividades en cola normales**. Una [actividad local](./portable-worker-affinity.md) se ejecuta dentro del worker de workflows y no usa la cola de actividades, así que los slots de esa cola no la limitan.
+Mantén las llamadas protegidas a sistemas externos en **actividades en cola normales**. Una [actividad local](./portable-worker-affinity.md) se ejecuta dentro del worker de workflows y no usa la cola de actividades, así que los slots de esa cola no la limitan.
 
 ## Registro de slots de workers {#worker-slot-registration}
 
@@ -166,7 +166,7 @@ La carga útil de admisión tiene tres secciones. Este ejemplo omite los campos 
 
 1. Dimensiona los slots del worker según el proceso: las tareas de workflow limitadas por CPU suelen requerir menos que las actividades con mucha E/S.
 2. Da una cola de tareas propia y pocos slots de actividad al trabajo que llama a una API con límite de peticiones o a una base de datos compartida.
-3. Inspecciona `dw task-queue:describe <queue>` bajo carga. `saturated` indica que debes añadir capacidad de workers o reducir el paralelismo del workflow. `no_active_workers` indica que la cola no tiene ningún sondeador sano.
+3. Inspecciona `dw task-queue:describe <queue>` bajo carga. `saturated` indica que debes añadir capacidad de workers o reducir el paralelismo del workflow. `no_active_workers` indica que ningún worker activo sondea la cola.
 4. Retén el trabajo de actividades nuevo con `dw task-queue:pause-activities <queue>` mientras una dependencia esté caída y libéralo con `dw task-queue:resume-activities <queue>`.
 
 ## Guías relacionadas {#related-guides}

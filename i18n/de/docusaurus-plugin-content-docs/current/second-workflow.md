@@ -472,9 +472,9 @@ Die Bestellung ist noch da, denn ihr Zustand liegt auf dem Server. Der Worker
 prüft auch den Bestand nicht noch einmal, weil dieses Ergebnis schon
 aufgezeichnet ist.
 
-Lief eine Aktivität, als ihr Worker ausfiel, geht sie nach Ablauf ihrer
-30 Sekunden erneut an einen Worker. Dafür braucht es die Retry-Richtlinie: Ohne
-sie hat die Aktivität ihren einzigen Versuch verbraucht.
+Lief eine Aktivität, als ihr Worker ausfiel, geht sie nach Ablauf ihrer 30
+Sekunden erneut an einen Worker. Dafür braucht es die Wiederholungsrichtlinie:
+Ohne sie hat die Aktivität ihren einzigen Versuch verbraucht.
 
 ## 4. Die Bestellung freigeben {#approve-the-order}
 

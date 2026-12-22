@@ -219,11 +219,12 @@ punto del código.
 1. Despliega código que pueda hacer el replay de la ejecución: el anterior, o el
    nuevo con una llamada a `patched()`.
 2. Ejecuta `dw workflow:repair <workflow-id>` para cada ejecución bloqueada.
+   Server 3.74.0 lo rechaza si la ejecución espera con un plazo. En ese caso,
+   envía su señal una segunda vez.
 
 Hazlo antes de que venza el plazo de una espera. Cuando vence, el workflow toma
 el camino de "plazo agotado", aunque la señal llegara a tiempo mientras la
-ejecución estaba bloqueada. Server 3.74.0 rechaza la reparación de una ejecución
-que espera con un plazo. En ese caso, envía la señal otra vez.
+ejecución estaba bloqueada.
 
 ## Parches escalonados para despliegues graduales {#staged-patches}
 

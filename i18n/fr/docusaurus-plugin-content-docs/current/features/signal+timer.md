@@ -45,10 +45,10 @@ L’attente se résout ensuite une seule fois :
 :::caution Gardez un worker en marche tant qu’une attente a une échéance
 
 Si aucun worker ne tourne entre l’arrivée d’un signal ou d’une mise à jour et
-la fin de l’échéance, le workflow prend la branche d’expiration, même si le
-signal ou la mise à jour est arrivé à temps. En attendant la correction dans
-le Server, choisissez des échéances plus longues que la durée pendant laquelle
-vos workers peuvent être arrêtés.
+l’échéance, le workflow prend la branche d’expiration, même si le signal ou la
+mise à jour est arrivé à temps. En attendant la correction dans le Server,
+choisissez des échéances plus longues que la durée pendant laquelle vos workers
+peuvent être arrêtés.
 
 :::
 

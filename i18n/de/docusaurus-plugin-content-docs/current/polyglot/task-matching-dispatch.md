@@ -17,8 +17,8 @@ keywords:
 # Task-Zuordnung und -Zuweisung {#task-matching-and-dispatch}
 
 Dieser Leitfaden erklärt, wie Durable Workflow bereite Arbeit findet und
-kompatiblen Workern zuweist. Er beschreibt den Vertrag hinter Workflow-Task- und
-Aktivitäts-Task-Abfragen.
+kompatiblen Workern zuweist. Er beschreibt den Vertrag hinter den Polls für
+Workflow-Tasks und Aktivitäts-Tasks.
 
 Durable Workflow trennt zwei Aufgaben:
 
@@ -148,7 +148,7 @@ werden, ist dies ein Kompatibilitätsproblem, kein Arbeitsverlust durch Matching
 ## Verwandte Referenzen {#related-references}
 
 - [Worker-Protokoll](/docs/polyglot/worker-protocol) für Abfragen, Heartbeats, Abschluss und Fehlermeldung
-- [Task-Warteschlangenzulassung](/docs/polyglot/task-queue-admission) für Worker-Slots und Abfragegrenzen über dem Matching
+- [Task-Warteschlangenzulassung](/docs/polyglot/task-queue-admission) für Worker-Slots und Poll-Grenzen über dem Matching
 - [Rollende Upgrades](/docs/rolling-upgrades) für das Rollout-Verfahren mit Matching und Kompatibilität
 - [Server-Konfigurationsreferenz](/docs/polyglot/server-config-reference) für
   Abfragezeiten

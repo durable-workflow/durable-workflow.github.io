@@ -404,7 +404,7 @@ El mismo paquete incluye puentes oficiales para
 [Laravel](https://php.durable-workflow.com/frameworks/laravel/) y
 [Symfony](https://php.durable-workflow.com/frameworks/symfony/). Conservan la
 inyección de dependencias, la configuración, los logs, los workers de consola y
-los dobles de prueba del framework mientras se conectan a Server.
+los dobles de prueba del framework mientras la aplicación se conecta al Server.
 
 Desde el SDK PHP 3.51.0, el puente Laravel lee las
 [variables de entorno compartidas por todos los SDK](./sdk-environment.md) para la

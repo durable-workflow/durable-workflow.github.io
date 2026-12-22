@@ -51,7 +51,7 @@ Les requêtes suivantes reçoivent HTTP `429` avec `query_task_queue_full`.
 
 ## Charge des nouvelles tentatives et budgets du service dépendant {#retry-load-and-downstream-budgets}
 
-Les premières tentatives comme les nouvelles occupent un emplacement de worker. Quand tous les emplacements sont occupés, le travail admissible attend. L’attente ne fait pas échouer l’activité, mais les délais schedule-to-start et schedule-to-close et les échéances du workflow continuent de courir ; elle peut donc épuiser un timeout.
+Les premières tentatives comme les relances occupent un emplacement de worker. Quand tous les emplacements sont occupés, le travail admissible attend. L’attente ne fait pas échouer l’activité, mais les délais schedule-to-start et schedule-to-close et les échéances du workflow continuent de courir ; elle peut donc épuiser un timeout.
 
 Pour protéger une API à débit limité, placez ses activités sur leur propre file de tâches et donnez peu d’emplacements d’activité aux workers de cette file. Les emplacements limitent le nombre d’appels simultanés, pas le nombre d’appels par minute. Une seule tentative d’activité peut aussi produire plusieurs appels HTTP si votre activité ou votre client HTTP réessaie en interne ; bornez donc ces appels séparément.
 
@@ -194,7 +194,8 @@ Une charge utile d'admission comporte trois sections. Cet exemple omet les champ
    partagée sa propre file de tâches et peu d'emplacements d'activité.
 3. Inspectez `dw task-queue:describe <queue>` sous charge. `saturated` indique
    qu'il faut ajouter de la capacité worker ou réduire le parallélisme du
-   workflow. `no_active_workers` indique que la file n'a aucun demandeur sain.
+   workflow. `no_active_workers` indique qu'aucun worker actif n'interroge la
+   file.
 4. Suspendez les nouvelles activités avec
    `dw task-queue:pause-activities <queue>` pendant la panne d'une dépendance, et
    libérez-les avec `dw task-queue:resume-activities <queue>`.

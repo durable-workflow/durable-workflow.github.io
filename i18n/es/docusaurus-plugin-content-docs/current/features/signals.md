@@ -285,9 +285,9 @@ clave registra la señal una sola vez. Consulta
 </TabItem>
 </Tabs>
 
-Si una espera tiene plazo, mantén un worker en marcha: una señal que llega a
-tiempo puede perder de todos modos. Consulta
-[Señal + temporizador](./signal+timer.md).
+Si una espera tiene plazo, mantén un worker en marcha: si no, el plazo puede
+ganar aunque la señal llegue a tiempo. Consulta [Señal +
+temporizador](./signal+timer.md).
 
 ## Soporte de señales por SDK {#signal-support-by-sdk}
 

@@ -152,7 +152,7 @@ docker network rm -f durable-workflow
 
 ## Konfiguration {#configuration}
 
-Server wird über Umgebungsvariablen konfiguriert. Die wichtigsten Einstellungen folgen hier; der vollständige betriebliche `DW_*`-Vertrag steht in der [Konfigurationsreferenz](/docs/polyglot/server-config-reference).
+Den Server konfigurieren Sie über Umgebungsvariablen. Die wichtigsten Einstellungen folgen hier; alle `DW_*`-Einstellungen für Betreiber stehen in der [Konfigurationsreferenz](/docs/polyglot/server-config-reference).
 
 ### Datenbank {#database}
 
@@ -199,26 +199,26 @@ Ein Release-Image lehnt `DW_AUTH_DRIVER=none` ab, das jede Anfrage als Administr
 
 ### Aufbewahrung {#retention}
 
-Der Server wählt Historie geschlossener Läufe anhand der Namespace-Aufbewahrung zur Bereinigung aus. Die begrenzte Standarddauer wird so konfiguriert:
+Welche Historie geschlossener Läufe der Server bereinigt, bestimmt die Aufbewahrungsregel des Namespace. Die begrenzte Standarddauer legen Sie so fest:
 
 ```bash
 DW_HISTORY_RETENTION_DAYS=30
 ```
 
-Jeder Suchlauf verwendet die **aktuelle** Namespace-Regel. Eine geänderte Dauer gilt auch für bereits zuvor geschlossene Historie. Sie beginnt nicht für jeden Lauf eine neue Aufbewahrungsfrist am Änderungstag.
+Jeder Suchlauf verwendet die **aktuelle** Namespace-Regel. Eine geänderte Dauer gilt auch für Läufe, die schon vorher geschlossen waren. Die Frist beginnt für sie am Änderungstag nicht von vorn.
 
 | Regeländerung | Auswirkung auf erhaltene geschlossene Läufe |
 | --- | --- |
-| Begrenzte Aufbewahrung verkürzen | Ältere Läufe können beim nächsten Suchlauf geeignet werden. |
-| Begrenzte Aufbewahrung verlängern | Erhaltene Läufe können ungeeignet werden. Bereits entfernte Historie wird nicht wiederhergestellt. |
+| Begrenzte Aufbewahrung verkürzen | Ältere Läufe können beim nächsten Suchlauf bereinigbar werden. |
+| Begrenzte Aufbewahrung verlängern | Noch vorhandene Läufe sind eventuell nicht mehr bereinigbar. Bereits entfernte Historie wird nicht wiederhergestellt. |
 | Zu `forever` wechseln | Suchläufe wählen keine Läufe aus; auch explizite Durchläufe überspringen sie. |
 | Von `forever` zu `bounded` wechseln | `retention_days` angeben; bestehende geschlossene Historie wird nach dieser Dauer bewertet. |
 
-Am **19. Oktober um 12:00 UTC** ist ein am **1. Oktober um 12:00 UTC** geschlossener Lauf 18 Tage alt. Er liegt außerhalb einer 7-Tage- und innerhalb einer 90-Tage-Frist. Eine Verkürzung von 90 auf 7 Tage macht ihn sofort geeignet; ein späterer Durchlauf kann ihn bereinigen. Ein genau an der Grenze geschlossener Lauf wird in diesem Suchlauf nicht ausgewählt, da der Vergleich strikt früher verlangt.
+Am **19. Oktober um 12:00 UTC** ist ein am **1. Oktober um 12:00 UTC** geschlossener Lauf 18 Tage alt. Er liegt außerhalb einer 7-Tage- und innerhalb einer 90-Tage-Frist. Eine Verkürzung von 90 auf 7 Tage macht ihn sofort bereinigbar; ein späterer Durchlauf kann ihn entfernen. Ein genau an der Grenze geschlossener Lauf wird in diesem Suchlauf nicht ausgewählt, denn ausgewählt werden nur Läufe, die davor geschlossen wurden.
 
 #### Änderung der Aufbewahrung prüfen {#review-a-retention-change}
 
-Prüfen Sie vor einer Verkürzung Abschlusszeiten und erhalten Sie benötigte Historie. Exportieren Sie wichtige Läufe über die [Historienexport-API](./server-api-reference.md#workflow-control-plane) und halten Sie wiederherstellbare Datenbank- und Payload-Sicherungen vor. Ein Replay-Export benötigt seine referenzierten Objekte und ersetzt keine Datenbank- und Speichersicherung.
+Prüfen Sie vor einer Verkürzung, wann Ihre Läufe geschlossen wurden, und sichern Sie die Historie, die Sie noch brauchen. Exportieren Sie wichtige Läufe über die [Historienexport-API](./server-api-reference.md#workflow-control-plane) und halten Sie wiederherstellbare Datenbank- und Payload-Sicherungen vor. Ein Replay-Export benötigt seine referenzierten Objekte und ersetzt keine Datenbank- und Speichersicherung.
 
 ##### Aufbewahrungsänderung prüfen und anwenden {#preview-and-apply-a-retention-change}
 
@@ -242,7 +242,7 @@ Der Plan schreibt nichts. Er ändert keine Regel, markiert keinen Lauf, ruft kei
 | `retroactive` | `true`, wenn der Vorschlag abgeschlossene Läufe zur Bereinigung freigibt, die die aktuelle Regel behält, etwa durch weniger Tage oder eine begrenzte Regel anstelle von `forever`. |
 | `changes` | Abgeschlossene, nicht archivierte Läufe, die bereinigbar werden (`newly_eligible`), es nicht mehr sind (`no_longer_eligible`), es bleiben (`unchanged_eligible`) oder aufbewahrt bleiben (`unchanged_retained`). Jede Gruppe nennt bis zu fünf Beispielläufe, die ältesten zuerst. |
 | `exclusions` | Archivierte Läufe jenseits des vorgeschlagenen Stichtags (`archived`), abgeschlossene Läufe, die ein `forever`-Vorschlag behält (`forever`), und offene Läufe (`not_terminal`). Außerdem bereinigbare Läufe, die eine Bereinigung derzeit überspringen würde, wegen einer offenen verwaisten Aktivität (`detached_activity_hold`), einer Payload-Referenz, die der Server nicht abschließend klären kann (`external_payload_cleanup_unavailable`), oder einer aktiven Online-Sicherungssperre (`backup_hold`). |
-| `policy_revision`, `plan_revision` | Die Werte, die die Anwendung zurücksenden muss. `policy_revision` kennzeichnet die aktuelle Regel des Namespace. `plan_revision` bindet den Plan an diese Regel und genau diesen Vorschlag. |
+| `policy_revision`, `plan_revision` | Die Werte, die Sie beim Anwenden zurücksenden müssen. `policy_revision` kennzeichnet die aktuelle Regel des Namespace. `plan_revision` bindet den Plan an diese Regel und genau diesen Vorschlag. |
 
 Jede Zählung enthält `count`, `lower_bound` und `complete`. Erreicht eine Zählung ihre Suchgrenze, hat sie `count: null` und `complete: false`, und die Liste `incomplete` des Plans nennt sie. Behandeln Sie eine solche Zählung als Mindestwert, nicht als genaue Zahl. Jede Änderung von Aufbewahrungsmodus oder -tagen erzeugt eine neue `policy_revision`. Andere Namespace-Aktualisierungen, etwa eine geänderte Beschreibung, verändern ebenfalls `updated_at` und erzeugen daher meist eine neue Revision, aber nur in der gespeicherten Genauigkeit. PostgreSQL und MySQL runden `updated_at` auf die nächste volle Sekunde, MariaDB schneidet es auf die Sekunde ab. Eine Aktualisierung, die dieselbe Sekunde speichert wie der vorige Namespace-Schreibvorgang, lässt die Revision daher unverändert. Der Server schreibt SQLite-Zeiten mit Millisekunden.
 
@@ -258,7 +258,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces/orders-prod/retent
   -d '{"retention_mode":"bounded","retention_days":7,"policy_revision":"sha256:…","plan_revision":"sha256:…","confirm_retroactive_pruning":true}'
 ```
 
-Die Prüfungen und die Regeländerung laufen in einer Schreibtransaktion, sodass keine andere Regeländerung dazwischen eintreffen kann. Die Anwendung ändert nichts und lehnt ab, wenn:
+Die Prüfungen und die Regeländerung laufen in einer Schreibtransaktion, sodass keine andere Regeländerung dazwischen eintreffen kann. In diesen Fällen lehnt der Server das Anwenden ab und ändert nichts:
 
 | Status und Grund | Ursache | Nächster Schritt |
 | --- | --- | --- |
@@ -267,9 +267,9 @@ Die Prüfungen und die Regeländerung laufen in einer Schreibtransaktion, sodass
 | `422 retention_pruning_confirmation_required` | Der Vorschlag ist rückwirkend und `confirm_retroactive_pruning` ist nicht `true`. | Die neu bereinigbaren Läufe und Ihre Sicherungen prüfen, dann bestätigen. |
 | `422`-Validierungsfehler, `422 invalid_namespace_definition` | Eine Revision fehlt, oder der Vorschlag verletzt die Regeln der Namespace-Aktualisierung. | Die Anfrage korrigieren und neu planen, falls sich der Vorschlag ändert. |
 
-Eine angenommene Anwendung antwortet mit dem Schema `durable-workflow.v2.retention-apply.v1`. Sie meldet `applied_at`, `retroactive`, `confirmed_retroactive_pruning`, die `previous_policy` mit ihrer `previous_policy_revision` und die angewendete `policy` mit ihrer neuen `policy_revision`. Ein Plan, der Aufbewahrungsmodus oder -tage ändert, kann nicht zweimal angewendet werden, weil seine Anwendung die Revision ändert. Ein Plan, der den aktuellen Modus und die aktuellen Tage vorschlägt, lässt die Regel unverändert, verändert aber trotzdem `updated_at`, wodurch andere offene Pläne für den Namespace veraltet sein können. Eine erneute Anwendung wird nur angenommen, wenn sich das gespeicherte `updated_at` nicht geändert hat (bei PostgreSQL, MySQL und MariaDB dieselbe gespeicherte Sekunde), und schreibt dann dieselbe Regel noch einmal. Andernfalls wird sie als veraltet abgelehnt.
+Wird der Plan angewendet, hat die Antwort das Schema `durable-workflow.v2.retention-apply.v1`. Sie meldet `applied_at`, `retroactive`, `confirmed_retroactive_pruning`, die `previous_policy` mit ihrer `previous_policy_revision` und die angewendete `policy` mit ihrer neuen `policy_revision`. Ein Plan, der Aufbewahrungsmodus oder -tage ändert, kann nicht zweimal angewendet werden, weil das Anwenden die Revision ändert. Ein Plan, der den aktuellen Modus und die aktuellen Tage vorschlägt, lässt die Regel unverändert, verändert aber trotzdem `updated_at`, wodurch andere offene Pläne für den Namespace veraltet sein können. Ein erneutes Anwenden wird nur angenommen, wenn sich das gespeicherte `updated_at` nicht geändert hat (bei PostgreSQL, MySQL und MariaDB dieselbe gespeicherte Sekunde), und schreibt dann dieselbe Regel noch einmal. Andernfalls wird es als veraltet abgelehnt.
 
-Die Anwendung ändert nur die Regel des Namespace. Sie markiert, archiviert und bereinigt keinen Lauf und startet keine Schonfrist. Die Regel gilt ab `applied_at`. Jeder spätere Aufbewahrungsdurchlauf bereinigt die abgeschlossenen, nicht archivierten Läufe jenseits des Stichtags, wie er bei diesem Durchlauf gilt. Das kann Läufe einschließen, die nach dem Plan abgeschlossen wurden oder älter geworden sind, und überspringt Läufe, die zu diesem Zeitpunkt archiviert oder gesperrt sind.
+Das Anwenden ändert nur die Regel des Namespace. Es markiert, archiviert und bereinigt keinen Lauf, und es startet keine Schonfrist. Die Regel gilt ab `applied_at`. Jeder spätere Aufbewahrungsdurchlauf bereinigt die abgeschlossenen, nicht archivierten Läufe jenseits des Stichtags, wie er bei diesem Durchlauf gilt. Das kann Läufe einschließen, die nach dem Plan abgeschlossen wurden oder älter geworden sind, und überspringt Läufe, die zu diesem Zeitpunkt archiviert oder gesperrt sind.
 
 ##### Regel direkt aktualisieren {#update-the-retention-policy-directly}
 
@@ -285,7 +285,7 @@ curl -sS -X PUT "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces/orders-prod" \
 
 Senden Sie für `forever` den Wert `{"retention_mode":"forever","retention_days":null}`. Die Rückkehr zu begrenzter Aufbewahrung verlangt eine ausdrückliche Dauer von 1 bis 365 Tagen.
 
-Prüfen Sie die aktuelle Namespace-Regel und begrenzte Liste geeigneter Läufe:
+So sehen Sie die aktuelle Namespace-Regel und die begrenzte Liste der bereinigbaren Läufe:
 
 ```bash
 curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/system/retention?limit=100" \
@@ -296,7 +296,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/system/retention?limit=100" \
 
 `cutoff` beschreibt den aktuellen Suchlauf. `expired_run_count` zählt zurückgegebene Kennungen bis `scan_limit`, nicht den gesamten Rückstand. `scan_pressure: true` bedeutet, dass die Grenze erreicht wurde. Dieser Lesezugriff löscht keine Historie.
 
-Die Änderung ist weder Bereinigungsvorschau noch Schonfrist: Gewöhnliche Worker-Heartbeats können danach bereits eine kleine gedrosselte Bereinigung auslösen. Die Wartungsschleife des Servers, die jede Minute läuft, und ausdrückliche Systemdurchläufe können ebenfalls geeignete Läufe bearbeiten. Sichern und prüfen Sie **vor** Verkürzung der Regel.
+Die Änderung zeigt keine Vorschau und gewährt keine Schonfrist: Gewöhnliche Worker-Heartbeats können danach bereits eine kleine gedrosselte Bereinigung auslösen. Die Wartungsschleife des Servers, die jede Minute läuft, und ausdrückliche Systemdurchläufe können bereinigbare Läufe ebenfalls bearbeiten. Sichern und prüfen Sie, **bevor** Sie die Aufbewahrung verkürzen.
 
 #### Bereinigung und Schutz {#retention-cleanup-and-protections}
 
@@ -304,13 +304,13 @@ Die Änderung ist weder Bereinigungsvorschau noch Schonfrist: Gewöhnliche Worke
 
 :::warning Explizite Laufkennungen umgehen die altersbasierte Auswahl
 
-Die Angabe von `run_ids` zielt unmittelbar auf die angegebenen geschlossenen Läufe, auch auf jüngere als die aktuelle begrenzte Aufbewahrung. Es ist keine Schnittmenge mit abgelaufenen Läufen. Prüfen Sie jedes Ziel als destruktiven Vorgang; lassen Sie `run_ids` für gewöhnliche altersbasierte Bereinigung weg.
+Die Angabe von `run_ids` zielt unmittelbar auf die angegebenen geschlossenen Läufe, auch auf jüngere als die aktuelle begrenzte Aufbewahrung. Ob diese Läufe abgelaufen sind, wird nicht geprüft. Prüfen Sie jeden angegebenen Lauf, denn das Löschen ist endgültig. Für die gewöhnliche Bereinigung nach Alter lassen Sie `run_ids` weg.
 
 :::
 
 Aufbewahrungsdurchläufe überspringen archivierte Läufe und `forever`-Namespaces. Archivierung erhält Historie in derselben Datenbank und ist keine unabhängige Sicherung. Weitere Sperren, etwa unvollendete abgekoppelte Aktivitäten, können Löschung ebenfalls verhindern. Prüfen Sie den gemeldeten Grund, statt einen ausgewählten Lauf als entfernt anzusehen.
 
-Für längere Nachweise als 1 bis 365 Tage wählen Sie Datenbankerhalt oder unabhängige geprüfte Exporte. Das [Verfahren für langfristige Historie](../retention.md#keeping-history-beyond-database-retention) beschreibt `CloseTime`, Paginierung, externe Bytes und Abgleich vor Bereinigung. Die veröffentlichte API kann Archivierung nicht aufheben. Archivierte Läufe können somit später nicht durch Server-Aufbewahrungsdurchläufe gelöscht werden.
+Brauchen Sie die Historie länger als die möglichen 1 bis 365 Tage, behalten Sie sie entweder in der Datenbank oder pflegen unabhängige, geprüfte Exporte. Das [Verfahren für langfristige Historie](../retention.md#keeping-history-beyond-database-retention) beschreibt die Auswahl nach `CloseTime`, die Paginierung, externe Bytes und den Abgleich der Exporte vor der Bereinigung. Die veröffentlichte API kann Archivierung nicht aufheben. Archivierte Läufe können somit später nicht durch Server-Aufbewahrungsdurchläufe gelöscht werden.
 
 Bereinigung entfernt Historie, zugehörige Details und geeignete externe Payloads. Eine spätere Verlängerung stellt sie nicht wieder her.
 
@@ -365,9 +365,10 @@ Bereitschaftsprüfung auf `/api/ready`.
 curl http://localhost:8080/api/ready
 ```
 
-`/api/ready` ist die Bereitstellungsschranke. Sie liefert `200 OK` nur, wenn die
-prozessinterne Timer- und Wartungsschleife läuft und fehlerfrei arbeitet und der
-Server jede Tabelle lesen kann, die sein Schema benötigt:
+`/api/ready` entscheidet, ob ein Deployment weitergehen darf. Der Endpunkt
+liefert `200 OK` nur, wenn die prozessinterne Timer- und Wartungsschleife läuft
+und fehlerfrei arbeitet und der Server jede Tabelle lesen kann, die sein Schema
+benötigt:
 
 ```json
 {
@@ -392,7 +393,7 @@ Server jede Tabelle lesen kann, die sein Schema benötigt:
 }
 ```
 
-Andernfalls liefert sie `503 Service Unavailable` mit `"status":"not_ready"` und
+Andernfalls liefert er `503 Service Unavailable` mit `"status":"not_ready"` und
 `checks.database.status: "failed"`, ohne den `tls`-Block.
 
 - `checks.database.mode: "schema_read"` und `write_capacity_verified: false`

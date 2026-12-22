@@ -119,7 +119,7 @@ Sticky Execution hat keine eigenen Umgebungsvariablen im Server-Image. Zur Stick
 | `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | Lease-Zeitlimit für Abfrageaufgaben an Worker, mindestens 1 Sekunde. Eine Lease überdauert nie die ursprüngliche Frist der Abfrage. | `WORKFLOW_SERVER_QUERY_TASK_LEASE_TIMEOUT` |
 | `DW_QUERY_TASK_TTL_SECONDS` | `180` | Mindestdauer in Sekunden, für die der Server die Ergebniszeilen von Abfrageaufgaben aufbewahrt. Er behält sie länger, wenn Abfrage- und Lease-Zeitlimit das erfordern. | `WORKFLOW_SERVER_QUERY_TASK_TTL_SECONDS` |
 | `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | Maximale Wartezeit eines untätigen Worker-Polls für Abfrageaufgaben in Sekunden. | `WORKFLOW_SERVER_QUERY_TASK_POLL_TIMEOUT` |
-| `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | nicht gesetzt | Knotenweite Grenze für gehaltene Polls für Abfrageaufgaben und Update-Validierung, getrennt von `DW_WORKER_LONG_POLL_MAX_CONCURRENT`. Eine wartende Abfrageaufgabe wird weiterhin beansprucht, bevor ein Poll wartet. Ohne Wert ist das Warten unbegrenzt. | `WORKFLOW_SERVER_QUERY_TASK_POLL_MAX_CONCURRENT` |
+| `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | nicht gesetzt | Knotenweite Grenze für gehaltene Polls für Abfrageaufgaben und Update-Validierung, getrennt von `DW_WORKER_LONG_POLL_MAX_CONCURRENT`. Eine ausstehende Abfrageaufgabe wird weiterhin übernommen, bevor ein Poll wartet. Ohne Wert ist das Warten unbegrenzt. | `WORKFLOW_SERVER_QUERY_TASK_POLL_MAX_CONCURRENT` |
 | `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Standard-Lease-Zeitlimit einer Workflow-Aufgabe in Sekunden. | `WORKFLOW_TASK_TIMEOUT` |
 | `DW_ACTIVITY_TASK_TIMEOUT` | `300` | Standard-Lease-Zeitlimit einer Aktivitätsaufgabe, eine ganze Zahl von 1 bis 86400 Sekunden. Jeder andere Wert verhindert den Start. | `ACTIVITY_TASK_TIMEOUT` |
 | `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Sekunden nach einem Worker-Heartbeat, nach denen die Registrierung als veraltet gilt. | `WORKFLOW_SERVER_WORKER_STALE_AFTER_SECONDS` |
@@ -265,7 +265,7 @@ Diese Einstellungen der Workflow-Engine verwenden das Präfix `DW_V2_*`.
 
 | Variable | Standardwert | Zweck | Alter Alias |
 | --- | --- | --- | --- |
-| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `10000` | Historienereigniszahl, ab der Continue-as-new empfohlen wird. | `WORKFLOW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` |
+| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `10000` | Zahl der Historienereignisse, ab der Continue-as-new empfohlen wird. | `WORKFLOW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` |
 | `DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` | `5242880` | Bytezahl der serialisierten Historie, ab der Continue-as-new empfohlen wird. | `WORKFLOW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY` | nicht gesetzt | Optionaler HMAC-Schlüssel zur Authentifizierung exportierter Historienarchive. | `WORKFLOW_V2_HISTORY_EXPORT_SIGNING_KEY` |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` | nicht gesetzt | Zusammen mit signierten Historienexporten gespeicherte Schlüsselkennung. | `WORKFLOW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` |

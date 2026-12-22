@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: Task-Warteschlangenzulassung
-description: Worker-Slots bemessen, gehaltene Abfragen begrenzen und auf dem Server ablesen, warum eine Task-Warteschlange wartet.
+description: Worker-Slots bemessen, gehaltene Polls begrenzen und auf dem Server ablesen, warum eine Task-Warteschlange wartet.
 tags:
   - admission
   - operations
@@ -18,16 +18,16 @@ keywords:
 Die Task-Warteschlangenzulassung verhindert, dass eine Warteschlange, ein Mandant oder eine nachgelagerte Abhängigkeit die gesamte Worker-Flotte verbraucht. Sie besteht aus drei Teilen:
 
 - Worker-Registrierungen melden lokale Workflow- und Aktivitäts-Slots.
-- Jeder Server-Knoten kann begrenzen, wie viele Worker-Abfragen er offen hält.
+- Jeder Server-Knoten kann begrenzen, wie viele Worker-Polls er offen hält.
 - Abfrage-Tasks haben eine begrenzte Warteschlange für ausstehende Tasks, damit synchrone Lesezugriffe schnell fehlschlagen, statt unbegrenzt zu wachsen.
 
 Zulassung baut auf dem Matching-Vertrag auf. [Task-Zuordnung und -Zuweisung](/docs/polyglot/task-matching-dispatch) erklärt, wie bereite Arbeit gefunden und geleast wird.
 
 ## Wie das Budget angewendet wird {#how-the-budget-is-applied}
 
-Workflow- und Aktivitätsabfragen beginnen mit den Workern, die aktuell für einen Namespace und eine Task-Warteschlange registriert sind. Jeder Worker meldet `max_concurrent_workflow_tasks` und `max_concurrent_activity_tasks`. Der Server summiert aktive, nicht veraltete Worker, um die registrierte Slot-Kapazität der Warteschlange zu berechnen. Wie viele Tasks gleichzeitig laufen, begrenzt die Anzahl der Slots und Worker. Eine eigene Grenze für Leases oder die Zuweisungsrate hat der Server nicht.
+Workflow- und Aktivitäts-Polls gehen von den Workern aus, die aktuell für einen Namespace und eine Task-Warteschlange registriert sind. Jeder Worker meldet `max_concurrent_workflow_tasks` und `max_concurrent_activity_tasks`. Der Server summiert aktive, nicht veraltete Worker, um die registrierte Slot-Kapazität der Warteschlange zu berechnen. Wie viele Tasks gleichzeitig laufen, begrenzt die Anzahl der Slots und Worker. Eine eigene Grenze für Leases oder die Zuweisungsrate hat der Server nicht.
 
-`DW_WORKER_LONG_POLL_MAX_CONCURRENT` begrenzt die Workflow- und Aktivitätsabfragen, die ein Knoten offen hält, und `DW_QUERY_TASK_POLL_MAX_CONCURRENT` seine Abrufe von Abfrage-Tasks. Eine Abfrage, die jenseits der Grenze warten müsste, erhält HTTP `429` mit `long_poll_capacity_exhausted` und `Retry-After: 1`. Ohne Wert gibt es keine Grenze. Siehe die [Konfigurationsreferenz](./server-config-reference.md#native-server-3x).
+`DW_WORKER_LONG_POLL_MAX_CONCURRENT` begrenzt die Workflow- und Aktivitäts-Polls, die ein Knoten offen hält, und `DW_QUERY_TASK_POLL_MAX_CONCURRENT` seine Polls für Abfrage-Tasks. Ein Poll, der jenseits der Grenze warten müsste, erhält HTTP `429` mit `long_poll_capacity_exhausted` und `Retry-After: 1`. Ohne Wert gibt es keine Grenze. Siehe die [Konfigurationsreferenz](./server-config-reference.md#native-server-3x).
 
 Der Server hält eine Workflow-Abfrage (Query), bis ein Worker sie beantwortet. Ein Namespace kann 16 ausstehende oder geleaste Abfrage-Tasks haben. Weitere Abfragen erhalten HTTP `429` mit `query_task_queue_full`.
 
@@ -164,7 +164,7 @@ Eine Zulassungsnutzlast hat drei Abschnitte. Dieses Beispiel lässt die `server_
 
 1. Bemessen Sie Worker-Slots zunächst nach dem Prozess: CPU-lastige Workflow-Tasks haben gewöhnlich geringere Werte als E/A-lastige Aktivitäts-Tasks.
 2. Geben Sie Arbeit, die eine API mit Ratenbegrenzung oder eine gemeinsame Datenbank aufruft, eine eigene Task-Warteschlange und wenige Aktivitäts-Slots.
-3. Untersuchen Sie unter Last `dw task-queue:describe <queue>`. `saturated` bedeutet: Worker-Kapazität erhöhen oder Workflow-Auffächerung senken. `no_active_workers` bedeutet, dass die Warteschlange keinen gesunden Abfrager hat.
+3. Untersuchen Sie unter Last `dw task-queue:describe <queue>`. `saturated` bedeutet: Worker-Kapazität erhöhen oder Workflow-Auffächerung senken. `no_active_workers` bedeutet, dass kein funktionierender Worker die Warteschlange abfragt.
 4. Halten Sie neue Aktivitätsarbeit mit `dw task-queue:pause-activities <queue>` zurück, solange eine Abhängigkeit ausgefallen ist, und geben Sie sie mit `dw task-queue:resume-activities <queue>` wieder frei.
 
 ## Verwandte Leitfäden {#related-guides}

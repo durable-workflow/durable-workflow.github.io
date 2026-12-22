@@ -289,8 +289,8 @@ aufzeichnet. Siehe [Signale](../polyglot/typescript.md#signals) im TypeScript-SD
 </TabItem>
 </Tabs>
 
-Hat ein Wartezustand eine Frist, lassen Sie immer einen Worker laufen: Auch ein
-rechtzeitig eintreffendes Signal kann sonst verlieren. Siehe
+Hat ein Wartezustand eine Frist, lassen Sie immer einen Worker laufen: Sonst
+kann die Frist gewinnen, obwohl ein Signal rechtzeitig eintrifft. Siehe
 [Signal + Timer](./signal+timer.md).
 
 ## Signalunterstützung nach SDK {#signal-support-by-sdk}

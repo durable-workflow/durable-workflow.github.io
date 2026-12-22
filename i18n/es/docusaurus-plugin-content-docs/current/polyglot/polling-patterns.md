@@ -175,7 +175,7 @@ Registre `PollDemo` y `check_status` en el mismo [worker Python](./python.md), y
 
 Continue-as-new reinicia el historial de la ejecución, añade costes de ejecución y enlace, y conserva el plazo original de la ejecución lógica. No proporciona una duración ilimitada.
 
-Use esperas duraderas relativas. `ctx.replay_now()` (SDK de Python 2.15.0+) avanza con los pasos duraderos consumidos y, a partir del SDK de Python 2.24.0, también tiene un valor en la entrada (consulta [Reloj de replay que avanza](./python.md#advancing-replay-clock)); las lecturas del presupuesto de historial estables durante la reproducción siguen siendo un trabajo separado sobre el [presupuesto](https://github.com/durable-workflow/workflow/issues/859). Esta receta no toma decisiones mediante `ctx.now()` ni una longitud de historial recalculada.
+Use esperas duraderas relativas. `ctx.replay_now()` (SDK de Python 2.15.0+) avanza con los pasos duraderos consumidos y, a partir del SDK de Python 2.24.0, también tiene un valor en la entrada (consulte [Reloj de replay que avanza](./python.md#advancing-replay-clock)); las lecturas del presupuesto de historial estables durante la reproducción siguen siendo un trabajo separado sobre el [presupuesto](https://github.com/durable-workflow/workflow/issues/859). Esta receta no toma decisiones mediante `ctx.now()` ni una longitud de historial recalculada.
 
 ## Interrumpa y reconcilie {#interrupt-and-reconcile}
 

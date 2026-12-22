@@ -120,12 +120,12 @@ docker network rm -f durable-workflow
 
 | Service | Port | Rôle |
 |---------|------|---------|
-| API Server et Waterline | 8080 | Clients, workers et page web. Le fichier Compose le publie sur `127.0.0.1` (`SERVER_BIND_ADDRESS`, `SERVER_PORT`) |
+| API du Server et Waterline | 8080 | Clients, workers et page web. Le fichier Compose le publie sur `127.0.0.1` (`SERVER_BIND_ADDRESS`, `SERVER_PORT`) |
 | Base de données | 3306 ou 5432 | Accessible uniquement depuis le réseau Docker dans les exemples ci-dessus |
 
 ## Configuration {#configuration}
 
-Server se configure par variables d’environnement. Les principaux paramètres sont résumés ci-dessous. Le contrat opérateur complet `DW_*` est décrit dans la [référence de configuration](/docs/polyglot/server-config-reference).
+Le Server se configure par variables d’environnement. Les principaux paramètres sont résumés ci-dessous. Tous les paramètres `DW_*` destinés aux opérateurs sont décrits dans la [référence de configuration](/docs/polyglot/server-config-reference).
 
 ### Base de données {#database}
 
@@ -142,7 +142,7 @@ DB_PASSWORD=secret
 
 ### Authentification {#authentication}
 
-Le Server natif utilise l’authentification par jeton. Un `DW_AUTH_TOKEN` partagé est obligatoire : Server refuse de démarrer sans lui. Tant que c’est le seul jeton, il permet tout.
+Le Server natif utilise l’authentification par jeton. Un `DW_AUTH_TOKEN` partagé est obligatoire : le Server refuse de démarrer sans lui. Tant que c’est le seul jeton, il permet tout.
 
 ```bash
 DW_AUTH_DRIVER=token
@@ -161,11 +161,11 @@ DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
 
-Les jetons worker permettent l’enregistrement, le polling, les heartbeats et la fin des tâches. Les jetons opérateur peuvent démarrer, lister, signaler, interroger, mettre à jour, réparer, annuler, terminer, archiver et observer les workflows. Les jetons administrateur accèdent notamment à la gestion des namespaces et de la rétention.
+Les jetons worker permettent l’enregistrement, le polling, les heartbeats et la fin des tâches. Les jetons opérateur peuvent démarrer, lister, interroger, mettre à jour, réparer, annuler, terminer, archiver et observer les workflows, et leur envoyer des signaux. Les jetons administrateur accèdent notamment à la gestion des namespaces et de la rétention.
 
 Une image publiée refuse `DW_AUTH_DRIVER=none`, qui admettrait chaque requête en tant qu’administrateur.
 
-### Conservation {#retention}
+### Rétention {#retention}
 
 Le Server sélectionne l’historique des runs fermés à nettoyer selon la rétention du namespace. La durée bornée par défaut se configure ainsi :
 
@@ -184,11 +184,11 @@ Chaque passage utilise la politique **actuelle** du namespace. Une modification 
 
 Par exemple, le **19 octobre à 12:00 UTC**, un run fermé le **1er octobre à 12:00 UTC** a 18 jours. Il est hors d’une fenêtre de 7 jours et dans une fenêtre de 90 jours. Passer de 90 à 7 jours le rend immédiatement éligible, puis un passage ultérieur peut le nettoyer. Un run fermé exactement à la borne est exclu de ce passage, qui utilise une comparaison strictement antérieure.
 
-#### Vérifier une modification de conservation {#review-a-retention-change}
+#### Vérifier une modification de la rétention {#review-a-retention-change}
 
 Avant de raccourcir la rétention, examinez les dates de fermeture et préservez l’historique requis. Exportez les runs importants via l’[API d’export](./server-api-reference.md#workflow-control-plane) et conservez des sauvegardes récupérables de la base et des payloads externes. Un export de relecture doit conserver ses objets référencés et ne remplace pas une sauvegarde de la base et du stockage.
 
-##### Prévisualiser et appliquer une modification de conservation {#preview-and-apply-a-retention-change}
+##### Prévisualiser et appliquer une modification de la rétention {#preview-and-apply-a-retention-change}
 
 Le Server natif 3.30.0 et versions ultérieures peut montrer l’effet d’une politique proposée avant son entrée en vigueur, puis ne l’appliquer que tant que cette prévisualisation reste valable. Les deux routes exigent un identifiant administrateur. `PUT /api/namespaces/{namespace}`, décrit plus bas, ne change pas. Il active toujours une politique immédiatement, sans plan ni confirmation, si bien que les clients existants continuent de fonctionner.
 
@@ -210,7 +210,7 @@ Le plan n’écrit rien. Il ne modifie aucune politique, ne marque aucun run, ne
 | `retroactive` | `true` lorsque la proposition rend éligibles à la suppression des runs fermés que la politique actuelle conserve, par exemple avec moins de jours ou une politique bornée qui remplace `forever`. |
 | `changes` | Runs fermés et non archivés qui deviennent éligibles (`newly_eligible`), ne le sont plus (`no_longer_eligible`), le restent (`unchanged_eligible`) ou restent conservés (`unchanged_retained`). Chaque groupe cite jusqu’à cinq runs d’exemple, les plus anciens d’abord. |
 | `exclusions` | Runs archivés au-delà de la date limite proposée (`archived`), runs fermés qu’une proposition `forever` conserve (`forever`) et runs ouverts (`not_terminal`). Aussi les runs éligibles qu’une suppression ignorerait actuellement à cause d’une activité abandonnée encore ouverte (`detached_activity_hold`), d’une référence de payload que le Server ne peut pas régler (`external_payload_cleanup_unavailable`) ou d’un blocage actif de sauvegarde en ligne (`backup_hold`). |
-| `policy_revision`, `plan_revision` | Les valeurs que l’application doit renvoyer. `policy_revision` identifie la politique actuelle du namespace. `plan_revision` lie le plan à cette politique et à cette proposition exacte. |
+| `policy_revision`, `plan_revision` | Les valeurs à renvoyer quand vous appliquez le plan. `policy_revision` identifie la politique actuelle du namespace. `plan_revision` lie le plan à cette politique et à cette proposition exacte. |
 
 Chaque décompte porte `count`, `lower_bound` et `complete`. Un décompte qui atteint sa borne a `count: null` et `complete: false`, et la liste `incomplete` du plan le nomme. Traitez ce décompte comme un minimum, pas comme un chiffre exact. Toute modification du mode ou des jours de rétention produit une nouvelle `policy_revision`. Les autres mises à jour du namespace, comme un changement de description, modifient aussi `updated_at` et produisent donc généralement une nouvelle révision, mais seulement à la précision stockée. PostgreSQL et MySQL arrondissent `updated_at` à la seconde entière la plus proche et MariaDB le tronque à la seconde. Une mise à jour qui stocke la même seconde que l’écriture précédente du namespace laisse donc la révision inchangée. Le Server écrit les horodatages SQLite avec les millisecondes.
 
@@ -226,7 +226,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces/orders-prod/retent
   -d '{"retention_mode":"bounded","retention_days":7,"policy_revision":"sha256:…","plan_revision":"sha256:…","confirm_retroactive_pruning":true}'
 ```
 
-Les vérifications et la mise à jour de la politique s’exécutent dans une seule transaction d’écriture, si bien qu’aucune autre modification de politique ne peut s’intercaler. L’application ne change rien et refuse lorsque :
+Les vérifications et la mise à jour de la politique s’exécutent dans une seule transaction d’écriture, si bien qu’aucune autre modification de politique ne peut s’intercaler. Le Server refuse d’appliquer le plan, sans rien changer, lorsque :
 
 | Statut et motif | Cause | Étape suivante |
 | --- | --- | --- |
@@ -235,9 +235,9 @@ Les vérifications et la mise à jour de la politique s’exécutent dans une se
 | `422 retention_pruning_confirmation_required` | La proposition est rétroactive et `confirm_retroactive_pruning` ne vaut pas `true`. | Examinez les runs nouvellement éligibles et vos sauvegardes, puis confirmez. |
 | Erreurs de validation `422`, `422 invalid_namespace_definition` | Une révision manque, ou la proposition enfreint les règles de la mise à jour du namespace. | Corrigez la requête et planifiez de nouveau si la proposition change. |
 
-Une application acceptée répond avec le schéma `durable-workflow.v2.retention-apply.v1`. Elle indique `applied_at`, `retroactive`, `confirmed_retroactive_pruning`, la `previous_policy` avec sa `previous_policy_revision`, et la `policy` appliquée avec sa nouvelle `policy_revision`. Un plan qui modifie le mode ou les jours de rétention ne peut pas être appliqué deux fois, car son application change la révision. Un plan qui propose le mode et les jours actuels laisse la politique inchangée, mais modifie quand même `updated_at`, ce qui peut rendre périmés d’autres plans en attente pour le namespace. Une nouvelle application n’est acceptée que si le `updated_at` stocké n’a pas changé (sur PostgreSQL, MySQL et MariaDB, la même seconde stockée), et réécrit alors la même politique. Sinon, elle est refusée comme périmée.
+Quand le plan est appliqué, la réponse suit le schéma `durable-workflow.v2.retention-apply.v1`. Elle indique `applied_at`, `retroactive`, `confirmed_retroactive_pruning`, la `previous_policy` avec sa `previous_policy_revision`, et la `policy` appliquée avec sa nouvelle `policy_revision`. Un plan qui modifie le mode ou les jours de rétention ne peut pas être appliqué deux fois, car son application change la révision. Un plan qui propose le mode et les jours actuels laisse la politique inchangée, mais modifie quand même `updated_at`, ce qui peut rendre périmés d’autres plans en attente pour le namespace. L’appliquer de nouveau n’est accepté que si le `updated_at` stocké n’a pas changé (sur PostgreSQL, MySQL et MariaDB, la même seconde stockée), et réécrit alors la même politique. Sinon, la demande est refusée comme périmée.
 
-L’application ne modifie que la politique du namespace. Elle ne marque, n’archive et ne supprime aucun run, et n’ouvre aucun délai de grâce. La politique est active à partir de `applied_at`. Chaque passage de rétention ultérieur supprime les runs fermés et non archivés au-delà de la date limite telle qu’elle est lors de ce passage. Cela peut inclure des runs fermés ou devenus plus anciens après le plan, et ignore les runs archivés ou bloqués à ce moment.
+Appliquer le plan ne modifie que la politique du namespace. Cela ne marque, n’archive et ne supprime aucun run, et n’ouvre aucun délai de grâce. La politique est active à partir de `applied_at`. Chaque passage de rétention ultérieur supprime les runs fermés et non archivés au-delà de la date limite telle qu’elle est lors de ce passage. Cela peut inclure des runs fermés ou devenus plus anciens après le plan, et ignore les runs archivés ou bloqués à ce moment.
 
 ##### Mettre à jour la politique directement {#update-the-retention-policy-directly}
 
@@ -272,23 +272,23 @@ La modification n’est ni une prévisualisation du nettoyage ni un délai de gr
 
 :::warning Les identifiants de run explicites contournent la sélection par âge
 
-Fournir `run_ids` cible directement ces runs fermés, même plus récents que la fenêtre bornée actuelle. Ce n’est pas une intersection avec la liste des runs expirés. Examinez chaque cible comme une opération destructive. Omettez `run_ids` pour le nettoyage ordinaire selon l’âge.
+Fournir `run_ids` cible directement ces runs fermés, même plus récents que la fenêtre bornée actuelle. Le Server ne vérifie pas s’ils sont expirés. Contrôlez chaque run visé, car la suppression est définitive. Omettez `run_ids` pour le nettoyage ordinaire selon l’âge.
 
 :::
 
 Les passages ignorent les runs archivés et les namespaces en mode `forever`. L’archive conserve l’historique dans la même base, sans créer de sauvegarde indépendante. D’autres blocages, comme du travail d’activité détachée inachevé, peuvent aussi empêcher la suppression. Vérifiez le motif rapporté plutôt que de supposer qu’un run sélectionné a été supprimé.
 
-Pour conserver plus longtemps que 1 à 365 jours, choisissez entre l’historique en base et des exports indépendants vérifiés. La [procédure d’historique long terme](../retention.md#keeping-history-beyond-database-retention) couvre `CloseTime`, pagination, objets externes et réconciliation avant suppression. L’API publiée n’a pas de désarchivage. Un run archivé ne peut donc plus être supprimé par les passages de rétention Server.
+Pour garder l’historique au-delà de la limite de 365 jours, choisissez entre le conserver en base et tenir à jour des exports indépendants vérifiés. La [procédure d’historique long terme](../retention.md#keeping-history-beyond-database-retention) couvre la sélection par `CloseTime`, la pagination, les objets externes et le rapprochement des exports avant suppression. L’API publiée n’a pas de désarchivage. Un run archivé ne peut donc plus être supprimé par les passages de rétention du Server.
 
-Un export d’historique préserve les références externes, pas une copie indépendante de leurs objets. Sur Server native 3.0.3 ou ultérieur, `dw workflow:history-archive` (dw 2.13.0 ou ultérieur, identifiant administrateur) écrit une archive autonome vérifiée. Elle contient l’export, les octets exacts de chaque objet externe qu’il référence, un manifeste de leurs empreintes et un reçu. L’archive reste lisible après que la rétention a nettoyé le run, et sans le Server ni son stockage de payloads. Consultez les [commandes d’archive d’historique](./cli-reference.md#history-archives) et le [guide du format d’archive](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md) du Server. Server native 3.30.0 ajoute seulement le vérificateur hors ligne `durable-workflow-server history-archive verify`. Refusez aussi les historiques déjà nettoyés plutôt que de faire confiance à leur indicateur `history_complete` : le cas connu de fausse complétude reste ouvert dans [Workflow #856](https://github.com/durable-workflow/workflow/issues/856).
+Un export d’historique préserve les références externes, pas une copie indépendante de leurs objets. Sur le Server natif 3.0.3 ou ultérieur, `dw workflow:history-archive` (dw 2.13.0 ou ultérieur, identifiant administrateur) écrit une archive autonome vérifiée. Elle contient l’export, les octets exacts de chaque objet externe qu’il référence, un manifeste de leurs empreintes et un reçu. L’archive reste lisible après que la rétention a nettoyé le run, et sans le Server ni son stockage de payloads. Consultez les [commandes d’archive d’historique](./cli-reference.md#history-archives) et le [guide du format d’archive](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md) du Server. Le Server natif 3.30.0 ajoute seulement le vérificateur hors ligne `durable-workflow-server history-archive verify`. Refusez aussi les historiques déjà nettoyés plutôt que de faire confiance à leur indicateur `history_complete` : le cas connu de fausse complétude reste ouvert dans [Workflow #856](https://github.com/durable-workflow/workflow/issues/856).
 
-Le nettoyage supprime historique, détails associés et payloads externes éligibles. Allonger la politique ensuite ne les récupère pas.
+Le nettoyage supprime l’historique, les détails associés et les payloads externes éligibles. Allonger la politique ensuite ne les récupère pas.
 
-### Espaces de noms {#namespaces}
+### Namespaces {#namespaces}
 
 Le Server natif crée le namespace `default` en même temps que son schéma au démarrage, et une requête qui omet l’en-tête de namespace utilise `default`.
 
-Créez les espaces de noms par l’API :
+Créez les namespaces par l’API :
 
 ```bash
 curl -X POST http://localhost:8080/api/namespaces \
@@ -312,7 +312,7 @@ Le Server natif publie trois points de découverte. `GET /api/health` et `GET /a
 curl http://localhost:8080/api/health
 ```
 
-Renvoie `200 OK` lorsque Server parvient à exécuter une requête triviale sur sa base de données :
+Renvoie `200 OK` lorsque le Server parvient à exécuter une requête triviale sur sa base de données :
 
 ```json
 {"status":"serving","checks":{"database":true}}
@@ -326,7 +326,7 @@ Si cette requête échoue, la route renvoie `503 Service Unavailable` avec `"sta
 curl http://localhost:8080/api/ready
 ```
 
-`/api/ready` est la barrière de déploiement. Elle ne renvoie `200 OK` que si la boucle in-process des timers et de maintenance tourne sans erreur et si Server peut lire chaque table requise par son schéma :
+`/api/ready` est la barrière de déploiement. Elle ne renvoie `200 OK` que si la boucle interne des temporisateurs et de la maintenance tourne sans erreur et si le Server peut lire chaque table requise par son schéma :
 
 ```json
 {
@@ -558,7 +558,7 @@ DW_WATERLINE_ENABLED=true
 Ouvrez ensuite `/waterline/` à l’adresse du Server, par exemple
 `https://server.example.com/waterline/`, et connectez-vous avec un jeton
 `viewer`, `operator` ou `admin`, ou avec `DW_AUTH_TOKEN`. Tant que Waterline est
-désactivé, cette adresse répond seulement
+désactivée, cette adresse répond seulement
 `Invalid or missing authentication token.`
 
 Sur votre machine, sans HTTPS, définissez aussi
@@ -674,7 +674,7 @@ Seuls les points de découverte et de santé n’exigent **pas** `X-Durable-Work
 
 **À vérifier :**
 1. `DW_AUTH_DRIVER` correspond-il à la méthode du client ?
-2. Le jeton est-il identique entre client et Server ?
+2. Le jeton est-il identique entre le client et le Server ?
 3. L’en-tête d’authentification est-il présent ? `Authorization: Bearer $TOKEN`
 
 ## Pour aller plus loin {#learn-more}

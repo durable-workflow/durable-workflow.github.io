@@ -208,8 +208,8 @@ go run .
 </details>
 
 **Résultat attendu :** `status=completed` et un résultat JSON contenant
-`"greeting":"Hello, Go!"`. Le programme attend le résultat du workflow, puis
-lit l’état durable de l’exécution depuis Server avant d’arrêter son worker.
+`"greeting":"Hello, Go!"`. Le programme attend le résultat du workflow, puis lit
+l’état durable de l’exécution sur le Server avant d’arrêter son worker.
 
 Poursuivez avec le [guide du SDK Go](/docs/polyglot/go/).
 
@@ -278,7 +278,7 @@ PHP
 #### Client et lecture du résultat {#client-and-result-reader}
 
 Ce client démarre un workflow portant un nom unique, attend l’exécution
-sélectionnée, puis décrit l’état terminal durable conservé par Server.
+sélectionnée, puis lit l’état final durable conservé par le Server.
 
 <!-- docs-example id="quickstart.php.client" -->
 ```bash
@@ -334,10 +334,9 @@ Poursuivez avec le [guide du SDK PHP](/docs/polyglot/php/).
 </TabItem>
 <TabItem value="python" label="Python">
 
-Prérequis : Python 3.10 ou une version ultérieure.
-Le programme exécute le worker et le client dans un seul processus.
-Ils communiquent toujours avec Server par les API publiques des workers
-et du plan de contrôle.
+Prérequis : Python 3.10 ou une version ultérieure. Le programme exécute le
+worker et le client dans un seul processus. Ils communiquent toujours avec le
+Server par les API publiques des workers et du plan de contrôle.
 
 1. **Installer le SDK.**
 
@@ -423,8 +422,8 @@ python greeter.py
 </details>
 
 **Résultat attendu :** `status=completed` et un résultat contenant
-`Hello, Python!`. Les deux derniers appels au SDK lisent le résultat et
-l’état terminal durable de l’exécution sélectionnée depuis Server.
+`Hello, Python!`. Les deux derniers appels au SDK lisent sur le Server le
+résultat et l’état final durable de l’exécution sélectionnée.
 
 Poursuivez avec le [guide du SDK Python](/docs/polyglot/python/).
 
@@ -658,8 +657,8 @@ docker volume rm durable-workflow-quickstart
 - Lisez le guide de votre langage : [Go](/docs/polyglot/go/),
   [PHP](/docs/polyglot/php/), [Python](/docs/polyglot/python/),
   [Rust](/docs/polyglot/rust/) ou [TypeScript](/docs/polyglot/typescript/).
-- Démarrez, inspectez et signalez des workflows depuis un terminal avec la
-  [CLI](/docs/polyglot/cli/). Quand une exécution n’avance pas,
+- Démarrez et inspectez des workflows, et envoyez-leur des signaux, depuis un
+  terminal avec la [CLI](/docs/polyglot/cli/). Quand une exécution n’avance pas,
   `dw debug workflow <workflow-id>` en donne la raison.
 - Pour un script shell ou un job de CI,
   [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) écrit un worker en Bash

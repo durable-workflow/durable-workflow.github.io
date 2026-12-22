@@ -285,7 +285,7 @@ Estos ajustes del motor de workflows usan el prefijo `DW_V2_*`.
 
 | Variable | Valor predeterminado | Propósito | Alias anterior |
 | --- | --- | --- | --- |
-| `DW_OBSERVABILITY_CONTEXT_ENABLED` | `false` | `true` o `1` acepta el `traceparent` W3C de quien llama al iniciar, señalizar, actualizar o cancelar un workflow, y lo entrega en los sondeos que lo solicitan. | - |
+| `DW_OBSERVABILITY_CONTEXT_ENABLED` | `false` | `true` o `1` acepta el `traceparent` W3C de quien llama al iniciar, actualizar o cancelar un workflow o al enviarle una señal, y lo entrega en los sondeos que lo solicitan. | - |
 | `DW_STORAGE_ADMISSION_FILE` | `unset` | Archivo local opcional de observación de presión de almacenamiento, de solo lectura; observaciones inválidas o antiguas bloquean escrituras. | - |
 | `DW_STORAGE_ADMISSION_SOURCE` | `unset` | Identidad esperada del recurso de almacenamiento en la observación de admisión. | - |
 | `DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` | `15` | Edad máxima de la observación de almacenamiento en segundos, entre 1 y 300. | - |
@@ -302,11 +302,11 @@ Además de sus ajustes `DW_*`, el Server lee estas variables.
 
 ## TLS de base de datos {#database-tls}
 
-Configura estos valores en todas las réplicas del Server y en todos los comandos de
-esquema (`schema-bootstrap`, `schema-upgrade`, `schema-check`) que usen la misma base
-de datos. PostgreSQL usa `prefer` por defecto. MySQL y MariaDB conservan sus valores
-de conexión si no se indica modo. Ninguno de los dos casos garantiza una conexión
-cifrada y autenticada.
+Configure estos valores en todas las réplicas del Server y en todos los comandos
+de esquema (`schema-bootstrap`, `schema-upgrade`, `schema-check`) que usen la
+misma base de datos. PostgreSQL usa `prefer` por defecto. MySQL y MariaDB
+conservan sus valores de conexión si no se indica modo. Ninguno de los dos casos
+garantiza una conexión cifrada y autenticada.
 
 | `DB_SSLMODE` | PostgreSQL | MySQL / MariaDB |
 | --- | --- | --- |

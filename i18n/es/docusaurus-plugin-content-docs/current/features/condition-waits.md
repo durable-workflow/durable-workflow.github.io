@@ -256,9 +256,9 @@ nueva opción `revision` cuando cambie el significado del predicado.
 - Llama a las esperas por condición solo desde código de workflow, nunca desde
   actividades.
 
-Si una espera tiene plazo, mantén un worker en marcha: una señal o una
-actualización que llega a tiempo puede perder de todos modos. Consulta
-[Señal + temporizador](./signal+timer.md).
+Si una espera tiene plazo, mantén un worker en marcha: si no, el plazo puede
+ganar aunque la señal o la actualización llegue a tiempo. Consulta [Señal +
+temporizador](./signal+timer.md).
 
 Una espera por condición con timeout es la forma con plazo de una espera de
 señal; consulta [Señal + temporizador](./signal+timer.md). Para hacer

@@ -95,7 +95,7 @@ sans transfert à chaud de l’état en cours :
 - Consultez les [capacités des clients et workers](/docs/polyglot/cli-python-parity/)
   pour remplacer les appels locaux au plan de contrôle par une automatisation
   reposant sur Server.
-- Utilisez Waterline ou l’export d’historique natif de Server comme preuve
+- Utilisez Waterline ou l’export d’historique natif du Server comme preuve
   d’audit. Les exécutions existantes se terminent sur leur runtime source.
 
 Trois règles de migration sont impératives :

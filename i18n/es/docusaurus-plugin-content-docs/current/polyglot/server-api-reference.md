@@ -635,7 +635,7 @@ Cada resumen está limitado a 4096 bytes UTF-8 serializados. Una transición inc
 
 ### Filtros y continuación de listas de programaciones {#schedule-list-filters}
 
-`GET /api/schedules` lee el espacio de nombres de la solicitud. Envíe estos parámetros de consulta con la codificación URL habitual:
+`GET /api/schedules` lee el espacio de nombres de la solicitud. Envía estos parámetros de consulta con la codificación URL habitual:
 
 | Parámetro | Valor admitido |
 | --- | --- |

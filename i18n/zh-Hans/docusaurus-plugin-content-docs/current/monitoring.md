@@ -183,80 +183,6 @@ DW_WATERLINE_ENABLED=true
 
 [Server 参考（英文）](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)涵盖完整行为，包括反向代理和会话 API。要从服务镜像迁移，请按照[迁移到 Server 内置的 Waterline](./waterline-migration.md)操作。
 
-### Waterline 服务 {#waterline-service}
-
-:::warning 已弃用
-
-`durableworkflow/waterline` 服务镜像自 Server 3.52.1 起已弃用。它的安全修复持续到 2027-06-30，此后不再受支持。请改用[内置于 Server 的 Waterline](#built-in-waterline)，并按照[迁移指南](./waterline-migration.md)操作，其中列出了每个 `WATERLINE_*` 设置的对应关系。嵌入式 Composer 软件包未弃用。
-
-:::
-
-已发布镜像内含自己的 PHP 和 Laravel 运行时。容器宿主无需安装 PHP、Composer 或工作流软件包，Waterline 也从不连接独立 Server 的数据库。
-
-以下示例将 Waterline 绑定到宿主回环地址的 `8080` 端口，将其自身 UI 状态持久化到命名卷，并连接一个 Server 命名空间：
-
-```bash
-export WATERLINE_SERVER_ENDPOINT=https://workflow.example.com
-export WATERLINE_SERVER_TOKEN=replace-with-a-server-token
-
-docker run --detach \
-  --name waterline \
-  --restart unless-stopped \
-  --publish 127.0.0.1:8080:8080 \
-  --volume waterline-data:/data \
-  --env WATERLINE_SERVER_ENDPOINT \
-  --env WATERLINE_SERVER_TOKEN \
-  --env WATERLINE_NAMESPACE=orders \
-  --env WATERLINE_ACCESS_MODE=read_only \
-  --env WATERLINE_ALLOW_UNAUTHENTICATED=true \
-  --env APP_URL=https://waterline.example.com \
-  durableworkflow/waterline:%%artifact.waterlineVersion%%
-```
-
-请使用 2.16.0 或更高版本的镜像。2.14.0 镜像，以及发布到 Docker Hub 但从未公告的 2.15.0 镜像，都包含受 CVE-2026-118514 和 CVE-2026-118516 影响的 Symfony 7.4.21。嵌入式 Waterline 使用你的应用自己的 Symfony 包，请在应用中更新它们。
-
-通过 `APP_URL` 所表示的 URL 打开 `/waterline`。镜像监听容器内的 `8080` 端口；仅在有意修改内部端口时设置 `PORT`。`WATERLINE_PATH` 用于修改默认的 `waterline` URL 前缀。仓库还发布了采用相同连接边界的 [Docker Compose 服务定义](https://github.com/durable-workflow/waterline/blob/main/deploy/docker-compose.service.yml)。
-
-服务模式有两个独立的身份验证层：
-
-1. `WATERLINE_SERVER_TOKEN` 是 Waterline 通过 PHP SDK 调用 `WATERLINE_SERVER_ENDPOINT` 时使用的 bearer 凭据。观察工作流、Worker、队列和计划任务需要 Server operator 角色；Server 健康和操作指标可能需要 admin 角色。
-2. 浏览器和 Waterline API 访问是部署的入口边界。独立镜像没有宿主 Laravel 用户目录。因此，`WATERLINE_ALLOW_UNAUTHENTICATED=true` 只能用于带身份验证的反向代理之后，或上述回环绑定之类的私有接口上。在外围身份验证边界到位之前，保持为 `false`。
-
-将 `WATERLINE_NAMESPACE` 设置为操作人员要检查的命名空间。Waterline 在每个 SDK 请求中发送它。默认的 `WATERLINE_ACCESS_MODE=read_only` 会阻止 Waterline 中的变更操作；只有 Server 令牌被授权执行所需命令时才使用 `operator`。
-
-`/data` 卷保存 Waterline 自有的已保存视图、显示偏好和 Laravel 运行时状态。默认配置下，它包含位于 `/data/waterline.sqlite` 的文件型 SQLite 数据库，绝不包含 Server 的工作流历史。如果 Waterline 自身状态必须存入 MySQL 或 PostgreSQL，使用 `DATABASE_URL` 或常规 `DB_*` 设置。
-
-#### 健康与指标 {#health-and-metrics}
-
-不同问题使用不同探针：
-
-| 接口 | 能证明什么 |
-| --- | --- |
-| `GET /up` | Waterline HTTP 进程已启动并能响应请求。镜像的 Docker 健康检查使用此路由。 |
-| `GET /waterline/api/v2/health` | Waterline 能通过 PHP SDK 组合命名空间级 Server 健康、Worker 注册和任务队列证据。 |
-| `GET /waterline/api/stats` | Waterline 使用的仪表板总量和基于 Server 的操作摘要。 |
-| Server 上的 `GET /api/system/health` 和 `GET /api/system/operator-metrics` | 独立于 Waterline 的 Server 原生健康与操作契约。 |
-
-应将 `/waterline/api/stats` 视为操作 JSON，而非 Prometheus 抓取端点。Worker SDK 指标、日志、追踪和自定义应用遥测仍来自 Worker 进程。如果 `/up` 健康而 Waterline 健康或 stats 响应不可用，应排查 Server 连接、授权、命名空间或 SDK 能力边界，而不是认定 Waterline 进程失败。
-
-#### 工作流可见性与操作 {#workflow-visibility-and-operator-actions}
-
-服务模式下，列表视图、所选运行详情、历史导出、计划任务、Worker 状态、任务队列证据、信号、更新、查询、修复、取消、终止和归档都通过 PHP SDK 从配置的独立 Server 投影而来。Waterline 路由结构仍以 [Waterline 操作 API 参考](./waterline-operator-api.md)为准；底层 Server 契约仍以 [Server API 参考](./polyglot/server-api-reference.md)为准。
-
-Waterline 只显示配置的命名空间和所连接 Server 拥有的运行实例。嵌入运行实例仍通过对应的嵌入式 Waterline 部署查看，Server 管理的运行实例则通过服务部署或 Server 原生接口查看。切换 Waterline 后端不会迁移或合并运行实例。
-
-#### 故障排查边界 {#troubleshooting-boundaries}
-
-| 症状 | 应检查的边界 |
-| --- | --- |
-| 容器尚未提供 `/up` 就退出 | 检查必需的 `WATERLINE_SERVER_ENDPOINT`、`/data` 可写性、`PORT` 有效性、数据库设置和有限范围的启动迁移日志。 |
-| 基于 Server 的视图返回 `401` 或 `403` | 检查 `WATERLINE_SERVER_TOKEN` 及其 Server 角色。Waterline 入口拒绝是独立的代理或 `WATERLINE_ALLOW_UNAUTHENTICATED` 问题。 |
-| 变更路由返回 `waterline_read_only` | 保持部署只读，或明确设置 `WATERLINE_ACCESS_MODE=operator`；Server 令牌仍必须授权该命令。 |
-| 预期的工作流未出现 | 确认 `WATERLINE_NAMESPACE`、Server 端点，以及哪个运行时接受了工作流启动。Waterline 不会搜索其他命名空间或嵌入式运行时。 |
-| `/up` 通过，但健康、stats 或视图报告能力不可用 | 先通过 Server API 或 CLI 直接验证端点，再检查令牌角色，以及已发布 Waterline/PHP SDK 组合是否提供所需方法。 |
-| 服务目录路由报告 `backend_capability_unavailable` | 服务模式不镜像 Waterline 的嵌入式跨命名空间服务目录。请通过所连接 Server 的原生服务端点和 API 使用此能力。 |
-| Waterline 中缺少自定义指标 | 检查 Worker 的指标导出器。Waterline 报告持久操作事实，不报告任意进程指标。 |
-
 ### 环境横幅 {#waterline-environment-banner}
 
 使用 Waterline 环境横幅区分生产环境与非生产环境的标签页。内置于 Server 的 Waterline 读取 `DW_WATERLINE_ENV_NAME` 和 `DW_WATERLINE_ENV_COLOR`，颜色取名称：`blue`、`green`、`orange`、`purple`、`red`、`yellow` 或 `neutral`。[迁移指南](./waterline-migration.md#environment-badge-colors)将下方的十六进制值转换为这些名称。
@@ -288,38 +214,6 @@ php artisan config:cache
 ```
 
 横幅与 `.env` 不一致时，检查 Waterline 最终解析的配置；重建前仍会使用缓存值。在独立服务模式中，更新 Waterline 部署环境并重新创建或重新部署其容器，使新值生效。这些是 Waterline 显示设置，应配置在上文的 Waterline 服务中。
-
-## 列表与详情 API {#list-and-detail-api}
-
-Waterline 列表视图（`/waterline/api/flows/{bucket}`）和所选运行详情端点（`/waterline/api/flows/{id}`）返回类型化 JSON 契约，可直接供自己的仪表板或脚本使用。[Waterline 操作 API 参考](./waterline-operator-api.md)说明端点列表、所选运行字段族、历史导出、可操作性、计划任务、已保存视图、偏好和操作契约。
-
-### 可操作性契约 {#actionability-contract}
-
-Waterline 以带版本的可操作性契约标注列表行、所选运行详情响应和历史导出。使用方应将 `actionability_contract.schema = waterline.actionability` 和 `actionability_contract.version = 1` 视为以下字段的契约标识。
-
-运行级 `actionability` 回答所选运行实例能否修复：
-
-| 字段 | 含义 |
-| --- | --- |
-| `repair_state` | `repairable`、`blocked`、`not_needed` 或 `unknown` 之一。 |
-| `repairable` | `repair_state = repairable` 的布尔简写。 |
-| `blocked_reason` | `repair_state = blocked` 时的稳定原因码。 |
-| `status_bucket` | 决定运行级判断的 Waterline 状态分组。 |
-| `closed_reason` | 运行实例关闭时的持久关闭原因。 |
-| `task_problem` | Waterline 是否在运行实例上发现任务级问题。 |
-| `diagnostic_only_evidence` | 至少一条子证据行提供信息但不能作为恢复来源时为 true。 |
-
-`activities`、`waits`、`timers`、`exceptions`、`logs` 以及时间线/导出条目中的证据行，也可以包含自己的 `actionability` 块：
-
-| 字段 | 含义 |
-| --- | --- |
-| `state` | 行是有效修复来源时为 `actionable`，否则为 `diagnostic_only`。 |
-| `repair_source` | 仅在行具有可修复的权威来源时为 true。 |
-| `diagnostic_only` | 该行不得用作恢复来源时为 true。 |
-| `history_authority` | 来源权威，例如 `typed_history`、`mutable_open_fallback`、`failure_row_fallback` 或 `unsupported_terminal_without_history`。 |
-| `history_unsupported_reason` | 不受支持的回退历史的稳定原因码。 |
-
-自动化应根据 `actionability.repair_state`、`actionability.repairable` 和行级 `actionability.repair_source` 控制是否提供修复、恢复和重放操作。即使包含有用的失败或回退元数据，`diagnostic_only = true` 的行也绝不是持久恢复来源。`history_authority = unsupported_terminal_without_history` 的行仅是诊断证据；它们解释运行实例为何被阻止，却不能证明存在足够的类型化历史来安全重建进度。
 
 ## 通过 Waterline 执行控制平面操作 {#control-plane-actions-from-waterline}
 

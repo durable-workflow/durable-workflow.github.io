@@ -442,8 +442,8 @@ SDKs, mit denen Sie Validatoren schreiben können: <SdkSupport feature="update_v
 
 ## Nach einer unsicheren Antwort wiederherstellen {#recover-after-an-uncertain-response}
 
-Hat ein Wartezustand eine Frist, lassen Sie immer einen Worker laufen: Auch ein
-rechtzeitig eintreffendes Update kann sonst verlieren. Siehe
+Hat ein Wartezustand eine Frist, lassen Sie immer einen Worker laufen: Sonst
+kann die Frist gewinnen, obwohl ein Update rechtzeitig eintrifft. Siehe
 [Signal + Timer](./signal+timer.md).
 
 Die Annahme, das Ergebnis des Handlers und eine externe fachliche Wirkung sind

@@ -233,7 +233,7 @@ composer require %%artifact.phpSdkComposerPackage%%
 <details>
 <summary>Vollständiger ausführbarer PHP-Quellcode</summary>
 
-Der Worker registriert einen Workflow-Typ und einen Aktivitätstyp in seiner eigenen Aufgabenwarteschlange.
+Der Worker registriert einen Workflow-Typ und einen Aktivitätstyp in seiner eigenen Task-Queue.
 
 <!-- docs-example id="quickstart.php.worker" -->
 ```bash
@@ -606,9 +606,9 @@ Fahren Sie mit dem [TypeScript-SDK-Leitfaden](/docs/polyglot/typescript/) fort.
 </Tabs>
 
 In jedem Tab hat die Aktivität 10 Sekunden pro Versuch und bis zu drei Versuche.
-Legen Sie beides auch für Ihre eigenen Aktivitäten fest. Ohne Retry-Richtlinie
-gibt es nur einen Versuch, und ein einziger Fehler oder ein verlorener Worker
-beendet den Workflow. Lesen Sie die
+Legen Sie beides auch für Ihre eigenen Aktivitäten fest. Ohne
+Wiederholungsrichtlinie gibt es nur einen Versuch, und ein einziger Fehler oder
+ein verlorener Worker beendet den Workflow. Lesen Sie die
 [Aktivitätsoptionen](/docs/polyglot/activity-options/), bevor Sie etwas
 wiederholen lassen, das nicht zweimal passieren darf.
 
@@ -636,8 +636,8 @@ docker volume rm durable-workflow-quickstart
 - Lesen Sie den Leitfaden für Ihre Sprache: [Go](/docs/polyglot/go/),
   [PHP](/docs/polyglot/php/), [Python](/docs/polyglot/python/),
   [Rust](/docs/polyglot/rust/) oder [TypeScript](/docs/polyglot/typescript/).
-- Starten, untersuchen und signalisieren Sie Workflows im Terminal mit der
-  [CLI](/docs/polyglot/cli/). Wenn ein Lauf nicht vorankommt, zeigt
+- Mit der [CLI](/docs/polyglot/cli/) starten und untersuchen Sie Workflows im
+  Terminal und senden ihnen Signale. Wenn ein Lauf nicht vorankommt, zeigt
   `dw debug workflow <workflow-id>` den Grund.
 - Für ein Shell-Skript oder einen CI-Job schreibt
   [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) einen Worker in Bash

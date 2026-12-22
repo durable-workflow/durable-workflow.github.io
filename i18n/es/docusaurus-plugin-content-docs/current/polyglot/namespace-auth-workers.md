@@ -94,7 +94,7 @@ configurada de rol y espacio de nombres. Las rutas de señales requieren una
 credencial `operator` o `admin`. Estos permisos no implementan la política de
 aprobación de pedidos de tu aplicación. Exige esa decisión de negocio en un
 gateway de confianza antes de reenviar la señal. Conserva las credenciales
-privilegiadas de Server en ese límite de confianza si los usuarios finales no
+privilegiadas del Server en ese límite de confianza si los usuarios finales no
 deben enviar señales directamente.
 
 Server deriva el `principal` de un comando de la credencial autenticada. Un

@@ -302,9 +302,9 @@ seleccionado, con un `request_id` opcional. Para un run abierto, el Server:
   `repair_dispatched`;
 - registra `repair_not_needed` en cualquier otro caso.
 
-Después de revertir un despliegue, repara las ejecuciones bloqueadas antes de que
-venza el plazo de su espera. Consulta
-[Cuando una ejecución no puede seguir el código nuevo](./features/versioning.md#blocked-run).
+Después de revertir un despliegue, repara los runs bloqueados antes de que venza
+el plazo de su espera. Consulta [Cuando una ejecución no puede seguir el código
+nuevo](./features/versioning.md#blocked-run).
 
 Un repair de un run cerrado se registra como rechazado con `run_not_active`, y
 la ruta de run seleccionado rechaza un run que no es el actual con

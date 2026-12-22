@@ -183,80 +183,6 @@ DW_WATERLINE_ENABLED=true
 
 リバースプロキシやセッション API を含む動作の全体は [Server リファレンス（英語）](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)にあります。サービスイメージから移行するには、[Server の組み込み Waterline への移行](./waterline-migration.md)に従ってください。
 
-### Waterline サービス {#waterline-service}
-
-:::warning 非推奨
-
-`durableworkflow/waterline` サービスイメージは Server 3.52.1 で非推奨になりました。セキュリティ修正は 2027-06-30 まで提供され、それ以降はサポート対象外です。代わりに [Server に組み込まれた Waterline](#built-in-waterline) を使い、すべての `WATERLINE_*` 設定の対応を示す[移行ガイド](./waterline-migration.md)に従ってください。組み込み Composer パッケージは非推奨ではありません。
-
-:::
-
-公開イメージは独自の PHP・Laravel ランタイムを含みます。コンテナホストに PHP、Composer、Workflow パッケージは不要で、スタンドアロン Server のデータベースには接続しません。
-
-次の例は、ホストポート `8080` のループバックにバインドし、独自 UI 状態を名前付きボリュームへ永続化し、一つの Server 名前空間へ接続します。
-
-```bash
-export WATERLINE_SERVER_ENDPOINT=https://workflow.example.com
-export WATERLINE_SERVER_TOKEN=replace-with-a-server-token
-
-docker run --detach \
-  --name waterline \
-  --restart unless-stopped \
-  --publish 127.0.0.1:8080:8080 \
-  --volume waterline-data:/data \
-  --env WATERLINE_SERVER_ENDPOINT \
-  --env WATERLINE_SERVER_TOKEN \
-  --env WATERLINE_NAMESPACE=orders \
-  --env WATERLINE_ACCESS_MODE=read_only \
-  --env WATERLINE_ALLOW_UNAUTHENTICATED=true \
-  --env APP_URL=https://waterline.example.com \
-  durableworkflow/waterline:%%artifact.waterlineVersion%%
-```
-
-イメージ 2.16.0 以降を使用してください。2.14.0 のイメージと、Docker Hub に公開されたものの告知されなかった 2.15.0 のイメージには、CVE-2026-118514 と CVE-2026-118516 の影響を受ける Symfony 7.4.21 が含まれます。組み込みの Waterline はアプリケーション自身の Symfony パッケージを使うため、そちらを更新してください。
-
-`APP_URL` が示す URL の `/waterline` を開きます。イメージはコンテナポート `8080` で待ち受けます。内部ポートを意図的に変える場合だけ `PORT` を設定してください。`WATERLINE_PATH` は既定の `waterline` URL 接頭辞を変更します。リポジトリには同じ接続境界の [Docker Compose サービス定義](https://github.com/durable-workflow/waterline/blob/main/deploy/docker-compose.service.yml)もあります。
-
-サービスモードには独立した二つの認証層があります。
-
-1. `WATERLINE_SERVER_TOKEN` は、PHP SDK が `WATERLINE_SERVER_ENDPOINT` を呼び出す際の bearer 認証情報です。ワークフロー、Worker、キュー、スケジュールの観測には Server の operator ロールが必要で、Server ヘルス・運用メトリクスには admin ロールが必要な場合があります。
-2. ブラウザーと Waterline API のアクセスは、デプロイの入口の境界です。自己完結型イメージにはホスト Laravel のユーザーディレクトリがありません。そのため `WATERLINE_ALLOW_UNAUTHENTICATED=true` は、認証リバースプロキシの背後、または上記ループバックのようなプライベートインターフェースだけで使います。周囲の認証境界が整うまでは `false` にしてください。
-
-`WATERLINE_NAMESPACE` は、調査したい名前空間に合わせます。全 SDK リクエストに送信されます。既定の `WATERLINE_ACCESS_MODE=read_only` は Waterline 内の変更操作をブロックします。`operator` は、必要なコマンドを許可する Server トークンがある場合だけ使います。
-
-`/data` ボリュームは Waterline 所有の保存済みビュー、表示設定、Laravel ランタイム状態を保持します。既定では `/data/waterline.sqlite` にファイルベースの SQLite データベースを持ちます。Server のワークフロー履歴は含みません。独自状態を MySQL・PostgreSQL に置く場合は `DATABASE_URL` または通常の `DB_*` 設定を使います。
-
-#### ヘルスとメトリクス {#health-and-metrics}
-
-問いに応じて次のプローブを使います。
-
-| インターフェース | 証明すること |
-| --- | --- |
-| `GET /up` | Waterline HTTP プロセスが起動し、応答できる。イメージの Docker ヘルスチェックはこのルートを使います。 |
-| `GET /waterline/api/v2/health` | PHP SDK を通じて、名前空間単位の Server ヘルス、Worker 登録、タスクキューの証拠を組み立てられる。 |
-| `GET /waterline/api/stats` | Waterline が使うダッシュボード総数と Server 由来の運用概要。 |
-| Server の `GET /api/system/health` と `GET /api/system/operator-metrics` | Waterline から独立したネイティブ Server のヘルス・運用契約。 |
-
-`/waterline/api/stats` は運用 JSON として扱い、Prometheus のスクレイプ先にはしません。Worker SDK メトリクス、ログ、トレース、カスタムテレメトリは引き続き Worker プロセスから取得します。`/up` は正常でも Waterline ヘルスや stats が利用不可なら、Waterline プロセス故障よりも、Server 接続、権限、名前空間、SDK 機能の境界を調べます。
-
-#### ワークフローの可視性と運用操作 {#workflow-visibility-and-operator-actions}
-
-サービスモードでは、一覧、選択実行詳細、履歴エクスポート、スケジュール、Worker 状態、タスクキューの証拠、シグナル、更新、クエリ、修復、キャンセル、強制終了、アーカイブは、PHP SDK を通じて設定先のスタンドアロン Server から投影します。Waterline のルート形式は [Waterline 運用者 API リファレンス](./waterline-operator-api.md)、基礎となる Server 契約は [Server API リファレンス](./polyglot/server-api-reference.md)のままです。
-
-Waterline が表示するのは、設定した名前空間と接続先 Server 所有の実行だけです。組み込み実行は組み込み Waterline から、Server 管理の実行はサービスデプロイまたはネイティブ Server インターフェースから見ます。Waterline のバックエンド変更では、実行の移行や統合は行いません。
-
-#### トラブルシューティングの境界 {#troubleshooting-boundaries}
-
-| 症状 | 確認する境界 |
-| --- | --- |
-| `/up` 提供前にコンテナが終了する | 必須の `WATERLINE_SERVER_ENDPOINT`、書き込み可能な `/data`、有効な `PORT`、DB 設定、範囲を絞った起動時マイグレーションログを確認。 |
-| Server 由来のビューが `401`・`403` を返す | `WATERLINE_SERVER_TOKEN` と Server ロールを確認。Waterline の入口の拒否は、別のプロキシまたは `WATERLINE_ALLOW_UNAUTHENTICATED` の問題です。 |
-| 変更ルートが `waterline_read_only` を返す | 読み取り専用を維持するか、明示的に `WATERLINE_ACCESS_MODE=operator` を設定。Server トークンにもコマンド権限が必要です。 |
-| 期待するワークフローがない | `WATERLINE_NAMESPACE`、Server エンドポイント、開始を受理したランタイムを確認。他の名前空間や組み込みランタイムは検索しません。 |
-| `/up` 成功でもヘルス・stats・ビューが機能利用不可を報告する | Server API・CLI で接続先を直接検証し、トークンロールと、公開 Waterline/PHP SDK 組み合わせが必要メソッドを持つかを確認。 |
-| サービスカタログルートが `backend_capability_unavailable` を報告する | サービスモードは組み込みの名前空間横断サービスカタログを複製しません。接続先 Server のネイティブサービスエンドポイントと API を使います。 |
-| Waterline にカスタムメトリクスがない | Worker のメトリクスエクスポーターを調査。Waterline は永続的な運用の事実を報告し、任意のプロセスメトリクスは扱いません。 |
-
 ### 環境バナー {#waterline-environment-banner}
 
 Waterline の環境バナーで本番と非本番のタブを区別できます。Server に組み込まれた Waterline は `DW_WATERLINE_ENV_NAME` と `DW_WATERLINE_ENV_COLOR` を読み、色は `blue`、`green`、`orange`、`purple`、`red`、`yellow`、`neutral` のいずれかの名前で指定します。下記の十六進数値からこれらの名前への変換は[移行ガイド](./waterline-migration.md#environment-badge-colors)にあります。
@@ -288,38 +214,6 @@ php artisan config:cache
 ```
 
 バナーが `.env` と異なる場合は Waterline の解決済み設定を確認します。再構築までキャッシュ値が適用されます。独立サービスモードでは Waterline のデプロイ環境を更新し、コンテナーを再作成または再デプロイして新しい値を読み込ませます。これらは Waterline の表示設定なので、前述の Waterline サービスに適用してください。
-
-## 一覧・詳細 API {#list-and-detail-api}
-
-Waterline の一覧ビュー（`/waterline/api/flows/{bucket}`）と選択実行詳細（`/waterline/api/flows/{id}`）は、独自ダッシュボードやスクリプトで直接利用できる型付き JSON 契約を返します。[Waterline 運用者 API リファレンス](./waterline-operator-api.md)は、エンドポイント一覧、選択実行のフィールド分類、履歴エクスポート、操作可否、スケジュール、保存済みビュー、設定、運用操作契約を記載します。
-
-### 操作可否の契約 {#actionability-contract}
-
-Waterline は一覧行、選択実行詳細、履歴エクスポートに、バージョン付きの操作可否契約を付けます。利用側は `actionability_contract.schema = waterline.actionability` と `actionability_contract.version = 1` を以下のフィールドの契約識別子として扱います。
-
-実行単位の `actionability` は、選択実行を修復できるかを示します。
-
-| フィールド | 意味 |
-| --- | --- |
-| `repair_state` | `repairable`、`blocked`、`not_needed`、`unknown` のいずれか。 |
-| `repairable` | `repair_state = repairable` の真偽値による略記。 |
-| `blocked_reason` | `repair_state = blocked` の場合の安定した理由コード。 |
-| `status_bucket` | 実行単位の判断に使った Waterline バケット。 |
-| `closed_reason` | 実行が終了している場合の永続的な終了理由。 |
-| `task_problem` | 実行にタスク単位の問題を検出したか。 |
-| `diagnostic_only_evidence` | 子の証拠行の少なくとも一つが参考情報であり、再開元ではない場合 true。 |
-
-`activities`、`waits`、`timers`、`exceptions`、`logs`、タイムライン・エクスポートの各証拠行も、独自の `actionability` を持つ場合があります。
-
-| フィールド | 意味 |
-| --- | --- |
-| `state` | 有効な修復元なら `actionable`、それ以外は `diagnostic_only`。 |
-| `repair_source` | 修復可能な規範情報源に裏付けられた行だけ true。 |
-| `diagnostic_only` | 再開元として使ってはいけない場合 true。 |
-| `history_authority` | `typed_history`、`mutable_open_fallback`、`failure_row_fallback`、`unsupported_terminal_without_history` などの規範情報源。 |
-| `history_unsupported_reason` | 未対応のフォールバック履歴の安定した理由コード。 |
-
-自動化は、`actionability.repair_state`、`actionability.repairable`、行単位の `actionability.repair_source` に基づき、修復、再開、リプレイの操作を許可すべきです。`diagnostic_only = true` の行は、有用な失敗やフォールバックメタデータを含んでも、永続的な再開元にはなりません。`history_authority = unsupported_terminal_without_history` は診断証拠だけです。ブロック理由は説明しますが、安全に進捗を再構築する十分な型付き履歴を証明しません。
 
 ## Waterline からのコントロールプレーン操作 {#control-plane-actions-from-waterline}
 
