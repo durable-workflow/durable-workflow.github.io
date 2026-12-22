@@ -1629,9 +1629,11 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   cancelación de ámbito. Después, el `*workflow.CancellationError` propio de
   la ejecución, con un `ScopeID` vacío, llega a la siguiente espera fuera de
   todos los ámbitos. Devuelve ese error para cerrar la ejecución como
-  cancelada. Una vez solicitada la cancelación de la ejecución, no se abre
-  ningún ámbito nuevo, y `WithCancellationScope` devuelve el motivo
-  `cancellation_scope_run_not_active`.
+  cancelada. En Server 3.75.0, todavía se puede abrir un ámbito después de la
+  solicitud, hasta que llega la cancelación de la ejecución. Para ello necesitas
+  Go 1.21.3 o posterior. Después de eso, y en los Server anteriores justo después
+  de la solicitud, no se abre ningún ámbito nuevo, y `WithCancellationScope`
+  devuelve el motivo `cancellation_scope_run_not_active`.
 - Los miembros de un ámbito se ejecutan de uno en uno. `workflow.Parallel`,
   `workflow.All` y `workflow.Select` se rechazan dentro de un ámbito. Los workflows hijos admiten cualquier
   política de cancelación.

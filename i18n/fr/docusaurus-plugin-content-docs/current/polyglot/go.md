@@ -1657,8 +1657,10 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   d’annulation de portée. La `*workflow.CancellationError` propre à
   l’exécution, avec un `ScopeID` vide, atteint ensuite l’attente suivante hors
   de toute portée. Renvoyez cette erreur pour clore l’exécution comme annulée.
-  Une fois l’annulation de l’exécution demandée, aucune nouvelle portée ne
-  s’ouvre, et `WithCancellationScope` renvoie le motif
+  Sur Server 3.75.0, une portée peut encore s’ouvrir après la demande, jusqu’à
+  l’arrivée de l’annulation de l’exécution. Il faut pour cela Go 1.21.3 ou une
+  version ultérieure. Ensuite, et sur les Server antérieurs dès la demande, aucune
+  nouvelle portée ne s’ouvre, et `WithCancellationScope` renvoie le motif
   `cancellation_scope_run_not_active`.
 - Les membres d’une portée s’exécutent un par un. `workflow.Parallel`,
   `workflow.All` et `workflow.Select` sont refusés dans une portée. Les workflows enfants acceptent n’importe
