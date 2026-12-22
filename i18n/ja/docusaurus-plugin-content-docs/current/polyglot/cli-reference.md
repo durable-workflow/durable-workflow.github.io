@@ -63,6 +63,8 @@ Server を利用するすべてのコマンドは、スタンドアロン Server
 
 `dw server:start-dev` は、`dw` にコンパイル済みの Durable Workflow Server と同梱の SQLite データベースを実行します。どのディレクトリからでも起動でき、PHP、Docker、Redis、別途の Server インストール、ランタイムのダウンロードは不要です。スキーマと `default` 名前空間を作成し、タイマーとメンテナンスを自身で実行します。ワークフローとアクティビティのコードは、引き続き SDK の Worker が別に実行します。ローカル開発専用であり、共有する環境では公開版の Server を実行してください。
 
+`dw` 2.40.0 以降では、この開発用 Server は、同じバージョンの公開版 Server を既定の設定で動かした場合と同じ機能を Worker に提供します。異なるのは Avro JSON の設定だけです。[`dw scaffold`](#scaffold) のスクリプトのために、ここではオンになっています。
+
 ```bash
 dw server:start-dev
 dw server:start-dev --port=9000 --data-dir=./workflow-data
@@ -150,7 +152,7 @@ printf '%s\n' "$DEV_TOKEN" | dw server:start-dev --token-file=-
 | `dw workflow:describe <workflow-id>` | 現在または選択した実行を説明。 | `--run-id`, `--follow`, `--json` |
 | `dw workflow:list-runs <workflow-id>` | インスタンスの実行を一覧。 | `--json` |
 | `dw workflow:show-run <workflow-id> <run-id>` | 1実行を表示。 | `--follow`, `--json` |
-| `dw workflow:history <workflow-id> <run-id>` | 実行の履歴イベントを読む。 | `--follow`, `--page-size`, `--json` |
+| `dw workflow:history <workflow-id> [<run-id>]` | 実行の履歴イベントを読む。実行 ID を省略すると、現在の実行を読む（`dw` 2.40.0 以降）。 | `--follow`, `--page-size`, `--json` |
 | `dw workflow:history-export <workflow-id> <run-id>` | 実行履歴バンドルをエクスポート。外部ペイロードは参照のまま。 | `--output-file`、グローバルオプション |
 | `dw workflow:history-archive <workflow-id> <run-id> <directory>` | 閉じた実行の自己完結型の検証済みアーカイブを、すべての外部ペイロードのバイトを含めて書き出す（native Server）。 | `--hold-ttl`、`--json`、グローバルオプション |
 | `dw workflow:history-archive-check <directory>` | 履歴アーカイブをそのファイルだけで検証。 | `--json` |
@@ -407,11 +409,47 @@ dw server:start-dev            # in its own terminal
 
 **Server の設定。** `dw server:start-dev` では Avro JSON の設定がオンです。それ以外の Server では、[オンにする](/docs/polyglot/avro-json-workers/#switches-and-capabilities)までオフです。アクティビティ Worker には3つのアクティビティ用の設定が、ワークフロー Worker には3つのワークフロー用の設定が必要です。クライアントの `signal`、`update`、`message` には、それぞれ1つの[クライアントの入力](/docs/polyglot/avro-json-workers/#client-input)の設定が必要です。不足している設定があれば、スクリプトがその名前を示します。
 
-**編集する関数。** アクティビティ Worker の `handle()` は、アクティビティの引数を受け取り、結果を返します。bash では引数を JSON 配列として `$1` で受け取り、結果を JSON として出力します。コマンドが失敗するとアクティビティは失敗し、stderr の内容がメッセージになります。Python では Python の値を受け取って返し、例外を送出するとアクティビティは失敗します。ワークフロー Worker の `handle()` は、引数とそれまでの結果を受け取り、次のステップとしてアクティビティ、結果、失敗のいずれかを返します。
+`dw scaffold` は、スクリプトに必要な設定を表示します。ワークフロー Worker は、クライアントの `signal` 用の設定がなくてもシグナルを待機できます。その場合は、SDK または `dw` でシグナルを送信してください。
 
-**ステップを変更する場合。** ワークフロー Worker の `handle()` のステップを変える前に、開いている実行を最後まで完了させるか、変更したワークフローに別の型名を付けてください。このファイルは結果の数を数えて次のステップを決めます。そのため、開いている実行が途中から違うステップに出会うと、アクティビティを繰り返したり、誤った結果で終わったりすることがあります。
+```bash
+dw workflow:signal order-1 approval --input='[true]'
+```
 
-**再試行。** アクティビティを何回試行するかを決めるのは、Worker ではなくワークフローです。`retry_policy` がなければアクティビティの試行は1回だけなので、Worker が強制終了されたアクティビティは失敗します。試行回数を増やす方法は、生成されたワークフロー Worker に示されています。`handle()` の実行中、Worker はアクティビティのリースを更新し続けます。Ctrl+C または SIGTERM を受けると、Worker は実行中の処理を終えて結果を報告してから停止します。
+**編集する関数。** アクティビティ Worker の `handle()` は、アクティビティの引数を受け取り、結果を返します。bash では引数を JSON 配列として `$1` で受け取り、結果を JSON として出力します。コマンドが失敗するとアクティビティは失敗し、stderr の内容がメッセージになります。Python では Python の値を受け取って返し、例外を送出するとアクティビティは失敗します。ワークフロー Worker の `handle()` は、引数とそれまでの結果を受け取り、次のステップを返します。
+
+| ステップ | 次の呼び出しで受け取る結果 |
+| --- | --- |
+| `{"activity": "charge", "arguments": [25]}` | アクティビティの戻り値 |
+| `{"signal": "approval"}` | シグナルの引数の配列（例: `[true]`） |
+| `{"signal": "approval", "timeout_seconds": 300}` | 同上。時間切れの場合は `null` |
+| `{"sleep_seconds": 60}` | `null` |
+| `{"complete": value}` または `{"fail": "message"}` | ワークフローが終了 |
+
+`signal` と `sleep_seconds` のステップには `dw` 2.40.0 以降が必要です。
+
+次のワークフローは、誰かが承認すると注文の代金を請求します。
+
+```bash
+handle() {
+  jq -c '.arguments[0] as $order | .results as $results
+    | if ($results | length) == 0 then {signal: "approval", timeout_seconds: 300}
+      elif $results[0] != [true] then {complete: "not approved"}
+      elif ($results | length) == 1 then {activity: "charge", arguments: [$order]}
+      else {complete: $results[1]} end' <<<"$1"
+}
+```
+
+```bash
+./client.sh signal order-1 approval '[true]'
+```
+
+ステップより先に届いたシグナルも失われません。各ステップは、その名前の未使用のシグナルのうち最も古いものを受け取ります。Worker を再起動しても同じ待機が続き、時間が最初から数え直されることはありません。
+
+**キャンセル。** キャンセルが要求されると、Worker はどのステップを待っていても実行をキャンセル済みとして終了し、`handle()` をそれ以上呼び出しません。すでに実行中のアクティビティは中断されませんが、その結果は破棄されます。
+
+**ステップを変更する場合。** 実行は、開始したときのステップを保ちます。完了したステップの名前や種類が、いまの `handle()` が返すものと違う場合、Worker は何もスケジュールせず、そのステップを示し、実行は開いたままになります。続けるには、元のステップに戻してスクリプトを再起動してください。新しいステップを使うには、開いている実行が完了するまで待つか、別のワークフロー型を使います。`dw` 2.39.0 が生成したスクリプトはこの確認をしないため、`--force` を付けて生成し直してください。
+
+**再試行。** アクティビティを何回試行するかを決めるのは、Worker ではなくワークフローです。`retry_policy` がなければアクティビティの試行は1回だけなので、Worker が強制終了されたアクティビティは失敗します。生成されたステップは3回まで試行し、ハートビートのタイムアウトは10秒なので、Worker の強制終了にすぐ気づけます。支払いのように2回行ってはならない処理では、`retry_policy` を削除してください。`handle()` の実行中、Worker はアクティビティのリースを更新し続けます。Ctrl+C または SIGTERM を受けると、Worker は実行中の処理を終えて結果を報告してから停止します。
 
 **値の型。** 値の型は保たれ、マップのメンバーの順序も保たれます。Python では `int`、`float`、`str`、`bytes` を使います。bash と、両方の言語のクライアントのコマンドラインでは、次のようになります。
 
@@ -420,7 +458,7 @@ dw server:start-dev            # in its own terminal
 
 クライアントの `start` は通常の JSON を送ります。バイト列は送れず、空のオブジェクト `{}` は空の配列としてワークフローに届きます。
 
-**代わりに SDK を使う場合。** 生成されたワークフロー Worker は、決まった順序で実行する一連のアクティビティに適しています。ワークフローのコードをリプレイしないため、シグナル、タイマー、並列ステップ、子ワークフロー、バージョニングを伴う変更には SDK が必要です。名前空間の[外部ペイロードストレージ](/docs/features/external-payload-storage/)のしきい値を超える値にも SDK が必要です。これらのスクリプトはそのような値を読み取れず、見つけるとメッセージを表示して停止します。
+**代わりに SDK を使う場合。** 生成されたワークフロー Worker は、アクティビティと待機を順に実行する処理に適しています。ワークフローのコードをリプレイしないため、クエリ、更新、並列ステップ、子ワークフロー、バージョニングを伴う変更、失敗やキャンセルの後のクリーンアップには SDK が必要です。名前空間の[外部ペイロードストレージ](/docs/features/external-payload-storage/)のしきい値を超える値にも SDK が必要です。これらのスクリプトはそのような値を読み取れず、見つけるとメッセージを表示して停止します。
 
 ## Worker プロトコルコマンド {#worker-protocol-commands}
 

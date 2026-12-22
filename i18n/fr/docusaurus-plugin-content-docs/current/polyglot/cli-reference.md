@@ -83,6 +83,11 @@ workers SDK exécutent toujours séparément le code des workflows et des
 activités. Réservez-le au développement local ; pour tout usage partagé,
 exécutez un Server publié.
 
+À partir de `dw` 2.40.0, il offre aux workers les mêmes fonctionnalités que le
+Server publié de la même version avec les paramètres par défaut. Seuls les
+paramètres Avro JSON diffèrent : ils sont activés ici, pour les scripts de
+[`dw scaffold`](#scaffold).
+
 ```bash
 dw server:start-dev
 dw server:start-dev --port=9000 --data-dir=./workflow-data
@@ -213,7 +218,7 @@ l'environnement du runtime plutôt que dans le fichier de profil.
 | `dw workflow:describe <workflow-id>` | Décrire l'exécution actuelle ou sélectionnée. | `--run-id`, `--follow`, `--json` |
 | `dw workflow:list-runs <workflow-id>` | Lister les exécutions d'une instance de workflow. | `--json` |
 | `dw workflow:show-run <workflow-id> <run-id>` | Afficher une exécution. | `--follow`, `--json` |
-| `dw workflow:history <workflow-id> <run-id>` | Lire les événements de l'historique d'une exécution. | `--follow`, `--page-size`, `--json` |
+| `dw workflow:history <workflow-id> [<run-id>]` | Lire les événements de l'historique d'une exécution. Sans ID d'exécution, lit l'exécution actuelle (`dw` 2.40.0 ou ultérieur). | `--follow`, `--page-size`, `--json` |
 | `dw workflow:history-export <workflow-id> <run-id>` | Exporter le bundle de l'historique d'exécution. Les payloads externes restent des références. | `--output-file`, options globales |
 | `dw workflow:history-archive <workflow-id> <run-id> <directory>` | Écrire une archive autonome vérifiée d'une exécution fermée, y compris les octets de chaque payload externe (Server native). | `--hold-ttl`, `--json`, options globales |
 | `dw workflow:history-archive-check <directory>` | Vérifier une archive d'historique à partir de ses seuls fichiers. | `--json` |
@@ -591,24 +596,71 @@ workflow des trois paramètres de workflow. Les commandes `signal`, `update` et
 d'[entrée client](/docs/polyglot/avro-json-workers/#client-input). Un script nomme
 tout paramètre qui lui manque.
 
-**La fonction à modifier.** Le `handle()` d'un worker d'activité reçoit les
-arguments de l'activité et renvoie son résultat. En bash, il les reçoit sous forme
-de tableau JSON dans `$1` et affiche le résultat en JSON ; l'activité échoue
-lorsqu'une commande échoue, avec stderr comme message. En Python, il reçoit et
-renvoie des valeurs Python, et l'activité échoue lorsqu'il lève une exception. Le
-`handle()` d'un worker de workflow reçoit les arguments et les résultats obtenus
-jusque-là, et renvoie l'étape suivante : une activité, un résultat ou un échec.
+`dw scaffold` affiche les paramètres dont un script a besoin. Un worker de
+workflow peut attendre un signal sans le paramètre `signal` du client. Dans ce
+cas, envoyez le signal avec un SDK ou avec `dw` :
 
-**Modifier les étapes.** Laissez les exécutions ouvertes se terminer avant de
-modifier les étapes dans le `handle()` d'un worker de workflow, ou donnez un autre
-type au workflow modifié. Le fichier compte les résultats pour trouver l'étape
-suivante : une exécution ouverte qui rencontre d'autres étapes peut donc répéter
-une activité et se terminer avec un résultat faux.
+```bash
+dw workflow:signal order-1 approval --input='[true]'
+```
+
+**La fonction à modifier.** Le `handle()` d'un worker d'activité reçoit les
+arguments de l'activité et renvoie son résultat. En bash, il les reçoit sous
+forme de tableau JSON dans `$1` et affiche le résultat en JSON ; l'activité
+échoue lorsqu'une commande échoue, avec stderr comme message. En Python, il
+reçoit et renvoie des valeurs Python, et l'activité échoue lorsqu'il lève une
+exception. Le `handle()` d'un worker de workflow reçoit les arguments et les
+résultats obtenus jusque-là, et renvoie l'étape suivante :
+
+| Étape | Son résultat, pour l'appel suivant |
+| --- | --- |
+| `{"activity": "charge", "arguments": [25]}` | Ce que l'activité a renvoyé |
+| `{"signal": "approval"}` | Le tableau des arguments du signal, par exemple `[true]` |
+| `{"signal": "approval", "timeout_seconds": 300}` | La même chose, ou `null` si le délai est écoulé |
+| `{"sleep_seconds": 60}` | `null` |
+| `{"complete": value}` ou `{"fail": "message"}` | Le workflow se termine |
+
+Les étapes `signal` et `sleep_seconds` nécessitent `dw` 2.40.0 ou une version
+ultérieure.
+
+Ce workflow encaisse une commande dès que quelqu'un l'approuve :
+
+```bash
+handle() {
+  jq -c '.arguments[0] as $order | .results as $results
+    | if ($results | length) == 0 then {signal: "approval", timeout_seconds: 300}
+      elif $results[0] != [true] then {complete: "not approved"}
+      elif ($results | length) == 1 then {activity: "charge", arguments: [$order]}
+      else {complete: $results[1]} end' <<<"$1"
+}
+```
+
+```bash
+./client.sh signal order-1 approval '[true]'
+```
+
+Un signal qui arrive avant son étape n'est pas perdu. Chaque étape prend le plus
+ancien signal de son nom qui n'a pas encore servi. Un worker qui redémarre
+reprend la même attente, et le délai ne repart pas de zéro.
+
+**Annulation.** Après une demande d'annulation, le worker termine l'exécution
+comme annulée, quelle que soit l'étape attendue, et n'appelle plus `handle()`.
+Une activité déjà en cours n'est pas interrompue, mais son résultat est ignoré.
+
+**Modifier les étapes.** Une exécution garde les étapes avec lesquelles elle a
+commencé. Si une étape terminée porte un autre nom ou est d'une autre sorte que ce
+que `handle()` donne maintenant, le worker ne planifie rien et nomme l'étape, et
+l'exécution reste ouverte. Remettez les anciennes étapes et redémarrez le script
+pour la poursuivre. Pour de nouvelles étapes, attendez la fin des exécutions
+ouvertes ou utilisez un autre type de workflow. Un script généré par `dw` 2.39.0
+ne fait pas cette vérification : générez-le de nouveau avec `--force`.
 
 **Nouvelles tentatives.** C'est le workflow, et non le worker, qui décide combien
 de fois une activité est tentée. Sans `retry_policy`, une activité n'a droit qu'à
-une tentative : une activité dont le worker est tué échoue donc. Le worker de
-workflow généré montre comment en autoriser davantage. Pendant que `handle()`
+une tentative : une activité dont le worker est tué échoue donc. L'étape
+générée autorise trois tentatives et a un délai de heartbeat de 10 secondes, pour
+qu'un worker tué soit vite remarqué. Retirez sa `retry_policy` pour un travail qui
+ne doit pas être fait deux fois, comme un paiement. Pendant que `handle()`
 s'exécute, le worker renouvelle son bail sur l'activité. Ctrl+C ou SIGTERM le
 laisse d'abord terminer et communiquer le résultat.
 
@@ -627,12 +679,14 @@ transporter d'octets, et un objet vide, `{}`, parvient au workflow sous forme de
 tableau vide.
 
 **Quand utiliser plutôt un SDK.** Un worker de workflow généré convient à une
-suite fixe d'activités. Il ne rejoue pas le code du workflow : les signaux,
-temporisateurs, étapes parallèles, workflows enfants et changements versionnés
-exigent donc un SDK. Il en va de même pour les valeurs qui dépassent le seuil de
-[stockage externe des charges utiles](/docs/features/external-payload-storage/)
-de l'espace de noms, que ces scripts ne peuvent pas lire. Ils s'arrêtent avec un
-message lorsqu'ils en rencontrent une.
+suite d'activités et d'attentes. Il ne rejoue pas le code du workflow : les
+requêtes de lecture, les mises à jour, les étapes parallèles, les workflows
+enfants, les changements versionnés et le nettoyage après un échec ou une
+annulation exigent donc un SDK. Il en va de même pour les valeurs qui dépassent
+le seuil de [stockage externe des charges
+utiles](/docs/features/external-payload-storage/) de l'espace de noms, que ces
+scripts ne peuvent pas lire. Ils s'arrêtent avec un message lorsqu'ils en
+rencontrent une.
 
 ## Commandes du protocole worker {#worker-protocol-commands}
 

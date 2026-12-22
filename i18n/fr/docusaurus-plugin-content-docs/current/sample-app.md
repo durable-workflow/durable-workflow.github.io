@@ -31,6 +31,10 @@ de commande, ce qui permet de les comparer.
 | [`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel) | Rust | Laravel for Rust |
 | [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) | TypeScript | Fastify |
 
+Chaque workflow défait aussi ce qu'il a déjà fait. Lorsque le paiement échoue ou
+que la commande est annulée, il libère le stock réservé. Voir
+[Sagas](/docs/features/sagas/).
+
 Clonez le dépôt ou
 [ouvrez-le dans GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main),
 puis lancez une application avec `scripts/dev` :
@@ -43,10 +47,12 @@ scripts/dev python-django  # the Server, then the app and its worker
 Le Server fournit aussi Waterline, l'interface des workflows, sur
 `http://localhost:8080/waterline/`. Connectez-vous avec le jeton `dev-token`.
 
-Le dépôt contient également un [worker en bash, curl et jq](https://github.com/durable-workflow/sample-app/tree/main/scaffold),
-créé avec [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold). Il montre que tout
-langage capable d'utiliser HTTP peut exécuter des workflows. Il ne couvre que la
-partie du workflow de commande qui ne demande pas d'approbation. Lancez-le avec
+Le dépôt contient également un [worker en bash, curl et
+jq](https://github.com/durable-workflow/sample-app/tree/main/scaffold), créé
+avec [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold). Il montre que tout
+langage capable d'utiliser HTTP peut exécuter des workflows. Il exécute le même
+workflow de commande, sans page web. Il ne libère pas le stock après un paiement
+échoué ou une annulation, car il faut un SDK pour cela. Lancez-le avec
 `scripts/dev scaffold`.
 
 Le README de chaque application indique les fichiers à lire en premier. Le

@@ -31,6 +31,10 @@ workflow, so you can compare them.
 | [`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel) | Rust | Laravel for Rust |
 | [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) | TypeScript | Fastify |
 
+Each workflow also undoes what it has done. When the payment fails or the order
+is cancelled, it releases the reserved inventory. See
+[Sagas](/docs/features/sagas/).
+
 Clone the repository or
 [open it in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main),
 then run an app with `scripts/dev`:
@@ -43,10 +47,12 @@ scripts/dev python-django  # the Server, then the app and its worker
 The Server also serves Waterline, the workflow UI, on
 `http://localhost:8080/waterline/`. Sign in with the token `dev-token`.
 
-The repository also has a [worker in bash, curl and jq](https://github.com/durable-workflow/sample-app/tree/main/scaffold),
-made with [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold), to show that any
-language that can speak HTTP can run workflows. It covers only the part of the
-order workflow that needs no approval. Run it with `scripts/dev scaffold`.
+The repository also has a [worker in bash, curl and
+jq](https://github.com/durable-workflow/sample-app/tree/main/scaffold), made
+with [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold), to show that any
+language that can speak HTTP can run workflows. It runs the same order workflow,
+without a web page. It doesn't release the inventory after a failed payment or a
+cancellation, because that takes an SDK. Run it with `scripts/dev scaffold`.
 
 Each app's README lists the files to read first. The
 [apps README](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md)
