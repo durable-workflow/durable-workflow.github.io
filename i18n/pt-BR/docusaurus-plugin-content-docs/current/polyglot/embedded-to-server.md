@@ -45,8 +45,8 @@ Suportado hoje:
 - Iniciar novos workflows pela API do plano de controle ou CLI do servidor.
 - Registrar workers Go, PHP, Python, Rust, TypeScript ou HTTP personalizados no servidor.
 - Consultar e concluir tarefas de workflow e atividade pelo protocolo de workers.
-- Importar pacotes elegíveis de exportação de histórico v2 embarcado para o
-  servidor como estado de workflow gerenciado pelo servidor.
+- Importar execuções v2 embarcadas para o Server, inclusive as que ainda estão
+  abertas. O Server recusa as que não consegue continuar e informa o motivo.
 - Exportar pacotes de histórico de execuções fechadas de v2 embarcado ou v2
   servidor para auditoria, diagnóstico e transferência para arquivo.
 - Observar workflows gerenciados pelo servidor pelas APIs, CLI e SDKs que leem
@@ -89,9 +89,8 @@ Mantenha estas regras durante toda a migração:
   compatibilidade nos dois runtimes.
 - Roteie sinais, consultas, atualizações, reparo, cancelamento, terminação e
   arquivamento ao mesmo runtime que possui a execução de destino.
-- Antes de importar uma execução embarcada, pause seus workers pelo tempo
-  necessário para exportar um pacote em repouso sem tarefa de workflow/atividade
-  sob lease nem tentativa de atividade em execução.
+- Pare os workers de fila embarcados antes de exportar uma execução e feche, na
+  aplicação Laravel, cada execução aberta importada antes de iniciá-los de novo.
 - Trate a neutralidade de linguagem como parte do contrato: workflows
   gerenciados pelo servidor usam aliases estáveis e o schema fixo Avro Value,
   não nomes de classes ou formatos de payload exclusivos de PHP.
@@ -225,9 +224,8 @@ curl -X POST "$SERVER/api/worker/register" \
   }'
 ```
 
-Depois execute workers no modo servidor para o mesmo namespace e fila.
-Workers Go, Python e Rust seguem o mesmo contrato de registro e poll pelos
-respectivos SDKs.
+Depois execute workers para o mesmo namespace e fila. Workers Go, Python, Rust e
+TypeScript se registram e fazem poll da mesma forma pelos respectivos SDKs.
 Workers personalizados podem usar o
 [Protocolo de workers](/docs/polyglot/worker-protocol) diretamente.
 
@@ -285,125 +283,160 @@ de controle do servidor.
 
 ## Fase E: importar execuções v2 embarcadas elegíveis {#phase-e-import-eligible-embedded-v2-runs}
 
-:::warning Importe apenas execuções concluídas
+O mais simples é deixar onde estão as execuções que terminam em breve. As outras o
+Server pode assumir no meio do caminho: uma execução que espera um sinal, um timer
+ou uma atividade continua lá, com o mesmo ID de workflow e o mesmo histórico. Para
+isso, você precisa do Server 3.75.0 ou posterior.
 
-No Server 3.73.0 e em versões anteriores, importe apenas execuções concluídas. Deixe as execuções abertas terminarem na aplicação de origem.
+Uma importação acontece por inteiro ou não acontece. O Server verifica primeiro se
+consegue continuar a execução. Se não consegue, recusa a importação, informa o
+motivo e não grava nada.
 
-A importação e sua simulação também aceitam execuções abertas, mas o servidor não consegue continuar muitas delas. A importação é uma requisição HTTP, `POST /api/workflows/import/embedded-v2`, e não um comando Artisan.
+### 1. Tenha um worker pronto no Server {#1-have-a-worker-ready-on-the-server}
 
-:::
+O workflow e suas atividades já precisam estar portados e registrados com as mesmas
+chaves de tipo da aplicação embarcada (fases A e C). O código novo precisa executar
+os mesmos passos na mesma ordem que o antigo.
 
-Use a exportação de histórico como formato de importação. O runtime embarcado
-continua fonte de verdade do pacote; o servidor o verifica, grava linhas
-duráveis em uma transação e reconstrói projeções a partir delas.
+Uma execução iniciada antes de seu workflow ter uma chave de tipo traz, no lugar
+dela, o nome da classe. Registre o workflow portado com esse nome:
 
-Elegibilidade:
-
-- O schema deve ser `durable-workflow.v2.history-export` com `schema_version: 2`.
-- A origem deve ser v2 embarcado, e a exportação deve conter
-  `workflow.source_runtime: "embedded"`. Histórico v1 permanece fora do escopo.
-- Uma execução não terminal deve ser a execução embarcada atual.
-- Uma execução terminal deve ter `history_complete: true`.
-- Pacotes com dados ocultos são rejeitados.
-- Tarefas de workflow sob lease, tarefas de atividade sob lease e tentativas
-  de atividade em andamento são rejeitadas. Pause workers ou deixe os leases
-  expirarem e exporte novamente.
-
-Regras da fonte de verdade da importação:
-
-- `history_events` são copiados como log autoritativo de replay e auditoria.
-- Identidade do workflow, payloads, comandos, sinais, atualizações, tarefas,
-  execuções de atividade, temporizadores, falhas e links de linhagem são
-  reconstruídos a partir do pacote.
-- Projeções de resumo, espera, temporizador, linha do tempo e linhagem do
-  servidor são reconstruídas após importar. Linhas de projeção não são a
-  autoridade de importação.
-- Tarefas pendentes de workflow continuam reserváveis por workers compatíveis do servidor.
-- Execuções pendentes e tarefas prontas de atividade continuam reserváveis por
-  workers de atividade compatíveis do servidor.
-- Temporizadores pendentes mantêm `fire_at` e ficam visíveis ao reparo/recuperação
-  de temporizadores do servidor.
-
-Falha e rollback:
-
-- A importação é tudo ou nada em uma transação de banco.
-- Se o processo sair ou a validação falhar antes do commit, nenhum estado
-  parcial de execução permanece no servidor.
-- Repetir o mesmo pacote é idempotente por `run_id` e `dedupe_key`.
-- Se outra execução no servidor já possuir o mesmo `run_id`, a importação é rejeitada.
-
-Visibilidade e auditoria:
-
-- Execuções importadas expõem `engine_source: embedded_v2_import` nas
-  visualizações de lista/detalhe do servidor.
-- A linha durável registra `import_source=embedded_v2`, `import_id`,
-  `import_dedupe_key`, `import_contract_version` e `imported_at`.
-
-Fluxo do operador:
-
-Para execuções v2 embarcadas:
-
-```bash
-php artisan workflow:v2:history-export order-123 \
-  --output=storage/workflow-history/order-123.json \
-  --pretty
+```php
+#[Workflow('App\\Workflows\\ProcessOrderWorkflow')]
 ```
 
-Simule a importação no servidor:
+### 2. Pare os workers de fila embarcados e exporte a execução {#2-stop-the-embedded-queue-workers-and-export-the-run}
+
+Pare os workers de fila que executam workflows e atividades e deixe que terminem o
+que estão fazendo. Depois, exporte cada execução na aplicação Laravel:
 
 ```bash
-curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover-2026-05-05" \
+php artisan workflow:v2:history-export order-201 \
+  --output=storage/workflow-history/order-201.json
+```
+
+```text
+Exported workflow history for run [01mafzetvgjrkzhp9teac9mgnq] to [storage/workflow-history/order-201.json].
+```
+
+Exporte sem ocultar dados. O Server recusa pacotes com dados ocultos, porque
+precisa das entradas e dos resultados reais.
+
+### 3. Teste a importação {#3-try-the-import}
+
+Com `dry_run=true`, o Server verifica tudo e não grava nada. O `import_id` é um
+nome que você escolhe para esta migração. Uma execução importada o mantém.
+
+```bash
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "X-Namespace: production" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2" \
   -H "Content-Type: application/json" \
-  --data-binary @storage/workflow-history/order-123.json
+  --data-binary @storage/workflow-history/order-201.json
 ```
 
-Importe o pacote:
+A resposta é `200` com `"eligible": true`, ou `422` com os motivos:
+
+```json
+"eligibility": {
+  "eligible": false,
+  "errors": [
+    {
+      "rule": "open_run.condition_wait",
+      "message": "The open run waits, or has waited, on a condition, and this Server can't continue such a run. Let the run finish in the source application, then import it."
+    }
+  ],
+  "warnings": []
+}
+```
+
+### 4. Importe a execução {#4-import-the-run}
+
+Envie a mesma requisição sem `dry_run=true`:
 
 ```bash
-curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover-2026-05-05" \
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "X-Namespace: production" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2" \
   -H "Content-Type: application/json" \
-  --data-binary @storage/workflow-history/order-123.json
+  --data-binary @storage/workflow-history/order-201.json
 ```
 
-Para execuções gerenciadas pelo servidor que só precisa preservar ou auditar:
+A resposta é `201`. Se você enviar o mesmo arquivo de novo, a resposta é `200` com
+`already_imported`, e nada muda.
+
+### 5. Feche a execução na aplicação Laravel {#5-close-the-run-in-the-laravel-application}
+
+A importação não altera a cópia embarcada. Sem este passo, os dois lados
+continuariam a execução e chamariam suas atividades duas vezes. Termine cada
+execução importada que ainda estava aberta antes de iniciar de novo os workers de
+fila:
+
+```php
+use Workflow\V2\WorkflowStub;
+
+WorkflowStub::load('order-201')->terminate('Imported into the Server');
+```
+
+A partir de agora, envie ao Server os sinais, consultas, atualizações e
+cancelamentos da execução.
+
+### 6. Verifique se a execução continua {#6-check-that-the-run-goes-on}
 
 ```bash
-curl "$SERVER/api/workflows/order-123/runs/$RUN_ID/history/export" \
+curl "$SERVER/api/workflows/order-201" \
   -H "Authorization: Bearer $OPERATOR_TOKEN" \
   -H "X-Namespace: production" \
-  -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-  > order-123-history.json
+  -H "X-Durable-Workflow-Control-Plane-Version: 2"
 ```
 
-Arquive execuções terminais do servidor após exportar para protegê-las da poda
-por retenção:
+`status` mostra em que ponto a execução está. Em uma execução importada,
+`engine_source` é `embedded_v2_import`, e `import_id` é o nome que você escolheu.
+Um timer mantém seu horário original. Se ele passou durante a mudança, o workflow
+continua imediatamente.
 
-```bash
-curl -X POST "$SERVER/api/workflows/order-123/archive" \
-  -H "Authorization: Bearer $OPERATOR_TOKEN" \
-  -H "X-Namespace: production" \
-  -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-  -H "Content-Type: application/json" \
-  -d '{"reason":"history exported to archive storage"}'
-```
+### Execuções que o Server não assume {#runs-that-the-server-doesnt-take-over}
+
+Deixe estas execuções terminarem na aplicação Laravel. Quando uma execução termina,
+estes limites deixam de valer, e você pode importá-la para manter seu histórico.
+
+| A execução aberta | `rule` na resposta |
+| --- | --- |
+| espera, ou já esperou, por uma condição (`await` com uma closure) | `open_run.condition_wait` |
+| iniciou um workflow filho, ou é um | `open_run.child_workflow`, `open_run.child_of_parent` |
+| espera um sinal com limite de tempo, ou esperou por um em vão | `open_run.signal_timeout` |
+| espera o primeiro de vários resultados | `open_run.selection` |
+| tem um grupo paralelo com membros que não são atividades nem timers, ou um grupo dentro de outro | `open_run.group_member`, `open_run.nested_group` |
+| tem um limite de tempo para o workflow inteiro | `open_run.workflow_timeout` |
+| já está fazendo a limpeza após um cancelamento | `open_run.cancellation_delivered` |
+| tem um timer cancelado | `open_run.timer_cancelled` |
+| usa um fluxo de mensagens | `open_run.message_stream` |
+| aceitou uma atualização que o workflow ainda não aplicou | `open_run.update_not_applied` |
+| tem uma tarefa de workflow ou de atividade com falha | `open_run.task_failed` |
+| está presa a um marcador de compatibilidade de workers | `open_run.compatibility` |
+
+Estes casos você mesmo pode resolver:
+
+| `rule` na resposta | O que fazer |
+| --- | --- |
+| `tasks.leased_task_present` | Um worker de fila ainda tinha uma tarefa quando você exportou. Pare os workers, espere a tarefa terminar e exporte de novo. |
+| `bundle.redacted_payloads` | Exporte de novo sem ocultar dados. |
+| `bundle.integrity_failed` | O arquivo foi alterado depois da exportação. Exporte de novo. |
+| `workflow.non_terminal_not_current` | O workflow tem uma execução mais recente. Exporte essa. |
+| `workflow.source_runtime_unsupported` | O arquivo vem de um Server ou do Workflow v1. Só é possível importar execuções do pacote embarcado 2.0. |
 
 ## Fase F: adicionar workers poliglotas {#phase-f-add-polyglot-workers}
 
 Depois de uma família de workflows executar pelo servidor, adicione workers
-Go, Python, Rust ou personalizados registrando o mesmo namespace, fila e chaves de
+Go, Python, Rust, TypeScript ou personalizados registrando o mesmo namespace, fila e chaves de
 tipos. Todo payload público v2 usa `avro`; mantenha entradas e saídas de
 atividade independentes de linguagem: arrays, objetos, strings, números,
 booleanos e nulos.
 
-Use o [guia do SDK Go](/docs/polyglot/go), o
-[guia do SDK Python](/docs/polyglot/python) ou o
-[guia do SDK Rust](/docs/polyglot/rust). Para implementações HTTP diretas,
+Use o guia de [Go](/docs/polyglot/go), [Python](/docs/polyglot/python),
+[Rust](/docs/polyglot/rust) ou [TypeScript](/docs/polyglot/typescript). Para implementações HTTP diretas,
 use a [referência do protocolo de workers](/docs/polyglot/worker-protocol).
 
 ## Checklist da transição {#cutover-checklist}
@@ -418,10 +451,10 @@ use a [referência do protocolo de workers](/docs/polyglot/worker-protocol).
 - [ ] Operadores podem listar workflows, inspecionar filas e ver registros de workers.
 - [ ] Iniciadores embarcados antigos estão pausados ou movidos para evitar
   inícios com chaves de negócio duplicadas nos dois runtimes.
-- [ ] Execuções v2 selecionadas para importação são exportadas de um runtime
-  embarcado em repouso e passam em `POST /api/workflows/import/embedded-v2?dry_run=true`.
-- [ ] Execuções importadas mostram `engine_source: embedded_v2_import` e o
-  `import_id` esperado nos detalhes/listagens do servidor.
+- [ ] As execuções a importar foram exportadas com os workers de fila embarcados
+  parados, e o Server as aceita com `dry_run=true`.
+- [ ] Cada execução aberta importada está terminada na aplicação Laravel.
+- [ ] Execuções importadas mostram `engine_source: embedded_v2_import` e o seu `import_id`.
 - [ ] Execuções antigas fechadas que só precisam de retenção são exportadas
   para armazenamento durável.
 
@@ -435,9 +468,9 @@ use a [referência do protocolo de workers](/docs/polyglot/worker-protocol).
 | Polls de worker não retornam tarefa | Fila, chave de tipo, namespace ou marcador de compatibilidade divergente | Compare payload de início, registro do worker e visibilidade da fila |
 | Payload v1 não pode ser decodificado por worker não PHP | A execução contém histórico v1 nativo de PHP | Mantenha a execução no caminho interno PHP v1 de importação/drenagem; não a roteie a worker v2 |
 | Workflow antigo não responde a sinal/consulta/atualização do servidor | A execução foi iniciada embarcada | Envie comandos pela aplicação embarcada até terminar |
-| Importação rejeita `tasks.leased_task_present` | A exportação capturou uma tarefa sob lease | Pause workers embarcados, aguarde liberar ou concluir leases e exporte novamente |
-| Importação retorna `already_imported` | O mesmo `run_id` e `dedupe_key` já existem no servidor | Trate a repetição como sucesso e inspecione a execução no servidor |
-| Execução importada visível, mas não reservada | Chave de tipo, fila, namespace ou marcador divergente da linha importada | Compare relatório de importação, detalhe da execução e registro do worker |
+| A importação responde `422` | O Server não consegue continuar esta execução, ou a exportação não pode ser usada | Procure a `rule` na [fase E](#phase-e-import-eligible-embedded-v2-runs) |
+| Uma execução importada aparece, mas nada acontece | Nenhum worker registrou o tipo da execução na fila dela | Compare `workflow_type` e `task_queue` da execução com `GET /api/workers` |
+| Uma atividade executou duas vezes depois de uma importação | A cópia embarcada ainda estava aberta quando seus workers de fila foram reiniciados | Termine a execução importada na aplicação Laravel; veja a [fase E](#phase-e-import-eligible-embedded-v2-runs) |
 
 ## Guias relacionados {#related-guides}
 

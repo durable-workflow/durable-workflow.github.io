@@ -44,8 +44,8 @@ Supported today:
 - Start new workflows through the server control-plane API or CLI.
 - Register Go, PHP, Python, Rust, TypeScript, or custom HTTP workers against the server.
 - Poll and complete workflow and activity tasks through the worker protocol.
-- Import eligible embedded v2 history-export bundles into the server as
-  server-managed workflow state.
+- Import embedded v2 runs into the Server, also runs that are still open. The
+  Server refuses the ones it can't continue and names the reason.
 - Export closed-run history bundles from embedded v2 or server v2 for audit,
   debugging, and archival handoff.
 - Observe server-managed workflows through the server API, CLI, and SDK
@@ -87,9 +87,8 @@ Keep these rules true throughout the migration:
   codec tag (`avro`), and compatibility markers stable across both runtimes.
 - Route signals, queries, updates, repair, cancel, terminate, and archive to the same
   runtime that owns the target run.
-- Before importing an embedded run, pause embedded workers long enough to export
-  a quiesced bundle with no leased workflow/activity task and no running
-  activity attempt.
+- Stop the embedded queue workers before you export a run, and close every
+  imported open run in the Laravel application before you start them again.
 - Treat language neutrality as part of the migration contract: server-managed
   workflows use stable aliases and the fixed Avro Value schema, not PHP-only
   class names or payload formats.
@@ -222,9 +221,8 @@ curl -X POST "$SERVER/api/worker/register" \
   }'
 ```
 
-Then run workers in server mode for the same namespace and task queue. Go,
-Python and Rust workers follow the same registration and poll contract through
-their SDKs. Custom workers can use the
+Then run workers for the same namespace and task queue. Go, Python, Rust and
+TypeScript workers register and poll in the same way through their SDKs. Custom workers can use the
 [Worker Protocol](/docs/polyglot/worker-protocol) directly.
 
 Check visibility before cutover:
@@ -281,122 +279,157 @@ commands.
 
 ## Phase E: Import Eligible Embedded v2 Runs
 
-:::warning Import only completed runs
+Runs that finish soon are easiest to leave where they are. For the others, the
+Server can take over a run in the middle: a run that waits for a signal, a timer
+or an activity goes on there, with the same workflow id and the same history.
+This needs Server 3.75.0 or later.
 
-On Server 3.73.0 and earlier, import only completed runs. Let open runs finish on the source application.
+An import is all or nothing. The Server first checks whether it can continue the
+run. If it can't, it refuses the import, names the reason and stores nothing.
 
-The import and its dry run also accept open runs, but the Server can't continue many of them. The import is an HTTP request, `POST /api/workflows/import/embedded-v2`, not an Artisan command.
+### 1. Have a worker ready on the Server
 
-:::
+The workflow and its activities must already be ported and registered under the
+same type keys as in the embedded app (Phases A and C). The new code must take
+the same steps in the same order as the old code did.
 
-Use history export as the import format. The embedded runtime remains the source
-of truth for the bundle; the server verifies it, writes durable rows inside one
-transaction, and rebuilds server projections from those rows.
+A run that started before its workflow had a type key carries the class name
+instead. Register the ported workflow under that name:
 
-Eligibility:
-
-- The bundle schema must be `durable-workflow.v2.history-export` with
-  `schema_version: 2`.
-- The source run must be embedded v2 and the export must carry
-  `workflow.source_runtime: "embedded"`. v1 history remains out of scope.
-- A non-terminal run must be the current embedded run.
-- A terminal run must have `history_complete: true`.
-- Redacted bundles are rejected.
-- Leased workflow tasks, leased activity tasks, and running activity attempts
-  are rejected. Pause workers or let leases expire, then export again.
-
-Import source-of-truth rules:
-
-- `history_events` are copied as the authoritative replay and audit log.
-- Workflow identity, payloads, commands, signals, updates, tasks, activity
-  executions, timers, failures, and lineage links are reconstructed from the
-  bundle.
-- Server summary, wait, timer, timeline, and lineage projections are rebuilt
-  after import. Projection rows are not the import authority.
-- Pending workflow tasks remain claimable by compatible server workers.
-- Pending activity executions and ready activity tasks remain claimable by
-  compatible server activity workers.
-- Pending timers keep their `fire_at` timestamp and are visible to server timer
-  repair/recovery.
-
-Failure and rollback:
-
-- Import is all-or-nothing in one database transaction.
-- If the process exits or validation fails before commit, no partial run state
-  remains on the server.
-- Retrying the same bundle is idempotent by `run_id` and `dedupe_key`.
-- If a different server run already owns the same `run_id`, import is rejected.
-
-Visibility and audit:
-
-- Imported runs expose `engine_source: embedded_v2_import` in server list/detail
-  views.
-- The durable run row records `import_source=embedded_v2`, `import_id`,
-  `import_dedupe_key`, `import_contract_version`, and `imported_at`.
-
-Operator workflow:
-
-For embedded v2 runs:
-
-```bash
-php artisan workflow:v2:history-export order-123 \
-  --output=storage/workflow-history/order-123.json \
-  --pretty
+```php
+#[Workflow('App\\Workflows\\ProcessOrderWorkflow')]
 ```
 
-Dry-run the import on the server:
+### 2. Stop the embedded queue workers and export the run
+
+Stop the queue workers that run workflows and activities, and let them finish
+what they are doing. Then export each run in the Laravel application:
 
 ```bash
-curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover-2026-05-05" \
+php artisan workflow:v2:history-export order-201 \
+  --output=storage/workflow-history/order-201.json
+```
+
+```text
+Exported workflow history for run [01mafzetvgjrkzhp9teac9mgnq] to [storage/workflow-history/order-201.json].
+```
+
+Export without redaction. The Server refuses redacted bundles, because it needs
+the real inputs and results.
+
+### 3. Try the import
+
+With `dry_run=true`, the Server checks everything and stores nothing. The
+`import_id` is a name of your choice for this migration. An imported run keeps it.
+
+```bash
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "X-Namespace: production" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2" \
   -H "Content-Type: application/json" \
-  --data-binary @storage/workflow-history/order-123.json
+  --data-binary @storage/workflow-history/order-201.json
 ```
 
-Import the bundle:
+The answer is `200` with `"eligible": true`, or `422` with the reasons:
+
+```json
+"eligibility": {
+  "eligible": false,
+  "errors": [
+    {
+      "rule": "open_run.condition_wait",
+      "message": "The open run waits, or has waited, on a condition, and this Server can't continue such a run. Let the run finish in the source application, then import it."
+    }
+  ],
+  "warnings": []
+}
+```
+
+### 4. Import the run
+
+Send the same request without `dry_run=true`:
 
 ```bash
-curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover-2026-05-05" \
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "X-Namespace: production" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2" \
   -H "Content-Type: application/json" \
-  --data-binary @storage/workflow-history/order-123.json
+  --data-binary @storage/workflow-history/order-201.json
 ```
 
-For server-managed runs that you only need to preserve or audit:
+The answer is `201`. If you send the same file again, the answer is `200` with
+`already_imported`, and nothing changes.
+
+### 5. Close the run in the Laravel application
+
+The import doesn't change the embedded copy. Without this step, both sides
+would continue the run and call its activities twice. Terminate every imported
+run that was still open, before you start the queue workers again:
+
+```php
+use Workflow\V2\WorkflowStub;
+
+WorkflowStub::load('order-201')->terminate('Imported into the Server');
+```
+
+From now on, send the run's signals, queries, updates and cancellations to the
+Server.
+
+### 6. Check that the run goes on
 
 ```bash
-curl "$SERVER/api/workflows/order-123/runs/$RUN_ID/history/export" \
+curl "$SERVER/api/workflows/order-201" \
   -H "Authorization: Bearer $OPERATOR_TOKEN" \
   -H "X-Namespace: production" \
-  -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-  > order-123-history.json
+  -H "X-Durable-Workflow-Control-Plane-Version: 2"
 ```
 
-Archive terminal server runs after export when you want to keep them out of
-retention pruning:
+`status` shows where the run stands. For an imported run,
+`engine_source` is `embedded_v2_import`, and `import_id` is the name you chose.
+A timer keeps its original time. If it passed during the move, the workflow goes
+on at once.
 
-```bash
-curl -X POST "$SERVER/api/workflows/order-123/archive" \
-  -H "Authorization: Bearer $OPERATOR_TOKEN" \
-  -H "X-Namespace: production" \
-  -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-  -H "Content-Type: application/json" \
-  -d '{"reason":"history exported to archive storage"}'
-```
+### Runs that the Server doesn't take over
+
+Let these runs finish in the Laravel application. Once a run has ended, these
+limits no longer apply, and you can import it to keep its history.
+
+| The open run | `rule` in the answer |
+| --- | --- |
+| waits, or has waited, for a condition (`await` with a closure) | `open_run.condition_wait` |
+| has started a child workflow, or is one | `open_run.child_workflow`, `open_run.child_of_parent` |
+| waits for a signal with a timeout, or has waited for one in vain | `open_run.signal_timeout` |
+| waits for the first of several things | `open_run.selection` |
+| has a parallel group with members other than activities and timers, or a group inside a group | `open_run.group_member`, `open_run.nested_group` |
+| has a timeout for the whole workflow | `open_run.workflow_timeout` |
+| is already cleaning up after a cancellation | `open_run.cancellation_delivered` |
+| has a cancelled timer | `open_run.timer_cancelled` |
+| uses a message stream | `open_run.message_stream` |
+| has accepted an update that the workflow hasn't applied yet | `open_run.update_not_applied` |
+| has a failed workflow or activity task | `open_run.task_failed` |
+| is pinned to a worker compatibility marker | `open_run.compatibility` |
+
+These you can solve yourself:
+
+| `rule` in the answer | What to do |
+| --- | --- |
+| `tasks.leased_task_present` | A queue worker still had a task when you exported. Stop the workers, wait until the task is finished, and export again. |
+| `bundle.redacted_payloads` | Export again without redaction. |
+| `bundle.integrity_failed` | The file was changed after the export. Export again. |
+| `workflow.non_terminal_not_current` | The workflow has a newer run. Export that one. |
+| `workflow.source_runtime_unsupported` | The file comes from a Server or from Workflow v1. Only runs of the embedded 2.0 package can be imported. |
 
 ## Phase F: Add Polyglot Workers
 
-Once a workflow family runs through the server, add Go, Python, Rust, or custom workers by
+Once a workflow family runs through the server, add Go, Python, Rust, TypeScript, or custom workers by
 registering the same namespace, task queue, and type keys. Every public v2
 payload uses `avro`; keep activity inputs and outputs language-neutral: arrays,
 objects, strings, numbers, booleans, and nulls.
 
-Use [the Go SDK guide](/docs/polyglot/go), [the Python SDK guide](/docs/polyglot/python) or
-[the Rust SDK guide](/docs/polyglot/rust). For direct
+Use the guide for [Go](/docs/polyglot/go), [Python](/docs/polyglot/python),
+[Rust](/docs/polyglot/rust) or [TypeScript](/docs/polyglot/typescript). For direct
 HTTP implementations, use [the worker protocol reference](/docs/polyglot/worker-protocol).
 
 ## Cutover Checklist
@@ -414,10 +447,10 @@ HTTP implementations, use [the worker protocol reference](/docs/polyglot/worker-
   registrations.
 - [ ] Old embedded starters are paused or moved so duplicate business keys do
   not start in both runtimes.
-- [ ] Embedded v2 runs selected for import are exported from a quiesced embedded
-  runtime and pass `POST /api/workflows/import/embedded-v2?dry_run=true`.
-- [ ] Imported runs show `engine_source: embedded_v2_import` and the expected
-  `import_id` in server detail/list surfaces.
+- [ ] Runs to import were exported while the embedded queue workers were stopped,
+  and the Server accepts them with `dry_run=true`.
+- [ ] Every imported open run is terminated in the Laravel application.
+- [ ] Imported runs show `engine_source: embedded_v2_import` and your `import_id`.
 - [ ] Closed old runs that only need retention are exported to durable storage.
 
 ## Troubleshooting
@@ -430,9 +463,9 @@ HTTP implementations, use [the worker protocol reference](/docs/polyglot/worker-
 | Worker polls return no task | Task queue, type key, namespace, or compatibility marker does not match | Compare workflow start payload, worker registration, and task queue visibility |
 | A v1 payload cannot be decoded by a non-PHP worker | The run contains PHP-native v1 history | Keep the run on the internal PHP v1 import/drain path; do not route it to a v2 worker |
 | Old workflow does not respond to server signal/query/update | The run was started in embedded mode | Send commands through the embedded app until that run finishes |
-| Import rejects `tasks.leased_task_present` | The embedded export captured a leased task | Pause embedded workers, wait for leases to release or complete, then export again |
-| Import returns `already_imported` | The same `run_id` and `dedupe_key` are already present on the server | Treat the retry as successful and inspect the server run |
-| Imported run is visible but not claimed | Worker type key, task queue, namespace, or compatibility marker does not match the imported row | Compare the import report, run detail, and worker registration |
+| Import answers `422` | The Server can't continue this run, or the export isn't usable | Look up the `rule` in [Phase E](#phase-e-import-eligible-embedded-v2-runs) |
+| An imported run is visible, but nothing happens | No worker has registered the run's type on its task queue | Compare `workflow_type` and `task_queue` of the run with `GET /api/workers` |
+| An activity ran twice after an import | The embedded copy was still open when its queue workers started again | Terminate the imported run in the Laravel application, see [Phase E](#phase-e-import-eligible-embedded-v2-runs) |
 
 ## Related Guides
 
