@@ -14,14 +14,6 @@ Server 3.52.1 以降には運用 UI の Waterline が含まれます。既定で
 
 現在の Server はネイティブ 3.x Server（`%%artifact.serverDockerHubImage%%`）です。ノードごとに単一プロセスとして動作し、起動時にデータベーススキーマを自ら作成・確認し、タイマーとスケジュールの発火やメンテナンス処理も自ら実行します。そのため、ブートストラップジョブ、キュー Worker、スケジューラー、Redis はありません。PHP Server 2.x は 2.11.8 で凍結され、今後リリースはありません。
 
-:::note 既存の PHP Server 2.x インストール
-
-PHP Server 2.11.8 はサポート終了で、11月の Laravel アドバイザリに対して未修正です。このガイドはネイティブ Server のみを扱い、PHP 2.x スタックのインストールや運用はもう説明しません。バージョン固定の PHP 環境を移行するまでは、[条件付きの露出と ingress・署名リンク対策](./polyglot/runtime-migration.md#php-server-2)に従ってください。
-
-既存の PHP 2.x インストールは、[ネイティブ引き継ぎ Runbook](%%artifact.serverTakeoverRunbookUrl%%) に従って `upgrade-takeover` でネイティブ Server へ移行できます。引き継ぎは、SQLite、MySQL 8.0、PostgreSQL 17 上で PHP 2.11.8 が書き込んだデータベースについて、公開 3.0.4 イメージ（arm64）で検証済みです。MariaDB、amd64、ほかの PHP リリース（スキーマ構成 2.8.0～2.11.8）のデータベースは、ソースビルドによる CI でのみカバーされています。引き継ぎは一方向で、事前のバックアップと PHP の停止が必要です。引き継げないデータベースや状態は拒否され、Runbook の[拒否一覧](%%artifact.serverTakeoverRunbookUrl%%#refusals)に各ケースがあります。まずバックアップから復元したコピーでリハーサルしてください。引き継ぎ後に PHP へ戻すことはできず、引き継ぎは 3.1.x 系で非推奨になる予定です。Kubernetes では、まだ PHP を実行している Helm リリースはチャート 5.x でネイティブ Server に移行してからチャート 6 へ更新します。[Kubernetes 用 Helm チャート](#helm-chart-for-kubernetes)を参照してください。
-
-:::
-
 ## デプロイのサポートマトリクス {#deployment-support-matrix}
 
 | 経路 | 出発点 | 対応する用途 | この経路が約束しないもの | 商用サポートの開始点 |
@@ -126,7 +118,7 @@ DB_PASSWORD=replace-with-random-password
 DB_ROOT_PASSWORD=replace-with-random-root-password
 
 DW_AUTH_DRIVER=token
-# Required. Native accepts the shared token for every role; keep it secret.
+# Required. The shared token has admin rights. Keep it secret.
 DW_AUTH_TOKEN=replace-with-random-shared-token
 DW_WORKER_TOKEN=replace-with-worker-token
 DW_OPERATOR_TOKEN=replace-with-operator-token
@@ -371,8 +363,6 @@ PHP SDK **3.4.0 以降**は SDK 所有のトランスポートによる通常の
 | `proxy_read_timeout 1s` | upstream の応答ヘッダーを待つ途中、約 1 秒で Nginx が HTTP **504** を返し、SDK は `ServerError` を報告しました。 |
 | `proxy_read_timeout 8s` | 正常なポーリングが約 3 秒後に HTTP **200**、`task: null`、`poll_status: empty` で完了しました。 |
 
-両ケースでサーバーの既定値は意図的に 1 秒にしましたが、要求の明示的な 3 秒が適用されました。最初の失敗を見るため、HTTP 試行は 1 回だけにしています。これは機能検証であり、容量や本番サイジングの結果ではありません。[#267 の検証記録](https://github.com/durable-workflow/durable-workflow.github.io/issues/267)に正確なイメージ、要求、プロキシログがあります。
-
 Nginx では既存の Worker ポーリング用 location に適切な upstream 読み取り予算を設定します。次の 8 秒は、この 3 秒ポーリング例の値です。
 
 ```nginx
@@ -450,8 +440,6 @@ helm install durable-workflow \
 
 チャートはネイティブ Server を実行します。一つの Server Deployment で構成され、Worker、スケジューラー、マイグレーション Job、Redis はありません。values ファイルでは、外部の MySQL、MariaDB、PostgreSQL データベースを指定し、既存の Kubernetes Secret で `DW_AUTH_TOKEN` とロール別トークンを渡し、環境に合った ingress/TLS を設定してください。共有の `DW_AUTH_TOKEN` がないとチャートはレンダリングを拒否し、SQLite も拒否します。ネイティブ導入は既定で一つのレプリカを実行します。複数レプリカやオートスケーリングには、外部ペイロードオブジェクト用の ReadWriteMany ボリュームを `native.storage.existingClaim` で指定する必要があります。チャートは永続ストレージやプロバイダー管理のインフラを作成しません。再現可能なデプロイのため、Server イメージをダイジェストで固定してください。
 
-チャート 6.0.0 で PHP 2.x ランタイムは削除されました。`runtime: php` と 2.x のイメージタグはレンダリングを拒否し、`runtime` が空のアップグレードはまだ PHP を実行しているリリースを拒否します。すでにネイティブで動作しているリリースは、values から `runtime` を削除するか `native` に設定して 6.0.0 へアップグレードします。まだ PHP を実行しているリリースは、ネイティブへ移行するまでチャート 5.x（`runtime: php` を持つ最後のチャートは 5.12.0）にとどまります。[PHP からネイティブへの移行ガイド](./polyglot/server.md)と[ネイティブ移行（テイクオーバー）手順書](%%artifact.serverTakeoverRunbookUrl%%)に従い、`runtime: native` を設定してから、チャート 6.0.0 へアップグレードしてください。チャートの[チャート 6.0.0 のノート](%%artifact.helmChartUpgradeUrl%%#chart-600--server-3530-native)も参照してください。
-
 チャート 1.1.0 は既定のイメージを Server 3.0.5 から 3.3.2 に変更します。3.3.2 には 8 から 11 への[ネイティブスキーマのアップグレード](#native-schema-upgrade-3-0-to-3-3)が必要です。チャート 1.0.x からの通常の `helm upgrade` はイメージだけを変更するため、新しい Pod は `native_schema_upgrade_required` で起動を拒否します。チャートの[チャート 1.1.0 / Server 3.3.2 の手順](%%artifact.helmChartUpgradeUrl%%#chart-110--server-332-native)に従ってください。オートスケーリングを無効にして Server をゼロにスケールし、データベースをバックアップしてから、`native.schemaUpgrade.enabled=true` でチャート 1.1.0 にアップグレードします。その `pre-upgrade` フックは、新しい Pod の起動前に `schema-upgrade` を一度実行します。ただし実行するのは、Helm の `lookup` ですべての Server が停止していると確認できる場合だけです。Argo CD、Flux、`helm template` によるレンダリングではフックが拒否されるため、代わりにチャート README の手動 Job を使ってください。チャート 1.0.x のリビジョンへ `helm rollback` しても Server は戻りません。3.0.x はアップグレード済みのデータベースを拒否するためです。代わりにバックアップを復元してください。
 
 Chart 1.2.0 はスキーマ変更なしでデフォルトイメージを Server 3.4.0 に変更するため、chart 1.1.0 からは通常の `helm upgrade` で十分です。native Pod には `preStop` のスリープ（`native.preStopSleepSeconds`、デフォルト 5）と 70 秒の終了猶予期間も追加されます。Chart 1.3.0 はデフォルトイメージを Server 3.5.0 に変更し、[スキーマの 11 から 12 へのアップグレード](#native-schema-upgrade-3-5) が必要です。Server をゼロにスケールし、データベースをバックアップしてから、`native.schemaUpgrade.enabled=true` を付けて `helm upgrade`（または手動 Job）を実行し、スケールを戻します。チャートの [Chart 1.3.0 / Server 3.5.0 の注意事項](%%artifact.helmChartUpgradeUrl%%#chart-130--server-350-native) を参照してください。chart 1.2.0 に戻すにはこのバックアップの復元が必要です。 Chart 1.4.0 はスキーマ変更なしで既定のイメージを Server 3.6.0 に変更するため、Chart 1.3.0 からは通常の `helm upgrade` で十分です。1.3.0 に戻すのもイメージの変更だけです。チャートの [Chart 1.4.0 / Server 3.6.0 の注記](%%artifact.helmChartUpgradeUrl%%#chart-140--server-360-native) を参照してください。Chart 1.5.0 は既定のイメージを Server 3.7.0 に変更します。MySQL では [スキーマの 12 から 13 へのアップグレード](#native-schema-upgrade-3-7) が必要です。Server をゼロにスケールし、データベースをバックアップしてから、`native.schemaUpgrade.enabled=true` を付けて `helm upgrade`（または手動 Job）を実行し、スケールを戻します。MySQL で Chart 1.4.0 に戻すにはこのバックアップの復元が必要です。MariaDB と PostgreSQL では通常の `helm upgrade` で十分で、戻すのもイメージの変更だけです。チャートの [Chart 1.5.0 / Server 3.7.0 の注記](%%artifact.helmChartUpgradeUrl%%#chart-150--server-370-native) を参照してください。Chart 1.6.0 は既定のイメージを Server 3.8.0 に変更し、すべてのバックエンドで [スキーマのアップグレード](#native-schema-upgrade-3-8) が必要です。Server をゼロにスケールし、データベースをバックアップしてから、`native.schemaUpgrade.enabled=true` を付けて `helm upgrade`（または手動 Job）を実行し、スケールを戻します。Chart 1.5.0 に戻すにはこのバックアップの復元が必要です。チャートはイメージをタグで固定します。変更管理下のインストールでは、`image.digest` にも 3.8.0 のマルチアーキテクチャインデックス `sha256:7988a23525d9e50e997a9f6f02e801300ed4f626de3cf6977033657ae7e9f58e` を設定してください。`durableworkflow/server:3.8.0` と `ghcr.io/durable-workflow/server:3.8.0` はどちらもこのダイジェストに解決されます。チャートの [Chart 1.6.0 / Server 3.8.0 の注記](%%artifact.helmChartUpgradeUrl%%#chart-160--server-380-native) を参照してください。
@@ -463,8 +451,6 @@ Chart 1.2.0 はスキーマ変更なしでデフォルトイメージを Server 
 別の Server バージョンでは、候補の公開済みチャートの `Chart.yaml` を調べ（[選択済みチャートのソース](%%artifact.helmChartSourceUrl%%)を例として参照）、`appVersion` が目的の Server と一致するチャートの正確なバージョンを選んでください。選択したリリースの [UPGRADING ノート](%%artifact.helmChartUpgradeUrl%%)を、途中で通過するすべてのチャートバージョンについて確認してください。Server のバージョンからチャートのバージョンを推測したり、現在のソースから未公開チャートを選んだりしないでください。
 
 `image.tag` の上書きはイメージを変更しますが、チャートに記録された `appVersion` は変わりません。その組み合わせ自体のレンダリング済みマニフェスト、bootstrap、ロールアウト、ランタイムを検証するまでは、カスタムのチャート/イメージ構成です。通常のデータベースバックアップとロールバック境界をアップグレード計画に含めてください。レンダリングの成功だけではデプロイの動作を証明できません。
-
-公開履歴には例外があります。チャート 0.2.2 は、チャートのパッチ番号で Server のマイナーバージョンを跨ぎました。後の[公開済み訂正](https://github.com/durable-workflow/server/blob/2.11.0/k8s/helm/durable-workflow/docs/UPGRADING.md#chart-022--server-210)はこの例外を認め、明示されたマイナーバージョンの方針に戻しています。過去のバージョンは変更されません。この注記は後の Server/チャート構成を選択するものではありません。
 
 ## Kubernetes で SDK Worker を実行する {#sdk-workers-on-kubernetes}
 

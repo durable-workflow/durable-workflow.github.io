@@ -14,14 +14,6 @@ Server 3.52.1 及更高版本内置操作界面 Waterline。它默认关闭；�
 
 当前 Server 为原生 3.x Server（`%%artifact.serverDockerHubImage%%`）。它在每个节点上以单个进程运行：启动时自行创建并检查数据库模式，并自行触发定时器和计划、执行维护任务，因此无需 bootstrap 任务、队列 Worker、调度器或 Redis。PHP Server 2.x 已冻结在 2.11.8，不再发布新版本。
 
-:::note 现有 PHP Server 2.x 安装
-
-PHP Server 2.11.8 已退役，仍未修补 11 月的 Laravel 安全公告问题。本指南只涵盖原生 Server，不再介绍 PHP 2.x 栈的安装或运维。在固定版本的 PHP 部署完成迁移之前，请遵循[有条件的暴露说明及 ingress/签名链接措施](./polyglot/runtime-migration.md#php-server-2)。
-
-现有 PHP 2.x 安装可以按照[原生接管运行手册](%%artifact.serverTakeoverRunbookUrl%%)使用 `upgrade-takeover` 迁移到原生 Server。接管已在已发布的 3.0.4 镜像（arm64）上，针对 PHP 2.11.8 在 SQLite、MySQL 8.0 和 PostgreSQL 17 上写入的数据库完成验证。MariaDB、amd64 以及其他 PHP 版本（schema 布局 2.8.0–2.11.8）写入的数据库仅有基于源码构建的 CI 覆盖。接管是单向的，需要事先备份，并要求 PHP 已停止。它会拒绝无法接管的数据库和状态；运行手册的[拒绝情形表](%%artifact.serverTakeoverRunbookUrl%%#refusals)列出了每种情况。请先在从备份恢复的副本上演练。接管后无法回滚到 PHP，并且接管计划在 3.1.x 系列中弃用。在 Kubernetes 上，仍运行 PHP 的 Helm release 需先在 chart 5.x 上迁移到原生 Server，再升级到 chart 6；参见[适用于 Kubernetes 的 Helm chart](#helm-chart-for-kubernetes)。
-
-:::
-
 ## 部署支持矩阵 {#deployment-support-matrix}
 
 | 路径 | 起始产物 | 支持范围 | 此路径不承诺的内容 | 何时需要商业支持 |
@@ -126,7 +118,7 @@ DB_PASSWORD=replace-with-random-password
 DB_ROOT_PASSWORD=replace-with-random-root-password
 
 DW_AUTH_DRIVER=token
-# Required. Native accepts the shared token for every role; keep it secret.
+# Required. The shared token has admin rights. Keep it secret.
 DW_AUTH_TOKEN=replace-with-random-shared-token
 DW_WORKER_TOKEN=replace-with-worker-token
 DW_OPERATOR_TOKEN=replace-with-operator-token
@@ -371,8 +363,6 @@ PHP SDK **3.4.0 或更新版本**为 SDK 自有传输的普通控制 HTTP 请求
 | `proxy_read_timeout 1s` | Nginx 等待 upstream 响应头约一秒后返回 HTTP **504**，SDK 抛出 `ServerError`。 |
 | `proxy_read_timeout 8s` | 正常静默轮询约三秒后返回 HTTP **200**、`task: null` 和 `poll_status: empty`。 |
 
-两个单元都故意将服务端默认等待设为一秒，请求显式指定的三秒仍然生效。HTTP 重试限制为一次尝试，以暴露首次失败。这是功能性超时示例，不是容量或生产规模测量。[#267 验证记录](https://github.com/durable-workflow/durable-workflow.github.io/issues/267)包含精确镜像、请求和代理日志。
-
 使用 Nginx 时，在现有 Worker 轮询 location 中设置合适的 upstream 读取预算。下面的八秒仅属于这个三秒轮询示例：
 
 ```nginx
@@ -448,8 +438,6 @@ helm install durable-workflow \
 
 Chart 运行原生 Server：一个 Server Deployment，没有 Worker、调度器、迁移 Job 或 Redis。values 文件必须指向外部 MySQL、MariaDB 或 PostgreSQL 数据库，通过已有 Kubernetes Secret 提供 `DW_AUTH_TOKEN` 和按角色限定权限的令牌，并为环境配置 ingress/TLS。缺少共享 `DW_AUTH_TOKEN` 时 Chart 会拒绝渲染，也不接受 SQLite。原生安装默认运行一个副本；运行多个副本或启用自动扩缩时，必须通过 `native.storage.existingClaim` 指定一个用于外部负载对象的 ReadWriteMany 卷。Chart 不会创建持久化存储或提供商托管基础设施。为了可复现部署，请按摘要固定 Server 镜像。
 
-Chart 6.0.0 已移除 PHP 2.x 运行时。`runtime: php` 和 2.x 镜像标签会拒绝渲染，`runtime` 为空的升级也会拒绝仍在运行 PHP 的发布。已经运行原生 Server 的发布，从 values 中删除 `runtime` 或将其设为 `native` 即可升级到 6.0.0。仍在运行 PHP 的发布需留在 Chart 5.x（5.12.0 是最后一个支持 `runtime: php` 的 Chart），直到迁移到原生 Server：请按照 [PHP 到原生 Server 迁移指南](./polyglot/server.md)和[原生接管运行手册](%%artifact.serverTakeoverRunbookUrl%%)操作，设置 `runtime: native`，然后升级到 Chart 6.0.0。参见 Chart 的 [Chart 6.0.0 说明](%%artifact.helmChartUpgradeUrl%%#chart-600--server-3530-native)。
-
 Chart 1.1.0 将默认镜像从 Server 3.0.5 改为 3.3.2，后者需要执行从 8 到 11 的[原生数据库模式升级](#native-schema-upgrade-3-0-to-3-3)。从 Chart 1.0.x 执行普通 `helm upgrade` 只会更换镜像，新 Pod 会以 `native_schema_upgrade_required` 拒绝启动。请按照 Chart 的 [Chart 1.1.0 / Server 3.3.2 步骤](%%artifact.helmChartUpgradeUrl%%#chart-110--server-332-native)操作：在关闭自动扩缩的情况下将 Server 缩容至零，备份数据库，然后使用 `native.schemaUpgrade.enabled=true` 升级到 Chart 1.1.0。其 `pre-upgrade` 钩子会在新 Pod 启动前运行一次 `schema-upgrade`，且仅在 Helm 的 `lookup` 显示所有 Server 均已停止时运行。Argo CD、Flux 和 `helm template` 渲染会拒绝该钩子；请改用 Chart README 中的手动 Job。`helm rollback` 回到 Chart 1.0.x 修订版本无法让 Server 恢复运行，因为 3.0.x 会拒绝已升级的数据库：请改为恢复备份。
 
 Chart 1.2.0 将默认镜像改为 Server 3.4.0，没有架构变化，因此从 chart 1.1.0 只需普通的 `helm upgrade`。native Pod 还增加了 `preStop` 休眠（`native.preStopSleepSeconds`，默认 5）和 70 秒的终止宽限期。Chart 1.3.0 将默认镜像改为 Server 3.5.0，需要[将架构从 11 升级到 12](#native-schema-upgrade-3-5)：将 Server 缩容到零，备份数据库，使用 `native.schemaUpgrade.enabled=true` 运行 `helm upgrade`（或手动 Job），然后恢复副本数。参见该 chart 的 [Chart 1.3.0 / Server 3.5.0 说明](%%artifact.helmChartUpgradeUrl%%#chart-130--server-350-native)。回到 chart 1.2.0 需要恢复该备份。 Chart 1.4.0 在不改变架构的情况下将默认镜像改为 Server 3.6.0，因此从 chart 1.3.0 升级只需普通的 `helm upgrade`，回退到 1.3.0 也只是更换镜像。请参阅 chart 的 [Chart 1.4.0 / Server 3.6.0 说明](%%artifact.helmChartUpgradeUrl%%#chart-140--server-360-native)。Chart 1.5.0 将默认镜像改为 Server 3.7.0。在 MySQL 上需要[将架构从 12 升级到 13](#native-schema-upgrade-3-7)：将 Server 缩容到零，备份数据库，使用 `native.schemaUpgrade.enabled=true` 运行 `helm upgrade`（或手动 Job），然后恢复副本数。在 MySQL 上回到 chart 1.4.0 需要恢复该备份。在 MariaDB 和 PostgreSQL 上只需普通的 `helm upgrade`，回退也只是更换镜像。请参阅 chart 的 [Chart 1.5.0 / Server 3.7.0 说明](%%artifact.helmChartUpgradeUrl%%#chart-150--server-370-native)。Chart 1.6.0 将默认镜像改为 Server 3.8.0，每种后端都需要[架构升级](#native-schema-upgrade-3-8)：将 Server 缩容到零，备份数据库，使用 `native.schemaUpgrade.enabled=true` 运行 `helm upgrade`（或手动 Job），然后恢复副本数。回到 chart 1.5.0 需要恢复该备份。该 chart 按标签固定镜像。对于受变更控制的安装，还应将 `image.digest` 设置为 3.8.0 的多架构索引 `sha256:7988a23525d9e50e997a9f6f02e801300ed4f626de3cf6977033657ae7e9f58e`，`durableworkflow/server:3.8.0` 和 `ghcr.io/durable-workflow/server:3.8.0` 都解析到该摘要。请参阅 chart 的 [Chart 1.6.0 / Server 3.8.0 说明](%%artifact.helmChartUpgradeUrl%%#chart-160--server-380-native)。
@@ -461,8 +449,6 @@ Chart 1.2.0 将默认镜像改为 Server 3.4.0，没有架构变化，因此从 
 对于其他 Server 版本，请检查候选已发布 Chart 的 `Chart.yaml`（[当前所选 Chart 源码](%%artifact.helmChartSourceUrl%%)可作为示例），选择 `appVersion` 与目标 Server 一致的确切 Chart 版本。阅读所选版本的 [UPGRADING 说明](%%artifact.helmChartUpgradeUrl%%)，包括升级跨越的每个 Chart 版本。不要根据 Server 版本推算 Chart 版本，也不要从当前源码选择尚未发布的 Chart。
 
 覆盖 `image.tag` 会更换镜像，却不会改变 Chart 记录的 `appVersion`。这会形成一个自定义 Chart/镜像组合，直到该组合单独完成渲染清单、初始化、滚动部署和运行时验证。升级计划应包含常规数据库备份和回滚边界；成功渲染清单并不能证明部署可用。
-
-已发布历史中存在一个例外：Chart 0.2.2 在 Chart 补丁版本号下跨越了 Server 的次版本。后续[已发布的更正说明](https://github.com/durable-workflow/server/blob/2.11.0/k8s/helm/durable-workflow/docs/UPGRADING.md#chart-022--server-210)承认了该例外，并恢复所述的次版本策略。历史版本保持不变；这条说明不会选择后续 Server/Chart 组合。
 
 ## 在 Kubernetes 上运行 SDK Worker {#sdk-workers-on-kubernetes}
 

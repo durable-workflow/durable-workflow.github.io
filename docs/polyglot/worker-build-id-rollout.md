@@ -190,7 +190,7 @@ immediately, whether or not work is still pinned to it. Use
 Native Server 3.14.0 and later answer whether a build or queue can be removed
 safely, and refuse to retire it while any live dependency remains. Require
 `capabilities.worker_build_retirement` to be exactly `true` on
-`GET /api/cluster/info`; PHP Server 2.x does not serve these routes. Use
+`GET /api/cluster/info`. Use
 an operator or admin token and the namespace, like the other build-id routes.
 
 | Intent | HTTP endpoint |

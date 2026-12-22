@@ -33,26 +33,6 @@ et exécute ses passes de maintenance. Il n'y a donc ni job d'initialisation, ni
 worker de file, ni ordonnanceur, ni Redis. PHP Server 2.x est figé à la version
 2.11.8 et ne recevra plus de nouvelles versions.
 
-:::note Installations PHP Server 2.x existantes
-
-PHP Server 2.11.8 est retiré et non corrigé pour les avis Laravel de novembre. Ce guide ne couvre que le Server natif ; il ne documente plus l’installation ni l’exploitation de la pile PHP 2.x. Tant qu’un déploiement PHP épinglé n’a pas migré, suivez les [conditions d’exposition et actions ingress/liens signés](./polyglot/runtime-migration.md#php-server-2).
-
-Les installations PHP 2.x existantes peuvent passer au natif avec
-`upgrade-takeover` en suivant le
-[runbook de reprise native](%%artifact.serverTakeoverRunbookUrl%%).
-La reprise est qualifiée sur l'image publiée 3.0.4 (arm64) pour les bases écrites
-par PHP 2.11.8 sur SQLite, MySQL 8.0 et PostgreSQL 17. MariaDB, amd64 et les bases
-issues d'autres versions de PHP (schémas 2.8.0–2.11.8) ne sont couverts que par la
-CI sur des builds depuis les sources. La reprise est à sens unique et exige une
-sauvegarde préalable ; PHP doit être arrêté. Elle refuse les bases et les états
-qu'elle ne peut pas reprendre ; les
-[tableaux de refus](%%artifact.serverTakeoverRunbookUrl%%#refusals)
-du runbook énumèrent chaque cas. Entraînez-vous d'abord sur une copie restaurée
-de votre sauvegarde. Aucun retour vers PHP n'est possible après la reprise, et il
-est prévu de déprécier la reprise dans la série 3.1.x. Sur Kubernetes, une release Helm qui exécute encore PHP passe au Server natif avec le chart 5.x avant la mise à niveau vers le chart 6 ; voir [Chart Helm pour Kubernetes](#helm-chart-for-kubernetes).
-
-:::
-
 ## Matrice de prise en charge des déploiements {#deployment-support-matrix}
 
 | Parcours | Point de départ | Pris en charge pour | Hors des promesses de ce parcours | Début de l'assistance commerciale |
@@ -184,7 +164,7 @@ DB_PASSWORD=replace-with-random-password
 DB_ROOT_PASSWORD=replace-with-random-root-password
 
 DW_AUTH_DRIVER=token
-# Required. Native accepts the shared token for every role; keep it secret.
+# Required. The shared token has admin rights. Keep it secret.
 DW_AUTH_TOKEN=replace-with-random-shared-token
 DW_WORKER_TOKEN=replace-with-worker-token
 DW_OPERATOR_TOKEN=replace-with-operator-token
@@ -491,8 +471,6 @@ Un test isolé a utilisé Python SDK **2.9.0**, PHP Server **2.11.0** et Nginx *
 | `proxy_read_timeout 1s` | Nginx renvoie HTTP **504** après environ une seconde à attendre l’en-tête upstream. Le SDK expose `ServerError`. |
 | `proxy_read_timeout 8s` | Le poll silencieux termine après environ trois secondes avec HTTP **200**, `task: null` et `poll_status: empty`. |
 
-Le repli du serveur était volontairement d’une seconde dans les deux cellules ; les trois secondes explicites de la requête s’appliquaient toujours. Les tentatives HTTP étaient limitées à une pour exposer le premier échec. C’est un exemple fonctionnel, pas une mesure de capacité ou de dimensionnement de production. La [vérification de #267](https://github.com/durable-workflow/durable-workflow.github.io/issues/267) conserve les images exactes, requêtes et journaux.
-
 Avec Nginx, appliquez un budget de lecture upstream approprié au location existant des polls des workers. Les huit secondes suivantes appartiennent à cet exemple de poll de trois secondes :
 
 ```nginx
@@ -574,8 +552,6 @@ helm install durable-workflow \
 
 Le chart exécute le Server natif : un seul Deployment Server, sans worker, ordonnanceur, Job de migration ni Redis. Le fichier de valeurs doit désigner une base externe MySQL, MariaDB ou PostgreSQL, fournir `DW_AUTH_TOKEN` et les jetons par rôle via des Kubernetes Secrets existants et configurer ingress/TLS pour votre environnement. Le chart refuse de générer les manifestes sans le `DW_AUTH_TOKEN` partagé et refuse SQLite. Une installation native exécute un seul réplica par défaut ; plusieurs réplicas, ou l’autoscaling, exigent que `native.storage.existingClaim` désigne un volume ReadWriteMany pour les objets de payload externes. Le chart ne crée ni persistance ni infrastructure gérée par le fournisseur. Fixez l’image Server par digest pour un déploiement reproductible.
 
-Le chart 6.0.0 a supprimé le runtime PHP 2.x. `runtime: php` et les tags d’image 2.x refusent le rendu, et une mise à niveau avec `runtime` vide refuse une version qui exécute encore PHP. Une version qui exécute déjà le natif passe à 6.0.0 en retirant `runtime` de ses valeurs ou en le définissant à `native`. Une version qui exécute encore PHP reste sur le chart 5.x (5.12.0 est le dernier chart avec `runtime: php`) jusqu’à son passage au natif : suivez le [guide de migration de PHP vers le natif](./polyglot/server.md) et le [runbook de reprise native](%%artifact.serverTakeoverRunbookUrl%%), définissez `runtime: native`, puis passez au chart 6.0.0. Consultez les [notes du chart 6.0.0](%%artifact.helmChartUpgradeUrl%%#chart-600--server-3530-native).
-
 Le chart 1.1.0 change l’image par défaut de Server 3.0.5 à 3.3.2, ce qui nécessite la [mise à niveau du schéma natif](#native-schema-upgrade-3-0-to-3-3) de 8 à 11. Un `helm upgrade` ordinaire depuis le chart 1.0.x ne change que l’image, et les nouveaux pods refusent de démarrer avec `native_schema_upgrade_required`. Suivez les [étapes Chart 1.1.0 / Server 3.3.2](%%artifact.helmChartUpgradeUrl%%#chart-110--server-332-native) du chart : ramenez le Server à zéro réplica avec l’autoscaling désactivé, sauvegardez la base, puis passez au chart 1.1.0 avec `native.schemaUpgrade.enabled=true`. Son hook `pre-upgrade` exécute `schema-upgrade` une fois avant le démarrage des nouveaux pods, et seulement si le `lookup` de Helm montre que tous les Servers sont arrêtés. Les rendus Argo CD, Flux et `helm template` refusent le hook ; utilisez plutôt le Job manuel du README du chart. Un `helm rollback` vers une révision du chart 1.0.x ne rétablit pas le Server, car 3.0.x refuse la base mise à niveau : restaurez plutôt la sauvegarde.
 
 Le chart 1.2.0 passe l'image par défaut à Server 3.4.0 sans changement de schéma : depuis le chart 1.1.0, un simple `helm upgrade` suffit. Les pods native reçoivent aussi une pause `preStop` (`native.preStopSleepSeconds`, 5 par défaut) et un délai de grâce de terminaison de 70 secondes. Le chart 1.3.0 passe l'image par défaut à Server 3.5.0, qui nécessite la [mise à niveau du schéma de 11 à 12](#native-schema-upgrade-3-5) : réduisez le Server à zéro, sauvegardez la base, lancez `helm upgrade` avec `native.schemaUpgrade.enabled=true` (ou le Job manuel), puis remontez le nombre de réplicas. Voir les [notes Chart 1.3.0 / Server 3.5.0](%%artifact.helmChartUpgradeUrl%%#chart-130--server-350-native) du chart. Revenir au chart 1.2.0 implique de restaurer cette sauvegarde. Le chart 1.4.0 fait passer l'image par défaut à Server 3.6.0 sans changement de schéma : un simple `helm upgrade` depuis le chart 1.3.0 suffit, et revenir à 1.3.0 n'est qu'un changement d'image. Voir les [notes Chart 1.4.0 / Server 3.6.0](%%artifact.helmChartUpgradeUrl%%#chart-140--server-360-native) du chart. Le chart 1.5.0 fait passer l'image par défaut à Server 3.7.0. Sur MySQL, il nécessite la [mise à niveau du schéma de 12 à 13](#native-schema-upgrade-3-7) : réduisez le Server à zéro, sauvegardez la base, lancez `helm upgrade` avec `native.schemaUpgrade.enabled=true` (ou le Job manuel), puis remontez le nombre de réplicas. Revenir au chart 1.4.0 sur MySQL implique de restaurer cette sauvegarde. Sur MariaDB et PostgreSQL, un simple `helm upgrade` suffit, et revenir en arrière n'est qu'un changement d'image. Voir les [notes Chart 1.5.0 / Server 3.7.0](%%artifact.helmChartUpgradeUrl%%#chart-150--server-370-native) du chart. Le chart 1.6.0 fait passer l'image par défaut à Server 3.8.0, qui nécessite la [mise à niveau du schéma](#native-schema-upgrade-3-8) sur chaque backend : réduisez le Server à zéro, sauvegardez la base, lancez `helm upgrade` avec `native.schemaUpgrade.enabled=true` (ou le Job manuel), puis remontez le nombre de réplicas. Revenir au chart 1.5.0 implique de restaurer cette sauvegarde. Le chart épingle l'image par tag. Pour les installations soumises au contrôle des changements, définissez aussi `image.digest` sur l'index multi-architecture de 3.8.0, `sha256:7988a23525d9e50e997a9f6f02e801300ed4f626de3cf6977033657ae7e9f58e`, vers lequel `durableworkflow/server:3.8.0` et `ghcr.io/durable-workflow/server:3.8.0` se résolvent tous deux. Voir les [notes Chart 1.6.0 / Server 3.8.0](%%artifact.helmChartUpgradeUrl%%#chart-160--server-380-native) du chart.
@@ -587,8 +563,6 @@ Chaque version du chart enregistre l’image Server testée dans l’`appVersion
 Pour une autre version du Server, examinez le `Chart.yaml` du chart publié candidat (la [source du chart sélectionné](%%artifact.helmChartSourceUrl%%) sert d’exemple) et choisissez une version exacte dont l’`appVersion` correspond au Server voulu. Lisez les [notes UPGRADING](%%artifact.helmChartUpgradeUrl%%) de la version sélectionnée, pour chaque version de chart traversée. Ne déduisez pas la version du chart de celle du Server et ne choisissez pas un chart non publié depuis le code actuel.
 
 Remplacer `image.tag` change l’image sans changer l’`appVersion` enregistré du chart. Cela crée une combinaison personnalisée jusqu’à sa propre qualification des manifestes rendus, du bootstrap, du déploiement et du runtime. Incluez les sauvegardes habituelles et les limites de retour arrière dans le plan de mise à niveau ; un rendu réussi ne prouve pas que le déploiement fonctionne.
-
-L’historique publié contient une exception : le chart 0.2.2 a franchi une version mineure du Server sous un numéro patch du chart. La [correction publiée ultérieure](https://github.com/durable-workflow/server/blob/2.11.0/k8s/helm/durable-workflow/docs/UPGRADING.md#chart-022--server-210) reconnaît cette exception et reprend la politique annoncée de versions mineures. Les versions historiques restent inchangées ; cette note ne sélectionne pas la combinaison Server/chart ultérieure.
 
 ## Exécuter des workers SDK sur Kubernetes {#sdk-workers-on-kubernetes}
 

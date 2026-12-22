@@ -22,25 +22,6 @@ Worker-Transport. PHP Server 2.x veröffentlichte den maschinenlesbaren
 übergreifenden Vertrag unter `GET /api/cluster/info` in
 `worker_protocol.external_execution_surface_contract`.
 
-:::note Nativer Server 3.x
-
-Der native 3.x-Server veröffentlicht die Manifeste auf dieser Seite nicht.
-Seine Cluster-Erkennung enthält weder `external_execution_surface_contract`,
-`external_task_input_contract`, `external_task_result_contract`,
-`invocable_carrier_contract` noch `external_executor_config_contract`, und er
-verweigert den Start mit einer Konfiguration des externen Executors
-(`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` oder `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`).
-
-Auf dem nativen Server führen Sie Aktivitätsarbeit außerhalb einer
-Workflow-Runtime mit einem gewöhnlichen Aktivitäts-Worker im Go-, PHP-, Python-,
-Rust- oder TypeScript-SDK aus. Ab Release 3.68.0 sendet der native Server die externe
-Task-Eingabe-Envelope außerdem an
-[aufrufbare Transportadapter für Service-Aufrufe](./invocable-carrier.md#service-call-invocable-carriers)
-und liest deren Ergebnis-Envelope zurück. Der Webhook-[Brückenadapter](#bridge-adapters)
-funktioniert auf dem nativen Server.
-
-:::
-
 Dieser Vertrag heißt `activity_grade_external_execution`. Er dient dauerhafter,
 begrenzter Arbeit, die außerhalb einer vollständigen Workflow-Runtime laufen kann:
 
@@ -75,25 +56,6 @@ Diese Regeln bleiben im Server und in echten SDK-Runtimes. Ein Transportadapter
 sollte lediglich deklarierte Eingabe- und Ergebnis-Envelopes über eine
 Transportgrenze bewegen.
 
-## Veröffentlichte Vertragsschnittstellen {#published-contract-seams}
-
-Lesen Sie auf PHP Server 2.x vor dem Anschließen eines Transportadapters
-`GET /api/cluster/info`. Die relevanten v2-Pfade stehen unten; der native
-Server veröffentlicht keinen davon.
-
-| Pfad | Zweck |
-| --- | --- |
-| `worker_protocol.external_execution_surface_contract` | Produktgrenze, Runtime-Grenze, gültige Transportklassen und Status der Schnittstellen. |
-| `worker_protocol.external_task_input_contract` | Transportneutrale Eingabe-Envelope für einen geleasten Workflow- oder Aktivitäts-Task. |
-| `worker_protocol.external_task_result_contract` | Transportneutrale Envelope für Erfolg, Fehler und ungültige Ausgabe. |
-| `worker_protocol.server_capabilities.external_execution_surface` | Kompakter Fähigkeitsverweis für die Aushandlung in der Worker-Plane. |
-
-Die Oberfläche für externe Ausführung benennt außerdem geplante Schnittstellen
-für die deterministische Kombination von Authentifizierung/Profil/TLS,
-konfigurationsbasierte Handler-Zuordnungen, begrenzte Brückenadapter, externen
-Nutzlastspeicher und Sicherheit bei Zulassung und Rollout. Behandeln Sie diese
-als Vertragsschnittstellen, nicht als private Implementierungsdetails.
-
 ## Anforderungen an Transportadapter {#carrier-requirements}
 
 Ein gültiger Transportadapter kann eine abfragende CLI oder ein Daemon, ein
@@ -110,19 +72,6 @@ Exit-Codes, stderr, Prozessabstürze, HTTP-Fehler, Sichtbarkeits-Timeouts von
 Warteschlangen und Fehler serverloser Plattformen sind Transportfakten. Sie
 werden erst zu Workflow-Fakten, wenn der Transportadapter sie auf die deklarierte
 Ergebnis-Envelope oder auf `malformed_output` abbildet.
-
-Der erste konkrete Transportadapter dieses Vertrags war der
-[aufrufbare HTTP-Transportadapter](./invocable-carrier.md) von PHP Server 2.x,
-veröffentlicht unter `worker_protocol.invocable_carrier_contract`. Er
-unterstützte ausschließlich Aktivitäts-Tasks, verlangte HTTPS (Loopback-HTTP
-war nur zur Entwicklung erlaubt) und löste die Authentifizierung über die
-Konfiguration des externen Executors auf. Seine `retry_policy` auf
-Transportebene unterschied sich von der dauerhaften
-Aktivitäts-Wiederholungsrichtlinie. Letztere blieb nach der Ergebnismeldung
-unter der Kontrolle von Server/Runtime. Der native Server lehnt diese
-Aktivitäts-Handler-Zuordnungen ab. Ab Release 3.68.0 sendet er
-[Service-Aufrufe an aufrufbare Transportadapter](./invocable-carrier.md#service-call-invocable-carriers),
-die der Betreiber in `DW_INVOCABLE_CARRIERS_PATH` konfiguriert.
 
 ## Brückenadapter {#bridge-adapters}
 
@@ -161,20 +110,3 @@ Die JSON-Antwort folgt dem Ergebnisvertrag des Brückenadapters, einschließlich
 geschwärzten `target`-Zusammenfassung. PHP Server 2.x veröffentlichte diesen
 Vertrag außerdem unter `/api/cluster/info`; der native Server liefert dieselben
 Felder, ohne den Vertrag zu veröffentlichen.
-
-## Durch Agenten bedienbare Form {#agent-operable-shape}
-
-Die Oberfläche für externe Ausführung gehört zur Ausrichtung von v2 auf
-KI-gestützte Entwicklung. Menschen lernen die Workflow-/Aktivitäts-/Replay-Invariante,
-Werkzeuge arbeiten über stabile Verträge:
-
-1. Den Vertrag der Oberfläche für externe Ausführung lesen.
-2. Einen Transportadapter wählen, der die veröffentlichten Anforderungen erfüllt.
-3. Eine Eingabe-Envelope für einen externen Task ausgeben.
-4. Task-Identität und Idempotenz erhalten.
-5. Eine Erfolgs-, Fehler- oder Ungültige-Ausgabe-Envelope zurückgeben.
-6. Brücken- und Transportfehler mit benannten Ergebnissen melden.
-
-So bleiben KI-gestützte Gerüsterzeugung und Betriebsautomatisierung berechenbar:
-Das Werkzeug kann sich auf Protokollmanifest, Task-Envelope, Ergebnis-Envelope
-und Brückenergebnis beziehen, statt Verhalten aus einem einzelnen Demoskript abzuleiten.

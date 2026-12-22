@@ -85,8 +85,6 @@ JSON URL は機械が利用するカタログの規範となる情報源です�
 
 このスキーマは、ネイティブ Server の GET /api/cluster/info を対象にします。Server の識別情報とビルド、機能フラグ、上限、リクエスト対象の名前空間のストレージポリシー、検出パス、ネイティブ Server が省略するメンバー (native_unqualified)、Server が公開する入れ子のプロトコルマニフェストを含みます。安定した識別子は durable-workflow.v2.cluster-info-envelope です。
 
-カタログバージョン 19 で、PHP Server 2.x のエンベロープが置き換えられました。これは破壊的変更です。スキーマには surface_stability_contract、platform_protocol_specs、platform_conformance_suite、sdk_neutrality_contract、task_repair、bridge_adapter_outcome_contract、replay_verification_contract、package_provenance が含まれなくなりました。worker_fleet、topology、coordination_health は、ネイティブ Server が送信しない任意のメンバーとして残ります。
-
 ## 形式 {#formats}
 
 | 形式 | 用途 |

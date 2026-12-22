@@ -169,8 +169,8 @@ for a database that isn't accepting connections yet.
 ### Authentication
 
 The native Server uses token authentication. A shared `DW_AUTH_TOKEN` is
-required: the Server refuses to start without it, and it accepts that token for
-every role.
+required, and the Server refuses to start without it. While it is the only
+token, it can do everything.
 
 ```bash
 DW_AUTH_DRIVER=token
@@ -180,9 +180,8 @@ DW_AUTH_TOKEN=your-secret-token-here
 All requests must send `Authorization: Bearer your-secret-token-here`.
 
 For least-privilege clients, add role-scoped tokens and give workers and
-applications the narrower token. Keep the shared token secret, like the admin
-token; native refuses `DW_AUTH_BACKWARD_COMPATIBLE=false`, so it cannot be
-disabled.
+applications the narrower token. The shared token then works as an admin token
+and can't poll for work. Keep it secret.
 
 ```bash
 DW_AUTH_DRIVER=token
@@ -197,7 +196,7 @@ Operator tokens can start, list, signal, query, update, repair, cancel,
 terminate, archive, and observe workflows. Admin tokens can use administrative
 endpoints such as namespace and retention management.
 
-The native Server refuses the `signature` driver. A release image also refuses
+A release image refuses
 `DW_AUTH_DRIVER=none`, which would admit every request as an administrator.
 
 ### Retention
@@ -409,9 +408,7 @@ later policy extension cannot recover them.
 ### Namespaces
 
 The native Server creates the `default` namespace when it creates its schema at
-startup, and a request that omits the namespace header uses `default`. Native
-refuses to start if `DW_DEFAULT_NAMESPACE` is set to anything other than
-`default`.
+startup, and a request that omits the namespace header uses `default`.
 
 Create namespaces via the API:
 
@@ -497,10 +494,8 @@ Otherwise it returns `503 Service Unavailable` with `"status":"not_ready"` and
   image. A source build without a release version reports `true` and
   `"unpublished_execution_slice"`.
 
-Native has no migration checks, rollout-safety verdict or bootstrap gate. It
-creates or checks its schema at startup, and it refuses to start against a PHP
-or unknown database until the [native takeover](%%artifact.serverTakeoverRunbookUrl%%)
-has run.
+The Server creates or checks its schema at startup, and it refuses to start
+against a database that it doesn't know.
 
 ### Server Capabilities
 
@@ -894,9 +889,9 @@ The only endpoints that do **not** require `X-Durable-Workflow-Control-Plane-Ver
 3. Database exists?
 4. Does the Server log `native_child_checkpoint_trigger_privilege_required`? Then
    MySQL needs [one more setting](#published-image-mysql).
-5. Does the Server log a schema refusal at startup? It refuses a PHP or unknown
-   database until the [native takeover](%%artifact.serverTakeoverRunbookUrl%%)
-   has run.
+5. Does the Server log a schema refusal at startup? It refuses a
+   database that it doesn't know. For one from Server 2.x, see
+   [Moving between runtimes](./runtime-migration.md#php-server-2).
 
 ### Auth failures
 

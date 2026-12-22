@@ -49,53 +49,8 @@ Die obigen Waterline-Routen existieren in beiden Betriebsformen. Eingebettet wir
 | Summen, Rückstand, Reparatur, Kompatibilität und Drift | `GET /waterline/api/stats` | `GET /api/system/operator-metrics`, `dw system:operator-metrics` |
 | Laufdetail und Historienexport | `GET /waterline/api/instances/...`, `/waterline/api/.../history-export` | `GET /api/workflows/{workflowId}`, `/runs/{runId}`, `/runs/{runId}/history/export`; siehe [Server-API](./polyglot/server-api-reference.md) |
 | Abbruch, Terminierung, Reparatur, Archiv, Signal/Update/Abfrage | `POST /waterline/api/instances/.../{cancel\|terminate\|repair\|archive}` und Signal-/Update-/Abfragerouten | `POST /api/workflows/{workflowId}/{cancel\|terminate\|repair\|archive}`, `POST /api/system/repair/pass` |
-| Topologie und Knotenidentität | Eingebettet: `php artisan workflow:v2:doctor --json`, Objekt `topology`; Dienst: verbundener Server | `GET /api/cluster/info`, `GET /api/health`, `GET /api/ready`, `dw server:info` |
 
 Die folgenden Feldfamilien und Vertragsnamen bleiben unabhängig von der Oberfläche gleich. Waterline ist auf konfigurierte Laufzeit und Namespace begrenzt und mischt keine eingebetteten und serververwalteten Läufe.
-
-## Datierter Nachweisstand {#dated-evidence-snapshot}
-
-Dieser Stand trennt auf veröffentlichten Artefakten gemessenes Verhalten von unterstützten Verfahren, die Betreiber selbst erproben müssen. Ein Erfolg gilt für das dokumentierte Szenario und dessen Topologie, nicht pauschal für andere Grundlagen oder größere Bereitstellungen.
-
-Der aktuelle Nachweisbestand ist:
-
-| Nachweis und UTC-Datum | Direkt gemessen | Grenze |
-| --- | --- | --- |
-| Einzelregions-Failover, 2026-07-28 | Knotenübergreifender Abschluss, API-Verlust, MySQL-Unterbrechung/-Erholung, Redis-Verlust mit Datenbankrückfall, Lease-Verlust/-Wiedererwerb und Singleton-Neustart; Verlust-/Duplikatprüfungen je Phase bestanden | Zwei APIs hinter gemeinsamem Endpunkt, ein MySQL, ein Beschleunigungs-Redis, ein Queue-Worker und ein Scheduler/Wartungsprozess in einer Region. Containerunterbrechungen, keine Anbieterpromotion |
-| Timer-Neustartmatrix, 2026-07-28 | Schlafende Workflows nach Worker-/Server-Neustart abgeschlossen, je Lauf ein geplanter/ausgelöster Timer ohne doppelte Replay-Befehle | Dauerhafte Timer-/Replay-Erholung auf Testtopologie, keine beliebigen Prozesszustände oder externen Effekte |
-| Aktivitätsmatrix, 2026-07-29 | Ergebniserholung nach Neustart, Wiederholung/Zeitlimits, Heartbeat/Abbruch, dauerhafte Endergebnisse und idempotenter Abschluss auf erforderlichen Oberflächen | Aktivitäts-Engine; externe Idempotenz bleibt bei der Anwendung |
-| Workflow-Lebenszyklusmatrix, 2026-07-29 | Abschluss/Fehler, Doppelstart/ID-Wiederverwendung, Zeitlimits/Wiederholung, Historienkontinuität und Duplikatvermeidung über PHP, Python, Rust, CLI, API, Historie und Waterline | Korrektheit geprüfter Szenarien, kein Verfügbarkeits-/Durchsatzbenchmark |
-
-Unterstützte Releaselinien stehen im [Kompatibilitätsvertrag](./compatibility.md). Erproben Sie das Wiederherstellungsverfahren auf Ihrer Bereitstellung, bevor Sie topologiespezifisches Failover zusagen.
-
-### Gemessene Zusage und unterstütztes Verfahren {#measured-guarantee-vs-supported-procedure}
-
-| Ausfall oder Ergebnis | Direkt datiert bewiesen | Unterstütztes Vorgehen | Nicht belegt |
-| --- | --- | --- | --- |
-| Ein API-Knoten verloren | Eine von zwei APIs getötet, Überlebende über gemeinsamen Endpunkt erreichbar, bestätigter Zustand erhalten, Lauf abgeschlossen | Über `/api/ready` entfernen, unterbrochene Anfragen wiederholen, Topologie/Registrierung vor Freigabe prüfen | Gesamtflottenverlust, Zonenausfall oder beliebige Partitionen |
-| Datenbankunterbrechung | Beide APIs nicht bereit, Zustand erhalten, Ersatz beansprucht nach Lease-Ablauf, Abschluss und Duplikatablehnung | Schreibbare Datenbank zuerst, Bereitschaft abwarten, alten Inhaber ausschließen, Lauf prüfen, Verkehr freigeben. Verwaltete Promotion benötigt natives Fencing, RPO und Zeitnachweis | Anbieterpromotion, bestätigte Writes bei Split Brain oder RPO/RTO jenseits lokaler Unterbrechung |
-| Redis-Unterbrechung | Beschleunigungswarnung bei sicherem Datenbank-Polling; gleicher Poll ohne doppeltes Lease; Erholung nach Rückkehr | Redis als Beschleuniger, Warnbereitschaft tolerieren, nach Persistenz wiederherstellen und Erkennungslatenz prüfen | Redis-Dual-Primary, partitionierter Cache oder Anbieterzeiten |
-| Worker-Verlust/Neustart | Workflow-Lease wiedererworben und abgeschlossen; Aktivitätsmatrix bestätigt Ergebniserholung und idempotenten Abschluss | Leases ablaufen lassen/Drain, kompatiblen Ersatz starten, Registrierung/Abholung prüfen, externe Effekte idempotent | Nicht gespeicherter Prozesszustand oder exakt einmalige externe Wirkung |
-| Server-/Scheduler-Neustart | Schlafende Timer ohne doppelte Befehle abgeschlossen; Fortschritt bei API-Verlust und Singleton-Neustart erhalten | Persistenz, bereite Rollen, genau einen Scheduler/Wartungsprozess, Worker und Abschluss prüfen | Gleichzeitiger Verlust aller Server/Speicherknoten, Mehrregionen oder doppelte Scheduler als Normalbetrieb |
-| Doppelte Lieferung | Ein logischer Abschluss und HTTP `409` für Duplikat nach Datenbank-/Worker-Erholung; Redis-Rückfall verwendet altes Lease; Aktivitätszelle idempotent | Stabile Anfrage-/Aufgabenidentitäten, alte Versuche ablehnen, idempotente Effekte | Universelle Exactly-once-Zustellung oder -Effekte außerhalb der Engine |
-| Terminaler Abschluss | Knotenübergreifende/API-/Datenbank-/Worker-Fälle im Zustand `completed`; neuere Matrix für Abschluss, Fehler, Abbruch, Terminierung, Zeitlimit, Wiederholung bestanden | Ausgewählten Lauf und Historie/Export vor Archivierung oder Erholungsabschluss prüfen | Ungeprüfte Lastformen, Integrationen oder Fehlerkombinationen |
-
-### Größtes aktuelles Lastszenario {#largest-current-load-cell}
-
-Das größte konfigurierte Server-Lastszenario startet **1.000 Workflows** mit **8** gleichzeitigen Starts und **8** pollenden Workern über 120 Sekunden. Es verlangt mindestens 98 % abgeschlossene Starts und prüft Endpunktverfügbarkeit, Cache-Schlüsselabbau, Stichprobenabdeckung und begrenzten Ressourcenverbrauch.
-
-Dies ist ein kurzer **Korrektheitstest**, kein anhaltender Produktionsbenchmark. Er verspricht keinen universellen Durchsatz, keine Latenz, keinen Speicherbedarf und keine maximale Parallelität. Ermitteln Sie diese mit Benchmark- und Dauerlastnachweisen für genaue Topologie, Worker-Mix, Datenbank, Cache und Release.
-
-### Ausdrücklich ausgeschlossen {#explicitly-out-of-scope}
-
-Die Nachweise decken Folgendes nicht ab:
-
-- Netzwerkpartitionen
-- Absichtliche Uhrendrift
-- Mehrregionsbetrieb
-- Split-Brain-Verhalten
-
-Diese Experimente sind keine Releasevoraussetzungen. Sie sind vor entsprechenden Aussagen zu Partitionen, Uhrendrift, mehreren Regionen oder Split Brain erforderlich. Der unterstützte Releaserahmen bleibt veröffentlichte Topologie samt Wiederherstellungspaket und gemessenen Szenarien. Nicht unterstützte Chaos-Szenarien belegen nicht, dass dokumentierte Einzelregionsverfahren unbrauchbar sind.
 
 ## Unterstützte Topologien {#supported-topologies}
 
@@ -105,12 +60,6 @@ Durable Workflow unterstützt folgende Betriebsformen. Namen der ersten Spalte e
 | --- | --- | --- | --- |
 | `embedded`, Einzelknoten | Waterline, Steuerung, Gesundheit, Neubau, Export und Archiv in einer Anwendung mit einer Datenbank und einem Cache | Laravel-Prozess, Datenbank und Cache eines Hosts | Host-/Datenbankverlust: Vollausfall. Daten, einen bereiten Anwendungsknoten und Worker vor Verkehr herstellen |
 | `embedded`, kleiner Einzelregionscluster | Gemeinsame Datenbank/Weckcache, gleiche Kompatibilität/Konfiguration und begrenzte Wecklatenz im selben Rechenzentrum/Region | Gemeinsame Datenbank, Cache/Weckpfad, Load Balancer, Singleton-Scheduler/Wartung | Anwendungsverlust mindert Kapazität; Datenbank stoppt dauerhafte Arbeit; Redis allein warnt bei sicherem Datenbank-Polling. Scheduler-Failover/Upgrades bleiben ausdrückliche Verfahren, keine automatische HA-Zusage |
-| `standalone_server` | Matrix für [Selbstbetrieb](./deployment.md), gleiche Unterscheidung über `/api/system/...`, `/api/workflows/...` oder getrenntes Waterline | Datenbank, Redis, APIs, Worker, optionales Waterline, Singleton | APIs/Waterline sind ersetzbar; Datenbank, Redis und Singleton bestimmen Reihenfolge. Erst Persistenz, dann `/api/ready`, `/api/cluster/info` und Registrierung vor Freigabe |
-| `split_control_execution` | Gleicher Vertrag mit `ingress_node`, `control_plane_node`, `scheduler_node`, `matching_node`, `execution_node`; Admin-Lesen zur zuständigen Rolle routen | [Rollentopologie](./polyglot/server-role-topology.md); gemeinsame Datenbank, Redis, Singleton-Wahl bleiben flottenweit | Gleiche Reihenfolge; je Knoten `topology.current_shape`, `topology.current_process_class`, `topology.current_roles` prüfen. Falsche Klasse: `503 topology_role_unavailable` |
-
-`split_control_execution` ist dieselbe Engine und dasselbe Produkt wie `standalone_server`, mit Prozessklassen aus `topology.shape_assignments`. Sofern kein bestimmter Rollenhinweis vorliegt, gilt dieser Leitfaden für beide Formen. [Server-Rollentopologie](./polyglot/server-role-topology.md) beschreibt Begriffe, Zuständigkeiten und Migration.
-
-Waterline im Dienstmodus ist eine Beobachterbereitstellung. Hinzufügen oder Entfernen ändert weder `topology.current_shape` noch Server-API/CLI oder die zuständige Laufzeit eines Laufs.
 
 Veröffentlichen Sie Wiederherstellungsreihenfolge, Sicherungsrhythmus, erwartete Failover-Verzögerung und Regionsbindungen im Betriebshandbuch. Der Produktvertrag benennt zu messende Fakten; Ihr Bereitstellungsvertrag hält akzeptierte Zeiten, manuelle Schritte und Fehlerdomänen fest.
 
@@ -120,8 +69,6 @@ Verwenden Sie die Topologietabelle als Kurzüberblick und schreiben Sie Ihr Hand
 
 - **Laravel eingebettet, Einzelknoten**: Ein Prozess besitzt Steuerung, Zuordnung, Projektion, Scheduler und Ausführung. Sein Verlust unterbricht dauerhafte Befehle, Fortschritt, Schedule-Auslösung und Betriebslesezugriffe bis zur bereiten Rückkehr derselben Anwendung mit intaktem Speicher.
 - **Laravel eingebettet, kleiner Einzelregionscluster**: Ein verlorener Knoten entfernt nur einen Teil der HTTP-/Worker-Kapazität; übrige Knoten beanspruchen weiter Arbeit aus gemeinsamem Speicher. Gemeinsame Datenbank, Cache-Weckpfad und aktueller Singleton-Scheduler-/Wartungsinhaber sind die wesentlichen Korrektheitsgrenzen.
-- **Eigenständiger Server (`standalone_server`)**: Verlust eines `server_http_node` stoppt nur dessen Ingress und Befehle. Worker können geleaste Arbeit abschließen, andere API-Knoten weiter dienen. Verlust eines `worker_node` erhöht Rückstand, Alter oder Kompatibilitätswarnungen nur betroffener `(connection, queue, compatibility)`-Bereiche. Verlust von `scheduler_node` pausiert neue Schedules und Wartung, ohne laufende Workflows ungültig zu machen. Datenbankverlust ist flottenweit. Redis-Verlust verschlechtert `long_poll_wake_acceleration` und Erkennungslatenz, erhält aber Datenbank-Polling.
-- **Getrennte Rollen (`split_control_execution`)**: `ingress_node`, `control_plane_node`, `scheduler_node`, `matching_node`, `execution_node` tragen eigene Rollen. Ingress-Verlust stoppt externes HTTP; Steuerungsverlust lässt Befehle schnell scheitern, während Leases weiterlaufen; Zuordnung fällt auf direkte Suche zurück; Scheduler-Ausfall pausiert Auslösung und erfasst verpasste Läufe; Ausführungsverlust sammelt bereite Aufgaben ohne Zustandsverlust. Datenbankverlust bleibt flottenweit. Redis-Verlust ist Beschleunigungsdegradation mit gleichem Datenbankrückfall und Bereitschaftswarnung.
 
 Beruht Ihre Bereitstellung auf anderen Annahmen, behandeln Sie sie mit eigenem geprüften Vertrag statt unveränderter Übernahme der Selbstbedienungsanleitung.
 
@@ -134,28 +81,8 @@ Diese Topologien sind erst produktionsbereit, wenn das Betriebshandbuch das pass
 | `embedded`, Einzelknoten | Datenbanksicherungsplan, Cache-Erwartungen, genaue Revision/Konfiguration zur Wiederherstellung, maximaler Rückstand und letzte erfolgreiche Probe |
 | `embedded`, kleiner Einzelregionscluster | Einzelknotenpaket plus Scheduler-/Wartungsinhaber, Wirkung von Knoten- gegenüber Datenbank-/Cache-Verlust und Wiederanlauf des Weckpfads |
 | `standalone_server` | Datenbank-/Redis-Sicherung, fixiertes Image/Digest, Zugangsdatenablage, Erwartungen an `server_http_node`, `worker_node`, `scheduler_node`, letzte `/api/ready`-/`/api/cluster/info`- und Worker-Wiederregistrierungsnachweise |
-| `split_control_execution` | Server-Paket plus Skalierungs-/Ausfallverhalten je `ingress_node`, `control_plane_node`, `scheduler_node`, `matching_node`, `execution_node` und Client-Routing bei `503 topology_role_unavailable` |
 
 Fehlt das Paket, ist es veraltet oder ungeprüft, behandeln Sie die Topologie unabhängig von der Knotenzahl als Entwicklungsumgebung.
-
-### Live-Topologie vor Vertrauen in Basiswerte prüfen {#verify-live-topology-identity-before-trusting-the-baseline}
-
-Prüfen Sie bei eigenständigen und getrennten Server-Rollen vor Queue-, Scheduler- oder Ausfallinterpretation die vom Produkt gemeldete Knotenidentität. Maßgeblich ist `GET /api/cluster/info`:
-
-| Feld | Zweck |
-| --- | --- |
-| `topology.current_shape` | Gemeldete Form: `embedded`, `standalone_server` oder `split_control_execution` |
-| `topology.current_roles` | Tatsächlich gehostete logische Rollen |
-| `topology.supported_shapes` | Öffentlich unterstützte Formen dieses Builds |
-| `topology.shape_assignments` | Erlaubte Prozessklassen/Rollenbündel zum Vergleich mit dem Knoten |
-
-Prüfen Sie mit diesen Feldern zuerst Topologieabweichung bei Rollouts:
-
-- Bei eigenständigem Server melden API-Knoten `api_ingress`, `control_plane`, `matching`, `history_projection`; Scheduler `scheduler`; Worker `execution_plane`.
-- Bei getrennten Rollen prüfen Sie `current_roles` gegen erlaubte Bündel in `shape_assignments`, bevor Sie Rückstand oder Scheduler-Verzug dem Worker zuschreiben.
-- Weichen Rollen vom Plan ab, gelten Queue-/Failover-Basiswerte bis Korrektur der Identität als fraglich.
-
-Eingebettete Installationen veröffentlichen `/api/cluster/info` nicht. Führen Sie `php artisan workflow:v2:doctor --json` aus und prüfen Sie `topology`: gleiches Schema mit `current_shape`, `current_process_class`, `current_roles`, `execution_mode` und verschachteltem `matching_role` der Anwendung.
 
 ## Blockierende und hinweisende Diagnosen {#blocking-and-advisory-diagnostics}
 
@@ -249,30 +176,13 @@ Verwenden Sie Queue-Details oder `dw task-queue:describe`, um fehlende Worker-Ka
 | --- | --- | --- |
 | `accepting` | Freie Plätze, kein Server-Limit voll | Gesunder Basiszustand |
 | `saturated` | Alle registrierten Plätze geleast | Worker-Kapazitätsdruck |
-| `throttled` | Absichtliche Lease-/Zustellratenbegrenzung | Hinweis, außer unerwartetem Limit oder dauerhaftem Wachstum über Basis |
 | `no_slots` | Aktive Worker ohne Plätze für diese Art | Für Queue blockierend |
 | `no_active_workers` | Kein gesunder Poller | Für Queue blockierend |
-| `unavailable` | Erforderliche Zulassungssperre nicht erwerbbar | Bis Erholung der Abhängigkeit blockierend |
 
 Verwenden Sie diese Zustände zusammen mit Queue-Flussdaten:
 
 - `tasks_added_last_minute > tasks_dispatched_last_minute` mit `saturated`: dauerhafter Zufluss übersteigt Worker-Kapazität.
-- Dieselbe Differenz mit `throttled`: ein ausdrückliches Server-Limit hält zurück; gegen dessen Vertrag statt unbegrenzten Durchsatz bewerten.
 - Wachsendes ältestes Bereitschaftsalter mit `no_active_workers` oder veralteten Pollern bedeutet Routing-Ausfall in diesem Bereich.
-
-### Bereitstellungsform der Zuordnungsrolle {#matching-role-deployment-shape}
-
-`operator_metrics.matching_role.*` bestätigt den tatsächlich von diesem Knoten bereitgestellten Zuordnungs-/Zustellungsvertrag:
-
-| Fakt | Bedeutung |
-| --- | --- |
-| `operator_metrics.matching_role.queue_wake_enabled` | Ob dieser Knoten breite interne Queue-Weckprüfung ausführt |
-| `operator_metrics.matching_role.shape` | `in_worker` für eigenen Pfad, `dedicated` für gesondertes `workflow:v2:repair-pass --loop` |
-| `operator_metrics.matching_role.task_dispatch_mode` | Zustellung bereiter Aufgaben: `queue` oder `poll` |
-| `operator_metrics.matching_role.partition_primitives` | Festgeschriebene Achsen in Reihenfolge: `connection`, `queue`, `compatibility`, `namespace` |
-| `operator_metrics.matching_role.backpressure_model` | Dauerhafte Zulassungsgrenze, derzeit `lease_ownership` |
-
-Diese Felder sind knotenlokal. Lesen Sie bei gemischtem Rollout jeden betroffenen Knoten oder Pod, um den geplanten Umzug der Zuordnungsrolle vor einer Worker-Gesundheitsdiagnose zu bestätigen.
 
 ### Worker- und SDK-Telemetrie {#worker-and-sdk-telemetry}
 

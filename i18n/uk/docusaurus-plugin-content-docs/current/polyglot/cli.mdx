@@ -253,17 +253,8 @@ Run тепер є durable-станом Server. Поки worker типу `quickst
 
 ```bash
 dw server:health          # Check server health
-dw server:info            # Show server version, role topology, protocols, and worker fleet
+dw server:info            # Show server version, protocols, and worker fleet
 ```
-
-`dw server:info` відображає `GET /api/cluster/info`.
-Поряд із build, protocol та worker-fleet фактами він виводить manifest
-топології ролей Server: підтримувані форми, поточні shape/process class/roles,
-подробиці wake і partition matching, поточні межі запису,
-масштабування та області відмов. Використовуйте `--output=json`,
-коли автоматизації потрібні raw-поля `topology.*`, або читайте
-[топологію ролей Server](./server-role-topology.md)
-для контракту кожного поля цього виводу.
 
 ### Workflows {#workflows}
 

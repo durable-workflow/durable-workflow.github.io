@@ -42,24 +42,13 @@ Durable Workflow は、名前空間、認証ロール、プロトコルバージ
 トークン認証は本番環境の既定経路です。
 
 ```bash
-DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
 
 デプロイが単一の共有 `DW_AUTH_TOKEN` を使う場合、そのトークンは実質的にすべてのルート権限を持ちます。Worker プロセスが名前空間を変更したりシステム保守処理を実行したりできないよう、本番環境ではロール別トークンを推奨します。
-
-署名認証にも同じロールの分離があります。
-
-```bash
-DW_AUTH_DRIVER=signature
-DW_WORKER_SIGNATURE_KEY=worker-signature-secret
-DW_OPERATOR_SIGNATURE_KEY=operator-signature-secret
-DW_ADMIN_SIGNATURE_KEY=admin-signature-secret
-```
-
-`DW_AUTH_DRIVER=none` はローカル開発専用です。すべてのルートから認証境界を取り除くため、信頼できるローカルネットワークの外に公開してはいけません。
 
 ### 空白文字によるトークンの拒否 {#token-whitespace}
 
@@ -82,15 +71,7 @@ Server は認証した認証情報からコマンドの `principal` を導出し
 
 監査の検査では、コマンドレスポンスと関連するコマンド・履歴メタデータが記録済みの principal を公開します。永続化されたコマンドはこれを `context.principal` に保存します。これはシグナル引数や、ワークフローの名前付きシグナル待機が返す値とは別です。principal メタデータの欠落は、特定の送信者の証拠になりません。
 
-監査証跡に安定したアクター subject が必要な場合は、[名前付き principal トークン](/docs/polyglot/server-config-reference#authentication)を使います。共有ロールトークンは個々のアプリケーションユーザーを識別せず、認証を無効化した開発モードは認証済みの人間 ID を提供しません。転送された呼び出し元・認証帰属ヘッダーは、設定した監査ラベルを追加できますが、Server が認証した principal を提供しません。[信頼できるゲートウェイの要件](/docs/polyglot/server-config-reference#command-attribution)を満たさない限り、帰属の転送を無効のままにしてください。
-
 ## 名前空間の契約 {#namespace-contract}
-
-ブートストラップ処理は既定の名前空間を作成します。名前空間ヘッダー省略時に `default` 以外へ解決させるには、`DW_DEFAULT_NAMESPACE` を設定します。
-
-```bash
-DW_DEFAULT_NAMESPACE=default
-```
 
 クライアントや Worker を向ける前に、各テナントまたは環境の名前空間を作成します。
 

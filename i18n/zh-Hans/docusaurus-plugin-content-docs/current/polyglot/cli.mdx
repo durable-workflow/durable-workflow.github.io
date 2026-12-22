@@ -205,10 +205,8 @@ dw task-queue:describe quickstart
 
 ```bash
 dw server:health          # Check server health
-dw server:info            # Show server version, role topology, protocols, and worker fleet
+dw server:info            # Show server version, protocols, and worker fleet
 ```
-
-`dw server:info` 对应 `GET /api/cluster/info`。除构建、协议及 Worker 集群信息外，它还输出 Server 角色拓扑清单：受支持形态、当前形态/进程类别/角色、匹配角色唤醒及分区细节、当前写入边界、扩容边界和故障域。自动化需要原始 `topology.*` 字段时使用 `--output=json`，或阅读 [Server 角色拓扑](./server-role-topology.md)了解输出背后的逐字段契约。
 
 ### 工作流 {#workflows}
 

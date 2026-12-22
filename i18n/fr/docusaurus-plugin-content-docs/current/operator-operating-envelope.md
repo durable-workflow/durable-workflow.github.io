@@ -49,53 +49,8 @@ Les routes Waterline ci-dessus existent dans les deux modes. Le mode intégré l
 | Totaux, retard, réparation, compatibilité et dérive | `GET /waterline/api/stats` | `GET /api/system/operator-metrics`, `dw system:operator-metrics` |
 | Détail d’un run et export | `GET /waterline/api/instances/...`, `/waterline/api/.../history-export` | `GET /api/workflows/{workflowId}`, `/runs/{runId}`, `/runs/{runId}/history/export`. Voir [API Server](./polyglot/server-api-reference.md) |
 | Annuler, terminer, réparer, archiver, signaler, mettre à jour, interroger | `POST /waterline/api/instances/.../{cancel\|terminate\|repair\|archive}` et routes signal/update/query | `POST /api/workflows/{workflowId}/{cancel\|terminate\|repair\|archive}`, `POST /api/system/repair/pass` |
-| Topologie et identité de nœud | Intégré : `php artisan workflow:v2:doctor --json`, objet `topology`. Service : interface du Server connecté | `GET /api/cluster/info`, `GET /api/health`, `GET /api/ready`, `dw server:info` |
 
 Les familles de champs et noms de contrat restent identiques quelle que soit l’interface. Un déploiement Waterline est limité à son runtime et namespace configurés ; il ne fusionne pas les runs intégrés et ceux de Server.
-
-## État daté des preuves {#dated-evidence-snapshot}
-
-Cet état distingue les comportements mesurés sur des artefacts publiés des procédures prises en charge que chaque opérateur doit répéter dans son environnement. Une ligne réussie s’applique au scénario et à la topologie décrits, sans garantie générale pour d’autres supports ou des déploiements plus grands.
-
-Les preuves actuelles sont :
-
-| Preuve et date UTC | Mesure directe | Limite |
-| --- | --- | --- |
-| Basculement monorégion, 2026-07-28 | Fin sur un autre nœud, perte d’une API, interruption/reprise MySQL, perte Redis et repli en base, perte/reprise de bail worker, redémarrage singleton. Assertions de perte et doublon réussies à chaque phase | Deux API sous un point commun, un MySQL, un Redis d’accélération, un worker de file et un planificateur/maintenance dans une région. Interruptions de conteneurs, pas promotion de fournisseur géré |
-| Matrice de redémarrage timer, 2026-07-28 | Workflows en sommeil terminés après redémarrages worker et Server, un timer planifié/déclenché par run, aucune commande rejouée en double | Timers et relecture sur topologie testée, pas état arbitraire de processus ni effets externes |
-| Matrice runtime activité, 2026-07-29 | Résultat récupéré après redémarrage, reprises/délais, heartbeat/annulation, résultat durable et fin idempotente sur les interfaces requises | Moteur d’activité. L’application garde l’idempotence des effets externes |
-| Matrice cycle de vie workflow, 2026-07-29 | Fin/échec, démarrages doubles et réutilisation d’identifiants, délais/reprises, historique continu, absence de doublons d’effets sur PHP, Python, Rust, CLI, API, historique et Waterline | Correction des scénarios exercés, pas disponibilité ni débit |
-
-Consultez le [contrat de compatibilité](./compatibility.md) pour les branches prises en charge. Répétez la récupération documentée sur votre déploiement avant d’affirmer un basculement propre à sa topologie.
-
-### Preuve mesurée et procédure prise en charge {#measured-guarantee-vs-supported-procedure}
-
-| Panne ou résultat | Preuve directe datée | Procédure prise en charge | Non établi |
-| --- | --- | --- | --- |
-| Perte d’une API | Une des deux API tuée, nœud survivant atteint par le point commun, état acquitté conservé, run terminé | Retirer via `/api/ready`, réessayer les requêtes interrompues, vérifier topologie et workers avant retour | Perte totale, isolement de zone ou partitions arbitraires |
-| Interruption de base | Deux API non prêtes, état conservé, bail expiré repris par remplacement, run terminé et doublon refusé | Restaurer d’abord la base inscriptible, attendre la disponibilité, exclure ancien propriétaire, vérifier un run, puis reprendre. Promotion gérée : preuves natives de fencing, RPO et durée | Promotion de base gérée, écritures acquittées en double autorité ou RPO/RTO au-delà de l’interruption locale |
-| Interruption Redis | Avertissement d’accélération avec polling en base correct, même poll sans bail doublon, santé rétablie après retour | Redis reste accélération ; accepter l’avertissement, restaurer après persistance et vérifier latence de découverte | Deux primaires Redis, cache sous partition ou temps de promotion fournisseur |
-| Perte/redémarrage worker | Reprise et fin d’un bail workflow ; matrice activité : récupération durable et fin idempotente | Expiration ou drainage, remplacement compatible, enregistrement et collecte, effets idempotents | État local non durable ou effet externe exactement une fois |
-| Redémarrage Server/planificateur | Timers en sommeil terminés sans doublon ; progrès malgré perte d’une API et redémarrage singleton | Restaurer persistance, rôles prêts, confirmer un seul planificateur/maintenance, puis worker et résultat | Perte simultanée de tous les nœuds et stockage, multirégion ou planificateurs doublés en régime stable |
-| Livraison doublon | Une fin logique et doublon HTTP `409` après récupération base/perte worker ; même bail pendant dégradation Redis ; cellule activité idempotente réussie | Identités stables de requête/tâche, refus de tentative périmée respecté, activités idempotentes | Garantie exactement une fois hors du moteur durable |
-| État terminal | Scénarios inter-nœud/perte API/base/worker à l’état `completed` ; matrice cycle de vie fin/échec/annulation/terminaison/délai/reprise réussie | Vérifier run choisi et historique/export avant archivage ou fin de récupération | Charges, intégrations ou combinaisons non exercées |
-
-### Plus grand scénario de charge actuel {#largest-current-load-cell}
-
-Le plus grand scénario de charge configuré démarre **1 000 workflows** avec **8** démarrages simultanés et **8** workers pollant pendant 120 secondes. Il exige un taux de démarrage terminé d’au moins 98 % et vérifie disponibilité des points d’accès, libération des clés de cache, couverture des échantillons et limites de ressources.
-
-Il s’agit d’un bref **test de correction**, pas d’une mesure soutenue de production. Il n’établit aucune garantie universelle de débit, latence, mémoire ou concurrence. Établissez ces valeurs par un dossier de benchmark et d’endurance pour votre topologie, mélange de workers, base, cache et version exacts.
-
-### Exclusions explicites {#explicitly-out-of-scope}
-
-Les preuves ne couvrent pas :
-
-- Partitions réseau
-- Dérive d’horloge délibérée
-- Exploitation multirégion
-- Fonctionnement à doubles autorités concurrentes
-
-Ces expériences ne sont pas des prérequis de publication. Elles sont nécessaires avant toute affirmation correspondante sur partitions, dérive d’horloge, multirégion ou doubles autorités. Le périmètre de publication pris en charge reste la topologie publiée, son dossier de récupération et les scénarios mesurés. Les scénarios de chaos non pris en charge ne prouvent pas l’inutilisabilité des procédures monorégion documentées.
 
 ## Topologies prises en charge {#supported-topologies}
 
@@ -105,12 +60,6 @@ Durable Workflow prend en charge les formes suivantes. Les noms de la première 
 | --- | --- | --- | --- |
 | `embedded`, un nœud | Waterline, contrôle, santé, reconstruction, export et archivage dans une application avec une base et un cache | Processus Laravel, base et cache d’un hôte | Perte hôte/base : interruption totale. Restaurer données, une application prête, puis workers avant trafic |
 | `embedded`, petit cluster monorégion | Base/cache de réveil communs, configuration/compatibilité identiques, même centre ou région pour borner réveils de tâches/timers | Base et cache partagés, répartiteur, singleton planificateur/maintenance | Perte application réduit capacité ; base bloque le durable ; Redis seul avertit et ralentit mais polling reste correct. Basculement du planificateur et mises à jour sont explicites, pas une promesse HA automatique |
-| Distribution `standalone_server` | Matrice du [déploiement auto-hébergé](./deployment.md), mêmes distinctions via `/api/system/...`, `/api/workflows/...` ou Waterline séparé | Base, Redis, API, workers, observateur Waterline facultatif, singleton | API et Waterline remplaçables ; ordre dicté par persistance, Redis et singleton. Restaurer puis vérifier `/api/ready`, `/api/cluster/info`, workers avant trafic |
-| `split_control_execution` | Même contrat, rôles isolés : `ingress_node`, `control_plane_node`, `scheduler_node`, `matching_node`, `execution_node`. Diriger les lectures vers le bon rôle | [Topologie des rôles](./polyglot/server-role-topology.md), base/Redis et élection singleton communs | Même ordre, vérifier `topology.current_shape`, `topology.current_process_class`, `topology.current_roles` par nœud ; mauvaise classe : `503 topology_role_unavailable` |
-
-`split_control_execution` conserve le même produit et moteur que `standalone_server`, avec les classes de processus de `topology.shape_assignments`. Sauf indication d’un rôle précis, le reste du guide s’applique aux deux formes. [Topologie des rôles Server](./polyglot/server-role-topology.md) décrit vocabulaire, autorité et migration.
-
-Waterline en mode service est un observateur. L’ajouter ou le retirer ne change ni `topology.current_shape`, ni l’API/CLI native, ni le runtime propriétaire d’un run.
 
 Publiez l’ordre de restauration, la cadence de sauvegarde, le délai de basculement attendu et les contraintes régionales dans votre guide d’exploitation. Le contrat produit indique quoi mesurer ; votre contrat de déploiement précise délais, étapes manuelles et domaines de panne acceptés.
 
@@ -120,8 +69,6 @@ Utilisez le tableau comme résumé, puis rédigez votre guide à partir de ces m
 
 - **Laravel intégré mononœud** : un seul processus possède contrôle, attribution, projections, planificateur et exécution. Sa perte interrompt commandes, progrès, schedules et lectures opérateur jusqu’au retour de la même application prête sur un stockage intact.
 - **Laravel intégré en petit cluster monorégion** : la perte d’un nœud retire une partie de la capacité HTTP/worker, tandis que les autres continuent de réclamer le travail durable partagé. Les frontières principales sont base partagée, cache de réveil commun et détenteur courant du planificateur ou de la maintenance singleton.
-- **Server autonome (`standalone_server`)** : la perte d’un `server_http_node` arrête ingress et commandes seulement sur ce nœud. Les workers peuvent terminer leurs baux et d’autres API servir. La perte d’un `worker_node` augmente retards ou avertissements seulement dans les périmètres `(connection, queue, compatibility)` touchés. La perte du `scheduler_node` suspend nouveaux schedules et maintenance sans invalider les workflows actifs. Perdre la base affecte toute la flotte. Perdre Redis dégrade `long_poll_wake_acceleration` et augmente la découverte, mais conserve le polling durable en base.
-- **Server à rôles séparés (`split_control_execution`)** : `ingress_node`, `control_plane_node`, `scheduler_node`, `matching_node`, `execution_node` portent chacun un rôle. La perte d’ingress arrête le trafic externe ; le contrôle refuse rapidement les commandes tandis que les baux continuent ; l’attribution revient à la découverte directe ; le planificateur suspend les déclenchements et note les manqués ; l’exécution laisse s’accumuler les tâches prêtes sans perte durable. La base reste une panne globale. Redis n’est qu’une accélération, avec le même repli en base et avertissement de disponibilité.
 
 Si votre déploiement repose sur d’autres hypothèses, documentez et validez son propre contrat plutôt que de supposer que ce guide s’applique sans changement.
 
@@ -134,28 +81,8 @@ Ces topologies ne sont prêtes pour la production que si le guide de déploiemen
 | `embedded`, mononœud | Planning de sauvegarde, préservation du cache, révision exacte et configuration de restauration, retard maximal accepté, dernière preuve de restauration |
 | `embedded`, petit cluster monorégion | Dossier mononœud, détenteur du planificateur/maintenance, impact perte nœud vs base/cache partagés, étapes de rétablissement des réveils |
 | `standalone_server` | Sauvegardes base/Redis, image/digest fixé, emplacement d’authentification, comportement de `server_http_node`, `worker_node`, `scheduler_node`, dernières preuves `/api/ready`, `/api/cluster/info` et réenregistrement worker |
-| `split_control_execution` | Dossier Server plus dimensionnement/échec par `ingress_node`, `control_plane_node`, `scheduler_node`, `matching_node`, `execution_node` et reroutage après `503 topology_role_unavailable` |
 
 Sans dossier actuel et testé, considérez la topologie comme un environnement de développement, quel que soit le nombre de nœuds.
-
-### Vérifier la topologie réelle avant la référence {#verify-live-topology-identity-before-trusting-the-baseline}
-
-Pour Server autonome et à rôles séparés, vérifiez l’identité rapportée par le produit avant d’interpréter file, planificateur ou panne de rôle. `GET /api/cluster/info` fait autorité :
-
-| Champ | Utilité |
-| --- | --- |
-| `topology.current_shape` | Forme annoncée : `embedded`, `standalone_server` ou `split_control_execution` |
-| `topology.current_roles` | Rôles réellement hébergés |
-| `topology.supported_shapes` | Formes publiquement prises en charge par ce build |
-| `topology.shape_assignments` | Classes et ensembles de rôles autorisés pour comparer au nœud actuel |
-
-Commencez par ces champs pour détecter une dérive lors d’une mise à jour :
-
-- En Server autonome, l’API doit annoncer `api_ingress`, `control_plane`, `matching`, `history_projection` ; le planificateur `scheduler` ; les workers `execution_plane`.
-- Avec les rôles séparés, vérifiez `current_roles` contre les ensembles autorisés de `shape_assignments` avant d’attribuer un retard au worker.
-- Si les rôles diffèrent du plan, ne faites pas confiance aux références de file et basculement avant correction de l’identité.
-
-Les installations intégrées ne publient pas `/api/cluster/info`. Exécutez `php artisan workflow:v2:doctor --json` et inspectez `topology`. Le schéma est le même et inclut `current_shape`, `current_process_class`, `current_roles`, `execution_mode` et le résumé `matching_role` de l’application.
 
 ## Diagnostics bloquants et indicatifs {#blocking-and-advisory-diagnostics}
 
@@ -249,30 +176,13 @@ Utilisez les détails de file ou `dw task-queue:describe` pour distinguer capaci
 | --- | --- | --- |
 | `accepting` | Emplacements disponibles, aucun plafond serveur plein | Référence saine |
 | `saturated` | Tous les emplacements enregistrés sont réclamés | Pression de capacité worker |
-| `throttled` | Plafond volontaire de baux actifs ou distribution | Indicatif, sauf plafond inattendu ou retard dépassant durablement la référence |
 | `no_slots` | Workers actifs sans emplacements pour ce type | Bloquant pour cette file |
 | `no_active_workers` | Aucun poller sain | Bloquant pour cette file |
-| `unavailable` | Verrou requis par l’admission impossible à obtenir | Bloquant jusqu’au retour de la dépendance |
 
 Combinez ces états avec les débits :
 
 - `tasks_added_last_minute > tasks_dispatched_last_minute` avec `saturated` : l’entrée durable dépasse la capacité worker.
-- Le même déséquilibre avec `throttled` : un plafond serveur retient volontairement la file ; comparez au contrat prévu, pas au débit sans limites.
 - L’âge croissant de la tâche prête la plus ancienne avec `no_active_workers` ou des pollers périmés indique une panne de routage dans ce périmètre.
-
-### Déploiement du rôle d’attribution {#matching-role-deployment-shape}
-
-`operator_metrics.matching_role.*` confirme le contrat d’attribution réellement servi par ce nœud :
-
-| Fait | Sens |
-| --- | --- |
-| `operator_metrics.matching_role.queue_wake_enabled` | Ce nœud exécute-t-il le réveil général dans la boucle worker ? |
-| `operator_metrics.matching_role.shape` | `in_worker` pour réveil local, `dedicated` pour `workflow:v2:repair-pass --loop` séparé |
-| `operator_metrics.matching_role.task_dispatch_mode` | Mode actif des tâches prêtes : `queue` ou `poll` |
-| `operator_metrics.matching_role.partition_primitives` | Axes figés et ordonnés : `connection`, `queue`, `compatibility`, `namespace` |
-| `operator_metrics.matching_role.backpressure_model` | Frontière durable d’admission, actuellement `lease_ownership` |
-
-Ces champs sont locaux au nœud. Lors d’une transition de formes, interrogez chaque nœud ou pod pour vérifier que le rôle d’attribution a bien été déplacé avant d’attribuer les changements de file aux workers.
 
 ### Télémétrie worker et SDK {#worker-and-sdk-telemetry}
 

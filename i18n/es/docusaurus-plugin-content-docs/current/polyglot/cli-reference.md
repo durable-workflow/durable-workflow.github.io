@@ -110,45 +110,6 @@ Las versiones de `dw` anteriores a 2.9.0 tienen un `server:start-dev` distinto: 
 
 Para Durable Workflow Server independiente con imágenes publicadas, sigue el [inicio rápido del servicio](/docs/quickstart).
 
-### Información del servidor y topología de roles {#server-info-and-role-topology}
-
-`dw server:info` es la interfaz CLI de `GET /api/cluster/info`. En modo tabla incluye una sección `Topology:` que resume el contrato publicado para el nodo que responde:
-
-- `Supported Shapes` y `Current Shape` identifican las formas válidas y la que atiende este nodo.
-- `Current Process Class` y `Current Roles` identifican la clase de proceso y el conjunto de roles del nodo.
-- `Matching Role`, `Matching Partitions` y `Matching Backpressure` muestran la forma del rol de asignación, responsable de avisos, modo de despacho y primitivas de particionado que determinan cómo se reclama trabajo listo.
-- `Matching Discovery Limits` resume el contrato numérico fijo: `poll_batch_cap`, `availability_ceiling_seconds`, `wake_signal_ttl_seconds`, `workflow_task_lease_seconds` y `activity_task_lease_seconds`, para verificar el despliegue sin buscar en el código.
-- `Current Write Boundaries` enumera las superficies de escritura duradera de los roles del nodo.
-- `Scaling Boundaries` y `Failure Domains` indican el factor de carga o la primera señal de fallo esperados por rol.
-
-Utiliza `--output=json` si los scripts necesitan el manifiesto original. `topology.schema` y `topology.version` fijan la revisión para detectar cambios de estructura; `topology.execution_mode` informa del modo de despacho del nodo. Los campos estables se sitúan bajo `topology`: `supported_shapes`, `current_shape`, `current_process_class`, `current_roles`, `matching_role`, `role_catalog`, `authority_boundaries`, `authority_surfaces`, `supported_topologies`, `scaling_boundaries` y `failure_domains`. `topology.matching_role` también publica `partition_primitives` y `backpressure_model` para comprobar los ejes usados al descubrir tareas listas sin analizar texto. `topology.matching_role.discovery_limits` expone el contrato numérico fijo (`poll_batch_cap`, `availability_ceiling_seconds`, `wake_signal_ttl_seconds`, `workflow_task_lease_seconds` y `activity_task_lease_seconds`) para fijar los valores del paquete Workflow sin extraerlos de una sección para personas.
-
-```bash
-dw server:info --output=json \
-  | jq '.topology | {current_shape, current_process_class, current_roles, matching_role, scaling_boundaries, failure_domains}'
-```
-
-Para el significado de estos campos, consulta [Topología de roles de Server](/docs/polyglot/server-role-topology).
-
-### Información del servidor y salud de coordinación {#server-info-and-coordination-health}
-
-`dw server:info` también publica el dictamen de seguridad de despliegue de todos los espacios de nombres para consultar la salud de coordinación sin otra interfaz de salud. En tabla muestra `Coordination Health:` bajo `Topology:`. Con `--output=json`, los mismos datos están bajo `coordination_health`, con campos estables:
-
-- `coordination_health.schema` y `coordination_health.version` fijan la revisión del contrato.
-- `coordination_health.namespace_scope` indica si el dictamen cubre un espacio de nombres o toda la flota.
-- `coordination_health.status` y `coordination_health.http_status` informan del dictamen general y del estado HTTP aplicado a la preparación.
-- `coordination_health.generated_at` registra la hora de la instantánea.
-- `coordination_health.categories` resume recuentos por categoría (como `correctness`, `safety` y `routing`).
-- `coordination_health.warning_checks` y `coordination_health.error_checks` enumeran las comprobaciones que causaron advertencia o error para que los scripts decidan según la interfaz afectada.
-- `coordination_health.checks[]` contiene detalles por comprobación, con `name`, `status`, `category` y `message` para explicar una degradación. El inventario fijo siempre incluye `worker_compatibility`, `task_transport`, `routing_health`, `durable_resume_paths`, comprobaciones de proyección/planificador y `activity_path`. Esta última es la contraparte de actividad de `task_transport`: muestra ejecuciones cuyos plazos de programación a inicio, inicio a cierre, programación a cierre o latido vencieron sin aplicarse y el trabajo acumulado sostenido de reintentos. Renombrar `activity_path` cambia el protocolo.
-
-```bash
-dw server:info --output=json \
-  | jq '.coordination_health | {status, http_status, namespace_scope, warning_checks, error_checks}'
-```
-
-Para el contrato de preparación de estos campos, consulta la [referencia de la API del servidor](/docs/polyglot/server-api-reference).
-
 ### Actualización del propio binario {#self-upgrade}
 
 `dw upgrade` descarga el artefacto de plataforma correspondiente desde la publicación GitHub de `durable-workflow/cli`, lo verifica con `SHA256SUMS` y reemplaza el binario solo si coincide el checksum. Utiliza `--tag` para fijar una etiqueta, `--dry-run` para resolver el destino e imprimir las URL de artefacto sin descargar y `--force` para descargar y reemplazar aunque coincidan las versiones actual y de destino.

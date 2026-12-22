@@ -73,5 +73,4 @@ Drei Regeln sind verbindlich:
 - [Server](/docs/polyglot/server)
 - [PHP-SDK](/docs/polyglot/php)
 - [Migration vom eingebetteten Modus zum Server](/docs/polyglot/embedded-to-server)
-- [Server-Rollentopologie](/docs/polyglot/server-role-topology)
 - [Server-Konfigurationsreferenz](/docs/polyglot/server-config-reference)

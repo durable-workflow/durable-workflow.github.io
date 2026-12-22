@@ -52,7 +52,7 @@ namespace. Токен із неправильною роллю отримує п
 Автентифікація токенами є стандартним production-варіантом:
 
 ```bash
-DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
@@ -62,19 +62,6 @@ DW_ADMIN_TOKEN=admin-secret
 фактично має дозволи на всі маршрути. Для production віддавайте перевагу
 токенам з окремими ролями, щоб процес worker не міг змінювати namespaces
 чи запускати системне обслуговування.
-
-Такий самий поділ ролей діє для автентифікації підписами:
-
-```bash
-DW_AUTH_DRIVER=signature
-DW_WORKER_SIGNATURE_KEY=worker-signature-secret
-DW_OPERATOR_SIGNATURE_KEY=operator-signature-secret
-DW_ADMIN_SIGNATURE_KEY=admin-signature-secret
-```
-
-`DW_AUTH_DRIVER=none` призначений лише для локальної розробки.
-Він прибирає межу автентифікації з усіх маршрутів. Такий Server
-ніколи не слід відкривати за межами довіреної локальної мережі.
 
 ### Token відхилено через пробільні символи {#token-whitespace}
 
@@ -122,23 +109,7 @@ Server визначає `principal` команди з автентифікова
 у workflow. Відсутність метаданих principal не підтверджує конкретного
 відправника.
 
-Використовуйте [іменовані токени principal](/docs/polyglot/server-config-reference#authentication),
-коли аудит має містити сталі ідентифікатори осіб. Спільний токен ролі не
-визначає окремого користувача застосунку, а режим розробки без автентифікації
-не встановлює автентифіковану особу людини. Перенаправлені заголовки атрибуції
-caller/auth можуть додавати налаштовані аудитні мітки, але не визначають
-автентифікований Server principal. Залишайте їх вимкненими, доки не виконано
-[вимоги до довіреного шлюзу](/docs/polyglot/server-config-reference#command-attribution).
-
 ## Контракт namespace {#namespace-contract}
-
-Bootstrap створює стандартний namespace. Установіть `DW_DEFAULT_NAMESPACE`,
-якщо запити без заголовка namespace мають використовувати інший
-namespace замість `default`:
-
-```bash
-DW_DEFAULT_NAMESPACE=default
-```
 
 Створюйте namespace кожного tenant або середовища перед підключенням
 до нього клієнтів чи workers:

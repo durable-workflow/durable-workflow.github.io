@@ -110,45 +110,6 @@ printf '%s\n' "$DEV_TOKEN" | dw server:start-dev --token-file=-
 
 公開イメージを使うスタンドアロン Durable Workflow Server は、[サービスクイックスタート](/docs/quickstart)に従ってください。
 
-### Server 情報とロールトポロジー {#server-info-and-role-topology}
-
-`dw server:info` は `GET /api/cluster/info` の CLI サーフェスです。テーブルモードの `Topology:` セクションは、応答ノードに対して Server が公開したロールトポロジー契約を要約します。
-
-- `Supported Shapes` と `Current Shape` は、有効なデプロイ構成とノードが現在提供する構成を示す。
-- `Current Process Class` と `Current Roles` は応答ノードのプロセスクラスとロールの組を示す。
-- `Matching Role`、`Matching Partitions`、`Matching Backpressure` は、実行可能な処理のクレーム方法を決めるマッチング構成、起床の所有権、ディスパッチモード、分割基本要素を公開する。
-- `Matching Discovery Limits` は固定のマッチング数値契約 `poll_batch_cap`、`availability_ceiling_seconds`、`wake_signal_ttl_seconds`、`workflow_task_lease_seconds`、`activity_task_lease_seconds` を要約し、パッケージソースを検索せずに文書化された契約との一致を検証できる。
-- `Current Write Boundaries` はノードのロールが現在所有する永続書き込みサーフェスを一覧する。
-- `Scaling Boundaries` と `Failure Domains` は、各ロールで想定する負荷要因と最初の障害シグナルを示す。
-
-スクリプトで生のマニフェストが必要なら `--output=json` を使います。`topology.schema` と `topology.version` は契約リビジョンを固定し、構造のずれを検出できます。`topology.execution_mode` は応答ノードのディスパッチモードを報告します。安定した機械フィールドは `topology` 配下の `supported_shapes`、`current_shape`、`current_process_class`、`current_roles`、`matching_role`、`role_catalog`、`authority_boundaries`、`authority_surfaces`、`supported_topologies`、`scaling_boundaries`、`failure_domains` です。`topology.matching_role` は `partition_primitives` と `backpressure_model` も公開し、文章を解析せずノードが実行可能タスク検出に使うルーティング軸を検査できます。`topology.matching_role.discovery_limits` は固定数値契約 `poll_batch_cap`、`availability_ceiling_seconds`、`wake_signal_ttl_seconds`、`workflow_task_lease_seconds`、`activity_task_lease_seconds` を公開し、人間向けセクションの解析なしに Workflow パッケージの値を固定できます。
-
-```bash
-dw server:info --output=json \
-  | jq '.topology | {current_shape, current_process_class, current_roles, matching_role, scaling_boundaries, failure_domains}'
-```
-
-フィールドの意味は [Server ロールのトポロジー](/docs/polyglot/server-role-topology)を参照してください。
-
-### Server 情報と調整の健全性 {#server-info-and-coordination-health}
-
-`dw server:info` は全名前空間のロールアウト安全性の判定も公開し、別のヘルスサーフェスを立てずに調整の健全性を読めます。テーブルモードでは `Topology:` の下に `Coordination Health:` を表示します。`--output=json` では同じデータが `coordination_health` 配下の安定フィールドにあります。
-
-- `coordination_health.schema` と `coordination_health.version` は契約リビジョンを固定する。
-- `coordination_health.namespace_scope` は1名前空間か全 Worker 群かを示す。
-- `coordination_health.status` と `coordination_health.http_status` は最上位の判定と、Server が準備状態に適用する HTTP 制限を示す。
-- `coordination_health.generated_at` は取得時刻を記録する。
-- `coordination_health.categories` は `correctness`、`safety`、`routing` など分類ごとの件数を要約する。
-- `coordination_health.warning_checks` と `coordination_health.error_checks` は、警告・エラーの判定に至らせた検査名を並べ、失敗サーフェスで分岐できる。
-- `coordination_health.checks[]` は各検査の詳細配列で、`name`、`status`、`category`、`message` を固定し、劣化した判定を自動化で説明できる。固定一覧は必ず `worker_compatibility`、`task_transport`、`routing_health`、`durable_resume_paths`、プロジェクション・スケジューラー検査、`activity_path` を含む。`activity_path` は `task_transport` のアクティビティ側に対応し、強制されないまま schedule-to-start、start-to-close、schedule-to-close、ハートビート期限が過ぎたアクティビティ実行と、継続する再試行バックログを示す。名前変更はプロトコルレベルの変更。
-
-```bash
-dw server:info --output=json \
-  | jq '.coordination_health | {status, http_status, namespace_scope, warning_checks, error_checks}'
-```
-
-フィールドを支える準備状態契約は [Server API リファレンス](/docs/polyglot/server-api-reference)を参照してください。
-
 ### 自己アップグレード {#self-upgrade}
 
 `dw upgrade` は `durable-workflow/cli` の GitHub リリースからプラットフォームに合うアセットを取得し、リリースの `SHA256SUMS` と検証し、チェックサム一致時だけ稼働中バイナリを置き換えます。`--tag` は特定リリースタグへ固定し、`--dry-run` はダウンロードせず対象を解決してアセット URL を表示し、`--force` は現行と対象バージョンが同じでも再ダウンロード・置換します。

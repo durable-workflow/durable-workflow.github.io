@@ -288,6 +288,3 @@ deklarieren Sie eine `auth_ref`, damit die Route authentifiziert ist. Die Ausnah
 - [Externer Nutzlastspeicher](../features/external-payload-storage.md): wie zu
   große Argumente oder Ergebnisse an einen konfigurierten Treiber ausgelagert
   und als prüfbare Referenz-Envelope dargestellt werden.
-- [Worker-Protokoll](./worker-protocol.md): der umfassendere Worker-Plane-Vertrag,
-  unter dem PHP Server 2.x den aufrufbaren Transportvertrag neben
-  abfragebasierten Handler-Formen veröffentlicht hat.

@@ -24,78 +24,13 @@ keywords:
 перелічено, які налаштування він враховує, ігнорує чи відхиляє. PHP Server 2.x
 зафіксовано на версії 2.11.8.
 
-PHP Server 2.11.8 залишається невиправленим щодо листопадових рекомендацій Laravel. Для наявного встановлення із зафіксованою версією виконайте [дії щодо умовної експозиції, ingress і підписаних посилань](./runtime-migration.md#php-server-2); зміна цих налаштувань не виправляє образ.
-
-PHP Server 2.x також використовує звичайні налаштування Laravel runtime,
-зокрема `DB_*`, `REDIS_*`, `QUEUE_CONNECTION` та `CACHE_STORE`.
-Ці інфраструктурні змінні перелічено окремо як налаштування розгортання,
-що не є керуванням Durable Workflow API.
-
 ## Нативний Server 3.x {#native-server-3x}
-
-Таблиці змінних на цій сторінці фіксують контракт `DW_*`, опублікований
-PHP Server 2.11.0, а їхні описи призначення стосуються PHP 2.x. Нативний
-Server 3.x читає ті самі назви з тими самими застарілими aliases через аудит
-під час старту, який присвоює кожному налаштуванню контракту одну з таких дій:
-
-- **Враховується:** нативний Server читає налаштування й застосовує його
-  значення з PHP. Налаштування, не перелічені нижче, враховуються.
-- **Ігнорується:** нативний Server приймає налаштування, але воно не змінює
-  нічого, що бачать клієнти чи оператори.
-- **Відхиляється, якщо не стандартне:** нативний Server відмовляється
-  стартувати, якщо налаштування задано й воно не зберігає стандартне значення
-  PHP. Помилка старту називає налаштування, прийнятне значення та причину.
 
 Нативний Server читає середовище один раз під час старту процесу й не має
 кешу конфігурації. Щоб змінити налаштування, перезапустіть або замініть процес
 Server. Як і `env:audit` у PHP, нативний аудит попереджає про невідомі назви
 `DW_*` та застарілі назви, а `DW_ENV_AUDIT_STRICT=1` перетворює ці
 попередження на відмову старту.
-
-Нативний Server відхиляє ці налаштування, якщо вони не зберігають наведене
-значення:
-
-| Причина | Налаштування та прийнятні значення |
-| --- | --- |
-| Нативний Server завжди прив'язує runs до записаного визначення workflow | `DW_V2_PIN_TO_RECORDED_FINGERPRINT`: не задано або `true` |
-| Нативний Server не може застосувати змінений ліміт операцій Nexus | `DW_MAX_NEXUS_OPERATIONS_PER_CALLER`: не задано або `200`<br />`DW_MAX_OPERATION_NAME_LENGTH`: не задано або `256` |
-| Нативний Server не може застосувати змінений ліміт серій метрик | `DW_METRICS_PROMETHEUS_ACTIVITY_SERIES_LIMIT`: не задано або `100`<br />`DW_METRICS_PROMETHEUS_TASK_QUEUE_SERIES_LIMIT`: не задано або `100`<br />`DW_METRICS_PROMETHEUS_WORKFLOW_SERIES_LIMIT`: не задано або `100`<br />`DW_METRICS_WORKFLOW_TASK_FAILURE_TYPE_LIMIT`: не задано або `20` |
-| Нативний Server не може застосувати змінену межу query tasks в очікуванні | `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE`: не задано або `1024` |
-| Нативний Server не може застосувати змінений структурний ліміт | `DW_V2_LIMIT_COMMAND_BATCH_SIZE`: не задано або `1000` |
-| Нативний Server не може застосувати змінені інтервали відновлення tasks | `DW_V2_TASK_REPAIR_FAILURE_BACKOFF_MAX_SECONDS`: не задано або `60`<br />`DW_V2_TASK_REPAIR_REDISPATCH_AFTER_SECONDS`: не задано або `3`<br />`DW_V2_TASK_REPAIR_SCAN_LIMIT`: не задано або `25` |
-| Нативний Server не перетворює позначки часу розкладів, збережені до переходу на UTC | `DW_V2_LEGACY_SCHEDULE_STORAGE_TIMEZONE`: не задано або порожнє |
-| Нативний Server не публікує походження пакета | `DW_EXPOSE_PACKAGE_PROVENANCE`: не задано або `false` |
-| Нативний Server не повідомляє оголошення багатовузловості | `DW_V2_MULTI_NODE`: не задано або `false` |
-| Нативний Server не виконує workflows Workflow 1 | `DW_V1_ENABLED`: не задано або `false` |
-| Нативний Server не перевіряє сумісність парку workers | `DW_V2_FLEET_VALIDATION_MODE`: не задано або не `fail` |
-| Нативний Server передає tasks лише workers, що виконують polling | `DW_TASK_DISPATCH_MODE`: не задано або `poll` |
-| Нативний Server не має конфігурації зовнішнього виконавця | `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`: не задано або порожнє<br />`DW_EXTERNAL_EXECUTOR_CONFIG_PATH`: не задано або порожнє |
-| Нативний Server не має режиму відновлення міграції memo | `DW_WORKFLOW_MEMO_MIGRATION_RECOVERY`: не задано або порожнє |
-| Нативний Server не має лімітів durable-стану namespace | `DW_NAMESPACE_DURABLE_HARD_LIMITS`: не задано або `{}`<br />`DW_NAMESPACE_DURABLE_LIMITS`: не задано або `{}`<br />`DW_NAMESPACE_DURABLE_OVERRIDES`: не задано або `{}` |
-| Нативний Server не має лімітів admission запитів namespace | `DW_NAMESPACE_ADMISSION_OVERRIDES`: не задано або `{}`<br />`DW_NAMESPACE_HARD_MAX_CONCURRENT_REQUESTS`: не задано або порожнє<br />`DW_NAMESPACE_HARD_MAX_REQUESTS_PER_MINUTE`: не задано або порожнє<br />`DW_NAMESPACE_MAX_CONCURRENT_REQUESTS`: не задано або порожнє<br />`DW_NAMESPACE_MAX_REQUESTS_PER_MINUTE`: не задано або порожнє |
-| Нативний Server не має політики меж сервісів | `DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT`: не задано або `allow`<br />`DW_SERVICE_BOUNDARY_HARD_MAX_IN_FLIGHT`: не задано або порожнє<br />`DW_SERVICE_BOUNDARY_HARD_RATE_LIMIT_PER_MINUTE`: не задано або порожнє<br />`DW_SERVICE_BOUNDARY_MAX_IN_FLIGHT`: не задано або порожнє<br />`DW_SERVICE_BOUNDARY_NAMESPACE_MAX_IN_FLIGHT`: не задано або порожнє<br />`DW_SERVICE_BOUNDARY_NAMESPACE_OVERRIDES`: не задано або `{}`<br />`DW_SERVICE_BOUNDARY_NAMESPACE_RATE_LIMIT_PER_MINUTE`: не задано або порожнє<br />`DW_SERVICE_BOUNDARY_RATE_LIMIT_PER_MINUTE`: не задано або порожнє |
-| Нативний Server не має лімітів admission tasks | `DW_ACTIVITY_TASK_MAX_ACTIVE_LEASES_PER_NAMESPACE`: не задано, порожнє або не додатне число<br />`DW_ACTIVITY_TASK_MAX_ACTIVE_LEASES_PER_QUEUE`: не задано, порожнє або не додатне число<br />`DW_ACTIVITY_TASK_MAX_DISPATCHES_PER_MINUTE`: не задано, порожнє або не додатне число<br />`DW_ACTIVITY_TASK_MAX_DISPATCHES_PER_MINUTE_PER_NAMESPACE`: не задано, порожнє або не додатне число<br />`DW_TASK_QUEUE_ADMISSION_OVERRIDES`: не задано або `{}`<br />`DW_WORKFLOW_TASK_MAX_ACTIVE_LEASES_PER_NAMESPACE`: не задано, порожнє або не додатне число<br />`DW_WORKFLOW_TASK_MAX_ACTIVE_LEASES_PER_QUEUE`: не задано, порожнє або не додатне число<br />`DW_WORKFLOW_TASK_MAX_DISPATCHES_PER_MINUTE`: не задано, порожнє або не додатне число<br />`DW_WORKFLOW_TASK_MAX_DISPATCHES_PER_MINUTE_PER_NAMESPACE`: не задано, порожнє або не додатне число |
-| Нативний Server реалізує одну версію worker-протоколу | `DW_WORKER_PROTOCOL_VERSION`: не задано або `1.20` |
-| Нативний Server тримає таблиці workflow на своєму єдиному з'єднанні з базою даних | `DW_STORAGE_CONNECTION`: не задано, порожнє або ім'я з `DB_CONNECTION` |
-| Нативний Server ніколи не довіряє пересланим заголовкам атрибуції | `DW_TRUST_FORWARDED_ATTRIBUTION_HEADERS`: не задано або `false` |
-| Нативний Server прив'язує runs лише до зареєстрованих build id workers; він не має загальносерверних маркерів сумісності | `DW_V2_COMPATIBILITY_HEARTBEAT_TTL`: не задано або `30`<br />`DW_V2_COMPATIBILITY_NAMESPACE`: не задано або порожнє<br />`DW_V2_CURRENT_COMPATIBILITY`: не задано або порожнє<br />`DW_V2_NAMESPACE`: не задано або порожнє<br />`DW_V2_SUPPORTED_COMPATIBILITIES`: не задано або порожнє |
-| Нативний Server не повідомляє про проблеми кодека payload | `DW_SERIALIZER`: не задано, порожнє або `avro` |
-| Нативний Server працює лише як окремий процес HTTP-сервера | `DW_MODE`: не задано або `service`<br />`DW_SERVER_PROCESS_CLASS`: не задано або не одне з `scheduler_node`, `worker_node`<br />`DW_SERVER_TOPOLOGY_SHAPE`: не задано або не одне з `embedded`, `split_control_execution` |
-| Нативний Server обслуговує `default` для запитів, що не називають namespace | `DW_DEFAULT_NAMESPACE`: не задано або `default` |
-| Нативний Server зберігає external payloads лише на своєму локальному диску | `DW_EXTERNAL_PAYLOAD_S3_BUCKET`: не задано або порожнє |
-| Нативний Server підтримує лише власну автентифікацію за токеном | `DW_AUTH_BACKWARD_COMPATIBLE`: не задано або `true`<br />`DW_AUTH_PROVIDER`: не задано або порожнє<br />`DW_PRINCIPAL_TOKENS`: не задано або порожнє |
-
-Нативний Server приймає, але ігнорує: `DW_ADMIN_SIGNATURE_KEY`, `DW_AUTH_METHOD_HEADER`, `DW_AUTH_STATUS_HEADER`, `DW_BOOTSTRAP_DELAY_SECONDS`, `DW_BOOTSTRAP_RETRIES`, `DW_CALLER_LABEL_HEADER`, `DW_CALLER_TYPE_HEADER`, `DW_DUE_TIMER_RECOVERY_SCAN_LIMIT`, `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS`, `DW_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID`, `DW_EXTERNAL_PAYLOAD_S3_ENDPOINT`, `DW_EXTERNAL_PAYLOAD_S3_REGION`, `DW_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY`, `DW_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN`, `DW_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT`, `DW_MAX_HISTORY_EVENTS`, `DW_MAX_TASKS_PER_POLL`, `DW_OBSERVABILITY_BAGGAGE_ALLOWLIST`, `DW_OPERATOR_SIGNATURE_KEY`, `DW_PACKAGE_PROVENANCE_PATH`, `DW_POLLING_CACHE_PATH`, `DW_QUERY_TASK_POLL_MAX_CONCURRENT_PER_NAMESPACE`, `DW_SIGNATURE_KEY`, `DW_SQLITE_CLAIM_LOCK_TTL_SECONDS`, `DW_SQLITE_CLAIM_LOCK_WAIT_SECONDS`, `DW_V2_CACHE_VALIDATION_MODE`, `DW_V2_GUARDRAILS_BOOT`, `DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES`, `DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT`, `DW_V2_TASK_DISPATCH_MODE`, `DW_V2_TENANCY_ENVIRONMENT`, `DW_V2_TENANCY_ORGANIZATION`, `DW_V2_TENANCY_PROJECT`, `DW_V2_UPDATE_WAIT_POLL_INTERVAL_MS`, `DW_V2_VALIDATE_CACHE_BACKEND`, `DW_WAKE_SIGNAL_TTL_SECONDS`, `DW_WORKER_LONG_POLL_MAX_CONCURRENT_PER_NAMESPACE`, `DW_WORKER_POLL_INTERVAL_MS`, `DW_WORKER_POLL_SIGNAL_CHECK_INTERVAL_MS`, `DW_WORKER_SIGNATURE_KEY`.
-
-Нативний Server враховує ці налаштування зі значенням, що відрізняється від PHP 2.x:
-
-- `DW_WORKER_LONG_POLL_MAX_CONCURRENT`: обмеження на весь вузол для утримуваних очікувань polls workflow та activity. Poll, що чекав би понад нього, одразу отримує `429 long_poll_capacity_exhausted` і `Retry-After: 1`. Якщо не задано, очікування не обмежені; `0` відхиляє кожне очікування. Нативний Server не виводить типового значення з `PHP_CLI_SERVER_WORKERS`.
-- `DW_QUERY_TASK_POLL_MAX_CONCURRENT`: окреме обмеження на весь вузол для утримуваних очікувань polls query tasks і перевірки updates. Якщо не задано, очікування не обмежені.
-- `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS`: з'єднання з базою даних у пулі запитів, які перевірки polls workers залишають вільними для запитів health, readiness і площини керування. Якщо не задано, нічого не резервується.
-- `DW_V2_MATCHING_ROLE_QUEUE_WAKE`: `false` або `0` вимикає прохід відновлення в циклі обслуговування, який відновлює прострочені та осиротілі tasks. Нативний Server не має окремого процесу відновлення, тож не задавайте це налаштування.
-- `DW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS`: мінімум секунд між обмеженими проходами відновлення tasks, спільний для всіх областей у процесі. `0` вимикає обмеження.
-- `DW_OBSERVABILITY_CONTEXT_ENABLED`: `true` або `1` приймає W3C `traceparent` викликача під час запуску, signal, update і скасування workflow та передає його в polls, які його запитують.
-- `DW_COMPRESSION_ENABLED`: стискає gzip або deflate JSON-відповіді від 1024 байтів, якщо `Accept-Encoding` запиту це дозволяє.
 
 Нативний 3.68.0 і новіші версії читають `DW_INVOCABLE_CARRIERS_PATH` — шлях до файлу `durable-workflow.invocable-carriers.config`. Файл перелічує єдині endpoint, до яких можуть звертатися сервісні виклики, прив'язані до invocable carrier (`invocable_http`). Нативний Server читає його один раз під час старту, а некоректний файл зупиняє старт із повідомленням, що називає carrier і порушене правило. Це не конфігурація зовнішнього виконавця: нативний Server і далі відхиляє `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` та `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`, які в PHP 2.x зіставляли завдання activity з carriers. Див. [invocable carriers для сервісних викликів](./invocable-carrier.md#service-call-invocable-carriers) і [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) у довіднику Server.
 
@@ -115,15 +50,6 @@ namespace; понад неї нові queries відхиляються з HTTP `
 worker і кількість workers. [Допуск черги завдань](/docs/polyglot/task-queue-admission)
 описує засоби керування PHP 2.x.
 
-Автентифікація нативного Server відрізняється від PHP 2.x так:
-
-- `DW_AUTH_TOKEN` обов'язковий. Без нього нативний Server не стартує, а
-  спільний токен приймається для кожної ролі поряд із будь-якими токенами
-  окремих ролей.
-- `DW_AUTH_DRIVER` приймає лише `token`. Нативний Server відхиляє
-  `signature`, а образ випуску також відхиляє `none`. Налаштування ключів
-  підпису ігноруються.
-
 Нативний Server також читає налаштування поза контрактом PHP:
 
 - `DW_BIND_ADDRESS`: адреса прослуховування. Бінарний файл типово використовує
@@ -134,10 +60,6 @@ worker і кількість workers. [Допуск черги завдань](/
   scheduler.
 - `DW_RUST_EXPERIMENTAL`: потрібне зі значенням `1` лише для development-збірок
   без версії випуску. Образам випуску воно не потрібне.
-- `DW_UPGRADE_BACKUP_FINGERPRINT` і `DW_RUST_UPGRADE_QUEUE_*`: вхідні дані
-  одностороннього [переходу бази PHP на нативний Server](%%artifact.serverTakeoverRunbookUrl%%);
-  цей перехід кваліфіковано на опублікованому образі 3.0.4 у межах, зазначених
-  у runbook.
 - `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` (застаріла назва
   `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`): враховується ще до її
   додавання до контракту PHP.
@@ -171,23 +93,6 @@ worker і кількість workers. [Допуск черги завдань](/
   описує, що робить кожен перемикач, і порядок розгортання.
 
 ## Як застосовуються зміни {#how-changes-take-effect}
-
-Нативний Server 3.x читає середовище лише під час старту процесу; щоб
-застосувати зміну, перезапустіть або замініть процес Server. Решта цього
-розділу описує PHP 2.x.
-
-Опублікований образ PHP Server виконує `php artisan config:cache` у своєму
-entrypoint. Значення середовища зчитуються під час цього старту й записуються
-до кешу конфігурації Laravel. Редагування файлу середовища, зміна оголошення
-середовища в оркестраторі або заміна змонтованого конфігураційного файлу не
-оновлює запущене розгортання автоматично.
-
-Перезапустіть або замініть кожен процес, якого стосується зміна: репліки HTTP
-API, локальні workers черги Laravel та процеси scheduler. Довготривалі SDK
-workers перезапускайте окремо, коли змінюєте їхню власну конфігурацію клієнта
-чи worker. Успішний перезапуск API не оновлює worker черги або scheduler, що
-продовжує працювати. Ролі зі спільною базою даних і кешем мають отримати
-узгоджену конфігурацію.
 
 Під час поступового оновлення кожен вузол застосовує власні завантажені
 ліміти. Спільні лічильники admission не узгоджують різні налаштування вузлів,
@@ -230,6 +135,7 @@ workers перезапускайте окремо, коли змінюєте ї�
 ```bash
 DW_ENV_AUDIT_STRICT=1
 DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN="${DW_AUTH_TOKEN}"
 DW_ADMIN_TOKEN="${DW_ADMIN_TOKEN}"
 DW_OPERATOR_TOKEN="${DW_OPERATOR_TOKEN}"
 DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
@@ -243,58 +149,23 @@ DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
 
 | Змінна | Стандартне значення | Призначення | Застарілий alias |
 | --- | --- | --- | --- |
-| `DW_MODE` | `service` | Режим Server: `service` передає polling зовнішнім workers, `embedded` виконує dispatch локально через чергу Laravel. | `WORKFLOW_SERVER_MODE` |
 | `DW_SERVER_ID` | `gethostname()` | Унікальний ідентифікатор екземпляра Server для володіння leases та реєстрації workers. | `WORKFLOW_SERVER_ID` |
-| `DW_SERVER_TOPOLOGY_SHAPE` | `standalone_server` | Форма топології для discovery кластера, наприклад `embedded`, `standalone_server` чи `split_control_execution`. | `WORKFLOW_SERVER_TOPOLOGY_SHAPE` |
-| `DW_SERVER_PROCESS_CLASS` | `server_http_node` | Клас процесу цього вузла у вибраній формі топології, наприклад `server_http_node`, `worker_node` чи `scheduler_node`. | `WORKFLOW_SERVER_PROCESS_CLASS` |
 | `DW_SERVER_KEY` | генерується під час старту контейнера | Необов'язковий внутрішній runtime key Server. Docker-образи автоматично генерують його, якщо він відсутній. | - |
-| `DW_DEFAULT_NAMESPACE` | `default` | Namespace для запитів без заголовка namespace. | `WORKFLOW_SERVER_DEFAULT_NAMESPACE` |
-| `DW_TASK_DISPATCH_MODE` | не задано | Перевизначає `workflows.v2.task_dispatch_mode`. У service mode Server стандартно використовує `poll`, якщо не вказано інше. | `WORKFLOW_V2_TASK_DISPATCH_MODE` |
-| `DW_WORKFLOW_MEMO_MIGRATION_RECOVERY` | не задано | Одноразове підтвердження відновлення MySQL для незаписаного переписування memo: `raw-json` або `envelope-prefix:<last-converted-id>`. | `WORKFLOW_SERVER_WORKFLOW_MEMO_MIGRATION_RECOVERY` |
-| `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` | не задано | PHP 2.x: шлях до JSON-файлу `durable-workflow.external-executor.config` зі зіставленнями обробників зовнішнього виконавця. Нативний 3.x відмовляється стартувати, якщо її задано; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_EXTERNAL_EXECUTOR_CONFIG_PATH` |
-| `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` | не задано | PHP 2.x: назва overlay конфігурації зовнішнього виконавця для застосування перед перевіркою та discovery Server. Нативний 3.x відмовляється стартувати, якщо її задано; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` |
 
 ## Автентифікація {#authentication}
 
 | Змінна | Стандартне значення | Призначення | Застарілий alias |
 | --- | --- | --- | --- |
-| `DW_AUTH_PROVIDER` | не задано | PHP 2.x: клас, який може створити Laravel і який реалізує `App\Contracts\AuthProvider`. Нативний Server 3.x відмовляється стартувати, якщо його задано. | `WORKFLOW_SERVER_AUTH_PROVIDER` |
 | `DW_AUTH_DRIVER` | `token` | Driver автентифікації PHP 2.x: `none`, `token` або `signature`. Нативний Server 3.x приймає лише `token`. | `WORKFLOW_SERVER_AUTH_DRIVER` |
 | `DW_AUTH_TOKEN` | не задано | PHP 2.x: один спільний bearer token, якщо токени окремих ролей не налаштовані. Нативний Server 3.x: обов'язковий і приймається для кожної ролі. | `WORKFLOW_SERVER_AUTH_TOKEN` |
-| `DW_SIGNATURE_KEY` | не задано | PHP 2.x: спільний ключ HMAC-підпису, якщо ключі окремих ролей не налаштовані. Нативний Server 3.x ігнорує його, бо не має автентифікації підписами. | `WORKFLOW_SERVER_SIGNATURE_KEY` |
 | `DW_WORKER_TOKEN` | не задано | Bearer token для реєстрації worker, polling, heartbeats і завершення tasks. | `WORKFLOW_SERVER_WORKER_TOKEN` |
 | `DW_OPERATOR_TOKEN` | не задано | Bearer token для читання та операторських дій площини керування. | `WORKFLOW_SERVER_OPERATOR_TOKEN` |
 | `DW_ADMIN_TOKEN` | не задано | Bearer token для змін namespaces, retention та інших адміністративних дій. | `WORKFLOW_SERVER_ADMIN_TOKEN` |
-| `DW_PRINCIPAL_TOKENS` | не задано | PHP 2.x: JSON map токенів іменованих principals. Кожен запис надає `token`, `subject`, `roles`, необов'язкові `tenant`, `label` і несекретні `claims`. Нативний Server 3.x відмовляється стартувати, якщо його задано. | `WORKFLOW_SERVER_PRINCIPAL_TOKENS` |
-| `DW_WORKER_SIGNATURE_KEY` | не задано | Ключ HMAC для запитів ролі worker за автентифікації підписами. | `WORKFLOW_SERVER_WORKER_SIGNATURE_KEY` |
-| `DW_OPERATOR_SIGNATURE_KEY` | не задано | Ключ HMAC для запитів ролі operator за автентифікації підписами. | `WORKFLOW_SERVER_OPERATOR_SIGNATURE_KEY` |
-| `DW_ADMIN_SIGNATURE_KEY` | не задано | Ключ HMAC для запитів ролі admin за автентифікації підписами. | `WORKFLOW_SERVER_ADMIN_SIGNATURE_KEY` |
-| `DW_AUTH_BACKWARD_COMPATIBLE` | `true` | PHP 2.x: використання спільних `DW_AUTH_TOKEN` / `DW_SIGNATURE_KEY` як fallback, якщо немає облікових даних окремої ролі. Нативний Server 3.x завжди приймає спільний токен і відмовляється стартувати, якщо тут `false`. | `WORKFLOW_SERVER_AUTH_BACKWARD_COMPATIBLE` |
 
 Для production використовуйте облікові дані з окремими ролями. У PHP 2.x
 `DW_AUTH_DRIVER=none` призначений лише для локальних smoke-перевірок:
 з ним кожен endpoint доступний без bearer token чи підпису; нативні образи
 випуску його відхиляють.
-
-Використовуйте `DW_PRINCIPAL_TOKENS`, коли журнал аудиту потребує сталих
-ідентифікаторів виконавців замість назв ролей. Server визначає записаного
-principal за відповідним записом токена. Клієнти не можуть змінити
-його через payload чи заголовки запиту.
-
-## Атрибуція команд {#command-attribution}
-
-Ці налаштування дають довіреному gateway змогу зберегти metadata
-ініціатора в durable-історії команд. Залишайте
-`DW_TRUST_FORWARDED_ATTRIBUTION_HEADERS=false`, якщо Server не стоїть
-за gateway, що прибирає недовірені заголовки від клієнтів.
-
-| Змінна | Стандартне значення | Призначення | Застарілий alias |
-| --- | --- | --- | --- |
-| `DW_TRUST_FORWARDED_ATTRIBUTION_HEADERS` | `false` | Запис forwarded-заголовків ініціатора та автентифікації до історії команд workflow. | `WORKFLOW_SERVER_TRUST_FORWARDED_ATTRIBUTION_HEADERS` |
-| `DW_CALLER_TYPE_HEADER` | `X-Workflow-Caller-Type` | Заголовок з переданим типом ініціатора. | `WORKFLOW_SERVER_CALLER_TYPE_HEADER` |
-| `DW_CALLER_LABEL_HEADER` | `X-Workflow-Caller-Label` | Заголовок з переданою міткою ініціатора. | `WORKFLOW_SERVER_CALLER_LABEL_HEADER` |
-| `DW_AUTH_STATUS_HEADER` | `X-Workflow-Auth-Status` | Заголовок з переданим станом автентифікації. | `WORKFLOW_SERVER_AUTH_STATUS_HEADER` |
-| `DW_AUTH_METHOD_HEADER` | `X-Workflow-Auth-Method` | Заголовок з переданим методом автентифікації. | `WORKFLOW_SERVER_AUTH_METHOD_HEADER` |
 
 ## Polling worker та приймання роботи {#worker-polling-and-admission}
 
@@ -304,58 +175,18 @@ principal за відповідним записом токена. Клієнт�
 | Змінна | Стандартне значення | Призначення | Застарілий alias |
 | --- | --- | --- | --- |
 | `DW_WORKER_POLL_TIMEOUT` | `30` | Типове очікування, якщо запит опитування не містить `timeout_seconds`. SDK перевизначає його; це не максимальне очікування. Дивіться [наскрізні бюджети таймаутів](../deployment.md#worker-long-poll-timeout-budgets). | `WORKFLOW_SERVER_WORKER_POLL_TIMEOUT` |
-| `DW_WORKER_POLL_INTERVAL_MS` | `1000` | Мілісекунди між внутрішніми скануваннями під час відкритого poll. | `WORKFLOW_SERVER_WORKER_POLL_INTERVAL_MS` |
-| `DW_WORKER_POLL_SIGNAL_CHECK_INTERVAL_MS` | `100` | Мілісекунди між перевірками wake signals під час відкритого poll. | `WORKFLOW_SERVER_WORKER_POLL_SIGNAL_CHECK_INTERVAL_MS` |
-| `DW_POLLING_CACHE_PATH` | `storage/framework/cache/server-polling/<APP_ENV>` | Каталог стану координації polling worker за файлового polling cache. | `WORKFLOW_SERVER_POLLING_CACHE_PATH` |
-| `DW_WAKE_SIGNAL_TTL_SECONDS` | `max(DW_WORKER_POLL_TIMEOUT + 5, 60)` | TTL wake signals кожної черги, які достроково завершують очікування poll. | `WORKFLOW_SERVER_WAKE_SIGNAL_TTL_SECONDS` |
 | `DW_WORKER_LONG_POLL_MAX_CONCURRENT` | не задано; визначається для `PHP_CLI_SERVER_WORKERS` | Необов'язкове обмеження одночасних відкритих long-poll очікувань workflow/activity workers на цьому вузлі Server. Polls query tasks мають окремий budget. Нативний Server 3.x застосовує його як обмеження на весь вузол без виведеного типового значення; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_WORKER_LONG_POLL_MAX_CONCURRENT` |
 | `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | `2` | PHP CLI server workers, зарезервовані для health і площини керування під час визначення обмеження long-poll очікування workflow/activity. Нативний Server 3.x натомість резервує з'єднання з базою даних у пулі запитів, типово жодного; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
-| `DW_MAX_TASKS_PER_POLL` | `1` | Максимальна кількість tasks у відповіді на poll worker. | `WORKFLOW_SERVER_MAX_TASKS_PER_POLL` |
-| `DW_SQLITE_CLAIM_LOCK_TTL_SECONDS` | `10` | Секунди утримання кешованої claim-блокади polling worker у SQLite quickstart backend до спливу lock. | `WORKFLOW_SERVER_SQLITE_CLAIM_LOCK_TTL_SECONDS` |
-| `DW_SQLITE_CLAIM_LOCK_WAIT_SECONDS` | `5` | Секунди очікування SQLite claims polling worker на кешовану claim-блокаду до повернення тиску блокувань backend. | `WORKFLOW_SERVER_SQLITE_CLAIM_LOCK_WAIT_SECONDS` |
-| `DW_WORKFLOW_TASK_MAX_ACTIVE_LEASES_PER_QUEUE` | не задано | Обмеження активних leases workflow tasks на namespace/task queue. Нативний Server 3.x відмовляється стартувати, якщо значення є додатним числом; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_WORKFLOW_TASK_MAX_ACTIVE_LEASES_PER_QUEUE` |
-| `DW_WORKFLOW_TASK_MAX_ACTIVE_LEASES_PER_NAMESPACE` | не задано | Обмеження активних leases workflow tasks у всіх чергах namespace. Нативний Server 3.x відмовляється стартувати, якщо значення є додатним числом; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_WORKFLOW_TASK_MAX_ACTIVE_LEASES_PER_NAMESPACE` |
-| `DW_WORKFLOW_TASK_MAX_DISPATCHES_PER_MINUTE` | не задано | Обмеження dispatch workflow tasks за хвилину на namespace/task queue. Нативний Server 3.x відмовляється стартувати, якщо значення є додатним числом; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_WORKFLOW_TASK_MAX_DISPATCHES_PER_MINUTE` |
-| `DW_WORKFLOW_TASK_MAX_DISPATCHES_PER_MINUTE_PER_NAMESPACE` | не задано | Обмеження dispatch workflow tasks за хвилину в namespace. Нативний Server 3.x відмовляється стартувати, якщо значення є додатним числом; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_WORKFLOW_TASK_MAX_DISPATCHES_PER_MINUTE_PER_NAMESPACE` |
-| `DW_ACTIVITY_TASK_MAX_ACTIVE_LEASES_PER_QUEUE` | не задано | Обмеження активних leases activity tasks на namespace/task queue. Нативний Server 3.x відмовляється стартувати, якщо значення є додатним числом; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_ACTIVITY_TASK_MAX_ACTIVE_LEASES_PER_QUEUE` |
-| `DW_ACTIVITY_TASK_MAX_ACTIVE_LEASES_PER_NAMESPACE` | не задано | Обмеження активних leases activity tasks у всіх чергах namespace. Нативний Server 3.x відмовляється стартувати, якщо значення є додатним числом; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_ACTIVITY_TASK_MAX_ACTIVE_LEASES_PER_NAMESPACE` |
-| `DW_ACTIVITY_TASK_MAX_DISPATCHES_PER_MINUTE` | не задано | Обмеження dispatch activity tasks за хвилину на namespace/task queue. Нативний Server 3.x відмовляється стартувати, якщо значення є додатним числом; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_ACTIVITY_TASK_MAX_DISPATCHES_PER_MINUTE` |
-| `DW_ACTIVITY_TASK_MAX_DISPATCHES_PER_MINUTE_PER_NAMESPACE` | не задано | Обмеження dispatch activity tasks за хвилину в namespace. Нативний Server 3.x відмовляється стартувати, якщо значення є додатним числом; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_ACTIVITY_TASK_MAX_DISPATCHES_PER_MINUTE_PER_NAMESPACE` |
-| `DW_TASK_QUEUE_ADMISSION_OVERRIDES` | `{}` | JSON-перевизначення за ключами `namespace:task_queue`, `namespace:*`, `task_queue` чи `*` для активних leases, швидкості dispatch, обмежень namespace і budget-груп downstream. Нативний Server 3.x відмовляється стартувати, якщо значення задано й воно не дорівнює `{}`; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_TASK_QUEUE_ADMISSION_OVERRIDES` |
-| `DW_DUE_TIMER_RECOVERY_SCAN_LIMIT` | `5` | Максимальна кількість належних до виконання timer tasks service mode, відновлених за прохід polling worker. | `WORKFLOW_SERVER_DUE_TIMER_RECOVERY_SCAN_LIMIT` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Максимальна кількість спливлих workflow tasks, відновлених за прохід. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
-| `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` | `5` | Мінімальні секунди між проходами відновлення спливлих tasks на чергу. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` |
 
 Sticky execution не має окремих змінних середовища образу Server.
 Підтримку sticky execution у кожному SDK описано в
 [матриці підтримки сервісного режиму](/docs/polyglot/portable-worker-affinity/).
 
-Приклад перевизначення обмежень приймання роботи:
-
-```json
-{
-  "production:billing": {
-    "workflow_tasks": {
-      "max_active_leases": 50,
-      "max_dispatches_per_minute": 600
-    },
-    "activity_tasks": {
-      "max_active_leases": 200
-    }
-  },
-  "production:*": {
-    "workflow_tasks": {
-      "max_active_leases_per_namespace": 500
-    }
-  }
-}
-```
-
 ## Worker-протокол та транспорт query {#worker-protocol-and-query-transport}
 
 | Змінна | Стандартне значення | Призначення | Застарілий alias |
 | --- | --- | --- | --- |
-| `DW_WORKER_PROTOCOL_VERSION` | `WorkerProtocolVersion::VERSION` | Версія worker-протоколу, оголошена у відповідях worker plane. | `WORKFLOW_SERVER_WORKER_PROTOCOL_VERSION` |
 | `DW_HISTORY_PAGE_SIZE_DEFAULT` | `WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` | Стандартний розмір сторінки читання історії worker. | `WORKFLOW_SERVER_HISTORY_PAGE_SIZE_DEFAULT` |
 | `DW_HISTORY_PAGE_SIZE_MAX` | `WorkerProtocolVersion::MAX_HISTORY_PAGE_SIZE` | Максимальний розмір сторінки читання історії worker. | `WORKFLOW_SERVER_HISTORY_PAGE_SIZE_MAX` |
 | `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | Секунди очікування площиною керування синхронного результату validator update до acceptance. | `WORKFLOW_SERVER_UPDATE_VALIDATION_TIMEOUT` |
@@ -363,7 +194,6 @@ Sticky execution не має окремих змінних середовища 
 | `DW_QUERY_TASK_TIMEOUT` | `DW_WORKER_POLL_TIMEOUT` | Секунди очікування площиною керування відповіді worker на query task. | `WORKFLOW_SERVER_QUERY_TASK_TIMEOUT` |
 | `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | Timeout lease тимчасових query tasks, переданих workers. | `WORKFLOW_SERVER_QUERY_TASK_LEASE_TIMEOUT` |
 | `DW_QUERY_TASK_TTL_SECONDS` | `180` | Час зберігання Server рядків результатів query tasks перед видаленням. | `WORKFLOW_SERVER_QUERY_TASK_TTL_SECONDS` |
-| `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` | `1024` | Максимальна кількість незавершених query tasks у cache на namespace/task queue перед відхиленням нових queries. Нативний Server 3.x відхиляє будь-яке значення, крім `1024`, і натомість застосовує власну фіксовану межу query tasks; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_QUERY_TASK_MAX_PENDING_PER_QUEUE` |
 | `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | Максимальні секунди очікування кожного idle poll query task worker перед повторною перевіркою тиску workflow tasks та доступності площини керування. | `WORKFLOW_SERVER_QUERY_TASK_POLL_TIMEOUT` |
 | `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | не задано; визначається для `PHP_CLI_SERVER_WORKERS` | Необов'язкове обмеження одночасних idle long-poll очікувань query task workers на цьому вузлі Server. Незавершені query tasks можна отримати негайно перед idle-очікуванням poll. Нативний Server 3.x застосовує його як обмеження на весь вузол без виведеного типового значення; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_QUERY_TASK_POLL_MAX_CONCURRENT` |
 | `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Стандартний timeout lease workflow task у секундах. | `WORKFLOW_TASK_TIMEOUT` |
@@ -380,11 +210,6 @@ Sticky execution не має окремих змінних середовища 
 
 | Змінна | Стандартне значення | Призначення | Застарілий alias |
 | --- | --- | --- | --- |
-| `DW_METRICS_WORKFLOW_TASK_FAILURE_TYPE_LIMIT` | `20` | Максимальна кількість series `workflow_type` у `dw_workflow_task_consecutive_failures`. Решта типів підсумовується. | `WORKFLOW_SERVER_METRICS_WORKFLOW_TASK_FAILURE_TYPE_LIMIT` |
-| `DW_METRICS_PROMETHEUS_WORKFLOW_SERIES_LIMIT` | `100` | Максимальна кількість workflow series у `/api/system/prometheus-metrics` перед підсумовуванням решти. | `WORKFLOW_SERVER_METRICS_PROMETHEUS_WORKFLOW_SERIES_LIMIT` |
-| `DW_METRICS_PROMETHEUS_ACTIVITY_SERIES_LIMIT` | `100` | Максимальна кількість activity series у `/api/system/prometheus-metrics` перед підсумовуванням решти. | `WORKFLOW_SERVER_METRICS_PROMETHEUS_ACTIVITY_SERIES_LIMIT` |
-| `DW_METRICS_PROMETHEUS_TASK_QUEUE_SERIES_LIMIT` | `100` | Максимальна кількість runtime series task queue у `/api/system/prometheus-metrics` перед підсумовуванням решти. | `WORKFLOW_SERVER_METRICS_PROMETHEUS_TASK_QUEUE_SERIES_LIMIT` |
-| `DW_MAX_HISTORY_EVENTS` | `50000` | Не має жодного ефекту. Жоден випуск Server її не читає, і історія run не обмежується. Обмежуйте довгу історію за допомогою continue-as-new. | `WORKFLOW_MAX_HISTORY_EVENTS` |
 | `DW_HISTORY_RETENTION_DAYS` | `30` | Стандартна кількість днів зберігання історії закритих runs, якщо namespace не перевизначає її. | `WORKFLOW_HISTORY_RETENTION_DAYS` |
 | `DW_MAX_PAYLOAD_BYTES` | `2097152` | Максимальна кількість серіалізованих bytes одного payload. | `WORKFLOW_MAX_PAYLOAD_BYTES` |
 | `DW_EXTERNAL_PAYLOAD_MAX_BYTES` | `67108864` | Максимальний закодований розмір у bytes (64 MiB), який приймає автентифікований транспорт завантаження та отримання зовнішнього payload. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_MAX_BYTES` |
@@ -394,10 +219,8 @@ Sticky execution не має окремих змінних середовища 
 | `DW_MAX_SEARCH_ATTRIBUTES` | `100` | Максимальна кількість search attributes одного workflow. | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
 | `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | `128` | Максимальна довжина ключа search attribute у bytes. | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` |
 | `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` | `2048` | Максимальний розмір одного рядкового значення search attribute у bytes. | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` |
-| `DW_MAX_OPERATION_NAME_LENGTH` | `256` | Максимальна довжина назви signal, update чи query у bytes. | `WORKFLOW_MAX_OPERATION_NAME_LENGTH` |
 | `DW_MAX_PENDING_ACTIVITIES` | `2000` | Максимальна кількість незавершених activities на run workflow перед відхиленням пакета команд. | `WORKFLOW_MAX_PENDING_ACTIVITIES` |
 | `DW_MAX_PENDING_CHILDREN` | `2000` | Максимальна кількість незавершених дочірніх workflows на run перед відхиленням пакета команд. | `WORKFLOW_MAX_PENDING_CHILDREN` |
-| `DW_MAX_NEXUS_OPERATIONS_PER_CALLER` | `200` | Максимальна кількість Nexus operations на ініціатора в історії операцій перед обов'язковою пагінацією клієнта. | `WORKFLOW_MAX_NEXUS_OPERATIONS_PER_CALLER` |
 | `DW_COMPRESSION_ENABLED` | `true` | Увімкнення стиснення JSON-відповіді після перевищення мінімального порогу розміру. | `WORKFLOW_SERVER_COMPRESSION_ENABLED` |
 
 ## Обмеження на межі запиту Server {#server-request-boundary-limits}
@@ -511,110 +334,33 @@ Python SDK 2.17 і Rust SDK 4.15 обробляють типізовану ві�
 
 Rust SDK 4.16 використовує явний позитивний бюджет завершення, оголошений producer. [Опубліковані контролі 4.16/native 3.9.1](https://github.com/durable-workflow/sdk-rust/pull/258#issuecomment-6854288671) (linux/amd64, SQLite) проходять inline fan-out 300 × 10 KB без зовнішнього сховища, завеликий пакет 60 × 450 KB зі структурним збоєм без часткових активностей і успішне наступне завдання на тому самому Worker. Без явного поля старіші producer зберігають консервативну звичайну межу. Більший бюджет не надає нових прав на завантаження чи розміщення посилань; аргументи команд продовження активності залишаються inline. Ці контролі не кваліфікують повтори з ключами зі спільного #216 або нативне очищення за тайм-аутом.
 
-## Docker bootstrap та походження пакета {#docker-bootstrap-and-provenance}
-
-| Змінна | Стандартне значення | Призначення | Застарілий alias |
-| --- | --- | --- | --- |
-| `DW_EXPOSE_PACKAGE_PROVENANCE` | `false` | Додавання `package_provenance` до `/api/cluster/info` для запитів admin. | `WORKFLOW_SERVER_EXPOSE_PACKAGE_PROVENANCE` |
-| `DW_PACKAGE_PROVENANCE_PATH` | `<base_path>/.package-provenance` | Абсолютний шлях до файлу походження Docker build. | `WORKFLOW_SERVER_PACKAGE_PROVENANCE_PATH` |
-| `DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT` | `allow` | Стандартна дія межі service call для викликів між namespaces, якщо немає точнішого правила. | `WORKFLOW_SERVER_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT` |
-| `DW_SERVICE_BOUNDARY_RATE_LIMIT_PER_MINUTE` | не задано | Необов'язкове обмеження швидкості service calls за хвилину. | `WORKFLOW_SERVER_SERVICE_BOUNDARY_RATE_LIMIT_PER_MINUTE` |
-| `DW_SERVICE_BOUNDARY_MAX_IN_FLIGHT` | не задано | Необов'язкове обмеження одночасних service calls. | `WORKFLOW_SERVER_SERVICE_BOUNDARY_MAX_IN_FLIGHT` |
-
-## Docker bootstrap {#docker-bootstrap}
+## Docker bootstrap {#startup-audit}
 
 | Змінна | Стандартне значення | Призначення | Застарілий alias |
 | --- | --- | --- | --- |
 | `DW_ENV_AUDIT_STRICT` | `0` | Помилка старту контейнера, якщо `env:audit` виявляє невідомі або застарілі змінні `DW_*`. | - |
-| `DW_BOOTSTRAP_RETRIES` | `30` | Кількість спроб bootstrap перед відмовою entrypoint від migrations і створення стандартного namespace. | `WORKFLOW_SERVER_BOOTSTRAP_RETRIES` |
-| `DW_BOOTSTRAP_DELAY_SECONDS` | `2` | Секунди між спробами bootstrap. | `WORKFLOW_SERVER_BOOTSTRAP_DELAY_SECONDS` |
 
-## Налаштування пакета workflow {#workflow-package-controls}
-
-Образ Server містить `durable-workflow/workflow`, тому також надає
-налаштування пакета `DW_V2_*`. Вони мають відповідати розгортанням
-workers, які виконують ті самі workflows.
+## Налаштування пакета workflow {#workflow-engine-settings}
 
 | Змінна | Стандартне значення | Призначення | Застарілий alias |
 | --- | --- | --- | --- |
-| `DW_V2_NAMESPACE` | не задано | Обмеження екземплярів workflow певним namespace. | `WORKFLOW_V2_NAMESPACE` |
-| `DW_V2_TENANCY_ORGANIZATION` | не задано | Необов'язковий сегмент organization ієрархії tenancy пакета workflow, видимий у readiness, discovery та операторських поверхнях. | `WORKFLOW_V2_TENANCY_ORGANIZATION` |
-| `DW_V2_TENANCY_PROJECT` | не задано | Необов'язковий сегмент project ієрархії tenancy пакета workflow, видимий у readiness, discovery та операторських поверхнях. | `WORKFLOW_V2_TENANCY_PROJECT` |
-| `DW_V2_TENANCY_ENVIRONMENT` | не задано | Необов'язковий сегмент environment ієрархії tenancy пакета workflow, видимий у readiness, discovery та операторських поверхнях. | `WORKFLOW_V2_TENANCY_ENVIRONMENT` |
-| `DW_V2_CURRENT_COMPATIBILITY` | не задано | Маркер сумісності worker, який оголошує цей worker. | `WORKFLOW_V2_CURRENT_COMPATIBILITY` |
-| `DW_V2_SUPPORTED_COMPATIBILITIES` | не задано | Маркери сумісності, які приймає worker, розділені комами, або `*`. | `WORKFLOW_V2_SUPPORTED_COMPATIBILITIES` |
-| `DW_V2_COMPATIBILITY_NAMESPACE` | не задано | Namespace сумісності для спільних баз workflow з незалежними fleets. | `WORKFLOW_V2_COMPATIBILITY_NAMESPACE` |
-| `DW_V2_COMPATIBILITY_HEARTBEAT_TTL` | `30` | Секунди чинності heartbeat сумісності worker. | `WORKFLOW_V2_COMPATIBILITY_HEARTBEAT_TTL` |
-| `DW_V2_PIN_TO_RECORDED_FINGERPRINT` | `true` | Віддавати перевагу записаному визначенню workflow; див. нижче межі резервного маршруту для конкретного runtime. | `WORKFLOW_V2_PIN_TO_RECORDED_FINGERPRINT` |
 | `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `10000` | Кількість подій історії, за якої пакет рекомендує автору workflow continue-as-new. | `WORKFLOW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` |
 | `DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` | `5242880` | Розмір серіалізованої історії у bytes, за якого пакет рекомендує continue-as-new. | `WORKFLOW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY` | не задано | Необов'язковий ключ HMAC для автентифікації архівів експорту історії. | `WORKFLOW_V2_HISTORY_EXPORT_SIGNING_KEY` |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` | не задано | Ідентифікатор ключа, записаний поруч із підписаними exports історії. | `WORKFLOW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` |
 | `DW_V2_UPDATE_WAIT_COMPLETION_TIMEOUT_SECONDS` | `10` | Секунди очікування Server переходу update до термінальної стадії. | `WORKFLOW_V2_UPDATE_WAIT_COMPLETION_TIMEOUT_SECONDS` |
-| `DW_V2_UPDATE_WAIT_POLL_INTERVAL_MS` | `50` | Мілісекунди між polls стадії update. | `WORKFLOW_V2_UPDATE_WAIT_POLL_INTERVAL_MS` |
-| `DW_V2_GUARDRAILS_BOOT` | `warn` | Режим структурних обмежень під час старту: `warn`, `fail` або `silent`. | `WORKFLOW_V2_GUARDRAILS_BOOT` |
 | `DW_V2_LIMIT_PENDING_ACTIVITIES` | `2000` | Обмеження незавершених activities на рівні пакета. | `WORKFLOW_V2_LIMIT_PENDING_ACTIVITIES` |
 | `DW_V2_LIMIT_PENDING_CHILDREN` | `1000` | Обмеження незавершених дочірніх workflows на рівні пакета. | `WORKFLOW_V2_LIMIT_PENDING_CHILDREN` |
 | `DW_V2_LIMIT_PENDING_TIMERS` | `2000` | Обмеження незавершених timers на рівні пакета. | `WORKFLOW_V2_LIMIT_PENDING_TIMERS` |
 | `DW_V2_LIMIT_PENDING_SIGNALS` | `5000` | Обмеження незавершених signals на рівні пакета. | `WORKFLOW_V2_LIMIT_PENDING_SIGNALS` |
 | `DW_V2_LIMIT_PENDING_UPDATES` | `500` | Обмеження незавершених updates на рівні пакета. | `WORKFLOW_V2_LIMIT_PENDING_UPDATES` |
-| `DW_V2_LIMIT_COMMAND_BATCH_SIZE` | `1000` | Максимальна кількість команд в одному завершенні workflow task. | `WORKFLOW_V2_LIMIT_COMMAND_BATCH_SIZE` |
 | `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | `2097152` | Обмеження bytes одного payload на рівні пакета. | `WORKFLOW_V2_LIMIT_PAYLOAD_SIZE_BYTES` |
 | `DW_V2_LIMIT_MEMO_SIZE_BYTES` | `262144` | Обмеження bytes memo workflow на рівні пакета. | `WORKFLOW_V2_LIMIT_MEMO_SIZE_BYTES` |
-| `DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES` | `40960` | Обмеження bytes search attributes на рівні пакета. | `WORKFLOW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES` |
 | `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | `5000` | Обмеження кількості подій транзакції історії на рівні пакета. | `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` |
-| `DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT` | `80` | Відсоток структурного обмеження, за якого пакет виводить попередження. | `WORKFLOW_V2_LIMIT_WARNING_THRESHOLD_PERCENT` |
-| `DW_V2_TASK_DISPATCH_MODE` | `queue` | Режим dispatch tasks на рівні пакета, зазвичай перевизначений `DW_TASK_DISPATCH_MODE` у режимі Server. | - |
 | `DW_V2_MATCHING_ROLE_QUEUE_WAKE` | `true` | Чи виконують queue workers внутрішній wake ролі matching на кожній події Looping. Установіть `false`, щоб execution-only вузли не виконували broad-poll wake, коли прохід належить окремому daemon `php artisan workflow:v2:repair-pass --loop`. | `WORKFLOW_V2_MATCHING_ROLE_QUEUE_WAKE` |
-| `DW_V2_TASK_REPAIR_REDISPATCH_AFTER_SECONDS` | `3` | Секунди до повторного dispatch осиротілого workflow task через repair. | `WORKFLOW_V2_TASK_REPAIR_REDISPATCH_AFTER_SECONDS` |
 | `DW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS` | `5` | Мінімальні секунди між проходами repair tasks на чергу. | `WORKFLOW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS` |
-| `DW_V2_TASK_REPAIR_SCAN_LIMIT` | `25` | Максимальна кількість tasks, розглянутих за прохід repair. | `WORKFLOW_V2_TASK_REPAIR_SCAN_LIMIT` |
-| `DW_V2_TASK_REPAIR_FAILURE_BACKOFF_MAX_SECONDS` | `60` | Максимальний backoff помилки repair tasks у секундах. | `WORKFLOW_V2_TASK_REPAIR_FAILURE_BACKOFF_MAX_SECONDS` |
-| `DW_V2_MULTI_NODE` | `false` | Оголошення багатовузлового розгортання для перевірки cache backends на координацію між вузлами. | `WORKFLOW_V2_MULTI_NODE` |
-| `DW_V2_VALIDATE_CACHE_BACKEND` | `true` | Перевірка cache backend long poll під час старту. | `WORKFLOW_V2_VALIDATE_CACHE_BACKEND` |
-| `DW_V2_CACHE_VALIDATION_MODE` | `warn` | Режим помилки перевірки cache backend: `fail`, `warn` або `silent`. | `WORKFLOW_V2_CACHE_VALIDATION_MODE` |
-| `DW_V2_FLEET_VALIDATION_MODE` | `warn` | Режим перевірки сумісності fleet: `warn` записує лог, `fail` блокує dispatch і відхиляє роботу за відсутності сумісного worker. | `WORKFLOW_V2_FLEET_VALIDATION_MODE` |
-| `DW_SERIALIZER` | `avro` | Діагностичний параметр codec payload. Остаточний v2 використовує Avro для payload нових runs. | `WORKFLOW_SERIALIZER` |
 
-**Опублікована перевага fingerprint.** Server 2.9.9 робить перевагу fingerprint дієвою для сервісних worker. Коли прив’язку ввімкнено, змінене визначення може бути резервним лише за відсутності придатного worker із записаним визначенням і якщо заміна оголошує `workflow_entry_arguments_validation`. Коли прив’язку вимкнено, прибирається перевага вихідного коду; прив’язки build, ізоляція namespace/queue/type, ідентичність реєстрації та суворий replay залишаються. Відповідний захист входу доступний починаючи із SDK PHP 2.5.4, Python 2.6.2 і Rust 3.5.6. Це мінімальні версії для цих можливостей; установлюйте поточні стабільні випуски з виправленнями безпеки. Не припускайте такої поведінки на старішому runtime лише через наявність однакового ключа конфігурації. Див. [маршрутизацію визначень](./worker-compatibility-routing.md#definition-fingerprint-evolution).
-
-Використовуйте `DW_V2_GUARDRAILS_BOOT` у CI та deployment manifests.
-Стару назву `WORKFLOW_V2_GUARDRAILS_BOOT` залишено лише для того,
-щоб `env:audit` повідомляв операторам alpha-версій про перейменування.
-Пакет workflow більше не читає її як runtime fallback.
-
-Використовуйте [matching та dispatch tasks](/docs/polyglot/task-matching-dispatch)
-під час налаштування `DW_V2_MATCHING_ROLE_QUEUE_WAKE` або окремого daemon
-`workflow:v2:repair-pass --loop`. Ці налаштування змінюють місце пошуку
-готових tasks, зберігаючи той самий контракт worker-протоколу.
-
-## Додаткові параметри опублікованого PHP Server {#additional-published-php-controls}
-
-Цей довідник охоплює контракт опублікованого **PHP Server 2.11.0**, включно з наведеними нижче параметрами. Перевірте фактично запущений образ: незалежно вибрана версія встановлення може бути старішою. `unset` означає відсутність значення змінної; наслідок залежить від параметра. Типові значення й псевдоніми взято з [опублікованого контракту](https://github.com/durable-workflow/server/blob/36d16273604755f3dd0743cab331cc7c62e51d8e/config/dw-contract.php). Під час збірки документації версійний snapshot контракту перевіряється для кожної мови. Вибраний набір версій встановлення не змінюється.
-
-### Допуск HTTP-запитів namespace {#namespace-request-controls}
-
-| Змінна | Типове значення | Призначення | Застарілий псевдонім |
-| --- | --- | --- | --- |
-| `DW_NAMESPACE_MAX_REQUESTS_PER_MINUTE` | `unset` | Необов’язкова кількість запитів control plane за хвилину для namespace; без значення межі немає. Нативний Server 3.x відмовляється стартувати, якщо значення непорожнє; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_NAMESPACE_MAX_REQUESTS_PER_MINUTE` |
-| `DW_NAMESPACE_MAX_CONCURRENT_REQUESTS` | `unset` | Необов’язкова кількість одночасних запитів control plane для namespace; без значення межі немає. Нативний Server 3.x відмовляється стартувати, якщо значення непорожнє; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_NAMESPACE_MAX_CONCURRENT_REQUESTS` |
-| `DW_NAMESPACE_HARD_MAX_REQUESTS_PER_MINUTE` | `unset` | Непереборна верхня межа запитів за хвилину, зокрема для перевизначень namespace. Нативний Server 3.x відмовляється стартувати, якщо значення непорожнє; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_NAMESPACE_HARD_MAX_REQUESTS_PER_MINUTE` |
-| `DW_NAMESPACE_HARD_MAX_CONCURRENT_REQUESTS` | `unset` | Непереборна верхня межа одночасних запитів, зокрема для перевизначень namespace. Нативний Server 3.x відмовляється стартувати, якщо значення непорожнє; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_NAMESPACE_HARD_MAX_CONCURRENT_REQUESTS` |
-| `DW_NAMESPACE_ADMISSION_OVERRIDES` | `{}` | JSON-об’єкт за namespace із перевизначеннями частоти та одночасності запитів. Нативний Server 3.x відмовляється стартувати, якщо значення задано й воно не дорівнює `{}`; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_NAMESPACE_ADMISSION_OVERRIDES` |
-
-[Допуск запитів namespace](./task-queue-admission.md#namespace-request-admission).
-
-### Квоти сталого стану namespace {#namespace-durable-controls}
-
-| Змінна | Типове значення | Призначення | Застарілий псевдонім |
-| --- | --- | --- | --- |
-| `DW_NAMESPACE_DURABLE_LIMITS` | `{}` | JSON типових квот сталих рядків namespace. Загальні та pending/open-квоти незалежні; pending tasks — готові рядки черги, активні leases обмежуються окремо. Порожній об’єкт не задає меж. Нативний Server 3.x відмовляється стартувати, якщо значення задано й воно не дорівнює `{}`; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_NAMESPACE_DURABLE_LIMITS` |
-| `DW_NAMESPACE_DURABLE_HARD_LIMITS` | `{}` | JSON непереборних верхніх меж сталих рядків, зокрема для перевизначень namespace; порожній об’єкт не додає операторських обмежень. Нативний Server 3.x відмовляється стартувати, якщо значення задано й воно не дорівнює `{}`; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_NAMESPACE_DURABLE_HARD_LIMITS` |
-| `DW_NAMESPACE_DURABLE_OVERRIDES` | `{}` | JSON перевизначень квот сталих рядків за namespace; жорсткі межі залишаються чинними. Нативний Server 3.x відмовляється стартувати, якщо значення задано й воно не дорівнює `{}`; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_NAMESPACE_DURABLE_OVERRIDES` |
-
-[Квоти сталого стану namespace](./task-queue-admission.md#namespace-durable-state).
-
-### Квоти зовнішніх payload і налаштування S3 {#external-payload-quotas-and-s3}
+## Квоти зовнішніх payload і налаштування S3 {#external-payload-quotas-and-s3}
 
 | Змінна | Типове значення | Призначення | Застарілий псевдонім |
 | --- | --- | --- | --- |
@@ -624,55 +370,22 @@ workers, які виконують ті самі workflows.
 | `DW_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` | `unset` | Непереборна верхня межа сумарних байтів зовнішніх payload namespace, включно з перевизначеннями. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` |
 | `DW_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` | `unset` | Непереборна верхня межа кількості зовнішніх payload-об’єктів namespace, включно з перевизначеннями. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` |
 | `DW_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` | `{}` | JSON за namespace із перевизначеннями квот `max_bytes` і `max_objects`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` |
-| `DW_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` | `unset` | PHP 2.x: необов’язковий access-key ID його S3-сумісного диска зовнішніх payload. Нативний 3.x ігнорує цю змінну, бо зберігає зовнішні payload лише з драйвером `local`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` |
-| `DW_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` | `unset` | PHP 2.x: необов’язковий секретний ключ його S3-сумісного диска зовнішніх payload. Нативний 3.x ігнорує цю змінну, бо зберігає зовнішні payload лише з драйвером `local`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` |
-| `DW_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` | `unset` | PHP 2.x: необов’язковий session token його S3-сумісного диска зовнішніх payload. Нативний 3.x ігнорує цю змінну, бо зберігає зовнішні payload лише з драйвером `local`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` |
-| `DW_EXTERNAL_PAYLOAD_S3_REGION` | `us-east-1` | PHP 2.x: регіон його S3-сумісного диска зовнішніх payload. Нативний 3.x ігнорує цю змінну, бо зберігає зовнішні payload лише з драйвером `local`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_REGION` |
-| `DW_EXTERNAL_PAYLOAD_S3_BUCKET` | `unset` | PHP 2.x: bucket його S3-сумісного диска зовнішніх payload. Нативний 3.x зберігає зовнішні payload лише з драйвером `local` і відмовляється стартувати, якщо цю змінну задано непорожньою. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_BUCKET` |
-| `DW_EXTERNAL_PAYLOAD_S3_ENDPOINT` | `unset` | PHP 2.x: необов’язковий HTTPS endpoint його S3-сумісного сервісу зовнішніх payload. Нативний 3.x ігнорує цю змінну, бо зберігає зовнішні payload лише з драйвером `local`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ENDPOINT` |
-| `DW_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` | `false` | PHP 2.x: використовувати path-style адресацію bucket у його S3-сумісному сервісі зовнішніх payload. Нативний 3.x ігнорує цю змінну, бо зберігає зовнішні payload лише з драйвером `local`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` |
 
-### Межі сервісних викликів namespace викликача {#service-caller-namespace-controls}
-
-| Змінна | Типове значення | Призначення | Застарілий псевдонім |
-| --- | --- | --- | --- |
-| `DW_SERVICE_BOUNDARY_NAMESPACE_RATE_LIMIT_PER_MINUTE` | `unset` | Спільна необов’язкова кількість сервісних викликів за хвилину в усіх межах namespace викликача. | `WORKFLOW_SERVER_SERVICE_BOUNDARY_NAMESPACE_RATE_LIMIT_PER_MINUTE` |
-| `DW_SERVICE_BOUNDARY_NAMESPACE_MAX_IN_FLIGHT` | `unset` | Спільна необов’язкова кількість одночасних сервісних викликів namespace викликача. | `WORKFLOW_SERVER_SERVICE_BOUNDARY_NAMESPACE_MAX_IN_FLIGHT` |
-| `DW_SERVICE_BOUNDARY_HARD_RATE_LIMIT_PER_MINUTE` | `unset` | Непереборна хвилинна межа політик сервісної межі й namespace викликача. | `WORKFLOW_SERVER_SERVICE_BOUNDARY_HARD_RATE_LIMIT_PER_MINUTE` |
-| `DW_SERVICE_BOUNDARY_HARD_MAX_IN_FLIGHT` | `unset` | Непереборна межа одночасних викликів політик сервісної межі й namespace викликача. | `WORKFLOW_SERVER_SERVICE_BOUNDARY_HARD_MAX_IN_FLIGHT` |
-| `DW_SERVICE_BOUNDARY_NAMESPACE_OVERRIDES` | `{}` | JSON перевизначень частоти й одночасності сервісних викликів за namespace викликача; жорсткі межі чинні. | `WORKFLOW_SERVER_SERVICE_BOUNDARY_NAMESPACE_OVERRIDES` |
-
-### Координація, сховище й runtime {#coordination-storage-and-runtime-controls}
+## Координація, сховище й runtime {#coordination-storage-and-runtime-controls}
 
 | Змінна | Типове значення | Призначення | Застарілий псевдонім |
 | --- | --- | --- | --- |
 | `DW_OBSERVABILITY_CONTEXT_ENABLED` | `false` | Увімкнути необов’язкове обмежене збереження й передавання trace context та discovery після встановлення відповідних API і схеми. | - |
-| `DW_OBSERVABILITY_BAGGAGE_ALLOWLIST` | `[]` | JSON-список дозволених baggage keys для джерел run; типовий список порожній. Links не несуть baggage. | - |
 | `DW_STORAGE_ADMISSION_FILE` | `unset` | Необов’язковий локальний read-only файл спостереження тиску сховища; невалідні чи застарілі дані блокують записи. | - |
 | `DW_STORAGE_ADMISSION_SOURCE` | `unset` | Очікувана ідентичність ресурсу сховища в спостереженні допуску. | - |
 | `DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` | `15` | Максимальний вік спостереження сховища в секундах, від 1 до 300. | - |
 | `DW_RUNTIME_CREDENTIALS_ENABLED` | `false` | Увімкнути сталі namespace-bound runtime bearer credentials у базі даних, керовані через admin API. | `WORKFLOW_SERVER_RUNTIME_CREDENTIALS_ENABLED` |
-| `DW_WORKER_LONG_POLL_MAX_CONCURRENT_PER_NAMESPACE` | `unset` | Межа утримуваних workflow/activity long polls одного namespace на цьому вузлі; не перевищує глобальну worker-межу. Недоступний спільний cache authority спричиняє відмову. Нативний Server 3.x ігнорує його; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_WORKER_LONG_POLL_MAX_CONCURRENT_PER_NAMESPACE` |
-| `DW_QUERY_TASK_POLL_MAX_CONCURRENT_PER_NAMESPACE` | `unset` | Межа утримуваних query-task long polls одного namespace на цьому вузлі; не перевищує глобальну query-межу. Недоступний спільний cache authority спричиняє відмову. Нативний Server 3.x ігнорує його; див. [Нативний Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_QUERY_TASK_POLL_MAX_CONCURRENT_PER_NAMESPACE` |
-| `DW_V1_ENABLED` | `false` | Увімкнути міграцію та спорожнення черги embedded v1 лише для свідомого збереження v1-стану; standalone Server типово працює лише з v2. | `WORKFLOW_V1_ENABLED` |
 
 ## Змінні інфраструктури runtime {#runtime-infrastructure-variables}
 
-Інфраструктурні змінні runtime керують фреймворком та залежностями.
-Аудит Server розпізнає їх і не попереджає, але вони не є сталими
-налаштуваннями Durable Workflow API. Нативний Server 3.x читає групу «База
-даних», включно з наведеними нижче параметрами TLS. Він не має Redis, кешу чи
-черги Laravel, пише журнали до стандартного потоку помилок і не читає
-`LOG_CHANNEL` або `LOG_LEVEL`.
-
 | Група | Змінні | Використання |
 | --- | --- | --- |
-| Застосунок | `APP_NAME`, `APP_ENV`, `APP_KEY`, `APP_DEBUG`, `APP_URL`, `APP_VERSION`, locale, timezone, налаштування maintenance і cipher | Ідентичність runtime Laravel-застосунку та поведінка старту. |
-| Логування | `LOG_CHANNEL`, `LOG_LEVEL`, `LOG_STDERR_FORMATTER`, налаштування stack, daily, Slack та Papertrail | Напрямки, формат і термін зберігання журналів Laravel. |
 | База даних | `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_SOCKET`, `DB_URL`, `DB_SSLMODE` (`DB_SSL_MODE`), `DB_SSLROOTCERT` (`DB_SSL_ROOT_CERT`), `MYSQL_ATTR_SSL_CA`, налаштування charset, collation та foreign keys | SQL-сховище стану таблиць workflow, namespace, worker і projections. Див. [TLS бази даних](#database-tls). |
-| Redis/cache/queue | `REDIS_*`, `QUEUE_CONNECTION`, `QUEUE_FAILED_DRIVER`, `CACHE_STORE`, `CACHE_PREFIX`, `SESSION_*` | Queue workers, cache locks, long-poll signals і підтримка web/session runtime. |
-| Файлові системи/пошта/broadcasting | `FILESYSTEM_DISK`, `MAIL_*`, `BROADCAST_*`, `PUSHER_*`, `AWS_*` | Інтеграції фреймворку для особливостей конкретного розгортання. |
-| Build/runtime | `MYSQL_VERSION`, `REDIS_VERSION`, `PHP_CLI_SERVER_WORKERS`, `VITE_APP_NAME`, `BCRYPT_ROUNDS` | Docker Compose images та поведінка runtime фреймворку. |
 
 ## TLS бази даних {#database-tls}
 
@@ -716,21 +429,6 @@ DB_SSLROOTCERT=/run/database-ca/ca.pem
 постійні ролі: конфігурація кешується під час запуску.
 
 ## Журнали контейнерів {#container-logs}
-
-Нативний Server 3.x завжди пише журнали до стандартного потоку помилок. У
-PHP 2.x задайте `LOG_CHANNEL=stderr` у контейнерах API, воркерів і планувальника, щоб
-`docker logs` або `kubectl logs` збирали журнали застосунку. Для наявних випусків
-задайте це явно. `LOG_LEVEL` визначає мінімальний рівень важливості. Для JSON
-з одним записом у рядку також задайте:
-
-```dotenv
-LOG_STDERR_FORMATTER="Monolog\Formatter\JsonFormatter"
-```
-
-Після змін перезапустіть постійні процеси, оскільки конфігурація кешується під час
-запуску. Явно вибраний файловий канал потребує власного сховища та збору журналів;
-Kubernetes не збирає `storage/logs/laravel.log` автоматично.
-`DW_LOG_FORMAT` не є підтримуваним налаштуванням.
 
 ## Примітки до міграції {#migration-notes}
 

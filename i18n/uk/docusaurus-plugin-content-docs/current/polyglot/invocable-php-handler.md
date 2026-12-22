@@ -289,6 +289,3 @@ final class BillingActivityController
 - [Зовнішнє сховище payload](../features/external-payload-storage.md) —
   перенесення завеликих аргументів чи результатів у налаштований driver
   та подання їх перевірюваними посиланнями.
-- [Worker-протокол](./worker-protocol.md) — ширший контракт worker plane,
-  у межах якого PHP Server 2.x публікував контракт invocable carrier поруч
-  із poll-based формами обробників.

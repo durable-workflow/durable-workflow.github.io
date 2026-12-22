@@ -110,5 +110,4 @@ Waterline у складі Server.
 - [Server](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [Міграція вбудованого режиму до Server](/docs/polyglot/embedded-to-server)
-- [Топологія ролей Server](/docs/polyglot/server-role-topology)
 - [Довідник конфігурації Server](/docs/polyglot/server-config-reference)

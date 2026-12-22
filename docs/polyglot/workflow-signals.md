@@ -25,7 +25,7 @@ Native Server 3.15.0 adds two signal operations:
 | Rust SDK | 4.21.0 or later: `Client::signal_with_start()` | 4.21.0 or later: `ctx.signal_external_workflow()` |
 | TypeScript SDK | 0.1.1 or later: `client.signalWithStart()` | 0.2.0 or later: `ctx.signalExternalWorkflow()` |
 
-Published PHP Server 2.x supports neither operation. The SDKs check the
+The SDKs check the
 connected Server before sending. Against an older Server a client call returns
 a `*client.Error` with `Code` `signal_with_start_unavailable` (Go), raises
 `ServerCapabilityUnavailable` (PHP) or `RuntimeCapabilityUnsupported` (Python),

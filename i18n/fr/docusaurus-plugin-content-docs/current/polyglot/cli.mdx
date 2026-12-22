@@ -257,17 +257,8 @@ publié et atteignant `status=completed`, suivez le
 
 ```bash
 dw server:health          # Check server health
-dw server:info            # Show server version, role topology, protocols, and worker fleet
+dw server:info            # Show server version, protocols, and worker fleet
 ```
-
-`dw server:info` reflète `GET /api/cluster/info`. Outre les informations de
-build, de protocole et de flotte de workers, il affiche le manifeste de
-topologie des rôles du serveur : formes prises en charge, forme/classe de
-processus/rôles actuels, détails de réveil et de partition du rôle
-d'appariement, frontières actuelles d'écriture, frontières de dimensionnement
-et domaines de panne. Utilisez `--output=json` pour les champs bruts
-`topology.*` dans l'automatisation, ou lisez la
-[topologie des rôles de Server](./server-role-topology.md) pour leur contrat détaillé.
 
 ### Workflows {#workflows}
 

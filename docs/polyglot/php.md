@@ -378,7 +378,7 @@ the same iteration on every replay. Each call records one event.
 
 ## Entry compatibility and recovery {#entry-compatibility-and-recovery}
 
-**Released support.** PHP SDK 2.5.4 introduced the entry safeguard below, with routing and recovery support in Server 2.9.9. These are minimum feature versions; install current stable releases for security fixes.
+**Released support.** PHP SDK 2.5.4 introduced the entry safeguard below. This is the minimum version. Install the current stable release for security fixes.
 
 The managed worker checks the handler's recorded positional input before entering its Fiber. Missing required arguments or incompatible declared PHP types raise `DurableWorkflow\Exception\WorkflowEntryArgumentsMismatch` and report the task reason `workflow_entry_arguments_mismatch`. Optional defaults apply only to omitted input; they never replace an incompatible recorded value. A `TypeError` thrown after successful entry remains an application failure.
 

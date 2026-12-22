@@ -59,105 +59,25 @@ and `dw` CLI remain available directly with or without Waterline:
 
 | Operator question | Waterline (embedded or service mode) | Standalone-server native surface |
 | --- | --- | --- |
-| Engine-source readiness and blocking vs advisory health | `GET /waterline/api/v2/health` | `GET /api/system/health` (admin auth, control-plane v2); `dw server:health` for liveness and `dw server:info` for the topology, protocol, and rollout-safety summary |
+| Engine-source readiness and blocking vs advisory health | `GET /waterline/api/v2/health` | `GET /api/system/health` (control-plane v2); `dw server:health` for liveness and `dw server:info` for the version and protocol summary |
 | Durable fleet totals, backlog, repair, worker compatibility, projection drift | `GET /waterline/api/stats` | `GET /api/system/operator-metrics` and `dw system:operator-metrics` |
 | Selected-run detail and history export | `GET /waterline/api/instances/...` and `/waterline/api/.../history-export` | `GET /api/workflows/{workflowId}`, `/runs/{runId}`, and `/runs/{runId}/history/export` (see the [Server API Reference](./polyglot/server-api-reference.md)) |
 | Operator commands (cancel, terminate, repair, archive, signal/update/query) | `POST /waterline/api/instances/.../{cancel\|terminate\|repair\|archive}` and signal/update/query routes | `POST /api/workflows/{workflowId}/{cancel\|terminate\|repair\|archive}` and `POST /api/system/repair/pass` |
-| Topology and node-identity discovery | Embedded: `php artisan workflow:v2:doctor --json` (`topology` object); service: use the connected server's native surface | `GET /api/cluster/info`, `GET /api/health`, `GET /api/ready` (or `dw server:info`) |
 
 The field families and contract names below stay the same regardless of
 which surface you read them through. A Waterline deployment is scoped to its
 configured runtime and namespace; it does not combine embedded and
 server-managed runs.
 
-## Dated evidence snapshot
-
-This snapshot separates behavior that has been measured on released artifacts
-from procedures that the product supports but each operator must rehearse in
-their own environment. A passing row applies to the documented scenario
-and topology; it is not a blanket claim for different substrates or larger
-deployments.
-
-The current proof inventory is:
-
-| Proof and date (UTC) | What the proof directly measured | Boundary |
-| --- | --- | --- |
-| Single-region failover rehearsal, 2026-07-28 | Cross-node terminal completion, loss of one API node, MySQL interruption and recovery, Redis interruption and database-poll fallback, worker lease loss and reclaim, and singleton scheduler restart. The result recorded passing loss and duplicate assertions for every phase. | Two API nodes behind one shared endpoint, one MySQL instance, one Redis acceleration layer, one queue worker, and one scheduler/maintenance runner in one region. The database and Redis events were container interruptions, not managed-provider promotion tests. |
-| Timer restart matrix, 2026-07-28 | Sleeping workflows completed after worker restart and server restart, with one timer schedule and fire per run and no duplicate replay command. | Durable timer and replay recovery on the published-server test topology; not arbitrary process state or external side-effect recovery. |
-| Activity runtime matrix, 2026-07-29 | Worker-restart result recovery, retry and timeout behavior, heartbeat and cancellation observation, durable terminal result recording, and idempotent completion handling across the required product surfaces. | Activity-level engine behavior. Applications still own idempotency for external side effects. |
-| Workflow lifecycle matrix, 2026-07-29 | Terminal completion and failure states, duplicate-start and workflow-id reuse policy, timeout and retry behavior, history continuity, and duplicate side-effect prevention across PHP, Python, Rust, CLI, API, history, and Waterline. | Lifecycle correctness for the exercised scenarios; not an availability or throughput benchmark. |
-
-Use the [Compatibility contract](./compatibility.md) for supported release
-lines, and rehearse the documented recovery procedure against your deployment
-before making a topology-specific failover claim.
-
-### Measured guarantee vs supported procedure
-
-| Failure or outcome | Directly proven by the dated evidence | Supported operator procedure | Not established by this evidence |
-| --- | --- | --- | --- |
-| One API-node loss | The failover rehearsal killed one of two API nodes, reached the surviving node through the shared endpoint, preserved acknowledged state, and completed the run. | Remove failed nodes with `/api/ready`, retry interrupted client requests, then verify topology and worker registration before returning traffic. | Whole-fleet loss, availability-zone isolation, or arbitrary network partition behavior. |
-| Database interruption | Both API nodes became not ready, durable state survived the interruption, a replacement worker reclaimed the task after lease expiry, the run completed, and a duplicate completion was refused. | Restore the writable database first, wait for readiness, fence the stale task owner, verify one representative run, then resume traffic. Managed-service promotion needs provider-native fencing, RPO, and elapsed-time evidence in the recovery packet. | Managed database promotion, acknowledged-write behavior during split brain, or an RPO/RTO beyond the measured local interruption. |
-| Redis interruption | Readiness reported acceleration degradation while database-backed polling preserved durable state; replaying the same poll request did not create a duplicate lease; readiness recovered after Redis returned. | Keep Redis as an acceleration layer, tolerate warning readiness, restore it after durable persistence, and verify poll-discovery latency returns to the deployment baseline. | Redis dual-primary behavior, cache behavior across a network partition, or provider promotion timing. |
-| Worker restart or loss | The failover proof reclaimed and completed a leased workflow after worker loss; the newer activity matrix proved durable result recovery after worker restart and idempotent completion handling. | Let leases expire or drain workers, start a compatible replacement, verify registration and queue pickup, and keep external effects idempotent. | Recovery of process-local state that was not stored durably or exactly-once external side effects. |
-| Server or scheduler restart | The timer matrix completed sleeping workflows after a server restart without duplicate timer commands. The failover proof also preserved progress through one API-node loss and one singleton scheduler restart. | Restore persistence, bring server roles back to readiness, confirm exactly one scheduler/maintenance runner, then verify worker registration and one representative completion. | Simultaneous loss of every server and persistence node, multi-region failover, or duplicate schedulers as a steady-state topology. |
-| Duplicate delivery | Database-recovery and worker-loss phases each recorded one logical completion and rejected the duplicate completion with HTTP `409`; Redis degradation replayed the original lease without issuing a duplicate. The activity matrix separately passed its idempotent-completion cell. | Use stable request and task identities, honor stale-attempt refusals, and make activity side effects idempotent. | A universal exactly-once delivery or side-effect guarantee outside the durable engine boundary. |
-| Terminal completion | Cross-node, API-loss, database-recovery, and worker-loss workflows all reached terminal `completed` state; the newer lifecycle matrix passed completion, failure, cancellation, termination, timeout, and retry cells. | Verify the selected run and its history/export evidence before archiving or declaring recovery complete. | Completion of workload shapes, integrations, or failure combinations that were not exercised. |
-
-### Largest current load cell
-
-The largest configured server load cell starts **1,000 workflows** with start
-concurrency **8** while also running **8** concurrent polling workers for 120
-seconds. It requires at least a 98% workflow-start completion ratio and checks
-endpoint availability, cache-key drainage, sample coverage, and bounded
-resource ceilings.
-
-Treat this as a short **correctness smoke**, not a sustained production-scale
-benchmark. It does not establish a universal throughput, latency, memory, or
-maximum-concurrency promise. Establish those values with the benchmark and
-long-soak packet for the exact topology, worker mix, database, cache, and
-release you intend to operate.
-
-### Explicitly out of scope
-
-The evidence claim does not cover:
-
-- network partitions
-- deliberate clock drift
-- multi-region operation
-- split-brain behavior
-
-Those experiments are not release prerequisites. They are prerequisites
-only for making the corresponding partition, clock-skew, multi-region, or
-split-brain claim. The supported release envelope remains the published
-topology plus its recovery packet and the behavior measured by the documented
-scenarios; unsupported chaos scenarios should not be presented as
-evidence that the documented single-region procedures are unusable.
-
 ## Supported topologies
 
-Durable Workflow supports these operator shapes. The shape names in the
-first column match the `topology.current_shape` values published by
-`/api/cluster/info` and the [Server Role Topology](./polyglot/server-role-topology.md)
-manifest, so the operator contract here lines up with the discovery contract
-your automation already reads.
+Durable Workflow supports these operator shapes.
 
-| Operator shape (`topology.current_shape`) | Supported operator contract | Primary failure domains | Recovery and failover expectation |
+| Operator shape | Supported operator contract | Primary failure domains | Recovery and failover expectation |
 | --- | --- | --- | --- |
 | `embedded`, single node | Waterline, control-plane routes, health, rebuild, export, and archive all run from one app process against one durable database and one cache store. | The Laravel app process, the durable database, and the cache store on one host. | Treat host or database loss as a full service interruption. Restore durable state first, bring one app node back to readiness, then verify worker registration before resuming traffic. |
 | `embedded`, small same-region cluster | Use one shared database, one shared cache backend for wake-signal coordination, identical workflow compatibility/config across nodes, and keep active nodes in the same datacenter or region so queue wake-up and timer wake-up latency stay bounded. | Shared database, shared cache/wake coordination, load balancer routing, and the singleton scheduler or maintenance role. | One app-node loss should reduce capacity, not correctness. Database loss blocks durable traffic; Redis-only loss degrades wake acceleration and reports a readiness warning while database polling preserves durable correctness. Scheduler failover and upgrades remain explicit operator procedures rather than automatic HA promises. |
-| `standalone_server` distribution | Use the [Self-Hosting Deployments](./deployment.md) guide for the server-specific deployment matrix, then apply the same health, stats, export, archive, and queue-health distinctions through the native `/api/system/...` and `/api/workflows/...` routes or a separately deployed Waterline service (see the surface mapping above). | Shared database, shared Redis, API container set, independently scaled workers, the optional Waterline observer, and the single scheduler or maintenance runner. | API containers are replaceable server process nodes, and the Waterline container is a replaceable observer of server-owned state. The database, Redis, and singleton scheduler path define recovery order. Restore persistence first, then verify `/api/ready`, `/api/cluster/info`, and worker registration before shifting traffic back. |
-| `split_control_execution` | Same product contract as `standalone_server`, with each role isolated into its own process class (`ingress_node`, `control_plane_node`, `scheduler_node`, `matching_node`, `execution_node`). The same operator-metrics, health, and command surfaces apply per-node; route admin reads to the node that hosts the role you are interrogating. | Each role runs as its own process class, so the failure-domain checklist in [Server Role Topology](./polyglot/server-role-topology.md) governs which subsystem fails first. The shared database, Redis, and singleton scheduler election remain fleet-wide failure domains. | Recovery follows the same order as `standalone_server`, but verify `topology.current_shape`, `topology.current_process_class`, and `topology.current_roles` per node before declaring the deployment ready. Hosted routes return `503 topology_role_unavailable` when sent to the wrong node class. |
-
-`split_control_execution` is not a separate engine or product. It is the same
-operator contract as `standalone_server` with the role-specific process classes
-named in `topology.shape_assignments`. Treat the rest of this guide as
-shape-agnostic for those two server shapes unless a section calls out a
-specific role. [Server Role Topology](./polyglot/server-role-topology.md)
-holds the role vocabulary, authority boundaries, and migration path.
-
-Waterline service mode is an observer deployment, not another server topology.
-Adding or removing it does not change `topology.current_shape`, server-native
-API or CLI availability, or the runtime that owns a run.
+| Self-hosted Server | Use the [Self-Hosting Deployments](./deployment.md) guide for the deployment matrix, then apply the same health, stats, export, archive, and queue-health distinctions through the `/api/system/...` and `/api/workflows/...` routes or Waterline. | Shared database, the volume for external payloads, the Server replicas, and independently scaled workers. | Every Server replica runs the API, timers, schedules and maintenance, and can be replaced. Restore the database and the payload volume first, then verify `/api/ready`, `/api/cluster/info`, and worker registration before shifting traffic back. |
 
 Publish the restore order, backup cadence, expected failover lag, and any
 region-pinned behavior in the runbook for the topology you operate. The product
@@ -180,28 +100,10 @@ against these more explicit loss models:
   database, the shared cache-backed wake path, and whichever node currently
   owns the singleton scheduler or maintenance duty as the main correctness
   boundaries for the fleet.
-- **Standalone server distribution (`standalone_server`)**: Losing one
-  `server_http_node` should stop ingress and control-plane commands only on
-  that node; healthy worker nodes can still finish leased work and other API
-  nodes can keep serving traffic. Losing one `worker_node` should raise
-  backlog, queue age, or compatibility warnings only for the affected
-  `(connection, queue, compatibility)` scopes. Losing the `scheduler_node`
-  should pause new schedule fires and maintenance sweeps without invalidating
-  already running workflows. Database loss is a fleet-level outage. Redis-only
-  loss keeps durable database polling available, reports
-  `long_poll_wake_acceleration` as degraded, and increases discovery latency
-  until Redis reconnects.
-- **Split-role server distribution (`split_control_execution`)**: Each role
-  runs as its own process class — `ingress_node`, `control_plane_node`,
-  `scheduler_node`, `matching_node`, and `execution_node`. Losing any one
-  process class only degrades the role it owns: ingress loss stops external
-  HTTP traffic at the edge, control-plane loss makes operator commands fail
-  fast while leased work continues, matching loss falls back to direct
-  ready-task discovery, scheduler loss pauses schedule fires and records
-  missed runs, and execution loss accumulates ready tasks without losing
-  durable state. Database loss remains a fleet-wide outage. Redis-only loss is
-  an acceleration-layer degradation with the same database-poll fallback and
-  warning readiness behavior as the `standalone_server` shape.
+- **Self-hosted Server**: Losing one Server replica removes its share of API
+  capacity. The other replicas keep serving traffic, firing timers and
+  schedules, and running maintenance. Losing a worker raises backlog and queue
+  age only for its queues. Database loss is a fleet-wide outage.
 
 If your deployment depends on different assumptions, treat that topology as a
 separate runbook with its own validated contract instead of assuming the
@@ -216,44 +118,10 @@ runbook publishes the matching recovery packet alongside them:
 | --- | --- |
 | `embedded`, single node | Backup schedule for the database, cache-preservation expectations, the exact app revision and env/config snapshot used for restore, the maximum accepted restore lag, and the latest successful restore rehearsal evidence. |
 | `embedded`, small same-region cluster | Everything from the single-node packet, plus which node or process currently owns scheduler or maintenance duty, the expected impact of losing one ordinary node versus losing the shared database or cache backend, and the failover steps required to restore queue wake coordination. |
-| `standalone_server` distribution | Database and Redis backup cadence, pinned server image or digest, auth-material location, the expected failover behavior for `server_http_node`, `worker_node`, and `scheduler_node`, the latest `/api/ready` plus `/api/cluster/info` restore verification evidence, and the latest worker re-registration proof after restore. |
-| `split_control_execution` distribution | Everything from the `standalone_server` packet, plus the per-process-class scaling and failure expectations for `ingress_node`, `control_plane_node`, `scheduler_node`, `matching_node`, and `execution_node`, and the routing rules clients use when a hosted route returns `503 topology_role_unavailable` from the wrong node class. |
+| Self-hosted Server | Backup cadence for the database and the payload volume, pinned server image or digest, auth-material location, the expected effect of losing a Server replica or a worker, the latest `/api/ready` plus `/api/cluster/info` restore verification evidence, and the latest worker re-registration proof after restore. |
 
 If that packet is missing, stale, or untested, treat the topology as
 development-grade regardless of how many nodes are currently running.
-
-### Verify live topology identity before trusting the baseline
-
-For standalone-server and split-role deployments, confirm the node identity
-that the product itself reports before you interpret queue, scheduler, or role
-failure signals. `GET /api/cluster/info` is the source of truth for that
-identity:
-
-| Field | Use it for |
-| --- | --- |
-| `topology.current_shape` | Confirms whether the node is currently advertising `embedded`, `standalone_server`, or `split_control_execution`. |
-| `topology.current_roles` | Confirms the logical roles actually hosted by this node. |
-| `topology.supported_shapes` | Confirms which deployment shapes the current server build publicly supports. |
-| `topology.shape_assignments` | Maps each supported shape to its documented process-class role bundles so you can compare the current role bundle against the supported topology. |
-
-Use those fields as the first topology-drift check during rollouts:
-
-- In the self-serve standalone-server shape, API nodes should continue to
-  report the `api_ingress`, `control_plane`, `matching`, and
-  `history_projection` role bundle; scheduler nodes should report `scheduler`;
-  worker nodes should report `execution_plane`.
-- In the split-role shape, verify that each node's `current_roles` match one of
-  the documented role bundles under `shape_assignments` before you interpret
-  backlog or scheduler lag as a worker problem.
-- If `current_roles` drift from the deployment plan,
-  treat queue and failover baselines as suspect until the node identity is
-  corrected.
-
-Embedded installs do not publish `/api/cluster/info`. For the package-local
-topology view, run `php artisan workflow:v2:doctor --json` and inspect the
-`topology` object. It publishes the same role-topology schema and includes the
-embedded app's `current_shape`, `current_process_class`, `current_roles`,
-`execution_mode`, and nested `matching_role` summary.
 
 ## Blocking and advisory diagnostics
 
@@ -374,11 +242,9 @@ matching `queue_visibility` or `checks` entries for evidence.
 
 Treat the queue-local admission status as the first-class slot and poller
 signal for that queue. `saturated` means live workers are present but every
-registered slot is already leased. `throttled` means a server-side lease or
-dispatch cap is intentionally holding new work. `no_slots` means workers are
+registered slot is already leased. `no_slots` means workers are
 registered but exposed zero capacity for that task kind. `no_active_workers`
-means the queue has no healthy poller at all, and `unavailable` means a
-configured lock-backed admission guard cannot currently prove safety.
+means the queue has no healthy poller at all.
 
 Use `operator_metrics.starts.*` when new workflow starts appear stuck even
 though steady-state queue lag looks normal. Those facts separate control-plane
@@ -388,45 +254,22 @@ start admission and first-task creation debt from downstream worker pickup.
 
 Use task-queue detail routes or `dw task-queue:describe` when queue flow is
 degrading and you need to separate "not enough worker capacity" from
-"intentional server throttling" or "no live poller at all":
+"no live poller at all":
 
 | Queue status | Meaning | Treat it as |
 | --- | --- | --- |
-| `accepting` | Workers still have available slots and no server cap is full. | Healthy baseline. |
+| `accepting` | Workers still have available slots. | Healthy baseline. |
 | `saturated` | All registered worker slots are currently leased. | Worker-capacity pressure. |
-| `throttled` | A server-side active-lease or dispatch-rate cap is intentionally holding the queue back. | Advisory unless the cap is unexpected or the backlog keeps growing beyond the published baseline. |
 | `no_slots` | Active workers are registered, but none advertise slots for that task kind. | Blocking for that queue. |
 | `no_active_workers` | No healthy poller is currently serving the queue. | Blocking for that queue. |
-| `unavailable` | The queue cannot acquire the lock needed for its configured admission path. | Blocking until the admission dependency recovers. |
 
 Use these statuses with the queue-flow facts together:
 
 - `tasks_added_last_minute > tasks_dispatched_last_minute` plus `saturated`
   means durable inflow is outrunning worker capacity.
-- The same rate imbalance plus `throttled` means the queue is being held back
-  by an explicit server cap and should be judged against that cap's intended
-  contract, not against unrestricted throughput.
 - A rising oldest-ready age plus `no_active_workers` or stale pollers means the
   queue has lost healthy claimers and should be treated as a routing outage for
   that scope.
-
-### Matching-role deployment shape
-
-Use `operator_metrics.matching_role.*` when you need to confirm which
-matching/dispatch contract the current node is actually serving:
-
-| Fact | Meaning |
-| --- | --- |
-| `operator_metrics.matching_role.queue_wake_enabled` | Whether this node still runs the in-worker broad-poll wake path on queue-worker loop events. |
-| `operator_metrics.matching_role.shape` | `in_worker` when the node still owns that wake path, `dedicated` when the wake/repair sweep is expected to run under a separate `workflow:v2:repair-pass --loop` process. |
-| `operator_metrics.matching_role.task_dispatch_mode` | The dispatch mode this node is using for ready tasks: `queue` or `poll`. |
-| `operator_metrics.matching_role.partition_primitives` | The frozen routing axes, in order: `connection`, `queue`, `compatibility`, `namespace`. |
-| `operator_metrics.matching_role.backpressure_model` | The durable admission boundary the engine enforces. Current v2 reports `lease_ownership`. |
-
-These fields are node-local, not fleet-wide. In a mixed-shape rollout, read
-the snapshot from each node or pod you are cutting over so you can confirm the
-matching role moved where you intended before you interpret backlog or poller
-changes as worker health.
 
 ### Worker and SDK telemetry
 
@@ -508,7 +351,7 @@ window for the topology you operate.
 | Blocking readiness | `workflow:v2:doctor --strict`, `GET /waterline/api/v2/health` | Blocking | `doctor --strict` returns an error or the health endpoint returns `status = error` / HTTP `503` | Stop rollout or traffic shift, fix the blocking prerequisite, then rerun readiness and compatibility checks. |
 | Compatible-worker coverage | `operator_metrics.workers.*`, `worker_compatibility` health check, run diagnostic `no_compatible_worker_for_task` | Blocking | `active_workers_supporting_required = 0` for a namespace or required `(connection, queue)` scope | Drain incompatible workers, register compatible workers, and confirm the `correctness` rollup clears before trusting new claims. |
 | Durable queue lag | Waterline queue views, `operator_metrics.backlog.*`, qualified worker `schedule_to_start` telemetry | Blocking when sustained; advisory when brief | The oldest ready-task age or schedule-to-start latency stays above the published topology baseline while compatible workers are available | Add worker capacity, inspect task-queue admission limits, and verify the scheduler or matching path is still making forward progress. |
-| Poller pressure and admission saturation | Task-queue detail routes, `dw task-queue:describe`, queue `status`, stale pollers, and queue-local add/dispatch rates | Blocking for `no_active_workers`, `no_slots`, or `unavailable`; advisory for intentional `throttled` states | One queue stays `saturated` while its oldest-ready age and add-vs-dispatch gap keep growing, or any queue flips to `no_active_workers`, `no_slots`, or `unavailable` outside a planned maintenance window | Add worker slots, restore the missing poller cohort, or confirm the server-side cap and lock dependency are behaving as designed before you scale blindly. |
+| Poller pressure and admission saturation | Task-queue detail routes, `dw task-queue:describe`, queue `status`, stale pollers, and queue-local add/dispatch rates | Blocking for `no_active_workers` or `no_slots` | One queue stays `saturated` while its oldest-ready age and add-vs-dispatch gap keep growing, or any queue flips to `no_active_workers` or `no_slots` outside a planned maintenance window | Add worker slots or restore the missing poller cohort. |
 | Workflow-start backlog | `operator_metrics.starts.*`, control-plane start telemetry, qualified worker `schedule_to_start` telemetry for first workflow tasks | Blocking when sustained; advisory when brief | `pending_commands`, `ready_tasks`, or `max_pending_ms` stay above the published topology baseline while compatible workers and queue capacity are available | Inspect the start boundary end to end: confirm start commands are turning into durable tasks, verify matching or dispatch is creating the first task promptly, and separate start-path debt from general worker lag before scaling. |
 | Projection drift and repair debt | `run_summary_projection` / `selected_run_projections` health checks, `operator_metrics.repair.*` | Advisory | Drift warnings persist past one planned rebuild window or the max candidate age keeps climbing | Run the rebuild or repair previews, execute the repair, then verify the warning clears and stale ages return to baseline. |
 | Retry or failure storm | `operator_metrics.backlog.unhealthy_tasks`, durable run diagnostics, worker error telemetry | Advisory, escalating to blocking if it prevents durable progress | Dispatch-failed, claim-failed, expired-lease, or retry-exhaustion facts climb above the topology baseline and stay elevated | Inspect the failing task family, compare worker telemetry with durable error facts, and decide whether to drain traffic or isolate the affected queue. |
@@ -676,7 +519,7 @@ traffic depends on them:
 | Dimension | What to baseline | Source |
 | --- | --- | --- |
 | Projection health | Steady-state `needs_rebuild = 0`, rebuild duration after intentional drift, and stale/orphan cleanup time | `/waterline/api/v2/health`, `/waterline/api/stats`, `workflow:v2:rebuild-projections` |
-| Queue pressure | Backlog age, oldest ready task age, runnable vs delayed task counts, task add vs dispatch rate, dispatch-overdue age, stale poller count, and queue admission status (`accepting`, `saturated`, `throttled`, `no_slots`, `no_active_workers`) | Waterline dashboard stats and queue views plus `operator_metrics.backlog.*` / `operator_metrics.tasks.*` |
+| Queue pressure | Backlog age, oldest ready task age, runnable vs delayed task counts, task add vs dispatch rate, dispatch-overdue age, stale poller count, and queue admission status (`accepting`, `saturated`, `no_slots`, `no_active_workers`) | Waterline dashboard stats and queue views plus `operator_metrics.backlog.*` / `operator_metrics.tasks.*` |
 | Workflow-start latency | Accepted start commands waiting for first-task creation, oldest pending-start age, and first-task pickup after admission | `operator_metrics.starts.*` plus qualified worker `schedule_to_start` telemetry |
 | Schedule-to-start latency | Server-measured eligibility-to-lease duration for workflow/activity tasks, excluding scheduled delay and backoff | Worker SDK histogram only after the exact Server/SDK pair is qualified |
 | Timer fan-out wake-up behavior | Wake-signal propagation time and the lag between scheduled fire time and ready-task visibility during burst timers | Worker telemetry plus same-region wake coordination checks |

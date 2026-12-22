@@ -51,7 +51,7 @@ namespaces desconhecidos com `reason: "namespace_not_found"`.
 Autenticação por token é o caminho padrão de produção:
 
 ```bash
-DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
@@ -61,19 +61,6 @@ Se uma implantação usar um único `DW_AUTH_TOKEN` compartilhado, esse token te
 efetivamente todas as permissões de rota. Prefira tokens com escopo por papel
 em produção para que um processo worker não possa alterar namespaces nem
 executar passagens de manutenção do sistema.
-
-A mesma divisão de papéis existe na autenticação por assinatura:
-
-```bash
-DW_AUTH_DRIVER=signature
-DW_WORKER_SIGNATURE_KEY=worker-signature-secret
-DW_OPERATOR_SIGNATURE_KEY=operator-signature-secret
-DW_ADMIN_SIGNATURE_KEY=admin-signature-secret
-```
-
-`DW_AUTH_DRIVER=none` destina-se apenas ao desenvolvimento local. Ele remove
-o limite de autenticação de todas as rotas e nunca deve ser exposto fora de
-uma rede local confiável.
 
 ### Token recusado por espaços em branco {#token-whitespace}
 
@@ -123,25 +110,7 @@ em `context.principal`; isso é separado dos argumentos do sinal e do valor
 retornado por uma espera de sinal nomeado do workflow. A ausência de metadados
 de principal não comprova um remetente específico.
 
-Use [tokens de principal nomeado](/docs/polyglot/server-config-reference#authentication)
-quando trilhas de auditoria precisarem de sujeitos atores estáveis. Um token
-de papel compartilhado não identifica um usuário individual da aplicação, e o
-modo de desenvolvimento sem autenticação não fornece identidade humana
-autenticada. Cabeçalhos encaminhados de atribuição de chamador/autenticação
-podem adicionar rótulos de auditoria configurados; eles não fornecem o
-principal autenticado pelo Server. Mantenha a atribuição encaminhada
-desabilitada, a menos que os
-[requisitos de gateway confiável](/docs/polyglot/server-config-reference#command-attribution)
-sejam atendidos.
-
 ## Contrato de namespace {#namespace-contract}
-
-O bootstrap cria o namespace padrão. Defina `DW_DEFAULT_NAMESPACE` quando
-cabeçalhos de namespace omitidos devam resolver para algo diferente de `default`:
-
-```bash
-DW_DEFAULT_NAMESPACE=default
-```
 
 Crie cada namespace de tenant ou ambiente antes de direcionar clientes ou
 workers para ele:

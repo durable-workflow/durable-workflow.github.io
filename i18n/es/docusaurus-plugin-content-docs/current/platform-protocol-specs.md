@@ -111,13 +111,6 @@ Server nativo omite (native_unqualified) y los manifiestos de protocolo anidados
 que publica. Su identificador estable es
 durable-workflow.v2.cluster-info-envelope.
 
-La versión 19 del catálogo sustituyó el sobre de PHP Server 2.x, un cambio
-incompatible. El esquema ya no incluye surface_stability_contract,
-platform_protocol_specs, platform_conformance_suite, sdk_neutrality_contract,
-task_repair, bridge_adapter_outcome_contract, replay_verification_contract ni
-package_provenance. worker_fleet, topology y coordination_health siguen siendo
-miembros opcionales que el Server nativo no envía.
-
 ## Formatos {#formats}
 
 | Formato | Uso |

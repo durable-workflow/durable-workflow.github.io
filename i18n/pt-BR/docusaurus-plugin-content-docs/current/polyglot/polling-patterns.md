@@ -107,8 +107,6 @@ Inicie o workflow antes que esta receita envie o trabalho. Em modo serviço, `st
 
 Um socket HTTP/SSE mantido dentro de uma atividade não é durável: perder o worker ou processo o encerra, ele ocupa um slot de atividade e a reconexão pode repetir ou perder eventos externos. Envio e callbacks continuam acrescentando histórico de atividade, sinal e espera; a execução não é gratuita nem ilimitada. Para **saída durável do workflow**, use [Workflow Streams](./workflow-streams.md) e seu contrato persistido de sequência/cursor, em vez de tratar uma conexão de transporte como armazenamento.
 
-O código Python acima foi executado com **Server 2.9.7 / Core 2.7.2** publicado e **SDK Python 2.6.1** instalado normalmente. Controles separados no PostgreSQL 17.11 cobriram callbacks antecipados e durante a espera, recusa tardia e continue-as-new com callback enquanto o worker Python estava ausente, seguido de leitura a frio. Isso comprova a receita, não todas as bases, autenticação do provedor, desligamento gracioso ou runtime nativo. O [registro de qualificação](https://github.com/durable-workflow/durable-workflow.github.io/issues/321#issuecomment-6292485315) preserva separadamente os originais malsucedidos.
-
 ### Repetir um callback encaminhado {#retry-a-forwarded-callback}
 
 Derive uma chave de comando do evento do provedor, como `job-completed:op-42`, e armazene-a no registro de entrega antes de encaminhar. Com o SDK Python 2.19.1 ou posterior no Server nativo 3.9.2 ou posterior, reenviar o mesmo sinal com a mesma chave, os mesmos argumentos e o mesmo destino retorna o recibo original em vez de registrar um segundo sinal:

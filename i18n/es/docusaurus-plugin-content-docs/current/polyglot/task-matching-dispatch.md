@@ -28,11 +28,6 @@ La idea central es que Durable Workflow separa dos responsabilidades:
 - el historial duradero y el estado de las tareas permanecen en la base de datos
 - la asignación decide qué worker activo recibe la siguiente tarea apta
 
-Esta separación importa incluso antes de incorporar un servicio de asignación
-independiente. Permite tratar el descubrimiento de tareas listas, la propiedad
-de las colas, la rotación de leases y la contrapresión como un rol
-explícito, en lugar de efectos incidentales de cada proceso de worker.
-
 ## Funciones del rol de asignación {#what-the-matching-role-does}
 
 El rol de asignación se encarga de:
@@ -52,56 +47,13 @@ El rol de asignación se encarga de:
 La asignación no sustituye el historial duradero, la reproducción del workflow
 ni la ejecución de tareas. Decide quién obtiene la siguiente oportunidad de ejecutar.
 
-## Formas de despliegue {#deployment-shapes}
-
-Durable Workflow admite hoy tres formas prácticas:
-
-### Asignación dentro del worker {#in-worker-matching}
-
-Es la forma predeterminada. Los procesos de worker realizan sondeos largos para
-encontrar trabajo listo y aplican exclusión al reclamar para garantizar que un
-solo worker posea la lease de una tarea a la vez.
-
-Utilízala cuando:
-
-- ejecutes un nodo o una flota pequeña
-- la presión sobre las colas sea moderada
-- aún no necesites un daemon de asignación dedicado
-
-### Asignación HTTP en el servidor {#in-server-http-matching}
+## Asignación HTTP en el servidor {#in-server-http-matching}
 
 En los despliegues de servidor independiente, los workers externos acceden al
 mismo contrato de asignación mediante el protocolo de workers:
 
 - `POST /api/worker/workflow-tasks/poll`
 - `POST /api/worker/activity-tasks/poll`
-
-El servidor pasa a ser el punto de entrada de red del mismo flujo de
-descubrimiento, reclamación, latidos y finalización de tareas listas.
-
-### Despliegue con rol de asignación dedicado {#dedicated-matching-role-deployment}
-
-Las flotas mayores pueden concentrar el descubrimiento general de tareas listas
-en un proceso con rol de asignación dedicado. La forma operativa documentada hoy es:
-
-```bash
-php artisan workflow:v2:repair-pass --loop
-```
-
-Ejecuta ese daemon en un proceso dedicado y configura
-`DW_V2_MATCHING_ROLE_QUEUE_WAKE=0` en los nodos de solo ejecución para que dejen
-de realizar el aviso general a workers de cola en cada iteración.
-
-Utiliza esta forma cuando:
-
-- los nodos de ejecución deban centrarse en reproducir y ejecutar actividades
-- el sondeo general independiente cree contención innecesaria
-- los operadores necesiten un responsable explícito del descubrimiento de
-  tareas listas y de la frecuencia de barrido
-
-El rol dedicado cambia dónde se realiza la asignación, sin cambiar el contrato
-del protocolo de workers. La semántica de sondeo, reclamación, lease y
-nueva entrega permanece igual.
 
 ## Descubrimiento de tareas listas {#ready-task-discovery}
 
@@ -183,33 +135,10 @@ Restaura un worker compatible en la cola **registrada**, con el tipo de activida
 
 Un timeout finito de schedule-to-start puede vencer mientras una actividad espera un worker. Schedule-to-close limita toda la ejecución de la actividad, incluidos los retrasos de reintento. Esos límites solo se aplican si están configurados. Aplicar el plazo no traslada la actividad a una cola activa, y restaurar workers no revive un timeout ya terminal. Consulta los [timeouts de actividades y workflows](../features/timeouts.md).
 
-## Avisos y barridos dedicados {#wake-signals-and-dedicated-sweeps}
-
-Los avisos reducen el tiempo entre que una tarea está lista y un sondeador la
-detecta. No son la fuente de verdad duradera.
-
-En la forma predeterminada, los workers de cola pueden emitir avisos en su bucle
-normal. Con un rol de asignación dedicado, los nodos de solo ejecución
-deshabilitan esa ruta general de avisos y el daemon de asignación se encarga
-de la frecuencia de barrido.
-
-Estos son los controles de ajuste:
-
-- `DW_V2_MATCHING_ROLE_QUEUE_WAKE` controla si los nodos de ejecución realizan
-  el aviso dentro del worker
-- `DW_WAKE_SIGNAL_TTL_SECONDS` controla cuánto siguen visibles los marcadores de aviso
-- los tiempos de espera de sondeo largo controlan cuánto permanecen los sondeadores
-  esperando trabajo
-
 ## Qué deben observar los operadores {#what-operators-should-watch}
 
 Utiliza estas interfaces en conjunto:
 
-- `GET /api/cluster/info` para la topología de roles por nodo:
-  `current_shape`, `current_process_class`, roles actuales y el contrato completo
-  `matching_role`: `queue_wake_enabled`, `shape` del despliegue,
-  `wake_owner`, `task_dispatch_mode`, `partition_primitives` fijadas y el
-  `backpressure_model` actual
 - visibilidad de colas para profundidad de trabajo listo, slots activos y limitación
 - visibilidad de flota para sondeadores activos u obsoletos en cada cola
 - `dw system:operator-metrics --json` o `/api/system/operator-metrics` para el
@@ -224,20 +153,6 @@ Si aumenta la antigüedad de la tarea lista más antigua y hay workers compatibl
 la ruta de asignación no progresa con suficiente rapidez. Si las tareas listas
 se conservan pero ningún worker compatible puede reclamarlas, el problema es de
 compatibilidad, no de pérdida en la asignación.
-
-## Cuándo incorporar un rol de asignación dedicado {#when-to-introduce-a-dedicated-matching-role}
-
-Cambia de la asignación predeterminada en workers a un rol dedicado cuando:
-
-- el sondeo general cree contención visible en base de datos o caché
-- los nodos de ejecución deban dejar de asumir el coste de barrer tareas listas
-- la equidad entre colas y la responsabilidad del despacho deban tratarse como
-  un subsistema explícito
-- los operadores necesiten un proceso distinto para escalar, supervisar y
-  depurar el descubrimiento de tareas listas
-
-Mantén la forma predeterminada si la flota actual es pequeña y la principal
-necesidad es aclarar el despliegue y la compatibilidad en lugar de adoptar otra topología.
 
 ## Referencias relacionadas {#related-references}
 

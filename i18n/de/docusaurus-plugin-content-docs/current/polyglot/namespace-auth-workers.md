@@ -52,7 +52,7 @@ unbekannte Namespaces mit `reason: "namespace_not_found"` ab.
 Token-Authentifizierung ist der Standard für die Produktion:
 
 ```bash
-DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
@@ -62,19 +62,6 @@ Verwendet eine Bereitstellung ein gemeinsames `DW_AUTH_TOKEN`, besitzt dieses
 effektiv alle Routenberechtigungen. Bevorzugen Sie rollenspezifische Tokens in
 der Produktion, damit ein Worker-Prozess weder Namespaces ändern noch
 Systemwartungsdurchläufe ausführen kann.
-
-Dieselbe Rollentrennung existiert für Signaturauthentifizierung:
-
-```bash
-DW_AUTH_DRIVER=signature
-DW_WORKER_SIGNATURE_KEY=worker-signature-secret
-DW_OPERATOR_SIGNATURE_KEY=operator-signature-secret
-DW_ADMIN_SIGNATURE_KEY=admin-signature-secret
-```
-
-`DW_AUTH_DRIVER=none` ist nur für lokale Entwicklung gedacht. Es entfernt die
-Authentifizierungsgrenze jeder Route und darf niemals außerhalb eines
-vertrauenswürdigen lokalen Netzwerks erreichbar sein.
 
 ### Token wegen Leerraum abgelehnt {#token-whitespace}
 
@@ -126,24 +113,7 @@ den aufgezeichneten Principal. Der gespeicherte Befehl enthält ihn unter
 benannten Signal-Warteaufrufs im Workflow. Fehlende Principal-Metadaten belegen
 keinen bestimmten Absender.
 
-Verwenden Sie [benannte Principal-Tokens](/docs/polyglot/server-config-reference#authentication),
-wenn Audit-Spuren stabile Akteur-Subjekte benötigen. Ein gemeinsames Rollen-Token
-identifiziert keinen einzelnen Anwendungsnutzer. Der Entwicklungsmodus ohne
-Authentifizierung liefert keine authentifizierte menschliche Identität.
-Weitergeleitete Aufrufer-/Authentifizierungszuordnungs-Header können
-konfigurierte Audit-Bezeichnungen ergänzen, liefern aber nicht den von Server
-authentifizierten Principal. Lassen Sie weitergeleitete Zuordnung deaktiviert,
-sofern die [Anforderungen an vertrauenswürdige Gateways](/docs/polyglot/server-config-reference#command-attribution)
-nicht erfüllt sind.
-
 ## Namespace-Vertrag {#namespace-contract}
-
-Bootstrap legt den Standard-Namespace an. Setzen Sie `DW_DEFAULT_NAMESPACE`,
-wenn Anfragen ohne Namespace-Header anders als nach `default` aufgelöst werden sollen:
-
-```bash
-DW_DEFAULT_NAMESPACE=default
-```
 
 Erstellen Sie jeden Mandanten- oder Umgebungs-Namespace, bevor Sie Clients oder
 Worker darauf richten:

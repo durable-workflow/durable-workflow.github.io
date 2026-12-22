@@ -290,6 +290,3 @@ L’exception HTTP sur l’adresse de boucle locale est réservée au développe
 - [Stockage externe des données utiles](../features/external-payload-storage.md) :
   déchargement des arguments ou résultats volumineux vers un pilote configuré
   et représentation par une enveloppe de référence vérifiable.
-- [Protocole worker](./worker-protocol.md) : contrat plus large du plan worker
-  dans le cadre duquel PHP Server 2.x publiait le contrat invocable avec les
-  formes de gestionnaires fondées sur l’interrogation.

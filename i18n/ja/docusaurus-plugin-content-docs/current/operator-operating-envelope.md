@@ -49,53 +49,8 @@ keywords:
 | 永続全体件数、滞留、修復、互換性、差分 | `GET /waterline/api/stats` | `GET /api/system/operator-metrics` と `dw system:operator-metrics` |
 | 選択実行の詳細と履歴エクスポート | `GET /waterline/api/instances/...` と `/waterline/api/.../history-export` | `GET /api/workflows/{workflowId}`、`/runs/{runId}`、`/runs/{runId}/history/export`（[Server API](./polyglot/server-api-reference.md)参照） |
 | 運用コマンド（キャンセル、強制終了、修復、アーカイブ、シグナル・Update・クエリ） | `POST /waterline/api/instances/.../{cancel\|terminate\|repair\|archive}` とシグナル・Update・クエリのルート | `POST /api/workflows/{workflowId}/{cancel\|terminate\|repair\|archive}` と `POST /api/system/repair/pass` |
-| トポロジーとノード識別 | 組み込み：`php artisan workflow:v2:doctor --json` の `topology`。service：接続先 Server の面を使う | `GET /api/cluster/info`、`GET /api/health`、`GET /api/ready`（または `dw server:info`） |
 
 以降のフィールド群と契約名は、どの情報源から読んでも同じです。Waterline は設定した runtime と Namespace に限定され、組み込みと Server 管理の実行を混在させません。
-
-## 日付付きの検証記録 {#dated-evidence-snapshot}
-
-この記録は、公開アーティファクトで測定した動作と、対応していても各運用者が自身の環境で演習すべき手順を区別します。成功行は記載のシナリオとトポロジーだけに適用され、別の基盤や大規模構成への包括的主張ではありません。
-
-現在の検証記録は次のとおりです。
-
-| 証拠と日付（UTC） | 直接測定した内容 | 範囲 |
-| --- | --- | --- |
-| 単一リージョン切替演習、2026-07-28 | ノード間の完了、API 一台喪失、MySQL の中断と復旧、Redis 中断と DB ポーリングへの復帰、Worker リースの喪失・再取得、単一スケジューラー再起動を測定。全段階の喪失・重複確認が成功。 | 一つの接続先の背後に API 二台、MySQL 一つ、Redis 高速化層一つ、キューワーカー一つ、スケジューラー・保守一つを同一リージョンに配置。DB と Redis はコンテナ中断で、マネージド昇格ではない。 |
-| タイマー再起動マトリクス、2026-07-28 | 待機ワークフローが Worker と Server の再起動後に完了し、各実行の schedule と fire が一つで、Replay コマンドの重複なし。 | 公開 Server の構成上の永続タイマーと Replay 復旧。任意のプロセス状態や外部効果の復旧ではない。 |
-| アクティビティ runtime マトリクス、2026-07-29 | Worker 再起動時の結果復旧、再試行・タイムアウト、ハートビート・キャンセル観測、終端結果の永続化、必要な製品面での冪等な完了。 | アクティビティ単位のエンジン動作。外部効果の冪等性はアプリケーション所有。 |
-| ライフサイクルのマトリクス、2026-07-29 | PHP、Python、Rust、CLI、API、履歴、Waterline で完了・失敗、重複開始・ID 再使用、タイムアウト・再試行、履歴の連続性、効果重複防止。 | 実施シナリオのライフサイクルの正しさ。可用性や処理量のベンチマークではない。 |
-
-対応するリリース系列は[互換性契約](./compatibility.md)を参照し、トポロジー固有のフェイルオーバーを主張する前に、自身の環境で文書化された復旧手順を演習してください。
-
-### 測定済みの保証と対応手順 {#measured-guarantee-vs-supported-procedure}
-
-| 障害または結果 | 日付付き証拠で直接確認 | 対応する運用手順 | 証明していないこと |
-| --- | --- | --- | --- |
-| API 一台の喪失 | API 二台の片方を停止し、共通接続先から残った方へ到達、受付済み状態を保持して完了。 | `/api/ready` で故障ノードを除外し、中断要求を再試行。復帰前にトポロジーと登録を確認。 | 全台喪失、AZ 隔離、任意のネットワーク分断。 |
-| データベースの中断 | 両 API が未準備となり、永続状態は残り、リース切れ後の置換 Worker が再取得して完了し、重複完了を拒否。 | 書ける DB を先に復元し、準備を待ち、旧所有者をフェンスし、代表実行を確認後再開。マネージド昇格は提供元のフェンス、RPO、経過時間の証拠が別途必要。 | マネージド DB 昇格、スプリットブレイン中の確認済み書き込み、測定外の RPO・RTO。 |
-| Redis の中断 | 高速化劣化を報告しながら DB ポーリングで状態保持。同じポーリング要求の再送は重複リースを作らず、Redis 復帰後に準備状態が回復。 | 高速化層として扱い、警告を許容。永続層の後に復元し、検出遅延が基準へ戻ることを確認。 | Redis の二重プライマリー、分断時キャッシュ、提供元の昇格時間。 |
-| Worker 再起動・喪失 | Worker 喪失後にリースを再取得して完了。後続アクティビティ検証は再起動後の結果復旧と冪等完了も確認。 | リースの期限切れまたはドレイン後、互換 Worker を起動。登録とキュー取得を確認し、外部効果は冪等にする。 | 永続化していないプロセス内状態の復元や、外部効果の exactly-once。 |
-| Server・スケジューラー再起動 | Server 再起動後も眠った実行がタイマー重複なく完了。API 一台喪失と単一スケジューラー再起動中も進捗保持。 | 永続層を戻し、ロールを準備状態にする。スケジューラー・保守が一つであること、登録、代表完了を確認。 | 全 Server と永続ノードの同時喪失、複数リージョン、定常的な重複スケジューラー。 |
-| 重複配信 | DB 復旧と Worker 喪失の各段階で一つの論理完了と重複 HTTP `409` を記録。Redis 劣化時は元のリースを再送。アクティビティの冪等完了も別途成功。 | 安定したリクエスト・タスク識別子を使い、古い試行拒否を守り、外部効果を冪等にする。 | 永続エンジン境界外の普遍的な exactly-once 配信・効果。 |
-| 終端への到達 | ノード間、API 喪失、DB 復旧、Worker 喪失で `completed`。後続ライフサイクル検証は完了、失敗、キャンセル、強制終了、タイムアウト、再試行も確認。 | アーカイブや復旧完了宣言前に、対象実行と履歴・エクスポートを確認する。 | 未検証の負荷形態、連携、障害の組合せの完了。 |
-
-### 現在の最大負荷テスト {#largest-current-load-cell}
-
-最大の Server 負荷テストは、開始並行数 **8** で **1,000 件**を開始し、同時に **8 本**のポーリング Worker を 120 秒動かします。開始完了率 98% 以上に加え、接続先の可用性、キャッシュキーの解消、サンプルの網羅、リソース上限を確認します。
-
-これは短時間の**正しさの確認**であり、持続的な本番規模のベンチマークではありません。普遍的なスループット、遅延、メモリ、最大並行数を証明しません。運用する正確なトポロジー、Worker 構成、DB、キャッシュ、リリースでベンチマークと長時間負荷を測定してください。
-
-### 明示的な対象外 {#explicitly-out-of-scope}
-
-この検証は次を対象にしません。
-
-- ネットワーク分断
-- 意図的なクロックずれ
-- 複数リージョン運用
-- スプリットブレイン
-
-これらはリリースの前提ではなく、それぞれの分断、時刻差、複数リージョン、スプリットブレインへの対応を主張する場合の前提です。対応する範囲は、公開トポロジー、復旧資料、記載シナリオで測定した動作です。非対応の障害実験を、文書化済みの単一リージョン手順が使えない証拠として提示しないでください。
 
 ## 対応トポロジー {#supported-topologies}
 
@@ -105,12 +60,6 @@ Durable Workflow は次の運用形態に対応します。第 1 列は `/api/cl
 | --- | --- | --- | --- |
 | `embedded`、単一ノード | Waterline、制御、健康、再構築、エクスポート、アーカイブを一つのアプリ、一つの DB、一つのキャッシュで実行。 | 同一ホストの Laravel、DB、キャッシュ。 | ホスト・DB 喪失は全体停止。永続状態を先に戻し、アプリ一台を準備状態にし、再開前に登録を確認。 |
 | `embedded`、同一リージョン小規模クラスタ | 一つの共有 DB、起床用キャッシュ、同一の互換性・設定を使用。ノードを同じ DC・リージョンに置き、キュー・タイマーの起床遅延を制限。 | 共有 DB、共有起床キャッシュ、LB、単一スケジューラー・保守。 | アプリ一台喪失は容量減だけ。DB 喪失は停止。Redis のみなら警告と DB ポーリングで正しさを保持。切替・更新は明示手順で、自動 HA の保証ではない。 |
-| `standalone_server` 配布 | [セルフホスト](./deployment.md)の構成表を使い、同じ健康・統計・保存・キューの区別を `/api/system/...`、`/api/workflows/...` または独立 Waterline に適用。 | 共有 DB、Redis、API 群、独立 Worker、任意の Waterline、単一スケジューラー・保守。 | API と観測用 Waterline は交換可能。DB、Redis、単一スケジューラーの順序が復旧を定義。永続層復元後に `/api/ready`、`/api/cluster/info`、登録を確認して再開。 |
-| `split_control_execution` | `standalone_server` と同じ契約で、`ingress_node`、`control_plane_node`、`scheduler_node`、`matching_node`、`execution_node` にロールを分離します。運用・健康・コマンドを各ノードへ適用し、管理読み取りを対象ロールへ送ります。 | 各ロールが別プロセスなので [Server ロールトポロジー](./polyglot/server-role-topology.md)の障害モデルに従う。共有 DB、Redis、単一スケジューラー選出は全体境界。 | 復旧順序は独立構成と同じ。各ノードの `topology.current_shape`、`topology.current_process_class`、`topology.current_roles` を確認する。異なるノードのルートは `503 topology_role_unavailable`。 |
-
-`split_control_execution` は別のエンジンや製品ではありません。`topology.shape_assignments` のロール別プロセスに分けた、`standalone_server` と同じ運用契約です。個別ロールを明記しない限り、残りの説明は両方に適用します。[Server ロールトポロジー](./polyglot/server-role-topology.md)に語彙、権限境界、移行手順があります。
-
-Waterline の service モードは観測用デプロイであり、別の Server トポロジーではありません。追加・削除しても `topology.current_shape`、Server の API・CLI の可用性、実行を所有する runtime は変わりません。
 
 運用するトポロジーの手順書に、復元順序、バックアップ間隔、想定フェイルオーバー遅延、リージョン固定の挙動を公開してください。製品契約は測るべき事実を定義し、デプロイ契約は受け入れる復旧時間、手動作業、障害ドメインを記録します。
 
@@ -120,8 +69,6 @@ Waterline の service モードは観測用デプロイであり、別の Server
 
 - **Laravel 組み込み・単一ノード**：一つのアプリケーションが制御、マッチング、プロジェクション、スケジュール、実行を担当します。失われると、健全な永続ストレージへ同じアプリが復帰するまで、永続コマンド、進捗、スケジュール発火、運用読み取りがすべて停止します。
 - **Laravel 組み込み・同一リージョンの小規模クラスタ**：通常ノード一台の喪失は HTTP・Worker 容量の一部だけを減らし、残りが共有ストアから取得を継続します。共有 DB、キャッシュ経由の起床経路、単一スケジューラー・保守担当が主な正しさの境界です。
-- **独立 Server（`standalone_server`）**：`server_http_node` 一台の喪失はその入口と制御コマンドだけを止め、Worker は取得済み作業を終え、他の API が継続できます。`worker_node` の喪失は、該当 `(connection, queue, compatibility)` の滞留、年齢、互換性警告に影響します。`scheduler_node` の喪失は新しいスケジュール発火と保守を止めますが、実行中ワークフローを無効化しません。DB 喪失は全体停止です。Redis のみの喪失なら DB ポーリングを維持し、`long_poll_wake_acceleration` の劣化と検出遅延を報告します。
-- **ロール分割 Server（`split_control_execution`）**：`ingress_node`、`control_plane_node`、`scheduler_node`、`matching_node`、`execution_node` を別プロセスにします。失われた役割だけが劣化します。入口停止は外部 HTTP を止め、制御停止は取得済み作業を続けながら運用コマンドを速やかに拒否します。マッチング停止は直接の準備済み検出へ戻り、スケジューラー停止は発火を止めて取りこぼしを記録し、実行停止は永続状態を失わず準備済みタスクを蓄積します。DB 喪失は全体障害、Redis のみなら独立構成と同じ DB フォールバックと警告状態です。
 
 異なる前提が必要な場合は、既存のセルフサービス手順がそのまま通用すると考えず、別の検証済み契約を持つ手順書を作ってください。
 
@@ -134,28 +81,8 @@ Waterline の service モードは観測用デプロイであり、別の Server
 | `embedded`、単一ノード | DB バックアップ予定、キャッシュ保持の想定、復元するアプリ改訂と環境・設定、許容復元遅れ、直近の成功した演習の証拠。 |
 | `embedded`、同一リージョン小規模クラスタ | 単一ノードの資料に加え、現在のスケジューラー・保守担当、一般ノードと共有 DB・キャッシュを失う場合の差、キュー起床調整を戻す切替手順。 |
 | `standalone_server` 配布 | DB・Redis のバックアップ頻度、固定イメージ、認証情報の場所、`server_http_node`・`worker_node`・`scheduler_node` の切替想定、直近の `/api/ready` と `/api/cluster/info` 復元確認、Worker 再登録証拠。 |
-| `split_control_execution` 配布 | 独立構成の全資料に、`ingress_node`、`control_plane_node`、`scheduler_node`、`matching_node`、`execution_node` の拡張・障害想定と、誤ノードの `503 topology_role_unavailable` に対するクライアントのルーティング規則を追加。 |
 
 資料がない、古い、未検証なら、稼働ノード数に関係なく開発用として扱います。
-
-### 基準を使う前に現在のトポロジーを確認する {#verify-live-topology-identity-before-trusting-the-baseline}
-
-独立 Server とロール分割では、キュー、スケジューラー、ロール障害を解釈する前に、製品が報告するノード識別を確認します。正式な情報源は `GET /api/cluster/info` です。
-
-| フィールド | 用途 |
-| --- | --- |
-| `topology.current_shape` | 現在 `embedded`、`standalone_server`、`split_control_execution` のどれを通知しているか。 |
-| `topology.current_roles` | 実際にこのノードが提供する論理ロール。 |
-| `topology.supported_shapes` | 現在の Server ビルドが公開対応するデプロイ形態。 |
-| `topology.shape_assignments` | 各形態と文書化されたプロセスクラスの役割群との対応。現在の組合せと比較する。 |
-
-更新中は、これらを最初のトポロジー差分確認に使います。
-
-- セルフサービスの独立形態では、API は `api_ingress`、`control_plane`、`matching`、`history_projection` を、スケジューラーは `scheduler` を、Worker は `execution_plane` を報告する必要があります。
-- 分割形態では、滞留やスケジューラー遅延を Worker 問題と解釈する前に、各ノードの `current_roles` が `shape_assignments` のロール群と一致することを確認します。
-- `current_roles` が計画からずれていれば、識別を直すまでキューやフェイルオーバーの基準を信頼しないでください。
-
-組み込みは `/api/cluster/info` を提供しません。`php artisan workflow:v2:doctor --json` の `topology` を確認します。同じスキーマで `current_shape`、`current_process_class`、`current_roles`、`execution_mode`、入れ子の `matching_role` を公開します。
 
 ## 停止が必要な診断と参考診断 {#blocking-and-advisory-diagnostics}
 
@@ -252,30 +179,13 @@ Waterline の `GET /waterline/api/v2/health` は、設定 Namespace の同じ詳
 | --- | --- | --- |
 | `accepting` | Worker に空き枠があり、Server 上限にも未到達。 | 健全な基準状態。 |
 | `saturated` | 登録済み Worker の全枠がリース済み。 | Worker 容量の圧力。 |
-| `throttled` | Server の有効リース・配信レート上限が意図的に抑制。 | 予期しない上限や基準を超える滞留増加でなければ参考。 |
 | `no_slots` | 有効 Worker は登録済みだが、その種類の枠を一つも通知していない。 | そのキューの停止条件。 |
 | `no_active_workers` | キューを担当する健全なポーラーがない。 | そのキューの停止条件。 |
-| `unavailable` | 設定された受付経路に必要なロックを取得できない。 | 受付の依存先が回復するまで停止。 |
 
 状態と流れの事実を併用します。
 
 - `tasks_added_last_minute > tasks_dispatched_last_minute` と `saturated` は、流入が Worker 容量を上回ることを示します。
-- 同じ差と `throttled` は明示上限による抑制であり、無制限の処理量ではなく、意図した上限の契約で判断します。
 - 最古の準備年齢の増加と `no_active_workers` または古いポーラーは、健全な取得者が失われたことを示し、その範囲のルーティング障害として扱います。
-
-### マッチングロールの配置 {#matching-role-deployment-shape}
-
-現在のノードがどのマッチング・配信契約を提供するかは `operator_metrics.matching_role.*` で確認します。
-
-| 事実 | 意味 |
-| --- | --- |
-| `operator_metrics.matching_role.queue_wake_enabled` | キューループのイベントで、Worker 内の広域ポーリング起床をまだ実行するか。 |
-| `operator_metrics.matching_role.shape` | その起床経路を所有するなら `in_worker`、別の `workflow:v2:repair-pass --loop` が走査を担当するなら `dedicated`。 |
-| `operator_metrics.matching_role.task_dispatch_mode` | 準備済みタスクに使う `queue` または `poll`。 |
-| `operator_metrics.matching_role.partition_primitives` | 固定のルーティング軸。順序は `connection`、`queue`、`compatibility`、`namespace`。 |
-| `operator_metrics.matching_role.backpressure_model` | エンジンの永続受付境界。現行 v2 は `lease_ownership`。 |
-
-これらはノード単位で、全体の値ではありません。形態混在の更新では、切替対象の各ノード・Pod を読み、マッチングが意図した場所へ移ったことを確認してから、滞留やポーラー変化を Worker の問題と解釈します。
 
 ### Worker と SDK のテレメトリ {#worker-and-sdk-telemetry}
 

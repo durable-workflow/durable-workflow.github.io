@@ -49,53 +49,8 @@ As rotas anteriores estão disponíveis nos dois modos do Waterline. O modo inco
 | Totais duráveis, pendências, reparo, compatibilidade e divergência de projeções | `GET /waterline/api/stats` | `GET /api/system/operator-metrics` e `dw system:operator-metrics` |
 | Detalhes de uma execução selecionada e exportação | `GET /waterline/api/instances/...` e `/waterline/api/.../history-export` | `GET /api/workflows/{workflowId}`, `/runs/{runId}` e `/runs/{runId}/history/export`; consulte a [referência da API do Server](./polyglot/server-api-reference.md) |
 | Comandos do operador: cancelar, terminar, reparar, arquivar, sinais, atualizações e consultas | `POST /waterline/api/instances/.../{cancel\|terminate\|repair\|archive}` e rotas de sinais, atualizações e consultas | `POST /api/workflows/{workflowId}/{cancel\|terminate\|repair\|archive}` e `POST /api/system/repair/pass` |
-| Descoberta de topologia e identidade do nó | Incorporado: `php artisan workflow:v2:doctor --json`, objeto `topology`. Serviço: interface nativa do Server conectado | `GET /api/cluster/info`, `GET /api/health`, `GET /api/ready` ou `dw server:info` |
 
 As famílias de campos e os nomes de contrato abaixo não mudam conforme a interface usada. Um Waterline é limitado ao runtime e namespace configurados. Não combina execuções incorporadas com execuções gerenciadas pelo Server.
-
-## Evidências datadas {#dated-evidence-snapshot}
-
-Este resumo distingue o comportamento medido em artefatos publicados dos procedimentos aceitos que cada operador deve ensaiar no próprio ambiente. Uma linha aprovada vale para o cenário e a topologia documentados, não para outros substratos ou implantações maiores em geral.
-
-O inventário atual de provas é:
-
-| Prova e data UTC | Medição direta | Limites |
-| --- | --- | --- |
-| Ensaio de failover em uma região, 2026-07-28 | Conclusão entre nós, perda de uma API, interrupção e recuperação do MySQL, perda do Redis com polling no banco, perda e recuperação do lease de worker e reinício do agendador único. Todas as fases passaram nas asserções de perdas e duplicatas. | Duas APIs com endpoint compartilhado, uma instância MySQL, Redis como aceleração, um worker de fila e um agendador/manutenção em uma região. As interrupções foram de contêineres, não promoções gerenciadas pelo provedor. |
-| Matriz de reinício de temporizadores, 2026-07-28 | Workflows adormecidos terminaram após reiniciar worker e Server, com um agendamento e um disparo de temporizador por execução, sem comandos de replay duplicados. | Recuperação de temporizadores duráveis e replay na topologia publicada, não de estado arbitrário de processos ou efeitos externos. |
-| Matriz de atividades, 2026-07-29 | Recuperação de resultados após reiniciar workers, novas tentativas e tempos limite, observação de heartbeat e cancelamento, registro terminal durável e conclusão idempotente nas interfaces exigidas. | Comportamento do motor no nível de atividade. A aplicação continua controlando a idempotência de efeitos externos. |
-| Matriz de ciclo de vida, 2026-07-29 | Conclusão e falha terminais, início duplicado e reutilização de ids, tempos limite e novas tentativas, continuidade de histórico e prevenção de efeitos duplicados entre PHP, Python, Rust, CLI, API, histórico e Waterline. | Correção do ciclo de vida nos cenários testados, não uma medição de disponibilidade ou desempenho. |
-
-Consulte o [contrato de compatibilidade](./compatibility.md) para as linhas de versões aceitas e ensaie a recuperação documentada na sua implantação antes de afirmar capacidade de failover específica para uma topologia.
-
-### Garantias medidas e procedimentos aceitos {#measured-guarantee-vs-supported-procedure}
-
-| Falha ou resultado | Prova direta das evidências datadas | Procedimento aceito | O que não demonstra |
-| --- | --- | --- | --- |
-| Perda de uma API | Uma das duas APIs foi encerrada, a sobrevivente foi alcançada pelo endpoint comum, o estado confirmado foi preservado e a execução terminou. | Retire nós com `/api/ready`, repita requisições interrompidas e confira topologia e registro antes de restaurar tráfego. | Perda total da frota, isolamento de zona ou partições arbitrárias. |
-| Interrupção do banco de dados | As duas APIs deixaram de ficar prontas; o estado durável sobreviveu, um worker substituto recuperou a tarefa após o lease expirar, a execução terminou e uma conclusão duplicada foi recusada. | Restaure primeiro o banco gravável, espere prontidão, invalide o proprietário antigo e verifique uma execução antes de retomar tráfego. A promoção gerenciada exige fencing do provedor, RPO e tempos medidos. | Promoção de banco gerenciado, escritas confirmadas durante split-brain ou RPO/RTO além da interrupção local medida. |
-| Interrupção do Redis | A prontidão indicou aceleração degradada enquanto o polling do banco preservou o estado; repetir a requisição de polling não duplicou um lease e a prontidão voltou ao restaurar Redis. | Mantenha Redis como aceleração, tolere o aviso, restaure-o após a persistência e confirme que a latência de descoberta volta à referência. | Redis com dois primários, cache durante partições ou tempos de promoção do provedor. |
-| Reinício ou perda de worker | O ensaio recuperou e terminou um workflow com lease após perder o worker. A matriz de atividade posterior provou recuperação durável de resultados e conclusão idempotente. | Deixe leases expirarem ou drene workers, inicie um substituto compatível, verifique registro e reivindicação e mantenha efeitos externos idempotentes. | Estado local ao processo não armazenado ou efeitos externos exatamente uma vez. |
-| Reinício do Server ou agendador | A matriz terminou workflows adormecidos após reiniciar o Server sem duplicar temporizadores. O ensaio preservou progresso ao perder uma API e reiniciar um agendador único. | Restaure persistência, torne os papéis prontos, confirme um só agendador/manutenção, registro e uma conclusão representativa. | Perda simultânea de todos os nós do Server e persistência, failover multirregião ou agendadores duplicados como topologia estável. |
-| Entrega duplicada | A recuperação do banco e a perda do worker registraram uma conclusão lógica e recusaram a duplicada com HTTP `409`. Com Redis degradado, o lease original foi reutilizado. A matriz de atividade aprovou separadamente a conclusão idempotente. | Use identidades estáveis de requisição e tarefa, respeite recusas de tentativas obsoletas e torne os efeitos de atividades idempotentes. | Garantia universal de entrega ou efeitos exatamente uma vez fora do motor durável. |
-| Conclusão terminal | Workflows entre nós, perda de API, recuperação do banco e perda do worker chegaram a `completed`. A matriz posterior aprovou conclusão, falha, cancelamento, término, tempo limite e novas tentativas. | Verifique a execução selecionada e seu histórico/exportação antes de arquivar ou declarar recuperação. | Cargas, integrações ou combinações de falhas não testadas. |
-
-### Maior teste de carga atual {#largest-current-load-cell}
-
-O maior teste configurado inicia **1.000 workflows** com concorrência de início **8** e **8** workers fazendo polling em paralelo por 120 segundos. Exige pelo menos 98% de conclusão dos inícios e verifica disponibilidade de endpoints, esvaziamento de chaves de cache, cobertura de amostras e limites de recursos.
-
-Trate-o como um **teste breve de correção**, não como uma medição sustentada em escala de produção. Não estabelece promessas universais de vazão, latência, memória ou concorrência máxima. Determine esses valores com testes de desempenho e prolongados para a topologia, mistura de workers, banco de dados, cache e versão exatos que vai operar.
-
-### Exclusões explícitas {#explicitly-out-of-scope}
-
-As evidências não cobrem:
-
-- Partições de rede
-- Desvio deliberado do relógio
-- Operação multirregião
-- Comportamento split-brain
-
-Esses experimentos não são requisitos de publicação. São requisitos para fazer as afirmações correspondentes sobre partições, desvio de relógio, multirregião ou split-brain. O escopo aceito continua sendo a topologia publicada com seu pacote de recuperação e o comportamento medido nos cenários documentados. Cenários de caos não aceitos não provam que os procedimentos documentados de uma região sejam inutilizáveis.
 
 ## Topologias aceitas {#supported-topologies}
 
@@ -105,12 +60,6 @@ O Durable Workflow aceita as topologias operacionais abaixo. Os nomes da primeir
 | --- | --- | --- | --- |
 | `embedded`, um nó | Waterline, plano de controle, saúde, reconstrução, exportação e arquivamento em um processo de aplicação com um banco durável e um cache. | Processo Laravel, banco durável e cache em um host. | A perda do host ou banco interrompe o serviço. Restaure primeiro estado durável, um nó pronto e o registro dos workers antes de retomar tráfego. |
 | `embedded`, cluster pequeno em uma região | Um banco compartilhado, cache compartilhado para despertar, compatibilidade e configuração iguais e nós ativos no mesmo datacenter ou região para limitar a latência de filas e temporizadores. | Banco e cache compartilhados, coordenação de despertar, balanceador e agendador ou manutenção únicos. | Perder um nó reduz capacidade, não correção. Perder banco bloqueia tráfego; perder só Redis degrada aceleração e avisa enquanto o polling durável preserva correção. Failover do agendador e atualizações são procedimentos explícitos, não promessas de HA automática. |
-| Distribuição `standalone_server` | Consulte [Implantações autogerenciadas](./deployment.md) e aplique as mesmas distinções de saúde, estatísticas, exportação, arquivamento e filas por `/api/system/...`, `/api/workflows/...` ou um Waterline de serviço separado. | Banco e Redis compartilhados, contêineres API, workers escalados separadamente, observador Waterline opcional e agendador/manutenção únicos. | API e Waterline são substituíveis; banco, Redis e agendador definem a ordem de recuperação. Restaure persistência e verifique `/api/ready`, `/api/cluster/info` e registro antes de devolver tráfego. |
-| `split_control_execution` | Mesmo contrato de `standalone_server`, com papéis em suas classes próprias: `ingress_node`, `control_plane_node`, `scheduler_node`, `matching_node`, `execution_node`. Mesmas métricas, saúde e comandos por nó. Direcione leituras administrativas ao nó proprietário do papel. | A lista de [Topologia de papéis do Server](./polyglot/server-role-topology.md) indica qual subsistema falha primeiro. Banco, Redis e eleição do agendador único continuam riscos globais. | Mesma ordem de `standalone_server`; verifique `topology.current_shape`, `topology.current_process_class` e `topology.current_roles` por nó. Uma rota em classe incorreta retorna `503 topology_role_unavailable`. |
-
-`split_control_execution` não é outro motor nem produto. Tem o mesmo contrato de `standalone_server` com as classes por papel de `topology.shape_assignments`. O restante do guia vale para os dois modos, salvo quando uma seção nomeia um papel específico. [Topologia de papéis do Server](./polyglot/server-role-topology.md) contém o vocabulário, os limites de autoridade e o caminho de migração.
-
-O Waterline no modo de serviço é um observador, não outra topologia do Server. Adicioná-lo ou removê-lo não altera `topology.current_shape`, a disponibilidade de API ou CLI nativas nem o runtime proprietário de uma execução.
 
 Publique no procedimento da sua topologia a ordem de restauração, frequência de backups, atraso esperado de failover e comportamento vinculado a uma região. O contrato do produto indica o que medir. O da sua implantação registra tempos de recuperação, passos manuais e domínios de falha que você aceita.
 
@@ -120,8 +69,6 @@ Use a tabela anterior como resumo e escreva o procedimento com estes modelos de 
 
 - **Laravel incorporado, um nó**: um processo controla em conjunto plano de controle, correspondência, projeção, agendador e execução. Perdê-lo interrompe comandos duráveis, progresso, disparo de agendamentos e leituras do operador até a mesma aplicação voltar a ficar pronta com armazenamento durável intacto.
 - **Laravel incorporado, cluster pequeno em uma região**: perder um nó comum deve retirar apenas parte da capacidade HTTP e dos workers. Os demais continuam reivindicando trabalho do armazenamento compartilhado. O banco de dados compartilhado, o despertar pelo cache compartilhado e o nó proprietário do agendador ou manutenção únicos são os principais limites de correção da frota.
-- **Server independente (`standalone_server`)**: perder um `server_http_node` deve interromper a entrada e os comandos apenas nesse nó. Workers saudáveis podem terminar seus leases e outras APIs atender ao tráfego. Perder um `worker_node` deve aumentar pendências, idade da fila ou avisos de compatibilidade apenas em `(connection, queue, compatibility)` afetados. Perder `scheduler_node` pausa novos agendamentos e varreduras sem invalidar workflows ativos. Perder o banco de dados interrompe toda a frota. Perder apenas Redis preserva o polling durável, degrada `long_poll_wake_acceleration` e aumenta a latência de descoberta até a reconexão.
-- **Server com papéis separados (`split_control_execution`)**: cada papel tem sua classe de processo: `ingress_node`, `control_plane_node`, `scheduler_node`, `matching_node` e `execution_node`. Perder uma classe degrada apenas seu papel: entrada interrompe HTTP externo; plano de controle recusa comandos rapidamente enquanto os leases continuam; correspondência usa descoberta direta; agendador pausa agendamentos e registra omitidos; execução acumula tarefas prontas sem perder estado. O banco de dados continua sendo uma interrupção global. Perder apenas Redis degrada a aceleração com o mesmo polling do banco e aviso de prontidão de `standalone_server`.
 
 Se sua implantação depender de outras premissas, trate essa topologia como um procedimento separado com contrato validado próprio, em vez de presumir que o guia de autosserviço se aplica sem alterações.
 
@@ -134,28 +81,8 @@ As topologias aceitas só estão prontas para produção quando o procedimento d
 | `embedded`, um nó | Calendário de backups do banco, expectativas de preservação de cache, revisão exata e snapshot de ambiente/configuração para restaurar, atraso máximo aceito e evidência do último ensaio bem-sucedido. |
 | `embedded`, cluster pequeno em uma região | Todo o pacote de um nó, mais o proprietário atual do agendador ou manutenção, impacto previsto de perder um nó diante de banco ou cache compartilhados e passos para restaurar a coordenação de despertar. |
 | Distribuição `standalone_server` | Frequência de backups do banco e Redis, imagem/digest fixado, localização de credenciais, failover previsto de `server_http_node`, `worker_node`, `scheduler_node`, última verificação da restauração com `/api/ready` e `/api/cluster/info` e última prova de novo registro dos workers. |
-| Distribuição `split_control_execution` | Todo o pacote `standalone_server`, mais escala e falhas esperadas por classe `ingress_node`, `control_plane_node`, `scheduler_node`, `matching_node`, `execution_node` e regras para redirecionar ao receber `503 topology_role_unavailable` de um nó incorreto. |
 
 Se esse pacote estiver ausente, desatualizado ou não testado, considere a topologia adequada apenas ao desenvolvimento, independentemente da quantidade de nós ativos.
-
-### Verificar a identidade da topologia antes de confiar na referência {#verify-live-topology-identity-before-trusting-the-baseline}
-
-Em implantações independentes ou com papéis separados, confirme primeiro a identidade publicada pelo próprio nó antes de interpretar falhas de fila, agendador ou papéis. `GET /api/cluster/info` é sua referência oficial:
-
-| Campo | Uso |
-| --- | --- |
-| `topology.current_shape` | Confirma se o nó anuncia `embedded`, `standalone_server` ou `split_control_execution`. |
-| `topology.current_roles` | Confirma os papéis lógicos realmente hospedados pelo nó. |
-| `topology.supported_shapes` | Confirma quais topologias a compilação atual aceita publicamente. |
-| `topology.shape_assignments` | Associa cada topologia aceita a conjuntos de papéis por classe de processo para compará-los com o nó atual. |
-
-Use esses campos como primeira verificação de divergência da topologia durante as implantações:
-
-- No Server independente de autosserviço, os nós API devem continuar anunciando `api_ingress`, `control_plane`, `matching` e `history_projection`; os nós do agendador, `scheduler`; e os workers, `execution_plane`.
-- Em papéis separados, verifique se `current_roles` de cada nó corresponde a um conjunto documentado de `shape_assignments` antes de atribuir atrasos de fila ou agendador a um worker.
-- Se `current_roles` não corresponder ao plano, considere duvidosas as referências de fila e failover até corrigir a identidade do nó.
-
-Instalações incorporadas não publicam `/api/cluster/info`. Para ver a topologia local, execute `php artisan workflow:v2:doctor --json` e inspecione `topology`. Ele publica o mesmo esquema e contém `current_shape`, `current_process_class`, `current_roles`, `execution_mode` e o resumo aninhado `matching_role` da aplicação.
 
 ## Diagnósticos bloqueantes e indicativos {#blocking-and-advisory-diagnostics}
 
@@ -252,30 +179,13 @@ Use o detalhe das filas ou `dw task-queue:describe` se o fluxo piorar e for prec
 | --- | --- | --- |
 | `accepting` | Há slots livres e nenhum limite do Server foi atingido. | Referência saudável. |
 | `saturated` | Todos os slots registrados têm lease. | Pressão de capacidade dos workers. |
-| `throttled` | Um limite de leases ativos ou ritmo de despacho do Server retém a fila de propósito. | Indicativo, salvo limite inesperado ou pendências acima da referência publicada. |
 | `no_slots` | Há workers ativos registrados, mas nenhum anuncia slots para esse tipo de tarefa. | Bloqueante para a fila. |
 | `no_active_workers` | Nenhum poller saudável atende à fila atualmente. | Bloqueante para a fila. |
-| `unavailable` | A fila não consegue adquirir o bloqueio exigido pelo caminho de admissão. | Bloqueante até recuperar essa dependência. |
 
 Use esses estados junto aos dados do fluxo:
 
 - `tasks_added_last_minute > tasks_dispatched_last_minute` junto com `saturated` significa que a entrada durável supera a capacidade dos workers.
-- O mesmo desequilíbrio junto de `throttled` significa que um limite explícito do Server retém a fila. Avalie-o conforme o contrato pretendido desse limite, não como desempenho sem restrições.
 - Se a idade da tarefa pronta mais antiga aumentar junto de `no_active_workers` ou pollers obsoletos, a fila perdeu reivindicantes saudáveis. Trate isso como uma interrupção de roteamento nesse escopo.
-
-### Implantação do papel de correspondência {#matching-role-deployment-shape}
-
-Use `operator_metrics.matching_role.*` para confirmar qual contrato de correspondência e despacho o nó atual realmente fornece:
-
-| Dado | Significado |
-| --- | --- |
-| `operator_metrics.matching_role.queue_wake_enabled` | Se o nó ainda executa o despertar por polling amplo dentro do loop do worker de fila. |
-| `operator_metrics.matching_role.shape` | `in_worker` se o nó mantém esse despertar; `dedicated` se espera um processo separado de `workflow:v2:repair-pass --loop` para a varredura. |
-| `operator_metrics.matching_role.task_dispatch_mode` | Modo usado para tarefas prontas: `queue` ou `poll`. |
-| `operator_metrics.matching_role.partition_primitives` | Eixos fixados de roteamento, em ordem: `connection`, `queue`, `compatibility`, `namespace`. |
-| `operator_metrics.matching_role.backpressure_model` | Limite durável de admissão aplicado pelo motor. V2 informa `lease_ownership`. |
-
-Esses campos são locais ao nó, não globais. Em uma implantação com formatos mistos, leia o snapshot de cada nó ou pod para o qual muda o tráfego para confirmar onde ficou o papel de correspondência antes de interpretar mudanças de pendências ou pollers como saúde do worker.
 
 ### Telemetria de workers e SDKs {#worker-and-sdk-telemetry}
 
