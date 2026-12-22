@@ -39,6 +39,41 @@ cleanup make the same decisions after a restart.
 Existing `cancel()` closes a run immediately and does not resume workflow
 cleanup. `terminate()` also closes it immediately, with a `Terminated` outcome.
 
+## What cleanup can use {#cleanup-steps}
+
+On Server 3.74.0 and earlier, the cleanup of a cancelled run can use only some
+steps:
+
+| Step | In the cleanup of a cancelled run |
+| --- | --- |
+| Activity, local activity, timer, side effect | Works |
+| Waiting for a child workflow that was started before the request and isn't cancelled with the run | Works |
+| New child workflow | Refused |
+| Group or selection, for example an activity raced against a timer | Refused |
+| Condition or signal wait | Refused |
+| New cancellation scope, also a shielded one | Refused |
+| Memo, search attributes, version marker | Refused |
+
+**A refused step loses the rest of the cleanup.** The Server refuses every
+attempt of the workflow task, so no later cleanup step runs. When the cleanup
+time is over, it closes the run as `cancelled` with the cleanup outcome
+`deadline_expired`.
+
+To avoid that:
+
+- **Run the steps one after the other.** If your SDK can start an activity
+  without waiting for it, start several and then wait for each. They run at the
+  same time without a group.
+- **Set a timeout on the activity** instead of racing it against a timer.
+- **Cancel a scope instead of the run** if the cleanup needs more. After a
+  cancelled [scope](#cancellation-scopes), all these steps work. Do the work in
+  a scope, and cancel the scope from a signal or update handler. The run then
+  completes, unless the workflow fails it.
+
+A memo, search attributes, a version marker and a new scope are also refused
+between the request and the workflow's next wait. The workflow then never
+receives the cancellation.
+
 ## Choose operation policies
 
 | Policy | Child workflow | Remote activity | Local activity |
@@ -63,8 +98,8 @@ heartbeats. PHP uses supervised callback processes. Python supervises async and
 synchronous callbacks. Rust supervises async callback futures. Detached work and
 downstream services need their own cancellation and idempotency behavior.
 
-Cleanup can use a cancellation shield to perform durable activities, timers and
-child calls. The shield preserves the original deadline. If a worker dies,
+Cleanup can use a cancellation shield to perform durable activities and timers;
+see [what cleanup can use](#cleanup-steps). The shield preserves the original deadline. If a worker dies,
 a replacement replays the same delivery boundary and completed cleanup calls
 before resuming. Expiry or termination revokes remaining execution authority.
 

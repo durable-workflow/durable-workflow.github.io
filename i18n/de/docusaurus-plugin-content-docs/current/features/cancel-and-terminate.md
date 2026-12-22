@@ -218,6 +218,11 @@ den er gerade wartet. Fangen Sie ihn ab, führen Sie das Aufräumen aus und lös
 Sie ihn dann erneut aus. Jedes Beispiel gibt reservierten Lagerbestand frei,
 wenn der Versand abgebrochen wird.
 
+Das Aufräumen kann nicht jeden Schritt verwenden. Eine Gruppe, ein neuer
+Kind-Workflow und einige andere werden abgelehnt, und der Rest des Aufräumens
+geht verloren. Siehe
+[Was die Bereinigung verwenden kann](../polyglot/cancellation.md#cleanup-steps).
+
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 

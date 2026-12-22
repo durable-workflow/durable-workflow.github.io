@@ -42,6 +42,43 @@ Das bestehende `cancel()` schließt einen Lauf sofort und setzt die
 Workflow-Bereinigung nicht fort. Auch `terminate()` schließt ihn sofort, mit
 dem Ergebnis `Terminated`.
 
+## Was die Bereinigung verwenden kann {#cleanup-steps}
+
+Bis einschließlich Server 3.74.0 kann die Bereinigung eines abgebrochenen Laufs
+nur einige Schritte verwenden:
+
+| Schritt | In der Bereinigung eines abgebrochenen Laufs |
+| --- | --- |
+| Aktivität, lokale Aktivität, Timer, Seiteneffekt | Funktioniert |
+| Warten auf einen Kind-Workflow, der vor der Anfrage gestartet wurde und nicht mit dem Lauf abgebrochen wird | Funktioniert |
+| Neuer Kind-Workflow | Abgelehnt |
+| Gruppe oder Auswahl, zum Beispiel eine Aktivität im Wettlauf mit einem Timer | Abgelehnt |
+| Warten auf eine Bedingung oder ein Signal | Abgelehnt |
+| Neuer Abbruchbereich, auch ein geschützter | Abgelehnt |
+| Memo, Suchattribute, Versionsmarkierung | Abgelehnt |
+
+**Durch einen abgelehnten Schritt geht der Rest der Bereinigung verloren.** Der
+Server lehnt jeden Versuch des Workflow-Tasks ab, sodass kein späterer
+Bereinigungsschritt läuft. Nach Ablauf der Bereinigungszeit schließt er den Lauf
+als `cancelled` mit dem Bereinigungsergebnis `deadline_expired`.
+
+So vermeiden Sie das:
+
+- **Führen Sie die Schritte nacheinander aus.** Wenn Ihr SDK eine Aktivität
+  starten kann, ohne auf sie zu warten, starten Sie mehrere und warten Sie dann
+  auf jede einzelne. Sie laufen auch ohne Gruppe gleichzeitig.
+- **Setzen Sie ein Timeout für die Aktivität,** statt sie gegen einen Timer
+  laufen zu lassen.
+- **Brechen Sie einen Bereich statt des Laufs ab,** wenn die Bereinigung mehr
+  braucht. Nach einem abgebrochenen [Bereich](#cancellation-scopes)
+  funktionieren alle diese Schritte. Erledigen Sie die Arbeit in einem Bereich
+  und brechen Sie ihn aus einem Signal- oder Update-Handler ab. Der Lauf wird
+  dann abgeschlossen, sofern der Workflow ihn nicht fehlschlagen lässt.
+
+Memo, Suchattribute, Versionsmarkierung und ein neuer Bereich werden auch
+zwischen der Anfrage und dem nächsten Warten des Workflows abgelehnt. Der
+Workflow erhält den Abbruch dann nie.
+
 ## Richtlinien für Operationen wählen {#choose-operation-policies}
 
 | Richtlinie | Kind-Workflow | Entfernte Aktivität | Lokale Aktivität |
@@ -68,8 +105,9 @@ und synchrone Callbacks. Rust überwacht asynchrone Callback-Futures. Abgekoppel
 Arbeit und nachgelagerte Dienste benötigen ein eigenes Abbruch- und
 Idempotenzverhalten.
 
-Die Bereinigung kann einen Abbruchschutz verwenden, um dauerhafte Aktivitäten,
-Timer und Kindaufrufe auszuführen. Der Schutz erhält die ursprüngliche Frist.
+Die Bereinigung kann einen Abbruchschutz verwenden, um dauerhafte Aktivitäten
+und Timer auszuführen; siehe
+[Was die Bereinigung verwenden kann](#cleanup-steps). Der Schutz erhält die ursprüngliche Frist.
 Fällt ein Worker aus, gibt ein Ersatz denselben Zustellungspunkt und die bereits
 abgeschlossenen Bereinigungsaufrufe wieder, bevor er fortfährt. Fristablauf oder
 Terminierung entziehen die verbleibende Ausführungsberechtigung.

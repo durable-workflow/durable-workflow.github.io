@@ -63,6 +63,15 @@ Ambas políticas crean una ejecución cuando el ID no está en uso.
 Ninguna política reabre una ejecución cerrada ni sustituye una ejecución. Usa
 un ID de workflow nuevo para una ejecución nueva.
 
+:::note SDK de TypeScript anterior a la 0.4.6
+
+Actualiza a la versión 0.4.7 o posterior. En las versiones anteriores, un inicio
+rechazado detiene la ejecución abierta: sus tareas de workflow fallan a partir
+de ese momento. Hasta que actualices, usa `use-existing`, que no rechaza el
+inicio mientras la ejecución está abierta.
+
+:::
+
 ## Iniciar un workflow {#start-a-workflow}
 
 Cada ejemplo inicia `orders.process` con el ID de workflow `order-1042` en la

@@ -66,6 +66,15 @@ est inutilisé.
 Aucune politique ne rouvre une exécution fermée ni ne remplace une exécution.
 Utilisez un nouvel identifiant de workflow pour une nouvelle exécution.
 
+:::note SDK TypeScript, versions antérieures à 0.4.6
+
+Passez à la version 0.4.7 ou ultérieure. Dans les versions antérieures, un
+démarrage refusé arrête l’exécution ouverte : ses tâches de workflow échouent à
+partir de ce moment. En attendant la mise à niveau, utilisez `use-existing`, qui
+ne refuse pas le démarrage tant que l’exécution est ouverte.
+
+:::
+
 ## Démarrer un workflow {#start-a-workflow}
 
 Chaque exemple démarre `orders.process` avec l’identifiant de workflow

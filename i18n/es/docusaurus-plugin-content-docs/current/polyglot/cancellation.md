@@ -42,6 +42,43 @@ El método existente `cancel()` cierra la ejecución inmediatamente y no reanuda
 la limpieza del workflow. `terminate()` también la cierra inmediatamente, con
 el resultado `Terminated`.
 
+## Qué puede usar la limpieza {#cleanup-steps}
+
+Hasta Server 3.74.0 inclusive, la limpieza de una ejecución cancelada solo puede
+usar algunos pasos:
+
+| Paso | En la limpieza de una ejecución cancelada |
+| --- | --- |
+| Actividad, actividad local, temporizador, efecto secundario | Funciona |
+| Esperar un workflow hijo iniciado antes de la solicitud y que no se cancela con la ejecución | Funciona |
+| Workflow hijo nuevo | Rechazado |
+| Grupo o selección, por ejemplo una actividad en carrera con un temporizador | Rechazado |
+| Espera de una condición o de una señal | Rechazado |
+| Ámbito de cancelación nuevo, aunque esté protegido | Rechazado |
+| Memo, atributos de búsqueda, marcador de versión | Rechazado |
+
+**Un paso rechazado hace perder el resto de la limpieza.** El Server rechaza
+todos los intentos de la tarea de workflow, así que no se ejecuta ningún paso
+posterior. Cuando se agota el tiempo de limpieza, cierra la ejecución como
+`cancelled` con el resultado de limpieza `deadline_expired`.
+
+Para evitarlo:
+
+- **Ejecuta los pasos uno tras otro.** Si tu SDK puede iniciar una actividad sin
+  esperarla, inicia varias y espera después cada una. Se ejecutan a la vez sin
+  necesidad de un grupo.
+- **Pon un tiempo de espera a la actividad** en lugar de hacerla competir con un
+  temporizador.
+- **Cancela un ámbito en lugar de la ejecución** si la limpieza necesita más.
+  Tras cancelar un [ámbito](#cancellation-scopes), todos estos pasos funcionan.
+  Haz el trabajo en un ámbito y cancélalo desde un manejador de señales o de
+  actualizaciones. La ejecución se completa entonces, salvo que el workflow la
+  haga fallar.
+
+El memo, los atributos de búsqueda, el marcador de versión y un ámbito nuevo
+también se rechazan entre la solicitud y la siguiente espera del workflow. En
+ese caso, el workflow nunca recibe la cancelación.
+
 ## Elegir las políticas de las operaciones {#choose-operation-policies}
 
 | Política | Workflow hijo | Actividad remota | Actividad local |
@@ -68,7 +105,8 @@ los futuros de callbacks asíncronos. El trabajo desacoplado y los servicios
 posteriores necesitan sus propios mecanismos de cancelación e idempotencia.
 
 La limpieza puede utilizar una protección contra cancelación para realizar
-actividades duraderas, temporizadores y llamadas a hijos. La protección conserva
+actividades duraderas y temporizadores; consulta
+[qué puede usar la limpieza](#cleanup-steps). La protección conserva
 el plazo original. Si un worker muere, su sustituto reproduce el mismo límite
 de entrega y las llamadas de limpieza completadas antes de continuar. El
 vencimiento o la terminación revocan la autoridad de ejecución restante.

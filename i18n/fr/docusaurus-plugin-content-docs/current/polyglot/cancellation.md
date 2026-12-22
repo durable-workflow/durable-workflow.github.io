@@ -42,6 +42,43 @@ La méthode existante `cancel()` ferme immédiatement une exécution sans
 reprendre le nettoyage du workflow. `terminate()` la ferme aussi immédiatement,
 avec le résultat `Terminated`.
 
+## Ce que le nettoyage peut utiliser {#cleanup-steps}
+
+Jusqu'à Server 3.74.0 inclus, le nettoyage d'une exécution annulée ne peut
+utiliser que certaines étapes :
+
+| Étape | Dans le nettoyage d'une exécution annulée |
+| --- | --- |
+| Activité, activité locale, temporisateur, effet de bord | Fonctionne |
+| Attente d'un workflow enfant démarré avant la demande et qui n'est pas annulé avec l'exécution | Fonctionne |
+| Nouveau workflow enfant | Refusé |
+| Groupe ou sélection, par exemple une activité en concurrence avec un temporisateur | Refusé |
+| Attente d'une condition ou d'un signal | Refusé |
+| Nouvelle portée d'annulation, même protégée | Refusé |
+| Mémo, attributs de recherche, marqueur de version | Refusé |
+
+**Une étape refusée fait perdre le reste du nettoyage.** Le Server refuse chaque
+tentative de la tâche de workflow, donc aucune étape suivante ne s'exécute. Une
+fois le temps de nettoyage écoulé, il ferme l'exécution avec l'état `cancelled`
+et le résultat de nettoyage `deadline_expired`.
+
+Pour l'éviter :
+
+- **Exécutez les étapes l'une après l'autre.** Si votre SDK peut démarrer une
+  activité sans l'attendre, démarrez-en plusieurs, puis attendez chacune
+  d'elles. Elles s'exécutent en même temps sans groupe.
+- **Fixez un délai d'expiration à l'activité** au lieu de la mettre en
+  concurrence avec un temporisateur.
+- **Annulez une portée plutôt que l'exécution** si le nettoyage a besoin de
+  plus. Après l'annulation d'une [portée](#cancellation-scopes), toutes ces
+  étapes fonctionnent. Faites le travail dans une portée et annulez-la depuis un
+  gestionnaire de signal ou de mise à jour. L'exécution se termine alors
+  normalement, sauf si le workflow la fait échouer.
+
+Un mémo, des attributs de recherche, un marqueur de version et une nouvelle
+portée sont aussi refusés entre la demande et la prochaine attente du workflow.
+Le workflow ne reçoit alors jamais l'annulation.
+
 ## Choisir les politiques des opérations {#choose-operation-policies}
 
 | Politique | Workflow enfant | Activité distante | Activité locale |
@@ -70,7 +107,8 @@ services en aval nécessitent leur propre comportement d'annulation et
 d'idempotence.
 
 Le nettoyage peut utiliser un bouclier d'annulation pour effectuer des
-activités durables, des temporisateurs et des appels d'enfants. Le bouclier
+activités durables et des temporisateurs ; voir
+[ce que le nettoyage peut utiliser](#cleanup-steps). Le bouclier
 conserve l'échéance d'origine. Si un worker meurt, son remplaçant relit la même
 frontière de livraison et les appels de nettoyage terminés avant de reprendre.
 L'expiration ou la terminaison révoque l'autorité d'exécution restante.

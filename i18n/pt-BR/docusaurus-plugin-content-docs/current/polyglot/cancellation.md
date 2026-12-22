@@ -42,6 +42,43 @@ O `cancel()` existente fecha uma execução imediatamente e não retoma a limpez
 do workflow. `terminate()` também a fecha imediatamente, com resultado
 `Terminated`.
 
+## O que a limpeza pode usar {#cleanup-steps}
+
+Até o Server 3.74.0, inclusive, a limpeza de uma execução cancelada só pode usar
+alguns passos:
+
+| Passo | Na limpeza de uma execução cancelada |
+| --- | --- |
+| Atividade, atividade local, temporizador, efeito colateral | Funciona |
+| Esperar um workflow filho iniciado antes da solicitação e que não é cancelado com a execução | Funciona |
+| Novo workflow filho | Recusado |
+| Grupo ou seleção, por exemplo uma atividade disputando com um temporizador | Recusado |
+| Espera de uma condição ou de um sinal | Recusado |
+| Novo escopo de cancelamento, mesmo protegido | Recusado |
+| Memo, atributos de busca, marcador de versão | Recusado |
+
+**Um passo recusado faz perder o restante da limpeza.** O Server recusa todas as
+tentativas da tarefa de workflow, então nenhum passo posterior é executado.
+Quando o tempo de limpeza se esgota, ele fecha a execução como `cancelled` com o
+resultado de limpeza `deadline_expired`.
+
+Para evitar isso:
+
+- **Execute os passos um após o outro.** Se o seu SDK consegue iniciar uma
+  atividade sem esperar por ela, inicie várias e depois espere cada uma. Elas
+  são executadas ao mesmo tempo sem um grupo.
+- **Defina um timeout para a atividade** em vez de colocá-la em disputa com um
+  temporizador.
+- **Cancele um escopo em vez da execução** se a limpeza precisar de mais. Depois
+  do cancelamento de um [escopo](#cancellation-scopes), todos esses passos
+  funcionam. Faça o trabalho em um escopo e cancele-o a partir de um handler de
+  sinal ou de atualização. A execução então é concluída, a menos que o workflow
+  a faça falhar.
+
+Memo, atributos de busca, marcador de versão e um novo escopo também são
+recusados entre a solicitação e a próxima espera do workflow. Nesse caso, o
+workflow nunca recebe o cancelamento.
+
 ## Escolher políticas das operações {#choose-operation-policies}
 
 | Política | Workflow filho | Atividade remota | Atividade local |
@@ -69,7 +106,8 @@ futures de callbacks assíncronos. Trabalho desacoplado e serviços downstream
 precisam de seu próprio comportamento de cancelamento e idempotência.
 
 A limpeza pode usar um escudo de cancelamento para executar atividades
-duráveis, temporizadores e chamadas a filhos. O escudo preserva o prazo
+duráveis e temporizadores; consulte
+[o que a limpeza pode usar](#cleanup-steps). O escudo preserva o prazo
 original. Se um worker morrer, seu substituto reproduz o mesmo ponto de entrega
 e as chamadas de limpeza concluídas antes de retomar. A expiração ou a
 terminação revoga a autoridade de execução restante.

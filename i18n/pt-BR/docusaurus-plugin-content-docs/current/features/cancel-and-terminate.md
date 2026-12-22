@@ -215,6 +215,10 @@ O código de workflow recebe a solicitação como um erro na chamada durável qu
 está aguardando. Capture-o, execute a limpeza e depois relance-o. Cada exemplo
 libera o estoque reservado quando o envio é cancelado.
 
+A limpeza não pode usar todos os passos. Um grupo, um novo workflow filho e
+alguns outros são recusados, e o restante da limpeza se perde. Consulte
+[O que a limpeza pode usar](../polyglot/cancellation.md#cleanup-steps).
+
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 

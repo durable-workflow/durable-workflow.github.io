@@ -213,6 +213,10 @@ El código de workflow recibe la solicitud como un error en la llamada durable e
 la que está esperando. Captúralo, ejecuta la limpieza y vuelve a lanzarlo. Cada
 ejemplo libera el stock reservado cuando se cancela el envío.
 
+La limpieza no puede usar todos los pasos. Un grupo, un workflow hijo nuevo y
+algunos otros se rechazan, y se pierde el resto de la limpieza. Consulta
+[Qué puede usar la limpieza](../polyglot/cancellation.md#cleanup-steps).
+
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
