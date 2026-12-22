@@ -5,7 +5,7 @@
   "description": "Type-checks the documentation's TypeScript examples against the published TypeScript SDK.",
   "type": "module",
   "devDependencies": {
-    "@durable-workflow/sdk": "0.4.1",
+    "@durable-workflow/sdk": "0.4.2",
     "@types/node": "22.20.7",
     "typescript": "6.0.3"
   }

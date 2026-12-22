@@ -16,24 +16,24 @@
     "typescript_sdk": {
       "package": "@durable-workflow/sdk",
       "registry": "npm",
-      "version": "0.3.0",
-      "integrity": "sha512-leCVlgAHETzyPA8RmSAnvUi2kb3NUF0pjb9G8pAWppR9c1X26RUceyV+q19mst2/20iweYp6Jv4uF02btZo+zw==",
-      "tarball_sha256": "6bfcbc78f9bdabeed2fc67f4adfa0057929546ff8b19b98e3453ebb2a170ab01",
-      "source_revision": "5d86801a912cd2262d8dbe7acb450ec7a29c0fc9"
+      "version": "0.4.2",
+      "integrity": "sha512-17saXRmpbghkRET6GB5NONQcrkpuHR7AyC0Rrq8YqakZVJ2FJ4bOwUNHmGgPBBxu6G5571cl0bWKlorIf2URLg==",
+      "tarball_sha256": "c19cfdfd2a06f0bb324585c90f8a8b8dd0df51b32059ddf28118d7405f721a15",
+      "source_revision": "af939b727ada3cdcb52d2018236b4f5b693b1379"
     },
     "typescript_sdk_predecessor": {
       "package": "@durable-workflow/sdk",
       "registry": "npm",
-      "version": "0.2.1",
-      "integrity": "sha512-9NIRL9yE6CHY3rGJNHhFZX/v7/NNcz2OnFoEYDzsTRxBqnhePZpb+1Vu6JP5ytYJHlGIUmtqEcvyAcfXXzv9rw==",
-      "tarball_sha256": "4faa5f7f1f797ba6506be052bdc390ddd41699c6f1549230004df9dec400ce08",
-      "source_revision": "b4080824b9a467f35d3b60d27c7004e3598e0eed"
+      "version": "0.4.1",
+      "integrity": "sha512-Qfo0++YNT6rUulYip7xF5We49e/pfQzyE9W2AYVVHzxRh6PjJgPBn81c1YtgfBNN4BlSQR/DKGEyscgtMCc9mg==",
+      "tarball_sha256": "7cee7f7e3afeaa9eb8bda613740a2c2b8d2e0094b7e546c633b46fe93e18f749",
+      "source_revision": "11e3721fa18528073d7c2535fba4bfc0bebb2142"
     },
     "native_servers": [
       {
         "image": "ghcr.io/durable-workflow/server",
-        "version": "3.72.0",
-        "image_index": "sha256:edb68fbc136c7319899e6ba60757f5541c0571ba486ce9331f89931609c8e2bb",
+        "version": "3.73.0",
+        "image_index": "sha256:938a37d6fa2b1d9dd2f273ea901b5aaa40b2ba74e31d397c87966ab456dd94e2",
         "scenarios": [
           "published_artifact_install_only",
           "typescript_polyglot_directions"
@@ -108,8 +108,8 @@
         "the implementation does not claim the runtime or surface under test"
       ],
       "evidence": {
-        "package": "https://registry.npmjs.org/@durable-workflow/sdk/0.3.0",
-        "provenance": "https://www.npmjs.com/package/@durable-workflow/sdk/v/0.3.0#provenance"
+        "package": "https://registry.npmjs.org/@durable-workflow/sdk/0.4.2",
+        "provenance": "https://www.npmjs.com/package/@durable-workflow/sdk/v/0.4.2#provenance"
       }
     },
     {
@@ -140,9 +140,9 @@
         "the implementation does not claim the runtime or surface under test"
       ],
       "evidence": {
-        "runner": "https://github.com/durable-workflow/.github/blob/cdd7673af58cd2690912cd554f1d7a5d8cbcbe35/conformance/polyglot/README.md",
-        "tuple": "https://github.com/durable-workflow/.github/blob/cdd7673af58cd2690912cd554f1d7a5d8cbcbe35/conformance/polyglot/qualified-artifact-tuple.json",
-        "run": "https://github.com/durable-workflow/.github/actions/runs/50706449108"
+        "runner": "https://github.com/durable-workflow/.github/blob/e361cf6d237ae820ef7363599efeb0f3815680c4/conformance/polyglot/README.md",
+        "tuple": "https://github.com/durable-workflow/.github/blob/e361cf6d237ae820ef7363599efeb0f3815680c4/conformance/polyglot/qualified-artifact-tuple.json",
+        "run": "https://github.com/durable-workflow/.github/actions/runs/50958639463"
       }
     },
     {
@@ -170,12 +170,12 @@
       ],
       "unsupported_when": [
         "the implementation does not claim the runtime or surface under test",
-        "the case is the ordered activity cause chain, which the TypeScript 0.3.0 failure report does not carry"
+        "the case is the ordered activity cause chain, which the TypeScript 0.4.2 failure report does not carry"
       ],
       "evidence": {
-        "runner": "https://github.com/durable-workflow/.github/blob/cdd7673af58cd2690912cd554f1d7a5d8cbcbe35/conformance/failures/pairwise/README.md",
-        "receipt": "https://github.com/durable-workflow/.github/blob/cdd7673af58cd2690912cd554f1d7a5d8cbcbe35/conformance/failures/pairwise/installed-native-3.69.0-typescript.json",
-        "matrix_receipt": "https://github.com/durable-workflow/.github/blob/cdd7673af58cd2690912cd554f1d7a5d8cbcbe35/conformance/failures/pairwise/installed-native-3.69.0.json"
+        "runner": "https://github.com/durable-workflow/.github/blob/e361cf6d237ae820ef7363599efeb0f3815680c4/conformance/failures/pairwise/README.md",
+        "receipt": "https://github.com/durable-workflow/.github/blob/e361cf6d237ae820ef7363599efeb0f3815680c4/conformance/failures/pairwise/installed-native-3.69.0-typescript.json",
+        "matrix_receipt": "https://github.com/durable-workflow/.github/blob/e361cf6d237ae820ef7363599efeb0f3815680c4/conformance/failures/pairwise/installed-native-3.69.0.json"
       }
     },
     {
@@ -202,9 +202,9 @@
         "the case decodes a map payload into a bound type, which TypeScript does not bind"
       ],
       "evidence": {
-        "fixture": "https://github.com/durable-workflow/.github/blob/cdd7673af58cd2690912cd554f1d7a5d8cbcbe35/conformance/payloads/payload-decode-recovery-v1.json",
-        "runner": "https://github.com/durable-workflow/sdk-typescript/blob/70b597cd3e03c276a41badf174cd74cd3f4a0310/scripts/conformance/decode_recovery/README.md",
-        "receipt": "https://github.com/durable-workflow/sdk-typescript/tree/70b597cd3e03c276a41badf174cd74cd3f4a0310/conformance/receipts/0.3.0/decode-recovery"
+        "fixture": "https://github.com/durable-workflow/.github/blob/e361cf6d237ae820ef7363599efeb0f3815680c4/conformance/payloads/payload-decode-recovery-v1.json",
+        "runner": "https://github.com/durable-workflow/sdk-typescript/blob/89c3002dff244cdff211efcac929eadf66c95fce/scripts/conformance/decode_recovery/README.md",
+        "receipt": "https://github.com/durable-workflow/sdk-typescript/tree/89c3002dff244cdff211efcac929eadf66c95fce/conformance/receipts/0.4.2/decode-recovery"
       }
     },
     {
@@ -230,10 +230,10 @@
         "the cell is a provisional activity delivery cell, which the TypeScript worker does not negotiate"
       ],
       "evidence": {
-        "fixture": "https://github.com/durable-workflow/.github/blob/cdd7673af58cd2690912cd554f1d7a5d8cbcbe35/conformance/lifecycle/worker-lifecycle-v1.json",
-        "runner": "https://github.com/durable-workflow/sdk-typescript/blob/70b597cd3e03c276a41badf174cd74cd3f4a0310/scripts/conformance/worker_lifecycle/README.md",
-        "receipt": "https://github.com/durable-workflow/sdk-typescript/blob/70b597cd3e03c276a41badf174cd74cd3f4a0310/conformance/receipts/0.3.0/worker-lifecycle.json",
-        "run": "https://github.com/durable-workflow/sdk-typescript/actions/runs/50705325703"
+        "fixture": "https://github.com/durable-workflow/.github/blob/e361cf6d237ae820ef7363599efeb0f3815680c4/conformance/lifecycle/worker-lifecycle-v1.json",
+        "runner": "https://github.com/durable-workflow/sdk-typescript/blob/89c3002dff244cdff211efcac929eadf66c95fce/scripts/conformance/worker_lifecycle/README.md",
+        "receipt": "https://github.com/durable-workflow/sdk-typescript/blob/89c3002dff244cdff211efcac929eadf66c95fce/conformance/receipts/0.4.2/worker-lifecycle.json",
+        "run": "https://github.com/durable-workflow/sdk-typescript/actions/runs/50957985872"
       }
     },
     {
@@ -265,11 +265,11 @@
         "the implementation does not claim the runtime or surface under test"
       ],
       "evidence": {
-        "runner": "https://github.com/durable-workflow/sdk-typescript/blob/70b597cd3e03c276a41badf174cd74cd3f4a0310/scripts/conformance/release_replay/README.md",
-        "receipt": "https://github.com/durable-workflow/sdk-typescript/tree/70b597cd3e03c276a41badf174cd74cd3f4a0310/conformance/receipts/0.3.0/release-replay",
-        "comparison": "https://github.com/durable-workflow/sdk-typescript/blob/70b597cd3e03c276a41badf174cd74cd3f4a0310/conformance/receipts/0.3.0/release-replay/comparison.json",
-        "retained_set": "https://github.com/durable-workflow/.github/blob/cdd7673af58cd2690912cd554f1d7a5d8cbcbe35/conformance/cross-release-replay/sets/typescript/durable-workflow-sdk/0.3.0/sqlite/manifest.json",
-        "predecessor_set": "https://github.com/durable-workflow/.github/blob/cdd7673af58cd2690912cd554f1d7a5d8cbcbe35/conformance/cross-release-replay/sets/typescript/durable-workflow-sdk/0.2.1/sqlite/manifest.json"
+        "runner": "https://github.com/durable-workflow/sdk-typescript/blob/89c3002dff244cdff211efcac929eadf66c95fce/scripts/conformance/release_replay/README.md",
+        "receipt": "https://github.com/durable-workflow/sdk-typescript/tree/89c3002dff244cdff211efcac929eadf66c95fce/conformance/receipts/0.4.2/release-replay",
+        "comparison": "https://github.com/durable-workflow/sdk-typescript/blob/89c3002dff244cdff211efcac929eadf66c95fce/conformance/receipts/0.4.2/release-replay/comparison.json",
+        "retained_set": "https://github.com/durable-workflow/.github/blob/e361cf6d237ae820ef7363599efeb0f3815680c4/conformance/cross-release-replay/sets/typescript/durable-workflow-sdk/0.4.2/sqlite/manifest.json",
+        "predecessor_set": "https://github.com/durable-workflow/.github/blob/e361cf6d237ae820ef7363599efeb0f3815680c4/conformance/cross-release-replay/sets/typescript/durable-workflow-sdk/0.4.1/sqlite/manifest.json"
       }
     }
   ]

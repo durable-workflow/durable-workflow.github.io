@@ -124,10 +124,12 @@ s’exécute de nouveau, quoi que dise sa politique de relance.
 
 :::
 
-:::note SDK TypeScript, versions 0.1.1 à 0.4.0
+:::note SDK TypeScript, versions antérieures à 0.4.2
 
-Un worker démarre de nouveau une activité si elle est encore en cours quand il
-envoie son heartbeat, toutes les 10 secondes. Passez à la version 0.4.1 ou ultérieure.
+Passez à la version 0.4.2 ou ultérieure. Jusqu’à la version 0.4.0 incluse, un worker démarre de
+nouveau une activité si elle est encore en cours quand il envoie son heartbeat, toutes les
+10 secondes. Jusqu’à la version 0.4.1 incluse, une activité en cours peut aussi démarrer de
+nouveau après que son worker est resté plus de 30 secondes sans contact avec le Server.
 
 :::
 

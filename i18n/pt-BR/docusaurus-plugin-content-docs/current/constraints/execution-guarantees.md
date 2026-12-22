@@ -123,10 +123,12 @@ executando roda de novo, diga o que disser sua política de retentativa.
 
 :::
 
-:::note SDK TypeScript, versões 0.1.1 a 0.4.0
+:::note SDK TypeScript, versões anteriores à 0.4.2
 
-Um worker inicia uma atividade de novo se ela ainda estiver em execução quando ele
-envia seu heartbeat, a cada 10 segundos. Atualize para a versão 0.4.1 ou posterior.
+Atualize para a versão 0.4.2 ou posterior. Até a 0.4.0, inclusive, um worker inicia uma atividade
+de novo se ela ainda estiver em execução quando ele envia seu heartbeat, a cada 10 segundos. Até a
+0.4.1, inclusive, uma atividade em execução também pode ser iniciada de novo depois que seu worker
+fica mais de 30 segundos sem contato com o Server.
 
 :::
 
