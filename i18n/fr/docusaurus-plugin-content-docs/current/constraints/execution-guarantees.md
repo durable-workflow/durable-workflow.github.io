@@ -124,6 +124,13 @@ s’exécute de nouveau, quoi que dise sa politique de relance.
 
 :::
 
+:::note SDK TypeScript, versions 0.1.1 à 0.4.0
+
+Un worker démarre de nouveau une activité si elle est encore en cours quand il
+envoie son heartbeat, toutes les 10 secondes. Passez à la version 0.4.1 ou ultérieure.
+
+:::
+
 Un `worker_id` appartient à un seul processus en cours d’exécution. Deux processus
 actifs qui partagent un ID perturbent mutuellement leurs activités : donnez à chacun le sien.
 

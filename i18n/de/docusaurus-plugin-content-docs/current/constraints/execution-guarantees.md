@@ -127,6 +127,13 @@ dabei noch ausführte, erneut, unabhängig von ihrer Wiederholungsrichtlinie.
 
 :::
 
+:::note TypeScript-SDK 0.1.1 bis 0.4.0
+
+Ein Worker startet eine Aktivität noch einmal, wenn sie noch läuft, während er seinen
+Heartbeat sendet, also alle 10 Sekunden. Aktualisieren Sie auf 0.4.1 oder neuer.
+
+:::
+
 Eine `worker_id` gehört zu genau einem laufenden Prozess. Zwei laufende Prozesse mit
 derselben ID stören gegenseitig ihre Aktivitäten. Geben Sie deshalb jedem eine eigene.
 
