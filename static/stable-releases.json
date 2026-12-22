@@ -11,7 +11,7 @@
     "sdk-rust": "6.9.2",
     "sdk-typescript": "0.4.7",
     "server": "3.74.0",
-    "waterline": "2.25.11",
+    "waterline": "2.25.12",
     "workflow": "2.52.0"
   },
   "helm_chart": {
