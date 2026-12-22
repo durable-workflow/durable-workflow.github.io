@@ -298,6 +298,7 @@ Bundle zurück. Wählen Sie offene und kürzlich geschlossene Läufe, die die
 Pfade für Aktivitäten, Wiederholungen, Signale, Updates, Kind-Workflows, Timer
 und Versionsmarker abdecken, auf die der Kandidat treffen kann, und behalten
 Sie jede Generation eines Laufs, der mit Continue-as-new fortgesetzt wurde.
+Das Go-SDK spielt nur geschlossene Läufe ab.
 
 Verwenden Sie vollständige Historien. Der Server kennzeichnet den Export eines
 bereinigten Laufs mit `history_complete: false` und
@@ -355,17 +356,22 @@ Befehlen, der Historiensequenz und der Quellzeile gemeldet. Siehe
 ```php
 <?php
 
+use DurableWorkflow\Codec\AvroPayloadCodec;
 use DurableWorkflow\Exception\NonDeterministicWorkflow;
 use DurableWorkflow\Worker;
 use DurableWorkflow\Worker\Replayer;
 use DurableWorkflow\Worker\ReplayResult;
 
-function replayRecordedRun(Worker $worker, Replayer $replayer, string $exportPath): ReplayResult
+function replayRecordedRun(Worker $worker, string $exportPath): ReplayResult
 {
+    $export = json_decode(file_get_contents($exportPath), true);
+    $codec = new AvroPayloadCodec();
+
     try {
-        return $replayer->replayPortableHistory(
+        return (new Replayer($codec))->replay(
             $worker->registeredHandler('workflow', 'orders.charge-order'),
-            file_get_contents($exportPath),
+            $export['history_events'],
+            $codec->decodeEnvelope($export['payloads']['arguments']['data']),
             $worker->taskQueue,
         );
     } catch (NonDeterministicWorkflow $divergence) {
@@ -374,9 +380,10 @@ function replayRecordedRun(Worker $worker, Replayer $replayer, string $exportPat
 }
 ```
 
-`Replayer::replayPortableHistory()` verifiziert einen portablen
-Historienexport und spielt ihn ab; `Replayer::replay()` nimmt rohe
-Historienereignisse mit der ursprünglichen Eingabe und Queue entgegen. Erstellen
+`Replayer::replay()` nimmt die Historienereignisse des Exports, die ursprüngliche
+Eingabe und die Queue entgegen. `Replayer::replayPortableHistory()` nimmt einen
+geschlossenen Lauf entgegen, den `Client::exportPortableWorkflowHistory()` exportiert
+hat, und verifiziert ihn zusätzlich. Erstellen
 Sie den `Replayer` mit dem Payload-Codec der Anwendung. Eine Abweichung wirft
 `NonDeterministicWorkflow`, dessen `workflowSource()` die geschriebene Methode,
 Datei und Zeile nennt. Siehe den
@@ -447,7 +454,12 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
   return await ctx.activity(charge, orderId, amount);
 });
 
-const events = JSON.parse(await readFile('replay/order-1042.json', 'utf8')) as HistoryEvent[];
+// An export calls the field `type`; replay() reads `event_type`.
+const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
+const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
+  ...event,
+  event_type: event.type,
+}));
 const result = await replay(chargeOrder, events, {
   input: ['1042', 4200],
   decodePayload: (payload) => fromEnvelope(payload),
@@ -463,7 +475,8 @@ zurück, die der Code als Nächstes senden würde. Übergeben Sie die
 ursprüngliche Eingabe des Laufs und `decodePayload`, um aufgezeichnete
 Ergebnisse zu dekodieren. Ein `outcome` von `nondeterminism` nennt die Sequenz
 und das aufgezeichnete Ereignis, zu dem der Code nicht mehr passt.
-`WorkflowHandle.history()` liest die Ereignisse eines Laufs. Siehe
+`WorkflowHandle.history()` liest die Ereignisse eines Laufs in der Form, die
+`replay()` erwartet. Siehe
 [Replay-Tests](./polyglot/typescript.md#replay) im TypeScript-SDK-Leitfaden.
 
 </TabItem>

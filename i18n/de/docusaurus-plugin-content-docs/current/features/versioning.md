@@ -310,6 +310,9 @@ Workflow-Typ für einen anderen Eingabevertrag. Testen Sie die gespeicherten
 Eingaben echter Läufe gegen die neue Definition, einschließlich eines kalten
 Replays nach einem dauerhaften Wartevorgang.
 
+[Workflow-Eingaben sicher ändern](./changing-workflow-input.md) zeigt ein vollständiges Beispiel
+mit einem Replay-Test für jedes SDK.
+
 ### Schutz am Workflow-Einstieg im Dienstmodus {#service-sdk-entry-safeguard}
 
 Die SDKs für PHP, Python und Rust prüfen aufgezeichnete Eingabeargumente,

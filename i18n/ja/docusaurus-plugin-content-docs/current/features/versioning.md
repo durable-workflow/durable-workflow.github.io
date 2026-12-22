@@ -275,6 +275,9 @@ export const processOrder = defineWorkflow('orders.process', async (ctx, orderId
 推奨します。永続的な待機の後のコールドリプレイを含め、実際の実行に保存された入力を新しい定義に
 対してテストしてください。
 
+[ワークフローの入力を安全に変更する](./changing-workflow-input.md)に、各 SDK のリプレイテストを含む
+完全な例があります。
+
 ### サービスモードのエントリ保護 {#service-sdk-entry-safeguard}
 
 PHP、Python、Rust の SDK は、ワークフローコードが実行される前に記録済みのエントリ引数を確認
