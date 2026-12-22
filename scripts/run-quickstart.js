@@ -27,6 +27,11 @@ function commands(page, language) {
   return {server: server[0], steps};
 }
 
+/** Python prints a dict with single quotes, the other languages print JSON. */
+function printsResult(output, greeting) {
+  return new RegExp(`^result=.*["']greeting["']:\\s*["']Hello, ${greeting}!["']`, 'm').test(output);
+}
+
 function main(language) {
   const greeting = GREETINGS[language];
   if (!greeting) throw new Error('Usage: node scripts/run-quickstart.js go|php|python|rust|typescript');
@@ -41,7 +46,7 @@ function main(language) {
     });
     process.stdout.write(run.stdout);
     const done = run.status === 0 && /^status=completed$/m.test(run.stdout)
-      && new RegExp(`^result=.*"greeting":\\s*"Hello, ${greeting}!"`, 'm').test(run.stdout);
+      && printsResult(run.stdout, greeting);
     if (!done) {
       spawnSync('docker', ['logs', '--tail', '50', 'durable-workflow-server'], {stdio: 'inherit'});
       throw new Error(`the ${greeting} quickstart ended with exit code ${run.status}, without the result that the page promises`);
@@ -63,4 +68,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = {GREETINGS, commands};
+module.exports = {GREETINGS, commands, printsResult};
