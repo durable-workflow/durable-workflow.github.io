@@ -232,8 +232,6 @@ condition.
 
 ## Listes de workflows et historique complet d’une exécution {#workflow-lists-and-history}
 
-Ces API nécessitent Rust SDK **4.6.0 ou ultérieur** ; vérifiez `Cargo.lock`, car la combinaison d’installation précédente peut choisir un crate plus ancien. Les outils de test hors ligne nécessitent 4.5.0 ; ces méthodes et itérateurs de liste/historique nécessitent 4.6.0. La combinaison Server/SDK sélectionnée reste inchangée.
-
 `Client::list_workflows(WorkflowListOptions)` et `Client::get_workflow_history(workflow_id, run_id, WorkflowHistoryOptions)` renvoient chacun **une page**. Continuez manuellement avec son `next_page_token` opaque, ou utilisez les itérateurs paresseux pour une lecture complète. Ils préservent validation, filtres et namespace du Server ; ils n’ajoutent ni champ ni grammaire de requête. Par exemple, trouvez une exécution ouverte par un attribut keyword enregistré :
 
 ```rust
@@ -328,8 +326,6 @@ Consultez le
 [contrat des espaces de noms](./namespace-auth-workers.md#namespace-contract).
 
 ## Métriques et export Prometheus {#rust-sdk-metrics}
-
-Ces API nécessitent Rust SDK **4.7.0 ou ultérieur**. Vérifiez `Cargo.lock` : la combinaison précédente peut choisir un ancien crate. Ce minimum ne change pas la combinaison sélectionnée.
 
 Le recorder par défaut est **no-op**. Fournissez un `Arc<dyn metrics::MetricsRecorder>` implémentant `increment(name, count, tags)` et `record(name, seconds, tags)`. Le client, ses clones et les nouveaux workers en héritent. `Worker::metrics_recorder` remplace les observations poll/task du worker ; les requêtes gardent le recorder du client. Les callbacks doivent être rapides et gérer localement les échecs d’exporter. Les paniques avec unwinding sont isolées des résultats SDK ; ce hook ne corrige ni exporter bloquant ni arrêt brutal du processus.
 
@@ -526,8 +522,6 @@ pour le contrat complet des intercepteurs.
 
 ## Concurrence des tâches du worker {#worker-task-concurrency}
 
-Les voies bornées ci-dessous nécessitent Rust SDK **4.3.1 ou ultérieur**. Vérifiez la version dans `Cargo.lock` : l’installation fixée plus haut appartient à une autre combinaison qualifiée et peut sélectionner un ancien SDK. La [vérification du paquet publié](https://github.com/durable-workflow/sdk-rust/issues/107#issuecomment-6360719863) confirme trois emplacements configurés, un quatrième callback admis après libération d’un emplacement et sept workflows terminés, dont un échec d’activité traité. Les exigences de protocole Server précédentes restent applicables.
-
 `Worker::max_concurrent_workflow_tasks(...)` et `Worker::max_concurrent_activity_tasks(...)` valent chacun **10** par défaut. `run()` et `run_until()` utilisent des voies bornées indépendantes pour workflow et activité distante. Choisissez **1** pour une exécution séquentielle au sein de cette famille de tâches. Par exemple, configurez un client existant avant d’enregistrer les handlers applicatifs :
 
 ```rust
@@ -571,7 +565,7 @@ Pour transmettre une liste comme argument unique, utilisez
 
 ## Budgets de tentatives reçus par une activité {#activity-retry-info}
 
-Rust SDK **4.8.0 ou ultérieur** expose `ActivityContext::retry_info()` dans les gestionnaires d’activités en mode service. Vérifiez le crate installé dans `Cargo.lock` : la version d’installation sélectionnée séparément ci-dessus peut être plus ancienne. Le `ActivityRetryInfo` renvoyé conserve le `attempt_number()` original et le JSON `policy()` reçu, y compris les champs inconnus. Cet instantané immuable de l’invocation est indépendant des champs de compatibilité modifiables du contexte.
+`ActivityContext::retry_info()` indique à une activité quelle tentative est en cours et quelle politique de relance s’applique. Le `ActivityRetryInfo` renvoyé conserve le `attempt_number()` original et le JSON `policy()` reçu, y compris les champs inconnus. Cet instantané immuable de l’invocation est indépendant des champs de compatibilité modifiables du contexte.
 
 Utilisez `attempt_limit()` et `is_last_configured_attempt()` pour interpréter le budget reçu :
 
@@ -605,7 +599,7 @@ Les activités locales et les appels directs à `testing::WorkflowEnvironment::r
 
 ## Identité stable des activités et idempotence des effets externes {#activity-identity}
 
-Le SDK Rust **4.9.0 ou ultérieur** expose l’identité reçue à l’origine via `ActivityContext`. Vérifiez le crate installé dans `Cargo.lock` : la version d’installation choisie séparément ci-dessus peut être plus ancienne. Ces méthodes renvoient des valeurs `Option<&str>` immuables capturées dans le claim initial, y compris pour les activités des sessions de worker.
+`ActivityContext` contient l’identité que le Server a envoyée avec l’activité. Ces méthodes renvoient des valeurs `Option<&str>` immuables capturées dans le claim initial, y compris pour les activités des sessions de worker.
 
 | Méthode | Identité et usage |
 | --- | --- |
@@ -643,7 +637,7 @@ Consultez les [méthodes d’identité d’ActivityContext](https://rust.durable
 
 ## Rapports d’échec bornés {#bounded-failure-reports}
 
-Ces limites nécessitent **Rust SDK 4.10.1 ou ultérieur réellement installé**. Vérifiez le `Cargo.lock` du worker : un nouveau client ou checkout ne met pas à jour un ancien worker. Elles concernent les rapports sortants, pas l’historique reçu ni les autres payloads métier.
+Les limites concernent les rapports sortants, pas l’historique reçu ni les autres payloads métier.
 
 | Champ ou enveloppe | Maximum |
 | --- | --- |
@@ -793,10 +787,8 @@ enregistre un worker Rust, démarre un workflow, envoie un signal, exécute une
 activité, émet un battement d’activité et attend le résultat terminé. Comme il exécute client applicatif et worker dans un même processus, le parcours
 ci-dessous utilise un Server auto-hébergé.
 
-Pour un exercice source reproductible, récupérez le code exact de la crate
-indiqué par la combinaison qualifiée. La valeur ci-dessous est générée depuis
-cette référence lisible par machine. Le répertoire d’exemple est absolu afin
-que l’étape suivante puisse y accéder directement :
+Récupérez le code source de la version de la crate que cette page installe.
+L’étape suivante utilise le répertoire d’exemple :
 
 <!-- docs-example id="rust.sdk.repository-source" -->
 ```bash
@@ -1088,13 +1080,11 @@ Les effets externes des activités doivent rester idempotents ; le déterminisme
 
 ## Tests hors connexion et relecture {#offline-testing-and-replay}
 
-Ces API nécessitent le SDK Rust **4.5.0 ou ultérieur**. Vérifiez `Cargo.lock` : la combinaison d’installation distincte ci-dessus peut sélectionner un ancien crate qui ne les propose pas.
-
 ### Tests unitaires d’activités et de workflows {#rust-activity-workflow-tests}
 
 `testing::WorkflowEnvironment` exécute les workflows et activités enregistrés dans le processus courant. Utilisez `from_worker(worker)` pour reprendre les enregistrements de l’application, ou enregistrez directement les callbacks ; `worker_mut()` expose les API typées habituelles. Les mocks sont explicites : les callbacks réels exécutent leur propre code, donc remplacez délibérément les effets externes.
 
-Utilisez `durable-workflow = "=4.5.0"` pour la recette vérifiée, Tokio avec `macros`, `rt-multi-thread` et `time`, et `serde_json = "1"` pour le helper d’export ci-dessous. Enregistrez l’exemple publié dans `examples/workflow_testing.rs` et lancez `cargo run --example workflow_testing` :
+L’exemple a besoin de Tokio avec `macros`, `rt-multi-thread` et `time`, et de `serde_json = "1"` pour le helper d’export ci-dessous. Enregistrez-le dans `examples/workflow_testing.rs` et lancez `cargo run --example workflow_testing` :
 
 ```rust
 //! Run with `cargo run --example workflow_testing`; no Server is required.

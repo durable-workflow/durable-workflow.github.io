@@ -35,8 +35,9 @@ durable et à l'état courant de l'exécution.
 La configuration des workers et clients reste distincte de l'interface opérateur.
 Utilisez la [référence API du SDK Go](https://pkg.go.dev/go.durable-workflow.com/sdk),
 la [référence API du SDK PHP](https://php.durable-workflow.com/api/),
-la [référence API du SDK Python](https://python.durable-workflow.com/) ou
-la [référence API du SDK Rust](https://rust.durable-workflow.com/) générées en
+la [référence API du SDK Python](https://python.durable-workflow.com/),
+la [référence API du SDK Rust](https://rust.durable-workflow.com/) ou
+la [référence API du SDK TypeScript](https://typescript.durable-workflow.com/) générées en
 complément des guides de langage pour connecter clients et workers au runtime
 propriétaire de l'espace de noms.
 

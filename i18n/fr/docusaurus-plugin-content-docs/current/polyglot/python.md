@@ -1881,8 +1881,10 @@ Le SDK enregistre :
 | `durable_workflow_worker_poll_duration_seconds` | Histogramme | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_tasks` | Compteur | `task_kind`, `task_queue`, `outcome` |
 | `durable_workflow_worker_task_duration_seconds` | Histogramme | `task_kind`, `task_queue`, `outcome` |
+| `durable_workflow_worker_task_schedule_to_start_seconds` | Histogramme | `task_kind`, `task_queue` |
 
-L’histogramme distinct `durable_workflow_worker_task_schedule_to_start_seconds` ne figure pas dans le paquet stable sélectionné. Son [hook source SDK](https://github.com/durable-workflow/sdk-python/pull/264) est intégré mais non publié. La publication du Server et l’acceptation installée/exportée restent en attente dans [#188](https://github.com/durable-workflow/sdk-python/issues/188). Les six métriques ci-dessus ne fournissent pas cette mesure. En attendant cette livraison, utilisez l’âge de la file que montre la [supervision](/docs/monitoring).
+La dernière mesure le temps d’attente d’une tâche avant qu’un worker la prenne. Si
+elle augmente, il vous faut plus de workers.
 
 ## Planifications {#schedules-1}
 
@@ -2449,8 +2451,7 @@ Les ensembles, tuples et objets datetime, UUID, Decimal, pydantic et attrs néce
 
 ## Utiliser un serveur partagé {#running-against-a-shared-server}
 
-Le [démarrage rapide](/docs/quickstart/) montre comment lancer un serveur local avec
-l'image Docker publiée. En équipe, le worker vise généralement un serveur
+Le [démarrage rapide](/docs/quickstart/) lance un Server local. En équipe, le worker vise généralement un serveur
 existant, en préproduction, production ou développement partagé :
 
 ```python
