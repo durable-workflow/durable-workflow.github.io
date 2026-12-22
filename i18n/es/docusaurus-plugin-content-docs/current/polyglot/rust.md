@@ -610,7 +610,7 @@ pub fn register_charge(worker: &mut Worker) {
 
 Si un Server anterior omite estos campos, permanecen en `None`. Nunca sustituyas el ID lógico ausente por un ID de tarea, ID de intento o número de intento: la clave cambiaría en cada reintento. Las actividades locales inline pueden recibir los ID reales del workflow/run padre, pero no tienen ID de ejecución de actividad del Server antes de que este registre su comando. Las pruebas de actividad sin Server no tienen identidad de claim recibida.
 
-Una clave estable solo permite evitar efectos duplicados si el sistema externo respeta esa clave. La entrega sigue siendo al menos una vez; esta API no convierte los efectos externos en exactamente una vez, no restaura el progreso del heartbeat ni implementa checkpoints reanudables de actividad.
+Una clave estable solo permite evitar efectos duplicados si el sistema externo respeta esa clave. La [política de reintentos](./activity-options.md#default-attempts) aún puede volver a ejecutar la actividad; esta API no convierte los efectos externos en exactamente una vez, no restaura el progreso del heartbeat ni implementa checkpoints reanudables de actividad.
 
 Consulta los [métodos de identidad de ActivityContext](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id) y la [verificación de instalación normal 4.9.0](https://github.com/durable-workflow/sdk-rust/issues/139#issuecomment-6367230500) con controles ordinary/cooperative, locales y de sesiones de worker. El contrato común está en [garantías de ejecución](../constraints/execution-guarantees.md#service-activity-identity).
 
@@ -671,7 +671,7 @@ Los workers de workflow registran `activity_failure_cause_chain_reader`. Actual�
 
 ## Backoff de reintentos de actividades {#activity-retry-backoff}
 
-Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](./activity-options.md#default-remote-activity-deadline).
+Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](./activity-options.md#default-remote-activity-deadline). Sin una política de reintentos, una actividad tiene [un solo intento](./activity-options.md#default-attempts).
 
 `ActivityRetryPolicy::new(max_attempts)` cuenta los intentos totales, incluido
 el primero. Con `exponential_backoff(initial, coefficient, maximum_interval)`,

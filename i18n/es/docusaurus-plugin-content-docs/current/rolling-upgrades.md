@@ -62,7 +62,7 @@ dw task-queue:drain orders-critical --build-id orders-worker-2026-04-21-z9
 
 El `drain_intent` de la cohorte pasa a `draining`. Los workers de esa compilación terminan el trabajo en curso pero dejan de reclamar tareas nuevas. Espere a que `active_worker_count` y `draining_worker_count` de la cohorte lleguen a cero antes de detener los procesos de worker antiguos.
 
-Una tarea lista cuya compatibilidad requerida no tiene ningún worker activo se conserva y se cuenta en la métrica de backlog `compatibility_blocked_runs`, y la comprobación de salud `worker_compatibility` informa de una advertencia. La seguridad del enrutamiento nunca se convierte en silencio en pérdida de tareas; la garantía de ejecución al menos una vez sigue aplicándose tras un drenaje de enrutamiento.
+Una tarea lista cuya compatibilidad requerida no tiene ningún worker activo se conserva y se cuenta en la métrica de backlog `compatibility_blocked_runs`, y la comprobación de salud `worker_compatibility` informa de una advertencia. La seguridad del enrutamiento nunca se convierte en silencio en pérdida de tareas: la tarea espera a un worker compatible.
 
 ## Disponibilidad y transición {#readiness-and-cutover}
 

@@ -562,7 +562,7 @@ or (vector(0) and on() up{job="durable-workflow-server"} == 1)
 
 在 `terminationGracePeriodSeconds` 中，为已安装 SDK 的轮询、已接受任务的关闭，以及 HTTP、会话和注销清理留出足够时间。必须根据应用的实际上限核对示例中的 75 秒。Kubernetes 将任何 `preStop` hook 计入同一宽限期，并在期限结束后强制停止剩余进程。仅执行 sleep 的 hook 不会要求 SDK 排空工作，也不会延长其期限。参见 [Kubernetes Pod 终止流程](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination-flow)。
 
-在空闲时和执行有时间上限的工作时演练终止。将清理错误、保留的注册或强制结束视为未完成关闭。替代 Worker 根据已记录的租约、重试和期限继续持久工作。停止 Pod 不会取消工作流，也不会撤销外部副作用。更换构建前，请遵循 [Worker build ID 发布流程](./polyglot/worker-build-id-rollout.md)，保留其中的兼容性、重放和回滚检查。
+在空闲时和执行有时间上限的工作时演练终止。将清理错误、保留的注册或强制结束视为未完成关闭。替代 Worker 根据已记录的租约、重试和期限继续持久工作。被关闭操作中断的活动已经用掉了一次尝试，因此没有[重试策略](./polyglot/activity-options.md#default-attempts)时，它会失败。停止 Pod 不会取消工作流，也不会撤销外部副作用。更换构建前，请遵循 [Worker build ID 发布流程](./polyglot/worker-build-id-rollout.md)，保留其中的兼容性、重放和回滚检查。
 
 ## 单区域高可用与故障转移 {#single-region-high-availability-and-failover}
 
@@ -592,7 +592,7 @@ or (vector(0) and on() up{job="durable-workflow-server"} == 1)
 | --- | --- | --- |
 | 托管数据库故障转移 | 写入返回错误，不会被静默缓冲。读取返回错误。`/api/ready` 在每个 API 节点上都失败。不会丢失已确认的工作。 | 一次连接池重连，加一个 `task_repair` 周期（默认 3 秒），再加一次进行中轮询的长轮询超时（默认 30 秒，最长 60 秒）。 |
 | 丢失 API 节点（N 个中的 1 个） | 负载均衡器在其就绪间隔内摘除故障节点。发往该节点的进行中请求在负载均衡器处失败，由客户端重试。 | 负载均衡器就绪间隔（由运维人员控制，通常 5–10 秒）。 |
-| 丢失 Worker | 故障 Worker 持有的任务暂停，直到租约到期。其他 Worker 继续认领各自的任务。 | 租约到期（活动任务为 5 分钟），加一个 `task_repair` 周期。 |
+| 丢失 Worker | 故障 Worker 持有的任务暂停，直到租约到期。之后，工作流任务会再次提供给 Worker；活动则只有在其[重试策略](./polyglot/activity-options.md#default-attempts)允许时才会获得另一次尝试。其他 Worker 继续认领各自的任务。 | 租约到期（活动任务为 5 分钟），加一个 `task_repair` 周期。 |
 | 所有 API 节点重启 | 在没有节点运行期间，调度触发、活动超时执行和历史清理都会暂停。节点恢复后从持久状态继续，调度保持确切的运行次数。 | 编排器重启延迟，加一个维护周期。 |
 
 ### 负载均衡器、就绪和流量切换规则 {#load-balancer-readiness-and-traffic-shift-rules}

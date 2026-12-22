@@ -28,10 +28,11 @@ Eigenschaften die andere voraussetzt.
   Hilfsfunktionen des SDK, [Seiteneffekte](../features/side-effects.md) und
   Aktivitäten; siehe [Workflow-Einschränkungen](./workflow-constraints.md).
 
-- **Aktivitätscode muss idempotent sein.** Aktivitäten werden **mindestens
-  einmal** ausgeführt. Wiederholungen, abgelaufene Leases und verlorene
-  Antworten können dieselbe logische Aktivität mehr als einmal ausführen. Das
-  ist normales Verhalten, kein Fehler. Der Server zeichnet für jede Aktivität
+- **Aktivitätscode muss idempotent sein.** Dieselbe logische Aktivität kann mehr
+  als einmal laufen. Ein Fehlschlag, ein Timeout oder ein verlorener Worker
+  verbraucht einen Versuch, und der Server startet einen weiteren, sofern die
+  [Wiederholungsrichtlinie](../polyglot/activity-options.md#default-attempts) das
+  erlaubt. Das ist normales Verhalten, kein Fehler. Der Server zeichnet für jede Aktivität
   höchstens ein Ergebnis auf, aber ein Aktivitätsrumpf kann mehr als einmal
   starten, bevor der Server den maßgeblichen Bericht sieht. Verwenden Sie die
   Aktivitätsausführungs-ID als Idempotenzschlüssel, schreiben Sie auf ein vom

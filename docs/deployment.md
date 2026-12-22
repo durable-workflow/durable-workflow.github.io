@@ -919,7 +919,7 @@ This query uses one healthy scrape target for the namespace to turn an empty que
 
 Give `terminationGracePeriodSeconds` enough time for the installed SDK's poll, accepted-task shutdown and HTTP/session/deregistration cleanup. The example's 75 seconds must be checked against your application's actual bounds. Kubernetes counts any `preStop` hook within that same grace period and force-stops remaining processes after expiry. A sleep hook alone neither asks the SDK to drain nor extends its deadline. See the [Kubernetes Pod termination flow](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination-flow).
 
-Rehearse termination while idle and during bounded work. Treat cleanup errors, a retained registration or a forced kill as incomplete shutdown. A replacement worker continues durable work according to its recorded leases, retries and deadlines. Stopping a Pod does not cancel a workflow or undo an external side effect. Before changing builds, follow [worker build-ID rollout](./polyglot/worker-build-id-rollout.md) and retain its compatibility, replay and rollback checks.
+Rehearse termination while idle and during bounded work. Treat cleanup errors, a retained registration or a forced kill as incomplete shutdown. A replacement worker continues durable work according to its recorded leases, retries and deadlines. An activity cut off by the shutdown has used up an attempt, so without a [retry policy](./polyglot/activity-options.md#default-attempts) it fails. Stopping a Pod does not cancel a workflow or undo an external side effect. Before changing builds, follow [worker build-ID rollout](./polyglot/worker-build-id-rollout.md) and retain its compatibility, replay and rollback checks.
 
 ## Single-region high availability and failover
 
@@ -995,7 +995,7 @@ target plus the managed service's own promotion latency.
 | --- | --- | --- |
 | Managed-database failover | Writes return errors and are not silently buffered. Reads return errors. `/api/ready` fails on every API node. No acknowledged work is lost. | One connection-pool reconnect, plus one `task_repair` cadence (default 3s), plus one long-poll timeout (default 30s, max 60s) for in-flight pollers. |
 | API node loss (1 of N) | Load balancer removes the failed node within its readiness interval. In-flight requests against it fail at the LB and are retried by the client. | Load-balancer readiness interval (operator-controlled, typically 5–10s). |
-| Worker loss | Tasks held by the failed worker pause until lease expiry. Other workers continue claiming their own tasks. | Lease expiry (5 min for activity tasks), plus one `task_repair` cadence. |
+| Worker loss | Tasks held by the failed worker pause until lease expiry. Workflow tasks are then offered again, and activities get another attempt if their [retry policy](./polyglot/activity-options.md#default-attempts) allows one. Other workers continue claiming their own tasks. | Lease expiry (5 min for activity tasks), plus one `task_repair` cadence. |
 | Restart of every API node | Schedule fires, activity-timeout enforcement and history pruning pause while no node runs. They resume from durable state when a node is back, and a schedule keeps its exact run count. | Orchestrator restart latency, plus one maintenance tick. |
 
 ### Load-balancer, readiness, and traffic-shift rules

@@ -280,8 +280,10 @@ référence avec `defineActivity(name, options)`, ou pour un seul appel avec
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
 | `workerSession` | `worker_session` ; voir [Sessions de worker](#worker-sessions) |
 
-[Options d’activité selon les SDK](./activity-options.md) les compare avec
-celles des autres SDK.
+[Options d’activité selon les SDK](./activity-options.md) compare les options
+ci-dessus avec celles des autres SDK.
+Sans politique de nouvelles tentatives, une activité n’a droit qu’à
+[une tentative](./activity-options.md#default-attempts).
 
 ### Activités locales {#local-activities}
 

@@ -27,7 +27,10 @@ Der Server zieht eine klare Linie zwischen **Workflow-Replay** und
 
 - Workflow-Code wird aus der festgeschriebenen Historie erneut abgespielt und
   muss deterministisch sein.
-- Aktivitätscode führt Seiteneffekte aus und läuft **mindestens einmal**.
+- Aktivitätscode führt Seiteneffekte aus und **kann mehr als einmal laufen**.
+  Der Server startet so viele Versuche, wie die Wiederholungsrichtlinie der
+  Aktivität erlaubt, und
+  [ohne Richtlinie einen](../polyglot/activity-options.md#default-attempts).
 - Die Historie zeichnet jedes festgeschriebene Workflow- und
   Aktivitätsergebnis für seine dauerhafte Kennung genau einmal auf, auch wenn
   der Transport die Arbeit mehr als einmal zugestellt hat.
@@ -50,25 +53,32 @@ den Replay-sicheren Hilfsfunktionen des SDK und den Werten, die Signale,
 Updates und Aktivitätsergebnisse liefern; siehe
 [Workflow-Einschränkungen](./workflow-constraints.md).
 
-## Aktivitäten werden mindestens einmal ausgeführt {#activity-execution-is-at-least-once}
+## Eine Aktivität kann mehr als einmal laufen {#activity-execution-is-at-least-once}
 
 Aktivitäten sind der Teil des Systems mit Seiteneffekten, daher gilt ein
 anderer Vertrag:
 
-- Der Server verleast jeden Aktivitätsversuch jeweils an genau einen Worker,
-  aber eine abgelaufene Lease macht die Aktivität für einen anderen Worker
-  verfügbar.
+- Der Server verleast jeden Aktivitätsversuch jeweils an genau einen Worker.
+  Geht dieser Worker verloren, ist der Versuch verbraucht, und die Aktivität
+  läuft nur dann erneut, wenn noch Versuche übrig sind.
 - Ein Worker kann die externe Arbeit abschließen, seine Lease verlieren und
   verspätet berichten. Der Server lehnt diesen verspäteten Bericht ab, der
   externe Effekt kann aber bereits eingetreten sein.
 - Eine Wiederholung erzeugt einen neuen Versuch für dieselbe logische
   Aktivitätsausführung.
-- Eine verlorene Antwort kann dazu führen, dass ein Worker Arbeit ausführt, die
-  der Server bereits aufgezeichnet hat.
+- Ein [Redrive](../failures-and-recovery.md#redrive) eines fehlgeschlagenen
+  Laufs plant die fehlgeschlagene Aktivität erneut ein, mit einer neuen
+  Aktivitätsausführungs-ID.
+- Eine [lokale Aktivität](../features/local-activities.md#worker-loss-and-replay)
+  kann unabhängig von ihrer Richtlinie erneut laufen, wenn ihr Worker verloren
+  geht, bevor der Server den Workflow-Task aufzeichnet.
 
-Die mehrfache Ausführung einer Aktivität ist daher **normales Verhalten, kein
-Fehlerzustand**. Die Aktivität oder das entfernte System, das sie aufruft, muss
-gefahrlos wiederholbar sein.
+**Ein einziger Versuch bedeutet kein sicheres Ergebnis.** Ein Worker kann eine
+Karte belasten und ausfallen, bevor er sich zurückmeldet. Ohne
+Wiederholungsrichtlinie sieht der Workflow dann einen Fehlschlag, obwohl die
+Belastung durchgegangen ist. Machen Sie deshalb jede Aktivität unabhängig von
+ihrer Richtlinie gefahrlos wiederholbar, oder stellen Sie sicher, dass Sie
+prüfen können, was sie getan hat.
 
 Hinweise zum Schreiben von Aktivitäten finden Sie unter
 [Aktivitäts-Einschränkungen](./activity-constraints.md); wie der Server
@@ -90,22 +100,39 @@ ist und sich für dieselbe dauerhafte Kennung nicht wiederholt:
 
 Diese Trennung ist das zentrale Denkmodell:
 
-- **Transport und Worker arbeiten mindestens einmal.**
+- **Arbeit kann mehr als einmal zugestellt werden und mehr als einmal laufen.**
 - **Die festgeschriebene Historie gilt genau einmal pro dauerhafter Kennung.**
 
 ## Lease-Ablauf und erneute Zustellung {#lease-expiry-and-redelivery}
 
-Der Lease-Ablauf ist der normale Wiederherstellungsweg:
+Ein übernommener Task trägt einen Lease-Inhaber und einen Ablaufzeitpunkt. Fällt
+der Worker aus, läuft die Lease ab. Was dann geschieht, hängt vom Task ab:
 
-- Ein übernommener Workflow- oder Aktivitäts-Task trägt einen Lease-Inhaber und
-  einen Ablaufzeitpunkt.
-- Läuft die Lease ab, bevor der Worker einen Heartbeat sendet oder abschließt,
-  wird der Task wieder verfügbar.
-- Ein anderer Worker kann dann dieselbe logische Arbeit übernehmen.
+| Task | Wenn seine Lease abläuft |
+| --- | --- |
+| Workflow-Task | Der Server bietet ihn erneut an. Ein anderer Worker spielt die Historie erneut ab und macht weiter. Das verbraucht keine Wiederholungen. |
+| Aktivität mit verbleibenden Versuchen | Der Server zeichnet `ActivityRetryScheduled` auf und plant nach dem Backoff einen neuen Versuch ein. |
+| Aktivität ohne verbleibende Versuche | Der Server zeichnet `ActivityFailed` mit `failure_reason: lease_expired` auf. Der Workflow erhält den Fehlschlag, und der Lauf schlägt fehl, wenn der Workflow ihn nicht behandelt. |
 
-Erneute Zustellung bedeutet nicht, dass der Server vergessen hat, was
-festgeschrieben wurde. Sie bedeutet, dass der Server sich von Unsicherheit beim
-Worker oder im Netzwerk erholt.
+Eine Aktivität hat
+[standardmäßig einen Versuch](../polyglot/activity-options.md#default-attempts).
+Ohne Wiederholungsrichtlinie schlägt sie also fehl, wenn ihr Worker verloren
+geht. Meldet sich ein Worker ab, während er eine Aktivität hält, tritt dieselbe
+Wirkung sofort ein, mit `failure_reason: worker_deregistered`.
+
+:::note Server 3.73.0 und älter
+
+Startet ein Worker mit derselben `worker_id` neu, läuft eine Aktivität, die er
+dabei noch ausführte, erneut, unabhängig von ihrer Wiederholungsrichtlinie.
+
+:::
+
+Eine `worker_id` gehört zu genau einem laufenden Prozess. Zwei laufende Prozesse mit
+derselben ID stören gegenseitig ihre Aktivitäten. Geben Sie deshalb jedem eine eigene.
+
+Die erneute Zustellung eines Workflow-Tasks bedeutet nicht, dass der Server
+vergessen hat, was festgeschrieben wurde. Sie bedeutet, dass der Server sich von
+Unsicherheit beim Worker oder im Netzwerk erholt.
 
 Wenn Sie Anzeichen doppelter Ausführung sehen, stellen Sie zwei Fragen getrennt:
 
@@ -125,13 +152,16 @@ Diese Kennungen sind die stabilen Stellen zum Deduplizieren von Arbeit:
 | `workflow_id` | Eine Workflow-Instanz | Behandlung doppelter Starts und Identität auf Geschäftsebene; siehe [Workflow-ID](../defining-workflows/workflow-id.md) |
 | `run_id` | Einen Lauf dieses Workflows | Auswahl eines Laufs für Describe, Historie, Export oder Diagnose |
 | `request_id` von Signal und Update | Einen Client-Befehl | Ein Signal oder Update wiederholen, ohne es doppelt zuzustellen; siehe [Befehlsschlüssel](../polyglot/server-api-reference.md#command-keys) |
-| `activity_execution_id` | Eine logische Aktivität über alle ihre Wiederholungen | Der Standard-Idempotenzschlüssel für einen externen Effekt |
+| `activity_execution_id` | Eine logische Aktivität über alle ihre Wiederholungen in einem Lauf | Der Standard-Idempotenzschlüssel für einen externen Effekt |
 | `activity_attempt_id` | Einen Versuch dieser Aktivität | Korrelation, wenn ein entferntes System Versuche unterscheiden muss |
 | `schedule_id` | Einen Zeitplan | Deduplizierung rund um Zeitplan-Zuständigkeit und Auslöser |
 
 Verwenden Sie im Zweifel `activity_execution_id` als Idempotenzschlüssel für
-eine externe Operation. Verwenden Sie `activity_attempt_id` nur, wenn das
-externe System jeden Versuch unterscheiden muss.
+eine externe Operation. Sie ändert sich, wenn Sie einen fehlgeschlagenen Lauf
+per Redrive fortsetzen. Verwenden Sie daher einen Schlüssel aus Ihren eigenen
+Daten, etwa eine Bestell-ID, wenn ein Redrive den Effekt nicht wiederholen darf.
+Verwenden Sie `activity_attempt_id` nur, wenn das externe System jeden Versuch
+unterscheiden muss.
 
 ### Aktivitätsidentität in jedem SDK {#service-activity-identity}
 
@@ -301,7 +331,10 @@ Gängige Ansätze:
 Bei der Diagnose eines Laufs in Waterline, der CLI oder den Server-Logs gilt:
 
 - Betrachten Sie einen wiederholten Aktivitätsversuch nach Lease-Ablauf als
-  erwartet, solange das aufgezeichnete Aktivitätsergebnis nichts anderes zeigt.
+  erwartet, wenn die Wiederholungsrichtlinie ihn erlaubt und solange das
+  aufgezeichnete Aktivitätsergebnis nichts anderes zeigt.
+- Betrachten Sie ein `ActivityFailed` mit `failure_reason: lease_expired` als
+  verlorenen Worker, und prüfen Sie, ob der externe Effekt eingetreten ist.
 - Betrachten Sie einen abgelehnten verspäteten Abschluss oder Fehlschlag als
   einen vom Server aufgelösten Wettlauf, nicht als Beweis, dass der entfernte
   Effekt nie eingetreten ist.

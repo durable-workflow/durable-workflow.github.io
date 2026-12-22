@@ -603,6 +603,7 @@ docker volume rm durable-workflow-quickstart
 
 ## 次のステップ {#next-steps}
 
+- 繰り返しても安全なアクティビティには、すべて[リトライポリシー](/docs/polyglot/activity-options/#default-attempts)を設定します。ポリシーがなければ、アクティビティの試行は 1 回です。
 - [機能一覧](/docs/capabilities/)で、選んだランタイムと SDK の対応範囲を確認します。
 - サービスモードの [Go SDK](/docs/polyglot/go/)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/)、[TypeScript SDK](/docs/polyglot/typescript/) のガイドへ進みます。
 - 既存の Laravel アプリケーションを移行する場合は、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。

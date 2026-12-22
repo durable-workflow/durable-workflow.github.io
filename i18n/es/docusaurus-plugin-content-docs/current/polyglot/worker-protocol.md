@@ -73,8 +73,8 @@ Las listas de workers, los detalles de las colas de tareas y Waterline muestran 
 El transporte de workers es coordinación distribuida al menos una vez, no entrega exactamente una vez:
 
 - la reproducción de tareas reconstruye el estado desde historial confirmado; no es un reintento del workflow completo
-- vencer la lease de una actividad puede provocar nueva entrega a otro worker
-- los informes tardíos de finalización o fallo pueden rechazarse como obsoletos porque otro intento ya ganó la carrera duradera
+- cuando vence la lease de una tarea de actividad, el intento queda consumido, y el servidor programa otro solo si la [política de reintentos](./activity-options.md#default-attempts) lo permite
+- los informes tardíos de finalización o fallo pueden rechazarse como obsoletos porque su intento ya está cerrado
 
 Utiliza `activity_execution_id` como clave remota predeterminada de idempotencia al comunicar con otro sistema desde un worker o transportador. Utiliza `activity_attempt_id` solo si el sistema posterior debe distinguir intentos separados de la misma ejecución lógica de actividad.
 
@@ -275,7 +275,7 @@ El propietario del lease y el número de intento son visibles para otros workers
 - el heartbeat de la flota (`POST /api/worker/heartbeat`);
 - la creación, el heartbeat y el cierre de sesiones de worker.
 
-Desde Native Server 3.50.0, todos los workers deben enviarlo de forma predeterminada (`DW_WORKER_LEASE_CREDENTIAL=required`). Un token ausente u obsoleto se rechaza con `409 lease_credential_mismatch` (sesiones de worker: `409 stale_worker_registration`) y no cambia nada. Un worker que tiene un token se da de baja mediante `POST /api/worker/registrations/{worker_id}/deregister`. Registrarse de nuevo rota el token y libera los leases del registro reemplazado.
+Desde Native Server 3.50.0, todos los workers deben enviarlo de forma predeterminada (`DW_WORKER_LEASE_CREDENTIAL=required`). Un token ausente u obsoleto se rechaza con `409 lease_credential_mismatch` (sesiones de worker: `409 stale_worker_registration`) y no cambia nada. Un worker que tiene un token se da de baja mediante `POST /api/worker/registrations/{worker_id}/deregister`. Registrarse de nuevo rota el token y libera los leases del registro reemplazado. Un `worker_id` pertenece a un solo proceso en ejecución: nunca lo comparta entre dos procesos activos.
 
 Los SDK oficiales envían el token desde Go v0.32.0, PHP 3.49.0, Python 2.42.0 y Rust 5.11.0. Actualice los workers antes que el servidor. `DW_WORKER_LEASE_CREDENTIAL=declared` es un ajuste temporal de reversión que exige el token solo a los workers que declaran la capacidad `lease_registration_token`.
 

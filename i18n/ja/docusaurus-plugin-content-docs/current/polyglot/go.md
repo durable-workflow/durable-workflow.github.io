@@ -486,7 +486,7 @@ selection, err := workflow.Select(ctx, approval, reviews)
 
 ## アクティビティ {#activities}
 
-Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。
+Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。リトライポリシーがなければ、アクティビティの[試行は 1 回](./activity-options.md#default-attempts)です。
 
 アクティビティは、`context.Context` と入力構造体を受け取る通常の Go 関数です。I/O を行ったり、
 他のサービスを呼び出したり、ブロックしたりできます。
@@ -742,6 +742,9 @@ Worker は一度だけ実行できます。
 
 登録では、バイナリのモジュール情報から読み取った SDK バージョン（たとえば
 `durable-workflow-go/1.1.0`）も報告します。Server はこれを Worker の一覧とタスクキューのビルド ID ビューに表示します。
+
+`WorkerID` は必須で、稼働中の 1 つのプロセスだけのものです。複数の Worker を動かす場合は、それぞれに別の
+ID を付けてください。同じ ID を使うと、互いのアクティビティに干渉します。
 
 同じ名前空間で `WorkerID` を再利用すると、以前のインスタンスのフェンスが置き換えられます。
 スクリプトやテストでは、`worker.Register` が `Registration` を返します。その

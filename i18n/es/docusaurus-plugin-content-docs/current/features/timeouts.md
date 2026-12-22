@@ -321,6 +321,10 @@ mismo:
 | Schedule-to-close | La actividad completa, en todos los intentos. Se fija una vez y nunca se reinicia. | Siempre terminal, aunque queden intentos. |
 | Heartbeat | El mayor intervalo entre heartbeats de un intento en ejecución. | Reintenta mientras queden intentos. |
 
+Una actividad tiene
+[un solo intento de forma predeterminada](../polyglot/activity-options.md#default-attempts),
+así que, sin una política de reintentos, el primer timeout es definitivo.
+
 En una misma llamada, el timeout heartbeat no puede superar el timeout
 start-to-close, y ni el timeout start-to-close ni el schedule-to-start pueden
 superar el timeout schedule-to-close; de lo contrario, el Server rechaza la

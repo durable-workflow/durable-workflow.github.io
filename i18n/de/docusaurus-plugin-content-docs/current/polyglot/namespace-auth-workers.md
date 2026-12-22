@@ -199,6 +199,9 @@ Namespace-bezogen. Das Tupel `(namespace, worker_id)` identifiziert daher den
 Worker-Datensatz. Die registrierte `task_queue` muss zu späteren Abfragen dieser
 Worker-ID passen.
 
+Eine `worker_id` gehört zu genau einem laufenden Prozess. Zwei laufende Prozesse mit
+derselben ID stören gegenseitig ihre Aktivitäten. Geben Sie deshalb jedem eine eigene.
+
 ```bash
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
@@ -241,7 +244,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 
 | Feld | Erforderlich | Vertrag |
 | --- | --- | --- |
-| `worker_id` | nein | Stabile Prozessidentität. Ohne Angabe erzeugt der Server eine. Lang laufende Laufzeitumgebungen sollten sie für Logs und Task-Warteschlangendiagnosen setzen. |
+| `worker_id` | nein | Die ID eines einzelnen laufenden Prozesses. Ohne Angabe erzeugt der Server eine. Lang laufende Laufzeitumgebungen sollten sie für Logs und Task-Warteschlangendiagnosen setzen. Verwenden Sie dieselbe ID nie für mehrere laufende Prozesse. |
 | `task_queue` | ja | Von diesem Worker abgefragte Warteschlange. Abfragen einer anderen Warteschlange scheitern mit `reason: "task_queue_mismatch"`. |
 | `runtime` | ja | Einer der Werte `php`, `python`, `rust`, `typescript`, `go`, `java` oder `external`. Eine angenommene Laufzeitkennung bedeutet nicht, dass ein offizielles SDK verfügbar ist. |
 | `sdk_version` | nein | SDK-Version der Laufzeitumgebung in Worker-Ansichten und Diagnosen. |

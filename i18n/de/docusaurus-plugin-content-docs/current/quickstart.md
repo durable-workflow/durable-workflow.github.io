@@ -623,6 +623,7 @@ docker volume rm durable-workflow-quickstart
 
 ## Nächste Schritte {#next-steps}
 
+- Legen Sie für jede Aktivität, die gefahrlos wiederholbar ist, eine [Wiederholungsrichtlinie](/docs/polyglot/activity-options/#default-attempts) fest. Ohne sie bekommt eine Aktivität einen Versuch.
 - Prüfen Sie im [Funktionsindex](/docs/capabilities/) die unterstützten Funktionen Ihrer Laufzeitumgebung und Ihres SDKs.
 - Lesen Sie den Leitfaden zum [Go-SDK](/docs/polyglot/go/),
   [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/),

@@ -73,8 +73,8 @@ Worker 列表、任务队列详情和 Waterline 会在运行时旁边显示该�
 Worker 传输采用至少一次的分布式协调，不保证恰好一次投递：
 
 - 工作流任务重放从已提交历史重建状态，不是工作流级重试
-- 活动任务租约过期可能触发向另一个 Worker 重新投递
-- 另一次尝试已提交胜出的持久结果时，迟到的完成或失败报告可能作为过期报告被拒绝
+- 活动任务租约过期时，这次尝试就用掉了，只有[重试策略](./activity-options.md#default-attempts)允许时，Server 才会调度另一次尝试
+- 所属尝试已经关闭时，迟到的完成或失败报告可能作为过期报告被拒绝
 
 Worker 或载体访问其他系统时，默认使用 `activity_execution_id` 作为远程幂等键。只有下游系统必须区分同一逻辑活动执行的不同尝试时，才使用 `activity_attempt_id`。
 
@@ -275,7 +275,7 @@ Native Server 以 `outcome: "waiting_for_history"` 应答，记录该任务携�
 - 集群心跳（`POST /api/worker/heartbeat`）；
 - worker 会话的创建、心跳和关闭。
 
-从 Native Server 3.50.0 起，每个 worker 默认都必须发送它（`DW_WORKER_LEASE_CREDENTIAL=required`）。缺失或过期的令牌会以 `409 lease_credential_mismatch` 被拒绝（worker 会话为 `409 stale_worker_registration`），且不改变任何内容。持有令牌的 worker 通过 `POST /api/worker/registrations/{worker_id}/deregister` 注销。重新注册会轮换令牌，并释放被替换注册的租约。
+从 Native Server 3.50.0 起，每个 worker 默认都必须发送它（`DW_WORKER_LEASE_CREDENTIAL=required`）。缺失或过期的令牌会以 `409 lease_credential_mismatch` 被拒绝（worker 会话为 `409 stale_worker_registration`），且不改变任何内容。持有令牌的 worker 通过 `POST /api/worker/registrations/{worker_id}/deregister` 注销。重新注册会轮换令牌，并释放被替换注册的租约。一个 `worker_id` 只属于一个正在运行的进程，切勿由两个同时运行的进程共用。
 
 官方 SDK 从 Go v0.32.0、PHP 3.49.0、Python 2.42.0 和 Rust 5.11.0 起发送该令牌。请先升级 worker，再升级服务器。`DW_WORKER_LEASE_CREDENTIAL=declared` 是用于回滚的临时设置，只要求声明了 `lease_registration_token` 能力的 worker 发送令牌。
 

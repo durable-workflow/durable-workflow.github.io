@@ -206,9 +206,8 @@ actividad declarados (`schedule_to_start`, `start_to_close`,
   se ejecutó más tiempo que su lease, produce el mismo fallo `timeout` y se
   descarta el valor devuelto del sobre.
 
-Como el transportador reintenta entregas y el runtime vuelve a entregar leases
-no notificadas, el mismo `task.id` y `task.idempotency_key` puede llegar más de
-una vez. El código del manejador debe ser idempotente. La clave de idempotencia
+Como el transportador reintenta entregas, el mismo `task.id` y
+`task.idempotency_key` puede llegar más de una vez. El código del manejador debe ser idempotente. La clave de idempotencia
 del sobre es estable entre reintentos del mismo intento de actividad.
 
 ## Códecs de cargas útiles y almacenamiento externo {#payload-codecs-and-external-storage}

@@ -194,6 +194,9 @@ acotado por espacio de nombres, por lo que `(namespace, worker_id)` identifica
 su registro. La `task_queue` registrada debe coincidir con los sondeos futuros
 de ese ID de worker.
 
+Un `worker_id` pertenece a un solo proceso en ejecución. Dos procesos activos que
+comparten un ID interfieren cada uno en las actividades del otro, así que da a cada uno el suyo.
+
 ```bash
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
@@ -236,7 +239,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 
 | Campo | Obligatorio | Contrato |
 | --- | --- | --- |
-| `worker_id` | no | Identidad estable del proceso. El servidor la genera si se omite, pero los runtimes de larga duración deben fijarla para registros y diagnósticos de cola. |
+| `worker_id` | no | El ID de un solo proceso en ejecución. El servidor lo genera si se omite, pero los runtimes de larga duración deben fijarlo para logs y diagnósticos de cola. Nunca lo compartas entre procesos en ejecución. |
 | `task_queue` | sí | Cola sondeada por este worker. Sondear otra cola falla con `reason: "task_queue_mismatch"`. |
 | `runtime` | sí | Uno de `php`, `python`, `rust`, `typescript`, `go`, `java` o `external`. Aceptar un identificador de runtime no implica que exista un SDK oficial. |
 | `sdk_version` | no | Versión de SDK mostrada en la visibilidad y los diagnósticos de workers. |

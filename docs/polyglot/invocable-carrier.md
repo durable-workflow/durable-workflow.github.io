@@ -256,7 +256,7 @@ The carrier maps transport facts to result facts deterministically:
 
 Handlers must be idempotent. The same `task.id` and
 `task.idempotency_key` may arrive more than once if the carrier retries
-transport delivery or the runtime redelivers an unfinished lease.
+transport delivery.
 
 ### Configuration Example
 

@@ -663,8 +663,8 @@ dw workflow-task:poll cli-worker --task-queue=orders --json
 ```
 
 Registering the same worker ID again replaces the token, and the old one stops
-working. The Server stops offering tasks to a registration that has not
-reported for 30 seconds. From CLI 2.18.0, `dw worker:heartbeat` reports the
+working. Give every running worker its own ID. The Server stops offering tasks
+to a registration that has not reported for 30 seconds. From CLI 2.18.0, `dw worker:heartbeat` reports the
 worker alive; with `--interval` it repeats until it is interrupted or a
 heartbeat is refused. Keep one running in the background while you drive the
 worker by hand:

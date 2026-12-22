@@ -182,8 +182,10 @@ rede, um servidor com licença MIT ou PHP e Rust.
   [mantido com o apoio de patrocinadores](https://github.com/sponsors/durable-workflow).
 - **Ele é mais novo que o Temporal,** com um ecossistema menor: menos integrações, menos cursos e
   menos perguntas já respondidas.
-- **As atividades rodam pelo menos uma vez.** Elas precisam ser
-  [idempotentes](./constraints/execution-guarantees.md).
+- **As atividades podem rodar mais de uma vez.** Elas precisam ser
+  [idempotentes](./constraints/execution-guarantees.md). Por padrão, uma atividade tem
+  [uma única tentativa](./polyglot/activity-options.md#default-attempts), então defina uma política
+  de retentativa se ela precisar sobreviver à perda do worker.
 - **O código de workflow precisa ser determinístico.** Consulte
   [Restrições de workflow](./constraints/workflow-constraints.md).
 - **Payloads grandes precisam de um disco compartilhado.** O Server guarda os

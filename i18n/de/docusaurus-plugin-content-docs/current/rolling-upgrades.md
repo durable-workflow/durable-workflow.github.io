@@ -62,7 +62,7 @@ dw task-queue:drain orders-critical --build-id orders-worker-2026-04-21-z9
 
 Der `drain_intent` der Kohorte wechselt zu `draining`. Worker dieses Builds schließen laufende Arbeit ab, beanspruchen aber keine neuen Aufgaben. Warten Sie, bis `active_worker_count` und `draining_worker_count` der Kohorte null erreichen, bevor Sie die alten Worker-Prozesse stoppen.
 
-Eine bereite Aufgabe, für deren erforderliche Kompatibilität kein aktiver Worker existiert, bleibt erhalten und wird in der Backlog-Metrik `compatibility_blocked_runs` gezählt, und die Health-Prüfung `worker_compatibility` meldet eine Warnung. Routingsicherheit führt nie stillschweigend zu Aufgabenverlust; die Garantie der mindestens einmaligen Ausführung gilt auch nach einem Routing-Auslauf.
+Eine bereite Aufgabe, für deren erforderliche Kompatibilität kein aktiver Worker existiert, bleibt erhalten und wird in der Backlog-Metrik `compatibility_blocked_runs` gezählt, und die Health-Prüfung `worker_compatibility` meldet eine Warnung. Routingsicherheit führt nie stillschweigend zu Aufgabenverlust: Die Aufgabe wartet auf einen kompatiblen Worker.
 
 ## Bereitschaft und Umstellung {#readiness-and-cutover}
 

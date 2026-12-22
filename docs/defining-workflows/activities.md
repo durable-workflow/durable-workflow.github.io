@@ -53,8 +53,8 @@ When workflow code calls an activity, the worker returns a
 On Native Server 3.35.0 and later, an activity that sets none of the
 start-to-close, schedule-to-close and heartbeat timeouts gets a
 [one-hour default deadline](../polyglot/activity-options.md#default-remote-activity-deadline).
-The Server refuses a late completion from a worker whose lease it has
-already given to another attempt.
+The Server refuses a late completion from an attempt that is already closed,
+for example because its lease expired.
 
 ## Define and call an activity {#define-and-call}
 
@@ -243,9 +243,12 @@ option, its unit and the Server field it sets.
 
 ## Idempotency and durable identity {#idempotency-and-durable-identity}
 
-Activity execution is at-least-once. A retry, an expired lease or a lost
-response can run the same logical activity more than once, so its effect must
-be safe to repeat. Each attempt carries the identity the Server assigned:
+The same logical activity can run more than once. When an attempt fails, times
+out or loses its worker, the Server starts another if the
+[retry policy](../polyglot/activity-options.md#default-attempts) allows it.
+Without a policy there is one attempt, but that one can still do its work and
+be lost before it reports back. So the effect must be safe to repeat. Each
+attempt carries the identity the Server assigned:
 
 - The **activity execution ID** names one logical activity across all its
   retries. Use it as the idempotency key for a remote system.
@@ -261,9 +264,9 @@ be safe to repeat. Each attempt carries the identity the Server assigned:
 | Rust | `ctx.activity_execution_id()` | `ctx.activity_attempt_id`, `ctx.attempt_number` | `ctx.workflow_id()`, `ctx.run_id()` |
 | TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
 
-A worker can finish the remote work, lose its lease and report late. The
-Server then refuses the late report because another attempt already holds the
-activity, but the remote effect may still have happened. See
+A worker can finish the remote work, lose its lease and report late. The Server
+then refuses the late report because that attempt is already closed, but the
+remote effect may still have happened. See
 [Execution Guarantees and Idempotency](/docs/constraints/execution-guarantees),
 [Heartbeats](/docs/features/heartbeats) and
 [Failures and Recovery](/docs/failures-and-recovery).

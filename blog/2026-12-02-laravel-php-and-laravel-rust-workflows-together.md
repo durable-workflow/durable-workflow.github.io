@@ -712,8 +712,9 @@ The workflow's own application can restart too. Its next worker replays the
 recorded history, receives the recorded results of completed activities
 without running them again, and continues. A worker that dies during an
 attempt is covered by the attempt's deadline (`start_to_close_timeout`, or
-`heartbeat_timeout` for a long render), after which the retry runs on a live
-worker with the same arguments. When a process should not wait forever,
+`heartbeat_timeout` for a long render). If the retry policy has attempts left,
+the retry then runs on a live worker with the same arguments. Without a policy,
+an activity gets [one attempt](/docs/polyglot/activity-options/#default-attempts). When a process should not wait forever,
 `schedule_to_close_timeout` bounds it, and the workflow handles the result as
 an `ActivityFailed` whose `failure['timeout_kind']` names the deadline, as the
 PDF workflow does.

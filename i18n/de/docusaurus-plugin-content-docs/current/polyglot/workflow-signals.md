@@ -355,6 +355,6 @@ nicht passt:
   Anfrage-ID, damit eine Wiederholung der Aktivität kein zweites Signal
   aufzeichnet.
 
-Eine Aktivität wird mindestens einmal ausgeführt. Die stabile Anfrage-ID
+Eine Aktivität kann mehr als einmal laufen. Die stabile Anfrage-ID
 verhindert deshalb, dass eine Wiederholung ein zweites Signal sendet. Der
 Signalbefehl zeichnet sein Ergebnis ohne Aktivitätsaufgabe in der Historie auf.

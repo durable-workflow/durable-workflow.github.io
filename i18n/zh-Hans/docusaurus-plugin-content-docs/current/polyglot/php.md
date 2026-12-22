@@ -140,7 +140,7 @@ function approve(WorkflowContext $context, string $orderId): string
 
 ## 活动重试上下文与所属运行 {#activity-retry-context}
 
-从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。
+从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。没有重试策略时，活动只有[一次尝试](./activity-options.md#default-attempts)。
 
 PHP SDK **3.6.1 及以上版本**在服务模式活动中提供 `$context->retryInfo`、`$context->workflowId` 和 `$context->runId`。对于有次数上限的策略，使用 `$context->retryInfo->isLastConfiguredAttempt() === true` 判断是否已到达配置的最后一次尝试。`attemptNumber` 保留最初收到的尝试编号。
 
@@ -441,7 +441,7 @@ PHP SDK 3.18.2 修复了包含嵌套 `AvroBinaryValue` 字节的有效 Avro 结�
 PHP `^8.1`、Laravel 桥接的下限、worker 协议 `1.20` 和控制平面 `2` 与 3.11 相同。部署前请检查以下行为变化：
 
 - **超出等待时间的 update。** 自 3.13 起，当 `waitFor: 'completed'` 的等待在 update 完成前结束时，`Client::updateWorkflow()` 和 `WorkflowHandle::update()` 会抛出 `UpdateStillPending`。之前的版本会把 Server 回执当作 update 的结果返回。如需继续等待，请使用 `$pending->requestId` 再次调用该 update，这不会重复应用 update。
-- **过期的 worker 注册。** 自 3.13 起，`Worker::run()` 在遇到 `stale_worker_registration` 后会重新注册，而不是停止。被隔离的 worker 持有的任务会被丢弃且不完成，由 Server 重新投递。每次恢复都会记录 `worker.reregistered` 日志并递增 `durable_workflow_worker_reregistrations`。传入 `stopOnStaleRegistration: true` 可保留旧行为。
+- **过期的 worker 注册。** 自 3.13 起，`Worker::run()` 在遇到 `stale_worker_registration` 后会重新注册，而不是停止。被隔离的 worker 持有的任务会被丢弃且不完成。Server 会再次提供工作流任务；对于活动，只有其[重试策略](./activity-options.md#default-attempts)允许时，才会给予另一次尝试。每次恢复都会记录 `worker.reregistered` 日志并递增 `durable_workflow_worker_reregistrations`。传入 `stopOnStaleRegistration: true` 可保留旧行为。
 - **本地活动的退避。** 自 3.13 起，重试次数多于 `backoff_seconds` 条目的本地活动会重复最后一个延迟，而不是立即重试，与 Server 调度的活动一致。
 - **原生 Server 上分组内的条件等待。** 原生 Server 目前还不接受 `all()` 或 `parallel()` 中的条件或信号等待。自 3.13.1 起，worker 会以 `grouped_condition_wait_unsupported` 使该工作流任务失败并继续运行，而不是退出。请在分组之外等待条件。
 

@@ -134,6 +134,9 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/workflows" \
 
 每个 Worker 进程必须先注册再轮询。注册有命名空间作用域，因此元组 `(namespace, worker_id)` 标识 Worker 记录。已注册的 `task_queue` 必须与该 Worker ID 后续轮询请求一致。
 
+一个 `worker_id` 只属于一个正在运行的进程。两个同时运行的进程共用一个 ID 时，会互相干扰对方的活动，
+因此请为每个进程分配各自的 ID。
+
 ```bash
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
@@ -176,7 +179,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 
 | 字段 | 必填 | 契约 |
 | --- | --- | --- |
-| `worker_id` | 否 | 稳定的进程标识。省略时 Server 生成一个，但长时间运行的运行时应设置它，用于日志和任务队列诊断。 |
+| `worker_id` | 否 | 单个运行中进程的 ID。省略时 Server 生成一个，但长时间运行的运行时应设置它，用于日志和任务队列诊断。切勿在多个运行中的进程之间共用。 |
 | `task_queue` | 是 | 此 Worker 轮询的队列。轮询其他队列会以 `reason: "task_queue_mismatch"` 失败。 |
 | `runtime` | 是 | `php`、`python`、`rust`、`typescript`、`go`、`java` 或 `external` 之一。接受某运行时标识不代表提供了第一方 SDK。 |
 | `sdk_version` | 否 | 在 Worker 可见性和诊断中显示的运行时 SDK 版本。 |

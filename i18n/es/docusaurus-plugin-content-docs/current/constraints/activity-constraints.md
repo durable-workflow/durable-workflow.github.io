@@ -7,9 +7,12 @@ description: Por qué el código de actividad debe poder repetirse sin riesgo, c
 
 Las actividades son el punto en el que un workflow cruza la frontera durable
 hacia la E/S y los efectos secundarios. No se reproducen con replay como el
-código de workflow. El Server las ejecuta **al menos una vez**: los reintentos,
-el vencimiento de leases y las respuestas perdidas pueden ejecutar la misma
-actividad lógica más de una vez.
+código de workflow, pero la misma actividad lógica **puede ejecutarse más de una
+vez**. Cuando un intento falla, agota su timeout o pierde su worker, el Server
+inicia otro si la
+[política de reintentos](../polyglot/activity-options.md#default-attempts) lo
+permite. Incluso un único intento puede hacer su trabajo y perderse antes de
+informar del resultado.
 
 Es un comportamiento normal, no un camino de error. Si una actividad crea un
 cargo, envía un correo electrónico, escribe en otro sistema o cambia un recurso
@@ -22,7 +25,7 @@ externo, la operación debe poder repetirse sin riesgo.
 - Cada intento recibe además su propio `activity_attempt_id` y un número de
   intento.
 - Un worker puede terminar el trabajo externo, perder su lease e informar tarde.
-  El Server rechaza el informe tardío porque otro intento ya tiene la actividad,
+  El Server rechaza el informe tardío porque ese intento ya está cerrado,
   pero el efecto remoto puede haberse producido igualmente.
 - El código de actividad puede usar E/S, el reloj, la aleatoriedad y el estado
   mutable del proceso. El código de workflow no. Mantén clara esa frontera.

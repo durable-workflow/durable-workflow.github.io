@@ -286,8 +286,7 @@ para que un reintento, o un replay tras reiniciar un worker, sea seguro.
 ## Pasos de avance con un resultado incierto {#uncertain-forward-outcomes}
 
 Los helpers registran una compensación después de que su paso de avance
-retorne. Una actividad se ejecuta al menos una vez, así que un paso de avance
-puede surtir efecto en el otro sistema y aun así fallar desde el punto de vista
+retorne. Un paso de avance puede surtir efecto en el otro sistema y aun así fallar desde el punto de vista
 del workflow, por ejemplo cuando agota su timeout después de que el proveedor
 haya confirmado la operación, o cuando se perdió su último intento. Un paso
 así no registra ninguna compensación, de modo que la saga no lo deshace.

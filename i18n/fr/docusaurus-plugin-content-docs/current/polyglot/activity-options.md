@@ -148,6 +148,24 @@ référence avec `defineActivity(name, options)` ou pour un appel avec
 L’option de file s’appelle `TaskQueue` en Go, `queue` en PHP et en Python, `task_queue` en Rust et
 `taskQueue` en TypeScript. Les cinq définissent le même champ `queue`. Un `TaskQueue` vide en Go utilise la file du workflow.
 
+## Nombre de tentatives par défaut {#default-attempts}
+
+**Sans politique de nouvelles tentatives, une activité n’a droit qu’à une tentative.** Les cinq SDK n’envoient
+aucune politique quand vous n’en définissez pas, et le Server autorise alors une seule tentative.
+
+Une tentative démarrée est consommée quand l’activité échoue, dépasse un délai ou perd son worker. L’activité ne
+s’exécute de nouveau que s’il reste des tentatives. S’il n’en reste aucune, elle échoue, et l’exécution échoue
+aussi, sauf si le workflow traite l’échec.
+
+Définissez une politique de nouvelles tentatives pour chaque activité qui peut être répétée sans danger. Pour
+celles qui ne le peuvent pas, gardez la limite à 1 et traitez l’échec dans le workflow.
+
+Une politique qui omet le nombre de tentatives en autorise aussi une seule, sauf en Python, où
+`ActivityRetryPolicy()` en autorise trois.
+
+Les [activités locales](../features/local-activities.md#worker-loss-and-replay) ont la même valeur par défaut,
+mais la perte d’un worker peut les faire s’exécuter de nouveau, quoi que dise la politique.
+
 ## Délai par défaut des activités distantes {#default-remote-activity-deadline}
 
 Depuis Native Server 3.35.0, une activité distante nouvellement planifiée dispose d’une heure à compter du début de la tentative si aucun délai start-to-close, schedule-to-close ou de heartbeat n’est défini. Un délai schedule-to-start limite l’attente en file et laisse ce délai par défaut en vigueur. Cette règle s’applique aussi aux activités distantes autonomes.

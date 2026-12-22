@@ -135,6 +135,9 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/workflows" \
 
 すべての Worker プロセスはポーリング前に登録する必要があります。登録は名前空間に属し、組 `(namespace, worker_id)` が Worker レコードを識別します。登録した `task_queue` は、その Worker ID の後続ポーリングリクエストと一致する必要があります。
 
+`worker_id` は、稼働中の 1 つのプロセスだけのものです。稼働中の 2 つのプロセスが同じ ID を使うと、
+互いのアクティビティに干渉します。プロセスごとに別の ID を付けてください。
+
 ```bash
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
@@ -177,7 +180,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 
 | フィールド | 必須 | 契約 |
 | --- | --- | --- |
-| `worker_id` | いいえ | 安定したプロセス ID。省略時は Server が生成するが、長時間動くランタイムはログとタスクキュー診断のために設定するべき。 |
+| `worker_id` | いいえ | 稼働中の 1 つのプロセスの ID。省略時は Server が生成するが、長時間動くランタイムはログとタスクキュー診断のために設定するべき。稼働中の複数のプロセスで共有してはならない。 |
 | `task_queue` | はい | この Worker がポーリングするキュー。別キューへのポーリングは `reason: "task_queue_mismatch"` で失敗する。 |
 | `runtime` | はい | `php`、`python`、`rust`、`typescript`、`go`、`java`、`external` のいずれか。ランタイム識別子を受け入れることはファーストパーティ SDK の存在を意味しない。 |
 | `sdk_version` | いいえ | Worker の可視性と診断に表示するランタイム SDK バージョン。 |

@@ -312,6 +312,9 @@ itself:
 | Schedule-to-close | The whole activity, across every attempt. Set once, never reset. | Always terminal, even with attempts left. |
 | Heartbeat | The longest gap between heartbeats from a running attempt. | Retries while attempts remain. |
 
+An activity has [one attempt by default](../polyglot/activity-options.md#default-attempts),
+so without a retry policy the first timeout is final.
+
 On one call, the heartbeat timeout can't exceed the start-to-close timeout,
 and neither the start-to-close nor the schedule-to-start timeout can exceed the
 schedule-to-close timeout; the Server refuses the completion otherwise. On Native

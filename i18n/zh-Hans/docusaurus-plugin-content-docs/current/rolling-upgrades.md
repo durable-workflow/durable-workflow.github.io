@@ -62,7 +62,7 @@ dw task-queue:drain orders-critical --build-id orders-worker-2026-04-21-z9
 
 该群组的 `drain_intent` 变为 `draining`。该构建的 Worker 会完成进行中的工作，但不再认领新任务。在停止旧 Worker 进程之前，请等待该群组的 `active_worker_count` 和 `draining_worker_count` 降为零。
 
-如果某个就绪任务所需的兼容性没有任何活跃 Worker，它会被保留并计入积压指标 `compatibility_blocked_runs`，同时健康检查 `worker_compatibility` 会报告警告。路由安全绝不会悄然变成任务丢失；路由排空后，至少执行一次的保证仍然适用。
+如果某个就绪任务所需的兼容性没有任何活跃 Worker，它会被保留并计入积压指标 `compatibility_blocked_runs`，同时健康检查 `worker_compatibility` 会报告警告。路由安全绝不会悄然变成任务丢失：任务会等待兼容的 Worker。
 
 ## 就绪与切换 {#readiness-and-cutover}
 

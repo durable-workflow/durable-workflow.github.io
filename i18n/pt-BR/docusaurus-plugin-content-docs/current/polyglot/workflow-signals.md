@@ -346,6 +346,6 @@ Use uma atividade que chame o cliente quando o comando de workflow não servir:
   de requisição estável, para que uma nova tentativa da atividade não registre
   um segundo sinal.
 
-Uma atividade é executada pelo menos uma vez; por isso, o ID de requisição
+Uma atividade pode rodar mais de uma vez; por isso, o ID de requisição
 estável é o que impede que uma nova tentativa envie um segundo sinal. O comando
 de sinal registra seu resultado no histórico sem nenhuma tarefa de atividade.

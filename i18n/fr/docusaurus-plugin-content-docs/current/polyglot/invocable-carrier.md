@@ -271,7 +271,7 @@ Le transporteur convertit les faits de transport en faits de résultat de maniè
 
 Les gestionnaires doivent être idempotents. Les mêmes `task.id` et
 `task.idempotency_key` peuvent arriver plusieurs fois si le transporteur
-réessaie une livraison ou si le runtime relivre un bail non terminé.
+réessaie une livraison.
 
 ### Exemple de configuration {#configuration-example}
 

@@ -357,9 +357,10 @@ SDK de TypeScript.
 ## Reconstruir el estado tras la pérdida del titular {#rebuild-state-after-holder-loss}
 
 Cuando el titular desaparece a mitad de la secuencia, las actividades que se
-estaban ejecutando mantienen el comportamiento ordinario de al menos una vez:
-sus leases de intento vencen, el Server las deja de nuevo disponibles para
-reclamarlas y sus resultados tardíos se rechazan. Los resultados ya confirmados
+estaban ejecutando se comportan como cualquier otra: sus leases vencen, el Server
+programa otro intento si su
+[política de reintentos](../polyglot/activity-options.md#default-attempts) lo
+permite y, si no, las hace fallar, y los resultados tardíos se rechazan. Los resultados ya confirmados
 se reproducen con replay sin volver a ejecutar la actividad. Después, un nuevo
 titular se hace cargo de la sesión y ejecuta las actividades restantes.
 

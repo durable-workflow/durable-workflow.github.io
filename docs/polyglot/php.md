@@ -206,7 +206,7 @@ If the worker dies between the Server's acceptance and the write, those lines ar
 
 ## Activity retry context and owning run {#activity-retry-context}
 
-On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline).
+On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline). Without a retry policy, an activity gets [one attempt](./activity-options.md#default-attempts).
 
 PHP SDK **3.6.1 or later** exposes `$context->retryInfo`, `$context->workflowId` and `$context->runId` in service-mode activities. Check `$context->retryInfo->isLastConfiguredAttempt() === true` for the final configured attempt of a bounded policy. `attemptNumber` preserves the original received attempt number.
 
@@ -666,7 +666,9 @@ PHP `^8.1`, the Laravel bridge floors, worker protocol `1.20` and control plane
   `$pending->requestId`. That does not apply the update twice.
 - **Stale worker registration.** From 3.13, `Worker::run()` registers again
   after `stale_worker_registration` instead of stopping. Tasks the fenced
-  worker held are dropped without completing, and the Server redelivers them.
+  worker held are dropped without completing. The Server offers workflow tasks
+  again, and gives an activity another attempt if its
+  [retry policy](./activity-options.md#default-attempts) allows one.
   Each recovery logs `worker.reregistered` and increments
   `durable_workflow_worker_reregistrations`. Pass
   `stopOnStaleRegistration: true` to keep the old behavior.

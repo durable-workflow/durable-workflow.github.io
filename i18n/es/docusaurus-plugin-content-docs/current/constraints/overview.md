@@ -27,10 +27,11 @@ dos propiedades implica la otra.
   [efectos secundarios](../features/side-effects.md) y las actividades; consulta
   [Restricciones de workflows](./workflow-constraints.md).
 
-- **El código de actividad debe ser idempotente.** La ejecución de actividades
-  es **al menos una vez**. Los reintentos, el vencimiento de leases y las
-  respuestas perdidas pueden ejecutar la misma actividad lógica más de una vez.
-  Es un comportamiento normal, no un error. El Server registra como máximo un
+- **El código de actividad debe ser idempotente.** La misma actividad lógica
+  puede ejecutarse más de una vez. Un fallo, un timeout o la pérdida de un worker
+  consumen un intento, y el Server inicia otro si la
+  [política de reintentos](../polyglot/activity-options.md#default-attempts) lo
+  permite. Es un comportamiento normal, no un error. El Server registra como máximo un
   resultado por actividad, pero el cuerpo de una actividad puede empezar más de
   una vez antes de que el Server vea el informe ganador. Usa el ID de ejecución
   de actividad como clave de idempotencia, escribe en un destino nombrado por el

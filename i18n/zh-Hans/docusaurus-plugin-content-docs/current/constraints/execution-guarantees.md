@@ -25,7 +25,8 @@ import TabItem from '@theme/TabItem';
 Server 在**工作流重放**和**活动执行**之间划出了一条明确的界线：
 
 - 工作流代码从已提交的历史重放，必须是确定性的。
-- 活动代码执行副作用，并且**至少运行一次**。
+- 活动代码执行副作用，并且**可能运行不止一次**。Server 发起的尝试次数以活动的重试策略所允许的为限，
+  [没有策略时只有一次](../polyglot/activity-options.md#default-attempts)。
 - 即使传输层不止一次地投递了工作，历史也会为每个已提交的工作流和活动结果，
   按其持久标识恰好记录一次。
 
@@ -42,19 +43,23 @@ Server 在**工作流重放**和**活动执行**之间划出了一条明确的�
 SDK 的重放安全辅助函数，以及信号、更新和活动结果所传递的值来跨越持久边界；
 参见[工作流约束](./workflow-constraints.md)。
 
-## 活动执行是至少一次的 {#activity-execution-is-at-least-once}
+## 活动可能运行不止一次 {#activity-execution-is-at-least-once}
 
 活动是系统中产生副作用的部分，因此契约有所不同：
 
-- Server 每次只把一个活动尝试租给一个 Worker，但租约过期后，
-  该活动就可以被另一个 Worker 领取。
+- Server 每次只把一个活动尝试租给一个 Worker。如果该 Worker 丢失，这次尝试就用掉了，
+  只有还有剩余尝试时，活动才会再次运行。
 - Worker 可能完成了外部工作，却丢失了租约，然后迟到地上报。
   Server 会拒绝这次迟到的上报，但外部效果可能已经发生。
 - 一次重试会为同一个逻辑活动执行创建一个新的尝试。
-- 一个丢失的响应可能让 Worker 运行 Server 已经记录过的工作。
+- 对失败的运行执行 [redrive](../failures-and-recovery.md#redrive) 会再次调度失败的活动，
+  并使用新的活动执行 ID。
+- 如果[本地活动](../features/local-activities.md#worker-loss-and-replay)的 Worker
+  在 Server 记录该工作流任务之前丢失，那么无论其策略如何规定，本地活动都可能再次运行。
 
-因此，活动运行不止一次是**正常行为，而不是故障状况**。
-活动或它调用的远程系统必须可以安全地重复。
+**只有一次尝试，并不意味着结果是确定的。** Worker 可能刚扣完款，还没上报就崩溃了。
+如果没有重试策略，工作流随后看到的是一次失败，尽管扣款已经成功。
+因此，无论活动采用什么策略，都要让它可以安全地重复，或者确保你能查明它做了什么。
 
 编写指南参见[活动约束](./activity-constraints.md)，Server 如何重试和恢复参见
 [故障与恢复](../failures-and-recovery.md)。
@@ -70,18 +75,35 @@ Server **不**保证 Worker 只看到一次有副作用的工作。它保证的�
 
 这种划分就是核心的心智模型：
 
-- **传输和 Worker 是至少一次的。**
+- **工作可能被投递不止一次，也可能运行不止一次。**
 - **已提交的历史对每个持久标识是恰好一次的。**
 
 ## 租约过期与重新投递 {#lease-expiry-and-redelivery}
 
-租约过期是正常的恢复路径：
+已领取的任务带有租约持有者和过期时间。如果 Worker 崩溃，租约就会过期。
+接下来会发生什么取决于任务的类型：
 
-- 已领取的工作流任务或活动任务带有租约持有者和过期时间。
-- 如果租约在 Worker 发送心跳或完成之前过期，该任务会再次变为可用。
-- 随后，另一个 Worker 可能领取同一个逻辑工作。
+| 任务 | 租约过期时 |
+| --- | --- |
+| 工作流任务 | Server 会再次提供它。另一个 Worker 重放历史并继续执行。这不消耗任何重试次数。 |
+| 仍有剩余尝试的活动 | Server 记录 `ActivityRetryScheduled`，并在退避之后调度一次新的尝试。 |
+| 没有剩余尝试的活动 | Server 记录 `ActivityFailed`，附带 `failure_reason: lease_expired`。工作流会收到该失败，如果不处理它，运行就会失败。 |
 
-重新投递并不意味着 Server 忘记了已提交的内容。它意味着 Server
+活动[默认只有一次尝试](../polyglot/activity-options.md#default-attempts)，
+因此没有重试策略时，丢失 Worker 就会使活动失败。如果 Worker 在持有活动时注销，
+效果相同，而且立即发生，此时附带的是 `failure_reason: worker_deregistered`。
+
+:::note Server 3.73.0 及更早版本
+
+如果 Worker 以相同的 `worker_id` 重启，它之前正在运行的活动会再次运行，
+无论其重试策略如何规定。
+
+:::
+
+一个 `worker_id` 只属于一个正在运行的进程。两个同时运行的进程共用一个 ID 时，会互相干扰对方的活动，
+因此请为每个进程分配各自的 ID。
+
+再次投递工作流任务并不意味着 Server 忘记了已提交的内容。它意味着 Server
 正在从 Worker 或网络的不确定状态中恢复。
 
 当你看到重复执行的迹象时，请分别回答两个问题：
@@ -100,11 +122,13 @@ Server **不**保证 Worker 只看到一次有副作用的工作。它保证的�
 | `workflow_id` | 一个工作流实例 | 处理重复启动和业务层面的标识；参见[工作流 ID](../defining-workflows/workflow-id.md) |
 | `run_id` | 该工作流的一次运行 | 选择某一次运行用于 describe、历史、导出或诊断 |
 | 信号和更新的 `request_id` | 一个客户端命令 | 重试信号或更新而不会投递两次；参见[命令键](../polyglot/server-api-reference.md#command-keys) |
-| `activity_execution_id` | 一个逻辑活动及其所有重试 | 外部效果的默认幂等键 |
+| `activity_execution_id` | 一次运行中的一个逻辑活动及其所有重试 | 外部效果的默认幂等键 |
 | `activity_attempt_id` | 该活动的一次尝试 | 当远程系统必须区分各次尝试时用于关联 |
 | `schedule_id` | 一个调度 | 围绕调度所有权和触发进行去重 |
 
 拿不准时，请把 `activity_execution_id` 用作外部操作的幂等键。
+对失败的运行执行 redrive 时，它会改变；如果 redrive 不得重复该效果，
+请使用来自你自己数据的键，例如订单 ID。
 只有当外部系统必须区分每一次尝试时，才使用 `activity_attempt_id`。
 
 ### 各 SDK 中的活动标识 {#service-activity-identity}
@@ -264,7 +288,10 @@ export const chargeActivity = implementActivity(charge, async (ctx, orderId, amo
 
 在 Waterline、CLI 或 Server 日志中诊断某次运行时：
 
-- 将租约过期后重复出现的活动尝试视为预期行为，除非记录下来的活动结果表明情况并非如此。
+- 当重试策略允许时，将租约过期后重复出现的活动尝试视为预期行为，
+  除非记录下来的活动结果表明情况并非如此。
+- 将带有 `failure_reason: lease_expired` 的 `ActivityFailed` 视为 Worker 丢失，
+  并检查外部效果是否已经发生。
 - 将被拒绝的迟到完成或失败视为 Server 已解决的竞争，而不是远程效果从未发生的证据。
 - 将工作流任务重放视为恢复，而不是工作流层面的重试。
 - 将缺少兼容 Worker、租约卡住或反复修复视为需要调查的运维信号，

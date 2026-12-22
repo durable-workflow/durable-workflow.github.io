@@ -338,6 +338,6 @@ Use an activity that calls the client when the workflow command does not fit:
   signal through an activity. Give that signal a stable request ID as well, so
   an activity retry does not record a second signal.
 
-An activity runs at least once, so the stable request ID is what keeps a retry
+An activity can run more than once, so the stable request ID is what keeps a retry
 from sending a second signal. The signal command records its outcome in history
 with no activity task.

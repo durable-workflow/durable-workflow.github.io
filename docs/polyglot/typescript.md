@@ -269,6 +269,8 @@ Activity options are whole seconds. Set them on the reference with
 
 [Activity options across SDKs](./activity-options.md) compares these with the
 other SDKs.
+Without a retry policy, an activity gets
+[one attempt](./activity-options.md#default-attempts).
 
 ### Local activities {#local-activities}
 

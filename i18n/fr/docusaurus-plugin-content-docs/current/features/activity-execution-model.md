@@ -51,9 +51,13 @@ Une activité ordinaire passe par ces étapes :
    l’exécution, de sorte que le code de workflow reprend avec le résultat ou
    l’erreur.
 
-Un échec relançable, ou un bail ou un délai expiré, enregistre plutôt
-`ActivityRetryScheduled`, et une nouvelle tentative attend la fin de son délai
-entre relances dans la file de tâches. `ActivityTimedOut` enregistre une
+S’il reste des tentatives dans la
+[politique de relance](../polyglot/activity-options.md#default-attempts), un
+échec relançable, un bail expiré ou un délai d’expiration dépassé
+(sauf schedule-to-close) enregistre
+plutôt `ActivityRetryScheduled`, et une nouvelle tentative attend la fin de son
+délai entre relances dans la file de tâches. Sans politique, il n’y a qu’une
+seule tentative. `ActivityTimedOut` enregistre une
 expiration qui met fin à l’activité, et `ActivityCancelled` une annulation.
 Une complétion ou un échec provenant d’une tentative dont le bail a expiré, ou
 qu’une tentative plus récente a remplacée, est refusé : il n’y a donc jamais
@@ -61,10 +65,10 @@ plus d’un résultat enregistré.
 
 N’importe quel worker compatible de la file peut exécuter n’importe quelle
 tentative : une relance peut donc atterrir sur un autre processus, un autre
-hôte ou un autre build. Une activité s’exécute par conséquent au moins une
-fois : rendez-la idempotente, avec pour clé son identifiant d’exécution
-logique d’activité, qui reste le même d’une relance à l’autre, ou une clé
-métier. Consultez
+hôte ou un autre build, alors qu’une tentative précédente a déjà fait son
+travail. Rendez donc l’activité idempotente, avec pour clé son identifiant
+d’exécution logique d’activité, qui reste le même d’une relance à l’autre, ou
+une clé métier. Consultez
 [Garanties d’exécution](../constraints/execution-guarantees.md#activity-execution-is-at-least-once),
 [Options d’activité](../polyglot/activity-options.md) et
 [Appariement et distribution des tâches](../polyglot/task-matching-dispatch.md).

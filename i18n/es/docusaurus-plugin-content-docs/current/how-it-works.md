@@ -50,8 +50,11 @@ Server la cede en lease a uno de los workers que sondean:
   tarea con su resultado o su fallo. El Server registra el resultado y crea una
   tarea de workflow para que el workflow pueda continuar.
 
-Un worker envía heartbeats en las tareas largas. Si su lease vence, el Server
-deja la tarea disponible para otro worker. Consulta el
+Un worker envía heartbeats en las tareas largas. Si vence el lease de
+una tarea de workflow, el Server ofrece la tarea a otro worker. Si vence el lease
+de una actividad, ese intento queda consumido, y el Server programa otro solo si
+la [política de reintentos](./polyglot/activity-options.md#default-attempts) lo
+permite. Consulta el
 [Protocolo de workers](./polyglot/worker-protocol.md) para el contrato de
 transporte.
 
@@ -213,9 +216,9 @@ cada tarea a un worker distinto.
 - **El código de workflow se reproduce con replay.** Volver a entregar una tarea
   de workflow reconstruye el estado a partir del historial y vuelve a ejecutar
   el código de workflow determinista. El replay no repite efectos externos.
-- **Las actividades se ejecutan al menos una vez.** Un reintento, un lease
-  vencido o una respuesta perdida pueden ejecutar la misma actividad lógica más
-  de una vez.
+- **Las actividades pueden ejecutarse más de una vez.** La política de reintentos
+  fija cuántos intentos tiene una actividad:
+  [uno, salvo que definas más](./polyglot/activity-options.md#default-attempts).
 - **La identidad de la actividad es durable.** `activity_execution_id` nombra
   una actividad lógica a lo largo de sus reintentos, y `activity_attempt_id`
   nombra un intento. Usa `activity_execution_id` como clave de idempotencia

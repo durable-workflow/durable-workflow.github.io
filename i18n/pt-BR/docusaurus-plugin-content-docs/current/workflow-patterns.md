@@ -41,8 +41,8 @@ Três regras valem para todos os padrões desta página:
   mesmo depois de já ter feito o trabalho. Use o
   [ID de execução da atividade](./constraints/execution-guarantees.md#service-activity-identity)
   como chave de idempotência sempre que uma repetição puder causar estrago.
-- **Defina uma política de retentativa nas atividades de verdade.** Sem uma
-  [política de retentativa](./polyglot/activity-options.md), a atividade tem uma única
+- **Defina uma política de retentativa em toda atividade que seja segura para repetir.** Sem uma
+  [política de retentativa](./polyglot/activity-options.md#default-attempts), a atividade tem uma única
   tentativa. Se ela falhar, ou se o worker dela morrer, a atividade falha, e a execução
   falha junto, a menos que o seu código trate isso. Alguns exemplos desta página omitem a
   política para ficarem curtos.
@@ -503,7 +503,7 @@ export const agent = defineWorkflow('agent.run', async (ctx, goal: string) => {
 Pontos de atenção:
 
 - **O turno em andamento pode rodar de novo.** Se o worker morrer durante uma chamada ao
-  modelo, essa chamada é refeita e pode trazer uma resposta diferente. Isso é seguro,
+  modelo, a política de retentativa refaz essa chamada, que pode trazer uma resposta diferente. Isso é seguro,
   porque a primeira resposta nunca chegou a ser registrada. Uma ferramenta que altera
   alguma coisa precisa de uma chave de idempotência.
 - **Mantenha um limite de turnos.** O loop acima para no 20. Para um agente que roda por

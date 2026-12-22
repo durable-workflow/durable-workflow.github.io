@@ -355,9 +355,12 @@ TypeScript-SDK-Leitfaden.
 
 ## Zustand nach Verlust des Halters neu aufbauen {#rebuild-state-after-holder-loss}
 
-Verschwindet der Halter mitten in der Folge, behalten laufende Aktivitäten das
-gewöhnliche At-least-once-Verhalten: Ihre Versuchs-Leases laufen ab, der Server
-macht sie wieder übernehmbar, und ihre verspäteten Ergebnisse werden abgelehnt.
+Verschwindet der Halter mitten in der Folge, verhalten sich laufende Aktivitäten
+wie alle anderen: Ihre Leases laufen ab, der Server plant einen weiteren Versuch
+ein, wenn ihre
+[Wiederholungsrichtlinie](../polyglot/activity-options.md#default-attempts) einen
+erlaubt, und lässt sie andernfalls fehlschlagen. Verspätete Ergebnisse werden
+abgelehnt.
 Bereits festgeschriebene Ergebnisse werden erneut abgespielt, ohne die
 Aktivität erneut auszuführen. Ein neuer Halter übernimmt dann die Sitzung und
 führt die verbleibenden Aktivitäten aus.

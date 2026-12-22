@@ -504,7 +504,7 @@ pub fn register_charge(worker: &mut Worker) {
 
 旧 Server 省略这些字段时，它们保持为 `None`。不要用每次尝试的 task ID、attempt ID 或尝试次数代替缺失的逻辑活动 ID，否则重试时键会改变。内联本地活动可以收到真实的父工作流/run ID，但在 Server 记录其命令前，没有 Server 活动执行 ID。不使用 Server 的活动测试也没有收到的 claim 标识。
 
-只有外部系统遵守此键时，稳定键才能用于防止重复副作用。活动仍是至少一次投递；此 API 不会使外部操作恰好一次，不会恢复 heartbeat 进度，也不提供可恢复的活动检查点。
+只有外部系统遵守此键时，稳定键才能用于防止重复副作用。[重试策略](./activity-options.md#default-attempts)仍可能让活动再次运行；此 API 不会使外部操作恰好一次，不会恢复 heartbeat 进度，也不提供可恢复的活动检查点。
 
 请参阅 [ActivityContext 标识方法](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id)及包含 ordinary/cooperative、本地和 worker-session 验证的[正常安装 4.9.0 记录](https://github.com/durable-workflow/sdk-rust/issues/139#issuecomment-6367230500)。共享幂等性契约见[执行保证](../constraints/execution-guarantees.md#service-activity-identity)。
 
@@ -565,7 +565,7 @@ match ctx.activity("ledger.post", json!([entry])).await {
 
 ## 活动重试退避 {#activity-retry-backoff}
 
-从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。
+从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。没有重试策略时，活动只有[一次尝试](./activity-options.md#default-attempts)。
 
 `ActivityRetryPolicy::new(max_attempts)` 计算包括首次尝试在内的总尝试次数。
 对于 `exponential_backoff(initial, coefficient, maximum_interval)`，传入 `None`

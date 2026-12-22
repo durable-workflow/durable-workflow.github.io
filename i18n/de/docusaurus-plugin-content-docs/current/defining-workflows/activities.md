@@ -53,8 +53,8 @@ Wenn Workflow-Code eine Aktivität aufruft, gibt der Worker einen
 Ab Native Server 3.35.0 erhält eine Aktivität, die weder den
 Start-to-Close-, den Schedule-to-Close- noch den Heartbeat-Timeout setzt, eine
 [Standardfrist von einer Stunde](../polyglot/activity-options.md#default-remote-activity-deadline).
-Der Server lehnt einen verspäteten Abschluss von einem Worker ab, dessen Lease
-er bereits einem anderen Versuch gegeben hat.
+Der Server lehnt einen verspäteten Abschluss ab, wenn der Versuch bereits
+geschlossen ist, zum Beispiel weil seine Lease abgelaufen ist.
 
 ## Eine Aktivität definieren und aufrufen {#define-and-call}
 
@@ -243,9 +243,13 @@ jede Option, ihre Einheit und das Server-Feld zu, das sie setzt.
 
 ## Idempotenz und dauerhafte Identität {#idempotency-and-durable-identity}
 
-Aktivitäten werden mindestens einmal ausgeführt. Eine Wiederholung, eine
-abgelaufene Lease oder eine verlorene Antwort kann dieselbe logische Aktivität
-mehr als einmal ausführen, daher muss ihre Wirkung gefahrlos wiederholbar sein.
+Dieselbe logische Aktivität kann mehr als einmal laufen. Wenn ein Versuch
+fehlschlägt, einen Timeout überschreitet oder seinen Worker verliert, startet
+der Server einen weiteren, sofern die
+[Wiederholungsrichtlinie](../polyglot/activity-options.md#default-attempts) das
+erlaubt. Ohne Richtlinie gibt es einen Versuch, aber auch dieser eine kann seine
+Arbeit erledigen und verloren gehen, bevor er sich zurückmeldet. Daher muss die
+Wirkung gefahrlos wiederholbar sein.
 Jeder Versuch trägt die Identität, die der Server vergeben hat:
 
 - Die **Aktivitätsausführungs-ID** benennt eine logische Aktivität über alle
@@ -265,7 +269,7 @@ Jeder Versuch trägt die Identität, die der Server vergeben hat:
 
 Ein Worker kann die entfernte Arbeit abschließen, seine Lease verlieren und
 verspätet berichten. Der Server lehnt den verspäteten Bericht dann ab, weil
-bereits ein anderer Versuch die Aktivität hält, die entfernte Wirkung kann
+dieser Versuch bereits geschlossen ist, die entfernte Wirkung kann
 aber dennoch eingetreten sein. Siehe
 [Ausführungsgarantien und Idempotenz](/docs/constraints/execution-guarantees),
 [Heartbeats](/docs/features/heartbeats) und

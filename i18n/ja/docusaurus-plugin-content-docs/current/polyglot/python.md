@@ -234,7 +234,7 @@ async with Client(
 | `fetch_external_payload()` | 参照されたバイト列を取得し、デコード前にサイズと SHA-256 を検証する。 | サイズ・ハッシュ不一致で `ExternalPayloadIntegrityError`。 |
 | `delete_external_payload()` | 参照オブジェクトを削除し、キャッシュエントリーも削除する。 | ドライバーが送出するストレージエラー。 |
 | `external_storage_envelope()` | しきい値までは値をインラインにエンコードし、超えたらドライバーでバイト列を書き込む。 | 不正なしきい値や参照を解決できるドライバーがない場合は `ValueError`。 |
-| `external_storage_driver_from_policy()` | | ポリシー無効、未対応、または必要なクライアント、バケット、コンテナーがない場合に `ValueError`。 |
+| `external_storage_driver_from_policy()` | 明示的に渡されたポリシーと、アプリケーションが所有するプロバイダークライアントから、直接アクセス用のドライバーを作成します。Server でのプロバイダーへの直接アクセスを許可するものではありません。 | ポリシー無効、未対応、または必要なクライアント、バケット、コンテナーがない場合に `ValueError`。 |
 
 ```python
 from durable_workflow import (
@@ -968,7 +968,7 @@ continue-as-new で明示的に引き継ぎます。独立したストリーム�
 
 ### アクティビティの再試行とタイムアウト {#activity-retries-and-timeouts}
 
-Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。
+Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。リトライポリシーがなければ、アクティビティの[試行は 1 回](./activity-options.md#default-attempts)です。
 
 アクティビティ呼び出しに、既定の単一試行とは異なる再試行上限や期限が必要な場合、`ctx.schedule_activity(...)` の `ActivityRetryPolicy` とタイムアウトのキーワード引数を使います。
 
@@ -1428,7 +1428,7 @@ async with Client("http://localhost:8080", token="secret") as client:
 | `task_queue` | 必須 | ポーリングするタスクキュー |
 | `workflows` | `()` | 登録するワークフロークラス |
 | `activities` | `()` | 登録するアクティビティ関数 |
-| `worker_id` | 自動生成 | 一意な Worker 識別子 |
+| `worker_id` | 自動生成 | 一意な Worker 識別子。稼働中の 1 つのプロセスだけのもので、稼働中の複数の Worker で共有してはいけません |
 | `poll_timeout` | `35.0` | ロングポーリングのタイムアウト秒数 |
 | `max_concurrent_workflow_tasks` | `10` | 並列ワークフロータスクの最大数 |
 | `max_concurrent_activity_tasks` | `10` | 並列アクティビティタスクの最大数 |

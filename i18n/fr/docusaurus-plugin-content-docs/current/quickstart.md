@@ -652,6 +652,9 @@ docker volume rm durable-workflow-quickstart
 
 ## Étapes suivantes {#next-steps}
 
+- Définissez une [politique de relance](/docs/polyglot/activity-options/#default-attempts)
+  pour chaque activité qui peut être répétée sans danger. Sans elle, une activité
+  n’a droit qu’à une tentative.
 - Consultez l’[index des capacités](/docs/capabilities/) pour vérifier les
   fonctions prises en charge par le runtime et le SDK choisis.
 - Poursuivez avec le guide du SDK

@@ -261,8 +261,7 @@ Der Transportadapter bildet Transportfakten deterministisch auf Ergebnisfakten a
 - Ergebnis-Envelope mit Verweis auf eine nicht unterstützte Nutzlastreferenz → `unsupported_payload`
 
 Handler müssen idempotent sein. Dieselbe `task.id` und `task.idempotency_key`
-können mehrfach eintreffen, wenn der Transportadapter die Zustellung wiederholt
-oder die Laufzeitumgebung eine unvollständige Lease erneut zustellt.
+können mehrfach eintreffen, wenn der Transportadapter die Zustellung wiederholt.
 
 ### Konfigurationsbeispiel {#configuration-example}
 

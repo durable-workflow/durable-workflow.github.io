@@ -334,6 +334,9 @@ les fait respecter lui-même :
 | Schedule-to-close | L’activité entière, sur toutes les tentatives. Fixé une fois, jamais réinitialisé. | Toujours terminal, même s’il reste des tentatives. |
 | Heartbeat | L’intervalle maximal entre deux heartbeats d’une tentative en cours. | Relance tant qu’il reste des tentatives. |
 
+Une activité a [une seule tentative par défaut](../polyglot/activity-options.md#default-attempts) :
+sans politique de relance, la première expiration est donc définitive.
+
 Pour un même appel, le délai heartbeat ne peut pas dépasser le délai
 start-to-close, et ni le délai start-to-close ni le délai schedule-to-start ne
 peuvent dépasser le délai schedule-to-close ; sinon, le Server refuse la

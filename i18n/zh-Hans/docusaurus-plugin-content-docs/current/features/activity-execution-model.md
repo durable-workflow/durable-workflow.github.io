@@ -40,13 +40,14 @@ import TabItem from '@theme/TabItem';
 5. Worker 完成该尝试或使其失败。Server 记录 `ActivityCompleted` 或
    `ActivityFailed`，并给运行创建一个工作流任务，于是工作流代码带着结果或错误恢复执行。
 
-可重试的失败、过期的租约或超时会改为记录 `ActivityRetryScheduled`，
-新的尝试会在任务队列中等待其退避时间结束。`ActivityTimedOut` 记录一个结束该活动的超时，
+如果[重试策略](../polyglot/activity-options.md#default-attempts)还有剩余尝试，
+可重试的失败、过期的租约或（schedule-to-close 以外的）超时会改为记录 `ActivityRetryScheduled`，
+新的尝试会在任务队列中等待其退避时间结束。没有策略时只有一次尝试。`ActivityTimedOut` 记录一个结束该活动的超时，
 `ActivityCancelled` 记录一次取消。来自租约已过期、或已被更新的尝试取代的尝试的
 完成或失败会被拒绝，因此始终只会记录一个结果。
 
 队列上任何兼容的 Worker 都可以运行任何一次尝试，因此重试可能落在另一个进程、
-主机或构建上。所以活动至少运行一次：请让它保持幂等，以其逻辑活动执行 ID
+主机或构建上，而较早的尝试可能已经完成了工作。所以请让活动保持幂等，以其逻辑活动执行 ID
 （在各次重试之间保持不变）或某个业务键作为键。参见
 [执行保证](../constraints/execution-guarantees.md#activity-execution-is-at-least-once)、
 [活动选项](../polyglot/activity-options.md)和

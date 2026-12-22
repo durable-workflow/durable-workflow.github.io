@@ -42,8 +42,11 @@ El rol de asignación se encarga de:
   de compatibilidad
 - ofrecer las tareas a un solo worker a la vez
 - convertir una reclamación satisfactoria en una lease con vencimiento
-- conservar la misma tarea si falla una reclamación, vence una lease
-  o desaparece un worker
+- conservar la tarea si falla una reclamación, y una tarea de workflow
+  si vence su lease o desaparece su worker
+- resolver, según su [política de reintentos](./activity-options.md#default-attempts),
+  una actividad cuya lease vence: un nuevo
+  intento si queda alguno, o un fallo en caso contrario
 - mostrar a los operadores el estado de los avisos y del trabajo acumulado
 
 La asignación no sustituye el historial duradero, la reproducción del workflow
@@ -124,7 +127,8 @@ Esa lease proporciona la contrapresión de Durable Workflow:
 - un worker posee la tarea hasta que la lease se renueva, completa,
   libera o vence
 - un worker fallido u obsoleto no retiene la tarea permanentemente
-- la nueva entrega es normal y debe contemplarse en la ejecución al menos una vez
+- una tarea de workflow se vuelve a entregar cuando vence su lease; una actividad
+  solo recibe otro intento si su política de reintentos lo permite
 - los workers incompatibles no roban la lease; reciben un rechazo explícito
 
 Como el trabajo se basa en leases, la presión de cola aparece como

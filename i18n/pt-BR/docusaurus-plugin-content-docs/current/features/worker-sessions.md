@@ -353,9 +353,11 @@ de TypeScript.
 ## Reconstrua o estado após a perda do detentor {#rebuild-state-after-holder-loss}
 
 Quando o detentor desaparece no meio da sequência, as atividades que estavam
-rodando mantêm o comportamento comum at-least-once: os leases das suas
-tentativas expiram, o Server as torna reivindicáveis de novo e seus
-resultados atrasados são recusados. Os resultados já confirmados passam por
+rodando se comportam como quaisquer outras: seus leases expiram, o Server
+agenda outra tentativa se a
+[política de retentativa](../polyglot/activity-options.md#default-attempts) delas
+permitir e, caso contrário, as marca como falhas, e resultados atrasados são
+recusados. Os resultados já confirmados passam por
 replay sem executar a atividade de novo. Um novo detentor então assume a
 sessão e executa as atividades restantes.
 

@@ -145,6 +145,24 @@ the [`schedule_activity` field](./worker-protocol.md#command-types) in the last 
 The queue option is named `TaskQueue` in Go, `queue` in PHP and Python, `task_queue` in Rust and
 `taskQueue` in TypeScript. All five set the same `queue` field. An empty Go `TaskQueue` uses the workflow's queue.
 
+## Default attempts {#default-attempts}
+
+**Without a retry policy, an activity gets one attempt.** All five SDKs send no policy when you don't
+set one, and the Server then allows one attempt.
+
+A started attempt is used up when the activity fails, times out or loses its worker. The activity runs
+again only if attempts remain. With none left it fails, and the run fails too unless the workflow
+handles the failure.
+
+Set a retry policy on every activity that is safe to repeat. For one that isn't, keep the limit at 1 and
+handle the failure in the workflow.
+
+A policy that leaves out the number of attempts also allows one, except in Python, where
+`ActivityRetryPolicy()` allows three.
+
+[Local activities](../features/local-activities.md#worker-loss-and-replay) have the same default, but a
+lost worker can make them run again whatever the policy says.
+
 ## Default deadline for remote activities {#default-remote-activity-deadline}
 
 Starting with Native Server 3.35.0, newly scheduled remote activities get a one-hour start-to-close timeout when they omit the start-to-close, schedule-to-close and heartbeat timeouts. A schedule-to-start timeout controls queue wait and still leaves this default in effect. The rule also applies to standalone remote activities.

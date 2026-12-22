@@ -27,10 +27,11 @@ propriedades implica a outra.
   [efeitos colaterais](../features/side-effects.md) e atividades; consulte
   [Restrições de workflow](./workflow-constraints.md).
 
-- **O código de atividade precisa ser idempotente.** A execução de
-  atividades é **at-least-once**. Retentativas, expiração de lease e
-  respostas perdidas podem executar a mesma atividade lógica mais de uma
-  vez. Esse é o comportamento normal, não um erro. O Server registra no
+- **O código de atividade precisa ser idempotente.** A mesma
+  atividade lógica pode rodar mais de uma vez. Uma falha, um timeout ou a
+  perda de um worker consome uma tentativa, e o Server inicia outra se a
+  [política de retentativa](../polyglot/activity-options.md#default-attempts)
+  permitir. Esse é o comportamento normal, não um erro. O Server registra no
   máximo um resultado para cada atividade, mas o corpo de uma atividade pode
   começar mais de uma vez antes que o Server veja o relato vencedor. Use o
   ID de execução da atividade como chave de idempotência, grave em um

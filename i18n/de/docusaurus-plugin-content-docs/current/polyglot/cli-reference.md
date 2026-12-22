@@ -672,7 +672,7 @@ dw workflow-task:poll cli-worker --task-queue=orders --json
 ```
 
 Eine erneute Registrierung derselben Worker-ID ersetzt das Token, und das alte
-funktioniert nicht mehr. Der Server bietet einer Registrierung, die sich 30
+funktioniert nicht mehr. Geben Sie jedem laufenden Worker eine eigene ID. Der Server bietet einer Registrierung, die sich 30
 Sekunden lang nicht gemeldet hat, keine Tasks mehr an. Ab CLI 2.18.0 meldet
 `dw worker:heartbeat` den Worker als aktiv; mit `--interval` wiederholt der
 Befehl die Meldung, bis er unterbrochen oder ein Heartbeat abgelehnt wird.

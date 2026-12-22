@@ -549,9 +549,10 @@ run it, the worker finishes that order too, and the counts then include both.
 
 ## What a workflow doesn't fix {#what-stays-your-job}
 
-- **Activities still need to be idempotent.** An activity runs *at least* once. If
-  a worker charges the card and dies before it reports back, the Server hands the
-  charge to another worker. Pass the
+- **Activities still need to be idempotent.** If a worker charges the card and dies
+  before it reports back, the retry policy above hands the charge to another worker.
+  [Without a policy](./polyglot/activity-options.md#default-attempts), the activity
+  fails instead, although the card was charged. Pass the
   [activity execution ID](./constraints/execution-guarantees.md#service-activity-identity)
   to the payment provider as an idempotency key.
 - **Workflow code must be deterministic.** The SDK replays it to rebuild its state,

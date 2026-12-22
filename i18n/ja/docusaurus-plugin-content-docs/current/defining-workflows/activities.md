@@ -51,7 +51,7 @@ import TabItem from '@theme/TabItem';
 Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートの
 いずれのタイムアウトも設定していないアクティビティに
 [1 時間の既定の期限](../polyglot/activity-options.md#default-remote-activity-deadline)が
-適用されます。Server は、すでに別の試行にリースを渡した Worker からの遅れた完了を
+適用されます。Server は、リースの期限切れなどですでに終了した試行からの遅れた完了を
 拒否します。
 
 ## アクティビティを定義して呼び出す {#define-and-call}
@@ -238,9 +238,11 @@ TypeScript SDK ガイドの[アクティビティ](../polyglot/typescript.md#act
 
 ## 冪等性と永続的な識別子 {#idempotency-and-durable-identity}
 
-アクティビティの実行は at-least-once です。リトライ、リースの期限切れ、応答の消失に
-よって、同じ論理的なアクティビティが複数回実行されることがあるため、その作用は繰り返しても
-安全でなければなりません。各試行は、Server が割り当てた識別子を持っています。
+同じ論理的なアクティビティが複数回実行されることがあります。試行が失敗するか、タイムアウトするか、
+Worker を失うと、Server は[リトライポリシー](../polyglot/activity-options.md#default-attempts)が許す
+場合に次の試行を開始します。ポリシーがなければ試行は 1 回ですが、その 1 回も、作業を終えた後、
+報告する前に失われることがあります。そのため、作用は繰り返しても安全でなければなりません。
+各試行は、Server が割り当てた識別子を持っています。
 
 - **アクティビティ実行 ID** は、すべてのリトライにわたって一つの論理的なアクティビティを
   示します。リモートシステムに対する冪等キーとして使います。
@@ -257,7 +259,7 @@ TypeScript SDK ガイドの[アクティビティ](../polyglot/typescript.md#act
 | TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`、`ctx.info.attemptNumber` | `ctx.info.workflowId`、`ctx.info.runId` |
 
 Worker がリモートの作業を終えた後でリースを失い、遅れて報告することがあります。その場合、
-別の試行がすでにそのアクティビティを保持しているため Server は遅れた報告を拒否しますが、
+その試行はすでに終了しているため Server は遅れた報告を拒否しますが、
 リモートでの作用はすでに起きている可能性があります。
 [実行保証と冪等性](/docs/constraints/execution-guarantees)、
 [ハートビート](/docs/features/heartbeats)、

@@ -285,7 +285,7 @@ Les **utilitaires fournisseur directs** suivants servent au stockage et aux test
 | `fetch_external_payload()` | Récupère les octets et vérifie taille et SHA-256 avant décodage. | `ExternalPayloadIntegrityError` si taille ou empreinte divergent. |
 | `delete_external_payload()` | Supprime l'objet référencé et son entrée de cache. | Erreurs de stockage du pilote. |
 | `external_storage_envelope()` | Encode la valeur dans l'enveloppe jusqu'au seuil, puis écrit les octets via le pilote. | `ValueError` si seuil invalide ou aucun pilote ne peut résoudre une référence. |
-| `external_storage_driver_from_policy()` | | `ValueError` si la politique est désactivée, non prise en charge ou si client/bucket/conteneur manque. |
+| `external_storage_driver_from_policy()` | Crée un pilote direct à partir d’une politique fournie explicitement et de clients fournisseur appartenant à l’application. Cela n’autorise pas l’accès direct au fournisseur sur Server. | `ValueError` si la politique est désactivée, non prise en charge ou si client/bucket/conteneur manque. |
 
 ```python
 from durable_workflow import (
@@ -1184,7 +1184,7 @@ Les lectures répétées de `ctx.replay_now()` entre étapes durables renvoient 
 
 ### Tentatives et délais d'activité {#activity-retries-and-timeouts}
 
-Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](./activity-options.md#default-remote-activity-deadline).
+Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](./activity-options.md#default-remote-activity-deadline). Sans politique de nouvelle tentative, une activité n’a droit qu’à [une tentative](./activity-options.md#default-attempts).
 
 Utilisez `ActivityRetryPolicy` et les arguments nommés de délai de
 `ctx.schedule_activity(...)` si un appel nécessite un budget ou une échéance
@@ -1717,7 +1717,7 @@ Utilisez `run()` pour les workers déployés qui doivent continuer à interroger
 | `task_queue` | obligatoire | File à interroger |
 | `workflows` | `()` | Classes de workflow à enregistrer |
 | `activities` | `()` | Fonctions d'activité à enregistrer |
-| `worker_id` | généré automatiquement | Identifiant unique du worker |
+| `worker_id` | généré automatiquement | Identifiant unique du worker. Il appartient à un seul processus en cours d’exécution : ne le partagez jamais entre des workers actifs |
 | `poll_timeout` | `35.0` | Délai d'interrogation longue en secondes |
 | `max_concurrent_workflow_tasks` | `10` | Maximum de tâches de workflow parallèles |
 | `max_concurrent_activity_tasks` | `10` | Maximum de tâches d'activité parallèles |

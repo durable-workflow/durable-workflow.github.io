@@ -27,8 +27,10 @@ l’**exécution des activités** :
 
 - Le code de workflow est rejoué à partir de l’historique validé et doit être
   déterministe.
-- Le code d’activité produit des effets de bord et s’exécute **au moins une
-  fois**.
+- Le code d’activité produit des effets de bord et **peut s’exécuter plusieurs
+  fois**. Le Server démarre autant de tentatives que la politique de relance de
+  l’activité le permet, et
+  [une seule sans politique](../polyglot/activity-options.md#default-attempts).
 - L’historique enregistre chaque résultat validé de workflow et d’activité
   exactement une fois pour son identifiant durable, même quand le transport a
   livré le travail plusieurs fois.
@@ -51,25 +53,31 @@ les utilitaires sûrs à la relecture du SDK, et les valeurs qu’apportent les
 signaux, les mises à jour et les résultats d’activité ; consultez
 [Contraintes des workflows](./workflow-constraints.md).
 
-## L’exécution des activités est au moins une fois {#activity-execution-is-at-least-once}
+## Une activité peut s’exécuter plusieurs fois {#activity-execution-is-at-least-once}
 
 Les activités sont la partie du système qui produit des effets de bord ; le
 contrat est donc différent :
 
 - Le Server accorde le bail de chaque tentative d’activité à un seul worker à
-  la fois, mais un bail expiré rend l’activité disponible pour un autre
-  worker.
+  la fois. Si ce worker est perdu, la tentative est consommée, et l’activité ne
+  s’exécute de nouveau que s’il reste des tentatives.
 - Un worker peut terminer le travail externe, perdre son bail et rendre compte
   en retard. Le Server refuse ce compte rendu tardif, mais l’effet externe peut
   déjà avoir eu lieu.
 - Une relance crée une nouvelle tentative pour la même exécution d’activité
   logique.
-- Une réponse perdue peut amener un worker à exécuter un travail que le Server
-  a déjà enregistré.
+- Le [redrive](../failures-and-recovery.md#redrive) d’une exécution échouée
+  planifie de nouveau l’activité en échec, avec un nouvel identifiant
+  d’exécution d’activité.
+- Une [activité locale](../features/local-activities.md#worker-loss-and-replay)
+  peut s’exécuter de nouveau quoi que dise sa politique, si son worker est perdu
+  avant que le Server n’enregistre la tâche de workflow.
 
-Exécuter une activité plus d’une fois est donc un **comportement normal, pas
-une situation de bogue**. L’activité, ou le système distant qu’elle appelle,
-doit pouvoir être répétée sans danger.
+**Une seule tentative ne garantit pas un résultat certain.** Un worker peut
+débiter une carte et s’arrêter avant d’en rendre compte. Sans politique de
+relance, le workflow voit alors un échec, bien que le débit ait eu lieu. Faites
+donc en sorte que chaque activité puisse être répétée sans danger, ou que vous
+puissiez vérifier ce qu’elle a fait, quelle que soit sa politique.
 
 Consultez [Contraintes des activités](./activity-constraints.md) pour les
 conseils d’écriture et [Défaillances et reprise](../failures-and-recovery.md)
@@ -90,22 +98,38 @@ fait foi et ne se répète pas pour un même identifiant durable :
 
 Cette séparation est le modèle mental central :
 
-- **Le transport et les workers sont au moins une fois.**
+- **Le travail peut être livré, et s’exécuter, plusieurs fois.**
 - **L’historique validé est exactement une fois par identifiant durable.**
 
 ## Expiration des baux et nouvelle livraison {#lease-expiry-and-redelivery}
 
-L’expiration des baux est le chemin de reprise normal :
+Une tâche réclamée porte un détenteur de bail et une heure d’expiration. Si le
+worker s’arrête brutalement, le bail expire. La suite dépend de la tâche :
 
-- Une tâche de workflow ou d’activité réclamée porte un détenteur de bail et
-  une heure d’expiration.
-- Si le bail expire avant que le worker n’envoie un heartbeat ou ne termine,
-  la tâche redevient disponible.
-- Un autre worker peut alors réclamer le même travail logique.
+| Tâche | À l’expiration de son bail |
+| --- | --- |
+| Tâche de workflow | Le Server la propose de nouveau. Un autre worker rejoue l’historique et continue. Cela ne consomme aucune relance. |
+| Activité à laquelle il reste des tentatives | Le Server enregistre `ActivityRetryScheduled` et planifie une nouvelle tentative après le délai entre relances. |
+| Activité sans tentative restante | Le Server enregistre `ActivityFailed` avec `failure_reason: lease_expired`. Le workflow reçoit l’échec, et l’exécution échoue s’il ne le traite pas. |
 
-Une nouvelle livraison ne signifie pas que le Server a oublié ce qui a été
-validé. Elle signifie que le Server se remet d’une incertitude au niveau du
-worker ou du réseau.
+Une activité a [une seule tentative par défaut](../polyglot/activity-options.md#default-attempts) :
+sans politique de relance, la perte de son worker la fait donc échouer. Un
+worker qui se désenregistre alors qu’il détient une activité produit le même
+effet immédiatement, avec `failure_reason: worker_deregistered`.
+
+:::note Server 3.73.0 et versions antérieures
+
+Si un worker redémarre avec le même `worker_id`, une activité qu’il exécutait
+s’exécute de nouveau, quoi que dise sa politique de relance.
+
+:::
+
+Un `worker_id` appartient à un seul processus en cours d’exécution. Deux processus
+actifs qui partagent un ID perturbent mutuellement leurs activités : donnez à chacun le sien.
+
+Livrer de nouveau une tâche de workflow ne signifie pas que le Server a oublié
+ce qui a été validé. Cela signifie que le Server se remet d’une incertitude au
+niveau du worker ou du réseau.
 
 Quand vous observez des symptômes d’exécution en double, posez-vous deux
 questions séparément :
@@ -126,13 +150,16 @@ Ces identifiants sont les points stables où dédupliquer le travail :
 | `workflow_id` | Une instance de workflow | Gestion des démarrages en double et identité au niveau métier ; consultez [Identifiant de workflow](../defining-workflows/workflow-id.md) |
 | `run_id` | Une exécution de ce workflow | Sélection d’une exécution pour describe, l’historique, l’export ou le diagnostic |
 | `request_id` de signal et de mise à jour | Une commande client | Relancer un signal ou une mise à jour sans le livrer deux fois ; consultez les [clés de commande](../polyglot/server-api-reference.md#command-keys) |
-| `activity_execution_id` | Une activité logique à travers toutes ses relances | La clé d’idempotence par défaut d’un effet externe |
+| `activity_execution_id` | Une activité logique à travers toutes ses relances dans une même exécution | La clé d’idempotence par défaut d’un effet externe |
 | `activity_attempt_id` | Une tentative de cette activité | Corrélation quand un système distant doit distinguer les essais |
 | `schedule_id` | Une planification | Déduplication autour de la propriété et des déclenchements d’une planification |
 
 En cas de doute, utilisez `activity_execution_id` comme clé d’idempotence pour
-une opération externe. N’utilisez `activity_attempt_id` que lorsque le système
-externe doit distinguer chaque tentative.
+une opération externe. Il change quand vous faites un redrive d’une exécution
+échouée : utilisez donc une clé issue de vos propres données, comme un
+identifiant de commande, si un redrive ne doit pas répéter l’effet. N’utilisez
+`activity_attempt_id` que lorsque le système externe doit distinguer chaque
+tentative.
 
 ### Identité des activités dans chaque SDK {#service-activity-identity}
 
@@ -303,8 +330,10 @@ Lorsque vous diagnostiquez une exécution dans Waterline, la CLI ou les
 journaux du Server :
 
 - Considérez une tentative d’activité répétée après l’expiration d’un bail
-  comme attendue, tant que le résultat d’activité enregistré n’indique pas le
-  contraire.
+  comme attendue quand la politique de relance l’autorise, tant que le résultat
+  d’activité enregistré n’indique pas le contraire.
+- Considérez un `ActivityFailed` avec `failure_reason: lease_expired` comme la
+  perte d’un worker, et vérifiez si l’effet externe a eu lieu.
 - Considérez une complétion ou un échec tardif refusé comme une situation de
   concurrence que le Server a résolue, et non comme la preuve que l’effet
   distant n’a jamais eu lieu.

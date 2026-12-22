@@ -282,7 +282,7 @@ Los siguientes **helpers directos de proveedor** sirven para almacenamiento y pr
 | `fetch_external_payload()` | Obtiene bytes y verifica tamaño y SHA-256 antes de decodificar. | `ExternalPayloadIntegrityError` si no coincide tamaño/huella. |
 | `delete_external_payload()` | Elimina el objeto y cualquier entrada de caché. | Errores del controlador. |
 | `external_storage_envelope()` | Codifica en línea hasta superar el umbral; después escribe mediante controlador. | `ValueError` si el umbral es inválido o no hay controlador que resuelva la referencia. |
-| `external_storage_driver_from_policy()` | | `ValueError` si la política está desactivada, no se admite o falta cliente/bucket/contenedor. |
+| `external_storage_driver_from_policy()` | Crea un driver directo a partir de una política indicada explícitamente y de clientes del proveedor que pertenecen a la aplicación. No autoriza el acceso directo al proveedor en Server. | `ValueError` si la política está desactivada, no se admite o falta cliente/bucket/contenedor. |
 
 ```python
 from durable_workflow import (
@@ -1155,7 +1155,7 @@ Las lecturas repetidas de `ctx.replay_now()` entre pasos duraderos también devu
 
 ### Reintentos y plazos de actividades {#activity-retries-and-timeouts}
 
-Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](./activity-options.md#default-remote-activity-deadline).
+Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](./activity-options.md#default-remote-activity-deadline). Sin una política de reintentos, una actividad tiene [un solo intento](./activity-options.md#default-attempts).
 
 Usa `ActivityRetryPolicy` y argumentos de plazo en `ctx.schedule_activity(...)`
 cuando una llamada necesite otro presupuesto o límite que el intento único
@@ -1681,7 +1681,7 @@ workers desplegados que deban seguir sondeando.
 | `task_queue` | obligatorio | Cola que se sondea |
 | `workflows` | `()` | Clases de workflow que se registran |
 | `activities` | `()` | Funciones de actividad que se registran |
-| `worker_id` | generado automáticamente | Identificador único |
+| `worker_id` | generado automáticamente | Identificador único. Pertenece a un solo proceso en ejecución: nunca lo compartas entre workers activos |
 | `poll_timeout` | `35.0` | Plazo de sondeo largo en segundos |
 | `max_concurrent_workflow_tasks` | `10` | Máximo de tareas de workflow en paralelo |
 | `max_concurrent_activity_tasks` | `10` | Máximo de tareas de actividad en paralelo |

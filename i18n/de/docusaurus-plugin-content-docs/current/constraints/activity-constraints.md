@@ -7,9 +7,12 @@ description: Warum Aktivitätscode gefahrlos wiederholbar sein muss, mit welchen
 
 In Aktivitäten überschreitet ein Workflow die dauerhafte Grenze zu
 Ein-/Ausgabe und Seiteneffekten. Sie werden nicht wie Workflow-Code erneut
-abgespielt. Der Server führt sie **mindestens einmal** aus: Wiederholungen,
-abgelaufene Leases und verlorene Antworten können dieselbe logische Aktivität
-mehr als einmal ausführen.
+abgespielt, aber dieselbe logische Aktivität **kann mehr als einmal laufen**.
+Wenn ein Versuch fehlschlägt, einen Timeout überschreitet oder seinen Worker
+verliert, startet der Server einen weiteren, sofern die
+[Wiederholungsrichtlinie](../polyglot/activity-options.md#default-attempts) das
+erlaubt. Selbst ein einziger Versuch kann seine Arbeit erledigen und verloren
+gehen, bevor er sich zurückmeldet.
 
 Das ist normales Verhalten, kein Fehlerpfad. Wenn eine Aktivität eine Zahlung
 anlegt, eine E-Mail sendet, in ein anderes System schreibt oder eine externe
@@ -22,8 +25,8 @@ Ressource ändert, muss die Operation gefahrlos wiederholbar sein.
 - Jeder Versuch erhält zusätzlich eine eigene `activity_attempt_id` und eine
   Versuchsnummer.
 - Ein Worker kann externe Arbeit abschließen, seine Lease verlieren und
-  verspätet berichten. Der Server lehnt den verspäteten Bericht ab, weil bereits
-  ein anderer Versuch die Aktivität hält, der entfernte Effekt kann aber dennoch
+  verspätet berichten. Der Server lehnt den verspäteten Bericht ab, weil dieser
+  Versuch bereits geschlossen ist, der entfernte Effekt kann aber dennoch
   eingetreten sein.
 - Aktivitätscode darf Ein-/Ausgabe, die Uhr, Zufall und veränderlichen
   Prozesszustand verwenden. Workflow-Code darf das nicht. Halten Sie diese

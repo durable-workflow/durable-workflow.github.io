@@ -26,7 +26,9 @@ The Server draws a hard line between **workflow replay** and **activity
 execution**:
 
 - Workflow code is replayed from committed history and must be deterministic.
-- Activity code performs side effects and runs **at least once**.
+- Activity code performs side effects and **can run more than once**. The
+  Server starts as many attempts as the activity's retry policy allows, and
+  [one without a policy](../polyglot/activity-options.md#default-attempts).
 - History records each committed workflow and activity outcome exactly once
   for its durable identifier, even when the transport delivered the work more
   than once.
@@ -46,22 +48,28 @@ with activities, [side effects](../features/side-effects.md), the SDK's
 replay-safe helpers, and the values that signals, updates and activity
 results deliver; see [Workflow Constraints](./workflow-constraints.md).
 
-## Activity Execution Is At-Least-Once {#activity-execution-is-at-least-once}
+## An Activity Can Run More Than Once {#activity-execution-is-at-least-once}
 
 Activities are the side-effecting part of the system, so the contract is
 different:
 
-- The Server leases each activity attempt to one worker at a time, but an
-  expired lease makes the activity available to another worker.
+- The Server leases each activity attempt to one worker at a time. If that
+  worker is lost, the attempt is used up, and the activity runs again only if
+  attempts remain.
 - A worker can finish the external work, lose its lease and report late. The
   Server refuses that late report, but the external effect may already have
   happened.
 - A retry creates a new attempt for the same logical activity execution.
-- A lost response can make a worker run work the Server already recorded.
+- [Redriving](../failures-and-recovery.md#redrive) a failed run schedules the
+  failed activity again, with a new activity execution ID.
+- A [local activity](../features/local-activities.md#worker-loss-and-replay)
+  can run again whatever its policy says, if its worker is lost before the
+  Server records the workflow task.
 
-Running an activity more than once is therefore **normal behavior, not a bug
-condition**. The activity, or the remote system it calls, must be safe to
-repeat.
+**One attempt doesn't mean a certain outcome.** A worker can charge a card and
+die before it reports back. Without a retry policy the workflow then sees a
+failure, although the charge went through. So make every activity safe to
+repeat, or make sure you can check what it did, whatever its policy.
 
 See [Activity Constraints](./activity-constraints.md) for authoring guidance
 and [Failures and Recovery](../failures-and-recovery.md) for how the Server
@@ -82,21 +90,39 @@ repeat for the same durable identifier:
 
 That split is the core mental model:
 
-- **Transport and workers are at-least-once.**
+- **Work can be delivered, and can run, more than once.**
 - **Committed history is exactly once per durable identifier.**
 
 ## Lease Expiry and Redelivery {#lease-expiry-and-redelivery}
 
-Lease expiry is the normal recovery path:
+A claimed task carries a lease owner and an expiry time. If the worker dies,
+the lease expires. What happens next depends on the task:
 
-- A claimed workflow or activity task carries a lease owner and an expiry
-  time.
-- If the lease expires before the worker heartbeats or completes, the task
-  becomes available again.
-- Another worker may then claim the same logical work.
+| Task | When its lease expires |
+| --- | --- |
+| Workflow task | The Server offers it again. Another worker replays the history and carries on. This uses no retries. |
+| Activity with attempts left | The Server records `ActivityRetryScheduled` and schedules a new attempt after the backoff. |
+| Activity with no attempts left | The Server records `ActivityFailed` with `failure_reason: lease_expired`. The workflow receives the failure, and the run fails if it doesn't handle it. |
 
-Redelivery does not mean the Server forgot what was committed. It means the
-Server is recovering from uncertainty at the worker or the network.
+An activity has
+[one attempt by default](../polyglot/activity-options.md#default-attempts), so
+without a retry policy, losing its worker fails it. A worker that deregisters
+while it holds an activity has the same effect at once, with
+`failure_reason: worker_deregistered`.
+
+:::note Server 3.73.0 and earlier
+
+If a worker restarts with the same `worker_id`, an activity it was running runs
+again, whatever its retry policy says.
+
+:::
+
+A `worker_id` belongs to one live process. Two running processes that share an
+ID interfere with each other's activities, so give each its own.
+
+Delivering a workflow task again does not mean the Server forgot what was
+committed. It means the Server is recovering from uncertainty at the worker or
+the network.
 
 When you see duplicate execution symptoms, ask two questions separately:
 
@@ -116,13 +142,15 @@ These identifiers are the stable places to deduplicate work:
 | `workflow_id` | One workflow instance | Duplicate-start handling and business-level identity; see [Workflow ID](../defining-workflows/workflow-id.md) |
 | `run_id` | One run of that workflow | Selecting one run for describe, history, export or diagnostics |
 | Signal and update `request_id` | One client command | Retrying a signal or update without delivering it twice; see [command keys](../polyglot/server-api-reference.md#command-keys) |
-| `activity_execution_id` | One logical activity across all its retries | The default idempotency key for an external effect |
+| `activity_execution_id` | One logical activity across all its retries in one run | The default idempotency key for an external effect |
 | `activity_attempt_id` | One attempt of that activity | Correlation when a remote system must tell tries apart |
 | `schedule_id` | One schedule | Deduplicating around schedule ownership and triggers |
 
 When in doubt, use `activity_execution_id` as the idempotency key for an
-external operation. Use `activity_attempt_id` only when the external system
-must tell every attempt apart.
+external operation. It changes when you redrive a failed run, so use a key from
+your own data, such as an order ID, if a redrive must not repeat the effect.
+Use `activity_attempt_id` only when the external system must tell every attempt
+apart.
 
 ### Activity identity in each SDK {#service-activity-identity}
 
@@ -284,8 +312,10 @@ Common approaches:
 
 When diagnosing a run in Waterline, the CLI or the Server logs:
 
-- Treat a repeated activity attempt after lease expiry as expected, until the
-  recorded activity outcome shows otherwise.
+- Treat a repeated activity attempt after lease expiry as expected when the
+  retry policy allows it, until the recorded activity outcome shows otherwise.
+- Treat an `ActivityFailed` with `failure_reason: lease_expired` as a lost
+  worker, and check whether the external effect happened.
 - Treat a refused late completion or failure as a race the Server resolved,
   not as proof that the remote effect never happened.
 - Treat workflow-task replay as recovery, not as a workflow-level retry.

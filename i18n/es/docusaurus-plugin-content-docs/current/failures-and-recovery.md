@@ -23,10 +23,11 @@ Antes de analizar un fallo, ten presente el contrato de ejecución:
 
 - las tareas de workflow se recuperan reproduciendo con replay el historial
   confirmado;
-- la ejecución de actividades es de al menos una vez y puede observarse más de
-  una vez;
-- el vencimiento del lease y la reentrega son caminos de recuperación normales,
-  no una prueba de que el worker anterior nunca ejecutó el efecto secundario.
+- una actividad solo vuelve a ejecutarse mientras a su política de reintentos le
+  queden intentos, y
+  [sin una política tiene uno solo](./polyglot/activity-options.md#default-attempts);
+- un lease vencido no prueba que el worker anterior nunca ejecutara el efecto
+  secundario.
 
 [Garantías de ejecución e idempotencia](./constraints/execution-guarantees.md)
 da la semántica precisa de los reintentos, la reentrega y los resultados
@@ -42,6 +43,7 @@ distinto sobre el run:
 | Un intento de actividad falla y su política de reintentos permite otro | `ActivityRetryScheduled`, y un nuevo intento tras la espera entre reintentos | Ninguno. El workflow sigue esperando la misma actividad. |
 | Falla el último intento permitido, o el fallo no es reintentable | `ActivityFailed` con el tipo, el mensaje, el indicador `non_retryable` y la `failure_category` del fallo | El código de workflow recibe el fallo y puede manejarlo. |
 | Una actividad agota su timeout | `ActivityTimedOut` con su `timeout_kind` | Lo mismo que un fallo, tras los reintentos. |
+| Se pierde un worker mientras ejecuta una actividad | Lo mismo que un intento fallido, con `failure_reason: lease_expired` | Ninguno si quedan intentos. Si no, el código de workflow recibe el fallo. |
 | El código de workflow lanza o devuelve un error que no maneja | `WorkflowFailed` | El run se cierra como `failed`. |
 | Un worker no puede ejecutar la tarea de workflow, por ejemplo porque el código ya no coincide con el historial | Una tarea de workflow fallida, a menudo marcada como `replay_blocked` | El run sigue abierto. Un despliegue corregido lo reanuda. |
 | Vence el plazo de ejecución o de run | `WorkflowTimedOut` con `timeout_kind` `execution_timeout` o `run_timeout` | El run se cierra como `failed` con `closed_reason: timed_out`. |
@@ -233,14 +235,13 @@ límites de reintentos con la
 
 ### Identidad de la ejecución de actividad e idempotencia {#activity-execution-identity}
 
-El reintento no es el único motivo por el que la misma actividad lógica puede
-ejecutarse más de una vez. El vencimiento del lease, la pérdida del worker, los
-informes de finalización retrasados y la reentrega pueden producir cada uno
-otro intento, o un informe tardío de un intento que el Server ya reemplazó.
+Un fallo, un timeout o la pérdida de un worker consumen cada uno un intento, y el
+Server inicia otro mientras la política de reintentos lo permita. El intento
+anterior puede haber hecho ya su trabajo, y su informe puede llegar tarde.
 
 - `activity_execution_id` identifica la actividad lógica a través de los
-  reintentos y la reentrega. Úsalo como clave de idempotencia predeterminada
-  para los efectos externos.
+  reintentos. Un [redrive](#redrive) le da a la actividad un ID nuevo. Úsalo como
+  clave de idempotencia predeterminada para los efectos externos.
 - `activity_attempt_id` identifica un intento. Úsalo solo cuando un sistema
   posterior deba distinguir los intentos.
 - El Server rechaza una finalización o un fallo de un intento reemplazado. Ese
@@ -306,9 +307,10 @@ la ruta de run seleccionado rechaza un run que no es el actual con
 `409 historical_run_command_rejected`.
 
 La pasada de mantenimiento del Server también ejecuta repair cada minuto:
-vuelve a despachar las tareas atrasadas, devuelve los leases vencidos, crea una
-tarea de workflow que falta, cierra los runs cuyo plazo venció y aplica los
-plazos de las actividades. `GET /api/system/repair` muestra la política y los
+vuelve a despachar las tareas atrasadas, devuelve los leases vencidos de las
+tareas de workflow, resuelve los leases vencidos de las actividades según su
+política de reintentos, crea una tarea de workflow que falta, cierra los runs
+cuyo plazo venció y aplica los plazos de las actividades. `GET /api/system/repair` muestra la política y los
 candidatos actuales, y `POST /api/system/repair/pass` ejecuta una pasada de
 inmediato.
 

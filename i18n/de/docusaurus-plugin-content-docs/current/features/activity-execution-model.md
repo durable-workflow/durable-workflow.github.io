@@ -50,18 +50,21 @@ Eine gewöhnliche Aktivität durchläuft diese Schritte:
    Workflow-Task, sodass der Workflow-Code mit dem Ergebnis oder dem Fehler
    fortfährt.
 
-Ein wiederholbarer Fehlschlag oder eine abgelaufene Lease bzw. ein abgelaufener
-Timeout zeichnet stattdessen `ActivityRetryScheduled` auf, und ein neuer Versuch
-wartet seinen Backoff in der Task-Queue ab. `ActivityTimedOut` zeichnet einen
+Sind nach der
+[Wiederholungsrichtlinie](../polyglot/activity-options.md#default-attempts) noch
+Versuche übrig, zeichnet der Server bei einem wiederholbaren Fehlschlag, einer
+abgelaufenen Lease oder einem Timeout (außer Schedule-to-Close) stattdessen `ActivityRetryScheduled` auf,
+und ein neuer Versuch wartet seinen Backoff in der Task-Queue ab. Ohne Richtlinie
+gibt es nur einen Versuch. `ActivityTimedOut` zeichnet einen
 Timeout auf, der die Aktivität beendet, und `ActivityCancelled` einen Abbruch.
 Ein Abschluss oder Fehlschlag von einem Versuch, dessen Lease abgelaufen ist
 oder den ein neuerer Versuch ersetzt hat, wird abgelehnt, sodass immer nur ein
 Ergebnis aufgezeichnet wird.
 
 Jeder kompatible Worker an der Queue kann jeden Versuch ausführen, daher kann
-eine Wiederholung auf einem anderen Prozess, Host oder Build landen. Eine
-Aktivität läuft daher mindestens einmal: Machen Sie sie idempotent, mit ihrer
-logischen Aktivitätsausführungs-ID als Schlüssel, die über Wiederholungen hinweg
+eine Wiederholung auf einem anderen Prozess, Host oder Build landen, nachdem ein
+früherer Versuch seine Arbeit bereits erledigt hat. Machen Sie die Aktivität
+deshalb idempotent, mit ihrer logischen Aktivitätsausführungs-ID als Schlüssel, die über Wiederholungen hinweg
 gleich bleibt, oder mit einem fachlichen Schlüssel. Siehe
 [Ausführungsgarantien](../constraints/execution-guarantees.md#activity-execution-is-at-least-once),
 [Aktivitätsoptionen](../polyglot/activity-options.md) und

@@ -277,7 +277,7 @@ Die folgenden **direkten Anbieterhelfer** dienen anwendungseigenem Speicher und 
 | `fetch_external_payload()` | Ruft referenzierte Bytes ab und prüft vor Decodierung Größe und SHA-256. | `ExternalPayloadIntegrityError` bei Größen-/Hashabweichung. |
 | `delete_external_payload()` | Löscht das referenzierte Objekt und verdrängt den Cache-Eintrag. | Vom Treiber ausgelöste Speicherfehler. |
 | `external_storage_envelope()` | Codiert einen Wert bis zur Schwelle inline und schreibt danach Bytes über einen Treiber. | `ValueError` bei ungültiger Schwelle oder fehlendem Treiber zur Referenzauflösung. |
-| `external_storage_driver_from_policy()` | | `ValueError` bei deaktivierter/nicht unterstützter Richtlinie oder fehlendem Client/Bucket/Container. |
+| `external_storage_driver_from_policy()` | Erstellt einen direkten Treiber aus einer ausdrücklich übergebenen Richtlinie und Provider-Clients, die der Anwendung gehören. Direkten Provider-Zugriff auf dem Server autorisiert das nicht. | `ValueError` bei deaktivierter/nicht unterstützter Richtlinie oder fehlendem Client/Bucket/Container. |
 
 ```python
 from durable_workflow import (
@@ -1191,7 +1191,7 @@ Wiederholte Lesevorgänge von `ctx.replay_now()` zwischen dauerhaften Schritten 
 
 ### Aktivitätswiederholungen und -Timeouts {#activity-retries-and-timeouts}
 
-Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](./activity-options.md#default-remote-activity-deadline).
+Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](./activity-options.md#default-remote-activity-deadline). Ohne Wiederholungsrichtlinie bekommt eine Aktivität [einen Versuch](./activity-options.md#default-attempts).
 
 Verwenden Sie `ActivityRetryPolicy` und Timeout-Schlüsselwortargumente an
 `ctx.schedule_activity(...)`, wenn ein Aufruf ein anderes Wiederholungsbudget
@@ -1726,7 +1726,7 @@ Verwenden Sie `run()` für bereitgestellte Worker, die weiter abfragen sollen.
 | `task_queue` | erforderlich | Abzufragende Task-Warteschlange |
 | `workflows` | `()` | Zu registrierende Workflow-Klassen |
 | `activities` | `()` | Zu registrierende Aktivitätsfunktionen |
-| `worker_id` | automatisch erzeugt | Eindeutige Worker-Kennung |
+| `worker_id` | automatisch erzeugt | Eindeutige Worker-Kennung. Sie gehört zu genau einem laufenden Prozess; verwenden Sie sie nie für mehrere laufende Worker |
 | `poll_timeout` | `35.0` | Long-Poll-Timeout in Sekunden |
 | `max_concurrent_workflow_tasks` | `10` | Maximale parallele Workflow-Tasks |
 | `max_concurrent_activity_tasks` | `10` | Maximale parallele Aktivitäts-Tasks |

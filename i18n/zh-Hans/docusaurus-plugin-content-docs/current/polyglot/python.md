@@ -231,7 +231,7 @@ async with Client(
 | `fetch_external_payload()` | 获取引用字节，然后在解码前验证大小和 SHA-256。 | 大小/哈希不匹配时抛出 `ExternalPayloadIntegrityError`。 |
 | `delete_external_payload()` | 删除引用对象，并驱逐相应缓存条目。 | 驱动抛出的存储错误。 |
 | `external_storage_envelope()` | 阈值内将值内联编码，超过阈值后通过驱动写入字节。 | 阈值无效或没有驱动能解析引用时抛出 `ValueError`。 |
-| `external_storage_driver_from_policy()` | | 策略禁用、不支持或缺少所需客户端、bucket、容器时抛出 `ValueError`。 |
+| `external_storage_driver_from_policy()` | 根据显式提供的策略和应用自有的提供商客户端创建直连驱动。它不会授权在 Server 上直接访问提供商。 | 策略禁用、不支持或缺少所需客户端、bucket、容器时抛出 `ValueError`。 |
 
 ```python
 from durable_workflow import (
@@ -910,7 +910,7 @@ continue-as-new 明确传递。独立流或运行不会因拥有时间戳而获�
 
 ### 活动重试与超时 {#activity-retries-and-timeouts}
 
-从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。
+从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。没有重试策略时，活动只有[一次尝试](./activity-options.md#default-attempts)。
 
 某个活动调用需要不同于默认单次尝试行为的重试预算或截止时间时，在 `ctx.schedule_activity(...)` 上使用 `ActivityRetryPolicy` 和超时关键字参数：
 
@@ -1351,7 +1351,7 @@ async with Client("http://localhost:8080", token="secret") as client:
 | `task_queue` | 必填 | 要轮询的任务队列 |
 | `workflows` | `()` | 要注册的工作流类 |
 | `activities` | `()` | 要注册的活动函数 |
-| `worker_id` | 自动生成 | 唯一 Worker 标识符 |
+| `worker_id` | 自动生成 | 唯一 Worker 标识符。只属于一个正在运行的进程，切勿在多个运行中的 Worker 之间共用 |
 | `poll_timeout` | `35.0` | 长轮询超时，单位秒 |
 | `max_concurrent_workflow_tasks` | `10` | 最大并行工作流任务数 |
 | `max_concurrent_activity_tasks` | `10` | 最大并行活动任务数 |

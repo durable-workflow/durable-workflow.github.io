@@ -299,6 +299,9 @@ Worker がタスクを完了する前にリースが期限切れになると、S
 | Schedule-to-close | すべての試行にわたるアクティビティ全体。一度だけ設定され、リセットされません。 | 試行回数が残っていても、常に終端です。 |
 | Heartbeat | 実行中の試行から届くハートビートの最大間隔。 | 試行回数が残っていればリトライします。 |
 
+アクティビティの試行は[既定で 1 回](../polyglot/activity-options.md#default-attempts)なので、リトライ
+ポリシーがなければ、最初のタイムアウトで終わりになります。
+
 一つの呼び出しでは、ハートビートタイムアウトは start-to-close タイムアウトを超えられず、
 start-to-close タイムアウトと schedule-to-start タイムアウトはいずれも schedule-to-close
 タイムアウトを超えられません。そうでなければ Server は完了を拒否します。Native Server 3.35.0

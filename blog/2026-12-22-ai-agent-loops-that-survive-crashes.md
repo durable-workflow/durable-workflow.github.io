@@ -260,6 +260,10 @@ Your flight and hotel are booked.
 `bookings.json` has one flight and one hotel. That's the real output of both programs against Server
 3.73.0.
 
+In TypeScript, you may also see an extra `already done` line. With SDK 0.4.0 and earlier, a worker starts a call
+again if that call is running when the worker sends its heartbeat, every 10 seconds. The bookings stay right,
+because the tool looks up its ID first.
+
 ## What happened
 
 **Turn 1 wasn't repeated.** Neither was the model call of turn 2. The new worker replayed the loop and read those
@@ -267,7 +271,8 @@ results from the history. With a real model, that's money and time you don't spe
 
 **The interrupted tool ran again.** The Server can't know whether the flight was booked. It only knows that no
 answer came within the 10 seconds that `start_to_close_timeout` allows (`startToCloseTimeout` in TypeScript), so
-it gave the call to another worker. That's why the new worker is quiet for a few seconds.
+the retry policy gave the call to another worker. [Without a policy](/docs/polyglot/activity-options/#default-attempts),
+a call gets one attempt, and the agent would have failed here. That's why the new worker is quiet for a few seconds.
 
 **The flight was booked once, because the tool checked.** Every retry of a call has the same activity execution
 ID. The tool saves its result under that ID, sees it on the second try, and returns it. A real tool passes the ID to

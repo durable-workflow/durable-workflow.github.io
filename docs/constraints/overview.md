@@ -25,9 +25,11 @@ the other.
   replay-safe helpers, [side effects](../features/side-effects.md) and
   activities instead; see [Workflow Constraints](./workflow-constraints.md).
 
-- **Activity code must be idempotent.** Activity execution is
-  **at-least-once**. Retries, lease expiry and lost responses can all run the
-  same logical activity more than once. That is normal behavior, not an error.
+- **Activity code must be idempotent.** The same logical activity can run more
+  than once. A failure, a timeout or a lost worker uses up an attempt, and the
+  Server starts another if the
+  [retry policy](../polyglot/activity-options.md#default-attempts) allows it. That is
+  normal behavior, not an error.
   The Server records at most one outcome for each activity, but an activity
   body can start more than once before the Server sees the winning report.
   Use the activity execution ID as an idempotency key, write to a target named

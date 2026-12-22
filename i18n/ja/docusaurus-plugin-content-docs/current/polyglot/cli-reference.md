@@ -438,7 +438,7 @@ export DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN=$(dw worker:register cli-worke
 dw workflow-task:poll cli-worker --task-queue=orders --json
 ```
 
-同じ Worker ID で再登録するとトークンが置き換わり、古いトークンは使えなくなります。Server は 30 秒間報告のない登録にタスクを提供しなくなります。CLI 2.18.0 以降は `dw worker:heartbeat` が Worker の稼働を報告します。`--interval` を付けると、中断されるかハートビートが拒否されるまで繰り返します。Worker を手動で操作する間は、バックグラウンドで 1 つ実行しておいてください。
+同じ Worker ID で再登録するとトークンが置き換わり、古いトークンは使えなくなります。稼働中の Worker には、それぞれ別の ID を付けてください。Server は 30 秒間報告のない登録にタスクを提供しなくなります。CLI 2.18.0 以降は `dw worker:heartbeat` が Worker の稼働を報告します。`--interval` を付けると、中断されるかハートビートが拒否されるまで繰り返します。Worker を手動で操作する間は、バックグラウンドで 1 つ実行しておいてください。
 
 ```bash
 dw worker:heartbeat cli-worker --interval=10 &

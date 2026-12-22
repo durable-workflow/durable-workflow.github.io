@@ -54,8 +54,8 @@ comando `schedule_activity`. El Server entonces:
 En Native Server 3.35.0 y posteriores, una actividad que no fija ninguno de los
 timeouts start-to-close, schedule-to-close ni heartbeat recibe un
 [plazo predeterminado de una hora](../polyglot/activity-options.md#default-remote-activity-deadline).
-El Server rechaza una finalización tardía de un worker cuyo lease ya ha
-entregado a otro intento.
+El Server rechaza una finalización tardía de un intento ya cerrado, por
+ejemplo porque su lease caducó.
 
 ## Definir y llamar a una actividad {#define-and-call}
 
@@ -244,10 +244,12 @@ relaciona cada opción con su unidad y el campo del Server que fija.
 
 ## Idempotencia e identidad durable {#idempotency-and-durable-identity}
 
-La ejecución de actividades es al menos una vez. Un reintento, un lease vencido
-o una respuesta perdida pueden ejecutar la misma actividad lógica más de una
-vez, así que su efecto debe poder repetirse sin riesgo. Cada intento lleva la
-identidad que le asignó el Server:
+La misma actividad lógica puede ejecutarse más de una vez. Cuando un intento
+falla, agota su timeout o pierde su worker, el Server inicia otro si la
+[política de reintentos](../polyglot/activity-options.md#default-attempts) lo
+permite. Sin una política hay un solo intento, pero incluso ese puede hacer su
+trabajo y perderse antes de informar del resultado. Por eso el efecto debe poder
+repetirse sin riesgo. Cada intento lleva la identidad que le asignó el Server:
 
 - El **ID de ejecución de actividad** nombra una actividad lógica a lo largo de
   todos sus reintentos. Úsalo como clave de idempotencia para un sistema remoto.
@@ -264,8 +266,8 @@ identidad que le asignó el Server:
 | TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
 
 Un worker puede terminar el trabajo remoto, perder su lease e informar tarde.
-El Server rechaza entonces el informe tardío porque otro intento ya tiene la
-actividad, pero el efecto remoto puede haberse producido igualmente. Consulta
+El Server rechaza entonces el informe tardío porque ese intento ya está
+cerrado, pero el efecto remoto puede haberse producido igualmente. Consulta
 [Garantías de ejecución e idempotencia](/docs/constraints/execution-guarantees),
 [Heartbeats](/docs/features/heartbeats) y
 [Fallos y recuperación](/docs/failures-and-recovery).

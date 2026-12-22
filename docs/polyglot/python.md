@@ -1235,7 +1235,7 @@ Repeated `ctx.replay_now()` reads between durable steps also return one value, s
 
 ### Activity Retries and Timeouts
 
-On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline).
+On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline). Without a retry policy, an activity gets [one attempt](./activity-options.md#default-attempts).
 
 Use `ActivityRetryPolicy` and timeout keyword arguments on `ctx.schedule_activity(...)`
 when one activity call needs a different retry budget or deadline than the
@@ -1756,7 +1756,7 @@ worker and drives one workflow to a terminal state with sequential polling. Use
 | `task_queue` | required | The task queue to poll |
 | `workflows` | `()` | Workflow classes to register |
 | `activities` | `()` | Activity functions to register |
-| `worker_id` | auto-generated | Unique worker identifier |
+| `worker_id` | auto-generated | Unique worker identifier. It belongs to one live process, so never share it between running workers |
 | `poll_timeout` | `35.0` | Long-poll timeout in seconds |
 | `max_concurrent_workflow_tasks` | `10` | Max parallel workflow tasks |
 | `max_concurrent_activity_tasks` | `10` | Max parallel activity tasks |

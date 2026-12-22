@@ -247,6 +247,7 @@ export const importRowsActivity = implementActivity(importRows, async (ctx, rows
 | `workerSession` | `worker_session`；参见 [Worker 会话](#worker-sessions) |
 
 [跨 SDK 的活动选项](./activity-options.md)将这些选项与其他 SDK 进行了比较。
+没有重试策略时，活动只有[一次尝试](./activity-options.md#default-attempts)。
 
 ### 本地活动 {#local-activities}
 

@@ -649,6 +649,8 @@ docker volume rm durable-workflow-quickstart
 
 ## Next steps
 
+- Set a [retry policy](/docs/polyglot/activity-options/#default-attempts) on every
+  activity that is safe to repeat. Without one, an activity gets one attempt.
 - Use the [Capability Index](/docs/capabilities/) to check the supported
   surface for your selected runtime and SDK.
 - Continue with the service-mode [Go SDK](/docs/polyglot/go/),

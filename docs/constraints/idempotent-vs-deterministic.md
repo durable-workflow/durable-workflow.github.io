@@ -26,7 +26,7 @@ keywords:
 | Question | Deterministic | Idempotent |
 | --- | --- | --- |
 | What stays the same? | The decisions made from the same inputs and history | The intended external effect after one or many calls |
-| Why does Durable Workflow need it? | Replay must reconstruct the same workflow path | Retries and redelivery must not duplicate side effects |
+| Why does Durable Workflow need it? | Replay must reconstruct the same workflow path | Repeated attempts must not duplicate side effects |
 | Where does it belong? | Workflow and orchestration code | Activities and the systems they call |
 | Does it prohibit IO or randomness? | Yes, inside replayed workflow code unless the result is recorded | No; an activity may use IO, time, or randomness and still make its effect safe to repeat |
 
@@ -67,7 +67,7 @@ For Rust-specific `HashMap`, clock, randomness and future-ordering rules, see th
 
 ## Why Activities and Side Effects Must Be Idempotent {#why-activities-and-side-effects-must-be-idempotent}
 
-Activities cross the durable boundary into databases, payment APIs, email providers, object storage, and other systems. The Server can deliver them again after a timeout, retry, worker failure, or expired lease. A worker may even complete the external change and then fail before the Server receives its report.
+Activities cross the durable boundary into databases, payment APIs, email providers, object storage, and other systems. The Server can run them again after a failure, a timeout or a lost worker, as far as their [retry policy](../polyglot/activity-options.md#default-attempts) allows. A worker may even complete the external change and then fail before the Server receives its report.
 
 Design the activity's intended effect so another attempt is safe:
 

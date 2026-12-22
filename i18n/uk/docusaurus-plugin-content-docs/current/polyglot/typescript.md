@@ -270,6 +270,8 @@ export const importRowsActivity = implementActivity(importRows, async (ctx, rows
 
 [Параметри activity у різних SDK](./activity-options.md) порівнює їх з
 іншими SDK.
+Без політики повторних спроб activity має
+[одну спробу](./activity-options.md#default-attempts).
 
 ### Локальні activities {#local-activities}
 

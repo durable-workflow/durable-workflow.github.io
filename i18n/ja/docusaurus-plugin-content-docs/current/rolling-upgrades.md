@@ -62,7 +62,7 @@ dw task-queue:drain orders-critical --build-id orders-worker-2026-04-21-z9
 
 コホートの `drain_intent` は `draining` に変わります。そのビルドの Worker は実行中の作業を終えますが、新しいタスクのクレームはやめます。古い Worker プロセスを停止する前に、コホートの `active_worker_count` と `draining_worker_count` が 0 になるのを待ってください。
 
-必要な互換性に対応する稼働中の Worker がない準備済みタスクは保持され、バックログ指標 `compatibility_blocked_runs` に数えられ、ヘルスチェック `worker_compatibility` が警告を報告します。ルーティングの安全性が黙ってタスク損失になることはなく、ルーティングのドレイン後も少なくとも一回の実行保証が適用されます。
+必要な互換性に対応する稼働中の Worker がない準備済みタスクは保持され、バックログ指標 `compatibility_blocked_runs` に数えられ、ヘルスチェック `worker_compatibility` が警告を報告します。ルーティングの安全性が黙ってタスク損失になることはなく、タスクは互換性のある Worker を待ちます。
 
 ## 準備状態と切り替え {#readiness-and-cutover}
 

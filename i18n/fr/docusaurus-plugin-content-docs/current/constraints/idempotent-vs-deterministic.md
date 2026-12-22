@@ -26,7 +26,7 @@ keywords:
 | Question | Déterministe | Idempotent |
 | --- | --- | --- |
 | Qu’est-ce qui reste identique ? | Les décisions prises à partir des mêmes entrées et du même historique | L’effet externe voulu après un ou plusieurs appels |
-| Pourquoi Durable Workflow en a-t-il besoin ? | La relecture doit reconstruire le même chemin de workflow | Les relances et les nouvelles livraisons ne doivent pas dupliquer les effets de bord |
+| Pourquoi Durable Workflow en a-t-il besoin ? | La relecture doit reconstruire le même chemin de workflow | Les tentatives répétées ne doivent pas dupliquer les effets de bord |
 | Où cela s’applique-t-il ? | Au code de workflow et d’orchestration | Aux activités et aux systèmes qu’elles appellent |
 | Cela interdit-il les entrées-sorties ou l’aléatoire ? | Oui, dans le code de workflow rejoué, sauf si le résultat est enregistré | Non ; une activité peut utiliser des entrées-sorties, l’heure ou l’aléatoire et quand même rendre son effet sûr à répéter |
 
@@ -67,7 +67,7 @@ Pour les règles propres à Rust concernant `HashMap`, l’horloge, l’aléatoi
 
 ## Pourquoi les activités et les effets de bord doivent être idempotents {#why-activities-and-side-effects-must-be-idempotent}
 
-Les activités franchissent la frontière durable vers des bases de données, des API de paiement, des fournisseurs d’e-mail, du stockage d’objets et d’autres systèmes. Le Server peut les livrer de nouveau après un délai d’expiration, une relance, une défaillance de worker ou un bail expiré. Un worker peut même effectuer la modification externe puis échouer avant que le Server ne reçoive son compte rendu.
+Les activités franchissent la frontière durable vers des bases de données, des API de paiement, des fournisseurs d’e-mail, du stockage d’objets et d’autres systèmes. Le Server peut les exécuter de nouveau après un échec, un délai d’expiration dépassé ou la perte d’un worker, dans la limite de leur [politique de relance](../polyglot/activity-options.md#default-attempts). Un worker peut même effectuer la modification externe puis échouer avant que le Server ne reçoive son compte rendu.
 
 Concevez l’effet voulu de l’activité de sorte qu’une autre tentative soit sans danger :
 

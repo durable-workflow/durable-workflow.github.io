@@ -57,8 +57,8 @@ Quand le code de workflow appelle une activité, le worker renvoie une commande
 Sur Native Server 3.35.0 et versions ultérieures, une activité qui ne définit
 aucun des délais start-to-close, schedule-to-close et heartbeat reçoit une
 [échéance par défaut d’une heure](../polyglot/activity-options.md#default-remote-activity-deadline).
-Le Server refuse une complétion tardive venant d’un worker dont il a déjà
-attribué le bail à une autre tentative.
+Le Server refuse une complétion tardive venant d’une tentative déjà close, par
+exemple parce que son bail a expiré.
 
 ## Définir et appeler une activité {#define-and-call}
 
@@ -247,10 +247,14 @@ correspondre chaque option, son unité et le champ du Server qu’elle définit.
 
 ## Idempotence et identité durable {#idempotency-and-durable-identity}
 
-L’exécution des activités est au moins une fois (at-least-once). Une relance,
-un bail expiré ou une réponse perdue peut exécuter la même activité logique
-plus d’une fois ; son effet doit donc pouvoir être répété sans danger. Chaque
-tentative porte l’identité que le Server lui a attribuée :
+La même activité logique peut s’exécuter plusieurs fois. Quand une tentative
+échoue, dépasse un délai d’expiration ou perd son worker, le Server en démarre
+une autre si la
+[politique de relance](../polyglot/activity-options.md#default-attempts) le
+permet. Sans politique, il n’y a qu’une tentative, mais elle peut quand même
+faire son travail et être perdue avant d’en rendre compte. L’effet doit donc
+pouvoir être répété sans danger. Chaque tentative porte l’identité que le Server
+lui a attribuée :
 
 - L’**identifiant d’exécution d’activité** désigne une activité logique à
   travers toutes ses relances. Utilisez-le comme clé d’idempotence auprès d’un
@@ -268,8 +272,8 @@ tentative porte l’identité que le Server lui a attribuée :
 | TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
 
 Un worker peut terminer le travail distant, perdre son bail et rendre compte en
-retard. Le Server refuse alors ce compte rendu tardif parce qu’une autre
-tentative détient déjà l’activité, mais l’effet distant peut tout de même avoir
+retard. Le Server refuse alors ce compte rendu tardif parce que cette
+tentative est déjà close, mais l’effet distant peut tout de même avoir
 eu lieu. Consultez
 [Garanties d’exécution et idempotence](/docs/constraints/execution-guarantees),
 [Heartbeats](/docs/features/heartbeats) et

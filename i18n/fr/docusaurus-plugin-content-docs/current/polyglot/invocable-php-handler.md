@@ -207,8 +207,7 @@ L’enveloppe d’entrée porte le bail actif `lease.expires_at` et les
   Un gestionnaire qui dépasse son bail produit le même échec `timeout`,
   et sa valeur de retour est retirée de l’enveloppe.
 
-Le transporteur réessaie les livraisons de transport et le runtime redistribue les
-tâches sous bail sans compte rendu. Les mêmes `task.id` et
+Le transporteur réessaie les livraisons de transport. Les mêmes `task.id` et
 `task.idempotency_key` peuvent donc arriver plusieurs fois. Le gestionnaire
 doit être idempotent. La clé d’idempotence de chaque enveloppe reste stable
 entre les nouvelles livraisons d’une même tentative.

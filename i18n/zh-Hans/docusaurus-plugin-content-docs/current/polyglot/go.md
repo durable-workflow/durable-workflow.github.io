@@ -378,7 +378,7 @@ selection, err := workflow.Select(ctx, approval, reviews)
 
 ## 活动 {#activities}
 
-从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。
+从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。没有重试策略时，活动只有[一次尝试](./activity-options.md#default-attempts)。
 
 活动是普通的 Go 函数，接受 `context.Context` 和输入结构体。它可以执行 I/O、调用其他服务，也可以阻塞。
 
@@ -556,6 +556,8 @@ func main() {
 | `StickyExecution`, `StickyCacheSize` | 自 1.13.0 版本起，在工作流任务之间保留每次运行的历史。请参阅[粘性执行](#sticky-execution)。 |
 
 注册时还会报告从二进制文件的模块信息中读取的 SDK 版本，例如 `durable-workflow-go/1.1.0`。Server 会在 Worker 列表和任务队列的构建 ID 视图中显示它。
+
+`WorkerID` 是必填项，并且只属于一个正在运行的进程。如果运行多个 Worker，请为每个分配各自的 ID，否则它们会互相干扰对方的活动。
 
 复用 `WorkerID` 会取代同一命名空间中上一个实例的隔离标记。在脚本和测试中，`worker.Register` 返回一个 `Registration`，其 `RunOneWorkflow`、`RunOneActivity`、`RunOneQuery` 和 `RunOneUpdateValidation` 方法各处理一个任务，`Deregister` 则释放该注册。`Registry.HandlerTypes` 和 `Registry.ActivityTypes` 列出注册表公布的名称，包括别名。
 

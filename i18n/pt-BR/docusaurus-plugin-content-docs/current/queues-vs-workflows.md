@@ -553,9 +553,11 @@ incluir os dois.
 
 ## O que um workflow não resolve {#what-stays-your-job}
 
-- **As atividades ainda precisam ser idempotentes.** Uma atividade roda *pelo menos*
-  uma vez. Se um worker cobra o cartão e morre antes de avisar o Server, o Server
-  entrega a cobrança a outro worker. Passe o
+- **As atividades ainda precisam ser idempotentes.** Se um worker cobra o
+  cartão e morre antes de avisar o Server, a política de retentativa acima entrega a
+  cobrança a outro worker.
+  [Sem uma política](./polyglot/activity-options.md#default-attempts), a atividade
+  falha, embora o cartão tenha sido cobrado. Passe o
   [ID de execução da atividade](./constraints/execution-guarantees.md#service-activity-identity)
   ao provedor de pagamento como chave de idempotência.
 - **O código de workflow precisa ser determinístico.** O SDK faz o replay dele para

@@ -42,8 +42,10 @@ The matching role is responsible for:
   compatibility family
 - surfacing tasks to one worker at a time
 - converting a successful claim into a lease with expiry
-- preserving the same task when a claim fails, a lease expires, or a worker
-  disappears
+- preserving the task when a claim fails, and a workflow task when its lease
+  expires or its worker disappears
+- applying the [retry policy](./activity-options.md#default-attempts) when an
+  activity's lease expires: a new attempt if one remains, a failure otherwise
 - making wake and backlog state visible to operators
 
 Matching does not replace durable history, workflow replay, or task execution.
@@ -122,7 +124,8 @@ That lease gives Durable Workflow its backpressure behavior:
 - one worker owns the task until the lease is renewed, completed, released, or
   expired
 - a failed or stale worker does not permanently trap the task
-- redelivery is normal and must be handled as part of at-least-once execution
+- a workflow task is delivered again after its lease expires; an activity gets
+  another attempt only if its retry policy allows one
 - incompatible workers do not steal the lease; they get an explicit rejection
 
 Because work is lease-based, queue pressure shows up as backlog, stale leases,

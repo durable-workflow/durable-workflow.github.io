@@ -34,7 +34,7 @@ Drei Regeln gelten für alle Muster auf dieser Seite:
 
 - **Abgeschlossene Schritte werden nicht wiederholt.** Der Server zeichnet das Ergebnis jeder Aktivität auf. Nach einem Absturz wird der Workflow erneut abgespielt, liest die aufgezeichneten Ergebnisse und macht beim ersten Schritt weiter, der noch keines hat.
 - **Der Schritt, der gerade lief, kann noch einmal laufen.** Eine Aktivität kann wiederholt werden, obwohl sie ihre Arbeit schon erledigt hat. Verwenden Sie die [Aktivitätsausführungs-ID](./constraints/execution-guarantees.md#service-activity-identity) überall dort als Idempotenzschlüssel, wo eine Wiederholung schaden würde.
-- **Legen Sie für echte Aktivitäten eine Wiederholungsrichtlinie fest.** Ohne [Wiederholungsrichtlinie](./polyglot/activity-options.md) bekommt eine Aktivität genau einen Versuch. Schlägt er fehl oder stirbt der Worker, schlägt die Aktivität fehl und mit ihr der Lauf, sofern Ihr Code das nicht behandelt. Einige Beispiele hier lassen die Richtlinie weg, um kurz zu bleiben.
+- **Legen Sie für jede Aktivität, die gefahrlos wiederholbar ist, eine Wiederholungsrichtlinie fest.** Ohne [Wiederholungsrichtlinie](./polyglot/activity-options.md#default-attempts) bekommt eine Aktivität genau einen Versuch. Schlägt er fehl oder stirbt der Worker, schlägt die Aktivität fehl und mit ihr der Lauf, sofern Ihr Code das nicht behandelt. Einige Beispiele hier lassen die Richtlinie weg, um kurz zu bleiben.
 
 ## Freigaben mit Frist {#approval-with-deadline}
 
@@ -481,7 +481,7 @@ export const agent = defineWorkflow('agent.run', async (ctx, goal: string) => {
 
 Worauf Sie achten sollten:
 
-- **Die laufende Runde kann noch einmal ausgeführt werden.** Stirbt der Worker während eines Modellaufrufs, wird dieser Aufruf wiederholt, und die Antwort kann anders ausfallen. Das ist unproblematisch, weil die erste Antwort nie aufgezeichnet wurde. Ein Werkzeug, das etwas verändert, braucht einen Idempotenzschlüssel.
+- **Die laufende Runde kann noch einmal ausgeführt werden.** Stirbt der Worker während eines Modellaufrufs, sorgt die Wiederholungsrichtlinie dafür, dass dieser Aufruf wiederholt wird, und die Antwort kann anders ausfallen. Das ist unproblematisch, weil die erste Antwort nie aufgezeichnet wurde. Ein Werkzeug, das etwas verändert, braucht einen Idempotenzschlüssel.
 - **Begrenzen Sie die Zahl der Runden.** Die Schleife oben hört nach 20 auf. Läuft ein Agent tagelang, setzen Sie ihn [als neuen Lauf fort](./features/continue-as-new.md), um mit frischer Historie zu beginnen.
 - **Unterhaltungen wachsen.** Diese Schleife schickt bei jedem Modellaufruf die ganze Unterhaltung mit, daher wird sie in jeder Runde erneut aufgezeichnet. Übergeben Sie stattdessen eine Referenz auf ein Protokoll, das Sie selbst speichern, oder schalten Sie den [externen Payload-Speicher](./features/external-payload-storage.md) ein. Der Server schreibt diese Payloads in ein Verzeichnis, mehrere Server-Knoten brauchen also ein gemeinsames Volume.
 - **Gefährliche Werkzeuge brauchen einen Menschen.** Schalten Sie dem Werkzeugaufruf eine [Freigabe](#approval-with-deadline) vor.

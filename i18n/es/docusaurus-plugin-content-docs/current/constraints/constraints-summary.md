@@ -23,10 +23,11 @@ distintas durante el replay, el SDK no puede emparejarlas con el historial
 registrado y la tarea de workflow falla. La función de workflow no necesita ser
 idempotente; el determinismo es el requisito del replay.
 
-Las actividades deben ser idempotentes porque la ejecución de actividades es al
-menos una vez. Los reintentos, el vencimiento de leases y las respuestas
-perdidas pueden ejecutar la misma actividad más de una vez. Es un comportamiento
-normal, no un error. Hacer que la actividad o su destino externo puedan
+Las actividades deben ser idempotentes porque la misma actividad puede
+ejecutarse más de una vez. Cuando un intento falla, agota su timeout o pierde su
+worker, el Server inicia otro si la
+[política de reintentos](../polyglot/activity-options.md#default-attempts) lo
+permite. Es un comportamiento normal, no un error. Hacer que la actividad o su destino externo puedan
 repetirse sin riesgo, con una clave de idempotencia, un destino nombrado por el
 workflow o una operación que pueda repetirse sin riesgo, evita que una segunda
 ejecución produzca un segundo efecto.

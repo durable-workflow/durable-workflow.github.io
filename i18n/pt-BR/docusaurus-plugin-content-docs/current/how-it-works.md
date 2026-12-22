@@ -50,8 +50,11 @@ Server concede o lease dela a um worker que está consultando:
   tarefa com seu resultado ou sua falha. O Server registra o resultado e cria
   uma tarefa de workflow para que o workflow possa continuar.
 
-Um worker envia heartbeats em tarefas longas. Se o lease dele expirar, o
-Server torna a tarefa disponível para outro worker. Consulte o
+Um worker envia heartbeats em tarefas longas. Se o lease de uma tarefa
+de workflow expirar, o Server oferece a tarefa a outro worker. Se o lease de uma
+atividade expirar, essa tentativa é consumida, e o Server só agenda outra se a
+[política de retentativa](./polyglot/activity-options.md#default-attempts)
+permitir. Consulte o
 [protocolo de worker](./polyglot/worker-protocol.md) para o contrato no wire.
 
 ## Replay {#replay}
@@ -213,9 +216,9 @@ entregar cada tarefa a um worker diferente.
 - **O código de workflow passa por replay.** Entregar uma tarefa de workflow
   de novo reconstrói o estado a partir do histórico e executa de novo o
   código de workflow determinístico. O replay não repete efeitos externos.
-- **As atividades rodam pelo menos uma vez.** Uma retentativa, um lease
-  expirado ou uma resposta perdida pode executar a mesma atividade lógica
-  mais de uma vez.
+- **As atividades podem rodar mais de uma vez.** A política de retentativa
+  define quantas tentativas uma atividade tem:
+  [uma, a menos que você defina mais](./polyglot/activity-options.md#default-attempts).
 - **A identidade da atividade é durável.** `activity_execution_id` nomeia
   uma atividade lógica ao longo das retentativas, e `activity_attempt_id`
   nomeia uma tentativa. Use `activity_execution_id` como chave de

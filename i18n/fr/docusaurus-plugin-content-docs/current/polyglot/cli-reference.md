@@ -679,7 +679,7 @@ dw workflow-task:poll cli-worker --task-queue=orders --json
 ```
 
 Inscrire à nouveau le même ID de worker remplace le jeton, et l'ancien cesse de
-fonctionner. Le Server cesse de proposer des tâches à une inscription qui ne
+fonctionner. Donnez à chaque worker actif son propre ID. Le Server cesse de proposer des tâches à une inscription qui ne
 s'est pas signalée depuis 30 secondes. Depuis la CLI 2.18.0,
 `dw worker:heartbeat` signale que le worker est actif ; avec `--interval`, il
 recommence jusqu'à ce qu'il soit interrompu ou qu'un heartbeat soit refusé.

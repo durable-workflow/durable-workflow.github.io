@@ -326,6 +326,10 @@ selbst durch:
 | Schedule-to-Close | Die gesamte Aktivität über alle Versuche hinweg. Einmal gesetzt, nie zurückgesetzt. | Immer terminal, auch wenn noch Versuche übrig sind. |
 | Heartbeat | Den längsten Abstand zwischen Heartbeats eines laufenden Versuchs. | Wiederholung, solange Versuche verbleiben. |
 
+Eine Aktivität hat
+[standardmäßig einen Versuch](../polyglot/activity-options.md#default-attempts).
+Ohne Wiederholungsrichtlinie ist daher schon der erste Timeout endgültig.
+
 Bei einem Aufruf darf der Heartbeat-Timeout den Start-to-Close-Timeout nicht
 überschreiten, und weder der Start-to-Close- noch der Schedule-to-Start-Timeout
 darf den Schedule-to-Close-Timeout überschreiten; andernfalls lehnt der Server
