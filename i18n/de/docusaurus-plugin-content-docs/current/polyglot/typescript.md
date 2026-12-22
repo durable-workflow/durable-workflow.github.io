@@ -1002,6 +1002,10 @@ Bedingungswarten oder einer lokalen Aktivität im selben Task geöffnet werden,
 und ein Child-Workflow innerhalb einer Gruppe kann nicht zu einem Scope gehören.
 Siehe [Abbruch im Service-Modus](./cancellation.md).
 
+Wird der Lauf abgebrochen, während der Workflow in einem Abbruchbereich wartet,
+startet ein einfacher Bereinigungsaufruf nach dem Bereich nie. Siehe
+[Bereinigung rund um einen Bereich](./cancellation.md#cleanup-around-scope).
+
 ## Sagas {#sagas}
 
 `ctx.saga()` gibt eine `Saga` zurück. Registrieren Sie nach jedem erfolgreichen

@@ -3,6 +3,9 @@ title: Кооперативне скасування
 description: Запит обмеженого часом очищення workflow, його дочірніх workflow та activity.
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Кооперативне скасування {#cooperative-cancellation}
 
 Server 2.5.0 додає кооперативне скасування через протокол 1.20. Потрібні
@@ -23,7 +26,7 @@ Authorization: Bearer <operator-token>
 X-Namespace: <namespace>
 Content-Type: application/json
 
-{"reason":"Order withdrawn","cleanup_timeout_seconds":30}
+{"reason":"Order withdrawn","cleanup_timeout_seconds":300}
 ```
 
 Обраний run має залишатися поточним. Перший прийнятий запит повертає
@@ -39,6 +42,39 @@ HTTP 202. Повторний повертає HTTP 200 з початковою �
 
 Наявний `cancel()` негайно закриває run і не відновлює очищення workflow.
 `terminate()` також закриває його негайно з результатом `Terminated`.
+
+## Дайте очищенню достатньо часу {#cleanup-time}
+
+Час відлічується від запиту. Типово Server дає 600 секунд. Якщо ви задаєте власний
+час, оберіть значно більше за 60, як у прикладі вище. У деяких версіях SDK через
+коротший час можна втратити все очищення:
+
+| Версія SDK | 60 секунд або менше | Понад 60 секунд |
+| --- | --- | --- |
+| Go v1.21.2 | Очищення може бути втрачено | Очищення може початися приблизно на 60 секунд пізніше |
+| PHP 3.63.3 | Очищення може бути втрачено | Не вимірювалося |
+| Python 2.56.4 | Очищення може бути втрачено | Очищення теж може бути втрачено |
+| TypeScript від 0.4.5 до 0.4.7 | Очищення може бути втрачено | Очищення може початися приблизно на 60 секунд пізніше |
+| TypeScript 0.1.1, 0.2.0 і 0.4.4 | Очищення може бути втрачено | Очищення теж може бути втрачено |
+
+Ці результати отримано на Server 3.74.0. PHP 3.64.0, Rust 6.9.2 і TypeScript
+0.4.8 виконують очищення за кілька секунд. Інші версії не вимірювалися.
+
+Це трапляється, коли запит надходить під час виконання workflow task, а task
+завершується очікуванням сигналу, умови, дочірнього workflow, групи або вибору.
+Якщо task завершується очікуванням activity або таймера, цього не стається.
+Server відхиляє task, щоб спершу доставити скасування. Ці версії не повертають
+відхилений task належним чином. У версіях, де очищення лише починається пізніше,
+run отримує наступний task, коли через 60 секунд закінчується lease. В інших він
+більше не отримує жодного task, або кожен наступний знову завершується помилкою.
+У PHP 3.64.0 і Rust 6.9.2 очищення зупиняється після першого кроку, якщо
+відхилений task завершився очікуванням групи або вибору.
+
+[Очищення за дедлайном](../features/timeouts.md#timeout-cleanup) з коротким
+резервом може бути втрачено так само.
+
+Щоб знайти run, які втратили очищення, шукайте закриті run, що мають подію
+`CooperativeCancellationRequested` і не мають `CooperativeCancellationDelivered`.
 
 ## Що може використовувати очищення {#cleanup-steps}
 
@@ -77,6 +113,179 @@ Memo, атрибути пошуку, маркер версії та нова о�
 запитом і наступним очікуванням workflow. Тоді workflow ніколи не отримує
 скасування.
 
+## Очищення під час роботи з областю {#cleanup-around-scope}
+
+Якщо run скасовано, поки workflow чекає в
+[області скасування](#cancellation-scopes), надходять два скасування. Очікування в
+області отримує скасування області. Наступний крок поза областю отримує
+скасування самого run. Тому в усіх SDK звичайний виклик очищення після області
+переривається ще до свого початку. Якщо цю помилку не перехопити, решта очищення
+не виконається. Run усе одно закривається з результатом очищення `completed`.
+
+Притримайте друге скасування на час очищення. Кожен приклад звільняє
+зарезервований товар, коли доставку скасовано:
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package shipping
+
+import (
+	"errors"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var (
+	ShipOrder    = dw.Activity[Order, string]("orders.ship")
+	ReleaseStock = dw.Activity[Order, string]("inventory.release")
+)
+
+func shipOrder(ctx workflow.Context, order Order) (string, error) {
+	var shipment string
+	err := workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{}, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
+		var err error
+		shipment, err = workflow.CallActivity(ctx, ShipOrder, order)
+		return err
+	})
+	var cancelled *workflow.CancellationError
+	if errors.As(err, &cancelled) {
+		_, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order)
+		var second *workflow.CancellationError
+		if errors.As(cleanupErr, &second) && second.ScopeID == "" {
+			// The run's own cancellation arrived before the call started. Make it again.
+			_, cleanupErr = workflow.CallActivity(ctx, ReleaseStock, order)
+		}
+		return "", errors.Join(err, cleanupErr)
+	}
+	return shipment, err
+}
+```
+
+Go SDK не може притримати друге скасування. Повторіть перший виклик очищення,
+якщо він повертає `*workflow.CancellationError` із порожнім `ScopeID`. Наступні
+кроки виконуються як звичайно.
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Exception\WorkflowCancelled;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class ShipOrderWorkflow
+{
+    #[Workflow('orders.ship-order')]
+    public function run(WorkflowContext $context, string $orderId): string
+    {
+        try {
+            return $context->cancellationScope(
+                static fn (): string => $context->activity('orders.ship', [$orderId]),
+            );
+        } catch (WorkflowCancelled $request) {
+            $context->cancellationShield(
+                static fn () => $context->activity('inventory.release', [$orderId]),
+            );
+
+            throw $request;
+        }
+    }
+}
+```
+
+Створіть worker з `enableCooperativeCancellation: true` і запустіть щонайменше
+два процеси worker. Процес PHP worker виконує лише один task за раз, тому єдиний
+процес не може почати очищення, доки activity не завершиться.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+from durable_workflow.errors import WorkflowCancelled
+
+
+@workflow.defn(name="orders.ship-order")
+class ShipOrder:
+    def run(self, ctx, order_id):
+        def ship():
+            return (yield ctx.schedule_activity("orders.ship", [order_id]))
+
+        try:
+            return (yield from ctx.cancellation_scope(ship))
+        except WorkflowCancelled:
+            with ctx.cancellation_shield():
+                yield ctx.schedule_activity("inventory.release", [order_id])
+            raise
+```
+
+Створіть worker з `capabilities=["cooperative_cancellation"]`.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Error, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.ship-order", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let shipped = ctx
+            .cancellation_scope(false, |scope| {
+                let order_id = order_id.clone();
+                async move { scope.activity("orders.ship", json!([order_id])).await }
+            })
+            .await;
+        match shipped {
+            Err(error @ Error::CancellationScopeRequested(_)) => {
+                let _shield = ctx.cancellation_shield()?;
+                ctx.activity("inventory.release", json!([order_id])).await?;
+                Err(error)
+            }
+            other => other,
+        }
+    });
+}
+```
+
+Зберіть worker із `.cooperative_cancellation(true)` і тримайте guard щита живим
+на час викликів очищення.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="ship-order-scope.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const ship = defineActivity<[orderId: string], string>('orders.ship');
+const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
+
+export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
+  return await ctx.saga().run(async (saga) => {
+    saga.addCompensation(releaseStock, orderId);
+    return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
+  });
+});
+```
+
+[Saga](../features/sagas.md) притримує друге скасування, поки виконує
+компенсацію. У власному блоці `catch` повторіть перший виклик очищення, якщо він
+завершується помилкою `CancelledError`, чий `scopeId` дорівнює `'root'`. Використовуйте
+TypeScript 0.4.8 або новішу версію: у версіях від 0.4.5 до 0.4.7 run, скасований
+в області, може зависнути, доки не спливе його час на очищення.
+
+</TabItem>
+</Tabs>
+
 ## Оберіть політики операцій {#choose-operation-policies}
 
 | Політика | Дочірній workflow | Віддалена activity | Локальна activity |
@@ -109,7 +318,8 @@ Python здійснює нагляд за async і синхронними callba
 виклики очищення перед продовженням. Спливання дедлайну чи припинення
 відкликає решту повноважень виконання.
 
-Компенсація saga у PHP і Python SDK автоматично виконується під щитом.
+Компенсація saga у PHP, Python, Rust і TypeScript SDK автоматично виконується під
+щитом.
 
 Стара спроба activity не може опублікувати результат після відсікання.
 Уже прийняті зовнішні побічні ефекти все одно потребують ідемпотентності

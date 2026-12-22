@@ -973,7 +973,7 @@ err := worker.RegisterUpdateValidator(&registry, ProcessOrder, SetNote,
 ```go
 receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 	Reason:         "customer cancelled",
-	CleanupTimeout: 30 * time.Second,
+	CleanupTimeout: 5 * time.Minute,
 })
 ```
 

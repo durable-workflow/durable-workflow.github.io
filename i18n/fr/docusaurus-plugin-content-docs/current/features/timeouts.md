@@ -217,8 +217,10 @@ jamais de temps après celui-ci :
 
 - Le démarrage exige un délai d’expiration global ou d’exécution, et la marge
   doit être plus courte que chaque délai d’expiration fixé. Avec
-  `execution_timeout_seconds: 70` et `timeout_cleanup_seconds: 10`, le travail
-  dispose de 60 secondes et le nettoyage des 10 dernières.
+  `execution_timeout_seconds: 3600` et `timeout_cleanup_seconds: 300`, le travail
+  dispose de 55 minutes et le nettoyage des 5 dernières. Choisissez nettement
+  plus de 60 secondes : certaines versions des SDK
+  [peuvent perdre un nettoyage plus court](../polyglot/cancellation.md#cleanup-time).
 - Le Server n’admet le démarrage que si un worker actif sur la file de tâches
   annonce la capacité `timeout_cleanup`. Sinon, il refuse avec
   `422 timeout_cleanup_not_supported` et n’écrit rien.

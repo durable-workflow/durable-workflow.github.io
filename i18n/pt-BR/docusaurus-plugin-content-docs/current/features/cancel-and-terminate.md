@@ -203,11 +203,11 @@ políticas de filhos e de atividades e os escopos de cancelamento.
 
 | SDK | Solicitação a partir do cliente |
 | --- | --- |
-| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 30 * time.Second})` |
-| PHP | `$client->workflowHandle($id)->requestCancellation('...', 30)` |
-| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=30)` |
-| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(30))` |
-| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 30 })` |
+| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$client->workflowHandle($id)->requestCancellation('...', 300)` |
+| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=300)` |
+| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(300))` |
+| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 300 })` |
 
 ## Limpeza protegida após uma solicitação de cancelamento {#protected-cleanup}
 
@@ -218,6 +218,11 @@ libera o estoque reservado quando o envio é cancelado.
 A limpeza não pode usar todos os passos. Um grupo paralelo, um novo workflow filho e
 alguns outros são recusados, e o restante da limpeza se perde. Consulte
 [O que a limpeza pode usar](../polyglot/cancellation.md#cleanup-steps).
+
+Se a execução é cancelada enquanto o workflow espera dentro de um escopo de
+cancelamento, uma chamada de limpeza comum depois do escopo nunca começa.
+Consulte
+[Fazer a limpeza em torno de um escopo](../polyglot/cancellation.md#cleanup-around-scope).
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -333,7 +338,7 @@ pub fn register(worker: &mut Worker) {
 }
 ```
 
-Mantenha o guard do shield vivo durante as chamadas de limpeza. O worker
+Mantenha o guard do escudo vivo durante as chamadas de limpeza. O worker
 precisa ser construído com `.cooperative_cancellation(true)`.
 
 </TabItem>
@@ -363,7 +368,7 @@ Um cancelamento de execução chega como um `CancelledError` cujo `scopeId` é
 </TabItem>
 </Tabs>
 
-O prazo de limpeza continua valendo dentro de um shield, e terminar e os
+O prazo de limpeza continua valendo dentro de um escudo, e terminar e os
 timeouts de workflow continuam encerrando a execução. Consulte
 [Sagas](./sagas.md) para compensação e
 [Timeouts](./timeouts.md#timeout-cleanup) para a limpeza iniciada por um

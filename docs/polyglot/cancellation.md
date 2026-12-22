@@ -3,6 +3,9 @@ title: Cooperative cancellation
 description: Request bounded cleanup across a workflow, its children and its activities.
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Cooperative cancellation
 
 Server 2.5.0 adds cooperative cancellation through protocol 1.20. It requires
@@ -23,7 +26,7 @@ Authorization: Bearer <operator-token>
 X-Namespace: <namespace>
 Content-Type: application/json
 
-{"reason":"Order withdrawn","cleanup_timeout_seconds":30}
+{"reason":"Order withdrawn","cleanup_timeout_seconds":300}
 ```
 
 The selected run must still be current. A first accepted request returns HTTP
@@ -38,6 +41,39 @@ cleanup make the same decisions after a restart.
 
 Existing `cancel()` closes a run immediately and does not resume workflow
 cleanup. `terminate()` also closes it immediately, with a `Terminated` outcome.
+
+## Give the cleanup enough time {#cleanup-time}
+
+The time counts from the request. The Server's default is 600 seconds. If you set
+your own, choose well over 60, as in the example above. In some SDK versions, a
+shorter time can cost you the whole cleanup:
+
+| SDK version | 60 seconds or less | More than 60 seconds |
+| --- | --- | --- |
+| Go v1.21.2 | The cleanup can be lost | The cleanup can start about 60 seconds late |
+| PHP 3.63.3 | The cleanup can be lost | Not measured |
+| Python 2.56.4 | The cleanup can be lost | The cleanup can be lost too |
+| TypeScript 0.4.5 to 0.4.7 | The cleanup can be lost | The cleanup can start about 60 seconds late |
+| TypeScript 0.1.1, 0.2.0 and 0.4.4 | The cleanup can be lost | The cleanup can be lost too |
+
+These results were measured on Server 3.74.0. PHP 3.64.0, Rust 6.9.2 and
+TypeScript 0.4.8 clean up within seconds. Other versions weren't measured.
+
+It happens when the request arrives while a workflow task is running, and the
+task then ends in a wait for a signal, a condition, a child workflow, a group or
+a selection. A task that ends in a wait for an activity or a timer isn't
+affected. The Server refuses the task so that it can deliver the cancellation
+first. These versions don't hand the refused task back properly. In the versions
+where the cleanup only starts late, the run gets its next task when the lease
+ends, after 60 seconds. In the others, it gets no further task, or each one
+fails again. With PHP 3.64.0 and Rust 6.9.2, the cleanup stops after its
+first step if the refused task ended in a wait for a group or a selection.
+
+[Timeout cleanup](../features/timeouts.md#timeout-cleanup) with a short allowance
+can lose the cleanup in the same way.
+
+To find runs that lost their cleanup, look for closed runs that have a
+`CooperativeCancellationRequested` event and no `CooperativeCancellationDelivered`.
 
 ## What cleanup can use {#cleanup-steps}
 
@@ -74,6 +110,180 @@ A memo, search attributes, a version marker and a new scope are also refused
 between the request and the workflow's next wait. The workflow then never
 receives the cancellation.
 
+## Clean up around a scope {#cleanup-around-scope}
+
+If a run is cancelled while the workflow waits in a
+[cancellation scope](#cancellation-scopes), two cancellations arrive. The wait in
+the scope receives the scope's cancellation. The next step outside the scope
+receives the run's own. In all SDKs, a plain cleanup call after the scope is
+therefore interrupted before it starts. If that error isn't caught, the rest of
+the cleanup is skipped. The run still closes with the cleanup outcome
+`completed`.
+
+Hold the second cancellation back while you clean up. Each example releases
+reserved stock when shipping is cancelled:
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package shipping
+
+import (
+	"errors"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var (
+	ShipOrder    = dw.Activity[Order, string]("orders.ship")
+	ReleaseStock = dw.Activity[Order, string]("inventory.release")
+)
+
+func shipOrder(ctx workflow.Context, order Order) (string, error) {
+	var shipment string
+	err := workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{}, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
+		var err error
+		shipment, err = workflow.CallActivity(ctx, ShipOrder, order)
+		return err
+	})
+	var cancelled *workflow.CancellationError
+	if errors.As(err, &cancelled) {
+		_, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order)
+		var second *workflow.CancellationError
+		if errors.As(cleanupErr, &second) && second.ScopeID == "" {
+			// The run's own cancellation arrived before the call started. Make it again.
+			_, cleanupErr = workflow.CallActivity(ctx, ReleaseStock, order)
+		}
+		return "", errors.Join(err, cleanupErr)
+	}
+	return shipment, err
+}
+```
+
+The Go SDK can't hold the second cancellation back. Make the first cleanup call
+again if it returns a `*workflow.CancellationError` with an empty `ScopeID`. The
+steps after it run normally.
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Exception\WorkflowCancelled;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class ShipOrderWorkflow
+{
+    #[Workflow('orders.ship-order')]
+    public function run(WorkflowContext $context, string $orderId): string
+    {
+        try {
+            return $context->cancellationScope(
+                static fn (): string => $context->activity('orders.ship', [$orderId]),
+            );
+        } catch (WorkflowCancelled $request) {
+            $context->cancellationShield(
+                static fn () => $context->activity('inventory.release', [$orderId]),
+            );
+
+            throw $request;
+        }
+    }
+}
+```
+
+Create the worker with `enableCooperativeCancellation: true`, and run at least two
+worker processes. A PHP worker process does one task at a time, so a single one
+can't start the cleanup before the activity ends.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+from durable_workflow.errors import WorkflowCancelled
+
+
+@workflow.defn(name="orders.ship-order")
+class ShipOrder:
+    def run(self, ctx, order_id):
+        def ship():
+            return (yield ctx.schedule_activity("orders.ship", [order_id]))
+
+        try:
+            return (yield from ctx.cancellation_scope(ship))
+        except WorkflowCancelled:
+            with ctx.cancellation_shield():
+                yield ctx.schedule_activity("inventory.release", [order_id])
+            raise
+```
+
+Create the worker with `capabilities=["cooperative_cancellation"]`.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Error, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.ship-order", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let shipped = ctx
+            .cancellation_scope(false, |scope| {
+                let order_id = order_id.clone();
+                async move { scope.activity("orders.ship", json!([order_id])).await }
+            })
+            .await;
+        match shipped {
+            Err(error @ Error::CancellationScopeRequested(_)) => {
+                let _shield = ctx.cancellation_shield()?;
+                ctx.activity("inventory.release", json!([order_id])).await?;
+                Err(error)
+            }
+            other => other,
+        }
+    });
+}
+```
+
+Build the worker with `.cooperative_cancellation(true)`, and keep the shield guard
+alive for the cleanup calls.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="ship-order-scope.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const ship = defineActivity<[orderId: string], string>('orders.ship');
+const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
+
+export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
+  return await ctx.saga().run(async (saga) => {
+    saga.addCompensation(releaseStock, orderId);
+    return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
+  });
+});
+```
+
+A [saga](../features/sagas.md) holds the second cancellation back while it
+compensates. In a `catch` block of your own, make the first cleanup call again if
+it rejects with a `CancelledError` whose `scopeId` is `'root'`. Use TypeScript
+0.4.8 or later: with 0.4.5 to 0.4.7, a run that is cancelled in a scope can get
+stuck until its cleanup time is over.
+
+</TabItem>
+</Tabs>
+
 ## Choose operation policies
 
 | Policy | Child workflow | Remote activity | Local activity |
@@ -103,7 +313,8 @@ see [what cleanup can use](#cleanup-steps). The shield preserves the original de
 a replacement replays the same delivery boundary and completed cleanup calls
 before resuming. Expiry or termination revokes remaining execution authority.
 
-Saga compensation in the PHP and Python SDKs runs under a shield automatically.
+Saga compensation in the PHP, Python, Rust and TypeScript SDKs runs under a
+shield automatically.
 
 An old activity attempt cannot publish a result after it is fenced. Already
 accepted external side effects still need application idempotency or

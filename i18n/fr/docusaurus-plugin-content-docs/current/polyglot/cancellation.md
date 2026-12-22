@@ -3,6 +3,9 @@ title: Annulation coopérative
 description: Demander un nettoyage borné pour un workflow, ses enfants et ses activités.
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Annulation coopérative {#cooperative-cancellation}
 
 Server 2.5.0 ajoute l'annulation coopérative via le protocole 1.20. Elle exige
@@ -23,7 +26,7 @@ Authorization: Bearer <operator-token>
 X-Namespace: <namespace>
 Content-Type: application/json
 
-{"reason":"Order withdrawn","cleanup_timeout_seconds":30}
+{"reason":"Order withdrawn","cleanup_timeout_seconds":300}
 ```
 
 L'exécution sélectionnée doit toujours être l'exécution courante. Une première
@@ -41,6 +44,44 @@ nettoyage de prendre les mêmes décisions après un redémarrage.
 La méthode existante `cancel()` ferme immédiatement une exécution sans
 reprendre le nettoyage du workflow. `terminate()` la ferme aussi immédiatement,
 avec le résultat `Terminated`.
+
+## Donner assez de temps au nettoyage {#cleanup-time}
+
+Le délai court à partir de la demande. Par défaut, le Server accorde
+600 secondes. Si vous fixez votre propre durée, choisissez nettement plus de 60,
+comme dans l'exemple ci-dessus. Avec certaines versions des SDK, une durée plus
+courte peut vous faire perdre tout le nettoyage :
+
+| Version du SDK | 60 secondes ou moins | Plus de 60 secondes |
+| --- | --- | --- |
+| Go v1.21.2 | Le nettoyage peut être perdu | Le nettoyage peut commencer avec environ 60 secondes de retard |
+| PHP 3.63.3 | Le nettoyage peut être perdu | Non mesuré |
+| Python 2.56.4 | Le nettoyage peut être perdu | Le nettoyage peut être perdu aussi |
+| TypeScript 0.4.5 à 0.4.7 | Le nettoyage peut être perdu | Le nettoyage peut commencer avec environ 60 secondes de retard |
+| TypeScript 0.1.1, 0.2.0 et 0.4.4 | Le nettoyage peut être perdu | Le nettoyage peut être perdu aussi |
+
+Ces résultats ont été mesurés avec Server 3.74.0. PHP 3.64.0, Rust 6.9.2 et
+TypeScript 0.4.8 effectuent le nettoyage en quelques secondes. Les autres
+versions n'ont pas été mesurées.
+
+Cela se produit quand la demande arrive pendant l'exécution d'une tâche de
+workflow et que la tâche se termine par l'attente d'un signal, d'une condition,
+d'un workflow enfant, d'un groupe ou d'une sélection. Une tâche qui se termine
+par l'attente d'une activité ou d'un temporisateur n'est pas concernée. Le
+Server refuse la tâche afin de livrer d'abord l'annulation. Ces versions ne
+rendent pas correctement la tâche refusée. Dans les versions où le nettoyage
+commence seulement en retard, l'exécution reçoit la tâche suivante à la fin du
+bail, au bout de 60 secondes. Dans les autres, elle n'en reçoit plus aucune, ou
+chacune échoue à nouveau. Avec PHP 3.64.0 et Rust 6.9.2, le nettoyage s'arrête
+après sa première étape si la tâche refusée s'est terminée par l'attente d'un
+groupe ou d'une sélection.
+
+Le [nettoyage déclenché par l'échéance](../features/timeouts.md#timeout-cleanup) avec une
+marge courte peut être perdu de la même façon.
+
+Pour trouver les exécutions qui ont perdu leur nettoyage, cherchez les exécutions
+fermées qui ont un événement `CooperativeCancellationRequested` et aucun
+`CooperativeCancellationDelivered`.
 
 ## Ce que le nettoyage peut utiliser {#cleanup-steps}
 
@@ -79,6 +120,182 @@ Un mémo, des attributs de recherche, un marqueur de version et une nouvelle
 portée sont aussi refusés entre la demande et la prochaine attente du workflow.
 Le workflow ne reçoit alors jamais l'annulation.
 
+## Nettoyer autour d'une portée {#cleanup-around-scope}
+
+Si une exécution est annulée pendant que le workflow attend dans une
+[portée d'annulation](#cancellation-scopes), deux annulations arrivent. L'attente dans
+la portée reçoit l'annulation de la portée. L'étape suivante hors de la portée
+reçoit celle de l'exécution elle-même. Dans tous les SDK, un simple appel de
+nettoyage placé après la portée est donc interrompu avant de démarrer. Si
+cette erreur n'est pas interceptée, le reste du nettoyage n'est pas exécuté.
+L'exécution se ferme malgré tout avec le résultat de nettoyage `completed`.
+
+Retenez la seconde annulation pendant le nettoyage. Chaque exemple libère le
+stock réservé quand l'expédition est annulée :
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package shipping
+
+import (
+	"errors"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var (
+	ShipOrder    = dw.Activity[Order, string]("orders.ship")
+	ReleaseStock = dw.Activity[Order, string]("inventory.release")
+)
+
+func shipOrder(ctx workflow.Context, order Order) (string, error) {
+	var shipment string
+	err := workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{}, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
+		var err error
+		shipment, err = workflow.CallActivity(ctx, ShipOrder, order)
+		return err
+	})
+	var cancelled *workflow.CancellationError
+	if errors.As(err, &cancelled) {
+		_, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order)
+		var second *workflow.CancellationError
+		if errors.As(cleanupErr, &second) && second.ScopeID == "" {
+			// The run's own cancellation arrived before the call started. Make it again.
+			_, cleanupErr = workflow.CallActivity(ctx, ReleaseStock, order)
+		}
+		return "", errors.Join(err, cleanupErr)
+	}
+	return shipment, err
+}
+```
+
+Le SDK Go ne peut pas retenir la seconde annulation. Refaites le premier appel
+de nettoyage s'il renvoie un `*workflow.CancellationError` dont le `ScopeID`
+est vide. Les étapes suivantes s'exécutent normalement.
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Exception\WorkflowCancelled;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class ShipOrderWorkflow
+{
+    #[Workflow('orders.ship-order')]
+    public function run(WorkflowContext $context, string $orderId): string
+    {
+        try {
+            return $context->cancellationScope(
+                static fn (): string => $context->activity('orders.ship', [$orderId]),
+            );
+        } catch (WorkflowCancelled $request) {
+            $context->cancellationShield(
+                static fn () => $context->activity('inventory.release', [$orderId]),
+            );
+
+            throw $request;
+        }
+    }
+}
+```
+
+Créez le worker avec `enableCooperativeCancellation: true` et lancez au moins
+deux processus worker. Un processus worker PHP traite une seule tâche à la
+fois : s'il est seul, il ne peut pas commencer le nettoyage avant la fin de
+l'activité.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+from durable_workflow.errors import WorkflowCancelled
+
+
+@workflow.defn(name="orders.ship-order")
+class ShipOrder:
+    def run(self, ctx, order_id):
+        def ship():
+            return (yield ctx.schedule_activity("orders.ship", [order_id]))
+
+        try:
+            return (yield from ctx.cancellation_scope(ship))
+        except WorkflowCancelled:
+            with ctx.cancellation_shield():
+                yield ctx.schedule_activity("inventory.release", [order_id])
+            raise
+```
+
+Créez le worker avec `capabilities=["cooperative_cancellation"]`.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Error, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.ship-order", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let shipped = ctx
+            .cancellation_scope(false, |scope| {
+                let order_id = order_id.clone();
+                async move { scope.activity("orders.ship", json!([order_id])).await }
+            })
+            .await;
+        match shipped {
+            Err(error @ Error::CancellationScopeRequested(_)) => {
+                let _shield = ctx.cancellation_shield()?;
+                ctx.activity("inventory.release", json!([order_id])).await?;
+                Err(error)
+            }
+            other => other,
+        }
+    });
+}
+```
+
+Construisez le worker avec `.cooperative_cancellation(true)` et gardez le garde
+du bouclier en vie pendant les appels de nettoyage.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="ship-order-scope.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const ship = defineActivity<[orderId: string], string>('orders.ship');
+const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
+
+export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
+  return await ctx.saga().run(async (saga) => {
+    saga.addCompensation(releaseStock, orderId);
+    return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
+  });
+});
+```
+
+Une [saga](../features/sagas.md) retient la seconde annulation pendant qu'elle
+compense. Dans votre propre bloc `catch`, refaites le premier appel de nettoyage
+s'il est rejeté avec un `CancelledError` dont le `scopeId` vaut `'root'`.
+Utilisez TypeScript 0.4.8 ou une version ultérieure : avec les versions 0.4.5 à
+0.4.7, une exécution annulée dans une portée peut rester bloquée jusqu'à la fin
+de son temps de nettoyage.
+
+</TabItem>
+</Tabs>
+
 ## Choisir les politiques des opérations {#choose-operation-policies}
 
 | Politique | Workflow enfant | Activité distante | Activité locale |
@@ -113,7 +330,8 @@ conserve l'échéance d'origine. Si un worker meurt, son remplaçant relit la m�
 frontière de livraison et les appels de nettoyage terminés avant de reprendre.
 L'expiration ou la terminaison révoque l'autorité d'exécution restante.
 
-La compensation des sagas dans les SDK PHP et Python s’exécute automatiquement sous un bouclier.
+La compensation des sagas dans les SDK PHP, Python, Rust et TypeScript s’exécute
+automatiquement sous un bouclier.
 
 Une ancienne tentative d'activité ne peut plus publier de résultat après la
 révocation de son autorité. Les effets externes déjà acceptés nécessitent

@@ -207,11 +207,11 @@ politiques des enfants et des activités, et les portées d’annulation.
 
 | SDK | Demande depuis le client |
 | --- | --- |
-| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 30 * time.Second})` |
-| PHP | `$client->workflowHandle($id)->requestCancellation('...', 30)` |
-| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=30)` |
-| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(30))` |
-| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 30 })` |
+| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$client->workflowHandle($id)->requestCancellation('...', 300)` |
+| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=300)` |
+| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(300))` |
+| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 300 })` |
 
 ## Nettoyage protégé après une demande d’annulation {#protected-cleanup}
 
@@ -223,6 +223,11 @@ Le nettoyage ne peut pas utiliser toutes les étapes. Un groupe parallèle, un n
 workflow enfant et quelques autres sont refusés, et le reste du nettoyage est
 perdu. Voir
 [Ce que le nettoyage peut utiliser](../polyglot/cancellation.md#cleanup-steps).
+
+Si l'exécution est annulée pendant que le workflow attend dans une portée
+d'annulation, un simple appel de nettoyage placé après la portée ne démarre
+jamais. Voir
+[Nettoyer autour d'une portée](../polyglot/cancellation.md#cleanup-around-scope).
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

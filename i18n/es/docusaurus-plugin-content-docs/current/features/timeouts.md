@@ -205,9 +205,11 @@ limpieza si se inicia con `timeout_cleanup_seconds` (de 1 a 86.400). Ese margen
 sale del timeout existente y nunca añade tiempo después de él:
 
 - El inicio necesita un timeout de ejecución o de run, y el margen debe ser
-  más corto que cada timeout fijado. Con `execution_timeout_seconds: 70` y
-  `timeout_cleanup_seconds: 10`, el trabajo dispone de 60 segundos y la
-  limpieza de los últimos 10.
+  más corto que cada timeout fijado. Con `execution_timeout_seconds: 3600` y
+  `timeout_cleanup_seconds: 300`, el trabajo dispone de 55 minutos y la
+  limpieza de los últimos 5. Elige bastante más de 60 segundos: algunas
+  versiones de los SDK
+  [pueden perder una limpieza más corta](../polyglot/cancellation.md#cleanup-time).
 - El Server admite el inicio solo cuando un worker activo de la cola de tareas
   anuncia la capacidad `timeout_cleanup`. De lo contrario, lo rechaza con
   `422 timeout_cleanup_not_supported` y no escribe nada.

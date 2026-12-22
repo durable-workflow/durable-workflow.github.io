@@ -202,11 +202,11 @@ Python і Rust вмикають його явно. Див. [Кооператив
 
 | SDK | Запит із клієнта |
 | --- | --- |
-| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 30 * time.Second})` |
-| PHP | `$client->workflowHandle($id)->requestCancellation('...', 30)` |
-| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=30)` |
-| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(30))` |
-| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 30 })` |
+| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$client->workflowHandle($id)->requestCancellation('...', 300)` |
+| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=300)` |
+| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(300))` |
+| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 300 })` |
 
 ## Захищене очищення після запиту на скасування {#protected-cleanup}
 
@@ -217,6 +217,10 @@ Python і Rust вмикають його явно. Див. [Кооператив
 Очищення може використовувати не всі кроки. Паралельна група, новий дочірній workflow і
 деякі інші відхиляються, а решта очищення втрачається. Див.
 [Що може використовувати очищення](../polyglot/cancellation.md#cleanup-steps).
+
+Якщо run скасовано, поки workflow чекає в області скасування, звичайний виклик
+очищення після області ніколи не починається. Див.
+[Очищення під час роботи з областю](../polyglot/cancellation.md#cleanup-around-scope).
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

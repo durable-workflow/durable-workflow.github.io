@@ -202,9 +202,10 @@ starting with `timeout_cleanup_seconds` (1 to 86,400). The allowance comes out
 of the existing timeout and never adds time after it:
 
 - The start needs an execution or run timeout, and the allowance must be
-  shorter than each timeout that is set. With `execution_timeout_seconds: 70`
-  and `timeout_cleanup_seconds: 10`, work gets 60 seconds and cleanup the
-  last 10.
+  shorter than each timeout that is set. With
+  `execution_timeout_seconds: 3600` and `timeout_cleanup_seconds: 300`, work
+  gets 55 minutes and cleanup the last 5. Choose well over 60 seconds: some
+  SDK versions [can lose a shorter cleanup](../polyglot/cancellation.md#cleanup-time).
 - The Server admits the start only when a live worker on the task queue
   advertises the `timeout_cleanup` capability. Otherwise it refuses with
   `422 timeout_cleanup_not_supported` and writes nothing.

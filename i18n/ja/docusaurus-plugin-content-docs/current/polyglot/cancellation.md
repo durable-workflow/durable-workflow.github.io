@@ -3,6 +3,9 @@ title: 協調キャンセル
 description: ワークフロー、その子、アクティビティ全体に、時間を制限したクリーンアップを要求します。
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # 協調キャンセル {#cooperative-cancellation}
 
 Server 2.5.0 はプロトコル 1.20 による協調キャンセルを追加します。協調を明示的に有効にした Worker が必要です。使用前にランタイムのディスカバリーと SDK の機能対応を確認してください。
@@ -18,7 +21,7 @@ Authorization: Bearer <operator-token>
 X-Namespace: <namespace>
 Content-Type: application/json
 
-{"reason":"Order withdrawn","cleanup_timeout_seconds":30}
+{"reason":"Order withdrawn","cleanup_timeout_seconds":300}
 ```
 
 選択した実行は、引き続き現在の実行である必要があります。最初に受理した要求は HTTP 202 を返します。重複要求は、元の要求 ID と期限を伴う HTTP 200 を返します。重複要求のタイムアウトを変更しても、クリーンアップに使える時間枠は延長されません。
@@ -26,6 +29,26 @@ Content-Type: application/json
 不変のキャンセルコンテキストは、要求とルートの ID、理由、要求者、ソース、元の要求時刻、期限、順序付きの系譜を公開します。ワークフローコードは、記録された配信境界でこれを受け取ります。それ以前に完了した呼び出しは通常どおりリプレイします。決定的な `deadline()` と `remaining()` ヘルパーにより、再起動後もクリーンアップは同じ判断を行えます。
 
 既存の `cancel()` は実行を即時に閉じ、ワークフローのクリーンアップを再開しません。`terminate()` も即時に閉じ、結果は `Terminated` になります。
+
+## クリーンアップに十分な時間を与える {#cleanup-time}
+
+時間は要求の時点から数えます。Server の既定値は 600 秒です。自分で設定する場合は、上の例のように 60 秒より十分に長くしてください。一部の SDK バージョンでは、それより短いとクリーンアップ全体が失われることがあります。
+
+| SDK バージョン | 60 秒以下 | 60 秒より長い |
+| --- | --- | --- |
+| Go v1.21.2 | クリーンアップが失われることがあります | クリーンアップの開始が約 60 秒遅れることがあります |
+| PHP 3.63.3 | クリーンアップが失われることがあります | 測定していません |
+| Python 2.56.4 | クリーンアップが失われることがあります | この場合もクリーンアップが失われることがあります |
+| TypeScript 0.4.5 から 0.4.7 | クリーンアップが失われることがあります | クリーンアップの開始が約 60 秒遅れることがあります |
+| TypeScript 0.1.1、0.2.0、0.4.4 | クリーンアップが失われることがあります | この場合もクリーンアップが失われることがあります |
+
+これらの結果は Server 3.74.0 で測定したものです。PHP 3.64.0、Rust 6.9.2、TypeScript 0.4.8 は数秒以内にクリーンアップを終えます。その他のバージョンは測定していません。
+
+これは、ワークフロータスクの実行中に要求が届き、そのタスクがシグナル、条件、子ワークフロー、グループ、選択のいずれかの待機で終わる場合に起こります。アクティビティやタイマーの待機で終わるタスクは影響を受けません。Server は、先にキャンセルを配信するためにそのタスクを拒否します。これらのバージョンは、拒否されたタスクを正しく返しません。クリーンアップの開始が遅れるだけのバージョンでは、60 秒後にリースが終わると、実行は次のタスクを受け取ります。その他のバージョンでは、実行は次のタスクを受け取れないか、受け取ったタスクが毎回失敗します。PHP 3.64.0 と Rust 6.9.2 では、拒否されたタスクがグループまたは選択の待機で終わっていた場合、クリーンアップは最初のステップの後で止まります。
+
+猶予が短い[期限によるクリーンアップ](../features/timeouts.md#timeout-cleanup)も、同じように失われることがあります。
+
+クリーンアップが失われた実行を見つけるには、`CooperativeCancellationRequested` イベントがあり、`CooperativeCancellationDelivered` がない、閉じた実行を探します。
 
 ## クリーンアップで使えるもの {#cleanup-steps}
 
@@ -51,6 +74,164 @@ Server 3.74.0 以前では、キャンセルされた実行のクリーンアッ
 
 メモ、検索属性、バージョンマーカー、新しいスコープは、要求からワークフローの次の待機までの間でも拒否されます。その場合、ワークフローがキャンセルを受け取ることはありません。
 
+## スコープを使うときのクリーンアップ {#cleanup-around-scope}
+
+ワークフローが[キャンセルスコープ](#cancellation-scopes)内で待機している間に実行がキャンセルされると、キャンセルが 2 つ届きます。スコープ内の待機は、スコープのキャンセルを受け取ります。スコープの外の次のステップは、実行自体のキャンセルを受け取ります。そのため、どの SDK でも、スコープの後で単にクリーンアップを呼び出すと、その呼び出しは開始前に中断されます。このエラーを捕捉しないと、残りのクリーンアップは実行されません。それでも、実行はクリーンアップの結果 `completed` で閉じます。
+
+クリーンアップの間は、2 つ目のキャンセルを保留します。各例では、出荷がキャンセルされたときに確保済みの在庫を解放します。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package shipping
+
+import (
+	"errors"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var (
+	ShipOrder    = dw.Activity[Order, string]("orders.ship")
+	ReleaseStock = dw.Activity[Order, string]("inventory.release")
+)
+
+func shipOrder(ctx workflow.Context, order Order) (string, error) {
+	var shipment string
+	err := workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{}, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
+		var err error
+		shipment, err = workflow.CallActivity(ctx, ShipOrder, order)
+		return err
+	})
+	var cancelled *workflow.CancellationError
+	if errors.As(err, &cancelled) {
+		_, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order)
+		var second *workflow.CancellationError
+		if errors.As(cleanupErr, &second) && second.ScopeID == "" {
+			// The run's own cancellation arrived before the call started. Make it again.
+			_, cleanupErr = workflow.CallActivity(ctx, ReleaseStock, order)
+		}
+		return "", errors.Join(err, cleanupErr)
+	}
+	return shipment, err
+}
+```
+
+Go SDK では、2 つ目のキャンセルを保留できません。最初のクリーンアップ呼び出しが、`ScopeID` が空の `*workflow.CancellationError` を返した場合は、同じ呼び出しをもう一度行います。その後のステップは通常どおり実行されます。
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Exception\WorkflowCancelled;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class ShipOrderWorkflow
+{
+    #[Workflow('orders.ship-order')]
+    public function run(WorkflowContext $context, string $orderId): string
+    {
+        try {
+            return $context->cancellationScope(
+                static fn (): string => $context->activity('orders.ship', [$orderId]),
+            );
+        } catch (WorkflowCancelled $request) {
+            $context->cancellationShield(
+                static fn () => $context->activity('inventory.release', [$orderId]),
+            );
+
+            throw $request;
+        }
+    }
+}
+```
+
+Worker は `enableCooperativeCancellation: true` を指定して作成し、Worker プロセスを 2 つ以上実行します。PHP の Worker プロセスは一度に 1 つのタスクしか処理しないため、プロセスが 1 つだけでは、アクティビティが終わるまでクリーンアップを開始できません。
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+from durable_workflow.errors import WorkflowCancelled
+
+
+@workflow.defn(name="orders.ship-order")
+class ShipOrder:
+    def run(self, ctx, order_id):
+        def ship():
+            return (yield ctx.schedule_activity("orders.ship", [order_id]))
+
+        try:
+            return (yield from ctx.cancellation_scope(ship))
+        except WorkflowCancelled:
+            with ctx.cancellation_shield():
+                yield ctx.schedule_activity("inventory.release", [order_id])
+            raise
+```
+
+Worker は `capabilities=["cooperative_cancellation"]` を指定して作成します。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Error, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.ship-order", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let shipped = ctx
+            .cancellation_scope(false, |scope| {
+                let order_id = order_id.clone();
+                async move { scope.activity("orders.ship", json!([order_id])).await }
+            })
+            .await;
+        match shipped {
+            Err(error @ Error::CancellationScopeRequested(_)) => {
+                let _shield = ctx.cancellation_shield()?;
+                ctx.activity("inventory.release", json!([order_id])).await?;
+                Err(error)
+            }
+            other => other,
+        }
+    });
+}
+```
+
+Worker は `.cooperative_cancellation(true)` を指定してビルドし、クリーンアップの呼び出しの間はシールドのガードを生かしておきます。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="ship-order-scope.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const ship = defineActivity<[orderId: string], string>('orders.ship');
+const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
+
+export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
+  return await ctx.saga().run(async (saga) => {
+    saga.addCompensation(releaseStock, orderId);
+    return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
+  });
+});
+```
+
+[サーガ](../features/sagas.md)は、補償の間、2 つ目のキャンセルを保留します。自分で書いた `catch` ブロックでは、最初のクリーンアップ呼び出しが、`scopeId` が `'root'` の `CancelledError` で失敗した場合に、同じ呼び出しをもう一度行います。TypeScript 0.4.8 以降を使用してください。0.4.5 から 0.4.7 では、スコープ内でキャンセルされた実行が、クリーンアップの時間が過ぎるまで停止したままになることがあります。
+
+</TabItem>
+</Tabs>
+
 ## 操作のポリシーを選ぶ {#choose-operation-policies}
 
 | ポリシー | 子ワークフロー | リモートアクティビティ | ローカルアクティビティ |
@@ -69,7 +250,7 @@ Server 3.74.0 以前では、キャンセルされた実行のクリーンアッ
 
 クリーンアップはキャンセルシールドを使って、永続アクティビティとタイマーを実行できます。[クリーンアップで使えるもの](#cleanup-steps)を参照してください。シールドは元の期限を維持します。Worker が停止した場合、代替 Worker は同じ配信境界と完了済みのクリーンアップ呼び出しをリプレイしてから再開します。期限切れや終了は、残っている実行権限を取り消します。
 
-PHP と Python の SDK の Saga 補償は自動的に保護の中で実行されます。
+PHP、Python、Rust、TypeScript の SDK の Saga 補償は自動的に保護の中で実行されます。
 
 フェンシング済みの古いアクティビティ試行は結果を公開できません。すでに受理された外部副作用には、引き続きアプリケーションの冪等性または整合処理が必要です。
 
