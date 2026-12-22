@@ -180,7 +180,7 @@ function checkDependencyGraph(lockfile = lockfileManifest) {
   );
   const domutils = securityPolicy.advisory_dispositions.find(({dependency}) => dependency === "domutils");
   assert.deepEqual(
-    lockedEntries("domutils", lockfile).map(({entry}) => entry.version).sort(),
+    lockedEntries("domutils", lockfile).map(({entry}) => entry.version).sort((a, b) => a.localeCompare(b)),
     domutils.locked_versions,
     "the domutils disposition requires review when its versions or copy count change",
   );
