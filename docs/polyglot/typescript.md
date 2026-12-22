@@ -1251,7 +1251,8 @@ the Server advertises it; see [Avro JSON workers](./avro-json-workers.md).
 
 A workflow that throws fails its run. A shape the protocol cannot express, such
 as an ungrouped concurrent await, fails the workflow task with a typed refusal
-instead; the run stays open, and a fixed deployment resumes it.
+instead. The run stays open. Deploy fixed code, then
+[repair the run](../features/versioning.md#blocked-run).
 
 ## Replay tests {#replay}
 

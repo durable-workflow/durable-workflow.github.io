@@ -28,7 +28,8 @@ generated API reference for individual types and methods.
 Coming from Laravel for Rust workflows? See [Coming from Laravel workflows
 (Rust)](./rust-coming-from-laravel-workflows.md).
 
-Upgrading from Rust SDK 5? See [Migrate from Rust SDK 5 to 6](./rust-migrate-5-to-6.md). From Rust SDK 4, first see [Migrate from Rust SDK 4 to 5](./rust-migrate-4-to-5.md).
+Upgrading from an earlier major version? See [Migrate from Rust SDK 5 to 6](./rust-migrate-5-to-6.md)
+and [Migrate from Rust SDK 4 to 5](./rust-migrate-4-to-5.md).
 
 The first-party Rust SDK is a workflow-authoring surface, not only a protocol
 compatibility client. Rust authors deterministic workflows, activities, and
@@ -44,7 +45,7 @@ provides the SDK index and general entry points. For crate modules, structs,
 traits, and methods, continue to the generated [Rust SDK API
 reference](https://rust.durable-workflow.com/durable_workflow/).
 
-Rust SDK 4.12.0 also provides [`RawRequest`](https://rust.durable-workflow.com/durable_workflow/struct.RawRequest.html)
+The SDK also has [`RawRequest`](https://rust.durable-workflow.com/durable_workflow/struct.RawRequest.html)
 for tools that need to call Server routes and inspect exact response bytes,
 headers and status codes. Raw requests make one attempt. Use typed client
 methods for application code.
@@ -57,6 +58,51 @@ schedules (from 6.8.0), namespace administration (from 6.9.0), and
 typed terminal/replay failures. Use the
 [Capability Index](/docs/capabilities/) instead of assuming every SDK
 has identical feature breadth.
+
+## Package and source
+
+- [Crate on crates.io](https://crates.io/crates/durable-workflow)
+- [Source repository](https://github.com/durable-workflow/sdk-rust)
+
+In a Cargo project:
+
+<!-- docs-example id="rust.sdk.install" -->
+```bash
+%%artifact.rustCargoAddCommand%%
+```
+
+Or in `Cargo.toml`:
+
+```toml
+[dependencies]
+%%artifact.rustCargoRequirement%%
+```
+
+The crate requires Rust 1.89 or newer. Its package metadata records the Server
+version used to qualify that SDK release, plus the worker protocol default and
+minimum and control plane 2. Compatibility with a newer Server is verified
+separately. During deployment, use the protocol manifests and capabilities
+advertised by `GET /api/cluster/info`.
+
+The core SDK reads no environment variables: pass the Server URL, credentials
+and namespace to `Client::builder`. Applications that read them from the
+environment should use the [names shared by every SDK](./sdk-environment.md).
+The [`durable-workflow-laravel` integration](./rust-coming-from-laravel-workflows.md)
+reads those names from release 0.7.0.
+
+Server negotiates worker-protocol headers within major `1`: a server
+advertising `1.N` accepts a worker header `1.M` only when `M <= N`. The SDK
+defaults to `X-Durable-Workflow-Protocol-Version: 1.20` and requires a
+server advertising `1.20` or newer. For an older compatible Server, select
+`WorkerProtocolVersion::V119` through the client builder's
+`worker_protocol_version` setting.
+The opt-in cooperative cancellation profile requires `1.20` and refuses an
+explicit `1.19` selection.
+
+Negotiation fails closed. A missing or malformed header, a different major,
+or a worker minor newer than the server's advertised minor is rejected. The
+SDK and Server release versions are tracked independently. Their runtime
+protocol manifests determine compatibility.
 
 ## Try the Sample App
 
@@ -82,69 +128,6 @@ example](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960
 [retry, timeout, heartbeat, and terminal-failure activity policy
 example](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs)
 and [local activity example](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs).
-The package,
-repository example, and generated API reference below remain the direct paths
-for users who do not want Sample App.
-
-## Package and source
-
-- [Crate on crates.io](https://crates.io/crates/durable-workflow)
-- [Source repository](https://github.com/durable-workflow/sdk-rust)
-
-Install the Rust SDK from the last passing qualified tuple. The exact requirement
-is generated from the same machine-readable authority as the Server quickstart:
-
-<!-- docs-example id="rust.sdk.install" -->
-```bash
-%%artifact.rustCargoAddCommand%%
-```
-
-Or declare the same qualified requirement directly in `Cargo.toml`:
-
-```toml
-[dependencies]
-%%artifact.rustCargoRequirement%%
-```
-
-The crate requires Rust 1.89 or newer. Its package metadata records the Server
-version used to qualify that SDK release, plus the worker protocol default and
-minimum and control plane 2. Compatibility with a newer Server is verified
-separately. During deployment, use the protocol manifests and capabilities
-advertised by `GET /api/cluster/info`.
-
-The core SDK reads no environment variables: pass the Server URL, credentials
-and namespace to `Client::builder`. Applications that read them from the
-environment should use the [names shared by every SDK](./sdk-environment.md).
-The [`durable-workflow-laravel` integration](./rust-coming-from-laravel-workflows.md)
-reads those names from release 0.7.0.
-
-Server negotiates worker-protocol headers within major `1`: a server
-advertising `1.N` accepts a worker header `1.M` only when `M <= N`. Rust SDK
-3.5.0 defaults to `X-Durable-Workflow-Protocol-Version: 1.20` and requires a
-server advertising `1.20` or newer. For an older compatible Server, select
-`WorkerProtocolVersion::V119` through the client builder's
-`worker_protocol_version` setting. SDK 3.4.x uses `1.19` by default.
-The opt-in cooperative cancellation profile requires `1.20` and refuses an
-explicit `1.19` selection.
-
-Negotiation fails closed. A missing or malformed header, a different major,
-or a worker minor newer than the server's advertised minor is rejected. The
-SDK and Server release versions are tracked independently. Their runtime
-protocol manifests determine compatibility.
-
-## Upgrade to Rust SDK 4.13 {#upgrade-to-4-13}
-
-- **Static tokens.** Client construction now rejects a malformed shared,
-  control or worker static token, including unused or masked options. The
-  diagnostic names only the option. Check configured token values before
-  upgrading. Empty tokens keep their existing precedence.
-- **Local activity backoff.** Retries past the end of the backoff list repeat
-  the final entry instead of retrying immediately, as Server-scheduled
-  activities do.
-- **Run activities.** `Client::get_run_activities` returns typed activity and
-  attempt metadata, including heartbeat progress.
-
-See the [4.13.0 changelog](https://github.com/durable-workflow/sdk-rust/blob/4.13.0/CHANGELOG.md).
 
 ## Read retained update outcomes {#read-update-outcome}
 
@@ -163,25 +146,12 @@ Older producers without that field keep the conservative ordinary cap. See
 [completion planning](./server-config-reference.md#rust-completion-planning)
 for the qualified native 3.9.1 tuple and payload-placement limits.
 
-## Condition wait deadlines and worker upgrades {#condition-wait-deadlines}
+## Condition wait deadlines {#condition-wait-deadlines}
 
-Rust SDK 4.11.2 measures an ungrouped `wait_condition` timeout from its first
+An ungrouped `wait_condition` timeout counts from the wait's first
 open. When a wake finds the predicate still false, the wait reopens with its
 remaining time, so unrelated signals do not extend its deadline. Waits in
 `parallel` or `select` groups still reopen with the authored timeout.
-
-Workers on 4.11.1 or earlier refuse histories that record a shorter reopen
-timeout. Keep those runs on workers using 4.11.2 or later during rolling
-deployments and rollback. See the
-[tagged 4.11.2 compatibility notes](https://github.com/durable-workflow/sdk-rust/blob/4.11.2/CHANGELOG.md#4112).
-
-Rust SDK 4.12.0 also replays repeated opens recorded while a condition wait
-was still open, including `parallel` or `select` condition groups woken by one
-signal. Each member consumes its own reopen, even with a
-timer between members. A timeout recorded before the next open still ends
-that logical wait. Earlier workers can refuse these histories. Keep affected
-runs on 4.12.0 or later, and test replay with the intended older worker before rollback. See
-the [tagged 4.12.0 compatibility notes](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120).
 
 ## Read signals in arrival order {#next-signal}
 

@@ -17,11 +17,40 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # Python SDK
 
+New to Durable Workflow? Do the [Quickstart](/docs/quickstart/#choose-one-language)
+first. It starts a Server and runs a complete Python program in a few minutes.
+[Your second workflow](/docs/second-workflow/) then adds retries, a signal, a
+worker restart and a code change.
+
 The Python SDK is a thin, async-first client for a self-hosted Durable Workflow
 Server. It lets Python processes
 start, observe, signal, and cancel workflows through the runtime's
 control-plane API, and register as workers that execute workflow tasks and
 activities.
+
+## Installation
+
+The SDK needs Python 3.10 or later.
+
+Install the <PythonPackageReleaseLink authority="qualified">stable Python SDK
+release</PythonPackageReleaseLink>. The exact requirement is generated
+from the same tuple as the Server quickstart, and a lock or constraints file can
+retain it for reproducibility.
+
+<!-- docs-example id="python.sdk.install" -->
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install %%artifact.pythonPackagePin%%
+```
+
+The first two lines create a virtual environment. Without one, `pip` refuses to
+install on current Debian and Ubuntu, where you may first need
+`sudo apt install python3-venv`.
+
+The SDK depends on [httpx](https://www.python-httpx.org/) for HTTP and on the
+`fastavro` Python package to encode the Apache Avro wire format used by the
+only public v2 payload codec. Prometheus metrics support is optional.
 
 ## Try the Sample App
 
@@ -39,8 +68,9 @@ The command starts a local Server and Waterline, then the app and its worker.
 The app's README lists the files to read first, and
 `scripts/dev test python-django` runs the shared order-approval scenario against it.
 
-The package installation, inline quickstart, API reference, and repository
-example below remain the direct paths for users who do not want Sample App.
+For a larger example, the SDK repository includes [`examples/order_processing`](https://github.com/durable-workflow/sdk-python/tree/main/examples/order_processing), a Docker Compose stack that runs a Python worker through an order workflow end to end.
+
+## The SDK and the other languages {#other-languages}
 
 The SDK targets the same durable model as the PHP package — instance IDs, run IDs, history events, task queues, and type keys are shared across languages. A Python worker can serve activities for a PHP-authored workflow, and vice versa.
 
@@ -51,107 +81,10 @@ For a capability comparison across the PHP SDK, Python SDK, Rust SDK, and
 For constructor signatures, return types, exception classes, and metric names,
 see the generated [Python SDK API reference](https://python.durable-workflow.com/).
 
-Python SDK 2.5.0 adds an optional bounded history cache for sticky execution.
-Enable it on each worker. See
+A worker can keep recent histories in memory, which saves replays. This sticky
+execution is off until you turn it on for each worker. See
 [Portable Worker Affinity](/docs/polyglot/portable-worker-affinity) and the
 [Python guide and runnable example](https://python.durable-workflow.com/guides/sticky-execution/).
-
-## Requirements
-
-- Python 3.10 or later
-- Docker (for the local Server used in this quickstart), an existing
-  [self-hosted Server](/docs/polyglot/server)
-
-## Installation
-
-Install the <PythonPackageReleaseLink authority="qualified">stable Python SDK
-release</PythonPackageReleaseLink>. The exact requirement is generated
-from the same tuple as the Server quickstart, and a lock or constraints file can
-retain it for reproducibility.
-
-<!-- docs-example id="python.sdk.install" -->
-```bash
-python3 -m venv .venv
-. .venv/bin/activate
-pip install %%artifact.pythonPackagePin%%
-```
-
-The first two lines create a virtual environment. Without one, `pip` refuses to
-install on current Debian and Ubuntu.
-
-The SDK depends on [httpx](https://www.python-httpx.org/) for HTTP and on the
-`fastavro` Python package to encode the Apache Avro wire format used by the
-only public v2 payload codec. Prometheus metrics support is optional.
-
-## Upgrading workers {#upgrading-workers}
-
-Python SDK 2.14.1 fixes `wait_condition()` fingerprints that changed across
-Python versions or worker restarts. Upgrade every worker sharing a task queue
-together. Once a run records a v2 wait fingerprint, keep all workers that can
-replay it on 2.14.1 or later. Do not roll the workers on that queue back to an
-SDK version below 2.14.1.
-
-Legacy v1 fingerprints that no longer match are accepted as unverifiable, so
-that compatibility path cannot detect predicate changes. `wait_condition()`
-lambdas on the same line that contain `list`, `dict` or `set` comprehensions
-share one combined fingerprint. Put those predicates on separate lines in new
-workflow definitions to detect switching between them. See the
-[tagged 2.14.1 compatibility notes](https://github.com/durable-workflow/sdk-python/blob/2.14.1/CHANGELOG.md#2141---2026-11-04).
-
-Python SDK 2.15 and 2.16 add:
-
-- **Sticky history suffixes (2.16).** Workers with a sticky cache
-  (`sticky_cache_capacity > 0`) advertise `sticky_history_suffix`. On Server
-  3.5.0 or later, a sticky hit receives only the history after the sequence the
-  worker cached. A suffix that doesn't continue the cached history exactly is
-  dropped and the full history is fetched.
-- **Typed workflow values (2.15).** `@workflow.defn(..., typed=True)` decodes
-  `run` and handler arguments to their annotations, and `result_type=` decodes
-  child and client results. Untyped workflows receive plain values as before,
-  so in-flight histories replay unchanged.
-- **Lazy pages (2.15).** `Client.iter_workflows`, `Client.iter_history` and
-  `WorkflowHandle.iter_history` follow page tokens while holding one page.
-  See [workflow list and history pages](#workflow-list-and-history-pages)
-  for traversal, resume and error handling.
-- **Run activities (2.15).** `Client.get_run_activities` and
-  `WorkflowHandle.get_activities` return typed activity and attempt metadata,
-  and `ActivityInfo.activity_execution_id` exposes the logical activity
-  identity.
-- **Local activity backoff (2.15.1).** Retries past the end of the backoff list
-  repeat the final entry instead of retrying immediately.
-
-See the [2.16.0 changelog](https://github.com/durable-workflow/sdk-python/blob/2.16.0/CHANGELOG.md)
-for the complete list.
-
-Python SDK 2.17 adds `Client.update_outcome` and
-`Client.update_outcome_receipt` to read an accepted update later without
-submitting it again. These methods require
-`capabilities.update_outcome_reads` (native Server 3.6.0 or later).
-`update_outcome` waits for completion by default and raises `UpdateStillPending`
-if the update is unfinished. A returned `None` is a completed null result.
-`update_outcome_receipt` defaults to the accepted stage and preserves the
-explicit `update_status`. See the
-[Python SDK update-outcome guide](https://python.durable-workflow.com/reference/client/#read-an-update-outcome)
-for language-specific examples.
-
-Python SDK 2.18 adds:
-
-- **Capped generated retries.** `ActivityRetryPolicy.exponential(...)` generates
-  activity retry delays with a 60-second default maximum interval. See
-  [activity retries and timeouts](#activity-retries-and-timeouts).
-- **History-budget refusals fail the run.** When the Server refuses a
-  workflow-task completion over its history-transaction budget, the worker
-  fails the run once with a `structural_limit` failure
-  (`WorkflowTaskHistoryLimitExceeded`) instead of leaving the run replay-blocked.
-
-## Quickstart
-
-New to Durable Workflow? Do the [Quickstart](/docs/quickstart/#choose-one-language)
-first. It starts a Server and runs a complete Python program in a few minutes.
-[Your second workflow](/docs/second-workflow/) then adds retries, a signal, a
-worker restart and a code change.
-
-For a larger example, the SDK repository includes [`examples/order_processing`](https://github.com/durable-workflow/sdk-python/tree/main/examples/order_processing), a Docker Compose stack that runs a Python worker through an order workflow end to end.
 
 ## Client API Reference
 
@@ -648,6 +581,8 @@ deltas, so they are safe to call from cron-driven operator scripts.
 ## Defining Workflows
 
 Workflows are Python classes decorated with `@workflow.defn`. The `run` method is an ordinary synchronous function or a synchronous generator that yields durable commands to the server. Use the generator form when the workflow needs durable work; `async def run` is not supported.
+
+Every `ctx` call that does durable work needs a `yield`, also `ctx.patched(...)`. Without it, the activity never runs and the workflow goes on without an error.
 
 ```python
 from durable_workflow import workflow
