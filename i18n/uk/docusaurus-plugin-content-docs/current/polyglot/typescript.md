@@ -988,7 +988,8 @@ export const deliver = defineWorkflow(
 очищення після області ніколи не починається.
 `ctx.cancellationShield(body)` притримує скасування run, поки виконується `body`.
 Використовуйте його для очищення після області. Див.
-[Очищення під час роботи з областю](./cancellation.md#cleanup-around-scope).
+[Очищення під час роботи з областю](./cancellation.md#cleanup-around-scope). Починаючи
+з TypeScript SDK 0.5.1, він захищає також область, яку ви відкриваєте всередині нього.
 
 ## Saga {#sagas}
 

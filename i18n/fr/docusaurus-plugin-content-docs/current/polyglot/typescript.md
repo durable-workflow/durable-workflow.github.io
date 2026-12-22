@@ -1024,7 +1024,8 @@ d’annulation, un simple appel de nettoyage placé après la portée ne démarr
 jamais.
 `ctx.cancellationShield(body)` retient l’annulation de l’exécution pendant que
 `body` s’exécute. Utilisez-le pour faire le nettoyage après une portée. Voir
-[Nettoyer autour d’une portée](./cancellation.md#cleanup-around-scope).
+[Nettoyer autour d’une portée](./cancellation.md#cleanup-around-scope). Depuis le
+SDK TypeScript 0.5.1, il protège aussi une portée que vous ouvrez à l’intérieur.
 
 ## Sagas {#sagas}
 

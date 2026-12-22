@@ -1008,7 +1008,8 @@ cancelación, una llamada de limpieza normal situada después del ámbito nunca
 empieza.
 `ctx.cancellationShield(body)` retiene la cancelación de la ejecución mientras se
 ejecuta `body`. Úsalo para hacer la limpieza después de un ámbito. Consulta
-[Limpiar en torno a un ámbito](./cancellation.md#cleanup-around-scope).
+[Limpiar en torno a un ámbito](./cancellation.md#cleanup-around-scope). Desde el
+SDK de TypeScript 0.5.1 también protege un ámbito que abras dentro.
 
 ## Sagas {#sagas}
 
