@@ -99,5 +99,5 @@ workflow e operações de serviço são tratados em páginas próprias:
 [Streams de workflow](../polyglot/workflow-streams.md) e
 [Operações de serviço](../polyglot/service-operations.md).
 
-O [Índice de capacidades](/docs/capabilities/) lista o suporte de cada SDK a
-todos os recursos, incluindo os que esta tabela marca como não fornecidos.
+[O que cada SDK suporta](/docs/capabilities/) mostra as diferenças entre os
+SDKs.

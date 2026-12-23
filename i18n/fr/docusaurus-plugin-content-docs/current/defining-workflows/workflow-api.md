@@ -100,6 +100,5 @@ de workflow et les opérations de service sont traités sur leurs propres pages 
 [Flux de workflow](../polyglot/workflow-streams.md) et
 [Opérations de service](../polyglot/service-operations.md).
 
-L’[index des capacités](/docs/capabilities/) liste la prise en charge de chaque
-fonctionnalité par chaque SDK, y compris celles que ce tableau marque comme non
-fournies.
+[Ce que prend en charge chaque SDK](/docs/capabilities/) montre les différences
+entre les SDK.

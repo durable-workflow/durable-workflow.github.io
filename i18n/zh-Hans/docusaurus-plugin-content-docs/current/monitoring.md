@@ -167,7 +167,7 @@ DW_WATERLINE_ENABLED=true
 - **仅英文**：内置 UI 没有其他界面语言。
 - **不依赖外部主机**：它不从 CDN 或任何其他主机加载内容，因此可在隔离网络中运行，也不发送遥测数据。
 
-[Server 参考（英文）](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)涵盖完整行为，包括反向代理和会话 API。要从服务镜像迁移，请按照[迁移到 Server 内置的 Waterline](./waterline-migration.md)操作。
+[Server 参考（英文）](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)涵盖完整行为，包括反向代理和会话 API。
 
 ### 环境横幅 {#waterline-environment-banner}
 
@@ -180,6 +180,28 @@ DW_WATERLINE_ENV_COLOR=red
 
 颜色可以是 `blue`、`green`、`orange`、`purple`、`red`、`yellow` 或 `neutral`。
 
+### 从 Waterline 镜像迁移 {#from-the-image}
+
+`durableworkflow/waterline` 是一个单独的容器，来自 Waterline 还不是 Server 一部分的时候。它的安全修复提供到 2027 年 6 月 30 日。切换期间，两者可以并行运行：
+
+1. 运行 Server 3.52.1 或更高版本，并设置 `DW_WATERLINE_ENABLED=true`。如果你的版本较旧，请先[升级](./deployment.md#upgrading)。
+2. 给每个人发放自己的令牌，取代共用的 `WATERLINE_SERVER_TOKEN`：查看用 `DW_VIEWER_TOKEN`，修改用 `DW_OPERATOR_TOKEN`。没有令牌，任何人都无法进入。
+3. 将大家熟悉的主机名指向 Server。不要让代理从路径中去掉 `/waterline`。
+4. 停止该容器，并删除它的数据库和 `WATERLINE_*` 设置。
+
+以下设置改了名称，其他设置都已取消：
+
+| 镜像 | Server |
+| --- | --- |
+| `WATERLINE_PATH=waterline` | `DW_WATERLINE_PATH=/waterline`，带斜杠 |
+| `WATERLINE_ENV_NAME` | `DW_WATERLINE_ENV_NAME` |
+| `WATERLINE_ENV_COLOR` | `DW_WATERLINE_ENV_COLOR`，使用上面列表中的颜色名称，而不是 `#dc3545` 这样的数值 |
+| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` |
+
+已保存的视图不会迁移。列表的地址现在包含其筛选条件，因此可以将它加入书签。读取 `/waterline/api/` 的脚本应改用 [Server 的 API](./polyglot/server-api-reference.md#waterline)，并附上令牌。
+
+如果你的 Laravel 应用包含 Waterline 软件包，则无需任何改动。
+
 ## 通过 Waterline 执行控制平面操作 {#control-plane-actions-from-waterline}
 
 操作人员可直接在详情视图中取消、终止、修复和归档工作流。如果某项操作不适用于运行的当前状态，Server 会以 `409` 拒绝。
@@ -190,7 +212,6 @@ DW_WATERLINE_ENV_COLOR=red
 
 ## 相关指南 {#related-guides}
 
-- [迁移到 Server 内置的 Waterline](./waterline-migration.md)面向仍在运行旧 Waterline 镜像的用户。
 - [执行保证与幂等性](./constraints/execution-guarantees.md)解释形成操作证据的重放、重试、租约过期和持久结果契约。
 - [失败与恢复](./failures-and-recovery.md)解释仪表板事实背后的重试耗尽、不可重试失败、超时和修复行为。
 - [AI 辅助开发](./ai-assisted-development.md)列明智能体在诊断工作流状态时应使用的 Server、Waterline、CLI 和 LLM 可读契约。

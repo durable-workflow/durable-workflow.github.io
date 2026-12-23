@@ -72,8 +72,7 @@ For a larger example, the SDK repository includes [`examples/order_processing`](
 
 The SDK targets the same durable model as the PHP package — instance IDs, run IDs, history events, task queues, and type keys are shared across languages. A Python worker can serve activities for a PHP-authored workflow, and vice versa.
 
-For what each SDK and the CLI can do, see the
-[Capability Index](/docs/capabilities/).
+[What each SDK supports](/docs/capabilities/) compares the five SDKs.
 
 For constructor signatures, return types, exception classes, and metric names,
 see the generated [Python SDK API reference](https://python.durable-workflow.com/).

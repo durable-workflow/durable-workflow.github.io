@@ -55,7 +55,7 @@ scripts/dev python-django
 
 SDK 面向与 PHP 包相同的持久模型：实例 ID、运行 ID、历史事件、任务队列和类型键跨语言共享。Python Worker 可以处理 PHP 编写工作流的活动，反之亦然。
 
-各 SDK 和 CLI 支持哪些功能，见[能力索引](/docs/capabilities/)。
+[各 SDK 支持的功能](/docs/capabilities/)比较了五种 SDK。
 
 构造函数签名、返回类型、异常类和指标名称见生成的 [Python SDK API 参考](https://python.durable-workflow.com/)。
 

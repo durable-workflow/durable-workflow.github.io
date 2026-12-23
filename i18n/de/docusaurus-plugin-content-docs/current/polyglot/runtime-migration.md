@@ -9,7 +9,7 @@ tags:
 
 # Workloads zwischen Laufzeiten verschieben {#moving-between-runtimes}
 
-Leiten Sie neue Starts zum Ziel, während bestehende Läufe auf ihrer Quelle enden. Dieses Verfahren gilt für unabhängige Server. Ein Verlaufsexport erhält Nachweise, überträgt aber keinen laufenden Server-Lauf. Der unterstützte [Embedded-v2-Import](./embedded-to-server.md#phase-e-import-eligible-embedded-v2-runs) akzeptiert nur geeignete Embedded-Quellen.
+Leiten Sie neue Starts zum Ziel, während bestehende Läufe auf ihrer Quelle enden. Dieses Verfahren gilt für unabhängige Server. Ein Verlaufsexport erhält Nachweise, überträgt aber keinen laufenden Server-Lauf. Der unterstützte [Embedded-v2-Import](../laravel-adoption.md#from-embedded-v2) akzeptiert nur geeignete Embedded-Quellen.
 
 ## Ziel auswählen {#paths}
 

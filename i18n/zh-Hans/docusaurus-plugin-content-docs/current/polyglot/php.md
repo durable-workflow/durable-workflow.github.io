@@ -462,7 +462,7 @@ PHP SDK 独立于 Laravel 包进行版本管理。可运行示例中保留精确
 
 - [独立 Server](/docs/polyglot/server/)
 - [Worker 协议](/docs/polyglot/worker-protocol/)
-- [能力索引](/docs/capabilities/)
+- [各 SDK 支持的功能](/docs/capabilities/)
 - [PHP 开发者门户](https://php.durable-workflow.com/)
 - [PHP API 参考](https://php.durable-workflow.com/api/)
 - [PHP 可执行快速入门契约](https://php.durable-workflow.com/quickstart-contract.json)

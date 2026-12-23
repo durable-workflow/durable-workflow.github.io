@@ -1301,7 +1301,7 @@ such a run with `?schema_version=3`.
   method, activity failure cause chains and an in-process test runner with
   activity fakes.
 
-The [Capability Index](/docs/capabilities/) compares each SDK's support.
+[What each SDK supports](/docs/capabilities/) compares each SDK's support.
 
 ## Further reading {#further-reading}
 

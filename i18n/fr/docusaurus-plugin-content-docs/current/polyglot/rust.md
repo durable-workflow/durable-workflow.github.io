@@ -51,15 +51,12 @@ exacts de la réponse, ses en-têtes et ses codes de statut. Les requêtes raw
 font une seule tentative. Utilisez les méthodes typées du client pour le code
 applicatif.
 
-Le SDK Rust stable prend en charge les temporisateurs durables, workflows
-enfants, nouvelles tentatives et délais d’activité, activités locales, sessions
-de worker, exécution sticky, signaux, gestionnaires de requête de lecture par
-relecture, annulation et arrêt forcé, échéances de workflow appliquées par le
-serveur, effets de bord typés, marqueurs de version, mises à jour, opérations
-de service, planifications (à partir de 6.8.0), administration des espaces de
-noms (à partir de 6.9.0) et échecs terminaux ou de relecture typés.
-Consultez l’[index des capacités](/docs/capabilities/)
-pour connaître l’étendue exacte de chaque SDK.
+Le SDK Rust stable prend en charge les temporisateurs durables, workflows enfants, nouvelles tentatives et
+délais d’activité, activités locales, sessions de worker, exécution sticky, signaux, gestionnaires de requête
+de lecture par relecture, annulation et arrêt forcé, échéances de workflow appliquées par le serveur, effets
+de bord typés, marqueurs de version, mises à jour, opérations de service, planifications (à partir de 6.8.0),
+administration des espaces de noms (à partir de 6.9.0) et échecs terminaux ou de relecture typés. [Ce que
+prend en charge chaque SDK](/docs/capabilities/) compare les cinq SDK.
 
 ## Paquet et code source {#package-and-source}
 

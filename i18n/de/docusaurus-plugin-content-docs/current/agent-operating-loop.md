@@ -38,7 +38,7 @@ dw workflow:list --output=json
 dw task-queue:list --output=json
 ```
 
-Diese Befehle liefern Serverversion, Protokoll- und Fähigkeitsmanifeste, Namespace-Kontext, Workflow-Sichtbarkeit und den Zustand der Aufgabenwarteschlangen. `GET /api/cluster/info` liefert dieselben Ermittlungsdaten über HTTP. [Einen Server fragen, was er unterstützt](./compatibility.md#ask-the-server) erklärt, wie Sie anhand dieser Daten entscheiden. Prüfen Sie in der [Fähigkeitsübersicht](./capabilities.md) das verwendete SDK, bevor Sie sich auf eine Funktion verlassen.
+Diese Befehle liefern Serverversion, Protokoll- und Fähigkeitsmanifeste, Namespace-Kontext, Workflow-Sichtbarkeit und den Zustand der Aufgabenwarteschlangen. `GET /api/cluster/info` liefert dieselben Ermittlungsdaten über HTTP. [Einen Server fragen, was er unterstützt](./compatibility.md#ask-the-server) erklärt, wie Sie anhand dieser Daten entscheiden. Prüfen Sie in der [Tabelle der SDK-Funktionen](./capabilities.md) das verwendete SDK, bevor Sie sich auf eine Funktion verlassen.
 
 ## 3. Die kleinste Änderung vornehmen {#3-make-the-smallest-change}
 
@@ -63,7 +63,7 @@ Verwenden Sie den spezifischsten verfügbaren Zugriffspunkt:
 | Auf ein Ergebnis warten | `dw workflow:describe <id> --output=json`, `dw workflow:update --wait=completed` oder das SDK-Handle |
 | Kompatibilität prüfen | `dw server:info --output=json` und `/api/cluster/info` |
 | Zustand einer Warteschlange prüfen | `dw task-queue:describe <queue> --output=json` |
-| Client- und Worker-Schnittstellen vergleichen | [Client- und Worker-Fähigkeiten](./polyglot/cli-python-parity.md) |
+| Client- und Worker-Schnittstellen vergleichen | [Was jedes SDK unterstützt](./capabilities.md) |
 | Einen Worker in einer anderen Sprache implementieren | [Worker-Protokoll](./polyglot/worker-protocol.md) |
 | Einen externen Handler implementieren | [Schnittstelle für externe Ausführung](./polyglot/external-execution.md) |
 

@@ -46,7 +46,7 @@ Agenten sollten diese Schnittstellen Screenshots oder Fließtext vorziehen:
 
 - **Server-HTTP-API.** `GET /api/cluster/info` veröffentlicht Version, Protokollmanifeste und Fähigkeiten des Servers sowie den Vertrag für externe Ausführung. Die [Server-HTTP-API-Referenz](/docs/polyglot/server-api-reference/) beschreibt die Control-Plane-Routen.
 - **`dw`-CLI.** Jeder Befehl akzeptiert `--output=json` und liefert [stabile Exit-Codes](/docs/polyglot/cli#exit-codes). Die [CLI-Referenz](/docs/polyglot/cli-reference/) listet sie auf.
-- **SDK-Clients.** Die SDKs für Go, PHP, Python, Rust und TypeScript teilen die Control-Plane- und Worker-Verträge. [Client- und Worker-Fähigkeiten](/docs/polyglot/cli-python-parity/) zeigt, wo sich ihre Rollen unterscheiden.
+- **SDK-Clients.** Die SDKs für Go, PHP, Python, Rust und TypeScript teilen die Control-Plane- und Worker-Verträge. [Was jedes SDK unterstützt](/docs/capabilities/) zeigt, wo sich ihre Rollen unterscheiden.
 - **Waterline.** Der Server kann Waterline, die Bedienoberfläche, ausliefern. Die Detailansicht einer ausgewählten Ausführung und der Verlaufsexport enthalten typisierte Verlaufsereignisse, Wartezustände, Timer, Herkunft, Integritätsprüfungen und dauerhafte Fehler. Nutzen Sie sie als Nachweis, nicht als Mutations-API.
 - **Protokollschemas.** Der [Katalog der Protokollspezifikationen](/docs/platform-protocol-specs/) veröffentlicht die JSON-Schemas hinter diesen Schnittstellen.
 

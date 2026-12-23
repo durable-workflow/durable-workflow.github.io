@@ -1,41 +1,25 @@
 ---
 sidebar_position: 15
+description: Onde tirar dúvidas sobre o Durable Workflow, o que você pode operar por conta própria, o suporte comercial e como patrocinar o projeto.
 ---
 
 # Suporte {#support}
 
-O Durable Workflow é um projeto de código aberto, gratuito para uso sob a licença MIT. Você não precisa de um contrato comercial para executá-lo, distribuí-lo ou criar sistemas de produção com ele.
+O Durable Workflow é open source sob a licença MIT. Você não precisa de contrato
+para desenvolver com ele nem para executá-lo em produção.
 
-## Suporte da comunidade {#community-support}
+## Pergunte à comunidade {#community-support}
 
-A principal forma de obter ajuda com o Durable Workflow é pela comunidade. Esse suporte é indicado para perguntas públicas, discussões de projeto, relatos de bugs e padrões operacionais compartilhados.
+- **[GitHub
+  Discussions](https://github.com/durable-workflow/workflow/discussions)** para
+  perguntas e ideias. Quem tiver a mesma dúvida depois encontra a resposta ali.
+- **[Discord](https://discord.gg/xu5aDDpqVy)** para perguntas rápidas.
+- **Uma issue** no [repositório](https://github.com/durable-workflow) do Server,
+  da CLI ou do seu SDK para um bug. Informe as versões que você usa e inclua a
+  saída de `dw debug workflow <workflow-id>` se um workflow não fizer o que você
+  espera.
 
-Este é o melhor lugar para:
-
-- Dúvidas de uso
-- Orientações sobre modelagem de workflows
-- Ajuda para entender determinismo e replay
-- Compartilhar ideias e padrões
-- Relatar bugs ou comportamentos inesperados
-
-### GitHub Discussions {#github-discussions}
-
-O GitHub Discussions é o local preferencial para perguntas mais detalhadas, discussões de projeto e assuntos que possam ajudar outras pessoas.
-
-https://github.com/durable-workflow/workflow/discussions
-
-### Discord {#discord}
-
-O Discord é indicado para:
-
-- Perguntas rápidas
-- Conversas informais
-- Comentários iniciais
-- Colaboração com a comunidade
-
-https://discord.gg/xu5aDDpqVy
-
-O suporte da comunidade é prestado conforme a disponibilidade e costuma ser suficiente para desenvolvimento, experimentação e muitos casos de uso em produção.
+Quem responde são voluntários, então não há prazo garantido.
 
 ## O que você pode operar sem nós {#deployment-support-boundary}
 
@@ -52,61 +36,27 @@ Fale conosco antes se você precisar de várias regiões, de failover automátic
 banco de dados ou de um acordo de nível de serviço próprio. Isso depende do seu
 ambiente, e não temos uma receita que sirva para todos.
 
-## Suporte comercial (opcional) {#commercial-support-optional}
+## Suporte comercial {#commercial-support-optional}
 
-Para equipes que precisam de garantias adicionais ou da experiência dos mantenedores, há suporte comercial e consultoria disponíveis.
+A pessoa que mantém o projeto oferece ajuda paga. Assuntos típicos:
 
-O uso do Durable Workflow **não** exige um contrato comercial, e toda a funcionalidade permanece com código totalmente aberto, independentemente da contratação de suporte comercial.
+- **Antes de começar:** revisão dos seus workflows e da implantação, incluindo a
+  segurança
+- **Crescimento:** dimensionamento, backups, atualizações e instalações maiores
+- **Problemas:** workflows travados, erros de replay e outros comportamentos
+  difíceis de explicar
+- **Mudanças para você:** correções para a versão que você usa e integrações com
+  seus sistemas
 
-O suporte comercial atende a equipes que executam o Durable Workflow em sistemas de produção nos quais correção, segurança de atualizações, topologia de implantação e semântica de execuções longas são relevantes.
+Escreva para **support@durable-workflow.com** e descreva o que você está
+construindo. Podemos começar com uma conversa rápida.
 
-## O que o suporte comercial abrange {#what-commercial-support-covers}
+## Patrocinadores {#sponsors}
 
-Os serviços de suporte comercial são conduzidos pelo mantenedor do projeto e normalmente incluem:
+Patrocinadores e voluntários mantêm o projeto vivo. Obrigado:
 
-- **Planejamento de implantação em produção**  
-  Orientação para escolher entre modelos de implantação de nó único, cluster pequeno restrito, Kubernetes e com suporte, incluindo a topologia de banco de dados, armazenamento compartilhado, proxy reverso, balanceador e workers.
+- <a href="https://freispace.com" target="_blank" rel="noopener sponsored">Freispace Resource Scheduling</a>
+- <a href="https://translateabook.com" target="_blank" rel="noopener sponsored">Translate a Book</a>
 
-- **Planejamento de dimensionamento, confiabilidade e atualizações**  
-  Ajuda com premissas de capacidade, estratégia de backup e restauração, ordem de inicialização e migração, segurança da implantação gradual e procedimentos operacionais.
-
-- **Revisão de segurança**  
-  Ajuda com credenciais limitadas por função, exposição de rede, endpoints internos e públicos, terminação TLS e limites de acesso de operadores e workers.
-
-- **Revisões de arquitetura e projeto de workflows**  
-  Orientação para modelar workflows corretamente, incluindo limites de atividades, sinais, uso de inbox/outbox e padrões de execução de longa duração.
-
-- **Orientação sobre determinismo e segurança de replay**  
-  Ajuda para identificar e evitar comportamentos não determinísticos, problemas de replay e falhas sutis de correção que possam surgir com o tempo.
-
-- **Estratégia de atualização e versionamento**  
-  Ajuda com atualizações seguras, versionamento de workflows e identificação de quando padrões como `continue-as-new` são necessários.
-
-- **Depuração de comportamentos complexos de workflows**  
-  Suporte ao diagnóstico de workflows parados, laços inesperados, problemas no tratamento de sinais e outros comportamentos do runtime difíceis de analisar.
-
-- **Correções e backports**  
-  Acesso a correções e backports para versões com suporte, ajudando a evitar a manutenção de forks privados.
-
-- **Integrações personalizadas (mediante acordo)**  
-  Ajuda para integrar o Durable Workflow a sistemas existentes, como plataformas de conversa, sistemas de aprovação, APIs internas ou ferramentas de observabilidade.
-
-## Para quem o suporte comercial é indicado {#who-commercial-support-is-for}
-
-O suporte comercial costuma ser adequado se você:
-
-- Executa o Durable Workflow em **produção**
-- Implanta o servidor independente para **várias equipes ou serviços**
-- Cria **workflows de longa duração ou com participação humana**
-- Projeta uma **topologia em cluster, Kubernetes/Helm personalizada ou específica de provedor, multirregião ativa/passiva ou ativa/ativa, ou com failover automático auto-hospedado** além dos limites operacionais comprovados em uma única região
-- Opera em um ambiente em que **correção e segurança de atualizações são essenciais**
-- Busca **a experiência dos mantenedores** em vez de consultoria genérica
-- Quer evitar forks e riscos de manutenção de longo prazo
-
-## Contato {#contact}
-
-Para conversar sobre suporte comercial ou consultoria, entre em contato:
-
-**support@durable-workflow.com**
-
-Podemos começar com uma breve conversa para entender seu caso de uso e definir os próximos passos.
+Você pode se juntar a eles pelo [GitHub
+Sponsors](https://github.com/sponsors/durable-workflow).

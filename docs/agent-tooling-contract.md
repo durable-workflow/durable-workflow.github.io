@@ -134,6 +134,6 @@ happened. The tooling contract gives agents stable handles for the rest.
 
 - [AI-Assisted Development](./ai-assisted-development.md)
 - [Agent Operating Loop](./agent-operating-loop.md)
-- [Client and Worker Capabilities](./polyglot/cli-python-parity.md)
+- [What each SDK supports](./capabilities.md)
 - [Server HTTP API Reference](./polyglot/server-api-reference.md)
 - [Monitoring](./monitoring.md)

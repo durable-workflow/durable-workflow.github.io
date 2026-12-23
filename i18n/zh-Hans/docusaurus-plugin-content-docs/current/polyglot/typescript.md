@@ -1191,7 +1191,7 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 - [版本使用情况](../features/versioning.md#check-version-usage)客户端方法、活动失败
   原因链，以及带活动伪造的进程内测试运行器。
 
-[能力索引](/docs/capabilities/)比较了各 SDK 的支持情况。
+[各 SDK 支持的功能](/docs/capabilities/)比较了各 SDK 的支持情况。
 
 ## 延伸阅读 {#further-reading}
 

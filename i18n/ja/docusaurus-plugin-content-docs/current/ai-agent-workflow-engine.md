@@ -24,7 +24,7 @@ keywords:
 
 | 段階 | 公開された機械可読インターフェース | エージェントの判断または証拠 |
 | --- | --- | --- |
-| **検出** | `GET /api/cluster/info`、[機能索引](/docs/capabilities/)、[プロトコル仕様カタログ](/docs/platform-protocol-specs/)、`dw schema:list --output=json`、`llms.txt` と `llms-full.txt` | 成果物・プロトコル・コーデック・機能の正確な組み合わせを検証し、操作前にサポートされるワークフロー、Worker、名前空間、キュー、スキーマのインターフェースを検出します。 |
+| **検出** | `GET /api/cluster/info`、[各 SDK が対応する機能](/docs/capabilities/)、[プロトコル仕様カタログ](/docs/platform-protocol-specs/)、`dw schema:list --output=json`、`llms.txt` と `llms-full.txt` | 成果物・プロトコル・コーデック・機能の正確な組み合わせを検証し、操作前にサポートされるワークフロー、Worker、名前空間、キュー、スキーマのインターフェースを検出します。 |
 | **変更** | サーバーの開始・シグナル・更新ルート、Go/PHP/Python/Rust/TypeScript SDK クライアント、`dw workflow:start`・`workflow:signal`・`workflow:update` の JSON コマンド | 安定した型、ワークフロー・実行の識別情報、名前空間、タスクキュー、入力エンベロープ、冪等性の選択を使い、範囲を限定したコード変更または運用変更を行います。 |
 | **実行** | ワークフローの詳細・結果・履歴エンドポイント、SDK ハンドル、CLI の `workflow:describe`・`workflow:show-run`・`workflow:history` JSON | プロセスの終了やログから成功を推測せず、選択した実行の名前付きステータスと型付き結果を観測します。 |
 | **診断** | `dw doctor`、`server:info`、`debug workflow`、タスクキュー・Worker JSON、型付きのリプレイ・履歴の失敗、`/api/cluster/info`、Waterline の選択実行エクスポート | 名前付きフィールドを使い、コード・リプレイの失敗を、Worker の不在・非互換性、キュー受付、タイムアウト、認証、コーデック、ランタイムのヘルスが原因の問題と区別します。 |
@@ -44,7 +44,7 @@ Go、PHP、Python、Rust、TypeScript はファーストパーティのスタン
 - Rust は決定的なワークフロー、アクティビティ、Worker サービスを記述します。現在の最低対応版では、永続タイマー、子ワークフロー、アクティビティのリトライ・タイムアウト、シグナル、リプレイされるクエリ、キャンセル・強制終了、型付き結果をサポートします。単なるプロトコルアダプターではありません。
 - TypeScript は、リプレイされる `async` 関数としてワークフローを記述し、アクティビティ、シグナル、クエリ、更新、子ワークフロー、永続タイマー、キャンセルスコープ、そしてエッジランタイムでも動くコントロールプレーンクライアントを提供します。現在の対応範囲は [TypeScript SDK ガイド](/docs/polyglot/typescript/)を参照してください。
 
-五つの SDK は、同じ永続実行モデルと公開プロトコルを使います。言語をまたぐ子ワークフローとアクティビティは、登録された文字列型と共通 Avro エンベロープを使い、公式の各言語用 Avro パッケージを通じて固定された型付き Value の意味を保ちます。[機能索引](/docs/capabilities/)には、正確な最低対応版と意図された差分を記録しています。
+五つの SDK は、同じ永続実行モデルと公開プロトコルを使います。言語をまたぐ子ワークフローとアクティビティは、登録された文字列型と共通 Avro エンベロープを使い、公式の各言語用 Avro パッケージを通じて固定された型付き Value の意味を保ちます。[各 SDK が対応する機能](/docs/capabilities/)には、正確な最低対応版と意図された差分を記録しています。
 
 ## Python や Rust のチームにも Laravel は必要か {#does-a-python-or-rust-team-need-laravel}
 
@@ -75,7 +75,7 @@ Durable Workflow は安定版ですが、エコシステムと本番運用の歴
 
 次の場合は、まだ選ぶべきではありません。
 
-- 選択した言語で[機能索引](/docs/capabilities/)が利用不可とする SDK 機能が必要である
+- 選択した言語で[SDK の機能対応表](/docs/capabilities/)が利用不可とする SDK 機能が必要である
 - 現在のリリースよりも長い本番運用の歴史、広いエコシステム、蓄積された本番運用の証拠が必要である
 - マネージドサービス、リージョン、SLA、認証、その他のベンダー保証が必要な場合。
   Durable Workflow はセルフホスト型のオープンソースで、マネージド提供はありません。

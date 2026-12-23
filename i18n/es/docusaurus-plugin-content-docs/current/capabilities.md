@@ -1,154 +1,62 @@
 ---
 sidebar_position: 2
-title: Índice de capacidades
-description: Índice de canales, versiones mínimas de SDK, contratos de protocolo y capacidades de Durable Workflow para Go, PHP, Python, Rust y TypeScript.
+title: Qué admite cada SDK
+description: Las funciones que tienen los cinco SDK de Durable Workflow, las que difieren y la versión del lenguaje que necesita cada SDK.
 tags:
   - capabilities
   - compatibility
   - polyglot
 keywords:
   - capacidades de Durable Workflow
-  - SDK Go PHP Python Rust TypeScript
-  - SDK de Go v1
-  - matriz de funcionalidades del motor de workflows
-  - versiones mínimas exactas de funcionalidades
+  - SDK de Go PHP Python Rust TypeScript
+  - matriz de funciones de motores de workflows
 ---
 
 import SdkSupport from '@site/src/components/SdkSupport';
 
-# Índice de capacidades {#capability-index}
+# Qué admite cada SDK {#capability-index}
 
-Este es el índice de capacidades de Durable Workflow. Durable Workflow tiene dos
-partes: un Server autogestionado conserva el estado duradero y los workers de
-cualquier lenguaje admitido se conectan a él por HTTP.
+Los cinco SDK usan el mismo Server, y un workflow en un lenguaje puede llamar a
+actividades y workflows en otro. La mayoría de las funciones están en todos.
 
-## Canales instalables admitidos {#supported-installable-channels}
+## Qué necesitas {#supported-installable-channels}
 
-Las identidades exactas de los artefactos corresponden a los registros de
-paquetes y a los metadatos de publicación, no a este resumen de capacidades.
+| SDK | Funciona con |
+| --- | --- |
+| [Go](./polyglot/go.md) | Go 1.26 o posterior |
+| [PHP](./polyglot/php.md) | PHP 8.1 o posterior. Para Laravel 12 y 13, PHP 8.2 o posterior |
+| [Python](./polyglot/python.md) | Python 3.10 o posterior |
+| [Rust](./polyglot/rust.md) | Rust 1.89 o posterior |
+| [TypeScript](./polyglot/typescript.md) | Node.js 22.18 o posterior, Bun o Deno. El cliente también funciona en Cloudflare Workers y en navegadores |
 
-| Interfaz | Canal admitido | Función en este índice |
-| --- | --- | --- |
-| Server | Estable (3.x) | Runtime nativo autogestionado para los protocolos v2 del plano de control y de workers. |
-| CLI | Estable (2.x) | Cliente de operador y diagnóstico con salida legible por máquina. |
-| SDK de Go | Estable (v1) | Cliente y worker de workflows y actividades `go.durable-workflow.com/sdk` para un Server nativo autogestionado. Requiere Go 1.26 o 1.27. |
-| SDK de PHP | Estable (3.x) | Cliente y worker, independiente del framework, con puentes para Laravel y Symfony. |
-| SDK de Python | Estable (2.x) | Cliente y worker. |
-| SDK de Rust | Estable (6.x) | Cliente y worker. |
-| SDK de TypeScript | Estable (0.4) | Cliente `@durable-workflow/sdk` y worker de workflows y actividades. Requiere Node.js 22.18 o posterior, Bun o Deno; el cliente también funciona en Cloudflare Workers y en navegadores. |
-| Waterline | Incorporado en Server | Interfaz de operador incorporada en Server desde 3.52.1, desactivada de forma predeterminada. La imagen de servicio `durableworkflow/waterline` está obsoleta y recibe correcciones de seguridad hasta 2027-06-30; consulta la [guía de migración](/docs/waterline-migration/). |
+[Qué versiones funcionan juntas](./compatibility.md) indica la versión actual de
+cada uno.
 
-Go, PHP, Python, Rust y TypeScript son los cinco lenguajes estables con SDK
-oficiales. Comparten nombres de tipo estables de cadena, un modelo de comandos e
-historial duradero, versión `2` del plano de control, versión mayor `1` del
-protocolo de workers y el sobre público de cargas útiles. Rust es un SDK de
-workflows: ejecuta código determinista de workflow, actividades y servicios de
-workers, además de llamadas de protocolo de bajo nivel. Python combina la
-autoría de workflows con interfaces de cliente para namespaces, programaciones,
-workers, colas, historial, reparación y otras operaciones.
+## En los cinco SDK {#capability-and-sdk-floors}
 
-El SDK de Go tiene su propia línea de versiones, que empieza en `v1.0.0`.
-Usa los mismos protocolos y el mismo formato de cargas útiles, de modo que un
-worker Go intercambia entradas y resultados con workers PHP, Python y Rust. Cada
-fila siguiente indica el soporte del SDK de Go y sus límites, y la
-[guía del SDK de Go](/docs/polyglot/go/) documenta su API.
+| | |
+| --- | --- |
+| **Pasos** | [Actividades](./defining-workflows/activities.md) con reintentos y tiempos límite, [workflows hijos](./features/child-workflows.md), [varios pasos a la vez o una carrera entre dos](./features/concurrency.md), [efectos secundarios](./features/side-effects.md) |
+| **Esperas** | [Temporizadores](./features/timers.md), [condiciones](./features/condition-waits.md), [programaciones](./features/schedules.md) |
+| **Mensajes** | [Señales](./features/signals.md), [consultas](./features/queries.md), [actualizaciones](./features/updates.md), [flujos de mensajes](./features/message-streams.md) |
+| **Cuando algo sale mal** | [Cancelación](./features/cancel-and-terminate.md) con limpieza, [sagas](./features/sagas.md), [reparación y redrive](./failures-and-recovery.md) |
+| **Workflows de larga vida** | [Marcadores de versión](./features/versioning.md), [continuar como nueva ejecución](./features/continue-as-new.md), [ID de compilación](./polyglot/worker-build-id-rollout.md#build-ids) |
+| **Datos** | [Atributos de búsqueda](./features/search-attributes.md), [memos](./features/memo.md), [valores grandes](./features/external-payload-storage.md), [cifrado](./polyglot/payload-protection.md) |
+| **Pruebas** | [Reproducción de ejecuciones registradas](./testing.md#service-sdk-replay) y pruebas contra `dw server:start-dev` |
 
-El SDK de TypeScript también tiene su propia línea de versiones. Sus workflows
-son funciones `async` que se reproducen, sus workers se registran con el
-protocolo de workers `1.20` e intercambia entradas y resultados con workers Go,
-PHP, Python y Rust. Cada fila siguiente indica su soporte y sus límites, y la
-[guía del SDK de TypeScript](/docs/polyglot/typescript/) documenta su API.
+## En qué se diferencian {#differences}
 
-La evidencia de capacidades que
-sigue solo se aplica si el runtime elegido anuncia el contrato necesario.
+Estas funciones llegaron más tarde o hay que activarlas:
 
-El SDK de PHP 2.3.2, el SDK de Python 2.5.7 y el SDK de Rust 3.5.0 usan por
-defecto el protocolo de workers `1.20`. Los workers predeterminados necesitan un
-Server que anuncie `1.20` o posterior dentro de la versión mayor `1`. Cada SDK
-también permite seleccionar explícitamente `1.19` para un Server anterior
-compatible. La cancelación cooperativa requiere `1.20` y habilitar explícitamente
-su capacidad. El descubrimiento del runtime y los metadatos publicados del SDK
-elegido determinan la compatibilidad. Consulta [Qué versiones funcionan
-juntas](/docs/compatibility/) y
-[Protocolo de workers](/docs/polyglot/worker-protocol/).
+<SdkSupport features="local_activities worker_sessions sticky_execution update_validators service_calls timeout_cleanup_on_start" />
 
-## Despliegues integrados o v1 existentes {#existing-embedded-or-v1-deployments}
+| | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| [Flujos de salida de workflows](./polyglot/workflow-streams.md) | Sí | Sí | Sí | Sí | No |
+| Ejecutar un workflow [en una prueba sin Server](./testing.md) | Sí | Sí | Sí | Sí | No |
+| Leer la hora en un workflow | Sí | Sí | Sí | Sí | No |
+| Registrar [atributos de búsqueda](./features/search-attributes.md) | Con `dw` | Sí | Sí | Con `dw` | Con `dw` |
 
-La biblioteca Laravel integrada (`durable-workflow/workflow`) y Workflow v1 no
-forman parte de estos canales, y este índice no los cubre. La biblioteca está
-congelada: recibe correcciones de seguridad, pero no funciones nuevas, y no se
-retira nada para los usuarios existentes. Para llevar una aplicación existente
-al Server, sigue [Migrar desde el paquete de Laravel](/docs/laravel-adoption/).
-El [runbook de integrado a Server](/docs/polyglot/embedded-to-server/) cubre los
-pasos del lado de Server, incluida la importación de las ejecuciones integradas
-que reúnan los requisitos.
-
-## Capacidades y versiones mínimas de SDK {#capability-and-sdk-floors}
-
-En cada fila, un Server autogestionado opera el runtime y los workers de los SDK
-oficiales ejecutan el código de workflows y actividades. La columna de SDK
-registra las diferencias deliberadamente. Una entrada vacía o un SDK limitado no
-implica paridad.
-
-| Capacidad | Contrato actual y versión mínima oficial | Evidencia |
-| --- | --- | --- |
-| Workflows | Los workers remotos Go, PHP, Python, Rust y TypeScript permiten escribir workflows deterministas. El código de workflow de Go, PHP, Python y Rust lee su ID de workflow y su ID de ejecución, un reloj seguro para la reproducción y un logger consciente de la reproducción. El código de workflow de TypeScript lee su ID de workflow y su ID de ejecución y tiene un logger consciente de la reproducción, pero no un reloj seguro para la reproducción. | [SDK de Go](/docs/polyglot/go/#workflows), [SDK de PHP](/docs/polyglot/php/), [SDK de Python](/docs/polyglot/python/), [SDK de Rust](/docs/polyglot/rust/), [SDK de TypeScript](/docs/polyglot/typescript/#identity-and-logging) |
-| Actividades y servicios | Los cinco SDK permiten escribir actividades. Los workflows y actividades Go, Rust y TypeScript se ejecutan en servicios de workers oficiales. Python y PHP también ofrecen clientes oficiales de control y servicio. | [Opciones de actividad en los SDK](/docs/defining-workflows/activities/#options), [Actividades en el SDK de Go](/docs/polyglot/go/#activities), [SDK de PHP](/docs/polyglot/php/), [Actividades en el SDK de TypeScript](/docs/polyglot/typescript/#activities), [Ejecución externa](/docs/polyglot/external-execution/) |
-| Llamadas de servicio entre espacios de nombres | El código de workflow llama de forma duradera a operaciones de servicio registradas, con espera de finalización o solo admisión y resultados registrados. Compatibilidad: <SdkSupport feature="service_calls" />. El espacio de destino en PHP usa actualmente la opción de array `namespace`. | [Catálogo compartido y soporte de SDK](/docs/polyglot/service-operations/), [Operaciones de servicio en el SDK de Go](/docs/polyglot/go/#service-operations), [Operaciones de servicio en el SDK de Rust](/docs/polyglot/rust/#service-operations) |
-| Señales | Las interfaces de workflow de Go, PHP, Python, Rust y TypeScript ofrecen modificaciones duraderas y asíncronas en sus versiones mínimas actuales. Los clientes Go envían señales, con claves de solicitud y reintentos preparados, y usan signal-with-start; los workflows Go esperan señales y envían señales a otros workflows. Los clientes TypeScript envían señales, con claves de solicitud, y usan signal-with-start; los workflows TypeScript esperan y manejan señales y envían señales a otros workflows. Los clientes PHP, Python y Rust también usan signal-with-start, y sus workflows también envían señales a otros workflows. | [Señales](/docs/features/signals/), [Señales en el SDK de Go](/docs/polyglot/go/#signals), [Señales en el SDK de TypeScript](/docs/polyglot/typescript/#signals), [Señales de workflow](/docs/features/signals/#signal-with-start), [SDK de Python](/docs/polyglot/python/), [SDK de Rust](/docs/polyglot/rust/) |
-| Flujos de mensajes | Server autogestionado mantiene, para cada instancia de workflow, flujos de mensajes entrantes ordenados y deduplicados, con un cursor propiedad de Server que continue-as-new traslada a la siguiente ejecución. Los workflows de Go (`workflow.ReceiveMessages()`), PHP (`WorkflowContext::messageStream()`), Python (`ctx.message_stream()`), Rust (`ctx.message_stream()`) y TypeScript (`ctx.messageStream()`) reciben los mensajes por lotes, y sus clientes los añaden. | [Flujos de mensajes](/docs/features/message-streams/), [SDK de Go](/docs/polyglot/go/#message-streams), [SDK de TypeScript](/docs/polyglot/typescript/#message-streams) |
-| Consultas | Se admiten consultas de solo lectura mediante reproducción. Go, PHP, Python, Rust y TypeScript ofrecen manejadores y clientes de consultas. Las tareas de consulta reproducidas de Rust requieren el protocolo de workers `1.8` o posterior, y las consultas de Go requieren Native Server 3.30.0 o posterior. | [Consultas](/docs/features/queries/), [Consultas en el SDK de Go](/docs/polyglot/go/#queries), [Consultas en el SDK de TypeScript](/docs/polyglot/typescript/#queries), [SDK de PHP](/docs/polyglot/php/), [SDK de Python](/docs/polyglot/python/), [SDK de Rust](/docs/polyglot/rust/) |
-| Actualizaciones | Go, PHP, Python, Rust y TypeScript ofrecen interfaces de cliente y manejadores de worker para actualizaciones. Validadores de actualizaciones: <SdkSupport feature="update_validators" />. Estos validadores utilizan validación síncrona previa a la aceptación cuando el descubrimiento de Server anuncia ese contrato exacto: la aceptación sigue a la aprobación, mientras que el rechazo, la pérdida del worker, el tiempo de espera agotado y una finalización sin autoridad válida fallan explícitamente. Los manejadores de actualización de TypeScript deben resolverse sin esperar una llamada duradera. | [Actualizaciones](/docs/features/updates/), [Actualizaciones en el SDK de Go](/docs/polyglot/go/#updates), [Actualizaciones en el SDK de TypeScript](/docs/polyglot/typescript/#updates), [SDK de Python](/docs/polyglot/python/), [SDK de Rust](/docs/polyglot/rust/#workflow-updates) |
-| Temporizadores | Los temporizadores duraderos se reproducen en Go, PHP, Python, Rust y TypeScript. Los temporizadores de Go y de TypeScript usan segundos enteros. Los cinco abren esperas de condición duraderas con un tiempo de espera opcional. | [Temporizadores](/docs/features/timers/), [Esperas de condición](/docs/features/condition-waits/), [Workflows en el SDK de Go](/docs/polyglot/go/#workflows), [Duraciones en el SDK de PHP](/docs/polyglot/php/#durations), [SDK de Rust](/docs/polyglot/rust/), [Temporizadores en el SDK de TypeScript](/docs/polyglot/typescript/#timers) |
-| Reintentos | La política duradera de reintentos de actividades se registra con el comando. Go, PHP, Python, Rust y TypeScript ofrecen opciones de reintento de actividades en sus versiones mínimas actuales. | [Opciones de actividad en los SDK](/docs/defining-workflows/activities/#options), [Actividades en el SDK de Go](/docs/polyglot/go/#activities), [SDK de Python](/docs/polyglot/python/), [SDK de Rust](/docs/polyglot/rust/) |
-| Tiempos de espera | El Server aplica las familias de tiempos de espera de actividades y workflows. Los cinco SDK establecen tiempos de espera de actividades, y los cinco también establecen tiempos de espera de ejecución del workflow y de la ejecución al iniciar; una acción de programación de Go también puede establecerlos. Los workers de Go, PHP, Python, Rust y TypeScript admiten la limpieza por tiempo de espera activada por un plazo. Definir `timeout_cleanup_seconds` en los inicios y en los inicios de hijos: <SdkSupport feature="timeout_cleanup_on_start" />. | [Tiempos de espera](/docs/features/timeouts/), [Opciones de actividad en los SDK](/docs/defining-workflows/activities/#options), [Actividades en el SDK de Go](/docs/polyglot/go/#activities), [SDK de Rust](/docs/polyglot/rust/), [Limpieza por timeout y presupuesto de historial en el SDK de PHP](/docs/polyglot/php/#timeout-cleanup-and-history-budget) |
-| Continuar como nueva ejecución | Go, PHP, Python, Rust y TypeScript continúan una ejecución como nueva con un historial nuevo. Los cinco pueden cambiar el tipo de workflow y la cola de tareas, y los cinco pueden mover la cadena a la compilación promovida. Los cinco exponen al código de workflow el presupuesto de historial de Server; el SDK de Go 1.20.0, el SDK de PHP 3.63.0, el SDK de Python 2.56.0 y el SDK de TypeScript 0.3.0 registran la lectura para que sea segura para replay. | [Continuar como nueva ejecución](/docs/features/continue-as-new/), [Workflows que nunca terminan](/docs/polyglot/worker-build-id-rollout/#move-a-chain-at-its-next-continuation), [Limpieza por timeout y presupuesto de historial en el SDK de PHP](/docs/polyglot/php/#timeout-cleanup-and-history-budget) |
-| Workflows hijos | Go, PHP, Python, Rust y TypeScript inician y esperan hijos duraderos. La identidad de tipo entre lenguajes es una cadena estable y las cargas útiles de los hijos usan el sobre compartido. Los cinco establecen, para un hijo, el ID de workflow, la cola de tareas, los timeouts de ejecución del workflow y de la ejecución, las políticas de cancelación y de cierre del padre, y una política de reintentos. | [Workflows hijos](/docs/features/child-workflows/#child-options), [Opciones de workflows hijos en el SDK de Go](/docs/polyglot/go/#child-options), [Workflows hijos en el SDK de TypeScript](/docs/polyglot/typescript/#child-workflows), [SDK de Python](/docs/polyglot/python/), [SDK de Rust](/docs/polyglot/rust/) |
-| Composición paralela determinista | `all()`/`parallel()` de PHP, list-yield anidado de Python y `WorkflowContext::parallel()`/`join()` de Rust programan grupos de actividades, workflows hijos, temporizadores, grupos mixtos y anidados mediante comandos ordinarios. Los tres publican metadatos compartidos de identidad y ruta del grupo, y restauran los resultados en el orden de las entradas anidadas. `workflow.Parallel` y `workflow.All` de Go 1.11.0 agrupan actividades, workflows hijos y temporizadores, mixtos y anidados, y devuelven los resultados en el orden de entrada. Las esperas de condición solo se agrupan entre sí. Los grupos de actividades o temporizadores admiten actualizaciones y entrega de cancelación; los grupos con un hijo admiten solo actualizaciones; los grupos de esperas de condición no admiten ninguna de las dos. `ctx.all()` y `ctx.allSettled()` de TypeScript agrupan actividades, workflows hijos, temporizadores y esperas de condición en el orden de los miembros; cada miembro hace exactamente una llamada duradera, y el SDK rechaza `Promise.all()` sobre llamadas duraderas. Los workers de PHP, Python y Rust que activan `parallel_group_policies`, y los workers de Go y TypeScript, usan las políticas de fallos `cancel_remaining` y `settle`; Go las recibe con `workflow.ParallelWithOptions`, `workflow.ParallelSettled`, `workflow.AllWithOptions` y `workflow.AllSettled`. | [SDK de Go](/docs/polyglot/go/#parallel-groups), [SDK de TypeScript](/docs/polyglot/typescript/#parallel-groups), [SDK de Python](/docs/polyglot/python/#fan-out), [SDK de Rust](/docs/polyglot/rust/#deterministic-parallel-groups) |
-| <span id="durable-first-completion-selection-capability">Selección duradera de la primera finalización</span> | Native Server admite selecciones de dos miembros de los pares que lista en `selection_member_pairs` y persiste un ganador; el perdedor continúa y conserva un handle para esperarlo o cancelarlo. `workflow.Select` de Go hace competir cualquier par de la lista: una actividad y un temporizador (Native Server 3.49.0 o posterior), un workflow hijo y una señal, o dos señales (Go 1.11.0), un workflow hijo o un grupo de hijos con una condición, o un grupo de hijos con una señal (Go 1.12.0), y un workflow hijo o un grupo de hijos con un temporizador, o un temporizador con una condición (Go 1.17.0, Native Server 3.67.0 o posterior). `CancelLosers` cancela una actividad o un temporizador perdedor, y solo una selección de actividad y temporizador admite entrega de cancelación. `select()`/`select_keyed()` de Rust pueden construir todos los pares de la lista; `select()` de PHP y Python construyen los pares sin un miembro de espera de señal. PHP, Python y Rust dejan la comprobación del par en manos de Server, que rechaza las demás formas. `ctx.race()` y `ctx.any()` de TypeScript seleccionan entre dos miembros de una sola llamada de los pares de la lista, y `cancelLosers()` cancela una actividad o un temporizador perdedor. | [SDK de Go](/docs/polyglot/go/#selection), [SDK de TypeScript](/docs/polyglot/typescript/#parallel-groups), [SDK de PHP](/docs/polyglot/php/#first-completion-selection), [SDK de Python](/docs/polyglot/python/#first-completion-selection), [SDK de Rust](/docs/polyglot/rust/#durable-first-completion-selection) |
-| Compensación de sagas | `workflow.Saga` de Go, `WorkflowContext::saga()` de PHP, `WorkflowContext.saga()` de Python, `WorkflowContext::saga()` de Rust y `ctx.saga()` de TypeScript registran compensaciones duraderas después del éxito de la operación hacia delante y las deshacen de una en una en orden inverso. Los cinco se detienen en el primer fallo de compensación y conservan tanto el fallo inicial como el de compensación; Go también ofrece una política opcional de continuación tras errores. Ningún helper ejecuta compensaciones en paralelo. | [Sagas](/docs/features/sagas/), [SDK de Go](/docs/polyglot/go/#saga-compensation), [SDK de Python](/docs/polyglot/python/#saga-compensation), [SDK de Rust](/docs/polyglot/rust/#saga-compensation), [SDK de TypeScript](/docs/polyglot/typescript/#sagas) |
-| Cancelación | Go, PHP, Python, Rust y TypeScript admiten solicitudes cooperativas de cancelación con una identidad raíz, un plazo inmutable y limpieza acotada en workers que las habilitan explícitamente. La cancelación terminal inmediata sigue disponible con seguridad sobre la ejecución seleccionada y resultados con tipos definidos en los clientes de Go, PHP, Python, Rust y TypeScript y en el CLI. Los workers Go necesitan Native Server 3.42.0 o posterior, y los grupos de esperas de condición de Go no reciben la cancelación. Los workers TypeScript declaran la cancelación cooperativa sin habilitación, y sus ámbitos de cancelación necesitan la capacidad `cancellation_scopes` de Server. | [Cancelación](/docs/features/cancel-and-terminate/), [SDK de Go](/docs/polyglot/go/#cancellation), [SDK de TypeScript](/docs/polyglot/typescript/#cancellation), [SDK de Rust](/docs/polyglot/rust/) |
-| Terminación | La terminación cierra una ejecución de inmediato con un resultado terminal propio; está disponible en los runtimes de Server autogestionado, el CLI y las interfaces de control de Go, PHP, Python, Rust y TypeScript. | [API de Server](/docs/polyglot/server-api-reference/), [Referencia del CLI](/docs/polyglot/cli-reference/), [SDK de Go](/docs/polyglot/go/#cancellation) |
-| Side effects | Go, PHP, Python, Rust y TypeScript registran un valor no determinista en el historial y devuelven el valor registrado durante la reproducción. Una callback puede volver a ejecutarse si su tarea de workflow falla antes de que Server la registre. Go también registra enteros aleatorios y UUID, y Rust, UUID. | [Efectos secundarios](/docs/features/side-effects/), [Workflows en el SDK de Go](/docs/polyglot/go/#workflows), [SDK de TypeScript](/docs/polyglot/typescript/#versioning), [SDK de Python](/docs/polyglot/python/), [SDK de Rust](/docs/polyglot/rust/) |
-| Workflow Streams | Go (desde 1.11.0), PHP, Python y Rust ofrecen operaciones tipadas para listar, describir, suscribirse o reanudar por posición, añadir, cerrar y marcar errores en flujos de salida asociados a una ejecución y gestionados por Server. Los cuatro permiten emitir de forma segura para la reproducción a partir de una identidad de comando duradera; las emisiones de Go requieren Native Server 3.62.0 o posterior. Python resuelve cargas útiles externas con su controlador de almacenamiento configurado. Go, PHP y Rust conservan referencias opacas. El SDK de TypeScript no ofrece Workflow Streams. | [Workflow Streams](/docs/polyglot/workflow-streams/), [Matriz exacta de SDK](/workflow-stream-capabilities.json), [Escenarios de runtime](/platform-conformance/workflow-stream-runtime-scenarios.json) |
-| Marcadores de versión | Go, PHP, Python, Rust y TypeScript ofrecen marcadores duraderos de versión para evolucionar el código de forma compatible. Go usa `workflow.Patched`, `workflow.GetVersion` y `workflow.DeprecatePatch`. PHP, Python y Rust ofrecen `patched`, `getVersion` y `deprecatePatch`. TypeScript usa `ctx.patched()`, `ctx.getVersion()` y `ctx.deprecatePatch()`. Los workers de Go, PHP, Python, Rust y TypeScript (desde 0.4.0) declaran parches escalonados. Los clientes de Go, PHP, Python (desde 2.56.0) y Rust (desde 6.8.0), el CLI y la API de Server leen el uso de versiones. | [Versionado](/docs/features/versioning/), [Parches escalonados](/docs/features/versioning/#staged-patches), [Desplegar workers y Servers sin interrupciones](/docs/polyglot/worker-build-id-rollout/), [Workflows en el SDK de Go](/docs/polyglot/go/#workflows), [SDK de TypeScript](/docs/polyglot/typescript/#versioning), [SDK de Python](/docs/polyglot/python/), [SDK de Rust](/docs/polyglot/rust/) |
-| Reproducción determinista | Los workers de workflow de Go, PHP, Python, Rust y TypeScript reconstruyen decisiones a partir del historial duradero e informan del no determinismo con tipos definidos, sin volver a ejecutar trabajo externo. Los cinco también reproducen sin conexión historiales exportados: Go con `worker.ReplayExport`, PHP y Python con su `Replayer`, Rust con `WorkflowEnvironment::replay()` y TypeScript con `replay()` de `@durable-workflow/sdk/testing`. | [Pruebas](/docs/testing/#service-sdk-replay), [Protocolo de workers](/docs/polyglot/worker-protocol/), [Conformidad de la plataforma](/docs/platform-conformance/), [Reproducción en el SDK de Go](/docs/polyglot/go/#replay), [Reproducción en el SDK de TypeScript](/docs/polyglot/typescript/#replay), [SDK de Rust](/docs/polyglot/rust/#offline-testing-and-replay) |
-| Pruebas | Go ejecuta un workflow en el mismo proceso con actividades simuladas y un reloj virtual, y su módulo `workflowtest` inicia un Server de desarrollo para cada prueba. PHP ofrece un arnés de pruebas para workers y un cliente simulado, y Python y Rust ofrecen entornos de workflow en el mismo proceso. TypeScript ofrece reproducción sin conexión, pero no un ejecutor en el mismo proceso. Cualquier SDK puede probar contra `dw server:start-dev`. | [Pruebas](/docs/testing/) |
-| Programaciones | Los runtimes de Server autogestionado gestionan las programaciones duraderas. Go (desde 1.10.0), PHP, Python, Rust (desde 6.8.0), TypeScript y el CLI ofrecen operaciones de programación. TypeScript no lee el historial de auditoría de las programaciones. Native Server 3.71.0 y posteriores copian los atributos de búsqueda de una programación en las ejecuciones que inicia; las versiones anteriores los rechazan. El código de workflow de Go, PHP, Python, Rust y TypeScript lee el origen de la programación. | [Programaciones](/docs/features/schedules/), [Referencia del CLI](/docs/polyglot/cli-reference/), [SDK de Go](/docs/polyglot/go/#schedules), [SDK de Python](/docs/polyglot/python/#schedules) |
-| Namespaces | Todo lo que hay en el Server pertenece a un namespace. Los clientes Go (desde 1.21.0), PHP, Python, Rust (desde 6.9.0) y TypeScript (desde 0.4.0) y el CLI listan, describen, crean, actualizan y eliminan namespaces. | [Namespaces, autenticación y workers](/docs/polyglot/namespace-auth-workers/), [API de Server](/docs/polyglot/server-api-reference/) |
-| Atributos de búsqueda | Los runtimes de Server autogestionado indexan atributos de búsqueda tipados. PHP y Python los registran, los establecen al iniciar y desde el código del workflow, y filtran por ellos los listados de workflows. Go los establece al iniciar y desde el código del workflow con `workflow.UpsertSearchAttributes`, y filtra los listados de workflows con una consulta de visibilidad, pero no los registra. Rust los establece al iniciar y desde el código del workflow, y filtra listados. TypeScript los establece al iniciar y desde el código del workflow con `ctx.upsertSearchAttributes()`, y filtra los listados de workflows con una consulta de visibilidad. El CLI y las API de operador permiten registrarlos y filtrar por ellos. | [Atributos de búsqueda](/docs/features/search-attributes/), [Lenguaje de consultas de visibilidad](/docs/polyglot/visibility-query-language/), [SDK de Python](/docs/polyglot/python/#search-attributes) |
-| Memo | Los runtimes de Server autogestionado guardan en cada ejecución un memo no indexado, que se fusiona con los upserts y que heredan continue-as-new y los workflows hijos. Go, PHP, Python, Rust y TypeScript lo establecen al iniciar y desde el código del workflow; Go también lo establece en las ejecuciones que inicia una programación, y lo lee con `client.Description.Memo()`. | [Memo](/docs/features/memo/) |
-| Compatibilidad de workers | Los SDK registran runtime, versión del SDK, ID de compilación, tipos admitidos, versión del protocolo y capacidad. El servidor publica las versiones aceptadas y los hechos de enrutamiento. El SDK de Go registra su runtime, la versión del SDK, un ID de compilación opcional, los tipos admitidos, las huellas de las definiciones de workflow, la versión del protocolo y la capacidad de slots. El SDK de TypeScript registra el runtime `typescript`, la versión del SDK, un ID de compilación opcional, los tipos admitidos con sus señales, consultas y actualizaciones declaradas, las huellas de las definiciones de workflow para los workflows definidos con una revisión, y la versión del protocolo. | [Compatibilidad](/docs/compatibility/), [Desplegar workers y Servers sin interrupciones](/docs/polyglot/worker-build-id-rollout/#build-ids) |
-| Actividades locales | <SdkSupport feature="local_activities" />. El SDK de Go 1.13.0 también las ejecuta en ámbitos de cancelación y grupos paralelos. El SDK de TypeScript las ejecuta fuera de los ámbitos de cancelación y de los combinadores. | [Actividades locales](/docs/features/local-activities/) |
-| Sesiones de workers | <SdkSupport feature="worker_sessions" />. Los workers del SDK de PHP 3.63.0 declaran con `sessionCapabilities` las capacidades de requisitos que satisfacen; los workers de PHP anteriores solo retienen sesiones sin requisitos. | [Sesiones de worker](/docs/features/worker-sessions/), [SDK de Python](/docs/polyglot/python/#worker-sessions) |
-| Ejecución sticky | <SdkSupport feature="sticky_execution" />. Está activada de forma predeterminada en PHP y TypeScript. La caché es acotada y local del proceso del worker. Todos los workers deben seguir reproduciendo correctamente desde cero. | [Ejecución sticky](/docs/features/sticky-execution/) |
-| Almacenamiento externo de payloads | El Server almacena en su sistema de archivos local los valores codificados que superan el umbral de un namespace, guarda referencias opacas en el historial y sirve los bytes mediante un transporte autenticado y vinculado al namespace. Go, PHP, Python, Rust y TypeScript recuperan y verifican las referencias. PHP, Python y Rust suben automáticamente cuando el namespace habilita el almacenamiento; Go y TypeScript suben cuando el cliente o el worker lo habilita. | [Almacenamiento externo de payloads](/docs/features/external-payload-storage/), [API de Server](/docs/polyglot/server-api-reference/#runtime-external-payload-transport) |
-| Repair y redrive | El Server repara la tarea de workflow perdida o bloqueada de una ejecución abierta, y hace redrive de una ejecución fallida en una sucesora que reutiliza sus actividades completadas, efectos secundarios, marcadores de versión y temporizadores disparados. Los clientes de Go, PHP, Python, Rust y TypeScript hacen redrive y repair; los workers de TypeScript informan de una huella de definición solo para un workflow definido con una revisión, así que solo se puede hacer redrive de esas ejecuciones. El CLI hace ambas. | [Fallos y recuperación](/docs/failures-and-recovery/#redrive), [SDK de TypeScript](/docs/polyglot/typescript/#redrive-and-repair) |
-| Interoperabilidad de códecs | Go, PHP, Python, Rust y TypeScript usan el sobre público `codec` + `blob` y un único esquema recursivo fijo Avro Value. Las ramas con nombre preservan enteros frente a doubles, texto frente a bytes, booleanos frente a enteros y listas frente a mapas. El códec de Go está escrito a mano y se verifica con los vectores de referencia compartidos. El códec de TypeScript no tiene dependencias y supera los fixtures compartidos de conformidad de cargas útiles. | [Protocolo Avro Value](/docs/polyglot/avro-value-protocol/), [Protocolo de workers](/docs/polyglot/worker-protocol/), [Paquetes del SDK de Go](/docs/polyglot/go/#packages), [SDK de Rust](/docs/polyglot/rust/) |
-| Diagnósticos | Server, el CLI, los clientes SDK y Waterline exponen el historial de ejecuciones, el estado de tareas y workers y los fallos con tipos definidos. El cliente Go lista workflows y las ejecuciones de un workflow, describe una ejecución y lee su resultado y, desde 1.21.0, su historial. El cliente TypeScript lista workflows, describe una ejecución y lee su resultado y su historial. | [Monitorización](/docs/monitoring/), [Referencia del CLI](/docs/polyglot/cli-reference/), [Qué usa Waterline](/docs/polyglot/server-api-reference/#waterline) |
-| Herramientas de agentes | El ciclo Descubrir -> Cambiar -> Ejecutar -> Diagnosticar -> Reparar está disponible mediante manifiestos públicos, esquemas, operaciones HTTP, JSON del CLI, clientes SDK, historial y diagnósticos con tipos definidos y modificaciones seguras. El cliente Go cubre el descubrimiento y las lecturas del historial desde 1.21.0, además de las operaciones de ejecución, listado, descripción, mensajes, cancelación, terminación y reparación. | [Contrato de herramientas para agentes](/docs/agent-tooling-contract/), [Ciclo operativo de agentes](/docs/agent-operating-loop/) |
-
-## Límite de interoperabilidad de cargas útiles {#payload-interoperability-boundary}
-
-Las llamadas a workflows y actividades entre lenguajes no pasan objetos PHP
-serializados, pickles de Python ni tipos de implementación Rust. Pasan nombres
-de tipo de cadena registrados y un sobre público de cargas útiles. Con `avro`,
-los SDK de PHP, Python y Rust utilizan la implementación oficial de su lenguaje,
-el SDK de Go usa su propio códec verificado con los vectores de referencia
-compartidos, el SDK de TypeScript usa su propio códec sin dependencias,
-verificado con los fixtures compartidos de cargas útiles, y los cinco usan el
-mismo esquema fijo Value. Los mapas, listas,
-cadenas, bytes, enteros, doubles,
-booleanos y nulos decodificados conservan su tipo primitivo. Las clases
-específicas de un lenguaje solo se reconstruyen dentro de su propio SDK.
-
-Este contrato se aplica a entradas y resultados de workflow, workflows hijos,
-entradas y resultados de actividad, señales, consultas, actualizaciones y
-ejecución externa. Los despliegues deben verificar los códecs anunciados por
-`GET /api/cluster/info` antes de admitir un worker.
-
-## Alcance de publicación y madurez {#release-and-maturity-boundary}
-
-Los contratos de plataforma de este índice constituyen la interfaz estable del
-producto. Usa el [evaluador para agentes de IA](/docs/ai-agent-workflow-engine/)
-para decidir de forma concisa si se ajusta a tus necesidades.
+Si una función necesita una versión reciente, su página indica cuál. Un programa
+también puede [preguntar al Server](./compatibility.md#ask-the-server) qué
+admite.

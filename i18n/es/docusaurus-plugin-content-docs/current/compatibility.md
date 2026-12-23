@@ -49,9 +49,9 @@ te venga bien.
 - **Un Server demasiado antiguo o demasiado nuevo para un SDK** lo rechaza al
   arrancar con `unsupported_protocol_version`, no en mitad de un workflow.
 
-El [Índice de capacidades](./capabilities.md) enumera las funciones, y
-[Desplegar workers y Servers sin
-interrupciones](./polyglot/worker-build-id-rollout.md) explica los pasos.
+[Qué admite cada SDK](./capabilities.md) enumera las funciones, y [Desplegar
+workers y Servers sin interrupciones](./polyglot/worker-build-id-rollout.md)
+explica los pasos.
 
 ## Qué puede cambiar una versión nueva {#release-rules}
 

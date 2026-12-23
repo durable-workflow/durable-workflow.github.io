@@ -205,9 +205,7 @@ Open `https://<server>/waterline/` and sign in with a Server token. Set
   works on an air-gapped network, and it sends no telemetry.
 
 The [Server reference](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)
-covers the full behavior, including reverse proxies and the session API. To
-move from the service image, follow
-[Moving to the Server's built-in Waterline](./waterline-migration.md).
+covers the full behavior, including reverse proxies and the session API.
 
 ### Environment banner {#waterline-environment-banner}
 
@@ -219,6 +217,32 @@ DW_WATERLINE_ENV_COLOR=red
 ```
 
 The color is `blue`, `green`, `orange`, `purple`, `red`, `yellow` or `neutral`.
+
+### From the Waterline image {#from-the-image}
+
+`durableworkflow/waterline` is a container of its own, from the time before Waterline was part of the
+Server. It gets security fixes until 30 June 2027. Both can run side by side while you change over:
+
+1. Run Server 3.52.1 or later, and set `DW_WATERLINE_ENABLED=true`. If yours is older,
+   [upgrade it](./deployment.md#upgrading) first.
+2. Give people their own token in place of the shared `WATERLINE_SERVER_TOKEN`: `DW_VIEWER_TOKEN` for
+   looking, `DW_OPERATOR_TOKEN` for changing something. Nobody gets in without one.
+3. Send the hostname people know to the Server. Don't let the proxy remove `/waterline` from the path.
+4. Stop the container, and delete its database and its `WATERLINE_*` settings.
+
+These settings have a new name. All others are gone:
+
+| Image | Server |
+| --- | --- |
+| `WATERLINE_PATH=waterline` | `DW_WATERLINE_PATH=/waterline`, with the slash |
+| `WATERLINE_ENV_NAME` | `DW_WATERLINE_ENV_NAME` |
+| `WATERLINE_ENV_COLOR` | `DW_WATERLINE_ENV_COLOR`, with a name from the list above, not a number like `#dc3545` |
+| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` |
+
+Saved views stay behind. A list's address now contains its filters, so bookmark it. Scripts that read
+`/waterline/api/` use the [Server's API](./polyglot/server-api-reference.md#waterline) with a token instead.
+
+If your Laravel application includes the Waterline package, nothing changes for you.
 
 ## Control-plane actions from Waterline
 
@@ -235,8 +259,6 @@ behind each page.
 
 ## Related Guides
 
-- [Moving to the Server's built-in Waterline](./waterline-migration.md)
-  is for people who still run the old Waterline image.
 - [Execution Guarantees and Idempotency](./constraints/execution-guarantees.md)
   explains the replay, retry, lease-expiry, and durable-outcome contract that
   shapes operator evidence.

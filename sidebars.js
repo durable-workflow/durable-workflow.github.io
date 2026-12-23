@@ -61,12 +61,12 @@ const sidebars = {
       'polyglot/rust-migrate-5-to-6', 'polyglot/typescript', 'polyglot/sdk-environment',
     ]),
     category('CLI', 'Install the dw operator client and look up its complete command surface.', [
-      'polyglot/cli', 'polyglot/cli-reference', 'polyglot/cli-python-parity',
+      'polyglot/cli', 'polyglot/cli-reference',
     ]),
     category('Running the Server', 'Install, configure, secure, watch, upgrade and repair the Server.', [
       'polyglot/server', 'deployment', 'polyglot/worker-build-id-rollout', 'monitoring', 'retention',
       'polyglot/namespace-auth-workers', 'polyglot/task-queue-admission', 'compatibility',
-      'polyglot/runtime-migration', 'polyglot/embedded-to-server', 'waterline-migration', 'support',
+      'polyglot/runtime-migration', 'support',
       category('Reference', 'Every setting and API endpoint of the Server.', [
         'polyglot/server-config-reference', 'polyglot/server-api-reference',
       ]),
@@ -81,7 +81,6 @@ const sidebars = {
       'ai-agent-workflow-engine', 'ai-assisted-development', 'agent-operating-loop',
       'agent-tooling-contract',
     ]),
-    'sponsors',
   ],
 };
 

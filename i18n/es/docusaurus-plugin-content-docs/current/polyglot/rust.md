@@ -40,7 +40,7 @@ bytes exactos de la respuesta, sus cabeceras y códigos de estado. Las
 solicitudes raw hacen un intento. Usa los métodos tipados del cliente para
 el código de aplicación.
 
-El SDK estable de Rust admite temporizadores duraderos, workflows hijos, reintentos y tiempos de espera de actividades, actividades locales, sesiones de worker, ejecución sticky, señales, manejadores de consulta mediante reproducción, cancelación y terminación, plazos de workflow exigidos por el servidor, efectos secundarios tipados, marcadores de versión, actualizaciones, operaciones de servicio, programaciones (desde 6.8.0), administración de espacios de nombres (desde 6.9.0) y fallos tipados terminales y de reproducción. Consulta el [índice de capacidades](/docs/capabilities/) en lugar de suponer que todos los SDK tienen el mismo alcance.
+El SDK estable de Rust admite temporizadores duraderos, workflows hijos, reintentos y tiempos de espera de actividades, actividades locales, sesiones de worker, ejecución sticky, señales, manejadores de consulta mediante reproducción, cancelación y terminación, plazos de workflow exigidos por el servidor, efectos secundarios tipados, marcadores de versión, actualizaciones, operaciones de servicio, programaciones (desde 6.8.0), administración de espacios de nombres (desde 6.9.0) y fallos tipados terminales y de reproducción. [Qué admite cada SDK](/docs/capabilities/) compara los cinco SDK.
 
 ## Paquete y código fuente {#package-and-source}
 

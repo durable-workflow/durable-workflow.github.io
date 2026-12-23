@@ -49,7 +49,7 @@ conveniente.
   inicialização com `unsupported_protocol_version`, e não no meio de um
   workflow.
 
-O [Índice de capacidades](./capabilities.md) lista os recursos, e [Implantar
+[O que cada SDK suporta](./capabilities.md) lista os recursos, e [Implantar
 workers e Servers sem interrupção](./polyglot/worker-build-id-rollout.md) traz
 os passos.
 

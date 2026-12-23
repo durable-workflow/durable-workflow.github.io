@@ -1336,7 +1336,7 @@ os IDs deles como `stagedPatchIds` e o `workflow_task_turns` da exportação com
   cadeias de causas de falhas de atividade e um executor de testes no próprio
   processo com atividades falsas.
 
-O [Índice de capacidades](/docs/capabilities/) compara o suporte de cada SDK.
+[O que cada SDK suporta](/docs/capabilities/) compara o suporte de cada SDK.
 
 ## Leitura adicional {#further-reading}
 

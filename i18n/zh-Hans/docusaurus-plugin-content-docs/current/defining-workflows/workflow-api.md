@@ -90,5 +90,4 @@ Server 在一个事务中校验并记录整个命令列表。每个命令的字�
 [工作流流](../polyglot/workflow-streams.md)和
 [服务操作](../polyglot/service-operations.md)。
 
-[能力索引](/docs/capabilities/)列出了每个 SDK 对每项功能的支持情况，
-包括本表标记为未提供的功能。
+[各 SDK 支持的功能](/docs/capabilities/)说明了各 SDK 之间的差异。

@@ -95,5 +95,4 @@ keywords:
 [ワークフローストリーム](../polyglot/workflow-streams.md)、
 [サービス操作](../polyglot/service-operations.md)。
 
-[機能索引](/docs/capabilities/)には、この表で提供されていないとしたものも含め、各 SDK が
-すべての機能をどのようにサポートしているかがまとめられています。
+SDK ごとの違いは、[各 SDK が対応する機能](/docs/capabilities/)に示しています。

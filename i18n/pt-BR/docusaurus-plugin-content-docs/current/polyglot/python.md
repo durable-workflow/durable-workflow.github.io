@@ -77,8 +77,7 @@ execução, eventos de histórico, filas de tarefas e chaves de tipos são
 compartilhados entre linguagens. Um worker Python pode executar atividades de
 um workflow escrito em PHP e vice-versa.
 
-Para saber o que cada SDK e a CLI oferecem, veja o
-[Índice de capacidades](/docs/capabilities/).
+[O que cada SDK suporta](/docs/capabilities/) compara os cinco SDKs.
 
 Para assinaturas de construtores, tipos de retorno, classes de exceção e nomes
 de métricas, veja a [referência gerada da API do SDK Python](https://python.durable-workflow.com/).

@@ -623,4 +623,3 @@ AI 客户端或 CI 任务需要当前控制平面、响应或输出契约且不�
 
 - [CLI](./cli.mdx) 介绍安装、配置档设置及退出码行为。
 - [Server](./server.md) 记录依赖 Server 的命令调用的 HTTP 控制平面。
-- [客户端与 Worker 能力](./cli-python-parity.md) 比较 CLI、Go、PHP、Python、Rust 和 TypeScript 的客户端与 Worker 接口。

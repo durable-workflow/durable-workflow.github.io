@@ -935,5 +935,3 @@ Sammeln Sie für Support-Pakete `dw doctor --output=json`,
 
 - [CLI](./cli.mdx) erklärt Installation, Profileinrichtung und Exit-Codes.
 - [Server](./server.md) dokumentiert die von servergestützten Befehlen aufgerufene HTTP-Control-Plane.
-- [Client- und Worker-Fähigkeiten](./cli-python-parity.md) vergleicht die Client-
-  und Worker-Oberflächen von CLI, Go, PHP, Python, Rust und TypeScript.

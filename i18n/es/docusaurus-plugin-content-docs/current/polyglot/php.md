@@ -693,7 +693,7 @@ del SDK, no de que coincidan los números de versión de paquetes.
 
 - [Server independiente](/docs/polyglot/server/)
 - [Protocolo de workers](/docs/polyglot/worker-protocol/)
-- [Índice de capacidades](/docs/capabilities/)
+- [Qué admite cada SDK](/docs/capabilities/)
 - [Portal para desarrolladores PHP](https://php.durable-workflow.com/)
 - [Referencia de API de PHP](https://php.durable-workflow.com/api/)
 - [Contrato ejecutable de inicio rápido de PHP](https://php.durable-workflow.com/quickstart-contract.json)

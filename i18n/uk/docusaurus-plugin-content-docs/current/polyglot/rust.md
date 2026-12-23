@@ -46,14 +46,13 @@ SDK також має [`RawRequest`](https://rust.durable-workflow.com/durable_w
 байти відповіді, заголовки та коди стану. Raw-запити виконують одну спробу.
 У коді застосунку використовуйте типізовані методи клієнта.
 
-Стабільний Rust SDK підтримує durable timers, дочірні workflows, retries
-і timeouts activity, local activities, worker sessions, sticky execution, signals,
-query handlers з replay, cancellation і termination, серверні deadlines
-workflow, типізовані side effects, маркери версій, updates, сервісні операції,
-schedules (з 6.8.0), адміністрування просторів імен (з 6.9.0)
-та типізовані термінальні помилки й помилки replay.
-Використовуйте [каталог можливостей](/docs/capabilities/),
-а не припускайте однаковий набір можливостей у кожному SDK.
+Стабільний Rust SDK підтримує durable timers, дочірні workflows, retries і
+timeouts activity, local activities, worker sessions, sticky execution, signals,
+query handlers з replay, cancellation і termination, серверні deadlines workflow,
+типізовані side effects, маркери версій, updates, сервісні операції, schedules (з
+6.8.0), адміністрування просторів імен (з 6.9.0) та типізовані термінальні помилки
+й помилки replay. Сторінка [Що підтримує кожен SDK](/docs/capabilities/) порівнює
+п’ять SDK.
 
 ## Пакет та вихідний код {#package-and-source}
 

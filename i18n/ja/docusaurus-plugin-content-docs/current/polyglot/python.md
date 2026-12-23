@@ -55,7 +55,7 @@ scripts/dev python-django
 
 SDK は PHP パッケージと同じ永続モデルを対象にします。インスタンス ID、実行 ID、履歴イベント、タスクキュー、型キーは言語間で共有されます。Python Worker は PHP で記述したワークフローのアクティビティを処理でき、その逆も可能です。
 
-各 SDK と CLI でできることは、[機能索引](/docs/capabilities/)を参照してください。
+[各 SDK が対応する機能](/docs/capabilities/)では、五つの SDK を比較しています。
 
 コンストラクターシグネチャ、戻り値の型、例外クラス、メトリクス名は、生成された [Python SDK API リファレンス](https://python.durable-workflow.com/)を参照してください。
 

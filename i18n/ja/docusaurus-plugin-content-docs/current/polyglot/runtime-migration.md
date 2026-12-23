@@ -9,7 +9,7 @@ tags:
 
 # ランタイム間でワークロードを移す {#moving-between-runtimes}
 
-既存の実行は移行元で完了させ、新規開始を移行先に送ります。この手順は独立した Server 間の移行を対象とします。履歴のエクスポートは証跡の保存であり、Server で開始した実行を稼働状態のまま転送する機能ではありません。対応する [embedded v2 インポート](./embedded-to-server.md#phase-e-import-eligible-embedded-v2-runs)は、条件を満たす embedded の移行元だけを受け付けます。
+既存の実行は移行元で完了させ、新規開始を移行先に送ります。この手順は独立した Server 間の移行を対象とします。履歴のエクスポートは証跡の保存であり、Server で開始した実行を稼働状態のまま転送する機能ではありません。対応する [embedded v2 インポート](../laravel-adoption.md#from-embedded-v2)は、条件を満たす embedded の移行元だけを受け付けます。
 
 ## 移行先を選ぶ {#paths}
 

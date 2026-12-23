@@ -38,13 +38,12 @@ mineure requise et le profil de capacités facultatives de chaque SDK.
 Les en-têtes absents ou mal formés, les versions majeures différentes et les
 versions mineures de worker plus récentes que le serveur sont rejetés.
 
-Les SDK PHP 2.3.2, Python 2.5.7 et Rust 3.5.0 utilisent `1.20` par défaut.
-Ces versions permettent aussi de sélectionner explicitement `1.19` pour un
-Server antérieur compatible. Les capacités facultatives des workers, dont
-l'annulation coopérative, restent soumises à une activation explicite. Choisir
-une version de protocole ne les active pas. Consultez la
-[documentation de chaque SDK](/docs/capabilities/) pour sa
-configuration et ses métadonnées de compatibilité publiées.
+Les SDK PHP 2.3.2, Python 2.5.7 et Rust 3.5.0 utilisent `1.20` par défaut. Ces
+versions permettent aussi de sélectionner explicitement `1.19` pour un Server
+antérieur compatible. Les capacités facultatives des workers, dont l'annulation
+coopérative, restent soumises à une activation explicite. Choisir une version de
+protocole ne les active pas. La page de chaque [SDK](/docs/capabilities/) montre
+comment les activer.
 
 Vous pouvez récupérer la description complète du protocole par programmation :
 

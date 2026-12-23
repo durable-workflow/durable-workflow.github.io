@@ -9,7 +9,7 @@ tags:
 
 # Trasladar cargas entre runtimes {#moving-between-runtimes}
 
-Dirija nuevos inicios al destino mientras las ejecuciones existentes terminan en su origen. Este procedimiento cubre Servers independientes. Exportar el historial conserva evidencia, pero no transfiere una ejecución activa originada en Server. La [importación de embedded v2](./embedded-to-server.md#phase-e-import-eligible-embedded-v2-runs) admite solo orígenes embedded elegibles.
+Dirija nuevos inicios al destino mientras las ejecuciones existentes terminan en su origen. Este procedimiento cubre Servers independientes. Exportar el historial conserva evidencia, pero no transfiere una ejecución activa originada en Server. La [importación de embedded v2](../laravel-adoption.md#from-embedded-v2) admite solo orígenes embedded elegibles.
 
 ## Elegir el destino {#paths}
 

@@ -46,7 +46,7 @@ dw server:info --output=json
 
 - **HTTP API Server.** `GET /api/cluster/info` публікує версію Server, маніфести протоколів, можливості та контракт зовнішнього виконання. [Довідник HTTP API Server](/docs/polyglot/server-api-reference/) описує маршрути площини керування.
 - **CLI `dw`.** Кожна команда приймає `--output=json` і повертає [стабільні коди завершення](/docs/polyglot/cli#exit-codes). Їх наведено в [довіднику CLI](/docs/polyglot/cli-reference/).
-- **Клієнти SDK.** SDK для Go, PHP, Python, Rust і TypeScript мають спільні контракти площини керування та worker. [Можливості клієнтів і worker](/docs/polyglot/cli-python-parity/) показує, де їхні ролі відрізняються.
+- **Клієнти SDK.** SDK для Go, PHP, Python, Rust і TypeScript мають спільні контракти площини керування та worker. Сторінка [Що підтримує кожен SDK](/docs/capabilities/) показує, де їхні ролі відрізняються.
 - **Waterline.** Server може обслуговувати Waterline, інтерфейс оператора. Деталі вибраного run та експорт історії містять типізовані події історії, очікування, timer, походження, перевірки цілісності та стійкі помилки. Використовуйте його як доказ, а не як API змін.
 - **Схеми протоколів.** [Каталог специфікацій протоколів](/docs/platform-protocol-specs/) публікує JSON-схеми цих інтерфейсів.
 

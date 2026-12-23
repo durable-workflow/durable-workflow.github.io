@@ -690,7 +690,7 @@ déclaré, sans dépendre de l’égalité des numéros de version des paquets.
 
 - [Serveur autonome](/docs/polyglot/server/)
 - [Protocole worker](/docs/polyglot/worker-protocol/)
-- [Index des capacités](/docs/capabilities/)
+- [Ce que prend en charge chaque SDK](/docs/capabilities/)
 - [Portail de développement PHP](https://php.durable-workflow.com/)
 - [Référence d’API PHP](https://php.durable-workflow.com/api/)
 - [Contrat de démarrage rapide PHP exécutable](https://php.durable-workflow.com/quickstart-contract.json)

@@ -55,9 +55,8 @@ timers, child workflows, activity retries and timeouts, local activities, worker
 handlers, cancellation and termination, server-enforced workflow deadlines,
 typed side effects, version markers, updates, service operations,
 schedules (from 6.8.0), namespace administration (from 6.9.0), and
-typed terminal/replay failures. Use the
-[Capability Index](/docs/capabilities/) instead of assuming every SDK
-has identical feature breadth.
+typed terminal/replay failures. [What each SDK supports](/docs/capabilities/)
+compares the five SDKs.
 
 ## Package and source
 

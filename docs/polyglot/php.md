@@ -731,7 +731,7 @@ not matching package version numbers.
 
 - [Standalone Server](/docs/polyglot/server/)
 - [Worker Protocol](/docs/polyglot/worker-protocol/)
-- [Capability Index](/docs/capabilities/)
+- [What each SDK supports](/docs/capabilities/)
 - [PHP developer portal](https://php.durable-workflow.com/)
 - [PHP API reference](https://php.durable-workflow.com/api/)
 - [PHP executable quickstart contract](https://php.durable-workflow.com/quickstart-contract.json)

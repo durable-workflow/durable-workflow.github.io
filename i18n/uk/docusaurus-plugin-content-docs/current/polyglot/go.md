@@ -36,7 +36,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 - Середовище виконання: власний native Server або `dw server:start-dev`, що
   оголошує протокол worker `1.20`
 
-Для порівняння SDK використовуйте [каталог можливостей](/docs/capabilities/).
+Порівняти SDK можна на сторінці [Що підтримує кожен SDK](/docs/capabilities/).
 Ця сторінка описує лише те, що Go SDK підтримує вже зараз.
 
 ## Пакети {#packages}
@@ -2250,7 +2250,7 @@ laravel dev
 
 - [Сайт Go SDK](https://go.durable-workflow.com/)
 - [Вихідний код і README Go SDK](https://github.com/durable-workflow/sdk-go)
-- [Каталог можливостей](/docs/capabilities/)
+- [Що підтримує кожен SDK](/docs/capabilities/)
 - [Worker-протокол](./worker-protocol.md)
 - [Протокол Avro Value](./avro-value-protocol.md)
 - [Незалежність від SDK](/docs/sdk-neutrality/)

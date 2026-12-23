@@ -36,8 +36,7 @@ PHP SDK 2.3.2, Python SDK 2.5.7 and Rust SDK 3.5.0 use `1.20` by default.
 These releases also support explicit `1.19` selection for an older compatible
 Server. Optional worker capabilities, including cooperative cancellation,
 remain explicit opt-ins. Selecting a protocol version does not enable them.
-See each [SDK's documentation](/docs/capabilities/) for its
-configuration and published compatibility metadata.
+The page of each [SDK](/docs/capabilities/) shows how to turn them on.
 
 You can retrieve the full protocol description programmatically:
 

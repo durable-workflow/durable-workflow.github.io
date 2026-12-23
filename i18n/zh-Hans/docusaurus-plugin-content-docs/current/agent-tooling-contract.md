@@ -106,6 +106,6 @@ dw system:repair-pass --output=json
 
 - [AI 辅助开发](./ai-assisted-development.md)
 - [代理操作循环](./agent-operating-loop.md)
-- [客户端与 Worker 能力](./polyglot/cli-python-parity.md)
+- [各 SDK 支持的功能](./capabilities.md)
 - [Server HTTP API 参考](./polyglot/server-api-reference.md)
 - [监控](./monitoring.md)

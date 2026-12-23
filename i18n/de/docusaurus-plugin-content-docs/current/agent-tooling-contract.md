@@ -106,6 +106,6 @@ Die Invariante bleibt für Menschen lesbar: Workflows zeichnen dauerhafte Entsch
 
 - [KI-gestützte Entwicklung](./ai-assisted-development.md)
 - [Arbeitszyklus für Agenten](./agent-operating-loop.md)
-- [Client- und Worker-Fähigkeiten](./polyglot/cli-python-parity.md)
+- [Was jedes SDK unterstützt](./capabilities.md)
 - [Server-HTTP-API-Referenz](./polyglot/server-api-reference.md)
 - [Überwachung](./monitoring.md)

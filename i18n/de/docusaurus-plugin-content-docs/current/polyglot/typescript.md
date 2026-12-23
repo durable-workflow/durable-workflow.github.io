@@ -1369,8 +1369,8 @@ Exports als `turns`. Exportieren Sie einen solchen Run mit `?schema_version=3`.
   Ursachenketten von Aktivitätsfehlern und ein Test-Runner im Prozess mit
   gefälschten Aktivitäten.
 
-Der [Capability Index](/docs/capabilities/) vergleicht die Unterstützung der
-einzelnen SDKs.
+[Was jedes SDK unterstützt](/docs/capabilities/) vergleicht die Unterstützung
+der einzelnen SDKs.
 
 ## Weiterführende Informationen {#further-reading}
 

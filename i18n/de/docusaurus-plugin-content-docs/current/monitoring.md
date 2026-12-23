@@ -167,7 +167,7 @@ DW_WATERLINE_ENABLED=true
 - **Nur Englisch.** Die integrierte Oberfläche hat keine weiteren Oberflächensprachen.
 - **Keine fremden Hosts.** Sie lädt nichts von einem CDN oder einem anderen Host, funktioniert daher auch in einem vom Internet getrennten Netzwerk und sendet keine Telemetrie.
 
-Die [Server-Referenz](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline) beschreibt das vollständige Verhalten, einschließlich Reverse Proxys und Sitzungs-API. Für den Wechsel vom Dienst-Image folgen Sie [Wechsel zum in den Server integrierten Waterline](./waterline-migration.md).
+Die [Server-Referenz](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline) beschreibt das vollständige Verhalten, einschließlich Reverse Proxys und Sitzungs-API.
 
 ### Umgebungsbanner {#waterline-environment-banner}
 
@@ -180,6 +180,41 @@ DW_WATERLINE_ENV_COLOR=red
 
 Die Farbe ist `blue`, `green`, `orange`, `purple`, `red`, `yellow` oder `neutral`.
 
+### Vom Waterline-Image umsteigen {#from-the-image}
+
+`durableworkflow/waterline` ist ein eigener Container aus der Zeit, bevor
+Waterline Teil des Servers war. Er erhält bis zum 30. Juni 2027
+Sicherheitskorrekturen. Während der Umstellung können beide nebeneinander
+laufen:
+
+1. Betreiben Sie Server 3.52.1 oder neuer, und setzen Sie
+   `DW_WATERLINE_ENABLED=true`. Ist Ihrer älter, [aktualisieren Sie
+   ihn](./deployment.md#upgrading) zuerst.
+2. Geben Sie allen ein eigenes Token anstelle des gemeinsamen
+   `WATERLINE_SERVER_TOKEN`: `DW_VIEWER_TOKEN` zum Ansehen, `DW_OPERATOR_TOKEN`
+   zum Ändern. Ohne Token kommt niemand hinein.
+3. Leiten Sie den bekannten Hostnamen auf den Server um. Der Proxy darf
+   `/waterline` nicht aus dem Pfad entfernen.
+4. Stoppen Sie den Container, und löschen Sie seine Datenbank und seine
+   `WATERLINE_*`-Einstellungen.
+
+Diese Einstellungen haben einen neuen Namen. Alle anderen entfallen:
+
+| Image | Server |
+| --- | --- |
+| `WATERLINE_PATH=waterline` | `DW_WATERLINE_PATH=/waterline`, mit dem Schrägstrich |
+| `WATERLINE_ENV_NAME` | `DW_WATERLINE_ENV_NAME` |
+| `WATERLINE_ENV_COLOR` | `DW_WATERLINE_ENV_COLOR`, mit einem Namen aus der Liste oben, nicht mit einer Zahl wie `#dc3545` |
+| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` |
+
+Gespeicherte Ansichten werden nicht übernommen. Die Adresse einer Liste enthält
+jetzt ihre Filter, setzen Sie also ein Lesezeichen darauf. Skripte, die
+`/waterline/api/` lesen, verwenden stattdessen die [API des
+Servers](./polyglot/server-api-reference.md#waterline) mit einem Token.
+
+Wenn Ihre Laravel-Anwendung das Waterline-Paket enthält, ändert sich für Sie
+nichts.
+
 ## Control-Plane-Aktionen aus Waterline {#control-plane-actions-from-waterline}
 
 Operatoren können Workflows direkt aus der Detailansicht abbrechen, terminieren, reparieren und archivieren. Passt eine Aktion nicht zum aktuellen Zustand des Laufs, lehnt der Server sie mit `409` ab.
@@ -190,7 +225,6 @@ Das in den Server integrierte Waterline sendet jeden Befehl mit der angemeldeten
 
 ## Verwandte Leitfäden {#related-guides}
 
-- [Wechsel zum in den Server integrierten Waterline](./waterline-migration.md) ist für alle, die noch das alte Waterline-Image betreiben.
 - [Ausführungsgarantien und Idempotenz](./constraints/execution-guarantees.md) erklärt den Vertrag für Replay, Wiederholung, Lease-Ablauf und dauerhafte Ergebnisse, der Operatornachweise prägt.
 - [Fehler und Wiederherstellung](./failures-and-recovery.md) erklärt erschöpfte Wiederholungen, nicht wiederholbare Fehler, Timeouts und Reparaturverhalten hinter den Dashboard-Fakten.
 - [KI-gestützte Entwicklung](./ai-assisted-development.md) benennt die Server-, Waterline-, CLI- und LLM-lesbaren Verträge, die Agenten zur Diagnose des Workflow-Zustands verwenden sollten.

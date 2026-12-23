@@ -42,7 +42,7 @@ import TabItem from '@theme/TabItem';
 - **较新的 SDK 可以与较旧的 Server 一起使用**，前提是你不使用该 Server 没有的功能。否则 SDK 会报错停止，并指出是哪个功能。
 - **如果 Server 对某个 SDK 来说太旧或太新**，它会在启动时就以 `unsupported_protocol_version` 拒绝，而不是等到工作流运行到一半。
 
-功能列表见[能力索引](./capabilities.md)，操作步骤见[不停机部署 Worker 和 Server](./polyglot/worker-build-id-rollout.md)。
+功能列表见[各 SDK 支持的功能](./capabilities.md)，操作步骤见[不停机部署 Worker 和 Server](./polyglot/worker-build-id-rollout.md)。
 
 ## 新版本可能带来哪些变化 {#release-rules}
 

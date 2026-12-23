@@ -481,7 +481,7 @@ PHP SDK は Laravel パッケージとは独立にバージョン管理します
 
 - [スタンドアロン Server](/docs/polyglot/server/)
 - [Worker プロトコル](/docs/polyglot/worker-protocol/)
-- [機能インデックス](/docs/capabilities/)
+- [各 SDK が対応する機能](/docs/capabilities/)
 - [PHP 開発者ポータル](https://php.durable-workflow.com/)
 - [PHP API リファレンス](https://php.durable-workflow.com/api/)
 - [PHP 実行可能クイックスタート契約](https://php.durable-workflow.com/quickstart-contract.json)

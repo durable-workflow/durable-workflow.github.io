@@ -44,7 +44,7 @@ No. **Upgrade the Server first,** and then the workers and clients when it suits
 - **A Server that is too old or too new for an SDK** refuses it at the start with
   `unsupported_protocol_version`, not in the middle of a workflow.
 
-[Capability Index](./capabilities.md) lists the features, and
+[What Each SDK Supports](./capabilities.md) lists the features, and
 [Deploy Workers and Servers Without Stopping](./polyglot/worker-build-id-rollout.md) has the
 steps.
 

@@ -243,6 +243,10 @@ const config = {
             'polyglot/discover-server-support': '/docs/compatibility#ask-the-server',
             'polyglot/deployment-modes': '/docs/laravel-adoption',
             'polyglot/prerelease-history-migration': '/docs/laravel-adoption',
+            'polyglot/embedded-to-server': '/docs/laravel-adoption#from-embedded-v2',
+            'polyglot/cli-python-parity': '/docs/capabilities',
+            'sponsors': '/docs/support#sponsors',
+            'waterline-migration': '/docs/monitoring#from-the-image',
           }).map(([page, to]) => ({
             from: [`/docs/${page}`, `/docs/2.0/${page}`, `/docs/1.x/${page}`],
             to,

@@ -57,11 +57,10 @@ O SDK Rust estável suporta temporizadores duráveis, workflows filhos, novas
 tentativas e timeouts de atividades, atividades locais, sessões de worker,
 execução sticky, sinais, handlers de consulta com replay, cancelamento e
 terminação, prazos de workflow aplicados pelo servidor, efeitos colaterais
-tipados, marcadores de versão, atualizações, operações de serviço,
-agendamentos (a partir da 6.8.0), administração de namespaces (a partir da 6.9.0)
-e falhas tipadas de término/replay. Use o
-[Índice de capacidades](/docs/capabilities/) em vez de presumir que todos
-os SDKs têm a mesma abrangência de recursos.
+tipados, marcadores de versão, atualizações, operações de serviço, agendamentos
+(a partir da 6.8.0), administração de namespaces (a partir da 6.9.0) e falhas
+tipadas de término/replay. [O que cada SDK suporta](/docs/capabilities/) compara
+os cinco SDKs.
 
 ## Pacote e código-fonte {#package-and-source}
 

@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const DOC_EXTENSIONS = new Set(['.md', '.mdx']);
-const EXCLUDED_DOC_BASENAMES = new Set(['sponsors.md', 'support.md']);
+const EXCLUDED_DOC_BASENAMES = new Set(['support.md']);
 const CATEGORY_METADATA_BASENAME = '_category_.json';
 
 function isLlmDocFile(filePath) {
