@@ -1,0 +1,42 @@
+[
+  {
+    "language": "go",
+    "label": "Go",
+    "repository": "durable-workflow/sdk-go",
+    "path": "examples/order/order.go",
+    "commit": "463ccd583d4a3a069d745aaf334c69f32b89d19a",
+    "code": "func order(ctx workflow.Context, o Order) (string, error) {\n    // The Server records each finished step.\n    // After a crash, the workflow goes on\n    // from there.\n    if _, err := workflow.CallActivity(ctx, charge, o); err != nil {\n        return \"\", err\n    }\n\n    // 30 seconds or three days:\n    // no process has to stay up.\n    if err := workflow.Sleep(ctx, 30*time.Second); err != nil {\n        return \"\", err\n    }\n\n    return workflow.CallActivity(ctx, ship, o)\n}"
+  },
+  {
+    "language": "php",
+    "label": "PHP",
+    "repository": "durable-workflow/sdk-php",
+    "path": "docs/examples/order.php",
+    "commit": "f44bd95e8e8eae3b64f793808e118dfbba7c37da",
+    "code": "final class OrderWorkflow\n{\n    #[Workflow('order')]\n    public function run(\n        WorkflowContext $context, string $order\n    ): string {\n        // The Server records each finished step.\n        // After a crash, the workflow goes on\n        // from there.\n        $context->activity('charge', [$order]);\n\n        // 30 seconds or three days:\n        // no process has to stay up.\n        $context->sleep(30);\n\n        return $context->activity('ship', [$order]);\n    }\n}"
+  },
+  {
+    "language": "python",
+    "label": "Python",
+    "repository": "durable-workflow/sdk-python",
+    "path": "examples/order.py",
+    "commit": "f422ed79557bf4706d53c40abf2099c8c2256146",
+    "code": "@workflow.defn(name=\"order\")\nclass Order:\n    def run(self, ctx, order):\n        # The Server records each finished step.\n        # After a crash, the workflow goes on\n        # from there.\n        yield ctx.schedule_activity(\"charge\", [order])\n\n        # 30 seconds or three days:\n        # no process has to stay up.\n        yield ctx.sleep(30)\n\n        tracking = yield ctx.schedule_activity(\"ship\", [order])\n        return tracking"
+  },
+  {
+    "language": "rust",
+    "label": "Rust",
+    "repository": "durable-workflow/sdk-rust",
+    "path": "examples/order.rs",
+    "commit": "b7a70862fe6fe1e1b4407442f820fbf9c0591841",
+    "code": "async fn order(ctx: WorkflowContext, id: String) -> Result<Value> {\n    // The Server records each finished step.\n    // After a crash, the workflow goes on\n    // from there.\n    ctx.activity(\"charge\", id.clone()).await?;\n\n    // 30 seconds or three days:\n    // no process has to stay up.\n    ctx.sleep(Duration::from_secs(30)).await?;\n\n    ctx.activity(\"ship\", id).await\n}\n\nworker.register_typed_workflow(\"order\", order);"
+  },
+  {
+    "language": "typescript",
+    "label": "TypeScript",
+    "repository": "durable-workflow/sdk-typescript",
+    "path": "site/snippets/workflows.ts",
+    "commit": "efeab3c3906b2a88ffa76f02afa9ca1f3d0dee28",
+    "code": "export const order = defineWorkflow(\n  'order',\n  async (ctx, id: string) => {\n    // The Server records each finished step.\n    // After a crash, the workflow goes on\n    // from there.\n    await ctx.activity(charge, id);\n\n    // 30 seconds or three days:\n    // no process has to stay up.\n    await ctx.sleep(30);\n\n    return ctx.activity(ship, id);\n  },\n);"
+  }
+]

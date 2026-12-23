@@ -92,26 +92,14 @@
   "homepage.problems.compareGuide": {
     "message": "与 Temporal、Airflow 等工具对比"
   },
-  "homepage.features.runtime.selfHost": {
-    "message": "自托管独立 Server"
+  "homepage.howItWorks": {
+    "message": "工作原理"
   },
-  "homepage.features.runtime.databases": {
-    "message": "自行运行独立 Server，搭配 SQLite、MySQL、MariaDB 或 PostgreSQL，并通过 HTTP 连接 Worker。"
+  "homepage.code.caption": {
+    "message": "在等待期间停止 Worker，再重新启动：订单照常发货，也不会重复扣款。"
   },
-  "homepage.getStarted": {
-    "message": "开始使用"
-  },
-  "homepage.features.languages.title": {
-    "message": "使用 Go、PHP、Python、Rust 或 TypeScript 开发"
-  },
-  "homepage.features.languages.description": {
-    "message": "通过官方 SDK 编写客户端、工作流和活动，共享公开协议与可跨语言使用的 Avro 数据格式。"
-  },
-  "homepage.features.recovery.title": {
-    "message": "故障后继续执行"
-  },
-  "homepage.features.recovery.description": {
-    "message": "持久历史、确定性重放、定时器、重试、信号、更新、子工作流和 Saga，让长时间运行的业务流程得以继续。"
+  "homepage.code.link": {
+    "message": "运行你的第一个工作流"
   },
   "navbar.github.repository": {
     "message": "GitHub 仓库"
@@ -337,9 +325,6 @@
   },
   "identity.heroTitle": {
     "message": "持续推进的工作流。"
-  },
-  "identity.startEyebrow": {
-    "message": "下一步"
   },
   "identity.startTitle": {
     "message": "从熟悉的环境开始。"
