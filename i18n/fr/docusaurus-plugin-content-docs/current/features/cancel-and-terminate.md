@@ -219,6 +219,16 @@ Un workflow qui attend un groupe ou une course contenant une condition, un
 signal ou un workflow enfant ne reçoit pas la demande. Le Server le termine sans
 nettoyage une fois la limite de temps écoulée.
 
+Pour attendre une condition avec une échéance, donnez à la condition une
+[limite de temps](./condition-waits.md#wait-with-a-time-limit) au lieu de la mettre en course
+avec un temporisateur. La demande arrive alors.
+
+Au lieu d’un groupe de conditions, attendez une seule condition qui les vérifie toutes. Toute autre
+course a besoin d’une portée autour d’elle et du nettoyage dans un bouclier, comme dans
+[l’exemple ci-dessous](#cleanup-around-scope). Cela fonctionne en PHP et en Python, et en TypeScript
+sans workflows enfants. En Rust, une course avec une condition ne le peut que jusqu’à ce que le
+workflow reçoive un signal. Go n’accepte pas de course dans une portée.
+
 :::
 
 ## Annuler ou arrêter de force immédiatement {#cancel-or-terminate}

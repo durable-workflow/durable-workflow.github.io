@@ -24,6 +24,9 @@ needs to know that the workflow accepted and applied the input, such as adding
 an item to an open order. Use a [signal](./signals.md) when a receipt is
 enough, and a [query](./queries.md) to read state without changing it.
 
+If the workflow waits for the input in a [race](./concurrency.md#selection), send a signal.
+An update doesn't end the race.
+
 ## What the Server records and refuses {#what-the-server-records-and-refuses}
 
 An update is `POST /api/workflows/{workflowId}/update/{updateName}` on the

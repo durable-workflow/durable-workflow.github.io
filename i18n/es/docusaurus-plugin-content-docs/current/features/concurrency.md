@@ -445,6 +445,11 @@ hasta que una espera posterior de la misma señal recibe la siguiente señal. So
 que sea una actividad o un temporizador puede cancelarse a través de su
 handle.
 
+Para una aprobación con plazo no necesitas una carrera. Pon a la condición un
+[límite de tiempo](./condition-waits.md#wait-with-a-time-limit). Si aun así una aprobación
+llega en una carrera, envíala como [señal](./signals.md) y no como actualización: una actualización
+no termina la carrera, y el workflow sigue esperando.
+
 ### Perdedores cuando la ejecución se cierra {#selection-losers-at-close}
 
 Cuando el código de workflow se completa, falla o continúa como nuevo mientras

@@ -25,6 +25,9 @@ aceptó y aplicó la entrada, como al añadir un artículo a un pedido abierto. 
 una [señal](./signals.md) cuando basta con un recibo, y una
 [consulta](./queries.md) para leer el estado sin cambiarlo.
 
+Si el workflow espera la entrada en una [carrera](./concurrency.md#selection), envía una señal. Una
+actualización no termina la carrera.
+
 ## Qué registra y qué rechaza el Server {#what-the-server-records-and-refuses}
 
 Una actualización es `POST /api/workflows/{workflowId}/update/{updateName}` en

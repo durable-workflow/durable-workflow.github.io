@@ -25,6 +25,9 @@ Update надсилає іменовані вхідні дані в запуще
 Використовуйте [signal](./signals.md), коли достатньо квитанції, і
 [query](./queries.md), щоб прочитати стан, не змінюючи його.
 
+Якщо workflow чекає на ці дані в [перегонах](./concurrency.md#selection), надсилайте signal. Update не
+завершує перегони.
+
 ## Що Server записує та відхиляє {#what-the-server-records-and-refuses}
 
 Update — це `POST /api/workflows/{workflowId}/update/{updateName}` у

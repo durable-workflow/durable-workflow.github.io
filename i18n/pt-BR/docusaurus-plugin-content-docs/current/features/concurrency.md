@@ -439,6 +439,11 @@ filho segundo sua política de encerramento do pai, e a espera por sinal até
 que uma espera posterior pelo mesmo sinal receba o próximo sinal. Só um perdedor de
 atividade ou de temporizador pode ser cancelado pelo seu handle.
 
+Para uma aprovação com prazo você não precisa de uma disputa. Dê à condição um
+[limite de tempo](./condition-waits.md#wait-with-a-time-limit). Se mesmo assim uma aprovação
+chegar em uma disputa, envie-a como [sinal](./signals.md), e não como atualização: uma atualização
+não encerra a disputa, e o workflow continua esperando.
+
 ### Perdedores quando a execução é encerrada {#selection-losers-at-close}
 
 Quando o código de workflow é concluído, falha ou continua como novo enquanto
