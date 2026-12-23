@@ -53,7 +53,6 @@ docker run -d --name durable-workflow-server \
   -v durable-workflow-quickstart:/app/database \
   -e DW_AUTH_TOKEN=dev-token \
   -e DW_WATERLINE_ENABLED=true \
-  -e DW_WATERLINE_COOKIE_SECURE=false \
   %%artifact.serverDockerHubImage%% &&
 until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done &&
 echo "The Server is ready."
@@ -65,7 +64,7 @@ echo "The Server is ready."
 - **`address already in use` または `port is already allocated`:** 別のプログラムがポート 8080 を使っています。以前に起動した Server かもしれません。`docker ps` で確認できます。それを停止してから、このブロックをもう一度実行してください。
 - **1 分たっても何も起こらない:** `docker logs durable-workflow-server` で原因を確認できます。
 
-`dev-token` は、プログラムが使うパスワードです。二つの `WATERLINE` 設定は、手順 3 の Web ページを有効にし、HTTPS なしでサインインできるようにします。Server はこのマシンからの接続だけを受け付けます。ほかの人も使えるように運用するには、[Server](/docs/polyglot/server/) を読んでください。
+`dev-token` は、プログラムが使うパスワードです。`DW_WATERLINE_ENABLED` は、手順 3 の Web ページを有効にします。Server はこのマシンからの接続だけを受け付けます。ほかの人も使えるように運用するには、[Server](/docs/polyglot/server/) を読んでください。
 
 ## 2. ワークフローを実行する {#choose-one-language}
 
