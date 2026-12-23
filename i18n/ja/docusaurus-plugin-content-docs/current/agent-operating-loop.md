@@ -1,116 +1,82 @@
 ---
 sidebar_position: 9.1
-title: エージェント運用ループ
-description: AI エージェントが Durable Workflow Server 上のワークフローを検出・変更・実行・診断・修復するための手順です。
+title: コーディングエージェントで Durable Workflow を使う
+description: コーディングエージェントにドキュメント、ローカルの Server、dw コマンドを渡し、ワークフローの作成、実行、デバッグ、修復を任せられるようにします。
 tags:
   - ai
   - agents
   - operations
 keywords:
-  - Durable Workflow エージェントループ
+  - Durable Workflow エージェント
   - AI によるワークフローのデバッグ
-  - Waterline 履歴エクスポート
+  - llms.txt
   - dw JSON 出力
 ---
 
-# エージェント運用ループ {#agent-operating-loop}
+# コーディングエージェントで Durable Workflow を使う {#agent-operating-loop}
 
-各ステップに Server 上の安定した操作手段があると、エージェントは Durable Workflow を最も扱いやすくなります。次のループは、人が学ぶのと同じ不変条件から始め、検出、実行、診断、修復には機械可読な契約を使います。
+コーディングエージェントは、ワークフローの作成、開始、修復を自分で行えます。必要なものは、ドキュメント、Server、`dw` コマンドの三つです。プラグインをインストールする必要はありません。
 
-## 1. 正しいドキュメント系列を使う {#1-use-the-right-docs-line}
+## 準備する {#prompt-shape}
 
-フルバンドルを使います。公開サイトから読者がたどり着くのと同じドキュメントを収録しており、ドキュメントにバージョンはありません。
+1. エージェントが作業するマシンに [`dw` をインストール](./polyglot/cli.mdx#install)します。
+2. 次の内容を、`AGENTS.md` や `CLAUDE.md` など、エージェントへの指示に追加します。
 
-```text
-https://durable-workflow.com/llms-full.txt
-```
+   ```text
+   This project uses Durable Workflow.
+   Documentation: https://durable-workflow.com/llms.txt lists all pages,
+   https://durable-workflow.com/llms-full.txt has them in one file.
 
-`llms-full-2.0.txt` は既存のリンク向けに、内容が同一のエイリアスとして残ります。
+   - Start a local Server with `dw server:start-dev`. Connect `dw` to it once:
+     `dw env:set local --server=http://127.0.0.1:8080 --token=dev-token --make-default`
+   - Use `dw` with --output=json. Don't parse its tables or the web page.
+   - Workflow code must do the same on every replay. Network calls, files, random
+     values and the time belong in activities.
+   - Give every start a --workflow-id, so that a second try can't start a second run.
+   - When a workflow is stuck, run `dw debug workflow <workflow-id> --output=json`
+     before you change or repair anything.
+   - After a change, run the workflow again with a new --workflow-id, and check its
+     status and history.
+   ```
 
-## 2. Server を検出する {#2-discover-the-local-workflow-surface}
+`dw server:start-dev` の Server には、このマシンからしか接続できません。同じマシンで自分でも使う場合は、`--data-dir=./agent-data --port=8081` を指定して、エージェント専用の Server を起動し、`dw env:set` の行にも同じポートを指定します。アクティビティの処理は、ほかの環境と同じように実際に行われます。そのため、エージェントにはテスト用アカウントを使わせてください。
 
-まず Server に接続します。ローカル作業では、`dw server:start-dev` が追加設定なしで `127.0.0.1:8080` に起動します。次に、Server が提供する内容を読み取ります。
+## 実際の Server で作業させる {#2-discover-the-local-workflow-surface}
 
-```bash
-dw doctor --output=json
-dw server:info --output=json
-dw workflow:list --output=json
-dw task-queue:list --output=json
-```
+エージェントには、必要最小限のロールを持つ専用のトークンを渡します。
 
-これらのコマンドは、Server のバージョン、プロトコルと機能のマニフェスト、名前空間の情報、ワークフローの可視性、タスクキューの健全性を返します。`GET /api/cluster/info` は同じ検出情報を HTTP で返します。その情報から判断する方法は、[Server に対応機能を問い合わせる](./compatibility.md#ask-the-server)で説明しています。機能に依存する前に、使用する SDK を [SDK の機能対応表](./capabilities.md)で確認してください。
-
-## 3. 最小限の変更を行う {#3-make-the-smallest-change}
-
-ワークフローコードを編集するときは、永続性の境界を守ります。
-
-- オーケストレーションの判断はワークフローコードに置く
-- I/O、乱数、ネットワーク呼び出し、外部の認証情報はアクティビティに置く
-- 場当たり的なテーブルやキュージョブではなく、シグナル、更新、クエリ、タイマー、メッセージストリームを使う
-- 人や AI からの繰り返し入力はシグナルか更新で、永続的な出力は [Workflow Streams](./polyglot/workflow-streams.md) で扱う
-
-この境界は言語よりも重要です。Go、PHP、Python、Rust、TypeScript の SDK、`dw`、外部 Worker はすべて同じコントロールプレーン操作を表します。
-
-ソースの編集が不要な場合、「変更」ステップは明示的な運用上の選択でもかまいません。ワークフロー型とタスクキューを選ぶ、再試行で 2 つ目の実行が始まらないよう開始時に安定した `--workflow-id` を指定する、あるいはワークフローが待っているシグナルや更新の入力を `--request-id` 付きで送る、などです。
-
-## 4. 構造化された操作手段で実行する {#4-run-through-structured-handles}
-
-利用できる中で最も具体的な操作手段を使います。
-
-| 作業 | 推奨される操作手段 |
+| ロール | エージェントができること |
 | --- | --- |
-| ワークフローを開始・操作する | `dw workflow:start`、`dw workflow:signal`、`dw workflow:update`、または SDK クライアント |
-| 結果を待つ | `dw workflow:describe <id> --output=json`、`dw workflow:update --wait=completed`、または SDK ハンドル |
-| 互換性を確認する | `dw server:info --output=json` と `/api/cluster/info` |
-| キューの健全性を調べる | `dw task-queue:describe <queue> --output=json` |
-| クライアントと Worker のインターフェースを比較する | [各 SDK が対応する機能](./capabilities.md) |
-| 別の言語で Worker を実装する | [Worker プロトコル](./polyglot/worker-protocol.md) |
-| 外部ハンドラーを実装する | [外部実行インターフェース](./polyglot/external-execution.md) |
+| `viewer` | ワークフロー、履歴、キューの閲覧 |
+| `operator` | 上記に加えて、ワークフローの開始、シグナルの送信、キャンセル、修復 |
 
-エージェントのループでは JSON または JSONL 出力を優先します。ターミナルの表は人間向けです。
+`dw doctor --output=json` で、アドレス、トークン、バージョンに問題がないかを確認できます。引数、結果、エラーメッセージには個人情報が含まれることがあり、エージェントはそれを読めます。
 
-## 5. 修復の前に診断する {#5-diagnose-before-repairing}
+## エージェントが使うコマンド {#4-run-through-structured-handles}
 
-コードを変更したりコマンドを再実行したりする前に、事実を集めます。
+| 作業 | コマンド |
+| --- | --- |
+| ワークフローを開始する | `dw workflow:start --type=order --task-queue=orders --workflow-id=order-1042 --output=json` |
+| 状態と結果を見る | `dw workflow:describe order-1042 --output=json` |
+| 待機中のワークフローに応答する | `dw workflow:signal order-1042 approve --output=json` |
+| 止まっている理由を調べる | `dw debug workflow order-1042 --output=json` |
+| すべてのステップを見る | `dw workflow:history order-1042 --output=json` |
+| Worker がいるかを確認する | `dw task-queue:describe orders --output=json` |
+| コードの修正後に、ブロックされたステップを再試行する | `dw workflow:repair order-1042 --output=json` |
 
-```bash
-dw doctor --output=json
-dw debug workflow <workflow-id> --output=json
-dw workflow:history <workflow-id> <run-id> --output=json
-dw task-queue:describe <queue> --output=json
-```
+どのコマンドも、[終了コード](./polyglot/cli.mdx#exit-codes)が決まっています。[HTTP API](./polyglot/server-api-reference.md) でも同じことができます。
 
-`dw debug workflow` は、実行状態、保留中のワークフロータスクとアクティビティタスク、タスクキューの滞留とポーラー、最近の失敗、互換性メタデータを一度に取得します。Server で Waterline が有効な場合、選択した実行の履歴エクスポートで、待機、タイマー、系譜、投影元メタデータ、整合性チェックも得られます。
+## エージェントが問題を報告したとき {#6-report-with-contracts}
 
-これらの事実があれば、エージェントはワークフローのバグを、利用できない Worker、不足している認証情報、タスクキューの障害、非互換のクライアント、オペレーターの対応待ちと区別できます。修復は、事実がコードや入力不足ではなく、タスク状態の停止を示している場合にのみ行います。
+自分で確認できる事実を求めてください。ワークフロー ID と実行 ID、状態、最後のエラー、キューを待ち受けている Worker の有無、Server と SDK のバージョン、エージェントが変更した内容です。ID があれば、同じ実行を [Waterline](./monitoring.md#built-in-waterline) で見つけられます。
 
-```bash
-dw workflow:repair <workflow-id> --output=json
-```
+## 独自のエージェント用ツールを作る {#mcp-tool-design}
 
-## 6. 契約に沿って報告する {#6-report-with-contracts}
+MCP サーバーなどで、Durable Workflow をエージェント用のツールとして提供する場合は、次の点に注意してください。
 
-エージェントの報告では、スクリーンショットではなく安定した事実を示します。
+- 閲覧と変更は、ツールもトークンも分けます。
+- ID と状態は、Server が使う名前のまま返します。
+- ツールが返す履歴の量を制限します。
+- 説明や結果にトークンを含めないでください。
 
-- 使用したドキュメントのバージョンと LLM バンドル
-- `server:info` または `/api/cluster/info` から得た Server のバージョン
-- ワークフロー ID、実行 ID、名前空間、タスクキュー
-- 呼び出したコマンドまたは SDK メソッド
-- JSON のステータス、終了コード、または名前付きの失敗理由
-- 修復を要求したかどうかとその結果
-- 最近の型付き履歴イベントと最新の永続的な失敗
-
-この報告の形は、ローカルの開発用 Server でも本番デプロイでも、Worker がどの SDK を使っていても同じです。
-
-## 7. 変更を検証する {#7-published-proof}
-
-変更や修復の後は、検出と実行の操作手段をもう一度実行します。実行のステータスと履歴が想定どおりに進んだこと、Worker とタスクキューが健全であること、診断した失敗が解消したか予想どおりに変化したことを確認します。試みたことだけでなく、検証したことを報告します。
-
-## 関連ページ {#related-pages}
-
-- [AI 支援による開発](./ai-assisted-development.md)
-- [エージェントツール契約](./agent-tooling-contract.md)
-- [スタンドアロン Server](./polyglot/server.md)
-- [CLI コマンドリファレンス](./polyglot/cli-reference.md)
-- [Worker プロトコル](./polyglot/worker-protocol.md)
-- [外部実行インターフェース](./polyglot/external-execution.md)
+ターンとターンの間でクラッシュしても続行できるように、エージェント**そのもの**をワークフローとして実行する方法は、[ワークフローのパターン](./workflow-patterns.md)をご覧ください。

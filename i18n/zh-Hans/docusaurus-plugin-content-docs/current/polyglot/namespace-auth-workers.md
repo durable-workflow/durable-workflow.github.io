@@ -28,10 +28,10 @@ Durable Workflow 将命名空间、认证角色和协议版本作为请求权限
 
 | 请求族 | 所需凭据角色 | 所需版本头 | 命名空间来源 |
 | --- | --- | --- | --- |
-| 发现 `GET /api/cluster/info` | `worker`、`operator` 或 `admin` | 无 | 可选 `X-Namespace` 提供上下文 |
-| 命名空间列表/描述 | `operator` 或 `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 路由目标或请求上下文 |
+| 发现 `GET /api/cluster/info` | `worker`、`viewer`、`operator` 或 `admin` | 无 | 可选 `X-Namespace` 提供上下文 |
+| 命名空间列表/描述 | `viewer`、`operator` 或 `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 路由目标或请求上下文 |
 | 命名空间创建/更新/删除/存储策略 | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 路由目标或请求体 |
-| 工作流、计划、任务队列、桥接适配器、Worker 可见性 | `operator` 或 `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 依次使用 `X-Namespace`、`?namespace=`、默认值 |
+| 工作流、计划、任务队列、桥接适配器和 Worker | 读取和工作流查询：`viewer`、`operator` 或 `admin`。更改：`operator` 或 `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 依次使用 `X-Namespace`、`?namespace=`、默认值 |
 | 系统健康、指标、维护轮次及存储测试 | 读取：`viewer`、`operator` 或 `admin`。维护轮次和测试：`admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 依次使用 `X-Namespace`、`?namespace=`、默认值 |
 | Worker 注册、轮询、心跳、完成 | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | 依次使用 `X-Namespace`、`?namespace=`、默认值 |
 
@@ -44,6 +44,7 @@ Durable Workflow 将命名空间、认证角色和协议版本作为请求权限
 ```bash
 DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
+DW_VIEWER_TOKEN=viewer-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```

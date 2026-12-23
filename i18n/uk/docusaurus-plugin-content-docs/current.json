@@ -108,7 +108,7 @@
     "description": "The label for category 'AI and automation' in sidebar 'tutorialSidebar'"
   },
   "sidebar.tutorialSidebar.category.AI and automation.link.generated-index.description": {
-    "message": "Надавайте агентам програмування й засобам автоматизації стабільну документацію, маніфести, команди та інструменти workflow.",
+    "message": "Доручіть агенту для програмування писати й запускати workflow, а власних агентів запускайте як workflow.",
     "description": "The generated-index page description for category 'AI and automation' in sidebar 'tutorialSidebar'"
   }
 }
