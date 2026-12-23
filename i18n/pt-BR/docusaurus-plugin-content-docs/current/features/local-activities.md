@@ -302,7 +302,7 @@ retentativa se ainda restarem tentativas.
 <SdkSupport features="local_activities" />
 
 - **Go:** as atividades locais também rodam em escopos de cancelamento e grupos
-  paralelos a partir da 1.13.0.
+  paralelos.
 - **PHP:** `enablePreparedLocalActivities` ativa o caminho preparado.
 - **TypeScript:** as atividades locais rodam no escopo raiz, fora de
   combinadores.

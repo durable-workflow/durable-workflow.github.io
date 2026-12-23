@@ -306,7 +306,7 @@ reste des tentatives.
 <SdkSupport features="local_activities" />
 
 - **Go :** les activités locales s’exécutent aussi dans les portées d’annulation
-  et les groupes parallèles à partir de 1.13.0.
+  et les groupes parallèles.
 - **PHP :** `enablePreparedLocalActivities` active le chemin préparé.
 - **TypeScript :** les activités locales s’exécutent dans la portée racine, en
   dehors des combinateurs.

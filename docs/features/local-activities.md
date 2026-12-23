@@ -289,8 +289,7 @@ as interrupted once its lease runs out, and retried if attempts remain.
 
 <SdkSupport features="local_activities" />
 
-- **Go:** local activities also run in cancellation scopes and parallel groups
-  from 1.13.0.
+- **Go:** local activities also run in cancellation scopes and parallel groups.
 - **PHP:** `enablePreparedLocalActivities` turns on the prepared path.
 - **TypeScript:** local activities run in the root scope, outside combinators.
 

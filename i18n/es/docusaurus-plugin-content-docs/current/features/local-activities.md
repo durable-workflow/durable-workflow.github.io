@@ -304,7 +304,7 @@ intentos.
 <SdkSupport features="local_activities" />
 
 - **Go:** las actividades locales también se ejecutan en ámbitos de cancelación
-  y grupos paralelos a partir de 1.13.0.
+  y grupos paralelos.
 - **PHP:** `enablePreparedLocalActivities` activa la ruta preparada.
 - **TypeScript:** las actividades locales se ejecutan en el ámbito raíz, fuera
   de los combinadores.

@@ -305,7 +305,7 @@ und wiederholt, wenn noch Versuche übrig sind.
 
 <SdkSupport features="local_activities" />
 
-- **Go:** Lokale Aktivitäten laufen ab 1.13.0 auch in Abbruchbereichen und
+- **Go:** Lokale Aktivitäten laufen auch in Abbruchbereichen und
   parallelen Gruppen.
 - **PHP:** `enablePreparedLocalActivities` schaltet den vorbereiteten Pfad ein.
 - **TypeScript:** Lokale Aktivitäten laufen im Wurzelbereich, außerhalb von

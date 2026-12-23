@@ -257,7 +257,7 @@ SDK 的普通活动失败到达工作流代码，与排队活动相同；参见
 
 <SdkSupport features="local_activities" />
 
-- **Go**：从 1.13.0 起，本地活动也可在取消作用域和并行组中运行。
+- **Go**：本地活动也可在取消作用域和并行组中运行。
 - **PHP**：`enablePreparedLocalActivities` 会开启预备路径。
 - **TypeScript**：本地活动在根作用域中、组合器之外运行。
 
