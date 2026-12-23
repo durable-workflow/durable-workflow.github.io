@@ -61,15 +61,18 @@ docker run -d --name durable-workflow-server \
   -e DW_AUTH_TOKEN=dev-token \
   -e DW_WATERLINE_ENABLED=true \
   -e DW_WATERLINE_COOKIE_SECURE=false \
-  %%artifact.serverDockerHubImage%%
-
-until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
+  %%artifact.serverDockerHubImage%% &&
+until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done &&
 echo "The Server is ready."
 ```
 
-Якщо за хвилину він ще не готовий, причину покаже
-`docker logs durable-workflow-server`. Якщо порт 8080 уже зайнятий, спершу
-зупиніть іншу програму.
+Якщо `The Server is ready.` не з’являється:
+
+- **Docker повідомляє, що не може з’єднатися з демоном або API:** спершу запустіть Docker.
+- **`address already in use` або `port is already allocated`:** порт 8080 займає інша програма,
+  можливо, Server, який ви запустили раніше. Його покаже `docker ps`. Зупиніть її та виконайте
+  блок ще раз.
+- **Протягом хвилини нічого не відбувається:** причину покаже `docker logs durable-workflow-server`.
 
 `dev-token` — це пароль, з яким працюють ваші програми. Два налаштування
 `WATERLINE` вмикають вебсторінку з кроку 3 і дають змогу увійти без HTTPS. Server
@@ -334,9 +337,10 @@ trap - EXIT
 </TabItem>
 <TabItem value="python" label="Python">
 
-Вимоги: Python 3.10 або новіший. Програма містить worker і клієнт в одному
-процесі, але вони спілкуються із Server через публічні API worker та
-площини керування.
+Вимоги: Python 3.10 або новіший. Зі старішим Python pip повідомляє `No matching
+distribution found`. Програма містить worker і клієнт в одному процесі, але вони
+спілкуються із Server через публічні API worker та площини керування. У Debian та
+Ubuntu спершу встановіть `python3-venv`: `sudo apt install python3-venv`.
 
 1. **Встановіть SDK.**
 
@@ -545,9 +549,10 @@ cargo run
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-Вимоги: Node.js 22.18 або новіший. Приклад запускає worker і клієнт
-в одному процесі Node.js. Node.js виконує файл TypeScript безпосередньо,
-видаляючи типи, тож кроку збирання немає.
+Вимоги: Node.js 22.18 або новіший. Старіша версія зупиняється з помилкою `Unknown
+file extension ".ts"`. Приклад запускає worker і клієнт в одному процесі Node.js.
+Node.js виконує файл TypeScript безпосередньо, видаляючи типи, тож кроку збирання
+немає.
 
 1. **Встановіть SDK.**
 

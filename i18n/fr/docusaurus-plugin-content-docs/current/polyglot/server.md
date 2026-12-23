@@ -41,9 +41,8 @@ docker run -d --name durable-workflow-server \
   -p 127.0.0.1:8080:8080 \
   -v durable-workflow-quickstart:/app/database \
   -e DW_AUTH_TOKEN=dev-token \
-  %%artifact.serverDockerHubImage%%
-
-until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
+  %%artifact.serverDockerHubImage%% &&
+until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done &&
 echo "The Server is ready."
 ```
 
@@ -70,9 +69,8 @@ docker run -d --name durable-workflow-server --network durable-workflow \
   -e DB_DATABASE=durable_workflow \
   -e DB_USERNAME=durable_workflow \
   -e DB_PASSWORD=change-me \
-  %%artifact.serverDockerHubImage%%
-
-until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
+  %%artifact.serverDockerHubImage%% &&
+until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done &&
 echo "The Server is ready."
 ```
 
@@ -104,7 +102,8 @@ déclencheurs.
 
 ### Avec Compose {#published-image--compose}
 
-Ceci démarre le Server avec MySQL :
+Ceci démarre le Server avec MySQL. Le premier démarrage peut prendre une ou deux
+minutes, car MySQL crée ses fichiers :
 
 ```bash
 curl -fsSLO %%artifact.serverComposeUrl%%

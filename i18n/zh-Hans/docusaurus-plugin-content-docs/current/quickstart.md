@@ -53,13 +53,16 @@ docker run -d --name durable-workflow-server \
   -e DW_AUTH_TOKEN=dev-token \
   -e DW_WATERLINE_ENABLED=true \
   -e DW_WATERLINE_COOKIE_SECURE=false \
-  %%artifact.serverDockerHubImage%%
-
-until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
+  %%artifact.serverDockerHubImage%% &&
+until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done &&
 echo "The Server is ready."
 ```
 
-如果一分钟后它仍未就绪，可以用 `docker logs durable-workflow-server` 查看原因。如果 8080 端口已被占用，请先停止占用它的程序。
+如果没有出现 `The Server is ready.`：
+
+- **Docker 提示无法连接到守护进程或 API：** 请先启动 Docker。
+- **`address already in use` 或 `port is already allocated`：** 另一个程序占用了 8080 端口，可能是你之前启动的 Server。`docker ps` 会显示它。停止它，然后重新运行这段命令。
+- **一分钟内没有任何反应：** 用 `docker logs durable-workflow-server` 查看原因。
 
 `dev-token` 是你的程序使用的密码。两个 `WATERLINE` 设置会启用第 3 步中的网页，并让你无需 HTTPS 即可登录。Server 只在本机上监听。要供他人使用，请阅读 [Server](/docs/polyglot/server/)。
 
@@ -309,7 +312,7 @@ trap - EXIT
 </TabItem>
 <TabItem value="python" label="Python">
 
-要求：Python 3.10 或更高版本。程序将 Worker 和客户端放在同一进程中，但它们仍通过公开的 Worker API 和控制平面 API 与 Server 通信。
+要求：Python 3.10 或更高版本。如果 Python 版本过旧，pip 会显示 `No matching distribution found`。程序将 Worker 和客户端放在同一进程中，但它们仍通过公开的 Worker API 和控制平面 API 与 Server 通信。在 Debian 和 Ubuntu 上，请先安装 `python3-venv`：`sudo apt install python3-venv`。
 
 1. **安装 SDK。**
 
@@ -511,7 +514,7 @@ cargo run
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-要求：Node.js 22.18 或更高版本。此示例在同一个 Node.js 进程中运行 Worker 和客户端。Node.js 通过去除类型直接运行 TypeScript 文件，因此无需构建步骤。
+要求：Node.js 22.18 或更高版本。版本过旧时，程序会停止并显示 `Unknown file extension ".ts"`。此示例在同一个 Node.js 进程中运行 Worker 和客户端。Node.js 通过去除类型直接运行 TypeScript 文件，因此无需构建步骤。
 
 1. **安装 SDK。**
 

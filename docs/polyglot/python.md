@@ -125,8 +125,7 @@ python -m pytest test_orders.py
 
 `run` is an ordinary method with `def`, not `async def`. Put `yield` before every step, also before
 `ctx.sleep(…)` and `ctx.patched(…)`. If you forget one, the workflow doesn't go on, and the error names the
-line. But if `run` has no `yield` at all, the workflow finishes without running its steps, and you see no error.
-Activities can be `def` or `async def`.
+line. Activities can be `def` or `async def`.
 
 ### Code that can be replayed {#replay-safe-code}
 

@@ -116,7 +116,7 @@ python -m pytest test_orders.py
 
 ### すべてのステップの前に `yield` {#yield}
 
-`run` は `async def` ではなく、`def` で書く通常のメソッドです。すべてのステップの前に `yield` を付けます。`ctx.sleep(…)` と `ctx.patched(…)` の前にも必要です。付け忘れるとワークフローは先に進まず、エラーにその行が示されます。ただし、`run` に `yield` が 1 つもないと、ワークフローはステップを実行せずに完了し、エラーも表示されません。アクティビティは `def` でも `async def` でも書けます。
+`run` は `async def` ではなく、`def` で書く通常のメソッドです。すべてのステップの前に `yield` を付けます。`ctx.sleep(…)` と `ctx.patched(…)` の前にも必要です。付け忘れるとワークフローは先に進まず、エラーにその行が示されます。アクティビティは `def` でも `async def` でも書けます。
 
 ### リプレイできるコード {#replay-safe-code}
 
