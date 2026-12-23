@@ -211,24 +211,6 @@ atividade estiverem com o cancelamento cooperativo ativado. Caso contrário,
 ninguém confirma a parada, e a limpeza se perde. Os workflows filhos têm [suas
 próprias políticas](./child-workflows.md#child-cancellation-policy).
 
-:::caution Uma disputa que contém uma espera
-
-Um workflow que espera por um grupo ou uma disputa com uma condição, um sinal ou
-um workflow filho não recebe a solicitação. O Server o termina sem limpeza
-quando o limite de tempo acaba.
-
-Para esperar por uma condição com prazo, dê à condição um
-[limite de tempo](./condition-waits.md#wait-with-a-time-limit) em vez de colocá-la em disputa
-com um temporizador. Assim a solicitação chega.
-
-Em vez de um grupo de condições, espere por uma única condição que verifique todas. Qualquer outra
-disputa precisa de um escopo ao redor e da limpeza em um escudo, como no
-[exemplo abaixo](#cleanup-around-scope). Isso funciona em PHP e Python, e em TypeScript sem workflows
-filhos. Em Rust, uma disputa com uma condição só consegue isso até o workflow receber um sinal. Go
-não tem disputas dentro de um escopo.
-
-:::
-
 ## Cancele ou termine imediatamente {#cancel-or-terminate}
 
 Os dois encerram o workflow imediatamente, junto com as atividades e os

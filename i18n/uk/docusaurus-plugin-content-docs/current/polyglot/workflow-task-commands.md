@@ -59,7 +59,12 @@ Native Server перевіряє все завершення, перш ніж щ
 
 Поки run має запит на скасування, завершення може містити лише
 `schedule_activity`, `start_timer`, `record_local_activity`,
-`record_side_effect`, `complete_workflow` і `fail_workflow`. Будь-яка інша
+`record_side_effect`, `record_version_marker`, `upsert_memo`,
+`upsert_search_attributes`, `signal_external_workflow`,
+`resolve_condition_wait`, `complete_update`, `fail_update`,
+`complete_workflow` і `fail_workflow`. Воно також може містити
+`open_condition_wait`, який розв’язує наступна ж команда, бо тоді ніщо не
+чекає, і `continue_as_new`, доки скасування не доставлено. Будь-яка інша
 команда — це `422 cancellation_cleanup_command_not_available`. Дивіться
 [кооперативне скасування](../features/cancel-and-terminate.md).
 
@@ -284,8 +289,8 @@ condition, без полів selection. Тоді жоден інший учас�
 ### `cancel_selection_operation` {#cancel_selection_operation}
 
 Скасовує activity чи timer, що програли, у selection із двох учасників після
-того, як переміг інший учасник. Не отримує послідовності кроку. Усі поля
-обов'язкові.
+того, як переміг інший учасник. Не отримує послідовності кроку. Усі поля,
+крім `operation_identity`, обов'язкові.
 
 | Поле | Тип | Значення |
 | --- | --- | --- |
@@ -295,7 +300,7 @@ condition, без полів selection. Тоді жоден інший учас�
 | `member_base_sequence` | ціле число | Перша послідовність selection для учасника 0, остання — для учасника 1. |
 | `member_size` | `1` | |
 | `operation_kind` | `activity` або `timer` | Вид учасника, що програв. |
-| `operation_identity` | рядок | ID виконання activity або ID timer учасника, що програв. |
+| `operation_identity` | рядок | ID виконання activity або ID timer учасника, що програв. Не вказуйте його, якщо учасника, що програв, запускає те саме завершення. |
 
 Server вимагає записаного `SelectionResolved`, переможцем у якому є інший
 учасник, і такого учасника, що програв, вид якого переможець може скасувати:

@@ -213,24 +213,6 @@ esta actividad tengan activada la cancelación cooperativa. De lo contrario nadi
 confirma la parada, y la limpieza se pierde. Los workflows hijos tienen [sus
 propias políticas](./child-workflows.md#child-cancellation-policy).
 
-:::caution Una carrera que contiene una espera
-
-Un workflow que espera un grupo o una carrera que contenga una condición, una
-señal o un workflow hijo no recibe la solicitud. El Server lo termina sin
-limpieza cuando se agota el límite de tiempo.
-
-Para esperar una condición con plazo, pon a la condición un
-[límite de tiempo](./condition-waits.md#wait-with-a-time-limit) en lugar de hacerla competir
-con un temporizador. Así la solicitud llega.
-
-En lugar de un grupo de condiciones, espera una sola condición que las compruebe todas. Cualquier
-otra carrera necesita un ámbito a su alrededor y la limpieza en un escudo, como en
-[el ejemplo de más abajo](#cleanup-around-scope). Funciona en PHP y Python, y en TypeScript sin
-workflows hijos. En Rust, una carrera con una condición solo puede hacerlo hasta que el workflow
-recibe una señal. Go no permite carreras dentro de un ámbito.
-
-:::
-
 ## Cancelar o terminar de inmediato {#cancel-or-terminate}
 
 Ambos cierran el workflow de inmediato, junto con sus actividades y

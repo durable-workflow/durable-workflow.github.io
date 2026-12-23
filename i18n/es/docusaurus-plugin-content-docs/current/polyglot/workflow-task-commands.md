@@ -57,11 +57,17 @@ worker.
    posición de la lista. Dos son `409 invalid_commands`. El Server aplica los
    demás comandos en el orden de la lista y el comando terminal al final.
 
-Mientras la ejecución tiene una solicitud de cancelación, una finalización solo
-puede llevar `schedule_activity`, `start_timer`, `record_local_activity`,
-`record_side_effect`, `complete_workflow` y `fail_workflow`. Cualquier otro
-comando es `422 cancellation_cleanup_command_not_available`. Consulta
-[cancelación cooperativa](../features/cancel-and-terminate.md).
+Mientras la ejecución tiene una solicitud de cancelación, una finalización
+solo puede llevar `schedule_activity`, `start_timer`,
+`record_local_activity`, `record_side_effect`, `record_version_marker`,
+`upsert_memo`, `upsert_search_attributes`, `signal_external_workflow`,
+`resolve_condition_wait`, `complete_update`, `fail_update`,
+`complete_workflow` y `fail_workflow`. También puede llevar un
+`open_condition_wait` que resuelva el comando inmediatamente siguiente,
+porque entonces nada espera, y `continue_as_new` hasta que se entregue la
+cancelación. Cualquier otro comando es
+`422 cancellation_cleanup_command_not_available`. Consulta [cancelación
+cooperativa](../features/cancel-and-terminate.md).
 
 ### Secuencias de pasos {#step-sequences}
 
@@ -288,7 +294,7 @@ otro miembro.
 
 Cancela la actividad o el temporizador perdedor de una selección de dos miembros
 después de que ganara el otro miembro. No toma secuencia de paso. Todos los
-campos son obligatorios.
+campos son obligatorios, salvo `operation_identity`.
 
 | Campo | Tipo | Significado |
 | --- | --- | --- |
@@ -298,7 +304,7 @@ campos son obligatorios.
 | `member_base_sequence` | entero | La primera secuencia de la selección para el miembro 0, la última para el miembro 1. |
 | `member_size` | `1` | |
 | `operation_kind` | `activity` o `timer` | El tipo del perdedor. |
-| `operation_identity` | cadena | El ID de ejecución de actividad o el ID de temporizador del perdedor. |
+| `operation_identity` | cadena | El ID de ejecución de actividad o el ID de temporizador del perdedor. Omítelo si la misma finalización inicia al perdedor. |
 
 El Server exige un `SelectionResolved` registrado cuyo ganador sea el otro
 miembro, y un perdedor de un tipo que el ganador pueda cancelar: un temporizador

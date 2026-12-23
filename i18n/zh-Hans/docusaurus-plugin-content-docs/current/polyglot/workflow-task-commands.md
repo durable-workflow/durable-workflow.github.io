@@ -29,7 +29,7 @@ Native Server 在做出任何更改之前检查整个完成请求。被拒绝的
 4. **每个命令。** 未知的 `type` 返回 `422 unsupported_workflow_command`。随后每个命令执行自己的检查，见下文。命令不接受的成员会被忽略，但各节指明以 `422 unsupported_request_field` 拒绝的成员除外。
 5. **批次。** 最多可以出现一个终态命令（`complete_workflow`、`fail_workflow` 或 `continue_as_new`），位置不限。出现两个时返回 `409 invalid_commands`。Server 按列表顺序应用其他命令，最后应用终态命令。
 
-当运行带有取消请求时，完成请求只能携带 `schedule_activity`、`start_timer`、`record_local_activity`、`record_side_effect`、`complete_workflow` 和 `fail_workflow`。其他任何命令都返回 `422 cancellation_cleanup_command_not_available`。参见[协作式取消](../features/cancel-and-terminate.md)。
+当运行带有取消请求时，完成请求只能携带 `schedule_activity`、`start_timer`、`record_local_activity`、`record_side_effect`、`record_version_marker`、`upsert_memo`、`upsert_search_attributes`、`signal_external_workflow`、`resolve_condition_wait`、`complete_update`、`fail_update`、`complete_workflow` 和 `fail_workflow`。它还可以携带由紧接着的下一个命令解决的 `open_condition_wait`（因为此时没有任何等待），以及在取消送达之前的 `continue_as_new`。其他任何命令都返回 `422 cancellation_cleanup_command_not_available`。参见[协作式取消](../features/cancel-and-terminate.md)。
 
 ### 步骤序列 {#step-sequences}
 
@@ -195,7 +195,7 @@ Server 记录 `ConditionWaitSatisfied`，取消时限；如果该等待属于某
 
 ### `cancel_selection_operation` {#cancel_selection_operation}
 
-在两成员选择的另一个成员胜出后，取消落败的活动或定时器。它不占用步骤序列。所有字段都是必填的。
+在两成员选择的另一个成员胜出后，取消落败的活动或定时器。它不占用步骤序列。除 `operation_identity` 外，所有字段都是必填的。
 
 | 字段 | 类型 | 含义 |
 | --- | --- | --- |
@@ -205,7 +205,7 @@ Server 记录 `ConditionWaitSatisfied`，取消时限；如果该等待属于某
 | `member_base_sequence` | 整数 | 成员 0 为选择的第一个序列，成员 1 为最后一个序列。 |
 | `member_size` | `1` | |
 | `operation_kind` | `activity` 或 `timer` | 落败者的种类。 |
-| `operation_identity` | 字符串 | 落败者的活动执行 ID 或定时器 ID。 |
+| `operation_identity` | 字符串 | 落败者的活动执行 ID 或定时器 ID。如果落败者由同一个完成请求启动，则省略它。 |
 
 Server 要求已记录一个胜出者为另一成员的 `SelectionResolved`，且落败者的种类是胜出者可以取消的：定时器可以败给活动、子工作流、子工作流组或条件等待，活动可以败给定时器。否则该命令返回 `409 selection_cancellation_member_mismatch`。结构无效时返回 `422 invalid_selection_cancellation`。仍处于打开状态的落败者会以 `ActivityCancelled` 或 `TimerCancelled` 取消，然后记录 `SelectionOperationCancelled`。已经关闭的落败者保留其结果，不记录任何内容。
 

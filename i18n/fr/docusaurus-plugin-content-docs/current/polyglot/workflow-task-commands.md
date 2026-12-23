@@ -63,9 +63,15 @@ du worker.
 
 Tant que l'exécution a une demande d'annulation, une finalisation ne peut
 porter que `schedule_activity`, `start_timer`, `record_local_activity`,
-`record_side_effect`, `complete_workflow` et `fail_workflow`. Toute autre
-commande donne `422 cancellation_cleanup_command_not_available`. Consultez
-l'[annulation coopérative](../features/cancel-and-terminate.md).
+`record_side_effect`, `record_version_marker`, `upsert_memo`,
+`upsert_search_attributes`, `signal_external_workflow`,
+`resolve_condition_wait`, `complete_update`, `fail_update`,
+`complete_workflow` et `fail_workflow`. Elle peut aussi porter un
+`open_condition_wait` que la commande qui suit immédiatement résout, car
+rien n'attend alors, et `continue_as_new` tant que l'annulation n'est pas
+livrée. Toute autre commande donne
+`422 cancellation_cleanup_command_not_available`. Consultez l'[annulation
+coopérative](../features/cancel-and-terminate.md).
 
 ### Séquences d'étape {#step-sequences}
 
@@ -294,7 +300,7 @@ ne démarre alors.
 
 Annule l'activité ou le temporisateur perdant d'une sélection à deux membres
 après la victoire de l'autre membre. Elle ne prend pas de séquence d'étape.
-Tous les champs sont obligatoires.
+Tous les champs sont obligatoires, sauf `operation_identity`.
 
 | Champ | Type | Signification |
 | --- | --- | --- |
@@ -304,7 +310,7 @@ Tous les champs sont obligatoires.
 | `member_base_sequence` | entier | La première séquence de la sélection pour le membre 0, sa dernière pour le membre 1. |
 | `member_size` | `1` | |
 | `operation_kind` | `activity` ou `timer` | Le type du perdant. |
-| `operation_identity` | chaîne | L'identifiant d'exécution d'activité ou l'identifiant de temporisateur du perdant. |
+| `operation_identity` | chaîne | L'identifiant d'exécution d'activité ou l'identifiant de temporisateur du perdant. Omettez-le si la même finalisation démarre le perdant. |
 
 Le Server exige un `SelectionResolved` enregistré dont le gagnant est l'autre
 membre, et un perdant dont le type peut être annulé par le gagnant : un

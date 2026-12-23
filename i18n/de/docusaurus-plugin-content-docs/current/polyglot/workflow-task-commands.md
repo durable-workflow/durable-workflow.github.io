@@ -62,9 +62,15 @@ geleast.
 
 Solange für den Lauf eine Abbruchanfrage besteht, darf ein Abschluss nur
 `schedule_activity`, `start_timer`, `record_local_activity`,
-`record_side_effect`, `complete_workflow` und `fail_workflow` enthalten. Jeder
-andere Befehl ist `422 cancellation_cleanup_command_not_available`. Siehe
-[kooperativer Abbruch](../features/cancel-and-terminate.md).
+`record_side_effect`, `record_version_marker`, `upsert_memo`,
+`upsert_search_attributes`, `signal_external_workflow`,
+`resolve_condition_wait`, `complete_update`, `fail_update`,
+`complete_workflow` und `fail_workflow` enthalten. Erlaubt sind außerdem ein
+`open_condition_wait`, das der direkt folgende Befehl auflöst, weil dann
+nichts wartet, und `continue_as_new`, solange der Abbruch nicht zugestellt
+ist. Jeder andere Befehl ist
+`422 cancellation_cleanup_command_not_available`. Siehe [kooperativer
+Abbruch](../features/cancel-and-terminate.md).
 
 ### Schrittsequenzen {#step-sequences}
 
@@ -297,7 +303,7 @@ startet kein anderes Mitglied.
 
 Bricht die unterlegene Aktivität oder den unterlegenen Timer einer Auswahl mit
 zwei Mitgliedern ab, nachdem das andere Mitglied gewonnen hat. Er erhält keine
-Schrittsequenz. Jedes Feld ist erforderlich.
+Schrittsequenz. Jedes Feld außer `operation_identity` ist erforderlich.
 
 | Feld | Typ | Bedeutung |
 | --- | --- | --- |
@@ -307,7 +313,7 @@ Schrittsequenz. Jedes Feld ist erforderlich.
 | `member_base_sequence` | Ganzzahl | Die erste Sequenz der Auswahl für Mitglied 0, ihre letzte für Mitglied 1. |
 | `member_size` | `1` | |
 | `operation_kind` | `activity` oder `timer` | Die Art des Unterlegenen. |
-| `operation_identity` | Zeichenfolge | Die Aktivitätsausführungs-ID oder Timer-ID des Unterlegenen. |
+| `operation_identity` | Zeichenfolge | Die Aktivitätsausführungs-ID oder Timer-ID des Unterlegenen. Lassen Sie sie weg, wenn derselbe Abschluss den Unterlegenen startet. |
 
 Der Server verlangt ein aufgezeichnetes `SelectionResolved`, dessen Gewinner
 das andere Mitglied ist, und einen Unterlegenen, dessen Art der Gewinner

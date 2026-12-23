@@ -29,7 +29,7 @@ Native Server は、何かを変更する前に完了全体を検査します。
 4. **各コマンド。** 未知の `type` は `422 unsupported_workflow_command` です。続いて各コマンドが、以下で説明する独自の検査を行います。コマンドが受け取らないメンバーは無視されます。ただし、各セクションで `422 unsupported_request_field` で拒否されると記載したメンバーは除きます。
 5. **バッチ。** 終了コマンド（`complete_workflow`、`fail_workflow`、`continue_as_new`）はリストのどこにでも最大1つ置けます。2つあると `409 invalid_commands` です。Server はほかのコマンドをリストの順に適用し、終了コマンドを最後に適用します。
 
-実行にキャンセル要求がある間、完了に含められるのは `schedule_activity`、`start_timer`、`record_local_activity`、`record_side_effect`、`complete_workflow`、`fail_workflow` だけです。それ以外のコマンドは `422 cancellation_cleanup_command_not_available` です。[協調キャンセル](../features/cancel-and-terminate.md)を参照してください。
+実行にキャンセル要求がある間、完了に含められるのは `schedule_activity`、`start_timer`、`record_local_activity`、`record_side_effect`、`record_version_marker`、`upsert_memo`、`upsert_search_attributes`、`signal_external_workflow`、`resolve_condition_wait`、`complete_update`、`fail_update`、`complete_workflow`、`fail_workflow` だけです。ほかに、直後のコマンドが解決する `open_condition_wait`（何も待たないため）と、キャンセルが配信されるまでは `continue_as_new` も含められます。それ以外のコマンドは `422 cancellation_cleanup_command_not_available` です。[協調キャンセル](../features/cancel-and-terminate.md)を参照してください。
 
 ### ステップシーケンス {#step-sequences}
 
@@ -195,7 +195,7 @@ Server は `ConditionWaitSatisfied` を記録し、タイムアウトを取り�
 
 ### `cancel_selection_operation` {#cancel_selection_operation}
 
-2メンバーの選択で、もう一方のメンバーが勝った後に、負けたアクティビティまたはタイマーをキャンセルします。ステップシーケンスは取りません。すべてのフィールドが必須です。
+2メンバーの選択で、もう一方のメンバーが勝った後に、負けたアクティビティまたはタイマーをキャンセルします。ステップシーケンスは取りません。`operation_identity` 以外のすべてのフィールドが必須です。
 
 | フィールド | 型 | 意味 |
 | --- | --- | --- |
@@ -205,7 +205,7 @@ Server は `ConditionWaitSatisfied` を記録し、タイムアウトを取り�
 | `member_base_sequence` | integer | メンバー0では選択の最初のシーケンス、メンバー1では最後のシーケンス。 |
 | `member_size` | `1` | |
 | `operation_kind` | `activity` または `timer` | 負けたメンバーの種類。 |
-| `operation_identity` | string | 負けたメンバーのアクティビティ実行 ID またはタイマー ID。 |
+| `operation_identity` | string | 負けたメンバーのアクティビティ実行 ID またはタイマー ID。同じ完了が負けるメンバーを開始する場合は省略します。 |
 
 Server は、もう一方のメンバーを勝者とする `SelectionResolved` が記録済みであること、そして負けたメンバーが勝者によってキャンセルできる種類であることを要求します。タイマーはアクティビティ、子、子のグループ、条件待機に負け、アクティビティはタイマーに負けます。それ以外の場合、コマンドは `409 selection_cancellation_member_mismatch` です。不正な形式は `422 invalid_selection_cancellation` です。まだ開いている負けたメンバーは `ActivityCancelled` または `TimerCancelled` でキャンセルされ、続いて `SelectionOperationCancelled` が記録されます。すでに閉じている負けたメンバーはその結果を保持し、何も記録されません。
 

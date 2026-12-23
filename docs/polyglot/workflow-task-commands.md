@@ -59,8 +59,13 @@ refused completion records nothing, and the task stays leased to the worker.
 
 While the run has a cancellation request, a completion may carry only
 `schedule_activity`, `start_timer`, `record_local_activity`,
-`record_side_effect`, `complete_workflow` and `fail_workflow`. Any other
-command is `422 cancellation_cleanup_command_not_available`. See
+`record_side_effect`, `record_version_marker`, `upsert_memo`,
+`upsert_search_attributes`, `signal_external_workflow`,
+`resolve_condition_wait`, `complete_update`, `fail_update`,
+`complete_workflow` and `fail_workflow`. It may also carry an
+`open_condition_wait` that the very next command resolves, because nothing
+waits then, and `continue_as_new` until the cancellation is delivered. Any
+other command is `422 cancellation_cleanup_command_not_available`. See
 [cooperative cancellation](../features/cancel-and-terminate.md).
 
 ### Step sequences {#step-sequences}
@@ -282,7 +287,8 @@ that condition, without the selection fields. No other member starts then.
 ### `cancel_selection_operation` {#cancel_selection_operation}
 
 Cancels the losing activity or timer of a two-member selection after the
-other member won. It takes no step sequence. Every field is required.
+other member won. It takes no step sequence. Every field except
+`operation_identity` is required.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -292,7 +298,7 @@ other member won. It takes no step sequence. Every field is required.
 | `member_base_sequence` | integer | The selection's first sequence for member 0, its last for member 1. |
 | `member_size` | `1` | |
 | `operation_kind` | `activity` or `timer` | The loser's kind. |
-| `operation_identity` | string | The loser's activity execution ID or timer ID. |
+| `operation_identity` | string | The loser's activity execution ID or timer ID. Leave it out if the same completion starts the loser. |
 
 The Server requires a recorded `SelectionResolved` whose winner is the other
 member, and a loser whose kind the winner can cancel: a timer loses to an

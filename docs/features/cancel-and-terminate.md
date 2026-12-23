@@ -207,24 +207,6 @@ cooperative cancellation turned on. Otherwise nobody confirms the stop, and the
 cleanup is lost. For child workflows, see
 [their own policies](./child-workflows.md#child-cancellation-policy).
 
-:::caution A race with a wait in it
-
-A workflow that is waiting for a group or a race with a condition, a signal or a
-child workflow in it doesn't get the request. The Server ends it without a cleanup
-when the time limit is over.
-
-To wait for a condition with a deadline, give the condition a
-[time limit](./condition-waits.md#wait-with-a-time-limit) instead of racing it with a
-timer. The request then arrives.
-
-Instead of a group of conditions, wait for one condition that checks them all. Any other race
-needs a scope around it, and the cleanup in a shield, as in
-[the example below](#cleanup-around-scope). This works in PHP and Python, and in TypeScript without
-child workflows. In Rust, a race with a condition can do it only until the workflow gets a signal.
-Go has no races in a scope.
-
-:::
-
 ## Cancel or terminate at once {#cancel-or-terminate}
 
 Both end the workflow immediately, with its open activities and timers. None of its
