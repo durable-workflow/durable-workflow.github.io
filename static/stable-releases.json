@@ -8,7 +8,7 @@
     "sdk-go": "1.23.2",
     "sdk-php": "3.67.0",
     "sdk-python": "2.60.0",
-    "sdk-rust": "6.11.1",
+    "sdk-rust": "6.12.0",
     "sdk-typescript": "0.5.7",
     "server": "3.75.0",
     "waterline": "2.25.12",
