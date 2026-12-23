@@ -169,7 +169,7 @@ async def import_chunks(chunks):
 <TabItem value="rust" label="Rust">
 
 ```rust
-use durable_workflow::{json, ActivityError, Value, Worker};
+use durable_workflow::{json, Value, Worker};
 
 async fn store_chunk(_chunk: &Value) -> durable_workflow::Result<()> {
     // Write the chunk to the destination, idempotently.
@@ -181,20 +181,16 @@ pub fn register(worker: &mut Worker) {
         let chunks = input.get(0).and_then(Value::as_array).cloned().unwrap_or_default();
         for (index, chunk) in chunks.iter().enumerate() {
             store_chunk(chunk).await?;
-            let response = ctx
-                .heartbeat(json!({"chunks_done": index + 1, "chunks_total": chunks.len()}))
+            ctx.heartbeat(json!({"chunks_done": index + 1, "chunks_total": chunks.len()}))
                 .await?;
-            if response.should_stop() {
-                return Err(ActivityError::new("ImportStopped", "the Server stopped this attempt").into());
-            }
         }
         Ok(json!(chunks.len()))
     });
 }
 ```
 
-`heartbeat()` 把它的值作为进度 `details` 发送，并返回 Server 的应答。
-当应答带有 `cancel_requested` 或 `can_continue: false` 时，`should_stop()` 为 true。参见
+`heartbeat()` 把它的值作为进度 `details` 发送。如果工作流已被取消，或者本次尝试已超时，它会返回错误。
+用 `?` 把错误传递出去：Worker 随后会停止该活动，并且不上报任何结果。参见
 [Rust 活动心跳](https://rust.durable-workflow.com/durable_workflow/guide/activities/index.html#go-on-where-the-last-attempt-stopped)。
 
 </TabItem>
