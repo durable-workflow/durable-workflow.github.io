@@ -241,8 +241,7 @@ Worker, що виконує workflow, підтримує локальні activi
 потрібно. Локальна activity виконується лише в кореневій області та поза
 `ctx.all()` й іншими комбінаторами, а її посилання не може задавати
 `taskQueue`, `scheduleToStartTimeout` або політику скасування `abandon`. Див.
-[Локальні activity](../polyglot/typescript.md#local-activities) у посібнику з
-TypeScript SDK.
+[`ctx.localActivity()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#localactivity) у довіднику TypeScript API.
 
 </TabItem>
 </Tabs>

@@ -136,7 +136,7 @@ est reconstruit. Le logger du SDK ne l’écrit que la première fois :
 | PHP | `$context->logger()` écrit avec le logger PSR-3 du worker, avec l’identité de l’exécution, une fois que le Server a accepté la tâche de workflow. Consultez [Journalisation de workflow consciente de la relecture](https://php.durable-workflow.com/build/workflows-activities/#log-from-workflow-code). |
 | Python | `ctx.logger` reste muet pendant la relecture et n’ajoute pas l’identité de l’exécution. Consultez [Journalisation consciente de la relecture](https://python.durable-workflow.com/guides/observing/#log-from-a-workflow). |
 | Rust | `ctx.logger()` écrit vers le subscriber `tracing` de l’application avec l’identité de l’exécution. Consultez [Journalisation de workflow consciente du replay](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#log-from-a-workflow). |
-| TypeScript | `ctx.logger` écrit vers le `logger` du worker avec l’identité de l’exécution, et ignore les entrées pendant la relecture. Consultez [Identité du workflow et journalisation](../polyglot/typescript.md#identity-and-logging). |
+| TypeScript | `ctx.logger` écrit vers le `logger` du worker avec l’identité de l’exécution, et ignore les entrées pendant la relecture. Consultez [`ctx.logger`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#logger). |
 
 Une ligne peut quand même manquer ou apparaître deux fois quand un worker
 plante. Si quelque chose doit se produire exactement quand le workflow arrive à

@@ -231,7 +231,7 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 Ein Mitglied ist ein dauerhafter Aufruf im selben Bereich oder ein Zweig
 `(m) => ...`, der genau einen dauerhaften Aufruf über `m` macht. Ein Zweig, der
 einen zweiten Aufruf macht, wird mit `group_member_extra_call` abgelehnt. Siehe
-[Parallele Gruppen in TypeScript](../polyglot/typescript.md#parallel-groups).
+[`ctx.all()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#all).
 
 </TabItem>
 </Tabs>

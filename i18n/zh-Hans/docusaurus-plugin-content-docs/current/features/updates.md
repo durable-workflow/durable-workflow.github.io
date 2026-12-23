@@ -357,7 +357,7 @@ const noteCount = await client
 
 处理器修改工作流的变量并返回结果。它可以是异步的，但不能 await 持久调用。
 `handle.update()` 会等待完成，并且在你没有传入请求 ID 时发送一个随机的请求 ID。参见
-TypeScript SDK 指南中的[更新](../polyglot/typescript.md#updates)。
+TypeScript API 参考中的[`ctx.setUpdateHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setupdatehandler)。
 
 </TabItem>
 </Tabs>

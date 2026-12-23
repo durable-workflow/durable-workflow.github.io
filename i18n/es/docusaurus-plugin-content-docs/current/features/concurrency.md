@@ -232,7 +232,7 @@ Un miembro es una llamada durable hecha en el mismo ámbito, o una rama
 `(m) => ...` que hace exactamente una llamada durable a través de `m`. Una rama
 que hace una segunda llamada se rechaza con `group_member_extra_call`.
 Consulta
-[Grupos paralelos en TypeScript](../polyglot/typescript.md#parallel-groups).
+[`ctx.all()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#all).
 
 </TabItem>
 </Tabs>

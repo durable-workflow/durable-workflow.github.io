@@ -253,8 +253,8 @@ seul processus et saute les délais des temporisateurs et des relances. Le handl
 envoie des signaux, des requêtes de lecture, des mises à jour et des annulations.
 Une activité sans implémentation ni version factice fait échouer le test.
 Consultez
-[Tester des workflows dans le processus](./polyglot/typescript.md#in-process-tests)
-dans le guide du SDK TypeScript.
+[`WorkflowTestEnvironment`](https://typescript.durable-workflow.com/api/sdk/testing/WorkflowTestEnvironment/)
+dans la référence de l’API TypeScript.
 
 </TabItem>
 </Tabs>
@@ -452,8 +452,7 @@ if (result.outcome === 'nondeterminism') {
 
 Si une étape diffère, `outcome` vaut `nondeterminism`, et le message indique
 l’étape enregistrée. `replay()` accepte aussi ce que renvoie
-`WorkflowHandle.history()`. Consultez [Tests de
-relecture](./polyglot/typescript.md#replay) dans le guide du SDK TypeScript.
+`WorkflowHandle.history()`. Consultez [`replay()`](https://typescript.durable-workflow.com/api/sdk/testing/) dans la référence de l’API TypeScript.
 
 </TabItem>
 </Tabs>

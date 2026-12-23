@@ -252,8 +252,8 @@ const handle = await client.start(processOrder, {
 console.log((await handle.describe()).raw['memo']);
 ```
 
-工作流描述在其原始字段中携带 memo。参见 TypeScript SDK 指南中的
-[副作用、版本控制和元数据](../polyglot/typescript.md#versioning)。
+工作流描述在其原始字段中携带 memo。参见 TypeScript API 参考中的
+[`ctx.upsertMemo()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#upsertmemo)。
 
 </TabItem>
 </Tabs>

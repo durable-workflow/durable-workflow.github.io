@@ -266,8 +266,8 @@ console.log((await handle.describe()).raw['memo']);
 ```
 
 The workflow description carries the memo in its raw fields. See
-[Side effects, versioning and metadata](../polyglot/typescript.md#versioning)
-in the TypeScript SDK guide.
+[`ctx.upsertMemo()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#upsertmemo)
+in the TypeScript API reference.
 
 </TabItem>
 </Tabs>

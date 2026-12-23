@@ -191,7 +191,7 @@ export const orderApproval = defineWorkflow(
 );
 ```
 
-期限が先に来ると、`timeout` を指定した `ctx.waitForSignal()` は `null` に、`ctx.condition(key, predicate, { timeout })` は `false` に解決されます。どちらのタイムアウトも整数秒です。TypeScript SDK ガイドの[タイマーと条件](../polyglot/typescript.md#timers)を参照してください。
+期限が先に来ると、`timeout` を指定した `ctx.waitForSignal()` は `null` に、`ctx.condition(key, predicate, { timeout })` は `false` に解決されます。どちらのタイムアウトも整数秒です。TypeScript API リファレンスの[`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition)を参照してください。
 
 </TabItem>
 </Tabs>

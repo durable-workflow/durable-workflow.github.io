@@ -270,8 +270,8 @@ console.log((await handle.describe()).raw['memo']);
 ```
 
 La descripción del workflow lleva el memo en sus campos sin procesar. Consulta
-[Efectos secundarios, versionado y metadatos](../polyglot/typescript.md#versioning)
-en la guía del SDK de TypeScript.
+[`ctx.upsertMemo()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#upsertmemo)
+en la referencia de la API de TypeScript.
 
 </TabItem>
 </Tabs>

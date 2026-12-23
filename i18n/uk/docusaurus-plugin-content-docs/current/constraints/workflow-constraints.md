@@ -132,7 +132,7 @@ activities](../polyglot/typescript.md#define).
 | PHP | `$context->logger()` пише через логер PSR-3 worker, з ідентичністю запуску, після того як Server прийняв workflow task. Див. [Логування workflow з урахуванням replay](https://php.durable-workflow.com/build/workflows-activities/#log-from-workflow-code). |
 | Python | `ctx.logger` мовчить під час replay і не додає ідентичності запуску. Див. [Журналювання з урахуванням replay](https://python.durable-workflow.com/guides/observing/#log-from-a-workflow). |
 | Rust | `ctx.logger()` пише в підписника `tracing` застосунку з ідентичністю запуску. Див. [Журналювання workflow з урахуванням replay](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#log-from-a-workflow). |
-| TypeScript | `ctx.logger` пише в `logger` worker з ідентичністю запуску й відкидає записи під час replay. Див. [Ідентичність workflow і журналювання](../polyglot/typescript.md#identity-and-logging). |
+| TypeScript | `ctx.logger` пише в `logger` worker з ідентичністю запуску й відкидає записи під час replay. Див. [`ctx.logger`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#logger). |
 
 Коли worker аварійно завершується, рядок усе ж може бракувати або з'явитися
 двічі. Якщо щось має статися саме тоді, коли workflow доходить до цього місця,

@@ -203,8 +203,7 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 Un échec d’activité est un `ActivityFailure` avec `activityType`,
 `failureType`, `nonRetryable`, `details` et `timeoutKind`. Un échec de
 workflow enfant est un `ChildWorkflowFailure`, et une portée annulée lève
-`CancelledError`. Consultez [Erreurs](./polyglot/typescript.md#errors) dans
-le guide du SDK TypeScript.
+`CancelledError`. Consultez [`WorkflowFailedError`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowFailedError/) dans la référence de l’API TypeScript.
 
 </TabItem>
 </Tabs>
@@ -520,8 +519,7 @@ démarré à partir d’un workflow défini avec
 `defineWorkflow(name, run, { revision })`, et les workers de sa file doivent
 encore enregistrer cette révision. Un workflow défini sans révision s’exécute
 quand même, mais le Server refuse d’en faire un redrive. Consultez
-[Redrive et réparation](./polyglot/typescript.md#redrive-and-repair) dans le
-guide du SDK TypeScript.
+[`handle.redrive()`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowHandle/#redrive) dans la référence de l’API TypeScript.
 
 </TabItem>
 </Tabs>
@@ -691,7 +689,7 @@ causes et n’annonce rien ; les producteurs n’en envoient donc aucune.
 | PHP | 3.53.0 et versions ultérieures | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 et versions ultérieures | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 et versions ultérieures | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
-| TypeScript | 0.6.0 et versions ultérieures | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
+| TypeScript | 0.6.0 et versions ultérieures | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
 
 ### Déployer les chaînes de causes {#cause-chain-rollout}
 

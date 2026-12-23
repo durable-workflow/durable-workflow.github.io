@@ -202,7 +202,7 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 Невдача activity — це `ActivityFailure` з `activityType`, `failureType`,
 `nonRetryable`, `details` і `timeoutKind`. Невдача дочірнього workflow — це
 `ChildWorkflowFailure`, а скасована область викидає `CancelledError`. Див.
-[Помилки](./polyglot/typescript.md#errors) у посібнику з TypeScript SDK.
+[`WorkflowFailedError`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowFailedError/) у довіднику TypeScript API.
 
 </TabItem>
 </Tabs>
@@ -499,8 +499,7 @@ Server порівнює визначення за revision, тож запуск 
 визначеного через `defineWorkflow(name, run, { revision })`, а worker-и в його
 черзі мають і далі реєструвати цю revision. Workflow, визначений без revision,
 усе одно виконується, але Server відмовляється виконувати для нього redrive.
-Див. [Redrive і repair](./polyglot/typescript.md#redrive-and-repair) у
-посібнику з TypeScript SDK.
+Див. [`handle.redrive()`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowHandle/#redrive) у довіднику TypeScript API.
 
 </TabItem>
 </Tabs>
@@ -659,7 +658,7 @@ workflow у кожному SDK, що читає причини, бачить т�
 | PHP | 3.53.0 і новіші | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 і новіші | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 і новіші | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
-| TypeScript | 0.6.0 і новіші | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
+| TypeScript | 0.6.0 і новіші | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
 
 ### Розгортання ланцюжків причин {#cause-chain-rollout}
 

@@ -222,7 +222,7 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 `cancellationPolicy`、`retryPolicy`、`executionTimeoutSeconds`、`runTimeoutSeconds`、
 `timeoutCleanupSeconds` も指定できます。`retryPolicy` を指定した子には Server の
 `child_workflow_retry_policy` ケイパビリティが必要で、それがない場合 SDK は何も送信する前に拒否します。
-[TypeScript の子ワークフロー](../polyglot/typescript.md#child-workflows)を参照してください。
+[`ctx.child()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#child)を参照してください。
 
 </TabItem>
 </Tabs>

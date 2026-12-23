@@ -1,24 +1,20 @@
 // Extracted from docs/polyglot/typescript.md. Edit the guide, then run
 // node scripts/check-typescript-snippets.js --write.
 import { implementActivity, Worker } from '@durable-workflow/sdk/worker';
-import { charge, fulfil } from './workflows.ts';
+import { processOrder, ship } from './orders.ts';
 
 const worker = new Worker({
-  endpoint: 'http://localhost:8080',
-  token: process.env.DW_WORKER_TOKEN,
-  namespace: 'default',
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+  namespace: process.env.DURABLE_WORKFLOW_NAMESPACE ?? 'default',
   taskQueue: 'orders',
-  workflows: [fulfil],
+  workflows: [processOrder],
   activities: [
-    implementActivity(charge, async (ctx, orderId, amount) => {
-      await ctx.heartbeat({ message: 'charging' });
-      ctx.signal.throwIfAborted();
-      return `receipt-${orderId}-${amount}`;
-    }),
+    implementActivity(ship, async (_ctx, order) => `label for ${order.order_id}`),
   ],
 });
 
-const shutdown = new AbortController();
-process.once('SIGINT', () => shutdown.abort()); // Ctrl+C
-process.once('SIGTERM', () => shutdown.abort());
-await worker.run({ signal: shutdown.signal });
+const stop = new AbortController();
+process.once('SIGINT', () => stop.abort());
+process.once('SIGTERM', () => stop.abort());
+await worker.run({ signal: stop.signal });

@@ -247,7 +247,7 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 `runTimeoutSeconds` і `timeoutCleanupSeconds`. Дочірньому workflow з
 `retryPolicy` потрібна можливість Server `child_workflow_retry_policy`, і без
 неї SDK відхиляє його ще до того, як щось надіслати. Див.
-[Дочірні workflow у TypeScript](../polyglot/typescript.md#child-workflows).
+[`ctx.child()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#child).
 
 </TabItem>
 </Tabs>

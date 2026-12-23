@@ -302,7 +302,7 @@ const stage = await client.handle<string>('order-1042').query(currentStage);
 Обробник читає змінні відтвореного workflow і повертає відповідь синхронно.
 Він не повинен змінювати стан. Обробник, що завершився невдачею, викидає в
 клієнті `WorkflowQueryFailedError`. Див.
-[Query](../polyglot/typescript.md#queries) у посібнику з TypeScript SDK.
+[`ctx.setQueryHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setqueryhandler) у довіднику TypeScript API.
 
 </TabItem>
 </Tabs>

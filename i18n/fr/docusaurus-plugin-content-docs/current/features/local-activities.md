@@ -247,8 +247,7 @@ aucune activation n’est nécessaire. Une activité locale ne s’exécute que 
 la portée racine et en dehors de `ctx.all()` et des autres combinateurs, et sa
 référence ne peut pas définir de `taskQueue`, de `scheduleToStartTimeout` ni
 la politique d’annulation `abandon`. Consultez
-[Activités locales](../polyglot/typescript.md#local-activities) dans le guide
-du SDK TypeScript.
+[`ctx.localActivity()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#localactivity) dans la référence de l’API TypeScript.
 
 </TabItem>
 </Tabs>

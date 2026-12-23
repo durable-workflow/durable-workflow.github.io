@@ -245,8 +245,7 @@ Aktivierung ist nicht nötig. Eine lokale Aktivität läuft nur im Wurzelbereich
 und außerhalb von `ctx.all()` und anderen Kombinatoren, und ihre Referenz kann
 weder eine `taskQueue`, einen `scheduleToStartTimeout` noch die
 Abbruchrichtlinie `abandon` setzen. Siehe
-[Lokale Aktivitäten](../polyglot/typescript.md#local-activities) im
-TypeScript-SDK-Leitfaden.
+[`ctx.localActivity()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#localactivity) in der TypeScript-API-Referenz.
 
 </TabItem>
 </Tabs>

@@ -140,7 +140,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
 CLI-команда `dw namespace:create` робить те саме, як і клієнти SDK
 [Go](https://go.durable-workflow.com/sdk/client/#Client.CreateNamespace), PHP, [Python](https://python.durable-workflow.com/guides/client/#namespaces-queues-and-maintenance),
 [Rust](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#namespaces) та
-[TypeScript](./typescript.md#namespaces).
+[TypeScript](https://typescript.durable-workflow.com/api/sdk/client/Client/#createnamespace).
 
 Назви namespace переводяться в нижній регістр і можуть містити літери,
 цифри, крапку, підкреслення та дефіс. Після нормалізації вони мають бути

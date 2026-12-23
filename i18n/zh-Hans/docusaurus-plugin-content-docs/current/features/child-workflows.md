@@ -220,7 +220,7 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 `runTimeoutSeconds` 和 `timeoutCleanupSeconds`。带有 `retryPolicy`
 的子工作流需要 Server 的 `child_workflow_retry_policy` 能力；没有该能力时，SDK
 会在发送任何内容之前拒绝它。参见
-[TypeScript 子工作流](../polyglot/typescript.md#child-workflows)。
+[`ctx.child()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#child)。
 
 </TabItem>
 </Tabs>

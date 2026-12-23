@@ -248,7 +248,7 @@ export const importChunksActivity = implementActivity(importChunks, async (ctx, 
 
 Wenn der Server antwortet, dass der Versuch anhalten muss, bricht `ctx.signal`
 mit einem `ActivityStopped`-Grund ab. Siehe
-[Aktivitäten in TypeScript](../polyglot/typescript.md#activities).
+[`ctx.heartbeat()`](https://typescript.durable-workflow.com/api/sdk/worker/ActivityContext/#heartbeat).
 
 </TabItem>
 </Tabs>

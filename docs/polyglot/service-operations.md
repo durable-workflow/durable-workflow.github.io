@@ -23,7 +23,7 @@ Support in workflow code: <SdkSupport feature="service_calls" />.
 | PHP SDK | `WorkflowContext::serviceOperation()` | Array option `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Keyword `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` on a `NexusServiceOptions::new()` ([Rust documentation](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)) |
-| TypeScript SDK | From 0.6.0: `ctx.serviceOperation(...)` ([TypeScript SDK guide](./typescript.md#service-operations)) | Option `namespace: 'billing'` |
+| TypeScript SDK | From 0.6.0: `ctx.serviceOperation(...)` ([TypeScript API reference](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#serviceoperation)) | Option `namespace: 'billing'` |
 
 :::note Invocable carriers
 The Server runs service calls written in workflow code from release

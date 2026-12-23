@@ -291,9 +291,7 @@ démarrage](https://go.durable-workflow.com/sdk/client/#StartOptions) dans la
 documentation Go. Consultez [Nettoyage à l’expiration et budget
 d’historique](https://php.durable-workflow.com/build/failures-retries/#reserve-cleanup-time-before-a-timeout) pour PHP.
 En TypeScript, l’attente du workflow est rejetée avec une `CancelledError` dont
-la `cancellationCause` vaut `'timeout'` ; consultez [Nettoyage à
-l’expiration](../polyglot/typescript.md#timeout-cleanup) dans le guide du SDK
-TypeScript.
+la `cancellationCause` vaut `'timeout'` ; consultez [`timeoutCleanupSeconds`](https://typescript.durable-workflow.com/api/sdk/client/StartWorkflowOptions/#timeoutcleanupseconds) dans la référence de l’API TypeScript.
 
 ## Bail de tâche de workflow {#workflow-task-lease}
 

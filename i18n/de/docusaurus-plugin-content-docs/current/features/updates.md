@@ -390,7 +390,7 @@ Der Handler ändert die Variablen des Workflows und gibt das Ergebnis zurück.
 Er kann asynchron sein, darf aber keinen dauerhaften Aufruf erwarten.
 `handle.update()` wartet auf den Abschluss und sendet eine zufällige
 Request-ID, wenn Sie keine übergeben. Siehe
-[Updates](../polyglot/typescript.md#updates) im TypeScript-SDK-Leitfaden.
+[`ctx.setUpdateHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setupdatehandler) in der TypeScript-API-Referenz.
 
 </TabItem>
 </Tabs>

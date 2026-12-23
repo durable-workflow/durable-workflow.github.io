@@ -199,8 +199,8 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 An activity failure is an `ActivityFailure` with `activityType`,
 `failureType`, `nonRetryable`, `details` and `timeoutKind`. A child workflow
 failure is a `ChildWorkflowFailure`, and a cancelled scope throws
-`CancelledError`. See [Errors](./polyglot/typescript.md#errors) in the
-TypeScript SDK guide.
+`CancelledError`. See [`WorkflowFailedError`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowFailedError/) in the
+TypeScript API reference.
 
 </TabItem>
 </Tabs>
@@ -484,8 +484,8 @@ The Server compares definitions by revision, so the run must have started
 from a workflow defined with `defineWorkflow(name, run, { revision })`, and
 the workers on its queue must still register that revision. A workflow
 defined without a revision still runs, but the Server refuses to redrive it.
-See [Redrive and repair](./polyglot/typescript.md#redrive-and-repair) in the
-TypeScript SDK guide.
+See [`handle.redrive()`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowHandle/#redrive) in the
+TypeScript API reference.
 
 </TabItem>
 </Tabs>
@@ -639,7 +639,7 @@ producers send none.
 | PHP | 3.53.0 and later | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 and later | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 and later | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
-| TypeScript | 0.6.0 and later | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
+| TypeScript | 0.6.0 and later | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
 
 ### Roll out cause chains {#cause-chain-rollout}
 

@@ -229,7 +229,7 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 Учасник — це durable виклик, зроблений у тій самій області, або гілка
 `(m) => ...`, яка робить рівно один durable виклик через `m`. Гілку, що
 робить другий виклик, відхилено з `group_member_extra_call`. Див.
-[Паралельні групи в TypeScript](../polyglot/typescript.md#parallel-groups).
+[`ctx.all()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#all).
 
 </TabItem>
 </Tabs>

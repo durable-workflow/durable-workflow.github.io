@@ -392,8 +392,7 @@ Le gestionnaire modifie les variables du workflow et renvoie le résultat. Il
 peut être asynchrone, mais ne peut pas attendre un appel durable.
 `handle.update()` attend la complétion et envoie un identifiant de requête
 aléatoire si vous n’en passez pas. Consultez
-[Mises à jour](../polyglot/typescript.md#updates) dans le guide du SDK
-TypeScript.
+[`ctx.setUpdateHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setupdatehandler) dans la référence de l’API TypeScript.
 
 </TabItem>
 </Tabs>

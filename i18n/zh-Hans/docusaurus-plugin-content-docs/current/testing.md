@@ -209,7 +209,7 @@ test('charges the order', async () => {
 });
 ```
 
-`WorkflowTestEnvironment` 在一个进程内运行工作流及其子工作流，并跳过定时器和重试延迟。句柄可以发送信号、查询、更新和取消请求。如果某个活动既没有实现，也没有对应的伪造活动，测试就会失败。参见 TypeScript SDK 指南中的[在进程内测试工作流](./polyglot/typescript.md#in-process-tests)。
+`WorkflowTestEnvironment` 在一个进程内运行工作流及其子工作流，并跳过定时器和重试延迟。句柄可以发送信号、查询、更新和取消请求。如果某个活动既没有实现，也没有对应的伪造活动，测试就会失败。参见 TypeScript API 参考中的[`WorkflowTestEnvironment`](https://typescript.durable-workflow.com/api/sdk/testing/WorkflowTestEnvironment/)。
 
 </TabItem>
 </Tabs>
@@ -365,7 +365,7 @@ if (result.outcome === 'nondeterminism') {
 }
 ```
 
-如果某个步骤不同，`outcome` 为 `nondeterminism`，消息会指出已记录的步骤。`replay()` 也接受 `WorkflowHandle.history()` 的返回值。参见 TypeScript SDK 指南中的[重放测试](./polyglot/typescript.md#replay)。
+如果某个步骤不同，`outcome` 为 `nondeterminism`，消息会指出已记录的步骤。`replay()` 也接受 `WorkflowHandle.history()` 的返回值。参见 TypeScript API 参考中的[`replay()`](https://typescript.durable-workflow.com/api/sdk/testing/)。
 
 </TabItem>
 </Tabs>

@@ -290,8 +290,7 @@ Une réception est attendue seule : elle ne peut pas être membre de
 `ctx.all()` ni de `ctx.race()`. `handle.appendMessage(stream, messageId, ...args)`
 renvoie un `MessageAppendReceipt` avec l’`outcome`, la `position` et la
 `cursorPosition`. Consultez
-[Flux de messages](../polyglot/typescript.md#message-streams) dans le guide du
-SDK TypeScript.
+[`MessageStream`](https://typescript.durable-workflow.com/api/sdk/workflow/MessageStream/) dans la référence de l’API TypeScript.
 
 </TabItem>
 </Tabs>
