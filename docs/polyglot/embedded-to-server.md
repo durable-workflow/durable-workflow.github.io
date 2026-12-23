@@ -317,6 +317,9 @@ Exported workflow history for run [01mafzetvgjrkzhp9teac9mgnq] to [storage/workf
 Export without redaction. The Server refuses redacted bundles, because it needs
 the real inputs and results.
 
+Until step 5 is done, don't send the run any signals, updates or cancellations. The
+exported file wouldn't contain them, so they would be lost.
+
 ### 3. Try the import
 
 With `dry_run=true`, the Server checks everything and stores nothing. The
@@ -365,8 +368,8 @@ The answer is `201`. If you send the same file again, the answer is `200` with
 ### 5. Close the run in the Laravel application
 
 The import doesn't change the embedded copy. Without this step, both sides
-would continue the run and call its activities twice. Terminate every imported
-run that was still open, before you start the queue workers again:
+would continue the run and call its activities twice. Before you start the queue
+workers again, terminate every imported run that was still open:
 
 ```php
 use Workflow\V2\WorkflowStub;
@@ -401,7 +404,7 @@ limits no longer apply, and you can import it to keep its history.
 | waits, or has waited, for a condition (`await` with a closure) | `open_run.condition_wait` |
 | has started a child workflow, or is one | `open_run.child_workflow`, `open_run.child_of_parent` |
 | waits for a signal with a timeout, or has waited for one in vain | `open_run.signal_timeout` |
-| waits for the first of several things | `open_run.selection` |
+| uses `select()` to wait for the first of several results | `open_run.selection` |
 | has a parallel group with members other than activities and timers, or a group inside a group | `open_run.group_member`, `open_run.nested_group` |
 | has a timeout for the whole workflow | `open_run.workflow_timeout` |
 | is already cleaning up after a cancellation | `open_run.cancellation_delivered` |

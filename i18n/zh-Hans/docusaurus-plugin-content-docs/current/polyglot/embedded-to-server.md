@@ -215,7 +215,7 @@ curl "$SERVER/api/workflows/orders-shadow-1001" \
 
 ## 阶段 E：导入符合条件的嵌入式 v2 运行 {#phase-e-import-eligible-embedded-v2-runs}
 
-很快就会结束的运行，最简单的做法是让它们留在原处。其他运行可以由 Server 中途接管：正在等待信号、计时器或活动的运行会在 Server 上继续，工作流 ID 和历史保持不变。这需要 Server 3.75.0 或更高版本。
+很快就会结束的运行，最简单的做法是让它们留在原处。其他运行可以由 Server 中途接管：正在等待信号、定时器或活动的运行会在 Server 上继续，工作流 ID 和历史保持不变。这需要 Server 3.75.0 或更高版本。
 
 导入要么全部成功，要么什么都不做。Server 首先检查自己能否继续该运行。如果不能，它会拒绝导入、说明原因，并且不保存任何内容。
 
@@ -231,7 +231,7 @@ curl "$SERVER/api/workflows/orders-shadow-1001" \
 
 ### 2. 停止嵌入式队列 Worker 并导出运行 {#2-stop-the-embedded-queue-workers-and-export-the-run}
 
-停止执行工作流和活动的队列 Worker，并让它们完成手头的工作。然后在 Laravel 应用中导出每个运行：
+停止负责执行工作流和活动的队列 Worker，并让它们完成手头的工作。然后在 Laravel 应用中导出每个运行：
 
 ```bash
 php artisan workflow:v2:history-export order-201 \
@@ -242,7 +242,9 @@ php artisan workflow:v2:history-export order-201 \
 Exported workflow history for run [01mafzetvgjrkzhp9teac9mgnq] to [storage/workflow-history/order-201.json].
 ```
 
-导出时不要遮盖数据。Server 需要真实的输入和结果，因此会拒绝数据被遮盖的包。
+导出时不要脱敏。Server 需要真实的输入和结果，因此会拒绝已脱敏的包。
+
+在完成第 5 步之前，不要向该运行发送信号、更新或取消请求。导出的文件不会包含它们，因此它们会丢失。
 
 ### 3. 试运行导入 {#3-try-the-import}
 
@@ -308,7 +310,7 @@ curl "$SERVER/api/workflows/order-201" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2"
 ```
 
-`status` 显示运行当前的状态。对于导入的运行，`engine_source` 为 `embedded_v2_import`，`import_id` 为您选定的名称。计时器保留原来的时间。如果该时间在迁移期间已过，工作流会立即继续。
+`status` 显示运行当前的状态。对于导入的运行，`engine_source` 为 `embedded_v2_import`，`import_id` 为您选定的名称。定时器保留原来的时间。如果该时间在迁移期间已过，工作流会立即继续。
 
 ### Server 不接管的运行 {#runs-that-the-server-doesnt-take-over}
 
@@ -319,11 +321,11 @@ curl "$SERVER/api/workflows/order-201" \
 | 正在等待或曾经等待条件（传入闭包的 `await`） | `open_run.condition_wait` |
 | 启动过子工作流，或本身就是子工作流 | `open_run.child_workflow`, `open_run.child_of_parent` |
 | 正在等待有时限的信号，或曾等待但未等到 | `open_run.signal_timeout` |
-| 等待多个结果中最先出现的一个 | `open_run.selection` |
-| 包含除活动和计时器以外成员的并行组，或组中嵌套的组 | `open_run.group_member`, `open_run.nested_group` |
+| 使用 `select()` 等待多个结果中最先出现的一个 | `open_run.selection` |
+| 包含除活动和定时器以外成员的并行组，或组中嵌套的组 | `open_run.group_member`, `open_run.nested_group` |
 | 对整个工作流设有时限 | `open_run.workflow_timeout` |
 | 已在执行取消后的清理 | `open_run.cancellation_delivered` |
-| 有已取消的计时器 | `open_run.timer_cancelled` |
+| 有已取消的定时器 | `open_run.timer_cancelled` |
 | 使用消息流 | `open_run.message_stream` |
 | 已接受一个更新，但工作流尚未应用它 | `open_run.update_not_applied` |
 | 有失败的工作流任务或活动任务 | `open_run.task_failed` |
@@ -334,7 +336,7 @@ curl "$SERVER/api/workflows/order-201" \
 | 响应中的 `rule` | 处理方法 |
 | --- | --- |
 | `tasks.leased_task_present` | 导出时仍有队列 Worker 持有任务。停止 Worker，等待任务完成，然后重新导出。 |
-| `bundle.redacted_payloads` | 重新导出，不要遮盖数据。 |
+| `bundle.redacted_payloads` | 重新导出，不要脱敏。 |
 | `bundle.integrity_failed` | 文件在导出后被更改。请重新导出。 |
 | `workflow.non_terminal_not_current` | 该工作流有更新的运行。请导出那个运行。 |
 | `workflow.source_runtime_unsupported` | 文件来自 Server 或 Workflow v1。只能导入嵌入式 2.0 包的运行。 |

@@ -96,9 +96,9 @@ Préservez ces règles pendant toute la migration :
   de compatibilité stables entre les deux runtimes.
 - Dirigez les signaux, requêtes de lecture, mises à jour, réparations,
   annulations, arrêts forcés et archivages vers le runtime propriétaire de la cible.
-- Arrêtez les workers de file embarqués avant d’exporter une exécution, et fermez
-  dans l’application Laravel chaque exécution ouverte importée avant de les
-  redémarrer.
+- Arrêtez les workers de file embarqués avant d’exporter une exécution et, avant de
+  les redémarrer, clôturez dans l’application Laravel chaque exécution ouverte
+  importée.
 - La neutralité des langages fait partie du contrat : les workflows gérés
   par Server utilisent des alias stables et le schéma Avro Value fixe,
   sans noms de classes ni formats de données réservés à PHP.
@@ -335,6 +335,10 @@ Exported workflow history for run [01mafzetvgjrkzhp9teac9mgnq] to [storage/workf
 Exportez sans masquer de données. Server refuse les bundles masqués, car il a
 besoin des entrées et des résultats réels.
 
+Tant que l’étape 5 n’est pas terminée, n’envoyez à l’exécution ni signaux, ni mises
+à jour, ni annulations. Le fichier exporté ne les contiendrait pas, et ils seraient
+perdus.
+
 ### 3. Essayer l’import {#3-try-the-import}
 
 Avec `dry_run=true`, Server vérifie tout et n’enregistre rien. `import_id` est un
@@ -380,12 +384,12 @@ curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover"
 La réponse est `201`. Si vous renvoyez le même fichier, la réponse est `200` avec
 `already_imported`, et rien ne change.
 
-### 5. Clore l’exécution dans l’application Laravel {#5-close-the-run-in-the-laravel-application}
+### 5. Clôturer l’exécution dans l’application Laravel {#5-close-the-run-in-the-laravel-application}
 
 L’import ne modifie pas la copie embarquée. Sans cette étape, les deux côtés
-poursuivraient l’exécution et appelleraient ses activités deux fois. Arrêtez de
-force chaque exécution importée encore ouverte avant de redémarrer les workers de
-file :
+poursuivraient l’exécution et appelleraient ses activités deux fois. Avant de
+redémarrer les workers de file, arrêtez de force chaque exécution importée qui
+était encore ouverte :
 
 ```php
 use Workflow\V2\WorkflowStub;
@@ -421,7 +425,7 @@ pour conserver son historique.
 | attend, ou a attendu, une condition (`await` avec une closure) | `open_run.condition_wait` |
 | a démarré un workflow enfant, ou en est un | `open_run.child_workflow`, `open_run.child_of_parent` |
 | attend un signal avec un délai limite, ou en a attendu un en vain | `open_run.signal_timeout` |
-| attend le premier de plusieurs résultats | `open_run.selection` |
+| attend avec `select()` le premier de plusieurs résultats | `open_run.selection` |
 | a un groupe parallèle avec d’autres membres que des activités et des minuteurs, ou un groupe dans un autre | `open_run.group_member`, `open_run.nested_group` |
 | a un délai limite pour tout le workflow | `open_run.workflow_timeout` |
 | effectue déjà son nettoyage après une annulation | `open_run.cancellation_delivered` |

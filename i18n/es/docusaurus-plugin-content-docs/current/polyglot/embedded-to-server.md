@@ -60,7 +60,7 @@ Mantén estas reglas durante toda la migración:
 - Configura el servidor como dependencia remota explícita: fija URL base, espacio de nombres, cola y autenticación directamente en lugar de inferirlos de la configuración local de Laravel.
 - Mantén estables entre runtimes los ID de workflow, reglas de selección de ejecución, claves de tipo de workflow/actividad, etiqueta de códec (`avro`) y marcadores de compatibilidad.
 - Enruta señales, consultas, actualizaciones, reparación, cancelación, terminación y archivo al runtime propietario de la ejecución.
-- Detén los workers de cola integrados antes de exportar una ejecución, y cierra en la aplicación Laravel cada ejecución abierta importada antes de volver a iniciarlos.
+- Detén los workers de cola integrados antes de exportar una ejecución, y, antes de volver a iniciarlos, cierra en la aplicación Laravel cada ejecución abierta importada.
 - Incluye la independencia del lenguaje en el contrato: los workflows gestionados por el servidor utilizan alias estables y el esquema fijo Avro Value, no nombres de clases ni formatos de carga exclusivos de PHP.
 
 ## Fase A: preparar v2 integrado {#phase-a-prepare-embedded-v2}
@@ -256,6 +256,8 @@ Exported workflow history for run [01mafzetvgjrkzhp9teac9mgnq] to [storage/workf
 
 Exporta sin ocultar datos. El Server rechaza los paquetes con datos ocultos, porque necesita las entradas y los resultados reales.
 
+Hasta completar el paso 5, no envíes a la ejecución señales, actualizaciones ni cancelaciones. El archivo exportado no las contendría y se perderían.
+
 ### 3. Prueba la importación {#3-try-the-import}
 
 Con `dry_run=true`, el Server lo comprueba todo y no guarda nada. `import_id` es un nombre que eliges para esta migración. Una ejecución importada lo conserva.
@@ -301,7 +303,7 @@ La respuesta es `201`. Si envías otra vez el mismo archivo, la respuesta es `20
 
 ### 5. Cierra la ejecución en la aplicación Laravel {#5-close-the-run-in-the-laravel-application}
 
-La importación no modifica la copia integrada. Sin este paso, ambos lados continuarían la ejecución y llamarían dos veces a sus actividades. Termina cada ejecución importada que siguiera abierta antes de volver a iniciar los workers de cola:
+La importación no modifica la copia integrada. Sin este paso, ambos lados continuarían la ejecución y llamarían dos veces a sus actividades. Antes de volver a iniciar los workers de cola, termina (terminate) cada ejecución importada que siguiera abierta:
 
 ```php
 use Workflow\V2\WorkflowStub;
@@ -331,7 +333,7 @@ Deja que estas ejecuciones terminen en la aplicación Laravel. Cuando una ejecuc
 | espera, o ha esperado, una condición (`await` con un closure) | `open_run.condition_wait` |
 | ha iniciado un workflow hijo, o es uno | `open_run.child_workflow`, `open_run.child_of_parent` |
 | espera una señal con límite de tiempo, o la ha esperado en vano | `open_run.signal_timeout` |
-| espera el primero de varios resultados | `open_run.selection` |
+| espera con `select()` el primero de varios resultados | `open_run.selection` |
 | tiene un grupo paralelo con miembros que no son actividades ni temporizadores, o un grupo dentro de otro | `open_run.group_member`, `open_run.nested_group` |
 | tiene un límite de tiempo para todo el workflow | `open_run.workflow_timeout` |
 | ya está haciendo la limpieza tras una cancelación | `open_run.cancellation_delivered` |
@@ -369,7 +371,7 @@ Utiliza la guía de [Go](/docs/polyglot/go), [Python](/docs/polyglot/python), [R
 - [ ] Los operadores pueden listar workflows, inspeccionar colas y ver registros de workers.
 - [ ] Los iniciadores integrados antiguos se pausan o trasladan para impedir inicios con claves de negocio duplicadas en ambos runtimes.
 - [ ] Las ejecuciones que se van a importar se exportaron con los workers de cola integrados detenidos, y el Server las acepta con `dry_run=true`.
-- [ ] Cada ejecución abierta importada está terminada en la aplicación Laravel.
+- [ ] Cada ejecución abierta importada se ha terminado (terminate) en la aplicación Laravel.
 - [ ] Las ejecuciones importadas muestran `engine_source: embedded_v2_import` y tu `import_id`.
 - [ ] Las ejecuciones antiguas cerradas que solo requieren conservación se exportan a almacenamiento duradero.
 
@@ -385,7 +387,7 @@ Utiliza la guía de [Go](/docs/polyglot/go), [Python](/docs/polyglot/python), [R
 | El workflow antiguo no responde a señales/consultas/actualizaciones del servidor | Se inició integrado | Envía comandos mediante la aplicación integrada hasta que termine |
 | La importación responde `422` | El Server no puede continuar esta ejecución, o la exportación no se puede usar | Busca la `rule` en la [fase E](#phase-e-import-eligible-embedded-v2-runs) |
 | Una ejecución importada es visible, pero no pasa nada | Ningún worker ha registrado el tipo de la ejecución en su cola | Compara `workflow_type` y `task_queue` de la ejecución con `GET /api/workers` |
-| Una actividad se ejecutó dos veces tras una importación | La copia integrada seguía abierta cuando se reiniciaron sus workers de cola | Termina la ejecución importada en la aplicación Laravel; consulta la [fase E](#phase-e-import-eligible-embedded-v2-runs) |
+| Una actividad se ejecutó dos veces tras una importación | La copia integrada seguía abierta cuando se reiniciaron sus workers de cola | Termina (terminate) la ejecución importada en la aplicación Laravel; consulta la [fase E](#phase-e-import-eligible-embedded-v2-runs) |
 
 ## Guías relacionadas {#related-guides}
 

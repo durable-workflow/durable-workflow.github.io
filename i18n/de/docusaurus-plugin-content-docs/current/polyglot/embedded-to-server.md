@@ -92,7 +92,7 @@ Halten Sie diese Regeln während der gesamten Migration ein:
   Archivierung an dieselbe Laufzeitumgebung, der der Ziellauf gehört.
 - Stoppen Sie die eingebetteten Queue-Worker, bevor Sie einen Lauf exportieren, und
   schließen Sie jeden importierten offenen Lauf in der Laravel-Anwendung, bevor Sie
-  sie wieder starten.
+  die Worker wieder starten.
 - Behandeln Sie Sprachneutralität als Teil des Migrationsvertrags:
   Serververwaltete Workflows verwenden stabile Aliasse und das feste
   Avro-Value-Schema statt reiner PHP-Klassennamen oder Nutzlastformate.
@@ -326,6 +326,9 @@ Exported workflow history for run [01mafzetvgjrkzhp9teac9mgnq] to [storage/workf
 Exportieren Sie ohne Schwärzung. Der Server lehnt geschwärzte Pakete ab, weil er
 die echten Eingaben und Ergebnisse braucht.
 
+Senden Sie dem Lauf bis zum Abschluss von Schritt 5 keine Signale, Updates oder
+Abbrüche. Sie wären nicht in der exportierten Datei und gingen verloren.
+
 ### 3. Den Import ausprobieren {#3-try-the-import}
 
 Mit `dry_run=true` prüft der Server alles und speichert nichts. Die `import_id`
@@ -375,9 +378,9 @@ Die Antwort ist `201`. Senden Sie dieselbe Datei noch einmal, ist die Antwort
 ### 5. Den Lauf in der Laravel-Anwendung schließen {#5-close-the-run-in-the-laravel-application}
 
 Der Import ändert die eingebettete Kopie nicht. Ohne diesen Schritt würden beide
-Seiten den Lauf fortsetzen und seine Aktivitäten doppelt aufrufen. Terminieren Sie
-jeden importierten Lauf, der noch offen war, bevor Sie die Queue-Worker wieder
-starten:
+Seiten den Lauf fortsetzen und seine Aktivitäten doppelt aufrufen. Bevor Sie die
+Queue-Worker wieder starten, terminieren Sie jeden importierten Lauf, der noch
+offen war:
 
 ```php
 use Workflow\V2\WorkflowStub;
@@ -413,7 +416,7 @@ Historie zu behalten.
 | wartet oder wartete auf eine Bedingung (`await` mit einer Closure) | `open_run.condition_wait` |
 | hat einen Kind-Workflow gestartet oder ist selbst einer | `open_run.child_workflow`, `open_run.child_of_parent` |
 | wartet auf ein Signal mit Zeitlimit oder hat vergeblich auf eines gewartet | `open_run.signal_timeout` |
-| wartet auf das erste von mehreren Ergebnissen | `open_run.selection` |
+| wartet mit `select()` auf das erste von mehreren Ergebnissen | `open_run.selection` |
 | hat eine parallele Gruppe mit anderen Mitgliedern als Aktivitäten und Timern oder eine Gruppe in einer Gruppe | `open_run.group_member`, `open_run.nested_group` |
 | hat ein Zeitlimit für den ganzen Workflow | `open_run.workflow_timeout` |
 | räumt nach einem Abbruch bereits auf | `open_run.cancellation_delivered` |

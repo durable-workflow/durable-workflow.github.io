@@ -244,6 +244,8 @@ Exported workflow history for run [01mafzetvgjrkzhp9teac9mgnq] to [storage/workf
 
 データを伏せずにエクスポートしてください。Server は実際の入力と結果を必要とするため、伏せ字にしたバンドルを拒否します。
 
+手順 5 が終わるまで、この実行にシグナル、更新、キャンセルを送らないでください。エクスポートしたファイルには含まれず、失われます。
+
 ### 3. インポートを試す {#3-try-the-import}
 
 `dry_run=true` を付けると、Server はすべてを確認し、何も保存しません。`import_id` は、この移行のために自由に決める名前です。インポートした実行はこの名前を保持します。
@@ -319,7 +321,7 @@ curl "$SERVER/api/workflows/order-201" \
 | 条件を待っている、または待ったことがある（クロージャを渡した `await`） | `open_run.condition_wait` |
 | 子ワークフローを開始した、または自身が子ワークフローである | `open_run.child_workflow`, `open_run.child_of_parent` |
 | 期限付きでシグナルを待っている、または待ったがシグナルが届かなかった | `open_run.signal_timeout` |
-| 複数のうち最初の結果を待つ | `open_run.selection` |
+| `select()` で、複数のうち最初の結果を待つ | `open_run.selection` |
 | アクティビティとタイマー以外を含む並列グループ、またはグループの中のグループがある | `open_run.group_member`, `open_run.nested_group` |
 | ワークフロー全体に期限がある | `open_run.workflow_timeout` |
 | キャンセル後の後始末をすでに行っている | `open_run.cancellation_delivered` |

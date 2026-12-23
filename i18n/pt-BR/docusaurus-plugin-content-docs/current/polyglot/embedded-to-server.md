@@ -89,8 +89,8 @@ Mantenha estas regras durante toda a migração:
   compatibilidade nos dois runtimes.
 - Roteie sinais, consultas, atualizações, reparo, cancelamento, terminação e
   arquivamento ao mesmo runtime que possui a execução de destino.
-- Pare os workers de fila embarcados antes de exportar uma execução e feche, na
-  aplicação Laravel, cada execução aberta importada antes de iniciá-los de novo.
+- Pare os workers de fila embarcados antes de exportar uma execução e, antes de
+  iniciá-los de novo, feche na aplicação Laravel cada execução aberta importada.
 - Trate a neutralidade de linguagem como parte do contrato: workflows
   gerenciados pelo servidor usam aliases estáveis e o schema fixo Avro Value,
   não nomes de classes ou formatos de payload exclusivos de PHP.
@@ -284,8 +284,8 @@ de controle do servidor.
 ## Fase E: importar execuções v2 embarcadas elegíveis {#phase-e-import-eligible-embedded-v2-runs}
 
 O mais simples é deixar onde estão as execuções que terminam em breve. As outras o
-Server pode assumir no meio do caminho: uma execução que espera um sinal, um timer
-ou uma atividade continua lá, com o mesmo ID de workflow e o mesmo histórico. Para
+Server pode assumir no meio do caminho: uma execução que espera um sinal, um
+temporizador ou uma atividade continua lá, com o mesmo ID de workflow e o mesmo histórico. Para
 isso, você precisa do Server 3.75.0 ou posterior.
 
 Uma importação acontece por inteiro ou não acontece. O Server verifica primeiro se
@@ -321,6 +321,9 @@ Exported workflow history for run [01mafzetvgjrkzhp9teac9mgnq] to [storage/workf
 
 Exporte sem ocultar dados. O Server recusa pacotes com dados ocultos, porque
 precisa das entradas e dos resultados reais.
+
+Até concluir o passo 5, não envie sinais, atualizações nem cancelamentos à
+execução. O arquivo exportado não os conteria, e eles se perderiam.
 
 ### 3. Teste a importação {#3-try-the-import}
 
@@ -370,9 +373,9 @@ A resposta é `201`. Se você enviar o mesmo arquivo de novo, a resposta é `200
 ### 5. Feche a execução na aplicação Laravel {#5-close-the-run-in-the-laravel-application}
 
 A importação não altera a cópia embarcada. Sem este passo, os dois lados
-continuariam a execução e chamariam suas atividades duas vezes. Termine cada
-execução importada que ainda estava aberta antes de iniciar de novo os workers de
-fila:
+continuariam a execução e chamariam suas atividades duas vezes. Antes de iniciar de
+novo os workers de fila, termine (terminate) cada execução importada que ainda
+estava aberta:
 
 ```php
 use Workflow\V2\WorkflowStub;
@@ -394,7 +397,7 @@ curl "$SERVER/api/workflows/order-201" \
 
 `status` mostra em que ponto a execução está. Em uma execução importada,
 `engine_source` é `embedded_v2_import`, e `import_id` é o nome que você escolheu.
-Um timer mantém seu horário original. Se ele passou durante a mudança, o workflow
+Um temporizador mantém seu horário original. Se ele passou durante a mudança, o workflow
 continua imediatamente.
 
 ### Execuções que o Server não assume {#runs-that-the-server-doesnt-take-over}
@@ -407,15 +410,15 @@ estes limites deixam de valer, e você pode importá-la para manter seu históri
 | espera, ou já esperou, por uma condição (`await` com uma closure) | `open_run.condition_wait` |
 | iniciou um workflow filho, ou é um | `open_run.child_workflow`, `open_run.child_of_parent` |
 | espera um sinal com limite de tempo, ou esperou por um em vão | `open_run.signal_timeout` |
-| espera o primeiro de vários resultados | `open_run.selection` |
-| tem um grupo paralelo com membros que não são atividades nem timers, ou um grupo dentro de outro | `open_run.group_member`, `open_run.nested_group` |
+| espera com `select()` o primeiro de vários resultados | `open_run.selection` |
+| tem um grupo paralelo com membros que não são atividades nem temporizadores, ou um grupo dentro de outro | `open_run.group_member`, `open_run.nested_group` |
 | tem um limite de tempo para o workflow inteiro | `open_run.workflow_timeout` |
 | já está fazendo a limpeza após um cancelamento | `open_run.cancellation_delivered` |
-| tem um timer cancelado | `open_run.timer_cancelled` |
+| tem um temporizador cancelado | `open_run.timer_cancelled` |
 | usa um fluxo de mensagens | `open_run.message_stream` |
 | aceitou uma atualização que o workflow ainda não aplicou | `open_run.update_not_applied` |
 | tem uma tarefa de workflow ou de atividade com falha | `open_run.task_failed` |
-| está presa a um marcador de compatibilidade de workers | `open_run.compatibility` |
+| está fixada a um marcador de compatibilidade de workers | `open_run.compatibility` |
 
 Estes casos você mesmo pode resolver:
 
@@ -453,7 +456,7 @@ use a [referência do protocolo de workers](/docs/polyglot/worker-protocol).
   inícios com chaves de negócio duplicadas nos dois runtimes.
 - [ ] As execuções a importar foram exportadas com os workers de fila embarcados
   parados, e o Server as aceita com `dry_run=true`.
-- [ ] Cada execução aberta importada está terminada na aplicação Laravel.
+- [ ] Cada execução aberta importada foi terminada (terminate) na aplicação Laravel.
 - [ ] Execuções importadas mostram `engine_source: embedded_v2_import` e o seu `import_id`.
 - [ ] Execuções antigas fechadas que só precisam de retenção são exportadas
   para armazenamento durável.
@@ -470,7 +473,7 @@ use a [referência do protocolo de workers](/docs/polyglot/worker-protocol).
 | Workflow antigo não responde a sinal/consulta/atualização do servidor | A execução foi iniciada embarcada | Envie comandos pela aplicação embarcada até terminar |
 | A importação responde `422` | O Server não consegue continuar esta execução, ou a exportação não pode ser usada | Procure a `rule` na [fase E](#phase-e-import-eligible-embedded-v2-runs) |
 | Uma execução importada aparece, mas nada acontece | Nenhum worker registrou o tipo da execução na fila dela | Compare `workflow_type` e `task_queue` da execução com `GET /api/workers` |
-| Uma atividade executou duas vezes depois de uma importação | A cópia embarcada ainda estava aberta quando seus workers de fila foram reiniciados | Termine a execução importada na aplicação Laravel; veja a [fase E](#phase-e-import-eligible-embedded-v2-runs) |
+| Uma atividade executou duas vezes depois de uma importação | A cópia embarcada ainda estava aberta quando seus workers de fila foram reiniciados | Termine (terminate) a execução importada na aplicação Laravel; veja a [fase E](#phase-e-import-eligible-embedded-v2-runs) |
 
 ## Guias relacionados {#related-guides}
 

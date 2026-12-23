@@ -283,7 +283,7 @@ embedded-команди, а workflow Server — команди площини к
 ## Етап E: імпорт допустимих runs embedded v2 {#phase-e-import-eligible-embedded-v2-runs}
 
 Runs, які скоро завершаться, найпростіше залишити там, де вони є. Решту Server може
-перейняти посередині: run, який чекає на signal, timer чи activity, продовжується
+перейняти посеред виконання: run, який чекає на signal, timer чи activity, продовжується
 там із тим самим workflow ID і тією самою історією. Для цього потрібен Server
 3.75.0 або новіший.
 
@@ -320,6 +320,9 @@ Exported workflow history for run [01mafzetvgjrkzhp9teac9mgnq] to [storage/workf
 
 Експортуйте без приховування даних. Server відхиляє пакети з прихованими даними, бо
 йому потрібні справжні вхідні дані й результати.
+
+Доки не виконано крок 5, не надсилайте цьому run signals, updates чи скасування.
+Вони не потраплять в експортований файл і будуть втрачені.
 
 ### 3. Спробуйте import {#3-try-the-import}
 
@@ -369,8 +372,8 @@ curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover"
 ### 5. Закрийте run у Laravel-застосунку {#5-close-the-run-in-the-laravel-application}
 
 Import не змінює embedded-копію. Без цього кроку обидві сторони продовжили б run і
-викликали б його activities двічі. Примусово завершіть (terminate) кожен
-імпортований run, який ще був відкритий, перш ніж знову запускати queue workers:
+викликали б його activities двічі. Перш ніж знову запускати queue workers, примусово
+завершіть (terminate) кожен імпортований run, який ще був відкритий:
 
 ```php
 use Workflow\V2\WorkflowStub;
@@ -390,8 +393,8 @@ curl "$SERVER/api/workflows/order-201" \
 ```
 
 `status` показує, на якому етапі run. В імпортованого run `engine_source` дорівнює
-`embedded_v2_import`, а `import_id` — це обрана вами назва. Timer зберігає свій
-початковий час. Якщо він минув під час перенесення, workflow продовжується одразу.
+`embedded_v2_import`, а `import_id` — це обрана вами назва. Timer зберігає
+визначений раніше час спрацювання. Якщо він минув під час перенесення, workflow продовжується одразу.
 
 ### Runs, які Server не переймає {#runs-that-the-server-doesnt-take-over}
 
@@ -403,7 +406,7 @@ curl "$SERVER/api/workflows/order-201" \
 | чекає або вже чекав на умову (`await` із closure) | `open_run.condition_wait` |
 | запустив дочірній workflow або сам є дочірнім | `open_run.child_workflow`, `open_run.child_of_parent` |
 | чекає на signal з обмеженням часу або даремно на нього чекав | `open_run.signal_timeout` |
-| чекає на перший із кількох результатів | `open_run.selection` |
+| чекає через `select()` на перший із кількох результатів | `open_run.selection` |
 | має паралельну групу з іншими учасниками, ніж activities і timers, або групу в групі | `open_run.group_member`, `open_run.nested_group` |
 | має обмеження часу для всього workflow | `open_run.workflow_timeout` |
 | уже виконує очищення після скасування | `open_run.cancellation_delivered` |
