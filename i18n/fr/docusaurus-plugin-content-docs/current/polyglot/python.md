@@ -1618,12 +1618,11 @@ une file ou un groupe de dépendances en aval.
 | `await worker.run_until(workflow_id=..., timeout=60.0, poll_interval=0.5)` | `WorkflowExecution` | Tests rapides et exemples démarrant un workflow que le même processus pilote jusqu'à un état terminal. |
 | `await worker.stop()` | `None` | Arrêt coopératif. Cesse les nouvelles interrogations et draine les tâches en cours jusqu'à `shutdown_timeout`. |
 
-`run()` valide la compatibilité avant l'interrogation. Le worker exige que
-`control_plane.version`, `control_plane.request_contract`,
-`worker_protocol.version` et `auth_composition_contract` publiés correspondent
-aux contrats du SDK. Un manifeste absent ou incompatible lève `RuntimeError`
-à l'enregistrement. Les superviseurs échouent ainsi rapidement plutôt que
-d'exécuter un worker incapable de terminer les tâches sans risque.
+À partir du SDK 2.60.0, `run()` refuse de démarrer seulement si le Server parle
+une autre version du protocole des workers (`worker_protocol.version`). Il lève
+alors `RuntimeError` avant toute interrogation. Les versions précédentes
+comparaient aussi d’autres parties de la réponse du Server, qu’elles n’utilisaient
+jamais.
 
 `run_until()` utilise les mêmes enregistrement et distribution que `run()`, mais
 interroge séquentiellement et renvoie le `WorkflowExecution` final du workflow

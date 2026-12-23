@@ -1635,12 +1635,10 @@ geteiltes Budget über mehrere Worker benötigt.
 | `await worker.run_until(workflow_id=..., timeout=60.0, poll_interval=0.5)` | `WorkflowExecution` | Smoke-Tests und Beispiele starten einen Workflow und wollen ihn im selben Prozess bis zum terminalen Status führen. |
 | `await worker.stop()` | `None` | Kooperatives Herunterfahren. Stoppt neue Abfragen und lässt laufende Tasks bis `shutdown_timeout` auslaufen. |
 
-`run()` prüft Server-Kompatibilität vor dem Abfragen. Der Worker verlangt,
-dass die veröffentlichten `control_plane.version`, `control_plane.request_contract`,
-`worker_protocol.version` und `auth_composition_contract` den vom SDK
-unterstützten Vertragsversionen entsprechen. Fehlende oder inkompatible
-Manifeste lösen bei Registrierung `RuntimeError` aus. Supervisoren scheitern
-so früh, statt einen Worker auszuführen, der Tasks nicht sicher abschließen kann.
+Ab SDK 2.60.0 verweigert `run()` den Start nur, wenn der Server eine andere
+Version des Worker-Protokolls spricht (`worker_protocol.version`). Dann löst es
+`RuntimeError` aus, bevor es Tasks abfragt. Frühere Versionen verglichen auch
+andere Teile der Server-Antwort, die sie nie benutzten.
 
 `run_until()` nutzt dieselbe Registrierung und Zuweisung wie `run()`, fragt
 jedoch sequenziell ab und liefert die abschließende `WorkflowExecution` des

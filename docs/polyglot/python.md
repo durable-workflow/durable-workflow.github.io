@@ -1633,13 +1633,10 @@ multiple workers.
 | `await worker.run_until(workflow_id=..., timeout=60.0, poll_interval=0.5)` | `WorkflowExecution` | Smoke tests and examples that start one workflow and want the same process to drive it until a terminal status. |
 | `await worker.stop()` | `None` | Cooperative shutdown. Stops new polls and drains in-flight tasks up to `shutdown_timeout`. |
 
-`run()` validates server compatibility before it starts polling. The worker
-requires the server's published `control_plane.version`,
-`control_plane.request_contract`, `worker_protocol.version`, and
-`auth_composition_contract` to match the SDK's supported contract versions. A
-missing or incompatible manifest raises `RuntimeError` during registration, so
-supervisors fail fast instead of running a worker that cannot safely complete
-tasks.
+From SDK 2.60.0, `run()` refuses to start only if the Server speaks another
+version of the worker protocol (`worker_protocol.version`). It then raises
+`RuntimeError` before it polls. Earlier releases also compared other parts of the
+Server's answer, which they never used.
 
 `run_until()` uses the same registration and dispatch path as `run()`, but
 polls sequentially and returns the final `WorkflowExecution` for the named

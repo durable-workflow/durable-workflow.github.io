@@ -1582,11 +1582,10 @@ presupuesto compartido estricto de namespace, cola o dependencia entre workers.
 | `await worker.run_until(workflow_id=..., timeout=60.0, poll_interval=0.5)` | `WorkflowExecution` | Comprobaciones y ejemplos de un workflow conducido por el mismo proceso hasta estado terminal. |
 | `await worker.stop()` | `None` | Cierre cooperativo: detiene sondeos nuevos y drena tareas hasta `shutdown_timeout`. |
 
-`run()` valida compatibilidad antes de sondear. Exige que
-`control_plane.version`, `control_plane.request_contract`, `worker_protocol.version`
-y `auth_composition_contract` publicados coincidan con versiones admitidas por
-el SDK. Manifiestos ausentes o incompatibles lanzan `RuntimeError` durante el
-registro para que el supervisor detecte el fallo sin ejecutar un worker inseguro.
+A partir del SDK 2.60.0, `run()` se niega a arrancar solo si el Server usa otra
+versión del protocolo de workers (`worker_protocol.version`). En ese caso lanza
+`RuntimeError` antes de sondear. Las versiones anteriores también comparaban otras
+partes de la respuesta del Server que nunca usaban.
 
 `run_until()` registra y despacha igual, pero sondea secuencialmente y devuelve
 el `WorkflowExecution` final. Lanza `TimeoutError` si sigue no terminal al vencer.

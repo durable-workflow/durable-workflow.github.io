@@ -1272,7 +1272,7 @@ async with Client("http://localhost:8080", token="secret") as client:
 | `await worker.run_until(workflow_id=..., timeout=60.0, poll_interval=0.5)` | `WorkflowExecution` | 启动一个工作流，并希望由同一进程驱动至终态的冒烟测试和示例。 |
 | `await worker.stop()` | `None` | 协作式关闭。停止新轮询，并在 `shutdown_timeout` 内排空执行中任务。 |
 
-`run()` 在开始轮询前验证 Server 兼容性。Worker 要求 Server 公布的 `control_plane.version`、`control_plane.request_contract`、`worker_protocol.version` 和 `auth_composition_contract` 与 SDK 支持的契约版本匹配。缺失或不兼容的清单在注册期间抛出 `RuntimeError`，让监督器快速失败，不运行无法安全完成任务的 Worker。
+从 SDK 2.60.0 起，只有当 Server 使用不同版本的 Worker 协议（`worker_protocol.version`）时，`run()` 才会拒绝启动，并在轮询之前抛出 `RuntimeError`。更早的版本还会比较 Server 响应中从未使用的其他部分。
 
 `run_until()` 使用与 `run()` 相同的注册和派发路径，但顺序轮询，并返回指定工作流最终的 `WorkflowExecution`。超时后工作流仍非终态时，抛出 `TimeoutError`。
 

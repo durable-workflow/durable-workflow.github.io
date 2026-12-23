@@ -1601,12 +1601,10 @@ precisar de um orçamento compartilhado rígido entre vários workers.
 | `await worker.run_until(workflow_id=..., timeout=60.0, poll_interval=0.5)` | `WorkflowExecution` | Testes de fumaça e exemplos que iniciam um workflow e querem que o mesmo processo o conduza até um estado terminal. |
 | `await worker.stop()` | `None` | Encerramento cooperativo. Para novos polls e drena tarefas em andamento até `shutdown_timeout`. |
 
-`run()` valida a compatibilidade do servidor antes de fazer polling. O worker
-exige que `control_plane.version`, `control_plane.request_contract`,
-`worker_protocol.version` e `auth_composition_contract` publicados correspondam
-às versões de contrato suportadas pelo SDK. Manifesto ausente ou incompatível
-lança `RuntimeError` no registro, para que supervisores falhem rapidamente em
-vez de executar um worker incapaz de concluir tarefas com segurança.
+A partir do SDK 2.60.0, `run()` só se recusa a iniciar se o servidor usar outra
+versão do protocolo de workers (`worker_protocol.version`). Nesse caso, ele lança
+`RuntimeError` antes de fazer polling. As versões anteriores também comparavam
+outras partes da resposta do servidor, que nunca usavam.
 
 `run_until()` usa o mesmo caminho de registro e despacho de `run()`, mas faz
 poll sequencialmente e retorna o `WorkflowExecution` final do workflow
