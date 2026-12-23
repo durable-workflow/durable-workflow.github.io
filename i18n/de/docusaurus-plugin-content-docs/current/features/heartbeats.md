@@ -189,7 +189,7 @@ Aktivität verwendet `ctx.heartbeat_sync()`. Siehe
 <TabItem value="rust" label="Rust">
 
 ```rust
-use durable_workflow::{json, ActivityError, Value, Worker};
+use durable_workflow::{json, Value, Worker};
 
 async fn store_chunk(_chunk: &Value) -> durable_workflow::Result<()> {
     // Write the chunk to the destination, idempotently.
@@ -201,21 +201,18 @@ pub fn register(worker: &mut Worker) {
         let chunks = input.get(0).and_then(Value::as_array).cloned().unwrap_or_default();
         for (index, chunk) in chunks.iter().enumerate() {
             store_chunk(chunk).await?;
-            let response = ctx
-                .heartbeat(json!({"chunks_done": index + 1, "chunks_total": chunks.len()}))
+            ctx.heartbeat(json!({"chunks_done": index + 1, "chunks_total": chunks.len()}))
                 .await?;
-            if response.should_stop() {
-                return Err(ActivityError::new("ImportStopped", "the Server stopped this attempt").into());
-            }
         }
         Ok(json!(chunks.len()))
     });
 }
 ```
 
-`heartbeat()` sendet seinen Wert als Fortschritts-`details` und gibt die
-Antwort des Servers zurück. `should_stop()` ist wahr, wenn die Antwort
-`cancel_requested` oder `can_continue: false` enthält. Siehe
+`heartbeat()` sendet seinen Wert als Fortschritts-`details`. Wurde der Workflow
+abgebrochen oder ist die Zeit des Versuchs abgelaufen, gibt es einen Fehler
+zurück. Gib ihn mit `?` weiter: Der Worker beendet dann die Aktivität und meldet
+nichts. Siehe
 [Aktivitäts-Heartbeats in Rust](https://rust.durable-workflow.com/durable_workflow/guide/activities/index.html#go-on-where-the-last-attempt-stopped).
 
 </TabItem>

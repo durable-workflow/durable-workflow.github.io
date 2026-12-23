@@ -184,7 +184,7 @@ async def import_chunks(chunks):
 <TabItem value="rust" label="Rust">
 
 ```rust
-use durable_workflow::{json, ActivityError, Value, Worker};
+use durable_workflow::{json, Value, Worker};
 
 async fn store_chunk(_chunk: &Value) -> durable_workflow::Result<()> {
     // Write the chunk to the destination, idempotently.
@@ -196,21 +196,17 @@ pub fn register(worker: &mut Worker) {
         let chunks = input.get(0).and_then(Value::as_array).cloned().unwrap_or_default();
         for (index, chunk) in chunks.iter().enumerate() {
             store_chunk(chunk).await?;
-            let response = ctx
-                .heartbeat(json!({"chunks_done": index + 1, "chunks_total": chunks.len()}))
+            ctx.heartbeat(json!({"chunks_done": index + 1, "chunks_total": chunks.len()}))
                 .await?;
-            if response.should_stop() {
-                return Err(ActivityError::new("ImportStopped", "the Server stopped this attempt").into());
-            }
         }
         Ok(json!(chunks.len()))
     });
 }
 ```
 
-`heartbeat()` надсилає своє значення як `details` поступу й повертає
-відповідь Server. `should_stop()` має значення true, коли відповідь містить
-`cancel_requested` або `can_continue: false`. Див.
+`heartbeat()` надсилає своє значення як `details` поступу. Якщо workflow
+скасовано або час спроби вичерпано, він повертає помилку. Передайте її далі
+через `?`: тоді worker зупиняє activity і нічого не повідомляє. Див.
 [Heartbeat-и activity в Rust](https://rust.durable-workflow.com/durable_workflow/guide/activities/index.html#go-on-where-the-last-attempt-stopped).
 
 </TabItem>
