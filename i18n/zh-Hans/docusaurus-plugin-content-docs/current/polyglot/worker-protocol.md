@@ -453,6 +453,12 @@ Server 对每个信号只提供一次，即在该信号的投递任务中提供�
 
 选择还有第三种情况：`SignalReceived` 已在历史中，但该信号的投递任务尚未运行。这时 Worker 不带命令完成当前任务，这样就不会启动任何成员。随后投递任务到来，由它决定选择的结果。
 
+### 收到信号后重新打开条件 {#condition-after-signal}
+
+Server 应用信号时，会关闭一个打开的条件等待：在超时尚未触发的条件等待中，最后打开的那一个。如果该等待是并行组的成员，组内的其他条件等待也会关闭。所有其他条件等待都保持打开，包括在选择中落败的条件等待。
+
+收到信号后，Worker 会评估工作流正在等待的每个条件。对于仍为假的条件，Worker 只为其中已被 Server 关闭的等待发送 `open_condition_wait`。对于仍处于打开状态的等待，Server 会忽略该命令，并通过 [`condition_wait_occurrence_id`](./workflow-task-commands.md#open_condition_wait) 识别该等待。
+
 ## 查询任务 {#query-tasks}
 
 控制平面查询指向代码由外部运行时管理的工作流时，独立服务器无法在 PHP 进程内重放该工作流。它会创建临时查询任务，等待工作流任务队列中活动且支持查询的 Worker 执行。工作流代码位于 Server 进程之外的远程 PHP SDK Worker 也属于此情况。

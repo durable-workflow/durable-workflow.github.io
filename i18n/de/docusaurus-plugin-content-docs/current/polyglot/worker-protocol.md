@@ -636,6 +636,21 @@ Historie, und der Zustellungs-Task des Signals ist noch nicht gelaufen. Der
 Worker schließt seinen Task dann ohne Befehl ab, damit kein Mitglied startet.
 Danach folgt der Zustellungs-Task und entscheidet die Auswahl.
 
+### Eine Bedingung nach einem Signal erneut öffnen {#condition-after-signal}
+
+Wenn der Server ein Signal anwendet, schließt er eine offene
+Bedingungswarteoperation: die zuletzt geöffnete, deren Timeout noch nicht
+ausgelöst wurde. Gehört sie als Mitglied zu einer Parallelgruppe, werden auch die
+anderen Bedingungswarteoperationen der Gruppe geschlossen. Alle übrigen
+Bedingungswarteoperationen bleiben offen, auch eine, die in einer Auswahl
+unterlegen ist.
+
+Nach einem Signal wertet ein Worker jede Bedingung aus, auf die der Workflow
+wartet. Von den Bedingungen, die noch falsch sind, sendet er `open_condition_wait`
+nur für die Warteoperationen, die der Server geschlossen hat. Für eine
+Warteoperation, die noch offen ist, ignoriert der Server den Befehl. Er erkennt
+sie an ihrer [`condition_wait_occurrence_id`](./workflow-task-commands.md#open_condition_wait).
+
 ## Abfrage-Tasks {#query-tasks}
 
 Zielt eine Control-Plane-Abfrage auf einen Workflow mit Code in einer externen

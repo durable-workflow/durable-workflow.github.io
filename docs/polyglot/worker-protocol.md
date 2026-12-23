@@ -688,6 +688,19 @@ signal's delivery task hasn't run yet. The worker then completes its task
 without a command, so that no member starts. The delivery task follows and
 decides the selection.
 
+### Open a condition again after a signal {#condition-after-signal}
+
+When the Server applies a signal, it closes one condition wait: of the open ones
+whose timeout hasn't fired, the one that was opened last. If that wait is a member of a parallel group, the
+group's other condition waits close too. All other condition waits stay open,
+also one that lost a selection.
+
+After a signal, a worker evaluates every condition that the workflow waits for.
+Of those that are still false, it sends `open_condition_wait` only for the waits
+that the Server closed. The Server ignores the command for a wait that is still
+open, which it recognizes by its
+[`condition_wait_occurrence_id`](./workflow-task-commands.md#open_condition_wait).
+
 ## Query Tasks
 
 When a control-plane query targets a workflow whose code is owned by an

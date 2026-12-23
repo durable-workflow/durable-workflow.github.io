@@ -467,6 +467,20 @@ la tarea de entrega de la señal aún no se ha ejecutado. El worker completa
 entonces su tarea sin ningún comando, para que no se inicie ningún miembro.
 Después llega la tarea de entrega y decide la selección.
 
+### Volver a abrir una condición después de una señal {#condition-after-signal}
+
+Cuando el Server aplica una señal, cierra una espera de condición abierta: la
+última que se abrió y cuyo tiempo de espera no ha vencido. Si esa espera es
+miembro de un grupo paralelo, también se cierran las demás esperas de condición
+del grupo. Todas las demás esperas de condición siguen abiertas, incluida una que
+perdió una selección.
+
+Después de una señal, el worker evalúa todas las condiciones que espera el
+workflow. De las que siguen siendo falsas, envía `open_condition_wait` solo para
+las esperas que cerró el Server. El Server ignora el comando para una espera que
+sigue abierta, que reconoce por su
+[`condition_wait_occurrence_id`](./workflow-task-commands.md#open_condition_wait).
+
 ## Tareas de consulta {#query-tasks}
 
 Si una consulta del plano de control apunta a un workflow cuyo código pertenece a un runtime externo, el servidor no puede reproducirlo en su proceso PHP. Crea una tarea de consulta efímera y espera a un worker activo con capacidad de consulta en la cola del workflow. Esto incluye workers remotos del SDK de PHP cuyo código está fuera del proceso Server.
