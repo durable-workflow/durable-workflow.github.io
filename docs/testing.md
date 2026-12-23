@@ -1,7 +1,7 @@
 ---
 sidebar_position: 9
 title: Testing
-description: Test Durable Workflow code without a Server, against a local development Server, and by replaying exported histories before a deployment, with the test tools of the Go, PHP, Python, Rust and TypeScript SDKs.
+description: Test workflows without a Server, with a development Server, and by replaying recorded runs before you deploy, in Go, PHP, Python, Rust and TypeScript.
 tags:
   - testing
   - replay
@@ -19,24 +19,19 @@ import TabItem from '@theme/TabItem';
 
 # Testing {#testing}
 
-Test workflow code at three levels:
+There are three kinds of tests, and each finds other mistakes:
 
-1. **Without a Server.** Run a workflow in process with fake activities, to
-   check its branches and results quickly.
-2. **Against a development Server.** Run real workers against a local Server,
-   to check what the Server records, accepts and refuses.
-3. **By replay.** Replay histories exported from real runs against candidate
-   code before you deploy it or roll it back, to prove that the new code makes
-   the same decisions for runs that already exist.
-
-Each level catches problems the others miss. An in-process run doesn't
-exercise the Server's protocol checks, and replay covers only the paths that
-recorded runs actually took.
+1. **[Without a Server.](#test-without-a-server)** Check the branches and the
+   result of a workflow in milliseconds, with fakes for its activities.
+2. **[With a development Server.](#test-against-a-development-server)** Run your
+   real worker, for what the first kind can't do.
+3. **[Replay.](#replay-before-deployment)** Before you deploy changed workflow
+   code, check that the runs that are open can go on with it.
 
 ## Test without a Server {#test-without-a-server}
 
-Each example tests the same workflow, which charges an order through an
-`orders.charge` activity and returns the receipt.
+Each example tests the same workflow. It charges an order with the activity
+`orders.charge` and returns the receipt.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -93,14 +88,18 @@ func TestChargeOrder(t *testing.T) {
 }
 ```
 
-`worker.RunWorkflowInProcess` runs the workflow through the worker's replay
-engine with a virtual clock, so timers complete at once. It supports
-successful activities with default options, successful local activities and
-sequential timers; any other command returns an error with the history
-recorded so far. `run.History` is a history export that `worker.ReplayExport`
-accepts. Give each parallel test its own `Registry`. See
-[Test workflows in process](https://go.durable-workflow.com/sdk/worker/#RunWorkflowInProcess) in the Go documentation, and run [`workflowcheck`](./polyglot/go.md#workflowcheck) in CI to find
-replay-unsafe calls.
+The test has its own clock, so a timer of a day takes no time. Say in the call what
+happens and when: with
+`worker.InProcessSignal(Approve, Approval{By: "ada"}, time.Hour)` as the last
+argument, the signal arrives after an hour of the workflow's time.
+`worker.InProcessCancellation` cancels the run, and `worker.InProcessChild` gives
+the result of a child. If nothing ends a wait, the error says what the workflow
+waits for.
+
+The last lines replay the run, which finds code that
+[can't be replayed](./polyglot/go.md#replay-safe-code). Give each parallel test its
+own `Registry`. All options are in the
+[Go documentation](https://go.durable-workflow.com/sdk/worker/#RunWorkflowInProcess).
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -108,34 +107,55 @@ replay-unsafe calls.
 ```php
 <?php
 
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Attribute\Workflow;
 use DurableWorkflow\Client;
 use DurableWorkflow\Testing\InMemoryTransport;
 use DurableWorkflow\Testing\WorkerTestHarness;
 use DurableWorkflow\Worker;
+use DurableWorkflow\Worker\ActivityContext;
+use DurableWorkflow\Worker\WorkflowContext;
 use PHPUnit\Framework\TestCase;
 
-final class ChargeOrderWorkflowTest extends TestCase
+final class ChargeOrder
+{
+    #[Workflow('orders.charge-order')]
+    public function run(WorkflowContext $context, string $orderId, int $amount): string
+    {
+        return $context->activity('orders.charge', [$orderId, $amount]);
+    }
+}
+
+final class PaymentActivities
+{
+    #[Activity('orders.charge')]
+    public function charge(ActivityContext $context, string $orderId, int $amount): string
+    {
+        return "receipt-{$orderId}";
+    }
+}
+
+final class ChargeOrderTest extends TestCase
 {
     public function testChargesTheOrder(): void
     {
-        $client = new Client('http://durable-workflow.test', transport: new InMemoryTransport());
-        $worker = (new Worker($client, 'orders'))
-            ->register(ChargeOrderWorkflow::class, PaymentActivities::class);
-        $harness = new WorkerTestHarness($worker);
+        $client = new Client('http://test', transport: new InMemoryTransport());
+        $harness = new WorkerTestHarness(
+            Worker::create($client, 'orders')->register(ChargeOrder::class, PaymentActivities::class),
+        );
 
         $harness->assertWorkflowEmits('orders.charge-order', 'schedule_activity', ['1042', 4200]);
-        $harness->assertActivityResult('orders.charge', 'receipt-1042', ['1042', 4200]);
+        self::assertSame('receipt-1042', $harness->runActivity('orders.charge', ['1042', 4200]));
     }
 }
 ```
 
-`WorkerTestHarness` runs a registered worker's handlers without polling a
-Server. `runWorkflow()` runs one workflow task against the history you pass
-and returns the commands it would send; `runActivity()`, `runQuery()` and
-`runUpdate()` call those handlers directly, and each has an `assert…`
-counterpart. `WorkflowClientFake` records the starts, signals and updates
-that application code sends through a client. See the
-[PHP testing guide](https://php.durable-workflow.com/build/testing/).
+`assertWorkflowEmits()` checks the next step that the workflow takes. To check a
+later step, pass the history up to there to `runWorkflow()`. `runActivity()`,
+`runQuery()` and `runUpdate()` call those methods directly. To test the code that
+starts workflows and sends signals, use `WorkflowClientFake`. See
+[Testing](https://php.durable-workflow.com/build/testing/) in the PHP
+documentation.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -157,12 +177,11 @@ def test_charge_order():
     assert env.execute_workflow(ChargeOrder, "1042", 4200) == "receipt-1042"
 ```
 
-`WorkflowEnvironment` drives a workflow to completion in one process. It
-resolves activities and child workflows from the results or functions you
-register, fires timers and side effects at once, delivers queued signals and
-follows continue-as-new. An activity without a registered result raises
-`KeyError`, so a missing fixture fails loudly. `env.runs` keeps each run's
-history for further assertions. See
+The test has its own clock, so a timer of a day takes no time. Say before the run
+what happens and when: with `env.signal("approve", ["ada"], after=3600)`, the
+signal arrives after an hour of the workflow's time. `env.cancel(after=60)`
+cancels the run, and `env.register_child_workflow_result` sets the result of a
+child. If nothing ends a wait, the error says what the workflow waits for. See
 [Testing](./polyglot/python.md#testing) in the Python SDK guide.
 
 </TabItem>
@@ -171,7 +190,8 @@ history for further assertions. See
 ```rust
 use durable_workflow::{Result, json, testing::{WorkflowEnvironment, WorkflowHistory}};
 
-pub async fn test_charge_order() -> Result<()> {
+#[tokio::test]
+async fn charges_the_order() -> Result<()> {
     let mut env = WorkflowEnvironment::new()?;
     env.register_workflow("orders.charge-order", |ctx, input| async move {
         ctx.activity("orders.charge", input).await
@@ -188,117 +208,79 @@ pub async fn test_charge_order() -> Result<()> {
 }
 ```
 
-`testing::WorkflowEnvironment` runs registered workflows and activities in
-the current process, with no Server. `run_activity()` runs one activity
-attempt, `mock_activity()` replaces an activity explicitly, and
-`run_workflow()` runs a workflow to completion, skipping timer and retry
-delays. `from_worker(worker)` reuses an application's registrations. Signals,
-children, worker sessions, continue-as-new and cancellation need integration
-tests; the environment returns `Error::Testing` for them. See
-[Offline tests and replay](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html) in
-the Rust documentation.
+The test has its own clock, so a timer of a day takes no time. Say before the run
+what happens and when: with
+`env.signal_after(Duration::from_secs(3600), "approve", json!(["ada"]))?`, the
+signal arrives after an hour of the workflow's time. `env.cancel_after` cancels
+the run, and `env.mock_child_workflow` gives the result of a child. If nothing ends
+a wait, the error says what the workflow waits for. The last lines of the example
+replay the run, which finds code that
+[can't be replayed](./polyglot/rust.md#rust-determinism-rules).
+
+`WorkflowEnvironment::from_worker(worker)` takes over the workflows and activities
+of your worker. See
+[Testing](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)
+in the Rust documentation.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-The TypeScript SDK has no in-process runner with activity fakes. Test
-activity implementations as ordinary functions, use a development Server for
-workflow behavior, and use [`replay()`](#service-sdk-replay) for recorded
-histories. See [Replay tests](./polyglot/typescript.md#replay) in the
-TypeScript SDK guide.
+The TypeScript SDK can't run a whole workflow without a Server. Test your
+activities as ordinary functions, your workflows with a
+[development Server](#test-against-a-development-server), and changed code with
+[`replay()`](#service-sdk-replay).
 
 </TabItem>
 </Tabs>
 
-## Test against a development Server {#test-against-a-development-server}
+## Test with a development Server {#test-against-a-development-server}
 
-`dw server:start-dev` runs a local Server with a bundled SQLite database and
-needs no Docker or separate installation. Start one per test run, point the
-SDK's client and worker at it, and stop it afterwards:
+Some things need a Server: queries, updates, the time limits of activities, worker
+sessions, the cancellation of a scope, and workers in different languages that work
+together.
+
+`dw server:start-dev` starts one without Docker. Start it once for all tests, point
+your client and your worker at it, and stop it at the end:
 
 ```bash
-dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.token
+dw server:start-dev --port=0 --data-dir="$(mktemp -d)"
 ```
 
-`--port=0` picks a free port and prints the endpoint. Use a fresh data
-directory per run, so tests don't see each other's workflows. See
-[`dw server:start-dev`](./polyglot/cli.mdx#server-start-dev)
-for its options.
+With `--port=0` it takes a free port and prints the address. The token is
+`dev-token`. With a new data directory each time, the tests don't see older runs.
+[All options](./polyglot/cli.mdx#server-start-dev)
 
-A development Server tests what an in-process run can't: protocol and
-capability checks, task leases and retries, timers on the Server's clock,
-signals, updates, child workflows, worker sessions, external payload storage
-and history export.
-
-In Go, the `workflowtest` module (`go.durable-workflow.com/sdk/workflowtest`
-v1.19.16) starts that Server for each test. It downloads and verifies the
-pinned CLI 2.39.0 on first use, whose Server is Native Server 3.74.0, and
-gives each test a free loopback port, its own data directory and a fresh
-token:
-
-```go
-package orders
-
-import (
-	"testing"
-
-	"go.durable-workflow.com/sdk/client"
-	"go.durable-workflow.com/sdk/workflowtest"
-)
-
-func TestChargeOrderOnServer(t *testing.T) {
-	server := workflowtest.StartDevServer(t)
-	sdk, err := client.New(client.Config{Endpoint: server.Endpoint(), Token: server.Token()})
-	if err != nil {
-		t.Fatal(err)
-	}
-	_ = sdk // Start a worker and the workflow, then check the result.
-}
-```
-
-`server.ExportHistory(ctx, workflowID, runID)` returns the run's history
-export for `worker.ReplayExport`, and `server.Restart(t)` restarts the Server
-in place, with the same address and data. See
-[Test with a development server](./polyglot/go.md#testing) in the Go SDK
-guide.
+In Go, the module `workflowtest` does this for you and starts a Server for each
+test. The Go guide has [a complete test](./polyglot/go.md#testing).
 
 ## Replay before deployment or rollback {#replay-before-deployment}
 
-Replay runs candidate workflow code against a recorded history, without
-running any activity. If the code makes a different decision than the one
-recorded, such as calling another activity or calling them in another order,
-replay reports nondeterminism at that step. A run in production would fail
-its next workflow task in the same way. See
-[Workflow Constraints](./constraints/workflow-constraints.md) for the rules
-that keep code deterministic, and [Versioning](./features/versioning.md) for
-changing code that open runs still replay.
+Replay runs your new workflow code against the recorded history of a run. No
+activity runs. If the code takes another step than the recorded one, the test
+fails and names the step. In production, that run would stop at this step until you
+deploy code that fits. How you change code without this is under
+[Versioning](./features/versioning.md).
 
 ### Collect histories {#collect-histories}
 
-Export representative runs from the Server:
+Export runs from your Server:
 
 ```bash
 dw workflow:history-export "$WORKFLOW_ID" "$RUN_ID" --output-file="replay/$RUN_ID.json"
 ```
 
-`GET /api/workflows/{workflowId}/runs/{runId}/history/export` returns the
-same bundle. Pick open and recently closed runs that cover the activity,
-retry, signal, update, child workflow, timer and version-marker paths the
-candidate may meet, and keep each generation of a run that continued as new.
-The Go SDK replays only closed runs.
+Choose runs that went different ways: with a retry, a signal, a time limit that
+passed. Replay checks only the steps that these runs took. Keep the files with your
+tests, and run the replay in CI. Before you roll back, replay runs of the new code
+with the old code too.
 
-Use complete histories. The Server marks an export of a pruned run with
-`history_complete: false` and `workflow.details_state: pruned`, and such an
-export can't be replayed. A run that holds an activity failure cause chain
-exports only in the portable history envelope; see
-[Export a run with causes](./failures-and-recovery.md#cause-chain-export). An
-export keeps external payload references, so replay needs the referenced
-objects too; see [Retention and Archive](./retention.md#export-before-pruning).
-
-Run replay in CI with the exact build you will deploy, and without production
-credentials. Before a rollback, replay histories that the newer build wrote
-against the older build too. A passing replay covers only the recorded paths
-and the recorded prefix of an open run, not branches no run has taken yet.
+- The Go SDK replays only closed runs.
+- A run whose history [retention](./retention.md#export-before-pruning) has
+  deleted can't be replayed. Its export says `history_complete: false`.
+- If an activity failed with a list of causes, the run needs
+  [another export format](./failures-and-recovery.md#cause-chain-export).
+- If you keep large payloads in [external storage](./features/external-payload-storage.md),
+  the replay needs access to them.
 
 ### Replay with each SDK {#service-sdk-replay}
 
@@ -326,12 +308,10 @@ func TestReplayRecordedRuns(t *testing.T) {
 }
 ```
 
-`worker.ReplayDirectory` replays every export in a directory,
-`worker.ReplayExport` replays one, and `worker.ReplayContinuation` replays a
-run that continued as new. A divergence is reported as a
-`*worker.ShapeMismatch` with the recorded and authored commands, the history
-sequence and the source line. See
-[Replay](https://go.durable-workflow.com/sdk/worker/#ReplayDirectory) in the Go documentation.
+`worker.ReplayDirectory` replays every file in the directory. If a step differs, the
+error is a `*worker.ShapeMismatch` with the recorded step, the new step and the line
+in your code. For a run that continued as new, use
+[`worker.ReplayContinuation`](https://go.durable-workflow.com/sdk/worker/#ReplayContinuation).
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -363,12 +343,12 @@ function replayRecordedRun(Worker $worker, string $exportPath): ReplayResult
 }
 ```
 
-`Replayer::replay()` takes the export's history events, the original input
-and the queue. `Replayer::replayPortableHistory()` takes a closed run that
-`Client::exportPortableWorkflowHistory()` exported, and also verifies it.
-Construct the `Replayer` with the application's payload codec. A divergence throws `NonDeterministicWorkflow`, whose
-`workflowSource()` names the authored method, file and line. See the
-[PHP testing guide](https://php.durable-workflow.com/build/testing/).
+Use the payload codec of your application. If a step differs, you get a
+`NonDeterministicWorkflow`, and its `workflowSource()` names the file and the line.
+`Replayer::replayPortableHistory()` takes the export of
+`Client::exportPortableWorkflowHistory()` and also checks that it is unchanged. See
+[Testing](https://php.durable-workflow.com/build/testing/) in the PHP
+documentation.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -386,10 +366,8 @@ def test_replay_recorded_runs():
         replayer.replay(json.loads(path.read_text()))
 ```
 
-`Replayer.replay()` verifies a portable history export and replays it, or
-takes raw history events with the original start input. A divergence raises
-`NonDeterministicReplayError`. `verify_replay()` returns a report instead,
-with the authored function, file and line of a divergence. See
+If a step differs, you get a `NonDeterministicReplayError`. `verify_replay()` returns
+a report instead, with the function, the file and the line. See
 [Replay testing against production history](./polyglot/python.md#replay-testing-against-production-history)
 in the Python SDK guide.
 
@@ -408,13 +386,11 @@ pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), 
 }
 ```
 
-`WorkflowEnvironment::replay` runs the registered workflow against the
-export without calling activities. A divergence returns
-`Error::NonDeterministicReplay` with the step's sequence and the expected and
-actual commands. An open run's export can report a pending prefix instead of
-completion; assert the outcome you expect. See
-[Replay an exported run](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html) in the Rust
-documentation.
+If a step differs, you get an `Error::NonDeterministicReplay` with the step, what was
+recorded and what your code does now. For the export of a run that is still open,
+`report.completed` is `false`, so leave out that line. See
+[Testing](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)
+in the Rust documentation.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -439,31 +415,19 @@ if (result.outcome === 'nondeterminism') {
 }
 ```
 
-`replay()` runs a workflow definition against an exported run, with no Server and
-no worker, and returns the steps the code would send next. An `outcome` of
-`nondeterminism` names the sequence and recorded event the code no longer
-matches. `replay()` also takes the events that `WorkflowHandle.history()`
-returns. See
+If a step differs, `outcome` is `nondeterminism`, and the message names the recorded
+step. `replay()` also takes what `WorkflowHandle.history()` returns. See
 [Replay tests](./polyglot/typescript.md#replay) in the TypeScript SDK guide.
 
 </TabItem>
 </Tabs>
 
-## Keeping delay tests fast {#keeping-delay-tests-fast}
+## Keep tests with delays fast {#keeping-delay-tests-fast}
 
-Timer delays and retry backoff on the Server use whole seconds, so a
-fractional delay doesn't make a test faster: an SDK that accepts 100 ms
-rounds it up to one second.
-
-- In-process runners don't wait. Go's virtual clock completes timers at
-  once, Python's `WorkflowEnvironment` fires timers immediately, and Rust's
-  `WorkflowEnvironment` skips timer and retry delays.
-- A development Server waits in real time. Make the delay a workflow input
-  or setting, keep it short in integration tests, and keep a separate test of
-  the real schedule.
-- Keep retry budgets finite. A zero-second backoff in a test exercises the
-  retry outcomes without waiting.
-- Changing a test process's clock doesn't change the Server's clock.
+Without a Server, timers and the pauses between retries take no time. A development
+Server really waits, and always whole seconds: 100 ms become one second. So make
+the delay an input or a setting of your workflow, and keep it short in the test.
+Changing the clock in your test process doesn't change the clock of the Server.
 
 ## See also {#see-also}
 
