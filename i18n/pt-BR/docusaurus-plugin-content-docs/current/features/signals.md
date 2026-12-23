@@ -438,4 +438,4 @@ do usuário autenticado desse gateway. Consulte
 - [Debounce e agrupamento de revisões](./debouncing.md) trata rajadas de
   sinais.
 - Aplicações Laravel embarcadas existentes passam para essas chamadas com
-  [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+  [Migrar do pacote Laravel](/docs/laravel-adoption/).

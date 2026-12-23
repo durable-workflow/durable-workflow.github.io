@@ -24,7 +24,7 @@ one database. Your clients and workers talk to it over HTTP, in
 
 If you haven't run a workflow yet, start with the [Quickstart](/docs/quickstart/).
 To move from the `durable-workflow/workflow` Laravel package, read
-[Move a Laravel app to service mode](/docs/laravel-adoption/). To move from PHP
+[Move from the Laravel package](/docs/laravel-adoption/). To move from PHP
 Server 2.x, read [Moving between runtimes](./runtime-migration.md#php-server-2).
 
 ## Quick Start
@@ -845,7 +845,7 @@ The only endpoints that do **not** require `X-Durable-Workflow-Control-Plane-Ver
 ## Learn More
 
 - [Worker Protocol Reference](/docs/polyglot/worker-protocol) — Full API contract for workers
-- [Move a Laravel app to service mode](/docs/laravel-adoption/) — Move an embedded or v1 Laravel application to the server
+- [Move from the Laravel package](/docs/laravel-adoption/) — Move an embedded or v1 Laravel application to the server
 - [Python SDK](/docs/polyglot/python) — Build Python workers
 - [CLI](/docs/polyglot/cli) — Command-line interface
 - [Server Repository](https://github.com/durable-workflow/server) — Source code, issues, releases

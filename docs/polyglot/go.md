@@ -1556,9 +1556,10 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
 - Run cancellation reaches unshielded scopes as a scope cancellation. The
   run's own `*workflow.CancellationError`, with an empty `ScopeID`, then
   reaches the next wait outside every scope. Return that error to close the
-  run as cancelled. Once the run's cancellation is requested, no new scope
-  opens, and `WithCancellationScope` returns reason
-  `cancellation_scope_run_not_active`.
+  run as cancelled. On Server 3.75.0, a scope can still open after the request,
+  until the run's cancellation arrives. This needs Go 1.21.3 or later. After
+  that, and on earlier Servers right after the request, no new scope opens, and
+  `WithCancellationScope` returns reason `cancellation_scope_run_not_active`.
 - A scope's members run one at a time. `workflow.Parallel`, `workflow.All`
   and `workflow.Select` are refused inside a scope. Child workflows take any
   cancellation policy.
@@ -1892,7 +1893,7 @@ w := worker.New(&registry, worker.Config{
   registers.
 
 The protector runs concurrently on worker slots, so it must be safe for
-concurrent use. See [Protect service-mode payloads](./payload-protection.md)
+concurrent use. See [Protect payloads](./payload-protection.md)
 for what protection covers and how to rotate keys across SDKs.
 
 ## External payload storage {#external-payload-storage}

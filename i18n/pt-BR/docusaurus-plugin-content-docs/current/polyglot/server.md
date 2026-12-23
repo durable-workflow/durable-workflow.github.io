@@ -22,12 +22,11 @@ tudo em um único banco de dados. Seus clientes e workers falam com ele por HTTP
 em [Go](./go.md), [PHP](./php.md), [Python](./python.md), [Rust](./rust.md),
 [TypeScript](./typescript.md) ou qualquer combinação dessas linguagens.
 
-Se você ainda não executou nenhum workflow, comece pelos
-[Primeiros passos](/docs/quickstart/). Para sair do pacote Laravel
-`durable-workflow/workflow`, leia
-[Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
-Para sair do PHP Server 2.x, leia
-[Mover cargas entre runtimes](./runtime-migration.md#php-server-2).
+Se você ainda não executou nenhum workflow, comece pelos [Primeiros
+passos](/docs/quickstart/). Para sair do pacote Laravel
+`durable-workflow/workflow`, leia [Migrar do pacote
+Laravel](/docs/laravel-adoption/). Para sair do PHP Server 2.x, leia [Mover
+cargas entre runtimes](./runtime-migration.md#php-server-2).
 
 ## Início rápido {#quick-start}
 
@@ -661,7 +660,7 @@ Os únicos endpoints que **não** exigem `X-Durable-Workflow-Control-Plane-Versi
 ## Saiba mais {#learn-more}
 
 - [Referência do protocolo dos workers](/docs/polyglot/worker-protocol): contrato completo dos workers
-- [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/): migrar uma aplicação Laravel incorporada ou v1 para o Server
+- [Migrar do pacote Laravel](/docs/laravel-adoption/): migrar uma aplicação Laravel incorporada ou v1 para o Server
 - [SDK Python](/docs/polyglot/python): criar workers Python
 - [CLI](/docs/polyglot/cli): interface de linha de comando
 - [Repositório do Server](https://github.com/durable-workflow/server): código, issues e versões

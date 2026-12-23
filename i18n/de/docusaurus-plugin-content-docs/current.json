@@ -1,6 +1,57 @@
 {
-  "sidebar.tutorialSidebar.category.Service Mode": {
-    "message": "Dienstmodus"
+  "sidebar.tutorialSidebar.category.Building workflows": {
+    "message": "Workflows erstellen"
+  },
+  "sidebar.tutorialSidebar.category.Building workflows.link.generated-index.description": {
+    "message": "Schreiben Sie Workflows und Aktivitäten in Go, PHP, Python, Rust oder TypeScript und testen Sie sie."
+  },
+  "sidebar.tutorialSidebar.category.Signals, updates and queries": {
+    "message": "Signale, Updates und Abfragen"
+  },
+  "sidebar.tutorialSidebar.category.Signals, updates and queries.link.generated-index.description": {
+    "message": "Senden Sie Daten an einen laufenden Workflow, warten Sie darauf und lesen Sie seinen Zustand."
+  },
+  "sidebar.tutorialSidebar.category.Timers and schedules": {
+    "message": "Timer und Zeitpläne"
+  },
+  "sidebar.tutorialSidebar.category.Timers and schedules.link.generated-index.description": {
+    "message": "Warten Sie, setzen Sie Zeitlimits und starten Sie Workflows nach einem Zeitplan."
+  },
+  "sidebar.tutorialSidebar.category.Larger workflows": {
+    "message": "Größere Workflows"
+  },
+  "sidebar.tutorialSidebar.category.Larger workflows.link.generated-index.description": {
+    "message": "Führen Sie Schritte parallel aus, teilen Sie Arbeit auf Kind-Workflows auf, machen Sie Schritte rückgängig und halten Sie Verläufe kurz."
+  },
+  "sidebar.tutorialSidebar.category.Activities in depth": {
+    "message": "Aktivitäten im Detail"
+  },
+  "sidebar.tutorialSidebar.category.Activities in depth.link.generated-index.description": {
+    "message": "Heartbeats, Optionen und der Ort, an dem eine Aktivität läuft."
+  },
+  "sidebar.tutorialSidebar.category.Data and search": {
+    "message": "Daten und Suche"
+  },
+  "sidebar.tutorialSidebar.category.Data and search.link.generated-index.description": {
+    "message": "Finden Sie Läufe wieder, versehen Sie sie mit Notizen und speichern oder verschlüsseln Sie große Werte."
+  },
+  "sidebar.tutorialSidebar.category.Changing running workflows": {
+    "message": "Laufende Workflows ändern"
+  },
+  "sidebar.tutorialSidebar.category.Changing running workflows.link.generated-index.description": {
+    "message": "Stellen Sie neuen Workflow-Code bereit, während alte Läufe noch offen sind."
+  },
+  "sidebar.tutorialSidebar.category.Rules and limits": {
+    "message": "Regeln und Grenzen"
+  },
+  "sidebar.tutorialSidebar.category.Rules and limits.link.generated-index.description": {
+    "message": "Was Workflow-Code tun darf, was garantiert ist und wie groß ein Lauf werden darf."
+  },
+  "sidebar.tutorialSidebar.category.SDKs": {
+    "message": "SDKs"
+  },
+  "sidebar.tutorialSidebar.category.SDKs.link.generated-index.description": {
+    "message": "Leitfäden für die SDKs für Go, PHP, Python, Rust und TypeScript."
   },
   "sidebar.tutorialSidebar.category.CLI": {
     "message": "CLI"
@@ -8,58 +59,28 @@
   "sidebar.tutorialSidebar.category.CLI.link.generated-index.description": {
     "message": "Installieren Sie das Betriebswerkzeug dw und schlagen Sie seinen vollständigen Befehlsumfang nach."
   },
-  "sidebar.tutorialSidebar.category.SDKs": {
-    "message": "SDKs"
+  "sidebar.tutorialSidebar.category.Running the Server": {
+    "message": "Den Server betreiben"
   },
-  "sidebar.tutorialSidebar.category.SDKs.link.generated-index.description": {
-    "message": "Erstellen Sie Clients und Worker im Dienstmodus mit den offiziellen SDKs für Go, PHP, Python, Rust und TypeScript."
+  "sidebar.tutorialSidebar.category.Running the Server.link.generated-index.description": {
+    "message": "Installieren, konfigurieren, sichern, überwachen, aktualisieren und reparieren Sie den Server."
   },
-  "sidebar.tutorialSidebar.category.Embedded": {
-    "message": "Eingebetteter Modus"
+  "sidebar.tutorialSidebar.category.Reference": {
+    "message": "Referenz"
   },
-  "sidebar.tutorialSidebar.category.Embedded.link.generated-index.description": {
-    "message": "Installieren, erstellen, testen und konfigurieren Sie Workflows in Ihrer Laravel-Anwendung."
+  "sidebar.tutorialSidebar.category.Reference.link.generated-index.description": {
+    "message": "Alle Einstellungen und API-Endpunkte des Servers."
   },
-  "sidebar.tutorialSidebar.category.Defining Workflows": {
-    "message": "Workflows definieren"
+  "sidebar.tutorialSidebar.category.External workers and protocol": {
+    "message": "Externe Worker und Protokoll"
   },
-  "sidebar.tutorialSidebar.category.Defining Workflows.link.generated-index.description": {
-    "message": "Definieren Sie Workflows und Aktivitäten mit den SDKs für Go, PHP, Python, Rust und TypeScript, starten Sie sie auf dem Durable Workflow Server, übergeben Sie Daten und lesen Sie ihre IDs und ihren Status."
-  },
-  "sidebar.tutorialSidebar.category.Features": {
-    "message": "Funktionen"
-  },
-  "sidebar.tutorialSidebar.category.Features.link.generated-index.description": {
-    "message": "Wählen Sie Nachrichtenströme, dauerhafte Befehle, Warteoperationen, Wiederholungsversuche, Versionierung und Muster mit begrenzter Historie für die Laufzeitumgebung innerhalb Ihrer Laravel-Anwendung."
-  },
-  "sidebar.tutorialSidebar.category.Constraints": {
-    "message": "Einschränkungen"
-  },
-  "sidebar.tutorialSidebar.category.Constraints.link.generated-index.description": {
-    "message": "Determinismus- und Idempotenz-Einschränkungen für Workflows und Aktivitäten, die Ausführungsgarantien des Servers und die strukturellen Grenzen, die er für jeden Lauf durchsetzt."
-  },
-  "sidebar.tutorialSidebar.category.Configuration": {
-    "message": "Konfiguration"
-  },
-  "sidebar.tutorialSidebar.category.Configuration.link.generated-index.description": {
-    "message": "Konfigurieren Sie Speicher, Verbindungen, Dienstgrenzen und Datenaufbewahrung für die Laufzeitumgebung innerhalb Ihrer Laravel-Anwendung."
-  },
-  "sidebar.tutorialSidebar.category.Run And Operate": {
-    "message": "Ausführung und Betrieb"
-  },
-  "sidebar.tutorialSidebar.category.Run And Operate.link.generated-index.description": {
-    "message": "Stellen Sie laufende Workflow-Flotten bereit, beobachten und diagnostizieren Sie sie, stellen Sie sie wieder her und unterstützen Sie ihren Betrieb."
-  },
-  "sidebar.tutorialSidebar.category.External Execution And Ingress": {
-    "message": "Externe Ausführung und Anbindung"
-  },
-  "sidebar.tutorialSidebar.category.External Execution And Ingress.link.generated-index.description": {
+  "sidebar.tutorialSidebar.category.External workers and protocol.link.generated-index.description": {
     "message": "Stellen Sie HTTP-Eingangsschnittstellen, externe Worker, Aufgabenwarteschlangen und Integrationen auf Protokollebene bereit."
   },
-  "sidebar.tutorialSidebar.category.AI And Automation": {
+  "sidebar.tutorialSidebar.category.AI and automation": {
     "message": "KI und Automatisierung"
   },
-  "sidebar.tutorialSidebar.category.AI And Automation.link.generated-index.description": {
+  "sidebar.tutorialSidebar.category.AI and automation.link.generated-index.description": {
     "message": "Geben Sie Programmieragenten und Automatisierung stabile Dokumentation, Manifeste, Befehle und Workflow-Werkzeuge."
   }
 }

@@ -944,6 +944,13 @@ export const cheapestShipping = defineWorkflow('shipping.cheapest', async (ctx, 
 一个组的所有调用。如果每个成员需要多个步骤，请将每个成员设为子工作流，或在组合器
 完成后再运行这些步骤。
 
+如果竞争开始时某个成员已有结果，它会立即获胜，竞争不会启动任何成员。已经到达的信号，
+或已为真的条件，都属于这种情况。因此，付款与取消竞争时，如果取消已经到达，付款就不会
+启动。如果两者都已有结果，则第一个获胜。
+
+您仍然可以等待落败的成员。从未启动过的成员会在此时启动，而 `waitForSignal()` 或
+`condition()` 会开始一次新的等待。
+
 ## 取消 {#cancellation}
 
 `handle.cancel()` 立即将运行关闭为已取消。`handle.requestCancellation()` 请求
@@ -992,7 +999,7 @@ export const deliver = defineWorkflow(
 
 协作取消和作用域需要 Server 的 `cancellation_scopes` 能力。在同一任务中，作用域
 不能在信号等待、条件等待或本地活动之后打开，组内的子工作流也不能属于某个作用域。
-请参阅[服务模式取消](./cancellation.md)。
+请参阅[取消](./cancellation.md)。
 
 当工作流正在取消作用域中等待时，如果运行被取消，作用域之后的普通清理调用永远不会开始。`ctx.cancellationShield(body)` 会在执行 `body` 期间暂缓运行的取消。可用它在作用域之后进行清理。请参阅[使用作用域时的清理](./cancellation.md#cleanup-around-scope)。从 TypeScript SDK 0.5.1 起，它也会保护在其中打开的作用域。
 

@@ -25,11 +25,15 @@ de pedidos, para que você possa compará-las.
 | --- | --- | --- |
 | [`go-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/go-laravel) | Go | Laravel para Go |
 | [`go-nethttp`](https://github.com/durable-workflow/sample-app/tree/main/apps/go-nethttp) | Go | `net/http` |
-| [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) | PHP | Laravel, modo de serviço |
+| [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) | PHP | Laravel |
 | [`python-django`](https://github.com/durable-workflow/sample-app/tree/main/apps/python-django) | Python | Django |
 | [`rust-axum`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-axum) | Rust | axum |
 | [`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel) | Rust | Laravel para Rust |
 | [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) | TypeScript | Fastify |
+
+Cada workflow também desfaz o que já fez. Quando o pagamento falha ou o pedido é
+cancelado, ele libera o estoque reservado. Consulte
+[Sagas](/docs/features/sagas/).
 
 Clone o repositório ou
 [abra-o no GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
@@ -43,11 +47,13 @@ scripts/dev python-django  # the Server, then the app and its worker
 O Server também oferece o Waterline, a interface de workflows, em
 `http://localhost:8080/waterline/`. Entre com o token `dev-token`.
 
-O repositório também tem um [worker em bash, curl e jq](https://github.com/durable-workflow/sample-app/tree/main/scaffold),
-criado com [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold), que mostra que
-qualquer linguagem capaz de usar HTTP pode executar workflows. Ele cobre apenas
-a parte do workflow de pedidos que não precisa de aprovação. Execute-o com
-`scripts/dev scaffold`.
+O repositório também tem um [worker em bash, curl e
+jq](https://github.com/durable-workflow/sample-app/tree/main/scaffold), criado
+com [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold), que mostra que
+qualquer linguagem capaz de usar HTTP pode executar workflows. Ele executa o
+mesmo workflow de pedidos, sem página web. Ele não libera o estoque depois de um
+pagamento que falhou ou de um cancelamento, porque isso exige um SDK. Execute-o
+com `scripts/dev scaffold`.
 
 O README de cada aplicação lista os arquivos para ler primeiro. O
 [README das aplicações](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md)

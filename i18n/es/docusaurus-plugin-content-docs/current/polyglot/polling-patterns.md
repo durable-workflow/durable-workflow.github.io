@@ -103,7 +103,7 @@ Esto llama a `POST /api/workflows/{workflowId}/signal/{signalName}` del Server c
 
 Los proveedores reintentan callbacks, y puede haber un error de red después de admitir la señal. Persista la clave de operación/evento y la intención exacta, deduplique tanto en la entrada del callback como en el procesamiento de negocio y conserve las entregas inciertas para reconciliarlas. El manejador Python conserva el primer resultado de cada operación en este run; no garantiza deduplicación entre runs ni admisión única. No marque un reenvío incierto como procesado solo porque envió la solicitud. En el Server nativo 3.9.2 y posteriores, una clave de comando de señal hace que el propio reenvío sea seguro de reintentar; consulte [reintentar un callback reenviado](#retry-a-forwarded-callback). Un encabezado de idempotencia o un único intento de actividad no garantiza por sí solo efectos externos únicos.
 
-Inicie el workflow antes de que esta receta envíe el trabajo. En modo servicio, `start(use-existing)` seguido de `signal` son **dos operaciones**, con una carrera frente al cierre. En el Server nativo 3.15.0 y posteriores, [signal-with-start](./workflow-signals.md#signal-with-start) inicia o reutiliza el run y registra la señal en una sola transacción.
+Inicie el workflow antes de que esta receta envíe el trabajo. `start(use-existing)` seguido de `signal` son **dos operaciones**, con una carrera frente al cierre. En el Server nativo 3.15.0 y posteriores, [signal-with-start](./workflow-signals.md#signal-with-start) inicia o reutiliza el run y registra la señal en una sola transacción.
 
 Un socket HTTP/SSE mantenido dentro de una actividad no es duradero: perder el worker o proceso lo cierra, ocupa un slot de actividad y al reconectar puede repetir o perder eventos externos. El envío y los callbacks siguen añadiendo historial de actividad, señales y esperas; la ejecución no es gratuita ni ilimitada. Para **salida duradera del workflow**, use [Workflow Streams](./workflow-streams.md) y su contrato persistido de secuencia/cursor, en vez de tratar una conexión de transporte como almacenamiento.
 
@@ -147,7 +147,7 @@ Los reintentos encajan cuando la falta de disponibilidad es un resultado explíc
 
 Esta demostración ejecutable consulta una vez por ejecución, espera y pasa un contador finito de consultas restantes a la siguiente ejecución. Sustituya únicamente la consulta de estado sintética de la actividad por una solicitud real acotada. El ejemplo devuelve el último estado incluso al alcanzar el límite de consultas; el llamador debe comprobar `ready`.
 
-### Worker Python en modo servicio {#python-service-worker}
+### Worker Python {#python-service-worker}
 
 ```python
 from durable_workflow import activity, workflow
@@ -183,7 +183,7 @@ Para detenerse mediante una señal, [seleccione entre la señal y la espera pend
 
 ## Inspeccione el historial real {#inspect-the-actual-history}
 
-Las mediciones anteriores en modo servicio de Python registraron:
+Las mediciones anteriores de Python registraron:
 
 | Caso completado | Eventos del historial canónico |
 | --- | --- |

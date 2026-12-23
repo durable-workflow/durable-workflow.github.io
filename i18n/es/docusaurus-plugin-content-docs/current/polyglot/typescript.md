@@ -1066,6 +1066,14 @@ porque el Server admite juntas las llamadas de un grupo. Para más de un paso
 por miembro, convierte cada miembro en un workflow hijo o ejecuta los pasos
 después de que se resuelva el combinador.
 
+Si un miembro ya está decidido cuando empieza la carrera, gana de inmediato y la
+carrera no inicia nada. Es el caso de una señal que ya ha llegado o de una
+condición que es verdadera. Así, un pago que compite con una cancelación no se
+inicia si la cancelación ya está ahí. Si ambos están decididos, gana el primero.
+
+Todavía puedes esperar al miembro que perdió. Si nunca se inició, se inicia en ese
+momento, y `waitForSignal()` o `condition()` comienza una espera nueva.
+
 ## Cancelación {#cancellation}
 
 `handle.cancel()` cierra la ejecución como cancelada de inmediato.
@@ -1119,7 +1127,7 @@ La cancelación cooperativa y los ámbitos necesitan la capacidad
 `cancellation_scopes` del Server. Un ámbito no puede abrirse después de una
 espera de señal o de condición, ni de una actividad local, en la misma tarea, y
 un workflow hijo dentro de un grupo no puede pertenecer a un ámbito. Consulta
-[Cancelación en modo de servicio](./cancellation.md).
+[Cancelación](./cancellation.md).
 
 Si la ejecución se cancela mientras el workflow espera dentro de un ámbito de
 cancelación, una llamada de limpieza normal situada después del ámbito nunca

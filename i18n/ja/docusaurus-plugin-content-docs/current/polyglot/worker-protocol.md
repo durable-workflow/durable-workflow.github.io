@@ -58,7 +58,7 @@ Worker は、このオブジェクトをすべてのレスポンスで受け取�
 - `query_tasks`: 外部ランタイム向けに Server がルーティングするワークフロークエリタスク。
 - `non_retryable_failures`: ワークフローとアクティビティの失敗メタデータ対応。
 
-ポーリング前に各 Worker は `POST /api/worker/register` で名前空間、タスクキュー、ランタイム、対応型キー、ローカル容量を登録する必要があります。[名前空間、認証、Worker 登録](/docs/polyglot/namespace-auth-workers)は登録ペイロードとロール別認証契約を固定します。これらの操作を支える実行可能タスク検出とリース割り当てのより広い契約は、[タスクのマッチングとディスパッチ](/docs/polyglot/task-matching-dispatch)を参照してください。複数の永続ステップにわたるアクティビティのアフィニティは、[サービスモードの対応表](/docs/polyglot/portable-worker-affinity/)の Worker セッションを参照してください。
+ポーリング前に各 Worker は `POST /api/worker/register` で名前空間、タスクキュー、ランタイム、対応型キー、ローカル容量を登録する必要があります。[名前空間、認証、Worker 登録](/docs/polyglot/namespace-auth-workers)は登録ペイロードとロール別認証契約を固定します。これらの操作を支える実行可能タスク検出とリース割り当てのより広い契約は、[タスクのマッチングとディスパッチ](/docs/polyglot/task-matching-dispatch)を参照してください。複数の永続ステップにわたるアクティビティのアフィニティは、[対応表](/docs/polyglot/portable-worker-affinity/)の Worker セッションを参照してください。
 
 `runtime` は、Worker の基盤となる SDK の名前です: `go`、`php`、`python`、`rust`、`typescript`。Native Server 3.74.0 以降は、SDK を使わずに書かれた Worker 向けに `other` も受け付けます。どの Worker も、最大 128 文字の自由記述テキスト `runtime_detail` を追加できます。
 
@@ -431,6 +431,27 @@ Native Server は受理したすべてのシグナルを直ちに `SignalReceive
 非該当フィールドは `null` です。SDK Worker がリース中タスクを受理済み更新、シグナル、アクティビティ結果、子の解決、タイマー付き待機と関連付ける際は、履歴走査よりこれらを優先するべきです。単純タイマーの再開は `workflow_wait_kind: "timer"`、`open_wait_id: "timer:{timer_id}"`、`resume_source_kind: "timer"`、`timer_id` を設定します。シグナルの再開は `workflow_wait_kind: "signal"` と `signal_name` を設定し、受理済みシグナル適用タスクは `workflow_signal_id` も、タイマー付きシグナル待機は `signal_wait_id` と発火する `timer_id` を設定します。条件タイムアウトの再開は `workflow_wait_kind: "condition"`、`condition_wait_id`、キー付きなら `condition_key` と `condition_definition_fingerprint` を設定します。
 
 アクティビティの再開は `workflow_wait_kind: "activity"`、`open_wait_id: "activity:{activity_execution_id}"`、`resume_source_kind: "activity_execution"`、アクティビティ実行を指す `resume_source_id` と `activity_execution_id`、`activity_attempt_id`、`activity_type`、さらに `workflow_sequence` と `workflow_event_type`（`ActivityCompleted`、`ActivityFailed`、`ActivityTimedOut`）を設定します。
+
+### 待機を開く前にシグナルを確認する {#signal-before-wait}
+
+Server は各シグナルを、その配信タスクで一度だけ渡します。その時点でワークフローに開いている待機がなければ、Worker はコマンドなしでタスクを完了し、後の待機のためにシグナルを保持しておく必要があります。Server は、適用済みのシグナルを、その後に開いた待機へ結び付けません。その待機は開いたままになります。
+
+そのため Worker は、`open_signal_wait`、またはシグナルや条件を含む選択を送る前に、ワークフローがまだ使っていない同名のシグナルがないか確認します。
+
+1. **履歴全体を確認します。** `SignalApplied` は配信タスクの完了時に記録されます。そのタスクのリース中に届いた結果は、それより前に記録されます。この場合、ワークフローは結果の時点で先へ進み、必要なシグナルは履歴の後のほうに現れます。
+
+   ```text
+   SignalReceived      go
+   ActivityScheduled   sequence 1
+   ActivityCompleted   sequence 1   ワークフローはここで待機に到達する
+   SignalApplied       go           待機に必要なシグナル
+   ```
+
+2. **タスク自体を確認します。** 配信タスクは `workflow_signal_id` でシグナルを示します。履歴にはまだその `SignalApplied` がありません。
+
+該当するシグナルがあれば、ワークフローがそれを受け取り、Worker は待機を送りません。リプレイも、履歴から同じ判断に到達する必要があります。
+
+選択には三つ目のケースがあります。`SignalReceived` は履歴にあるものの、シグナルの配信タスクがまだ実行されていない場合です。Worker はどのメンバーも開始しないように、コマンドなしでタスクを完了します。続いて配信タスクが届き、そこで選択が決着します。
 
 ## クエリタスク {#query-tasks}
 

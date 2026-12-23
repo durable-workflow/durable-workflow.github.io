@@ -12,7 +12,7 @@ auth, readiness, and upgrade contract explicit.
 
 This guide covers the standalone server distribution. To move an application
 that runs the embedded Laravel library to the Server, follow
-[Move a Laravel app to service mode](/docs/laravel-adoption/).
+[Move from the Laravel package](/docs/laravel-adoption/).
 
 Server 3.52.1 and later include Waterline, the operator UI. It is off by
 default; set `DW_WATERLINE_ENABLED=true` on the Server to serve it at
@@ -643,7 +643,7 @@ these clients:
 | --- | --- |
 | Server replicas | Four sessions per running replica, old and new, during the largest planned overlap. |
 | Schema and operational tools | `schema-bootstrap`, `schema-upgrade`, backups, monitoring and interactive SQL clients that can overlap the deployment. Count any deliberately concurrent commands separately. |
-| SDK clients and workers | Normally zero direct Server-database sessions because the Go, PHP, Python, Rust and TypeScript service-mode SDKs use HTTP. Add connections only if your activity code or other application code actually connects to that database. |
+| SDK clients and workers | Normally zero direct Server-database sessions because the Go, PHP, Python, Rust and TypeScript SDKs use HTTP. Add connections only if your activity code or other application code actually connects to that database. |
 
 ### A conservative rolling-upgrade example {#a-conservative-rolling-upgrade-example}
 

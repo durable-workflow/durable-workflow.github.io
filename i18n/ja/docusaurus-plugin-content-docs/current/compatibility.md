@@ -61,11 +61,11 @@ SDK、Server マニフェスト、CI ゲートが一つの正しい情報源に�
 ## 公開済み Laravel サポート {#laravel-support}
 
 PHP と Laravel の要件を比較する前にパッケージのリリースを選びます。
-組み込みパッケージとサービスモード SDK のサポート契約は別です。
+組み込みパッケージと PHP SDK のサポート契約は別です。
 組み込みの行は既存アプリケーション向けです。組み込みライブラリは凍結されており、
 セキュリティ修正は提供されますが、新機能は追加されません。アプリケーションを PHP SDK の
 Laravel ブリッジへ移すには、
-[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。
+[Laravel パッケージからの移行](/docs/laravel-adoption/)に従ってください。
 
 | パッケージ系列 | PHP | Laravel |
 | --- | --- | --- |
@@ -107,10 +107,10 @@ Workflow 2.28.1 はセキュリティ修正のみのパッチで、Laravel の�
 `~2.20.5` は Composer を 2.20 のパッチ系列内に保ちますが、無期限の保守を約束するものではありません。
 `^2.0` はプラットフォームが許可すれば後のマイナーを選ぶ場合があります。
 未完了 v1 実行の元のランタイムを保持し、ドレインまたは共存の手順は
-[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption)に従ってください。
+[Laravel パッケージからの移行](/docs/laravel-adoption)に従ってください。
 Composer 制約の変更で永続履歴は移行されません。
 
-PHP SDK 3.10 では、Laravel サービスモードブリッジの PHP と Laravel の最低要件が
+PHP SDK 3.10 では、Laravel ブリッジの PHP と Laravel の最低要件が
 Workflow 2.21 と同じになり、Laravel 10/11 のサポートが削除されました。3.11 から 3.14 もこれを維持します。
 provider は、未対応または不明なフレームワークと PHP のバージョンを、設定、クライアント、
 Worker を登録する前に拒否します。既存の SDK 3.9.x アプリケーションは、プラットフォームの
@@ -342,5 +342,5 @@ SDK は Worker 登録前に検出結果を検証します。非互換 Server で
 - [Python SDK](/docs/polyglot/python): Python クライアントと Worker
 - [Rust SDK](/docs/polyglot/rust): Rust クライアントと Worker
 - [CLI](/docs/polyglot/cli): コマンドラインインターフェース
-- [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption): Workflow v1 または組み込みライブラリからの移行
+- [Laravel パッケージからの移行](/docs/laravel-adoption): Workflow v1 または組み込みライブラリからの移行
 - [PHP Workflow の `docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md): PHP Workflow パッケージごとの安定性

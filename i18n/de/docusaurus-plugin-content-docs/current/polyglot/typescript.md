@@ -1085,6 +1085,16 @@ gemeinsam zulässt. Für mehr als einen Schritt pro Mitglied machen Sie jedes
 Mitglied zu einem Child-Workflow oder führen die Schritte aus, nachdem sich der
 Kombinator abgeschlossen hat.
 
+Ist ein Mitglied beim Beginn des Rennens schon entschieden, gewinnt es sofort,
+und das Rennen startet nichts. Das ist ein Signal, das schon eingetroffen ist,
+oder eine Bedingung, die wahr ist. Eine Zahlung im Rennen mit einer Stornierung
+startet also nicht, wenn die Stornierung schon da ist. Sind beide entschieden,
+gewinnt das erste.
+
+Auf das Mitglied, das verloren hat, können Sie weiterhin warten. Hat es noch nie
+gestartet, startet es dann, und `waitForSignal()` oder `condition()` beginnt eine
+neue Wartezeit.
+
 ## Abbruch {#cancellation}
 
 `handle.cancel()` schließt den Run sofort als abgebrochen.
@@ -1138,7 +1148,7 @@ Kooperativer Abbruch und Scopes brauchen die Server-Fähigkeit
 `cancellation_scopes`. Ein Scope kann nicht nach einem Signal- oder
 Bedingungswarten oder einer lokalen Aktivität im selben Task geöffnet werden,
 und ein Child-Workflow innerhalb einer Gruppe kann nicht zu einem Scope gehören.
-Siehe [Abbruch im Service-Modus](./cancellation.md).
+Siehe [Abbruch](./cancellation.md).
 
 Wird der Run abgebrochen, während der Workflow in einem Abbruch-Scope wartet,
 startet ein einfacher Aufräumaufruf nach dem Scope nie.

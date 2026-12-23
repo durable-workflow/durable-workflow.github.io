@@ -326,4 +326,4 @@ A stream name is part of the workflow's contract with its producers:
   see [Testing](../testing.md).
 
 Existing embedded Laravel applications move to these calls with
-[Move a Laravel app to service mode](/docs/laravel-adoption/).
+[Move from the Laravel package](/docs/laravel-adoption/).

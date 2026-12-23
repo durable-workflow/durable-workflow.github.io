@@ -58,7 +58,7 @@ Lee estos campos antes de enviar campos opcionales de comandos:
 - `query_tasks`: consultas de workflow enrutadas por el servidor a runtimes externos.
 - `non_retryable_failures`: metadatos de fallos de workflow y actividad.
 
-Antes de sondear, cada worker debe registrar espacio de nombres, cola, runtime, claves de tipos y capacidad local con `POST /api/worker/register`. La referencia de [Espacios de nombres, autenticación y registro de workers](/docs/polyglot/namespace-auth-workers) fija esa carga y el contrato de autenticación por rol. Para el descubrimiento de tareas listas y asignación de leases subyacente, consulta [Asignación y despacho de tareas](/docs/polyglot/task-matching-dispatch). Para afinidad de actividades entre pasos duraderos, consulta las sesiones de worker en la [matriz de compatibilidad del modo servicio](/docs/polyglot/portable-worker-affinity/).
+Antes de sondear, cada worker debe registrar espacio de nombres, cola, runtime, claves de tipos y capacidad local con `POST /api/worker/register`. La referencia de [Espacios de nombres, autenticación y registro de workers](/docs/polyglot/namespace-auth-workers) fija esa carga y el contrato de autenticación por rol. Para el descubrimiento de tareas listas y asignación de leases subyacente, consulta [Asignación y despacho de tareas](/docs/polyglot/task-matching-dispatch). Para afinidad de actividades entre pasos duraderos, consulta las sesiones de worker en la [matriz de compatibilidad](/docs/polyglot/portable-worker-affinity/).
 
 `runtime` es el nombre del SDK en el que se basa el worker: `go`, `php`, `python`, `rust` o `typescript`. Native Server 3.74.0 y versiones posteriores también aceptan `other`, para un worker escrito sin SDK. Cualquier worker puede añadir `runtime_detail`, un texto libre de 128 caracteres como máximo:
 
@@ -431,6 +431,41 @@ Las respuestas de sondeo incluyen contexto estable de reanudación copiado de la
 Los campos no aplicables son `null`. Los workers SDK deben preferirlos a recorrer el historial para correlacionar una tarea con una actualización o señal aceptada, resultado de actividad, resolución de hijo o espera con temporizador. Las reanudaciones de temporizador puro fijan `workflow_wait_kind: "timer"`, `open_wait_id: "timer:{timer_id}"`, `resume_source_kind: "timer"` y `timer_id`. Las de señal fijan `workflow_wait_kind: "signal"` y `signal_name`; las de aplicación de señal aceptada añaden `workflow_signal_id`, y las esperas de señal con temporizador fijan `signal_wait_id` con el `timer_id` disparado. Los vencimientos de condición fijan `workflow_wait_kind: "condition"`, `condition_wait_id` y, para esperas con clave, `condition_key` y `condition_definition_fingerprint`.
 
 Las reanudaciones de actividad fijan `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` y `activity_execution_id` con la ejecución de la actividad, `activity_attempt_id` y `activity_type`, además de `workflow_sequence` y `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` o `ActivityTimedOut`).
+
+### Buscar una señal antes de abrir una espera {#signal-before-wait}
+
+El Server ofrece cada señal una sola vez, en su tarea de entrega. Si el workflow no
+tiene entonces ninguna espera abierta, el worker completa la tarea sin ningún
+comando y tiene que guardar la señal para una espera posterior. El Server no
+conecta una señal aplicada con una espera que se abre después. Esa espera quedaría
+abierta.
+
+Por eso, antes de enviar `open_signal_wait`, o una selección con una señal o una
+condición, el worker busca una señal de ese nombre que el workflow aún no haya
+usado:
+
+1. **En todo el historial.** `SignalApplied` se registra cuando se completa la tarea
+   de entrega. Un resultado que llega mientras esa tarea tiene lease se registra
+   antes. El workflow continúa entonces en el resultado, y su señal aparece más
+   adelante en el historial:
+
+   ```text
+   SignalReceived      go
+   ActivityScheduled   sequence 1
+   ActivityCompleted   sequence 1   aquí el workflow llega a su espera
+   SignalApplied       go           la señal que necesita la espera
+   ```
+
+2. **En la propia tarea.** Una tarea de entrega indica su señal en
+   `workflow_signal_id`. El historial todavía no contiene su `SignalApplied`.
+
+Si hay una, el workflow la recibe y el worker no envía ninguna espera. El replay
+tiene que llegar a la misma decisión a partir del historial.
+
+Una selección tiene un tercer caso: `SignalReceived` está en el historial, pero la
+tarea de entrega de la señal aún no se ha ejecutado. El worker completa entonces su
+tarea sin ningún comando, para que no se inicie ningún miembro. Después llega la
+tarea de entrega y decide la selección.
 
 ## Tareas de consulta {#query-tasks}
 

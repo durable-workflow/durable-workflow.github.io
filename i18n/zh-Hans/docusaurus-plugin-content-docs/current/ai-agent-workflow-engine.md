@@ -37,7 +37,7 @@ keywords:
 Go、PHP、Python、Rust 和 TypeScript 均有官方独立 SDK，每个 SDK 都有自己的稳定发布系列。
 
 - Go 可编写确定性工作流和活动，并通过同一协议提供类型化的信号、查询和更新。请参阅 [Go SDK 指南](/docs/polyglot/go/) 了解当前支持范围。
-- 框架无关的 PHP 应用和远程 Worker 使用 [`durable-workflow/sdk`](/docs/polyglot/php/)，Laravel 应用使用其 Laravel 桥接。仍在使用已冻结嵌入式库（`durable-workflow/workflow`）的应用，可参照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)进行迁移。
+- 框架无关的 PHP 应用和远程 Worker 使用 [`durable-workflow/sdk`](/docs/polyglot/php/)，Laravel 应用使用其 Laravel 桥接。仍在使用已冻结嵌入式库（`durable-workflow/workflow`）的应用，可参照[从 Laravel 包迁移](/docs/laravel-adoption/)进行迁移。
 - Python 可编写确定性工作流和活动，也提供工作流、计划、命名空间、Worker、队列、历史和修复的运维及控制平面接口。
 - Rust 可编写确定性工作流、活动和 Worker 服务。当前最低支持版本提供持久定时器、子工作流、活动重试和超时、信号、重放查询、取消与终止，以及类型化结果。它不只是协议适配器。
 - TypeScript 以重放的 `async` 函数编写工作流，提供活动、信号、查询、更新、子工作流、持久定时器、取消作用域，以及也能在边缘运行时上运行的控制平面客户端。当前范围见 [TypeScript SDK 指南](/docs/polyglot/typescript/)。

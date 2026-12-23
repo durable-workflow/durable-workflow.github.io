@@ -283,7 +283,7 @@ Para los pares de contador/duración anteriores: Las claves del cliente son exac
 
 Los resultados del cliente incluyen `ok`, `http_error`, `bridge_rejected`, `TransportError`, `TimeoutError`, `SdkError` y `pending` para un future cancelado. `status_code` conserva el estado HTTP decimal observado, o `none`. Los nombres de excepciones Rust no tienen que coincidir con otros SDK.
 
-Una observación del cliente incluye reintentos internos de transporte/storage admission y manejo de respuesta/payload; llamadas separadas de aplicación/worker se observan por separado. El iterador perezoso observa cada página solicitada. Los polls incluyen retry/backoff gestionados y distinguen `task`, `empty`, `backpressure`, `error`. Los resultados de tarea `completed`, `failed`, `expired` describen el despacho, no el estado terminal del workflow. Son observaciones del proceso, no contadores duraderos, unidades facturables ni latencia schedule-to-start; la pérdida abrupta del proceso puede omitir la muestra final.
+Una observación del cliente incluye reintentos internos de transporte/storage admission y manejo de respuesta/payload; llamadas separadas de aplicación/worker se observan por separado. El iterador perezoso observa cada página solicitada. Los polls incluyen retry/backoff gestionados y distinguen `task`, `empty`, `backpressure`, `error`. Los resultados de tarea `completed`, `failed`, `expired` describen el despacho, no el estado terminal del workflow. Son observaciones de un solo proceso, no contadores duraderos ni unidades facturables. Si el proceso se termina a la fuerza, puede faltar la última muestra.
 
 El histograma `durable_workflow_worker_task_schedule_to_start_seconds` solo tiene las etiquetas `task_kind` y `task_queue`. Registra en segundos el retraso entre elegibilidad y claim medido por el Server cuando el productor anuncia `claimed_task_ready_age` y suministra `ready_age_ms` válido. Los datos ausentes, inválidos o no admitidos no generan muestra; el SDK nunca inventa un cero.
 
@@ -327,7 +327,7 @@ cargo run --features metrics-prometheus --example metrics_prometheus
 
 `PrometheusMetrics::new()` posee un registro dedicado basado en el cliente oficial Prometheus Rust 0.14. Sirva los bytes de `encode()` desde la ruta de métricas de su aplicación con `Content-Type: text/plain; version=0.0.4`. El adaptador no crea listener ni registro global. La aplicación controla acceso/autenticación de scrape, exposición de red, recursos y cierre. Los contadores añaden `_total`; histogramas usan series bucket/sum/count. `registry()` permite colección propia y métricas adicionales.
 
-Para métricas OpenTelemetry, implemente el recorder con su meter existente: contadores de unidad `1` e histogramas de segundos `s`, con nombres/tags exactos. Provider, agregación, etiquetas de recursos y ciclo del exporter pertenecen a la aplicación. Es independiente del tracing de ejecución. Véanse la [API recorder](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html), [API Prometheus](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html) y [contrato publicado](https://github.com/durable-workflow/sdk-rust/blob/main/README.md#client-and-worker-metrics).
+Para métricas OpenTelemetry, implemente el recorder con su meter existente: contadores de unidad `1` e histogramas de segundos `s`, con nombres/tags exactos. Provider, agregación, etiquetas de recursos y ciclo del exporter pertenecen a la aplicación. Es independiente del tracing de ejecución. Véanse la [API del recorder](https://rust.durable-workflow.com/durable_workflow/metrics/trait.MetricsRecorder.html) y la [API del adaptador de Prometheus](https://rust.durable-workflow.com/durable_workflow/metrics/struct.PrometheusMetrics.html).
 
 ## Interceptores de worker {#worker-interceptors}
 
@@ -472,9 +472,9 @@ acepta una actualización:
 
 El `WorkflowEnvironment` sin conexión ejecuta los interceptores de actividades
 registrados en el worker que envuelve. No tiene tareas de workflow ni de
-consulta, por lo que esos hooks no se ejecutan allí. Consulta el
-[README del SDK de Rust](https://github.com/durable-workflow/sdk-rust/blob/main/README.md#worker-interceptors)
-para ver el contrato completo de los interceptores.
+consulta, por lo que esos hooks no se ejecutan allí. La [API de
+interceptores](https://rust.durable-workflow.com/durable_workflow/interceptors/trait.WorkerInterceptor.html)
+enumera todos los hooks.
 
 ## Concurrencia de tareas del worker {#worker-task-concurrency}
 
@@ -493,6 +493,22 @@ Registre los handlers y después inicie `run()` o `run_until()` normalmente. Dos
 La disponibilidad anunciada en heartbeats sigue las tareas realmente reclamadas, incluida la carga de entrada/historial, la ejecución y la confirmación. Un long poll vacío deja capacidad disponible. Éxito, fallo, negativa y cancelación liberan el slot local. Las actividades locales inline ocupan su slot de **tarea de workflow** y evitan el pool remoto; el límite de actividades no acota por separado la ejecución inline entre workflows.
 
 Los handlers son futures async de Tokio y deben ceder el control. Use `tokio::task::spawn_blocking` o un proceso separado para trabajo bloqueante, con límites explícitos de cancelación y apagado. Aumentar concurrencia no aísla CPU ni hace cancelable un thread desacoplado. Consulte la [API de Worker](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html) del SDK instalado.
+
+## Detener un worker {#stop-a-worker}
+
+`run()` termina de inmediato cuando el proceso recibe SIGTERM o Ctrl+C, y las
+actividades en curso quedan interrumpidas. Pasa en su lugar `stop_signal()`,
+disponible desde el SDK 6.10.1:
+
+```rust
+worker.run_until(durable_workflow::stop_signal()).await?;
+```
+
+El worker deja entonces de aceptar tareas nuevas, da a las que están en curso
+hasta 25 segundos para terminar y finaliza. Una tarea que no haya terminado para
+entonces queda interrumpida, y una actividad sigue su política de reintentos.
+Configura el gestor de contenedores o de servicios para que espere más de 25
+segundos antes de terminar el proceso a la fuerza.
 
 ## Argumentos posicionales de una actividad {#positional-activity-arguments}
 
@@ -611,6 +627,43 @@ Se conservan el tipo original de excepción, la decisión de retry y la identida
 Los fallos locales se acotan antes de que los observe el workflow, incluida la normalización de espacios/NUL del Server publicado. La comprobación final no reescribe mensajes locales ya observados ni otro payload de negocio; rechaza si esos datos fijos no caben.
 
 Estos límites SDK no demuestran una corrección del almacenamiento de resúmenes de Core, entrega de otro SDK ni adopción en imágenes Server. Los workers antiguos aún pueden no reportar un fallo excesivo. Consulta la [política en el source publicado](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits) y la [guía común](../failures-and-recovery.md#rust-failure-report-limits).
+
+## Tipos de error propios {#own-error-types}
+
+En una actividad, `?` acepta `durable_workflow::Error`. Para otro error, como
+`std::io::Error`, toma su mensaje con `Error::activity_handler`:
+
+```rust
+use durable_workflow::{Error, Result};
+
+fn read_price_list(path: &str) -> Result<String> {
+    std::fs::read_to_string(path).map_err(|error| Error::activity_handler(error.to_string()))
+}
+```
+
+Para un tipo de error propio, implementa `From` una sola vez. El nombre que
+pasas a `ActivityError::new` aparece en el historial y en Waterline:
+
+```rust
+use durable_workflow::{ActivityError, Error};
+
+enum ShopError {
+    OutOfStock(String),
+}
+
+impl From<ShopError> for Error {
+    fn from(error: ShopError) -> Self {
+        match error {
+            ShopError::OutOfStock(item) => {
+                ActivityError::new("shop.out_of_stock", format!("{item} is out of stock")).into()
+            }
+        }
+    }
+}
+```
+
+La política de reintentos se aplica a ambos. Añade `.non_retryable(true)` a un
+`ActivityError` cuando otro intento no pueda ayudar.
 
 ## Causas de fallos de actividad {#activity-failure-causes}
 
@@ -761,7 +814,7 @@ descripción o una consulta de visibilidad los ve antes de la primera tarea de w
 no tiene sentido al iniciar y se rechaza antes de enviar nada. Un inicio que
 devuelve una ejecución abierta existente conserva el memo y los atributos de búsqueda de esa ejecución.
 
-Son políticas de workflow, no tiempos de espera HTTP ni de sondeo de resultados. En particular, `WorkflowResultOptions::timeout` solo detiene la espera de la llamada local `result()`. No cierra, cancela ni modifica la ejecución. Quien llama puede inspeccionar la identidad devuelta y volver a esperar. Un plazo configurado con `WorkflowStartOptions` es estado duradero del servidor; al vencer, el servidor cierra la ejecución con resultado terminal `timed_out`.
+Son políticas de workflow, no tiempos de espera HTTP ni de sondeo de resultados. En particular, `WorkflowResultOptions::timeout` solo detiene la espera de la llamada local `result()`. No cierra, cancela ni modifica la ejecución. El valor predeterminado es de 30 segundos. Después, quien llama puede volver a esperar con el mismo handle. Un plazo configurado con `WorkflowStartOptions` es estado duradero del servidor; al vencer, el servidor cierra la ejecución con resultado terminal `timed_out`.
 
 ## Grupos paralelos deterministas {#deterministic-parallel-groups}
 
@@ -1030,7 +1083,7 @@ Use `Client::describe_workflow_run(workflow_id, run_id)` para inspeccionar el or
 
 ## Cancelar, terminar y manejar resultados terminales {#cancel-terminate-and-handle-terminal-outcomes}
 
-En modo servicio, `cancel_workflow` y `terminate_workflow` cierran la ejecución inmediatamente. Registran resultados terminales distintos, pero ninguno pide al código realizar limpieza. Utiliza `request_cancellation()` con workers cooperativos para una limpieza acotada. Consulta la [guía de cancelación cooperativa](/docs/polyglot/cancellation) para políticas de operaciones, supervisión y recuperación. Para cancelar una parte de un workflow mientras la ejecución continúa, utiliza un [ámbito de cancelación](/docs/polyglot/cancellation#cancellation-scopes).
+`cancel_workflow` y `terminate_workflow` cierran la ejecución inmediatamente. Registran resultados terminales distintos, pero ninguno pide al código realizar limpieza. Utiliza `request_cancellation()` con workers cooperativos para una limpieza acotada. Consulta la [guía de cancelación cooperativa](/docs/polyglot/cancellation) para políticas de operaciones, supervisión y recuperación. Para cancelar una parte de un workflow mientras la ejecución continúa, utiliza un [ámbito de cancelación](/docs/polyglot/cancellation#cancellation-scopes).
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

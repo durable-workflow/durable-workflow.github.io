@@ -323,7 +323,7 @@ activity із простроченою орендою за їхньою полі
 | Rust SDK | `client.repair_workflow(workflow_id)` для поточного запуску, `client.repair_workflow_run(workflow_id, run_id)` для вибраного запуску |
 | TypeScript SDK | `handle.repair()` для запуску, який вибирає handle, або для поточного запуску, коли handle не має ID запуску; повертає `RepairReceipt`, чий `outcome` — `repair_dispatched` або `repair_not_needed` |
 
-## Відмова входу та відновлення в сервісному режимі {#service-entry-recovery}
+## Відмова входу та відновлення {#service-entry-recovery}
 
 Коли worker не може декодувати записані вхідні дані запуску в параметри
 workflow, він повідомляє `workflow_entry_arguments_mismatch` ще до того, як

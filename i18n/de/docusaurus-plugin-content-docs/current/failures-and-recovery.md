@@ -334,7 +334,7 @@ einen Durchlauf aus.
 | Rust SDK | `client.repair_workflow(workflow_id)` für den aktuellen Lauf, `client.repair_workflow_run(workflow_id, run_id)` für einen ausgewählten Lauf |
 | TypeScript SDK | `handle.repair()` für den Lauf, den das Handle auswählt, oder für den aktuellen Lauf, wenn das Handle keine Lauf-ID hat; gibt eine `RepairReceipt` zurück, deren `outcome` `repair_dispatched` oder `repair_not_needed` ist |
 
-## Ablehnung am Einstieg im Servicemodus und Wiederherstellung {#service-entry-recovery}
+## Ablehnung am Einstieg und Wiederherstellung {#service-entry-recovery}
 
 Wenn ein Worker die aufgezeichnete Eingabe eines Laufs nicht in die Parameter
 des Workflows dekodieren kann, meldet er `workflow_entry_arguments_mismatch`,

@@ -103,7 +103,7 @@ Cet appel utilise `POST /api/workflows/{workflowId}/signal/{signalName}` du Serv
 
 Les fournisseurs répètent les rappels, et une erreur réseau peut survenir après admission du signal. Persistez la clé d’opération/d’événement et l’intention exacte, dédupliquez à l’entrée du rappel et dans le traitement métier, et conservez les livraisons indéterminées pour réconciliation. Le gestionnaire Python garde le premier résultat par opération dans ce run ; il ne garantit ni déduplication entre runs ni admission unique. Ne marquez pas une transmission incertaine comme traitée simplement parce que la requête a été envoyée. Avec le Server natif 3.9.2 et les versions ultérieures, une clé de commande de signal rend la transmission elle-même sûre à répéter ; voir [réessayer la transmission d’un rappel](#retry-a-forwarded-callback). Un en-tête d’idempotence ou une seule tentative d’activité ne garantit pas, à lui seul, un effet externe unique.
 
-Démarrez le workflow avant que cette recette soumette le travail. En mode service, `start(use-existing)` suivi de `signal` représente **deux opérations**, avec une course à la fermeture. Avec le Server natif 3.15.0 et les versions ultérieures, [signal-with-start](./workflow-signals.md#signal-with-start) démarre ou réutilise le run et enregistre le signal en une seule transaction.
+Démarrez le workflow avant que cette recette soumette le travail. `start(use-existing)` suivi de `signal` représente **deux opérations**, avec une course à la fermeture. Avec le Server natif 3.15.0 et les versions ultérieures, [signal-with-start](./workflow-signals.md#signal-with-start) démarre ou réutilise le run et enregistre le signal en une seule transaction.
 
 Un socket HTTP/SSE maintenu dans une activité n’est pas durable : perdre le worker ou son processus le ferme, il occupe un slot, et une reconnexion peut répéter ou manquer des événements externes. Soumission et rappels ajoutent encore de l’historique d’activité, de signal et d’attente ; l’exécution n’est ni gratuite ni illimitée. Pour la **sortie durable du workflow**, utilisez [Workflow Streams](./workflow-streams.md) et leur contrat de séquence/curseur persisté au lieu de prendre une connexion de transport pour du stockage.
 
@@ -147,7 +147,7 @@ Les nouvelles tentatives conviennent lorsque l’indisponibilité constitue un r
 
 Cette démonstration exécutable vérifie une fois par exécution, attend, puis transmet un compteur fini de vérifications restantes à l’exécution suivante. Remplacez uniquement la recherche d’état synthétique de l’activité par une vraie requête bornée. L’exemple renvoie le dernier état même lorsque la limite de vérifications est atteinte ; l’appelant doit examiner `ready`.
 
-### Worker Python en mode service {#python-service-worker}
+### Worker Python {#python-service-worker}
 
 ```python
 from durable_workflow import activity, workflow
@@ -183,7 +183,7 @@ Pour un arrêt par signal, [sélectionnez entre le signal et l’attente en cour
 
 ## Examiner l’historique réel {#inspect-the-actual-history}
 
-Les mesures précédentes en mode service Python ont enregistré :
+Les mesures Python précédentes ont enregistré :
 
 | Cas terminé | Événements de l’historique canonique |
 | --- | --- |

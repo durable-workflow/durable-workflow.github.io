@@ -334,7 +334,7 @@ env:
 | `WATERLINE_PATH` | `DW_WATERLINE_PATH` (типово `/waterline`) | Те саме призначення. Додайте початкову скісну риску. Також потрібен `DW_WATERLINE_ENABLED=true`. |
 | `WATERLINE_ENV_NAME` | `DW_WATERLINE_ENV_NAME` | Та сама позначка, не більше 64 символів. Стара назва ще читається з попередженням, якщо нову не задано. |
 | `WATERLINE_ENV_COLOR` | `DW_WATERLINE_ENV_COLOR` | Приймає назву кольору, а не hex-значення; див. [кольори позначки середовища](#environment-badge-colors). Стара назва ще читається з попередженням. |
-| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | Server вирішує, коли worker застарів. Образ уже ігнорував цей параметр у сервісному режимі. |
+| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | Server вирішує, коли worker застарів. Образ уже ігнорував цей параметр. |
 | `WATERLINE_BACKEND` | Зник | Server сам обслуговує UI; немає backend-адаптера, який треба обирати. |
 | `WATERLINE_SERVER_ENDPOINT` | Зник | UI обслуговує той самий Server, який він читає, на тому самому origin. |
 | `WATERLINE_SERVER_TOKEN` | Зник | Спільного токена немає. Кожна людина входить із власним `DW_VIEWER_TOKEN`, `DW_OPERATOR_TOKEN`, `DW_ADMIN_TOKEN` або обліковими даними runtime. |

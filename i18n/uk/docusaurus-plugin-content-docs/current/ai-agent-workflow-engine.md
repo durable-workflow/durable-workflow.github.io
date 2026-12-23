@@ -54,8 +54,8 @@ Go, PHP, Python, Rust і TypeScript — офіційні окремі SDK, ко�
 - Незалежні від фреймворку застосунки PHP та віддалені worker використовують
   [`durable-workflow/sdk`](/docs/polyglot/php/), а Laravel-застосунки — його
   міст Laravel. Застосунки на замороженій вбудованій бібліотеці
-  (`durable-workflow/workflow`) можуть скористатися сторінкою
-  [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+  (`durable-workflow/workflow`) можуть скористатися сторінкою [Перехід із пакета
+  Laravel](/docs/laravel-adoption/).
 - Python підтримує написання детермінованих workflow та activity, а також
   операційні інтерфейси й площину керування workflow, розкладами, просторами
   імен, worker, чергами, історією та відновленням.

@@ -24,8 +24,8 @@ handler, and managed remote-worker lifecycle without requiring Laravel.
 ## Try the Sample App
 
 The Sample App's [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) app is a
-standard Laravel application that runs its workflow with the PHP SDK in
-service mode. Clone the Sample App or
+standard Laravel application that runs its workflow with the PHP SDK.
+Clone the Sample App or
 [open it in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
 and run:
 
@@ -52,12 +52,12 @@ expected result, and published-artifact smoke as one tested path.
 
 Moving an application from the embedded Laravel library
 (`durable-workflow/workflow`) or Workflow v1? Follow
-[Move a Laravel app to service mode](/docs/laravel-adoption/).
+[Move from the Laravel package](/docs/laravel-adoption/).
 
 ## Requirements
 
 - PHP 8.1 or later for the framework-neutral SDK
-- For the Laravel service-mode bridge in PHP SDK 3.51.0 and later: PHP 8.2 or
+- For the Laravel bridge in PHP SDK 3.51.0 and later: PHP 8.2 or
   later and Laravel 12.77.0 or later in 12.x, or Laravel 13.46.0 or later in
   13.x with PHP 8.3 or later
 - A reachable [self-hosted Server](/docs/polyglot/server/)
@@ -193,7 +193,7 @@ If the worker dies between the Server's acceptance and the write, those lines ar
 
 On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline). Without a retry policy, an activity gets [one attempt](./activity-options.md#default-attempts).
 
-PHP SDK **3.6.1 or later** exposes `$context->retryInfo`, `$context->workflowId` and `$context->runId` in service-mode activities. Check `$context->retryInfo->isLastConfiguredAttempt() === true` for the final configured attempt of a bounded policy. `attemptNumber` preserves the original received attempt number.
+PHP SDK **3.6.1 or later** exposes `$context->retryInfo`, `$context->workflowId` and `$context->runId` in activities. Check `$context->retryInfo->isLastConfiguredAttempt() === true` for the final configured attempt of a bounded policy. `attemptNumber` preserves the original received attempt number.
 
 The retry snapshot preserves three distinct states: `policyProvided === false` means the claim omitted the policy; a provided root `null` is unknown legacy policy; an object with explicit `max_attempts: null` means unlimited. `maxAttempts()` returning `null` alone does not establish unlimited retries. The SDK does not invent a default budget. Cancellation, non-retryable failure, workflow closure and elapsed deadlines can end execution before the budget is exhausted.
 
@@ -296,7 +296,7 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 Each value converts once to whole seconds, rounding up, so `'30 minutes'`,
 `1800` and `CarbonInterval::minutes(30)` record the same history. Strings
 convert exactly as `timer()` and `await()` in the embedded Laravel library do,
-so durations carry over unchanged when you move to service mode. The SDK rejects
+so durations carry over unchanged when you move to the Server. The SDK rejects
 ISO 8601 strings such as `'PT30M'` (pass `new DateInterval('PT30M')` instead),
 negative values, fractions of a month or a longer calendar unit, parts with more
 than 15 integer digits, and unparseable text. A numeric string such as `'30'` keeps its
@@ -401,7 +401,7 @@ Server URL, credentials, namespace and task queue.
 
 To move an existing Laravel application from Workflow v1 or the embedded
 library to this bridge, including drain and rollback, follow
-[Move a Laravel app to service mode](/docs/laravel-adoption/).
+[Move from the Laravel package](/docs/laravel-adoption/).
 
 ### Register Laravel bridge handlers {#laravel-bridge-handlers}
 
@@ -546,7 +546,7 @@ Pass interceptor instances or class names. Class names are resolved from the
 PSR-11 container passed to the worker, the same way attributed handlers are.
 Without a container, a class name must have no required constructor arguments.
 
-In Laravel and Symfony service mode, list interceptor classes under
+In Laravel and Symfony, list interceptor classes under
 `worker.interceptors`. They are resolved from the framework container in that
 order:
 
@@ -678,7 +678,7 @@ Read the [PHP SDK upgrade guide](https://github.com/durable-workflow/sdk-php/blo
 before deploying. Upgrade every worker that can receive work from a task queue
 together, including standby and autoscaling pools.
 
-- **Laravel bridge.** From 3.10, the Laravel service-mode bridge follows
+- **Laravel bridge.** From 3.10, the Laravel bridge follows
   Workflow 2.21: PHP `^8.2` and patched Laravel `^12.69.0|^13.30.0`. Laravel
   10 and 11 are no longer supported. The provider refuses unsupported or
   unknown framework and PHP versions before registering anything. The bare SDK

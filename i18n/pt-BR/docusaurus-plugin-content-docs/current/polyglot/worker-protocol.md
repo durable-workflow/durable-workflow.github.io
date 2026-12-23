@@ -101,13 +101,14 @@ Leia estes campos antes de enviar campos opcionais de comando:
 - `non_retryable_failures`: suporte a metadados de falhas não retentáveis de workflow e atividade.
 
 Antes de fazer polling, cada worker deve registrar namespace, fila, runtime,
-chaves de tipos suportadas e capacidade local por `POST /api/worker/register`.
-A referência [Namespace, autenticação e registro de workers](/docs/polyglot/namespace-auth-workers)
-congela esse payload e o contrato de autenticação com escopo por papel. Para
-o contrato mais amplo de descoberta de tarefas prontas e atribuição de leases,
-veja [Matching e despacho de tarefas](/docs/polyglot/task-matching-dispatch).
-Para afinidade de atividades entre etapas duráveis, veja as sessões de worker na
-[matriz de suporte do modo de serviço](/docs/polyglot/portable-worker-affinity/).
+chaves de tipos suportadas e capacidade local por `POST /api/worker/register`. A
+referência [Namespace, autenticação e registro de
+workers](/docs/polyglot/namespace-auth-workers) congela esse payload e o
+contrato de autenticação com escopo por papel. Para o contrato mais amplo de
+descoberta de tarefas prontas e atribuição de leases, veja [Matching e despacho
+de tarefas](/docs/polyglot/task-matching-dispatch). Para afinidade de atividades
+entre etapas duráveis, veja as sessões de worker na [matriz de
+suporte](/docs/polyglot/portable-worker-affinity/).
 
 `runtime` é o nome do SDK em que o worker se baseia: `go`, `php`, `python`,
 `rust` ou `typescript`. O Native Server 3.74.0 e versões posteriores também
@@ -621,6 +622,39 @@ timeout de condição definem `workflow_wait_kind: "condition"`,
 `condition_definition_fingerprint`.
 
 Retomadas de atividade definem `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` e `activity_execution_id` com a execução da atividade, `activity_attempt_id` e `activity_type`, além de `workflow_sequence` e `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` ou `ActivityTimedOut`).
+
+### Procurar um sinal antes de abrir uma espera {#signal-before-wait}
+
+O Server oferece cada sinal uma única vez, em sua tarefa de entrega. Se o workflow não
+tem nenhuma espera aberta nesse momento, o worker conclui a tarefa sem comando e
+precisa guardar o sinal para uma espera posterior. O Server não conecta um sinal
+aplicado a uma espera aberta depois. Essa espera ficaria aberta.
+
+Por isso, antes de enviar `open_signal_wait`, ou uma seleção com um sinal ou uma
+condição, o worker procura um sinal com esse nome que o workflow ainda não usou:
+
+1. **Em todo o histórico.** `SignalApplied` é registrado quando a tarefa de entrega é
+   concluída. Um resultado que chega enquanto essa tarefa está sob lease é registrado
+   antes dele. O workflow então continua a partir do resultado, e o sinal aparece mais
+   adiante no histórico:
+
+   ```text
+   SignalReceived      go
+   ActivityScheduled   sequence 1
+   ActivityCompleted   sequence 1   aqui o workflow chega à sua espera
+   SignalApplied       go           o sinal de que a espera precisa
+   ```
+
+2. **Na própria tarefa.** Uma tarefa de entrega informa seu sinal em
+   `workflow_signal_id`. O histórico ainda não contém o `SignalApplied` dele.
+
+Se houver um, o workflow o recebe e o worker não envia nenhuma espera. O replay precisa
+chegar à mesma decisão a partir do histórico.
+
+Uma seleção tem um terceiro caso: `SignalReceived` está no histórico, mas a tarefa de
+entrega do sinal ainda não foi executada. O worker então conclui sua tarefa sem
+comando, para que nenhum membro comece. Em seguida vem a tarefa de entrega, que decide
+a seleção.
 
 ## Tarefas de consulta {#query-tasks}
 

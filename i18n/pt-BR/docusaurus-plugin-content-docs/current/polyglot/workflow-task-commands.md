@@ -222,6 +222,10 @@ assume a identidade de espera desse sinal, de modo que é resolvida com ele, e
 nenhum temporizador de timeout é agendado. Um timeout inválido é
 `422 invalid_signal_timeout`.
 
+Um sinal já aplicado não resolve uma nova espera. Antes de enviar este comando, o
+worker precisa verificar se o workflow já tem o sinal; veja
+[Procurar um sinal antes de abrir uma espera](./worker-protocol.md#signal-before-wait).
+
 ### `open_condition_wait` {#open_condition_wait}
 
 Espera até que o código de workflow encontre sua condição verdadeira,

@@ -9,7 +9,7 @@ tags:
 
 # Mover cargas entre runtimes {#moving-between-runtimes}
 
-Direcione novos inícios ao destino enquanto as execuções existentes terminam na origem. Este procedimento cobre runtimes independentes em modo serviço. Exportar o histórico preserva evidências, mas não transfere uma execução ativa originada no Server. A [importação de embedded v2](./embedded-to-server.md#phase-e-import-eligible-embedded-v2-runs) aceita apenas origens embedded elegíveis.
+Direcione novos inícios ao destino enquanto as execuções existentes terminam na origem. Este procedimento cobre Servers independentes. Exportar o histórico preserva evidências, mas não transfere uma execução ativa originada no Server. A [importação de embedded v2](./embedded-to-server.md#phase-e-import-eligible-embedded-v2-runs) aceita apenas origens embedded elegíveis.
 
 ## Escolha o destino {#paths}
 

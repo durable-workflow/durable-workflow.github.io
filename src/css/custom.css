@@ -854,7 +854,11 @@ div[class*='codeBlockContainer'] button { color: #e8edea; background: #172019; b
   .dw-footer .dw-footer-brand + p { max-width: 100%; }
 }
 @media (max-width: 440px) {
-  .dw-nav-search .navbar__search-input { width: 6rem; }
+  /* Only the icon, until somebody taps it. The field then takes the place of the name. */
+  .dw-nav-search .navbar__search-input:not(:focus) { width: 2.5rem; height: 2.5rem; padding: 0; background-position: center; color: transparent; cursor: pointer; }
+  .dw-nav-search .navbar__search-input:not(:focus)::placeholder { color: transparent; }
+  .dw-nav-search .navbar__search-input:focus { width: 11rem; }
+  .navbar:has(.navbar__search-input:focus) .dw-wordmark { display: none; }
 }
 @media (max-width: 390px) {
   .dw-global-navigation { padding-left: .75rem; padding-right: .75rem; }

@@ -24,7 +24,7 @@ A biblioteca Laravel integrada (`durable-workflow/workflow`), na qual uma
 aplicação Laravel operava o runtime diretamente, está congelada: recebe
 correções de segurança, mas não novos recursos. Equipes Laravel que migram uma
 aplicação existente, a partir do Workflow v1 ou da biblioteca integrada, devem
-seguir [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/), incluindo a
+seguir [Migrar do pacote Laravel](/docs/laravel-adoption/), incluindo a
 integração publicada do SDK PHP e seu fake de testes para Laravel.
 
 ## Escolha um runtime em modo serviço {#choose-a-service-mode-runtime}
@@ -79,10 +79,9 @@ Waterline integrada.
 O caminho suportado do modo integrado para serviço é a adoção em etapas, sem
 transferência de estado de execuções em andamento:
 
-- Siga [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/) para as
-  mudanças na aplicação e
-  [Migração do modo integrado para Server](/docs/polyglot/embedded-to-server)
-  para a transição no lado do Server.
+- Siga [Migrar do pacote Laravel](/docs/laravel-adoption/) para as mudanças na
+  aplicação e [Migração do modo integrado para
+  Server](/docs/polyglot/embedded-to-server) para a transição no lado do Server.
 - Use `GET /api/cluster/info` para confirmar o build e as capacidades do
   Server de destino antes de mudar o tráfego.
 - Use `POST /api/worker/register` e o protocolo de workers para verificar que
@@ -108,7 +107,7 @@ Três regras de migração são obrigatórias:
 
 [Mover cargas entre runtimes](/docs/polyglot/runtime-migration/) explica como drenar a origem e direcionar novos inícios a um Server de destino.
 
-- [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/)
+- [Migrar do pacote Laravel](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
 - [SDK PHP](/docs/polyglot/php)
 - [Migração do modo integrado para Server](/docs/polyglot/embedded-to-server)

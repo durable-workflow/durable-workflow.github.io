@@ -104,7 +104,7 @@ reference freezes that registration payload and the role-scoped auth contract.
 For the broader ready-task discovery and lease-assignment contract behind these
 verbs, see [Task Matching and Dispatch](/docs/polyglot/task-matching-dispatch).
 For activity affinity across multiple durable steps, see worker sessions in the
-[service-mode support matrix](/docs/polyglot/portable-worker-affinity/).
+[support matrix](/docs/polyglot/portable-worker-affinity/).
 
 `runtime` is the name of the SDK the worker is built on: `go`, `php`, `python`,
 `rust` or `typescript`. Native Server 3.74.0 and later also accept `other`, for
@@ -654,6 +654,40 @@ Condition-timeout resumes set `workflow_wait_kind: "condition"`,
 `condition_definition_fingerprint`.
 
 Activity resumes set `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` and `activity_execution_id` to the activity execution, `activity_attempt_id` and `activity_type`, plus `workflow_sequence` and `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` or `ActivityTimedOut`).
+
+### Check for a signal before you open a wait {#signal-before-wait}
+
+The Server offers each signal once, in its delivery task. If the workflow has
+no wait open then, the worker completes the task without a command, and has to
+keep the signal for a later wait. The Server doesn't connect an applied signal
+to a wait that opens afterwards. That wait would stay open.
+
+So before a worker sends `open_signal_wait`, or a selection with a signal or a
+condition, it checks for a signal of that name that the workflow hasn't used
+yet:
+
+1. **In the whole history.** `SignalApplied` is recorded when the delivery task
+   completes. An outcome that arrives while that task is leased is recorded
+   before it. The workflow then goes on at the outcome, and its signal comes
+   later in the history:
+
+   ```text
+   SignalReceived      go
+   ActivityScheduled   sequence 1
+   ActivityCompleted   sequence 1   the workflow comes to its wait here
+   SignalApplied       go           the signal that the wait needs
+   ```
+
+2. **In the task itself.** A delivery task names its signal in
+   `workflow_signal_id`. The history doesn't have its `SignalApplied` yet.
+
+If there is one, the workflow gets it, and the worker sends no wait. Replay has
+to come to the same decision from the history.
+
+A selection has a third case: `SignalReceived` is in the history, and the
+signal's delivery task hasn't run yet. The worker then completes its task
+without a command, so that no member starts. The delivery task follows and
+decides the selection.
 
 ## Query Tasks
 

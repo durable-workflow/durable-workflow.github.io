@@ -10,10 +10,10 @@ Durable Workflow admite varias topologías autogestionadas. Elige la más
 sencilla que corresponda al entorno que operas y define explícitamente el
 contrato de imagen, base de datos, autenticación, disponibilidad y actualización.
 
-Esta guía cubre la distribución del servidor independiente. Para llevar al Server
-una aplicación que ejecuta la biblioteca Laravel integrada, sigue
-[Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/). No promete
-replicación multirregión, conmutación regional automática ni retorno a la región original.
+Esta guía cubre la distribución del servidor independiente. Para llevar al
+Server una aplicación que ejecuta la biblioteca Laravel integrada, sigue [Migrar
+desde el paquete de Laravel](/docs/laravel-adoption/). No promete replicación
+multirregión, conmutación regional automática ni retorno a la región original.
 
 Server 3.52.1 y posteriores incluyen Waterline, la interfaz de operador. Está
 desactivado de forma predeterminada; define `DW_WATERLINE_ENABLED=true` en
@@ -496,7 +496,7 @@ Un proceso del Server abre como máximo cuatro conexiones de base de datos, y un
 | --- | --- |
 | Réplicas del Server | Cuatro sesiones por réplica en ejecución, antigua y nueva, durante el mayor solapamiento previsto. |
 | Herramientas de esquema y operación | `schema-bootstrap`, `schema-upgrade`, copias de seguridad, monitorización y clientes SQL interactivos que puedan coincidir con el despliegue. Cuente por separado los comandos concurrentes deliberados. |
-| Clientes y workers del SDK | Normalmente ninguna sesión directa con la base de datos del Server, porque los SDK de Go, PHP, Python, Rust y TypeScript en modo servicio usan HTTP. Añada conexiones solo si su código de actividades u otro código de la aplicación se conecta realmente a esa base de datos. |
+| Clientes y workers del SDK | Normalmente ninguna sesión directa con la base de datos del Server, porque los SDK de Go, PHP, Python, Rust y TypeScript usan HTTP. Añada conexiones solo si su código de actividades u otro código de la aplicación se conecta realmente a esa base de datos. |
 
 ### Ejemplo conservador de actualización gradual {#a-conservative-rolling-upgrade-example}
 

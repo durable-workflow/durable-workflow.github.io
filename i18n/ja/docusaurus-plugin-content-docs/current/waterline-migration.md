@@ -231,7 +231,7 @@ env:
 | `WATERLINE_PATH` | `DW_WATERLINE_PATH`（既定 `/waterline`） | 目的は同じです。先頭にスラッシュを付けます。`DW_WATERLINE_ENABLED=true` も必要です。 |
 | `WATERLINE_ENV_NAME` | `DW_WATERLINE_ENV_NAME` | 同じバッジで、最大 64 文字です。新しい名前が未設定の場合、旧名も警告付きで読まれます。 |
 | `WATERLINE_ENV_COLOR` | `DW_WATERLINE_ENV_COLOR` | 十六進数値ではなく色の名前を指定します。[環境バッジの色](#environment-badge-colors)を参照してください。旧名も警告付きで読まれます。 |
-| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | Worker が古くなったかどうかは Server が判断します。イメージもサービスモードではこの設定を無視していました。 |
+| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | Worker が古くなったかどうかは Server が判断します。イメージはもともとこの設定を無視していました。 |
 | `WATERLINE_BACKEND` | 廃止 | Server が UI を自ら提供するため、選ぶべきバックエンドアダプターはありません。 |
 | `WATERLINE_SERVER_ENDPOINT` | 廃止 | UI は、読み取り対象の Server から同じオリジンで提供されます。 |
 | `WATERLINE_SERVER_TOKEN` | 廃止 | 共有トークンはありません。各利用者が自分の `DW_VIEWER_TOKEN`、`DW_OPERATOR_TOKEN`、`DW_ADMIN_TOKEN`、またはランタイム認証情報でサインインします。 |

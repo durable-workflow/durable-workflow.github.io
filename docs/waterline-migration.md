@@ -327,7 +327,7 @@ configured no longer exists.
 | `WATERLINE_PATH` | `DW_WATERLINE_PATH` (default `/waterline`) | Same purpose. Add the leading slash. It also needs `DW_WATERLINE_ENABLED=true`. |
 | `WATERLINE_ENV_NAME` | `DW_WATERLINE_ENV_NAME` | Same badge, at most 64 characters. The old name is still read, with a warning, when the new one is unset. |
 | `WATERLINE_ENV_COLOR` | `DW_WATERLINE_ENV_COLOR` | Takes a color name, not a hex value; see [environment badge colors](#environment-badge-colors). The old name is still read, with a warning. |
-| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | The Server decides when a worker is stale. The image already ignored this setting in service mode. |
+| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` | The Server decides when a worker is stale. The image already ignored this setting. |
 | `WATERLINE_BACKEND` | Gone | The Server serves the UI itself; there is no backend adapter to choose. |
 | `WATERLINE_SERVER_ENDPOINT` | Gone | The UI is served by the Server it reads, on the same origin. |
 | `WATERLINE_SERVER_TOKEN` | Gone | No shared token. Each person signs in with their own `DW_VIEWER_TOKEN`, `DW_OPERATOR_TOKEN`, `DW_ADMIN_TOKEN` or runtime credential. |

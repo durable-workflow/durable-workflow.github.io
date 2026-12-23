@@ -342,5 +342,5 @@ producteurs :
 - Testez le changement sur des historiques enregistrés par l’ancien code avant
   de déployer ; consultez [Tests](../testing.md).
 
-Les applications Laravel embarquées existantes passent à ces appels avec
-[Passer une application Laravel en mode service](/docs/laravel-adoption/).
+Les applications Laravel embarquées existantes passent à ces appels avec [Migrer
+depuis le paquet Laravel](/docs/laravel-adoption/).

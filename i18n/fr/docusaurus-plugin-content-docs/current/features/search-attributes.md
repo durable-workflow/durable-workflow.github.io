@@ -394,6 +394,5 @@ enfant les conserve aussi. Consultez [Continue-As-New](./continue-as-new.md).
 | Historique | `SearchAttributesUpserted` par upsert | `MemoUpserted` par upsert |
 
 Pour les valeurs structurées qu’il suffit d’afficher, utilisez le
-[mémo](./memo.md). Les applications Laravel embarquées existantes passent à
-ces appels avec
-[Passer une application Laravel en mode service](/docs/laravel-adoption/).
+[mémo](./memo.md). Les applications Laravel embarquées existantes passent à ces
+appels avec [Migrer depuis le paquet Laravel](/docs/laravel-adoption/).

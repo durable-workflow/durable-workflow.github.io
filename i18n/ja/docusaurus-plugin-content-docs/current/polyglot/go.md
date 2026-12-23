@@ -1418,9 +1418,10 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   キャンセルされないため、そのメンバーは完了まで実行されます。
 - 実行のキャンセルは、シールドされていないスコープにはスコープのキャンセルとして届きます。その後、
   `ScopeID` が空である実行自体の `*workflow.CancellationError` が、すべてのスコープの外にある次の
-  待機に届きます。そのエラーを返すと、実行はキャンセルとして閉じます。実行のキャンセルが要求された後は
-  新しいスコープは開かず、`WithCancellationScope` は理由 `cancellation_scope_run_not_active` を
-  返します。
+  待機に届きます。そのエラーを返すと、実行はキャンセルとして閉じます。Server 3.75.0 では、
+  要求後も実行のキャンセルが届くまではスコープを開けます。これには Go 1.21.3 以降が必要です。その後は、
+  またそれより前の Server では要求の直後から、新しいスコープは開かず、`WithCancellationScope` は理由
+  `cancellation_scope_run_not_active` を返します。
 - スコープのメンバーは一度に一つずつ実行されます。`workflow.Parallel`、
   `workflow.All`、`workflow.Select` は、
   スコープ内では拒否されます。子ワークフローには任意の
@@ -1696,7 +1697,7 @@ w := worker.New(&registry, worker.Config{
 
 Protector は Worker のスロット上で並行して実行されるため、並行して使用しても安全である必要があります。
 保護の対象範囲と SDK をまたいだ鍵のローテーション方法については、
-[サービスモードのペイロードを保護する](./payload-protection.md)を参照してください。
+[ペイロードを保護する](./payload-protection.md)を参照してください。
 
 ## 外部ペイロードストレージ {#external-payload-storage}
 

@@ -103,15 +103,14 @@ Worker, який отримав рядок дайджесту, що не мож�
 - `query_tasks`: спрямовані Server query tasks workflow зовнішніх runtimes.
 - `non_retryable_failures`: підтримка metadata помилок workflow та activity.
 
-Перед polling кожен worker має зареєструвати namespace, task queue,
-runtime, підтримувані ключі типів та локальну місткість через
-`POST /api/worker/register`.
-[Namespace, автентифікація та реєстрація worker](/docs/polyglot/namespace-auth-workers)
-закріплює цей payload і контракт auth ролей.
-Ширший контракт пошуку готових tasks та призначення leases описано в
-[matching та dispatch tasks](/docs/polyglot/task-matching-dispatch).
-Affinity activity між кількома durable-кроками описано в розділі про worker sessions
-[матриці підтримки сервісного режиму](/docs/polyglot/portable-worker-affinity/).
+Перед polling кожен worker має зареєструвати namespace, task queue, runtime,
+підтримувані ключі типів та локальну місткість через
+`POST /api/worker/register`. [Namespace, автентифікація та реєстрація
+worker](/docs/polyglot/namespace-auth-workers) закріплює цей payload і контракт
+auth ролей. Ширший контракт пошуку готових tasks та призначення leases описано в
+[matching та dispatch tasks](/docs/polyglot/task-matching-dispatch). Affinity
+activity між кількома durable-кроками описано в розділі про worker sessions
+[матриці підтримки](/docs/polyglot/portable-worker-affinity/).
 
 `runtime` — це назва SDK, на якому побудований worker: `go`, `php`, `python`,
 `rust` або `typescript`. Native Server 3.74.0 і новіших версій також приймає
@@ -625,6 +624,37 @@ Condition-timeout resume задає `workflow_wait_kind: "condition"`,
 та `condition_definition_fingerprint`.
 
 Activity resume задає `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` і `activity_execution_id` — виконання activity, `activity_attempt_id` та `activity_type`, а також `workflow_sequence` і `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` чи `ActivityTimedOut`).
+
+### Перевірка сигналу перед відкриттям очікування {#signal-before-wait}
+
+Server пропонує кожен сигнал один раз, у його завданні доставки. Якщо workflow тоді не
+має відкритого очікування, worker завершує завдання без команди й мусить зберегти
+сигнал для пізнішого очікування. Server не пов'язує застосований сигнал з очікуванням,
+яке відкрито згодом. Таке очікування залишилося б відкритим.
+
+Тому перш ніж надсилати `open_signal_wait` або вибір із сигналом чи умовою, worker
+шукає сигнал із цим ім'ям, якого workflow ще не використав:
+
+1. **В усій історії.** `SignalApplied` записується, коли завершується завдання доставки.
+   Результат, що надходить під час lease цього завдання, записується перед ним. Тоді
+   workflow продовжується з цього результату, а його сигнал стоїть в історії пізніше:
+
+   ```text
+   SignalReceived      go
+   ActivityScheduled   sequence 1
+   ActivityCompleted   sequence 1   тут workflow доходить до свого очікування
+   SignalApplied       go           сигнал, потрібний цьому очікуванню
+   ```
+
+2. **У самому завданні.** Завдання доставки називає свій сигнал у `workflow_signal_id`.
+   В історії ще немає його `SignalApplied`.
+
+Якщо такий сигнал є, workflow отримує його, а worker не надсилає очікування. Replay має
+дійти того самого рішення з історії.
+
+Для вибору є третій випадок: `SignalReceived` є в історії, але завдання доставки сигналу
+ще не виконувалося. Тоді worker завершує своє завдання без команди, щоб не запустився
+жоден учасник. Далі надходить завдання доставки й вирішує вибір.
 
 ## Завдання query {#query-tasks}
 

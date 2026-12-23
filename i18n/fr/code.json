@@ -92,26 +92,14 @@
   "homepage.problems.compareGuide": {
     "message": "Comparer avec Temporal, Airflow et d’autres"
   },
-  "homepage.features.runtime.selfHost": {
-    "message": "Hébergez vous-même le Server autonome"
+  "homepage.howItWorks": {
+    "message": "Comment ça marche"
   },
-  "homepage.features.runtime.databases": {
-    "message": "Exécutez vous-même le Server autonome avec SQLite, MySQL, MariaDB ou PostgreSQL et connectez vos workers en HTTP."
+  "homepage.code.caption": {
+    "message": "Arrêtez le worker pendant l'attente et redémarrez-le : la commande est expédiée, et personne n'est débité deux fois."
   },
-  "homepage.getStarted": {
-    "message": "Commencer"
-  },
-  "homepage.features.languages.title": {
-    "message": "Développez en Go, PHP, Python, Rust ou TypeScript"
-  },
-  "homepage.features.languages.description": {
-    "message": "Créez clients, workflows et activités avec les SDK officiels. Partagez un protocole public et un format Avro utilisable entre langages."
-  },
-  "homepage.features.recovery.title": {
-    "message": "Reprenez après une défaillance"
-  },
-  "homepage.features.recovery.description": {
-    "message": "Historique durable, relecture déterministe, temporisateurs, nouvelles tentatives, signaux, mises à jour, workflows enfants et sagas pour vos processus de longue durée."
+  "homepage.code.link": {
+    "message": "Exécutez votre premier workflow"
   },
   "navbar.github.repository": {
     "message": "Dépôt GitHub"
@@ -337,9 +325,6 @@
   },
   "identity.heroTitle": {
     "message": "Un travail qui continue."
-  },
-  "identity.startEyebrow": {
-    "message": "Votre prochaine étape"
   },
   "identity.startTitle": {
     "message": "Commencez là où vous développez."

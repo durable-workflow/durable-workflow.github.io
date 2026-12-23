@@ -1611,9 +1611,11 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
 - O cancelamento da execução chega aos escopos não protegidos como um
   cancelamento de escopo. O próprio `*workflow.CancellationError` da execução,
   com `ScopeID` vazio, chega então à próxima espera fora de todos os escopos.
-  Devolva esse erro para encerrar a execução como cancelada. Depois que o
-  cancelamento da execução é pedido, nenhum novo escopo é aberto, e
-  `WithCancellationScope` devolve o motivo
+  Devolva esse erro para encerrar a execução como cancelada. No Server
+  3.75.0, um escopo ainda pode ser aberto depois do pedido, até chegar o
+  cancelamento da execução. Para isso, é preciso o Go 1.21.3 ou posterior. Depois
+  disso, e em Servers anteriores logo após o pedido, nenhum novo escopo é aberto,
+  e `WithCancellationScope` devolve o motivo
   `cancellation_scope_run_not_active`.
 - Os membros de um escopo são executados um de cada vez. `workflow.Parallel`,
   `workflow.All` e `workflow.Select` são recusados dentro de um escopo. Workflows filhos aceitam qualquer política
@@ -1938,9 +1940,9 @@ w := worker.New(&registry, worker.Config{
   registrar, se o Server suporta sinais, atualizações e consultas protegidos.
 
 O protector é executado concorrentemente nos slots do worker, então precisa ser
-seguro para uso concorrente. Consulte
-[Proteja os payloads no modo de serviço](./payload-protection.md) para saber o
-que a proteção abrange e como trocar as chaves entre SDKs.
+seguro para uso concorrente. Consulte [Proteja os
+payloads](./payload-protection.md) para saber o que a proteção abrange e como
+trocar as chaves entre SDKs.
 
 ## Armazenamento externo de payloads {#external-payload-storage}
 

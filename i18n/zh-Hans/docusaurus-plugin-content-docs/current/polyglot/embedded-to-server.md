@@ -6,9 +6,9 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
 
 # 从嵌入式迁移到 Server {#embedded-to-server-migration}
 
-本页是将嵌入式 Laravel 部署（`durable-workflow/workflow`）迁移到服务模式的 Server 端运维手册。嵌入式库已冻结：只获得安全修复，不再增加新功能。
+本页是将嵌入式 Laravel 部署（`durable-workflow/workflow`）迁移到 Server 的服务端运维手册。嵌入式库已冻结：只获得安全修复，不再增加新功能。
 
-请先阅读[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。该指南涵盖 Workflow v1 和嵌入式 2.0 两种起点，以及应用侧的改动：安装 PHP SDK 及其 Laravel 桥接、移植工作流和活动代码，以及排空、切换和回滚计划。本页介绍 Server 端的细节：在应用旁部署 Server、检查 Worker 注册、路由新的启动请求，以及导入符合条件的嵌入式 2.0 运行。v1 应用的迁移方式相同，但其现有 v1 运行会在 v1 上运行完毕，无法导入。
+请先阅读[从 Laravel 包迁移](/docs/laravel-adoption/)。该指南涵盖 Workflow v1 和嵌入式 2.0 两种起点，以及应用侧的改动：安装 PHP SDK 及其 Laravel 桥接、移植工作流和活动代码，以及排空、切换和回滚计划。本页介绍 Server 端的细节：在应用旁部署 Server、检查 Worker 注册、路由新的启动请求，以及导入符合条件的嵌入式 2.0 运行。v1 应用的迁移方式相同，但其现有 v1 运行会在 v1 上运行完毕，无法导入。
 
 迁移是一条采用路径，不是原地数据库搬迁。独立 Server 负责新的控制平面启动、持久历史、计划、Worker 注册及通过 HTTP 交付任务。应用 Worker 继续负责工作流和活动代码。
 
@@ -30,7 +30,7 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
 - 通过 Server 控制平面 API 或 CLI 启动新工作流。
 - 向 Server 注册 Go、PHP、Python、Rust、TypeScript 或自定义 HTTP Worker。
 - 通过 Worker 协议轮询并完成工作流和活动任务。
-- 将符合条件的嵌入式 v2 历史导出包导入 Server，作为 Server 管理的工作流状态。
+- 将嵌入式 v2 运行导入 Server，包括尚未结束的运行。Server 会拒绝自己无法继续的运行，并说明原因。
 - 从嵌入式 v2 或 Server v2 导出已关闭运行的历史包，用于审计、调试及归档交接。
 - 通过读取 Server 状态的 Server API、CLI 和 SDK 接口观察 Server 管理的工作流，或启用[内置于 Server 的 Waterline UI](/docs/monitoring#built-in-waterline)（3.52.1 及更高版本）。原 Laravel 应用中的 Waterline 包仍只读取该嵌入式运行时的状态。
 
@@ -43,7 +43,7 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
 
 ## 部署模式契约 {#deployment-mode-contract}
 
-嵌入式与服务模式的固定比较见[部署模式](/docs/polyglot/deployment-modes)。本迁移指南在共享契约上增加四条切换规则：
+嵌入式部署与 Server 的固定比较见[部署模式](/docs/polyglot/deployment-modes)。本迁移指南在共享契约上增加四条切换规则：
 
 - 现有嵌入式运行继续在启动位置执行。
 - 新的 Server 管理运行从首次切换起就使用稳定的类型键、命名空间名称、任务队列及 Avro 负载契约。
@@ -57,7 +57,7 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
 - 将 Server 配置为显式远程依赖：直接设置基础 URL、命名空间、任务队列和认证材料，不从 Laravel 应用本地设置中推断。
 - 两个运行时中的工作流 ID、运行定位规则、工作流/活动类型键、负载编解码器标签（`avro`）及兼容性标记保持稳定。
 - 将信号、查询、更新、修复、取消、终止和归档路由到管理目标运行的同一个运行时。
-- 导入嵌入式运行前，暂停嵌入式 Worker 足够长时间，以导出静止状态的包，其中没有已租用的工作流/活动任务，也没有正在运行的活动尝试。
+- 导出运行前停止嵌入式队列 Worker；重新启动它们之前，在 Laravel 应用中关闭每个已导入的未结束运行。
 - 将语言中立性视为迁移契约的一部分：Server 管理的工作流使用稳定别名和固定 Avro Value 模式，不使用 PHP 专属类名或负载格式。
 
 ## 阶段 A：准备嵌入式 v2 {#phase-a-prepare-embedded-v2}
@@ -141,7 +141,7 @@ Server 拒绝没有 `X-Durable-Workflow-Control-Plane-Version: 2` 的控制平�
 
 ## 阶段 C：连接 Worker {#phase-c-connect-workers}
 
-Worker 必须先注册再轮询。注册公布运行时、任务队列及 Worker 可执行的类型键。在 Laravel 应用中，PHP SDK 的 Laravel 桥接提供的 `php artisan durable-workflow:work` 会替你完成注册和轮询；参见[运行服务模式 Worker](/docs/laravel-adoption/#run-workers)。下面的请求在协议层面展示了相同的注册过程。
+Worker 必须先注册再轮询。注册公布运行时、任务队列及 Worker 可执行的类型键。在 Laravel 应用中，PHP SDK 的 Laravel 桥接提供的 `php artisan durable-workflow:work` 会替你完成注册和轮询；参见[运行 Worker](/docs/laravel-adoption/#run-workers)。下面的请求在协议层面展示了相同的注册过程。
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -166,7 +166,7 @@ curl -X POST "$SERVER/api/worker/register" \
   }'
 ```
 
-然后以 Server 模式针对相同命名空间和任务队列运行 Worker。Go、Python 和 Rust Worker 通过各自的 SDK 遵循相同的注册和轮询契约。自定义 Worker 可直接使用 [Worker 协议](/docs/polyglot/worker-protocol)。
+然后针对相同命名空间和任务队列运行 Worker。Go、Python、Rust 和 TypeScript Worker 通过各自的 SDK 以相同方式注册和轮询。自定义 Worker 可直接使用 [Worker 协议](/docs/polyglot/worker-protocol)。
 
 切换前检查可见性：
 
@@ -215,104 +215,137 @@ curl "$SERVER/api/workflows/orders-shadow-1001" \
 
 ## 阶段 E：导入符合条件的嵌入式 v2 运行 {#phase-e-import-eligible-embedded-v2-runs}
 
-:::warning 只导入已完成的运行
+很快就会结束的运行，最简单的做法是让它们留在原处。其他运行可以由 Server 中途接管：正在等待信号、定时器或活动的运行会在 Server 上继续，工作流 ID 和历史保持不变。这需要 Server 3.75.0 或更高版本。
 
-在 Server 3.73.0 及更早版本中，请只导入已完成的运行。未结束的运行请让它们在源应用中执行完毕。
+导入要么全部成功，要么什么都不做。Server 首先检查自己能否继续该运行。如果不能，它会拒绝导入、说明原因，并且不保存任何内容。
 
-导入及其试运行也会接受未结束的运行，但其中许多运行 Server 无法继续执行。导入是一个 HTTP 请求（`POST /api/workflows/import/embedded-v2`），而不是 Artisan 命令。
+### 1. 在 Server 上准备好 Worker {#1-have-a-worker-ready-on-the-server}
 
-:::
+工作流及其活动必须已经移植完毕，并使用与嵌入式应用相同的类型键注册（阶段 A 和 C）。新代码必须按相同顺序执行与旧代码相同的步骤。
 
-使用历史导出作为导入格式。嵌入式运行时仍是导出包的事实来源；Server 验证导出包，在一个事务内写入持久数据行，并根据这些行重建 Server 投影。
+如果运行启动时其工作流还没有类型键，该运行记录的就是类名。请用这个名称注册移植后的工作流：
 
-资格条件：
-
-- 包模式必须为 `durable-workflow.v2.history-export`，且 `schema_version: 2`。
-- 来源运行必须是嵌入式 v2，导出必须包含 `workflow.source_runtime: "embedded"`。v1 历史仍不在范围内。
-- 非终态运行必须是当前嵌入式运行。
-- 终态运行必须有 `history_complete: true`。
-- 已脱敏的包会被拒绝。
-- 存在已租用的工作流任务、已租用的活动任务或正在运行的活动尝试时会被拒绝。暂停 Worker 或等待租约过期后，再次导出。
-
-导入事实来源规则：
-
-- 复制 `history_events`，作为权威的重放和审计日志。
-- 从包中重建工作流标识、负载、命令、信号、更新、任务、活动执行、定时器、失败及沿袭链接。
-- 导入后重建 Server 摘要、等待、定时器、时间线及沿袭投影。投影行不是导入权威来源。
-- 待处理工作流任务仍可由兼容的 Server Worker 认领。
-- 待处理活动执行及就绪活动任务仍可由兼容的 Server 活动 Worker 认领。
-- 待处理定时器保留其 `fire_at` 时间戳，Server 定时器修复/恢复能够看到它们。
-
-失败与回滚：
-
-- 导入在一个数据库事务中全部成功或全部失败。
-- 如果进程在提交前退出，或验证失败，Server 不会残留部分运行状态。
-- 重试相同包根据 `run_id` 和 `dedupe_key` 保持幂等。
-- 如果另一个 Server 运行已占用同一 `run_id`，导入会被拒绝。
-
-可见性与审计：
-
-- 导入运行在 Server 列表/详情视图中提供 `engine_source: embedded_v2_import`。
-- 持久运行行记录 `import_source=embedded_v2`、`import_id`、`import_dedupe_key`、`import_contract_version` 和 `imported_at`。
-
-运维流程：
-
-对于嵌入式 v2 运行：
-
-```bash
-php artisan workflow:v2:history-export order-123 \
-  --output=storage/workflow-history/order-123.json \
-  --pretty
+```php
+#[Workflow('App\\Workflows\\ProcessOrderWorkflow')]
 ```
 
-在 Server 上试运行导入：
+### 2. 停止嵌入式队列 Worker 并导出运行 {#2-stop-the-embedded-queue-workers-and-export-the-run}
+
+停止负责执行工作流和活动的队列 Worker，并让它们完成手头的工作。然后在 Laravel 应用中导出每个运行：
 
 ```bash
-curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover-2026-05-05" \
+php artisan workflow:v2:history-export order-201 \
+  --output=storage/workflow-history/order-201.json
+```
+
+```text
+Exported workflow history for run [01mafzetvgjrkzhp9teac9mgnq] to [storage/workflow-history/order-201.json].
+```
+
+导出时不要脱敏。Server 需要真实的输入和结果，因此会拒绝已脱敏的包。
+
+在完成第 5 步之前，不要向该运行发送信号、更新或取消请求。导出的文件不会包含它们，因此它们会丢失。
+
+### 3. 试运行导入 {#3-try-the-import}
+
+使用 `dry_run=true` 时，Server 会检查所有内容，但不保存任何内容。`import_id` 是您为本次迁移自行选定的名称，导入的运行会保留它。
+
+```bash
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "X-Namespace: production" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2" \
   -H "Content-Type: application/json" \
-  --data-binary @storage/workflow-history/order-123.json
+  --data-binary @storage/workflow-history/order-201.json
 ```
 
-导入包：
+响应为包含 `"eligible": true` 的 `200`，或包含原因的 `422`：
+
+```json
+"eligibility": {
+  "eligible": false,
+  "errors": [
+    {
+      "rule": "open_run.condition_wait",
+      "message": "The open run waits, or has waited, on a condition, and this Server can't continue such a run. Let the run finish in the source application, then import it."
+    }
+  ],
+  "warnings": []
+}
+```
+
+### 4. 导入运行 {#4-import-the-run}
+
+发送同一请求，但去掉 `dry_run=true`：
 
 ```bash
-curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover-2026-05-05" \
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "X-Namespace: production" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2" \
   -H "Content-Type: application/json" \
-  --data-binary @storage/workflow-history/order-123.json
+  --data-binary @storage/workflow-history/order-201.json
 ```
 
-对于仅需保留或审计的 Server 管理运行：
+响应为 `201`。如果再次发送同一文件，响应为包含 `already_imported` 的 `200`，不会发生任何变化。
+
+### 5. 在 Laravel 应用中关闭该运行 {#5-close-the-run-in-the-laravel-application}
+
+导入不会改变嵌入式一侧的副本。如果跳过这一步，两边都会继续该运行，并重复调用其活动。在重新启动队列 Worker 之前，请终止每个导入时尚未结束的运行：
+
+```php
+use Workflow\V2\WorkflowStub;
+
+WorkflowStub::load('order-201')->terminate('Imported into the Server');
+```
+
+从现在起，将该运行的信号、查询、更新和取消发送到 Server。
+
+### 6. 检查运行是否继续 {#6-check-that-the-run-goes-on}
 
 ```bash
-curl "$SERVER/api/workflows/order-123/runs/$RUN_ID/history/export" \
+curl "$SERVER/api/workflows/order-201" \
   -H "Authorization: Bearer $OPERATOR_TOKEN" \
   -H "X-Namespace: production" \
-  -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-  > order-123-history.json
+  -H "X-Durable-Workflow-Control-Plane-Version: 2"
 ```
 
-如果希望终态 Server 运行不被保留期清理删除，请在导出后归档：
+`status` 显示运行当前的状态。对于导入的运行，`engine_source` 为 `embedded_v2_import`，`import_id` 为您选定的名称。定时器保留原来的时间。如果该时间在迁移期间已过，工作流会立即继续。
 
-```bash
-curl -X POST "$SERVER/api/workflows/order-123/archive" \
-  -H "Authorization: Bearer $OPERATOR_TOKEN" \
-  -H "X-Namespace: production" \
-  -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-  -H "Content-Type: application/json" \
-  -d '{"reason":"history exported to archive storage"}'
-```
+### Server 不接管的运行 {#runs-that-the-server-doesnt-take-over}
+
+请让这些运行在 Laravel 应用中执行完毕。运行结束后，这些限制不再适用，您可以导入它以保留其历史。
+
+| 未结束的运行 | 响应中的 `rule` |
+| --- | --- |
+| 正在等待或曾经等待条件（传入闭包的 `await`） | `open_run.condition_wait` |
+| 启动过子工作流，或本身就是子工作流 | `open_run.child_workflow`, `open_run.child_of_parent` |
+| 正在等待有时限的信号，或曾等待但未等到 | `open_run.signal_timeout` |
+| 使用 `select()` 等待多个结果中最先出现的一个 | `open_run.selection` |
+| 包含除活动和定时器以外成员的并行组，或组中嵌套的组 | `open_run.group_member`, `open_run.nested_group` |
+| 对整个工作流设有时限 | `open_run.workflow_timeout` |
+| 已在执行取消后的清理 | `open_run.cancellation_delivered` |
+| 有已取消的定时器 | `open_run.timer_cancelled` |
+| 使用消息流 | `open_run.message_stream` |
+| 已接受一个更新，但工作流尚未应用它 | `open_run.update_not_applied` |
+| 有失败的工作流任务或活动任务 | `open_run.task_failed` |
+| 固定到某个 Worker 兼容性标记 | `open_run.compatibility` |
+
+以下情况您可以自行解决：
+
+| 响应中的 `rule` | 处理方法 |
+| --- | --- |
+| `tasks.leased_task_present` | 导出时仍有队列 Worker 持有任务。停止 Worker，等待任务完成，然后重新导出。 |
+| `bundle.redacted_payloads` | 重新导出，不要脱敏。 |
+| `bundle.integrity_failed` | 文件在导出后被更改。请重新导出。 |
+| `workflow.non_terminal_not_current` | 该工作流有更新的运行。请导出那个运行。 |
+| `workflow.source_runtime_unsupported` | 文件来自 Server 或 Workflow v1。只能导入嵌入式 2.0 包的运行。 |
 
 ## 阶段 F：添加多语言 Worker {#phase-f-add-polyglot-workers}
 
-工作流族通过 Server 运行后，可注册相同命名空间、任务队列和类型键，添加 Go、Python、Rust 或自定义 Worker。每个公开 v2 负载都使用 `avro`；活动输入和输出应保持语言中立：数组、对象、字符串、数字、布尔值及 null。
+工作流族通过 Server 运行后，可注册相同命名空间、任务队列和类型键，添加 Go、Python、Rust、TypeScript 或自定义 Worker。每个公开 v2 负载都使用 `avro`；活动输入和输出应保持语言中立：数组、对象、字符串、数字、布尔值及 null。
 
-请使用 [Go SDK 指南](/docs/polyglot/go)、[Python SDK 指南](/docs/polyglot/python) 或 [Rust SDK 指南](/docs/polyglot/rust)。直接 HTTP 实现请使用 [Worker 协议参考](/docs/polyglot/worker-protocol)。
+请使用 [Go](/docs/polyglot/go)、[Python](/docs/polyglot/python)、[Rust](/docs/polyglot/rust) 或 [TypeScript](/docs/polyglot/typescript) 指南。直接 HTTP 实现请使用 [Worker 协议参考](/docs/polyglot/worker-protocol)。
 
 ## 切换检查清单 {#cutover-checklist}
 
@@ -325,8 +358,9 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 - [ ] 影子工作流启动、由 Worker 认领并到达预期状态。
 - [ ] 运维人员能够列出工作流、检查任务队列和查看 Worker 注册。
 - [ ] 旧嵌入式启动方已暂停或迁移，避免重复业务键在两个运行时同时启动。
-- [ ] 选定导入的嵌入式 v2 运行从静止的嵌入式运行时导出，并通过 `POST /api/workflows/import/embedded-v2?dry_run=true`。
-- [ ] 导入运行在 Server 详情/列表接口中显示 `engine_source: embedded_v2_import` 及预期的 `import_id`。
+- [ ] 要导入的运行是在嵌入式队列 Worker 停止时导出的，并且 Server 在 `dry_run=true` 下接受它们。
+- [ ] 每个已导入的未结束运行都已在 Laravel 应用中终止。
+- [ ] 导入的运行显示 `engine_source: embedded_v2_import` 和您的 `import_id`。
 - [ ] 只需保留的已关闭旧运行已导出到持久存储。
 
 ## 故障排查 {#troubleshooting}
@@ -339,13 +373,13 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 | Worker 轮询未返回任务 | 任务队列、类型键、命名空间或兼容性标记不匹配 | 比较工作流启动负载、Worker 注册和任务队列可见性 |
 | 非 PHP Worker 无法解码 v1 负载 | 运行包含 PHP 原生 v1 历史 | 将运行保留在内部 PHP v1 导入/排空路径，不要路由到 v2 Worker |
 | 旧工作流不响应 Server 信号/查询/更新 | 运行在嵌入式模式启动 | 通过嵌入式应用发送命令，直到该运行完成 |
-| 导入拒绝 `tasks.leased_task_present` | 嵌入式导出捕获了已租用任务 | 暂停嵌入式 Worker，等待租约释放或完成，再次导出 |
-| 导入返回 `already_imported` | 相同 `run_id` 和 `dedupe_key` 已存在于 Server | 将重试视为成功，并检查 Server 运行 |
-| 导入运行可见但未被认领 | Worker 类型键、任务队列、命名空间或兼容性标记与导入行不匹配 | 比较导入报告、运行详情和 Worker 注册 |
+| 导入响应为 `422` | Server 无法继续该运行，或导出文件不可用 | 在[阶段 E](#phase-e-import-eligible-embedded-v2-runs) 中查找对应的 `rule` |
+| 导入的运行可见，但没有任何进展 | 没有 Worker 在该运行的任务队列上注册其类型 | 将该运行的 `workflow_type` 和 `task_queue` 与 `GET /api/workers` 进行比较 |
+| 导入后某个活动执行了两次 | 嵌入式队列 Worker 重新启动时，嵌入式一侧的副本尚未结束 | 在 Laravel 应用中终止该已导入的运行，参见[阶段 E](#phase-e-import-eligible-embedded-v2-runs) |
 
 ## 相关指南 {#related-guides}
 
-- [将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)
+- [从 Laravel 包迁移](/docs/laravel-adoption/)
 - [Server 设置](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [SDK 环境变量](/docs/polyglot/sdk-environment)

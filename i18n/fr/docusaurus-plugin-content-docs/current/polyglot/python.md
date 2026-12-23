@@ -793,8 +793,7 @@ mural écoulé.
 #### Horloge de replay qui avance {#advancing-replay-clock}
 
 `ctx.replay_now()` est une horloge UTC supplémentaire qui avance avec
-l'historique consommé. Les SDK Rust (`WorkflowContext::replay_now()`) et PHP en
-mode service (`WorkflowContext::replayNow()`) fournissent la même horloge.
+l'historique consommé. Les SDK Rust (`WorkflowContext::replay_now()`) et PHP (`WorkflowContext::replayNow()`) fournissent la même horloge.
 
 - À l'entrée ordinaire du workflow, avant toute étape durable, elle renvoie le
   début canonique du run (pour un successeur de redrive, le début du run d'origine). Server 3.6.0 et versions ultérieures envoient cet
@@ -909,14 +908,14 @@ l'expiration quand sa tâche se termine.
 **Versions.** L'horloge des attentes marquées nécessite PHP SDK 3.39.0, Python
 SDK 2.32.0 ou Rust SDK 5.1.0, avec Server natif 3.34.0 ou Workflow 2.48.0. La
 règle d'expiration et la règle de la valeur précédente nécessitent PHP SDK
-3.37.0, Python SDK 2.31.0 ou Rust SDK 4.31.0. L'horloge versionnée de l'exécuteur
-Workflow pour les workers externes suit les mêmes règles. L'exécution intégrée
-sur Workflow 2.48.0 enregistre le même `condition_wait_resolution_clock`
-lorsqu'une attente de condition racine est satisfaite, à l'instant que lit
-`Workflow::now()` ; un SDK en mode service qui rejoue cet historique lit donc la
-même valeur. Les historiques intégrés antérieurs n'ont pas d'horloge
-enregistrée, et les SDK du mode service conservent la valeur précédente après
-ces attentes.
+3.37.0, Python SDK 2.31.0 ou Rust SDK 4.31.0. L'horloge versionnée de
+l'exécuteur Workflow pour les workers externes suit les mêmes règles.
+L'exécution intégrée sur Workflow 2.48.0 enregistre le même
+`condition_wait_resolution_clock` lorsqu'une attente de condition racine est
+satisfaite, à l'instant que lit `Workflow::now()` ; un SDK qui rejoue cet
+historique lit donc la même valeur. Les historiques intégrés antérieurs n'ont
+pas d'horloge enregistrée, et les SDK conservent la valeur précédente après ces
+attentes.
 
 **Flottes de workers mixtes.** Un run qui enregistre la politique ou une
 horloge de résolution nécessite la capacité `condition_wait_resolution_clock`
@@ -988,8 +987,7 @@ Core ne définit pas d'heure persistée pour elles, une lecture d'horloge
 immédiatement après l'une d'elles n'est portable ni entre runners ni dans des
 flottes mixtes :
 
-- Les SDK en mode service (le SDK PHP, Python et Rust) y signalent l'horloge
-  comme indisponible.
+- Les SDK PHP, Python et Rust y signalent l'horloge comme indisponible.
 - Dans le moteur intégré, `Workflow::now()` passe à l'heure enregistrée de
   l'étape.
 - Dans le runner des workers externes (le `WorkflowFiberRunner` du protocole
@@ -1040,18 +1038,18 @@ Ces API sont déterministes lorsqu'elles existent, mais ne partagent pas une mê
 
 | Surface d'écriture | Appels répétés et étapes durables | Successeur continue-as-new |
 | --- | --- | --- |
-| PHP en mode service `WorkflowContext::replayNow()` | Renvoie l'heure enregistrée aux étapes prises en charge. | Commence au début propre du run successeur. |
+| PHP `WorkflowContext::replayNow()` | Renvoie l'heure enregistrée aux étapes prises en charge. | Commence au début propre du run successeur. |
 | Python `ctx.now()` | Fixe l'heure de début persistée de ce run, même après un temporisateur ou une activité. | Utilise l'ancrage initial du run successeur. |
 | Python `ctx.replay_now()` | Commence au début du run et avance jusqu'à l'heure enregistrée de chaque étape consommée prise en charge. Voir [Horloge de replay qui avance](#advancing-replay-clock). | Commence au début propre du run successeur. |
-| Rust en mode service `WorkflowContext::replay_now()` | Renvoie l'heure enregistrée aux étapes prises en charge. | Commence au début propre du run successeur. |
+| Rust `WorkflowContext::replay_now()` | Renvoie l'heure enregistrée aux étapes prises en charge. | Commence au début propre du run successeur. |
 
-Les horloges du mode service partagent un contrat. Si vous portez un workflow depuis
+Les horloges des SDK partagent un contrat. Si vous portez un workflow depuis
 la bibliothèque Laravel intégrée, notez que son `Workflow::now()` passe aussi à l'heure enregistrée d'une étape en ligne comme un effet
-de bord, là où les horloges du mode service signalent l'heure comme
+de bord, là où les horloges des SDK signalent l'heure comme
 indisponible ; une telle lecture n'est donc pas portable (voir
 [Les lectures d'horloge après une étape en ligne ne sont pas portables](#inline-step-clock-reads)).
 Il passe aussi à l'heure de résolution d'une attente de condition satisfaite.
-Les horloges du mode service ne lisent cette heure que lorsque la satisfaction
+Les horloges des SDK ne lisent cette heure que lorsque la satisfaction
 enregistre une horloge de résolution v1, et conservent sinon la valeur
 précédente (voir
 [Attentes de conditions](#condition-wait-clock)). Transposez l'opération durable et la politique d'échéance plutôt
@@ -1342,7 +1340,7 @@ Les activités locales inline n’ont pas d’identifiant d’exécution admis e
 exposent `None`, tout en conservant les identifiants du workflow et du run
 parents. Les mocks sans Server ne créent pas d’identité d’activité Server.
 
-L’exemple en mode service se trouve dans le [guide du SDK sur le helper de clé d’idempotence et l’identité d’activité](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity).
+L’exemple se trouve dans le [guide du SDK sur le helper de clé d’idempotence et l’identité d’activité](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity).
 Attribuez des suffixes d’opération stables aux différentes opérations externes
 et vérifiez que le service destinataire respecte la clé. Un identifiant
 d’exécution est une métadonnée publique, pas une preuve d’un claim actif ni
@@ -2426,9 +2424,9 @@ Le worker ne tente jamais de détecter ou deviner le format.
 | `list` | `ArrayValue` | `array` (liste) |
 | `dict[str, ...]` | `MapValue` | `array` (table à clés de chaîne) |
 
-### Valeurs typées des activités {#typed-activity-values}
+### Valeurs typées {#typed-activity-values}
 
-Le SDK stable sélectionné prend en charge les dataclasses et enums aux frontières des activités. Il envoie une dataclass comme table de ses champs à clés de chaîne et un `Enum` comme `.value`, avec les mêmes octets Avro que des valeurs neutres explicites.
+Le SDK prend en charge les dataclasses et enums dans les arguments et les résultats des activités, des workflows et de leurs handlers. Il envoie une dataclass comme table de ses champs à clés de chaîne et un `Enum` comme `.value`, avec les mêmes octets Avro que des valeurs neutres explicites.
 
 | Frontière | Comportement publié sur activation explicite |
 | --- | --- |

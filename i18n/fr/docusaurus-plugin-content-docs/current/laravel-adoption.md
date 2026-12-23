@@ -1,35 +1,32 @@
 ---
 sidebar_position: 4
-title: Passer une application Laravel en mode service
-description: Faire passer une application Laravel de Workflow v1 ou de la bibliothèque embarquée 2.0 au mode service, avec la passerelle Laravel du SDK PHP et un Server auto-hébergé, y compris le drainage, la bascule et le retour arrière.
+title: Migrer depuis le paquet Laravel
+description: Faire passer une application Laravel de Workflow v1 ou de la bibliothèque embarquée 2.0 au Server, avec la passerelle Laravel du SDK PHP et un Server auto-hébergé, y compris le drainage, la bascule et le retour arrière.
 tags:
   - laravel
   - migration
-  - service-mode
 keywords:
   - migration Laravel Durable Workflow
-  - mode service Laravel
-  - v1 vers le mode service
-  - embarqué vers le mode service
+  - v1 vers le Server
+  - bibliothèque embarquée vers le Server
   - passerelle Laravel durable-workflow/sdk
 ---
 
-# Passer une application Laravel en mode service {#move-a-laravel-app-to-service-mode}
+# Migrer depuis le paquet Laravel
 
-Les applications Laravel exécutent Durable Workflow en mode service. Un Server
-auto-hébergé détient l'état durable, les temporisateurs et la livraison des
-tâches. Votre application Laravel conserve son injection de dépendances, sa
-configuration, Artisan, sa journalisation, ses événements et ses simulations
-de test, et utilise la passerelle Laravel du SDK PHP pour démarrer des
-workflows et exécuter des workers.
+Un Server auto-hébergé détient l'état durable, les temporisateurs et la
+livraison des tâches. Votre application Laravel conserve son injection de
+dépendances, sa configuration, Artisan, sa journalisation, ses événements et ses
+simulations de test, et utilise la passerelle Laravel du SDK PHP pour démarrer
+des workflows et exécuter des workers.
 
 La bibliothèque Laravel embarquée (`durable-workflow/workflow`) exécutait le
 moteur dans l'application. Elle est figée : elle reçoit les correctifs de
 sécurité, mais plus aucune nouvelle fonctionnalité, et rien n'est retiré pour
-les utilisateurs existants. Cette page fait passer une application existante
-de cette bibliothèque, Workflow v1 ou la branche embarquée 2.0, au mode
-service. Vous démarrez un nouveau projet ? Suivez le
-[démarrage rapide](/docs/quickstart/) et le [guide du SDK PHP](/docs/polyglot/php/).
+les utilisateurs existants. Cette page fait passer une application existante de
+cette bibliothèque, Workflow v1 ou la branche embarquée 2.0, au Server. Vous
+démarrez un nouveau projet ? Suivez le [démarrage rapide](/docs/quickstart/) et
+le [guide du SDK PHP](/docs/polyglot/php/).
 
 ## Identifier votre point de départ {#starting-point}
 
@@ -44,7 +41,7 @@ cours diffèrent.
 
 ## Ce qui change {#what-changes}
 
-| Sujet | Avant : v1 ou embarqué 2.0 | Après : mode service |
+| Sujet | Avant : v1 ou embarqué 2.0 | Après : Server |
 | --- | --- | --- |
 | Propriétaire du runtime | L'application Laravel exécute le moteur, l'historique, les temporisateurs et la relecture. | Votre équipe exploite un Server auto-hébergé. Laravel exécute des clients et des workers, pas le runtime. |
 | Paquet Composer | `durable-workflow/workflow` | `durable-workflow/sdk`. Il ne dépend pas de `durable-workflow/workflow`. |
@@ -127,10 +124,10 @@ nouveau.
 
 ## 3. Porter le code des workflows et des activités {#port-the-code}
 
-Écrivez les classes en mode service à côté des anciennes, par exemple dans un
-nouvel espace de noms PHP `App\Durable`. Conservez les anciennes classes
-jusqu'à la fin de chaque exécution démarrée sur l'ancien runtime, car ces
-exécutions les relisent encore.
+Écrivez les nouvelles classes à côté des anciennes, par exemple dans un nouvel
+espace de noms PHP `App\Durable`. Conservez les anciennes classes jusqu'à la fin
+de chaque exécution démarrée sur l'ancien runtime, car ces exécutions les
+relisent encore.
 
 | Avant | Après : SDK PHP |
 | --- | --- |
@@ -151,9 +148,9 @@ workflows enfants, effets de bord et sagas sont traités dans le
 
 L'exemple ci-dessous réserve du stock pour `orders.fulfill`. La réservation de
 stock et tout consommateur d'événements métier doivent être idempotents : une
-activité peut s'exécuter plusieurs fois après une nouvelle tentative ou la
-perte d'un accusé d'achèvement. Développez le code dont vous partez pour le
-comparer à la version en mode service.
+activité peut s'exécuter plusieurs fois après une nouvelle tentative ou la perte
+d'un accusé d'achèvement. Développez le code dont vous partez pour le comparer à
+la nouvelle version.
 
 <details>
 <summary>Avant : code Workflow v1</summary>
@@ -291,7 +288,7 @@ final class StartOrderFulfillment
 
 </details>
 
-Le workflow et l'activité en mode service utilisent des clés de type sous
+Le nouveau workflow et la nouvelle activité utilisent des clés de type sous
 forme de chaînes. Laravel construit les deux classes : leurs dépendances
 utilisent donc des constructeurs ordinaires. Toute lecture d'un workflow relu
 doit rester déterministe et fondée sur la configuration. Base de données,
@@ -415,7 +412,7 @@ Utilisez le banc de test worker du SDK pour tester les commandes des
 gestionnaires de workflow et d'activité ; la simulation client n'exécute pas
 le code du worker distant.
 
-## 4. Exécuter les workers en mode service {#run-workers}
+## 4. Exécuter les workers {#run-workers}
 
 Après publication de la configuration, ne mettez en cache que les paramètres
 non secrets. Démarrez le worker avec seulement son identifiant de rôle
@@ -513,7 +510,7 @@ Avant de changer le trafic :
   validation d'un import, le Server détient cette exécution ; ne reprenez pas
   sa copie embarquée.
 
-### 3. Valider le mode service avant de changer le trafic {#3-prove-service-mode-before-switching-traffic}
+### 3. Valider le nouveau chemin avant de changer le trafic
 
 1. Configurez un espace de noms, une file de tâches et un ensemble stable de
    types de workflow et d'activité.
@@ -559,6 +556,6 @@ et [Coming from Laravel workflows (Rust)](/docs/polyglot/rust-coming-from-larave
 - [Migration du mode embarqué vers Server](/docs/polyglot/embedded-to-server/) :
   le runbook côté Server, y compris l'import des exécutions embarquées
   éligibles
-- [Passer d'un runtime en mode service à un autre](/docs/polyglot/runtime-migration/)
+- [Passer d'un Server à un autre](/docs/polyglot/runtime-migration/)
 - [Documentation de Workflow v1](https://github.com/durable-workflow/workflow/tree/1.x), pour le code dont
   vous partez

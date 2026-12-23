@@ -138,6 +138,20 @@ const config = {
           return undefined;
         },
         redirects: [
+          // Categories of the navigation that were renamed or split.
+          ...Object.entries({
+            'service-mode': 'building-workflows',
+            'embedded': 'building-workflows',
+            'defining-workflows': 'building-workflows',
+            'features': 'building-workflows',
+            'constraints': 'building-workflows',
+            'configuration': 'running-the-server',
+            'run-and-operate': 'running-the-server',
+            'external-execution-and-ingress': 'external-workers-and-protocol',
+          }).map(([category, to]) => ({
+            from: [`/docs/category/${category}`, `/docs/2.0/category/${category}`],
+            to: `/docs/category/${to}`,
+          })),
           {
             from: ['/docs/mcp-workflows', '/docs/2.0/mcp-workflows'],
             to: '/docs/agent-tooling-contract',
@@ -215,7 +229,7 @@ const config = {
             to: '/docs/retention',
           },
           // Pages that documented only the embedded Laravel library
-          // (durable-workflow/workflow) point at their service-mode successor.
+          // (durable-workflow/workflow) point at the page that replaced them.
           ...Object.entries({
             'installation': '/docs/quickstart',
             'migration': '/docs/laravel-adoption',
@@ -247,14 +261,6 @@ const config = {
         defaultMode: 'light',
         disableSwitch: false,
         respectPrefersColorScheme: false,
-      },
-      announcementBar: {
-        id: 'server-3-0-launch',
-        backgroundColor: 'var(--dw-surface)',
-        textColor: 'var(--dw-ink)',
-        content:
-          'Durable Workflow Server 3.0 runs as one native process plus a database. <a href="/blog/durable-workflow-server-3-0/">Read the launch post</a>.',
-        isCloseable: true,
       },
       navbar: {
         title: 'Durable Workflow',
@@ -327,6 +333,7 @@ const config = {
       prism: {
         theme: codeTheme,
         darkTheme: codeTheme,
+        additionalLanguages: ['php'],
       },
       image: 'img/durable-workflow-2.0.png',
     }),

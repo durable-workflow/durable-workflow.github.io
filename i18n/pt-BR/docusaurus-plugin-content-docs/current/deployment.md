@@ -11,9 +11,9 @@ o menor caminho que corresponda ao ambiente que você opera e mantenha explícit
 o contrato de imagem, banco de dados, autenticação, prontidão e atualização.
 
 Este guia abrange a distribuição do servidor independente. Para migrar uma
-aplicação que executa a biblioteca Laravel embutida para o Server, siga
-[Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/). Ele não promete replicação entre regiões, failover
-regional automático nem retorno à região original.
+aplicação que executa a biblioteca Laravel embutida para o Server, siga [Migrar
+do pacote Laravel](/docs/laravel-adoption/). Ele não promete replicação entre
+regiões, failover regional automático nem retorno à região original.
 
 O Server 3.52.1 e versões posteriores incluem o Waterline, a interface de
 operação. Ele vem desativado por padrão; defina `DW_WATERLINE_ENABLED=true` no
@@ -501,7 +501,7 @@ Um processo do Server abre no máximo quatro conexões de banco, e um comando `s
 | --- | --- |
 | Réplicas do Server | Quatro sessões por réplica em execução, antiga e nova, durante a maior sobreposição planejada. |
 | Ferramentas de esquema e operação | `schema-bootstrap`, `schema-upgrade`, backups, monitoramento e clientes SQL interativos que possam coincidir com a implantação. Conte separadamente comandos concorrentes deliberados. |
-| Clientes e workers do SDK | Normalmente nenhuma sessão direta com o banco do Server, porque os SDKs de Go, PHP, Python, Rust e TypeScript em modo de serviço usam HTTP. Adicione conexões apenas se o seu código de atividade ou outro código da aplicação realmente se conectar a esse banco. |
+| Clientes e workers do SDK | Normalmente nenhuma sessão direta com o banco do Server, porque os SDKs de Go, PHP, Python, Rust e TypeScript usam HTTP. Adicione conexões apenas se o seu código de atividade ou outro código da aplicação realmente se conectar a esse banco. |
 
 ### Exemplo conservador de atualização gradual {#a-conservative-rolling-upgrade-example}
 

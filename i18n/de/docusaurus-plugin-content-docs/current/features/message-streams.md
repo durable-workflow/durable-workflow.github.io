@@ -344,6 +344,5 @@ Produzenten:
 - Testen Sie die Änderung vor dem Deployment gegen Historien, die der alte
   Code aufgezeichnet hat; siehe [Testen](../testing.md).
 
-Bestehende eingebettete Laravel-Anwendungen wechseln mit
-[Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/)
-zu diesen Aufrufen.
+Bestehende eingebettete Laravel-Anwendungen wechseln mit [Vom Laravel-Paket
+umsteigen](/docs/laravel-adoption/) zu diesen Aufrufen.

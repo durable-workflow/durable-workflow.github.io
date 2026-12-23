@@ -1058,6 +1058,14 @@ Server admite as chamadas de um grupo juntas. Para mais de um passo por
 membro, transforme cada membro em um workflow filho ou execute os passos depois
 que o combinador for resolvido.
 
+Se um membro já está decidido quando a corrida começa, ele vence imediatamente e a
+corrida não inicia nada. É o caso de um sinal que já chegou ou de uma condição que é
+verdadeira. Assim, um pagamento que disputa com um cancelamento não começa se o
+cancelamento já está lá. Se ambos estão decididos, o primeiro vence.
+
+Você ainda pode aguardar o membro que perdeu. Se ele nunca foi iniciado, começa nesse
+momento, e `waitForSignal()` ou `condition()` inicia uma nova espera.
+
 ## Cancelamento {#cancellation}
 
 `handle.cancel()` fecha a execução como cancelada imediatamente.
@@ -1109,9 +1117,9 @@ export const deliver = defineWorkflow(
 
 O cancelamento cooperativo e os escopos precisam da capacidade
 `cancellation_scopes` do Server. Um escopo não pode ser aberto depois de uma
-espera de sinal ou de condição, ou de uma atividade local, na mesma tarefa, e
-um workflow filho dentro de um grupo não pode pertencer a um escopo. Veja
-[Cancelamento no modo de serviço](./cancellation.md).
+espera de sinal ou de condição, ou de uma atividade local, na mesma tarefa, e um
+workflow filho dentro de um grupo não pode pertencer a um escopo. Veja
+[Cancelamento](./cancellation.md).
 
 Se a execução é cancelada enquanto o workflow espera dentro de um escopo de
 cancelamento, uma chamada de limpeza comum depois do escopo nunca começa.

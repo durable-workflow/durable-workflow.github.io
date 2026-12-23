@@ -332,4 +332,4 @@ TypeScript SDK.
   див. [Тестування](../testing.md).
 
 Наявні вбудовані застосунки Laravel переходять на ці виклики за допомогою
-[Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+[Перехід із пакета Laravel](/docs/laravel-adoption/).

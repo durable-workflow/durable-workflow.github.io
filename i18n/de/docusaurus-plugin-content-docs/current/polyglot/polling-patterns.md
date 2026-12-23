@@ -103,7 +103,7 @@ Der Aufruf verwendet `POST /api/workflows/{workflowId}/signal/{signalName}` des 
 
 Anbieter wiederholen Rückrufe; auch nach der Signalannahme kann ein Netzwerkfehler auftreten. Speichern Sie den Vorgangs-/Ereignisschlüssel und die genaue beabsichtigte Aktion, deduplizieren Sie am Rückrufeingang und bei der fachlichen Verarbeitung und bewahren Sie ungeklärte Zustellungen zur Abstimmung auf. Der Python-Handler behält das erste Ergebnis je Vorgang in diesem Lauf; das garantiert weder laufübergreifende Deduplizierung noch einmalige Annahme. Markieren Sie eine ungewisse Weiterleitung nicht allein deshalb als verarbeitet, weil die Anfrage gesendet wurde. Auf nativem Server 3.9.2 und neuer macht ein Signal-Befehlsschlüssel die Weiterleitung selbst sicher wiederholbar; siehe [Einen weitergeleiteten Rückruf wiederholen](#retry-a-forwarded-callback). Ein Idempotenz-Header oder eine einzelne Aktivitätsausführung garantiert für sich keine einmaligen externen Effekte.
 
-Starten Sie den Workflow, bevor dieses Muster Arbeit übermittelt. Im Service-Modus sind `start(use-existing)` und ein folgendes `signal` **zwei Operationen** mit einem möglichen Abschluss dazwischen. Auf nativem Server 3.15.0 und neuer startet [Signal-with-start](./workflow-signals.md#signal-with-start) den Lauf oder verwendet ihn wieder und zeichnet das Signal in einer Transaktion auf.
+Starten Sie den Workflow, bevor dieses Muster Arbeit übermittelt. `start(use-existing)` und ein folgendes `signal` sind **zwei Operationen** mit einem möglichen Abschluss dazwischen. Auf nativem Server 3.15.0 und neuer startet [Signal-with-start](./workflow-signals.md#signal-with-start) den Lauf oder verwendet ihn wieder und zeichnet das Signal in einer Transaktion auf.
 
 Eine in einer Aktivität gehaltene HTTP-/SSE-Verbindung ist nicht dauerhaft: Worker- oder Prozessverlust beendet sie, sie belegt einen Aktivitätsslot, und erneutes Verbinden kann externe Ereignisse wiederholen oder verpassen. Übermittlung und Rückrufe ergänzen weiterhin Aktivitäts-, Signal- und Wartehistorie; das ist keine kostenlose oder unbegrenzte Ausführung. Nutzen Sie für dauerhafte **Workflow-Ausgaben** [Workflow Streams](./workflow-streams.md) mit ihrem gespeicherten Sequenz-/Cursor-Vertrag, statt eine Transportverbindung als Speicher zu behandeln.
 
@@ -147,7 +147,7 @@ Wiederholungen eignen sich, wenn fehlende Bereitschaft ein ausdrücklich wiederh
 
 Dieses ausführbare Beispiel prüft einmal pro Lauf, wartet und übergibt einen endlichen Zähler verbleibender Prüfungen an den nächsten Lauf. Ersetzen Sie nur die synthetische Statusabfrage der Aktivität durch eine echte, zeitlich begrenzte Anfrage. Das Beispiel gibt den letzten Status auch bei erreichtem Prüflimit zurück; Aufrufer müssen `ready` prüfen.
 
-### Python-Worker im Dienstmodus {#python-service-worker}
+### Python-Worker {#python-service-worker}
 
 ```python
 from durable_workflow import activity, workflow
@@ -183,7 +183,7 @@ Für einen signalgesteuerten Stopp [wählen Sie zwischen Signal und ausstehender
 
 ## Die tatsächliche Historie prüfen {#inspect-the-actual-history}
 
-Die obigen Messungen im Python-Dienstmodus zeichneten Folgendes auf:
+Die obigen Python-Messungen zeichneten Folgendes auf:
 
 | Abgeschlossener Fall | Ereignisse der kanonischen Historie |
 | --- | --- |

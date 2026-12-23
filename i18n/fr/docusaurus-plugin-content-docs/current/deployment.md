@@ -12,9 +12,10 @@ contrats d'image, de base de données, d'authentification, de disponibilité et 
 mise à niveau.
 
 Ce guide couvre la distribution du serveur autonome. Pour faire passer au Server
-une application qui exécute la bibliothèque Laravel embarquée, suivez
-[Passer une application Laravel en mode service](/docs/laravel-adoption/). Il ne promet
-ni réplication multirégion, ni basculement régional automatique, ni retour à la région initiale.
+une application qui exécute la bibliothèque Laravel embarquée, suivez [Migrer
+depuis le paquet Laravel](/docs/laravel-adoption/). Il ne promet ni réplication
+multirégion, ni basculement régional automatique, ni retour à la région
+initiale.
 
 À partir de la version 3.52.1, le Server inclut Waterline, l'interface
 opérateur. Elle est désactivée par défaut ; définissez `DW_WATERLINE_ENABLED=true`
@@ -499,7 +500,7 @@ Un processus du Server ouvre au plus quatre connexions à la base, et une comman
 | --- | --- |
 | Réplicas du Server | Quatre sessions par réplica en cours d’exécution, ancien et nouveau, pendant le plus grand chevauchement prévu. |
 | Outils de schéma et d’exploitation | `schema-bootstrap`, `schema-upgrade`, sauvegardes, supervision et clients SQL interactifs susceptibles de chevaucher le déploiement. Comptez séparément les commandes lancées volontairement en parallèle. |
-| Clients et workers SDK | Normalement aucune session directe vers la base du Server, car les SDK Go, PHP, Python, Rust et TypeScript en mode service utilisent HTTP. N’ajoutez des connexions que si votre code d’activité ou un autre code applicatif se connecte réellement à cette base. |
+| Clients et workers SDK | Normalement aucune session directe vers la base du Server, car les SDK Go, PHP, Python, Rust et TypeScript utilisent HTTP. N’ajoutez des connexions que si votre code d’activité ou un autre code applicatif se connecte réellement à cette base. |
 
 ### Exemple prudent de mise à niveau progressive {#a-conservative-rolling-upgrade-example}
 

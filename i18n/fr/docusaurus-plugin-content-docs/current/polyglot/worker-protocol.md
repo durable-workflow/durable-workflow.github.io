@@ -111,16 +111,17 @@ Lisez ces champs avant d'envoyer des champs de commande facultatifs :
 - `query_tasks` : tâches de requête de workflow routées par le serveur vers les runtimes externes.
 - `non_retryable_failures` : prise en charge des métadonnées d'échec des workflows et activités.
 
-Avant toute interrogation, chaque worker doit inscrire son espace de noms,
-sa file de tâches, son runtime, ses clés de types pris en charge et sa capacité
-locale via `POST /api/worker/register`. La référence
-[Espaces de noms, authentification et inscription des workers](/docs/polyglot/namespace-auth-workers)
-fige cette charge d'inscription et le contrat d'authentification par rôle.
-Consultez [Appariement et distribution des tâches](/docs/polyglot/task-matching-dispatch)
-pour le contrat général de découverte des tâches prêtes et d'attribution des
-baux, et les sessions de workers dans la
-[matrice de prise en charge du mode service](/docs/polyglot/portable-worker-affinity/)
-pour l'affinité des activités entre plusieurs étapes durables.
+Avant toute interrogation, chaque worker doit inscrire son espace de noms, sa
+file de tâches, son runtime, ses clés de types pris en charge et sa capacité
+locale via `POST /api/worker/register`. La référence [Espaces de noms,
+authentification et inscription des
+workers](/docs/polyglot/namespace-auth-workers) fige cette charge d'inscription
+et le contrat d'authentification par rôle. Consultez [Appariement et
+distribution des tâches](/docs/polyglot/task-matching-dispatch) pour le contrat
+général de découverte des tâches prêtes et d'attribution des baux, et les
+sessions de workers dans la [matrice de prise en
+charge](/docs/polyglot/portable-worker-affinity/) pour l'affinité des activités
+entre plusieurs étapes durables.
 
 `runtime` est le nom du SDK sur lequel repose le worker : `go`, `php`, `python`,
 `rust` ou `typescript`. Native Server 3.74.0 et versions ultérieures acceptent
@@ -643,6 +644,40 @@ reprises sur expiration de condition fixent `workflow_wait_kind: "condition"`,
 `condition_definition_fingerprint`.
 
 Les reprises d'activité fixent `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` et `activity_execution_id` sur l'exécution d'activité, `activity_attempt_id` et `activity_type`, ainsi que `workflow_sequence` et `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` ou `ActivityTimedOut`).
+
+### Chercher un signal avant d'ouvrir une attente {#signal-before-wait}
+
+Le Server propose chaque signal une seule fois, dans sa tâche de livraison. Si le
+workflow n'a alors aucune attente ouverte, le worker termine la tâche sans commande
+et doit garder le signal pour une attente ultérieure. Le Server ne relie pas un
+signal appliqué à une attente ouverte ensuite. Cette attente resterait ouverte.
+
+Avant d'envoyer `open_signal_wait`, ou une sélection avec un signal ou une
+condition, le worker cherche donc un signal de ce nom que le workflow n'a pas encore
+utilisé :
+
+1. **Dans tout l'historique.** `SignalApplied` est enregistré quand la tâche de
+   livraison se termine. Un résultat qui arrive pendant le bail de cette tâche est
+   enregistré avant. Le workflow continue alors au résultat, et son signal vient plus
+   tard dans l'historique :
+
+   ```text
+   SignalReceived      go
+   ActivityScheduled   sequence 1
+   ActivityCompleted   sequence 1   le workflow arrive ici à son attente
+   SignalApplied       go           le signal dont l'attente a besoin
+   ```
+
+2. **Dans la tâche elle-même.** Une tâche de livraison nomme son signal dans
+   `workflow_signal_id`. L'historique ne contient pas encore son `SignalApplied`.
+
+S'il y en a un, le workflow le reçoit et le worker n'envoie aucune attente. Le replay
+doit arriver à la même décision à partir de l'historique.
+
+Une sélection a un troisième cas : `SignalReceived` est dans l'historique, mais la
+tâche de livraison du signal n'a pas encore été exécutée. Le worker termine alors sa
+tâche sans commande, afin qu'aucun membre ne démarre. La tâche de livraison suit et
+décide la sélection.
 
 ## Tâches de requête de lecture {#query-tasks}
 

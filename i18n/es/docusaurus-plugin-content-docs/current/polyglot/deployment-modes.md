@@ -24,9 +24,9 @@ La biblioteca Laravel integrada (`durable-workflow/workflow`), con la que una
 aplicación Laravel operaba directamente el entorno, está congelada: recibe
 correcciones de seguridad, pero no funciones nuevas. Los equipos Laravel que
 trasladan una aplicación existente, desde Workflow v1 o desde la biblioteca
-integrada, deben seguir [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/), incluido el puente
-Laravel publicado del SDK PHP y su implementación simulada para pruebas de
-Laravel.
+integrada, deben seguir [Migrar desde el paquete de
+Laravel](/docs/laravel-adoption/), incluido el puente Laravel publicado del SDK
+PHP y su implementación simulada para pruebas de Laravel.
 
 ## Elige un entorno en modo servicio {#choose-a-service-mode-runtime}
 
@@ -79,9 +79,9 @@ en un entorno autogestionado, consulta la
 La ruta admitida del modo integrado al modo servicio es una adopción gradual,
 no un traspaso en vivo del estado de ejecuciones en curso:
 
-- Sigue [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/) para los cambios en la aplicación, y
-  [Migración del modo integrado a Server](/docs/polyglot/embedded-to-server)
-  para la transición en Server.
+- Sigue [Migrar desde el paquete de Laravel](/docs/laravel-adoption/) para los
+  cambios en la aplicación, y [Migración del modo integrado a
+  Server](/docs/polyglot/embedded-to-server) para la transición en Server.
 - Antes de cambiar el tráfico, comprueba la versión y las capacidades del Server
   de destino con `GET /api/cluster/info`.
 - Registra workers con `POST /api/worker/register` y verifica que ejecutan los
@@ -105,7 +105,7 @@ Respeta estas tres reglas:
 
 [Trasladar cargas entre runtimes](/docs/polyglot/runtime-migration/) explica cómo drenar el origen y dirigir los nuevos inicios a un Server de destino.
 
-- [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/)
+- [Migrar desde el paquete de Laravel](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
 - [SDK PHP](/docs/polyglot/php)
 - [Migración a Server](/docs/polyglot/embedded-to-server)

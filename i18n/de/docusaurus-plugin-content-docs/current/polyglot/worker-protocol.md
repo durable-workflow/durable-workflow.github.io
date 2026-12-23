@@ -101,13 +101,13 @@ Lesen Sie vor dem Senden optionaler Befehlsfelder diese Angaben:
 
 Vor dem Abfragen muss jeder Worker seinen Namespace, die Task-Warteschlange,
 Laufzeitumgebung, unterstützte Typschlüssel und lokale Kapazität über
-`POST /api/worker/register` registrieren.
-[Namespace, Authentifizierung und Worker-Registrierung](/docs/polyglot/namespace-auth-workers)
-legt diese Nutzlast und den rollenspezifischen Authentifizierungsvertrag fest.
-Den umfassenderen Vertrag für Erkennung bereiter Tasks und Lease-Zuweisung
-beschreibt [Task-Zuordnung und -Zuweisung](/docs/polyglot/task-matching-dispatch).
-Für Aktivitätsaffinität über mehrere dauerhafte Schritte siehe die Worker-Sitzungen in der
-[Unterstützungsmatrix für den Dienstmodus](/docs/polyglot/portable-worker-affinity/).
+`POST /api/worker/register` registrieren. [Namespace, Authentifizierung und
+Worker-Registrierung](/docs/polyglot/namespace-auth-workers) legt diese Nutzlast
+und den rollenspezifischen Authentifizierungsvertrag fest. Den umfassenderen
+Vertrag für Erkennung bereiter Tasks und Lease-Zuweisung beschreibt
+[Task-Zuordnung und -Zuweisung](/docs/polyglot/task-matching-dispatch). Für
+Aktivitätsaffinität über mehrere dauerhafte Schritte siehe die Worker-Sitzungen
+in der [Unterstützungsmatrix](/docs/polyglot/portable-worker-affinity/).
 
 `runtime` ist der Name des SDK, auf dem der Worker aufbaut: `go`, `php`, `python`,
 `rust` oder `typescript`. Native Server ab 3.74.0 akzeptiert außerdem `other` für
@@ -599,6 +599,41 @@ Bedingungs-Timeout-Fortsetzungen setzen `workflow_wait_kind: "condition"`,
 plus `condition_definition_fingerprint`.
 
 Aktivitätsfortsetzungen setzen `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` und `activity_execution_id` auf die Aktivitätsausführung, `activity_attempt_id` und `activity_type` sowie `workflow_sequence` und `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` oder `ActivityTimedOut`).
+
+### Vor dem Öffnen einer Wartestelle nach einem Signal suchen {#signal-before-wait}
+
+Der Server bietet jedes Signal einmal an, in seinem Zustellungs-Task. Hat der
+Workflow dann keine offene Wartestelle, schließt der Worker den Task ohne Befehl
+ab und muss das Signal für eine spätere Wartestelle aufheben. Der Server
+verbindet ein angewendetes Signal nicht mit einer Wartestelle, die danach
+geöffnet wird. Sie bliebe offen.
+
+Bevor ein Worker `open_signal_wait` oder eine Auswahl mit einem Signal oder einer
+Bedingung sendet, sucht er deshalb nach einem Signal dieses Namens, das der
+Workflow noch nicht verwendet hat:
+
+1. **In der ganzen Historie.** `SignalApplied` wird aufgezeichnet, wenn der
+   Zustellungs-Task abgeschlossen wird. Ein Ergebnis, das eintrifft, während
+   dieser Task geleast ist, steht davor. Der Workflow läuft dann beim Ergebnis
+   weiter, und sein Signal kommt in der Historie erst später:
+
+   ```text
+   SignalReceived      go
+   ActivityScheduled   sequence 1
+   ActivityCompleted   sequence 1   hier kommt der Workflow zu seiner Wartestelle
+   SignalApplied       go           das Signal, das sie braucht
+   ```
+
+2. **Im Task selbst.** Ein Zustellungs-Task nennt sein Signal in
+   `workflow_signal_id`. In der Historie fehlt dessen `SignalApplied` noch.
+
+Gibt es ein solches Signal, bekommt es der Workflow, und der Worker sendet keine
+Wartestelle. Ein Replay muss aus der Historie zur selben Entscheidung kommen.
+
+Bei einer Auswahl gibt es einen dritten Fall: `SignalReceived` steht in der
+Historie, und der Zustellungs-Task des Signals ist noch nicht gelaufen. Der Worker
+schließt seinen Task dann ohne Befehl ab, damit kein Mitglied startet. Danach folgt
+der Zustellungs-Task und entscheidet die Auswahl.
 
 ## Abfrage-Tasks {#query-tasks}
 

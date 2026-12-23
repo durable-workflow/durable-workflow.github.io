@@ -1,24 +1,22 @@
 ---
 sidebar_position: 4
-title: 将 Laravel 应用迁移到服务模式
-description: 使用 PHP SDK 的 Laravel 桥接和自托管 Server，将 Laravel 应用从 Workflow v1 或嵌入式 2.0 库迁移到服务模式，包括排空、切换和回滚。
+title: 从 Laravel 包迁移
+description: 使用 PHP SDK 的 Laravel 桥接和自托管 Server，将 Laravel 应用从 Workflow v1 或嵌入式 2.0 库迁移到 Server，包括排空、切换和回滚。
 tags:
   - laravel
   - migration
-  - service-mode
 keywords:
   - Laravel Durable Workflow 迁移
-  - Laravel 服务模式
-  - v1 到服务模式
-  - 嵌入模式到服务模式
+  - v1 到 Server
+  - 嵌入式库到 Server
   - durable-workflow/sdk Laravel 桥接
 ---
 
-# 将 Laravel 应用迁移到服务模式 {#move-a-laravel-app-to-service-mode}
+# 从 Laravel 包迁移
 
-Laravel 应用以服务模式运行 Durable Workflow。自托管 Server 管理持久状态、定时器和任务交付。你的 Laravel 应用保留其依赖注入、配置、Artisan、日志、事件和测试 fake，并使用 PHP SDK 的 Laravel 桥接启动工作流和运行 Worker。
+自托管 Server 管理持久状态、定时器和任务交付。你的 Laravel 应用保留其依赖注入、配置、Artisan、日志、事件和测试 fake，并使用 PHP SDK 的 Laravel 桥接启动工作流和运行 Worker。
 
-嵌入式 Laravel 库（`durable-workflow/workflow`）在应用内部运行引擎。该库已冻结：只获得安全修复，不再增加新功能，也不会为现有用户移除任何内容。本页介绍如何将现有应用从该库（Workflow v1 或嵌入式 2.0 发布系列）迁移到服务模式。要开始新项目？请按照[快速入门](/docs/quickstart/)和 [PHP SDK 指南](/docs/polyglot/php/)操作。
+嵌入式 Laravel 库（`durable-workflow/workflow`）在应用内部运行引擎。该库已冻结：只获得安全修复，不再增加新功能，也不会为现有用户移除任何内容。本页介绍如何将现有应用从该库（Workflow v1 或嵌入式 2.0 发布系列）迁移到 Server。要开始新项目？请按照[快速入门](/docs/quickstart/)和 [PHP SDK 指南](/docs/polyglot/php/)操作。
 
 ## 确定起点 {#starting-point}
 
@@ -31,7 +29,7 @@ Laravel 应用以服务模式运行 Durable Workflow。自托管 Server 管理�
 
 ## 变化内容 {#what-changes}
 
-| 关注点 | 迁移前：v1 或嵌入式 2.0 | 迁移后：服务模式 |
+| 关注点 | 迁移前：v1 或嵌入式 2.0 | 迁移后：Server |
 | --- | --- | --- |
 | 运行时负责方 | Laravel 应用运行引擎、历史、定时器和重放。 | 你的团队运维自托管 Server。Laravel 运行客户端和 Worker，而不是运行时。 |
 | Composer 软件包 | `durable-workflow/workflow` | `durable-workflow/sdk`。它不依赖 `durable-workflow/workflow`。 |
@@ -90,7 +88,7 @@ return [
 
 ## 3. 移植工作流和活动代码 {#port-the-code}
 
-在旧类旁编写服务模式类，例如放在新的 `App\Durable` 命名空间下。在旧运行时上启动的每个运行都完成之前，请保留旧类，因为这些运行仍会重放它们。
+在旧类旁编写新类，例如放在新的 `App\Durable` 命名空间下。在旧运行时上启动的每个运行都完成之前，请保留旧类，因为这些运行仍会重放它们。
 
 | 迁移前 | 迁移后：PHP SDK |
 | --- | --- |
@@ -104,7 +102,7 @@ return [
 
 请慎重选择类型键。从 v1 迁移时，为每个工作流和活动类选定一个稳定的字符串。从嵌入式 2.0 迁移时，沿用 `workflows.v2.types` 下的别名，使类型键保持不变。信号、查询、更新、子工作流、副作用和 Saga 的用法请参阅 [PHP SDK 指南](/docs/polyglot/php/)。
 
-下面的示例为 `orders.fulfill` 预留库存。库存预留和所有业务事件使用方都必须幂等，因为重试或完成确认丢失后，活动可能执行多次。展开你的起点代码，与服务模式版本进行比较。
+下面的示例为 `orders.fulfill` 预留库存。库存预留和所有业务事件使用方都必须幂等，因为重试或完成确认丢失后，活动可能执行多次。展开你的起点代码，与新版本进行比较。
 
 <details>
 <summary>迁移前：Workflow v1 代码</summary>
@@ -242,7 +240,7 @@ final class StartOrderFulfillment
 
 </details>
 
-服务模式的工作流和活动使用字符串类型键。两个类都由 Laravel 构造，因此其依赖使用普通构造函数。重放工作流读取的内容应保持确定性并基于配置；数据库、网络、时钟和其他副作用应放在活动中：
+新的工作流和活动使用字符串类型键。两个类都由 Laravel 构造，因此其依赖使用普通构造函数。重放工作流读取的内容应保持确定性并基于配置；数据库、网络、时钟和其他副作用应放在活动中：
 
 <!-- docs-example id="laravel.adoption.service.handlers" -->
 ```php
@@ -356,7 +354,7 @@ $workflows->assertResultRequested('order-1001');
 
 测试工作流和活动处理器的命令时，请使用 SDK 的 Worker 测试工具；客户端 fake 不会执行远程 Worker 代码。
 
-## 4. 运行服务模式 Worker {#run-workers}
+## 4. 运行 Worker {#run-workers}
 
 发布配置后，只缓存非机密设置。启动 Worker 时只向其提供 Worker 角色凭据：
 
@@ -408,7 +406,7 @@ Worker 通过 Laravel 的 PSR logger 输出生命周期、重试、处理器失�
 - **新运行**在 Server 发现、命名空间、Worker 注册和任务队列检查都通过后，通过 PHP SDK 客户端启动。
 - **回滚**时，将新启动重新指向嵌入式启动器。导入失败不会写入部分运行。导入提交后，该运行归 Server 所有；不要恢复嵌入式副本。
 
-### 3. 切换流量前验证服务模式 {#3-prove-service-mode-before-switching-traffic}
+### 3. 切换流量前验证新路径
 
 1. 配置一个命名空间、任务队列和稳定的工作流/活动类型集。
 2. 在旧运行时旁启动 Server 及其 SDK Worker。
@@ -431,5 +429,5 @@ Worker 通过 Laravel 的 PSR logger 输出生命周期、重试、处理器失�
 - [自托管 Server](/docs/polyglot/server/)
 - [SDK 环境变量](/docs/polyglot/sdk-environment/)
 - [从嵌入式迁移到 Server](/docs/polyglot/embedded-to-server/)：Server 端运维手册，包括导入符合条件的嵌入式运行
-- [在服务模式运行时之间迁移](/docs/polyglot/runtime-migration/)
+- [在 Server 之间迁移](/docs/polyglot/runtime-migration/)
 - [Workflow v1 文档](https://github.com/durable-workflow/workflow/tree/1.x)，即你要迁移的旧代码所对应的文档

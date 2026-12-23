@@ -58,7 +58,7 @@ Worker 可以不再在每个响应中接收该对象。它在 Worker 平面请�
 - `query_tasks`：服务器为外部运行时路由的工作流查询任务。
 - `non_retryable_failures`：工作流和活动的失败元数据支持。
 
-轮询前，每个 Worker 必须通过 `POST /api/worker/register` 注册命名空间、任务队列、运行时、支持的类型键和本地容量。[命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)参考规定了注册负载和按角色限定权限的认证契约。这些操作背后的就绪任务发现和租约分配契约见[任务匹配与派发](/docs/polyglot/task-matching-dispatch)。多个持久步骤间的活动亲和性见[服务模式支持矩阵](/docs/polyglot/portable-worker-affinity/)中的 Worker 会话。
+轮询前，每个 Worker 必须通过 `POST /api/worker/register` 注册命名空间、任务队列、运行时、支持的类型键和本地容量。[命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)参考规定了注册负载和按角色限定权限的认证契约。这些操作背后的就绪任务发现和租约分配契约见[任务匹配与派发](/docs/polyglot/task-matching-dispatch)。多个持久步骤间的活动亲和性见[支持矩阵](/docs/polyglot/portable-worker-affinity/)中的 Worker 会话。
 
 `runtime` 是 Worker 所基于的 SDK 的名称：`go`、`php`、`python`、`rust` 或 `typescript`。Native Server 3.74.0 及更高版本还接受 `other`，用于不使用 SDK 编写的 Worker。任何 Worker 都可以添加 `runtime_detail`，即最多 128 个字符的自由文本：
 
@@ -431,6 +431,27 @@ Native Server 会立即将每个已接受的信号记录为 `SignalReceived`。�
 不适用的字段为 `null`。SDK Worker 需要将已租用任务与已接受更新、信号、活动结果、子工作流结果或带定时器等待关联时，应优先使用这些字段，无须扫描历史。纯定时器恢复设置 `workflow_wait_kind: "timer"`、`open_wait_id: "timer:{timer_id}"`、`resume_source_kind: "timer"` 和 `timer_id`。基于信号的恢复设置 `workflow_wait_kind: "signal"` 和 `signal_name`；已接受信号的应用任务还设置 `workflow_signal_id`，带定时器信号等待则设置 `signal_wait_id` 和触发的 `timer_id`。条件超时恢复设置 `workflow_wait_kind: "condition"`、`condition_wait_id`；具名等待还设置 `condition_key` 和 `condition_definition_fingerprint`。
 
 活动恢复设置 `workflow_wait_kind: "activity"`、`open_wait_id: "activity:{activity_execution_id}"`、`resume_source_kind: "activity_execution"`，`resume_source_id` 和 `activity_execution_id` 指向活动执行，并设置 `activity_attempt_id`、`activity_type`，以及 `workflow_sequence` 和 `workflow_event_type`（`ActivityCompleted`、`ActivityFailed` 或 `ActivityTimedOut`）。
+
+### 打开等待之前先检查信号 {#signal-before-wait}
+
+Server 只在信号的投递任务中提供该信号一次。如果此时工作流没有打开的等待，Worker 会不带命令完成任务，并且必须为之后的等待保留该信号。Server 不会把已应用的信号与之后打开的等待关联起来，那个等待会一直处于打开状态。
+
+因此，Worker 在发送 `open_signal_wait`，或发送包含信号或条件的选择之前，要检查是否存在工作流尚未使用的同名信号：
+
+1. **检查整个历史。** `SignalApplied` 在投递任务完成时记录。在该任务持有租约期间到达的结果会记录在它之前。这时工作流会从该结果处继续执行，而它需要的信号出现在历史中更靠后的位置：
+
+   ```text
+   SignalReceived      go
+   ActivityScheduled   sequence 1
+   ActivityCompleted   sequence 1   工作流在此处到达它的等待
+   SignalApplied       go           该等待需要的信号
+   ```
+
+2. **检查任务本身。** 投递任务在 `workflow_signal_id` 中指明它的信号。此时历史中还没有对应的 `SignalApplied`。
+
+如果存在这样的信号，工作流会收到它，Worker 不发送等待。重放也必须根据历史得出相同的决定。
+
+选择还有第三种情况：`SignalReceived` 已在历史中，但该信号的投递任务尚未运行。这时 Worker 不带命令完成当前任务，这样就不会启动任何成员。随后投递任务到来，并在其中决定选择的结果。
 
 ## 查询任务 {#query-tasks}
 

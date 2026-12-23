@@ -8,7 +8,7 @@ description: サポートする Durable Workflow のセルフホスト経路と�
 
 Durable Workflow は複数のセルフホスト構成に対応します。運用環境に合う最小の経路を選び、イメージ、DB、認証、準備状態、アップグレードの契約を明示してください。
 
-このガイドはスタンドアロン Server の配布形態を扱います。組み込み Laravel ライブラリで動作するアプリケーションを Server へ移すには、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。
+このガイドはスタンドアロン Server の配布形態を扱います。組み込み Laravel ライブラリで動作するアプリケーションを Server へ移すには、[Laravel パッケージからの移行](/docs/laravel-adoption/)に従ってください。
 
 Server 3.52.1 以降には運用 UI の Waterline が含まれます。既定では無効です。Server に `DW_WATERLINE_ENABLED=true` を設定すると `/waterline` で提供されます。[Server に組み込まれた Waterline](/docs/monitoring/#built-in-waterline) を参照してください。独立した `durableworkflow/waterline` サービスイメージは非推奨で、セキュリティ修正は 2027-06-30 まで提供されます。[移行ガイド](/docs/waterline-migration/)に従って移行してください。
 
@@ -396,7 +396,7 @@ Server のプロセスはデータベース接続を最大 4 本開き、`schema
 | --- | --- |
 | Server レプリカ | 計画上最大の重なりの間、稼働中の新旧各レプリカにつき 4 セッション。 |
 | スキーマと運用ツール | `schema-bootstrap`、`schema-upgrade`、バックアップ、監視、およびデプロイと重なり得る対話型 SQL クライアント。意図的に並行実行するコマンドは個別に数えます。 |
-| SDK クライアントと Worker | サービスモードの Go、PHP、Python、Rust、TypeScript の SDK は HTTP を使うため、通常は Server のデータベースへの直接セッションはありません。アクティビティコードやほかのアプリケーションコードが実際にそのデータベースへ接続する場合だけ接続を加えます。 |
+| SDK クライアントと Worker | Go、PHP、Python、Rust、TypeScript の SDK は HTTP を使うため、通常は Server のデータベースへの直接セッションはありません。アクティビティコードやほかのアプリケーションコードが実際にそのデータベースへ接続する場合だけ接続を加えます。 |
 
 ### 保守的なローリング更新の計算例 {#a-conservative-rolling-upgrade-example}
 

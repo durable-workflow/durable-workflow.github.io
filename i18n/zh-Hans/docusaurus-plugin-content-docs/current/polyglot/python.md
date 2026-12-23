@@ -610,7 +610,7 @@ HTTP 或 `get_result()` 的等待超时只限制该本地请求，并不能替�
 #### 会前进的重放时钟 {#advancing-replay-clock}
 
 `ctx.replay_now()` 是一个附加的 UTC 时钟，会随已消费的历史前进。Rust
-（`WorkflowContext::replay_now()`）和服务模式 PHP
+（`WorkflowContext::replay_now()`）和 PHP
 （`WorkflowContext::replayNow()`）SDK 提供相同的时钟。
 
 - 在普通工作流入口处、任何持久步骤之前，它返回运行的规范开始时间（对重新驱动的后继运行而言，是原始运行的开始时间）。Server
@@ -755,7 +755,7 @@ class PollUntilDeadline:
 定义持久化时间之前，紧接在这类步骤之后读取时钟，在不同运行器之间或混合集群中
 不可移植：
 
-- 服务模式 SDK（PHP SDK、Python 和 Rust）在该位置会将时钟报告为不可用。
+- PHP、Python 和 Rust SDK 在该位置会将时钟报告为不可用。
 - 在嵌入式引擎中，`Workflow::now()` 会移动到该步骤的记录时间。
 - 在外部 worker 运行器（嵌入式包的 worker 协议 `WorkflowFiberRunner`，外部 PHP
   worker 通过桥接使用它）中，副作用、备忘录和搜索属性更新以及版本标记的行为
@@ -792,15 +792,15 @@ Server 从不在这些任务上发送它），查询或验证会失败，而不�
 
 | 编写接口 | 重复调用与持久步骤 | continue-as-new 后继运行 |
 | --- | --- | --- |
-| 服务模式 PHP `WorkflowContext::replayNow()` | 返回受支持步骤的记录时间。 | 从后继运行自己的开始时间开始。 |
+| PHP `WorkflowContext::replayNow()` | 返回受支持步骤的记录时间。 | 从后继运行自己的开始时间开始。 |
 | Python `ctx.now()` | 固定为本次运行的持久化开始时间，定时器或活动之后也不变。 | 使用后继运行的开始时间基准。 |
 | Python `ctx.replay_now()` | 从运行的开始时间开始，并前进到每个受支持的已消费步骤的记录时间。参见[会前进的重放时钟](#advancing-replay-clock)。 | 从后继运行自己的开始时间开始。 |
-| 服务模式 Rust `WorkflowContext::replay_now()` | 返回受支持步骤的记录时间。 | 从后继运行自己的开始时间开始。 |
+| Rust `WorkflowContext::replay_now()` | 返回受支持步骤的记录时间。 | 从后继运行自己的开始时间开始。 |
 
-服务模式的时钟共享同一份契约。从嵌入式 Laravel 库移植工作流时请注意，其 `Workflow::now()` 还会移动到
-副作用等内联步骤的记录时间，而服务模式的时钟会将该时间报告为不可用，因此这种
+SDK 的时钟共享同一份契约。从嵌入式 Laravel 库移植工作流时请注意，其 `Workflow::now()` 还会移动到
+副作用等内联步骤的记录时间，而 SDK 的时钟会将该时间报告为不可用，因此这种
 读取不可移植（参见[内联步骤之后的时钟读取不可移植](#inline-step-clock-reads)）。它还会
-移动到已满足条件等待的解析时间。服务模式的时钟只有在该满足记录了 v1 解析时钟时
+移动到已满足条件等待的解析时间。SDK 的时钟只有在该满足记录了 v1 解析时钟时
 才读取该时间，否则会保留之前的值（参见
 [条件等待](#condition-wait-clock)）。请移植持久
 操作和截止时间策略，而不要假设每个时钟辅助方法的行为都相同。
@@ -1029,7 +1029,7 @@ Python SDK 2.15.0 及更高版本提供只读的可选字段
 执行 ID。内联本地活动没有已接纳的执行 ID，因此提供 `None`，但保留父工作流和运行的
 ID。不使用 Server 的 mock 不会创建 Server 活动身份。
 
-服务模式示例见 SDK 的[幂等键辅助函数和活动身份指南](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity)。
+示例见 SDK 的[幂等键辅助函数和活动身份指南](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity)。
 为不同的外部操作添加稳定的操作后缀，并确保下游服务遵守幂等键。执行 ID 是公开元数据，
 既不能证明 claim 仍然有效，也不是产生外部副作用的授权。请保留凭据、当前尝试的
 fencing 和结果对账。共享幂等契约见[执行保证](../constraints/execution-guarantees.md#service-activity-identity)。
@@ -1975,9 +1975,9 @@ SDK 在共享的 `durable_workflow.protocol.Value` 模式中显式选择具名�
 | `list` | `ArrayValue` | `array`（列表） |
 | `dict[str, ...]` | `MapValue` | `array`（字符串键映射） |
 
-### 活动的类型化值 {#typed-activity-values}
+### 类型化值 {#typed-activity-values}
 
-当前选定的稳定版 SDK 支持活动边界上的数据类和枚举。数据类按字段的字符串键映射发送，`Enum` 按 `.value` 发送，Avro 字节与显式中立值一致。
+SDK 支持在活动、工作流及其处理器的参数和结果中使用数据类和枚举。数据类按字段的字符串键映射发送，`Enum` 按 `.value` 发送，Avro 字节与显式中立值一致。
 
 | 边界 | 已发布的显式启用行为 |
 | --- | --- |

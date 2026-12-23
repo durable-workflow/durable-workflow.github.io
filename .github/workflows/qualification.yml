@@ -88,6 +88,8 @@ jobs:
         run: npx --no-install patch-package
       - name: Match the Laravel for Rust pin to the published integration
         run: node scripts/check-laravel-rust-pin.js
+      - name: Match the homepage's code to the SDK repositories
+        run: node scripts/sync-homepage-code.js --check
       - name: Install the pinned TypeScript SDK for the snippet check
         run: npm ci --ignore-scripts --no-audit --no-fund --prefix tests/typescript-snippets
       - name: Type-check the TypeScript examples against the published SDK

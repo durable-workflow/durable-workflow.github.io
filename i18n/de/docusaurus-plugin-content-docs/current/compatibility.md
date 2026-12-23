@@ -60,12 +60,12 @@ Jeder Eintrag des Katalogs verlinkt direkt ein öffentliches OpenAPI-, AsyncAPI-
 
 ## Veröffentlichter Laravel-Support {#laravel-support}
 
-Wählen Sie das Paketrelease vor dem Vergleich der PHP- und Laravel-Anforderungen.
-Das eingebettete Paket und das Service-Modus-SDK haben eigene Supportverträge.
-Die eingebetteten Zeilen dienen bestehenden Anwendungen: Die eingebettete Bibliothek ist eingefroren
-und erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Um eine Anwendung auf die
-Laravel-Bridge des PHP-SDK umzustellen, folgen Sie
-[Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+Wählen Sie das Paketrelease vor dem Vergleich der PHP- und
+Laravel-Anforderungen. Das eingebettete Paket und das PHP-SDK haben eigene
+Supportverträge. Die eingebetteten Zeilen dienen bestehenden Anwendungen: Die
+eingebettete Bibliothek ist eingefroren und erhält Sicherheitskorrekturen, aber
+keine neuen Funktionen. Um eine Anwendung auf die Laravel-Bridge des PHP-SDK
+umzustellen, folgen Sie [Vom Laravel-Paket umsteigen](/docs/laravel-adoption/).
 
 | Paketlinie | PHP | Laravel |
 | --- | --- | --- |
@@ -109,16 +109,17 @@ Solange das nicht möglich ist, hält `~2.20.5` Composer in der 2.20-Patchlinie,
 ohne unbefristete Wartung zu versprechen. `^2.0` kann eine spätere Minor-Version
 wählen, sobald die Plattform sie zulässt. Bewahren Sie die ursprüngliche
 Laufzeit offener v1-Läufe und folgen Sie
-[Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption) für Drain oder Koexistenz. Eine geänderte Composer-Anforderung migriert keinen
+[Vom Laravel-Paket umsteigen](/docs/laravel-adoption) für Drain oder Koexistenz. Eine geänderte Composer-Anforderung migriert keinen
 dauerhaften Verlauf.
 
-PHP-SDK 3.10 hat die Laravel-Bridge für den Service-Modus auf dieselben PHP- und
-Laravel-Mindestversionen wie Workflow 2.21 angehoben und den Support für
-Laravel 10/11 entfernt; 3.11 bis 3.14 behalten sie bei. Ihr Provider verweigert nicht
+PHP-SDK 3.10 hat die Laravel-Bridge auf dieselben PHP- und
+Laravel-Mindestversionen wie Workflow 2.21 angehoben und den Support für Laravel
+10/11 entfernt; 3.11 bis 3.14 behalten sie bei. Ihr Provider verweigert nicht
 unterstützte oder unbekannte Framework- und PHP-Versionen, bevor er
-Konfiguration, Clients oder Worker registriert. Bestehende Anwendungen mit
-SDK 3.9.x behalten ihren eigenen Vertrag, während die Plattform aktualisiert
-wird. Siehe die [Upgrade-Hinweise zum PHP-SDK](./polyglot/php.md#upgrade-to-3-10-and-3-11).
+Konfiguration, Clients oder Worker registriert. Bestehende Anwendungen mit SDK
+3.9.x behalten ihren eigenen Vertrag, während die Plattform aktualisiert wird.
+Siehe die [Upgrade-Hinweise zum
+PHP-SDK](./polyglot/php.md#upgrade-to-3-10-and-3-11).
 
 Workflow 2.22 fügt keine Datenbankmigration hinzu und behält die
 Mindestversionen von 2.21 bei. Sein eingebettetes Worker-Protokoll kündigt `1.22`
@@ -354,5 +355,5 @@ Jede Veröffentlichung muss Paketmetadaten, Veröffentlichungshinweise, Installa
 - [Python-SDK](/docs/polyglot/python): Python-Client und -Worker
 - [Rust-SDK](/docs/polyglot/rust): Rust-Client und -Worker
 - [CLI](/docs/polyglot/cli): Befehlszeilenschnittstelle
-- [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption): Wechsel von Workflow v1 oder der eingebetteten Bibliothek
+- [Vom Laravel-Paket umsteigen](/docs/laravel-adoption): Wechsel von Workflow v1 oder der eingebetteten Bibliothek
 - [PHP-Workflow `docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md): paketspezifische Stabilität des PHP-Workflow-Pakets

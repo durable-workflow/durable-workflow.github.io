@@ -421,26 +421,14 @@
   "homepage.problems.compareGuide": {
     "message": "Порівняння з Temporal, Airflow та іншими"
   },
-  "homepage.features.runtime.selfHost": {
-    "message": "Розгорніть автономний Server у себе"
+  "homepage.howItWorks": {
+    "message": "Як це працює"
   },
-  "homepage.features.runtime.databases": {
-    "message": "Самостійно запускайте автономний Server із SQLite, MySQL, MariaDB або PostgreSQL і підключайте worker-и через HTTP."
+  "homepage.code.caption": {
+    "message": "Зупиніть воркер під час очікування й запустіть його знову: замовлення буде відправлено, і ні з кого не стягнуть плату двічі."
   },
-  "homepage.getStarted": {
-    "message": "Почати"
-  },
-  "homepage.features.languages.title": {
-    "message": "Розробляйте на Go, PHP, Python, Rust або TypeScript"
-  },
-  "homepage.features.languages.description": {
-    "message": "Створюйте клієнти, workflow й activity з офіційними SDK, які мають спільний публічний протокол та переносиму модель даних Avro."
-  },
-  "homepage.features.recovery.title": {
-    "message": "Відновлюйте роботу після збоїв"
-  },
-  "homepage.features.recovery.description": {
-    "message": "Стійка історія, детерміноване відтворення, timer, повторні спроби, signal, update, дочірні workflow та saga забезпечують поступ тривалої роботи."
+  "homepage.code.link": {
+    "message": "Запустіть свій перший workflow"
   },
   "navbar.github.repository": {
     "message": "Репозиторій GitHub"
@@ -666,9 +654,6 @@
   },
   "identity.heroTitle": {
     "message": "Робота, що триває."
-  },
-  "identity.startEyebrow": {
-    "message": "Ваш наступний крок"
   },
   "identity.startTitle": {
     "message": "Починайте там, де розробляєте."

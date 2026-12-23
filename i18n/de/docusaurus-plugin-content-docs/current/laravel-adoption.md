@@ -1,24 +1,21 @@
 ---
 sidebar_position: 4
-title: Eine Laravel-Anwendung in den Dienstmodus überführen
-description: Eine Laravel-Anwendung von Workflow v1 oder der eingebetteten 2.0-Bibliothek in den Dienstmodus überführen, mit der Laravel-Bridge des PHP SDK und einem selbst gehosteten Server, einschließlich Auslaufen, Umstellung und Rollback.
+title: Vom Laravel-Paket umsteigen
+description: Eine Laravel-Anwendung von Workflow v1 oder der eingebetteten 2.0-Bibliothek auf den Server umstellen, mit der Laravel-Bridge des PHP SDK und einem selbst gehosteten Server, einschließlich Auslaufen, Umstellung und Rollback.
 tags:
   - laravel
   - migration
-  - service-mode
 keywords:
   - Laravel Durable Workflow Migration
-  - Laravel Dienstmodus
-  - v1 zu Dienstmodus
-  - eingebetteter Modus zu Dienstmodus
+  - v1 zu Server
+  - eingebettete Bibliothek zu Server
   - durable-workflow/sdk Laravel-Bridge
 ---
 
-# Eine Laravel-Anwendung in den Dienstmodus überführen {#move-a-laravel-app-to-service-mode}
+# Vom Laravel-Paket umsteigen
 
-Laravel-Anwendungen betreiben Durable Workflow im Dienstmodus. Ein selbst
-gehosteter Server verwaltet den dauerhaften Zustand, die Timer und die
-Zustellung von Aufgaben. Ihre Laravel-Anwendung behält Dependency Injection,
+Ein selbst gehosteter Server verwaltet den dauerhaften Zustand, die Timer und
+die Zustellung von Aufgaben. Ihre Laravel-Anwendung behält Dependency Injection,
 Konfiguration, Artisan, Logging, Ereignisse und Test-Fakes und verwendet die
 Laravel-Bridge des PHP SDK, um Workflows zu starten und Worker auszuführen.
 
@@ -26,9 +23,9 @@ Die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`) führte die
 Engine innerhalb der Anwendung aus. Sie ist eingefroren: Sie erhält
 Sicherheitskorrekturen, aber keine neuen Funktionen, und für bestehende Nutzer
 wird nichts entfernt. Diese Seite überführt eine bestehende Anwendung von dieser
-Bibliothek, ob Workflow v1 oder die eingebettete 2.0-Linie, in den Dienstmodus.
-Sie beginnen ein neues Projekt? Folgen Sie dem [Schnellstart](/docs/quickstart/)
-und dem [Leitfaden zum PHP SDK](/docs/polyglot/php/).
+Bibliothek, ob Workflow v1 oder die eingebettete 2.0-Linie, zum Server. Sie
+beginnen ein neues Projekt? Folgen Sie dem [Schnellstart](/docs/quickstart/) und
+dem [Leitfaden zum PHP SDK](/docs/polyglot/php/).
 
 ## Ihren Ausgangspunkt bestimmen {#starting-point}
 
@@ -42,7 +39,7 @@ Codeänderungen und der Umgang mit laufenden Workflows unterscheiden sich.
 
 ## Was sich ändert {#what-changes}
 
-| Thema | Vorher: v1 oder eingebettetes 2.0 | Nachher: Dienstmodus |
+| Thema | Vorher: v1 oder eingebettetes 2.0 | Nachher: Server |
 | --- | --- | --- |
 | Laufzeitverantwortlicher | Die Laravel-Anwendung betreibt Engine, Historie, Timer und Replay. | Ihr Team betreibt einen selbst gehosteten Server. Laravel führt Clients und Worker aus, nicht die Laufzeit. |
 | Composer-Paket | `durable-workflow/workflow` | `durable-workflow/sdk`. Es hängt nicht von `durable-workflow/workflow` ab. |
@@ -123,10 +120,10 @@ veröffentlichen Sie sie erneut.
 
 ## 3. Workflow- und Aktivitätscode portieren {#port-the-code}
 
-Schreiben Sie die Klassen für den Dienstmodus neben die alten, zum Beispiel
-unter einem neuen Namespace `App\Durable`. Behalten Sie die alten Klassen, bis
-jeder auf der alten Laufzeit gestartete Lauf beendet ist, denn diese Läufe
-spielen sie weiterhin per Replay ab.
+Schreiben Sie die neuen Klassen neben die alten, zum Beispiel unter einem neuen
+Namespace `App\Durable`. Behalten Sie die alten Klassen, bis jeder auf der alten
+Laufzeit gestartete Lauf beendet ist, denn diese Läufe spielen sie weiterhin per
+Replay ab.
 
 | Vorher | Nachher: PHP SDK |
 | --- | --- |
@@ -148,7 +145,7 @@ Das folgende Beispiel reserviert Bestand für `orders.fulfill`.
 Bestandsreservierung und alle Verbraucher von Geschäftsereignissen müssen
 idempotent sein, da eine Aktivität nach einer Wiederholung oder einer verlorenen
 Abschlussbestätigung mehrfach ausgeführt werden kann. Klappen Sie den Code Ihres
-Ausgangspunkts auf, um ihn mit der Version für den Dienstmodus zu vergleichen.
+Ausgangspunkts auf, um ihn mit der neuen Version zu vergleichen.
 
 <details>
 <summary>Vorher: Code für Workflow v1</summary>
@@ -286,7 +283,7 @@ final class StartOrderFulfillment
 
 </details>
 
-Workflow und Aktivität im Dienstmodus verwenden Typenschlüssel als
+Der neue Workflow und die neue Aktivität verwenden Typenschlüssel als
 Zeichenketten. Laravel erstellt beide Klassen, sodass ihre Abhängigkeiten
 normale Konstruktoren verwenden. Alles, was ein per Replay ausgeführter Workflow
 liest, muss deterministisch und konfigurationsgestützt bleiben; Datenbank,
@@ -409,7 +406,7 @@ $workflows->assertResultRequested('order-1001');
 Verwenden Sie für Workflow- und Aktivitätshandlerbefehle die Worker-Testumgebung
 des SDK; der Client-Fake führt keinen entfernten Worker-Code aus.
 
-## 4. Worker im Dienstmodus ausführen {#run-workers}
+## 4. Worker ausführen {#run-workers}
 
 Speichern Sie nach der Konfigurationsveröffentlichung ausschließlich nicht
 geheime Einstellungen im Konfigurationscache. Starten Sie den Worker
@@ -505,7 +502,7 @@ Vor der Verkehrsänderung:
   einem bestätigten Import verwaltet der Server diesen Lauf; nehmen Sie die
   eingebettete Kopie nicht wieder auf.
 
-### 3. Den Dienstmodus vor dem Verkehrswechsel nachweisen {#3-prove-service-mode-before-switching-traffic}
+### 3. Den neuen Weg vor dem Verkehrswechsel nachweisen
 
 1. Einen Namespace, eine Aufgabenwarteschlange und einen stabilen
    Workflow-/Aktivitätstypensatz konfigurieren.
@@ -549,6 +546,6 @@ und [Umstieg von Laravel-Workflows (Rust)](/docs/polyglot/rust-coming-from-larav
 - [Migration von eingebettetem Betrieb zu Server](/docs/polyglot/embedded-to-server/):
   die serverseitige Betriebsanleitung, einschließlich des Imports geeigneter
   eingebetteter Läufe
-- [Workloads zwischen Laufzeiten im Dienstmodus verschieben](/docs/polyglot/runtime-migration/)
+- [Workloads zwischen Servern verschieben](/docs/polyglot/runtime-migration/)
 - [Dokumentation zu Workflow v1](https://github.com/durable-workflow/workflow/tree/1.x), für den Code, von dem
   Sie umsteigen

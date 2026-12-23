@@ -204,7 +204,7 @@ même si le code du workflow change ensuite.
 
 ## Classifier un échec dans plusieurs SDK {#portable-activity-failures}
 
-Une période comptable clôturée est un échec métier. Signalez le même type et le même message dans chaque gestionnaire d’activité en mode service. Ces exemples indiquent au worker d’arrêter les nouvelles tentatives.
+Une période comptable clôturée est un échec métier. Signalez le même type et le même message dans chaque gestionnaire d’activité. Ces exemples indiquent au worker d’arrêter les nouvelles tentatives.
 
 **Go**
 

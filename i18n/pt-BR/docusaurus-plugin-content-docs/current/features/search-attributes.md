@@ -388,7 +388,6 @@ Consulte [Continuar como novo](./continue-as-new.md).
 | Indexado para filtros de lista | Sim, quando registrado | Não |
 | Histórico | `SearchAttributesUpserted` por upsert | `MemoUpserted` por upsert |
 
-Para valores estruturados que só precisam ser exibidos, use o
-[memo](./memo.md). Aplicações Laravel embarcadas existentes passam para
-essas chamadas com
-[Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+Para valores estruturados que só precisam ser exibidos, use o [memo](./memo.md).
+Aplicações Laravel embarcadas existentes passam para essas chamadas com [Migrar
+do pacote Laravel](/docs/laravel-adoption/).

@@ -452,6 +452,5 @@ authentifizierten Benutzer dieses Gateways ab. Siehe
   dem Workflow-Zustand.
 - [Revisionen entprellen und zusammenfassen](./debouncing.md) behandelt
   Signalschübe.
-- Bestehende eingebettete Laravel-Anwendungen wechseln mit
-  [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/)
-  zu diesen Aufrufen.
+- Bestehende eingebettete Laravel-Anwendungen wechseln mit [Vom Laravel-Paket
+  umsteigen](/docs/laravel-adoption/) zu diesen Aufrufen.

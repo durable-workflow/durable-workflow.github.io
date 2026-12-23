@@ -1019,7 +1019,7 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
 
 - `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: "..."})` 从主体中请求取消。更新处理器可以通过 `workflow.CurrentCancellationScope(ctx).Cancel` 取消工作流正在其中等待的作用域。取消会传递到该作用域的下一次等待：一个仍处于打开状态的活动、定时器或子工作流，或者主体启动的下一个此类操作。`CleanupTimeout` 设置清理时间预算，以整秒计，范围为 1 秒到 1 小时，默认 30 秒。
 - 作用域可以嵌套。取消一个作用域会取消其未屏蔽的内层作用域。使用 `CancellationScopeOptions{Shielded: true}` 打开的作用域不会随其父作用域或运行一起被取消，因此其成员会运行至完成。
-- 运行取消以作用域取消的形式传递到未屏蔽的作用域。随后，运行自身的 `*workflow.CancellationError`（`ScopeID` 为空）会传递到所有作用域之外的下一次等待。返回该错误即可使运行以已取消状态关闭。运行的取消一经请求，就不会再打开新的作用域，`WithCancellationScope` 会返回原因 `cancellation_scope_run_not_active`。
+- 运行取消以作用域取消的形式传递到未屏蔽的作用域。随后，运行自身的 `*workflow.CancellationError`（`ScopeID` 为空）会传递到所有作用域之外的下一次等待。返回该错误即可使运行以已取消状态关闭。在 Server 3.75.0 上，请求之后仍可以打开作用域，直到运行的取消到达。这需要 Go 1.21.3 或更高版本。在此之后（在更早的 Server 上则是请求之后立即），不会再打开新的作用域，`WithCancellationScope` 会返回原因 `cancellation_scope_run_not_active`。
 - 作用域的成员一次运行一个。`workflow.Parallel`、`workflow.All` 和 `workflow.Select` 在作用域内会被拒绝。子工作流可以使用任意取消策略。
 - 自 1.17.0 版本起，当 Server 在 `cancellation_scopes.activity_cancellation_policies` 中列出 `abandon` 时（Native 3.67.0 及更高版本），作用域中的活动可以使用 `ActivityCancellationAbandon`。作用域的取消会让该活动继续运行，直到其 `ScheduleToCloseTimeout`。如果历史在取消传递到该等待之前已记录活动的结果，等待它会返回该结果；否则返回该作用域的 `*workflow.CancellationError`。之后的结果会被记录，但不会改变该等待已返回的内容。如果运行在活动仍在运行时完成，Server 会将其与运行的其他打开工作一起取消。在较旧的 Server 上，该活动会以原因 `cancellation_scope_activity_abandon_not_supported` 被拒绝。
 - 自 1.14.0 版本起，当 Server 将 `signal_wait` 和 `condition_wait` 列为作用域成员时（Native 3.63.0 及更高版本），`workflow.AwaitSignal`、`workflow.AwaitCondition` 以及预备的信号和条件 future 会加入该作用域。作用域的取消会取消处于打开状态的等待及其超时，等待返回该作用域的 `*workflow.CancellationError`。先返回的等待保留其结果，取消之后到达的信号会为下一个同名的 `AwaitSignal` 缓冲。在较旧的 Server 上，会在作用域中打开的等待会被拒绝。
@@ -1198,7 +1198,7 @@ w := worker.New(&registry, worker.Config{
 - **自定义保护器。** `payload.Protector` 具有作用于 `avro.ProtectedValue` 帧的 `Seal` 和 `Open` 方法。`payload.Context` 将每个负载绑定到其命名空间和 `payload.Boundary`（例如 `payload.ActivityInput`），`Context.AssociatedData(keyID)` 返回经过认证的字节。失败可与 `payload.ErrKeyUnavailable`、`ErrAuthenticationFailed`、`ErrProtectionRequired` 及其他 `payload` 错误匹配。
 - **命令。** 带键的信号和所有更新都必须预备（如[信号](#signals)和[更新](#updates)中所述），以便重试时发送原始密文。带有信号、更新或查询处理器的 Worker 在注册之前，会检查 Server 是否支持受保护的信号、更新和查询。
 
-保护器在各 Worker 槽位上并发运行，因此必须能够安全地并发使用。保护涵盖的范围以及如何跨 SDK 轮换密钥，请参阅[保护服务模式的负载](./payload-protection.md)。
+保护器在各 Worker 槽位上并发运行，因此必须能够安全地并发使用。保护涵盖的范围以及如何跨 SDK 轮换密钥，请参阅[保护载荷](./payload-protection.md)。
 
 ## 外部负载存储 {#external-payload-storage}
 

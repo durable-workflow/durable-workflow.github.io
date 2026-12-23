@@ -91,12 +91,11 @@ fixe la réponse de `GET /api/cluster/info` du Server.
 ## Compatibilité Laravel publiée {#laravel-support}
 
 Choisissez la version du paquet avant de comparer PHP et Laravel. Le paquet
-embarqué et le SDK en mode service ont des contrats distincts.
-Les lignes du paquet embarqué concernent les applications existantes : la
-bibliothèque embarquée est gelée et reçoit des correctifs de sécurité, mais plus
-de nouvelles fonctionnalités. Pour faire passer une application au bridge
-Laravel du SDK PHP, suivez
-[Passer une application Laravel en mode service](/docs/laravel-adoption/).
+embarqué et le SDK PHP ont des contrats distincts. Les lignes du paquet embarqué
+concernent les applications existantes : la bibliothèque embarquée est gelée et
+reçoit des correctifs de sécurité, mais plus de nouvelles fonctionnalités. Pour
+faire passer une application au bridge Laravel du SDK PHP, suivez [Migrer depuis
+le paquet Laravel](/docs/laravel-adoption/).
 
 | Branche du paquet | PHP | Laravel |
 | --- | --- | --- |
@@ -139,16 +138,16 @@ Mettez d'abord PHP et Laravel à niveau vers une combinaison compatible. Si cett
 migration n'est pas prête, `~2.20.5` maintient Composer sur les correctifs 2.20,
 sans promettre une maintenance indéfinie. `^2.0` peut sélectionner une version
 mineure ultérieure si la plateforme le permet. Conservez le runtime d'origine
-pour les exécutions v1 ouvertes et suivez [Passer une application Laravel en mode service](/docs/laravel-adoption)
-pour la vidange ou la coexistence. Modifier une contrainte Composer ne migre
-pas l'historique durable.
+pour les exécutions v1 ouvertes et suivez [Migrer depuis le paquet
+Laravel](/docs/laravel-adoption) pour la vidange ou la coexistence. Modifier une
+contrainte Composer ne migre pas l'historique durable.
 
-Le SDK PHP 3.10 a aligné le pont Laravel en mode service sur les mêmes minimums
-PHP et Laravel que Workflow 2.21 et a retiré la prise en charge de Laravel 10/11 ;
-les versions 3.11 à 3.14 les conservent. Son fournisseur refuse les versions de framework et de PHP
-non prises en charge ou inconnues avant d'enregistrer la configuration, les
-clients ou les workers. Les applications existantes en SDK 3.9.x conservent leur
-propre contrat pendant la mise à niveau de la plateforme. Consultez les
+Le SDK PHP 3.10 a aligné le pont Laravel sur les mêmes minimums PHP et Laravel
+que Workflow 2.21 et a retiré la prise en charge de Laravel 10/11 ; les versions
+3.11 à 3.14 les conservent. Son fournisseur refuse les versions de framework et
+de PHP non prises en charge ou inconnues avant d'enregistrer la configuration,
+les clients ou les workers. Les applications existantes en SDK 3.9.x conservent
+leur propre contrat pendant la mise à niveau de la plateforme. Consultez les
 [notes de mise à niveau du SDK PHP](./polyglot/php.md#upgrade-to-3-10-and-3-11).
 
 Workflow 2.22 n'ajoute aucune migration de base de données et conserve les
@@ -457,5 +456,5 @@ les commandes d'installation et les exemples interlangages.
 - [SDK Python](/docs/polyglot/python) : client et worker Python
 - [SDK Rust](/docs/polyglot/rust) : client et worker Rust
 - [CLI](/docs/polyglot/cli) : interface en ligne de commande
-- [Passer une application Laravel en mode service](/docs/laravel-adoption) : quitter Workflow v1 ou la bibliothèque embarquée
+- [Migrer depuis le paquet Laravel](/docs/laravel-adoption) : quitter Workflow v1 ou la bibliothèque embarquée
 - [`docs/api-stability.md` de Workflow PHP](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md) : stabilité propre au paquet Workflow PHP

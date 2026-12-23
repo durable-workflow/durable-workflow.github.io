@@ -8,7 +8,7 @@ description: Einen unterstützten Selbsthosting-Weg für Durable Workflow und da
 
 Durable Workflow unterstützt mehrere selbst gehostete Formen. Wählen Sie den kleinsten Weg, der zu Ihrer Betriebsumgebung passt, und halten Sie Verträge für Image, Datenbank, Authentifizierung, Bereitschaft und Upgrades explizit.
 
-Dieser Leitfaden behandelt die eigenständige Serverdistribution. Um eine Anwendung, die die eingebettete Laravel-Bibliothek ausführt, auf den Server umzustellen, folgen Sie [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/). Er verspricht keine regionsübergreifende Replikation, automatisches regionales Failover oder Failback.
+Dieser Leitfaden behandelt die eigenständige Serverdistribution. Um eine Anwendung, die die eingebettete Laravel-Bibliothek ausführt, auf den Server umzustellen, folgen Sie [Vom Laravel-Paket umsteigen](/docs/laravel-adoption/). Er verspricht keine regionsübergreifende Replikation, automatisches regionales Failover oder Failback.
 
 Server 3.52.1 und neuer enthalten Waterline, die Operatoroberfläche. Waterline ist standardmäßig deaktiviert; setzen Sie `DW_WATERLINE_ENABLED=true` am Server, um es unter `/waterline` auszuliefern. Siehe [In den Server integriertes Waterline](/docs/monitoring/#built-in-waterline). Das separate Dienst-Image `durableworkflow/waterline` ist abgekündigt und erhält Sicherheitskorrekturen bis 2027-06-30; wechseln Sie mit dem [Migrationsleitfaden](/docs/waterline-migration/) davon weg.
 
@@ -397,7 +397,7 @@ Ein Serverprozess öffnet höchstens vier Datenbankverbindungen, und ein laufend
 | --- | --- |
 | Server-Replikate | Vier Sitzungen pro laufendem Replikat, alt und neu, während der größten geplanten Überlappung. |
 | Schema- und Betriebswerkzeuge | `schema-bootstrap`, `schema-upgrade`, Sicherungen, Monitoring und interaktive SQL-Clients, die sich mit der Bereitstellung überschneiden können. Zählen Sie bewusst parallel laufende Befehle gesondert. |
-| SDK-Clients und Worker | Normalerweise keine direkten Sitzungen zur Serverdatenbank, da die SDKs für Go, PHP, Python, Rust und TypeScript im Dienstmodus HTTP verwenden. Fügen Sie Verbindungen nur hinzu, wenn Ihr Aktivitäts- oder sonstiger Anwendungscode tatsächlich mit dieser Datenbank verbunden ist. |
+| SDK-Clients und Worker | Normalerweise keine direkten Sitzungen zur Serverdatenbank, da die SDKs für Go, PHP, Python, Rust und TypeScript HTTP verwenden. Fügen Sie Verbindungen nur hinzu, wenn Ihr Aktivitäts- oder sonstiger Anwendungscode tatsächlich mit dieser Datenbank verbunden ist. |
 
 ### Konservatives Beispiel für ein Rolling Upgrade {#a-conservative-rolling-upgrade-example}
 

@@ -4,7 +4,7 @@ tags:
   - encryption
 ---
 
-# Protéger les charges utiles en mode service {#protect-service-mode-payloads}
+# Protéger les charges utiles
 
 Utilisez la protection des charges utiles pour rendre les données métier d’un workflow illisibles pour l’environnement d’exécution et ses opérateurs. Un client SDK configuré chiffre les valeurs prises en charge avant de les envoyer au serveur natif. Les workers déchiffrent les entrées et chiffrent les nouvelles valeurs avec les clés détenues par votre application. Activez la protection uniquement pour les clients et workers de la charge de travail choisie.
 

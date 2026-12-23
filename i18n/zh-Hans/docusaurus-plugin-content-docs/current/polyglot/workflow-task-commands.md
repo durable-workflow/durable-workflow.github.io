@@ -153,6 +153,8 @@ Native Server 在做出任何更改之前检查整个完成请求。被拒绝的
 
 如果运行已持有该名称的一个已接收但未应用的信号，该等待会采用该信号的等待标识，因此会以该信号解析，且不会调度超时定时器。无效的超时返回 `422 invalid_signal_timeout`。
 
+已应用的信号不会解析新的等待。Worker 在发送此命令之前，必须检查工作流是否已经拥有该信号，见[打开等待之前先检查信号](./worker-protocol.md#signal-before-wait)。
+
 ### `open_condition_wait` {#open_condition_wait}
 
 等待直到工作流代码发现其条件为真，可选设置超时。Server 记录带有 `condition_wait_id` 的 `ConditionWaitOpened`，带超时时还记录带 `timer_kind: "condition_timeout"` 的 `TimerScheduled`。在等待打开且其超时尚未触发期间，任何信号都会创建一个工作流任务，以便 Worker 重新评估条件。

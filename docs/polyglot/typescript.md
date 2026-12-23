@@ -1031,6 +1031,14 @@ with `group_member_extra_call`, because the Server admits a group's calls
 together. For more than one step per member, make each member a child workflow,
 or run the steps after the combinator settles.
 
+If a member is already decided when the race begins, it wins at once and the
+race starts nothing. That's a signal that has arrived, or a condition that is
+true. So a payment that races with a cancellation doesn't start if the
+cancellation is already there. If both are decided, the first one wins.
+
+You can still await the member that lost. A member that never started starts at
+that point, and `waitForSignal()` or `condition()` begins a new wait.
+
 ## Cancellation {#cancellation}
 
 `handle.cancel()` closes the run as cancelled at once. `handle.requestCancellation()`
@@ -1082,7 +1090,7 @@ export const deliver = defineWorkflow(
 Cooperative cancellation and scopes need the Server's `cancellation_scopes`
 capability. A scope can't open after a signal or condition wait or a local
 activity in the same task, and a child workflow inside a group can't belong to a
-scope. See [Service-mode cancellation](./cancellation.md).
+scope. See [Cancellation](./cancellation.md).
 
 If the run is cancelled while the workflow waits in a cancellation scope, a
 plain cleanup call after the scope never starts.

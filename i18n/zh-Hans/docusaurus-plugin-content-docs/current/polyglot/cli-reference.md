@@ -63,6 +63,8 @@ keywords:
 
 `dw server:start-dev` 运行编译进 `dw` 的 Durable Workflow Server 和捆绑的 SQLite 数据库。可从任意目录启动，无需 PHP、Docker、Redis、单独安装的 Server 或下载运行时。它会创建自身的数据库结构和 `default` 命名空间，并自行运行定时器和维护任务。你的 SDK Worker 仍然单独运行工作流和活动代码。它仅用于本地开发；任何共享环境都应运行已发布的 Server。
 
+从 `dw` 2.40.0 起，它向 Worker 提供的功能与同版本已发布 Server 在默认设置下提供的功能相同。只有 Avro JSON 设置不同：为了 [`dw scaffold`](#scaffold) 生成的脚本，这些设置在这里是打开的。
+
 ```bash
 dw server:start-dev
 dw server:start-dev --port=9000 --data-dir=./workflow-data
@@ -150,7 +152,7 @@ printf '%s\n' "$DEV_TOKEN" | dw server:start-dev --token-file=-
 | `dw workflow:describe <workflow-id>` | 描述当前或选定运行。 | `--run-id`, `--follow`, `--json` |
 | `dw workflow:list-runs <workflow-id>` | 列出工作流实例的运行。 | `--json` |
 | `dw workflow:show-run <workflow-id> <run-id>` | 展示单次运行。 | `--follow`, `--json` |
-| `dw workflow:history <workflow-id> <run-id>` | 读取运行历史事件。 | `--follow`, `--page-size`, `--json` |
+| `dw workflow:history <workflow-id> [<run-id>]` | 读取运行历史事件。省略运行 ID 时，读取当前运行（`dw` 2.40.0 或更高版本）。 | `--follow`, `--page-size`, `--json` |
 | `dw workflow:history-export <workflow-id> <run-id>` | 导出运行历史包。外部负载仍为引用。 | `--output-file`, 全局选项 |
 | `dw workflow:history-archive <workflow-id> <run-id> <directory>` | 为已关闭的运行写出自包含且经过验证的归档，包括每个外部负载的字节（native Server）。 | `--hold-ttl`, `--json`, 全局选项 |
 | `dw workflow:history-archive-check <directory>` | 仅凭归档自身的文件验证历史归档。 | `--json` |
@@ -407,11 +409,47 @@ dw server:start-dev            # in its own terminal
 
 **Server 设置**。`dw server:start-dev` 已打开 Avro JSON 设置。在其他任何 Server 上，这些设置都是关闭的，需要你[将其打开](/docs/polyglot/avro-json-workers/#switches-and-capabilities)。活动 Worker 需要三个活动设置，工作流 Worker 需要三个工作流设置，客户端的 `signal`、`update` 和 `message` 则各需要一个[客户端输入](/docs/polyglot/avro-json-workers/#client-input)设置。缺少设置时，脚本会指出是哪一项。
 
-**你要编辑的函数**。活动 Worker 的 `handle()` 接收活动的参数并返回其结果。在 bash 中，它从 `$1` 以 JSON 数组形式接收参数，并将结果以 JSON 形式打印出来；有命令失败时活动即失败，并以 stderr 作为失败消息。在 Python 中，它接收并返回 Python 值，抛出异常时活动即失败。工作流 Worker 的 `handle()` 接收参数和目前已有的结果，并返回下一步：一个活动、一个结果或一个失败。
+`dw scaffold` 会打印脚本所需的设置。即使没有打开客户端的 `signal` 设置，工作流 Worker 也可以等待信号。这种情况下，请用 SDK 或 `dw` 发送信号：
 
-**更改步骤**。更改工作流 Worker 的 `handle()` 中的步骤之前，请先让未完成的运行结束，或给更改后的工作流换一个类型。该文件通过统计已有结果的数量来找到下一步，因此未完成的运行一旦遇到不同的步骤，就可能重复执行某个活动，并以错误的结果结束。
+```bash
+dw workflow:signal order-1 approval --input='[true]'
+```
 
-**重试**。活动尝试多少次由工作流决定，而不是由 Worker 决定。没有 `retry_policy` 时，活动只有一次尝试，因此 Worker 被强制终止时，它正在运行的活动就会失败。生成的工作流 Worker 展示了如何允许更多次尝试。`handle()` 运行期间，Worker 会为它对该活动的认领续期。按 Ctrl+C 或发送 SIGTERM 时，Worker 会先完成当前活动并报告结果，然后退出。
+**你要编辑的函数**。活动 Worker 的 `handle()` 接收活动的参数并返回其结果。在 bash 中，它从 `$1` 以 JSON 数组形式接收参数，并将结果以 JSON 形式打印出来；有命令失败时活动即失败，并以 stderr 作为失败消息。在 Python 中，它接收并返回 Python 值，抛出异常时活动即失败。工作流 Worker 的 `handle()` 接收参数和目前已有的结果，并返回下一步：
+
+| 步骤 | 供下一次调用使用的结果 |
+| --- | --- |
+| `{"activity": "charge", "arguments": [25]}` | 活动返回的值 |
+| `{"signal": "approval"}` | 信号参数的数组，例如 `[true]` |
+| `{"signal": "approval", "timeout_seconds": 300}` | 同上；超时则为 `null` |
+| `{"sleep_seconds": 60}` | `null` |
+| `{"complete": value}` 或 `{"fail": "message"}` | 工作流结束 |
+
+`signal` 和 `sleep_seconds` 步骤需要 `dw` 2.40.0 或更高版本。
+
+下面的工作流在有人批准订单后扣款：
+
+```bash
+handle() {
+  jq -c '.arguments[0] as $order | .results as $results
+    | if ($results | length) == 0 then {signal: "approval", timeout_seconds: 300}
+      elif $results[0] != [true] then {complete: "not approved"}
+      elif ($results | length) == 1 then {activity: "charge", arguments: [$order]}
+      else {complete: $results[1]} end' <<<"$1"
+}
+```
+
+```bash
+./client.sh signal order-1 approval '[true]'
+```
+
+在对应步骤之前到达的信号不会丢失。每个步骤取用同名信号中最早且尚未使用的一个。Worker 重启后会继续同一次等待，计时不会重新开始。
+
+**取消**。收到取消请求后，无论正在等待哪个步骤，Worker 都会将运行以已取消状态结束，并且不再调用 `handle()`。已在运行的活动不会被中断，但其结果会被丢弃。
+
+**更改步骤**。运行会保留它开始时的步骤。如果某个已完成步骤的名称或种类与 `handle()` 现在给出的不同，Worker 不会调度任何内容，而是指出该步骤，运行保持未完成状态。要继续该运行，请恢复旧步骤并重新启动脚本。要使用新步骤，请等未完成的运行结束，或使用另一个工作流类型。由 `dw` 2.39.0 生成的脚本不做此检查：请使用 `--force` 重新生成。
+
+**重试**。活动尝试多少次由工作流决定，而不是由 Worker 决定。没有 `retry_policy` 时，活动只有一次尝试，因此 Worker 被强制终止时，它正在运行的活动就会失败。生成的步骤允许三次尝试，心跳超时为 10 秒，因此能很快发现 Worker 被强制终止。对于不能执行两次的工作（例如付款），请删除其 `retry_policy`。活动 Worker 的 `handle()` 运行期间，该 Worker 会不断为该活动的租约续期。按 Ctrl+C 或发送 SIGTERM 时，Worker 会先完成当前活动并报告结果，然后退出。
 
 **值类型**。值保持其类型，映射保持其成员的顺序。Python 使用 `int`、`float`、`str` 和 `bytes`。在 bash 中，以及在两种语言的客户端命令行上：
 
@@ -420,7 +458,7 @@ dw server:start-dev            # in its own terminal
 
 客户端的 `start` 发送普通 JSON。它无法携带字节，而空对象 `{}` 到达工作流时会变成空数组。
 
-**何时改用 SDK**。生成的工作流 Worker 适合一系列固定的活动。它不会重放工作流代码，因此信号、定时器、并行步骤、子工作流和版本化的变更都需要 SDK。大于命名空间[外部负载存储](/docs/features/external-payload-storage/)阈值的值也需要 SDK，因为这些脚本无法读取它们，遇到时会给出消息并停止。
+**何时改用 SDK**。生成的工作流 Worker 适合依次执行的一系列活动和等待。它不会重放工作流代码，因此查询、更新、并行步骤、子工作流、版本化的变更，以及失败或取消后的清理都需要 SDK。大于命名空间[外部负载存储](/docs/features/external-payload-storage/)阈值的值也需要 SDK，因为这些脚本无法读取它们，遇到时会给出消息并停止。
 
 ## Worker 协议命令 {#worker-protocol-commands}
 

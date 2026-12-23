@@ -491,6 +491,7 @@ um efeito externo, como um pagamento, aconteça uma única vez:
 4. Depois de uma resposta incerta, reconcilie o registro da sua operação, o
    resultado da atualização e os registros do provedor antes de agir de novo.
 
-Consulte [Idempotente vs. determinístico](../constraints/idempotent-vs-deterministic.md).
-Aplicações Laravel embarcadas existentes passam para essas chamadas com
-[Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+Consulte [Idempotente vs.
+determinístico](../constraints/idempotent-vs-deterministic.md). Aplicações
+Laravel embarcadas existentes passam para essas chamadas com [Migrar do pacote
+Laravel](/docs/laravel-adoption/).

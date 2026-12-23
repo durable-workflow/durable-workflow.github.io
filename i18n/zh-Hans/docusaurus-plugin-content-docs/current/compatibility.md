@@ -60,8 +60,8 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 ## 已发布的 Laravel 支持范围 {#laravel-support}
 
-先选择包版本，再比较 PHP 和 Laravel 要求。嵌入式包与服务模式 SDK 有独立的支持契约。
-嵌入式各行面向现有应用：嵌入式库已冻结，只提供安全修复，不再添加新功能。要将应用迁移到 PHP SDK 的 Laravel 桥接，请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
+先选择包版本，再比较 PHP 和 Laravel 要求。嵌入式包与 PHP SDK 有独立的支持契约。
+嵌入式各行面向现有应用：嵌入式库已冻结，只提供安全修复，不再添加新功能。要将应用迁移到 PHP SDK 的 Laravel 桥接，请按照[从 Laravel 包迁移](/docs/laravel-adoption/)操作。
 
 | 包版本线 | PHP | Laravel |
 | --- | --- | --- |
@@ -95,10 +95,10 @@ Workflow 2.28.1 仅包含安全补丁，将 Laravel 最低版本提升至 12.72.
 
 先将 PHP 和 Laravel 升级到受支持的组合。若暂时无法迁移，`~2.20.5` 可将 Composer 保持在 2.20 补丁线，
 但不代表无限期维护。平台条件允许时，`^2.0` 可选中后续次要版本。
-保留未完成 v1 运行的原运行时，并按[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption)执行排空或共存。
+保留未完成 v1 运行的原运行时，并按[从 Laravel 包迁移](/docs/laravel-adoption)执行排空或共存。
 修改 Composer 约束不会迁移持久历史。
 
-PHP SDK 3.10 将 Laravel 服务模式桥接的 PHP 和 Laravel 最低版本调整为与 Workflow 2.21 相同，并移除了 Laravel 10/11 支持；3.11 至 3.14 保持这些要求不变。其服务提供者会在注册配置、客户端或 Worker 之前，拒绝不受支持或未知的框架与 PHP 版本。现有 SDK 3.9.x 应用在平台升级期间保留其自身的契约。参见 [PHP SDK 升级说明](./polyglot/php.md#upgrade-to-3-10-and-3-11)。
+PHP SDK 3.10 将 Laravel 桥接的 PHP 和 Laravel 最低版本调整为与 Workflow 2.21 相同，并移除了 Laravel 10/11 支持；3.11 至 3.14 保持这些要求不变。其服务提供者会在注册配置、客户端或 Worker 之前，拒绝不受支持或未知的框架与 PHP 版本。现有 SDK 3.9.x 应用在平台升级期间保留其自身的契约。参见 [PHP SDK 升级说明](./polyglot/php.md#upgrade-to-3-10-and-3-11)。
 
 Workflow 2.22 不新增数据库迁移，并保持 2.21 的最低支持版本。其嵌入式 Worker 协议声明 `1.22`，
 同时仍接受 `1.20` 请求。`1.22` 新增了一项可选的单次出现截止时间（occurrence deadline），
@@ -323,5 +323,5 @@ SDK 注册 Worker 前验证发现信息。Server 不兼容时会产生明确的�
 - [Python SDK](/docs/polyglot/python)：Python 客户端和 Worker
 - [Rust SDK](/docs/polyglot/rust)：Rust 客户端和 Worker
 - [CLI](/docs/polyglot/cli)：命令行界面
-- [将 Laravel 应用迁移到服务模式](/docs/laravel-adoption)：从 Workflow v1 或嵌入式库迁移
+- [从 Laravel 包迁移](/docs/laravel-adoption)：从 Workflow v1 或嵌入式库迁移
 - [PHP Workflow 的 `docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md)：PHP 工作流软件包的稳定性规则
