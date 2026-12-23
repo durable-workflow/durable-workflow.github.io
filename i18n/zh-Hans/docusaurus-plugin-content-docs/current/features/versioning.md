@@ -493,6 +493,6 @@ dw workflow:version-usage orders.process orders.fraud-check --min-version=1
 1. 部署能够重放该运行的代码：旧代码，或加上了 `patched()` 调用的新代码。
 2. 对每个受阻的运行执行 `dw workflow:repair <workflow-id>`。
 
-请在等待的时间用完之前完成。时间一过，工作流就会走“超时”路径，即使信号在运行受阻期间已按时到达。
+运行受阻期间到达的信号不会丢失。如果运行的等待设有时限，只要信号在时限之前到达，就算数。
 
 工作流代码中的异常则不同，它可能使运行以失败结束。例如在 Python 中，`order["amount_cents"]` 遇到旧订单会抛出 `KeyError`。重放测试也能发现这种问题。要让失败的运行从最后一个成功的步骤继续，参见 [Redrive](../failures-and-recovery.md#redrive)。它需要相同的工作流代码，因此请在部署修改之前执行。

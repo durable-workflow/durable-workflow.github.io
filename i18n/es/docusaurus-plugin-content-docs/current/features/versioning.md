@@ -553,9 +553,9 @@ sí sola, ni siquiera después de que hayas vuelto al código antiguo:
    antiguo, o el nuevo con una llamada a `patched()`.
 2. Ejecuta `dw workflow:repair <workflow-id>` para cada ejecución bloqueada.
 
-Hazlo antes de que se agote el límite de tiempo de una espera. Cuando se agota,
-el workflow toma el camino de «tiempo agotado», aunque la señal llegara a tiempo
-mientras la ejecución estaba bloqueada.
+Una señal que llegó mientras la ejecución estaba bloqueada no se pierde. Si la
+ejecución espera con un límite de tiempo, la señal cuenta siempre que haya
+llegado antes de ese límite.
 
 Una excepción en tu código de workflow es distinta, porque puede terminar la
 ejecución como fallida. En Python, por ejemplo, `order["amount_cents"]` lanza

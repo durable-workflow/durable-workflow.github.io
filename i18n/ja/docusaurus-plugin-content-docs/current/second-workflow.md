@@ -558,7 +558,7 @@ dw workflow:start --type=orders.process --task-queue=orders \
 
 `patched` を忘れると、`order-2` はコードが履歴と合わなくなった場所で止まります。Waterline には「Replay blocked」と、コード内の該当箇所が表示されます。コードを直すか元に戻して Worker を再起動し、`dw workflow:repair order-2` を実行してください。
 
-実行はひとりでに再開しません。期限付きで待機している場合は、期限が過ぎる前に修復してください。期限が過ぎると、その間に届いたシグナルは無効になります。Server 3.74.0 では、このような実行を修復できません。その場合は、期限が過ぎる前にシグナルをもう一度送ってください。より大きな変更の規則は[バージョニング](./features/versioning.md)にあります。
+実行はひとりでに再開しません。元のコードに戻しただけでも再開しません。修復の前に届いたシグナルは失われません。より大きな変更の規則は[バージョニング](./features/versioning.md)にあります。
 
 ## 進まないとき {#when-something-does-not-move}
 

@@ -310,9 +310,9 @@ Lauf, mit einer optionalen `request_id`. Für einen offenen Lauf:
   `repair_dispatched`;
 - zeichnet er andernfalls `repair_not_needed` auf.
 
-Reparieren Sie nach einem zurückgenommenen Deployment die blockierten Läufe,
-bevor die Frist ihres Wartezustands abläuft. Siehe
-[Wenn ein Lauf dem neuen Code nicht folgen kann](./features/versioning.md#blocked-run).
+Reparieren Sie nach einem zurückgenommenen Deployment die blockierten Läufe. Von
+selbst gehen sie nicht weiter. Siehe [Wenn ein Lauf dem neuen Code nicht folgen
+kann](./features/versioning.md#blocked-run).
 
 Ein Repair eines geschlossenen Laufs wird als mit `run_not_active` abgelehnt
 aufgezeichnet, und die Route für ausgewählte Läufe lehnt einen Lauf, der nicht

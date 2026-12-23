@@ -97,9 +97,9 @@ docker run -d --name durable-workflow-db --network durable-workflow \
   mysql:8.4 --log-bin-trust-function-creators=1
 ```
 
-A última configuração é necessária porque o Server cria triggers no banco de
-dados. Em um MySQL gerenciado, defina `log_bin_trust_function_creators` no grupo
-de parâmetros.
+A última configuração permite que o Server crie triggers no banco de dados. Eles
+deixam mais rápidos os grupos grandes de workflows filhos. Se você não puder
+alterar essa configuração, deixe-a de fora. O Server funciona sem os triggers.
 
 ### Com Compose {#published-image--compose}
 
@@ -197,7 +197,6 @@ Olhe primeiro o log do Server, por exemplo com
 
 | Problema | Motivo |
 | --- | --- |
-| O Server para na primeira inicialização com `native_child_checkpoint_trigger_privilege_required` | O MySQL precisa de [mais uma configuração](#published-image-mysql) |
 | Ele para com `native_schema_upgrade_required` | O banco de dados é de uma versão mais antiga. [Atualize o esquema](../deployment.md#upgrading) |
 | Ele para porque não reconhece o banco de dados | O banco de dados é do Server 2.x ou pertence a outra coisa. Consulte [Mover cargas entre runtimes](./runtime-migration.md#php-server-2) |
 | Toda requisição recebe 401 | O token está faltando ou não é o do Server |

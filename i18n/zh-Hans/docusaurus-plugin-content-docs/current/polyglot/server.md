@@ -86,7 +86,7 @@ docker run -d --name durable-workflow-db --network durable-workflow \
   mysql:8.4 --log-bin-trust-function-creators=1
 ```
 
-最后一项设置是必需的，因为 Server 会在数据库中创建触发器。对于托管的 MySQL，请在其参数组中设置 `log_bin_trust_function_creators`。
+最后一项设置允许 Server 在数据库中创建触发器。触发器能让大量子工作流组成的组运行得更快。如果你无法更改这项设置，可以将其省略。没有触发器，Server 也能正常工作。
 
 ### 使用 Compose {#published-image--compose}
 
@@ -168,7 +168,6 @@ DW_WATERLINE_ENABLED=true
 
 | 问题 | 原因 |
 | --- | --- |
-| Server 首次启动时以 `native_child_checkpoint_trigger_privilege_required` 停止 | MySQL 还需要[一项设置](#published-image-mysql) |
 | Server 以 `native_schema_upgrade_required` 停止 | 数据库来自旧版本。请[升级数据库结构](../deployment.md#upgrading) |
 | Server 因无法识别数据库而停止 | 数据库来自 Server 2.x，或属于其他程序。参见[在运行时之间迁移工作负载](./runtime-migration.md#php-server-2) |
 | 每个请求都返回 401 | 缺少令牌，或令牌与 Server 的不一致 |

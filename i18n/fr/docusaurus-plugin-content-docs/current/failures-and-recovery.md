@@ -310,9 +310,9 @@ Server :
   `repair_dispatched` ;
 - enregistre `repair_not_needed` dans les autres cas.
 
-Après un retour arrière de déploiement, réparez les exécutions bloquées avant
-que l’échéance de leur attente soit dépassée. Consultez
-[Quand une exécution ne peut pas suivre le nouveau code](./features/versioning.md#blocked-run).
+Après un retour arrière de déploiement, réparez les exécutions bloquées. Elles
+ne reprennent pas toutes seules. Consultez [Quand une exécution ne peut pas
+suivre le nouveau code](./features/versioning.md#blocked-run).
 
 Une réparation d’une exécution clôturée est enregistrée comme rejetée avec
 `run_not_active`, et la route ciblant une exécution choisie refuse une

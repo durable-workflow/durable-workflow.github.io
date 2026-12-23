@@ -293,9 +293,8 @@ with an optional `request_id`. For an open run the Server:
   `repair_dispatched`;
 - records `repair_not_needed` otherwise.
 
-After a rolled-back deploy, repair the blocked runs before the time limit of
-their wait is over. See
-[When a run can't follow the new code](./features/versioning.md#blocked-run).
+After a rolled-back deploy, repair the blocked runs. They don't go on by
+themselves. See [When a run can't follow the new code](./features/versioning.md#blocked-run).
 
 A repair of a closed run is recorded as rejected with `run_not_active`, and
 the selected-run route refuses a run that isn't the current one with

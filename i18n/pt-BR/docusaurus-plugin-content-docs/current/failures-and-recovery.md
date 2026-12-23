@@ -307,9 +307,9 @@ Server:
   `repair_dispatched`;
 - registra `repair_not_needed` nos demais casos.
 
-Depois de reverter um deploy, repare as execuções bloqueadas antes que termine o
-limite de tempo da espera delas. Consulte
-[Quando uma execução não consegue seguir o código novo](./features/versioning.md#blocked-run).
+Depois de reverter um deploy, repare as execuções bloqueadas. Elas não continuam
+sozinhas. Consulte [Quando uma execução não consegue seguir o código
+novo](./features/versioning.md#blocked-run).
 
 O reparo de uma execução fechada é registrado como rejeitado com
 `run_not_active`, e a rota de execução selecionada recusa uma execução que
