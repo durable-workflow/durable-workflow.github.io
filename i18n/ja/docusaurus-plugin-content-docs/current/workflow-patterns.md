@@ -33,8 +33,8 @@ import TabItem from '@theme/TabItem';
 ここで紹介するパターンには、共通するルールが三つあります。
 
 - **完了したステップは繰り返されません。** Server は各アクティビティの結果を記録します。クラッシュすると、ワークフローはリプレイして記録済みの結果を読み取り、まだ結果のない最初のステップから続けます。
-- **実行中だったステップは、もう一度実行されることがあります。** アクティビティは、処理を終えた後でもリトライされることがあります。繰り返されると困る箇所では、[アクティビティの実行 ID](./constraints/execution-guarantees.md#service-activity-identity) を冪等キーとして使ってください。
-- **繰り返しても安全なアクティビティには、すべてリトライポリシーを設定してください。** [リトライポリシー](./polyglot/activity-options.md#default-attempts)がなければ、アクティビティの試行は 1 回だけです。アクティビティが失敗するか Worker が落ちると、そのアクティビティは失敗となり、コードで対処していなければ実行も失敗します。ここでは、短くするためにポリシーを省いている例もあります。
+- **実行中だったステップは、もう一度実行されることがあります。** アクティビティは、処理を終えた後でもリトライされることがあります。繰り返されると困る箇所では、[アクティビティの実行 ID](./constraints/execution-guarantees.md#default-idempotency-surfaces) を冪等キーとして使ってください。
+- **繰り返しても安全なアクティビティには、すべてリトライポリシーを設定してください。** [リトライポリシー](./defining-workflows/activities.md#options)がなければ、アクティビティの試行は 1 回だけです。アクティビティが失敗するか Worker が落ちると、そのアクティビティは失敗となり、コードで対処していなければ実行も失敗します。ここでは、短くするためにポリシーを省いている例もあります。
 
 ## 期限付きの承認 {#approval-with-deadline}
 
@@ -246,7 +246,7 @@ export const expenseApproval = defineWorkflow(
 
 誰かがボタンを押したら、承認画面から `decide` シグナルを送ります。送る前に、それが誰なのかを確認してください。シグナルに含まれる名前は、ただのデータにすぎません。
 
-**関連ページ：** [シグナル](./features/signals.md) · [シグナル + タイマー](./features/signal+timer.md) · [シグナルを送信できる人](./features/signals.md#sender-identity-and-authorization)
+**関連ページ：** [シグナル](./features/signals.md) · [条件を待つ](./features/condition-waits.md) · [シグナルを送信できる人](./features/signals.md#sender-identity-and-authorization)
 
 ## 途中から再開できる AI エージェントのループ {#ai-agent-loop}
 
@@ -702,7 +702,7 @@ export const trial = defineWorkflow(
 | 1 行の `status` を読む | [実行の詳細を取得する](./defining-workflows/workflow-status.md)。業務上の段階を知りたい場合は[クエリ](./features/queries.md)を使う |
 | ある状態の行をすべて一覧する | [検索属性](./features/search-attributes.md)で実行を絞り込む |
 | 止まった行を手作業で直す | 実行の履歴を読み、[修復または redrive](./failures-and-recovery.md) する |
-| 二つの巡回ジョブが同じ行を処理しないようにする | 何もしなくてよい。一つの[ワークフロー ID](./defining-workflows/workflow-id.md) に対して、進行中の実行は一つだけ |
+| 二つの巡回ジョブが同じ行を処理しないようにする | 何もしなくてよい。一つの[ワークフロー ID](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids) に対して、進行中の実行は一つだけ |
 
 業務データは自分のテーブルに保存してください。ワークフローの履歴はプロセスの記録であり、実行が終了してしばらくすると、[保持](./retention.md)の設定に従って削除されます。特定のレコードに結び付かない普通の夜間ジョブなら、これからも cron や[スケジュール](./features/schedules.md)が適しています。
 
@@ -1064,7 +1064,7 @@ export async function reportStatus(client: Client, reportId: string): Promise<st
 注意点は次のとおりです。
 
 - **Worker を常時動かしておく場所が必要です。** Worker は Server をポーリングし続けるので、コンテナ、VM、Kubernetes など、プロセスを動かし続けられる環境で実行してください。関数はサーバーレスのままですが、Worker はそうではありません。
-- **レポートの作成中なら、同じリクエストが繰り返されても安全です。** `use-existing` を指定すると、二つ目を開始する代わりに進行中の実行を返します。その実行が終了した後は、同じ ID は拒否されます。[ワークフロー ID](./defining-workflows/workflow-id.md) を参照してください。
+- **レポートの作成中なら、同じリクエストが繰り返されても安全です。** `use-existing` を指定すると、二つ目を開始する代わりに進行中の実行を返します。その実行が終了した後は、同じ ID は拒否されます。[ワークフロー ID](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids) を参照してください。
 - **時間のかかるアクティビティではハートビートを送ってください。** Worker が落ちたことにすぐ気づけます。[ハートビート](./features/heartbeats.md)を参照してください。
 - **時間のかかる処理を別のシステムが行う場合**は、短いアクティビティで処理を依頼し、そのコールバックをシグナルとして待ちます。[外部状態のポーリング](./polyglot/polling-patterns.md)を参照してください。
 
@@ -1073,6 +1073,6 @@ export async function reportStatus(client: Client, reportId: string): Promise<st
 - [ステップを並列に実行](./features/concurrency.md)し、結果を集める。
 - [大きなプロセスを分割](./features/child-workflows.md)して子ワークフローにする。
 - [ワークフローをスケジュールに従って実行する](./features/schedules.md)。
-- [短時間に集中したイベントをまとめ](./features/debouncing.md)、一つの処理にする。
+- [短時間に集中したイベントをまとめ](./polyglot/polling-patterns.md#quiet-window)、一つの処理にする。
 
 そもそもワークフローが必要かどうか迷っている場合は、[キューとワークフローの使い分け](./queues-vs-workflows.md)をお読みください。

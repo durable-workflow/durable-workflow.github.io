@@ -178,7 +178,7 @@ Rust.
   questions.
 - **Activities can run more than once.** They need to be
   [idempotent](./constraints/execution-guarantees.md). By default an activity gets
-  [one attempt](./polyglot/activity-options.md#default-attempts), so set a retry policy if
+  [one attempt](./defining-workflows/activities.md#options), so set a retry policy if
   it should outlive its worker.
 - **Workflow code must be deterministic.** See
   [Workflow constraints](./constraints/workflow-constraints.md).

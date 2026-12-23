@@ -175,7 +175,7 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 }
 ```
 
-请像上面那样，为每个活动设置时间限制和重试策略。没有策略时，活动只尝试一次，一次失败或一个 Worker 丢失就会结束工作流。参见[活动选项](./activity-options.md)。
+请像上面那样，为每个活动设置时间限制和重试策略。没有策略时，活动只尝试一次，一次失败或一个 Worker 丢失就会结束工作流。参见[活动选项](../defining-workflows/activities.md#options)。
 
 每个持久操作返回的错误都要立即返回。SDK 借助该错误在此操作处挂起工作流，并在下一个任务中恢复执行。
 
@@ -368,7 +368,7 @@ selection, err := workflow.Select(ctx, approval, reviews)
 
 ## 活动 {#activities}
 
-从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。没有重试策略时，活动只有[一次尝试](./activity-options.md#default-attempts)。
+从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](../defining-workflows/activities.md#options)。没有重试策略时，活动只有[一次尝试](../defining-workflows/activities.md#options)。
 
 活动是普通的 Go 函数，接受 `context.Context` 和输入结构体。它可以执行 I/O、调用其他服务，也可以阻塞。
 
@@ -404,7 +404,7 @@ receipt, err := workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{Or
 	})
 ```
 
-`ActivityOptions` 还包含 `ScheduleToStartTimeout`、`HeartbeatTimeout` 和 `CancellationPolicy`。`TaskQueue` 为空时使用工作流的队列，超时为零时由 Server 决定该期限，非零超时和重试间隔条目必须是整秒。`MaxAttempts` 计算所有尝试，为零时表示一次。[各 SDK 的活动选项](./activity-options.md)将每个字段与其他 SDK 对应起来。
+`ActivityOptions` 还包含 `ScheduleToStartTimeout`、`HeartbeatTimeout` 和 `CancellationPolicy`。`TaskQueue` 为空时使用工作流的队列，超时为零时由 Server 决定该期限，非零超时和重试间隔条目必须是整秒。`MaxAttempts` 计算所有尝试，为零时表示一次。[各 SDK 的活动选项](../defining-workflows/activities.md#options)将每个字段与其他 SDK 对应起来。
 
 ## 本地活动 {#local-activities}
 
@@ -857,7 +857,7 @@ handle, receipt, err := client.SignalWithStart(ctx, sdk, ProcessOrder,
 	OrderInput{OrderID: "1042"}, Approve, Approval{Approved: true})
 ```
 
-`receipt.StartOutcome` 为 `client.StartOutcomeStartedNew` 或 `client.StartOutcomeReturnedExistingActive`，句柄选择收到该信号的运行。嵌入的 `StartOptions` 接受与 `client.Start` 相同的[启动选项](#start-options)。超时、memo 和搜索属性仅应用于本次调用启动的运行；被复用的运行保留其自身的设置。已设置的 `StartOptions.DuplicatePolicy` 会填充空的 `OpenRunPolicy`，两者都设置时必须一致。`OpenRunPolicy: client.OpenRunFail` 会以 `instance_already_started` 拒绝打开的运行。已关闭的运行会以 `run_not_active` 被拒绝，除非 `ClosedRunPolicy` 为 `client.ClosedRunStartNew`，此时会启动一个新运行，并在 `receipt.ClosedRunID` 中报告已关闭的运行。设置 `RequestID` 可使重试变得安全：使用相同键的重试会返回原始回执，并设置 `Retained`。它需要公布 `signal_with_start` 的 Server。请参阅 [Signal-with-start 与工作流信号](./workflow-signals.md)。
+`receipt.StartOutcome` 为 `client.StartOutcomeStartedNew` 或 `client.StartOutcomeReturnedExistingActive`，句柄选择收到该信号的运行。嵌入的 `StartOptions` 接受与 `client.Start` 相同的[启动选项](#start-options)。超时、memo 和搜索属性仅应用于本次调用启动的运行；被复用的运行保留其自身的设置。已设置的 `StartOptions.DuplicatePolicy` 会填充空的 `OpenRunPolicy`，两者都设置时必须一致。`OpenRunPolicy: client.OpenRunFail` 会以 `instance_already_started` 拒绝打开的运行。已关闭的运行会以 `run_not_active` 被拒绝，除非 `ClosedRunPolicy` 为 `client.ClosedRunStartNew`，此时会启动一个新运行，并在 `receipt.ClosedRunID` 中报告已关闭的运行。设置 `RequestID` 可使重试变得安全：使用相同键的重试会返回原始回执，并设置 `Retained`。它需要公布 `signal_with_start` 的 Server。请参阅 [在一次调用中启动并发送信号](../features/signals.md#signal-with-start)。
 
 ### 向另一个工作流发送信号 {#signal-another-workflow}
 
@@ -1026,7 +1026,7 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
 - 作用域的取消交付之后，该作用域中不会再开始新的步骤。自 1.22.0 版本起，其中后续的每个步骤都会立即返回同一个 `*workflow.CancellationError`。请在作用域之后，或在设置了 `Shielded` 的作用域中执行清理。
 - 自 1.22.0 版本起，被拒绝的步骤不再是工作流中的错误。工作流任务会以 `*workflow.CancellationScopeError` 失败，Worker 会将其写入日志，Server 会重试该任务。随后，能够运行该步骤的 Worker 会继续该运行。在更早的版本中，工作流会收到该错误，Saga 会执行其补偿。
 
-作用域需要通告 `cancellation_scopes` 版本 1 的 Server（Native 3.58.0 及更高版本），以及已协商协作式工作流取消的 Worker。在较旧的 Server 上，打开作用域会以原因 `cancellation_scope_execution_not_supported` 被拒绝。已记录的作用域历史可以通过 `worker.ReplayExport` 重放。`workflowtest` v1.6.0 及更高版本运行 Native 3.58.0，因此可以运行作用域。所有 SDK 共有的行为请参阅[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)。
+作用域需要通告 `cancellation_scopes` 版本 1 的 Server（Native 3.58.0 及更高版本），以及已协商协作式工作流取消的 Worker。在较旧的 Server 上，打开作用域会以原因 `cancellation_scope_execution_not_supported` 被拒绝。已记录的作用域历史可以通过 `worker.ReplayExport` 重放。`workflowtest` v1.6.0 及更高版本运行 Native 3.58.0，因此可以运行作用域。所有 SDK 共有的行为请参阅[取消作用域](/docs/features/cancel-and-terminate#cancellation-scopes)。
 
 如需立即停止运行且不执行清理，请取消或终止该运行：
 

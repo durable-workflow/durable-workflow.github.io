@@ -164,7 +164,7 @@ uma nova execução. `reject` não é um valor aceito e retorna HTTP 422.
 ### Comandos de workflow {#workflow-commands}
 
 O servidor também fornece rotas cooperativas `request-cancellation`. Veja
-[Cancelamento cooperativo](/docs/polyglot/cancellation/) para o contrato de
+[Cancelamento cooperativo](/docs/features/cancel-and-terminate/) para o contrato de
 limpeza limitada e requisitos de workers.
 
 Rotas de comando por instância operam na execução atual de um ID de workflow:

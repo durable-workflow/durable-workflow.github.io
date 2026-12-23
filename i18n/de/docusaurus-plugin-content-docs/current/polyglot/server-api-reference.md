@@ -162,7 +162,7 @@ und führt zu HTTP 422.
 ### Workflow-Befehle {#workflow-commands}
 
 Server bietet auch kooperative `request-cancellation`-Routen.
-[Kooperativer Abbruch](/docs/polyglot/cancellation/) beschreibt den Vertrag
+[Kooperativer Abbruch](/docs/features/cancel-and-terminate/) beschreibt den Vertrag
 begrenzter Bereinigung und die Worker-Anforderungen.
 
 Instanzbezogene Befehlsrouten arbeiten auf dem aktuellen Lauf einer Workflow-ID:

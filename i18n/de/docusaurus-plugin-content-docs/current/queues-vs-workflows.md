@@ -70,7 +70,7 @@ Der Prozess steckt jetzt in den Lücken zwischen diesen Abfragen, und jede neue 
 - [Nachrichten-Timer in SQS](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-message-timers.html) verzögern eine Nachricht um Minuten, nicht um Tage. Für längere Zeiträume verweist AWS auf EventBridge Scheduler.
 - [Sidekiq](https://github.com/sidekiq/sidekiq/wiki/Scheduled-Jobs) und [BullMQ](https://docs.bullmq.io/guide/jobs/delayed) können einen Job für später einplanen, aber das „falls bis dahin keine Antwort da ist“ müssen Sie weiterhin selbst schreiben.
 
-Ein Workflow wartet auf einen [dauerhaften Timer](./features/timers.md), auf ein [Signal](./features/signals.md) oder auf das, was von beiden [zuerst eintritt](./features/signal+timer.md). Das Warten übernimmt der Server, es belegt also keinen Worker. Siehe [Freigaben mit Frist](./workflow-patterns.md#approval-with-deadline).
+Ein Workflow wartet auf einen [dauerhaften Timer](./features/timers.md), auf ein [Signal](./features/signals.md) oder auf das, was von beiden [zuerst eintritt](./features/condition-waits.md#wait-with-a-time-limit). Das Warten übernimmt der Server, es belegt also keinen Worker. Siehe [Freigaben mit Frist](./workflow-patterns.md#approval-with-deadline).
 
 ### Zeitlimits bei Serverless {#serverless-timeouts}
 
@@ -484,7 +484,7 @@ Wenn Sie das Programm mittendrin stoppen, bleibt seine Bestellung auf dem Server
 
 ## Was ein Workflow Ihnen nicht abnimmt {#what-stays-your-job}
 
-- **Aktivitäten müssen weiterhin idempotent sein.** Belastet ein Worker die Karte und stirbt, bevor er das Ergebnis meldet, übergibt die Wiederholungsrichtlinie oben die Belastung an einen anderen Worker. [Ohne Richtlinie](./polyglot/activity-options.md#default-attempts) schlägt die Aktivität stattdessen fehl, obwohl die Karte belastet wurde. Übergeben Sie dem Zahlungsanbieter die [Aktivitätsausführungs-ID](./constraints/execution-guarantees.md#service-activity-identity) als Idempotenzschlüssel.
+- **Aktivitäten müssen weiterhin idempotent sein.** Belastet ein Worker die Karte und stirbt, bevor er das Ergebnis meldet, übergibt die Wiederholungsrichtlinie oben die Belastung an einen anderen Worker. [Ohne Richtlinie](./defining-workflows/activities.md#options) schlägt die Aktivität stattdessen fehl, obwohl die Karte belastet wurde. Übergeben Sie dem Zahlungsanbieter die [Aktivitätsausführungs-ID](./constraints/execution-guarantees.md#default-idempotency-surfaces) als Idempotenzschlüssel.
 - **Workflow-Code muss deterministisch sein.** Das SDK spielt ihn erneut ab, um seinen Zustand wiederherzustellen. Uhrzeiten, Zufallswerte und Netzwerkaufrufe gehören deshalb in Aktivitäten. Siehe [Workflow-Einschränkungen](./constraints/workflow-constraints.md).
 - **Sie betreiben einen Dienst mehr.** Den [Server](./polyglot/server.md) und seine Datenbank müssen Sie bereitstellen, sichern und aktualisieren.
 - **Codeänderungen brauchen Sorgfalt.** Läufe, die schon offen sind, werden mit Ihrem neuen Code erneut abgespielt. Siehe [Versionierung](./features/versioning.md).
@@ -493,7 +493,7 @@ Wenn Sie das Programm mittendrin stoppen, bleibt seine Bestellung auf dem Server
 
 1. **Beginnen Sie mit dem Prozess, der am meisten Ärger macht.** Meist hat er eine Statusspalte, einen Aufräumjob und einen eigenen Abschnitt im Runbook. Jobs mit nur einem Schritt bleiben in der Queue.
 2. **Machen Sie aus seinen Schritten Aktivitäten.** Den Inhalt der einzelnen Jobs können Sie meist unverändert übernehmen.
-3. **Schreiben Sie die Reihenfolge der Schritte als Workflow.** Geben Sie jedem Lauf eine ID aus Ihren eigenen Daten, etwa `order-1042`. Wird ein offener Prozess dann ein zweites Mal gestartet, wird der Start [abgelehnt oder der offene Lauf wiederverwendet](./defining-workflows/workflow-id.md), und es entsteht kein Duplikat.
+3. **Schreiben Sie die Reihenfolge der Schritte als Workflow.** Geben Sie jedem Lauf eine ID aus Ihren eigenen Daten, etwa `order-1042`. Wird ein offener Prozess dann ein zweites Mal gestartet, wird der Start [abgelehnt oder der offene Lauf wiederverwendet](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids), und es entsteht kein Duplikat.
 4. **Schicken Sie nur neue Arbeit dorthin.** Ihre Webanwendung oder ein vorhandener Queue-Job kann den Workflow starten. Die alten Jobs laufen dort zu Ende, wo sie sind.
 5. **Löschen Sie den Aufräumjob**, sobald die letzte alte Zeile abgeschlossen ist.
 

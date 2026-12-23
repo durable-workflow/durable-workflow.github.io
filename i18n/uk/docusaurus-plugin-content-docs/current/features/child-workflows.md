@@ -323,12 +323,11 @@ Server записує `ParentClosePolicyApplied` в історію батькі�
 Невдале застосування не змінює того, як закрився батьківський workflow.
 
 `request_cancellation` потребує worker-ів, які підтримують кооперативне
-скасування для дочірнього workflow; див.
-[Кооперативне скасування](../polyglot/cancellation.md). Використовуйте
-`abandon` для дочірнього workflow, чия робота має завершитися, що б не
-сталося з батьківським, наприклад для сповіщення, а `request_cancellation`
-або `terminate` — для дочірнього workflow, корисного лише своєму
-батьківському.
+скасування для дочірнього workflow; див. [Скасування
+workflow](./cancel-and-terminate.md). Використовуйте `abandon` для дочірнього
+workflow, чия робота має завершитися, що б не сталося з батьківським, наприклад
+для сповіщення, а `request_cancellation` або `terminate` — для дочірнього
+workflow, корисного лише своєму батьківському.
 
 ### Continue-as-new і відкриті дочірні workflow {#continue-as-new-and-open-children}
 
@@ -367,8 +366,8 @@ Server записує `ParentClosePolicyApplied` в історію батькі�
 
 Політики, відмінні від `abandon`, і політика закриття батьківського workflow
 `request_cancellation` потребують worker-ів, які узгодили кооперативне
-скасування. Див. [Кооперативне скасування](../polyglot/cancellation.md) і
-[області скасування](../polyglot/cancellation.md#cancellation-scopes).
+скасування. Див. [Скасування workflow](./cancel-and-terminate.md) і [області
+скасування](./cancel-and-terminate.md#cancellation-scopes).
 
 ## Паралельне виконання дочірніх workflow {#parallel-children}
 

@@ -440,8 +440,8 @@ SDKs que permitem criar validadores: <SdkSupport feature="update_validators" />.
 ## Recupere-se depois de uma resposta incerta {#recover-after-an-uncertain-response}
 
 Se uma espera tem prazo, mantenha um worker em execução: sem isso, o prazo pode
-vencer a disputa mesmo que a atualização chegue a tempo. Consulte [Sinal +
-temporizador](./signal+timer.md).
+vencer a disputa mesmo que a atualização chegue a tempo. Consulte [Esperar por
+uma condição](./condition-waits.md#which-input-wins).
 
 A aceitação, o resultado do handler e um efeito de negócio externo são fatos
 separados. Um timeout de quem chama pode deixar uma atualização aceita ainda
@@ -491,7 +491,6 @@ um efeito externo, como um pagamento, aconteça uma única vez:
 4. Depois de uma resposta incerta, reconcilie o registro da sua operação, o
    resultado da atualização e os registros do provedor antes de agir de novo.
 
-Consulte [Idempotente vs.
-determinístico](../constraints/idempotent-vs-deterministic.md). Aplicações
-Laravel embarcadas existentes passam para essas chamadas com [Migrar do pacote
-Laravel](/docs/laravel-adoption/).
+Consulte [Garantias de execução](../constraints/execution-guarantees.md).
+Aplicações Laravel embarcadas existentes passam para essas chamadas com [Migrar
+do pacote Laravel](/docs/laravel-adoption/).

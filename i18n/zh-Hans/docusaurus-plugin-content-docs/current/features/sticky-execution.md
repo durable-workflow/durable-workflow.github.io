@@ -238,5 +238,3 @@ Worker 会重放完整历史。
 - **PHP**：缓存的大小和 TTL 可配置。
 - **Python**：`sticky_cache_capacity` 大于零时，缓存开启。
 - **TypeScript**：除非 `stickyCacheSize` 为 0，否则缓存开启。
-
-Worker 如何声明该能力，参见[可移植 Worker 亲和性](../polyglot/portable-worker-affinity.md)。

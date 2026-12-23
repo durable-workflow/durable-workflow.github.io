@@ -61,7 +61,7 @@ Native Server перевіряє все завершення, перш ніж щ
 `schedule_activity`, `start_timer`, `record_local_activity`,
 `record_side_effect`, `complete_workflow` і `fail_workflow`. Будь-яка інша
 команда — це `422 cancellation_cleanup_command_not_available`. Дивіться
-[кооперативне скасування](./cancellation.md).
+[кооперативне скасування](../features/cancel-and-terminate.md).
 
 ### Послідовності кроків {#step-sequences}
 
@@ -141,7 +141,7 @@ activity у її черзі.
 | `schedule_to_start_timeout` | ціле число секунд ≥ 1 | ні | Ліміт очікування в черзі до початку спроби. |
 | `schedule_to_close_timeout` | ціле число секунд ≥ 1 | ні | Ліміт усього виконання разом із повторними спробами. |
 | `heartbeat_timeout` | ціле число секунд ≥ 1 | ні | Найдовший проміжок між heartbeats. |
-| `worker_session` | об'єкт | ні | Прив'язує спроби до сесії воркера: `session_id`, `connection`, `queue`, `requirements`, `lease_seconds`, `ttl_seconds`, `max_concurrent_activities`, `create_if_missing`, `allow_reacquire_after_failure`. Дивіться [портативну прив'язку до воркера](./portable-worker-affinity.md). |
+| `worker_session` | об'єкт | ні | Прив'язує спроби до сесії воркера: `session_id`, `connection`, `queue`, `requirements`, `lease_seconds`, `ttl_seconds`, `max_concurrent_activities`, `create_if_missing`, `allow_reacquire_after_failure`. Дивіться [Сесії worker](../features/worker-sessions.md). |
 | `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` або `abandon` | ні | Як workflow, що чекає, обробляє скасування activity. Потребує протоколу 1.20 і claim від кооперативного воркера; інакше `409 activity_cancellation_policy_not_supported`. `abandon` також потребує `schedule_to_close_timeout`. |
 | `cancellation_scope_id` | рядок | ні | Дивіться [Належність до cancellation scope](#cancellation-scope-membership). |
 | поля групи та selection | | ні | Дивіться [Паралельні групи](#parallel-groups) і [Selections](#selections). |
@@ -190,7 +190,7 @@ timers в очікуванні — це `409 structural_limit_exceeded`.
 | `retry_policy` | об'єкт | ні | Та сама форма, що й у `schedule_activity`. Повторні спроби йдуть після невдалого child run. |
 | `execution_timeout_seconds` | ціле число ≥ 1 | ні | Ліміт усього виконання child. |
 | `run_timeout_seconds` | ціле число ≥ 1 | ні | Ліміт одного child run. Не може перевищувати `execution_timeout_seconds`. |
-| `timeout_cleanup_seconds` | ціле число ≥ 1 | ні | Власний запас часу child на [cleanup після тайм-ауту](./cancellation.md). |
+| `timeout_cleanup_seconds` | ціле число ≥ 1 | ні | Власний запас часу child на [cleanup після тайм-ауту](../features/cancel-and-terminate.md). |
 | `await` | `result` або `started` | ні | `result`, значення за замовчуванням, дає батьківському run наступний хід, коли child визначиться. `started` дає хід, щойно запуск закомічено. |
 | `cancellation_scope_id` | рядок | ні | Дивіться [Належність до cancellation scope](#cancellation-scope-membership). |
 | поля групи та selection | | ні | Дивіться [Паралельні групи](#parallel-groups) і [Selections](#selections). |
@@ -382,7 +382,7 @@ Update має належати цьому task і досі мати статус
 Версія поза межами від `min_supported` до `max_supported` або мінімум,
 більший за максимум, — це `409 invalid_commands`. Поле, що належить іншій
 команді, відхиляється. Marker для
-[staged patch](./staged-patches.md) також може бути відхилений з
+[staged patch](../features/versioning.md#staged-patches) також може бути відхилений з
 `409 staged_workflow_patch_already_recorded`,
 `staged_workflow_patch_unready` або `staged_workflow_patch_marker_mismatch`.
 
@@ -464,7 +464,7 @@ workflow_memo_updates_unavailable`.
 сигнал на цілі в тій самій транзакції, записує `ExternalSignalRequested`, а
 потім `ExternalSignalDelivered` або `ExternalSignalFailed`, і дає
 відправникові хід, щоб прочитати результат. Дивіться
-[Сигнал іншому workflow](./workflow-signals.md#signal-another-workflow).
+[Сигнал іншому workflow](../features/signals.md#signal-another-workflow).
 
 | Поле | Тип | Обов'язкове | Значення |
 | --- | --- | --- | --- |
@@ -534,7 +534,7 @@ scope або `CancellationScopeRequestConflicted`. Коли запит нови�
 Завершує run. Server записує `WorkflowCompleted` з результатом як
 `output`, скасовує відкриті activities і timers цього run, закриває updates
 в очікуванні та застосовує до його children
-[parent-close policies](./cancellation.md).
+[parent-close policies](../features/cancel-and-terminate.md).
 
 | Поле | Тип | Обов'язкове | Значення |
 | --- | --- | --- | --- |
@@ -551,7 +551,7 @@ Server відкладає закриття: він не записує нічо�
 
 Позначає run невдалим. Server записує `WorkflowFailed`. Run із запитом на
 скасування закривається як скасований, а run у стані
-[cleanup після тайм-ауту](./cancellation.md) закривається з тайм-аутом.
+[cleanup після тайм-ауту](../features/cancel-and-terminate.md) закривається з тайм-аутом.
 Недоставлений сигнал не відкладає це закриття.
 
 | Поле | Тип | Обов'язкове | Значення |

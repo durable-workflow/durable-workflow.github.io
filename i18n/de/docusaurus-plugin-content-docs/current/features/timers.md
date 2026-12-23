@@ -187,10 +187,9 @@ auf reale Zeit warten dürfen, können die Testwerkzeuge des SDK verwenden; sieh
 [Tests](../testing.md).
 
 Um mit einer Frist auf ein Signal oder eine Bedingung zu warten, kombinieren Sie
-einen Timer mit dem Warten; siehe [Signal + Timer](./signal+timer.md) und
-[Auf Bedingungen warten](./condition-waits.md). Um einen Timer gegen eine
-Aktivität oder einen Kind-Workflow antreten zu lassen, siehe
-[Nebenläufigkeit](./concurrency.md).
+einen Timer mit dem Warten; siehe [Auf eine Bedingung
+warten](./condition-waits.md). Um einen Timer gegen eine Aktivität oder einen
+Kind-Workflow antreten zu lassen, siehe [Nebenläufigkeit](./concurrency.md).
 
 ## Workflow-Zeit lesen {#reading-deterministic-time}
 

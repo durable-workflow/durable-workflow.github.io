@@ -1,194 +1,447 @@
 ---
-title: 轮询外部状态
-description: 选择有界轮询或回调信号，在工作流代码中持久等待，并核算历史记录成本。
+sidebar_position: 12
+title: 等待外部系统
+description: 在 Go、PHP、Python、Rust 和 TypeScript 中，通过询问状态或接收回调来等待另一个系统中的作业，并在一阵密集的变化之后只执行一次操作。
+tags:
+  - polling
+  - signals
+  - timers
+keywords:
+  - 轮询
+  - webhook 回调
+  - 防抖
+  - 外部作业
 ---
 
-# 轮询外部状态 {#polling-external-state}
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-应在活动中查询外部任务，不要在工作流代码中发出网络请求。先决定在哪里等待，再选择轮询间隔。
+# 等待外部系统 {#polling-external-state}
 
-## 选择等待边界 {#choose-the-waiting-boundary}
+工作流在另一个系统中启动一项作业，例如视频转换或银行转账，并且需要知道它何时完成。有两种方法：
 
-| 模式 | Worker使用情况 | 持久历史与控制 |
-| --- | --- | --- |
-| 重试一个活动，直到状态就绪 | 每次尝试期间占用活动槽位；重试退避期间释放 | 每次尝试和重试计划都会增加历史。工作流代码不会在尝试之间恢复，因此此时无法检查历史预算或执行 continue-as-new。 |
-| 一个持续发送心跳的长活动 | 整个等待期间占用活动槽位 | 每个被接受的心跳都会增加一个历史事件。为活动设置有限截止时间，并为外部请求设置有界超时；心跳不会延长整个执行的截止时间。 |
-| 活动检查后等待持久定时器 | 两次检查之间释放活动槽位 | 每次检查增加活动事件，每个间隔增加定时器事件。工作流代码可在检查之间决定停止、补偿或 continue-as-new。 |
-| 专用轮询子工作流 | 子工作流使用其所选模式需要的槽位 | 将轮询历史转移到子工作流；为父工作流增加子调用的启动与结果事件。子工作流的历史和执行仍有开销。请明确选择父工作流关闭策略。 |
-| 提交后返回，再接收回调信号 | 提交后释放活动槽位；由工作流持久等待 | 提交、信号接纳与应用以及带截止时间的等待都会增加历史记录。需要经过身份验证的关联关系及应用级去重。 |
+- **对方系统可以调用你：** 让它[回调你](#callback-and-signal-completion)。这种方法开销最小，工作流会立即继续。
+- **对方系统不能调用你：** 每隔一段时间[询问它的状态](#ask-again)。
 
-使用简短且可安全重试的检查。回调若阻塞在外部请求中，不会仅因为工作流具备定时器或取消策略就变得可响应。
+不要为了等待而让活动保持打开数小时。它会一直占用一个 Worker，而且 Worker 丢失后要从头开始。
 
-## 通过回调与信号完成任务 {#callback-and-signal-completion}
+## 反复询问，直到完成 {#ask-again}
 
-如果外部系统能够发送通知，就在短活动中提交任务并返回受理确认。让**工作流**以有限的截止时间等待已声明的信号或由回放重建的条件。不要一直占用活动、HTTP 响应或 SSE 连接来等待任务完成。
+活动询问一次就返回。两次询问之间，工作流处于休眠状态，不占用任何 Worker：
 
-启动工作流之前，先选择实例 ID，并保存经过身份验证的外部操作、命名空间、**公开工作流实例 ID**与已声明信号名称之间的映射。启动事务一旦提交，活动就可能立即提交外部任务。运行 ID 只标识单次运行，不能作为跨 continue-as-new 的稳定回调地址。验证回调身份，并在转发前检查保存的映射；不要信任任意请求自行提供的路由或身份字段。
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-### Python 回调与条件 {#python-callback-and-condition}
+```go
+package jobs
 
-下面的活动只执行有时限的提交操作。在活动环境中配置 `JOB_API_URL`、`JOB_CALLBACK_URL` 和供应商身份验证。将两个定义都注册到 [Python 工作器](./python.md)。显式传入调用方已知的工作流实例 ID；此例没有假定工作流上下文存在并未提供的 ID 访问器。
+import (
+	"time"
 
-```python
-import os
-import httpx
-from durable_workflow import activity, workflow
-from durable_workflow.workflow import ActivityRetryPolicy
-
-@activity.defn(name="external.submit")
-async def submit_external_job(workflow_id, operation_id):
-    async with httpx.AsyncClient(timeout=5.0) as provider:
-        response = await provider.post(
-            os.environ["JOB_API_URL"] + "/jobs",
-            headers={"Idempotency-Key": operation_id},
-            json={"workflow_id": workflow_id, "operation_id": operation_id,
-                  "signal": "job-completed",
-                  "callback_url": os.environ["JOB_CALLBACK_URL"]},
-        )
-        response.raise_for_status()
-        return response.json()
-
-@workflow.defn(name="external-completion")
-class ExternalCompletion:
-    def __init__(self):
-        self.results = {}
-
-    @workflow.signal("job-completed")
-    def completed(self, operation_id: str, result: dict):
-        self.results.setdefault(operation_id, result)
-
-    def run(self, ctx, workflow_id, operation_id):
-        job = yield ctx.schedule_activity(
-            "external.submit", [workflow_id, operation_id],
-            retry_policy=ActivityRetryPolicy(max_attempts=1, backoff_seconds=[1]),
-            start_to_close_timeout=10, schedule_to_close_timeout=15,
-        )
-        ready = yield ctx.wait_condition(
-            lambda: operation_id in self.results,
-            key="external.completed", timeout=10,
-        )
-        if not ready:
-            return {"status": "timed_out", "job_id": job["job_id"]}
-        return {"status": "completed", "result": self.results[operation_id]}
-```
-
-选择实例 ID，并在**调用 start 之前**持久化操作的命名空间、实例与信号映射。启动提交后，活动就可能开始。随后，应用使用有限的时间预算启动该实例：
-
-```python
-handle = await client.start_workflow(
-    workflow_type="external-completion", task_queue="external-jobs",
-    workflow_id="external-job-42", input=["external-job-42", "op-42"],
-    execution_timeout_seconds=60, run_timeout_seconds=30,
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
 )
-```
 
-验证供应商身份并查出已保存的操作映射后，回调适配器使用**相同命名空间**的 Client：
+type Job struct{ ID string }
 
-```python
-await client.signal_workflow(
-    "external-job-42", "job-completed", args=["op-42", {"value": 42}],
+type Status struct {
+	Done   bool
+	Result string
+}
+
+var (
+	WaitForJob = dw.Workflow[Job, string]("jobs.wait")
+	CheckJob   = dw.Activity[Job, Status]("jobs.check")
 )
+
+func waitForJob(ctx workflow.Context, job Job) (string, error) {
+	for range 100 {
+		status, err := workflow.CallActivityWithOptions(ctx, CheckJob, job, workflow.ActivityOptions{
+			StartToCloseTimeout: 10 * time.Second,
+			RetryPolicy:         &workflow.ActivityRetryPolicy{MaxAttempts: 5},
+		})
+		if err != nil || status.Done {
+			return status.Result, err
+		}
+		if err := workflow.Sleep(ctx, 30*time.Second); err != nil {
+			return "", err
+		}
+	}
+	return "", workflow.ContinueAsNew(ctx, job)
+}
 ```
 
-这会使用 SDK 标准 Avro 信封调用 Server 的 `POST /api/workflows/{workflowId}/signal/{signalName}`。成功的信号调用只确认接纳，不表示工作流代码已处理回调。需要确认处理结果时，应查询工作流结果或保留的信号状态。
+</TabItem>
+<TabItem value="php" label="PHP">
 
-### 提前回调、续接与迟到回调 {#early-continued-and-late-callbacks}
+```php
+<?php
 
-- 在启动运行前声明信号。早于等待到达的回调会被保存，并按持久化顺序消费；Python 在回放时重建处理器状态。后续注册不能改写旧运行的声明。
-- 面向实例的回调会跟随 continue-as-new；显式面向某次运行的调用仍被限制在该运行。运行已接收但尚未应用的信号会按顺序移交给新运行。应用仍需要**已应用**回调的状态时，必须通过续接输入携带这些状态。
-- 终态关闭之后的回调会被明确拒绝。对于已发布的 Server，Python 暴露 `SignalFailed.reason == "run_not_active"` 和状态409。已接纳但尚未应用的信号，也可能保留因关闭而拒绝的处置状态；原先的接纳回执不会被抹除。参见[信号接纳与关闭](../features/signals.md#acceptance-and-closure)。
-- 等待期限不会取消外部任务。应核对其结果，或通过活动请求供应商取消。迟到结果可能需要应用作出恢复决策；不要悄悄启动替代任务。
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
 
-### 重复投递与流式传输的限制 {#duplicate-delivery-and-streaming-limits}
+final class WaitForJobWorkflow
+{
+    #[Workflow('jobs.wait')]
+    public function run(WorkflowContext $context, string $jobId): string
+    {
+        for ($check = 0; $check < 100; $check++) {
+            $status = $context->activity('jobs.check', [$jobId], [
+                'start_to_close_timeout' => 10,
+                'retry_policy' => ['max_attempts' => 5],
+            ]);
+            if ($status['done']) {
+                return $status['result'];
+            }
+            $context->sleep(30);
+        }
 
-供应商会重试回调，信号接纳后也可能发生网络错误。持久化应用操作或事件键及准确意图，在回调入口与业务处理中都做去重，并保留结果不确定的投递以便核对。Python 处理器只保留本次运行中每个操作的第一个结果；这不是跨运行去重或仅接纳一次的保证。不要仅因已发出请求就把不确定的转发标记为已处理。在原生 Server 3.9.2 及更高版本上，信号命令键让转发本身可以安全重试；见[重试转发的回调](#retry-a-forwarded-callback)。幂等请求头或仅一次活动尝试，本身都不能保证外部副作用只发生一次。
+        $context->continueAsNew([$jobId]);
+    }
+}
+```
 
-先启动工作流，再按此方案提交外部任务。`start(use-existing)` 后接 `signal` 是**两个操作**，中间可能发生关闭竞态。在原生 Server 3.15.0 及更高版本上，[signal-with-start](./workflow-signals.md#signal-with-start) 会启动或复用运行，并在一个事务中记录信号。
-
-活动内保持的 HTTP/SSE 套接字并不持久：工作器或进程丢失时连接会结束，它占用活动槽位，重连还可能重复或遗漏外部事件。提交与回调仍会增加活动、信号和等待历史；执行并非免费或无限。需要持久的**工作流输出**时，请使用 [Workflow Streams](./workflow-streams.md) 及其持久化序列与游标契约，不要把传输连接当成存储。
-
-### 重试转发的回调 {#retry-a-forwarded-callback}
-
-从供应商的事件派生一个命令键，例如 `job-completed:op-42`，并在转发前将其存入投递记录。使用 Python SDK 2.19.1 或更高版本并连接原生 Server 3.9.2 或更高版本时，以相同的键、参数和目标重新发送同一信号，会返回原始回执，而不是记录第二个信号：
+</TabItem>
+<TabItem value="python" label="Python">
 
 ```python
-from durable_workflow.errors import SignalFailed
+from durable_workflow import ActivityRetryPolicy, workflow
 
-try:
-    receipt = await client.signal_workflow(
-        "external-job-42", "job-completed", args=["op-42", {"value": 42}],
-        request_id="job-completed:op-42",
-    )
-except SignalFailed as failed:
-    if failed.reason not in ("request_id_conflict", "request_id_ambiguous"):
-        raise
-    receipt = None  # Nothing was recorded; keep the delivery for reconciliation.
+
+@workflow.defn(name="jobs.wait")
+class WaitForJob:
+    def run(self, ctx, job_id):
+        for _ in range(100):
+            status = yield ctx.schedule_activity(
+                "jobs.check",
+                [job_id],
+                start_to_close_timeout=10,
+                retry_policy=ActivityRetryPolicy(max_attempts=5),
+            )
+            if status["done"]:
+                return status["result"]
+            yield ctx.sleep(30)
+        return ctx.continue_as_new(job_id)
 ```
 
-当此键下较早的一次转发已被接纳时，`receipt["retained"]` 为 `True`。`request_id_conflict` 表示该键已指向一个参数不同的信号，例如供应商为同一操作发送了不同的结果。`request_id_ambiguous` 表示该键与 Server 无法选定的旧版标识匹配。这两种拒绝都不会记录任何内容，因此不要原样重新发送其中任何一种。`intent_verified` 为 `False` 的回执是旧版接纳记录，不能证明本次转发的参数与之匹配。该键只覆盖接纳；上面的工作流处理器仍为每个操作保留第一个结果。完整契约以及 PHP、Rust 和 CLI 调用方式见[信号与更新命令键](./server-api-reference.md#command-keys)。
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-## 在静默期后合并实体修订 {#debounce-signals}
+```rust
+use std::time::Duration;
 
-使用固定的工作流 ID 和已声明的有类型信号 `changed(revision)` 调用[原子 signal-with-start](./workflow-signals.md#signal-with-start)。重试时保留原始请求 ID 和参数，包括响应丢失的情况。回执确认接纳。若已关闭的实例需要启动新运行，应显式选择 `start_new_run`。
+use durable_workflow::{json, ActivityOptions, ActivityRetryPolicy, Worker};
 
-在工作流中累计已交付但尚未应用的最大修订号。每次交付都开启新的限时持久条件等待。每次等待成功后，将输入游标向前推进一位，消费对应的修订号，并根据游标确定下一个等待键。即使较新的信号已经可见，重放已记录的等待也会消费同一个输入。静默期结束后，将选定的修订号交给幂等活动。活动执行期间的后续输入保持待处理，留给下一批次。此策略会合并中间修订。
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("jobs.wait", |ctx, input| async move {
+        let job_id = input[0].clone();
+        for _ in 0..100 {
+            let options = ActivityOptions::new()
+                .start_to_close_timeout(Duration::from_secs(10))
+                .retry_policy(ActivityRetryPolicy::new(5));
+            let status = ctx
+                .activity_with_options("jobs.check", options, json!([job_id.clone()]))
+                .await?;
+            if status["done"] == true {
+                return Ok(status["result"].clone());
+            }
+            ctx.sleep(Duration::from_secs(30)).await?;
+        }
+        ctx.continue_as_new(json!([job_id]))
+    });
+}
+```
 
-Continue-as-new 时，将已应用的修订号和已消费的待处理状态放入后继运行的参数。原生 Server 可以推迟切换，先交付租约期间收到的已声明信号。重放随后产生的任务，并带上新状态重新安排继续运行。新的原子接纳会选择当前后继运行。
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-为接纳、交付、条件等待、计时器和活动预留历史容量。持续的突发输入可能在下次超时之前就填满历史，因此请限制接纳的输入，并在负载下验证容量。用 `(entity, revision)` 等应用键在目标系统中对外部效果去重。即使效果已成功，活动重试也可能再次发送外部请求。
+```ts title="wait-for-job.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-## 限制重试与历史增长 {#bound-retries-and-history}
+type Status = { done: false } | { done: true; result: string };
 
-显式设置有限的重试策略。在 Python 中，`ActivityRetryPolicy(max_attempts=3, backoff_seconds=[5, 30])` 会以有限延迟进行三次远程尝试，单次尝试和活动总超时另行配置。成功返回“尚未就绪”不是失败，也不会触发重试。参见[各 SDK 的活动选项](./activity-options.md)。
+const checkJob = defineActivity<[jobId: string], Status>('jobs.check', {
+  startToCloseTimeout: 10,
+  retryPolicy: { maxAttempts: 5 },
+});
 
-当“尚未就绪”被明确表示为可重试结果，且工作流无需在检查之间运行时，适合使用重试。不要把无限重试当作隐藏的轮询循环。本地活动重试延迟的一致性由[重试契约议题](https://github.com/durable-workflow/.github/issues/219)跟踪；本文示例使用远程活动。
+export const waitForJob = defineWorkflow('jobs.wait', async (ctx, jobId: string) => {
+  for (let check = 0; check < 100; check++) {
+    const status = await ctx.activity(checkJob, jobId);
+    if (status.done) {
+      return status.result;
+    }
+    await ctx.sleep(30);
+  }
+  return ctx.continueAsNew([jobId]);
+});
+```
 
-## 有计划地切换到新运行 {#roll-over-deliberately}
+</TabItem>
+</Tabs>
 
-这个可运行演示每次运行只检查一次，等待后将有限的剩余检查计数传给下一次运行。只需把活动中的模拟状态查询替换为真实的有界请求。即使达到检查次数上限，示例也会返回最后的状态；调用方必须检查 `ready`。
+- **“还没完成”是正常的应答**，不是错误。重试策略只用于询问本身失败的情况。
+- **每询问一次，历史中大约增加八条记录。** 因此，询问 100 次后，工作流会用 [continue-as-new](../features/continue-as-new.md) 以空的历史重新开始。
+- **要在一段时间后放弃**，请在[启动工作流](../defining-workflows/starting-workflows.md)时设置执行超时。
 
-### Python Worker {#python-service-worker}
+## 接收回调 {#callback-and-signal-completion}
+
+1. 活动启动作业，并把你的工作流 ID 作为参考号交给对方系统。大多数系统都为此提供了一个字段，或者一个可以附加该 ID 的回调 URL。
+2. 工作流[在有时间限制的情况下等待信号](../features/condition-waits.md)。
+3. 你的 Web 应用收到回调，验证它是真实的，然后向工作流[发送信号](../features/signals.md)。
+
+请注意以下几点：
+
+- **回调可能到达两次。** 请用回调的 ID 作为信号的[请求 ID](../features/signals.md#retry-with-the-same-command-key)。这样 Server 只会记录一次。
+- **回调可能在工作流开始等待之前到达。** 这没有问题，Server 会保存信号。
+- **回调可能丢失。** 时间用完时，请在活动中向对方系统询问状态。
+
+## 一阵密集的变化之后只执行一次 {#quiet-window}
+
+一条客户记录在几秒内变化了十次，而你只想更新一次搜索索引。请为每个客户运行一个工作流。每次变化都是一个带有修订号的信号。工作流等到一分钟内没有新的变化，再针对最新的修订执行一次工作：
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package entities
+
+import (
+	"errors"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Entity struct {
+	ID      string
+	Applied int64
+	Pending int64
+}
+
+type Change struct{ Revision int64 }
+
+type latestKey struct{}
+
+var (
+	RefreshEntity = dw.Workflow[Entity, dw.Unit]("entities.refresh")
+	Changed       = dw.Signal[Change]("changed")
+	ApplyRevision = dw.Activity[Entity, dw.Unit]("entities.apply-revision")
+)
+
+func Register(registry *worker.Registry) error {
+	return errors.Join(
+		worker.RegisterWorkflow(registry, RefreshEntity, func(ctx workflow.Context, entity Entity) (dw.Unit, error) {
+			latest := &Change{Revision: max(entity.Applied, entity.Pending)}
+			ctx = workflow.WithValue(ctx, latestKey{}, latest)
+			for batch := 0; batch < 50; batch++ {
+				// Wait for a revision newer than the one applied.
+				_, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{Key: "first-change", Revision: "v1"},
+					func() bool { return latest.Revision > entity.Applied })
+				if err != nil {
+					return dw.Unit{}, err
+				}
+				// Wait until no newer revision arrives for one minute.
+				for {
+					seen := latest.Revision
+					changed, err := workflow.AwaitCondition(ctx,
+						workflow.ConditionOptions{Key: "quiet-window", Revision: "v1", Timeout: time.Minute},
+						func() bool { return latest.Revision != seen })
+					if err != nil {
+						return dw.Unit{}, err
+					}
+					if !changed {
+						break
+					}
+				}
+				entity.Applied = latest.Revision
+				if _, err := workflow.CallActivity(ctx, ApplyRevision, entity); err != nil {
+					return dw.Unit{}, err
+				}
+			}
+			entity.Pending = latest.Revision
+			return dw.Unit{}, workflow.ContinueAsNew(ctx, entity)
+		}),
+		worker.RegisterSignal(registry, RefreshEntity, Changed, func(ctx workflow.Context, change Change) error {
+			latest := ctx.Value(latestKey{}).(*Change)
+			latest.Revision = max(latest.Revision, change.Revision)
+			return nil
+		}),
+	)
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Attribute\Signal;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class EntityRefreshWorkflow
+{
+    #[Workflow('entities.refresh')]
+    public function run(WorkflowContext $context, string $entityId, int $applied = 0, int $pending = 0): void
+    {
+        $latest = static fn (): int => max([$pending, ...array_map(
+            static fn (array $arguments): int => $arguments[0],
+            $context->signals('changed'),
+        )]);
+
+        for ($batch = 0; $batch < 50; $batch++) {
+            $context->waitCondition(
+                static fn (): bool => $latest() > $applied,
+                key: 'first-change',
+            );
+            // Wait until no new "changed" signal arrives for one minute.
+            do {
+                $seen = count($context->signals('changed'));
+                $changed = $context->waitCondition(
+                    static fn (): bool => count($context->signals('changed')) > $seen,
+                    key: 'quiet-window',
+                    timeout: 60,
+                );
+            } while ($changed);
+
+            $applied = $latest();
+            $context->activity('entities.apply-revision', [$entityId, $applied]);
+        }
+
+        $context->continueAsNew([$entityId, $applied, $latest()]);
+    }
+
+    #[Signal('changed')]
+    public function changed(int $revision): void
+    {
+    }
+}
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
 
 ```python
-from durable_workflow import activity, workflow
-from durable_workflow.workflow import ActivityRetryPolicy
+from durable_workflow import workflow
 
-@activity.defn(name="poll-demo.status")
-async def check_status(remaining):
-    return {"ready": remaining <= 1}
 
-@workflow.defn(name="poll-demo")
-class PollDemo:
-    def run(self, ctx, remaining=2, interval_seconds=30):
-        result = yield ctx.schedule_activity(
-            "poll-demo.status", [remaining],
-            retry_policy=ActivityRetryPolicy(max_attempts=1, backoff_seconds=[1]),
-            start_to_close_timeout=10, schedule_to_close_timeout=15,
-        )
-        if result["ready"] or remaining <= 1:
-            return result
-        yield ctx.sleep(interval_seconds)
-        return ctx.continue_as_new(remaining - 1, interval_seconds)
+@workflow.defn(name="entities.refresh")
+class EntityRefresh:
+    def __init__(self) -> None:
+        self.latest = 0
+        self.changes = 0
+
+    @workflow.signal("changed")
+    def changed(self, revision: int) -> None:
+        self.latest = max(self.latest, revision)
+        self.changes += 1
+
+    def run(self, ctx: workflow.WorkflowContext, entity_id: str, applied: int = 0, pending: int = 0):
+        self.latest = max(self.latest, pending)
+        for _ in range(50):
+            yield ctx.wait_condition(lambda: self.latest > applied, key="first-change")
+            # Wait until no new "changed" signal arrives for one minute.
+            while True:
+                seen = self.changes
+                changed = yield ctx.wait_condition(
+                    lambda: self.changes > seen, key="quiet-window", timeout=60,
+                )
+                if not changed:
+                    break
+            applied = self.latest
+            yield ctx.schedule_activity("entities.apply-revision", [entity_id, applied])
+        return ctx.continue_as_new(entity_id, applied, self.latest)
 ```
 
-在同一个 [Python Worker](./python.md)中注册 `PollDemo` 和 `check_status`，然后以参数 `[2, 30]` 以及有限的执行与运行超时启动。观察当前工作流实例以跟随其后继运行；绑定到特定运行的句柄仍然选择原来的运行。
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Continue-as-new 重置单次运行的历史，增加运行与链接开销，并保留整个执行最初的截止时间。它不会提供无限生命周期。
+```rust
+use durable_workflow::{json, wait_condition, Worker, WorkflowContext};
+use std::time::Duration;
 
-这里使用相对持久等待。`ctx.replay_now()`（Python SDK 2.15.0+）会随已消费的持久步骤前进，从 Python SDK 2.24.0 起在入口处也有值（参见[会前进的重放时钟](./python.md#advancing-replay-clock)）；重放稳定的历史预算读取仍属于单独的[预算](https://github.com/durable-workflow/workflow/issues/859)任务。本示例不根据 `ctx.now()` 或重新计算的历史长度分支。
+fn latest(ctx: &WorkflowContext, floor: u64) -> durable_workflow::Result<u64> {
+    let revisions = ctx.signals("changed")?;
+    Ok(revisions.iter().filter_map(|arguments| arguments[0].as_u64()).fold(floor, u64::max))
+}
 
-## 中断并核对外部结果 {#interrupt-and-reconcile}
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("entities.refresh", |ctx, input| async move {
+        let entity = input[0].as_str().unwrap_or_default().to_owned();
+        let mut applied = input[1].as_u64().unwrap_or(0);
+        let floor = input[2].as_u64().unwrap_or(applied);
+        for _ in 0..50 {
+            let first = ctx.clone();
+            wait_condition!(ctx, "first-change", move || Ok(latest(&first, floor)? > applied)).await?;
+            // Wait until no new "changed" signal arrives for one minute.
+            loop {
+                let seen = ctx.signals("changed")?.len();
+                let quiet = ctx.clone();
+                let outcome = wait_condition!(
+                    ctx,
+                    "quiet-window",
+                    timeout: Duration::from_secs(60),
+                    move || Ok(quiet.signals("changed")?.len() > seen),
+                )
+                .await?;
+                if outcome.is_timed_out() {
+                    break;
+                }
+            }
+            applied = latest(&ctx, floor)?;
+            ctx.activity("entities.apply-revision", json!([entity, applied])).await?;
+        }
+        let pending = latest(&ctx, floor)?;
+        ctx.continue_as_new(json!([entity, applied, pending]))
+    });
+    worker.declare_workflow_signals("entities.refresh", &["changed"])
+}
+```
 
-若要通过信号停止，请[在信号与当前等待之间使用 select](../features/concurrency.md)，并按落败操作支持的取消策略显式取消它。仅做选择不会取消其他操作。请求停止活动不能证明外部副作用从未发生：请使用幂等键，并在补偿或重新启动前核对外部状态。立即取消、终止和工作流硬超时不会执行工作流补偿代码；需要运行清理时，应使用已支持的[协作式取消](./cancellation.md)。
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-## 检查实际历史 {#inspect-the-actual-history}
+```ts title="debounce.ts"
+import { defineActivity, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-上述 Python 发布版本测量记录了：
+export const changed = defineSignal<[revision: number]>('changed');
+export const applyRevision = defineActivity<[entityId: string, revision: number], void>('entities.apply-revision');
 
-| 已完成场景 | 规范历史事件 |
-| --- | --- |
-| 一个远程活动在第三次尝试成功 | 共10个：1次调度、3次开始、2次重试调度、1次完成，以及3个运行生命周期事件 |
-| 一个活动发送两个被接受的心跳 | 共8个：3个活动事件、2个心跳事件，以及3个生命周期事件 |
-| 两次成功检查之间使用一个定时器 | 共11个：6个活动事件、2个定时器事件，以及3个生命周期事件 |
+export const refreshEntity = defineWorkflow(
+  'entities.refresh',
+  async (ctx, entityId: string, applied: number = 0, pending: number = 0) => {
+    let latest = pending;
+    let changes = 0;
+    ctx.setSignalHandler(changed, (revision) => {
+      latest = Math.max(latest, revision);
+      changes += 1;
+    });
+    for (let batch = 0; batch < 50; batch++) {
+      await ctx.condition('first-change', () => latest > applied);
+      // Wait until no new "changed" signal arrives for one minute.
+      for (;;) {
+        const seen = changes;
+        const changedAgain = await ctx.condition('quiet-window', () => changes > seen, { timeout: 60 });
+        if (!changedAgain) {
+          break;
+        }
+      }
+      applied = latest;
+      await ctx.activity(applyRevision, entityId, applied);
+    }
+    return ctx.continueAsNew([entityId, applied, latest]);
+  },
+  { signals: [changed] },
+);
+```
 
-切换示例在 Python 的两次运行中记录了 **8 + 5** 个事件。这些是实测的操作与运行开销，不是通用事件总数、计费单位或性能结果。其他命令、失败、取消以及运行时接纳元数据可能增加事件。请检查每次运行的历史、已保留的尝试策略和原始截止时间，而不要仅按循环次数估算增长。精确观察及失败的验证程序记录保留在[资格验证记录](https://github.com/durable-workflow/durable-workflow.github.io/issues/283#issuecomment-6288504564)中。
+</TabItem>
+</Tabs>
+
+用 [signal-with-start](../features/signals.md#signal-with-start) 发送每次变化，并使用 `refresh:customer-42` 这样的 ID。这样，第一次变化就会启动工作流。
+
+这种方法会跳过中间的修订。如果每一次都必须执行，例如付款，请不要使用。

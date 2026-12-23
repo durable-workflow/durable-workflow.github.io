@@ -46,7 +46,7 @@ Worker は、自分が実行できるワークフローとアクティビティ�
 
 Worker は長いタスクの間ハートビートを送ります。ワークフロータスクのリースが期限切れになると、Server は
 そのタスクを別の Worker に提供します。アクティビティのリースが期限切れになると、試行を 1 回使ったことに
-なり、Server は[リトライポリシー](./polyglot/activity-options.md#default-attempts)が許す場合にだけ次の
+なり、Server は[リトライポリシー](./defining-workflows/activities.md#options)が許す場合にだけ次の
 試行をスケジュールします。ワイヤー上の契約については
 [Worker プロトコル](./polyglot/worker-protocol.md)を参照してください。
 
@@ -201,11 +201,11 @@ export const processOrder = defineWorkflow('orders.process', async (ctx, orderId
 - **ワークフローコードはリプレイされます。** ワークフロータスクが再び配信されると、履歴から状態が
   再構築され、決定的なワークフローコードが再び実行されます。リプレイは外部への作用を繰り返しません。
 - **アクティビティは複数回実行されることがあります。** アクティビティの試行回数はリトライポリシーで
-  決まり、[増やさない限り 1 回](./polyglot/activity-options.md#default-attempts)です。
+  決まり、[増やさない限り 1 回](./defining-workflows/activities.md#options)です。
 - **アクティビティの識別情報は永続的です。** `activity_execution_id` はリトライをまたいで一つの
   論理的なアクティビティを示し、`activity_attempt_id` は一回の試行を示します。リモートシステムに
   対する既定の冪等キーには `activity_execution_id` を使います。
 
-完全な契約については、[実行保証と冪等性](./constraints/execution-guarantees.md)、
-[アクティビティ実行モデル](./features/activity-execution-model.md)、
+完全な契約については、[実行保証](./constraints/execution-guarantees.md)、
+[アクティビティ](./defining-workflows/activities.md)、
 [障害と復旧](./failures-and-recovery.md)を参照してください。

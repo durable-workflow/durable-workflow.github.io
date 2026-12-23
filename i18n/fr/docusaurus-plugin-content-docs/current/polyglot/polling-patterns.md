@@ -1,194 +1,475 @@
 ---
-title: Interroger un état externe
-description: Choisir une interrogation bornée ou des signaux de rappel, attendre durablement dans le workflow et comptabiliser le coût de l’historique.
+sidebar_position: 12
+title: Attendre un système externe
+description: Attendre un traitement dans un autre système, en demandant son état ou en le laissant vous rappeler, et n’agir qu’une fois après une rafale de changements, en Go, PHP, Python, Rust et TypeScript.
+tags:
+  - polling
+  - signals
+  - timers
+keywords:
+  - interrogation périodique
+  - rappel par webhook
+  - debounce
+  - traitement externe
 ---
 
-# Interroger un état externe {#polling-external-state}
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-Interrogez un travail externe dans une activité, jamais par des requêtes réseau dans le code du workflow. Déterminez où doit se situer l’attente avant de choisir son intervalle.
+# Attendre un système externe {#polling-external-state}
 
-## Choisir la frontière de l’attente {#choose-the-waiting-boundary}
+Un workflow lance un traitement dans un autre système, comme une conversion
+vidéo ou un virement bancaire, et doit savoir quand il est terminé. Il y a deux
+moyens :
 
-| Modèle | Utilisation des workers | Historique durable et contrôle |
-| --- | --- | --- |
-| Réessayer une activité jusqu’à disponibilité | Un slot d’activité pendant chaque tentative ; libéré pendant le délai entre tentatives | Chaque tentative et chaque replanification ajoutent de l’historique. Le code du workflow ne reprend pas entre tentatives : il ne peut donc ni consulter son budget d’historique ni continuer comme nouveau à cet instant. |
-| Une activité longue avec heartbeats | Occupe son slot d’activité pendant toute l’attente | Chaque heartbeat accepté ajoute un événement. Utilisez des échéances finies pour l’activité et un délai maximal borné pour les requêtes externes ; les heartbeats ne prolongent pas l’échéance de toute l’exécution. |
-| Vérification par activité suivie d’un temporisateur durable | Libère les slots d’activité entre vérifications | Chaque vérification ajoute des événements d’activité et chaque intervalle des événements de temporisateur. Entre vérifications, le workflow peut décider de s’arrêter, de compenser ou de continuer comme nouveau. |
-| Un workflow enfant consacré aux vérifications | L’enfant utilise les slots requis par son modèle | Déplace l’historique des vérifications dans l’enfant ; ajoute au parent les événements de démarrage et de résolution de l’enfant. L’historique et l’exécution de l’enfant conservent un coût. Choisissez explicitement la politique de fermeture du parent. |
-| Soumettre puis revenir, et recevoir un signal de rappel | Libère le slot d’activité après la soumission ; le workflow attend durablement | La soumission, l’admission et l’application du signal, ainsi que toute attente avec échéance, ajoutent de l’historique. Exige une corrélation authentifiée et une gestion des doublons dans l’application. |
+- **L’autre système peut vous appeler :** laissez-le [vous
+  rappeler](#callback-and-signal-completion). C’est le moyen le moins coûteux,
+  et le workflow continue aussitôt.
+- **Il ne le peut pas :** [demandez l’état](#ask-again) de temps en temps.
 
-Utilisez des vérifications courtes pouvant être répétées sans danger. Un callback bloqué sur une requête externe ne devient pas réactif simplement parce que son workflow dispose d’un temporisateur ou d’une politique d’annulation.
+Ne gardez pas une activité ouverte pendant des heures pour attendre. Elle occupe
+un worker pendant tout ce temps, et repart du début quand le worker est perdu.
 
-## Terminer par rappel et signal {#callback-and-signal-completion}
+## Redemander jusqu’à ce que ce soit terminé {#ask-again}
 
-Si le système externe peut vous notifier, soumettez son travail dans une activité courte et renvoyez l’accusé de réception. Laissez le **workflow** attendre un signal déclaré ou une condition reconstruite par rejeu, avec une échéance finie. Ne gardez pas une activité, une réponse HTTP ou une connexion SSE ouverte jusqu’à la fin du travail.
+Une activité demande une fois, puis se termine. Entre les demandes, le workflow
+dort et aucun worker n’est occupé :
 
-Choisissez l’identifiant d’instance et enregistrez la correspondance entre l’opération externe authentifiée, le namespace, l’**identifiant public d’instance de workflow** et le nom du signal déclaré avant de démarrer. L’activité peut soumettre le travail dès que le démarrage est validé. Un identifiant de run ne désigne qu’un run : ce n’est pas une adresse stable après continue-as-new. Authentifiez le rappel et vérifiez cette correspondance avant de le transmettre ; ne faites pas confiance aux champs de routage ou d’identité d’une requête quelconque.
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-### Rappel et condition Python {#python-callback-and-condition}
+```go
+package jobs
 
-L’activité suivante effectue seulement la soumission bornée. Configurez `JOB_API_URL`, `JOB_CALLBACK_URL` et l’authentification du fournisseur dans son environnement. Enregistrez les deux définitions dans le [worker Python](./python.md). Passez explicitement l’identifiant d’instance connu de l’appelant ; cet exemple n’invente aucun accesseur d’identifiant sur le contexte du workflow.
+import (
+	"time"
 
-```python
-import os
-import httpx
-from durable_workflow import activity, workflow
-from durable_workflow.workflow import ActivityRetryPolicy
-
-@activity.defn(name="external.submit")
-async def submit_external_job(workflow_id, operation_id):
-    async with httpx.AsyncClient(timeout=5.0) as provider:
-        response = await provider.post(
-            os.environ["JOB_API_URL"] + "/jobs",
-            headers={"Idempotency-Key": operation_id},
-            json={"workflow_id": workflow_id, "operation_id": operation_id,
-                  "signal": "job-completed",
-                  "callback_url": os.environ["JOB_CALLBACK_URL"]},
-        )
-        response.raise_for_status()
-        return response.json()
-
-@workflow.defn(name="external-completion")
-class ExternalCompletion:
-    def __init__(self):
-        self.results = {}
-
-    @workflow.signal("job-completed")
-    def completed(self, operation_id: str, result: dict):
-        self.results.setdefault(operation_id, result)
-
-    def run(self, ctx, workflow_id, operation_id):
-        job = yield ctx.schedule_activity(
-            "external.submit", [workflow_id, operation_id],
-            retry_policy=ActivityRetryPolicy(max_attempts=1, backoff_seconds=[1]),
-            start_to_close_timeout=10, schedule_to_close_timeout=15,
-        )
-        ready = yield ctx.wait_condition(
-            lambda: operation_id in self.results,
-            key="external.completed", timeout=10,
-        )
-        if not ready:
-            return {"status": "timed_out", "job_id": job["job_id"]}
-        return {"status": "completed", "result": self.results[operation_id]}
-```
-
-Choisissez l’identifiant et persistez la correspondance namespace/instance/signal de l’opération **avant d’appeler start**. L’activité peut commencer dès la validation du démarrage. L’application démarre ensuite cette instance avec des budgets finis :
-
-```python
-handle = await client.start_workflow(
-    workflow_type="external-completion", task_queue="external-jobs",
-    workflow_id="external-job-42", input=["external-job-42", "op-42"],
-    execution_timeout_seconds=60, run_timeout_seconds=30,
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
 )
-```
 
-Après authentification du fournisseur et résolution de la correspondance enregistrée, l’adaptateur utilise un Client dans le **même namespace** :
+type Job struct{ ID string }
 
-```python
-await client.signal_workflow(
-    "external-job-42", "job-completed", args=["op-42", {"value": 42}],
+type Status struct {
+	Done   bool
+	Result string
+}
+
+var (
+	WaitForJob = dw.Workflow[Job, string]("jobs.wait")
+	CheckJob   = dw.Activity[Job, Status]("jobs.check")
 )
+
+func waitForJob(ctx workflow.Context, job Job) (string, error) {
+	for range 100 {
+		status, err := workflow.CallActivityWithOptions(ctx, CheckJob, job, workflow.ActivityOptions{
+			StartToCloseTimeout: 10 * time.Second,
+			RetryPolicy:         &workflow.ActivityRetryPolicy{MaxAttempts: 5},
+		})
+		if err != nil || status.Done {
+			return status.Result, err
+		}
+		if err := workflow.Sleep(ctx, 30*time.Second); err != nil {
+			return "", err
+		}
+	}
+	return "", workflow.ContinueAsNew(ctx, job)
+}
 ```
 
-Cet appel utilise `POST /api/workflows/{workflowId}/signal/{signalName}` du Server et l’enveloppe Avro normale du SDK. Sa réussite confirme l’admission, pas le traitement du rappel par le workflow. Si la confirmation compte, consultez le résultat du workflow ou l’état conservé du signal.
+</TabItem>
+<TabItem value="php" label="PHP">
 
-### Rappels précoces, continuations et rappels tardifs {#early-continued-and-late-callbacks}
+```php
+<?php
 
-- Déclarez le signal avant de démarrer le run. Un rappel reçu avant l’attente est conservé et consommé dans l’ordre durable ; Python reconstruit l’état du gestionnaire pendant le rejeu. Une inscription ultérieure ne peut pas réécrire les déclarations d’un ancien run.
-- Les rappels ciblant l’instance suivent continue-as-new ; les appels ciblant explicitement un run restent limités à celui-ci. Les signaux reçus que le run n’a pas encore appliqués passent dans l’ordre au nouveau run. L’état des rappels **déjà appliqués** doit être transmis dans les arguments de continuation si l’application en a encore besoin.
-- Un rappel après fermeture terminale est explicitement refusé. Avec le Server publié, Python expose `SignalFailed.reason == "run_not_active"` et le statut409. Un signal admis mais non appliqué peut plutôt conserver un rejet lié à la fermeture ; son ancien reçu d’admission n’est pas effacé. Voir [admission et fermeture des signaux](../features/signals.md#acceptance-and-closure).
-- L’échéance d’attente n’annule pas le travail externe. Réconciliez son résultat ou demandez son annulation par une activité. Un résultat tardif peut demander une décision de récupération ; ne lancez pas silencieusement un travail de remplacement.
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
 
-### Doublons et limites du streaming {#duplicate-delivery-and-streaming-limits}
+final class WaitForJobWorkflow
+{
+    #[Workflow('jobs.wait')]
+    public function run(WorkflowContext $context, string $jobId): string
+    {
+        for ($check = 0; $check < 100; $check++) {
+            $status = $context->activity('jobs.check', [$jobId], [
+                'start_to_close_timeout' => 10,
+                'retry_policy' => ['max_attempts' => 5],
+            ]);
+            if ($status['done']) {
+                return $status['result'];
+            }
+            $context->sleep(30);
+        }
 
-Les fournisseurs répètent les rappels, et une erreur réseau peut survenir après admission du signal. Persistez la clé d’opération/d’événement et l’intention exacte, dédupliquez à l’entrée du rappel et dans le traitement métier, et conservez les livraisons indéterminées pour réconciliation. Le gestionnaire Python garde le premier résultat par opération dans ce run ; il ne garantit ni déduplication entre runs ni admission unique. Ne marquez pas une transmission incertaine comme traitée simplement parce que la requête a été envoyée. Avec le Server natif 3.9.2 et les versions ultérieures, une clé de commande de signal rend la transmission elle-même sûre à répéter ; voir [réessayer la transmission d’un rappel](#retry-a-forwarded-callback). Un en-tête d’idempotence ou une seule tentative d’activité ne garantit pas, à lui seul, un effet externe unique.
+        $context->continueAsNew([$jobId]);
+    }
+}
+```
 
-Démarrez le workflow avant que cette recette soumette le travail. `start(use-existing)` suivi de `signal` représente **deux opérations**, avec une course à la fermeture. Avec le Server natif 3.15.0 et les versions ultérieures, [signal-with-start](./workflow-signals.md#signal-with-start) démarre ou réutilise le run et enregistre le signal en une seule transaction.
-
-Un socket HTTP/SSE maintenu dans une activité n’est pas durable : perdre le worker ou son processus le ferme, il occupe un slot, et une reconnexion peut répéter ou manquer des événements externes. Soumission et rappels ajoutent encore de l’historique d’activité, de signal et d’attente ; l’exécution n’est ni gratuite ni illimitée. Pour la **sortie durable du workflow**, utilisez [Workflow Streams](./workflow-streams.md) et leur contrat de séquence/curseur persisté au lieu de prendre une connexion de transport pour du stockage.
-
-### Réessayer la transmission d’un rappel {#retry-a-forwarded-callback}
-
-Dérivez une clé de commande de l’événement du fournisseur, par exemple `job-completed:op-42`, et enregistrez-la dans l’enregistrement de livraison avant la transmission. Avec le SDK Python 2.19.1 ou ultérieur sur le Server natif 3.9.2 ou ultérieur, renvoyer le même signal avec la même clé, les mêmes arguments et la même cible renvoie le reçu initial au lieu d’enregistrer un second signal :
+</TabItem>
+<TabItem value="python" label="Python">
 
 ```python
-from durable_workflow.errors import SignalFailed
+from durable_workflow import ActivityRetryPolicy, workflow
 
-try:
-    receipt = await client.signal_workflow(
-        "external-job-42", "job-completed", args=["op-42", {"value": 42}],
-        request_id="job-completed:op-42",
-    )
-except SignalFailed as failed:
-    if failed.reason not in ("request_id_conflict", "request_id_ambiguous"):
-        raise
-    receipt = None  # Nothing was recorded; keep the delivery for reconciliation.
+
+@workflow.defn(name="jobs.wait")
+class WaitForJob:
+    def run(self, ctx, job_id):
+        for _ in range(100):
+            status = yield ctx.schedule_activity(
+                "jobs.check",
+                [job_id],
+                start_to_close_timeout=10,
+                retry_policy=ActivityRetryPolicy(max_attempts=5),
+            )
+            if status["done"]:
+                return status["result"]
+            yield ctx.sleep(30)
+        return ctx.continue_as_new(job_id)
 ```
 
-`receipt["retained"]` vaut `True` lorsqu’une transmission antérieure sous cette clé a déjà été admise. `request_id_conflict` signifie que la clé désigne déjà un signal avec d’autres arguments, par exemple lorsqu’un fournisseur a envoyé un résultat différent pour la même opération. `request_id_ambiguous` signifie que la clé correspond à une ancienne identité que le Server ne peut pas sélectionner. Aucun des deux refus n’enregistre quoi que ce soit : ne renvoyez donc aucun des deux sans modification. Un reçu dont `intent_verified` vaut `False` est une ancienne admission, et non la preuve que les arguments de cette transmission lui correspondent. La clé ne couvre que l’admission ; le gestionnaire du workflow ci-dessus garde toujours le premier résultat par opération. Consultez les [clés de commande des signaux et des mises à jour](./server-api-reference.md#command-keys) pour le contrat complet et les appels PHP, Rust et CLI.
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-## Regrouper les révisions d’une entité après une pause {#debounce-signals}
+```rust
+use std::time::Duration;
 
-Utilisez [signal-with-start atomique](./workflow-signals.md#signal-with-start) avec un identifiant de workflow stable et un signal `changed(revision)` déclaré et typé. Conservez l’identifiant de requête et les arguments d’origine pour les nouvelles tentatives, même après une perte de réponse. Le reçu confirme l’admission. Choisissez explicitement `start_new_run` pour ouvrir une exécution après une fermeture.
+use durable_workflow::{json, ActivityOptions, ActivityRetryPolicy, Worker};
 
-Dans le workflow, accumulez la plus grande révision livrée qui reste à appliquer. Chaque nouvelle livraison ouvre une attente de condition durable avec un nouveau délai. Après chaque attente réussie, avancez le curseur d’entrée d’une position, consommez cette révision et déduisez du curseur la clé de la prochaine attente. Le replay d’une attente enregistrée consomme ainsi la même entrée, même si de nouveaux signaux sont déjà visibles. Après la pause, transmettez la révision choisie à une activité idempotente. Les arrivées ultérieures restent en attente pendant cette activité pour le lot suivant. Cette politique regroupe les révisions intermédiaires.
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("jobs.wait", |ctx, input| async move {
+        let job_id = input[0].clone();
+        for _ in 0..100 {
+            let options = ActivityOptions::new()
+                .start_to_close_timeout(Duration::from_secs(10))
+                .retry_policy(ActivityRetryPolicy::new(5));
+            let status = ctx
+                .activity_with_options("jobs.check", options, json!([job_id.clone()]))
+                .await?;
+            if status["done"] == true {
+                return Ok(status["result"].clone());
+            }
+            ctx.sleep(Duration::from_secs(30)).await?;
+        }
+        ctx.continue_as_new(json!([job_id]))
+    });
+}
+```
 
-Lors d’un continue-as-new, passez la révision appliquée et l’état en attente déjà consommé dans les arguments du successeur. Le Server natif peut différer la transition pour livrer un signal déclaré reçu pendant le bail. Rejouez la tâche correspondante et incluez le nouvel état en préparant de nouveau la continuation. La prochaine admission atomique choisit alors le successeur courant.
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-Prévoyez des événements pour l’admission, la livraison, les attentes, les minuteurs et les activités. Bornez les entrées continues et vérifiez le budget sous charge. Dédupliquez les effets externes à la destination avec une clé telle que `(entité, révision)`. Une nouvelle tentative d’activité peut renvoyer une requête après un effet réussi.
+```ts title="wait-for-job.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-## Borner les tentatives et l’historique {#bound-retries-and-history}
+type Status = { done: false } | { done: true; result: string };
 
-Définissez explicitement une politique de nouvelles tentatives finie. En Python, `ActivityRetryPolicy(max_attempts=3, backoff_seconds=[5, 30])` donne trois tentatives distantes avec délais finis, avec des options distinctes pour la durée maximale par tentative et totale. Un retour réussi « pas encore prêt » n’est pas un échec et ne déclenche pas de nouvelle tentative. Voir [options d’activité selon les SDK](./activity-options.md).
+const checkJob = defineActivity<[jobId: string], Status>('jobs.check', {
+  startToCloseTimeout: 10,
+  retryPolicy: { maxAttempts: 5 },
+});
 
-Les nouvelles tentatives conviennent lorsque l’indisponibilité constitue un résultat explicitement réessayable et que le workflow n’a pas besoin de s’exécuter entre vérifications. N’utilisez pas des tentatives illimitées comme boucle d’interrogation invisible. La cohérence des délais des activités locales est suivie dans [l’issue du contrat de nouvelle tentative](https://github.com/durable-workflow/.github/issues/219) ; les exemples ici utilisent des activités distantes.
+export const waitForJob = defineWorkflow('jobs.wait', async (ctx, jobId: string) => {
+  for (let check = 0; check < 100; check++) {
+    const status = await ctx.activity(checkJob, jobId);
+    if (status.done) {
+      return status.result;
+    }
+    await ctx.sleep(30);
+  }
+  return ctx.continueAsNew([jobId]);
+});
+```
 
-## Passer volontairement à une nouvelle exécution {#roll-over-deliberately}
+</TabItem>
+</Tabs>
 
-Cette démonstration exécutable vérifie une fois par exécution, attend, puis transmet un compteur fini de vérifications restantes à l’exécution suivante. Remplacez uniquement la recherche d’état synthétique de l’activité par une vraie requête bornée. L’exemple renvoie le dernier état même lorsque la limite de vérifications est atteinte ; l’appelant doit examiner `ready`.
+- **« Pas encore terminé » est une réponse normale,** pas une erreur. La
+  politique de relance ne sert que pour une demande qui a échoué.
+- **Chaque demande ajoute environ huit entrées à l’historique.** Le workflow
+  recommence donc avec un historique vide après 100 demandes, avec
+  [continue-as-new](../features/continue-as-new.md).
+- **Pour abandonner au bout d’un certain temps,** définissez un délai
+  d’exécution quand vous [démarrez le
+  workflow](../defining-workflows/starting-workflows.md).
 
-### Worker Python {#python-service-worker}
+## Le laisser vous rappeler {#callback-and-signal-completion}
+
+1. Une activité lance le traitement et donne à l’autre système l’identifiant de
+   votre workflow comme référence. La plupart des systèmes ont un champ pour
+   cela, ou une adresse de rappel à laquelle vous pouvez l’ajouter.
+2. Le workflow [attend un signal avec une limite de
+   temps](../features/condition-waits.md).
+3. Votre application web reçoit le rappel, vérifie qu’il est authentique et
+   [envoie le signal](../features/signals.md) au workflow.
+
+Attention à ceci :
+
+- **Les rappels arrivent en double.** Utilisez l’identifiant du rappel comme
+  [identifiant de
+  requête](../features/signals.md#retry-with-the-same-command-key) du signal. Le
+  Server ne l’enregistre alors qu’une fois.
+- **Un rappel peut arriver avant que le workflow ne l’attende.** Ce n’est pas un
+  problème, le Server garde le signal.
+- **Un rappel peut se perdre.** Une fois la limite de temps écoulée, demandez
+  l’état à l’autre système dans une activité.
+
+## Agir une fois après une rafale de changements {#quiet-window}
+
+Une fiche client change dix fois en quelques secondes, et vous voulez mettre à
+jour un index de recherche une seule fois. Lancez un workflow par client. Chaque
+changement est un signal avec un numéro de révision. Le workflow attend qu’aucun
+changement ne soit arrivé pendant une minute, puis fait le travail une fois,
+pour la révision la plus récente :
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package entities
+
+import (
+	"errors"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Entity struct {
+	ID      string
+	Applied int64
+	Pending int64
+}
+
+type Change struct{ Revision int64 }
+
+type latestKey struct{}
+
+var (
+	RefreshEntity = dw.Workflow[Entity, dw.Unit]("entities.refresh")
+	Changed       = dw.Signal[Change]("changed")
+	ApplyRevision = dw.Activity[Entity, dw.Unit]("entities.apply-revision")
+)
+
+func Register(registry *worker.Registry) error {
+	return errors.Join(
+		worker.RegisterWorkflow(registry, RefreshEntity, func(ctx workflow.Context, entity Entity) (dw.Unit, error) {
+			latest := &Change{Revision: max(entity.Applied, entity.Pending)}
+			ctx = workflow.WithValue(ctx, latestKey{}, latest)
+			for batch := 0; batch < 50; batch++ {
+				// Wait for a revision newer than the one applied.
+				_, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{Key: "first-change", Revision: "v1"},
+					func() bool { return latest.Revision > entity.Applied })
+				if err != nil {
+					return dw.Unit{}, err
+				}
+				// Wait until no newer revision arrives for one minute.
+				for {
+					seen := latest.Revision
+					changed, err := workflow.AwaitCondition(ctx,
+						workflow.ConditionOptions{Key: "quiet-window", Revision: "v1", Timeout: time.Minute},
+						func() bool { return latest.Revision != seen })
+					if err != nil {
+						return dw.Unit{}, err
+					}
+					if !changed {
+						break
+					}
+				}
+				entity.Applied = latest.Revision
+				if _, err := workflow.CallActivity(ctx, ApplyRevision, entity); err != nil {
+					return dw.Unit{}, err
+				}
+			}
+			entity.Pending = latest.Revision
+			return dw.Unit{}, workflow.ContinueAsNew(ctx, entity)
+		}),
+		worker.RegisterSignal(registry, RefreshEntity, Changed, func(ctx workflow.Context, change Change) error {
+			latest := ctx.Value(latestKey{}).(*Change)
+			latest.Revision = max(latest.Revision, change.Revision)
+			return nil
+		}),
+	)
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Attribute\Signal;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class EntityRefreshWorkflow
+{
+    #[Workflow('entities.refresh')]
+    public function run(WorkflowContext $context, string $entityId, int $applied = 0, int $pending = 0): void
+    {
+        $latest = static fn (): int => max([$pending, ...array_map(
+            static fn (array $arguments): int => $arguments[0],
+            $context->signals('changed'),
+        )]);
+
+        for ($batch = 0; $batch < 50; $batch++) {
+            $context->waitCondition(
+                static fn (): bool => $latest() > $applied,
+                key: 'first-change',
+            );
+            // Wait until no new "changed" signal arrives for one minute.
+            do {
+                $seen = count($context->signals('changed'));
+                $changed = $context->waitCondition(
+                    static fn (): bool => count($context->signals('changed')) > $seen,
+                    key: 'quiet-window',
+                    timeout: 60,
+                );
+            } while ($changed);
+
+            $applied = $latest();
+            $context->activity('entities.apply-revision', [$entityId, $applied]);
+        }
+
+        $context->continueAsNew([$entityId, $applied, $latest()]);
+    }
+
+    #[Signal('changed')]
+    public function changed(int $revision): void
+    {
+    }
+}
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
 
 ```python
-from durable_workflow import activity, workflow
-from durable_workflow.workflow import ActivityRetryPolicy
+from durable_workflow import workflow
 
-@activity.defn(name="poll-demo.status")
-async def check_status(remaining):
-    return {"ready": remaining <= 1}
 
-@workflow.defn(name="poll-demo")
-class PollDemo:
-    def run(self, ctx, remaining=2, interval_seconds=30):
-        result = yield ctx.schedule_activity(
-            "poll-demo.status", [remaining],
-            retry_policy=ActivityRetryPolicy(max_attempts=1, backoff_seconds=[1]),
-            start_to_close_timeout=10, schedule_to_close_timeout=15,
-        )
-        if result["ready"] or remaining <= 1:
-            return result
-        yield ctx.sleep(interval_seconds)
-        return ctx.continue_as_new(remaining - 1, interval_seconds)
+@workflow.defn(name="entities.refresh")
+class EntityRefresh:
+    def __init__(self) -> None:
+        self.latest = 0
+        self.changes = 0
+
+    @workflow.signal("changed")
+    def changed(self, revision: int) -> None:
+        self.latest = max(self.latest, revision)
+        self.changes += 1
+
+    def run(self, ctx: workflow.WorkflowContext, entity_id: str, applied: int = 0, pending: int = 0):
+        self.latest = max(self.latest, pending)
+        for _ in range(50):
+            yield ctx.wait_condition(lambda: self.latest > applied, key="first-change")
+            # Wait until no new "changed" signal arrives for one minute.
+            while True:
+                seen = self.changes
+                changed = yield ctx.wait_condition(
+                    lambda: self.changes > seen, key="quiet-window", timeout=60,
+                )
+                if not changed:
+                    break
+            applied = self.latest
+            yield ctx.schedule_activity("entities.apply-revision", [entity_id, applied])
+        return ctx.continue_as_new(entity_id, applied, self.latest)
 ```
 
-Enregistrez `PollDemo` et `check_status` dans le même [worker Python](./python.md), puis démarrez avec `[2, 30]` et des durées maximales finies pour l’exécution logique et chaque exécution individuelle. Observez l’instance courante du workflow pour suivre sa successeure ; un handle lié à une exécution particulière sélectionne toujours l’exécution d’origine.
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Continue-as-new recommence l’historique, ajoute le coût d’une exécution et de son lien, et conserve l’échéance d’exécution d’origine. Il n’accorde pas une durée de vie illimitée.
+```rust
+use durable_workflow::{json, wait_condition, Worker, WorkflowContext};
+use std::time::Duration;
 
-Utilisez ici des attentes durables relatives. `ctx.replay_now()` (SDK Python 2.15.0+) avance avec les étapes durables consommées et, à partir du SDK Python 2.24.0, a aussi une valeur à l'entrée (voir [Horloge de replay qui avance](./python.md#advancing-replay-clock)) ; les lectures du budget d’historique stables pendant la relecture restent un travail distinct sur le [budget](https://github.com/durable-workflow/workflow/issues/859). Cette recette ne branche pas selon `ctx.now()` ni une longueur d’historique recalculée.
+fn latest(ctx: &WorkflowContext, floor: u64) -> durable_workflow::Result<u64> {
+    let revisions = ctx.signals("changed")?;
+    Ok(revisions.iter().filter_map(|arguments| arguments[0].as_u64()).fold(floor, u64::max))
+}
 
-## Interrompre et réconcilier {#interrupt-and-reconcile}
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("entities.refresh", |ctx, input| async move {
+        let entity = input[0].as_str().unwrap_or_default().to_owned();
+        let mut applied = input[1].as_u64().unwrap_or(0);
+        let floor = input[2].as_u64().unwrap_or(applied);
+        for _ in 0..50 {
+            let first = ctx.clone();
+            wait_condition!(ctx, "first-change", move || Ok(latest(&first, floor)? > applied)).await?;
+            // Wait until no new "changed" signal arrives for one minute.
+            loop {
+                let seen = ctx.signals("changed")?.len();
+                let quiet = ctx.clone();
+                let outcome = wait_condition!(
+                    ctx,
+                    "quiet-window",
+                    timeout: Duration::from_secs(60),
+                    move || Ok(quiet.signals("changed")?.len() > seen),
+                )
+                .await?;
+                if outcome.is_timed_out() {
+                    break;
+                }
+            }
+            applied = latest(&ctx, floor)?;
+            ctx.activity("entities.apply-revision", json!([entity, applied])).await?;
+        }
+        let pending = latest(&ctx, floor)?;
+        ctx.continue_as_new(json!([entity, applied, pending]))
+    });
+    worker.declare_workflow_signals("entities.refresh", &["changed"])
+}
+```
 
-Pour un arrêt par signal, [sélectionnez entre le signal et l’attente en cours](../features/concurrency.md), puis annulez explicitement l’opération perdante selon sa politique d’annulation prise en charge. La sélection seule n’annule pas les autres opérations. Demander l’arrêt d’une activité ne prouve pas qu’un effet externe n’a jamais eu lieu : utilisez des clés d’idempotence et réconciliez avant de compenser ou de redémarrer. L’annulation immédiate, la terminaison et l’expiration stricte du workflow n’exécutent pas son code de compensation ; utilisez [l’annulation coopérative](./cancellation.md) prise en charge si le nettoyage doit s’exécuter.
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-## Examiner l’historique réel {#inspect-the-actual-history}
+```ts title="debounce.ts"
+import { defineActivity, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-Les mesures Python précédentes ont enregistré :
+export const changed = defineSignal<[revision: number]>('changed');
+export const applyRevision = defineActivity<[entityId: string, revision: number], void>('entities.apply-revision');
 
-| Cas terminé | Événements de l’historique canonique |
-| --- | --- |
-| Une activité distante réussissant à la troisième tentative | 10 au total : 1 planification, 3 démarrages, 2 replanifications, 1 achèvement et 3 événements du cycle de vie de l’exécution |
-| Une activité avec deux heartbeats acceptés | 8 au total : 3 événements d’activité, 2 de heartbeat et 3 du cycle de vie |
-| Deux vérifications réussies séparées par un temporisateur | 11 au total : 6 événements d’activité, 2 de temporisateur et 3 du cycle de vie |
+export const refreshEntity = defineWorkflow(
+  'entities.refresh',
+  async (ctx, entityId: string, applied: number = 0, pending: number = 0) => {
+    let latest = pending;
+    let changes = 0;
+    ctx.setSignalHandler(changed, (revision) => {
+      latest = Math.max(latest, revision);
+      changes += 1;
+    });
+    for (let batch = 0; batch < 50; batch++) {
+      await ctx.condition('first-change', () => latest > applied);
+      // Wait until no new "changed" signal arrives for one minute.
+      for (;;) {
+        const seen = changes;
+        const changedAgain = await ctx.condition('quiet-window', () => changes > seen, { timeout: 60 });
+        if (!changedAgain) {
+          break;
+        }
+      }
+      applied = latest;
+      await ctx.activity(applyRevision, entityId, applied);
+    }
+    return ctx.continueAsNew([entityId, applied, latest]);
+  },
+  { signals: [changed] },
+);
+```
 
-L’exemple de transition a enregistré **8 + 5** événements dans ses exécutions Python. Ce sont des coûts mesurés d’opérations et d’exécutions, pas des totaux universels, des unités de facturation ou des résultats de performance. D’autres commandes, échecs, annulations et métadonnées d’admission du runtime peuvent ajouter des événements. Examinez l’historique de chaque exécution, sa politique de tentatives conservée et ses échéances d’origine au lieu d’estimer la croissance par le seul nombre d’itérations. Les observations exactes et les essais de vérification infructueux sont conservés dans [le justificatif de qualification](https://github.com/durable-workflow/durable-workflow.github.io/issues/283#issuecomment-6288504564).
+</TabItem>
+</Tabs>
+
+Envoyez chaque changement avec
+[signal-with-start](../features/signals.md#signal-with-start) et utilisez un
+identifiant comme `refresh:customer-42`. Le premier changement démarre alors le
+workflow.
+
+Les révisions intermédiaires sont ainsi sautées. N’utilisez pas cette méthode
+pour des choses qui doivent toutes avoir lieu, comme des paiements.

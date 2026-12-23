@@ -23,7 +23,7 @@ import TabItem from '@theme/TabItem';
 对于任何运行时间超过几秒的活动，都请发送心跳并为其设置心跳超时，
 这样崩溃或卡住的 Worker 就能被尽快发现，而不必等到一个很长的
 start-to-close 超时结束。此时这次尝试就用掉了，因此如果希望由另一个 Worker 接手，
-请设置[重试策略](../polyglot/activity-options.md#default-attempts)。
+请设置[重试策略](../defining-workflows/activities.md#options)。
 
 ## Server 记录什么 {#what-the-server-records}
 

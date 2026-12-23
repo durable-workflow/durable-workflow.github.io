@@ -1,95 +1,30 @@
 ---
 sidebar_position: 3
-title: Démarrer des workflows
-description: Démarrer un workflow sur le Durable Workflow Server depuis le client Go, PHP, Python, Rust ou TypeScript, avec un identifiant de workflow, une file de tâches, des arguments, une politique de doublon, un mémo, des attributs de recherche et des délais d’expiration.
+title: Démarrer un workflow
+description: Démarrer un workflow depuis Go, PHP, Python, Rust ou TypeScript, choisir son identifiant, et décider de ce qui se passe quand cet identifiant est déjà utilisé.
 tags:
-  - authoring
-  - workflow-start
-  - visibility
+  - client
+  - workflow-id
 keywords:
   - démarrer un workflow
-  - politique de doublon de workflow
-  - options de démarrage durable workflow
+  - identifiant de workflow
+  - identifiant d’exécution
+  - démarrage en double
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Démarrer des workflows {#starting-workflows}
+# Démarrer un workflow {#starting-workflows}
 
-Un client démarre un workflow en demandant au Server de créer une exécution
-d’un type de workflow enregistré dans une file de tâches. Le démarrage rend la
-main dès que le Server a enregistré l’exécution. Il n’attend pas de worker.
-N’importe quel worker qui interroge la file et enregistre le type exécute le
-workflow.
+Un client demande au Server de démarrer un workflow d’un certain type dans une
+file de tâches. L’appel rend la main dès que le Server l’a enregistré. Aucun
+worker n’a besoin d’être déjà en marche.
 
-## Ce que le Server enregistre et refuse {#what-the-server-records-and-refuses}
+## Exemple {#start-a-workflow}
 
-Un démarrage est un `POST /api/workflows` sur le
-[plan de contrôle](../polyglot/server-api-reference.md#workflow-control-plane).
-Quand il est accepté, le Server, dans une seule transaction :
-
-- réserve l’identifiant de workflow dans l’espace de noms, ou en génère un
-  quand la requête n’en nomme aucun ;
-- crée la première exécution avec un nouvel identifiant d’exécution et le
-  statut `pending` ;
-- enregistre la commande de démarrage et les événements d’historique
-  `StartAccepted` et `WorkflowStarted`, avec le type, la file de tâches, les
-  arguments encodés, le mémo, les attributs de recherche et les échéances ;
-- crée la première tâche de workflow dans la file de tâches.
-
-La réponse contient `workflow_id`, `run_id` et un `outcome` : `started_new`,
-ou `returned_existing_active` quand la politique de doublon a renvoyé une
-exécution déjà ouverte.
-
-Le Server refuse un démarrage et ne crée aucune exécution quand :
-
-| Refus | Statut et `reason` |
-| --- | --- |
-| L’identifiant de workflow est déjà utilisé et la [politique de doublon](#duplicate-policy) refuse le démarrage. | `409`, `instance_already_started`. Le refus est aussi enregistré comme événement `StartRejected` sur l’exécution existante. |
-| L’identifiant de workflow est réservé dans un autre espace de noms. | `409`, `workflow_id_reserved_in_namespace` |
-| Tous les workers actifs de la file de tâches sont en cours de drainage. | `409`, `task_queue_draining` |
-| Un champ est invalide, par exemple un identifiant de workflow qui enfreint les [règles d’identifiant](./workflow-id.md#user-defined-instance-ids), une politique de doublon inconnue ou une valeur d’attribut de recherche qui ne correspond pas à son type enregistré. | `422` avec les champs en erreur |
-| Le corps de la requête dépasse la limite de charge utile. | `413`, `payload_too_large` |
-
-## Politique de doublon {#duplicate-policy}
-
-`duplicate_policy` décide de ce qui se passe quand l’identifiant de workflow
-est déjà utilisé. Les deux politiques créent une exécution quand l’identifiant
-est inutilisé.
-
-| Politique | L’identifiant a une exécution ouverte | L’exécution de l’identifiant est fermée |
-| --- | --- | --- |
-| `fail` (par défaut) | Refuser le démarrage. | Refuser le démarrage. |
-| `use-existing` | Renvoyer l’exécution ouverte sans en démarrer une autre. Ses arguments d’origine restent en vigueur. | Refuser le démarrage. |
-
-Aucune politique ne rouvre une exécution fermée ni ne remplace une exécution.
-Utilisez un nouvel identifiant de workflow pour une nouvelle exécution.
-
-Le Server enregistre un tel démarrage sur l’exécution existante : un démarrage
-refusé comme
-[`StartRejected`](../polyglot/history-events.md#startrejected), et un démarrage
-auquel `use-existing` répond par l’exécution ouverte comme un second
-[`StartAccepted`](../polyglot/history-events.md#startaccepted). Aucun des deux ne
-donne de tâche de workflow à l’exécution.
-
-:::note SDK TypeScript, versions antérieures à 0.4.6
-
-Passez à la version 0.4.7 ou ultérieure. Jusqu’à la version 0.4.5 incluse, un
-démarrage refusé arrête l’exécution ouverte : ses tâches de workflow échouent à
-partir de ce moment. En attendant la mise à niveau, utilisez `use-existing`, qui
-ne refuse pas le démarrage tant que l’exécution est ouverte.
-
-Après la mise à niveau, les exécutions arrêtées pendant une attente reprennent
-d’elles-mêmes. Celles dont une tâche de workflow était en cours quand le
-démarrage a été refusé nécessitent en plus `handle.repair()`.
-
-:::
-
-## Démarrer un workflow {#start-a-workflow}
-
-Chaque exemple démarre `orders.process` avec l’identifiant de workflow
-`order-1042` dans la file de tâches `orders`, puis attend le résultat.
+Chaque exemple démarre `orders.process` avec l’identifiant `order-1042` et
+attend le résultat.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -135,14 +70,6 @@ func StartOrder(ctx context.Context) (string, error) {
 }
 ```
 
-`client.StartOptions` prend aussi `RunTimeout` et `SearchAttributes`, et
-`handle.StartOutcome` indique si le démarrage a créé une exécution ou renvoyé
-une exécution ouverte. Un démarrage refusé renvoie une `*client.Error` dont le
-`Code` est la `reason` du Server. `sdk.StartNamed` démarre un workflow par son
-nom avec des arguments positionnels. Consultez
-[Options de démarrage](../polyglot/go.md#start-options) dans le guide du SDK
-Go.
-
 </TabItem>
 <TabItem value="php" label="PHP">
 
@@ -168,10 +95,6 @@ $handle = $client->startWorkflow(
 
 $receipt = $handle->result(timeoutSeconds: 60);
 ```
-
-`startWorkflow()` prend aussi `runTimeoutSeconds` et `searchAttributes`. Un
-démarrage refusé lève une `ServerException` dont la `reason` est celle du
-Server. Consultez [Démarrer et inspecter un workflow](../polyglot/php.md#start-and-inspect-a-workflow).
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -203,10 +126,6 @@ async def main():
 
 asyncio.run(main())
 ```
-
-`start_workflow()` prend aussi `run_timeout_seconds` et `search_attributes`.
-Un démarrage en doublon refusé lève `WorkflowAlreadyStarted`. Consultez
-[Opérations sur les workflows](../polyglot/python.md#workflow-operations).
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -241,13 +160,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-`Client::start_workflow` démarre avec la politique `fail` par défaut du
-Server, et `start_workflow_with_options` ajoute les délais d’expiration
-d’exécution et de run, le mémo et les attributs de recherche. Une
-suppression d’attribut de recherche est refusée avant l’envoi du démarrage.
-Un démarrage refusé renvoie `Error::Http` avec le statut `409`. Consultez
-[Démarrer avec des délais d’expiration de workflow appliqués par le serveur](../polyglot/rust.md#start-with-server-enforced-workflow-timeouts).
-
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
@@ -270,31 +182,69 @@ const handle = await client.start('orders.process', {
 console.log(handle.startOutcome, await handle.result());
 ```
 
-`client.start()` prend une référence `defineWorkflow` ou un nom de type, ainsi
-que `runTimeoutSeconds`, `businessKey` et `searchAttributes`. Un démarrage
-refusé lève une `ServerError` dont la `reason` est celle du Server. Consultez
-[Démarrer un workflow avec le client](../polyglot/typescript.md#client).
-
 </TabItem>
 </Tabs>
 
-## Options de démarrage par SDK {#start-options-by-sdk}
+Les cinq SDK acceptent un [mémo](../features/memo.md), des [attributs de
+recherche](../features/search-attributes.md) et des [limites de
+temps](../features/timeouts.md) pour tout le workflow. Pour démarrer un workflow
+et lui envoyer un signal en un seul appel, consultez
+[Signaux](../features/signals.md#signal-with-start).
 
-| Champ de démarrage | Go | PHP | Python | Rust | TypeScript |
-| --- | --- | --- | --- | --- | --- |
-| `workflow_id`, `task_queue`, arguments | Oui | Oui | Oui | Oui | Oui |
-| `duplicate_policy` | Oui | Oui | Oui | Oui | Oui |
-| `execution_timeout_seconds`, `run_timeout_seconds` | Oui | Oui | Oui | Oui | Oui |
-| `memo` | Oui | Oui | Oui | Oui | Oui |
-| `search_attributes` | Oui | Oui | Oui | Oui | Oui |
-| `business_key` | Non | Non | Non | Non | Oui |
+## Choisir un identifiant de workflow {#choosing-a-caller-supplied-id}
 
-Chaque client SDK exige un identifiant de workflow. Un appelant HTTP direct
-peut l’omettre et lire l’identifiant généré dans la réponse. Consultez
-[Identifiant de workflow](./workflow-id.md) pour savoir comment le choisir,
-[Transmettre des données](./passing-data.md) pour les arguments, et
-[Délais d’expiration](../features/timeouts.md), [Mémo](../features/memo.md) et
-[Attributs de recherche](../features/search-attributes.md) pour ces champs.
+Nommez l’identifiant d’après l’objet du workflow, par exemple `order-1042`.
+Quand votre programme ne sait pas si un démarrage a abouti, il peut renvoyer le
+même démarrage sans créer un second workflow.
 
-Pour démarrer un workflow et lui remettre un signal en une seule requête,
-utilisez signal-with-start ; consultez [Signaux](../features/signals.md).
+- Un identifiant compte de 1 à 128 caractères : lettres ASCII, chiffres, `.`,
+  `_`, `-` et `:`.
+- Il est unique sur tout le Server, pas seulement dans votre espace de noms. Si
+  plusieurs applications partagent un Server, ajoutez un préfixe.
+- Il n’est pas secret. Il apparaît dans Waterline, dans des adresses, des
+  journaux et des exports. N’y mettez ni noms, ni adresses e-mail, ni jetons.
+
+## Quand l’identifiant est déjà utilisé {#duplicate-policy}
+
+| Politique de doublon | Un workflow avec cet identifiant est ouvert | Il est terminé |
+| --- | --- | --- |
+| `fail` (par défaut) | Le démarrage est refusé. | Le démarrage est refusé. |
+| `use-existing` | Vous obtenez le workflow ouvert. Votre nouvelle entrée est ignorée. | Le démarrage est refusé. |
+
+Un identifiant de workflow ne redevient pas libre quand le workflow est terminé.
+Utilisez-en un nouveau, comme `order-1042-retry`.
+
+Le refus indique `instance_already_started`. En Python, c’est l’exception
+`WorkflowAlreadyStarted`. Les autres SDK rapportent la raison du Server dans
+leur erreur habituelle.
+
+## Identifiant de workflow et identifiant d’exécution {#instance-ids-and-run-ids}
+
+L’identifiant de workflow reste le même pendant toute la vie d’un workflow. Un
+workflow peut avoir plusieurs exécutions, l’une après l’autre, car
+[continue-as-new](../features/continue-as-new.md) termine une exécution et
+démarre la suivante. Le Server donne à chaque exécution son propre identifiant.
+
+Les signaux, requêtes de lecture, mises à jour et annulations vont à l’exécution
+la plus récente quand vous ne donnez que l’identifiant de workflow. C’est
+presque toujours ce que vous voulez. Utilisez un identifiant d’exécution pour
+examiner une exécution précise.
+
+Un workflow et ses activités peuvent lire les deux :
+
+| SDK | Dans un workflow | Dans une activité |
+| --- | --- | --- |
+| Go | `ctx.WorkflowID()`, `ctx.RunID()` | `worker.ActivityInfoFromContext(ctx)` `.WorkflowID`, `.RunID` |
+| PHP | `$context->workflowId`, `$context->runId` | `$context->workflowId`, `$context->runId` |
+| Python | `ctx.workflow_id`, `ctx.run_id` | `activity.context().info` `.workflow_id`, `.run_id` |
+| Rust | `ctx.workflow_identity()?` `.workflow_id`, `.run_id` | `ctx.workflow_id()`, `ctx.run_id()` |
+| TypeScript | `ctx.workflowId`, `ctx.runId` | `ctx.info.workflowId`, `ctx.info.runId` |
+
+## Autres refus {#what-the-server-records-and-refuses}
+
+| Raison | Que faire |
+| --- | --- |
+| `workflow_id_reserved_in_namespace` | Un autre espace de noms utilise cet identifiant. Choisissez-en un autre. |
+| `task_queue_draining` | Tous les workers de la file sont sur le point de s’arrêter. Démarrez un nouveau worker ou réessayez plus tard. |
+| `payload_too_large` | Passez un identifiant ou un lien à la place des données. Consultez [Transmettre des données](./passing-data.md). |
+| Statut `422` | La réponse nomme le champ incorrect. |

@@ -62,7 +62,7 @@ elapsed time of at most seven days, a retry backoff of at most 86,400 seconds, a
 details of at most 64 KiB. It refuses a completion whose command breaks
 these bounds and records nothing from it.
 
-Workers that also run [cooperative cancellation](../polyglot/cancellation.md)
+Workers that also run [cooperative cancellation](./cancel-and-terminate.md)
 can use the prepared path the Server advertises as
 `prepared_local_activities`. There the Server admits each attempt before the
 callback runs and records its heartbeats and outcome as they happen. This is
@@ -294,8 +294,5 @@ as interrupted once its lease runs out, and retried if attempts remain.
 - **PHP:** `enablePreparedLocalActivities` turns on the prepared path.
 - **TypeScript:** local activities run in the root scope, outside combinators.
 
-See [Portable Worker Affinity](../polyglot/portable-worker-affinity.md) for
-how workers declare the capability, and
-[Activity Execution Model](./activity-execution-model.md) for how local
-activities compare with queued activities, worker sessions and sticky
-execution.
+See [Which kind of activity](../defining-workflows/activities.md#choosing-a-primitive)
+for when to use one.

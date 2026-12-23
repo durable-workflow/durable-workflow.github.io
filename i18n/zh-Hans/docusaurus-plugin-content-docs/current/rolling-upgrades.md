@@ -50,7 +50,7 @@ Server 副本和 Worker 独立升级。
 ### Worker SDK 与构建身份 {#worker-sdk-and-build-identity}
 
 - **Worker 为每个构建打标签。** 每个可能参与滚动升级的 Worker 都必须通过 `POST /api/worker/register` 使用稳定的 `build_id` 注册。无版本群组（`build_id: null`）是发布前的默认值；[Worker 构建 ID 发布指南](/docs/polyglot/worker-build-id-rollout)说明了第一次切换。
-- **保留原始路由并验证变更后的定义。** 运行会保留其构建绑定以及在 `WorkflowStarted` 中记录的指纹。原生 Server 始终优先选择具有所记录定义的合格 Worker。如果已不存在这样的 Worker，带有 `workflow_entry_arguments_validation` 的替代 Worker 可以在原有的命名空间、队列、类型、构建和重放保护下认领。SDK 仍须验证原始输入并重放已提交的命令。请遵循[按定义路由](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution)和[入口兼容性](./features/versioning.md#service-sdk-entry-safeguard)，并在新路径通过验证前保留回滚产物。
+- **保留原始路由并验证变更后的定义。** 运行会保留其构建绑定以及在 `WorkflowStarted` 中记录的指纹。原生 Server 始终优先选择具有所记录定义的合格 Worker。如果已不存在这样的 Worker，带有 `workflow_entry_arguments_validation` 的替代 Worker 可以在原有的命名空间、队列、类型、构建和重放保护下认领。SDK 仍须验证原始输入并重放已提交的命令。请遵循[按定义路由](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution)和[受阻运行的处理步骤](./features/versioning.md#blocked-run)，并在新路径通过验证前保留回滚产物。
 
 ## 重叠窗口内的排空与准入 {#drain-and-admission-during-the-overlap-window}
 

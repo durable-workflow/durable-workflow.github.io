@@ -1,70 +1,67 @@
 ---
 sidebar_position: 15
-title: Versionado
-description: Cambia el código de workflow mientras hay ejecuciones abiertas, con marcadores de parche y de versión que registra el Durable Workflow Server, parches escalonados, la comprobación de uso de versiones y argumentos de workflow y de actividad compatibles, en los SDK de Go, PHP, Python, Rust y TypeScript.
+title: Cambiar un workflow con ejecuciones abiertas
+description: Despliega código de workflow nuevo sin romper las ejecuciones que ya están abiertas. Qué cambios no tienen riesgo, cuáles necesitan un marcador de versión, una prueba de replay y cómo quitar el código antiguo, en Go, PHP, Python, Rust y TypeScript.
 tags:
   - versioning
-  - determinism
+  - testing
   - deployments
 keywords:
   - versionado de workflows
+  - cambiar la entrada de un workflow
   - patched
   - getVersion
+  - parches escalonados
+  - prueba de replay
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Versionado {#versioning}
+# Cambiar un workflow con ejecuciones abiertas {#versioning}
 
-Los workflows pueden permanecer abiertos durante meses mientras su código sigue
-cambiando. Un worker hace el replay de cada ejecución a partir de su historial,
-así que el código nuevo debe hacer las mismas llamadas durables, en el mismo
-orden, que el código que registró ese historial. De lo contrario, un cambio que
-añade, elimina o reordena una actividad, un temporizador, un workflow hijo o
-una espera haría fallar el replay de todas las ejecuciones que ya lo hayan
-pasado.
+Una ejecución puede seguir abierta durante meses. Cuando un worker la continúa,
+vuelve a ejecutar tu código de workflow desde el principio y compara cada paso
+con el historial registrado. Por eso el código nuevo debe dar los mismos pasos,
+en el mismo orden, que el código que escribió el historial. También tiene que
+leer la entrada y los resultados que escribió el código antiguo, porque nada los
+convierte.
 
-Un marcador de versión resuelve esto. La primera vez que una ejecución llega a
-un punto de cambio, registra qué rama tomó. Durante el replay, la ejecución lee
-la elección registrada en lugar de volver a decidir, de modo que las ejecuciones
-antiguas mantienen su camino antiguo y las nuevas toman el nuevo.
+Un cambio puede funcionar en todas las ejecuciones nuevas y aun así detener las
+que están abiertas.
 
-## Qué registra el Server {#what-the-server-records}
+## Qué necesita cada cambio {#decide}
 
-Un punto de cambio envía un comando `record_version_marker` con un `change_id`
-y los valores enteros `version`, `min_supported` y `max_supported`. El Server
-rechaza la finalización de la tarea de workflow si el ID de cambio está vacío o
-si una versión no es un entero. En caso contrario, registra un evento
-`VersionMarkerRecorded`.
+Un paso es una actividad, un temporizador, un workflow hijo o una espera.
 
-Es el worker, no el Server, quien decide qué versión registrar y comprueba el
-replay contra ella:
+| Cambio | Qué hacer |
+| --- | --- |
+| Añadir un campo de entrada, o un argumento al final | Dale un valor predeterminado. |
+| Renombrar un campo de entrada | [Lee los dos nombres](#example). |
+| Quitar un campo de entrada | Deja de leerlo. |
+| Quitar o reordenar argumentos posicionales | No lo hagas. Los valores registrados acabarían en el parámetro equivocado. Deja el argumento antiguo en su sitio e ignóralo. |
+| Cambiar el tipo o la unidad de un campo | Añade un campo con un nombre nuevo y trátalo como un cambio de nombre. |
+| Añadir un campo al resultado de una actividad | Léelo con un valor predeterminado. |
+| Añadir, quitar, reordenar o sustituir un paso | [Usa `patched()`](#example). |
+| Cambiar cuánto espera un temporizador | Usa `patched()`. |
+| Cambiar lo que pasas a una actividad | En Go, usa `patched()`. En los demás SDK, una ejecución que ya pasó ese paso conserva su resultado registrado. |
+| Cambiar lo que significa la entrada o el resultado de una actividad | Añade una actividad con un nombre nuevo y elige entre las dos con `patched()`. |
+| Reescribir la mayor parte del workflow | [Usa un tipo de workflow nuevo](#new-type). |
 
-- Una ejecución que llega por primera vez a un punto de cambio registra la
-  versión admitida más reciente.
-- Una ejecución que registró un marcador hace el replay con esa versión.
-- Una ejecución que pasó el punto de cambio antes de que existiera no tiene
-  marcador. Hace el replay con la versión por defecto, `-1`, que selecciona la
-  rama heredada.
-- Una versión registrada fuera del rango admitido por el código hace fallar el
-  replay de esa ejecución.
+Una actividad que espera su siguiente intento también conserva su entrada
+antigua, y puede ejecutarse en un worker nuevo.
 
-Usa un ID de cambio por cada cambio lógico y nunca lo reutilices para un cambio
-distinto. Un marcador pertenece a su ejecución: una ejecución iniciada al
-continuar como nueva ejecución empieza sin marcadores.
+## Ejemplo: renombrar un campo y añadir un paso {#example}
 
-## Aplicar un parche a un cambio {#patched}
-
-`patched()` es la forma habitual: registra la versión `1` para las ejecuciones
-nuevas y devuelve true para ellas, y devuelve false para las ejecuciones que
-pasaron el punto de cambio antes de que existiera. Cada ejemplo añade una
-comprobación de fraude antes de cobrar un pedido.
+La versión 1 de este workflow recibía un pedido con un `amount` y lo cobraba. La
+versión 2 llama al campo `amount_cents` y comprueba si hay fraude antes de
+cobrar. Una ejecución abierta tiene el nombre antiguo en su entrada, y puede que
+ya se haya cobrado.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-```go
+```go title="process_order.go"
 package orders
 
 import (
@@ -73,28 +70,54 @@ import (
 )
 
 type Order struct {
-	ID string
+	ID          string `json:"id"`
+	AmountCents *int   `json:"amount_cents,omitempty"`
+	Amount      *int   `json:"amount,omitempty"` // the old name, in recorded runs
+}
+
+type Charge struct {
+	OrderID string `json:"order_id"`
+	Cents   int    `json:"cents"`
+}
+
+type Receipt struct {
+	Number string `json:"number"`
+	Cents  int    `json:"cents"`
 }
 
 var (
-	CheckFraud = dw.Activity[Order, bool]("orders.check-fraud")
-	Charge     = dw.Activity[Order, string]("orders.charge")
+	ProcessOrder = dw.Workflow[Order, Receipt]("orders.process")
+	checkFraud   = dw.Activity[Charge, bool]("orders.check-fraud")
+	charge       = dw.Activity[Charge, string]("orders.charge")
 )
 
-func processOrder(ctx workflow.Context, order Order) (string, error) {
+func processOrder(ctx workflow.Context, order Order) (Receipt, error) {
+	cents := order.AmountCents
+	if cents == nil {
+		cents = order.Amount
+	}
+	payment := Charge{OrderID: order.ID, Cents: *cents}
+
 	if workflow.Patched(ctx, "orders.fraud-check") {
-		if _, err := workflow.CallActivity(ctx, CheckFraud, order); err != nil {
-			return "", err
+		if _, err := workflow.CallActivity(ctx, checkFraud, payment); err != nil {
+			return Receipt{}, err
 		}
 	}
-	return workflow.CallActivity(ctx, Charge, order)
+	number, err := workflow.CallActivity(ctx, charge, payment)
+	if err != nil {
+		return Receipt{}, err
+	}
+	return Receipt{Number: number, Cents: payment.Cents}, nil
 }
 ```
+
+Un puntero muestra si un campo estaba presente. Un `int` normal leería un campo
+ausente como `0`.
 
 </TabItem>
 <TabItem value="php" label="PHP">
 
-```php
+```php title="src/ProcessOrderWorkflow.php"
 <?php
 
 use DurableWorkflow\Attribute\Workflow;
@@ -103,13 +126,20 @@ use DurableWorkflow\Worker\WorkflowContext;
 final class ProcessOrderWorkflow
 {
     #[Workflow('orders.process')]
-    public function run(WorkflowContext $context, string $orderId): string
+    public function run(WorkflowContext $context, array $order): array
     {
-        if ($context->patched('orders.fraud-check')) {
-            $context->activity('orders.check-fraud', [$orderId]);
-        }
+        // Recorded runs have the old name, 'amount'.
+        $payment = [
+            'order_id' => $order['id'],
+            'cents' => $order['amount_cents'] ?? $order['amount'],
+        ];
 
-        return $context->activity('orders.charge', [$orderId]);
+        if ($context->patched('orders.fraud-check')) {
+            $context->activity('orders.check-fraud', [$payment]);
+        }
+        $number = $context->activity('orders.charge', [$payment]);
+
+        return ['number' => $number, 'cents' => $payment['cents']];
     }
 }
 ```
@@ -117,31 +147,52 @@ final class ProcessOrderWorkflow
 </TabItem>
 <TabItem value="python" label="Python">
 
-```python
+```python title="process_order.py"
 from durable_workflow import workflow
 
 
 @workflow.defn(name="orders.process")
 class ProcessOrder:
-    def run(self, ctx, order_id):
+    def run(self, ctx, order):
+        # Recorded runs have the old name, "amount".
+        cents = order["amount_cents"] if "amount_cents" in order else order["amount"]
+        payment = {"order_id": order["id"], "cents": cents}
+
         if (yield ctx.patched("orders.fraud-check")):
-            yield ctx.schedule_activity("orders.check-fraud", [order_id])
-        return (yield ctx.schedule_activity("orders.charge", [order_id]))
+            yield ctx.schedule_activity("orders.check-fraud", [payment])
+        number = yield ctx.schedule_activity("orders.charge", [payment])
+        return {"number": number, "cents": cents}
 ```
 
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-```rust
-use durable_workflow::{json, Worker};
+```rust title="src/lib.rs"
+use durable_workflow::{json, Error, Worker};
+use serde::{Deserialize, Serialize};
+
+#[derive(Deserialize)]
+struct Order {
+    id: String,
+    #[serde(alias = "amount")] // the old name, in recorded runs
+    amount_cents: i64,
+}
+
+#[derive(Serialize)]
+struct Receipt {
+    number: String,
+    cents: i64,
+}
 
 pub fn register(worker: &mut Worker) {
-    worker.register_workflow("orders.process", |ctx, input| async move {
-        let order_id = input.get(0).cloned().unwrap_or_default();
+    worker.register_typed_workflow("orders.process", |ctx, order: Order| async move {
+        let payment = json!([{ "order_id": order.id, "cents": order.amount_cents }]);
+
         if ctx.patched("orders.fraud-check")? {
-            ctx.activity("orders.check-fraud", json!([order_id.clone()])).await?;
+            ctx.activity("orders.check-fraud", payment.clone()).await?;
         }
-        ctx.activity("orders.charge", json!([order_id])).await
+        let number: String = ctx.activity_typed("orders.charge", payment).await?;
+        Ok::<_, Error>(Receipt { number, cents: order.amount_cents })
     });
 }
 ```
@@ -152,54 +203,289 @@ pub fn register(worker: &mut Worker) {
 ```ts title="process-order.ts"
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-const checkFraud = defineActivity<[orderId: string], boolean>('orders.check-fraud');
-const charge = defineActivity<[orderId: string], string>('orders.charge');
+// Recorded runs have the old name, `amount`.
+type Order = { id: string; amount_cents: number } | { id: string; amount: number };
+type Payment = { order_id: string; cents: number };
 
-export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+const checkFraud = defineActivity<[payment: Payment], boolean>('orders.check-fraud');
+const charge = defineActivity<[payment: Payment], string>('orders.charge');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, order: Order) => {
+  const cents = 'amount_cents' in order ? order.amount_cents : order.amount;
+  const payment = { order_id: order.id, cents };
+
   if (await ctx.patched('orders.fraud-check')) {
-    await ctx.activity(checkFraud, orderId);
+    await ctx.activity(checkFraud, payment);
   }
-  return await ctx.activity(charge, orderId);
+  const number = await ctx.activity(charge, payment);
+  return { number, cents };
 });
 ```
 
 </TabItem>
 </Tabs>
 
-Una ejecución mantiene su primera decisión para un ID de cambio, de modo que las
-llamadas posteriores con el mismo ID en esa ejecución devuelven la misma
-respuesta.
+`patched()` registra su respuesta en el historial. Devuelve true para las
+ejecuciones nuevas, y false para una ejecución que pasó por este punto antes de
+que existiera la comprobación. La respuesta es la misma en cada replay de la
+ejecución. Usa un ID de cambio nuevo, como `orders.fraud-check`, para cada
+cambio.
 
-## Versiones por rango {#get-version}
+No des al nuevo nombre del campo un valor predeterminado como `0`. Un pedido
+antiguo se procesaría entonces con un importe de cero, y nada avisaría de un
+error.
 
-Cuando un punto de cambio pasa por varias versiones, `getVersion()` recibe la
-versión más antigua y la más reciente que admite el código y devuelve la que
-debe ejecutarse. Las ejecuciones nuevas registran la más reciente; las
-ejecuciones sin marcador obtienen `-1`.
+## Probar el cambio con una ejecución registrada {#test}
 
-| SDK | Llamada |
+Guarda una ejecución que completó la versión 1:
+
+```bash
+dw workflow:history-export "$WORKFLOW_ID" "$RUN_ID" --output-file=replay/order-1042.json
+```
+
+Esta prueba ejecuta el código nuevo contra esa grabación. No necesita un Server
+ni llama a ninguna actividad.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go title="process_order_test.go"
+package orders
+
+import (
+	"os"
+	"testing"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+func TestRecordedOrderStillReplays(t *testing.T) {
+	var registry worker.Registry
+	if err := worker.RegisterWorkflow(&registry, ProcessOrder, processOrder); err != nil {
+		t.Fatal(err)
+	}
+	export, err := os.ReadFile("replay/order-1042.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Compares each step, its arguments and the final result with the recording.
+	if err := worker.ReplayExport(t.Context(), &registry, export); err != nil {
+		t.Fatal(err)
+	}
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php title="tests/ProcessOrderReplayTest.php"
+<?php
+
+use DurableWorkflow\Codec\AvroPayloadCodec;
+use DurableWorkflow\Worker\Replayer;
+use DurableWorkflow\Worker\WorkflowContext;
+use PHPUnit\Framework\TestCase;
+
+final class ProcessOrderReplayTest extends TestCase
+{
+    public function test_a_recorded_order_still_replays(): void
+    {
+        $export = json_decode(file_get_contents('replay/order-1042.json'), true);
+        $codec = new AvroPayloadCodec();
+
+        // Throws NonDeterministicWorkflow when a step differs from the recording.
+        $result = (new Replayer($codec))->replay(
+            fn (WorkflowContext $context, array $order) => (new ProcessOrderWorkflow())->run($context, $order),
+            $export['history_events'],
+            $codec->decodeEnvelope($export['payloads']['arguments']['data']),
+            'orders',
+        );
+
+        // Replay doesn't compare the values, so the test does.
+        $this->assertSame(
+            ['number' => 'receipt-1', 'cents' => 4200],
+            $codec->decodeEnvelope($result->commands[0]['result']),
+        );
+    }
+}
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python title="test_process_order.py"
+import json
+from pathlib import Path
+
+from durable_workflow import Replayer
+
+from process_order import ProcessOrder
+
+
+def test_a_recorded_order_still_replays():
+    export = json.loads(Path("replay/order-1042.json").read_text())
+
+    # Raises NonDeterministicReplayError when a step differs from the recording.
+    outcome = Replayer(workflows=[ProcessOrder]).replay(export)
+
+    # Replay doesn't compare the values, so the test does.
+    assert outcome.commands[0].result == {"number": "receipt-1", "cents": 4200}
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust title="tests/replay.rs"
+use durable_workflow::testing::{WorkflowEnvironment, WorkflowHistory};
+use durable_workflow::{Client, Worker};
+
+#[test]
+fn a_recorded_order_still_replays() -> Result<(), Box<dyn std::error::Error>> {
+    let mut worker = Worker::new(Client::new("http://localhost:8080")?, "orders");
+    orders::register(&mut worker);
+
+    let export = serde_json::from_slice(&std::fs::read("replay/order-1042.json")?)?;
+    // Compares each step and the final result with the recording. Contacts no Server.
+    let report = WorkflowEnvironment::from_worker(worker).replay(&WorkflowHistory::from_export(export)?)?;
+    assert!(report.completed);
+    Ok(())
+}
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="process-order.test.ts"
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { fromEnvelope } from '@durable-workflow/sdk';
+import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { processOrder } from './process-order.ts';
+
+test('a recorded order still replays', async () => {
+  const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
+  // An export calls the field `type`; replay() reads `event_type`.
+  const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
+    ...event,
+    event_type: event.type,
+  }));
+
+  // Compares each step and the final result with the recording.
+  const result = await replay(processOrder, events, {
+    input: [{ id: '1042', amount: 4200 }],
+    decodePayload: (payload) => fromEnvelope(payload),
+  });
+  assert.equal(result.outcome, 'completed', JSON.stringify(result));
+});
+```
+
+</TabItem>
+</Tabs>
+
+Para verla fallar, quita la condición `patched()` de modo que la comprobación de
+fraude se ejecute siempre. La prueba informa entonces de que el workflow pidió
+`orders.check-fraud` donde la grabación tiene `orders.charge`.
+
+| SDK | Un paso distinto | Argumentos de actividad distintos | Un resultado final distinto | Acepta una ejecución abierta |
+| --- | --- | --- | --- | --- |
+| Go | Sí | Sí | Sí | No |
+| PHP | Sí | No | Lo compara tu prueba | Sí |
+| Python | Sí | No | Lo compara tu prueba | Sí |
+| Rust | Sí | No | Sí | Sí |
+| TypeScript | Sí | No | Sí | Sí |
+
+Una grabación cubre solo el camino que siguió esa ejecución. Guarda una por cada
+camino en el que puedan estar tus ejecuciones abiertas. Antes de volver a una
+versión anterior, prueba ese código con grabaciones de la más nueva.
+
+## Desplegar el cambio {#deploy-order}
+
+Durante un despliegue conviven workers antiguos y nuevos, y cualquiera de ellos
+puede recibir cualquier ejecución. Cambia entonces la entrada en este orden:
+
+1. Despliega workers que lean tanto la entrada antigua como la nueva.
+2. Cuando no quede ningún worker antiguo, empieza a enviar la entrada nueva.
+3. Quita el código de la entrada antigua cuando ninguna ejecución abierta la
+   tenga.
+
+Un paso nuevo tiene el mismo problema: un worker antiguo no puede continuar una
+ejecución que un worker nuevo ha enviado a la rama nueva. Detén los workers
+antiguos antes de arrancar los nuevos, o usa un parche escalonado.
+
+### Parches escalonados {#staged-patches}
+
+Con un parche escalonado, ninguna ejecución toma la rama nueva hasta que tú lo
+digas. El Server solo lo permite cuando todos los workers en marcha de la cola
+de tareas conocen el cambio.
+
+Antes de nada, pon `DW_WORKFLOW_TURN_ENROLLMENT=true` en todos los nodos del
+Server. Solo las ejecuciones que se inicien después pueden tomar un parche
+escalonado.
+
+1. **Indica el ID de cambio en los ajustes del worker** y deja `patched()` en el
+   workflow:
+
+   | SDK | Ajuste |
+   | --- | --- |
+   | Go | `worker.Config{SupportedPatchIDs: []string{"orders.fraud-check"}}` |
+   | PHP | `Worker::create($client, 'orders', supportedPatchIds: ['orders.fraud-check'])` |
+   | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
+   | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
+   | TypeScript | `new Worker({ taskQueue: 'orders', supportedPatchIds: ['orders.fraud-check'] })` |
+
+2. **Registra el cambio** para la cola de tareas, con un token de operador:
+
+   ```bash
+   curl -fsS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/task-queues/orders/staged-workflow-patches" \
+     -H "Authorization: Bearer $DW_OPERATOR_TOKEN" \
+     -H "X-Namespace: default" \
+     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
+     -H "Content-Type: application/json" \
+     -d '{"change_id": "orders.fraud-check"}'
+   ```
+
+3. **Despliega los workers nuevos.** Un `GET` a la misma dirección muestra el
+   cambio como `unready` hasta que todos los workers de workflow de la cola lo
+   indiquen. Después muestra `inactive`. Todas las ejecuciones siguen tomando la
+   rama antigua.
+4. **Actívalo:** envía el mismo `POST` a `.../staged-workflow-patches/activate`.
+   Desde ese momento, una ejecución que llega al cambio por primera vez toma la
+   rama nueva. Esto no se puede deshacer.
+
+Si vuelves a workers que no conocen el cambio, las decisiones nuevas toman otra
+vez la rama antigua. Las ejecuciones que ya tienen una decisión esperan a un
+worker que lo conozca, así que mantén uno en marcha hasta que terminen.
+
+## Quitar la rama antigua {#check-version-usage}
+
+Comprueba primero que ninguna ejecución abierta la necesita:
+
+```bash
+dw workflow:version-usage orders.process orders.fraud-check --min-version=1
+```
+
+La rama antigua se puede quitar cuando **legacy** y **unknown** son cero.
+Unknown son las ejecuciones sin una respuesta registrada: pasaron por el punto
+del cambio antes de que este existiera, o todavía no han llegado a él.
+
+| Dónde | Cómo |
 | --- | --- |
-| Go | `version, err := workflow.GetVersion(ctx, "orders.pricing", workflow.DefaultVersion, 2)` |
-| PHP | `$version = $context->getVersion('orders.pricing', -1, 2);` |
-| Python | `version = yield ctx.get_version("orders.pricing", -1, 2)` |
-| Rust | `let version = ctx.get_version("orders.pricing", -1, 2)?;` |
-| TypeScript | `const version = await ctx.getVersion('orders.pricing', DEFAULT_VERSION, 2);` |
+| Waterline | La página **Version usage**. |
+| CLI | `dw workflow:version-usage <workflow-type> <change-id> --min-version=N`, con `--state`, `--limit`, `--namespace` y `--json`. |
+| API del Server | `GET /api/workflow-version-usage` en Server 3.12.0 o posterior, que anuncia `capabilities.workflow_version_usage`. |
+| Go | `c.WorkflowVersionUsage(ctx, client.VersionUsageOptions{WorkflowType: "orders.process", ChangeID: "orders.fraud-check", MinVersion: 1})` |
+| PHP | `$client->workflowVersionUsage('orders.process', 'orders.fraud-check', 1)` |
+| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)`, desde la versión 2.56.0 |
+| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?`, desde la versión 6.8.0 |
+| TypeScript | No hay método en el cliente; usa la CLI o la API del Server. |
 
-Ramifica según el valor devuelto y conserva una rama para cada versión entre el
-mínimo y el máximo. Para añadir una versión, sube el máximo y añade su rama.
-Para eliminar la rama más antigua, sube el mínimo, después de que la
-[comprobación de uso de versiones](#check-version-usage) muestre que ninguna
-ejecución abierta la sigue necesitando. Una ejecución cuya versión registrada
-quede por debajo del nuevo mínimo fallará entonces en el replay.
+### Sustituir `patched()` {#deprecate-patch}
 
-## Eliminar la rama heredada {#deprecate-patch}
-
-Cuando ninguna ejecución abierta pueda tomar ya la rama heredada, elimínala y
-sustituye la llamada a `patched()` por `deprecatePatch()` en la misma posición.
-La llamada mantiene el marcador en su sitio para las ejecuciones que lo
-registraron, y las ejecuciones nuevas lo siguen registrando, de modo que los
-historiales de ambos lados de la limpieza pueden hacer el replay. Elimina la
-propia llamada cuando ninguna ejecución abierta tenga ese marcador.
+Borra la rama antigua y pon `deprecatePatch()` donde estaba `patched()`. Así
+sigue funcionando el replay de las ejecuciones que tienen la respuesta en su
+historial. Puedes quitarlo cuando ninguna de esas ejecuciones esté abierta;
+hasta entonces, déjalo en su sitio.
 
 | SDK | Llamada |
 | --- | --- |
@@ -209,191 +495,60 @@ propia llamada cuando ninguna ejecución abierta tenga ese marcador.
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
 | TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
 
+En un parche escalonado, conserva el ID de cambio en los ajustes del worker
+mientras `deprecatePatch()` siga ahí.
+
+### Un cambio con varias versiones {#get-version}
+
+Cuando vuelves a cambiar el mismo punto, `getVersion()` recibe la versión más
+antigua y la más nueva que admite tu código, y devuelve la que hay que ejecutar.
+Las ejecuciones nuevas reciben la más nueva. Las que pasaron por este punto
+antes del primer cambio reciben `-1`.
+
+| SDK | Llamada |
+| --- | --- |
+| Go | `version, err := workflow.GetVersion(ctx, "orders.pricing", workflow.DefaultVersion, 2)` |
+| PHP | `$version = $context->getVersion('orders.pricing', -1, 2);` |
+| Python | `version = yield ctx.get_version("orders.pricing", -1, 2)` |
+| Rust | `let version = ctx.get_version("orders.pricing", -1, 2)?;` |
+| TypeScript | `const version = await ctx.getVersion('orders.pricing', DEFAULT_VERSION, 2);` |
+
+Conserva una rama para cada versión entre las dos. Para eliminar la más antigua,
+sube el mínimo después de hacer la misma comprobación, con `--min-version`
+puesto en el nuevo mínimo.
+
+## Usar un tipo de workflow nuevo {#new-type}
+
+Cuando cambia la mayoría de los pasos, los marcadores de versión hacen que el
+código sea difícil de seguir. Registra un segundo workflow, como
+`orders.process.v2`, junto al primero:
+
+1. Despliega workers que registren los dos tipos.
+2. Inicia las ejecuciones nuevas con el tipo nuevo.
+3. Quita el tipo antiguo cuando ninguna de sus ejecuciones esté abierta.
+
+Un workflow que usa [continue-as-new](./continue-as-new.md) vuelve a empezar con
+un historial vacío. La nueva ejecución no tiene marcadores de versión y toma las
+ramas nuevas, pero su entrada viene del código antiguo. Sigue leyendo la entrada
+antigua hasta que todos los workflows hayan continuado con el código nuevo.
+
 ## Cuando una ejecución no puede seguir el código nuevo {#blocked-run}
 
-Una ejecución se detiene cuando un worker no puede hacer su replay con el código
-que tiene. Conserva su historial, pero no continúa por sí sola, ni siquiera
-después de volver al código anterior. Waterline muestra "Replay blocked" y el
-punto del código.
+La ejecución se detiene y sigue abierta, con su historial intacto. Waterline
+muestra «Replay blocked» y el lugar en el código. La ejecución no continúa por
+sí sola, ni siquiera después de que hayas vuelto al código antiguo:
 
-1. Despliega código que pueda hacer el replay de la ejecución: el anterior, o el
-   nuevo con una llamada a `patched()`.
+1. Despliega código que pueda hacer el replay de la ejecución: el código
+   antiguo, o el nuevo con una llamada a `patched()`.
 2. Ejecuta `dw workflow:repair <workflow-id>` para cada ejecución bloqueada.
-   Server 3.74.0 no puede hacerlo si la ejecución espera con un plazo. Con esa
-   versión, envía su señal una segunda vez.
 
-Hazlo antes de que venza el plazo de una espera. Cuando vence, el workflow toma
-el camino de "plazo agotado", aunque la señal llegara a tiempo mientras la
-ejecución estaba bloqueada.
+Hazlo antes de que se agote el límite de tiempo de una espera. Cuando se agota,
+el workflow toma el camino de «tiempo agotado», aunque la señal llegara a tiempo
+mientras la ejecución estaba bloqueada.
 
-## Parches escalonados para despliegues graduales {#staged-patches}
-
-Durante un despliegue gradual, los workers antiguos y los nuevos sondean la
-misma cola. Con una llamada simple a `patched()`, el primer worker nuevo
-registra la rama nueva, y un worker antiguo que tome la siguiente tarea de la
-ejecución no puede hacer su replay. Un parche escalonado cierra esa ventana: los
-workers declaran los ID de cambio que pueden reproducir, las decisiones nuevas
-mantienen la rama heredada hasta que un operador activa el cambio, y un worker
-que no puede reproducir un parche registrado entrega la tarea a otro que sí
-puede.
-
-Los parches escalonados requieren Native Server 3.37.0 o posterior con
-`DW_WORKFLOW_TURN_ENROLLMENT=true`, y workers con el protocolo 1.24. Los workers
-de Go, PHP, Python, Rust y TypeScript (0.4.0 y posteriores) declaran los ID de
-parche admitidos. [Parches escalonados](../polyglot/staged-patches.md) cubre el
-ciclo de vida (escalonar, desplegar, activar, retirar y eliminar), la reversión
-y ejemplos.
-
-## Comprobar las ejecuciones abiertas antes de retirar una rama {#check-version-usage}
-
-Antes de subir una versión mínima o eliminar una rama heredada de `patched()`,
-encuentra las ejecuciones abiertas que aún dependen de ella. Consulta por un
-tipo de workflow, un ID de cambio y la versión mínima que quieres conservar.
-Para un punto de cambio de `patched()`, usa un mínimo de `1`.
-
-Cada ejecución abierta queda en uno de tres estados:
-
-- **legacy:** registró una versión inferior al mínimo, por lo que haría el
-  replay por la rama que quieres eliminar.
-- **current:** registró una versión igual o superior al mínimo.
-- **unknown:** no registró ningún marcador para este ID de cambio
-  (`marker_absent`), o su historial no está disponible (`history_unavailable`)
-  o no es válido (`history_invalid`).
-
-Una ejecución que empezó antes de que existiera el punto de cambio hace el
-replay de la rama heredada sin registrar un marcador, así que aparece como
-**unknown**, no como legacy. Una ejecución que aún no ha llegado al punto de
-cambio también es unknown, y todavía puede registrar la versión heredada. Retira
-una rama solo cuando **legacy y unknown sean ambos cero**, después de haber
-detenido los inicios nuevos que aún podrían tomar el camino antiguo.
-
-Los recuentos cubren todas las ejecuciones abiertas, antes de cualquier filtro
-de estado o límite de página, y no incluyen las ejecuciones cerradas. La
-respuesta es la misma sea cual sea el SDK que registró los marcadores. Los
-resultados se paginan por ID de ejecución; reinicia la consulta después de
-cambiar cualquier cosa.
-
-| Dónde | Cómo |
-| --- | --- |
-| Waterline | La página **Version usage**. |
-| CLI | `dw workflow:version-usage <workflow-type> <change-id> --min-version=N`, con `--state`, `--limit`, `--namespace` y `--json`. |
-| API del Server | `GET /api/workflow-version-usage` en Server 3.12.0 o posterior, que anuncia `capabilities.workflow_version_usage`. |
-| Go | `c.WorkflowVersionUsage(ctx, client.VersionUsageOptions{WorkflowType: "orders.process", ChangeID: "orders.fraud-check", MinVersion: 1})` |
-| PHP | `$client->workflowVersionUsage('orders.process', 'orders.fraud-check', 1)` |
-| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)`, desde 2.56.0 |
-| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?`, desde 6.8.0 |
-| TypeScript | Sin método de cliente; usa la CLI o la API del Server. |
-
-Un Server más antiguo informa de que la comprobación no está disponible; nunca
-devuelve un resultado vacío. La comprobación es una observación en vivo, no una
-barrera de despliegue.
-
-## Replay antes de cambiar de compilación {#replay-before-changing-builds}
-
-Antes de promover una compilación nueva, haz el replay de historiales
-representativos, abiertos y cerrados recientemente, contra su código exacto.
-Antes de una reversión, haz el replay de los historiales escritos por la
-compilación más nueva contra la más antigua. Sigue la
-[comprobación de replay](../testing.md#replay-before-deployment). Una cohorte
-de compilaciones compatible o una huella de definición no demuestra la
-compatibilidad de replay.
-
-[Despliegue por build ID de workers](../polyglot/worker-build-id-rollout.md)
-cubre las cohortes de compilaciones, la promoción, el drenaje y el paso de una
-cadena de larga duración a una compilación nueva en su siguiente
-[continuación como nueva ejecución](./continue-as-new.md#continue-on-a-promoted-build).
-
-## Evolucionar los argumentos de entrada registrados {#evolving-recorded-entry-arguments}
-
-Una ejecución conserva los argumentos registrados cuando se inició, y un
-despliegue no los reescribe. Durante el replay, el worker vincula esos valores
-registrados al punto de entrada actual del workflow **antes de que se ejecute
-ningún código de workflow**, de modo que una rama de `patched()` dentro del
-cuerpo no puede rescatar una firma incompatible.
-
-| Cambio en la entrada | Efecto en una ejecución registrada con `[7]` |
-| --- | --- |
-| Añadir un argumento final opcional con un valor por defecto | El argumento antiguo sigue vinculándose; el nuevo toma su valor por defecto. |
-| Añadir un argumento final obligatorio | La ejecución antigua no tiene valor para él. |
-| Insertar, eliminar o reordenar argumentos iniciales | Los valores registrados pasan al parámetro equivocado. |
-| Cambiar el tipo de un argumento, por ejemplo de entero a cadena | El entero registrado no se convierte en cadena. |
-| En Rust, añadir un campo obligatorio al tipo de entrada | La entrada registrada no se decodifica. Añade en su lugar un campo opcional o uno con un valor por defecto de Serde. |
-
-Prefiere un argumento final opcional y aditivo, o un tipo de workflow nuevo para
-un contrato de entrada distinto. Prueba las entradas almacenadas de ejecuciones
-reales contra la nueva definición, incluido un replay en frío tras una espera
-durable.
-
-[Cambiar la entrada de un workflow de forma segura](./changing-workflow-input.md) incluye un
-ejemplo completo con una prueba de replay para cada SDK.
-
-### Protección de entrada de los SDK de servicio {#service-sdk-entry-safeguard}
-
-Los SDK de PHP, Python y Rust comprueban los argumentos de entrada registrados
-antes de que se ejecute el código de workflow. Una entrada incompatible hace
-fallar la **tarea de workflow** con
-`failure_reason: workflow_entry_arguments_mismatch`; el worker no envía
-`fail_workflow`, así que la **ejecución** sigue abierta con su entrada, su
-historial, su fijación de compilación y sus plazos sin cambios. PHP comprueba
-los argumentos posicionales obligatorios y sus tipos declarados. Python
-comprueba la aridad y los valores por defecto; las anotaciones no se aplican.
-Los adaptadores tipados de Rust comprueban que la entrada se decodifique. Los
-SDK de Go y TypeScript no informan de este motivo.
-
-Inspecciona `latest_workflow_task_failure.reason` en la respuesta de depuración
-de la ejecución, restaura código que acepte la entrada original y después sigue
-[Rechazo de entrada del servicio y recuperación](../failures-and-recovery.md#service-entry-recovery).
-No sustituyas la entrada, no alteres el historial ni reinicies un plazo. El
-código de aplicación que se vincula correctamente y después lanza una excepción
-sigue haciendo fallar la ejecución como de costumbre. El enrutamiento seguro de
-los workers de reemplazo también usa la
-[capacidad de validación de entrada del worker](../polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
-
-## Evolucionar argumentos y resultados de actividades {#evolving-activity-arguments-and-results}
-
-Una actividad tiene dos contratos almacenados: los argumentos registrados cuando
-se programó y el resultado registrado cuando se completó. Un despliegue no migra
-ninguno de los dos. Un intento o reintento pendiente recibe los argumentos
-originales y se ejecuta en el worker que lo reclame, posiblemente uno con la
-compilación antigua. Durante el replay, el código de workflow recibe el
-resultado registrado sin volver a ejecutar la actividad. Que coincidan el tipo y
-la posición de la actividad no es una comprobación de esquema, así que un cambio
-en la forma del payload puede hacer fallar el código de aplicación sin un error
-de replay.
-
-### Añadir entradas opcionales {#additive-activity-input}
-
-Conserva los argumentos posicionales existentes y su significado, y añade la
-entrada nueva como un argumento final opcional con un valor por defecto (PHP,
-Python, TypeScript) o como un campo opcional de la estructura de entrada (Go,
-Rust). Un valor por defecto rellena un valor ausente; no convierte un valor
-registrado incompatible ni repara un argumento reordenado. Mantén la actividad
-idempotente: un reintento puede ejecutarse después del despliegue.
-
-### Leer resultados anteriores con un valor de reserva {#additive-activity-result}
-
-Cuando un resultado nuevo añade un campo, el código de workflow debe seguir
-aceptando resultados registrados anteriores que no lo tengan. Lee el campo con
-un valor de reserva que conserve el significado de negocio antiguo, como una
-moneda por defecto, y mantén ese valor de reserva para todo historial que aún
-pueda reproducirse, incluidas las consultas. Despliega lectores compatibles
-antes que los escritores que emiten la forma nueva.
-
-### Usar un tipo nuevo para un contrato diferente {#incompatible-activity-contract}
-
-Para un campo renombrado, una representación distinta o un significado
-cambiado, mantén registrado el tipo de actividad antiguo y añade uno nuevo. Pon
-el cambio detrás de `patched()` en la llamada de programación, de modo que los
-historiales antiguos conserven su actividad antigua y las ejecuciones nuevas
-programen el tipo nuevo. Una rama dentro de la actividad no puede corregir
-argumentos que fallan antes de que se ejecute su cuerpo, y un marcador no
-reescribe los resultados que ya están en el historial.
-
-Prueba ambos límites de despliegue con los paquetes reales: programa con el
-código antiguo y ejecuta la actividad con el código nuevo; después, completa con
-el código de actividad antiguo y haz el replay con el código de workflow nuevo.
-Revisa también la
-[receta de evolución del payload de una señal](./signals.md#evolve-a-signal-payload).
-
-Si ejecutas workflows con la biblioteca Laravel integrada, consulta [Migrar
-desde el paquete de Laravel](/docs/laravel-adoption/).
+Una excepción en tu código de workflow es distinta, porque puede terminar la
+ejecución como fallida. En Python, por ejemplo, `order["amount_cents"]` lanza
+`KeyError` con un pedido antiguo. La prueba de replay también detecta esto. Para
+volver a ejecutar una ejecución fallida desde su último paso correcto, consulta
+[Redrive](../failures-and-recovery.md#redrive). Necesita el mismo código de
+workflow, así que hazlo antes de desplegar un cambio.

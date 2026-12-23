@@ -353,6 +353,6 @@ executa workflows e atividades sem um Server e reexecuta históricos gravados. V
 ## Referência {#reference}
 
 - [Guia do SDK de Rust](./rust.md)
-- [Opções de atividade entre SDKs](./activity-options.md)
+- [Opções de atividade entre SDKs](../defining-workflows/activities.md#options)
 - [Referência da API de Rust](https://rust.durable-workflow.com/)
 - [Código-fonte e README do `durable-workflow-laravel`](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)

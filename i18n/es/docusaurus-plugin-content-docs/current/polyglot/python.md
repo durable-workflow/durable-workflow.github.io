@@ -85,10 +85,10 @@ Para firmas de constructores, tipos devueltos, excepciones y nombres de métrica
 consulta la [referencia generada de la API del SDK Python](https://python.durable-workflow.com/).
 
 Un worker puede mantener en memoria los historiales recientes, lo que ahorra
-reproducciones. Esta ejecución sticky está desactivada hasta que la actives en cada
-worker. Consulta
-[Afinidad portable de workers](/docs/polyglot/portable-worker-affinity) y la
-[guía Python y ejemplo ejecutable](https://python.durable-workflow.com/guides/sticky-execution/).
+reproducciones. Esta ejecución sticky está desactivada hasta que la actives en
+cada worker. Consulta [Ejecución sticky](/docs/features/sticky-execution) y la
+[guía Python y ejemplo
+ejecutable](https://python.durable-workflow.com/guides/sticky-execution/).
 
 ## Referencia de la API de cliente {#client-api-reference}
 
@@ -341,12 +341,12 @@ si ya conoces el identificador y quieres métodos de handle.
 
 Ambas operaciones cierran inmediatamente la ejecución en Server con resultados
 terminales distintos. `cancel_workflow` no entrega una petición cooperativa al
-código ni ejecuta limpieza saga/finally. Usa `request_cancellation()` con workers
-cooperantes para limpieza acotada. Consulta la
-[guía de cancelación cooperativa](/docs/polyglot/cancellation) para políticas,
-supervisión y recuperación. Para cancelar una parte de un workflow mientras la
-ejecución continúa, usa un
-[ámbito de cancelación](/docs/polyglot/cancellation#cancellation-scopes).
+código ni ejecuta limpieza saga/finally. Usa `request_cancellation()` con
+workers cooperantes para limpieza acotada. Consulta la [página sobre
+cancelación](/docs/features/cancel-and-terminate) para saber qué puede hacer la
+limpieza. Para cancelar una parte de un workflow mientras la ejecución continúa,
+usa un [ámbito de
+cancelación](/docs/features/cancel-and-terminate#cancellation-scopes).
 
 ### Identidad del workflow actual {#workflow-identity}
 
@@ -1043,7 +1043,7 @@ Las lecturas repetidas de `ctx.replay_now()` entre pasos duraderos también devu
 
 ### Reintentos y plazos de actividades {#activity-retries-and-timeouts}
 
-Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](./activity-options.md#default-remote-activity-deadline). Sin una política de reintentos, una actividad tiene [un solo intento](./activity-options.md#default-attempts).
+Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](../defining-workflows/activities.md#options). Sin una política de reintentos, una actividad tiene [un solo intento](../defining-workflows/activities.md#options).
 
 Usa `ActivityRetryPolicy` y argumentos de plazo en `ctx.schedule_activity(...)`
 cuando una llamada necesite otro presupuesto o límite que el intento único
@@ -1315,7 +1315,7 @@ asegúrese de que el servicio de destino respeta la clave. Un ID de ejecución
 es metadato público, no una prueba de un claim activo ni una autorización para
 un efecto externo. Mantenga las credenciales, el fencing del intento actual
 y la reconciliación de resultados. Consulte las
-[garantías de ejecución](../constraints/execution-guarantees.md#service-activity-identity)
+[garantías de ejecución](../constraints/execution-guarantees.md#default-idempotency-surfaces)
 para el contrato de idempotencia compartido.
 
 #### Política de reintentos recibida e intento original {#activity-retry-metadata}
@@ -1641,7 +1641,7 @@ Usa `PassthroughWorkerInterceptor` como base si solo necesitas un hook. Implemen
 
 ### Sesiones de worker {#worker-sessions}
 
-Usa `WorkerSessionOptions` cuando varias actividades remotas secuenciales necesiten un recurso local del mismo worker. Consulta los [requisitos de versión de afinidad portable](./portable-worker-affinity.md). Usa un `job_id` único por ejecución del workflow para que una ejecución nueva no reutilice el identificador de una sesión terminal.
+Usa `WorkerSessionOptions` cuando varias actividades remotas secuenciales necesiten un recurso local del mismo worker. Consulta [Sesiones de worker](../features/worker-sessions.md). Usa un `job_id` único por ejecución del workflow para que una ejecución nueva no reutilice el identificador de una sesión terminal.
 
 La caché siguiente es desechable. Cada actividad puede reconstruirla a partir de la entrada de negocio duradera, de modo que el nuevo titular no dependa de la memoria del proceso anterior:
 

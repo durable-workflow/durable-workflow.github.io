@@ -306,7 +306,7 @@ already closed is skipped. For each child it acts on, the Server records
 enforcement doesn't change how the parent closed.
 
 `request_cancellation` needs workers that support cooperative cancellation
-for the child; see [Cooperative Cancellation](../polyglot/cancellation.md).
+for the child; see [Cancel a Workflow](./cancel-and-terminate.md).
 Use `abandon` for a child whose work must finish whatever happens to the
 parent, such as a notification, and `request_cancellation` or `terminate` for
 a child that is only useful to its parent.
@@ -344,8 +344,8 @@ the child is cancelled, while the parent waits on the child:
 
 Policies other than `abandon`, and the `request_cancellation` parent-close
 policy, need workers that negotiated cooperative cancellation. See
-[Cooperative Cancellation](../polyglot/cancellation.md) and
-[cancellation scopes](../polyglot/cancellation.md#cancellation-scopes).
+[Cancel a Workflow](./cancel-and-terminate.md) and
+[cancellation scopes](./cancel-and-terminate.md#cancellation-scopes).
 
 ## Run children in parallel {#parallel-children}
 

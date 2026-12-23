@@ -615,7 +615,7 @@ In jedem Tab hat die Aktivität 10 Sekunden pro Versuch und bis zu drei Versuche
 Legen Sie beides auch für Ihre eigenen Aktivitäten fest. Ohne
 Wiederholungsrichtlinie gibt es nur einen Versuch, und ein einziger Fehler oder
 ein verlorener Worker beendet den Workflow. Lesen Sie die
-[Aktivitätsoptionen](/docs/polyglot/activity-options/), bevor Sie etwas
+[Aktivitätsoptionen](/docs/defining-workflows/activities/#options), bevor Sie etwas
 wiederholen lassen, das nicht zweimal passieren darf.
 
 ## 3. Den Lauf im Browser ansehen {#waterline}

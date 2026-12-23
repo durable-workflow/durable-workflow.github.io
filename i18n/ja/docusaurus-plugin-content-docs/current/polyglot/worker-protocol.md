@@ -58,7 +58,7 @@ Worker は、このオブジェクトをすべてのレスポンスで受け取�
 - `query_tasks`: 外部ランタイム向けに Server がルーティングするワークフロークエリタスク。
 - `non_retryable_failures`: ワークフローとアクティビティの失敗メタデータ対応。
 
-ポーリング前に各 Worker は `POST /api/worker/register` で名前空間、タスクキュー、ランタイム、対応型キー、ローカル容量を登録する必要があります。[名前空間、認証、Worker 登録](/docs/polyglot/namespace-auth-workers)は登録ペイロードとロール別認証契約を固定します。これらの操作を支える実行可能タスク検出とリース割り当てのより広い契約は、[タスクのマッチングとディスパッチ](/docs/polyglot/task-matching-dispatch)を参照してください。複数の永続ステップにわたるアクティビティのアフィニティは、[対応表](/docs/polyglot/portable-worker-affinity/)の Worker セッションを参照してください。
+ポーリング前に各 Worker は `POST /api/worker/register` で名前空間、タスクキュー、ランタイム、対応型キー、ローカル容量を登録する必要があります。[名前空間、認証、Worker 登録](/docs/polyglot/namespace-auth-workers)は登録ペイロードとロール別認証契約を固定します。これらの操作を支える実行可能タスク検出とリース割り当てのより広い契約は、[タスクのマッチングとディスパッチ](/docs/polyglot/task-matching-dispatch)を参照してください。複数のアクティビティを同じ Worker で実行するには、[Worker セッション](/docs/features/worker-sessions/)を参照してください。
 
 `runtime` は、Worker の基盤となる SDK の名前です: `go`、`php`、`python`、`rust`、`typescript`。Native Server 3.74.0 以降は、SDK を使わずに書かれた Worker 向けに `other` も受け付けます。どの Worker も、最大 128 文字の自由記述テキスト `runtime_detail` を追加できます。
 
@@ -73,7 +73,7 @@ Worker 一覧、タスクキューの詳細、Waterline は、このテキスト
 Worker トランスポートは少なくとも1回の分散調整であり、正確に1回の配信ではありません。
 
 - ワークフロータスクのリプレイはコミット済み履歴から状態を再構築する。ワークフローレベルの再試行ではない。
-- アクティビティタスクのリースが期限切れになると、試行を1回使ったことになり、Server は[再試行ポリシー](./activity-options.md#default-attempts)が許す場合にだけ次の試行をスケジュールする。
+- アクティビティタスクのリースが期限切れになると、試行を1回使ったことになり、Server は[再試行ポリシー](../defining-workflows/activities.md#options)が許す場合にだけ次の試行をスケジュールする。
 - その試行がすでに終了しているため、遅い完了・失敗報告は古いものとして拒否される場合がある。
 
 Worker やキャリアが他システムと通信する場合、既定のリモート冪等性キーには `activity_execution_id` を使います。同じ論理アクティビティ実行の別試行を下流システムで区別する必要がある場合だけ `activity_attempt_id` を使います。
@@ -285,7 +285,7 @@ Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送�
 Worker が再登録すると、次のようになります。
 
 - その Worker のワークフロータスクは、すぐにキューへ戻ります。
-- 実行中のアクティビティはリースを保持します。リースが終わるまで、Worker はクレーム時のトークンでも新しいトークンでも、アクティビティの報告とリースの更新ができます。結果がないままリースが終わった場合は、[再試行ポリシー](./activity-options.md#default-attempts)に従います。
+- 実行中のアクティビティはリースを保持します。リースが終わるまで、Worker はクレーム時のトークンでも新しいトークンでも、アクティビティの報告とリースの更新ができます。結果がないままリースが終わった場合は、[再試行ポリシー](../defining-workflows/activities.md#options)に従います。
 
 :::note Server 3.74.0 以前
 
@@ -389,11 +389,11 @@ Server は受け入れるコマンドを `server_capabilities.supported_workflow
 
 ポリシーはアクティビティのスケジュール時に記録されます。後の SDK でリプレイする場合も、そのアクティビティに記録された待機時間を維持してください。新しい既定値から再計算しないでください。
 
-`start_child_workflow` は任意の `parent_close_policy`、`retry_policy`、`execution_timeout_seconds`、`run_timeout_seconds` を受け入れます。`parent_close_policy` は `abandon`、`request_cancel`、`request_cancellation`、`terminate` のいずれかです。`request_cancel` は子を即時に閉じ、`request_cancellation` は元のキャンセル ID と期限で協調クリーンアップを要求します。[協調キャンセル](/docs/polyglot/cancellation)を参照してください。子の再試行ポリシーは、アクティビティと同じ `max_attempts`、`backoff_seconds`、`non_retryable_error_types` の構造です。子の実行失敗後に再試行バックオフを適用します。不正な子開始コマンドはプロトコルエラーであり、子の再試行回数を消費しません。
+`start_child_workflow` は任意の `parent_close_policy`、`retry_policy`、`execution_timeout_seconds`、`run_timeout_seconds` を受け入れます。`parent_close_policy` は `abandon`、`request_cancel`、`request_cancellation`、`terminate` のいずれかです。`request_cancel` は子を即時に閉じ、`request_cancellation` は元のキャンセル ID と期限で協調クリーンアップを要求します。[協調キャンセル](/docs/features/cancel-and-terminate)を参照してください。子の再試行ポリシーは、アクティビティと同じ `max_attempts`、`backoff_seconds`、`non_retryable_error_types` の構造です。子の実行失敗後に再試行バックオフを適用します。不正な子開始コマンドはプロトコルエラーであり、子の再試行回数を消費しません。
 
 `complete_update` は Worker のハンドラー適用後、`update_id` の受理済み更新を閉じます。その `result` はワークフロー完了結果と同じ `{codec, blob}` エンベロープを使います。`fail_update` は受理済み更新を失敗として閉じ、必須の `message` に加え、任意の `exception_class`、`exception_type`、`non_retryable` を受け入れます。
 
-対象シグナルは成功[終了](../features/signals.md#acceptance-and-closure)前に配信ターンを得ます。実行に受理されたシグナルがまだ配信ターンを得ていない時点で完了が終端コマンドを含む場合、Native Server は終了を延期します。たとえば Worker の最初のタスクより前に受信したシグナルは、そのタスクの履歴に `SignalApplied` のない `SignalReceived` としてすでに含まれています。完了の受領応答は `outcome: "completed"` と `recorded: true` のままですが、`run_status` は開いたまま（たとえば `"waiting"`）で、`created_task_ids` はシグナルを配信する新しいワークフロータスクを示し、そのタスクには `resume_source_kind: "workflow_signal"` と `workflow_signal_id` が設定されます。終端コマンドは履歴に記録されません。Worker はシグナルが配信されたそのタスクで改めて判断し、終端コマンドがまだ該当すれば再送します。実行が閉じたかどうかは `outcome` ではなく `run_status` で判断してください。`complete_workflow` と `continue_as_new` はこのように延期されますが、`fail_workflow` は延期されません。
+対象シグナルは成功[終了](../features/signals.md#what-the-server-records-and-refuses)前に配信ターンを得ます。実行に受理されたシグナルがまだ配信ターンを得ていない時点で完了が終端コマンドを含む場合、Native Server は終了を延期します。たとえば Worker の最初のタスクより前に受信したシグナルは、そのタスクの履歴に `SignalApplied` のない `SignalReceived` としてすでに含まれています。完了の受領応答は `outcome: "completed"` と `recorded: true` のままですが、`run_status` は開いたまま（たとえば `"waiting"`）で、`created_task_ids` はシグナルを配信する新しいワークフロータスクを示し、そのタスクには `resume_source_kind: "workflow_signal"` と `workflow_signal_id` が設定されます。終端コマンドは履歴に記録されません。Worker はシグナルが配信されたそのタスクで改めて判断し、終端コマンドがまだ該当すれば再送します。実行が閉じたかどうかは `outcome` ではなく `run_status` で判断してください。`complete_workflow` と `continue_as_new` はこのように延期されますが、`fail_workflow` は延期されません。
 
 ### シグナルがワークフロータスクを作成するとき {#signal-delivery-tasks}
 

@@ -101,7 +101,7 @@ Un ID de workflow pertenece a un solo namespace en todo el Server, sin importar
 cuántos nodos ejecutes. Si otro namespace ya usa el ID, el inicio se rechaza
 con `workflow_id_reserved_in_namespace`. Si varios equipos comparten un Server,
 da prefijos distintos a sus ID. Consulta
-[Elegir un ID aportado por quien llama](./defining-workflows/workflow-id.md#choosing-a-caller-supplied-id).
+[Elegir un ID aportado por quien llama](./defining-workflows/starting-workflows.md#choosing-a-caller-supplied-id).
 
 ## Véase también {#see-also}
 

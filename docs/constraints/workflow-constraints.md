@@ -1,40 +1,42 @@
 ---
 sidebar_position: 2
-description: The determinism rules for workflow code in the Go, PHP, Python, Rust and TypeScript SDKs, the replay-safe helpers that replace clocks, randomness and IO, and replay-aware logging.
+title: Rules for Workflow Code
+description: What workflow code may and may not do, why, and what to use instead of the clock, random values, threads and ordinary logging, in Go, PHP, Python, Rust and TypeScript.
+tags:
+  - determinism
+  - replay
+  - logging
+keywords:
+  - deterministic workflow
+  - workflow constraints
+  - replay-safe clock
+  - workflow logging
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Workflow Constraints {#workflow-constraints}
+# Rules for Workflow Code {#workflow-constraints}
 
-Each workflow task gives a worker the run's history, and the SDK runs the
-workflow function again from the start, matching each durable call it makes
-against the recorded events. The workflow function must make the same durable
-calls, in the same order, every time it sees the same history. When it
-doesn't, the SDK can't match the history, the workflow task fails, and the
-Server records the failure and retries the task instead of recording new
-commands.
+A workflow survives a crash because the worker can rebuild it. It runs your
+workflow function again from the start, and hands it the recorded result of every
+step that is done. For that, the function has to take the same steps in the same
+order each time. It must be **deterministic**.
 
-So workflow code must not depend on anything that can change between runs of
-the same history:
+Activities have a different rule. They don't run again when a workflow is
+rebuilt, but after a failure one can run a second time. So they must be
+[safe to repeat](./execution-guarantees.md).
 
-- **The clock.** Use the SDK's replay-safe clock where it has one, pass the
-  time in as an argument, or record it with a
-  [side effect](../features/side-effects.md). Wait with durable timers, never
-  by sleeping the thread.
-- **Randomness and new IDs.** Use the SDK's replay-safe helpers or a side
-  effect.
-- **IO and live state.** Network calls, files, databases, caches,
-  environment variables, the current user and mutable global state belong in
-  activities. Pass the values the workflow needs as arguments, or read them in
-  an activity.
-- **Concurrency.** Run durable calls concurrently only through the SDK's
-  parallel and selection helpers. Threads, goroutines and ordinary promise
-  races finish in an order that depends on timing.
-- **Unordered iteration.** Sort a map's keys before scheduling work from it.
-- **Code changes.** Changing the durable calls a running workflow makes needs
-  a [version marker](../features/versioning.md).
+| | Workflow code | Activity code |
+| --- | --- | --- |
+| Network, files, databases | No | Yes |
+| The clock, random values, new IDs | Only through the SDK | Yes |
+| Waiting | Only with the SDK's timers | Yes, within the activity's time limits |
+| Threads, goroutines, unawaited tasks | No, use the SDK's parallel calls | Yes |
+| Global state that changes, environment variables | No | Yes |
+| Logging | Through the SDK's logger | Yes |
+
+## What to use instead {#replacements}
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -108,15 +110,18 @@ code runs without a sandbox; see [Define workflows and activities](../polyglot/t
 </TabItem>
 </Tabs>
 
-[Replay tests](../testing.md) against recorded histories catch what these
-rules and tools miss.
+Pass in what the workflow needs to know as input, or read it in an activity.
+When you change the steps of a workflow that has open runs, see
+[Change a workflow while runs are open](../features/versioning.md).
 
-## Logging from workflow code {#workflow-logging}
+A worker that can't match the code with the history doesn't guess. The run stops
+and stays open until you [deploy code that fits](../features/versioning.md#blocked-run).
+[Replay tests](../testing.md) find such code before you deploy it.
 
-The SDK replays a workflow from its history on every workflow task, so an
-ordinary log call in workflow code writes again on every task. A workflow
-with 50 steps logs its first line 50 times. Use the SDK's replay-aware logger
-instead. It writes only when the code runs for the first time.
+## Logging {#workflow-logging}
+
+An ordinary log call writes its line again each time the workflow is rebuilt. The
+SDK's logger writes it only the first time:
 
 | SDK | Replay-aware logger |
 | --- | --- |
@@ -126,9 +131,5 @@ instead. It writes only when the code runs for the first time.
 | Rust | `ctx.logger()` writes to the application's `tracing` subscriber with the run's identity. See [Replay-aware workflow logging](../polyglot/rust.md#workflow-logging). |
 | TypeScript | `ctx.logger` writes to the worker's `logger` with the run's identity, and drops records during replay. See [Workflow identity and logging](../polyglot/typescript.md#identity-and-logging). |
 
-Logging is a process observation, not a durable effect. Keep workflow
-decisions independent of replay state and log delivery. A replay-aware logger
-is not an exactly-once outbox: a worker that dies between the Server
-accepting the task and the write loses those lines, and the Rust logger can
-repeat a message from an attempt that was never committed. Put durable
-business effects behind an activity.
+A line can still be missing or appear twice when a worker crashes. If something
+has to happen exactly when the workflow gets there, put it into an activity.

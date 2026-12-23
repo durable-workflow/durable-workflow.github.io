@@ -83,9 +83,9 @@ Worker Python може виконувати activity для workflow PHP і на
 в згенерованому [довіднику API Python SDK](https://python.durable-workflow.com/).
 
 Worker може тримати нещодавні історії в пам’яті, що заощаджує replay. Це sticky
-execution вимкнено, доки ви не ввімкнете його для кожного worker.
-Дивіться [переносну спорідненість workers](/docs/polyglot/portable-worker-affinity) та
-[посібник Python і готовий приклад](https://python.durable-workflow.com/guides/sticky-execution/).
+execution вимкнено, доки ви не ввімкнете його для кожного worker. Дивіться
+[Sticky execution](/docs/features/sticky-execution) та [посібник Python і
+готовий приклад](https://python.durable-workflow.com/guides/sticky-execution/).
 
 ## Довідник API клієнта {#client-api-reference}
 
@@ -339,11 +339,11 @@ Server приймає лише `driver="local"` і зберігає з `config` 
 Обидві операції негайно закривають виконання Server з різними термінальними
 результатами. `cancel_workflow` не доставляє кооперативного запиту до коду
 workflow й не запускає очищення saga/finally. Для обмеженого очищення
-використовуйте `request_cancellation()` із кооперативними worker.
-[Посібник кооперативного скасування](/docs/polyglot/cancellation) описує
-політики операцій, нагляд і відновлення. Щоб скасувати частину workflow, поки run
-продовжує роботу, використайте
-[область скасування](/docs/polyglot/cancellation#cancellation-scopes).
+використовуйте `request_cancellation()` із кооперативними worker. Що може
+робити очищення, описано на [сторінці про
+скасування](/docs/features/cancel-and-terminate). Щоб скасувати частину
+workflow, поки run продовжує роботу, використайте [область
+скасування](/docs/features/cancel-and-terminate#cancellation-scopes).
 
 ### Ідентичність поточного workflow {#workflow-identity}
 
@@ -1041,7 +1041,7 @@ SDK читають цей час лише тоді, коли задоволен�
 
 ### Повторні спроби й тайм-аути activity {#activity-retries-and-timeouts}
 
-Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](./activity-options.md#default-remote-activity-deadline). Без політики повторних спроб активність має [одну спробу](./activity-options.md#default-attempts).
+Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](../defining-workflows/activities.md#options). Без політики повторних спроб активність має [одну спробу](../defining-workflows/activities.md#options).
 
 Використовуйте `ActivityRetryPolicy` і параметри тайм-ауту
 `ctx.schedule_activity(...)`, якщо виклик потребує іншого бюджету retry
@@ -1312,7 +1312,7 @@ activity inline не мають допущеного ID виконання й н
 а не доказом активного claim чи дозволом на зовнішній ефект. Зберігайте
 облікові дані, fencing поточної спроби та узгодження результатів.
 Спільний контракт ідемпотентності див. у
-[гарантіях виконання](../constraints/execution-guarantees.md#service-activity-identity).
+[гарантіях виконання](../constraints/execution-guarantees.md#default-idempotency-surfaces).
 
 #### Отримана retry policy та початкова спроба {#activity-retry-metadata}
 
@@ -1639,7 +1639,7 @@ worker = Worker(
 
 ### Worker sessions {#worker-sessions}
 
-Використовуйте `WorkerSessionOptions`, коли послідовним віддаленим activity потрібен локальний ресурс одного worker. Див. [вимоги версій для переносимої прив’язки](./portable-worker-affinity.md). Задавайте унікальний `job_id` для кожного запуску workflow, щоб новий запуск не використовував завершений ідентифікатор сесії.
+Використовуйте `WorkerSessionOptions`, коли послідовним віддаленим activity потрібен локальний ресурс одного worker. Див. [Сесії worker](../features/worker-sessions.md). Задавайте унікальний `job_id` для кожного запуску workflow, щоб новий запуск не використовував завершений ідентифікатор сесії.
 
 Кеш нижче є тимчасовим. Кожна activity може відновити його з надійно збережених бізнес-вхідних даних, тому новий власник не залежить від пам’яті попереднього процесу:
 

@@ -29,7 +29,7 @@ Native Server 在做出任何更改之前检查整个完成请求。被拒绝的
 4. **每个命令。** 未知的 `type` 返回 `422 unsupported_workflow_command`。随后每个命令执行自己的检查，见下文。命令不接受的成员会被忽略，但各节指明以 `422 unsupported_request_field` 拒绝的成员除外。
 5. **批次。** 最多可以出现一个终态命令（`complete_workflow`、`fail_workflow` 或 `continue_as_new`），位置不限。出现两个时返回 `409 invalid_commands`。Server 按列表顺序应用其他命令，最后应用终态命令。
 
-当运行带有取消请求时，完成请求只能携带 `schedule_activity`、`start_timer`、`record_local_activity`、`record_side_effect`、`complete_workflow` 和 `fail_workflow`。其他任何命令都返回 `422 cancellation_cleanup_command_not_available`。参见[协作式取消](./cancellation.md)。
+当运行带有取消请求时，完成请求只能携带 `schedule_activity`、`start_timer`、`record_local_activity`、`record_side_effect`、`complete_workflow` 和 `fail_workflow`。其他任何命令都返回 `422 cancellation_cleanup_command_not_available`。参见[协作式取消](../features/cancel-and-terminate.md)。
 
 ### 步骤序列 {#step-sequences}
 
@@ -97,7 +97,7 @@ Native Server 在做出任何更改之前检查整个完成请求。被拒绝的
 | `schedule_to_start_timeout` | 整数秒 ≥ 1 | 否 | 尝试开始前在队列中等待的时限。 |
 | `schedule_to_close_timeout` | 整数秒 ≥ 1 | 否 | 整个执行（包括重试）的时限。 |
 | `heartbeat_timeout` | 整数秒 ≥ 1 | 否 | 两次心跳之间的最长间隔。 |
-| `worker_session` | 对象 | 否 | 将尝试固定到一个 Worker 会话：`session_id`、`connection`、`queue`、`requirements`、`lease_seconds`、`ttl_seconds`、`max_concurrent_activities`、`create_if_missing`、`allow_reacquire_after_failure`。参见[可移植 Worker 亲和性](./portable-worker-affinity.md)。 |
+| `worker_session` | 对象 | 否 | 将尝试固定到一个 Worker 会话：`session_id`、`connection`、`queue`、`requirements`、`lease_seconds`、`ttl_seconds`、`max_concurrent_activities`、`create_if_missing`、`allow_reacquire_after_failure`。参见 [Worker 会话](../features/worker-sessions.md)。 |
 | `cancellation_policy` | `try_cancel`、`wait_cancellation_completed` 或 `abandon` | 否 | 正在等待的工作流如何处理该活动的取消。需要协议 1.20 和来自协作式 Worker 的认领；否则返回 `409 activity_cancellation_policy_not_supported`。`abandon` 还需要 `schedule_to_close_timeout`。 |
 | `cancellation_scope_id` | 字符串 | 否 | 参见[取消作用域成员关系](#cancellation-scope-membership)。 |
 | 组和选择字段 | | 否 | 参见[并行组](#parallel-groups)和[选择](#selections)。 |
@@ -133,7 +133,7 @@ Native Server 在做出任何更改之前检查整个完成请求。被拒绝的
 | `retry_policy` | 对象 | 否 | 结构与 `schedule_activity` 上的相同。子运行失败后进行重试。 |
 | `execution_timeout_seconds` | 整数 ≥ 1 | 否 | 子工作流整个执行的时限。 |
 | `run_timeout_seconds` | 整数 ≥ 1 | 否 | 单次子运行的时限。不得超过 `execution_timeout_seconds`。 |
-| `timeout_cleanup_seconds` | 整数 ≥ 1 | 否 | 子工作流自身的[超时清理](./cancellation.md)时间额度。 |
+| `timeout_cleanup_seconds` | 整数 ≥ 1 | 否 | 子工作流自身的[超时清理](../features/cancel-and-terminate.md)时间额度。 |
 | `await` | `result` 或 `started` | 否 | 默认值 `result` 在子工作流得出结果时给父运行下一个轮次。`started` 在启动提交后立即给父运行一个轮次。 |
 | `cancellation_scope_id` | 字符串 | 否 | 参见[取消作用域成员关系](#cancellation-scope-membership)。 |
 | 组和选择字段 | | 否 | 参见[并行组](#parallel-groups)和[选择](#selections)。 |
@@ -253,7 +253,7 @@ Server 要求已记录一个胜出者为另一成员的 `SelectionResolved`，�
 | `min_supported` | 整数 | 是 | 代码支持的最旧版本。 |
 | `max_supported` | 整数 | 是 | 代码支持的最新版本。 |
 
-版本不在 `min_supported` 到 `max_supported` 之间，或最小值大于最大值时，返回 `409 invalid_commands`。属于其他命令的字段会被拒绝。[分阶段补丁](./staged-patches.md)的标记还可能以 `409 staged_workflow_patch_already_recorded`、`staged_workflow_patch_unready` 或 `staged_workflow_patch_marker_mismatch` 拒绝。
+版本不在 `min_supported` 到 `max_supported` 之间，或最小值大于最大值时，返回 `409 invalid_commands`。属于其他命令的字段会被拒绝。[分阶段补丁](../features/versioning.md#staged-patches)的标记还可能以 `409 staged_workflow_patch_already_recorded`、`staged_workflow_patch_unready` 或 `staged_workflow_patch_marker_mismatch` 拒绝。
 
 ### `record_local_activity` {#record_local_activity}
 
@@ -304,7 +304,7 @@ workflow_memo_updates_unavailable`。
 
 ### `signal_external_workflow` {#signal_external_workflow}
 
-向同一命名空间中的另一个工作流发送信号。Server 在同一事务中让目标准入该信号，记录 `ExternalSignalRequested`，然后记录 `ExternalSignalDelivered` 或 `ExternalSignalFailed`，并给发送方一个轮次来读取结果。参见[向另一个工作流发送信号](./workflow-signals.md#signal-another-workflow)。
+向同一命名空间中的另一个工作流发送信号。Server 在同一事务中让目标准入该信号，记录 `ExternalSignalRequested`，然后记录 `ExternalSignalDelivered` 或 `ExternalSignalFailed`，并给发送方一个轮次来读取结果。参见[向另一个工作流发送信号](../features/signals.md#signal-another-workflow)。
 
 | 字段 | 类型 | 必填 | 含义 |
 | --- | --- | --- | --- |
@@ -350,7 +350,7 @@ workflow_memo_updates_unavailable`。
 
 ### `complete_workflow` {#complete_workflow}
 
-完成运行。Server 记录以结果作为 `output` 的 `WorkflowCompleted`，取消运行中打开的活动和定时器，关闭待处理的更新，并对其子工作流应用[父级关闭策略](./cancellation.md)。
+完成运行。Server 记录以结果作为 `output` 的 `WorkflowCompleted`，取消运行中打开的活动和定时器，关闭待处理的更新，并对其子工作流应用[父级关闭策略](../features/cancel-and-terminate.md)。
 
 | 字段 | 类型 | 必填 | 含义 |
 | --- | --- | --- | --- |
@@ -360,7 +360,7 @@ workflow_memo_updates_unavailable`。
 
 ### `fail_workflow` {#fail_workflow}
 
-使运行失败。Server 记录 `WorkflowFailed`。带取消请求的运行以已取消状态关闭，处于[超时清理](./cancellation.md)中的运行以超时状态关闭。未投递的信号不会推迟这种关闭。
+使运行失败。Server 记录 `WorkflowFailed`。带取消请求的运行以已取消状态关闭，处于[超时清理](../features/cancel-and-terminate.md)中的运行以超时状态关闭。未投递的信号不会推迟这种关闭。
 
 | 字段 | 类型 | 必填 | 含义 |
 | --- | --- | --- | --- |

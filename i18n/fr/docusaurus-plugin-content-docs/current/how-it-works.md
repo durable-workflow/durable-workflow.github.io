@@ -56,7 +56,7 @@ Un worker envoie des heartbeats pendant les tâches longues. Si le bail d’une
 tâche de workflow expire, le Server propose la tâche à un autre worker. Si le
 bail d’une activité expire, cette tentative est consommée, et le Server n’en
 planifie une autre que si la
-[politique de relance](./polyglot/activity-options.md#default-attempts) le
+[politique de relance](./defining-workflows/activities.md#options) le
 permet. Consultez le
 [protocole des workers](./polyglot/worker-protocol.md) pour le contrat réseau.
 
@@ -222,13 +222,12 @@ peut remettre chaque tâche à un worker différent.
   workflow déterministe. La relecture ne répète pas les effets externes.
 - **Les activités peuvent s’exécuter plusieurs fois.** La politique de relance
   fixe le nombre de tentatives d’une activité :
-  [une seule, sauf si vous en définissez davantage](./polyglot/activity-options.md#default-attempts).
+  [une seule, sauf si vous en définissez davantage](./defining-workflows/activities.md#options).
 - **L’identité des activités est durable.** `activity_execution_id` désigne
   une activité logique à travers ses relances, et `activity_attempt_id`
   désigne un essai. Utilisez `activity_execution_id` comme clé d’idempotence
   par défaut pour les systèmes distants.
 
-Consultez [Garanties d’exécution et idempotence](./constraints/execution-guarantees.md),
-le [modèle d’exécution des activités](./features/activity-execution-model.md)
-et [Défaillances et reprise](./failures-and-recovery.md) pour le contrat
-complet.
+Consultez [Garanties d’exécution](./constraints/execution-guarantees.md),
+[Activités](./defining-workflows/activities.md) et [Défaillances et
+reprise](./failures-and-recovery.md) pour le contrat complet.

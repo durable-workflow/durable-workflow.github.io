@@ -220,7 +220,7 @@ jamais de temps après celui-ci :
   `execution_timeout_seconds: 3600` et `timeout_cleanup_seconds: 300`, le travail
   dispose de 55 minutes et le nettoyage des 5 dernières. Choisissez nettement
   plus de 60 secondes : certaines versions des SDK
-  [peuvent perdre un nettoyage plus court](../polyglot/cancellation.md#cleanup-time).
+  [peuvent perdre un nettoyage plus court](./cancel-and-terminate.md#cleanup-steps).
 - Le Server n’admet le démarrage que si un worker actif sur la file de tâches
   annonce la capacité `timeout_cleanup`. Sinon, il refuse avec
   `422 timeout_cleanup_not_supported` et n’écrit rien.
@@ -338,7 +338,7 @@ les fait respecter lui-même :
 | Schedule-to-close | L’activité entière, sur toutes les tentatives. Fixé une fois, jamais réinitialisé. | Toujours terminal, même s’il reste des tentatives. |
 | Heartbeat | L’intervalle maximal entre deux heartbeats d’une tentative en cours. | Relance tant qu’il reste des tentatives. |
 
-Une activité a [une seule tentative par défaut](../polyglot/activity-options.md#default-attempts) :
+Une activité a [une seule tentative par défaut](../defining-workflows/activities.md#options) :
 sans politique de relance, la première expiration est donc définitive.
 
 Pour un même appel, le délai heartbeat ne peut pas dépasser le délai
@@ -346,7 +346,7 @@ start-to-close, et ni le délai start-to-close ni le délai schedule-to-start ne
 peuvent dépasser le délai schedule-to-close ; sinon, le Server refuse la
 complétion. À partir de Native Server 3.35.0, une activité qui ne fixe aucun
 des délais start-to-close, schedule-to-close et heartbeat reçoit une
-[échéance par défaut d’une heure](../polyglot/activity-options.md#default-remote-activity-deadline).
+[échéance par défaut d’une heure](../defining-workflows/activities.md#options).
 
 Quand une échéance est dépassée, le Server clôt la tentative. Il planifie une
 relance selon la politique de relance enregistrée de l’activité, ou enregistre
@@ -508,7 +508,7 @@ export const buildReport = defineWorkflow('reports.build-report', async (ctx, re
 </TabItem>
 </Tabs>
 
-[Options d’activité dans les SDK](../polyglot/activity-options.md) met en
+[Options d’activité dans les SDK](../defining-workflows/activities.md#options) met en
 correspondance chaque option, ses unités et son champ côté Server. Les limites
 de charge utile, d’historique et de travail en attente relèvent d’un contrat
 distinct ; consultez [Limites structurelles](../constraints/structural-limits.md).

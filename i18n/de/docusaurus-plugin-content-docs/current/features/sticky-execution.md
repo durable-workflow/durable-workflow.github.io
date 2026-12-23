@@ -289,6 +289,3 @@ bewahren und ihn beim nächsten verlieren. Siehe
   null liegt.
 - **TypeScript:** Der Cache ist eingeschaltet, sofern `stickyCacheSize` nicht 0
   ist.
-
-Wie Worker die Fähigkeit deklarieren, beschreibt
-[Portable Worker-Affinität](../polyglot/portable-worker-affinity.md).

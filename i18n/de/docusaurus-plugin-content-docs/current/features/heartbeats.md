@@ -26,7 +26,7 @@ die länger als einige Sekunden läuft, und geben Sie ihr einen
 Heartbeat-Timeout, damit ein abgestürzter oder hängender Worker schnell bemerkt
 wird und nicht erst am Ende eines langen Start-to-Close-Timeouts. Der Versuch ist
 dann verbraucht. Legen Sie deshalb eine
-[Wiederholungsrichtlinie](../polyglot/activity-options.md#default-attempts) fest,
+[Wiederholungsrichtlinie](../defining-workflows/activities.md#options) fest,
 wenn ein anderer Worker übernehmen soll.
 
 ## Was der Server aufzeichnet {#what-the-server-records}

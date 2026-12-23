@@ -634,7 +634,7 @@ En todas las pestañas, la actividad tiene 10 segundos por intento y un máximo 
 tres intentos. Define ambos valores en tus propias actividades. Sin política de
 reintentos, una actividad se intenta una sola vez, y un único fallo o la pérdida de
 un worker termina el workflow. Lee
-[Opciones de actividad](/docs/polyglot/activity-options/) antes de reintentar algo
+[Opciones de actividad](/docs/defining-workflows/activities/#options) antes de reintentar algo
 que no debe ocurrir dos veces.
 
 ## 3. Mira la ejecución en el navegador {#waterline}

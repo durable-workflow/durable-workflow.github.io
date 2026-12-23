@@ -121,7 +121,7 @@ The SDK speaks worker protocol `1.20` and control plane version `2`, so it
 needs a Server that advertises worker protocol `1.20` or newer. A worker
 sends `1.21` only on the requests that carry a
 [continue-as-new target build](#continue-as-new), and uses `1.24` for the
-workflow tasks of a worker with [staged patches](./staged-patches.md). The
+workflow tasks of a worker with [staged patches](../features/versioning.md#staged-patches). The
 [Platform Conformance Suite](/docs/platform-conformance/) records the Server
 each release is qualified against, and
 [Version Compatibility](/docs/compatibility/) lists the supported versions.
@@ -221,7 +221,7 @@ Worker options include:
 | `stickyCacheSize` | `100` | Warm runs kept in this process between tasks. `0` keeps none and turns off [sticky execution](../features/sticky-execution.md). |
 | `stickyCacheTtlSeconds` | `300` | How long the Server treats this worker as a run's sticky owner after a task, 1 to 3,600 seconds. |
 | `workerSessions` | off | Holds [worker sessions](#worker-sessions). `true`, or `capabilities` and `maxConcurrentSessions` (10). |
-| `supportedPatchIds` | off | The [staged patches](./staged-patches.md) this worker's code supports. |
+| `supportedPatchIds` | off | The [staged patches](../features/versioning.md#staged-patches) this worker's code supports. |
 | `buildId` | | The build ID the worker registers, for [build-ID rollouts](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` decodes every Avro long as a `bigint`. |
 | `externalPayloads` | off | Offloads large payloads; see [Payloads](#payloads). |
@@ -372,10 +372,10 @@ Activity options are whole seconds. Set them on the reference with
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
 | `workerSession` | `worker_session`; see [Worker sessions](#worker-sessions) |
 
-[Activity options across SDKs](./activity-options.md) compares these with the
+[Activity options across SDKs](../defining-workflows/activities.md#options) compares these with the
 other SDKs.
 Without a retry policy, an activity gets
-[one attempt](./activity-options.md#default-attempts).
+[one attempt](../defining-workflows/activities.md#options).
 
 ### Local activities {#local-activities}
 
@@ -681,7 +681,7 @@ console.log(receipt.startOutcome);
 ```
 
 `client.signalWithStart()` needs the Server's `signal_with_start` capability;
-see [Workflow signals](./workflow-signals.md).
+see [Workflow signals](../features/signals.md#signal-with-start).
 
 Every signal carries a request key, random unless you pass your own with
 `handle.signalWithOptions()`. Resend the same key after an uncertain outcome
@@ -1074,13 +1074,13 @@ export const deliver = defineWorkflow(
 Cooperative cancellation and scopes need the Server's `cancellation_scopes`
 capability. A scope can't open after a signal or condition wait or a local
 activity in the same task, and a child workflow inside a group can't belong to a
-scope. See [Cancellation](./cancellation.md).
+scope. See [Cancellation](../features/cancel-and-terminate.md).
 
 If the run is cancelled while the workflow waits in a cancellation scope, a
 plain cleanup call after the scope never starts.
 `ctx.cancellationShield(body)` holds the run's cancellation back while `body`
 runs. Use it to clean up after a scope; see
-[Clean up around a scope](./cancellation.md#cleanup-around-scope). Since
+[Clean up around a scope](../features/cancel-and-terminate.md#cleanup-around-scope). Since
 TypeScript SDK 0.5.1 it also protects a scope that you open inside it.
 
 ## Sagas {#sagas}
@@ -1203,7 +1203,7 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 
 To let an operator turn a patch on after every worker has it, list its change
 ID in the worker's `supportedPatchIds`. `ctx.patched()` then follows the
-rollout described in [Staged patches](./staged-patches.md). A staged change ID
+rollout described in [Staged patches](../features/versioning.md#staged-patches). A staged change ID
 can't be used with `ctx.getVersion()`.
 
 ## Payloads {#payloads}
@@ -1251,7 +1251,7 @@ the Server advertises it; see [Avro JSON workers](./avro-json-workers.md).
 | `WorkflowClosedError` | Client | The run was cancelled, terminated or timed out. |
 | `WorkflowQueryFailedError` | Client | The query had no handler or its handler threw. |
 | `WorkflowUpdateFailedError` | Client | The update failed or was rejected. |
-| `UnsupportedWorkflowPatchError` | `replay()` | The history records a [staged patch](./staged-patches.md) that `stagedPatchIds` doesn't list. |
+| `UnsupportedWorkflowPatchError` | `replay()` | The history records a [staged patch](../features/versioning.md#staged-patches) that `stagedPatchIds` doesn't list. |
 | `TimeoutCleanupNotSupportedError` | Client | No live worker on the task queue advertises timeout cleanup, so the start was refused. |
 | `ServerError`, `TransportError` | Client and worker | The Server refused a request, or it could not be sent or read. |
 
@@ -1282,7 +1282,7 @@ no worker, and returns the steps the code would send. An `outcome` of
 matches. Run it against exported histories before you deploy a workflow
 change.
 
-For a run with [staged patches](./staged-patches.md), also pass their IDs as
+For a run with [staged patches](../features/versioning.md#staged-patches), also pass their IDs as
 `stagedPatchIds`, and the export's `workflow_task_turns` as `turns`. Export
 such a run with `?schema_version=3`.
 
@@ -1308,5 +1308,5 @@ The [Capability Index](/docs/capabilities/) compares each SDK's support.
 - [TypeScript SDK API reference](https://typescript.durable-workflow.com/)
 - [Design notes](https://github.com/durable-workflow/sdk-typescript/tree/main/docs/design)
   for the authoring model, worker, client, payloads and packaging
-- [Activity options across SDKs](./activity-options.md)
+- [Activity options across SDKs](../defining-workflows/activities.md#options)
 - [Self-hosted Server](./server.md)

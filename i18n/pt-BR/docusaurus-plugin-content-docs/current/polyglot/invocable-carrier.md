@@ -75,7 +75,7 @@ atividade cujo código chame seu serviço HTTP e execute o worker na fila de
 tarefas em que o workflow agenda a atividade. O worker faz poll no Server como
 qualquer outro worker, a política de novas tentativas e os timeouts da própria
 atividade se aplicam, e as credenciais do serviço ficam com o worker. Veja
-[Opções de atividade entre SDKs](./activity-options.md).
+[Opções de atividade entre SDKs](../defining-workflows/activities.md#options).
 
 ## Interfaces relacionadas {#related-surfaces}
 

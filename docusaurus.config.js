@@ -97,10 +97,6 @@ const config = {
           // post-build discovery patch adds the same signal to generated
           // artifacts and accounts for structured rendering dependencies.
           lastmod: 'date',
-          ignorePatterns: [
-            '/docs/constraints/idempotent-vs-deterministic',
-            '/docs/constraints/idempotent-vs-deterministic/**',
-          ],
         },
         theme: {
           customCss: require.resolve('./src/css/custom.css'),
@@ -167,13 +163,6 @@ const config = {
           },
           {
             from: [
-              '/docs/features/portable-worker-affinity',
-              '/docs/2.0/features/portable-worker-affinity',
-            ],
-            to: '/docs/polyglot/portable-worker-affinity',
-          },
-          {
-            from: [
               '/docs/polyglot/server-role-topology',
               '/docs/2.0/polyglot/server-role-topology',
             ],
@@ -228,6 +217,27 @@ const config = {
             ],
             to: '/docs/retention',
           },
+          // Pages that became a section of another page.
+          ...Object.entries({
+            'features/changing-workflow-input': '/docs/features/versioning#decide',
+            'polyglot/staged-patches': '/docs/features/versioning#staged-patches',
+            'features/signal+timer': '/docs/features/condition-waits#wait-with-a-time-limit',
+            'polyglot/activity-options': '/docs/defining-workflows/activities#options',
+            'features/activity-execution-model': '/docs/defining-workflows/activities#choosing-a-primitive',
+            'constraints/overview': '/docs/constraints/workflow-constraints',
+            'constraints/constraints-summary': '/docs/constraints/workflow-constraints#replacements',
+            'constraints/idempotent-vs-deterministic': '/docs/constraints/workflow-constraints',
+            'constraints/activity-constraints': '/docs/constraints/execution-guarantees#activity-execution-is-at-least-once',
+            'defining-workflows/workflow-id': '/docs/defining-workflows/starting-workflows#instance-ids-and-run-ids',
+            'polyglot/workflow-signals': '/docs/features/signals#signal-with-start',
+            'features/debouncing': '/docs/polyglot/polling-patterns#quiet-window',
+            'polyglot/cancellation': '/docs/features/cancel-and-terminate',
+            'polyglot/portable-worker-affinity': '/docs/capabilities',
+            'features/portable-worker-affinity': '/docs/capabilities',
+          }).map(([page, to]) => ({
+            from: [`/docs/${page}`, `/docs/2.0/${page}`, `/docs/1.x/${page}`],
+            to,
+          })),
           // Pages that documented only the embedded Laravel library
           // (durable-workflow/workflow) point at the page that replaced them.
           ...Object.entries({
@@ -237,7 +247,7 @@ const config = {
             'configuration/publishing-config': '/docs/polyglot/server-config-reference',
             'configuration/database-connection': '/docs/polyglot/server-config-reference',
             'configuration/customization-matrix': '/docs/polyglot/server-config-reference',
-            'configuration/ensuring-same-server': '/docs/polyglot/portable-worker-affinity',
+            'configuration/ensuring-same-server': '/docs/capabilities',
             'configuration/microservices': '/docs/laravel-adoption',
             'features/events': '/docs/laravel-adoption',
             'features/webhooks': '/docs/polyglot/server-api-reference',
@@ -260,7 +270,7 @@ const config = {
       colorMode: {
         defaultMode: 'light',
         disableSwitch: false,
-        respectPrefersColorScheme: false,
+        respectPrefersColorScheme: true,
       },
       navbar: {
         title: 'Durable Workflow',

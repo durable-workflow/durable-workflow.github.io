@@ -110,7 +110,7 @@ workflow очікування й дедлайн — це рядки коду п�
 
 Workflow чекає на [durable timer](./features/timers.md), на
 [signal](./features/signals.md) або на те, що
-[станеться раніше](./features/signal+timer.md). Очікування тримає Server, а не worker.
+[станеться раніше](./features/condition-waits.md#wait-with-a-time-limit). Очікування тримає Server, а не worker.
 Див. [Схвалення з дедлайном](./workflow-patterns.md#approval-with-deadline).
 
 ### Ліміти часу в serverless {#serverless-timeouts}
@@ -553,9 +553,9 @@ Worker наступного запуску програми завершить �
 - **Activity все одно мають бути ідемпотентними.** Якщо worker спише гроші
   й упаде, не встигнувши про це повідомити, наведена вище політика повторних спроб
   передасть списання іншому worker.
-  [Без політики](./polyglot/activity-options.md#default-attempts) activity натомість
+  [Без політики](./defining-workflows/activities.md#options) activity натомість
   завершиться невдачею, хоча гроші вже списано. Передавайте платіжному провайдеру
-  [ідентифікатор виконання activity](./constraints/execution-guarantees.md#service-activity-identity)
+  [ідентифікатор виконання activity](./constraints/execution-guarantees.md#default-idempotency-surfaces)
   як ключ ідемпотентності.
 - **Код workflow має бути детермінованим.** SDK виконує його replay, щоб відновити
   стан, тому годинникам, випадковим значенням і мережевим викликам місце в activity.
@@ -574,7 +574,7 @@ Worker наступного запуску програми завершить �
    без змін.
 3. **Опишіть порядок кроків як workflow.** Дайте кожному запуску ID із ваших власних
    даних, наприклад `order-1042`. Тоді другий старт уже відкритого процесу буде
-   [відхилено або зведено до наявного запуску](./defining-workflows/workflow-id.md), і
+   [відхилено або зведено до наявного запуску](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids), і
    дубліката не виникне.
 4. **Спрямовуйте туди лише нову роботу.** Workflow може запускати ваш вебзастосунок
    або наявне завдання з черги. Старі завдання нехай завершуються там, де є.

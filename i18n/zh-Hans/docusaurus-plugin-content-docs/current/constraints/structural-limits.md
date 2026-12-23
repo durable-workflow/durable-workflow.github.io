@@ -118,7 +118,7 @@ PHP、Python 和 Rust SDK 会让运行失败一次，方式是发出一个 `fail
 在上述任何检查之前，Server 还会限制每个 HTTP 请求。超过
 `DW_MAX_PAYLOAD_BYTES`（2 MiB）的请求体会以 `413` 和
 `reason: "payload_too_large"` 被拒绝，违反字段边界（例如
-[128 个字符的工作流 ID](../defining-workflows/workflow-id.md#user-defined-instance-ids)）
+[128 个字符的工作流 ID](../defining-workflows/starting-workflows.md#choosing-a-caller-supplied-id)）
 的请求会以 `422` 被拒绝。当前值发布在 `GET /api/cluster/info` 的 `limits` 下。参见
 [Server 请求参考](../polyglot/server-config-reference.md#server-request-boundary-limits)
 和 [Worker 命令字段边界](../polyglot/server-config-reference.md#native-worker-command-name-limits)。

@@ -1,15 +1,17 @@
 ---
 sidebar_position: 2
 title: Aktivitäten
-description: Definieren Sie Aktivitäten für Seiteneffekte, rufen Sie sie aus Workflow-Code mit Wiederholungen, Timeouts und Task-Queue-Routing auf und nutzen Sie ihre dauerhafte Identität für Idempotenz.
+description: Definieren Sie eine Aktivität, rufen Sie sie mit Wiederholungen und Zeitlimits aus einem Workflow auf, machen Sie sie gefahrlos wiederholbar und beenden Sie die Wiederholungen bei einem Fehler, der sich nicht beheben lässt, in Go, PHP, Python, Rust und TypeScript.
 tags:
-  - authoring
   - activities
   - retries
+  - timeouts
 keywords:
-  - Durable-Workflow-Aktivität
-  - Aktivitätsoptionen
-  - Aktivitätsausführungs-ID
+  - Aktivität definieren
+  - Wiederholungsrichtlinie für Aktivitäten
+  - Aktivitäts-Timeout
+  - Idempotenzschlüssel
+  - nicht wiederholbarer Fehler
 ---
 
 import Tabs from '@theme/Tabs';
@@ -17,50 +19,17 @@ import TabItem from '@theme/TabItem';
 
 # Aktivitäten {#activities}
 
-Eine Aktivität ist eine Arbeitseinheit mit Seiteneffekten, etwa eine
-API-Anfrage, ein Datenbank-Schreibvorgang oder eine E-Mail. Aktivitäten laufen
-wie Workflows auf Ihren Workern, werden aber nicht erneut abgespielt. Der
-Server plant sie, wiederholt sie, setzt ihre Fristen durch und zeichnet ihr
-Ergebnis in der Historie des Workflows auf.
-
-:::note Vertrag für dauerhafte Ausführung
-Eine gewöhnliche Aktivität ist ein Task in einer Task-Queue, den jeder Worker
-übernehmen kann, der ihren Typ registriert. [Lokale Aktivitäten](/docs/features/local-activities)
-führen eine kurze Aktivität während des Workflow-Tasks im Workflow-Worker aus
-und zeichnen trotzdem Aktivitätshistorie auf. [Worker-Sitzungen](/docs/features/worker-sessions)
-halten mehrere Aktivitätsaufrufe auf einem Worker. [Sticky Execution](/docs/features/sticky-execution)
-ist eine Replay-Optimierung, kein Korrektheitsvertrag. Die genauen Verträge
-beschreibt das [Ausführungsmodell für Aktivitäten](/docs/features/activity-execution-model).
-:::
-
-## Was der Server aufzeichnet {#what-the-server-records}
-
-Wenn Workflow-Code eine Aktivität aufruft, gibt der Worker einen
-`schedule_activity`-Befehl zurück. Der Server dann:
-
-- zeichnet ein `ActivityScheduled`-Ereignis auf und erzeugt eine
-  **Aktivitätsausführung** mit einer stabilen `activity_execution_id`;
-- legt einen Aktivitäts-Task in die `queue` des Befehls oder, wenn der Aufruf
-  keine nennt, in die Task-Queue des Workflows;
-- erzeugt jedes Mal, wenn ein Worker den Task übernimmt, einen **Versuch** mit
-  eigener `activity_attempt_id` und verleast den Versuch an diesen Worker;
-- zeichnet die Wiederholungsrichtlinie und die Timeouts mit dem Befehl auf,
-  wiederholt einen fehlgeschlagenen Versuch nach dieser aufgezeichneten
-  Richtlinie und lässt einen Versuch fehlschlagen, dessen Frist abläuft;
-- zeichnet `ActivityCompleted` oder `ActivityFailed` genau einmal auf und weckt
-  den Workflow mit einem neuen Workflow-Task.
-
-Ab Native Server 3.35.0 erhält eine Aktivität, die weder den
-Start-to-Close-, den Schedule-to-Close- noch den Heartbeat-Timeout setzt, eine
-[Standardfrist von einer Stunde](../polyglot/activity-options.md#default-remote-activity-deadline).
-Der Server lehnt einen verspäteten Abschluss ab, wenn der Versuch bereits
-geschlossen ist, zum Beispiel weil seine Lease abgelaufen ist.
+Eine Aktivität ist ein Schritt, der etwas außerhalb des Workflows berührt, etwa
+eine API-Anfrage, ein Schreibvorgang in der Datenbank oder eine E-Mail. Der
+Server stellt sie in eine Task-Queue, ein Worker führt sie aus, und das Ergebnis
+kommt in die Historie. Beim Replay bekommt der Workflow das aufgezeichnete
+Ergebnis, und die Aktivität läuft nicht noch einmal.
 
 ## Eine Aktivität definieren und aufrufen {#define-and-call}
 
-Jedes Beispiel definiert `orders.charge` und ruft die Aktivität aus einem
-Workflow in der Queue `payments` auf, mit fünf Versuchen, Wiederholungsabständen
-von 1, 2, 4 und 8 Sekunden und einem Limit von 30 Sekunden pro Versuch.
+Jedes Beispiel definiert `orders.charge` und ruft die Aktivität über die Queue
+`payments` auf. Erlaubt sind fünf Versuche mit 1, 2, 4 und 8 Sekunden Abstand
+und 30 Sekunden für jeden Versuch.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -101,8 +70,6 @@ func chargeOrder(ctx workflow.Context, input ChargeInput) (string, error) {
 }
 ```
 
-Registrieren Sie die Funktion mit `worker.RegisterActivity(&registry, Charge, charge)`.
-Siehe [Aktivitäten](../polyglot/go.md#activities) im Go-SDK-Leitfaden.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -141,8 +108,6 @@ final class ChargeOrderWorkflow
 }
 ```
 
-Siehe [Wiederholungskontext und zugehöriger Lauf von Aktivitäten](../polyglot/php.md#activity-retry-context)
-im PHP-SDK-Leitfaden.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -168,8 +133,6 @@ class ChargeOrderWorkflow:
         ))
 ```
 
-Siehe [Aktivitäten definieren](../polyglot/python.md#defining-activities) im
-Python-SDK-Leitfaden.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -203,9 +166,6 @@ pub fn register(worker: &mut Worker) {
 }
 ```
 
-Siehe [Positionelle Aktivitätsargumente](../polyglot/rust.md#positional-activity-arguments)
-und [Backoff bei Aktivitätswiederholungen](../polyglot/rust.md#activity-retry-backoff)
-im Rust-SDK-Leitfaden.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -231,35 +191,57 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 });
 ```
 
-Optionen lassen sich auch einmalig an der Referenz mit
-`defineActivity(name, options)` setzen. Siehe [Aktivitäten](../polyglot/typescript.md#activities)
-im TypeScript-SDK-Leitfaden.
 
 </TabItem>
 </Tabs>
 
-[Aktivitätsoptionen in den SDKs](../polyglot/activity-options.md) ordnet
-jede Option, ihre Einheit und das Server-Feld zu, das sie setzt.
+Jeder Worker, der die Queue abfragt und die Aktivität kennt, kann sie ausführen,
+in jeder der fünf Sprachen. Lassen Sie die Queue weg, um die des Workflows zu
+verwenden.
 
-## Idempotenz und dauerhafte Identität {#idempotency-and-durable-identity}
+## Wiederholungen und Zeitlimits {#options}
 
-Dieselbe logische Aktivität kann mehr als einmal laufen. Wenn ein Versuch
-fehlschlägt, einen Timeout überschreitet oder seinen Worker verliert, startet
-der Server einen weiteren, sofern die
-[Wiederholungsrichtlinie](../polyglot/activity-options.md#default-attempts) das
-erlaubt. Ohne Richtlinie gibt es einen Versuch, aber auch dieser eine kann seine
-Arbeit erledigen und verloren gehen, bevor er sich zurückmeldet. Daher muss die
-Wirkung gefahrlos wiederholbar sein.
-Jeder Versuch trägt die Identität, die der Server vergeben hat:
+**Ohne Wiederholungsrichtlinie bekommt eine Aktivität einen einzigen Versuch.**
+Stürzt der Worker ab, ist dieser Versuch verbraucht. Dann schlägt die Aktivität
+fehl und mit ihr der Workflow, sofern er den Fehler nicht behandelt. Geben Sie
+deshalb jeder gefahrlos wiederholbaren Aktivität eine Richtlinie, dazu einen
+Start-to-Close-Timeout, damit der Server einen verlorenen Worker bemerkt.
 
-- Die **Aktivitätsausführungs-ID** benennt eine logische Aktivität über alle
-  ihre Wiederholungen hinweg. Verwenden Sie sie als Idempotenzschlüssel für ein
-  entferntes System.
-- Die **Versuchs-ID** benennt einen einzelnen Versuch. Verwenden Sie sie nur,
-  wenn das entfernte System Versuche unterscheiden muss.
-- Die **Versuchsnummer** zählt die Versuche, beginnend bei 1.
+| Option | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| Task-Queue | `TaskQueue: "payments"` | `'queue' => 'payments'` | `queue="payments"` | `.task_queue("payments")` | `taskQueue: 'payments'` |
+| Versuche, einschließlich des ersten | `RetryPolicy: &workflow.ActivityRetryPolicy{MaxAttempts: 5}` | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy(max_attempts=5)` | `ActivityRetryPolicy::new(5)` | `retryPolicy: { maxAttempts: 5 }` |
+| Wiederholungsabstände | `Backoff: []time.Duration{..}` in `RetryPolicy`, ganze Sekunden | `'backoff_seconds' => [1, 2, 4]` in `retry_policy`, ganze Sekunden | `backoff_seconds=[1, 2, 4]`, ganze Sekunden, oder `ActivityRetryPolicy.exponential(..)` | `.backoff_intervals([..])` mit `Duration`-Werten oder `.exponential_backoff(initial, coefficient, maximum)` | `backoffSeconds: [1, 2, 4]` in `retryPolicy`, ganze Sekunden |
+| Fehlertypen ohne Wiederholung | `NonRetryableErrorTypes: []string{..}` in `RetryPolicy` | `'non_retryable_error_types' => [..]` in `retry_policy` | `non_retryable_error_types=[..]` | `.non_retryable_error_types([..])` oder `.non_retryable_error_type(..)` | `nonRetryableErrorTypes: [..]` in `retryPolicy` |
+| Ein Versuch, von Anfang bis Ende | `StartToCloseTimeout: 30 * time.Second` | `'start_to_close_timeout' => 30` | `start_to_close_timeout=30` | `.start_to_close_timeout(Duration)` | `startToCloseTimeout: 30` |
+| Wartezeit in der Queue, bevor ein Versuch beginnt | `ScheduleToStartTimeout: time.Minute` | `'schedule_to_start_timeout' => 60` | `schedule_to_start_timeout=60` | `.schedule_to_start_timeout(Duration)` | `scheduleToStartTimeout: 60` |
+| Die ganze Aktivität, über alle Versuche | `ScheduleToCloseTimeout: 10 * time.Minute` | `'schedule_to_close_timeout' => 600` | `schedule_to_close_timeout=600` | `.schedule_to_close_timeout(Duration)` | `scheduleToCloseTimeout: 600` |
+| Längster Abstand zwischen Heartbeats | `HeartbeatTimeout: 15 * time.Second` | `'heartbeat_timeout' => 15` | `heartbeat_timeout=15` | `.heartbeat_timeout(Duration)` | `heartbeatTimeout: 15` |
 
-| SDK | Ausführungs-ID | Versuchs-ID und -nummer | Zugehöriger Workflow und Lauf |
+- **Einheiten:** Der Server zählt ganze Sekunden. Go und TypeScript lehnen
+  Bruchteile ab, die anderen SDKs runden auf.
+- **Weniger Abstände als Wiederholungen:** Der letzte Abstand gilt weiter.
+- **Kein Zeitlimit gesetzt:** Jeder Versuch bekommt eine Stunde. Ein Namespace
+  kann einen eigenen Wert haben,
+  `default_activity_start_to_close_timeout_seconds`.
+- **Eine Richtlinie ohne Anzahl der Versuche** erlaubt einen, in Python aber
+  drei.
+- **Eine Aktivität behält die Optionen, mit denen sie gestartet wurde,** auch
+  wenn Sie den Code danach ändern.
+
+Eine Aktivität, die minutenlang läuft, sollte
+[Heartbeats](../features/heartbeats.md) senden. Dann bemerkt der Server einen
+verlorenen Worker innerhalb von Sekunden. Alle Zeitlimits und ihr Zusammenspiel
+beschreibt [Timeouts](../features/timeouts.md#activity-timeouts).
+
+## Damit ein zweiter Durchlauf nicht schadet {#idempotency-and-durable-identity}
+
+Ein Versuch kann seine Arbeit erledigen und verloren gehen, bevor er das
+Ergebnis meldet. Der nächste Versuch macht die Arbeit dann noch einmal.
+Übergeben Sie dem anderen System die **Ausführungs-ID** als Idempotenzschlüssel.
+Sie bleibt für alle Versuche einer Aktivität gleich:
+
+| SDK | Ausführungs-ID | Versuchs-ID und Versuchsnummer | Zugehöriger Workflow und Lauf |
 | --- | --- | --- | --- |
 | Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.AttemptID`, `.AttemptNumber` | `.WorkflowID`, `.RunID` |
 | PHP | `$context->activityExecutionId` | `$context->activityAttemptId`, `$context->attemptNumber` | `$context->workflowId`, `$context->runId` |
@@ -267,22 +249,76 @@ Jeder Versuch trägt die Identität, die der Server vergeben hat:
 | Rust | `ctx.activity_execution_id()` | `ctx.activity_attempt_id`, `ctx.attempt_number` | `ctx.workflow_id()`, `ctx.run_id()` |
 | TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
 
-Ein Worker kann die entfernte Arbeit abschließen, seine Lease verlieren und
-verspätet berichten. Der Server lehnt den verspäteten Bericht dann ab, weil
-dieser Versuch bereits geschlossen ist, die entfernte Wirkung kann
-aber dennoch eingetreten sein. Siehe
-[Ausführungsgarantien und Idempotenz](/docs/constraints/execution-guarantees),
-[Heartbeats](/docs/features/heartbeats) und
-[Fehler und Wiederherstellung](/docs/failures-and-recovery).
+Was einmal läuft und was zweimal laufen kann, steht unter
+[Ausführungsgarantien](../constraints/execution-guarantees.md).
 
-## Lokale Aktivitäten und Seiteneffekte {#local-activities-and-side-effects}
+## Wiederholungen beenden {#portable-activity-failures}
 
-Eine [lokale Aktivität](/docs/features/local-activities) führt eine kurze,
-idempotente Aktivität während des Workflow-Tasks im Workflow-Worker aus. Sie
-zeichnet weiterhin Aktivitätshistorie, Wiederholungen und Timeouts auf,
-verwendet aber keine Task-Queue und keinen Schedule-to-Start-Timeout, weil kein
-Aktivitäts-Task erzeugt wird.
+Manche Fehler verschwinden auch beim nächsten Versuch nicht. Geben Sie einem
+solchen Fehler einen Typ und markieren Sie ihn als nicht wiederholbar:
 
-Um einen Replay-sicheren Wert aufzuzeichnen, ohne eine Aktivität auszuführen,
-etwa eine zufällige ID, verwenden Sie stattdessen einen
-[Seiteneffekt](/docs/features/side-effects).
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+return "", &dw.ApplicationError{
+	Type:         "ledger.period_closed",
+	Message:      "The ledger period is closed.",
+	NonRetryable: true,
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+
+throw ActivityFailure::nonRetryable('ledger.period_closed', 'The ledger period is closed.');
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import ActivityFailure
+
+raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", non_retryable=True)
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::ActivityError;
+
+return Err(ActivityError::new("ledger.period_closed", "The ledger period is closed.")
+    .non_retryable(true)
+    .into());
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts
+import { ApplicationFailure } from '@durable-workflow/sdk';
+
+throw ApplicationFailure.nonRetryable('The ledger period is closed.', 'ledger.period_closed');
+```
+
+</TabItem>
+</Tabs>
+
+Auch der Workflow kann das entscheiden. Führen Sie den Typ in der
+Wiederholungsrichtlinie auf, siehe oben die Zeile „Fehlertypen ohne
+Wiederholung“. Der Typ muss exakt übereinstimmen. Wie ein Workflow den Fehler
+behandelt, zeigt [Fehler und Wiederherstellung](../failures-and-recovery.md).
+
+## Welche Art von Aktivität {#choosing-a-primitive}
+
+| Sie brauchen | Verwenden Sie |
+| --- | --- |
+| Einen entfernten Aufruf, langsame Arbeit oder eigene Worker | Eine Aktivität wie auf dieser Seite |
+| Etwas Kurzes ohne Task-Queue | Eine [lokale Aktivität](../features/local-activities.md) |
+| Mehrere Aktivitäten auf derselben Maschine, für eine Datei oder eine GPU | Eine [Worker-Sitzung](../features/worker-sessions.md) |
+| Nur einen Zufallswert oder eine neue ID | Einen [Seiteneffekt](../features/side-effects.md) |

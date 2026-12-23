@@ -345,6 +345,6 @@ workflows and activities without a Server and replays recorded histories. See
 ## Reference {#reference}
 
 - [Rust SDK guide](./rust.md)
-- [Activity options across SDKs](./activity-options.md)
+- [Activity options across SDKs](../defining-workflows/activities.md#options)
 - [Rust API reference](https://rust.durable-workflow.com/)
 - [`durable-workflow-laravel` source and README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)

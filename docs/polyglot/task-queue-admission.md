@@ -65,7 +65,7 @@ class PaymentWorkflow:
 
 An open application breaker raises `NonRetryableError` before the payment call; ordinary retryable payment failures may use at most three attempts with the authored backoff. The original timeout budgets can expire before all three attempts occur. Workflow code can catch the final activity failure when business logic requires it; an uncaught final failure can close the workflow. Choose an overall workflow deadline separately.
 
-Keep protected downstream calls in **ordinary queued activities**. A [local activity](./portable-worker-affinity.md) runs inside the workflow worker and doesn't use the activity queue, so the slots of that queue don't limit it.
+Keep protected downstream calls in **ordinary queued activities**. A [local activity](../features/local-activities.md) runs inside the workflow worker and doesn't use the activity queue, so the slots of that queue don't limit it.
 
 ## Worker Slot Registration
 

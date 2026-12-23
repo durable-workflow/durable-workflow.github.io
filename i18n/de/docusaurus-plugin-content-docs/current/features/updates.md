@@ -443,8 +443,8 @@ SDKs, mit denen Sie Validatoren schreiben können: <SdkSupport feature="update_v
 ## Nach einer unsicheren Antwort wiederherstellen {#recover-after-an-uncertain-response}
 
 Hat ein Wartezustand eine Frist, lassen Sie immer einen Worker laufen: Sonst
-kann die Frist gewinnen, obwohl ein Update rechtzeitig eintrifft. Siehe
-[Signal + Timer](./signal+timer.md).
+kann die Frist gewinnen, obwohl ein Update rechtzeitig eintrifft. Siehe [Auf
+eine Bedingung warten](./condition-waits.md#which-input-wins).
 
 Die Annahme, das Ergebnis des Handlers und eine externe fachliche Wirkung sind
 getrennte Fakten. Ein Timeout beim Aufrufer kann ein angenommenes Update
@@ -497,7 +497,6 @@ externe Wirkung, etwa eine Zahlung, nur einmal eintritt:
    Ergebnis des Updates und die Aufzeichnungen des Anbieters ab, bevor Sie
    erneut handeln.
 
-Siehe [Idempotent und
-deterministisch](../constraints/idempotent-vs-deterministic.md). Bestehende
+Siehe [Ausführungsgarantien](../constraints/execution-guarantees.md). Bestehende
 eingebettete Laravel-Anwendungen wechseln mit [Vom Laravel-Paket
 umsteigen](/docs/laravel-adoption/) zu diesen Aufrufen.

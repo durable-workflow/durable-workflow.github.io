@@ -272,7 +272,7 @@ Go 的 `ContinueOnError` 选项会运行其余补偿并报告每个失败。请�
 请在活动边界处理这种情况：
 
 - 为每个正向活动提供一个稳定的幂等键，例如
-  [逻辑活动执行 ID](../constraints/execution-guarantees.md#service-activity-identity)
+  [逻辑活动执行 ID](../constraints/execution-guarantees.md#default-idempotency-surfaces)
   或某个业务键，使重试不会重复产生效果；
 - 当正向步骤在可能已生效之后失败时，捕获该失败，并调用一个活动按该键查找这个效果，
   如果它存在就将其撤销，然后再补偿之前的步骤。
@@ -297,7 +297,7 @@ saga 只在注册它的那次运行内部执行补偿。运行完成之后，Ser
 1. 让正向工作流返回之后补偿所需的信息，例如预订 ID 和扣款 ID。
 2. 当请求到达时，启动一个补偿工作流，其工作流 ID 由业务键派生，例如
    `refund-order-1042`，这样重复的请求会作为重复项被拒绝，而不会补偿两次。
-   参见[工作流 ID](../defining-workflows/workflow-id.md)。
+   参见[工作流 ID](../defining-workflows/starting-workflows.md#instance-ids-and-run-ids)。
 3. 在该工作流中，按相反顺序运行补偿活动，每个活动都保持幂等，并以业务 ID 作为键。
 
 对于可能在正向工作流仍在运行时到达的取消，可以先作为

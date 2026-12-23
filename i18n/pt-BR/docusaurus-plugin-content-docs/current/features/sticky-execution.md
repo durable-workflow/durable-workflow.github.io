@@ -291,6 +291,3 @@ seguinte. Consulte
 - **Python:** o cache fica ativo quando `sticky_cache_capacity` está acima de
   zero.
 - **TypeScript:** o cache fica ativo, a menos que `stickyCacheSize` seja 0.
-
-Consulte [Afinidade portável dos workers](../polyglot/portable-worker-affinity.md)
-para ver como os workers declaram a capacidade.

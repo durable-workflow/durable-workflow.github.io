@@ -50,7 +50,7 @@ Worker реєструє типи workflow та activity, які він може 
 Worker надсилає heartbeat-и для довгих task-ів. Якщо закінчується оренда
 workflow task, Server пропонує його іншому worker. Якщо закінчується оренда
 activity, цю спробу витрачено, і Server планує ще одну, лише якщо це дозволяє
-[політика повторних спроб](./polyglot/activity-options.md#default-attempts). Контракт
+[політика повторних спроб](./defining-workflows/activities.md#options). Контракт
 протоколу описано в [Протоколі worker](./polyglot/worker-protocol.md).
 
 ## Replay {#replay}
@@ -210,12 +210,13 @@ task-и; на діаграмі вони показані окремо, бо Serv
   Replay не повторює зовнішніх ефектів.
 - **Activity можуть виконуватися більше одного разу.** Скільки спроб має
   activity, визначає політика повторних спроб:
-  [одну, якщо ви не задали більше](./polyglot/activity-options.md#default-attempts).
+  [одну, якщо ви не задали більше](./defining-workflows/activities.md#options).
 - **Ідентичність activity є durable.** `activity_execution_id` позначає одну
   логічну activity в усіх повторних спробах, а `activity_attempt_id` — одну
   спробу. Використовуйте `activity_execution_id` як типовий ключ
   ідемпотентності для віддалених систем.
 
-Повний контракт описано в [Гарантіях виконання та ідемпотентності](./constraints/execution-guarantees.md),
-[Моделі виконання activity](./features/activity-execution-model.md) і
-[Збоях і відновленні](./failures-and-recovery.md).
+Повний контракт описано в [Гарантіях
+виконання](./constraints/execution-guarantees.md),
+[Activity](./defining-workflows/activities.md) і [Збоях і
+відновленні](./failures-and-recovery.md).

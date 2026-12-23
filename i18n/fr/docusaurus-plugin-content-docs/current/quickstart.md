@@ -636,7 +636,7 @@ Dans chaque onglet, l’activité dispose de 10 secondes par tentative et de tro
 tentatives au plus. Définissez les deux pour vos propres activités. Sans
 politique de relance, une activité n’est tentée qu’une fois, et un seul échec ou
 la perte d’un worker met fin au workflow. Lisez
-[Options d’activité](/docs/polyglot/activity-options/) avant de relancer quelque
+[Options d’activité](/docs/defining-workflows/activities/#options) avant de relancer quelque
 chose qui ne doit pas se produire deux fois.
 
 ## 3. Voir l’exécution dans votre navigateur {#waterline}

@@ -25,7 +25,7 @@ Heartbeat — це виклик, яким activity, що виконується,
 секунд, і задавайте їй тайм-аут heartbeat, щоб збій або зависання worker
 помічалися швидко, а не наприкінці довгого тайм-ауту start-to-close. Спробу
 тоді витрачено, тож задайте
-[політику повторних спроб](../polyglot/activity-options.md#default-attempts), якщо
+[політику повторних спроб](../defining-workflows/activities.md#options), якщо
 роботу має перебрати інший worker.
 
 ## Що записує Server {#what-the-server-records}

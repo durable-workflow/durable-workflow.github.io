@@ -124,7 +124,7 @@ Worker 履歴では、シグナルが適用済みの `SignalReceived` イベン�
 
 ### `WorkflowTimedOut` {#workflowtimedout}
 
-実行の実行期限または実行単位の期限を過ぎたときに書き込まれます。期限後の実行の次の Worker 呼び出し時、[タイムアウトクリーンアップ](./cancellation.md)を持つ実行に対するバックグラウンドのスイープ時、またはタイムアウトクリーンアップの終了時です。実行を閉じます。
+実行の実行期限または実行単位の期限を過ぎたときに書き込まれます。期限後の実行の次の Worker 呼び出し時、[タイムアウトクリーンアップ](../features/cancel-and-terminate.md)を持つ実行に対するバックグラウンドのスイープ時、またはタイムアウトクリーンアップの終了時です。実行を閉じます。
 
 ペイロード: `failure_id`、`timeout_kind`（`execution_timeout` または `run_timeout`）、`failure_category: "timeout"`、`message`、`exception_class`、`execution_deadline_at`、`run_deadline_at`、任意の `timeout_cleanup` と `cancellation_cleanup`。
 
@@ -178,7 +178,7 @@ Worker 履歴では、シグナルが適用済みの `SignalReceived` イベン�
 
 ## 協調キャンセル {#cooperative-cancellation}
 
-[協調キャンセル](./cancellation.md)を参照してください。
+[協調キャンセル](../features/cancel-and-terminate.md)を参照してください。
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 

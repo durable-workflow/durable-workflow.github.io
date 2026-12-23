@@ -129,7 +129,7 @@ You can write the same workflow in Go, PHP, Rust or TypeScript.
 A workflow engine isn't magic, and you should know what you're buying.
 
 - **A step can still run twice.** If a worker charges the card and dies before it reports back, the
-  retry policy runs the charge again. [Give the payment provider an idempotency key](/docs/constraints/execution-guarantees/#service-activity-identity),
+  retry policy runs the charge again. [Give the payment provider an idempotency key](/docs/constraints/execution-guarantees/#default-idempotency-surfaces),
   just as you would with a queue.
 - **Workflow code has rules.** It's replayed to rebuild its state, so it
   [must be deterministic](/docs/constraints/workflow-constraints/): no clocks, random numbers or network

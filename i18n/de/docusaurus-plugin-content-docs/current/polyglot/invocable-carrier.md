@@ -75,7 +75,7 @@ betreiben Sie den Worker auf der Task-Queue, auf der der Workflow die Aktivität
 plant. Der Worker pollt den Server wie jeder andere Worker, die eigene
 Wiederholungsrichtlinie und die Timeouts der Aktivität gelten, und die
 Zugangsdaten des Dienstes bleiben beim Worker. Siehe
-[Aktivitätsoptionen in den SDKs](./activity-options.md).
+[Aktivitätsoptionen in den SDKs](../defining-workflows/activities.md#options).
 
 ## Verwandte Oberflächen {#related-surfaces}
 

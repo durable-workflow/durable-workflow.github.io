@@ -59,7 +59,7 @@ SDK 面向与 PHP 包相同的持久模型：实例 ID、运行 ID、历史事�
 
 构造函数签名、返回类型、异常类和指标名称见生成的 [Python SDK API 参考](https://python.durable-workflow.com/)。
 
-Worker 可以把近期的历史保留在内存中，从而减少重放。这种粘性执行默认关闭，需要在每个 Worker 上启用。参见[可移植 Worker 亲和性](/docs/polyglot/portable-worker-affinity)及 [Python 指南与可运行示例](https://python.durable-workflow.com/guides/sticky-execution/)。
+Worker 可以把近期的历史保留在内存中，从而减少重放。这种粘性执行默认关闭，需要在每个 Worker 上启用。参见[粘性执行](/docs/features/sticky-execution)及 [Python 指南与可运行示例](https://python.durable-workflow.com/guides/sticky-execution/)。
 
 ## 客户端 API 参考 {#client-api-reference}
 
@@ -272,7 +272,7 @@ driver = external_storage_driver_from_policy(
 | `await handle.cancel(reason=None)` | `client.cancel_workflow(...)` |
 | `await handle.terminate(reason=None)` | `client.terminate_workflow(...)` |
 
-两个操作都立即关闭 Server 运行，并产生不同终态结果。`cancel_workflow` 不向工作流代码交付协作请求，也不运行 saga/finally 清理。有时限的工作流清理应配合协作 Worker 使用 `request_cancellation()`。操作策略、监督和恢复见[协作式取消指南](/docs/polyglot/cancellation)。如需在运行继续的同时取消工作流的一部分，请使用[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)。
+两个操作都立即关闭 Server 运行，并产生不同终态结果。`cancel_workflow` 不向工作流代码交付协作请求，也不运行 saga/finally 清理。有时限的工作流清理应配合协作 Worker 使用 `request_cancellation()`。清理可以做什么，参见[取消页面](/docs/features/cancel-and-terminate)。如需在运行继续的同时取消工作流的一部分，请使用[取消作用域](/docs/features/cancel-and-terminate#cancellation-scopes)。
 
 ### 当前工作流的身份标识 {#workflow-identity}
 
@@ -816,7 +816,7 @@ continue-as-new 明确传递。独立流或运行不会因拥有时间戳而获�
 
 ### 活动重试与超时 {#activity-retries-and-timeouts}
 
-从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。没有重试策略时，活动只有[一次尝试](./activity-options.md#default-attempts)。
+从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](../defining-workflows/activities.md#options)。没有重试策略时，活动只有[一次尝试](../defining-workflows/activities.md#options)。
 
 某个活动调用需要不同于默认单次尝试行为的重试预算或截止时间时，在 `ctx.schedule_activity(...)` 上使用 `ActivityRetryPolicy` 和超时关键字参数：
 
@@ -1032,7 +1032,7 @@ ID。不使用 Server 的 mock 不会创建 Server 活动身份。
 示例见 SDK 的[幂等键辅助函数和活动身份指南](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity)。
 为不同的外部操作添加稳定的操作后缀，并确保下游服务遵守幂等键。执行 ID 是公开元数据，
 既不能证明 claim 仍然有效，也不是产生外部副作用的授权。请保留凭据、当前尝试的
-fencing 和结果对账。共享幂等契约见[执行保证](../constraints/execution-guarantees.md#service-activity-identity)。
+fencing 和结果对账。共享幂等契约见[执行保证](../constraints/execution-guarantees.md#default-idempotency-surfaces)。
 
 #### 收到的重试策略与原始尝试次数 {#activity-retry-metadata}
 
@@ -1318,7 +1318,7 @@ worker = Worker(
 
 ### Worker 会话 {#worker-sessions}
 
-当多个顺序执行的远程活动需要同一个 Worker 的本地资源时，使用 `WorkerSessionOptions`。参见[可移植亲和性的版本要求](./portable-worker-affinity.md)。每次工作流运行应使用唯一的 `job_id`，避免新运行重复使用已终止的会话 ID。
+当多个顺序执行的远程活动需要同一个 Worker 的本地资源时，使用 `WorkerSessionOptions`。参见[Worker 会话](../features/worker-sessions.md)。每次工作流运行应使用唯一的 `job_id`，避免新运行重复使用已终止的会话 ID。
 
 下方缓存是可丢弃的。每个活动都能根据持久保存的业务输入重建缓存，因此替代持有者不依赖上一个进程的内存：
 

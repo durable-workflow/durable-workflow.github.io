@@ -1,15 +1,17 @@
 ---
 sidebar_position: 2
 title: Activités
-description: Définir des activités pour les effets de bord, les appeler depuis le code de workflow avec relances, délais d’expiration et routage par file de tâches, et utiliser leur identité durable pour l’idempotence.
+description: Définir une activité, l’appeler depuis un workflow avec des relances et des limites de temps, faire en sorte qu’une seconde exécution ne nuise pas, et arrêter les relances pour un échec sans remède, en Go, PHP, Python, Rust et TypeScript.
 tags:
-  - authoring
   - activities
   - retries
+  - timeouts
 keywords:
-  - activité durable workflow
-  - options d’activité
-  - identifiant d’exécution d’activité
+  - définir une activité
+  - politique de relance d’activité
+  - délai d’expiration d’activité
+  - clé d’idempotence
+  - erreur non relançable
 ---
 
 import Tabs from '@theme/Tabs';
@@ -17,54 +19,17 @@ import TabItem from '@theme/TabItem';
 
 # Activités {#activities}
 
-Une activité est une unité de travail avec des effets de bord, comme une
-requête d’API, une écriture en base de données ou un e-mail. Les activités
-s’exécutent sur vos workers, comme les workflows, mais elles ne sont pas
-rejouées. Le Server les planifie, les relance, fait respecter leurs échéances
-et enregistre leur résultat dans l’historique du workflow.
-
-:::note Contrat d’exécution durable
-Une activité ordinaire est une tâche placée dans une file de tâches, que
-n’importe quel worker enregistrant son type peut réclamer. Les
-[activités locales](/docs/features/local-activities) exécutent une activité
-courte à l’intérieur du worker de workflow pendant la tâche de workflow, tout
-en enregistrant un historique d’activité. Les
-[sessions de worker](/docs/features/worker-sessions) maintiennent plusieurs
-appels d’activité sur un même worker. L’[exécution persistante](/docs/features/sticky-execution)
-est une optimisation de la relecture, pas un contrat de correction. Consultez
-le [modèle d’exécution des activités](/docs/features/activity-execution-model)
-pour les contrats exacts.
-:::
-
-## Ce que le Server enregistre {#what-the-server-records}
-
-Quand le code de workflow appelle une activité, le worker renvoie une commande
-`schedule_activity`. Le Server alors :
-
-- enregistre un événement `ActivityScheduled` et crée une **exécution
-  d’activité** avec un `activity_execution_id` stable ;
-- place une tâche d’activité dans la `queue` de la commande, ou dans la file
-  de tâches du workflow quand l’appel n’en nomme aucune ;
-- crée une **tentative**, avec son propre `activity_attempt_id`, chaque fois
-  qu’un worker réclame la tâche, et accorde un bail sur cette tentative à ce
-  worker ;
-- enregistre la politique de relance et les délais d’expiration avec la
-  commande, relance une tentative échouée selon cette politique enregistrée, et
-  fait échouer une tentative dont l’échéance est dépassée ;
-- enregistre `ActivityCompleted` ou `ActivityFailed` une seule fois, et réveille
-  le workflow avec une nouvelle tâche de workflow.
-
-Sur Native Server 3.35.0 et versions ultérieures, une activité qui ne définit
-aucun des délais start-to-close, schedule-to-close et heartbeat reçoit une
-[échéance par défaut d’une heure](../polyglot/activity-options.md#default-remote-activity-deadline).
-Le Server refuse une complétion tardive venant d’une tentative déjà close, par
-exemple parce que son bail a expiré.
+Une activité est une étape qui touche à quelque chose en dehors du workflow,
+comme une requête d’API, une écriture en base de données ou un e-mail. Le Server
+la place dans une file de tâches, un worker l’exécute, et le résultat entre dans
+l’historique. Lors de la relecture, le workflow reçoit le résultat enregistré et
+l’activité ne s’exécute pas de nouveau.
 
 ## Définir et appeler une activité {#define-and-call}
 
-Chaque exemple définit `orders.charge` et l’appelle depuis un workflow sur la
-file `payments`, avec cinq tentatives, des délais de relance de 1, 2, 4 et 8
-secondes, et une limite de 30 secondes pour chaque tentative.
+Chaque exemple définit `orders.charge` et l’appelle sur la file `payments`. Il
+autorise cinq tentatives, espacées de 1, 2, 4 et 8 secondes, et 30 secondes pour
+chaque tentative.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -105,8 +70,6 @@ func chargeOrder(ctx workflow.Context, input ChargeInput) (string, error) {
 }
 ```
 
-Enregistrez la fonction avec `worker.RegisterActivity(&registry, Charge, charge)`.
-Consultez [Activités](../polyglot/go.md#activities) dans le guide du SDK Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -145,8 +108,6 @@ final class ChargeOrderWorkflow
 }
 ```
 
-Consultez [Contexte de relance d’activité et exécution propriétaire](../polyglot/php.md#activity-retry-context)
-dans le guide du SDK PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -172,8 +133,6 @@ class ChargeOrderWorkflow:
         ))
 ```
 
-Consultez [Définir des activités](../polyglot/python.md#defining-activities)
-dans le guide du SDK Python.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -207,9 +166,6 @@ pub fn register(worker: &mut Worker) {
 }
 ```
 
-Consultez [Arguments d’activité positionnels](../polyglot/rust.md#positional-activity-arguments)
-et [Délai entre les relances d’activité](../polyglot/rust.md#activity-retry-backoff)
-dans le guide du SDK Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -235,35 +191,58 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 });
 ```
 
-Les options peuvent aussi être définies une fois pour toutes sur la référence
-avec `defineActivity(name, options)`. Consultez [Activités](../polyglot/typescript.md#activities)
-dans le guide du SDK TypeScript.
 
 </TabItem>
 </Tabs>
 
-[Options d’activité selon les SDK](../polyglot/activity-options.md) fait
-correspondre chaque option, son unité et le champ du Server qu’elle définit.
+N’importe quel worker qui interroge la file et connaît l’activité peut
+l’exécuter, dans n’importe lequel des cinq langages. Omettez la file pour
+utiliser celle du workflow.
 
-## Idempotence et identité durable {#idempotency-and-durable-identity}
+## Relances et limites de temps {#options}
 
-La même activité logique peut s’exécuter plusieurs fois. Quand une tentative
-échoue, dépasse un délai d’expiration ou perd son worker, le Server en démarre
-une autre si la
-[politique de relance](../polyglot/activity-options.md#default-attempts) le
-permet. Sans politique, il n’y a qu’une tentative, mais elle peut quand même
-faire son travail et être perdue avant d’en rendre compte. L’effet doit donc
-pouvoir être répété sans danger. Chaque tentative porte l’identité que le Server
-lui a attribuée :
+**Sans politique de relance, une activité n’a qu’une tentative.** Un worker qui
+plante la consomme. L’activité échoue alors, et le workflow aussi, sauf s’il
+traite l’erreur. Donnez donc une politique à chaque activité répétable sans
+risque, ainsi qu’un délai start-to-close, pour que le Server remarque la perte
+d’un worker.
 
-- L’**identifiant d’exécution d’activité** désigne une activité logique à
-  travers toutes ses relances. Utilisez-le comme clé d’idempotence auprès d’un
-  système distant.
-- L’**identifiant de tentative** désigne un essai. Utilisez-le seulement quand
-  le système distant doit distinguer les essais.
-- Le **numéro de tentative** compte les essais, à partir de 1.
+| Option | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| File de tâches | `TaskQueue: "payments"` | `'queue' => 'payments'` | `queue="payments"` | `.task_queue("payments")` | `taskQueue: 'payments'` |
+| Tentatives, y compris la première | `RetryPolicy: &workflow.ActivityRetryPolicy{MaxAttempts: 5}` | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy(max_attempts=5)` | `ActivityRetryPolicy::new(5)` | `retryPolicy: { maxAttempts: 5 }` |
+| Délais de relance | `Backoff: []time.Duration{..}` dans `RetryPolicy`, en secondes entières | `'backoff_seconds' => [1, 2, 4]` dans `retry_policy`, en secondes entières | `backoff_seconds=[1, 2, 4]`, en secondes entières, ou `ActivityRetryPolicy.exponential(..)` | `.backoff_intervals([..])` avec des valeurs `Duration`, ou `.exponential_backoff(initial, coefficient, maximum)` | `backoffSeconds: [1, 2, 4]` dans `retryPolicy`, en secondes entières |
+| Types d’échec non relancés | `NonRetryableErrorTypes: []string{..}` dans `RetryPolicy` | `'non_retryable_error_types' => [..]` dans `retry_policy` | `non_retryable_error_types=[..]` | `.non_retryable_error_types([..])` ou `.non_retryable_error_type(..)` | `nonRetryableErrorTypes: [..]` dans `retryPolicy` |
+| Une tentative, du début à la fin | `StartToCloseTimeout: 30 * time.Second` | `'start_to_close_timeout' => 30` | `start_to_close_timeout=30` | `.start_to_close_timeout(Duration)` | `startToCloseTimeout: 30` |
+| Attente dans la file avant le début d’une tentative | `ScheduleToStartTimeout: time.Minute` | `'schedule_to_start_timeout' => 60` | `schedule_to_start_timeout=60` | `.schedule_to_start_timeout(Duration)` | `scheduleToStartTimeout: 60` |
+| Toute l’activité, toutes tentatives comprises | `ScheduleToCloseTimeout: 10 * time.Minute` | `'schedule_to_close_timeout' => 600` | `schedule_to_close_timeout=600` | `.schedule_to_close_timeout(Duration)` | `scheduleToCloseTimeout: 600` |
+| Plus long intervalle entre deux heartbeats | `HeartbeatTimeout: 15 * time.Second` | `'heartbeat_timeout' => 15` | `heartbeat_timeout=15` | `.heartbeat_timeout(Duration)` | `heartbeatTimeout: 15` |
 
-| SDK | Identifiant d’exécution | Identifiant et numéro de tentative | Workflow et exécution propriétaires |
+- **Unités :** le Server compte en secondes entières. Go et TypeScript refusent
+  les fractions, les autres SDK arrondissent au supérieur.
+- **Moins de délais que de relances :** le dernier délai se répète.
+- **Aucune limite de temps définie :** chaque tentative dispose d’une heure. Un
+  espace de noms peut avoir sa propre valeur,
+  `default_activity_start_to_close_timeout_seconds`.
+- **Une politique sans nombre de tentatives** en autorise une, mais trois en
+  Python.
+- **Une activité garde les options avec lesquelles elle a démarré,** même si
+  vous modifiez le code ensuite.
+
+Une activité qui dure plusieurs minutes devrait envoyer des
+[heartbeats](../features/heartbeats.md). Le Server remarque alors la perte d’un
+worker en quelques secondes. Pour toutes les limites de temps et la façon dont
+elles se combinent, consultez [Délais
+d’expiration](../features/timeouts.md#activity-timeouts).
+
+## Faire en sorte qu’une seconde exécution ne nuise pas {#idempotency-and-durable-identity}
+
+Une tentative peut terminer son travail et être perdue avant d’en rendre compte.
+La tentative suivante refait alors le travail. Transmettez à l’autre système
+l’**identifiant d’exécution de l’activité** comme clé d’idempotence. Il reste le
+même pour toutes les tentatives d’une activité :
+
+| SDK | Identifiant d’exécution de l’activité | Identifiant et numéro de tentative | Workflow et exécution d’appartenance |
 | --- | --- | --- | --- |
 | Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.AttemptID`, `.AttemptNumber` | `.WorkflowID`, `.RunID` |
 | PHP | `$context->activityExecutionId` | `$context->activityAttemptId`, `$context->attemptNumber` | `$context->workflowId`, `$context->runId` |
@@ -271,21 +250,76 @@ lui a attribuée :
 | Rust | `ctx.activity_execution_id()` | `ctx.activity_attempt_id`, `ctx.attempt_number` | `ctx.workflow_id()`, `ctx.run_id()` |
 | TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
 
-Un worker peut terminer le travail distant, perdre son bail et rendre compte en
-retard. Le Server refuse alors ce compte rendu tardif parce que cette
-tentative est déjà close, mais l’effet distant peut tout de même avoir
-eu lieu. Consultez
-[Garanties d’exécution et idempotence](/docs/constraints/execution-guarantees),
-[Heartbeats](/docs/features/heartbeats) et
-[Défaillances et reprise](/docs/failures-and-recovery).
+[Garanties d’exécution](../constraints/execution-guarantees.md) explique ce qui
+s’exécute une fois et ce qui peut s’exécuter deux fois.
 
-## Activités locales et effets de bord {#local-activities-and-side-effects}
+## Arrêter les relances {#portable-activity-failures}
 
-Une [activité locale](/docs/features/local-activities) exécute une activité
-courte et idempotente à l’intérieur du worker de workflow pendant la tâche de
-workflow. Elle enregistre toujours l’historique, les relances et les délais
-d’expiration de l’activité, mais elle ne prend ni file de tâches ni délai
-schedule-to-start, car aucune tâche d’activité n’est créée.
+Certains échecs ne disparaissent pas avec une nouvelle tentative. Donnez un type
+à un tel échec et marquez-le comme non relançable :
 
-Pour enregistrer une valeur sûre à la relecture sans exécuter d’activité, comme
-un identifiant aléatoire, utilisez plutôt un [effet de bord](/docs/features/side-effects).
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+return "", &dw.ApplicationError{
+	Type:         "ledger.period_closed",
+	Message:      "The ledger period is closed.",
+	NonRetryable: true,
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+
+throw ActivityFailure::nonRetryable('ledger.period_closed', 'The ledger period is closed.');
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import ActivityFailure
+
+raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", non_retryable=True)
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::ActivityError;
+
+return Err(ActivityError::new("ledger.period_closed", "The ledger period is closed.")
+    .non_retryable(true)
+    .into());
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts
+import { ApplicationFailure } from '@durable-workflow/sdk';
+
+throw ApplicationFailure.nonRetryable('The ledger period is closed.', 'ledger.period_closed');
+```
+
+</TabItem>
+</Tabs>
+
+Le workflow peut aussi en décider. Indiquez le type dans la politique de
+relance, à la ligne « Types d’échec non relancés » ci-dessus. Le type doit
+correspondre exactement. [Échecs et reprise](../failures-and-recovery.md) montre
+comment un workflow traite l’erreur.
+
+## Quelle sorte d’activité {#choosing-a-primitive}
+
+| Il vous faut | Utilisez |
+| --- | --- |
+| Un appel distant, un travail lent ou des workers dédiés | Une activité, comme sur cette page |
+| Quelque chose de court, sans file de tâches | Une [activité locale](../features/local-activities.md) |
+| Plusieurs activités sur la même machine, pour un fichier ou un GPU | Une [session de worker](../features/worker-sessions.md) |
+| Seulement une valeur aléatoire ou un nouvel identifiant | Un [effet de bord](../features/side-effects.md) |

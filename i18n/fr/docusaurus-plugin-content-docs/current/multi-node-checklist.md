@@ -101,7 +101,7 @@ du Server, quel que soit le nombre de nœuds que vous exécutez. Si un autre
 espace de noms utilise déjà l’identifiant, le démarrage est refusé avec
 `workflow_id_reserved_in_namespace`. Si plusieurs équipes partagent un Server,
 donnez des préfixes différents à leurs identifiants. Consultez
-[Choisir un identifiant fourni par l’appelant](./defining-workflows/workflow-id.md#choosing-a-caller-supplied-id).
+[Choisir un identifiant fourni par l’appelant](./defining-workflows/starting-workflows.md#choosing-a-caller-supplied-id).
 
 ## Voir aussi {#see-also}
 

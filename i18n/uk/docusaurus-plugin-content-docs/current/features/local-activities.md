@@ -68,7 +68,7 @@ heartbeat-ів на спробу й на команду, час спроби а�
 межі, і нічого з нього не записує.
 
 Worker-и, які також підтримують
-[кооперативне скасування](../polyglot/cancellation.md), можуть використовувати
+[кооперативне скасування](./cancel-and-terminate.md), можуть використовувати
 підготовлений шлях, який Server оголошує як `prepared_local_activities`. На
 ньому Server допускає кожну спробу до запуску callback і записує її
 heartbeat-и та результат у міру того, як вони відбуваються. Саме цим шляхом
@@ -305,7 +305,5 @@ Replay читає записану завершальну подію й пове
 - **TypeScript:** локальні activity виконуються в кореневій області, поза
   комбінаторами.
 
-Див. [Переносну прив'язку worker](../polyglot/portable-worker-affinity.md), щоб
-дізнатися, як worker-и оголошують цю можливість, і
-[Модель виконання activity](./activity-execution-model.md), щоб порівняти
-локальні activity з activity в черзі, сесіями worker і sticky execution.
+Коли варто використовувати локальну activity, див. [Який різновид activity
+обрати](../defining-workflows/activities.md#choosing-a-primitive).

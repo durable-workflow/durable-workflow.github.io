@@ -309,7 +309,7 @@ registra compensação, então a saga não a desfaz.
 Trate esse caso na fronteira da atividade:
 
 - dê a cada atividade de avanço uma chave de idempotência estável, como o
-  [ID lógico de execução da atividade](../constraints/execution-guarantees.md#service-activity-identity)
+  [ID lógico de execução da atividade](../constraints/execution-guarantees.md#default-idempotency-surfaces)
   ou uma chave de negócio, para que as retentativas não repitam o efeito;
 - quando uma etapa de avanço falhar depois de talvez ter produzido efeito,
   capture a falha e chame uma atividade que procure o efeito por essa chave e
@@ -344,7 +344,7 @@ precisa de um workflow próprio:
 2. Inicie um workflow de compensação quando a solicitação chegar, com um ID de
    workflow derivado da chave de negócio, como `refund-order-1042`, para que
    uma solicitação repetida seja recusada como duplicada em vez de compensar duas
-   vezes. Consulte [IDs de workflow](../defining-workflows/workflow-id.md).
+   vezes. Consulte [IDs de workflow](../defining-workflows/starting-workflows.md#instance-ids-and-run-ids).
 3. Nesse workflow, execute as atividades de compensação em ordem inversa,
    cada uma idempotente e identificada pelo ID de negócio.
 

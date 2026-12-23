@@ -325,11 +325,11 @@ fehlgeschlagene Durchsetzung ändert nicht, wie der Eltern-Workflow geschlossen
 wurde.
 
 `request_cancellation` benötigt Worker, die kooperativen Abbruch für das Kind
-unterstützen; siehe [Kooperativer Abbruch](../polyglot/cancellation.md).
+unterstützen; siehe [Einen Workflow abbrechen](./cancel-and-terminate.md).
 Verwenden Sie `abandon` für ein Kind, dessen Arbeit unabhängig davon
 abgeschlossen werden muss, was mit dem Eltern-Workflow geschieht, etwa eine
-Benachrichtigung, und `request_cancellation` oder `terminate` für ein Kind, das
-nur für seinen Eltern-Workflow nützlich ist.
+Benachrichtigung, und `request_cancellation` oder `terminate` für ein Kind,
+das nur für seinen Eltern-Workflow nützlich ist.
 
 ### Continue-as-new und offene Kinder {#continue-as-new-and-open-children}
 
@@ -368,8 +368,8 @@ Eltern-Workflow auf das Kind wartet:
 
 Andere Richtlinien als `abandon` sowie die Parent-Close-Richtlinie
 `request_cancellation` benötigen Worker, die kooperativen Abbruch ausgehandelt
-haben. Siehe [Kooperativer Abbruch](../polyglot/cancellation.md) und
-[Abbruchbereiche](../polyglot/cancellation.md#cancellation-scopes).
+haben. Siehe [Einen Workflow abbrechen](./cancel-and-terminate.md) und
+[Abbruchbereiche](./cancel-and-terminate.md#cancellation-scopes).
 
 ## Kinder parallel ausführen {#parallel-children}
 

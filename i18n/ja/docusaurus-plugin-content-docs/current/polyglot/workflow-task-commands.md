@@ -29,7 +29,7 @@ Native Server は、何かを変更する前に完了全体を検査します。
 4. **各コマンド。** 未知の `type` は `422 unsupported_workflow_command` です。続いて各コマンドが、以下で説明する独自の検査を行います。コマンドが受け取らないメンバーは無視されます。ただし、各セクションで `422 unsupported_request_field` で拒否されると記載したメンバーは除きます。
 5. **バッチ。** 終了コマンド（`complete_workflow`、`fail_workflow`、`continue_as_new`）はリストのどこにでも最大1つ置けます。2つあると `409 invalid_commands` です。Server はほかのコマンドをリストの順に適用し、終了コマンドを最後に適用します。
 
-実行にキャンセル要求がある間、完了に含められるのは `schedule_activity`、`start_timer`、`record_local_activity`、`record_side_effect`、`complete_workflow`、`fail_workflow` だけです。それ以外のコマンドは `422 cancellation_cleanup_command_not_available` です。[協調キャンセル](./cancellation.md)を参照してください。
+実行にキャンセル要求がある間、完了に含められるのは `schedule_activity`、`start_timer`、`record_local_activity`、`record_side_effect`、`complete_workflow`、`fail_workflow` だけです。それ以外のコマンドは `422 cancellation_cleanup_command_not_available` です。[協調キャンセル](../features/cancel-and-terminate.md)を参照してください。
 
 ### ステップシーケンス {#step-sequences}
 
@@ -97,7 +97,7 @@ Native Server は、何かを変更する前に完了全体を検査します。
 | `schedule_to_start_timeout` | 1以上の整数秒 | いいえ | 試行開始前のキュー待機の上限。 |
 | `schedule_to_close_timeout` | 1以上の整数秒 | いいえ | 再試行を含む実行全体の上限。 |
 | `heartbeat_timeout` | 1以上の整数秒 | いいえ | ハートビート間隔の最大値。 |
-| `worker_session` | object | いいえ | 試行を Worker セッションに固定する。`session_id`、`connection`、`queue`、`requirements`、`lease_seconds`、`ttl_seconds`、`max_concurrent_activities`、`create_if_missing`、`allow_reacquire_after_failure`。[ポータブルな Worker アフィニティ](./portable-worker-affinity.md)を参照。 |
+| `worker_session` | object | いいえ | 試行を Worker セッションに固定する。`session_id`、`connection`、`queue`、`requirements`、`lease_seconds`、`ttl_seconds`、`max_concurrent_activities`、`create_if_missing`、`allow_reacquire_after_failure`。[Worker セッション](../features/worker-sessions.md)を参照。 |
 | `cancellation_policy` | `try_cancel`、`wait_cancellation_completed` または `abandon` | いいえ | 待機中のワークフローがアクティビティのキャンセルをどう扱うか。プロトコル 1.20 と協調 Worker によるクレームが必要。満たさない場合は `409 activity_cancellation_policy_not_supported`。`abandon` には `schedule_to_close_timeout` も必要。 |
 | `cancellation_scope_id` | string | いいえ | [キャンセルスコープのメンバーシップ](#cancellation-scope-membership)を参照。 |
 | グループと選択のフィールド | | いいえ | [並列グループ](#parallel-groups)と[選択](#selections)を参照。 |
@@ -133,7 +133,7 @@ Native Server は、何かを変更する前に完了全体を検査します。
 | `retry_policy` | object | いいえ | `schedule_activity` と同じ形式。再試行は子の実行が失敗した後に行われる。 |
 | `execution_timeout_seconds` | 1以上の整数 | いいえ | 子の実行全体の上限。 |
 | `run_timeout_seconds` | 1以上の整数 | いいえ | 子の1回の実行の上限。`execution_timeout_seconds` を超えてはならない。 |
-| `timeout_cleanup_seconds` | 1以上の整数 | いいえ | 子自身の[タイムアウトクリーンアップ](./cancellation.md)の猶予。 |
+| `timeout_cleanup_seconds` | 1以上の整数 | いいえ | 子自身の[タイムアウトクリーンアップ](../features/cancel-and-terminate.md)の猶予。 |
 | `await` | `result` または `started` | いいえ | 既定の `result` は、子が解決したときに親に次のターンを与える。`started` は開始がコミットされた時点でターンを与える。 |
 | `cancellation_scope_id` | string | いいえ | [キャンセルスコープのメンバーシップ](#cancellation-scope-membership)を参照。 |
 | グループと選択のフィールド | | いいえ | [並列グループ](#parallel-groups)と[選択](#selections)を参照。 |
@@ -253,7 +253,7 @@ Server は、もう一方のメンバーを勝者とする `SelectionResolved` �
 | `min_supported` | integer | はい | コードが対応する最も古いバージョン。 |
 | `max_supported` | integer | はい | コードが対応する最も新しいバージョン。 |
 
-`min_supported` から `max_supported` の範囲外のバージョン、または最大値を超える最小値は `409 invalid_commands` です。別のコマンドに属するフィールドは拒否されます。[段階的パッチ](./staged-patches.md)のマーカーは、`409 staged_workflow_patch_already_recorded`、`staged_workflow_patch_unready`、`staged_workflow_patch_marker_mismatch` で拒否されることもあります。
+`min_supported` から `max_supported` の範囲外のバージョン、または最大値を超える最小値は `409 invalid_commands` です。別のコマンドに属するフィールドは拒否されます。[段階的パッチ](../features/versioning.md#staged-patches)のマーカーは、`409 staged_workflow_patch_already_recorded`、`staged_workflow_patch_unready`、`staged_workflow_patch_marker_mismatch` で拒否されることもあります。
 
 ### `record_local_activity` {#record_local_activity}
 
@@ -304,7 +304,7 @@ workflow_memo_updates_unavailable` です。
 
 ### `signal_external_workflow` {#signal_external_workflow}
 
-同じ名前空間の別のワークフローにシグナルを送ります。Server は同じトランザクション内で対象にシグナルを受け入れさせ、`ExternalSignalRequested`、続いて `ExternalSignalDelivered` または `ExternalSignalFailed` を記録し、送信側に結果を読むためのターンを与えます。[別のワークフローにシグナルを送る](./workflow-signals.md#signal-another-workflow)を参照してください。
+同じ名前空間の別のワークフローにシグナルを送ります。Server は同じトランザクション内で対象にシグナルを受け入れさせ、`ExternalSignalRequested`、続いて `ExternalSignalDelivered` または `ExternalSignalFailed` を記録し、送信側に結果を読むためのターンを与えます。[別のワークフローにシグナルを送る](../features/signals.md#signal-another-workflow)を参照してください。
 
 | フィールド | 型 | 必須 | 意味 |
 | --- | --- | --- | --- |
@@ -350,7 +350,7 @@ workflow_memo_updates_unavailable` です。
 
 ### `complete_workflow` {#complete_workflow}
 
-実行を完了します。Server は結果を `output` とした `WorkflowCompleted` を記録し、実行の開いているアクティビティとタイマーをキャンセルし、保留中の更新を閉じ、子に[親クローズポリシー](./cancellation.md)を適用します。
+実行を完了します。Server は結果を `output` とした `WorkflowCompleted` を記録し、実行の開いているアクティビティとタイマーをキャンセルし、保留中の更新を閉じ、子に[親クローズポリシー](../features/cancel-and-terminate.md)を適用します。
 
 | フィールド | 型 | 必須 | 意味 |
 | --- | --- | --- | --- |
@@ -360,7 +360,7 @@ workflow_memo_updates_unavailable` です。
 
 ### `fail_workflow` {#fail_workflow}
 
-実行を失敗にします。Server は `WorkflowFailed` を記録します。キャンセル要求がある実行はキャンセルとして閉じ、[タイムアウトクリーンアップ](./cancellation.md)中の実行はタイムアウトとして閉じます。未配信のシグナルはこのクローズを延期しません。
+実行を失敗にします。Server は `WorkflowFailed` を記録します。キャンセル要求がある実行はキャンセルとして閉じ、[タイムアウトクリーンアップ](../features/cancel-and-terminate.md)中の実行はタイムアウトとして閉じます。未配信のシグナルはこのクローズを延期しません。
 
 | フィールド | 型 | 必須 | 意味 |
 | --- | --- | --- | --- |

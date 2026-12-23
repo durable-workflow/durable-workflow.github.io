@@ -25,7 +25,7 @@ Antes de analizar un fallo, ten presente el contrato de ejecución:
   confirmado;
 - una actividad solo vuelve a ejecutarse mientras a su política de reintentos le
   queden intentos, y
-  [sin una política tiene uno solo](./polyglot/activity-options.md#default-attempts);
+  [sin una política tiene uno solo](./defining-workflows/activities.md#options);
 - un lease vencido no prueba que el worker anterior nunca ejecutara el efecto
   secundario.
 
@@ -213,7 +213,7 @@ Una actividad informa de que un fallo no es reintentable lanzando el fallo de
 aplicación de su SDK con el indicador de no reintentable activado, o bien un
 workflow puede enumerar el tipo del fallo en los `non_retryable_error_types` de
 la actividad. Consulta
-[Clasificar un fallo entre SDK](./polyglot/activity-options.md#portable-activity-failures)
+[Clasificar un fallo entre SDK](./defining-workflows/activities.md#portable-activity-failures)
 para ver el lado de la actividad en cada SDK.
 
 ## Reintentos de actividades {#activity-retries}
@@ -226,7 +226,7 @@ una actividad que ya está programada. Las esperas durables entre reintentos
 tienen una resolución de segundos enteros, y un reintento pasa a ser apto tras
 su espera, de modo que la latencia de la cola y la carga de los workers pueden
 hacer que empiece más tarde. Consulta
-[Opciones de actividad](./polyglot/activity-options.md) para ver los valores
+[Opciones de actividad](./defining-workflows/activities.md#options) para ver los valores
 predeterminados y los nombres de opción de cada SDK.
 
 Para un presupuesto de intentos compartido entre workflows y colas, combina los
@@ -353,8 +353,8 @@ Para recuperarte:
    resultado una sola vez. Si el código nuevo sigue rechazando la entrada, lee
    el nuevo rechazo en lugar de volver a hacer repair.
 
-Consulta [Versionado](./features/versioning.md#service-sdk-entry-safeguard)
-para ver las comprobaciones de entrada de cada SDK.
+Consulta [Cuando una ejecución no puede seguir el código
+nuevo](./features/versioning.md#blocked-run).
 
 ## Hacer redrive de un run fallido {#redrive}
 

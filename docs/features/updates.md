@@ -427,7 +427,7 @@ SDKs that author validators: <SdkSupport feature="update_validators" />.
 ## Recover after an uncertain response {#recover-after-an-uncertain-response}
 
 If a wait has a deadline, keep a worker running: an update that arrives in time
-can still lose. See [Signal + Timer](./signal+timer.md).
+can still lose. See [Wait for a Condition](./condition-waits.md#which-input-wins).
 
 Acceptance, the handler's result and an external business effect are separate
 facts. A caller timeout can leave an accepted update still running, and a lost
@@ -472,6 +472,6 @@ as a payment, happen once:
 4. After an uncertain response, reconcile your operation record, the update's
    outcome and the provider's records before you act again.
 
-See [Idempotent vs deterministic](../constraints/idempotent-vs-deterministic.md).
+See [Execution Guarantees](../constraints/execution-guarantees.md).
 Existing embedded Laravel applications move to these calls with
 [Move from the Laravel package](/docs/laravel-adoption/).

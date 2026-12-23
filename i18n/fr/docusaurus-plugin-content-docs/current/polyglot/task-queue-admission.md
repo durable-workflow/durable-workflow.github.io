@@ -81,7 +81,7 @@ class PaymentWorkflow:
 
 Un breaker applicatif ouvert lève `NonRetryableError` avant le paiement ; les erreurs réessayables peuvent utiliser au plus trois tentatives avec le backoff configuré. Les timeouts d’origine peuvent expirer avant. Le workflow peut intercepter l’échec final selon le métier ; un échec final non intercepté peut le fermer. Choisissez séparément le délai global du workflow.
 
-Gardez les appels aval protégés dans des **activités ordinaires passant par la file**. Une [activité locale](./portable-worker-affinity.md) s’exécute dans le worker de workflow et n’utilise pas la file d’activités ; les emplacements de cette file ne la limitent donc pas.
+Gardez les appels aval protégés dans des **activités ordinaires passant par la file**. Une [activité locale](../features/local-activities.md) s’exécute dans le worker de workflow et n’utilise pas la file d’activités ; les emplacements de cette file ne la limitent donc pas.
 
 ## Inscription des emplacements des workers {#worker-slot-registration}
 
