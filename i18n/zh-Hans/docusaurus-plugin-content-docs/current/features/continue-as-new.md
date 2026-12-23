@@ -211,7 +211,7 @@ Worker 和 Server 必须在 Worker 协议 1.21 上协商
 已提升的构建必须能接受你传入的参数。如果没有已提升的构建服务该类型，
 Server 会拒绝该命令，当前运行保持打开，Worker 会通过工作流任务的重试路径
 报告 `promoted_build_unavailable`。参见
-[在下一次继续时迁移链](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation)。
+[永不结束的工作流](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation)。
 
 ## 历史预算 {#history-budget}
 

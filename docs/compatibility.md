@@ -1,492 +1,151 @@
 ---
 sidebar_position: 17
-title: Version Compatibility
-description: Canonical compatibility and release-authority contract for Durable Workflow public surfaces.
+title: Which Versions Work Together
+description: The current versions of the Server, the dw command and the five SDKs, what a release may change, and how a program asks a Server what it supports.
 tags:
   - compatibility
   - operations
-  - protocols
-  - api-stability
 keywords:
   - version compatibility
-  - compatibility authority
-  - release authority
-  - stability levels
-  - protocol manifests
-  - control plane version
-  - worker protocol version
-  - surface stability contract
+  - supported versions
+  - semantic versioning
+  - cluster info
 ---
 
-import PublicAuthorityIdentity from '@site/src/components/PublicAuthorityIdentity';
-import WorkerProtocolAuthorityRoles from '@site/src/components/WorkerProtocolAuthorityRoles';
-import protocolCatalog from '@site/static/platform-protocol-specs.json';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-# Version Compatibility
+# Which Versions Work Together {#version-compatibility}
 
-This page is the **canonical compatibility and release-authority contract** for
-the Durable Workflow public platform. It is the single source of truth for:
+## Current versions {#last-qualified-reproducible-tuple}
 
-- which surfaces are public,
-- the stability level of each public surface,
-- which changes may ship in a patch, minor, or major release,
-- whether a given field is part of the contract or is diagnostic-only,
-- and the runtime version-negotiation protocol clients use to fail closed when
-  the server advertises a surface they cannot speak.
+We've tested these together. Each has its own version number, so they differ.
 
-Per-package stability documents (for example `docs/api-stability.md` in the
-`durable-workflow/workflow` repository, the `dw` CLI reference, the Waterline
-operator API page) are **downstream** of this page. They add per-package
-detail under these rules; when a per-package document and this page disagree,
-this page wins, and the disagreement is a bug in the per-package document.
-
-The same contract is published in machine-readable form so SDKs, server
-manifests, and CI gates can validate themselves against one source of truth:
-
-- A frozen mirror of the manifest in this repository at
-  `static/compatibility-contract.json`, schema
-  `durable-workflow.v2.surface-stability.contract`, version `9`.
-- The PHP class `Workflow\V2\Support\SurfaceStabilityContract`.
-
-A release that changes any surface listed below — its stability level, its
-field set, its breaking-change rules — must update this page, the JSON
-mirror, the PHP manifest, and any per-package stability document in the same
-change. Docs CI checks that the JSON mirror is byte-identical to the workflow
-package's `resources/compatibility-contract.json`, that every protocol spec
-catalog entry names a surface family declared here, and that the
-worker-protocol OpenAPI document negotiates as the `worker_protocol` family
-states.
-Editorial alignment between this page and the manifest remains an explicit
-release-review responsibility.
-
-## Companion: Platform Protocol Spec Catalog
-
-This page says *which* surfaces are public and *how* they may change.
-The companion [Platform Protocol Specs](/docs/platform-protocol-specs)
-catalog says *where* the normative machine-readable specification for
-each surface lives, *which format* the spec uses (OpenAPI for HTTP APIs,
-JSON Schema for object families, AsyncAPI for event-stream semantics),
-*which repository* owns the spec, which object families it governs, and
-which public URL resolves the artifact. SDK authors, agents, and operators
-should validate against the spec catalog rather than re-reading prose or
-depending on repository-local implementation details.
-
-The catalog is published at
-`https://durable-workflow.github.io/platform-protocol-specs.json`.
-
-<PublicAuthorityIdentity
-  manifest={protocolCatalog}
-  manifestUrl="https://durable-workflow.github.io/platform-protocol-specs.json"
-/>
-
-Every catalog entry's `surface_family` must exist in the contract above;
-docs-site CI validates the catalog, resolves each public spec URL, and rejects
-repository-local authority fields.
-
-<WorkerProtocolAuthorityRoles />
-
-Every entry in the catalog links
-directly to a public OpenAPI, AsyncAPI, or JSON Schema document. The
-[`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
-schema pins the Server's `GET /api/cluster/info` response.
-
-## Published Laravel support {#laravel-support}
-
-Select the package release before comparing PHP and Laravel requirements.
-The embedded package and the PHP SDK have separate support contracts.
-The embedded rows serve existing applications: the embedded library is frozen,
-with security fixes but no new features. To move an application to the PHP
-SDK's Laravel bridge, follow
-[Move from the Laravel package](/docs/laravel-adoption/).
-
-| Package line | PHP | Laravel |
-| --- | --- | --- |
-| Embedded Workflow 2.51.1 and later | PHP 8.2+ in 8.x; PHP 8.3+ for Laravel 13 | `^12.77.0` or `^13.46.0` |
-| Embedded Workflow 2.49.0 through 2.51.0 | PHP 8.2+ in 8.x; PHP 8.3+ for Laravel 13 | `^12.74.0` or `^13.44.1` |
-| Embedded Workflow 2.48.2 through 2.48.4 | PHP 8.2+ in 8.x; PHP 8.3+ for Laravel 13 | `^12.74.0` or `^13.43.0` |
-| Embedded Workflow 2.28.1 through 2.48.1 | PHP 8.2+ in 8.x; PHP 8.3+ for Laravel 13 | `^12.72.0` or `^13.41.0` |
-| Embedded Workflow 2.20.5 | PHP `^8.1`, subject to Laravel's own minimum | `^10.50.4`, `^11.56.1`, `^12.69.0` or `^13.30.0` |
-| Published PHP SDK 3.51.0 and later | Bare SDK PHP `^8.1`; the Laravel bridge needs PHP `^8.2`, and PHP 8.3+ for Laravel 13 | `^12.77.0` or `^13.46.0` |
-| Published PHP SDK 3.14 | Bare SDK PHP `^8.1`; the Laravel bridge needs PHP `^8.2`, and PHP 8.3+ for Laravel 13 | `^12.69.0` or `^13.30.0` |
-| PHP SDK 3.9.5 | Bare SDK PHP `^8.1`; the Laravel bridge also follows Laravel's PHP minimum | `^10.50.4`, `^11.56.1`, `^12.69.0` or `^13.30.0` |
-
-The older rows record the requirements of their named releases.
-
-The [published embedded upgrade contract](https://github.com/durable-workflow/workflow/blob/2.51.1/resources/laravel-embedded-upgrade-contract.json)
-and each release's `composer.json` are the package authorities. The current
-embedded release was verified on Laravel 12 with PHP 8.2–8.4 and Laravel 13 with
-PHP 8.3–8.4. Its PHP 8.1 and Laravel 10/11 support has been removed. This does
-not change the [historical stable-v1 installation guide](https://github.com/durable-workflow/workflow/tree/1.x)
-or the independently published [PHP SDK requirements](https://php.durable-workflow.com/).
-
-Workflow 2.51.1 and PHP SDK 3.51.0 raise the Laravel minimums to 12.77.0 and
-13.46.0, the releases that include the framework fixes for ten Laravel security
-advisories. Workflow 2.51.1 has no code changes, so upgrading from 2.51.0 adds
-no database migration. Upgrade Laravel before updating Workflow.
-
-Workflow 2.48.2 raised the Laravel minimums to 12.74.0 and 13.43.0, the
-releases that include two framework security fixes. Runtime and schema files
-are identical to 2.48.1, so upgrading from 2.48.1 adds no database migration.
-The standalone Waterline 2.25.4 image ships Laravel 12.75.0.
-
-Workflow 2.28.1, a security-only patch, raised the Laravel minimums to 12.72.0
-and 13.41.0. Runtime and schema files are identical to 2.28.0, so
-upgrading from 2.28.0 adds no database migration. The [published package verification and five upgrade/rollback journeys](https://github.com/durable-workflow/workflow/pull/1141#issuecomment-6871390667)
-qualify this package.
-
-Before upgrading an older embedded application, upgrade PHP and Laravel to a
-supported combination. If that migration is not ready, `~2.20.5` keeps Composer
-on the 2.20 patch line; it does not promise indefinite maintenance. A broad
-`^2.0` constraint can select a later minor once the platform permits it.
-Preserve the original runtime for open v1 runs, and follow
-[Move from the Laravel package](/docs/laravel-adoption) for drain or coexistence.
-Changing a Composer requirement does not migrate durable history.
-
-PHP SDK 3.10 moved the Laravel bridge to the same PHP and Laravel
-floors as Workflow 2.21 and removed Laravel 10/11 support; 3.11 through 3.14 keep them.
-Its provider refuses unsupported or unknown framework and PHP versions before
-registering configuration, clients or workers. Existing SDK 3.9.x applications
-keep their own contract while the platform is upgraded. See the
-[PHP SDK upgrade notes](./polyglot/php.md#upgrade-to-3-10-and-3-11).
-
-Workflow 2.22 adds no database migration and keeps the 2.21 support floors.
-Its embedded worker protocol advertises `1.22` and still accepts `1.20`
-requests. `1.22` adds an opt-in occurrence deadline that external callers can
-request for condition waits; the embedded runner keeps its existing waiting
-behavior. After any workflow has used that policy, roll back to an earlier
-Workflow release only by restoring a backup taken before the upgrade. Older
-releases can discard the policy and mix the wait chain, and upgrading again
-does not repair that history. See the
-[2.22.0 changelog](https://github.com/durable-workflow/workflow/blob/2.22.0/CHANGELOG.md).
-
-Workflow 2.23 and 2.24 keep the 2.21 support floors and the embedded worker
-protocol `1.22`. 2.23 adds no database migration. 2.24 adds one, so run
-`php artisan migrate` when you upgrade. It adds nullable
-`last_heartbeat_progress`, `last_heartbeat_progress_at` and
-`last_heartbeat_recorded_at` columns to `activity_attempts`, with no backfill.
-Behavior changes to check before upgrading:
-
-- From 2.24, a heartbeat writes an `ActivityHeartbeatRecorded` event only when
-  its progress changed, at most once per max(heartbeat timeout, 60 seconds).
-  See [Heartbeats](./features/heartbeats.md).
-- From 2.24, creating a schedule with an id that is already taken, including a
-  deleted or exhausted schedule, raises `ScheduleAlreadyExistsException`, and
-  re-applying an unchanged schedule records nothing.
-- From 2.23.1, a new activity with `maxAttempts` below 1 fails the run instead
-  of running once. For unlimited attempts, omit `maxAttempts` and set the
-  activity class `$tries` to 0. Histories recorded earlier keep replaying.
-- From 2.23.1, embedded saga compensation runs under a cancellation shield,
-  and an update accepted while the run is closing still gets its result.
-
-See the release notes for
-[2.23.0](https://github.com/durable-workflow/workflow/releases/tag/2.23.0),
-[2.23.1](https://github.com/durable-workflow/workflow/releases/tag/2.23.1),
-[2.23.2](https://github.com/durable-workflow/workflow/releases/tag/2.23.2) and
-[2.24.0](https://github.com/durable-workflow/workflow/releases/tag/2.24.0).
-
-Workflow 2.25 and 2.26 keep the 2.21 support floors and the embedded worker
-protocol `1.22`. 2.25 adds no database migration. 2.26 adds one, so run
-`php artisan migrate` when you upgrade. It creates the
-`workflow_child_supervisions` table. Changes to check before upgrading:
-
-- From 2.26, a parent that continues as new while children it started are
-  still open hands them to the continued run. The chain's final run applies
-  their parent-close policy, and a child that fails is still retried under its
-  recorded retry policy. See
-  [Continue-as-new and open children](./features/child-workflows.md#continue-as-new-and-open-children).
-- From 2.26, the migrations from earlier releases that fill in existing rows
-  (`2026_07_13`, `2026_09_24`, `2026_09_29` and `2026_10_11`) no longer lock the
-  table for the whole backfill. They add the column first, fill rows in small
-  batches and then build their indexes without blocking writes. If one of them
-  is interrupted, run `php artisan migrate` again. Installs that already ran
-  them are not affected.
-- From 2.26, redrive reuses a child workflow that completed before the failure.
-  Releases before 2.26 replay such a successor with a different workflow time
-  after the reused child, so keep workers on 2.26 or later once one exists. See
-  [Redrive a Failed Run](./failures-and-recovery.md#redrive).
-- From 2.26, `historyBudgetAtStep()` and `shouldContinueAsNewAtStep()` read
-  the history budget the same way on every replay. Use them in loops. See
-  [History Budget](./features/continue-as-new.md#history-budget).
-- From 2.25, going over a fixed memo or search attribute cap raises
-  `StructuralLimitExceededException` instead of `InvalidArgumentException`,
-  and the `memo_size_bytes` default is 65,536. See
-  [Structural Limits](./constraints/structural-limits.md).
-
-See the release notes for
-[2.25.0](https://github.com/durable-workflow/workflow/releases/tag/2.25.0) and
-[2.26.0](https://github.com/durable-workflow/workflow/releases/tag/2.26.0).
-
-Workflow 2.27 keeps the 2.21 support floors and the embedded worker protocol `1.22`, and adds no database migration. Changes to check before upgrading:
-
-- From 2.27, an embedded app repairs and runs work only in its own namespaces. If the app starts, schedules or signals workflows in namespaces other than `DW_V2_NAMESPACE`, list them all in `DW_V2_NAMESPACES`. A process that serves every namespace sets `DW_V2_ALL_NAMESPACES=true`.
-- From 2.27, closing a child costs the parent the same work however many siblings it has. See [Cost of wide fan-out](./features/child-workflows.md#fan-out-cost).
-
-See the [2.27.0 release notes](https://github.com/durable-workflow/workflow/releases/tag/2.27.0).
-
-Workflow 2.28.0 keeps the 2.21 support floors and the embedded worker protocol `1.22`, and adds no database migration. Behavior change to check before upgrading:
-
-- From 2.28, a run that completes, fails or continues as new cancels the activities and timers it never awaited, such as `select()` losers, in the same transaction, instead of leaving them running. A late result from such an activity is refused with `run_closed`. If a workflow needs a loser's effect, await it before returning. See [Losers when the run closes](./features/concurrency.md#selection-losers-at-close).
-
-See the [2.28.0 release notes](https://github.com/durable-workflow/workflow/releases/tag/2.28.0).
-
-## Stability Levels
-
-Every public surface in Durable Workflow carries exactly one of these
-stability levels. Levels are explicit; a surface that is not classified is
-not public.
-
-| Level | Meaning | When breaking changes are allowed |
-|-------|---------|-----------------------------------|
-| `frozen` | Wire-format or persisted shape that must decode the same way for the workflow lifetime. Renaming, removing, or repurposing a field is a protocol break, never a minor change. | Only by introducing a **parallel primitive** with a new type name. The original shape stays decodable indefinitely. |
-| `stable` | Public surface covered by the platform semver guarantee. Additive changes ship in minor releases. | Major release only. |
-| `prerelease` | Public surface that is feature-complete but still allowed to change before the matching `1.0.0` / `2.0.0` cut. | In clearly labelled prerelease versions; called out in release notes. |
-| `experimental` | Public-but-unstable surface. May change in any release, including patch releases. Callers must opt in by reading the experimental flag on the surface. | Any release; release notes call out the change. |
-
-The Workflow PHP package is stricter than this floor for its own `@experimental` classes, such as the business state-machine API and native child start: they may change in a minor release, but never incompatibly in a patch release. The package's [API stability notes](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md#state-machines) list them.
-
-## Public Surface Families
-
-This is the complete list of public surface families. Adding, removing, or
-re-classifying a family requires a contract change (`SurfaceStabilityContract`
-version bump, this page, and the JSON mirror in the same commit).
-
-| Family | Stability | Authority manifest in `/api/cluster/info` | What it covers |
-|--------|-----------|-------------------------------------------|----------------|
-| `server_api` | `stable` | `control_plane` | Standalone server HTTP API: control-plane routes, namespace routes, schedule routes, system routes, plus `/api/health`, `/api/ready`, `/api/cluster/info`. Per-route version is governed by `control_plane.request_contract` and `control_plane.response.contract`. The top-level server `version` is build identity, not the client compatibility authority. |
-| `worker_protocol` | `stable` | `worker_protocol` | Worker-plane HTTP API used by external SDK workers to register, poll, heartbeat, manage worker-session leases, complete, and fail workflow, activity, and query tasks. Includes the `worker_sessions` and `local_activities` runtime contracts under `worker_protocol.server_capabilities`. The Server's `worker_protocol` holds only `version`, `server_capabilities`, and `negotiation`. |
-| `cli_json` | `stable` | n/a (see CLI reference) | The `--output=json` and `--output=jsonl` shapes emitted by `dw`. JSON exit codes and JSON field names are the durable surface; the human-readable `--output=table` form is documentation, not contract. |
-| `waterline_api` | `stable` | n/a (Waterline Composer package) | Waterline observability HTTP API at `/waterline/api/v2/*`, the engine-source contract, and the dashboard JSON shapes. Waterline must match the workflow package major version. |
-| `official_sdks` | `stable` | `client_compatibility` | The first-party SDKs: the Go `go.durable-workflow.com/sdk` module, PHP `durable-workflow/sdk`, the `durable_workflow` Python SDK, the `durable-workflow` Rust SDK, and the TypeScript `@durable-workflow/sdk` npm package. The `dw` CLI is the official command client. Each SDK's public surface is governed by its own per-package stability document, which must defer to this page. |
-| `history_event_wire_formats` | `frozen` | n/a (frozen shapes; see workflow `docs/api-stability.md`) | The persisted shape of every row in `workflow_history_events` and `workflow_schedule_history_events`. Once a workflow writes an event, every future SDK that replays it must decode the same field set. |
-| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | The protocol manifests published by `GET /api/cluster/info` itself. Each nested manifest carries its own `version`, and all but `control_plane` and `worker_protocol` also carry a `schema`; each evolves under its own contract rules. Removing or renaming a published manifest key is a major change; new keys may be added in a minor release. |
-
-### Per-package stability documents
-
-These documents add per-package detail under the rules on this page:
-
-- `durable-workflow/workflow` (PHP) — [`docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md). Authoritative for the PHP authoring API, the `Support\*` server-facing classes, and the frozen history-event wire-format tables.
-- `durable-workflow/sdk` (PHP) — [`README.md`](https://github.com/durable-workflow/sdk-php/blob/main/README.md). Authoritative for the framework-neutral remote client and worker API distributed from Packagist.
-- `durable-workflow/server` — [`README.md`](https://github.com/durable-workflow/server/blob/main/README.md) and `docs/contracts/*`. Authoritative for the standalone server's request/response contracts.
-- `dw` CLI — [`/docs/polyglot/cli-reference`](/docs/polyglot/cli-reference). Authoritative for the JSON output shapes and exit codes.
-- Go SDK — `README.md` in `durable-workflow/sdk-go`. Authoritative for the `go.durable-workflow.com/sdk` module public API.
-- Python SDK — `README.md` in `durable-workflow/sdk-python`. Authoritative for the `durable_workflow` package public API.
-- Rust SDK — `README.md` and `[package.metadata.durable-workflow]` in
-  `durable-workflow/sdk-rust`. Authoritative for the `durable-workflow` crate
-  public API and its package compatibility declaration.
-- TypeScript SDK — `README.md` and `package.json` in
-  `durable-workflow/sdk-typescript`. Authoritative for the
-  `@durable-workflow/sdk` package public API.
-
-## Release Rules
-
-These rules apply to every public surface family above. They are reproduced in
-the JSON mirror under `release_rules`.
-
-### Patch releases
-
-Allowed:
-- bug fixes that preserve the documented contract
-- documentation fixes
-- dependency bumps that do not change the public surface
-- changes to surfaces marked `experimental`
-
-Forbidden:
-- removing or renaming any `stable` or `frozen` field, route, command, or class
-- narrowing accepted input on any `stable` route or command
-- changing the meaning of an existing `stable` field
-
-### Minor releases
-
-Allowed:
-- adding new fields, routes, commands, or classes to a `stable` surface
-- adding new optional parameters with safe defaults
-- adding new capability flags to discovery responses
-- promoting a `prerelease` or `experimental` surface to `stable`
-
-Forbidden:
-- removing or renaming any `stable` or `frozen` field, route, command, or class
-- changing the meaning of an existing `stable` or `frozen` field
-
-### Major releases
-
-Allowed:
-- removing, renaming, or narrowing a `stable` surface
-- increasing the required `control_plane.version` or `worker_protocol.version`
-- dropping a previously supported SDK or CLI version range
-
-Required:
-- announce in release notes at least
-  one minor release before cutting the major
-- where feasible, ship the new surface alongside the old surface in a
-  previous minor release so callers can migrate before the major
-- document the migration path on the [migration guide](/docs/rolling-upgrades/)
-  before publish
-
-## Diagnostic-Only Versus Guaranteed Fields
-
-Every field in every `stable` or `frozen` surface is either **guaranteed** or
-**diagnostic-only**. The two have different change rules:
-
-- **Guaranteed fields** are part of the documented contract. Producers must
-  keep emitting them in the documented shape; consumers may rely on their
-  presence and meaning. Removing or renaming a guaranteed field on a `stable`
-  surface is a major change.
-- **Diagnostic-only fields** are emitted for human triage, debugging, and
-  observability. They may be added, renamed, or removed in any minor
-  release. They must be marked `diagnostic_only: true` (or the doc-page
-  equivalent) wherever they are documented. **Consumers must not parse,
-  persist, or branch on diagnostic fields in production decision logic.**
-
-Unknown additive fields on a `stable` or `frozen` shape must be ignored by
-older consumers (forward compatibility). Unknown required fields must fail
-closed. SDKs and CLIs publish their own forward-compatibility behavior in
-their per-package stability documents.
-
-## Compatibility Matrix
-
-This is the operational compatibility matrix. It records which client
-versions are validated against which server protocol manifests. Components
-validate the matrix at runtime via `GET /api/cluster/info` and fail closed
-when the manifests do not agree.
-
-### Last qualified reproducible tuple
-
-The table shows the reviewed stable combination selected for these docs from
-[`stable-releases.json`](/stable-releases.json). Each component is versioned
-independently. A compatible combination can therefore contain different
-package versions. Release and qualification reports retain the exact versions
-and image digests used for each completed check.
-
-| Component | Supported version | Install identity |
+| Component | Version | Install |
 |-----------|-------------------|------------------|
 | Server | `%%artifact.serverVersion%%` | `%%artifact.serverDockerHubImage%%` |
 | Helm chart | `%%artifact.helmChartVersion%%` | `%%artifact.helmChartInstallIdentity%%` |
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
-| Workflow engine (embedded library, frozen) | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
-| Waterline operator (embedded package) | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
 | Go SDK | `%%artifact.goModuleVersion%%` | `%%artifact.goModulePin%%` |
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
 | TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `%%artifact.typescriptPackagePin%%` |
 
-The Helm chart's recorded `appVersion` is `%%artifact.helmChartAppVersion%%`, matching the selected Server. Its [published release receipt](%%artifact.helmChartQualificationUrl%%) records the chart release run, OCI/package digests, source identity, and a kind install in that run; it is not a production cluster qualification. See [chart selection and upgrades](./deployment.md#helm-chart-selection) before installing or overriding the image.
+The same list for programs: [`stable-releases.json`](/stable-releases.json).
 
-PyPI renders the Python distribution version as
-`%%artifact.pythonRegistryVersion%%`; the documented PEP 440 install spelling
-`%%artifact.pythonSdkVersion%%` resolves to that same release. This
-normalization does not create a second supported version.
+## Do I have to upgrade everything at once? {#runtime-protocol-compatibility}
 
-The selected combination advances after affected consumers are qualified.
-The published Server registries and generated quickstarts use the selected
-artifacts. Packages can release independently, with compatibility verified
-through their protocol manifests, capabilities and consumer checks.
+No. **Upgrade the Server first,** and then the workers and clients when it suits you.
 
-Earlier alpha and beta artifacts are historical. They are not alternative
-onboarding choices, and release history remains intact.
+- **An older SDK works with a newer Server.** `supported_sdk_versions` in the answer below lists which.
+- **A newer SDK works with an older Server** as long as you don't use a feature that the Server
+  doesn't have. The SDK then stops with an error that names it.
+- **A Server that is too old or too new for an SDK** refuses it at the start with
+  `unsupported_protocol_version`, not in the middle of a workflow.
 
-Each stable component follows semantic versioning. Additive capabilities can
-ship in compatible releases; breaking public changes require a major release.
-Use runtime discovery to check the capabilities available in your installed
-Server and workers before enabling a feature.
+[What Each SDK Supports](./capabilities.md) lists the features, and
+[Deploy Workers and Servers Without Stopping](./polyglot/worker-build-id-rollout.md) has the
+steps.
 
-### Runtime protocol compatibility
+## What a release may change {#release-rules}
 
-Top-level package versions select the supported train. Runtime protocol
-manifests provide a second, fail-closed check:
-
-| Client | Product train | Control plane | Default worker registration protocol |
-|--------|---------------|---------------|--------------------------------------|
-| CLI | `%%artifact.cliVersion%%` | `2` | n/a |
-| Go SDK | `%%artifact.goModuleVersion%%` | `2` | `1.20` |
-| PHP SDK | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
-| Python SDK | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
-| Rust SDK | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
-| TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `2` | `1.20` |
-
-The PHP, Python, and Rust SDKs also support explicitly selecting worker
-protocol `1.19` for a compatible older Server. The Go and TypeScript SDKs
-always register with `1.20`. Cooperative cancellation requires `1.20`; selecting
-`1.19` does not provide that capability. Individual operations can use their
-documented minimum protocol version, so the registration default is not a
-claim that every worker request sends `1.20`.
-
-The current published Server advertises the worker protocol version shown in
-the authority-role table above. It accepts request headers from the same major
-with a minor less than or equal to the advertised minor, then returns the
-advertised version. Missing or malformed headers, different majors, and worker
-minors ahead of the server fail closed. The CLI validates
-`control_plane.version: "2"`.
-
-The server's top-level `version` is build identity. Clients must use the
-`control_plane`, `worker_protocol`, and `client_compatibility` manifests
-returned by `GET /api/cluster/info` for protocol negotiation.
-
-Workflow and Waterline must use compatible 2.x releases. Runtime discovery and
-package constraints provide the compatibility boundary after the stable cut.
-
-### Waterline distributions {#waterline-distributions}
-
-| Distribution | Status | Support |
+| Release | For example | May |
 | --- | --- | --- |
-| Waterline built into the Server | Current, from Server 3.52.1. Off by default; `DW_WATERLINE_ENABLED=true` turns it on. | Released and supported with each Server release. English only. |
-| `durable-workflow/waterline` Composer package 2.x | Frozen | Supported for embedded Laravel applications. Security fixes continue; there are no new features, and nothing is removed for existing users. |
-| `durableworkflow/waterline` service image | Deprecated as of Server 3.52.1 (announced 2026-12-11) | Security fixes until 2027-06-30, then unsupported. Follow the [migration guide](./waterline-migration.md). |
+| Patch | 3.75.0 to 3.75.1 | Fix bugs |
+| Minor | 3.75 to 3.76 | Add features, fields and settings. A Server may need a [schema upgrade](./deployment.md#upgrading), and its release notes say so |
+| Major | 3 to 4 | Remove or change something you use. The release notes have the steps |
 
-The Waterline row in the table above is the embedded package and, until its
-support ends, the service image. Waterline built into the Server has no
-separate version: the Server version identifies it.
+- **Open workflows go on.** Recorded steps keep their format, so an SDK can read what an older
+  version has written.
+- **Ignore fields you don't know** in the output of `dw --json` and of the API. New ones come with
+  minor releases.
+- **Don't rely on fields marked `diagnostic_only`.** They can change at any time.
 
-### Runtime validation examples
+The rules in full, for programs, are in
+[`compatibility-contract.json`](/compatibility-contract.json).
 
-The SDKs validate discovery before registering a worker. An incompatible
-server produces an explicit compatibility error rather than attempting a
-legacy prerelease path. All worker requests send
-`X-Durable-Workflow-Protocol-Version`; control-plane requests send
-`X-Durable-Workflow-Control-Plane-Version: 2`.
+## Ask a Server what it supports {#ask-the-server}
 
-Before a product train is promoted, release qualification must start from a
-clean machine, install only the published artifacts named above, and complete
-the PHP, Python, and Rust conformance paths. Source checkouts and unpublished
-substitutions do not count as public-artifact evidence.
+Your program may have to work with different Servers. Then ask the Server. Don't decide by its
+version number.
 
-Stable package metadata and runtime discovery now define the supported 2.x
-compatibility boundary. Release qualification still installs public artifacts
-together before publication, while patch and minor releases follow the semantic
-versioning rules below.
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-### Release progression
+```go
+info, err := c.ClusterInfo(context.Background())
+if err != nil {
+	log.Fatal(err)
+}
+if !info.HasCapability("signal_with_start") {
+	log.Fatal("this Server has no signal-with-start")
+}
+```
 
-Patch releases preserve documented stable contracts. Minor releases may add
-fields, routes, commands, classes, or optional parameters with safe defaults.
-Breaking stable changes require a major release and a documented migration
-path. Frozen history-event shapes remain decodable indefinitely; a new shape
-uses a parallel primitive rather than mutating an existing event.
+</TabItem>
+<TabItem value="php" label="PHP">
 
-Every release must keep package metadata, release notes, installation commands,
-and cross-language examples synchronized.
+```php
+$info = $client->clusterInfo();
+if (! ($info->capabilities['signal_with_start'] ?? false)) {
+    throw new RuntimeException('This Server has no signal-with-start.');
+}
+```
 
-### Release review checklist
+</TabItem>
+<TabItem value="python" label="Python">
 
-- Confirm the machine-readable compatibility contract matches the Workflow
-  surface-stability manifest.
-- Confirm every selected SDK version passes against the selected Server.
-- Confirm installation examples use the stable release channel.
-- Confirm package metadata identifies the exact SDK release and protocol
-  versions; record later Server qualification in the compatibility evidence.
-- Confirm clean-machine published-artifact conformance passes for PHP, Python,
-  and Rust.
-- Confirm release notes describe post-baseline additions and do not present
-  older prereleases as supported choices.
+```python
+info = await client.get_cluster_info()
+if info["capabilities"].get("signal_with_start") is not True:
+    raise SystemExit("This Server has no signal-with-start.")
+```
 
-## See Also
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-- [Server Setup](/docs/polyglot/server) — Deploying the standalone server
-- [Server API Reference](/docs/polyglot/server-api-reference) — `GET /api/cluster/info` and the protocol manifests
-- [Go SDK](/docs/polyglot/go) — Go client and worker
-- [PHP SDK](/docs/polyglot/php) — PHP client and worker
-- [Python SDK](/docs/polyglot/python) — Python client and worker
-- [Rust SDK](/docs/polyglot/rust) — Rust client and worker
-- [CLI](/docs/polyglot/cli) — Command-line interface
-- [Move from the Laravel package](/docs/laravel-adoption) — Moving from Workflow v1 or the embedded library
-- [PHP workflow `docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md) — per-package stability for the PHP workflow package
+```rust
+let info = client.cluster_info().await?;
+if info["capabilities"]["signal_with_start"] != true {
+    return Err("this Server has no signal-with-start".into());
+}
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```typescript
+const response = await fetch(`${process.env.DURABLE_WORKFLOW_SERVER_URL}/api/cluster/info`, {
+  headers: {
+    Authorization: `Bearer ${process.env.DURABLE_WORKFLOW_AUTH_TOKEN}`,
+    'X-Namespace': 'default',
+  },
+});
+if (!response.ok) throw new Error(`Discovery failed with ${response.status}`);
+const info = (await response.json()) as { capabilities: Record<string, unknown> };
+if (info.capabilities.signal_with_start !== true) {
+  throw new Error('This Server has no signal-with-start.');
+}
+```
+
+</TabItem>
+</Tabs>
+
+- `dw server:info` prints the whole answer.
+- **Client features** are in `capabilities`, **features for workers** in
+  `worker_protocol.server_capabilities`, and **sizes** in `limits`.
+- A feature is missing when its entry is `false` or isn't there. An entry can also be an object
+  with `"supported": true`.
+- Ask again after an upgrade.
+
+If you write your own worker, read
+[Capability Discovery](./polyglot/worker-protocol.md#capability-discovery) too.
+
+### When the Server refuses a version {#if-the-server-refuses}
+
+| Reason | What to do |
+| --- | --- |
+| `missing_control_plane_version` | Send the header `X-Durable-Workflow-Control-Plane-Version` with the version in `supported_version` |
+| `unsupported_control_plane_version` | Use a client that speaks this version |
+| `unsupported_protocol_version` | Upgrade the SDK of the worker, or the Server |

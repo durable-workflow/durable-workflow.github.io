@@ -315,8 +315,8 @@ se ha cerrado se omite. Por cada hijo sobre el que actúa, el Server registra
 fallida no cambia cómo se cerró el padre.
 
 `request_cancellation` necesita workers que admitan la cancelación cooperativa
-para el hijo; consulta [Cancelación cooperativa](../polyglot/cancellation.md).
-Usa `abandon` para un hijo cuyo trabajo debe terminar pase lo que pase con el
+para el hijo; consulta [Cancelar un workflow](./cancel-and-terminate.md). Usa
+`abandon` para un hijo cuyo trabajo debe terminar pase lo que pase con el
 padre, como una notificación, y `request_cancellation` o `terminate` para un
 hijo que solo es útil para su padre.
 
@@ -355,8 +355,8 @@ cancelación que contiene al hijo, mientras el padre espera al hijo:
 
 Las políticas distintas de `abandon`, y la política de cierre del padre
 `request_cancellation`, necesitan workers que hayan negociado la cancelación
-cooperativa. Consulta [Cancelación cooperativa](../polyglot/cancellation.md) y
-[ámbitos de cancelación](../polyglot/cancellation.md#cancellation-scopes).
+cooperativa. Consulta [Cancelar un workflow](./cancel-and-terminate.md) y
+[ámbitos de cancelación](./cancel-and-terminate.md#cancellation-scopes).
 
 ## Ejecutar hijos en paralelo {#parallel-children}
 

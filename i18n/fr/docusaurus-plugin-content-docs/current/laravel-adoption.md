@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Migrer depuis le paquet Laravel
-description: Faire passer une application Laravel de Workflow v1 ou de la bibliothèque embarquée 2.0 au Server, avec la passerelle Laravel du SDK PHP et un Server auto-hébergé, y compris le drainage, la bascule et le retour arrière.
+description: Faire passer une application Laravel de Workflow v1 ou de la bibliothèque embarquée 2.0 au Server, étape par étape, avec la passerelle Laravel du SDK PHP.
 tags:
   - laravel
   - migration
@@ -54,13 +54,11 @@ cours diffèrent.
 
 La passerelle Laravel du SDK PHP 3.51.0 et des versions ultérieures nécessite
 Laravel 12.77.0 ou une version ultérieure de la branche 12.x avec PHP 8.2 ou
-ultérieur, ou Laravel 13.46.0 ou une version ultérieure de la branche 13.x
-avec PHP 8.3 ou ultérieur. Consultez les
-[prérequis du SDK PHP](/docs/polyglot/php/#requirements) et la
-[prise en charge publiée de Laravel](/docs/compatibility/#laravel-support).
-Une ancienne application v1 peut nécessiter d'abord une mise à niveau du
-framework. Préservez son runtime v1 et ses exécutions ouvertes pendant cette
-mise à niveau.
+ultérieur, ou Laravel 13.46.0 ou une version ultérieure de la branche 13.x avec
+PHP 8.3 ou ultérieur. Consultez les [prérequis du SDK
+PHP](/docs/polyglot/php/#requirements). Une ancienne application v1 peut
+nécessiter d'abord une mise à niveau du framework. Préservez son runtime v1 et
+ses exécutions ouvertes pendant cette mise à niveau.
 
 ## 1. Démarrer un Server {#start-a-server}
 
@@ -448,95 +446,133 @@ Laravel.
 Laissez les anciens workers de file Laravel tourner à côté : ils détiennent
 toujours chaque exécution démarrée sur l'ancien runtime.
 
-## 5. Drainer, basculer et revenir en arrière {#drain-cut-over-roll-back}
+## 5. Migrer étape par étape {#drain-cut-over-roll-back}
 
-Modifier une dépendance Composer ne déplace ni workflow en cours, ni
-historique, temporisateur différé, nouvelle tentative d'activité ou job prêt
-ou réservé. Traitez l'ancien runtime et le Server comme des systèmes durables
-séparés pendant toute la transition.
+L’ancien paquet et le Server sont deux systèmes distincts. Une exécution reste
+là où elle a démarré, et modifier une dépendance Composer ne déplace rien.
 
-### 1. Établir le point de reprise cohérent {#1-establish-the-recovery-cut}
+1. **Essayez avec une seule commande client.** Démarrez une exécution avec un
+   identifiant de workflow que vous reconnaîtrez et attendez son résultat.
+   `dw workflow:describe <workflow-id>` et Waterline montrent chaque étape.
+2. **Basculez les nouveaux démarrages, un type de workflow à la fois.**
+   Assurez-vous que la même commande ne peut pas démarrer dans les deux
+   systèmes.
+3. **Envoyez les signaux, requêtes de lecture et annulations au système où
+   l’exécution a démarré.** Votre application doit se rappeler lequel c’est.
+4. **Laissez les anciennes exécutions se terminer.** Jusqu’à la dernière,
+   conservez les anciennes classes, les workers de file Laravel, les données de
+   la file, les tables de workflows et l’`APP_KEY` d’origine.
+5. **Supprimez l’ancien paquet** quand plus aucune exécution n’est ouverte :
+   arrêtez ses workers de file, puis supprimez `durable-workflow/workflow`, les
+   anciennes classes et le paquet Waterline. Gardez une sauvegarde des anciennes
+   tables aussi longtemps que vous avez besoin de ces données.
 
-Avant de changer le trafic :
+**Pour revenir en arrière,** redirigez les nouveaux démarrages vers l’ancien
+code. Les exécutions démarrées sur le Server y restent. Laissez-les se terminer
+ou annulez-les.
 
-- Inventoriez la connexion de base de données v1 ou embarquée, toutes les
-  files de workflow et d'activité configurées, le compte, la région et le
-  préfixe du backend de file, les verrous de cache et la référence, dans le
-  gestionnaire de secrets, de l'`APP_KEY` d'origine.
-- Bloquez les nouveaux démarrages et l'entrée des messages assez longtemps
-  pour immobiliser la source. Arrêtez chaque worker après la fin de son job
-  courant ; `queue:restart` seul n'immobilise rien si un superviseur remplace
-  immédiatement le processus.
-- Terminez toutes les exécutions source, ou capturez un point de reprise
-  cohérent au niveau applicatif comprenant SQL et tous les jobs prêts,
-  différés et réservés. Une sauvegarde de la base seule ne recrée pas les
-  temporisateurs, nouvelles tentatives ou activités portés par les files.
-- Consignez le runtime propriétaire de chaque identifiant de workflow non
-  terminal. Signaux, requêtes de lecture, mises à jour, annulation,
-  terminaison, réparation et lecture de résultat doivent continuer à suivre
-  cette attribution.
+### Depuis Workflow v1 {#from-v1}
 
-### 2. Appliquer la règle de votre point de départ {#2-apply-the-rule-for-your-starting-point}
+Les exécutions ne peuvent se terminer que sur v1. Le Server ne peut pas les
+importer, et les workers dans d’autres langages ne peuvent pas les lire.
 
-#### Depuis Workflow v1 {#from-v1}
+### Depuis l'embarqué 2.0 {#from-embedded-v2}
 
-- **Les exécutions en cours** se terminent sur v1. Conservez le paquet v1, ses
-  tables, les consommateurs de file Laravel et l'état des files, ainsi que
-  l'`APP_KEY` d'origine, jusqu'à ce que chaque exécution v1 soit terminale. Le
-  Server ne peut pas importer l'historique v1, et les workers hors PHP ne
-  peuvent pas le relire.
-- **Les nouvelles exécutions** démarrent via le client du SDK PHP une fois un
-  canari réussi.
-- **Revenez en arrière** en redirigeant les nouveaux démarrages vers le
-  lanceur v1 : le runtime v1 est toujours intact. Les exécutions déjà
-  démarrées sur le Server y restent ; laissez leurs workers les terminer ou
-  annulez-les. Ne restaurez pas SQL sur un état de file plus récent.
+Les exécutions qui se terminent bientôt peuvent rester où elles sont. Les autres
+peuvent être déplacées pendant qu’elles sont ouvertes : une exécution qui attend
+un signal, un temporisateur ou une activité continue sur le Server, avec le même
+identifiant de workflow et le même historique. Il faut pour cela Server 3.75.0
+ou plus récent.
 
-#### Depuis l'embarqué 2.0 {#from-embedded-v2}
+Le Server vérifie d’abord s’il peut continuer l’exécution. Sinon, il indique
+pourquoi et n’enregistre rien. Les exécutions terminées peuvent aussi être
+importées, pour réunir tout l’historique au même endroit. Pour elles, l’export
+de l’étape 2 et les étapes 3 et 4 suffisent.
 
-- **Les exécutions en cours** se terminent sur place dans le runtime embarqué,
-  ou passent au Server via l'export, la simulation et l'import atomique pris
-  en charge d'une exécution éligible et immobilisée. Suivez
-  [l'import des exécutions embarquées éligibles](/docs/polyglot/embedded-to-server/#phase-e-import-eligible-embedded-v2-runs).
-  L'import rejette l'historique expurgé, les tâches sous bail, les tentatives
-  d'activité en cours et les autres instantanés dangereux. Un export
-  d'historique seul est une donnée d'audit ; seul l'import validé crée un état
-  détenu par le Server.
-- **Les nouvelles exécutions** démarrent via le client du SDK PHP une fois
-  vérifiés la découverte du Server, l'espace de noms, l'enregistrement des
-  workers et la file de tâches.
-- **Revenez en arrière** en redirigeant les nouveaux démarrages vers le
-  lanceur embarqué. Un import échoué n'écrit aucune exécution partielle. Après
-  validation d'un import, le Server détient cette exécution ; ne reprenez pas
-  sa copie embarquée.
+1. **Préparez un worker.** Il contient le [workflow et les activités
+   portés](#port-the-code) sous les mêmes clés de type, et ceux-ci suivent les
+   mêmes étapes dans le même ordre que l’ancien code. Une exécution démarrée
+   avant que son workflow ait une clé de type porte le nom de la classe.
+   Enregistrez alors le workflow sous ce nom :
 
-### 3. Valider le nouveau chemin avant de changer le trafic
+   ```php
+   #[Workflow('App\\Workflows\\ProcessOrderWorkflow')]
+   ```
 
-1. Configurez un espace de noms, une file de tâches et un ensemble stable de
-   types de workflow et d'activité.
-2. Démarrez le Server et ses workers SDK à côté de l'ancien runtime.
-3. Vérifiez la découverte du Server, les identifiants par rôle,
-   l'enregistrement des workers, les clés de type annoncées, la visibilité de
-   la file de tâches et les diagnostics Laravel.
-4. Envoyez une commande fantôme ou canari dotée d'une identité unique et
-   attendez un résultat terminal dans l'interface opérateur de destination.
-5. Basculez les nouveaux démarrages une famille de workflows à la fois.
-   Empêchez une même clé métier de démarrer dans les deux runtimes.
-6. Conservez les workers source, l'état des files, les identifiants, les
-   journaux et événements et l'ancienne interface opérateur jusqu'à ce que
-   chaque exécution détenue par la source soit terminale ou ait terminé un
-   import auto-hébergé pris en charge.
+2. **Arrêtez les workers de file et exportez l’exécution.** Laissez les workers
+   finir ce qu’ils font. À partir de maintenant, n’envoyez plus de signaux, de
+   mises à jour ni d’annulations à l’exécution : ils seraient perdus.
 
-### 4. Retirer l'ancien runtime {#4-retire-the-old-runtime}
+   ```bash
+   php artisan workflow:v2:history-export order-201 \
+     --output=storage/workflow-history/order-201.json
+   ```
 
-Lorsque chaque exécution détenue par l'ancien runtime est terminale ou a été
-importée, arrêtez ses workers de file, puis supprimez
-`durable-workflow/workflow`, les anciennes classes de workflow et d'activité
-et le paquet Composer Waterline. Conservez une sauvegarde des anciennes tables
-de workflows aussi longtemps que l'exige votre politique d'audit avant de les
-supprimer. Le retrait d'un paquet, d'une file, d'une table, d'un secret ou
-d'un déploiement Waterline est la dernière étape, jamais le mécanisme de
-bascule.
+   N’expurgez pas l’export. Le Server a besoin des entrées et des résultats
+   réels.
+
+3. **Essayez l’import.** Cela ne modifie rien. `SERVER` est l’adresse du Server,
+   `ADMIN_TOKEN` un jeton d’administration et `import_id` un nom de votre choix :
+
+   ```bash
+   curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover" \
+     -H "Authorization: Bearer $ADMIN_TOKEN" \
+     -H "X-Namespace: production" \
+     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
+     -H "Content-Type: application/json" \
+     --data-binary @storage/workflow-history/order-201.json
+   ```
+
+   La réponse est `200` avec `"eligible": true`, ou `422` avec une `rule` et un
+   message pour chaque raison.
+
+4. **Importez l’exécution.** Envoyez la même requête sans `dry_run=true&`. La
+   réponse est `201`. Si vous la renvoyez, c’est `200` avec `already_imported`,
+   et rien ne change.
+
+5. **Arrêtez l’ancienne copie.** Faites-le avant de relancer les workers de
+   file. Sinon, les deux côtés continuent l’exécution et appellent ses activités
+   deux fois :
+
+   ```php
+   use Workflow\V2\WorkflowStub;
+
+   WorkflowStub::load('order-201')->terminate('Imported into the Server');
+   ```
+
+6. **Vérifiez que l’exécution continue** avec `dw workflow:describe order-201`.
+   Les signaux, requêtes de lecture, mises à jour et annulations vont désormais
+   au Server. Un temporisateur garde son échéance d’origine. Si elle est passée
+   pendant le déplacement, le workflow continue aussitôt.
+
+#### Exécutions que le Server ne reprend pas {#open-runs-not-imported}
+
+Laissez ces exécutions se terminer dans votre application :
+
+| L’exécution ouverte | `rule` dans la réponse |
+| --- | --- |
+| attend une condition, ou en a attendu une (`await` avec une closure) | `open_run.condition_wait` |
+| a démarré un workflow enfant, ou en est un | `open_run.child_workflow`, `open_run.child_of_parent` |
+| attend un signal avec un délai, ou en a attendu un en vain | `open_run.signal_timeout` |
+| utilise `select()` pour attendre le premier de plusieurs résultats | `open_run.selection` |
+| a un groupe parallèle dont certains membres ne sont ni des activités ni des temporisateurs, ou un groupe dans un groupe | `open_run.group_member`, `open_run.nested_group` |
+| a un délai pour l’ensemble du workflow | `open_run.workflow_timeout` |
+| effectue déjà le nettoyage après une annulation | `open_run.cancellation_delivered` |
+| a un temporisateur annulé | `open_run.timer_cancelled` |
+| utilise un flux de messages | `open_run.message_stream` |
+| a accepté une mise à jour que le workflow n’a pas encore appliquée | `open_run.update_not_applied` |
+| a une tâche de workflow ou d’activité en échec | `open_run.task_failed` |
+| est liée à un marqueur de compatibilité de worker | `open_run.compatibility` |
+
+Vous pouvez résoudre ces cas vous-même :
+
+| `rule` dans la réponse | Que faire |
+| --- | --- |
+| `tasks.leased_task_present` | Un worker de file avait encore une tâche. Arrêtez les workers, attendez qu’elle soit terminée et exportez de nouveau |
+| `bundle.redacted_payloads` | Exportez de nouveau sans expurger |
+| `bundle.integrity_failed` | Le fichier a été modifié après l’export. Exportez de nouveau |
+| `workflow.non_terminal_not_current` | Le workflow a une exécution plus récente. Exportez celle-ci |
+| `workflow.source_runtime_unsupported` | Seules les exécutions du paquet embarqué 2.0 peuvent être importées, pas celles de Workflow v1 ni d’un Server |
 
 ## Workers dans d'autres langages {#other-languages}
 
@@ -548,14 +584,9 @@ valeurs null. Les applications Laravel for Go et Laravel for Rust disposent de
 leurs propres intégrations : consultez l'[intégration Laravel Go](/docs/polyglot/go/#laravel-go)
 et [Coming from Laravel workflows (Rust)](/docs/polyglot/rust-coming-from-laravel-workflows/).
 
-## Guides associés {#related-guides}
+## Voir aussi {#related-guides}
 
 - [SDK PHP](/docs/polyglot/php/) et ses [gestionnaires de la passerelle Laravel](/docs/polyglot/php/#laravel-bridge-handlers)
-- [Server auto-hébergé](/docs/polyglot/server/)
-- [Variables d'environnement des SDK](/docs/polyglot/sdk-environment/)
-- [Migration du mode embarqué vers Server](/docs/polyglot/embedded-to-server/) :
-  le runbook côté Server, y compris l'import des exécutions embarquées
-  éligibles
-- [Passer d'un Server à un autre](/docs/polyglot/runtime-migration/)
+- [Exécuter le Server en production](/docs/deployment/)
 - [Documentation de Workflow v1](https://github.com/durable-workflow/workflow/tree/1.x), pour le code dont
   vous partez

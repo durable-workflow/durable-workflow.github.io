@@ -31,10 +31,10 @@ publicación para implementaciones que afirman compatibilidad con Durable Workfl
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-La suite está subordinada a la autoridad de
-[compatibilidad de versiones](/docs/compatibility). Sus familias de interfaces
-y reglas de estabilidad deben coincidir con ese contrato. La autoridad de
-compatibilidad define el contrato; esta página, cómo demostrar que se cumple.
+La suite está subordinada a la autoridad de [Qué versiones funcionan
+juntas](/docs/compatibility). Sus familias de interfaces y reglas de estabilidad
+deben coincidir con ese contrato. La autoridad de compatibilidad define el
+contrato; esta página, cómo demostrar que se cumple.
 
 <WorkerProtocolAuthorityRoles />
 

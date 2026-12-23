@@ -67,7 +67,7 @@ Server 在一个事务中校验并记录整个命令列表。每个命令的字�
 | 启动子工作流 | `workflow.CallChildWorkflow` | `$context->childWorkflow()` | `ctx.start_child_workflow()` | `ctx.start_child_workflow()` | `ctx.child()` |
 | 等待一段时间 | `workflow.Sleep` | `$context->sleep()` | `ctx.sleep()`, `ctx.start_timer()` | `ctx.sleep()`, `ctx.start_timer()` | `ctx.sleep()` |
 | 等待条件 | `workflow.AwaitCondition` | `$context->waitCondition()` | `ctx.wait_condition()` | `ctx.wait_condition()` | `ctx.condition()` |
-| 接收信号 | `workflow.AwaitSignal`, `worker.RegisterSignal` | `#[Signal]` 方法、`$context->signals()` | `@workflow.signal` 方法 | `ctx.wait_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
+| 接收信号 | `workflow.AwaitSignal`, `worker.RegisterSignal` | `#[Signal]` 方法、`$context->signals()` | `@workflow.signal` 方法 | `ctx.next_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
 | 应答查询 | `worker.RegisterQuery` | `#[Query]` 方法 | `@workflow.query` 方法 | `Worker::register_query` | `ctx.setQueryHandler()` |
 | 处理更新 | `worker.RegisterUpdate`, `worker.RegisterUpdateValidator` | `#[Update]` 和 `#[UpdateValidator]` 方法 | `@workflow.update` 和 `@workflow.update_validator` 方法 | `Worker::register_update`, `Worker::register_update_validator` | `ctx.setUpdateHandler()` |
 | 向另一个工作流发送信号 | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | `ctx.signalExternalWorkflow()` |
@@ -86,9 +86,8 @@ Server 在一个事务中校验并记录整个命令列表。每个命令的字�
 
 从工作流函数返回会记录 `complete_workflow`，未捕获的失败会记录 `fail_workflow`。
 取消作用域、工作流流和服务操作在各自的页面中介绍：
-[取消](../polyglot/cancellation.md)、
+[取消](../features/cancel-and-terminate.md)、
 [工作流流](../polyglot/workflow-streams.md)和
 [服务操作](../polyglot/service-operations.md)。
 
-[能力索引](/docs/capabilities/)列出了每个 SDK 对每项功能的支持情况，
-包括本表标记为未提供的功能。
+[各 SDK 支持的功能](/docs/capabilities/)说明了各 SDK 之间的差异。

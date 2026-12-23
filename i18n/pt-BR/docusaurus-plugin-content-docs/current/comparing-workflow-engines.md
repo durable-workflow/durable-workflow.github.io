@@ -184,7 +184,7 @@ rede, um servidor com licença MIT ou PHP e Rust.
   menos perguntas já respondidas.
 - **As atividades podem rodar mais de uma vez.** Elas precisam ser
   [idempotentes](./constraints/execution-guarantees.md). Por padrão, uma atividade tem
-  [uma única tentativa](./polyglot/activity-options.md#default-attempts), então defina uma política
+  [uma única tentativa](./defining-workflows/activities.md#options), então defina uma política
   de retentativa se ela precisar sobreviver à perda do worker.
 - **O código de workflow precisa ser determinístico.** Consulte
   [Restrições de workflow](./constraints/workflow-constraints.md).
@@ -192,10 +192,9 @@ rede, um servidor com licença MIT ou PHP e Rust.
   [payloads externos](./features/external-payload-storage.md) em um diretório. Se houver vários
   Servers, todos precisam compartilhar o mesmo volume.
 - **O failover não é um recurso para usar por conta própria, nem em uma única região.** Nenhuma versão
-  publicada do Server passou no teste completo de failover, então a
-  [alta disponibilidade em região única](./deployment.md#single-region-high-availability-and-failover)
-  é conduzida junto com o nosso suporte. Configurar e executar a troca para um banco de dados reserva
-  fica por sua conta.
+  publicada do Server passou no teste completo de failover. Você pode executar [vários
+  Servers](./deployment.md#small-clustered-deployments), mas ensaie antes um failover. Configurar e
+  executar a troca para um banco de dados reserva fica por sua conta.
 - **Uma região só.** Não há suporte para operar com várias regiões ativas ao mesmo tempo. Consulte
   [Implantações sob sua administração](./deployment.md).
 

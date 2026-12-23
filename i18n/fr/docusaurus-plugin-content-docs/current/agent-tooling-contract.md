@@ -106,6 +106,6 @@ L’invariant reste lisible par un humain : les workflows enregistrent des déci
 
 - [Développement assisté par IA](./ai-assisted-development.md)
 - [Cycle d’exploitation pour agents](./agent-operating-loop.md)
-- [Capacités des clients et workers](./polyglot/cli-python-parity.md)
+- [Ce que prend en charge chaque SDK](./capabilities.md)
 - [Référence de l’API HTTP du Server](./polyglot/server-api-reference.md)
 - [Surveillance](./monitoring.md)

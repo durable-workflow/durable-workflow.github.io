@@ -72,15 +72,14 @@ For a larger example, the SDK repository includes [`examples/order_processing`](
 
 The SDK targets the same durable model as the PHP package — instance IDs, run IDs, history events, task queues, and type keys are shared across languages. A Python worker can serve activities for a PHP-authored workflow, and vice versa.
 
-For what each SDK and the CLI can do, see the
-[Capability Index](/docs/capabilities/).
+[What each SDK supports](/docs/capabilities/) compares the five SDKs.
 
 For constructor signatures, return types, exception classes, and metric names,
 see the generated [Python SDK API reference](https://python.durable-workflow.com/).
 
 A worker can keep recent histories in memory, which saves replays. This sticky
 execution is off until you turn it on for each worker. See
-[Portable Worker Affinity](/docs/polyglot/portable-worker-affinity) and the
+[Sticky execution](/docs/features/sticky-execution) and the
 [Python guide and runnable example](https://python.durable-workflow.com/guides/sticky-execution/).
 
 ## Client API Reference
@@ -317,7 +316,7 @@ Task queue return types expose nested `TaskQueueAdmission`,
 `TaskQueueBuildIdRollout`, and `TaskQueueBuildIdRolloutState` dataclasses so
 scripts can check server-side capacity and build-id rollout without parsing
 prose output. See
-[Worker Build-Id Rollout](/docs/polyglot/worker-build-id-rollout) for the
+[Deploy workers without stopping](/docs/polyglot/worker-build-id-rollout) for the
 end-to-end rollout walkthrough; the CLI mirrors of these methods are
 `dw task-queue:build-ids`, `dw task-queue:drain`, and `dw task-queue:resume`.
 
@@ -380,10 +379,9 @@ Both operations close the Server run immediately with distinct terminal
 outcomes. `cancel_workflow` does not deliver a cooperative request to workflow
 code or run saga/finally cleanup. Use `request_cancellation()` with cooperating
 workers for bounded workflow cleanup. See the
-[cooperative cancellation guide](/docs/polyglot/cancellation) for operation
-policies, supervision and recovery. To cancel part of a workflow while the run
+[cancellation page](/docs/features/cancel-and-terminate) for what the cleanup can do. To cancel part of a workflow while the run
 keeps going, use a
-[cancellation scope](/docs/polyglot/cancellation#cancellation-scopes).
+[cancellation scope](/docs/features/cancel-and-terminate#cancellation-scopes).
 
 ### Current workflow identity {#workflow-identity}
 
@@ -552,7 +550,7 @@ Explicit `run_ids` directly target closed runs and bypass that age scan;
 they can prune history younger than the bounded retention window. Forever
 retention and archived-run protections still apply. The companion
 `retention_status()` reports the current policy, cutoff and bounded eligible
-list without deleting history. Review the [retention procedure](./server.md#retention)
+list without deleting history. Review the [retention procedure](../retention.md)
 before shortening a policy or submitting explicit targets.
 
 `activity_timeout_pass` enforces start-to-close and schedule-to-close deadlines
@@ -786,7 +784,7 @@ Before calling `run(ctx, *start_input)`, the worker binds the recorded arguments
 
 The worker automatically advertises `workflow_entry_arguments_validation`. With a qualified Server, the failed task becomes replay-blocked while the original run remains nonterminal. Older runtimes may retry that task instead; SDK-side refusal alone does not establish the complete recovery contract.
 
-Inspect the exact run with `await client.describe_workflow_run(workflow_id, run_id)` and the selected-run debug endpoint. After restoring a compatible entry method, use the selected-run HTTP repair route in the [recovery procedure](../failures-and-recovery.md#service-entry-recovery). `await client.repair_workflow(workflow_id)` and `handle.repair()` instead resolve the instance's current run; neither accepts a run-id argument. Preserve the original input, history, namespace, queue, build and deadlines. For command changes, put `ctx.get_version` inside that compatible method and qualify cold replay through [definition routing](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Inspect the exact run with `await client.describe_workflow_run(workflow_id, run_id)` and the selected-run debug endpoint. After restoring a compatible entry method, use the selected-run HTTP repair route in the [recovery procedure](../failures-and-recovery.md#service-entry-recovery). `await client.repair_workflow(workflow_id)` and `handle.repair()` instead resolve the instance's current run; neither accepts a run-id argument. Preserve the original input, history, namespace, queue, build and deadlines. For command changes, put `ctx.get_version` inside that compatible method and qualify cold replay as in [When a run can't follow the new code](../features/versioning.md#blocked-run).
 
 ### Workflow time and durable waits
 
@@ -1095,7 +1093,7 @@ Repeated `ctx.replay_now()` reads between durable steps also return one value, s
 
 ### Activity Retries and Timeouts
 
-On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline). Without a retry policy, an activity gets [one attempt](./activity-options.md#default-attempts).
+On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](../defining-workflows/activities.md#options). Without a retry policy, an activity gets [one attempt](../defining-workflows/activities.md#options).
 
 Use `ActivityRetryPolicy` and timeout keyword arguments on `ctx.schedule_activity(...)`
 when one activity call needs a different retry budget or deadline than the
@@ -1138,7 +1136,7 @@ attempts. `heartbeat_timeout` requires long-running activities to call
 policy is snapped onto the durable activity execution when it is scheduled, so
 later deploys do not change already-running attempts.
 
-`ctx.schedule_activity(..., queue="payments-v2")` selects the queue for a newly scheduled activity. An already scheduled execution, its retries and repaired tasks keep their recorded queue. Changing the worker's `task_queue` does not reroute them or change an existing run's workflow queue. Keep compatible old-queue workers until the remaining dependencies are accounted for. Follow [recorded activity queues and recovery](./task-matching-dispatch.md#recorded-activity-queues).
+`ctx.schedule_activity(..., queue="payments-v2")` selects the queue for a newly scheduled activity. An already scheduled execution, its retries and repaired tasks keep their recorded queue. Changing the worker's `task_queue` does not reroute them or change an existing run's workflow queue. Keep compatible old-queue workers until the remaining dependencies are accounted for. Follow [Move an activity to another queue](./task-queue-admission.md#recorded-activity-queues).
 
 ### Determinism Rules
 
@@ -1369,7 +1367,7 @@ for the example. Give different external operations stable
 operation suffixes, and ensure the downstream service honors the key. An
 execution ID is public metadata, not proof of a live claim or authorization
 for an external effect. Keep credentials, current-attempt fencing and outcome
-reconciliation. See [execution guarantees](../constraints/execution-guarantees.md#service-activity-identity)
+reconciliation. See [execution guarantees](../constraints/execution-guarantees.md#default-idempotency-surfaces)
 for the shared idempotency contract.
 
 #### Received retry policy and original attempt {#activity-retry-metadata}
@@ -1697,7 +1695,7 @@ force all hooks to be present.
 
 ### Worker sessions {#worker-sessions}
 
-Use `WorkerSessionOptions` when sequential remote activities need one worker's local resource. See the [portable affinity version requirements](./portable-worker-affinity.md). Use a unique `job_id` for each workflow run so a new run does not reuse a terminal session id.
+Use `WorkerSessionOptions` when sequential remote activities need one worker's local resource. See [Worker sessions](../features/worker-sessions.md). Use a unique `job_id` for each workflow run so a new run does not reuse a terminal session id.
 
 The cache below is disposable. Each activity can rebuild it from the durable business input, so a replacement holder does not depend on a previous process's memory:
 

@@ -62,7 +62,7 @@ Server 还会读取以下设置：
 
 | 设置 | 即时修改 | 范围与限制 |
 | --- | --- | --- |
-| 命名空间描述与保留 | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage)，或 [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | 保留策略作用于后续清理。更改策略不能恢复已剪除的数据。参阅 [Server 保留设置](/docs/polyglot/server#retention)。 |
+| 命名空间描述与保留 | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage)，或 [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | 保留策略作用于后续清理。更改策略不能恢复已剪除的数据。参阅 [Server 保留设置](/docs/retention)。 |
 | 命名空间外部载荷存储策略 | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | 更改持久化的命名空间策略。进程配置仍需按照上述流程重启。保留对现有运行所引用对象的访问。 |
 | 命名空间搜索属性定义 | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | 更新后续请求使用的注册信息，不改写工作流历史，也不替代环境配置的大小和数量限制。 |
 
@@ -113,7 +113,7 @@ DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
 | `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | 未设置 | Worker 轮询探测在请求池中为健康检查、就绪检查和控制平面请求留出的数据库连接数。未设置时不保留。 | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | 对于每个失联的 Worker，一次轮询探测最多恢复多少个租给它的工作流任务，至少为 1。 | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 
-Sticky 执行没有独立的 Server 镜像环境变量。各 SDK 对 sticky 执行的支持情况参见[支持矩阵](/docs/polyglot/portable-worker-affinity/)。
+Sticky 执行没有独立的 Server 镜像环境变量。各 SDK 中的设置参见[粘性执行](/docs/features/sticky-execution/)。
 
 ## Worker 协议与查询传输 {#worker-protocol-and-query-transport}
 

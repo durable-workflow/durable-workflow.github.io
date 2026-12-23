@@ -245,13 +245,10 @@ las huellas anunciadas. Si un worker cambia el código de un tipo de workflow ya
 anunciado, debe reiniciarse con otro `worker_id`; de lo contrario, el registro
 falla con `reason: "workflow_definition_changed"`.
 
-`build_id` no es un metadato decorativo. Es la identidad de cohorte del operador
-usada por las API de despliegue de colas. Mantén un `build_id` para workers que
-puedan reproducir con seguridad el mismo trabajo en curso y cámbialo al crear
-otra familia de compatibilidad. Consulta
-[Compatibilidad y enrutamiento de workers](/docs/polyglot/worker-compatibility-routing)
-para la vinculación y reversión, y [Despliegue de workers por build id](/docs/polyglot/worker-build-id-rollout)
-para el flujo de drenaje/reanudación.
+`build_id` no es un metadato decorativo. Es la identidad de cohorte del operador usada por las API de
+despliegue de colas. Mantén un `build_id` para workers que puedan reproducir con seguridad el mismo trabajo en
+curso y cámbialo al crear otra familia de compatibilidad. Consulta [Desplegar workers y Servers sin
+interrupciones](/docs/polyglot/worker-build-id-rollout#build-ids).
 
 ## Sondeo y visibilidad {#polling-and-visibility}
 
@@ -319,5 +316,5 @@ La automatización debe decidir según motivos con nombre en lugar de mensajes d
 
 - [Referencia de la API del servidor](/docs/polyglot/server-api-reference)
 - [Protocolo de workers](/docs/polyglot/worker-protocol)
-- [Admisión en colas de tareas](/docs/polyglot/task-queue-admission)
+- [Colas de tareas](/docs/polyglot/task-queue-admission)
 - [Referencia de comandos de la CLI](/docs/polyglot/cli-reference)

@@ -73,7 +73,7 @@ invalid (`422` with the failing fields), or the commands would exceed a
 | Start a child workflow | `workflow.CallChildWorkflow` | `$context->childWorkflow()` | `ctx.start_child_workflow()` | `ctx.start_child_workflow()` | `ctx.child()` |
 | Wait for time | `workflow.Sleep` | `$context->sleep()` | `ctx.sleep()`, `ctx.start_timer()` | `ctx.sleep()`, `ctx.start_timer()` | `ctx.sleep()` |
 | Wait for a condition | `workflow.AwaitCondition` | `$context->waitCondition()` | `ctx.wait_condition()` | `ctx.wait_condition()` | `ctx.condition()` |
-| Receive a signal | `workflow.AwaitSignal`, `worker.RegisterSignal` | `#[Signal]` method, `$context->signals()` | `@workflow.signal` method | `ctx.wait_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
+| Receive a signal | `workflow.AwaitSignal`, `worker.RegisterSignal` | `#[Signal]` method, `$context->signals()` | `@workflow.signal` method | `ctx.next_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
 | Answer a query | `worker.RegisterQuery` | `#[Query]` method | `@workflow.query` method | `Worker::register_query` | `ctx.setQueryHandler()` |
 | Handle an update | `worker.RegisterUpdate`, `worker.RegisterUpdateValidator` | `#[Update]` and `#[UpdateValidator]` methods | `@workflow.update` and `@workflow.update_validator` methods | `Worker::register_update`, `Worker::register_update_validator` | `ctx.setUpdateHandler()` |
 | Signal another workflow | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | `ctx.signalExternalWorkflow()` |
@@ -93,9 +93,8 @@ invalid (`422` with the failing fields), or the commands would exceed a
 Returning from the workflow function records `complete_workflow`, and an
 uncaught failure records `fail_workflow`. Cancellation scopes, workflow
 streams and service operations are covered on their own pages:
-[Cancellation](../polyglot/cancellation.md),
+[Cancellation](../features/cancel-and-terminate.md),
 [Workflow Streams](../polyglot/workflow-streams.md) and
 [Service Operations](../polyglot/service-operations.md).
 
-The [Capability Index](/docs/capabilities/) lists each SDK's support for
-every feature, including the ones this table marks as not provided.
+[What each SDK supports](/docs/capabilities/) shows the differences between the SDKs.

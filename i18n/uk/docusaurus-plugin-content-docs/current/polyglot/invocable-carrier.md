@@ -72,7 +72,7 @@ worker на Go, PHP, Python, Rust або TypeScript SDK. Зареєструйт�
 планує цю activity. Worker опитує Server, як і будь-який інший worker,
 діють власні retry policy і тайм-аути activity, а облікові дані сервісу
 залишаються у worker. Див.
-[Параметри activity у різних SDK](./activity-options.md).
+[Параметри activity у різних SDK](../defining-workflows/activities.md#options).
 
 ## Пов'язані поверхні {#related-surfaces}
 

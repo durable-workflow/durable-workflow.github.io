@@ -1,202 +1,191 @@
 ---
-sidebar_position: 7
-title: Implantação de identificadores de build dos workers
-description: Inspecione coortes, selecione o build de novas inicializações e preserve capacidade para execuções fixadas.
-tags: [worker-protocol, operations, rollouts, build-ids, task-queues]
-keywords: [build dos workers, drenagem, reversão, canário, workers sem versão]
+title: Implantar workers e Servers sem interrupção
+description: Substitua workers e Servers um após o outro enquanto há workflows abertos, mantenha execuções antigas no código de worker antigo com build IDs e volte atrás quando algo estiver errado.
+tags:
+  - deployment
+  - upgrades
+  - workers
+  - operations
+keywords:
+  - atualização gradual
+  - build id
+  - rollback
+  - drenar workers
 ---
 
-# Implantação de identificadores de build dos workers {#worker-build-id-rollout}
+# Implantar workers e Servers sem interrupção {#worker-build-id-rollout}
 
-## Replay antes de trocar builds {#replay-before-changing-builds}
+Workflows podem ficar abertos por dias, então sempre há algum que começou no
+código antigo. Você não precisa esperar por ele. Workers e Servers são
+substituídos separadamente. Se os workers novos usam uma versão nova do SDK,
+[atualize primeiro o
+Server](../compatibility.md#runtime-protocol-compatibility).
 
-Antes de promover um candidato, reproduza históricos representativos abertos e encerrados recentemente usando seu código exato. Antes de reverter, reproduza os históricos escritos pelo build novo com o artefato antigo. Siga a [verificação de replay](../testing.md#replay-before-deployment); uma coorte de roteamento compatível ou uma verificação de integridade aprovada não comprova, por si só, compatibilidade de replay.
+## Substitua os workers {#replace-workers}
 
-Use este guia para inspecionar coortes, escolher o build de novos workflows e manter workers compatíveis com execuções existentes. A promoção muda a seleção de novas inicializações; a drenagem impede novas reivindicações pela coorte. Nenhuma das ações migra execuções ou comprova que um build pode ser excluído; essa decisão cabe à [retirada protegida](#retire-a-build-or-queue).
+Do que você precisa depende da mudança:
 
-[Compatibilidade e roteamento dos workers](/docs/polyglot/worker-compatibility-routing) descreve a identidade de tarefas, atividades, novas tentativas, filhos e continue-as-new. Uma coorte tem escopo `(namespace, task_queue, build_id)`. Registros sem `build_id` pertencem à coorte não versionada, `null`.
-
-## Estado de implantação registrado pelo servidor {#rollout-state-the-server-records}
-
-| Campo | Significado |
+| O código novo | O que fazer |
 | --- | --- |
-| `build_id` | Identidade registrada; `null` indica a coorte não versionada. |
-| `rollout_status` | `active`, `active_with_draining`, `draining`, `stale_only` ou `no_workers`. |
-| `drain_intent`, `drained_at` | Intenção persistente e primeiro horário de drenagem; repeti-la não altera o horário. |
-| `promoted_at`, `rolled_back_at` | Horários persistidos de promoção e reversão. |
-| `new_start_selected` | Coorte selecionada por promoção explícita. `false` não exclui a alternativa de coorte única descrita abaixo. |
-| `active_worker_count` | Registros recentes que não estão drenando; não representa vagas livres nem garante cobertura de todos os tipos. |
-| `draining_worker_count` | Registros recentes em drenagem, impedidos de reivindicar novas tarefas; não precisam ter uma concessão ativa. |
-| `stale_worker_count` | Registros com heartbeat mais antigo que `stale_after_seconds`. |
-| `total_worker_count` | Soma dos registros ativos, em drenagem e desatualizados. |
-| `runtimes`, `sdk_versions` | Strings de runtime e SDK observadas nos registros. |
-| `last_heartbeat_at`, `first_seen_at` | Atualidade e idade do registro, não prova de ausência de execuções restantes. |
-| `pending_workflow_tasks` | Contadores e diagnóstico das tarefas de workflow detalhados abaixo. |
+| Consegue continuar execuções do código antigo | Substitua os workers um após o outro |
+| Não consegue | [Dê a cada versão um build ID](#build-ids), para que as execuções antigas fiquem nos workers antigos |
 
-A intenção de drenagem persiste após reinícios, ausência de workers e heartbeats desatualizados. Apenas uma retomada explícita a remove; a ausência não retoma o worker automaticamente.
+**Como saber?** Faça o replay de execuções gravadas com o código novo antes de
+implantá-lo. Consulte [Teste a mudança com uma execução
+gravada](../features/versioning.md#test). Uma mudança com um [marcador de
+versão](../features/versioning.md) consegue continuar execuções antigas, e então
+você não precisa de build IDs.
 
-## Inspecionar a implantação {#inspect-the-rollout}
+No primeiro caso:
 
-Confira o namespace e a fila exatos antes de mudar a capacidade:
+1. Inicie workers com o código novo ao lado dos antigos.
+2. Pare os workers antigos um após o outro, com SIGTERM. O SDK não aceita novas
+   tarefas e termina as que estão em andamento.
+3. Verifique se uma execução antiga continua: se ela estiver bloqueada,
+   `dw debug workflow <workflow-id>` mostra um replay com falha, e o Waterline
+   também.
 
-```bash
-curl -fsS "$DURABLE_WORKFLOW_SERVER_URL/api/task-queues/orders-critical/build-ids" \
-  -H "Authorization: Bearer $DW_OPERATOR_TOKEN" \
-  -H "X-Namespace: orders-prod" \
-  -H "X-Durable-Workflow-Control-Plane-Version: 2"
-```
+Outro worker assume o que um worker não termina a tempo. Uma atividade só roda
+de novo se a [política de
+retentativas](../defining-workflows/activities.md#options) dela permitir outra
+tentativa.
 
-```bash
-dw task-queue:build-ids orders-critical --namespace orders-prod --json
-```
+## Mantenha execuções antigas em workers antigos {#build-ids}
 
-```python
-from durable_workflow import Client
+Dê aos workers de cada versão um build ID, por exemplo o nome do release. Uma
+execução fica então no build em que começou, incluindo suas retentativas e seus
+workflows filhos.
 
-async with Client("https://durable-workflow.example", token=operator_token,
-                  namespace="orders-prod") as client:
-    rollout = await client.list_task_queue_build_ids("orders-critical")
-    for cohort in rollout.build_ids:
-        print(cohort.build_id, cohort.rollout_status, cohort.total_worker_count)
-```
-
-O snapshot HTTP é a referência para campos adicionais que o modelo de resposta de um SDK antigo talvez não exponha.
-
-## Tarefas de workflow pendentes por coorte {#pending-workflow-tasks-by-cohort}
-
-`pending_workflow_tasks` conta somente tarefas de workflow desse namespace e fila, agrupadas pela compatibilidade efetiva da tarefa, usando a da execução como alternativa. Não é backlog de atividades, número de execuções abertas, vazão nem carga dos processos.
-
-| Subcampo | Interpretação |
+| SDK | Configuração |
 | --- | --- |
-| `ready_count` | Linhas de tarefas de workflow no estado `ready`. |
-| `leased_count` | Linhas no estado `leased`. |
-| `total_count` | `ready_count + leased_count`. |
-| `status` | `idle` sem tarefas; caso contrário, `pending`, ou `no_compatible_worker` para build não nulo sem worker ativo. |
-| `operator_visible_signal`, `message` | Diagnóstico de falta de workers compatíveis; nos demais casos podem ser nulos. |
+| Go | `BuildID` em `worker.Config` |
+| PHP | `buildId` do `Worker` |
+| Python | `build_id` do `Worker` |
+| Rust | `.build_id()` no `Worker` |
+| TypeScript | `buildId` do `Worker` |
 
-A coorte não versionada não recebe esse diagnóstico específico de build. Campo ausente, requisição com falha ou observação antiga não significa zero. Leia novamente o snapshot e confira heartbeats e declarações de tipos.
+Uma versão nova é então implantada assim:
 
-Um build antigo pode ter duas tarefas prontas e uma concedida, enquanto o novo não tem pendências. Um total de três na fila não identifica qual frota precisa de capacidade. Se não há workers ativos do build antigo, restaure sua capacidade compatível ou retome-o se a drenagem foi acidental. Acrescentar workers novos não consome trabalho fixado ao antigo. Se restam apenas registros desatualizados, investigue processos ou heartbeats perdidos antes de contá-los como capacidade disponível.
-
-Reduza cada coorte com cautela, conferindo suas tarefas, workers recentes, tipos declarados, vagas e intenção de drenagem. Mantenha capacidade para concessões e trabalho futuro de execuções existentes. Uma execução esperando sinal, timer, atividade ou filho pode não ter tarefa de workflow agora e precisar do build antigo depois. Atividades podem usar outras filas registradas. Este endpoint não determina retirada segura nem autoriza reduzir a zero a última coorte necessária; para isso, use a [retirada protegida](#retire-a-build-or-queue).
-
-[Server #534](https://github.com/durable-workflow/server/issues/534) acompanha a capacidade separada de coleta e redução a zero. Nenhum gatilho KEDA/HPA integrado é documentado aqui.
-
-## Primeira transição do não versionado ao versionado {#first-cutover-unversioned-to-versioned}
-
-1. Inicie novos workers com identidade estável e verifique namespace, fila, tipos e heartbeats recentes.
-2. Inspecione as duas coortes e as execuções originais. Nome mais novo ou quantidade de workers não prova compatibilidade.
-3. Promova explicitamente o build quando novas inicializações devem selecioná-lo:
+1. **Inicie os workers novos** ao lado dos antigos, com um build ID novo.
+   Verifique se os dois aparecem:
 
    ```bash
-   dw task-queue:promote orders-critical --namespace orders-prod --build-id orders-v2
+   dw task-queue:build-ids orders
    ```
 
-4. Preserve workers compatíveis com os históricos existentes. Promoção não muda fixações antigas; drenagem não é migração.
-5. Retire o build antigo com a [retirada protegida](#retire-a-build-or-queue) quando seu inventário estiver vazio. Contadores vazios e zero registros não comprovam isso. Preserve o artefato enquanto uma execução puder precisar dele.
-
-## Testar um build novo com canário {#canary-a-new-build}
-
-O servidor não divide tráfego por porcentagens entre coortes. Para novas inicializações, seleciona a última coorte promovida que não esteja drenando nem revertida. Sem promoção, escolhe a única coorte ativa que declara o tipo solicitado e, depois, a única ativa da fila. Se houver ambiguidade, a execução fica sem fixação. Várias coortes ativas do mesmo tipo sem promoção não implicam divisão ponderada.
-
-Adicionar workers muda capacidade, não a política promovida de seleção. Para um canário isolado, use outra fila e direcione explicitamente algumas inicializações da aplicação a ela. Ao promover na fila original, mantenha workers antigos para execuções já fixadas.
-
-## Mover uma cadeia na próxima continuação {#move-a-chain-at-its-next-continuation}
-
-Quando o Server e o SDK negociam `continue_as_new_target_build` com o protocolo de worker 1.21, você pode optar pelo build promovido ao continuar como novo. A execução sucessora começa um histórico novo com os argumentos que você passar. Use essa opção quando o build promovido puder decodificar e aceitar esses argumentos. O continue-as-new comum mantém a fixação da execução anterior.
-
-Ao fechar a execução anterior, o Server seleciona a promoção persistida para o namespace, a fila e o tipo de workflow exatos da sucessora. O build de destino pode estar com zero workers se o Server já tiver evidência persistida de que ele atende ao tipo. Sem uma promoção elegível, o Server recusa a transição e mantém a execução atual aberta. O worker informa `promoted_build_unavailable` pelo fluxo normal de novas tentativas da tarefa de workflow. O Waterline mostra a recusa e o horário da próxima tentativa, quando programada. Uma transição bem-sucedida registra as duas fixações nos históricos das execuções vinculadas.
-
-Mantenha os workers do build anterior disponíveis enquanto as execuções abertas precisarem deles. Cada cadeia muda de build quando sua própria continuação com essa opção é confirmada. As execuções filhas abertas mantêm suas fixações.
-
-## Drenar um build antigo {#drain-an-older-build}
-
-A drenagem impede que polls de workflow, atividade e query dessa coorte reivindiquem novas tarefas; não transfere tarefas. O poll de um worker em drenagem recebe HTTP409 com `poll_status: "draining"` e `reason: "worker_draining"`. As concessões existentes mantêm sua autoridade original.
-
-```bash
-dw task-queue:drain orders-critical --namespace orders-prod --build-id orders-v1
-```
-
-Não drene apenas porque o novo build consegue reivindicar o próprio trabalho: execuções antigas podem ficar esperando. Para corrigir uma drenagem antecipada, retome a coorte e restaure workers com o build original:
-
-```bash
-dw task-queue:resume orders-critical --namespace orders-prod --build-id orders-v1
-```
-
-Drenar ou parar todos os workers não comprova que o artefato pode ser excluído. A drenagem continua sendo a parada de emergência: ela recusa imediatamente os polls do build, haja ou não trabalho ainda fixado nele. Use a [retirada protegida](#retire-a-build-or-queue) para decidir a remoção.
-
-## Retirar um build ou uma fila {#retire-a-build-or-queue}
-
-O Native Server 3.14.0 e posteriores informam se um build ou uma fila pode ser removido com segurança e recusam a retirada enquanto restar alguma dependência viva. Exija que `capabilities.worker_build_retirement` seja exatamente `true` em `GET /api/cluster/info`. Use um token de operador ou administrador e o namespace, como nas demais rotas de build-id.
-
-| Intenção | Endpoint HTTP |
-| --- | --- |
-| Inspecionar um build | `GET /api/deployments/{namespace}/{taskQueue}@{buildId}/retirement` (`@unversioned` para a coorte não versionada) |
-| Retirar um build | `POST /api/deployments/{namespace}/{taskQueue}@{buildId}/retire` |
-| Inspecionar todas as coortes de uma fila | `GET /api/task-queues/{taskQueue}/retirement` |
-| Retirar uma fila | `POST /api/task-queues/{taskQueue}/retire` |
-
-1. Promova o build substituto e mantenha os workers do build antigo em execução. Eles concluem as execuções ainda fixadas nele, as novas tentativas adiadas, os timers e as cadeias continuadas.
-2. Inspecione o build antigo até que `retirable` seja `true`:
+2. **Envie as execuções novas para o build novo:**
 
    ```bash
-   dw task-queue:retirement orders-critical --namespace orders-prod --build-id orders-v1 --json
+   dw task-queue:promote orders --build-id orders-v2
    ```
 
-   Cada bloqueio informa seu `count` exato, até 20 identidades de amostra e uma ação `recovery`: deixar o trabalho terminar ou cancelar ou encerrar as execuções que você decidir abandonar.
-3. Retire-o, opcionalmente vinculado à `observation.inventory_revision` inspecionada:
+3. **Deixe os workers antigos rodando** até as execuções antigas terminarem.
+   Pergunte ao Server se algo ainda precisa deles. Ele também conta as execuções
+   que só estão esperando:
 
    ```bash
-   dw task-queue:retire orders-critical --namespace orders-prod --build-id orders-v1 \
-     --expected-revision "$INVENTORY_REVISION"
+   dw task-queue:retirement orders --build-id orders-v1
    ```
 
-4. Pare os processos do build antigo somente depois que a retirada for bem-sucedida.
+4. **Retire o build antigo** quando não restar nada e, só depois disso, pare os
+   workers dele. Enquanto uma execução precisar do build, o Server recusa:
 
-Sem `--build-id` nem `--unversioned`, os dois comandos atuam sobre todas as coortes da fila. Esses comandos exigem a CLI 2.12.0 ou posterior; com uma CLI anterior, chame as rotas HTTP diretamente.
+   ```bash
+   dw task-queue:retire orders --build-id orders-v1
+   ```
 
-O inventário conta as execuções abertas fixadas no build (incluindo as em espera, continuadas e filhas), as tarefas prontas, concedidas e adiadas (novas tentativas de atividade e timers ainda não vencidos), as atividades abertas, as validações de atualização pendentes e, para uma fila, os agendamentos que iniciam execuções nela. Uma execução aberta sem fila de tarefas registrada deixa o inventário `incomplete`, e a retirada fica indisponível.
+Não pule o passo 2. Quando vários builds estão ativos e nenhum foi escolhido,
+uma execução nova não recebe build ID, e qualquer um dos workers pode pegá-la. O
+Server não consegue enviar uma porcentagem das execuções a um build. Para
+experimentar um build com poucas execuções, dê a ele uma fila de tarefas
+própria.
 
-A inspeção é uma prévia. A retirada conta novamente dentro da mesma transição serializada usada por inícios, novas tentativas e criação de tarefas, e só grava quando nada resta. Uma retirada recusada responde HTTP409 e não altera nada; siga `expected_resolution` e inspecione novamente.
+### Workers sem build ID {#first-cutover-unversioned-to-versioned}
 
-| `reason` | Significado |
-| --- | --- |
-| `unknown_deployment`, `unknown_task_queue` | Nenhum worker registrado e nenhuma implantação registrada para o alvo. |
-| `selected_for_new_starts` | Novas inicializações na fila ainda selecionam este build. Promova o substituto primeiro. |
-| `inventory_incomplete` | Existem execuções abertas não atribuídas. Inventário ausente nunca autoriza a retirada. |
-| `live_dependencies` | Pelo menos um bloqueio tem contador diferente de zero. |
-| `inventory_changed` | A `expected_inventory_revision` não corresponde mais. |
+Uma execução que começou sem build ID não está presa a nenhum worker. Workers
+novos também a pegam, e ela fica bloqueada se eles não conseguirem fazer o
+replay. Por isso, dê primeiro um build ID ao código que você já está rodando:
 
-Uma retirada bem-sucedida retorna HTTP200 com `outcome: "retired"`, `retired_at` e `retired_by`. A intenção de implantação do build passa ao estado terminal `drained`: ele nunca mais é selecionado para novas inicializações, não pode ser promovido nem retomado pelo ciclo de vida da implantação, e seus workers permanecem drenando. Quando todas as coortes de uma fila estão retiradas e não resta nenhum worker ativo, novas inicializações nela são recusadas com `task_queue_draining` e `routing_status: "retired"` até que uma nova coorte ativa se registre. Fixações de execução, filas de atividade, histórico e prazos não mudam.
+1. Inicie workers com o mesmo código e o build ID `orders-v1`, envie as
+   execuções novas para esse build e pare os workers sem build ID.
+2. Espere as execuções anteriores terminarem, ou faça com que a próxima versão
+   [consiga continuá-las](../features/versioning.md). Com `--unversioned` no
+   lugar de `--build-id orders-v1`, você as vê:
 
-Para recuperar, `dw task-queue:resume` (`POST /api/task-queues/{taskQueue}/build-ids/resume`) devolve um build retirado ao estado `active`; a retirada garantiu que ele não tinha trabalho naquele momento.
+   ```bash
+   dw task-queue:retirement orders --unversioned
+   ```
 
-## Reverter um build defeituoso {#roll-back-a-bad-build}
+3. Daí em diante, use os passos acima.
 
-Restaure workers conhecidos como corretos, retome sua coorte se necessário e promova esse build para futuras inicializações. Depois reverta a implantação defeituosa. A reversão não reescreve fixações nem entrega o trabalho restante a outro build. Preserve workers compatíveis ou tome uma decisão explícita de recuperação na aplicação.
+### Workflows que nunca terminam {#move-a-chain-at-its-next-continuation}
 
-Novas tentativas, execuções filhas e o continue-as-new comum herdam a fixação original. Use uma identidade de build estável para implantações compatíveis com replay. Cadeias de longa duração podem [optar pelo build promovido](#move-a-chain-at-its-next-continuation) ao continuar. Preserve os campos de compatibilidade armazenados durante a recuperação.
+Um workflow que segue com [continue-as-new](../features/continue-as-new.md)
+também fica no build antigo. Para que ele passe nesse momento para o build
+escolhido, indique isso na chamada de continue-as-new. O código novo precisa
+entender os argumentos que o antigo passa.
 
-## Referência de endpoints e comandos {#endpoints-and-commands-reference}
+## Volte para os workers antigos {#roll-back-a-bad-build}
 
-| Intenção | Endpoint HTTP | CLI | Método do SDK Python |
-| --- | --- | --- | --- |
-| Inspecionar coortes | `GET /api/task-queues/{taskQueue}/build-ids` | `dw task-queue:build-ids` | `Client.list_task_queue_build_ids` |
-| Selecionar novas inicializações | `POST /api/task-queues/{taskQueue}/build-ids/promote` | `dw task-queue:promote` | `Client.promote_task_queue_build_id` |
-| Drenar | `POST /api/task-queues/{taskQueue}/build-ids/drain` | `dw task-queue:drain` | `Client.drain_task_queue_build_id` |
-| Retomar | `POST /api/task-queues/{taskQueue}/build-ids/resume` | `dw task-queue:resume` | `Client.resume_task_queue_build_id` |
-| Inspecionar a retirada | `GET /api/task-queues/{taskQueue}/retirement`, `GET /api/deployments/{name}/retirement` | `dw task-queue:retirement` | — |
-| Retirar | `POST /api/task-queues/{taskQueue}/retire`, `POST /api/deployments/{name}/retire` | `dw task-queue:retire` | — |
+1. Inicie de novo os workers antigos, se eles não estiverem mais rodando.
+2. Envie as execuções novas para eles e pare o build com defeito:
 
-As rotas de promoção, drenagem e retomada aceitam `{"build_id":"orders-v2"}` ou `{"build_id":null}` para a coorte não versionada. As rotas de retirada aceitam um corpo opcional `{"expected_inventory_revision":"..."}`. Comandos CLI usam `--build-id` ou `--unversioned`, nunca ambos.
+   ```bash
+   dw task-queue:promote orders --build-id orders-v1
+   dw task-queue:drain orders --build-id orders-v2
+   ```
 
-Para o ciclo completo, use `GET /api/deployments` e `POST /api/deployments/{name}/{promote,drain,resume,rollback}`. Use o nome retornado, como `orders-prod/orders-critical@orders-v2`, no namespace original. Mantenha a barra do nome como está, sem codificá-la. Ações recusadas retornam HTTP 409 com `reason` tipado e array `blockages`. Examine `expected_resolution`; recusa não é promoção bem-sucedida.
+3. As execuções que começaram no build com defeito ficam lá e esperam. Corrija o
+   código, implante-o com o mesmo build ID e libere o build com
+   `dw task-queue:resume orders --build-id orders-v2`. Ou cancele essas
+   execuções.
 
-## Referências relacionadas {#related-references}
+`drain` é uma parada de emergência: os workers desse build deixam de receber
+tarefas na mesma hora, e ninguém mais as assume. Não o use em uma implantação
+normal.
 
-- [Compatibilidade e roteamento dos workers](/docs/polyglot/worker-compatibility-routing)
-- [Namespace, autenticação e registro de workers](/docs/polyglot/namespace-auth-workers)
-- [Admissão da fila de tarefas](/docs/polyglot/task-queue-admission)
-- [Atualizações graduais](/docs/rolling-upgrades)
-- [Referência da API Server](/docs/polyglot/server-api-reference)
-- [Referência de comandos CLI](/docs/polyglot/cli-reference)
+Sem build IDs, inicie os workers antigos e pare os novos. Uma execução que já
+deu um passo novo fica então bloqueada, e você a
+[repara](../features/versioning.md#blocked-run) quando o código certo estiver de
+volta.
+
+## Substitua os Servers {#replace-servers}
+
+Para isso você precisa de dois ou mais Servers atrás de um balanceador de carga,
+com um único banco de dados MySQL ou PostgreSQL. **Leia primeiro as notas de
+versão.** Se elas anunciam um esquema de banco de dados novo, todos os Servers
+precisam ser parados para a atualização; consulte [Atualize o
+Server](../deployment.md#upgrading). Caso contrário, faça isto com um Server
+após o outro:
+
+1. Tire-o do balanceador de carga.
+2. Pare-o e inicie a versão nova com as mesmas configurações.
+3. Espere até `GET /api/ready` responder 200. Isso também verifica se o esquema
+   do banco de dados serve para essa versão.
+4. Coloque-o de volta.
+
+Os workers se conectam sozinhos a outro Server. O [chart do
+Helm](../deployment.md#helm-chart-for-kubernetes) faz esses quatro passos por
+você quando executa dois ou mais Servers.
+
+Para voltar atrás, faça o mesmo com a versão antiga. Depois de uma atualização
+com esquema novo, isso não é possível: você teria que restaurar o backup feito
+antes dela.
+
+## Quando algo espera {#pending-workflow-tasks-by-cohort}
+
+`dw task-queue:build-ids <queue>` lista cada build com seus workers e suas
+tarefas em espera:
+
+| Você vê | Significado | O que fazer |
+| --- | --- | --- |
+| `no_compatible_worker` | Há tarefas esperando por um build que não tem worker | Inicie um worker com exatamente esse build ID |
+| `draining` | Alguém parou esse build | `dw task-queue:resume`, se não foi intencional |
+| `stale_only` | Os workers dele não dão mais sinal de vida | Examine os processos dos workers |
+| Um Server responde `native_schema_upgrade_required` | Essa versão precisa de um esquema novo | Volte para a versão antiga e planeje uma atualização com todos os Servers parados |
+
+Uma tarefa que nenhum worker pode pegar não se perde. Ela espera, mas os limites
+de tempo do workflow dela continuam correndo.
+
+As rotas por trás desses comandos estão na [referência da
+API](./server-api-reference.md).

@@ -112,7 +112,7 @@ para uma fila, porque a mensagem precisa ficar guardada em algum lugar até lá:
 
 Um workflow espera por um [temporizador durável](./features/timers.md), por um
 [sinal](./features/signals.md) ou pelo que
-[chegar primeiro](./features/signal+timer.md). Quem guarda a espera é o Server, então
+[chegar primeiro](./features/condition-waits.md#wait-with-a-time-limit). Quem guarda a espera é o Server, então
 nenhum worker fica ocupado. Consulte
 [Aprovações com prazo](./workflow-patterns.md#approval-with-deadline).
 
@@ -556,9 +556,9 @@ incluir os dois.
 - **As atividades ainda precisam ser idempotentes.** Se um worker cobra o
   cartão e morre antes de avisar o Server, a política de retentativa acima entrega a
   cobrança a outro worker.
-  [Sem uma política](./polyglot/activity-options.md#default-attempts), a atividade
+  [Sem uma política](./defining-workflows/activities.md#options), a atividade
   falha, embora o cartão tenha sido cobrado. Passe o
-  [ID de execução da atividade](./constraints/execution-guarantees.md#service-activity-identity)
+  [ID de execução da atividade](./constraints/execution-guarantees.md#default-idempotency-surfaces)
   ao provedor de pagamento como chave de idempotência.
 - **O código de workflow precisa ser determinístico.** O SDK faz o replay dele para
   reconstruir o estado, então relógio, valores aleatórios e chamadas de rede ficam nas
@@ -579,7 +579,7 @@ incluir os dois.
 3. **Escreva a ordem das etapas como um workflow.** Dê a cada execução um ID que venha
    dos seus próprios dados, como `order-1042`. Assim, uma segunda tentativa de iniciar um
    processo aberto é
-   [recusada ou reaproveitada](./defining-workflows/workflow-id.md), em vez de duplicada.
+   [recusada ou reaproveitada](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids), em vez de duplicada.
 4. **Mande para ele só o trabalho novo.** Sua aplicação web ou um job de fila que já
    existe pode iniciar o workflow. Deixe os jobs antigos terminarem onde estão.
 5. **Apague o job de varredura** quando a última linha antiga estiver encerrada.

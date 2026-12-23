@@ -124,14 +124,13 @@ Chaque partie du SDK a son propre point d’entrée :
 
 Le SDK parle le protocole worker `1.20` et la version `2` du plan de contrôle :
 il lui faut donc un Server qui annonce le protocole worker `1.20` ou plus
-récent. Un worker n’envoie `1.21` que sur les requêtes qui portent un
-[build cible de continue-as-new](#continue-as-new), et utilise `1.24` pour les
-tâches de workflow d’un worker avec des
-[patchs échelonnés](./staged-patches.md). La
-[Platform Conformance Suite](/docs/platform-conformance/) indique le
-Server sur lequel chaque version est qualifiée, et la page
-[Compatibilité des versions](/docs/compatibility/) liste les versions prises en
-charge.
+récent. Un worker n’envoie `1.21` que sur les requêtes qui portent un [build
+cible de continue-as-new](#continue-as-new), et utilise `1.24` pour les tâches
+de workflow d’un worker avec des [patchs
+échelonnés](../features/versioning.md#staged-patches). La [Platform Conformance
+Suite](/docs/platform-conformance/) indique le Server sur lequel chaque version
+est qualifiée, et la page [Quelles versions fonctionnent
+ensemble](/docs/compatibility/) liste les versions prises en charge.
 
 Le SDK ne lit aucune variable d’environnement. Passez l’URL du Server, le jeton
 et l’espace de noms à `Worker` et `Client`. Les applications qui les lisent
@@ -233,7 +232,7 @@ Les options du worker comprennent :
 | `stickyCacheSize` | `100` | Exécutions chaudes conservées dans ce processus entre deux tâches. `0` n’en conserve aucune et désactive l’[exécution sticky](../features/sticky-execution.md). |
 | `stickyCacheTtlSeconds` | `300` | Durée pendant laquelle le Server considère ce worker comme le propriétaire sticky d’une exécution après une tâche, de 1 à 3 600 secondes. |
 | `workerSessions` | désactivé | Détient des [sessions de worker](#worker-sessions). `true`, ou `capabilities` et `maxConcurrentSessions` (10). |
-| `supportedPatchIds` | désactivé | Les [patchs échelonnés](./staged-patches.md) que le code de ce worker prend en charge. |
+| `supportedPatchIds` | désactivé | Les [patchs échelonnés](../features/versioning.md#staged-patches) que le code de ce worker prend en charge. |
 | `buildId` | | L’identifiant de build que le worker enregistre, pour les [déploiements par identifiant de build](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` décode chaque long Avro en `bigint`. |
 | `externalPayloads` | désactivé | Externalise les payloads volumineux ; voir [Payloads](#payloads). |
@@ -402,10 +401,10 @@ référence avec `defineActivity(name, options)`, ou pour un seul appel avec
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
 | `workerSession` | `worker_session` ; voir [Sessions de worker](#worker-sessions) |
 
-[Options d’activité selon les SDK](./activity-options.md) compare les options
+[Options d’activité selon les SDK](../defining-workflows/activities.md#options) compare les options
 ci-dessus avec celles des autres SDK.
 Sans politique de nouvelles tentatives, une activité n’a droit qu’à
-[une tentative](./activity-options.md#default-attempts).
+[une tentative](../defining-workflows/activities.md#options).
 
 ### Activités locales {#local-activities}
 
@@ -727,7 +726,7 @@ console.log(receipt.startOutcome);
 ```
 
 `client.signalWithStart()` nécessite la capacité `signal_with_start` du
-Server ; voir [Signaux de workflow](./workflow-signals.md).
+Server ; voir [Signaux de workflow](../features/signals.md#signal-with-start).
 
 Chaque signal porte une clé de requête, aléatoire sauf si vous passez la vôtre
 avec `handle.signalWithOptions()`. Renvoyez la même clé après une issue
@@ -1145,14 +1144,14 @@ L’annulation coopérative et les portées nécessitent la capacité
 `cancellation_scopes` du Server. Une portée ne peut pas s’ouvrir après une
 attente de signal ou de condition ou une activité locale dans la même tâche, et
 un workflow enfant à l’intérieur d’un groupe ne peut pas appartenir à une
-portée. Voir [Annulation](./cancellation.md).
+portée. Voir [Annulation](../features/cancel-and-terminate.md).
 
 Si l’exécution est annulée pendant que le workflow attend dans une portée
 d’annulation, un simple appel de nettoyage placé après la portée ne démarre
 jamais.
 `ctx.cancellationShield(body)` retient l’annulation de l’exécution pendant que
 `body` s’exécute. Utilisez-le pour faire le nettoyage après une portée. Voir
-[Nettoyer autour d’une portée](./cancellation.md#cleanup-around-scope). Depuis le
+[Nettoyer autour d’une portée](../features/cancel-and-terminate.md#cleanup-around-scope). Depuis le
 SDK TypeScript 0.5.1, il protège aussi une portée que vous ouvrez à l’intérieur.
 
 ## Sagas {#sagas}
@@ -1286,7 +1285,7 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 Pour qu’un opérateur puisse activer un patch une fois que tous les workers
 l’ont, ajoutez son identifiant de changement aux `supportedPatchIds` du worker.
 `ctx.patched()` suit alors le déploiement décrit dans
-[Patchs échelonnés](./staged-patches.md). Un identifiant de changement échelonné
+[Patchs échelonnés](../features/versioning.md#staged-patches). Un identifiant de changement échelonné
 ne peut pas être utilisé avec `ctx.getVersion()`.
 
 ## Payloads {#payloads}
@@ -1339,7 +1338,7 @@ sur les routes où le Server l’annonce ; voir
 | `WorkflowQueryFailedError` | Client | La requête de lecture n’avait pas de gestionnaire, ou son gestionnaire a levé une erreur. |
 | `WorkflowUpdateFailedError` | Client | La mise à jour a échoué ou a été rejetée. |
 | `ActivityOutcomesLostError` | `worker.run()` | Le worker s’est arrêté alors que le Server ne répondait pas, et le résultat d’une activité terminée est perdu. `activities` indique chaque activité concernée. |
-| `UnsupportedWorkflowPatchError` | `replay()` | L’historique enregistre un [patch échelonné](./staged-patches.md) que `stagedPatchIds` ne liste pas. |
+| `UnsupportedWorkflowPatchError` | `replay()` | L’historique enregistre un [patch échelonné](../features/versioning.md#staged-patches) que `stagedPatchIds` ne liste pas. |
 | `TimeoutCleanupNotSupportedError` | Client | Aucun worker actif de la file de tâches n’annonce le nettoyage à l’expiration : le démarrage a donc été refusé. |
 | `ServerError`, `TransportError` | Client et worker | Le Server a refusé une requête, ou elle n’a pas pu être envoyée ou lue. |
 
@@ -1383,10 +1382,12 @@ L’historique est l’un des suivants :
   continue-as-new, passez l’entrée dans l’option `input`, par exemple
   `{ input: ['order-7', 1999] }`.
 
-Si vous chiffrez les payloads, passez votre décodeur dans `decodePayload`. Un
-payload impossible à décoder lève une erreur qui le signale.
+Si vous chiffrez les payloads, passez votre décodeur dans `decodePayload`. Avec
+l’option `longs: 'bigint'` du worker, passez-y
+`(payload) => fromEnvelope(payload, { longs: 'bigint' })`. Un payload impossible
+à décoder lève une erreur qui le signale.
 
-Pour une exécution avec des [patchs échelonnés](./staged-patches.md), passez leurs
+Pour une exécution avec des [patchs échelonnés](../features/versioning.md#staged-patches), passez leurs
 identifiants dans `stagedPatchIds`, et rejouez un export obtenu avec
 `?schema_version=3` depuis la
 [route d’export](/docs/testing/#replay-before-deployment).
@@ -1409,13 +1410,13 @@ identifiants dans `stagedPatchIds`, et rejouez un export obtenu avec
   les chaînes de causes des échecs d’activité et un exécuteur de tests dans le
   processus avec des activités factices.
 
-L’[index des capacités](/docs/capabilities/) compare la prise en charge de
-chaque SDK.
+[Ce que prend en charge chaque SDK](/docs/capabilities/) compare la prise en
+charge de chaque SDK.
 
 ## Pour aller plus loin {#further-reading}
 
 - [Référence de l’API du SDK TypeScript](https://typescript.durable-workflow.com/)
 - [Notes de conception](https://github.com/durable-workflow/sdk-typescript/tree/main/docs/design)
   sur le modèle d’écriture, le worker, le client, les payloads et le paquetage
-- [Options d’activité selon les SDK](./activity-options.md)
+- [Options d’activité selon les SDK](../defining-workflows/activities.md#options)
 - [Server auto-hébergé](./server.md)

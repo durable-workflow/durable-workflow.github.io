@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Move from the Laravel package
-description: Move a Laravel application from Workflow v1 or the embedded 2.0 library to the Server, with the PHP SDK's Laravel bridge and a self-hosted Server, including drain, cut-over and rollback.
+description: Move a Laravel application from Workflow v1 or the embedded 2.0 library to the Server, step by step, with the PHP SDK's Laravel bridge.
 tags:
   - laravel
   - migration
@@ -51,8 +51,7 @@ code changes and the handling of runs in progress differ.
 
 The Laravel bridge in PHP SDK 3.51.0 and later needs Laravel 12.77.0 or later
 in 12.x with PHP 8.2 or later, or Laravel 13.46.0 or later in 13.x with PHP
-8.3 or later. See the [PHP SDK requirements](/docs/polyglot/php/#requirements)
-and [published Laravel support](/docs/compatibility/#laravel-support). An older
+8.3 or later. See the [PHP SDK requirements](/docs/polyglot/php/#requirements). An older
 v1 application may need a framework upgrade first. Keep its v1 runtime and
 open runs intact during that upgrade.
 
@@ -433,82 +432,115 @@ through Laravel's PSR logger and dispatches
 Keep the old Laravel queue workers running beside it: they still own every
 run that started on the old runtime.
 
-## 5. Drain, cut over, and roll back {#drain-cut-over-roll-back}
+## 5. Move over step by step {#drain-cut-over-roll-back}
 
-Changing a Composer requirement does not move an in-flight workflow, its
-history, a delayed timer, an activity retry, or a ready or reserved queue job.
-Treat the old runtime and the Server as separate durable systems throughout
-the transition.
+The old package and the Server are two separate systems. A run stays where it started, and changing a
+Composer requirement moves nothing.
 
-### 1. Establish the recovery cut
+1. **Try it with one order.** Start a run with a workflow ID that you recognize, and wait for its
+   result. `dw workflow:describe <workflow-id>` and Waterline show each step.
+2. **Move new starts, one kind of workflow at a time.** Make sure that the same order can't start in
+   both systems.
+3. **Send signals, queries and cancellations to the system where the run started.** Your application
+   has to remember which one that is.
+4. **Let the old runs finish.** Until the last one has, keep the old classes, the Laravel queue workers,
+   the queue's data, the workflow tables and the original `APP_KEY`.
+5. **Remove the old package** when no run is open any more: stop its queue workers, then remove
+   `durable-workflow/workflow`, the old classes and the Waterline package. Keep a backup of the old tables
+   for as long as you need the records.
 
-Before changing traffic:
+**To go back,** point new starts at the old code again. Runs that have started on the Server stay there.
+Let them finish, or cancel them.
 
-- Inventory the v1 or embedded database connection, every configured workflow and
-  activity queue, queue backend account/region/prefix, cache locks, and the
-  secret-manager reference for the original `APP_KEY`.
-- Block new starts and message ingress long enough to quiesce the source. Stop
-  every worker after its current job boundary; `queue:restart` alone is not a
-  quiesce when a supervisor immediately replaces the process.
-- Either drain all source runs, or capture an application-consistent recovery
-  cut containing SQL plus every ready, delayed, and reserved queue job. A
-  database-only backup does not recreate queue-backed timers, retries, or
-  activities.
-- Record which runtime owns each nonterminal workflow ID. Signals, queries,
-  updates, cancellation, termination, repair, and result reads must continue to
-  follow that ownership record.
+### From Workflow v1 {#from-v1}
 
-### 2. Apply the rule for your starting point
+Runs can only finish on v1. The Server can't import them, and workers in other languages can't read them.
 
-#### From Workflow v1 {#from-v1}
+### From embedded 2.0 {#from-embedded-v2}
 
-- **Runs in progress** finish on v1. Keep the v1 package, its tables, the
-  Laravel queue consumers and queue state, and the original `APP_KEY`, until
-  every v1 run is terminal. The Server cannot import v1 history, and non-PHP
-  workers cannot replay it.
-- **New runs** start through the PHP SDK client once a canary passes.
-- **Roll back** by pointing new starts back at the v1 starter: the v1 runtime is
-  still intact. Runs that already started on the Server stay there; let their
-  workers finish them or cancel them. Do not restore SQL over newer queue state.
+Runs that end soon can stay where they are. The others can move while they are open: a run that waits
+for a signal, a timer or an activity goes on at the Server, with the same workflow ID and history. This
+needs Server 3.75.0 or later.
 
-#### From embedded 2.0 {#from-embedded-v2}
+The Server first checks whether it can continue the run. If not, it says why and stores nothing. Runs that
+have ended can be imported too, to keep all records in one place. They only need the export from step 2, and steps 3 and 4.
 
-- **Runs in progress** finish in place on the embedded runtime, or move to the
-  Server through the supported export, dry-run and atomic import of an eligible,
-  quiesced run. Follow
-  [importing eligible embedded runs](/docs/polyglot/embedded-to-server/#phase-e-import-eligible-embedded-v2-runs).
-  The import rejects redacted history, leased tasks, running activity attempts
-  and other unsafe snapshots. History export on its own is audit data; only the
-  validated import creates Server-owned state.
-- **New runs** start through the PHP SDK client after Server discovery, the
-  namespace, worker registration and the task queue checks pass.
-- **Roll back** by pointing new starts back at the embedded starter. A failed
-  import writes no partial run. After a committed import, the Server owns that
-  run; do not resume the embedded copy.
+1. **Have a worker ready.** It has the [ported workflow and activities](#port-the-code) under the same type
+   keys, and they take the same steps in the same order as the old code. A run that started before its
+   workflow had a type key carries the class name, so register the workflow under that:
 
-### 3. Prove the new path before switching traffic
+   ```php
+   #[Workflow('App\\Workflows\\ProcessOrderWorkflow')]
+   ```
 
-1. Configure one namespace, task queue, and stable workflow/activity type set.
-2. Start the Server and its SDK workers beside the old runtime.
-3. Verify Server discovery, role credentials, worker
-   registration, advertised type keys, task-queue visibility, and Laravel
-   diagnostics.
-4. Send a uniquely identified shadow/canary order and wait for a terminal
-   result in the destination's operator surface.
-5. Switch new starts one workflow family at a time. Prevent the same business
-   key from starting in both runtimes.
-6. Keep source workers, queue state, credentials, logs/events, and the old
-   operator surface until every source-owned run is terminal or has completed a
-   supported self-hosted import.
+2. **Stop the queue workers and export the run.** Let the workers finish what they are doing. From now on,
+   send the run no signals, updates or cancellations: they would be lost.
 
-### 4. Retire the old runtime
+   ```bash
+   php artisan workflow:v2:history-export order-201 \
+     --output=storage/workflow-history/order-201.json
+   ```
 
-When every run owned by the old runtime is terminal or has been imported,
-stop its queue workers, then remove `durable-workflow/workflow`, the old
-workflow and activity classes, and the Waterline Composer package. Keep a
-backup of the old workflow tables for as long as your audit policy requires
-before dropping them. Retiring a package, queue, table, secret or Waterline
-deployment is the last step, never the cut-over mechanism.
+   Don't redact the export. The Server needs the real inputs and results.
+
+3. **Try the import.** This changes nothing. `SERVER` is the Server's address, `ADMIN_TOKEN` an admin token, and
+   `import_id` a name of your choice:
+
+   ```bash
+   curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover" \
+     -H "Authorization: Bearer $ADMIN_TOKEN" \
+     -H "X-Namespace: production" \
+     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
+     -H "Content-Type: application/json" \
+     --data-binary @storage/workflow-history/order-201.json
+   ```
+
+   The answer is `200` with `"eligible": true`, or `422` with a `rule` and a message for each reason.
+
+4. **Import it.** Send the same request without `dry_run=true&`. The answer is `201`. If you send it again,
+   it's `200` with `already_imported`, and nothing changes.
+
+5. **End the old copy.** Do this before you start the queue workers again. Otherwise both sides continue the
+   run and call its activities twice:
+
+   ```php
+   use Workflow\V2\WorkflowStub;
+
+   WorkflowStub::load('order-201')->terminate('Imported into the Server');
+   ```
+
+6. **Check that the run goes on,** with `dw workflow:describe order-201`. Signals, queries, updates and
+   cancellations go to the Server from now on. A timer keeps its original time. If it passed during the move,
+   the workflow goes on at once.
+
+#### Runs that the Server doesn't take over {#open-runs-not-imported}
+
+Let these runs end in your application:
+
+| The open run | `rule` in the answer |
+| --- | --- |
+| waits, or has waited, for a condition (`await` with a closure) | `open_run.condition_wait` |
+| has started a child workflow, or is one | `open_run.child_workflow`, `open_run.child_of_parent` |
+| waits for a signal with a timeout, or has waited for one in vain | `open_run.signal_timeout` |
+| uses `select()` to wait for the first of several results | `open_run.selection` |
+| has a parallel group with members other than activities and timers, or a group inside a group | `open_run.group_member`, `open_run.nested_group` |
+| has a timeout for the whole workflow | `open_run.workflow_timeout` |
+| is already cleaning up after a cancellation | `open_run.cancellation_delivered` |
+| has a cancelled timer | `open_run.timer_cancelled` |
+| uses a message stream | `open_run.message_stream` |
+| has accepted an update that the workflow hasn't applied yet | `open_run.update_not_applied` |
+| has a failed workflow or activity task | `open_run.task_failed` |
+| is pinned to a worker compatibility marker | `open_run.compatibility` |
+
+These you can solve yourself:
+
+| `rule` in the answer | What to do |
+| --- | --- |
+| `tasks.leased_task_present` | A queue worker still had a task. Stop the workers, wait until it's finished, and export again |
+| `bundle.redacted_payloads` | Export again without redaction |
+| `bundle.integrity_failed` | The file was changed after the export. Export again |
+| `workflow.non_terminal_not_current` | The workflow has a newer run. Export that one |
+| `workflow.source_runtime_unsupported` | Only runs of the embedded 2.0 package can be imported, not those of Workflow v1 or of a Server |
 
 ## Workers in other languages {#other-languages}
 
@@ -519,13 +551,9 @@ numbers, booleans and nulls. Laravel for Go and Laravel for Rust applications
 have their own integrations: see the [Laravel Go integration](/docs/polyglot/go/#laravel-go)
 and [Coming from Laravel workflows (Rust)](/docs/polyglot/rust-coming-from-laravel-workflows/).
 
-## Related guides {#related-guides}
+## See also {#related-guides}
 
 - [PHP SDK](/docs/polyglot/php/) and its [Laravel bridge handlers](/docs/polyglot/php/#laravel-bridge-handlers)
-- [Self-hosted Server](/docs/polyglot/server/)
-- [SDK environment variables](/docs/polyglot/sdk-environment/)
-- [Embedded to Server migration](/docs/polyglot/embedded-to-server/): the
-  Server-side runbook, including importing eligible embedded runs
-- [Moving between Servers](/docs/polyglot/runtime-migration/)
+- [Run the Server in production](/docs/deployment/)
 - [Workflow v1 documentation](https://github.com/durable-workflow/workflow/tree/1.x), for the code you are
   moving from

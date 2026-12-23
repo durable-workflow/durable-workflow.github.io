@@ -274,6 +274,6 @@ fake は開始、シグナル、クエリ、更新、結果の待機、キャン
 ## リファレンス {#reference}
 
 - [Rust SDK ガイド](./rust.md)
-- [SDK 間のアクティビティオプション](./activity-options.md)
+- [SDK 間のアクティビティオプション](../defining-workflows/activities.md#options)
 - [Rust API リファレンス](https://rust.durable-workflow.com/)
 - [`durable-workflow-laravel` のソースと README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)

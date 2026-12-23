@@ -213,7 +213,7 @@ Budget wird vom bestehenden Timeout abgezogen und fügt nie Zeit danach hinzu:
   `execution_timeout_seconds: 3600` und `timeout_cleanup_seconds: 300` erhält
   die Arbeit 55 Minuten und das Cleanup die letzten 5. Wählen Sie deutlich mehr
   als 60 Sekunden: Bei einigen SDK-Versionen
-  [kann ein kürzeres Cleanup verloren gehen](../polyglot/cancellation.md#cleanup-time).
+  [kann ein kürzeres Cleanup verloren gehen](./cancel-and-terminate.md#cleanup-steps).
 - Der Server lässt den Start nur zu, wenn ein aktiver Worker an der Task-Queue
   die Fähigkeit `timeout_cleanup` meldet. Andernfalls lehnt er mit
   `422 timeout_cleanup_not_supported` ab und schreibt nichts.
@@ -331,7 +331,7 @@ selbst durch:
 | Heartbeat | Den längsten Abstand zwischen Heartbeats eines laufenden Versuchs. | Wiederholung, solange Versuche verbleiben. |
 
 Eine Aktivität hat
-[standardmäßig einen Versuch](../polyglot/activity-options.md#default-attempts).
+[standardmäßig einen Versuch](../defining-workflows/activities.md#options).
 Ohne Wiederholungsrichtlinie ist daher schon der erste Timeout endgültig.
 
 Bei einem Aufruf darf der Heartbeat-Timeout den Start-to-Close-Timeout nicht
@@ -339,7 +339,7 @@ Bei einem Aufruf darf der Heartbeat-Timeout den Start-to-Close-Timeout nicht
 darf den Schedule-to-Close-Timeout überschreiten; andernfalls lehnt der Server
 den Abschluss ab. Ab Native Server 3.35.0 erhält eine Aktivität, die weder
 Start-to-Close noch Schedule-to-Close noch Heartbeat setzt, eine
-[Standardfrist von einer Stunde](../polyglot/activity-options.md#default-remote-activity-deadline).
+[Standardfrist von einer Stunde](../defining-workflows/activities.md#options).
 
 Wenn eine Frist abläuft, schließt der Server den Versuch. Er plant eine
 Wiederholung nach der aufgezeichneten Wiederholungsrichtlinie der Aktivität oder
@@ -501,7 +501,7 @@ export const buildReport = defineWorkflow('reports.build-report', async (ctx, re
 </TabItem>
 </Tabs>
 
-[Aktivitätsoptionen in allen SDKs](../polyglot/activity-options.md) ordnet jede
+[Aktivitätsoptionen in allen SDKs](../defining-workflows/activities.md#options) ordnet jede
 Option, ihre Einheiten und ihr Server-Feld zu. Grenzen für Payloads, Historie und
 ausstehende Arbeit sind ein separater Vertrag; siehe
 [Strukturelle Grenzen](../constraints/structural-limits.md).

@@ -615,7 +615,7 @@ In jedem Tab hat die Aktivität 10 Sekunden pro Versuch und bis zu drei Versuche
 Legen Sie beides auch für Ihre eigenen Aktivitäten fest. Ohne
 Wiederholungsrichtlinie gibt es nur einen Versuch, und ein einziger Fehler oder
 ein verlorener Worker beendet den Workflow. Lesen Sie die
-[Aktivitätsoptionen](/docs/polyglot/activity-options/), bevor Sie etwas
+[Aktivitätsoptionen](/docs/defining-workflows/activities/#options), bevor Sie etwas
 wiederholen lassen, das nicht zweimal passieren darf.
 
 ## 3. Den Lauf im Browser ansehen {#waterline}
@@ -652,5 +652,5 @@ docker volume rm durable-workflow-quickstart
   oder Python, der kein SDK braucht.
 - Betreiben Sie den [Server](/docs/polyglot/server/) mit PostgreSQL oder MySQL,
   wenn mehr als ein Rechner ihn nutzen soll.
-- Bevor Sie einen Workflow ändern, der noch offene Läufe hat, lesen Sie
-  [Worker-Kompatibilität und Routing](/docs/polyglot/worker-compatibility-routing/).
+- Bevor Sie einen Workflow ändern, der noch offene Läufe hat, lesen Sie [Einen Workflow
+  ändern, während Läufe offen sind](/docs/features/versioning/).

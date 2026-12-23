@@ -222,7 +222,7 @@ The promoted build must accept the arguments you pass. If no promoted build
 serves the type, the Server refuses the command, the current run stays open,
 and the worker reports `promoted_build_unavailable` through the workflow
 task's retry path. See
-[Move a chain at its next continuation](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation).
+[Workflows that never end](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation).
 
 ## History budget {#history-budget}
 

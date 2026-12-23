@@ -126,7 +126,7 @@ Server також читає такі налаштування:
 
 | Налаштування | Зміна без перезапуску | Область дії та обмеження |
 | --- | --- | --- |
-| Опис namespace і retention | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage) або [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | Політика retention керує наступними проходами очищення. Її зміна не відновлює вже видалені дані. Дивіться [retention Server](/docs/polyglot/server#retention). |
+| Опис namespace і retention | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage) або [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | Політика retention керує наступними проходами очищення. Її зміна не відновлює вже видалені дані. Дивіться [retention Server](/docs/retention). |
 | Політика external payload storage namespace | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | Змінює збережену політику namespace. Конфігурація процесу все одно потребує перезапуску за процедурою вище. Збережіть доступ до об'єктів, на які посилаються наявні runs. |
 | Визначення search attributes namespace | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | Оновлює реєстрацію для наступних запитів. Не переписує історію workflow і не замінює ліміти розміру та кількості із середовища. |
 
@@ -183,9 +183,9 @@ DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
 | `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | не задано | З'єднання з базою даних у пулі запитів, які перевірки poll workers залишають вільними для health, readiness і запитів control plane. Якщо не задано, нічого не резервується. | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Найбільша кількість workflow tasks, орендованих кожним застарілим worker, яку відновлює одна перевірка poll; щонайменше 1. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 
-Sticky execution не має окремих змінних середовища образу Server. Підтримку
-sticky execution у кожному SDK описано в [матриці
-підтримки](/docs/polyglot/portable-worker-affinity/).
+Sticky execution не має окремих змінних середовища образу Server. Налаштування в
+кожному SDK описано на сторінці [Sticky
+execution](/docs/features/sticky-execution/).
 
 ## Worker-протокол та транспорт query {#worker-protocol-and-query-transport}
 

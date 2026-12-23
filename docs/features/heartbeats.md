@@ -25,7 +25,7 @@ stop. Heartbeat from any activity that runs longer than a few seconds, and
 give it a heartbeat timeout, so that a crashed or stuck worker is noticed
 quickly instead of at the end of a long start-to-close timeout. The attempt is
 then used up, so set a
-[retry policy](../polyglot/activity-options.md#default-attempts) if another worker
+[retry policy](../defining-workflows/activities.md#options) if another worker
 should take over.
 
 ## What the Server records {#what-the-server-records}

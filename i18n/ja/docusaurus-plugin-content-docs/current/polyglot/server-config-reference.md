@@ -62,7 +62,7 @@ Server は次の設定も読み込みます。
 
 | 設定 | 即時変更 | 範囲と制限 |
 | --- | --- | --- |
-| Namespace の説明と保持 | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage)、または [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | 保持ポリシーはその後の保持処理に適用されます。変更しても削除済みのデータは戻りません。[Server の保持設定](/docs/polyglot/server#retention)を参照してください。 |
+| Namespace の説明と保持 | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage)、または [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | 保持ポリシーはその後の保持処理に適用されます。変更しても削除済みのデータは戻りません。[Server の保持設定](/docs/retention)を参照してください。 |
 | Namespace の外部ペイロード保存ポリシー | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | 保存済みの Namespace ポリシーを変更します。プロセス設定の変更には、引き続き上記の再起動が必要です。既存実行が参照するオブジェクトへのアクセスを維持してください。 |
 | Namespace の検索属性定義 | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | 後続リクエストが使用する登録情報を更新します。ワークフロー履歴を書き換えたり、環境変数によるサイズ・個数制限を置き換えたりはしません。 |
 
@@ -113,7 +113,7 @@ DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
 | `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | 未設定 | リクエストプールのデータベース接続のうち、Worker のポーリングによる確認が使わず、ヘルス、準備状態、コントロールプレーンのリクエスト用に空けておく数。未設定なら確保しません。 | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | 一回のポーリング確認で、応答のない Worker 一つにつき回収する、リース済みワークフロータスク数の上限。1 以上。 | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 
-Sticky 実行には Server イメージ専用の環境変数はありません。各 SDK の Sticky 実行については、[対応表](/docs/polyglot/portable-worker-affinity/)を参照してください。
+Sticky 実行には Server イメージ専用の環境変数はありません。各 SDK での設定については、[スティッキー実行](/docs/features/sticky-execution/)を参照してください。
 
 ## Worker プロトコルとクエリ転送 {#worker-protocol-and-query-transport}
 

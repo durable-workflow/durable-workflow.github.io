@@ -70,7 +70,7 @@ import TabItem from '@theme/TabItem';
 - [SQS のメッセージタイマー](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-message-timers.html)で遅らせられるのは分単位で、日単位ではありません。それより長いスケジュールには、AWS は EventBridge Scheduler を案内しています。
 - [Sidekiq](https://github.com/sidekiq/sidekiq/wiki/Scheduled-Jobs) と [BullMQ](https://docs.bullmq.io/guide/jobs/delayed) ではジョブの実行を後の時刻に予約できますが、「返信がなければ」の部分は自分で書く必要があります。
 
-ワークフローは、[永続タイマー](./features/timers.md)や[シグナル](./features/signals.md)を待つことも、その[どちらか早いほう](./features/signal+timer.md)を待つこともできます。待機は Server が保持するので、Worker は占有されません。[期限付きの承認](./workflow-patterns.md#approval-with-deadline)を参照してください。
+ワークフローは、[永続タイマー](./features/timers.md)や[シグナル](./features/signals.md)を待つことも、その[どちらか早いほう](./features/condition-waits.md#wait-with-a-time-limit)を待つこともできます。待機は Server が保持するので、Worker は占有されません。[期限付きの承認](./workflow-patterns.md#approval-with-deadline)を参照してください。
 
 ### サーバーレスの時間制限 {#serverless-timeouts}
 
@@ -484,7 +484,7 @@ try {
 
 ## ワークフローでは解決しないこと {#what-stays-your-job}
 
-- **アクティビティは、やはり冪等にする必要があります。** Worker がカードに課金し、報告する前に落ちると、上のリトライポリシーによって、その課金は別の Worker に渡されます。[ポリシーがなければ](./polyglot/activity-options.md#default-attempts)、カードには課金されているのに、アクティビティは失敗します。[アクティビティの実行 ID](./constraints/execution-guarantees.md#service-activity-identity) を冪等キーとして決済プロバイダーに渡してください。
+- **アクティビティは、やはり冪等にする必要があります。** Worker がカードに課金し、報告する前に落ちると、上のリトライポリシーによって、その課金は別の Worker に渡されます。[ポリシーがなければ](./defining-workflows/activities.md#options)、カードには課金されているのに、アクティビティは失敗します。[アクティビティの実行 ID](./constraints/execution-guarantees.md#default-idempotency-surfaces) を冪等キーとして決済プロバイダーに渡してください。
 - **ワークフローコードは決定的でなければなりません。** SDK はコードをリプレイして状態を再構築します。そのため、現在時刻の取得、乱数、ネットワーク呼び出しはアクティビティに書きます。[ワークフローの制約](./constraints/workflow-constraints.md)を参照してください。
 - **運用するサービスが一つ増えます。** [Server](./polyglot/server.md) とそのデータベースには、デプロイ、バックアップ、アップグレードが必要です。
 - **コードの変更には注意が必要です。** すでに進行中の実行は、新しいコードに対してリプレイされます。[バージョニング](./features/versioning.md)を参照してください。
@@ -493,7 +493,7 @@ try {
 
 1. **いちばん困っているプロセスを選びます。** ステータス列と巡回ジョブがあり、障害対応の手順書まで用意されているものが候補です。1 ステップで終わるジョブはキューに残します。
 2. **各ステップをアクティビティにします。** ジョブの中身は、たいていそのまま移せます。
-3. **ステップの順序をワークフローとして書きます。** 各実行には、`order-1042` のように自分のデータに基づく ID を付けます。そうすれば、進行中のプロセスをもう一度開始しようとしても、重複せずに[拒否または再利用](./defining-workflows/workflow-id.md)されます。
+3. **ステップの順序をワークフローとして書きます。** 各実行には、`order-1042` のように自分のデータに基づく ID を付けます。そうすれば、進行中のプロセスをもう一度開始しようとしても、重複せずに[拒否または再利用](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids)されます。
 4. **新しい処理だけをワークフローに送ります。** ワークフローは、Web アプリからでも既存のキュージョブからでも開始できます。古いジョブは、今の場所で最後まで処理させます。
 5. **巡回ジョブを削除します。** 古い行がすべて片付いてからにしてください。
 

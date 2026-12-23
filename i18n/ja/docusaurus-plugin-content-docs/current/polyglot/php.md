@@ -75,7 +75,7 @@ Laravel アプリケーションでは [Laravel ガイド](https://php.durable-w
 
 - `WorkflowHandle` は `describe`、`result`、`signal`、`query`、`cancel`、`terminate` と、実行固有の安全性のための選択実行版を公開します。
 - `Client` は Server のフィルタリングとページングを持つ `listWorkflows`、`workflowHistory`、`updateWorkflow`、`cancelWorkflow`、`terminateWorkflow` を公開します。
-- `requestCancellation()` は協調する Worker に時間を制限したクリーンアップを要求します。既存の `cancel()` と `cancelWorkflow()` は実行を即時に閉じます。記述と復旧の契約は[協調キャンセル](/docs/polyglot/cancellation)を参照してください。ワークフローコードは、[キャンセルスコープ](/docs/polyglot/cancellation#cancellation-scopes)で自身の一部をキャンセルします。
+- `requestCancellation()` は協調する Worker に時間を制限したクリーンアップを要求します。既存の `cancel()` と `cancelWorkflow()` は実行を即時に閉じます。記述と復旧の契約は[協調キャンセル](/docs/features/cancel-and-terminate)を参照してください。ワークフローコードは、[キャンセルスコープ](/docs/features/cancel-and-terminate#cancellation-scopes)で自身の一部をキャンセルします。
 - スケジュールメソッドは作成、説明、一覧、更新、一時停止、再開、トリガー、バックフィル、削除を網羅します。
 - 運用上の可視性には `listNamespaces`、`listWorkers`、`listTaskQueues` と対応する説明メソッドを含みます。
 
@@ -143,7 +143,7 @@ Server の受理から書き込みまでの間に Worker が停止すると、�
 
 ## アクティビティの再試行コンテキストと所属する実行 {#activity-retry-context}
 
-Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。リトライポリシーがなければ、アクティビティの[試行は 1 回](./activity-options.md#default-attempts)です。
+Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](../defining-workflows/activities.md#options)を参照してください。リトライポリシーがなければ、アクティビティの[試行は 1 回](../defining-workflows/activities.md#options)です。
 
 PHP SDK **3.6.1 以降**では、アクティビティで `$context->retryInfo`、`$context->workflowId`、`$context->runId` を参照できます。回数制限のあるポリシーの最後の設定済み試行は、`$context->retryInfo->isLastConfiguredAttempt() === true` で判定します。`attemptNumber` は、受信した元の試行番号を保持します。
 
@@ -302,7 +302,7 @@ $client->startWorkflow('orders.process', $orderId, 'orders',
 
 Worker は `workflow_entry_arguments_validation` を自動的に通知します。対応する Server 機能があれば、拒否されたタスクはリプレイがブロックされ、元の実行は非終端のままです。古いランタイムは失敗したタスクを再試行する場合があるため、SDK のアップグレードだけでは復旧契約全体は成立しません。
 
-`Client::describeWorkflow($workflowId, $runId)` と実行指定のデバッグエンドポイントで元の実行を調べます。互換コードに戻してから `Client::repairWorkflow($workflowId, $runId)` を呼び、入力、履歴、ルーティング識別情報、期限を変えずに同じ実行が再開することを確認してください。この失敗をワークフロー本体で捕捉したり、互換性のないコードに対して修復を繰り返したりしてはいけません。[復旧手順](../failures-and-recovery.md#service-entry-recovery)と[定義ルーティング](./worker-compatibility-routing.md#definition-fingerprint-evolution)を参照してください。
+`Client::describeWorkflow($workflowId, $runId)` と実行指定のデバッグエンドポイントで元の実行を調べます。互換コードに戻してから `Client::repairWorkflow($workflowId, $runId)` を呼び、入力、履歴、ルーティング識別情報、期限を変えずに同じ実行が再開することを確認してください。この失敗をワークフロー本体で捕捉したり、互換性のないコードに対して修復を繰り返したりしてはいけません。[復旧手順](../failures-and-recovery.md#service-entry-recovery)と[実行が新しいコードに付いていけない場合](../features/versioning.md#blocked-run)を参照してください。
 
 ## Laravel と Symfony のブリッジ {#laravel-and-symfony-bridges}
 
@@ -322,7 +322,7 @@ Worker は、アプリケーション内の `#[Workflow]` メソッドと `#[Act
 Registered and polling: runtime=localhost:8080 namespace=default queue=default workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
 ```
 
-デプロイに必要なすべての型が `workflows=[...]` または `activities=[...]` に含まれていることを確認してください。Rust や Python のワークフローが呼び出すアクティビティも対象です。Worker は同じ値を `worker.registered_and_polling` としてログにも記録し、ログのコンテキストに `workflow_types` と `activity_types` を含めるため、デプロイ時のチェックでログから読み取れます。PHP、Python、Rust のワークフローが同じアクティビティに渡すオプションの対応は、[SDK 間のアクティビティオプション](./activity-options.md)を参照してください。
+デプロイに必要なすべての型が `workflows=[...]` または `activities=[...]` に含まれていることを確認してください。Rust や Python のワークフローが呼び出すアクティビティも対象です。Worker は同じ値を `worker.registered_and_polling` としてログにも記録し、ログのコンテキストに `workflow_types` と `activity_types` を含めるため、デプロイ時のチェックでログから読み取れます。PHP、Python、Rust のワークフローが同じアクティビティに渡すオプションの対応は、[SDK 間のアクティビティオプション](../defining-workflows/activities.md#options)を参照してください。
 
 ## Worker インターセプター {#worker-interceptors}
 
@@ -448,7 +448,7 @@ Native Server 3.35.0 では、呼び出し元に返る更新失敗のレシー�
 PHP `^8.1`、Laravel ブリッジの下限、ワーカープロトコル `1.20`、コントロールプレーン `2` は 3.11 から変わりません。デプロイ前に次の動作の変更を確認してください。
 
 - **待機より長くかかる update。** 3.13 以降、`waitFor: 'completed'` の待機が update の完了前に終わると、`Client::updateWorkflow()` と `WorkflowHandle::update()` は `UpdateStillPending` を投げます。以前のリリースは Server の受領を update の結果であるかのように返していました。待機を続けるには `$pending->requestId` を付けて update を再度呼び出します。update が二重に適用されることはありません。
-- **古くなったワーカー登録。** 3.13 以降、`Worker::run()` は `stale_worker_registration` の後に停止せず再登録します。フェンスされたワーカーが保持していたタスクは完了されずに破棄されます。Server はワークフロータスクを再び提供し、アクティビティには[リトライポリシー](./activity-options.md#default-attempts)が許す場合に次の試行を与えます。復旧のたびに `worker.reregistered` をログに記録し、`durable_workflow_worker_reregistrations` を増やします。以前の動作を保つには `stopOnStaleRegistration: true` を渡します。
+- **古くなったワーカー登録。** 3.13 以降、`Worker::run()` は `stale_worker_registration` の後に停止せず再登録します。フェンスされたワーカーが保持していたタスクは完了されずに破棄されます。Server はワークフロータスクを再び提供し、アクティビティには[リトライポリシー](../defining-workflows/activities.md#options)が許す場合に次の試行を与えます。復旧のたびに `worker.reregistered` をログに記録し、`durable_workflow_worker_reregistrations` を増やします。以前の動作を保つには `stopOnStaleRegistration: true` を渡します。
 - **ローカルアクティビティのバックオフ。** 3.13 以降、`backoff_seconds` の項目数より多くリトライするローカルアクティビティは、すぐにリトライせず最後の遅延を繰り返します。Server がスケジュールするアクティビティと同じ動作です。
 - **ネイティブ Server でのグループ内の条件待機。** ネイティブ Server は `all()` や `parallel()` 内の条件待機やシグナル待機をまだ受け付けません。3.13.1 以降、ワーカーは終了せず、そのワークフロータスクを `grouped_condition_wait_unsupported` で失敗させて動作を続けます。条件はグループの外で待機してください。
 
@@ -480,9 +480,8 @@ PHP SDK は Laravel パッケージとは独立にバージョン管理します
 ## 関連リファレンス {#related-references}
 
 - [スタンドアロン Server](/docs/polyglot/server/)
-- [デプロイモード](/docs/polyglot/deployment-modes/)
 - [Worker プロトコル](/docs/polyglot/worker-protocol/)
-- [機能インデックス](/docs/capabilities/)
+- [各 SDK が対応する機能](/docs/capabilities/)
 - [PHP 開発者ポータル](https://php.durable-workflow.com/)
 - [PHP API リファレンス](https://php.durable-workflow.com/api/)
 - [PHP 実行可能クイックスタート契約](https://php.durable-workflow.com/quickstart-contract.json)

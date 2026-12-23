@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: 从 Laravel 包迁移
-description: 使用 PHP SDK 的 Laravel 桥接和自托管 Server，将 Laravel 应用从 Workflow v1 或嵌入式 2.0 库迁移到 Server，包括排空、切换和回滚。
+description: 使用 PHP SDK 的 Laravel 桥接，将 Laravel 应用从 Workflow v1 或嵌入式 2.0 库逐步迁移到 Server。
 tags:
   - laravel
   - migration
@@ -40,7 +40,7 @@ keywords:
 
 ## 要求 {#requirements}
 
-PHP SDK 3.51.0 及更高版本中的 Laravel 桥接要求 12.x 系列的 Laravel 12.77.0 或更高版本并搭配 PHP 8.2 或更高版本，或 13.x 系列的 Laravel 13.46.0 或更高版本并搭配 PHP 8.3 或更高版本。参见 [PHP SDK 要求](/docs/polyglot/php/#requirements)和[已发布的 Laravel 支持范围](/docs/compatibility/#laravel-support)。较旧的 v1 应用可能需要先升级框架。升级期间须保持其 v1 运行时和未完成的运行完好无损。
+PHP SDK 3.51.0 及更高版本中的 Laravel 桥接要求 12.x 系列的 Laravel 12.77.0 或更高版本并搭配 PHP 8.2 或更高版本，或 13.x 系列的 Laravel 13.46.0 或更高版本并搭配 PHP 8.3 或更高版本。参见 [PHP SDK 要求](/docs/polyglot/php/#requirements)。较旧的 v1 应用可能需要先升级框架。升级期间须保持其 v1 运行时和未完成的运行完好无损。
 
 ## 1. 启动 Server {#start-a-server}
 
@@ -379,55 +379,103 @@ Worker 通过 Laravel 的 PSR logger 输出生命周期、重试、处理器失�
 
 请让旧的 Laravel 队列 Worker 在旁边继续运行：在旧运行时上启动的每个运行仍归它们所有。
 
-## 5. 排空、切换与回滚 {#drain-cut-over-roll-back}
+## 5. 逐步迁移 {#drain-cut-over-roll-back}
 
-修改 Composer 依赖要求不会移动正在进行的工作流、其历史、延迟定时器、活动重试或就绪/已保留的队列 job。整个迁移期间，应将旧运行时和 Server 视为彼此独立的持久系统。
+旧软件包和 Server 是两个独立的系统。运行在哪里启动，就留在哪里；修改 Composer 依赖不会迁移任何内容。
 
-### 1. 建立恢复切点 {#1-establish-the-recovery-cut}
+1. **先用一个订单试一试**。用一个你认得出的工作流 ID 启动运行，并等待结果。`dw workflow:describe <workflow-id>` 和 Waterline 会显示每个步骤。
+2. **切换新的启动，每次只切换一种工作流**。确保同一个订单不会在两个系统中都启动。
+3. **把信号、查询和取消发送到启动该运行的系统**。你的应用必须记住是哪一个系统。
+4. **让旧的运行执行完毕**。在最后一个运行结束之前，请保留旧的类、Laravel 队列 Worker、队列数据、工作流数据表和原始的 `APP_KEY`。
+5. **不再有未结束的运行时，移除旧软件包**。先停止它的队列 Worker，再移除 `durable-workflow/workflow`、旧的类和 Waterline 软件包。只要还需要这些记录，就保留旧数据表的备份。
 
-改变流量前：
+**如需退回**，请将新的启动重新指向旧代码。已在 Server 上启动的运行会留在那里。让它们执行完毕，或者取消它们。
 
-- 盘点 v1 或嵌入式数据库连接、所有配置的工作流和活动队列、队列后端账号/区域/前缀、缓存锁，以及原始 `APP_KEY` 的密钥管理器引用。
-- 阻止新启动和消息入口足够长时间，使源端静止。每个 Worker 完成当前 job 后停止它；若 supervisor 立即替换进程，单独执行 `queue:restart` 不构成静止状态。
-- 排空全部源端运行，或捕获应用一致的恢复切点，包含 SQL 及全部就绪、延迟和已保留的队列 job。仅备份数据库无法重建由队列承载的定时器、重试或活动。
-- 记录每个非终态工作流 ID 归哪个运行时所有。信号、查询、更新、取消、终止、修复和结果读取必须继续遵循该归属记录。
+### 从 Workflow v1 迁移 {#from-v1}
 
-### 2. 应用与起点对应的规则 {#2-apply-the-rule-for-your-starting-point}
+这些运行只能在 v1 上结束。Server 无法导入它们，用其他语言编写的 Worker 也无法读取它们。
 
-#### 从 Workflow v1 迁移 {#from-v1}
+### 从嵌入式 2.0 迁移 {#from-embedded-v2}
 
-- **正在进行的运行**在 v1 上运行完毕。在每个 v1 运行进入终态之前，请保留 v1 软件包、其数据表、Laravel 队列使用方和队列状态，以及原始 `APP_KEY`。Server 无法导入 v1 历史，非 PHP Worker 也无法重放它。
-- **新运行**在金丝雀验证通过后，通过 PHP SDK 客户端启动。
-- **回滚**时，将新启动重新指向 v1 启动器：v1 运行时仍然完好。已经在 Server 上启动的运行留在 Server 上；让其 Worker 完成它们，或取消它们。不要将 SQL 恢复到更新的队列状态之上。
+很快就会结束的运行可以留在原处。其他运行可以在未结束时迁移：正在等待信号、定时器或活动的运行会在 Server 上继续，工作流 ID 和历史保持不变。这需要 Server 3.75.0 或更高版本。
 
-#### 从嵌入式 2.0 迁移 {#from-embedded-v2}
+Server 会先检查能否继续该运行。如果不能，它会说明原因，并且不保存任何内容。已经结束的运行也可以导入，以便把所有记录集中在一处。这些运行只需要第 2 步中的导出，以及第 3 步和第 4 步。
 
-- **正在进行的运行**在嵌入式运行时上原地运行完毕，或对符合条件且已静止的运行执行受支持的导出、试运行和原子导入，将其迁移到 Server。请按照[导入符合条件的嵌入式运行](/docs/polyglot/embedded-to-server/#phase-e-import-eligible-embedded-v2-runs)操作。导入会拒绝脱敏历史、已租出的任务、正在运行的活动尝试及其他不安全快照。单独的历史导出只是审计数据；只有经过验证的导入才会创建由 Server 管理的状态。
-- **新运行**在 Server 发现、命名空间、Worker 注册和任务队列检查都通过后，通过 PHP SDK 客户端启动。
-- **回滚**时，将新启动重新指向嵌入式启动器。导入失败不会写入部分运行。导入提交后，该运行归 Server 所有；不要恢复嵌入式副本。
+1. **准备好一个 Worker**。它包含[移植后的工作流和活动](#port-the-code)，使用相同的类型键，并按与旧代码相同的顺序执行相同的步骤。如果某个运行启动时，其工作流还没有类型键，那么该运行记录的是类名，因此请用这个名称注册工作流：
 
-### 3. 切换流量前验证新路径
+   ```php
+   #[Workflow('App\\Workflows\\ProcessOrderWorkflow')]
+   ```
 
-1. 配置一个命名空间、任务队列和稳定的工作流/活动类型集。
-2. 在旧运行时旁启动 Server 及其 SDK Worker。
-3. 验证 Server 发现、角色凭据、Worker 注册、公布的类型键、任务队列可见性和 Laravel 诊断。
-4. 发送一个有唯一标识的影子/金丝雀订单，等待其在目标运维界面中得到终态结果。
-5. 每次切换一个工作流族的新启动。防止同一业务键在两个运行时中都启动。
-6. 保留源 Worker、队列状态、凭据、日志/事件和旧运维界面，直到全部源端运行都进入终态，或已完成受支持的自托管导入。
+2. **停止队列 Worker 并导出运行**。让 Worker 完成手头的工作。从现在起，不要再向该运行发送信号、更新或取消，否则它们会丢失。
 
-### 4. 退役旧运行时 {#4-retire-the-old-runtime}
+   ```bash
+   php artisan workflow:v2:history-export order-201 \
+     --output=storage/workflow-history/order-201.json
+   ```
 
-当旧运行时拥有的每个运行都已进入终态或已被导入后，停止其队列 Worker，然后移除 `durable-workflow/workflow`、旧的工作流和活动类，以及 Waterline Composer 软件包。在删除旧工作流表之前，请按审计策略要求的期限保留其备份。退役软件包、队列、数据表、密钥或 Waterline 部署是最后一步，绝不是切换机制。
+   不要对导出内容脱敏。Server 需要真实的输入和结果。
+
+3. **试运行导入**。这不会改变任何内容。`SERVER` 是 Server 的地址，`ADMIN_TOKEN` 是管理员令牌，`import_id` 是你自选的名称：
+
+   ```bash
+   curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover" \
+     -H "Authorization: Bearer $ADMIN_TOKEN" \
+     -H "X-Namespace: production" \
+     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
+     -H "Content-Type: application/json" \
+     --data-binary @storage/workflow-history/order-201.json
+   ```
+
+   响应为 `200` 并包含 `"eligible": true`，或者为 `422`，其中每个原因都有一个 `rule` 和一条消息。
+
+4. **导入运行**。发送相同的请求，但去掉 `dry_run=true&`。响应为 `201`。如果再次发送，响应为 `200` 并包含 `already_imported`，不会有任何变化。
+
+5. **终止旧副本**。请在重新启动队列 Worker 之前完成这一步。否则两边都会继续该运行，并重复调用它的活动：
+
+   ```php
+   use Workflow\V2\WorkflowStub;
+
+   WorkflowStub::load('order-201')->terminate('Imported into the Server');
+   ```
+
+6. **检查运行是否继续**，使用 `dw workflow:describe order-201`。从现在起，信号、查询、更新和取消都发送到 Server。定时器保持原定时间。如果该时间在迁移期间已过，工作流会立即继续。
+
+#### Server 不接管的运行 {#open-runs-not-imported}
+
+让这些运行在你的应用中结束：
+
+| 未结束的运行 | 响应中的 `rule` |
+| --- | --- |
+| 正在等待或曾经等待过条件（带闭包的 `await`） | `open_run.condition_wait` |
+| 启动过子工作流，或者本身就是子工作流 | `open_run.child_workflow`, `open_run.child_of_parent` |
+| 正在等待带超时的信号，或者曾等待但没有等到 | `open_run.signal_timeout` |
+| 使用 `select()` 等待多个结果中的第一个 | `open_run.selection` |
+| 有包含活动和定时器以外成员的并行组，或者组中嵌套了组 | `open_run.group_member`, `open_run.nested_group` |
+| 为整个工作流设置了超时 | `open_run.workflow_timeout` |
+| 取消后已经在执行清理 | `open_run.cancellation_delivered` |
+| 有已取消的定时器 | `open_run.timer_cancelled` |
+| 使用消息流 | `open_run.message_stream` |
+| 已接受某个更新，但工作流尚未应用 | `open_run.update_not_applied` |
+| 有失败的工作流任务或活动任务 | `open_run.task_failed` |
+| 固定到某个 Worker 兼容性标记 | `open_run.compatibility` |
+
+以下情况你可以自行解决：
+
+| 响应中的 `rule` | 处理方法 |
+| --- | --- |
+| `tasks.leased_task_present` | 仍有队列 Worker 持有任务。停止 Worker，等待任务完成，然后重新导出 |
+| `bundle.redacted_payloads` | 重新导出，不要脱敏 |
+| `bundle.integrity_failed` | 文件在导出后被修改过。请重新导出 |
+| `workflow.non_terminal_not_current` | 该工作流有更新的运行。请导出那一个 |
+| `workflow.source_runtime_unsupported` | 只能导入嵌入式 2.0 软件包的运行，不能导入 Workflow v1 或 Server 的运行 |
 
 ## 其他语言的 Worker {#other-languages}
 
 工作流族在 Server 上运行后，Go、Python、Rust 或 TypeScript Worker 可以与你的 Laravel Worker 处理相同的命名空间、任务队列和类型键。活动输入和输出应保持语言中立：数组、对象、字符串、数字、布尔值和 null。Laravel for Go 和 Laravel for Rust 应用有各自的集成：参见 [Laravel Go 集成](/docs/polyglot/go/#laravel-go)和[从 Laravel workflows 迁移（Rust）](/docs/polyglot/rust-coming-from-laravel-workflows/)。
 
-## 相关指南 {#related-guides}
+## 另请参阅 {#related-guides}
 
 - [PHP SDK](/docs/polyglot/php/) 及其 [Laravel 桥接处理器](/docs/polyglot/php/#laravel-bridge-handlers)
-- [自托管 Server](/docs/polyglot/server/)
-- [SDK 环境变量](/docs/polyglot/sdk-environment/)
-- [从嵌入式迁移到 Server](/docs/polyglot/embedded-to-server/)：Server 端运维手册，包括导入符合条件的嵌入式运行
-- [在 Server 之间迁移](/docs/polyglot/runtime-migration/)
+- [在生产环境中运行 Server](/docs/deployment/)
 - [Workflow v1 文档](https://github.com/durable-workflow/workflow/tree/1.x)，即你要迁移的旧代码所对应的文档

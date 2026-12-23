@@ -68,7 +68,7 @@ Laravel 应用请按照 [Laravel 指南](https://php.durable-workflow.com/framew
 
 - `WorkflowHandle` 提供 `describe`、`result`、`signal`、`query`、`cancel` 和 `terminate`，并有选定运行变体保障特定运行操作的安全性。
 - `Client` 提供带 Server 过滤和分页的 `listWorkflows`，以及 `workflowHistory`、`updateWorkflow`、`cancelWorkflow` 和 `terminateWorkflow`。
-- `requestCancellation()` 向协作 Worker 请求有时限的清理。现有的 `cancel()` 和 `cancelWorkflow()` 立即关闭运行。编写及恢复契约见[协作式取消](/docs/polyglot/cancellation)。工作流代码可以通过[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)取消自身的一部分。
+- `requestCancellation()` 向协作 Worker 请求有时限的清理。现有的 `cancel()` 和 `cancelWorkflow()` 立即关闭运行。编写及恢复契约见[协作式取消](/docs/features/cancel-and-terminate)。工作流代码可以通过[取消作用域](/docs/features/cancel-and-terminate#cancellation-scopes)取消自身的一部分。
 - 计划方法覆盖创建、描述、列出、更新、暂停、恢复、触发、补跑及删除。
 - 运维可见性包括 `listNamespaces`、`listWorkers` 和 `listTaskQueues`，以及对应的描述方法。
 
@@ -136,7 +136,7 @@ function approve(WorkflowContext $context, string $orderId): string
 
 ## 活动重试上下文与所属运行 {#activity-retry-context}
 
-从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。没有重试策略时，活动只有[一次尝试](./activity-options.md#default-attempts)。
+从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](../defining-workflows/activities.md#options)。没有重试策略时，活动只有[一次尝试](../defining-workflows/activities.md#options)。
 
 PHP SDK **3.6.1 及以上版本**在活动中提供 `$context->retryInfo`、`$context->workflowId` 和 `$context->runId`。对于有次数上限的策略，使用 `$context->retryInfo->isLastConfiguredAttempt() === true` 判断是否已到达配置的最后一次尝试。`attemptNumber` 保留最初收到的尝试编号。
 
@@ -283,7 +283,7 @@ $client->startWorkflow('orders.process', $orderId, 'orders',
 
 Worker 会自动声明 `workflow_entry_arguments_validation`。在配套 Server 支持下，被拒绝的任务会阻止重放，原运行则保持非终态。较旧的运行时可能改为重试失败任务，因此仅升级 SDK 并不能确立完整的恢复契约。
 
-使用 `Client::describeWorkflow($workflowId, $runId)` 和指定运行的调试端点检查原运行。先恢复兼容代码，再调用 `Client::repairWorkflow($workflowId, $runId)`，然后确认同一个运行在不改变输入、历史、路由标识和截止时间的情况下继续执行。不要在工作流方法体中捕获此失败，也不要反复修复不兼容代码。请参阅[恢复流程](../failures-and-recovery.md#service-entry-recovery)和[定义路由](./worker-compatibility-routing.md#definition-fingerprint-evolution)。
+使用 `Client::describeWorkflow($workflowId, $runId)` 和指定运行的调试端点检查原运行。先恢复兼容代码，再调用 `Client::repairWorkflow($workflowId, $runId)`，然后确认同一个运行在不改变输入、历史、路由标识和截止时间的情况下继续执行。不要在工作流方法体中捕获此失败，也不要反复修复不兼容代码。请参阅[恢复流程](../failures-and-recovery.md#service-entry-recovery)和[当运行无法跟上新代码时](../features/versioning.md#blocked-run)。
 
 ## Laravel 和 Symfony 桥接 {#laravel-and-symfony-bridges}
 
@@ -303,7 +303,7 @@ Worker 会在你的应用中查找带有 `#[Workflow]` 和 `#[Activity]` 方法�
 Registered and polling: runtime=localhost:8080 namespace=default queue=default workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
 ```
 
-请确认部署所需的每个类型都出现在 `workflows=[...]` 或 `activities=[...]` 中，包括 Rust 或 Python 工作流调用的活动。Worker 还会以 `worker.registered_and_polling` 记录相同的值，并在日志上下文中包含 `workflow_types` 和 `activity_types`，以便部署检查从日志中读取。PHP、Python 和 Rust 工作流传给同一活动的选项如何对应，见[各 SDK 的活动选项](./activity-options.md)。
+请确认部署所需的每个类型都出现在 `workflows=[...]` 或 `activities=[...]` 中，包括 Rust 或 Python 工作流调用的活动。Worker 还会以 `worker.registered_and_polling` 记录相同的值，并在日志上下文中包含 `workflow_types` 和 `activity_types`，以便部署检查从日志中读取。PHP、Python 和 Rust 工作流传给同一活动的选项如何对应，见[各 SDK 的活动选项](../defining-workflows/activities.md#options)。
 
 ## Worker 拦截器 {#worker-interceptors}
 
@@ -429,7 +429,7 @@ durable_workflow:
 PHP `^8.1`、Laravel 桥接的下限、worker 协议 `1.20` 和控制平面 `2` 与 3.11 相同。部署前请检查以下行为变化：
 
 - **超出等待时间的 update。** 自 3.13 起，当 `waitFor: 'completed'` 的等待在 update 完成前结束时，`Client::updateWorkflow()` 和 `WorkflowHandle::update()` 会抛出 `UpdateStillPending`。之前的版本会把 Server 回执当作 update 的结果返回。如需继续等待，请使用 `$pending->requestId` 再次调用该 update，这不会重复应用 update。
-- **过期的 worker 注册。** 自 3.13 起，`Worker::run()` 在遇到 `stale_worker_registration` 后会重新注册，而不是停止。被隔离的 worker 持有的任务会被丢弃且不完成。Server 会再次提供工作流任务；对于活动，只有其[重试策略](./activity-options.md#default-attempts)允许时，才会给予另一次尝试。每次恢复都会记录 `worker.reregistered` 日志并递增 `durable_workflow_worker_reregistrations`。传入 `stopOnStaleRegistration: true` 可保留旧行为。
+- **过期的 worker 注册。** 自 3.13 起，`Worker::run()` 在遇到 `stale_worker_registration` 后会重新注册，而不是停止。被隔离的 worker 持有的任务会被丢弃且不完成。Server 会再次提供工作流任务；对于活动，只有其[重试策略](../defining-workflows/activities.md#options)允许时，才会给予另一次尝试。每次恢复都会记录 `worker.reregistered` 日志并递增 `durable_workflow_worker_reregistrations`。传入 `stopOnStaleRegistration: true` 可保留旧行为。
 - **本地活动的退避。** 自 3.13 起，重试次数多于 `backoff_seconds` 条目的本地活动会重复最后一个延迟，而不是立即重试，与 Server 调度的活动一致。
 - **原生 Server 上分组内的条件等待。** 原生 Server 目前还不接受 `all()` 或 `parallel()` 中的条件或信号等待。自 3.13.1 起，worker 会以 `grouped_condition_wait_unsupported` 使该工作流任务失败并继续运行，而不是退出。请在分组之外等待条件。
 
@@ -461,9 +461,8 @@ PHP SDK 独立于 Laravel 包进行版本管理。可运行示例中保留精确
 ## 相关参考 {#related-references}
 
 - [独立 Server](/docs/polyglot/server/)
-- [部署模式](/docs/polyglot/deployment-modes/)
 - [Worker 协议](/docs/polyglot/worker-protocol/)
-- [能力索引](/docs/capabilities/)
+- [各 SDK 支持的功能](/docs/capabilities/)
 - [PHP 开发者门户](https://php.durable-workflow.com/)
 - [PHP API 参考](https://php.durable-workflow.com/api/)
 - [PHP 可执行快速入门契约](https://php.durable-workflow.com/quickstart-contract.json)

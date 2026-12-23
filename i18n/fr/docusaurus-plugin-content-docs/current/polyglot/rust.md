@@ -51,15 +51,12 @@ exacts de la réponse, ses en-têtes et ses codes de statut. Les requêtes raw
 font une seule tentative. Utilisez les méthodes typées du client pour le code
 applicatif.
 
-Le SDK Rust stable prend en charge les temporisateurs durables, workflows
-enfants, nouvelles tentatives et délais d’activité, activités locales, sessions
-de worker, exécution sticky, signaux, gestionnaires de requête de lecture par
-relecture, annulation et arrêt forcé, échéances de workflow appliquées par le
-serveur, effets de bord typés, marqueurs de version, mises à jour, opérations
-de service, planifications (à partir de 6.8.0), administration des espaces de
-noms (à partir de 6.9.0) et échecs terminaux ou de relecture typés.
-Consultez l’[index des capacités](/docs/capabilities/)
-pour connaître l’étendue exacte de chaque SDK.
+Le SDK Rust stable prend en charge les temporisateurs durables, workflows enfants, nouvelles tentatives et
+délais d’activité, activités locales, sessions de worker, exécution sticky, signaux, gestionnaires de requête
+de lecture par relecture, annulation et arrêt forcé, échéances de workflow appliquées par le serveur, effets
+de bord typés, marqueurs de version, mises à jour, opérations de service, planifications (à partir de 6.8.0),
+administration des espaces de noms (à partir de 6.9.0) et échecs terminaux ou de relecture typés. [Ce que
+prend en charge chaque SDK](/docs/capabilities/) compare les cinq SDK.
 
 ## Paquet et code source {#package-and-source}
 
@@ -644,9 +641,9 @@ pub fn register_charge(worker: &mut Worker) {
 
 Lorsqu’un ancien Server omet ces champs, ils restent `None`. Ne remplacez jamais un ID logique absent par un ID de tâche, un ID de tentative ou un numéro de tentative : la clé changerait lors du retry. Les activités locales inline peuvent recevoir les vrais ID du workflow/run parent, mais ne possèdent pas d’ID d’exécution d’activité du Server avant l’enregistrement de leur commande. Les tests d’activité sans Server ne reçoivent aucune identité de claim.
 
-Une clé stable ne permet d’éviter les effets en double que si le système externe respecte cette clé. La [politique de nouvelle tentative](./activity-options.md#default-attempts) peut toujours faire exécuter l’activité à nouveau ; cette API ne rend pas les effets externes exactement une fois, ne restaure pas la progression des heartbeats et ne fournit pas de checkpoints d’activité permettant une reprise.
+Une clé stable ne permet d’éviter les effets en double que si le système externe respecte cette clé. La [politique de nouvelle tentative](../defining-workflows/activities.md#options) peut toujours faire exécuter l’activité à nouveau ; cette API ne rend pas les effets externes exactement une fois, ne restaure pas la progression des heartbeats et ne fournit pas de checkpoints d’activité permettant une reprise.
 
-Consultez les [méthodes d’identité d’ActivityContext](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id). Le contrat commun d’idempotence figure dans les [garanties d’exécution](../constraints/execution-guarantees.md#service-activity-identity).
+Consultez les [méthodes d’identité d’ActivityContext](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id). Le contrat commun d’idempotence figure dans les [garanties d’exécution](../constraints/execution-guarantees.md#default-idempotency-surfaces).
 
 ## Rapports d’échec bornés {#bounded-failure-reports}
 
@@ -742,7 +739,7 @@ Les workers de workflow enregistrent `activity_failure_cause_chain_reader`. Mett
 
 ## Backoff des nouvelles tentatives d’activité {#activity-retry-backoff}
 
-Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](./activity-options.md#default-remote-activity-deadline). Sans politique de nouvelle tentative, une activité n’a droit qu’à [une tentative](./activity-options.md#default-attempts).
+Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](../defining-workflows/activities.md#options). Sans politique de nouvelle tentative, une activité n’a droit qu’à [une tentative](../defining-workflows/activities.md#options).
 
 `ActivityRetryPolicy::new(max_attempts)` compte toutes les tentatives, y compris
 la première. Avec `exponential_backoff(initial, coefficient, maximum_interval)`,
@@ -825,9 +822,11 @@ invalide provoque un repli vers l’historique durable complet. Les workflows
 terminaux et workers arrêtés suppriment leurs entrées. Le code doit être relu
 correctement avec un cache vide.
 
-Consultez la [référence de configuration](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html),
-l’[exemple exécutable](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)
-et le [guide d’affinité portable des workers](./portable-worker-affinity.md).
+Consultez la [référence de
+configuration](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html),
+l’[exemple
+exécutable](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)
+et [Exécution sticky](../features/sticky-execution.md).
 
 ## Préparer l’exemple du dépôt publié {#prepare-the-released-repository-example}
 
@@ -1125,7 +1124,7 @@ Une relecture doit produire les mêmes commandes durables dans le même ordre po
 | Réseau, fichiers ou E/S externes mutables | Une activité enregistrée. |
 | Changer l’ordre des commandes existantes au déploiement | Une branche stable `ctx.get_version(...)`, testée sur l’historique enregistré. |
 
-Les effets externes des activités doivent rester idempotents ; le déterminisme ne rend pas sûr un paiement ou une écriture répétés. Consultez [idempotence et déterminisme](../constraints/idempotent-vs-deterministic.md).
+Les effets externes des activités doivent rester idempotents ; le déterminisme ne rend pas sûr un paiement ou une écriture répétés. Consultez [Garanties d’exécution](../constraints/execution-guarantees.md).
 
 ## Tests hors connexion et relecture {#offline-testing-and-replay}
 
@@ -1214,18 +1213,18 @@ La simulation de timeouts d’activité, les **nouvelles courses select**, signa
 
 Le worker géré annonce automatiquement `workflow_entry_arguments_validation`. Le Server conserve la tâche en échec comme bloquée pour la relecture, et l’exécution reste ouverte.
 
-Utilisez `Client::describe_workflow_run(workflow_id, run_id)` pour inspecter l’original et l’endpoint de débogage ciblant l’exécution pour lire le motif de tâche. Restaurez un décodage d’entrée et du code compatibles avant d’appeler `Client::repair_workflow_run(workflow_id, run_id)` dans la [procédure de récupération](../failures-and-recovery.md#service-entry-recovery). Elle renvoie `repair_dispatched` ou `repair_not_needed`, et refuse une exécution qui n’est plus courante avec `historical_run_command_rejected`. Préservez l’entrée, l’historique, le namespace, la file, le build et les échéances d’origine ; versionnez les changements de commandes durables dans un handler compatible et qualifiez la relecture à froid. Consultez le [routage des définitions](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Utilisez `Client::describe_workflow_run(workflow_id, run_id)` pour inspecter l’original et l’endpoint de débogage ciblant l’exécution pour lire le motif de tâche. Restaurez un décodage d’entrée et du code compatibles avant d’appeler `Client::repair_workflow_run(workflow_id, run_id)` dans la [procédure de récupération](../failures-and-recovery.md#service-entry-recovery). Elle renvoie `repair_dispatched` ou `repair_not_needed`, et refuse une exécution qui n’est plus courante avec `historical_run_command_rejected`. Préservez l’entrée, l’historique, le namespace, la file, le build et les échéances d’origine ; versionnez les changements de commandes durables dans un handler compatible et qualifiez la relecture à froid. Consultez [Quand une exécution ne peut pas suivre le nouveau code](../features/versioning.md#blocked-run).
 
 ## Annuler, arrêter de force et traiter les résultats terminaux {#cancel-terminate-and-handle-terminal-outcomes}
 
 `cancel_workflow` et `terminate_workflow` ferment tous deux l’exécution
 immédiatement. Ils enregistrent des résultats terminaux distincts, sans demander
 de nettoyage au code du workflow. Utilisez `request_cancellation()` avec des
-workers coopératifs pour un nettoyage borné. Le [guide d’annulation
-coopérative](/docs/polyglot/cancellation) décrit les politiques d’opération, la
-supervision et la reprise. Pour annuler une partie d’un workflow pendant que
-l’exécution se poursuit, utilisez une [portée
-d’annulation](/docs/polyglot/cancellation#cancellation-scopes).
+workers coopératifs pour un nettoyage borné. La [page sur
+l’annulation](/docs/features/cancel-and-terminate) explique ce que le nettoyage
+peut faire. Pour annuler une partie d’un workflow pendant que l’exécution se
+poursuit, utilisez une [portée
+d’annulation](/docs/features/cancel-and-terminate#cancellation-scopes).
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

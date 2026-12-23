@@ -111,7 +111,7 @@ file, car le message doit bien rester quelque part d’ici là :
 
 Un workflow attend un [temporisateur durable](./features/timers.md) ou un
 [signal](./features/signals.md), ou bien
-[le premier des deux](./features/signal+timer.md). C’est le Server qui porte l’attente :
+[le premier des deux](./features/condition-waits.md#wait-with-a-time-limit). C’est le Server qui porte l’attente :
 aucun worker n’est donc occupé. Consultez
 [Approbations avec échéance](./workflow-patterns.md#approval-with-deadline).
 
@@ -553,9 +553,9 @@ worker du lancement suivant la termine aussi, et les compteurs incluent alors le
 
 - **Les activités doivent toujours être idempotentes.** Si un worker débite la carte puis
   s’arrête avant d’en rendre compte, la politique de relance ci-dessus confie le débit à un
-  autre worker. [Sans politique](./polyglot/activity-options.md#default-attempts), l’activité
+  autre worker. [Sans politique](./defining-workflows/activities.md#options), l’activité
   échoue, alors que la carte a été débitée. Transmettez
-  l’[identifiant d’exécution d’activité](./constraints/execution-guarantees.md#service-activity-identity)
+  l’[identifiant d’exécution d’activité](./constraints/execution-guarantees.md#default-idempotency-surfaces)
   au prestataire de paiement comme clé d’idempotence.
 - **Le code de workflow doit être déterministe.** Le SDK le rejoue pour reconstruire son
   état : l’horloge, les valeurs aléatoires et les appels réseau ont donc leur place dans les
@@ -575,7 +575,7 @@ worker du lancement suivant la termine aussi, et les compteurs incluent alors le
 3. **Écrivez l’enchaînement des étapes sous forme de workflow.** Donnez à chaque exécution un
    identifiant tiré de vos propres données, comme `order-1042`. Un second démarrage d’un
    processus encore ouvert est alors
-   [refusé ou rattaché à l’existant](./defining-workflows/workflow-id.md), au lieu de créer un
+   [refusé ou rattaché à l’existant](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids), au lieu de créer un
    doublon.
 4. **N’y envoyez que le nouveau travail.** Votre application web ou un job existant peut
    démarrer le workflow. Laissez les anciens jobs se terminer là où ils sont.

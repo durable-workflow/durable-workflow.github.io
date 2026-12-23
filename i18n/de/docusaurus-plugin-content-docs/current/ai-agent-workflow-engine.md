@@ -24,7 +24,7 @@ Der Agentenvertrag umfasst den vollständigen Zyklus **Ermitteln -> Ändern -> A
 
 | Phase | Öffentliche maschinenlesbare Schnittstelle | Entscheidung oder Nachweis des Agenten |
 | --- | --- | --- |
-| **Ermitteln** | `GET /api/cluster/info`; [Fähigkeitsübersicht](/docs/capabilities/); [Katalog der Protokollspezifikationen](/docs/platform-protocol-specs/); `dw schema:list --output=json`; `llms.txt` und `llms-full.txt` | Das genaue Tupel aus Artefakten, Protokoll, Codec und Fähigkeiten prüfen und vor dem Handeln die unterstützten Workflow-, Worker-, Namespace-, Warteschlangen- und Schemaschnittstellen ermitteln. |
+| **Ermitteln** | `GET /api/cluster/info`; [Was jedes SDK unterstützt](/docs/capabilities/); [Katalog der Protokollspezifikationen](/docs/platform-protocol-specs/); `dw schema:list --output=json`; `llms.txt` und `llms-full.txt` | Das genaue Tupel aus Artefakten, Protokoll, Codec und Fähigkeiten prüfen und vor dem Handeln die unterstützten Workflow-, Worker-, Namespace-, Warteschlangen- und Schemaschnittstellen ermitteln. |
 | **Ändern** | Serverrouten für Start, Signal und Update; Go-, PHP-, Python-, Rust- und TypeScript-SDK-Clients; JSON-Befehle `dw workflow:start`, `workflow:signal` und `workflow:update` | Eine begrenzte Code- oder Betriebsänderung mit stabilem Typ, Workflow-/Ausführungsidentität, Namespace, Aufgabenwarteschlange, Eingabehülle und bewusster Idempotenzentscheidung vornehmen. |
 | **Ausführen** | Endpunkte für Workflow-Beschreibung, Ergebnis und Verlauf; SDK-Handles; CLI-JSON `workflow:describe`, `workflow:show-run` und `workflow:history` | Einen benannten Status und ein typisiertes Ergebnis der ausgewählten Ausführung beobachten, statt Erfolg aus Prozessende oder Logtext abzuleiten. |
 | **Diagnostizieren** | `dw doctor`, `server:info`, `debug workflow`, JSON zu Aufgabenwarteschlangen und Workern; typisierte Replay-/Verlaufsfehler; `/api/cluster/info`; Waterline-Export der ausgewählten Ausführung | Code-/Replay-Fehler anhand benannter Felder von fehlenden oder inkompatiblen Workern, Warteschlangenzulassung, Timeout, Authentifizierung, Codec oder Laufzeitzustand unterscheiden. |
@@ -44,7 +44,7 @@ Go, PHP, Python, Rust und TypeScript sind offizielle eigenständige SDKs, jeweil
 - Rust ermöglicht deterministische Workflows, Aktivitäten und Worker-Dienste. Auf dem aktuellen Mindeststand unterstützt es dauerhafte Timer, untergeordnete Workflows, Aktivitätswiederholungen und -timeouts, Signale, per Replay ausgeführte Abfragen, Abbruch/Terminierung und typisierte Ergebnisse. Es ist mehr als ein Protokolladapter.
 - TypeScript schreibt Workflows als wiedergegebene `async`-Funktionen, mit Aktivitäten, Signalen, Abfragen, Updates, untergeordneten Workflows, dauerhaften Timern, Abbruchbereichen und einem Control-Plane-Client, der auch auf Edge-Laufzeiten läuft. Den aktuellen Umfang beschreibt der [TypeScript-SDK-Leitfaden](/docs/polyglot/typescript/).
 
-Die fünf SDKs verwenden dasselbe dauerhafte Ausführungsmodell und öffentliche Protokoll. Sprachübergreifende untergeordnete Workflows und Aktivitäten verwenden registrierte Typnamen als Zeichenketten und die gemeinsame Avro-Hülle. Die offiziellen Avro-Sprachpakete erhalten dabei die festgelegte typisierte Value-Semantik. Die [Fähigkeitsübersicht](/docs/capabilities/) nennt genaue Mindeststände und bewusste Lücken.
+Die fünf SDKs verwenden dasselbe dauerhafte Ausführungsmodell und öffentliche Protokoll. Sprachübergreifende untergeordnete Workflows und Aktivitäten verwenden registrierte Typnamen als Zeichenketten und die gemeinsame Avro-Hülle. Die offiziellen Avro-Sprachpakete erhalten dabei die festgelegte typisierte Value-Semantik. [Was jedes SDK unterstützt](/docs/capabilities/) nennt genaue Mindeststände und bewusste Lücken.
 
 ## Braucht ein Python- oder Rust-Team Laravel? {#does-a-python-or-rust-team-need-laravel}
 
@@ -75,7 +75,7 @@ Ziehen Sie Durable Workflow zur Bewertung heran, wenn:
 
 Wählen Sie es vorerst nicht, wenn:
 
-- Sie eine SDK-Funktion benötigen, die die [Fähigkeitsübersicht](/docs/capabilities/) für die gewählte Sprache als nicht verfügbar ausweist;
+- Sie eine SDK-Funktion benötigen, die die [Tabelle der SDK-Funktionen](/docs/capabilities/) für die gewählte Sprache als nicht verfügbar ausweist;
 - Sie eine längere Produktionshistorie, ein breiteres Ökosystem oder mehr gesammelte Produktionsnachweise benötigen, als die aktuelle Version bietet;
 - Sie einen verwalteten Dienst, Regionen, SLAs, Zertifizierungen oder andere
   Garantien eines Anbieters benötigen: Durable Workflow ist selbst gehostete Open

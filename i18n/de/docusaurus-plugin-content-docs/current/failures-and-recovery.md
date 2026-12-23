@@ -25,7 +25,7 @@ Bevor Sie einen Fehler einordnen, behalten Sie den Ausführungsvertrag im Blick:
   wiederhergestellt;
 - eine Aktivität läuft nur dann erneut, wenn ihre Wiederholungsrichtlinie noch
   Versuche übrig hat, und
-  [ohne Richtlinie bekommt sie einen](./polyglot/activity-options.md#default-attempts);
+  [ohne Richtlinie bekommt sie einen](./defining-workflows/activities.md#options);
 - eine abgelaufene Lease ist kein Beweis dafür, dass der vorherige Worker den
   Seiteneffekt nie ausgeführt hat.
 
@@ -213,7 +213,7 @@ Eine Aktivität meldet einen Fehler als nicht wiederholbar, indem sie den
 Anwendungsfehler ihres SDK mit gesetztem Nicht-wiederholbar-Flag wirft, oder
 ein Workflow kann den Typ des Fehlers in den `non_retryable_error_types` der
 Aktivität aufführen. Die Aktivitätsseite in jedem SDK beschreibt
-[Einen Fehler SDK-übergreifend klassifizieren](./polyglot/activity-options.md#portable-activity-failures).
+[Einen Fehler SDK-übergreifend klassifizieren](./defining-workflows/activities.md#portable-activity-failures).
 
 ## Aktivitätswiederholungen {#activity-retries}
 
@@ -225,7 +225,7 @@ geplanten Aktivität nicht. Dauerhafte Wiederholungsverzögerungen haben eine
 Auflösung von ganzen Sekunden, und eine Wiederholung wird nach ihrer
 Verzögerung berechtigt, sodass Queue-Latenz und Worker-Last sie später starten
 können. Die Standardwerte und Optionsnamen jedes SDK beschreibt
-[Aktivitätsoptionen in den SDKs](./polyglot/activity-options.md).
+[Aktivitätsoptionen in den SDKs](./defining-workflows/activities.md#options).
 
 Für ein gemeinsames Versuchsbudget über Workflows und Queues hinweg
 kombinieren Sie Wiederholungsgrenzen mit
@@ -354,14 +354,15 @@ Zur Wiederherstellung:
    Behalten Sie Workflow- und Lauf-IDs, Namespace, Queue, Build-Kompatibilität,
    Historie und Fristen bei. Bearbeiten Sie niemals gespeicherte Eingaben.
 3. Bestätigen Sie, dass ein berechtigter Worker den korrigierten Code ausführt;
-   siehe [Definitionsrouting](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
+   siehe [Wenn ein Lauf dem neuen Code nicht folgen
+   kann](./features/versioning.md#blocked-run).
 4. Führen Sie [Repair](#repair) für den ausgewählten Lauf aus.
 5. Prüfen Sie, dass der Lauf mit seiner aufgezeichneten Eingabe fortfährt und
    sein Ergebnis einmal aufzeichnet. Lehnt der neue Code die Eingabe weiterhin
    ab, lesen Sie die neue Ablehnung, statt erneut Repair auszuführen.
 
-Die Einstiegsprüfungen jedes SDK beschreibt
-[Versionierung](./features/versioning.md#service-sdk-entry-safeguard).
+Siehe [Wenn ein Lauf dem neuen Code nicht folgen
+kann](./features/versioning.md#blocked-run).
 
 ## Einen fehlgeschlagenen Lauf per Redrive fortsetzen {#redrive}
 

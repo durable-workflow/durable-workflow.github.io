@@ -64,7 +64,7 @@ Solange für den Lauf eine Abbruchanfrage besteht, darf ein Abschluss nur
 `schedule_activity`, `start_timer`, `record_local_activity`,
 `record_side_effect`, `complete_workflow` und `fail_workflow` enthalten. Jeder
 andere Befehl ist `422 cancellation_cleanup_command_not_available`. Siehe
-[kooperativer Abbruch](./cancellation.md).
+[kooperativer Abbruch](../features/cancel-and-terminate.md).
 
 ### Schrittsequenzen {#step-sequences}
 
@@ -146,7 +146,7 @@ den ersten Task der Aktivität in ihrer Warteschlange.
 | `schedule_to_start_timeout` | Ganzzahl in Sekunden ≥ 1 | nein | Grenze für die Wartezeit in der Warteschlange, bevor ein Versuch beginnt. |
 | `schedule_to_close_timeout` | Ganzzahl in Sekunden ≥ 1 | nein | Grenze für die gesamte Ausführung einschließlich Wiederholungen. |
 | `heartbeat_timeout` | Ganzzahl in Sekunden ≥ 1 | nein | Längste Lücke zwischen Heartbeats. |
-| `worker_session` | Objekt | nein | Bindet Versuche an eine Worker-Sitzung: `session_id`, `connection`, `queue`, `requirements`, `lease_seconds`, `ttl_seconds`, `max_concurrent_activities`, `create_if_missing`, `allow_reacquire_after_failure`. Siehe [portable Worker-Affinität](./portable-worker-affinity.md). |
+| `worker_session` | Objekt | nein | Bindet Versuche an eine Worker-Sitzung: `session_id`, `connection`, `queue`, `requirements`, `lease_seconds`, `ttl_seconds`, `max_concurrent_activities`, `create_if_missing`, `allow_reacquire_after_failure`. Siehe [Worker-Sitzungen](../features/worker-sessions.md). |
 | `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` oder `abandon` | nein | Wie ein wartender Workflow den Abbruch der Aktivität behandelt. Erfordert Protokoll 1.20 und einen Claim von einem kooperativen Worker; andernfalls `409 activity_cancellation_policy_not_supported`. `abandon` erfordert zusätzlich `schedule_to_close_timeout`. |
 | `cancellation_scope_id` | Zeichenfolge | nein | Siehe [Mitgliedschaft in Abbruchbereichen](#cancellation-scope-membership). |
 | Gruppen- und Auswahlfelder | | nein | Siehe [Parallelgruppen](#parallel-groups) und [Auswahlen](#selections). |
@@ -196,7 +196,7 @@ erzeugt den ersten Workflow-Task des Kindes.
 | `retry_policy` | Objekt | nein | Dieselbe Struktur wie bei `schedule_activity`. Wiederholungen folgen auf einen fehlgeschlagenen Kindlauf. |
 | `execution_timeout_seconds` | Ganzzahl ≥ 1 | nein | Grenze für die gesamte Ausführung des Kindes. |
 | `run_timeout_seconds` | Ganzzahl ≥ 1 | nein | Grenze für einen Kindlauf. Darf `execution_timeout_seconds` nicht überschreiten. |
-| `timeout_cleanup_seconds` | Ganzzahl ≥ 1 | nein | Die eigene Zeitzugabe des Kindes für die [Timeout-Bereinigung](./cancellation.md). |
+| `timeout_cleanup_seconds` | Ganzzahl ≥ 1 | nein | Die eigene Zeitzugabe des Kindes für die [Timeout-Bereinigung](../features/cancel-and-terminate.md). |
 | `await` | `result` oder `started` | nein | `result`, der Standard, gibt dem Elternlauf seine nächste Runde, wenn das Kind aufgelöst ist. `started` gibt ihm eine Runde, sobald der Start festgeschrieben ist. |
 | `cancellation_scope_id` | Zeichenfolge | nein | Siehe [Mitgliedschaft in Abbruchbereichen](#cancellation-scope-membership). |
 | Gruppen- und Auswahlfelder | | nein | Siehe [Parallelgruppen](#parallel-groups) und [Auswahlen](#selections). |
@@ -404,7 +404,7 @@ zeichnet `VersionMarkerRecorded` auf.
 Eine Version außerhalb von `min_supported` bis `max_supported` oder ein
 Minimum über dem Maximum ist `409 invalid_commands`. Ein Feld, das zu einem
 anderen Befehl gehört, wird abgelehnt. Ein Marker für einen
-[gestuften Patch](./staged-patches.md) kann außerdem mit
+[gestuften Patch](../features/versioning.md#staged-patches) kann außerdem mit
 `409 staged_workflow_patch_already_recorded`,
 `staged_workflow_patch_unready` oder `staged_workflow_patch_marker_mismatch`
 abgelehnt werden.
@@ -490,7 +490,7 @@ das Signal in derselben Transaktion beim Ziel zu, zeichnet
 `ExternalSignalRequested` und dann `ExternalSignalDelivered` oder
 `ExternalSignalFailed` auf und gibt dem Absender eine Runde, um das Ergebnis
 zu lesen. Siehe
-[Einem anderen Workflow ein Signal senden](./workflow-signals.md#signal-another-workflow).
+[Einem anderen Workflow ein Signal senden](../features/signals.md#signal-another-workflow).
 
 | Feld | Typ | Erforderlich | Bedeutung |
 | --- | --- | --- | --- |
@@ -563,7 +563,7 @@ Worker oder über Mandantengrenzen hinweg ist
 Schließt den Lauf ab. Der Server zeichnet `WorkflowCompleted` mit dem Ergebnis
 als `output` auf, bricht die offenen Aktivitäten und Timer des Laufs ab,
 schließt ausstehende Updates und wendet die
-[Parent-Close-Richtlinien](./cancellation.md) auf seine Kinder an.
+[Parent-Close-Richtlinien](../features/cancel-and-terminate.md) auf seine Kinder an.
 
 | Feld | Typ | Erforderlich | Bedeutung |
 | --- | --- | --- | --- |
@@ -580,7 +580,7 @@ Abbruchanfrage wird stattdessen als abgebrochen geschlossen.
 
 Lässt den Lauf fehlschlagen. Der Server zeichnet `WorkflowFailed` auf. Ein Lauf
 mit Abbruchanfrage wird als abgebrochen geschlossen, und ein Lauf in der
-[Timeout-Bereinigung](./cancellation.md) wird als abgelaufen geschlossen. Ein
+[Timeout-Bereinigung](../features/cancel-and-terminate.md) wird als abgelaufen geschlossen. Ein
 nicht zugestelltes Signal verschiebt dieses Schließen nicht.
 
 | Feld | Typ | Erforderlich | Bedeutung |

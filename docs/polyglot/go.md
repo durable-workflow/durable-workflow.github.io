@@ -36,7 +36,7 @@ typed failure.
 - Runtime: a self-hosted native Server, or `dw server:start-dev`, that
   advertises worker protocol `1.20`
 
-Use the [Capability Index](/docs/capabilities/) to compare SDKs. This page
+Use [What each SDK supports](/docs/capabilities/) to compare SDKs. This page
 covers only what the Go SDK supports today.
 
 ## Packages {#packages}
@@ -212,7 +212,7 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 
 Give every activity a time limit and a retry policy, as above. Without a policy
 it is tried once, and one failure or one lost worker ends the workflow. See
-[Activity options](./activity-options.md).
+[Activity options](../defining-workflows/activities.md#options).
 
 Return the error from every durable operation straight away. The SDK uses it
 to suspend the workflow at the operation and resume it on the next task.
@@ -516,7 +516,7 @@ condition member can't receive cancellation.
 
 ## Activities {#activities}
 
-On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline). Without a retry policy, an activity gets [one attempt](./activity-options.md#default-attempts).
+On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](../defining-workflows/activities.md#options). Without a retry policy, an activity gets [one attempt](../defining-workflows/activities.md#options).
 
 An activity is an ordinary Go function that takes a `context.Context` and an
 input struct. It can do I/O, call other services and block.
@@ -584,7 +584,7 @@ receipt, err := workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{Or
 `CancellationPolicy`. An empty `TaskQueue` uses the workflow's queue, a zero
 timeout leaves that deadline to the Server, and nonzero timeouts and backoff
 entries must be whole seconds. `MaxAttempts` counts every attempt, and zero
-means one. [Activity options across SDKs](./activity-options.md) maps each
+means one. [Activity options across SDKs](../defining-workflows/activities.md#options) maps each
 field to the other SDKs.
 
 ## Local activities {#local-activities}
@@ -779,7 +779,7 @@ worker runs once.
 | Field | Purpose |
 | --- | --- |
 | `Namespace` | The namespace, `default` when empty. |
-| `BuildID` | Registers the worker with a build ID, up to 255 bytes. When the live workers for a workflow type on the queue report exactly one build ID, the Server pins each new run of that type to it, and only workers with that build ID claim the run. Empty registers an unversioned worker. See [Worker compatibility and routing](./worker-compatibility-routing.md). |
+| `BuildID` | Registers the worker with a build ID, up to 255 bytes. When the live workers for a workflow type on the queue report exactly one build ID, the Server pins each new run of that type to it, and only workers with that build ID claim the run. Empty registers an unversioned worker. See [Keep old runs on old workers](./worker-build-id-rollout.md#build-ids). |
 | `HTTPClient` | Overrides the HTTP transport and redirect handling. |
 | `PollTimeout` | How long the Server may hold a poll open. Zero uses one second, a negative value requests an immediate poll, and other values are whole seconds up to one minute. |
 | `Logger`, `Metrics` | A `*slog.Logger` and a [`metrics.Recorder`](#metrics). |
@@ -1275,7 +1275,7 @@ refuses an open run with `instance_already_started`. A closed run is refused wit
 starts a new run and reports the closed one in `receipt.ClosedRunID`. Set
 `RequestID` to make retries safe: a retry with the same key returns the
 original receipt with `Retained` set. It needs a Server that advertises
-`signal_with_start`. See [Signal-with-start and workflow signals](./workflow-signals.md).
+`signal_with_start`. See [Start and signal in one call](../features/signals.md#signal-with-start).
 
 ### Signal another workflow {#signal-another-workflow}
 
@@ -1598,7 +1598,7 @@ workflow cancellation. With an older Server, opening a scope is refused with
 reason `cancellation_scope_execution_not_supported`. Recorded scope histories replay
 with `worker.ReplayExport`. `workflowtest` v1.6.0 and later run Native
 3.58.0, so they run scopes. See
-[cancellation scopes](/docs/polyglot/cancellation#cancellation-scopes) for the
+[cancellation scopes](/docs/features/cancel-and-terminate#cancellation-scopes) for the
 behaviour shared by every SDK.
 
 To stop a run at once without cleanup, cancel or terminate it:
@@ -2230,7 +2230,7 @@ Use a signed signal link for an approval sent by email. Opening the link shows a
 
 - [Go SDK site](https://go.durable-workflow.com/)
 - [Go SDK source and README](https://github.com/durable-workflow/sdk-go)
-- [Capability Index](/docs/capabilities/)
+- [What each SDK supports](/docs/capabilities/)
 - [Worker Protocol](./worker-protocol.md)
 - [Avro Value protocol](./avro-value-protocol.md)
 - [SDK neutrality](/docs/sdk-neutrality/)

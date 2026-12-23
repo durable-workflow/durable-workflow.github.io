@@ -230,11 +230,10 @@ worker e o Server precisam negociar a capacidade
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
 | TypeScript | `return ctx.continueAsNew([cursor], { targetBuild: 'promoted' });` |
 
-O build promovido precisa aceitar os argumentos que você passar. Se nenhum
-build promovido atender o tipo, o Server recusa o comando, a execução atual
-continua aberta e o worker informa `promoted_build_unavailable` pelo caminho
-de retentativa da tarefa de workflow. Consulte
-[Mova uma cadeia na sua próxima continuação](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation).
+O build promovido precisa aceitar os argumentos que você passar. Se nenhum build promovido atender o tipo, o
+Server recusa o comando, a execução atual continua aberta e o worker informa `promoted_build_unavailable` pelo
+caminho de retentativa da tarefa de workflow. Consulte [Workflows que nunca
+terminam](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation).
 
 ## Orçamento de histórico {#history-budget}
 

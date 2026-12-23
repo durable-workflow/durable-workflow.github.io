@@ -38,7 +38,7 @@ dw workflow:list --output=json
 dw task-queue:list --output=json
 ```
 
-Ці команди повертають версію Server, маніфести протоколів і можливостей, контекст простору імен, видимість workflow і стан черг завдань. `GET /api/cluster/info` повертає ті самі дані через HTTP. Сторінка [Як дізнатися, що підтримує Server](./polyglot/discover-server-support.md) пояснює, як ухвалювати за ними рішення. Перш ніж покладатися на функцію, перевірте використаний SDK в [індексі можливостей](./capabilities.md).
+Ці команди повертають версію Server, маніфести протоколів і можливостей, контекст простору імен, видимість workflow і стан черг завдань. `GET /api/cluster/info` повертає ті самі дані через HTTP. Сторінка [Запитайте Server, що він підтримує](./compatibility.md#ask-the-server) пояснює, як ухвалювати за ними рішення. Перш ніж покладатися на функцію, перевірте використаний SDK у [таблиці функцій SDK](./capabilities.md).
 
 ## 3. Зробіть найменшу зміну {#3-make-the-smallest-change}
 
@@ -63,7 +63,7 @@ dw task-queue:list --output=json
 | Дочекатися результату | `dw workflow:describe <id> --output=json`, `dw workflow:update --wait=completed` або handle SDK |
 | Перевірити сумісність | `dw server:info --output=json` і `/api/cluster/info` |
 | Перевірити стан черги | `dw task-queue:describe <queue> --output=json` |
-| Порівняти інтерфейси клієнтів і worker | [Можливості клієнтів і worker](./polyglot/cli-python-parity.md) |
+| Порівняти інтерфейси клієнтів і worker | [Що підтримує кожен SDK](./capabilities.md) |
 | Реалізувати worker іншою мовою | [Протокол worker](./polyglot/worker-protocol.md) |
 | Реалізувати зовнішній handler | [Інтерфейс зовнішнього виконання](./polyglot/external-execution.md) |
 

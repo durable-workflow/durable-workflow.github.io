@@ -180,7 +180,7 @@ Some things are not yet available in the native Server:
   HA failover contracts remain PHP 2.x contracts. To run more than one native
   replica, use the Helm chart. Single-region HA is available only as a
   support-led design. The
-  [deployment support matrix](/docs/deployment/#deployment-support-matrix)
+  [production guide](/docs/deployment/#small-clustered-deployments)
   shows what each path supports and what it does not promise.
 - **External payloads are stored on local disk only.** The native Server has
   no S3 transport yet.

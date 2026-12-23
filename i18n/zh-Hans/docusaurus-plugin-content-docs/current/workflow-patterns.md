@@ -33,8 +33,8 @@ import TabItem from '@theme/TabItem';
 这里的每种模式都遵循三条规则：
 
 - **已完成的步骤不会重复。** Server 会记录每个活动的结果。崩溃之后，工作流会重放，读取已记录的结果，然后从第一个没有结果的步骤接着执行。
-- **崩溃时正在运行的步骤可能会再次运行。** 活动可能在已经完成工作之后又被重试。凡是重复执行会造成损害的地方，都要用[活动执行 ID](./constraints/execution-guarantees.md#service-activity-identity) 作为幂等键。
-- **给每个可以安全重复的活动设置重试策略。** 没有[重试策略](./polyglot/activity-options.md#default-attempts)时，活动只会尝试一次。如果它失败了，或者它的 Worker 崩溃了，这个活动就会失败；除非你的代码处理了这种情况，否则整个运行也会随之失败。为了简短，这里有些示例省略了重试策略。
+- **崩溃时正在运行的步骤可能会再次运行。** 活动可能在已经完成工作之后又被重试。凡是重复执行会造成损害的地方，都要用[活动执行 ID](./constraints/execution-guarantees.md#default-idempotency-surfaces) 作为幂等键。
+- **给每个可以安全重复的活动设置重试策略。** 没有[重试策略](./defining-workflows/activities.md#options)时，活动只会尝试一次。如果它失败了，或者它的 Worker 崩溃了，这个活动就会失败；除非你的代码处理了这种情况，否则整个运行也会随之失败。为了简短，这里有些示例省略了重试策略。
 
 ## 带截止时间的审批 {#approval-with-deadline}
 
@@ -246,7 +246,7 @@ export const expenseApproval = defineWorkflow(
 
 有人点击按钮时，你的审批页面会发送 `decide` 信号。发送之前，请先核实对方的身份：信号里的名字只是数据。
 
-**延伸阅读：** [信号](./features/signals.md) · [信号 + 定时器](./features/signal+timer.md) · [谁可以发送信号](./features/signals.md#sender-identity-and-authorization)
+**延伸阅读：** [信号](./features/signals.md) · [等待条件](./features/condition-waits.md) · [谁可以发送信号](./features/signals.md#sender-identity-and-authorization)
 
 ## 能接着跑的 AI 智能体循环 {#ai-agent-loop}
 
@@ -702,7 +702,7 @@ export const trial = defineWorkflow(
 | 读取某一行的 `status` | [查看运行的状态](./defining-workflows/workflow-status.md)；想知道业务进行到哪个阶段，就对它发起[查询](./features/queries.md) |
 | 列出处于某个状态的所有行 | 按[搜索属性](./features/search-attributes.md)筛选运行 |
 | 手动修复卡住的行 | 查看运行的历史，然后对它执行[修复或 redrive](./failures-and-recovery.md) |
-| 防止两个扫表任务选中同一行 | 什么都不用做：一个[工作流 ID](./defining-workflows/workflow-id.md) 只有一个未关闭的运行 |
+| 防止两个扫表任务选中同一行 | 什么都不用做：一个[工作流 ID](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids) 只有一个未关闭的运行 |
 
 业务数据请保存在你自己的表里。工作流的历史记录的是流程，运行关闭一段时间后，会按[保留策略](./retention.md)删除。如果只是一个普通的夜间任务，不针对某条具体记录，那么用 cron 或[调度](./features/schedules.md)仍然很合适。
 
@@ -1064,7 +1064,7 @@ export async function reportStatus(client: Client, reportId: string): Promise<st
 需要注意：
 
 - **Worker 要有地方长期运行。** Worker 会不断轮询 Server，所以要把它放在进程可以一直运行的地方：容器、虚拟机或 Kubernetes。函数仍然是无服务器的，Worker 不是。
-- **报表的运行尚未关闭时，重复请求是安全的。** `use-existing` 会返回未关闭的运行，而不会再启动一个。该运行关闭后，同一个 ID 会被拒绝。参见[工作流 ID](./defining-workflows/workflow-id.md)。
+- **报表的运行尚未关闭时，重复请求是安全的。** `use-existing` 会返回未关闭的运行，而不会再启动一个。该运行关闭后，同一个 ID 会被拒绝。参见[工作流 ID](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids)。
 - **让耗时较长的活动发送心跳**，这样 Worker 崩溃时很快就能发现。参见[心跳](./features/heartbeats.md)。
 - **如果耗时的工作由另一个系统完成**，就用一个简短的活动提交它，然后以信号的形式等待它的回调。参见[轮询外部状态](./polyglot/polling-patterns.md)。
 
@@ -1073,6 +1073,6 @@ export async function reportStatus(client: Client, reportId: string): Promise<st
 - [并行运行多个步骤](./features/concurrency.md)，并汇总结果。
 - [把大型流程拆分](./features/child-workflows.md)为子工作流。
 - [按计划运行工作流](./features/schedules.md)。
-- [把一连串密集的事件合并](./features/debouncing.md)为一次操作。
+- [把一连串密集的事件合并](./polyglot/polling-patterns.md#quiet-window)为一次操作。
 
 还不确定是否需要工作流？请阅读[队列与工作流](./queues-vs-workflows.md)。

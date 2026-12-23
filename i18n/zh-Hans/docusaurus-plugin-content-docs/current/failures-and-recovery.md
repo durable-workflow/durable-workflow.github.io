@@ -23,7 +23,7 @@ import TabItem from '@theme/TabItem';
 
 - 工作流任务通过重放已提交的历史来恢复；
 - 只有当重试策略还有剩余尝试时，活动才会再次运行，
-  [没有策略时它只有一次尝试](./polyglot/activity-options.md#default-attempts)；
+  [没有策略时它只有一次尝试](./defining-workflows/activities.md#options)；
 - 租约过期并不能证明之前的 Worker 从未执行过副作用。
 
 [执行保证与幂等性](./constraints/execution-guarantees.md)给出了重试、重新投递和持久结果背后的准确语义。
@@ -191,14 +191,14 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 
 活动通过抛出其 SDK 的应用失败并设置不可重试标志，把失败报告为不可重试；工作流也可以在活动的
 `non_retryable_error_types` 中列出该失败的类型。各 SDK 中活动一侧的做法，参见
-[跨 SDK 对失败进行分类](./polyglot/activity-options.md#portable-activity-failures)。
+[跨 SDK 对失败进行分类](./defining-workflows/activities.md#portable-activity-failures)。
 
 ## 活动重试 {#activity-retries}
 
 Server 保存每个活动的重试策略，它在活动被调度时生成快照：`max_attempts`、尝试之间的
 `backoff_seconds` 和 `non_retryable_error_types`，以及活动的超时。之后的部署不会改变已调度活动的策略。
 持久重试延迟的分辨率为整秒，重试在其延迟之后才变为可运行，因此队列延迟和 Worker 负载可能让它更晚开始。
-各 SDK 的默认值和选项名称参见[各 SDK 的活动选项](./polyglot/activity-options.md)。
+各 SDK 的默认值和选项名称参见[各 SDK 的活动选项](./defining-workflows/activities.md#options)。
 
 如需跨工作流和队列共享尝试预算，请把重试限制与 [Worker 执行槽和应用熔断器](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets)结合使用。
 
@@ -281,12 +281,12 @@ Server 的维护流程也会每分钟运行一次修复：它会再次派发逾�
 2. 部署能接受已记录实参的代码。保持工作流 ID 和运行 ID、命名空间、队列、构建兼容性、历史和截止时间不变。
    切勿编辑已存储的输入。
 3. 确认有符合条件的 Worker 运行修复后的代码；参见
-   [定义路由](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution)。
+   [当运行无法跟上新代码时](./features/versioning.md#blocked-run)。
 4. 对选定的运行执行[修复](#repair)。
 5. 检查运行是否以其记录的输入继续执行，并且只记录一次结果。如果新代码仍然拒绝该输入，
    请阅读新的拒绝信息，而不是再次修复。
 
-各 SDK 的入口检查参见[版本管理](./features/versioning.md#service-sdk-entry-safeguard)。
+参见[当运行无法跟上新代码时](./features/versioning.md#blocked-run)。
 
 ## 对失败的运行执行 redrive {#redrive}
 

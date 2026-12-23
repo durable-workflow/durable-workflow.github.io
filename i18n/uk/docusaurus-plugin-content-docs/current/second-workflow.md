@@ -603,7 +603,7 @@ dw debug workflow order-2
 
 ## Наступні кроки {#next-steps}
 
-- [Параметри activity](./polyglot/activity-options.md): усі тайм-аути й
+- [Параметри activity](./defining-workflows/activities.md#options): усі тайм-аути й
   налаштування повторних спроб.
 - [Помилки й відновлення](./failures-and-recovery.md): що відбувається, коли щось
   ламається, і як обробити це в коді.

@@ -69,7 +69,7 @@ heartbeat d’au plus sept jours, un délai entre relances d’au plus
 86 400 secondes, et des détails d’échec d’au plus 64 Kio. Il refuse une
 complétion dont la commande dépasse ces bornes et n’en enregistre rien.
 
-Les workers qui utilisent aussi l’[annulation coopérative](../polyglot/cancellation.md)
+Les workers qui utilisent aussi l’[annulation coopérative](./cancel-and-terminate.md)
 peuvent emprunter le chemin préparé que le Server annonce sous le nom
 `prepared_local_activities`. Le Server y admet chaque tentative avant
 l’exécution du callback et enregistre ses heartbeats et son résultat au fur et
@@ -313,8 +313,6 @@ reste des tentatives.
 - **TypeScript :** les activités locales s’exécutent dans la portée racine, en
   dehors des combinateurs.
 
-Consultez [Affinité portable des workers](../polyglot/portable-worker-affinity.md)
-pour la façon dont les workers déclarent la capacité, et le
-[modèle d’exécution des activités](./activity-execution-model.md) pour la
-comparaison entre les activités locales, les activités mises en file, les
-sessions de worker et l’exécution sticky.
+Consultez [Quelle sorte
+d’activité](../defining-workflows/activities.md#choosing-a-primitive) pour
+savoir quand en utiliser une.

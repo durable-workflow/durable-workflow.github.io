@@ -32,11 +32,11 @@ implémentations revendiquant une compatibilité Durable Workflow v2.
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-La suite dépend de l'autorité de [compatibilité des versions](/docs/compatibility).
-Les familles d'interfaces et règles de stabilité énumérées doivent concorder
-avec le contrat de stabilité des interfaces. L'autorité de compatibilité
-définit le contrat ; cette page définit comment une implémentation prouve
-qu'elle le respecte.
+La suite dépend de l'autorité de [Quelles versions fonctionnent
+ensemble](/docs/compatibility). Les familles d'interfaces et règles de stabilité
+énumérées doivent concorder avec le contrat de stabilité des interfaces. L'autorité
+de compatibilité définit le contrat ; cette page définit comment une implémentation
+prouve qu'elle le respecte.
 
 <WorkerProtocolAuthorityRoles />
 

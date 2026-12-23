@@ -23,10 +23,8 @@ Workflows starten, auflisten, signalisieren, abfragen, aktualisieren,
 reparieren, abbrechen, terminieren und archivieren, Zeitpläne verwalten,
 Task-Warteschlangen untersuchen und den Server-Zustand prüfen, alles über die Befehlszeile.
 
-Dieselbe CLI funktioniert mit jedem Durable Workflow Server, unabhängig von
-der Sprache Ihrer Workflows. [Client- und Worker-Fähigkeiten](/docs/polyglot/cli-python-parity/)
-zeigt die unterstützten und bewusst unterschiedlichen CLI-, Go-, PHP-, Python-,
-Rust- und TypeScript-Oberflächen.
+Dieselbe CLI funktioniert mit jedem Durable Workflow Server, unabhängig von der
+Sprache Ihrer Workflows.
 
 ## Installation {#install}
 
@@ -382,7 +380,7 @@ dw system:operator-metrics --json | jq '.operator_metrics.backlog | {
 ```
 
 Den betrieblichen Abstimmungsvertrag hinter diesen Feldern beschreibt
-[Task-Warteschlangenzulassung](/docs/polyglot/task-queue-admission).
+[Task-Queues](/docs/polyglot/task-queue-admission).
 
 ### Namespaces {#namespaces}
 

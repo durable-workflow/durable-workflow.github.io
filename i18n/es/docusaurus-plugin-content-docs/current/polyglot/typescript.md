@@ -122,15 +122,14 @@ Cada parte del SDK tiene su propio punto de entrada:
 | `@durable-workflow/sdk` | Todo lo anterior, más el códec de payloads y `ApplicationFailure` |
 
 El SDK habla el protocolo de worker `1.20` y la versión `2` del plano de
-control, así que necesita un Server que anuncie el protocolo de worker `1.20`
-o posterior. Un worker envía `1.21` solo en las solicitudes que llevan una
-[compilación de destino de continue-as-new](#continue-as-new), y usa `1.24`
-para las tareas de workflow de un worker con
-[parches escalonados](./staged-patches.md). La
-[Platform Conformance Suite](/docs/platform-conformance/)
-registra el Server con el que se cualifica cada versión, y
-[Compatibilidad de versiones](/docs/compatibility/) enumera las versiones
-compatibles.
+control, así que necesita un Server que anuncie el protocolo de worker `1.20` o
+posterior. Un worker envía `1.21` solo en las solicitudes que llevan una
+[compilación de destino de continue-as-new](#continue-as-new), y usa `1.24` para
+las tareas de workflow de un worker con [parches
+escalonados](../features/versioning.md#staged-patches). La [Platform Conformance
+Suite](/docs/platform-conformance/) registra el Server con el que se cualifica
+cada versión, y [Qué versiones funcionan juntas](/docs/compatibility/) enumera
+las versiones compatibles.
 
 El SDK no lee variables de entorno. Pasa la URL del Server, el token y el
 namespace a `Worker` y `Client`. Las aplicaciones que los lean del entorno
@@ -229,7 +228,7 @@ Las opciones del worker incluyen:
 | `stickyCacheSize` | `100` | Ejecuciones activas que este proceso conserva entre tareas. `0` no conserva ninguna y desactiva la [ejecución sticky](../features/sticky-execution.md). |
 | `stickyCacheTtlSeconds` | `300` | Cuánto tiempo trata el Server a este worker como propietario sticky de una ejecución después de una tarea, de 1 a 3.600 segundos. |
 | `workerSessions` | desactivado | Retiene [sesiones de worker](#worker-sessions). `true`, o `capabilities` y `maxConcurrentSessions` (10). |
-| `supportedPatchIds` | desactivado | Los [parches escalonados](./staged-patches.md) que admite el código de este worker. |
+| `supportedPatchIds` | desactivado | Los [parches escalonados](../features/versioning.md#staged-patches) que admite el código de este worker. |
 | `buildId` | | El ID de compilación que registra el worker, para [despliegues por ID de compilación](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` decodifica cada long de Avro como `bigint`. |
 | `externalPayloads` | desactivado | Descarga los payloads grandes; consulta [Payloads](#payloads). |
@@ -395,10 +394,10 @@ referencia con `defineActivity(name, options)`, o para una sola llamada con
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
 | `workerSession` | `worker_session`; consulta [Sesiones de worker](#worker-sessions) |
 
-[Opciones de actividad entre SDK](./activity-options.md) las compara con las
+[Opciones de actividad entre SDK](../defining-workflows/activities.md#options) las compara con las
 de los demás SDK.
 Sin una política de reintentos, una actividad tiene
-[un solo intento](./activity-options.md#default-attempts).
+[un solo intento](../defining-workflows/activities.md#options).
 
 ### Actividades locales {#local-activities}
 
@@ -715,7 +714,7 @@ console.log(receipt.startOutcome);
 ```
 
 `client.signalWithStart()` necesita la capacidad `signal_with_start` del
-Server; consulta [Señales de workflow](./workflow-signals.md).
+Server; consulta [Señales de workflow](../features/signals.md#signal-with-start).
 
 Cada señal lleva una clave de solicitud, aleatoria salvo que pases la tuya con
 `handle.signalWithOptions()`. Reenvía la misma clave tras un resultado incierto
@@ -1128,14 +1127,14 @@ La cancelación cooperativa y los ámbitos necesitan la capacidad
 `cancellation_scopes` del Server. Un ámbito no puede abrirse después de una
 espera de señal o de condición, ni de una actividad local, en la misma tarea, y
 un workflow hijo dentro de un grupo no puede pertenecer a un ámbito. Consulta
-[Cancelación](./cancellation.md).
+[Cancelación](../features/cancel-and-terminate.md).
 
 Si la ejecución se cancela mientras el workflow espera dentro de un ámbito de
 cancelación, una llamada de limpieza normal situada después del ámbito nunca
 empieza.
 `ctx.cancellationShield(body)` retiene la cancelación de la ejecución mientras se
 ejecuta `body`. Úsalo para hacer la limpieza después de un ámbito. Consulta
-[Limpiar en torno a un ámbito](./cancellation.md#cleanup-around-scope). Desde el
+[Limpiar en torno a un ámbito](../features/cancel-and-terminate.md#cleanup-around-scope). Desde el
 SDK de TypeScript 0.5.1 también protege un ámbito que abras dentro.
 
 ## Sagas {#sagas}
@@ -1264,7 +1263,7 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 Para que un operador pueda activar un parche cuando todos los workers lo tengan,
 incluye su ID de cambio en la opción `supportedPatchIds` del worker.
 `ctx.patched()` sigue entonces el despliegue descrito en
-[Parches escalonados](./staged-patches.md).
+[Parches escalonados](../features/versioning.md#staged-patches).
 Un ID de cambio escalonado no se puede usar con `ctx.getVersion()`.
 
 ## Payloads {#payloads}
@@ -1317,7 +1316,7 @@ rutas donde el Server lo anuncia; consulta
 | `WorkflowQueryFailedError` | Cliente | La consulta no tenía manejador o su manejador lanzó una excepción. |
 | `WorkflowUpdateFailedError` | Cliente | La actualización falló o se rechazó. |
 | `ActivityOutcomesLostError` | `worker.run()` | El worker se detuvo mientras el Server no respondía, y se perdió el resultado de una actividad terminada. `activities` indica cada una. |
-| `UnsupportedWorkflowPatchError` | `replay()` | El historial registra un [parche escalonado](./staged-patches.md) que `stagedPatchIds` no incluye. |
+| `UnsupportedWorkflowPatchError` | `replay()` | El historial registra un [parche escalonado](../features/versioning.md#staged-patches) que `stagedPatchIds` no incluye. |
 | `TimeoutCleanupNotSupportedError` | Cliente | Ningún worker activo de la cola de tareas anuncia la limpieza por timeout, así que se rechazó el inicio. |
 | `ServerError`, `TransportError` | Cliente y worker | El Server rechazó una solicitud, o no se pudo enviar o leer. |
 
@@ -1359,10 +1358,12 @@ El historial es uno de estos:
   iniciada por una programación o una ejecución posterior a continue-as-new, pasa
   la entrada en la opción `input`, por ejemplo `{ input: ['order-7', 1999] }`.
 
-Si cifras los payloads, pasa tu decodificador como `decodePayload`. Un payload que
-no se puede decodificar lanza un error que lo indica.
+Si cifras los payloads, pasa tu decodificador como `decodePayload`. Con la
+opción `longs: 'bigint'` del worker, pasa ahí
+`(payload) => fromEnvelope(payload, { longs: 'bigint' })`. Un payload que no se
+puede decodificar lanza un error que lo indica.
 
-Para una ejecución con [parches escalonados](./staged-patches.md), pasa sus ID
+Para una ejecución con [parches escalonados](../features/versioning.md#staged-patches), pasa sus ID
 como `stagedPatchIds` y reproduce una exportación que hayas obtenido con
 `?schema_version=3` desde la
 [ruta de exportación](/docs/testing/#replay-before-deployment).
@@ -1383,8 +1384,8 @@ como `stagedPatchIds` y reproduce una exportación que hayas obtenido con
   cadenas de causas de fallos de actividad y un ejecutor de pruebas en el mismo
   proceso con actividades simuladas.
 
-El [Índice de capacidades](/docs/capabilities/) compara la compatibilidad de
-cada SDK.
+[Qué admite cada SDK](/docs/capabilities/) compara la compatibilidad de cada
+SDK.
 
 ## Más información {#further-reading}
 
@@ -1392,5 +1393,5 @@ cada SDK.
 - [Notas de diseño](https://github.com/durable-workflow/sdk-typescript/tree/main/docs/design)
   sobre el modelo de autoría, el worker, el cliente, los payloads y el
   empaquetado
-- [Opciones de actividad entre SDK](./activity-options.md)
+- [Opciones de actividad entre SDK](../defining-workflows/activities.md#options)
 - [Server autoalojado](./server.md)

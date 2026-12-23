@@ -66,20 +66,49 @@ Une passe ignore une exécution et en indique la raison :
 
 ## Modifier la rétention {#change-retention}
 
-`PUT /api/namespaces/{namespace}` avec `retention_mode` et `retention_days`,
-ou `dw namespace:update <name> --retention=<days>`, modifie immédiatement la
-politique. Chaque passe applique la politique **actuelle** de l’espace de
-noms ; raccourcir la rétention peut donc rendre éligibles des exécutions plus
-anciennes dès la passe suivante, et la prolonger ne restaure rien de ce qui a
-déjà été élagué.
+```bash
+dw namespace:update orders-prod --retention=90
+```
 
-Pour voir l’effet au préalable, demandez un plan avec
-`POST /api/namespaces/{namespace}/retention-plan`, puis appliquez-le avec
-`POST /api/namespaces/{namespace}/retention-plan/apply` tant que le plan est
-encore valable. Le plan compte les exécutions qui deviennent éligibles ou
-cessent de l’être et les exécutions que les verrous protégeraient, et ne
-modifie rien. Consultez
-[Vérifier une modification de conservation](./polyglot/server.md#review-a-retention-change).
+La modification s’applique immédiatement, **y compris aux exécutions déjà
+clôturées**. Si vous raccourcissez la durée, d’anciennes exécutions peuvent
+disparaître une minute plus tard. Si vous l’allongez, les exécutions supprimées
+ne reviennent pas.
+
+Pour tout conserver, utilisez `--retention-mode=forever` à la place de `--retention=7` dans le plan ci-dessous.
+
+### Voir d’abord l’effet {#preview-and-apply-a-retention-change}
+
+Demandez un plan avant de raccourcir la durée. Il ne change rien :
+
+```bash
+dw namespace:retention-plan orders-prod --retention=7 --json > plan.json
+```
+
+| Dans la réponse | Signification |
+| --- | --- |
+| `retroactive` | `true` quand la nouvelle durée est plus courte : des exécutions déjà clôturées peuvent alors être supprimées |
+| `changes.newly_eligible` | Combien il y en a, avec cinq exemples au plus |
+| `exclusions` | Ce qui reste malgré tout, par exemple les exécutions archivées et ouvertes |
+| `policy_revision`, `plan_revision` | Vous en avez besoin pour l’étape suivante |
+
+Un nombre accompagné de `complete: false` est un minimum, car le Server a cessé
+de compter.
+
+Appliquez ensuite exactement ce plan. Le fichier contient les deux révisions :
+
+```bash
+dw namespace:retention-apply orders-prod --plan-file=plan.json --confirm-retroactive-pruning
+```
+
+| Refusé avec | Que faire |
+| --- | --- |
+| `retention_policy_revision_stale` | Quelqu’un a modifié l’espace de noms. Demandez un nouveau plan |
+| `retention_plan_revision_mismatch` | Vous avez envoyé d’autres valeurs que celles du plan |
+| `retention_pruning_confirmation_required` | Regardez quelles exécutions seraient supprimées, puis ajoutez `--confirm-retroactive-pruning` |
+
+Le plan n’est pas une liste figée. Les exécutions qui se clôturent ou deviennent
+assez anciennes plus tard sont supprimées elles aussi.
 
 ## Exécuter une passe de rétention {#run-a-retention-pass}
 
@@ -241,6 +270,5 @@ Une fois chaque copie vérifiée, rétablissez la politique de rétention voulue
 
 ## Voir aussi {#see-also}
 
-- [Réglages de rétention du Server](./polyglot/server.md#retention)
 - [Stockage externe des charges utiles](./features/external-payload-storage.md)
 - [Tests : relecture avant déploiement](./testing.md#replay-before-deployment)

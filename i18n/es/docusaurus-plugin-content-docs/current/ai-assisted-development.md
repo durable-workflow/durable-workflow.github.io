@@ -46,7 +46,7 @@ Los agentes deben preferir estas interfaces a capturas de pantalla o texto:
 
 - **API HTTP del Server.** `GET /api/cluster/info` publica la versión del Server, los manifiestos de protocolo, las capacidades y el contrato de ejecución externa. La [referencia de la API HTTP del Server](/docs/polyglot/server-api-reference/) cubre las rutas del plano de control.
 - **CLI `dw`.** Todos los comandos aceptan `--output=json` y devuelven [códigos de salida estables](/docs/polyglot/cli#exit-codes). La [referencia del CLI](/docs/polyglot/cli-reference/) los enumera.
-- **Clientes SDK.** Los SDK de Go, PHP, Python, Rust y TypeScript comparten los contratos del plano de control y de workers. [Capacidades de clientes y workers](/docs/polyglot/cli-python-parity/) muestra dónde difieren sus funciones.
+- **Clientes SDK.** Los SDK de Go, PHP, Python, Rust y TypeScript comparten los contratos del plano de control y de workers. [Qué admite cada SDK](/docs/capabilities/) muestra dónde difieren sus funciones.
 - **Waterline.** El Server puede servir Waterline, la interfaz de operación. El detalle de la ejecución seleccionada y la exportación del historial contienen eventos de historial tipados, esperas, temporizadores, linaje, comprobaciones de integridad y fallos duraderos. Úsalo como evidencia, no como API de modificación.
 - **Esquemas de protocolo.** El [catálogo de especificaciones de protocolo](/docs/platform-protocol-specs/) publica los esquemas JSON de estas interfaces.
 

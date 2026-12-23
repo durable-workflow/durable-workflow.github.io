@@ -23,11 +23,7 @@ démarrer, lister, signaler, interroger, mettre à jour, réparer, annuler,
 terminer et archiver les workflows, gérer les planifications, inspecter les
 files de tâches et vérifier la santé du serveur depuis la ligne de commande.
 
-La même CLI fonctionne avec tout serveur Durable Workflow, quel que soit le
-langage de vos workflows. Consultez les
-[capacités des clients et des workers](/docs/polyglot/cli-python-parity/)
-pour les interfaces prises en charge et les différences intentionnelles
-entre CLI, Go, PHP, Python, Rust et TypeScript.
+La même CLI fonctionne avec tout serveur Durable Workflow, quel que soit le langage de vos workflows.
 
 ## Installer {#install}
 
@@ -380,8 +376,8 @@ dw system:operator-metrics --json | jq '.operator_metrics.backlog | {
 }'
 ```
 
-Consultez l'[admission des files de tâches](/docs/polyglot/task-queue-admission)
-pour le contrat de réglage opérationnel derrière ces champs.
+Consultez [Files de tâches](/docs/polyglot/task-queue-admission) pour le contrat
+de réglage opérationnel derrière ces champs.
 
 ### Espaces de noms {#namespaces}
 

@@ -267,7 +267,7 @@ results from the history. With a real model, that's money and time you don't spe
 
 **The interrupted tool ran again.** The Server can't know whether the flight was booked. It only knows that no
 answer came within the 10 seconds that `start_to_close_timeout` allows (`startToCloseTimeout` in TypeScript), so
-the retry policy gave the call to another worker. [Without a policy](/docs/polyglot/activity-options/#default-attempts),
+the retry policy gave the call to another worker. [Without a policy](/docs/defining-workflows/activities/#options),
 a call gets one attempt, and the agent would have failed here. That's why the new worker is quiet for a few seconds.
 
 **The flight was booked once, because the tool checked.** Every retry of a call has the same activity execution

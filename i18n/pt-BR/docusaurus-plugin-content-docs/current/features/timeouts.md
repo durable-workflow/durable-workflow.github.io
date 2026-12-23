@@ -213,7 +213,7 @@ sai do timeout existente e nunca acrescenta tempo depois dele:
   `execution_timeout_seconds: 3600` e `timeout_cleanup_seconds: 300`, o trabalho
   recebe 55 minutos e a limpeza os últimos 5. Escolha bem mais de 60 segundos:
   algumas versões dos SDKs
-  [podem perder uma limpeza mais curta](../polyglot/cancellation.md#cleanup-time).
+  [podem perder uma limpeza mais curta](./cancel-and-terminate.md#cleanup-steps).
 - O Server só admite o início quando um worker ativo na fila de tarefas
   anuncia a capacidade `timeout_cleanup`. Caso contrário, recusa com
   `422 timeout_cleanup_not_supported` e não grava nada.
@@ -327,7 +327,7 @@ mesmo:
 | Schedule-to-close | A atividade inteira, ao longo de todas as tentativas. Definido uma vez, nunca redefinido. | Sempre terminal, mesmo com tentativas restantes. |
 | Heartbeat | O maior intervalo entre heartbeats de uma tentativa em andamento. | Faz nova tentativa enquanto restarem tentativas. |
 
-Uma atividade tem [uma tentativa por padrão](../polyglot/activity-options.md#default-attempts),
+Uma atividade tem [uma tentativa por padrão](../defining-workflows/activities.md#options),
 então, sem uma política de retentativa, o primeiro timeout é definitivo.
 
 Em uma mesma chamada, o timeout de heartbeat não pode exceder o timeout
@@ -336,7 +336,7 @@ exceder o timeout schedule-to-close; caso contrário, o Server recusa a
 conclusão. No Native Server 3.35.0 e posteriores, uma atividade que não
 define nenhum dos timeouts start-to-close, schedule-to-close e de heartbeat
 recebe um
-[prazo padrão de uma hora](../polyglot/activity-options.md#default-remote-activity-deadline).
+[prazo padrão de uma hora](../defining-workflows/activities.md#options).
 
 Quando um prazo passa, o Server fecha a tentativa. Ele agenda uma
 retentativa conforme a política de retentativa registrada da atividade, ou
@@ -497,7 +497,7 @@ export const buildReport = defineWorkflow('reports.build-report', async (ctx, re
 </TabItem>
 </Tabs>
 
-[Opções de atividade entre SDKs](../polyglot/activity-options.md) mapeia cada
+[Opções de atividade entre SDKs](../defining-workflows/activities.md#options) mapeia cada
 opção, suas unidades e seu campo no Server. Os limites de payload, de
 histórico e de trabalho pendente são um contrato à parte; consulte
 [Limites estruturais](../constraints/structural-limits.md).

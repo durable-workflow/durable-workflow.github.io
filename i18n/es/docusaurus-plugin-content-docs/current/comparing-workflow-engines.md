@@ -186,7 +186,7 @@ licencia MIT, o PHP y Rust.
   preguntas ya respondidas.
 - **Las actividades pueden ejecutarse más de una vez.** Tienen que ser
   [idempotentes](./constraints/execution-guarantees.md). De forma predeterminada, una actividad tiene
-  [un solo intento](./polyglot/activity-options.md#default-attempts), así que define una política de
+  [un solo intento](./defining-workflows/activities.md#options), así que define una política de
   reintentos si debe sobrevivir a su worker.
 - **El código del workflow debe ser determinista.** Consulta
   [Restricciones de workflows](./constraints/workflow-constraints.md).
@@ -194,10 +194,9 @@ licencia MIT, o PHP y Rust.
   [payloads externos](./features/external-payload-storage.md) en un directorio. Si hay varios Servers,
   todos necesitan compartir el mismo volumen.
 - **El failover no es de autoservicio, ni siquiera en una sola región.** Ninguna versión publicada del
-  Server ha superado la prueba completa de failover, así que la
-  [alta disponibilidad en una región](./deployment.md#single-region-high-availability-and-failover) se
-  prepara con soporte, no por tu cuenta. Cambiar a una base de datos de reserva es algo que configuras y
-  operas tú.
+  Server ha superado la prueba completa de failover. Puedes ejecutar [varios
+  Servers](./deployment.md#small-clustered-deployments), pero ensaya antes un failover. Cambiar a una
+  base de datos de reserva es algo que configuras y operas tú.
 - **Una sola región.** No se admite el funcionamiento activo en varias regiones a la vez. Consulta
   [Despliegues autogestionados](./deployment.md).
 

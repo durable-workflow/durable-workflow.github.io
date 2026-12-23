@@ -84,7 +84,7 @@ Les paramètres opérateur stockés dans la base ont un autre cycle de vie. Les 
 
 | Paramètre | Modification sans redémarrage | Portée et limites |
 | --- | --- | --- |
-| Description et conservation du namespace | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage), ou [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | La politique régit les passages de conservation suivants. Sa modification ne restaure pas les données déjà supprimées. Voir [Conservation Server](/docs/polyglot/server#retention). |
+| Description et conservation du namespace | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage), ou [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | La politique régit les passages de conservation suivants. Sa modification ne restaure pas les données déjà supprimées. Voir [Conservation Server](/docs/retention). |
 | Politique de stockage externe des payloads du namespace | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | Modifie la politique stockée du namespace. La configuration du processus nécessite toujours le redémarrage décrit ci-dessus. Préservez l’accès aux objets référencés par les runs existants. |
 | Définitions d’attributs de recherche du namespace | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | Met à jour l’enregistrement des requêtes suivantes. Ne réécrit pas l’historique et ne remplace pas les plafonds de taille ou de nombre définis par l’environnement. |
 
@@ -135,7 +135,7 @@ Ces valeurs règlent les délais du long polling et le nombre de polls qu’un n
 | `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | non définie | Connexions à la base de données du pool de requêtes que les sondes des polls worker laissent libres pour la santé, la disponibilité et le plan de contrôle. Si la variable n’est pas définie, aucune n’est réservée. | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Nombre maximal de tâches de workflow, louées à chaque worker périmé, qu’une sonde de poll récupère, au moins 1. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 
-L’exécution sticky n’a pas de variables d’environnement propres à l’image Server. Consultez la [matrice de prise en charge](/docs/polyglot/portable-worker-affinity/) pour l’exécution sticky dans chaque SDK.
+L’exécution sticky n’a pas de variables d’environnement propres à l’image Server. Consultez [Exécution sticky](/docs/features/sticky-execution/) pour les réglages dans chaque SDK.
 
 ## Protocole des workers et transport des requêtes de lecture {#worker-protocol-and-query-transport}
 

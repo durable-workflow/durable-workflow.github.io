@@ -1,177 +1,105 @@
 ---
-sidebar_position: 6
-title: Task Queue Admission
-description: Size worker slots, limit held polls and read why a task queue is waiting on the Server.
+title: Task Queues
+description: How tasks reach your workers, how to limit what runs at the same time, and what to do when a task queue waits.
 tags:
-  - admission
-  - operations
   - task-queues
-  - bounded-growth
+  - workers
+  - operations
 keywords:
-  - task queue admission
+  - task queue
   - worker slots
-  - bounded worker queues
+  - concurrency limit
+  - no active workers
 ---
 
-# Task Queue Admission
+# Task Queues {#task-queue-admission}
 
-Task queue admission keeps one queue, tenant, or downstream dependency from consuming the whole worker fleet. It has three parts:
+A task queue is a name, such as `orders`. A workflow or an activity is put into a
+queue, and a worker takes tasks out of the queues you start it for. You don't create a
+queue. It exists as soon as somebody uses its name.
 
-- worker registrations advertise local workflow and activity slots
-- each Server node can limit how many worker polls it holds open
-- query tasks have a bounded pending queue so synchronous reads fail fast instead of growing without limit
+Use one queue until you have a reason for a second one:
 
-Admission sits on top of the matching contract. Read
-[Task Matching and Dispatch](/docs/polyglot/task-matching-dispatch) for
-how ready work is discovered and leased.
+- **Another program or language runs the activity.** Give each its own queue.
+- **An outside system can take only a few calls at once.** See
+  [below](#retry-load-and-downstream-budgets).
+- **Some work must not wait behind other work,** for example behind a nightly import.
 
-## How The Budget Is Applied
+For separate customers or environments, use
+[namespaces](./namespace-auth-workers.md) instead.
 
-Workflow and activity polling starts with the workers that are currently registered for a namespace and task queue. Each worker advertises `max_concurrent_workflow_tasks` and `max_concurrent_activity_tasks`; the Server adds up the active, non-stale workers to get the queue's registered slot capacity. The number of slots and workers is what limits how many tasks run at once. The Server has no lease limit or dispatch rate limit of its own.
+## How a task reaches a worker {#task-matching}
 
-`DW_WORKER_LONG_POLL_MAX_CONCURRENT` limits the workflow and activity polls that one node holds open, and `DW_QUERY_TASK_POLL_MAX_CONCURRENT` limits its query-task polls. A poll that would have to wait past the limit gets HTTP `429` with `long_poll_capacity_exhausted` and `Retry-After: 1`. Without a value there is no limit. See the [configuration reference](./server-config-reference.md#native-server-3x).
+A worker asks the Server for tasks of its queue. The Server gives it one that it can run:
+the workflow or activity type must be registered in this worker, and its
+[build ID](./worker-build-id-rollout.md) must fit. The worker keeps the task for a
+limited time and extends that time while it works.
 
-The Server holds a query until a worker answers it. A namespace can have 16 pending or leased query tasks. Further queries get HTTP `429` with `query_task_queue_full`.
+If the worker dies, the time runs out. A workflow task goes to another worker. An
+activity gets another attempt if its
+[retry policy](../defining-workflows/activities.md#options) allows one.
 
-## Retry load and downstream budgets {#retry-load-and-downstream-budgets}
+## Limit what runs at the same time {#worker-slots}
 
-First attempts and retries both take a worker slot. When all slots are busy, eligible work waits. Waiting doesn't fail the activity, but schedule-to-start and schedule-to-close clocks and workflow deadlines keep running, so waiting can exhaust a timeout.
+Each worker process has a number of slots for workflow tasks and for activities. When
+they're all in use, tasks wait in the queue.
 
-To protect a rate-limited API, put its activities on their own task queue and give the workers of that queue few activity slots. Slots limit how many calls run at once, not how many run per minute. One activity attempt may also make several HTTP calls if your activity or HTTP client retries internally, so bound those calls separately.
+| SDK | Workflow tasks | Activities |
+| --- | --- | --- |
+| Go | `MaxConcurrentWorkflowTasks`, 10 | `MaxConcurrentActivityTasks`, 10 |
+| PHP | One task at a time for each process, so start more processes | The same |
+| Python | `max_concurrent_workflow_tasks`, 10 | `max_concurrent_activity_tasks`, 10 |
+| Rust | `.max_concurrent_workflow_tasks()`, 10 | `.max_concurrent_activity_tasks()`, 10 |
+| TypeScript | `maxConcurrentWorkflowTasks`, 4 | `maxConcurrentActivityTasks`, 8 |
 
-Combine the slots with bounded activity attempts and backoff. This Python SDK 2.9.0 example assumes your application supplies an asynchronous shared breaker and payment client through `myapp.payments`; configure bounded I/O and stable downstream idempotency in that client. Register `charge` on the `payments` worker in `production`, and register `PaymentWorkflow` on its workflow worker:
+More processes mean more slots. If a queue must not go above a limit, multiply the two.
 
-```python
-from durable_workflow import NonRetryableError, activity, workflow
-from myapp.payments import breaker, payment_api
+## Protect an outside system {#retry-load-and-downstream-budgets}
 
-@activity.defn(name="payments.charge")
-async def charge(order):
-    if await breaker.is_open("payment-api"):
-        raise NonRetryableError("payment-api breaker is open")
-    return await payment_api.charge(order, idempotency_key=order["id"])
+A payment provider allows ten calls at once. Put the activity into a queue of its own,
+`payments`, and start workers for it with ten slots in total. All workflows can use this
+queue, and together they never make more than ten calls at once.
 
-@workflow.defn(name="payments.order")
-class PaymentWorkflow:
-    def run(self, ctx, order):
-        return (yield ctx.schedule_activity(
-            "payments.charge", [order], queue="payments",
-            retry_policy={"max_attempts": 3, "backoff_seconds": [2, 5]},
-            start_to_close_timeout=10,
-            schedule_to_start_timeout=30,
-            schedule_to_close_timeout=90,
-        ))
-```
+- **Slots limit calls at the same time, not calls per minute.** For that, use a rate
+  limiter in the activity.
+- **Waiting isn't a failure,** but the time limits for the activity's start and for the
+  whole activity keep running.
+- **A [local activity](../features/local-activities.md) ignores this limit,** because it
+  runs in the workflow worker.
 
-An open application breaker raises `NonRetryableError` before the payment call; ordinary retryable payment failures may use at most three attempts with the authored backoff. The original timeout budgets can expire before all three attempts occur. Workflow code can catch the final activity failure when business logic requires it; an uncaught final failure can close the workflow. Choose an overall workflow deadline separately.
-
-Keep protected downstream calls in **ordinary queued activities**. A [local activity](./portable-worker-affinity.md) runs inside the workflow worker and doesn't use the activity queue, so the slots of that queue don't limit it.
-
-## Worker Slot Registration
-
-To give Python workflow and activity handlers independent process resources,
-use the [separate worker processes example](https://python.durable-workflow.com/guides/separate-workers/).
-Choose the registered handler lists to separate roles. Keep both concurrency
-values positive.
-
-Python workers expose local semaphores through `Worker(...)` and send the same values during registration:
-
-```python
-worker = Worker(
-    client,
-    task_queue="payments",
-    workflows=[PaymentWorkflow],
-    activities=[charge_card, send_receipt],
-    max_concurrent_workflow_tasks=8,
-    max_concurrent_activity_tasks=12,
-)
-```
-
-For custom HTTP workers, send the slot fields to `POST /api/worker/register`:
-
-```json
-{
-  "worker_id": "payments-python-1",
-  "task_queue": "payments",
-  "runtime": "python",
-  "supported_workflow_types": ["payments.PaymentWorkflow"],
-  "supported_activity_types": ["payments.charge_card", "payments.send_receipt"],
-  "max_concurrent_workflow_tasks": 8,
-  "max_concurrent_activity_tasks": 12
-}
-```
-
-Worker slots describe what active workers can currently process. More workers mean more slots, so plan the slots per process and the number of processes together when a queue needs a ceiling.
-
-## Inspect Admission
-
-Use the CLI when debugging:
+When the outside system is down, hold its activities, and let them go on later:
 
 ```bash
-dw task-queue:list
+dw task-queue:pause-activities payments --reason='payment provider is down'
+dw task-queue:resume-activities payments
+```
+
+## When tasks wait {#status-reference}
+
+```bash
 dw task-queue:describe payments
-dw task-queue:describe payments --json | jq '.admission'
 ```
 
-The server exposes the same data through:
+| Status | It means | Do this |
+| --- | --- | --- |
+| `accepting` | Workers have free slots | If a task still waits, check that a worker has registered its type |
+| `saturated` | All slots are in use | Start more workers, or give them more slots |
+| `no_slots` | The workers have no slots for this kind of task | Check the settings of the worker |
+| `no_active_workers` | No worker asks for tasks of this queue | Start one, and compare the queue's name, the namespace and the Server's address |
+| `full` | 16 [queries](../features/queries.md) are waiting. More are refused with `query_task_queue_full` | Send fewer queries, or start more workers |
 
-- `GET /api/task-queues`
-- `GET /api/task-queues/{name}`
+`dw debug workflow <workflow-id>` says which queue and which type an open workflow is
+waiting for.
 
-An admission payload has three sections. This example leaves out the `server_*` fields, whose limits are always `null`:
+## Move an activity to another queue {#recorded-activity-queues}
 
-```json
-{
-  "workflow_tasks": {
-    "status": "accepting",
-    "active_worker_count": 3,
-    "configured_slot_count": 24,
-    "leased_count": 8,
-    "ready_count": 0,
-    "available_slot_count": 16,
-    "budget_source": "worker_registration.max_concurrent_workflow_tasks"
-  },
-  "activity_tasks": {
-    "status": "saturated",
-    "active_worker_count": 3,
-    "configured_slot_count": 36,
-    "leased_count": 36,
-    "ready_count": 5,
-    "available_slot_count": 0,
-    "budget_source": "worker_registration.max_concurrent_activity_tasks"
-  },
-  "query_tasks": {
-    "status": "accepting",
-    "max_pending_per_queue": 16,
-    "approximate_pending_count": 7,
-    "remaining_pending_capacity": 9,
-    "lock_supported": true,
-    "budget_source": "server.query_tasks.max_pending_per_queue"
-  }
-}
-```
+A queue is written down when a step is scheduled. So a change in your code applies only to
+new steps. For those that are already waiting, keep a worker on the old queue:
 
-## Status Reference
+1. Start workers for the new queue.
+2. Deploy the workflow code that names the new queue.
+3. Keep the old workers until `dw task-queue:retirement <old queue>` says that nothing
+   needs them.
 
-| Section | Status | Meaning |
-|---------|--------|---------|
-| Workflow/activity | `accepting` | Active workers have available slots. |
-| Workflow/activity | `saturated` | Registered worker slots are all leased. |
-| Workflow/activity | `no_slots` | Active workers registered zero slots for that task kind. |
-| Workflow/activity | `no_active_workers` | No active, non-stale worker is polling that queue. |
-| Query | `accepting` | The pending query-task queue has remaining capacity. |
-| Query | `full` | The namespace has 16 pending or leased query tasks. New queries return HTTP `429`. |
-
-## Tuning Pattern
-
-1. Start with worker slots sized to the process: CPU-bound workflow tasks are usually lower than I/O-heavy activity tasks.
-2. Give work that calls a rate-limited API or a shared database its own task queue and few activity slots.
-3. Inspect `dw task-queue:describe <queue>` during load. `saturated` means add worker capacity or lower workflow fan-out. `no_active_workers` means the queue has no healthy poller.
-4. Hold new activity work with `dw task-queue:pause-activities <queue>` while a dependency is down, and release it with `dw task-queue:resume-activities <queue>`.
-
-## Related Guides
-
-- [Server](/docs/polyglot/server)
-- [CLI](/docs/polyglot/cli)
-- [Python SDK](/docs/polyglot/python)
-- [Worker Protocol](/docs/polyglot/worker-protocol)
+If you've stopped them too early, start one again for the old queue. Repairing the
+workflow doesn't move the activity.

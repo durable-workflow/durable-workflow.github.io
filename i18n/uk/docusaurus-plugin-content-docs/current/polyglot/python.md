@@ -76,16 +76,15 @@ SDK використовує ту саму надійну модель, що й 
 екземплярів і виконань, події історії, черги й ключі типів.
 Worker Python може виконувати activity для workflow PHP і навпаки.
 
-Що вміють кожен SDK і CLI, показує
-[каталог можливостей](/docs/capabilities/).
+Сторінка [Що підтримує кожен SDK](/docs/capabilities/) порівнює п’ять SDK.
 
 Сигнатури конструкторів, типи результатів, класи винятків і назви метрик є
 в згенерованому [довіднику API Python SDK](https://python.durable-workflow.com/).
 
 Worker може тримати нещодавні історії в пам’яті, що заощаджує replay. Це sticky
-execution вимкнено, доки ви не ввімкнете його для кожного worker.
-Дивіться [переносну спорідненість workers](/docs/polyglot/portable-worker-affinity) та
-[посібник Python і готовий приклад](https://python.durable-workflow.com/guides/sticky-execution/).
+execution вимкнено, доки ви не ввімкнете його для кожного worker. Дивіться
+[Sticky execution](/docs/features/sticky-execution) та [посібник Python і
+готовий приклад](https://python.durable-workflow.com/guides/sticky-execution/).
 
 ## Довідник API клієнта {#client-api-reference}
 
@@ -279,10 +278,10 @@ Server приймає лише `driver="local"` і зберігає з `config` 
 Результати черг надають вкладені dataclass `TaskQueueAdmission`,
 `TaskQueueTaskAdmission`, `TaskQueueQueryAdmission`, `TaskQueueBuildIdCohort`,
 `TaskQueueBuildIdRollout`, `TaskQueueBuildIdRolloutState` для перевірки
-місткості Server і розгортання build-id без розбору тексту.
-[Розгортання build-id worker](/docs/polyglot/worker-build-id-rollout)
-описує наскрізний процес. Відповідні CLI команди:
-`dw task-queue:build-ids`, `dw task-queue:drain`, `dw task-queue:resume`.
+місткості Server і розгортання build-id без розбору тексту. [Розгортання
+worker-ів і Server без зупинки](/docs/polyglot/worker-build-id-rollout) описує
+наскрізний процес. Відповідні CLI команди: `dw task-queue:build-ids`,
+`dw task-queue:drain`, `dw task-queue:resume`.
 
 ### Операції workflow {#workflow-operations}
 
@@ -339,11 +338,11 @@ Server приймає лише `driver="local"` і зберігає з `config` 
 Обидві операції негайно закривають виконання Server з різними термінальними
 результатами. `cancel_workflow` не доставляє кооперативного запиту до коду
 workflow й не запускає очищення saga/finally. Для обмеженого очищення
-використовуйте `request_cancellation()` із кооперативними worker.
-[Посібник кооперативного скасування](/docs/polyglot/cancellation) описує
-політики операцій, нагляд і відновлення. Щоб скасувати частину workflow, поки run
-продовжує роботу, використайте
-[область скасування](/docs/polyglot/cancellation#cancellation-scopes).
+використовуйте `request_cancellation()` із кооперативними worker. Що може
+робити очищення, описано на [сторінці про
+скасування](/docs/features/cancel-and-terminate). Щоб скасувати частину
+workflow, поки run продовжує роботу, використайте [область
+скасування](/docs/features/cancel-and-terminate#cancellation-scopes).
 
 ### Ідентичність поточного workflow {#workflow-identity}
 
@@ -501,13 +500,11 @@ bearer token, інакше Server повертає `Unauthorized`.
 namespace. `run_ids` обмежує список виконань, `instance_id` обмежує
 один активний екземпляр.
 
-Без `run_ids` метод `retention_pass` просить Server видалити прострочені
-термінальні виконання за поточною політикою namespace до межі сканування.
-Явний `run_ids` безпосередньо задає закриті виконання й обходить перевірку
-віку; він може видалити історію молодшу за bounded-вікно. Захист `forever`
-та архівованих виконань зберігається. `retention_status()` показує поточну
-політику, часову межу й обмежений список без видалення історії. Перед
-скороченням політики чи передаванням цілей перегляньте [процедуру retention](./server.md#retention).
+Без `run_ids` метод `retention_pass` просить Server видалити прострочені термінальні виконання за поточною
+політикою namespace до межі сканування. Явний `run_ids` безпосередньо задає закриті виконання й обходить
+перевірку віку; він може видалити історію молодшу за bounded-вікно. Захист `forever` та архівованих виконань
+зберігається. `retention_status()` показує поточну політику, часову межу й обмежений список без видалення
+історії. Перед скороченням політики чи передаванням цілей перегляньте [процедуру retention](../retention.md).
 
 `activity_timeout_pass` застосовує start-to-close і schedule-to-close
 до activity з минулим дедлайном. Без фільтрів обробляє прострочені виконання
@@ -717,7 +714,7 @@ replay повертає записане значення. Тому цикл, я
 
 Worker автоматично оголошує `workflow_entry_arguments_validation`. Із перевіреним Server невдалий task блокується для replay, а оригінальний run залишається нетермінальним. Старіші runtime можуть натомість повторювати цей task; однієї відмови на боці SDK недостатньо для повного контракту відновлення.
 
-Перевірте точний run через `await client.describe_workflow_run(workflow_id, run_id)` і debug endpoint вибраного run. Відновивши сумісний метод входу, використайте HTTP-маршрут repair вибраного run із [процедури відновлення](../failures-and-recovery.md#service-entry-recovery). `await client.repair_workflow(workflow_id)` та `handle.repair()` натомість адресують поточний run екземпляра; жоден не приймає аргумент run id. Збережіть початкові вхід, історію, namespace, queue, build і дедлайни. Для зміни команд розмістіть `ctx.get_version` усередині сумісного методу та перевірте холодний replay через [маршрутизацію визначень](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Перевірте точний run через `await client.describe_workflow_run(workflow_id, run_id)` і debug endpoint вибраного run. Відновивши сумісний метод входу, використайте HTTP-маршрут repair вибраного run із [процедури відновлення](../failures-and-recovery.md#service-entry-recovery). `await client.repair_workflow(workflow_id)` та `handle.repair()` натомість адресують поточний run екземпляра; жоден не приймає аргумент run id. Збережіть початкові вхід, історію, namespace, queue, build і дедлайни. Для зміни команд розмістіть `ctx.get_version` усередині сумісного методу та перевірте холодний replay, як описано в розділі [Коли запуск не може продовжитися з новим кодом](../features/versioning.md#blocked-run).
 
 ### Час workflow та стійкі очікування {#workflow-time-and-durable-waits}
 
@@ -1041,7 +1038,7 @@ SDK читають цей час лише тоді, коли задоволен�
 
 ### Повторні спроби й тайм-аути activity {#activity-retries-and-timeouts}
 
-Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](./activity-options.md#default-remote-activity-deadline). Без політики повторних спроб активність має [одну спробу](./activity-options.md#default-attempts).
+Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](../defining-workflows/activities.md#options). Без політики повторних спроб активність має [одну спробу](../defining-workflows/activities.md#options).
 
 Використовуйте `ActivityRetryPolicy` і параметри тайм-ауту
 `ctx.schedule_activity(...)`, якщо виклик потребує іншого бюджету retry
@@ -1075,7 +1072,7 @@ receipt = yield ctx.schedule_activity(
 на надійному виконанні під час планування, тому наступні розгортання
 не змінюють активних спроб.
 
-`ctx.schedule_activity(..., queue="payments-v2")` вибирає чергу нового виконання activity. Уже записані activity, їхні повторні спроби та відновлені завдання зберігають початкову чергу. Зміна `Worker.task_queue` не переміщує ці завдання або чергу workflow наявних запусків. Залишайте сумісний старий пул доступним, доки не врахуєте всі залежності; див. [зафіксовані черги activity](./task-matching-dispatch.md#recorded-activity-queues).
+`ctx.schedule_activity(..., queue="payments-v2")` вибирає чергу нового виконання activity. Уже записані activity, їхні повторні спроби та відновлені завдання зберігають початкову чергу. Зміна `Worker.task_queue` не переміщує ці завдання або чергу workflow наявних запусків. Залишайте сумісний старий пул доступним, доки не врахуєте всі залежності; див. [Перенесення activity в іншу чергу](./task-queue-admission.md#recorded-activity-queues).
 
 ### Правила детермінізму {#determinism-rules}
 
@@ -1312,7 +1309,7 @@ activity inline не мають допущеного ID виконання й н
 а не доказом активного claim чи дозволом на зовнішній ефект. Зберігайте
 облікові дані, fencing поточної спроби та узгодження результатів.
 Спільний контракт ідемпотентності див. у
-[гарантіях виконання](../constraints/execution-guarantees.md#service-activity-identity).
+[гарантіях виконання](../constraints/execution-guarantees.md#default-idempotency-surfaces).
 
 #### Отримана retry policy та початкова спроба {#activity-retry-metadata}
 
@@ -1639,7 +1636,7 @@ worker = Worker(
 
 ### Worker sessions {#worker-sessions}
 
-Використовуйте `WorkerSessionOptions`, коли послідовним віддаленим activity потрібен локальний ресурс одного worker. Див. [вимоги версій для переносимої прив’язки](./portable-worker-affinity.md). Задавайте унікальний `job_id` для кожного запуску workflow, щоб новий запуск не використовував завершений ідентифікатор сесії.
+Використовуйте `WorkerSessionOptions`, коли послідовним віддаленим activity потрібен локальний ресурс одного worker. Див. [Сесії worker](../features/worker-sessions.md). Задавайте унікальний `job_id` для кожного запуску workflow, щоб новий запуск не використовував завершений ідентифікатор сесії.
 
 Кеш нижче є тимчасовим. Кожна activity може відновити його з надійно збережених бізнес-вхідних даних, тому новий власник не залежить від пам’яті попереднього процесу:
 

@@ -1,15 +1,17 @@
 ---
 sidebar_position: 2
 title: Activities
-description: Define activities for side effects, call them from workflow code with retries, timeouts and task-queue routing, and use their durable identity for idempotency.
+description: Define an activity, call it from a workflow with retries and time limits, make it safe to run twice, and stop retries for a failure that can't be repaired, in Go, PHP, Python, Rust and TypeScript.
 tags:
-  - authoring
   - activities
   - retries
+  - timeouts
 keywords:
-  - durable workflow activity
-  - activity options
-  - activity execution id
+  - define activity
+  - activity retry policy
+  - activity timeout
+  - idempotency key
+  - non-retryable error
 ---
 
 import Tabs from '@theme/Tabs';
@@ -17,50 +19,16 @@ import TabItem from '@theme/TabItem';
 
 # Activities {#activities}
 
-An activity is a unit of work with side effects, such as an API request, a
-database write or an email. Activities run on your workers, like workflows,
-but they are not replayed. The Server schedules them, retries them, enforces
-their deadlines and records their outcome in the workflow's history.
-
-:::note Durable execution contract
-An ordinary activity is a task on a task queue that any worker registering
-its type can claim. [Local activities](/docs/features/local-activities) run a
-short activity inside the workflow worker during the workflow task and still
-record activity history. [Worker sessions](/docs/features/worker-sessions)
-keep several activity calls on one worker. [Sticky execution](/docs/features/sticky-execution)
-is a replay optimization, not a correctness contract. See the
-[Activity Execution Model](/docs/features/activity-execution-model) for the
-exact contracts.
-:::
-
-## What the Server records {#what-the-server-records}
-
-When workflow code calls an activity, the worker returns a
-`schedule_activity` command. The Server then:
-
-- records an `ActivityScheduled` event and creates an **activity execution**
-  with a stable `activity_execution_id`;
-- puts an activity task on the command's `queue`, or on the workflow's task
-  queue when the call names none;
-- creates one **attempt**, with its own `activity_attempt_id`, each time a
-  worker claims the task, and leases the attempt to that worker;
-- records the retry policy and timeouts with the command, retries a failed
-  attempt by that recorded policy, and fails an attempt whose deadline
-  passes;
-- records `ActivityCompleted` or `ActivityFailed` once, and wakes the workflow
-  with a new workflow task.
-
-On Native Server 3.35.0 and later, an activity that sets none of the
-start-to-close, schedule-to-close and heartbeat timeouts gets a
-[one-hour default deadline](../polyglot/activity-options.md#default-remote-activity-deadline).
-The Server refuses a late completion from an attempt that is already closed,
-for example because its lease expired.
+An activity is a step that touches something outside the workflow, such as an
+API request, a database write or an email. The Server puts it on a task queue, a
+worker runs it, and the result goes into the history. When the workflow is
+replayed, it gets the recorded result, and the activity doesn't run again.
 
 ## Define and call an activity {#define-and-call}
 
-Each example defines `orders.charge` and calls it from a workflow on the
-`payments` queue, with five attempts, retry delays of 1, 2, 4 and 8 seconds,
-and a 30-second limit for each attempt.
+Each example defines `orders.charge` and calls it on the `payments` queue. It
+allows five attempts, with 1, 2, 4 and 8 seconds between them, and 30 seconds
+for each attempt.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -101,8 +69,6 @@ func chargeOrder(ctx workflow.Context, input ChargeInput) (string, error) {
 }
 ```
 
-Register the function with `worker.RegisterActivity(&registry, Charge, charge)`.
-See [Activities](../polyglot/go.md#activities) in the Go SDK guide.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -141,8 +107,6 @@ final class ChargeOrderWorkflow
 }
 ```
 
-See [Activity retry context and owning run](../polyglot/php.md#activity-retry-context)
-in the PHP SDK guide.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -168,8 +132,6 @@ class ChargeOrderWorkflow:
         ))
 ```
 
-See [Defining Activities](../polyglot/python.md#defining-activities) in the
-Python SDK guide.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -203,9 +165,6 @@ pub fn register(worker: &mut Worker) {
 }
 ```
 
-See [Positional activity arguments](../polyglot/rust.md#positional-activity-arguments)
-and [Activity retry backoff](../polyglot/rust.md#activity-retry-backoff) in the
-Rust SDK guide.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -231,30 +190,49 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 });
 ```
 
-Options can also be set once on the reference with
-`defineActivity(name, options)`. See [Activities](../polyglot/typescript.md#activities)
-in the TypeScript SDK guide.
 
 </TabItem>
 </Tabs>
 
-[Activity options across SDKs](../polyglot/activity-options.md) maps every
-option, its unit and the Server field it sets.
+Any worker that polls the queue and knows the activity can run it, in any of the
+five languages. Leave the queue out to use the workflow's own.
 
-## Idempotency and durable identity {#idempotency-and-durable-identity}
+## Retries and time limits {#options}
 
-The same logical activity can run more than once. When an attempt fails, times
-out or loses its worker, the Server starts another if the
-[retry policy](../polyglot/activity-options.md#default-attempts) allows it.
-Without a policy there is one attempt, but that one can still do its work and
-be lost before it reports back. So the effect must be safe to repeat. Each
-attempt carries the identity the Server assigned:
+**Without a retry policy, an activity gets one attempt.** A worker that crashes
+uses it up. The activity then fails, and so does the workflow, unless it handles
+the error. So set a policy on every activity that is safe to repeat, and a
+start-to-close timeout, so the Server notices a lost worker.
 
-- The **activity execution ID** names one logical activity across all its
-  retries. Use it as the idempotency key for a remote system.
-- The **attempt ID** names one try. Use it only when the remote system must
-  tell tries apart.
-- The **attempt number** counts tries, starting at 1.
+| Option | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| Task queue | `TaskQueue: "payments"` | `'queue' => 'payments'` | `queue="payments"` | `.task_queue("payments")` | `taskQueue: 'payments'` |
+| Attempts, including the first | `RetryPolicy: &workflow.ActivityRetryPolicy{MaxAttempts: 5}` | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy(max_attempts=5)` | `ActivityRetryPolicy::new(5)` | `retryPolicy: { maxAttempts: 5 }` |
+| Retry delays | `Backoff: []time.Duration{..}` in `RetryPolicy`, whole seconds | `'backoff_seconds' => [1, 2, 4]` in `retry_policy`, whole seconds | `backoff_seconds=[1, 2, 4]`, whole seconds, or `ActivityRetryPolicy.exponential(..)` | `.backoff_intervals([..])` with `Duration` values, or `.exponential_backoff(initial, coefficient, maximum)` | `backoffSeconds: [1, 2, 4]` in `retryPolicy`, whole seconds |
+| Failure types that are not retried | `NonRetryableErrorTypes: []string{..}` in `RetryPolicy` | `'non_retryable_error_types' => [..]` in `retry_policy` | `non_retryable_error_types=[..]` | `.non_retryable_error_types([..])` or `.non_retryable_error_type(..)` | `nonRetryableErrorTypes: [..]` in `retryPolicy` |
+| One attempt, from start to finish | `StartToCloseTimeout: 30 * time.Second` | `'start_to_close_timeout' => 30` | `start_to_close_timeout=30` | `.start_to_close_timeout(Duration)` | `startToCloseTimeout: 30` |
+| Wait in the queue before an attempt starts | `ScheduleToStartTimeout: time.Minute` | `'schedule_to_start_timeout' => 60` | `schedule_to_start_timeout=60` | `.schedule_to_start_timeout(Duration)` | `scheduleToStartTimeout: 60` |
+| The whole activity, across all attempts | `ScheduleToCloseTimeout: 10 * time.Minute` | `'schedule_to_close_timeout' => 600` | `schedule_to_close_timeout=600` | `.schedule_to_close_timeout(Duration)` | `scheduleToCloseTimeout: 600` |
+| Longest gap between heartbeats | `HeartbeatTimeout: 15 * time.Second` | `'heartbeat_timeout' => 15` | `heartbeat_timeout=15` | `.heartbeat_timeout(Duration)` | `heartbeatTimeout: 15` |
+
+- **Units:** the Server counts whole seconds. Go and TypeScript refuse a
+  fraction, the other SDKs round up.
+- **Fewer delays than retries:** the last delay repeats.
+- **No time limit set:** each attempt gets one hour. A namespace can have its own
+  value, `default_activity_start_to_close_timeout_seconds`.
+- **A policy without a number of attempts** allows one, but three in Python.
+- **An activity keeps the options it was started with,** also after you change
+  the code.
+
+An activity that runs for minutes should send [heartbeats](../features/heartbeats.md).
+Then the Server notices a lost worker within seconds. For all the time limits
+and how they work together, see [Timeouts](../features/timeouts.md#activity-timeouts).
+
+## Make it safe to run twice {#idempotency-and-durable-identity}
+
+An attempt can finish its work and be lost before it reports back. The next
+attempt then does the work again. Pass the **execution ID** to the other system
+as its idempotency key. It stays the same for all attempts of one activity:
 
 | SDK | Execution ID | Attempt ID and number | Owning workflow and run |
 | --- | --- | --- | --- |
@@ -264,19 +242,76 @@ attempt carries the identity the Server assigned:
 | Rust | `ctx.activity_execution_id()` | `ctx.activity_attempt_id`, `ctx.attempt_number` | `ctx.workflow_id()`, `ctx.run_id()` |
 | TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
 
-A worker can finish the remote work, lose its lease and report late. The Server
-then refuses the late report because that attempt is already closed, but the
-remote effect may still have happened. See
-[Execution Guarantees and Idempotency](/docs/constraints/execution-guarantees),
-[Heartbeats](/docs/features/heartbeats) and
-[Failures and Recovery](/docs/failures-and-recovery).
+[Execution guarantees](../constraints/execution-guarantees.md) says what runs
+once and what can run twice.
 
-## Local activities and side effects {#local-activities-and-side-effects}
+## Stop retrying {#portable-activity-failures}
 
-A [local activity](/docs/features/local-activities) runs a short, idempotent
-activity inside the workflow worker during the workflow task. It still
-records activity history, retries and timeouts, but it takes no task queue
-and no schedule-to-start timeout, because no activity task is created.
+Some failures don't go away with another attempt. Give such a failure a type, and
+mark it as not retryable:
 
-To record a replay-safe value without running an activity, such as a random
-ID, use a [side effect](/docs/features/side-effects) instead.
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+return "", &dw.ApplicationError{
+	Type:         "ledger.period_closed",
+	Message:      "The ledger period is closed.",
+	NonRetryable: true,
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+
+throw ActivityFailure::nonRetryable('ledger.period_closed', 'The ledger period is closed.');
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import ActivityFailure
+
+raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", non_retryable=True)
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::ActivityError;
+
+return Err(ActivityError::new("ledger.period_closed", "The ledger period is closed.")
+    .non_retryable(true)
+    .into());
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts
+import { ApplicationFailure } from '@durable-workflow/sdk';
+
+throw ApplicationFailure.nonRetryable('The ledger period is closed.', 'ledger.period_closed');
+```
+
+</TabItem>
+</Tabs>
+
+The workflow can also decide this. List the type in the retry policy, in the row
+"Failure types that are not retried" above. The type has to match exactly.
+[Failures and Recovery](../failures-and-recovery.md) shows how a workflow
+handles the error.
+
+## Which kind of activity {#choosing-a-primitive}
+
+| You need | Use |
+| --- | --- |
+| A remote call, slow work, or workers of its own | An activity, as on this page |
+| Something short, without a task queue | A [local activity](../features/local-activities.md) |
+| Several activities on the same machine, for a file or a GPU | A [worker session](../features/worker-sessions.md) |
+| Only a random value or a new ID | A [side effect](../features/side-effects.md) |

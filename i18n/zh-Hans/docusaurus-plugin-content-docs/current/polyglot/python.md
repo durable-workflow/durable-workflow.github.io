@@ -55,11 +55,11 @@ scripts/dev python-django
 
 SDK 面向与 PHP 包相同的持久模型：实例 ID、运行 ID、历史事件、任务队列和类型键跨语言共享。Python Worker 可以处理 PHP 编写工作流的活动，反之亦然。
 
-各 SDK 和 CLI 支持哪些功能，见[能力索引](/docs/capabilities/)。
+[各 SDK 支持的功能](/docs/capabilities/)比较了五种 SDK。
 
 构造函数签名、返回类型、异常类和指标名称见生成的 [Python SDK API 参考](https://python.durable-workflow.com/)。
 
-Worker 可以把近期的历史保留在内存中，从而减少重放。这种粘性执行默认关闭，需要在每个 Worker 上启用。参见[可移植 Worker 亲和性](/docs/polyglot/portable-worker-affinity)及 [Python 指南与可运行示例](https://python.durable-workflow.com/guides/sticky-execution/)。
+Worker 可以把近期的历史保留在内存中，从而减少重放。这种粘性执行默认关闭，需要在每个 Worker 上启用。参见[粘性执行](/docs/features/sticky-execution)及 [Python 指南与可运行示例](https://python.durable-workflow.com/guides/sticky-execution/)。
 
 ## 客户端 API 参考 {#client-api-reference}
 
@@ -229,7 +229,7 @@ driver = external_storage_driver_from_policy(
 | `await client.drain_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | 将构建 ID 群组标记为排空，使其停止认领新任务。传入 `build_id=None` 排空无版本 Worker。操作幂等。 |
 | `await client.resume_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | 撤销之前的排空，使群组能再次认领工作。传入 `build_id=None` 恢复无版本 Worker。操作幂等。 |
 
-任务队列返回类型提供嵌套的 `TaskQueueAdmission`、`TaskQueueTaskAdmission`、`TaskQueueQueryAdmission`、`TaskQueueBuildIdCohort`、`TaskQueueBuildIdRollout` 和 `TaskQueueBuildIdRolloutState` 数据类，使脚本无需解析自然语言输出即可检查 Server 容量及构建 ID 发布。端到端发布流程见 [Worker 构建 ID 发布](/docs/polyglot/worker-build-id-rollout)；这些方法对应的 CLI 是 `dw task-queue:build-ids`、`dw task-queue:drain` 和 `dw task-queue:resume`。
+任务队列返回类型提供嵌套的 `TaskQueueAdmission`、`TaskQueueTaskAdmission`、`TaskQueueQueryAdmission`、`TaskQueueBuildIdCohort`、`TaskQueueBuildIdRollout` 和 `TaskQueueBuildIdRolloutState` 数据类，使脚本无需解析自然语言输出即可检查 Server 容量及构建 ID 发布。端到端发布流程见[不停机部署 Worker 和 Server](/docs/polyglot/worker-build-id-rollout)；这些方法对应的 CLI 是 `dw task-queue:build-ids`、`dw task-queue:drain` 和 `dw task-queue:resume`。
 
 ### 工作流操作 {#workflow-operations}
 
@@ -272,7 +272,7 @@ driver = external_storage_driver_from_policy(
 | `await handle.cancel(reason=None)` | `client.cancel_workflow(...)` |
 | `await handle.terminate(reason=None)` | `client.terminate_workflow(...)` |
 
-两个操作都立即关闭 Server 运行，并产生不同终态结果。`cancel_workflow` 不向工作流代码交付协作请求，也不运行 saga/finally 清理。有时限的工作流清理应配合协作 Worker 使用 `request_cancellation()`。操作策略、监督和恢复见[协作式取消指南](/docs/polyglot/cancellation)。如需在运行继续的同时取消工作流的一部分，请使用[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)。
+两个操作都立即关闭 Server 运行，并产生不同终态结果。`cancel_workflow` 不向工作流代码交付协作请求，也不运行 saga/finally 清理。有时限的工作流清理应配合协作 Worker 使用 `request_cancellation()`。清理可以做什么，参见[取消页面](/docs/features/cancel-and-terminate)。如需在运行继续的同时取消工作流的一部分，请使用[取消作用域](/docs/features/cancel-and-terminate#cancellation-scopes)。
 
 ### 当前工作流的身份标识 {#workflow-identity}
 
@@ -389,7 +389,7 @@ Worker 注册表展示 Server 最近见过哪些 Worker，以及每个 Worker �
 
 `repair_pass` 运行一次任务修复扫描。不传过滤条件时，Server 在整个命名空间内执行；传入 `run_ids` 缩小到特定工作流运行列表，或传入 `instance_id` 限定为单个活动实例。
 
-不传 `run_ids` 时，`retention_pass` 要求 Server 根据当前命名空间策略清理过期终态运行，最多到扫描上限。显式 `run_ids` 直接定位已关闭运行，绕过该年龄扫描，可以清理比有限保留窗口更新的历史。永久保留和已归档运行保护仍适用。配套的 `retention_status()` 报告当前策略、截止时间及有限的符合条件列表，不删除历史。缩短策略或提交显式目标前，请审查[保留过程](./server.md#retention)。
+不传 `run_ids` 时，`retention_pass` 要求 Server 根据当前命名空间策略清理过期终态运行，最多到扫描上限。显式 `run_ids` 直接定位已关闭运行，绕过该年龄扫描，可以清理比有限保留窗口更新的历史。永久保留和已归档运行保护仍适用。配套的 `retention_status()` 报告当前策略、截止时间及有限的符合条件列表，不删除历史。缩短策略或提交显式目标前，请审查[保留过程](../retention.md)。
 
 `activity_timeout_pass` 对已经超过截止时间的活动执行强制执行从启动到关闭和从调度到关闭的截止时间。不传过滤条件时，Server 处理任意过期活动执行，最多到扫描上限；传入 `execution_ids` 定位特定列表，或用 `limit` 限制单次轮次。
 
@@ -560,7 +560,7 @@ Worker 会在调用 `run(ctx, *start_input)` 前，将已记录参数绑定到�
 
 Worker 会自动声明 `workflow_entry_arguments_validation`。使用经过验证的 Server 时，失败任务的重放会被阻止，而原运行保持非终态。较旧的运行时可能重试该任务；仅 SDK 端的拒绝并不能确立完整恢复契约。
 
-使用 `await client.describe_workflow_run(workflow_id, run_id)` 和指定运行的调试端点检查确切运行。恢复兼容入口方法后，使用[恢复流程](../failures-and-recovery.md#service-entry-recovery)中指定运行的 HTTP 修复路由。相反，`await client.repair_workflow(workflow_id)` 和 `handle.repair()` 会解析实例的当前运行；两者都不接受运行 ID 参数。请保留原输入、历史、命名空间、队列、构建和截止时间。若要改变命令，请将 `ctx.get_version` 放在兼容方法内部，并通过[定义路由](./worker-compatibility-routing.md#definition-fingerprint-evolution)验证冷重放。
+使用 `await client.describe_workflow_run(workflow_id, run_id)` 和指定运行的调试端点检查确切运行。恢复兼容入口方法后，使用[恢复流程](../failures-and-recovery.md#service-entry-recovery)中指定运行的 HTTP 修复路由。相反，`await client.repair_workflow(workflow_id)` 和 `handle.repair()` 会解析实例的当前运行；两者都不接受运行 ID 参数。请保留原输入、历史、命名空间、队列、构建和截止时间。若要改变命令，请将 `ctx.get_version` 放在兼容方法内部，并按照[当运行无法跟上新代码时](../features/versioning.md#blocked-run)中的说明验证冷重放。
 
 ### 工作流时间与持久等待 {#workflow-time-and-durable-waits}
 
@@ -816,7 +816,7 @@ continue-as-new 明确传递。独立流或运行不会因拥有时间戳而获�
 
 ### 活动重试与超时 {#activity-retries-and-timeouts}
 
-从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。没有重试策略时，活动只有[一次尝试](./activity-options.md#default-attempts)。
+从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](../defining-workflows/activities.md#options)。没有重试策略时，活动只有[一次尝试](../defining-workflows/activities.md#options)。
 
 某个活动调用需要不同于默认单次尝试行为的重试预算或截止时间时，在 `ctx.schedule_activity(...)` 上使用 `ActivityRetryPolicy` 和超时关键字参数：
 
@@ -843,7 +843,7 @@ receipt = yield ctx.schedule_activity(
 
 `start_to_close_timeout` 限制 Worker 启动后的单次尝试。`schedule_to_close_timeout` 限制跨所有尝试的整个活动执行。`heartbeat_timeout` 要求长时间运行活动在间隔到期前调用 `activity.context().heartbeat(...)`。活动被调度时，重试策略作为快照写入持久活动执行，因此后续部署不会改变已经运行的尝试。
 
-`ctx.schedule_activity(..., queue="payments-v2")` 为新调度的活动执行选择队列。已记录的活动及其重试和修复后的任务仍保留原队列。更改 `Worker.task_queue` 不会移动这些任务，也不会改变现有运行的工作流队列。在核实所有依赖之前，应保留处理旧队列的兼容 Worker；请参阅[已记录的活动队列](./task-matching-dispatch.md#recorded-activity-queues)。
+`ctx.schedule_activity(..., queue="payments-v2")` 为新调度的活动执行选择队列。已记录的活动及其重试和修复后的任务仍保留原队列。更改 `Worker.task_queue` 不会移动这些任务，也不会改变现有运行的工作流队列。在核实所有依赖之前，应保留处理旧队列的兼容 Worker；请参阅[将活动移到另一个队列](./task-queue-admission.md#recorded-activity-queues)。
 
 ### 确定性规则 {#determinism-rules}
 
@@ -1032,7 +1032,7 @@ ID。不使用 Server 的 mock 不会创建 Server 活动身份。
 示例见 SDK 的[幂等键辅助函数和活动身份指南](https://python.durable-workflow.com/sdk-reference/#activity-execution-identity)。
 为不同的外部操作添加稳定的操作后缀，并确保下游服务遵守幂等键。执行 ID 是公开元数据，
 既不能证明 claim 仍然有效，也不是产生外部副作用的授权。请保留凭据、当前尝试的
-fencing 和结果对账。共享幂等契约见[执行保证](../constraints/execution-guarantees.md#service-activity-identity)。
+fencing 和结果对账。共享幂等契约见[执行保证](../constraints/execution-guarantees.md#default-idempotency-surfaces)。
 
 #### 收到的重试策略与原始尝试次数 {#activity-retry-metadata}
 
@@ -1318,7 +1318,7 @@ worker = Worker(
 
 ### Worker 会话 {#worker-sessions}
 
-当多个顺序执行的远程活动需要同一个 Worker 的本地资源时，使用 `WorkerSessionOptions`。参见[可移植亲和性的版本要求](./portable-worker-affinity.md)。每次工作流运行应使用唯一的 `job_id`，避免新运行重复使用已终止的会话 ID。
+当多个顺序执行的远程活动需要同一个 Worker 的本地资源时，使用 `WorkerSessionOptions`。参见[Worker 会话](../features/worker-sessions.md)。每次工作流运行应使用唯一的 `job_id`，避免新运行重复使用已终止的会话 ID。
 
 下方缓存是可丢弃的。每个活动都能根据持久保存的业务输入重建缓存，因此替代持有者不依赖上一个进程的内存：
 

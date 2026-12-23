@@ -65,7 +65,7 @@ Tant que l'exécution a une demande d'annulation, une finalisation ne peut
 porter que `schedule_activity`, `start_timer`, `record_local_activity`,
 `record_side_effect`, `complete_workflow` et `fail_workflow`. Toute autre
 commande donne `422 cancellation_cleanup_command_not_available`. Consultez
-l'[annulation coopérative](./cancellation.md).
+l'[annulation coopérative](../features/cancel-and-terminate.md).
 
 ### Séquences d'étape {#step-sequences}
 
@@ -146,7 +146,7 @@ première tâche de l'activité sur sa file.
 | `schedule_to_start_timeout` | entier en secondes ≥ 1 | non | Limite de l'attente en file avant le début d'une tentative. |
 | `schedule_to_close_timeout` | entier en secondes ≥ 1 | non | Limite pour l'exécution complète, nouvelles tentatives comprises. |
 | `heartbeat_timeout` | entier en secondes ≥ 1 | non | Intervalle maximal entre deux heartbeats. |
-| `worker_session` | objet | non | Attache les tentatives à une session de worker : `session_id`, `connection`, `queue`, `requirements`, `lease_seconds`, `ttl_seconds`, `max_concurrent_activities`, `create_if_missing`, `allow_reacquire_after_failure`. Consultez l'[affinité portable des workers](./portable-worker-affinity.md). |
+| `worker_session` | objet | non | Attache les tentatives à une session de worker : `session_id`, `connection`, `queue`, `requirements`, `lease_seconds`, `ttl_seconds`, `max_concurrent_activities`, `create_if_missing`, `allow_reacquire_after_failure`. Consultez [Sessions de worker](../features/worker-sessions.md). |
 | `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` ou `abandon` | non | La façon dont un workflow en attente traite l'annulation de l'activité. Nécessite le protocole 1.20 et une réclamation par un worker coopératif ; sinon `409 activity_cancellation_policy_not_supported`. `abandon` nécessite aussi `schedule_to_close_timeout`. |
 | `cancellation_scope_id` | chaîne | non | Consultez [Appartenance à une portée d'annulation](#cancellation-scope-membership). |
 | champs de groupe et de sélection | | non | Consultez [Groupes parallèles](#parallel-groups) et [Sélections](#selections). |
@@ -196,7 +196,7 @@ l'enfant.
 | `retry_policy` | objet | non | La même forme que sur `schedule_activity`. Les nouvelles tentatives suivent une exécution enfant échouée. |
 | `execution_timeout_seconds` | entier ≥ 1 | non | Limite pour l'exécution complète de l'enfant. |
 | `run_timeout_seconds` | entier ≥ 1 | non | Limite pour une exécution enfant. Ne doit pas dépasser `execution_timeout_seconds`. |
-| `timeout_cleanup_seconds` | entier ≥ 1 | non | Le délai propre de l'enfant pour le [nettoyage après expiration](./cancellation.md). |
+| `timeout_cleanup_seconds` | entier ≥ 1 | non | Le délai propre de l'enfant pour le [nettoyage après expiration](../features/cancel-and-terminate.md). |
 | `await` | `result` ou `started` | non | `result`, la valeur par défaut, donne au parent son tour suivant quand l'enfant se résout. `started` lui donne un tour dès que le démarrage est validé. |
 | `cancellation_scope_id` | chaîne | non | Consultez [Appartenance à une portée d'annulation](#cancellation-scope-membership). |
 | champs de groupe et de sélection | | non | Consultez [Groupes parallèles](#parallel-groups) et [Sélections](#selections). |
@@ -400,7 +400,7 @@ enregistre `VersionMarkerRecorded`.
 Une version en dehors de l'intervalle `min_supported` à `max_supported`, ou
 un minimum supérieur au maximum, donne `409 invalid_commands`. Un champ qui
 appartient à une autre commande est refusé. Un marqueur pour un
-[correctif échelonné](./staged-patches.md) peut aussi être refusé avec
+[correctif échelonné](../features/versioning.md#staged-patches) peut aussi être refusé avec
 `409 staged_workflow_patch_already_recorded`,
 `staged_workflow_patch_unready` ou `staged_workflow_patch_marker_mismatch`.
 
@@ -485,7 +485,7 @@ Envoie un signal à un autre workflow du même espace de noms. Le Server admet
 le signal sur la cible dans la même transaction, enregistre
 `ExternalSignalRequested` puis `ExternalSignalDelivered` ou
 `ExternalSignalFailed`, et donne à l'émetteur un tour pour lire l'issue.
-Consultez [Signaler un autre workflow](./workflow-signals.md#signal-another-workflow).
+Consultez [Signaler un autre workflow](../features/signals.md#signal-another-workflow).
 
 | Champ | Type | Obligatoire | Signification |
 | --- | --- | --- | --- |
@@ -558,7 +558,7 @@ donne `403 service_operation_forbidden`.
 Termine l'exécution. Le Server enregistre `WorkflowCompleted` avec le
 résultat comme `output`, annule les activités et temporisateurs ouverts de
 l'exécution, ferme les mises à jour en attente et applique les
-[politiques de fermeture du parent](./cancellation.md) à ses enfants.
+[politiques de fermeture du parent](../features/cancel-and-terminate.md) à ses enfants.
 
 | Champ | Type | Obligatoire | Signification |
 | --- | --- | --- | --- |
@@ -575,7 +575,7 @@ une demande d'annulation se ferme plutôt comme annulée.
 
 Fait échouer l'exécution. Le Server enregistre `WorkflowFailed`. Une
 exécution qui a une demande d'annulation se ferme comme annulée, et une
-exécution en [nettoyage après expiration](./cancellation.md) se ferme comme
+exécution en [nettoyage après expiration](../features/cancel-and-terminate.md) se ferme comme
 expirée. Un signal non livré ne diffère pas cette fermeture.
 
 | Champ | Type | Obligatoire | Signification |

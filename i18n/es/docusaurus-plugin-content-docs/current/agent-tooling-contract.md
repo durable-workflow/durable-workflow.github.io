@@ -106,6 +106,6 @@ La invariante sigue siendo legible para las personas: los workflows registran de
 
 - [Desarrollo asistido por IA](./ai-assisted-development.md)
 - [Ciclo de operación para agentes](./agent-operating-loop.md)
-- [Capacidades de clientes y workers](./polyglot/cli-python-parity.md)
+- [Qué admite cada SDK](./capabilities.md)
 - [Referencia de la API HTTP del Server](./polyglot/server-api-reference.md)
 - [Monitorización](./monitoring.md)

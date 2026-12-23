@@ -62,7 +62,7 @@ In der Datenbank gespeicherte Betriebseinstellungen haben einen anderen Lebenszy
 
 | Einstellung | Änderung ohne Neustart | Geltung und Grenzen |
 | --- | --- | --- |
-| Namespace-Beschreibung und Aufbewahrung | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage) oder [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | Die Regel steuert spätere Aufbewahrungsdurchläufe. Ihre Änderung stellt bereits entfernte Daten nicht wieder her. Siehe [Server-Aufbewahrung](/docs/polyglot/server#retention). |
+| Namespace-Beschreibung und Aufbewahrung | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage) oder [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | Die Regel steuert spätere Aufbewahrungsdurchläufe. Ihre Änderung stellt bereits entfernte Daten nicht wieder her. Siehe [Server-Aufbewahrung](/docs/retention). |
 | Externe Payload-Speicherregel des Namespace | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | Ändert die gespeicherte Namespace-Regel. Prozesseinstellungen erfordern weiterhin den oben beschriebenen Neustart. Erhalten Sie den Zugriff auf Objekte, auf die bestehende Läufe verweisen. |
 | Suchattributdefinitionen des Namespace | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | Aktualisiert die Registrierung für nachfolgende Anfragen. Ändert weder die Workflow-Historie noch umgebungsbasierte Größen- und Anzahlgrenzen. |
 
@@ -113,7 +113,7 @@ Diese Werte steuern die Zeitbudgets für Long-Polls und die Anzahl der Polls, di
 | `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | nicht gesetzt | Datenbankverbindungen im Anfrage-Pool, die Worker-Poll-Prüfungen für Zustands-, Bereitschafts- und Steuerungsanfragen frei lassen. Ohne Wert sind keine reserviert. | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Höchstzahl der an jeden veralteten Worker geleasten Workflow-Aufgaben, die eine Poll-Prüfung wiederherstellt, mindestens 1. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 
-Sticky Execution hat keine eigenen Umgebungsvariablen im Server-Image. Zur Sticky Execution in den einzelnen SDKs siehe die [Unterstützungsmatrix](/docs/polyglot/portable-worker-affinity/).
+Sticky Execution hat keine eigenen Umgebungsvariablen im Server-Image. Die Einstellungen in den einzelnen SDKs beschreibt [Sticky Execution](/docs/features/sticky-execution/).
 
 ## Worker-Protokoll und Abfragetransport {#worker-protocol-and-query-transport}
 

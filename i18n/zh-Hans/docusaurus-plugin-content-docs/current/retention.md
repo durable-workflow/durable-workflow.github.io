@@ -52,14 +52,44 @@ Server 的维护流程每分钟清理一次符合条件的运行，从最旧的�
 
 ## 更改保留策略 {#change-retention}
 
-带 `retention_mode` 和 `retention_days` 的 `PUT /api/namespaces/{namespace}`，
-或 `dw namespace:update <name> --retention=<days>`，会立即更改策略。每一轮清理都应用命名空间的**当前**策略，
-因此缩短保留期可能让较旧的运行在下一轮变为符合条件，而延长保留期并不会恢复任何已清理的内容。
+```bash
+dw namespace:update orders-prod --retention=90
+```
 
-要先查看效果，请用 `POST /api/namespaces/{namespace}/retention-plan` 请求一份计划，然后在计划仍然有效时用
-`POST /api/namespaces/{namespace}/retention-plan/apply` 应用它。该计划会统计变为符合条件或不再符合条件的运行，
-以及保留措施将会保护的运行，且不做任何更改。参见
-[检查保留策略变更](./polyglot/server.md#review-a-retention-change)。
+更改会立即生效，**对已经关闭的运行也同样适用**。如果缩短时长，较旧的运行可能一分钟后就会消失。如果延长时长，已删除的运行不会恢复。
+
+要保留所有内容，请在下面的计划中使用 `--retention-mode=forever` 代替 `--retention=7`。
+
+### 先查看影响 {#preview-and-apply-a-retention-change}
+
+在缩短时长之前，请先请求一份计划。它不会更改任何内容：
+
+```bash
+dw namespace:retention-plan orders-prod --retention=7 --json > plan.json
+```
+
+| 响应中的字段 | 含义 |
+| --- | --- |
+| `retroactive` | 新时长更短时为 `true`，此时已经关闭的运行可能会被删除 |
+| `changes.newly_eligible` | 有多少个这样的运行，最多附带五个示例 |
+| `exclusions` | 仍会保留的内容，例如已归档的运行和未关闭的运行 |
+| `policy_revision`、`plan_revision` | 下一步需要用到 |
+
+带有 `complete: false` 的数量是最小值，因为 Server 停止了计数。
+
+然后原样应用这份计划。文件中已包含两个修订版本：
+
+```bash
+dw namespace:retention-apply orders-prod --plan-file=plan.json --confirm-retroactive-pruning
+```
+
+| 拒绝原因 | 处理方法 |
+| --- | --- |
+| `retention_policy_revision_stale` | 有人更改了命名空间。请重新请求计划 |
+| `retention_plan_revision_mismatch` | 你发送的值与计划中的不同 |
+| `retention_pruning_confirmation_required` | 查看将被删除的运行，然后添加 `--confirm-retroactive-pruning` |
+
+计划并不是固定的列表。之后才关闭或达到时长的运行也会被删除。
 
 ## 运行一轮保留清理 {#run-a-retention-pass}
 
@@ -177,6 +207,5 @@ curl --fail-with-body "$DURABLE_WORKFLOW_SERVER_URL/api/workflows/$WORKFLOW_ID/r
 
 ## 另请参阅 {#see-also}
 
-- [Server 保留设置](./polyglot/server.md#retention)
 - [外部载荷存储](./features/external-payload-storage.md)
 - [测试：部署前进行重放](./testing.md#replay-before-deployment)

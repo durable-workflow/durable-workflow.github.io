@@ -64,7 +64,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
   -H "X-Namespace: default" | jq '.control_plane.version, .worker_protocol.version'
 ```
 
-`/api/cluster/info` は対応バージョンを広告するエンドポイントなので、意図的にコントロールプレーンバージョンヘッダーを要求しません。応答から判断する方法は、[Server の対応機能を調べる](./discover-server-support.md)を参照してください。
+`/api/cluster/info` は対応バージョンを広告するエンドポイントなので、意図的にコントロールプレーンバージョンヘッダーを要求しません。応答から判断する方法は、[Server に対応機能を問い合わせる](../compatibility.md#ask-the-server)を参照してください。
 
 ### 名前空間スコープのシステムヘルス {#namespace-scoped-system-health}
 
@@ -139,7 +139,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/workflows" \
 
 ### ワークフローコマンド {#workflow-commands}
 
-Server は協調的な `request-cancellation` ルートも提供します。時間を制限したクリーンアップ契約と Worker 要件は[協調キャンセル](/docs/polyglot/cancellation/)を参照してください。
+Server は協調的な `request-cancellation` ルートも提供します。時間を制限したクリーンアップ契約と Worker 要件は[協調キャンセル](/docs/features/cancel-and-terminate/)を参照してください。
 
 インスタンス対象コマンドは、ワークフロー ID の現在の実行を操作します。
 
@@ -340,7 +340,7 @@ curl -X POST "$SERVER/api/activities" \
 | `PUT` | `/api/namespaces/{namespace}/external-storage` | 外部ペイロードストレージポリシーを設定。 |
 | `POST` | `/api/storage/test` | 設定済みドライバーで小・大のペイロードを書いて読み戻す。 |
 
-保持計画と適用のルートには admin ロールが必要です。計画は何も書き込みません。適用は古い計画や一致しない計画を拒否し、遡及的な削除には明示的な承認を求めます。`PUT /api/namespaces/{namespace}` は引き続き保持ポリシーを直ちに有効にします。手順、応答フィールド、拒否の詳細は[保持設定の変更をプレビューして適用する](./server.md#preview-and-apply-a-retention-change)を参照してください。
+保持計画と適用のルートには admin ロールが必要です。計画は何も書き込みません。適用は古い計画や一致しない計画を拒否し、遡及的な削除には明示的な承認を求めます。`PUT /api/namespaces/{namespace}` は引き続き保持ポリシーを直ちに有効にします。手順、応答フィールド、拒否の詳細は[先に影響を確認する](../retention.md#preview-and-apply-a-retention-change)を参照してください。
 
 外部ペイロードストレージポリシーは、大きいペイロードエンベロープに生バイト列ではなく安定した参照を持たせます。Server はそれらを `local` ドライバーで、ポリシーの `config.uri` が指定するファイルシステムのディレクトリに保存します。`s3`、`gcs`、`azure` などほかのドライバーを指定するポリシーは、`422 development_external_storage_driver_unqualified` で拒否されます。
 
@@ -590,7 +590,7 @@ SDK 動作フラグは、SDK がある論理的なワークフローターン以
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | コホートをドレイン中とし新規クレームを止める。 |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | 以前のドレインを消去し新規クレームを再開する。 |
 
-タスクキューのレスポンスで、Worker 不在、Worker スロットの飽和、クエリキューの満杯を区別します。ドレインと再開は JSON 本文 `{"build_id": "..."}`（バージョンなしは `{"build_id": null}`）を受け入れ、冪等で、コホートに運用担当者の意図を永続化します。Worker 削除後もロールアウト状態を正確に保ちます。Worker ハートビートが `drain_intent: "draining"` を観測すると、ポーリングは新規リースを渡さず、HTTP `409`、`poll_status: "draining"`、`reason: "worker_draining"` を返します。バージョンなしからバージョン付きへの切り替え、カナリア、ドレイン、ロールバックの全手順は [Worker Build-Id のロールアウト](/docs/polyglot/worker-build-id-rollout)を参照してください。
+タスクキューのレスポンスで、Worker 不在、Worker スロットの飽和、クエリキューの満杯を区別します。ドレインと再開は JSON 本文 `{"build_id": "..."}`（バージョンなしは `{"build_id": null}`）を受け入れ、冪等で、コホートに運用担当者の意図を永続化します。Worker 削除後もロールアウト状態を正確に保ちます。Worker ハートビートが `drain_intent: "draining"` を観測すると、ポーリングは新規リースを渡さず、HTTP `409`、`poll_status: "draining"`、`reason: "worker_draining"` を返します。デプロイの手順は[停止せずに Worker と Server をデプロイする](/docs/polyglot/worker-build-id-rollout)を参照してください。
 
 ## スケジュールと検索属性 {#schedules-and-search-attributes}
 
@@ -672,13 +672,28 @@ SDK 動作フラグは、SDK がある論理的なワークフローターン以
 | `GET` | `/api/system/retention` | 保持期限による清掃バックログを検査。 |
 | `POST` | `/api/system/retention/pass` | 保持期限の削除処理を1回実行。 |
 
-保持では status ルートが現在の名前空間ポリシーを読み、上限付きの適格実行リストを返します。ポリシー変更は既存の閉じた履歴にも影響します。無指定の pass は期限切れを選び、明示 `run_ids` は経過時間の制限フィルターなしで閉じた実行を直接対象にします。永久保持とアーカイブ済み実行の保護は引き続き適用されます。ポリシー変更や清掃前に[保持手順とバックアップ手順](./server.md#retention)を確認してください。
+保持では status ルートが現在の名前空間ポリシーを読み、上限付きの適格実行リストを返します。ポリシー変更は既存の閉じた履歴にも影響します。無指定の pass は期限切れを選び、明示 `run_ids` は経過時間の制限フィルターなしで閉じた実行を直接対象にします。永久保持とアーカイブ済み実行の保護は引き続き適用されます。ポリシー変更や清掃前に[保持手順とバックアップ手順](../retention.md)を確認してください。
 
 `/api/system/health` は、1名前空間がトラフィックを受け続けられるほど健全かを知る最短経路です。`{namespace, health}` を返し、`health` は分類したロールアウト安全性検査、ネストした `health.operator_metrics`、ヘルスサーフェスが使う構造上限概要を含みます。
 
 `/api/system/operator-metrics` は、生のバックログ件数、互換性ブロックの経過時間、Worker 群の詳細、要約ヘルスの基となるその他の運用メトリクスが必要なときの、名前空間スコープの `/api/cluster/info` 対応サーフェスです。
 
 `/api/system/metrics` は JSON 運用サーフェスであり、Prometheus スクレイプエンドポイントではありません。メトリクス名と次元は Server の増加制限ポリシーで制限します。
+
+## Waterline が使うルート {#waterline}
+
+[Waterline](../monitoring.md#built-in-waterline) に独自の API はありません。そこに表示される内容は、スクリプトからも次のルートですべて取得できます。
+
+| ページ | ルート |
+| --- | --- |
+| ダッシュボード | `GET /api/system/operator-dashboard/bounded`, `GET /api/system/health` |
+| ワークフロー | `GET /api/workflows` |
+| 一つの実行 | `GET /api/workflows/{id}/runs/{runId}` |
+| 実行の履歴 | `GET /api/workflows/{id}/runs/{runId}/history` |
+| 実行のアクティビティ | `GET /api/workflows/{id}/runs/{runId}/activities` |
+| 実行が進まない理由 | `GET /api/workflows/{id}/runs/{runId}/debug` |
+| Worker とキュー | `GET /api/workers`, `GET /api/task-queues` |
+| スケジュール | `GET /api/schedules` |
 
 ## エラー契約 {#error-contract}
 
@@ -705,6 +720,6 @@ SDK 動作フラグは、SDK がある論理的なワークフローターン以
 - [Server ガイド](/docs/polyglot/server)
 - [名前空間、認証、Worker 登録](/docs/polyglot/namespace-auth-workers)
 - [Worker プロトコル](/docs/polyglot/worker-protocol)
-- [タスクキューの受け入れ](/docs/polyglot/task-queue-admission)
+- [タスクキュー](/docs/polyglot/task-queue-admission)
 - [外部実行](/docs/polyglot/external-execution)
 - [CLI コマンドリファレンス](/docs/polyglot/cli-reference)

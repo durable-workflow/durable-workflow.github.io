@@ -36,8 +36,8 @@ registrados e informa de cualquier divergencia como un fallo tipado.
 - Runtime: un Server nativo autohospedado, o `dw server:start-dev`, que
   anuncie el protocolo de workers `1.20`
 
-Usa el [índice de capacidades](/docs/capabilities/) para comparar los
-SDK. Esta página solo cubre lo que el SDK de Go admite hoy.
+Consulta [Qué admite cada SDK](/docs/capabilities/) para comparar los SDK. Esta
+página solo cubre lo que el SDK de Go admite hoy.
 
 ## Paquetes {#packages}
 
@@ -219,7 +219,7 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 Da a cada actividad un límite de tiempo y una política de reintentos, como en el
 ejemplo. Sin política se intenta una sola vez, y un único fallo o la pérdida de un
 worker termina el workflow. Consulta
-[Opciones de actividad](./activity-options.md).
+[Opciones de actividad](../defining-workflows/activities.md#options).
 
 Devuelve de inmediato el error de cada operación duradera. El SDK lo usa para
 suspender el workflow en esa operación y reanudarlo en la siguiente tarea.
@@ -537,7 +537,7 @@ grupo, señal o condición no puede recibir cancelación.
 
 ## Actividades {#activities}
 
-Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](./activity-options.md#default-remote-activity-deadline). Sin una política de reintentos, una actividad tiene [un solo intento](./activity-options.md#default-attempts).
+Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](../defining-workflows/activities.md#options). Sin una política de reintentos, una actividad tiene [un solo intento](../defining-workflows/activities.md#options).
 
 Una actividad es una función de Go normal que recibe un `context.Context` y una
 struct de entrada. Puede realizar E/S, llamar a otros servicios y bloquearse.
@@ -608,7 +608,7 @@ receipt, err := workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{Or
 de espera cero deja ese plazo al Server, y los tiempos de espera y las entradas
 de backoff distintos de cero deben ser segundos enteros. `MaxAttempts` cuenta
 todos los intentos, y cero significa uno.
-[Opciones de actividad entre SDKs](./activity-options.md) relaciona cada campo
+[Opciones de actividad entre SDKs](../defining-workflows/activities.md#options) relaciona cada campo
 con los demás SDK.
 
 ## Actividades locales {#local-activities}
@@ -808,7 +808,7 @@ worker solo se ejecuta una vez.
 | Campo | Propósito |
 | --- | --- |
 | `Namespace` | El espacio de nombres; `default` si está vacío. |
-| `BuildID` | Registra el worker con un ID de compilación de hasta 255 bytes. Cuando los workers activos de un tipo de workflow en la cola informan exactamente un ID de compilación, el Server fija cada nueva ejecución de ese tipo a ese ID, y solo los workers con ese ID de compilación reclaman la ejecución. Si está vacío, registra un worker sin versión. Consulta [Compatibilidad y enrutamiento de workers](./worker-compatibility-routing.md). |
+| `BuildID` | Registra el worker con un ID de compilación de hasta 255 bytes. Cuando los workers activos de un tipo de workflow en la cola informan exactamente un ID de compilación, el Server fija cada nueva ejecución de ese tipo a ese ID, y solo los workers con ese ID de compilación reclaman la ejecución. Si está vacío, registra un worker sin versión. Consulta [Mantener las ejecuciones antiguas en los workers antiguos](./worker-build-id-rollout.md#build-ids). |
 | `HTTPClient` | Sustituye el transporte HTTP y el tratamiento de las redirecciones. |
 | `PollTimeout` | Cuánto tiempo puede mantener abierto el Server un sondeo. Cero usa un segundo, un valor negativo solicita un sondeo inmediato y los demás valores son segundos enteros de hasta un minuto. |
 | `Logger`, `Metrics` | Un `*slog.Logger` y un [`metrics.Recorder`](#metrics). |
@@ -1323,18 +1323,19 @@ handle, receipt, err := client.SignalWithStart(ctx, sdk, ProcessOrder,
 `receipt.StartOutcome` es `client.StartOutcomeStartedNew` o
 `client.StartOutcomeReturnedExistingActive`, y el handle selecciona la
 ejecución que recibió la señal. Las `StartOptions` incrustadas aceptan las
-mismas [opciones de inicio](#start-options) que `client.Start`. Los timeouts, el
-memo y los atributos de búsqueda solo se aplican a una ejecución que inicia esta
-llamada; una ejecución reutilizada conserva los suyos. Una
-`StartOptions.DuplicatePolicy` fijada rellena un `OpenRunPolicy` vacío, y ambos
-deben coincidir cuando los dos están fijados. `OpenRunPolicy: client.OpenRunFail`
-rechaza una ejecución abierta con `instance_already_started`. Una ejecución cerrada se
-rechaza con `run_not_active`, salvo que `ClosedRunPolicy` sea
-`client.ClosedRunStartNew`, que inicia una ejecución nueva e indica la cerrada
-en `receipt.ClosedRunID`. Asigna `RequestID` para que los reintentos sean
-seguros: un reintento con la misma clave devuelve el recibo original con
-`Retained` activado. Requiere un Server que anuncie `signal_with_start`.
-Consulta [Signal-with-start y señales entre workflows](./workflow-signals.md).
+mismas [opciones de inicio](#start-options) que `client.Start`. Los timeouts,
+el memo y los atributos de búsqueda solo se aplican a una ejecución que inicia
+esta llamada; una ejecución reutilizada conserva los suyos. Una
+`StartOptions.DuplicatePolicy` fijada rellena un `OpenRunPolicy` vacío, y
+ambos deben coincidir cuando los dos están fijados.
+`OpenRunPolicy: client.OpenRunFail` rechaza una ejecución abierta con
+`instance_already_started`. Una ejecución cerrada se rechaza con
+`run_not_active`, salvo que `ClosedRunPolicy` sea `client.ClosedRunStartNew`,
+que inicia una ejecución nueva e indica la cerrada en `receipt.ClosedRunID`.
+Asigna `RequestID` para que los reintentos sean seguros: un reintento con la
+misma clave devuelve el recibo original con `Retained` activado. Requiere un
+Server que anuncie `signal_with_start`. Consulta [Iniciar y enviar una señal en
+una sola llamada](../features/signals.md#signal-with-start).
 
 ### Enviar una señal a otro workflow {#signal-another-workflow}
 
@@ -1675,7 +1676,7 @@ se rechaza abrir un ámbito, con el motivo
 `cancellation_scope_execution_not_supported`. Los historiales registrados con
 ámbitos se reproducen con `worker.ReplayExport`. `workflowtest` v1.6.0 y
 posteriores ejecutan Native 3.58.0, así que ejecutan ámbitos. Consulta
-[ámbitos de cancelación](/docs/polyglot/cancellation#cancellation-scopes) para
+[ámbitos de cancelación](/docs/features/cancel-and-terminate#cancellation-scopes) para
 el comportamiento común a todos los SDK.
 
 Para detener una ejecución de inmediato y sin limpieza, cancélala o termínala:
@@ -2313,7 +2314,7 @@ Usa un enlace de señal firmado para las aprobaciones enviadas por correo electr
 
 - [Sitio del SDK de Go](https://go.durable-workflow.com/)
 - [Código fuente y README del SDK de Go](https://github.com/durable-workflow/sdk-go)
-- [Índice de capacidades](/docs/capabilities/)
+- [Qué admite cada SDK](/docs/capabilities/)
 - [Protocolo de workers](./worker-protocol.md)
 - [Protocolo Avro Value](./avro-value-protocol.md)
 - [Neutralidad de los SDK](/docs/sdk-neutrality/)

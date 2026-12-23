@@ -228,7 +228,7 @@ opcional.
 Se escribe cuando vence el plazo de la ejecución completa o de la ejecución
 actual: en la siguiente llamada de un worker para la ejecución después del
 plazo, en el barrido en segundo plano para ejecuciones con
-[limpieza por timeout](./cancellation.md), o cuando termina la limpieza por
+[limpieza por timeout](../features/cancel-and-terminate.md), o cuando termina la limpieza por
 timeout. Cierra la ejecución.
 
 Carga útil: `failure_id`, `timeout_kind` (`execution_timeout` o
@@ -314,7 +314,7 @@ Carga útil: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 
 ## Cancelación cooperativa {#cooperative-cancellation}
 
-Consulta [Cancelación cooperativa](./cancellation.md).
+Consulta [Cancelación cooperativa](../features/cancel-and-terminate.md).
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 

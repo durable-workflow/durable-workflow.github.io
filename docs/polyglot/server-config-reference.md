@@ -140,7 +140,7 @@ Server:
 
 | Setting | Live mutation | Scope and limits |
 | --- | --- | --- |
-| Namespace description and retention | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage), or [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | Retention policy governs later retention passes. Changing it does not restore already-pruned data. See [Server retention](/docs/polyglot/server#retention). |
+| Namespace description and retention | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage), or [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | Retention policy governs later retention passes. Changing it does not restore already-pruned data. See [Server retention](/docs/retention). |
 | Namespace external payload storage policy | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | Changes the stored namespace policy. Process configuration still requires the restart procedure above. Preserve access to objects referenced by existing runs. |
 | Namespace search attribute definitions | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | Updates the registration used by subsequent requests. It does not rewrite workflow history or replace environment-configured size and count limits. |
 
@@ -197,9 +197,8 @@ These values control long-poll timing and the number of polls that a node holds.
 | `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | unset | Database connections in the request pool that worker poll probes leave free for health, readiness and control-plane requests. Unset, none are reserved. | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Most workflow tasks leased to each stale worker that one poll probe recovers, at least 1. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 
-Sticky execution has no standalone server-image environment variables. See the
-[support matrix](/docs/polyglot/portable-worker-affinity/) for
-sticky execution in each SDK.
+Sticky execution has no standalone server-image environment variables. See
+[Sticky execution](/docs/features/sticky-execution/) for the settings in each SDK.
 
 ## Worker Protocol And Query Transport
 

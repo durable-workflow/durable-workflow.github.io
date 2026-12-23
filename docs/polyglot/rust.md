@@ -55,9 +55,8 @@ timers, child workflows, activity retries and timeouts, local activities, worker
 handlers, cancellation and termination, server-enforced workflow deadlines,
 typed side effects, version markers, updates, service operations,
 schedules (from 6.8.0), namespace administration (from 6.9.0), and
-typed terminal/replay failures. Use the
-[Capability Index](/docs/capabilities/) instead of assuming every SDK
-has identical feature breadth.
+typed terminal/replay failures. [What each SDK supports](/docs/capabilities/)
+compares the five SDKs.
 
 ## Package and source
 
@@ -630,9 +629,9 @@ pub fn register_charge(worker: &mut Worker) {
 
 When an older Server omits these fields, they remain `None`. Never replace a missing logical activity ID with a per-attempt task ID, attempt ID or attempt number: that would produce a different key on retry. Inline local activities can receive real parent workflow/run IDs, but have no Server activity execution ID before the Server records their command. Server-free activity tests have no received claim identity.
 
-A stable key makes duplicate effects preventable only when the downstream system honors that key. The [retry policy](./activity-options.md#default-attempts) can still run the activity again; this API does not make external work exactly-once, restore heartbeat progress or implement resumable activity checkpoints.
+A stable key makes duplicate effects preventable only when the downstream system honors that key. The [retry policy](../defining-workflows/activities.md#options) can still run the activity again; this API does not make external work exactly-once, restore heartbeat progress or implement resumable activity checkpoints.
 
-See [ActivityContext identity accessors](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id) and [execution guarantees](../constraints/execution-guarantees.md#service-activity-identity) for the shared idempotency contract.
+See [ActivityContext identity accessors](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id) and [execution guarantees](../constraints/execution-guarantees.md#default-idempotency-surfaces) for the shared idempotency contract.
 
 ## Bounded failure reports {#bounded-failure-reports}
 
@@ -728,7 +727,7 @@ Workflow workers register `activity_failure_cause_chain_reader`. Upgrade them be
 
 ## Activity retry backoff {#activity-retry-backoff}
 
-On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline). Without a retry policy, an activity gets [one attempt](./activity-options.md#default-attempts).
+On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](../defining-workflows/activities.md#options). Without a retry policy, an activity gets [one attempt](../defining-workflows/activities.md#options).
 
 `ActivityRetryPolicy::new(max_attempts)` counts total attempts, including the
 first. With `exponential_backoff(initial, coefficient, maximum_interval)`,
@@ -808,7 +807,7 @@ must replay correctly with an empty cache.
 See the
 [configuration reference](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html),
 [runnable example](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)
-and [portable worker-affinity guide](./portable-worker-affinity.md).
+and [Sticky execution](../features/sticky-execution.md).
 
 ## Prepare the released repository example
 
@@ -1101,7 +1100,7 @@ A replay must produce the same durable commands in the same order for the record
 | Network, filesystem or mutable external I/O | A registered activity. |
 | Changing existing command order on deployment | A stable `ctx.get_version(...)` branch, tested against recorded history. |
 
-Activities still need idempotent external effects; determinism does not make a repeated payment or file write safe. See [idempotency versus determinism](../constraints/idempotent-vs-deterministic.md).
+Activities still need idempotent external effects; determinism does not make a repeated payment or file write safe. See [Execution Guarantees](../constraints/execution-guarantees.md).
 
 ## Offline tests and replay {#offline-testing-and-replay}
 
@@ -1190,7 +1189,7 @@ Activity-timeout simulation, **new select races**, signals, children, services, 
 
 The managed worker automatically advertises `workflow_entry_arguments_validation`. The Server keeps the failed task as replay-blocked, and the run stays open.
 
-Use `Client::describe_workflow_run(workflow_id, run_id)` to inspect the original and the selected-run debug endpoint for the task reason. Restore compatible input decoding and code before calling `Client::repair_workflow_run(workflow_id, run_id)` in the [recovery procedure](../failures-and-recovery.md#service-entry-recovery). It returns `repair_dispatched` or `repair_not_needed`, and refuses a run that is no longer current with `historical_run_command_rejected`. Keep original input, history, namespace, queue, build and deadlines; version durable-command changes inside a compatible handler and qualify cold replay. See [definition routing](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Use `Client::describe_workflow_run(workflow_id, run_id)` to inspect the original and the selected-run debug endpoint for the task reason. Restore compatible input decoding and code before calling `Client::repair_workflow_run(workflow_id, run_id)` in the [recovery procedure](../failures-and-recovery.md#service-entry-recovery). It returns `repair_dispatched` or `repair_not_needed`, and refuses a run that is no longer current with `historical_run_command_rejected`. Keep original input, history, namespace, queue, build and deadlines; version durable-command changes inside a compatible handler and qualify cold replay. See [When a run can't follow the new code](../features/versioning.md#blocked-run).
 
 ## Cancel, terminate, and handle terminal outcomes
 
@@ -1198,10 +1197,9 @@ Use `Client::describe_workflow_run(workflow_id, run_id)` to inspect the original
 immediately. They record distinct terminal outcomes, but neither asks workflow
 code to run cleanup. Use `request_cancellation()` with cooperating workers for
 bounded workflow cleanup. See the
-[cooperative cancellation guide](/docs/polyglot/cancellation) for operation
-policies, supervision and recovery. To cancel part of a workflow while the run
+[cancellation page](/docs/features/cancel-and-terminate) for what the cleanup can do. To cancel part of a workflow while the run
 keeps going, use a
-[cancellation scope](/docs/polyglot/cancellation#cancellation-scopes).
+[cancellation scope](/docs/features/cancel-and-terminate#cancellation-scopes).
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

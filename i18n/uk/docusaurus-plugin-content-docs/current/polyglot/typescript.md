@@ -118,14 +118,13 @@ npm install --save-dev typescript @types/node
 | `@durable-workflow/sdk/testing` | Відтворення workflow за записаною історією, без Server |
 | `@durable-workflow/sdk` | Усе перелічене, а також кодек payloads і `ApplicationFailure` |
 
-SDK працює з протоколом worker `1.20` і версією `2` площини керування, тож
-йому потрібен Server, що оголошує протокол worker `1.20` або новіший. Worker
-надсилає `1.21` лише в запитах, що несуть
-[цільову збірку для continue-as-new](#continue-as-new), і використовує `1.24`
-для workflow tasks worker із [поетапними patches](./staged-patches.md).
-[Platform Conformance Suite](/docs/platform-conformance/) фіксує Server, на
-якому кваліфіковано кожен випуск, а
-[Сумісність версій](/docs/compatibility/) перелічує підтримувані версії.
+SDK працює з протоколом worker `1.20` і версією `2` площини керування, тож йому потрібен
+Server, що оголошує протокол worker `1.20` або новіший. Worker надсилає `1.21` лише в
+запитах, що несуть [цільову збірку для continue-as-new](#continue-as-new), і використовує
+`1.24` для workflow tasks worker із [поетапними
+patches](../features/versioning.md#staged-patches). [Platform Conformance
+Suite](/docs/platform-conformance/) фіксує Server, на якому кваліфіковано кожен випуск, а
+[Які версії працюють разом](/docs/compatibility/) перелічує підтримувані версії.
 
 SDK не читає змінних середовища. Передавайте URL Server, токен і namespace у
 `Worker` та `Client`. Застосунки, що беруть їх із середовища, мають
@@ -224,7 +223,7 @@ Worker, якому Server відповідає `unsupported_protocol_version`, �
 | `stickyCacheSize` | `100` | Теплі runs, які цей процес зберігає між tasks. `0` не зберігає жодного й вимикає [sticky execution](../features/sticky-execution.md). |
 | `stickyCacheTtlSeconds` | `300` | Як довго після task Server вважає цей worker sticky-власником run: від 1 до 3600 секунд. |
 | `workerSessions` | вимкнено | Утримує [сесії worker](#worker-sessions). `true` або `capabilities` і `maxConcurrentSessions` (10). |
-| `supportedPatchIds` | вимкнено | [Поетапні patches](./staged-patches.md), які підтримує код цього worker. |
+| `supportedPatchIds` | вимкнено | [Поетапні patches](../features/versioning.md#staged-patches), які підтримує код цього worker. |
 | `buildId` | | Build ID, який реєструє worker, для [розгортань за build ID](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` декодує кожен Avro long як `bigint`. |
 | `externalPayloads` | вимкнено | Виносить великі payloads назовні; див. [Payloads](#payloads). |
@@ -385,10 +384,10 @@ export const importRowsActivity = implementActivity(importRows, async (ctx, rows
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
 | `workerSession` | `worker_session`; див. [Сесії worker](#worker-sessions) |
 
-[Параметри activity у різних SDK](./activity-options.md) порівнює їх з
+[Параметри activity у різних SDK](../defining-workflows/activities.md#options) порівнює їх з
 іншими SDK.
 Без політики повторних спроб activity має
-[одну спробу](./activity-options.md#default-attempts).
+[одну спробу](../defining-workflows/activities.md#options).
 
 ### Локальні activities {#local-activities}
 
@@ -698,7 +697,7 @@ console.log(receipt.startOutcome);
 ```
 
 `client.signalWithStart()` потребує можливості Server `signal_with_start`;
-див. [Signals workflow](./workflow-signals.md).
+див. [Signals workflow](../features/signals.md#signal-with-start).
 
 Кожен signal має ключ запиту: випадковий, якщо ви не передасте власний через
 `handle.signalWithOptions()`. Надішліть той самий ключ повторно після
@@ -1107,13 +1106,13 @@ export const deliver = defineWorkflow(
 `cancellation_scopes`. Область не можна відкрити після очікування signal чи
 умови або після локальної activity в тому самому task, а дочірній workflow
 усередині групи не може належати до області. Див.
-[Скасування](./cancellation.md).
+[Скасування](../features/cancel-and-terminate.md).
 
 Якщо run скасовано, поки workflow чекає в області скасування, звичайний виклик
 очищення після області ніколи не починається.
 `ctx.cancellationShield(body)` притримує скасування run, поки виконується `body`.
 Використовуйте його для очищення після області. Див.
-[Очищення під час роботи з областю](./cancellation.md#cleanup-around-scope). Починаючи
+[Очищення під час роботи з областю](../features/cancel-and-terminate.md#cleanup-around-scope). Починаючи
 з TypeScript SDK 0.5.1, він захищає також область, яку ви відкриваєте всередині нього.
 
 ## Saga {#sagas}
@@ -1239,7 +1238,7 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 Щоб оператор міг увімкнути patch після того, як його отримає кожен worker,
 вкажіть його ID зміни в `supportedPatchIds` worker. Тоді `ctx.patched()`
 дотримується порядку розгортання, описаного в
-[Поетапних patches](./staged-patches.md). ID зміни поетапного patch не можна
+[Поетапних patches](../features/versioning.md#staged-patches). ID зміни поетапного patch не можна
 використовувати з `ctx.getVersion()`.
 
 ## Payloads {#payloads}
@@ -1288,7 +1287,7 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 | `WorkflowQueryFailedError` | Клієнт | Query не мав обробника або його обробник викинув виняток. |
 | `WorkflowUpdateFailedError` | Клієнт | Update завершився збоєм або був відхилений. |
 | `ActivityOutcomesLostError` | `worker.run()` | Worker зупинився, поки Server не відповідав, і результат завершеної activity втрачено. `activities` називає кожну з них. |
-| `UnsupportedWorkflowPatchError` | `replay()` | Історія містить [поетапний patch](./staged-patches.md), якого немає в `stagedPatchIds`. |
+| `UnsupportedWorkflowPatchError` | `replay()` | Історія містить [поетапний patch](../features/versioning.md#staged-patches), якого немає в `stagedPatchIds`. |
 | `TimeoutCleanupNotSupportedError` | Клієнт | Жоден живий worker у черзі tasks не оголошує очищення за дедлайном, тому старт відхилено. |
 | `ServerError`, `TransportError` | Клієнт і worker | Server відхилив запит, або його не вдалося надіслати чи прочитати. |
 
@@ -1329,10 +1328,12 @@ workflow на записаній історії run, без Server і worker, і
   розкладом, або run після continue-as-new передайте вхідні дані в параметрі
   `input`, наприклад `{ input: ['order-7', 1999] }`.
 
-Якщо ви шифруєте payloads, передайте свій декодер як `decodePayload`. Payload,
-який не вдається декодувати, викидає помилку, що про це повідомляє.
+Якщо ви шифруєте payloads, передайте свій декодер як `decodePayload`. З опцією
+worker `longs: 'bigint'` передайте там
+`(payload) => fromEnvelope(payload, { longs: 'bigint' })`. Payload, який не
+вдається декодувати, викидає помилку, що про це повідомляє.
 
-Для run із [поетапними patches](./staged-patches.md) передайте їхні ID як
+Для run із [поетапними patches](../features/versioning.md#staged-patches) передайте їхні ID як
 `stagedPatchIds` і виконайте replay експорту, отриманого з `?schema_version=3`
 через [маршрут експорту](/docs/testing/#replay-before-deployment).
 
@@ -1351,12 +1352,12 @@ workflow на записаній історії run, без Server і worker, і
   ланцюжків причин невдач activity і засобу виконання тестів у процесі з
   фіктивними activity.
 
-[Індекс можливостей](/docs/capabilities/) порівнює підтримку в кожному SDK.
+Сторінка [Що підтримує кожен SDK](/docs/capabilities/) порівнює підтримку в кожному SDK.
 
 ## Додаткові матеріали {#further-reading}
 
 - [Довідник API TypeScript SDK](https://typescript.durable-workflow.com/)
 - [Нотатки щодо дизайну](https://github.com/durable-workflow/sdk-typescript/tree/main/docs/design)
   про модель написання коду, worker, клієнт, payloads і пакування
-- [Параметри activity у різних SDK](./activity-options.md)
+- [Параметри activity у різних SDK](../defining-workflows/activities.md#options)
 - [Self-hosted Server](./server.md)

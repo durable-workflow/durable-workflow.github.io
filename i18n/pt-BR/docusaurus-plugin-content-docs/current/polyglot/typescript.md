@@ -118,15 +118,13 @@ Cada parte do SDK tem seu próprio ponto de entrada:
 | `@durable-workflow/sdk/testing` | Reproduzir um workflow com um histórico gravado, sem Server |
 | `@durable-workflow/sdk` | Tudo acima, mais o codec de payloads e `ApplicationFailure` |
 
-O SDK fala o protocolo de worker `1.20` e a versão `2` do plano de controle,
-então precisa de um Server que anuncie o protocolo de worker `1.20` ou mais
-recente. Um worker envia `1.21` apenas nas requisições que levam um
-[build de destino de continue-as-new](#continue-as-new), e usa `1.24` para as
-tarefas de workflow de um worker com [patches preparados](./staged-patches.md).
-A [Platform Conformance Suite](/docs/platform-conformance/) registra o
-Server com o qual cada versão é qualificada, e a
-[Compatibilidade de versões](/docs/compatibility/) lista as versões
-suportadas.
+O SDK fala o protocolo de worker `1.20` e a versão `2` do plano de controle, então precisa de um
+Server que anuncie o protocolo de worker `1.20` ou mais recente. Um worker envia `1.21` apenas nas
+requisições que levam um [build de destino de continue-as-new](#continue-as-new), e usa `1.24` para
+as tarefas de workflow de um worker com [patches
+preparados](../features/versioning.md#staged-patches). A [Platform Conformance
+Suite](/docs/platform-conformance/) registra o Server com o qual cada versão é qualificada, e a
+página [Quais versões funcionam juntas](/docs/compatibility/) lista as versões suportadas.
 
 O SDK não lê variáveis de ambiente. Passe a URL do Server, o token e o
 namespace para `Worker` e `Client`. Aplicações que os leem do ambiente devem
@@ -224,7 +222,7 @@ As opções do worker incluem:
 | `stickyCacheSize` | `100` | Execuções aquecidas mantidas neste processo entre tarefas. `0` não mantém nenhuma e desativa a [execução sticky](../features/sticky-execution.md). |
 | `stickyCacheTtlSeconds` | `300` | Por quanto tempo o Server trata este worker como o dono sticky de uma execução depois de uma tarefa, de 1 a 3.600 segundos. |
 | `workerSessions` | desligado | Mantém [sessões de worker](#worker-sessions). `true`, ou `capabilities` e `maxConcurrentSessions` (10). |
-| `supportedPatchIds` | desligado | Os [patches preparados](./staged-patches.md) que o código deste worker suporta. |
+| `supportedPatchIds` | desligado | Os [patches preparados](../features/versioning.md#staged-patches) que o código deste worker suporta. |
 | `buildId` | | O build ID que o worker registra, para [rollouts por build ID](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` decodifica cada long Avro como `bigint`. |
 | `externalPayloads` | desligado | Descarrega payloads grandes; veja [Payloads](#payloads). |
@@ -390,10 +388,10 @@ As opções de atividade são em segundos inteiros. Defina-as na referência com
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
 | `workerSession` | `worker_session`; veja [Sessões de worker](#worker-sessions) |
 
-[Opções de atividade entre SDKs](./activity-options.md) as compara com as dos
+[Opções de atividade entre SDKs](../defining-workflows/activities.md#options) as compara com as dos
 outros SDKs.
 Sem uma política de novas tentativas, uma atividade tem
-[uma única tentativa](./activity-options.md#default-attempts).
+[uma única tentativa](../defining-workflows/activities.md#options).
 
 ### Atividades locais {#local-activities}
 
@@ -709,7 +707,7 @@ console.log(receipt.startOutcome);
 ```
 
 `client.signalWithStart()` precisa da capacidade `signal_with_start` do
-Server; veja [Sinais de workflow](./workflow-signals.md).
+Server; veja [Sinais de workflow](../features/signals.md#signal-with-start).
 
 Todo sinal leva uma chave de requisição, aleatória a menos que você passe a sua
 própria com `handle.signalWithOptions()`. Reenvie a mesma chave depois de um
@@ -1120,13 +1118,13 @@ O cancelamento cooperativo e os escopos precisam da capacidade
 `cancellation_scopes` do Server. Um escopo não pode ser aberto depois de uma
 espera de sinal ou de condição, ou de uma atividade local, na mesma tarefa, e um
 workflow filho dentro de um grupo não pode pertencer a um escopo. Veja
-[Cancelamento](./cancellation.md).
+[Cancelamento](../features/cancel-and-terminate.md).
 
 Se a execução é cancelada enquanto o workflow espera dentro de um escopo de
 cancelamento, uma chamada de limpeza comum depois do escopo nunca começa.
 `ctx.cancellationShield(body)` retém o cancelamento da execução enquanto `body` é
 executado. Use-o para fazer a limpeza depois de um escopo. Consulte
-[Fazer a limpeza em torno de um escopo](./cancellation.md#cleanup-around-scope). Desde o
+[Fazer a limpeza em torno de um escopo](../features/cancel-and-terminate.md#cleanup-around-scope). Desde o
 SDK de TypeScript 0.5.1, ele também protege um escopo que você abre dentro dele.
 
 ## Sagas {#sagas}
@@ -1254,7 +1252,7 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 Para que um operador possa ativar um patch depois que todos os workers o
 tiverem, liste o ID de mudança dele em `supportedPatchIds` do worker.
 `ctx.patched()` então segue a implantação descrita em
-[Patches preparados](./staged-patches.md). Um ID de mudança preparado não pode
+[Patches preparados](../features/versioning.md#staged-patches). Um ID de mudança preparado não pode
 ser usado com `ctx.getVersion()`.
 
 ## Payloads {#payloads}
@@ -1305,7 +1303,7 @@ Server o anuncia; veja [Workers Avro JSON](./avro-json-workers.md).
 | `WorkflowQueryFailedError` | Cliente | A consulta não tinha handler ou o handler lançou uma exceção. |
 | `WorkflowUpdateFailedError` | Cliente | A atualização falhou ou foi rejeitada. |
 | `ActivityOutcomesLostError` | `worker.run()` | O worker foi encerrado enquanto o Server não respondia, e o resultado de uma atividade concluída se perdeu. `activities` indica cada uma delas. |
-| `UnsupportedWorkflowPatchError` | `replay()` | O histórico registra um [patch preparado](./staged-patches.md) que `stagedPatchIds` não lista. |
+| `UnsupportedWorkflowPatchError` | `replay()` | O histórico registra um [patch preparado](../features/versioning.md#staged-patches) que `stagedPatchIds` não lista. |
 | `TimeoutCleanupNotSupportedError` | Cliente | Nenhum worker ativo na fila de tarefas anuncia a limpeza acionada pelo prazo, então o início foi recusado. |
 | `ServerError`, `TransportError` | Cliente e worker | O Server recusou uma requisição, ou ela não pôde ser enviada ou lida. |
 
@@ -1346,10 +1344,12 @@ O histórico é um destes:
   iniciada por um agendamento ou uma execução após continue-as-new, passe a
   entrada na opção `input`, por exemplo `{ input: ['order-7', 1999] }`.
 
-Se você criptografa payloads, passe seu decodificador como `decodePayload`. Um
-payload que não pode ser decodificado lança um erro que informa isso.
+Se você criptografa payloads, passe seu decodificador como `decodePayload`. Com
+a opção `longs: 'bigint'` do worker, passe ali
+`(payload) => fromEnvelope(payload, { longs: 'bigint' })`. Um payload que não
+pode ser decodificado lança um erro que informa isso.
 
-Para uma execução com [patches preparados](./staged-patches.md), passe os IDs
+Para uma execução com [patches preparados](../features/versioning.md#staged-patches), passe os IDs
 deles como `stagedPatchIds` e faça o replay de uma exportação obtida com
 `?schema_version=3` na
 [rota de exportação](/docs/testing/#replay-before-deployment).
@@ -1370,7 +1370,7 @@ deles como `stagedPatchIds` e faça o replay de uma exportação obtida com
   cadeias de causas de falhas de atividade e um executor de testes no próprio
   processo com atividades falsas.
 
-O [Índice de capacidades](/docs/capabilities/) compara o suporte de cada SDK.
+[O que cada SDK suporta](/docs/capabilities/) compara o suporte de cada SDK.
 
 ## Leitura adicional {#further-reading}
 
@@ -1378,5 +1378,5 @@ O [Índice de capacidades](/docs/capabilities/) compara o suporte de cada SDK.
 - [Notas de design](https://github.com/durable-workflow/sdk-typescript/tree/main/docs/design)
   sobre o modelo de autoria, o worker, o cliente, os payloads e o
   empacotamento
-- [Opções de atividade entre SDKs](./activity-options.md)
+- [Opções de atividade entre SDKs](../defining-workflows/activities.md#options)
 - [Server auto-hospedado](./server.md)

@@ -142,15 +142,3 @@ production-path regression must be explained or corrected before release.
 The old wrapper implementation exists only inside the benchmark, not as a
 runtime compatibility path.
 
-## Deployment preflight
-
-Server bootstrap inventories every persisted `payload_codec` and verifies the
-single-object magic and fixed-schema fingerprint of inline frames,
-nested-history envelopes, and external payload references. Deployment stops
-before the new runtime starts if any active or replay-relevant non-Avro payload,
-untagged payload, corrupt reference, or obsolete frame exists. Active runs may
-drain on the current prerelease; retained terminal and replay-relevant state
-must follow the backup-first
-[prerelease history migration](/docs/polyglot/prerelease-history-migration).
-Exporting a run does not alter the rejected database state. Never delete
-history to bypass the preflight.

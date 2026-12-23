@@ -441,5 +441,4 @@ Server 上のタイマーの遅延とリトライのバックオフは整数秒�
 
 - [障害と復旧](./failures-and-recovery.md)
 - [バージョニング](./features/versioning.md)
-- [ワーカーのビルドIDロールアウト](./polyglot/worker-build-id-rollout.md)
-- [ローリングアップグレード](./rolling-upgrades.md)
+- [停止せずに Worker と Server をデプロイする](./polyglot/worker-build-id-rollout.md)

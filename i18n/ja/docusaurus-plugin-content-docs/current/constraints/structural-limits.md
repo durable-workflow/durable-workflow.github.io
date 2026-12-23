@@ -123,7 +123,7 @@ Server はその失敗を `failure_category = structural_limit` で記録しま�
 
 Server は、上記のどの確認よりも前に、各 HTTP リクエストにも上限を設けます。
 `DW_MAX_PAYLOAD_BYTES`（2 MiB）を超えるボディは `413` と `reason: "payload_too_large"` で
-拒否され、[128 文字のワークフロー ID](../defining-workflows/workflow-id.md#user-defined-instance-ids)
+拒否され、[128 文字のワークフロー ID](../defining-workflows/starting-workflows.md#choosing-a-caller-supplied-id)
 などのフィールドの範囲に反するものは `422` で拒否されます。現在の値は、
 `GET /api/cluster/info` の `limits` に公開されています。
 [Server リクエストリファレンス](../polyglot/server-config-reference.md#server-request-boundary-limits)と

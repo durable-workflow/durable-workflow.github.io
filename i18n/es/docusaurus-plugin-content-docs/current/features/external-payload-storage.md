@@ -152,14 +152,13 @@ dw namespace:set-storage-driver billing local \
 dw storage:test --namespace=billing --json
 ```
 
-Sin `--uri`, el Server usa `storage/app/external-payloads/<namespace>` dentro
-de su directorio de trabajo. `dw storage:test` escribe, lee, verifica y borra
-un payload de prueba pequeño y otro grande a través de la política, e informa
-del paso que falló. Comprueba la ruta de almacenamiento, no la ejecución de
-workflows de cada SDK ni la restauración de una copia de seguridad. Además,
-solo prueba el nodo que responde, así que tiene éxito incluso cuando tus nodos
-no comparten un volumen. Consulta
-[Comprobar el volumen de payloads](../multi-node-checklist.md#check-the-payload-volume).
+Sin `--uri`, el Server usa `storage/app/external-payloads/<namespace>` dentro de
+su directorio de trabajo. `dw storage:test` escribe, lee, verifica y borra un
+payload de prueba pequeño y otro grande a través de la política, e informa del
+paso que falló. Comprueba la ruta de almacenamiento, no la ejecución de workflows
+de cada SDK ni la restauración de una copia de seguridad. Además, solo prueba el
+nodo que responde, así que tiene éxito incluso cuando tus nodos no comparten un
+volumen. Consulta [Varios Servers](../deployment.md#small-clustered-deployments).
 
 Desactivar la política mantiene legibles las referencias existentes. Apuntarla
 a un directorio nuevo envía allí los objetos nuevos, mientras que los objetos

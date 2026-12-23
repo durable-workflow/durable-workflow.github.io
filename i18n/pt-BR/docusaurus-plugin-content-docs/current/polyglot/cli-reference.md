@@ -469,12 +469,10 @@ Os tokens pertencem ao namespace e à seleção de filtros. Reinicie sem token a
 | `dw task-queue:resume-activities <queue>` | Retoma o despacho de atividades em uma fila de tarefas pausada. | `--json` |
 | `dw task-queue:activity-dispatch <queue>` | Mostra se o despacho de atividades está pausado, e quem o pausou ou retomou, quando e por quê. | `--json` |
 
-Os comandos de fila são a visão operacional preferida para diagnósticos de
-limitação, capacidade e ausência de workers. Veja
-[Admissão de filas de tarefas](/docs/polyglot/task-queue-admission) para a
-política do servidor e [Rollout por build id de workers](/docs/polyglot/worker-build-id-rollout)
-para o ciclo completo de transição de sem versão para versionado, canário,
-drenagem e rollback.
+Os comandos de fila são a visão operacional preferida para diagnósticos de limitação, capacidade
+e ausência de workers. Veja [Filas de tarefas](/docs/polyglot/task-queue-admission) para a
+política do servidor e [Implantar workers e Servers sem
+interrupção](/docs/polyglot/worker-build-id-rollout) para ver os passos de uma implantação.
 
 `dw task-queue:drain` e `dw task-queue:resume` exigem `--build-id <value>`
 para uma coorte específica ou `--unversioned` para workers registrados sem
@@ -489,7 +487,7 @@ dw task-queue:retirement orders --build-id build-2026.04.20-a3f
 dw task-queue:retire orders --build-id build-2026.04.20-a3f --expected-revision=sha256:...
 ```
 
-A inspeção é somente leitura. Quando o alvo pode ser retirado, ela imprime o comando `dw task-queue:retire` correspondente, vinculado à revisão de inventário inspecionada. O servidor repete a verificação ao retirar. Uma retirada recusada é HTTP 409 e não altera nada: o `dw` mostra cada bloqueio com seu passo de recuperação e termina com o código `2`. Os dois comandos precisam de um servidor que anuncie `capabilities.worker_build_retirement` (servidor nativo 3.14.0 ou posterior); com qualquer outro servidor, o `dw` termina com o código `8` antes de enviar a requisição. Veja [Retirar um build ou uma fila](/docs/polyglot/worker-build-id-rollout#retire-a-build-or-queue) para o fluxo completo.
+A inspeção é somente leitura. Quando o alvo pode ser retirado, ela imprime o comando `dw task-queue:retire` correspondente, vinculado à revisão de inventário inspecionada. O servidor repete a verificação ao retirar. Uma retirada recusada é HTTP 409 e não altera nada: o `dw` mostra cada bloqueio com seu passo de recuperação e termina com o código `2`. Os dois comandos precisam de um servidor que anuncie `capabilities.worker_build_retirement` (servidor nativo 3.14.0 ou posterior); com qualquer outro servidor, o `dw` termina com o código `8` antes de enviar a requisição. Veja [Mantenha execuções antigas em workers antigos](/docs/polyglot/worker-build-id-rollout#build-ids) para ver todos os passos.
 
 `dw task-queue:pause-activities`, `dw task-queue:resume-activities` e
 `dw task-queue:activity-dispatch` (CLI 2.7.0 e posteriores) pausam, retomam e
@@ -911,5 +909,3 @@ Para pacotes de suporte, colete `dw doctor --output=json`,
 
 - [CLI](./cli.mdx) cobre instalação, perfis e comportamento dos códigos de saída.
 - [Server](./server.md) documenta o plano de controle HTTP chamado pelos comandos apoiados pelo servidor.
-- [Capacidades de clientes e workers](./cli-python-parity.md) compara interfaces
-  de cliente e worker de CLI, Go, PHP, Python, Rust e TypeScript.

@@ -42,14 +42,13 @@ vuelve a exponer el manifiesto base del paquete en `GET /api/cluster/info`,
 bajo `sdk_neutrality_contract`. Si esta página contradice el contrato JSON
 publicado, prevalece el contrato JSON y la discrepancia es un error de documentación.
 
-Este contrato depende de la autoridad de
-[Compatibilidad de versiones](/docs/compatibility), que define *qué* interfaces
-son públicas y *cómo* pueden cambiar, y del catálogo de
-[Especificaciones de protocolos de la plataforma](/docs/platform-protocol-specs),
-que define *dónde* está la especificación normativa de cada interfaz. Define
-*qué estructura* pueden tener esas especificaciones para que un futuro SDK
-fuera de los actuales Go, PHP, Python, Rust y TypeScript pueda implementarlas sin necesitar
-un rediseño del protocolo.
+Este contrato depende de la autoridad de [Qué versiones funcionan
+juntas](/docs/compatibility), que define *qué* interfaces son públicas y *cómo* pueden
+cambiar, y del catálogo de [Especificaciones de protocolos de la
+plataforma](/docs/platform-protocol-specs), que define *dónde* está la especificación
+normativa de cada interfaz. Define *qué estructura* pueden tener esas especificaciones para
+que un futuro SDK fuera de los actuales Go, PHP, Python, Rust y TypeScript pueda
+implementarlas sin necesitar un rediseño del protocolo.
 
 ## Por qué existe {#why-this-exists}
 

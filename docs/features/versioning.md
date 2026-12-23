@@ -1,67 +1,65 @@
 ---
 sidebar_position: 15
-title: Versioning
-description: Change workflow code while runs are open, with patch and version markers that the Durable Workflow Server records, staged patches, the version-usage check, and compatible workflow and activity arguments, in the Go, PHP, Python, Rust and TypeScript SDKs.
+title: Change a Workflow While Runs Are Open
+description: Deploy new workflow code without breaking the runs that are already open. What is safe, what needs a version marker, a replay test, and how to remove the old code, in Go, PHP, Python, Rust and TypeScript.
 tags:
   - versioning
-  - determinism
+  - testing
   - deployments
 keywords:
   - workflow versioning
+  - change workflow input
   - patched
   - getVersion
+  - staged patches
+  - replay test
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Versioning {#versioning}
+# Change a Workflow While Runs Are Open {#versioning}
 
-Workflows can stay open for months while their code keeps changing. A worker
-replays each run from its history, so new code must make the same durable
-calls, in the same order, as the code that recorded that history. A change
-that adds, removes or reorders an activity, timer, child workflow or wait
-would otherwise fail replay of every run that is already past it.
+A run can stay open for months. When a worker continues it, the worker runs your
+workflow code again from the start and compares each step with the recorded
+history. So new code must take the same steps, in the same order, as the code
+that wrote the history. It also has to read the input and results that the old
+code wrote, because nothing converts them.
 
-A version marker solves this. The first time a run reaches a change point, it
-records which branch it took. On replay, the run reads the recorded choice
-instead of deciding again, so old runs keep their old path and new runs take
-the new one.
+A change can work for every new run and still stop the runs that are open.
 
-## What the Server records {#what-the-server-records}
+## What each change needs {#decide}
 
-A change point sends a `record_version_marker` command with a `change_id`
-and integer `version`, `min_supported` and `max_supported` values. The
-Server refuses the workflow task completion if the change ID is blank or a
-version isn't an integer. Otherwise it records a `VersionMarkerRecorded`
-event.
+A step is an activity, a timer, a child workflow or a wait.
 
-The worker, not the Server, decides which version to record and checks
-replay against it:
+| Change | What to do |
+| --- | --- |
+| Add an input field, or an argument at the end | Give it a default. |
+| Rename an input field | [Read both names](#example). |
+| Remove an input field | Stop reading it. |
+| Remove or reorder positional arguments | Don't. Recorded values would land in the wrong parameter. Leave the old argument in place and ignore it. |
+| Change a field's type or unit | Add a field with a new name, and treat it as a rename. |
+| Add a field to an activity's result | Read it with a default. |
+| Add, remove, reorder or replace a step | [Use `patched()`](#example). |
+| Change how long a timer waits | Use `patched()`. |
+| Change what you pass to an activity | In Go, use `patched()`. In the other SDKs, a run that already passed the step keeps its recorded result. |
+| Change what an activity's input or result means | Add an activity with a new name, and choose between the two with `patched()`. |
+| Rewrite most of the workflow | [Use a new workflow type](#new-type). |
 
-- A run that reaches a change point for the first time records the newest
-  supported version.
-- A run that recorded a marker replays with that version.
-- A run that passed the change point before it existed has no marker. It
-  replays with the default version, `-1`, which selects the legacy branch.
-- A recorded version outside the code's supported range fails replay of that
-  run.
+An activity that waits for its next attempt keeps its old input too, and can run
+on a new worker.
 
-Keep one change ID per logical change, and never reuse it for a different
-change. A marker belongs to its run: a run started by continue-as-new begins
-with no markers.
+## Example: rename a field and add a step {#example}
 
-## Patch a change {#patched}
-
-`patched()` is the common form: it records version `1` for new runs and
-returns true for them, and returns false for runs that passed the change
-point before it existed. Each example adds a fraud check before an order is
-charged.
+Version 1 of this workflow took an order with an `amount` and charged it.
+Version 2 calls the field `amount_cents`, and checks for fraud before it
+charges. An open run has the old name in its input, and may have been charged
+already.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-```go
+```go title="process_order.go"
 package orders
 
 import (
@@ -70,28 +68,54 @@ import (
 )
 
 type Order struct {
-	ID string
+	ID          string `json:"id"`
+	AmountCents *int   `json:"amount_cents,omitempty"`
+	Amount      *int   `json:"amount,omitempty"` // the old name, in recorded runs
+}
+
+type Charge struct {
+	OrderID string `json:"order_id"`
+	Cents   int    `json:"cents"`
+}
+
+type Receipt struct {
+	Number string `json:"number"`
+	Cents  int    `json:"cents"`
 }
 
 var (
-	CheckFraud = dw.Activity[Order, bool]("orders.check-fraud")
-	Charge     = dw.Activity[Order, string]("orders.charge")
+	ProcessOrder = dw.Workflow[Order, Receipt]("orders.process")
+	checkFraud   = dw.Activity[Charge, bool]("orders.check-fraud")
+	charge       = dw.Activity[Charge, string]("orders.charge")
 )
 
-func processOrder(ctx workflow.Context, order Order) (string, error) {
+func processOrder(ctx workflow.Context, order Order) (Receipt, error) {
+	cents := order.AmountCents
+	if cents == nil {
+		cents = order.Amount
+	}
+	payment := Charge{OrderID: order.ID, Cents: *cents}
+
 	if workflow.Patched(ctx, "orders.fraud-check") {
-		if _, err := workflow.CallActivity(ctx, CheckFraud, order); err != nil {
-			return "", err
+		if _, err := workflow.CallActivity(ctx, checkFraud, payment); err != nil {
+			return Receipt{}, err
 		}
 	}
-	return workflow.CallActivity(ctx, Charge, order)
+	number, err := workflow.CallActivity(ctx, charge, payment)
+	if err != nil {
+		return Receipt{}, err
+	}
+	return Receipt{Number: number, Cents: payment.Cents}, nil
 }
 ```
+
+A pointer shows whether a field was there. A plain `int` would read a missing
+field as `0`.
 
 </TabItem>
 <TabItem value="php" label="PHP">
 
-```php
+```php title="src/ProcessOrderWorkflow.php"
 <?php
 
 use DurableWorkflow\Attribute\Workflow;
@@ -100,13 +124,20 @@ use DurableWorkflow\Worker\WorkflowContext;
 final class ProcessOrderWorkflow
 {
     #[Workflow('orders.process')]
-    public function run(WorkflowContext $context, string $orderId): string
+    public function run(WorkflowContext $context, array $order): array
     {
-        if ($context->patched('orders.fraud-check')) {
-            $context->activity('orders.check-fraud', [$orderId]);
-        }
+        // Recorded runs have the old name, 'amount'.
+        $payment = [
+            'order_id' => $order['id'],
+            'cents' => $order['amount_cents'] ?? $order['amount'],
+        ];
 
-        return $context->activity('orders.charge', [$orderId]);
+        if ($context->patched('orders.fraud-check')) {
+            $context->activity('orders.check-fraud', [$payment]);
+        }
+        $number = $context->activity('orders.charge', [$payment]);
+
+        return ['number' => $number, 'cents' => $payment['cents']];
     }
 }
 ```
@@ -114,31 +145,52 @@ final class ProcessOrderWorkflow
 </TabItem>
 <TabItem value="python" label="Python">
 
-```python
+```python title="process_order.py"
 from durable_workflow import workflow
 
 
 @workflow.defn(name="orders.process")
 class ProcessOrder:
-    def run(self, ctx, order_id):
+    def run(self, ctx, order):
+        # Recorded runs have the old name, "amount".
+        cents = order["amount_cents"] if "amount_cents" in order else order["amount"]
+        payment = {"order_id": order["id"], "cents": cents}
+
         if (yield ctx.patched("orders.fraud-check")):
-            yield ctx.schedule_activity("orders.check-fraud", [order_id])
-        return (yield ctx.schedule_activity("orders.charge", [order_id]))
+            yield ctx.schedule_activity("orders.check-fraud", [payment])
+        number = yield ctx.schedule_activity("orders.charge", [payment])
+        return {"number": number, "cents": cents}
 ```
 
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-```rust
-use durable_workflow::{json, Worker};
+```rust title="src/lib.rs"
+use durable_workflow::{json, Error, Worker};
+use serde::{Deserialize, Serialize};
+
+#[derive(Deserialize)]
+struct Order {
+    id: String,
+    #[serde(alias = "amount")] // the old name, in recorded runs
+    amount_cents: i64,
+}
+
+#[derive(Serialize)]
+struct Receipt {
+    number: String,
+    cents: i64,
+}
 
 pub fn register(worker: &mut Worker) {
-    worker.register_workflow("orders.process", |ctx, input| async move {
-        let order_id = input.get(0).cloned().unwrap_or_default();
+    worker.register_typed_workflow("orders.process", |ctx, order: Order| async move {
+        let payment = json!([{ "order_id": order.id, "cents": order.amount_cents }]);
+
         if ctx.patched("orders.fraud-check")? {
-            ctx.activity("orders.check-fraud", json!([order_id.clone()])).await?;
+            ctx.activity("orders.check-fraud", payment.clone()).await?;
         }
-        ctx.activity("orders.charge", json!([order_id])).await
+        let number: String = ctx.activity_typed("orders.charge", payment).await?;
+        Ok::<_, Error>(Receipt { number, cents: order.amount_cents })
     });
 }
 ```
@@ -149,117 +201,265 @@ pub fn register(worker: &mut Worker) {
 ```ts title="process-order.ts"
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-const checkFraud = defineActivity<[orderId: string], boolean>('orders.check-fraud');
-const charge = defineActivity<[orderId: string], string>('orders.charge');
+// Recorded runs have the old name, `amount`.
+type Order = { id: string; amount_cents: number } | { id: string; amount: number };
+type Payment = { order_id: string; cents: number };
 
-export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+const checkFraud = defineActivity<[payment: Payment], boolean>('orders.check-fraud');
+const charge = defineActivity<[payment: Payment], string>('orders.charge');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, order: Order) => {
+  const cents = 'amount_cents' in order ? order.amount_cents : order.amount;
+  const payment = { order_id: order.id, cents };
+
   if (await ctx.patched('orders.fraud-check')) {
-    await ctx.activity(checkFraud, orderId);
+    await ctx.activity(checkFraud, payment);
   }
-  return await ctx.activity(charge, orderId);
+  const number = await ctx.activity(charge, payment);
+  return { number, cents };
 });
 ```
 
 </TabItem>
 </Tabs>
 
-A run keeps its first decision for a change ID, so later calls with the same
-ID in that run return the same answer.
+`patched()` records its answer in the history. It returns true for new runs, and
+false for a run that passed this point before the check existed. The answer
+stays the same whenever the run is replayed. Use a new change ID, such as
+`orders.fraud-check`, for every change.
 
-## Ranged versions {#get-version}
+Don't give the new field name a default such as `0`. An old order would then be
+processed with an amount of zero, and nothing would report an error.
 
-When a change point goes through several versions, `getVersion()` takes the
-oldest and newest version the code supports and returns the one to run. New
-runs record the newest; runs without a marker get `-1`.
+## Test the change with a recorded run {#test}
 
-| SDK | Call |
-| --- | --- |
-| Go | `version, err := workflow.GetVersion(ctx, "orders.pricing", workflow.DefaultVersion, 2)` |
-| PHP | `$version = $context->getVersion('orders.pricing', -1, 2);` |
-| Python | `version = yield ctx.get_version("orders.pricing", -1, 2)` |
-| Rust | `let version = ctx.get_version("orders.pricing", -1, 2)?;` |
-| TypeScript | `const version = await ctx.getVersion('orders.pricing', DEFAULT_VERSION, 2);` |
+Save a run that version 1 completed:
 
-Branch on the returned value and keep a branch for every version between the
-minimum and the maximum. To add a version, raise the maximum and add its
-branch. To drop the oldest branch, raise the minimum, after the
-[version-usage check](#check-version-usage) shows no open run still needs it.
-A run whose recorded version is below the new minimum then fails replay.
+```bash
+dw workflow:history-export "$WORKFLOW_ID" "$RUN_ID" --output-file=replay/order-1042.json
+```
 
-## Remove the legacy branch {#deprecate-patch}
+This test runs the new code against that recording. It needs no Server and
+calls no activities.
 
-Once no open run can take the legacy branch, delete it and replace the
-`patched()` call with `deprecatePatch()` at the same position. The call
-keeps the marker in place for runs that recorded it, and new runs still
-record it, so histories on both sides of the cleanup replay. Remove the
-call itself once no open run has that marker.
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-| SDK | Call |
-| --- | --- |
-| Go | `workflow.DeprecatePatch(ctx, "orders.fraud-check")` |
-| PHP | `$context->deprecatePatch('orders.fraud-check');` |
-| Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
-| Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
-| TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
+```go title="process_order_test.go"
+package orders
 
-## When a run can't follow the new code {#blocked-run}
+import (
+	"os"
+	"testing"
 
-A run stops when a worker can't replay it with the code it has. It keeps its history,
-but it doesn't go on by itself, not even after you have gone back to the old
-code. Waterline shows "Replay blocked" and the place in the code.
+	"go.durable-workflow.com/sdk/worker"
+)
 
-1. Deploy code that can replay the run: the old code, or the new code with a
-   `patched()` call.
-2. Run `dw workflow:repair <workflow-id>` for each blocked run. Server 3.74.0
-   can't do this for a run that waits with a time limit. There, send its signal a
-   second time.
+func TestRecordedOrderStillReplays(t *testing.T) {
+	var registry worker.Registry
+	if err := worker.RegisterWorkflow(&registry, ProcessOrder, processOrder); err != nil {
+		t.Fatal(err)
+	}
+	export, err := os.ReadFile("replay/order-1042.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Compares each step, its arguments and the final result with the recording.
+	if err := worker.ReplayExport(t.Context(), &registry, export); err != nil {
+		t.Fatal(err)
+	}
+}
+```
 
-Do this before the time limit of a wait is over. When it's over, the workflow
-takes the way for "timed out", even if the signal arrived in time while the run
-was blocked.
+</TabItem>
+<TabItem value="php" label="PHP">
 
-## Staged patches for rolling deploys {#staged-patches}
+```php title="tests/ProcessOrderReplayTest.php"
+<?php
 
-During a rolling deploy, old and new workers poll the same queue. With a plain
-`patched()` call, the first new worker records the new branch, and an old
-worker that takes the run's next task can't replay it. A staged patch closes
-that window: workers declare the change IDs they can replay, new decisions
-keep the legacy branch until an operator activates the change, and a worker
-that can't replay a recorded patch hands the task to one that can.
+use DurableWorkflow\Codec\AvroPayloadCodec;
+use DurableWorkflow\Worker\Replayer;
+use DurableWorkflow\Worker\WorkflowContext;
+use PHPUnit\Framework\TestCase;
 
-Staged patches need Native Server 3.37.0 or later with
-`DW_WORKFLOW_TURN_ENROLLMENT=true`, and workers on protocol 1.24. Go, PHP,
-Python, Rust and TypeScript (0.4.0 and later) workers declare supported patch
-IDs. [Staged Patches](../polyglot/staged-patches.md) covers the lifecycle
-(stage, roll out, activate, deprecate and remove), rollback, and examples.
+final class ProcessOrderReplayTest extends TestCase
+{
+    public function test_a_recorded_order_still_replays(): void
+    {
+        $export = json_decode(file_get_contents('replay/order-1042.json'), true);
+        $codec = new AvroPayloadCodec();
 
-## Check open runs before retiring a branch {#check-version-usage}
+        // Throws NonDeterministicWorkflow when a step differs from the recording.
+        $result = (new Replayer($codec))->replay(
+            fn (WorkflowContext $context, array $order) => (new ProcessOrderWorkflow())->run($context, $order),
+            $export['history_events'],
+            $codec->decodeEnvelope($export['payloads']['arguments']['data']),
+            'orders',
+        );
 
-Before you raise a minimum version or delete a `patched()` legacy branch,
-find the open runs that still depend on it. Ask for one workflow type, one
-change ID and the minimum version you want to keep. For a `patched()` change
-point, use a minimum of `1`.
+        // Replay doesn't compare the values, so the test does.
+        $this->assertSame(
+            ['number' => 'receipt-1', 'cents' => 4200],
+            $codec->decodeEnvelope($result->commands[0]['result']),
+        );
+    }
+}
+```
 
-Every open run lands in one of three states:
+</TabItem>
+<TabItem value="python" label="Python">
 
-- **legacy:** it recorded a version below the minimum, so it would replay
-  through the branch you want to remove.
-- **current:** it recorded a version at or above the minimum.
-- **unknown:** it recorded no marker for this change ID (`marker_absent`),
-  or its history is unavailable (`history_unavailable`) or invalid
-  (`history_invalid`).
+```python title="test_process_order.py"
+import json
+from pathlib import Path
 
-A run that started before the change point existed replays the legacy branch
-without recording a marker, so it shows as **unknown**, not legacy. A run
-that hasn't reached the change point yet is unknown too, and can still
-record the legacy version. Retire a branch only when **legacy and unknown are
-both zero**, after you have stopped new starts that could still take the old
-path.
+from durable_workflow import Replayer
 
-The counts cover every open run, before any state filter or page limit, and
-don't include closed runs. The answer is the same whichever SDK recorded the
-markers. Results are paged by run ID; restart the query after you change
-anything.
+from process_order import ProcessOrder
+
+
+def test_a_recorded_order_still_replays():
+    export = json.loads(Path("replay/order-1042.json").read_text())
+
+    # Raises NonDeterministicReplayError when a step differs from the recording.
+    outcome = Replayer(workflows=[ProcessOrder]).replay(export)
+
+    # Replay doesn't compare the values, so the test does.
+    assert outcome.commands[0].result == {"number": "receipt-1", "cents": 4200}
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust title="tests/replay.rs"
+use durable_workflow::testing::{WorkflowEnvironment, WorkflowHistory};
+use durable_workflow::{Client, Worker};
+
+#[test]
+fn a_recorded_order_still_replays() -> Result<(), Box<dyn std::error::Error>> {
+    let mut worker = Worker::new(Client::new("http://localhost:8080")?, "orders");
+    orders::register(&mut worker);
+
+    let export = serde_json::from_slice(&std::fs::read("replay/order-1042.json")?)?;
+    // Compares each step and the final result with the recording. Contacts no Server.
+    let report = WorkflowEnvironment::from_worker(worker).replay(&WorkflowHistory::from_export(export)?)?;
+    assert!(report.completed);
+    Ok(())
+}
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="process-order.test.ts"
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { fromEnvelope } from '@durable-workflow/sdk';
+import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { processOrder } from './process-order.ts';
+
+test('a recorded order still replays', async () => {
+  const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
+  // An export calls the field `type`; replay() reads `event_type`.
+  const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
+    ...event,
+    event_type: event.type,
+  }));
+
+  // Compares each step and the final result with the recording.
+  const result = await replay(processOrder, events, {
+    input: [{ id: '1042', amount: 4200 }],
+    decodePayload: (payload) => fromEnvelope(payload),
+  });
+  assert.equal(result.outcome, 'completed', JSON.stringify(result));
+});
+```
+
+</TabItem>
+</Tabs>
+
+To see it fail, remove the `patched()` check so that the fraud check always
+runs. The test then reports that the workflow asked for `orders.check-fraud`
+where the recording has `orders.charge`.
+
+| SDK | A different step | Different activity arguments | A different final result | Accepts an open run |
+| --- | --- | --- | --- | --- |
+| Go | Yes | Yes | Yes | No |
+| PHP | Yes | No | Your test compares it | Yes |
+| Python | Yes | No | Your test compares it | Yes |
+| Rust | Yes | No | Yes | Yes |
+| TypeScript | Yes | No | Yes | Yes |
+
+A recording covers only the path that run took. Keep one for each path your
+open runs can be on. Before you go back to an older version, test that code with
+recordings of the newer one.
+
+## Deploy the change {#deploy-order}
+
+During a deploy, old and new workers run side by side, and either can get any
+run. So change the input in this order:
+
+1. Deploy workers that read both the old and the new input.
+2. When no old worker is left, start sending the new input.
+3. Remove the code for the old input when no open run has it.
+
+A new step has the same problem: an old worker can't continue a run that a new
+worker has sent into the new branch. Either stop the old workers before you
+start the new ones, or use a staged patch.
+
+### Staged patches {#staged-patches}
+
+With a staged patch, no run takes the new branch until you say so. The Server
+allows it only when every running worker of the task queue knows the change.
+
+Set `DW_WORKFLOW_TURN_ENROLLMENT=true` on every Server node first. Only runs that
+start after that can take a staged patch.
+
+1. **Name the change ID in the worker's settings,** and keep `patched()` in the
+   workflow:
+
+   | SDK | Setting |
+   | --- | --- |
+   | Go | `worker.Config{SupportedPatchIDs: []string{"orders.fraud-check"}}` |
+   | PHP | `Worker::create($client, 'orders', supportedPatchIds: ['orders.fraud-check'])` |
+   | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
+   | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
+   | TypeScript | `new Worker({ taskQueue: 'orders', supportedPatchIds: ['orders.fraud-check'] })` |
+
+2. **Register the change** for the task queue, with an operator token:
+
+   ```bash
+   curl -fsS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/task-queues/orders/staged-workflow-patches" \
+     -H "Authorization: Bearer $DW_OPERATOR_TOKEN" \
+     -H "X-Namespace: default" \
+     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
+     -H "Content-Type: application/json" \
+     -d '{"change_id": "orders.fraud-check"}'
+   ```
+
+3. **Deploy the new workers.** A `GET` on the same address shows the change as
+   `unready` until every workflow worker of the queue names it. Then it shows
+   `inactive`. All runs still take the old branch.
+4. **Activate it:** send the same `POST` to
+   `.../staged-workflow-patches/activate`. From now on, a run that reaches the
+   change for the first time takes the new branch. You can't undo this.
+
+If you go back to workers that don't know the change, new decisions take the old
+branch again. Runs that already have a decision wait for a worker that knows it,
+so keep one running until they finish.
+
+## Remove the old branch {#check-version-usage}
+
+First check that no open run needs it:
+
+```bash
+dw workflow:version-usage orders.process orders.fraud-check --min-version=1
+```
+
+The old branch can go when **legacy** and **unknown** are both zero. Unknown are
+the runs without a recorded answer: they passed the change before it existed, or
+haven't reached it yet.
 
 | Where | How |
 | --- | --- |
@@ -272,101 +472,70 @@ anything.
 | Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?`, from 6.8.0 |
 | TypeScript | No client method; use the CLI or the Server API. |
 
-An older Server reports the check as unavailable; it never returns an empty
-result. The check is a live observation, not a deployment fence.
+### Replace `patched()` {#deprecate-patch}
 
-## Replay before changing builds {#replay-before-changing-builds}
+Delete the old branch, and put `deprecatePatch()` where `patched()` was. It lets
+the runs replay that have the answer in their history. You can remove it when
+none of those runs is open, and leave it in place until then.
 
-Before you promote a new build, replay representative open and recently
-closed histories against its exact code. Before a rollback, replay histories
-written by the newer build against the older one. Follow the
-[replay testing gate](../testing.md#replay-before-deployment). A compatible
-build cohort or a definition fingerprint doesn't prove replay compatibility.
-
-[Worker Build ID Rollout](../polyglot/worker-build-id-rollout.md) covers
-build cohorts, promotion, draining and moving a long-lived chain to a new
-build at its next [continue-as-new](./continue-as-new.md#continue-on-a-promoted-build).
-
-## Evolving recorded entry arguments {#evolving-recorded-entry-arguments}
-
-A run keeps the arguments recorded when it started, and a deployment doesn't
-rewrite them. On replay, the worker binds those recorded values to today's
-workflow entry point **before any workflow code runs**, so a `patched()`
-branch inside the body can't rescue an incompatible signature.
-
-| Entry change | Effect on a run recorded with `[7]` |
+| SDK | Call |
 | --- | --- |
-| Add an optional trailing argument with a default | The old argument still binds; the new one takes its default. |
-| Add a required trailing argument | The old run has no value for it. |
-| Insert, remove or reorder leading arguments | Recorded values move into the wrong parameter. |
-| Change an argument's type, such as integer to string | The recorded integer doesn't become a string. |
-| In Rust, add a required field to the input type | The recorded input doesn't decode. Add an optional field or one with a Serde default instead. |
+| Go | `workflow.DeprecatePatch(ctx, "orders.fraud-check")` |
+| PHP | `$context->deprecatePatch('orders.fraud-check');` |
+| Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
+| Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
+| TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
 
-Prefer an additive, optional trailing argument, or a new workflow type for a
-different input contract. Test the stored inputs of real runs against the new
-definition, including a cold replay after a durable wait.
+For a staged patch, keep the change ID in the worker's settings as long as
+`deprecatePatch()` is there.
 
-[Change Workflow Input Safely](./changing-workflow-input.md) has a worked
-example with a replay test for each SDK.
+### A change with several versions {#get-version}
 
-### Service entry safeguard {#service-sdk-entry-safeguard}
+When you change the same place again, `getVersion()` takes the oldest and the
+newest version your code supports, and returns the one to run. New runs get the
+newest. Runs that passed this point before the first change get `-1`.
 
-The PHP, Python and Rust SDKs check recorded entry arguments before workflow
-code runs. Incompatible input fails the **workflow task** with
-`failure_reason: workflow_entry_arguments_mismatch`; the worker doesn't send
-`fail_workflow`, so the **run** stays open with its input, history, build pin
-and deadlines unchanged. PHP checks required positional arguments and their
-declared types. Python checks arity and defaults; annotations aren't
-enforced. Rust's typed adapters check that the input decodes. The Go and
-TypeScript SDKs don't report this reason.
+| SDK | Call |
+| --- | --- |
+| Go | `version, err := workflow.GetVersion(ctx, "orders.pricing", workflow.DefaultVersion, 2)` |
+| PHP | `$version = $context->getVersion('orders.pricing', -1, 2);` |
+| Python | `version = yield ctx.get_version("orders.pricing", -1, 2)` |
+| Rust | `let version = ctx.get_version("orders.pricing", -1, 2)?;` |
+| TypeScript | `const version = await ctx.getVersion('orders.pricing', DEFAULT_VERSION, 2);` |
 
-Inspect `latest_workflow_task_failure.reason` in the run's debug response,
-restore code that accepts the original input, then follow
-[Service entry refusal and recovery](../failures-and-recovery.md#service-entry-recovery).
-Don't replace input, alter history or reset a deadline. Application code that
-binds successfully and then throws still fails the run as usual. Safe routing
-of replacement workers also uses the
-[entry-validation worker capability](../polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
+Keep a branch for every version between the two. To drop the oldest one, raise
+the minimum after the same check, with `--min-version` set to the new minimum.
 
-## Evolving activity arguments and results {#evolving-activity-arguments-and-results}
+## Use a new workflow type {#new-type}
 
-An activity has two stored contracts: the arguments recorded when it was
-scheduled and the result recorded when it completed. A deployment migrates
-neither. A pending attempt or retry receives the original arguments and runs
-on whichever worker claims it, possibly one on the older build. On replay,
-workflow code receives the recorded result without running the activity
-again. Matching the activity's type and position isn't a schema check, so a
-changed payload shape can fail application code without a replay error.
+When most of the steps change, version markers make the code hard to follow.
+Register a second workflow, such as `orders.process.v2`, next to the first one:
 
-### Add optional input {#additive-activity-input}
+1. Deploy workers that register both types.
+2. Start new runs with the new type.
+3. Remove the old type when none of its runs are open.
 
-Keep existing positional arguments and their meaning, and add new input as an
-optional trailing argument with a default (PHP, Python, TypeScript) or an
-optional field of the input struct (Go, Rust). A default fills a missing value; it doesn't
-convert an incompatible recorded value or repair a reordered argument. Keep
-the activity idempotent: a retry can run after the deployment.
+A workflow that uses [continue-as-new](./continue-as-new.md) begins again with an
+empty history. The new run has no version markers and takes the new branches, but
+its input comes from the old code. Keep reading the old input until every
+workflow has continued on the new code.
 
-### Read older results with a fallback {#additive-activity-result}
+## When a run can't follow the new code {#blocked-run}
 
-When a new result adds a field, workflow code must still accept older
-recorded results without it. Read the field with a fallback that keeps the old
-business meaning, such as a default currency, and keep the fallback for every
-history that can still be replayed, including queries. Deploy compatible
-readers before writers that emit the new shape.
+The run stops and stays open, with its history unchanged. Waterline shows "Replay
+blocked" and the place in the code. The run doesn't go on by itself, not even
+after you have gone back to the old code:
 
-### Use a new type for a different contract {#incompatible-activity-contract}
+1. Deploy code that can replay the run: the old code, or the new code with a
+   `patched()` call.
+2. Run `dw workflow:repair <workflow-id>` for each blocked run.
 
-For a renamed field, a different representation or a changed meaning, keep
-the old activity type registered and add a new one. Put the switch behind
-`patched()` at the scheduling call, so old histories keep their old activity
-and new runs schedule the new type. A branch inside the activity can't fix
-arguments that fail before its body runs, and a marker doesn't rewrite
-results already in history.
+Do this before the time limit of a wait is over. When it's over, the workflow
+takes the way for "timed out", even if the signal arrived in time while the run
+was blocked.
 
-Test both deployment boundaries against the real packages: schedule with old
-code and run the activity with new code, then complete with old activity code
-and replay with new workflow code. Review the
-[signal payload evolution recipe](./signals.md#evolve-a-signal-payload) too.
-
-If you run workflows with the embedded Laravel library, see
-[Move from the Laravel package](/docs/laravel-adoption/).
+An exception in your workflow code is different, because it can end the run as
+failed. In Python, for example, `order["amount_cents"]` raises `KeyError` for an
+old order. The replay test catches this too. To run a failed run again from its
+last good step, see [Redrive](../failures-and-recovery.md#redrive). It needs the
+same workflow code, so do it before you deploy a change.

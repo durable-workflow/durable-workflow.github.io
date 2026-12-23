@@ -1,15 +1,16 @@
 ---
 sidebar_position: 1
 title: Señales
-description: Envía una señal a un workflow en ejecución en el Durable Workflow Server, y declárala, espérala y gestiónala en el código de workflow de Go, PHP, Python, Rust y TypeScript.
+description: Envía un mensaje a un workflow en curso, espéralo en el código de workflow, inicia un workflow y envíale una señal en una sola llamada, y envía señales de un workflow a otro, en Go, PHP, Python, Rust y TypeScript.
 tags:
-  - commands
   - signals
   - human-in-the-loop
+  - client
 keywords:
-  - señales de workflow
-  - comando de señal
-  - workflow con intervención humana
+  - señal de workflow
+  - signal-with-start
+  - señal a un workflow externo
+  - aprobación
 ---
 
 import Tabs from '@theme/Tabs';
@@ -17,64 +18,16 @@ import TabItem from '@theme/TabItem';
 
 # Señales {#signals}
 
-Una señal entrega una entrada con nombre a un workflow en ejecución. Quien
-llama recibe respuesta en cuanto el Server ha registrado la señal; no espera a
-que el código de workflow actúe sobre ella. Usa señales para eventos externos,
-como una aprobación, un pedido cancelado o un trabajo externo terminado. Usa una
-[actualización](./updates.md) cuando quien llama necesita un resultado, y un
-[flujo de mensajes](./message-streams.md) para una serie repetida y ordenada de
-entradas.
+Una señal es un mensaje a un workflow en curso, como una aprobación o «ha
+llegado el pago». Quien la envía recibe una respuesta en cuanto el Server la ha
+registrado. No espera al workflow.
 
-## Qué registra y qué rechaza el Server {#what-the-server-records-and-refuses}
+- ¿Quien la envía necesita un resultado? Usa una [actualización](./updates.md).
+- ¿Muchos mensajes en orden? Usa un [flujo de mensajes](./message-streams.md).
 
-Una señal es `POST /api/workflows/{workflowId}/signal/{signalName}` en el
-[plano de control](../polyglot/server-api-reference.md#workflow-commands). Se
-dirige a la ejecución actual del workflow. La forma dirigida a una ejecución,
-`/api/workflows/{workflowId}/runs/{runId}/signal/{signalName}`, solo se admite
-mientras esa ejecución sea la actual.
+## Esperar una señal y enviarla {#declare-wait-for-and-send-a-signal}
 
-Cuando el Server acepta una señal, registra, en una sola transacción:
-
-- un comando de señal con sus argumentos, su secuencia de comando y el
-  principal autenticado;
-- un registro de señal con el estado `received`;
-- un evento `SignalReceived` en el historial de la ejecución.
-
-La respuesta lleva `outcome: "signal_received"` y el `command_id`. Esto
-confirma que la señal es durable. No confirma que el código de workflow la haya
-procesado.
-
-El Server rechaza una señal cuando:
-
-| Rechazo | Estado y `reason` |
-| --- | --- |
-| No existe ningún workflow con ese ID en el namespace. | `404`, `instance_not_found` |
-| La petición nombra una ejecución que ya no es la actual. | `409`, `historical_run_command_rejected` |
-| La ejecución actual se ha cerrado. | `409`, `run_not_active` |
-| El contrato registrado de la ejecución no declara el nombre de la señal. | `404`, `unknown_signal` |
-| Los argumentos no coinciden con los parámetros declarados de la señal. | `422`, `invalid_signal_arguments`, con `validation_errors` |
-| La ejecución ya tiene `pending_signal_count` señales sin aplicar, o los argumentos superan `payload_size`. | `409`, `structural_limit_exceeded`; consulta los [límites estructurales](../constraints/structural-limits.md#pending-signals-and-updates) |
-| El nombre es `__durable_workflow_message_stream`, que usa el transporte de los [flujos de mensajes](./message-streams.md). | `422`, `runtime_reserved_signal` |
-| El nombre está vacío, supera los 255 bytes o contiene un carácter de control. | `422`, con el campo que falla |
-| El `request_id` ya nombra otro comando. | `409`, `request_id_conflict`; consulta las [claves de comando](#retry-with-the-same-command-key) |
-
-Una señal rechazada no añade ningún evento de historial. Los rechazos por
-ejecución cerrada, señal desconocida y argumentos no válidos se conservan como
-comandos rechazados, con `outcome` fijado en `rejected_not_active`,
-`rejected_unknown_signal` o `rejected_invalid_arguments`. Un rechazo por límite
-se conserva como comando rechazado con el motivo `structural_limit_exceeded`.
-
-Un worker declara los nombres de señal de cada tipo de workflow cuando se
-registra. El Server registra ese contrato en el evento `WorkflowStarted` de la
-ejecución, así que una ejecución conserva las declaraciones con las que se
-inició. Una ejecución que se inició antes de que ningún worker declarara su
-contrato admite cualquier nombre de señal.
-
-## Declarar, esperar y enviar una señal {#declare-wait-for-and-send-a-signal}
-
-Cada ejemplo declara una señal `approve` en el workflow `orders.approval`, la
-espera en el código de workflow y la envía desde un cliente con un ID de
-petición.
+El workflow declara la señal `approve` y la espera. Un cliente la envía.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -124,12 +77,6 @@ func SendApproval(ctx context.Context, sdk *client.Client) (client.SignalReceipt
 }
 ```
 
-`workflow.AwaitSignal` devuelve la siguiente entrada de la señal, incluida una
-que llegó antes. La entrada de una señal es un struct. `client.Signal` envía una
-señal sin ID de petición, y `client.PrepareSignal` guarda una señal con clave
-para que otro proceso pueda reintentarla. Consulta
-[Señales](../polyglot/go.md#signals) en la guía del SDK de Go.
-
 </TabItem>
 <TabItem value="php" label="PHP">
 
@@ -175,13 +122,6 @@ $receipt = $client->signalWorkflow(
 );
 ```
 
-Un método `#[Signal]` declara el nombre y los parámetros de la señal. El código
-de workflow lee con `$context->signals()` los argumentos de las señales que la
-ejecución ha aplicado, en orden de llegada. `Worker::declareSignal()` declara
-una señal para un workflow registrado con `registerWorkflow()`. Consulta
-[Ciclo de vida, actualizaciones, programaciones y visibilidad](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)
-en la guía del SDK de PHP.
-
 </TabItem>
 <TabItem value="python" label="Python">
 
@@ -210,13 +150,6 @@ async def send_approval(client: Client) -> None:
     print(receipt["outcome"])
 ```
 
-Un método `@workflow.signal` se ejecuta en cada replay, en el orden del
-historial, y cambia el estado en memoria del workflow. Debe ser síncrono y no
-debe programar trabajo durable. `handle.signal()` envía la misma petición desde
-un handle de workflow. Consulta
-[Señales, consultas y actualizaciones](../polyglot/python.md#signals-queries-and-updates)
-en la guía del SDK de Python.
-
 </TabItem>
 <TabItem value="rust" label="Rust">
 
@@ -244,13 +177,6 @@ async fn send_approval(client: &Client) -> durable_workflow::Result<()> {
 }
 ```
 
-`ctx.next_signal()` devuelve cada señal de un nombre una sola vez, en orden de
-llegada. `ctx.wait_signal()` solo espera una señal enviada después de que se
-abra la espera, y `ctx.signals()` devuelve todas las señales de un nombre para
-un predicado de `wait_condition!`. Consulta
-[Leer señales en orden de llegada](../polyglot/rust.md#next-signal) en la guía
-del SDK de Rust.
-
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
@@ -273,169 +199,297 @@ const client = new Client({
   endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
   token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
 });
-await client.handle<string>('order-1042').signal(approve, 'Ada');
+await client.handle<string>('order-1042').signalWithOptions(approve, ['Ada'], {
+  requestId: 'approve-order-1042',
+});
 ```
-
-`ctx.setSignalHandler()` gestiona cada señal de un nombre que llega fuera de una
-espera de `waitForSignal()`. `handle.signal()` envía un ID de petición aleatorio,
-y `handle.signalWithOptions()` acepta el tuyo, así que un reintento con la misma
-clave registra la señal una sola vez. Consulta
-[Señales](../polyglot/typescript.md#signals) en la guía del SDK de TypeScript.
 
 </TabItem>
 </Tabs>
 
-Si una espera tiene plazo, mantén un worker en marcha: si no, el plazo puede
-ganar aunque la señal llegue a tiempo. Consulta [Señal +
-temporizador](./signal+timer.md).
+- **Una señal no se pierde cuando el workflow está ocupado.** El Server la
+  guarda, y el workflow la recibe en su siguiente espera. Las señales llegan en
+  el orden en que las recibió el Server.
+- **Para esperar con un límite de tiempo,** o para algo más que una señal,
+  consulta [Esperar una condición](./condition-waits.md).
+- **En Go, PHP, Python y TypeScript, un manejador también puede cambiar el
+  estado del workflow** cada vez que llega una señal. Las [guías de los
+  SDK](../quickstart.md) muestran cómo.
 
-## Soporte de señales por SDK {#signal-support-by-sdk}
+## Enviarla dos veces sin causar daño {#retry-with-the-same-command-key}
 
-| Operación | Go | PHP | Python | Rust | TypeScript |
-| --- | --- | --- | --- | --- | --- |
-| Declarar una señal | `worker.RegisterSignal` | `#[Signal]`, `declareSignal()` | `@workflow.signal` | `declare_workflow_signals` | `signals` en `defineWorkflow` |
-| Esperar en el código de workflow | `AwaitSignal`, `AwaitCondition` | `waitCondition()` sobre `signals()` | `wait_condition()` | `next_signal`, `wait_signal`, `wait_condition!` | `waitForSignal()`, `condition()` |
-| Manejador que cambia el estado | Para esperas de `AwaitCondition` | No; el código lee `signals()` | `@workflow.signal` | No; el código lee `signals()` | `setSignalHandler()` |
-| Enviar con un ID de petición | Sí | Sí | Sí | Sí | Sí |
-| [Signal-with-start](#signal-with-start) | Sí | Sí | Sí | Sí | Sí |
-| [Enviar una señal a otro workflow](#signal-another-workflow) | Sí | Sí | Sí | Sí | Sí |
+Cuando se pierde la respuesta a una señal, no puedes saber si la señal llegó. Da
+a la señal un ID de solicitud, como en los ejemplos, y guárdalo antes de
+enviarla. Después envía la misma señal otra vez con el mismo ID. El Server la
+registra una sola vez y te devuelve la primera respuesta, marcada como
+`retained`.
 
-## Entrega, cierre y continue-as-new {#acceptance-and-closure}
+El mismo ID con otro contenido se rechaza con `request_id_conflict`.
 
-El Server conserva una señal aceptada hasta que el código de workflow la toma.
-Una señal que llega mientras el workflow espera una actividad, un temporizador o
-un workflow hijo queda pendiente, y el SDK la entrega a la siguiente espera o
-manejador de señal. Las señales de una ejecución se entregan en el orden en que
-el Server las aceptó.
+## Iniciar y enviar una señal en una sola llamada {#signal-with-start}
 
-### Cuándo una señal inicia una tarea de workflow {#when-a-signal-starts-a-workflow-task}
+Tienes un evento de un pedido y no sabes si su workflow ya está en marcha. Una
+sola llamada inicia el workflow si hace falta y entrega la señal:
 
-Una señal recibe su propia tarea de workflow solo cuando la ejecución no tiene
-ninguna tarea de workflow lista o en curso y la señal puede hacer avanzar la
-ejecución: la ejecución espera en una espera de condición cuyo timeout no ha
-vencido, espera esa señal por su nombre o declara esa señal en su contrato de
-workflow. En caso contrario, la señal espera a la siguiente tarea de la
-ejecución, por ejemplo la que sigue al resultado de una actividad. Los workers
-externos encuentran las reglas exactas, y los campos de reanudación de la
-tarea, en
-[Cuándo una señal crea una tarea de workflow](../polyglot/worker-protocol.md#signal-delivery-tasks).
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-Una ejecución no se cierra con una finalización mientras una señal que recibió
-no haya tenido su turno de entrega. El Server mantiene abierta la ejecución y da
-al worker una nueva tarea con esa señal, y el código de workflow vuelve a
-decidir. Una señal que sigue sin aplicar cuando la ejecución se cierra, por
-ejemplo tras un fallo, una cancelación o un timeout, recibe el estado
-`rejected`, el motivo `run_closed_before_signal_applied` y un evento de
-historial `SignalRejected`. El recibo `signal_received` anterior sigue siendo
-válido. Usa una [actualización](./updates.md) cuando quien llama necesita saber
-que el workflow aplicó la entrada.
+```go
+handle, receipt, err := client.SignalWithStart(ctx, sdk, OrderEntity,
+	client.SignalWithStartOptions{
+		StartOptions: client.StartOptions{WorkflowID: "order-42", TaskQueue: "orders"},
+		RequestID:    "order-42-revision-2",
+	},
+	OrderInput{OrderID: "order-42"}, // input for a run this call starts
+	Changed, Revision{Number: 2},    // signal and its input
+)
+var refused *client.Error
+if errors.As(err, &refused) {
+	refused.Code // For example "run_not_active". Nothing was written.
+}
+receipt.StartOutcome // client.StartOutcomeStartedNew or client.StartOutcomeReturnedExistingActive
+```
 
-Cuando una ejecución continúa como nueva, las señales recibidas que no ha
-aplicado pasan a la nueva ejecución en su orden original, con sus argumentos,
-si se enviaron al ID de workflow y la ejecución las declara. Una señal enviada a
-un ID de ejecución concreto se queda con esa ejecución. Consulta
-[Continue-As-New](./continue-as-new.md).
+</TabItem>
+<TabItem value="php" label="PHP">
 
-## Iniciar y enviar una señal en una sola operación {#signal-with-start}
+```php
+use DurableWorkflow\Exception\SignalWithStartFailed;
 
-Signal-with-start inicia el workflow, o reutiliza su ejecución abierta, y
-registra la señal en esa ejecución en una sola transacción del Server. Un inicio
-separado seguido de una señal deja un hueco en el que la ejecución puede
-cerrarse y la señal se rechaza. Requiere Native Server 3.15.0 o posterior. Los
-clientes de Go, PHP, Python, Rust y TypeScript lo proporcionan; consulta
-[Signal-with-start](../polyglot/workflow-signals.md#signal-with-start) para las
-llamadas, las políticas de duplicados y de ejecución cerrada y los rechazos.
+try {
+    $receipt = $client->signalWithStart(
+        'orders.entity',      // workflow type
+        'order-42',           // workflow ID
+        'orders',             // task queue
+        'changed',            // signal name
+        [2],                  // signal arguments
+        input: ['order-42'],  // input for a run this call starts
+        requestId: 'order-42-revision-2',
+    );
+    $receipt['start_outcome']; // "started_new" or "returned_existing_active"
+} catch (SignalWithStartFailed $failed) {
+    $failed->reason(); // For example "run_not_active". Nothing was written.
+}
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow.errors import SignalWithStartFailed
+
+try:
+    receipt = await client.signal_with_start(
+        "order-42",
+        "changed",
+        workflow_type="orders.entity",
+        task_queue="orders",
+        input=["order-42"],
+        signal_args=[2],
+        request_id="order-42-revision-2",
+    )
+    receipt["start_outcome"]  # "started_new" or "returned_existing_active"
+except SignalWithStartFailed as failed:
+    failed.reason  # For example "run_not_active". Nothing was written.
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, SignalWithStartOptions};
+
+match client
+    .signal_with_start(
+        "orders.entity",
+        "orders",
+        "order-42",
+        "changed",
+        json!(["order-42"]),
+        json!([2]),
+        SignalWithStartOptions::new().request_id("order-42-revision-2"),
+    )
+    .await
+{
+    Ok(receipt) => println!("{}", receipt["start_outcome"]),
+    // For example Some("run_not_active"). Nothing was written.
+    Err(error) => println!("{:?}", error.signal_with_start_refusal()),
+}
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts
+import { Client, defineSignal, ServerError } from '@durable-workflow/sdk';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const changed = defineSignal<[revision: number]>('changed');
+
+try {
+  const { handle, receipt } = await client.signalWithStart('orders.entity', changed, {
+    workflowId: 'order-42',
+    taskQueue: 'orders',
+    args: ['order-42'], // input for a run this call starts
+    signalArgs: [2],
+    requestId: 'order-42-revision-2',
+  });
+  console.log(receipt.startOutcome, handle.runId); // "started_new" or "returned_existing_active"
+} catch (error) {
+  if (!(error instanceof ServerError)) throw error;
+  console.log(error.reason); // For example "run_not_active". Nothing was written.
+}
+```
+
+</TabItem>
+</Tabs>
+
+- **No hay ningún workflow con este ID:** se inicia, con la entrada que has
+  dado.
+- **Hay uno abierto:** recibe la señal. Tu entrada se ignora.
+- **Hay uno que ha terminado:** la llamada se rechaza con `run_not_active`. Para
+  iniciar en ese caso una ejecución nueva, pon la política de ejecuciones
+  cerradas en `start_new_run`.
+
+Con dos llamadas separadas, el workflow podría terminar entre una y otra, y la
+señal se perdería.
 
 ## Enviar una señal a otro workflow {#signal-another-workflow}
 
-El código de workflow de Go, PHP, Python, Rust y TypeScript puede enviar una
-señal a otro workflow de su namespace con un comando de workflow. El historial
-del emisor registra la petición y su resultado, y el replay nunca vuelve a
-enviar la señal. Consulta
-[Enviar una señal a otro workflow](../polyglot/workflow-signals.md#signal-another-workflow).
+Un workflow puede enviar una señal a otro directamente, sin una actividad. El
+Server entrega la señal una sola vez, también cuando se hace el replay del
+workflow que la envía:
 
-## Frontera del namespace {#namespace-boundary}
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-Una señal se dirige a un workflow del namespace del cliente. Cambiar un ID de
-workflow o una cola de tareas no llega a otro namespace. Usa una
-[operación de servicio](../polyglot/service-operations.md) para el trabajo
-publicado en otro namespace.
+```go
+func approver(ctx workflow.Context, input ApproverInput) (string, error) {
+	err := workflow.SignalExternalWorkflow(ctx, input.OrderID, "", Approve, Approval{By: "Ada"})
+	var failed *workflow.ExternalSignalError
+	if errors.As(err, &failed) {
+		// target_not_found, target_closed or rejected, with a reason
+		return "skipped: " + string(failed.Outcome) + " " + failed.Reason, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return "delivered", nil
+}
+```
 
-## Evolucionar el payload de una señal {#evolve-a-signal-payload}
+</TabItem>
+<TabItem value="php" label="PHP">
 
-Los argumentos de una señal se registran en el historial, y el replay los vuelve
-a leer con el código de workflow actual. Mantén el código capaz de leer todas
-las formas que han registrado las ejecuciones abiertas:
+```php
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
 
-- Envía un único argumento de tipo mapa cuando el payload vaya a crecer, y añade
-  un campo como `schema_version`. Un emisor más nuevo puede añadir una clave
-  opcional, y un lector más antiguo la ignora. No uses una clave ignorada para
-  nada que cambie la autorización o el comportamiento de negocio.
-- Mantén estables los campos obligatorios y su significado. Decide si una clave
-  ausente y un null explícito significan lo mismo.
-- El Server solo comprueba los parámetros declarados: su número y sus tipos
-  externos. No valida los campos dentro de un mapa. El código de workflow los
-  comprueba y puede devolver o registrar un rechazo propio.
-- Una ejecución conserva las declaraciones de señal registradas cuando se
-  inició. Un worker que declara un nuevo parámetro de nivel superior no cambia
-  lo que admite una ejecución abierta. Añade en su lugar una clave dentro del
-  mapa existente, o da al cambio un nombre de señal nuevo.
+final class ApproverWorkflow
+{
+    #[Workflow('orders.approver')]
+    public function run(WorkflowContext $context, string $orderId): array
+    {
+        $result = $context->signalExternalWorkflow($orderId, 'approve', ['Ada']);
 
-Los argumentos usan el [sobre Avro Value](../polyglot/avro-value-protocol.md)
-compartido, así que un mapa que envía un cliente de PHP se lee igual en un
-workflow de Go, Python, Rust o TypeScript. Un campo de versión de la aplicación
-no es un registro de esquemas. Para los cambios en el propio código de
-workflow, consulta [Versionado](./versioning.md).
+        if (! $result->delivered()) {
+            // target_not_found, target_closed or rejected, with a reason
+            return ['skipped' => $result->outcome->value, 'reason' => $result->reason];
+        }
 
-## Tras una respuesta incierta {#after-an-uncertain-response}
+        return ['delivered_to' => $result->targetRunId];
+    }
+}
+```
 
-Un timeout o una respuesta perdida pueden ocurrir después de que el Server haya
-aceptado una señal. Una respuesta posterior `run_not_active` o
-`instance_not_found` describe la petición posterior, no la original. Comprobar
-el estado antes de enviar también deja un hueco en el que la ejecución puede
-cerrarse o continuar como nueva.
+</TabItem>
+<TabItem value="python" label="Python">
 
-Conserva el ID de workflow, el nombre de la señal, los argumentos y el ID de
-petición originales mientras investigas. No inicies un workflow de reemplazo
-solo porque se rechazó un reintento.
+```python
+from durable_workflow import workflow
 
-### Reintentar con la misma clave de comando {#retry-with-the-same-command-key}
 
-Un ID de petición hace que el propio reintento sea seguro. Elige una clave por
-señal lógica, como `approve-order-1042`, y guárdala con el registro de tu
-operación antes de enviar. Tras una respuesta perdida, vuelve a enviar la misma
-señal con la misma clave, nombre, argumentos y destino:
+@workflow.defn(name="orders.approver")
+class Approver:
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        result = yield ctx.signal_external_workflow(order_id, "approve", ["Ada"])
+        if not result.delivered:
+            # target_not_found, target_closed or rejected, with a reason
+            return {"skipped": result.outcome, "reason": result.reason}
+        return {"delivered_to": result.target_run_id}
+```
 
-- El Server devuelve el recibo original con `retained: true` y no registra
-  nada. Esto también funciona después de que la ejecución se haya cerrado o
-  haya continuado como nueva, mientras se conserve el comando original.
-- La misma clave con otro nombre, otros argumentos u otra ejecución de destino
-  se rechaza con `409` y `request_id_conflict`. No se registra nada.
-- Las claves tienen de 1 a 255 caracteres Unicode y se comparan de forma exacta.
-  Una señal sin clave siempre es una señal nueva.
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Consulta las [claves de comando de señales y actualizaciones](../polyglot/server-api-reference.md#command-keys)
-para el contrato completo y la llamada de cada SDK. Un ID de petición admite la
-señal una sola vez. No hace que las actividades que la señal desencadena se
-ejecuten una sola vez; dales su propia
-[idempotencia](../constraints/idempotent-vs-deterministic.md).
+```rust
+use durable_workflow::{json, ExternalSignalOutcome};
 
-## Identidad del emisor y autorización {#sender-identity-and-authorization}
+worker.register_workflow("orders.approver", |ctx, input| async move {
+    let order_id = input[0].as_str().unwrap_or_default().to_owned();
+    let result = ctx
+        .signal_external_workflow(order_id, "approve", json!(["Ada"]))
+        .await?;
+    match result.outcome {
+        ExternalSignalOutcome::Delivered => Ok(json!({"delivered_to": result.target_run_id})),
+        // target_not_found, target_closed or rejected, with a reason
+        _ => Ok(json!({"skipped": result.outcome.as_str(), "reason": result.reason})),
+    }
+});
+```
 
-Las rutas de señal exigen una credencial `operator` o `admin`. El Server
-registra el principal autenticado en el comando de señal, aparte de los
-argumentos. Un argumento como `approvedBy` es un dato de la aplicación, no una
-prueba de quién envió la señal. Aplica tu regla de negocio, como quién puede
-aprobar un pedido, en un gateway de confianza antes de que reenvíe la señal, y
-deriva los campos de actor del usuario autenticado de ese gateway. Consulta
-[Autorización y atribución de señales](../polyglot/namespace-auth-workers.md#signal-authorization-and-attribution).
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-## Páginas relacionadas {#related-pages}
+```ts
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-- [Señal + temporizador](./signal+timer.md) espera una señal con un plazo.
-- [Esperas de condición](./condition-waits.md) esperan un predicado sobre el
-  estado del workflow.
-- [Debounce y fusión de revisiones](./debouncing.md) gestiona ráfagas de
-  señales.
-- Las aplicaciones Laravel integradas existentes pasan a estas llamadas con
-  [Migrar desde el paquete de Laravel](/docs/laravel-adoption/).
+const approve = defineSignal<[by: string]>('approve');
+
+export const approver = defineWorkflow('orders.approver', async (ctx, orderId: string) => {
+  const result = await ctx.signalExternalWorkflow(orderId, approve, 'Ada');
+  if (!result.delivered) {
+    // target_not_found, target_closed or rejected, with a reason
+    return { skipped: result.outcome, reason: result.reason };
+  }
+  return { deliveredTo: result.targetRunId };
+});
+```
+
+</TabItem>
+</Tabs>
+
+El resultado dice si se entregó la señal. Si no, el destino no existe
+(`target_not_found`), ha terminado (`target_closed`) o no acepta esta señal
+(`rejected`). Eso no es un error que detenga tu workflow, así que compruébalo.
+
+Esto funciona dentro de un namespace. Para llegar a otro, usa una [operación de
+servicio](../polyglot/service-operations.md).
+
+## Cuando se rechaza una señal {#what-the-server-records-and-refuses}
+
+| Motivo | Qué significa |
+| --- | --- |
+| `instance_not_found` | No hay ningún workflow con este ID en el namespace. |
+| `run_not_active` | El workflow ha terminado. |
+| `unknown_signal` | El workflow no declaró esta señal cuando se inició. Una ejecución conserva las declaraciones con las que empezó. |
+| `invalid_signal_arguments` | El número o los tipos de los argumentos son incorrectos. |
+| `structural_limit_exceeded` | Hay demasiadas señales esperando, o esta es demasiado grande. Consulta [Límites estructurales](../constraints/structural-limits.md#pending-signals-and-updates). |
+
+Un workflow que termina con normalidad recibe antes todas las señales que no ha
+visto. Si falla o se cancela, las señales que no ha visto se registran como
+`SignalRejected`. Tras [continue-as-new](./continue-as-new.md), pasan a la nueva
+ejecución.
+
+## Cambiar el contenido de una señal {#evolve-a-signal-payload}
+
+Los workflows abiertos tienen señales antiguas en su historial, y el código
+nuevo las vuelve a leer. Envía un solo mapa en lugar de varios argumentos, y
+limítate a añadirle campos. Para otro significado, usa un nombre de señal nuevo.
+
+## Quién puede enviar una señal {#sender-identity-and-authorization}
+
+Para enviar una señal hace falta un token con el rol `operator` o `admin`. El
+Server registra qué token se usó. Un nombre dentro de la señal, como
+`approvedBy`, es solo un dato. Comprueba en tu propia aplicación quién puede
+aprobar, antes de enviar la señal.

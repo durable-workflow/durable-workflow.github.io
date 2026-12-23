@@ -23,7 +23,7 @@ Before you triage a failure, keep the execution contract in mind:
 
 - workflow tasks recover by replaying committed history;
 - an activity runs again only while its retry policy has attempts left, and
-  [without a policy it gets one](./polyglot/activity-options.md#default-attempts);
+  [without a policy it gets one](./defining-workflows/activities.md#options);
 - an expired lease isn't proof that the previous worker never ran the side
   effect.
 
@@ -209,7 +209,7 @@ TypeScript SDK guide.
 An activity reports a failure as non-retryable by throwing its SDK's
 application failure with the non-retryable flag set, or a workflow can list
 the failure's type in the activity's `non_retryable_error_types`. See
-[Classify a failure across SDKs](./polyglot/activity-options.md#portable-activity-failures)
+[Classify a failure across SDKs](./defining-workflows/activities.md#portable-activity-failures)
 for the activity side in each SDK.
 
 ## Activity retries {#activity-retries}
@@ -220,7 +220,7 @@ is scheduled: `max_attempts`, the `backoff_seconds` between attempts and the
 deployment doesn't change the policy of an activity that is already
 scheduled. Durable retry delays have whole-second resolution, and a retry
 becomes eligible after its delay, so queue latency and worker load can start
-it later. See [Activity Options](./polyglot/activity-options.md) for each
+it later. See [Activity Options](./defining-workflows/activities.md#options) for each
 SDK's defaults and option names.
 
 For a shared attempt budget across workflows and queues, combine retry
@@ -337,14 +337,13 @@ To recover:
    IDs, namespace, queue, build compatibility, history and deadlines. Never
    edit stored input.
 3. Confirm that an eligible worker runs the fixed code; see
-   [definition routing](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
+   [When a run can't follow the new code](./features/versioning.md#blocked-run).
 4. [Repair](#repair) the selected run.
 5. Check that the run resumes with its recorded input and records its outcome
    once. If the new code still refuses the input, read the new refusal rather
    than repairing again.
 
-See [Versioning](./features/versioning.md#service-sdk-entry-safeguard) for
-each SDK's entry checks.
+See [When a run can't follow the new code](./features/versioning.md#blocked-run).
 
 ## Redrive a failed run {#redrive}
 

@@ -634,7 +634,7 @@ node main.ts
 Задавайте обидва параметри й для власних activity. Без політики повторних спроб
 activity виконується один раз, тож один збій або одна втрата worker завершує
 workflow. Перш ніж повторювати те, що не можна виконати двічі, прочитайте
-[Параметри activity](/docs/polyglot/activity-options/).
+[Параметри activity](/docs/defining-workflows/activities/#options).
 
 ## 3. Перегляньте запуск у браузері {#waterline}
 
@@ -668,5 +668,5 @@ docker volume rm durable-workflow-quickstart
   чи Python, якому SDK не потрібен.
 - Розгорніть [Server](/docs/polyglot/server/) для кількох комп’ютерів із
   PostgreSQL або MySQL.
-- Перш ніж змінювати workflow з незавершеними запусками, прочитайте
-  [Сумісність і маршрутизація worker](/docs/polyglot/worker-compatibility-routing/).
+- Перш ніж змінювати workflow з незавершеними запусками, прочитайте [Зміна workflow, поки
+  запуски відкриті](/docs/features/versioning/).

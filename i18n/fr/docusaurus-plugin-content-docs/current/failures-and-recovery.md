@@ -24,7 +24,7 @@ Avant de trier un échec, gardez en tête le contrat d’exécution :
 - les tâches de workflow reprennent en rejouant l’historique validé ;
 - une activité ne s’exécute de nouveau que tant que sa politique de relance a
   des tentatives restantes, et
-  [sans politique elle n’en a qu’une](./polyglot/activity-options.md#default-attempts) ;
+  [sans politique elle n’en a qu’une](./defining-workflows/activities.md#options) ;
 - un bail expiré ne prouve pas que le worker précédent n’a jamais exécuté
   l’effet de bord.
 
@@ -212,7 +212,7 @@ Une activité signale un échec comme non relançable en levant l’échec
 applicatif de son SDK avec l’indicateur non relançable défini, ou un workflow
 peut lister le type de l’échec dans les `non_retryable_error_types` de
 l’activité. Consultez
-[Classifier un échec dans plusieurs SDK](./polyglot/activity-options.md#portable-activity-failures)
+[Classifier un échec dans plusieurs SDK](./defining-workflows/activities.md#portable-activity-failures)
 pour le côté activité dans chaque SDK.
 
 ## Relances d’activité {#activity-retries}
@@ -225,7 +225,7 @@ politique d’une activité déjà planifiée. Les délais de relance durables o
 une résolution à la seconde entière, et une relance devient éligible après
 son délai ; la latence de la file et la charge des workers peuvent donc la
 faire démarrer plus tard. Consultez
-[Options d’activité selon le SDK](./polyglot/activity-options.md) pour les
+[Options d’activité selon le SDK](./defining-workflows/activities.md#options) pour les
 valeurs par défaut et les noms d’options de chaque SDK.
 
 Pour un budget de tentatives partagé entre workflows et files, combinez les
@@ -356,15 +356,16 @@ Pour reprendre :
 2. Déployez du code qui accepte les arguments enregistrés. Conservez les ID
    de workflow et d’exécution, l’espace de noms, la file, la compatibilité de
    build, l’historique et les échéances. Ne modifiez jamais l’entrée stockée.
-3. Vérifiez qu’un worker éligible exécute le code corrigé ; consultez le
-   [routage par définition](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
+3. Vérifiez qu’un worker éligible exécute le code corrigé ; consultez [Quand une
+   exécution ne peut pas suivre le nouveau
+   code](./features/versioning.md#blocked-run).
 4. Faites une [réparation](#repair) de l’exécution choisie.
 5. Vérifiez que l’exécution reprend avec son entrée enregistrée et enregistre
    son résultat une seule fois. Si le nouveau code refuse encore l’entrée,
    lisez le nouveau refus plutôt que de réparer à nouveau.
 
-Consultez [Gestion des versions](./features/versioning.md#service-sdk-entry-safeguard)
-pour les vérifications d’entrée de chaque SDK.
+Consultez [Quand une exécution ne peut pas suivre le nouveau
+code](./features/versioning.md#blocked-run).
 
 ## Relancer une exécution échouée par redrive {#redrive}
 

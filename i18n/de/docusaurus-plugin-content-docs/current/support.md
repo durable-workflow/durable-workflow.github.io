@@ -1,121 +1,61 @@
 ---
 sidebar_position: 15
+description: Wo Sie Fragen zu Durable Workflow stellen, was Sie selbst betreiben können, welche kommerzielle Unterstützung es gibt und wie Sie das Projekt sponsern.
 ---
 
 # Unterstützung {#support}
 
-Durable Workflow ist ein Open-Source-Projekt und unter der MIT-Lizenz kostenlos nutzbar. Sie benötigen keine kommerzielle Vereinbarung, um es zu betreiben, auszuliefern oder damit Produktionssysteme aufzubauen.
+Durable Workflow ist Open Source unter der MIT-Lizenz. Sie brauchen keinen
+Vertrag, um damit zu entwickeln oder es in Produktion zu betreiben.
 
-## Unterstützung durch die Community {#community-support}
+## Die Community fragen {#community-support}
 
-Die Community ist die erste Anlaufstelle für Hilfe zu Durable Workflow. Community-Unterstützung eignet sich besonders für öffentliche Fragen, Entwurfsdiskussionen, Fehlerberichte und gemeinsame Betriebsmuster.
+- **[GitHub
+  Discussions](https://github.com/durable-workflow/workflow/discussions)** für
+  Fragen und Ideen. Wer später dieselbe Frage hat, findet dort die Antwort.
+- **[Discord](https://discord.gg/xu5aDDpqVy)** für kurze Fragen.
+- **Ein Issue** im [Repository](https://github.com/durable-workflow) des
+  Servers, der CLI oder Ihres SDK für einen Fehler. Nennen Sie die verwendeten
+  Versionen, und fügen Sie die Ausgabe von `dw debug workflow <workflow-id>`
+  bei, wenn sich ein Workflow anders verhält als erwartet.
 
-Hier sind Sie richtig für:
+Es antworten Freiwillige, deshalb gibt es keine garantierte Antwortzeit.
 
-- Fragen zur Verwendung
-- Beratung zur Workflow-Modellierung
-- Hilfe beim Verständnis von Determinismus und Replay
-- Austausch von Ideen und Mustern
-- Meldung von Fehlern oder unerwartetem Verhalten
+## Was Sie ohne uns betreiben können {#deployment-support-boundary}
 
-### GitHub Discussions {#github-discussions}
+Diese Fälle beschreibt die Dokumentation vollständig:
 
-GitHub Discussions ist der bevorzugte Ort für ausführlichere Fragen, Entwurfsdiskussionen und Themen, von denen auch andere profitieren können.
+- **[Ein Server](./deployment.md#single-node-production)** auf Ihrem Rechner
+  oder in Produktion, mit Docker Compose
+- **[Zwei oder drei Server](./deployment.md#small-clustered-deployments)** mit
+  einer gemeinsamen Datenbank
+- **[Kubernetes](./deployment.md#helm-chart-for-kubernetes)** mit dem Helm-Chart
 
-https://github.com/durable-workflow/workflow/discussions
+Sprechen Sie zuerst mit uns, wenn Sie mehrere Regionen, automatisches Failover
+der Datenbank oder ein eigenes Service-Level-Agreement brauchen. Das hängt von
+Ihrer Umgebung ab, und wir haben kein Rezept, das für alle passt.
 
-### Discord {#discord}
+## Kommerzielle Unterstützung {#commercial-support-optional}
 
-Discord eignet sich besonders für:
+Der Maintainer des Projekts bietet bezahlte Hilfe an. Typische Themen:
 
-- kurze Fragen
-- informelle Diskussionen
-- frühes Feedback
-- Zusammenarbeit in der Community
+- **Bevor Sie anfangen:** Durchsicht Ihrer Workflows und der Bereitstellung,
+  einschließlich ihrer Sicherheit
+- **Wachstum:** Dimensionierung, Backups, Upgrades und größere Installationen
+- **Probleme:** hängende Workflows, Replay-Fehler und anderes schwer erklärbares
+  Verhalten
+- **Änderungen für Sie:** Korrekturen für die Version, die Sie betreiben, und
+  Integrationen mit Ihren Systemen
 
-https://discord.gg/xu5aDDpqVy
+Schreiben Sie an **support@durable-workflow.com** und beschreiben Sie, was Sie
+bauen. Wir beginnen gern mit einem kurzen Gespräch.
 
-Community-Unterstützung erfolgt nach Verfügbarkeit und reicht häufig für Entwicklung, Experimente und viele Produktionsanwendungen aus.
+## Sponsoren {#sponsors}
 
-## Grenzen der Bereitstellungsunterstützung {#deployment-support-boundary}
+Sponsoren und Freiwillige halten das Projekt am Laufen. Vielen Dank:
 
-Durable Workflow soll ohne Vertriebsgespräch nützlich sein. Die öffentliche Distribution ist bewusst für die Bereitstellungswege optimiert, die die meisten Teams zuerst benötigen:
+- <a href="https://freispace.com" target="_blank" rel="noopener sponsored">Freispace Resource Scheduling</a>
+- <a href="https://translateabook.com" target="_blank" rel="noopener sponsored">Translate a Book</a>
 
-- **Lokale Entwicklung und interne Nichtproduktionsumgebungen**\
-  Betreiben Sie das Paket oder den eigenständigen Server lokal, in einem LAN oder in einer gemeinsamen Staging-Umgebung, damit Entwickler Workflows schnell ausprobieren und weiterentwickeln können.
-
-- **Produktion auf einem Knoten**\
-  Betreiben Sie den eigenständigen Server auf einer VM, einem VPS oder einem internen Host mit dauerhafter Datenbank, Reverse Proxy, Sicherungen und rollenbezogenen Zugangsdaten.
-
-- **Kleine Clusterbereitstellungen**\
-  Betreiben Sie 2–3 native Server-Replikate hinter einem Load Balancer mit gemeinsamem externem MySQL oder PostgreSQL, einem gemeinsamen Payload-Volume und unabhängig skalierten Workern.
-
-- **Helm-Chart für Kubernetes**\
-  Verwenden Sie das veröffentlichte Helm-Chart, wenn Ihr Team bereits Kubernetes betreibt und einen Kubernetes-nativen Ausgangspunkt sucht.
-
-Wir optimieren die öffentliche Distribution bewusst für lokale Entwicklung, Produktion auf einem Knoten und den eng begrenzten Vertrag für kleine Cluster im Selbsthosting-Leitfaden. Das Helm-Chart steht Teams zur Verfügung, die Kubernetes bereits betreiben. Der Vertrag für kleine Cluster unterstützt [rollierende Upgrades](/docs/rolling-upgrades), wenn alle Garantien dieser Seite eingehalten werden. Aktiv/Passiv über mehrere Regionen mit operatorgesteuertem regionalem Failover bleibt eine supportbegleitete Evaluierung. Siehe [Aktiv/Passiv über mehrere Regionen](/docs/deployment#activepassive-multi-region) im Selbsthosting-Leitfaden. Das veröffentlichte Helm-Chart bietet einen selbstständig nutzbaren Paketierungs- und Rolloutweg. Individuelle Chart-Änderungen, Providerinfrastruktur, Provider-Failover, Aktiv/Passiv oder Aktiv/Aktiv über mehrere Regionen, selbst gehostetes automatisches regionales Failover und erweiterte Hochverfügbarkeitstopologien bleiben supportbegleitet, da sie umgebungsspezifische Entscheidungen zu Dimensionierung, Datenbank, Netzwerk, Sicherheit und Upgrades erfordern.
-
-Der [Selbsthosting-Bereitstellungsleitfaden](/docs/deployment) enthält die konkrete Unterstützungsmatrix, Compose-Rezepte mit veröffentlichten Images, die Grenzen des Helm-Charts, Bereitschaftsprüfungen und den Übergang zu supportbegleiteter Arbeit.
-
-Diese Grenze hält den selbstständig nutzbaren Weg einfach und lässt zugleich Raum für vertiefte Hilfe, wenn die Bereitstellung selbst zu einem Projekt verteilter Systeme wird.
-
-## Kommerzieller Support (optional) {#commercial-support-optional}
-
-Für Teams, die zusätzliche Sicherheit oder Expertise auf Maintainer-Niveau benötigen, stehen kommerzieller Support und Beratung zur Verfügung.
-
-Die Nutzung von Durable Workflow erfordert **keine** kommerzielle Vereinbarung. Alle Funktionen bleiben vollständig Open Source, unabhängig davon, ob kommerzieller Support genutzt wird.
-
-Kommerzieller Support richtet sich an Teams, die Durable Workflow in Produktionssystemen betreiben, bei denen Korrektheit, sichere Upgrades, Bereitstellungstopologie und die Semantik lang laufender Ausführungen wichtig sind.
-
-## Umfang des kommerziellen Supports {#what-commercial-support-covers}
-
-Kommerzielle Supportaufträge werden vom Projektmaintainer geleitet und umfassen typischerweise:
-
-- **Planung der Produktionsbereitstellung**\
-  Beratung bei der Wahl zwischen Einzelknoten, eng begrenztem kleinem Cluster, Kubernetes und supportbegleiteten Bereitstellungsmodellen, einschließlich Datenbank, gemeinsamem Speicher, Reverse Proxy, Load Balancer und Worker-Topologie.
-
-- **Dimensionierung, Zuverlässigkeit und Upgrade-Planung**\
-  Hilfe bei Kapazitätsannahmen, Sicherungs- und Wiederherstellungsstrategie, Bootstrap- und Migrationsreihenfolge, Rolloutsicherheit und Betriebsanleitungen.
-
-- **Unterstützung erweiterter Topologien**\
-
-- **Sicherheitsprüfung**\
-  Unterstützung bei rollenbezogenen Zugangsdaten, Netzwerkfreigaben, internen und öffentlichen Endpunkten, TLS-Terminierung und Zugriffsgrenzen für Operatoren und Worker.
-
-- **Prüfung von Workflow-Architektur und -Entwurf**\
-  Beratung zur korrekten Workflow-Modellierung, einschließlich Aktivitätsgrenzen, Signalen, Inbox-/Outbox-Nutzung und Mustern für lang laufende Ausführungen.
-
-- **Beratung zu Determinismus und Replay-Sicherheit**\
-  Hilfe beim Erkennen und Vermeiden nichtdeterministischen Verhaltens, von Replay-Problemen und subtilen Korrektheitsproblemen, die sich erst mit der Zeit zeigen können.
-
-- **Upgrade- und Versionierungsstrategie**\
-  Unterstützung bei sicheren Upgrades, Workflow-Versionierung und der Entscheidung, wann Muster wie `continue-as-new` erforderlich sind.
-
-- **Fehlersuche bei komplexem Workflow-Verhalten**\
-  Unterstützung bei feststeckenden Workflows, unerwarteten Schleifen, Problemen mit der Signalverarbeitung und anderem schwer nachvollziehbarem Laufzeitverhalten.
-
-- **Backports und Patches**\
-  Zugriff auf Korrekturen und Backports für unterstützte Versionen, um die Pflege privater Forks zu vermeiden.
-
-- **Individuelle Integrationen nach Vereinbarung**\
-  Hilfe bei der Integration von Durable Workflow mit bestehenden Systemen wie Chatplattformen, Freigabesystemen, internen APIs oder Beobachtbarkeitswerkzeugen.
-
-## Für wen kommerzieller Support geeignet ist {#who-commercial-support-is-for}
-
-Kommerzieller Support passt typischerweise, wenn Sie:
-
-- Durable Workflow in **Produktion** betreiben
-- den eigenständigen Server für **mehrere Teams oder Dienste** bereitstellen
-- **lang laufende Workflows oder Workflows mit menschlicher Beteiligung** entwickeln
-- eine **Cluster-, providerspezifische oder angepasste Kubernetes-/Helm-, regionsübergreifende Aktiv/Passiv- oder Aktiv/Aktiv-Topologie oder eine selbst gehostete Topologie mit automatischem Failover** jenseits der nachgewiesenen Betriebsgrenzen in einer einzelnen Region entwerfen
-- in einer Umgebung arbeiten, in der **Korrektheit und sichere Upgrades wichtig sind**
-- **Expertise auf Maintainer-Niveau** suchen
-- Forks und langfristige Wartungsrisiken vermeiden möchten
-
-## Kontakt {#contact}
-
-Für Gespräche über kommerziellen Support oder Beratung wenden Sie sich an:
-
-**support@durable-workflow.com**
-
-Wir beginnen gern mit einem kurzen Einführungsgespräch, um Ihren Anwendungsfall zu verstehen und die nächsten Schritte zu bestimmen.
+Über [GitHub Sponsors](https://github.com/sponsors/durable-workflow) können Sie
+sich ihnen anschließen.

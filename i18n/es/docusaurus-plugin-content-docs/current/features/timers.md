@@ -184,9 +184,8 @@ no deben esperar en tiempo real pueden usar las herramientas de prueba del SDK;
 consulta [Pruebas](../testing.md).
 
 Para esperar una señal o una condición con un plazo, combina un temporizador con
-la espera; consulta [Señal + temporizador](./signal+timer.md) y
-[Esperas por condición](./condition-waits.md). Para hacer competir un
-temporizador con una actividad o un workflow hijo, consulta
+la espera; consulta [Esperar una condición](./condition-waits.md). Para hacer
+competir un temporizador con una actividad o un workflow hijo, consulta
 [Concurrencia](./concurrency.md).
 
 ## Leer el tiempo del workflow {#reading-deterministic-time}

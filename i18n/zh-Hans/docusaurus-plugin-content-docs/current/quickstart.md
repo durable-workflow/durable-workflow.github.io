@@ -591,7 +591,7 @@ node main.ts
 </TabItem>
 </Tabs>
 
-在每个标签页中，活动的单次尝试限时 10 秒，最多尝试三次。请为你自己的活动也设置这两项。没有重试策略时，活动只尝试一次，一次失败或一个 Worker 丢失就会结束工作流。对于不能重复发生的操作，重试之前请先阅读[活动选项](/docs/polyglot/activity-options/)。
+在每个标签页中，活动的单次尝试限时 10 秒，最多尝试三次。请为你自己的活动也设置这两项。没有重试策略时，活动只尝试一次，一次失败或一个 Worker 丢失就会结束工作流。对于不能重复发生的操作，重试之前请先阅读[活动选项](/docs/defining-workflows/activities/#options)。
 
 ## 3. 在浏览器中查看运行 {#waterline}
 
@@ -613,4 +613,4 @@ docker volume rm durable-workflow-quickstart
 - 用 [CLI](/docs/polyglot/cli/) 在终端中启动、查看工作流并向其发送信号。如果某个运行停滞不前，`dw debug workflow <workflow-id>` 会说明原因。
 - 对于 shell 脚本或 CI 任务，[`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) 可以用 Bash 或 Python 生成一个不需要 SDK 的 Worker。
 - 配合 PostgreSQL 或 MySQL 运行 [Server](/docs/polyglot/server/)，供多台机器使用。
-- 更改仍有未完成运行的工作流之前，请阅读 [Worker 兼容性与路由](/docs/polyglot/worker-compatibility-routing/)。
+- 更改仍有未完成运行的工作流之前，请阅读[在运行未关闭时修改工作流](/docs/features/versioning/)。

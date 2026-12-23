@@ -231,11 +231,10 @@ Historie darauf erneut abzuspielen. Worker und Server müssen die Fähigkeit
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
 | TypeScript | `return ctx.continueAsNew([cursor], { targetBuild: 'promoted' });` |
 
-Der promotete Build muss die übergebenen Argumente akzeptieren. Wenn kein
-promoteter Build den Typ bedient, lehnt der Server den Befehl ab, der aktuelle
-Lauf bleibt offen, und der Worker meldet `promoted_build_unavailable` über den
-Wiederholungspfad des Workflow-Tasks. Siehe
-[Eine Kette bei ihrer nächsten Fortsetzung verschieben](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation).
+Der promotete Build muss die übergebenen Argumente akzeptieren. Wenn kein promoteter Build den Typ bedient,
+lehnt der Server den Befehl ab, der aktuelle Lauf bleibt offen, und der Worker meldet
+`promoted_build_unavailable` über den Wiederholungspfad des Workflow-Tasks. Siehe [Workflows, die nie
+enden](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation).
 
 ## Historienbudget {#history-budget}
 

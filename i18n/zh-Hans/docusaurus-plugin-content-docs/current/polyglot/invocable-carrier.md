@@ -47,7 +47,7 @@ keywords:
 
 ## 调用 HTTP 服务的活动 Worker {#activity-worker-that-calls-your-http-service}
 
-如需将这项工作保留为工作流中的一个活动步骤，请使用 Go、PHP、Python、Rust 或 TypeScript SDK 运行普通的活动 Worker。注册一个在代码中调用你的 HTTP 服务的活动，并让 Worker 运行在工作流调度该活动的任务队列上。该 Worker 与其他 Worker 一样轮询 Server，活动自身的重试策略和超时设置照常适用，服务的凭据也只保留在 Worker 中。参见[各 SDK 的活动选项](./activity-options.md)。
+如需将这项工作保留为工作流中的一个活动步骤，请使用 Go、PHP、Python、Rust 或 TypeScript SDK 运行普通的活动 Worker。注册一个在代码中调用你的 HTTP 服务的活动，并让 Worker 运行在工作流调度该活动的任务队列上。该 Worker 与其他 Worker 一样轮询 Server，活动自身的重试策略和超时设置照常适用，服务的凭据也只保留在 Worker 中。参见[各 SDK 的活动选项](../defining-workflows/activities.md#options)。
 
 ## 相关接口 {#related-surfaces}
 

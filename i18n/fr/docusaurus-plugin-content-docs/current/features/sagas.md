@@ -315,7 +315,7 @@ donc pas.
 Traitez ce cas à la frontière de l’activité :
 
 - donnez à chaque activité d’avancement une clé d’idempotence stable, comme
-  l’[identifiant d’exécution logique de l’activité](../constraints/execution-guarantees.md#service-activity-identity)
+  l’[identifiant d’exécution logique de l’activité](../constraints/execution-guarantees.md#default-idempotency-surfaces)
   ou une clé métier, afin que les relances ne répètent pas l’effet ;
 - quand une étape d’avancement échoue après avoir pu produire son effet,
   interceptez l’échec et appelez une activité qui recherche l’effet par cette
@@ -353,7 +353,7 @@ d’expédition, nécessite donc son propre workflow :
    identifiant de workflow dérivé de la clé métier, comme `refund-order-1042`,
    afin qu’une demande répétée soit refusée comme doublon au lieu de compenser
    deux fois. Consultez
-   [Identifiant de workflow](../defining-workflows/workflow-id.md).
+   [Identifiant de workflow](../defining-workflows/starting-workflows.md#instance-ids-and-run-ids).
 3. Dans ce workflow, exécutez les activités de compensation dans l’ordre
    inverse, chacune idempotente et indexée par l’identifiant métier.
 

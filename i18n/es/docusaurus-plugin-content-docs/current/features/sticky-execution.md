@@ -242,10 +242,10 @@ distinguir a un antiguo propietario de caché de un proceso nuevo. Un worker en
 drenaje deja de reclamar tareas nuevas, y otros workers hacen replay en frío de
 sus runs sin esperar a que venza su afinidad.
 
-La compatibilidad de build y el enrutamiento por definición de workflow siguen
-decidiendo si un worker puede ejecutar una tarea de workflow. La ejecución
-sticky nunca enruta un run hacia código que no puede reproducirlo con replay;
-consulta [Enrutamiento por compatibilidad de workers](../polyglot/worker-compatibility-routing.md).
+La compatibilidad de build y el enrutamiento por definición de workflow siguen decidiendo si un worker
+puede ejecutar una tarea de workflow. La ejecución sticky nunca enruta un run hacia código que no puede
+reproducirlo con replay; consulta [Mantener las ejecuciones antiguas en los workers
+antiguos](../polyglot/worker-build-id-rollout.md#build-ids).
 
 ## Métricas y diagnósticos {#metrics-and-diagnostics}
 
@@ -290,6 +290,3 @@ estado por casualidad durante una tarea y perderlo en la siguiente. Consulta
 - **Python:** la caché está activada cuando `sticky_cache_capacity` es mayor que
   cero.
 - **TypeScript:** la caché está activada salvo que `stickyCacheSize` sea 0.
-
-Consulta [Afinidad portable de workers](../polyglot/portable-worker-affinity.md)
-para ver cómo los workers declaran la capacidad.

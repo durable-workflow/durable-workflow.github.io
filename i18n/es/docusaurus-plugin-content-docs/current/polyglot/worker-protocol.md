@@ -25,7 +25,7 @@ La versión actual anunciada por el servidor es **1.20**. El protocolo utiliza u
 
 Los workers pueden utilizar una versión menor anterior dentro de la misma principal. Un servidor que anuncia `1.N` acepta `X-Durable-Workflow-Protocol-Version: 1.M` si `M <= N` y devuelve su `1.N` anunciado en la respuesta. Por tanto, el servidor predeterminado `1.20` acepta solicitudes de `1.0` a `1.20`. Descubre la versión menor necesaria de cada SDK y su perfil opcional de capacidades antes de desplegar. Se rechazan cabeceras ausentes o malformadas, versiones principales distintas y versiones menores del worker superiores a la del servidor.
 
-PHP SDK 2.3.2, Python SDK 2.5.7 y Rust SDK 3.5.0 utilizan `1.20` por defecto. También permiten seleccionar explícitamente `1.19` para un Server anterior compatible. Las capacidades opcionales, incluida la cancelación cooperativa, requieren habilitación explícita. Elegir una versión de protocolo no las habilita. Consulta la [documentación de cada SDK](/docs/polyglot/deployment-modes/) para configuración y metadatos de compatibilidad publicados.
+PHP SDK 2.3.2, Python SDK 2.5.7 y Rust SDK 3.5.0 utilizan `1.20` por defecto. También permiten seleccionar explícitamente `1.19` para un Server anterior compatible. Las capacidades opcionales, incluida la cancelación cooperativa, requieren habilitación explícita. Elegir una versión de protocolo no las habilita. La página de cada [SDK](/docs/capabilities/) muestra cómo activarlas.
 
 Puedes recuperar la descripción completa mediante programación:
 
@@ -58,7 +58,7 @@ Lee estos campos antes de enviar campos opcionales de comandos:
 - `query_tasks`: consultas de workflow enrutadas por el servidor a runtimes externos.
 - `non_retryable_failures`: metadatos de fallos de workflow y actividad.
 
-Antes de sondear, cada worker debe registrar espacio de nombres, cola, runtime, claves de tipos y capacidad local con `POST /api/worker/register`. La referencia de [Espacios de nombres, autenticación y registro de workers](/docs/polyglot/namespace-auth-workers) fija esa carga y el contrato de autenticación por rol. Para el descubrimiento de tareas listas y asignación de leases subyacente, consulta [Asignación y despacho de tareas](/docs/polyglot/task-matching-dispatch). Para afinidad de actividades entre pasos duraderos, consulta las sesiones de worker en la [matriz de compatibilidad](/docs/polyglot/portable-worker-affinity/).
+Antes de sondear, cada worker debe registrar espacio de nombres, cola, runtime, claves de tipos y capacidad local con `POST /api/worker/register`. La referencia de [Espacios de nombres, autenticación y registro de workers](/docs/polyglot/namespace-auth-workers) fija esa carga y el contrato de autenticación por rol. Para el descubrimiento de tareas listas y asignación de leases subyacente, consulta [Cómo llega una tarea a un worker](/docs/polyglot/task-queue-admission#task-matching). Para ejecutar varias actividades en el mismo worker, consulta [Sesiones de worker](/docs/features/worker-sessions/).
 
 `runtime` es el nombre del SDK en el que se basa el worker: `go`, `php`, `python`, `rust` o `typescript`. Native Server 3.74.0 y versiones posteriores también aceptan `other`, para un worker escrito sin SDK. Cualquier worker puede añadir `runtime_detail`, un texto libre de 128 caracteres como máximo:
 
@@ -73,7 +73,7 @@ Las listas de workers, los detalles de las colas de tareas y Waterline muestran 
 El transporte de workers es coordinación distribuida al menos una vez, no entrega exactamente una vez:
 
 - la reproducción de tareas reconstruye el estado desde historial confirmado; no es un reintento del workflow completo
-- cuando vence la lease de una tarea de actividad, el intento queda consumido, y el servidor programa otro solo si la [política de reintentos](./activity-options.md#default-attempts) lo permite
+- cuando vence la lease de una tarea de actividad, el intento queda consumido, y el servidor programa otro solo si la [política de reintentos](../defining-workflows/activities.md#options) lo permite
 - los informes tardíos de finalización o fallo pueden rechazarse como obsoletos porque su intento ya está cerrado
 
 Utiliza `activity_execution_id` como clave remota predeterminada de idempotencia al comunicar con otro sistema desde un worker o transportador. Utiliza `activity_attempt_id` solo si el sistema posterior debe distinguir intentos separados de la misma ejecución lógica de actividad.
@@ -285,7 +285,7 @@ Desde Native Server 3.50.0, todos los workers deben enviarlo de forma predetermi
 Cuando un worker se registra de nuevo:
 
 - Sus tareas de workflow vuelven a la cola de inmediato.
-- Una actividad en curso conserva su lease. Hasta que el lease termine, el worker puede informar de la actividad y renovarla con el token que la reclamó o con el nuevo. Si el lease termina sin resultado, decide la [política de reintentos](./activity-options.md#default-attempts).
+- Una actividad en curso conserva su lease. Hasta que el lease termine, el worker puede informar de la actividad y renovarla con el token que la reclamó o con el nuevo. Si el lease termina sin resultado, decide la [política de reintentos](../defining-workflows/activities.md#options).
 
 :::note Server 3.74.0 y anteriores
 
@@ -389,11 +389,11 @@ El Server enumera los comandos que acepta en `server_capabilities.supported_work
 
 La política se registra al programar la actividad. Conserve sus demoras registradas para esa actividad, incluso al reproducirla con un SDK posterior. No las recalcule a partir de valores predeterminados nuevos.
 
-`start_child_workflow` acepta `parent_close_policy`, `retry_policy`, `execution_timeout_seconds` y `run_timeout_seconds` opcionales. `parent_close_policy` es `abandon`, `request_cancel`, `request_cancellation` o `terminate`. `request_cancel` cierra al hijo inmediatamente; `request_cancellation` solicita limpieza cooperativa con identidad y plazo de cancelación originales. Consulta [cancelación cooperativa](/docs/polyglot/cancellation). Los reintentos del hijo utilizan la misma estructura `max_attempts`, `backoff_seconds` y `non_retryable_error_types` que las actividades. La espera se aplica tras fallar una ejecución hija; comandos de inicio no válidos son errores de protocolo y no consumen intentos de reintento del hijo.
+`start_child_workflow` acepta `parent_close_policy`, `retry_policy`, `execution_timeout_seconds` y `run_timeout_seconds` opcionales. `parent_close_policy` es `abandon`, `request_cancel`, `request_cancellation` o `terminate`. `request_cancel` cierra al hijo inmediatamente; `request_cancellation` solicita limpieza cooperativa con identidad y plazo de cancelación originales. Consulta [cancelación cooperativa](/docs/features/cancel-and-terminate). Los reintentos del hijo utilizan la misma estructura `max_attempts`, `backoff_seconds` y `non_retryable_error_types` que las actividades. La espera se aplica tras fallar una ejecución hija; comandos de inicio no válidos son errores de protocolo y no consumen intentos de reintento del hijo.
 
 `complete_update` cierra la actualización aceptada identificada por `update_id` tras aplicar el manejador. Su `result` usa el mismo sobre `{codec, blob}` que los resultados de workflow. `fail_update` la cierra como fallida y acepta `exception_class`, `exception_type` y `non_retryable` opcionales además del `message` obligatorio.
 
-Las señales aptas tienen un turno de entrega antes del [cierre](../features/signals.md#acceptance-and-closure) satisfactorio. Si una señal aceptada para la ejecución aún no ha tenido su turno de entrega cuando una finalización lleva un comando terminal, Native Server aplaza el cierre. Por ejemplo, una señal recibida antes de la primera tarea del worker ya figura en el historial de esa tarea como `SignalReceived`, sin `SignalApplied`. El recibo de finalización sigue indicando `outcome: "completed"` y `recorded: true`, pero `run_status` sigue abierto (por ejemplo, `"waiting"`) y `created_task_ids` nombra una nueva tarea de workflow que entrega la señal, con `resume_source_kind: "workflow_signal"` y `workflow_signal_id` definido. El comando terminal no se registra en el historial. El worker vuelve a decidir en esa tarea con la señal entregada y envía de nuevo el comando terminal si sigue siendo aplicable. Lee `run_status`, no `outcome`, para saber si la ejecución se cerró. `complete_workflow` y `continue_as_new` se aplazan de esta forma; `fail_workflow` no.
+Las señales aptas tienen un turno de entrega antes del [cierre](../features/signals.md#what-the-server-records-and-refuses) satisfactorio. Si una señal aceptada para la ejecución aún no ha tenido su turno de entrega cuando una finalización lleva un comando terminal, Native Server aplaza el cierre. Por ejemplo, una señal recibida antes de la primera tarea del worker ya figura en el historial de esa tarea como `SignalReceived`, sin `SignalApplied`. El recibo de finalización sigue indicando `outcome: "completed"` y `recorded: true`, pero `run_status` sigue abierto (por ejemplo, `"waiting"`) y `created_task_ids` nombra una nueva tarea de workflow que entrega la señal, con `resume_source_kind: "workflow_signal"` y `workflow_signal_id` definido. El comando terminal no se registra en el historial. El worker vuelve a decidir en esa tarea con la señal entregada y envía de nuevo el comando terminal si sigue siendo aplicable. Lee `run_status`, no `outcome`, para saber si la ejecución se cerró. `complete_workflow` y `continue_as_new` se aplazan de esta forma; `fail_workflow` no.
 
 ### Cuándo una señal crea una tarea de workflow {#signal-delivery-tasks}
 

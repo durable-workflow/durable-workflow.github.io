@@ -46,7 +46,7 @@ dw server:info --output=json
 
 - **Server HTTP API。** `GET /api/cluster/info` は、Server のバージョン、プロトコルマニフェスト、機能、外部実行の契約を公開します。コントロールプレーンのルートは [Server HTTP API リファレンス](/docs/polyglot/server-api-reference/)にあります。
 - **`dw` CLI。** すべてのコマンドが `--output=json` を受け付け、[安定した終了コード](/docs/polyglot/cli#exit-codes)を返します。一覧は [CLI リファレンス](/docs/polyglot/cli-reference/)にあります。
-- **SDK クライアント。** Go、PHP、Python、Rust、TypeScript の SDK は、コントロールプレーンと Worker の契約を共有します。役割の違いは [クライアントと Worker の機能](/docs/polyglot/cli-python-parity/)を参照してください。
+- **SDK クライアント。** Go、PHP、Python、Rust、TypeScript の SDK は、コントロールプレーンと Worker の契約を共有します。役割の違いは [各 SDK が対応する機能](/docs/capabilities/)を参照してください。
 - **Waterline。** Server は操作用 UI の Waterline を提供できます。選択した実行の詳細と履歴エクスポートには、型付きの履歴イベント、待機、タイマー、系譜、整合性チェック、永続的な失敗が含まれます。変更用 API ではなく、証拠として使います。
 - **プロトコルスキーマ。** [プロトコル仕様カタログ](/docs/platform-protocol-specs/)は、これらのインターフェースの JSON スキーマを公開しています。
 

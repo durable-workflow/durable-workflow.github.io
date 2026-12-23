@@ -23,7 +23,7 @@ import TabItem from '@theme/TabItem';
 
 - ワークフロータスクは、コミット済みの履歴をリプレイすることで復旧します。
 - アクティビティが再び実行されるのは、リトライポリシーに試行回数が残っている間だけです。
-  [ポリシーがなければ試行は 1 回](./polyglot/activity-options.md#default-attempts)です。
+  [ポリシーがなければ試行は 1 回](./defining-workflows/activities.md#options)です。
 - リースが期限切れになっても、前の Worker が副作用を実行しなかったことの証明にはなりません。
 
 リトライ、再配信、永続的な結果の背後にある正確な意味論については、
@@ -197,7 +197,7 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 アクティビティは、リトライ不可のフラグを設定した SDK のアプリケーション失敗を投げることで、失敗を
 リトライ不可として報告します。また、ワークフローがアクティビティの `non_retryable_error_types` に
 失敗の型を列挙することもできます。各 SDK のアクティビティ側については
-[SDK 間で失敗を分類する](./polyglot/activity-options.md#portable-activity-failures)を参照してください。
+[SDK 間で失敗を分類する](./defining-workflows/activities.md#portable-activity-failures)を参照してください。
 
 ## アクティビティのリトライ {#activity-retries}
 
@@ -206,7 +206,7 @@ Server は、アクティビティのスケジュール時にスナップショ�
 タイムアウトとともに保持します。後のデプロイによって、すでにスケジュールされたアクティビティの
 ポリシーが変わることはありません。永続的なリトライの遅延は秒単位の分解能を持ち、リトライは遅延の後に
 実行可能になるため、キューのレイテンシや Worker の負荷によって開始が遅れることがあります。各 SDK の
-既定値とオプション名については[SDK 間のアクティビティオプション](./polyglot/activity-options.md)を
+既定値とオプション名については[SDK 間のアクティビティオプション](./defining-workflows/activities.md#options)を
 参照してください。
 
 ワークフローとキューをまたいで試行の予算を共有するには、リトライの上限と
@@ -273,7 +273,7 @@ continue-as-new をまたいでワークフロー全体に適用され、ラン�
 - それ以外の場合は `repair_not_needed` を記録します。
 
 デプロイを元に戻した後は、ブロックされたランを、待機の期限が過ぎる前に修復してください。
-[ランが新しいコードに付いていけない場合](./features/versioning.md#blocked-run)を参照してください。
+[実行が新しいコードに付いていけない場合](./features/versioning.md#blocked-run)を参照してください。
 
 閉じたランの修復は `run_not_active` で拒否として記録され、選択したランのルートは、現在のランでない
 ランを `409 historical_run_command_rejected` で拒否します。
@@ -310,14 +310,13 @@ Worker が、ランの記録済みの入力をワークフローのパラメー�
 2. 記録済みの引数を受け付けるコードをデプロイします。ワークフロー ID とラン ID、名前空間、キュー、
    ビルドの互換性、履歴、期限はそのままにします。保存された入力を編集してはいけません。
 3. 条件を満たす Worker が修正したコードを実行していることを確認します。
-   [定義のルーティング](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution)を
+   [実行が新しいコードに付いていけない場合](./features/versioning.md#blocked-run)を
    参照してください。
 4. 選択したランを[修復](#repair)します。
 5. ランが記録済みの入力で再開し、その結果を一度だけ記録することを確認します。新しいコードがまだ入力を
    拒否する場合は、もう一度修復するのではなく、新しい拒否の内容を読んでください。
 
-各 SDK のエントリの確認については、[バージョニング](./features/versioning.md#service-sdk-entry-safeguard)を
-参照してください。
+[実行が新しいコードに付いていけない場合](./features/versioning.md#blocked-run)を参照してください。
 
 ## 失敗したランを redrive する {#redrive}
 

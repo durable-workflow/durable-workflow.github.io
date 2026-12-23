@@ -35,7 +35,7 @@ utiliser ; aucun serveur dédié aux agents n’est nécessaire.
 
 | Étape | Interface publique lisible par machine | Décision ou preuve de l’agent |
 | --- | --- | --- |
-| **Découvrir** | `GET /api/cluster/info` ; [index des capacités](/docs/capabilities/) ; [catalogue des spécifications de protocole](/docs/platform-protocol-specs/) ; `dw schema:list --output=json` ; `llms.txt` et `llms-full.txt` | Vérifier la combinaison exacte d’artefacts, protocole, codec et capacités, puis découvrir les interfaces prises en charge pour les workflows, workers, espaces de noms, files et schémas avant d’agir. |
+| **Découvrir** | `GET /api/cluster/info` ; [Ce que prend en charge chaque SDK](/docs/capabilities/) ; [catalogue des spécifications de protocole](/docs/platform-protocol-specs/) ; `dw schema:list --output=json` ; `llms.txt` et `llms-full.txt` | Vérifier la combinaison exacte d’artefacts, protocole, codec et capacités, puis découvrir les interfaces prises en charge pour les workflows, workers, espaces de noms, files et schémas avant d’agir. |
 | **Modifier** | Routes Server de démarrage, signal et mise à jour ; clients SDK Go, PHP, Python, Rust et TypeScript ; commandes JSON `dw workflow:start`, `workflow:signal` et `workflow:update`  | Effectuer une modification bornée du code ou de l’exploitation avec un type stable, une identité de workflow/exécution, un espace de noms, une file de tâches, une enveloppe d’entrée et un choix d’idempotence. |
 | **Exécuter** | Points de terminaison de description, résultat et historique ; handles SDK ; JSON CLI `workflow:describe`, `workflow:show-run` et `workflow:history`  | Observer un état nommé et un résultat typé pour l’exécution sélectionnée, sans déduire la réussite de la fin d’un processus ou du texte des journaux. |
 | **Diagnostiquer** | JSON de `dw doctor`, `server:info`, `debug workflow`, des files de tâches et workers ; échecs typés de relecture/historique ; `/api/cluster/info` ; export de l’exécution sélectionnée Waterline | Distinguer les échecs de code ou de relecture des causes liées aux workers absents ou incompatibles, à l’admission dans la file, aux délais, à l’authentification, au codec ou à la santé du runtime grâce aux champs nommés. |
@@ -73,12 +73,11 @@ chacun avec sa propre branche stable.
   aussi sur les runtimes edge. Consultez le
   [guide du SDK TypeScript](/docs/polyglot/typescript/) pour son périmètre actuel.
 
-Les cinq SDK reposent sur le même modèle d’exécution
-durable et le même protocole public. Les workflows enfants et activités entre
-langages utilisent des types chaîne enregistrés et l’enveloppe Avro commune.
-Ils préservent la sémantique Value typée fixe via les paquets Avro officiels de chaque langage.
-L’[index des capacités](/docs/capabilities/) consigne les versions minimales
-exactes et les limites délibérées.
+Les cinq SDK reposent sur le même modèle d’exécution durable et le même protocole public. Les
+workflows enfants et activités entre langages utilisent des types chaîne enregistrés et
+l’enveloppe Avro commune. Ils préservent la sémantique Value typée fixe via les paquets Avro
+officiels de chaque langage. [Ce que prend en charge chaque SDK](/docs/capabilities/) consigne
+les versions minimales exactes et les limites délibérées.
 
 ## Une équipe Python ou Rust a-t-elle besoin de Laravel ? {#does-a-python-or-rust-team-need-laravel}
 
@@ -131,7 +130,7 @@ le fait que les deux produits implémentent une exécution durable par relecture
 Ne le choisissez pas encore lorsque :
 
 - l’équipe a besoin d’une fonctionnalité SDK indiquée comme indisponible pour
-  son langage dans l’[index des capacités](/docs/capabilities/)
+  son langage dans le [tableau des fonctionnalités des SDK](/docs/capabilities/)
 - elle exige un historique de production plus long, un écosystème plus large ou
   davantage de preuves de production accumulées que la version actuelle
 - elle exige un service géré, des régions, des SLA, des certifications ou d'autres

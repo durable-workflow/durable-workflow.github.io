@@ -36,8 +36,7 @@ PHP SDK 2.3.2, Python SDK 2.5.7 and Rust SDK 3.5.0 use `1.20` by default.
 These releases also support explicit `1.19` selection for an older compatible
 Server. Optional worker capabilities, including cooperative cancellation,
 remain explicit opt-ins. Selecting a protocol version does not enable them.
-See each [SDK's documentation](/docs/polyglot/deployment-modes/) for its
-configuration and published compatibility metadata.
+The page of each [SDK](/docs/capabilities/) shows how to turn them on.
 
 You can retrieve the full protocol description programmatically:
 
@@ -102,9 +101,9 @@ supported type keys, and local capacity through `POST /api/worker/register`.
 The [Namespace, Auth, And Worker Registration](/docs/polyglot/namespace-auth-workers)
 reference freezes that registration payload and the role-scoped auth contract.
 For the broader ready-task discovery and lease-assignment contract behind these
-verbs, see [Task Matching and Dispatch](/docs/polyglot/task-matching-dispatch).
-For activity affinity across multiple durable steps, see worker sessions in the
-[support matrix](/docs/polyglot/portable-worker-affinity/).
+verbs, see [How a task reaches a worker](/docs/polyglot/task-queue-admission#task-matching).
+To run several activities on the same worker, see
+[Worker sessions](/docs/features/worker-sessions/).
 
 `runtime` is the name of the SDK the worker is built on: `go`, `php`, `python`,
 `rust` or `typescript`. Native Server 3.74.0 and later also accept `other`, for
@@ -131,7 +130,7 @@ delivery:
   workflow-level retry
 - when an activity-task lease expires, the attempt is used up, and the Server
   schedules another only if the
-  [retry policy](./activity-options.md#default-attempts) allows it
+  [retry policy](../defining-workflows/activities.md#options) allows it
 - late completion or failure reports can be rejected as stale because their
   attempt is already closed
 
@@ -399,7 +398,7 @@ When a worker registers again:
 - Its workflow tasks return to the queue at once.
 - A running activity keeps its lease. Until the lease ends, the worker can report
   and renew the activity with the token that claimed it or with the new one. If
-  the lease ends without a result, the [retry policy](./activity-options.md#default-attempts) decides.
+  the lease ends without a result, the [retry policy](../defining-workflows/activities.md#options) decides.
 
 :::note Server 3.74.0 and earlier
 
@@ -546,7 +545,7 @@ recompute them from newer defaults.
 `request_cancellation`, or `terminate`. `request_cancel` closes the child
 immediately; `request_cancellation` requests cooperative cleanup with the
 original cancellation identity and deadline. See
-[cooperative cancellation](/docs/polyglot/cancellation).
+[cooperative cancellation](/docs/features/cancel-and-terminate).
 Child retry policy uses the same `max_attempts`, `backoff_seconds`, and
 `non_retryable_error_types` object shape as activities. Retry backoff applies
 after a child run fails; invalid child start commands are protocol errors and
@@ -559,7 +558,7 @@ update as failed and accepts optional `exception_class`, `exception_type`, and
 `non_retryable` fields in addition to the required `message`.
 
 Eligible signals get a delivery turn before successful
-[closure](../features/signals.md#acceptance-and-closure). If a signal accepted
+[closure](../features/signals.md#what-the-server-records-and-refuses). If a signal accepted
 for the run has not had its delivery turn when a completion carries a terminal
 command, Native Server defers the closure. For example, a signal received
 before the worker's first task is already in that task's history as

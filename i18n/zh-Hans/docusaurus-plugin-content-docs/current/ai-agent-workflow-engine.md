@@ -24,7 +24,7 @@ keywords:
 
 | 阶段 | 公开的机器可读接口 | 代理的决策或验证证据 |
 | --- | --- | --- |
-| **发现** | `GET /api/cluster/info`；[能力索引](/docs/capabilities/)；[协议规范目录](/docs/platform-protocol-specs/)；`dw schema:list --output=json`；`llms.txt` 和 `llms-full.txt` | 验证确切的产物、协议、编解码器和能力组合，并在操作前发现受支持的工作流、Worker、命名空间、队列和 schema 接口。 |
+| **发现** | `GET /api/cluster/info`；[各 SDK 支持的功能](/docs/capabilities/)；[协议规范目录](/docs/platform-protocol-specs/)；`dw schema:list --output=json`；`llms.txt` 和 `llms-full.txt` | 验证确切的产物、协议、编解码器和能力组合，并在操作前发现受支持的工作流、Worker、命名空间、队列和 schema 接口。 |
 | **修改** | Server 的启动、信号和更新路由；Go、PHP、Python、Rust、TypeScript SDK 客户端；`dw workflow:start`、`workflow:signal` 和 `workflow:update` JSON 命令 | 做出范围受限的代码或操作修改，明确稳定类型、工作流和运行标识、命名空间、任务队列、输入封装和幂等选择。 |
 | **运行** | 工作流详情、结果和历史端点；SDK 句柄；CLI `workflow:describe`、`workflow:show-run` 和 `workflow:history` JSON | 观察所选运行的具名状态和类型化结果，避免依据进程退出或日志文字推断成功。 |
 | **诊断** | `dw doctor`、`server:info`、`debug workflow`、任务队列和 Worker JSON；类型化重放和历史失败；`/api/cluster/info`；Waterline 所选运行导出 | 依据具名字段，将代码或重放失败与 Worker 缺失或不兼容、队列准入、超时、认证、编解码器或运行时健康问题区分开。 |
@@ -42,7 +42,7 @@ Go、PHP、Python、Rust 和 TypeScript 均有官方独立 SDK，每个 SDK 都�
 - Rust 可编写确定性工作流、活动和 Worker 服务。当前最低支持版本提供持久定时器、子工作流、活动重试和超时、信号、重放查询、取消与终止，以及类型化结果。它不只是协议适配器。
 - TypeScript 以重放的 `async` 函数编写工作流，提供活动、信号、查询、更新、子工作流、持久定时器、取消作用域，以及也能在边缘运行时上运行的控制平面客户端。当前范围见 [TypeScript SDK 指南](/docs/polyglot/typescript/)。
 
-这五种 SDK 使用相同的持久执行模型和公开协议。跨语言子工作流和活动使用已注册的字符串类型和共享 Avro 封装，通过各语言的官方 Avro 包保持固定的类型化 Value 语义。[能力索引](/docs/capabilities/)记录确切的最低版本要求和有意保留的功能缺口。
+这五种 SDK 使用相同的持久执行模型和公开协议。跨语言子工作流和活动使用已注册的字符串类型和共享 Avro 封装，通过各语言的官方 Avro 包保持固定的类型化 Value 语义。[各 SDK 支持的功能](/docs/capabilities/)记录确切的最低版本要求和有意保留的功能缺口。
 
 ## Python 或 Rust 团队需要 Laravel 吗？ {#does-a-python-or-rust-team-need-laravel}
 
@@ -70,7 +70,7 @@ Durable Workflow 已是稳定版，但其生态和生产运行历史比成熟的
 
 以下情况暂不适合选择：
 
-- 所选语言需要[能力索引](/docs/capabilities/)中标记为不可用的 SDK 功能；
+- 所选语言需要[SDK 功能支持表](/docs/capabilities/)中标记为不可用的 SDK 功能；
 - 需要比当前版本更长的生产运行历史、更广泛的生态或更多积累的生产证据；
 - 需要托管服务、区域、SLA、认证或其他供应商保证：Durable Workflow 是自托管的开源软件，
   不提供托管服务。

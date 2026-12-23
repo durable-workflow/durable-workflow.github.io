@@ -365,7 +365,7 @@ du SDK TypeScript.
 Quand le détenteur disparaît au milieu de la séquence, les activités en cours
 se comportent comme toutes les autres : leurs baux expirent, le Server planifie
 une autre tentative si leur
-[politique de relance](../polyglot/activity-options.md#default-attempts) le
+[politique de relance](../defining-workflows/activities.md#options) le
 permet et les fait échouer sinon, et les résultats tardifs sont refusés. Les résultats déjà validés sont rejoués sans
 exécuter à nouveau l’activité. Un nouveau détenteur reprend ensuite la
 session et exécute les activités restantes.
@@ -399,8 +399,6 @@ Préférez des activités ordinaires quand les étapes sont indépendantes, et u
 seule activité plus grande quand toute l’opération constitue un seul effet de
 bord atomique. N’utilisez une session que lorsque plusieurs étapes d’activité
 doivent partager une ressource locale au worker et que le workflow peut se
-permettre de la reconstruire après la perte d’un worker. Consultez le
-[modèle d’exécution des activités](./activity-execution-model.md) pour la
-comparaison des sessions avec les activités locales et l’exécution sticky, et
-[Affinité portable des workers](../polyglot/portable-worker-affinity.md) pour
-la façon dont chaque SDK déclare la capacité.
+permettre de la reconstruire après la perte d’un worker. Consultez [Quelle sorte
+d’activité](../defining-workflows/activities.md#choosing-a-primitive) pour les
+autres sortes.

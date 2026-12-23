@@ -221,11 +221,10 @@ export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string =
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
 | TypeScript | `return ctx.continueAsNew([cursor], { targetBuild: 'promoted' });` |
 
-Просунута збірка має приймати аргументи, які ви передаєте. Якщо тип не
-обслуговує жодна просунута збірка, Server відхиляє команду, поточний запуск
-залишається відкритим, а worker повідомляє `promoted_build_unavailable` через
-шлях повторних спроб workflow task. Див.
-[Перенесення ланцюжка під час наступного продовження](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation).
+Просунута збірка має приймати аргументи, які ви передаєте. Якщо тип не обслуговує жодна просунута збірка,
+Server відхиляє команду, поточний запуск залишається відкритим, а worker повідомляє
+`promoted_build_unavailable` через шлях повторних спроб workflow task. Див. [Workflow, які ніколи не
+завершуються](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation).
 
 ## Бюджет історії {#history-budget}
 

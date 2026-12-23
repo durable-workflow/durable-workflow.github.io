@@ -110,7 +110,7 @@ the message has to live somewhere until then:
 
 A workflow waits on a [durable timer](./features/timers.md) or a
 [signal](./features/signals.md), or on whichever
-[comes first](./features/signal+timer.md). The Server holds the wait, so no worker
+[comes first](./features/condition-waits.md#wait-with-a-time-limit). The Server holds the wait, so no worker
 does. See [Approvals with a deadline](./workflow-patterns.md#approval-with-deadline).
 
 ### Serverless time limits {#serverless-timeouts}
@@ -551,9 +551,9 @@ run it, the worker finishes that order too, and the counts then include both.
 
 - **Activities still need to be idempotent.** If a worker charges the card and dies
   before it reports back, the retry policy above hands the charge to another worker.
-  [Without a policy](./polyglot/activity-options.md#default-attempts), the activity
+  [Without a policy](./defining-workflows/activities.md#options), the activity
   fails instead, although the card was charged. Pass the
-  [activity execution ID](./constraints/execution-guarantees.md#service-activity-identity)
+  [activity execution ID](./constraints/execution-guarantees.md#default-idempotency-surfaces)
   to the payment provider as an idempotency key.
 - **Workflow code must be deterministic.** The SDK replays it to rebuild its state,
   so clocks, random values and network calls belong in activities. See
@@ -571,7 +571,7 @@ run it, the worker finishes that order too, and the counts then include both.
    unchanged.
 3. **Write the order of the steps as a workflow.** Give each run an ID from your
    own data, such as `order-1042`, so that a second start of an open process is
-   [refused or reused](./defining-workflows/workflow-id.md) instead of duplicated.
+   [refused or reused](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids) instead of duplicated.
 4. **Send only new work to it.** Your web app or an existing queue job can start
    the workflow. Let the old jobs finish where they are.
 5. **Delete the sweeper** once the last old row is closed.

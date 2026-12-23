@@ -188,7 +188,7 @@ Server 不会先恢复工作流代码。当 Server 强制执行截止时间时�
 - 启动时需要设置执行超时或运行超时，而且预留必须短于每个已设置的超时。
   在 `execution_timeout_seconds: 3600` 和 `timeout_cleanup_seconds: 300` 的情况下，
   正常工作获得 55 分钟，清理获得最后 5 分钟。请设置得明显大于 60 秒：某些 SDK 版本
-  [可能会丢失时间更短的清理](../polyglot/cancellation.md#cleanup-time)。
+  [可能会丢失时间更短的清理](./cancel-and-terminate.md#cleanup-steps)。
 - 只有当任务队列上有一个存活的 Worker 声明了 `timeout_cleanup` 能力时，
   Server 才会接纳这次启动。否则它会以 `422 timeout_cleanup_not_supported` 拒绝，
   并且不写入任何内容。
@@ -282,14 +282,14 @@ Server 把它们与活动一起记录，并自行强制执行：
 | Schedule-to-close | 整个活动，跨越所有尝试。只设置一次，从不重置。 | 始终为终态，即使仍有剩余尝试。 |
 | Heartbeat | 正在运行的尝试两次心跳之间的最长间隔。 | 尚有剩余尝试时重试。 |
 
-活动[默认只有一次尝试](../polyglot/activity-options.md#default-attempts)，
+活动[默认只有一次尝试](../defining-workflows/activities.md#options)，
 因此没有重试策略时，第一次超时就是最终结果。
 
 在同一次调用中，心跳超时不能超过 start-to-close 超时，start-to-close 超时和
 schedule-to-start 超时都不能超过 schedule-to-close 超时；否则 Server 会拒绝该完成。
 在 Native Server 3.35.0 及更高版本上，一个既没有设置 start-to-close、schedule-to-close，
 也没有设置心跳超时的活动，会获得
-[一小时的默认截止时间](../polyglot/activity-options.md#default-remote-activity-deadline)。
+[一小时的默认截止时间](../defining-workflows/activities.md#options)。
 
 当某个截止时间已过时，Server 会关闭该尝试。它会按活动所记录的重试策略调度一次重试，
 或者记录一个终态 `ActivityTimedOut` 事件（其 `timeout_kind` 设为 `schedule_to_start`、
@@ -441,6 +441,6 @@ export const buildReport = defineWorkflow('reports.build-report', async (ctx, re
 </TabItem>
 </Tabs>
 
-[各 SDK 的活动选项](../polyglot/activity-options.md)对应列出了每个选项、其单位及其 Server 字段。
+[各 SDK 的活动选项](../defining-workflows/activities.md#options)对应列出了每个选项、其单位及其 Server 字段。
 载荷、历史和待处理工作的限制是另一份独立的契约；参见
 [结构限制](../constraints/structural-limits.md)。

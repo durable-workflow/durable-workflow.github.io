@@ -24,7 +24,7 @@ import TabItem from '@theme/TabItem';
 - workflow task відновлюються через replay зафіксованої історії;
 - activity виконується знову, лише поки її політика повторних спроб має
   невикористані спроби, а
-  [без політики спроба одна](./polyglot/activity-options.md#default-attempts);
+  [без політики спроба одна](./defining-workflows/activities.md#options);
 - закінчення оренди не є доказом того, що попередній worker так і не виконав
   побічного ефекту.
 
@@ -210,7 +210,7 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 Activity повідомляє, що невдача не підлягає повторним спробам, викидаючи
 невдачу застосунку свого SDK з увімкненою ознакою non-retryable, або workflow
 може вказати тип невдачі в `non_retryable_error_types` activity. Див.
-[Класифікацію невдач у різних SDK](./polyglot/activity-options.md#portable-activity-failures),
+[Класифікацію невдач у різних SDK](./defining-workflows/activities.md#portable-activity-failures),
 щоб дізнатися про бік activity в кожному SDK.
 
 ## Повторні спроби activity {#activity-retries}
@@ -223,7 +223,7 @@ Durable затримки повторних спроб мають розділь
 повторна спроба стає придатною після своєї затримки, тож затримка черги й
 навантаження на worker-и можуть почати її пізніше. Типові значення й назви
 параметрів кожного SDK описано в
-[Параметрах activity](./polyglot/activity-options.md).
+[Параметрах activity](./defining-workflows/activities.md#options).
 
 Для спільного бюджету спроб між workflow і чергами поєднуйте обмеження
 повторних спроб зі
@@ -341,15 +341,15 @@ workflow, він повідомляє `workflow_entry_arguments_mismatch` ще �
 2. Розгорніть код, який приймає записані аргументи. Збережіть ID workflow і
    запуску, простір імен, чергу, сумісність збірки, історію та дедлайни.
    Ніколи не редагуйте збережені вхідні дані.
-3. Переконайтеся, що придатний worker виконує виправлений код; див.
-   [маршрутизацію за визначенням](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
+3. Переконайтеся, що придатний worker виконує виправлений код; див. [Коли запуск
+   не може продовжитися з новим кодом](./features/versioning.md#blocked-run).
 4. Виконайте [repair](#repair) вибраного запуску.
 5. Перевірте, що запуск продовжується зі своїми записаними вхідними даними
    й записує свій результат один раз. Якщо новий код усе одно відхиляє вхідні
    дані, прочитайте нову відмову, а не виконуйте repair знову.
 
-Перевірки входу кожного SDK описано у
-[Версіонуванні](./features/versioning.md#service-sdk-entry-safeguard).
+Див. [Коли запуск не може продовжитися з новим
+кодом](./features/versioning.md#blocked-run).
 
 ## Redrive невдалого запуску {#redrive}
 

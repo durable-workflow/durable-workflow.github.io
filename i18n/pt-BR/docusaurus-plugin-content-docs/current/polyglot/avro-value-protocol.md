@@ -140,16 +140,3 @@ executor de qualificação. A CI de release executa esses comandos com aplicaç�
 do orçamento; uma regressão no caminho de produção deve ser explicada ou
 corrigida antes do release. A implementação antiga do wrapper existe somente
 no benchmark, não como caminho de compatibilidade em runtime.
-
-## Verificação prévia da implantação {#deployment-preflight}
-
-A inicialização do Server inventaria cada `payload_codec` persistido e verifica
-a assinatura de objeto único e o fingerprint do schema fixo de frames inline,
-envelopes de histórico aninhados e referências a payloads externos. A
-implantação para antes de iniciar o novo runtime se houver qualquer payload
-não Avro ativo ou relevante para replay, payload sem tag, referência corrompida
-ou frame obsoleto. As execuções ativas podem ser concluídas no pré-release
-atual; o estado terminal retido e o estado relevante para replay devem seguir
-a [migração de histórico de pré-release](/docs/polyglot/prerelease-history-migration),
-começando pelo backup. Exportar uma execução não altera o estado rejeitado no
-banco de dados. Nunca exclua o histórico para contornar a verificação prévia.

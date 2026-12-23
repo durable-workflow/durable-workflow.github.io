@@ -37,8 +37,8 @@ Fehler.
 - Laufzeitumgebung: ein selbst gehosteter nativer Server oder
   `dw server:start-dev`, der das Worker-Protokoll `1.20` anbietet
 
-Verwenden Sie den [Fähigkeitsindex](/docs/capabilities/), um SDKs zu
-vergleichen. Diese Seite beschreibt nur, was das Go SDK heute unterstützt.
+Einen Vergleich der SDKs finden Sie unter [Was jedes SDK unterstützt](/docs/capabilities/). Diese Seite beschreibt nur, was das Go SDK
+heute unterstützt.
 
 ## Pakete {#packages}
 
@@ -223,7 +223,7 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 Geben Sie jeder Aktivität wie oben ein Zeitlimit und eine
 Wiederholungsrichtlinie. Ohne Richtlinie gibt es nur einen Versuch, und ein
 einziger Fehler oder ein verlorener Worker beendet den Workflow. Siehe
-[Aktivitätsoptionen](./activity-options.md).
+[Aktivitätsoptionen](../defining-workflows/activities.md#options).
 
 Geben Sie den Fehler jeder dauerhaften Operation sofort zurück. Das SDK nutzt
 ihn, um den Workflow an dieser Operation anzuhalten und beim nächsten Task
@@ -554,7 +554,7 @@ empfangen.
 
 ## Aktivitäten {#activities}
 
-Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](./activity-options.md#default-remote-activity-deadline). Ohne Wiederholungsrichtlinie bekommt eine Aktivität [einen Versuch](./activity-options.md#default-attempts).
+Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](../defining-workflows/activities.md#options). Ohne Wiederholungsrichtlinie bekommt eine Aktivität [einen Versuch](../defining-workflows/activities.md#options).
 
 Eine Aktivität ist eine gewöhnliche Go-Funktion, die einen `context.Context`
 und eine Eingabe-Struct entgegennimmt. Sie kann I/O ausführen, andere Dienste
@@ -627,7 +627,7 @@ und `CancellationPolicy`. Eine leere `TaskQueue` verwendet die Queue des
 Workflows, ein Timeout von null überlässt diese Frist dem Server, und Timeouts
 und Backoff-Einträge ungleich null müssen ganze Sekunden sein. `MaxAttempts`
 zählt jeden Versuch, und null bedeutet einen Versuch.
-[Aktivitätsoptionen in den SDKs](./activity-options.md) ordnet jedes Feld den
+[Aktivitätsoptionen in den SDKs](../defining-workflows/activities.md#options) ordnet jedes Feld den
 anderen SDKs zu.
 
 ## Lokale Aktivitäten {#local-activities}
@@ -832,7 +832,7 @@ meldet sich ab. Ein Worker läuft nur einmal.
 | Feld | Zweck |
 | --- | --- |
 | `Namespace` | Der Namespace, `default`, wenn leer. |
-| `BuildID` | Registriert den Worker mit einer Build-ID von bis zu 255 Bytes. Melden die aktiven Worker eines Workflow-Typs in der Queue genau eine Build-ID, bindet der Server jede neue Ausführung dieses Typs an sie, und nur Worker mit dieser Build-ID übernehmen die Ausführung. Leer registriert einen unversionierten Worker. Siehe [Worker-Kompatibilität und Routing](./worker-compatibility-routing.md). |
+| `BuildID` | Registriert den Worker mit einer Build-ID von bis zu 255 Bytes. Melden die aktiven Worker eines Workflow-Typs in der Queue genau eine Build-ID, bindet der Server jede neue Ausführung dieses Typs an sie, und nur Worker mit dieser Build-ID übernehmen die Ausführung. Leer registriert einen unversionierten Worker. Siehe [Alte Läufe auf alten Workern halten](./worker-build-id-rollout.md#build-ids). |
 | `HTTPClient` | Ersetzt den HTTP-Transport und die Behandlung von Weiterleitungen. |
 | `PollTimeout` | Wie lange der Server einen Poll offen halten darf. Null verwendet eine Sekunde, ein negativer Wert fordert einen sofortigen Poll an, und andere Werte sind ganze Sekunden bis zu einer Minute. |
 | `Logger`, `Metrics` | Ein `*slog.Logger` und ein [`metrics.Recorder`](#metrics). |
@@ -1355,17 +1355,19 @@ handle, receipt, err := client.SignalWithStart(ctx, sdk, ProcessOrder,
 `client.StartOutcomeReturnedExistingActive`, und das Handle wählt die
 Ausführung aus, die das Signal empfangen hat. Die eingebetteten `StartOptions`
 nehmen dieselben [Startoptionen](#start-options) wie `client.Start` entgegen.
-Die Timeouts, das Memo und die Suchattribute gelten nur für eine Ausführung,
-die dieser Aufruf startet; eine wiederverwendete Ausführung behält ihre
-eigenen. Eine gesetzte `StartOptions.DuplicatePolicy` füllt eine leere
-`OpenRunPolicy`, und beide müssen übereinstimmen, wenn beide gesetzt sind.
-`OpenRunPolicy: client.OpenRunFail` lehnt eine offene Ausführung mit `instance_already_started` ab. Eine beendete
-Ausführung wird mit `run_not_active` abgelehnt, es sei denn, `ClosedRunPolicy`
-ist `client.ClosedRunStartNew`. Dann startet eine neue Ausführung, und
+Die Timeouts, das Memo und die Suchattribute gelten nur für eine Ausführung, die
+dieser Aufruf startet; eine wiederverwendete Ausführung behält ihre eigenen.
+Eine gesetzte `StartOptions.DuplicatePolicy` füllt eine leere `OpenRunPolicy`,
+und beide müssen übereinstimmen, wenn beide gesetzt sind.
+`OpenRunPolicy: client.OpenRunFail` lehnt eine offene Ausführung mit
+`instance_already_started` ab. Eine beendete Ausführung wird mit
+`run_not_active` abgelehnt, es sei denn, `ClosedRunPolicy` ist
+`client.ClosedRunStartNew`. Dann startet eine neue Ausführung, und
 `receipt.ClosedRunID` nennt die beendete. Setzen Sie `RequestID`, damit
 Wiederholungen sicher sind: Eine Wiederholung mit demselben Schlüssel gibt den
 ursprünglichen Beleg mit gesetztem `Retained` zurück. Erfordert einen Server,
-der `signal_with_start` anbietet. Siehe [Signal-with-start und Workflow-Signale](./workflow-signals.md).
+der `signal_with_start` anbietet. Siehe [Mit einem Aufruf starten und
+signalisieren](../features/signals.md#signal-with-start).
 
 ### Einen anderen Workflow signalisieren {#signal-another-workflow}
 
@@ -1714,7 +1716,7 @@ eines Bereichs mit dem Grund `cancellation_scope_execution_not_supported`
 abgelehnt. Aufgezeichnete
 Bereichshistorien lassen sich mit `worker.ReplayExport` wiedergeben.
 `workflowtest` ab v1.6.0 führt Native 3.58.0 aus und damit auch Bereiche. Das für alle SDKs gemeinsame
-Verhalten beschreibt [Abbruchbereiche](/docs/polyglot/cancellation#cancellation-scopes).
+Verhalten beschreibt [Abbruchbereiche](/docs/features/cancel-and-terminate#cancellation-scopes).
 
 Um eine Ausführung sofort und ohne Aufräumen zu stoppen, brechen Sie sie ab
 oder terminieren Sie sie:
@@ -2359,7 +2361,7 @@ Verwende für Freigabeanfragen per E-Mail einen signierten Signallink. Beim Öff
 
 - [Website des Go SDK](https://go.durable-workflow.com/)
 - [Quellcode und README des Go SDK](https://github.com/durable-workflow/sdk-go)
-- [Fähigkeitsindex](/docs/capabilities/)
+- [Was jedes SDK unterstützt](/docs/capabilities/)
 - [Worker-Protokoll](./worker-protocol.md)
 - [Avro-Value-Protokoll](./avro-value-protocol.md)
 - [SDK-Neutralität](/docs/sdk-neutrality/)

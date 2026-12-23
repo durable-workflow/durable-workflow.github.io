@@ -61,7 +61,7 @@ While the run has a cancellation request, a completion may carry only
 `schedule_activity`, `start_timer`, `record_local_activity`,
 `record_side_effect`, `complete_workflow` and `fail_workflow`. Any other
 command is `422 cancellation_cleanup_command_not_available`. See
-[cooperative cancellation](./cancellation.md).
+[cooperative cancellation](../features/cancel-and-terminate.md).
 
 ### Step sequences {#step-sequences}
 
@@ -140,7 +140,7 @@ activity's first task on its queue.
 | `schedule_to_start_timeout` | integer seconds ≥ 1 | no | Limit for the queue wait before an attempt starts. |
 | `schedule_to_close_timeout` | integer seconds ≥ 1 | no | Limit for the whole execution, retries included. |
 | `heartbeat_timeout` | integer seconds ≥ 1 | no | Longest gap between heartbeats. |
-| `worker_session` | object | no | Pins attempts to a worker session: `session_id`, `connection`, `queue`, `requirements`, `lease_seconds`, `ttl_seconds`, `max_concurrent_activities`, `create_if_missing`, `allow_reacquire_after_failure`. See [portable worker affinity](./portable-worker-affinity.md). |
+| `worker_session` | object | no | Pins attempts to a worker session: `session_id`, `connection`, `queue`, `requirements`, `lease_seconds`, `ttl_seconds`, `max_concurrent_activities`, `create_if_missing`, `allow_reacquire_after_failure`. See [Worker sessions](../features/worker-sessions.md). |
 | `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` or `abandon` | no | How an awaiting workflow handles the activity's cancellation. Needs protocol 1.20 and a claim from a cooperative worker; otherwise `409 activity_cancellation_policy_not_supported`. `abandon` also needs `schedule_to_close_timeout`. |
 | `cancellation_scope_id` | string | no | See [Cancellation scope membership](#cancellation-scope-membership). |
 | group and selection fields | | no | See [Parallel groups](#parallel-groups) and [Selections](#selections). |
@@ -189,7 +189,7 @@ the child's first workflow task.
 | `retry_policy` | object | no | The same shape as on `schedule_activity`. Retries follow a failed child run. |
 | `execution_timeout_seconds` | integer ≥ 1 | no | Limit for the child's whole execution. |
 | `run_timeout_seconds` | integer ≥ 1 | no | Limit for one child run. Must not exceed `execution_timeout_seconds`. |
-| `timeout_cleanup_seconds` | integer ≥ 1 | no | The child's own [timeout cleanup](./cancellation.md) allowance. |
+| `timeout_cleanup_seconds` | integer ≥ 1 | no | The child's own [timeout cleanup](../features/cancel-and-terminate.md) allowance. |
 | `await` | `result` or `started` | no | `result`, the default, gives the parent its next turn when the child resolves. `started` gives it a turn as soon as the start commits. |
 | `cancellation_scope_id` | string | no | See [Cancellation scope membership](#cancellation-scope-membership). |
 | group and selection fields | | no | See [Parallel groups](#parallel-groups) and [Selections](#selections). |
@@ -384,7 +384,7 @@ Records a versioning decision for a change. The Server records
 A version outside `min_supported` to `max_supported`, or a minimum above the
 maximum, is `409 invalid_commands`. A field that belongs to another command
 is refused. A marker for a
-[staged patch](./staged-patches.md) can also be refused with
+[staged patch](../features/versioning.md#staged-patches) can also be refused with
 `409 staged_workflow_patch_already_recorded`,
 `staged_workflow_patch_unready` or `staged_workflow_patch_marker_mismatch`.
 
@@ -466,7 +466,7 @@ Signals another workflow in the same namespace. The Server admits the signal
 on the target in the same transaction, records `ExternalSignalRequested`
 and then `ExternalSignalDelivered` or `ExternalSignalFailed`, and gives the
 sender a turn to read the outcome. See
-[Signal another workflow](./workflow-signals.md#signal-another-workflow).
+[Signal another workflow](../features/signals.md#signal-another-workflow).
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -534,7 +534,7 @@ tenants, is `403 service_operation_forbidden`.
 
 Completes the run. The Server records `WorkflowCompleted` with the result as
 `output`, cancels the run's open activities and timers, closes pending
-updates and applies [parent-close policies](./cancellation.md) to its
+updates and applies [parent-close policies](../features/cancel-and-terminate.md) to its
 children.
 
 | Field | Type | Required | Meaning |
@@ -551,7 +551,7 @@ cancellation request closes as cancelled instead.
 
 Fails the run. The Server records `WorkflowFailed`. A run with a
 cancellation request closes as cancelled, and a run in
-[timeout cleanup](./cancellation.md) closes as timed out. An undelivered
+[timeout cleanup](../features/cancel-and-terminate.md) closes as timed out. An undelivered
 signal does not defer this close.
 
 | Field | Type | Required | Meaning |

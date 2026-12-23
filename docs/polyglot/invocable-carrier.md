@@ -71,7 +71,7 @@ calls your HTTP service, and run the worker on the task queue the workflow
 schedules the activity on. The worker polls the Server like any other worker,
 the activity's own retry policy and timeouts apply, and the service's
 credentials stay with the worker. See
-[Activity options across SDKs](./activity-options.md).
+[Activity options across SDKs](../defining-workflows/activities.md#options).
 
 ## Related Surfaces
 

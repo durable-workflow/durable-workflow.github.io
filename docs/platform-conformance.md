@@ -32,7 +32,7 @@ for implementations that claim Durable Workflow v2 compatibility.
 />
 
 The suite is downstream of the
-[Version Compatibility](/docs/compatibility) authority. Where the suite
+[Which versions work together](/docs/compatibility) authority. Where the suite
 enumerates a surface family or stability rule, it must match the
 surface-stability contract. The compatibility authority defines what
 the contract is; this page defines how an implementation proves it

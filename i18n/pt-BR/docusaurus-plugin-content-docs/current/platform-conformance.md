@@ -32,11 +32,11 @@ declaram compatibilidade com o Durable Workflow v2.
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-A suíte depende da referência oficial de
-[Compatibilidade de versões](/docs/compatibility). Ao enumerar uma família de
-interfaces ou uma regra de estabilidade, a suíte deve corresponder ao contrato
-de estabilidade dessas interfaces. A referência de compatibilidade define o
-contrato; esta página define como uma implementação comprova que o segue.
+A suíte depende da referência oficial de [Quais versões funcionam
+juntas](/docs/compatibility). Ao enumerar uma família de interfaces ou uma regra
+de estabilidade, a suíte deve corresponder ao contrato de estabilidade dessas
+interfaces. A referência de compatibilidade define o contrato; esta página
+define como uma implementação comprova que o segue.
 
 <WorkerProtocolAuthorityRoles />
 

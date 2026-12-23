@@ -359,7 +359,7 @@ TypeScript-SDK-Leitfaden.
 Verschwindet der Halter mitten in der Folge, verhalten sich laufende Aktivitäten
 wie alle anderen: Ihre Leases laufen ab, der Server plant einen weiteren Versuch
 ein, wenn ihre
-[Wiederholungsrichtlinie](../polyglot/activity-options.md#default-attempts) einen
+[Wiederholungsrichtlinie](../defining-workflows/activities.md#options) einen
 erlaubt, und lässt sie andernfalls fehlschlagen. Verspätete Ergebnisse werden
 abgelehnt.
 Bereits festgeschriebene Ergebnisse werden erneut abgespielt, ohne die
@@ -394,9 +394,7 @@ zu halten.
 Bevorzugen Sie gewöhnliche Aktivitäten, wenn die Schritte unabhängig sind, und
 eine größere Aktivität, wenn der ganze Vorgang ein atomarer Seiteneffekt ist.
 Verwenden Sie eine Sitzung nur, wenn mehrere Aktivitätsschritte eine
-Worker-lokale Ressource teilen müssen und der Workflow es sich leisten kann,
-sie nach dem Verlust eines Workers neu aufzubauen. Wie sich Sitzungen mit
-lokalen Aktivitäten und Sticky Execution vergleichen, beschreibt das
-[Ausführungsmodell für Aktivitäten](./activity-execution-model.md); wie jedes
-SDK die Fähigkeit deklariert, beschreibt
-[Portable Worker-Affinität](../polyglot/portable-worker-affinity.md).
+Worker-lokale Ressource teilen müssen und der Workflow es sich leisten kann, sie
+nach dem Verlust eines Workers neu aufzubauen. Die anderen Arten beschreibt
+[Welche Art von
+Aktivität](../defining-workflows/activities.md#choosing-a-primitive).

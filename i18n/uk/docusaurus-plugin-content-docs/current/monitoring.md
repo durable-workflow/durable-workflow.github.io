@@ -206,10 +206,9 @@ DW_WATERLINE_ENABLED=true
   хостів, тож працює в ізольованій від інтернету мережі, і не надсилає
   телеметрії.
 
-[Довідник Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)
-описує повну поведінку, зокрема зворотні проксі та API сесій. Щоб перейти
-із сервісного образу, скористайтеся посібником
-[Перехід на Waterline у складі Server](./waterline-migration.md).
+[Довідник
+Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)
+описує повну поведінку, зокрема зворотні проксі та API сесій.
 
 ### Позначка середовища {#waterline-environment-banner}
 
@@ -222,6 +221,37 @@ DW_WATERLINE_ENV_COLOR=red
 
 Доступні кольори: `blue`, `green`, `orange`, `purple`, `red`, `yellow` і `neutral`.
 
+### Перехід з образу Waterline {#from-the-image}
+
+`durableworkflow/waterline` — окремий контейнер із часів, коли Waterline ще не
+був частиною Server. Він отримує виправлення безпеки до 30 червня 2027 року. Під
+час переходу обидва можуть працювати поруч:
+
+1. Запустіть Server 3.52.1 або новіший і задайте `DW_WATERLINE_ENABLED=true`. Якщо ваш старіший, спершу [оновіть його](./deployment.md#upgrading).
+2. Дайте кожному власний токен замість спільного `WATERLINE_SERVER_TOKEN`:
+   `DW_VIEWER_TOKEN` для перегляду, `DW_OPERATOR_TOKEN` для змін. Без токена
+   ніхто не ввійде.
+3. Спрямуйте на Server ім’я хоста, яке всі вже знають. Проксі не повинен
+   вилучати `/waterline` зі шляху.
+4. Зупиніть контейнер і видаліть його базу даних та його налаштування
+   `WATERLINE_*`.
+
+Ці налаштування мають нову назву. Усіх інших більше немає:
+
+| Образ | Server |
+| --- | --- |
+| `WATERLINE_PATH=waterline` | `DW_WATERLINE_PATH=/waterline`, зі скісною рискою |
+| `WATERLINE_ENV_NAME` | `DW_WATERLINE_ENV_NAME` |
+| `WATERLINE_ENV_COLOR` | `DW_WATERLINE_ENV_COLOR`, з назвою зі списку вище, а не числом на зразок `#dc3545` |
+| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` |
+
+Збережені подання не переносяться. Адреса списку тепер містить його фільтри, тож
+додайте її в закладки. Скрипти, які читають `/waterline/api/`, використовують
+натомість [API Server](./polyglot/server-api-reference.md#waterline) з токеном.
+
+Якщо ваш застосунок Laravel містить пакет Waterline, для вас нічого не
+змінюється.
+
 ## Дії площини керування з Waterline {#control-plane-actions-from-waterline}
 
 Оператори можуть скасувати, припинити, відновити й архівувати workflow
@@ -232,13 +262,11 @@ Waterline у складі Server надсилає кожну команду до
 у якій виконано вхід. Роль сесії визначає, які команди UI пропонує, а Server
 перевіряє кожен запит.
 
-[Waterline і Server API](./waterline-operator-api.md) показує, який маршрут стоїть
-за кожною сторінкою й дією.
+[Що використовує Waterline](./polyglot/server-api-reference.md#waterline) показує, який маршрут
+стоїть за кожною сторінкою.
 
 ## Пов’язані посібники {#related-guides}
 
-- [Перехід на Waterline у складі Server](./waterline-migration.md) — для тих, хто
-  досі використовує старий образ Waterline.
 - [Гарантії виконання й ідемпотентність](./constraints/execution-guarantees.md)
   пояснюють контракт replay, повторних спроб, спливання оренди та стійких
   результатів, що визначає докази оператора.

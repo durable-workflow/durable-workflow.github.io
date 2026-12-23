@@ -74,16 +74,16 @@ Ein größeres Beispiel enthält das SDK-Repository unter [`examples/order_proce
 
 Das SDK verwendet dasselbe dauerhafte Modell wie das PHP-Paket: Instanz-IDs, Lauf-IDs, Historienereignisse, Task-Warteschlangen und Typschlüssel sind sprachübergreifend gemeinsam. Ein Python-Worker kann Aktivitäten eines in PHP implementierten Workflows bedienen und umgekehrt.
 
-Was die einzelnen SDKs und die CLI können, zeigt die
-[Fähigkeitsübersicht](/docs/capabilities/).
+[Was jedes SDK unterstützt](/docs/capabilities/) vergleicht die fünf SDKs.
 
 Konstruktorsignaturen, Rückgabetypen, Ausnahmeklassen und Metriknamen stehen
 in der generierten [Python-SDK-API-Referenz](https://python.durable-workflow.com/).
 
 Ein Worker kann aktuelle Historien im Speicher halten und spart so erneutes
-Abspielen. Diese Sticky-Ausführung ist ausgeschaltet, bis Sie sie für jeden Worker
-einschalten. Siehe [Portable Worker-Affinität](/docs/polyglot/portable-worker-affinity)
-und den [Python-Leitfaden mit ausführbarem Beispiel](https://python.durable-workflow.com/guides/sticky-execution/).
+Abspielen. Diese Sticky-Ausführung ist ausgeschaltet, bis Sie sie für jeden
+Worker einschalten. Siehe [Sticky Execution](/docs/features/sticky-execution)
+und den [Python-Leitfaden mit ausführbarem
+Beispiel](https://python.durable-workflow.com/guides/sticky-execution/).
 
 ## Client-API-Referenz {#client-api-reference}
 
@@ -282,9 +282,10 @@ Task-Warteschlangenrückgabetypen enthalten verschachtelte Dataclasses
 `TaskQueueBuildIdCohort`, `TaskQueueBuildIdRollout` und
 `TaskQueueBuildIdRolloutState`. Skripte können serverseitige Kapazität und
 Build-ID-Rollout damit ohne Prosaauswertung prüfen. Den vollständigen Ablauf
-zeigt [Worker-Build-ID-Rollout](/docs/polyglot/worker-build-id-rollout).
-Die entsprechenden CLI-Befehle sind `dw task-queue:build-ids`,
-`dw task-queue:drain` und `dw task-queue:resume`.
+zeigt [Worker und Server ohne Unterbrechung
+bereitstellen](/docs/polyglot/worker-build-id-rollout). Die entsprechenden
+CLI-Befehle sind `dw task-queue:build-ids`, `dw task-queue:drain` und
+`dw task-queue:resume`.
 
 ### Workflow-Operationen {#workflow-operations}
 
@@ -343,10 +344,10 @@ Beide Operationen schließen den Server-Lauf sofort mit unterschiedlichen
 terminalen Ergebnissen. `cancel_workflow` stellt keine kooperative Anfrage an
 Workflow-Code zu und führt keine Saga-/finally-Bereinigung aus. Verwenden Sie
 `request_cancellation()` mit kooperierenden Workern für begrenzte
-Workflow-Bereinigung. [Kooperativer Abbruch](/docs/polyglot/cancellation)
-erklärt Operationsrichtlinien, Überwachung und Wiederherstellung. Um einen Teil
-eines Workflows abzubrechen, während der Lauf weitergeht, verwenden Sie einen
-[Abbruchbereich](/docs/polyglot/cancellation#cancellation-scopes).
+Workflow-Bereinigung. Was die Bereinigung tun kann, beschreibt die [Seite zum
+Abbrechen](/docs/features/cancel-and-terminate). Um einen Teil eines Workflows
+abzubrechen, während der Lauf weitergeht, verwenden Sie einen
+[Abbruchbereich](/docs/features/cancel-and-terminate#cancellation-scopes).
 
 ### Identität des aktuellen Workflows {#workflow-identity}
 
@@ -510,15 +511,14 @@ im Bearer-Token, andernfalls liefert der Server `Unauthorized`.
 gesamten Namespace ab. `run_ids` begrenzt auf eine Liste von Workflow-Läufen,
 `instance_id` auf eine einzelne laufende Instanz.
 
-Ohne `run_ids` fordert `retention_pass` den Server auf, abgelaufene terminale
-Läufe nach aktueller Namespace-Richtlinie bis zur Suchgrenze zu bereinigen.
-Explizite `run_ids` zielen direkt auf geschlossene Läufe und umgehen diese
-Alterssuche. Sie können jüngere Historie als das begrenzte Aufbewahrungsfenster
-entfernen. Schutz für unbegrenzte Aufbewahrung und archivierte Läufe gilt
-weiter. `retention_status()` zeigt aktuelle Richtlinie, Stichtag und begrenzte
-Liste geeigneter Läufe ohne Löschung. Prüfen Sie das
-[Aufbewahrungsverfahren](./server.md#retention) vor Verkürzen einer Richtlinie
-oder Übermitteln expliziter Ziele.
+Ohne `run_ids` fordert `retention_pass` den Server auf, abgelaufene terminale Läufe nach
+aktueller Namespace-Richtlinie bis zur Suchgrenze zu bereinigen. Explizite `run_ids`
+zielen direkt auf geschlossene Läufe und umgehen diese Alterssuche. Sie können jüngere
+Historie als das begrenzte Aufbewahrungsfenster entfernen. Schutz für unbegrenzte
+Aufbewahrung und archivierte Läufe gilt weiter. `retention_status()` zeigt aktuelle
+Richtlinie, Stichtag und begrenzte Liste geeigneter Läufe ohne Löschung. Prüfen Sie das
+[Aufbewahrungsverfahren](../retention.md) vor Verkürzen einer Richtlinie oder Übermitteln
+expliziter Ziele.
 
 `activity_timeout_pass` erzwingt Start-to-close- und Schedule-to-close-Fristen
 bereits überfälliger Aktivitätsausführungen. Ohne Filter verarbeitet der Server
@@ -734,7 +734,7 @@ Vor dem Aufruf von `run(ctx, *start_input)` bindet der Worker die aufgezeichnete
 
 Der Worker kündigt `workflow_entry_arguments_validation` automatisch an. Mit einem qualifizierten Server wird die fehlgeschlagene Aufgabe für Replay blockiert, während der ursprüngliche Lauf nichtterminal bleibt. Ältere Laufzeiten können die Aufgabe stattdessen wiederholen; die SDK-seitige Ablehnung allein belegt nicht den vollständigen Wiederherstellungsvertrag.
 
-Prüfen Sie den genauen Lauf mit `await client.describe_workflow_run(workflow_id, run_id)` und dem Debug-Endpunkt für den ausgewählten Lauf. Verwenden Sie nach Wiederherstellung einer kompatiblen Einstiegsmethode die laufbezogene HTTP-Reparaturroute aus dem [Wiederherstellungsverfahren](../failures-and-recovery.md#service-entry-recovery). `await client.repair_workflow(workflow_id)` und `handle.repair()` ermitteln dagegen den aktuellen Lauf der Instanz; keine der Methoden akzeptiert eine Lauf-ID als Argument. Bewahren Sie ursprüngliche Eingabe, Historie, Namespace, Warteschlange, Build und Fristen. Platzieren Sie bei Befehlsänderungen `ctx.get_version` innerhalb dieser kompatiblen Methode und qualifizieren Sie kaltes Replay anhand des [Routings nach Definition](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Prüfen Sie den genauen Lauf mit `await client.describe_workflow_run(workflow_id, run_id)` und dem Debug-Endpunkt für den ausgewählten Lauf. Verwenden Sie nach Wiederherstellung einer kompatiblen Einstiegsmethode die laufbezogene HTTP-Reparaturroute aus dem [Wiederherstellungsverfahren](../failures-and-recovery.md#service-entry-recovery). `await client.repair_workflow(workflow_id)` und `handle.repair()` ermitteln dagegen den aktuellen Lauf der Instanz; keine der Methoden akzeptiert eine Lauf-ID als Argument. Bewahren Sie ursprüngliche Eingabe, Historie, Namespace, Warteschlange, Build und Fristen. Platzieren Sie bei Befehlsänderungen `ctx.get_version` innerhalb dieser kompatiblen Methode und qualifizieren Sie kaltes Replay wie unter [Wenn ein Lauf dem neuen Code nicht folgen kann](../features/versioning.md#blocked-run) beschrieben.
 
 ### Workflow-Zeit und dauerhafte Warteoperationen {#workflow-time-and-durable-waits}
 
@@ -1082,7 +1082,7 @@ Wiederholte Lesevorgänge von `ctx.replay_now()` zwischen dauerhaften Schritten 
 
 ### Aktivitätswiederholungen und -Timeouts {#activity-retries-and-timeouts}
 
-Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](./activity-options.md#default-remote-activity-deadline). Ohne Wiederholungsrichtlinie bekommt eine Aktivität [einen Versuch](./activity-options.md#default-attempts).
+Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](../defining-workflows/activities.md#options). Ohne Wiederholungsrichtlinie bekommt eine Aktivität [einen Versuch](../defining-workflows/activities.md#options).
 
 Verwenden Sie `ActivityRetryPolicy` und Timeout-Schlüsselwortargumente an
 `ctx.schedule_activity(...)`, wenn ein Aufruf ein anderes Wiederholungsbudget
@@ -1117,7 +1117,7 @@ Wiederholungsrichtlinie wird beim Planen als Snapshot an die dauerhafte
 Aktivitätsausführung gebunden. Spätere Bereitstellungen ändern daher laufende
 Versuche nicht.
 
-`ctx.schedule_activity(..., queue="payments-v2")` wählt die Queue einer neu geplanten Aktivitätsausführung. Bereits gespeicherte Aktivitäten, ihre Wiederholungen und reparierte Aufgaben behalten die ursprüngliche Queue. Eine Änderung von `Worker.task_queue` verschiebt weder diese Aufgaben noch die Workflow-Queue bestehender Läufe. Halte den kompatiblen alten Pool verfügbar, bis alle Abhängigkeiten berücksichtigt sind; siehe [gespeicherte Aktivitätsqueues](./task-matching-dispatch.md#recorded-activity-queues).
+`ctx.schedule_activity(..., queue="payments-v2")` wählt die Queue einer neu geplanten Aktivitätsausführung. Bereits gespeicherte Aktivitäten, ihre Wiederholungen und reparierte Aufgaben behalten die ursprüngliche Queue. Eine Änderung von `Worker.task_queue` verschiebt weder diese Aufgaben noch die Workflow-Queue bestehender Läufe. Halte den kompatiblen alten Pool verfügbar, bis alle Abhängigkeiten berücksichtigt sind; siehe [Eine Aktivität in eine andere Queue verlegen](./task-queue-admission.md#recorded-activity-queues).
 
 ### Regeln für Determinismus {#determinism-rules}
 
@@ -1359,7 +1359,7 @@ stellen Sie sicher, dass der nachgelagerte Dienst den Schlüssel berücksichtigt
 Eine Ausführungs-ID ist öffentliche Metainformation, kein Nachweis eines aktiven
 Claims und keine Berechtigung für einen externen Effekt. Behalten Sie
 Zugangsdaten, Fencing des aktuellen Versuchs und Ergebnisabgleich bei. Siehe
-[Ausführungsgarantien](../constraints/execution-guarantees.md#service-activity-identity)
+[Ausführungsgarantien](../constraints/execution-guarantees.md#default-idempotency-surfaces)
 für den gemeinsamen Idempotenzvertrag.
 
 #### Empfangene Wiederholungsrichtlinie und ursprünglicher Versuch {#activity-retry-metadata}
@@ -1696,7 +1696,7 @@ Vorhandensein aller Hooks erzwingen sollen.
 
 ### Worker-Sessions {#worker-sessions}
 
-Verwenden Sie `WorkerSessionOptions`, wenn aufeinanderfolgende Remote-Activities eine lokale Ressource desselben Workers brauchen. Siehe die [Versionsanforderungen für portable Affinität](./portable-worker-affinity.md). Verwenden Sie pro Workflow-Ausführung eine eindeutige `job_id`, damit ein neuer Lauf keine Session-ID im Endzustand wiederverwendet.
+Verwenden Sie `WorkerSessionOptions`, wenn aufeinanderfolgende Remote-Activities eine lokale Ressource desselben Workers brauchen. Siehe [Worker-Sitzungen](../features/worker-sessions.md). Verwenden Sie pro Workflow-Ausführung eine eindeutige `job_id`, damit ein neuer Lauf keine Session-ID im Endzustand wiederverwendet.
 
 Der folgende Cache ist verwerfbar. Jede Activity kann ihn aus dauerhaft gespeicherten Geschäftseingaben neu aufbauen. Ein neuer Inhaber hängt daher nicht vom Speicher des vorherigen Prozesses ab:
 

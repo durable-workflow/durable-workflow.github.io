@@ -221,7 +221,7 @@ Worker は新しいタスクの取得をやめ、他の Worker は、そのア�
 
 Worker がワークフロータスクを実行してよいかどうかは、引き続きビルドの互換性とワークフロー定義の
 ルーティングが決めます。スティッキー実行が、リプレイできないコードにランをルーティングすることは
-ありません。[ワーカーの互換性とルーティング](../polyglot/worker-compatibility-routing.md)を参照して
+ありません。[古い実行を古い Worker に残す](../polyglot/worker-build-id-rollout.md#build-ids)を参照して
 ください。
 
 ## メトリクスと診断 {#metrics-and-diagnostics}
@@ -261,6 +261,3 @@ Worker が報告するキャッシュメトリクスを比較してください�
 - **PHP**：キャッシュのサイズと TTL を設定できます。
 - **Python**：`sticky_cache_capacity` が 0 より大きい場合に、キャッシュが有効になります。
 - **TypeScript**：`stickyCacheSize` が 0 でない限り、キャッシュは有効です。
-
-Worker がケイパビリティを宣言する方法については
-[言語間で共通の Worker アフィニティ](../polyglot/portable-worker-affinity.md)を参照してください。

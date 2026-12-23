@@ -402,7 +402,7 @@ TypeScript SDK 指南中的[更新](../polyglot/typescript.md#updates)。
 
 ## 响应不确定之后的恢复 {#recover-after-an-uncertain-response}
 
-如果等待设有截止时间，请保持至少一个 Worker 在运行；否则，即使更新按时到达，等待也可能按超时处理。参见[信号 + 计时器](./signal+timer.md)。
+如果等待设有截止时间，请保持至少一个 Worker 在运行；否则，即使更新按时到达，等待也可能按超时处理。参见[等待条件](./condition-waits.md#which-input-wins)。
 
 接受、处理器的结果和外部业务效果是相互独立的事实。调用方超时可能让一个已接受的更新
 仍在运行，响应丢失则可能掩盖一个已经记录的结果。之后对新更新的拒绝并不能告诉你原来那个更新的结果。
@@ -436,6 +436,6 @@ TypeScript SDK 指南中的[更新](../polyglot/typescript.md#updates)。
 3. 对于外部提供方，请使用其幂等键，或者使用带对账的 outbox。
 4. 在响应不确定之后，先核对你的操作记录、更新的结果和提供方的记录，再采取行动。
 
-参见[幂等性与确定性](../constraints/idempotent-vs-deterministic.md)。
+参见[执行保证](../constraints/execution-guarantees.md)。
 现有的嵌入式 Laravel 应用可以按照
 [从 Laravel 包迁移](/docs/laravel-adoption/)改用这些调用。

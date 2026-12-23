@@ -179,7 +179,7 @@ Install the PHP SDK and its Laravel bridge in the Laravel application. The
 bridge runs on PHP 8.2 or later with Laravel 12.72 or later, or on PHP 8.3 or
 later with Laravel 13.41 or later; see the
 [PHP SDK requirements](/docs/polyglot/php/#requirements). It is Durable
-Workflow's [service mode](/docs/polyglot/deployment-modes/), in which workers
+Workflow's [service mode](/docs/laravel-adoption/), in which workers
 in any language connect to the runtime over its worker protocol. Laravel still
 builds your workflow and activity classes through its container, and the SDK
 installs beside the code you already have. The
@@ -714,7 +714,7 @@ without running them again, and continues. A worker that dies during an
 attempt is covered by the attempt's deadline (`start_to_close_timeout`, or
 `heartbeat_timeout` for a long render). If the retry policy has attempts left,
 the retry then runs on a live worker with the same arguments. Without a policy,
-an activity gets [one attempt](/docs/polyglot/activity-options/#default-attempts). When a process should not wait forever,
+an activity gets [one attempt](/docs/defining-workflows/activities/#options). When a process should not wait forever,
 `schedule_to_close_timeout` bounds it, and the workflow handles the result as
 an `ActivityFailed` whose `failure['timeout_kind']` names the deadline, as the
 PDF workflow does.
@@ -828,7 +828,7 @@ default, so start a workflow that waits for days with longer timeouts:
 
 The runtime records each activity's arguments when it is scheduled and its
 result when it completes, and a deploy changes neither. The
-[versioning guide](/docs/features/versioning/#evolving-activity-arguments-and-results)
+[versioning guide](/docs/features/versioning/#decide)
 gives one rollout order for both languages: deploy the reader of a value
 before the writer.
 
@@ -875,7 +875,7 @@ register that activity type is reported as `pending_activity_type_unsupported`,
 with each active worker's ID, runtime (`php` or `rust`) and registered types.
 The PHP worker also prints its queue and registered types when it starts, and
 the Rust worker prints its queue. See
-[recorded queue diagnostics](/docs/polyglot/task-matching-dispatch/#recorded-queue-diagnostics).
+[recorded queue diagnostics](/docs/polyglot/task-queue-admission/#recorded-activity-queues).
 
 ## Run the apps against one local Server
 
@@ -919,7 +919,7 @@ queues and a Waterline service.
 
 ## Read next
 
-- [Deployment Modes](/docs/polyglot/deployment-modes/) and the
+- [Move from the Laravel package](/docs/laravel-adoption/) and the
   [Laravel adoption guide](/docs/laravel-adoption/)
 - [Coming from Laravel workflows (Rust)](/docs/polyglot/rust-coming-from-laravel-workflows/)
   and the [`durable-workflow-laravel` README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)

@@ -58,7 +58,7 @@ Server は各コマンドに上限を設けます。試行は最大 100 回、�
 最大 1,000 回、試行またはハートビートの時間は最大 7 日、リトライのバックオフは最大 86,400 秒、
 失敗の詳細は最大 64 KiB です。コマンドがこの上限を破る完了は拒否され、そこからは何も記録されません。
 
-[協調キャンセル](../polyglot/cancellation.md)も実行する Worker は、Server が
+[協調キャンセル](./cancel-and-terminate.md)も実行する Worker は、Server が
 `prepared_local_activities` として通知する準備済みパスを使えます。このパスでは、Server がコール
 バックの実行前に各試行を受け付け、そのハートビートと結果を発生した時点で記録します。SDK が対応して
 いる場合、キャンセルスコープや並列グループの中のローカルアクティビティはこのパスを通ります。
@@ -279,7 +279,5 @@ Worker は、ワークフロータスクを保持している間に各試行を�
 - **PHP**：`enablePreparedLocalActivities` で準備済みパスを有効にします。
 - **TypeScript**：ローカルアクティビティは、ルートスコープの中、コンビネーターの外側で実行されます。
 
-Worker がケイパビリティを宣言する方法については
-[言語間で共通の Worker アフィニティ](../polyglot/portable-worker-affinity.md)を、ローカルアクティビティを
-キュー経由のアクティビティ、Worker セッション、スティッキー実行と比較した説明については
-[アクティビティの実行モデル](./activity-execution-model.md)を参照してください。
+ローカルアクティビティを使う場面については、[どの種類のアクティビティを使うか](../defining-workflows/activities.md#choosing-a-primitive)を
+参照してください。

@@ -1,708 +1,166 @@
 ---
-sidebar_position: 13
-title: Self-Hosting Deployments
-description: Choose a supported Durable Workflow self-hosting path and the artifact to start from.
+title: Run the Server in Production
+description: Install the Server for production on one machine, on several, or on Kubernetes, with tokens, HTTPS, backups and upgrades.
+tags:
+  - deployment
+  - operations
+  - kubernetes
+  - docker
+keywords:
+  - production
+  - docker compose
+  - helm
+  - backup
+  - upgrade
 ---
 
-# Self-Hosting Deployments
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-Durable Workflow supports several self-hosted shapes. Pick the smallest path
-that matches the environment you operate, then keep the image, database,
-auth, readiness, and upgrade contract explicit.
+# Run the Server in Production {#self-hosting-deployments}
 
-This guide covers the standalone server distribution. To move an application
-that runs the embedded Laravel library to the Server, follow
-[Move from the Laravel package](/docs/laravel-adoption/).
+The Server is one program and one database. It has no scheduler, queue or Redis beside it,
+and it creates its tables at the first start. Your workers are separate programs that
+connect to it.
 
-Server 3.52.1 and later include Waterline, the operator UI. It is off by
-default; set `DW_WATERLINE_ENABLED=true` on the Server to serve it at
-`/waterline`. See [Waterline built into the Server](/docs/monitoring/#built-in-waterline).
-The separate `durableworkflow/waterline` service image is deprecated and gets
-security fixes until 2027-06-30; move from it with the
-[migration guide](/docs/waterline-migration/).
+Choose where it runs:
 
-The Server (`%%artifact.serverDockerHubImage%%`)
-runs as one process per node: it creates and checks its own database schema
-at startup and fires timers and schedules and runs its maintenance passes
-itself, so there is no bootstrap job, queue worker, scheduler or Redis.
-
-## Deployment support matrix
-
-| Path | Start from | Supported for | Not promised by this path | Commercial support starts when |
-| --- | --- | --- | --- | --- |
-| Local development and internal non-production | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) with `%%artifact.serverImageEnv%%` | One developer machine, LAN demos, shared staging, SDK and worker integration tests | Internet-facing production, durable backup guarantees, strict secret rotation, multi-node failover | You want help turning a working dev stack into a production runbook |
-| Single-node production | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) with a production env file, MySQL and Server storage volumes, a strong shared token plus role-scoped tokens, backups, TLS through a reverse proxy, and pinned image tags or digests | One VM, VPS, or internal Docker host with persistent workflow state and a simple operational model | Host-level HA, automatic database failover, multi-region recovery, zero-downtime major topology changes | The deployment carries production traffic and you want review of backup, restore, auth, TLS, upgrade, or rollback procedures |
-| Small clustered deployment | Two or three native `%%artifact.serverDockerHubImage%%` replicas behind a stateless load balancer, as in the [small-cluster contract](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md), with one shared external MySQL or PostgreSQL database, one shared volume for the Server's external payload objects, and independently scaled workers | Horizontal API and worker capacity when one node is no longer enough; replacing replicas one at a time within a native minor line under the [rolling-upgrade contract](/docs/rolling-upgrades) | SQLite clustering, active/active multi-writer databases, rolling schema upgrades, self-hosted hands-free regional failover, broad "five-nines" or "zero-downtime" SLA promises, and self-serve single-region HA failover until its [release-evidence gate](#release-evidence-status) passes | You need sizing, failure-domain, rollout, or recovery planning across more than one host, or you intend to claim the gated single-region HA behavior |
-| Helm chart for Kubernetes | The [Server-owned Helm chart](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow) from `oci://ghcr.io/durable-workflow/charts/durable-workflow`, with your external MySQL or PostgreSQL database, ingress, and secret management | A repeatable production install and upgrade path for the native Server: one Server Deployment with service, probes, and policy resources. | Bundled persistence, provider-managed infrastructure, active/active multi-region, custom operators, and self-serve single-region HA failover until its [release-evidence gate](#release-evidence-status) passes | You need provider-specific architecture, capacity, recovery, or changes outside the chart's published values contract |
-| Active/passive multi-region evaluation | A validated single-node or small-cluster deployment per region, plus asynchronous database replication from active to standby and a reviewed failover/failback runbook | Support-led architecture evaluation and environment-specific rehearsal for regional disaster recovery | A proven self-serve contract, active/active multi-region, automatic or hands-free regional failover, synchronous cross-region replication (RPO=0), cross-region active visibility or federated search, or region-pinned task queues as an engine-enforced routing axis | Before relying on cross-region replication, failover, failback, RPO, or RTO in production |
-| Support-led topologies | A reviewed design based on your environment | Self-hosted active/passive or active/active multi-region, hands-free regional failover, RPO=0 cross-writer replication, bespoke security/networking, private SLOs, custom overlays, migration planning | Self-serve copy/paste operation | The topology itself is part of the product risk |
-
-The public distribution is intentionally optimized for local development,
-single-node production, and small clustered deployments. The Helm chart is the
-Kubernetes path for teams that already operate Kubernetes. Active/passive
-multi-region material is available as a support-led evaluation guide (see
-[Active/passive multi-region](#activepassive-multi-region) below), not as a
-proven self-serve contract. Single-region HA failover — managed-database failover,
-API-node loss, worker loss, and a restart of every API node inside one region —
-is currently support-led while its exact-release evidence gate remains closed
-(see
-[Single-region high availability and failover](#single-region-high-availability-and-failover)
-below). For self-hosted server deployments, active/active multi-region,
-automatic regional failover, and provider-specific managed-Kubernetes
-validation remain support-led because they depend on your database, storage, networking, security,
-runner, and upgrade choices. The published Helm chart is a self-serve packaging
-path within those same operator-owned boundaries. See the
-[support boundary](/docs/support) for the commercial support model.
-
-## Production recovery deliverables
-
-Calling a topology "production-ready" means publishing the recovery packet for
-that topology, not just starting the containers. Keep the latest evidence in
-the same runbook as the deployment commands:
-
-| Path | Minimum published recovery packet |
+| You have | Use |
 | --- | --- |
-| Single-node production | Backup schedule, pinned image or digest, env/config snapshot location, maximum accepted restore lag, and the latest successful restore rehearsal timestamp plus verification evidence. |
-| Small clustered deployment | The single-node packet plus the expected impact of losing one API node, one worker node, the shared payload volume, or the shared database; the worker re-registration steps after restore; and the documented rolling-upgrade or stop-the-world posture for the current release. |
-| Helm chart for Kubernetes | The clustered packet plus chart version, values revision, image digest, cluster-specific ingress and secret owners, and the latest chart upgrade/rollback rehearsal. |
-| Single-region HA evaluation (support-led while the release-evidence gate is closed) | The clustered or Helm packet plus rehearsal evidence for managed-database failover, API-node loss, worker loss, and a restart of every API node, each completing within the recovery target published in the [Single-region HA contract](#single-region-high-availability-and-failover) without acknowledged-write loss. |
-| Active/passive multi-region evaluation (support-led) | The per-region packet plus the database replication and fencing design, measured replication lag, operator-owned RPO/RTO, promotion and failback runbooks, and environment-specific rehearsal evidence. |
+| One machine | [Docker Compose](#single-node-production) with MySQL. The usual choice to begin with |
+| Kubernetes | [The Helm chart](#helm-chart-for-kubernetes) with your own database |
+| Several machines, because the API must stay up when one stops | [Several Servers](#small-clustered-deployments) behind a load balancer |
 
-If you cannot produce that packet on demand, treat the environment as staging
-until the recovery contract is written down and rehearsed. The
+To try the Server on your own machine, the [Server page](./polyglot/server.md) has shorter
+commands.
+
+## Choose a database {#database}
+
+| Database | Versions we test | Good for |
+| --- | --- | --- |
+| SQLite | built in | One Server, trying things out |
+| PostgreSQL | 17 and 18 | Production |
+| MySQL | 8.0 and 8.4 | Production. It needs [one extra setting](./polyglot/server.md#published-image-mysql) |
+| MariaDB | 10.11 | When you already run it. Test it with your load first |
+
+Take a version that its vendor still maintains. We don't test TiDB, Vitess, PlanetScale and
+other distributed databases.
+
+## One machine {#single-node-production}
+
+1. Download the Compose file:
+
+   ```bash
+   curl -fsSLO %%artifact.serverComposeUrl%%
+   ```
+
+2. Save your settings as `durable-workflow.prod.env`, outside of source control. Replace
+   each value that starts with `replace`, for example with the output of
+   `openssl rand -hex 32`:
+
+   ```env
+   %%artifact.serverImageEnv%%
+
+   DB_DATABASE=durable_workflow
+   DB_USERNAME=workflow
+   DB_PASSWORD=replace-with-random-password
+   DB_ROOT_PASSWORD=replace-with-random-root-password
+
+   DW_AUTH_TOKEN=replace-with-random-shared-token
+   DW_WORKER_TOKEN=replace-with-worker-token
+   DW_OPERATOR_TOKEN=replace-with-operator-token
+   DW_ADMIN_TOKEN=replace-with-admin-token
+   ```
+
+3. Start it:
+
+   ```bash
+   docker compose --env-file durable-workflow.prod.env \
+     -f docker-compose.published.yml up -d --wait
+   ```
+
+4. Check that it answers:
+
+   ```bash
+   curl http://localhost:8080/api/ready
+   ```
+
+The Server listens on `127.0.0.1:8080` only, and MySQL can't be reached from outside. Now do
+what's in the next two sections before others use it.
+
+## Tokens and HTTPS {#security}
+
+- **Put a reverse proxy with HTTPS in front of the Server.** It has no HTTPS of its own. Give
+  the proxy enough time for the workers' [long requests](#worker-long-poll-timeout-budgets).
+- **Give each program only the token it needs:**
+
+  | Token | For |
+  | --- | --- |
+  | `DW_WORKER_TOKEN` | Workers |
+  | `DW_OPERATOR_TOKEN` | Your application, `dw`, and people who start, signal or cancel workflows |
+  | `DW_ADMIN_TOKEN` | Namespaces and settings |
+  | `DW_AUTH_TOKEN` | Nobody. It can do everything an admin token can. Keep it secret |
+
+- **Encrypt the connection to the database** if it's on another machine, see
+  [database TLS](./polyglot/server-config-reference.md#database-tls).
+- **Arguments, results and error messages are stored as they are.** If they contain personal
+  data, [encrypt them in the SDK](./polyglot/payload-protection.md), and set how long finished
+  workflows are [kept](./retention.md). Workflow IDs and search attributes are never encrypted.
+
+## Backups {#backups}
+
+Back up two things together, before each upgrade and on a schedule:
+
+- **The database.** It has every workflow.
+- **The volume `server_storage`,** mounted at `/app/storage`. It has
+  [large values](./features/external-payload-storage.md), if you store them outside the database.
+
+Keep the settings file and the version of the image with the backup. The
 [backup and restore procedure](https://github.com/durable-workflow/server/blob/main/docs/self-hosted-backup-and-restore.md)
-has the order of the steps and the checks.
+has every step. Try the restore once before you need it.
 
-## Security, Data, And Audit Posture
+## Upgrade the Server {#upgrading}
 
-Self-hosted Durable Workflow deployments inherit most security controls from
-the environment you operate. Publish these facts in the same release or runbook
-packet as the image tag, migration plan, and recovery evidence:
+Read the [release notes](https://github.com/durable-workflow/server/releases) of every version
+between yours and the new one. They say whether the database schema changes.
 
-| Posture area | Honest release statement |
-| --- | --- |
-| Data handling | Workflow arguments, results, history, memos, search attributes, visibility labels, command context, audit rows, exception messages, and operator notes can contain customer application data. [Workflow IDs](./defining-workflows/workflow-id.md#ids-are-visible-metadata), search attributes and labels are operator-visible metadata, not secret storage. Workflow IDs remain plaintext and are not covered by payload codecs. |
-| Encryption | Use TLS for every production HTTP surface and configure [database TLS](./polyglot/server-config-reference.md#database-tls) on every Server role, including migrations. At-rest encryption comes from your database, object storage, filesystem, queue, cache, and secret manager. The workflow package and server do not automatically encrypt each payload field. |
-| Compliance | The open-source package and self-hosted server provide controls and audit evidence, not a compliance certification by themselves. Claims such as SOC 2, HIPAA, PCI, ISO, or FedRAMP belong to your own program. |
-| Audit logs | Workflow commands, schedule audit events, history export metadata, and service-call records provide durable operational evidence. They are not a complete SIEM, DLP system, immutable external ledger, or legal-hold system unless you add those components. |
-| Support | Role-scoped credentials, TLS termination, backups, restore rehearsal, and narrow self-serve topologies are documented here. Advanced identity, mTLS rollout, private networking, custom policy engines, provider compliance, and bespoke topology review are support-led unless public docs say otherwise. |
-
-Network posture must be explicit:
-
-- **Webhook ingress:** document the public endpoint, auth method, replay or
-  idempotency strategy, timeout, payload limit, trusted proxy-header
-  configuration, and secret rotation plan.
-- **Worker-to-backend traffic:** use TLS verification, role-scoped worker
-  credentials, namespace headers, private networking or mTLS when workers cross
-  an untrusted network, and rotation that does not grant operator capabilities
-  to worker tokens.
-- **Operator surfaces:** place Waterline, standalone-server operator APIs, CLI
-  automation endpoints, and custom admin panels behind authenticated sessions
-  or role-scoped service credentials, with CSRF protection for browser
-  sessions and documented proxy/TLS boundaries.
-
-## Published images
-
-Use published images for self-hosted server deployments:
-
-- Docker Hub: `%%artifact.serverDockerHubImage%%`
-- GitHub Container Registry: `%%artifact.serverGhcrImage%%`
-- Digest pinning: `durableworkflow/server@sha256:...` or
-  `ghcr.io/durable-workflow/server@sha256:...`
-
-Use mutable tags only for local experiments. Production env files should pin a
-specific version tag or digest so upgrade and rollback steps are auditable.
-The rolling `3` and `latest` tags move to each new release.
-
-## Local development and internal non-production
-
-Use the published-image Compose recipe when you want a source-free stack: the
-native Server and MySQL. Fetch the file from the selected release and pin the
-image with `DW_SERVER_IMAGE`:
-
-```bash
-curl -fsSLO %%artifact.serverComposeUrl%%
-
-export %%artifact.serverImageEnv%%
-export DW_AUTH_TOKEN=dev-token
-
-docker compose -f docker-compose.published.yml up -d --wait
-```
-
-Compose refuses to start until `DW_AUTH_TOKEN` is set. The file publishes the
-API on `127.0.0.1:8080` only and does not publish MySQL. Set
-`SERVER_BIND_ADDRESS` to a protected private interface for remote access.
-
-Verify the API, readiness, cluster discovery, and worker registration:
-
-```bash
-curl http://localhost:8080/api/health
-curl http://localhost:8080/api/ready
-curl -H "Authorization: Bearer $DW_AUTH_TOKEN" \
-  http://localhost:8080/api/cluster/info
-
-curl -X POST http://localhost:8080/api/worker/register \
-  -H "Authorization: Bearer $DW_AUTH_TOKEN" \
-  -H "Content-Type: application/json" \
-  -H "X-Namespace: default" \
-  -H "X-Durable-Workflow-Protocol-Version: 1.0" \
-  -d '{"worker_id":"compose-worker","task_queue":"compose","runtime":"python"}'
-```
-
-This path is safe for development and internal staging. It is not a production
-security boundary: the example uses one shared token, default service
-passwords, local named volumes, and no TLS.
-
-## Single-node production
-
-Use the same Compose artifact with production configuration outside source
-control:
-
-```env
-%%artifact.serverImageEnv%%
-SERVER_PORT=8080
-# Loopback by default. Use a protected private interface for the reverse proxy.
-SERVER_BIND_ADDRESS=127.0.0.1
-
-DB_DATABASE=durable_workflow
-DB_USERNAME=workflow
-DB_PASSWORD=replace-with-random-password
-DB_ROOT_PASSWORD=replace-with-random-root-password
-
-DW_AUTH_DRIVER=token
-# Required. The shared token has admin rights. Keep it secret.
-DW_AUTH_TOKEN=replace-with-random-shared-token
-DW_WORKER_TOKEN=replace-with-worker-token
-DW_OPERATOR_TOKEN=replace-with-operator-token
-DW_ADMIN_TOKEN=replace-with-admin-token
-```
-
-The Server requires `DW_AUTH_TOKEN`. Treat it like the admin token, and give workers and applications the narrower
-role-scoped tokens.
-
-Start with that env file:
+**The schema stays the same:** make a backup, change `DW_SERVER_IMAGE` in the settings, and run
 
 ```bash
 docker compose --env-file durable-workflow.prod.env \
   -f docker-compose.published.yml up -d --wait
 ```
 
-Operate the host as a production service:
+With several Servers, [replace one after the other](./polyglot/worker-build-id-rollout.md#replace-servers).
 
-- Put TLS, public routing, request logging, and IP allow lists in a reverse
-  proxy in front of the API container.
-- Do not expose MySQL publicly.
-- Use `DW_WORKER_TOKEN` for workers, `DW_OPERATOR_TOKEN` for application and
-  operator traffic, and `DW_ADMIN_TOKEN` for namespace and administrative work.
-- Back up the MySQL volume before every image upgrade and on a regular
-  schedule; it is the durable workflow-history source of truth. The
-  `server_storage` volume holds the Server's local external payload objects:
-  back it up with MySQL, because a recovery point needs both. See the
-  [self-hosted backup and restore procedure](https://github.com/durable-workflow/server/blob/main/docs/self-hosted-backup-and-restore.md).
-- Keep the exact env file, image tag or digest, and database backup together for
-  restores.
+**The schema changes:** all Servers have to stop.
 
-Upgrade order:
-
-1. Back up MySQL and `server_storage`, and record the current image reference.
-2. Change only `DW_SERVER_IMAGE`.
-3. Pull the new image with `docker compose --env-file durable-workflow.prod.env -f docker-compose.published.yml pull`.
-4. Run `docker compose --env-file durable-workflow.prod.env -f docker-compose.published.yml up -d --wait`.
-5. Confirm `/api/ready`, `/api/cluster/info`, and worker registration before
-   shifting external traffic.
-
-The native Server checks its schema at startup. Patch releases within a native
-minor line keep the schema, so changing the image is enough. A release whose
-notes announce a schema change also needs the image's `schema-upgrade` command,
-run after a database backup while every Server is stopped. The Server reference keeps the latest
-command-level Compose examples in the
-[Official Image + Compose](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#official-image--compose)
-section.
-
-### Upgrading to Server 3.10.0 {#native-schema-upgrade-3-10}
-
-Native 3.10.0 requires an explicit additive schema upgrade from 3.9.x:
-
-| Backend | Schema transition from 3.9.x |
-|---|---|
-| SQLite | 13 → 14 |
-| PostgreSQL | 14 → 15 |
-| MariaDB | 14 → 15 |
-| MySQL | 15 → 16 |
-
-Stop every Server replica, keep the database running, and back up the database
-and external-payload storage. Select the 3.10.0 image and run its
-`schema-upgrade` once before restarting every replica on the same version.
-Check readiness, reported version and worker registration. Startup does not
-upgrade an old schema automatically. Older versions require the intervening
-steps too. The [published 3.10.0 upgrade instructions](https://github.com/durable-workflow/server/releases/tag/3.10.0#upgrade-and-rollback)
-provide the Compose commands. Worker protocol 1.20 and control plane 2 are unchanged.
-
-The nullable schedule summary is not backfilled from legacy action arrays.
-Existing schedules remain unavailable until an owning transition records a
-valid summary; see [dispatch-summary authority](./polyglot/server-api-reference.md#schedule-dispatch-summary).
-MySQL and MariaDB resume interrupted upgrades; SQLite and PostgreSQL apply the
-step transactionally. Rollback to an older binary requires restoring the
-pre-upgrade database and storage backup. Do not run an older binary against
-the newer schema.
-
-### Upgrading to Server 3.9.2 {#native-schema-upgrade-3-9}
-
-Upgrading from native 3.8.x or earlier requires a schema upgrade on every
-backend. Server 3.9.1 adds the empty `dw_command_intents` table:
-
-| Backend | Schema transition from 3.8.x |
-|---|---|
-| SQLite | 12 → 13 |
-| PostgreSQL | 13 → 14 |
-| MariaDB | 13 → 14 |
-| MySQL | 14 → 15 |
-
-Stop every Server replica, keep the database running, back up the database and
-Server storage, then select and pull the 3.9.2 image. Run that image's
-`schema-upgrade` once before restarting every replica on the same version.
-Server does not upgrade an existing schema at startup: it refuses an old
-schema with `native_schema_upgrade_required`. Verify readiness, reported
-version and worker registration after restart. The
-[qualified 3.9.2 release instructions](https://github.com/durable-workflow/server/releases/tag/3.9.2#upgrade-and-rollback)
-provide the source-free Compose commands.
-
-MySQL and MariaDB upgrades resume after interruption; SQLite and PostgreSQL
-apply the step transactionally. Rollback to 3.8.x requires restoring the backup:
-3.8.0 refuses the upgraded database with `native_schema_newer_than_binary`.
-From 3.9.0 or 3.9.1, no further schema step is needed: stop replicas, back up,
-select the new image, restart and verify readiness, version and worker
-registration. Physical schema and existing command/intent rows are unchanged.
-Rollback to 3.9.1 uses the same schema but restores the Unicode-key/receipt
-metadata defects and removes observation-owner hardening. From older versions,
-`schema-upgrade` applies the earlier steps too, including the
-[3.7 JSON rebuild](#native-schema-upgrade-3-7) where applicable. Worker protocol
-1.20 and control plane 2 are unchanged.
-
-### Upgrading to Server 3.8.0 {#native-schema-upgrade-3-8}
-
-Server 3.8.0 needs a native schema upgrade on every backend. It adds one
-native-only table, `dw_task_queue_pauses`, which is created empty:
-
-| Backend    | Schema  |
-|------------|---------|
-| SQLite     | 11 → 12 |
-| PostgreSQL | 12 → 13 |
-| MariaDB    | 12 → 13 |
-| MySQL      | 13 → 14 |
-
-The step only creates the table; it rewrites no rows and takes seconds. A
-Server never upgrades its schema at startup: a 3.8.0 Server started on the
-earlier schema refuses with `native_schema_upgrade_required`. For the
-single-node Compose deployment:
-
-1. Stop the Server and leave MySQL running:
+1. Stop the Server, and leave the database running:
 
    ```bash
    docker compose --env-file durable-workflow.prod.env \
      -f docker-compose.published.yml stop server
    ```
-2. Back up MySQL and `server_storage`, and record the current image
-   reference. This backup is the only way back to 3.7.x.
-3. Change `DW_SERVER_IMAGE` to the 3.8.0 image, pull it and run
-   `schema-upgrade` once:
+
+2. Make a backup. It's the only way back, because an older Server refuses the new schema.
+3. Change `DW_SERVER_IMAGE` in the settings, and upgrade the schema once:
 
    ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml pull server
    docker compose --env-file durable-workflow.prod.env \
      -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
    ```
 
-   From 3.7.x on MySQL it reports
-   `"from_schema_version":13,"schema_version":14,"status":"upgraded"`. Run
-   again on a current database, it reports `"status":"current"`.
-4. Start the Server with
-   `docker compose --env-file durable-workflow.prod.env -f docker-compose.published.yml up -d --wait`,
-   then confirm `/api/ready`, `/api/cluster/info` (`version` is `3.8.0`) and
-   worker registration.
+   You can skip versions. The command does all steps in between. If it's interrupted, run
+   it again.
+4. Start the Server as above.
 
-With several Servers on one database, stop every one of them before step 3
-and start them all on 3.8.0 afterwards. On MySQL and MariaDB an interrupted
-upgrade resumes when you run `schema-upgrade` again; SQLite and PostgreSQL
-upgrade in one transaction. Rolling back to 3.7.x needs the backup: a 3.7.0
-Server refuses the upgraded database with `native_schema_newer_than_binary`.
-The worker protocol stays at `1.20` and the control plane at version `2`.
+A Server never changes an existing schema by itself. If you forget step 3, it stops with
+`native_schema_upgrade_required`, and nothing is lost.
 
-From an earlier release, the 3.8.0 image's `schema-upgrade` applies every
-earlier step in the same run. On MySQL from 3.5.x or 3.6.x (schema 12), that
-includes the [3.7.0 JSON rebuild](#native-schema-upgrade-3-7), with its
-downtime of about 2 minutes per million history rows. From 3.4.x or earlier,
-it includes the [3.5.0 schema step](#native-schema-upgrade-3-5).
+## Kubernetes {#helm-chart-for-kubernetes}
 
-On MySQL, MariaDB and PostgreSQL, each pool connection now caches up to 200
-prepared statements. On MySQL, every client's prepared statements count toward
-the server-wide `max_prepared_stmt_count` (default 16382). A native node has 4
-pool connections, so keep `nodes × 4 × 200` plus other clients' statements
-within that limit; a default MySQL server fits about 20 native nodes. For more,
-raise `max_prepared_stmt_count` or lower the cache with
-`DW_NATIVE_DB_STATEMENT_CACHE_CAPACITY` (or `statement-cache-capacity` in
-`DB_URL`), a whole number from 0 to 4095. A Server given an invalid value, or
-two different values, refuses to start. `Prepared_stmt_count` in
-`SHOW GLOBAL STATUS` reports current use.
-
-Server 3.8.0 also lets an operator pause and resume activity dispatch on one
-task queue, advertised as `capabilities.task_queue_activity_dispatch_pause`
-(see the
-[3.8.0 release](https://github.com/durable-workflow/server/releases/tag/3.8.0)).
-Native redrive now reuses side effects and version markers recorded before the
-failed step, with their original payloads and times.
-
-### Upgrading to Server 3.7.0 {#native-schema-upgrade-3-7}
-
-Server 3.7.0 stores MySQL JSON documents as exact text, so doubles keep every
-digit. Only MySQL changes: its native schema moves from 12 to 13, and its 75
-`json` columns in 36 tables become `LONGTEXT` (`utf8mb4_bin`) with an enforced
-`json_valid` check, one `ALTER TABLE` per table. Documents already stored keep
-MySQL's earlier rendering. A 3.7.0 Server started on MySQL schema 12 refuses
-with `native_schema_upgrade_required`.
-
-MariaDB and PostgreSQL stay at schema 12 and SQLite at 11, so a 3.5.0 or 3.6.0
-database on them runs on 3.7.0 as it is: change only `DW_SERVER_IMAGE` and
-follow the upgrade order above. Rolling back to 3.6.0 is an image change. From
-3.4.x or earlier, every database also needs the
-[3.5.0 schema step](#native-schema-upgrade-3-5); run it with the 3.7.0 image,
-whose `schema-upgrade` applies the earlier steps too.
-
-On MySQL the Server is down for the whole upgrade. Measured on MySQL 8.0 with
-2 CPUs and the default buffer pool, it takes about 2 minutes per million
-history rows. For the single-node Compose deployment:
-
-1. Stop the Server and leave MySQL running:
-
-   ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml stop server
-   ```
-2. Back up MySQL and `server_storage`, and record the current image
-   reference. This backup is the only way back to 3.6.0 on MySQL.
-3. Change `DW_SERVER_IMAGE` to the 3.7.0 image, pull it and run
-   `schema-upgrade` once:
-
-   ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml pull server
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
-   ```
-
-   On MySQL it prints the schema versions before and after, for example
-   `"from_schema_version":12,"schema_version":13,"status":"upgraded"`. Run
-   again on a current database, it reports `"status":"current"`.
-4. Start the Server with
-   `docker compose --env-file durable-workflow.prod.env -f docker-compose.published.yml up -d --wait`,
-   then confirm `/api/ready`, `/api/cluster/info` (`version` is `3.7.0`) and
-   worker registration.
-
-An interrupted upgrade resumes table by table when you run `schema-upgrade`
-again. Rolling back to 3.6.0 on MySQL needs the backup: a 3.6.0 Server refuses
-the upgraded database with `native_schema_newer_than_binary`. The worker
-protocol stays at `1.20` and the control plane at version `2`.
-
-Server 3.7.0 also changes native redrive (see the
-[3.7.0 release](https://github.com/durable-workflow/server/releases/tag/3.7.0)):
-memos and search attributes set at start carry to the successor, and
-`describe` reports `actions.can_redrive` and `actions.redrive_blocked_reason`.
-
-### Upgrading to Server 3.5.0 {#native-schema-upgrade-3-5}
-
-Server 3.5.0 adds one native-only table, `dw_run_command_contracts`. The
-native schema moves from 11 to 12 on MySQL, MariaDB and PostgreSQL, and from
-10 to 11 on SQLite. The upgrade creates the table and its index and rewrites
-no rows. Server 3.4.x has the same schema as 3.3.x, so this is the only schema
-step from 3.3.x or 3.4.x. A 3.5.0 Server started on the earlier schema refuses
-with `native_schema_upgrade_required`.
-
-For the single-node Compose deployment:
-
-1. Stop the Server and leave MySQL running:
-
-   ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml stop server
-   ```
-2. Back up MySQL and `server_storage`, and record the current image
-   reference. This backup is the only way back to 3.4.x.
-3. Change `DW_SERVER_IMAGE` to the 3.5.0 image, pull it and run
-   `schema-upgrade` once:
-
-   ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml pull server
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
-   ```
-
-   It prints the schema versions before and after, for example
-   `"from_schema_version":11,"schema_version":12,"status":"upgraded"`. Run
-   again on a current database, it reports `"status":"current"`.
-4. Start the Server with
-   `docker compose --env-file durable-workflow.prod.env -f docker-compose.published.yml up -d --wait`,
-   then confirm `/api/ready`, `/api/cluster/info` (`version` is `3.5.0`) and
-   worker registration.
-
-On MySQL and MariaDB, an interrupted upgrade resumes when you run
-`schema-upgrade` again. Rolling back to 3.4.x needs the backup: a 3.4.x Server
-refuses the upgraded database with `native_schema_newer_than_binary`. From
-3.0.x through 3.2.x, the same command also applies the earlier steps described
-in the next section. The worker protocol stays at `1.20` and the control plane
-at version `2`.
-
-What changes for running workflows is in the
-[3.5.0 release notes](https://github.com/durable-workflow/server/releases/tag/3.5.0):
-updates for runs started before their worker registered now bind that worker's
-contract instead of being rejected, sticky execution with history suffixes,
-and expired runs pruned every minute by the maintenance loop.
-
-### Upgrading from Server 3.0.x to 3.3.2 {#native-schema-upgrade-3-0-to-3-3}
-
-These are the earlier schema steps. If you go from 3.0.x straight to 3.5.0,
-use the 3.5.0 image in step 3; its `schema-upgrade` applies these steps and the
-3.5.0 step together, and the notes on PostgreSQL index builds and MySQL
-resumption below still apply.
-
-Server 3.3.2 crosses three minor releases from 3.0.x and changes the native
-schema. On MySQL, MariaDB and PostgreSQL it moves from version 8 (3.0.x and
-3.1.0) through 10 (3.2.0) to 11 (3.3.0 to 3.3.2). On SQLite it moves from 8
-to 10. A Server never upgrades its schema at startup: 3.3.2 started on a
-version 8 database refuses with `native_schema_upgrade_required`, so changing
-`DW_SERVER_IMAGE` alone leaves the new Server unable to start. The 3.3.2
-image's `schema-upgrade` command upgrades a version 8 database directly. The
-[3.3.0 upgrade notes](https://github.com/durable-workflow/server/blob/3.3.2/docs/releases/3.3.0.md#upgrade)
-describe the step, and the Helm chart's
-[Chart 1.1.0 / Server 3.3.2 notes](%%artifact.helmChartUpgradeUrl%%#chart-110--server-332-native)
-list the schema steps and the runtime changes from 3.0.5 to 3.3.2.
-
-For the single-node Compose deployment:
-
-1. Stop the Server and leave MySQL running:
-
-   ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml stop server
-   ```
-2. Back up MySQL and `server_storage`, and record the current image
-   reference. This backup is the only way back to 3.0.x.
-3. Change `DW_SERVER_IMAGE` to the 3.3.2 image, pull it and run
-   `schema-upgrade` once:
-
-   ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml pull server
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
-   ```
-
-   It prints the backend and the schema versions before and after, for
-   example `"from_schema_version":8,"schema_version":11,"status":"upgraded"`.
-   On a database that is already current it only verifies the schema.
-4. Start the Server with
-   `docker compose --env-file durable-workflow.prod.env -f docker-compose.published.yml up -d --wait`,
-   then confirm `/api/ready`, `/api/cluster/info` (`version` is `3.3.2`) and
-   worker registration.
-
-- **PostgreSQL:** the version 10 and 11 steps build their indexes with a plain
-  `CREATE INDEX`, which blocks writes to `workflow_tasks` until the build
-  finishes. On a large `workflow_tasks` table, plan the downtime for it.
-- **MySQL and MariaDB:** DDL commits on its own there, so the upgrade marks the
-  database as upgrading until it finishes, and every Server refuses it
-  meanwhile with `native_schema_upgrade_incomplete`. If an upgrade is
-  interrupted, run `schema-upgrade` again to resume it.
-- **Rollback needs the backup.** There is no schema downgrade. A 3.0.x Server
-  refuses an upgraded database with `native_schema_newer_than_binary`. To go
-  back, restore the backup taken in step 2, which discards everything written
-  after it, and then start the 3.0.x image.
-
-The worker protocol stays at `1.20` and the control plane at version `2`.
-
-## Small clustered deployments
-
-Work through the [Multi-Node Checklist](./multi-node-checklist.md) before you
-add a second node.
-
-A small cluster is a modest extension of the single-node model. Each native
-Server replica runs the API and its maintenance in one process, so the cluster
-has no bootstrap job, queue worker, scheduler or Redis. The self-serve
-contract is intentionally narrow, and the Server repository records it, with
-its CI harness, in the
-[small-cluster contract](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md):
-
-- Run 2-3 native Server replicas behind a stateless L4 or L7 load balancer.
-  Health, readiness, cluster discovery, worker registration, workflow-task
-  polling, and workflow-task completion must work without sticky sessions.
-- Use one shared external MySQL or PostgreSQL database for durable history.
-  SQLite is single-node only and is not a clustered persistence backend.
-- Prepare the schema once before the first replica starts, with the image's
-  `schema-bootstrap` command, as the `schema-plan` service in
-  [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) does.
-  Replicas check the schema at startup and refuse a database that needs an
-  upgrade.
-- Give every replica the same shared volume at `/app/storage` for external
-  payload objects, and back it up with the database.
-- Scale external SDK workers independently from API nodes. Workers can run on
-  separate hosts or processes, but they should talk to the load-balanced API
-  endpoint rather than to one sticky node.
-- Wire the load balancer to `GET /api/ready`, not `/api/health` alone.
-- Choose a rollout posture for each release. Patch releases within a native
-  minor line keep the schema, so you can replace replicas one at a time under
-  the [rolling-upgrade contract](/docs/rolling-upgrades). A release whose
-  notes announce a schema change needs a stop-the-world upgrade: stop every
-  replica, back up the database and the payload volume, run `schema-upgrade`
-  once, then start the replicas on the new image.
-- Treat the database and the payload volume as the primary failure domains.
-  The Server containers are replaceable; the persistence layers are not.
-
-Every replica should use the same auth tokens, image, payload-codec
-configuration, database connection and payload volume. Give each replica a
-unique `DW_SERVER_ID` so logs and payload discovery can distinguish the nodes.
-
-The unsupported boundaries are explicit: SQLite clustering, active/active
-multi-writer databases, rolling schema upgrades, self-hosted hands-free
-regional failover, and broad "five-nines" or "zero-downtime" SLA promises need
-separate validation or support-led design before you rely on them.
-Active/passive multi-region guidance is also support-led evaluation material;
-see [Active/passive multi-region](#activepassive-multi-region) below.
-Single-region HA failover — managed-database failover, API-node loss, worker
-loss, and a restart of every API node inside one region — is a support-led
-evaluation contract until the release-evidence gate passes; see
-[Single-region high availability and failover](#single-region-high-availability-and-failover)
-below for the engine recovery targets, the readiness rules during a failover,
-and the evidence required to open that gate.
-
-This path is self-serve when your team already has a clear VM, network,
-database, shared storage, backup, and load-balancer model. It becomes
-support-led when you need help deciding those boundaries, capacity, rollout
-order, or recovery procedures.
-
-## Worker long-poll timeout budgets {#worker-long-poll-timeout-budgets}
-
-A healthy worker poll can be silent until its server wait ends. Budget for that silence across the worker's HTTP client, outbound proxy, service mesh, public load balancer, ingress and any reverse proxy before the API. Worker polling uses the shared API ingress. A separate matching role does not bypass those hops.
-
-| Budget | What it limits |
-| --- | --- |
-| Server poll duration | How long the runtime waits for work before returning an empty response. A request's `timeout_seconds` overrides `DW_WORKER_POLL_TIMEOUT`; the variable is the fallback when the request omits it, not a cap on SDK polls. The protocol permits up to 60 seconds. |
-| Client connect / pool timeout | Establishing a connection or acquiring one from the client pool. These need not last for the whole quiet poll. |
-| Client read / total timeout | Waiting for response bytes, or the complete operation if the transport has a total limit. Allow the server wait plus connection, scheduling and response margin. A read timeout alone may measure inactivity between chunks, not the whole request. |
-| Intermediary idle / upstream read / request timeout | Every active-request limit on every hop must permit a legitimate quiet poll and its response. An idle connection keepalive setting between requests is a different limit. |
-| Shutdown / caller deadline | The worker's shutdown budget and any original caller or query authority remain hard bounds. Cancel or drain within those bounds; do not extend a query deadline to accommodate a proxy or a retry. |
-
-Check the installed SDK's arithmetic rather than copying a timeout from another engine. In the Python SDK, a positive poll requests at most 60 seconds on the Server and gets at least five additional seconds of HTTP phase timeout. Its default Worker poll is 35 seconds, which normally selects 40 seconds for those HTTP phases. A 30-second intermediary read limit can therefore interrupt a legitimate default poll. PHP and Rust have their own defaults and retry policies; neither Python's margin nor a gRPC keepalive setting is a portable rule for all SDKs. See the [PHP](https://php.durable-workflow.com/), [Python](https://python.durable-workflow.com/) and [Rust](https://rust.durable-workflow.com/) SDK guides and [task matching reference](./polyglot/task-matching-dispatch.md).
-
-PHP SDK **3.2.0** ordinary control-plane `Client` calls do not supply a default total HTTP deadline; see the [verified timeout gap in PHP #203](https://github.com/durable-workflow/sdk-php/issues/203). Configure a bounded HTTP client for those calls and preserve the original caller deadline. A Worker poll timeout is not a general bound on every SDK request.
-
-PHP SDK **3.4.0 or newer** adds a **60-second default total deadline** for SDK-owned ordinary control HTTP requests; configure a finite `requestTimeoutSeconds` value of at least `0.001` seconds. These SDK-owned timeouts carry `reason=request_timeout` and `status=0`. The SDK makes one attempt: a timed-out mutation may already have been accepted, so inspect its original identity/outcome before resubmitting. Injected clients/transports keep their own timeout policy and cannot be combined with this option. This per-request bound does not replace worker long-poll, payload-transfer or workflow/caller deadlines. Check `composer.lock`; this feature minimum does not update the selected installation tuple. See [HTTP client setup](https://php.durable-workflow.com/getting-started/client-setup/) and the [normal installed 3.4.0 receipt](https://github.com/durable-workflow/sdk-php/issues/203#issuecomment-6363909756).
-
-### Short-poll example {#verified-poll-timeout-example}
-
-In this example a Python worker polls an empty task queue through Nginx. The SDK poll lasts **3 seconds**, the HTTPX connect/read/write/pool timeouts are **8 seconds**, and the caller stops after **10 seconds**. Only Nginx's upstream read timeout differs:
-
-| Intermediary setting | Response |
-| --- | --- |
-| `proxy_read_timeout 1s` | Nginx returns HTTP **504** after about one second while waiting for the upstream response header. The SDK raises `ServerError`. |
-| `proxy_read_timeout 8s` | The same quiet poll completes after about three seconds with HTTP **200**, `task: null` and `poll_status: empty`. |
-
-For Nginx deployments, apply an appropriate upstream read budget to the existing worker-poll location. The eight-second value below belongs to this three-second example:
-
-```nginx
-proxy_connect_timeout 2s;
-proxy_read_timeout 8s;
-```
-
-[Nginx measures `proxy_read_timeout` between upstream reads](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout). [HTTPX also distinguishes connect, read, write and pool timeouts](https://www.python-httpx.org/advanced/timeouts/); the eight-second phase settings above are not an eight-second total deadline. Keep an explicit outer deadline where required. Other proxies and providers use different names and semantics. Verify their active-request limits and the complete path with the actual SDK. Increasing one ingress limit does not fix a shorter limit elsewhere.
-
-### Diagnose the response before restarting workers {#diagnose-poll-disconnects}
-
-- **Normal empty poll:** the runtime returns a successful response with no task. The raw response is `poll_status: empty`. Poll again normally.
-- **Intermediary disconnect:** a transport exception, connection reset, or proxy-generated 502/504 may occur before the legitimate server wait finishes. Correlate the SDK error and elapsed time with proxy/upstream logs. A healthy readiness check and later successful polling can coexist with a misconfigured intermediary.
-- **Runtime unavailable:** inspect the runtime's structured reason and readiness checks for database, cache or admission failures. A gateway's HTML error page is not the runtime's typed refusal.
-- **Namespace or poll admission refusal:** inspect the structured reason, namespace/queue and any retry delay, including HTTP 429. Raising an idle timeout does not grant admission capacity or fix authorization.
-
-A worker retrying its connection does not prove the original proxy configuration was healthy. Check whether polling and task completion actually continue, and retain the failure class, queue, time and frequency when failures persist. A sporadic disconnect alone is not a reason to restart the process. The Python client can also synthesize `poll_status: timeout` after its HTTP timeout retries; that value alone is not proof that a runtime empty response traversed the proxy. Keep transport retries separate from activity retries, run deadlines and query authority.
-
-## SQL connection budgets {#sql-connection-budgets}
-
-Budget database sessions before adding API replicas or overlapping old and new
-processes during a [rolling upgrade](/docs/rolling-upgrades). A database can
-reach its connection limit while CPU is still available. This is separate from
-write/commit latency, HTTP request capacity and retained storage growth.
-
-### Count every SQL-owning process {#count-every-sql-owning-process}
-
-A Server process opens at most four database connections, and a
-`schema-bootstrap` or `schema-upgrade` command opens one more while it
-runs. Budget four sessions per native Server replica at the highest replica
-count, including any replica a rollout adds before it removes an old one, plus
-these clients:
-
-| Role | What to count |
-| --- | --- |
-| Server replicas | Four sessions per running replica, old and new, during the largest planned overlap. |
-| Schema and operational tools | `schema-bootstrap`, `schema-upgrade`, backups, monitoring and interactive SQL clients that can overlap the deployment. Count any deliberately concurrent commands separately. |
-| SDK clients and workers | Normally zero direct Server-database sessions because the Go, PHP, Python, Rust and TypeScript SDKs use HTTP. Add connections only if your activity code or other application code actually connects to that database. |
-
-### A conservative rolling-upgrade example {#a-conservative-rolling-upgrade-example}
-
-This is a planning example, **not measured capacity**. Assume a database limit
-of 120 client sessions, ten sessions for other applications and fifteen
-reserved for recovery/admin access. That leaves 95 for this deployment.
-
-| Peak overlap | Calculation | Planned sessions |
-| --- | --- | ---: |
-| Server replicas, including one rollout surge | `(3 + 1) × 4` | 16 |
-| Schema command | `1 × 1` | 1 |
-| Backup, monitoring and other approved tools | Explicit allowance | 4 |
-| **Deployment subtotal** | | **21** |
-| Unallocated deployment margin | `95 − 21` | 74 |
-
-The fixed pool keeps native session counts small, so the limit is rarely the
-replica count itself. Recompute the budget when changing replica counts,
-rollout surge or tools that share the database, and remember that other
-applications on the same database server count against the same limit.
-Raising `max_connections` also needs database memory and workload review.
-
-### Observe and enforce the budget {#observe-and-enforce-the-budget}
-
-1. Record the effective database connection limit, unrelated clients and
-   reserved recovery access. Set explicit API replica/process maxima and
-   rollout surge. Include overlapping replica generations and tools.
-2. On an isolated copy using your exact published image and configuration,
-   sample sessions while idle, during held polls, while completing real work
-   and during a bounded old/new overlap. Include idle sessions and the monitor
-   itself. PostgreSQL exposes `pg_stat_activity`; MySQL exposes
-   `information_schema.PROCESSLIST`. Use a suitably scoped monitoring role and
-   avoid exporting SQL text or payloads.
-3. Compare the observed sessions by application user/database with the
-   declared per-process allowance. A short sample validates that fixture's
-   assumptions, not a saturation limit or a guarantee for every workload.
-4. Watch session headroom together with connection refusals, transaction/commit
-   latency, lock waits, held HTTP requests and storage growth. Readiness alone
-   does not prove a rollout has spare capacity.
-5. Near the limit, reduce the surge or drain and retire an old API/worker group
-   before starting its replacement. Keep recovery access available and run
-   schema commands only in the planned upgrade window. If safe overlap cannot fit,
-   use the documented stop-the-world upgrade posture.
-
-The native Server refuses to start with task-queue admission caps.
-`DW_WORKER_LONG_POLL_MAX_CONCURRENT` and `DW_QUERY_TASK_POLL_MAX_CONCURRENT`
-cap the polls that each node holds.
-Its fixed pool of four connections per process bounds its SQL sessions; size
-SDK worker slots and worker counts for task concurrency, and keep capacity for
-completions, heartbeats, operator requests and health checks.
-
-Use a direct writable database endpoint as the baseline. A connection proxy must be qualified with the exact Server release, pool mode and settings for prepared statements, transaction boundaries, session state and locking. Test your Server release, PgBouncer version and pool mode together before you rely on a proxy. Before admitting traffic, let the native Server check its schema at startup through the selected endpoint.
-
-`GET /api/ready` exercises a parameter-bound database read (`bound_read_query`) and configured readiness checks; it explicitly leaves write capacity unverified. A successful TCP connection, migration or readiness response does not prove every workflow SQL operation or commit capacity. Read replicas must not replace the authoritative writer used for claims and durable transitions.
-
-## Helm chart for Kubernetes
-
-The Server repository owns the
-[chart source and release guidance](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow).
-Install the published chart from the OCI registry:
+You need a database outside of the chart, and two Secrets: one with `DB_USERNAME` and
+`DB_PASSWORD`, one with the [tokens](#security).
 
 ```bash
 helm install durable-workflow \
@@ -712,85 +170,25 @@ helm install durable-workflow \
   -f my-values.yaml
 ```
 
-The chart runs the native Server: one Server Deployment, with no worker,
-scheduler, migration Job or Redis. Your values file
-must point to an external MySQL, MariaDB or PostgreSQL database, provide
-`DW_AUTH_TOKEN` and the role-scoped tokens through existing Kubernetes Secrets,
-and configure ingress/TLS for your environment. The chart refuses to render
-without the shared `DW_AUTH_TOKEN`, and it refuses SQLite. A native install runs
-one replica by default; more than one replica, or autoscaling, requires
-`native.storage.existingClaim` to name a ReadWriteMany volume for external
-payload objects. The chart does not create persistence or provider-managed
-infrastructure. Pin the Server image by digest for a reproducible deployment.
+The [chart's README](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow)
+has a complete `my-values.yaml`. Good to know:
 
-Chart 1.1.0 changes the default image from Server 3.0.5 to 3.3.2, which needs
-the [native schema upgrade](#native-schema-upgrade-3-0-to-3-3) from 8 to 11.
-An ordinary `helm upgrade` from chart 1.0.x changes only the image, and the new
-pods refuse to start with `native_schema_upgrade_required`. Follow the chart's
-[Chart 1.1.0 / Server 3.3.2 steps](%%artifact.helmChartUpgradeUrl%%#chart-110--server-332-native):
-scale the Server to zero with autoscaling off, back up the database, then
-upgrade to chart 1.1.0 with `native.schemaUpgrade.enabled=true`. Its
-`pre-upgrade` hook runs `schema-upgrade` once before the new pods start, and
-only when Helm's `lookup` shows every Server stopped. Argo CD, Flux and
-`helm template` renders refuse the hook; use the chart README's manual Job
-instead. A `helm rollback` to a chart 1.0.x revision does not bring the Server
-back, because 3.0.x refuses the upgraded database: restore the backup instead.
+- Chart %%artifact.helmChartVersion%% installs Server %%artifact.helmChartAppVersion%%. The two
+  have separate version numbers.
+- One Server runs by default. For more, the chart asks for a volume that several pods can use,
+  `ReadWriteMany`.
+- Before an upgrade, read the
+  [upgrade notes](%%artifact.helmChartUpgradeUrl%%) of every chart version in between. When the
+  schema changes, scale the Server to zero, make a backup, and upgrade with
+  `native.schemaUpgrade.enabled=true`.
 
-Chart 1.2.0 moves the default image to Server 3.4.0 with no schema change, so
-a plain `helm upgrade` from chart 1.1.0 is enough. Native pods also gain a
-`preStop` sleep (`native.preStopSleepSeconds`, default 5) and a 70-second
-termination grace period. Chart 1.3.0 moves the default image to Server 3.5.0,
-which needs the [schema upgrade from 11 to 12](#native-schema-upgrade-3-5):
-scale the Server to zero, back up the database, and run `helm upgrade` with
-`native.schemaUpgrade.enabled=true` (or the manual Job), then scale back up.
-See the chart's
-[Chart 1.3.0 / Server 3.5.0 notes](%%artifact.helmChartUpgradeUrl%%#chart-130--server-350-native).
-Going back to chart 1.2.0 means restoring that backup.
-Chart 1.4.0 moves the default image to Server 3.6.0 with no schema change, so
-a plain `helm upgrade` from chart 1.3.0 is enough, and going back to 1.3.0 is an
-image change. See the chart's
-[Chart 1.4.0 / Server 3.6.0 notes](%%artifact.helmChartUpgradeUrl%%#chart-140--server-360-native).
-Chart 1.5.0 moves the default image to Server 3.7.0. On MySQL it needs the
-[schema upgrade from 12 to 13](#native-schema-upgrade-3-7): scale the Server
-to zero, back up the database, and run `helm upgrade` with
-`native.schemaUpgrade.enabled=true` (or the manual Job), then scale back up.
-Going back to chart 1.4.0 on MySQL means restoring that backup. On MariaDB and
-PostgreSQL a plain `helm upgrade` is enough, and going back is an image change.
-See the chart's
-[Chart 1.5.0 / Server 3.7.0 notes](%%artifact.helmChartUpgradeUrl%%#chart-150--server-370-native).
-Chart 1.6.0 moves the default image to Server 3.8.0, which needs the
-[schema upgrade](#native-schema-upgrade-3-8) on every backend: scale the
-Server to zero, back up the database, and run `helm upgrade` with
-`native.schemaUpgrade.enabled=true` (or the manual Job), then scale back up.
-Going back to chart 1.5.0 means restoring that backup. The chart pins the
-image by tag. For change-controlled installs, also set `image.digest` to the
-3.8.0 multi-arch index,
-`sha256:7988a23525d9e50e997a9f6f02e801300ed4f626de3cf6977033657ae7e9f58e`,
-which both `durableworkflow/server:3.8.0` and
-`ghcr.io/durable-workflow/server:3.8.0` resolve to. See the chart's
-[Chart 1.6.0 / Server 3.8.0 notes](%%artifact.helmChartUpgradeUrl%%#chart-160--server-380-native).
+### Your workers on Kubernetes {#sdk-workers-on-kubernetes}
 
-### Choosing a chart release {#helm-chart-selection}
-
-One chart release records the Server image it was tested against in `Chart.yaml`'s `appVersion`; the chart and Server have independent version numbers. The selected [compatibility tuple](./compatibility.md#last-qualified-reproducible-tuple) pairs chart **%%artifact.helmChartVersion%%** with Server **%%artifact.helmChartAppVersion%%**, from the same release metadata as the table and install command. Its [published OCI/package receipt](%%artifact.helmChartQualificationUrl%%) verifies that pairing, not a fresh Kubernetes installation.
-
-For another Server version, inspect the candidate published chart's `Chart.yaml` (the [selected chart source](%%artifact.helmChartSourceUrl%%) is an example) and select an exact chart version whose `appVersion` matches your intended Server. Read the selected release's [UPGRADING notes](%%artifact.helmChartUpgradeUrl%%), including every chart version crossed. Do not infer a chart version from the Server version or select an unpublished chart from current source.
-
-Overriding `image.tag` changes the image without changing the chart's recorded `appVersion`. That produces a custom chart/image tuple until it receives its own rendered-manifest, bootstrap, rollout and runtime qualification. Keep ordinary database backups and rollback boundaries in the upgrade plan; a successful render alone does not prove the deployment works.
-
-## Running SDK workers on Kubernetes {#sdk-workers-on-kubernetes}
-
-Deploy your application workers separately from the Server. Build an image containing your registered Go, PHP, Python, Rust or TypeScript handlers and its locked SDK dependencies. Use an exec-form entrypoint so the worker process receives `SIGTERM`. Replace the image below with that build's immutable digest.
-
-For workers in the same cluster, use the Server Service's actual name, namespace and port. The Helm release from the install command above, `durable-workflow` in the `durable-workflow` namespace, serves `http://durable-workflow-server.durable-workflow.svc.cluster.local:8080`; another release name changes the Service name. Workers outside the cluster need the reachable ingress or load balancer's HTTPS URL and normal certificate verification. Keep long-poll and transport budgets aligned with [the timeout guidance](#worker-long-poll-timeout-budgets).
-
-Create a Secret in the worker Pod's Kubernetes namespace from your existing worker credential. Keep the token out of the manifest and image. The Server namespace is a separate product boundary from the Kubernetes namespace.
+A worker is an ordinary Deployment with your own image. Create the Secret first:
 
 ```bash
 kubectl -n durable-workflow create secret generic orders-worker-auth --from-literal=token="$DW_WORKER_TOKEN"
 ```
-
-Save this as `orders-worker.yaml`. The Server URL, namespace, task queue and token use the [environment variable names shared by every SDK](./polyglot/sdk-environment.md). Python's `Client.from_env()` and the framework integrations read them directly. Otherwise your entrypoint passes them to the SDK client and Worker. Give each live process its own worker ID and register the handlers for the configured queue.
 
 ```yaml
 apiVersion: apps/v1
@@ -843,18 +241,32 @@ spec:
               memory: 512Mi
 ```
 
-Apply the Deployment and wait for its rollout:
+Go, PHP and Python read [these variables](./polyglot/sdk-environment.md) themselves. In Rust and
+TypeScript, your program reads them. A worker has no HTTP port, so it has no health check either. To see whether it works, run
+`dw task-queue:describe orders`.
 
-```bash
-kubectl apply -f orders-worker.yaml
-kubectl -n durable-workflow rollout status deployment/orders-worker
-```
+### Stop a worker without losing work {#sdk-worker-pod-shutdown}
 
-Replica and resource values are starting examples, not capacity guarantees. Tune them with actual task duration, memory use, downstream limits and [worker admission budgets](./polyglot/task-queue-admission.md). A Deployment becoming available does not prove SDK registration or useful work. Verify fresh worker registrations and the expected build/queue, then start and complete a representative workflow. An SDK worker does not acquire an HTTP health endpoint merely by running in Kubernetes. Use an application-owned probe when you have one, and do not use Server health as a worker liveness check.
+Kubernetes sends SIGTERM and waits for `terminationGracePeriodSeconds`. In this time, the worker
+takes no new tasks and finishes the running ones:
 
-### Scale SDK workers from zero {#sdk-workers-from-zero}
+| SDK | What you do |
+| --- | --- |
+| Go | Pass a context from `signal.NotifyContext(ctx, syscall.SIGTERM)` to `Run` |
+| PHP | Nothing. The `pcntl` extension must be installed |
+| Python | Nothing, `await worker.run()` does it |
+| Rust | `worker.run_until(stop_signal())` |
+| TypeScript | Pass `run({ signal })` an `AbortSignal` that aborts on SIGTERM |
 
-Native Server 3.14.0 and later can wake a worker Deployment from zero replicas. Check that `/api/cluster/info` advertises `capabilities.prometheus_text_metrics`. Give Prometheus a dedicated read-only scrape token using `DW_METRICS_TOKEN` from a Kubernetes Secret. Scrape `/metrics?namespace=default` and apply a KEDA `ScaledObject` targeting your SDK worker Deployment. Use `minReplicaCount: 0`, `activationThreshold: "0"` and a threshold based on the task slots per replica. [Scrape and KEDA manifests](https://github.com/durable-workflow/server/tree/3.19.0/k8s/helm/examples/autoscaling)
+- Start your program directly, not through a shell, or it never gets the signal:
+  `ENTRYPOINT ["python", "worker.py"]`.
+- An activity that takes longer than this time is cut off. It runs again only if it has a
+  [retry policy](./defining-workflows/activities.md#options).
+
+### Scale workers to zero {#sdk-workers-from-zero}
+
+KEDA can start workers when tasks arrive. Set `DW_METRICS_TOKEN` on the Server, let Prometheus read
+`/metrics?namespace=default`, and scale by this query:
 
 ```promql
 (
@@ -864,314 +276,69 @@ Native Server 3.14.0 and later can wake a worker Deployment from zero replicas. 
 or (vector(0) and on() up{job="durable-workflow-server"} == 1)
 ```
 
-This query uses one healthy scrape target for the namespace to turn an empty queue into zero. Set the namespace, task queue and `up` selector to match your deployment. Leased tasks keep workers running, and paused activity work waits for dispatch to resume. Check the cohort backlog before scaling down a worker build. [Build ID rollout guide](./polyglot/worker-build-id-rollout.md#pending-workflow-tasks-by-cohort)
+The [example files](https://github.com/durable-workflow/server/tree/main/k8s/helm/examples/autoscaling)
+have all of it.
 
-### Delivering SIGTERM and waiting for cleanup {#sdk-worker-pod-shutdown}
+## Several Servers {#small-clustered-deployments}
 
-| SDK | Worker process shutdown |
+More Servers keep the API up when one stops. They don't make a single workflow faster, and
+[schedules](./features/schedules.md#pass-size-and-bursts) don't start faster either.
+
+| All Servers need | Or this happens |
 | --- | --- |
-| Go | Pass a context from `signal.NotifyContext(ctx, syscall.SIGTERM)` to `Worker.Run(ctx)` and wait for it to return. The worker stops polling, gives running activities `ShutdownTimeout` (20 seconds by default) before cancelling them with `worker.ErrWorkerShutdown`, waits for their reports, and deregisters. See [Go SDK worker](/docs/polyglot/go/#worker). |
-| PHP | Use the managed `Worker::run()` loop with `pcntl` installed. Its signal handler requests shutdown, then the active synchronous task reaches a boundary before managed cleanup and deregistration. A custom loop around `tick()` does not supply that lifecycle. See [PHP graceful shutdown](https://php.durable-workflow.com/operate/graceful-shutdown/). |
-| Python | Wire `SIGTERM` to the same Worker's shutdown path and await both `Worker.stop()` and its run task. Set an explicit `shutdown_timeout`. Accepted work shares that drain deadline. A running synchronous thread cannot be forcibly stopped by cancelling its await, and an unconfirmed stop remains an error. Use the [separate-process example and signal wiring](https://python.durable-workflow.com/guides/separate-workers/) and [lifecycle contract](https://python.durable-workflow.com/reference/worker/). |
-| Rust | Pass a future that resolves on Unix `SIGTERM` to `Worker::run_until(...)` and await its result. A Ctrl-C-only future does not handle the Pod's termination signal. Keep asynchronous handlers yielding and bound blocking work separately. See [Worker::run_until](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html#method.run_until). |
-| TypeScript | Pass an `AbortSignal` that aborts on `SIGTERM` to `worker.run({ signal })` and await it. The worker stops polling, gives running activities `activityShutdownGraceMs` (25 seconds by default) before their `ctx.signal` aborts with `worker_shutdown`, and deregisters. If the result of a finished activity can't reach the Server, `worker.run()` rejects, and the process ends with an error. See [TypeScript SDK worker](/docs/polyglot/typescript/#worker). |
+| The same PostgreSQL or MySQL database. SQLite works for one Server only | They can't share the work |
+| The same volume at `/app/storage` | One can't read the large values that another has stored |
+| The same tokens and the same `DW_SERVER_KEY` | A token works on one Server and fails on another |
+| Each its own `DW_SERVER_ID`, by default the host name | You can't see which one has answered |
+| A load balancer that asks `GET /api/ready` | Requests go to a Server that has lost its database |
+| Four [database connections](#sql-connection-budgets) each | Some can't connect |
 
-Give `terminationGracePeriodSeconds` enough time for the installed SDK's poll, accepted-task shutdown and HTTP/session/deregistration cleanup. The example's 75 seconds must be checked against your application's actual bounds. Kubernetes counts any `preStop` hook within that same grace period and force-stops remaining processes after expiry. A sleep hook alone neither asks the SDK to drain nor extends its deadline. See the [Kubernetes Pod termination flow](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination-flow).
+The load balancer may send each request to any Server. Create the schema before you start the first one:
+run the image once with the command `schema-bootstrap`.
 
-Rehearse termination while idle and during bounded work. Treat cleanup errors, a retained registration or a forced kill as incomplete shutdown. A replacement worker continues durable work according to its recorded leases, retries and deadlines. An activity cut off by the shutdown has used up an attempt, so without a [retry policy](./polyglot/activity-options.md#default-attempts) it fails. Stopping a Pod does not cancel a workflow or undo an external side effect. Before changing builds, follow [worker build-ID rollout](./polyglot/worker-build-id-rollout.md) and retain its compatibility, replay and rollback checks.
+**Check the volume,** because `dw storage:test` only tests the Server that answers:
 
-## Single-region high availability and failover
-
-Single-region HA failover is currently an **unverified, support-led** contract
-candidate layered on the small-cluster shape and the Helm chart. It targets the
-failure modes that the engine is designed to survive **inside one region**:
-managed-database failover (RDS Multi-AZ, Aurora cluster failover, Cloud SQL HA,
-Patroni promotion, etc.), API-node loss, worker loss, and a restart of every
-API node. Cross-region active/passive recovery is a different, support-led
-evaluation; see [Active/passive multi-region](#activepassive-multi-region)
-below.
-
-The intended contract — engine behavior, readiness rules, the per-event
-recovery targets, the split-brain prevention rules, and the rehearsal
-acceptance test — lives in the workflow library at
-[`docs/deployment/ha-failover.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/ha-failover.md)
-and the standalone server at
-[`docs/ha-failover-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/ha-failover-validation.md).
-This section is the public surface of those documents.
-
-### Release-evidence status
-
-No passing exact-release result is linked for any public server release. The
-Server repository publishes a native rehearsal runner, and its CI runs it
-against published images, but no result has yet been linked here as release
-evidence. Native `GET /api/cluster/info` reports
-`single_region_failover_contract: false`. Do not treat the runner's presence,
-its scenario manifest, or a deployment-specific rehearsal as evidence that the
-released image has passed the full matrix. Single-region HA therefore remains
-support-led.
-
-Self-serve wording is authorized only after a source-free run uses the exact
-documented server release for the image, runner, and Compose topology and
-publishes a `single-region-failover-result.json` with `outcome: "pass"`,
-`runner_blocked: false`, every entry in `phase_outcomes` at `status: "pass"`,
-every recovery-bound verdict passing, and evidence for every required scenario
-in the public
-[single-region failover scenario manifest](/platform-conformance/single-region-failover-scenarios.json).
-That public passing result must be linked from this status section and must name
-the same server image as `%%artifact.serverDockerHubImage%%`. Until all of those
-conditions hold, the recovery bounds below are evaluation targets rather than
-released-image validation claims.
-
-### Candidate topology
-
-The intended HA contract applies when the deployment matches the small-cluster
-shape or the Helm chart and the operator preserves three rules:
-
-- **One writable workflow database endpoint, always.** Managed failover
-  (RDS Multi-AZ, Aurora cluster failover, Cloud SQL HA, Patroni, etc.) is
-  permitted on the rule that the previous primary is fenced — revoke the
-  write user, demote with `read_only=on`, sever replication, or restore from
-  a known-good snapshot — before it can re-attach. A connection proxy must
-  preserve the database semantics the Server uses and pass exact-release
-  qualification for its mode and settings. See
-  [SQL connection budgets](#sql-connection-budgets).
-- **One shared payload volume.** Every replica mounts the same storage for
-  external payload objects, and its recovery point travels with the
-  database's.
-- **Every replica runs the same release.** Each replica runs the API and its
-  maintenance passes; there is no separate scheduler to keep singleton, and
-  the database keeps a schedule from firing twice when several replicas run
-  maintenance.
-
-### Per-event behavior and recovery targets
-
-The intended engine contract defines bounded recovery targets for each event
-class. These are not released-image guarantees while the release-evidence gate
-is closed. The wall-clock recovery time the operator observes is the engine
-target plus the managed service's own promotion latency.
-
-| Event | Candidate engine behavior | Recovery target (after the substrate or a node is back) |
-| --- | --- | --- |
-| Managed-database failover | Writes return errors and are not silently buffered. Reads return errors. `/api/ready` fails on every API node. No acknowledged work is lost. | One connection-pool reconnect, plus one `task_repair` cadence (default 3s), plus one long-poll timeout (default 30s, max 60s) for in-flight pollers. |
-| API node loss (1 of N) | Load balancer removes the failed node within its readiness interval. In-flight requests against it fail at the LB and are retried by the client. | Load-balancer readiness interval (operator-controlled, typically 5–10s). |
-| Worker loss | Tasks held by the failed worker pause until lease expiry. Workflow tasks are then offered again, and activities get another attempt if their [retry policy](./polyglot/activity-options.md#default-attempts) allows one. Other workers continue claiming their own tasks. | Lease expiry (5 min for activity tasks), plus one `task_repair` cadence. |
-| Restart of every API node | Schedule fires, activity-timeout enforcement and history pruning pause while no node runs. They resume from durable state when a node is back, and a schedule keeps its exact run count. | Orchestrator restart latency, plus one maintenance tick. |
-
-### Load-balancer, readiness, and traffic-shift rules
-
-The load balancer in front of the API nodes is the single decision point
-for traffic admission during a failover:
-
-- Wire the load balancer to **`GET /api/ready`**, not `/api/health` alone.
-  `/api/health` only proves the process is serving HTTP; `/api/ready` reports
-  database connectivity and configured readiness checks. It does not exercise
-  every workflow SQL operation or verify write capacity. During a database
-  outage `/api/ready` correctly fails on every node — the load balancer MUST
-  tolerate the all-down state rather than fall back to a stale "last known
-  good" roster.
-- Use a check interval of 5–10 seconds and a removal threshold of 2–3
-  consecutive failures.
-- Do not require sticky sessions; the small-cluster smoke proves an
-  external worker can poll `server-a` and complete on `server-b`.
-
-After substrate recovery, the recommended verification sequence is to wait
-for at least one node's `/api/ready` to return 200, curl `/api/cluster/info`
-through the load balancer with an admin token to confirm the build identity,
-issue `POST /api/worker/register` for a probe worker through the
-load-balanced endpoint, and resume external traffic.
-
-### Run the exact-artifact rehearsal
-
-The Server repository's native rehearsal exercises the failure matrix without
-building product code from a checkout. Its Compose topology runs two native
-API nodes behind one nginx endpoint on one MySQL database. The runner and
-Compose topology must come from the same release tag as the server image; do
-not combine a moving default-branch checkout with an arbitrary image. On a
-clean host with Docker Engine, Docker Compose v2, Docker Buildx, Python 3.11 or
-newer, a GitHub CLI that supports `gh attestation verify`, and public registry
-access, run:
-
-<!-- docs-example id="single-region-failover-exact-release" -->
 ```bash
-export DW_SERVER_RELEASE=%%artifact.serverGitTag%%
-git clone --depth 1 --single-branch --branch "$DW_SERVER_RELEASE" \
-  https://github.com/durable-workflow/server.git "server-$DW_SERVER_RELEASE"
-cd "server-$DW_SERVER_RELEASE"
-export DW_SERVER_IMAGE="durableworkflow/server:%%artifact.serverVersion%%"
-scripts/conformance/single-region-failover-published-artifacts.sh \
-  --result-dir ./failover-result
+docker exec server-a touch /app/storage/shared-check
+docker exec server-b ls /app/storage/shared-check
+docker exec server-a rm /app/storage/shared-check
 ```
 
-The runner requires a concrete public server tag or digest, verifies the
-image's signed provenance against the release tag, pulls every supporting
-image, resolves all runtime images to repository digests, and rejects Compose
-build sections, product-source bind mounts, and local or rolling server
-references.
+These limits count for each Server, so the total grows with their number:
+`DW_WORKER_LONG_POLL_MAX_CONCURRENT`, `DW_QUERY_TASK_POLL_MAX_CONCURRENT` and
+`DW_AUTH_FAILURE_LIMIT`. Set `DW_TRUSTED_PROXIES` to your load balancer, or all clients share one
+count of failed sign-ins.
 
-The resulting `single-region-failover-result.json` uses schema
-`durable-workflow.v2.single-region-failover.result`. It records exact artifact
-and tool versions, normalized topology, readiness transitions, measured
-recovery times and bound verdicts, workflow/run/task/schedule identities, and
-duplicate/loss assertions for cross-node completion, API-node loss, database
-interruption, worker lease loss, and schedule continuity across a restart of
-every API node.
+We test this with two and three Servers. During a failover of the database itself, `/api/ready`
+fails and clients get errors until it's back. **We haven't published a complete failover test,**
+so rehearse yours before you depend on it. One installation can't run in several regions at once.
+[Support](./support.md) can help with plans that go further.
 
-A result validates engine-visible interruption and recovery against the
-released image only when it passes the release-evidence gate above. A failed,
-partial, or runner-blocked result is diagnostic evidence, not validation. Even
-a passing baseline does not turn a local MySQL container restart into
-evidence for a cloud provider's promotion mechanism. Keep provider-native
-promotion, fencing, RPO, and elapsed-time evidence alongside the baseline
-result before claiming managed-service HA.
+## Timeouts of proxies {#worker-long-poll-timeout-budgets}
 
-### Recovery packet additions
+A worker's request for work stays open for up to 60 seconds when there's nothing to do. A proxy,
+load balancer or firewall that closes it earlier causes 502 and 504 errors in the worker's log, and
+tasks start later.
 
-A small-cluster or Helm deployment that claims this contract MUST
-extend its recovery packet with
-rehearsal evidence for each event class:
+**Allow at least 75 seconds without data** on every hop. In Nginx:
 
-- a managed-database failover that completes without acknowledged-write
-  loss and within the bounded recovery time above;
-- an API-node loss event that the load balancer absorbs within the
-  configured readiness interval, with no acknowledged-write loss;
-- a worker-loss event that preserves the durable run through lease expiry,
-  reclaims it after the configured repair bound, and completes it exactly once;
-- a restart of every API node that fires no duplicate schedules and leaves no
-  schedule unevaluated past its `next_fire_at` plus one tick.
+```nginx
+proxy_read_timeout 75s;
+```
 
-While the release-evidence gate is closed, every deployment remains support-led
-even if its own rehearsal passes. After a public all-phase result opens the
-release gate, a deployment becomes self-serve under this contract only after
-its environment-specific rehearsal evidence is recorded in the operator's
-recovery packet and refreshed on the cadence the Operator Operating Envelope
-publishes.
+## Database connections {#sql-connection-budgets}
 
-### Boundary against unsupported HA claims
+Each Server opens at most four. While you replace Servers one after the other, one more is running.
+Backups and other tools need some as well. Workers and clients don't connect to the database.
 
-The single-region HA contract is intentionally narrow. The following remain
-**outside** it and continue to require a support-led design pass; the
-topology itself is part of the product risk:
+Between the Server and PostgreSQL, a connection pooler such as PgBouncer can break transactions and
+prepared statements. Connect directly, or test your pooler and its mode first.
 
-- active/active multi-writer database topologies;
-- active/passive multi-region and automatic or hands-free regional failover
-  for self-hosted topologies (the
-  [next section](#activepassive-multi-region) preserves evaluation guidance);
-- synchronous cross-region database replication (RPO=0);
-- engine-enforced region-pinned task queues as a routing axis;
-- provider-specific managed-Kubernetes validation beyond the published
-  chart's packaging contract;
-- broad "five-nines" or "zero-downtime" SLA promises beyond the bounded
-  recovery times above.
+## Health checks {#readiness-contract}
 
-The contract is *bounded recovery during named events*, not an uptime
-promise that depends on the operator's database, network, and orchestrator
-choices. Marketing or SLA language for self-hosted deployments MUST NOT
-cross that line without dedicated validation.
+| Address | Use it for |
+| --- | --- |
+| `GET /api/ready` | Load balancers, and to wait for a new Server. It answers 200 when the database can be read and its schema fits |
+| `GET /api/health` | A quick look. It fails when the database is away, so don't restart the Server because of it |
 
-## Active/passive multi-region
-
-Active/passive multi-region is **support-led evaluation guidance**, not a
-proven self-serve contract in the supported operating envelope. Use this
-section to review a candidate architecture and build an environment-specific
-rehearsal with support before relying on it in production. Each region still
-starts from a documented single-node, small-cluster, or Helm chart path,
-but those single-region contracts do not establish cross-region replication,
-failover, failback, RPO, RTO, or split-brain behavior. The deeper design
-material — data authority, replication assumptions,
-namespace/task-queue/worker behavior, the failover and failback runbook,
-fencing, and the consistency/latency tradeoffs — lives in the workflow library
-at
-[`docs/deployment/multi-region.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/multi-region.md)
-and the standalone server at
-[`docs/multi-region-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/multi-region-validation.md).
-No native multi-region rehearsal has been published.
-
-The candidate shape to evaluate:
-
-- One **active region** running the validated single-node or small-cluster
-  contract: native Server replica(s) behind a load balancer, shared external
-  MySQL or PostgreSQL as the writable durable database, the shared payload
-  volume, and external workers.
-- One **standby region** holding an asynchronously replicated standby of the
-  workflow database and the payload volume, with no running Server, and zero
-  or more pre-provisioned Server and worker containers that stay stopped until
-  promotion.
-- A **regional failover** that is explicit operator work: stop write traffic
-  to the failed region, confirm replication state against the published
-  RPO, promote the standby database, run any release-required
-  `schema-upgrade` on the new primary, start the Server replicas in the new
-  active region, switch worker endpoints, switch external traffic, and
-  rebuild any derived projections. There is no automatic cross-region
-  cutover.
-- A **failback** that runs the same sequence in reverse once the original
-  region returns to service, with the recovered primary fenced (revoke
-  write user, demote with `read_only=on`, sever replication, or restore
-  from a known-good snapshot) before re-attaching as a standby.
-
-Data authority and replication assumptions:
-
-- The workflow database is the single durable source of truth and is
-  region-bound: exactly one region writes to it at any given time. The
-  standby region's database is a read replica until promotion. Recovery
-  point objective (RPO) is the asynchronous replication lag; recovery time
-  objective (RTO) is operator runbook execution time.
-- External payload objects live on the region's payload volume. Replicate
-  it with the database, and treat a payload object missing after promotion
-  as data loss within the RPO.
-- Visibility is served by the active region's database. Promote first,
-  then read.
-
-Namespace, task-queue, and worker-registration behavior:
-
-- Namespaces and task queues are stored in the workflow database and
-  survive promotion exactly as they were at the last replicated commit.
-  They are not regionally partitioned by the engine.
-- Workers in the new active region register against the local API
-  endpoint after promotion. Pre-existing registrations from the failed
-  region remain in the database and expire through the normal
-  worker-expiry path.
-- Build-id rollouts and deployment-lifecycle state survive failover
-  because they live in the workflow database.
-
-Consistency and latency tradeoffs in steady state:
-
-- Workflow starts, signals, and updates commit against the active
-  region's database; their latency is the active-region commit latency,
-  and they are refused while authority is being withdrawn during a
-  failover.
-- Workflow-task and activity-task delivery follow the single-region
-  contract inside the active region.
-- Schedules fire from the Server replicas in the active region and pause
-  while no replica is running; fires resume from durable schedule rows
-  after promotion.
-- Visibility reads are read-after-write within the active region only;
-  the engine does not provide cross-region read-your-writes or RPO=0.
-
-The disaster-recovery boundary is explicit: this candidate design is not a
-substitute for backups or evidence. The recovery packet
-remains required, with replication-lag SLO, promotion-runbook latency,
-last successful failover rehearsal date, and the fencing procedure for
-the recovered primary added on top.
-
-For self-hosted deployments, active/passive and active/active multi-region,
-automatic regional failover, synchronous cross-region replication (RPO=0),
-cross-region active visibility, and region-pinned task queues as an
-engine-enforced routing axis remain
-[support-led](/docs/support) because the topology itself is part of the
-product risk.
-
-## Readiness contract
-
-Use both health and readiness checks:
-
-- `GET /api/health` proves the process is serving HTTP.
-- `GET /api/ready` reports configured dependency checks, including database
-  connectivity, migrations and default namespace readiness. It does not prove
-  every workflow SQL operation or available write capacity.
-- `GET /api/cluster/info` proves an authenticated client can discover build
-  identity, control-plane protocol, worker protocol, payload codecs, and server
-  capabilities.
-- `POST /api/worker/register` proves workers can authenticate into the expected
-  namespace and task queue.
-
-Do not shift traffic based on `/api/health` alone.
+Neither needs a token. For metrics and alerts, see [Monitoring](./monitoring.md).

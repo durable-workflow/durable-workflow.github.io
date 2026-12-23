@@ -60,18 +60,45 @@ A pass skips a run and reports why:
 
 ## Change retention {#change-retention}
 
-`PUT /api/namespaces/{namespace}` with `retention_mode` and `retention_days`,
-or `dw namespace:update <name> --retention=<days>`, changes the policy at
-once. Each pass applies the namespace's **current** policy, so shortening
-retention can make older runs eligible on the next pass, and extending it
-doesn't restore anything already pruned.
+```bash
+dw namespace:update orders-prod --retention=90
+```
 
-To see the effect first, request a plan with
-`POST /api/namespaces/{namespace}/retention-plan`, then apply it with
-`POST /api/namespaces/{namespace}/retention-plan/apply` while the plan still
-holds. The plan counts the runs that become eligible or stop being eligible
-and the runs that retention holds would protect, and changes nothing. See
-[Review a retention change](./polyglot/server.md#review-a-retention-change).
+The change applies at once, **also to runs that have closed already**. If you shorten the time,
+older runs can be gone a minute later. If you extend it, runs that were deleted don't come back.
+
+To keep everything, use `--retention-mode=forever` in place of `--retention=7` in the plan below.
+
+### See the effect first {#preview-and-apply-a-retention-change}
+
+Ask for a plan before you shorten the time. It changes nothing:
+
+```bash
+dw namespace:retention-plan orders-prod --retention=7 --json > plan.json
+```
+
+| In the answer | Meaning |
+| --- | --- |
+| `retroactive` | `true` when the new time is shorter, so runs that have closed already can be deleted |
+| `changes.newly_eligible` | How many, with up to five examples |
+| `exclusions` | What stays anyway, for example archived and open runs |
+| `policy_revision`, `plan_revision` | You need them for the next step |
+
+A count with `complete: false` is a minimum, because the Server stopped counting.
+
+Then apply exactly this plan. The file has the two revisions:
+
+```bash
+dw namespace:retention-apply orders-prod --plan-file=plan.json --confirm-retroactive-pruning
+```
+
+| Refused with | What to do |
+| --- | --- |
+| `retention_policy_revision_stale` | Somebody has changed the namespace. Ask for a new plan |
+| `retention_plan_revision_mismatch` | You've sent other values than you planned |
+| `retention_pruning_confirmation_required` | Look at the runs that would be deleted, then add `--confirm-retroactive-pruning` |
+
+The plan isn't a fixed list. Runs that close or get old enough later are deleted too.
 
 ## Run a retention pass {#run-a-retention-pass}
 
@@ -215,6 +242,5 @@ Once every copy is verified, restore the intended retention policy.
 
 ## See also {#see-also}
 
-- [Server retention settings](./polyglot/server.md#retention)
 - [External Payload Storage](./features/external-payload-storage.md)
 - [Testing: replay before deployment](./testing.md#replay-before-deployment)

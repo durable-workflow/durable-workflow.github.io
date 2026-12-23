@@ -57,11 +57,10 @@ O SDK Rust estável suporta temporizadores duráveis, workflows filhos, novas
 tentativas e timeouts de atividades, atividades locais, sessões de worker,
 execução sticky, sinais, handlers de consulta com replay, cancelamento e
 terminação, prazos de workflow aplicados pelo servidor, efeitos colaterais
-tipados, marcadores de versão, atualizações, operações de serviço,
-agendamentos (a partir da 6.8.0), administração de namespaces (a partir da 6.9.0)
-e falhas tipadas de término/replay. Use o
-[Índice de capacidades](/docs/capabilities/) em vez de presumir que todos
-os SDKs têm a mesma abrangência de recursos.
+tipados, marcadores de versão, atualizações, operações de serviço, agendamentos
+(a partir da 6.8.0), administração de namespaces (a partir da 6.9.0) e falhas
+tipadas de término/replay. [O que cada SDK suporta](/docs/capabilities/) compara
+os cinco SDKs.
 
 ## Pacote e código-fonte {#package-and-source}
 
@@ -637,9 +636,9 @@ pub fn register_charge(worker: &mut Worker) {
 
 Quando um Server antigo omite esses campos, eles permanecem `None`. Nunca substitua o ID lógico ausente por ID de tarefa, ID de tentativa ou número da tentativa: a chave mudaria no retry. Atividades locais inline podem receber os IDs reais do workflow/run pai, mas não têm um ID de execução de atividade do Server antes de ele registrar o comando. Testes de atividade sem Server não têm identidade de claim recebida.
 
-Uma chave estável só permite impedir efeitos duplicados quando o sistema externo respeita essa chave. A [política de novas tentativas](./activity-options.md#default-attempts) ainda pode executar a atividade de novo; esta API não torna efeitos externos exatamente uma vez, não restaura progresso de heartbeat nem implementa checkpoints retomáveis de atividade.
+Uma chave estável só permite impedir efeitos duplicados quando o sistema externo respeita essa chave. A [política de novas tentativas](../defining-workflows/activities.md#options) ainda pode executar a atividade de novo; esta API não torna efeitos externos exatamente uma vez, não restaura progresso de heartbeat nem implementa checkpoints retomáveis de atividade.
 
-Consulte os [métodos de identidade de ActivityContext](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id) e as [garantias de execução](../constraints/execution-guarantees.md#service-activity-identity) para o contrato compartilhado de idempotência.
+Consulte os [métodos de identidade de ActivityContext](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id) e as [garantias de execução](../constraints/execution-guarantees.md#default-idempotency-surfaces) para o contrato compartilhado de idempotência.
 
 ## Relatórios de falha com limites {#bounded-failure-reports}
 
@@ -735,7 +734,7 @@ Os workers de workflow registram `activity_failure_cause_chain_reader`. Atualize
 
 ## Backoff de novas tentativas de atividade {#activity-retry-backoff}
 
-A partir do Native Server 3.35.0, atividades remotas recém-agendadas sem prazo de início à conclusão, de agendamento à conclusão ou de heartbeat têm um prazo padrão de uma hora por tentativa. Consulte a [configuração do namespace e as regras de prazo](./activity-options.md#default-remote-activity-deadline). Sem uma política de novas tentativas, uma atividade tem [uma única tentativa](./activity-options.md#default-attempts).
+A partir do Native Server 3.35.0, atividades remotas recém-agendadas sem prazo de início à conclusão, de agendamento à conclusão ou de heartbeat têm um prazo padrão de uma hora por tentativa. Consulte a [configuração do namespace e as regras de prazo](../defining-workflows/activities.md#options). Sem uma política de novas tentativas, uma atividade tem [uma única tentativa](../defining-workflows/activities.md#options).
 
 `ActivityRetryPolicy::new(max_attempts)` conta todas as tentativas, incluindo
 a primeira. Com `exponential_backoff(initial, coefficient, maximum_interval)`,
@@ -815,10 +814,11 @@ worker, expiração, expulsão ou cursor de histórico inválido fazem recorrer 
 histórico durável completo. Workflows terminais e workers parados descartam
 suas entradas. O código do workflow deve reproduzir corretamente com cache vazio.
 
-Veja a
-[referência de configuração](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html),
-o [exemplo executável](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)
-e o [guia de afinidade portátil de workers](./portable-worker-affinity.md).
+Veja a [referência de
+configuração](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html),
+o [exemplo
+executável](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)
+e [Execução sticky](../features/sticky-execution.md).
 
 ## Preparar o exemplo publicado do repositório {#prepare-the-released-repository-example}
 
@@ -1110,7 +1110,7 @@ Um replay deve produzir os mesmos comandos duráveis, na mesma ordem, para a ent
 | Rede, arquivos ou E/S externa mutável | Uma atividade registrada. |
 | Alterar a ordem de comandos existentes na implantação | Uma ramificação estável de `ctx.get_version(...)`, testada com o histórico registrado. |
 
-Os efeitos externos das atividades ainda precisam ser idempotentes; determinismo não torna seguro repetir um pagamento ou gravação. Consulte [idempotência e determinismo](../constraints/idempotent-vs-deterministic.md).
+Os efeitos externos das atividades ainda precisam ser idempotentes; determinismo não torna seguro repetir um pagamento ou gravação. Consulte [Garantias de execução](../constraints/execution-guarantees.md).
 
 ## Testes offline e replay {#offline-testing-and-replay}
 
@@ -1199,18 +1199,18 @@ Simulação de timeouts de atividade, **novas disputas select**, sinais, filhos,
 
 O worker gerenciado anuncia `workflow_entry_arguments_validation` automaticamente. O Server mantém a tarefa com falha bloqueada para replay, e a execução continua aberta.
 
-Use `Client::describe_workflow_run(workflow_id, run_id)` para inspecionar o original e o endpoint de depuração da execução selecionada para consultar o motivo da tarefa. Restaure a decodificação de entrada e o código compatíveis antes de chamar `Client::repair_workflow_run(workflow_id, run_id)` no [procedimento de recuperação](../failures-and-recovery.md#service-entry-recovery). Ele devolve `repair_dispatched` ou `repair_not_needed`, e recusa uma execução que não é mais a atual com `historical_run_command_rejected`. Mantenha entrada, histórico, namespace, fila, build e prazos originais; versione as alterações de comandos duráveis dentro de um handler compatível e valide o replay a frio. Consulte o [roteamento de definições](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Use `Client::describe_workflow_run(workflow_id, run_id)` para inspecionar o original e o endpoint de depuração da execução selecionada para consultar o motivo da tarefa. Restaure a decodificação de entrada e o código compatíveis antes de chamar `Client::repair_workflow_run(workflow_id, run_id)` no [procedimento de recuperação](../failures-and-recovery.md#service-entry-recovery). Ele devolve `repair_dispatched` ou `repair_not_needed`, e recusa uma execução que não é mais a atual com `historical_run_command_rejected`. Mantenha entrada, histórico, namespace, fila, build e prazos originais; versione as alterações de comandos duráveis dentro de um handler compatível e valide o replay a frio. Consulte [Quando uma execução não consegue seguir o código novo](../features/versioning.md#blocked-run).
 
 ## Cancelar, terminar e tratar resultados terminais {#cancel-terminate-and-handle-terminal-outcomes}
 
 `cancel_workflow` e `terminate_workflow` fecham a execução imediatamente.
 Registram resultados terminais distintos, mas nenhum pede ao código do workflow
-para executar limpeza. Use `request_cancellation()` com workers cooperantes para
-limpeza limitada. Veja o [guia de cancelamento
-cooperativo](/docs/polyglot/cancellation) para políticas de operações,
-supervisão e recuperação. Para cancelar parte de um workflow enquanto a execução
-continua, use um [escopo de
-cancelamento](/docs/polyglot/cancellation#cancellation-scopes).
+para executar limpeza. Use `request_cancellation()` com workers cooperantes
+para limpeza limitada. Veja a [página sobre
+cancelamento](/docs/features/cancel-and-terminate) para saber o que a limpeza
+pode fazer. Para cancelar parte de um workflow enquanto a execução continua, use
+um [escopo de
+cancelamento](/docs/features/cancel-and-terminate#cancellation-scopes).
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

@@ -69,7 +69,7 @@ como máximo siete días, una espera entre reintentos de como máximo 86.400
 segundos y unos detalles de fallo de como máximo 64 KiB. Rechaza una
 finalización cuyo comando incumpla estos límites y no registra nada de ella.
 
-Los workers que también usan la [cancelación cooperativa](../polyglot/cancellation.md)
+Los workers que también usan la [cancelación cooperativa](./cancel-and-terminate.md)
 pueden usar la ruta preparada que el Server anuncia como
 `prepared_local_activities`. En ella, el Server admite cada intento antes de
 que se ejecute el callback y registra sus heartbeats y su resultado a medida
@@ -310,8 +310,6 @@ intentos.
 - **TypeScript:** las actividades locales se ejecutan en el ámbito raíz, fuera
   de los combinadores.
 
-Consulta [Afinidad portable de workers](../polyglot/portable-worker-affinity.md)
-para ver cómo los workers declaran la capacidad, y el
-[Modelo de ejecución de actividades](./activity-execution-model.md) para ver
-cómo se comparan las actividades locales con las actividades en cola, las
-sesiones de worker y la ejecución sticky.
+Consulta [Qué clase de
+actividad](../defining-workflows/activities.md#choosing-a-primitive) para saber
+cuándo usar una.

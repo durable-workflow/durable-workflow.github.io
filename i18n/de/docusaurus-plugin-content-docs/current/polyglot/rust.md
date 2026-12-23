@@ -53,10 +53,8 @@ Aktivitätswiederholungen und -Timeouts, lokale Aktivitäten, Worker-Sitzungen,
 Sticky-Ausführung, Signale, Abfrage-Handler mit Replay, Abbruch und Terminierung,
 serverseitig erzwungene Workflow-Fristen, typisierte Seiteneffekte,
 Versionsmarker, Updates, Service-Operationen, Zeitpläne (ab 6.8.0),
-Namespace-Verwaltung (ab 6.9.0) und typisierte
-Terminal-/Replay-Fehler. Verwenden Sie den
-[Fähigkeitsindex](/docs/capabilities/), statt identischen Funktionsumfang
-aller SDKs anzunehmen.
+Namespace-Verwaltung (ab 6.9.0) und typisierte Terminal-/Replay-Fehler. [Was
+jedes SDK unterstützt](/docs/capabilities/) vergleicht die fünf SDKs.
 
 ## Paket und Quellcode {#package-and-source}
 
@@ -653,9 +651,9 @@ pub fn register_charge(worker: &mut Worker) {
 
 Lässt ein älterer Server diese Felder aus, bleiben sie `None`. Ersetzen Sie eine fehlende logische Aktivitäts-ID niemals durch eine Task-ID, Versuch-ID oder Versuchsnummer: Der Schlüssel würde sich beim Retry ändern. Inline Local Activities können die tatsächlichen Workflow-/Run-IDs des Eltern-Tasks erhalten, haben aber keine serverseitige Aktivitätsausführungs-ID, bevor der Server ihren Befehl speichert. Serverfreie Aktivitätstests besitzen keine empfangene Claim-Identität.
 
-Ein stabiler Schlüssel ermöglicht die Vermeidung doppelter Effekte nur, wenn das externe System ihn beachtet. Die [Wiederholungsrichtlinie](./activity-options.md#default-attempts) kann die Aktivität weiterhin erneut ausführen lassen; diese API macht externe Effekte nicht genau einmal, stellt keinen Heartbeat-Fortschritt wieder her und implementiert keine fortsetzbaren Aktivitäts-Checkpoints.
+Ein stabiler Schlüssel ermöglicht die Vermeidung doppelter Effekte nur, wenn das externe System ihn beachtet. Die [Wiederholungsrichtlinie](../defining-workflows/activities.md#options) kann die Aktivität weiterhin erneut ausführen lassen; diese API macht externe Effekte nicht genau einmal, stellt keinen Heartbeat-Fortschritt wieder her und implementiert keine fortsetzbaren Aktivitäts-Checkpoints.
 
-Siehe die [Identitätsmethoden von ActivityContext](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id). Der gemeinsame Vertrag steht unter [Ausführungsgarantien](../constraints/execution-guarantees.md#service-activity-identity).
+Siehe die [Identitätsmethoden von ActivityContext](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id). Der gemeinsame Vertrag steht unter [Ausführungsgarantien](../constraints/execution-guarantees.md#default-idempotency-surfaces).
 
 ## Begrenzte Fehlerberichte {#bounded-failure-reports}
 
@@ -752,7 +750,7 @@ Workflow-Worker registrieren `activity_failure_cause_chain_reader`. Aktualisiere
 
 ## Backoff für Aktivitätswiederholungen {#activity-retry-backoff}
 
-Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](./activity-options.md#default-remote-activity-deadline). Ohne Wiederholungsrichtlinie bekommt eine Aktivität [einen Versuch](./activity-options.md#default-attempts).
+Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](../defining-workflows/activities.md#options). Ohne Wiederholungsrichtlinie bekommt eine Aktivität [einen Versuch](../defining-workflows/activities.md#options).
 
 `ActivityRetryPolicy::new(max_attempts)` zählt alle Versuche einschließlich
 des ersten. Bei `exponential_backoff(initial, coefficient, maximum_interval)`
@@ -836,9 +834,11 @@ vollständige dauerhafte Historie. Terminale Workflows und gestoppte Worker
 verwerfen ihre Einträge. Workflow-Code muss auch mit leerem Cache korrekt
 wiedergegeben werden.
 
-Siehe [Konfigurationsreferenz](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html),
-[ausführbares Beispiel](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)
-und [Leitfaden für portable Worker-Affinität](./portable-worker-affinity.md).
+Siehe
+[Konfigurationsreferenz](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html),
+[ausführbares
+Beispiel](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)
+und [Sticky Execution](../features/sticky-execution.md).
 
 ## Das veröffentlichte Repository-Beispiel vorbereiten {#prepare-the-released-repository-example}
 
@@ -1138,7 +1138,7 @@ Ein Replay muss für aufgezeichnete Eingabe und Historie dieselben dauerhaften B
 | Netzwerk, Dateisystem oder veränderliche externe E/A | Eine registrierte Activity. |
 | Bestehende Befehlsreihenfolge beim Deployment ändern | Stabilen `ctx.get_version(...)`-Zweig anhand aufgezeichneter Historie testen. |
 
-Externe Activity-Effekte müssen weiterhin idempotent sein. Determinismus macht eine wiederholte Zahlung oder Dateiänderung nicht sicher. Siehe [Idempotenz und Determinismus](../constraints/idempotent-vs-deterministic.md).
+Externe Activity-Effekte müssen weiterhin idempotent sein. Determinismus macht eine wiederholte Zahlung oder Dateiänderung nicht sicher. Siehe [Ausführungsgarantien](../constraints/execution-guarantees.md).
 
 ## Offline-Tests und Replay {#offline-testing-and-replay}
 
@@ -1227,18 +1227,18 @@ Activity-Timeout-Simulation, **neue Select-Rennen**, Signale, Kinder, Services, 
 
 Der verwaltete Worker kündigt `workflow_entry_arguments_validation` automatisch an. Der Server behält die fehlgeschlagene Aufgabe als für Replay blockiert bei, und der Lauf bleibt offen.
 
-Prüfen Sie das Original mit `Client::describe_workflow_run(workflow_id, run_id)` und den Aufgabengrund über den Debug-Endpunkt des ausgewählten Laufs. Stellen Sie kompatible Eingabedekodierung und kompatiblen Code wieder her, bevor Sie im [Wiederherstellungsverfahren](../failures-and-recovery.md#service-entry-recovery) `Client::repair_workflow_run(workflow_id, run_id)` aufrufen. Der Aufruf gibt `repair_dispatched` oder `repair_not_needed` zurück und lehnt einen Lauf, der nicht mehr der aktuelle ist, mit `historical_run_command_rejected` ab. Bewahren Sie ursprüngliche Eingabe, Historie, Namespace, Warteschlange, Build und Fristen. Versionieren Sie dauerhafte Befehlsänderungen innerhalb eines kompatiblen Handlers und qualifizieren Sie kaltes Replay. Siehe [Routing nach Definition](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Prüfen Sie das Original mit `Client::describe_workflow_run(workflow_id, run_id)` und den Aufgabengrund über den Debug-Endpunkt des ausgewählten Laufs. Stellen Sie kompatible Eingabedekodierung und kompatiblen Code wieder her, bevor Sie im [Wiederherstellungsverfahren](../failures-and-recovery.md#service-entry-recovery) `Client::repair_workflow_run(workflow_id, run_id)` aufrufen. Der Aufruf gibt `repair_dispatched` oder `repair_not_needed` zurück und lehnt einen Lauf, der nicht mehr der aktuelle ist, mit `historical_run_command_rejected` ab. Bewahren Sie ursprüngliche Eingabe, Historie, Namespace, Warteschlange, Build und Fristen. Versionieren Sie dauerhafte Befehlsänderungen innerhalb eines kompatiblen Handlers und qualifizieren Sie kaltes Replay. Siehe [Wenn ein Lauf dem neuen Code nicht folgen kann](../features/versioning.md#blocked-run).
 
 ## Abbrechen, terminieren und terminale Ergebnisse behandeln {#cancel-terminate-and-handle-terminal-outcomes}
 
 `cancel_workflow` und `terminate_workflow` schließen den Lauf sofort. Sie
 zeichnen unterschiedliche terminale Ergebnisse auf, fordern Workflow-Code aber
 nicht zur Bereinigung auf. Für begrenzte Workflow-Bereinigung verwenden Sie
-`request_cancellation()` mit kooperierenden Workern. [Kooperativer
-Abbruch](/docs/polyglot/cancellation) erklärt Operationsrichtlinien, Überwachung
-und Wiederherstellung. Um einen Teil eines Workflows abzubrechen, während der
-Lauf weitergeht, verwenden Sie einen
-[Abbruchbereich](/docs/polyglot/cancellation#cancellation-scopes).
+`request_cancellation()` mit kooperierenden Workern. Was die Bereinigung tun
+kann, beschreibt die [Seite zum Abbrechen](/docs/features/cancel-and-terminate).
+Um einen Teil eines Workflows abzubrechen, während der Lauf weitergeht,
+verwenden Sie einen
+[Abbruchbereich](/docs/features/cancel-and-terminate#cancellation-scopes).
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

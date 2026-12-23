@@ -636,7 +636,7 @@ Dans chaque onglet, l’activité dispose de 10 secondes par tentative et de tro
 tentatives au plus. Définissez les deux pour vos propres activités. Sans
 politique de relance, une activité n’est tentée qu’une fois, et un seul échec ou
 la perte d’un worker met fin au workflow. Lisez
-[Options d’activité](/docs/polyglot/activity-options/) avant de relancer quelque
+[Options d’activité](/docs/defining-workflows/activities/#options) avant de relancer quelque
 chose qui ne doit pas se produire deux fois.
 
 ## 3. Voir l’exécution dans votre navigateur {#waterline}
@@ -673,5 +673,5 @@ docker volume rm durable-workflow-quickstart
   ou en Python qui n’a pas besoin de SDK.
 - Exécutez le [Server](/docs/polyglot/server/) pour plusieurs machines, avec
   PostgreSQL ou MySQL.
-- Avant de modifier un workflow dont des exécutions sont inachevées, lisez
-  [Compatibilité et routage des workers](/docs/polyglot/worker-compatibility-routing/).
+- Avant de modifier un workflow dont des exécutions sont inachevées, lisez [Modifier un
+  workflow pendant que des exécutions sont ouvertes](/docs/features/versioning/).

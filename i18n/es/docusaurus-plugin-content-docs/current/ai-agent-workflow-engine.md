@@ -35,7 +35,7 @@ no hace falta un servidor específico para agentes.
 
 | Etapa | Interfaz pública legible por máquina | Decisión o prueba del agente |
 | --- | --- | --- |
-| **Descubrir** | `GET /api/cluster/info`; [Índice de capacidades](/docs/capabilities/); [Catálogo de especificaciones de protocolos](/docs/platform-protocol-specs/); `dw schema:list --output=json`; `llms.txt` y `llms-full.txt` | Verifica la tupla exacta de artefactos, protocolo, códec y capacidades, y descubre las interfaces admitidas de workflow, worker, namespace, cola y esquema antes de actuar. |
+| **Descubrir** | `GET /api/cluster/info`; [Qué admite cada SDK](/docs/capabilities/); [Catálogo de especificaciones de protocolos](/docs/platform-protocol-specs/); `dw schema:list --output=json`; `llms.txt` y `llms-full.txt` | Verifica la tupla exacta de artefactos, protocolo, códec y capacidades, y descubre las interfaces admitidas de workflow, worker, namespace, cola y esquema antes de actuar. |
 | **Cambiar** | Rutas de inicio, señal y actualización de Server; clientes SDK Go, PHP, Python, Rust y TypeScript; comandos JSON `dw workflow:start`, `workflow:signal` y `workflow:update` | Realiza un cambio acotado de código u operación con tipo estable, identidad de workflow y ejecución, namespace, cola de tareas, sobre de entrada y elección de idempotencia. |
 | **Ejecutar** | Endpoints de descripción, resultado e historial de workflow; handles de SDK; JSON de `workflow:describe`, `workflow:show-run` y `workflow:history` del CLI | Observa un estado identificado y un resultado tipado de la ejecución seleccionada sin deducir el éxito de la salida del proceso ni de texto de registros. |
 | **Diagnosticar** | `dw doctor`, `server:info`, `debug workflow`, JSON de colas de tareas y workers; fallos tipados de reproducción e historial; `/api/cluster/info`; exportación de la ejecución seleccionada de Waterline | Distingue fallos de código y reproducción de causas de workers ausentes o incompatibles, admisión en colas, tiempos de espera, autenticación, códecs o salud del runtime mediante campos identificados. |
@@ -73,12 +73,9 @@ con su propia línea de versiones estable.
   de control que también funciona en entornos edge. Consulta la
   [guía del SDK de TypeScript](/docs/polyglot/typescript/) para conocer su alcance actual.
 
-Los cinco SDK usan el mismo modelo de
-ejecución duradera y protocolo público. Los workflows hijos y actividades entre lenguajes usan tipos de cadena registrados
-y el sobre Avro compartido, conservando la semántica fija y tipada de Value
-mediante los paquetes oficiales de Avro de cada lenguaje. El
-[Índice de capacidades](/docs/capabilities/) registra las versiones
-mínimas exactas y las carencias deliberadas.
+Los cinco SDK usan el mismo modelo de ejecución duradera y protocolo público. Los workflows hijos y
+actividades entre lenguajes usan tipos de cadena registrados y el sobre Avro compartido, conservando la
+semántica fija y tipada de Value mediante los paquetes oficiales de Avro de cada lenguaje. [Qué admite cada SDK](/docs/capabilities/) registra las versiones mínimas exactas y las carencias deliberadas.
 
 ## ¿Necesita Laravel un equipo de Python o Rust? {#does-a-python-or-rust-team-need-laravel}
 
@@ -129,8 +126,8 @@ Elige Durable Workflow para evaluarlo cuando:
 
 No lo elijas todavía cuando:
 
-- Necesites una función de SDK que el [índice de capacidades](/docs/capabilities/)
-  marque como no disponible para el lenguaje elegido.
+- Necesites una función de SDK que la [tabla de funciones de los
+  SDK](/docs/capabilities/) marque como no disponible para el lenguaje elegido.
 - Necesites un historial de producción más largo, un ecosistema más amplio o
   más evidencia acumulada de producción de la que proporciona la versión actual.
 - Necesites un servicio gestionado, regiones, SLA, certificaciones u otras garantías

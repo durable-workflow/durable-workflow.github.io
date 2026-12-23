@@ -73,7 +73,7 @@ Server відхиляє все завершення й нічого з ньог�
 | Старт дочірнього workflow | `workflow.CallChildWorkflow` | `$context->childWorkflow()` | `ctx.start_child_workflow()` | `ctx.start_child_workflow()` | `ctx.child()` |
 | Очікування часу | `workflow.Sleep` | `$context->sleep()` | `ctx.sleep()`, `ctx.start_timer()` | `ctx.sleep()`, `ctx.start_timer()` | `ctx.sleep()` |
 | Очікування умови | `workflow.AwaitCondition` | `$context->waitCondition()` | `ctx.wait_condition()` | `ctx.wait_condition()` | `ctx.condition()` |
-| Отримання signal | `workflow.AwaitSignal`, `worker.RegisterSignal` | метод `#[Signal]`, `$context->signals()` | метод `@workflow.signal` | `ctx.wait_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
+| Отримання signal | `workflow.AwaitSignal`, `worker.RegisterSignal` | метод `#[Signal]`, `$context->signals()` | метод `@workflow.signal` | `ctx.next_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
 | Відповідь на query | `worker.RegisterQuery` | метод `#[Query]` | метод `@workflow.query` | `Worker::register_query` | `ctx.setQueryHandler()` |
 | Обробка update | `worker.RegisterUpdate`, `worker.RegisterUpdateValidator` | методи `#[Update]` і `#[UpdateValidator]` | методи `@workflow.update` і `@workflow.update_validator` | `Worker::register_update`, `Worker::register_update_validator` | `ctx.setUpdateHandler()` |
 | Signal іншому workflow | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | `ctx.signalExternalWorkflow()` |
@@ -93,9 +93,9 @@ Server відхиляє все завершення й нічого з ньог�
 Повернення з функції workflow записує `complete_workflow`, а неперехоплена
 невдача записує `fail_workflow`. Області скасування, потоки workflow і
 сервісні операції описано на окремих сторінках:
-[Скасування](../polyglot/cancellation.md),
+[Скасування](../features/cancel-and-terminate.md),
 [Потоки workflow](../polyglot/workflow-streams.md) і
 [Сервісні операції](../polyglot/service-operations.md).
 
-[Індекс можливостей](/docs/capabilities/) перелічує підтримку кожної функції
-в кожному SDK, зокрема тих, які ця таблиця позначає як ненадані.
+Сторінка [Що підтримує кожен SDK](/docs/capabilities/) показує відмінності між
+SDK.

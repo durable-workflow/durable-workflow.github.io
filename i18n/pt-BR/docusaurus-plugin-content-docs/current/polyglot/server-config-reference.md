@@ -62,7 +62,7 @@ As configurações do operador armazenadas no banco de dados têm outro ciclo de
 
 | Opção | Alteração em execução | Escopo e limites |
 | --- | --- | --- |
-| Descrição e retenção do namespace | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage), ou [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | A política se aplica às próximas passagens de retenção. Alterá-la não restaura dados já removidos. Consulte [Retenção do Server](/docs/polyglot/server#retention). |
+| Descrição e retenção do namespace | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage), ou [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | A política se aplica às próximas passagens de retenção. Alterá-la não restaura dados já removidos. Consulte [Retenção do Server](/docs/retention). |
 | Política de armazenamento externo de payloads do namespace | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | Altera a política armazenada do namespace. A configuração do processo ainda exige a reinicialização descrita acima. Preserve o acesso aos objetos referenciados por execuções existentes. |
 | Definições de atributos de pesquisa do namespace | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | Atualiza o registro usado pelas próximas requisições. Não regrava o histórico do workflow nem substitui os limites de tamanho e quantidade configurados pelo ambiente. |
 
@@ -113,7 +113,7 @@ Esses valores controlam os prazos de long polling e o número de polls que um n�
 | `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | não definido | Conexões de banco de dados do pool de requisições que as sondagens dos polls de workers deixam livres para requisições de saúde, prontidão e plano de controle. Se não for definido, nenhuma é reservada. | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Máximo de tarefas de workflow com lease de cada worker obsoleto que uma sondagem de poll recupera; no mínimo 1. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 
-A execução sticky não tem variáveis de ambiente próprias na imagem do Server. Consulte a [matriz de suporte](/docs/polyglot/portable-worker-affinity/) para a execução sticky em cada SDK.
+A execução sticky não tem variáveis de ambiente próprias na imagem do Server. Consulte [Execução sticky](/docs/features/sticky-execution/) para ver as configurações em cada SDK.
 
 ## Protocolo de workers e transporte de consultas {#worker-protocol-and-query-transport}
 

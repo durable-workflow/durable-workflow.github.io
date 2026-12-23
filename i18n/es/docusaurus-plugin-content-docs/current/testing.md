@@ -487,5 +487,4 @@ SDK que acepta 100 ms lo redondea hacia arriba a un segundo.
 
 - [Fallos y recuperación](./failures-and-recovery.md)
 - [Versionado](./features/versioning.md)
-- [Despliegue por ID de build de workers](./polyglot/worker-build-id-rollout.md)
-- [Actualizaciones graduales](./rolling-upgrades.md)
+- [Desplegar workers y Servers sin interrupciones](./polyglot/worker-build-id-rollout.md)

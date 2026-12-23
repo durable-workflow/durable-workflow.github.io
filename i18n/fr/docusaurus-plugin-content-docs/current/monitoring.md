@@ -208,10 +208,9 @@ ajoute environ 283 KiB au binaire.
 - **Aucun hôte externe.** Elle ne charge rien depuis un CDN ni aucun autre hôte,
   fonctionne donc sur un réseau isolé, et n'envoie aucune télémétrie.
 
-La [référence du Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)
-décrit le comportement complet, y compris les proxys inverses et l'API de
-session. Pour quitter l'image de service, suivez
-[Passer au Waterline intégré au Server](./waterline-migration.md).
+La [référence du
+Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)
+décrit le comportement complet, y compris les proxys inverses et l'API de session.
 
 ### Bandeau d’environnement {#waterline-environment-banner}
 
@@ -225,6 +224,41 @@ DW_WATERLINE_ENV_COLOR=red
 
 La couleur est `blue`, `green`, `orange`, `purple`, `red`, `yellow` ou `neutral`.
 
+### Depuis l’image Waterline {#from-the-image}
+
+`durableworkflow/waterline` est un conteneur à part, du temps où Waterline ne
+faisait pas encore partie du Server. Il reçoit des correctifs de sécurité
+jusqu’au 30 juin 2027. Les deux peuvent fonctionner côte à côte pendant la
+transition :
+
+1. Exécutez Server 3.52.1 ou plus récent, et définissez
+   `DW_WATERLINE_ENABLED=true`. Si le vôtre est plus ancien, [mettez-le à
+   niveau](./deployment.md#upgrading) d’abord.
+2. Donnez à chacun son propre jeton à la place du `WATERLINE_SERVER_TOKEN`
+   partagé : `DW_VIEWER_TOKEN` pour consulter, `DW_OPERATOR_TOKEN` pour
+   modifier. Personne n’entre sans jeton.
+3. Dirigez vers le Server le nom d’hôte que tout le monde connaît. Le proxy ne
+   doit pas retirer `/waterline` du chemin.
+4. Arrêtez le conteneur, et supprimez sa base de données et ses réglages
+   `WATERLINE_*`.
+
+Ces réglages ont un nouveau nom. Tous les autres disparaissent :
+
+| Image | Server |
+| --- | --- |
+| `WATERLINE_PATH=waterline` | `DW_WATERLINE_PATH=/waterline`, avec la barre oblique |
+| `WATERLINE_ENV_NAME` | `DW_WATERLINE_ENV_NAME` |
+| `WATERLINE_ENV_COLOR` | `DW_WATERLINE_ENV_COLOR`, avec un nom de la liste ci-dessus, pas un nombre comme `#dc3545` |
+| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` |
+
+Les vues enregistrées ne sont pas reprises. L’adresse d’une liste contient
+maintenant ses filtres : ajoutez-la à vos favoris. Les scripts qui lisent
+`/waterline/api/` utilisent à la place l’[API du
+Server](./polyglot/server-api-reference.md#waterline) avec un jeton.
+
+Si votre application Laravel inclut le paquet Waterline, rien ne change pour
+vous.
+
 ## Actions du plan de contrôle depuis Waterline {#control-plane-actions-from-waterline}
 
 Les opérateurs peuvent annuler, terminer, réparer et archiver depuis le détail.
@@ -235,13 +269,11 @@ Waterline intégré au Server envoie chaque commande au Server avec la session
 connectée. Le rôle de la session détermine les commandes proposées, et le Server
 vérifie chaque requête.
 
-[Waterline et l'API du Server](./waterline-operator-api.md) indique la route qui
-correspond à chaque page et à chaque action.
+[Ce qu’utilise Waterline](./polyglot/server-api-reference.md#waterline) indique la route qui
+correspond à chaque page.
 
 ## Guides associés {#related-guides}
 
-- [Passer au Waterline intégré au Server](./waterline-migration.md)
-  s'adresse à ceux qui utilisent encore l'ancienne image Waterline.
 - Les [garanties d'exécution et l'idempotence](./constraints/execution-guarantees.md)
   expliquent le contrat de relecture, de nouvelles tentatives, d'expiration des
   baux et de résultats durables qui détermine les preuves opérateur.

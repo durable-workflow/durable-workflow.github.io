@@ -203,7 +203,7 @@ Worker 会重放完整历史。
 
 构建兼容性和工作流定义路由仍然决定某个 Worker 是否可以运行一个工作流任务。
 粘性执行绝不会把运行路由到无法重放它的代码；参见
-[Worker 兼容性与路由](../polyglot/worker-compatibility-routing.md)。
+[让旧运行留在旧 Worker 上](../polyglot/worker-build-id-rollout.md#build-ids)。
 
 ## 指标和诊断 {#metrics-and-diagnostics}
 
@@ -238,5 +238,3 @@ Worker 会重放完整历史。
 - **PHP**：缓存的大小和 TTL 可配置。
 - **Python**：`sticky_cache_capacity` 大于零时，缓存开启。
 - **TypeScript**：除非 `stickyCacheSize` 为 0，否则缓存开启。
-
-Worker 如何声明该能力，参见[可移植 Worker 亲和性](../polyglot/portable-worker-affinity.md)。

@@ -38,7 +38,7 @@ dw workflow:list --output=json
 dw task-queue:list --output=json
 ```
 
-これらのコマンドは、Server のバージョン、プロトコルと機能のマニフェスト、名前空間の情報、ワークフローの可視性、タスクキューの健全性を返します。`GET /api/cluster/info` は同じ検出情報を HTTP で返します。その情報から判断する方法は、[Server の対応機能を調べる](./polyglot/discover-server-support.md)で説明しています。機能に依存する前に、使用する SDK を [機能索引](./capabilities.md)で確認してください。
+これらのコマンドは、Server のバージョン、プロトコルと機能のマニフェスト、名前空間の情報、ワークフローの可視性、タスクキューの健全性を返します。`GET /api/cluster/info` は同じ検出情報を HTTP で返します。その情報から判断する方法は、[Server に対応機能を問い合わせる](./compatibility.md#ask-the-server)で説明しています。機能に依存する前に、使用する SDK を [SDK の機能対応表](./capabilities.md)で確認してください。
 
 ## 3. 最小限の変更を行う {#3-make-the-smallest-change}
 
@@ -63,7 +63,7 @@ dw task-queue:list --output=json
 | 結果を待つ | `dw workflow:describe <id> --output=json`、`dw workflow:update --wait=completed`、または SDK ハンドル |
 | 互換性を確認する | `dw server:info --output=json` と `/api/cluster/info` |
 | キューの健全性を調べる | `dw task-queue:describe <queue> --output=json` |
-| クライアントと Worker のインターフェースを比較する | [クライアントと Worker の機能](./polyglot/cli-python-parity.md) |
+| クライアントと Worker のインターフェースを比較する | [各 SDK が対応する機能](./capabilities.md) |
 | 別の言語で Worker を実装する | [Worker プロトコル](./polyglot/worker-protocol.md) |
 | 外部ハンドラーを実装する | [外部実行インターフェース](./polyglot/external-execution.md) |
 

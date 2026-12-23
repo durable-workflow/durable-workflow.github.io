@@ -182,18 +182,17 @@ serveur sous licence MIT, ou PHP et Rust.
   questions déjà résolues.
 - **Les activités peuvent s’exécuter plusieurs fois.** Elles doivent être
   [idempotentes](./constraints/execution-guarantees.md). Par défaut, une activité n’a droit qu’à
-  [une tentative](./polyglot/activity-options.md#default-attempts) : définissez une politique de relance si elle
+  [une tentative](./defining-workflows/activities.md#options) : définissez une politique de relance si elle
   doit survivre à la perte de son worker.
 - **Le code de workflow doit être déterministe.** Consultez
   [Contraintes des workflows](./constraints/workflow-constraints.md).
 - **Les grandes charges utiles demandent un disque partagé.** Le Server stocke les
   [charges utiles externes](./features/external-payload-storage.md) dans un répertoire. Plusieurs Servers ont besoin
   d’un même volume, partagé entre tous.
-- **Le basculement ne se fait pas en autonomie, même dans une seule région.** Aucune version publiée du Server n’a
-  réussi le test de basculement complet : la
-  [haute disponibilité monorégion](./deployment.md#single-region-high-availability-and-failover) est donc accompagnée
-  par l’assistance. Le passage à une base de données de secours reste à votre charge, de la mise en place à
-  l’exploitation.
+- **Le basculement ne se fait pas en autonomie, même dans une seule région.** Aucune version publiée du Server
+  n’a réussi le test de basculement complet. Vous pouvez exécuter [plusieurs
+  Servers](./deployment.md#small-clustered-deployments), mais répétez d’abord un basculement. Le passage à une
+  base de données de secours reste à votre charge, de la mise en place à l’exploitation.
 - **Une seule région.** Le fonctionnement actif dans plusieurs régions n’est pas pris en charge. Consultez
   [Déploiements auto-hébergés](./deployment.md).
 

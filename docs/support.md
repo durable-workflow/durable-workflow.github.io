@@ -1,137 +1,53 @@
 ---
 sidebar_position: 15
+description: Where to ask questions about Durable Workflow, what you can run by yourself, commercial support, and how to sponsor the project.
 ---
 
 # Support
 
-Durable Workflow is an open-source project and is free to use under the MIT license. You do not need a commercial agreement to run it, ship it, or build production systems with it.
+Durable Workflow is open source under the MIT license. You don't need a contract to build with it or
+to run it in production.
 
-## Community Support
+## Ask the community {#community-support}
 
-The primary way to get help with Durable Workflow is through the community. Community support is best for public questions, design discussion, bug reports, and shared operational patterns.
+- **[GitHub Discussions](https://github.com/durable-workflow/workflow/discussions)** for questions
+  and ideas. Others with the same question can find the answer later.
+- **[Discord](https://discord.gg/xu5aDDpqVy)** for quick questions.
+- **An issue** in the [repository](https://github.com/durable-workflow) of the Server, the CLI or your
+  SDK for a bug. Say which versions you use, and add the output of `dw debug workflow <workflow-id>`
+  if a workflow doesn't do what you expect.
 
-This is the best place for:
+Volunteers answer, so there's no guaranteed time.
 
-- Usage questions
-- Workflow modeling advice
-- Help understanding determinism and replay
-- Sharing ideas and patterns
-- Reporting bugs or unexpected behavior
+## What you can run without us {#deployment-support-boundary}
 
-### GitHub Discussions
+The documentation covers these fully:
 
-GitHub Discussions is the preferred place for longer-form questions, design discussions, and issues that may benefit others.
+- **[One Server](./deployment.md#single-node-production)** on your machine or in production, with
+  Docker Compose
+- **[Two or three Servers](./deployment.md#small-clustered-deployments)** with one database
+- **[Kubernetes](./deployment.md#helm-chart-for-kubernetes)** with the Helm chart
 
-https://github.com/durable-workflow/workflow/discussions
+Talk to us first if you need several regions, automatic failover of the database, or your own
+service-level agreement. These depend on your environment, and we have no recipe that fits all.
 
-### Discord
+## Commercial support {#commercial-support-optional}
 
-Discord is best for:
+The maintainer of the project offers paid help. Typical subjects:
 
-- Quick questions
-- Informal discussion
-- Early feedback
-- Community collaboration
+- **Before you start:** review of your workflows and of the deployment, including its security
+- **Growth:** sizing, backups, upgrades and larger installations
+- **Problems:** stuck workflows, replay errors and other behavior that's hard to explain
+- **Changes for you:** fixes for the version you run, and integrations with your systems
 
-https://discord.gg/xu5aDDpqVy
+Write to **support@durable-workflow.com** and describe what you're building. We're happy to start with
+a short conversation.
 
-Community support is provided on a best-effort basis and is often sufficient for development, experimentation, and many production use cases.
+## Sponsors {#sponsors}
 
-## Deployment Support Boundary
+Sponsors and volunteers keep the project going. Thank you:
 
-Durable Workflow is designed to be useful without a sales call. The public distribution is intentionally optimized for the deployment paths most teams need first:
+- <a href="https://freispace.com" target="_blank" rel="noopener sponsored">Freispace Resource Scheduling</a>
+- <a href="https://translateabook.com" target="_blank" rel="noopener sponsored">Translate a Book</a>
 
-- **Local development and internal non-production environments**  
-  Run the package or standalone server locally, on a LAN, or in a shared staging environment so developers can throw workflows at it and iterate quickly.
-
-- **Single-node production**  
-  Run the standalone server on one VM, VPS, or internal host with a durable database, reverse proxy, backups, and role-scoped credentials.
-
-- **Small clustered deployments**  
-  Run 2-3 native Server replicas behind a load balancer with shared external MySQL or PostgreSQL, a shared payload volume, and independently scaled workers.
-
-- **Helm chart for Kubernetes**  
-  Use the published Helm chart when your team already operates Kubernetes and wants a Kubernetes-native starting point.
-
-We intentionally optimize the public distribution for local development,
-single-node production, and the narrow small-cluster contract described in the
-self-hosting guide. The Helm chart is provided for teams that already
-operate Kubernetes. The small-cluster contract supports
-[rolling upgrades](/docs/rolling-upgrades) when every guarantee on that
-page holds. Active/passive multi-region with operator-driven regional
-failover remains support-led evaluation guidance; see
-[Active/passive multi-region](/docs/deployment#activepassive-multi-region)
-in the self-hosting guide. The published Helm chart is a self-serve packaging
-and rollout path; custom chart changes, provider infrastructure,
-provider failover, active/passive or active/active
-multi-region, self-hosted automatic regional failover, and advanced HA
-topologies remain
-support-led because they require environment-specific sizing, database,
-networking, security, and upgrade decisions.
-
-See the [self-hosting deployment guide](/docs/deployment) for the
-concrete support matrix, published-image Compose recipes, Helm chart
-boundary, readiness checks, and where support-led work begins.
-
-That boundary keeps the self-serve path simple while leaving room for deeper help when the deployment itself becomes a distributed-systems project.
-
-## Commercial Support (Optional)
-
-For teams that need additional assurance or maintainer-level expertise, commercial support and consultancy are available.
-
-Using Durable Workflow does **not** require a commercial agreement, and all functionality remains fully open source regardless of whether commercial support is used.
-
-Commercial support is intended for teams running Durable Workflow in production systems where correctness, upgrade safety, deployment topology, and long-running execution semantics matter.
-
-## What Commercial Support Covers
-
-Commercial support engagements are led by the project maintainer and typically include:
-
-- **Production deployment planning**  
-  Guidance on choosing between single-node, narrow small-cluster, Kubernetes, and support-led deployment models, including database, shared storage, reverse proxy, load balancer, and worker topology.
-
-- **Sizing, reliability, and upgrade planning**  
-  Help with capacity assumptions, backup and restore strategy, bootstrap and migration order, rollout safety, and operational runbooks.
-
-- **Advanced topology support**  
-
-- **Security review**  
-  Assistance with role-scoped credentials, network exposure, internal versus public endpoints, TLS termination, and access boundaries for operators and workers.
-
-- **Workflow architecture & design reviews**  
-  Guidance on modeling workflows correctly, including activity boundaries, signals, inbox/outbox usage, and long-running execution patterns.
-
-- **Determinism & replay safety guidance**  
-  Help identifying and avoiding non-deterministic behavior, replay issues, and subtle correctness problems that can surface over time.
-
-- **Upgrade & versioning strategy**  
-  Assistance with safe upgrades, workflow versioning, and determining when patterns like `continue-as-new` are required.
-
-- **Debugging complex workflow behavior**  
-  Support with diagnosing stuck workflows, unexpected loops, signal handling issues, and other hard-to-reason-about runtime behavior.
-
-- **Backports & patches**  
-  Access to fixes and backports for supported versions to help avoid maintaining private forks.
-
-- **Custom integrations (by arrangement)**  
-  Help integrating Durable Workflow with existing systems such as chat platforms, approval systems, internal APIs, or observability tooling.
-
-## Who Commercial Support Is For
-
-Commercial support is typically a good fit if you are:
-
-- Running Durable Workflow in **production**
-- Deploying the standalone server for **multiple teams or services**
-- Building **long-running or human-in-the-loop workflows**
-- Designing a **clustered, provider-specific or customized Kubernetes/Helm, active/passive or active/active multi-region, or self-hosted automatic-failover topology** beyond the proven single-region operating envelope
-- Operating in an environment where **correctness and upgrade safety matter**
-- Looking for **maintainer-level expertise** rather than generic consulting
-- Wanting to avoid forks and long-term maintenance risk
-
-## Contact
-
-To discuss commercial support or consultancy, please contact:
-
-**support@durable-workflow.com**
-
-We’re happy to start with a short introductory conversation to understand your use case and determine next steps.
+You can join them through [GitHub Sponsors](https://github.com/sponsors/durable-workflow).
