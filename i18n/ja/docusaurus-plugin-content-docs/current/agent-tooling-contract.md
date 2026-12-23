@@ -106,6 +106,6 @@ dw system:repair-pass --output=json
 
 - [AI 支援による開発](./ai-assisted-development.md)
 - [エージェント運用ループ](./agent-operating-loop.md)
-- [クライアントと Worker の機能](./polyglot/cli-python-parity.md)
+- [各 SDK が対応する機能](./capabilities.md)
 - [Server HTTP API リファレンス](./polyglot/server-api-reference.md)
 - [モニタリング](./monitoring.md)

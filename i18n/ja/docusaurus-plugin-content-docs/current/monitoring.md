@@ -167,7 +167,7 @@ DW_WATERLINE_ENABLED=true
 - **英語のみ。** 組み込み UI には英語以外のインターフェース言語はありません。
 - **外部ホスト不要。** CDN などの外部ホストから何も読み込まないため、エアギャップ環境でも動作し、テレメトリも送信しません。
 
-リバースプロキシやセッション API を含む動作の全体は [Server リファレンス（英語）](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)にあります。サービスイメージから移行するには、[Server の組み込み Waterline への移行](./waterline-migration.md)に従ってください。
+リバースプロキシやセッション API を含む動作の全体は [Server リファレンス（英語）](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)にあります。
 
 ### 環境バナー {#waterline-environment-banner}
 
@@ -180,6 +180,28 @@ DW_WATERLINE_ENV_COLOR=red
 
 色は `blue`、`green`、`orange`、`purple`、`red`、`yellow`、`neutral` のいずれかです。
 
+### Waterline イメージからの移行 {#from-the-image}
+
+`durableworkflow/waterline` は、Waterline が Server の一部になる前からある独立したコンテナです。セキュリティ修正は 2027 年 6 月 30 日まで提供されます。切り替えの間は、両方を並行して動かせます。
+
+1. Server 3.52.1 以降を実行し、`DW_WATERLINE_ENABLED=true` を設定します。それより古い場合は、先に[アップグレード](./deployment.md#upgrading)してください。
+2. 共有の `WATERLINE_SERVER_TOKEN` の代わりに、各自に専用のトークンを渡します。閲覧には `DW_VIEWER_TOKEN`、変更には `DW_OPERATOR_TOKEN` を使います。トークンがなければ誰も入れません。
+3. 利用者が知っているホスト名を Server に向けます。プロキシがパスから `/waterline` を取り除かないようにしてください。
+4. コンテナを停止し、そのデータベースと `WATERLINE_*` の設定を削除します。
+
+次の設定は名前が変わりました。ほかの設定はすべてなくなりました。
+
+| イメージ | Server |
+| --- | --- |
+| `WATERLINE_PATH=waterline` | `DW_WATERLINE_PATH=/waterline`（スラッシュ付き） |
+| `WATERLINE_ENV_NAME` | `DW_WATERLINE_ENV_NAME` |
+| `WATERLINE_ENV_COLOR` | `DW_WATERLINE_ENV_COLOR`（値は `#dc3545` のような数値ではなく、上の一覧にある名前） |
+| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` |
+
+保存済みのビューは引き継がれません。一覧のアドレスにフィルターが含まれるようになったので、ブックマークしてください。`/waterline/api/` を読み取るスクリプトは、代わりにトークンを付けて [Server の API](./polyglot/server-api-reference.md#waterline) を使います。
+
+Laravel アプリケーションに Waterline パッケージを組み込んでいる場合、変更は必要ありません。
+
 ## Waterline からのコントロールプレーン操作 {#control-plane-actions-from-waterline}
 
 運用者は詳細ビューから直接、キャンセル、強制終了、修復、アーカイブできます。実行の現在の状態で行えない操作は、Server が `409` で拒否します。
@@ -190,7 +212,6 @@ Server に組み込まれた Waterline は、サインイン中のセッショ�
 
 ## 関連ガイド {#related-guides}
 
-- [Server の組み込み Waterline への移行](./waterline-migration.md)は、以前の Waterline イメージをまだ使っている方向けのガイドです。
 - [実行保証と冪等性](./constraints/execution-guarantees.md)は、運用証拠を形作るリプレイ、リトライ、リース期限切れ、永続結果の契約を説明します。
 - [失敗と復旧](./failures-and-recovery.md)は、ダッシュボードの事実の背後にある、リトライ枯渇、リトライ不可の失敗、タイムアウト、修復の動作を説明します。
 - [AI 支援による開発](./ai-assisted-development.md)は、状態診断時にエージェントが使うべき Server、Waterline、CLI、LLM 可読契約を示します。

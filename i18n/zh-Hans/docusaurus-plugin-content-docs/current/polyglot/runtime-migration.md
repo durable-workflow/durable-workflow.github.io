@@ -9,7 +9,7 @@ tags:
 
 # 在运行时之间迁移工作负载 {#moving-between-runtimes}
 
-将新启动发送到目标，同时让现有运行在来源端完成。本流程适用于相互独立的 Server。历史导出用于保存证据，不能传输由 Server 创建的活动运行。受支持的 [embedded v2 导入](./embedded-to-server.md#phase-e-import-eligible-embedded-v2-runs)只接受符合条件的 embedded 来源。
+将新启动发送到目标，同时让现有运行在来源端完成。本流程适用于相互独立的 Server。历史导出用于保存证据，不能传输由 Server 创建的活动运行。受支持的 [embedded v2 导入](../laravel-adoption.md#from-embedded-v2)只接受符合条件的 embedded 来源。
 
 ## 选择目标 {#paths}
 

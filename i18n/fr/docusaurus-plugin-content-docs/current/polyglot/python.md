@@ -79,8 +79,7 @@ et d'exécution, événements d'historique, files et clés de type sont partagé
 entre langages. Un worker Python peut servir les activités d'un workflow PHP,
 et inversement.
 
-Pour savoir ce que permettent chaque SDK et la CLI, consultez l'[index des
-capacités](/docs/capabilities/).
+[Ce que prend en charge chaque SDK](/docs/capabilities/) compare les cinq SDK.
 
 Pour les signatures de constructeur, types de retour, classes d'exception et
 noms de métriques, consultez la

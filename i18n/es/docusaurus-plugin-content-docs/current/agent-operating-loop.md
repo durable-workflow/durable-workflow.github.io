@@ -38,7 +38,7 @@ dw workflow:list --output=json
 dw task-queue:list --output=json
 ```
 
-Estos comandos devuelven la versión del Server, los manifiestos de protocolo y capacidades, el contexto de namespace, la visibilidad de workflows y la salud de las colas de tareas. `GET /api/cluster/info` devuelve los mismos datos por HTTP. [Preguntar a un Server qué admite](./compatibility.md#ask-the-server) explica cómo decidir a partir de ellos. Consulta el [índice de capacidades](./capabilities.md) para el SDK en uso antes de depender de una función.
+Estos comandos devuelven la versión del Server, los manifiestos de protocolo y capacidades, el contexto de namespace, la visibilidad de workflows y la salud de las colas de tareas. `GET /api/cluster/info` devuelve los mismos datos por HTTP. [Preguntar a un Server qué admite](./compatibility.md#ask-the-server) explica cómo decidir a partir de ellos. Consulta la [tabla de funciones de los SDK](./capabilities.md) para el SDK en uso antes de depender de una función.
 
 ## 3. Haz el cambio más pequeño {#3-make-the-smallest-change}
 
@@ -63,7 +63,7 @@ Usa el identificador más específico disponible:
 | Esperar un resultado | `dw workflow:describe <id> --output=json`, `dw workflow:update --wait=completed` o el handle del SDK |
 | Comprobar la compatibilidad | `dw server:info --output=json` y `/api/cluster/info` |
 | Inspeccionar la salud de una cola | `dw task-queue:describe <queue> --output=json` |
-| Comparar interfaces de cliente y worker | [Capacidades de clientes y workers](./polyglot/cli-python-parity.md) |
+| Comparar interfaces de cliente y worker | [Qué admite cada SDK](./capabilities.md) |
 | Implementar un worker en otro lenguaje | [Protocolo de workers](./polyglot/worker-protocol.md) |
 | Implementar un handler externo | [Interfaz de ejecución externa](./polyglot/external-execution.md) |
 

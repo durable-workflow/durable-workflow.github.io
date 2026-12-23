@@ -42,7 +42,7 @@ import TabItem from '@theme/TabItem';
 - **新しい SDK は古い Server で動きます。** ただし、その Server にない機能は使えません。使うと、SDK は機能名を示すエラーで止まります。
 - **SDK に対して古すぎる、または新しすぎる Server** は、ワークフローの途中ではなく、開始時に `unsupported_protocol_version` で SDK を拒否します。
 
-機能の一覧は[機能索引](./capabilities.md)、手順は[停止せずに Worker と Server をデプロイする](./polyglot/worker-build-id-rollout.md)にあります。
+機能の一覧は[各 SDK が対応する機能](./capabilities.md)、手順は[停止せずに Worker と Server をデプロイする](./polyglot/worker-build-id-rollout.md)にあります。
 
 ## リリースで変わりうること {#release-rules}
 

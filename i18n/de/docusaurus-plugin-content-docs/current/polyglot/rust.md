@@ -53,10 +53,8 @@ Aktivitätswiederholungen und -Timeouts, lokale Aktivitäten, Worker-Sitzungen,
 Sticky-Ausführung, Signale, Abfrage-Handler mit Replay, Abbruch und Terminierung,
 serverseitig erzwungene Workflow-Fristen, typisierte Seiteneffekte,
 Versionsmarker, Updates, Service-Operationen, Zeitpläne (ab 6.8.0),
-Namespace-Verwaltung (ab 6.9.0) und typisierte
-Terminal-/Replay-Fehler. Verwenden Sie den
-[Fähigkeitsindex](/docs/capabilities/), statt identischen Funktionsumfang
-aller SDKs anzunehmen.
+Namespace-Verwaltung (ab 6.9.0) und typisierte Terminal-/Replay-Fehler. [Was
+jedes SDK unterstützt](/docs/capabilities/) vergleicht die fünf SDKs.
 
 ## Paket und Quellcode {#package-and-source}
 

@@ -74,8 +74,7 @@ Ein größeres Beispiel enthält das SDK-Repository unter [`examples/order_proce
 
 Das SDK verwendet dasselbe dauerhafte Modell wie das PHP-Paket: Instanz-IDs, Lauf-IDs, Historienereignisse, Task-Warteschlangen und Typschlüssel sind sprachübergreifend gemeinsam. Ein Python-Worker kann Aktivitäten eines in PHP implementierten Workflows bedienen und umgekehrt.
 
-Was die einzelnen SDKs und die CLI können, zeigt die
-[Fähigkeitsübersicht](/docs/capabilities/).
+[Was jedes SDK unterstützt](/docs/capabilities/) vergleicht die fünf SDKs.
 
 Konstruktorsignaturen, Rückgabetypen, Ausnahmeklassen und Metriknamen stehen
 in der generierten [Python-SDK-API-Referenz](https://python.durable-workflow.com/).

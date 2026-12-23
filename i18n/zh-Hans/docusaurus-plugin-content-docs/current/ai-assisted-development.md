@@ -46,7 +46,7 @@ dw server:info --output=json
 
 - **Server HTTP API。** `GET /api/cluster/info` 发布 Server 版本、协议清单、能力和外部执行契约。控制平面路由见 [Server HTTP API 参考](/docs/polyglot/server-api-reference/)。
 - **`dw` CLI。** 每个命令都支持 `--output=json` 并返回[稳定的退出码](/docs/polyglot/cli#exit-codes)。完整列表见 [CLI 参考](/docs/polyglot/cli-reference/)。
-- **SDK 客户端。** Go、PHP、Python、Rust 和 TypeScript SDK 共享控制平面和 Worker 契约。它们的角色差异见[客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)。
+- **SDK 客户端。** Go、PHP、Python、Rust 和 TypeScript SDK 共享控制平面和 Worker 契约。它们的角色差异见[各 SDK 支持的功能](/docs/capabilities/)。
 - **Waterline。** Server 可以提供运维界面 Waterline。所选运行的详情和历史导出包含类型化历史事件、等待、定时器、谱系、完整性检查和持久失败。把它当作证据使用，而不是变更 API。
 - **协议 schema。** [协议规范目录](/docs/platform-protocol-specs/)发布这些接口背后的 JSON schema。
 

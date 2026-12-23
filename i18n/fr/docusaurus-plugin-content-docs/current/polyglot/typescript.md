@@ -1372,8 +1372,8 @@ l’export dans `turns`. Exportez une telle exécution avec `?schema_version=3`.
   les chaînes de causes des échecs d’activité et un exécuteur de tests dans le
   processus avec des activités factices.
 
-L’[index des capacités](/docs/capabilities/) compare la prise en charge de
-chaque SDK.
+[Ce que prend en charge chaque SDK](/docs/capabilities/) compare la prise en
+charge de chaque SDK.
 
 ## Pour aller plus loin {#further-reading}
 

@@ -938,5 +938,3 @@ Pour les dossiers de support, collectez `dw doctor --output=json`,
 - [CLI](./cli.mdx) couvre installation, profils et codes de sortie.
 - [Server](./server.md) documente le plan de contrôle HTTP appelé par les
   commandes adossées au serveur.
-- [Capacités des clients et des workers](./cli-python-parity.md) compare les
-  interfaces client et worker de la CLI, Go, PHP, Python, Rust et TypeScript.

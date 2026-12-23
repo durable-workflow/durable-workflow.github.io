@@ -32,12 +32,12 @@ Ermitteln Sie vor der Bereitstellung die erforderliche Nebenversion und das
 optionale Fähigkeitsprofil jedes SDKs. Fehlende oder ungültige Header, andere
 Hauptversionen und neuere Worker-Nebenversionen werden strikt abgelehnt.
 
-PHP SDK 2.3.2, Python SDK 2.5.7 und Rust SDK 3.5.0 verwenden standardmäßig `1.20`.
-Diese Releases unterstützen auch explizite Auswahl von `1.19` für einen älteren
-kompatiblen Server. Optionale Worker-Fähigkeiten, einschließlich kooperativem
-Abbruch, müssen weiterhin explizit aktiviert werden. Die Auswahl einer
-Protokollversion aktiviert sie nicht. Konfiguration und veröffentlichte
-Kompatibilitätsmetadaten finden Sie in der [Dokumentation der SDKs](/docs/capabilities/).
+PHP SDK 2.3.2, Python SDK 2.5.7 und Rust SDK 3.5.0 verwenden standardmäßig `1.20`. Diese
+Releases unterstützen auch explizite Auswahl von `1.19` für einen älteren kompatiblen
+Server. Optionale Worker-Fähigkeiten, einschließlich kooperativem Abbruch, müssen
+weiterhin explizit aktiviert werden. Die Auswahl einer Protokollversion aktiviert sie
+nicht. Wie Sie sie einschalten, zeigt die Seite des jeweiligen
+[SDK](/docs/capabilities/).
 
 Die vollständige Protokollbeschreibung lässt sich programmatisch abrufen:
 

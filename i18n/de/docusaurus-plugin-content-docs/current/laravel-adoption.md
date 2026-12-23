@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Vom Laravel-Paket umsteigen
-description: Eine Laravel-Anwendung von Workflow v1 oder der eingebetteten 2.0-Bibliothek auf den Server umstellen, mit der Laravel-Bridge des PHP SDK und einem selbst gehosteten Server, einschließlich Auslaufen, Umstellung und Rollback.
+description: Eine Laravel-Anwendung mit der Laravel-Bridge des PHP SDK Schritt für Schritt von Workflow v1 oder der eingebetteten 2.0-Bibliothek auf den Server umstellen.
 tags:
   - laravel
   - migration
@@ -439,93 +439,134 @@ Herunterfahren über Laravels PSR-Logger und sendet
 Lassen Sie die alten Laravel-Warteschlangen-Worker daneben weiterlaufen: Ihnen
 gehört weiterhin jeder Lauf, der auf der alten Laufzeit gestartet wurde.
 
-## 5. Auslaufen, umstellen und zurückrollen {#drain-cut-over-roll-back}
+## 5. Schritt für Schritt umziehen {#drain-cut-over-roll-back}
 
-Eine geänderte Composer-Anforderung verschiebt weder einen laufenden Workflow
-noch seine Historie, einen verzögerten Timer, eine Aktivitätswiederholung oder
-einen bereiten oder reservierten Warteschlangenjob. Behandeln Sie die alte
-Laufzeit und den Server während des gesamten Übergangs als getrennte dauerhafte
-Systeme.
+Das alte Paket und der Server sind zwei getrennte Systeme. Ein Lauf bleibt dort,
+wo er gestartet wurde, und eine geänderte Composer-Abhängigkeit verschiebt
+nichts.
 
-### 1. Konsistenten Wiederherstellungsstand festlegen {#1-establish-the-recovery-cut}
+1. **Probieren Sie es mit einer Bestellung aus.** Starten Sie einen Lauf mit
+   einer Workflow-ID, die Sie wiedererkennen, und warten Sie auf sein Ergebnis.
+   `dw workflow:describe <workflow-id>` und Waterline zeigen jeden Schritt.
+2. **Stellen Sie neue Starts um, eine Art von Workflow nach der anderen.**
+   Sorgen Sie dafür, dass dieselbe Bestellung nicht in beiden Systemen starten
+   kann.
+3. **Senden Sie Signale, Abfragen und Abbrüche an das System, in dem der Lauf
+   gestartet wurde.** Ihre Anwendung muss sich merken, welches das ist.
+4. **Lassen Sie die alten Läufe enden.** Behalten Sie bis zum letzten Lauf die
+   alten Klassen, die Laravel-Queue-Worker, die Daten der Queue, die
+   Workflow-Tabellen und den ursprünglichen `APP_KEY`.
+5. **Entfernen Sie das alte Paket,** sobald kein Lauf mehr offen ist: Stoppen
+   Sie seine Queue-Worker, und entfernen Sie dann `durable-workflow/workflow`,
+   die alten Klassen und das Waterline-Paket. Bewahren Sie ein Backup der alten
+   Tabellen auf, solange Sie die Aufzeichnungen brauchen.
 
-Vor der Verkehrsänderung:
+**Um zurückzugehen,** richten Sie neue Starts wieder auf den alten Code. Läufe,
+die auf dem Server gestartet wurden, bleiben dort. Lassen Sie sie enden, oder
+brechen Sie sie ab.
 
-- Erfassen Sie die v1- oder eingebettete Datenbankverbindung, alle konfigurierten
-  Workflow- und Aktivitätswarteschlangen, Konto/Region/Präfix des
-  Warteschlangenbackends, Cache-Sperren und die Secret-Manager-Referenz des
-  ursprünglichen `APP_KEY`.
-- Blockieren Sie neue Starts und Nachrichteneingänge lange genug, um die Quelle
-  stillzulegen. Stoppen Sie jeden Worker nach seiner aktuellen Jobgrenze;
-  `queue:restart` allein stellt nicht still, wenn ein Supervisor den Prozess
-  sofort ersetzt.
-- Lassen Sie entweder alle Quellläufe auslaufen oder erfassen Sie einen
-  anwendungskonsistenten Wiederherstellungsstand mit SQL und jedem bereiten,
-  verzögerten und reservierten Warteschlangenjob. Eine reine Datenbanksicherung
-  stellt warteschlangenbasierte Timer, Wiederholungen oder Aktivitäten nicht
-  wieder her.
-- Halten Sie fest, welche Laufzeit jede nichtterminale Workflow-ID verwaltet.
-  Signale, Abfragen, Updates, Abbruch, Terminierung, Reparatur und Ergebnisabrufe
-  müssen dieser Zuordnung weiter folgen.
+### Von Workflow v1 {#from-v1}
 
-### 2. Die Regel für Ihren Ausgangspunkt anwenden {#2-apply-the-rule-for-your-starting-point}
+Läufe können nur auf v1 enden. Der Server kann sie nicht importieren, und Worker
+in anderen Sprachen können sie nicht lesen.
 
-#### Von Workflow v1 {#from-v1}
+### Von eingebettetem 2.0 {#from-embedded-v2}
 
-- **Laufende Workflows** enden auf v1. Behalten Sie das v1-Paket, seine Tabellen,
-  die Laravel-Warteschlangenverbraucher und den Warteschlangenzustand sowie den
-  ursprünglichen `APP_KEY`, bis jeder v1-Lauf terminal ist. Der Server kann
-  v1-Historie nicht importieren, und Nicht-PHP-Worker können sie nicht per
-  Replay abspielen.
-- **Neue Läufe** starten über den PHP-SDK-Client, sobald ein Canary bestanden ist.
-- **Zurückrollen** Sie, indem Sie neue Starts wieder auf den v1-Starter lenken:
-  Die v1-Laufzeit ist noch intakt. Bereits auf dem Server gestartete Läufe
-  bleiben dort; lassen Sie sie von ihren Workern beenden oder brechen Sie sie
-  ab. Stellen Sie SQL nicht über neueren Warteschlangenzustand wieder her.
+Läufe, die bald enden, können bleiben, wo sie sind. Die anderen können umziehen,
+während sie offen sind: Ein Lauf, der auf ein Signal, einen Timer oder eine
+Aktivität wartet, geht auf dem Server weiter, mit derselben Workflow-ID und
+Historie. Dafür brauchen Sie Server 3.75.0 oder neuer.
 
-#### Von eingebettetem 2.0 {#from-embedded-v2}
+Der Server prüft zuerst, ob er den Lauf fortsetzen kann. Falls nicht, nennt er
+den Grund und speichert nichts. Auch beendete Läufe können importiert werden,
+damit alle Aufzeichnungen an einem Ort liegen. Für sie genügen der Export aus
+Schritt 2 und die Schritte 3 und 4.
 
-- **Laufende Workflows** enden an Ort und Stelle auf der eingebetteten Laufzeit
-  oder wechseln über den unterstützten Export, Probelauf und atomaren Import
-  eines geeigneten, stillgelegten Laufs auf den Server. Folgen Sie dem
-  [Import geeigneter eingebetteter Läufe](/docs/polyglot/embedded-to-server/#phase-e-import-eligible-embedded-v2-runs).
-  Der Import lehnt geschwärzte Historie, Aufgaben mit Lease, laufende
-  Aktivitätsversuche und andere unsichere Momentaufnahmen ab. Ein
-  Historienexport allein sind Auditdaten; nur der validierte Import erzeugt
-  serververwalteten Zustand.
-- **Neue Läufe** starten über den PHP-SDK-Client, nachdem Serverermittlung,
-  Namespace, Worker-Registrierung und Prüfung der Aufgabenwarteschlange
-  bestanden sind.
-- **Zurückrollen** Sie, indem Sie neue Starts wieder auf den eingebetteten
-  Starter lenken. Ein fehlgeschlagener Import schreibt keinen Teillauf. Nach
-  einem bestätigten Import verwaltet der Server diesen Lauf; nehmen Sie die
-  eingebettete Kopie nicht wieder auf.
+1. **Halten Sie einen Worker bereit.** Er hat den [portierten Workflow und die
+   Aktivitäten](#port-the-code) unter denselben Typschlüsseln, und sie gehen
+   dieselben Schritte in derselben Reihenfolge wie der alte Code. Ein Lauf, der
+   gestartet wurde, bevor sein Workflow einen Typschlüssel hatte, trägt den
+   Klassennamen. Registrieren Sie den Workflow dann unter diesem Namen:
 
-### 3. Den neuen Weg vor dem Verkehrswechsel nachweisen
+   ```php
+   #[Workflow('App\\Workflows\\ProcessOrderWorkflow')]
+   ```
 
-1. Einen Namespace, eine Aufgabenwarteschlange und einen stabilen
-   Workflow-/Aktivitätstypensatz konfigurieren.
-2. Den Server und seine SDK-Worker neben der alten Laufzeit starten.
-3. Serverermittlung, Rollenzugangsdaten, Worker-Registrierung, ausgewiesene
-   Typenschlüssel, Sichtbarkeit der Aufgabenwarteschlange und
-   Laravel-Diagnosen prüfen.
-4. Einen eindeutig identifizierten Shadow-/Canary-Auftrag senden und in der
-   Operatoroberfläche des Ziels auf ein terminales Ergebnis warten.
-5. Neue Starts Workflow-Familie für Workflow-Familie umstellen. Den Start
-   desselben Geschäftsschlüssels in beiden Laufzeiten verhindern.
-6. Quell-Worker, Warteschlangenzustand, Zugangsdaten, Logs/Ereignisse und die
-   alte Operatoroberfläche erhalten, bis jeder quellverwaltete Lauf terminal ist
-   oder einen unterstützten Selbsthosting-Import abgeschlossen hat.
+2. **Stoppen Sie die Queue-Worker, und exportieren Sie den Lauf.** Lassen Sie
+   die Worker ihre laufende Arbeit beenden. Senden Sie dem Lauf ab jetzt keine
+   Signale, Updates oder Abbrüche mehr, denn sie gingen verloren.
 
-### 4. Die alte Laufzeit stilllegen {#4-retire-the-old-runtime}
+   ```bash
+   php artisan workflow:v2:history-export order-201 \
+     --output=storage/workflow-history/order-201.json
+   ```
 
-Wenn jeder Lauf der alten Laufzeit terminal ist oder importiert wurde, stoppen
-Sie deren Warteschlangen-Worker und entfernen dann `durable-workflow/workflow`,
-die alten Workflow- und Aktivitätsklassen und das Waterline-Composer-Paket.
-Bewahren Sie eine Sicherung der alten Workflow-Tabellen so lange auf, wie Ihre
-Audit-Richtlinie es verlangt, bevor Sie sie löschen. Ein Paket, eine
-Warteschlange, Tabelle, ein Geheimnis oder eine Waterline-Bereitstellung wird
-zuletzt stillgelegt; dies ist nie der Umstellungsmechanismus.
+   Schwärzen Sie den Export nicht. Der Server braucht die echten Eingaben und
+   Ergebnisse.
+
+3. **Testen Sie den Import.** Dabei ändert sich nichts. `SERVER` ist die Adresse
+   des Servers, `ADMIN_TOKEN` ein Admin-Token und `import_id` ein Name Ihrer
+   Wahl:
+
+   ```bash
+   curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover" \
+     -H "Authorization: Bearer $ADMIN_TOKEN" \
+     -H "X-Namespace: production" \
+     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
+     -H "Content-Type: application/json" \
+     --data-binary @storage/workflow-history/order-201.json
+   ```
+
+   Die Antwort ist `200` mit `"eligible": true` oder `422` mit einer `rule` und
+   einer Meldung zu jedem Grund.
+
+4. **Importieren Sie den Lauf.** Senden Sie dieselbe Anfrage ohne
+   `dry_run=true&`. Die Antwort ist `201`. Senden Sie sie noch einmal, ist sie
+   `200` mit `already_imported`, und nichts ändert sich.
+
+5. **Beenden Sie die alte Kopie.** Tun Sie das, bevor Sie die Queue-Worker
+   wieder starten. Sonst setzen beide Seiten den Lauf fort und rufen seine
+   Aktivitäten doppelt auf:
+
+   ```php
+   use Workflow\V2\WorkflowStub;
+
+   WorkflowStub::load('order-201')->terminate('Imported into the Server');
+   ```
+
+6. **Prüfen Sie, ob der Lauf weitergeht,** mit `dw workflow:describe order-201`.
+   Signale, Abfragen, Updates und Abbrüche gehen ab jetzt an den Server. Ein
+   Timer behält seinen ursprünglichen Zeitpunkt. Ist dieser während des Umzugs
+   verstrichen, geht der Workflow sofort weiter.
+
+#### Läufe, die der Server nicht übernimmt {#open-runs-not-imported}
+
+Lassen Sie diese Läufe in Ihrer Anwendung enden:
+
+| Der offene Lauf | `rule` in der Antwort |
+| --- | --- |
+| wartet auf eine Bedingung oder hat auf eine gewartet (`await` mit einer Closure) | `open_run.condition_wait` |
+| hat einen Kind-Workflow gestartet oder ist selbst einer | `open_run.child_workflow`, `open_run.child_of_parent` |
+| wartet mit einem Zeitlimit auf ein Signal oder hat vergeblich auf eines gewartet | `open_run.signal_timeout` |
+| wartet mit `select()` auf das erste von mehreren Ergebnissen | `open_run.selection` |
+| hat eine parallele Gruppe, die nicht nur Aktivitäten und Timer enthält, oder eine Gruppe in einer Gruppe | `open_run.group_member`, `open_run.nested_group` |
+| hat ein Zeitlimit für den ganzen Workflow | `open_run.workflow_timeout` |
+| räumt nach einem Abbruch bereits auf | `open_run.cancellation_delivered` |
+| hat einen abgebrochenen Timer | `open_run.timer_cancelled` |
+| verwendet einen Nachrichtenstrom | `open_run.message_stream` |
+| hat ein Update angenommen, das der Workflow noch nicht angewendet hat | `open_run.update_not_applied` |
+| hat eine fehlgeschlagene Workflow- oder Aktivitätsaufgabe | `open_run.task_failed` |
+| ist an einen Kompatibilitätsmarker für Worker gebunden | `open_run.compatibility` |
+
+Diese Fälle können Sie selbst lösen:
+
+| `rule` in der Antwort | Was zu tun ist |
+| --- | --- |
+| `tasks.leased_task_present` | Ein Queue-Worker hatte noch eine Aufgabe. Stoppen Sie die Worker, warten Sie, bis sie erledigt ist, und exportieren Sie erneut |
+| `bundle.redacted_payloads` | Exportieren Sie erneut, ohne zu schwärzen |
+| `bundle.integrity_failed` | Die Datei wurde nach dem Export geändert. Exportieren Sie erneut |
+| `workflow.non_terminal_not_current` | Der Workflow hat einen neueren Lauf. Exportieren Sie diesen |
+| `workflow.source_runtime_unsupported` | Nur Läufe des eingebetteten 2.0-Pakets können importiert werden, keine von Workflow v1 oder von einem Server |
 
 ## Worker in anderen Sprachen {#other-languages}
 
@@ -537,14 +578,9 @@ Werte und null. Laravel-für-Go- und Laravel-für-Rust-Anwendungen haben eigene
 Integrationen: siehe die [Laravel-Go-Integration](/docs/polyglot/go/#laravel-go)
 und [Umstieg von Laravel-Workflows (Rust)](/docs/polyglot/rust-coming-from-laravel-workflows/).
 
-## Verwandte Leitfäden {#related-guides}
+## Siehe auch {#related-guides}
 
 - [PHP SDK](/docs/polyglot/php/) und seine [Handler der Laravel-Bridge](/docs/polyglot/php/#laravel-bridge-handlers)
-- [Selbst gehosteter Server](/docs/polyglot/server/)
-- [SDK-Umgebungsvariablen](/docs/polyglot/sdk-environment/)
-- [Migration von eingebettetem Betrieb zu Server](/docs/polyglot/embedded-to-server/):
-  die serverseitige Betriebsanleitung, einschließlich des Imports geeigneter
-  eingebetteter Läufe
-- [Workloads zwischen Servern verschieben](/docs/polyglot/runtime-migration/)
+- [Den Server in Produktion betreiben](/docs/deployment/)
 - [Dokumentation zu Workflow v1](https://github.com/durable-workflow/workflow/tree/1.x), für den Code, von dem
   Sie umsteigen

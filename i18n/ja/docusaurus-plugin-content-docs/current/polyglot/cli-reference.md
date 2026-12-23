@@ -623,4 +623,3 @@ AI クライアントや CI ジョブが文章ドキュメントを解析せず�
 
 - [CLI](./cli.mdx)はインストール、プロファイル設定、終了コードの動作を扱います。
 - [Server](./server.md)は Server 利用コマンドが呼ぶ HTTP コントロールプレーンを記載します。
-- [クライアントと Worker の機能](./cli-python-parity.md)は CLI、Go、PHP、Python、Rust、TypeScript のクライアントと Worker サーフェスを比較します。

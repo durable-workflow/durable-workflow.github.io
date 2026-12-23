@@ -25,7 +25,7 @@ La versión actual anunciada por el servidor es **1.20**. El protocolo utiliza u
 
 Los workers pueden utilizar una versión menor anterior dentro de la misma principal. Un servidor que anuncia `1.N` acepta `X-Durable-Workflow-Protocol-Version: 1.M` si `M <= N` y devuelve su `1.N` anunciado en la respuesta. Por tanto, el servidor predeterminado `1.20` acepta solicitudes de `1.0` a `1.20`. Descubre la versión menor necesaria de cada SDK y su perfil opcional de capacidades antes de desplegar. Se rechazan cabeceras ausentes o malformadas, versiones principales distintas y versiones menores del worker superiores a la del servidor.
 
-PHP SDK 2.3.2, Python SDK 2.5.7 y Rust SDK 3.5.0 utilizan `1.20` por defecto. También permiten seleccionar explícitamente `1.19` para un Server anterior compatible. Las capacidades opcionales, incluida la cancelación cooperativa, requieren habilitación explícita. Elegir una versión de protocolo no las habilita. Consulta la [documentación de cada SDK](/docs/capabilities/) para configuración y metadatos de compatibilidad publicados.
+PHP SDK 2.3.2, Python SDK 2.5.7 y Rust SDK 3.5.0 utilizan `1.20` por defecto. También permiten seleccionar explícitamente `1.19` para un Server anterior compatible. Las capacidades opcionales, incluida la cancelación cooperativa, requieren habilitación explícita. Elegir una versión de protocolo no las habilita. La página de cada [SDK](/docs/capabilities/) muestra cómo activarlas.
 
 Puedes recuperar la descripción completa mediante programación:
 

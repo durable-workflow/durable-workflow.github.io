@@ -36,12 +36,11 @@ opcional de capacidades de cada SDK antes de implantar. Cabeçalhos ausentes
 ou malformados, majors diferentes e minors de worker mais novas que as do
 servidor são rejeitados por segurança.
 
-SDK PHP 2.3.2, SDK Python 2.5.7 e SDK Rust 3.5.0 usam `1.20` por padrão.
-Esses releases também permitem selecionar `1.19` explicitamente para um
-Server antigo compatível. Capacidades opcionais, incluindo cancelamento
-cooperativo, continuam exigindo adesão explícita. Selecionar uma versão do
-protocolo não as habilita. Veja a [documentação de cada SDK](/docs/capabilities/)
-para configuração e metadados publicados de compatibilidade.
+SDK PHP 2.3.2, SDK Python 2.5.7 e SDK Rust 3.5.0 usam `1.20` por padrão. Esses
+releases também permitem selecionar `1.19` explicitamente para um Server antigo
+compatível. Capacidades opcionais, incluindo cancelamento cooperativo, continuam
+exigindo adesão explícita. Selecionar uma versão do protocolo não as habilita. A
+página de cada [SDK](/docs/capabilities/) mostra como ativá-las.
 
 Você pode obter a descrição completa do protocolo programaticamente:
 

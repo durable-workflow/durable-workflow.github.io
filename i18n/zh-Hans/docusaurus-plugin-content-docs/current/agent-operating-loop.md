@@ -38,7 +38,7 @@ dw workflow:list --output=json
 dw task-queue:list --output=json
 ```
 
-这些命令返回 Server 版本、协议和能力清单、命名空间上下文、工作流可见性以及任务队列健康状况。`GET /api/cluster/info` 通过 HTTP 返回同样的发现信息。[询问 Server 支持什么](./compatibility.md#ask-the-server)说明如何根据这些信息作出判断。依赖某项功能前，先在[能力索引](./capabilities.md)中查看所用 SDK。
+这些命令返回 Server 版本、协议和能力清单、命名空间上下文、工作流可见性以及任务队列健康状况。`GET /api/cluster/info` 通过 HTTP 返回同样的发现信息。[询问 Server 支持什么](./compatibility.md#ask-the-server)说明如何根据这些信息作出判断。依赖某项功能前，先在[SDK 功能支持表](./capabilities.md)中查看所用 SDK。
 
 ## 3. 做最小的修改 {#3-make-the-smallest-change}
 
@@ -63,7 +63,7 @@ dw task-queue:list --output=json
 | 等待结果 | `dw workflow:describe <id> --output=json`、`dw workflow:update --wait=completed` 或 SDK 句柄 |
 | 检查兼容性 | `dw server:info --output=json` 和 `/api/cluster/info` |
 | 检查队列健康状况 | `dw task-queue:describe <queue> --output=json` |
-| 比较客户端和 Worker 接口 | [客户端与 Worker 能力](./polyglot/cli-python-parity.md) |
+| 比较客户端和 Worker 接口 | [各 SDK 支持的功能](./capabilities.md) |
 | 用其他语言实现 Worker | [Worker 协议](./polyglot/worker-protocol.md) |
 | 实现外部处理器 | [外部执行接口](./polyglot/external-execution.md) |
 

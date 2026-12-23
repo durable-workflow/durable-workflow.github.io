@@ -97,5 +97,4 @@ streams and service operations are covered on their own pages:
 [Workflow Streams](../polyglot/workflow-streams.md) and
 [Service Operations](../polyglot/service-operations.md).
 
-The [Capability Index](/docs/capabilities/) lists each SDK's support for
-every feature, including the ones this table marks as not provided.
+[What each SDK supports](/docs/capabilities/) shows the differences between the SDKs.

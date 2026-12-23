@@ -32,7 +32,7 @@ or make an HTTP request can use them; no agent-specific server is required.
 
 | Stage | Public machine-readable surface | Agent decision or proof |
 | --- | --- | --- |
-| **Discover** | `GET /api/cluster/info`; [Capability Index](/docs/capabilities/); [protocol-spec catalog](/docs/platform-protocol-specs/); `dw schema:list --output=json`; `llms.txt` and `llms-full.txt` | Verify the exact artifact/protocol/codec/capability tuple, and discover supported workflow, worker, namespace, queue, and schema surfaces before acting. |
+| **Discover** | `GET /api/cluster/info`; [What each SDK supports](/docs/capabilities/); [protocol-spec catalog](/docs/platform-protocol-specs/); `dw schema:list --output=json`; `llms.txt` and `llms-full.txt` | Verify the exact artifact/protocol/codec/capability tuple, and discover supported workflow, worker, namespace, queue, and schema surfaces before acting. |
 | **Change** | Server start/signal/update routes; Go, PHP, Python, Rust, and TypeScript SDK clients; `dw workflow:start`, `workflow:signal`, and `workflow:update` JSON commands | Make a bounded code or operating change with a stable type, workflow/run identity, namespace, task queue, input envelope, and idempotency choice. |
 | **Run** | Workflow describe/result/history endpoints; SDK handles; CLI `workflow:describe`, `workflow:show-run`, and `workflow:history` JSON | Observe a named status and typed result for the selected run instead of inferring success from process exit or log text. |
 | **Diagnose** | `dw doctor`, `server:info`, `debug workflow`, task-queue and worker JSON; typed replay/history failures; `/api/cluster/info`; Waterline selected-run export | Distinguish code/replay failure from missing or incompatible workers, queue admission, timeout, auth, codec, or runtime-health causes using named fields. |
@@ -72,7 +72,7 @@ The five SDKs use the same durable execution model and
 public protocol.
 Cross-language child workflows and activities use registered string types and
 the shared Avro envelope, preserving fixed typed Value semantics through the
-official Avro language packages. The [Capability Index](/docs/capabilities/)
+official Avro language packages. [What each SDK supports](/docs/capabilities/)
 records exact floors and deliberate gaps.
 
 ## Does a Python or Rust team need Laravel?
@@ -123,7 +123,7 @@ Choose Durable Workflow for evaluation when:
 
 Do not choose it yet when:
 
-- it needs an SDK feature the [capability index](/docs/capabilities/) marks
+- it needs an SDK feature the [SDK support table](/docs/capabilities/) marks
   unavailable for its chosen language;
 - it requires a longer production history, broader ecosystem breadth, or more
   accumulated production evidence than the current release provides;

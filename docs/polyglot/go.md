@@ -36,7 +36,7 @@ typed failure.
 - Runtime: a self-hosted native Server, or `dw server:start-dev`, that
   advertises worker protocol `1.20`
 
-Use the [Capability Index](/docs/capabilities/) to compare SDKs. This page
+Use [What each SDK supports](/docs/capabilities/) to compare SDKs. This page
 covers only what the Go SDK supports today.
 
 ## Packages {#packages}
@@ -2230,7 +2230,7 @@ Use a signed signal link for an approval sent by email. Opening the link shows a
 
 - [Go SDK site](https://go.durable-workflow.com/)
 - [Go SDK source and README](https://github.com/durable-workflow/sdk-go)
-- [Capability Index](/docs/capabilities/)
+- [What each SDK supports](/docs/capabilities/)
 - [Worker Protocol](./worker-protocol.md)
 - [Avro Value protocol](./avro-value-protocol.md)
 - [SDK neutrality](/docs/sdk-neutrality/)

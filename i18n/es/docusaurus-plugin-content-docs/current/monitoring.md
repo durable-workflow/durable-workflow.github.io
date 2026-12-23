@@ -204,10 +204,9 @@ añade unos 283 KiB al binario.
 - **Sin hosts externos:** no carga nada de una CDN ni de ningún otro host, así
   que funciona en redes aisladas, y no envía telemetría.
 
-La [referencia de Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)
-describe el comportamiento completo, incluidos los proxies inversos y la API de
-sesión. Para dejar la imagen de servicio, sigue
-[Migrar a Waterline incorporado en Server](./waterline-migration.md).
+La [referencia de
+Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)
+describe el comportamiento completo, incluidos los proxies inversos y la API de sesión.
 
 ### Banner de entorno {#waterline-environment-banner}
 
@@ -220,6 +219,36 @@ DW_WATERLINE_ENV_COLOR=red
 ```
 
 El color es `blue`, `green`, `orange`, `purple`, `red`, `yellow` o `neutral`.
+
+### Desde la imagen de Waterline {#from-the-image}
+
+`durableworkflow/waterline` es un contenedor aparte, de cuando Waterline aún no
+formaba parte del Server. Recibe correcciones de seguridad hasta el 30 de junio
+de 2027. Ambos pueden funcionar a la vez mientras haces el cambio:
+
+1. Ejecuta Server 3.52.1 o posterior y define `DW_WATERLINE_ENABLED=true`. Si el tuyo es anterior, [actualízalo](./deployment.md#upgrading) primero.
+2. Da a cada persona su propio token en lugar del `WATERLINE_SERVER_TOKEN`
+   compartido: `DW_VIEWER_TOKEN` para mirar, `DW_OPERATOR_TOKEN` para cambiar
+   algo. Nadie entra sin un token.
+3. Dirige al Server el nombre de host que la gente ya conoce. No dejes que el
+   proxy quite `/waterline` de la ruta.
+4. Detén el contenedor y elimina su base de datos y sus opciones `WATERLINE_*`.
+
+Estas opciones tienen un nombre nuevo. Todas las demás desaparecen:
+
+| Imagen | Server |
+| --- | --- |
+| `WATERLINE_PATH=waterline` | `DW_WATERLINE_PATH=/waterline`, con la barra |
+| `WATERLINE_ENV_NAME` | `DW_WATERLINE_ENV_NAME` |
+| `WATERLINE_ENV_COLOR` | `DW_WATERLINE_ENV_COLOR`, con un nombre de la lista de arriba, no un número como `#dc3545` |
+| `WATERLINE_WORKER_STALE_AFTER_SECONDS` | `DW_WORKER_STALE_AFTER_SECONDS` |
+
+Las vistas guardadas no se trasladan. La dirección de una lista contiene ahora
+sus filtros, así que guárdala en marcadores. Los scripts que leen
+`/waterline/api/` usan en su lugar la [API del
+Server](./polyglot/server-api-reference.md#waterline) con un token.
+
+Si tu aplicación Laravel incluye el paquete Waterline, para ti no cambia nada.
 
 ## Acciones del plano de control desde Waterline {#control-plane-actions-from-waterline}
 
@@ -236,8 +265,6 @@ cada página.
 
 ## Guías relacionadas {#related-guides}
 
-- [Migrar a Waterline incorporado en Server](./waterline-migration.md)
-  es para quienes todavía usan la antigua imagen de Waterline.
 - [Garantías de ejecución e idempotencia](./constraints/execution-guarantees.md)
   explica el contrato de reproducción, reintento, vencimiento de leases y
   resultados duraderos que determina la evidencia del operador.

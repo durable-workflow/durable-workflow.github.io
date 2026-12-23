@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Laravel パッケージからの移行
-description: PHP SDK の Laravel ブリッジとセルフホスト Server を使い、Laravel アプリケーションを Workflow v1 または組み込み 2.0 ライブラリから Server へ移行します。ドレイン、切り替え、ロールバックも扱います。
+description: PHP SDK の Laravel ブリッジを使い、Laravel アプリケーションを Workflow v1 または組み込み 2.0 ライブラリから Server へ段階的に移行します。
 tags:
   - laravel
   - migration
@@ -379,55 +379,103 @@ Worker は、ライフサイクル、リトライ、ハンドラー失敗、終�
 
 旧来の Laravel キュー Worker も並行して動かし続けてください。旧ランタイムで開始したすべての実行は、引き続きそれらの Worker が所有します。
 
-## 5. ドレイン、切り替え、ロールバック {#drain-cut-over-roll-back}
+## 5. 段階的に移行する {#drain-cut-over-roll-back}
 
-Composer 要件を変更しても、処理中のワークフロー、その履歴、遅延タイマー、アクティビティのリトライ、準備済み・予約済みのキュージョブは移動しません。移行期間を通じて、旧ランタイムと Server を別々の永続システムとして扱ってください。
+古いパッケージと Server は、別々のシステムです。実行は開始した場所にとどまり、Composer の依存関係を変更しても何も移動しません。
 
-### 1. 復旧時点を確立する {#1-establish-the-recovery-cut}
+1. **1 件の注文で試します**。見分けのつくワークフロー ID で実行を開始し、結果を待ちます。`dw workflow:describe <workflow-id>` と Waterline で各ステップを確認できます。
+2. **新規の開始を、ワークフローの種類ごとに切り替えます**。同じ注文が両方のシステムで開始されないようにしてください。
+3. **シグナル、クエリ、キャンセルは、実行を開始したシステムに送ります**。どちらのシステムかは、アプリケーション側で記録しておく必要があります。
+4. **古い実行を完了させます**。最後の実行が終わるまで、古いクラス、Laravel のキュー Worker、キューのデータ、ワークフローのテーブル、元の `APP_KEY` を残しておきます。
+5. **開いている実行がなくなったら、古いパッケージを削除します**。キュー Worker を停止してから、`durable-workflow/workflow`、古いクラス、Waterline パッケージを削除します。記録が必要な間は、古いテーブルのバックアップを保管してください。
 
-トラフィックを変更する前に、次を行います。
+**元に戻すには**、新規の開始を再び古いコードに向けます。Server で開始した実行は Server に残ります。完了させるか、キャンセルしてください。
 
-- v1 または組み込みの DB 接続、設定済みのすべてのワークフロー・アクティビティキュー、キューバックエンドのアカウント・リージョン・接頭辞、キャッシュロック、元の `APP_KEY` の秘密管理上の参照を棚卸しします。
-- 移行元を静止させるのに十分な間、新規開始とメッセージの受け付けを止めます。すべての Worker は現在のジョブ境界の後に停止させます。監督プロセスがすぐにプロセスを置き換える場合、`queue:restart` だけでは静止になりません。
-- 移行元の実行をすべてドレインするか、SQL と、準備済み・遅延・予約済みのすべてのキュージョブを含む、アプリケーション整合的な復旧時点を取得します。DB だけのバックアップでは、キューに依存するタイマー、リトライ、アクティビティを再作成できません。
-- 非終端の各ワークフロー ID をどのランタイムが所有しているかを記録します。シグナル、クエリ、更新、キャンセル、強制終了、修復、結果の読み取りは、引き続きその所有記録に従う必要があります。
+### Workflow v1 から {#from-v1}
 
-### 2. 出発点に応じたルールを適用する {#2-apply-the-rule-for-your-starting-point}
+実行は v1 でしか完了できません。Server はそれらをインポートできず、ほかの言語の Worker は読み取れません。
 
-#### Workflow v1 から {#from-v1}
+### 組み込み 2.0 から {#from-embedded-v2}
 
-- **進行中の実行**は v1 で完了させます。すべての v1 実行が終端に達するまで、v1 パッケージ、そのテーブル、Laravel キューの消費側とキュー状態、元の `APP_KEY` を保持してください。Server は v1 の履歴をインポートできず、PHP 以外の Worker はそれをリプレイできません。
-- **新しい実行**は、カナリアが成功した後に PHP SDK クライアントから開始します。
-- **ロールバック**するには、新規開始を v1 の開始処理に戻します。v1 ランタイムはそのまま残っています。すでに Server で開始した実行は Server に残るので、Worker に完了させるかキャンセルします。新しいキュー状態の上に古い SQL を復元しないでください。
+まもなく終わる実行は、そのままで構いません。それ以外は、開いたまま移せます。シグナル、タイマー、アクティビティを待っている実行は、同じワークフロー ID と履歴のまま、Server で続きます。これには Server 3.75.0 以降が必要です。
 
-#### 組み込み 2.0 から {#from-embedded-v2}
+Server は最初に、その実行を続けられるかを確認します。続けられない場合は理由を示し、何も保存しません。すべての記録を 1 か所にまとめるために、終了した実行をインポートすることもできます。その場合に必要なのは、手順 2 のエクスポートと、手順 3 と 4 だけです。
 
-- **進行中の実行**は、組み込みランタイム上でその場で完了させるか、対象となる静止済みの実行について、サポートされたエクスポート、dry-run、原子的インポートで Server へ移します。[対象となる組み込み実行のインポート](/docs/polyglot/embedded-to-server/#phase-e-import-eligible-embedded-v2-runs)に従ってください。インポートは、墨消し済みの履歴、リース中のタスク、実行中のアクティビティ試行など、安全でないスナップショットを拒否します。履歴のエクスポート単独は監査用のデータです。Server 所有の状態を作るのは、検証済みのインポートだけです。
-- **新しい実行**は、Server 検出、名前空間、Worker 登録、タスクキューの確認に合格した後、PHP SDK クライアントから開始します。
-- **ロールバック**するには、新規開始を組み込みの開始処理に戻します。失敗したインポートは部分的な実行を書き込みません。インポートがコミットされた後は Server がその実行を所有するため、組み込み側のコピーを再開しないでください。
+1. **Worker を用意します**。[移植したワークフローとアクティビティ](#port-the-code)を同じ型キーで登録し、古いコードと同じステップを同じ順序で実行するようにします。ワークフローに型キーが付く前に開始した実行は、クラス名を持っています。その場合は、ワークフローをその名前で登録します。
 
-### 3. トラフィックを切り替える前に新しい経路を実証する
+   ```php
+   #[Workflow('App\\Workflows\\ProcessOrderWorkflow')]
+   ```
 
-1. 一つの名前空間、タスクキュー、安定したワークフロー・アクティビティ型の集合を設定します。
-2. 旧ランタイムの隣で、Server とその SDK Worker を起動します。
-3. Server 検出、ロール別の認証情報、Worker 登録、通知される型キー、タスクキューの可視性、Laravel の診断を確認します。
-4. 一意に識別できるシャドー・カナリア注文を送り、移行先の運用画面で終端結果を待ちます。
-5. ワークフロー系統ごとに新規開始を切り替えます。同じビジネスキーが両方のランタイムで開始されないようにしてください。
-6. 移行元が所有するすべての実行が終端に達するか、サポートされたセルフホストのインポートを完了するまで、移行元の Worker、キュー状態、認証情報、ログ・イベント、旧運用画面を維持します。
+2. **キュー Worker を停止し、実行をエクスポートします**。Worker には、処理中の作業を終わらせてください。これ以降は、その実行にシグナル、更新、キャンセルを送らないでください。送っても失われます。
 
-### 4. 旧ランタイムを廃止する {#4-retire-the-old-runtime}
+   ```bash
+   php artisan workflow:v2:history-export order-201 \
+     --output=storage/workflow-history/order-201.json
+   ```
 
-旧ランタイムが所有するすべての実行が終端に達するかインポートされたら、そのキュー Worker を停止し、`durable-workflow/workflow`、旧ワークフロー・アクティビティクラス、Waterline Composer パッケージを削除します。旧ワークフローテーブルは、監査ポリシーが求める期間バックアップを保持してから削除してください。パッケージ、キュー、テーブル、秘密、Waterline デプロイの廃止は最後の手順であり、切り替えの仕組みではありません。
+   エクスポートを墨消ししないでください。Server には実際の入力と結果が必要です。
+
+3. **インポートを試します**。この操作では何も変わりません。`SERVER` は Server のアドレス、`ADMIN_TOKEN` は管理者トークン、`import_id` は自由に決められる名前です。
+
+   ```bash
+   curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover" \
+     -H "Authorization: Bearer $ADMIN_TOKEN" \
+     -H "X-Namespace: production" \
+     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
+     -H "Content-Type: application/json" \
+     --data-binary @storage/workflow-history/order-201.json
+   ```
+
+   応答は、`"eligible": true` を含む `200` か、理由ごとに `rule` とメッセージを含む `422` です。
+
+4. **インポートします**。同じリクエストを `dry_run=true&` なしで送ります。応答は `201` です。もう一度送ると `already_imported` を含む `200` が返り、何も変わりません。
+
+5. **古いコピーを終了させます**。キュー Worker を再び起動する前に行ってください。そうしないと、両側が実行を続け、アクティビティを 2 回呼び出します。
+
+   ```php
+   use Workflow\V2\WorkflowStub;
+
+   WorkflowStub::load('order-201')->terminate('Imported into the Server');
+   ```
+
+6. **実行が続いていることを確認します**。`dw workflow:describe order-201` を使います。これ以降、シグナル、クエリ、更新、キャンセルは Server に送ります。タイマーは元の時刻を保ちます。移行中にその時刻を過ぎた場合、ワークフローはすぐに続行します。
+
+#### Server が引き継がない実行 {#open-runs-not-imported}
+
+次の実行は、アプリケーション側で完了させてください。
+
+| 開いている実行の状態 | 応答の `rule` |
+| --- | --- |
+| 条件を待っている、または待ったことがある（クロージャーを渡した `await`） | `open_run.condition_wait` |
+| 子ワークフローを開始した、または自身が子ワークフローである | `open_run.child_workflow`, `open_run.child_of_parent` |
+| タイムアウト付きでシグナルを待っている、または待ったが届かなかった | `open_run.signal_timeout` |
+| `select()` を使い、複数の結果のうち最初の一つを待っている | `open_run.selection` |
+| アクティビティとタイマー以外を含む並列グループ、またはグループ内のグループがある | `open_run.group_member`, `open_run.nested_group` |
+| ワークフロー全体にタイムアウトがある | `open_run.workflow_timeout` |
+| キャンセル後の後始末をすでに始めている | `open_run.cancellation_delivered` |
+| キャンセルされたタイマーがある | `open_run.timer_cancelled` |
+| メッセージストリームを使っている | `open_run.message_stream` |
+| 受け付けた更新を、ワークフローがまだ適用していない | `open_run.update_not_applied` |
+| 失敗したワークフロータスクまたはアクティビティタスクがある | `open_run.task_failed` |
+| Worker の互換性マーカーに固定されている | `open_run.compatibility` |
+
+次の場合は、自分で解決できます。
+
+| 応答の `rule` | 対処方法 |
+| --- | --- |
+| `tasks.leased_task_present` | キュー Worker にまだタスクが残っていました。Worker を停止し、タスクが終わるのを待ってから、もう一度エクスポートします |
+| `bundle.redacted_payloads` | 墨消しせずに、もう一度エクスポートします |
+| `bundle.integrity_failed` | エクスポート後にファイルが変更されました。もう一度エクスポートします |
+| `workflow.non_terminal_not_current` | ワークフローに、より新しい実行があります。そちらをエクスポートします |
+| `workflow.source_runtime_unsupported` | インポートできるのは、組み込み 2.0 パッケージの実行だけです。Workflow v1 や Server の実行はインポートできません |
 
 ## ほかの言語の Worker {#other-languages}
 
 ワークフロー系統が Server で動くようになれば、Go、Python、Rust、TypeScript の Worker も、Laravel Worker と同じ名前空間、タスクキュー、型キーを処理できます。アクティビティの入出力は、配列、オブジェクト、文字列、数値、真偽値、null といった言語中立な形に保ってください。Go 向け Laravel と Rust 向け Laravel のアプリケーションには、それぞれ専用の連携があります。[Laravel Go 連携](/docs/polyglot/go/#laravel-go)と [Laravel workflows からの移行（Rust）](/docs/polyglot/rust-coming-from-laravel-workflows/)を参照してください。
 
-## 関連ガイド {#related-guides}
+## 関連項目 {#related-guides}
 
 - [PHP SDK](/docs/polyglot/php/) とその [Laravel ブリッジのハンドラー](/docs/polyglot/php/#laravel-bridge-handlers)
-- [セルフホスト Server](/docs/polyglot/server/)
-- [SDK の環境変数](/docs/polyglot/sdk-environment/)
-- [組み込みから Server への移行](/docs/polyglot/embedded-to-server/)：対象となる組み込み実行のインポートを含む、Server 側の手順書
-- [Server 間の移行](/docs/polyglot/runtime-migration/)
+- [本番環境で Server を運用する](/docs/deployment/)
 - 移行元のコードについては [Workflow v1 のドキュメント](https://github.com/durable-workflow/workflow/tree/1.x)

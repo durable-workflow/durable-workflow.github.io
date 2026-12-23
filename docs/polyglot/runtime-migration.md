@@ -9,7 +9,7 @@ tags:
 
 # Moving between runtimes
 
-Move new starts to the destination while existing runs finish on their source. This procedure covers independent Servers. A history export preserves evidence; it does not transfer a live Server-sourced run. The supported [embedded-v2 import](./embedded-to-server.md#phase-e-import-eligible-embedded-v2-runs) accepts eligible embedded sources only.
+Move new starts to the destination while existing runs finish on their source. This procedure covers independent Servers. A history export preserves evidence; it does not transfer a live Server-sourced run. The supported [embedded-v2 import](../laravel-adoption.md#from-embedded-v2) accepts eligible embedded sources only.
 
 ## Choose the destination {#paths}
 

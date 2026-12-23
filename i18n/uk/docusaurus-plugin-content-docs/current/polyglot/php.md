@@ -676,7 +676,7 @@ SDK. Сумісність визначає оголошений контракт
 
 - [Окремий Server](/docs/polyglot/server/)
 - [Worker-протокол](/docs/polyglot/worker-protocol/)
-- [Каталог можливостей](/docs/capabilities/)
+- [Що підтримує кожен SDK](/docs/capabilities/)
 - [Портал PHP-розробника](https://php.durable-workflow.com/)
 - [Довідник PHP API](https://php.durable-workflow.com/api/)
 - [Виконуваний PHP quickstart-контракт](https://php.durable-workflow.com/quickstart-contract.json)

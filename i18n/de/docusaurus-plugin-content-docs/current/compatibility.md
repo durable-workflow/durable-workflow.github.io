@@ -49,7 +49,7 @@ wann es Ihnen passt.
   Start mit `unsupported_protocol_version` ab und nicht mitten in einem
   Workflow.
 
-Die Funktionen stehen in der [Fähigkeitsübersicht](./capabilities.md), die
+Die Funktionen stehen unter [Was jedes SDK unterstützt](./capabilities.md), die
 einzelnen Schritte in [Worker und Server ohne Unterbrechung
 bereitstellen](./polyglot/worker-build-id-rollout.md).
 

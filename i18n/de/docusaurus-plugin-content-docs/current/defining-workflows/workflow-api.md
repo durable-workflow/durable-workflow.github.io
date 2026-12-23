@@ -98,6 +98,5 @@ Workflow-Streams und Service-Operationen behandeln eigene Seiten:
 [Workflow-Streams](../polyglot/workflow-streams.md) und
 [Service-Operationen](../polyglot/service-operations.md).
 
-Die [Fähigkeitsübersicht](/docs/capabilities/) listet für jedes SDK die
-Unterstützung jeder Funktion auf, einschließlich derer, die diese Tabelle als
-nicht vorhanden markiert.
+[Was jedes SDK unterstützt](/docs/capabilities/) zeigt die Unterschiede zwischen
+den SDKs.

@@ -907,5 +907,3 @@ dw storage:test --namespace=billing --driver=local --small-bytes=128 --large-byt
 
 - [CLI](./cli.mdx): встановлення, профілі та коди завершення.
 - [Server](./server.md): площина керування HTTP для серверних команд.
-- [Можливості клієнтів і worker](./cli-python-parity.md): порівняння
-  клієнтів і worker CLI, Go, PHP, Python, Rust та TypeScript.

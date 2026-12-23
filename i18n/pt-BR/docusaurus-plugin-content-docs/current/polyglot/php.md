@@ -683,7 +683,7 @@ igualdade de números de versão entre pacotes.
 
 - [Server independente](/docs/polyglot/server/)
 - [Protocolo de workers](/docs/polyglot/worker-protocol/)
-- [Índice de capacidades](/docs/capabilities/)
+- [O que cada SDK suporta](/docs/capabilities/)
 - [Portal do desenvolvedor PHP](https://php.durable-workflow.com/)
 - [Referência da API PHP](https://php.durable-workflow.com/api/)
 - [Contrato executável de início rápido PHP](https://php.durable-workflow.com/quickstart-contract.json)

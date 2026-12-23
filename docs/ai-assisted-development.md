@@ -66,7 +66,7 @@ Agents should prefer these over screenshots or prose:
   [stable exit codes](/docs/polyglot/cli#exit-codes). The
   [CLI reference](/docs/polyglot/cli-reference/) lists them.
 - **SDK clients.** The Go, PHP, Python, Rust, and TypeScript SDKs share the control-plane
-  and worker contracts. [Client and Worker Capabilities](/docs/polyglot/cli-python-parity/)
+  and worker contracts. [What each SDK supports](/docs/capabilities/)
   shows where their roles differ.
 - **Waterline.** The Server can serve Waterline, the operator UI. Its
   selected-run detail and history export carry typed history events, waits,

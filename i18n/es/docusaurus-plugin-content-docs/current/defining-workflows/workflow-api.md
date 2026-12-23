@@ -98,6 +98,5 @@ workflow y las operaciones de servicio se tratan en sus propias páginas:
 [Streams de workflow](../polyglot/workflow-streams.md) y
 [Operaciones de servicio](../polyglot/service-operations.md).
 
-El [Índice de capacidades](/docs/capabilities/) enumera el soporte de cada SDK
-para cada funcionalidad, incluidas las que esta tabla marca como no
-proporcionadas.
+[Qué admite cada SDK](/docs/capabilities/) muestra las diferencias entre los
+SDK.

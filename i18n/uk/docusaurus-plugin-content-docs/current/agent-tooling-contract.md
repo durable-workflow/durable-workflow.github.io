@@ -106,6 +106,6 @@ dw system:repair-pass --output=json
 
 - [Розробка за допомогою AI](./ai-assisted-development.md)
 - [Робочий цикл агента](./agent-operating-loop.md)
-- [Можливості клієнтів і worker](./polyglot/cli-python-parity.md)
+- [Що підтримує кожен SDK](./capabilities.md)
 - [Довідник HTTP API Server](./polyglot/server-api-reference.md)
 - [Моніторинг](./monitoring.md)

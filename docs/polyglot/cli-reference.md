@@ -903,5 +903,3 @@ For support bundles, collect `dw doctor --output=json`,
 - [CLI](./cli.mdx) covers installation, profile setup, and exit-code behavior.
 - [Server](./server.md) documents the HTTP control plane that server-backed
   commands call.
-- [Client and Worker Capabilities](./cli-python-parity.md) compares
-  CLI, Go, PHP, Python, Rust, and TypeScript client and worker surfaces.

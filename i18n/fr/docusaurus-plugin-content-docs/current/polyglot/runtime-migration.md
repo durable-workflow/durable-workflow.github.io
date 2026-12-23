@@ -9,7 +9,7 @@ tags:
 
 # Déplacer les charges entre runtimes {#moving-between-runtimes}
 
-Dirigez les nouveaux démarrages vers la destination pendant que les exécutions existantes se terminent à la source. Cette procédure couvre des Servers indépendants. Un export d’historique conserve des preuves, mais ne transfère pas une exécution active issue de Server. L’[import embedded v2](./embedded-to-server.md#phase-e-import-eligible-embedded-v2-runs) accepte uniquement les sources embedded éligibles.
+Dirigez les nouveaux démarrages vers la destination pendant que les exécutions existantes se terminent à la source. Cette procédure couvre des Servers indépendants. Un export d’historique conserve des preuves, mais ne transfère pas une exécution active issue de Server. L’[import embedded v2](../laravel-adoption.md#from-embedded-v2) accepte uniquement les sources embedded éligibles.
 
 ## Choisir la destination {#paths}
 

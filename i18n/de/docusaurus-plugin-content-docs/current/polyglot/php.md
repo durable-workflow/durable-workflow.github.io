@@ -696,7 +696,7 @@ deklarierten SDK-Vertrag, nicht übereinstimmenden Paketversionsnummern.
 
 - [Eigenständiger Server](/docs/polyglot/server/)
 - [Worker-Protokoll](/docs/polyglot/worker-protocol/)
-- [Fähigkeitsindex](/docs/capabilities/)
+- [Was jedes SDK unterstützt](/docs/capabilities/)
 - [PHP-Entwicklerportal](https://php.durable-workflow.com/)
 - [PHP-API-Referenz](https://php.durable-workflow.com/api/)
 - [Ausführbarer PHP-Schnellstartvertrag](https://php.durable-workflow.com/quickstart-contract.json)

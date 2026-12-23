@@ -48,7 +48,7 @@ context, workflow visibility, and task-queue health. `GET /api/cluster/info`
 returns the same discovery facts over HTTP.
 [Ask a Server what it supports](./compatibility.md#ask-the-server)
 explains how to decide from them. Check the
-[capability index](./capabilities.md) for the SDK in use before relying on a
+[SDK support table](./capabilities.md) for the SDK in use before relying on a
 feature.
 
 ## 3. Make The Smallest Change
@@ -81,7 +81,7 @@ Use the most specific handle available for the task:
 | Wait for an outcome | `dw workflow:describe <id> --output=json`, `dw workflow:update --wait=completed`, or the SDK handle |
 | Check compatibility | `dw server:info --output=json` and `/api/cluster/info` |
 | Inspect queue health | `dw task-queue:describe <queue> --output=json` |
-| Compare client and worker surfaces | [Client and Worker Capabilities](./polyglot/cli-python-parity.md) |
+| Compare client and worker surfaces | [What each SDK supports](./capabilities.md) |
 | Implement a worker in another language | [Worker Protocol](./polyglot/worker-protocol.md) |
 | Implement an external handler | [External Execution Surface](./polyglot/external-execution.md) |
 

@@ -47,8 +47,8 @@ import TabItem from '@theme/TabItem';
 - **Server, занадто старий або занадто новий для SDK,** відхиляє його ще на
   старті з `unsupported_protocol_version`, а не посеред workflow.
 
-Функції перелічує [Індекс можливостей](./capabilities.md), а кроки описано на
-сторінці [Розгортання worker-ів і Server без
+Функції перелічено на сторінці [Що підтримує кожен SDK](./capabilities.md),
+а кроки описано на сторінці [Розгортання worker-ів і Server без
 зупинки](./polyglot/worker-build-id-rollout.md).
 
 ## Що може змінити випуск {#release-rules}
