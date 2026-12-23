@@ -136,11 +136,6 @@ its heartbeats too. Put it into `tokio::task::spawn_blocking`, as in the example
 PHP can't tell an empty list from an empty map. If your type is a `HashMap` or `BTreeMap`, the SDK accepts an
 empty list as an empty map.
 
-### An older Server {#older-server}
-
-The SDK speaks version 1.20 of the worker protocol. For a Server that offers only 1.19, set
-`WorkerProtocolVersion::V119` with `worker_protocol_version` on the client builder.
-
 ## More in the Rust documentation {#more}
 
 | You want to know | Page |

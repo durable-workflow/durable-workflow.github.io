@@ -25,7 +25,7 @@ Durable Workflow は2つのブリッジ契約を通じて、バージョン付�
 
 Worker は同じメジャー内の古いマイナーを使えます。`1.N` を広告する Server は `M <= N` のとき `X-Durable-Workflow-Protocol-Version: 1.M` を受け入れ、レスポンスに広告中の `1.N` を返します。したがって既定の `1.20` Server は要求バージョン `1.0` から `1.20` を受け入れます。デプロイ前に各 SDK の必要マイナーと任意の機能プロファイルを確認してください。欠落・不正なヘッダー、異なるメジャー、Server より新しい Worker マイナーは安全側に失敗します。
 
-PHP SDK 2.3.2、Python SDK 2.5.7、Rust SDK 3.5.0 は既定で `1.20` を使います。これらは古い互換 Server 向けに明示的な `1.19` 選択にも対応します。協調キャンセルなどの任意の Worker 機能は引き続き明示的なオプトインです。プロトコルバージョンの選択では有効になりません。有効にする方法は、各 [SDK](/docs/capabilities/) のページで説明しています。
+各 SDK は既定で `1.20` を使います。協調キャンセルなどの任意の Worker 機能は引き続き明示的なオプトインです。プロトコルバージョンの選択では有効になりません。有効にする方法は、各 [SDK](/docs/capabilities/) のページで説明しています。
 
 プログラムからプロトコルの完全な説明を取得できます。
 
@@ -45,7 +45,7 @@ $summary = WorkerProtocolVersion::describe();
 
 登録レスポンスにはその登録でネゴシエートされた内容が含まれるため、どちらのオブジェクトとも異なる場合があります。たとえばワークフロータスクのターンは、プロトコル 1.24 でそれを求めて登録した Worker の登録レスポンスにだけ現れます。
 
-Worker は、このオブジェクトをすべてのレスポンスで受け取らずに済ませられます。Worker プレーンのリクエストで `X-Durable-Workflow-Server-Capabilities-Digest` を送り、保持している機能のダイジェスト、またはまだ何も保持していなければ `none` を指定します。すると、Worker がすでに保持しているコピーはダイジェスト文字列（`sha256:` と小文字 16 進数 64 桁）として返されます。変更された機能は `digest` メンバー付きの完全なオブジェクトとして返されます。ヘッダーのないリクエストは完全なオブジェクトを受け取ります。空のポーリングは約 19 KB から 200 バイト未満に減ります。解決できないダイジェスト文字列を受け取った Worker は、そのレスポンスを保持し、代わりに `GET /api/cluster/info` の `worker_protocol.answer_capabilities` を使います。3.72.0 より前の Server はこのメンバーを送らないため、その場合は `worker_protocol.server_capabilities` を使ってください。リクエストが重なったときのダイジェストの解決方法を含むルールは、[Worker プロトコル OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) の `x-durable-workflow-server-capabilities-digest` にあります。
+Worker は、このオブジェクトをすべてのレスポンスで受け取らずに済ませられます。Worker プレーンのリクエストで `X-Durable-Workflow-Server-Capabilities-Digest` を送り、保持している機能のダイジェスト、またはまだ何も保持していなければ `none` を指定します。すると、Worker がすでに保持しているコピーはダイジェスト文字列（`sha256:` と小文字 16 進数 64 桁）として返されます。変更された機能は `digest` メンバー付きの完全なオブジェクトとして返されます。ヘッダーのないリクエストは完全なオブジェクトを受け取ります。空のポーリングは約 19 KB から 200 バイト未満に減ります。解決できないダイジェスト文字列を受け取った Worker は、そのレスポンスを保持し、代わりに `GET /api/cluster/info` の `worker_protocol.answer_capabilities` を使います。リクエストが重なったときのダイジェストの解決方法を含むルールは、[Worker プロトコル OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) の `x-durable-workflow-server-capabilities-digest` にあります。
 
 任意のコマンドフィールドを送る前に次を読みます。
 
@@ -60,7 +60,7 @@ Worker は、このオブジェクトをすべてのレスポンスで受け取�
 
 ポーリング前に各 Worker は `POST /api/worker/register` で名前空間、タスクキュー、ランタイム、対応型キー、ローカル容量を登録する必要があります。[名前空間、認証、Worker 登録](/docs/polyglot/namespace-auth-workers)は登録ペイロードとロール別認証契約を固定します。これらの操作を支える実行可能タスク検出とリース割り当てのより広い契約は、[タスクが Worker に届く仕組み](/docs/polyglot/task-queue-admission#task-matching)を参照してください。複数のアクティビティを同じ Worker で実行するには、[Worker セッション](/docs/features/worker-sessions/)を参照してください。
 
-`runtime` は、Worker の基盤となる SDK の名前です: `go`、`php`、`python`、`rust`、`typescript`。Native Server 3.74.0 以降は、SDK を使わずに書かれた Worker 向けに `other` も受け付けます。どの Worker も、最大 128 文字の自由記述テキスト `runtime_detail` を追加できます。
+`runtime` は、Worker の基盤となる SDK の名前です: `go`、`php`、`python`、`rust`、`typescript`。SDK を使わずに書かれた Worker では `other` です。どの Worker も、最大 128 文字の自由記述テキスト `runtime_detail` を追加できます。
 
 ```json
 {"runtime": "other", "runtime_detail": "bash 5.2, curl, jq 1.7"}
@@ -280,22 +280,14 @@ Native Server は `outcome: "waiting_for_history"` で応答し、タスクが�
 - フリートハートビート（`POST /api/worker/heartbeat`）
 - ワーカーセッションの作成、ハートビート、クローズ
 
-Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送信する必要があります（`DW_WORKER_LEASE_CREDENTIAL=required`）。トークンがない、または古い場合は `409 lease_credential_mismatch`（ワーカーセッションでは `409 stale_worker_registration`）で拒否され、何も変更されません。トークンを保持するワーカーは `POST /api/worker/registrations/{worker_id}/deregister` で登録を解除します。再登録するとトークンが更新されます。`worker_id` は稼働中の 1 つのプロセスだけのものです。稼働中の 2 つのプロセスで共有しないでください。
+すべてのワーカーはこれを送信する必要があります。トークンがない、または古い場合は `409 lease_credential_mismatch`（ワーカーセッションでは `409 stale_worker_registration`）で拒否され、何も変更されません。トークンを保持するワーカーは `POST /api/worker/registrations/{worker_id}/deregister` で登録を解除します。再登録するとトークンが更新されます。`worker_id` は稼働中の 1 つのプロセスだけのものです。稼働中の 2 つのプロセスで共有しないでください。
 
 Worker が再登録すると、次のようになります。
 
 - その Worker のワークフロータスクは、すぐにキューへ戻ります。
 - 実行中のアクティビティはリースを保持します。リースが終わるまで、Worker はクレーム時のトークンでも新しいトークンでも、アクティビティの報告とリースの更新ができます。結果がないままリースが終わった場合は、[再試行ポリシー](../defining-workflows/activities.md#options)に従います。
 
-:::note Server 3.74.0 以前
-
-再登録すると、実行中のアクティビティもキューに戻ります。その場合、再試行ポリシーの内容にかかわらず、もう一度実行されます。
-
-:::
-
-公式 SDK は Go v0.32.0、PHP 3.49.0、Python 2.42.0、Rust 5.11.0 からトークンを送信します。サーバーより先にワーカーを更新してください。`DW_WORKER_LEASE_CREDENTIAL=declared` はロールバック用の一時的な設定で、`lease_registration_token` 機能を宣言したワーカーにのみトークンを要求します。
-
-名前付き名前空間で Rust ワーカーを使う場合は Native Server 3.50.1 以降を、ハートビートタイムアウトのあるアクティビティには Rust SDK 5.11.1 以降を使用してください。どちらのリリースも、トークンを送信するワーカーへのアクティビティの暫定配信を修正します。
+SDK はトークンを自動的に送信します。
 
 ### Worker のハートビート {#worker-heartbeats}
 
@@ -347,12 +339,6 @@ Worker は `POST /api/worker/heartbeat` で登録を有効に保ちます。
 | 同じ `worker_id` が再登録される。 | `stale_worker_registration` で終わる | `stale_worker_registration` で終わる |
 
 すべてのポーリングにトークンを含めてください。トークンを含むポーリングが `stale_worker_registration` で終わったら、その登録は終了しており、Worker は再登録する必要があります。ハートビートが `409 worker_registration_superseded` で拒否された場合も同じですが、そのときは新しい `worker_id` が必要です。
-
-:::note Server 3.73.0 以前
-
-`process_metrics` のないハートビートは、その Worker 自身の開いているポーリングを終わらせます。また、古くなった登録は、トークンを含むポーリングも拒否します。どちらの場合も再登録してください。
-
-:::
 
 ### コマンド型 {#command-types}
 
@@ -562,7 +548,7 @@ Server はシグナルを適用するとき、開いている条件待機を一�
 }
 ```
 
-Native Server 3.69.0 は、`worker_id` フィールドや入れ子の `progress` オブジェクトを `422` と `reason: "unsupported_request_field"` で拒否します。
+Server は、`worker_id` フィールドや入れ子の `progress` オブジェクトを `422` と `reason: "unsupported_request_field"` で拒否します。
 
 `POST /api/worker/activity-tasks/{task_id}/fail` も同じフェンスを送り、失敗内容を `failure` オブジェクトに入れます。Native Server は `failure` だけを読み、最上位の `message`、`exception_type`、`non_retryable` メンバーは無視します。
 
@@ -589,7 +575,7 @@ Worker プロトコル境界を越える各ペイロードバイト文字列に�
 
 `avro` は v2 の型付き値コーデックです。すべてのペイロードは固定再帰スキーマ `durable_workflow.protocol.Value` と標準 Avro single-object フレームを使います。名前付き分岐により、ワークフロー固有スキーマやレジストリなしで、真偽値、符号付き64ビット整数、有限の倍精度浮動小数点数、バイト列、UTF-8 文字列、リスト、文字列キーのマップを保持します。[Avro Value プロトコル](/docs/polyglot/avro-value-protocol/)を参照してください。
 
-Native Server 3.55.0 以降は、同じ Value を JSON で書いた Avro JSON `{"codec":"avro-json","value":…}` で Worker とペイロードをやり取りすることもできます。対象ごとに既定でオフの個別のスイッチがあります。strict Worker にはバイナリを一切送らないため、strict Worker は Avro ライブラリを必要としません。[SDK を使わずに Worker を書く](/docs/polyglot/worker-without-sdk/)を参照してください。
+Server は、同じ Value を JSON で書いた Avro JSON `{"codec":"avro-json","value":…}` で Worker とペイロードをやり取りすることもできます。対象ごとに既定でオフの個別のスイッチがあります。strict Worker にはバイナリを一切送らないため、strict Worker は Avro ライブラリを必要としません。[SDK を使わずに Worker を書く](/docs/polyglot/worker-without-sdk/)を参照してください。
 
 ### ワイヤー形式: ペイロードエンベロープ {#wire-format-payload-envelope}
 

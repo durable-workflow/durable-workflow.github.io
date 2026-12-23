@@ -88,8 +88,6 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Go SDK 1.13.0 及更高版本，需要 Server 声明 `sticky_execution` 和
-`sticky_history_suffix`；在其他 Server 上，Worker 会记录这一情况并在没有缓存的情况下运行。
 `StickyCacheSize` 按运行数限制缓存（默认为 100，最近最少使用的先被淘汰），缓存最多保存 16 MiB
 的历史，条目在 300 秒后过期。参见 Go 文档中的[粘性执行](https://go.durable-workflow.com/sdk/worker/#Config)。
 
@@ -157,7 +155,7 @@ pub fn configure(worker: Worker) -> Result<Worker> {
 }
 ```
 
-Rust SDK 3.4.0 及更高版本。缓存默认关闭。它保存的是编码后的历史，而不是活的工作流实例，
+缓存默认关闭。它保存的是编码后的历史，而不是活的工作流实例，
 每次重放都会解码一个全新的快照。`Worker::sticky_cache_metrics()` 返回其计数。参见 Rust 文档中的
 [有界粘性执行](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)。
 
@@ -184,7 +182,7 @@ export function ordersWorker(
 }
 ```
 
-TypeScript SDK 0.4.0 及更高版本。粘性执行默认开启，保留 100 个运行，TTL 为 300 秒；
+粘性执行默认开启，保留 100 个运行，TTL 为 300 秒；
 `stickyCacheSize: 0` 会将其关闭。Worker 把正在运行的工作流本身保留在内存中，
 因此预热的任务只需新事件即可让它继续执行。Worker 为这些运行保留的历史以每个 Worker 约 16 MiB 为上限。
 参见 TypeScript SDK 指南中的[运行 Worker](../polyglot/typescript.md#worker)。

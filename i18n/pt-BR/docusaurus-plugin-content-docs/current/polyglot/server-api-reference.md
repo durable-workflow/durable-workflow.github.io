@@ -221,8 +221,7 @@ Server nativo lê estes membros e ignora qualquer outro:
   elemento como um valor Avro: um inteiro JSON é um `long`, um número com
   parte fracionária é um `double`, um array é uma lista e um objeto é um mapa
   com chaves string. JSON puro não consegue expressar bytes.
-- **Um objeto JSON que não é um envelope.** Os valores de seus membros são os
-  argumentos posicionais, na ordem do documento.
+- **Um objeto JSON que não é um envelope.** Ele é o único argumento.
 - **Um envelope Avro**, `{"codec": "avro", "blob": "<base64>"}`, cujo Value é a
   lista de argumentos. Use-o para bytes ou para valores que você mesmo
   codificou.
@@ -246,7 +245,7 @@ Server os ignora.
 
 ### Chaves de comando de sinais e atualizações {#command-keys}
 
-O `request_id` no corpo de um sinal ou de uma atualização é uma chave de comando na instância do workflow. O Server nativo 3.9.2 e posteriores aplicam este contrato e o anunciam como `capabilities.command_request_keys` em `GET /api/cluster/info`. Os cabeçalhos `X-Request-Id` e `X-Correlation-Id` servem apenas para correlação. Uma requisição sem `request_id` no corpo é sempre um novo comando.
+O `request_id` no corpo de um sinal ou de uma atualização é uma chave de comando na instância do workflow. Os cabeçalhos `X-Request-Id` e `X-Correlation-Id` servem apenas para correlação. Uma requisição sem `request_id` no corpo é sempre um novo comando.
 
 - **Mesma intenção.** Uma repetição com a mesma chave, a mesma operação, o mesmo nome, os mesmos argumentos tipados e o mesmo destino de execução retorna o recibo original e não grava nada. O recibo mantém o `command_id` e o `run_id` originais e, para uma atualização, o `update_id`, com `retained: true` e `intent_verified: true`. Uma nova admissão informa `retained: false`. O Server encontra o recibo antes de verificar a execução, então uma repetição depois que a execução foi encerrada ou continuou como nova ainda o recebe. Valores tipados são comparados exatamente: `1`, `1.0` e `"1"` são diferentes, enquanto a ordem das chaves de um mapa não importa.
 - **Intenção diferente.** A mesma chave com nome, argumentos ou destino de execução diferentes é recusada com `409`, `reason: "request_id_conflict"` e `outcome: "rejected_request_id_conflict"`. `retained_command_id` identifica o comando original e `conflict` lista as partes que diferem (`name`, `arguments` ou `target_or_arguments`). Nada é gravado, e a chave mantém seu recibo original. Nunca reenvie essa requisição sem alterações: envie a entrada original para ler o recibo ou use uma nova chave para uma nova entrada.
@@ -255,18 +254,16 @@ O `request_id` no corpo de um sinal ou de uma atualização é uma chave de coma
 - **Formato da chave.** As chaves têm de 1 a 255 caracteres Unicode, são opacas e diferenciam maiúsculas de minúsculas, sem normalização. Chaves vazias ou mais longas são recusadas sem admissão.
 - **Tempo de vida.** Um sinal recusado, como `run_not_active`, não reserva sua chave. Uma chave dura enquanto seu comando estiver retido. Quando a retenção remove os detalhes de uma execução, uma requisição posterior com essa chave é um novo comando.
 
-Antes da 3.9.0, uma chave de sinal repetida registrava um segundo sinal, e uma atualização repetida com argumentos alterados retornava o recibo original.
-
 Os clientes oficiais escolhem ou geram uma chave antes do envio, para que a chave sobreviva a uma resposta perdida:
 
 | Cliente | Fornecer uma chave | Recusas |
 | --- | --- | --- |
-| Go SDK 1.0.0+ | `client.SignalWithRequestID()` e `client.PrepareSignal()` recebem uma chave; `client.Signal()` não envia nenhuma. `UpdateOptions.RequestID` em `client.StartUpdate()` e `client.PrepareUpdate()`. Caso contrário, `StartUpdate()` gera uma chave `sdk-go-update-…` por chamada. | `*client.Error` com `Code` `request_id_conflict` ou `request_id_ambiguous`. `*client.UpdateRequestError` mantém o `RequestID` da atualização. |
-| PHP SDK 3.17.0+ | O argumento `requestId` de `Client::signalWorkflow()`, `updateWorkflow()` e `updateWorkflowReceipt()`, ou de `signal()` e `update()` do handle. Caso contrário, uma chave `sdk-php-signal-…` ou `sdk-php-update-…` por chamada. | `SignalFailed` ou `UpdateFailed`: `isRequestIdConflict()` com `conflict()` e `retainedCommandId()`; `isRequestIdAmbiguous()` a partir do PHP SDK 3.21.0 |
-| Python SDK 2.19.1+ | `request_id=` em `Client.signal_workflow()`, `update_workflow()`, `handle.signal()` e `handle.update()`. Caso contrário, uma chave `sdk-python-signal-…` ou `sdk-python-update-…` por chamada. | `SignalFailed` ou `UpdateFailed` com `reason` `request_id_conflict` ou `request_id_ambiguous`, além de `request_id` e `details` |
-| Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`, `update_workflow()`, `update_workflow_receipt()` e os métodos correspondentes de `WorkflowHandle`. `Client::generate_signal_request_id()` e `generate_update_request_id()` retornam uma chave antecipadamente. | `Error::request_id_conflict()` e `Error::request_id_ambiguous()` |
-| SDK TypeScript 0.1.1+ | `requestId` nas opções de `handle.update()`, `client.signalWithStart()` e, a partir da 0.2.0, `handle.signalWithOptions()`. Caso contrário, uma chave `sdk-typescript-…` por chamada. Antes da 0.2.0, `handle.signal()` não envia nenhuma. | `ServerError` com `reason` `request_id_conflict` ou `request_id_ambiguous` |
-| CLI 2.11.0+ | `--request-id` em `workflow:signal` e `workflow:update`. Caso contrário, uma chave `cli-signal-…` ou `cli-update-…` por invocação. | Código de saída `9` para `request_id_conflict` e `10` para `request_id_ambiguous` |
+| Go SDK | `client.SignalWithRequestID()` e `client.PrepareSignal()` recebem uma chave; `client.Signal()` não envia nenhuma. `UpdateOptions.RequestID` em `client.StartUpdate()` e `client.PrepareUpdate()`. Caso contrário, `StartUpdate()` gera uma chave `sdk-go-update-…` por chamada. | `*client.Error` com `Code` `request_id_conflict` ou `request_id_ambiguous`. `*client.UpdateRequestError` mantém o `RequestID` da atualização. |
+| PHP SDK | O argumento `requestId` de `Client::signalWorkflow()`, `updateWorkflow()` e `updateWorkflowReceipt()`, ou de `signal()` e `update()` do handle. Caso contrário, uma chave `sdk-php-signal-…` ou `sdk-php-update-…` por chamada. | `SignalFailed` ou `UpdateFailed`: `isRequestIdConflict()` com `conflict()` e `retainedCommandId()`; `isRequestIdAmbiguous()` |
+| Python SDK | `request_id=` em `Client.signal_workflow()`, `update_workflow()`, `handle.signal()` e `handle.update()`. Caso contrário, uma chave `sdk-python-signal-…` ou `sdk-python-update-…` por chamada. | `SignalFailed` ou `UpdateFailed` com `reason` `request_id_conflict` ou `request_id_ambiguous`, além de `request_id` e `details` |
+| Rust SDK | `Client::signal_workflow_with_request_id()`, `update_workflow()`, `update_workflow_receipt()` e os métodos correspondentes de `WorkflowHandle`. `Client::generate_signal_request_id()` e `generate_update_request_id()` retornam uma chave antecipadamente. | `Error::request_id_conflict()` e `Error::request_id_ambiguous()` |
+| SDK TypeScript | `requestId` nas opções de `handle.update()`, `client.signalWithStart()` e `handle.signalWithOptions()`. Caso contrário, uma chave `sdk-typescript-…` por chamada. | `ServerError` com `reason` `request_id_conflict` ou `request_id_ambiguous` |
+| CLI | `--request-id` em `workflow:signal` e `workflow:update`. Caso contrário, uma chave `cli-signal-…` ou `cli-update-…` por invocação. | Código de saída `9` para `request_id_conflict` e `10` para `request_id_ambiguous` |
 
 Go, PHP, Rust, TypeScript e a CLI enviam cada sinal ou atualização uma única vez e nunca os reenviam por conta própria. A política de repetição de transporte do Python reenvia a mesma chave. Uma chave gerada existe apenas para aquela chamada, então salve sua própria chave quando uma repetição precisar sobreviver a uma reinicialização do processo. Repita com a mesma chave e a mesma entrada:
 
@@ -318,15 +315,9 @@ match client
 dw workflow:signal order-123 approve --input='["Grace"]' --request-id=approve-order-123
 ```
 
-A CLI exibe `Retained: yes` para um recibo retido. A partir da CLI 2.11.0, um recibo legado exibe `Intent Verified: no (legacy receipt; the Server did not compare this command's intent with it)`. Uma chave de comando admite um sinal ou uma atualização uma única vez. Ela não torna os efeitos das atividades do workflow exatamente únicos, então mantenha a idempotência da aplicação para efeitos externos.
+A CLI exibe `Retained: yes` para um recibo retido. Uma chave de comando admite um sinal ou uma atualização uma única vez. Ela não torna os efeitos das atividades do workflow exatamente únicos, então mantenha a idempotência da aplicação para efeitos externos.
 
 ### Redrive nativo de temporizadores disparados e relógios de replay {#native-redrive-timers}
-
-:::note Disponível a partir do Server nativo 3.11.0
-
-O Server nativo [3.11.0](https://github.com/durable-workflow/server/releases/tag/3.11.0) aceita os temporizadores simples concluídos e escreve os relógios de replay descritos nesta seção. Versões nativas anteriores recusam temporizadores disparados com `unsupported_history`.
-
-:::
 
 Para uma execução elegível que falhou em uma atividade, o novo código aceita um temporizador simples concluído antes da falha. Seu passo único deve conter exatamente um par ordenado `TimerScheduled` / `TimerFired` com a mesma `timer_id` de origem. O sucessor escreve o par com um novo ID compartilhado, não cria linha nem tarefa de temporizador e continua na atividade que falhou sem aguardar o temporizador novamente. O histórico de origem permanece intacto.
 
@@ -339,13 +330,11 @@ O `TimerFired` reutilizado identifica o predecessor imediato em `reused_from_run
 
 Temporizadores cancelados continuam como `unsupported_history`. Colisões de passos, lacunas e limites de falha inválidos mantêm suas recusas explícitas. [Quando uma execução com falha aceita redrive](../failures-and-recovery.md#redrive-eligibility) lista as demais etapas que um redrive reutiliza e todas as recusas. Describe e redrive compartilham elegibilidade estrutural; a comparação de fingerprint do worker continua sendo aplicada ao solicitar redrive.
 
-A [coorte real de workers frios PHP/Python/Rust](https://github.com/durable-workflow/server/issues/980#issuecomment-6865541932) deve manter a mesma definição/fingerprint durante substituição fria e redrives repetidos. Ela compara instantes UTC analisados com precisão completa contra um `TimerFired` de origem observado com fração não nula, preserva o histórico de origem e verifica contagens originais de callbacks, nova identidade do temporizador e ausência de trabalho repetido. Renderizar segundos inteiros não comprova essa precisão; o histórico instalado não pode ser reescrito para fornecê-la. Testes de código com timestamps controlados são evidências separadas.
-
-Os recibos instalados de workers a frio com SDKs publicados passaram contra o Server nativo 3.11.0 para PHP SDK 3.18.3, Python SDK 2.17.2 e Rust SDK 4.18.0 ([Server #980](https://github.com/durable-workflow/server/issues/980)). O servidor armazena esses relógios com precisão de milissegundos. O [trabalho de precisão/referência do Core](https://github.com/durable-workflow/workflow/issues/992) continua separado sob [Server #980](https://github.com/durable-workflow/server/issues/980). A mudança não adiciona relógios de entrada comum a um SDK que não os anuncia; SDKs inalterados não precisam de versão nova só para alinhar números. As formas de protocolo, OpenAPI e catálogo permanecem iguais.
+O Server armazena esses relógios com precisão de milissegundos.
 
 ## Iniciar atividades independentes {#standalone-activities}
 
-Uma atividade independente roda diretamente em um worker do SDK. O Server nativo 3.14.0 ou posterior aceita estas políticas de duplicidade. Use `POST /api/activities` com um tipo registrado. `GET /api/activities` lista os jobs e `GET /api/activities/{activity_id}` descreve a execução atual. Consulte essa rota até o estado terminal para obter o resultado ou a falha.
+Uma atividade independente roda diretamente em um worker do SDK. Use `POST /api/activities` com um tipo registrado. `GET /api/activities` lista os jobs e `GET /api/activities/{activity_id}` descreve a execução atual. Consulte essa rota até o estado terminal para obter o resultado ou a falha.
 
 ```bash
 curl -X POST "$SERVER/api/activities" \
@@ -364,7 +353,7 @@ curl -X POST "$SERVER/api/activities" \
 
 Uma execução nova retorna HTTP 201. Para um ID ativo, a política padrão `fail` retorna HTTP 409 com `activity_already_started`. Uma nova tentativa com o mesmo ID e `use-existing` retorna HTTP 200 com os IDs originais do run e da execução. O tipo e a entrada originais são preservados. Um ID encerrado inicia um run novo com qualquer política. Use um ID único por job distinto.
 
-O limite padrão de uma solicitação é de 2 MiB. Solicitações acima do limite retornam HTTP 413 `payload_too_large`. Para entradas grandes, use o armazenamento externo de payload do namespace. A admissão de armazenamento, a drenagem das filas e a política de retenção do Server se aplicam. Um ID desconhecido retorna HTTP 404. [Campos, prazos e retenção](https://github.com/durable-workflow/server/blob/3.19.0/docs/server-reference.md#standalone-activities)
+O limite padrão de uma solicitação é de 2 MiB. Solicitações acima do limite retornam HTTP 413 `payload_too_large`. Para entradas grandes, use o armazenamento externo de payload do namespace. A admissão de armazenamento, a drenagem das filas e a política de retenção do Server se aplicam. Um ID desconhecido retorna HTTP 404. [Campos, prazos e retenção](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#standalone-activities)
 
 ## Namespace e armazenamento {#namespace-and-storage}
 
@@ -377,8 +366,8 @@ armazenamento externo exigem admin.
 | `POST` | `/api/namespaces` | Cria um namespace. |
 | `GET` | `/api/namespaces/{namespace}` | Descreve retenção, metadados e política de armazenamento. |
 | `PUT` | `/api/namespaces/{namespace}` | Atualiza metadados ou retenção. |
-| `POST` | `/api/namespaces/{namespace}/retention-plan` | Visualiza uma política de retenção proposta sem aplicá-la. Server nativo 3.30.0 e posteriores. |
-| `POST` | `/api/namespaces/{namespace}/retention-plan/apply` | Aplica uma política de retenção planejada somente enquanto o plano ainda for válido. Server nativo 3.30.0 e posteriores. |
+| `POST` | `/api/namespaces/{namespace}/retention-plan` | Visualiza uma política de retenção proposta sem aplicá-la. |
+| `POST` | `/api/namespaces/{namespace}/retention-plan/apply` | Aplica uma política de retenção planejada somente enquanto o plano ainda for válido. |
 | `PUT` | `/api/namespaces/{namespace}/external-storage` | Configura a política de armazenamento externo de payloads. |
 | `POST` | `/api/storage/test` | Grava e lê payloads pequeno e grande pelo driver externo configurado. |
 
@@ -647,13 +636,10 @@ já existe.
 `capability_manifest` do seu registro, junto com `workflow_task_turns`, no
 protocolo de workers 1.24, e a resposta de registro confirma isso. Uma tarefa
 de workflow, consulta ou validação de atualização com flags vai somente para um
-registro assim. Leitores são distribuídos no Go SDK v0.18.0, PHP SDK 3.54.0,
-Python SDK 2.46.0 e Rust SDK 5.14.0.
+registro assim.
 
-**Quando a autoria está disponível.** Versões do Server até 3.56.0 persistem,
-reproduzem em replay, exportam e importam flags, mas recusam toda proposta.
-Versões posteriores aceitam propostas e anunciam `sdk_behavior_flags_authoring`
-em `worker_protocol.server_capabilities`, separado da capacidade de leitor. Uma
+**Propor uma flag.** O Server anuncia `sdk_behavior_flags_authoring` em
+`worker_protocol.server_capabilities`, separado da capacidade de leitor. Uma
 resposta de registro só o traz ao lado da confirmação do leitor. O servidor
 registra uma proposta somente quando:
 
@@ -731,7 +717,7 @@ Evite atributos de alta cardinalidade em painéis de operação ou rótulos de m
 
 ### Autoridade do resumo de despacho dos agendamentos {#schedule-dispatch-summary}
 
-O Server nativo 3.10.0 publicado adiciona um `dispatch_summary` completo com `version: 1`, `state`, `last_outcome` e `buffered_actions_count` aos itens de listagem e respostas describe dos agendamentos. Produtores anteriores omitem o campo; lista vazia não comprova suporte. Inspecione o campo completo em vez de inferir suporte pela versão. O [contrato de agendamentos da tag](https://github.com/durable-workflow/server/blob/3.10.0/docs/server-reference.md#schedules) define o formato exato.
+O Server adiciona um `dispatch_summary` completo com `version: 1`, `state`, `last_outcome` e `buffered_actions_count` aos itens de listagem e respostas describe dos agendamentos. O [contrato de agendamentos](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#schedules) define o formato exato.
 
 | Estado | Último resultado | Contagem atual do buffer |
 |---|---|---|

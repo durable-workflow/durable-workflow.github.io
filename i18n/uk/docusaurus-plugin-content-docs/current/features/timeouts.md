@@ -232,13 +232,11 @@ durable timer або очікування з тайм-аутом у коді wor
 компенсацію ідемпотентною й виконуйте її на кожному шляху, який може
 повернути значення після робочого дедлайну.
 
-Worker-и оголошують `timeout_cleanup`, коли ввімкнено кооперативне скасування:
-Go SDK 1.20.0 і новіші, PHP SDK 3.32.0 і новіші, Python SDK 2.24.0 і новіші
-та Rust SDK 4.25.0 і новіші. Worker-и TypeScript SDK 0.3.0 і новіших, що
-виконують workflows, оголошують її без явного ввімкнення. Під час прийняття старту
-перевіряється лише те, що її підтримує щонайменше один живий worker у
-черзі, тож оновіть кожен worker у черзі, перш ніж запускати там запуски з
-`timeout_cleanup_seconds`.
+Worker-и на Go, PHP, Python і Rust оголошують можливість `timeout_cleanup`, коли
+ввімкнено кооперативне скасування. Worker-и на TypeScript, що виконують workflows,
+оголошують її завжди. Під час прийняття старту перевіряється лише те, що її
+підтримує щонайменше один живий worker у черзі, тож оновіть кожен worker у черзі,
+перш ніж запускати там запуски з `timeout_cleanup_seconds`.
 
 Усі п'ять SDK задають цей запас часу під час старту, signal-with-start і
 старту дочірнього workflow: <SdkSupport feature="timeout_cleanup_on_start" />. Кожен із них перевіряє запас часу перед
@@ -327,9 +325,9 @@ Activity має [типово одну спробу](../defining-workflows/activ
 В одному виклику тайм-аут heartbeat не може перевищувати тайм-аут
 start-to-close, а ні тайм-аут start-to-close, ні тайм-аут schedule-to-start не
 можуть перевищувати тайм-аут schedule-to-close; інакше Server відхиляє
-завершення. У Native Server 3.35.0 і новіших activity, яка не задає жодного з
-тайм-аутів start-to-close, schedule-to-close і heartbeat, отримує
-[типовий дедлайн в одну годину](../defining-workflows/activities.md#options).
+завершення. Activity, яка не задає жодного з тайм-аутів start-to-close,
+schedule-to-close і heartbeat, отримує [типовий дедлайн в одну
+годину](../defining-workflows/activities.md#options).
 
 Коли минає дедлайн, Server закриває спробу. Він планує повторну спробу за
 записаною політикою повторних спроб activity або записує термінальну подію

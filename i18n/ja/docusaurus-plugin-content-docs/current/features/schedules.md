@@ -40,8 +40,7 @@ import TabItem from '@theme/TabItem';
 名前空間内で同じ ID を持つ二つ目のスケジュールは `409 schedule_already_exists` で拒否され、
 不明な ID は `404 schedule_not_found` を返します。`search_attributes` は、ワークフロー開始時と同じく名前空間に登録された検索属性に照らして検証され、
 スケジュールが開始するすべての実行にコピーされます。`search_attributes` を含む更新は以降の実行の値を置き換え、
-空の値は削除します。スケジュール一覧の `query` でこれらを絞り込めます。3.71.0 より前の Native Server は、
-空でない `search_attributes` を `422 schedule_search_attributes_unavailable` で拒否します。
+空の値は削除します。スケジュール一覧の `query` でこれらを絞り込めます。
 
 すべてのライフサイクルの変更はスケジュール自身の監査ストリームに記録され、スケジュールが
 開始するすべての実行は `ScheduleTriggered` イベントを記録します。[履歴](#history-event-types)を
@@ -153,7 +152,7 @@ async def create_nightly_report(client: Client) -> None:
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-Rust SDK 6.8.0 から、`Client::create_schedule` はスケジュールを作成し、`ScheduleHandle` を
+`Client::create_schedule` はスケジュールを作成し、`ScheduleHandle` を
 返します。このハンドルでスケジュールの説明、更新、一時停止、再開、トリガー、バックフィル、
 履歴の読み取り、削除を行えます。`Client::schedule_handle` は既存のスケジュールを指定し、
 `Client::list_schedules` はスケジュールをページ単位で一覧します。

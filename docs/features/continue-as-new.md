@@ -245,8 +245,7 @@ at the time of the task, so on replay an earlier step sees the later total.
 Read them only at a point where the decision can't change on replay, such as
 once at the start of the run.
 
-The Go SDK from 1.20.0, the PHP SDK from 3.63.0, the Python SDK from
-2.56.0 and the TypeScript SDK from 0.3.0 record the reading instead. Each
+The Go, PHP, Python and TypeScript SDKs record the reading instead. Each
 returns the same figures for the current task, records them in history as a
 `durable-workflow.history-budget` side effect, and returns the recorded value
 on every replay. A loop can check

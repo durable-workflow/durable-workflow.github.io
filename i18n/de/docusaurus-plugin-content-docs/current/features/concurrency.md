@@ -418,21 +418,20 @@ Paar gegen die Liste des Servers, bevor sie etwas senden.
 
 ### Paare, die der Server annimmt {#selection-pairs}
 
-Native Server 3.69.0 listet neun Paare auf, in beliebiger Reihenfolge. Eine
-Kindgruppe ist eine parallele Gruppe von Kind-Workflows, die als ein Mitglied
-verwendet wird.
+Der Server nimmt neun Paare an, in beliebiger Reihenfolge. Eine Kindgruppe ist
+eine parallele Gruppe von Kind-Workflows, die als ein Mitglied verwendet wird.
 
-| Paar | Server | Go | PHP und Python | Rust | TypeScript |
-| --- | --- | --- | --- | --- | --- |
-| Aktivität und Timer | 3.49.0 und neuer | Ja | Ja | Ja | Ja |
-| Kind und Signal | Ja | Ja (1.11.0) | Nicht vorhanden | Ja | Ja |
-| Kind und Bedingung | Ja | Ja (1.12.0) | Ja | Ja | Ja |
-| Kindgruppe und Signal | Ja | Ja (1.12.0) | Nicht vorhanden | Ja | Nicht vorhanden |
-| Kindgruppe und Bedingung | Ja | Ja (1.12.0) | Ja | Ja | Nicht vorhanden |
-| Zwei Signale mit unterschiedlichen Namen | Ja | Ja (1.11.0) | Nicht vorhanden | Ja | Ja |
-| Kind und Timer | 3.67.0 und neuer | Ja (1.17.0) | Ja | Ja | Ja |
-| Kindgruppe und Timer | 3.67.0 und neuer | Ja (1.17.0) | Ja | Ja | Nicht vorhanden |
-| Timer und Bedingung | 3.67.0 und neuer | Ja (1.17.0) | Ja | Ja | Ja |
+| Paar | Go | PHP und Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- |
+| Aktivität und Timer | Ja | Ja | Ja | Ja |
+| Kind und Signal | Ja | Nicht vorhanden | Ja | Ja |
+| Kind und Bedingung | Ja | Ja | Ja | Ja |
+| Kindgruppe und Signal | Ja | Nicht vorhanden | Ja | Nicht vorhanden |
+| Kindgruppe und Bedingung | Ja | Ja | Ja | Nicht vorhanden |
+| Zwei Signale mit unterschiedlichen Namen | Ja | Nicht vorhanden | Ja | Ja |
+| Kind und Timer | Ja | Ja | Ja | Ja |
+| Kindgruppe und Timer | Ja | Ja | Ja | Nicht vorhanden |
+| Timer und Bedingung | Ja | Ja | Ja | Ja |
 
 Die SDKs für PHP und Python haben kein Signalwarte-Mitglied; warten Sie
 stattdessen auf eine Bedingung über den Zustand des Signals. TypeScript-Mitglieder

@@ -147,12 +147,6 @@ Lagern Sie sie wie im Beispiel in `tokio::task::spawn_blocking` aus.
 PHP kann eine leere Liste nicht von einer leeren Map unterscheiden. Ist Ihr Typ
 eine `HashMap` oder `BTreeMap`, nimmt das SDK eine leere Liste als leere Map an.
 
-### Ein älterer Server {#older-server}
-
-Das SDK spricht Version 1.20 des Worker-Protokolls. Für einen Server, der nur
-1.19 anbietet, setzen Sie im Client-Builder mit `worker_protocol_version` den
-Wert `WorkerProtocolVersion::V119`.
-
 ## Mehr in der Rust-Dokumentation {#more}
 
 | Sie möchten wissen | Seite |

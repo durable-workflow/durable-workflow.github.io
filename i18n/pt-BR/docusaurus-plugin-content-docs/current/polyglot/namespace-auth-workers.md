@@ -66,10 +66,10 @@ alterar namespaces nem executar passagens de manutenção do sistema.
 
 ### Token recusado por espaços em branco {#token-whitespace}
 
-O Native Server 3.5.0 e versões posteriores recusam a inicialização se
-`DW_AUTH_TOKEN`, `DW_WORKER_TOKEN`, `DW_OPERATOR_TOKEN`, `DW_ADMIN_TOKEN` ou uma
-configuração legada de token contiver espaços em branco no início ou no fim,
-ou um caractere de controle. O diagnóstico identifica a configuração e informa
+O Server recusa a inicialização se `DW_AUTH_TOKEN`, `DW_WORKER_TOKEN`,
+`DW_OPERATOR_TOKEN`, `DW_ADMIN_TOKEN` ou uma configuração legada de token
+contiver espaços em branco no início ou no fim, ou um caractere de controle. O
+diagnóstico identifica a configuração e informa
 `has leading or trailing whitespace or a control character`. Ele não inclui o
 valor do token.
 
@@ -235,7 +235,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `capability_manifest` | sim, na versão atual do protocolo | Objeto com uma entrada para cada um de `local_activities`, `worker_sessions` e `sticky_execution`. Um worker sem o recurso envia `{"supported": false}` nessa entrada. |
 | `workflow_command_contracts` | não | Por tipo de workflow, os `signals`, `queries` e `updates` que ele trata. As entradas de `query_contracts` e `update_contracts` são `{"name": ..., "parameters": [{"name": ..., "type": ...}]}`; `update_validators` lista as atualizações que têm validador. |
 
-Sem `capability_manifest`, o Native Server 3.69.0 responde `422` com `reason: "validation_failed"` e "The capability manifest field is required." Quando falta uma entrada, responde "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."
+Sem `capability_manifest`, o Server responde `422` com `reason: "validation_failed"` e "The capability manifest field is required." Quando falta uma entrada, responde "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."
 
 Uma atualização aceita não é entregue enquanto nenhum worker da fila listar `workflow_updates` em `capabilities`. Um handler de sinal declarado, ou seja, um nome em `signals` dentro de `workflow_command_contracts`, é o que permite que um sinal crie uma tarefa de workflow para uma execução que não está esperando esse sinal.
 

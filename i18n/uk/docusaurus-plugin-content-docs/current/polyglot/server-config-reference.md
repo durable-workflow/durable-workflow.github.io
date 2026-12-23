@@ -28,7 +28,7 @@ Server читає середовище один раз під час старт�
 Server. Налаштування, яке Server не може виконати, зупиняє старт. Повідомлення
 про помилку називає налаштування, прийнятне значення й причину.
 
-Server 3.68.0 і новіші читають `DW_INVOCABLE_CARRIERS_PATH` — шлях до файлу `durable-workflow.invocable-carriers.config`. Файл перелічує єдині endpoint, до яких можуть звертатися сервісні виклики, прив'язані до invocable carrier (`invocable_http`). Server читає його один раз під час старту, а некоректний файл зупиняє старт із повідомленням, що називає carrier і порушене правило. Див. [invocable carriers для сервісних викликів](./invocable-carrier.md#service-call-invocable-carriers) і [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) у довіднику Server.
+Server читає `DW_INVOCABLE_CARRIERS_PATH` — шлях до файлу `durable-workflow.invocable-carriers.config`. Файл перелічує єдині endpoint, до яких можуть звертатися сервісні виклики, прив'язані до invocable carrier (`invocable_http`). Server читає його один раз під час старту, а некоректний файл зупиняє старт із повідомленням, що називає carrier і порушене правило. Див. [invocable carriers для сервісних викликів](./invocable-carrier.md#service-call-invocable-carriers) і [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) у довіднику Server.
 
 Server може не брати нову роботу, коли його сховище майже заповнене. Обсяг
 сховища вимірює інша програма на вашому боці й записує результат у локальний
@@ -88,18 +88,17 @@ Server також читає такі налаштування:
   `DW_WATERLINE_SESSION_IDLE_SECONDS` (типово `1800`),
   `DW_WATERLINE_ENV_NAME` і `DW_WATERLINE_ENV_COLOR` (старі назви
   `WATERLINE_ENV_NAME` і `WATERLINE_ENV_COLOR`):
-  [UI Waterline у складі Server](/docs/monitoring#built-in-waterline),
-  починаючи з 3.52.1.
-- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (за замовчуванням `false`, з 3.54.0): `true` або `1` приймає ланцюжок причин у звітах про збої віддалених активностей і оголошує можливість `activity_failure_cause_chain`. З будь-яким значенням, крім `true`, `false`, `1` або `0`, Server не запускається. Після вимкнення збережені ланцюжки та обмеження щодо читачів залишаються. Порядок розгортання описано в розділі [Ланцюжки причин збоїв активностей](/docs/failures-and-recovery#activity-failure-cause-chains).
-- Перемикачі Avro JSON, кожен типово `false`: `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED` (з 3.43.0),
-  `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` (з 3.53.0), `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` і
-  `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED` (з 3.54.0), а з 3.55.0 —
-  `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`, `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`,
-  `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`, `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` і
-  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`, а з 3.56.0 — `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` і
-  `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`. Кожен приймає `true`, `false`, `1` або `0`. З будь-яким
-  іншим значенням, а також з увімкненим перемикачем, перемикачі-вимоги якого вимкнені, Server не
-  запускається. Які з них потрібні вам, пояснює сторінка [Як написати worker без
+  [UI Waterline у складі Server](/docs/monitoring#built-in-waterline).
+- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (за замовчуванням `false`): `true` або `1` приймає ланцюжок причин у звітах про збої віддалених активностей і оголошує можливість `activity_failure_cause_chain`. З будь-яким значенням, крім `true`, `false`, `1` або `0`, Server не запускається. Після вимкнення збережені ланцюжки та обмеження щодо читачів залишаються. Порядок розгортання описано в розділі [Ланцюжки причин збоїв активностей](/docs/failures-and-recovery#activity-failure-cause-chains).
+- Перемикачі Avro JSON, кожен типово `false`: `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`,
+  `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED`, `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED`,
+  `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED`, `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`,
+  `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`, `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`,
+  `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED`,
+  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`, `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` і
+  `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`. Кожен приймає `true`, `false`, `1` або `0`. З
+  будь-яким іншим значенням, а також з увімкненим перемикачем, перемикачі-вимоги якого вимкнені,
+  Server не запускається. Які з них потрібні вам, пояснює сторінка [Як написати worker без
   SDK](/docs/polyglot/worker-without-sdk/#server-settings).
 
 ## Як застосовуються зміни {#how-changes-take-effect}
@@ -247,9 +246,7 @@ HTTP-запиту до того, як завдання workflow, signal, update 
 `DW_MAX_PAYLOAD_BYTES=0` задає нульову межу байтів для звичайних запитів і
 завершень workflow task, тому Server відхиляє непорожні тіла.
 
-Нативний 3.9.2 застосовує наявну межу 255 кодових точок Unicode до ключів команд сигналів і оновлень на всьому шляху прийняття. Багатобайтовий `request_id` із 255 символів приймається; 256 символів відхиляються без прийняття. Це виправляє [відмову за кількістю байтів UTF-8 у 3.9.1](https://github.com/durable-workflow/server/issues/934#issuecomment-6853943056). Ключ повтору — `request_id` у тілі; HTTP-заголовок `X-Request-Id` не є ключем команди.
-
-Нові квитанції сигналів із ключем і прийнятих оновлень у 3.9.2 повертають буквальний `request_id` із `retained:false` та `intent_verified:true`. Збережені квитанції повертають цей ключ із `retained:true` і зберігають початкові ідентичності команди, run та оновлення. Сучасний доказ наміру повідомляє `intent_verified:true`; сумісне застаріле читання до появи намірів — `intent_verified:false`. Квитанції без ключа та мосту не змінюються. Відмови через конфлікт і неоднозначність, а також клієнтські релізи, що їх підтримують, описано в [опублікованому виправленні](https://github.com/durable-workflow/server/releases/tag/3.9.2#command-keys-and-receipts) та розділі [ключі команд сигналів і оновлень](./server-api-reference.md#command-keys).
+Довжина `request_id` рахується в символах, а не в байтах. Див. [ключі команд для сигналів і оновлень](./server-api-reference.md#command-keys).
 
 Поточні значення публікуються під `limits` у відповіді `GET /api/cluster/info`,
 тому клієнти можуть дізнатися їх під час виконання:

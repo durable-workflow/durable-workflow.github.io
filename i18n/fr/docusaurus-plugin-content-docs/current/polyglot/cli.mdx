@@ -96,9 +96,6 @@ Le jeton d’un profil n’est envoyé qu’au Server de ce profil. Si vous en n
 un autre, avec `--server` ou une variable, `dw` continue sans le jeton et vous
 le signale. Passez `--token` si ce Server en demande un.
 
-Avant `dw` 2.41.0, les variables l’emportaient sur `--env`, et un jeton
-enregistré était envoyé à n’importe quel Server.
-
 ## Un Server pour le développement {#server-start-dev}
 
 ```bash
@@ -134,10 +131,6 @@ seule page.
 `--input='["order-1042"]'`. Vous pouvez omettre les crochets quand l’unique
 argument est un objet. `--input-file` lit la même chose dans un fichier, ou sur
 l’entrée standard avec `-`.
-
-Le Server [modifie certaines valeurs des entrées
-JSON](./server-api-reference.md#json-input), par exemple une chaîne vide. Un SDK
-les envoie sans les modifier.
 
 ## Dans les scripts {#scripts}
 

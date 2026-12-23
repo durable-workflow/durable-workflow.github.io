@@ -53,7 +53,7 @@ DW_ADMIN_TOKEN=admin-secret
 
 ### 因空白字符而拒绝令牌 {#token-whitespace}
 
-Native Server 3.5.0 及更高版本会在 `DW_AUTH_TOKEN`、`DW_WORKER_TOKEN`、`DW_OPERATOR_TOKEN`、`DW_ADMIN_TOKEN` 或旧版令牌设置包含首尾空白字符或控制字符时拒绝启动。诊断信息会指明设置名称并显示 `has leading or trailing whitespace or a control character`，不会包含令牌值。
+Server 会在 `DW_AUTH_TOKEN`、`DW_WORKER_TOKEN`、`DW_OPERATOR_TOKEN`、`DW_ADMIN_TOKEN` 或旧版令牌设置包含首尾空白字符或控制字符时拒绝启动。诊断信息会指明设置名称并显示 `has leading or trailing whitespace or a control character`，不会包含令牌值。
 
 常见原因是从末尾带换行符的文件创建 Kubernetes Secret，或者使用了不带 `-n` 的 `echo`。请使用原本应使用的不含空白字符的令牌值创建新的 Secret，不要添加换行符：
 
@@ -179,7 +179,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `capability_manifest` | 是（当前协议版本） | 对象，须为 `local_activities`、`worker_sessions` 和 `sticky_execution` 各提供一个条目。不具备该功能的 Worker 为该条目发送 `{"supported": false}`。 |
 | `workflow_command_contracts` | 否 | 按工作流类型列出其处理的 `signals`、`queries` 和 `updates`。`query_contracts` 和 `update_contracts` 条目为 `{"name": ..., "parameters": [{"name": ..., "type": ...}]}`；`update_validators` 列出带有验证器的更新。 |
 
-缺少 `capability_manifest` 时，Native Server 3.69.0 返回 `422`、`reason: "validation_failed"` 和 "The capability manifest field is required."。缺少某个条目时，返回 "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."。
+缺少 `capability_manifest` 时，Server 返回 `422`、`reason: "validation_failed"` 和 "The capability manifest field is required."。缺少某个条目时，返回 "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."。
 
 只要队列上没有 Worker 在 `capabilities` 中列出 `workflow_updates`，已接受的更新就不会被投递。已声明的信号处理程序，即 `workflow_command_contracts` 中 `signals` 下的名称，使信号能够为未在等待该信号的运行创建工作流任务。
 

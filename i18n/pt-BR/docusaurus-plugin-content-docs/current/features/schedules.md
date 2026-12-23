@@ -47,8 +47,7 @@ Um segundo agendamento com o mesmo ID no namespace é recusado com
 no namespace, como no início de um workflow, e copiados para cada execução que
 o agendamento inicia. Uma atualização com `search_attributes` os substitui para
 as execuções seguintes, e um valor vazio os remove. Uma `query` da lista de
-agendamentos pode filtrar por eles. O Native Server anterior ao 3.71.0 recusa
-`search_attributes` não vazios com `422 schedule_search_attributes_unavailable`.
+agendamentos pode filtrar por eles.
 
 Cada mudança de ciclo de vida é registrada no próprio fluxo de auditoria do
 agendamento, e cada execução que um agendamento inicia registra um evento
@@ -162,12 +161,11 @@ agendamento existente.
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-A partir do SDK de Rust 6.8.0, `Client::create_schedule` cria um agendamento
-e devolve um `ScheduleHandle`, que o descreve, atualiza, pausa, retoma,
-dispara, preenche retroativamente, lê o seu histórico e o exclui.
-`Client::schedule_handle` endereça um agendamento existente e
-`Client::list_schedules` percorre os agendamentos página por página; consulte
-o [SDK de Rust](https://rust.durable-workflow.com/).
+`Client::create_schedule` cria um agendamento e devolve um `ScheduleHandle`,
+que o descreve, atualiza, pausa, retoma, dispara, preenche retroativamente, lê
+o seu histórico e o exclui. `Client::schedule_handle` endereça um agendamento
+existente e `Client::list_schedules` percorre os agendamentos página por
+página; consulte o [SDK de Rust](https://rust.durable-workflow.com/).
 
 ```rust
 use durable_workflow::{

@@ -237,13 +237,11 @@ war, bereits aufgelöst war, kann der Code zurückkehren, ohne die Unterbrechung
 erhalten. Gestalten Sie Kompensationen idempotent und führen Sie sie auf jedem
 Pfad aus, der nach der Arbeitsfrist zurückkehren kann.
 
-Worker melden `timeout_cleanup`, wenn kooperativer Abbruch aktiviert ist: Go
-SDK 1.20.0 und neuer, PHP SDK 3.32.0 und neuer, Python SDK 2.24.0 und neuer
-sowie Rust SDK 4.25.0 und neuer. Worker ab TypeScript SDK 0.3.0, die Workflows
-ausführen, melden es ohne Opt-in. Die Zulassung prüft nur, ob
-mindestens ein aktiver Worker an der Queue es unterstützt. Aktualisieren Sie
-daher jeden Worker an einer Queue, bevor Sie dort Läufe mit
-`timeout_cleanup_seconds` starten.
+Worker in Go, PHP, Python und Rust melden `timeout_cleanup`, wenn kooperativer
+Abbruch aktiviert ist. TypeScript-Worker, die Workflows ausführen, melden es
+immer. Die Zulassung prüft nur, ob mindestens ein aktiver Worker an der Queue
+es unterstützt. Aktualisieren Sie daher jeden Worker an einer Queue, bevor Sie
+dort Läufe mit `timeout_cleanup_seconds` starten.
 
 Alle fünf SDKs setzen das Budget bei einem Start, einem Signal-with-Start und
 einem Kind-Start: <SdkSupport feature="timeout_cleanup_on_start" />. Jedes prüft
@@ -336,9 +334,9 @@ Ohne Wiederholungsrichtlinie ist daher schon der erste Timeout endgültig.
 Bei einem Aufruf darf der Heartbeat-Timeout den Start-to-Close-Timeout nicht
 überschreiten, und weder der Start-to-Close- noch der Schedule-to-Start-Timeout
 darf den Schedule-to-Close-Timeout überschreiten; andernfalls lehnt der Server
-den Abschluss ab. Ab Native Server 3.35.0 erhält eine Aktivität, die weder
-Start-to-Close noch Schedule-to-Close noch Heartbeat setzt, eine
-[Standardfrist von einer Stunde](../defining-workflows/activities.md#options).
+den Abschluss ab. Eine Aktivität, die weder Start-to-Close noch
+Schedule-to-Close noch Heartbeat setzt, erhält eine [Standardfrist von einer
+Stunde](../defining-workflows/activities.md#options).
 
 Wenn eine Frist abläuft, schließt der Server den Versuch. Er plant eine
 Wiederholung nach der aufgezeichneten Wiederholungsrichtlinie der Aktivität oder

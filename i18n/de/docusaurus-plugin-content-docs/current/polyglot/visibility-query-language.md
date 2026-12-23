@@ -139,6 +139,6 @@ Ein erkannter Ausdruck mit Parser-, Feld- oder Typfehler liefert HTTP `422` mit 
 
 ## Waterline {#mode-support}
 
-Öffnen Sie in Waterline 2.24.0 die Filter der Workflow-Liste und geben Sie unter **Visibility Query** einen Ausdruck ein. Speichern Sie die Ansicht, um den Ausdruck zusammen mit den anderen Filtern wiederzuverwenden. Waterline sendet den Ausdruck für den ausgewählten Namespace an den Server.
+Öffnen Sie in Waterline die Filter der Workflow-Liste und geben Sie unter **Visibility Query** einen Ausdruck ein. Speichern Sie die Ansicht, um den Ausdruck zusammen mit den anderen Filtern wiederzuverwenden. Waterline sendet den Ausdruck für den ausgewählten Namespace an den Server.
 
 Diese Referenz folgt dem [veröffentlichten nativen Parser mit Unit-Tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs), der [HTTP-Seitennavigation](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs) und den [Listen-API-Tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs).

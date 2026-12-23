@@ -126,7 +126,7 @@ Worker 会针对已完成的步骤再次调用 `handle()`，以检查这些步�
 生成的 Python Worker 是一个完整的示例，由两个文件组成，共约 400 行，可以作为范本。[Worker 协议](./worker-protocol.md)描述了每个请求。对于只读取 JSON 的 Worker，要点如下：
 
 1. **注册为严格模式：** 在 `capabilities` 中加入 `avro_json_strict_v1`。活动 Worker 还需加入 `avro_json_activity_arguments_v2` 和 `activity_delivery_release_v1`，工作流 Worker 还需加入 `avro_json_workflow_task_responses_v2`。
-2. **检查响应：** 只有当响应中的 `avro_json_strict` 包含相同的能力时，才能请求任务。每次注册都要重新检查，因为较旧的 Server 会忽略这一要求并发送二进制值。
+2. **检查响应：** 每次注册时都要检查。只有当响应中的 `avro_json_strict` 包含相同的能力时，才能请求任务。
 3. **发送 `registration_token`：** 每个请求都要带上该响应中的这个值。
 4. **申报活动：** 执行活动前先调用 `/admit`，执行期间发送心跳。
 5. **保持映射成员的顺序：** 读取和写入时都是如此，不要排序。

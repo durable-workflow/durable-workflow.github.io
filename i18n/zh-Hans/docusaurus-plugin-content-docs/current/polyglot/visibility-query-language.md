@@ -139,6 +139,6 @@ fi
 
 ## Waterline {#mode-support}
 
-在 Waterline 2.24.0 中，打开工作流列表的筛选器，在 **Visibility Query** 中输入表达式。保存视图后，可以将表达式与其他筛选条件一起复用。Waterline 会将表达式发送给 Server，用于所选命名空间。
+在 Waterline 中，打开工作流列表的筛选器，在 **Visibility Query** 中输入表达式。保存视图后，可以将表达式与其他筛选条件一起复用。Waterline 会将表达式发送给 Server，用于所选命名空间。
 
 本参考依据[已发布的原生解析器及其单元测试](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs)、[HTTP 分页实现](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs)和[列表 API 测试](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs)。

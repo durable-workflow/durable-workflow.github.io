@@ -45,11 +45,11 @@ code changes and the handling of runs in progress differ.
 | Processes | Web and CLI processes plus Laravel queue workers or Horizon. | Web and CLI processes plus `php artisan durable-workflow:work`, and the Server. |
 | State and queues | Workflow rows in the application database; workflow, activity and timer jobs in Laravel queues. | History and task state in Server persistence. `DURABLE_WORKFLOW_TASK_QUEUE` names a Server task queue, not a Laravel queue connection. Your database needs no workflow tables. |
 | Workflow and activity identity | PHP class names (v1), or aliases under `workflows.v2.types` (embedded 2.0). | String type keys such as `#[Workflow('orders.fulfill')]`, which workers in any language can serve. |
-| Operator UI | The Waterline Composer package inside the application. | [Waterline built into the Server](/docs/monitoring/#built-in-waterline) from 3.52.1, off until you turn it on. |
+| Operator UI | The Waterline Composer package inside the application. | [Waterline built into the Server](/docs/monitoring/#built-in-waterline), off until you turn it on. |
 
 ## Requirements {#requirements}
 
-The Laravel bridge in PHP SDK 3.51.0 and later needs Laravel 12.77.0 or later
+The Laravel bridge in the PHP SDK needs Laravel 12.77.0 or later
 in 12.x with PHP 8.2 or later, or Laravel 13.46.0 or later in 13.x with PHP
 8.3 or later. See the [PHP SDK requirements](/docs/polyglot/php/#install). An older
 v1 application may need a framework upgrade first. Keep its v1 runtime and
@@ -126,7 +126,7 @@ the old runtime has finished, because those runs still replay them.
 | An activity extends `Activity`, with `execute()` (v1) or `handle()` (embedded 2.0). | A plain class with an `#[Activity('type.key')]` method that receives an `ActivityContext`. Laravel constructs it, so dependencies use the constructor. |
 | `WorkflowStub::make(...)->start(...)` | Inject `LaravelWorkflowClientInterface` and call `start()`. |
 | `$connection`, `$queue` or `WorkflowOptions` select a Laravel queue. | The `task_queue` setting or `DURABLE_WORKFLOW_TASK_QUEUE` selects a Server task queue. |
-| `'30 minutes'` strings in `timer()` and `await()`. | The same strings, `DateInterval` and `CarbonInterval`, from PHP SDK 3.9.0. Rewrite ISO 8601 strings as `new DateInterval(...)`. See [durations](https://php.durable-workflow.com/build/workflows-activities/#durations). |
+| `'30 minutes'` strings in `timer()` and `await()`. | The same strings, `DateInterval` and `CarbonInterval`. Rewrite ISO 8601 strings as `new DateInterval(...)`. See [durations](https://php.durable-workflow.com/build/workflows-activities/#durations). |
 | `WorkflowStub::fake()` | `DurableWorkflow::fake()` for application code, and the SDK's worker test harness for handlers. |
 
 Choose type keys deliberately. From v1, pick a stable string for each workflow
@@ -459,8 +459,7 @@ Runs can only finish on v1. The Server can't import them, and workers in other l
 ### From embedded 2.0 {#from-embedded-v2}
 
 Runs that end soon can stay where they are. The others can move while they are open: a run that waits
-for a signal, a timer or an activity goes on at the Server, with the same workflow ID and history. This
-needs Server 3.75.0 or later.
+for a signal, a timer or an activity goes on at the Server, with the same workflow ID and history.
 
 The Server first checks whether it can continue the run. If not, it says why and stores nothing. Runs that
 have ended can be imported too, to keep all records in one place. They only need the export from step 2, and steps 3 and 4.

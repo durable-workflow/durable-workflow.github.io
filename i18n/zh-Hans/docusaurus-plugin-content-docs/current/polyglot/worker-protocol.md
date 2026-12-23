@@ -25,7 +25,7 @@ Durable Workflow 通过两个桥接契约提供版本化 Worker 协议。这些�
 
 Worker 可以使用同一主版本内较旧的次版本。声明 `1.N` 的服务器在 `M <= N` 时接受 `X-Durable-Workflow-Protocol-Version: 1.M`，并在响应中返回自己声明的 `1.N`。因此，默认的 `1.20` 服务器接受 `1.0` 至 `1.20` 的请求版本。部署前应发现每个 SDK 要求的次版本和可选能力配置。缺失或格式错误的头、不同主版本，以及比服务器更新的 Worker 次版本，均被拒绝处理。
 
-PHP SDK 2.3.2、Python SDK 2.5.7 和 Rust SDK 3.5.0 默认使用 `1.20`。这些版本也支持显式选择 `1.19`，以连接较旧的兼容 Server。包括协作式取消在内的可选 Worker 能力仍需显式启用，选择协议版本不会启用它们。各 [SDK](/docs/capabilities/) 的页面说明了如何启用它们。
+各 SDK 默认使用 `1.20`。包括协作式取消在内的可选 Worker 能力仍需显式启用，选择协议版本不会启用它们。各 [SDK](/docs/capabilities/) 的页面说明了如何启用它们。
 
 可以通过程序获取完整协议描述：
 
@@ -45,7 +45,7 @@ $summary = WorkerProtocolVersion::describe();
 
 注册响应包含该次注册协商的内容，因此可能与这两个对象都不同。例如，工作流任务轮次只会出现在以协议 1.24 注册了它的 Worker 的注册响应中。
 
-Worker 可以不再在每个响应中接收该对象。它在 Worker 平面请求中发送 `X-Durable-Workflow-Server-Capabilities-Digest`，值为它所持有能力的摘要；尚未持有任何能力时为 `none`。此后，Worker 已持有的每个副本都以摘要字符串返回：`sha256:` 加 64 位小写十六进制数字。已变化的能力会带着 `digest` 成员完整返回。不带该请求头的请求会收到完整对象。空轮询从约 19 KB 降到 200 字节以下。收到无法解析的摘要字符串的 Worker 会保留该响应，并改用 `GET /api/cluster/info` 中的 `worker_protocol.answer_capabilities`。3.72.0 之前的服务器不发送该成员；对这些服务器，请使用 `worker_protocol.server_capabilities`。相关规则（包括请求重叠时如何解析摘要）见 [Worker 协议 OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) 中的 `x-durable-workflow-server-capabilities-digest`。
+Worker 可以不再在每个响应中接收该对象。它在 Worker 平面请求中发送 `X-Durable-Workflow-Server-Capabilities-Digest`，值为它所持有能力的摘要；尚未持有任何能力时为 `none`。此后，Worker 已持有的每个副本都以摘要字符串返回：`sha256:` 加 64 位小写十六进制数字。已变化的能力会带着 `digest` 成员完整返回。不带该请求头的请求会收到完整对象。空轮询从约 19 KB 降到 200 字节以下。收到无法解析的摘要字符串的 Worker 会保留该响应，并改用 `GET /api/cluster/info` 中的 `worker_protocol.answer_capabilities`。相关规则（包括请求重叠时如何解析摘要）见 [Worker 协议 OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) 中的 `x-durable-workflow-server-capabilities-digest`。
 
 发送可选命令字段前，读取以下字段：
 
@@ -60,7 +60,7 @@ Worker 可以不再在每个响应中接收该对象。它在 Worker 平面请�
 
 轮询前，每个 Worker 必须通过 `POST /api/worker/register` 注册命名空间、任务队列、运行时、支持的类型键和本地容量。[命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)参考规定了注册负载和按角色限定权限的认证契约。这些操作背后的就绪任务发现和租约分配契约见[任务如何到达 Worker](/docs/polyglot/task-queue-admission#task-matching)。要在同一个 Worker 上运行多个活动，参见 [Worker 会话](/docs/features/worker-sessions/)。
 
-`runtime` 是 Worker 所基于的 SDK 的名称：`go`、`php`、`python`、`rust` 或 `typescript`。Native Server 3.74.0 及更高版本还接受 `other`，用于不使用 SDK 编写的 Worker。任何 Worker 都可以添加 `runtime_detail`，即最多 128 个字符的自由文本：
+`runtime` 是 Worker 所基于的 SDK 的名称：`go`、`php`、`python`、`rust` 或 `typescript`；不使用 SDK 编写的 Worker 则使用 `other`。任何 Worker 都可以添加 `runtime_detail`，即最多 128 个字符的自由文本：
 
 ```json
 {"runtime": "other", "runtime_detail": "bash 5.2, curl, jq 1.7"}
@@ -280,22 +280,14 @@ Native Server 以 `outcome: "waiting_for_history"` 应答，记录该任务携�
 - 集群心跳（`POST /api/worker/heartbeat`）；
 - worker 会话的创建、心跳和关闭。
 
-从 Native Server 3.50.0 起，每个 worker 默认都必须发送它（`DW_WORKER_LEASE_CREDENTIAL=required`）。缺失或过期的令牌会以 `409 lease_credential_mismatch` 被拒绝（worker 会话为 `409 stale_worker_registration`），且不改变任何内容。持有令牌的 worker 通过 `POST /api/worker/registrations/{worker_id}/deregister` 注销。重新注册会轮换令牌。一个 `worker_id` 只属于一个正在运行的进程，切勿由两个同时运行的进程共用。
+每个 worker 都必须发送它。缺失或过期的令牌会以 `409 lease_credential_mismatch` 被拒绝（worker 会话为 `409 stale_worker_registration`），且不改变任何内容。持有令牌的 worker 通过 `POST /api/worker/registrations/{worker_id}/deregister` 注销。重新注册会轮换令牌。一个 `worker_id` 只属于一个正在运行的进程，切勿由两个同时运行的进程共用。
 
 Worker 重新注册时：
 
 - 它的工作流任务会立即返回队列。
 - 正在运行的活动会保留其租约。在租约结束之前，Worker 可以使用认领该活动时的令牌或新令牌来上报和续租。如果租约结束时仍没有结果，则由[重试策略](../defining-workflows/activities.md#options)决定。
 
-:::note Server 3.74.0 及更早版本
-
-重新注册还会让正在运行的活动返回队列。它们随后会再次运行，不论其重试策略如何规定。
-
-:::
-
-官方 SDK 从 Go v0.32.0、PHP 3.49.0、Python 2.42.0 和 Rust 5.11.0 起发送该令牌。请先升级 worker，再升级服务器。`DW_WORKER_LEASE_CREDENTIAL=declared` 是用于回滚的临时设置，只要求声明了 `lease_registration_token` 能力的 worker 发送令牌。
-
-在命名命名空间中使用 Rust worker 时，请使用 Native Server 3.50.1 或更高版本；对于设置了心跳超时的活动，请使用 Rust SDK 5.11.1 或更高版本。这两个版本都修复了向发送令牌的 worker 进行的临时活动投递。
+SDK 会自动发送该令牌。
 
 ### Worker 心跳 {#worker-heartbeats}
 
@@ -347,12 +339,6 @@ Worker 通过 `POST /api/worker/heartbeat` 保持其注册有效：
 | 同一 `worker_id` 重新注册。 | 以 `stale_worker_registration` 结束 | 以 `stale_worker_registration` 结束 |
 
 请在每次轮询时发送令牌。如果携带令牌的轮询以 `stale_worker_registration` 结束，说明该注册已经终止，Worker 必须重新注册。心跳以 `409 worker_registration_superseded` 被拒绝也是同样的意思，但此时 Worker 需要新的 `worker_id`。
-
-:::note Server 3.73.0 及更早版本
-
-不带 `process_metrics` 的心跳会结束该 Worker 自己打开的轮询，而且过期的注册也会拒绝携带令牌的轮询。遇到这两种情况时，请重新注册。
-
-:::
 
 ### 命令类型 {#command-types}
 
@@ -562,7 +548,7 @@ Server 应用信号时，会关闭一个打开的条件等待：在超时尚未�
 }
 ```
 
-Native Server 3.69.0 会以 `422` 和 `reason: "unsupported_request_field"` 拒绝 `worker_id` 字段或嵌套的 `progress` 对象。
+Server 会以 `422` 和 `reason: "unsupported_request_field"` 拒绝 `worker_id` 字段或嵌套的 `progress` 对象。
 
 `POST /api/worker/activity-tasks/{task_id}/fail` 携带相同的栅栏，并将失败信息放在 `failure` 对象中。Native Server 只读取 `failure`；顶层的 `message`、`exception_type` 或 `non_retryable` 成员会被忽略。
 
@@ -589,7 +575,7 @@ Native Server 3.69.0 会以 `422` 和 `reason: "unsupported_request_field"` 拒�
 
 `avro` 是 v2 类型化值编解码器。每个负载使用固定的递归 `durable_workflow.protocol.Value` schema 和标准 Avro 单对象帧。具名分支保留布尔值、有符号 64 位整数、有限双精度浮点数、字节、UTF-8 字符串、列表和字符串键映射，无需工作流专用 schema 或注册服务。参见 [Avro Value 协议](/docs/polyglot/avro-value-protocol/)。
 
-Native Server 3.55.0 及更高版本还可以与 Worker 以 Avro JSON 交换负载，即以 JSON 写出的同一个 Value：`{"codec":"avro-json","value":…}`。每个接口都有独立的开关，默认关闭；严格 Worker 永远不会收到二进制负载，因此不需要 Avro 库。参见 [不用 SDK 编写 Worker](/docs/polyglot/worker-without-sdk/)。
+Server 还可以与 Worker 以 Avro JSON 交换负载，即以 JSON 写出的同一个 Value：`{"codec":"avro-json","value":…}`。每个接口都有独立的开关，默认关闭；严格 Worker 永远不会收到二进制负载，因此不需要 Avro 库。参见 [不用 SDK 编写 Worker](/docs/polyglot/worker-without-sdk/)。
 
 ### 线格式：负载封装 {#wire-format-payload-envelope}
 

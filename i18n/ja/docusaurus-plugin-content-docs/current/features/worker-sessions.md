@@ -175,7 +175,7 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Native 3.62.0 以降が必要です。アクティビティ Worker とワークフロー Worker の
+アクティビティ Worker とワークフロー Worker の
 両方に `WorkerSessions` を設定します。アクティビティは `worker.CloseWorkerSession(ctx)` で自分の
 セッションを閉じることができ、セッションを失った実行中のアクティビティは、
 `worker.ErrWorkerSessionLost` に一致する原因で停止します。Go ドキュメントの
@@ -215,7 +215,7 @@ final class ConvertDocumentWorkflow
 `Worker::workerSession($options)` は、明示的なライフサイクル呼び出しのための `create()`、
 `renew()`、`close($reason)` を持つハンドルを返します。
 
-PHP SDK 3.63.0 から、PHP Worker は満たせる要件を `sessionCapabilities` で列挙します。たとえば
+PHP Worker は満たせる要件を `sessionCapabilities` で列挙します。たとえば
 `new Worker($client, 'documents', sessionCapabilities: ['gpu:nvidia-l4'])` です。これにより、
 `requirements` がすべてその一覧に含まれるセッションを保持できます。
 `maxConcurrentWorkerSessions` は同時に保持するセッション数の上限で、既定値は 10 です。
@@ -359,8 +359,6 @@ Worker は `workerSessions` でオプトインします。`capabilities` には 
 ## SDK ごとのサポート {#support-by-sdk}
 
 <SdkSupport features="worker_sessions" />
-
-`requirements` を持つセッションを保持するには、PHP Worker に SDK 3.63.0 以降が必要です。
 
 ## Worker セッションを選ぶ {#choose-a-worker-session}
 

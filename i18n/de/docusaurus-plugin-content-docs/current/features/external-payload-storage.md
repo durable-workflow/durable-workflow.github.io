@@ -206,10 +206,10 @@ func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker
 Go-Worker und `Handle.Result` rufen Referenzen immer ab. Das Hochladen muss
 aktiviert werden: `client.Config.OffloadLargePayloads` speichert große Start-,
 Signal-, Query- und Update-Eingaben, und `worker.Config.OffloadLargePayloads`
-speichert große Aktivitäts- und Workflow-Ergebnisse (und ab 1.8.0 auf Native
-3.58.0 oder neuer auch Update- und Seiteneffekt-Ergebnisse). Ohne diese Option
-lädt ein Client eine Eingabe nur hoch, wenn Sie `Offload` auf einem
-vorbereiteten Signal oder Update aufrufen. Siehe [Externer
+speichert große Ergebnisse von Aktivitäten, Workflows, Updates und
+Seiteneffekten. Ohne diese Option lädt ein Client eine Eingabe nur hoch, wenn
+Sie `Offload` auf einem vorbereiteten Signal oder Update aufrufen. Siehe
+[Externer
 Payload-Speicher](https://go.durable-workflow.com/sdk/client/#Config) in der
 Go-Dokumentation.
 

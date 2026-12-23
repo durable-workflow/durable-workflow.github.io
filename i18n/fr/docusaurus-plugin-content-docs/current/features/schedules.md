@@ -49,8 +49,7 @@ enregistrés dans le namespace, comme au démarrage d'un workflow, et copiés su
 chaque exécution que la planification démarre. Une modification avec
 `search_attributes` les remplace pour les exécutions suivantes, et une valeur
 vide les efface. Une `query` de la liste des planifications peut filtrer sur
-eux. Native Server avant 3.71.0 refuse des `search_attributes` non vides avec
-`422 schedule_search_attributes_unavailable`.
+eux.
 
 Chaque changement de cycle de vie est enregistré dans le flux d’audit propre
 à la planification, et chaque exécution démarrée par une planification
@@ -166,12 +165,12 @@ planification existante.
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-À partir du SDK Rust 6.8.0, `Client::create_schedule` crée une planification
-et renvoie un `ScheduleHandle`, qui la décrit, la met à jour, la suspend, la
-reprend, la déclenche, la rattrape, lit son historique et la supprime.
+`Client::create_schedule` crée une planification et renvoie un
+`ScheduleHandle`, qui la décrit, la met à jour, la suspend, la reprend, la
+déclenche, la rattrape, lit son historique et la supprime.
 `Client::schedule_handle` cible une planification existante et
-`Client::list_schedules` les parcourt page par page ; consultez le
-[SDK Rust](https://rust.durable-workflow.com/).
+`Client::list_schedules` les parcourt page par page ; consultez le [SDK
+Rust](https://rust.durable-workflow.com/).
 
 ```rust
 use durable_workflow::{

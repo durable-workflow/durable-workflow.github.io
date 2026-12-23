@@ -95,9 +95,8 @@ next signal with that name in arrival order, and a call that times out consumes 
 Laravel token keeps values only after a run has claimed it. A Durable Workflow run keeps every
 signal sent to it while it is open.
 
-`ctx.wait_signal` does the same without a timeout, from Rust SDK 6.11.1. Read
-each signal name with either `next_signal` or `wait_signal`. `ctx.next_signal` requires Rust
-SDK 4.33.0 or later.
+`ctx.wait_signal` does the same without a timeout. Read each signal name with either
+`next_signal` or `wait_signal`.
 
 ### Send the decision from an email link {#send-a-signal-from-a-link}
 
@@ -118,10 +117,6 @@ signal name, arguments, request ID and expiry with `APP_KEY`, so a changed or ex
 - A `GET` of the link shows a confirmation page and sends nothing, so mail scanners that open
   links don't approve anything. The page's button posts the link, which sends the signal.
 - Every post of one link carries the same request ID, so the Server records the signal once.
-  Signal URLs therefore need a Server that deduplicates request IDs
-  (`capabilities.command_request_keys`, native Server 3.9.0 and later). Against any other
-  Server, a post is refused with `501 Not Implemented` and sends nothing.
-  `workflows.signal_urls_supported()` reports which case applies.
 - A link that was already used keeps answering `202 Accepted`, even after the run closes,
   because the Server returns the stored receipt for its request ID. An unused link answers
   `410 Gone` once the run has finished or continued as new.
@@ -197,8 +192,7 @@ fn main() -> std::process::ExitCode {
 Configure the connection with the [environment variables shared by every SDK](./sdk-environment.md):
 `DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_NAMESPACE`, `DURABLE_WORKFLOW_TASK_QUEUE`
 and the credential variables `DURABLE_WORKFLOW_AUTH_TOKEN`, `DURABLE_WORKFLOW_CLIENT_TOKEN`
-and `DURABLE_WORKFLOW_WORKER_TOKEN`. Integration 0.7.0 and later read these names.
-Integration 0.8.0 and later also read `DURABLE_WORKFLOW_AVRO_JSON`, which opts both clients
+and `DURABLE_WORKFLOW_WORKER_TOKEN`. `DURABLE_WORKFLOW_AVRO_JSON` opts both clients
 and the worker in to Avro JSON payloads where the Server advertises them. The
 settings form the `DurableWorkflowConfig` section. The application's client never receives the worker token, so
 a web process can run without the worker credential. The

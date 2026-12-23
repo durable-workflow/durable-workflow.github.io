@@ -64,7 +64,7 @@ process cannot mutate namespaces or run system maintenance passes.
 
 ### Token rejected because of whitespace {#token-whitespace}
 
-Native Server 3.5.0 and later refuses to start if `DW_AUTH_TOKEN`,
+The Server refuses to start if `DW_AUTH_TOKEN`,
 `DW_WORKER_TOKEN`, `DW_OPERATOR_TOKEN`, `DW_ADMIN_TOKEN` or a legacy token
 setting contains leading or trailing whitespace or a control character. The
 diagnostic names the setting and says
@@ -229,7 +229,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `capability_manifest` | yes, at the current protocol version | Object with an entry for each of `local_activities`, `worker_sessions` and `sticky_execution`. A worker without the feature sends `{"supported": false}` for that entry. |
 | `workflow_command_contracts` | no | Per workflow type, the `signals`, `queries` and `updates` it handles. `query_contracts` and `update_contracts` entries are `{"name": ..., "parameters": [{"name": ..., "type": ...}]}`; `update_validators` lists the updates that have a validator. |
 
-Without `capability_manifest`, Native Server 3.69.0 answers `422` with
+Without `capability_manifest`, the Server answers `422` with
 `reason: "validation_failed"` and "The capability manifest field is
 required." When an entry is missing, it answers "The capability manifest field
 must contain entries for: local_activities, worker_sessions,

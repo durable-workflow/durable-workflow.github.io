@@ -436,11 +436,11 @@ dw workflow:version-usage orders.process orders.fraud-check --min-version=1
 | --- | --- |
 | Waterline | **Version usage** 页面。 |
 | CLI | `dw workflow:version-usage <workflow-type> <change-id> --min-version=N`，可加上 `--state`、`--limit`、`--namespace` 和 `--json`。 |
-| Server API | `GET /api/workflow-version-usage`，适用于公布了 `capabilities.workflow_version_usage` 的 Server 3.12.0 或更高版本。 |
+| Server API | `GET /api/workflow-version-usage` |
 | Go | `c.WorkflowVersionUsage(ctx, client.VersionUsageOptions{WorkflowType: "orders.process", ChangeID: "orders.fraud-check", MinVersion: 1})` |
 | PHP | `$client->workflowVersionUsage('orders.process', 'orders.fraud-check', 1)` |
-| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)`，自 2.56.0 起 |
-| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?`，自 6.8.0 起 |
+| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)` |
+| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?` |
 | TypeScript | 没有客户端方法；请使用 CLI 或 Server API。 |
 
 ### 替换 `patched()` {#deprecate-patch}
@@ -486,8 +486,6 @@ dw workflow:version-usage orders.process orders.fraud-check --min-version=1
 运行会停下并保持打开，历史不变。Waterline 会显示“Replay blocked”、代码中的位置以及下一次尝试的时间。
 
 **怎么做：**部署能够重放该运行的代码：旧代码，或加上了 `patched()` 调用的新代码。之后运行会自行继续：Server 会不断重试，间隔最长五分钟，并且会在新 Worker 启动后约一分钟内重试。要立即尝试，请运行 `dw workflow:repair <workflow-id>`。
-
-Server 3.75.1 及更早版本不会重试。使用这些版本时，请在部署正确的代码之后，对每个受阻的运行执行 `dw workflow:repair`。
 
 运行受阻期间到达的信号不会丢失。如果运行的等待设有时限，只要信号在时限之前到达，就算数。
 

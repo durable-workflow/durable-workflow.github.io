@@ -22,7 +22,7 @@ keywords:
 
 Server はプロセス起動時に一度だけ環境変数を読み込み、設定キャッシュを持ちません。設定を変更するには、Server プロセスを再起動または置換してください。Server が適用できない設定があると、起動は止まります。起動エラーには、設定名、受け付ける値、理由が示されます。
 
-Server 3.68.0 以降は、`durable-workflow.invocable-carriers.config` ファイルのパスである `DW_INVOCABLE_CARRIERS_PATH` を読み込みます。このファイルには、呼び出し可能なキャリア（`invocable_http`）にバインドされたサービス呼び出しが到達してよいエンドポイントだけを列挙します。Server は起動時に一度だけこのファイルを読み込み、ファイルが無効な場合は、該当するキャリアと規則を示すメッセージを出して起動を拒否します。[サービス呼び出しの呼び出し可能なキャリア](./invocable-carrier.md#service-call-invocable-carriers)と、Server リファレンスの [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) を参照してください。
+Server は、`durable-workflow.invocable-carriers.config` ファイルのパスである `DW_INVOCABLE_CARRIERS_PATH` を読み込みます。このファイルには、呼び出し可能なキャリア（`invocable_http`）にバインドされたサービス呼び出しが到達してよいエンドポイントだけを列挙します。Server は起動時に一度だけこのファイルを読み込み、ファイルが無効な場合は、該当するキャリアと規則を示すメッセージを出して起動を拒否します。[サービス呼び出しの呼び出し可能なキャリア](./invocable-carrier.md#service-call-invocable-carriers)と、Server リファレンスの [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) を参照してください。
 
 Server は、ストレージの空きが残り少なくなると、新しい処理の受け付けを止めることができます。ストレージの測定は利用者側の別のプログラムが行い、結果をローカルファイルに書き込みます。`DW_STORAGE_ADMISSION_FILE` にそのファイルの絶対パスを、`DW_STORAGE_ADMISSION_SOURCE` にファイルに書かれているべきソース名を設定します。両方とも設定しなければ、このチェックは無効です。片方だけを設定した場合、Server はファイルが無効な場合と同じ動作をします。`DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` は、ファイルがどれだけ古くてもよいかを秒数で指定します。既定値は 15 で、1〜300 を指定できます。
 
@@ -46,9 +46,9 @@ Server は次の設定も読み込みます。
 - `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`（従来名 `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`）：一回のワークフロータスク完了が一つのトランザクションで書き込める行数の上限です。
 - `DW_WORKER_LEASE_CREDENTIAL`、`DW_WORKER_REGISTRATION_RETENTION_SECONDS`、`DW_HTTP_ACCESS_LOG`、`DW_HTTP_BODY_READ_TIMEOUT_SECONDS`、`DW_TRANSITION_RUN_SNAPSHOT`、および履歴の警告とファンアウトのしきい値。これらとその他すべての設定は、[Server の環境変数リファレンス](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference)で説明しています。
 - `DW_VIEWER_TOKEN`：読み取り専用の `viewer` トークンです。他のどのトークンとも異なる値にする必要があります。
-- `DW_WATERLINE_ENABLED`（既定 `false`）、`DW_WATERLINE_PATH`（既定 `/waterline`）、`DW_WATERLINE_COOKIE_SECURE`（既定では `http://localhost` のページだけ `false`）、`DW_WATERLINE_SESSION_TTL_SECONDS`（既定 `28800`）、`DW_WATERLINE_SESSION_IDLE_SECONDS`（既定 `1800`）、`DW_WATERLINE_ENV_NAME` と `DW_WATERLINE_ENV_COLOR`（従来名 `WATERLINE_ENV_NAME` と `WATERLINE_ENV_COLOR`）：3.52.1 からの[組み込み Waterline UI](/docs/monitoring#built-in-waterline) の設定です。
-- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED`（既定 `false`、3.54.0 から）：`true` または `1` で、リモートアクティビティの失敗レポートに原因チェーンを受け入れ、`activity_failure_cause_chain` ケイパビリティを通知します。`true`、`false`、`1`、`0` 以外の値では起動を拒否します。オフにしても、保持済みのチェーンとそのリーダー制限は残ります。展開の順序は[アクティビティ失敗の原因チェーン](/docs/failures-and-recovery#activity-failure-cause-chains)を参照してください。
-- Avro JSON のスイッチ（いずれも既定 `false`）：`DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`（3.43.0 から）、`DW_AVRO_JSON_SIGNAL_INPUT_ENABLED`（3.53.0 から）、`DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` と `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED`（3.54.0 から）、および 3.55.0 からの `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`、`DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED`、`DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`、さらに 3.56.0 からの `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` と `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`。いずれも `true`、`false`、`1`、`0` を受け付けます。それ以外の値、または必要なスイッチがオフのままオンにしたスイッチがあると、起動を拒否します。どれが必要かは[SDK を使わずに Worker を書く](/docs/polyglot/worker-without-sdk/#server-settings)を参照してください。
+- `DW_WATERLINE_ENABLED`（既定 `false`）、`DW_WATERLINE_PATH`（既定 `/waterline`）、`DW_WATERLINE_COOKIE_SECURE`（既定では `http://localhost` のページだけ `false`）、`DW_WATERLINE_SESSION_TTL_SECONDS`（既定 `28800`）、`DW_WATERLINE_SESSION_IDLE_SECONDS`（既定 `1800`）、`DW_WATERLINE_ENV_NAME` と `DW_WATERLINE_ENV_COLOR`（従来名 `WATERLINE_ENV_NAME` と `WATERLINE_ENV_COLOR`）：[組み込み Waterline UI](/docs/monitoring#built-in-waterline) の設定です。
+- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED`（既定 `false`）：`true` または `1` で、リモートアクティビティの失敗レポートに原因チェーンを受け入れ、`activity_failure_cause_chain` ケイパビリティを通知します。`true`、`false`、`1`、`0` 以外の値では起動を拒否します。オフにしても、保持済みのチェーンとそのリーダー制限は残ります。展開の順序は[アクティビティ失敗の原因チェーン](/docs/failures-and-recovery#activity-failure-cause-chains)を参照してください。
+- Avro JSON のスイッチ（いずれも既定 `false`）：`DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`、`DW_AVRO_JSON_SIGNAL_INPUT_ENABLED`、`DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED`、 `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED`、 `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`、`DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED`、`DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`、 `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` と `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`。いずれも `true`、`false`、`1`、`0` を受け付けます。それ以外の値、または必要なスイッチがオフのままオンにしたスイッチがあると、起動を拒否します。どれが必要かは[SDK を使わずに Worker を書く](/docs/polyglot/worker-without-sdk/#server-settings)を参照してください。
 
 ## 変更が反映されるタイミング {#how-changes-take-effect}
 
@@ -172,9 +172,7 @@ Sticky 実行には Server イメージ専用の環境変数はありません�
 
 `DW_MAX_PAYLOAD_BYTES=0` は、通常のリクエストとワークフロータスクの完了に対して 0 バイトの上限を設定します。そのため、Server は空でない本文を拒否します。
 
-Native 3.9.2 は Signal と Update のコマンドキーに対し、受理処理全体で既存の 255 Unicode コードポイント上限を適用します。255 文字のマルチバイト `request_id` は受理し、256 文字は受理せず拒否します。これは [3.9.1 の UTF-8 バイト数による拒否](https://github.com/durable-workflow/server/issues/934#issuecomment-6853943056)を修正します。再試行キーには body の `request_id` を使います。HTTP `X-Request-Id` ヘッダーはコマンドキーではありません。
-
-3.9.2 の新規のキー付き Signal と受理済み Update のレシートは、リテラルの `request_id` を `retained:false`、`intent_verified:true` とともに返します。保持済みレシートはそのキーを `retained:true` とともに返し、元のコマンド・run・Update ID を保持します。現在の intent 証明は `intent_verified:true`、intent 導入前の互換 legacy 読み取りは `intent_verified:false` です。キーなしと bridge のレシートは従来どおりです。競合とあいまいさによる拒否、およびそれに対応するクライアントのリリースについては、[公開済み修正](https://github.com/durable-workflow/server/releases/tag/3.9.2#command-keys-and-receipts)と[Signal と Update のコマンドキー](./server-api-reference.md#command-keys)を参照してください。
+`request_id` の長さは、バイト数ではなく文字数で数えます。[シグナルと更新のコマンドキー](./server-api-reference.md#command-keys)を参照してください。
 
 `GET /api/cluster/info` の `limits` に現在値を公開し、クライアントが実行時に確認できます。
 

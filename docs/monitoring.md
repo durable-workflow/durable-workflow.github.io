@@ -49,7 +49,7 @@ not turn into the wrong operational conclusion.
 
 The Go SDK reports the same shared client and worker instruments to a `metrics.Recorder`, and its separate `otel` module adapts them to an OpenTelemetry meter. See [Go metrics and logging](https://go.durable-workflow.com/sdk/metrics/#Recorder).
 
-Rust SDK **4.7.0 or later** provides pluggable metrics recorders and an optional `metrics-prometheus` adapter. The default is no-op; applications own the scrape endpoint and exporter lifecycle. See [Rust metrics setup and the released example](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#metrics) for exact names, bounded tags and process-observation limits.
+The Rust SDK provides pluggable metrics recorders and an optional `metrics-prometheus` adapter. The default is no-op; applications own the scrape endpoint and exporter lifecycle. See [Rust metrics setup and the released example](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#metrics) for exact names, bounded tags and process-observation limits.
 
 ## OpenTelemetry tracing {#opentelemetry-tracing}
 
@@ -62,7 +62,7 @@ Configure the application's provider, sampling, propagators and bounded exporter
 | Runtime | Propagation boundary |
 | --- | --- |
 | Server | With [`DW_OBSERVABILITY_CONTEXT_ENABLED=true`](./polyglot/server-config-reference.md#native-server-3x), the Server accepts a caller's W3C `traceparent` on workflow start, signal, update and cancellation, and delivers it on workflow and activity polls that opt in. It advertises `observability_context` in the worker capabilities of `GET /api/cluster/info`. It keeps no `tracestate` or baggage, and it doesn't advertise the capability when authentication is off. |
-| Go SDK | Opt-in task/attempt spans through the `otel` module's tracing interceptor (`v0.4.0`). The client forwards an explicitly supplied W3C trace parent (`tracecontext.WithTraceParent`), activity and workflow logs carry the run's trace IDs, and the experimental `worker.Config.StartWorkflowTrace` hook passes each workflow claim's trace context to the application's tracer. |
+| Go SDK | Opt-in task/attempt spans through the `otel` module's tracing interceptor. The client forwards an explicitly supplied W3C trace parent (`tracecontext.WithTraceParent`), activity and workflow logs carry the run's trace IDs, and the experimental `worker.Config.StartWorkflowTrace` hook passes each workflow claim's trace context to the application's tracer. |
 | PHP, Python and Rust SDKs | Opt-in task/attempt spans and scoped log correlation. Durable caller propagation requires the exact advertised Server capability. Missing or malformed capability uses independent task traces. |
 
 Trace IDs, durable run/activity/attempt IDs and application request IDs remain distinct. Baggage is allowlisted and empty by default; links carry no baggage. Providers and exporters remain application-owned. Abrupt termination can lose telemetry, and replay does not promise exactly-once export. Use durable history for business outcomes.
@@ -164,7 +164,7 @@ In Waterline, open the affected run and use its timeline to identify the last re
 | `repair_attention` | The run needs repair attention. Inspect the missing or failed work and follow the repair procedure above. |
 | `workflow_replay_blocked` | A workflow task cannot replay its history. Restore compatible workflow code. The run then goes on by itself. |
 | `no_compatible_worker` | The task requires a compatibility marker absent from active workers on its queue. Restore a compatible worker for the reported marker. |
-| `no_update_capable_worker` | A ready task carries an accepted update, but no live worker for the run's type on its queue can take it. `update_fleet_reason` says what they lack: `update_capability_missing` (none lists `workflow_updates`), `protected_update_capability_missing` (none accepts protected update arguments), or `update_not_declared` (none declares the update's name). Start a worker that registers the update handler. Server 3.71.0 and later report it. |
+| `no_update_capable_worker` | A ready task carries an accepted update, but no live worker for the run's type on its queue can take it. `update_fleet_reason` says what they lack: `update_capability_missing` (none lists `workflow_updates`), `protected_update_capability_missing` (none accepts protected update arguments), or `update_not_declared` (none declares the update's name). Start a worker that registers the update handler. |
 | `workflow_build_draining` | The workflow task requires a drained build. Resume the build if it should receive work and ensure a compatible worker is polling. |
 | `no_eligible_workflow_worker` | The workflow task has no active worker for its build and type. Start a matching worker and confirm registration and polling. |
 | `workflow_definition_routing_blocked` | The ready task has no eligible workflow definition route. Check the run's routing requirements and the definitions advertised by workers on its queue. |
@@ -175,8 +175,8 @@ The busy-slots finding requires a fresh slot report from every eligible worker. 
 
 ### Built into the Server {#built-in-waterline}
 
-Server 3.52.1 and later include Waterline. It is off by default. Turn it on
-with one setting on the Server:
+Waterline is part of the Server, and off by default. Turn it on
+with one setting:
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
@@ -222,8 +222,7 @@ The color is `blue`, `green`, `orange`, `purple`, `red`, `yellow` or `neutral`.
 `durableworkflow/waterline` is a container of its own, from the time before Waterline was part of the
 Server. It gets security fixes until 30 June 2027. Both can run side by side while you change over:
 
-1. Run Server 3.52.1 or later, and set `DW_WATERLINE_ENABLED=true`. If yours is older,
-   [upgrade it](./deployment.md#upgrading) first.
+1. Set `DW_WATERLINE_ENABLED=true` on the Server.
 2. Give people their own token in place of the shared `WATERLINE_SERVER_TOKEN`: `DW_VIEWER_TOKEN` for
    looking, `DW_OPERATOR_TOKEN` for changing something. Nobody gets in without one.
 3. Send the hostname people know to the Server. Don't let the proxy remove `/waterline` from the path.

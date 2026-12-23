@@ -473,11 +473,11 @@ haven't reached it yet.
 | --- | --- |
 | Waterline | The **Version usage** page. |
 | CLI | `dw workflow:version-usage <workflow-type> <change-id> --min-version=N`, with `--state`, `--limit`, `--namespace` and `--json`. |
-| Server API | `GET /api/workflow-version-usage` on Server 3.12.0 or later, which advertises `capabilities.workflow_version_usage`. |
+| Server API | `GET /api/workflow-version-usage` |
 | Go | `c.WorkflowVersionUsage(ctx, client.VersionUsageOptions{WorkflowType: "orders.process", ChangeID: "orders.fraud-check", MinVersion: 1})` |
 | PHP | `$client->workflowVersionUsage('orders.process', 'orders.fraud-check', 1)` |
-| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)`, from 2.56.0 |
-| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?`, from 6.8.0 |
+| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)` |
+| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?` |
 | TypeScript | No client method; use the CLI or the Server API. |
 
 ### Replace `patched()` {#deprecate-patch}
@@ -538,9 +538,6 @@ new code with a `patched()` call. The run then goes on by itself: the Server tri
 it again and again, at most five minutes apart, and within about a minute after a
 new worker has started. To try a run at once, use
 `dw workflow:repair <workflow-id>`.
-
-Server 3.75.1 and older don't try again. There, run `dw workflow:repair` for each
-blocked run after you have deployed the right code.
 
 A signal that arrived while the run was blocked isn't lost. If the run waits with
 a time limit, the signal counts if it arrived before the limit.

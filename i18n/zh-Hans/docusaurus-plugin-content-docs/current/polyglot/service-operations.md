@@ -15,18 +15,18 @@ import SdkSupport from '@site/src/components/SdkSupport';
 
 | 调用方 | 已发布接口 | 目标命名空间 |
 | --- | --- | --- |
-| Go SDK | 需要 Native Server 3.64.0 或更高版本：`workflow.CallServiceOperation(...)`（[Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)） | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
+| Go SDK | `workflow.CallServiceOperation(...)` | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | 数组选项 `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | 关键字参数 `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | 在 `NexusServiceOptions::new()` 上设置 `options.target_namespace = Some("billing".into())`（[Rust 文档](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)） |
-| TypeScript SDK | 自 0.6.0 起：`ctx.serviceOperation(...)`（[TypeScript API 参考](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#serviceoperation)） | 选项 `namespace: 'billing'` |
+| TypeScript SDK | `ctx.serviceOperation(...)`（[TypeScript API 参考](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#serviceoperation)） | 选项 `namespace: 'billing'` |
 
 :::note 可调用载体
-Server 从 3.64.0 版本起执行在工作流代码中编写的服务调用。从 3.68.0 版本起，它也执行绑定到可调用载体（`invocable_http`）的操作：它把调用发送给运维方在 `DW_INVOCABLE_CARRIERS_PATH` 所指文件中列出的载体，载体的结果决定调用完成或失败。工作流输入从不提供端点。绑定指定一个已配置的载体，且该载体必须列出调用的目标命名空间。如果绑定没有指定任何已配置的载体（包括更早版本上的所有载体调用），调用会立即以 `invocable_carrier_unavailable` 失败，工作流可以捕获该错误。载体文件、出站安全规则和各项限制，请参阅 Server 参考中的 [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)。
+Server 也执行绑定到可调用载体（`invocable_http`）的操作：它把调用发送给运维方在 `DW_INVOCABLE_CARRIERS_PATH` 所指文件中列出的载体，载体的结果决定调用完成或失败。工作流输入从不提供端点。绑定指定一个已配置的载体，且该载体必须列出调用的目标命名空间。如果绑定没有指定任何已配置的载体，调用会立即以 `invocable_carrier_unavailable` 失败，工作流可以捕获该错误。载体文件、出站安全规则和各项限制，请参阅 Server 参考中的 [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)。
 :::
 
 :::note 按引用存储的请求载荷
-从 3.68.0 版本起，服务调用可以传递按引用存储的请求载荷（`{codec, external_payload}`）。当工作流或活动目标的策略会按引用存储该大小的值时，目标在其自身命名空间的存储中获得一份副本，否则获得内联字节。信号、更新和查询目标以及可调用载体始终获得内联字节。更早的版本会让此类调用以 `external_request_payload_unsupported` 失败。
+服务调用可以传递按引用存储的请求载荷（`{codec, external_payload}`）。当工作流或活动目标的策略会按引用存储该大小的值时，目标在其自身命名空间的存储中获得一份副本，否则获得内联字节。信号、更新和查询目标以及可调用载体始终获得内联字节。
 :::
 
 类型化调用请参考 [Go 文档](https://go.durable-workflow.com/sdk/workflow/#CallServiceOperation)，顺序编写的 Worker API 请参考 [PHP SDK 服务调用示例](https://php.durable-workflow.com/build/workflows-activities/)，生成器编写方式请参考 [Python 工作流参考](https://python.durable-workflow.com/reference/workflow/)。部署调用方之前，先发现所连接运行时公布的服务操作契约。仅有客户端管理 API 并不能证明工作流 Worker 支持此功能。

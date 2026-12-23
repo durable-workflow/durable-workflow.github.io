@@ -36,7 +36,7 @@ Stream-Änderung und den aufgezeichneten Seiteneffekt gemeinsam fest. Replay
 verbraucht diesen Seiteneffekt und kann für dasselbe logische Anhängen kein
 weiteres dauerhaftes Element erzeugen.
 
-Go (ab Version 1.11.0, auf Native Server 3.62.0 oder neuer):
+Go:
 
 ```go
 if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
@@ -77,7 +77,7 @@ ctx.append_workflow_stream("progress", &[item], None)?;
 ctx.close_workflow_stream("progress", None)?;
 ```
 
-TypeScript (ab Version 0.6.0):
+TypeScript:
 
 ```ts
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';

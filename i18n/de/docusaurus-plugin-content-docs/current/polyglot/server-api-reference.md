@@ -219,8 +219,7 @@ Native Server liest diese Member und ignoriert alle anderen:
   als Avro-Wert: Eine JSON-Ganzzahl wird ein `long`, eine Zahl mit
   Nachkommastellen ein `double`, ein Array eine Liste und ein Objekt eine Map
   mit Zeichenfolgeschlüsseln. Reines JSON kann keine Bytes ausdrücken.
-- **Ein JSON-Objekt, das keine Envelope ist.** Seine Member-Werte sind die
-  positionalen Argumente, in Dokumentreihenfolge.
+- **Ein JSON-Objekt, das keine Envelope ist.** Es ist das einzige Argument.
 - **Eine Avro-Envelope**, `{"codec": "avro", "blob": "<base64>"}`, deren Value
   die Liste der Argumente ist. Verwenden Sie sie für Bytes oder für Werte, die
   Sie selbst kodiert haben.
@@ -244,7 +243,7 @@ ignoriert sie.
 
 ### Befehlsschlüssel für Signale und Updates {#command-keys}
 
-Die `request_id` im Body eines Signals oder Updates ist ein Befehlsschlüssel auf der Workflow-Instanz. Native Server 3.9.2 und neuer wenden diesen Vertrag an und melden ihn als `capabilities.command_request_keys` in `GET /api/cluster/info`. Die Header `X-Request-Id` und `X-Correlation-Id` dienen nur der Korrelation. Eine Anfrage ohne `request_id` im Body ist immer ein neuer Befehl.
+Die `request_id` im Body eines Signals oder Updates ist ein Befehlsschlüssel auf der Workflow-Instanz. Die Header `X-Request-Id` und `X-Correlation-Id` dienen nur der Korrelation. Eine Anfrage ohne `request_id` im Body ist immer ein neuer Befehl.
 
 - **Gleiche Absicht.** Eine Wiederholung mit demselben Schlüssel, derselben Operation, demselben Namen, denselben typisierten Argumenten und demselben Laufziel gibt den ursprünglichen Beleg zurück und schreibt nichts. Der Beleg behält die ursprüngliche `command_id`, `run_id` und bei einem Update die `update_id`, mit `retained: true` und `intent_verified: true`. Eine neue Annahme meldet `retained: false`. Der Server findet den Beleg, bevor er den Lauf prüft, sodass auch eine Wiederholung nach dem Schließen des Laufs oder nach Continue-as-new ihn erhält. Typisierte Werte werden exakt verglichen: `1`, `1.0` und `"1"` unterscheiden sich, die Reihenfolge der Map-Schlüssel spielt dagegen keine Rolle.
 - **Andere Absicht.** Derselbe Schlüssel mit anderem Namen, anderen Argumenten oder anderem Laufziel wird mit `409`, `reason: "request_id_conflict"` und `outcome: "rejected_request_id_conflict"` abgelehnt. `retained_command_id` nennt den ursprünglichen Befehl, und `conflict` listet die abweichenden Teile auf (`name`, `arguments` oder `target_or_arguments`). Nichts wird geschrieben, und der Schlüssel behält seinen ursprünglichen Beleg. Senden Sie diese Anfrage nie unverändert erneut: Senden Sie die ursprüngliche Eingabe, um den Beleg zu lesen, oder verwenden Sie für neue Eingaben einen neuen Schlüssel.
@@ -253,18 +252,16 @@ Die `request_id` im Body eines Signals oder Updates ist ein Befehlsschlüssel au
 - **Schlüsselformat.** Schlüssel umfassen 1 bis 255 Unicode-Zeichen, sind opak und unterscheiden Groß-/Kleinschreibung, ohne Normalisierung. Leere oder längere Schlüssel werden ohne Annahme abgelehnt.
 - **Lebensdauer.** Ein abgelehntes Signal, etwa mit `run_not_active`, reserviert seinen Schlüssel nicht. Ein Schlüssel besteht, solange sein Befehl aufbewahrt wird. Wenn die Aufbewahrung die Details eines Laufs bereinigt, ist eine spätere Anfrage unter diesem Schlüssel ein neuer Befehl.
 
-Vor 3.9.0 zeichnete ein wiederholter Signalschlüssel ein zweites Signal auf, und ein mit geänderten Argumenten wiederholtes Update lieferte den ursprünglichen Beleg.
-
 Die offiziellen Clients wählen oder erzeugen einen Schlüssel vor dem Senden, sodass der Schlüssel eine verlorene Antwort übersteht:
 
 | Client | Schlüssel angeben | Ablehnungen |
 | --- | --- | --- |
-| Go SDK 1.0.0+ | `client.SignalWithRequestID()` und `client.PrepareSignal()` nehmen einen Schlüssel entgegen; `client.Signal()` sendet keinen. `UpdateOptions.RequestID` bei `client.StartUpdate()` und `client.PrepareUpdate()`. Andernfalls erzeugt `StartUpdate()` pro Aufruf einen Schlüssel `sdk-go-update-…`. | `*client.Error` mit `Code` `request_id_conflict` oder `request_id_ambiguous`. `*client.UpdateRequestError` behält die `RequestID` des Updates. |
-| PHP SDK 3.17.0+ | Das Argument `requestId` von `Client::signalWorkflow()`, `updateWorkflow()` und `updateWorkflowReceipt()` oder von `signal()` und `update()` des Handles. Andernfalls ein Schlüssel `sdk-php-signal-…` bzw. `sdk-php-update-…` pro Aufruf. | `SignalFailed` oder `UpdateFailed`: `isRequestIdConflict()` mit `conflict()` und `retainedCommandId()`; `isRequestIdAmbiguous()` ab PHP SDK 3.21.0 |
-| Python SDK 2.19.1+ | `request_id=` bei `Client.signal_workflow()`, `update_workflow()`, `handle.signal()` und `handle.update()`. Andernfalls ein Schlüssel `sdk-python-signal-…` bzw. `sdk-python-update-…` pro Aufruf. | `SignalFailed` oder `UpdateFailed` mit `reason` `request_id_conflict` oder `request_id_ambiguous`, dazu `request_id` und `details` |
-| Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`, `update_workflow()`, `update_workflow_receipt()` und die entsprechenden `WorkflowHandle`-Methoden. `Client::generate_signal_request_id()` und `generate_update_request_id()` liefern vorab einen Schlüssel. | `Error::request_id_conflict()` und `Error::request_id_ambiguous()` |
-| TypeScript SDK 0.1.1+ | `requestId` in den Optionen von `handle.update()`, `client.signalWithStart()` und ab 0.2.0 `handle.signalWithOptions()`. Andernfalls ein Schlüssel `sdk-typescript-…` pro Aufruf. Vor 0.2.0 sendet `handle.signal()` keinen. | `ServerError` mit `reason` `request_id_conflict` oder `request_id_ambiguous` |
-| CLI 2.11.0+ | `--request-id` bei `workflow:signal` und `workflow:update`. Andernfalls ein Schlüssel `cli-signal-…` bzw. `cli-update-…` pro Aufruf. | Exit-Code `9` für `request_id_conflict` und `10` für `request_id_ambiguous` |
+| Go SDK | `client.SignalWithRequestID()` und `client.PrepareSignal()` nehmen einen Schlüssel entgegen; `client.Signal()` sendet keinen. `UpdateOptions.RequestID` bei `client.StartUpdate()` und `client.PrepareUpdate()`. Andernfalls erzeugt `StartUpdate()` pro Aufruf einen Schlüssel `sdk-go-update-…`. | `*client.Error` mit `Code` `request_id_conflict` oder `request_id_ambiguous`. `*client.UpdateRequestError` behält die `RequestID` des Updates. |
+| PHP SDK | Das Argument `requestId` von `Client::signalWorkflow()`, `updateWorkflow()` und `updateWorkflowReceipt()` oder von `signal()` und `update()` des Handles. Andernfalls ein Schlüssel `sdk-php-signal-…` bzw. `sdk-php-update-…` pro Aufruf. | `SignalFailed` oder `UpdateFailed`: `isRequestIdConflict()` mit `conflict()` und `retainedCommandId()`; `isRequestIdAmbiguous()` |
+| Python SDK | `request_id=` bei `Client.signal_workflow()`, `update_workflow()`, `handle.signal()` und `handle.update()`. Andernfalls ein Schlüssel `sdk-python-signal-…` bzw. `sdk-python-update-…` pro Aufruf. | `SignalFailed` oder `UpdateFailed` mit `reason` `request_id_conflict` oder `request_id_ambiguous`, dazu `request_id` und `details` |
+| Rust SDK | `Client::signal_workflow_with_request_id()`, `update_workflow()`, `update_workflow_receipt()` und die entsprechenden `WorkflowHandle`-Methoden. `Client::generate_signal_request_id()` und `generate_update_request_id()` liefern vorab einen Schlüssel. | `Error::request_id_conflict()` und `Error::request_id_ambiguous()` |
+| TypeScript SDK | `requestId` in den Optionen von `handle.update()`, `client.signalWithStart()` und `handle.signalWithOptions()`. Andernfalls ein Schlüssel `sdk-typescript-…` pro Aufruf. | `ServerError` mit `reason` `request_id_conflict` oder `request_id_ambiguous` |
+| CLI | `--request-id` bei `workflow:signal` und `workflow:update`. Andernfalls ein Schlüssel `cli-signal-…` bzw. `cli-update-…` pro Aufruf. | Exit-Code `9` für `request_id_conflict` und `10` für `request_id_ambiguous` |
 
 Go, PHP, Rust, TypeScript und die CLI senden jedes Signal und jedes Update einmal und senden es nie von sich aus erneut. Die Transport-Wiederholungsrichtlinie von Python sendet denselben Schlüssel erneut. Ein erzeugter Schlüssel existiert nur für diesen Aufruf; speichern Sie daher Ihren eigenen Schlüssel, wenn eine Wiederholung einen Prozessneustart überstehen muss. Wiederholen Sie mit demselben Schlüssel und derselben Eingabe:
 
@@ -316,17 +313,10 @@ match client
 dw workflow:signal order-123 approve --input='["Grace"]' --request-id=approve-order-123
 ```
 
-Die CLI gibt für einen aufbewahrten Beleg `Retained: yes` aus. Ab CLI 2.11.0 gibt ein Legacy-Beleg
-`Intent Verified: no (legacy receipt; the Server did not compare this command's intent with it)`
-aus. Ein Befehlsschlüssel nimmt ein Signal oder Update einmal an. Er macht die Aktivitätseffekte des Workflows nicht genau einmalig; behalten Sie daher die Idempotenz der Anwendung für externe Effekte bei.
+Die CLI gibt für einen aufbewahrten Beleg `Retained: yes` aus. Ein Befehlsschlüssel nimmt ein Signal oder Update einmal an. Er macht die Aktivitätseffekte des Workflows nicht genau einmalig; behalten Sie
+daher die Idempotenz der Anwendung für externe Effekte bei.
 
 ### Native Redrive ausgelöster Timer und Replay-Uhren {#native-redrive-timers}
-
-:::note Verfügbar ab nativem Server 3.11.0
-
-Nativer Server [3.11.0](https://github.com/durable-workflow/server/releases/tag/3.11.0) akzeptiert die abgeschlossenen einfachen Timer und schreibt die in diesem Abschnitt beschriebenen Replay-Uhren. Frühere native Releases verweigern ausgelöste Timer mit `unsupported_history`.
-
-:::
 
 Für einen sonst geeigneten Lauf, der bei einer Activity scheiterte, akzeptiert der neue Quellstand einen davor abgeschlossenen einfachen Timer. Dessen eindeutiger Schritt muss genau ein geordnetes Paar `TimerScheduled` / `TimerFired` mit übereinstimmender Quell-`timer_id` enthalten. Der Nachfolger schreibt das Paar mit einer neuen gemeinsamen Timer-ID, erzeugt weder Timer-Zeile noch Timer-Task und setzt an der gescheiterten Activity fort, ohne erneut auf den Timer zu warten. Die Quellhistorie bleibt unverändert.
 
@@ -339,13 +329,11 @@ Das wiederverwendete `TimerFired` nennt den unmittelbaren Vorgänger in `reused_
 
 Abgebrochene Timer bleiben `unsupported_history`. Schritt-Kollisionen, Lücken und ungültige Fehlergrenzen behalten ihre expliziten Ablehnungen. [Wann ein fehlgeschlagener Lauf per Redrive fortgesetzt werden kann](../failures-and-recovery.md#redrive-eligibility) nennt die anderen Schritte, die ein Redrive wiederverwendet, und jede Ablehnung. Describe und Redrive teilen strukturelle Eignung; beim Redrive gilt weiterhin der Worker-Fingerprint-Vergleich.
 
-Die [tatsächliche PHP/Python/Rust-Cold-Worker-Kohorte](https://github.com/durable-workflow/server/issues/980#issuecomment-6865541932) muss bei kaltem Austausch und wiederholtem Redrive dieselbe Workflow-Definition und denselben Fingerprint erhalten. Sie vergleicht vollständig geparste UTC-Zeitpunkte mit einem beobachteten Quell-`TimerFired` mit nichtnull Sekundenbruchteil, erhält die Quellhistorie und prüft ursprüngliche Callback-Zahlen, neue Timer-Identität und ausbleibende erneute Timer-Arbeit. Eine Ganzsekundendarstellung belegt diese Präzision nicht; installierte Historie darf dafür nicht umgeschrieben werden. Quelltests mit kontrollierten Zeitstempeln sind separate Evidenz.
-
-Installierte Cold-Worker-Belege veröffentlichter SDKs sind gegen nativen Server 3.11.0 für PHP SDK 3.18.3, Python SDK 2.17.2 und Rust SDK 4.18.0 bestanden ([Server #980](https://github.com/durable-workflow/server/issues/980)). Der Server speichert diese Uhren mit Millisekundenpräzision. [Cores Präzisions-/Referenzarbeit](https://github.com/durable-workflow/workflow/issues/992) bleibt unter [Server #980](https://github.com/durable-workflow/server/issues/980) separat. Die Änderung ergänzt keine Ordinary-Entry-Uhrunterstützung in einem SDK, das sie nicht meldet; unveränderte SDKs benötigen keine bloße Versionsangleichungs-Release. Protokoll-, OpenAPI- und Katalogstrukturen bleiben unverändert.
+Der Server speichert diese Uhren mit Millisekundenpräzision.
 
 ## Eigenständige Aktivitäten starten {#standalone-activities}
 
-Eine eigenständige Aktivität läuft direkt auf einem SDK-Worker. Der native Server unterstützt die folgenden Richtlinien ab Version 3.14.0. Starten Sie einen registrierten Aktivitätstyp mit `POST /api/activities`. `GET /api/activities` listet die Jobs auf, und `GET /api/activities/{activity_id}` beschreibt die aktuelle Ausführung. Fragen Sie diese Route ab, bis der Status abgeschlossen ist und das Ergebnis oder der Fehler vorliegt.
+Eine eigenständige Aktivität läuft direkt auf einem SDK-Worker. Starten Sie einen registrierten Aktivitätstyp mit `POST /api/activities`. `GET /api/activities` listet die Jobs auf, und `GET /api/activities/{activity_id}` beschreibt die aktuelle Ausführung. Fragen Sie diese Route ab, bis der Status abgeschlossen ist und das Ergebnis oder der Fehler vorliegt.
 
 ```bash
 curl -X POST "$SERVER/api/activities" \
@@ -364,7 +352,7 @@ curl -X POST "$SERVER/api/activities" \
 
 Eine neue Ausführung gibt HTTP 201 zurück. Für eine aktive ID liefert die Standardrichtlinie `fail` HTTP 409 mit `activity_already_started`. Eine Wiederholung mit derselben ID und `use-existing` gibt HTTP 200 sowie die ursprüngliche Run- und Ausführungs-ID zurück. Eingabe und Aktivitätstyp bleiben erhalten. Ist die ID abgeschlossen, startet jede Richtlinie einen neuen Lauf. Verwenden Sie für jeden eigenständigen Job eine eindeutige ID.
 
-Das Standardlimit für Anfragen beträgt 2 MiB. Zu große Anfragen liefern HTTP 413 `payload_too_large`. Nutzen Sie für große Eingaben den externen Payload-Speicher des Namespace. Speicherzulassung, Queue-Drain und die Aufbewahrungsregeln des Servers gelten. Unbekannte IDs liefern HTTP 404. [Felder, Fristen und Aufbewahrung](https://github.com/durable-workflow/server/blob/3.19.0/docs/server-reference.md#standalone-activities)
+Das Standardlimit für Anfragen beträgt 2 MiB. Zu große Anfragen liefern HTTP 413 `payload_too_large`. Nutzen Sie für große Eingaben den externen Payload-Speicher des Namespace. Speicherzulassung, Queue-Drain und die Aufbewahrungsregeln des Servers gelten. Unbekannte IDs liefern HTTP 404. [Felder, Fristen und Aufbewahrung](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#standalone-activities)
 
 ## Namespace und Speicher {#namespace-and-storage}
 
@@ -377,8 +365,8 @@ und externe Speicherrouten benötigen die Admin-Rolle.
 | `POST` | `/api/namespaces` | Namespace erstellen. |
 | `GET` | `/api/namespaces/{namespace}` | Aufbewahrung, Metadaten und Speicherrichtlinie eines Namespace beschreiben. |
 | `PUT` | `/api/namespaces/{namespace}` | Namespace-Metadaten oder Aufbewahrung aktualisieren. |
-| `POST` | `/api/namespaces/{namespace}/retention-plan` | Eine vorgeschlagene Aufbewahrungsregel ohne Anwendung vorab prüfen. Nativer Server ab 3.30.0. |
-| `POST` | `/api/namespaces/{namespace}/retention-plan/apply` | Eine geplante Aufbewahrungsregel nur anwenden, solange der Plan noch gilt. Nativer Server ab 3.30.0. |
+| `POST` | `/api/namespaces/{namespace}/retention-plan` | Eine vorgeschlagene Aufbewahrungsregel ohne Anwendung vorab prüfen. |
+| `POST` | `/api/namespaces/{namespace}/retention-plan/apply` | Eine geplante Aufbewahrungsregel nur anwenden, solange der Plan noch gilt. |
 | `PUT` | `/api/namespaces/{namespace}/external-storage` | Externe Nutzlastspeicherrichtlinie des Namespace konfigurieren. |
 | `POST` | `/api/storage/test` | Kleine und große Nutzlast über konfigurierten externen Speichertreiber schreiben und zurücklesen. |
 
@@ -649,15 +637,12 @@ Workers, sodass eine Korrektur nie die Bedeutung bereits vorhandener Historie
 seinem Registrierungs-`capability_manifest` neben `workflow_task_turns` mit
 Worker-Protokoll 1.24 anbietet und die Registrierungsantwort dies bestätigt.
 Ein Workflow-Task, eine Abfrage oder eine Update-Validierung mit Flags geht nur
-an eine solche Registrierung. Leser sind enthalten in Go SDK v0.18.0, PHP SDK
-3.54.0, Python SDK 2.46.0 und Rust SDK 5.14.0.
+an eine solche Registrierung.
 
-**Wann Authoring verfügbar ist.** Server-Releases bis 3.56.0 speichern Flags,
-spielen sie im Replay ab, exportieren und importieren sie, lehnen aber jeden
-Vorschlag ab. Spätere Releases nehmen Vorschläge an und melden
-`sdk_behavior_flags_authoring` in `worker_protocol.server_capabilities`,
-getrennt von der Leser-Fähigkeit. Eine Registrierungsantwort enthält es nur
-neben der Leser-Bestätigung. Der Server zeichnet einen Vorschlag nur auf, wenn:
+**Ein Flag vorschlagen.** Der Server meldet `sdk_behavior_flags_authoring` in
+`worker_protocol.server_capabilities`, getrennt von der Leser-Fähigkeit. Eine
+Registrierungsantwort enthält es nur neben der Leser-Bestätigung. Der Server
+zeichnet einen Vorschlag nur auf, wenn:
 
 - er mit einem fortschreitenden Workflow-Task-Abschluss eintrifft, nicht mit
   einem Checkpoint;
@@ -733,7 +718,7 @@ Attribute mit hoher Kardinalität für Betriebsdashboards oder Metrikbezeichnung
 
 ### Dispatch-Summary-Autorität für Schedules {#schedule-dispatch-summary}
 
-Der veröffentlichte native Server 3.10.0 ergänzt Schedule-Listeneinträge und Describe-Antworten um ein vollständiges `dispatch_summary` mit `version: 1`, `state`, `last_outcome` und `buffered_actions_count`. Ältere Produzenten lassen es weg; eine leere Liste belegt keine Unterstützung. Prüfen Sie das vollständige Feld, statt Unterstützung aus einer Version abzuleiten. Der [getaggte Schedule-Vertrag](https://github.com/durable-workflow/server/blob/3.10.0/docs/server-reference.md#schedules) definiert die genaue Form.
+Der Server ergänzt Schedule-Listeneinträge und Describe-Antworten um ein vollständiges `dispatch_summary` mit `version: 1`, `state`, `last_outcome` und `buffered_actions_count`. Der [Schedule-Vertrag](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#schedules) definiert die genaue Form.
 
 | Zustand | Letztes Ergebnis | Aktueller Pufferstand |
 |---|---|---|

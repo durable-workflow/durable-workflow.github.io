@@ -147,12 +147,6 @@ esse código em `tokio::task::spawn_blocking`, como no exemplo.
 O PHP não distingue uma lista vazia de um mapa vazio. Se o seu tipo é um
 `HashMap` ou um `BTreeMap`, o SDK aceita uma lista vazia como um mapa vazio.
 
-### Um Server mais antigo {#older-server}
-
-O SDK fala a versão 1.20 do protocolo de workers. Para um Server que só oferece
-a 1.19, defina `WorkerProtocolVersion::V119` com `worker_protocol_version` no
-builder do cliente.
-
 ## Mais na documentação do Rust {#more}
 
 | Você quer saber | Página |

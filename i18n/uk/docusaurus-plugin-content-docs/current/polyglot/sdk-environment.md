@@ -51,18 +51,13 @@ URL Server — це лише origin, наприклад `https://workflow.exampl
 
 ## Які SDK їх читають {#sdk-support}
 
-| SDK | Що читає середовище | Перший випуск із цими назвами |
-| --- | --- | --- |
-| Go | [Інтеграція з Laravel Go](./go.md#laravel-go). Основний SDK не читає середовище: передайте значення в `client.Config` і `worker.Config`. | Інтеграція з Laravel Go v0.10.0 |
-| PHP | [Міст Laravel](./php.md#laravel-and-symfony-bridges) через опублікований `config/durable-workflow.php`. `Client`, не прив'язаний до фреймворку, не читає середовище. | PHP SDK 3.51.0 |
-| Python | [`Client.from_env()`](https://python.durable-workflow.com/guides/client/#settings-from-the-environment) і `EnvironmentConfig.from_env()`. Пряме створення `Client(...)` не читає середовище. | Python SDK 2.44.0 |
-| Rust | [Інтеграція `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md). Основний SDK не читає середовище: передайте значення в `Client::builder`. | `durable-workflow-laravel` 0.7.0 |
-| TypeScript | Жодних. Передайте значення в `Client` і `Worker`, за бажання читаючи ці назви з `process.env` або відповідника у вашому runtime. | Не застосовується |
-
-Застосунок PHP Laravel, чий `config/durable-workflow.php` опубліковано
-старішим випуском SDK, і далі читає назви, з якими його було опубліковано.
-Опублікуйте конфігурацію повторно або скопіюйте її записи `runtime_url` і
-`namespace` з конфігурації пакета.
+| SDK | Що читає середовище |
+| --- | --- |
+| Go | [Інтеграція з Laravel Go](./go.md#laravel-go). Основний SDK не читає середовище: передайте значення в `client.Config` і `worker.Config`. |
+| PHP | [Міст Laravel](./php.md#laravel-and-symfony-bridges) через опублікований `config/durable-workflow.php`. `Client`, не прив'язаний до фреймворку, не читає середовище. |
+| Python | [`Client.from_env()`](https://python.durable-workflow.com/guides/client/#settings-from-the-environment) і `EnvironmentConfig.from_env()`. Пряме створення `Client(...)` не читає середовище. |
+| Rust | [Інтеграція `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md). Основний SDK не читає середовище: передайте значення в `Client::builder`. |
+| TypeScript | Жодних. Передайте значення в `Client` і `Worker`, за бажання читаючи ці назви з `process.env` або відповідника у вашому runtime. |
 
 ## Допустимі псевдоніми {#aliases}
 

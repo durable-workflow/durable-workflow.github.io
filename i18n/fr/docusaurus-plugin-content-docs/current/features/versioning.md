@@ -488,11 +488,11 @@ encore atteint.
 | --- | --- |
 | Waterline | La page **Version usage**. |
 | CLI | `dw workflow:version-usage <workflow-type> <change-id> --min-version=N`, avec `--state`, `--limit`, `--namespace` et `--json`. |
-| API du Server | `GET /api/workflow-version-usage` sur Server 3.12.0 ou ultérieur, qui annonce `capabilities.workflow_version_usage`. |
+| API du Server | `GET /api/workflow-version-usage` |
 | Go | `c.WorkflowVersionUsage(ctx, client.VersionUsageOptions{WorkflowType: "orders.process", ChangeID: "orders.fraud-check", MinVersion: 1})` |
 | PHP | `$client->workflowVersionUsage('orders.process', 'orders.fraud-check', 1)` |
-| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)`, à partir de 2.56.0 |
-| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?`, à partir de 6.8.0 |
+| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)` |
+| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?` |
 | TypeScript | Pas de méthode cliente ; utilisez la CLI ou l’API du Server. |
 
 ### Remplacer `patched()` {#deprecate-patch}
@@ -558,9 +558,6 @@ le nouveau avec un appel à `patched()`. L’exécution reprend alors d’elle-m
 Server réessaie sans cesse, à cinq minutes d’intervalle au plus, et environ dans la
 minute qui suit le démarrage d’un nouveau worker. Pour réessayer tout de suite,
 lancez `dw workflow:repair <workflow-id>`.
-
-Server 3.75.1 et les versions antérieures ne réessaient pas. Avec elles, lancez
-`dw workflow:repair` pour chaque exécution bloquée après avoir déployé le bon code.
 
 Un signal arrivé pendant que l’exécution était bloquée n’est pas perdu. Si
 l’exécution attend avec une limite de temps, le signal compte s’il est arrivé

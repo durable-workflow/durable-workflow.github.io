@@ -8,14 +8,14 @@ tags:
 
 如果运行时及其运维人员不应读取工作流的业务数据，请启用载荷保护。配置了保护的 SDK 客户端会加密支持的值，再将其发送给原生 Server。工作进程使用应用保管的密钥解密输入，并加密新值。仅在处理目标工作负载的客户端和工作进程中启用保护。
 
-使用在集群信息中声明 `protected_signal_validation_v1` 的原生 Server 3.33.1 或更高版本，以及对应的 SDK 版本。示例先用一把密钥启动受保护的工作流，然后停止其工作进程，启动持有两把密钥的新进程，最后用新的写入密钥发送信号。
+示例先用一把密钥启动受保护的工作流，然后停止其工作进程，启动持有两把密钥的新进程，最后用新的写入密钥发送信号。
 
 ## 运行密钥轮换示例 {#run-a-key-rotation-example}
 
-- [Go SDK v0.35.0](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring) 搭配 `payloadcrypto` v0.1.0，见[下文](#configure-the-go-sdk)
-- [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
-- [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
-- [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
+- [Go SDK](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring) 搭配 `payloadcrypto`，见[下文](#configure-the-go-sdk)
+- [PHP SDK](https://php.durable-workflow.com/build/payload-protection/)
+- [Python SDK](https://python.durable-workflow.com/guides/payload-protection/)
+- [Rust SDK](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
 
 ## 配置 Go SDK {#configure-the-go-sdk}
 

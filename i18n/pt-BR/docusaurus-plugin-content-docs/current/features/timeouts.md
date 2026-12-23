@@ -236,13 +236,11 @@ resolvida, o código pode retornar sem receber a interrupção. Torne a
 compensação idempotente e execute-a em todo caminho que possa retornar depois
 do prazo do trabalho.
 
-Os workers anunciam `timeout_cleanup` quando o cancelamento cooperativo está
-habilitado: SDK de Go 1.20.0 e posteriores, SDK de PHP 3.32.0 e posteriores,
-SDK de Python 2.24.0 e posteriores e SDK de Rust 4.25.0 e posteriores. Workers
-do SDK de TypeScript 0.3.0 e posteriores que executam workflows o anunciam sem
-habilitação explícita. A admissão verifica apenas se pelo menos um worker ativo na fila
-o suporta, então atualize todos os workers de uma fila antes de iniciar ali
-execuções com `timeout_cleanup_seconds`.
+Os workers de Go, PHP, Python e Rust anunciam `timeout_cleanup` quando o cancelamento
+cooperativo está habilitado. Os workers de TypeScript que executam workflows o anunciam
+sempre. A admissão verifica apenas se pelo menos um worker ativo na fila o suporta,
+então atualize todos os workers de uma fila antes de iniciar ali execuções com
+`timeout_cleanup_seconds`.
 
 Os cinco SDKs definem a reserva em um início, em um
 signal-with-start e no início de um filho: <SdkSupport feature="timeout_cleanup_on_start" />. Cada um verifica a reserva antes
@@ -332,10 +330,9 @@ então, sem uma política de retentativa, o primeiro timeout é definitivo.
 Em uma mesma chamada, o timeout de heartbeat não pode exceder o timeout
 start-to-close, e nem o timeout start-to-close nem o schedule-to-start podem
 exceder o timeout schedule-to-close; caso contrário, o Server recusa a
-conclusão. No Native Server 3.35.0 e posteriores, uma atividade que não
-define nenhum dos timeouts start-to-close, schedule-to-close e de heartbeat
-recebe um
-[prazo padrão de uma hora](../defining-workflows/activities.md#options).
+conclusão. Uma atividade que não define nenhum dos timeouts start-to-close,
+schedule-to-close e de heartbeat recebe um [prazo padrão de uma
+hora](../defining-workflows/activities.md#options).
 
 Quando um prazo passa, o Server fecha a tentativa. Ele agenda uma
 retentativa conforme a política de retentativa registrada da atividade, ou

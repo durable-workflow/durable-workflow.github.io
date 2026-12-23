@@ -218,8 +218,7 @@ Server також надає кооперативні маршрути `request-
   значення Avro: ціле число JSON стає `long`, число з дробовою частиною —
   `double`, масив — списком, а об'єкт — мапою з рядковими ключами. Звичайний
   JSON не може виразити bytes.
-- **Об'єкт JSON, що не є конвертом.** Значення його членів — це позиційні
-  аргументи в порядку документа.
+- **Об'єкт JSON, що не є конвертом.** Він є єдиним аргументом.
 - **Avro-конверт** `{"codec": "avro", "blob": "<base64>"}`, чиє Value є
   списком аргументів. Використовуйте його для bytes або для значень, які ви
   закодували самостійно.
@@ -243,10 +242,8 @@ HTTP-документ є JSON, але Server зберігає кожен арг�
 ### Ключі команд signal і update {#command-keys}
 
 `request_id` у тілі запиту signal або update є ключем команди в екземплярі
-workflow. Native Server 3.9.2 і новіші застосовують цей контракт і оголошують
-його як `capabilities.command_request_keys` у `GET /api/cluster/info`. Заголовки
-`X-Request-Id` і `X-Correlation-Id` слугують лише для кореляції. Запит без
-`request_id` у тілі завжди є новою командою.
+workflow. Заголовки `X-Request-Id` і `X-Correlation-Id` слугують лише для
+кореляції. Запит без `request_id` у тілі завжди є новою командою.
 
 - **Той самий намір.** Повтор із тим самим ключем, операцією, назвою,
   типізованими аргументами та ціллю-запуском повертає початкову квитанцію й
@@ -283,20 +280,17 @@ workflow. Native Server 3.9.2 і новіші застосовують цей к
   свій ключ. Ключ діє, доки зберігається його команда. Коли політика зберігання
   видаляє подробиці запуску, пізніший запит із цим ключем стає новою командою.
 
-До 3.9.0 повторний ключ signal записував другий signal, а update, повторений зі
-зміненими аргументами, повертав початкову квитанцію.
-
 Офіційні клієнти вибирають або генерують ключ до надсилання, тому ключ
 переживає втрату відповіді:
 
 | Клієнт | Як передати ключ | Відмови |
 | --- | --- | --- |
-| Go SDK 1.0.0+ | `client.SignalWithRequestID()` і `client.PrepareSignal()` приймають ключ; `client.Signal()` не надсилає жодного. `UpdateOptions.RequestID` у `client.StartUpdate()` і `client.PrepareUpdate()`. Інакше `StartUpdate()` генерує один ключ `sdk-go-update-…` на виклик. | `*client.Error` з `Code` `request_id_conflict` чи `request_id_ambiguous`. `*client.UpdateRequestError` зберігає `RequestID` update. |
-| PHP SDK 3.17.0+ | Аргумент `requestId` у `Client::signalWorkflow()`, `updateWorkflow()` і `updateWorkflowReceipt()` або в методах handle `signal()` і `update()`. Інакше — один ключ `sdk-php-signal-…` чи `sdk-php-update-…` на виклик. | `SignalFailed` або `UpdateFailed`: `isRequestIdConflict()` з `conflict()` і `retainedCommandId()`; `isRequestIdAmbiguous()` з PHP SDK 3.21.0 |
-| Python SDK 2.19.1+ | `request_id=` у `Client.signal_workflow()`, `update_workflow()`, `handle.signal()` і `handle.update()`. Інакше — один ключ `sdk-python-signal-…` чи `sdk-python-update-…` на виклик. | `SignalFailed` або `UpdateFailed` з `reason` `request_id_conflict` чи `request_id_ambiguous`, а також `request_id` і `details` |
-| Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`, `update_workflow()`, `update_workflow_receipt()` і відповідні методи `WorkflowHandle`. `Client::generate_signal_request_id()` і `generate_update_request_id()` повертають ключ заздалегідь. | `Error::request_id_conflict()` і `Error::request_id_ambiguous()` |
-| TypeScript SDK 0.1.1+ | `requestId` в параметрах `handle.update()`, `client.signalWithStart()` і, починаючи з 0.2.0, `handle.signalWithOptions()`. Інакше один ключ `sdk-typescript-…` на виклик. До 0.2.0 `handle.signal()` не надсилає жодного. | `ServerError` з `reason` `request_id_conflict` або `request_id_ambiguous` |
-| CLI 2.11.0+ | `--request-id` у `workflow:signal` і `workflow:update`. Інакше — один ключ `cli-signal-…` чи `cli-update-…` на виклик. | Код виходу `9` для `request_id_conflict` і `10` для `request_id_ambiguous` |
+| Go SDK | `client.SignalWithRequestID()` і `client.PrepareSignal()` приймають ключ; `client.Signal()` не надсилає жодного. `UpdateOptions.RequestID` у `client.StartUpdate()` і `client.PrepareUpdate()`. Інакше `StartUpdate()` генерує один ключ `sdk-go-update-…` на виклик. | `*client.Error` з `Code` `request_id_conflict` чи `request_id_ambiguous`. `*client.UpdateRequestError` зберігає `RequestID` update. |
+| PHP SDK | Аргумент `requestId` у `Client::signalWorkflow()`, `updateWorkflow()` і `updateWorkflowReceipt()` або в методах handle `signal()` і `update()`. Інакше — один ключ `sdk-php-signal-…` чи `sdk-php-update-…` на виклик. | `SignalFailed` або `UpdateFailed`: `isRequestIdConflict()` з `conflict()` і `retainedCommandId()`; `isRequestIdAmbiguous()` |
+| Python SDK | `request_id=` у `Client.signal_workflow()`, `update_workflow()`, `handle.signal()` і `handle.update()`. Інакше — один ключ `sdk-python-signal-…` чи `sdk-python-update-…` на виклик. | `SignalFailed` або `UpdateFailed` з `reason` `request_id_conflict` чи `request_id_ambiguous`, а також `request_id` і `details` |
+| Rust SDK | `Client::signal_workflow_with_request_id()`, `update_workflow()`, `update_workflow_receipt()` і відповідні методи `WorkflowHandle`. `Client::generate_signal_request_id()` і `generate_update_request_id()` повертають ключ заздалегідь. | `Error::request_id_conflict()` і `Error::request_id_ambiguous()` |
+| TypeScript SDK | `requestId` в параметрах `handle.update()`, `client.signalWithStart()` і `handle.signalWithOptions()`. Інакше один ключ `sdk-typescript-…` на виклик. | `ServerError` з `reason` `request_id_conflict` або `request_id_ambiguous` |
+| CLI | `--request-id` у `workflow:signal` і `workflow:update`. Інакше — один ключ `cli-signal-…` чи `cli-update-…` на виклик. | Код виходу `9` для `request_id_conflict` і `10` для `request_id_ambiguous` |
 
 Go, PHP, Rust, TypeScript і CLI надсилають кожен signal або update один раз і ніколи не
 повторюють його самостійно. Політика транспортних повторів Python повторно
@@ -352,20 +346,11 @@ match client
 dw workflow:signal order-123 approve --input='["Grace"]' --request-id=approve-order-123
 ```
 
-Для збереженої квитанції CLI виводить `Retained: yes`. Починаючи з CLI 2.11.0,
-для legacy-квитанції виводиться
-`Intent Verified: no (legacy receipt; the Server did not compare this command's intent with it)`.
-Ключ команди приймає signal або update один раз. Він не робить ефекти activity
-у workflow одноразовими, тому зберігайте ідемпотентність застосунку для
-зовнішніх ефектів.
+Для збереженої квитанції CLI виводить `Retained: yes`. Ключ команди приймає signal або update
+один раз. Він не робить ефекти activity у workflow одноразовими, тому зберігайте ідемпотентність
+застосунку для зовнішніх ефектів.
 
 ### Native redrive спрацьованих timer і годинники replay {#native-redrive-timers}
-
-:::note Доступно з native Server 3.11.0
-
-Native Server [3.11.0](https://github.com/durable-workflow/server/releases/tag/3.11.0) приймає завершені прості timer і записує описані в цьому розділі годинники replay. Попередні native-релізи відхиляють спрацьовані timer з `unsupported_history`.
-
-:::
 
 Для інакше придатного запуску, який завершився помилкою в activity, новий код приймає простий timer, завершений перед помилкою. Його унікальний крок повинен містити рівно одну впорядковану пару `TimerScheduled` / `TimerFired` з однаковим початковим `timer_id`. Наступник записує пару з одним новим спільним timer ID, не створює timer-рядка чи timer-завдання й продовжує з activity, що зазнала помилки, без повторного очікування timer. Початкова історія не змінюється.
 
@@ -378,13 +363,11 @@ Native Server [3.11.0](https://github.com/durable-workflow/server/releases/tag/3
 
 Скасовані timer залишаються `unsupported_history`. Колізії кроків, пропуски й недійсні межі помилки зберігають свої явні відмови. [Коли для невдалого запуску можливий redrive](../failures-and-recovery.md#redrive-eligibility) перелічує інші кроки, які redrive використовує повторно, і всі відмови. Describe і redrive мають спільну структурну придатність; при запиті redrive також діє порівняння fingerprint worker.
 
-[Фактична когорта холодних PHP/Python/Rust worker](https://github.com/durable-workflow/server/issues/980#issuecomment-6865541932) має зберігати те саме визначення/fingerprint workflow під час холодної заміни й повторних redrive. Вона порівнює розібрані UTC-моменти повної точності зі спостереженим початковим `TimerFired` із ненульовою часткою, зберігає початкову історію та перевіряє початкову кількість callbacks, нову timer-ідентичність і відсутність повторної timer-роботи. Відображення цілих секунд не доводить такої точності; встановлену історію не можна переписувати заради результату. Source-тести з керованими часовими позначками є окремим доказом.
-
-Встановлені cold-worker-результати з опублікованими SDK пройшли на native Server 3.11.0 для PHP SDK 3.18.3, Python SDK 2.17.2 і Rust SDK 4.18.0 ([Server #980](https://github.com/durable-workflow/server/issues/980)). Server зберігає ці годинники з мілісекундною точністю. [Супровід точності/посилань Core](https://github.com/durable-workflow/workflow/issues/992) залишається окремим під [Server #980](https://github.com/durable-workflow/server/issues/980). Зміна не додає підтримки годинника ordinary-entry до SDK, який її не оголошує; незміненим SDK не потрібен реліз лише для вирівнювання номерів. Форми протоколу, OpenAPI й каталогу не змінюються.
+Server зберігає ці годинники з мілісекундною точністю.
 
 ## Запуск автономних активностей {#standalone-activities}
 
-Автономна активність виконується безпосередньо у воркері SDK. Нативний Server підтримує ці правила дублікатів починаючи з 3.14.0. Запустіть зареєстрований тип через `POST /api/activities`. `GET /api/activities` повертає список задач, а `GET /api/activities/{activity_id}` описує поточне виконання. Опитуйте цей маршрут до кінцевого стану, щоб отримати результат або помилку.
+Автономна активність виконується безпосередньо у воркері SDK. Запустіть зареєстрований тип через `POST /api/activities`. `GET /api/activities` повертає список задач, а `GET /api/activities/{activity_id}` описує поточне виконання. Опитуйте цей маршрут до кінцевого стану, щоб отримати результат або помилку.
 
 ```bash
 curl -X POST "$SERVER/api/activities" \
@@ -403,7 +386,7 @@ curl -X POST "$SERVER/api/activities" \
 
 Нове виконання повертає HTTP 201. Для активного ID типова політика `fail` повертає HTTP 409 з `activity_already_started`. Повтор з тим самим ID і `use-existing` повертає HTTP 200 та початкові ID запуску й виконання. Початкові тип і вхідні дані зберігаються. Закритий ID створює новий запуск за будь-якою політикою. Для кожної окремої задачі використовуйте унікальний ID.
 
-Типове обмеження розміру запиту становить 2 МіБ. Завеликі запити повертають HTTP 413 `payload_too_large`. Для великих вхідних даних використовуйте зовнішнє сховище payload відповідного простору імен. Діють правила допуску сховища, завершення роботи черги та збереження Server. Невідомий ID повертає HTTP 404. [Поля, строки та збереження](https://github.com/durable-workflow/server/blob/3.19.0/docs/server-reference.md#standalone-activities)
+Типове обмеження розміру запиту становить 2 МіБ. Завеликі запити повертають HTTP 413 `payload_too_large`. Для великих вхідних даних використовуйте зовнішнє сховище payload відповідного простору імен. Діють правила допуску сховища, завершення роботи черги та збереження Server. Невідомий ID повертає HTTP 404. [Поля, строки та збереження](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#standalone-activities)
 
 ## Namespace і сховище {#namespace-and-storage}
 
@@ -416,8 +399,8 @@ curl -X POST "$SERVER/api/activities" \
 | `POST` | `/api/namespaces` | Створити namespace. |
 | `GET` | `/api/namespaces/{namespace}` | Описати retention, метадані й політику сховища namespace. |
 | `PUT` | `/api/namespaces/{namespace}` | Оновити метадані чи retention namespace. |
-| `POST` | `/api/namespaces/{namespace}/retention-plan` | Попередньо переглянути запропоновану політику retention без застосування. Нативний Server 3.30.0 і новіші. |
-| `POST` | `/api/namespaces/{namespace}/retention-plan/apply` | Застосувати сплановану політику retention, лише поки план чинний. Нативний Server 3.30.0 і новіші. |
+| `POST` | `/api/namespaces/{namespace}/retention-plan` | Попередньо переглянути запропоновану політику retention без застосування. |
+| `POST` | `/api/namespaces/{namespace}/retention-plan/apply` | Застосувати сплановану політику retention, лише поки план чинний. |
 | `PUT` | `/api/namespaces/{namespace}/external-storage` | Налаштувати політику зовнішнього сховища payload namespace. |
 | `POST` | `/api/storage/test` | Перевірити запис і читання малого й великого payload через налаштований драйвер сховища. |
 
@@ -683,15 +666,12 @@ replay дотримується записаного прапорця, а не �
 у `capability_manifest` своєї реєстрації разом із `workflow_task_turns` на
 протоколі worker 1.24, а відповідь на реєстрацію це підтверджує. Завдання
 workflow, query чи валідація update з прапорцями надходять лише до такої
-реєстрації. Читачі постачаються в Go SDK v0.18.0, PHP SDK 3.54.0, Python SDK
-2.46.0 і Rust SDK 5.14.0.
+реєстрації.
 
-**Коли доступне створення.** Релізи Server до 3.56.0 включно зберігають,
-відтворюють у replay, експортують та імпортують прапорці, але відхиляють
-кожну пропозицію. Пізніші релізи приймають пропозиції й оголошують
-`sdk_behavior_flags_authoring` у `worker_protocol.server_capabilities` окремо
-від можливості читача. Відповідь на реєстрацію містить її лише поруч із
-підтвердженням читача. Server записує пропозицію лише тоді, коли:
+**Пропонування прапорця.** Server оголошує `sdk_behavior_flags_authoring` у
+`worker_protocol.server_capabilities` окремо від можливості читача. Відповідь
+на реєстрацію містить її лише поруч із підтвердженням читача. Server записує
+пропозицію лише тоді, коли:
 
 - вона надходить із завершенням завдання workflow, що просуває виконання, а не
   з checkpoint;
@@ -766,7 +746,7 @@ Server без зупинки](/docs/polyglot/worker-build-id-rollout) опису
 
 ### Авторитетність підсумку dispatch розкладу {#schedule-dispatch-summary}
 
-Опублікований нативний Server 3.10.0 додає повний `dispatch_summary` із `version: 1`, `state`, `last_outcome` та `buffered_actions_count` до елементів списку й відповідей describe розкладів. Старіші producer пропускають його; порожній список не підтверджує підтримки. Перевіряйте ціле поле замість висновку з версії. [Контракт розкладів із тега](https://github.com/durable-workflow/server/blob/3.10.0/docs/server-reference.md#schedules) визначає точну форму.
+Server додає повний `dispatch_summary` із `version: 1`, `state`, `last_outcome` та `buffered_actions_count` до елементів списку й відповідей describe розкладів. [Контракт розкладів](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#schedules) визначає точну форму.
 
 | Стан | Останній результат | Поточна кількість у буфері |
 |---|---|---|

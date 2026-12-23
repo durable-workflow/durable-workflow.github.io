@@ -139,6 +139,6 @@ A recognized expression that fails parsing, field lookup or type checking return
 
 ## Waterline {#mode-support}
 
-In Waterline 2.24.0, open the workflow list’s filters and enter an expression in **Visibility Query**. Save a view to reuse the expression with its other filters. Waterline sends the expression to the Server for the selected namespace.
+In Waterline, open the workflow list’s filters and enter an expression in **Visibility Query**. Save a view to reuse the expression with its other filters. Waterline sends the expression to the Server for the selected namespace.
 
 The reference follows the [published native parser and its unit tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs), [HTTP pagination implementation](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs), and [listing API tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs).

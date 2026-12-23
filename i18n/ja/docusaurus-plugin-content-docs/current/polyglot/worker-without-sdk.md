@@ -126,7 +126,7 @@ Server が複数ある場合は、最初のスクリプトを起動する前に�
 生成された Python の Worker は、二つのファイル、合わせて約 400 行の完全な例です。これを手本にしてください。各リクエストは [Worker プロトコル](./worker-protocol.md)で説明しています。JSON だけを読む Worker では、次の点が重要です。
 
 1. **strict として登録します。** `capabilities` に `avro_json_strict_v1` を入れます。アクティビティ Worker は `avro_json_activity_arguments_v2` と `activity_delivery_release_v1` を、ワークフロー Worker は `avro_json_workflow_task_responses_v2` を加えます。
-2. **応答を確認します。** 同じケイパビリティを示す `avro_json_strict` が応答にある場合だけ、タスクを要求します。古い Server はこの指定を無視してバイナリの値を送るため、登録のたびに確認してください。
+2. **応答を確認します。** 確認は登録のたびに行います。同じケイパビリティを示す `avro_json_strict` が応答にある場合だけ、タスクを要求します。
 3. **`registration_token` を送ります。** この応答に含まれる値を、すべてのリクエストに付けます。
 4. **アクティビティの開始を申告します。** 実行する前に `/admit` を呼び出し、実行中はハートビートを送ります。
 5. **マップのメンバーの順序を保ちます。** 読み取るときも書き込むときも、並べ替えないでください。

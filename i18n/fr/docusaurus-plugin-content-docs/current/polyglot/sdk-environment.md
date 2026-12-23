@@ -52,18 +52,13 @@ Les SDK ajoutent eux-mêmes le chemin `/api`.
 
 ## SDK qui les lisent {#sdk-support}
 
-| SDK | Lecture de l’environnement | Première version avec ces noms |
-| --- | --- | --- |
-| Go | L’[intégration Laravel Go](./go.md#laravel-go). Le SDK de base ne lit aucune variable d’environnement : transmettez les valeurs à `client.Config` et `worker.Config`. | Intégration Laravel Go v0.10.0 |
-| PHP | Le [pont Laravel](./php.md#laravel-and-symfony-bridges), via le fichier publié `config/durable-workflow.php`. Un `Client` indépendant du framework ne lit aucune variable d’environnement. | SDK PHP 3.51.0 |
-| Python | [`Client.from_env()`](https://python.durable-workflow.com/guides/client/#settings-from-the-environment) et `EnvironmentConfig.from_env()`. Construire `Client(...)` directement ne lit aucune variable d’environnement. | SDK Python 2.44.0 |
-| Rust | L’[intégration `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md). Le SDK de base ne lit aucune variable d’environnement : transmettez les valeurs à `Client::builder`. | `durable-workflow-laravel` 0.7.0 |
-| TypeScript | Aucune. Transmettez les valeurs à `Client` et `Worker`, en lisant ces noms depuis `process.env` ou l’équivalent de votre runtime si vous le souhaitez. | Sans objet |
-
-Une application Laravel en PHP dont le fichier `config/durable-workflow.php` a
-été publié par une version antérieure du SDK continue de lire les noms avec
-lesquels il a été publié. Publiez de nouveau la configuration, ou copiez ses
-entrées `runtime_url` et `namespace` depuis la configuration du paquet.
+| SDK | Lecture de l’environnement |
+| --- | --- |
+| Go | L’[intégration Laravel Go](./go.md#laravel-go). Le SDK de base ne lit aucune variable d’environnement : transmettez les valeurs à `client.Config` et `worker.Config`. |
+| PHP | Le [pont Laravel](./php.md#laravel-and-symfony-bridges), via le fichier publié `config/durable-workflow.php`. Un `Client` indépendant du framework ne lit aucune variable d’environnement. |
+| Python | [`Client.from_env()`](https://python.durable-workflow.com/guides/client/#settings-from-the-environment) et `EnvironmentConfig.from_env()`. Construire `Client(...)` directement ne lit aucune variable d’environnement. |
+| Rust | L’[intégration `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md). Le SDK de base ne lit aucune variable d’environnement : transmettez les valeurs à `Client::builder`. |
+| TypeScript | Aucune. Transmettez les valeurs à `Client` et `Worker`, en lisant ces noms depuis `process.env` ou l’équivalent de votre runtime si vous le souhaitez. |
 
 ## Alias acceptés {#aliases}
 

@@ -194,9 +194,8 @@ func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker
 
 Go workers and `Handle.Result` always fetch references. Uploading is opt-in:
 `client.Config.OffloadLargePayloads` stores large start, signal, query and
-update inputs, and `worker.Config.OffloadLargePayloads` stores large activity
-and workflow results (and, from 1.8.0 on Native 3.58.0 or later, update and
-side-effect results). Without it, a client uploads an input only when you
+update inputs, and `worker.Config.OffloadLargePayloads` stores large activity,
+workflow, update and side-effect results. Without it, a client uploads an input only when you
 call `Offload` on a prepared signal or update. See
 [External payload storage](https://go.durable-workflow.com/sdk/client/#Config) in the
 Go documentation.

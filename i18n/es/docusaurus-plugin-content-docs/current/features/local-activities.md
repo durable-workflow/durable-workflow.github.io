@@ -121,13 +121,11 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Go SDK 1.10.0 y posteriores. El worker se adhiere con
-`worker.Config.LocalActivities`, y el registro falla con
-`local_activities_unavailable` en un Server que no las anuncia. A partir de
-1.13.0, una actividad local también puede ejecutarse en un ámbito de cancelación
-o en una rama de `workflow.Parallel`, mediante la ruta preparada. Un worker con
-un `Protector` de payloads rechaza las actividades locales. Consulta
-[Actividades
+El worker se adhiere con `worker.Config.LocalActivities`, y el registro falla
+con `local_activities_unavailable` en un Server que no las anuncia. Una
+actividad local también puede ejecutarse en un ámbito de cancelación o en una
+rama de `workflow.Parallel`, mediante la ruta preparada. Un worker con un
+`Protector` de payloads rechaza las actividades locales. Consulta [Actividades
 locales](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity) en la
 documentación de Go.
 
@@ -213,10 +211,9 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Rust SDK 3.1.0 y posteriores. El worker se adhiere con
-`Worker::local_activities(true)` y registra la actividad con los métodos de
-registro ordinarios. Los callbacks asíncronos deben ceder el control a Tokio.
-Consulta [Actividades
+El worker se adhiere con `Worker::local_activities(true)` y registra la
+actividad con los métodos de registro ordinarios. Los callbacks asíncronos
+deben ceder el control a Tokio. Consulta [Actividades
 locales](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)
 en la documentación de Rust.
 
@@ -307,7 +304,7 @@ intentos.
 <SdkSupport features="local_activities" />
 
 - **Go:** las actividades locales también se ejecutan en ámbitos de cancelación
-  y grupos paralelos a partir de 1.13.0.
+  y grupos paralelos.
 - **PHP:** `enablePreparedLocalActivities` activa la ruta preparada.
 - **TypeScript:** las actividades locales se ejecutan en el ámbito raíz, fuera
   de los combinadores.

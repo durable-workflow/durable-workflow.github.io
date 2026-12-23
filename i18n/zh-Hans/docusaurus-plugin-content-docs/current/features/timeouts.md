@@ -205,9 +205,7 @@ Server 不会先恢复工作流代码。当 Server 强制执行截止时间时�
 代码可能在没有收到中断的情况下返回。请让补偿保持幂等，
 并在工作截止时间之后可能返回的每条路径上执行它。
 
-启用协作式取消时，Worker 会声明 `timeout_cleanup`：Go SDK 1.20.0 及更高版本、PHP SDK 3.32.0 及更高版本、
-Python SDK 2.24.0 及更高版本，以及 Rust SDK 4.25.0 及更高版本。运行工作流的
-TypeScript SDK 0.3.0 及更高版本 Worker 无需选择启用即会声明它。接纳检查只确认队列上至少有一个存活的 Worker 支持它，
+启用协作式取消时，Go、PHP、Python 和 Rust 的 Worker 会声明 `timeout_cleanup`。运行工作流的 TypeScript Worker 始终会声明它。接纳检查只确认队列上至少有一个存活的 Worker 支持它，
 因此在某个队列上启动带有 `timeout_cleanup_seconds` 的运行之前，请先升级该队列上的所有 Worker。
 
 全部五种 SDK 都可以在启动、signal-with-start 和子工作流启动时设置该清理时限：<SdkSupport feature="timeout_cleanup_on_start" />。
@@ -287,7 +285,7 @@ Server 把它们与活动一起记录，并自行强制执行：
 
 在同一次调用中，心跳超时不能超过 start-to-close 超时，start-to-close 超时和
 schedule-to-start 超时都不能超过 schedule-to-close 超时；否则 Server 会拒绝该完成。
-在 Native Server 3.35.0 及更高版本上，一个既没有设置 start-to-close、schedule-to-close，
+一个既没有设置 start-to-close、schedule-to-close，
 也没有设置心跳超时的活动，会获得
 [一小时的默认截止时间](../defining-workflows/activities.md#options)。
 

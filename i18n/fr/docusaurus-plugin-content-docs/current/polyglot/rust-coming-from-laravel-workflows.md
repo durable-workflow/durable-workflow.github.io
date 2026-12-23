@@ -97,8 +97,7 @@ qui expire ne consomme rien. Un jeton Laravel ne conserve des valeurs qu’aprè
 l’a réclamé. Une exécution Durable Workflow conserve chaque signal qui lui est envoyé tant
 qu’elle est ouverte.
 
-`ctx.wait_signal` fait la même chose sans délai d’expiration, à partir du SDK Rust 6.11.1. Lisez chaque nom de signal soit avec `next_signal`, soit avec `wait_signal`.
-`ctx.next_signal` nécessite le SDK Rust 4.33.0 ou une version ultérieure.
+`ctx.wait_signal` fait la même chose sans délai d’expiration. Lisez chaque nom de signal soit avec `next_signal`, soit avec `wait_signal`.
 
 ### Envoyer la décision depuis un lien d’e-mail {#send-a-signal-from-a-link}
 
@@ -120,10 +119,7 @@ l’expiration avec `APP_KEY`. Un lien modifié ou expiré reçoit donc `403`.
   ouvrent les liens n’approuvent donc rien. Le bouton de la page envoie un POST au lien, ce qui
   envoie le signal.
 - Chaque POST d’un même lien porte le même ID de requête, donc le Server enregistre le signal
-  une seule fois. Les URL de signal exigent donc un Server qui déduplique les ID de requête
-  (`capabilities.command_request_keys`, Server natif 3.9.0 et versions ultérieures). Avec tout
-  autre Server, un POST est refusé avec `501 Not Implemented` et n’envoie rien.
-  `workflows.signal_urls_supported()` indique quel cas s’applique.
+  une seule fois.
 - Un lien déjà utilisé continue de répondre `202 Accepted`, même après la fermeture de
   l’exécution, car le Server renvoie le reçu enregistré pour son ID de requête. Un lien inutilisé
   répond `410 Gone` une fois l’exécution terminée ou continuée comme nouvelle.
@@ -204,13 +200,11 @@ fn main() -> std::process::ExitCode {
 Configurez la connexion avec les [variables d’environnement communes à tous les SDK](./sdk-environment.md) :
 `DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_NAMESPACE`, `DURABLE_WORKFLOW_TASK_QUEUE`
 et les variables d’identifiants `DURABLE_WORKFLOW_AUTH_TOKEN`, `DURABLE_WORKFLOW_CLIENT_TOKEN`
-et `DURABLE_WORKFLOW_WORKER_TOKEN`. L’intégration 0.7.0 et les versions ultérieures lisent
-ces noms. L’intégration 0.8.0 et les versions ultérieures lisent aussi `DURABLE_WORKFLOW_AVRO_JSON`,
-qui active les payloads Avro JSON pour les deux clients et le worker lorsque le Server les annonce.
-Ces réglages forment la section `DurableWorkflowConfig`. Le client de l’application ne reçoit jamais le jeton du worker.
-Un processus web peut donc fonctionner sans l’identifiant du worker. Le
-[README du crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
-liste chaque réglage et sa valeur par défaut.
+et `DURABLE_WORKFLOW_WORKER_TOKEN`. `DURABLE_WORKFLOW_AVRO_JSON` active les payloads Avro JSON pour les deux clients et
+le worker lorsque le Server les annonce. Ces réglages forment la section `DurableWorkflowConfig`. Le client de
+l’application ne reçoit jamais le jeton du worker. Un processus web peut donc fonctionner sans l’identifiant du worker.
+Le [README du crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) liste chaque réglage
+et sa valeur par défaut.
 
 ## Développement local {#local-development}
 

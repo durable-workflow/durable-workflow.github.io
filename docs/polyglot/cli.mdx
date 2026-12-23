@@ -92,8 +92,6 @@ If you use a profile and variables, this is the order:
 The token of a profile goes only to that profile's Server. If you name another one, with `--server` or a
 variable, `dw` goes on without the token and tells you so. Pass `--token` if that Server needs one.
 
-Before `dw` 2.41.0, the variables won over `--env`, and a saved token went to any Server.
-
 ## A Server for development {#server-start-dev}
 
 ```bash
@@ -126,9 +124,6 @@ token `dev-token`. It keeps its data until you delete it. For anything other tha
 `--input` is the JSON list of the arguments, also for a single one: `--input='["order-1042"]'`. You can
 leave out the brackets when the only argument is an object. `--input-file` reads the same from a file, or
 from stdin with `-`.
-
-The Server [changes some values in JSON input](./server-api-reference.md#json-input), for example an
-empty string. An SDK sends them unchanged.
 
 ## In scripts {#scripts}
 

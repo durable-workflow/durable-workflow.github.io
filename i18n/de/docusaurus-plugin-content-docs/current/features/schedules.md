@@ -48,8 +48,7 @@ Ein zweiter Zeitplan mit derselben ID im Namespace wird mit
 Namespace registrierten Suchattribute geprüft und auf jeden Lauf kopiert, den
 der Zeitplan startet. Ein Update mit `search_attributes` ersetzt sie für
 spätere Läufe, ein leerer Wert entfernt sie. Eine `query` der Zeitplanliste kann
-nach ihnen filtern. Native Server vor 3.71.0 lehnt nicht leere
-`search_attributes` mit `422 schedule_search_attributes_unavailable` ab.
+nach ihnen filtern.
 
 Jede Lebenszyklusänderung wird im eigenen Auditstrom des Zeitplans
 aufgezeichnet, und jeder Lauf, den ein Zeitplan startet, zeichnet ein
@@ -164,8 +163,8 @@ bestehenden Zeitplan zurück.
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-Ab Rust SDK 6.8.0 erstellt `Client::create_schedule` einen Zeitplan und gibt
-einen `ScheduleHandle` zurück, der ihn beschreibt, aktualisiert, pausiert,
+`Client::create_schedule` erstellt einen Zeitplan und gibt einen
+`ScheduleHandle` zurück, der ihn beschreibt, aktualisiert, pausiert,
 fortsetzt, auslöst, nachholt, seine Historie liest und ihn löscht.
 `Client::schedule_handle` adressiert einen bestehenden Zeitplan, und
 `Client::list_schedules` blättert seitenweise durch die Zeitpläne; siehe das

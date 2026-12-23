@@ -413,20 +413,20 @@ enviar qualquer coisa.
 
 ### Pares que o Server aceita {#selection-pairs}
 
-O Native Server 3.69.0 lista nove pares, em qualquer ordem. Um grupo de
-filhos é um grupo paralelo de workflows filhos usado como um único membro.
+O Server aceita nove pares, em qualquer ordem. Um grupo de filhos é um grupo
+paralelo de workflows filhos usado como um único membro.
 
-| Par | Server | Go | PHP e Python | Rust | TypeScript |
-| --- | --- | --- | --- | --- | --- |
-| Atividade e temporizador | 3.49.0 e posteriores | Sim | Sim | Sim | Sim |
-| Filho e sinal | Sim | Sim (1.11.0) | Não disponível | Sim | Sim |
-| Filho e condição | Sim | Sim (1.12.0) | Sim | Sim | Sim |
-| Grupo de filhos e sinal | Sim | Sim (1.12.0) | Não disponível | Sim | Não disponível |
-| Grupo de filhos e condição | Sim | Sim (1.12.0) | Sim | Sim | Não disponível |
-| Dois sinais com nomes diferentes | Sim | Sim (1.11.0) | Não disponível | Sim | Sim |
-| Filho e temporizador | 3.67.0 e posteriores | Sim (1.17.0) | Sim | Sim | Sim |
-| Grupo de filhos e temporizador | 3.67.0 e posteriores | Sim (1.17.0) | Sim | Sim | Não disponível |
-| Temporizador e condição | 3.67.0 e posteriores | Sim (1.17.0) | Sim | Sim | Sim |
+| Par | Go | PHP e Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- |
+| Atividade e temporizador | Sim | Sim | Sim | Sim |
+| Filho e sinal | Sim | Não disponível | Sim | Sim |
+| Filho e condição | Sim | Sim | Sim | Sim |
+| Grupo de filhos e sinal | Sim | Não disponível | Sim | Não disponível |
+| Grupo de filhos e condição | Sim | Sim | Sim | Não disponível |
+| Dois sinais com nomes diferentes | Sim | Não disponível | Sim | Sim |
+| Filho e temporizador | Sim | Sim | Sim | Sim |
+| Grupo de filhos e temporizador | Sim | Sim | Sim | Não disponível |
+| Temporizador e condição | Sim | Sim | Sim | Sim |
 
 Os SDKs de PHP e Python não têm membro de espera por sinal; em vez disso,
 espere por uma condição sobre o estado do sinal. Os membros em TypeScript são

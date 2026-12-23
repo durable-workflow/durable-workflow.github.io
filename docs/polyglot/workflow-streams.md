@@ -34,7 +34,7 @@ and the batch index. Server commits the stream mutation and recorded side
 effect together. Replay consumes that side effect and cannot create another
 durable item for the same logical append.
 
-Go (from version 1.11.0, on Native Server 3.62.0 or later):
+Go:
 
 ```go
 if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
@@ -75,7 +75,7 @@ ctx.append_workflow_stream("progress", &[item], None)?;
 ctx.close_workflow_stream("progress", None)?;
 ```
 
-TypeScript (from version 0.6.0):
+TypeScript:
 
 ```ts
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';

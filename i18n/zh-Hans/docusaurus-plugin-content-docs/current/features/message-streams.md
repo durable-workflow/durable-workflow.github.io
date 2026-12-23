@@ -60,7 +60,7 @@ Worker 的下一次完成会推进游标，Server 会记录一个 `MessageCursor
 | 工作流的当前运行已关闭。 | `409`，`run_not_active` |
 | 流名称不是由 `A-Z`、`a-z`、`0-9`、`.`、`_`、`:` 或 `-` 组成的 1 到 128 个字符。 | `422`，并附带 `stream_name` |
 | 缺少 `message_id`，或者它不是由同一字符集组成的 1 到 191 个字符。 | `422`，并附带 `message_id` |
-| 运行已持有 `pending_signal_count` 个未应用的信号（包括消息），或消息大于 `payload_size`。 | `409`，`structural_limit_exceeded`，并附带 `limit_kind`（`pending_signal_count` 或 `payload_size`）、`current_value`、`configured_limit` 和 `message`。Native 3.71.0 之前的回答是 `message_stream_not_supported` 并附带 `detail: "structural_limit_exceeded"`。参见[结构限制](../constraints/structural-limits.md#pending-signals-and-updates) |
+| 运行已持有 `pending_signal_count` 个未应用的信号（包括消息），或消息大于 `payload_size`。 | `409`，`structural_limit_exceeded`，并附带 `limit_kind`（`pending_signal_count` 或 `payload_size`）、`current_value`、`configured_limit` 和 `message`。参见[结构限制](../constraints/structural-limits.md#pending-signals-and-updates) |
 
 消息以保留名称 `__durable_workflow_message_stream` 作为信号传输，因此待处理信号限制
 会把它们计算在内，客户端也不能把该名称作为普通信号发送。工作流代码无需声明流。
@@ -239,7 +239,7 @@ async fn append(client: &Client) -> durable_workflow::Result<()> {
 
 `ctx.message_stream()` 检查流名称，`receive(max_items)` 等待第一条消息。
 每条消息都包含 `message_id`、`position` 和参数。参见 Rust SDK 参考中的
-[`MessageStream`](https://docs.rs/durable-workflow/6.6.0/durable_workflow/struct.MessageStream.html)。
+[`MessageStream`](https://docs.rs/durable-workflow/latest/durable_workflow/struct.MessageStream.html)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

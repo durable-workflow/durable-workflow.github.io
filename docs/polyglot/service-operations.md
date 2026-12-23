@@ -19,21 +19,20 @@ Support in workflow code: <SdkSupport feature="service_calls" />.
 
 | Caller | Published surface | Target namespace |
 | --- | --- | --- |
-| Go SDK | On Native Server 3.64.0 or later: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
+| Go SDK | `workflow.CallServiceOperation(...)` | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Array option `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Keyword `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` on a `NexusServiceOptions::new()` ([Rust documentation](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)) |
-| TypeScript SDK | From 0.6.0: `ctx.serviceOperation(...)` ([TypeScript API reference](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#serviceoperation)) | Option `namespace: 'billing'` |
+| TypeScript SDK | `ctx.serviceOperation(...)` ([TypeScript API reference](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#serviceoperation)) | Option `namespace: 'billing'` |
 
 :::note Invocable carriers
-The Server runs service calls written in workflow code from release
-3.64.0. From release 3.68.0 it also runs operations bound to an invocable
+The Server also runs operations bound to an invocable
 carrier (`invocable_http`): it sends the call to a carrier that the
 operator lists in the file named by `DW_INVOCABLE_CARRIERS_PATH`, and the
 carrier's result completes or fails the call. Workflow input never supplies
 an endpoint. The binding names a configured carrier, and that carrier must
 list the call's target namespace. A call whose binding names no configured
-carrier, including every carrier call on an earlier release, fails at once
+carrier fails at once
 with `invocable_carrier_unavailable`, which the workflow can catch. See
 [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
 in the Server reference for the carrier file, its outbound safety rules and
@@ -41,12 +40,11 @@ its limits.
 :::
 
 :::note Request payloads stored by reference
-From release 3.68.0, a service call can pass a request payload stored by
+A service call can pass a request payload stored by
 reference (`{codec, external_payload}`). A workflow or activity target gets
 a copy in its own namespace's storage when its policy stores a value that
 size by reference, and the bytes inline otherwise. Signal, update and query
-targets and invocable carriers always get the bytes inline. Earlier releases
-fail such a call with `external_request_payload_unsupported`.
+targets and invocable carriers always get the bytes inline.
 :::
 
 Use the [Go documentation](https://go.durable-workflow.com/sdk/workflow/#CallServiceOperation) for the typed call, the

@@ -20,7 +20,7 @@ tags:
 
 5つの SDK は同じ決定的コマンド境界 `record_side_effect.workflow_stream` を通じて出力します。各 SDK はタスクの永続ワークフローコマンド ID、ストリームコマンドの序数、バッチインデックスから項目の冪等性キーを導出します。Server はストリームの変更と記録した副作用を一緒にコミットします。リプレイはその副作用を消費し、同じ論理的な追加について別の永続項目を作りません。
 
-Go（バージョン 1.11.0 以降、Native Server 3.62.0 以降）:
+Go:
 
 ```go
 if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
@@ -61,7 +61,7 @@ ctx.append_workflow_stream("progress", &[item], None)?;
 ctx.close_workflow_stream("progress", None)?;
 ```
 
-TypeScript（バージョン 0.6.0 以降）:
+TypeScript:
 
 ```ts
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';

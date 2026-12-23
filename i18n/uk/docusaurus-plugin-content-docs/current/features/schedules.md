@@ -45,8 +45,7 @@ import TabItem from '@theme/TabItem';
 просторі імен, як під час запуску workflow, і копіюються в кожен запуск, який
 стартує розклад. Оновлення з `search_attributes` замінює їх для наступних
 запусків, а порожнє значення їх очищає. `query` списку розкладів може
-фільтрувати за ними. Native Server до 3.71.0 відхиляє непорожні
-`search_attributes` з `422 schedule_search_attributes_unavailable`.
+фільтрувати за ними.
 
 Кожна зміна життєвого циклу записується у власний потік аудиту розкладу, а
 кожен запуск, який починає розклад, записує подію `ScheduleTriggered`; див.
@@ -158,11 +157,10 @@ async def create_nightly_report(client: Client) -> None:
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-Починаючи з Rust SDK 6.8.0, `Client::create_schedule` створює розклад і
-повертає `ScheduleHandle`, який описує, оновлює, призупиняє, відновлює,
-запускає, виконує backfill, читає історію та видаляє його.
-`Client::schedule_handle` звертається до наявного розкладу, а
-`Client::list_schedules` посторінково перебирає розклади; див.
+`Client::create_schedule` створює розклад і повертає `ScheduleHandle`, який
+описує, оновлює, призупиняє, відновлює, запускає, виконує backfill, читає
+історію та видаляє його. `Client::schedule_handle` звертається до наявного
+розкладу, а `Client::list_schedules` посторінково перебирає розклади; див.
 [Rust SDK](https://rust.durable-workflow.com/).
 
 ```rust

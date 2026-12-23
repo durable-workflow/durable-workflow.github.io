@@ -106,9 +106,9 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Go SDK 1.10.0 以降。Worker は `worker.Config.LocalActivities` でオプトインします。ローカル
+Worker は `worker.Config.LocalActivities` でオプトインします。ローカル
 アクティビティを通知していない Server では、登録が `local_activities_unavailable` で失敗します。
-1.13.0 からは、ローカルアクティビティをキャンセルスコープや `workflow.Parallel` のブランチの中でも、
+ローカルアクティビティは、キャンセルスコープや `workflow.Parallel` のブランチの中でも
 準備済みパスを通じて実行できます。ペイロードの `Protector` を持つ Worker はローカルアクティビティを
 拒否します。Go ドキュメントの[ローカルアクティビティ](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity)を参照して
 ください。
@@ -191,7 +191,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Rust SDK 3.1.0 以降。Worker は `Worker::local_activities(true)` でオプトインし、アクティビティは
+Worker は `Worker::local_activities(true)` でオプトインし、アクティビティは
 通常の登録メソッドで登録します。非同期コールバックは Tokio に制御を譲る必要があります。Rust ドキュメントの[ローカルアクティビティ](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)を参照してください。
 
 </TabItem>
@@ -273,7 +273,7 @@ Worker は、ワークフロータスクを保持している間に各試行を�
 
 <SdkSupport features="local_activities" />
 
-- **Go**：1.13.0 以降では、キャンセルスコープと並列グループの中でもローカルアクティビティを
+- **Go**：キャンセルスコープと並列グループの中でもローカルアクティビティを
   実行できます。
 - **PHP**：`enablePreparedLocalActivities` で準備済みパスを有効にします。
 - **TypeScript**：ローカルアクティビティは、ルートスコープの中、コンビネーターの外側で実行されます。

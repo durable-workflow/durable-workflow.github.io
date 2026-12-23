@@ -113,11 +113,9 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-SDK de Go 1.13.0 e posteriores, em um Server que anuncia `sticky_execution` e
-`sticky_history_suffix`; em outro Server, o worker registra isso no log e roda
-sem o cache. `StickyCacheSize` limita o cache por execuções (100 por padrão,
-descartando primeiro as usadas há mais tempo), o cache mantém no máximo 16 MiB
-de histórico, e uma entrada expira após 300 segundos. Consulte [Execução
+`StickyCacheSize` limita o cache por execuções (100 por padrão, descartando
+primeiro as usadas há mais tempo), o cache mantém no máximo 16 MiB de
+histórico, e uma entrada expira após 300 segundos. Consulte [Execução
 sticky](https://go.durable-workflow.com/sdk/worker/#Config) na documentação do
 Go.
 
@@ -188,10 +186,10 @@ pub fn configure(worker: Worker) -> Result<Worker> {
 }
 ```
 
-SDK de Rust 3.4.0 e posteriores. O cache vem desativado por padrão. Ele mantém
-histórico codificado, e não instâncias vivas de workflow, e cada replay
-decodifica um snapshot novo. `Worker::sticky_cache_metrics()` devolve suas
-contagens. Consulte [Execução sticky
+O cache vem desativado por padrão. Ele mantém histórico codificado, e não
+instâncias vivas de workflow, e cada replay decodifica um snapshot novo.
+`Worker::sticky_cache_metrics()` devolve suas contagens. Consulte [Execução
+sticky
 limitada](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)
 na documentação do Rust.
 
@@ -218,13 +216,12 @@ export function ordersWorker(
 }
 ```
 
-SDK de TypeScript 0.4.0 e posteriores. A execução sticky vem ativada por
-padrão, com 100 execuções e um TTL de 300 segundos; `stickyCacheSize: 0` a
-desativa. O worker mantém em memória o próprio workflow em execução, então
-uma tarefa aquecida o continua apenas com os eventos novos. Os históricos que
-ele guarda dessas execuções são limitados a cerca de 16 MiB por worker.
-Consulte [Executar um worker](../polyglot/typescript.md#worker) no guia do SDK
-de TypeScript.
+A execução sticky vem ativada por padrão, com 100 execuções e um TTL de 300
+segundos; `stickyCacheSize: 0` a desativa. O worker mantém em memória o
+próprio workflow em execução, então uma tarefa aquecida o continua apenas com
+os eventos novos. Os históricos que ele guarda dessas execuções são limitados
+a cerca de 16 MiB por worker. Consulte [Executar um
+worker](../polyglot/typescript.md#worker) no guia do SDK de TypeScript.
 
 </TabItem>
 </Tabs>

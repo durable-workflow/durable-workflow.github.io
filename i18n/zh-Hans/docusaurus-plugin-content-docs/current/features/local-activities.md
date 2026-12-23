@@ -98,8 +98,8 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Go SDK 1.10.0 及更高版本。Worker 通过 `worker.Config.LocalActivities` 选择启用；
-在不声明本地活动的 Server 上，注册会以 `local_activities_unavailable` 失败。从 1.13.0 起，
+Worker 通过 `worker.Config.LocalActivities` 选择启用；
+在不声明本地活动的 Server 上，注册会以 `local_activities_unavailable` 失败。
 本地活动也可以通过预备路径在取消作用域或 `workflow.Parallel` 分支中运行。
 配置了载荷 `Protector` 的 Worker 会拒绝本地活动。参见 Go 文档中的
 [本地活动](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity)。
@@ -180,7 +180,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Rust SDK 3.1.0 及更高版本。Worker 通过 `Worker::local_activities(true)` 选择启用，
+Worker 通过 `Worker::local_activities(true)` 选择启用，
 并用普通的注册方法注册该活动。异步回调必须让出给 Tokio。参见 Rust 文档中的
 [本地活动](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)。
 
@@ -257,7 +257,7 @@ SDK 的普通活动失败到达工作流代码，与排队活动相同；参见
 
 <SdkSupport features="local_activities" />
 
-- **Go**：从 1.13.0 起，本地活动也可在取消作用域和并行组中运行。
+- **Go**：本地活动也可在取消作用域和并行组中运行。
 - **PHP**：`enablePreparedLocalActivities` 会开启预备路径。
 - **TypeScript**：本地活动在根作用域中、组合器之外运行。
 

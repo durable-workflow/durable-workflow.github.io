@@ -31,7 +31,7 @@ Worker テレメトリに繰り返しの取得、遅延完了の競合、停止�
 
 Go SDK は、共通のクライアントと Worker の計測項目を `metrics.Recorder` に報告します。別モジュールの `otel` は、それらを OpenTelemetry の meter に適合させます。[Go のメトリクスとログ](https://go.durable-workflow.com/sdk/metrics/#Recorder)を参照してください。
 
-Rust SDK **4.7.0 以降**は、差し替え可能なメトリクスレコーダーと任意の `metrics-prometheus` アダプターを提供します。既定は no-op で、スクレイプエンドポイントとエクスポーターのライフサイクルはアプリケーションが所有します。正確な名前、上限付きタグ、プロセス観測の制限については、[Rust のメトリクス設定と公開済みの例](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#metrics)を参照してください。
+Rust SDK は、差し替え可能なメトリクスレコーダーと任意の `metrics-prometheus` アダプターを提供します。既定は no-op で、スクレイプエンドポイントとエクスポーターのライフサイクルはアプリケーションが所有します。正確な名前、上限付きタグ、プロセス観測の制限については、[Rust のメトリクス設定と公開済みの例](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#metrics)を参照してください。
 
 ## OpenTelemetry によるトレース {#opentelemetry-tracing}
 
@@ -44,7 +44,7 @@ SDK のテレメトリーを有効にする前に、アプリケーションの 
 | Runtime | 伝播の範囲 |
 | --- | --- |
 | Server | [`DW_OBSERVABILITY_CONTEXT_ENABLED=true`](./polyglot/server-config-reference.md#native-server-3x) を設定すると、Server はワークフローの開始、シグナル、更新、キャンセルで呼び出し元の W3C `traceparent` を受け付け、オプトインしたワークフローとアクティビティのポーリングでそれを配信します。`GET /api/cluster/info` の Worker capability で `observability_context` を通知します。`tracestate` や baggage は保持せず、認証が無効な場合は capability を通知しません。 |
-| Go SDK | `otel` モジュール（`v0.4.0`）のトレースインターセプターによる、オプトインのタスク・試行 span。クライアントは明示的に渡された W3C trace parent（`tracecontext.WithTraceParent`）を転送し、アクティビティとワークフローのログには実行のトレース ID が含まれます。実験的な `worker.Config.StartWorkflowTrace` フックは、各ワークフロー取得のトレースコンテキストをアプリケーションのトレーサーに渡します。 |
+| Go SDK | `otel` モジュールのトレースインターセプターによる、オプトインのタスク・試行 span。クライアントは明示的に渡された W3C trace parent（`tracecontext.WithTraceParent`）を転送し、アクティビティとワークフローのログには実行のトレース ID が含まれます。実験的な `worker.Config.StartWorkflowTrace` フックは、各ワークフロー取得のトレースコンテキストをアプリケーションのトレーサーに渡します。 |
 | PHP、Python、Rust SDK | 任意のタスク・試行 span とスコープ付きログ相関。呼び出し元コンテキストの永続的な伝播には、Server が通知する正確な capability が必要です。欠落または不正な場合、タスクごとの独立したトレースになります。 |
 
 trace、run、activity、attempt、request の ID は別々です。baggage は既定で空の許可リストに制限され、link には含まれません。provider と exporter はアプリケーションが管理します。突然の終了でテレメトリーが失われる場合があり、replay は exactly-once エクスポートを保証しません。業務結果の確認には永続履歴を使用してください。
@@ -142,7 +142,7 @@ Waterline で対象の実行を開き、タイムラインで最後に記録さ�
 | `repair_attention` | 実行に修復が必要です。欠落した処理や失敗した処理を確認し、上記の修復手順に従います。 |
 | `workflow_replay_blocked` | ワークフロータスクが履歴をリプレイできません。互換性のあるコードに戻すと、実行は自動的に再開します。 |
 | `no_compatible_worker` | キューのアクティブな Worker が示していない互換性マーカーが必要です。そのマーカーに対応する Worker を復旧します。 |
-| `no_update_capable_worker` | 準備済みタスクが受理済みの更新を運んでいますが、そのキューで実行の型を扱うアクティブな Worker のどれも受け取れません。`update_fleet_reason` が不足しているものを示します。`update_capability_missing`（どれも `workflow_updates` を示していない）、`protected_update_capability_missing`（どれも保護された更新引数を受け付けない）、`update_not_declared`（どれも更新の名前を宣言していない）です。更新ハンドラーを登録する Worker を起動します。Server 3.71.0 以降が報告します。 |
+| `no_update_capable_worker` | 準備済みタスクが受理済みの更新を運んでいますが、そのキューで実行の型を扱うアクティブな Worker のどれも受け取れません。`update_fleet_reason` が不足しているものを示します。`update_capability_missing`（どれも `workflow_updates` を示していない）、`protected_update_capability_missing`（どれも保護された更新引数を受け付けない）、`update_not_declared`（どれも更新の名前を宣言していない）です。更新ハンドラーを登録する Worker を起動します。 |
 | `workflow_build_draining` | タスクに割り当て停止中のビルドが必要です。処理を受け付ける場合はビルドを再開し、互換 Worker のポーリングを確認します。 |
 | `no_eligible_workflow_worker` | タスクのビルドと型に対応するアクティブな Worker がありません。対応する Worker を起動して登録とポーリングを確認します。 |
 | `workflow_definition_routing_blocked` | 準備済みタスクに適格なワークフロー定義の経路がありません。実行のルーティング要件とキュー上の Worker が公開する定義を確認します。 |
@@ -153,7 +153,7 @@ Waterline で対象の実行を開き、タイムラインで最後に記録さ�
 
 ### Server への組み込み {#built-in-waterline}
 
-Server 3.52.1 以降には Waterline が含まれます。既定では無効です。Server に次の設定を一つ加えると有効になります。
+Waterline は Server に含まれており、既定では無効です。次の設定を一つ加えると有効になります。
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
@@ -184,7 +184,7 @@ DW_WATERLINE_ENV_COLOR=red
 
 `durableworkflow/waterline` は、Waterline が Server の一部になる前からある独立したコンテナです。セキュリティ修正は 2027 年 6 月 30 日まで提供されます。切り替えの間は、両方を並行して動かせます。
 
-1. Server 3.52.1 以降を実行し、`DW_WATERLINE_ENABLED=true` を設定します。それより古い場合は、先に[アップグレード](./deployment.md#upgrading)してください。
+1. Server に `DW_WATERLINE_ENABLED=true` を設定します。
 2. 共有の `WATERLINE_SERVER_TOKEN` の代わりに、各自に専用のトークンを渡します。閲覧には `DW_VIEWER_TOKEN`、変更には `DW_OPERATOR_TOKEN` を使います。トークンがなければ誰も入れません。
 3. 利用者が知っているホスト名を Server に向けます。プロキシがパスから `/waterline` を取り除かないようにしてください。
 4. コンテナを停止し、そのデータベースと `WATERLINE_*` の設定を削除します。

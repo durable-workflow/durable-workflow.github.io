@@ -28,7 +28,7 @@ configuration cache. To change a setting, restart or replace the Server
 process. A setting that the Server can't honor stops the start. The startup
 error names the setting, the accepted value and the reason.
 
-Server 3.68.0 and later reads `DW_INVOCABLE_CARRIERS_PATH`, the path to a
+The Server reads `DW_INVOCABLE_CARRIERS_PATH`, the path to a
 `durable-workflow.invocable-carriers.config` file. The file lists the only
 endpoints that service calls bound to an invocable carrier (`invocable_http`)
 may reach. The Server reads it once at startup, and an invalid file refuses
@@ -97,8 +97,8 @@ The Server also reads these settings:
   `DW_WATERLINE_SESSION_IDLE_SECONDS` (default `1800`),
   `DW_WATERLINE_ENV_NAME` and `DW_WATERLINE_ENV_COLOR` (older names
   `WATERLINE_ENV_NAME` and `WATERLINE_ENV_COLOR`): the
-  [built-in Waterline UI](/docs/monitoring#built-in-waterline), from 3.52.1.
-- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (default `false`, from 3.54.0): `true`
+  [built-in Waterline UI](/docs/monitoring#built-in-waterline).
+- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (default `false`): `true`
   or `1` admits a cause chain on remote activity failure reports and
   advertises the `activity_failure_cause_chain` capability. Any value other
   than `true`, `false`, `1` or `0` refuses startup. Turning it off keeps retained
@@ -106,15 +106,15 @@ The Server also reads these settings:
   [Activity failure cause chains](/docs/failures-and-recovery#activity-failure-cause-chains)
   for the rollout order.
 - The Avro JSON switches, each `false` by default:
-  `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED` (from 3.43.0),
-  `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` (from 3.53.0),
+  `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`,
+  `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED`,
   `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` and
-  `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED` (from 3.54.0), and from 3.55.0
+  `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED`,
   `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`,
   `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`,
   `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`,
-  `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` and
-  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`, and from 3.56.0
+  `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED`,
+  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`,
   `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` and
   `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`. Each accepts `true`,
   `false`, `1` or `0`. Any other value, or a switch on without the switches it
@@ -262,22 +262,8 @@ When using the standalone server, a separate set of caps is enforced at the HTTP
 `DW_MAX_PAYLOAD_BYTES=0` sets a zero-byte ceiling for ordinary requests and
 workflow-task completions, so the Server rejects nonempty bodies.
 
-Native 3.9.2 applies the existing 255 Unicode code-point limit to signal and
-update command keys throughout admission. A 255-character multibyte
-`request_id` is accepted; 256 characters are refused without admission. This
-corrects the [3.9.1 UTF-8 byte-count refusal](https://github.com/durable-workflow/server/issues/934#issuecomment-6853943056).
-Use the body `request_id` as the retry key; the HTTP `X-Request-Id` header is
-not a command key.
-
-Fresh keyed signal and accepted update receipts in 3.9.2 echo the literal
-`request_id` with `retained:false` and `intent_verified:true`. Retained receipts
-echo that key with `retained:true` and preserve the original command, run and
-update identities. Modern intent proof reports `intent_verified:true`;
-compatible pre-intent legacy readback reports `intent_verified:false`.
-Unkeyed and bridge receipts keep their existing behavior. See the
-[published correction](https://github.com/durable-workflow/server/releases/tag/3.9.2#command-keys-and-receipts)
-and [signal and update command keys](./server-api-reference.md#command-keys)
-for conflict and ambiguity refusals and the client releases that support them.
+A `request_id` counts characters, not bytes. See
+[signal and update command keys](./server-api-reference.md#command-keys).
 
 The currently-configured values are published under `limits` on the `GET /api/cluster/info` response, so clients can discover them at runtime:
 

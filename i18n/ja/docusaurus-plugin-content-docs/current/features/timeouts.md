@@ -220,9 +220,7 @@ catch ブロック、`finally` ブロック、Saga の補償処理は実行さ�
 ワークフローがブロックしていた待機がすでに解決済みだった場合、コードは割り込みを受け取らずに
 戻ることがあります。補償処理は冪等にし、作業期限の後に戻りうるすべての経路で実行してください。
 
-Worker は、協調キャンセルが有効なときに `timeout_cleanup` を広告します。対象は Go SDK 1.20.0
-以降、PHP SDK 3.32.0 以降、Python SDK 2.24.0 以降、Rust SDK 4.25.0 以降です。ワークフローを実行する
-TypeScript SDK 0.3.0 以降の Worker は、オプトインなしでこれを広告します。受け付け時の確認は、キュー上の稼働中の Worker のうち少なくとも一つが対応している
+Go、PHP、Python、Rust の Worker は、協調キャンセルが有効なときに `timeout_cleanup` を広告します。ワークフローを実行する TypeScript の Worker は、常にこれを広告します。受け付け時の確認は、キュー上の稼働中の Worker のうち少なくとも一つが対応している
 ことだけなので、`timeout_cleanup_seconds` を指定したランをキューで開始する前に、そのキューの
 すべての Worker をアップグレードしてください。
 
@@ -307,8 +305,7 @@ Worker がタスクを完了する前にリースが期限切れになると、S
 
 一つの呼び出しでは、ハートビートタイムアウトは start-to-close タイムアウトを超えられず、
 start-to-close タイムアウトと schedule-to-start タイムアウトはいずれも schedule-to-close
-タイムアウトを超えられません。そうでなければ Server は完了を拒否します。Native Server 3.35.0
-以降では、start-to-close、schedule-to-close、ハートビートのいずれも設定しないアクティビティに
+タイムアウトを超えられません。そうでなければ Server は完了を拒否します。start-to-close、schedule-to-close、ハートビートのいずれも設定しないアクティビティに
 [1 時間の既定の期限](../defining-workflows/activities.md#options)が
 与えられます。
 

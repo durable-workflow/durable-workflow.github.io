@@ -51,19 +51,13 @@ Pfad `/api` ergänzen die SDKs selbst.
 
 ## Welche SDKs sie lesen {#sdk-support}
 
-| SDK | Liest die Umgebung | Erstes Release mit diesen Namen |
-| --- | --- | --- |
-| Go | Die [Laravel-Go-Integration](./go.md#laravel-go). Das Kern-SDK liest keine Umgebung: Übergeben Sie die Werte an `client.Config` und `worker.Config`. | Laravel-Go-Integration v0.10.0 |
-| PHP | Die [Laravel-Brücke](./php.md#laravel-and-symfony-bridges) über ihre veröffentlichte `config/durable-workflow.php`. Ein Framework-neutraler `Client` liest keine Umgebung. | PHP SDK 3.51.0 |
-| Python | [`Client.from_env()`](https://python.durable-workflow.com/guides/client/#settings-from-the-environment) und `EnvironmentConfig.from_env()`. Wer `Client(...)` direkt erzeugt, liest keine Umgebung. | Python SDK 2.44.0 |
-| Rust | Die [Integration `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md). Das Kern-SDK liest keine Umgebung: Übergeben Sie die Werte an `Client::builder`. | `durable-workflow-laravel` 0.7.0 |
-| TypeScript | Keine. Übergeben Sie die Werte an `Client` und `Worker` und lesen Sie diese Namen bei Bedarf aus `process.env` oder dem Gegenstück Ihrer Laufzeit. | Nicht zutreffend |
-
-Eine PHP-Laravel-Anwendung, deren `config/durable-workflow.php` von einem
-früheren SDK-Release veröffentlicht wurde, liest weiterhin die Namen, mit denen
-sie veröffentlicht wurde. Veröffentlichen Sie die Konfiguration erneut oder
-übernehmen Sie die Einträge `runtime_url` und `namespace` aus der
-Paketkonfiguration.
+| SDK | Liest die Umgebung |
+| --- | --- |
+| Go | Die [Laravel-Go-Integration](./go.md#laravel-go). Das Kern-SDK liest keine Umgebung: Übergeben Sie die Werte an `client.Config` und `worker.Config`. |
+| PHP | Die [Laravel-Brücke](./php.md#laravel-and-symfony-bridges) über ihre veröffentlichte `config/durable-workflow.php`. Ein Framework-neutraler `Client` liest keine Umgebung. |
+| Python | [`Client.from_env()`](https://python.durable-workflow.com/guides/client/#settings-from-the-environment) und `EnvironmentConfig.from_env()`. Wer `Client(...)` direkt erzeugt, liest keine Umgebung. |
+| Rust | Die [Integration `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md). Das Kern-SDK liest keine Umgebung: Übergeben Sie die Werte an `Client::builder`. |
+| TypeScript | Keine. Übergeben Sie die Werte an `Client` und `Worker` und lesen Sie diese Namen bei Bedarf aus `process.env` oder dem Gegenstück Ihrer Laufzeit. |
 
 ## Akzeptierte Aliase {#aliases}
 

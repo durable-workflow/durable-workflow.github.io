@@ -167,13 +167,6 @@ final class BookTripWorkflow
 cancellation request, then rethrows it. Call `$saga->compensate($failure)`
 yourself when you catch the failure in your own `try` block.
 
-Use PHP SDK 3.65.2 or later. In 3.38.0 to 3.65.0, a saga could run its
-compensation although nothing had failed, when a local activity or a
-cancellation scope came after an activity. The
-[3.65.1 release notes](https://github.com/durable-workflow/sdk-php/releases/tag/3.65.1)
-say how to find affected runs and what to check. Before you upgrade
-from an older version, finish or terminate open runs that use cancellation scopes.
-
 Give all workers of a task queue the same settings, and turn
 `enableCooperativeCancellation` on everywhere before you deploy a workflow with
 cancellation scopes. A worker without it can't run the scope, so the workflow task

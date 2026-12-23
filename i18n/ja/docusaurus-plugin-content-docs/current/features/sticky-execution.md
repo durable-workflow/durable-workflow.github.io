@@ -99,8 +99,6 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Go SDK 1.13.0 以降で、`sticky_execution` と `sticky_history_suffix` を通知する Server が必要です。
-それ以外の Server では、Worker はその旨をログに出力し、キャッシュなしで実行します。
 `StickyCacheSize` はキャッシュをランの数で制限し（既定値は 100、最も長く使われていないものから
 追い出されます）、キャッシュが保持する履歴は最大 16 MiB で、エントリは 300 秒後に期限切れになります。
 Go ドキュメントの[スティッキー実行](https://go.durable-workflow.com/sdk/worker/#Config)を参照してください。
@@ -171,7 +169,7 @@ pub fn configure(worker: Worker) -> Result<Worker> {
 }
 ```
 
-Rust SDK 3.4.0 以降。キャッシュは既定で無効です。キャッシュが保持するのはエンコードされた履歴で
+キャッシュは既定で無効です。キャッシュが保持するのはエンコードされた履歴で
 あり、動作中のワークフローインスタンスではありません。リプレイのたびに新しいスナップショットが
 デコードされます。`Worker::sticky_cache_metrics()` はその件数を返します。Rust ドキュメントの
 [上限付きのスティッキー実行](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)を参照してください。
@@ -199,7 +197,7 @@ export function ordersWorker(
 }
 ```
 
-TypeScript SDK 0.4.0 以降。スティッキー実行は既定で有効で、100 個のランを 300 秒の TTL で保持します。
+スティッキー実行は既定で有効で、100 個のランを 300 秒の TTL で保持します。
 `stickyCacheSize: 0` にすると無効になります。Worker は実行中のワークフローそのものをメモリに保持する
 ため、ウォームなタスクは新しいイベントだけでワークフローを続行します。それらのランについて保持する
 履歴は、Worker ごとに約 16 MiB に制限されます。TypeScript SDK ガイドの

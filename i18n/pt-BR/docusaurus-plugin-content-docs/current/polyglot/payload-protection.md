@@ -8,14 +8,14 @@ tags:
 
 Use a proteção de payloads quando o ambiente de execução e seus operadores não devem ler os dados de negócio de um workflow. Um cliente do SDK configurado criptografa os valores compatíveis antes de enviá-los ao Server nativo. Os workers abrem as entradas e criptografam os novos valores com chaves mantidas pela aplicação. Ative a proteção apenas nos clientes e workers que atendem à carga de trabalho escolhida.
 
-Use Server nativo 3.33.1 ou posterior que anuncie `protected_signal_validation_v1` nas informações do cluster e a versão correspondente do SDK. Os exemplos iniciam um workflow protegido com uma chave, param seu worker e iniciam um substituto com ambas as chaves antes de enviar um sinal com a nova chave de gravação.
+Os exemplos iniciam um workflow protegido com uma chave, param seu worker e iniciam um substituto com ambas as chaves antes de enviar um sinal com a nova chave de gravação.
 
 ## Execute um exemplo de troca de chaves {#run-a-key-rotation-example}
 
-- [Go SDK v0.35.0](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring) com `payloadcrypto` v0.1.0, como mostrado [abaixo](#configure-the-go-sdk)
-- [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
-- [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
-- [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
+- [Go SDK](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring) com `payloadcrypto`, como mostrado [abaixo](#configure-the-go-sdk)
+- [PHP SDK](https://php.durable-workflow.com/build/payload-protection/)
+- [Python SDK](https://python.durable-workflow.com/guides/payload-protection/)
+- [Rust SDK](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
 
 ## Configure o SDK Go {#configure-the-go-sdk}
 

@@ -44,9 +44,7 @@ A second schedule with the same ID in the namespace is refused with
 `404 schedule_not_found`. `search_attributes` are checked against the namespace's registered search
 attributes, as a workflow start's are, and copied onto every run the schedule
 starts. An update with `search_attributes` replaces them for later runs, and
-an empty value clears them. A schedule list `query` can filter on them. Native
-Server before 3.71.0 refuses non-empty `search_attributes` with
-`422 schedule_search_attributes_unavailable`.
+an empty value clears them. A schedule list `query` can filter on them.
 
 Every lifecycle change is recorded on the schedule's own audit stream, and
 every run a schedule starts records a `ScheduleTriggered` event; see
@@ -159,7 +157,7 @@ schedule.
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-From Rust SDK 6.8.0, `Client::create_schedule` creates a schedule and returns
+`Client::create_schedule` creates a schedule and returns
 a `ScheduleHandle`, which describes, updates, pauses, resumes, triggers,
 backfills, reads the history of and deletes it. `Client::schedule_handle`
 addresses an existing schedule and `Client::list_schedules` pages through

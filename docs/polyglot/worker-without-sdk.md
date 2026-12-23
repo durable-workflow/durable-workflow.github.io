@@ -145,8 +145,8 @@ pattern. The [worker protocol](./worker-protocol.md) describes each request. Wha
 1. **Register as strict,** with `avro_json_strict_v1` in `capabilities`. Activity workers add
    `avro_json_activity_arguments_v2` and `activity_delivery_release_v1`. Workflow workers add
    `avro_json_workflow_task_responses_v2`.
-2. **Check the answer.** Ask for tasks only if it has `avro_json_strict` with the same capability. Check it
-   again each time you register, because an older Server ignores the wish and sends binary values.
+2. **Check the answer** each time you register. Ask for tasks only if it has `avro_json_strict` with the
+   same capability.
 3. **Send `registration_token`** from this answer with every request.
 4. **Admit an activity** with `/admit` before you run it, and send heartbeats while it runs.
 5. **Keep the order of a map's members,** when you read and when you write. Don't sort them.

@@ -122,11 +122,10 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Go SDK 1.10.0 et versions ultérieures. Le worker s’y inscrit avec
-`worker.Config.LocalActivities`, et l’enregistrement échoue avec
-`local_activities_unavailable` sur un Server qui ne les annonce pas. À partir de
-1.13.0, une activité locale peut aussi s’exécuter dans une portée d’annulation
-ou une branche `workflow.Parallel`, par le chemin préparé. Un worker doté d’un
+Le worker s’y inscrit avec `worker.Config.LocalActivities`, et l’enregistrement
+échoue avec `local_activities_unavailable` sur un Server qui ne les annonce pas.
+Une activité locale peut aussi s’exécuter dans une portée d’annulation ou une
+branche `workflow.Parallel`, par le chemin préparé. Un worker doté d’un
 `Protector` de charges utiles refuse les activités locales. Consultez [Activités
 locales](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity) dans
 la documentation Go.
@@ -214,10 +213,9 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Rust SDK 3.1.0 et versions ultérieures. Le worker s’y inscrit avec
-`Worker::local_activities(true)` et enregistre l’activité avec les méthodes
-d’enregistrement ordinaires. Les callbacks asynchrones doivent rendre la main à
-Tokio. Consultez [Activités
+Le worker s’y inscrit avec `Worker::local_activities(true)` et enregistre
+l’activité avec les méthodes d’enregistrement ordinaires. Les callbacks
+asynchrones doivent rendre la main à Tokio. Consultez [Activités
 locales](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)
 dans la documentation Rust.
 
@@ -308,7 +306,7 @@ reste des tentatives.
 <SdkSupport features="local_activities" />
 
 - **Go :** les activités locales s’exécutent aussi dans les portées d’annulation
-  et les groupes parallèles à partir de 1.13.0.
+  et les groupes parallèles.
 - **PHP :** `enablePreparedLocalActivities` active le chemin préparé.
 - **TypeScript :** les activités locales s’exécutent dans la portée racine, en
   dehors des combinateurs.
