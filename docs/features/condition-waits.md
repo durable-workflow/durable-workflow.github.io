@@ -225,7 +225,6 @@ The first entry in the history counts:
 - A signal or update that reached the Server before the time limit wins, even if
   no worker was running at that time. The wait then stays open past its limit,
   until a worker is back.
-  This applies from Server 3.75.1.
 - A signal that arrives later doesn't change the result. The Server still records
   it, and the workflow can read it at a later wait.
 

@@ -182,7 +182,7 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Needs Native 3.62.0 or later. Set `WorkerSessions` on the activity worker and
+Set `WorkerSessions` on the activity worker and
 on the workflow worker. An activity can close its
 session with `worker.CloseWorkerSession(ctx)`, and a running activity whose
 session is lost stops with a cause that matches `worker.ErrWorkerSessionLost`.
@@ -222,7 +222,7 @@ Every PHP worker supports worker sessions. A workflow passes the session's
 `Worker::workerSession($options)` returns a handle with `create()`,
 `renew()` and `close($reason)` for explicit lifecycle calls.
 
-From PHP SDK 3.63.0, a PHP worker lists the requirements it can satisfy with
+A PHP worker lists the requirements it can satisfy with
 `sessionCapabilities`, for example
 `new Worker($client, 'documents', sessionCapabilities: ['gpu:nvidia-l4'])`. It
 can then hold sessions whose `requirements` are all in that list.
@@ -372,9 +372,6 @@ the session contract in `GET /api/cluster/info` under
 ## Support by SDK {#support-by-sdk}
 
 <SdkSupport features="worker_sessions" />
-
-A PHP worker needs SDK 3.63.0 or later to hold sessions that have
-`requirements`.
 
 ## Choose a worker session {#choose-a-worker-session}
 

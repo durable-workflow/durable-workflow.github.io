@@ -409,20 +409,20 @@ send anything.
 
 ### Pairs the Server accepts {#selection-pairs}
 
-Native Server 3.69.0 lists nine pairs, in either order. A child group is a
+The Server accepts nine pairs, in either order. A child group is a
 parallel group of child workflows used as one member.
 
-| Pair | Server | Go | PHP and Python | Rust | TypeScript |
-| --- | --- | --- | --- | --- | --- |
-| Activity and timer | 3.49.0 and later | Yes | Yes | Yes | Yes |
-| Child and signal | Yes | Yes (1.11.0) | Not provided | Yes | Yes |
-| Child and condition | Yes | Yes (1.12.0) | Yes | Yes | Yes |
-| Child group and signal | Yes | Yes (1.12.0) | Not provided | Yes | Not provided |
-| Child group and condition | Yes | Yes (1.12.0) | Yes | Yes | Not provided |
-| Two signals with different names | Yes | Yes (1.11.0) | Not provided | Yes | Yes |
-| Child and timer | 3.67.0 and later | Yes (1.17.0) | Yes | Yes | Yes |
-| Child group and timer | 3.67.0 and later | Yes (1.17.0) | Yes | Yes | Not provided |
-| Timer and condition | 3.67.0 and later | Yes (1.17.0) | Yes | Yes | Yes |
+| Pair | Go | PHP and Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- |
+| Activity and timer | Yes | Yes | Yes | Yes |
+| Child and signal | Yes | Not provided | Yes | Yes |
+| Child and condition | Yes | Yes | Yes | Yes |
+| Child group and signal | Yes | Not provided | Yes | Not provided |
+| Child group and condition | Yes | Yes | Yes | Not provided |
+| Two signals with different names | Yes | Not provided | Yes | Yes |
+| Child and timer | Yes | Yes | Yes | Yes |
+| Child group and timer | Yes | Yes | Yes | Not provided |
+| Timer and condition | Yes | Yes | Yes | Yes |
 
 The PHP and Python SDKs have no signal-wait member; wait on a condition over
 the signal's state instead. TypeScript members are single durable calls, so

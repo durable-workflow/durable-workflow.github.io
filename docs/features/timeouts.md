@@ -226,10 +226,8 @@ workflow was blocked on had already resolved, the code can return without
 receiving the interruption. Make compensation idempotent and run it on every
 path that can return after the work deadline.
 
-Workers advertise `timeout_cleanup` when cooperative cancellation is enabled:
-Go SDK 1.20.0 and later, PHP SDK 3.32.0 and later, Python SDK 2.24.0 and
-later, and Rust SDK 4.25.0 and later. TypeScript SDK 0.3.0 and later workers
-that run workflows advertise it without an opt-in.
+Go, PHP, Python and Rust workers advertise `timeout_cleanup` when cooperative
+cancellation is enabled. TypeScript workers that run workflows always do.
 Admission checks only that at least one live worker on the queue supports it,
 so upgrade every worker on a queue before you start runs there with
 `timeout_cleanup_seconds`.
@@ -320,8 +318,7 @@ so without a retry policy the first timeout is final.
 
 On one call, the heartbeat timeout can't exceed the start-to-close timeout,
 and neither the start-to-close nor the schedule-to-start timeout can exceed the
-schedule-to-close timeout; the Server refuses the completion otherwise. On Native
-Server 3.35.0 and later, an activity that sets none of start-to-close,
+schedule-to-close timeout; the Server refuses the completion otherwise. An activity that sets none of start-to-close,
 schedule-to-close and heartbeat gets a
 [one-hour default deadline](../defining-workflows/activities.md#options).
 

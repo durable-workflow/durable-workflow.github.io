@@ -50,18 +50,13 @@ SDKs add the `/api` path themselves.
 
 ## Which SDKs read them {#sdk-support}
 
-| SDK | Reads the environment | Earliest release with these names |
-| --- | --- | --- |
-| Go | The [Laravel Go integration](./go.md#laravel-go). The core SDK reads no environment: pass the values to `client.Config` and `worker.Config`. | Laravel Go integration v0.10.0 |
-| PHP | The [Laravel bridge](./php.md#laravel-and-symfony-bridges) through its published `config/durable-workflow.php`. A framework-neutral `Client` reads no environment. | PHP SDK 3.51.0 |
-| Python | [`Client.from_env()`](https://python.durable-workflow.com/guides/client/#settings-from-the-environment) and `EnvironmentConfig.from_env()`. Constructing `Client(...)` directly reads no environment. | Python SDK 2.44.0 |
-| Rust | The [`durable-workflow-laravel` integration](./rust-coming-from-laravel-workflows.md). The core SDK reads no environment: pass the values to `Client::builder`. | `durable-workflow-laravel` 0.7.0 |
-| TypeScript | None. Pass the values to `Client` and `Worker`, reading these names from `process.env` or your runtime's equivalent if you want them. | Not applicable |
-
-A PHP Laravel application whose `config/durable-workflow.php` was published by
-an earlier SDK release keeps reading the names it was published with.
-Republish the configuration, or copy its `runtime_url` and `namespace` entries
-from the package configuration.
+| SDK | Reads the environment |
+| --- | --- |
+| Go | The [Laravel Go integration](./go.md#laravel-go). The core SDK reads no environment: pass the values to `client.Config` and `worker.Config`. |
+| PHP | The [Laravel bridge](./php.md#laravel-and-symfony-bridges) through its published `config/durable-workflow.php`. A framework-neutral `Client` reads no environment. |
+| Python | [`Client.from_env()`](https://python.durable-workflow.com/guides/client/#settings-from-the-environment) and `EnvironmentConfig.from_env()`. Constructing `Client(...)` directly reads no environment. |
+| Rust | The [`durable-workflow-laravel` integration](./rust-coming-from-laravel-workflows.md). The core SDK reads no environment: pass the values to `Client::builder`. |
+| TypeScript | None. Pass the values to `Client` and `Worker`, reading these names from `process.env` or your runtime's equivalent if you want them. |
 
 ## Accepted aliases {#aliases}
 

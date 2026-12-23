@@ -106,9 +106,7 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Go SDK 1.13.0 and later, on a Server that advertises `sticky_execution` and
-`sticky_history_suffix`; on another Server the worker logs that and runs
-without the cache. `StickyCacheSize` bounds the cache by runs (100 by
+`StickyCacheSize` bounds the cache by runs (100 by
 default, least recently used first), the cache keeps at most 16 MiB of
 history, and an entry expires after 300 seconds. See
 [Sticky execution](https://go.durable-workflow.com/sdk/worker/#Config) in the Go documentation.
@@ -178,7 +176,7 @@ pub fn configure(worker: Worker) -> Result<Worker> {
 }
 ```
 
-Rust SDK 3.4.0 and later. The cache is off by default. It holds encoded
+The cache is off by default. It holds encoded
 history, not live workflow instances, and each replay decodes a fresh
 snapshot. `Worker::sticky_cache_metrics()` returns its counts. See
 [Bounded sticky execution](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html) in
@@ -207,7 +205,7 @@ export function ordersWorker(
 }
 ```
 
-TypeScript SDK 0.4.0 and later. Sticky execution is on by default, with 100
+Sticky execution is on by default, with 100
 runs and a TTL of 300 seconds; `stickyCacheSize: 0` turns it off. The worker
 keeps the running workflow itself in memory, so a warm task continues it with
 only the new events. The histories it keeps for those runs are bounded at

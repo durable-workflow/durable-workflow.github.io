@@ -114,9 +114,9 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Go SDK 1.10.0 and later. The worker opts in with `worker.Config.LocalActivities`,
+The worker opts in with `worker.Config.LocalActivities`,
 and registration fails with `local_activities_unavailable` on a Server that
-doesn't advertise them. From 1.13.0 a local activity can also run in a
+doesn't advertise them. A local activity can also run in a
 cancellation scope or a `workflow.Parallel` branch, through the prepared path.
 A worker with a payload `Protector` refuses local activities. See
 [Local activities](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity) in the Go documentation.
@@ -202,7 +202,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Rust SDK 3.1.0 and later. The worker opts in with
+The worker opts in with
 `Worker::local_activities(true)` and registers the activity with the ordinary
 registration methods. Async callbacks must yield to Tokio. See
 [Local activities](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html) in the Rust documentation.

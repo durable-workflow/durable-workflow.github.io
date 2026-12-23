@@ -561,17 +561,6 @@ same check redrive applies, except that the description only checks that a
 fingerprint was recorded; the redrive request also compares it with the
 workers' current fingerprint.
 
-### Release history {#redrive-earlier-releases}
-
-Native Server 3.7.0 carries start-time memos and search attributes to the
-successor and reports `can_redrive`. 3.8.0 reuses side effects and version
-markers, and 3.11.0 reuses fired plain timers. From 3.54.0, the Server reuses
-retried activities, so a run whose failed activity exhausted its retries can be
-redriven, and it accepts structural-limit failures. From 3.74.0, it also reuses
-local activities, child workflows, waited-for signals, caught activity
-failures, parallel groups, memo and search-attribute upserts and results in
-external payload storage, and accepts an activity timeout as the failed step.
-
 ## Workflow-level retry {#workflow-level-retry}
 
 The Server doesn't retry a failed workflow on its own. Activity retry
@@ -591,7 +580,7 @@ decision and attempt identity stay intact.
 
 ### PHP {#php-failure-report-limits}
 
-PHP SDK 3.5.0 and later bound messages to 62 KiB of UTF-8, stacks to
+The PHP SDK bounds messages to 62 KiB of UTF-8, stacks to
 128 KiB, combined optional metadata to 64 KiB and the whole encoded report to
 1 MiB, including truncation markers. See
 [Bounded failure reports](https://php.durable-workflow.com/build/failures-retries/#bound-failure-diagnostics) in the
@@ -599,13 +588,13 @@ PHP documentation.
 
 ### Python {#python-failure-report-limits}
 
-Python SDK 2.11.0 and later apply the same bounds. See
+The Python SDK applies the same bounds. See
 [Bounded failure reports](https://python.durable-workflow.com/reference/worker/#bounded-failure-reports) in
 the Python SDK documentation.
 
 ### Rust {#rust-failure-report-limits}
 
-Rust SDK 4.10.1 and later apply the same bounds, or a lower transport limit
+The Rust SDK applies the same bounds, or a lower transport limit
 when one is known. See
 [Bounded failure reports](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#long-error-messages) in the
 Rust documentation.
@@ -624,19 +613,18 @@ non-retryable flag decide retries; listing a cause's type in
 `non_retryable_error_types` has no effect. Only types and messages are sent,
 never class names, stack traces or source locations.
 
-Cause chains need native Server 3.54.0 or later with
-`DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. The setting is off by default,
+Cause chains need `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` on the Server. The setting is off by default,
 accepts `true`, `false`, `1` or `0`, and refuses startup with any other value.
 While it is off, the Server ignores a cause list and advertises nothing, so
 producers send none.
 
-| SDK | Release | Producer | Reader |
-| --- | --- | --- | --- |
-| Go | v1.0.0 and later | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
-| PHP | 3.53.0 and later | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
-| Python | 2.45.0 and later | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
-| Rust | 5.13.0 and later | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
-| TypeScript | 0.6.0 and later | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
+| SDK | Producer | Reader |
+| --- | --- | --- |
+| Go | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
+| PHP | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
+| Python | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
+| Rust | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
+| TypeScript | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
 
 ### Roll out cause chains {#cause-chain-rollout}
 
