@@ -85,8 +85,8 @@ func chargeOrder(ctx workflow.Context, orderID string) (string, error) {
 `*dw.ApplicationError`, який повернула activity, з `Type`, `Message`, ознакою
 `NonRetryable` і `Details`; `TimeoutKind` задано для тайм-ауту, а `Causes`
 містить ланцюжок причин. Невдача дочірнього workflow — це
-`*dw.ChildWorkflowError`. Див. [Помилки](./polyglot/go.md#errors) у посібнику
-з Go SDK.
+`*dw.ChildWorkflowError`. Див.
+[Помилки](https://go.durable-workflow.com/sdk/#ActivityError) у документації Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -425,10 +425,11 @@ func redrive(ctx context.Context, sdk *client.Client, workflowID, failedRunID st
 }
 ```
 
-Server порівнює визначення за ревізією, тож запуск мусить стартувати з
-workflow, зареєстрованого з `worker.WorkflowRegistrationOptions.Revision`, а
-worker-и в його черзі мають і далі реєструвати цю ревізію. Див.
-[Redrive](./polyglot/go.md#redrive) у посібнику з Go SDK.
+Server порівнює визначення за ревізією, тож запуск мусить стартувати з workflow,
+зареєстрованого з `worker.WorkflowRegistrationOptions.Revision`, а worker-и в
+його черзі мають і далі реєструвати цю ревізію. Див.
+[Redrive](https://go.durable-workflow.com/sdk/client/#Handle.Redrive) у
+документації Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -654,7 +655,7 @@ workflow у кожному SDK, що читає причини, бачить т�
 
 | SDK | Реліз | Виробник | Читач |
 | --- | --- | --- | --- |
-| Go | v1.0.0 і новіші | [`dw.FailureCause`](./polyglot/go.md#activity-failure-causes) | `ActivityError.Causes` |
+| Go | v1.0.0 і новіші | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 і новіші | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
 | Python | 2.45.0 і новіші | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 і новіші | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |

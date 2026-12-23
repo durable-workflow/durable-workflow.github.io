@@ -149,9 +149,9 @@ func appendEvent(ctx context.Context, sdk *client.Client) error {
 tiene el `MessageID`, la `Position` y el `Input` tipado. Una recepción necesita
 un Server que anuncie `message_streams` y un worker sin un `Protector` de
 payloads; de lo contrario, hace fallar la tarea de workflow con
-`message_streams_unavailable`. Consulta
-[Flujos de mensajes](../polyglot/go.md#message-streams) en la guía del SDK de
-Go.
+`message_streams_unavailable`. Consulta [Flujos de
+mensajes](https://go.durable-workflow.com/sdk/workflow/#ReceiveMessage) en la
+documentación de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

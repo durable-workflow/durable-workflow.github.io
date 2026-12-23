@@ -138,7 +138,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
 ```
 
 El comando `dw namespace:create` del CLI hace lo mismo, igual que los clientes
-de los SDK de [Go](./go.md#namespaces), PHP,
+de los SDK de [Go](https://go.durable-workflow.com/sdk/client/#Client.CreateNamespace), PHP,
 [Python](./python.md#namespaces), [Rust](./rust.md#namespaces) y
 [TypeScript](./typescript.md#namespaces).
 

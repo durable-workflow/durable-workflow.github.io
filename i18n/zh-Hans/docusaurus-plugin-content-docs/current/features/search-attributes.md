@@ -133,7 +133,7 @@ Go 客户端通过 `client.StartOptions.SearchAttributes` 在启动时设置搜�
 `workflow.SearchAttributeKeyword` 和 `workflow.SearchAttributeDatetime` 等类型化构造函数，
 `workflow.RemoveSearchAttribute` 用于移除一个键。`description.SearchAttributes()` 返回该运行的当前
 搜索属性。Go SDK 不注册搜索属性；请使用其他 SDK 的客户端、CLI 或 HTTP API 注册 `OrderStatus`。参见
-Go SDK 指南中的[Memo 与搜索属性](../polyglot/go.md#memo-and-search-attributes)。
+Go 文档中的[Memo 与搜索属性](https://go.durable-workflow.com/sdk/workflow/#UpsertMemo)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

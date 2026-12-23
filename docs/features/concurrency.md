@@ -124,7 +124,7 @@ func cheapestQuote(ctx workflow.Context, orderID string) (float64, error) {
 Each branch makes one durable call with the branch context: an activity, a
 child workflow, a timer, a condition wait or a nested `workflow.Parallel`.
 Condition waits group only with each other. `workflow.All` does the same for
-prepared futures. See [Go parallel groups](../polyglot/go.md#parallel-groups).
+prepared futures. See [Go parallel groups](https://go.durable-workflow.com/sdk/workflow/#Parallel).
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -245,7 +245,7 @@ Go's `workflow.AllWithOptions` and `workflow.AllSettled` take the same
 policies for prepared futures. A Go group without a policy, or with
 `workflow.ParallelPropagate`, returns the first failure and leaves the other
 members running. See
-[Go failure policies](../polyglot/go.md#parallel-failure-policies).
+[Go failure policies](https://go.durable-workflow.com/sdk/workflow/#ParallelFailurePolicy).
 
 ## Wait for the first to finish {#selection}
 

@@ -160,10 +160,11 @@ func AddGiftNote(ctx context.Context, sdk *client.Client) (int, error) {
 }
 ```
 
-Обробник update отримує значення контексту workflow і може їх змінювати, але
-не може запускати durable операції. `client.StartUpdate` повертається, щойно
-update прийнято, а `Result` чекає на результат. Див.
-[Update](../polyglot/go.md#updates) у посібнику з Go SDK.
+Обробник update отримує значення контексту workflow і може їх змінювати, але не
+може запускати durable операції. `client.StartUpdate` повертається, щойно update
+прийнято, а `Result` чекає на результат. Див.
+[Update](https://go.durable-workflow.com/sdk/client/#PrepareUpdate) у
+документації Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

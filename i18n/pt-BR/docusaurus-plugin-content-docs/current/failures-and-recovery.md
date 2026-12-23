@@ -83,11 +83,12 @@ func chargeOrder(ctx workflow.Context, orderID string) (string, error) {
 ```
 
 Uma falha de atividade é um `*dw.ActivityError`. Sua `Cause` é o
-`*dw.ApplicationError` que a atividade devolveu, com seu `Type`, sua
-`Message`, a flag `NonRetryable` e seus `Details`; `TimeoutKind` é definido
-para um timeout e `Causes` contém uma cadeia de causas. Uma falha de workflow
-filho é um `*dw.ChildWorkflowError`. Consulte
-[Erros](./polyglot/go.md#errors) no guia do SDK de Go.
+`*dw.ApplicationError` que a atividade devolveu, com seu `Type`, sua `Message`,
+a flag `NonRetryable` e seus `Details`; `TimeoutKind` é definido para um timeout
+e `Causes` contém uma cadeia de causas. Uma falha de workflow filho é um
+`*dw.ChildWorkflowError`. Consulte
+[Erros](https://go.durable-workflow.com/sdk/#ActivityError) na documentação do
+Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -438,9 +439,10 @@ func redrive(ctx context.Context, sdk *client.Client, workflowID, failedRunID st
 
 O Server compara as definições por revisão, então a execução precisa ter
 começado a partir de um workflow registrado com
-`worker.WorkflowRegistrationOptions.Revision`, e os workers da sua fila
-precisam continuar registrando essa revisão. Consulte
-[Redrive](./polyglot/go.md#redrive) no guia do SDK de Go.
+`worker.WorkflowRegistrationOptions.Revision`, e os workers da sua fila precisam
+continuar registrando essa revisão. Consulte
+[Redrive](https://go.durable-workflow.com/sdk/client/#Handle.Redrive) na
+documentação do Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -671,7 +673,7 @@ de causas e não anuncia nada, então os produtores não enviam nenhuma.
 
 | SDK | Versão | Produtor | Leitor |
 | --- | --- | --- | --- |
-| Go | v1.0.0 e posteriores | [`dw.FailureCause`](./polyglot/go.md#activity-failure-causes) | `ActivityError.Causes` |
+| Go | v1.0.0 e posteriores | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 e posteriores | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
 | Python | 2.45.0 e posteriores | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 e posteriores | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |

@@ -139,8 +139,8 @@ func appendEvent(ctx context.Context, sdk *client.Client) error {
 `workflow.ReceiveMessage` は一つのメッセージを返します。各 `workflow.Message` には
 `MessageID`、`Position`、型付きの `Input` があります。受信には、`message_streams` を公開する
 Server と、ペイロードの `Protector` を持たない Worker が必要です。そうでない場合、受信は
-ワークフロータスクを `message_streams_unavailable` で失敗させます。Go SDK ガイドの
-[メッセージストリーム](../polyglot/go.md#message-streams)を参照してください。
+ワークフロータスクを `message_streams_unavailable` で失敗させます。Go ドキュメントの
+[メッセージストリーム](https://go.durable-workflow.com/sdk/workflow/#ReceiveMessage)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">

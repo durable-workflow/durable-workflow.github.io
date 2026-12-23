@@ -12,7 +12,7 @@ Use Server nativo 3.33.1 ou posterior que anuncie `protected_signal_validation_v
 
 ## Execute um exemplo de troca de chaves {#run-a-key-rotation-example}
 
-- [Go SDK v0.35.0](./go.md#payload-protection) com `payloadcrypto` v0.1.0, como mostrado [abaixo](#configure-the-go-sdk)
+- [Go SDK v0.35.0](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring) com `payloadcrypto` v0.1.0, como mostrado [abaixo](#configure-the-go-sdk)
 - [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
 - [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
 - [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
@@ -34,7 +34,7 @@ clientConfig.PayloadCodec = codec
 workerConfig.PayloadCodec = codec
 ```
 
-Defina `Namespace` nas duas configurações exatamente com o nome do namespace registrado no Server. Cada chave tem 32 bytes vindos do seu armazenamento de segredos. Um ID de gravação vazio cria um chaveiro somente leitura, por exemplo para replay offline com `worker.ReplayOptions.PayloadCodec` e `PayloadNamespace`. Sinais com chave e todas as atualizações devem ser preparados com `client.PrepareSignal` ou `client.PrepareUpdate`, para que as novas tentativas enviem o texto cifrado original. Consulte o [guia do SDK Go](./go.md#payload-protection).
+Defina `Namespace` nas duas configurações exatamente com o nome do namespace registrado no Server. Cada chave tem 32 bytes vindos do seu armazenamento de segredos. Um ID de gravação vazio cria um chaveiro somente leitura, por exemplo para replay offline com `worker.ReplayOptions.PayloadCodec` e `PayloadNamespace`. Sinais com chave e todas as atualizações devem ser preparados com `client.PrepareSignal` ou `client.PrepareUpdate`, para que as novas tentativas enviem o texto cifrado original. Consulte o [documentação do Go](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring).
 
 ## Troque a chave e preserve o acesso para reprodução {#rotate-without-losing-replay-access}
 

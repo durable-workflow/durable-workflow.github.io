@@ -115,8 +115,8 @@ func fulfilOrder(ctx workflow.Context, order Order) (string, error) {
 無効な ID に対しては、何かを送信する前に呼び出しがエラーを返します。また、
 `child_workflow_explicit_id` を公開していない Server は、ワークフロータスクを
 `child_workflow_explicit_id_unavailable` で失敗させます。`workflow.CallChildWorkflow` は
-既定のオプションで子を開始します。Go SDK ガイドの
-[子ワークフローのオプション](../polyglot/go.md#child-options)を参照してください。
+既定のオプションで子を開始します。Go ドキュメントの
+[子ワークフローのオプション](https://go.durable-workflow.com/sdk/workflow/#ChildWorkflowOptions)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">

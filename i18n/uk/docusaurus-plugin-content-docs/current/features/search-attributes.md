@@ -151,9 +151,9 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 `workflow.SearchAttributeDatetime`, а `workflow.RemoveSearchAttribute` видаляє
 ключ. `description.SearchAttributes()` повертає поточні атрибути запуску. Go SDK
 не реєструє search attributes; щоб зареєструвати `OrderStatus`, використовуйте
-клієнт іншого SDK, CLI або HTTP API. Див.
-[Memo і search attributes](../polyglot/go.md#memo-and-search-attributes) у
-посібнику з Go SDK.
+клієнт іншого SDK, CLI або HTTP API. Див. [Memo і search
+attributes](https://go.durable-workflow.com/sdk/workflow/#UpsertMemo) у
+документації Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

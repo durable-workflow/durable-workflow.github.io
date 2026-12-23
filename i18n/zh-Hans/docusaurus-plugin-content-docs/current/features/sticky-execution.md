@@ -91,7 +91,7 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 Go SDK 1.13.0 及更高版本，需要 Server 声明 `sticky_execution` 和
 `sticky_history_suffix`；在其他 Server 上，Worker 会记录这一情况并在没有缓存的情况下运行。
 `StickyCacheSize` 按运行数限制缓存（默认为 100，最近最少使用的先被淘汰），缓存最多保存 16 MiB
-的历史，条目在 300 秒后过期。参见 Go SDK 指南中的[粘性执行](../polyglot/go.md#sticky-execution)。
+的历史，条目在 300 秒后过期。参见 Go 文档中的[粘性执行](https://go.durable-workflow.com/sdk/worker/#Config)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

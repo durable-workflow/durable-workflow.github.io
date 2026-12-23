@@ -97,7 +97,7 @@ func StartGreeting(ctx context.Context, sdk *client.Client) (string, error) {
 
 `sdk.StartNamed(ctx, name, options, arguments...)` passa argumentos
 posicionais a um workflow escrito em outro SDK. Consulte
-[Pacotes](../polyglot/go.md#packages) para o mapeamento de valores.
+[Pacotes](https://go.durable-workflow.com/sdk/) para o mapeamento de valores.
 
 </TabItem>
 <TabItem value="php" label="PHP">

@@ -99,8 +99,7 @@ func Run(ctx context.Context) error {
 }
 ```
 
-参见 Go SDK 指南中的[为工作流和活动命名](../polyglot/go.md#typed-references)和
-[工作流](../polyglot/go.md#workflows)。
+参见 Go 文档中的[工作流](https://go.durable-workflow.com/sdk/workflow/)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

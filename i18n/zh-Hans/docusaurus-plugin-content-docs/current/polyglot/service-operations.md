@@ -28,7 +28,7 @@ Server 从 3.64.0 版本起执行在工作流代码中编写的服务调用。�
 从 3.68.0 版本起，服务调用可以传递按引用存储的请求载荷（`{codec, external_payload}`）。当工作流或活动目标的策略会按引用存储该大小的值时，目标在其自身命名空间的存储中获得一份副本，否则获得内联字节。信号、更新和查询目标以及可调用载体始终获得内联字节。更早的版本会让此类调用以 `external_request_payload_unsupported` 失败。
 :::
 
-类型化调用请参考 [Go SDK 指南](./go.md#service-operations)，顺序编写的 Worker API 请参考 [PHP SDK 服务调用示例](https://php.durable-workflow.com/build/workflows-activities/)，生成器编写方式请参考 [Python 工作流参考](https://python.durable-workflow.com/reference/workflow/)。部署调用方之前，先发现所连接运行时公布的服务操作契约。仅有客户端管理 API 并不能证明工作流 Worker 支持此功能。
+类型化调用请参考 [Go 文档](https://go.durable-workflow.com/sdk/workflow/#CallServiceOperation)，顺序编写的 Worker API 请参考 [PHP SDK 服务调用示例](https://php.durable-workflow.com/build/workflows-activities/)，生成器编写方式请参考 [Python 工作流参考](https://python.durable-workflow.com/reference/workflow/)。部署调用方之前，先发现所连接运行时公布的服务操作契约。仅有客户端管理 API 并不能证明工作流 Worker 支持此功能。
 
 PHP SDK 当前通过数组选项编写跨命名空间调用。等效的类型化选项由 [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193) 跟踪。
 

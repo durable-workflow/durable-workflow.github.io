@@ -107,12 +107,12 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 ```
 
 Go SDK 1.13.0 і новіші, на Server, який оголошує `sticky_execution` і
-`sticky_history_suffix`; на іншому Server worker записує це в журнал і
-працює без кешу. `StickyCacheSize` обмежує кеш кількістю запусків (типово
-100, першими витісняються ті, що використовувалися найдавніше), кеш
-зберігає щонайбільше 16 MiB історії, а запис закінчується через 300 секунд.
-Див. [Sticky execution](../polyglot/go.md#sticky-execution) у посібнику з
-Go SDK.
+`sticky_history_suffix`; на іншому Server worker записує це в журнал і працює
+без кешу. `StickyCacheSize` обмежує кеш кількістю запусків (типово 100, першими
+витісняються ті, що використовувалися найдавніше), кеш зберігає щонайбільше 16
+MiB історії, а запис закінчується через 300 секунд. Див. [Sticky
+execution](https://go.durable-workflow.com/sdk/worker/#Config) у документації
+Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

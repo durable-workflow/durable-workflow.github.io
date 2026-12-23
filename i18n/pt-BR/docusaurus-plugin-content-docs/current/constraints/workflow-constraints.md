@@ -130,7 +130,7 @@ reconstruído. O logger do SDK a grava só na primeira vez:
 
 | SDK | Logger ciente do replay |
 | --- | --- |
-| Go | `ctx.Logger()` devolve o `*slog.Logger` do worker com a identidade da execução e da tarefa, e descarta registros durante o replay. Consulte [Métricas e logs](../polyglot/go.md#metrics). |
+| Go | `ctx.Logger()` devolve o `*slog.Logger` do worker com a identidade da execução e da tarefa, e descarta registros durante o replay. Consulte [Métricas e logs](https://go.durable-workflow.com/sdk/metrics/#Recorder). |
 | PHP | `$context->logger()` grava pelo logger PSR-3 do worker, com a identidade da execução, depois que o Server aceita a tarefa de workflow. Consulte [Logging de workflow ciente do replay](../polyglot/php.md#workflow-logging). |
 | Python | `ctx.logger` fica em silêncio durante o replay e não acrescenta a identidade da execução. Consulte [Logging ciente de replay](../polyglot/python.md#replay-aware-logging). |
 | Rust | `ctx.logger()` grava no subscriber `tracing` da aplicação com a identidade da execução. Consulte [Logging de workflow consciente de replay](../polyglot/rust.md#workflow-logging). |

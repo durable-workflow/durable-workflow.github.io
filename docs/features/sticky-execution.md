@@ -111,7 +111,7 @@ Go SDK 1.13.0 and later, on a Server that advertises `sticky_execution` and
 without the cache. `StickyCacheSize` bounds the cache by runs (100 by
 default, least recently used first), the cache keeps at most 16 MiB of
 history, and an entry expires after 300 seconds. See
-[Sticky execution](../polyglot/go.md#sticky-execution) in the Go SDK guide.
+[Sticky execution](https://go.durable-workflow.com/sdk/worker/#Config) in the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

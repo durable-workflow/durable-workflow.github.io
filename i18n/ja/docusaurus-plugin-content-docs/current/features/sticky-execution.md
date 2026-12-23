@@ -103,7 +103,7 @@ Go SDK 1.13.0 以降で、`sticky_execution` と `sticky_history_suffix` を通�
 それ以外の Server では、Worker はその旨をログに出力し、キャッシュなしで実行します。
 `StickyCacheSize` はキャッシュをランの数で制限し（既定値は 100、最も長く使われていないものから
 追い出されます）、キャッシュが保持する履歴は最大 16 MiB で、エントリは 300 秒後に期限切れになります。
-Go SDK ガイドの[スティッキー実行](../polyglot/go.md#sticky-execution)を参照してください。
+Go ドキュメントの[スティッキー実行](https://go.durable-workflow.com/sdk/worker/#Config)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">

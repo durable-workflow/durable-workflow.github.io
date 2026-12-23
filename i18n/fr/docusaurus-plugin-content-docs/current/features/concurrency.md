@@ -129,7 +129,7 @@ Chaque branche effectue un appel durable avec le contexte de la branche : une
 activité, un workflow enfant, un temporisateur, une attente de condition ou un
 `workflow.Parallel` imbriqué. Les attentes de condition ne se regroupent
 qu’entre elles. `workflow.All` fait de même pour des futures préparés.
-Consultez [les groupes parallèles en Go](../polyglot/go.md#parallel-groups).
+Consultez [les groupes parallèles en Go](https://go.durable-workflow.com/sdk/workflow/#Parallel).
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -251,7 +251,7 @@ effectue un second appel est refusée avec `group_member_extra_call`. Consultez
 politiques pour des futures préparés. Un groupe Go sans politique, ou avec
 `workflow.ParallelPropagate`, renvoie le premier échec et laisse les autres
 membres s’exécuter. Consultez
-[les politiques d’échec en Go](../polyglot/go.md#parallel-failure-policies).
+[les politiques d’échec en Go](https://go.durable-workflow.com/sdk/workflow/#ParallelFailurePolicy).
 
 ## Attendre le premier terminé {#selection}
 

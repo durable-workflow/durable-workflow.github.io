@@ -120,7 +120,7 @@ func bookTrip(ctx workflow.Context, trip Trip) (string, error) {
 当每个补偿都成功时，`Compensate` 会返回触发补偿的失败，因此运行会以该失败而失败。
 要在取消请求之后执行补偿，请把 `*workflow.CancellationError` 传给 `Compensate`；
 返回其结果会把运行关闭为已取消。参见
-[Go saga 补偿](../polyglot/go.md#saga-compensation)。
+[Go saga 补偿](https://go.durable-workflow.com/sdk/workflow/#Saga)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

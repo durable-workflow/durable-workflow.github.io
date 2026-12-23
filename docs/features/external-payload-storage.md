@@ -198,8 +198,8 @@ update inputs, and `worker.Config.OffloadLargePayloads` stores large activity
 and workflow results (and, from 1.8.0 on Native 3.58.0 or later, update and
 side-effect results). Without it, a client uploads an input only when you
 call `Offload` on a prepared signal or update. See
-[External payload storage](../polyglot/go.md#external-payload-storage) in the
-Go SDK guide.
+[External payload storage](https://go.durable-workflow.com/sdk/client/#Config) in the
+Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

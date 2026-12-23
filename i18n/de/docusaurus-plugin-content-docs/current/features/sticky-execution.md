@@ -116,8 +116,8 @@ Go SDK 1.13.0 und neuer, auf einem Server, der `sticky_execution` und
 Worker das und läuft ohne Cache. `StickyCacheSize` begrenzt den Cache nach
 Läufen (standardmäßig 100, die am längsten nicht verwendeten zuerst), der Cache
 hält höchstens 16 MiB Historie, und ein Eintrag läuft nach 300 Sekunden ab.
-Siehe [Sticky Execution](../polyglot/go.md#sticky-execution) im
-Go-SDK-Leitfaden.
+Siehe [Sticky Execution](https://go.durable-workflow.com/sdk/worker/#Config) in
+der Go-Dokumentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

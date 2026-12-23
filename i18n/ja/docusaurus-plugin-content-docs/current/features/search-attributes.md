@@ -143,8 +143,8 @@ Go クライアントは、`client.StartOptions.SearchAttributes` で開始時�
 `workflow.SearchAttributeDatetime` などの型付きコンストラクターを受け取り、
 `workflow.RemoveSearchAttribute` はキーを削除します。`description.SearchAttributes()` は実行の
 現在の属性を返します。Go SDK は検索属性を登録しません。`OrderStatus` の登録には、別の SDK の
-クライアント、CLI、HTTP API を使ってください。Go SDK ガイドの
-[メモと検索属性](../polyglot/go.md#memo-and-search-attributes)を参照してください。
+クライアント、CLI、HTTP API を使ってください。Go ドキュメントの
+[メモと検索属性](https://go.durable-workflow.com/sdk/workflow/#UpsertMemo)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">

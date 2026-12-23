@@ -127,7 +127,7 @@ func cheapestQuote(ctx workflow.Context, orderID string) (float64, error) {
 дочірній workflow, timer, очікування умови або вкладений `workflow.Parallel`.
 Очікування умов групуються лише одне з одним. `workflow.All` робить те саме
 для підготовлених futures. Див.
-[Паралельні групи в Go](../polyglot/go.md#parallel-groups).
+[Паралельні групи в Go](https://go.durable-workflow.com/sdk/workflow/#Parallel).
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -248,7 +248,7 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 політики для підготовлених futures. Група Go без політики або з
 `workflow.ParallelPropagate` повертає першу невдачу й залишає інших учасників
 виконуватися. Див.
-[Політики невдач у Go](../polyglot/go.md#parallel-failure-policies).
+[Політики невдач у Go](https://go.durable-workflow.com/sdk/workflow/#ParallelFailurePolicy).
 
 ## Очікування першого завершення {#selection}
 

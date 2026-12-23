@@ -94,7 +94,7 @@ func StartGreeting(ctx context.Context, sdk *client.Client) (string, error) {
 
 `sdk.StartNamed(ctx, name, options, arguments...)` передає позиційні
 аргументи у workflow, написаний в іншому SDK. Зіставлення значень описано в
-розділі [Пакети](../polyglot/go.md#packages).
+розділі [Пакети](https://go.durable-workflow.com/sdk/).
 
 </TabItem>
 <TabItem value="php" label="PHP">

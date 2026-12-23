@@ -128,7 +128,7 @@ Jeder Zweig macht einen dauerhaften Aufruf mit dem Zweigkontext: eine
 Aktivität, einen Kind-Workflow, einen Timer, einen Bedingungswartevorgang oder
 ein verschachteltes `workflow.Parallel`. Bedingungswartevorgänge lassen sich nur
 untereinander gruppieren. `workflow.All` tut dasselbe für vorbereitete Futures.
-Siehe [Parallele Gruppen in Go](../polyglot/go.md#parallel-groups).
+Siehe [Parallele Gruppen in Go](https://go.durable-workflow.com/sdk/workflow/#Parallel).
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -250,7 +250,7 @@ einen zweiten Aufruf macht, wird mit `group_member_extra_call` abgelehnt. Siehe
 Richtlinien für vorbereitete Futures. Eine Go-Gruppe ohne Richtlinie oder mit
 `workflow.ParallelPropagate` gibt den ersten Fehlschlag zurück und lässt die
 anderen Mitglieder weiterlaufen. Siehe
-[Fehlschlagrichtlinien in Go](../polyglot/go.md#parallel-failure-policies).
+[Fehlschlagrichtlinien in Go](https://go.durable-workflow.com/sdk/workflow/#ParallelFailurePolicy).
 
 ## Auf den ersten Abschluss warten {#selection}
 

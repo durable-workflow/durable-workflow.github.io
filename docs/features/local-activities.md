@@ -119,7 +119,7 @@ and registration fails with `local_activities_unavailable` on a Server that
 doesn't advertise them. From 1.13.0 a local activity can also run in a
 cancellation scope or a `workflow.Parallel` branch, through the prepared path.
 A worker with a payload `Protector` refuses local activities. See
-[Local activities](../polyglot/go.md#local-activities) in the Go SDK guide.
+[Local activities](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity) in the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

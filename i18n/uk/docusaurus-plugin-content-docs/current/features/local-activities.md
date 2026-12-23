@@ -125,8 +125,9 @@ Go SDK 1.10.0 і новіші. Worker вмикає їх через `worker.Confi
 який їх не оголошує. Починаючи з 1.13.0, локальна activity також може
 виконуватися в області скасування або в гілці `workflow.Parallel` через
 підготовлений шлях. Worker із `Protector` для payload відхиляє локальні
-activity. Див. [Локальні activity](../polyglot/go.md#local-activities) у
-посібнику з Go SDK.
+activity. Див. [Локальні
+activity](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity) у
+документації Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

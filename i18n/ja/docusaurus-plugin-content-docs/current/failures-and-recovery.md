@@ -78,7 +78,7 @@ func chargeOrder(ctx workflow.Context, orderID string) (string, error) {
 アクティビティの失敗は `*dw.ActivityError` です。その `Cause` はアクティビティが返した
 `*dw.ApplicationError` で、`Type`、`Message`、`NonRetryable` フラグ、`Details` を持ちます。
 タイムアウトの場合は `TimeoutKind` が設定され、`Causes` は原因チェーンを保持します。子ワークフローの
-失敗は `*dw.ChildWorkflowError` です。Go SDK ガイドの[エラー](./polyglot/go.md#errors)を参照して
+失敗は `*dw.ChildWorkflowError` です。Go ドキュメントの[エラー](https://go.durable-workflow.com/sdk/#ActivityError)を参照して
 ください。
 
 </TabItem>
@@ -384,7 +384,7 @@ func redrive(ctx context.Context, sdk *client.Client, workflowID, failedRunID st
 
 Server はリビジョンで定義を比較するため、ランは `worker.WorkflowRegistrationOptions.Revision` を
 指定して登録したワークフローから開始されている必要があり、そのキューの Worker がまだそのリビジョンを
-登録している必要があります。Go SDK ガイドの [redrive](./polyglot/go.md#redrive) を参照してください。
+登録している必要があります。Go ドキュメントの [redrive](https://go.durable-workflow.com/sdk/client/#Handle.Redrive) を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -583,7 +583,7 @@ Rust SDK 4.10.1 以降も同じ上限を適用し、より低い転送上限が�
 
 | SDK | リリース | 生成側 | 読み取り側 |
 | --- | --- | --- | --- |
-| Go | v1.0.0 以降 | [`dw.FailureCause`](./polyglot/go.md#activity-failure-causes) | `ActivityError.Causes` |
+| Go | v1.0.0 以降 | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 以降 | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
 | Python | 2.45.0 以降 | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 以降 | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |

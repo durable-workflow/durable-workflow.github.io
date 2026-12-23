@@ -187,7 +187,7 @@ Go の Worker と `Handle.Result` は常に参照を取得します。アップ�
 `worker.Config.OffloadLargePayloads` は大きなアクティビティとワークフローの結果（さらに 1.8.0 以降で
 Native 3.58.0 以降の場合は、更新と副作用の結果）を保存します。これを指定しない場合、クライアントが
 入力をアップロードするのは、準備したシグナルまたは更新に対して `Offload` を呼び出したときだけです。
-Go SDK ガイドの[外部ペイロードストレージ](../polyglot/go.md#external-payload-storage)を参照して
+Go ドキュメントの[外部ペイロードストレージ](https://go.durable-workflow.com/sdk/client/#Config)を参照して
 ください。
 
 </TabItem>

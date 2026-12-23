@@ -133,7 +133,7 @@ func bookTrip(ctx workflow.Context, trip Trip) (string, error) {
 compensações têm sucesso, então a execução falha com ela. Para compensar após
 uma solicitação de cancelamento, passe o `*workflow.CancellationError` para
 `Compensate`; devolver seu resultado encerra a execução como cancelada.
-Consulte [Compensação de saga em Go](../polyglot/go.md#saga-compensation).
+Consulte [Compensação de saga em Go](https://go.durable-workflow.com/sdk/workflow/#Saga).
 
 </TabItem>
 <TabItem value="php" label="PHP">

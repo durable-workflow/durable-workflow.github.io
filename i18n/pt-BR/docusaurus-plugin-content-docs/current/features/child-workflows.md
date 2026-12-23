@@ -122,12 +122,13 @@ func fulfilOrder(ctx workflow.Context, order Order) (string, error) {
 `workflow.ChildWorkflowOptions` também aceita `CancellationPolicy`,
 `RetryPolicy` (um `*workflow.ChildWorkflowRetryPolicy`), `ExecutionTimeout`,
 `RunTimeout` e `TimeoutCleanup`. Sem `WorkflowID`, o Server atribui o ID do
-filho, e sem `TaskQueue` o filho roda na fila do pai. A chamada retorna um
-erro para um ID inválido antes de enviar qualquer coisa, e um Server que não
-anuncia `child_workflow_explicit_id` faz a tarefa de workflow falhar com
-`child_workflow_explicit_id_unavailable`. `workflow.CallChildWorkflow` inicia
-um filho com as opções padrão. Consulte
-[Opções de workflow filho](../polyglot/go.md#child-options) no guia do SDK de Go.
+filho, e sem `TaskQueue` o filho roda na fila do pai. A chamada retorna um erro
+para um ID inválido antes de enviar qualquer coisa, e um Server que não anuncia
+`child_workflow_explicit_id` faz a tarefa de workflow falhar com
+`child_workflow_explicit_id_unavailable`. `workflow.CallChildWorkflow` inicia um
+filho com as opções padrão. Consulte [Opções de workflow
+filho](https://go.durable-workflow.com/sdk/workflow/#ChildWorkflowOptions) na
+documentação do Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

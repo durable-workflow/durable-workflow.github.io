@@ -12,7 +12,7 @@ tags:
 
 ## 鍵ローテーションのサンプルを実行する {#run-a-key-rotation-example}
 
-- [Go SDK v0.35.0](./go.md#payload-protection)（`payloadcrypto` v0.1.0 を使用。[以下](#configure-the-go-sdk)を参照）
+- [Go SDK v0.35.0](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring)（`payloadcrypto` v0.1.0 を使用。[以下](#configure-the-go-sdk)を参照）
 - [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
 - [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
 - [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
@@ -34,7 +34,7 @@ clientConfig.PayloadCodec = codec
 workerConfig.PayloadCodec = codec
 ```
 
-両方の設定の `Namespace` には、Server に登録されているとおりの名前空間を正確に指定します。各鍵はシークレットストレージから取得した 32 バイトです。書き込み用 ID を空にすると読み取り専用の鍵リングになり、たとえば `worker.ReplayOptions.PayloadCodec` と `PayloadNamespace` を使ったオフラインリプレイに使えます。キー付きのシグナルとすべての更新は、リトライで元の暗号文を送るように、`client.PrepareSignal` または `client.PrepareUpdate` で準備する必要があります。[Go SDK ガイド](./go.md#payload-protection)を参照してください。
+両方の設定の `Namespace` には、Server に登録されているとおりの名前空間を正確に指定します。各鍵はシークレットストレージから取得した 32 バイトです。書き込み用 ID を空にすると読み取り専用の鍵リングになり、たとえば `worker.ReplayOptions.PayloadCodec` と `PayloadNamespace` を使ったオフラインリプレイに使えます。キー付きのシグナルとすべての更新は、リトライで元の暗号文を送るように、`client.PrepareSignal` または `client.PrepareUpdate` で準備する必要があります。[Go ドキュメント](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring)を参照してください。
 
 ## リプレイのための鍵を残してローテーションする {#rotate-without-losing-replay-access}
 

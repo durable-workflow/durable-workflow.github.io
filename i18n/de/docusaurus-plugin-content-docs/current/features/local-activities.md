@@ -122,12 +122,13 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 ```
 
 Go SDK 1.10.0 und neuer. Der Worker aktiviert sie mit
-`worker.Config.LocalActivities`, und die Registrierung schlägt auf einem
-Server, der sie nicht ankündigt, mit `local_activities_unavailable` fehl. Ab
-1.13.0 kann eine lokale Aktivität auch in einem Abbruchbereich oder einem
+`worker.Config.LocalActivities`, und die Registrierung schlägt auf einem Server,
+der sie nicht ankündigt, mit `local_activities_unavailable` fehl. Ab 1.13.0 kann
+eine lokale Aktivität auch in einem Abbruchbereich oder einem
 `workflow.Parallel`-Zweig laufen, über den vorbereiteten Pfad. Ein Worker mit
-einem Payload-`Protector` lehnt lokale Aktivitäten ab. Siehe
-[Lokale Aktivitäten](../polyglot/go.md#local-activities) im Go-SDK-Leitfaden.
+einem Payload-`Protector` lehnt lokale Aktivitäten ab. Siehe [Lokale
+Aktivitäten](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity) in
+der Go-Dokumentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

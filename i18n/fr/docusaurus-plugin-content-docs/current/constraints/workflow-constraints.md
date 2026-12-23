@@ -132,7 +132,7 @@ est reconstruit. Le logger du SDK ne l’écrit que la première fois :
 
 | SDK | Logger qui tient compte de la relecture |
 | --- | --- |
-| Go | `ctx.Logger()` renvoie le `*slog.Logger` du worker avec l’identité de l’exécution et de la tâche, et ignore les entrées pendant la relecture. Consultez [Métriques et journalisation](../polyglot/go.md#metrics). |
+| Go | `ctx.Logger()` renvoie le `*slog.Logger` du worker avec l’identité de l’exécution et de la tâche, et ignore les entrées pendant la relecture. Consultez [Métriques et journalisation](https://go.durable-workflow.com/sdk/metrics/#Recorder). |
 | PHP | `$context->logger()` écrit avec le logger PSR-3 du worker, avec l’identité de l’exécution, une fois que le Server a accepté la tâche de workflow. Consultez [Journalisation de workflow consciente de la relecture](../polyglot/php.md#workflow-logging). |
 | Python | `ctx.logger` reste muet pendant la relecture et n’ajoute pas l’identité de l’exécution. Consultez [Journalisation consciente de la relecture](../polyglot/python.md#replay-aware-logging). |
 | Rust | `ctx.logger()` écrit vers le subscriber `tracing` de l’application avec l’identité de l’exécution. Consultez [Journalisation de workflow consciente du replay](../polyglot/rust.md#workflow-logging). |

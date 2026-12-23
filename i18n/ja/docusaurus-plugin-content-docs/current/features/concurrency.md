@@ -117,7 +117,7 @@ func cheapestQuote(ctx workflow.Context, orderID string) (float64, error) {
 各ブランチは、ブランチのコンテキストを使って一つの永続呼び出しを行います。アクティビティ、子
 ワークフロー、タイマー、条件待機、入れ子の `workflow.Parallel` のいずれかです。条件待機は条件待機
 同士でしかグループにできません。`workflow.All` は、準備済みの future に対して同じことを行います。
-[Go の並列グループ](../polyglot/go.md#parallel-groups)を参照してください。
+[Go の並列グループ](https://go.durable-workflow.com/sdk/workflow/#Parallel)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -234,7 +234,7 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 Go の `workflow.AllWithOptions` と `workflow.AllSettled` は、準備済みの Future に対して同じ
 ポリシーを受け取ります。ポリシーを指定しない Go のグループ、または
 `workflow.ParallelPropagate` を指定したグループは、最初の失敗を返し、他のメンバーは
-実行を続けたままになります。[Go の失敗ポリシー](../polyglot/go.md#parallel-failure-policies)を
+実行を続けたままになります。[Go の失敗ポリシー](https://go.durable-workflow.com/sdk/workflow/#ParallelFailurePolicy)を
 参照してください。
 
 ## 最初に終わったものを待つ {#selection}

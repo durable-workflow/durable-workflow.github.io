@@ -84,8 +84,9 @@ func Register(registry *worker.Registry) error {
 `workflow.AwaitSignal` não tem prazo. Use `workflow.AwaitCondition` com um
 `Timeout` e deixe o handler do sinal mudar o estado que o predicado lê.
 `AwaitCondition` devolve `false` quando o prazo vence primeiro. Um `Timeout` é
-dado em segundos inteiros. Consulte [Sinais](../polyglot/go.md#signals) no guia
-do SDK de Go.
+dado em segundos inteiros. Consulte
+[Sinais](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal) na
+documentação do Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
