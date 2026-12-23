@@ -190,8 +190,7 @@ et de l’ordre de ses appels `next_signal`. La relecture renvoie donc les même
 valeurs. Un appel dont le `timeout` expire renvoie `None` et ne consomme rien.
 L’appel suivant renvoie alors le signal qui arrive plus tard.
 
-`ctx.wait_signal` conserve son comportement : il attend uniquement un signal
-livré après l’ouverture de l’attente. Lisez chaque nom de signal soit avec
+`ctx.wait_signal` fait la même chose sans délai d’expiration, à partir du SDK Rust 6.11.1. Lisez chaque nom de signal soit avec
 `next_signal`, soit avec `wait_signal`, et n’attendez qu’un seul appel
 `next_signal` à la fois par nom. `ctx.signals(name)` renvoie toujours chaque
 signal de ce nom reçu par l’exécution, pour les prédicats de `wait_condition!`.

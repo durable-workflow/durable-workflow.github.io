@@ -33,10 +33,10 @@ authority. Do not infer them from workflow ids, task ids, or display labels.
 
 | Request family | Required credential role | Required version header | Namespace source |
 | --- | --- | --- | --- |
-| Discovery `GET /api/cluster/info` | `worker`, `operator`, or `admin` | none | optional `X-Namespace` for context |
-| Namespace list/describe | `operator` or `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | route target or request context |
+| Discovery `GET /api/cluster/info` | `worker`, `viewer`, `operator` or `admin` | none | optional `X-Namespace` for context |
+| Namespace list/describe | `viewer`, `operator` or `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | route target or request context |
 | Namespace create/update/delete/storage policy | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | route target or request body |
-| Workflow, schedule, task queue, bridge adapter, worker visibility | `operator` or `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, then default |
+| Workflows, schedules, task queues, bridge adapters, workers | reads and workflow queries: `viewer`, `operator` or `admin`. Changes: `operator` or `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, then default |
 | System health, metrics, passes, and storage tests | reads: `viewer`, `operator` or `admin`. Passes and tests: `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, then default |
 | Worker registration, polling, heartbeats, completion | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=`, then default |
 
@@ -52,6 +52,7 @@ Token auth is the default production path:
 ```bash
 DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
+DW_VIEWER_TOKEN=viewer-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
@@ -132,7 +133,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
 ```
 
 The CLI's `dw namespace:create` does the same, as do the clients of the
-[Go](./go.md#namespaces), PHP, [Python](./python.md#namespaces),
+[Go](https://go.durable-workflow.com/sdk/client/#Client.CreateNamespace), PHP, [Python](./python.md#namespaces),
 [Rust](./rust.md#namespaces) and
 [TypeScript](./typescript.md#namespaces) SDKs.
 

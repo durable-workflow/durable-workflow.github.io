@@ -143,7 +143,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 
 Qué señal devuelve una llamada depende solo del historial de la ejecución y del orden de sus llamadas a `next_signal`, así que la reproducción devuelve los mismos valores. Una llamada cuyo `timeout` vence devuelve `None` y no consume nada, así que la siguiente llamada devuelve la señal que llega después.
 
-`ctx.wait_signal` mantiene su comportamiento: solo espera una señal entregada después de que se abre la espera. Lee cada nombre de señal o bien con `next_signal` o bien con `wait_signal`, y espera una sola llamada a `next_signal` por nombre a la vez. `ctx.signals(name)` sigue devolviendo todas las señales con ese nombre que ha recibido la ejecución, para usarlas en predicados de `wait_condition!`.
+`ctx.wait_signal` hace lo mismo sin timeout, a partir del SDK Rust 6.11.1. Lee cada nombre de señal o bien con `next_signal` o bien con `wait_signal`, y espera una sola llamada a `next_signal` por nombre a la vez. `ctx.signals(name)` sigue devolviendo todas las señales con ese nombre que ha recibido la ejecución, para usarlas en predicados de `wait_condition!`.
 
 ### Conversión de argumentos de señales durante la reproducción {#signal-arguments-on-replay}
 

@@ -111,7 +111,7 @@ func cheapestQuote(ctx workflow.Context, orderID string) (float64, error) {
 每个分支用分支上下文发出一个持久调用：一个活动、一个子工作流、一个定时器、
 一个条件等待，或一个嵌套的 `workflow.Parallel`。条件等待只能彼此分组。
 `workflow.All` 对预先准备好的 future 做同样的事。参见
-[Go 并行组](../polyglot/go.md#parallel-groups)。
+[Go 并行组](https://go.durable-workflow.com/sdk/workflow/#Parallel)。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -229,7 +229,7 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 Go 的 `workflow.AllWithOptions` 和 `workflow.AllSettled` 为预先准备的 future 接受相同的
 策略。没有策略或使用 `workflow.ParallelPropagate` 的 Go 组会返回第一个失败，
 并让其他成员继续运行。参见
-[Go 失败策略](../polyglot/go.md#parallel-failure-policies)。
+[Go 失败策略](https://go.durable-workflow.com/sdk/workflow/#ParallelFailurePolicy)。
 
 ## 等待第一个完成者 {#selection}
 

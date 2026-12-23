@@ -96,17 +96,17 @@ func TestChargeOrder(t *testing.T) {
 ```
 
 `worker.RunWorkflowInProcess` exécute le workflow au moyen du moteur de
-relecture du worker avec une horloge virtuelle ; les temporisateurs se
-terminent donc immédiatement. Il prend en charge les activités réussies avec
-les options par défaut, les activités locales réussies et les temporisateurs
-séquentiels ; toute autre commande renvoie une erreur avec l’historique
-enregistré jusque-là. `run.History` est un export d’historique que
-`worker.ReplayExport` accepte. Donnez à chaque test parallèle son propre
-`Registry`. Consultez
-[Tester les workflows dans le processus](./polyglot/go.md#in-process-tests)
-dans le guide du SDK Go, et exécutez
-[`workflowcheck`](./polyglot/go.md#workflowcheck) en CI pour trouver les
-appels qui ne sont pas sûrs à la relecture.
+relecture du worker avec une horloge virtuelle ; les temporisateurs se terminent
+donc immédiatement. Il prend en charge les activités réussies avec les options
+par défaut, les activités locales réussies et les temporisateurs séquentiels ;
+toute autre commande renvoie une erreur avec l’historique enregistré jusque-là.
+`run.History` est un export d’historique que `worker.ReplayExport` accepte.
+Donnez à chaque test parallèle son propre `Registry`. Consultez [Tester les
+workflows dans le
+processus](https://go.durable-workflow.com/sdk/worker/#RunWorkflowInProcess)
+dans la documentation Go, et exécutez
+[`workflowcheck`](./polyglot/go.md#workflowcheck) en CI pour trouver les appels
+qui ne sont pas sûrs à la relecture.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -350,9 +350,10 @@ func TestReplayRecordedRuns(t *testing.T) {
 `worker.ReplayDirectory` rejoue chaque export d’un répertoire,
 `worker.ReplayExport` en rejoue un, et `worker.ReplayContinuation` rejoue une
 exécution poursuivie en continue-as-new. Une divergence est signalée sous la
-forme d’un `*worker.ShapeMismatch` avec les commandes enregistrées et
-écrites, la séquence d’historique et la ligne de source. Consultez
-[Relecture](./polyglot/go.md#replay) dans le guide du SDK Go.
+forme d’un `*worker.ShapeMismatch` avec les commandes enregistrées et écrites,
+la séquence d’historique et la ligne de source. Consultez
+[Relecture](https://go.durable-workflow.com/sdk/worker/#ReplayDirectory) dans la
+documentation Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

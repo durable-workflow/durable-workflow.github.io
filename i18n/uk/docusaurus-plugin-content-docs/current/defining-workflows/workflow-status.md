@@ -106,7 +106,7 @@ func Observe(ctx context.Context, sdk *client.Client) (string, error) {
 `client.SelectWorkflow` прив'язує дескриптор до поточного запуску, а `Result`
 читає цей запуск. Він повертає помилку для запуску, який закрився, не
 завершившись успішно. Див.
-[Запуск workflow за допомогою клієнта](../polyglot/go.md#client).
+[Запуск workflow за допомогою клієнта](https://go.durable-workflow.com/sdk/client/).
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -216,7 +216,7 @@ export async function observe(client: Client): Promise<unknown> {
 
 | SDK | Список workflow |
 | --- | --- |
-| Go | `sdk.ListWorkflows` для однієї сторінки, `sdk.Workflows` для всіх сторінок; див. [Список workflow](../polyglot/go.md#list-workflows) |
+| Go | `sdk.ListWorkflows` для однієї сторінки, `sdk.Workflows` для всіх сторінок; див. [Список workflow](https://go.durable-workflow.com/sdk/client/#Client.ListWorkflows) |
 | PHP | `Client::listWorkflows()` для однієї сторінки, `Client::iterateWorkflows()` для всіх сторінок; див. [Сторінки списку workflow та історії](../polyglot/php.md#workflow-list-and-history-pages) |
 | Python | `client.list_workflows()` для однієї сторінки, `client.iter_workflows()` для всіх сторінок; див. [Сторінки списку workflow та історії](../polyglot/python.md#workflow-list-and-history-pages) |
 | Rust | `Client::list_workflows` для однієї сторінки, `Client::iter_workflows` для всіх сторінок; див. [Списки workflow і повна історія запуску](../polyglot/rust.md#workflow-lists-and-history) |

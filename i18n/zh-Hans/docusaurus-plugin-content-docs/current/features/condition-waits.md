@@ -76,7 +76,7 @@ func Register(registry *worker.Registry) error {
 }
 ```
 
-`workflow.AwaitSignal` 没有截止时间。请使用带 `Timeout` 的 `workflow.AwaitCondition`，并在信号处理器中修改谓词所读取的状态。如果截止时间先到，`AwaitCondition` 返回 `false`。`Timeout` 以整秒为单位。参见 Go SDK 指南中的[信号](../polyglot/go.md#signals)。
+`workflow.AwaitSignal` 没有截止时间。请使用带 `Timeout` 的 `workflow.AwaitCondition`，并在信号处理器中修改谓词所读取的状态。如果截止时间先到，`AwaitCondition` 返回 `false`。`Timeout` 以整秒为单位。参见 Go 文档中的[信号](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

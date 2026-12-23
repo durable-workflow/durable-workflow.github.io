@@ -85,7 +85,8 @@ func Register(registry *worker.Registry) error {
 `Timeout` y deja que el manejador de la señal cambie el estado que lee el
 predicado. `AwaitCondition` devuelve `false` cuando el plazo vence antes. Un
 `Timeout` se da en segundos enteros. Consulta
-[Señales](../polyglot/go.md#signals) en la guía del SDK de Go.
+[Señales](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal) en la
+documentación de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

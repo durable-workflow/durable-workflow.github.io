@@ -47,7 +47,7 @@ alongside this guide. That contract separates at-least-once transport
 uncertainty from duplicate durable outcomes so duplicate-looking evidence does
 not turn into the wrong operational conclusion.
 
-The Go SDK reports the same shared client and worker instruments to a `metrics.Recorder`, and its separate `otel` module adapts them to an OpenTelemetry meter. See [Go metrics and logging](./polyglot/go.md#metrics).
+The Go SDK reports the same shared client and worker instruments to a `metrics.Recorder`, and its separate `otel` module adapts them to an OpenTelemetry meter. See [Go metrics and logging](https://go.durable-workflow.com/sdk/metrics/#Recorder).
 
 Rust SDK **4.7.0 or later** provides pluggable metrics recorders and an optional `metrics-prometheus` adapter. The default is no-op; applications own the scrape endpoint and exporter lifecycle. See [Rust metrics setup and the released example](./polyglot/rust.md#rust-sdk-metrics) for exact names, bounded tags and process-observation limits.
 
@@ -57,7 +57,7 @@ Connect application requests, workflow tasks and activity attempts across proces
 
 ### Set up tracing
 
-Configure the application's provider, sampling, propagators and bounded exporter before enabling SDK telemetry. Use the [Go tracing guide](./polyglot/go.md#tracing), [PHP tracing guide](https://php.durable-workflow.com/operate/tracing/), [Python telemetry guide](https://python.durable-workflow.com/telemetry/) or [Rust telemetry API](https://rust.durable-workflow.com/durable_workflow/telemetry/).
+Configure the application's provider, sampling, propagators and bounded exporter before enabling SDK telemetry. Use the [Go tracing guide](https://go.durable-workflow.com/sdk/otel/), [PHP tracing guide](https://php.durable-workflow.com/operate/tracing/), [Python telemetry guide](https://python.durable-workflow.com/telemetry/) or [Rust telemetry API](https://rust.durable-workflow.com/durable_workflow/telemetry/).
 
 | Runtime | Propagation boundary |
 | --- | --- |
@@ -265,6 +265,5 @@ behind each page.
 - [Failures and Recovery](./failures-and-recovery.md) explains retry exhaustion,
   non-retryable failures, timeouts, and repair behavior behind the dashboard
   facts.
-- [AI-Assisted Development](./ai-assisted-development.md) names the Server,
-  Waterline, CLI, and LLM-readable contracts that agents should use when diagnosing
-  workflow state.
+- [Use Durable Workflow with a coding agent](./agent-operating-loop.md) shows the commands that an agent
+  needs to find out why a workflow is stuck.

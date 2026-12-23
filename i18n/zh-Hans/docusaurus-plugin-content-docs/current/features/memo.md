@@ -120,7 +120,7 @@ func StartOrder(ctx context.Context, sdk *client.Client) error {
 创建的计划会把其 memo 复制到它启动的每次运行。
 `workflow.UpsertMemo` 会随工作流任务的完成一起提交；如果代码 upsert 了不同的 memo，
 重放会以 `memo_update_mismatch` 失败。`description.Memo()` 返回合并后的 memo。
-参见 Go SDK 指南中的[Memo 与搜索属性](../polyglot/go.md#memo-and-search-attributes)。
+参见 Go 文档中的[Memo 与搜索属性](https://go.durable-workflow.com/sdk/workflow/#UpsertMemo)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

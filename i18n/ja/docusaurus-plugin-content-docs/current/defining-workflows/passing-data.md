@@ -91,7 +91,7 @@ func StartGreeting(ctx context.Context, sdk *client.Client) (string, error) {
 ```
 
 `sdk.StartNamed(ctx, name, options, arguments...)` は、別の SDK で書かれたワークフローに
-位置引数を渡します。値の対応付けについては[パッケージ](../polyglot/go.md#packages)を
+位置引数を渡します。値の対応付けについては[パッケージ](https://go.durable-workflow.com/sdk/)を
 参照してください。
 
 </TabItem>

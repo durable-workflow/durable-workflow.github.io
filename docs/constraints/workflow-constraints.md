@@ -125,7 +125,7 @@ SDK's logger writes it only the first time:
 
 | SDK | Replay-aware logger |
 | --- | --- |
-| Go | `ctx.Logger()` returns the worker's `*slog.Logger` with the run and task identity, and drops records during replay. See [Metrics and logging](../polyglot/go.md#metrics). |
+| Go | `ctx.Logger()` returns the worker's `*slog.Logger` with the run and task identity, and drops records during replay. See [Metrics and logging](https://go.durable-workflow.com/sdk/metrics/#Recorder). |
 | PHP | `$context->logger()` writes through the worker's PSR-3 logger, with the run's identity, after the Server accepts the workflow task. See [Replay-aware workflow logging](../polyglot/php.md#workflow-logging). |
 | Python | `ctx.logger` is silent during replay, and adds no run identity. See [Replay-Aware Logging](../polyglot/python.md#replay-aware-logging). |
 | Rust | `ctx.logger()` writes to the application's `tracing` subscriber with the run's identity. See [Replay-aware workflow logging](../polyglot/rust.md#workflow-logging). |

@@ -98,10 +98,11 @@ del worker con un reloj virtual, de modo que los temporizadores se completan al
 instante. Soporta actividades que terminan con éxito con las opciones
 predeterminadas, actividades locales que terminan con éxito y temporizadores
 secuenciales; cualquier otro comando devuelve un error con el historial
-registrado hasta ese momento. `run.History` es una exportación del historial
-que acepta `worker.ReplayExport`. Da a cada prueba paralela su propio
-`Registry`. Consulta [Probar workflows en el mismo proceso](./polyglot/go.md#in-process-tests)
-en la guía del SDK de Go, y ejecuta [`workflowcheck`](./polyglot/go.md#workflowcheck)
+registrado hasta ese momento. `run.History` es una exportación del historial que
+acepta `worker.ReplayExport`. Da a cada prueba paralela su propio `Registry`.
+Consulta [Probar workflows en el mismo
+proceso](https://go.durable-workflow.com/sdk/worker/#RunWorkflowInProcess) en la
+documentación de Go, y ejecuta [`workflowcheck`](./polyglot/go.md#workflowcheck)
 en CI para encontrar llamadas que no son seguras para el replay.
 
 </TabItem>
@@ -344,7 +345,8 @@ func TestReplayRecordedRuns(t *testing.T) {
 replay de un run que continuó como nuevo. Una divergencia se informa como un
 `*worker.ShapeMismatch` con los comandos registrados y los escritos, la
 secuencia del historial y la línea de código fuente. Consulta
-[Replay](./polyglot/go.md#replay) en la guía del SDK de Go.
+[Replay](https://go.durable-workflow.com/sdk/worker/#ReplayDirectory) en la
+documentación de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

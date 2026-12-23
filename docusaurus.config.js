@@ -150,7 +150,7 @@ const config = {
           })),
           {
             from: ['/docs/mcp-workflows', '/docs/2.0/mcp-workflows'],
-            to: '/docs/agent-tooling-contract',
+            to: '/docs/agent-operating-loop#mcp-tool-design',
           },
           {
             from: [
@@ -247,6 +247,8 @@ const config = {
             'polyglot/cli-python-parity': '/docs/capabilities',
             'sponsors': '/docs/support#sponsors',
             'waterline-migration': '/docs/monitoring#from-the-image',
+            'agent-tooling-contract': '/docs/agent-operating-loop',
+            'ai-assisted-development': '/docs/agent-operating-loop',
           }).map(([page, to]) => ({
             from: [`/docs/${page}`, `/docs/2.0/${page}`, `/docs/1.x/${page}`],
             to,
@@ -358,7 +360,7 @@ const config = {
         darkTheme: codeTheme,
         additionalLanguages: ['php'],
       },
-      image: 'img/durable-workflow-2.0.png',
+      image: 'img/social-card.png',
     }),
 };
 

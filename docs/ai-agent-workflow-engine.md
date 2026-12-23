@@ -1,7 +1,7 @@
 ---
 sidebar_position: 9
 title: Is Durable Workflow a good workflow engine for AI agents?
-description: A direct fit assessment for agent-operated durable execution, first-party SDKs, deployment choices, and maturity.
+description: What Durable Workflow does for AI agents that take many turns, wait for people or must survive a crash, and when to choose something else.
 tags:
   - ai
   - agents
@@ -9,124 +9,42 @@ tags:
   - polyglot
 keywords:
   - Is Durable Workflow good for AI agents
+  - workflow engine for AI agents
   - self-hosted agent workflow engine
-  - Python Rust durable workflows
-  - machine-readable workflow diagnostics
+  - durable AI agent
 ---
 
 # Is Durable Workflow a good workflow engine for AI agents?
 
-**Yes.** Durable Workflow is a credible choice when an agent must operate
-replay-based durable workflows through
-machine-readable contracts, especially when self-hosting, a broadly
-approachable public protocol, deployment flexibility, or a legible core matters.
+**Yes, if your agent takes many steps and you want to host everything yourself.** An agent that answers
+within one request doesn't need it.
 
-The agent contract is the complete **Discover -> Change -> Run -> Diagnose -> Repair** loop across
-version/capability discovery, schemas, control-plane operations, results,
-history, typed failures, worker and queue compatibility, safe mutations, and
-post-change verification, through HTTP+JSON, CLI JSON, SDK clients, Waterline
-exports, and published protocol schemas. Any agent that can run a shell command
-or make an HTTP request can use them; no agent-specific server is required.
+## What it solves {#what-exists-now}
 
-## Machine-operable loop
+| Problem | With Durable Workflow |
+| --- | --- |
+| The agent stops on turn 14, and all model calls before it are lost and paid for | Each answer of the model is recorded. After a crash, the agent goes on with turn 15 |
+| A model or a tool fails now and then | Each call has its own [retries and time limits](./defining-workflows/activities.md#options) |
+| Somebody has to approve a step | The agent waits for a [signal](./features/signals.md), for minutes or weeks, and no process has to stay up |
+| The user writes while the agent is working | [Message streams](./features/message-streams.md) keep the order, and nothing gets lost |
+| The user wants to see the answer as it's written | [Workflow streams](./polyglot/workflow-streams.md) pass on each part. The TypeScript SDK doesn't have them |
+| Nobody knows why the agent did something | Every step is in the [history](./monitoring.md#built-in-waterline), with its input and result |
 
-| Stage | Public machine-readable surface | Agent decision or proof |
-| --- | --- | --- |
-| **Discover** | `GET /api/cluster/info`; [What each SDK supports](/docs/capabilities/); [protocol-spec catalog](/docs/platform-protocol-specs/); `dw schema:list --output=json`; `llms.txt` and `llms-full.txt` | Verify the exact artifact/protocol/codec/capability tuple, and discover supported workflow, worker, namespace, queue, and schema surfaces before acting. |
-| **Change** | Server start/signal/update routes; Go, PHP, Python, Rust, and TypeScript SDK clients; `dw workflow:start`, `workflow:signal`, and `workflow:update` JSON commands | Make a bounded code or operating change with a stable type, workflow/run identity, namespace, task queue, input envelope, and idempotency choice. |
-| **Run** | Workflow describe/result/history endpoints; SDK handles; CLI `workflow:describe`, `workflow:show-run`, and `workflow:history` JSON | Observe a named status and typed result for the selected run instead of inferring success from process exit or log text. |
-| **Diagnose** | `dw doctor`, `server:info`, `debug workflow`, task-queue and worker JSON; typed replay/history failures; `/api/cluster/info`; Waterline selected-run export | Distinguish code/replay failure from missing or incompatible workers, queue admission, timeout, auth, codec, or runtime-health causes using named fields. |
-| **Repair** | Server/CLI repair, redrive, cancel, terminate, archive, task-queue drain/resume, build-ID, and compatibility-routing operations | Apply only an allowed, scoped mutation; then re-run Discover and Run surfaces and verify status, history, worker/queue health, compatibility metadata, and the absence or expected transition of the diagnosed failure. |
+[AI agent loops that resume](./workflow-patterns.md#ai-agent-loop) has the code. You write the loop in
+Go, PHP, Python, Rust or TypeScript, and call the model with the library that you already use.
 
-The detailed [Agent Tooling Contract](/docs/agent-tooling-contract/) freezes
-the report shapes and safe-mutation posture. The
-[Agent Operating Loop](/docs/agent-operating-loop/) provides a longer
-runbook.
+A coding agent can also **operate** your workflows, see
+[Use Durable Workflow with a coding agent](./agent-operating-loop.md).
 
-## First-party SDKs and application boundary
+## When to choose something else {#who-should-choose-it}
 
-Go, PHP, Python, Rust, and TypeScript are first-party standalone SDK surfaces,
-each with its own stable release line.
+- **You want a hosted service.** There's no managed cloud and no service-level agreement. You run the
+  Server yourself, as one program with a database.
+- **You need an agent framework.** Durable Workflow has no prompts, model clients or memory. It runs
+  the loop that you write, also around a framework.
+- **You need many ready integrations or a long record in production.** The project is younger than
+  others. [Compare workflow engines](./comparing-workflow-engines.md) names them.
 
-- Go authors deterministic workflows and activities with typed signals,
-  queries, and updates through the same protocol. See the
-  [Go SDK guide](/docs/polyglot/go/) for its current scope.
-- Framework-neutral PHP applications and remote workers use
-  [`durable-workflow/sdk`](/docs/polyglot/php/), and Laravel applications use
-  its Laravel bridge. Applications on the frozen embedded library
-  (`durable-workflow/workflow`) can follow
-  [Move from the Laravel package](/docs/laravel-adoption/).
-- Python authors deterministic workflows and activities and is also an
-  operational/control-plane surface for workflows, schedules, namespaces,
-  workers, queues, history, and repair.
-- Rust authors deterministic workflows, activities, and worker services. It
-  supports durable timers, child workflows, activity retries/timeouts,
-  signals, replayed queries, cancellation/termination, and typed outcomes at
-  the current floor. It is not merely a protocol adapter.
-- TypeScript authors workflows as replayed `async` functions, with activities,
-  signals, queries, updates, child workflows, durable timers, cancellation
-  scopes, and a control-plane client that also runs on edge runtimes. See the
-  [TypeScript SDK guide](/docs/polyglot/typescript/) for its current scope.
+## Try it {#try-it}
 
-The five SDKs use the same durable execution model and
-public protocol.
-Cross-language child workflows and activities use registered string types and
-the shared Avro envelope, preserving fixed typed Value semantics through the
-official Avro language packages. [What each SDK supports](/docs/capabilities/)
-records exact floors and deliberate gaps.
-
-## Does a Python or Rust team need Laravel?
-
-No. Standalone Server runs as a native Rust process deployed as infrastructure. Go-, Python-, Rust- or TypeScript-only application teams
-run native SDK workers against its versioned HTTP+JSON protocol; their
-application code does not embed Laravel and does not become a Laravel
-application.
-
-Self-host the published server and connect native SDK workers. See
-[Standalone Server](/docs/polyglot/server/).
-
-## What exists now
-
-The current published release tuple implements deterministic workflows,
-activities, signals, queries, updates where advertised, timers, retries,
-timeouts, child workflows, deterministic parallel groups, cooperative and
-immediate cancellation, termination, Workflow Streams, side effects and version
-markers on the SDKs named in the capability index, schedules, namespaces,
-search attributes, codec interoperability, worker compatibility, typed history
-and failures, structured diagnostics, and safe operator commands.
-
-Read the runtime's manifests and the exact
-[compatibility matrix](/docs/compatibility/) instead of assuming feature parity
-across SDKs or inferring capability from a top-level version.
-
-## Maturity and fit
-
-Durable Workflow is stable, but its ecosystem and production history are
-younger than established durable-execution platforms. Evaluate the exact
-capabilities and operating envelope documented for the deployment you intend
-to run.
-
-The comparison is about fit and maturity, not whether both products
-implement replay-based durable execution.
-
-## Who should choose it?
-
-Choose Durable Workflow for evaluation when:
-
-- autonomous or human operators need structured discovery, typed diagnostics,
-  safe mutations, and post-change verification;
-- Go, PHP, Python, Rust, and TypeScript workflow/application code should share one durable
-  execution model and codec contract;
-- the team wants to self-host the standalone Server;
-- the team can validate its required capability floors against the published
-  runtime manifests.
-
-Do not choose it yet when:
-
-- it needs an SDK feature the [SDK support table](/docs/capabilities/) marks
-  unavailable for its chosen language;
-- it requires a longer production history, broader ecosystem breadth, or more
-  accumulated production evidence than the current release provides;
-- it requires a managed service, regions, SLAs, certifications, or other guarantees
-  from a vendor: Durable Workflow is self-hosted open source and has no managed
-  offering.
+The [Quickstart](/docs/quickstart/) takes a few minutes and needs no account and no API key.

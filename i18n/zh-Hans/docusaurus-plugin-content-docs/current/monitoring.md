@@ -29,7 +29,7 @@ Worker 和客户端的配置也独立于运维界面。将应用客户端和 Wor
 
 如果 Worker 遥测显示重复领取、延迟完成的竞争或卡住的租约，请结合本指南阅读[执行保证与幂等性](./constraints/execution-guarantees.md)。该契约区分至少一次传输的不确定性和重复的持久结果，避免对看似重复的证据作出错误运维判断。
 
-Go SDK 将相同的共享客户端和 Worker 指标上报给 `metrics.Recorder`，其独立的 `otel` 模块将这些指标适配到 OpenTelemetry meter。请参阅 [Go 指标与日志](./polyglot/go.md#metrics)。
+Go SDK 将相同的共享客户端和 Worker 指标上报给 `metrics.Recorder`，其独立的 `otel` 模块将这些指标适配到 OpenTelemetry meter。请参阅 [Go 指标与日志](https://go.durable-workflow.com/sdk/metrics/#Recorder)。
 
 Rust SDK **4.7.0 或更高版本**提供可插拔的指标记录器和可选的 `metrics-prometheus` 适配器。默认为 no-op；抓取端点和导出器生命周期由应用管理。确切的名称、有界标签和进程观测限制，请参阅 [Rust 指标设置和已发布示例](./polyglot/rust.md#rust-sdk-metrics)。
 
@@ -39,7 +39,7 @@ Rust SDK **4.7.0 或更高版本**提供可插拔的指标记录器和可选的 
 
 ### 设置追踪 {#set-up-tracing}
 
-启用 SDK 遥测前，请配置应用自己的 provider、采样、propagator 和有界导出。参阅 [Go 追踪指南](./polyglot/go.md#tracing)、[PHP 指南](https://php.durable-workflow.com/operate/tracing/)、[Python 指南](https://python.durable-workflow.com/telemetry/)或 [Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)（英文）。
+启用 SDK 遥测前，请配置应用自己的 provider、采样、propagator 和有界导出。参阅 [Go 追踪指南](https://go.durable-workflow.com/sdk/otel/)、[PHP 指南](https://php.durable-workflow.com/operate/tracing/)、[Python 指南](https://python.durable-workflow.com/telemetry/)或 [Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)（英文）。
 
 | Runtime | 传播边界 |
 | --- | --- |
@@ -214,4 +214,4 @@ DW_WATERLINE_ENV_COLOR=red
 
 - [执行保证与幂等性](./constraints/execution-guarantees.md)解释形成操作证据的重放、重试、租约过期和持久结果契约。
 - [失败与恢复](./failures-and-recovery.md)解释仪表板事实背后的重试耗尽、不可重试失败、超时和修复行为。
-- [AI 辅助开发](./ai-assisted-development.md)列明智能体在诊断工作流状态时应使用的 Server、Waterline、CLI 和 LLM 可读契约。
+- [让编程智能体使用 Durable Workflow](./agent-operating-loop.md)介绍了智能体排查工作流卡住原因所需的命令。

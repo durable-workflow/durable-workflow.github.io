@@ -28,7 +28,7 @@ Server はリリース 3.64.0 から、ワークフローコードに記述し�
 リリース 3.68.0 から、サービス呼び出しは参照として保存されたリクエストペイロード（`{codec, external_payload}`）を渡せます。ワークフローまたはアクティビティの対象は、そのポリシーがそのサイズの値を参照として保存する場合は自身の namespace のストレージにあるコピーを、それ以外の場合はインラインのバイト列を受け取ります。シグナル、更新、クエリの対象と呼び出し可能なキャリアは常にインラインのバイト列を受け取ります。それ以前のリリースでは、このような呼び出しは `external_request_payload_unsupported` で失敗します。
 :::
 
-型付きの呼び出しには [Go SDK ガイド](./go.md#service-operations)、順次記述する Worker API には [PHP SDK のサービス呼び出し例](https://php.durable-workflow.com/build/workflows-activities/)、ジェネレーター形式には [Python ワークフローリファレンス](https://python.durable-workflow.com/reference/workflow/)を使ってください。呼び出し元をデプロイする前に、接続先ランタイムが公開するサービス操作の契約を確認します。クライアント管理 API だけでは、ワークフロー Worker の対応は証明できません。
+型付きの呼び出しには [Go ドキュメント](https://go.durable-workflow.com/sdk/workflow/#CallServiceOperation)、順次記述する Worker API には [PHP SDK のサービス呼び出し例](https://php.durable-workflow.com/build/workflows-activities/)、ジェネレーター形式には [Python ワークフローリファレンス](https://python.durable-workflow.com/reference/workflow/)を使ってください。呼び出し元をデプロイする前に、接続先ランタイムが公開するサービス操作の契約を確認します。クライアント管理 API だけでは、ワークフロー Worker の対応は証明できません。
 
 PHP SDK では現在、名前空間をまたぐ呼び出しに配列オプションを使います。同等の型付きオプションは [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193)で追跡しています。
 

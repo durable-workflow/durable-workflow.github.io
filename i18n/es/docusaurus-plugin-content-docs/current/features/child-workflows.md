@@ -126,10 +126,10 @@ func fulfilOrder(ctx workflow.Context, order Order) (string, error) {
 hijo, y sin `TaskQueue` el hijo se ejecuta en la cola del padre. La llamada
 devuelve un error ante un ID no válido antes de enviar nada, y un Server que no
 anuncia `child_workflow_explicit_id` hace fallar la tarea de workflow con
-`child_workflow_explicit_id_unavailable`. `workflow.CallChildWorkflow` inicia
-un hijo con las opciones predeterminadas. Consulta
-[Opciones de workflows hijos](../polyglot/go.md#child-options) en la guía del
-SDK de Go.
+`child_workflow_explicit_id_unavailable`. `workflow.CallChildWorkflow` inicia un
+hijo con las opciones predeterminadas. Consulta [Opciones de workflows
+hijos](https://go.durable-workflow.com/sdk/workflow/#ChildWorkflowOptions) en la
+documentación de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

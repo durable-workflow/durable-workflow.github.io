@@ -91,7 +91,7 @@ func TestChargeOrder(t *testing.T) {
 `worker.RunWorkflowInProcess` 通过 Worker 的重放引擎、配合虚拟时钟运行工作流，因此定时器会立即完成。
 它支持使用默认选项的成功活动、成功的本地活动和顺序定时器；任何其他命令都会返回一个错误，并附上到当时为止记录的历史。
 `run.History` 是一个 `worker.ReplayExport` 可以接受的历史导出。请为每个并行测试提供各自的 `Registry`。参见
-Go SDK 指南中的[在进程内测试工作流](./polyglot/go.md#in-process-tests)，并在 CI 中运行
+Go 文档中的[在进程内测试工作流](https://go.durable-workflow.com/sdk/worker/#RunWorkflowInProcess)，并在 CI 中运行
 [`workflowcheck`](./polyglot/go.md#workflowcheck) 以找出重放不安全的调用。
 
 </TabItem>
@@ -292,7 +292,7 @@ func TestReplayRecordedRuns(t *testing.T) {
 `worker.ReplayDirectory` 重放一个目录中的每个导出，`worker.ReplayExport` 重放单个导出，
 `worker.ReplayContinuation` 重放一个以 continue-as-new 继续的运行。分歧会以一个
 `*worker.ShapeMismatch` 报告，其中包含已记录的命令和编写的命令、历史序号以及源代码行。参见
-Go SDK 指南中的[重放](./polyglot/go.md#replay)。
+Go 文档中的[重放](https://go.durable-workflow.com/sdk/worker/#ReplayDirectory)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

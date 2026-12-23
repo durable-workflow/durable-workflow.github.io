@@ -131,9 +131,9 @@ func StartOrder(ctx context.Context, sdk *client.Client) error {
 con `client.ScheduleOptions.Memo` copia su memo en cada ejecución que inicia.
 `workflow.UpsertMemo` se une a la finalización de la tarea de workflow, y el
 replay falla con `memo_update_mismatch` cuando el código hace upsert de un memo
-distinto. `description.Memo()` devuelve el memo fusionado. Consulta
-[Memo y atributos de búsqueda](../polyglot/go.md#memo-and-search-attributes)
-en la guía del SDK de Go.
+distinto. `description.Memo()` devuelve el memo fusionado. Consulta [Memo y
+atributos de búsqueda](https://go.durable-workflow.com/sdk/workflow/#UpsertMemo)
+en la documentación de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

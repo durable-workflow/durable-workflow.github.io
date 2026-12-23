@@ -118,13 +118,13 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 ```
 
 Go SDK 1.13.0 et versions ultérieures, sur un Server qui annonce
-`sticky_execution` et `sticky_history_suffix` ; sur un autre Server, le
-worker le journalise et s’exécute sans le cache. `StickyCacheSize` borne le
-cache en nombre d’exécutions (100 par défaut, les moins récemment utilisées
-en premier), le cache conserve au plus 16 Mio d’historique, et une entrée
-expire après 300 secondes. Consultez
-[Exécution sticky](../polyglot/go.md#sticky-execution) dans le guide du SDK
-Go.
+`sticky_execution` et `sticky_history_suffix` ; sur un autre Server, le worker
+le journalise et s’exécute sans le cache. `StickyCacheSize` borne le cache en
+nombre d’exécutions (100 par défaut, les moins récemment utilisées en premier),
+le cache conserve au plus 16 Mio d’historique, et une entrée expire après 300
+secondes. Consultez [Exécution
+sticky](https://go.durable-workflow.com/sdk/worker/#Config) dans la
+documentation Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

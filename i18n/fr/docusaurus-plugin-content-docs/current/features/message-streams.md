@@ -147,11 +147,12 @@ func appendEvent(ctx context.Context, sdk *client.Client) error {
 ```
 
 `workflow.ReceiveMessage` renvoie un seul message. Chaque `workflow.Message`
-contient le `MessageID`, la `Position` et l’`Input` typé. Une réception exige
-un Server qui annonce `message_streams` et un worker sans `Protector` de charge
+contient le `MessageID`, la `Position` et l’`Input` typé. Une réception exige un
+Server qui annonce `message_streams` et un worker sans `Protector` de charge
 utile ; sinon, elle fait échouer la tâche de workflow avec
-`message_streams_unavailable`. Consultez
-[Flux de messages](../polyglot/go.md#message-streams) dans le guide du SDK Go.
+`message_streams_unavailable`. Consultez [Flux de
+messages](https://go.durable-workflow.com/sdk/workflow/#ReceiveMessage) dans la
+documentation Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

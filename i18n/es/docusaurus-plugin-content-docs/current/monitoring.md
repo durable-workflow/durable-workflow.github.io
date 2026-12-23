@@ -48,7 +48,7 @@ junto con esta guía. Ese contrato distingue la incertidumbre del transporte con
 entrega al menos una vez de los resultados duraderos duplicados, para evitar
 conclusiones operativas incorrectas ante evidencia que parece duplicada.
 
-El SDK Go informa los mismos instrumentos compartidos de cliente y worker a un `metrics.Recorder`, y su módulo `otel` independiente los adapta a un meter de OpenTelemetry. Consulta [métricas y logging en Go](./polyglot/go.md#metrics).
+El SDK Go informa los mismos instrumentos compartidos de cliente y worker a un `metrics.Recorder`, y su módulo `otel` independiente los adapta a un meter de OpenTelemetry. Consulta [métricas y logging en Go](https://go.durable-workflow.com/sdk/metrics/#Recorder).
 
 Rust SDK **4.7.0 o posterior** ofrece recorders de métricas intercambiables y el adaptador opcional `metrics-prometheus`. El valor predeterminado es no-op; la aplicación controla el endpoint scrape y el ciclo del exporter. Véanse la [configuración Rust y el ejemplo publicado](./polyglot/rust.md#rust-sdk-metrics) para nombres, tags acotados y límites de observación.
 
@@ -58,7 +58,7 @@ Conecte las solicitudes de la aplicación, las tareas de workflow y los intentos
 
 ### Configurar las trazas {#set-up-tracing}
 
-Configure el proveedor, muestreo, propagadores y exportación acotada antes de activar la telemetría del SDK. Consulte los [guía de trazas de Go](./polyglot/go.md#tracing), la [guía PHP](https://php.durable-workflow.com/operate/tracing/), la [guía Python](https://python.durable-workflow.com/telemetry/) o la [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) en inglés.
+Configure el proveedor, muestreo, propagadores y exportación acotada antes de activar la telemetría del SDK. Consulte los [guía de trazas de Go](https://go.durable-workflow.com/sdk/otel/), la [guía PHP](https://php.durable-workflow.com/operate/tracing/), la [guía Python](https://python.durable-workflow.com/telemetry/) o la [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) en inglés.
 
 | Runtime | Límite de propagación |
 | --- | --- |
@@ -271,6 +271,5 @@ cada página.
 - [Fallos y recuperación](./failures-and-recovery.md) explica el agotamiento de
   reintentos, fallos no reintentables, tiempos de espera y reparaciones que
   aparecen en el panel.
-- [Desarrollo asistido por IA](./ai-assisted-development.md) identifica los
-  contratos de Server, Waterline, CLI y formatos para LLM que deben usar los agentes
-  al diagnosticar el estado de workflows.
+- [Usar Durable Workflow con un agente de programación](./agent-operating-loop.md) muestra
+  los comandos que necesita un agente para averiguar por qué está atascado un workflow.

@@ -28,10 +28,10 @@ Durable Workflow は、名前空間、認証ロール、プロトコルバージ
 
 | リクエスト群 | 必要な認証情報のロール | 必要なバージョンヘッダー | 名前空間の取得元 |
 | --- | --- | --- | --- |
-| ディスカバリー `GET /api/cluster/info` | `worker`、`operator`、`admin` のいずれか | なし | コンテキスト用の任意の `X-Namespace` |
-| 名前空間の一覧・説明 | `operator` または `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ルートの対象またはリクエストコンテキスト |
+| ディスカバリー `GET /api/cluster/info` | `worker`、`viewer`、`operator`、`admin` のいずれか | なし | コンテキスト用の任意の `X-Namespace` |
+| 名前空間の一覧・説明 | `viewer`、`operator`、`admin` のいずれか | `X-Durable-Workflow-Control-Plane-Version: 2` | ルートの対象またはリクエストコンテキスト |
 | 名前空間の作成・更新・削除・ストレージポリシー | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ルートの対象またはリクエスト本文 |
-| ワークフロー、スケジュール、タスクキュー、ブリッジアダプター、Worker の可視性 | `operator` または `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`、`?namespace=`、既定値の順 |
+| ワークフロー、スケジュール、タスクキュー、ブリッジアダプター、Worker | 読み取りとワークフローのクエリ：`viewer`、`operator`、`admin` のいずれか。変更：`operator` または `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`、`?namespace=`、既定値の順 |
 | システムのヘルス、メトリクス、保守処理、ストレージテスト | 読み取り：`viewer`、`operator`、`admin` のいずれか。保守処理とテスト：`admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`、`?namespace=`、既定値の順 |
 | Worker の登録、ポーリング、ハートビート、完了 | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`、`?namespace=`、既定値の順 |
 
@@ -44,6 +44,7 @@ Durable Workflow は、名前空間、認証ロール、プロトコルバージ
 ```bash
 DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
+DW_VIEWER_TOKEN=viewer-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
@@ -91,7 +92,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
   }'
 ```
 
-CLI の `dw namespace:create` も同じことを行います。[Go](./go.md#namespaces)、PHP、
+CLI の `dw namespace:create` も同じことを行います。[Go](https://go.durable-workflow.com/sdk/client/#Client.CreateNamespace)、PHP、
 [Python](./python.md#namespaces)、[Rust](./rust.md#namespaces)、
 [TypeScript](./typescript.md#namespaces) の各 SDK の
 クライアントも同様です。

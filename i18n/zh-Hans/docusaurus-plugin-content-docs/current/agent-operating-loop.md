@@ -1,116 +1,82 @@
 ---
 sidebar_position: 9.1
-title: 代理操作循环
-description: 让 AI 代理在 Durable Workflow Server 上发现、修改、运行、诊断和修复工作流的操作流程。
+title: 让编程智能体使用 Durable Workflow
+description: 为编程智能体提供文档、本地 Server 和 dw 命令，让它能够自行编写、运行、调试和修复工作流。
 tags:
   - ai
   - agents
   - operations
 keywords:
-  - Durable Workflow 代理循环
+  - Durable Workflow 智能体
   - AI 工作流调试
-  - Waterline 历史导出
+  - llms.txt
   - dw JSON 输出
 ---
 
-# 代理操作循环 {#agent-operating-loop}
+# 让编程智能体使用 Durable Workflow {#agent-operating-loop}
 
-当每一步在 Server 上都有稳定的操作入口时，代理最容易操作 Durable Workflow。下面的循环从人学习的同一个不变式开始，然后使用机器可读的契约完成发现、执行、诊断和修复。
+编程智能体可以自行编写、启动和修复工作流。它需要三样东西：文档、一个 Server 和 `dw` 命令。无需安装任何插件。
 
-## 1. 使用正确的文档版本线 {#1-use-the-right-docs-line}
+## 准备工作 {#prompt-shape}
 
-使用完整文档包。它包含读者从公开网站访问的同一套文档；文档不分版本：
+1. 在智能体工作的机器上[安装 `dw`](./polyglot/cli.mdx#install)。
+2. 将以下内容加入智能体的指令，例如写进 `AGENTS.md` 或 `CLAUDE.md`：
 
-```text
-https://durable-workflow.com/llms-full.txt
-```
+   ```text
+   This project uses Durable Workflow.
+   Documentation: https://durable-workflow.com/llms.txt lists all pages,
+   https://durable-workflow.com/llms-full.txt has them in one file.
 
-`llms-full-2.0.txt` 作为内容相同的别名保留，供现有链接使用。
+   - Start a local Server with `dw server:start-dev`. Connect `dw` to it once:
+     `dw env:set local --server=http://127.0.0.1:8080 --token=dev-token --make-default`
+   - Use `dw` with --output=json. Don't parse its tables or the web page.
+   - Workflow code must do the same on every replay. Network calls, files, random
+     values and the time belong in activities.
+   - Give every start a --workflow-id, so that a second try can't start a second run.
+   - When a workflow is stuck, run `dw debug workflow <workflow-id> --output=json`
+     before you change or repair anything.
+   - After a change, run the workflow again with a new --workflow-id, and check its
+     status and history.
+   ```
 
-## 2. 发现 Server {#2-discover-the-local-workflow-surface}
+`dw server:start-dev` 启动的 Server 只能从这台机器访问。如果你自己也在这台机器上使用它，请用 `--data-dir=./agent-data --port=8081` 为智能体单独启动一个，并在 `dw env:set` 那一行使用相同的端口。你的活动在这里执行的操作与在其他环境中一样，因此请让智能体使用测试账号。
 
-先连接到一个 Server。本地工作时，`dw server:start-dev` 无需其他配置即可在 `127.0.0.1:8080` 上运行一个。然后读取它提供的内容：
+## 让它在真实的 Server 上工作 {#2-discover-the-local-workflow-surface}
 
-```bash
-dw doctor --output=json
-dw server:info --output=json
-dw workflow:list --output=json
-dw task-queue:list --output=json
-```
+给智能体一个专用令牌，角色权限够用即可，越小越好：
 
-这些命令返回 Server 版本、协议和能力清单、命名空间上下文、工作流可见性以及任务队列健康状况。`GET /api/cluster/info` 通过 HTTP 返回同样的发现信息。[询问 Server 支持什么](./compatibility.md#ask-the-server)说明如何根据这些信息作出判断。依赖某项功能前，先在[SDK 功能支持表](./capabilities.md)中查看所用 SDK。
-
-## 3. 做最小的修改 {#3-make-the-smallest-change}
-
-编辑工作流代码时，保持持久边界：
-
-- 编排决策留在工作流代码中
-- I/O、随机数、网络调用和外部凭据放在活动中
-- 使用信号、更新、查询、定时器和消息流，而不是临时表或队列任务
-- 来自人或 AI 的重复输入通过信号或更新处理，持久输出通过 [Workflow Streams](./polyglot/workflow-streams.md) 处理
-
-这个边界比语言更重要。Go、PHP、Python、Rust 和 TypeScript SDK、`dw` 以及外部 Worker 描述的都是同一组控制平面操作。
-
-不需要改代码时，"修改"这一步可以是明确的运维选择：选择工作流类型和任务队列，为启动指定稳定的 `--workflow-id`，避免重试启动第二个运行，或者带上 `--request-id` 发送工作流正在等待的信号或更新输入。
-
-## 4. 通过结构化入口运行 {#4-run-through-structured-handles}
-
-使用可用的最具体的入口：
-
-| 任务 | 首选入口 |
+| 角色 | 智能体可以 |
 | --- | --- |
-| 启动或操作工作流 | `dw workflow:start`、`dw workflow:signal`、`dw workflow:update` 或 SDK 客户端 |
-| 等待结果 | `dw workflow:describe <id> --output=json`、`dw workflow:update --wait=completed` 或 SDK 句柄 |
-| 检查兼容性 | `dw server:info --output=json` 和 `/api/cluster/info` |
-| 检查队列健康状况 | `dw task-queue:describe <queue> --output=json` |
-| 比较客户端和 Worker 接口 | [各 SDK 支持的功能](./capabilities.md) |
-| 用其他语言实现 Worker | [Worker 协议](./polyglot/worker-protocol.md) |
-| 实现外部处理器 | [外部执行接口](./polyglot/external-execution.md) |
+| `viewer` | 查看工作流、历史和队列 |
+| `operator` | 除此之外，还可以启动、取消和修复工作流，并向工作流发送信号 |
 
-代理循环优先使用 JSON 或 JSONL 输出。终端表格是给人看的。
+`dw doctor --output=json` 会显示地址、令牌和版本是否正确。参数、结果和错误消息可能包含个人数据，而智能体可以读取它们。
 
-## 5. 先诊断再修复 {#5-diagnose-before-repairing}
+## 它使用的命令 {#4-run-through-structured-handles}
 
-在修改代码或重放命令之前收集事实：
+| 任务 | 命令 |
+| --- | --- |
+| 启动工作流 | `dw workflow:start --type=order --task-queue=orders --workflow-id=order-1042 --output=json` |
+| 查看其状态和结果 | `dw workflow:describe order-1042 --output=json` |
+| 回应正在等待的工作流 | `dw workflow:signal order-1042 approve --output=json` |
+| 查明它为什么卡住 | `dw debug workflow order-1042 --output=json` |
+| 查看每个步骤 | `dw workflow:history order-1042 --output=json` |
+| 查看是否有 Worker | `dw task-queue:describe orders --output=json` |
+| 修复代码后，重试被阻塞的步骤 | `dw workflow:repair order-1042 --output=json` |
 
-```bash
-dw doctor --output=json
-dw debug workflow <workflow-id> --output=json
-dw workflow:history <workflow-id> <run-id> --output=json
-dw task-queue:describe <queue> --output=json
-```
+所有命令都有固定的[退出码](./polyglot/cli.mdx#exit-codes)。[HTTP API](./polyglot/server-api-reference.md) 也能完成同样的操作。
 
-`dw debug workflow` 一次调用即可收集执行状态、待处理的工作流和活动任务、任务队列积压和轮询者、近期失败以及兼容性元数据。如果 Server 启用了 Waterline，所选运行的历史导出还会提供等待、定时器、谱系、投影来源元数据和完整性检查。
+## 当智能体报告问题时 {#6-report-with-contracts}
 
-有了这些事实，代理就能把工作流缺陷与 Worker 不可用、缺少凭据、任务队列故障、客户端不兼容或等待运维人员操作区分开。只有当事实指向卡住的任务状态，而不是代码或缺少输入时，才进行修复：
+要求它提供你可以核实的事实：工作流 ID 和运行 ID、状态、最后一个错误、是否有 Worker 在监听该队列、Server 和 SDK 的版本，以及它改动了什么。有了这些 ID，你就能在 [Waterline](./monitoring.md#built-in-waterline) 中找到同一个运行。
 
-```bash
-dw workflow:repair <workflow-id> --output=json
-```
+## 构建自己的智能体工具 {#mcp-tool-design}
 
-## 6. 按契约报告 {#6-report-with-contracts}
+如果你把 Durable Workflow 封装成供智能体使用的工具，例如放在 MCP 服务器中：
 
-代理报告应引用稳定的事实，而不是截图：
+- 将查看和修改分开，使用不同的工具和不同的令牌。
+- 返回 ID 和状态时，沿用 Server 使用的名称。
+- 限制工具返回的历史数量。
+- 绝不要把令牌写进描述或结果。
 
-- 使用的文档版本和 LLM 文档包
-- 从 `server:info` 或 `/api/cluster/info` 获得的 Server 版本
-- 工作流 ID、运行 ID、命名空间和任务队列
-- 调用的命令或 SDK 方法
-- JSON 状态、退出码或具名失败原因
-- 是否请求了修复以及结果
-- 近期类型化历史事件和最近一次持久失败
-
-无论是本地开发 Server 还是生产部署，也无论 Worker 使用哪个 SDK，报告结构都相同。
-
-## 7. 验证修改 {#7-published-proof}
-
-修改或修复后，再次运行发现和运行入口。确认运行的状态和历史按预期推进，Worker 和任务队列健康，已诊断的失败已经消失或按预期变化。报告实际验证了什么，而不仅仅是尝试了什么。
-
-## 相关页面 {#related-pages}
-
-- [AI 辅助开发](./ai-assisted-development.md)
-- [代理工具契约](./agent-tooling-contract.md)
-- [独立 Server](./polyglot/server.md)
-- [CLI 命令参考](./polyglot/cli-reference.md)
-- [Worker 协议](./polyglot/worker-protocol.md)
-- [外部执行接口](./polyglot/external-execution.md)
+如果要把智能体本身**作为**工作流运行，使它在两轮之间崩溃后仍能继续，请参阅[工作流模式](./workflow-patterns.md)。

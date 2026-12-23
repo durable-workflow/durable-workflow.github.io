@@ -12,7 +12,7 @@ Use Native Server 3.33.1 or later that advertises `protected_signal_validation_v
 
 ## Run a key rotation example
 
-- [Go SDK v0.35.0](./go.md#payload-protection) with `payloadcrypto` v0.1.0, as shown [below](#configure-the-go-sdk)
+- [Go SDK v0.35.0](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring) with `payloadcrypto` v0.1.0, as shown [below](#configure-the-go-sdk)
 - [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
 - [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
 - [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
@@ -34,7 +34,7 @@ clientConfig.PayloadCodec = codec
 workerConfig.PayloadCodec = codec
 ```
 
-Set `Namespace` on both configurations to the namespace exactly as the Server registers it. Each key is 32 bytes from your secret storage. An empty writer ID makes a read-only keyring, for example for offline replay with `worker.ReplayOptions.PayloadCodec` and `PayloadNamespace`. Keyed signals and all updates must be prepared with `client.PrepareSignal` or `client.PrepareUpdate` so that retries send the original ciphertext. See the [Go SDK guide](./go.md#payload-protection).
+Set `Namespace` on both configurations to the namespace exactly as the Server registers it. Each key is 32 bytes from your secret storage. An empty writer ID makes a read-only keyring, for example for offline replay with `worker.ReplayOptions.PayloadCodec` and `PayloadNamespace`. Keyed signals and all updates must be prepared with `client.PrepareSignal` or `client.PrepareUpdate` so that retries send the original ciphertext. See the [Go documentation](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring).
 
 ## Rotate without losing replay access
 

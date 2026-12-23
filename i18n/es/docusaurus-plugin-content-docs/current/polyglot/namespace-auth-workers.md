@@ -34,10 +34,10 @@ workflows, ID de tareas ni etiquetas de visualización.
 
 | Familia de solicitudes | Rol requerido | Cabecera de versión requerida | Origen del espacio de nombres |
 | --- | --- | --- | --- |
-| Descubrimiento `GET /api/cluster/info` | `worker`, `operator` o `admin` | ninguna | `X-Namespace` opcional como contexto |
-| Listado/descripción de espacios de nombres | `operator` o `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | destino de la ruta o contexto de la solicitud |
+| Descubrimiento `GET /api/cluster/info` | `worker`, `viewer`, `operator` o `admin` | ninguna | `X-Namespace` opcional como contexto |
+| Listado/descripción de espacios de nombres | `viewer`, `operator` o `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | destino de la ruta o contexto de la solicitud |
 | Creación/actualización/eliminación/política de almacenamiento de espacios de nombres | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | destino de la ruta o cuerpo de la solicitud |
-| Visibilidad de workflows, programaciones, colas, adaptadores puente y workers | `operator` o `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` y luego predeterminado |
+| Workflows, programaciones, colas de tareas, adaptadores puente y workers | lecturas y consultas de workflows: `viewer`, `operator` o `admin`. Cambios: `operator` o `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` y luego predeterminado |
 | Salud, métricas, pasadas y pruebas de almacenamiento del sistema | lecturas: `viewer`, `operator` o `admin`. Pasadas y pruebas: `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` y luego predeterminado |
 | Registro, sondeo, latidos y finalización de workers | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=` y luego predeterminado |
 
@@ -54,6 +54,7 @@ La autenticación por token es la ruta predeterminada para producción:
 ```bash
 DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
+DW_VIEWER_TOKEN=viewer-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
@@ -137,7 +138,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
 ```
 
 El comando `dw namespace:create` del CLI hace lo mismo, igual que los clientes
-de los SDK de [Go](./go.md#namespaces), PHP,
+de los SDK de [Go](https://go.durable-workflow.com/sdk/client/#Client.CreateNamespace), PHP,
 [Python](./python.md#namespaces), [Rust](./rust.md#namespaces) y
 [TypeScript](./typescript.md#namespaces).
 

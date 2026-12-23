@@ -34,10 +34,10 @@ Workflow-IDs, Task-IDs oder Anzeigebezeichnungen ab.
 
 | Anfragefamilie | Erforderliche Zugangsdatenrolle | Erforderlicher Versions-Header | Namespace-Quelle |
 | --- | --- | --- | --- |
-| Erkennung `GET /api/cluster/info` | `worker`, `operator` oder `admin` | keiner | optionales `X-Namespace` als Kontext |
-| Namespaces auflisten/beschreiben | `operator` oder `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | Routenziel oder Anfragekontext |
+| Erkennung `GET /api/cluster/info` | `worker`, `viewer`, `operator` oder `admin` | keiner | optionales `X-Namespace` als Kontext |
+| Namespaces auflisten/beschreiben | `viewer`, `operator` oder `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | Routenziel oder Anfragekontext |
 | Namespace erstellen/aktualisieren/löschen/Speicherrichtlinie | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | Routenziel oder Anfrageinhalt |
-| Einsicht in Workflows, Zeitpläne, Task-Warteschlangen, Brückenadapter und Worker | `operator` oder `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, dann Standard |
+| Workflows, Zeitpläne, Task-Queues, Bridge-Adapter und Worker | Lesen und Workflow-Abfragen: `viewer`, `operator` oder `admin`. Änderungen: `operator` oder `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, dann Standard |
 | Systemzustand, Metriken, Durchläufe und Speichertests | Lesen: `viewer`, `operator` oder `admin`. Durchläufe und Tests: `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, dann Standard |
 | Worker-Registrierung, Abfragen, Heartbeats und Abschluss | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=`, dann Standard |
 
@@ -54,6 +54,7 @@ Token-Authentifizierung ist der Standard für die Produktion:
 ```bash
 DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
+DW_VIEWER_TOKEN=viewer-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
@@ -140,7 +141,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
 ```
 
 `dw namespace:create` der CLI bewirkt dasselbe, ebenso die Clients der SDKs
-für [Go](./go.md#namespaces), PHP, [Python](./python.md#namespaces),
+für [Go](https://go.durable-workflow.com/sdk/client/#Client.CreateNamespace), PHP, [Python](./python.md#namespaces),
 [Rust](./rust.md#namespaces) und
 [TypeScript](./typescript.md#namespaces).
 

@@ -94,14 +94,14 @@ func TestChargeOrder(t *testing.T) {
 ```
 
 `worker.RunWorkflowInProcess` виконує workflow через рушій replay worker з
-віртуальним годинником, тож timer-и завершуються одразу. Він підтримує
-успішні activity з типовими параметрами, успішні локальні activity і
-послідовні timer-и; будь-яка інша команда повертає помилку з історією,
-записаною до цього моменту. `run.History` — це експорт історії, який приймає
-`worker.ReplayExport`. Давайте кожному паралельному тесту власний `Registry`.
-Див. [Тестування workflow у процесі](./polyglot/go.md#in-process-tests) у
-посібнику з Go SDK і запускайте [`workflowcheck`](./polyglot/go.md#workflowcheck)
-у CI, щоб знаходити виклики, небезпечні для replay.
+віртуальним годинником, тож timer-и завершуються одразу. Він підтримує успішні
+activity з типовими параметрами, успішні локальні activity і послідовні timer-и;
+будь-яка інша команда повертає помилку з історією, записаною до цього моменту.
+`run.History` — це експорт історії, який приймає `worker.ReplayExport`. Давайте
+кожному паралельному тесту власний `Registry`. Див. [Тестування workflow у
+процесі](https://go.durable-workflow.com/sdk/worker/#RunWorkflowInProcess) у
+документації Go і запускайте [`workflowcheck`](./polyglot/go.md#workflowcheck) у
+CI, щоб знаходити виклики, небезпечні для replay.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -334,10 +334,11 @@ func TestReplayRecordedRuns(t *testing.T) {
 
 `worker.ReplayDirectory` виконує replay кожного експорту в каталозі,
 `worker.ReplayExport` — одного, а `worker.ReplayContinuation` — запуску, що
-продовжувався як новий. Розбіжність повідомляється як
-`*worker.ShapeMismatch` із записаними й написаними в коді командами,
-послідовністю історії та рядком вихідного коду. Див.
-[Replay](./polyglot/go.md#replay) у посібнику з Go SDK.
+продовжувався як новий. Розбіжність повідомляється як `*worker.ShapeMismatch` із
+записаними й написаними в коді командами, послідовністю історії та рядком
+вихідного коду. Див.
+[Replay](https://go.durable-workflow.com/sdk/worker/#ReplayDirectory) у
+документації Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

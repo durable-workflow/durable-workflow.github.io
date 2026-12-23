@@ -203,11 +203,11 @@ Go worker-и та `Handle.Result` завжди отримують дані за 
 Завантаження вмикається явно: `client.Config.OffloadLargePayloads` зберігає
 великі вхідні дані старту, signal, query та update, а
 `worker.Config.OffloadLargePayloads` зберігає великі результати activity та
-workflow (а починаючи з 1.8.0 на Native 3.58.0 або новішому — також
-результати update і побічних ефектів). Без цього клієнт завантажує вхідні
-дані, лише коли ви викликаєте `Offload` для підготовленого signal або update.
-Див. [Зовнішнє сховище payload](../polyglot/go.md#external-payload-storage) у
-посібнику з Go SDK.
+workflow (а починаючи з 1.8.0 на Native 3.58.0 або новішому — також результати
+update і побічних ефектів). Без цього клієнт завантажує вхідні дані, лише коли
+ви викликаєте `Offload` для підготовленого signal або update. Див. [Зовнішнє
+сховище payload](https://go.durable-workflow.com/sdk/client/#Config) у
+документації Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

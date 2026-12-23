@@ -139,7 +139,8 @@ func ReadStage(ctx context.Context, sdk *client.Client) (Stage, error) {
 Der Handler erhält einen `workflow.ReadOnlyContext` mit den Werten, die der
 erneut abgespielte Workflow in seinen Kontext gelegt hat. Er kann keine
 Aktivitäten aufrufen und nicht warten. Siehe
-[Abfragen](../polyglot/go.md#queries) im Go-SDK-Leitfaden.
+[Abfragen](https://go.durable-workflow.com/sdk/worker/#RegisterQuery) in der
+Go-Dokumentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

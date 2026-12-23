@@ -186,7 +186,7 @@ Needs Native 3.62.0 or later. Set `WorkerSessions` on the activity worker and
 on the workflow worker. An activity can close its
 session with `worker.CloseWorkerSession(ctx)`, and a running activity whose
 session is lost stops with a cause that matches `worker.ErrWorkerSessionLost`.
-See [Worker sessions](../polyglot/go.md#worker-sessions) in the Go SDK guide.
+See [Worker sessions](https://go.durable-workflow.com/sdk/worker/#CloseWorkerSession) in the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

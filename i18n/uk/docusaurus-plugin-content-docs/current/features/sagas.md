@@ -133,7 +133,7 @@ func bookTrip(ctx workflow.Context, trip Trip) (string, error) {
 тож запуск завершується невдачею з нею. Щоб виконати компенсацію після
 запиту на скасування, передайте `*workflow.CancellationError` у
 `Compensate`; повернення його результату закриває запуск як скасований. Див.
-[Компенсація saga в Go](../polyglot/go.md#saga-compensation).
+[Компенсація saga в Go](https://go.durable-workflow.com/sdk/workflow/#Saga).
 
 </TabItem>
 <TabItem value="php" label="PHP">

@@ -12,7 +12,7 @@ Utilisez Native Server 3.33.1 ou une version ultérieure qui annonce `protected_
 
 ## Exécuter un exemple de rotation des clés {#run-a-key-rotation-example}
 
-- [Go SDK v0.35.0](./go.md#payload-protection) avec `payloadcrypto` v0.1.0, comme indiqué [ci-dessous](#configure-the-go-sdk)
+- [Go SDK v0.35.0](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring) avec `payloadcrypto` v0.1.0, comme indiqué [ci-dessous](#configure-the-go-sdk)
 - [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
 - [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
 - [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
@@ -34,7 +34,7 @@ clientConfig.PayloadCodec = codec
 workerConfig.PayloadCodec = codec
 ```
 
-Dans les deux configurations, définissez `Namespace` sur l’espace de noms exactement tel que le serveur l’enregistre. Chaque clé fait 32 octets et provient de votre stockage de secrets. Un identifiant d’écriture vide produit un trousseau en lecture seule, par exemple pour un rejeu hors ligne avec `worker.ReplayOptions.PayloadCodec` et `PayloadNamespace`. Les signaux avec clé et toutes les mises à jour doivent être préparés avec `client.PrepareSignal` ou `client.PrepareUpdate` afin que les nouvelles tentatives envoient le texte chiffré d’origine. Consultez le [guide du Go SDK](./go.md#payload-protection).
+Dans les deux configurations, définissez `Namespace` sur l’espace de noms exactement tel que le serveur l’enregistre. Chaque clé fait 32 octets et provient de votre stockage de secrets. Un identifiant d’écriture vide produit un trousseau en lecture seule, par exemple pour un rejeu hors ligne avec `worker.ReplayOptions.PayloadCodec` et `PayloadNamespace`. Les signaux avec clé et toutes les mises à jour doivent être préparés avec `client.PrepareSignal` ou `client.PrepareUpdate` afin que les nouvelles tentatives envoient le texte chiffré d’origine. Consultez le [documentation Go](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring).
 
 ## Changer de clé en gardant la capacité de rejouer {#rotate-without-losing-replay-access}
 

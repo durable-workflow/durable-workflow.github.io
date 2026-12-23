@@ -151,9 +151,9 @@ workflows con `ListOptions.Query`. En el código de workflow,
 `workflow.RemoveSearchAttribute` elimina una clave.
 `description.SearchAttributes()` devuelve los atributos actuales de la
 ejecución. El SDK de Go no registra atributos de búsqueda; para registrar
-`OrderStatus` usa el cliente de otro SDK, la CLI o la API HTTP. Consulta
-[Memo y atributos de búsqueda](../polyglot/go.md#memo-and-search-attributes)
-en la guía del SDK de Go.
+`OrderStatus` usa el cliente de otro SDK, la CLI o la API HTTP. Consulta [Memo y
+atributos de búsqueda](https://go.durable-workflow.com/sdk/workflow/#UpsertMemo)
+en la documentación de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

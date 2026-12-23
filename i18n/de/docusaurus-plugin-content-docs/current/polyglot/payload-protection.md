@@ -12,7 +12,7 @@ Verwende Native Server ab Version 3.33.1, der `protected_signal_validation_v1` i
 
 ## Ein Beispiel zur Schlüsselrotation ausführen {#run-a-key-rotation-example}
 
-- [Go SDK v0.35.0](./go.md#payload-protection) mit `payloadcrypto` v0.1.0, wie [unten](#configure-the-go-sdk) gezeigt
+- [Go SDK v0.35.0](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring) mit `payloadcrypto` v0.1.0, wie [unten](#configure-the-go-sdk) gezeigt
 - [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
 - [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
 - [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
@@ -34,7 +34,7 @@ clientConfig.PayloadCodec = codec
 workerConfig.PayloadCodec = codec
 ```
 
-Setze `Namespace` in beiden Konfigurationen genau auf den Namespace, wie der Server ihn registriert. Jeder Schlüssel besteht aus 32 Bytes aus deinem Geheimnisspeicher. Eine leere Schreibschlüssel-ID ergibt einen Schlüsselbund, der nur lesen kann, zum Beispiel für ein Offline-Replay mit `worker.ReplayOptions.PayloadCodec` und `PayloadNamespace`. Signale mit Anfrageschlüssel und alle Aktualisierungen müssen mit `client.PrepareSignal` oder `client.PrepareUpdate` vorbereitet werden, damit Wiederholungen den ursprünglichen Chiffretext senden. Siehe den [Go-SDK-Leitfaden](./go.md#payload-protection).
+Setze `Namespace` in beiden Konfigurationen genau auf den Namespace, wie der Server ihn registriert. Jeder Schlüssel besteht aus 32 Bytes aus deinem Geheimnisspeicher. Eine leere Schreibschlüssel-ID ergibt einen Schlüsselbund, der nur lesen kann, zum Beispiel für ein Offline-Replay mit `worker.ReplayOptions.PayloadCodec` und `PayloadNamespace`. Signale mit Anfrageschlüssel und alle Aktualisierungen müssen mit `client.PrepareSignal` oder `client.PrepareUpdate` vorbereitet werden, damit Wiederholungen den ursprünglichen Chiffretext senden. Siehe den [Go-Dokumentation](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring).
 
 ## Schlüssel wechseln und Replay-Zugriff behalten {#rotate-without-losing-replay-access}
 

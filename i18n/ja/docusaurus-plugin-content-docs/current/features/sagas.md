@@ -124,7 +124,7 @@ func bookTrip(ctx workflow.Context, trip Trip) (string, error) {
 `Compensate` は、すべての補償処理が成功すると、補償処理を開始させた失敗を返すため、実行はその失敗で
 失敗します。キャンセル要求の後に補償するには、`*workflow.CancellationError` を `Compensate` に
 渡します。その結果を返すと、実行はキャンセルされたものとして閉じます。
-[Go の Saga 補償処理](../polyglot/go.md#saga-compensation)を参照してください。
+[Go の Saga 補償処理](https://go.durable-workflow.com/sdk/workflow/#Saga)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">

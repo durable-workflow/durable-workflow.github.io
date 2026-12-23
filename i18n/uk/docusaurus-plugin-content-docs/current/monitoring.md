@@ -49,7 +49,7 @@ Waterline навмисно не замінює метрики worker.
 щонайменше один раз і повторні стійкі результати, щоб схожі на дублікати
 докази не призвели до неправильного операційного висновку.
 
-Go SDK передає ті самі спільні інструменти клієнта й worker до `metrics.Recorder`, а його окремий модуль `otel` адаптує їх до meter OpenTelemetry. Див. [метрики й журналювання Go](./polyglot/go.md#metrics).
+Go SDK передає ті самі спільні інструменти клієнта й worker до `metrics.Recorder`, а його окремий модуль `otel` адаптує їх до meter OpenTelemetry. Див. [метрики й журналювання Go](https://go.durable-workflow.com/sdk/metrics/#Recorder).
 
 Rust SDK **4.7.0 або новіший** надає змінні recorder метрик і необов’язковий adapter `metrics-prometheus`. Типово це no-op; scrape endpoint і життєвий цикл exporter належать застосунку. Див. [налаштування Rust та опублікований приклад](./polyglot/rust.md#rust-sdk-metrics): точні назви, обмежені теги й межі спостережень процесу.
 
@@ -59,7 +59,7 @@ Rust SDK **4.7.0 або новіший** надає змінні recorder мет
 
 ### Налаштування трасування {#set-up-tracing}
 
-Налаштуйте провайдер, семплювання, пропагатори та обмежений експорт перед увімкненням телеметрії SDK. Використовуйте [посібник із трасування Go](./polyglot/go.md#tracing), [посібник PHP](https://php.durable-workflow.com/operate/tracing/), [посібник Python](https://python.durable-workflow.com/telemetry/) або [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) англійською.
+Налаштуйте провайдер, семплювання, пропагатори та обмежений експорт перед увімкненням телеметрії SDK. Використовуйте [посібник із трасування Go](https://go.durable-workflow.com/sdk/otel/), [посібник PHP](https://php.durable-workflow.com/operate/tracing/), [посібник Python](https://python.durable-workflow.com/telemetry/) або [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) англійською.
 
 | Runtime | Межа поширення контексту |
 | --- | --- |
@@ -273,6 +273,5 @@ Waterline у складі Server надсилає кожну команду до
 - [Помилки й відновлення](./failures-and-recovery.md) пояснюють вичерпання
   повторних спроб, помилки non-retryable, тайм-аути й поведінку відновлення
   за фактами панелі.
-- [Розробка за допомогою AI](./ai-assisted-development.md) називає
-  контракти Server, Waterline, CLI та читання LLM, які агенти мають
-  використовувати для діагностики стану workflow.
+- [Використання Durable Workflow з агентом для програмування](./agent-operating-loop.md)
+  показує команди, за допомогою яких агент з’ясує, чому workflow застряг.

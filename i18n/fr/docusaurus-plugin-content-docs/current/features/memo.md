@@ -136,9 +136,9 @@ créée avec `client.ScheduleOptions.Memo` copie son mémo sur chaque exécution
 qu’elle démarre. `workflow.UpsertMemo` rejoint l’achèvement de la tâche de
 workflow, et la relecture échoue avec `memo_update_mismatch` lorsque le code
 fait l’upsert d’un mémo différent. `description.Memo()` renvoie le mémo
-fusionné. Consultez
-[Mémo et attributs de recherche](../polyglot/go.md#memo-and-search-attributes)
-dans le guide du SDK Go.
+fusionné. Consultez [Mémo et attributs de
+recherche](https://go.durable-workflow.com/sdk/workflow/#UpsertMemo) dans la
+documentation Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

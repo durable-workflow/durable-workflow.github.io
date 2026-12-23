@@ -135,7 +135,9 @@ bevor etwas gesendet wird, und ein Server, der `child_workflow_explicit_id`
 nicht ankündigt, lässt die Workflow-Task mit
 `child_workflow_explicit_id_unavailable` fehlschlagen.
 `workflow.CallChildWorkflow` startet ein Kind mit den Standardoptionen. Siehe
-[Optionen für Kind-Workflows](../polyglot/go.md#child-options) im Go-SDK-Leitfaden.
+[Optionen für
+Kind-Workflows](https://go.durable-workflow.com/sdk/workflow/#ChildWorkflowOptions)
+in der Go-Dokumentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

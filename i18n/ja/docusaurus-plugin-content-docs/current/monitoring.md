@@ -29,7 +29,7 @@ Worker・クライアントの設定も運用インターフェースと別で�
 
 Worker テレメトリに繰り返しの取得、遅延完了の競合、停止したリースがある場合は、このガイドと[実行保証と冪等性](./constraints/execution-guarantees.md)を併読してください。この契約は、少なくとも一回の配送で生じる不確実性と、永続結果の重複を分離し、重複して見える証拠から誤った運用判断をしないようにします。
 
-Go SDK は、共通のクライアントと Worker の計測項目を `metrics.Recorder` に報告します。別モジュールの `otel` は、それらを OpenTelemetry の meter に適合させます。[Go のメトリクスとログ](./polyglot/go.md#metrics)を参照してください。
+Go SDK は、共通のクライアントと Worker の計測項目を `metrics.Recorder` に報告します。別モジュールの `otel` は、それらを OpenTelemetry の meter に適合させます。[Go のメトリクスとログ](https://go.durable-workflow.com/sdk/metrics/#Recorder)を参照してください。
 
 Rust SDK **4.7.0 以降**は、差し替え可能なメトリクスレコーダーと任意の `metrics-prometheus` アダプターを提供します。既定は no-op で、スクレイプエンドポイントとエクスポーターのライフサイクルはアプリケーションが所有します。正確な名前、上限付きタグ、プロセス観測の制限については、[Rust のメトリクス設定と公開済みの例](./polyglot/rust.md#rust-sdk-metrics)を参照してください。
 
@@ -39,7 +39,7 @@ Rust SDK **4.7.0 以降**は、差し替え可能なメトリクスレコーダ�
 
 ### トレースの設定 {#set-up-tracing}
 
-SDK のテレメトリーを有効にする前に、アプリケーションの provider、サンプリング、propagator、上限付きのエクスポートを設定してください。[Go のトレースガイド](./polyglot/go.md#tracing)、[PHP ガイド](https://php.durable-workflow.com/operate/tracing/)、[Python ガイド](https://python.durable-workflow.com/telemetry/)、[Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)を参照してください（英語）。
+SDK のテレメトリーを有効にする前に、アプリケーションの provider、サンプリング、propagator、上限付きのエクスポートを設定してください。[Go のトレースガイド](https://go.durable-workflow.com/sdk/otel/)、[PHP ガイド](https://php.durable-workflow.com/operate/tracing/)、[Python ガイド](https://python.durable-workflow.com/telemetry/)、[Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)を参照してください（英語）。
 
 | Runtime | 伝播の範囲 |
 | --- | --- |
@@ -214,4 +214,4 @@ Server に組み込まれた Waterline は、サインイン中のセッショ�
 
 - [実行保証と冪等性](./constraints/execution-guarantees.md)は、運用証拠を形作るリプレイ、リトライ、リース期限切れ、永続結果の契約を説明します。
 - [失敗と復旧](./failures-and-recovery.md)は、ダッシュボードの事実の背後にある、リトライ枯渇、リトライ不可の失敗、タイムアウト、修復の動作を説明します。
-- [AI 支援による開発](./ai-assisted-development.md)は、状態診断時にエージェントが使うべき Server、Waterline、CLI、LLM 可読契約を示します。
+- [コーディングエージェントで Durable Workflow を使う](./agent-operating-loop.md)では、ワークフローが止まっている理由をエージェントが調べるためのコマンドを紹介しています。

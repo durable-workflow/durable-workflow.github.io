@@ -190,8 +190,7 @@ Reihenfolge seiner `next_signal`-Aufrufe ab. Ein Replay liefert daher dieselben
 Werte. Ein Aufruf, dessen `timeout` abläuft, liefert `None` und verbraucht
 nichts. Der nächste Aufruf liefert dann das Signal, das später eintrifft.
 
-`ctx.wait_signal` behält sein Verhalten: Es wartet nur auf ein Signal, das nach
-dem Öffnen der Warteoperation zugestellt wird. Lesen Sie jeden Signalnamen
+`ctx.wait_signal` macht ab Rust SDK 6.11.1 dasselbe ohne Timeout. Lesen Sie jeden Signalnamen
 entweder mit `next_signal` oder mit `wait_signal`, und warten Sie pro Name immer
 nur auf einen `next_signal`-Aufruf gleichzeitig. `ctx.signals(name)` liefert
 weiterhin jedes Signal mit diesem Namen, das der Lauf erhalten hat, zur

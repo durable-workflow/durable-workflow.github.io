@@ -135,8 +135,9 @@ func ReadStage(ctx context.Context, sdk *client.Client) (Stage, error) {
 ```
 
 O handler recebe um `workflow.ReadOnlyContext` com os valores que o workflow
-reproduzido colocou no seu contexto. Ele não pode chamar atividades nem
-esperar. Consulte [Consultas](../polyglot/go.md#queries) no guia do SDK de Go.
+reproduzido colocou no seu contexto. Ele não pode chamar atividades nem esperar.
+Consulte [Consultas](https://go.durable-workflow.com/sdk/worker/#RegisterQuery)
+na documentação do Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

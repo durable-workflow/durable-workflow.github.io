@@ -200,16 +200,16 @@ func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker
 }
 ```
 
-Los workers de Go y `Handle.Result` siempre recuperan las referencias. La
-subida es opcional: `client.Config.OffloadLargePayloads` almacena las entradas
-grandes de inicios, señales, consultas y actualizaciones, y
+Los workers de Go y `Handle.Result` siempre recuperan las referencias. La subida
+es opcional: `client.Config.OffloadLargePayloads` almacena las entradas grandes
+de inicios, señales, consultas y actualizaciones, y
 `worker.Config.OffloadLargePayloads` almacena los resultados grandes de
-actividades y workflows (y, a partir de 1.8.0 en Native 3.58.0 o posterior,
-los resultados de actualizaciones y efectos secundarios). Sin ella, un cliente
-sube una entrada solo cuando llamas a `Offload` en una señal o actualización
-preparada. Consulta
-[Almacenamiento externo de payloads](../polyglot/go.md#external-payload-storage)
-en la guía del SDK de Go.
+actividades y workflows (y, a partir de 1.8.0 en Native 3.58.0 o posterior, los
+resultados de actualizaciones y efectos secundarios). Sin ella, un cliente sube
+una entrada solo cuando llamas a `Offload` en una señal o actualización
+preparada. Consulta [Almacenamiento externo de
+payloads](https://go.durable-workflow.com/sdk/client/#Config) en la
+documentación de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

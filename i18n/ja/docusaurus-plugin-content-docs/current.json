@@ -81,6 +81,6 @@
     "message": "AI と自動化"
   },
   "sidebar.tutorialSidebar.category.AI and automation.link.generated-index.description": {
-    "message": "エージェントと自動化に安定したドキュメント、マニフェスト、コマンド、ツールを提供します。"
+    "message": "コーディングエージェントにワークフローを書かせて実行させたり、独自のエージェントをワークフローとして実行したりできます。"
   }
 }

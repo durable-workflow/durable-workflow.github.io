@@ -12,7 +12,7 @@ Usa Server nativo 3.33.1 o posterior que anuncie `protected_signal_validation_v1
 
 ## Ejecuta un ejemplo de rotación de claves {#run-a-key-rotation-example}
 
-- [Go SDK v0.35.0](./go.md#payload-protection) con `payloadcrypto` v0.1.0, como se muestra [más abajo](#configure-the-go-sdk)
+- [Go SDK v0.35.0](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring) con `payloadcrypto` v0.1.0, como se muestra [más abajo](#configure-the-go-sdk)
 - [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
 - [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
 - [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
@@ -34,7 +34,7 @@ clientConfig.PayloadCodec = codec
 workerConfig.PayloadCodec = codec
 ```
 
-Establece `Namespace` en ambas configuraciones con el espacio de nombres exactamente como lo registra Server. Cada clave tiene 32 bytes procedentes de tu almacén de secretos. Un ID de escritura vacío crea un llavero de solo lectura, por ejemplo para la reproducción sin conexión con `worker.ReplayOptions.PayloadCodec` y `PayloadNamespace`. Las señales con clave y todas las actualizaciones deben prepararse con `client.PrepareSignal` o `client.PrepareUpdate` para que los reintentos envíen el texto cifrado original. Consulta la [guía del Go SDK](./go.md#payload-protection).
+Establece `Namespace` en ambas configuraciones con el espacio de nombres exactamente como lo registra Server. Cada clave tiene 32 bytes procedentes de tu almacén de secretos. Un ID de escritura vacío crea un llavero de solo lectura, por ejemplo para la reproducción sin conexión con `worker.ReplayOptions.PayloadCodec` y `PayloadNamespace`. Las señales con clave y todas las actualizaciones deben prepararse con `client.PrepareSignal` o `client.PrepareUpdate` para que los reintentos envíen el texto cifrado original. Consulta la [documentación de Go](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring).
 
 ## Rota las claves y conserva el acceso a la reproducción {#rotate-without-losing-replay-access}
 

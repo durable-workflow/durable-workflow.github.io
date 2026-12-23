@@ -137,7 +137,7 @@ func bookTrip(ctx workflow.Context, trip Trip) (string, error) {
 échoue donc avec celui-ci. Pour compenser après une demande d’annulation,
 passez la `*workflow.CancellationError` à `Compensate` ; renvoyer son résultat
 clôture l’exécution comme annulée. Consultez
-[la compensation de saga en Go](../polyglot/go.md#saga-compensation).
+[la compensation de saga en Go](https://go.durable-workflow.com/sdk/workflow/#Saga).
 
 </TabItem>
 <TabItem value="php" label="PHP">

@@ -76,7 +76,7 @@ func Register(registry *worker.Registry) error {
 }
 ```
 
-`workflow.AwaitSignal` には期限がありません。`Timeout` を指定した `workflow.AwaitCondition` を使い、述語が読み取る状態をシグナルハンドラーで変更してください。期限が先に来ると、`AwaitCondition` は `false` を返します。`Timeout` は整数秒です。Go SDK ガイドの[シグナル](../polyglot/go.md#signals)を参照してください。
+`workflow.AwaitSignal` には期限がありません。`Timeout` を指定した `workflow.AwaitCondition` を使い、述語が読み取る状態をシグナルハンドラーで変更してください。期限が先に来ると、`AwaitCondition` は `false` を返します。`Timeout` は整数秒です。Go ドキュメントの[シグナル](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">

@@ -82,11 +82,12 @@ func chargeOrder(ctx workflow.Context, orderID string) (string, error) {
 ```
 
 Un échec d’activité est un `*dw.ActivityError`. Sa `Cause` est le
-`*dw.ApplicationError` que l’activité a renvoyé, avec son `Type`, son
-`Message`, son indicateur `NonRetryable` et ses `Details` ; `TimeoutKind` est
-défini pour un dépassement de délai et `Causes` contient une chaîne de
-causes. Un échec de workflow enfant est un `*dw.ChildWorkflowError`.
-Consultez [Erreurs](./polyglot/go.md#errors) dans le guide du SDK Go.
+`*dw.ApplicationError` que l’activité a renvoyé, avec son `Type`, son `Message`,
+son indicateur `NonRetryable` et ses `Details` ; `TimeoutKind` est défini pour
+un dépassement de délai et `Causes` contient une chaîne de causes. Un échec de
+workflow enfant est un `*dw.ChildWorkflowError`. Consultez
+[Erreurs](https://go.durable-workflow.com/sdk/#ActivityError) dans la
+documentation Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -445,9 +446,10 @@ func redrive(ctx context.Context, sdk *client.Client, workflowID, failedRunID st
 
 Le Server compare les définitions par révision : l’exécution doit donc avoir
 démarré à partir d’un workflow enregistré avec
-`worker.WorkflowRegistrationOptions.Revision`, et les workers de sa file
-doivent encore enregistrer cette révision. Consultez
-[Redrive](./polyglot/go.md#redrive) dans le guide du SDK Go.
+`worker.WorkflowRegistrationOptions.Revision`, et les workers de sa file doivent
+encore enregistrer cette révision. Consultez
+[Redrive](https://go.durable-workflow.com/sdk/client/#Handle.Redrive) dans la
+documentation Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -684,7 +686,7 @@ causes et n’annonce rien ; les producteurs n’en envoient donc aucune.
 
 | SDK | Version | Producteur | Lecteur |
 | --- | --- | --- | --- |
-| Go | v1.0.0 et versions ultérieures | [`dw.FailureCause`](./polyglot/go.md#activity-failure-causes) | `ActivityError.Causes` |
+| Go | v1.0.0 et versions ultérieures | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 et versions ultérieures | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
 | Python | 2.45.0 et versions ultérieures | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 et versions ultérieures | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |

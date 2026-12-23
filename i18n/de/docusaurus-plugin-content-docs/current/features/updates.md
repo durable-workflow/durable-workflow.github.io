@@ -169,7 +169,8 @@ func AddGiftNote(ctx context.Context, sdk *client.Client) (int, error) {
 Der Update-Handler erhält die Kontextwerte des Workflows und kann sie ändern,
 aber keine dauerhaften Operationen starten. `client.StartUpdate` kehrt zurück,
 sobald das Update angenommen ist, und `Result` wartet auf das Ergebnis. Siehe
-[Updates](../polyglot/go.md#updates) im Go-SDK-Leitfaden.
+[Updates](https://go.durable-workflow.com/sdk/client/#PrepareUpdate) in der
+Go-Dokumentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

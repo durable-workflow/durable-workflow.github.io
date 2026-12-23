@@ -125,8 +125,8 @@ func StartOrder(ctx context.Context, sdk *client.Client) error {
 スケジュールは、開始する各実行にそのメモをコピーします。
 `workflow.UpsertMemo` はワークフロータスクの完了に含まれ、コードが異なるメモを upsert すると
 リプレイは `memo_update_mismatch` で失敗します。`description.Memo()` はマージされたメモを
-返します。Go SDK ガイドの
-[メモと検索属性](../polyglot/go.md#memo-and-search-attributes)を参照してください。
+返します。Go ドキュメントの
+[メモと検索属性](https://go.durable-workflow.com/sdk/workflow/#UpsertMemo)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">
