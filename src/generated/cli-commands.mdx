@@ -701,10 +701,7 @@ An update ID the Server does not retain for the workflow exits 5
 retained update is pruned with its run. The update follows its workflow
 across continue-as-new, so the Run ID shown is the run that owns it now.
 
-Needs a Server that advertises the update\_outcome\_reads capability (native
-Server 3.6.0 or later). dw reads cluster info first and refuses with exit 8,
-without sending any request, when it is missing. dw never sends the update
-again in place of a read.
+dw never sends the update again in place of a read.
 
 Examples:
 
@@ -1431,7 +1428,7 @@ dw activity:list --namespace=orders --output=jsonl
 
 ### dw worker:deregister {#worker-deregister}
 
-Deregister a worker from the server.
+Remove the Server's record of a worker.
 
 ```bash
 dw worker:deregister <worker-id>
@@ -1444,8 +1441,11 @@ dw worker:deregister <worker-id>
 <details>
 <summary>More about dw worker:deregister</summary>
 
-Remove a stale or retired worker entry from the fleet roster. Active
-workers re-register automatically on their next heartbeat.
+Remove the Server's record of a worker, for example of one that crashed.
+This doesn't stop the worker's process. A worker that still runs registers
+again or ends, depending on its SDK version.
+
+To stop a worker, stop its process, for example with SIGTERM.
 
 Examples:
 
@@ -1539,11 +1539,6 @@ is paused, with the last pause (reason, when and by whom) and, once it
 ended, its resume. `dw task-queue:describe` and `dw task-queue:list` also
 show the state when the Server reports it.
 
-Needs a Server that advertises the task\_queue\_activity\_dispatch\_pause
-capability (native Server 3.8.0 or later). dw reads cluster info first
-and refuses with exit 8, without sending the request, when it is
-missing.
-
 Examples:
 
 ```bash
@@ -1623,7 +1618,7 @@ dw task-queue:describe orders --json | jq '.stats.approximate_backlog_count'
 
 ### dw task-queue:drain {#task-queue-drain}
 
-Mark a build\_id cohort as draining for a task queue.
+Stop giving tasks to the workers of a build.
 
 ```bash
 dw task-queue:drain <task-queue> [options]
@@ -1638,23 +1633,25 @@ dw task-queue:drain <task-queue> [options]
 <details>
 <summary>More about dw task-queue:drain</summary>
 
-Mark the workers registered under the given build\_id as draining so
-operators can cut traffic off a build before deleting its workers. The
-call is idempotent: repeated drains do not shift the recorded
-drained\_at timestamp. Drain intent persists on the server, so later
-workers that register or heartbeat under the same build\_id also land
-as draining.
+An emergency stop for a bad build. Its workers finish the tasks they are
+running and get no new ones. Workers that you start later with the same
+build ID get none either.
 
-Pass `--unversioned` to drain the unversioned cohort
-(workers registered without a build\_id). Otherwise a build\_id value is
-required.
+The open runs of the build wait until you lift the stop with
+`dw task-queue:resume`. No other build takes them over. New runs go to the
+other builds. If there are none, the Server refuses to start a workflow on
+this task queue.
 
-Use `dw task-queue:resume` to reverse a drain.
+Don't use it to replace workers in a normal deployment. The steps for that
+are at https://durable-workflow.com/docs/polyglot/worker-build-id-rollout/
+
+Name the build with --build-id, or pass --unversioned for the workers
+without a build ID.
 
 Examples:
 
 ```bash
-dw task-queue:drain orders --build-id build-2026.04.21-z9
+dw task-queue:drain orders --build-id orders-v2
 dw task-queue:drain orders --unversioned
 ```
 
@@ -1720,11 +1717,6 @@ the original pause. It is not a build-id drain (use
 `dw task-queue:drain` to stop one build's workers) and not a concurrency
 cap.
 
-Needs a Server that advertises the task\_queue\_activity\_dispatch\_pause
-capability (native Server 3.8.0 or later). dw reads cluster info first
-and refuses with exit 8, without sending the request, when it is
-missing.
-
 Examples:
 
 ```bash
@@ -1770,7 +1762,7 @@ dw task-queue:promote orders --unversioned
 
 ### dw task-queue:resume {#task-queue-resume}
 
-Clear drain intent from a build\_id cohort on a task queue.
+Give tasks to the workers of a drained build again.
 
 ```bash
 dw task-queue:resume <task-queue> [options]
@@ -1785,20 +1777,16 @@ dw task-queue:resume <task-queue> [options]
 <details>
 <summary>More about dw task-queue:resume</summary>
 
-Reverse a prior drain so the build\_id cohort can accept new work again.
-This is the rollback path: stamp the cohort as active, clear its
-drained\_at timestamp, and flip any draining worker rows back to active
-so the observed state matches the operator intent immediately. The
-call is idempotent.
+Lift the stop from `dw task-queue:drain`. The workers of the build get tasks
+again, and its open runs go on.
 
-Pass `--unversioned` to resume the unversioned cohort
-(workers registered without a build\_id). Otherwise a build\_id value is
-required.
+Name the build with --build-id, or pass --unversioned for the workers
+without a build ID.
 
 Examples:
 
 ```bash
-dw task-queue:resume orders --build-id build-2026.04.21-z9
+dw task-queue:resume orders --build-id orders-v2
 dw task-queue:resume orders --unversioned
 ```
 
@@ -1828,11 +1816,6 @@ activity that timed out during the pause stays timed out.
 Resuming is idempotent: resuming a queue that is not paused changes
 nothing. This does not touch build-id drains; use
 `dw task-queue:resume` for those.
-
-Needs a Server that advertises the task\_queue\_activity\_dispatch\_pause
-capability (native Server 3.8.0 or later). dw reads cluster info first
-and refuses with exit 8, without sending the request, when it is
-missing.
 
 Examples:
 
@@ -1883,10 +1866,6 @@ first with `dw task-queue:promote`.
 Pass `--expected-revision` with the inventory\_revision from an inspection
 to refuse if anything that inspection observed has changed.
 
-Needs a Server that advertises the worker\_build\_retirement capability
-(native Server 3.14.0 or later). dw reads cluster info first and refuses
-with exit 8, without sending the request, when it is missing.
-
 Examples:
 
 ```bash
@@ -1934,10 +1913,6 @@ exact count, up to 20 sample identities and a recovery action:
 When it is retirable, pass its observation.inventory\_revision to
 `dw task-queue:retire --expected-revision` so the retire is refused if
 anything changed in between.
-
-Needs a Server that advertises the worker\_build\_retirement capability
-(native Server 3.14.0 or later). dw reads cluster info first and refuses
-with exit 8, without sending the request, when it is missing.
 
 Examples:
 
@@ -2155,8 +2130,7 @@ retention_pruning_confirmation_required (422): the proposal is
 The apply changes only the namespace's policy. Each later retention pass
 prunes the closed, unarchived runs past the cutoff at that pass, which can
 include runs that closed or aged after the plan. `dw namespace:update`
-still activates a policy at once, without a plan. Needs an admin token and
-native Server 3.30.0 or later.
+still activates a policy at once, without a plan. Needs an admin token.
 
 Examples:
 
@@ -2205,8 +2179,7 @@ nothing. It describes one moment. Runs can close, age, be archived or gain
 and lose holds, and the policy can change, before the next retention pass.
 
 Apply the plan with `dw namespace:retention-apply` and its two revisions;
-the human output prints the exact command. Needs an admin token and native
-Server 3.30.0 or later.
+the human output prints the exact command. Needs an admin token.
 
 Examples:
 
@@ -3031,8 +3004,8 @@ dw upgrade [options]
 Replace the currently running `dw` binary with a newer release from
 `durable-workflow/cli` on GitHub. The command verifies the downloaded
 asset against `SHA256SUMS` before replacing the binary, and only
-rewrites standalone release installs — Composer, Homebrew, and PHAR
-installs are refused with a pointer at the right managing tool.
+rewrites standalone release installs. A Homebrew install is refused with
+a pointer at Homebrew.
 
 Examples:
 
@@ -3106,7 +3079,7 @@ dw list [<namespace>] [options]
 | --- | --- |
 | `namespace` | The namespace name |
 | `--raw` | To output raw command list |
-| `--format=…` | The output format (txt, xml, json, or md). Default: `txt` |
+| `--format=…` | The output format (txt or json). Default: `txt` |
 | `--short` | To skip describing commands' arguments |
 
 <details>
@@ -3122,12 +3095,6 @@ You can also display the commands for a specific namespace:
 
 ```bash
 dw list test
-```
-
-You can also output the information in other formats by using the `--format` option:
-
-```bash
-dw list --format=xml
 ```
 
 It's also possible to get raw list of commands (useful for embedding command runner):
@@ -3149,7 +3116,7 @@ dw help [<command_name>] [options]
 | Argument or option | Meaning |
 | --- | --- |
 | `command_name` | The command name |
-| `--format=…` | The output format (txt, xml, json, or md). Default: `txt` |
+| `--format=…` | The output format (txt or json). Default: `txt` |
 | `--raw` | To output raw command help |
 
 <details>
@@ -3159,12 +3126,6 @@ The `help` command displays help for a given command:
 
 ```bash
 dw help list
-```
-
-You can also output the help in other formats by using the `--format` option:
-
-```bash
-dw help --format=xml list
 ```
 
 To display the list of available commands, please use the `list` command.
