@@ -252,4 +252,4 @@ Signal, після якого умова не справджується, не �
 | Щось, про що треба запитувати знову й знову | [Опитування зовнішньої системи](../polyglot/polling-patterns.md) |
 
 В історії очікування має вигляд `ConditionWaitOpened` з timer, а потім
-`ConditionWaitSatisfied` або `TimerFired` і `ConditionWaitTimedOut`.
+`ConditionWaitSatisfied` або `TimerFired`.

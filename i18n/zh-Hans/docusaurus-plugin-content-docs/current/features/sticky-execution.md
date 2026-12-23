@@ -33,8 +33,6 @@ Worker 从其缓存重放，而不必再次下载整个历史。
 该认领会指明 Worker、工作流、运行和 Worker 的构建、Worker 期望的 TTL、缓存所含的最后一个历史事件，
 以及 Worker 的缓存指标。Server 会：
 
-- 要求 Worker 协议 `1.18` 或更新版本，否则以
-  `409 portable_worker_affinity_protocol_floor_unavailable` 拒绝该完成；
 - 要求该 Worker 注册了 `sticky_execution` 能力，并在其能力清单中把它标记为受支持，
   否则以 `409 worker_capability_not_supported` 拒绝；
 - 要求该认领准确指明持有该任务的 Worker、该任务的工作流和运行，以及该 Worker 注册的构建 ID

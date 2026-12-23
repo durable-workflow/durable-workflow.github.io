@@ -250,4 +250,4 @@ A signal that doesn't make the condition true doesn't extend the time limit.
 | Something you have to ask for again and again | [Poll an outside system](../polyglot/polling-patterns.md) |
 
 In the history, the wait is `ConditionWaitOpened` with a timer, then
-`ConditionWaitSatisfied`, or `TimerFired` and `ConditionWaitTimedOut`.
+`ConditionWaitSatisfied` or `TimerFired`.

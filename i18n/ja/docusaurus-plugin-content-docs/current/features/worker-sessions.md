@@ -50,7 +50,6 @@ Worker セッションは、一連のアクティビティを一つの Worker �
 
 Server は、セッションのアクティビティを次の条件を満たす Worker にだけ提供します。
 
-- Worker プロトコル `1.8` 以降を使っている。
 - `worker_sessions` ケイパビリティを登録し、ケイパビリティマニフェストでサポート済みと示している。
 - セッションのタスクキューをポーリングしている。
 - セッションのすべての要件を、登録の `capabilities` に列挙している。
@@ -104,7 +103,6 @@ Server が Worker にセッションを渡せない場合は、次のいずれ�
 
 | 理由 | 意味 |
 | --- | --- |
-| `worker_sessions_unavailable` | Worker が `1.8` より古いプロトコルを使っています。 |
 | `session_requirements_not_met` | Worker のケイパビリティがセッションの要件を満たしていません。 |
 | `session_owned_by_another_worker` | 別の Worker が有効なリースを保持しています。 |
 | `session_missing` | セッションが存在せず、`create_if_missing` が false です。 |

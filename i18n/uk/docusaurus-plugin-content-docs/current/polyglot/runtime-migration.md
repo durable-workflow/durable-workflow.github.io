@@ -41,30 +41,22 @@ tags:
 bootstrap, і він не приймає підписів HMAC. Натомість видайте клієнтам і worker
 [токен](./server.md#authentication).
 
-### Налаштування Server 2.x, через які старт не відбудеться {#settings-that-stop-the-start}
+### Налаштування Server 2.x {#settings-that-stop-the-start}
 
-Приберіть ці налаштування із середовища перед запуском поточного Server. Якщо
-одне з них має нетипове значення, Server відмовляється запускатися й називає
-його. Допустимі значення наведено в
-[довіднику Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#settings-native-refuses).
+Поточний Server ігнорує налаштування, якого не знає, і записує в журнал
+попередження з його назвою. Це стосується й усіх назв `WORKFLOW_SERVER_…`:
+використовуйте назву `DW_…` з
+[довідника конфігурації](./server-config-reference.md). Багатьох налаштувань
+Server 2.x більше немає, наприклад для ролей процесів, підписів HMAC і лімітів
+tasks.
 
-| Область | Налаштування |
-| --- | --- |
-| Ролі процесів | `DW_MODE`, `DW_SERVER_PROCESS_CLASS`, `DW_SERVER_TOPOLOGY_SHAPE`, `DW_TASK_DISPATCH_MODE`, `DW_V2_MULTI_NODE` |
-| Автентифікація | `DW_AUTH_DRIVER=signature`, `DW_AUTH_PROVIDER`, `DW_PRINCIPAL_TOKENS`, `DW_AUTH_BACKWARD_COMPATIBLE=false`, `DW_TRUST_FORWARDED_ATTRIBUTION_HEADERS` |
-| Простори імен і протокол | `DW_DEFAULT_NAMESPACE`, `DW_WORKER_PROTOCOL_VERSION` |
-| Зіставлення обробників activity | `DW_EXTERNAL_EXECUTOR_CONFIG_PATH`, `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` |
-| Обмеження завдань | `DW_WORKFLOW_TASK_MAX_*`, `DW_ACTIVITY_TASK_MAX_*`, `DW_TASK_QUEUE_ADMISSION_OVERRIDES`, `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` |
-| Обмеження просторів імен | `DW_NAMESPACE_MAX_*`, `DW_NAMESPACE_HARD_MAX_*`, `DW_NAMESPACE_ADMISSION_OVERRIDES`, `DW_NAMESPACE_DURABLE_*` |
-| Обмеження сервісів | `DW_SERVICE_BOUNDARY_*`, `DW_MAX_NEXUS_OPERATIONS_PER_CALLER`, `DW_MAX_OPERATION_NAME_LENGTH` |
-| Сховище | `DW_EXTERNAL_PAYLOAD_S3_BUCKET`, `DW_STORAGE_CONNECTION`, `DW_SERIALIZER`, `DW_V2_LEGACY_SCHEDULE_STORAGE_TIMEZONE`, `DW_WORKFLOW_MEMO_MIGRATION_RECOVERY` |
-| Сумісність воркерів | `DW_V2_NAMESPACE`, `DW_V2_CURRENT_COMPATIBILITY`, `DW_V2_SUPPORTED_COMPATIBILITIES`, `DW_V2_COMPATIBILITY_*`, `DW_V2_PIN_TO_RECORDED_FINGERPRINT`, `DW_V2_FLEET_VALIDATION_MODE` |
-| Рушій і метрики | `DW_V1_ENABLED`, `DW_V2_LIMIT_COMMAND_BATCH_SIZE`, `DW_V2_TASK_REPAIR_REDISPATCH_AFTER_SECONDS`, `DW_V2_TASK_REPAIR_SCAN_LIMIT`, `DW_V2_TASK_REPAIR_FAILURE_BACKOFF_MAX_SECONDS`, `DW_METRICS_PROMETHEUS_*`, `DW_METRICS_WORKFLOW_TASK_FAILURE_TYPE_LIMIT`, `DW_EXPOSE_PACKAGE_PROVENANCE` |
+Server 3.75.1, який переймає базу даних, суворіший: із деякими старими
+налаштуваннями він не запускається й називає налаштування. Тоді приберіть його.
 
 ### Перенесення зіставлення з PHP Server 2.x {#moving-a-php-server-2x-mapping}
 
-Приберіть `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` і
-`DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` перед запуском нативного Server. Щоб
+Поточний Server не читає `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` і
+`DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`. Щоб
 зберегти HTTPS endpoint, перенесіть його в carrier для сервісних викликів:
 
 - Скопіюйте carrier до файлу carriers. Поля carriers і `auth_refs` називаються

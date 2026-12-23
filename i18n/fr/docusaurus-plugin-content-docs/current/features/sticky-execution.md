@@ -41,8 +41,6 @@ le workflow, l’exécution et le build du worker, le TTL que le worker
 souhaite, le dernier événement d’historique que contient le cache, et les
 métriques de cache du worker. Le Server :
 
-- exige le protocole de worker `1.18` ou ultérieur, et refuse sinon la
-  complétion avec `409 portable_worker_affinity_protocol_floor_unavailable` ;
 - exige que le worker ait enregistré la capacité `sticky_execution` et l’ait
   marquée comme prise en charge dans son manifeste de capacités, et refuse
   sinon avec `409 worker_capability_not_supported` ;

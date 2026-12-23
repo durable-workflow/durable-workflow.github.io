@@ -38,7 +38,7 @@ import TabItem from '@theme/TabItem';
 
 不必。**先升级 Server**，然后在方便的时候再升级 Worker 和客户端。
 
-**例外是早于以下版本的 Worker**：Go 0.32.0、PHP 3.49.0、Python 2.42.0、Rust 5.11.1。请在升级 Server 之前先升级它们，否则 Server 会以 `lease_credential_mismatch` 拒绝它们的结果，它们的工作流也不会继续。
+**Server 3.77.0 需要新的 Worker**：Go 1.27.0、PHP 3.70.0、Python 2.64.0、Rust 6.17.0、TypeScript 0.7.0 或更高版本。升级 Server 后请立即升级它们。在此之前，Server 会以 `worker_sdk_too_old` 拒绝较旧的 Worker，该 Worker 的工作流会等待。新的 Worker 运行后，工作流就会继续。
 
 - **较旧的 SDK 可以与较新的 Server 一起使用**，上述 Worker 除外。
 - **较新的 SDK 可以与较旧的 Server 一起使用**，前提是你不使用该 Server 没有的功能。否则 SDK 会报错停止，并指出是哪个功能。
@@ -140,3 +140,4 @@ if (info.capabilities.signal_with_start !== true) {
 | `missing_control_plane_version` | 发送请求头 `X-Durable-Workflow-Control-Plane-Version`，其值为 `supported_version` 中的版本 |
 | `unsupported_control_plane_version` | 使用支持该版本的客户端 |
 | `unsupported_protocol_version` | 升级 Worker 的 SDK，或升级 Server |
+| `worker_sdk_too_old` | 将 Worker 的 SDK 升级到消息中给出的版本 |

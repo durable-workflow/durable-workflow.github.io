@@ -18,22 +18,20 @@ Durable Workflow exposes a versioned worker protocol through two bridge contract
 
 ## Protocol Version
 
-The current server-advertised protocol version is **1.20**. The protocol
+The protocol version is **1.20**. The protocol
 follows semver-style numbering:
 
 - **Major** bumps when a change is backwards-incompatible (new required fields, removed verbs, changed pagination semantics).
 - **Minor** bumps for additive changes (new optional fields, new non-terminal command types).
 
-Workers may use an older minor within the same major. A server advertising
-`1.N` accepts `X-Durable-Workflow-Protocol-Version: 1.M` when `M <= N` and
-returns its advertised `1.N` on the response. The default `1.20` server
-therefore accepts request versions `1.0` through `1.20`. Discover each SDK's
-required minor and optional capability profile before deployment.
-Missing or malformed headers, different majors, and worker
-minors newer than the server fail closed.
+A worker sends `X-Durable-Workflow-Protocol-Version: 1.20` with every request,
+as all SDKs do. The Server refuses a missing header and any other version. Two
+kinds of routes also take a later version: a worker that registered for
+`workflow_task_turns` sends `1.24` on their routes, and `1.21` goes with a
+`continue_as_new` that names a `target_build`.
 
-The SDKs use `1.20` by default. Optional worker capabilities, including cooperative cancellation,
-remain explicit opt-ins. Selecting a protocol version does not enable them.
+Optional worker capabilities, including cooperative cancellation,
+remain explicit opt-ins. The protocol version does not enable them.
 The page of each [SDK](/docs/capabilities/) shows how to turn them on.
 
 You can retrieve the full protocol description programmatically:
@@ -178,8 +176,8 @@ The default page size is 500 events (matching `WorkerProtocolVersion::DEFAULT_HI
 A worker's history can show one event differently from the run's own history.
 Once the history a worker reads includes a signal's application, that
 signal's `SignalReceived` event carries one more payload member,
-`workflow_sequence`. It holds the sequence of the `SignalApplied` or
-`ConditionWaitSatisfied` event that applied the signal. The stored event never
+`workflow_sequence`. It holds the sequence of the `SignalApplied` event that
+applied the signal. The stored event never
 changes, and the run history route and history export show it without the
 member. Once present, the member never changes. A worker that compares a cached
 `SignalReceived` with a fresh page must treat the two forms as the same event.
@@ -303,7 +301,7 @@ re-claimed task.
 
 A workflow-task `complete` must carry at least one command; an empty
 `commands` array is refused with `422`. When a task has nothing new to record,
-such as the delivery turn for a signal whose handler schedules nothing or a
+such as a task with a signal whose handler schedules nothing or a
 turn whose open waits are all still pending, end it with `fail` and
 `failure.type: "WorkflowTaskWaitingForHistory"`:
 
@@ -319,9 +317,9 @@ turn whose open waits are all still pending, end it with `fail` and
 }
 ```
 
-Native Server answers with `outcome: "waiting_for_history"`, records the
-delivery the task carried (for a signal delivery turn, `SignalApplied`), and
-does not retry the task. The run waits for its next durable wake. Any other
+Native Server answers with `outcome: "waiting_for_history"` and does not retry
+the task. The run waits for its next durable wake. If the task applied an
+update, complete it with the update's answer instead. Any other
 failure type retries the workflow task with the next `workflow_task_attempt`.
 
 Request endpoints and bodies:
@@ -475,10 +473,10 @@ every command's fields, refusals and the history it records.
 | `start_child_workflow` | no | `workflow_type`, `arguments` | Start a child workflow run |
 | `open_signal_wait` | no | `signal_name` | Wait for a named signal, as a selection member |
 | `open_condition_wait` | no | none | Wait for a condition, optionally with a timeout |
-| `resolve_condition_wait` | no | `condition_wait_id`, `satisfied` | Record a condition wait's outcome |
+| `resolve_condition_wait` | no | `sequence` | End a condition wait whose condition is true |
 | `cancel_selection_operation` | no | every field | Cancel the losing member of a selection |
-| `complete_update` | no | `update_id`, `result` | Apply and complete an accepted update |
-| `fail_update` | no | `update_id`, `message` | Fail an accepted update |
+| `complete_update` | no | `update_id`, `result` | Answer an applied update with its result |
+| `fail_update` | no | `update_id`, `message` | Answer an applied update with a failure |
 | `record_side_effect` | no | `result` | Record a deterministic side-effect result |
 | `record_version_marker` | no | `change_id`, `version`, `min_supported`, `max_supported` | Record a versioning decision |
 | `record_local_activity` | no | `activity_type`, `outcome`, `attempts` | Report a local activity and its attempts |
@@ -523,67 +521,71 @@ Child retry policy uses the same `max_attempts`, `backoff_seconds`, and
 after a child run fails; invalid child start commands are protocol errors and
 do not consume child retry attempts.
 
-`complete_update` closes the accepted update named by `update_id` after the
-worker applies the update handler. Its `result` uses the same `{codec, blob}`
-envelope as workflow completion results. `fail_update` closes the accepted
+`complete_update` closes the applied update named by `update_id` after the
+worker ran its handler. Its `result` uses the same `{codec, blob}`
+envelope as workflow completion results. `fail_update` closes the
 update as failed and accepts optional `exception_class`, `exception_type`, and
 `non_retryable` fields in addition to the required `message`.
 
-Eligible signals get a delivery turn before successful
-[closure](../features/signals.md#what-the-server-records-and-refuses). If a signal accepted
-for the run has not had its delivery turn when a completion carries a terminal
-command, Native Server defers the closure. For example, a signal received
-before the worker's first task is already in that task's history as
-`SignalReceived`, with no `SignalApplied`. The completion receipt still says
+A workflow sees every signal that it takes before it
+[closes](../features/signals.md#what-the-server-records-and-refuses). If such a signal
+arrived after the task was handed out and the completion carries a terminal
+command, Native Server defers the closure. The completion receipt still says
 `outcome: "completed"` and `recorded: true`, but `run_status` stays open (for
-example `"waiting"`), and `created_task_ids` names a new workflow task that
-delivers the signal, with `resume_source_kind: "workflow_signal"` and
-`workflow_signal_id` set. The terminal command is not recorded in history. The
-worker decides again on that task with the signal delivered, and sends the
+example `"waiting"`), and `created_task_ids` names a new workflow task, whose
+history applies the signal. The terminal command is not recorded in history. The
+worker decides again on that task, and sends the
 terminal command again if it still applies. Read `run_status`, not `outcome`,
 to learn whether the run closed. `complete_workflow` and `continue_as_new` are
 deferred this way; `fail_workflow` is not.
 
-### When a signal creates a workflow task {#signal-delivery-tasks}
+### Signals and updates in a workflow task {#signal-delivery-tasks}
 
-Native Server records every accepted signal as `SignalReceived` at once. It
-creates a workflow task to deliver the signal only when the run has no ready
-or leased workflow task and the signal can advance the run. When a workflow
-task is already ready or leased, the signal waits for that task to finish,
-and the Server checks again then. An unclaimed task that only evaluates an
-update can be replaced by the delivery task.
+The Server records a signal as `SignalReceived` and an update as
+`UpdateAccepted` as soon as it accepts them. If the run takes the message and has
+no workflow task open, the Server creates one. If a worker has the run's task,
+the message waits for the next one.
 
-A received signal can advance the run when any of these holds:
+When the Server hands out a workflow task, it first applies every signal and
+update that arrived before, whatever woke the run. It records, in the order in
+which they arrived:
 
-1. The run has an open condition wait whose timeout has not fired. Any
-   signal then qualifies, so the worker can evaluate the condition again.
-2. The run has an open signal wait for that signal name, from
-   [`open_signal_wait`](./workflow-task-commands.md#open_signal_wait), or a
-   signal wait that is held for that signal.
-3. The run's contract declares the signal name. The contract is
-   `declared_signals` on the run's `WorkflowStarted` event, taken from
-   `workflow_command_contracts` in the worker registration for the workflow
-   type. A run that started before any worker registered a contract takes
-   the contract of the first worker whose completion the Server accepts.
-   Declaring queries or updates without handler contracts does not affect
-   which signals are declared.
+- [`SignalApplied`](./history-events.md#signalapplied) for a signal. A signal
+  that an open signal wait takes carries that wait's `signal_wait_id` and
+  `sequence`. If the wait is a member of a selection, `SelectionResolved`
+  follows.
+- [`UpdateApplied`](./history-events.md#updateapplied) for an update, with its
+  arguments and `sequence`, the workflow step that the update comes before.
 
-A signal that meets none of these stays received and is applied on the
-run's next workflow task, whatever creates it. Signals are delivered one at
-a time, earliest received first. An accepted update is delivered first
-unless a signal received before it is still unapplied.
+The worker reads them in the task's history. The task has no other field that
+names a signal or an update. The place of these events says when the workflow
+saw the message: before the next step that the history records. Replay runs the
+handlers there, in the same order, before the workflow goes on.
 
-The delivery task carries `workflow_wait_kind: "signal"`,
-`open_wait_id: "signal-application:{signal_id}"`,
-`resume_source_kind: "workflow_signal"`, `resume_source_id` and
-`workflow_signal_id` set to the signal's ID, `signal_name`,
-`workflow_command_id` and, when the signal resolves a wait,
-`signal_wait_id`. Its completion records `SignalApplied` (or
-`ConditionWaitSatisfied` when the signal satisfies a condition wait). From
-then on, the `SignalReceived` event in worker history carries the late
-[`workflow_sequence`](./history-events.md#late-workflow-sequence) member.
-See the [history event reference](./history-events.md#signals) for each
-event's payload.
+**Which signals a run takes.** A run takes a signal if a wait for it is open, if
+any condition is open, or if the workflow declares a handler for it. The
+declarations are `declared_signals` on the run's `WorkflowStarted` event, from
+`workflow_command_contracts` in the worker registration. A run that started
+before any worker registered a contract takes the contract of the first worker
+whose completion the Server accepts.
+
+These stay for a later task:
+
+- a signal that nothing in the run takes yet;
+- an update that the claiming worker has no handler for, and what arrived after
+  it;
+- what arrived after a time limit, while an earlier message can still end that
+  wait in time;
+- what is left after 1000 messages;
+- an update that arrived after the workflow was given its cancellation. It
+  closes with the run.
+
+**Answer every update.** An update with `UpdateApplied` and no
+`UpdateCompleted` is open. The worker runs its handler and answers it with
+[`complete_update`](./workflow-task-commands.md#complete_update) or
+[`fail_update`](./workflow-task-commands.md#fail_update). The workflow goes on in
+the same completion. If the worker dies or reports the task as failed, the next
+worker finds the same updates applied and open.
 
 If a cancel or terminate command closes the run while a workflow task is
 leased, workflow-task `history`, `heartbeat`, `complete`, and `fail` calls keep
@@ -599,79 +601,46 @@ durable task payload:
 
 | Field | Meaning |
 |------|---------|
-| `workflow_wait_kind` | The wait being applied by this task: `update`, `signal`, `activity`, `child`, `condition`, `timer`, or `null` for ordinary replay/start tasks |
-| `open_wait_id` | Stable wait identity such as `update:{id}` or `signal-application:{id}` |
-| `resume_source_kind` / `resume_source_id` | Durable source that woke the task, such as `workflow_update`, `workflow_signal`, `activity_execution`, `timer`, or `child_workflow_run` |
-| `workflow_update_id` | Accepted update id when the task applies an update |
-| `workflow_signal_id` | Accepted signal id when the task applies a signal |
-| `signal_name` / `signal_wait_id` | Signal target and stable wait identity when the task applies a signal or a timer-backed signal wait |
+| `workflow_wait_kind` | The wait whose outcome woke the task: `activity`, `child`, `condition` or `timer`. `null` for a start, an ordinary replay, a signal and an update |
+| `open_wait_id` | Stable wait identity such as `activity:{id}` or `timer:{id}` |
+| `resume_source_kind` / `resume_source_id` | Durable source that woke the task, such as `activity_execution`, `timer`, or `child_workflow_run` |
 | `workflow_command_id` | Control-plane command id that produced the task, when available |
 | `activity_execution_id` / `activity_attempt_id` / `activity_type` | Activity identifiers when the task resumes after a completed or failed activity |
 | `child_call_id` / `child_workflow_run_id` | Child wait identifiers when the task resolves a child workflow |
-| `timer_id` / `condition_wait_id` | Pure timer and timer-backed condition identifiers when the task resumes after a timer |
-| `condition_key` / `condition_definition_fingerprint` | Stable condition label and predicate fingerprint when a timer-backed condition wait recorded them |
+| `timer_id` / `condition_wait_id` | Timer and condition identifiers when the task resumes after a timer |
+| `condition_key` / `condition_definition_fingerprint` | Stable condition label and predicate fingerprint when the condition wait recorded them |
 | `workflow_sequence` / `workflow_event_type` | History sequence and event type for event-backed activity, child, and timer resolution tasks |
 
-Fields that do not apply are `null`. SDK workers should prefer these fields
-over scanning history when they need to correlate a leased task with an
-accepted update, signal, activity result, child resolution, or timer-backed
-wait. Pure timer resumes set `workflow_wait_kind: "timer"`,
-`open_wait_id: "timer:{timer_id}"`, `resume_source_kind: "timer"`, and
-`timer_id`. Signal-backed resumes set `workflow_wait_kind: "signal"` plus
-`signal_name`; accepted-signal application tasks also set `workflow_signal_id`
-and timer-backed signal waits set `signal_wait_id` with the firing `timer_id`.
-Condition-timeout resumes set `workflow_wait_kind: "condition"`,
-`condition_wait_id`, and, for keyed waits, `condition_key` plus
-`condition_definition_fingerprint`.
+Fields that do not apply are `null`. A worker can use them to correlate the task
+with the outcome that woke it. The history decides what the workflow does.
 
-Activity resumes set `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` and `activity_execution_id` to the activity execution, `activity_attempt_id` and `activity_type`, plus `workflow_sequence` and `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` or `ActivityTimedOut`).
+`started_at` is the time of the claim. Workflow time after a
+[condition wait](./workflow-task-commands.md#resolve_condition_wait) is this
+time.
 
 ### Check for a signal before you open a wait {#signal-before-wait}
 
-The Server offers each signal once, in its delivery task. If the workflow has
-no wait open then, the worker completes the task without a command, and has to
-keep the signal for a later wait. The Server doesn't connect an applied signal
-to a wait that opens afterwards. That wait would stay open.
+The Server applies each signal once. If the workflow declares a handler for it
+or waits for a condition, a signal can be applied before the workflow comes to
+its wait for it. The Server doesn't connect an applied signal to a wait that
+opens afterwards. That wait would stay open.
 
-So before a worker sends `open_signal_wait`, it checks for a signal of that name
-that the workflow hasn't used yet. Before it sends a selection, it checks for a
-signal that a member waits for, or one that makes a member's condition true:
+So before a worker sends `open_signal_wait`, it looks in the whole history for a
+`SignalApplied` of that name that the workflow hasn't used yet. Before it sends a
+selection, it looks for a signal that a member waits for. If there is one, the
+workflow gets it, and the worker sends no wait. Replay has to come to the same
+decision from the history.
 
-1. **In the whole history.** `SignalApplied` is recorded when the delivery task
-   completes. An activity's or a timer's outcome that arrives while that task
-   is leased is recorded before it. The workflow then goes on at the outcome, and
-   its signal comes later in the history:
+A signal that has only `SignalReceived` is different. The worker opens the wait,
+and the Server applies the signal to it when it hands out the next task.
 
-   ```text
-   SignalReceived      go
-   ActivityScheduled   sequence 1
-   ActivityCompleted   sequence 1   the workflow comes to its wait here
-   SignalApplied       go           the signal that the wait needs
-   ```
+### Evaluate conditions in every task {#condition-after-signal}
 
-2. **In the task itself.** A delivery task names its signal in
-   `workflow_signal_id`. The history doesn't have its `SignalApplied` yet.
-
-If there is one, the workflow gets it, and the worker sends no wait. Replay has
-to come to the same decision from the history.
-
-A selection has a third case: `SignalReceived` is in the history, and the
-signal's delivery task hasn't run yet. The worker then completes its task
-without a command, so that no member starts. The delivery task follows and
-decides the selection.
-
-### Open a condition again after a signal {#condition-after-signal}
-
-When the Server applies a signal, it closes one condition wait: of the open ones
-whose timeout hasn't fired, the one that was opened last. If that wait is a member
-of a parallel group, the group's other condition waits close too. All other
-condition waits stay open, also one that lost a selection.
-
-After a signal, a worker evaluates every condition that the workflow waits for.
-Of those that are still false, it sends `open_condition_wait` only for the waits
-that the Server closed. The Server ignores the command for a wait that is still
-open, which it recognizes by its
-[`condition_wait_occurrence_id`](./workflow-task-commands.md#open_condition_wait).
+A signal or an update doesn't end a condition wait, because only the worker can
+tell whether the condition is true. In every task, after the handlers have run,
+the worker evaluates each open condition. It sends
+[`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait)
+for a true one and nothing for a false one. It never opens a wait again.
 
 ## Query Tasks
 
@@ -721,7 +690,7 @@ Poll response:
     "lease_owner": "py-worker-1",
     "lease_expires_at": "2026-04-18T12:00:00.000000Z"
   },
-  "protocol_version": "1.13",
+  "protocol_version": "1.20",
   "server_capabilities": { "query_tasks": true }
 }
 ```

@@ -254,5 +254,4 @@ Una señal que no hace que se cumpla la condición no amplía el límite de tiem
 | Algo por lo que tienes que preguntar una y otra vez | [Consultar un sistema externo](../polyglot/polling-patterns.md) |
 
 En el historial, la espera aparece como `ConditionWaitOpened` con un
-temporizador, y después `ConditionWaitSatisfied`, o bien `TimerFired` y
-`ConditionWaitTimedOut`.
+temporizador, y después `ConditionWaitSatisfied` o `TimerFired`.

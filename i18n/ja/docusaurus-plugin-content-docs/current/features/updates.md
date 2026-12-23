@@ -24,9 +24,6 @@ Worker がそれを実行に適用し、呼び出し元はハンドラーの結�
 [シグナル](./signals.md)を、状態を変更せずに読み取るには[クエリ](./queries.md)を使って
 ください。
 
-ワークフローが[レース](./concurrency.md#selection)の中で入力を待っている場合は、シグナルを送ってください。
-更新ではレースが終わりません。
-
 ## Server が記録するものと拒否するもの {#what-the-server-records-and-refuses}
 
 更新は、[コントロールプレーン](../polyglot/server-api-reference.md#workflow-commands)の
@@ -46,9 +43,9 @@ Worker がそれを実行に適用し、呼び出し元はハンドラーの結�
 1. **受け付け。** Server は、更新コマンド、ステータスが `accepted` の更新レコード、
    `UpdateAccepted` イベントを一つのトランザクションで記録します。レスポンスには
    `update_id` が含まれます。
-2. **適用。** Worker はワークフローの次のタスクでハンドラーを実行し、`UpdateApplied` を
-   記録します。
-3. **完了または失敗。** Worker は、ハンドラーの結果とともに `UpdateCompleted` を記録するか、
+2. **適用。** Server は、ワークフローの次のタスクで更新を Worker に渡し、`UpdateApplied` を
+   記録します。Worker はハンドラーを実行します。
+3. **完了または失敗。** Server は、ハンドラーの結果とともに `UpdateCompleted` を記録するか、
    ハンドラーの失敗を記録します。ハンドラーが失敗しても失敗するのは更新だけで、実行は
    開いたままです。
 
@@ -407,8 +404,9 @@ Server は次のことを行います。
 | 時間内に、どの Worker もタスクを取得しなかったか、Worker が応答しなかった。 | `504`、`update_validation_task_not_claimed` または `update_validation_execution_timeout` |
 | バリデーターが拒否以外の理由で失敗した。 | `409`、`update_validation_failed` |
 
-これらは同じリクエスト ID で再試行してください。拒否された更新をキー付きで再試行すると、
-バリデーターを再実行せずに、記録された拒否が返ります。
+これらは同じリクエスト ID で再試行してください。拒否された更新はリクエスト ID を保持します。
+同じ引数で再試行すると、バリデーターを再実行せずに、記録された拒否が返ります。引数を変える
+場合は、新しいリクエスト ID を使ってください。
 
 バリデーターを記述できる SDK：<SdkSupport feature="update_validators" />。
 
@@ -421,8 +419,6 @@ Server は次のことを行います。
 | TypeScript | `setUpdateHandler()` の `validator`。`updateValidators` に列挙します |
 
 ## 応答が不確かな場合に回復する {#recover-after-an-uncertain-response}
-
-待機に期限がある場合は、Worker を動かし続けてください。Worker が止まっていると、期限内に届いた更新でも、間に合わなかった扱いになることがあります。[条件を待つ](./condition-waits.md#which-input-wins)を参照してください。
 
 受け付け、ハンドラーの結果、外部のビジネス上の効果は、それぞれ別の事実です。呼び出し元の
 タイムアウトによって、受け付けられた更新が実行中のまま残ることがあり、応答が失われると、

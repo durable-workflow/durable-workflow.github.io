@@ -28,8 +28,7 @@ máquina, el valor actual y el límite configurado.
 | `history_transaction_rows` | 20.000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | Filas que escribe una finalización de tarea de workflow |
 | Tamaño de grupo paralelo | 1.000 | Fijo | Miembros de un grupo paralelo |
 
-Un valor de `0` o inferior desactiva ese límite. El Server se niega a arrancar
-cuando `DW_V2_LIMIT_COMMAND_BATCH_SIZE` tiene un valor distinto de `1000`. El
+Un valor de `0` o inferior desactiva ese límite. El
 memo y los atributos de búsqueda también tienen los topes fijos que se describen
 abajo.
 

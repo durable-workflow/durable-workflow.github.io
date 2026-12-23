@@ -41,8 +41,11 @@ La même liste pour les programmes :
 Non. **Mettez d’abord le Server à niveau,** puis les workers et les clients
 quand cela vous convient.
 
-**L’exception : les workers antérieurs à Go 0.32.0, PHP 3.49.0, Python 2.42.0 ou Rust 5.11.1.** Mettez-les à niveau avant le Server. Sinon, celui-ci refuse leurs
-résultats avec `lease_credential_mismatch`, et leurs workflows n’avancent plus.
+**Server 3.77.0 a besoin de nouveaux workers :** Go 1.27.0, PHP 3.70.0,
+Python 2.64.0, Rust 6.17.0, TypeScript 0.7.0 ou plus récents. Mettez-les à niveau
+juste après le Server. D’ici là, il refuse un worker plus ancien avec
+`worker_sdk_too_old`, et les workflows de ce worker attendent. Ils reprennent dès
+que le nouveau worker s’exécute.
 
 - **Un SDK plus ancien fonctionne avec un Server plus récent,** à l’exception de
   ces workers.
@@ -160,3 +163,4 @@ capacités](./polyglot/worker-protocol.md#capability-discovery).
 | `missing_control_plane_version` | Envoyez l’en-tête `X-Durable-Workflow-Control-Plane-Version` avec la version donnée par `supported_version` |
 | `unsupported_control_plane_version` | Utilisez un client qui parle cette version |
 | `unsupported_protocol_version` | Mettez à niveau le SDK du worker, ou le Server |
+| `worker_sdk_too_old` | Mettez à niveau le SDK du worker vers la version indiquée dans le message |

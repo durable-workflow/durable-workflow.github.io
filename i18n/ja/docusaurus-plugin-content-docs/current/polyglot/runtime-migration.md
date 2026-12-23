@@ -29,26 +29,15 @@ PHP Server 2.x は 2.11.8 で終了し、セキュリティ修正はありませ
 
 現在の Server には Redis、キュー Worker、スケジューラー、ブートストラップコマンドがなく、HMAC 署名も受け付けません。代わりに、クライアントと Worker に[トークン](./server.md#authentication)を設定してください。
 
-### 起動を止める Server 2.x の設定 {#settings-that-stop-the-start}
+### Server 2.x の設定 {#settings-that-stop-the-start}
 
-現在の Server を起動する前に、次の設定を環境から外してください。いずれかに既定値以外の値があると、Server はその設定名を示して起動を拒否します。受け付ける値の一覧は [Server リファレンス](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#settings-native-refuses)にあります。
+現在の Server は、知らない設定を無視し、その名前を示す警告をログに出します。`WORKFLOW_SERVER_…` という名前もすべて同じ扱いです。[Server 設定リファレンス](./server-config-reference.md)にある `DW_…` の名前を使ってください。プロセスの役割、HMAC 署名、タスクの上限など、Server 2.x の設定の多くはもうありません。
 
-| 分野 | 設定 |
-| --- | --- |
-| プロセスのロール | `DW_MODE`、`DW_SERVER_PROCESS_CLASS`、`DW_SERVER_TOPOLOGY_SHAPE`、`DW_TASK_DISPATCH_MODE`、`DW_V2_MULTI_NODE` |
-| 認証 | `DW_AUTH_DRIVER=signature`、`DW_AUTH_PROVIDER`、`DW_PRINCIPAL_TOKENS`、`DW_AUTH_BACKWARD_COMPATIBLE=false`、`DW_TRUST_FORWARDED_ATTRIBUTION_HEADERS` |
-| 名前空間とプロトコル | `DW_DEFAULT_NAMESPACE`、`DW_WORKER_PROTOCOL_VERSION` |
-| アクティビティハンドラーのマッピング | `DW_EXTERNAL_EXECUTOR_CONFIG_PATH`、`DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` |
-| タスクの上限 | `DW_WORKFLOW_TASK_MAX_*`、`DW_ACTIVITY_TASK_MAX_*`、`DW_TASK_QUEUE_ADMISSION_OVERRIDES`、`DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` |
-| 名前空間の上限 | `DW_NAMESPACE_MAX_*`、`DW_NAMESPACE_HARD_MAX_*`、`DW_NAMESPACE_ADMISSION_OVERRIDES`、`DW_NAMESPACE_DURABLE_*` |
-| サービスの上限 | `DW_SERVICE_BOUNDARY_*`、`DW_MAX_NEXUS_OPERATIONS_PER_CALLER`、`DW_MAX_OPERATION_NAME_LENGTH` |
-| ストレージ | `DW_EXTERNAL_PAYLOAD_S3_BUCKET`、`DW_STORAGE_CONNECTION`、`DW_SERIALIZER`、`DW_V2_LEGACY_SCHEDULE_STORAGE_TIMEZONE`、`DW_WORKFLOW_MEMO_MIGRATION_RECOVERY` |
-| Worker の互換性 | `DW_V2_NAMESPACE`、`DW_V2_CURRENT_COMPATIBILITY`、`DW_V2_SUPPORTED_COMPATIBILITIES`、`DW_V2_COMPATIBILITY_*`、`DW_V2_PIN_TO_RECORDED_FINGERPRINT`、`DW_V2_FLEET_VALIDATION_MODE` |
-| エンジンとメトリクス | `DW_V1_ENABLED`、`DW_V2_LIMIT_COMMAND_BATCH_SIZE`、`DW_V2_TASK_REPAIR_REDISPATCH_AFTER_SECONDS`、`DW_V2_TASK_REPAIR_SCAN_LIMIT`、`DW_V2_TASK_REPAIR_FAILURE_BACKOFF_MAX_SECONDS`、`DW_METRICS_PROMETHEUS_*`、`DW_METRICS_WORKFLOW_TASK_FAILURE_TYPE_LIMIT`、`DW_EXPOSE_PACKAGE_PROVENANCE` |
+データベースを引き継ぐ Server 3.75.1 はより厳しく、一部の古い設定があると、その設定名を示して起動を拒否します。その場合は設定を外してください。
 
 ### PHP Server 2.x のマッピングを移行する {#moving-a-php-server-2x-mapping}
 
-ネイティブ Server を起動する前に、`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` と `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` の設定を外してください。HTTPS エンドポイントを使い続けるには、サービス呼び出しのキャリアへ移します。
+現在の Server は `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` と `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` を読み込みません。HTTPS エンドポイントを使い続けるには、サービス呼び出しのキャリアへ移します。
 
 - キャリアをキャリアファイルにコピーします。キャリアと `auth_refs` は `durable-workflow.external-executor.config` と同じフィールド名を使います。キャリアファイルには `defaults`、`mappings`、オーバーレイがないため、`namespaces` を追加し、`auth_ref` はキャリア自体に設定します。
 - `env`、`token_file`、`hmac_sha256` のいずれかの認証参照を使います。ネイティブ Server は `profile`、`mtls`、`signed_headers` を拒否します。

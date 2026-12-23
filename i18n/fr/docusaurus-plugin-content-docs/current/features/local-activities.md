@@ -44,9 +44,7 @@ délai d’expiration, chaque tentative que le worker a exécutée avec son
 résultat et ses heartbeats, ainsi que le résultat ou l’échec final. Le
 Server :
 
-- exige le protocole de worker `1.18` ou ultérieur, et refuse sinon la
-  complétion avec `409 portable_worker_affinity_protocol_floor_unavailable`.
-  À partir du protocole `1.19`, la commande doit lister ses tentatives ;
+- exige que la commande liste ses tentatives ;
 - exige que le worker qui détient la tâche ait enregistré la capacité
   `local_activities` et l’ait marquée comme prise en charge dans son manifeste
   de capacités, et refuse sinon avec `409 worker_capability_not_supported` ;

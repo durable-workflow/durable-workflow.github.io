@@ -51,7 +51,6 @@ Server l’enregistre avec les options de l’activité :
 
 Le Server ne propose l’activité d’une session qu’à un worker qui :
 
-- utilise le protocole de worker `1.8` ou ultérieur ;
 - a enregistré la capacité `worker_sessions` et l’a marquée comme prise en
   charge dans son manifeste de capacités ;
 - interroge la file de tâches de la session ;
@@ -115,7 +114,6 @@ l’une de ces raisons :
 
 | Raison | Signification |
 | --- | --- |
-| `worker_sessions_unavailable` | Le worker utilise un protocole antérieur à `1.8`. |
 | `session_requirements_not_met` | Les capacités du worker ne couvrent pas les exigences de la session. |
 | `session_owned_by_another_worker` | Un autre worker détient un bail actif. |
 | `session_missing` | Aucune session n’existe et `create_if_missing` vaut false. |

@@ -42,10 +42,7 @@ actividad, sus argumentos, su configuración de reintentos y timeouts, cada
 intento que ejecutó el worker con su resultado y sus heartbeats, y el resultado
 o fallo final. El Server:
 
-- exige la versión `1.18` o posterior del protocolo de workers y, en caso
-  contrario, rechaza la finalización con
-  `409 portable_worker_affinity_protocol_floor_unavailable`. A partir del
-  protocolo `1.19`, el comando debe enumerar sus intentos;
+- exige que el comando enumere sus intentos;
 - exige que el worker que retiene la tarea haya registrado la capacidad
   `local_activities` y la haya marcado como soportada en su manifiesto de
   capacidades y, en caso contrario, rechaza con

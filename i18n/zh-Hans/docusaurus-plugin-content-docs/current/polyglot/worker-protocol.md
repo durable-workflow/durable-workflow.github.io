@@ -18,14 +18,14 @@ Durable Workflow 通过两个桥接契约提供版本化 Worker 协议。这些�
 
 ## 协议版本 {#protocol-version}
 
-当前服务器声明的协议版本为 **1.20**。协议采用类似语义化版本的编号方式：
+协议版本为 **1.20**。协议采用类似语义化版本的编号方式：
 
 - **主版本**在不向后兼容的变更时递增，例如新增必填字段、移除操作或改变分页语义。
 - **次版本**在增量变更时递增，例如新增可选字段或非终态命令类型。
 
-Worker 可以使用同一主版本内较旧的次版本。声明 `1.N` 的服务器在 `M <= N` 时接受 `X-Durable-Workflow-Protocol-Version: 1.M`，并在响应中返回自己声明的 `1.N`。因此，默认的 `1.20` 服务器接受 `1.0` 至 `1.20` 的请求版本。部署前应发现每个 SDK 要求的次版本和可选能力配置。缺失或格式错误的头、不同主版本，以及比服务器更新的 Worker 次版本，均被拒绝处理。
+Worker 在每个请求中发送 `X-Durable-Workflow-Protocol-Version: 1.20`，所有 SDK 都是如此。Server 会拒绝缺少该头的请求和任何其他版本。有两类路由还接受更新的版本：注册了 `workflow_task_turns` 的 Worker 在该能力的路由上发送 `1.24`，而 `1.21` 用于指定 `target_build` 的 `continue_as_new`。
 
-各 SDK 默认使用 `1.20`。包括协作式取消在内的可选 Worker 能力仍需显式启用，选择协议版本不会启用它们。各 [SDK](/docs/capabilities/) 的页面说明了如何启用它们。
+包括协作式取消在内的可选 Worker 能力仍需显式启用，协议版本不会启用它们。各 [SDK](/docs/capabilities/) 的页面说明了如何启用它们。
 
 可以通过程序获取完整协议描述：
 
@@ -116,7 +116,7 @@ do {
 
 默认每页 500 个事件，与 `WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` 以及服务器在 Worker 协议能力中发布的 `default_history_page_size` 一致；最大为 1000。服务器可通过 Worker 协议清单声明不同的有效默认值，因此应优先读取已发布能力，不要硬编码任一数值。响应包含 `has_more` 和 `next_after_sequence`，用于基于游标的分页。
 
-Worker 的历史可能与运行自身的历史以不同形式显示同一个事件。一旦 Worker 读取的历史包含某个信号的应用，该信号的 `SignalReceived` 事件就会在 payload 中多带一个成员 `workflow_sequence`，其值为应用该信号的 `SignalApplied` 或 `ConditionWaitSatisfied` 事件的序号。已存储的事件从不改变，运行的历史路由和历史导出显示的事件不含该成员。该成员一旦出现就不再改变。将缓存的 `SignalReceived` 与新页面比较的 Worker 必须把两种形式视为同一事件。该规则见 [Worker 协议 OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) 中的 `x-durable-workflow-signal-received-late-sequence`。
+Worker 的历史可能与运行自身的历史以不同形式显示同一个事件。一旦 Worker 读取的历史包含某个信号的应用，该信号的 `SignalReceived` 事件就会在 payload 中多带一个成员 `workflow_sequence`，其值为应用该信号的 `SignalApplied` 事件的序号。已存储的事件从不改变，运行的历史路由和历史导出显示的事件不含该成员。该成员一旦出现就不再改变。将缓存的 `SignalReceived` 与新页面比较的 Worker 必须把两种形式视为同一事件。该规则见 [Worker 协议 OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) 中的 `x-durable-workflow-signal-received-late-sequence`。
 
 在 Native Server 上，历史页的末尾可能包含认领任务之后才记录的事件，即超出随任务返回的 `last_history_sequence` 的事件。此时该页会带有运行新的 `last_history_sequence`。Worker 可以使用这些事件，服务器也接受由此产生的命令。请持续读取页面，直到 `next_history_page_token` 为 `null`，并检查序号没有缺口。
 
@@ -214,7 +214,7 @@ Worker 应先按 `poll_status` 分支处理，再对 `task` 做路由专用假�
 
 应用任何命令前，先拒绝过期尝试或不匹配的租约持有者，因此已过期 Worker 无法向被重新认领的任务提交重放命令。
 
-工作流任务的 `complete` 必须至少携带一条命令；空的 `commands` 数组会以 `422` 被拒绝。当任务没有新的内容需要记录时，例如处理程序不调度任何内容的信号投递轮次，或所有未完成等待仍处于挂起状态的轮次，请用 `fail` 并设置 `failure.type: "WorkflowTaskWaitingForHistory"` 来结束它：
+工作流任务的 `complete` 必须至少携带一条命令；空的 `commands` 数组会以 `422` 被拒绝。当任务没有新的内容需要记录时，例如带有信号但处理程序不调度任何内容的任务，或所有未完成等待仍处于挂起状态的轮次，请用 `fail` 并设置 `failure.type: "WorkflowTaskWaitingForHistory"` 来结束它：
 
 ```json
 {
@@ -228,7 +228,7 @@ Worker 应先按 `poll_status` 分支处理，再对 `task` 做路由专用假�
 }
 ```
 
-Native Server 以 `outcome: "waiting_for_history"` 应答，记录该任务携带的投递（对于信号投递轮次即 `SignalApplied`），且不重试该任务。运行会等待下一次持久唤醒。任何其他失败类型都会以下一个 `workflow_task_attempt` 重试工作流任务。
+Native Server 以 `outcome: "waiting_for_history"` 应答，且不重试该任务。运行会等待下一次持久唤醒。如果任务应用了更新，请改为以对该更新的应答完成任务。任何其他失败类型都会以下一个 `workflow_task_attempt` 重试工作流任务。
 
 请求端点与请求体：
 
@@ -351,10 +351,10 @@ Worker 通过 `POST /api/worker/heartbeat` 保持其注册有效：
 | `start_child_workflow` | 否 | `workflow_type`, `arguments` | 启动子工作流运行 |
 | `open_signal_wait` | 否 | `signal_name` | 作为选择成员等待具名信号 |
 | `open_condition_wait` | 否 | 无 | 等待条件，可选超时 |
-| `resolve_condition_wait` | 否 | `condition_wait_id`, `satisfied` | 记录条件等待的结果 |
+| `resolve_condition_wait` | 否 | `sequence` | 结束条件已为真的条件等待 |
 | `cancel_selection_operation` | 否 | 全部字段 | 取消选择中落败的成员 |
-| `complete_update` | 否 | `update_id`, `result` | 应用并完成已接受的更新 |
-| `fail_update` | 否 | `update_id`, `message` | 将已接受的更新置为失败 |
+| `complete_update` | 否 | `update_id`, `result` | 以结果应答已应用的更新 |
+| `fail_update` | 否 | `update_id`, `message` | 以失败应答已应用的更新 |
 | `record_side_effect` | 否 | `result` | 记录确定性的副作用结果 |
 | `record_version_marker` | 否 | `change_id`, `version`, `min_supported`, `max_supported` | 记录版本决策 |
 | `record_local_activity` | 否 | `activity_type`, `outcome`, `attempts` | 报告本地活动及其各次尝试 |
@@ -377,23 +377,32 @@ Server 在 `server_capabilities.supported_workflow_task_commands` 中列出它�
 
 `start_child_workflow` 接受可选的 `parent_close_policy`、`retry_policy`、`execution_timeout_seconds` 和 `run_timeout_seconds` 字段。`parent_close_policy` 为 `abandon`、`request_cancel`、`request_cancellation` 或 `terminate` 之一。`request_cancel` 立即关闭子工作流；`request_cancellation` 携带原始取消标识和截止时间请求协作式清理，参见[协作式取消](/docs/features/cancel-and-terminate)。子工作流重试策略使用与活动相同的 `max_attempts`、`backoff_seconds` 和 `non_retryable_error_types` 对象结构。重试退避在子运行失败后应用；无效子工作流启动命令属于协议错误，不消耗子工作流重试次数。
 
-`complete_update` 在 Worker 应用更新处理器后，关闭 `update_id` 指定的已接受更新。它的 `result` 使用与工作流完成结果相同的 `{codec, blob}` 封装。`fail_update` 将已接受更新关闭为失败，除必填 `message` 外，还接受可选的 `exception_class`、`exception_type` 和 `non_retryable` 字段。
+`complete_update` 在 Worker 运行更新处理器后，关闭 `update_id` 指定的已应用更新。它的 `result` 使用与工作流完成结果相同的 `{codec, blob}` 封装。`fail_update` 将该更新关闭为失败，除必填 `message` 外，还接受可选的 `exception_class`、`exception_type` 和 `non_retryable` 字段。
 
-符合条件的信号会在成功[关闭](../features/signals.md#what-the-server-records-and-refuses)前获得一次投递轮次。如果完成请求携带终止命令时，已为该运行接受的信号尚未获得投递轮次，Native Server 会推迟关闭。例如，在 worker 的第一个任务之前收到的信号，已作为没有 `SignalApplied` 的 `SignalReceived` 出现在该任务的历史中。完成回执仍返回 `outcome: "completed"` 和 `recorded: true`，但 `run_status` 保持打开（例如 `"waiting"`），`created_task_ids` 指向一个投递该信号的新工作流任务，该任务设置了 `resume_source_kind: "workflow_signal"` 和 `workflow_signal_id`。终止命令不会记录到历史中。worker 在信号已投递的该任务上重新决策，如果终止命令仍然适用，就再次发送。要了解运行是否已关闭，请读取 `run_status`，而不是 `outcome`。`complete_workflow` 和 `continue_as_new` 会以这种方式推迟；`fail_workflow` 不会。
+工作流在[关闭](../features/signals.md#what-the-server-records-and-refuses)之前会看到它接收的每个信号。如果这样的信号在任务发出之后到达，而完成请求携带终止命令，Native Server 会推迟关闭。完成回执仍返回 `outcome: "completed"` 和 `recorded: true`，但 `run_status` 保持打开（例如 `"waiting"`），`created_task_ids` 指向一个新工作流任务，其历史应用了该信号。终止命令不会记录到历史中。Worker 在该任务上重新决策，如果终止命令仍然适用，就再次发送。要了解运行是否已关闭，请读取 `run_status`，而不是 `outcome`。`complete_workflow` 和 `continue_as_new` 会以这种方式推迟；`fail_workflow` 不会。
 
-### 信号何时创建工作流任务 {#signal-delivery-tasks}
+### 工作流任务中的信号和更新 {#signal-delivery-tasks}
 
-Native Server 会立即将每个已接受的信号记录为 `SignalReceived`。只有当运行没有就绪或已租用的工作流任务，并且该信号能推进运行时，它才会创建一个投递该信号的工作流任务。如果已有就绪或已租用的工作流任务，信号会等待该任务结束，Server 届时再检查一次。仅用于评估更新且尚未被认领的任务，可以被投递任务替换。
+Server 一旦接受，就会将信号记录为 `SignalReceived`，将更新记录为 `UpdateAccepted`。如果运行接收该消息且没有打开的工作流任务，Server 会创建一个。如果某个 Worker 正持有该运行的任务，消息会等待下一个任务。
 
-满足以下任一条件时，收到的信号可以推进运行：
+发出工作流任务时，无论是什么唤醒了运行，Server 都会先应用此前到达的每个信号和每个更新。它按到达顺序记录：
 
-1. 运行有一个超时尚未触发的打开的条件等待。此时任何信号都符合条件，以便 Worker 可以重新评估条件。
-2. 运行有一个针对该信号名称的打开的信号等待（来自 [`open_signal_wait`](./workflow-task-commands.md#open_signal_wait)），或者有一个为该信号保留的信号等待。
-3. 运行的契约声明了该信号名称。契约是运行 `WorkflowStarted` 事件上的 `declared_signals`，取自该工作流类型的 Worker 注册中的 `workflow_command_contracts`。在任何 Worker 注册契约之前启动的运行，采用 Server 接受其完成的第一个 Worker 的契约。声明查询或更新而不附带处理器契约，不影响哪些信号被声明。
+- 对信号记录 [`SignalApplied`](./history-events.md#signalapplied)。如果某个打开的信号等待接收了该信号，事件会携带该等待的 `signal_wait_id` 和 `sequence`。如果该等待属于某个选择，随后是 `SelectionResolved`。
+- 对更新记录 [`UpdateApplied`](./history-events.md#updateapplied)，带有其参数和 `sequence`，即该更新位于其前的工作流步骤。
 
-不满足上述任何条件的信号保持已接收状态，并在运行的下一个工作流任务上应用，无论该任务由什么创建。信号一次投递一个，最早收到的最先投递。已接受的更新会先投递，除非在它之前收到的某个信号仍未应用。
+Worker 从任务的历史中读取它们。任务的其他字段都不指明信号或更新。这些事件的位置说明工作流何时看到消息：在历史记录的下一个步骤之前。重放时，处理器在该位置按相同顺序运行，然后工作流才继续。
 
-投递任务携带 `workflow_wait_kind: "signal"`、`open_wait_id: "signal-application:{signal_id}"`、`resume_source_kind: "workflow_signal"`、设置为该信号 ID 的 `resume_source_id` 和 `workflow_signal_id`、`signal_name`、`workflow_command_id`，以及在信号解析某个等待时的 `signal_wait_id`。它的完成会记录 `SignalApplied`（信号满足条件等待时记录 `ConditionWaitSatisfied`）。此后，Worker 历史中的 `SignalReceived` 事件会携带迟到的 [`workflow_sequence`](./history-events.md#late-workflow-sequence) 成员。各事件的负载见[历史事件参考](./history-events.md#signals)。
+**运行接收哪些信号。** 当某个信号有打开的等待、有任何条件打开，或工作流为它声明了处理器时，运行会接收该信号。声明即运行 `WorkflowStarted` 事件上的 `declared_signals`，取自 Worker 注册中的 `workflow_command_contracts`。在任何 Worker 注册契约之前启动的运行，采用 Server 接受其完成的第一个 Worker 的契约。
+
+以下内容会留给之后的任务：
+
+- 运行中尚无任何内容接收的信号；
+- 认领任务的 Worker 没有相应处理器的更新，以及在它之后到达的内容；
+- 在时限之后到达的内容，只要更早的消息仍可能按时结束该等待；
+- 1000 条消息之后剩余的内容；
+- 在工作流收到其取消之后到达的更新。它会随运行一起关闭。
+
+**应答每个更新。** 有 `UpdateApplied` 而没有 `UpdateCompleted` 的更新是打开的。Worker 运行其处理器，并以 [`complete_update`](./workflow-task-commands.md#complete_update) 或 [`fail_update`](./workflow-task-commands.md#fail_update) 应答。工作流在同一次完成中继续。如果 Worker 停止运行或使任务失败，下一个 Worker 会看到同样的更新处于已应用且打开的状态。
 
 工作流任务持有租约期间，如果取消或终止命令关闭了运行，工作流任务的 `history`、`heartbeat`、`complete` 和 `fail` 调用仍保留 Worker 协议封装，但以 `reason: "run_closed"` 拒绝。响应还包含 `can_continue: false`、`cancel_requested: true`，以及 `run_cancelled` 或 `run_terminated` 等具体 `stop_reason`，使 Worker 能区分取消观察与一般租约错误。同一响应还包含持久运行记录中的 `run_closed_reason` 和 `run_closed_at`，便于 Worker 记录导致已租用任务停止的确切关闭状态。
 
@@ -401,12 +410,9 @@ Native Server 会立即将每个已接受的信号记录为 `SignalReceived`。�
 
 | 字段 | 含义 |
 |------|---------|
-| `workflow_wait_kind` | 本任务应用的等待：`update`、`signal`、`activity`、`child`、`condition`、`timer`；普通重放或启动任务为 `null` |
-| `open_wait_id` | 稳定等待标识，例如 `update:{id}` 或 `signal-application:{id}` |
-| `resume_source_kind` / `resume_source_id` | 唤醒任务的持久来源，例如 `workflow_update`、`workflow_signal`、`activity_execution`、`timer` 或 `child_workflow_run` |
-| `workflow_update_id` | 任务应用更新时的已接受更新 ID |
-| `workflow_signal_id` | 任务应用信号时的已接受信号 ID |
-| `signal_name` / `signal_wait_id` | 任务应用信号或带定时器的信号等待时，对应的信号目标和稳定等待标识 |
+| `workflow_wait_kind` | 其结果唤醒了任务的等待：`activity`、`child`、`condition` 或 `timer`。启动、普通重放、信号和更新时为 `null` |
+| `open_wait_id` | 稳定等待标识，例如 `activity:{id}` 或 `timer:{id}` |
+| `resume_source_kind` / `resume_source_id` | 唤醒任务的持久来源，例如 `activity_execution`、`timer` 或 `child_workflow_run` |
 | `workflow_command_id` | 可用时，提供产生该任务的控制平面命令 ID |
 | `activity_execution_id` / `activity_attempt_id` / `activity_type` | 任务在活动完成或失败后恢复时的活动标识 |
 | `child_call_id` / `child_workflow_run_id` | 任务解析子工作流结果时的子工作流等待标识 |
@@ -414,36 +420,21 @@ Native Server 会立即将每个已接受的信号记录为 `SignalReceived`。�
 | `condition_key` / `condition_definition_fingerprint` | 带定时器条件等待记录了这些值时，提供稳定条件标签和谓词指纹 |
 | `workflow_sequence` / `workflow_event_type` | 基于事件的活动、子工作流和定时器结果解析任务的历史序列与事件类型 |
 
-不适用的字段为 `null`。SDK Worker 需要将已租用任务与已接受更新、信号、活动结果、子工作流结果或带定时器等待关联时，应优先使用这些字段，无须扫描历史。纯定时器恢复设置 `workflow_wait_kind: "timer"`、`open_wait_id: "timer:{timer_id}"`、`resume_source_kind: "timer"` 和 `timer_id`。基于信号的恢复设置 `workflow_wait_kind: "signal"` 和 `signal_name`；已接受信号的应用任务还设置 `workflow_signal_id`，带定时器信号等待则设置 `signal_wait_id` 和触发的 `timer_id`。条件超时恢复设置 `workflow_wait_kind: "condition"`、`condition_wait_id`；具名等待还设置 `condition_key` 和 `condition_definition_fingerprint`。
+不适用的字段为 `null`。Worker 可以用它们将任务与唤醒它的结果关联起来。工作流做什么由历史决定。
 
-活动恢复设置 `workflow_wait_kind: "activity"`、`open_wait_id: "activity:{activity_execution_id}"`、`resume_source_kind: "activity_execution"`，`resume_source_id` 和 `activity_execution_id` 指向活动执行，并设置 `activity_attempt_id`、`activity_type`，以及 `workflow_sequence` 和 `workflow_event_type`（`ActivityCompleted`、`ActivityFailed` 或 `ActivityTimedOut`）。
+`started_at` 是认领时间。在[条件等待](./workflow-task-commands.md#resolve_condition_wait)之后，它就是工作流时间。
 
 ### 打开等待之前先检查信号 {#signal-before-wait}
 
-Server 对每个信号只提供一次，即在该信号的投递任务中提供。如果此时工作流没有打开的等待，Worker 会不带命令完成任务，并且必须为之后的等待保留该信号。Server 不会把已应用的信号与之后打开的等待关联起来，那个等待会一直处于打开状态。
+Server 对每个信号只应用一次。如果工作流为它声明了处理器或正在等待某个条件，信号可能在工作流到达对它的等待之前就已应用。Server 不会把已应用的信号与之后打开的等待关联起来。该等待会一直打开。
 
-因此，Worker 在发送 `open_signal_wait` 之前，要检查是否存在工作流尚未使用的同名信号。在发送选择之前，要检查是否存在某个成员正在等待的信号，或会使某个成员的条件为真的信号：
+因此，Worker 在发送 `open_signal_wait` 之前，会在整个历史中查找工作流尚未使用的同名 `SignalApplied`。在发送选择之前，它会查找某个成员所等待的信号。如果找到，工作流就接收它，Worker 不发送任何等待。重放必须根据历史得出相同的决定。
 
-1. **检查整个历史。** `SignalApplied` 在投递任务完成时记录。在该任务被租用期间到达的活动或定时器结果会记录在它之前。这时工作流会从该结果处继续执行，而它需要的信号出现在历史中更靠后的位置：
+只有 `SignalReceived` 的信号则不同。Worker 打开等待，Server 在发出下一个任务时将信号应用到该等待上。
 
-   ```text
-   SignalReceived      go
-   ActivityScheduled   sequence 1
-   ActivityCompleted   sequence 1   the workflow comes to its wait here
-   SignalApplied       go           the signal that the wait needs
-   ```
+### 在每个任务中评估条件 {#condition-after-signal}
 
-2. **检查任务本身。** 投递任务在 `workflow_signal_id` 中指明它的信号。此时历史中还没有对应的 `SignalApplied`。
-
-如果存在这样的信号，工作流会收到它，Worker 不发送等待。重放也必须根据历史作出相同的决定。
-
-选择还有第三种情况：`SignalReceived` 已在历史中，但该信号的投递任务尚未运行。这时 Worker 不带命令完成当前任务，这样就不会启动任何成员。随后投递任务到来，由它决定选择的结果。
-
-### 收到信号后重新打开条件 {#condition-after-signal}
-
-Server 应用信号时，会关闭一个打开的条件等待：在超时尚未触发的条件等待中，最后打开的那一个。如果该等待是并行组的成员，组内的其他条件等待也会关闭。所有其他条件等待都保持打开，包括在选择中落败的条件等待。
-
-收到信号后，Worker 会评估工作流正在等待的每个条件。对于仍为假的条件，Worker 只为其中已被 Server 关闭的等待发送 `open_condition_wait`。对于仍处于打开状态的等待，Server 会忽略该命令；它通过 [`condition_wait_occurrence_id`](./workflow-task-commands.md#open_condition_wait) 识别这样的等待。
+信号或更新不会结束条件等待，因为只有 Worker 能判断条件是否为真。在每个任务中，处理器运行之后，Worker 会评估每个打开的条件。对为真的条件，它发送 [`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait)；对为假的条件，不发送任何内容。它从不重新打开等待。
 
 ## 查询任务 {#query-tasks}
 
@@ -486,7 +477,7 @@ Server 应用信号时，会关闭一个打开的条件等待：在超时尚未�
     "lease_owner": "py-worker-1",
     "lease_expires_at": "2026-04-18T12:00:00.000000Z"
   },
-  "protocol_version": "1.13",
+  "protocol_version": "1.20",
   "server_capabilities": { "query_tasks": true }
 }
 ```

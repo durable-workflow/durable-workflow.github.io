@@ -28,9 +28,7 @@ limite lisible par une machine, la valeur actuelle et la limite configurée.
 | `history_transaction_rows` | 20 000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | Lignes qu’écrit une complétion de tâche de workflow |
 | Taille d’un groupe parallèle | 1 000 | Fixe | Membres d’un groupe parallèle |
 
-Une valeur de `0` ou moins désactive la limite correspondante. Le Server
-refuse de démarrer quand `DW_V2_LIMIT_COMMAND_BATCH_SIZE` est défini à une
-autre valeur que `1000`. Le mémo et les attributs de recherche ont aussi les
+Une valeur de `0` ou moins désactive la limite correspondante. Le mémo et les attributs de recherche ont aussi les
 plafonds fixes décrits ci-dessous.
 
 L’historique par exécution n’est pas plafonné. Le Server recommande

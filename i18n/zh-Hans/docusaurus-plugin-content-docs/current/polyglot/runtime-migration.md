@@ -29,26 +29,15 @@ PHP Server 2.x 止步于 2.11.8，不再获得安全修复。其镜像包含一�
 
 当前 Server 没有 Redis、队列 Worker、调度器或 bootstrap 命令，也不接受 HMAC 签名。请改为给客户端和 Worker 配置[令牌](./server.md#authentication)。
 
-### 会阻止启动的 Server 2.x 设置 {#settings-that-stop-the-start}
+### Server 2.x 的设置 {#settings-that-stop-the-start}
 
-启动当前 Server 之前，请从环境中移除这些设置。只要其中某项的值不是默认值，Server 就会拒绝启动，并指出是哪项设置。[Server 参考](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#settings-native-refuses)列出了可接受的值。
+当前 Server 会忽略它不认识的设置，并在日志中给出带有该名称的警告。所有 `WORKFLOW_SERVER_…` 名称也是如此：请使用 [Server 配置参考](./server-config-reference.md)中的 `DW_…` 名称。Server 2.x 的许多设置已不存在，例如进程角色、HMAC 签名和任务限制的设置。
 
-| 范围 | 设置 |
-| --- | --- |
-| 进程角色 | `DW_MODE`, `DW_SERVER_PROCESS_CLASS`, `DW_SERVER_TOPOLOGY_SHAPE`, `DW_TASK_DISPATCH_MODE`, `DW_V2_MULTI_NODE` |
-| 登录 | `DW_AUTH_DRIVER=signature`, `DW_AUTH_PROVIDER`, `DW_PRINCIPAL_TOKENS`, `DW_AUTH_BACKWARD_COMPATIBLE=false`, `DW_TRUST_FORWARDED_ATTRIBUTION_HEADERS` |
-| 命名空间与协议 | `DW_DEFAULT_NAMESPACE`, `DW_WORKER_PROTOCOL_VERSION` |
-| 活动处理器映射 | `DW_EXTERNAL_EXECUTOR_CONFIG_PATH`, `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` |
-| 任务限制 | `DW_WORKFLOW_TASK_MAX_*`, `DW_ACTIVITY_TASK_MAX_*`, `DW_TASK_QUEUE_ADMISSION_OVERRIDES`, `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` |
-| 命名空间限制 | `DW_NAMESPACE_MAX_*`, `DW_NAMESPACE_HARD_MAX_*`, `DW_NAMESPACE_ADMISSION_OVERRIDES`, `DW_NAMESPACE_DURABLE_*` |
-| 服务限制 | `DW_SERVICE_BOUNDARY_*`, `DW_MAX_NEXUS_OPERATIONS_PER_CALLER`, `DW_MAX_OPERATION_NAME_LENGTH` |
-| 存储 | `DW_EXTERNAL_PAYLOAD_S3_BUCKET`, `DW_STORAGE_CONNECTION`, `DW_SERIALIZER`, `DW_V2_LEGACY_SCHEDULE_STORAGE_TIMEZONE`, `DW_WORKFLOW_MEMO_MIGRATION_RECOVERY` |
-| Worker 兼容性 | `DW_V2_NAMESPACE`, `DW_V2_CURRENT_COMPATIBILITY`, `DW_V2_SUPPORTED_COMPATIBILITIES`, `DW_V2_COMPATIBILITY_*`, `DW_V2_PIN_TO_RECORDED_FINGERPRINT`, `DW_V2_FLEET_VALIDATION_MODE` |
-| 引擎与指标 | `DW_V1_ENABLED`, `DW_V2_LIMIT_COMMAND_BATCH_SIZE`, `DW_V2_TASK_REPAIR_REDISPATCH_AFTER_SECONDS`, `DW_V2_TASK_REPAIR_SCAN_LIMIT`, `DW_V2_TASK_REPAIR_FAILURE_BACKOFF_MAX_SECONDS`, `DW_METRICS_PROMETHEUS_*`, `DW_METRICS_WORKFLOW_TASK_FAILURE_TYPE_LIMIT`, `DW_EXPOSE_PACKAGE_PROVENANCE` |
+接管数据库的 Server 3.75.1 更严格：遇到某些旧设置时，它会拒绝启动，并指出是哪项设置。这时请将其移除。
 
 ### 迁移 PHP Server 2.x 映射 {#moving-a-php-server-2x-mapping}
 
-启动原生 Server 前，请移除 `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` 和 `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`。如需保留 HTTPS 端点，请将其迁移为服务调用载体：
+当前 Server 不读取 `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` 和 `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`。如需保留 HTTPS 端点，请将其迁移为服务调用载体：
 
 - 将载体复制到载体文件中。载体和 `auth_refs` 使用与 `durable-workflow.external-executor.config` 相同的字段名。添加 `namespaces`，并直接在载体上设置 `auth_ref`，因为载体文件没有 `defaults`、`mappings` 或覆盖层。
 - 使用 `env`、`token_file` 或 `hmac_sha256` 认证引用。原生 Server 拒绝 `profile`、`mtls` 和 `signed_headers`。

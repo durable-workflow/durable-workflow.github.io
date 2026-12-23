@@ -253,4 +253,4 @@ Um sinal que não torna a condição verdadeira não prorroga o limite de tempo.
 | Algo que você precisa perguntar repetidamente | [Consultar um sistema externo](../polyglot/polling-patterns.md) |
 
 No histórico, a espera aparece como `ConditionWaitOpened` com um temporizador, e
-depois `ConditionWaitSatisfied`, ou `TimerFired` e `ConditionWaitTimedOut`.
+depois `ConditionWaitSatisfied` ou `TimerFired`.

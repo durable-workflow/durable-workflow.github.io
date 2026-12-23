@@ -39,9 +39,7 @@ workflow task completion. The command carries the activity type, its
 arguments, its retry and timeout settings, every attempt the worker ran with
 its outcome and heartbeats, and the final result or failure. The Server:
 
-- requires worker protocol `1.18` or newer, and refuses the completion with
-  `409 portable_worker_affinity_protocol_floor_unavailable` otherwise. From
-  protocol `1.19` the command must list its attempts;
+- requires the command to list its attempts;
 - requires the worker that holds the task to have registered the
   `local_activities` capability and marked it supported in its capability
   manifest, and refuses with `409 worker_capability_not_supported` otherwise;

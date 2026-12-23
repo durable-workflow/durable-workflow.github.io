@@ -50,7 +50,6 @@ records it with the activity's options:
 
 The Server offers a session's activity only to a worker that:
 
-- uses worker protocol `1.8` or newer;
 - registered the `worker_sessions` capability and marked it supported in its
   capability manifest;
 - polls the session's task queue;
@@ -109,7 +108,6 @@ reasons:
 
 | Reason | Meaning |
 | --- | --- |
-| `worker_sessions_unavailable` | The worker uses a protocol older than `1.8`. |
 | `session_requirements_not_met` | The worker's capabilities don't cover the session's requirements. |
 | `session_owned_by_another_worker` | Another worker holds a live lease. |
 | `session_missing` | No session exists and `create_if_missing` is false. |

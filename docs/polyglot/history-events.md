@@ -104,7 +104,7 @@ does not need them.
 
 In worker history, a `SignalReceived` event whose signal has been applied
 carries one more payload member, `workflow_sequence`: the sequence of the
-`SignalApplied` or `ConditionWaitSatisfied` event that applied it. The
+`SignalApplied` event that applied it. The
 member appears once the history a worker reads contains that application,
 and never changes after that. The stored event itself never changes, so
 control-plane history and history export show it without the member. A
@@ -173,7 +173,7 @@ recorded here: `declared_signals`, `declared_signal_contracts`,
 `declared_update_contracts`, `declared_update_validators`,
 `declared_entry_method`, `declared_entry_mode` and
 `declared_entry_declaring_class`. See
-[When a signal creates a workflow task](./worker-protocol.md#signal-delivery-tasks).
+[Signals and updates in a workflow task](./worker-protocol.md#signal-delivery-tasks).
 
 A child run adds `parent_workflow_instance_id`, `parent_workflow_run_id`,
 `parent_sequence`, `workflow_link_id`, `child_call_id`, `retry_policy` and
@@ -547,9 +547,8 @@ task.
 
 Payload: `timer_id`, `sequence`, `delay_seconds`, `fire_at` and, when set,
 `cancellation_scope_id`, `cancellation_cleanup` and the group fields. A wait
-timeout adds `timer_kind` (`signal_timeout` or `condition_timeout`), the
-wait's identity members and optional `deadline_policy` and
-`occurrence_deadline_at`.
+timeout adds `timer_kind` (`signal_timeout` or `condition_timeout`) and the
+wait's identity members.
 
 ### `TimerFired` {#timerfired}
 
@@ -579,7 +578,7 @@ Written when the run accepts a signal: from the control plane, from
 [`signal_external_workflow`](./workflow-task-commands.md#signal_external_workflow),
 or carried to the next run by continue-as-new. A signal refused at
 admission records nothing. Whether a workflow task follows is described in
-[When a signal creates a workflow task](./worker-protocol.md#signal-delivery-tasks).
+[Signals and updates in a workflow task](./worker-protocol.md#signal-delivery-tasks).
 
 Payload: `workflow_command_id`, `signal_id`, `workflow_instance_id`,
 `workflow_run_id`, `signal_name`, `signal_wait_id`, `arguments` (envelope)
@@ -588,12 +587,13 @@ and `payload_codec`. In worker history, also the late
 
 ### `SignalApplied` {#signalapplied}
 
-Written when a workflow task completion consumes a signal, on its delivery
-task.
+Written when the Server hands out a workflow task, for each signal that arrived
+before and that the run takes. See
+[Signals and updates in a workflow task](./worker-protocol.md#signal-delivery-tasks).
 
-Payload: `workflow_command_id`, `signal_id`, `signal_name`, `value`
-(envelope) and, when set, `signal_wait_id`, `sequence` and the group fields.
-The value is `value`, not `arguments`.
+Payload: `workflow_command_id`, `signal_id` and `signal_name`. For a signal
+that an open signal wait takes, also `signal_wait_id`, `sequence` and the group
+fields. The arguments are in the `SignalReceived` with the same `signal_id`.
 
 ### `SignalRejected` {#signalrejected}
 
@@ -654,8 +654,9 @@ Payload: the `ExternalSignalDelivered` identity members, `outcome`
 
 ### `MessageCursorAdvanced` {#messagecursoradvanced}
 
-Written when a completion applies a signal or update, or advances a
-workflow stream cursor, and when a closing run settles a pending update.
+Written when the Server hands out a workflow task that applies signals or
+updates, when a completion advances a workflow stream cursor, and when a
+closing run settles a pending update.
 
 Payload: `stream_key` (`instance:{workflow_id}` for signals and updates, the
 stream name for a workflow stream), `previous_position` and `new_position`.
@@ -665,14 +666,11 @@ stream name for a workflow stream), `previous_position` and `new_position`.
 ### `UpdateAccepted` {#updateaccepted}
 
 Written when the run accepts an update, or carried to the next run by
-continue-as-new. A `ready` update gives the run a workflow task that delivers
-it when the run has no workflow task open; otherwise the open task's
-completion delivers it.
+continue-as-new. The run gets a workflow task if it has none open. The next
+task that the Server hands out applies the update.
 
 Payload: `workflow_command_id`, `update_id`, `workflow_instance_id`,
-`workflow_run_id`, `update_name`, `arguments` (envelope), `ordering_state`
-(`ready` or `queued`), `queued_behind_command_id`,
-`queued_behind_command_sequence`, `queued_behind_command_type` and optional
+`workflow_run_id`, `update_name`, `arguments` (envelope) and optional
 `request_id`.
 
 ### `UpdateRejected` {#updaterejected}
@@ -687,19 +685,23 @@ Payload: `workflow_command_id`, `update_id`, `workflow_instance_id`,
 
 ### `UpdateApplied` {#updateapplied}
 
-Written by [`complete_update`](./workflow-task-commands.md#complete_update).
-`fail_update` writes none.
+Written when the Server hands out a workflow task, for each update that
+arrived before. See
+[Signals and updates in a workflow task](./worker-protocol.md#signal-delivery-tasks).
 
 Payload: `workflow_command_id`, `update_id`, `workflow_instance_id`,
-`workflow_run_id`, `update_name`, `sequence` and `arguments`.
+`workflow_run_id`, `update_name`, `arguments` (envelope) and `sequence`, the
+workflow step that the update comes before.
 
 ### `UpdateCompleted` {#updatecompleted}
 
-Written by `complete_update` with `result` (envelope), by
+Written by [`complete_update`](./workflow-task-commands.md#complete_update)
+with `result` (envelope), by
 [`fail_update`](./workflow-task-commands.md#fail_update) with the failure,
 and when a run closes with an update still pending.
 
-Payload: the `UpdateApplied` members and, by case, `result`, or
+Payload: `workflow_command_id`, `update_id`, `workflow_instance_id`,
+`workflow_run_id`, `update_name`, `sequence` and, by case, `result`, or
 `failure_id`, `failure_category`, `non_retryable`, `exception_type`,
 `exception_class`, `message`, `code` and `exception`. An update closed with
 its run has no `sequence`, and carries `failure_category: "application"`,
@@ -711,38 +713,35 @@ its run has no `sequence`, and carries `failure_category: "application"`,
 
 Written by
 [`open_condition_wait`](./workflow-task-commands.md#open_condition_wait).
-Reopening an occurrence that is still open records nothing.
 
-Payload: `condition_wait_id`, `sequence` and the authored members that are
-set: `condition_key`, `condition_definition_fingerprint`,
-`condition_wait_occurrence_id`, `timeout_seconds`, `deadline_policy`,
-`condition_wait_timeout_budget_seconds`, `condition_wait_input_order`,
-`condition_wait_resolution_clock_policy`, `cancellation_scope_id`,
-`occurrence_deadline_at` and the group fields.
+Payload: `condition_wait_id`, `sequence` and, when set, `condition_key`,
+`condition_definition_fingerprint`, `timeout_seconds`, `cancellation_scope_id`
+and the group fields.
 
 ### `ConditionWaitSatisfied` {#conditionwaitsatisfied}
 
-Written when a condition wait resolves true: on the turn that applies a
-signal and finds the condition true, on a turn confirming a resolution
-clock, or by
-[`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait)
-with `satisfied: true`. Its timeout timer is cancelled.
+Written by
+[`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait).
+The timer of the wait's time limit is cancelled.
 
-Payload: `condition_wait_id` and, when set, `condition_wait_occurrence_id`,
-`condition_key`, `condition_definition_fingerprint`, `sequence`, `timer_id`,
-`timeout_seconds`, `workflow_signal_id`, `signal_name`, `signal_wait_id`,
-`input_receipt_sequence`, `condition_wait_reopened`,
-`condition_wait_resolution_clock` and the group fields. A selection it wins
-gives the run a workflow task.
+Payload: `condition_wait_id`, `sequence`, `history_sequence`, `resolved_at`
+and, when set, `condition_key`, `condition_definition_fingerprint`,
+`timer_id`, `timeout_seconds` and the group fields.
+
+- `history_sequence` is the last event of the history that the worker had when
+  it decided.
+- `resolved_at` is the `started_at` of its workflow task. Workflow time after
+  the wait is this time.
+
+In a history from Server 3.76.0, this event can also stand after a signal that
+left the condition false. A `ConditionWaitOpened` with the same
+`condition_wait_occurrence_id` follows. That wait stayed open.
 
 ### `ConditionWaitTimedOut` {#conditionwaittimedout}
 
-Written only by `resolve_condition_wait` with `satisfied: false`, for a
-receipt-ordered wait whose timeout fired. An ordinary condition timeout
-shows as `TimerFired` with `timer_kind: "condition_timeout"`.
-
-Payload: the `ConditionWaitSatisfied` identity members, `sequence`,
-`timer_fired_sequence` and `timer_id`.
+The Server no longer writes this event. Server 3.76.0 wrote it for some waits
+whose time limit had passed. A time limit that passes shows as `TimerFired`
+with `timer_kind: "condition_timeout"`.
 
 ### `ConditionWaitCancelled` {#conditionwaitcancelled}
 
@@ -759,9 +758,9 @@ optional `timer_id`, the group fields, and `cancelled_at` with
 ### `SelectionResolved` {#selectionresolved}
 
 Written when the first member of a
-[selection](./workflow-task-commands.md#selections) closes, or when
-`resolve_condition_wait` picks the competing member. Gives the run a
-workflow task.
+[selection](./workflow-task-commands.md#selections) closes. Gives the run a
+workflow task. If a condition wins, or a signal that the Server applies as it
+hands out a task, the workflow goes on in that task.
 
 Payload: `selection_group_id`, `selection_group_base_sequence`,
 `selection_group_size`, `member_key`, `member_index`,
@@ -771,11 +770,9 @@ Payload: `selection_group_id`, `selection_group_base_sequence`,
 
 ### `SelectionCandidateReady` {#selectioncandidateready}
 
-Written once per selection when a child or timer member closes while the
-other member, a receipt-ordered condition wait, is still open. The worker
-decides with `resolve_condition_wait`.
-
-Payload: the `SelectionResolved` members and `resolution_event_sequence`.
+The Server no longer writes this event. Server 3.76.0 wrote it when a child or
+a timer closed while the selection's other member, a condition wait, was still
+open.
 
 ### `SelectionOperationCancelled` {#selectionoperationcancelled}
 

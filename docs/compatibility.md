@@ -38,9 +38,10 @@ The same list for programs: [`stable-releases.json`](/stable-releases.json).
 
 No. **Upgrade the Server first,** and then the workers and clients when it suits you.
 
-**The exception is workers older than Go 0.32.0, PHP 3.49.0, Python 2.42.0 or Rust 5.11.1.** Upgrade these
-before the Server. Otherwise it refuses their results with `lease_credential_mismatch`, and their
-workflows don't go on.
+**Server 3.77.0 needs new workers:** Go 1.27.0, PHP 3.70.0, Python 2.64.0,
+Rust 6.17.0, TypeScript 0.7.0, or later. Update them right after the Server.
+Until then, it refuses an older worker with `worker_sdk_too_old`, and the
+worker's workflows wait. They go on as soon as the new worker runs.
 
 - **An older SDK works with a newer Server,** apart from these workers.
 - **A newer SDK works with an older Server** as long as you don't use a feature that the Server
@@ -153,3 +154,4 @@ If you write your own worker, read
 | `missing_control_plane_version` | Send the header `X-Durable-Workflow-Control-Plane-Version` with the version in `supported_version` |
 | `unsupported_control_plane_version` | Use a client that speaks this version |
 | `unsupported_protocol_version` | Upgrade the SDK of the worker, or the Server |
+| `worker_sdk_too_old` | Upgrade the SDK of the worker to the version in the message |

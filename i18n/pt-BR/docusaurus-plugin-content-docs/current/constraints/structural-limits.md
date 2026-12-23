@@ -28,9 +28,7 @@ atual e o limite configurado.
 | `history_transaction_rows` | 20.000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | Linhas que uma conclusão de tarefa de workflow grava |
 | Tamanho de grupo paralelo | 1.000 | Fixo | Membros de um grupo paralelo |
 
-Um valor de `0` ou menor desativa esse limite. O Server se recusa a iniciar
-quando `DW_V2_LIMIT_COMMAND_BATCH_SIZE` está definido com qualquer valor
-diferente de `1000`. Memo e atributos de busca também têm os limites fixos
+Um valor de `0` ou menor desativa esse limite. Memo e atributos de busca também têm os limites fixos
 abaixo.
 
 O histórico por execução não tem limite. O Server recomenda

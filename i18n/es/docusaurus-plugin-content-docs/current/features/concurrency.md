@@ -446,9 +446,7 @@ que sea una actividad o un temporizador puede cancelarse a través de su
 handle.
 
 Para una aprobación con plazo no necesitas una carrera. Pon a la condición un
-[límite de tiempo](./condition-waits.md#wait-with-a-time-limit). Si aun así una aprobación
-llega en una carrera, envíala como [señal](./signals.md) y no como actualización: una actualización
-no termina la carrera, y el workflow sigue esperando.
+[límite de tiempo](./condition-waits.md#wait-with-a-time-limit).
 
 ### Perdedores cuando la ejecución se cierra {#selection-losers-at-close}
 

@@ -51,7 +51,6 @@ registra con las opciones de la actividad:
 
 El Server ofrece la actividad de una sesión solo a un worker que:
 
-- usa la versión `1.8` o posterior del protocolo de workers;
 - registró la capacidad `worker_sessions` y la marcó como soportada en su
   manifiesto de capacidades;
 - sondea la cola de tareas de la sesión;
@@ -112,7 +111,6 @@ estos motivos:
 
 | Motivo | Significado |
 | --- | --- |
-| `worker_sessions_unavailable` | El worker usa un protocolo anterior a `1.8`. |
 | `session_requirements_not_met` | Las capacidades del worker no cubren los requisitos de la sesión. |
 | `session_owned_by_another_worker` | Otro worker retiene un lease vigente. |
 | `session_missing` | No existe ninguna sesión y `create_if_missing` es false. |

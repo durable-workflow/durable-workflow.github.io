@@ -43,9 +43,7 @@ atividade, seus argumentos, suas configurações de retentativa e de timeout,
 cada tentativa que o worker executou com seu resultado e seus heartbeats, e o
 resultado ou a falha final. O Server:
 
-- exige o protocolo de worker `1.18` ou mais recente e, caso contrário, recusa
-  a conclusão com `409 portable_worker_affinity_protocol_floor_unavailable`. A
-  partir do protocolo `1.19`, o comando precisa listar suas tentativas;
+- exige que o comando liste suas tentativas;
 - exige que o worker que mantém a tarefa tenha registrado a capacidade
   `local_activities` e a tenha marcado como suportada no seu manifesto de
   capacidades e, caso contrário, recusa com `409 worker_capability_not_supported`;

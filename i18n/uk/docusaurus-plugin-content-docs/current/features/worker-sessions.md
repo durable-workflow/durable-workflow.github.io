@@ -50,7 +50,6 @@ Workflow вказує сесію для кожної activity, яка має в�
 
 Server пропонує activity сесії лише тому worker, який:
 
-- використовує протокол worker `1.8` або новіший;
 - зареєстрував можливість `worker_sessions` і позначив її як підтримувану у
   своєму маніфесті можливостей;
 - опитує task queue сесії;
@@ -109,7 +108,6 @@ Server перевіряє оренду й TTL сесії, коли читає с
 
 | Причина | Значення |
 | --- | --- |
-| `worker_sessions_unavailable` | Worker використовує протокол, старіший за `1.8`. |
 | `session_requirements_not_met` | Можливості worker не покривають вимог сесії. |
 | `session_owned_by_another_worker` | Чинну оренду утримує інший worker. |
 | `session_missing` | Сесії не існує, а `create_if_missing` має значення false. |

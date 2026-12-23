@@ -222,4 +222,4 @@ export const orderApproval = defineWorkflow(
 | 多个步骤中最先完成的一个，例如活动或定时器 | [等待第一个完成者](./concurrency.md#selection) |
 | 需要反复询问的事情 | [轮询外部系统](../polyglot/polling-patterns.md) |
 
-在历史中，等待显示为带有定时器的 `ConditionWaitOpened`，随后是 `ConditionWaitSatisfied`，或者 `TimerFired` 和 `ConditionWaitTimedOut`。
+在历史中，等待显示为带有定时器的 `ConditionWaitOpened`，随后是 `ConditionWaitSatisfied` 或 `TimerFired`。

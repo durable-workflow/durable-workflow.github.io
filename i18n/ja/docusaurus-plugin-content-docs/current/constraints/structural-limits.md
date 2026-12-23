@@ -26,8 +26,7 @@ description: Durable Workflow Server が実行ごとに保留中の作業、ペ�
 | `history_transaction_rows` | 20,000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | 一つのワークフロータスクの完了が書き込む行数 |
 | 並列グループのサイズ | 1,000 | 固定 | 一つの並列グループのメンバー |
 
-値を `0` 以下にすると、その制限は無効になります。`DW_V2_LIMIT_COMMAND_BATCH_SIZE` が `1000`
-以外に設定されていると、Server は起動を拒否します。メモと検索属性には、以下で説明する
+値を `0` 以下にすると、その制限は無効になります。メモと検索属性には、以下で説明する
 固定の上限もあります。
 
 実行ごとの履歴には上限がありません。Server は、10,000 イベント

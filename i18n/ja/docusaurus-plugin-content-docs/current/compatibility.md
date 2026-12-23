@@ -38,7 +38,7 @@ import TabItem from '@theme/TabItem';
 
 いいえ。**まず Server をアップグレードし**、Worker とクライアントは都合のよいときにアップグレードしてください。
 
-**例外は、Go 0.32.0、PHP 3.49.0、Python 2.42.0、Rust 5.11.1 より古い Worker です。** これらは Server より先にアップグレードしてください。そうしないと、Server が結果を `lease_credential_mismatch` で拒否し、ワークフローが先に進みません。
+**Server 3.77.0 には新しい Worker が必要です。** Go 1.27.0、PHP 3.70.0、Python 2.64.0、Rust 6.17.0、TypeScript 0.7.0 以降です。Server のすぐ後にアップグレードしてください。それまで Server は古い Worker を `worker_sdk_too_old` で拒否し、その Worker のワークフローは待機します。新しい Worker が動き始めると、ワークフローは先に進みます。
 
 - **古い SDK は新しい Server で動きます。** ただし、上記の Worker は除きます。
 - **新しい SDK は古い Server で動きます。** ただし、その Server にない機能は使えません。使うと、SDK は機能名を示すエラーで止まります。
@@ -140,3 +140,4 @@ if (info.capabilities.signal_with_start !== true) {
 | `missing_control_plane_version` | `X-Durable-Workflow-Control-Plane-Version` ヘッダーに、`supported_version` のバージョンを入れて送ります |
 | `unsupported_control_plane_version` | このバージョンに対応するクライアントを使います |
 | `unsupported_protocol_version` | Worker の SDK、または Server をアップグレードします |
+| `worker_sdk_too_old` | Worker の SDK を、メッセージに示されたバージョンにアップグレードします |

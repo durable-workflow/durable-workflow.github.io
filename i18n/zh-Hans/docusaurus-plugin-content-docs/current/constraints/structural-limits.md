@@ -26,7 +26,7 @@ description: Durable Workflow Server 对每次运行在待处理工作、负载�
 | `history_transaction_rows` | 20,000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | 单次工作流任务完成写入的行数 |
 | 并行组大小 | 1,000 | 固定 | 单个并行组的成员 |
 
-值为 `0` 或更小会关闭该项限制。当 `DW_V2_LIMIT_COMMAND_BATCH_SIZE` 被设置为 `1000` 以外的任何值时，Server 会拒绝启动。memo 和搜索属性还有下文所述的固定上限。
+值为 `0` 或更小会关闭该项限制。memo 和搜索属性还有下文所述的固定上限。
 
 每次运行的历史没有上限。Server 建议在历史达到 10,000 个事件
 （`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`）或 5 MiB

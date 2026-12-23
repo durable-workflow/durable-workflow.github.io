@@ -38,8 +38,6 @@ A worker that completes a workflow task can claim the run with a
 workflow, the run and the worker's build, the TTL the worker wants, the last
 history event the cache holds, and the worker's cache metrics. The Server:
 
-- requires worker protocol `1.18` or newer, and refuses the completion with
-  `409 portable_worker_affinity_protocol_floor_unavailable` otherwise;
 - requires the worker to have registered the `sticky_execution` capability and
   marked it supported in its capability manifest, and refuses with
   `409 worker_capability_not_supported` otherwise;

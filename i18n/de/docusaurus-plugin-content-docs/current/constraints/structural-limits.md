@@ -28,9 +28,7 @@ konfigurierten Grenze.
 | `history_transaction_rows` | 20.000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | Zeilen, die ein Workflow-Task-Abschluss schreibt |
 | Größe einer Parallelgruppe | 1.000 | Fest | Mitglieder einer Parallelgruppe |
 
-Ein Wert von `0` oder darunter schaltet die jeweilige Grenze ab. Der Server
-verweigert den Start, wenn `DW_V2_LIMIT_COMMAND_BATCH_SIZE` auf einen anderen
-Wert als `1000` gesetzt ist. Memo und Suchattribute haben außerdem die unten
+Ein Wert von `0` oder darunter schaltet die jeweilige Grenze ab. Memo und Suchattribute haben außerdem die unten
 beschriebenen festen Obergrenzen.
 
 Die Historie pro Lauf ist nicht begrenzt. Der Server empfiehlt

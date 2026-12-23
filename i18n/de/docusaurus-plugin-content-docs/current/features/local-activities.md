@@ -43,9 +43,7 @@ Argumente, seine Wiederholungs- und Timeout-Einstellungen, jeden Versuch, den
 der Worker ausgeführt hat, mit seinem Ergebnis und seinen Heartbeats, sowie das
 endgültige Ergebnis oder den endgültigen Fehlschlag. Der Server:
 
-- verlangt Worker-Protokoll `1.18` oder neuer und lehnt den Abschluss andernfalls
-  mit `409 portable_worker_affinity_protocol_floor_unavailable` ab. Ab Protokoll
-  `1.19` muss der Befehl seine Versuche auflisten;
+- verlangt, dass der Befehl seine Versuche auflistet;
 - verlangt, dass der Worker, der den Task hält, die Fähigkeit
   `local_activities` registriert und in seinem Fähigkeitsmanifest als
   unterstützt markiert hat, und lehnt andernfalls mit

@@ -24,9 +24,6 @@ needs to know that the workflow accepted and applied the input, such as adding
 an item to an open order. Use a [signal](./signals.md) when a receipt is
 enough, and a [query](./queries.md) to read state without changing it.
 
-If the workflow waits for the input in a [race](./concurrency.md#selection), send a signal.
-An update doesn't end the race.
-
 ## What the Server records and refuses {#what-the-server-records-and-refuses}
 
 An update is `POST /api/workflows/{workflowId}/update/{updateName}` on the
@@ -47,9 +44,9 @@ An update goes through these stages, each recorded in the run's history:
 1. **Accepted.** The Server records the update command, an update record with
    status `accepted` and an `UpdateAccepted` event, in one transaction. The
    response carries the `update_id`.
-2. **Applied.** The worker runs the handler at the workflow's next task and
-   records `UpdateApplied`.
-3. **Completed or failed.** The worker records `UpdateCompleted` with the
+2. **Applied.** The Server hands the update to a worker with the workflow's next
+   task and records `UpdateApplied`. The worker runs the handler.
+3. **Completed or failed.** The Server records `UpdateCompleted` with the
    handler's result, or the handler's failure. A failed handler fails only the
    update; the run stays open.
 
@@ -413,8 +410,9 @@ When no validation answer arrives, nothing is admitted:
 | No worker claimed the task, or the worker didn't answer, in time. | `504`, `update_validation_task_not_claimed` or `update_validation_execution_timeout` |
 | The validator failed for a reason other than a refusal. | `409`, `update_validation_failed` |
 
-Retry these with the same request ID. A keyed retry of a rejected update
-returns the recorded rejection without running the validator again.
+Retry these with the same request ID. A rejected update keeps its request ID: a
+retry with the same arguments returns the recorded rejection without running the
+validator again. For other arguments, use a new request ID.
 
 SDKs that author validators: <SdkSupport feature="update_validators" />.
 
@@ -427,9 +425,6 @@ SDKs that author validators: <SdkSupport feature="update_validators" />.
 | TypeScript | `validator` in `setUpdateHandler()`, listed in `updateValidators` |
 
 ## Recover after an uncertain response {#recover-after-an-uncertain-response}
-
-If a wait has a deadline, keep a worker running: an update that arrives in time
-can still lose. See [Wait for a Condition](./condition-waits.md#which-input-wins).
 
 Acceptance, the handler's result and an external business effect are separate
 facts. A caller timeout can leave an accepted update still running, and a lost

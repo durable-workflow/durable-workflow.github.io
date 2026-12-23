@@ -40,8 +40,10 @@ import TabItem from '@theme/TabItem';
 Ні. **Спочатку оновіть Server,** а потім worker-и й клієнтів, коли вам буде
 зручно.
 
-**Виняток становлять worker-и, старіші за Go 0.32.0, PHP 3.49.0, Python 2.42.0 або Rust 5.11.1.** Оновіть їх раніше, ніж Server. Інакше він відхиляє їхні результати з
-`lease_credential_mismatch`, і їхні workflow не просуваються далі.
+**Server 3.77.0 потребує нових worker-ів:** Go 1.27.0, PHP 3.70.0, Python 2.64.0,
+Rust 6.17.0, TypeScript 0.7.0 або новіших. Оновіть їх одразу після Server. Доти
+він відхиляє старіший worker з `worker_sdk_too_old`, а workflow цього worker-а
+чекають. Вони продовжуються, щойно запрацює новий worker.
 
 - **Старіший SDK працює з новішим Server,** крім цих worker-ів.
 - **Новіший SDK працює зі старішим Server,** доки ви не використовуєте функцію,
@@ -155,3 +157,4 @@ if (info.capabilities.signal_with_start !== true) {
 | `missing_control_plane_version` | Надішліть заголовок `X-Durable-Workflow-Control-Plane-Version` із версією з `supported_version` |
 | `unsupported_control_plane_version` | Використайте клієнт, який підтримує цю версію |
 | `unsupported_protocol_version` | Оновіть SDK worker-а або Server |
+| `worker_sdk_too_old` | Оновіть SDK worker-а до версії з повідомлення |

@@ -21,25 +21,22 @@ consultar, reservar, executar e concluir tarefas de workflow e atividade.
 
 ## Versão do protocolo {#protocol-version}
 
-A versão atual anunciada pelo servidor é **1.20**. O protocolo segue numeração
+A versão do protocolo é **1.20**. O protocolo segue numeração
 no estilo semver:
 
 - **Major** aumenta quando uma mudança é incompatível com versões anteriores
   (novos campos obrigatórios, operações removidas, semântica de paginação alterada).
 - **Minor** aumenta para mudanças aditivas (novos campos opcionais, novos tipos de comando não terminal).
 
-Workers podem usar uma minor anterior na mesma major. Um servidor anunciando
-`1.N` aceita `X-Durable-Workflow-Protocol-Version: 1.M` quando `M <= N` e
-retorna seu `1.N` anunciado na resposta. Portanto, o servidor padrão `1.20`
-aceita requisições de `1.0` a `1.20`. Descubra a minor exigida e o perfil
-opcional de capacidades de cada SDK antes de implantar. Cabeçalhos ausentes
-ou malformados, majors diferentes e minors de worker mais novas que as do
-servidor são rejeitados por segurança.
+Um worker envia `X-Durable-Workflow-Protocol-Version: 1.20` com cada requisição, como
+fazem todos os SDKs. O Server recusa um cabeçalho ausente e qualquer outra versão. Dois
+tipos de rota também aceitam uma versão posterior: um worker que registrou
+`workflow_task_turns` envia `1.24` nas rotas dessa capacidade, e `1.21` acompanha um
+`continue_as_new` que indica um `target_build`.
 
-Os SDKs usam `1.20` por padrão. Capacidades opcionais, incluindo cancelamento
-cooperativo, continuam exigindo adesão explícita. Selecionar uma versão do
-protocolo não as habilita. A página de cada [SDK](/docs/capabilities/) mostra
-como ativá-las.
+Capacidades opcionais, incluindo cancelamento cooperativo, continuam exigindo adesão
+explícita. A versão do protocolo não as habilita. A página de cada
+[SDK](/docs/capabilities/) mostra como ativá-las.
 
 Você pode obter a descrição completa do protocolo programaticamente:
 
@@ -192,7 +189,7 @@ O histórico de um worker pode mostrar um evento de forma diferente do
 histórico da própria execução. Quando o histórico que um worker lê inclui a
 aplicação de um sinal, o evento `SignalReceived` desse sinal carrega mais um
 membro no payload, `workflow_sequence`. Ele contém a sequência do evento
-`SignalApplied` ou `ConditionWaitSatisfied` que aplicou o sinal. O evento
+`SignalApplied` que aplicou o sinal. O evento
 armazenado nunca muda, e a rota de histórico da execução e a exportação do
 histórico o mostram sem o membro. Uma vez presente, o membro nunca muda. Um
 worker que compara um `SignalReceived` em cache com uma página nova deve tratar
@@ -324,7 +321,7 @@ Tentativas antigas ou detentores incorretos são rejeitados antes de aplicar
 qualquer comando, para que um worker expirado não confirme comandos de replay
 em uma tarefa reservada novamente.
 
-Um `complete` de tarefa de workflow deve levar pelo menos um comando; um array `commands` vazio é recusado com `422`. Quando uma tarefa não tem nada novo a registrar, como a rodada de entrega de um sinal cujo handler não agenda nada ou uma rodada cujas esperas abertas ainda estão todas pendentes, encerre-a com `fail` e `failure.type: "WorkflowTaskWaitingForHistory"`:
+Um `complete` de tarefa de workflow deve levar pelo menos um comando; um array `commands` vazio é recusado com `422`. Quando uma tarefa não tem nada novo a registrar, como uma tarefa com um sinal cujo handler não agenda nada ou uma rodada cujas esperas abertas ainda estão todas pendentes, encerre-a com `fail` e `failure.type: "WorkflowTaskWaitingForHistory"`:
 
 ```json
 {
@@ -338,7 +335,7 @@ Um `complete` de tarefa de workflow deve levar pelo menos um comando; um array `
 }
 ```
 
-O Native Server responde com `outcome: "waiting_for_history"`, registra a entrega que a tarefa trazia (em uma rodada de entrega de sinal, `SignalApplied`) e não tenta a tarefa novamente. A execução aguarda o próximo despertar durável. Qualquer outro tipo de falha tenta novamente a tarefa de workflow com o próximo `workflow_task_attempt`.
+O Native Server responde com `outcome: "waiting_for_history"` e não tenta a tarefa novamente. A execução aguarda o próximo despertar durável. Se a tarefa aplicou uma atualização, conclua-a com a resposta a essa atualização. Qualquer outro tipo de falha tenta novamente a tarefa de workflow com o próximo `workflow_task_attempt`.
 
 Endpoints e corpos de requisição:
 
@@ -470,10 +467,10 @@ descreve os campos, as recusas e o histórico que cada comando registra.
 | `start_child_workflow` | não | `workflow_type`, `arguments` | Inicia uma execução de workflow filho |
 | `open_signal_wait` | não | `signal_name` | Espera por um sinal nomeado, como membro de uma seleção |
 | `open_condition_wait` | não | nenhum | Espera por uma condição, opcionalmente com timeout |
-| `resolve_condition_wait` | não | `condition_wait_id`, `satisfied` | Registra o resultado de uma espera de condição |
+| `resolve_condition_wait` | não | `sequence` | Encerra uma espera de condição cuja condição é verdadeira |
 | `cancel_selection_operation` | não | todos os campos | Cancela o membro perdedor de uma seleção |
-| `complete_update` | não | `update_id`, `result` | Aplica e conclui uma atualização aceita |
-| `fail_update` | não | `update_id`, `message` | Falha uma atualização aceita |
+| `complete_update` | não | `update_id`, `result` | Responde a uma atualização aplicada com seu resultado |
+| `fail_update` | não | `update_id`, `message` | Responde a uma atualização aplicada com uma falha |
 | `record_side_effect` | não | `result` | Registra um resultado determinístico de efeito colateral |
 | `record_version_marker` | não | `change_id`, `version`, `min_supported`, `max_supported` | Registra uma decisão de versionamento |
 | `record_local_activity` | não | `activity_type`, `outcome`, `attempts` | Informa uma atividade local e suas tentativas |
@@ -511,58 +508,60 @@ A política de novas tentativas do filho usa o mesmo objeto `max_attempts`,
 aplica após uma execução filha falhar; comandos de início inválidos são erros
 de protocolo e não consomem tentativas do filho.
 
-`complete_update` fecha a atualização aceita nomeada por `update_id` depois
-de o worker aplicar seu handler. Seu `result` usa o mesmo envelope
+`complete_update` fecha a atualização aplicada nomeada por `update_id` depois
+de o worker executar seu handler. Seu `result` usa o mesmo envelope
 `{codec, blob}` de resultados de conclusão de workflow. `fail_update` fecha
-a atualização aceita como falha e aceita `exception_class`, `exception_type`
+a atualização como falha e aceita `exception_class`, `exception_type`
 e `non_retryable` opcionais além de `message` obrigatório.
 
-Sinais elegíveis recebem uma rodada de entrega antes do [encerramento](../features/signals.md#what-the-server-records-and-refuses) bem-sucedido. Se um sinal aceito para a execução ainda não teve sua rodada de entrega quando uma conclusão traz um comando terminal, o Native Server adia o encerramento. Por exemplo, um sinal recebido antes da primeira tarefa do worker já está no histórico dessa tarefa como `SignalReceived`, sem `SignalApplied`. O recibo de conclusão ainda informa `outcome: "completed"` e `recorded: true`, mas `run_status` continua aberto (por exemplo, `"waiting"`) e `created_task_ids` nomeia uma nova tarefa de workflow que entrega o sinal, com `resume_source_kind: "workflow_signal"` e `workflow_signal_id` definido. O comando terminal não é registrado no histórico. O worker decide de novo nessa tarefa com o sinal entregue e envia o comando terminal outra vez se ele ainda se aplicar. Leia `run_status`, e não `outcome`, para saber se a execução foi encerrada. `complete_workflow` e `continue_as_new` são adiados dessa forma; `fail_workflow` não.
+Um workflow vê cada sinal que recebe antes de [encerrar](../features/signals.md#what-the-server-records-and-refuses). Se um sinal assim chegou depois da entrega da tarefa e a conclusão traz um comando terminal, o Native Server adia o encerramento. O recibo de conclusão ainda informa `outcome: "completed"` e `recorded: true`, mas `run_status` continua aberto (por exemplo, `"waiting"`) e `created_task_ids` nomeia uma nova tarefa de workflow cujo histórico aplica o sinal. O comando terminal não é registrado no histórico. O worker decide de novo nessa tarefa e envia o comando terminal outra vez se ele ainda se aplicar. Leia `run_status`, e não `outcome`, para saber se a execução foi encerrada. `complete_workflow` e `continue_as_new` são adiados dessa forma; `fail_workflow` não.
 
-### Quando um sinal cria uma tarefa de workflow {#signal-delivery-tasks}
+### Sinais e atualizações em uma tarefa de workflow {#signal-delivery-tasks}
 
-O Native Server registra todo sinal aceito como `SignalReceived` na hora. Ele
-cria uma tarefa de workflow para entregar o sinal somente quando a execução não
-tem nenhuma tarefa de workflow pronta ou sob lease e o sinal pode fazer a
-execução avançar. Quando uma tarefa de workflow já está pronta ou sob lease, o
-sinal espera essa tarefa terminar, e o Server verifica de novo nesse momento.
-Uma tarefa não reivindicada que apenas avalia uma atualização pode ser
-substituída pela tarefa de entrega.
+O Server registra um sinal como `SignalReceived` e uma atualização como
+`UpdateAccepted` assim que os aceita. Se a execução recebe a mensagem e não tem nenhuma
+tarefa de workflow aberta, o Server cria uma. Se um worker está com a tarefa da execução,
+a mensagem espera a próxima.
 
-Um sinal recebido pode fazer a execução avançar quando qualquer uma destas
-condições vale:
+Ao entregar uma tarefa de workflow, o Server aplica primeiro cada sinal e cada atualização
+que chegou antes, seja o que for que despertou a execução. Na ordem de chegada, ele
+registra:
 
-1. A execução tem uma espera de condição aberta cujo timeout ainda não
-   disparou. Qualquer sinal então se qualifica, para que o worker possa
-   avaliar a condição de novo.
-2. A execução tem uma espera de sinal aberta para esse nome de sinal, vinda de
-   [`open_signal_wait`](./workflow-task-commands.md#open_signal_wait), ou uma
-   espera de sinal reservada para esse sinal.
-3. O contrato da execução declara o nome do sinal. O contrato é
-   `declared_signals` no evento `WorkflowStarted` da execução, tirado de
-   `workflow_command_contracts` no registro do worker para o tipo de workflow.
-   Uma execução iniciada antes de qualquer worker registrar um contrato adota o
-   contrato do primeiro worker cuja conclusão o Server aceitar. Declarar
-   consultas ou atualizações sem contratos de handler não afeta quais sinais
-   estão declarados.
+- [`SignalApplied`](./history-events.md#signalapplied) para um sinal. Se uma espera de
+  sinal aberta recebe o sinal, ele traz seu `signal_wait_id` e sua `sequence`. Se a espera
+  pertence a uma seleção, segue-se `SelectionResolved`.
+- [`UpdateApplied`](./history-events.md#updateapplied) para uma atualização, com seus
+  argumentos e `sequence`, o passo do workflow antes do qual a atualização vem.
 
-Um sinal que não atende a nenhuma dessas condições continua recebido e é
-aplicado na próxima tarefa de workflow da execução, seja qual for a origem
-dela. Os sinais são entregues um de cada vez, o recebido primeiro antes. Uma
-atualização aceita é entregue primeiro, a menos que um sinal recebido antes
-dela ainda não tenha sido aplicado.
+O worker os lê no histórico da tarefa. Nenhum outro campo da tarefa indica um sinal ou uma
+atualização. O lugar desses eventos diz quando o workflow viu a mensagem: antes do próximo
+passo que o histórico registra. No replay, os handlers são executados ali, na mesma ordem,
+antes que o workflow continue.
 
-A tarefa de entrega traz `workflow_wait_kind: "signal"`,
-`open_wait_id: "signal-application:{signal_id}"`,
-`resume_source_kind: "workflow_signal"`, `resume_source_id` e
-`workflow_signal_id` definidos com o ID do sinal, `signal_name`,
-`workflow_command_id` e, quando o sinal resolve uma espera, `signal_wait_id`.
-Sua conclusão registra `SignalApplied` (ou `ConditionWaitSatisfied` quando o
-sinal satisfaz uma espera de condição). A partir daí, o evento `SignalReceived`
-no histórico do worker traz o membro tardio
-[`workflow_sequence`](./history-events.md#late-workflow-sequence). Veja a
-[referência de eventos de histórico](./history-events.md#signals) para o
-payload de cada evento.
+**Quais sinais uma execução recebe.** Uma execução recebe um sinal quando há uma espera
+aberta para ele, quando há qualquer condição aberta ou quando o workflow declara um handler
+para ele. As declarações são `declared_signals` no evento `WorkflowStarted` da execução,
+tiradas de `workflow_command_contracts` no registro do worker. Uma execução que começou
+antes de algum worker registrar um contrato recebe o contrato do primeiro worker cuja
+conclusão o Server aceita.
+
+Ficam para uma tarefa posterior:
+
+- um sinal que nada na execução recebe ainda;
+- uma atualização para a qual o worker que reivindica não tem handler, e o que chegou
+  depois dela;
+- o que chegou depois de um limite de tempo, enquanto uma mensagem anterior ainda pode
+  encerrar essa espera a tempo;
+- o que sobra depois de 1000 mensagens;
+- uma atualização que chegou depois que o workflow recebeu seu cancelamento. Ela é encerrada
+  com a execução.
+
+**Responda a cada atualização.** Uma atualização com `UpdateApplied` e sem
+`UpdateCompleted` está aberta. O worker executa seu handler e a responde com
+[`complete_update`](./workflow-task-commands.md#complete_update) ou
+[`fail_update`](./workflow-task-commands.md#fail_update). O workflow continua na mesma
+conclusão. Se o worker morre ou falha a tarefa, o próximo worker encontra as mesmas
+atualizações aplicadas e abertas.
 
 Se um comando de cancelamento ou terminação fechar a execução enquanto uma
 tarefa de workflow está sob lease, chamadas `history`, `heartbeat`, `complete`
@@ -578,12 +577,9 @@ do payload durável da tarefa:
 
 | Campo | Significado |
 |------|---------|
-| `workflow_wait_kind` | Espera aplicada pela tarefa: `update`, `signal`, `activity`, `child`, `condition`, `timer` ou `null` para tarefas comuns de replay/início |
-| `open_wait_id` | Identidade estável da espera, como `update:{id}` ou `signal-application:{id}` |
-| `resume_source_kind` / `resume_source_id` | Origem durável que despertou a tarefa, como `workflow_update`, `workflow_signal`, `activity_execution`, `timer` ou `child_workflow_run` |
-| `workflow_update_id` | ID da atualização aceita quando a tarefa aplica uma atualização |
-| `workflow_signal_id` | ID do sinal aceito quando a tarefa aplica um sinal |
-| `signal_name` / `signal_wait_id` | Destino do sinal e identidade estável da espera quando a tarefa aplica um sinal ou espera por sinal com temporizador |
+| `workflow_wait_kind` | Espera cujo resultado despertou a tarefa: `activity`, `child`, `condition` ou `timer`. `null` em um início, um replay comum, um sinal e uma atualização |
+| `open_wait_id` | Identidade estável da espera, como `activity:{id}` ou `timer:{id}` |
+| `resume_source_kind` / `resume_source_id` | Origem durável que despertou a tarefa, como `activity_execution`, `timer` ou `child_workflow_run` |
 | `workflow_command_id` | ID do comando do plano de controle que produziu a tarefa, quando disponível |
 | `activity_execution_id` / `activity_attempt_id` / `activity_type` | Identificadores da atividade quando a tarefa retoma após uma atividade concluída ou com falha |
 | `child_call_id` / `child_workflow_run_id` | Identificadores de espera por filho quando a tarefa resolve um workflow filho |
@@ -591,69 +587,34 @@ do payload durável da tarefa:
 | `condition_key` / `condition_definition_fingerprint` | Rótulo estável de condição e fingerprint do predicado quando registrados por uma espera de condição com temporizador |
 | `workflow_sequence` / `workflow_event_type` | Sequência de histórico e tipo do evento para tarefas de resolução de atividade, filho e temporizador baseadas em eventos |
 
-Campos não aplicáveis são `null`. Workers SDK devem preferir esses campos a
-varrer o histórico para correlacionar uma tarefa sob lease a atualização
-aceita, sinal, resultado de atividade, resolução de filho ou espera com
-temporizador. Retomadas de temporizador puro definem
-`workflow_wait_kind: "timer"`, `open_wait_id: "timer:{timer_id}"`,
-`resume_source_kind: "timer"` e `timer_id`. Retomadas por sinal definem
-`workflow_wait_kind: "signal"` e `signal_name`; tarefas de aplicação de sinal
-aceito também definem `workflow_signal_id`, e esperas por sinal com
-temporizador definem `signal_wait_id` com o `timer_id` disparado. Retomadas de
-timeout de condição definem `workflow_wait_kind: "condition"`,
-`condition_wait_id` e, para esperas com chave, `condition_key` e
-`condition_definition_fingerprint`.
+Campos não aplicáveis são `null`. Um worker pode usá-los para relacionar a tarefa ao
+resultado que a despertou. O que o workflow faz é decidido pelo histórico.
 
-Retomadas de atividade definem `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` e `activity_execution_id` com a execução da atividade, `activity_attempt_id` e `activity_type`, além de `workflow_sequence` e `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` ou `ActivityTimedOut`).
+`started_at` é a hora da reivindicação. Depois de uma
+[espera de condição](./workflow-task-commands.md#resolve_condition_wait), essa é a hora do
+workflow.
 
 ### Procurar um sinal antes de abrir uma espera {#signal-before-wait}
 
-O Server oferece cada sinal uma única vez, em sua tarefa de entrega. Se o
-workflow não tem nenhuma espera aberta nesse momento, o worker conclui a tarefa
-sem comando e precisa guardar o sinal para uma espera posterior. O Server não
-conecta um sinal aplicado a uma espera aberta depois. Essa espera ficaria
-aberta.
+O Server aplica cada sinal uma vez. Se o workflow declara um handler para ele ou espera uma
+condição, um sinal pode ser aplicado antes que o workflow chegue à sua espera por ele. O
+Server não liga um sinal aplicado a uma espera aberta depois. Ela continuaria aberta.
 
-Por isso, antes de enviar `open_signal_wait`, o worker procura um sinal com esse
-nome que o workflow ainda não tenha usado. Antes de enviar uma seleção, ele procura
-um sinal que um membro aguarda ou que torna verdadeira a condição de um membro:
+Por isso, antes de enviar `open_signal_wait`, um worker procura em todo o histórico um
+`SignalApplied` com esse nome que o workflow ainda não usou. Antes de enviar uma seleção, ele
+procura um sinal que algum dos membros espera. Se houver um, o workflow o recebe e o worker
+não envia nenhuma espera. O replay precisa chegar à mesma decisão a partir do histórico.
 
-1. **Em todo o histórico.** `SignalApplied` é registrado quando a tarefa de
-   entrega é concluída. O resultado de uma atividade ou de um temporizador que chega
-   enquanto essa tarefa está sob lease é registrado antes desse evento. O workflow então continua a partir do
-   resultado, e o sinal aparece mais adiante no histórico:
+Um sinal que só tem `SignalReceived` é diferente. O worker abre a espera, e o Server aplica o
+sinal a ela quando entrega a próxima tarefa.
 
-   ```text
-   SignalReceived      go
-   ActivityScheduled   sequence 1
-   ActivityCompleted   sequence 1   the workflow comes to its wait here
-   SignalApplied       go           the signal that the wait needs
-   ```
+### Avaliar as condições em cada tarefa {#condition-after-signal}
 
-2. **Na própria tarefa.** Uma tarefa de entrega informa seu sinal em
-   `workflow_signal_id`. O histórico ainda não contém o `SignalApplied` dele.
-
-Se houver um, o workflow o recebe e o worker não envia nenhuma espera. O replay
-precisa chegar à mesma decisão a partir do histórico.
-
-Uma seleção tem um terceiro caso: `SignalReceived` está no histórico, mas a
-tarefa de entrega do sinal ainda não foi executada. O worker então conclui sua
-tarefa sem comando, para que nenhum membro comece. Em seguida vem a tarefa de
-entrega, que decide a seleção.
-
-### Abrir uma condição de novo depois de um sinal {#condition-after-signal}
-
-Quando o Server aplica um sinal, ele fecha uma espera de condição aberta: entre
-aquelas cujo timeout ainda não disparou, a última que foi aberta. Se essa espera
-for membro de um grupo paralelo, as outras esperas de condição do grupo também
-são fechadas. Todas as demais esperas de condição continuam abertas, inclusive
-uma que perdeu uma seleção.
-
-Depois de um sinal, o worker avalia todas as condições que o workflow aguarda.
-Das que ainda são falsas, ele envia `open_condition_wait` apenas para as esperas
-que o Server fechou. O Server ignora o comando para uma espera que ainda está
-aberta; ele a reconhece pelo
-[`condition_wait_occurrence_id`](./workflow-task-commands.md#open_condition_wait).
+Um sinal ou uma atualização não encerra uma espera de condição, porque só o worker pode dizer
+se a condição é verdadeira. Em cada tarefa, depois da execução dos handlers, o worker avalia
+cada condição aberta. Ele envia
+[`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait) para uma
+verdadeira e nada para uma falsa. Ele nunca reabre uma espera.
 
 ## Tarefas de consulta {#query-tasks}
 
@@ -702,7 +663,7 @@ Resposta de poll:
     "lease_owner": "py-worker-1",
     "lease_expires_at": "2026-04-18T12:00:00.000000Z"
   },
-  "protocol_version": "1.13",
+  "protocol_version": "1.20",
   "server_capabilities": { "query_tasks": true }
 }
 ```

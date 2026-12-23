@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: Referência de configuração do Server
-description: Variáveis de ambiente, valores padrão, nomes antigos e configurações de banco de dados do Durable Workflow Server.
+description: Variáveis de ambiente, valores padrão e configurações de banco de dados do Durable Workflow Server.
 tags:
   - server
   - config
@@ -43,12 +43,12 @@ O Server também lê estas configurações:
 - `DW_BIND_ADDRESS`: o endereço de escuta. O binário usa `127.0.0.1:8080` por padrão; a imagem publicada define `0.0.0.0:8080`.
 - `DW_RUST_MAINTENANCE_LOOP`: `1` ou `true` adiciona a passagem de reparo (reparo de tarefas e timeouts de atividades) ao loop interno de timers e agendamentos. A imagem publicada define `1`, pois não tem agendador separado.
 - `DW_RUST_EXPERIMENTAL`: exigido como `1` apenas por compilações de desenvolvimento sem versão de release. As imagens de release não precisam dele.
-- `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` (nome antigo `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`): o máximo de linhas que uma conclusão de tarefa de workflow pode gravar em uma única transação.
-- `DW_WORKER_LEASE_CREDENTIAL`, `DW_WORKER_REGISTRATION_RETENTION_SECONDS`, `DW_HTTP_ACCESS_LOG`, `DW_HTTP_BODY_READ_TIMEOUT_SECONDS`, `DW_TRANSITION_RUN_SNAPSHOT` e os limites de aviso e de fan-out do histórico. A [referência de variáveis de ambiente do Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference) descreve essas e todas as outras configurações.
+- `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`: o máximo de linhas que uma conclusão de tarefa de workflow pode gravar em uma única transação.
+- `DW_WORKER_REGISTRATION_RETENTION_SECONDS`, `DW_HTTP_ACCESS_LOG`, `DW_HTTP_BODY_READ_TIMEOUT_SECONDS`, `DW_TRANSITION_RUN_SNAPSHOT` e os limites de aviso e de fan-out do histórico. A [referência de variáveis de ambiente do Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference) descreve essas e todas as outras configurações.
 - `DW_VIEWER_TOKEN`: um token `viewer` somente leitura. Ele deve ser diferente de todos os outros tokens.
-- `DW_WATERLINE_ENABLED` (padrão `false`), `DW_WATERLINE_PATH` (padrão `/waterline`), `DW_WATERLINE_COOKIE_SECURE` (por padrão, `false` só para uma página em `http://localhost`), `DW_WATERLINE_SESSION_TTL_SECONDS` (padrão `28800`), `DW_WATERLINE_SESSION_IDLE_SECONDS` (padrão `1800`), `DW_WATERLINE_ENV_NAME` e `DW_WATERLINE_ENV_COLOR` (nomes antigos `WATERLINE_ENV_NAME` e `WATERLINE_ENV_COLOR`): a [interface Waterline integrada](/docs/monitoring#built-in-waterline).
-- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (padrão `false`): `true` ou `1` admite uma cadeia de causas nos relatos de falha de atividades remotas e anuncia a capacidade `activity_failure_cause_chain`. Qualquer valor diferente de `true`, `false`, `1` ou `0` impede a inicialização. Desativá-la mantém as cadeias guardadas e a restrição de leitores. Veja a ordem de implantação em [Cadeias de causas de falhas de atividade](/docs/failures-and-recovery#activity-failure-cause-chains).
-- As chaves de Avro JSON, todas com padrão `false`: `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`, `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED`, `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED`, `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED`, `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`, `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`, `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`, `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED`, `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`, `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` e `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`. Cada uma aceita `true`, `false`, `1` ou `0`. Qualquer outro valor, ou uma chave ativada sem as chaves de que depende, impede a inicialização. [Escreva um worker sem SDK](/docs/polyglot/worker-without-sdk/#server-settings) indica de quais você precisa.
+- `DW_WATERLINE_ENABLED` (padrão `false`), `DW_WATERLINE_PATH` (padrão `/waterline`), `DW_WATERLINE_COOKIE_SECURE` (por padrão, `false` só para uma página em `http://localhost`), `DW_WATERLINE_SESSION_TTL_SECONDS` (padrão `28800`), `DW_WATERLINE_SESSION_IDLE_SECONDS` (padrão `1800`), `DW_WATERLINE_ENV_NAME` e `DW_WATERLINE_ENV_COLOR`: a [interface Waterline integrada](/docs/monitoring#built-in-waterline).
+- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (padrão `false`): `true` ou `1` admite uma cadeia de causas nos relatos de falha de atividades remotas e anuncia a capacidade `activity_failure_cause_chain`.Desativá-la mantém as cadeias guardadas e a restrição de leitores. Veja a ordem de implantação em [Cadeias de causas de falhas de atividade](/docs/failures-and-recovery#activity-failure-cause-chains).
+- As chaves de Avro JSON, todas com padrão `false`: `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`, `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED`, `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED`, `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED`, `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`, `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`, `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`, `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED`, `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`, `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` e `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`. Uma chave ativada sem as chaves de que depende impede a inicialização. [Escreva um worker sem SDK](/docs/polyglot/worker-without-sdk/#server-settings) indica de quais você precisa.
 
 ## Quando as alterações entram em vigor {#how-changes-take-effect}
 
@@ -68,37 +68,28 @@ As configurações do operador armazenadas no banco de dados têm outro ciclo de
 
 Os valores padrão e os limites `DW_*` desta referência continuam sendo configurações do processo, a menos que uma operação documentada do plano de controle altere explicitamente o estado armazenado. O Server não consulta periodicamente os arquivos de configuração em busca de alterações.
 
-## Como o contrato é aplicado {#how-the-contract-is-enforced}
+## O que o Server verifica na inicialização {#how-the-contract-is-enforced}
 
-Na inicialização, o Server avisa quando encontra variáveis `DW_*` desconhecidas ou nomes antigos. Defina `DW_ENV_AUDIT_STRICT=1` para que ele se recuse a iniciar em vez de iniciar com avisos.
+O Server não inicia se uma configuração tiver um valor que ele não aceita, e informa qual é a configuração. Uma chave aceita `true`, `1`, `yes`, `on`, `false`, `0`, `no` ou `off`. Um número não tem unidade: `30`, e não `30s`.
 
-```bash
-DW_ENV_AUDIT_STRICT=1
-DW_AUTH_DRIVER=token
-DW_AUTH_TOKEN="${DW_AUTH_TOKEN}"
-DW_ADMIN_TOKEN="${DW_ADMIN_TOKEN}"
-DW_OPERATOR_TOKEN="${DW_OPERATOR_TOKEN}"
-DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
-```
-
-Os nomes antigos são usados apenas como alternativa. Prefira o nome `DW_*` em toda nova implantação e trate os avisos sobre nomes antigos como uma migração pendente, mesmo quando o Server ainda respeita o valor.
+Um nome `DW_*` desconhecido, como um erro de digitação, não tem efeito, e o Server registra um aviso com o nome. Com `DW_ENV_AUDIT_STRICT=1`, ele não inicia.
 
 ## Identidade e modo do Server {#server-identity-and-mode}
 
-| Variável | Valor padrão | Finalidade | Alias antigo |
-| --- | --- | --- | --- |
-| `DW_SERVER_ID` | nome do host | Identificador deste processo do Server, informado como `server_id` na descoberta do cluster. Dê um próprio a cada réplica. | `WORKFLOW_SERVER_ID` |
-| `DW_SERVER_KEY` | não definido | Chave que assina os tokens de continuação das listas de agendamentos. Se não for definida, o Server usa `APP_KEY` e, depois, `DW_AUTH_TOKEN`. Dê o mesmo valor a todas as réplicas. | - |
+| Variável | Valor padrão | Finalidade |
+| --- | --- | --- |
+| `DW_SERVER_ID` | nome do host | Identificador deste processo do Server, informado como `server_id` na descoberta do cluster. Dê um próprio a cada réplica. |
+| `DW_SERVER_KEY` | não definido | Chave que assina os tokens de continuação das listas de agendamentos. Se não for definida, o Server usa `DW_AUTH_TOKEN`. Dê o mesmo valor a todas as réplicas. |
 
 ## Autenticação {#authentication}
 
-| Variável | Valor padrão | Finalidade | Alias antigo |
-| --- | --- | --- | --- |
-| `DW_AUTH_DRIVER` | `token` | Apenas `token` é aceito. Compilações de desenvolvimento também aceitam `none`, que admite todas as requisições como administrador. | `WORKFLOW_SERVER_AUTH_DRIVER` |
-| `DW_AUTH_TOKEN` | obrigatório | Token bearer compartilhado obrigatório. Sem nenhum token de papel definido, ele tem acesso total. Quando há um token de papel, ele funciona como token de administrador e deixa de ter acesso às rotas de workers. | `WORKFLOW_SERVER_AUTH_TOKEN` |
-| `DW_WORKER_TOKEN` | não definido | Token bearer para registro, polling, heartbeats e conclusão de tarefas dos workers. | `WORKFLOW_SERVER_WORKER_TOKEN` |
-| `DW_OPERATOR_TOKEN` | não definido | Token bearer para leituras e operações do operador no plano de controle. | `WORKFLOW_SERVER_OPERATOR_TOKEN` |
-| `DW_ADMIN_TOKEN` | não definido | Token bearer para alterações de namespaces, retenção e outras operações administrativas. | `WORKFLOW_SERVER_ADMIN_TOKEN` |
+| Variável | Valor padrão | Finalidade |
+| --- | --- | --- |
+| `DW_AUTH_DRIVER` | `token` | Apenas `token` é aceito. Compilações de desenvolvimento também aceitam `none`, que admite todas as requisições como administrador. |
+| `DW_AUTH_TOKEN` | obrigatório | Token bearer compartilhado obrigatório. Sem nenhum token de papel definido, ele tem acesso total. Quando há um token de papel, ele funciona como token de administrador e deixa de ter acesso às rotas de workers. |
+| `DW_WORKER_TOKEN` | não definido | Token bearer para registro, polling, heartbeats e conclusão de tarefas dos workers. |
+| `DW_OPERATOR_TOKEN` | não definido | Token bearer para leituras e operações do operador no plano de controle. |
+| `DW_ADMIN_TOKEN` | não definido | Token bearer para alterações de namespaces, retenção e outras operações administrativas. |
 
 Use credenciais com escopo por papel em produção.
 
@@ -106,51 +97,51 @@ Use credenciais com escopo por papel em produção.
 
 Esses valores controlam os prazos de long polling e o número de polls que um nó mantém em espera.
 
-| Variável | Valor padrão | Finalidade | Alias antigo |
-| --- | --- | --- | --- |
-| `DW_WORKER_POLL_TIMEOUT` | `30` | Espera padrão quando o poll omite `timeout_seconds`. O valor enviado pelo SDK prevalece; este não é o máximo. Veja os [orçamentos de timeout completos](../deployment.md#worker-long-poll-timeout-budgets). | `WORKFLOW_SERVER_WORKER_POLL_TIMEOUT` |
-| `DW_WORKER_LONG_POLL_MAX_CONCURRENT` | não definido | Limite, para todo o nó, das esperas de polls de workflow e atividade. Um poll que esperaria além dele recebe na hora `429 long_poll_capacity_exhausted` e `Retry-After: 1`. Se não for definido, as esperas não têm limite. `0` recusa todas as esperas. Os polls de tarefas de consulta têm seu próprio limite. | `WORKFLOW_SERVER_WORKER_LONG_POLL_MAX_CONCURRENT` |
-| `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | não definido | Conexões de banco de dados do pool de requisições que as sondagens dos polls de workers deixam livres para requisições de saúde, prontidão e plano de controle. Se não for definido, nenhuma é reservada. | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
-| `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Máximo de tarefas de workflow com lease de cada worker obsoleto que uma sondagem de poll recupera; no mínimo 1. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
+| Variável | Valor padrão | Finalidade |
+| --- | --- | --- |
+| `DW_WORKER_POLL_TIMEOUT` | `30` | Espera padrão quando o poll omite `timeout_seconds`. O valor enviado pelo SDK prevalece; este não é o máximo. Veja os [orçamentos de timeout completos](../deployment.md#worker-long-poll-timeout-budgets). |
+| `DW_WORKER_LONG_POLL_MAX_CONCURRENT` | não definido | Limite, para todo o nó, das esperas de polls de workflow e atividade. Um poll que esperaria além dele recebe na hora `429 long_poll_capacity_exhausted` e `Retry-After: 1`. Se não for definido, as esperas não têm limite. `0` recusa todas as esperas. Os polls de tarefas de consulta têm seu próprio limite. |
+| `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | não definido | Conexões de banco de dados do pool de requisições que as sondagens dos polls de workers deixam livres para requisições de saúde, prontidão e plano de controle. Se não for definido, nenhuma é reservada. |
+| `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Máximo de tarefas de workflow com lease de cada worker obsoleto que uma sondagem de poll recupera; no mínimo 1. |
 
 A execução sticky não tem variáveis de ambiente próprias na imagem do Server. Consulte [Execução sticky](/docs/features/sticky-execution/) para ver as configurações em cada SDK.
 
 ## Protocolo de workers e transporte de consultas {#worker-protocol-and-query-transport}
 
-| Variável | Valor padrão | Finalidade | Alias antigo |
-| --- | --- | --- | --- |
-| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Tamanho de página padrão para leituras de histórico dos workers. | `WORKFLOW_SERVER_HISTORY_PAGE_SIZE_DEFAULT` |
-| `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Tamanho máximo de página respeitado nas leituras de histórico dos workers. Cada página contém de 1 a 1000 eventos. | `WORKFLOW_SERVER_HISTORY_PAGE_SIZE_MAX` |
-| `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | Segundos que o plano de controle espera pelo resultado de um validador síncrono antes de aceitar uma atualização. | `WORKFLOW_SERVER_UPDATE_VALIDATION_TIMEOUT` |
-| `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Segundos durante os quais um validador mantém o lease de uma tarefa antes que um worker substituto com capacidade de validação possa tentar novamente. | `WORKFLOW_SERVER_UPDATE_VALIDATION_LEASE_TIMEOUT` |
-| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | Segundos que o plano de controle espera pela resposta do worker a uma tarefa de consulta. | `WORKFLOW_SERVER_QUERY_TASK_TIMEOUT` |
-| `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | Prazo do lease das tarefas de consulta entregues aos workers; no mínimo 1 segundo. Um lease nunca dura mais que o prazo original da consulta. | `WORKFLOW_SERVER_QUERY_TASK_LEASE_TIMEOUT` |
-| `DW_QUERY_TASK_TTL_SECONDS` | `180` | Tempo mínimo, em segundos, durante o qual o Server mantém as linhas de resultados de consultas. Ele as mantém por mais tempo quando o timeout da consulta e o do lease exigem. | `WORKFLOW_SERVER_QUERY_TASK_TTL_SECONDS` |
-| `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | Máximo de segundos que cada polling de consultas ocioso espera. | `WORKFLOW_SERVER_QUERY_TASK_POLL_TIMEOUT` |
-| `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | não definido | Limite, para todo o nó, das esperas de polls de tarefas de consulta e de validação de atualizações, separado de `DW_WORKER_LONG_POLL_MAX_CONCURRENT`. Uma tarefa de consulta pendente ainda é obtida antes de o poll começar a esperar. Se não for definido, as esperas não têm limite. | `WORKFLOW_SERVER_QUERY_TASK_POLL_MAX_CONCURRENT` |
-| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Prazo padrão do lease de uma tarefa de workflow, em segundos. | `WORKFLOW_TASK_TIMEOUT` |
-| `DW_ACTIVITY_TASK_TIMEOUT` | `300` | Prazo padrão do lease de uma tarefa de atividade, um inteiro de 1 a 86400 segundos. Qualquer outro valor impede a inicialização. | `ACTIVITY_TASK_TIMEOUT` |
-| `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Segundos após o heartbeat de um worker até considerar seu registro obsoleto. | `WORKFLOW_SERVER_WORKER_STALE_AFTER_SECONDS` |
-| `DW_WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10` | Cadência em segundos anunciada aos SDKs nas confirmações de registro e heartbeat do worker. | `WORKFLOW_SERVER_WORKER_HEARTBEAT_INTERVAL_SECONDS` |
+| Variável | Valor padrão | Finalidade |
+| --- | --- | --- |
+| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Tamanho de página padrão para leituras de histórico dos workers. |
+| `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Tamanho máximo de página respeitado nas leituras de histórico dos workers. Cada página contém de 1 a 1000 eventos. |
+| `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | Segundos que o plano de controle espera pelo resultado de um validador síncrono antes de aceitar uma atualização. |
+| `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Segundos durante os quais um validador mantém o lease de uma tarefa antes que um worker substituto com capacidade de validação possa tentar novamente. |
+| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | Segundos que o plano de controle espera pela resposta do worker a uma tarefa de consulta. |
+| `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | Prazo do lease das tarefas de consulta entregues aos workers; no mínimo 1 segundo. Um lease nunca dura mais que o prazo original da consulta. |
+| `DW_QUERY_TASK_TTL_SECONDS` | `180` | Tempo mínimo, em segundos, durante o qual o Server mantém as linhas de resultados de consultas. Ele as mantém por mais tempo quando o timeout da consulta e o do lease exigem. |
+| `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | Máximo de segundos que cada polling de consultas ocioso espera. |
+| `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | não definido | Limite, para todo o nó, das esperas de polls de tarefas de consulta e de validação de atualizações, separado de `DW_WORKER_LONG_POLL_MAX_CONCURRENT`. Uma tarefa de consulta pendente ainda é obtida antes de o poll começar a esperar. Se não for definido, as esperas não têm limite. |
+| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | Prazo padrão do lease de uma tarefa de workflow, em segundos. |
+| `DW_ACTIVITY_TASK_TIMEOUT` | `300` | Prazo padrão do lease de uma tarefa de atividade, um inteiro de 1 a 86400 segundos. Qualquer outro valor impede a inicialização. |
+| `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Segundos após o heartbeat de um worker até considerar seu registro obsoleto. |
+| `DW_WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10` | Cadência em segundos anunciada aos SDKs nas confirmações de registro e heartbeat do worker. |
 
 ## Limites, retenção e métricas {#limits-retention-and-metrics}
 
 Essas opções controlam os limites das requisições e o crescimento limitado. Se uma aplicação se aproxima desses valores com frequência, prefira payloads menores, armazenamento externo de payloads ou continue-as-new em vez de aumentar os limites por padrão.
 
-| Variável | Valor padrão | Finalidade | Alias antigo |
-| --- | --- | --- | --- |
-| `DW_HISTORY_RETENTION_DAYS` | `30` | Dias de retenção padrão do histórico de execuções encerradas quando o namespace não os substitui, um inteiro de 1 a 365. Qualquer outro valor impede a inicialização. | `WORKFLOW_HISTORY_RETENTION_DAYS` |
-| `DW_MAX_PAYLOAD_BYTES` | `2097152` | Máximo de bytes serializados de um payload. | `WORKFLOW_MAX_PAYLOAD_BYTES` |
-| `DW_EXTERNAL_PAYLOAD_MAX_BYTES` | `67108864` | Tamanho máximo codificado em bytes (64 MiB) aceito pelo transporte autenticado de envio e leitura de payloads externos. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_MAX_BYTES` |
-| `DW_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` | `30` | Orçamento em segundos das requisições de envio e leitura anunciado pelo Server aos clientes. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` |
-| `DW_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` | `3600` | Segundos que um payload externo enviado pode permanecer sem reivindicação antes de sua referência opaca expirar. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` |
-| `DW_MAX_MEMO_BYTES` | `262144` | Máximo de bytes serializados do memo de um agendamento. `DW_V2_LIMIT_MEMO_SIZE_BYTES` limita o memo de uma execução de workflow. | `WORKFLOW_MAX_MEMO_BYTES` |
-| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | Máximo de atributos de pesquisa personalizados registrados em um namespace. | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
-| `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | `128` | Comprimento máximo em bytes de uma chave de atributo de pesquisa. | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` |
-| `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` | `2048` | Tamanho máximo em bytes do valor textual de um atributo de pesquisa. | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` |
-| `DW_MAX_PENDING_ACTIVITIES` | `2000` | Anunciado como `limits.max_pending_activities` na descoberta do cluster. O limite que o Server aplica é `DW_V2_LIMIT_PENDING_ACTIVITIES`. | `WORKFLOW_MAX_PENDING_ACTIVITIES` |
-| `DW_MAX_PENDING_CHILDREN` | `2000` | Anunciado como `limits.max_pending_children` na descoberta do cluster. O limite que o Server aplica é `DW_V2_LIMIT_PENDING_CHILDREN`. | `WORKFLOW_MAX_PENDING_CHILDREN` |
-| `DW_COMPRESSION_ENABLED` | `true` | Compacta respostas JSON de 1024 bytes ou mais com gzip ou deflate quando o `Accept-Encoding` da requisição permite. | `WORKFLOW_SERVER_COMPRESSION_ENABLED` |
+| Variável | Valor padrão | Finalidade |
+| --- | --- | --- |
+| `DW_HISTORY_RETENTION_DAYS` | `30` | Dias de retenção padrão do histórico de execuções encerradas quando o namespace não os substitui, um inteiro de 1 a 365. Qualquer outro valor impede a inicialização. |
+| `DW_MAX_PAYLOAD_BYTES` | `2097152` | Máximo de bytes serializados de um payload. |
+| `DW_EXTERNAL_PAYLOAD_MAX_BYTES` | `67108864` | Tamanho máximo codificado em bytes (64 MiB) aceito pelo transporte autenticado de envio e leitura de payloads externos. |
+| `DW_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` | `30` | Orçamento em segundos das requisições de envio e leitura anunciado pelo Server aos clientes. |
+| `DW_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` | `3600` | Segundos que um payload externo enviado pode permanecer sem reivindicação antes de sua referência opaca expirar. |
+| `DW_MAX_MEMO_BYTES` | `262144` | Máximo de bytes serializados do memo de um agendamento. `DW_V2_LIMIT_MEMO_SIZE_BYTES` limita o memo de uma execução de workflow. |
+| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | Máximo de atributos de pesquisa personalizados registrados em um namespace. |
+| `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | `128` | Comprimento máximo em bytes de uma chave de atributo de pesquisa. |
+| `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` | `2048` | Tamanho máximo em bytes do valor textual de um atributo de pesquisa. |
+| `DW_MAX_PENDING_ACTIVITIES` | `2000` | Anunciado como `limits.max_pending_activities` na descoberta do cluster. O limite que o Server aplica é `DW_V2_LIMIT_PENDING_ACTIVITIES`. |
+| `DW_MAX_PENDING_CHILDREN` | `2000` | Anunciado como `limits.max_pending_children` na descoberta do cluster. O limite que o Server aplica é `DW_V2_LIMIT_PENDING_CHILDREN`. |
+| `DW_COMPRESSION_ENABLED` | `true` | Compacta respostas JSON de 1024 bytes ou mais com gzip ou deflate quando o `Accept-Encoding` da requisição permite. |
 
 ## Limites na fronteira de requisições do Server {#server-request-boundary-limits}
 
@@ -235,53 +226,53 @@ Para manter uma conclusão dentro do limite:
 
 ## Auditoria de inicialização {#startup-audit}
 
-| Variável | Valor padrão | Finalidade | Alias antigo |
-| --- | --- | --- | --- |
-| `DW_ENV_AUDIT_STRICT` | `0` | `1` impede a inicialização quando a auditoria encontra nomes `DW_*` desconhecidos ou nomes antigos. | - |
+| Variável | Valor padrão | Finalidade |
+| --- | --- | --- |
+| `DW_ENV_AUDIT_STRICT` | `0` | `1` impede a inicialização quando o ambiente contém um nome `DW_*` desconhecido. |
 
 ## Configurações do motor de workflows {#workflow-engine-settings}
 
 Estas configurações do motor de workflows usam o prefixo `DW_V2_*`.
 
-| Variável | Valor padrão | Finalidade | Alias antigo |
-| --- | --- | --- | --- |
-| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `10000` | Número de eventos de histórico a partir do qual se recomenda continue-as-new. | `WORKFLOW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` |
-| `DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` | `5242880` | Tamanho em bytes do histórico serializado a partir do qual se recomenda continue-as-new. | `WORKFLOW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` |
-| `DW_V2_HISTORY_EXPORT_SIGNING_KEY` | não definido | Chave HMAC opcional para autenticar os arquivos de exportação do histórico. | `WORKFLOW_V2_HISTORY_EXPORT_SIGNING_KEY` |
-| `DW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` | não definido | Identificador da chave registrado junto às exportações assinadas do histórico. | `WORKFLOW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` |
-| `DW_V2_UPDATE_WAIT_COMPLETION_TIMEOUT_SECONDS` | `10` | Segundos que o Server espera para que uma atualização alcance uma etapa terminal quando a requisição omite `wait_timeout_seconds`. Valores acima de 60 são tratados como 60. | `WORKFLOW_V2_UPDATE_WAIT_COMPLETION_TIMEOUT_SECONDS` |
-| `DW_V2_LIMIT_PENDING_ACTIVITIES` | `2000` | Atividades pendentes ou em execução que uma execução pode ter. | `WORKFLOW_V2_LIMIT_PENDING_ACTIVITIES` |
-| `DW_V2_LIMIT_PENDING_CHILDREN` | `1000` | Workflows filhos abertos que uma execução pode ter. | `WORKFLOW_V2_LIMIT_PENDING_CHILDREN` |
-| `DW_V2_LIMIT_PENDING_TIMERS` | `2000` | Temporizadores pendentes que uma execução pode ter. | `WORKFLOW_V2_LIMIT_PENDING_TIMERS` |
-| `DW_V2_LIMIT_PENDING_SIGNALS` | `5000` | Sinais recebidos que uma execução pode ter. | `WORKFLOW_V2_LIMIT_PENDING_SIGNALS` |
-| `DW_V2_LIMIT_PENDING_UPDATES` | `500` | Atualizações aceitas que uma execução pode ter. | `WORKFLOW_V2_LIMIT_PENDING_UPDATES` |
-| `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | `2097152` | Bytes de um payload serializado. | `WORKFLOW_V2_LIMIT_PAYLOAD_SIZE_BYTES` |
-| `DW_V2_LIMIT_MEMO_SIZE_BYTES` | `262144` | Bytes do memo de uma execução de workflow. | `WORKFLOW_V2_LIMIT_MEMO_SIZE_BYTES` |
-| `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | `5000` | Eventos de histórico que uma conclusão de tarefa de workflow pode gravar. | `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` |
-| `DW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` | `134217728` | Bytes de histórico que uma conclusão de tarefa de workflow pode gravar. `0` desativa o limite. Se não for definido, é quatro vezes o limite de tamanho da conclusão e nunca menos de 16 MiB. | `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` |
-| `DW_V2_MATCHING_ROLE_QUEUE_WAKE` | `true` | `false` ou `0` desativa a passagem de reparo do loop de manutenção, que recupera tarefas expiradas e órfãs. O Server não tem um processo de reparo separado, então deixe esta configuração sem definir. | `WORKFLOW_V2_MATCHING_ROLE_QUEUE_WAKE` |
-| `DW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS` | `5` | Mínimo de segundos entre passagens limitadas de reparo de tarefas, compartilhado por todos os escopos do processo. `0` desativa essa limitação. | `WORKFLOW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS` |
+| Variável | Valor padrão | Finalidade |
+| --- | --- | --- |
+| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `10000` | Número de eventos de histórico a partir do qual se recomenda continue-as-new. |
+| `DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` | `5242880` | Tamanho em bytes do histórico serializado a partir do qual se recomenda continue-as-new. |
+| `DW_V2_HISTORY_EXPORT_SIGNING_KEY` | não definido | Chave HMAC opcional para autenticar os arquivos de exportação do histórico. |
+| `DW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` | não definido | Identificador da chave registrado junto às exportações assinadas do histórico. |
+| `DW_V2_UPDATE_WAIT_COMPLETION_TIMEOUT_SECONDS` | `10` | Segundos que o Server espera para que uma atualização alcance uma etapa terminal quando a requisição omite `wait_timeout_seconds`. De 1 a 60. |
+| `DW_V2_LIMIT_PENDING_ACTIVITIES` | `2000` | Atividades pendentes ou em execução que uma execução pode ter. |
+| `DW_V2_LIMIT_PENDING_CHILDREN` | `1000` | Workflows filhos abertos que uma execução pode ter. |
+| `DW_V2_LIMIT_PENDING_TIMERS` | `2000` | Temporizadores pendentes que uma execução pode ter. |
+| `DW_V2_LIMIT_PENDING_SIGNALS` | `5000` | Sinais recebidos que uma execução pode ter. |
+| `DW_V2_LIMIT_PENDING_UPDATES` | `500` | Atualizações aceitas que uma execução pode ter. |
+| `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | `2097152` | Bytes de um payload serializado. |
+| `DW_V2_LIMIT_MEMO_SIZE_BYTES` | `262144` | Bytes do memo de uma execução de workflow. |
+| `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | `5000` | Eventos de histórico que uma conclusão de tarefa de workflow pode gravar. |
+| `DW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` | `134217728` | Bytes de histórico que uma conclusão de tarefa de workflow pode gravar. `0` desativa o limite. Se não for definido, é quatro vezes o limite de tamanho da conclusão e nunca menos de 16 MiB. |
+| `DW_V2_MATCHING_ROLE_QUEUE_WAKE` | `true` | `false` ou `0` desativa a passagem de reparo do loop de manutenção, que recupera tarefas expiradas e órfãs. O Server não tem um processo de reparo separado, então deixe esta configuração sem definir. |
+| `DW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS` | `5` | Mínimo de segundos entre passagens limitadas de reparo de tarefas, compartilhado por todos os escopos do processo. `0` desativa essa limitação. |
 
 ## Cotas de payload externo {#external-payload-quotas-and-s3}
 
-| Variável | Padrão | Finalidade | Alias antigo |
-| --- | --- | --- | --- |
-| `DW_EXTERNAL_PAYLOAD_COMPLETION_MAX_BYTES` | `unset` | Bytes distintos entre upload slots imutáveis de um completion com lease; sem valor usa `DW_EXTERNAL_PAYLOAD_MAX_BYTES`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_COMPLETION_MAX_BYTES` |
-| `DW_EXTERNAL_PAYLOAD_MAX_BYTES_PER_NAMESPACE` | `unset` | Bytes acumulados de payload externo por namespace. Conta objetos prontos e em andamento; sem valor não limita. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_MAX_BYTES_PER_NAMESPACE` |
-| `DW_EXTERNAL_PAYLOAD_MAX_OBJECTS_PER_NAMESPACE` | `unset` | Quantidade de objetos de payload externo por namespace. Conta objetos prontos e em andamento; sem valor não limita. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_MAX_OBJECTS_PER_NAMESPACE` |
-| `DW_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` | `unset` | Teto obrigatório de bytes acumulados de payload externo por namespace, incluindo overrides. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` |
-| `DW_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` | `unset` | Teto obrigatório de objetos de payload externo por namespace, incluindo overrides. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` |
-| `DW_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` | `{}` | Objeto JSON por namespace com overrides de cotas `max_bytes` e `max_objects`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` |
+| Variável | Padrão | Finalidade |
+| --- | --- | --- |
+| `DW_EXTERNAL_PAYLOAD_COMPLETION_MAX_BYTES` | `unset` | Bytes distintos entre upload slots imutáveis de um completion com lease; sem valor usa `DW_EXTERNAL_PAYLOAD_MAX_BYTES`. |
+| `DW_EXTERNAL_PAYLOAD_MAX_BYTES_PER_NAMESPACE` | `unset` | Bytes acumulados de payload externo por namespace. Conta objetos prontos e em andamento; sem valor não limita. |
+| `DW_EXTERNAL_PAYLOAD_MAX_OBJECTS_PER_NAMESPACE` | `unset` | Quantidade de objetos de payload externo por namespace. Conta objetos prontos e em andamento; sem valor não limita. |
+| `DW_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` | `unset` | Teto obrigatório de bytes acumulados de payload externo por namespace, incluindo overrides. |
+| `DW_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` | `unset` | Teto obrigatório de objetos de payload externo por namespace, incluindo overrides. |
+| `DW_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` | `{}` | Objeto JSON por namespace com overrides de cotas `max_bytes` e `max_objects`. |
 
 ## Coordenação, armazenamento e runtime {#coordination-storage-and-runtime-controls}
 
-| Variável | Padrão | Finalidade | Alias antigo |
-| --- | --- | --- | --- |
-| `DW_OBSERVABILITY_CONTEXT_ENABLED` | `false` | `true` ou `1` aceita o `traceparent` W3C do chamador no início, sinal, atualização e cancelamento de workflows e o entrega nos polls que o solicitam. | - |
-| `DW_STORAGE_ADMISSION_FILE` | `unset` | Arquivo local opcional de observação de pressão de armazenamento, somente leitura; observações inválidas ou antigas bloqueiam escritas. | - |
-| `DW_STORAGE_ADMISSION_SOURCE` | `unset` | Identidade esperada do recurso de armazenamento na observação de admissão. | - |
-| `DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` | `15` | Idade máxima da observação de armazenamento em segundos, de 1 a 300. | - |
-| `DW_RUNTIME_CREDENTIALS_ENABLED` | `false` | Ativar credenciais bearer de runtime duráveis, vinculadas ao namespace e apoiadas em banco de dados, pela API admin. | `WORKFLOW_SERVER_RUNTIME_CREDENTIALS_ENABLED` |
+| Variável | Padrão | Finalidade |
+| --- | --- | --- |
+| `DW_OBSERVABILITY_CONTEXT_ENABLED` | `false` | `true` ou `1` aceita o `traceparent` W3C do chamador no início, sinal, atualização e cancelamento de workflows e o entrega nos polls que o solicitam. |
+| `DW_STORAGE_ADMISSION_FILE` | `unset` | Arquivo local opcional de observação de pressão de armazenamento, somente leitura; observações inválidas ou antigas bloqueiam escritas. |
+| `DW_STORAGE_ADMISSION_SOURCE` | `unset` | Identidade esperada do recurso de armazenamento na observação de admissão. |
+| `DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` | `15` | Idade máxima da observação de armazenamento em segundos, de 1 a 300. |
+| `DW_RUNTIME_CREDENTIALS_ENABLED` | `false` | Ativar credenciais bearer de runtime duráveis, vinculadas ao namespace e apoiadas em banco de dados, pela API admin. |
 
 ## Variáveis de infraestrutura de execução {#runtime-infrastructure-variables}
 
@@ -289,7 +280,6 @@ O Server lê estas variáveis além de suas configurações `DW_*`.
 
 | Grupo | Variáveis | Uso |
 | --- | --- | --- |
-| Aplicação | `APP_KEY` | Assina os tokens de continuação das listas de agendamentos quando `DW_SERVER_KEY` não está definida. |
 | Banco de dados | `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_SOCKET`, `DB_URL`, `DB_SSLMODE` (`DB_SSL_MODE`), `DB_SSLROOTCERT` (`DB_SSL_ROOT_CERT`), `MYSQL_ATTR_SSL_CA` | A conexão do Server com o banco de dados. Veja [TLS do banco de dados](#database-tls). |
 
 ## TLS do banco de dados {#database-tls}
@@ -333,11 +323,6 @@ schema-upgrade.
 O Server grava seus logs na saída de erro padrão, para que `docker logs` ou
 `kubectl logs` possa coletá-los.
 
-## Notas de migração {#migration-notes}
-
-Ao migrar uma implantação antiga, altere primeiro para o nome público e deixe o nome antigo sem definição. Se ambos estiverem presentes, os operadores devem considerar o valor `DW_*` e remover o nome antigo.
-
-```bash
 # Before
 WORKFLOW_SERVER_AUTH_DRIVER=token
 WORKFLOW_SERVER_OPERATOR_TOKEN=operator-secret

@@ -107,7 +107,7 @@ recorded_at`. `ScheduleTriggered` записується в обидві: в і�
 
 В історії воркера подія `SignalReceived`, сигнал якої вже застосовано,
 містить ще один член payload, `workflow_sequence`: послідовність події
-`SignalApplied` або `ConditionWaitSatisfied`, яка його застосувала. Член
+`SignalApplied`, яка його застосувала. Член
 з'являється, щойно історія, яку читає воркер, містить це застосування, і
 після цього ніколи не змінюється. Сама збережена подія ніколи не змінюється,
 тому історія площини керування та експорт історії показують її без цього
@@ -174,7 +174,7 @@ run: `declared_signals`, `declared_signal_contracts`, `declared_queries`,
 `declared_query_contracts`, `declared_updates`, `declared_update_contracts`,
 `declared_update_validators`, `declared_entry_method`, `declared_entry_mode`
 і `declared_entry_declaring_class`. Дивіться
-[Коли сигнал створює workflow task](./worker-protocol.md#signal-delivery-tasks).
+[Сигнали та updates у workflow task](./worker-protocol.md#signal-delivery-tasks).
 
 Child run додає `parent_workflow_instance_id`, `parent_workflow_run_id`,
 `parent_sequence`, `workflow_link_id`, `child_call_id`, `retry_policy` і
@@ -552,9 +552,8 @@ workflow task.
 
 Payload: `timer_id`, `sequence`, `delay_seconds`, `fire_at` і, коли задано,
 `cancellation_scope_id`, `cancellation_cleanup` та поля групи. Тайм-аут
-очікування додає `timer_kind` (`signal_timeout` або `condition_timeout`),
-члени ідентичності очікування та необов'язкові `deadline_policy` і
-`occurrence_deadline_at`.
+очікування додає `timer_kind` (`signal_timeout` або `condition_timeout`) і
+члени ідентичності очікування.
 
 ### `TimerFired` {#timerfired}
 
@@ -586,7 +585,7 @@ Payload: `timer_id`, `sequence`, `delay_seconds`, `fire_at`, `cancelled_at`
 або перенесений до наступного run через continue-as-new. Сигнал, відхилений
 під час приймання, нічого не записує. Чи з'явиться після цього workflow
 task, описано в
-[Коли сигнал створює workflow task](./worker-protocol.md#signal-delivery-tasks).
+[Сигнали та updates у workflow task](./worker-protocol.md#signal-delivery-tasks).
 
 Payload: `workflow_command_id`, `signal_id`, `workflow_instance_id`,
 `workflow_run_id`, `signal_name`, `signal_wait_id`, `arguments` (оболонка)
@@ -595,12 +594,13 @@ Payload: `workflow_command_id`, `signal_id`, `workflow_instance_id`,
 
 ### `SignalApplied` {#signalapplied}
 
-Записується, коли завершення workflow task споживає сигнал, на task його
-доставки.
+Записується, коли Server видає workflow task, для кожного сигналу, що надійшов раніше і
+який run забирає. Дивіться
+[Сигнали та updates у workflow task](./worker-protocol.md#signal-delivery-tasks).
 
-Payload: `workflow_command_id`, `signal_id`, `signal_name`, `value`
-(оболонка) і, коли задано, `signal_wait_id`, `sequence` та поля групи.
-Значення міститься у `value`, а не в `arguments`.
+Payload: `workflow_command_id`, `signal_id` і `signal_name`. Якщо сигнал забирає
+відкрите очікування сигналу, додаються `signal_wait_id`, `sequence` і поля групи.
+Аргументи містяться в `SignalReceived` з тим самим `signal_id`.
 
 ### `SignalRejected` {#signalrejected}
 
@@ -663,27 +663,24 @@ Payload: члени ідентичності `ExternalSignalDelivered`, `outcome
 
 ### `MessageCursorAdvanced` {#messagecursoradvanced}
 
-Записується, коли завершення застосовує сигнал чи update або просуває
-курсор workflow stream, а також коли run, що закривається, врегульовує
-update в очікуванні.
+Записується, коли Server видає workflow task, який застосовує сигнали чи updates, коли
+завершення просуває курсор workflow stream і коли run, що закривається, завершує
+відкладений update.
 
-Payload: `stream_key` (`instance:{workflow_id}` для сигналів і updates,
-назва stream для workflow stream), `previous_position` і `new_position`.
+Payload: `stream_key` (`instance:{workflow_id}` для сигналів і updates, назва stream для
+workflow stream), `previous_position` і `new_position`.
 
 ## Updates {#updates}
 
 ### `UpdateAccepted` {#updateaccepted}
 
-Записується, коли run приймає update, або перенесений до наступного run
-через continue-as-new. Update зі станом `ready` дає run workflow task, який
-його доставляє, коли run не має відкритого workflow task; інакше його
-доставляє завершення відкритого task.
+Записується, коли run приймає update або коли continue-as-new переносить його до
+наступного run. Run отримує workflow task, якщо не має відкритого. Наступний task, який
+видає Server, застосовує update.
 
 Payload: `workflow_command_id`, `update_id`, `workflow_instance_id`,
-`workflow_run_id`, `update_name`, `arguments` (оболонка), `ordering_state`
-(`ready` або `queued`), `queued_behind_command_id`,
-`queued_behind_command_sequence`, `queued_behind_command_type` і
-необов'язковий `request_id`.
+`workflow_run_id`, `update_name`, `arguments` (оболонка) і необов'язковий
+`request_id`.
 
 ### `UpdateRejected` {#updaterejected}
 
@@ -697,23 +694,26 @@ Payload: `workflow_command_id`, `update_id`, `workflow_instance_id`,
 
 ### `UpdateApplied` {#updateapplied}
 
-Записується командою [`complete_update`](./workflow-task-commands.md#complete_update).
-`fail_update` цієї події не записує.
+Записується, коли Server видає workflow task, для кожного update, що надійшов раніше.
+Дивіться
+[Сигнали та updates у workflow task](./worker-protocol.md#signal-delivery-tasks).
 
 Payload: `workflow_command_id`, `update_id`, `workflow_instance_id`,
-`workflow_run_id`, `update_name`, `sequence` і `arguments`.
+`workflow_run_id`, `update_name`, `arguments` (оболонка) і `sequence` — крок workflow,
+перед яким стоїть update.
 
 ### `UpdateCompleted` {#updatecompleted}
 
-Записується командою `complete_update` з `result` (оболонка), командою
-[`fail_update`](./workflow-task-commands.md#fail_update) з failure, а також
-коли run закривається, поки update ще очікує.
+Записується командою [`complete_update`](./workflow-task-commands.md#complete_update) із
+`result` (оболонка), командою [`fail_update`](./workflow-task-commands.md#fail_update) із
+failure, а також коли run закривається з update, що досі чекає.
 
-Payload: члени `UpdateApplied` і, залежно від випадку, `result` або
+Payload: `workflow_command_id`, `update_id`, `workflow_instance_id`,
+`workflow_run_id`, `update_name`, `sequence` і, залежно від випадку, `result` або
 `failure_id`, `failure_category`, `non_retryable`, `exception_type`,
-`exception_class`, `message`, `code` і `exception`. Update, закритий разом
-зі своїм run, не має `sequence` і містить `failure_category: "application"`,
-`non_retryable: true` та `terminal_reason`.
+`exception_class`, `message`, `code` і `exception`. Update, закритий разом зі своїм run,
+не має `sequence` і містить `failure_category: "application"`, `non_retryable: true` та
+`terminal_reason`.
 
 ## Очікування та selections {#waits-and-selections}
 
@@ -721,39 +721,33 @@ Payload: члени `UpdateApplied` і, залежно від випадку, `r
 
 Записується командою
 [`open_condition_wait`](./workflow-task-commands.md#open_condition_wait).
-Повторне відкриття occurrence, який ще відкритий, нічого не записує.
 
-Payload: `condition_wait_id`, `sequence` і задані автором члени, які мають
-значення: `condition_key`, `condition_definition_fingerprint`,
-`condition_wait_occurrence_id`, `timeout_seconds`, `deadline_policy`,
-`condition_wait_timeout_budget_seconds`, `condition_wait_input_order`,
-`condition_wait_resolution_clock_policy`, `cancellation_scope_id`,
-`occurrence_deadline_at` і поля групи.
+Payload: `condition_wait_id`, `sequence` і, коли задано, `condition_key`,
+`condition_definition_fingerprint`, `timeout_seconds`, `cancellation_scope_id` та поля
+групи.
 
 ### `ConditionWaitSatisfied` {#conditionwaitsatisfied}
 
-Записується, коли очікування condition розв'язується як істинне: на ході,
-що застосовує сигнал і бачить condition істинною, на ході, що підтверджує
-resolution clock, або командою
-[`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait)
-з `satisfied: true`. Його timer тайм-ауту скасовується.
+Записується командою
+[`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait). Timer
+ліміту часу цього очікування скасовується.
 
-Payload: `condition_wait_id` і, коли задано, `condition_wait_occurrence_id`,
-`condition_key`, `condition_definition_fingerprint`, `sequence`, `timer_id`,
-`timeout_seconds`, `workflow_signal_id`, `signal_name`, `signal_wait_id`,
-`input_receipt_sequence`, `condition_wait_reopened`,
-`condition_wait_resolution_clock` і поля групи. Selection, у якій ця подія
-перемагає, дає run workflow task.
+Payload: `condition_wait_id`, `sequence`, `history_sequence`, `resolved_at` і, коли
+задано, `condition_key`, `condition_definition_fingerprint`, `timer_id`,
+`timeout_seconds` та поля групи.
+
+- `history_sequence` — остання подія історії, яку воркер мав, коли вирішував.
+- `resolved_at` — `started_at` його workflow task. Після очікування це час workflow.
+
+В історії Server 3.76.0 ця подія може стояти також після сигналу, після якого condition
+лишився хибним. Тоді за нею йде `ConditionWaitOpened` з тим самим
+`condition_wait_occurrence_id`. Таке очікування лишалося відкритим.
 
 ### `ConditionWaitTimedOut` {#conditionwaittimedout}
 
-Записується лише командою `resolve_condition_wait` з `satisfied: false` для
-очікування, упорядкованого за отриманням, тайм-аут якого спрацював.
-Звичайний тайм-аут condition видно як `TimerFired` з
+Server більше не записує цю подію. Server 3.76.0 записував її для деяких очікувань, ліміт
+часу яких минув. Ліміт часу, що минув, має вигляд `TimerFired` із
 `timer_kind: "condition_timeout"`.
-
-Payload: члени ідентичності `ConditionWaitSatisfied`, `sequence`,
-`timer_fired_sequence` і `timer_id`.
 
 ### `ConditionWaitCancelled` {#conditionwaitcancelled}
 
@@ -770,9 +764,9 @@ Payload: члени ідентичності очікування, `sequence`, `
 ### `SelectionResolved` {#selectionresolved}
 
 Записується, коли закривається перший учасник
-[selection](./workflow-task-commands.md#selections) або коли
-`resolve_condition_wait` обирає конкурентного учасника. Дає run workflow
-task.
+[selection](./workflow-task-commands.md#selections). Дає run workflow task. Якщо
+перемагає condition або сигнал, який Server застосовує під час видачі task, workflow
+продовжується в цьому task.
 
 Payload: `selection_group_id`, `selection_group_base_sequence`,
 `selection_group_size`, `member_key`, `member_index`,
@@ -782,11 +776,8 @@ Payload: `selection_group_id`, `selection_group_base_sequence`,
 
 ### `SelectionCandidateReady` {#selectioncandidateready}
 
-Записується один раз на selection, коли учасник-child або учасник-timer
-закривається, поки інший учасник, очікування condition, упорядковане за
-отриманням, ще відкрите. Воркер вирішує через `resolve_condition_wait`.
-
-Payload: члени `SelectionResolved` і `resolution_event_sequence`.
+Server більше не записує цю подію. Server 3.76.0 записував її, коли child або timer
+закривався, а інший учасник selection, очікування condition, був досі відкритий.
 
 ### `SelectionOperationCancelled` {#selectionoperationcancelled}
 

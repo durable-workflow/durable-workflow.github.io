@@ -51,7 +51,6 @@ und der Server zeichnet es mit den Optionen der Aktivität auf:
 
 Der Server bietet die Aktivität einer Sitzung nur einem Worker an, der:
 
-- Worker-Protokoll `1.8` oder neuer verwendet;
 - die Fähigkeit `worker_sessions` registriert und in seinem
   Fähigkeitsmanifest als unterstützt markiert hat;
 - die Task-Queue der Sitzung abfragt;
@@ -112,7 +111,6 @@ dieser Gründe:
 
 | Grund | Bedeutung |
 | --- | --- |
-| `worker_sessions_unavailable` | Der Worker verwendet ein Protokoll älter als `1.8`. |
 | `session_requirements_not_met` | Die Fähigkeiten des Workers decken die Anforderungen der Sitzung nicht ab. |
 | `session_owned_by_another_worker` | Ein anderer Worker hält eine gültige Lease. |
 | `session_missing` | Es existiert keine Sitzung, und `create_if_missing` ist false. |

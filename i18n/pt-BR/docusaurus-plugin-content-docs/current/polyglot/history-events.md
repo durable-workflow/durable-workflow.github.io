@@ -108,7 +108,7 @@ replay não precisa deles.
 
 No histórico do worker, um evento `SignalReceived` cujo sinal já foi aplicado
 traz mais um membro de payload, `workflow_sequence`: a sequência do evento
-`SignalApplied` ou `ConditionWaitSatisfied` que o aplicou. O membro aparece
+`SignalApplied` que o aplicou. O membro aparece
 assim que o histórico que um worker lê contém essa aplicação, e nunca muda
 depois disso. O evento armazenado em si nunca muda, então o histórico do plano
 de controle e a exportação de histórico o mostram sem o membro. Um worker que
@@ -181,7 +181,7 @@ da execução é registrado aqui: `declared_signals`,
 `declared_updates`, `declared_update_contracts`,
 `declared_update_validators`, `declared_entry_method`, `declared_entry_mode` e
 `declared_entry_declaring_class`. Veja
-[Quando um sinal cria uma tarefa de workflow](./worker-protocol.md#signal-delivery-tasks).
+[Sinais e atualizações em uma tarefa de workflow](./worker-protocol.md#signal-delivery-tasks).
 
 Uma execução filha acrescenta `parent_workflow_instance_id`,
 `parent_workflow_run_id`, `parent_sequence`, `workflow_link_id`,
@@ -562,8 +562,7 @@ tarefa de workflow.
 Payload: `timer_id`, `sequence`, `delay_seconds`, `fire_at` e, quando
 definidos, `cancellation_scope_id`, `cancellation_cleanup` e os campos de
 grupo. Um timeout de espera acrescenta `timer_kind` (`signal_timeout` ou
-`condition_timeout`), os membros de identidade da espera e, opcionalmente,
-`deadline_policy` e `occurrence_deadline_at`.
+`condition_timeout`) e os membros de identidade da espera.
 
 ### `TimerFired` {#timerfired}
 
@@ -594,7 +593,7 @@ Gravado quando a execução aceita um sinal: vindo do plano de controle, de
 ou levado para a próxima execução por continue-as-new. Um sinal recusado na
 admissão não registra nada. Se uma tarefa de workflow vem em seguida é
 descrito em
-[Quando um sinal cria uma tarefa de workflow](./worker-protocol.md#signal-delivery-tasks).
+[Sinais e atualizações em uma tarefa de workflow](./worker-protocol.md#signal-delivery-tasks).
 
 Payload: `workflow_command_id`, `signal_id`, `workflow_instance_id`,
 `workflow_run_id`, `signal_name`, `signal_wait_id`, `arguments` (envelope)
@@ -603,12 +602,13 @@ e `payload_codec`. No histórico do worker, também o membro tardio
 
 ### `SignalApplied` {#signalapplied}
 
-Gravado quando a conclusão de uma tarefa de workflow consome um sinal, na
-tarefa de entrega dele.
+Gravado quando o Server entrega uma tarefa de workflow, para cada sinal que chegou
+antes e que a execução recebe. Veja
+[Sinais e atualizações em uma tarefa de workflow](./worker-protocol.md#signal-delivery-tasks).
 
-Payload: `workflow_command_id`, `signal_id`, `signal_name`, `value`
-(envelope) e, quando definidos, `signal_wait_id`, `sequence` e os campos de
-grupo. O valor está em `value`, não em `arguments`.
+Payload: `workflow_command_id`, `signal_id` e `signal_name`. Se uma espera de sinal
+aberta recebe o sinal, acrescentam-se `signal_wait_id`, `sequence` e os campos de
+grupo. Os argumentos estão no `SignalReceived` com o mesmo `signal_id`.
 
 ### `SignalRejected` {#signalrejected}
 
@@ -670,28 +670,24 @@ Payload: os membros de identidade de `ExternalSignalDelivered`, `outcome`
 
 ### `MessageCursorAdvanced` {#messagecursoradvanced}
 
-Gravado quando uma conclusão aplica um sinal ou uma atualização, ou avança o
-cursor de um stream de workflow, e quando uma execução que está sendo fechada
-resolve uma atualização pendente.
+Gravado quando o Server entrega uma tarefa de workflow que aplica sinais ou
+atualizações, quando uma conclusão avança o cursor de um stream de workflow e quando
+uma execução que se encerra conclui uma atualização pendente.
 
-Payload: `stream_key` (`instance:{workflow_id}` para sinais e atualizações, o
-nome do stream para um stream de workflow), `previous_position` e
-`new_position`.
+Payload: `stream_key` (`instance:{workflow_id}` para sinais e atualizações, o nome do
+stream para um stream de workflow), `previous_position` e `new_position`.
 
 ## Atualizações {#updates}
 
 ### `UpdateAccepted` {#updateaccepted}
 
-Gravado quando a execução aceita uma atualização, ou levado para a próxima
-execução por continue-as-new. Uma atualização `ready` dá à execução uma tarefa
-de workflow que a entrega quando a execução não tem tarefa de workflow aberta;
-caso contrário, a conclusão da tarefa aberta a entrega.
+Gravado quando a execução aceita uma atualização, ou quando continue-as-new a leva para
+a próxima execução. A execução recebe uma tarefa de workflow se não tiver nenhuma
+aberta. A próxima tarefa que o Server entrega aplica a atualização.
 
 Payload: `workflow_command_id`, `update_id`, `workflow_instance_id`,
-`workflow_run_id`, `update_name`, `arguments` (envelope), `ordering_state`
-(`ready` ou `queued`), `queued_behind_command_id`,
-`queued_behind_command_sequence`, `queued_behind_command_type` e
-`request_id` opcional.
+`workflow_run_id`, `update_name`, `arguments` (envelope) e, opcionalmente,
+`request_id`.
 
 ### `UpdateRejected` {#updaterejected}
 
@@ -705,23 +701,26 @@ opcional.
 
 ### `UpdateApplied` {#updateapplied}
 
-Gravado por [`complete_update`](./workflow-task-commands.md#complete_update).
-`fail_update` não grava nenhum.
+Gravado quando o Server entrega uma tarefa de workflow, para cada atualização que chegou
+antes. Veja
+[Sinais e atualizações em uma tarefa de workflow](./worker-protocol.md#signal-delivery-tasks).
 
 Payload: `workflow_command_id`, `update_id`, `workflow_instance_id`,
-`workflow_run_id`, `update_name`, `sequence` e `arguments`.
+`workflow_run_id`, `update_name`, `arguments` (envelope) e `sequence`, o passo do
+workflow antes do qual a atualização vem.
 
 ### `UpdateCompleted` {#updatecompleted}
 
-Gravado por `complete_update` com `result` (envelope), por
-[`fail_update`](./workflow-task-commands.md#fail_update) com a falha e quando
-uma execução é fechada com uma atualização ainda pendente.
+Gravado por [`complete_update`](./workflow-task-commands.md#complete_update) com
+`result` (envelope), por [`fail_update`](./workflow-task-commands.md#fail_update) com a
+falha, e quando uma execução se encerra com uma atualização ainda pendente.
 
-Payload: os membros de `UpdateApplied` e, conforme o caso, `result`, ou
+Payload: `workflow_command_id`, `update_id`, `workflow_instance_id`,
+`workflow_run_id`, `update_name`, `sequence` e, conforme o caso, `result` ou
 `failure_id`, `failure_category`, `non_retryable`, `exception_type`,
-`exception_class`, `message`, `code` e `exception`. Uma atualização fechada
-junto com sua execução não tem `sequence` e traz
-`failure_category: "application"`, `non_retryable: true` e `terminal_reason`.
+`exception_class`, `message`, `code` e `exception`. Uma atualização encerrada com sua
+execução não tem `sequence` e traz `failure_category: "application"`,
+`non_retryable: true` e `terminal_reason`.
 
 ## Esperas e seleções {#waits-and-selections}
 
@@ -729,39 +728,34 @@ junto com sua execução não tem `sequence` e traz
 
 Gravado por
 [`open_condition_wait`](./workflow-task-commands.md#open_condition_wait).
-Reabrir uma ocorrência que ainda está aberta não registra nada.
 
-Payload: `condition_wait_id`, `sequence` e os membros definidos no código que
-estiverem presentes: `condition_key`, `condition_definition_fingerprint`,
-`condition_wait_occurrence_id`, `timeout_seconds`, `deadline_policy`,
-`condition_wait_timeout_budget_seconds`, `condition_wait_input_order`,
-`condition_wait_resolution_clock_policy`, `cancellation_scope_id`,
-`occurrence_deadline_at` e os campos de grupo.
+Payload: `condition_wait_id`, `sequence` e, quando definidos, `condition_key`,
+`condition_definition_fingerprint`, `timeout_seconds`, `cancellation_scope_id` e os
+campos de grupo.
 
 ### `ConditionWaitSatisfied` {#conditionwaitsatisfied}
 
-Gravado quando uma espera de condição é resolvida como verdadeira: na rodada
-que aplica um sinal e encontra a condição verdadeira, em uma rodada que
-confirma um relógio de resolução ou por
-[`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait)
-com `satisfied: true`. Seu temporizador de timeout é cancelado.
+Gravado por
+[`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait). O
+temporizador do limite de tempo da espera é cancelado.
 
-Payload: `condition_wait_id` e, quando definidos,
-`condition_wait_occurrence_id`, `condition_key`,
-`condition_definition_fingerprint`, `sequence`, `timer_id`,
-`timeout_seconds`, `workflow_signal_id`, `signal_name`, `signal_wait_id`,
-`input_receipt_sequence`, `condition_wait_reopened`,
-`condition_wait_resolution_clock` e os campos de grupo. Uma seleção que ela
-vence dá à execução uma tarefa de workflow.
+Payload: `condition_wait_id`, `sequence`, `history_sequence`, `resolved_at` e, quando
+definidos, `condition_key`, `condition_definition_fingerprint`, `timer_id`,
+`timeout_seconds` e os campos de grupo.
+
+- `history_sequence` é o último evento do histórico que o worker tinha quando decidiu.
+- `resolved_at` é o `started_at` da sua tarefa de workflow. Depois da espera, essa é a
+  hora do workflow.
+
+Em um histórico do Server 3.76.0, este evento também pode seguir um sinal que deixou a
+condição falsa. Ele é então seguido por um `ConditionWaitOpened` com o mesmo
+`condition_wait_occurrence_id`. Essa espera continuou aberta.
 
 ### `ConditionWaitTimedOut` {#conditionwaittimedout}
 
-Gravado somente por `resolve_condition_wait` com `satisfied: false`, para uma
-espera ordenada por recebimento cujo timeout disparou. Um timeout de condição
-comum aparece como `TimerFired` com `timer_kind: "condition_timeout"`.
-
-Payload: os membros de identidade de `ConditionWaitSatisfied`, `sequence`,
-`timer_fired_sequence` e `timer_id`.
+O Server não grava mais este evento. O Server 3.76.0 o gravava para algumas esperas cujo
+limite de tempo havia passado. Um limite de tempo que passa aparece como `TimerFired`
+com `timer_kind: "condition_timeout"`.
 
 ### `ConditionWaitCancelled` {#conditionwaitcancelled}
 
@@ -778,9 +772,9 @@ Payload: os membros de identidade da espera, `sequence`, `timeout_seconds`,
 ### `SelectionResolved` {#selectionresolved}
 
 Gravado quando o primeiro membro de uma
-[seleção](./workflow-task-commands.md#selections) é fechado, ou quando
-`resolve_condition_wait` escolhe o membro concorrente. Dá à execução uma
-tarefa de workflow.
+[seleção](./workflow-task-commands.md#selections) é fechado. Dá à execução uma tarefa de
+workflow. Se vence uma condição, ou um sinal que o Server aplica ao entregar uma tarefa,
+o workflow continua nessa tarefa.
 
 Payload: `selection_group_id`, `selection_group_base_sequence`,
 `selection_group_size`, `member_key`, `member_index`,
@@ -790,11 +784,9 @@ Payload: `selection_group_id`, `selection_group_base_sequence`,
 
 ### `SelectionCandidateReady` {#selectioncandidateready}
 
-Gravado uma vez por seleção quando um membro filho ou temporizador é fechado
-enquanto o outro membro, uma espera de condição ordenada por recebimento, ainda
-está aberto. O worker decide com `resolve_condition_wait`.
-
-Payload: os membros de `SelectionResolved` e `resolution_event_sequence`.
+O Server não grava mais este evento. O Server 3.76.0 o gravava quando um filho ou um
+temporizador era fechado enquanto o outro membro da seleção, uma espera de condição,
+ainda estava aberto.
 
 ### `SelectionOperationCancelled` {#selectionoperationcancelled}
 

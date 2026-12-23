@@ -46,7 +46,6 @@ Server 每次只把会话交给一个 Worker，并且在其租约有效期间，
 
 Server 只把会话的活动提供给满足以下条件的 Worker：
 
-- 使用 Worker 协议 `1.8` 或更新版本；
 - 注册了 `worker_sessions` 能力，并在其能力清单中把它标记为受支持；
 - 轮询该会话的任务队列；
 - 在其注册的 `capabilities` 中列出了该会话的每一项要求；
@@ -92,7 +91,6 @@ Server 在读取会话时检查其租约和 TTL，因此状态是在截止时间
 
 | 原因 | 含义 |
 | --- | --- |
-| `worker_sessions_unavailable` | 该 Worker 使用的协议早于 `1.8`。 |
 | `session_requirements_not_met` | 该 Worker 的能力不能覆盖会话的要求。 |
 | `session_owned_by_another_worker` | 另一个 Worker 持有有效的租约。 |
 | `session_missing` | 会话不存在，且 `create_if_missing` 为 false。 |

@@ -26,9 +26,6 @@ Hinzufügen eines Artikels zu einer offenen Bestellung. Verwenden Sie ein
 [Signal](./signals.md), wenn eine Empfangsbestätigung genügt, und eine
 [Abfrage](./queries.md), um Zustand zu lesen, ohne ihn zu ändern.
 
-Wartet der Workflow in einem [Wettlauf](./concurrency.md#selection) auf die Eingabe, senden Sie ein
-Signal. Ein Update beendet den Wettlauf nicht.
-
 ## Was der Server aufzeichnet und ablehnt {#what-the-server-records-and-refuses}
 
 Ein Update ist `POST /api/workflows/{workflowId}/update/{updateName}` auf der
@@ -50,9 +47,10 @@ aufgezeichnet werden:
 1. **Angenommen.** Der Server zeichnet in einer Transaktion den Update-Befehl,
    einen Update-Datensatz mit dem Status `accepted` und ein
    `UpdateAccepted`-Ereignis auf. Die Antwort enthält die `update_id`.
-2. **Angewendet.** Der Worker führt den Handler beim nächsten Task des
-   Workflows aus und zeichnet `UpdateApplied` auf.
-3. **Abgeschlossen oder fehlgeschlagen.** Der Worker zeichnet
+2. **Angewendet.** Der Server gibt das Update mit dem nächsten Task des
+   Workflows an einen Worker und zeichnet `UpdateApplied` auf. Der Worker führt
+   den Handler aus.
+3. **Abgeschlossen oder fehlgeschlagen.** Der Server zeichnet
    `UpdateCompleted` mit dem Ergebnis des Handlers oder dessen Fehlschlag auf.
    Ein fehlgeschlagener Handler lässt nur das Update fehlschlagen; der Lauf
    bleibt offen.
@@ -432,9 +430,10 @@ Trifft keine Validierungsantwort ein, wird nichts angenommen:
 | Kein Worker hat den Task rechtzeitig übernommen, oder der Worker hat nicht rechtzeitig geantwortet. | `504`, `update_validation_task_not_claimed` oder `update_validation_execution_timeout` |
 | Der Validator ist aus einem anderen Grund als einer Ablehnung fehlgeschlagen. | `409`, `update_validation_failed` |
 
-Wiederholen Sie diese Anfragen mit derselben Request-ID. Eine Wiederholung
-eines abgelehnten Updates mit Schlüssel gibt die aufgezeichnete Ablehnung
-zurück, ohne den Validator erneut auszuführen.
+Wiederholen Sie diese Anfragen mit derselben Request-ID. Ein abgelehntes Update
+behält seine Request-ID: Eine Wiederholung mit denselben Argumenten gibt die
+aufgezeichnete Ablehnung zurück, ohne den Validator erneut auszuführen. Verwenden
+Sie für andere Argumente eine neue Request-ID.
 
 SDKs, mit denen Sie Validatoren schreiben können: <SdkSupport feature="update_validators" />.
 
@@ -447,10 +446,6 @@ SDKs, mit denen Sie Validatoren schreiben können: <SdkSupport feature="update_v
 | TypeScript | `validator` in `setUpdateHandler()`, aufgeführt in `updateValidators` |
 
 ## Nach einer unsicheren Antwort wiederherstellen {#recover-after-an-uncertain-response}
-
-Hat ein Wartezustand eine Frist, lassen Sie immer einen Worker laufen: Sonst
-kann die Frist gewinnen, obwohl ein Update rechtzeitig eintrifft. Siehe [Auf
-eine Bedingung warten](./condition-waits.md#which-input-wins).
 
 Die Annahme, das Ergebnis des Handlers und eine externe fachliche Wirkung sind
 getrennte Fakten. Ein Timeout beim Aufrufer kann ein angenommenes Update

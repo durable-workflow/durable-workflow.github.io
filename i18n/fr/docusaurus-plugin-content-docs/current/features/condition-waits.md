@@ -257,5 +257,4 @@ Un signal qui ne rend pas la condition vraie ne prolonge pas la limite de temps.
 | Quelque chose qu’il faut redemander sans cesse | [Interroger un système externe](../polyglot/polling-patterns.md) |
 
 Dans l’historique, l’attente apparaît comme `ConditionWaitOpened` avec un
-temporisateur, puis `ConditionWaitSatisfied`, ou `TimerFired` et
-`ConditionWaitTimedOut`.
+temporisateur, puis `ConditionWaitSatisfied` ou `TimerFired`.
