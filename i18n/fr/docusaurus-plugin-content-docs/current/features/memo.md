@@ -179,9 +179,8 @@ $client->startWorkflow(
 $memo = $client->describeWorkflow('order-1042')->memo;
 ```
 
-`describeWorkflow()` renvoie le mémo fusionné. Consultez
-[Cycle de vie, mises à jour, planifications et visibilité](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)
-dans le guide du SDK PHP.
+`describeWorkflow()` renvoie le mémo fusionné. Consultez [Ce que le client peut faire](https://php.durable-workflow.com/getting-started/client-setup/#what-the-client-can-do)
+dans la documentation PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">

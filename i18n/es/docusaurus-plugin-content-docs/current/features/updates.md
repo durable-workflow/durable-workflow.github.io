@@ -237,10 +237,11 @@ El manejador `#[Update]` calcula el resultado de la actualización a partir de u
 `QueryContext`. El código de workflow ve los argumentos de cada actualización
 aceptada mediante `$context->updates()`. `updateWorkflow()` espera la
 finalización de forma predeterminada, y `updateOutcome()` lee más tarde una
-actualización guardada. Consulta
-[Validadores de actualizaciones](../polyglot/php.md#update-validators) y
-[Leer más tarde una actualización aceptada](../polyglot/php.md#read-an-update-outcome)
-en la guía del SDK de PHP.
+actualización guardada. Consulta [Validadores de
+actualizaciones](https://php.durable-workflow.com/build/messages/#refuse-an-update-before-its-accepted)
+y [Leer más tarde una actualización
+aceptada](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update)
+en la documentación de PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">

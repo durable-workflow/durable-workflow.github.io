@@ -123,7 +123,7 @@ final class OrderApprovalWorkflow
 
 `waitCondition()` returns `false` when the deadline wins. The timeout takes
 seconds, a duration string such as `'24 hours'` or a `DateInterval`. See
-[Durations](../polyglot/php.md#durations) in the PHP SDK guide.
+[Durations](https://php.durable-workflow.com/build/workflows-activities/#durations) in the PHP documentation.
 
 </TabItem>
 <TabItem value="python" label="Python">

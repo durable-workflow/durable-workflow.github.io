@@ -375,7 +375,7 @@ tenant, для кожного завдання, яке виконує worker. Р
 Кожен hook типово передає виклик далі, тож реалізуйте лише потрібні hook;
 `PassthroughWorkerInterceptor` є перехоплювачем, що нічого не робить. Форма hook
 відповідає перехоплювачам [Python](./python.md#worker-interceptors) і
-[PHP](./php.md#worker-interceptors) SDK.
+[PHP](https://php.durable-workflow.com/build/interceptors/) SDK.
 
 Цей перехоплювач аудиту журналює результат кожного завдання workflow і кожну спробу activity:
 

@@ -282,7 +282,7 @@ Der Go-Client lehnt das Budget außerdem mit `timeout_cleanup_unavailable` ab,
 wenn der Server `timeout_cleanup` nicht ankündigt; siehe
 [Startoptionen](https://go.durable-workflow.com/sdk/client/#StartOptions) in der
 Go-Dokumentation. Für PHP siehe [Timeout-Cleanup und das
-Historienbudget](../polyglot/php.md#timeout-cleanup-and-history-budget). In
+Historienbudget](https://php.durable-workflow.com/build/failures-retries/#reserve-cleanup-time-before-a-timeout). In
 TypeScript wird das Warten des Workflows mit einem `CancelledError` abgelehnt,
 dessen `cancellationCause` `'timeout'` ist; siehe
 [Timeout-Cleanup](../polyglot/typescript.md#timeout-cleanup) im

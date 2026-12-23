@@ -187,8 +187,8 @@ $page = $client->listWorkflows(query: "OrderStatus = 'charged'");
 
 `upsertSearchAttributes()` の第 2 引数は、各値の型を宣言します。`describeWorkflow()` は実行の
 `searchAttributes` を返し、`listSearchAttributes()` と `deleteSearchAttribute()` は登録を
-管理します。PHP SDK ガイドの
-[ライフサイクル、更新、スケジュール、可視性](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)を
+管理します。PHP ドキュメントの
+[クライアントでできること](https://php.durable-workflow.com/getting-started/client-setup/#what-the-client-can-do)を
 参照してください。
 
 </TabItem>

@@ -161,8 +161,8 @@ $client->startWorkflow(
 $memo = $client->describeWorkflow('order-1042')->memo;
 ```
 
-`describeWorkflow()` 返回合并后的 memo。参见 PHP SDK 指南中的
-[生命周期、更新、计划与可见性](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)。
+`describeWorkflow()` 返回合并后的 memo。参见 PHP 文档中的
+[客户端能做什么](https://php.durable-workflow.com/getting-started/client-setup/#what-the-client-can-do)。
 
 </TabItem>
 <TabItem value="python" label="Python">

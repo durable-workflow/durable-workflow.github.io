@@ -229,9 +229,9 @@ The `#[Update]` handler computes the update's result from a `QueryContext`.
 Workflow code sees each accepted update's arguments through
 `$context->updates()`. `updateWorkflow()` waits for completion by default, and
 `updateOutcome()` reads a saved update later. See
-[Update validators](../polyglot/php.md#update-validators) and
-[Read an accepted update later](../polyglot/php.md#read-an-update-outcome) in
-the PHP SDK guide.
+[Update validators](https://php.durable-workflow.com/build/messages/#refuse-an-update-before-its-accepted) and
+[Read an accepted update later](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update) in
+the PHP documentation.
 
 </TabItem>
 <TabItem value="python" label="Python">

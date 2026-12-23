@@ -51,7 +51,7 @@ code changes and the handling of runs in progress differ.
 
 The Laravel bridge in PHP SDK 3.51.0 and later needs Laravel 12.77.0 or later
 in 12.x with PHP 8.2 or later, or Laravel 13.46.0 or later in 13.x with PHP
-8.3 or later. See the [PHP SDK requirements](/docs/polyglot/php/#requirements). An older
+8.3 or later. See the [PHP SDK requirements](/docs/polyglot/php/#install). An older
 v1 application may need a framework upgrade first. Keep its v1 runtime and
 open runs intact during that upgrade.
 
@@ -126,7 +126,7 @@ the old runtime has finished, because those runs still replay them.
 | An activity extends `Activity`, with `execute()` (v1) or `handle()` (embedded 2.0). | A plain class with an `#[Activity('type.key')]` method that receives an `ActivityContext`. Laravel constructs it, so dependencies use the constructor. |
 | `WorkflowStub::make(...)->start(...)` | Inject `LaravelWorkflowClientInterface` and call `start()`. |
 | `$connection`, `$queue` or `WorkflowOptions` select a Laravel queue. | The `task_queue` setting or `DURABLE_WORKFLOW_TASK_QUEUE` selects a Server task queue. |
-| `'30 minutes'` strings in `timer()` and `await()`. | The same strings, `DateInterval` and `CarbonInterval`, from PHP SDK 3.9.0. Rewrite ISO 8601 strings as `new DateInterval(...)`. See [durations](/docs/polyglot/php/#durations). |
+| `'30 minutes'` strings in `timer()` and `await()`. | The same strings, `DateInterval` and `CarbonInterval`, from PHP SDK 3.9.0. Rewrite ISO 8601 strings as `new DateInterval(...)`. See [durations](https://php.durable-workflow.com/build/workflows-activities/#durations). |
 | `WorkflowStub::fake()` | `DurableWorkflow::fake()` for application code, and the SDK's worker test harness for handlers. |
 
 Choose type keys deliberately. From v1, pick a stable string for each workflow
@@ -553,7 +553,7 @@ and [Coming from Laravel workflows (Rust)](/docs/polyglot/rust-coming-from-larav
 
 ## See also {#related-guides}
 
-- [PHP SDK](/docs/polyglot/php/) and its [Laravel bridge handlers](/docs/polyglot/php/#laravel-bridge-handlers)
+- [PHP SDK](/docs/polyglot/php/) and its [Laravel bridge handlers](https://php.durable-workflow.com/frameworks/laravel/#choose-an-explicit-list-of-classes)
 - [Run the Server in production](/docs/deployment/)
 - [Workflow v1 documentation](https://github.com/durable-workflow/workflow/tree/1.x), for the code you are
   moving from

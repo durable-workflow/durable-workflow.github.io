@@ -197,9 +197,8 @@ $page = $client->listWorkflows(query: "OrderStatus = 'charged'");
 El segundo argumento de `upsertSearchAttributes()` declara el tipo de cada
 valor. `describeWorkflow()` devuelve los `searchAttributes` de la ejecución, y
 `listSearchAttributes()` y `deleteSearchAttribute()` gestionan los registros.
-Consulta
-[Ciclo de vida, actualizaciones, programaciones y visibilidad](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)
-en la guía del SDK de PHP.
+Consulta [Qué puede hacer el cliente](https://php.durable-workflow.com/getting-started/client-setup/#what-the-client-can-do)
+en la documentación de PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">

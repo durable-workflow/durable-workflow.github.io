@@ -276,7 +276,7 @@ if errors.As(err, &cancelled) && cancelled.Cause == workflow.CancellationTimeout
 Server не оголошує `timeout_cleanup`; див. [Параметри
 запуску](https://go.durable-workflow.com/sdk/client/#StartOptions) у
 документації Go. Для PHP див. [Очищення за тайм-аутом і бюджет
-історії](../polyglot/php.md#timeout-cleanup-and-history-budget). У TypeScript
+історії](https://php.durable-workflow.com/build/failures-retries/#reserve-cleanup-time-before-a-timeout). У TypeScript
 очікування workflow відхиляється з `CancelledError`, у якого `cancellationCause`
 дорівнює `'timeout'`; див. [Очищення за
 дедлайном](../polyglot/typescript.md#timeout-cleanup) у посібнику з TypeScript

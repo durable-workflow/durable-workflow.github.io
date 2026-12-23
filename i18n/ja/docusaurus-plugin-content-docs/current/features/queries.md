@@ -186,8 +186,7 @@ $stage = $client->queryWorkflow('order-1042', 'current-stage');
 
 `#[Query]` メソッドは、リプレイされたワークフローの状態ではなく、クラスの新しいインスタンス上で
 実行されます。実行の ID とコミット済みの履歴を持つ `QueryContext` を受け取り、それらから答えを
-計算します。`Worker::registerQuery()` は、属性を使わずにクエリハンドラーを追加します。PHP SDK
-ガイドの[バイナリ値を含むクエリ結果](../polyglot/php.md#query-binary-results)を参照して
+計算します。`Worker::registerQuery()` は、属性を使わずにクエリハンドラーを追加します。PHP ドキュメントの[バイナリ値を含むクエリ結果](https://php.durable-workflow.com/build/messages/#return-bytes-from-a-query)を参照して
 ください。
 
 </TabItem>

@@ -56,7 +56,7 @@ La passerelle Laravel du SDK PHP 3.51.0 et des versions ultérieures nécessite
 Laravel 12.77.0 ou une version ultérieure de la branche 12.x avec PHP 8.2 ou
 ultérieur, ou Laravel 13.46.0 ou une version ultérieure de la branche 13.x avec
 PHP 8.3 ou ultérieur. Consultez les [prérequis du SDK
-PHP](/docs/polyglot/php/#requirements). Une ancienne application v1 peut
+PHP](/docs/polyglot/php/#install). Une ancienne application v1 peut
 nécessiter d'abord une mise à niveau du framework. Préservez son runtime v1 et
 ses exécutions ouvertes pendant cette mise à niveau.
 
@@ -134,7 +134,7 @@ relisent encore.
 | Une activité étend `Activity`, avec `execute()` (v1) ou `handle()` (embarqué 2.0). | Une classe ordinaire dotée d'une méthode `#[Activity('type.key')]` qui reçoit un `ActivityContext`. Laravel la construit : ses dépendances passent donc par le constructeur. |
 | `WorkflowStub::make(...)->start(...)` | Injectez `LaravelWorkflowClientInterface` et appelez `start()`. |
 | `$connection`, `$queue` ou `WorkflowOptions` sélectionnent une file Laravel. | Le paramètre `task_queue` ou `DURABLE_WORKFLOW_TASK_QUEUE` sélectionne une file de tâches du Server. |
-| Chaînes `'30 minutes'` dans `timer()` et `await()`. | Les mêmes chaînes, ainsi que `DateInterval` et `CarbonInterval`, à partir du SDK PHP 3.9.0. Réécrivez les chaînes ISO 8601 sous la forme `new DateInterval(...)`. Consultez les [durées](/docs/polyglot/php/#durations). |
+| Chaînes `'30 minutes'` dans `timer()` et `await()`. | Les mêmes chaînes, ainsi que `DateInterval` et `CarbonInterval`, à partir du SDK PHP 3.9.0. Réécrivez les chaînes ISO 8601 sous la forme `new DateInterval(...)`. Consultez les [durées](https://php.durable-workflow.com/build/workflows-activities/#durations). |
 | `WorkflowStub::fake()` | `DurableWorkflow::fake()` pour le code applicatif, et le banc de test worker du SDK pour les gestionnaires. |
 
 Choisissez délibérément les clés de type. Depuis v1, choisissez une chaîne
@@ -586,7 +586,7 @@ et [Coming from Laravel workflows (Rust)](/docs/polyglot/rust-coming-from-larave
 
 ## Voir aussi {#related-guides}
 
-- [SDK PHP](/docs/polyglot/php/) et ses [gestionnaires de la passerelle Laravel](/docs/polyglot/php/#laravel-bridge-handlers)
+- [SDK PHP](/docs/polyglot/php/) et ses [gestionnaires de la passerelle Laravel](https://php.durable-workflow.com/frameworks/laravel/#choose-an-explicit-list-of-classes)
 - [Exécuter le Server en production](/docs/deployment/)
 - [Documentation de Workflow v1](https://github.com/durable-workflow/workflow/tree/1.x), pour le code dont
   vous partez

@@ -612,11 +612,11 @@ SDK обмежують звіти про невдачі, які надсилаю
 
 ### PHP {#php-failure-report-limits}
 
-PHP SDK 3.5.0 і новіші обмежують повідомлення до 62 KiB UTF-8, стеки до
-128 KiB, сукупні необов'язкові метадані до 64 KiB, а весь закодований звіт
-до 1 MiB, включно з маркерами обрізання. Див.
-[Обмежені звіти про невдачі](./polyglot/php.md#bounded-failure-reports) у
-посібнику з PHP SDK.
+PHP SDK 3.5.0 і новіші обмежують повідомлення до 62 KiB UTF-8, стеки до 128 KiB,
+сукупні необов'язкові метадані до 64 KiB, а весь закодований звіт до 1 MiB,
+включно з маркерами обрізання. Див. [Обмежені звіти про
+невдачі](https://php.durable-workflow.com/build/failures-retries/#bound-failure-diagnostics)
+у документації PHP.
 
 ### Python {#python-failure-report-limits}
 
@@ -656,7 +656,7 @@ workflow у кожному SDK, що читає причини, бачить т�
 | SDK | Реліз | Виробник | Читач |
 | --- | --- | --- | --- |
 | Go | v1.0.0 і новіші | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
-| PHP | 3.53.0 і новіші | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
+| PHP | 3.53.0 і новіші | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 і новіші | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 і новіші | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
 | TypeScript | Не надається | `cause` викинутої помилки залишається у worker | Не надається |

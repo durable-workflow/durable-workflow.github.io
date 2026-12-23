@@ -113,7 +113,7 @@ final class OrderApprovalWorkflow
 }
 ```
 
-期限が先に来ると、`waitCondition()` は `false` を返します。タイムアウトには、秒数、`'24 hours'` のような期間の文字列、または `DateInterval` を指定できます。PHP SDK ガイドの[期間指定](../polyglot/php.md#durations)を参照してください。
+期限が先に来ると、`waitCondition()` は `false` を返します。タイムアウトには、秒数、`'24 hours'` のような期間の文字列、または `DateInterval` を指定できます。PHP ドキュメントの[期間指定](https://php.durable-workflow.com/build/workflows-activities/#durations)を参照してください。
 
 </TabItem>
 <TabItem value="python" label="Python">

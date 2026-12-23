@@ -276,7 +276,7 @@ El cliente de Go también rechaza el margen con `timeout_cleanup_unavailable`
 cuando el Server no anuncia `timeout_cleanup`; consulta [Opciones de
 inicio](https://go.durable-workflow.com/sdk/client/#StartOptions) en la
 documentación de Go. Consulta [Limpieza por timeout y el presupuesto de
-historial](../polyglot/php.md#timeout-cleanup-and-history-budget) para PHP. En
+historial](https://php.durable-workflow.com/build/failures-retries/#reserve-cleanup-time-before-a-timeout) para PHP. En
 TypeScript, la espera del workflow se rechaza con un `CancelledError` cuyo
 `cancellationCause` es `'timeout'`; consulta [Limpieza por
 timeout](../polyglot/typescript.md#timeout-cleanup) en la guía del SDK de

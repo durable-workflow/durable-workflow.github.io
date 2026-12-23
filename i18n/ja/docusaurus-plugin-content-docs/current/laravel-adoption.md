@@ -40,7 +40,7 @@ Laravel 組み込みライブラリ（`durable-workflow/workflow`）は、アプ
 
 ## 要件 {#requirements}
 
-PHP SDK 3.51.0 以降の Laravel ブリッジには、12.x 系列なら Laravel 12.77.0 以降と PHP 8.2 以降、13.x 系列なら Laravel 13.46.0 以降と PHP 8.3 以降が必要です。[PHP SDK の要件](/docs/polyglot/php/#requirements)を参照してください。古い v1 アプリケーションでは、先にフレームワークの更新が必要な場合があります。その更新中は、v1 のランタイムと未完了の実行をそのまま保持してください。
+PHP SDK 3.51.0 以降の Laravel ブリッジには、12.x 系列なら Laravel 12.77.0 以降と PHP 8.2 以降、13.x 系列なら Laravel 13.46.0 以降と PHP 8.3 以降が必要です。[PHP SDK の要件](/docs/polyglot/php/#install)を参照してください。古い v1 アプリケーションでは、先にフレームワークの更新が必要な場合があります。その更新中は、v1 のランタイムと未完了の実行をそのまま保持してください。
 
 ## 1. Server を起動する {#start-a-server}
 
@@ -97,7 +97,7 @@ return [
 | アクティビティが `Activity` を継承し、`execute()`（v1）または `handle()`（組み込み 2.0）を持ちます。 | `ActivityContext` を受け取る `#[Activity('type.key')]` メソッドを持つ、通常のクラス。Laravel がクラスを構築するため、依存関係はコンストラクターで受け取ります。 |
 | `WorkflowStub::make(...)->start(...)` | `LaravelWorkflowClientInterface` を注入し、`start()` を呼び出します。 |
 | `$connection`、`$queue`、`WorkflowOptions` で Laravel キューを選びます。 | `task_queue` 設定または `DURABLE_WORKFLOW_TASK_QUEUE` で Server のタスクキューを選びます。 |
-| `timer()` と `await()` の `'30 minutes'` 形式の文字列。 | PHP SDK 3.9.0 以降は、同じ文字列に加えて `DateInterval` と `CarbonInterval` を使えます。ISO 8601 文字列は `new DateInterval(...)` に書き換えてください。[期間指定](/docs/polyglot/php/#durations)を参照してください。 |
+| `timer()` と `await()` の `'30 minutes'` 形式の文字列。 | PHP SDK 3.9.0 以降は、同じ文字列に加えて `DateInterval` と `CarbonInterval` を使えます。ISO 8601 文字列は `new DateInterval(...)` に書き換えてください。[期間指定](https://php.durable-workflow.com/build/workflows-activities/#durations)を参照してください。 |
 | `WorkflowStub::fake()` | アプリケーションコードには `DurableWorkflow::fake()` を、ハンドラーには SDK の Worker テストハーネスを使います。 |
 
 型キーは意図して選んでください。v1 からの場合は、ワークフローとアクティビティのクラスごとに安定した文字列を決めます。組み込み 2.0 からの場合は、`workflows.v2.types` 配下の別名を再利用して、型キーを変えないようにします。シグナル、クエリ、更新、子ワークフロー、副作用、Saga については [PHP SDK ガイド](/docs/polyglot/php/)で説明しています。
@@ -476,6 +476,6 @@ Server は最初に、その実行を続けられるかを確認します。続�
 
 ## 関連項目 {#related-guides}
 
-- [PHP SDK](/docs/polyglot/php/) とその [Laravel ブリッジのハンドラー](/docs/polyglot/php/#laravel-bridge-handlers)
+- [PHP SDK](/docs/polyglot/php/) とその [Laravel ブリッジのハンドラー](https://php.durable-workflow.com/frameworks/laravel/#choose-an-explicit-list-of-classes)
 - [本番環境で Server を運用する](/docs/deployment/)
 - 移行元のコードについては [Workflow v1 のドキュメント](https://github.com/durable-workflow/workflow/tree/1.x)

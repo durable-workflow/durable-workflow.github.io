@@ -125,7 +125,8 @@ final class OrderApprovalWorkflow
 
 `waitCondition()` повертає `false`, коли дедлайн настає раніше. Тайм-аут приймає
 секунди, рядок тривалості, як-от `'24 hours'`, або `DateInterval`. Див.
-[Тривалості](../polyglot/php.md#durations) у посібнику з PHP SDK.
+[Тривалості](https://php.durable-workflow.com/build/workflows-activities/#durations)
+у документації PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">

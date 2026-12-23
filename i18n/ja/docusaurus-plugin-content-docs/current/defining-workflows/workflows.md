@@ -149,8 +149,8 @@ Worker::create($client, 'orders')
 ```
 
 `Worker::registerWorkflow()` と `registerActivity()` を使うと、代わりに callable を
-型名で登録できます。Laravel と Symfony のブリッジについては
-[PHP SDK ガイド](../polyglot/php.md#laravel-bridge-handlers)を参照してください。
+型名で登録できます。PHP ドキュメントの
+[Laravel](https://php.durable-workflow.com/frameworks/laravel/#choose-an-explicit-list-of-classes) と [Symfony](https://php.durable-workflow.com/frameworks/symfony/) のページを参照してください。
 
 </TabItem>
 <TabItem value="python" label="Python">

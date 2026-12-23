@@ -641,12 +641,12 @@ tentative restent intacts.
 
 ### PHP {#php-failure-report-limits}
 
-PHP SDK 3.5.0 et versions ultérieures bornent les messages à 62 Kio d’UTF-8,
-les piles d’appels à 128 Kio, l’ensemble des métadonnées facultatives à
-64 Kio et le rapport encodé complet à 1 Mio, marqueurs de troncature
-compris. Consultez
-[Rapports d’échec bornés](./polyglot/php.md#bounded-failure-reports) dans le
-guide du SDK PHP.
+PHP SDK 3.5.0 et versions ultérieures bornent les messages à 62 Kio d’UTF-8, les
+piles d’appels à 128 Kio, l’ensemble des métadonnées facultatives à 64 Kio et le
+rapport encodé complet à 1 Mio, marqueurs de troncature compris. Consultez
+[Rapports d’échec
+bornés](https://php.durable-workflow.com/build/failures-retries/#bound-failure-diagnostics)
+dans la documentation PHP.
 
 ### Python {#python-failure-report-limits}
 
@@ -687,7 +687,7 @@ causes et n’annonce rien ; les producteurs n’en envoient donc aucune.
 | SDK | Version | Producteur | Lecteur |
 | --- | --- | --- | --- |
 | Go | v1.0.0 et versions ultérieures | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
-| PHP | 3.53.0 et versions ultérieures | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
+| PHP | 3.53.0 et versions ultérieures | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 et versions ultérieures | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 et versions ultérieures | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
 | TypeScript | Non fourni | La `cause` d’une erreur levée reste dans le worker | Non fourni |

@@ -172,8 +172,8 @@ $memo = $client->describeWorkflow('order-1042')->memo;
 ```
 
 `describeWorkflow()` returns the merged memo. See
-[Lifecycle, updates, schedules, and visibility](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)
-in the PHP SDK guide.
+[What the client can do](https://php.durable-workflow.com/getting-started/client-setup/#what-the-client-can-do)
+in the PHP documentation.
 
 </TabItem>
 <TabItem value="python" label="Python">

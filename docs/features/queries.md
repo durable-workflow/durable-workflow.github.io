@@ -191,8 +191,8 @@ A `#[Query]` method runs on a new instance of the class, not on the state of
 the replayed workflow. It gets a `QueryContext` with the run's ID and committed
 history, and computes its answer from them. `Worker::registerQuery()` adds a
 query handler without an attribute. See
-[Query results with binary values](../polyglot/php.md#query-binary-results) in
-the PHP SDK guide.
+[Query results with binary values](https://php.durable-workflow.com/build/messages/#return-bytes-from-a-query) in
+the PHP documentation.
 
 </TabItem>
 <TabItem value="python" label="Python">

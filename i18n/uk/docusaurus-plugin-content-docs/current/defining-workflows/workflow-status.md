@@ -217,7 +217,7 @@ export async function observe(client: Client): Promise<unknown> {
 | SDK | Список workflow |
 | --- | --- |
 | Go | `sdk.ListWorkflows` для однієї сторінки, `sdk.Workflows` для всіх сторінок; див. [Список workflow](https://go.durable-workflow.com/sdk/client/#Client.ListWorkflows) |
-| PHP | `Client::listWorkflows()` для однієї сторінки, `Client::iterateWorkflows()` для всіх сторінок; див. [Сторінки списку workflow та історії](../polyglot/php.md#workflow-list-and-history-pages) |
+| PHP | `Client::listWorkflows()` для однієї сторінки, `Client::iterateWorkflows()` для всіх сторінок; див. [Сторінки списку workflow та історії](https://php.durable-workflow.com/getting-started/client-setup/#read-complete-lists-and-histories) |
 | Python | `client.list_workflows()` для однієї сторінки, `client.iter_workflows()` для всіх сторінок; див. [Сторінки списку workflow та історії](../polyglot/python.md#workflow-list-and-history-pages) |
 | Rust | `Client::list_workflows` для однієї сторінки, `Client::iter_workflows` для всіх сторінок; див. [Списки workflow і повна історія запуску](../polyglot/rust.md#workflow-lists-and-history) |
 | TypeScript | `client.listWorkflows()` для однієї сторінки, `client.workflows()` для всіх сторінок; див. [Список workflows](../polyglot/typescript.md#list-workflows) |

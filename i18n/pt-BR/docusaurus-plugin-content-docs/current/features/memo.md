@@ -173,9 +173,8 @@ $client->startWorkflow(
 $memo = $client->describeWorkflow('order-1042')->memo;
 ```
 
-`describeWorkflow()` devolve o memo mesclado. Consulte
-[Ciclo de vida, atualizações, agendamentos e visibilidade](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)
-no guia do SDK de PHP.
+`describeWorkflow()` devolve o memo mesclado. Consulte [O que o cliente pode fazer](https://php.durable-workflow.com/getting-started/client-setup/#what-the-client-can-do)
+na documentação do PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">

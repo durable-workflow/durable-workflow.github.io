@@ -153,7 +153,7 @@ final class ImportActivities
 `heartbeat()` envia seu array como os `details` do progresso. Ele lança
 `ActivityCancelled` quando o Server responde que a tentativa precisa parar;
 deixe a exceção se propagar. Consulte
-[Heartbeats de atividade em PHP](../polyglot/php.md#activity-heartbeats).
+[Heartbeats de atividade em PHP](https://php.durable-workflow.com/build/failures-retries/#heartbeat-long-attempts).
 
 </TabItem>
 <TabItem value="python" label="Python">

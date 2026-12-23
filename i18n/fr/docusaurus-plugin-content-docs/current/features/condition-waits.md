@@ -125,8 +125,9 @@ final class OrderApprovalWorkflow
 
 `waitCondition()` renvoie `false` quand l’échéance arrive en premier. Le délai
 accepte des secondes, une chaîne de durée comme `'24 hours'` ou un
-`DateInterval`. Consultez [Durées](../polyglot/php.md#durations) dans le guide
-du SDK PHP.
+`DateInterval`. Consultez
+[Durées](https://php.durable-workflow.com/build/workflows-activities/#durations)
+dans la documentation PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">

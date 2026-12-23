@@ -260,7 +260,7 @@ if errors.As(err, &cancelled) && cancelled.Cause == workflow.CancellationTimeout
 Server が `timeout_cleanup` を広告していない場合、Go クライアントはこの猶予を
 `timeout_cleanup_unavailable` でも拒否します。Go ドキュメントの
 [開始オプション](https://go.durable-workflow.com/sdk/client/#StartOptions)を参照してください。
-PHP については[タイムアウト時のクリーンアップと履歴の使用量上限](../polyglot/php.md#timeout-cleanup-and-history-budget)を参照してください。
+PHP については[タイムアウト時のクリーンアップと履歴の使用量上限](https://php.durable-workflow.com/build/failures-retries/#reserve-cleanup-time-before-a-timeout)を参照してください。
 TypeScript では、ワークフローの await は、`cancellationCause` が `'timeout'` である
 `CancelledError` で reject されます。TypeScript SDK ガイドの
 [タイムアウト時のクリーンアップ](../polyglot/typescript.md#timeout-cleanup)を参照してください。

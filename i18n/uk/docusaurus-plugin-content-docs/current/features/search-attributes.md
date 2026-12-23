@@ -196,10 +196,9 @@ $page = $client->listWorkflows(query: "OrderStatus = 'charged'");
 
 Другий аргумент `upsertSearchAttributes()` оголошує тип кожного значення.
 `describeWorkflow()` повертає `searchAttributes` запуску, а
-`listSearchAttributes()` і `deleteSearchAttribute()` керують реєстраціями.
-Див.
-[Життєвий цикл, update, розклади та огляд стану](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)
-у посібнику з PHP SDK.
+`listSearchAttributes()` і `deleteSearchAttribute()` керують реєстраціями. Див.
+[Що може клієнт](https://php.durable-workflow.com/getting-started/client-setup/#what-the-client-can-do)
+у документації PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">

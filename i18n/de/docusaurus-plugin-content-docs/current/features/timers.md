@@ -111,7 +111,7 @@ final class RemindLaterWorkflow
 
 `sleep()` nimmt Sekunden als `int` oder `float`, einen String wie
 `'30 minutes'` oder ein `DateInterval` entgegen. Siehe
-[Dauerangaben im PHP-SDK](../polyglot/php.md#durations).
+[Dauerangaben im PHP-SDK](https://php.durable-workflow.com/build/workflows-activities/#durations).
 
 </TabItem>
 <TabItem value="python" label="Python">

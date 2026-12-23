@@ -138,7 +138,7 @@ final class ImportActivities
 
 `heartbeat()` 把它的数组作为进度 `details` 发送。当 Server 应答该尝试必须停止时，
 它会抛出 `ActivityCancelled`；请让该异常继续传播。参见
-[PHP 活动心跳](../polyglot/php.md#activity-heartbeats)。
+[PHP 活动心跳](https://php.durable-workflow.com/build/failures-retries/#heartbeat-long-attempts)。
 
 </TabItem>
 <TabItem value="python" label="Python">

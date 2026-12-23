@@ -244,7 +244,7 @@ if errors.As(err, &cancelled) && cancelled.Cause == workflow.CancellationTimeout
 当 Server 没有声明 `timeout_cleanup` 时，Go 客户端还会以 `timeout_cleanup_unavailable`
 拒绝该清理时限；参见 Go 文档中的[启动选项](https://go.durable-workflow.com/sdk/client/#StartOptions)。
 PHP 的用法参见
-[超时清理与历史预算](../polyglot/php.md#timeout-cleanup-and-history-budget)。
+[超时清理与历史预算](https://php.durable-workflow.com/build/failures-retries/#reserve-cleanup-time-before-a-timeout)。
 在 TypeScript 中，工作流的 await 会以一个 `cancellationCause` 为 `'timeout'` 的
 `CancelledError` 拒绝；参见 TypeScript SDK 指南中的
 [超时清理](../polyglot/typescript.md#timeout-cleanup)。

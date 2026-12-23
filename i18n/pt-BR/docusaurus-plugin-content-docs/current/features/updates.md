@@ -234,13 +234,14 @@ $result = $client->updateWorkflow(
 ```
 
 O handler `#[Update]` calcula o resultado da atualização a partir de um
-`QueryContext`. O código de workflow vê os argumentos de cada atualização
-aceita por meio de `$context->updates()`. `updateWorkflow()` espera pela
-conclusão por padrão, e `updateOutcome()` lê uma atualização salva mais
-tarde. Consulte
-[Validadores de atualização](../polyglot/php.md#update-validators) e
-[Leia uma atualização aceita mais tarde](../polyglot/php.md#read-an-update-outcome)
-no guia do SDK de PHP.
+`QueryContext`. O código de workflow vê os argumentos de cada atualização aceita
+por meio de `$context->updates()`. `updateWorkflow()` espera pela conclusão por
+padrão, e `updateOutcome()` lê uma atualização salva mais tarde. Consulte
+[Validadores de
+atualização](https://php.durable-workflow.com/build/messages/#refuse-an-update-before-its-accepted)
+e [Leia uma atualização aceita mais
+tarde](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update)
+na documentação do PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">

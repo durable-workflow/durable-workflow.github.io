@@ -383,7 +383,7 @@ with `Worker::interceptor`, or several with `Worker::interceptors`. Every hook
 defaults to passing the call on, so implement only the hooks you need;
 `PassthroughWorkerInterceptor` is a no-op interceptor. The hook shape matches
 the [Python](./python.md#worker-interceptors) and
-[PHP](./php.md#worker-interceptors) SDK interceptors.
+[PHP](https://php.durable-workflow.com/build/interceptors/) SDK interceptors.
 
 This audit interceptor logs every workflow task outcome and activity attempt:
 
