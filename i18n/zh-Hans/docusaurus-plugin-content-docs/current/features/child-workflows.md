@@ -111,8 +111,8 @@ func fulfilOrder(ctx workflow.Context, order Order) (string, error) {
 未设置 `TaskQueue` 时，子工作流在父工作流的队列上运行。
 对于无效的 ID，该调用会在发送任何内容之前返回错误；如果 Server 没有声明
 `child_workflow_explicit_id`，工作流任务会以 `child_workflow_explicit_id_unavailable` 失败。
-`workflow.CallChildWorkflow` 以默认选项启动子工作流。参见 Go SDK 指南中的
-[子工作流选项](../polyglot/go.md#child-options)。
+`workflow.CallChildWorkflow` 以默认选项启动子工作流。参见 Go 文档中的
+[子工作流选项](https://go.durable-workflow.com/sdk/workflow/#ChildWorkflowOptions)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

@@ -141,8 +141,9 @@ func ReadStage(ctx context.Context, sdk *client.Client) (Stage, error) {
 
 Le gestionnaire reçoit un `workflow.ReadOnlyContext` contenant les valeurs que
 le workflow rejoué a placées dans son contexte. Il ne peut ni appeler
-d’activités ni attendre. Consultez
-[Requêtes de lecture](../polyglot/go.md#queries) dans le guide du SDK Go.
+d’activités ni attendre. Consultez [Requêtes de
+lecture](https://go.durable-workflow.com/sdk/worker/#RegisterQuery) dans la
+documentation Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

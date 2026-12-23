@@ -124,11 +124,12 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 Go SDK 1.10.0 y posteriores. El worker se adhiere con
 `worker.Config.LocalActivities`, y el registro falla con
 `local_activities_unavailable` en un Server que no las anuncia. A partir de
-1.13.0, una actividad local también puede ejecutarse en un ámbito de
-cancelación o en una rama de `workflow.Parallel`, mediante la ruta preparada.
-Un worker con un `Protector` de payloads rechaza las actividades locales.
-Consulta [Actividades locales](../polyglot/go.md#local-activities) en la guía
-del SDK de Go.
+1.13.0, una actividad local también puede ejecutarse en un ámbito de cancelación
+o en una rama de `workflow.Parallel`, mediante la ruta preparada. Un worker con
+un `Protector` de payloads rechaza las actividades locales. Consulta
+[Actividades
+locales](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity) en la
+documentación de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

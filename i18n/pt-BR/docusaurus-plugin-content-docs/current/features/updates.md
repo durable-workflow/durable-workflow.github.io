@@ -166,7 +166,9 @@ func AddGiftNote(ctx context.Context, sdk *client.Client) (int, error) {
 O handler de atualização recebe os valores do contexto do workflow e pode
 alterá-los, mas não pode iniciar operações duráveis. `client.StartUpdate`
 retorna assim que a atualização é aceita, e `Result` espera pelo resultado.
-Consulte [Atualizações](../polyglot/go.md#updates) no guia do SDK de Go.
+Consulte
+[Atualizações](https://go.durable-workflow.com/sdk/client/#PrepareUpdate) na
+documentação do Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

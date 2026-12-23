@@ -157,7 +157,7 @@ func AddGiftNote(ctx context.Context, sdk *client.Client) (int, error) {
 
 更新ハンドラーはワークフローのコンテキストの値を受け取って変更できますが、永続的な操作は
 開始できません。`client.StartUpdate` は更新が受け付けられた時点で返り、`Result` は結果を
-待ちます。Go SDK ガイドの[更新](../polyglot/go.md#updates)を参照してください。
+待ちます。Go ドキュメントの[更新](https://go.durable-workflow.com/sdk/client/#PrepareUpdate)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">

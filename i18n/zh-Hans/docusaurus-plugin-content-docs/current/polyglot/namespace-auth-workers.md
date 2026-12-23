@@ -92,7 +92,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
   }'
 ```
 
-CLI 的 `dw namespace:create` 可以完成同样的操作，[Go](./go.md#namespaces)、PHP、[Python](./python.md#namespaces)、
+CLI 的 `dw namespace:create` 可以完成同样的操作，[Go](https://go.durable-workflow.com/sdk/client/#Client.CreateNamespace)、PHP、[Python](./python.md#namespaces)、
 [Rust](./rust.md#namespaces) 和
 [TypeScript](./typescript.md#namespaces) SDK 的客户端也可以。
 

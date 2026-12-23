@@ -110,7 +110,7 @@ import TabItem from '@theme/TabItem';
 
 | SDK | 感知重放的日志记录器 |
 | --- | --- |
-| Go | `ctx.Logger()` 返回 Worker 的 `*slog.Logger`，带有运行和任务标识，并在重放期间丢弃记录。参见[指标与日志](../polyglot/go.md#metrics)。 |
+| Go | `ctx.Logger()` 返回 Worker 的 `*slog.Logger`，带有运行和任务标识，并在重放期间丢弃记录。参见[指标与日志](https://go.durable-workflow.com/sdk/metrics/#Recorder)。 |
 | PHP | `$context->logger()` 在 Server 接受工作流任务之后写入 Worker 的 PSR-3 日志记录器，并带有运行标识。参见[感知重放的工作流日志](../polyglot/php.md#workflow-logging)。 |
 | Python | `ctx.logger` 在重放期间不输出，也不添加运行标识。参见[重放感知日志](../polyglot/python.md#replay-aware-logging)。 |
 | Rust | `ctx.logger()` 写入应用的 `tracing` 订阅者，并带有运行标识。参见[感知重放的 workflow 日志](../polyglot/rust.md#workflow-logging)。 |

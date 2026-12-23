@@ -12,7 +12,7 @@ tags:
 
 ## Запустіть приклад заміни ключа {#run-a-key-rotation-example}
 
-- [Go SDK v0.35.0](./go.md#payload-protection) з `payloadcrypto` v0.1.0, як показано [нижче](#configure-the-go-sdk)
+- [Go SDK v0.35.0](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring) з `payloadcrypto` v0.1.0, як показано [нижче](#configure-the-go-sdk)
 - [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
 - [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
 - [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
@@ -34,7 +34,7 @@ clientConfig.PayloadCodec = codec
 workerConfig.PayloadCodec = codec
 ```
 
-Задайте `Namespace` в обох конфігураціях точно так, як простір імен зареєстровано в Server. Кожен ключ — це 32 байти з вашого сховища секретів. Порожній ідентифікатор ключа запису створює набір ключів лише для читання, наприклад для офлайн-відтворення з `worker.ReplayOptions.PayloadCodec` і `PayloadNamespace`. Сигнали з ключами та всі оновлення потрібно готувати через `client.PrepareSignal` або `client.PrepareUpdate`, щоб повторні спроби надсилали початковий шифротекст. Дивіться [посібник Go SDK](./go.md#payload-protection).
+Задайте `Namespace` в обох конфігураціях точно так, як простір імен зареєстровано в Server. Кожен ключ — це 32 байти з вашого сховища секретів. Порожній ідентифікатор ключа запису створює набір ключів лише для читання, наприклад для офлайн-відтворення з `worker.ReplayOptions.PayloadCodec` і `PayloadNamespace`. Сигнали з ключами та всі оновлення потрібно готувати через `client.PrepareSignal` або `client.PrepareUpdate`, щоб повторні спроби надсилали початковий шифротекст. Дивіться [документація Go](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring).
 
 ## Замініть ключ і збережіть можливість відтворення {#rotate-without-losing-replay-access}
 

@@ -164,7 +164,7 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 需要 Native 3.62.0 或更高版本。请在活动 Worker 和工作流 Worker
 上都设置 `WorkerSessions`。活动可以用 `worker.CloseWorkerSession(ctx)` 关闭其会话；
 会话丢失的运行中活动会停止，其原因与 `worker.ErrWorkerSessionLost` 匹配。
-参见 Go SDK 指南中的 [Worker 会话](../polyglot/go.md#worker-sessions)。
+参见 Go 文档中的 [Worker 会话](https://go.durable-workflow.com/sdk/worker/#CloseWorkerSession)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

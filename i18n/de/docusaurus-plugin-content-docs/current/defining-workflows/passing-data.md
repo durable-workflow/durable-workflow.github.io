@@ -98,7 +98,7 @@ func StartGreeting(ctx context.Context, sdk *client.Client) (string, error) {
 
 `sdk.StartNamed(ctx, name, options, arguments...)` übergibt positionelle
 Argumente an einen Workflow, der in einem anderen SDK geschrieben ist. Die
-Wertzuordnung beschreibt [Pakete](../polyglot/go.md#packages).
+Wertzuordnung beschreibt [Pakete](https://go.durable-workflow.com/sdk/).
 
 </TabItem>
 <TabItem value="php" label="PHP">

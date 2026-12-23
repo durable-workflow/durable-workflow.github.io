@@ -280,11 +280,11 @@ if errors.As(err, &cancelled) && cancelled.Cause == workflow.CancellationTimeout
 
 Der Go-Client lehnt das Budget außerdem mit `timeout_cleanup_unavailable` ab,
 wenn der Server `timeout_cleanup` nicht ankündigt; siehe
-[Startoptionen](../polyglot/go.md#start-options) im Go-SDK-Leitfaden. Für PHP
-siehe
-[Timeout-Cleanup und das Historienbudget](../polyglot/php.md#timeout-cleanup-and-history-budget).
-In TypeScript wird das Warten des Workflows mit einem `CancelledError`
-abgelehnt, dessen `cancellationCause` `'timeout'` ist; siehe
+[Startoptionen](https://go.durable-workflow.com/sdk/client/#StartOptions) in der
+Go-Dokumentation. Für PHP siehe [Timeout-Cleanup und das
+Historienbudget](../polyglot/php.md#timeout-cleanup-and-history-budget). In
+TypeScript wird das Warten des Workflows mit einem `CancelledError` abgelehnt,
+dessen `cancellationCause` `'timeout'` ist; siehe
 [Timeout-Cleanup](../polyglot/typescript.md#timeout-cleanup) im
 TypeScript-SDK-Leitfaden.
 

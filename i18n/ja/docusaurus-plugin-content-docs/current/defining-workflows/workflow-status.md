@@ -102,7 +102,7 @@ func Observe(ctx context.Context, sdk *client.Client) (string, error) {
 
 `client.SelectWorkflow` はハンドルを現在の実行に結び付け、`Result` はその実行を読み取ります。
 完了せずに閉じた実行に対してはエラーを返します。
-[クライアントでワークフローを開始する](../polyglot/go.md#client)を参照してください。
+[クライアントでワークフローを開始する](https://go.durable-workflow.com/sdk/client/)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -210,7 +210,7 @@ export async function observe(client: Client): Promise<unknown> {
 
 | SDK | ワークフローの一覧 |
 | --- | --- |
-| Go | 1 ページなら `sdk.ListWorkflows`、全ページなら `sdk.Workflows`。[ワークフローの一覧](../polyglot/go.md#list-workflows)を参照 |
+| Go | 1 ページなら `sdk.ListWorkflows`、全ページなら `sdk.Workflows`。[ワークフローの一覧](https://go.durable-workflow.com/sdk/client/#Client.ListWorkflows)を参照 |
 | PHP | 1 ページなら `Client::listWorkflows()`、全ページなら `Client::iterateWorkflows()`。[ワークフローの一覧と履歴のページ](../polyglot/php.md#workflow-list-and-history-pages)を参照 |
 | Python | 1 ページなら `client.list_workflows()`、全ページなら `client.iter_workflows()`。[ワークフローの一覧と履歴のページ](../polyglot/python.md#workflow-list-and-history-pages)を参照 |
 | Rust | 1 ページなら `Client::list_workflows`、全ページなら `Client::iter_workflows`。[ワークフローの一覧と実行の完全な履歴](../polyglot/rust.md#workflow-lists-and-history)を参照 |

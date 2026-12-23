@@ -48,7 +48,7 @@ junto deste guia. Esse contrato separa a incerteza do transporte pelo menos
 uma vez de resultados duráveis duplicados, evitando conclusões operacionais
 erradas a partir de evidências que parecem duplicadas.
 
-O SDK Go informa os mesmos instrumentos compartilhados de cliente e worker a um `metrics.Recorder`, e seu módulo separado `otel` os adapta a um meter do OpenTelemetry. Veja [Métricas e logs em Go](./polyglot/go.md#metrics).
+O SDK Go informa os mesmos instrumentos compartilhados de cliente e worker a um `metrics.Recorder`, e seu módulo separado `otel` os adapta a um meter do OpenTelemetry. Veja [Métricas e logs em Go](https://go.durable-workflow.com/sdk/metrics/#Recorder).
 
 Rust SDK **4.7.0 ou posterior** oferece recorders de métricas intercambiáveis e o adaptador opcional `metrics-prometheus`. O padrão é no-op; a aplicação controla endpoint scrape e ciclo do exporter. Veja a [configuração Rust e o exemplo publicado](./polyglot/rust.md#rust-sdk-metrics) para nomes, tags limitados e limites de observação.
 
@@ -58,7 +58,7 @@ Conecte requisições da aplicação, tarefas de workflow e tentativas de ativid
 
 ### Configurar o rastreamento {#set-up-tracing}
 
-Configure o provedor, a amostragem, os propagadores e a exportação limitada antes de ativar a telemetria do SDK. Consulte o [guia de rastreamento Go](./polyglot/go.md#tracing), o [guia PHP](https://php.durable-workflow.com/operate/tracing/), o [guia Python](https://python.durable-workflow.com/telemetry/) ou a [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) em inglês.
+Configure o provedor, a amostragem, os propagadores e a exportação limitada antes de ativar a telemetria do SDK. Consulte o [guia de rastreamento Go](https://go.durable-workflow.com/sdk/otel/), o [guia PHP](https://php.durable-workflow.com/operate/tracing/), o [guia Python](https://python.durable-workflow.com/telemetry/) ou a [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) em inglês.
 
 | Runtime | Limite de propagação |
 | --- | --- |

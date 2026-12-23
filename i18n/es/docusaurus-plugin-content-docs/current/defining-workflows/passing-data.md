@@ -95,7 +95,7 @@ func StartGreeting(ctx context.Context, sdk *client.Client) (string, error) {
 ```
 
 `sdk.StartNamed(ctx, name, options, arguments...)` pasa argumentos posicionales
-a un workflow escrito en otro SDK. Consulta [Paquetes](../polyglot/go.md#packages)
+a un workflow escrito en otro SDK. Consulta [Paquetes](https://go.durable-workflow.com/sdk/)
 para la correspondencia de valores.
 
 </TabItem>

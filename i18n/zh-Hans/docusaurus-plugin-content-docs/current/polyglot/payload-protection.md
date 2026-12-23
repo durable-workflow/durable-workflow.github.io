@@ -12,7 +12,7 @@ tags:
 
 ## 运行密钥轮换示例 {#run-a-key-rotation-example}
 
-- [Go SDK v0.35.0](./go.md#payload-protection) 搭配 `payloadcrypto` v0.1.0，见[下文](#configure-the-go-sdk)
+- [Go SDK v0.35.0](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring) 搭配 `payloadcrypto` v0.1.0，见[下文](#configure-the-go-sdk)
 - [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
 - [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
 - [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
@@ -34,7 +34,7 @@ clientConfig.PayloadCodec = codec
 workerConfig.PayloadCodec = codec
 ```
 
-在两个配置上都将 `Namespace` 设为与 Server 注册时完全一致的命名空间。每把密钥是来自密钥存储的 32 字节。写入 ID 为空会生成只读密钥环，例如用于通过 `worker.ReplayOptions.PayloadCodec` 和 `PayloadNamespace` 进行离线重放。带键的信号和所有更新都必须通过 `client.PrepareSignal` 或 `client.PrepareUpdate` 预备，这样重试时会发送原始密文。参见 [Go SDK 指南](./go.md#payload-protection)。
+在两个配置上都将 `Namespace` 设为与 Server 注册时完全一致的命名空间。每把密钥是来自密钥存储的 32 字节。写入 ID 为空会生成只读密钥环，例如用于通过 `worker.ReplayOptions.PayloadCodec` 和 `PayloadNamespace` 进行离线重放。带键的信号和所有更新都必须通过 `client.PrepareSignal` 或 `client.PrepareUpdate` 预备，这样重试时会发送原始密文。参见 [Go 文档](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring)。
 
 ## 轮换密钥并保留重放能力 {#rotate-without-losing-replay-access}
 

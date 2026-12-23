@@ -147,8 +147,8 @@ func AddGiftNote(ctx context.Context, sdk *client.Client) (int, error) {
 ```
 
 更新处理器会得到工作流的上下文值并可以修改它们，但不能启动持久操作。
-`client.StartUpdate` 在更新被接受后即返回，`Result` 则等待结果。参见 Go SDK 指南中的
-[更新](../polyglot/go.md#updates)。
+`client.StartUpdate` 在更新被接受后即返回，`Result` 则等待结果。参见 Go 文档中的
+[更新](https://go.durable-workflow.com/sdk/client/#PrepareUpdate)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

@@ -186,13 +186,13 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Necesita Native 3.62.0 o posterior. Fija
-`WorkerSessions` en el worker de actividades y en el worker de workflows. Una
-actividad puede cerrar su sesión con `worker.CloseWorkerSession(ctx)`, y una
-actividad en ejecución cuya sesión se pierde se detiene con una causa que
-coincide con `worker.ErrWorkerSessionLost`. Consulta
-[Sesiones de worker](../polyglot/go.md#worker-sessions) en la guía del SDK de
-Go.
+Necesita Native 3.62.0 o posterior. Fija `WorkerSessions` en el worker de
+actividades y en el worker de workflows. Una actividad puede cerrar su sesión
+con `worker.CloseWorkerSession(ctx)`, y una actividad en ejecución cuya sesión
+se pierde se detiene con una causa que coincide con
+`worker.ErrWorkerSessionLost`. Consulta [Sesiones de
+worker](https://go.durable-workflow.com/sdk/worker/#CloseWorkerSession) en la
+documentación de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

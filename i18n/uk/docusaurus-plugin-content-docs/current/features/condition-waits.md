@@ -84,8 +84,9 @@ func Register(registry *worker.Registry) error {
 `workflow.AwaitSignal` не має дедлайну. Використовуйте `workflow.AwaitCondition`
 з `Timeout`, а стан, який читає предикат, змінюйте в обробнику signal.
 `AwaitCondition` повертає `false`, коли дедлайн настає раніше. `Timeout`
-задається в цілих секундах. Див. [Signals](../polyglot/go.md#signals) у
-посібнику з Go SDK.
+задається в цілих секундах. Див.
+[Signals](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal) у
+документації Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

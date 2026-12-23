@@ -95,15 +95,15 @@ func TestChargeOrder(t *testing.T) {
 }
 ```
 
-`worker.RunWorkflowInProcess` führt den Workflow mit einer virtuellen Uhr
-durch die Replay-Engine des Workers aus, sodass Timer sofort abgeschlossen
-werden. Es unterstützt erfolgreiche Aktivitäten mit Standardoptionen,
-erfolgreiche lokale Aktivitäten und aufeinanderfolgende Timer; jeder andere
-Befehl gibt einen Fehler mit der bis dahin aufgezeichneten Historie zurück.
-`run.History` ist ein Historienexport, den `worker.ReplayExport` akzeptiert.
-Geben Sie jedem parallelen Test eine eigene `Registry`. Siehe
-[Workflows im Prozess testen](./polyglot/go.md#in-process-tests) im
-Go-SDK-Leitfaden, und führen Sie
+`worker.RunWorkflowInProcess` führt den Workflow mit einer virtuellen Uhr durch
+die Replay-Engine des Workers aus, sodass Timer sofort abgeschlossen werden. Es
+unterstützt erfolgreiche Aktivitäten mit Standardoptionen, erfolgreiche lokale
+Aktivitäten und aufeinanderfolgende Timer; jeder andere Befehl gibt einen Fehler
+mit der bis dahin aufgezeichneten Historie zurück. `run.History` ist ein
+Historienexport, den `worker.ReplayExport` akzeptiert. Geben Sie jedem
+parallelen Test eine eigene `Registry`. Siehe [Workflows im Prozess
+testen](https://go.durable-workflow.com/sdk/worker/#RunWorkflowInProcess) in der
+Go-Dokumentation, und führen Sie
 [`workflowcheck`](./polyglot/go.md#workflowcheck) in der CI aus, um
 replay-unsichere Aufrufe zu finden.
 
@@ -348,7 +348,8 @@ func TestReplayRecordedRuns(t *testing.T) {
 einen Lauf ab, der mit Continue-as-new fortgesetzt wurde. Eine Abweichung wird
 als `*worker.ShapeMismatch` mit den aufgezeichneten und den geschriebenen
 Befehlen, der Historiensequenz und der Quellzeile gemeldet. Siehe
-[Replay](./polyglot/go.md#replay) im Go-SDK-Leitfaden.
+[Replay](https://go.durable-workflow.com/sdk/worker/#ReplayDirectory) in der
+Go-Dokumentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

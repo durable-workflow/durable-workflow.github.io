@@ -128,7 +128,7 @@ activities](../polyglot/typescript.md#define).
 
 | SDK | Логер, що враховує replay |
 | --- | --- |
-| Go | `ctx.Logger()` повертає `*slog.Logger` worker з ідентичністю запуску й task і відкидає записи під час replay. Див. [Метрики та журналювання](../polyglot/go.md#metrics). |
+| Go | `ctx.Logger()` повертає `*slog.Logger` worker з ідентичністю запуску й task і відкидає записи під час replay. Див. [Метрики та журналювання](https://go.durable-workflow.com/sdk/metrics/#Recorder). |
 | PHP | `$context->logger()` пише через логер PSR-3 worker, з ідентичністю запуску, після того як Server прийняв workflow task. Див. [Логування workflow з урахуванням replay](../polyglot/php.md#workflow-logging). |
 | Python | `ctx.logger` мовчить під час replay і не додає ідентичності запуску. Див. [Журналювання з урахуванням replay](../polyglot/python.md#replay-aware-logging). |
 | Rust | `ctx.logger()` пише в підписника `tracing` застосунку з ідентичністю запуску. Див. [Журналювання workflow з урахуванням replay](../polyglot/rust.md#workflow-logging). |

@@ -102,8 +102,7 @@ func Run(ctx context.Context) error {
 }
 ```
 
-Go SDK ガイドの[ワークフローとアクティビティに名前を付ける](../polyglot/go.md#typed-references)と
-[ワークフロー](../polyglot/go.md#workflows)を参照してください。
+Go ドキュメントの[ワークフロー](https://go.durable-workflow.com/sdk/workflow/)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">

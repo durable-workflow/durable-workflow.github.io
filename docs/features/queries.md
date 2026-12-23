@@ -132,7 +132,7 @@ func ReadStage(ctx context.Context, sdk *client.Client) (Stage, error) {
 
 The handler gets a `workflow.ReadOnlyContext` with the values that the replayed
 workflow put on its context. It can't call activities or wait. See
-[Queries](../polyglot/go.md#queries) in the Go SDK guide.
+[Queries](https://go.durable-workflow.com/sdk/worker/#RegisterQuery) in the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

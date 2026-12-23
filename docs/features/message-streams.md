@@ -144,7 +144,7 @@ has the `MessageID`, the `Position` and the typed `Input`. A receive needs a
 Server that advertises `message_streams` and a worker without a payload
 `Protector`; otherwise it fails the workflow task with
 `message_streams_unavailable`. See
-[Message streams](../polyglot/go.md#message-streams) in the Go SDK guide.
+[Message streams](https://go.durable-workflow.com/sdk/workflow/#ReceiveMessage) in the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

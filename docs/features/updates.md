@@ -160,7 +160,7 @@ func AddGiftNote(ctx context.Context, sdk *client.Client) (int, error) {
 The update handler gets the workflow's context values and can change them, but
 can't start durable operations. `client.StartUpdate` returns once the update is
 accepted, and `Result` waits for the outcome. See
-[Updates](../polyglot/go.md#updates) in the Go SDK guide.
+[Updates](https://go.durable-workflow.com/sdk/client/#PrepareUpdate) in the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

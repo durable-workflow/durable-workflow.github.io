@@ -132,8 +132,9 @@ func ReadStage(ctx context.Context, sdk *client.Client) (Stage, error) {
 ```
 
 Обробник отримує `workflow.ReadOnlyContext` зі значеннями, які відтворений
-workflow поклав у свій контекст. Він не може викликати activity чи чекати.
-Див. [Query](../polyglot/go.md#queries) у посібнику з Go SDK.
+workflow поклав у свій контекст. Він не може викликати activity чи чекати. Див.
+[Query](https://go.durable-workflow.com/sdk/worker/#RegisterQuery) у
+документації Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

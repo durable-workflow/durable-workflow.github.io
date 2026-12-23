@@ -139,7 +139,7 @@ erfolgreich ist, sodass der Lauf damit fehlschlägt. Um nach einer
 Abbruchanforderung zu kompensieren, übergeben Sie den
 `*workflow.CancellationError` an `Compensate`; wird sein Ergebnis zurückgegeben,
 schließt der Lauf als abgebrochen. Siehe
-[Saga-Kompensation in Go](../polyglot/go.md#saga-compensation).
+[Saga-Kompensation in Go](https://go.durable-workflow.com/sdk/workflow/#Saga).
 
 </TabItem>
 <TabItem value="php" label="PHP">

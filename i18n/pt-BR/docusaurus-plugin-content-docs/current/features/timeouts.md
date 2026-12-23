@@ -276,14 +276,14 @@ if errors.As(err, &cancelled) && cancelled.Cause == workflow.CancellationTimeout
 }
 ```
 
-O cliente de Go também recusa a reserva com `timeout_cleanup_unavailable`
-quando o Server não anuncia `timeout_cleanup`; consulte
-[Opções de início](../polyglot/go.md#start-options) no guia do SDK de Go.
-Consulte [Limpeza de tempo limite e orçamento de histórico](../polyglot/php.md#timeout-cleanup-and-history-budget)
-para PHP. Em TypeScript, a espera do workflow rejeita com um
-`CancelledError` cujo `cancellationCause` é `'timeout'`; consulte
-[Limpeza acionada pelo prazo](../polyglot/typescript.md#timeout-cleanup) no
-guia do SDK de TypeScript.
+O cliente de Go também recusa a reserva com `timeout_cleanup_unavailable` quando
+o Server não anuncia `timeout_cleanup`; consulte [Opções de
+início](https://go.durable-workflow.com/sdk/client/#StartOptions) na
+documentação do Go. Consulte [Limpeza de tempo limite e orçamento de
+histórico](../polyglot/php.md#timeout-cleanup-and-history-budget) para PHP. Em
+TypeScript, a espera do workflow rejeita com um `CancelledError` cujo
+`cancellationCause` é `'timeout'`; consulte [Limpeza acionada pelo
+prazo](../polyglot/typescript.md#timeout-cleanup) no guia do SDK de TypeScript.
 
 ## Lease da tarefa de workflow {#workflow-task-lease}
 

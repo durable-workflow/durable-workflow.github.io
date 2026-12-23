@@ -178,8 +178,8 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 Native 3.62.0 以降が必要です。アクティビティ Worker とワークフロー Worker の
 両方に `WorkerSessions` を設定します。アクティビティは `worker.CloseWorkerSession(ctx)` で自分の
 セッションを閉じることができ、セッションを失った実行中のアクティビティは、
-`worker.ErrWorkerSessionLost` に一致する原因で停止します。Go SDK ガイドの
-[Worker セッション](../polyglot/go.md#worker-sessions)を参照してください。
+`worker.ErrWorkerSessionLost` に一致する原因で停止します。Go ドキュメントの
+[Worker セッション](https://go.durable-workflow.com/sdk/worker/#CloseWorkerSession)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">

@@ -117,8 +117,8 @@ Go SDK 1.13.0 y posteriores, en un Server que anuncia `sticky_execution` y
 ejecuta sin la caché. `StickyCacheSize` acota la caché por runs (100 de forma
 predeterminada, expulsando primero los usados menos recientemente), la caché
 guarda como máximo 16 MiB de historial y una entrada vence a los 300 segundos.
-Consulta [Ejecución sticky](../polyglot/go.md#sticky-execution) en la guía del
-SDK de Go.
+Consulta [Ejecución sticky](https://go.durable-workflow.com/sdk/worker/#Config)
+en la documentación de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

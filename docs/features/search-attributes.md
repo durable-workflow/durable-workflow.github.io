@@ -149,8 +149,8 @@ typed constructors such as `workflow.SearchAttributeKeyword` and
 removes a key. `description.SearchAttributes()` returns the run's current
 attributes. The Go SDK doesn't register search attributes; use another SDK's
 client, the CLI or the HTTP API to register `OrderStatus`. See
-[Memo and search attributes](../polyglot/go.md#memo-and-search-attributes) in
-the Go SDK guide.
+[Memo and search attributes](https://go.durable-workflow.com/sdk/workflow/#UpsertMemo) in
+the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

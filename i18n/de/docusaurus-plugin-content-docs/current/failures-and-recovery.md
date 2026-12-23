@@ -87,7 +87,8 @@ Ein Aktivitätsfehler ist ein `*dw.ActivityError`. Seine `Cause` ist der
 `Message`, `NonRetryable`-Flag und `Details`; `TimeoutKind` ist bei einem
 Timeout gesetzt, und `Causes` enthält eine Ursachenkette. Ein Fehler eines
 Kind-Workflows ist ein `*dw.ChildWorkflowError`. Siehe
-[Fehler](./polyglot/go.md#errors) im Go-SDK-Leitfaden.
+[Fehler](https://go.durable-workflow.com/sdk/#ActivityError) in der
+Go-Dokumentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -441,11 +442,12 @@ func redrive(ctx context.Context, sdk *client.Client, workflowID, failedRunID st
 }
 ```
 
-Der Server vergleicht Definitionen nach Revision, daher muss der Lauf aus
-einem Workflow gestartet worden sein, der mit
-`worker.WorkflowRegistrationOptions.Revision` registriert wurde, und die
-Worker in seiner Queue müssen diese Revision noch registrieren. Siehe
-[Redrive](./polyglot/go.md#redrive) im Go-SDK-Leitfaden.
+Der Server vergleicht Definitionen nach Revision, daher muss der Lauf aus einem
+Workflow gestartet worden sein, der mit
+`worker.WorkflowRegistrationOptions.Revision` registriert wurde, und die Worker
+in seiner Queue müssen diese Revision noch registrieren. Siehe
+[Redrive](https://go.durable-workflow.com/sdk/client/#Handle.Redrive) in der
+Go-Dokumentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -680,7 +682,7 @@ Server eine Ursachenliste und kündigt nichts an, sodass Erzeuger keine senden.
 
 | SDK | Release | Erzeuger | Leser |
 | --- | --- | --- | --- |
-| Go | v1.0.0 und neuer | [`dw.FailureCause`](./polyglot/go.md#activity-failure-causes) | `ActivityError.Causes` |
+| Go | v1.0.0 und neuer | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 und neuer | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
 | Python | 2.45.0 und neuer | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 und neuer | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |

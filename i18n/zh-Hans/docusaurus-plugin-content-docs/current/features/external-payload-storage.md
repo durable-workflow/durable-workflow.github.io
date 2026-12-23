@@ -172,7 +172,7 @@ Go Worker 和 `Handle.Result` 始终会获取引用。上传需要选择启用�
 `client.Config.OffloadLargePayloads` 存储大型的启动、信号、查询和更新输入，
 `worker.Config.OffloadLargePayloads` 存储大型的活动和工作流结果（从 1.8.0 起，在 Native 3.58.0
 或更高版本上还包括更新和副作用结果）。未启用时，只有在你对准备好的信号或更新调用 `Offload` 时，
-客户端才会上传输入。参见 Go SDK 指南中的[外部载荷存储](../polyglot/go.md#external-payload-storage)。
+客户端才会上传输入。参见 Go 文档中的[外部载荷存储](https://go.durable-workflow.com/sdk/client/#Config)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

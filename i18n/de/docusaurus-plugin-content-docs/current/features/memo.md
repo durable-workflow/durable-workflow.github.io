@@ -133,9 +133,9 @@ func StartOrder(ctx context.Context, sdk *client.Client) error {
 den er startet. `workflow.UpsertMemo` wird Teil des Abschlusses der
 Workflow-Task, und das Replay schlägt mit `memo_update_mismatch` fehl, wenn der
 Code ein anderes Memo upsertet. `description.Memo()` gibt das zusammengeführte
-Memo zurück. Siehe
-[Memo und Suchattribute](../polyglot/go.md#memo-and-search-attributes) im
-Go-SDK-Leitfaden.
+Memo zurück. Siehe [Memo und
+Suchattribute](https://go.durable-workflow.com/sdk/workflow/#UpsertMemo) in der
+Go-Dokumentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

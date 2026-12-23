@@ -269,7 +269,7 @@ if errors.As(err, &cancelled) && cancelled.Cause == workflow.CancellationTimeout
 
 The Go client also refuses the allowance with `timeout_cleanup_unavailable`
 when the Server doesn't advertise `timeout_cleanup`; see
-[Start options](../polyglot/go.md#start-options) in the Go SDK guide. See
+[Start options](https://go.durable-workflow.com/sdk/client/#StartOptions) in the Go documentation. See
 [Timeout cleanup and the history budget](../polyglot/php.md#timeout-cleanup-and-history-budget)
 for PHP. In TypeScript, the workflow's await rejects with a `CancelledError`
 whose `cancellationCause` is `'timeout'`; see

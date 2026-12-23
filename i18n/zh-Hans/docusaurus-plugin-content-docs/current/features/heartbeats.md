@@ -105,7 +105,7 @@ func importChunks(ctx context.Context, input ImportInput) (int, error) {
 `worker.RecordActivityHeartbeat` 会等待 Server 的应答。当 Server 取消该尝试时，
 活动的上下文会结束，且 `context.Cause(ctx)` 为 `worker.ErrActivityCancelled`；
 请把 `ctx` 传给活动发出的调用，让它们也随之停止。参见
-[Go 活动](../polyglot/go.md#activities)。
+[Go 活动](https://go.durable-workflow.com/sdk/worker/#RecordActivityHeartbeat)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

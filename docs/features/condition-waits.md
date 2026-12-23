@@ -84,7 +84,7 @@ func Register(registry *worker.Registry) error {
 `workflow.AwaitSignal` has no deadline. Use `workflow.AwaitCondition` with a
 `Timeout`, and let the signal handler change the state that the predicate
 reads. `AwaitCondition` returns `false` when the deadline wins. A `Timeout` is
-whole seconds. See [Signals](../polyglot/go.md#signals) in the Go SDK guide.
+whole seconds. See [Signals](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal) in the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

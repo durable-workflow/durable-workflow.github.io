@@ -110,7 +110,7 @@ SDK が時刻を確証できない場合、`replayNow()` は `ReplayClockUnavail
 
 | SDK | リプレイを考慮したロガー |
 | --- | --- |
-| Go | `ctx.Logger()` は、実行とタスクの識別情報が付いた Worker の `*slog.Logger` を返し、リプレイ中のレコードを破棄します。[メトリクスとログ](../polyglot/go.md#metrics)を参照してください。 |
+| Go | `ctx.Logger()` は、実行とタスクの識別情報が付いた Worker の `*slog.Logger` を返し、リプレイ中のレコードを破棄します。[メトリクスとログ](https://go.durable-workflow.com/sdk/metrics/#Recorder)を参照してください。 |
 | PHP | `$context->logger()` は、Server がワークフロータスクを受け付けた後、実行の識別情報を付けて Worker の PSR-3 ロガーに書き込みます。[リプレイ対応のワークフローロギング](../polyglot/php.md#workflow-logging)を参照してください。 |
 | Python | `ctx.logger` はリプレイ中は何も出力せず、実行の識別情報も付けません。[リプレイを考慮したログ](../polyglot/python.md#replay-aware-logging)を参照してください。 |
 | Rust | `ctx.logger()` は、実行の識別情報を付けてアプリケーションの `tracing` サブスクライバーに書き込みます。[リプレイを認識するワークフローロギング](../polyglot/rust.md#workflow-logging)を参照してください。 |

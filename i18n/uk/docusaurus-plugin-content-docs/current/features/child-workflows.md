@@ -128,13 +128,13 @@ func fulfilOrder(ctx workflow.Context, order Order) (string, error) {
 `RetryPolicy` (`*workflow.ChildWorkflowRetryPolicy`), `ExecutionTimeout`,
 `RunTimeout` і `TimeoutCleanup`. Без `WorkflowID` ідентифікатор дочірнього
 workflow призначає Server, а без `TaskQueue` дочірній workflow виконується в
-черзі батьківського. Для недійсного ідентифікатора виклик повертає помилку ще
-до будь-якого надсилання, а Server, який не оголошує
-`child_workflow_explicit_id`, завершує workflow task невдачею з
-`child_workflow_explicit_id_unavailable`. `workflow.CallChildWorkflow` стартує
-дочірній workflow з типовими параметрами. Див.
-[Параметри дочірніх workflow](../polyglot/go.md#child-options) у посібнику з
-Go SDK.
+черзі батьківського. Для недійсного ідентифікатора виклик повертає помилку ще до
+будь-якого надсилання, а Server, який не оголошує `child_workflow_explicit_id`,
+завершує workflow task невдачею з `child_workflow_explicit_id_unavailable`.
+`workflow.CallChildWorkflow` стартує дочірній workflow з типовими параметрами.
+Див. [Параметри дочірніх
+workflow](https://go.durable-workflow.com/sdk/workflow/#ChildWorkflowOptions) у
+документації Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

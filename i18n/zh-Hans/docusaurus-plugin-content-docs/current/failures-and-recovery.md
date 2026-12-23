@@ -75,8 +75,8 @@ func chargeOrder(ctx workflow.Context, orderID string) (string, error) {
 
 活动失败是一个 `*dw.ActivityError`。它的 `Cause` 是活动返回的 `*dw.ApplicationError`，
 带有其 `Type`、`Message`、`NonRetryable` 标志和 `Details`；超时时会设置 `TimeoutKind`，
-`Causes` 保存原因链。子工作流失败是一个 `*dw.ChildWorkflowError`。参见 Go SDK 指南中的
-[错误](./polyglot/go.md#errors)。
+`Causes` 保存原因链。子工作流失败是一个 `*dw.ChildWorkflowError`。参见 Go 文档中的
+[错误](https://go.durable-workflow.com/sdk/#ActivityError)。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -344,8 +344,8 @@ func redrive(ctx context.Context, sdk *client.Client, workflowID, failedRunID st
 ```
 
 Server 按修订版本比较定义，因此该运行必须是从以 `worker.WorkflowRegistrationOptions.Revision`
-注册的工作流启动的，并且其队列上的 Worker 必须仍然注册该修订版本。参见 Go SDK 指南中的
-[Redrive](./polyglot/go.md#redrive)。
+注册的工作流启动的，并且其队列上的 Worker 必须仍然注册该修订版本。参见 Go 文档中的
+[Redrive](https://go.durable-workflow.com/sdk/client/#Handle.Redrive)。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -525,7 +525,7 @@ Rust SDK 4.10.1 及更高版本应用相同的上限；已知传输限制更低�
 
 | SDK | 版本 | 生产方 | 读取方 |
 | --- | --- | --- | --- |
-| Go | v1.0.0 及更高版本 | [`dw.FailureCause`](./polyglot/go.md#activity-failure-causes) | `ActivityError.Causes` |
+| Go | v1.0.0 及更高版本 | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 及更高版本 | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
 | Python | 2.45.0 及更高版本 | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 及更高版本 | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |

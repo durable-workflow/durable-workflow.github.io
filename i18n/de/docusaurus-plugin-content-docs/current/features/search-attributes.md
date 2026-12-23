@@ -155,8 +155,9 @@ Ein Go-Client setzt Suchattribute beim Start mit
 `description.SearchAttributes()` gibt die aktuellen Attribute des Laufs zurück.
 Das Go SDK registriert keine Suchattribute; verwenden Sie den Client eines
 anderen SDK, die CLI oder die HTTP-API, um `OrderStatus` zu registrieren. Siehe
-[Memo und Suchattribute](../polyglot/go.md#memo-and-search-attributes) im
-Go-SDK-Leitfaden.
+[Memo und
+Suchattribute](https://go.durable-workflow.com/sdk/workflow/#UpsertMemo) in der
+Go-Dokumentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

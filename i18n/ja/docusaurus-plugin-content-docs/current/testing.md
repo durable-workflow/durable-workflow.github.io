@@ -95,8 +95,8 @@ func TestChargeOrder(t *testing.T) {
 ため、タイマーはすぐに完了します。対応しているのは、既定のオプションで成功するアクティビティ、成功
 するローカルアクティビティ、逐次的なタイマーです。それ以外のコマンドでは、それまでに記録された履歴と
 ともにエラーが返されます。`run.History` は、`worker.ReplayExport` が受け付ける履歴エクスポートです。
-並列に実行する各テストには、それぞれ専用の `Registry` を与えてください。Go SDK ガイドの
-[ワークフローをプロセス内でテストする](./polyglot/go.md#in-process-tests)を参照し、リプレイに安全で
+並列に実行する各テストには、それぞれ専用の `Registry` を与えてください。Go ドキュメントの
+[ワークフローをプロセス内でテストする](https://go.durable-workflow.com/sdk/worker/#RunWorkflowInProcess)を参照し、リプレイに安全で
 ない呼び出しを見つけるために CI で [`workflowcheck`](./polyglot/go.md#workflowcheck) を実行して
 ください。
 
@@ -312,7 +312,7 @@ func TestReplayRecordedRuns(t *testing.T) {
 `worker.ReplayDirectory` はディレクトリ内のすべてのエクスポートを、`worker.ReplayExport` は一つの
 エクスポートを、`worker.ReplayContinuation` は continue-as-new したランをリプレイします。食い違いは、
 記録されたコマンドと記述されたコマンド、履歴のシーケンス、ソースの行を含む `*worker.ShapeMismatch`
-として報告されます。Go SDK ガイドの[リプレイ](./polyglot/go.md#replay)を参照してください。
+として報告されます。Go ドキュメントの[リプレイ](https://go.durable-workflow.com/sdk/worker/#ReplayDirectory)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">
