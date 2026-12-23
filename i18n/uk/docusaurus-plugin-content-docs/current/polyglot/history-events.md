@@ -216,7 +216,7 @@ Payload: `sequence`, `continued_to_run_id`, `continued_to_run_number`,
 
 Записується, коли минає дедлайн виконання або дедлайн run: під час
 наступного виклику воркера після дедлайну, фоновим sweep для runs із
-[cleanup після тайм-ауту](./cancellation.md) або коли cleanup після
+[cleanup після тайм-ауту](../features/cancel-and-terminate.md) або коли cleanup після
 тайм-ауту завершується. Закриває run.
 
 Payload: `failure_id`, `timeout_kind` (`execution_timeout` або
@@ -301,7 +301,7 @@ Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 
 ## Кооперативне скасування {#cooperative-cancellation}
 
-Дивіться [Кооперативне скасування](./cancellation.md).
+Дивіться [Кооперативне скасування](../features/cancel-and-terminate.md).
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 

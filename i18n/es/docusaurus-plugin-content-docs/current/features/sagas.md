@@ -311,7 +311,7 @@ así no registra ninguna compensación, de modo que la saga no lo deshace.
 Gestiona ese caso en el límite de la actividad:
 
 - da a cada actividad de avance una clave de idempotencia estable, como el
-  [ID lógico de ejecución de la actividad](../constraints/execution-guarantees.md#service-activity-identity)
+  [ID lógico de ejecución de la actividad](../constraints/execution-guarantees.md#default-idempotency-surfaces)
   o una clave de negocio, para que los reintentos no repitan el efecto;
 - cuando un paso de avance falle después de haber podido surtir efecto, captura
   el fallo y llama a una actividad que busque el efecto por esa clave y lo
@@ -346,7 +346,7 @@ completara, necesita su propio workflow:
 2. Inicia un workflow de compensación cuando llegue la solicitud, con un ID de
    workflow derivado de la clave de negocio, como `refund-order-1042`, para que
    una solicitud repetida se rechace como duplicada en lugar de compensar dos
-   veces. Consulta [IDs de workflow](../defining-workflows/workflow-id.md).
+   veces. Consulta [IDs de workflow](../defining-workflows/starting-workflows.md#instance-ids-and-run-ids).
 3. En ese workflow, ejecuta las actividades de compensación en orden inverso,
    cada una idempotente y con la clave del ID de negocio.
 

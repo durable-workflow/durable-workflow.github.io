@@ -102,7 +102,7 @@ viele Knoten Sie betreiben. Wenn bereits ein anderer Namespace die ID
 verwendet, wird der Start mit `workflow_id_reserved_in_namespace` abgelehnt.
 Wenn sich mehrere Teams einen Server teilen, geben Sie ihren IDs
 unterschiedliche Präfixe. Siehe
-[Eine vom Aufrufer vergebene ID wählen](./defining-workflows/workflow-id.md#choosing-a-caller-supplied-id).
+[Eine vom Aufrufer vergebene ID wählen](./defining-workflows/starting-workflows.md#choosing-a-caller-supplied-id).
 
 ## Siehe auch {#see-also}
 

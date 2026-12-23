@@ -39,10 +39,10 @@ Todos los patrones de esta página siguen tres reglas:
   registrados y continúa en el primer paso que no tiene uno.
 - **El paso que estaba en marcha puede volver a ejecutarse.** Una actividad puede
   reintentarse cuando ya había hecho su trabajo. Usa el
-  [ID de ejecución de la actividad](./constraints/execution-guarantees.md#service-activity-identity)
+  [ID de ejecución de la actividad](./constraints/execution-guarantees.md#default-idempotency-surfaces)
   como clave de idempotencia siempre que una repetición pueda causar daños.
 - **Define una política de reintentos en cada actividad que pueda repetirse sin riesgo.**
-  Sin una [política de reintentos](./polyglot/activity-options.md#default-attempts), una
+  Sin una [política de reintentos](./defining-workflows/activities.md#options), una
   actividad tiene un solo intento. Si falla, o si muere su worker, la actividad falla, y la ejecución falla con
   ella salvo que tu código lo gestione. Algunos ejemplos de esta página omiten la
   política para ser breves.
@@ -261,9 +261,9 @@ export const expenseApproval = defineWorkflow(
 Tu página de aprobación envía la señal `decide` cuando alguien pulsa un botón. Comprueba
 quién es antes de enviarla: el nombre que lleva una señal es solo un dato.
 
-**Más información:** [Señales](./features/signals.md) ·
-[Señal + temporizador](./features/signal+timer.md) ·
-[Quién puede enviar una señal](./features/signals.md#sender-identity-and-authorization)
+**Más información:** [Señales](./features/signals.md) · [Esperar una
+condición](./features/condition-waits.md) · [Quién puede enviar una
+señal](./features/signals.md#sender-identity-and-authorization)
 
 ## Bucles de agentes de IA que se reanudan {#ai-agent-loop}
 
@@ -745,7 +745,7 @@ Qué sustituye a las consultas que tenías:
 | Leías `status` en una fila | [Describe la ejecución](./defining-workflows/workflow-status.md), o hazle una [consulta](./features/queries.md) para saber en qué fase del negocio está |
 | Listabas todas las filas en un estado | Filtra las ejecuciones por un [atributo de búsqueda](./features/search-attributes.md) |
 | Arreglabas a mano una fila atascada | Lee el historial de la ejecución y después [repárala o hazle redrive](./failures-and-recovery.md) |
-| Evitabas que dos tareas de barrido tomaran la misma fila | No tienes que hacer nada: un [ID de workflow](./defining-workflows/workflow-id.md) tiene una sola ejecución abierta |
+| Evitabas que dos tareas de barrido tomaran la misma fila | No tienes que hacer nada: un [ID de workflow](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids) tiene una sola ejecución abierta |
 
 Guarda los datos de negocio en tus propias tablas. El historial de un workflow es un
 registro del proceso, y la [retención](./retention.md) lo elimina un tiempo después de que
@@ -1130,7 +1130,7 @@ Ten en cuenta lo siguiente:
   máquina virtual o Kubernetes. La función sigue siendo serverless; el worker, no.
 - **Repetir una solicitud es seguro mientras el informe está abierto.** `use-existing`
   devuelve la ejecución abierta en lugar de iniciar otra. Cuando esa ejecución se ha cerrado,
-  el mismo ID se rechaza. Consulta [ID de workflow](./defining-workflows/workflow-id.md).
+  el mismo ID se rechaza. Consulta [ID de workflow](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids).
 - **Añade un heartbeat a las actividades largas,** para que se detecte pronto si un worker ha
   muerto. Consulta [Heartbeats](./features/heartbeats.md).
 - **Si el trabajo lento lo hace otro sistema,** envíaselo en una actividad corta y espera su
@@ -1142,7 +1142,7 @@ Ten en cuenta lo siguiente:
 - [Ejecuta pasos en paralelo](./features/concurrency.md) y reúne los resultados.
 - [Divide un proceso grande](./features/child-workflows.md) en workflows hijos.
 - [Ejecuta un workflow de forma programada](./features/schedules.md).
-- [Agrupa una ráfaga de eventos](./features/debouncing.md) en una sola acción.
+- [Agrupa una ráfaga de eventos](./polyglot/polling-patterns.md#quiet-window) en una sola acción.
 
 ¿No tienes claro si necesitas un workflow? Lee
 [Colas o workflows](./queues-vs-workflows.md).

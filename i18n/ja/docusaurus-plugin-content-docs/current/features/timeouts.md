@@ -201,7 +201,7 @@ catch ブロック、`finally` ブロック、Saga の補償処理は実行さ�
   短くなければなりません。`execution_timeout_seconds: 3600` と `timeout_cleanup_seconds: 300` の
   場合、作業には 55 分、クリーンアップには最後の 5 分が割り当てられます。60 秒より十分に長く
   してください。一部の SDK バージョンでは、
-  [それより短いクリーンアップが失われることがあります](../polyglot/cancellation.md#cleanup-time)。
+  [それより短いクリーンアップが失われることがあります](./cancel-and-terminate.md#cleanup-steps)。
 - Server が開始を受け付けるのは、タスクキュー上の稼働中の Worker が `timeout_cleanup`
   ケイパビリティを広告している場合だけです。そうでなければ `422 timeout_cleanup_not_supported`
   で拒否し、何も書き込みません。
@@ -302,14 +302,14 @@ Worker がタスクを完了する前にリースが期限切れになると、S
 | Schedule-to-close | すべての試行にわたるアクティビティ全体。一度だけ設定され、リセットされません。 | 試行回数が残っていても、常に終端です。 |
 | Heartbeat | 実行中の試行から届くハートビートの最大間隔。 | 試行回数が残っていればリトライします。 |
 
-アクティビティの試行は[既定で 1 回](../polyglot/activity-options.md#default-attempts)なので、リトライ
+アクティビティの試行は[既定で 1 回](../defining-workflows/activities.md#options)なので、リトライ
 ポリシーがなければ、最初のタイムアウトで終わりになります。
 
 一つの呼び出しでは、ハートビートタイムアウトは start-to-close タイムアウトを超えられず、
 start-to-close タイムアウトと schedule-to-start タイムアウトはいずれも schedule-to-close
 タイムアウトを超えられません。そうでなければ Server は完了を拒否します。Native Server 3.35.0
 以降では、start-to-close、schedule-to-close、ハートビートのいずれも設定しないアクティビティに
-[1 時間の既定の期限](../polyglot/activity-options.md#default-remote-activity-deadline)が
+[1 時間の既定の期限](../defining-workflows/activities.md#options)が
 与えられます。
 
 期限を過ぎると、Server は試行を閉じます。アクティビティの記録済みリトライポリシーに従って
@@ -465,6 +465,6 @@ export const buildReport = defineWorkflow('reports.build-report', async (ctx, re
 </TabItem>
 </Tabs>
 
-[SDK 間のアクティビティオプション](../polyglot/activity-options.md)では、各オプション、その単位、
+[SDK 間のアクティビティオプション](../defining-workflows/activities.md#options)では、各オプション、その単位、
 対応する Server のフィールドを対応付けています。ペイロード、履歴、保留中の作業に関する上限は
 別の契約です。[構造上の制限](../constraints/structural-limits.md)を参照してください。

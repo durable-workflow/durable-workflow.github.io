@@ -183,7 +183,7 @@ Postgres, і окремого сервера оркестрації немає.
   які вже є відповіді.
 - **Activity можуть виконуватися більше одного разу.** Вони мають бути
   [ідемпотентними](./constraints/execution-guarantees.md). Типово activity має
-  [одну спробу](./polyglot/activity-options.md#default-attempts), тож задайте політику повторних
+  [одну спробу](./defining-workflows/activities.md#options), тож задайте політику повторних
   спроб, якщо activity має пережити втрату свого worker.
 - **Код workflow має бути детермінованим.** Див.
   [Обмеження workflow](./constraints/workflow-constraints.md).

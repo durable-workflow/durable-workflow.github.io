@@ -215,7 +215,7 @@ Payload: `sequence`, `continued_to_run_id`, `continued_to_run_number`,
 
 Written when the run's execution or run deadline passes: on the run's next
 worker call after the deadline, by the background sweep for runs with
-[timeout cleanup](./cancellation.md), or when timeout cleanup ends. Closes
+[timeout cleanup](../features/cancel-and-terminate.md), or when timeout cleanup ends. Closes
 the run.
 
 Payload: `failure_id`, `timeout_kind` (`execution_timeout` or
@@ -297,7 +297,7 @@ Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 
 ## Cooperative cancellation {#cooperative-cancellation}
 
-See [Cooperative cancellation](./cancellation.md).
+See [Cooperative cancellation](../features/cancel-and-terminate.md).
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 

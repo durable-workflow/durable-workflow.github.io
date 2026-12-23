@@ -80,7 +80,7 @@ see the generated [Python SDK API reference](https://python.durable-workflow.com
 
 A worker can keep recent histories in memory, which saves replays. This sticky
 execution is off until you turn it on for each worker. See
-[Portable Worker Affinity](/docs/polyglot/portable-worker-affinity) and the
+[Sticky execution](/docs/features/sticky-execution) and the
 [Python guide and runnable example](https://python.durable-workflow.com/guides/sticky-execution/).
 
 ## Client API Reference
@@ -380,10 +380,9 @@ Both operations close the Server run immediately with distinct terminal
 outcomes. `cancel_workflow` does not deliver a cooperative request to workflow
 code or run saga/finally cleanup. Use `request_cancellation()` with cooperating
 workers for bounded workflow cleanup. See the
-[cooperative cancellation guide](/docs/polyglot/cancellation) for operation
-policies, supervision and recovery. To cancel part of a workflow while the run
+[cancellation page](/docs/features/cancel-and-terminate) for what the cleanup can do. To cancel part of a workflow while the run
 keeps going, use a
-[cancellation scope](/docs/polyglot/cancellation#cancellation-scopes).
+[cancellation scope](/docs/features/cancel-and-terminate#cancellation-scopes).
 
 ### Current workflow identity {#workflow-identity}
 
@@ -1095,7 +1094,7 @@ Repeated `ctx.replay_now()` reads between durable steps also return one value, s
 
 ### Activity Retries and Timeouts
 
-On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline). Without a retry policy, an activity gets [one attempt](./activity-options.md#default-attempts).
+On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](../defining-workflows/activities.md#options). Without a retry policy, an activity gets [one attempt](../defining-workflows/activities.md#options).
 
 Use `ActivityRetryPolicy` and timeout keyword arguments on `ctx.schedule_activity(...)`
 when one activity call needs a different retry budget or deadline than the
@@ -1369,7 +1368,7 @@ for the example. Give different external operations stable
 operation suffixes, and ensure the downstream service honors the key. An
 execution ID is public metadata, not proof of a live claim or authorization
 for an external effect. Keep credentials, current-attempt fencing and outcome
-reconciliation. See [execution guarantees](../constraints/execution-guarantees.md#service-activity-identity)
+reconciliation. See [execution guarantees](../constraints/execution-guarantees.md#default-idempotency-surfaces)
 for the shared idempotency contract.
 
 #### Received retry policy and original attempt {#activity-retry-metadata}
@@ -1697,7 +1696,7 @@ force all hooks to be present.
 
 ### Worker sessions {#worker-sessions}
 
-Use `WorkerSessionOptions` when sequential remote activities need one worker's local resource. See the [portable affinity version requirements](./portable-worker-affinity.md). Use a unique `job_id` for each workflow run so a new run does not reuse a terminal session id.
+Use `WorkerSessionOptions` when sequential remote activities need one worker's local resource. See [Worker sessions](../features/worker-sessions.md). Use a unique `job_id` for each workflow run so a new run does not reuse a terminal session id.
 
 The cache below is disposable. Each activity can rebuild it from the durable business input, so a replacement holder does not depend on a previous process's memory:
 

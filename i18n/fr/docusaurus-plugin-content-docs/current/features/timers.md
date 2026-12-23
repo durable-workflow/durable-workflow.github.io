@@ -188,10 +188,9 @@ qui ne doivent pas attendre en temps réel peuvent utiliser les outils de test
 du SDK ; consultez [Tests](../testing.md).
 
 Pour attendre un signal ou une condition avec une échéance, combinez un
-temporisateur avec l’attente ; consultez
-[Signal + temporisateur](./signal+timer.md) et
-[Attentes de condition](./condition-waits.md). Pour mettre en concurrence un
-temporisateur avec une activité ou un workflow enfant, consultez
+temporisateur avec l’attente ; consultez [Attendre une
+condition](./condition-waits.md). Pour mettre en concurrence un temporisateur
+avec une activité ou un workflow enfant, consultez
 [Concurrence](./concurrency.md).
 
 ## Lire le temps du workflow {#reading-deterministic-time}

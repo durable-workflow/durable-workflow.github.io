@@ -356,7 +356,7 @@ de TypeScript.
 Quando o detentor desaparece no meio da sequência, as atividades que estavam
 rodando se comportam como quaisquer outras: seus leases expiram, o Server
 agenda outra tentativa se a
-[política de retentativa](../polyglot/activity-options.md#default-attempts) delas
+[política de retentativa](../defining-workflows/activities.md#options) delas
 permitir e, caso contrário, as marca como falhas, e resultados atrasados são
 recusados. Os resultados já confirmados passam por
 replay sem executar a atividade de novo. Um novo detentor então assume a
@@ -387,11 +387,9 @@ Um worker PHP precisa do SDK 3.63.0 ou posterior para manter sessões que têm
 ## Escolha uma sessão de worker {#choose-a-worker-session}
 
 Prefira atividades comuns quando as etapas forem independentes, e uma única
-atividade maior quando a operação inteira for um único efeito colateral
-atômico. Use uma sessão apenas quando várias etapas de atividade precisarem
-compartilhar um recurso local do worker e o workflow puder arcar com a
-reconstrução dele depois que um worker for perdido. Consulte o
-[Modelo de execução de atividades](./activity-execution-model.md) para ver
-como as sessões se comparam com as atividades locais e a execução sticky, e
-[Afinidade portável dos workers](../polyglot/portable-worker-affinity.md) para
-ver como cada SDK declara a capacidade.
+atividade maior quando a operação inteira for um único efeito colateral atômico.
+Use uma sessão apenas quando várias etapas de atividade precisarem compartilhar
+um recurso local do worker e o workflow puder arcar com a reconstrução dele
+depois que um worker for perdido. Consulte [Que tipo de atividade
+usar](../defining-workflows/activities.md#choosing-a-primitive) para ver os
+outros tipos.

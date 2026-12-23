@@ -285,7 +285,7 @@ Go 的时长是以整秒计的 `time.Duration` 值。
 `ParentClosePolicyFailed`。执行失败不会改变父工作流的关闭方式。
 
 `request_cancellation` 要求子工作流的 Worker 支持协作式取消；参见
-[协作式取消](../polyglot/cancellation.md)。对于无论父工作流如何都必须完成工作的
+[取消工作流](./cancel-and-terminate.md)。对于无论父工作流如何都必须完成工作的
 子工作流（例如发送通知），请使用 `abandon`；对于只对其父工作流有用的子工作流，
 请使用 `request_cancellation` 或 `terminate`。
 
@@ -317,8 +317,8 @@ Go 的时长是以整秒计的 `time.Duration` 值。
 | `wait_cancellation_completed` | Server 请求子工作流取消，并且只在子工作流关闭之后才把取消交付给父工作流。 |
 
 除 `abandon` 之外的策略，以及 `request_cancellation` 父关闭策略，都要求
-Worker 已协商协作式取消。参见[协作式取消](../polyglot/cancellation.md)和
-[取消作用域](../polyglot/cancellation.md#cancellation-scopes)。
+Worker 已协商协作式取消。参见[取消工作流](./cancel-and-terminate.md)和
+[取消作用域](./cancel-and-terminate.md#cancellation-scopes)。
 
 ## 并行运行子工作流 {#parallel-children}
 

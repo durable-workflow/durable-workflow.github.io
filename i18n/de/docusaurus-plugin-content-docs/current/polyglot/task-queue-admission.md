@@ -63,7 +63,7 @@ class PaymentWorkflow:
 
 Ein offener Anwendungs-Breaker löst vor der Zahlung `NonRetryableError` aus. Gewöhnliche wiederholbare Zahlungsfehler dürfen höchstens drei Versuche mit festgelegtem Backoff verwenden. Die ursprünglichen Zeitlimits können vorher ablaufen. Bei Bedarf fängt der Workflow den endgültigen Aktivitätsfehler ab; ein unbehandelter endgültiger Fehler kann ihn schließen. Wählen Sie die gesamte Workflow-Frist separat.
 
-Führen Sie geschützte Aufrufe nachgelagerter Dienste in **gewöhnlichen Aktivitäten über die Warteschlange** aus. Eine [lokale Aktivität](./portable-worker-affinity.md) läuft im Workflow-Worker und nutzt die Aktivitätswarteschlange nicht, daher begrenzen deren Slots sie nicht.
+Führen Sie geschützte Aufrufe nachgelagerter Dienste in **gewöhnlichen Aktivitäten über die Warteschlange** aus. Eine [lokale Aktivität](../features/local-activities.md) läuft im Workflow-Worker und nutzt die Aktivitätswarteschlange nicht, daher begrenzen deren Slots sie nicht.
 
 ## Worker-Slots registrieren {#worker-slot-registration}
 

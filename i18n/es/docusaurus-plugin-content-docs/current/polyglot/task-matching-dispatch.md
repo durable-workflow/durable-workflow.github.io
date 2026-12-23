@@ -36,7 +36,7 @@ El rol de asignación se encarga de:
 - convertir una reclamación satisfactoria en una lease con vencimiento
 - conservar la tarea si falla una reclamación, y una tarea de workflow
   si vence su lease o desaparece su worker
-- resolver, según su [política de reintentos](./activity-options.md#default-attempts),
+- resolver, según su [política de reintentos](../defining-workflows/activities.md#options),
   una actividad cuya lease vence: un nuevo
   intento si queda alguno, o un fallo en caso contrario
 - mostrar a los operadores el estado de los avisos y del trabajo acumulado

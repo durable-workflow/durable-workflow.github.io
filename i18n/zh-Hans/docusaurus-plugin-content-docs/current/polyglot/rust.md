@@ -491,9 +491,9 @@ pub fn register_charge(worker: &mut Worker) {
 
 旧 Server 省略这些字段时，它们保持为 `None`。不要用每次尝试的 task ID、attempt ID 或尝试次数代替缺失的逻辑活动 ID，否则重试时键会改变。内联本地活动可以收到真实的父工作流/run ID，但在 Server 记录其命令前，没有 Server 活动执行 ID。不使用 Server 的活动测试也没有收到的 claim 标识。
 
-只有外部系统遵守此键时，稳定键才能用于防止重复副作用。[重试策略](./activity-options.md#default-attempts)仍可能让活动再次运行；此 API 不会使外部操作恰好一次，不会恢复 heartbeat 进度，也不提供可恢复的活动检查点。
+只有外部系统遵守此键时，稳定键才能用于防止重复副作用。[重试策略](../defining-workflows/activities.md#options)仍可能让活动再次运行；此 API 不会使外部操作恰好一次，不会恢复 heartbeat 进度，也不提供可恢复的活动检查点。
 
-请参阅 [ActivityContext 标识方法](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id)。共享幂等性契约见[执行保证](../constraints/execution-guarantees.md#service-activity-identity)。
+请参阅 [ActivityContext 标识方法](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id)。共享幂等性契约见[执行保证](../constraints/execution-guarantees.md#default-idempotency-surfaces)。
 
 ## 有界失败报告 {#bounded-failure-reports}
 
@@ -586,7 +586,7 @@ match ctx.activity("ledger.post", json!([entry])).await {
 
 ## 活动重试退避 {#activity-retry-backoff}
 
-从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。没有重试策略时，活动只有[一次尝试](./activity-options.md#default-attempts)。
+从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](../defining-workflows/activities.md#options)。没有重试策略时，活动只有[一次尝试](../defining-workflows/activities.md#options)。
 
 `ActivityRetryPolicy::new(max_attempts)` 计算包括首次尝试在内的总尝试次数。
 对于 `exponential_backoff(initial, coefficient, maximum_interval)`，传入 `None`
@@ -628,7 +628,7 @@ Server 记录终态结果以供冷重放。Worker 丢失后，未提交的本地
 
 缓存使用工作流、运行和构建标识。Worker 替换、过期、驱逐或无效历史游标都会回退到完整持久历史。终态工作流和停止的 Worker 丢弃其缓存条目。工作流代码必须能在空缓存下正确重放。
 
-参见[配置参考](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)、[可运行示例](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)和[可移植 Worker 亲和性指南](./portable-worker-affinity.md)。
+参见[配置参考](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)、[可运行示例](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)和[粘性执行](../features/sticky-execution.md)。
 
 ## 准备已发布的仓库示例 {#prepare-the-released-repository-example}
 
@@ -835,7 +835,7 @@ Server 3.34.0 或 Workflow 2.48.0）。其他任何已满足的条件等待都�
 | 网络、文件系统或可变外部 I/O | 已注册的活动。 |
 | 部署时更改既有命令顺序 | 使用稳定的 `ctx.get_version(...)` 分支，并用记录的历史测试。 |
 
-活动的外部副作用仍需幂等；确定性不会让重复付款或文件写入变得安全。参见[幂等与确定性](../constraints/idempotent-vs-deterministic.md)。
+活动的外部副作用仍需幂等；确定性不会让重复付款或文件写入变得安全。参见[执行保证](../constraints/execution-guarantees.md)。
 
 ## 离线测试与重放 {#offline-testing-and-replay}
 
@@ -928,7 +928,7 @@ Ok(())
 
 ## 取消、终止及处理终态结果 {#cancel-terminate-and-handle-terminal-outcomes}
 
-`cancel_workflow` 和 `terminate_workflow` 都立即关闭运行。两者记录不同终态结果，但都不会要求工作流代码执行清理。需要有时限的工作流清理时，请配合协作 Worker 使用 `request_cancellation()`。操作策略、监督和恢复见[协作式取消指南](/docs/polyglot/cancellation)。如需在运行继续的同时取消工作流的一部分，请使用[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)。
+`cancel_workflow` 和 `terminate_workflow` 都立即关闭运行。两者记录不同终态结果，但都不会要求工作流代码执行清理。需要有时限的工作流清理时，请配合协作 Worker 使用 `request_cancellation()`。清理可以做什么，参见[取消页面](/docs/features/cancel-and-terminate)。如需在运行继续的同时取消工作流的一部分，请使用[取消作用域](/docs/features/cancel-and-terminate#cancellation-scopes)。
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

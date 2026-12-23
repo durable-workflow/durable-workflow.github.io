@@ -67,7 +67,7 @@ de no máximo sete dias, um backoff de retentativa de no máximo 86.400
 segundos e detalhes de falha de no máximo 64 KiB. Ele recusa uma conclusão
 cujo comando viole esses limites e não registra nada dela.
 
-Workers que também executam [cancelamento cooperativo](../polyglot/cancellation.md)
+Workers que também executam [cancelamento cooperativo](./cancel-and-terminate.md)
 podem usar o caminho preparado que o Server anuncia como
 `prepared_local_activities`. Nele, o Server admite cada tentativa antes de o
 callback rodar e registra seus heartbeats e seu resultado à medida que
@@ -308,8 +308,6 @@ retentativa se ainda restarem tentativas.
 - **TypeScript:** as atividades locais rodam no escopo raiz, fora de
   combinadores.
 
-Consulte [Afinidade portável dos workers](../polyglot/portable-worker-affinity.md)
-para ver como os workers declaram a capacidade, e o
-[Modelo de execução de atividades](./activity-execution-model.md) para ver
-como as atividades locais se comparam com as atividades em fila, as sessões
-de worker e a execução sticky.
+Consulte [Que tipo de atividade
+usar](../defining-workflows/activities.md#choosing-a-primitive) para saber
+quando usar uma.

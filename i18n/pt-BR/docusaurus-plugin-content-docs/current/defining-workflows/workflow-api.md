@@ -75,7 +75,7 @@ excederiam um [limite estrutural](../constraints/structural-limits.md).
 | Iniciar um workflow filho | `workflow.CallChildWorkflow` | `$context->childWorkflow()` | `ctx.start_child_workflow()` | `ctx.start_child_workflow()` | `ctx.child()` |
 | Esperar por um tempo | `workflow.Sleep` | `$context->sleep()` | `ctx.sleep()`, `ctx.start_timer()` | `ctx.sleep()`, `ctx.start_timer()` | `ctx.sleep()` |
 | Esperar por uma condição | `workflow.AwaitCondition` | `$context->waitCondition()` | `ctx.wait_condition()` | `ctx.wait_condition()` | `ctx.condition()` |
-| Receber um sinal | `workflow.AwaitSignal`, `worker.RegisterSignal` | Método `#[Signal]`, `$context->signals()` | Método `@workflow.signal` | `ctx.wait_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
+| Receber um sinal | `workflow.AwaitSignal`, `worker.RegisterSignal` | Método `#[Signal]`, `$context->signals()` | Método `@workflow.signal` | `ctx.next_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
 | Responder a uma consulta | `worker.RegisterQuery` | Método `#[Query]` | Método `@workflow.query` | `Worker::register_query` | `ctx.setQueryHandler()` |
 | Tratar uma atualização | `worker.RegisterUpdate`, `worker.RegisterUpdateValidator` | Métodos `#[Update]` e `#[UpdateValidator]` | Métodos `@workflow.update` e `@workflow.update_validator` | `Worker::register_update`, `Worker::register_update_validator` | `ctx.setUpdateHandler()` |
 | Sinalizar outro workflow | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | `ctx.signalExternalWorkflow()` |
@@ -95,7 +95,7 @@ excederiam um [limite estrutural](../constraints/structural-limits.md).
 Retornar da função de workflow registra `complete_workflow`, e uma falha não
 capturada registra `fail_workflow`. Escopos de cancelamento, streams de
 workflow e operações de serviço são tratados em páginas próprias:
-[Cancelamento](../polyglot/cancellation.md),
+[Cancelamento](../features/cancel-and-terminate.md),
 [Streams de workflow](../polyglot/workflow-streams.md) e
 [Operações de serviço](../polyglot/service-operations.md).
 

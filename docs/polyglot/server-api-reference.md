@@ -165,7 +165,7 @@ Neither policy reopens a closed run. Use a new workflow id for a new execution.
 ### Workflow Commands
 
 The server also provides cooperative
-`request-cancellation` routes. See [Cooperative cancellation](/docs/polyglot/cancellation/)
+`request-cancellation` routes. See [Cooperative cancellation](/docs/features/cancel-and-terminate/)
 for the bounded cleanup contract and worker requirements.
 
 Instance-targeted command routes operate on the current run for a workflow id:

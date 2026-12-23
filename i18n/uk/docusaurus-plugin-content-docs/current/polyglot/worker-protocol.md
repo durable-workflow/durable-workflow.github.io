@@ -108,9 +108,9 @@ Worker, який отримав рядок дайджесту, що не мож�
 `POST /api/worker/register`. [Namespace, автентифікація та реєстрація
 worker](/docs/polyglot/namespace-auth-workers) закріплює цей payload і контракт
 auth ролей. Ширший контракт пошуку готових tasks та призначення leases описано в
-[matching та dispatch tasks](/docs/polyglot/task-matching-dispatch). Affinity
-activity між кількома durable-кроками описано в розділі про worker sessions
-[матриці підтримки](/docs/polyglot/portable-worker-affinity/).
+[matching та dispatch tasks](/docs/polyglot/task-matching-dispatch). Як
+виконувати кілька activity на одному worker, описано на сторінці [Сесії
+worker](/docs/features/worker-sessions/).
 
 `runtime` — це назва SDK, на якому побудований worker: `go`, `php`, `python`,
 `rust` або `typescript`. Native Server 3.74.0 і новіших версій також приймає
@@ -137,7 +137,7 @@ activity між кількома durable-кроками описано в роз
   та не є retry цілого workflow
 - коли спливає lease activity task, спробу витрачено, і Server планує ще одну,
   лише якщо це дозволяє
-  [політика повторних спроб](./activity-options.md#default-attempts)
+  [політика повторних спроб](../defining-workflows/activities.md#options)
 - пізні reports completion чи failure можуть відхилятися як застарілі,
   бо їхню спробу вже закрито
 
@@ -407,7 +407,7 @@ Endpoints і тіла запитів:
 Коли воркер реєструється знову:
 
 - Його workflow task одразу повертаються в чергу.
-- Activity, що виконується, зберігає свій lease. Доки lease не закінчився, воркер може повідомити результат activity та подовжити її lease за допомогою токена, з яким її отримано, або нового токена. Якщо lease закінчується без результату, рішення визначає [політика повторних спроб](./activity-options.md#default-attempts).
+- Activity, що виконується, зберігає свій lease. Доки lease не закінчився, воркер може повідомити результат activity та подовжити її lease за допомогою токена, з яким її отримано, або нового токена. Якщо lease закінчується без результату, рішення визначає [політика повторних спроб](../defining-workflows/activities.md#options).
 
 :::note Server 3.74.0 і раніші версії
 
@@ -528,7 +528,7 @@ selections описуються полями команд-учасників; д
 `request_cancellation` або `terminate`. `request_cancel` закриває child
 негайно. `request_cancellation` запитує кооперативне cleanup з початковими
 ідентичністю cancellation та deadline. Дивіться
-[кооперативне скасування](/docs/polyglot/cancellation).
+[кооперативне скасування](/docs/features/cancel-and-terminate).
 Child retry policy використовує той самий об'єкт `max_attempts`,
 `backoff_seconds` та `non_retryable_error_types`, що й activities.
 Retry backoff діє після невдалого child run. Некоректні child start commands
@@ -541,7 +541,7 @@ update handler воркером. Його `result` використовує ту
 необов'язкові `exception_class`, `exception_type` та `non_retryable`
 разом з обов'язковим `message`.
 
-Придатні сигнали отримують хід доставки перед успішним [закриттям](../features/signals.md#acceptance-and-closure). Якщо прийнятий для run сигнал ще не мав свого ходу доставки, коли завершення містить термінальну команду, Native Server відкладає закриття. Наприклад, сигнал, отриманий до першого task воркера, уже є в історії цього task як `SignalReceived` без `SignalApplied`. Квитанція завершення все одно містить `outcome: "completed"` і `recorded: true`, але `run_status` лишається відкритим (наприклад, `"waiting"`), а `created_task_ids` називає новий workflow task, який доставляє сигнал, з `resume_source_kind: "workflow_signal"` і заданим `workflow_signal_id`. Термінальна команда не записується в історію. Воркер ухвалює рішення знову на цьому task із доставленим сигналом і повторно надсилає термінальну команду, якщо вона досі актуальна. Щоб дізнатися, чи закрився run, читайте `run_status`, а не `outcome`. Так відкладаються `complete_workflow` і `continue_as_new`; `fail_workflow` — ні.
+Придатні сигнали отримують хід доставки перед успішним [закриттям](../features/signals.md#what-the-server-records-and-refuses). Якщо прийнятий для run сигнал ще не мав свого ходу доставки, коли завершення містить термінальну команду, Native Server відкладає закриття. Наприклад, сигнал, отриманий до першого task воркера, уже є в історії цього task як `SignalReceived` без `SignalApplied`. Квитанція завершення все одно містить `outcome: "completed"` і `recorded: true`, але `run_status` лишається відкритим (наприклад, `"waiting"`), а `created_task_ids` називає новий workflow task, який доставляє сигнал, з `resume_source_kind: "workflow_signal"` і заданим `workflow_signal_id`. Термінальна команда не записується в історію. Воркер ухвалює рішення знову на цьому task із доставленим сигналом і повторно надсилає термінальну команду, якщо вона досі актуальна. Щоб дізнатися, чи закрився run, читайте `run_status`, а не `outcome`. Так відкладаються `complete_workflow` і `continue_as_new`; `fail_workflow` — ні.
 
 ### Коли сигнал створює workflow task {#signal-delivery-tasks}
 

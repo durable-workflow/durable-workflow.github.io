@@ -162,7 +162,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/workflows" \
 ### Команди workflow {#workflow-commands}
 
 Server також надає кооперативні маршрути `request-cancellation`.
-[Кооперативне скасування](/docs/polyglot/cancellation/) описує контракт
+[Кооперативне скасування](/docs/features/cancel-and-terminate/) описує контракт
 обмеженого очищення й вимоги worker.
 
 Команди екземпляра діють на поточне виконання ID workflow:

@@ -360,7 +360,7 @@ SDK de TypeScript.
 Cuando el titular desaparece a mitad de la secuencia, las actividades que se
 estaban ejecutando se comportan como cualquier otra: sus leases vencen, el Server
 programa otro intento si su
-[política de reintentos](../polyglot/activity-options.md#default-attempts) lo
+[política de reintentos](../defining-workflows/activities.md#options) lo
 permite y, si no, las hace fallar, y los resultados tardíos se rechazan. Los resultados ya confirmados
 se reproducen con replay sin volver a ejecutar la actividad. Después, un nuevo
 titular se hace cargo de la sesión y ejecuta las actividades restantes.
@@ -391,10 +391,8 @@ tengan `requirements`.
 
 Prefiere actividades ordinarias cuando los pasos son independientes, y una sola
 actividad más grande cuando toda la operación es un único efecto secundario
-atómico. Usa una sesión solo cuando varios pasos de actividad deban compartir
-un recurso local del worker y el workflow pueda permitirse reconstruirlo tras
-perder un worker. Consulta el
-[Modelo de ejecución de actividades](./activity-execution-model.md) para ver
-cómo se comparan las sesiones con las actividades locales y la ejecución
-sticky, y [Afinidad portable de workers](../polyglot/portable-worker-affinity.md)
-para ver cómo declara cada SDK la capacidad.
+atómico. Usa una sesión solo cuando varios pasos de actividad deban compartir un
+recurso local del worker y el workflow pueda permitirse reconstruirlo tras
+perder un worker. Consulta [Qué clase de
+actividad](../defining-workflows/activities.md#choosing-a-primitive) para ver
+las demás clases.

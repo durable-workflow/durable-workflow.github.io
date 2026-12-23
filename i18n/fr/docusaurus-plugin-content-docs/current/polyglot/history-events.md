@@ -234,7 +234,7 @@ facultatif.
 Écrit quand l'échéance d'exécution complète ou d'exécution unique est
 dépassée : lors du prochain appel worker de l'exécution après l'échéance, par
 le balayage en arrière-plan pour les exécutions avec
-[nettoyage après expiration](./cancellation.md), ou à la fin du nettoyage
+[nettoyage après expiration](../features/cancel-and-terminate.md), ou à la fin du nettoyage
 après expiration. Ferme l'exécution.
 
 Charge utile : `failure_id`, `timeout_kind` (`execution_timeout` ou
@@ -318,7 +318,7 @@ ou `repair_not_needed`), `liveness_state`, `wait_kind`, `task_id` et
 
 ## Annulation coopérative {#cooperative-cancellation}
 
-Consultez [Annulation coopérative](./cancellation.md).
+Consultez [Annulation coopérative](../features/cancel-and-terminate.md).
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 

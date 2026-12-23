@@ -88,7 +88,7 @@ this section.
   original namespace, queue, type, build and replay guards. The SDK must still
   validate original entry input and replay committed commands. Follow
   [definition routing](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution)
-  and [entry compatibility](./features/versioning.md#service-sdk-entry-safeguard),
+  and [the steps for a blocked run](./features/versioning.md#blocked-run),
   and retain rollback artifacts until the new path is qualified.
 
 ## Drain and admission during the overlap window

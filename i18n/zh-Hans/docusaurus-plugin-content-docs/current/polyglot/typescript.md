@@ -105,7 +105,7 @@ SDK 的每个部分都有自己的入口点：
 SDK 使用 Worker 协议 `1.20` 和控制平面版本 `2`，因此需要一个声明 Worker 协议
 `1.20` 或更新版本的 Server。Worker 只在携带
 [continue-as-new 目标构建](#continue-as-new)的请求上发送 `1.21`，并对使用
-[分阶段补丁](./staged-patches.md)的 Worker 的工作流任务使用 `1.24`。[Platform Conformance Suite](/docs/platform-conformance/)
+[分阶段补丁](../features/versioning.md#staged-patches)的 Worker 的工作流任务使用 `1.24`。[Platform Conformance Suite](/docs/platform-conformance/)
 记录了每个版本经过认证所用的 Server，[版本兼容性](/docs/compatibility/)列出了
 受支持的版本。
 
@@ -196,7 +196,7 @@ Worker 选项包括：
 | `stickyCacheSize` | `100` | 在任务之间保留在此进程中的热运行数。`0` 表示不保留，并关闭[粘性执行](../features/sticky-execution.md)。 |
 | `stickyCacheTtlSeconds` | `300` | 一个任务完成后，Server 将此 Worker 视为该运行粘性所有者的时长，1 到 3,600 秒。 |
 | `workerSessions` | 关闭 | 持有 [Worker 会话](#worker-sessions)。取值为 `true`，或 `capabilities` 和 `maxConcurrentSessions`（10）。 |
-| `supportedPatchIds` | 关闭 | 此 Worker 的代码支持的[分阶段补丁](./staged-patches.md)。 |
+| `supportedPatchIds` | 关闭 | 此 Worker 的代码支持的[分阶段补丁](../features/versioning.md#staged-patches)。 |
 | `buildId` | | Worker 注册的构建 ID，用于[构建 ID 发布](./worker-build-id-rollout.md)。 |
 | `longs` | `'number'` | `'bigint'` 会将每个 Avro long 解码为 `bigint`。 |
 | `externalPayloads` | 关闭 | 卸载大型载荷；请参阅[载荷](#payloads)。 |
@@ -335,8 +335,8 @@ export const importRowsActivity = implementActivity(importRows, async (ctx, rows
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
 | `workerSession` | `worker_session`；参见 [Worker 会话](#worker-sessions) |
 
-[跨 SDK 的活动选项](./activity-options.md)将这些选项与其他 SDK 进行了比较。
-没有重试策略时，活动只有[一次尝试](./activity-options.md#default-attempts)。
+[跨 SDK 的活动选项](../defining-workflows/activities.md#options)将这些选项与其他 SDK 进行了比较。
+没有重试策略时，活动只有[一次尝试](../defining-workflows/activities.md#options)。
 
 ### 本地活动 {#local-activities}
 
@@ -622,7 +622,7 @@ console.log(receipt.startOutcome);
 ```
 
 `client.signalWithStart()` 需要 Server 的 `signal_with_start` 能力；请参阅
-[工作流信号](./workflow-signals.md)。
+[工作流信号](../features/signals.md#signal-with-start)。
 
 每个信号都带有一个请求键；该键是随机的，除非你通过 `handle.signalWithOptions()`
 传入自己的键。在结果不确定后重发相同的键，Server 只会接纳该信号一次，并返回带有
@@ -990,9 +990,9 @@ export const deliver = defineWorkflow(
 
 协作取消和作用域需要 Server 的 `cancellation_scopes` 能力。在同一任务中，作用域
 不能在信号等待、条件等待或本地活动之后打开，组内的子工作流也不能属于某个作用域。
-请参阅[取消](./cancellation.md)。
+请参阅[取消](../features/cancel-and-terminate.md)。
 
-当工作流正在取消作用域中等待时，如果运行被取消，作用域之后的普通清理调用永远不会开始。`ctx.cancellationShield(body)` 会在执行 `body` 期间暂缓运行的取消。可用它在作用域之后进行清理。请参阅[使用作用域时的清理](./cancellation.md#cleanup-around-scope)。从 TypeScript SDK 0.5.1 起，它也会保护在其中打开的作用域。
+当工作流正在取消作用域中等待时，如果运行被取消，作用域之后的普通清理调用永远不会开始。`ctx.cancellationShield(body)` 会在执行 `body` 期间暂缓运行的取消。可用它在作用域之后进行清理。请参阅[使用作用域时的清理](../features/cancel-and-terminate.md#cleanup-around-scope)。从 TypeScript SDK 0.5.1 起，它也会保护在其中打开的作用域。
 
 ## Saga {#sagas}
 
@@ -1106,7 +1106,7 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 
 要让运维人员在每个 Worker 都具备某个补丁之后再启用它，请在 Worker 的
 `supportedPatchIds` 中列出其变更 ID。此后 `ctx.patched()` 会遵循
-[分阶段补丁](./staged-patches.md)中描述的发布流程。分阶段补丁的变更 ID 不能与
+[分阶段补丁](../features/versioning.md#staged-patches)中描述的发布流程。分阶段补丁的变更 ID 不能与
 `ctx.getVersion()` 一起使用。
 
 ## 载荷 {#payloads}
@@ -1150,7 +1150,7 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 | `WorkflowClosedError` | 客户端 | 运行被取消、被终止或超时。 |
 | `WorkflowQueryFailedError` | 客户端 | 查询没有处理器，或其处理器抛出了异常。 |
 | `WorkflowUpdateFailedError` | 客户端 | 更新失败或被拒绝。 |
-| `UnsupportedWorkflowPatchError` | `replay()` | 历史记录了 `stagedPatchIds` 未列出的[分阶段补丁](./staged-patches.md)。 |
+| `UnsupportedWorkflowPatchError` | `replay()` | 历史记录了 `stagedPatchIds` 未列出的[分阶段补丁](../features/versioning.md#staged-patches)。 |
 | `TimeoutCleanupNotSupportedError` | 客户端 | 任务队列上没有存活的 Worker 声明超时清理，因此启动被拒绝。 |
 | `ServerError`、`TransportError` | 客户端和 Worker | Server 拒绝了请求，或者请求无法发送或读取。 |
 
@@ -1176,7 +1176,7 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 将发送的步骤。当 `outcome` 为 `nondeterminism` 时，会指明代码不再匹配的序号和
 记录的事件。在部署工作流变更之前，请针对导出的历史运行它。
 
-对于使用[分阶段补丁](./staged-patches.md)的运行，还要将其 ID 作为 `stagedPatchIds`
+对于使用[分阶段补丁](../features/versioning.md#staged-patches)的运行，还要将其 ID 作为 `stagedPatchIds`
 传入，并将导出内容中的 `workflow_task_turns` 作为 `turns` 传入。请使用
 `?schema_version=3` 导出这类运行。
 
@@ -1198,5 +1198,5 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 - [TypeScript SDK API 参考](https://typescript.durable-workflow.com/)
 - 关于编写模型、Worker、客户端、载荷和打包的
   [设计说明](https://github.com/durable-workflow/sdk-typescript/tree/main/docs/design)
-- [跨 SDK 的活动选项](./activity-options.md)
+- [跨 SDK 的活动选项](../defining-workflows/activities.md#options)
 - [自托管 Server](./server.md)

@@ -1,69 +1,43 @@
 ---
 sidebar_position: 6
-title: Очікування умов
-description: Чекайте, доки предикат над станом workflow не стане істинним, з необов'язковим durable тайм-аутом, у Go, PHP, Python, Rust і TypeScript SDK, і дізнайтеся, як Durable Workflow Server записує очікування.
+title: Очікування умови
+description: Дайте workflow чекати, доки щось не справдиться, наприклад схвалення, з обмеженням часу або без нього, у Go, PHP, Python, Rust і TypeScript.
 tags:
   - waits
   - signals
   - timers
+  - human-in-the-loop
 keywords:
   - очікування умови
-  - await condition
-  - тайм-аут очікування умови
+  - signal з тайм-аутом
+  - тайм-аут схвалення
+  - очікування з дедлайном
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Очікування умов {#condition-waits}
+# Очікування умови {#condition-waits}
 
-Очікування умови призупиняє workflow, доки предикат над його власним станом
-не стане істинним. Обробники signal і update змінюють цей стан, і workflow
-продовжує роботу, щойно предикат стає істинним або минає необов'язковий
-тайм-аут. Використовуйте його, коли поступ залежить від стану workflow, а не
-від одного конкретного повідомлення. Щоб дочекатися наступного signal з певною
-назвою, див. [Signal](./signals.md).
+Workflow часто чекає на щось ззовні, наприклад на схвалення. Поки очікування
+відкрите, воно нічого не коштує: жоден worker не зайнятий, і воно переживає
+перезапуски worker і Server.
 
-## Що записує Server {#what-the-server-records}
+Ви задаєте для очікування умову, зазвичай перевірку того, що змінили
+[signal](./signals.md) і [update](./updates.md). Workflow іде далі, коли умова
+справджується або коли вийшов час. Результат показує, що саме з цих двох
+сталося.
 
-Server ніколи не виконує предикат. Worker обчислює його на кожному workflow
-task, а Server записує очікування, щоб воно пережило перезапуски worker:
-
-- Коли предикат хибний, worker повертає команду `open_condition_wait`. Вона
-  містить `condition_key` і відбиток (fingerprint) предиката, кожен довжиною
-  не більше 191 символу, а також необов'язковий `timeout_seconds`. Server
-  записує `ConditionWaitOpened`.
-- Тайм-аут має бути невід'ємним цілим числом секунд; інакше Server відхиляє
-  все завершення. За наявності тайм-ауту Server також планує timer тайм-ауту
-  умови. Нуль спрацьовує одразу, а відсутність тайм-ауту означає, що
-  очікування не має дедлайну.
-- Signal або update, який застосовує запуск, розв'язує відкрите очікування,
-  скасовує його timer і дає запуску новий workflow task, на якому worker
-  знову обчислює предикат. Якщо timer спрацьовує першим, очікування
-  розв'язується як таке, що перевищило тайм-аут, і workflow продовжує роботу
-  зі значенням `false`.
-- Якщо після пробудження предикат досі хибний, worker знову відкриває
-  очікування під тим самим ідентифікатором входження, лише з часом, що
-  залишився до першого дедлайну, тож сторонні signal-и ніколи його не
-  подовжують. Повторне відкриття входження, яке ще відкрите, нічого нового не
-  записує.
-
-Під час replay worker зіставляє кожне очікування за його ключем і відбитком.
-Змінюйте відбиток щоразу, коли змінюється зміст предиката, щоб replay
-старішого запуску відхиляв новий предикат, а не йшов іншою гілкою.
-
-## Очікування умови {#wait-for-a-condition}
-
-Кожен приклад чекає до години на signal `orders.approve`, а потім повертає,
-чи замовлення схвалено.
+## Очікування схвалення протягом 24 годин {#wait-with-a-time-limit}
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
 ```go
-package approvals
+package orders
 
 import (
+	"errors"
 	"time"
 
 	dw "go.durable-workflow.com/sdk"
@@ -71,51 +45,47 @@ import (
 	"go.durable-workflow.com/sdk/workflow"
 )
 
-type Order struct {
-	ID string
-}
+type Order struct{ ID string }
 
-type Approval struct {
-	By string
-}
+type Approval struct{ By string }
+
+type approvedByKey struct{}
 
 var (
-	AwaitApproval = dw.Workflow[Order, string]("orders.await-approval")
-	Approve       = dw.Signal[Approval]("orders.approve")
+	ApproveOrder = dw.Workflow[Order, string]("orders.approval")
+	Approve      = dw.Signal[Approval]("approve")
 )
 
-type approvalKey struct{}
-
-func awaitApproval(ctx workflow.Context, order Order) (string, error) {
-	approvedBy := ""
-	ctx = workflow.WithValue(ctx, approvalKey{}, &approvedBy)
-	approved, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{
-		Key: "orders.approved", Revision: "r1", Timeout: time.Hour,
-	}, func() bool { return approvedBy != "" })
-	if err != nil {
-		return "", err
-	}
-	if !approved {
-		return order.ID + " timed out", nil
-	}
-	return order.ID + " approved by " + approvedBy, nil
-}
-
-func applyApproval(ctx workflow.Context, input Approval) error {
-	*ctx.Value(approvalKey{}).(*string) = input.By
-	return nil
-}
-
 func Register(registry *worker.Registry) error {
-	if err := worker.RegisterWorkflow(registry, AwaitApproval, awaitApproval); err != nil {
-		return err
-	}
-	return worker.RegisterSignal(registry, AwaitApproval, Approve, applyApproval)
+	return errors.Join(
+		worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
+			approvedBy := new(string)
+			ctx = workflow.WithValue(ctx, approvedByKey{}, approvedBy)
+			approved, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{
+				Key: "order-approved", Revision: "v1", Timeout: 24 * time.Hour,
+			}, func() bool { return *approvedBy != "" })
+			if err != nil {
+				return "", err
+			}
+			if !approved {
+				return order.ID + " timed out", nil
+			}
+			return order.ID + " approved by " + *approvedBy, nil
+		}),
+		// The handler runs inside AwaitCondition, with the workflow's values.
+		worker.RegisterSignal(registry, ApproveOrder, Approve, func(ctx workflow.Context, input Approval) error {
+			*ctx.Value(approvedByKey{}).(*string) = input.By
+			return nil
+		}),
+	)
 }
 ```
 
-`ConditionOptions` потребує `Key` і `Revision`; змінюйте ревізію, коли
-змінюється зміст предиката. Тайм-аут — ціле число секунд.
+`workflow.AwaitSignal` не має дедлайну. Використовуйте `workflow.AwaitCondition`
+з `Timeout`, а стан, який читає предикат, змінюйте в обробнику signal.
+`AwaitCondition` повертає `false`, коли дедлайн настає раніше. `Timeout`
+задається в цілих секундах. Див. [Signals](../polyglot/go.md#signals) у
+посібнику з Go SDK.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -127,30 +97,34 @@ use DurableWorkflow\Attribute\Signal;
 use DurableWorkflow\Attribute\Workflow;
 use DurableWorkflow\Worker\WorkflowContext;
 
-final class AwaitApprovalWorkflow
+final class OrderApprovalWorkflow
 {
-    #[Workflow('orders.await-approval')]
+    #[Workflow('orders.approval')]
     public function run(WorkflowContext $context, string $orderId): string
     {
         $approved = $context->waitCondition(
-            static fn (): bool => $context->signals('orders.approve') !== [],
-            key: 'orders.approved',
-            timeout: '1 hour',
+            static fn (): bool => $context->signals('approve') !== [],
+            key: 'order-approved',
+            timeout: '24 hours',
         );
+        if (!$approved) {
+            return "{$orderId} timed out";
+        }
+        [$approvedBy] = $context->signals('approve')[0];
 
-        return $approved ? "{$orderId} approved" : "{$orderId} timed out";
+        return "{$orderId} approved by {$approvedBy}";
     }
 
-    #[Signal('orders.approve')]
-    public function approve(): void
+    #[Signal('approve')]
+    public function approve(string $approvedBy): void
     {
-        // Declares the signal; run() reads the recorded signals.
     }
 }
 ```
 
-SDK обчислює відбиток за вихідним кодом предиката, тож редагування замикання
-змінює відбиток.
+`waitCondition()` повертає `false`, коли дедлайн настає раніше. Тайм-аут приймає
+секунди, рядок тривалості, як-от `'24 hours'`, або `DateInterval`. Див.
+[Тривалості](../polyglot/php.md#durations) у посібнику з PHP SDK.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -159,103 +133,121 @@ SDK обчислює відбиток за вихідним кодом пред�
 from durable_workflow import workflow
 
 
-@workflow.defn(name="orders.await-approval")
-class AwaitApproval:
+@workflow.defn(name="orders.approval")
+class OrderApproval:
     def __init__(self) -> None:
-        self.approved_by = None
+        self.approved_by: str | None = None
 
-    @workflow.signal("orders.approve")
-    def approve(self, by: str) -> None:
-        self.approved_by = by
+    @workflow.signal("approve")
+    def approve(self, approved_by: str) -> None:
+        self.approved_by = approved_by
 
-    def run(self, ctx, order_id):
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
         approved = yield ctx.wait_condition(
-            lambda: self.approved_by is not None,
-            key="orders.approved",
-            timeout=3600,
+            lambda: self.approved_by is not None, key="order-approved", timeout=24 * 3600,
         )
         if not approved:
             return f"{order_id} timed out"
         return f"{order_id} approved by {self.approved_by}"
 ```
 
-SDK обчислює відбиток за модулем, кваліфікованою назвою та вихідним кодом
-предиката, тож редагування lambda змінює відбиток.
+`ctx.wait_condition()` дає `False`, коли дедлайн настає раніше. Тайм-аут
+задається в секундах. Див. [Очікування
+умов](../polyglot/python.md#condition-wait-clock) у посібнику з Python SDK.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
 
 ```rust
-use durable_workflow::{json, wait_condition, ConditionWaitResult, Worker};
+use durable_workflow::{json, Worker};
 use std::time::Duration;
 
-pub fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
-    worker.register_workflow("orders.await-approval", |ctx, _input| async move {
-        let signals = ctx.clone();
-        let outcome = wait_condition!(
-            ctx,
-            "orders.approved",
-            timeout: Duration::from_secs(3600),
-            move || Ok(!signals.signals("orders.approve")?.is_empty()),
-        )
-        .await?;
-        Ok(json!(match outcome {
-            ConditionWaitResult::Satisfied => "approved",
-            ConditionWaitResult::TimedOut => "timed out",
-        }))
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("orders.approval", |ctx, input| async move {
+        let order_id = input[0].as_str().unwrap_or_default().to_owned();
+        let approval = ctx
+            .next_signal("approve")
+            .timeout(Duration::from_secs(24 * 3600))
+            .await?;
+        match approval {
+            Some(arguments) => {
+                let approved_by = arguments[0].as_str().unwrap_or_default();
+                Ok(json!(format!("{order_id} approved by {approved_by}")))
+            }
+            None => Ok(json!(format!("{order_id} timed out"))),
+        }
     });
-    worker.declare_workflow_signals("orders.await-approval", &["orders.approve"])
+    worker.declare_workflow_signals("orders.approval", &["approve"])
 }
 ```
 
-`wait_condition!` обчислює відбиток за шляхом модуля в місці виклику та
-токенами предиката. Щоб ідентичність залишалася стабільною під час
-переміщення модулів, передайте `ConditionWaitOptions::new(key, identity)` у
-`ctx.wait_condition()` і змінюйте ідентичність, коли змінюється предикат.
+`next_signal(...).timeout(...)` повертає `None`, коли дедлайн настає раніше. Для
+предиката `wait_condition!(ctx, "key", timeout: ..., predicate)` повертає
+`ConditionWaitResult::TimedOut`. Див. [Строки очікування
+умови](../polyglot/rust.md#condition-wait-deadlines) у посібнику з Rust SDK.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-```ts title="await-approval.ts"
+```ts title="signal-timer.ts"
 import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-export const approve = defineSignal<[by: string]>('orders.approve');
+export const approve = defineSignal<[approvedBy: string]>('approve');
 
-export const awaitApproval = defineWorkflow(
-  'orders.await-approval',
+export const orderApproval = defineWorkflow(
+  'orders.approval',
   async (ctx, orderId: string) => {
-    let approvedBy: string | null = null;
-    ctx.setSignalHandler(approve, (by) => {
-      approvedBy = by;
-    });
-    const approved = await ctx.condition('orders.approved', () => approvedBy !== null, { timeout: 3600 });
-    return approved ? `${orderId} approved by ${approvedBy}` : `${orderId} timed out`;
+    const approval = await ctx.waitForSignal(approve, { timeout: 24 * 60 * 60 });
+    if (approval === null) {
+      return `${orderId} timed out`;
+    }
+    return `${orderId} approved by ${approval[0]}`;
   },
   { signals: [approve] },
 );
 ```
 
-Ключ ідентифікує очікування, а не вихідний код предиката. Передавайте нове
-значення параметра `revision`, коли змінюється зміст предиката.
+`ctx.waitForSignal()` з `timeout` дає `null`, коли дедлайн настає раніше.
+`ctx.condition(key, predicate, { timeout })` дає `false`. Обидва тайм-аути
+задаються в цілих секундах. Див. [Timers і
+умови](../polyglot/typescript.md#timers) у посібнику з TypeScript SDK.
 
 </TabItem>
 </Tabs>
 
-## Правила для предикатів {#predicate-rules}
+Не задавайте обмеження часу, щоб чекати стільки, скільки потрібно. Обмеження
+часу задаються в цілих секундах.
 
-- Читайте лише той стан workflow, що надійшов із durable вхідних даних:
-  аргументи, signal-и, update-и та результати activity й дочірніх workflow.
-- Не викликайте з предиката activity, timer-и чи інші durable операції й не
-  читайте в ньому годинник, випадкові значення або зовнішній стан.
-- Дайте кожному логічному очікуванню власний стабільний ключ. Два очікування
-  можуть мати спільний ключ, але окремий ключ робить історію та Waterline
-  зрозумілішими.
-- Викликайте очікування умов лише з коду workflow, ніколи з activity.
+## Що перемагає, коли стається і те, і те {#which-input-wins}
 
-Якщо очікування має дедлайн, тримайте worker запущеним: інакше дедлайн може
-випередити signal або update, навіть якщо той надійшов вчасно. Див. [Signal +
-Timer](./signal+timer.md).
+Вирішує перший запис в історії:
 
-Очікування умови з тайм-аутом — це форма signal-очікування з дедлайном; див.
-[Signal + Timer](./signal+timer.md). Щоб змінювати предикат між
-розгортаннями, див. [Керування версіями](./versioning.md).
+- Перемагає signal або update, який дійшов до Server до закінчення часу. Тримайте
+  worker запущеним: до Server 3.75.0 включно перемагає обмеження часу, якщо
+  жоден worker не обробив signal до його закінчення.
+- Signal, що надійшов пізніше, не змінює результату. Server усе одно його
+  записує, і workflow може прочитати його під час пізнішого очікування.
+
+Signal, після якого умова не справджується, не продовжує обмеження часу.
+
+## Правила для умови {#predicate-rules}
+
+- Читайте лише власний стан workflow: його вхідні дані, signal, update і
+  результати його кроків.
+- Не починайте в ній кроків і не читайте годинника, випадкових значень чи
+  будь-чого поза workflow.
+- Дайте кожному очікуванню власний ключ, наприклад `order-approved`. Коли
+  змінюєте зміст умови, використовуйте новий ключ за `patched()`. Див. [Зміна
+  workflow, поки запуски відкриті](./versioning.md).
+
+## Очікування іншого {#choose-a-wait}
+
+| Чекати на | Використовуйте |
+| --- | --- |
+| Один signal, хоч би що в ньому було | [Signal](./signals.md) |
+| Певний проміжок часу | [Timer-и](./timers.md) |
+| Перший із кількох кроків, наприклад activity або timer | [Очікування першого завершення](./concurrency.md#selection) |
+| Щось, про що треба запитувати знову й знову | [Опитування зовнішньої системи](../polyglot/polling-patterns.md) |
+
+В історії очікування має вигляд `ConditionWaitOpened` з timer, а потім
+`ConditionWaitSatisfied` або `TimerFired` і `ConditionWaitTimedOut`.

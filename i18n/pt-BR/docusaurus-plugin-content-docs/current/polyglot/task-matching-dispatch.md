@@ -34,7 +34,7 @@ O papel de matching é responsável por:
 - oferecer tarefas a um worker por vez
 - converter uma reserva bem-sucedida em um lease com expiração
 - preservar a tarefa quando uma reserva falha, e uma tarefa de workflow quando seu lease expira ou seu worker desaparece
-- resolver, conforme sua [política de novas tentativas](./activity-options.md#default-attempts), uma atividade cujo lease expira: uma nova tentativa se ainda restar alguma, uma falha caso contrário
+- resolver, conforme sua [política de novas tentativas](../defining-workflows/activities.md#options), uma atividade cujo lease expira: uma nova tentativa se ainda restar alguma, uma falha caso contrário
 - tornar o estado de despertar e backlog visível aos operadores
 
 O matching não substitui o histórico durável, o replay de workflows nem a

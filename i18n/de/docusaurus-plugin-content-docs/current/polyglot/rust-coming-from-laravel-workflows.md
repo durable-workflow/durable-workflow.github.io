@@ -359,6 +359,6 @@ Siehe [Offline-Tests und Replay](./rust.md#offline-testing-and-replay).
 ## Referenz {#reference}
 
 - [Leitfaden zum Rust SDK](./rust.md)
-- [Aktivitätsoptionen in den SDKs](./activity-options.md)
+- [Aktivitätsoptionen in den SDKs](../defining-workflows/activities.md#options)
 - [Rust-API-Referenz](https://rust.durable-workflow.com/)
 - [Quellcode und README von `durable-workflow-laravel`](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)

@@ -224,7 +224,7 @@ opcional.
 
 Gravado quando o prazo de execução total ou da execução atual passa: na
 próxima chamada de worker da execução após o prazo, pela varredura em segundo
-plano para execuções com [limpeza de timeout](./cancellation.md) ou quando a
+plano para execuções com [limpeza de timeout](../features/cancel-and-terminate.md) ou quando a
 limpeza de timeout termina. Fecha a execução.
 
 Payload: `failure_id`, `timeout_kind` (`execution_timeout` ou
@@ -308,7 +308,7 @@ Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 
 ## Cancelamento cooperativo {#cooperative-cancellation}
 
-Veja [Cancelamento cooperativo](./cancellation.md).
+Veja [Cancelamento cooperativo](../features/cancel-and-terminate.md).
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 

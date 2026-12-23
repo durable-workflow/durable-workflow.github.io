@@ -138,7 +138,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/workflows" \
 
 ### 工作流命令 {#workflow-commands}
 
-Server 也提供协作式 `request-cancellation` 路由。有时限清理契约及 Worker 要求见[协作式取消](/docs/polyglot/cancellation/)。
+Server 也提供协作式 `request-cancellation` 路由。有时限清理契约及 Worker 要求见[协作式取消](/docs/features/cancel-and-terminate/)。
 
 针对实例的命令路由操作某工作流 ID 的当前运行：
 

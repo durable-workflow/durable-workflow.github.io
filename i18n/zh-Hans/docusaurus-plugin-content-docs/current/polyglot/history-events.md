@@ -124,7 +124,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 ### `WorkflowTimedOut` {#workflowtimedout}
 
-在运行的执行截止时间或运行截止时间过去时写入：截止时间之后运行的下一次 Worker 调用时，由针对带[超时清理](./cancellation.md)的运行的后台清扫写入，或在超时清理结束时写入。关闭运行。
+在运行的执行截止时间或运行截止时间过去时写入：截止时间之后运行的下一次 Worker 调用时，由针对带[超时清理](../features/cancel-and-terminate.md)的运行的后台清扫写入，或在超时清理结束时写入。关闭运行。
 
 负载：`failure_id`、`timeout_kind`（`execution_timeout` 或 `run_timeout`）、`failure_category: "timeout"`、`message`、`exception_class`、`execution_deadline_at`、`run_deadline_at`，以及可选的 `timeout_cleanup` 和 `cancellation_cleanup`。
 
@@ -178,7 +178,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 ## 协作式取消 {#cooperative-cancellation}
 
-参见[协作式取消](./cancellation.md)。
+参见[协作式取消](../features/cancel-and-terminate.md)。
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 

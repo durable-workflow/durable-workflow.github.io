@@ -71,7 +71,7 @@ keywords:
 | 子ワークフローを開始する | `workflow.CallChildWorkflow` | `$context->childWorkflow()` | `ctx.start_child_workflow()` | `ctx.start_child_workflow()` | `ctx.child()` |
 | 時間の経過を待つ | `workflow.Sleep` | `$context->sleep()` | `ctx.sleep()`、`ctx.start_timer()` | `ctx.sleep()`、`ctx.start_timer()` | `ctx.sleep()` |
 | 条件を待つ | `workflow.AwaitCondition` | `$context->waitCondition()` | `ctx.wait_condition()` | `ctx.wait_condition()` | `ctx.condition()` |
-| シグナルを受け取る | `workflow.AwaitSignal`、`worker.RegisterSignal` | `#[Signal]` メソッド、`$context->signals()` | `@workflow.signal` メソッド | `ctx.wait_signal()`、`ctx.signals()` | `ctx.waitForSignal()`、`ctx.setSignalHandler()` |
+| シグナルを受け取る | `workflow.AwaitSignal`、`worker.RegisterSignal` | `#[Signal]` メソッド、`$context->signals()` | `@workflow.signal` メソッド | `ctx.next_signal()`、`ctx.signals()` | `ctx.waitForSignal()`、`ctx.setSignalHandler()` |
 | クエリに応答する | `worker.RegisterQuery` | `#[Query]` メソッド | `@workflow.query` メソッド | `Worker::register_query` | `ctx.setQueryHandler()` |
 | 更新を処理する | `worker.RegisterUpdate`、`worker.RegisterUpdateValidator` | `#[Update]` と `#[UpdateValidator]` のメソッド | `@workflow.update` と `@workflow.update_validator` のメソッド | `Worker::register_update`、`Worker::register_update_validator` | `ctx.setUpdateHandler()` |
 | 別のワークフローにシグナルを送る | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | `ctx.signalExternalWorkflow()` |
@@ -91,7 +91,7 @@ keywords:
 ワークフロー関数から戻ると `complete_workflow` が記録され、捕捉されない失敗は
 `fail_workflow` を記録します。キャンセルスコープ、ワークフローストリーム、サービス操作は
 それぞれのページで説明しています。
-[キャンセル](../polyglot/cancellation.md)、
+[キャンセル](../features/cancel-and-terminate.md)、
 [ワークフローストリーム](../polyglot/workflow-streams.md)、
 [サービス操作](../polyglot/service-operations.md)。
 

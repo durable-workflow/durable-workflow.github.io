@@ -1,59 +1,57 @@
 ---
 sidebar_position: 15
-title: 版本管理
-description: 在 Go、PHP、Python、Rust 和 TypeScript SDK 中，借助 Durable Workflow Server 记录的补丁和版本标记、暂存补丁、版本使用情况检查以及兼容的工作流和活动参数，在运行未关闭时修改工作流代码。
+title: 在运行未关闭时修改工作流
+description: 部署新的工作流代码，而不破坏已经打开的运行。介绍哪些修改是安全的、哪些需要版本标记、如何做重放测试，以及如何移除旧代码，涵盖 Go、PHP、Python、Rust 和 TypeScript。
 tags:
   - versioning
-  - determinism
+  - testing
   - deployments
 keywords:
   - 工作流版本管理
+  - 修改工作流输入
   - patched
   - getVersion
+  - 暂存补丁
+  - 重放测试
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# 版本管理 {#versioning}
+# 在运行未关闭时修改工作流 {#versioning}
 
-工作流可以保持打开数月，而它们的代码一直在变化。Worker 会根据历史重放每个运行，
-因此新代码必须以相同的顺序发出与记录该历史的代码相同的持久调用。
-如果一处变更添加、删除或重新排列了某个活动、定时器、子工作流或等待，
-那么每个已经越过该位置的运行在重放时都会失败。
+一个运行可以保持打开数月。Worker 继续执行它时，会从头再次运行你的工作流代码，并把每个步骤与记录的历史进行比较。因此，新代码必须以相同的顺序执行与写下这段历史的代码相同的步骤。它还必须能读取旧代码写下的输入和结果，因为不会有任何东西转换它们。
 
-版本标记可以解决这个问题。运行第一次到达某个变更点时，会记录它走了哪个分支。
-重放时，运行读取记录下来的选择，而不是重新决定，因此旧运行保持旧路径，
-新运行走新路径。
+一处修改可能对所有新运行都有效，却让已打开的运行停下。
 
-## Server 记录什么 {#what-the-server-records}
+## 每种修改需要做什么 {#decide}
 
-变更点会发送一个 `record_version_marker` 命令，其中带有一个 `change_id`，
-以及整数值 `version`、`min_supported` 和 `max_supported`。如果变更 ID
-为空或某个版本不是整数，Server 会拒绝该工作流任务完成。否则，它会记录一个
-`VersionMarkerRecorded` 事件。
+步骤是指活动、定时器、子工作流或等待。
 
-决定记录哪个版本并据此检查重放的是 Worker，而不是 Server：
+| 修改 | 做法 |
+| --- | --- |
+| 添加一个输入字段，或在末尾添加一个参数 | 给它设置默认值。 |
+| 重命名输入字段 | [两个名称都读取](#example)。 |
+| 移除输入字段 | 不再读取它。 |
+| 移除位置参数或调整其顺序 | 不要这样做。记录的值会落到错误的参数上。请保留旧参数并忽略它。 |
+| 更改字段的类型或单位 | 添加一个使用新名称的字段，按重命名处理。 |
+| 给活动的结果添加字段 | 读取时使用默认值。 |
+| 添加、移除、重新排序或替换步骤 | [使用 `patched()`](#example)。 |
+| 更改定时器的等待时间 | 使用 `patched()`。 |
+| 更改传给活动的内容 | 在 Go 中使用 `patched()`。在其他 SDK 中，已经越过该步骤的运行会保留记录的结果。 |
+| 更改活动的输入或结果的含义 | 添加一个使用新名称的活动，并用 `patched()` 在两者之间选择。 |
+| 重写工作流的大部分内容 | [使用新的工作流类型](#new-type)。 |
 
-- 第一次到达变更点的运行会记录受支持的最新版本。
-- 已记录标记的运行会以该版本重放。
-- 在变更点出现之前就已越过该位置的运行没有标记。它以默认版本 `-1` 重放，
-  该版本选择旧分支。
-- 如果记录的版本超出代码支持的范围，该运行的重放会失败。
+正在等待下一次尝试的活动也保留着旧输入，并且可能在新 Worker 上运行。
 
-每个逻辑变更使用一个变更 ID，并且绝不要把它复用于另一个变更。
-标记属于它所在的运行：由继续为新运行启动的运行开始时没有任何标记。
+## 示例：重命名字段并添加步骤 {#example}
 
-## 为变更打补丁 {#patched}
-
-`patched()` 是常用形式：它为新运行记录版本 `1` 并返回 true，
-对于在变更点出现之前就已越过该位置的运行则返回 false。
-每个示例都会在向订单扣款之前加入一次欺诈检查。
+这个工作流的第 1 版接收带有 `amount` 的订单并扣款。第 2 版把该字段命名为 `amount_cents`，并在扣款之前做一次欺诈检查。已打开的运行在输入中使用旧名称，而且可能已经扣过款。
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-```go
+```go title="process_order.go"
 package orders
 
 import (
@@ -62,28 +60,53 @@ import (
 )
 
 type Order struct {
-	ID string
+	ID          string `json:"id"`
+	AmountCents *int   `json:"amount_cents,omitempty"`
+	Amount      *int   `json:"amount,omitempty"` // the old name, in recorded runs
+}
+
+type Charge struct {
+	OrderID string `json:"order_id"`
+	Cents   int    `json:"cents"`
+}
+
+type Receipt struct {
+	Number string `json:"number"`
+	Cents  int    `json:"cents"`
 }
 
 var (
-	CheckFraud = dw.Activity[Order, bool]("orders.check-fraud")
-	Charge     = dw.Activity[Order, string]("orders.charge")
+	ProcessOrder = dw.Workflow[Order, Receipt]("orders.process")
+	checkFraud   = dw.Activity[Charge, bool]("orders.check-fraud")
+	charge       = dw.Activity[Charge, string]("orders.charge")
 )
 
-func processOrder(ctx workflow.Context, order Order) (string, error) {
+func processOrder(ctx workflow.Context, order Order) (Receipt, error) {
+	cents := order.AmountCents
+	if cents == nil {
+		cents = order.Amount
+	}
+	payment := Charge{OrderID: order.ID, Cents: *cents}
+
 	if workflow.Patched(ctx, "orders.fraud-check") {
-		if _, err := workflow.CallActivity(ctx, CheckFraud, order); err != nil {
-			return "", err
+		if _, err := workflow.CallActivity(ctx, checkFraud, payment); err != nil {
+			return Receipt{}, err
 		}
 	}
-	return workflow.CallActivity(ctx, Charge, order)
+	number, err := workflow.CallActivity(ctx, charge, payment)
+	if err != nil {
+		return Receipt{}, err
+	}
+	return Receipt{Number: number, Cents: payment.Cents}, nil
 }
 ```
+
+指针可以表明字段是否存在。普通的 `int` 会把缺失的字段读成 `0`。
 
 </TabItem>
 <TabItem value="php" label="PHP">
 
-```php
+```php title="src/ProcessOrderWorkflow.php"
 <?php
 
 use DurableWorkflow\Attribute\Workflow;
@@ -92,13 +115,20 @@ use DurableWorkflow\Worker\WorkflowContext;
 final class ProcessOrderWorkflow
 {
     #[Workflow('orders.process')]
-    public function run(WorkflowContext $context, string $orderId): string
+    public function run(WorkflowContext $context, array $order): array
     {
-        if ($context->patched('orders.fraud-check')) {
-            $context->activity('orders.check-fraud', [$orderId]);
-        }
+        // Recorded runs have the old name, 'amount'.
+        $payment = [
+            'order_id' => $order['id'],
+            'cents' => $order['amount_cents'] ?? $order['amount'],
+        ];
 
-        return $context->activity('orders.charge', [$orderId]);
+        if ($context->patched('orders.fraud-check')) {
+            $context->activity('orders.check-fraud', [$payment]);
+        }
+        $number = $context->activity('orders.charge', [$payment]);
+
+        return ['number' => $number, 'cents' => $payment['cents']];
     }
 }
 ```
@@ -106,31 +136,52 @@ final class ProcessOrderWorkflow
 </TabItem>
 <TabItem value="python" label="Python">
 
-```python
+```python title="process_order.py"
 from durable_workflow import workflow
 
 
 @workflow.defn(name="orders.process")
 class ProcessOrder:
-    def run(self, ctx, order_id):
+    def run(self, ctx, order):
+        # Recorded runs have the old name, "amount".
+        cents = order["amount_cents"] if "amount_cents" in order else order["amount"]
+        payment = {"order_id": order["id"], "cents": cents}
+
         if (yield ctx.patched("orders.fraud-check")):
-            yield ctx.schedule_activity("orders.check-fraud", [order_id])
-        return (yield ctx.schedule_activity("orders.charge", [order_id]))
+            yield ctx.schedule_activity("orders.check-fraud", [payment])
+        number = yield ctx.schedule_activity("orders.charge", [payment])
+        return {"number": number, "cents": cents}
 ```
 
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-```rust
-use durable_workflow::{json, Worker};
+```rust title="src/lib.rs"
+use durable_workflow::{json, Error, Worker};
+use serde::{Deserialize, Serialize};
+
+#[derive(Deserialize)]
+struct Order {
+    id: String,
+    #[serde(alias = "amount")] // the old name, in recorded runs
+    amount_cents: i64,
+}
+
+#[derive(Serialize)]
+struct Receipt {
+    number: String,
+    cents: i64,
+}
 
 pub fn register(worker: &mut Worker) {
-    worker.register_workflow("orders.process", |ctx, input| async move {
-        let order_id = input.get(0).cloned().unwrap_or_default();
+    worker.register_typed_workflow("orders.process", |ctx, order: Order| async move {
+        let payment = json!([{ "order_id": order.id, "cents": order.amount_cents }]);
+
         if ctx.patched("orders.fraud-check")? {
-            ctx.activity("orders.check-fraud", json!([order_id.clone()])).await?;
+            ctx.activity("orders.check-fraud", payment.clone()).await?;
         }
-        ctx.activity("orders.charge", json!([order_id])).await
+        let number: String = ctx.activity_typed("orders.charge", payment).await?;
+        Ok::<_, Error>(Receipt { number, cents: order.amount_cents })
     });
 }
 ```
@@ -141,47 +192,257 @@ pub fn register(worker: &mut Worker) {
 ```ts title="process-order.ts"
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-const checkFraud = defineActivity<[orderId: string], boolean>('orders.check-fraud');
-const charge = defineActivity<[orderId: string], string>('orders.charge');
+// Recorded runs have the old name, `amount`.
+type Order = { id: string; amount_cents: number } | { id: string; amount: number };
+type Payment = { order_id: string; cents: number };
 
-export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+const checkFraud = defineActivity<[payment: Payment], boolean>('orders.check-fraud');
+const charge = defineActivity<[payment: Payment], string>('orders.charge');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, order: Order) => {
+  const cents = 'amount_cents' in order ? order.amount_cents : order.amount;
+  const payment = { order_id: order.id, cents };
+
   if (await ctx.patched('orders.fraud-check')) {
-    await ctx.activity(checkFraud, orderId);
+    await ctx.activity(checkFraud, payment);
   }
-  return await ctx.activity(charge, orderId);
+  const number = await ctx.activity(charge, payment);
+  return { number, cents };
 });
 ```
 
 </TabItem>
 </Tabs>
 
-运行会保留它针对某个变更 ID 做出的第一次决定，因此在该运行中，
-之后以相同 ID 进行的调用会返回相同的答案。
+`patched()` 会把它的答案记录在历史中。对于新运行，它返回 true；对于在加入该检查之前就已越过此处的运行，它返回 false。运行每次重放时，答案都相同。请为每次修改使用新的变更 ID，例如 `orders.fraud-check`。
 
-## 范围版本 {#get-version}
+不要给新字段名设置 `0` 这样的默认值。否则旧订单会以零金额处理，而且不会有任何报错。
 
-当一个变更点经历多个版本时，`getVersion()` 接受代码支持的最旧和最新版本，
-并返回应当运行的版本。新运行记录最新版本；没有标记的运行得到 `-1`。
+## 用记录的运行测试你的修改 {#test}
 
-| SDK | 调用 |
+保存一个由第 1 版完成的运行：
+
+```bash
+dw workflow:history-export "$WORKFLOW_ID" "$RUN_ID" --output-file=replay/order-1042.json
+```
+
+这个测试用新代码跑一遍该记录。它不需要 Server，也不会调用任何活动。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go title="process_order_test.go"
+package orders
+
+import (
+	"os"
+	"testing"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+func TestRecordedOrderStillReplays(t *testing.T) {
+	var registry worker.Registry
+	if err := worker.RegisterWorkflow(&registry, ProcessOrder, processOrder); err != nil {
+		t.Fatal(err)
+	}
+	export, err := os.ReadFile("replay/order-1042.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Compares each step, its arguments and the final result with the recording.
+	if err := worker.ReplayExport(t.Context(), &registry, export); err != nil {
+		t.Fatal(err)
+	}
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php title="tests/ProcessOrderReplayTest.php"
+<?php
+
+use DurableWorkflow\Codec\AvroPayloadCodec;
+use DurableWorkflow\Worker\Replayer;
+use DurableWorkflow\Worker\WorkflowContext;
+use PHPUnit\Framework\TestCase;
+
+final class ProcessOrderReplayTest extends TestCase
+{
+    public function test_a_recorded_order_still_replays(): void
+    {
+        $export = json_decode(file_get_contents('replay/order-1042.json'), true);
+        $codec = new AvroPayloadCodec();
+
+        // Throws NonDeterministicWorkflow when a step differs from the recording.
+        $result = (new Replayer($codec))->replay(
+            fn (WorkflowContext $context, array $order) => (new ProcessOrderWorkflow())->run($context, $order),
+            $export['history_events'],
+            $codec->decodeEnvelope($export['payloads']['arguments']['data']),
+            'orders',
+        );
+
+        // Replay doesn't compare the values, so the test does.
+        $this->assertSame(
+            ['number' => 'receipt-1', 'cents' => 4200],
+            $codec->decodeEnvelope($result->commands[0]['result']),
+        );
+    }
+}
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python title="test_process_order.py"
+import json
+from pathlib import Path
+
+from durable_workflow import Replayer
+
+from process_order import ProcessOrder
+
+
+def test_a_recorded_order_still_replays():
+    export = json.loads(Path("replay/order-1042.json").read_text())
+
+    # Raises NonDeterministicReplayError when a step differs from the recording.
+    outcome = Replayer(workflows=[ProcessOrder]).replay(export)
+
+    # Replay doesn't compare the values, so the test does.
+    assert outcome.commands[0].result == {"number": "receipt-1", "cents": 4200}
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust title="tests/replay.rs"
+use durable_workflow::testing::{WorkflowEnvironment, WorkflowHistory};
+use durable_workflow::{Client, Worker};
+
+#[test]
+fn a_recorded_order_still_replays() -> Result<(), Box<dyn std::error::Error>> {
+    let mut worker = Worker::new(Client::new("http://localhost:8080")?, "orders");
+    orders::register(&mut worker);
+
+    let export = serde_json::from_slice(&std::fs::read("replay/order-1042.json")?)?;
+    // Compares each step and the final result with the recording. Contacts no Server.
+    let report = WorkflowEnvironment::from_worker(worker).replay(&WorkflowHistory::from_export(export)?)?;
+    assert!(report.completed);
+    Ok(())
+}
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="process-order.test.ts"
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { fromEnvelope } from '@durable-workflow/sdk';
+import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { processOrder } from './process-order.ts';
+
+test('a recorded order still replays', async () => {
+  const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
+  // An export calls the field `type`; replay() reads `event_type`.
+  const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
+    ...event,
+    event_type: event.type,
+  }));
+
+  // Compares each step and the final result with the recording.
+  const result = await replay(processOrder, events, {
+    input: [{ id: '1042', amount: 4200 }],
+    decodePayload: (payload) => fromEnvelope(payload),
+  });
+  assert.equal(result.outcome, 'completed', JSON.stringify(result));
+});
+```
+
+</TabItem>
+</Tabs>
+
+要看到测试失败的样子，请移除 `patched()` 条件，让欺诈检查始终运行。测试随后会报告：在记录中为 `orders.charge` 的位置，工作流请求的是 `orders.check-fraud`。
+
+| SDK | 步骤不同 | 活动参数不同 | 最终结果不同 | 接受打开的运行 |
+| --- | --- | --- | --- | --- |
+| Go | 是 | 是 | 是 | 否 |
+| PHP | 是 | 否 | 由你的测试比较 | 是 |
+| Python | 是 | 否 | 由你的测试比较 | 是 |
+| Rust | 是 | 否 | 是 | 是 |
+| TypeScript | 是 | 否 | 是 | 是 |
+
+一份记录只覆盖那个运行所走的路径。请为已打开的运行可能走过的每条路径各保存一份。回退到旧版本之前，请用新版本的记录测试旧版本的代码。
+
+## 部署修改 {#deploy-order}
+
+部署期间，新旧 Worker 会同时运行，任何运行都可能交给其中任意一个。因此，请按以下顺序更改输入：
+
+1. 部署同时能读取新旧两种输入的 Worker。
+2. 旧 Worker 全部停止后，开始发送新输入。
+3. 不再有打开的运行使用旧输入后，移除处理旧输入的代码。
+
+新步骤也有同样的问题：旧 Worker 无法继续执行已被新 Worker 带入新分支的运行。请在启动新 Worker 之前停止旧 Worker，或者使用暂存补丁。
+
+### 暂存补丁 {#staged-patches}
+
+使用暂存补丁时，在你下达指令之前，没有任何运行会走新分支。只有当任务队列上每个运行中的 Worker 都知道这项修改时，Server 才允许这样做。
+
+首先，在每个 Server 节点上设置 `DW_WORKFLOW_TURN_ENROLLMENT=true`。只有在此之后启动的运行才能使用暂存补丁。
+
+1. **在 Worker 的设置中列出变更 ID**，并在工作流中保留 `patched()`：
+
+   | SDK | 设置 |
+   | --- | --- |
+   | Go | `worker.Config{SupportedPatchIDs: []string{"orders.fraud-check"}}` |
+   | PHP | `Worker::create($client, 'orders', supportedPatchIds: ['orders.fraud-check'])` |
+   | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
+   | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
+   | TypeScript | `new Worker({ taskQueue: 'orders', supportedPatchIds: ['orders.fraud-check'] })` |
+
+2. **注册该修改**，使用操作员令牌为任务队列注册：
+
+   ```bash
+   curl -fsS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/task-queues/orders/staged-workflow-patches" \
+     -H "Authorization: Bearer $DW_OPERATOR_TOKEN" \
+     -H "X-Namespace: default" \
+     -H "X-Durable-Workflow-Control-Plane-Version: 2" \
+     -H "Content-Type: application/json" \
+     -d '{"change_id": "orders.fraud-check"}'
+   ```
+
+3. **部署新 Worker。** 对同一地址发送 `GET`，在该队列的每个工作流 Worker 都列出这项修改之前显示 `unready`，之后显示 `inactive`。此时所有运行仍走旧分支。
+4. **激活它**，向 `.../staged-workflow-patches/activate` 发送同样的 `POST`。从现在起，第一次到达该修改处的运行会走新分支。此操作无法撤销。
+
+如果你退回到不知道这项修改的 Worker，新的判断又会走旧分支。已经做出判断的运行会等待知道它的 Worker，因此请至少保留一个这样的 Worker，直到这些运行结束。
+
+## 移除旧分支 {#check-version-usage}
+
+首先确认没有打开的运行需要它：
+
+```bash
+dw workflow:version-usage orders.process orders.fraud-check --min-version=1
+```
+
+当 **legacy** 和 **unknown** 都为零时，就可以移除旧分支。unknown 是指没有记录答案的运行：它们在加入这项修改之前就已越过此处，或者还没有到达。
+
+| 位置 | 方法 |
 | --- | --- |
-| Go | `version, err := workflow.GetVersion(ctx, "orders.pricing", workflow.DefaultVersion, 2)` |
-| PHP | `$version = $context->getVersion('orders.pricing', -1, 2);` |
-| Python | `version = yield ctx.get_version("orders.pricing", -1, 2)` |
-| Rust | `let version = ctx.get_version("orders.pricing", -1, 2)?;` |
-| TypeScript | `const version = await ctx.getVersion('orders.pricing', DEFAULT_VERSION, 2);` |
+| Waterline | **Version usage** 页面。 |
+| CLI | `dw workflow:version-usage <workflow-type> <change-id> --min-version=N`，可加上 `--state`、`--limit`、`--namespace` 和 `--json`。 |
+| Server API | `GET /api/workflow-version-usage`，适用于公布了 `capabilities.workflow_version_usage` 的 Server 3.12.0 或更高版本。 |
+| Go | `c.WorkflowVersionUsage(ctx, client.VersionUsageOptions{WorkflowType: "orders.process", ChangeID: "orders.fraud-check", MinVersion: 1})` |
+| PHP | `$client->workflowVersionUsage('orders.process', 'orders.fraud-check', 1)` |
+| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)`，自 2.56.0 起 |
+| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?`，自 6.8.0 起 |
+| TypeScript | 没有客户端方法；请使用 CLI 或 Server API。 |
 
-根据返回值分支，并为最小值和最大值之间的每个版本保留一个分支。
-要添加一个版本，请提高最大值并添加它的分支。要删除最旧的分支，
-请在[版本使用情况检查](#check-version-usage)显示已没有未关闭的运行需要它之后，
-再提高最小值。此后，记录版本低于新最小值的运行在重放时会失败。
+### 替换 `patched()` {#deprecate-patch}
 
-## 移除旧分支 {#deprecate-patch}
-
-一旦没有任何未关闭的运行会走旧分支，就删除它，并在同一位置用
-`deprecatePatch()` 替换 `patched()` 调用。该调用会为已记录标记的运行保留标记，
-新运行也仍会记录它，因此清理前后两侧的历史都能重放。
-当没有任何未关闭的运行带有该标记时，再移除这个调用本身。
+移除旧分支，并在原来 `patched()` 的位置放上 `deprecatePatch()`。这样，历史中带有答案的运行仍能重放。等这些运行都不再打开后，就可以去掉它。在此之前请保留。
 
 | SDK | 调用 |
 | --- | --- |
@@ -191,143 +452,39 @@ export const processOrder = defineWorkflow('orders.process', async (ctx, orderId
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
 | TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
 
+对于暂存补丁，只要 `deprecatePatch()` 还在，就请在 Worker 的设置中保留变更 ID。
+
+### 有多个版本的修改 {#get-version}
+
+再次修改同一处时，`getVersion()` 接受你的代码所支持的最旧和最新版本，并返回应当运行的版本。新运行得到最新版本。在第一次修改之前就已越过此处的运行得到 `-1`。
+
+| SDK | 调用 |
+| --- | --- |
+| Go | `version, err := workflow.GetVersion(ctx, "orders.pricing", workflow.DefaultVersion, 2)` |
+| PHP | `$version = $context->getVersion('orders.pricing', -1, 2);` |
+| Python | `version = yield ctx.get_version("orders.pricing", -1, 2)` |
+| Rust | `let version = ctx.get_version("orders.pricing", -1, 2)?;` |
+| TypeScript | `const version = await ctx.getVersion('orders.pricing', DEFAULT_VERSION, 2);` |
+
+请为这两个版本之间的每个版本保留一个分支。要去掉最旧的版本，请先用 `--min-version` 中的新最小值做同样的检查，再提高最小值。
+
+## 使用新的工作流类型 {#new-type}
+
+如果大多数步骤都变了，版本标记会让代码难以理解。请在原工作流旁边注册第二个工作流，例如 `orders.process.v2`：
+
+1. 部署同时注册这两种类型的 Worker。
+2. 用新类型启动新运行。
+3. 旧类型不再有打开的运行后，移除旧类型。
+
+使用 [continue-as-new](./continue-as-new.md) 的工作流会以空的历史重新开始。新运行没有版本标记，会走新分支，但它的输入来自旧代码。请继续支持旧输入，直到每个工作流都已在新代码上继续运行。
+
 ## 当运行无法跟上新代码时 {#blocked-run}
 
-如果 Worker 用手头的代码无法重放某个运行，该运行就会停下来。它的历史仍然保留，但它不会自行继续，即使你已经换回旧代码也一样。Waterline 会显示“Replay blocked”以及代码中的位置。
+运行会停下并保持打开，历史不变。Waterline 会显示“Replay blocked”以及代码中的位置。即使退回到旧代码，它也不会自行继续：
 
-1. 部署能够重放该运行的代码：旧代码，或加上 `patched()` 调用的新代码。
-2. 对每个受阻的运行执行 `dw workflow:repair <workflow-id>`。Server 3.74.0 无法修复正在限时等待的运行，这时请再发送一次它的信号。
+1. 部署能够重放该运行的代码：旧代码，或加上了 `patched()` 调用的新代码。
+2. 对每个受阻的运行执行 `dw workflow:repair <workflow-id>`。
 
-请在等待的时限到期之前完成。时限一过，工作流就会走“已超时”的分支，即使信号是在运行受阻期间按时到达的。
+请在等待的时间用完之前完成。时间一过，工作流就会走“超时”路径，即使信号在运行受阻期间已按时到达。
 
-## 用于滚动部署的暂存补丁 {#staged-patches}
-
-在滚动部署期间，新旧 Worker 会轮询同一个队列。如果使用普通的 `patched()`
-调用，第一个新 Worker 会记录新分支，而领取该运行下一个任务的旧 Worker
-将无法重放它。暂存补丁消除了这个时间窗口：Worker 声明它们能够重放的变更 ID，
-在运维人员激活该变更之前，新的决策都保持旧分支；无法重放已记录补丁的 Worker
-会把任务交给能够重放的 Worker。
-
-暂存补丁需要启用了 `DW_WORKFLOW_TURN_ENROLLMENT=true` 的 Native Server 3.37.0
-或更高版本，以及使用协议 1.24 的 Worker。Go、PHP、Python、Rust 和
-TypeScript（0.4.0 及更高版本）的 Worker 会声明支持的补丁 ID。
-[暂存补丁](../polyglot/staged-patches.md)介绍其生命周期（暂存、滚动发布、激活、
-弃用和移除）、回滚以及示例。
-
-## 退役分支前检查未关闭的运行 {#check-version-usage}
-
-在提高最小版本或删除 `patched()` 的旧分支之前，请找出仍依赖它的未关闭运行。
-查询时指定一个工作流类型、一个变更 ID，以及你想保留的最小版本。
-对于 `patched()` 变更点，请使用最小值 `1`。
-
-每个未关闭的运行都属于以下三种状态之一：
-
-- **legacy（旧）**：它记录的版本低于最小值，因此会通过你想移除的分支进行重放。
-- **current（当前）**：它记录的版本等于或高于最小值。
-- **unknown（未知）**：它没有为该变更 ID 记录标记（`marker_absent`），
-  或者它的历史不可用（`history_unavailable`）或无效（`history_invalid`）。
-
-在变更点出现之前启动的运行会重放旧分支而不记录标记，因此它显示为
-**unknown**，而不是 legacy。尚未到达变更点的运行同样是 unknown，
-并且仍可能记录旧版本。只有在你已经停止可能仍会走旧路径的新启动之后，
-并且 **legacy 和 unknown 都为零**时，才可以退役一个分支。
-
-计数涵盖所有未关闭的运行，在任何状态筛选或分页限制之前统计，并且不包括已关闭的运行。
-无论标记由哪个 SDK 记录，结果都相同。结果按运行 ID 分页；
-做出任何更改后，请重新开始查询。
-
-| 位置 | 方式 |
-| --- | --- |
-| Waterline | **Version usage** 页面。 |
-| CLI | `dw workflow:version-usage <workflow-type> <change-id> --min-version=N`，可配合 `--state`、`--limit`、`--namespace` 和 `--json` 使用。 |
-| Server API | Server 3.12.0 或更高版本上的 `GET /api/workflow-version-usage`，该版本会公布 `capabilities.workflow_version_usage`。 |
-| Go | `c.WorkflowVersionUsage(ctx, client.VersionUsageOptions{WorkflowType: "orders.process", ChangeID: "orders.fraud-check", MinVersion: 1})` |
-| PHP | `$client->workflowVersionUsage('orders.process', 'orders.fraud-check', 1)` |
-| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)`，自 2.56.0 起 |
-| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?`，自 6.8.0 起 |
-| TypeScript | 没有客户端方法；请使用 CLI 或 Server API。 |
-
-较旧的 Server 会报告该检查不可用；它绝不会返回空结果。
-该检查是一次实时观察，而不是部署屏障。
-
-## 更换构建前进行重放 {#replay-before-changing-builds}
-
-在提升新构建之前，请用它的确切代码重放具有代表性的未关闭和最近关闭的历史。
-在回滚之前，请用旧构建重放由新构建写入的历史。请遵循
-[重放测试关卡](../testing.md#replay-before-deployment)。兼容的构建组或定义指纹
-并不能证明重放兼容性。
-
-[Worker 构建 ID 发布](../polyglot/worker-build-id-rollout.md)介绍构建组、
-提升、排空，以及在长期存在的链下一次
-[继续为新运行](./continue-as-new.md#continue-on-a-promoted-build)时把它迁移到新构建。
-
-## 演进已记录的入口参数 {#evolving-recorded-entry-arguments}
-
-运行会保留启动时记录的参数，部署不会改写它们。重放时，Worker 会
-**在任何工作流代码运行之前**把这些已记录的值绑定到当前的工作流入口点，
-因此方法体内的 `patched()` 分支无法挽救不兼容的签名。
-
-| 入口变更 | 对以 `[7]` 记录的运行的影响 |
-| --- | --- |
-| 添加一个带默认值的可选末尾参数 | 原参数仍可绑定；新参数取其默认值。 |
-| 添加一个必需的末尾参数 | 旧运行没有可提供给它的值。 |
-| 插入、删除或重新排列前部参数 | 已记录的值会进入错误的参数。 |
-| 更改参数的类型，例如从整数改为字符串 | 已记录的整数并不会变成字符串。 |
-| 在 Rust 中，为输入类型添加一个必需字段 | 已记录的输入无法解码。请改为添加一个可选字段或带有 Serde 默认值的字段。 |
-
-优先采用追加式的可选末尾参数，或为不同的输入契约使用新的工作流类型。
-请用真实运行的已存储输入测试新定义，包括持久等待之后的冷重放。
-
-[安全地更改工作流输入](./changing-workflow-input.md)提供了一个完整示例，其中包含每个 SDK 的重放测试。
-
-### 服务入口保护 {#service-sdk-entry-safeguard}
-
-PHP、Python 和 Rust SDK 会在工作流代码运行之前检查已记录的入口参数。
-不兼容的输入会以 `failure_reason: workflow_entry_arguments_mismatch`
-使**工作流任务**失败；Worker 不会发送 `fail_workflow`，因此**运行**保持打开，
-其输入、历史、构建固定和截止时间都保持不变。PHP 检查必需的位置参数及其声明的类型。
-Python 检查参数数量和默认值；类型注解不会被强制执行。Rust 的类型化适配器检查输入能否解码。
-Go 和 TypeScript SDK 不会报告这个原因。
-
-请检查运行调试响应中的 `latest_workflow_task_failure.reason`，
-恢复能够接受原始输入的代码，然后按照
-[服务入口拒绝与恢复](../failures-and-recovery.md#service-entry-recovery)操作。
-不要替换输入、修改历史或重置截止时间。成功绑定之后再抛出异常的应用代码，
-仍会像往常一样使运行失败。替换 Worker 的安全路由还会用到
-[入口验证 Worker 能力](../polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution)。
-
-## 演进活动参数和结果 {#evolving-activity-arguments-and-results}
-
-活动有两个已存储的契约：调度时记录的参数，以及完成时记录的结果。
-部署不会迁移其中任何一个。待处理的尝试或重试会收到原始参数，
-并在领取它的任意 Worker 上运行，可能是运行旧构建的 Worker。重放时，
-工作流代码会收到已记录的结果，而不会再次运行活动。匹配活动的类型和位置并不是
-模式检查，因此载荷结构的变化可能让应用代码失败，却不会产生重放错误。
-
-### 添加可选输入 {#additive-activity-input}
-
-保留现有的位置参数及其含义，并把新输入作为带默认值的可选末尾参数添加
-（PHP、Python、TypeScript），或作为输入结构体的可选字段添加（Go、Rust）。
-默认值只会补上缺失的值；它不会转换不兼容的已记录值，也无法修复重新排列的参数。
-请保持活动幂等：重试可能在部署之后运行。
-
-### 使用回退值读取旧结果 {#additive-activity-result}
-
-当新结果添加了一个字段时，工作流代码仍必须接受不含该字段的旧已记录结果。
-读取该字段时请使用保持原有业务含义的回退值，例如默认币种，
-并为每段仍可能被重放的历史（包括查询）保留该回退。
-先部署兼容的读取方，再部署输出新结构的写入方。
-
-### 为不同的契约使用新类型 {#incompatible-activity-contract}
-
-对于重命名的字段、不同的表示方式或改变了的含义，请保持旧活动类型的注册，
-并添加一个新类型。在调度调用处把切换放在 `patched()` 之后，
-这样旧历史保留旧活动，新运行则调度新类型。活动内部的分支无法修复在其方法体运行之前
-就已失败的参数，标记也不会改写已经在历史中的结果。
-
-请用真实的软件包测试两个部署边界：用旧代码调度并用新代码运行活动，
-然后用旧的活动代码完成并用新的工作流代码重放。另请查看
-[信号载荷演进方法](./signals.md#evolve-a-signal-payload)。
-
-如果你使用嵌入式 Laravel 库运行工作流，请参见
-[从 Laravel 包迁移](/docs/laravel-adoption/)。
+工作流代码中的异常则不同，它可能使运行以失败结束。例如在 Python 中，`order["amount_cents"]` 遇到旧订单会抛出 `KeyError`。重放测试也能发现这种问题。要让失败的运行从最后一个成功的步骤继续，参见 [Redrive](../failures-and-recovery.md#redrive)。它需要相同的工作流代码，因此请在部署修改之前执行。

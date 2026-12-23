@@ -65,7 +65,7 @@ class PaymentWorkflow:
 
 Un breaker de aplicación abierto lanza `NonRetryableError` antes del pago; fallos de pago reintentables pueden usar como máximo tres intentos con el backoff definido. Los timeouts originales pueden vencer antes. El workflow puede capturar el fallo final según la lógica de negocio; un fallo final sin capturar puede cerrar el workflow. Elija aparte su plazo global.
 
-Mantén las llamadas protegidas a sistemas externos en **actividades en cola normales**. Una [actividad local](./portable-worker-affinity.md) se ejecuta dentro del worker de workflows y no usa la cola de actividades, así que los slots de esa cola no la limitan.
+Mantén las llamadas protegidas a sistemas externos en **actividades en cola normales**. Una [actividad local](../features/local-activities.md) se ejecuta dentro del worker de workflows y no usa la cola de actividades, así que los slots de esa cola no la limitan.
 
 ## Registro de slots de workers {#worker-slot-registration}
 

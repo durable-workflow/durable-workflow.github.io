@@ -39,10 +39,10 @@ Three rules hold for every pattern here:
   carries on at the first step without one.
 - **The step that was running may run again.** An activity can be retried after
   it already did its work. Use the
-  [activity execution ID](./constraints/execution-guarantees.md#service-activity-identity)
+  [activity execution ID](./constraints/execution-guarantees.md#default-idempotency-surfaces)
   as an idempotency key wherever a repeat would hurt.
 - **Set a retry policy on every activity that is safe to repeat.** Without a
-  [retry policy](./polyglot/activity-options.md#default-attempts), an activity
+  [retry policy](./defining-workflows/activities.md#options), an activity
   gets one attempt. If it fails, or its worker dies, the activity fails, and
   the run fails with it unless your code handles that. Some examples here leave
   the policy out to stay short.
@@ -262,7 +262,7 @@ Your approval page sends the `decide` signal when someone clicks a button. Check
 who they are before you send it: the name in a signal is only data.
 
 **Read more:** [Signals](./features/signals.md) ·
-[Signal + Timer](./features/signal+timer.md) ·
+[Wait for a Condition](./features/condition-waits.md) ·
 [Who may send a signal](./features/signals.md#sender-identity-and-authorization)
 
 ## AI agent loops that resume {#ai-agent-loop}
@@ -741,7 +741,7 @@ What replaces the queries you had:
 | Read `status` for one row | [Describe the run](./defining-workflows/workflow-status.md), or [query](./features/queries.md) it for a business stage |
 | List every row in a state | Filter runs by a [search attribute](./features/search-attributes.md) |
 | Fix a stuck row by hand | Read the run's history, then [repair or redrive](./failures-and-recovery.md) it |
-| Stop two sweepers from picking the same row | Nothing to do: one [workflow ID](./defining-workflows/workflow-id.md) has one open run |
+| Stop two sweepers from picking the same row | Nothing to do: one [workflow ID](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids) has one open run |
 
 Keep business data in your own tables. A workflow's history is a record of the process,
 and [retention](./retention.md) removes it some time after the run closes. A plain
@@ -1122,7 +1122,7 @@ What to watch for:
   doesn't.
 - **A repeated request is safe while the report is open.** `use-existing` returns the open
   run instead of starting a second one. Once that run has closed, the same ID is refused.
-  See [Workflow ID](./defining-workflows/workflow-id.md).
+  See [Workflow ID](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids).
 - **Give long activities a heartbeat,** so that a dead worker is noticed quickly. See
   [Heartbeats](./features/heartbeats.md).
 - **If another system does the slow work,** submit it in a short activity and wait for its
@@ -1133,7 +1133,7 @@ What to watch for:
 - [Run steps in parallel](./features/concurrency.md) and collect the results.
 - [Split a large process](./features/child-workflows.md) into child workflows.
 - [Run a workflow on a schedule](./features/schedules.md).
-- [Coalesce a burst of events](./features/debouncing.md) into one action.
+- [Coalesce a burst of events](./polyglot/polling-patterns.md#quiet-window) into one action.
 
 Not sure you need a workflow at all? Read
 [Queues vs. workflows](./queues-vs-workflows.md).

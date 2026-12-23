@@ -115,7 +115,7 @@ entonces:
 
 Un workflow espera un [temporizador duradero](./features/timers.md), una
 [señal](./features/signals.md) o
-[lo que llegue primero](./features/signal+timer.md). La espera la mantiene el
+[lo que llegue primero](./features/condition-waits.md#wait-with-a-time-limit). La espera la mantiene el
 Server, así que no ocupa ningún worker. Consulta
 [Aprobaciones con plazo](./workflow-patterns.md#approval-with-deadline).
 
@@ -558,9 +558,9 @@ recuentos incluyen los dos.
 - **Las actividades siguen teniendo que ser idempotentes.** Si un worker cobra
   la tarjeta y muere antes de informar, la política de reintentos anterior entrega el
   cobro a otro worker.
-  [Sin una política](./polyglot/activity-options.md#default-attempts), la actividad falla,
+  [Sin una política](./defining-workflows/activities.md#options), la actividad falla,
   aunque la tarjeta ya se haya cobrado. Pasa el
-  [ID de ejecución de la actividad](./constraints/execution-guarantees.md#service-activity-identity)
+  [ID de ejecución de la actividad](./constraints/execution-guarantees.md#default-idempotency-surfaces)
   al proveedor de pagos como clave de idempotencia.
 - **El código del workflow debe ser determinista.** El SDK lo reproduce para
   reconstruir su estado, así que los relojes, los valores aleatorios y las llamadas de
@@ -581,7 +581,7 @@ recuentos incluyen los dos.
 3. **Escribe el orden de los pasos como un workflow.** Da a cada ejecución un ID que
    salga de tus propios datos, como `order-1042`, para que un segundo inicio de un
    proceso abierto se
-   [rechace o se reutilice](./defining-workflows/workflow-id.md) en lugar de duplicarse.
+   [rechace o se reutilice](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids) en lugar de duplicarse.
 4. **Envíale solo el trabajo nuevo.** Tu aplicación web o un trabajo de la cola actual
    pueden iniciar el workflow. Deja que los trabajos antiguos terminen donde están.
 5. **Borra la tarea de barrido** cuando se haya cerrado la última fila antigua.

@@ -120,10 +120,10 @@ El cliente público actual ofrece más que resultados de una ejecución seleccio
   `terminateWorkflow`.
 - `requestCancellation()` solicita limpieza acotada a workers cooperativos.
   Los métodos existentes `cancel()` y `cancelWorkflow()` cierran la ejecución
-  inmediatamente. Consulta [cancelación cooperativa](/docs/polyglot/cancellation)
+  inmediatamente. Consulta [cancelación cooperativa](/docs/features/cancel-and-terminate)
   para el contrato de autoría y recuperación. El código del workflow cancela
   una parte de sí mismo con un
-  [ámbito de cancelación](/docs/polyglot/cancellation#cancellation-scopes).
+  [ámbito de cancelación](/docs/features/cancel-and-terminate#cancellation-scopes).
 - Los métodos de programación permiten crear, describir, listar, actualizar,
   pausar, reanudar, disparar, ejecutar retroactivamente y eliminar.
 - La visibilidad operativa incluye `listNamespaces`, `listWorkers` y
@@ -196,7 +196,7 @@ Si el worker muere entre la aceptación del Server y la escritura, esas líneas 
 
 ## Contexto de reintentos y ejecución propietaria de una actividad {#activity-retry-context}
 
-Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](./activity-options.md#default-remote-activity-deadline). Sin una política de reintentos, una actividad tiene [un solo intento](./activity-options.md#default-attempts).
+Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](../defining-workflows/activities.md#options). Sin una política de reintentos, una actividad tiene [un solo intento](../defining-workflows/activities.md#options).
 
 El SDK de PHP **3.6.1 o posterior** expone `$context->retryInfo`, `$context->workflowId` y `$context->runId` en las actividades. Compruebe `$context->retryInfo->isLastConfiguredAttempt() === true` para detectar el último intento configurado de una política limitada. `attemptNumber` conserva el número de intento recibido originalmente.
 
@@ -435,7 +435,7 @@ Comprueba que cada tipo que necesita el despliegue aparezca en `workflows=[...]`
 `activities=[...]`, incluidas las actividades que llaman los workflows de Rust o Python. El
 worker también registra los mismos valores en el log como `worker.registered_and_polling`, con
 `workflow_types` y `activity_types` en el contexto, para que una comprobación de despliegue
-pueda leerlos del log. [Opciones de actividad entre SDKs](./activity-options.md) relaciona las
+pueda leerlos del log. [Opciones de actividad entre SDKs](../defining-workflows/activities.md#options) relaciona las
 opciones que los workflows de PHP, Python y Rust pasan a la misma actividad.
 
 ## Interceptores de worker {#worker-interceptors}
@@ -616,7 +616,7 @@ En Native Server 3.35.0, el recibo de la actualización fallida incluye un mensa
 PHP `^8.1`, los mínimos del puente Laravel, el protocolo de workers `1.20` y el plano de control `2` no cambian respecto a 3.11. Revise estos cambios de comportamiento antes de desplegar:
 
 - **Actualizaciones que superan su espera.** Desde 3.13, cuando una espera `waitFor: 'completed'` termina antes de que la actualización acabe, `Client::updateWorkflow()` y `WorkflowHandle::update()` lanzan `UpdateStillPending`. Las versiones anteriores devolvían el recibo del Server como si fuera el resultado de la actualización. Para seguir esperando, vuelva a llamar a la actualización con `$pending->requestId`. Eso no aplica la actualización dos veces.
-- **Registro de worker obsoleto.** Desde 3.13, `Worker::run()` vuelve a registrarse tras `stale_worker_registration` en lugar de detenerse. Las tareas que tenía el worker aislado se descartan sin completarse. El Server vuelve a ofrecer las tareas de workflow y da otro intento a una actividad si su [política de reintentos](./activity-options.md#default-attempts) lo permite. Cada recuperación registra `worker.reregistered` e incrementa `durable_workflow_worker_reregistrations`. Pase `stopOnStaleRegistration: true` para conservar el comportamiento anterior.
+- **Registro de worker obsoleto.** Desde 3.13, `Worker::run()` vuelve a registrarse tras `stale_worker_registration` en lugar de detenerse. Las tareas que tenía el worker aislado se descartan sin completarse. El Server vuelve a ofrecer las tareas de workflow y da otro intento a una actividad si su [política de reintentos](../defining-workflows/activities.md#options) lo permite. Cada recuperación registra `worker.reregistered` e incrementa `durable_workflow_worker_reregistrations`. Pase `stopOnStaleRegistration: true` para conservar el comportamiento anterior.
 - **Backoff de actividades locales.** Desde 3.13, una actividad local con más reintentos que entradas en `backoff_seconds` repite el último retraso en lugar de reintentar de inmediato, como las actividades programadas por el Server.
 - **Esperas de condición en grupos en el Server native.** El Server native todavía no acepta una espera de condición o de señal dentro de `all()` o `parallel()`. Desde 3.13.1, el worker hace fallar esa tarea de workflow con `grouped_condition_wait_unsupported` y sigue en ejecución, en lugar de terminar. Espere la condición fuera del grupo.
 

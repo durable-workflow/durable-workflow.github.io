@@ -118,10 +118,9 @@ authentification et inscription des
 workers](/docs/polyglot/namespace-auth-workers) fige cette charge d'inscription
 et le contrat d'authentification par rôle. Consultez [Appariement et
 distribution des tâches](/docs/polyglot/task-matching-dispatch) pour le contrat
-général de découverte des tâches prêtes et d'attribution des baux, et les
-sessions de workers dans la [matrice de prise en
-charge](/docs/polyglot/portable-worker-affinity/) pour l'affinité des activités
-entre plusieurs étapes durables.
+général de découverte des tâches prêtes et d'attribution des baux. Pour exécuter
+plusieurs activités sur le même worker, consultez [Sessions de
+worker](/docs/features/worker-sessions/).
 
 `runtime` est le nom du SDK sur lequel repose le worker : `go`, `php`, `python`,
 `rust` ou `typescript`. Native Server 3.74.0 et versions ultérieures acceptent
@@ -148,7 +147,7 @@ livraison exactement une fois :
   l'historique validé ; ce n'est pas une nouvelle tentative du workflow ;
 - quand le bail d'une tâche d'activité expire, la tentative est consommée, et le
   Server n'en planifie une autre que si la
-  [politique de nouvelle tentative](./activity-options.md#default-attempts) le permet ;
+  [politique de nouvelle tentative](../defining-workflows/activities.md#options) le permet ;
 - les rapports tardifs de finalisation ou d'échec peuvent être rejetés comme
   périmés, leur tentative étant déjà close.
 
@@ -420,7 +419,7 @@ Le propriétaire du bail et le numéro de tentative sont visibles par les autres
 Quand un worker s'enregistre de nouveau :
 
 - Ses tâches de workflow retournent aussitôt dans la file.
-- Une activité en cours garde son bail. Jusqu'à la fin du bail, le worker peut envoyer le résultat de l'activité et renouveler le bail avec le jeton qui a servi à la prendre ou avec le nouveau. Si le bail se termine sans résultat, la [politique de nouvelle tentative](./activity-options.md#default-attempts) décide.
+- Une activité en cours garde son bail. Jusqu'à la fin du bail, le worker peut envoyer le résultat de l'activité et renouveler le bail avec le jeton qui a servi à la prendre ou avec le nouveau. Si le bail se termine sans résultat, la [politique de nouvelle tentative](../defining-workflows/activities.md#options) décide.
 
 :::note Server 3.74.0 et versions antérieures
 
@@ -540,7 +539,7 @@ La politique est enregistrée à la planification de l’activité. Conservez se
 `parent_close_policy` vaut `abandon`, `request_cancel`, `request_cancellation`
 ou `terminate`. `request_cancel` ferme immédiatement l'enfant ;
 `request_cancellation` demande un nettoyage coopératif avec l'identité et
-l'échéance d'annulation d'origine. Voir l'[annulation coopérative](/docs/polyglot/cancellation).
+l'échéance d'annulation d'origine. Voir l'[annulation coopérative](/docs/features/cancel-and-terminate).
 La politique de nouvelle tentative des enfants utilise le même objet
 `max_attempts`, `backoff_seconds` et `non_retryable_error_types` que les
 activités. L'attente s'applique après l'échec d'une exécution enfant. Les
@@ -554,7 +553,7 @@ la mise à jour acceptée en échec et accepte les champs facultatifs
 `exception_class`, `exception_type` et `non_retryable`, en plus du `message`
 obligatoire.
 
-Les signaux éligibles bénéficient d'un tour de livraison avant la [clôture](../features/signals.md#acceptance-and-closure) réussie. Si un signal accepté pour l'exécution n'a pas encore eu son tour de livraison quand une finalisation porte une commande terminale, Native Server diffère la clôture. Par exemple, un signal reçu avant la première tâche du worker figure déjà dans l'historique de cette tâche comme `SignalReceived`, sans `SignalApplied`. Le reçu de finalisation indique toujours `outcome: "completed"` et `recorded: true`, mais `run_status` reste ouvert (par exemple `"waiting"`) et `created_task_ids` nomme une nouvelle tâche de workflow qui livre le signal, avec `resume_source_kind: "workflow_signal"` et `workflow_signal_id` renseigné. La commande terminale n'est pas enregistrée dans l'historique. Le worker décide à nouveau sur cette tâche, le signal livré, et renvoie la commande terminale si elle s'applique encore. Lisez `run_status`, et non `outcome`, pour savoir si l'exécution s'est fermée. `complete_workflow` et `continue_as_new` sont différés de cette façon ; `fail_workflow` ne l'est pas.
+Les signaux éligibles bénéficient d'un tour de livraison avant la [clôture](../features/signals.md#what-the-server-records-and-refuses) réussie. Si un signal accepté pour l'exécution n'a pas encore eu son tour de livraison quand une finalisation porte une commande terminale, Native Server diffère la clôture. Par exemple, un signal reçu avant la première tâche du worker figure déjà dans l'historique de cette tâche comme `SignalReceived`, sans `SignalApplied`. Le reçu de finalisation indique toujours `outcome: "completed"` et `recorded: true`, mais `run_status` reste ouvert (par exemple `"waiting"`) et `created_task_ids` nomme une nouvelle tâche de workflow qui livre le signal, avec `resume_source_kind: "workflow_signal"` et `workflow_signal_id` renseigné. La commande terminale n'est pas enregistrée dans l'historique. Le worker décide à nouveau sur cette tâche, le signal livré, et renvoie la commande terminale si elle s'applique encore. Lisez `run_status`, et non `outcome`, pour savoir si l'exécution s'est fermée. `complete_workflow` et `continue_as_new` sont différés de cette façon ; `fail_workflow` ne l'est pas.
 
 ### Quand un signal crée une tâche de workflow {#signal-delivery-tasks}
 

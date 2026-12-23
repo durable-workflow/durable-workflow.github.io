@@ -1,92 +1,30 @@
 ---
 sidebar_position: 3
-title: Iniciar workflows
-description: Inicia un workflow en el Durable Workflow Server desde el cliente de Go, PHP, Python, Rust o TypeScript, con un ID de workflow, una cola de tareas, argumentos, una política de duplicados, memo, atributos de búsqueda y timeouts.
+title: Iniciar un workflow
+description: Inicia un workflow desde Go, PHP, Python, Rust o TypeScript, elige su ID y decide qué pasa cuando ese ID ya está en uso.
 tags:
-  - authoring
-  - workflow-start
-  - visibility
+  - client
+  - workflow-id
 keywords:
   - iniciar workflow
-  - política de duplicados de workflow
-  - opciones de inicio de durable workflow
+  - ID de workflow
+  - ID de ejecución
+  - inicio duplicado
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Iniciar workflows {#starting-workflows}
+# Iniciar un workflow {#starting-workflows}
 
-Un cliente inicia un workflow pidiendo al Server que cree una ejecución de un
-tipo de workflow registrado en una cola de tareas. El inicio responde en cuanto
-el Server ha registrado la ejecución. No espera a ningún worker. Cualquier
-worker que sondee la cola y registre el tipo ejecuta el workflow.
+Un cliente pide al Server que inicie un workflow de un tipo determinado en una
+cola de tareas. La llamada termina en cuanto el Server lo ha registrado. Todavía
+no hace falta que haya un worker en marcha.
 
-## Qué registra y qué rechaza el Server {#what-the-server-records-and-refuses}
+## Ejemplo {#start-a-workflow}
 
-Un inicio es `POST /api/workflows` en el
-[plano de control](../polyglot/server-api-reference.md#workflow-control-plane).
-Cuando se acepta, el Server, en una sola transacción:
-
-- reserva el ID de workflow en el namespace, o genera uno cuando la petición no
-  indica ninguno;
-- crea la primera ejecución con un ID de ejecución nuevo y el estado `pending`;
-- registra el comando de inicio y los eventos de historial `StartAccepted` y
-  `WorkflowStarted`, con el tipo, la cola de tareas, los argumentos
-  codificados, el memo, los atributos de búsqueda y los plazos;
-- crea la primera tarea de workflow en la cola de tareas.
-
-La respuesta lleva `workflow_id`, `run_id` y un `outcome`: `started_new`, o
-`returned_existing_active` cuando la política de duplicados devolvió una
-ejecución que ya estaba abierta.
-
-El Server rechaza un inicio y no crea ninguna ejecución cuando:
-
-| Rechazo | Estado y `reason` |
-| --- | --- |
-| El ID de workflow ya está en uso y la [política de duplicados](#duplicate-policy) rechaza el inicio. | `409`, `instance_already_started`. El rechazo también se registra como un evento `StartRejected` en la ejecución existente. |
-| El ID de workflow está reservado en otro namespace. | `409`, `workflow_id_reserved_in_namespace` |
-| Todos los workers activos de la cola de tareas están en drenaje. | `409`, `task_queue_draining` |
-| Un campo no es válido, por ejemplo un ID de workflow que incumple las [reglas de ID](./workflow-id.md#user-defined-instance-ids), una política de duplicados desconocida o un valor de atributo de búsqueda que no coincide con su tipo registrado. | `422` con los campos que fallan |
-| El cuerpo de la petición supera el límite de payload. | `413`, `payload_too_large` |
-
-## Política de duplicados {#duplicate-policy}
-
-`duplicate_policy` decide qué ocurre cuando el ID de workflow ya está en uso.
-Ambas políticas crean una ejecución cuando el ID no está en uso.
-
-| Política | El ID tiene una ejecución abierta | La ejecución del ID se ha cerrado |
-| --- | --- | --- |
-| `fail` (predeterminada) | Rechaza el inicio. | Rechaza el inicio. |
-| `use-existing` | Devuelve la ejecución abierta sin iniciar otra. Sus argumentos originales siguen vigentes. | Rechaza el inicio. |
-
-Ninguna política reabre una ejecución cerrada ni sustituye una ejecución. Usa
-un ID de workflow nuevo para una ejecución nueva.
-
-El Server registra cada uno de estos inicios en la ejecución existente: uno
-rechazado, como
-[`StartRejected`](../polyglot/history-events.md#startrejected), y uno al que
-`use-existing` responde con la ejecución abierta, como un segundo
-[`StartAccepted`](../polyglot/history-events.md#startaccepted). Ninguno de los
-dos da a la ejecución una tarea de workflow.
-
-:::note SDK de TypeScript anterior a la 0.4.6
-
-Actualiza a la versión 0.4.7 o posterior. Hasta la 0.4.5 inclusive, un inicio
-rechazado detiene la ejecución abierta: sus tareas de workflow fallan a partir
-de ese momento. Hasta que actualices, usa `use-existing`, que no rechaza el
-inicio mientras la ejecución está abierta.
-
-Tras la actualización, las ejecuciones que se detuvieron mientras esperaban
-continúan por sí solas. Las que tenían una tarea de workflow en curso cuando se
-rechazó el inicio necesitan además `handle.repair()`.
-
-:::
-
-## Iniciar un workflow {#start-a-workflow}
-
-Cada ejemplo inicia `orders.process` con el ID de workflow `order-1042` en la
-cola de tareas `orders` y después espera el resultado.
+Cada ejemplo inicia `orders.process` con el ID `order-1042` y espera el
+resultado.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -132,13 +70,6 @@ func StartOrder(ctx context.Context) (string, error) {
 }
 ```
 
-`client.StartOptions` también acepta `RunTimeout` y `SearchAttributes`, y
-`handle.StartOutcome` indica si el inicio creó una ejecución o devolvió una
-abierta. Un inicio rechazado devuelve un `*client.Error` cuyo `Code` es la
-`reason` del Server. `sdk.StartNamed` inicia
-un workflow por nombre con argumentos posicionales. Consulta
-[Opciones de inicio](../polyglot/go.md#start-options) en la guía del SDK de Go.
-
 </TabItem>
 <TabItem value="php" label="PHP">
 
@@ -164,10 +95,6 @@ $handle = $client->startWorkflow(
 
 $receipt = $handle->result(timeoutSeconds: 60);
 ```
-
-`startWorkflow()` también acepta `runTimeoutSeconds` y `searchAttributes`. Un
-inicio rechazado lanza una `ServerException` cuyo `reason` es la razón del
-Server. Consulta [Iniciar e inspeccionar un workflow](../polyglot/php.md#start-and-inspect-a-workflow).
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -199,10 +126,6 @@ async def main():
 
 asyncio.run(main())
 ```
-
-`start_workflow()` también acepta `run_timeout_seconds` y `search_attributes`.
-Un inicio duplicado rechazado lanza `WorkflowAlreadyStarted`. Consulta
-[Operaciones de workflow](../polyglot/python.md#workflow-operations).
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -237,12 +160,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-`Client::start_workflow` inicia con la política `fail` predeterminada del
-Server, y `start_workflow_with_options` añade los timeouts de ejecución y de
-run, el memo y los atributos de búsqueda. Un borrado de atributo de búsqueda se
-rechaza antes de enviar el inicio. Un inicio rechazado devuelve `Error::Http` con el estado `409`. Consulta
-[Iniciar con timeouts de workflow aplicados por el servidor](../polyglot/rust.md#start-with-server-enforced-workflow-timeouts).
-
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
@@ -265,31 +182,67 @@ const handle = await client.start('orders.process', {
 console.log(handle.startOutcome, await handle.result());
 ```
 
-`client.start()` acepta una referencia de `defineWorkflow` o un nombre de tipo,
-y también `runTimeoutSeconds`, `businessKey` y `searchAttributes`. Un inicio
-rechazado lanza un `ServerError` cuyo `reason` es la razón del Server. Consulta
-[Iniciar un workflow con el cliente](../polyglot/typescript.md#client).
-
 </TabItem>
 </Tabs>
 
-## Opciones de inicio por SDK {#start-options-by-sdk}
+Los cinco SDK aceptan un [memo](../features/memo.md), [atributos de
+búsqueda](../features/search-attributes.md) y [límites de
+tiempo](../features/timeouts.md) para todo el workflow. Para iniciar un workflow
+y enviarle una señal en una sola llamada, consulta
+[Señales](../features/signals.md#signal-with-start).
 
-| Campo de inicio | Go | PHP | Python | Rust | TypeScript |
-| --- | --- | --- | --- | --- | --- |
-| `workflow_id`, `task_queue`, argumentos | Sí | Sí | Sí | Sí | Sí |
-| `duplicate_policy` | Sí | Sí | Sí | Sí | Sí |
-| `execution_timeout_seconds`, `run_timeout_seconds` | Sí | Sí | Sí | Sí | Sí |
-| `memo` | Sí | Sí | Sí | Sí | Sí |
-| `search_attributes` | Sí | Sí | Sí | Sí | Sí |
-| `business_key` | No | No | No | No | Sí |
+## Elegir un ID de workflow {#choosing-a-caller-supplied-id}
 
-Todos los clientes de SDK exigen un ID de workflow. Quien llame directamente por
-HTTP puede omitirlo y leer el ID generado en la respuesta. Consulta
-[ID de workflow](./workflow-id.md) para saber cómo elegir uno,
-[Pasar datos](./passing-data.md) para los argumentos, y
-[Timeouts](../features/timeouts.md), [Memo](../features/memo.md) y
-[Atributos de búsqueda](../features/search-attributes.md) para esos campos.
+Pon al ID el nombre de aquello de lo que trata el workflow, como `order-1042`.
+Cuando tu programa no sepa si un inicio llegó, puede enviar otra vez el mismo
+inicio sin que aparezca un segundo workflow.
 
-Para iniciar un workflow y entregarle una señal en una sola petición, usa
-signal-with-start; consulta [Señales](../features/signals.md).
+- Un ID tiene de 1 a 128 caracteres: letras ASCII, dígitos, `.`, `_`, `-` y `:`.
+- Es único en todo el Server, no solo en tu namespace. Si varias aplicaciones
+  comparten un Server, ponle un prefijo.
+- No es secreto. Aparece en Waterline, en direcciones, logs y exportaciones. No
+  pongas en él nombres, direcciones de correo ni tokens.
+
+## Cuando el ID ya está en uso {#duplicate-policy}
+
+| Política de duplicados | Hay un workflow abierto con este ID | Ya ha terminado |
+| --- | --- | --- |
+| `fail` (predeterminada) | El inicio se rechaza. | El inicio se rechaza. |
+| `use-existing` | Recibes el workflow abierto. Tu nueva entrada se ignora. | El inicio se rechaza. |
+
+Un ID de workflow no vuelve a quedar libre cuando el workflow ha terminado. Usa
+uno nuevo, como `order-1042-retry`.
+
+El rechazo dice `instance_already_started`. En Python es la excepción
+`WorkflowAlreadyStarted`. Los demás SDK comunican el motivo del Server en su
+error habitual.
+
+## ID de workflow e ID de ejecución {#instance-ids-and-run-ids}
+
+El ID de workflow no cambia durante toda la vida de un workflow. Un workflow
+puede tener varias ejecuciones, una tras otra, porque
+[continue-as-new](../features/continue-as-new.md) termina una ejecución e inicia
+la siguiente. El Server da a cada ejecución su propio ID.
+
+Las señales, consultas, actualizaciones y cancelaciones van a la ejecución más
+reciente cuando indicas solo el ID de workflow. Casi siempre es lo que quieres.
+Usa un ID de ejecución para ver una ejecución concreta.
+
+Un workflow y sus actividades pueden leer los dos:
+
+| SDK | En un workflow | En una actividad |
+| --- | --- | --- |
+| Go | `ctx.WorkflowID()`, `ctx.RunID()` | `worker.ActivityInfoFromContext(ctx)` `.WorkflowID`, `.RunID` |
+| PHP | `$context->workflowId`, `$context->runId` | `$context->workflowId`, `$context->runId` |
+| Python | `ctx.workflow_id`, `ctx.run_id` | `activity.context().info` `.workflow_id`, `.run_id` |
+| Rust | `ctx.workflow_identity()?` `.workflow_id`, `.run_id` | `ctx.workflow_id()`, `ctx.run_id()` |
+| TypeScript | `ctx.workflowId`, `ctx.runId` | `ctx.info.workflowId`, `ctx.info.runId` |
+
+## Otros rechazos {#what-the-server-records-and-refuses}
+
+| Motivo | Qué hacer |
+| --- | --- |
+| `workflow_id_reserved_in_namespace` | Otro namespace usa el ID. Elige otro. |
+| `task_queue_draining` | Todos los workers de la cola están a punto de detenerse. Arranca un worker nuevo o inténtalo más tarde. |
+| `payload_too_large` | Pasa un ID o un enlace en lugar de los datos. Consulta [Pasar datos](./passing-data.md). |
+| Estado `422` | La respuesta indica el campo incorrecto. |

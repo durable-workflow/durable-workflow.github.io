@@ -34,7 +34,7 @@ Die Matching-Rolle ist verantwortlich für:
 - das Anbieten eines Tasks an jeweils einen Worker
 - das Umwandeln eines erfolgreichen Claims in eine Lease mit Ablaufzeit
 - das Erhalten des Tasks, wenn ein Claim scheitert, und eines Workflow-Tasks, wenn seine Lease abläuft oder sein Worker verschwindet
-- das Behandeln einer Aktivität, deren Lease abläuft, nach ihrer [Wiederholungsrichtlinie](./activity-options.md#default-attempts): ein neuer Versuch, wenn noch einer übrig ist, sonst ein Fehlschlag
+- das Behandeln einer Aktivität, deren Lease abläuft, nach ihrer [Wiederholungsrichtlinie](../defining-workflows/activities.md#options): ein neuer Versuch, wenn noch einer übrig ist, sonst ein Fehlschlag
 - das Sichtbarmachen von Aufweck- und Rückstauzustand für den Betrieb
 
 Matching ersetzt weder dauerhafte Historie noch Workflow-Replay oder

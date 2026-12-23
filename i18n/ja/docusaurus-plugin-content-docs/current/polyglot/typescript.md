@@ -113,7 +113,7 @@ SDK の各部分には独自のエントリポイントがあります。
 SDK は Worker プロトコル `1.20` とコントロールプレーンバージョン `2` を話すため、
 Worker プロトコル `1.20` 以降を通知する Server が必要です。Worker が `1.21` を送るのは、
 [continue-as-new の対象ビルド](#continue-as-new)を伴うリクエストだけで、
-[段階的パッチ](./staged-patches.md)を使う Worker のワークフロータスクには `1.24` を使います。
+[段階的パッチ](../features/versioning.md#staged-patches)を使う Worker のワークフロータスクには `1.24` を使います。
 [Platform Conformance Suite](/docs/platform-conformance/) には各リリースが
 認定された Server が記録されており、
 [バージョン互換性](/docs/compatibility/) にはサポート対象のバージョンが
@@ -213,7 +213,7 @@ Server が `unsupported_protocol_version` を返した Worker は、再試行し
 | `stickyCacheSize` | `100` | タスク間でこのプロセスに保持するウォームな実行の数。`0` は何も保持せず、[スティッキー実行](../features/sticky-execution.md)を無効にします。 |
 | `stickyCacheTtlSeconds` | `300` | タスクの後、Server がこの Worker を実行のスティッキーな所有者として扱う時間。1〜3,600 秒です。 |
 | `workerSessions` | オフ | [Worker セッション](#worker-sessions)を保持します。`true`、または `capabilities` と `maxConcurrentSessions`（10）を指定します。 |
-| `supportedPatchIds` | オフ | この Worker のコードがサポートする[段階的パッチ](./staged-patches.md)。 |
+| `supportedPatchIds` | オフ | この Worker のコードがサポートする[段階的パッチ](../features/versioning.md#staged-patches)。 |
 | `buildId` | | Worker が登録するビルド ID。[ビルド ID ロールアウト](./worker-build-id-rollout.md)用です。 |
 | `longs` | `'number'` | `'bigint'` はすべての Avro long を `bigint` としてデコードします。 |
 | `externalPayloads` | オフ | 大きなペイロードをオフロードします。[ペイロード](#payloads)を参照してください。 |
@@ -364,10 +364,10 @@ export const importRowsActivity = implementActivity(importRows, async (ctx, rows
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
 | `workerSession` | `worker_session`。[Worker セッション](#worker-sessions)を参照してください |
 
-[SDK 間のアクティビティオプション](./activity-options.md)では、これらを他の
+[SDK 間のアクティビティオプション](../defining-workflows/activities.md#options)では、これらを他の
 SDK と比較しています。
 リトライポリシーがなければ、アクティビティの
-[試行は 1 回](./activity-options.md#default-attempts)です。
+[試行は 1 回](../defining-workflows/activities.md#options)です。
 
 ### ローカルアクティビティ {#local-activities}
 
@@ -670,7 +670,7 @@ console.log(receipt.startOutcome);
 ```
 
 `client.signalWithStart()` には Server の `signal_with_start` 機能が必要です。
-[ワークフローシグナル](./workflow-signals.md)を参照してください。
+[ワークフローシグナル](../features/signals.md#signal-with-start)を参照してください。
 
 すべてのシグナルはリクエストキーを持ちます。`handle.signalWithOptions()` で独自の
 キーを渡さなければランダムです。結果が不確かなときに同じキーを再送すると、
@@ -1058,9 +1058,9 @@ export const deliver = defineWorkflow(
 協調的なキャンセルとスコープには Server の `cancellation_scopes` 機能が
 必要です。同じタスク内でシグナル待機、条件待機、ローカルアクティビティの後に
 スコープを開くことはできず、グループ内の子ワークフローはスコープに属せません。
-[キャンセル](./cancellation.md)を参照してください。
+[キャンセル](../features/cancel-and-terminate.md)を参照してください。
 
-ワークフローがキャンセルスコープ内で待機している間に実行がキャンセルされた場合、スコープの後で単にクリーンアップを呼び出しても開始されません。`ctx.cancellationShield(body)` は、`body` の処理中、実行のキャンセルを保留します。スコープの後でクリーンアップを行うときに使います。[スコープを使うときのクリーンアップ](./cancellation.md#cleanup-around-scope)を参照してください。TypeScript SDK 0.5.1 以降では、`body` の中で開いたスコープも保護されます。
+ワークフローがキャンセルスコープ内で待機している間に実行がキャンセルされた場合、スコープの後で単にクリーンアップを呼び出しても開始されません。`ctx.cancellationShield(body)` は、`body` の処理中、実行のキャンセルを保留します。スコープの後でクリーンアップを行うときに使います。[スコープを使うときのクリーンアップ](../features/cancel-and-terminate.md#cleanup-around-scope)を参照してください。TypeScript SDK 0.5.1 以降では、`body` の中で開いたスコープも保護されます。
 
 ## Saga {#sagas}
 
@@ -1180,7 +1180,7 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 
 すべての Worker にパッチが行き渡った後で運用者がパッチを有効化できるようにするには、
 その変更 ID を Worker の `supportedPatchIds` に列挙します。すると `ctx.patched()` は、
-[段階的パッチ](./staged-patches.md)で説明しているロールアウトに従います。段階的パッチの
+[段階的パッチ](../features/versioning.md#staged-patches)で説明しているロールアウトに従います。段階的パッチの
 変更 ID は `ctx.getVersion()` では使えません。
 
 ## ペイロード {#payloads}
@@ -1229,7 +1229,7 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 | `WorkflowClosedError` | クライアント | 実行がキャンセル、終了、またはタイムアウトしました。 |
 | `WorkflowQueryFailedError` | クライアント | クエリにハンドラーがないか、ハンドラーがスローしました。 |
 | `WorkflowUpdateFailedError` | クライアント | 更新が失敗したか拒否されました。 |
-| `UnsupportedWorkflowPatchError` | `replay()` | 履歴に、`stagedPatchIds` に列挙されていない[段階的パッチ](./staged-patches.md)が記録されています。 |
+| `UnsupportedWorkflowPatchError` | `replay()` | 履歴に、`stagedPatchIds` に列挙されていない[段階的パッチ](../features/versioning.md#staged-patches)が記録されています。 |
 | `TimeoutCleanupNotSupportedError` | クライアント | タスクキュー上の稼働中の Worker がタイムアウト時のクリーンアップを通知していないため、開始が拒否されました。 |
 | `ServerError`、`TransportError` | クライアントと Worker | Server がリクエストを拒否したか、リクエストを送信または読み取れませんでした。 |
 
@@ -1259,7 +1259,7 @@ Server も Worker もなしで、記録された履歴イベントに対して�
 コードがもはや一致しないシーケンスと記録済みイベントが示されます。ワークフローの
 変更をデプロイする前に、エクスポートした履歴に対して実行してください。
 
-[段階的パッチ](./staged-patches.md)を使う実行では、そのパッチ ID を `stagedPatchIds` として、
+[段階的パッチ](../features/versioning.md#staged-patches)を使う実行では、そのパッチ ID を `stagedPatchIds` として、
 エクスポートの `workflow_task_turns` を `turns` として、あわせて渡します。そのような実行は
 `?schema_version=3` を付けてエクスポートしてください。
 
@@ -1285,5 +1285,5 @@ Server も Worker もなしで、記録された履歴イベントに対して�
 - [TypeScript SDK API リファレンス](https://typescript.durable-workflow.com/)
 - オーサリングモデル、Worker、クライアント、ペイロード、パッケージングに関する
   [設計ノート](https://github.com/durable-workflow/sdk-typescript/tree/main/docs/design)
-- [SDK 間のアクティビティオプション](./activity-options.md)
+- [SDK 間のアクティビティオプション](../defining-workflows/activities.md#options)
 - [セルフホスト Server](./server.md)

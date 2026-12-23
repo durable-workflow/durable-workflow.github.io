@@ -171,7 +171,7 @@ Server 以整秒存储延迟。每个 SDK 在发送命令之前都会转换自�
 参见[测试](../testing.md)。
 
 要带截止时间地等待某个信号或条件，请把定时器与该等待结合起来；参见
-[信号与定时器](./signal+timer.md)和[条件等待](./condition-waits.md)。
+[等待条件](./condition-waits.md)。
 要让定时器与某个活动或子工作流竞速，参见[并发](./concurrency.md)。
 
 ## 读取工作流时间 {#reading-deterministic-time}

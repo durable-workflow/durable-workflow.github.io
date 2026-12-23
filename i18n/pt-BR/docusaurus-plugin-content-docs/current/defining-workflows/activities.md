@@ -1,15 +1,17 @@
 ---
 sidebar_position: 2
 title: Atividades
-description: Defina atividades para efeitos colaterais, chame-as a partir do código de workflow com retentativas, timeouts e roteamento por fila de tarefas, e use sua identidade durável para idempotência.
+description: Defina uma atividade, chame-a de um workflow com retentativas e limites de tempo, torne-a segura para rodar duas vezes e interrompa as retentativas de uma falha que não tem conserto, em Go, PHP, Python, Rust e TypeScript.
 tags:
-  - authoring
   - activities
   - retries
+  - timeouts
 keywords:
-  - atividade de durable workflow
-  - opções de atividade
-  - ID de execução de atividade
+  - definir atividade
+  - política de retentativa de atividade
+  - timeout de atividade
+  - chave de idempotência
+  - erro sem retentativa
 ---
 
 import Tabs from '@theme/Tabs';
@@ -17,52 +19,17 @@ import TabItem from '@theme/TabItem';
 
 # Atividades {#activities}
 
-Uma atividade é uma unidade de trabalho com efeitos colaterais, como uma
-requisição a uma API, uma escrita em banco de dados ou um e-mail. As
-atividades rodam nos seus workers, como os workflows, mas não passam por
-replay. O Server as agenda, faz as retentativas, impõe seus prazos e
-registra seu resultado no histórico do workflow.
-
-:::note Contrato de execução durável
-Uma atividade comum é uma tarefa em uma fila de tarefas que qualquer worker
-que registre seu tipo pode reivindicar. [Atividades locais](/docs/features/local-activities)
-executam uma atividade curta dentro do worker de workflow durante a tarefa de
-workflow e ainda registram histórico de atividade. [Sessões de worker](/docs/features/worker-sessions)
-mantêm várias chamadas de atividade em um único worker. A [execução sticky](/docs/features/sticky-execution)
-é uma otimização de replay, não um contrato de corretude. Consulte o
-[modelo de execução de atividades](/docs/features/activity-execution-model)
-para os contratos exatos.
-:::
-
-## O que o Server registra {#what-the-server-records}
-
-Quando o código de workflow chama uma atividade, o worker devolve um comando
-`schedule_activity`. O Server então:
-
-- registra um evento `ActivityScheduled` e cria uma **execução de atividade**
-  com um `activity_execution_id` estável;
-- coloca uma tarefa de atividade na `queue` do comando, ou na fila de tarefas
-  do workflow quando a chamada não indica nenhuma;
-- cria uma **tentativa**, com seu próprio `activity_attempt_id`, cada vez que
-  um worker reivindica a tarefa, e concede o lease da tentativa a esse
-  worker;
-- registra a política de retentativa e os timeouts junto com o comando, faz
-  a retentativa de uma tentativa que falhou segundo essa política registrada
-  e falha uma tentativa cujo prazo expira;
-- registra `ActivityCompleted` ou `ActivityFailed` uma única vez e acorda o
-  workflow com uma nova tarefa de workflow.
-
-No Native Server 3.35.0 e posteriores, uma atividade que não define nenhum
-dos timeouts start-to-close, schedule-to-close e de heartbeat recebe um
-[prazo padrão de uma hora](../polyglot/activity-options.md#default-remote-activity-deadline).
-O Server recusa uma conclusão atrasada de uma tentativa já encerrada, por
-exemplo porque seu lease expirou.
+Uma atividade é uma etapa que mexe com algo fora do workflow, como uma
+requisição a uma API, uma gravação em banco de dados ou um e-mail. O Server a
+coloca em uma fila de tarefas, um worker a executa e o resultado vai para o
+histórico. No replay, o workflow recebe o resultado registrado, e a atividade
+não roda de novo.
 
 ## Defina e chame uma atividade {#define-and-call}
 
-Cada exemplo define `orders.charge` e a chama a partir de um workflow na fila
-`payments`, com cinco tentativas, intervalos de retentativa de 1, 2, 4 e 8
-segundos e um limite de 30 segundos para cada tentativa.
+Cada exemplo define `orders.charge` e a chama na fila `payments`. São permitidas
+cinco tentativas, com 1, 2, 4 e 8 segundos entre elas, e 30 segundos para cada
+tentativa.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -103,8 +70,6 @@ func chargeOrder(ctx workflow.Context, input ChargeInput) (string, error) {
 }
 ```
 
-Registre a função com `worker.RegisterActivity(&registry, Charge, charge)`.
-Consulte [Atividades](../polyglot/go.md#activities) no guia do SDK de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -143,8 +108,6 @@ final class ChargeOrderWorkflow
 }
 ```
 
-Consulte [Contexto de retentativa da atividade e execução proprietária](../polyglot/php.md#activity-retry-context)
-no guia do SDK de PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -170,8 +133,6 @@ class ChargeOrderWorkflow:
         ))
 ```
 
-Consulte [Definindo atividades](../polyglot/python.md#defining-activities) no
-guia do SDK de Python.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -205,9 +166,6 @@ pub fn register(worker: &mut Worker) {
 }
 ```
 
-Consulte [Argumentos posicionais de atividade](../polyglot/rust.md#positional-activity-arguments)
-e [Backoff de retentativa de atividade](../polyglot/rust.md#activity-retry-backoff) no
-guia do SDK de Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -233,34 +191,55 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 });
 ```
 
-As opções também podem ser definidas uma única vez na referência com
-`defineActivity(name, options)`. Consulte [Atividades](../polyglot/typescript.md#activities)
-no guia do SDK de TypeScript.
 
 </TabItem>
 </Tabs>
 
-[Opções de atividade entre SDKs](../polyglot/activity-options.md) mapeia cada
-opção, sua unidade e o campo do Server que ela define.
+Qualquer worker que consulte a fila e conheça a atividade pode executá-la, em
+qualquer uma das cinco linguagens. Omita a fila para usar a do próprio workflow.
 
-## Idempotência e identidade durável {#idempotency-and-durable-identity}
+## Retentativas e limites de tempo {#options}
 
-A mesma atividade lógica pode rodar mais de uma vez. Quando uma tentativa
-falha, atinge o timeout ou perde seu worker, o Server inicia outra se a
-[política de retentativa](../polyglot/activity-options.md#default-attempts)
-permitir. Sem uma política há uma única tentativa, mas mesmo essa pode fazer seu
-trabalho e se perder antes de reportar o resultado. Por isso, o efeito precisa
-ser seguro para repetir. Cada tentativa carrega a identidade que o Server
-atribuiu:
+**Sem uma política de retentativa, uma atividade tem uma única tentativa.** Um
+worker que cai gasta essa tentativa. A atividade então falha, e o workflow
+também, a menos que ele trate o erro. Por isso, defina uma política em toda
+atividade que seja segura para repetir, e um timeout start-to-close, para que o
+Server perceba a perda de um worker.
 
-- O **ID de execução da atividade** nomeia uma atividade lógica ao longo de
-  todas as suas retentativas. Use-o como chave de idempotência para um
-  sistema remoto.
-- O **ID da tentativa** nomeia uma única tentativa. Use-o apenas quando o
-  sistema remoto precisar distinguir as tentativas.
-- O **número da tentativa** conta as tentativas, começando em 1.
+| Opção | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| Fila de tarefas | `TaskQueue: "payments"` | `'queue' => 'payments'` | `queue="payments"` | `.task_queue("payments")` | `taskQueue: 'payments'` |
+| Tentativas, incluindo a primeira | `RetryPolicy: &workflow.ActivityRetryPolicy{MaxAttempts: 5}` | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy(max_attempts=5)` | `ActivityRetryPolicy::new(5)` | `retryPolicy: { maxAttempts: 5 }` |
+| Intervalos entre tentativas | `Backoff: []time.Duration{..}` em `RetryPolicy`, segundos inteiros | `'backoff_seconds' => [1, 2, 4]` em `retry_policy`, segundos inteiros | `backoff_seconds=[1, 2, 4]`, segundos inteiros, ou `ActivityRetryPolicy.exponential(..)` | `.backoff_intervals([..])` com valores `Duration`, ou `.exponential_backoff(initial, coefficient, maximum)` | `backoffSeconds: [1, 2, 4]` em `retryPolicy`, segundos inteiros |
+| Tipos de falha sem retentativa | `NonRetryableErrorTypes: []string{..}` em `RetryPolicy` | `'non_retryable_error_types' => [..]` em `retry_policy` | `non_retryable_error_types=[..]` | `.non_retryable_error_types([..])` ou `.non_retryable_error_type(..)` | `nonRetryableErrorTypes: [..]` em `retryPolicy` |
+| Uma tentativa, do início ao fim | `StartToCloseTimeout: 30 * time.Second` | `'start_to_close_timeout' => 30` | `start_to_close_timeout=30` | `.start_to_close_timeout(Duration)` | `startToCloseTimeout: 30` |
+| Espera na fila antes de uma tentativa começar | `ScheduleToStartTimeout: time.Minute` | `'schedule_to_start_timeout' => 60` | `schedule_to_start_timeout=60` | `.schedule_to_start_timeout(Duration)` | `scheduleToStartTimeout: 60` |
+| A atividade inteira, somando todas as tentativas | `ScheduleToCloseTimeout: 10 * time.Minute` | `'schedule_to_close_timeout' => 600` | `schedule_to_close_timeout=600` | `.schedule_to_close_timeout(Duration)` | `scheduleToCloseTimeout: 600` |
+| Maior intervalo entre heartbeats | `HeartbeatTimeout: 15 * time.Second` | `'heartbeat_timeout' => 15` | `heartbeat_timeout=15` | `.heartbeat_timeout(Duration)` | `heartbeatTimeout: 15` |
 
-| SDK | ID de execução | ID e número da tentativa | Workflow e execução proprietários |
+- **Unidades:** o Server conta segundos inteiros. Go e TypeScript recusam
+  frações; os outros SDKs arredondam para cima.
+- **Menos intervalos do que retentativas:** o último intervalo se repete.
+- **Nenhum limite de tempo definido:** cada tentativa tem uma hora. Um namespace
+  pode ter seu próprio valor, `default_activity_start_to_close_timeout_seconds`.
+- **Uma política sem número de tentativas** permite uma, mas em Python permite
+  três.
+- **Uma atividade mantém as opções com que foi iniciada,** mesmo que você mude o
+  código depois.
+
+Uma atividade que roda por minutos deve enviar
+[heartbeats](../features/heartbeats.md). Assim o Server percebe em segundos a
+perda de um worker. Para ver todos os limites de tempo e como eles se combinam,
+consulte [Timeouts](../features/timeouts.md#activity-timeouts).
+
+## Torne-a segura para rodar duas vezes {#idempotency-and-durable-identity}
+
+Uma tentativa pode terminar o trabalho e se perder antes de informar o
+resultado. A tentativa seguinte então refaz o trabalho. Passe ao outro sistema o
+**ID de execução da atividade** como chave de idempotência. Ele é o mesmo em
+todas as tentativas de uma atividade:
+
+| SDK | ID de execução da atividade | ID e número da tentativa | Workflow e execução a que pertence |
 | --- | --- | --- | --- |
 | Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.AttemptID`, `.AttemptNumber` | `.WorkflowID`, `.RunID` |
 | PHP | `$context->activityExecutionId` | `$context->activityAttemptId`, `$context->attemptNumber` | `$context->workflowId`, `$context->runId` |
@@ -268,20 +247,76 @@ atribuiu:
 | Rust | `ctx.activity_execution_id()` | `ctx.activity_attempt_id`, `ctx.attempt_number` | `ctx.workflow_id()`, `ctx.run_id()` |
 | TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
 
-Um worker pode concluir o trabalho remoto, perder seu lease e reportar com
-atraso. O Server então recusa o relato atrasado porque essa tentativa já
-está encerrada, mas o efeito remoto pode ter acontecido mesmo assim.
-Consulte [Garantias de execução e idempotência](/docs/constraints/execution-guarantees),
-[Heartbeats](/docs/features/heartbeats) e
-[Falhas e recuperação](/docs/failures-and-recovery).
+[Garantias de execução](../constraints/execution-guarantees.md) explica o que
+roda uma vez e o que pode rodar duas.
 
-## Atividades locais e efeitos colaterais {#local-activities-and-side-effects}
+## Interrompa as retentativas {#portable-activity-failures}
 
-Uma [atividade local](/docs/features/local-activities) executa uma atividade
-curta e idempotente dentro do worker de workflow durante a tarefa de
-workflow. Ela ainda registra histórico de atividade, retentativas e
-timeouts, mas não usa fila de tarefas nem timeout schedule-to-start, porque
-nenhuma tarefa de atividade é criada.
+Algumas falhas não somem com outra tentativa. Dê um tipo a essa falha e marque-a
+como sem retentativa:
 
-Para registrar um valor seguro para replay sem executar uma atividade, como
-um ID aleatório, use um [efeito colateral](/docs/features/side-effects).
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+return "", &dw.ApplicationError{
+	Type:         "ledger.period_closed",
+	Message:      "The ledger period is closed.",
+	NonRetryable: true,
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+
+throw ActivityFailure::nonRetryable('ledger.period_closed', 'The ledger period is closed.');
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import ActivityFailure
+
+raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", non_retryable=True)
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::ActivityError;
+
+return Err(ActivityError::new("ledger.period_closed", "The ledger period is closed.")
+    .non_retryable(true)
+    .into());
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts
+import { ApplicationFailure } from '@durable-workflow/sdk';
+
+throw ApplicationFailure.nonRetryable('The ledger period is closed.', 'ledger.period_closed');
+```
+
+</TabItem>
+</Tabs>
+
+O workflow também pode decidir isso. Inclua o tipo na política de retentativa,
+na linha “Tipos de falha sem retentativa” acima. O tipo precisa ser exatamente
+igual. [Falhas e recuperação](../failures-and-recovery.md) mostra como um
+workflow trata o erro.
+
+## Que tipo de atividade usar {#choosing-a-primitive}
+
+| Você precisa de | Use |
+| --- | --- |
+| Uma chamada remota, trabalho lento ou workers próprios | Uma atividade, como nesta página |
+| Algo curto, sem fila de tarefas | Uma [atividade local](../features/local-activities.md) |
+| Várias atividades na mesma máquina, por causa de um arquivo ou de uma GPU | Uma [sessão de worker](../features/worker-sessions.md) |
+| Só um valor aleatório ou um novo ID | Um [efeito colateral](../features/side-effects.md) |

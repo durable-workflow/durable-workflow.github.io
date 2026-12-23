@@ -1,71 +1,43 @@
 ---
 sidebar_position: 6
-title: Esperas por condição
-description: Espere até que um predicado sobre o estado do workflow seja verdadeiro, com um timeout durável opcional, nos SDKs de Go, PHP, Python, Rust e TypeScript, e veja como o Durable Workflow Server registra a espera.
+title: Esperar por uma condição
+description: Faça um workflow esperar até que algo seja verdadeiro, como uma aprovação, com ou sem limite de tempo, em Go, PHP, Python, Rust e TypeScript.
 tags:
   - waits
   - signals
   - timers
+  - human-in-the-loop
 keywords:
   - espera por condição
-  - aguardar condição
-  - timeout de espera por condição
+  - sinal com timeout
+  - timeout de aprovação
+  - espera com prazo
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Esperas por condição {#condition-waits}
+# Esperar por uma condição {#condition-waits}
 
-Uma espera por condição pausa um workflow até que um predicado sobre o seu
-próprio estado seja verdadeiro. Handlers de sinal e de atualização alteram
-esse estado, e o workflow segue adiante assim que o predicado se torna
-verdadeiro ou um timeout opcional se esgota. Use-a quando o progresso
-depender do estado do workflow, e não de uma mensagem específica. Para
-esperar o próximo sinal de um nome, consulte [Sinais](./signals.md).
+Muitas vezes um workflow espera por algo de fora, como uma aprovação. Enquanto
+está aberta, a espera não custa nada: nenhum worker fica ocupado, e ela
+sobrevive a reinícios dos workers e do Server.
 
-## O que o Server registra {#what-the-server-records}
+Você dá à espera uma condição, que em geral verifica o que os
+[sinais](./signals.md) e as [atualizações](./updates.md) mudaram. O workflow
+continua quando a condição é verdadeira ou quando o limite de tempo acaba. O
+resultado diz qual das duas coisas aconteceu.
 
-O Server nunca executa o predicado. O worker o avalia em cada tarefa de
-workflow, e o Server registra a espera para que ela sobreviva a
-reinicializações de workers:
-
-- Quando o predicado é falso, o worker devolve um comando
-  `open_condition_wait`. Ele carrega uma `condition_key` e um fingerprint do
-  predicado, cada um com no máximo 191 caracteres, e um `timeout_seconds`
-  opcional. O Server registra `ConditionWaitOpened`.
-- Um timeout precisa ser um número inteiro e não negativo de segundos; caso
-  contrário, o Server recusa a conclusão inteira. Com um timeout, o Server
-  também agenda um temporizador de timeout da condição. Zero dispara
-  imediatamente, e sem timeout a espera não tem prazo.
-- Um sinal ou uma atualização que a execução aplica resolve a espera aberta,
-  cancela o temporizador dela e dá à execução uma nova tarefa de workflow, na
-  qual o worker avalia o predicado de novo. Quando o temporizador dispara
-  primeiro, a espera se resolve como esgotada e o workflow continua com
-  `false`.
-- Quando o predicado continua falso depois de um despertar, o worker abre a
-  espera de novo sob o mesmo ID de ocorrência, apenas com o tempo que resta
-  até o primeiro prazo, de modo que sinais não relacionados nunca o
-  prorrogam. Uma abertura repetida de uma ocorrência que ainda está aberta
-  não registra nada de novo.
-
-No replay, o worker associa cada espera pela sua chave e pelo seu
-fingerprint. Mude o fingerprint sempre que o significado do predicado mudar,
-para que o replay de uma execução mais antiga recuse o novo predicado em vez
-de seguir outro caminho.
-
-## Espere por uma condição {#wait-for-a-condition}
-
-Cada exemplo espera até uma hora por um sinal `orders.approve` e depois
-devolve se o pedido foi aprovado.
+## Espere por uma aprovação durante 24 horas {#wait-with-a-time-limit}
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
 ```go
-package approvals
+package orders
 
 import (
+	"errors"
 	"time"
 
 	dw "go.durable-workflow.com/sdk"
@@ -73,52 +45,47 @@ import (
 	"go.durable-workflow.com/sdk/workflow"
 )
 
-type Order struct {
-	ID string
-}
+type Order struct{ ID string }
 
-type Approval struct {
-	By string
-}
+type Approval struct{ By string }
+
+type approvedByKey struct{}
 
 var (
-	AwaitApproval = dw.Workflow[Order, string]("orders.await-approval")
-	Approve       = dw.Signal[Approval]("orders.approve")
+	ApproveOrder = dw.Workflow[Order, string]("orders.approval")
+	Approve      = dw.Signal[Approval]("approve")
 )
 
-type approvalKey struct{}
-
-func awaitApproval(ctx workflow.Context, order Order) (string, error) {
-	approvedBy := ""
-	ctx = workflow.WithValue(ctx, approvalKey{}, &approvedBy)
-	approved, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{
-		Key: "orders.approved", Revision: "r1", Timeout: time.Hour,
-	}, func() bool { return approvedBy != "" })
-	if err != nil {
-		return "", err
-	}
-	if !approved {
-		return order.ID + " timed out", nil
-	}
-	return order.ID + " approved by " + approvedBy, nil
-}
-
-func applyApproval(ctx workflow.Context, input Approval) error {
-	*ctx.Value(approvalKey{}).(*string) = input.By
-	return nil
-}
-
 func Register(registry *worker.Registry) error {
-	if err := worker.RegisterWorkflow(registry, AwaitApproval, awaitApproval); err != nil {
-		return err
-	}
-	return worker.RegisterSignal(registry, AwaitApproval, Approve, applyApproval)
+	return errors.Join(
+		worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
+			approvedBy := new(string)
+			ctx = workflow.WithValue(ctx, approvedByKey{}, approvedBy)
+			approved, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{
+				Key: "order-approved", Revision: "v1", Timeout: 24 * time.Hour,
+			}, func() bool { return *approvedBy != "" })
+			if err != nil {
+				return "", err
+			}
+			if !approved {
+				return order.ID + " timed out", nil
+			}
+			return order.ID + " approved by " + *approvedBy, nil
+		}),
+		// The handler runs inside AwaitCondition, with the workflow's values.
+		worker.RegisterSignal(registry, ApproveOrder, Approve, func(ctx workflow.Context, input Approval) error {
+			*ctx.Value(approvedByKey{}).(*string) = input.By
+			return nil
+		}),
+	)
 }
 ```
 
-`ConditionOptions` precisa de uma `Key` e de uma `Revision`; mude a revisão
-quando o significado do predicado mudar. O timeout é um número inteiro de
-segundos.
+`workflow.AwaitSignal` não tem prazo. Use `workflow.AwaitCondition` com um
+`Timeout` e deixe o handler do sinal mudar o estado que o predicado lê.
+`AwaitCondition` devolve `false` quando o prazo vence primeiro. Um `Timeout` é
+dado em segundos inteiros. Consulte [Sinais](../polyglot/go.md#signals) no guia
+do SDK de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -130,30 +97,34 @@ use DurableWorkflow\Attribute\Signal;
 use DurableWorkflow\Attribute\Workflow;
 use DurableWorkflow\Worker\WorkflowContext;
 
-final class AwaitApprovalWorkflow
+final class OrderApprovalWorkflow
 {
-    #[Workflow('orders.await-approval')]
+    #[Workflow('orders.approval')]
     public function run(WorkflowContext $context, string $orderId): string
     {
         $approved = $context->waitCondition(
-            static fn (): bool => $context->signals('orders.approve') !== [],
-            key: 'orders.approved',
-            timeout: '1 hour',
+            static fn (): bool => $context->signals('approve') !== [],
+            key: 'order-approved',
+            timeout: '24 hours',
         );
+        if (!$approved) {
+            return "{$orderId} timed out";
+        }
+        [$approvedBy] = $context->signals('approve')[0];
 
-        return $approved ? "{$orderId} approved" : "{$orderId} timed out";
+        return "{$orderId} approved by {$approvedBy}";
     }
 
-    #[Signal('orders.approve')]
-    public function approve(): void
+    #[Signal('approve')]
+    public function approve(string $approvedBy): void
     {
-        // Declares the signal; run() reads the recorded signals.
     }
 }
 ```
 
-O SDK gera o fingerprint a partir do código-fonte do predicado, então editar
-a closure muda o fingerprint.
+`waitCondition()` devolve `false` quando o prazo vence primeiro. O timeout
+aceita segundos, uma string de duração como `'24 hours'` ou um `DateInterval`.
+Consulte [Durações](../polyglot/php.md#durations) no guia do SDK de PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -162,105 +133,121 @@ a closure muda o fingerprint.
 from durable_workflow import workflow
 
 
-@workflow.defn(name="orders.await-approval")
-class AwaitApproval:
+@workflow.defn(name="orders.approval")
+class OrderApproval:
     def __init__(self) -> None:
-        self.approved_by = None
+        self.approved_by: str | None = None
 
-    @workflow.signal("orders.approve")
-    def approve(self, by: str) -> None:
-        self.approved_by = by
+    @workflow.signal("approve")
+    def approve(self, approved_by: str) -> None:
+        self.approved_by = approved_by
 
-    def run(self, ctx, order_id):
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
         approved = yield ctx.wait_condition(
-            lambda: self.approved_by is not None,
-            key="orders.approved",
-            timeout=3600,
+            lambda: self.approved_by is not None, key="order-approved", timeout=24 * 3600,
         )
         if not approved:
             return f"{order_id} timed out"
         return f"{order_id} approved by {self.approved_by}"
 ```
 
-O SDK gera o fingerprint a partir do módulo, do nome qualificado e do
-código-fonte do predicado, então editar a lambda muda o fingerprint.
+`ctx.wait_condition()` produz `False` quando o prazo vence primeiro. O timeout é
+dado em segundos. Consulte [Esperas de
+condições](../polyglot/python.md#condition-wait-clock) no guia do SDK de Python.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
 
 ```rust
-use durable_workflow::{json, wait_condition, ConditionWaitResult, Worker};
+use durable_workflow::{json, Worker};
 use std::time::Duration;
 
-pub fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
-    worker.register_workflow("orders.await-approval", |ctx, _input| async move {
-        let signals = ctx.clone();
-        let outcome = wait_condition!(
-            ctx,
-            "orders.approved",
-            timeout: Duration::from_secs(3600),
-            move || Ok(!signals.signals("orders.approve")?.is_empty()),
-        )
-        .await?;
-        Ok(json!(match outcome {
-            ConditionWaitResult::Satisfied => "approved",
-            ConditionWaitResult::TimedOut => "timed out",
-        }))
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("orders.approval", |ctx, input| async move {
+        let order_id = input[0].as_str().unwrap_or_default().to_owned();
+        let approval = ctx
+            .next_signal("approve")
+            .timeout(Duration::from_secs(24 * 3600))
+            .await?;
+        match approval {
+            Some(arguments) => {
+                let approved_by = arguments[0].as_str().unwrap_or_default();
+                Ok(json!(format!("{order_id} approved by {approved_by}")))
+            }
+            None => Ok(json!(format!("{order_id} timed out"))),
+        }
     });
-    worker.declare_workflow_signals("orders.await-approval", &["orders.approve"])
+    worker.declare_workflow_signals("orders.approval", &["approve"])
 }
 ```
 
-`wait_condition!` gera o fingerprint a partir do caminho de módulo do local da
-chamada e dos tokens do predicado. Para manter a identidade estável quando o
-módulo mudar de lugar, passe `ConditionWaitOptions::new(key, identity)` para
-`ctx.wait_condition()` e mude a identidade quando o predicado mudar.
+`next_signal(...).timeout(...)` devolve `None` quando o prazo vence primeiro.
+Para um predicado, `wait_condition!(ctx, "key", timeout: ..., predicate)`
+devolve `ConditionWaitResult::TimedOut`. Consulte [Prazos de espera de
+condições](../polyglot/rust.md#condition-wait-deadlines) no guia do SDK de Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-```ts title="await-approval.ts"
+```ts title="signal-timer.ts"
 import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-export const approve = defineSignal<[by: string]>('orders.approve');
+export const approve = defineSignal<[approvedBy: string]>('approve');
 
-export const awaitApproval = defineWorkflow(
-  'orders.await-approval',
+export const orderApproval = defineWorkflow(
+  'orders.approval',
   async (ctx, orderId: string) => {
-    let approvedBy: string | null = null;
-    ctx.setSignalHandler(approve, (by) => {
-      approvedBy = by;
-    });
-    const approved = await ctx.condition('orders.approved', () => approvedBy !== null, { timeout: 3600 });
-    return approved ? `${orderId} approved by ${approvedBy}` : `${orderId} timed out`;
+    const approval = await ctx.waitForSignal(approve, { timeout: 24 * 60 * 60 });
+    if (approval === null) {
+      return `${orderId} timed out`;
+    }
+    return `${orderId} approved by ${approval[0]}`;
   },
   { signals: [approve] },
 );
 ```
 
-A chave identifica a espera, nunca o código-fonte do predicado. Passe uma
-nova opção `revision` quando o significado do predicado mudar.
+`ctx.waitForSignal()` com um `timeout` resulta em `null` quando o prazo vence
+primeiro. `ctx.condition(key, predicate, { timeout })` resulta em `false`. Os
+dois timeouts são dados em segundos inteiros. Consulte [Temporizadores e
+condições](../polyglot/typescript.md#timers) no guia do SDK de TypeScript.
 
 </TabItem>
 </Tabs>
 
-## Regras para predicados {#predicate-rules}
+Omita o limite de tempo para esperar o quanto for preciso. Limites de tempo são
+dados em segundos inteiros.
 
-- Leia apenas estado do workflow que veio de entradas duráveis: argumentos,
-  sinais, atualizações e os resultados de atividades e workflows filhos.
-- Não chame atividades, temporizadores nem outras operações duráveis a partir
-  de um predicado, e não leia nele o relógio, valores aleatórios ou estado
-  externo.
-- Dê a cada espera lógica a sua própria chave estável. Duas esperas podem
-  compartilhar uma chave, mas uma chave distinta deixa o histórico e o
-  Waterline mais fáceis de ler.
-- Chame esperas por condição apenas a partir do código de workflow, nunca a
-  partir de atividades.
+## Quem vence quando as duas coisas acontecem {#which-input-wins}
 
-Se uma espera tem prazo, mantenha um worker em execução: sem isso, o prazo pode
-vencer a disputa mesmo que o sinal ou a atualização chegue a tempo. Consulte
-[Sinal + temporizador](./signal+timer.md).
+Vale a primeira entrada no histórico:
 
-Uma espera por condição com timeout é a forma com prazo de uma espera por
-sinal; consulte [Sinal + temporizador](./signal+timer.md). Para evoluir um
-predicado ao longo de um deploy, consulte [Versionamento](./versioning.md).
+- Um sinal ou atualização que chegou ao Server antes do limite de tempo vence.
+  Mantenha um worker em execução: até o Server 3.75.0, o limite de tempo vence se
+  nenhum worker processar o sinal antes que ele acabe.
+- Um sinal que chega mais tarde não muda o resultado. O Server o registra mesmo
+  assim, e o workflow pode lê-lo em uma espera posterior.
+
+Um sinal que não torna a condição verdadeira não prorroga o limite de tempo.
+
+## Regras para a condição {#predicate-rules}
+
+- Leia só o estado do próprio workflow: a entrada, os sinais, as atualizações e
+  os resultados das etapas dele.
+- Não inicie etapas nela, e não leia o relógio, valores aleatórios nem nada de
+  fora do workflow.
+- Dê a cada espera sua própria chave, como `order-approved`. Quando mudar o que
+  uma condição significa, use uma nova chave protegida por `patched()`. Consulte
+  [Alterar um workflow com execuções abertas](./versioning.md).
+
+## Espere por outras coisas {#choose-a-wait}
+
+| Esperar por | Use |
+| --- | --- |
+| Um sinal, não importa o que ele diga | [Sinais](./signals.md) |
+| Um certo tempo | [Temporizadores](./timers.md) |
+| A primeira de várias etapas, como uma atividade ou um temporizador | [Espere pelo primeiro que terminar](./concurrency.md#selection) |
+| Algo que você precisa perguntar repetidamente | [Consultar um sistema externo](../polyglot/polling-patterns.md) |
+
+No histórico, a espera aparece como `ConditionWaitOpened` com um temporizador, e
+depois `ConditionWaitSatisfied`, ou `TimerFired` e `ConditionWaitTimedOut`.

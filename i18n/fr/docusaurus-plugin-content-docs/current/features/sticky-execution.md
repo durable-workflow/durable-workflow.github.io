@@ -299,6 +299,3 @@ perdre à la suivante. Consultez
 - **Python :** le cache est activé quand `sticky_cache_capacity` est supérieure à
   zéro.
 - **TypeScript :** le cache est activé sauf si `stickyCacheSize` vaut 0.
-
-Consultez [Affinité portable des workers](../polyglot/portable-worker-affinity.md)
-pour la façon dont les workers déclarent la capacité.

@@ -25,7 +25,7 @@ Antes de fazer a triagem de uma falha, tenha em mente o contrato de execução:
   confirmado;
 - uma atividade só roda de novo enquanto sua política de retentativa ainda tiver
   tentativas, e
-  [sem uma política ela tem uma só](./polyglot/activity-options.md#default-attempts);
+  [sem uma política ela tem uma só](./defining-workflows/activities.md#options);
 - um lease expirado não prova que o worker anterior nunca executou o efeito
   colateral.
 
@@ -212,7 +212,7 @@ do SDK de TypeScript.
 Uma atividade informa uma falha como sem retentativa lançando a falha de
 aplicação do seu SDK com a flag de não retentativa definida, ou um workflow
 pode listar o tipo da falha nos `non_retryable_error_types` da atividade.
-Consulte [Classifique uma falha entre SDKs](./polyglot/activity-options.md#portable-activity-failures)
+Consulte [Classifique uma falha entre SDKs](./defining-workflows/activities.md#portable-activity-failures)
 para o lado da atividade em cada SDK.
 
 ## Retentativas de atividades {#activity-retries}
@@ -224,7 +224,7 @@ da atividade. Um deploy posterior não altera a política de uma atividade que
 já está agendada. Os atrasos duráveis de retentativa têm resolução de
 segundos inteiros, e uma retentativa se torna elegível depois do seu atraso,
 então a latência da fila e a carga dos workers podem iniciá-la mais tarde.
-Consulte [Opções de atividade](./polyglot/activity-options.md) para os
+Consulte [Opções de atividade](./defining-workflows/activities.md#options) para os
 padrões e os nomes das opções em cada SDK.
 
 Para um orçamento de tentativas compartilhado entre workflows e filas,
@@ -357,8 +357,8 @@ Para recuperar:
    seu resultado uma única vez. Se o novo código ainda recusar a entrada, leia
    a nova recusa em vez de reparar de novo.
 
-Consulte [Versionamento](./features/versioning.md#service-sdk-entry-safeguard)
-para as verificações de entrada de cada SDK.
+Consulte [Quando uma execução não consegue seguir o código
+novo](./features/versioning.md#blocked-run).
 
 ## Redrive de uma execução com falha {#redrive}
 

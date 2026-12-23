@@ -287,7 +287,7 @@ Server は、親の実行が閉じるたびに、つまり完了、失敗、タ�
 `ParentClosePolicyFailed` を記録します。適用に失敗しても、親の閉じ方は変わりません。
 
 `request_cancellation` には、子について協調的キャンセルをサポートする Worker が必要です。
-[協調的キャンセル](../polyglot/cancellation.md)を参照してください。通知のように、親に何が
+[ワークフローをキャンセルする](./cancel-and-terminate.md)を参照してください。通知のように、親に何が
 起きても作業を終える必要がある子には `abandon` を使い、親にとってしか役に立たない子には
 `request_cancellation` または `terminate` を使います。
 
@@ -320,8 +320,8 @@ continue-as-new はワークフローを閉じないため、親クローズポ�
 | `wait_cancellation_completed` | Server は子にキャンセルを求め、子が閉じた後にはじめて親にキャンセルを届けます。 |
 
 `abandon` 以外のポリシーと、親クローズポリシー `request_cancellation` には、協調的キャンセルを
-ネゴシエートした Worker が必要です。[協調的キャンセル](../polyglot/cancellation.md)と
-[キャンセルスコープ](../polyglot/cancellation.md#cancellation-scopes)を参照してください。
+ネゴシエートした Worker が必要です。[ワークフローをキャンセルする](./cancel-and-terminate.md)と
+[キャンセルスコープ](./cancel-and-terminate.md#cancellation-scopes)を参照してください。
 
 ## 子を並列に実行する {#parallel-children}
 

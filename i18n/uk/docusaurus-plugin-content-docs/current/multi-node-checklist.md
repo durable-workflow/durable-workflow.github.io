@@ -95,7 +95,7 @@ docker exec server-a rm /app/storage/shared-check
 скільки вузлів ви запускали. Якщо ідентифікатор уже використовує інший namespace,
 старт відхиляється з `workflow_id_reserved_in_namespace`. Якщо один Server
 використовують кілька команд, задайте їхнім ідентифікаторам різні префікси. Див.
-[Вибір ідентифікатора, який задає клієнт](./defining-workflows/workflow-id.md#choosing-a-caller-supplied-id).
+[Вибір ідентифікатора, який задає клієнт](./defining-workflows/starting-workflows.md#choosing-a-caller-supplied-id).
 
 ## Див. також {#see-also}
 

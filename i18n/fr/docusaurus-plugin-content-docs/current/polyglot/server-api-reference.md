@@ -168,7 +168,7 @@ et entraîne une réponse HTTP 422.
 ### Commandes de workflow {#workflow-commands}
 
 Le serveur fournit aussi les routes coopératives `request-cancellation`.
-Consultez l'[annulation coopérative](/docs/polyglot/cancellation/) pour le
+Consultez l'[annulation coopérative](/docs/features/cancel-and-terminate/) pour le
 contrat de nettoyage borné et les exigences des workers.
 
 Les commandes ciblant une instance opèrent sur l'exécution actuelle de

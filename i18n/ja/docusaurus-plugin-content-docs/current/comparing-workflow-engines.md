@@ -123,7 +123,7 @@ Durable Workflow では、プロセスはコードです。編集する図も、
 
 - **運用するのはあなたです。** マネージドクラウドも SLA もありません。プロジェクトはオープンソースで、[スポンサーに支えられています](https://github.com/sponsors/durable-workflow)。
 - **Temporal より新しいプロジェクトです。** エコシステムも小さく、連携機能、講座、回答済みの質問は少なめです。
-- **アクティビティは複数回実行されることがあります。** そのため、[冪等](./constraints/execution-guarantees.md)にする必要があります。既定では、アクティビティの[試行は 1 回](./polyglot/activity-options.md#default-attempts)です。Worker が失われても処理を続けたい場合は、リトライポリシーを設定してください。
+- **アクティビティは複数回実行されることがあります。** そのため、[冪等](./constraints/execution-guarantees.md)にする必要があります。既定では、アクティビティの[試行は 1 回](./defining-workflows/activities.md#options)です。Worker が失われても処理を続けたい場合は、リトライポリシーを設定してください。
 - **ワークフローコードは決定的でなければなりません。** [ワークフローの制約](./constraints/workflow-constraints.md)を参照してください。
 - **大きなペイロードには共有ディスクが必要です。** Server は[外部ペイロード](./features/external-payload-storage.md)をディレクトリに保存します。Server が複数ある場合は、すべてが共有する一つのマウントが必要です。
 - **フェイルオーバーは、単一リージョン内でもセルフサービスではありません。** 完全なフェイルオーバーテストに合格した公開済みの Server リリースはありません。そのため、[単一リージョンの高可用性](./deployment.md#single-region-high-availability-and-failover)はサポート主導です。スタンバイデータベースへの切り替えは、自分で構築して運用する必要があります。

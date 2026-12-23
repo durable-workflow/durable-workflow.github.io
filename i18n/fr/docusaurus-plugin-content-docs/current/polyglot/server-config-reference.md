@@ -135,7 +135,7 @@ Ces valeurs règlent les délais du long polling et le nombre de polls qu’un n
 | `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | non définie | Connexions à la base de données du pool de requêtes que les sondes des polls worker laissent libres pour la santé, la disponibilité et le plan de contrôle. Si la variable n’est pas définie, aucune n’est réservée. | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Nombre maximal de tâches de workflow, louées à chaque worker périmé, qu’une sonde de poll récupère, au moins 1. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 
-L’exécution sticky n’a pas de variables d’environnement propres à l’image Server. Consultez la [matrice de prise en charge](/docs/polyglot/portable-worker-affinity/) pour l’exécution sticky dans chaque SDK.
+L’exécution sticky n’a pas de variables d’environnement propres à l’image Server. Consultez [Exécution sticky](/docs/features/sticky-execution/) pour les réglages dans chaque SDK.
 
 ## Protocole des workers et transport des requêtes de lecture {#worker-protocol-and-query-transport}
 

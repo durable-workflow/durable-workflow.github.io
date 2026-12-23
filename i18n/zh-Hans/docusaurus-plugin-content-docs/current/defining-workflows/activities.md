@@ -1,15 +1,17 @@
 ---
 sidebar_position: 2
 title: 活动
-description: 定义处理副作用的活动，在工作流代码中以重试、超时和任务队列路由调用它们，并利用其持久标识实现幂等。
+description: 在 Go、PHP、Python、Rust 和 TypeScript 中定义活动，从工作流中以重试和时间限制调用它，让它运行两次也安全，并在遇到无法修复的失败时停止重试。
 tags:
-  - authoring
   - activities
   - retries
+  - timeouts
 keywords:
-  - 持久工作流活动
-  - 活动选项
-  - 活动执行 ID
+  - 定义活动
+  - 活动重试策略
+  - 活动超时
+  - 幂等键
+  - 不可重试错误
 ---
 
 import Tabs from '@theme/Tabs';
@@ -17,42 +19,11 @@ import TabItem from '@theme/TabItem';
 
 # 活动 {#activities}
 
-活动是带有副作用的工作单元，例如一次 API 请求、一次数据库写入或一封邮件。
-活动和工作流一样在你的 Worker 上运行，但它们不会被重放。Server 负责调度活动、
-重试活动、强制执行其截止时间，并把结果记录在工作流的历史中。
-
-:::note 持久执行契约
-普通活动是任务队列上的一个任务，任何注册了其类型的 Worker 都可以领取。
-[本地活动](/docs/features/local-activities)在工作流任务期间于工作流 Worker
-内部运行短时活动，并且仍会记录活动历史。[Worker 会话](/docs/features/worker-sessions)
-让多个活动调用保持在同一个 Worker 上。[粘性执行](/docs/features/sticky-execution)
-是一种重放优化，而不是正确性契约。准确契约参见
-[活动执行模型](/docs/features/activity-execution-model)。
-:::
-
-## Server 记录什么 {#what-the-server-records}
-
-当工作流代码调用活动时，Worker 会返回一个 `schedule_activity` 命令。
-随后 Server 会：
-
-- 记录一个 `ActivityScheduled` 事件，并创建一个带有稳定
-  `activity_execution_id` 的**活动执行**；
-- 把活动任务放到命令的 `queue` 上；如果调用没有指定队列，则放到工作流的任务队列上；
-- 每当有 Worker 领取该任务时，创建一个带有自己 `activity_attempt_id` 的**尝试**，
-  并把该尝试租给这个 Worker；
-- 随命令记录重试策略和超时，按所记录的策略重试失败的尝试，
-  并让超过截止时间的尝试失败；
-- 只记录一次 `ActivityCompleted` 或 `ActivityFailed`，并用一个新的工作流任务唤醒工作流。
-
-在 Native Server 3.35.0 及更高版本中，如果活动既没有设置 start-to-close、
-schedule-to-close，也没有设置心跳超时，就会获得
-[一小时的默认截止时间](../polyglot/activity-options.md#default-remote-activity-deadline)。
-如果某次尝试已经关闭（例如因为租约到期），Server 会拒绝它的迟到完成。
+活动是与工作流之外的事物打交道的步骤，例如发送 API 请求、写入数据库或发送邮件。Server 把它放到任务队列上，由 Worker 运行，结果写入历史。重放时，工作流会得到记录的结果，活动不会再次运行。
 
 ## 定义并调用活动 {#define-and-call}
 
-每个示例都定义了 `orders.charge`，并在工作流中于 `payments` 队列上调用它：
-最多尝试五次，重试间隔为 1、2、4 和 8 秒，每次尝试限时 30 秒。
+每个示例都定义了 `orders.charge`，并在 `payments` 队列上调用它：最多尝试五次，间隔为 1、2、4 和 8 秒，每次尝试限时 30 秒。
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -93,8 +64,6 @@ func chargeOrder(ctx workflow.Context, input ChargeInput) (string, error) {
 }
 ```
 
-用 `worker.RegisterActivity(&registry, Charge, charge)` 注册该函数。
-参见 Go SDK 指南中的[活动](../polyglot/go.md#activities)。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -133,7 +102,6 @@ final class ChargeOrderWorkflow
 }
 ```
 
-参见 PHP SDK 指南中的[活动重试上下文与所属运行](../polyglot/php.md#activity-retry-context)。
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -159,7 +127,6 @@ class ChargeOrderWorkflow:
         ))
 ```
 
-参见 Python SDK 指南中的[定义活动](../polyglot/python.md#defining-activities)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -193,8 +160,6 @@ pub fn register(worker: &mut Worker) {
 }
 ```
 
-参见 Rust SDK 指南中的[位置活动实参](../polyglot/rust.md#positional-activity-arguments)
-和[活动重试退避](../polyglot/rust.md#activity-retry-backoff)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -220,46 +185,112 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 });
 ```
 
-也可以用 `defineActivity(name, options)` 在引用上一次性设置选项。
-参见 TypeScript SDK 指南中的[活动](../polyglot/typescript.md#activities)。
 
 </TabItem>
 </Tabs>
 
-[各 SDK 的活动选项](../polyglot/activity-options.md)列出了每个选项、其单位以及它所设置的 Server 字段。
+任何轮询该队列并知道该活动的 Worker 都可以运行它，用五种语言中的哪一种都行。不指定队列时，使用工作流自己的队列。
 
-## 幂等与持久标识 {#idempotency-and-durable-identity}
+## 重试和时间限制 {#options}
 
-同一个逻辑活动可能运行不止一次。当一次尝试失败、超时或丢失其 Worker 时，
-如果[重试策略](../polyglot/activity-options.md#default-attempts)允许，Server 就会发起另一次尝试。
-没有策略时只有一次尝试，但这一次仍可能已经完成了工作，却在上报之前丢失。
-因此它的效果必须可以安全地重复。
-每次尝试都携带 Server 分配的标识：
+**没有重试策略时，活动只有一次尝试。** Worker 崩溃就会用掉这一次。之后活动失败，如果工作流不处理该错误，工作流也会失败。因此，请为每个可以安全重复的活动设置策略，并设置 start-to-close 超时，让 Server 能发现 Worker 丢失。
 
-- **活动执行 ID** 指代一个逻辑活动及其所有重试。把它用作远程系统的幂等键。
-- **尝试 ID** 指代一次尝试。只有在远程系统必须区分各次尝试时才使用它。
-- **尝试序号**为尝试计数，从 1 开始。
+| 选项 | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| 任务队列 | `TaskQueue: "payments"` | `'queue' => 'payments'` | `queue="payments"` | `.task_queue("payments")` | `taskQueue: 'payments'` |
+| 尝试次数，包括第一次 | `RetryPolicy: &workflow.ActivityRetryPolicy{MaxAttempts: 5}` | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy(max_attempts=5)` | `ActivityRetryPolicy::new(5)` | `retryPolicy: { maxAttempts: 5 }` |
+| 重试间隔 | `RetryPolicy` 中的 `Backoff: []time.Duration{..}`，整秒 | `retry_policy` 中的 `'backoff_seconds' => [1, 2, 4]`，整秒 | `backoff_seconds=[1, 2, 4]`，整秒，或 `ActivityRetryPolicy.exponential(..)` | 使用 `Duration` 值的 `.backoff_intervals([..])`，或 `.exponential_backoff(initial, coefficient, maximum)` | `retryPolicy` 中的 `backoffSeconds: [1, 2, 4]`，整秒 |
+| 不重试的失败类型 | `RetryPolicy` 中的 `NonRetryableErrorTypes: []string{..}` | `retry_policy` 中的 `'non_retryable_error_types' => [..]` | `non_retryable_error_types=[..]` | `.non_retryable_error_types([..])` 或 `.non_retryable_error_type(..)` | `retryPolicy` 中的 `nonRetryableErrorTypes: [..]` |
+| 一次尝试从开始到结束 | `StartToCloseTimeout: 30 * time.Second` | `'start_to_close_timeout' => 30` | `start_to_close_timeout=30` | `.start_to_close_timeout(Duration)` | `startToCloseTimeout: 30` |
+| 尝试开始前在队列中等待的时间 | `ScheduleToStartTimeout: time.Minute` | `'schedule_to_start_timeout' => 60` | `schedule_to_start_timeout=60` | `.schedule_to_start_timeout(Duration)` | `scheduleToStartTimeout: 60` |
+| 整个活动，包括所有尝试 | `ScheduleToCloseTimeout: 10 * time.Minute` | `'schedule_to_close_timeout' => 600` | `schedule_to_close_timeout=600` | `.schedule_to_close_timeout(Duration)` | `scheduleToCloseTimeout: 600` |
+| 两次心跳之间的最长间隔 | `HeartbeatTimeout: 15 * time.Second` | `'heartbeat_timeout' => 15` | `heartbeat_timeout=15` | `.heartbeat_timeout(Duration)` | `heartbeatTimeout: 15` |
 
-| SDK | 执行 ID | 尝试 ID 和序号 | 所属工作流和运行 |
+- **单位：** Server 以整秒计时。Go 和 TypeScript 不接受小数，其他 SDK 会向上取整。
+- **间隔数少于重试次数：** 重复使用最后一个间隔。
+- **没有时间限制：** 每次尝试限时一小时。命名空间可以设置自己的值，即 `default_activity_start_to_close_timeout_seconds`。
+- **没有指定尝试次数的策略**只允许一次尝试，但在 Python 中允许三次。
+- **活动会保留启动时的选项**，即使你后来修改了代码。
+
+运行数分钟的活动应当发送[心跳](../features/heartbeats.md)，这样 Server 在几秒内就能发现 Worker 丢失。所有时间限制及其配合方式，参见[超时](../features/timeouts.md#activity-timeouts)。
+
+## 让运行两次也安全 {#idempotency-and-durable-identity}
+
+一次尝试可能在完成工作之后、上报之前丢失。这时，下一次尝试会把工作再做一遍。请把**活动执行 ID** 作为幂等键传给对方系统。同一个活动的所有尝试都使用同一个值：
+
+| SDK | 活动执行 ID | 尝试 ID 和次数 | 所属的工作流和运行 |
 | --- | --- | --- | --- |
-| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.AttemptID`, `.AttemptNumber` | `.WorkflowID`, `.RunID` |
-| PHP | `$context->activityExecutionId` | `$context->activityAttemptId`, `$context->attemptNumber` | `$context->workflowId`, `$context->runId` |
-| Python | `activity.context().info.activity_execution_id` | `.activity_attempt_id`, `.attempt_number` | `.workflow_id`, `.run_id` |
-| Rust | `ctx.activity_execution_id()` | `ctx.activity_attempt_id`, `ctx.attempt_number` | `ctx.workflow_id()`, `ctx.run_id()` |
-| TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.AttemptID`、`.AttemptNumber` | `.WorkflowID`、`.RunID` |
+| PHP | `$context->activityExecutionId` | `$context->activityAttemptId`、`$context->attemptNumber` | `$context->workflowId`、`$context->runId` |
+| Python | `activity.context().info.activity_execution_id` | `.activity_attempt_id`、`.attempt_number` | `.workflow_id`、`.run_id` |
+| Rust | `ctx.activity_execution_id()` | `ctx.activity_attempt_id`、`ctx.attempt_number` | `ctx.workflow_id()`、`ctx.run_id()` |
+| TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`、`ctx.info.attemptNumber` | `ctx.info.workflowId`、`ctx.info.runId` |
 
-Worker 可能完成了远程工作，却丢失了租约，然后迟到地上报结果。
-此时 Server 会拒绝这次迟到的上报，因为该尝试已经关闭，
-但远程效果可能仍然已经发生。参见
-[执行保证与幂等](/docs/constraints/execution-guarantees)、
-[心跳](/docs/features/heartbeats)和
-[故障与恢复](/docs/failures-and-recovery)。
+哪些只运行一次，哪些可能运行两次，参见[执行保证](../constraints/execution-guarantees.md)。
 
-## 本地活动与副作用 {#local-activities-and-side-effects}
+## 停止重试 {#portable-activity-failures}
 
-[本地活动](/docs/features/local-activities)在工作流任务期间于工作流 Worker
-内部运行一个短时、幂等的活动。它仍会记录活动历史、重试和超时，
-但由于不会创建活动任务，它不使用任务队列，也没有 schedule-to-start 超时。
+有些失败再试一次也不会消失。请给这样的失败指定类型，并标记为不可重试：
 
-如果要在不运行活动的情况下记录一个重放安全的值（例如随机 ID），请改用
-[副作用](/docs/features/side-effects)。
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+return "", &dw.ApplicationError{
+	Type:         "ledger.period_closed",
+	Message:      "The ledger period is closed.",
+	NonRetryable: true,
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+
+throw ActivityFailure::nonRetryable('ledger.period_closed', 'The ledger period is closed.');
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import ActivityFailure
+
+raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", non_retryable=True)
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::ActivityError;
+
+return Err(ActivityError::new("ledger.period_closed", "The ledger period is closed.")
+    .non_retryable(true)
+    .into());
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts
+import { ApplicationFailure } from '@durable-workflow/sdk';
+
+throw ApplicationFailure.nonRetryable('The ledger period is closed.', 'ledger.period_closed');
+```
+
+</TabItem>
+</Tabs>
+
+也可以由工作流来决定。把该类型列入重试策略，做法见上表中的“不重试的失败类型”一行。类型必须完全一致。工作流如何处理错误，参见[故障与恢复](../failures-and-recovery.md)。
+
+## 选择哪种活动 {#choosing-a-primitive}
+
+| 你需要 | 使用 |
+| --- | --- |
+| 远程调用、耗时的工作，或专用的 Worker | 本页介绍的活动 |
+| 不经过任务队列的短时工作 | [本地活动](../features/local-activities.md) |
+| 因为文件或 GPU 而需要在同一台机器上运行的多个活动 | [Worker 会话](../features/worker-sessions.md) |
+| 只需要一个随机值或新 ID | [副作用](../features/side-effects.md) |

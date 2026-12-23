@@ -116,9 +116,9 @@ The current public client is broader than selected-run result handling:
   `terminateWorkflow`.
 - `requestCancellation()` requests bounded cleanup from cooperating workers.
   Existing `cancel()` and `cancelWorkflow()` close the run immediately. See
-  [cooperative cancellation](/docs/polyglot/cancellation) for the authoring and
+  [cooperative cancellation](/docs/features/cancel-and-terminate) for the authoring and
   recovery contract. Workflow code cancels part of itself with a
-  [cancellation scope](/docs/polyglot/cancellation#cancellation-scopes).
+  [cancellation scope](/docs/features/cancel-and-terminate#cancellation-scopes).
 - Schedule methods cover create, describe, list, update, pause, resume,
   trigger, backfill, and delete.
 - Operational visibility includes `listNamespaces`, `listWorkers`, and
@@ -191,7 +191,7 @@ If the worker dies between the Server's acceptance and the write, those lines ar
 
 ## Activity retry context and owning run {#activity-retry-context}
 
-On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline). Without a retry policy, an activity gets [one attempt](./activity-options.md#default-attempts).
+On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](../defining-workflows/activities.md#options). Without a retry policy, an activity gets [one attempt](../defining-workflows/activities.md#options).
 
 PHP SDK **3.6.1 or later** exposes `$context->retryInfo`, `$context->workflowId` and `$context->runId` in activities. Check `$context->retryInfo->isLastConfiguredAttempt() === true` for the final configured attempt of a bounded policy. `attemptNumber` preserves the original received attempt number.
 
@@ -421,7 +421,7 @@ Registered and polling: runtime=localhost:8080 namespace=default queue=default w
 Check that every type the deployment needs appears in `workflows=[...]` or `activities=[...]`,
 including activities that Rust or Python workflows call. The worker also logs the same values as
 `worker.registered_and_polling`, with `workflow_types` and `activity_types` in the log context,
-so a deployment check can read them from the log. [Activity options across SDKs](./activity-options.md) maps the options that
+so a deployment check can read them from the log. [Activity options across SDKs](../defining-workflows/activities.md#options) maps the options that
 PHP, Python and Rust workflows pass to the same activity.
 
 ## Worker interceptors {#worker-interceptors}
@@ -633,7 +633,7 @@ PHP `^8.1`, the Laravel bridge floors, worker protocol `1.20` and control plane
   after `stale_worker_registration` instead of stopping. Tasks the fenced
   worker held are dropped without completing. The Server offers workflow tasks
   again, and gives an activity another attempt if its
-  [retry policy](./activity-options.md#default-attempts) allows one.
+  [retry policy](../defining-workflows/activities.md#options) allows one.
   Each recovery logs `worker.reregistered` and increments
   `durable_workflow_worker_reregistrations`. Pass
   `stopOnStaleRegistration: true` to keep the old behavior.

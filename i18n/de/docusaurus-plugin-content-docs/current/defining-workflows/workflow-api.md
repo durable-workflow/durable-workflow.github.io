@@ -74,7 +74,7 @@ ungültig ist (`422` mit den fehlerhaften Feldern) oder die Befehle eine
 | Einen Kind-Workflow starten | `workflow.CallChildWorkflow` | `$context->childWorkflow()` | `ctx.start_child_workflow()` | `ctx.start_child_workflow()` | `ctx.child()` |
 | Auf Zeit warten | `workflow.Sleep` | `$context->sleep()` | `ctx.sleep()`, `ctx.start_timer()` | `ctx.sleep()`, `ctx.start_timer()` | `ctx.sleep()` |
 | Auf eine Bedingung warten | `workflow.AwaitCondition` | `$context->waitCondition()` | `ctx.wait_condition()` | `ctx.wait_condition()` | `ctx.condition()` |
-| Ein Signal empfangen | `workflow.AwaitSignal`, `worker.RegisterSignal` | `#[Signal]`-Methode, `$context->signals()` | `@workflow.signal`-Methode | `ctx.wait_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
+| Ein Signal empfangen | `workflow.AwaitSignal`, `worker.RegisterSignal` | `#[Signal]`-Methode, `$context->signals()` | `@workflow.signal`-Methode | `ctx.next_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
 | Eine Abfrage beantworten | `worker.RegisterQuery` | `#[Query]`-Methode | `@workflow.query`-Methode | `Worker::register_query` | `ctx.setQueryHandler()` |
 | Ein Update behandeln | `worker.RegisterUpdate`, `worker.RegisterUpdateValidator` | Methoden `#[Update]` und `#[UpdateValidator]` | Methoden `@workflow.update` und `@workflow.update_validator` | `Worker::register_update`, `Worker::register_update_validator` | `ctx.setUpdateHandler()` |
 | Einem anderen Workflow ein Signal senden | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | `ctx.signalExternalWorkflow()` |
@@ -94,7 +94,7 @@ ungültig ist (`422` mit den fehlerhaften Feldern) oder die Befehle eine
 Die Rückkehr aus der Workflow-Funktion zeichnet `complete_workflow` auf, und ein
 nicht abgefangener Fehler zeichnet `fail_workflow` auf. Abbruchbereiche,
 Workflow-Streams und Service-Operationen behandeln eigene Seiten:
-[Kooperativer Abbruch](../polyglot/cancellation.md),
+[Kooperativer Abbruch](../features/cancel-and-terminate.md),
 [Workflow-Streams](../polyglot/workflow-streams.md) und
 [Service-Operationen](../polyglot/service-operations.md).
 

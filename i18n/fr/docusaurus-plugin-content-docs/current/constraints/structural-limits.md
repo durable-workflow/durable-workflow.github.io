@@ -146,7 +146,7 @@ n’importe quel autre échec d’activité.
 Le Server plafonne aussi chaque requête HTTP avant toutes les vérifications
 ci-dessus. Un corps qui dépasse `DW_MAX_PAYLOAD_BYTES` (2 Mio) est refusé avec
 `413` et `reason: "payload_too_large"`, et les bornes de champ, comme
-l’[identifiant de workflow de 128 caractères](../defining-workflows/workflow-id.md#user-defined-instance-ids),
+l’[identifiant de workflow de 128 caractères](../defining-workflows/starting-workflows.md#choosing-a-caller-supplied-id),
 sont refusées avec `422`. Les valeurs actuelles sont publiées sous `limits`
 dans `GET /api/cluster/info`. Consultez la
 [référence des requêtes du Server](../polyglot/server-config-reference.md#server-request-boundary-limits)

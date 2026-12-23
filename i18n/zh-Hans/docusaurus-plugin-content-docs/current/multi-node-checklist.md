@@ -82,7 +82,7 @@ docker exec server-a rm /app/storage/shared-check
 无论运行多少个节点，一个工作流 ID 在整个 Server 中只属于一个命名空间。如果另一个命名空间已经使用了该 ID，
 启动会以 `workflow_id_reserved_in_namespace` 被拒绝。如果多个团队共享一个 Server，
 请为各团队的 ID 使用不同的前缀。
-参见[选择由调用方提供的 ID](./defining-workflows/workflow-id.md#choosing-a-caller-supplied-id)。
+参见[选择由调用方提供的 ID](./defining-workflows/starting-workflows.md#choosing-a-caller-supplied-id)。
 
 ## 另请参阅 {#see-also}
 

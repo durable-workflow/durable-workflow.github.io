@@ -105,9 +105,9 @@ Laufzeitumgebung, unterstützte Typschlüssel und lokale Kapazität über
 Worker-Registrierung](/docs/polyglot/namespace-auth-workers) legt diese Nutzlast
 und den rollenspezifischen Authentifizierungsvertrag fest. Den umfassenderen
 Vertrag für Erkennung bereiter Tasks und Lease-Zuweisung beschreibt
-[Task-Zuordnung und -Zuweisung](/docs/polyglot/task-matching-dispatch). Für
-Aktivitätsaffinität über mehrere dauerhafte Schritte siehe die Worker-Sitzungen
-in der [Unterstützungsmatrix](/docs/polyglot/portable-worker-affinity/).
+[Task-Zuordnung und -Zuweisung](/docs/polyglot/task-matching-dispatch). Wie
+mehrere Aktivitäten auf demselben Worker laufen, beschreibt
+[Worker-Sitzungen](/docs/features/worker-sessions/).
 
 `runtime` ist der Name des SDK, auf dem der Worker aufbaut: `go`, `php`, `python`,
 `rust` oder `typescript`. Native Server ab 3.74.0 akzeptiert außerdem `other` für
@@ -135,7 +135,7 @@ keine Genau-einmal-Zustellung:
   keine Wiederholung auf Workflow-Ebene.
 - Läuft die Lease eines Aktivitäts-Tasks ab, ist der Versuch verbraucht, und der
   Server plant nur dann einen weiteren ein, wenn die
-  [Wiederholungsrichtlinie](./activity-options.md#default-attempts) das erlaubt.
+  [Wiederholungsrichtlinie](../defining-workflows/activities.md#options) das erlaubt.
 - Späte Abschluss- oder Fehlermeldungen können als veraltet abgelehnt werden,
   weil ihr Versuch bereits geschlossen ist.
 
@@ -379,7 +379,7 @@ Ab Native Server 3.50.0 muss jeder Worker es standardmäßig senden (`DW_WORKER_
 Wenn sich ein Worker erneut registriert:
 
 - Seine Workflow-Tasks kehren sofort in die Warteschlange zurück.
-- Eine laufende Activity behält ihren Lease. Bis der Lease endet, kann der Worker mit dem Token, mit dem die Activity übernommen wurde, oder mit dem neuen Token ihr Ergebnis melden und den Lease verlängern. Endet der Lease ohne Ergebnis, entscheidet die [Wiederholungsrichtlinie](./activity-options.md#default-attempts).
+- Eine laufende Activity behält ihren Lease. Bis der Lease endet, kann der Worker mit dem Token, mit dem die Activity übernommen wurde, oder mit dem neuen Token ihr Ergebnis melden und den Lease verlängern. Endet der Lease ohne Ergebnis, entscheidet die [Wiederholungsrichtlinie](../defining-workflows/activities.md#options).
 
 :::note Server 3.74.0 und älter
 
@@ -497,7 +497,7 @@ Die Richtlinie wird beim Planen der Aktivität aufgezeichnet. Behalten Sie deren
 ist `abandon`, `request_cancel`, `request_cancellation` oder `terminate`.
 `request_cancel` schließt das Kind sofort. `request_cancellation` fordert
 kooperative Bereinigung mit ursprünglicher Abbruchidentität und Frist an.
-Siehe [Kooperativer Abbruch](/docs/polyglot/cancellation). Die
+Siehe [Kooperativer Abbruch](/docs/features/cancel-and-terminate). Die
 Kind-Wiederholungsrichtlinie nutzt dieselbe Objektstruktur aus `max_attempts`,
 `backoff_seconds` und `non_retryable_error_types` wie Aktivitäten. Wartezeiten
 für Wiederholungen gelten nach einem fehlgeschlagenen Kindlauf. Ungültige
@@ -510,7 +510,7 @@ dieselbe `{codec, blob}`-Envelope wie Workflow-Abschlussergebnisse.
 neben dem erforderlichen `message` optional `exception_class`,
 `exception_type` und `non_retryable`.
 
-Zulässige Signale erhalten vor erfolgreichem [Abschluss](../features/signals.md#acceptance-and-closure) einen Zustellungsdurchlauf. Hatte ein für den Lauf angenommenes Signal seinen Zustellungsdurchlauf noch nicht, wenn ein Abschluss einen terminalen Befehl enthält, verschiebt Native Server das Schließen. Ein Signal, das vor dem ersten Task des Workers empfangen wurde, steht zum Beispiel bereits als `SignalReceived` ohne `SignalApplied` in der Historie dieses Tasks. Die Abschlussquittung meldet weiterhin `outcome: "completed"` und `recorded: true`, aber `run_status` bleibt offen (zum Beispiel `"waiting"`), und `created_task_ids` nennt einen neuen Workflow-Task, der das Signal zustellt, mit `resume_source_kind: "workflow_signal"` und gesetztem `workflow_signal_id`. Der terminale Befehl wird nicht in der Historie aufgezeichnet. Der Worker entscheidet auf diesem Task mit zugestelltem Signal erneut und sendet den terminalen Befehl noch einmal, wenn er weiterhin zutrifft. Lesen Sie `run_status`, nicht `outcome`, um zu erfahren, ob der Lauf geschlossen wurde. `complete_workflow` und `continue_as_new` werden auf diese Weise verschoben, `fail_workflow` nicht.
+Zulässige Signale erhalten vor erfolgreichem [Abschluss](../features/signals.md#what-the-server-records-and-refuses) einen Zustellungsdurchlauf. Hatte ein für den Lauf angenommenes Signal seinen Zustellungsdurchlauf noch nicht, wenn ein Abschluss einen terminalen Befehl enthält, verschiebt Native Server das Schließen. Ein Signal, das vor dem ersten Task des Workers empfangen wurde, steht zum Beispiel bereits als `SignalReceived` ohne `SignalApplied` in der Historie dieses Tasks. Die Abschlussquittung meldet weiterhin `outcome: "completed"` und `recorded: true`, aber `run_status` bleibt offen (zum Beispiel `"waiting"`), und `created_task_ids` nennt einen neuen Workflow-Task, der das Signal zustellt, mit `resume_source_kind: "workflow_signal"` und gesetztem `workflow_signal_id`. Der terminale Befehl wird nicht in der Historie aufgezeichnet. Der Worker entscheidet auf diesem Task mit zugestelltem Signal erneut und sendet den terminalen Befehl noch einmal, wenn er weiterhin zutrifft. Lesen Sie `run_status`, nicht `outcome`, um zu erfahren, ob der Lauf geschlossen wurde. `complete_workflow` und `continue_as_new` werden auf diese Weise verschoben, `fail_workflow` nicht.
 
 ### Wann ein Signal einen Workflow-Task erzeugt {#signal-delivery-tasks}
 

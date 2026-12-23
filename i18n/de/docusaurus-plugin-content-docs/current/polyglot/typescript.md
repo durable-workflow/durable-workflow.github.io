@@ -128,7 +128,7 @@ braucht daher einen Server, der Worker-Protokoll `1.20` oder neuer anbietet.
 Ein Worker sendet `1.21` nur bei den Anfragen, die einen
 [Ziel-Build für Continue-as-new](#continue-as-new) mitführen, und verwendet
 `1.24` für die Workflow-Tasks eines Workers mit
-[gestaffelten Patches](./staged-patches.md). Die
+[gestaffelten Patches](../features/versioning.md#staged-patches). Die
 [Platform Conformance Suite](/docs/platform-conformance/) hält fest, gegen
 welchen Server jedes Release qualifiziert ist, und
 [Versionskompatibilität](/docs/compatibility/) nennt die unterstützten
@@ -232,7 +232,7 @@ Zu den Worker-Optionen gehören:
 | `stickyCacheSize` | `100` | Warme Runs, die dieser Prozess zwischen Tasks behält. `0` behält keine und schaltet [Sticky Execution](../features/sticky-execution.md) aus. |
 | `stickyCacheTtlSeconds` | `300` | Wie lange der Server diesen Worker nach einem Task als Sticky-Inhaber eines Runs behandelt, 1 bis 3.600 Sekunden. |
 | `workerSessions` | aus | Hält [Worker-Sitzungen](#worker-sessions). `true` oder `capabilities` und `maxConcurrentSessions` (10). |
-| `supportedPatchIds` | aus | Die [gestaffelten Patches](./staged-patches.md), die der Code dieses Workers unterstützt. |
+| `supportedPatchIds` | aus | Die [gestaffelten Patches](../features/versioning.md#staged-patches), die der Code dieses Workers unterstützt. |
 | `buildId` | | Die Build-ID, die der Worker registriert, für [Build-ID-Rollouts](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` dekodiert jeden Avro-Long als `bigint`. |
 | `externalPayloads` | aus | Lagert große Payloads aus; siehe [Payloads](#payloads). |
@@ -393,10 +393,10 @@ Aktivitätsoptionen sind ganze Sekunden. Setzen Sie sie an der Referenz mit
 | `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
 | `workerSession` | `worker_session`; siehe [Worker-Sitzungen](#worker-sessions) |
 
-[Aktivitätsoptionen der SDKs im Vergleich](./activity-options.md) stellt diese Optionen
+[Aktivitätsoptionen der SDKs im Vergleich](../defining-workflows/activities.md#options) stellt diese Optionen
 den anderen SDKs gegenüber.
 Ohne Wiederholungsrichtlinie bekommt eine Aktivität
-[einen Versuch](./activity-options.md#default-attempts).
+[einen Versuch](../defining-workflows/activities.md#options).
 
 ### Lokale Aktivitäten {#local-activities}
 
@@ -717,7 +717,7 @@ console.log(receipt.startOutcome);
 ```
 
 `client.signalWithStart()` braucht die Server-Fähigkeit `signal_with_start`;
-siehe [Workflow-Signale](./workflow-signals.md).
+siehe [Workflow-Signale](../features/signals.md#signal-with-start).
 
 Jedes Signal trägt einen Anfrageschlüssel, der zufällig ist, sofern Sie nicht
 mit `handle.signalWithOptions()` Ihren eigenen übergeben. Senden Sie nach einem
@@ -1128,13 +1128,13 @@ Kooperativer Abbruch und Scopes brauchen die Server-Fähigkeit
 `cancellation_scopes`. Ein Scope kann nicht nach einem Signal- oder
 Bedingungswarten oder einer lokalen Aktivität im selben Task geöffnet werden,
 und ein Child-Workflow innerhalb einer Gruppe kann nicht zu einem Scope gehören.
-Siehe [Abbruch](./cancellation.md).
+Siehe [Abbruch](../features/cancel-and-terminate.md).
 
 Wird der Run abgebrochen, während der Workflow in einem Abbruch-Scope wartet,
 startet ein einfacher Aufräumaufruf nach dem Scope nie.
 `ctx.cancellationShield(body)` hält den Abbruch des Runs zurück, während `body`
 läuft. Verwenden Sie es, um nach einem Scope aufzuräumen. Siehe
-[Bereinigung rund um einen Bereich](./cancellation.md#cleanup-around-scope). Seit dem
+[Bereinigung rund um einen Bereich](../features/cancel-and-terminate.md#cleanup-around-scope). Seit dem
 TypeScript-SDK 0.5.1 schützt es auch einen Scope, den Sie darin öffnen.
 
 ## Sagas {#sagas}
@@ -1265,7 +1265,7 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 Damit ein Operator einen Patch einschalten kann, nachdem jeder Worker ihn hat,
 führen Sie dessen Änderungs-ID in `supportedPatchIds` des Workers auf.
 `ctx.patched()` folgt dann dem Rollout, den
-[Gestaffelte Patches](./staged-patches.md) beschreibt. Eine gestaffelte
+[Gestaffelte Patches](../features/versioning.md#staged-patches) beschreibt. Eine gestaffelte
 Änderungs-ID lässt sich nicht mit `ctx.getVersion()` verwenden.
 
 ## Payloads {#payloads}
@@ -1317,7 +1317,7 @@ Server es anbietet; siehe [Avro-JSON-Worker](./avro-json-workers.md).
 | `WorkflowClosedError` | Client | Der Run wurde abgebrochen, terminiert oder hat sein Timeout überschritten. |
 | `WorkflowQueryFailedError` | Client | Die Abfrage hatte keinen Handler, oder ihr Handler hat geworfen. |
 | `WorkflowUpdateFailedError` | Client | Das Update ist gescheitert oder wurde abgelehnt. |
-| `UnsupportedWorkflowPatchError` | `replay()` | Die Historie enthält einen [gestaffelten Patch](./staged-patches.md), den `stagedPatchIds` nicht aufführt. |
+| `UnsupportedWorkflowPatchError` | `replay()` | Die Historie enthält einen [gestaffelten Patch](../features/versioning.md#staged-patches), den `stagedPatchIds` nicht aufführt. |
 | `TimeoutCleanupNotSupportedError` | Client | Kein aktiver Worker an der Task Queue kündigt Timeout-Cleanup an, daher wurde der Start abgelehnt. |
 | `ServerError`, `TransportError` | Client und Worker | Der Server hat eine Anfrage abgelehnt, oder sie konnte nicht gesendet oder gelesen werden. |
 
@@ -1349,7 +1349,7 @@ würde. Ein `outcome` von `nondeterminism` nennt die Sequenz und das
 aufgezeichnete Ereignis, zu dem der Code nicht mehr passt. Führen Sie es gegen
 exportierte Historien aus, bevor Sie eine Workflow-Änderung ausrollen.
 
-Übergeben Sie für einen Run mit [gestaffelten Patches](./staged-patches.md)
+Übergeben Sie für einen Run mit [gestaffelten Patches](../features/versioning.md#staged-patches)
 außerdem deren IDs als `stagedPatchIds` und die `workflow_task_turns` des
 Exports als `turns`. Exportieren Sie einen solchen Run mit `?schema_version=3`.
 
@@ -1378,5 +1378,5 @@ einzelnen SDKs.
 - [API-Referenz des TypeScript SDK](https://typescript.durable-workflow.com/)
 - [Designnotizen](https://github.com/durable-workflow/sdk-typescript/tree/main/docs/design)
   zu Authoring-Modell, Worker, Client, Payloads und Paketierung
-- [Aktivitätsoptionen der SDKs im Vergleich](./activity-options.md)
+- [Aktivitätsoptionen der SDKs im Vergleich](../defining-workflows/activities.md#options)
 - [Selbst gehosteter Server](./server.md)

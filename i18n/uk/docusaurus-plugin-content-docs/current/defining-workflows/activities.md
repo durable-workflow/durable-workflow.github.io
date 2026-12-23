@@ -1,15 +1,17 @@
 ---
 sidebar_position: 2
 title: Activity
-description: Визначайте activity для побічних ефектів, викликайте їх із коду workflow з повторними спробами, тайм-аутами й маршрутизацією task queue та використовуйте їхню durable ідентичність для ідемпотентності.
+description: Визначте activity, викличте її з workflow з повторними спробами й тайм-аутами, зробіть її безпечною для подвійного виконання та припиніть повторні спроби після невдачі, яку не виправити, у Go, PHP, Python, Rust і TypeScript.
 tags:
-  - authoring
   - activities
   - retries
+  - timeouts
 keywords:
-  - activity durable workflow
-  - параметри activity
-  - ідентифікатор виконання activity
+  - визначити activity
+  - політика повторних спроб activity
+  - тайм-аут activity
+  - ключ ідемпотентності
+  - помилка без повторних спроб
 ---
 
 import Tabs from '@theme/Tabs';
@@ -17,50 +19,16 @@ import TabItem from '@theme/TabItem';
 
 # Activity {#activities}
 
-Activity — це одиниця роботи з побічними ефектами, наприклад запит до API,
-запис у базу даних або електронний лист. Activity виконуються на ваших
-worker-ах, як і workflow, але для них не виконується replay. Server планує їх,
-повторює спроби, контролює їхні дедлайни та записує їхній результат в історію
-workflow.
-
-:::note Контракт durable виконання
-Звичайна activity — це task у task queue, який може забрати будь-який worker,
-що реєструє її тип. [Локальні activity](/docs/features/local-activities)
-виконують коротку activity всередині worker workflow під час workflow task і
-все одно записують історію activity. [Сесії worker](/docs/features/worker-sessions)
-утримують кілька викликів activity на одному worker. [Sticky execution](/docs/features/sticky-execution)
-— це оптимізація replay, а не контракт коректності. Точні контракти описано в
-[Моделі виконання activity](/docs/features/activity-execution-model).
-:::
-
-## Що записує Server {#what-the-server-records}
-
-Коли код workflow викликає activity, worker повертає команду
-`schedule_activity`. Потім Server:
-
-- записує подію `ActivityScheduled` і створює **виконання activity** зі
-  стабільним `activity_execution_id`;
-- ставить activity task у `queue` команди або в task queue workflow, якщо
-  виклик її не вказує;
-- створює одну **спробу** з власним `activity_attempt_id` щоразу, коли worker
-  забирає task, і передає цю спробу в оренду (lease) цьому worker;
-- записує політику повторних спроб і тайм-аути разом із командою, повторює
-  невдалу спробу за цією записаною політикою та завершує невдачею спробу, чий
-  дедлайн минув;
-- один раз записує `ActivityCompleted` або `ActivityFailed` і пробуджує
-  workflow новим workflow task.
-
-У Native Server 3.35.0 і новіших activity, яка не задає жодного з тайм-аутів
-start-to-close, schedule-to-close і heartbeat, отримує
-[типовий дедлайн в одну годину](../polyglot/activity-options.md#default-remote-activity-deadline).
-Server відхиляє запізніле завершення від уже закритої спроби, наприклад тому,
-що строк її оренди минув.
+Activity — це крок, який торкається чогось поза workflow, наприклад запиту до
+API, запису в базу даних або електронного листа. Server ставить її в task queue,
+worker її виконує, а результат потрапляє в історію. Під час replay workflow
+отримує записаний результат, і activity не виконується знову.
 
 ## Визначення та виклик activity {#define-and-call}
 
-Кожен приклад визначає `orders.charge` і викликає її з workflow у черзі
-`payments` з п'ятьма спробами, затримками між повторами 1, 2, 4 і 8 секунд та
-обмеженням 30 секунд на кожну спробу.
+Кожен приклад визначає `orders.charge` і викликає її в черзі `payments`.
+Дозволено п'ять спроб із затримками 1, 2, 4 і 8 секунд між ними та 30 секунд на
+кожну спробу.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -101,8 +69,6 @@ func chargeOrder(ctx workflow.Context, input ChargeInput) (string, error) {
 }
 ```
 
-Зареєструйте функцію за допомогою `worker.RegisterActivity(&registry, Charge, charge)`.
-Див. [Activity](../polyglot/go.md#activities) у посібнику з Go SDK.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -141,8 +107,6 @@ final class ChargeOrderWorkflow
 }
 ```
 
-Див. [Контекст повторних спроб activity і запуск-власник](../polyglot/php.md#activity-retry-context)
-у посібнику з PHP SDK.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -168,8 +132,6 @@ class ChargeOrderWorkflow:
         ))
 ```
 
-Див. [Визначення activity](../polyglot/python.md#defining-activities) у
-посібнику з Python SDK.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -203,9 +165,6 @@ pub fn register(worker: &mut Worker) {
 }
 ```
 
-Див. [Позиційні аргументи activity](../polyglot/rust.md#positional-activity-arguments)
-і [Затримки повторних спроб activity](../polyglot/rust.md#activity-retry-backoff) у
-посібнику з Rust SDK.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -231,34 +190,54 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 });
 ```
 
-Параметри також можна задати один раз на посиланні за допомогою
-`defineActivity(name, options)`. Див. [Activity](../polyglot/typescript.md#activities)
-у посібнику з TypeScript SDK.
 
 </TabItem>
 </Tabs>
 
-[Параметри activity у різних SDK](../polyglot/activity-options.md) зіставляє
-кожен параметр, його одиницю виміру та поле Server, яке він задає.
+Її може виконати будь-який worker, що опитує цю чергу й знає цю activity,
+будь-якою з п'яти мов. Не вказуйте черги, щоб використати чергу самого workflow.
 
-## Ідемпотентність і durable ідентичність {#idempotency-and-durable-identity}
+## Повторні спроби й тайм-аути {#options}
 
-Та сама логічна activity може виконатися більше одного разу. Коли спроба
-завершується невдачею, перевищує тайм-аут або втрачає свій worker, Server
-починає ще одну, якщо це дозволяє
-[політика повторних спроб](../polyglot/activity-options.md#default-attempts). Без
-політики спроба лише одна, але й вона може зробити свою роботу й загубитися,
-перш ніж повідомить про результат. Тому ефект має бути безпечним для
-повторення. Кожна спроба несе ідентичність, яку призначив Server:
+**Без політики повторних спроб activity отримує одну спробу.** Аварійне
+завершення worker її витрачає. Тоді activity завершується невдачею, а з нею і
+workflow, якщо він не обробляє помилку. Тому задайте політику для кожної
+activity, яку безпечно повторювати, а також тайм-аут start-to-close, щоб Server
+помітив втрату worker.
 
-- **Ідентифікатор виконання activity** позначає одну логічну activity в усіх
-  її повторних спробах. Використовуйте його як ключ ідемпотентності для
-  віддаленої системи.
-- **Ідентифікатор спроби** позначає одну спробу. Використовуйте його лише
-  тоді, коли віддалена система має розрізняти спроби.
-- **Номер спроби** рахує спроби, починаючи з 1.
+| Параметр | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| Черга | `TaskQueue: "payments"` | `'queue' => 'payments'` | `queue="payments"` | `.task_queue("payments")` | `taskQueue: 'payments'` |
+| Кількість спроб разом із першою | `RetryPolicy: &workflow.ActivityRetryPolicy{MaxAttempts: 5}` | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy(max_attempts=5)` | `ActivityRetryPolicy::new(5)` | `retryPolicy: { maxAttempts: 5 }` |
+| Затримки між спробами | `Backoff: []time.Duration{..}` у `RetryPolicy`, цілі секунди | `'backoff_seconds' => [1, 2, 4]` у `retry_policy`, цілі секунди | `backoff_seconds=[1, 2, 4]`, цілі секунди, або `ActivityRetryPolicy.exponential(..)` | `.backoff_intervals([..])` зі значеннями `Duration` або `.exponential_backoff(initial, coefficient, maximum)` | `backoffSeconds: [1, 2, 4]` у `retryPolicy`, цілі секунди |
+| Типи невдач без повторних спроб | `NonRetryableErrorTypes: []string{..}` у `RetryPolicy` | `'non_retryable_error_types' => [..]` у `retry_policy` | `non_retryable_error_types=[..]` | `.non_retryable_error_types([..])` або `.non_retryable_error_type(..)` | `nonRetryableErrorTypes: [..]` у `retryPolicy` |
+| Одна спроба від початку до кінця | `StartToCloseTimeout: 30 * time.Second` | `'start_to_close_timeout' => 30` | `start_to_close_timeout=30` | `.start_to_close_timeout(Duration)` | `startToCloseTimeout: 30` |
+| Очікування в черзі до початку спроби | `ScheduleToStartTimeout: time.Minute` | `'schedule_to_start_timeout' => 60` | `schedule_to_start_timeout=60` | `.schedule_to_start_timeout(Duration)` | `scheduleToStartTimeout: 60` |
+| Уся activity з усіма спробами | `ScheduleToCloseTimeout: 10 * time.Minute` | `'schedule_to_close_timeout' => 600` | `schedule_to_close_timeout=600` | `.schedule_to_close_timeout(Duration)` | `scheduleToCloseTimeout: 600` |
+| Найдовший проміжок між heartbeat | `HeartbeatTimeout: 15 * time.Second` | `'heartbeat_timeout' => 15` | `heartbeat_timeout=15` | `.heartbeat_timeout(Duration)` | `heartbeatTimeout: 15` |
 
-| SDK | Ідентифікатор виконання | Ідентифікатор і номер спроби | Workflow і запуск-власник |
+- **Одиниці:** Server рахує цілими секундами. Go і TypeScript не приймають
+  дробових значень, інші SDK округлюють угору.
+- **Затримок менше, ніж повторних спроб:** остання затримка повторюється.
+- **Тайм-аут не задано:** кожна спроба отримує одну годину. Namespace може мати
+  власне значення, `default_activity_start_to_close_timeout_seconds`.
+- **Політика без кількості спроб** дозволяє одну, а в Python три.
+- **Activity зберігає параметри, з якими її запущено,** навіть якщо потім ви
+  зміните код.
+
+Activity, що триває кілька хвилин, має надсилати
+[heartbeat](../features/heartbeats.md). Тоді Server помічає втрату worker за
+лічені секунди. Усі тайм-аути та їхню взаємодію описано в розділі
+[Тайм-аути](../features/timeouts.md#activity-timeouts).
+
+## Як зробити подвійне виконання безпечним {#idempotency-and-durable-identity}
+
+Спроба може закінчити роботу й бути втраченою, перш ніж повідомить про
+результат. Тоді наступна спроба виконує цю роботу знову. Передайте іншій системі
+**ідентифікатор виконання** як ключ ідемпотентності. Він однаковий для всіх
+спроб однієї activity:
+
+| SDK | Ідентифікатор виконання | Ідентифікатор і номер спроби | Workflow і запуск, яким вона належить |
 | --- | --- | --- | --- |
 | Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.AttemptID`, `.AttemptNumber` | `.WorkflowID`, `.RunID` |
 | PHP | `$context->activityExecutionId` | `$context->activityAttemptId`, `$context->attemptNumber` | `$context->workflowId`, `$context->runId` |
@@ -266,21 +245,76 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 | Rust | `ctx.activity_execution_id()` | `ctx.activity_attempt_id`, `ctx.attempt_number` | `ctx.workflow_id()`, `ctx.run_id()` |
 | TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
 
-Worker може завершити віддалену роботу, втратити оренду й повідомити про це
-із запізненням. Тоді Server відхиляє запізніле повідомлення, бо цю спробу вже
-закрито, але віддалений ефект при цьому міг уже відбутися. Див.
-[Гарантії виконання та ідемпотентність](/docs/constraints/execution-guarantees),
-[Heartbeat](/docs/features/heartbeats) і
-[Збої та відновлення](/docs/failures-and-recovery).
+Що виконується один раз, а що може виконатися двічі, пояснюють [Гарантії
+виконання](../constraints/execution-guarantees.md).
 
-## Локальні activity і side effects {#local-activities-and-side-effects}
+## Припинення повторних спроб {#portable-activity-failures}
 
-[Локальна activity](/docs/features/local-activities) виконує коротку
-ідемпотентну activity всередині worker workflow під час workflow task. Вона
-все одно записує історію activity, повторні спроби й тайм-аути, але не
-використовує task queue і тайм-аут schedule-to-start, бо activity task не
-створюється.
+Деякі невдачі не зникають після ще однієї спроби. Дайте такій невдачі тип і
+позначте її як непридатну для повторних спроб:
 
-Щоб записати безпечне для replay значення, наприклад випадковий ідентифікатор,
-без виконання activity, використовуйте натомість
-[side effect](/docs/features/side-effects).
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+return "", &dw.ApplicationError{
+	Type:         "ledger.period_closed",
+	Message:      "The ledger period is closed.",
+	NonRetryable: true,
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+
+throw ActivityFailure::nonRetryable('ledger.period_closed', 'The ledger period is closed.');
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import ActivityFailure
+
+raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", non_retryable=True)
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::ActivityError;
+
+return Err(ActivityError::new("ledger.period_closed", "The ledger period is closed.")
+    .non_retryable(true)
+    .into());
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts
+import { ApplicationFailure } from '@durable-workflow/sdk';
+
+throw ApplicationFailure.nonRetryable('The ledger period is closed.', 'ledger.period_closed');
+```
+
+</TabItem>
+</Tabs>
+
+Це може вирішити й workflow. Додайте тип до політики повторних спроб, як у рядку
+«Типи невдач без повторних спроб» вище. Тип має точно збігатися. Як workflow
+обробляє помилку, показує сторінка [Помилки й
+відновлення](../failures-and-recovery.md).
+
+## Який різновид activity обрати {#choosing-a-primitive}
+
+| Вам потрібно | Використовуйте |
+| --- | --- |
+| Віддалений виклик, повільна робота або окремі worker-и | Activity, як на цій сторінці |
+| Щось коротке, без task queue | [Локальну activity](../features/local-activities.md) |
+| Кілька activity на одній машині, заради файлу або GPU | [Сесію worker](../features/worker-sessions.md) |
+| Лише випадкове значення або новий ідентифікатор | [Side effect](../features/side-effects.md) |

@@ -209,7 +209,7 @@ sale del timeout existente y nunca añade tiempo después de él:
   `timeout_cleanup_seconds: 300`, el trabajo dispone de 55 minutos y la
   limpieza de los últimos 5. Elige bastante más de 60 segundos: algunas
   versiones de los SDK
-  [pueden perder una limpieza más corta](../polyglot/cancellation.md#cleanup-time).
+  [pueden perder una limpieza más corta](./cancel-and-terminate.md#cleanup-steps).
 - El Server admite el inicio solo cuando un worker activo de la cola de tareas
   anuncia la capacidad `timeout_cleanup`. De lo contrario, lo rechaza con
   `422 timeout_cleanup_not_supported` y no escribe nada.
@@ -325,7 +325,7 @@ mismo:
 | Heartbeat | El mayor intervalo entre heartbeats de un intento en ejecución. | Reintenta mientras queden intentos. |
 
 Una actividad tiene
-[un solo intento de forma predeterminada](../polyglot/activity-options.md#default-attempts),
+[un solo intento de forma predeterminada](../defining-workflows/activities.md#options),
 así que, sin una política de reintentos, el primer timeout es definitivo.
 
 En una misma llamada, el timeout heartbeat no puede superar el timeout
@@ -333,7 +333,7 @@ start-to-close, y ni el timeout start-to-close ni el schedule-to-start pueden
 superar el timeout schedule-to-close; de lo contrario, el Server rechaza la
 finalización. En Native Server 3.35.0 y posteriores, una actividad que no fija
 ninguno de los timeouts start-to-close, schedule-to-close ni heartbeat recibe un
-[plazo predeterminado de una hora](../polyglot/activity-options.md#default-remote-activity-deadline).
+[plazo predeterminado de una hora](../defining-workflows/activities.md#options).
 
 Cuando vence un plazo, el Server cierra el intento. Programa un reintento según
 la política de reintentos registrada de la actividad o registra un evento
@@ -493,7 +493,7 @@ export const buildReport = defineWorkflow('reports.build-report', async (ctx, re
 </TabItem>
 </Tabs>
 
-[Opciones de actividad en los SDK](../polyglot/activity-options.md) relaciona
+[Opciones de actividad en los SDK](../defining-workflows/activities.md#options) relaciona
 cada opción, sus unidades y su campo del Server. Los límites de payload,
 historial y trabajo pendiente son un contrato aparte; consulta
 [Límites estructurales](../constraints/structural-limits.md).

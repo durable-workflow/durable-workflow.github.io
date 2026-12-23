@@ -209,7 +209,7 @@ durable timer або очікування з тайм-аутом у коді wor
   кожен заданий тайм-аут. З `execution_timeout_seconds: 3600` і
   `timeout_cleanup_seconds: 300` робота отримує 55 хвилин, а очищення —
   останні 5. Обирайте значно більше за 60 секунд: деякі версії SDK
-  [можуть втратити коротше очищення](../polyglot/cancellation.md#cleanup-time).
+  [можуть втратити коротше очищення](./cancel-and-terminate.md#cleanup-steps).
 - Server приймає старт, лише коли живий worker у task queue оголошує
   можливість `timeout_cleanup`. Інакше він відхиляє старт з
   `422 timeout_cleanup_not_supported` і нічого не записує.
@@ -323,7 +323,7 @@ worker відхиляється, щойно його захоплення зни
 | Schedule-to-close | Уся activity в усіх спробах. Задається один раз і ніколи не скидається. | Завжди термінальний, навіть якщо спроби залишилися. |
 | Heartbeat | Найдовший проміжок між heartbeat-ами від спроби, що виконується. | Повторна спроба, поки спроби залишаються. |
 
-Activity має [типово одну спробу](../polyglot/activity-options.md#default-attempts),
+Activity має [типово одну спробу](../defining-workflows/activities.md#options),
 тож без політики повторних спроб перший тайм-аут остаточний.
 
 В одному виклику тайм-аут heartbeat не може перевищувати тайм-аут
@@ -331,7 +331,7 @@ start-to-close, а ні тайм-аут start-to-close, ні тайм-аут sch
 можуть перевищувати тайм-аут schedule-to-close; інакше Server відхиляє
 завершення. У Native Server 3.35.0 і новіших activity, яка не задає жодного з
 тайм-аутів start-to-close, schedule-to-close і heartbeat, отримує
-[типовий дедлайн в одну годину](../polyglot/activity-options.md#default-remote-activity-deadline).
+[типовий дедлайн в одну годину](../defining-workflows/activities.md#options).
 
 Коли минає дедлайн, Server закриває спробу. Він планує повторну спробу за
 записаною політикою повторних спроб activity або записує термінальну подію
@@ -491,7 +491,7 @@ export const buildReport = defineWorkflow('reports.build-report', async (ctx, re
 </TabItem>
 </Tabs>
 
-[Параметри activity у різних SDK](../polyglot/activity-options.md) зіставляє
+[Параметри activity у різних SDK](../defining-workflows/activities.md#options) зіставляє
 кожен параметр, його одиниці виміру та поле Server. Обмеження на payload,
 історію та незавершену роботу — це окремий контракт; див.
 [Структурні обмеження](../constraints/structural-limits.md).

@@ -605,7 +605,7 @@ tâches, ou le type porte un autre nom.
 
 ## Étapes suivantes {#next-steps}
 
-- [Options d’activité](./polyglot/activity-options.md) : tous les délais
+- [Options d’activité](./defining-workflows/activities.md#options) : tous les délais
   d’expiration et réglages de relance.
 - [Échecs et reprise](./failures-and-recovery.md) : ce qui se passe quand
   quelque chose tombe en panne, et comment le traiter dans le code.

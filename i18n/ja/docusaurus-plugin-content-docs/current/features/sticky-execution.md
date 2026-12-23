@@ -261,6 +261,3 @@ Worker が報告するキャッシュメトリクスを比較してください�
 - **PHP**：キャッシュのサイズと TTL を設定できます。
 - **Python**：`sticky_cache_capacity` が 0 より大きい場合に、キャッシュが有効になります。
 - **TypeScript**：`stickyCacheSize` が 0 でない限り、キャッシュは有効です。
-
-Worker がケイパビリティを宣言する方法については
-[言語間で共通の Worker アフィニティ](../polyglot/portable-worker-affinity.md)を参照してください。
