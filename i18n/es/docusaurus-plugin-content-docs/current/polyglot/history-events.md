@@ -233,7 +233,7 @@ plazo, en el barrido en segundo plano para ejecuciones con
 timeout. Cierra la ejecución.
 
 Carga útil: `failure_id`, `timeout_kind` (`execution_timeout` o
-`run_timeout`), `failure_category: "timeout"`, `message`, `exception_class`,
+`run_timeout`), `failure_category: "timeout"`, `message`, `exception_type: "workflow_timed_out"`,
 `execution_deadline_at`, `run_deadline_at` y, opcionalmente,
 `timeout_cleanup` y `cancellation_cleanup`.
 
@@ -261,7 +261,7 @@ Se escribe cuando la ejecución se cierra como cancelada: justo después de
 ejecución.
 
 Carga útil: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "cancelled"`, `exception_class`,
+`failure_category`, `closed_reason: "cancelled"`, `exception_type: "workflow_cancelled"`,
 `message` y `reason` opcional. Un cierre cooperativo añade
 `cancellation_cleanup` con `request_id`, `outcome` (`completed`,
 `deadline_expired`, `not_delivered` o `unavailable`),
@@ -283,7 +283,7 @@ Se escribe justo después de `TerminateRequested`. Cierra la ejecución sin
 limpieza.
 
 Carga útil: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "terminated"`, `exception_class`,
+`failure_category`, `closed_reason: "terminated"`, `exception_type: "workflow_terminated"`,
 `message` y `reason` opcional.
 
 ### `ArchiveRequested` {#archiverequested}
@@ -516,6 +516,8 @@ Carga útil: la carga útil de actividad, `activity_attempt_id`,
 `exception_class`, `message`, `code` y `exception`, con
 `exception.causes` opcional.
 
+Si se perdió el worker de la actividad, `failure_reason` es `lease_expired` o `worker_deregistered`, y `exception_type` es `activity_lease_expired`.
+
 ### `ActivityTimedOut` {#activitytimedout}
 
 Se escribe cuando vence un tiempo de espera de la actividad y no le sigue
@@ -524,7 +526,7 @@ ningún reintento. Da a la ejecución una tarea de workflow.
 Carga útil: la carga útil de actividad, `activity_attempt_id`,
 `attempt_number`, `failure_id`, `failure_category: "timeout"`, `timeout_kind`
 (`schedule_to_start`, `start_to_close`, `schedule_to_close` o
-`heartbeat`), `message`, `exception_class`, `schedule_deadline_at`,
+`heartbeat`), `message`, `exception_type: "activity_timed_out"`, `schedule_deadline_at`,
 `close_deadline_at`, `schedule_to_close_deadline_at` y
 `heartbeat_deadline_at`.
 

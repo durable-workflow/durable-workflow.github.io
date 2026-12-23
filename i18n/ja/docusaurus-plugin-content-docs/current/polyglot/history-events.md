@@ -126,7 +126,7 @@ Worker 履歴では、シグナルが適用済みの `SignalReceived` イベン�
 
 実行の実行期限または実行単位の期限を過ぎたときに書き込まれます。期限後の実行の次の Worker 呼び出し時、[タイムアウトクリーンアップ](../features/cancel-and-terminate.md)を持つ実行に対するバックグラウンドのスイープ時、またはタイムアウトクリーンアップの終了時です。実行を閉じます。
 
-ペイロード: `failure_id`、`timeout_kind`（`execution_timeout` または `run_timeout`）、`failure_category: "timeout"`、`message`、`exception_class`、`execution_deadline_at`、`run_deadline_at`、任意の `timeout_cleanup` と `cancellation_cleanup`。
+ペイロード: `failure_id`、`timeout_kind`（`execution_timeout` または `run_timeout`）、`failure_category: "timeout"`、`message`、`exception_type: "workflow_timed_out"`、`execution_deadline_at`、`run_deadline_at`、任意の `timeout_cleanup` と `cancellation_cleanup`。
 
 ### `WorkflowTimeoutCleanupStarted` {#workflowtimeoutcleanupstarted}
 
@@ -144,7 +144,7 @@ Worker 履歴では、シグナルが適用済みの `SignalReceived` イベン�
 
 実行がキャンセルとして閉じるときに書き込まれます。`CancelRequested` の直後、または協調キャンセルの終了時です。実行を閉じます。
 
-ペイロード: `workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason: "cancelled"`、`exception_class`、`message`、任意の `reason`。協調的なクローズでは、`request_id`、`outcome`（`completed`、`deadline_expired`、`not_delivered` または `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence`、`finished_at` を持つ `cancellation_cleanup` が加わります。
+ペイロード: `workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason: "cancelled"`、`exception_type: "workflow_cancelled"`、`message`、任意の `reason`。協調的なクローズでは、`request_id`、`outcome`（`completed`、`deadline_expired`、`not_delivered` または `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence`、`finished_at` を持つ `cancellation_cleanup` が加わります。
 
 ### `TerminateRequested` {#terminaterequested}
 
@@ -156,7 +156,7 @@ Worker 履歴では、シグナルが適用済みの `SignalReceived` イベン�
 
 `TerminateRequested` の直後に書き込まれます。クリーンアップなしで実行を閉じます。
 
-ペイロード: `workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason: "terminated"`、`exception_class`、`message`、任意の `reason`。
+ペイロード: `workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason: "terminated"`、`exception_type: "workflow_terminated"`、`message`、任意の `reason`。
 
 ### `ArchiveRequested` {#archiverequested}
 
@@ -290,11 +290,13 @@ Worker が待機中の操作にキャンセルを配信するときに、`POST /
 
 ペイロード: アクティビティペイロード、`activity_attempt_id`、`attempt_number`、`failure_id`、`failure_category`（`activity`、`structural_limit` または `internal`）、`non_retryable`、`exception_type`、`exception_class`、`message`、`code`、`exception`、および任意の `exception.causes`。
 
+アクティビティの Worker が失われた場合、`failure_reason` は `lease_expired` または `worker_deregistered`、`exception_type` は `activity_lease_expired` になります。
+
 ### `ActivityTimedOut` {#activitytimedout}
 
 アクティビティのタイムアウトが発火し、再試行が続かないときに書き込まれます。実行にワークフロータスクを与えます。
 
-ペイロード: アクティビティペイロード、`activity_attempt_id`、`attempt_number`、`failure_id`、`failure_category: "timeout"`、`timeout_kind`（`schedule_to_start`、`start_to_close`、`schedule_to_close` または `heartbeat`）、`message`、`exception_class`、`schedule_deadline_at`、`close_deadline_at`、`schedule_to_close_deadline_at`、`heartbeat_deadline_at`。
+ペイロード: アクティビティペイロード、`activity_attempt_id`、`attempt_number`、`failure_id`、`failure_category: "timeout"`、`timeout_kind`（`schedule_to_start`、`start_to_close`、`schedule_to_close` または `heartbeat`）、`message`、`exception_type: "activity_timed_out"`、`schedule_deadline_at`、`close_deadline_at`、`schedule_to_close_deadline_at`、`heartbeat_deadline_at`。
 
 ### `ActivityCancelled` {#activitycancelled}
 

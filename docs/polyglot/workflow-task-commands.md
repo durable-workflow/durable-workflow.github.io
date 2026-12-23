@@ -342,7 +342,7 @@ event.
 | --- | --- | --- | --- |
 | `update_id` | string | yes | The task's `workflow_update_id`. |
 | `message` | string | yes | The failure message. |
-| `exception_class` | string, up to 255 characters | no | Default `RuntimeException`. |
+| `exception_class` | string, up to 255 characters | no | The class your code raised. |
 | `exception_type` | string, up to 255 characters | no | A language-neutral failure type. |
 | `non_retryable` | boolean | no | |
 
@@ -557,7 +557,7 @@ signal does not defer this close.
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `message` | string | yes, unless `exception.message` is set | The failure message. |
-| `exception_class` | string, up to 255 characters | no | Default `RuntimeException`. |
+| `exception_class` | string, up to 255 characters | no | The class your code raised. |
 | `exception_type` | string | no | A language-neutral failure type. |
 | `non_retryable` | boolean | no | |
 | `exception` | object | no | A structured failure: `class`, `type`, `message` and other members. |

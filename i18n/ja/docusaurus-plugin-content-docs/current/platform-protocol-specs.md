@@ -80,7 +80,7 @@ JSON URL は、機械が利用するカタログの規範となる情報源で�
 
 ### Cluster-info エンベロープの補足 {#cluster-info-envelope-notes}
 
-このスキーマは GET /api/cluster/info を対象にします。Server の識別情報とビルド、機能フラグ、上限、リクエスト対象の名前空間のストレージポリシー、検出パス、Server が省略するメンバー (native_unqualified)、Server が公開する入れ子のプロトコルマニフェストを含みます。安定した識別子は durable-workflow.v2.cluster-info-envelope です。
+このスキーマは GET /api/cluster/info を対象にします。Server の識別情報とビルド、機能フラグ、上限、リクエスト対象の名前空間のストレージポリシー、検出パス、Server が公開する入れ子のプロトコルマニフェストを含みます。安定した識別子は durable-workflow.v2.cluster-info-envelope です。
 
 ## 形式 {#formats}
 

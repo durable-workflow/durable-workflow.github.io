@@ -126,7 +126,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 在运行的执行截止时间或运行截止时间过去时写入：截止时间之后运行的下一次 Worker 调用时，由针对带[超时清理](../features/cancel-and-terminate.md)的运行的后台清扫写入，或在超时清理结束时写入。关闭运行。
 
-负载：`failure_id`、`timeout_kind`（`execution_timeout` 或 `run_timeout`）、`failure_category: "timeout"`、`message`、`exception_class`、`execution_deadline_at`、`run_deadline_at`，以及可选的 `timeout_cleanup` 和 `cancellation_cleanup`。
+负载：`failure_id`、`timeout_kind`（`execution_timeout` 或 `run_timeout`）、`failure_category: "timeout"`、`message`、`exception_type: "workflow_timed_out"`、`execution_deadline_at`、`run_deadline_at`，以及可选的 `timeout_cleanup` 和 `cancellation_cleanup`。
 
 ### `WorkflowTimeoutCleanupStarted` {#workflowtimeoutcleanupstarted}
 
@@ -144,7 +144,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 在运行以已取消状态关闭时写入：紧接在 `CancelRequested` 之后，或在协作式取消结束时。关闭运行。
 
-负载：`workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason: "cancelled"`、`exception_class`、`message` 和可选的 `reason`。协作式关闭还会增加 `cancellation_cleanup`，带 `request_id`、`outcome`（`completed`、`deadline_expired`、`not_delivered` 或 `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence` 和 `finished_at`。
+负载：`workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason: "cancelled"`、`exception_type: "workflow_cancelled"`、`message` 和可选的 `reason`。协作式关闭还会增加 `cancellation_cleanup`，带 `request_id`、`outcome`（`completed`、`deadline_expired`、`not_delivered` 或 `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence` 和 `finished_at`。
 
 ### `TerminateRequested` {#terminaterequested}
 
@@ -156,7 +156,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 紧接在 `TerminateRequested` 之后写入。关闭运行，不进行清理。
 
-负载：`workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason: "terminated"`、`exception_class`、`message` 和可选的 `reason`。
+负载：`workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason: "terminated"`、`exception_type: "workflow_terminated"`、`message` 和可选的 `reason`。
 
 ### `ArchiveRequested` {#archiverequested}
 
@@ -290,11 +290,13 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 负载：活动负载、`activity_attempt_id`、`attempt_number`、`failure_id`、`failure_category`（`activity`、`structural_limit` 或 `internal`）、`non_retryable`、`exception_type`、`exception_class`、`message`、`code` 和 `exception`，以及可选的 `exception.causes`。
 
+如果活动的 Worker 已丢失，`failure_reason` 为 `lease_expired` 或 `worker_deregistered`，`exception_type` 为 `activity_lease_expired`。
+
 ### `ActivityTimedOut` {#activitytimedout}
 
 在活动超时触发且不再重试时写入。给运行一个工作流任务。
 
-负载：活动负载、`activity_attempt_id`、`attempt_number`、`failure_id`、`failure_category: "timeout"`、`timeout_kind`（`schedule_to_start`、`start_to_close`、`schedule_to_close` 或 `heartbeat`）、`message`、`exception_class`、`schedule_deadline_at`、`close_deadline_at`、`schedule_to_close_deadline_at` 和 `heartbeat_deadline_at`。
+负载：活动负载、`activity_attempt_id`、`attempt_number`、`failure_id`、`failure_category: "timeout"`、`timeout_kind`（`schedule_to_start`、`start_to_close`、`schedule_to_close` 或 `heartbeat`）、`message`、`exception_type: "activity_timed_out"`、`schedule_deadline_at`、`close_deadline_at`、`schedule_to_close_deadline_at` 和 `heartbeat_deadline_at`。
 
 ### `ActivityCancelled` {#activitycancelled}
 

@@ -346,7 +346,7 @@ separado.
 | --- | --- | --- | --- |
 | `update_id` | string | sim | O `workflow_update_id` da tarefa. |
 | `message` | string | sim | A mensagem de falha. |
-| `exception_class` | string, até 255 caracteres | não | Padrão `RuntimeException`. |
+| `exception_class` | string, até 255 caracteres | não | A classe lançada pelo seu código. |
 | `exception_type` | string, até 255 caracteres | não | Um tipo de falha independente de linguagem. |
 | `non_retryable` | booleano | não | |
 
@@ -564,7 +564,7 @@ sinal não entregue não adia esse fechamento.
 | Campo | Tipo | Obrigatório | Significado |
 | --- | --- | --- | --- |
 | `message` | string | sim, a menos que `exception.message` esteja definido | A mensagem de falha. |
-| `exception_class` | string, até 255 caracteres | não | Padrão `RuntimeException`. |
+| `exception_class` | string, até 255 caracteres | não | A classe lançada pelo seu código. |
 | `exception_type` | string | não | Um tipo de falha independente de linguagem. |
 | `non_retryable` | booleano | não | |
 | `exception` | objeto | não | Uma falha estruturada: `class`, `type`, `message` e outros membros. |

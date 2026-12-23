@@ -220,7 +220,7 @@ worker call after the deadline, by the background sweep for runs with
 the run.
 
 Payload: `failure_id`, `timeout_kind` (`execution_timeout` or
-`run_timeout`), `failure_category: "timeout"`, `message`, `exception_class`,
+`run_timeout`), `failure_category: "timeout"`, `message`, `exception_type: "workflow_timed_out"`,
 `execution_deadline_at`, `run_deadline_at` and optional `timeout_cleanup`
 and `cancellation_cleanup`.
 
@@ -247,7 +247,7 @@ Written when the run closes as cancelled: right after `CancelRequested`, or
 when a cooperative cancellation ends. Closes the run.
 
 Payload: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "cancelled"`, `exception_class`,
+`failure_category`, `closed_reason: "cancelled"`, `exception_type: "workflow_cancelled"`,
 `message` and optional `reason`. A cooperative close adds
 `cancellation_cleanup` with `request_id`, `outcome` (`completed`,
 `deadline_expired`, `not_delivered` or `unavailable`),
@@ -267,7 +267,7 @@ Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 Written right after `TerminateRequested`. Closes the run with no cleanup.
 
 Payload: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "terminated"`, `exception_class`,
+`failure_category`, `closed_reason: "terminated"`, `exception_type: "workflow_terminated"`,
 `message` and optional `reason`.
 
 ### `ArchiveRequested` {#archiverequested}
@@ -495,6 +495,9 @@ Payload: the activity payload, `activity_attempt_id`, `attempt_number`,
 `internal`), `non_retryable`, `exception_type`, `exception_class`,
 `message`, `code` and `exception`, with optional `exception.causes`.
 
+If the activity's worker was lost, `failure_reason` is `lease_expired` or
+`worker_deregistered`, and `exception_type` is `activity_lease_expired`.
+
 ### `ActivityTimedOut` {#activitytimedout}
 
 Written when an activity timeout fires and no retry follows. Gives the run a
@@ -503,7 +506,7 @@ workflow task.
 Payload: the activity payload, `activity_attempt_id`, `attempt_number`,
 `failure_id`, `failure_category: "timeout"`, `timeout_kind`
 (`schedule_to_start`, `start_to_close`, `schedule_to_close` or
-`heartbeat`), `message`, `exception_class`, `schedule_deadline_at`,
+`heartbeat`), `message`, `exception_type: "activity_timed_out"`, `schedule_deadline_at`,
 `close_deadline_at`, `schedule_to_close_deadline_at` and
 `heartbeat_deadline_at`.
 

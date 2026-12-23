@@ -98,8 +98,7 @@ identifier is durable-workflow.v2.local-activity-runtime.
 
 This schema covers GET /api/cluster/info: server identity
 and build, capability flags, limits, the request namespace's storage policy,
-discovery paths, the members the Server leaves out
-(native_unqualified), and the nested protocol manifests it publishes. Its
+discovery paths, and the nested protocol manifests it publishes. Its
 stable identifier is durable-workflow.v2.cluster-info-envelope.
 
 ## Formats

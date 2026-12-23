@@ -344,7 +344,7 @@ Update має належати цьому task і досі мати статус
 | --- | --- | --- | --- |
 | `update_id` | рядок | так | `workflow_update_id` цього task. |
 | `message` | рядок | так | Повідомлення failure. |
-| `exception_class` | рядок до 255 символів | ні | За замовчуванням `RuntimeException`. |
+| `exception_class` | рядок до 255 символів | ні | Клас, який викинув ваш код. |
 | `exception_type` | рядок до 255 символів | ні | Мовно-незалежний тип failure. |
 | `non_retryable` | boolean | ні | |
 
@@ -561,7 +561,7 @@ Server відкладає закриття: він не записує нічо�
 | Поле | Тип | Обов'язкове | Значення |
 | --- | --- | --- | --- |
 | `message` | рядок | так, якщо не задано `exception.message` | Повідомлення failure. |
-| `exception_class` | рядок до 255 символів | ні | За замовчуванням `RuntimeException`. |
+| `exception_class` | рядок до 255 символів | ні | Клас, який викинув ваш код. |
 | `exception_type` | рядок | ні | Мовно-незалежний тип failure. |
 | `non_retryable` | boolean | ні | |
 | `exception` | об'єкт | ні | Структурований failure: `class`, `type`, `message` та інші члени. |

@@ -347,7 +347,7 @@ Hace fallar la actualización aceptada que entrega esta tarea. El Server registr
 | --- | --- | --- | --- |
 | `update_id` | cadena | sí | El `workflow_update_id` de la tarea. |
 | `message` | cadena | sí | El mensaje del fallo. |
-| `exception_class` | cadena, hasta 255 caracteres | no | Por defecto, `RuntimeException`. |
+| `exception_class` | cadena, hasta 255 caracteres | no | La clase que lanzó tu código. |
 | `exception_type` | cadena, hasta 255 caracteres | no | Un tipo de fallo independiente del lenguaje. |
 | `non_retryable` | booleano | no | |
 
@@ -566,7 +566,7 @@ entregar no aplaza este cierre.
 | Campo | Tipo | Obligatorio | Significado |
 | --- | --- | --- | --- |
 | `message` | cadena | sí, salvo que se defina `exception.message` | El mensaje del fallo. |
-| `exception_class` | cadena, hasta 255 caracteres | no | Por defecto, `RuntimeException`. |
+| `exception_class` | cadena, hasta 255 caracteres | no | La clase que lanzó tu código. |
 | `exception_type` | cadena | no | Un tipo de fallo independiente del lenguaje. |
 | `non_retryable` | booleano | no | |
 | `exception` | objeto | no | Un fallo estructurado: `class`, `type`, `message` y otros miembros. |

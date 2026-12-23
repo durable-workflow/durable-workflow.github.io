@@ -233,7 +233,7 @@ für Läufe mit [Timeout-Bereinigung](../features/cancel-and-terminate.md) oder 
 Timeout-Bereinigung endet. Schließt den Lauf.
 
 Nutzlast: `failure_id`, `timeout_kind` (`execution_timeout` oder
-`run_timeout`), `failure_category: "timeout"`, `message`, `exception_class`,
+`run_timeout`), `failure_category: "timeout"`, `message`, `exception_type: "workflow_timed_out"`,
 `execution_deadline_at`, `run_deadline_at` und optional `timeout_cleanup`
 und `cancellation_cleanup`.
 
@@ -261,7 +261,7 @@ Geschrieben, wenn der Lauf als abgebrochen schließt: direkt nach
 `CancelRequested` oder wenn ein kooperativer Abbruch endet. Schließt den Lauf.
 
 Nutzlast: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "cancelled"`, `exception_class`,
+`failure_category`, `closed_reason: "cancelled"`, `exception_type: "workflow_cancelled"`,
 `message` und optional `reason`. Ein kooperatives Schließen ergänzt
 `cancellation_cleanup` mit `request_id`, `outcome` (`completed`,
 `deadline_expired`, `not_delivered` oder `unavailable`),
@@ -283,7 +283,7 @@ Geschrieben direkt nach `TerminateRequested`. Schließt den Lauf ohne
 Bereinigung.
 
 Nutzlast: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "terminated"`, `exception_class`,
+`failure_category`, `closed_reason: "terminated"`, `exception_type: "workflow_terminated"`,
 `message` und optional `reason`.
 
 ### `ArchiveRequested` {#archiverequested}
@@ -517,6 +517,8 @@ Nutzlast: die Aktivitätsnutzlast, `activity_attempt_id`, `attempt_number`,
 `internal`), `non_retryable`, `exception_type`, `exception_class`,
 `message`, `code` und `exception`, mit optional `exception.causes`.
 
+Ging der Worker der Aktivität verloren, ist `failure_reason` `lease_expired` oder `worker_deregistered` und `exception_type` ist `activity_lease_expired`.
+
 ### `ActivityTimedOut` {#activitytimedout}
 
 Geschrieben, wenn ein Aktivitäts-Timeout auslöst und keine Wiederholung folgt.
@@ -525,7 +527,7 @@ Gibt dem Lauf einen Workflow-Task.
 Nutzlast: die Aktivitätsnutzlast, `activity_attempt_id`, `attempt_number`,
 `failure_id`, `failure_category: "timeout"`, `timeout_kind`
 (`schedule_to_start`, `start_to_close`, `schedule_to_close` oder
-`heartbeat`), `message`, `exception_class`, `schedule_deadline_at`,
+`heartbeat`), `message`, `exception_type: "activity_timed_out"`, `schedule_deadline_at`,
 `close_deadline_at`, `schedule_to_close_deadline_at` und
 `heartbeat_deadline_at`.
 

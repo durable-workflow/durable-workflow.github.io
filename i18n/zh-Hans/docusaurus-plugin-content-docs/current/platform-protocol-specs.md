@@ -80,7 +80,7 @@ JSON URL 是可供机器消费的目录权威来源。
 
 ### cluster-info 封装说明 {#cluster-info-envelope-notes}
 
-此 schema 涵盖 GET /api/cluster/info：服务器身份与构建、能力标志、限制、所请求命名空间的存储策略、发现路径、Server 省略的成员（native_unqualified），以及它发布的嵌套协议清单。其稳定标识符是 durable-workflow.v2.cluster-info-envelope。
+此 schema 涵盖 GET /api/cluster/info：服务器身份与构建、能力标志、限制、所请求命名空间的存储策略、发现路径，以及它发布的嵌套协议清单。其稳定标识符是 durable-workflow.v2.cluster-info-envelope。
 
 ## 格式 {#formats}
 
