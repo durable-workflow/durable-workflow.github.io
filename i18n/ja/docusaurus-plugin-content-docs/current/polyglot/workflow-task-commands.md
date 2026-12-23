@@ -226,7 +226,7 @@ Server は、もう一方のメンバーを勝者とする `SelectionResolved` �
 | --- | --- | --- | --- |
 | `update_id` | string | はい | タスクの `workflow_update_id`。 |
 | `message` | string | はい | 失敗メッセージ。 |
-| `exception_class` | 最大255文字の string | いいえ | 既定は `RuntimeException`。 |
+| `exception_class` | 最大255文字の string | いいえ | コードが送出したクラス。 |
 | `exception_type` | 最大255文字の string | いいえ | 言語中立な失敗の型。 |
 | `non_retryable` | boolean | いいえ | |
 
@@ -367,7 +367,7 @@ workflow_memo_updates_unavailable` です。
 | フィールド | 型 | 必須 | 意味 |
 | --- | --- | --- | --- |
 | `message` | string | `exception.message` が設定されていない限り必須 | 失敗メッセージ。 |
-| `exception_class` | 最大255文字の string | いいえ | 既定は `RuntimeException`。 |
+| `exception_class` | 最大255文字の string | いいえ | コードが送出したクラス。 |
 | `exception_type` | string | いいえ | 言語中立な失敗の型。 |
 | `non_retryable` | boolean | いいえ | |
 | `exception` | object | いいえ | 構造化された失敗。`class`、`type`、`message` とほかのメンバー。 |

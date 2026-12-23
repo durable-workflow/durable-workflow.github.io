@@ -226,7 +226,7 @@ Server 要求已记录一个胜出者为另一成员的 `SelectionResolved`，�
 | --- | --- | --- | --- |
 | `update_id` | 字符串 | 是 | 任务的 `workflow_update_id`。 |
 | `message` | 字符串 | 是 | 失败消息。 |
-| `exception_class` | 字符串，最多 255 个字符 | 否 | 默认 `RuntimeException`。 |
+| `exception_class` | 字符串，最多 255 个字符 | 否 | 你的代码抛出的类。 |
 | `exception_type` | 字符串，最多 255 个字符 | 否 | 与语言无关的失败类型。 |
 | `non_retryable` | 布尔值 | 否 | |
 
@@ -367,7 +367,7 @@ workflow_memo_updates_unavailable`。
 | 字段 | 类型 | 必填 | 含义 |
 | --- | --- | --- | --- |
 | `message` | 字符串 | 是，除非设置了 `exception.message` | 失败消息。 |
-| `exception_class` | 字符串，最多 255 个字符 | 否 | 默认 `RuntimeException`。 |
+| `exception_class` | 字符串，最多 255 个字符 | 否 | 你的代码抛出的类。 |
 | `exception_type` | 字符串 | 否 | 与语言无关的失败类型。 |
 | `non_retryable` | 布尔值 | 否 | |
 | `exception` | 对象 | 否 | 结构化失败：`class`、`type`、`message` 及其他成员。 |

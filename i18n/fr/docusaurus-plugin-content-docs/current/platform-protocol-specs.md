@@ -99,8 +99,7 @@ durable-workflow.v2.local-activity-runtime.
 
 Ce schéma couvre GET /api/cluster/info : identité et build du serveur,
 indicateurs de capacités, limites, politique de stockage de l'espace de noms
-demandé, chemins de découverte, membres que le Server omet
-(native_unqualified) et manifestes de protocole imbriqués qu'il publie. Son
+demandé, chemins de découverte et manifestes de protocole imbriqués qu'il publie. Son
 identifiant stable est durable-workflow.v2.cluster-info-envelope.
 
 ## Formats {#formats}

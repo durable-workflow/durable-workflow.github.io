@@ -229,7 +229,7 @@ plano para execuções com [limpeza de timeout](../features/cancel-and-terminate
 limpeza de timeout termina. Fecha a execução.
 
 Payload: `failure_id`, `timeout_kind` (`execution_timeout` ou
-`run_timeout`), `failure_category: "timeout"`, `message`, `exception_class`,
+`run_timeout`), `failure_category: "timeout"`, `message`, `exception_type: "workflow_timed_out"`,
 `execution_deadline_at`, `run_deadline_at` e, opcionalmente,
 `timeout_cleanup` e `cancellation_cleanup`.
 
@@ -257,7 +257,7 @@ Gravado quando a execução é fechada como cancelada: logo depois de
 execução.
 
 Payload: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "cancelled"`, `exception_class`,
+`failure_category`, `closed_reason: "cancelled"`, `exception_type: "workflow_cancelled"`,
 `message` e `reason` opcional. Um fechamento cooperativo acrescenta
 `cancellation_cleanup` com `request_id`, `outcome` (`completed`,
 `deadline_expired`, `not_delivered` ou `unavailable`),
@@ -277,7 +277,7 @@ Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 Gravado logo depois de `TerminateRequested`. Fecha a execução sem limpeza.
 
 Payload: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "terminated"`, `exception_class`,
+`failure_category`, `closed_reason: "terminated"`, `exception_type: "workflow_terminated"`,
 `message` e `reason` opcional.
 
 ### `ArchiveRequested` {#archiverequested}
@@ -509,6 +509,8 @@ Payload: o payload de atividade, `activity_attempt_id`, `attempt_number`,
 `internal`), `non_retryable`, `exception_type`, `exception_class`,
 `message`, `code` e `exception`, com `exception.causes` opcional.
 
+Se o worker da atividade foi perdido, `failure_reason` é `lease_expired` ou `worker_deregistered`, e `exception_type` é `activity_lease_expired`.
+
 ### `ActivityTimedOut` {#activitytimedout}
 
 Gravado quando um timeout de atividade dispara e nenhuma nova tentativa vem em
@@ -517,7 +519,7 @@ seguida. Dá à execução uma tarefa de workflow.
 Payload: o payload de atividade, `activity_attempt_id`, `attempt_number`,
 `failure_id`, `failure_category: "timeout"`, `timeout_kind`
 (`schedule_to_start`, `start_to_close`, `schedule_to_close` ou
-`heartbeat`), `message`, `exception_class`, `schedule_deadline_at`,
+`heartbeat`), `message`, `exception_type: "activity_timed_out"`, `schedule_deadline_at`,
 `close_deadline_at`, `schedule_to_close_deadline_at` e
 `heartbeat_deadline_at`.
 

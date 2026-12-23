@@ -80,7 +80,7 @@ Dieses Schema umfasst Fähigkeitsermittlung für lokale Aktivitäten, Optionsmom
 
 ### Hinweise zur Cluster-Info-Hülle {#cluster-info-envelope-notes}
 
-Dieses Schema umfasst GET /api/cluster/info: Serveridentität und Build, Fähigkeitsflags, Limits, die Speicherrichtlinie des angefragten Namespace, Ermittlungspfade, die Elemente, die der Server auslässt (native_unqualified), und die verschachtelten Protokollmanifeste, die er veröffentlicht. Seine stabile Kennung lautet durable-workflow.v2.cluster-info-envelope.
+Dieses Schema umfasst GET /api/cluster/info: Serveridentität und Build, Fähigkeitsflags, Limits, die Speicherrichtlinie des angefragten Namespace, Ermittlungspfade und die verschachtelten Protokollmanifeste, die er veröffentlicht. Seine stabile Kennung lautet durable-workflow.v2.cluster-info-envelope.
 
 ## Formate {#formats}
 

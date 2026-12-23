@@ -361,7 +361,7 @@ eigenes Fehlerereignis.
 | --- | --- | --- | --- |
 | `update_id` | Zeichenfolge | ja | Die `workflow_update_id` des Tasks. |
 | `message` | Zeichenfolge | ja | Die Fehlermeldung. |
-| `exception_class` | Zeichenfolge, bis zu 255 Zeichen | nein | Standard `RuntimeException`. |
+| `exception_class` | Zeichenfolge, bis zu 255 Zeichen | nein | Die Klasse, die Ihr Code geworfen hat. |
 | `exception_type` | Zeichenfolge, bis zu 255 Zeichen | nein | Ein sprachneutraler Fehlertyp. |
 | `non_retryable` | boolescher Wert | nein | |
 
@@ -586,7 +586,7 @@ nicht zugestelltes Signal verschiebt dieses Schließen nicht.
 | Feld | Typ | Erforderlich | Bedeutung |
 | --- | --- | --- | --- |
 | `message` | Zeichenfolge | ja, außer `exception.message` ist gesetzt | Die Fehlermeldung. |
-| `exception_class` | Zeichenfolge, bis zu 255 Zeichen | nein | Standard `RuntimeException`. |
+| `exception_class` | Zeichenfolge, bis zu 255 Zeichen | nein | Die Klasse, die Ihr Code geworfen hat. |
 | `exception_type` | Zeichenfolge | nein | Ein sprachneutraler Fehlertyp. |
 | `non_retryable` | boolescher Wert | nein | |
 | `exception` | Objekt | nein | Ein strukturierter Fehler: `class`, `type`, `message` und weitere Member. |

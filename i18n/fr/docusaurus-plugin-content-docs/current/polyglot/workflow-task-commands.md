@@ -357,7 +357,7 @@ d'événement d'échec distinct.
 | --- | --- | --- | --- |
 | `update_id` | chaîne | oui | Le `workflow_update_id` de la tâche. |
 | `message` | chaîne | oui | Le message d'échec. |
-| `exception_class` | chaîne, jusqu'à 255 caractères | non | `RuntimeException` par défaut. |
+| `exception_class` | chaîne, jusqu'à 255 caractères | non | La classe levée par votre code. |
 | `exception_type` | chaîne, jusqu'à 255 caractères | non | Un type d'échec indépendant du langage. |
 | `non_retryable` | booléen | non | |
 
@@ -581,7 +581,7 @@ expirée. Un signal non livré ne diffère pas cette fermeture.
 | Champ | Type | Obligatoire | Signification |
 | --- | --- | --- | --- |
 | `message` | chaîne | oui, sauf si `exception.message` est défini | Le message d'échec. |
-| `exception_class` | chaîne, jusqu'à 255 caractères | non | `RuntimeException` par défaut. |
+| `exception_class` | chaîne, jusqu'à 255 caractères | non | La classe levée par votre code. |
 | `exception_type` | chaîne | non | Un type d'échec indépendant du langage. |
 | `non_retryable` | booléen | non | |
 | `exception` | objet | non | Un échec structuré : `class`, `type`, `message` et d'autres membres. |

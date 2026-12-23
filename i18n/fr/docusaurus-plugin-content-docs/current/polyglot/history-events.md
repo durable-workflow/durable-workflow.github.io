@@ -239,7 +239,7 @@ le balayage en arrière-plan pour les exécutions avec
 après expiration. Ferme l'exécution.
 
 Charge utile : `failure_id`, `timeout_kind` (`execution_timeout` ou
-`run_timeout`), `failure_category: "timeout"`, `message`, `exception_class`,
+`run_timeout`), `failure_category: "timeout"`, `message`, `exception_type: "workflow_timed_out"`,
 `execution_deadline_at`, `run_deadline_at` et, en option, `timeout_cleanup`
 et `cancellation_cleanup`.
 
@@ -267,7 +267,7 @@ Charge utile : `workflow_command_id`, `workflow_instance_id`,
 l'exécution.
 
 Charge utile : `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "cancelled"`, `exception_class`,
+`failure_category`, `closed_reason: "cancelled"`, `exception_type: "workflow_cancelled"`,
 `message` et une `reason` facultative. Une fermeture coopérative ajoute
 `cancellation_cleanup` avec `request_id`, `outcome` (`completed`,
 `deadline_expired`, `not_delivered` ou `unavailable`),
@@ -288,7 +288,7 @@ Charge utile : `workflow_command_id`, `workflow_instance_id`,
 Écrit juste après `TerminateRequested`. Ferme l'exécution sans nettoyage.
 
 Charge utile : `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "terminated"`, `exception_class`,
+`failure_category`, `closed_reason: "terminated"`, `exception_type: "workflow_terminated"`,
 `message` et une `reason` facultative.
 
 ### `ArchiveRequested` {#archiverequested}
@@ -523,6 +523,8 @@ Charge utile : la charge utile d'activité, `activity_attempt_id`,
 `exception_class`, `message`, `code` et `exception`, avec un
 `exception.causes` facultatif.
 
+Si le worker de l'activité a été perdu, `failure_reason` vaut `lease_expired` ou `worker_deregistered`, et `exception_type` vaut `activity_lease_expired`.
+
 ### `ActivityTimedOut` {#activitytimedout}
 
 Écrit quand un délai d'expiration d'activité se déclenche et qu'aucune
@@ -531,7 +533,7 @@ nouvelle tentative ne suit. Donne une tâche de workflow à l'exécution.
 Charge utile : la charge utile d'activité, `activity_attempt_id`,
 `attempt_number`, `failure_id`, `failure_category: "timeout"`,
 `timeout_kind` (`schedule_to_start`, `start_to_close`, `schedule_to_close`
-ou `heartbeat`), `message`, `exception_class`, `schedule_deadline_at`,
+ou `heartbeat`), `message`, `exception_type: "activity_timed_out"`, `schedule_deadline_at`,
 `close_deadline_at`, `schedule_to_close_deadline_at` et
 `heartbeat_deadline_at`.
 
