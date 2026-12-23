@@ -206,7 +206,7 @@ Las lecturas repetidas entre dos pasos durables devuelven el mismo valor, así
 que un bucle que compara el tiempo del workflow con un plazo termina. Cuando los
 relojes de PHP, Python y Rust no pueden garantizar una hora, como justo después
 de un efecto secundario, lanzan un error en lugar de adivinar; consulta
-[Tiempo de workflow seguro ante el replay](../polyglot/rust.md#replay-safe-workflow-time).
+[Tiempo de workflow seguro ante el replay](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
 
 No uses el tiempo del workflow para ordenar eventos: varios eventos pueden tener
 la misma hora. Ordénalos por el offset del

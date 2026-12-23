@@ -31,7 +31,7 @@ Worker テレメトリに繰り返しの取得、遅延完了の競合、停止�
 
 Go SDK は、共通のクライアントと Worker の計測項目を `metrics.Recorder` に報告します。別モジュールの `otel` は、それらを OpenTelemetry の meter に適合させます。[Go のメトリクスとログ](https://go.durable-workflow.com/sdk/metrics/#Recorder)を参照してください。
 
-Rust SDK **4.7.0 以降**は、差し替え可能なメトリクスレコーダーと任意の `metrics-prometheus` アダプターを提供します。既定は no-op で、スクレイプエンドポイントとエクスポーターのライフサイクルはアプリケーションが所有します。正確な名前、上限付きタグ、プロセス観測の制限については、[Rust のメトリクス設定と公開済みの例](./polyglot/rust.md#rust-sdk-metrics)を参照してください。
+Rust SDK **4.7.0 以降**は、差し替え可能なメトリクスレコーダーと任意の `metrics-prometheus` アダプターを提供します。既定は no-op で、スクレイプエンドポイントとエクスポーターのライフサイクルはアプリケーションが所有します。正確な名前、上限付きタグ、プロセス観測の制限については、[Rust のメトリクス設定と公開済みの例](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#metrics)を参照してください。
 
 ## OpenTelemetry によるトレース {#opentelemetry-tracing}
 

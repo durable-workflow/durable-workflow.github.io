@@ -192,8 +192,7 @@ pub fn configure(worker: Worker) -> Worker {
 ```
 
 Rust SDK 3.1.0 以降。Worker は `Worker::local_activities(true)` でオプトインし、アクティビティは
-通常の登録メソッドで登録します。非同期コールバックは Tokio に制御を譲る必要があります。Rust SDK
-ガイドの[ローカルアクティビティ](../polyglot/rust.md#local-activities)を参照してください。
+通常の登録メソッドで登録します。非同期コールバックは Tokio に制御を譲る必要があります。Rust ドキュメントの[ローカルアクティビティ](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

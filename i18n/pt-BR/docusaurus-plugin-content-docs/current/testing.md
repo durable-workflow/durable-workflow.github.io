@@ -196,15 +196,15 @@ pub async fn test_charge_order() -> Result<()> {
 ```
 
 `testing::WorkflowEnvironment` executa workflows e atividades registrados no
-processo atual, sem Server. `run_activity()` executa uma tentativa de
-atividade, `mock_activity()` substitui uma atividade explicitamente e
-`run_workflow()` executa um workflow até a conclusão, pulando os atrasos de
-temporizadores e de retentativas. `from_worker(worker)` reutiliza os
-registros de uma aplicação. Sinais, filhos, sessões de worker,
-continue-as-new e cancelamento precisam de testes de integração; o ambiente
-devolve `Error::Testing` para eles. Consulte
-[Testes offline e replay](./polyglot/rust.md#offline-testing-and-replay) no
-guia do SDK de Rust.
+processo atual, sem Server. `run_activity()` executa uma tentativa de atividade,
+`mock_activity()` substitui uma atividade explicitamente e `run_workflow()`
+executa um workflow até a conclusão, pulando os atrasos de temporizadores e de
+retentativas. `from_worker(worker)` reutiliza os registros de uma aplicação.
+Sinais, filhos, sessões de worker, continue-as-new e cancelamento precisam de
+testes de integração; o ambiente devolve `Error::Testing` para eles. Consulte
+[Testes offline e
+replay](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)
+na documentação do Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -428,13 +428,13 @@ pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), 
 }
 ```
 
-`WorkflowEnvironment::replay` executa o workflow registrado contra a
-exportação sem chamar atividades. Uma divergência devolve
-`Error::NonDeterministicReplay` com a sequência da etapa e os comandos
-esperados e reais. A exportação de uma execução aberta pode informar um
-prefixo pendente em vez da conclusão; verifique o resultado que você espera.
-Consulte [Faça o replay de uma execução exportada](./polyglot/rust.md#rust-replay-export)
-no guia do SDK de Rust.
+`WorkflowEnvironment::replay` executa o workflow registrado contra a exportação
+sem chamar atividades. Uma divergência devolve `Error::NonDeterministicReplay`
+com a sequência da etapa e os comandos esperados e reais. A exportação de uma
+execução aberta pode informar um prefixo pendente em vez da conclusão; verifique
+o resultado que você espera. Consulte [Faça o replay de uma execução
+exportada](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)
+na documentação do Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

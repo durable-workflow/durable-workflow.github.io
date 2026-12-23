@@ -335,13 +335,14 @@ async fn add_gift_note(client: &Client) -> durable_workflow::Result<()> {
 }
 ```
 
-Le gestionnaire de mise à jour calcule le résultat à partir d’un
-`QueryContext`, et le code de workflow lit les mises à jour acceptées avec
-`ctx.updates()`. `update_workflow()` attend la complétion ;
-`update_workflow_receipt()` renvoie le reçu avec l’`update_id`. Consultez
-[Mises à jour des workflows](../polyglot/rust.md#workflow-updates) et
-[Validateurs de mise à jour](../polyglot/rust.md#update-validators) dans le
-guide du SDK Rust.
+Le gestionnaire de mise à jour calcule le résultat à partir d’un `QueryContext`,
+et le code de workflow lit les mises à jour acceptées avec `ctx.updates()`.
+`update_workflow()` attend la complétion ; `update_workflow_receipt()` renvoie
+le reçu avec l’`update_id`. Consultez [Mises à jour des
+workflows](https://rust.durable-workflow.com/durable_workflow/guide/messages/index.html)
+et [Validateurs de mise à
+jour](https://rust.durable-workflow.com/durable_workflow/guide/messages/index.html#refuse-an-update-before-it-is-accepted)
+dans la documentation Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

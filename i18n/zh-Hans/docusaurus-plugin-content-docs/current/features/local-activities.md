@@ -181,8 +181,8 @@ pub fn configure(worker: Worker) -> Worker {
 ```
 
 Rust SDK 3.1.0 及更高版本。Worker 通过 `Worker::local_activities(true)` 选择启用，
-并用普通的注册方法注册该活动。异步回调必须让出给 Tokio。参见 Rust SDK 指南中的
-[本地活动](../polyglot/rust.md#local-activities)。
+并用普通的注册方法注册该活动。异步回调必须让出给 Tokio。参见 Rust 文档中的
+[本地活动](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

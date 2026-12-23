@@ -188,12 +188,12 @@ pub fn configure(worker: Worker) -> Result<Worker> {
 }
 ```
 
-SDK de Rust 3.4.0 e posteriores. O cache vem desativado por padrão. Ele
-mantém histórico codificado, e não instâncias vivas de workflow, e cada
-replay decodifica um snapshot novo. `Worker::sticky_cache_metrics()` devolve
-suas contagens. Consulte
-[Execução sticky limitada](../polyglot/rust.md#bounded-sticky-execution) no
-guia do SDK de Rust.
+SDK de Rust 3.4.0 e posteriores. O cache vem desativado por padrão. Ele mantém
+histórico codificado, e não instâncias vivas de workflow, e cada replay
+decodifica um snapshot novo. `Worker::sticky_cache_metrics()` devolve suas
+contagens. Consulte [Execução sticky
+limitada](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)
+na documentação do Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

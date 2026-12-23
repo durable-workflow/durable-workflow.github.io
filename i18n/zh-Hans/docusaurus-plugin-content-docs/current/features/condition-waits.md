@@ -168,7 +168,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 }
 ```
 
-如果截止时间先到，`next_signal(...).timeout(...)` 返回 `None`。使用谓词时，`wait_condition!(ctx, "key", timeout: ..., predicate)` 返回 `ConditionWaitResult::TimedOut`。参见 Rust SDK 指南中的[条件等待期限](../polyglot/rust.md#condition-wait-deadlines)。
+如果截止时间先到，`next_signal(...).timeout(...)` 返回 `None`。使用谓词时，`wait_condition!(ctx, "key", timeout: ..., predicate)` 返回 `ConditionWaitResult::TimedOut`。参见 Rust 文档中的[条件等待期限](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowContext.html#method.wait_condition)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

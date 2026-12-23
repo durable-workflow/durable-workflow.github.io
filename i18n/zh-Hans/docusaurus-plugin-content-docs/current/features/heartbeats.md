@@ -195,7 +195,7 @@ pub fn register(worker: &mut Worker) {
 
 `heartbeat()` 把它的值作为进度 `details` 发送，并返回 Server 的应答。
 当应答带有 `cancel_requested` 或 `can_continue: false` 时，`should_stop()` 为 true。参见
-[Rust 活动心跳](../polyglot/rust.md#activity-heartbeats)。
+[Rust 活动心跳](https://rust.durable-workflow.com/durable_workflow/guide/activities/index.html#go-on-where-the-last-attempt-stopped)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

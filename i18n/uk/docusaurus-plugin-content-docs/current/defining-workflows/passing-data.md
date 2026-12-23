@@ -183,8 +183,8 @@ pub async fn start_greeting(client: &Client) -> durable_workflow::Result<Value> 
 ```
 
 Кортеж, переданий у `ctx.activity_typed`, задає ті самі позиції; див.
-[Позиційні аргументи activity](../polyglot/rust.md#positional-activity-arguments)
-і [Обгортка payload](../polyglot/rust.md#payload-envelope).
+[Позиційні аргументи activity](https://rust.durable-workflow.com/durable_workflow/guide/activities/index.html#more-than-one-argument)
+і [Обгортка payload](https://rust.durable-workflow.com/durable_workflow/struct.PayloadEnvelope.html).
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

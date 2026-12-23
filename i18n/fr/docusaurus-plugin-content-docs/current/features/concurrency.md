@@ -213,7 +213,7 @@ pub fn register(worker: &mut Worker) {
 `condition` et `group` ; `ctx.join()` est un alias. Un échec renvoie
 `Error::ParallelFailed` avec le chemin du membre en échec et les membres frères
 qui se sont terminés. Consultez
-[les groupes parallèles en Rust](../polyglot/rust.md#deterministic-parallel-groups).
+[les groupes parallèles en Rust](https://rust.durable-workflow.com/durable_workflow/guide/parallel/index.html).
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -386,7 +386,7 @@ pub fn register(worker: &mut Worker) {
 ```
 
 `handle.await_result()` attend un perdant, et `handle.cancel()` l’annule.
-Consultez [la sélection en Rust](../polyglot/rust.md#durable-first-completion-selection).
+Consultez [la sélection en Rust](https://rust.durable-workflow.com/durable_workflow/guide/parallel/index.html#the-first-of-two).
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

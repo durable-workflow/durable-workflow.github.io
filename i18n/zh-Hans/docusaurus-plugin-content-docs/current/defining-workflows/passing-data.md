@@ -173,8 +173,8 @@ pub async fn start_greeting(client: &Client) -> durable_workflow::Result<Value> 
 ```
 
 传给 `ctx.activity_typed` 的元组提供相同的位置；参见
-[位置活动实参](../polyglot/rust.md#positional-activity-arguments)
-和[负载信封](../polyglot/rust.md#payload-envelope)。
+[位置活动实参](https://rust.durable-workflow.com/durable_workflow/guide/activities/index.html#more-than-one-argument)
+和[负载信封](https://rust.durable-workflow.com/durable_workflow/struct.PayloadEnvelope.html)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

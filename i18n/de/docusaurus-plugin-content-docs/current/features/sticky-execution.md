@@ -186,11 +186,11 @@ pub fn configure(worker: Worker) -> Result<Worker> {
 ```
 
 Rust SDK 3.4.0 und neuer. Der Cache ist standardmäßig ausgeschaltet. Er hält
-kodierte Historie, keine lebenden Workflow-Instanzen, und jedes Replay
-dekodiert einen frischen Snapshot. `Worker::sticky_cache_metrics()` gibt seine
-Zähler zurück. Siehe
-[Begrenzte Sticky Execution](../polyglot/rust.md#bounded-sticky-execution) im
-Rust-SDK-Leitfaden.
+kodierte Historie, keine lebenden Workflow-Instanzen, und jedes Replay dekodiert
+einen frischen Snapshot. `Worker::sticky_cache_metrics()` gibt seine Zähler
+zurück. Siehe [Begrenzte Sticky
+Execution](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)
+in der Rust-Dokumentation.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

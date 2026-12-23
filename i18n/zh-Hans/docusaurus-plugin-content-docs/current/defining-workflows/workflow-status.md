@@ -174,7 +174,7 @@ pub async fn observe(client: &Client) -> durable_workflow::Result<Value> {
 ```
 
 `describe()` 读取当前运行；`describe_selected_run()` 读取句柄所持有的运行。参见
-[取消、终止以及处理终态结果](../polyglot/rust.md#cancel-terminate-and-handle-terminal-outcomes)。
+[取消、终止以及处理终态结果](https://rust.durable-workflow.com/durable_workflow/enum.Error.html)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -209,5 +209,5 @@ export async function observe(client: Client): Promise<unknown> {
 | Go | `sdk.ListWorkflows` 获取一页，`sdk.Workflows` 获取所有页；参见[列出工作流](https://go.durable-workflow.com/sdk/client/#Client.ListWorkflows) |
 | PHP | `Client::listWorkflows()` 获取一页，`Client::iterateWorkflows()` 获取所有页；参见[工作流列表和历史分页](https://php.durable-workflow.com/getting-started/client-setup/#read-complete-lists-and-histories) |
 | Python | `client.list_workflows()` 获取一页，`client.iter_workflows()` 获取所有页；参见[工作流列表和历史分页](../polyglot/python.md#workflow-list-and-history-pages) |
-| Rust | `Client::list_workflows` 获取一页，`Client::iter_workflows` 获取所有页；参见[工作流列表和完整运行历史](../polyglot/rust.md#workflow-lists-and-history) |
+| Rust | `Client::list_workflows` 获取一页，`Client::iter_workflows` 获取所有页；参见[工作流列表和完整运行历史](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history) |
 | TypeScript | `client.listWorkflows()` 获取一页，`client.workflows()` 获取所有页；参见[列出工作流](../polyglot/typescript.md#list-workflows) |

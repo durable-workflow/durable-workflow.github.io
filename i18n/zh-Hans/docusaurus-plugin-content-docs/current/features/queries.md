@@ -248,7 +248,7 @@ async fn read_stage(client: &Client) -> durable_workflow::Result<()> {
 
 `register_query` 处理器会得到一个 `QueryContext`，其中包含运行的输入、已提交的信号
 及其历史。`register_replayed_query` 则会把工作流重放为一个状态值，供处理器读取。参见
-Rust SDK 指南中的[工作流列表与完整运行历史](../polyglot/rust.md#workflow-lists-and-history)。
+Rust 文档中的[工作流列表与完整运行历史](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

@@ -308,8 +308,8 @@ async fn add_gift_note(client: &Client) -> durable_workflow::Result<()> {
 
 更新处理器根据 `QueryContext` 计算结果，工作流代码通过 `ctx.updates()` 读取已接受的更新。
 `update_workflow()` 等待完成；`update_workflow_receipt()` 返回带有 `update_id` 的回执。
-参见 Rust SDK 指南中的[工作流更新](../polyglot/rust.md#workflow-updates)和
-[更新验证器](../polyglot/rust.md#update-validators)。
+参见 Rust 文档中的[工作流更新](https://rust.durable-workflow.com/durable_workflow/guide/messages/index.html)和
+[更新验证器](https://rust.durable-workflow.com/durable_workflow/guide/messages/index.html#refuse-an-update-before-it-is-accepted)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

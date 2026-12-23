@@ -210,7 +210,7 @@ um loop que compara o tempo do workflow com um prazo termina. Quando os
 relógios de PHP, Python e Rust não conseguem comprovar um horário, como logo
 depois de um efeito colateral, eles lançam um erro em vez de adivinhar;
 consulte
-[Tempo de workflow seguro para replay](../polyglot/rust.md#replay-safe-workflow-time).
+[Tempo de workflow seguro para replay](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
 
 Não use o tempo do workflow para ordenar eventos: vários eventos podem ter o
 mesmo horário. Ordene-os pelo offset do

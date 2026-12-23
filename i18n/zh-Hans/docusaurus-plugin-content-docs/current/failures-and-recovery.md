@@ -159,8 +159,8 @@ pub fn configure(mut worker: Worker) -> Worker {
 活动失败是 `Error::ActivityFailed`，附带一个 `ActivityFailure`，其中携带 `exception_type`、
 `non_retryable`、`timeout_kind`、`failure_category` 和 `causes()`。工作流的关闭结果为
 `Error::WorkflowFailed`、`Error::WorkflowCancelled`、`Error::WorkflowTerminated` 和
-`Error::WorkflowTimedOut`。参见 Rust SDK 指南中的
-[活动失败原因](./polyglot/rust.md#activity-failure-causes)。
+`Error::WorkflowTimedOut`。参见 Rust 文档中的
+[活动失败原因](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -505,8 +505,8 @@ Python SDK 2.11.0 及更高版本应用相同的上限。参见 Python SDK 指�
 
 ### Rust {#rust-failure-report-limits}
 
-Rust SDK 4.10.1 及更高版本应用相同的上限；已知传输限制更低时，则应用该更低的限制。参见 Rust SDK 指南中的
-[有界失败报告](./polyglot/rust.md#bounded-failure-reports)。
+Rust SDK 4.10.1 及更高版本应用相同的上限；已知传输限制更低时，则应用该更低的限制。参见 Rust 文档中的
+[有界失败报告](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#long-error-messages)。
 
 ## 活动失败原因链 {#activity-failure-cause-chains}
 
@@ -528,7 +528,7 @@ Rust SDK 4.10.1 及更高版本应用相同的上限；已知传输限制更低�
 | Go | v1.0.0 及更高版本 | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 及更高版本 | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 及更高版本 | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
-| Rust | 5.13.0 及更高版本 | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
+| Rust | 5.13.0 及更高版本 | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
 | TypeScript | 不提供 | 抛出错误的 `cause` 保留在 Worker 中 | 不提供 |
 
 ### 推出原因链 {#cause-chain-rollout}

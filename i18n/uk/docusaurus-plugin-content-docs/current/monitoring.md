@@ -51,7 +51,7 @@ Waterline навмисно не замінює метрики worker.
 
 Go SDK передає ті самі спільні інструменти клієнта й worker до `metrics.Recorder`, а його окремий модуль `otel` адаптує їх до meter OpenTelemetry. Див. [метрики й журналювання Go](https://go.durable-workflow.com/sdk/metrics/#Recorder).
 
-Rust SDK **4.7.0 або новіший** надає змінні recorder метрик і необов’язковий adapter `metrics-prometheus`. Типово це no-op; scrape endpoint і життєвий цикл exporter належать застосунку. Див. [налаштування Rust та опублікований приклад](./polyglot/rust.md#rust-sdk-metrics): точні назви, обмежені теги й межі спостережень процесу.
+Rust SDK **4.7.0 або новіший** надає змінні recorder метрик і необов’язковий adapter `metrics-prometheus`. Типово це no-op; scrape endpoint і життєвий цикл exporter належать застосунку. Див. [налаштування Rust та опублікований приклад](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#metrics): точні назви, обмежені теги й межі спостережень процесу.
 
 ## Трасування OpenTelemetry {#opentelemetry-tracing}
 

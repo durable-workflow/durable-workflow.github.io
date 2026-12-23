@@ -31,7 +31,7 @@ Zeigt Worker-Telemetrie wiederholte Übernahmen, Rennen um verspätete Abschlüs
 
 Das Go SDK meldet dieselben gemeinsamen Client- und Worker-Instrumente an einen `metrics.Recorder`, und sein separates Modul `otel` bildet sie auf einen OpenTelemetry-Meter ab. Siehe [Go-Metriken und -Logging](https://go.durable-workflow.com/sdk/metrics/#Recorder).
 
-Rust SDK **4.7.0 oder neuer** bietet austauschbare Recorder und den optionalen Adapter `metrics-prometheus`. Standard ist no-op; Scrape-Endpunkt und Exporter-Lebenszyklus gehören der Anwendung. Siehe [Rust-Einrichtung und veröffentlichtes Beispiel](./polyglot/rust.md#rust-sdk-metrics) für genaue Namen, begrenzte Tags und Beobachtungsgrenzen.
+Rust SDK **4.7.0 oder neuer** bietet austauschbare Recorder und den optionalen Adapter `metrics-prometheus`. Standard ist no-op; Scrape-Endpunkt und Exporter-Lebenszyklus gehören der Anwendung. Siehe [Rust-Einrichtung und veröffentlichtes Beispiel](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#metrics) für genaue Namen, begrenzte Tags und Beobachtungsgrenzen.
 
 ## OpenTelemetry-Tracing {#opentelemetry-tracing}
 

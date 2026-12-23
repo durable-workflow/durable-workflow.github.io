@@ -227,7 +227,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 `Worker::register_typed_workflow` と `register_typed_activity_args` は、引数を Rust の型に
-デコードします。[Rust SDK ガイド](../polyglot/rust.md#positional-activity-arguments)を参照してください。
+デコードします。[Rust ドキュメント](https://rust.durable-workflow.com/durable_workflow/guide/activities/index.html#more-than-one-argument)を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

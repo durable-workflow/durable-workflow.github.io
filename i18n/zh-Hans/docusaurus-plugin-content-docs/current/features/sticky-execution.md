@@ -158,8 +158,8 @@ pub fn configure(worker: Worker) -> Result<Worker> {
 ```
 
 Rust SDK 3.4.0 及更高版本。缓存默认关闭。它保存的是编码后的历史，而不是活的工作流实例，
-每次重放都会解码一个全新的快照。`Worker::sticky_cache_metrics()` 返回其计数。参见 Rust SDK 指南中的
-[有界粘性执行](../polyglot/rust.md#bounded-sticky-execution)。
+每次重放都会解码一个全新的快照。`Worker::sticky_cache_metrics()` 返回其计数。参见 Rust 文档中的
+[有界粘性执行](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

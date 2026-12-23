@@ -180,8 +180,8 @@ pub async fn start_greeting(client: &Client) -> durable_workflow::Result<Value> 
 ```
 
 `ctx.activity_typed` に渡したタプルも、同じ位置を与えます。
-[位置引数によるアクティビティ引数](../polyglot/rust.md#positional-activity-arguments)と
-[ペイロードエンベロープ](../polyglot/rust.md#payload-envelope)を参照してください。
+[位置引数によるアクティビティ引数](https://rust.durable-workflow.com/durable_workflow/guide/activities/index.html#more-than-one-argument)と
+[ペイロードエンベロープ](https://rust.durable-workflow.com/durable_workflow/struct.PayloadEnvelope.html)を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

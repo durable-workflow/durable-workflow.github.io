@@ -186,7 +186,8 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 `next_signal(...).timeout(...)` повертає `None`, коли дедлайн настає раніше. Для
 предиката `wait_condition!(ctx, "key", timeout: ..., predicate)` повертає
 `ConditionWaitResult::TimedOut`. Див. [Строки очікування
-умови](../polyglot/rust.md#condition-wait-deadlines) у посібнику з Rust SDK.
+умови](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowContext.html#method.wait_condition)
+у документації Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

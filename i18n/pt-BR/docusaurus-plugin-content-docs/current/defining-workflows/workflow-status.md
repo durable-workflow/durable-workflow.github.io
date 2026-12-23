@@ -182,7 +182,7 @@ pub async fn observe(client: &Client) -> durable_workflow::Result<Value> {
 
 `describe()` lê a execução atual; `describe_selected_run()` lê a execução
 que o handle guarda. Consulte
-[Cancele, encerre e trate resultados terminais](../polyglot/rust.md#cancel-terminate-and-handle-terminal-outcomes).
+[Cancele, encerre e trate resultados terminais](https://rust.durable-workflow.com/durable_workflow/enum.Error.html).
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -220,5 +220,5 @@ filtra por status, tipo, tempo e atributos de busca.
 | Go | `sdk.ListWorkflows` para uma página, `sdk.Workflows` para todas as páginas; consulte [Liste workflows](https://go.durable-workflow.com/sdk/client/#Client.ListWorkflows) |
 | PHP | `Client::listWorkflows()` para uma página, `Client::iterateWorkflows()` para todas as páginas; consulte [Páginas de lista de workflows e de histórico](https://php.durable-workflow.com/getting-started/client-setup/#read-complete-lists-and-histories) |
 | Python | `client.list_workflows()` para uma página, `client.iter_workflows()` para todas as páginas; consulte [Páginas de lista de workflows e de histórico](../polyglot/python.md#workflow-list-and-history-pages) |
-| Rust | `Client::list_workflows` para uma página, `Client::iter_workflows` para todas as páginas; consulte [Listas de workflows e histórico completo da execução](../polyglot/rust.md#workflow-lists-and-history) |
+| Rust | `Client::list_workflows` para uma página, `Client::iter_workflows` para todas as páginas; consulte [Listas de workflows e histórico completo da execução](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history) |
 | TypeScript | `client.listWorkflows()` para uma página, `client.workflows()` para todas as páginas; consulte [Listar workflows](../polyglot/typescript.md#list-workflows) |

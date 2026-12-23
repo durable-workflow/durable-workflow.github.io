@@ -133,7 +133,7 @@ el workflow. El logger del SDK la escribe solo la primera vez:
 | Go | `ctx.Logger()` devuelve el `*slog.Logger` del worker con la identidad de la ejecución y de la tarea, y descarta los registros durante el replay. Consulta [Métricas y registros](https://go.durable-workflow.com/sdk/metrics/#Recorder). |
 | PHP | `$context->logger()` escribe con el logger PSR-3 del worker, con la identidad de la ejecución, después de que el Server acepte la tarea de workflow. Consulta [Logging de workflow consciente de la reproducción](https://php.durable-workflow.com/build/workflows-activities/#log-from-workflow-code). |
 | Python | `ctx.logger` calla durante el replay y no añade la identidad de la ejecución. Consulta [Registros conscientes de la reproducción](../polyglot/python.md#replay-aware-logging). |
-| Rust | `ctx.logger()` escribe en el suscriptor de `tracing` de la aplicación con la identidad de la ejecución. Consulta [Logging de workflows consciente del replay](../polyglot/rust.md#workflow-logging). |
+| Rust | `ctx.logger()` escribe en el suscriptor de `tracing` de la aplicación con la identidad de la ejecución. Consulta [Logging de workflows consciente del replay](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#log-from-a-workflow). |
 | TypeScript | `ctx.logger` escribe en el `logger` del worker con la identidad de la ejecución, y descarta los registros durante el replay. Consulta [Identidad del workflow y logs](../polyglot/typescript.md#identity-and-logging). |
 
 Aun así, una línea puede faltar o aparecer dos veces cuando un worker se cae. Si

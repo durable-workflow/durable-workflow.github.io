@@ -239,7 +239,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 `Worker::register_typed_workflow` und `register_typed_activity_args` dekodieren
-Argumente in Rust-Typen. Siehe den [Rust-SDK-Leitfaden](../polyglot/rust.md#positional-activity-arguments).
+Argumente in Rust-Typen. Siehe die
+[Rust-Dokumentation](https://rust.durable-workflow.com/durable_workflow/guide/activities/index.html#more-than-one-argument).
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
