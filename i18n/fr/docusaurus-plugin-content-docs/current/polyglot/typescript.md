@@ -1058,15 +1058,17 @@ export const collect = defineWorkflow('surveys.collect', async (ctx, surveyId: s
 });
 ```
 
-Elle part de l’heure de démarrage de l’exécution. Elle avance ensuite avec chaque
-résultat que reçoit le workflow : celui d’une activité, d’un temporisateur, d’un
-workflow enfant, d’une opération de service ou d’une expiration de délai. Après un
-groupe, c’est l’heure à laquelle le dernier membre s’est terminé et, après une
-course, l’heure à laquelle celle-ci s’est décidée.
+Elle part de l’heure de démarrage de l’exécution. Elle avance ensuite avec
+chaque résultat que reçoit le workflow : celui d’une activité, d’un
+temporisateur, d’un workflow enfant, d’une opération de service ou d’une
+expiration de délai. Après `ctx.waitForSignal()`, c’est l’heure à laquelle le
+signal est arrivé, sauf si le workflow avait déjà reçu un résultat dont l’heure
+est postérieure. Après un groupe, c’est l’heure à laquelle le dernier membre
+s’est terminé et, après une course, l’heure à laquelle celle-ci s’est décidée.
 
-- Un signal, une condition devenue vraie, un effet de bord et une activité locale
-  ne la font pas avancer. Pour enregistrer l’heure après l’un d’eux, utilisez
-  `await ctx.sideEffect(() => Date.now())`.
+- Une condition devenue vraie, le gestionnaire d’un signal, un effet de bord et
+  une activité locale ne la font pas avancer. Pour enregistrer l’heure après l’un
+  d’eux, utilisez `await ctx.sideEffect(() => Date.now())`.
 
 ## Workflows enfants {#child-workflows}
 

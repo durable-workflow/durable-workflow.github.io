@@ -1036,13 +1036,15 @@ export const collect = defineWorkflow('surveys.collect', async (ctx, surveyId: s
 
 Ele começa no horário em que a execução foi iniciada. Depois avança com cada
 resultado que o workflow recebe: o de uma atividade, de um temporizador, de um
-workflow filho, de uma operação de serviço ou de um timeout. Depois de um grupo, é
-o horário do último membro a terminar e, depois de uma corrida, o horário em que
+workflow filho, de uma operação de serviço ou de um timeout. Depois de
+`ctx.waitForSignal()`, é o horário em que o sinal chegou, a menos que o workflow
+já tivesse recebido um resultado com horário posterior. Depois de um grupo, é o
+horário do último membro a terminar e, depois de uma corrida, o horário em que
 ela foi decidida.
 
-- Um sinal, uma condição que se tornou verdadeira, um efeito colateral e uma
-  atividade local não o fazem avançar. Para registrar o horário depois de um
-  deles, use `await ctx.sideEffect(() => Date.now())`.
+- Uma condição que se tornou verdadeira, o handler de um sinal, um efeito
+  colateral e uma atividade local não o fazem avançar. Para registrar o horário
+  depois de um deles, use `await ctx.sideEffect(() => Date.now())`.
 
 ## Workflows filhos {#child-workflows}
 

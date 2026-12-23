@@ -1061,13 +1061,16 @@ export const collect = defineWorkflow('surveys.collect', async (ctx, surveyId: s
 
 Die Uhr beginnt mit der Startzeit des Runs. Danach rückt sie mit jedem Ergebnis
 vor, das der Workflow erhält: dem einer Aktivität, eines Timers, eines
-Child-Workflows, einer Service-Operation oder eines Timeouts. Nach einer Gruppe
-zeigt sie die Zeit des Mitglieds, das zuletzt fertig wurde, und nach einem Rennen
-den Zeitpunkt, zu dem es entschieden wurde.
+Child-Workflows, einer Service-Operation oder eines Timeouts. Nach
+`ctx.waitForSignal()` zeigt sie die Zeit, zu der das Signal eingetroffen ist, es
+sei denn, der Workflow hatte schon ein Ergebnis mit einer späteren Zeit
+erhalten. Nach einer Gruppe zeigt sie die Zeit des Mitglieds, das zuletzt fertig
+wurde, und nach einem Rennen den Zeitpunkt, zu dem es entschieden wurde.
 
-- Ein Signal, eine Bedingung, die wahr geworden ist, ein Seiteneffekt und eine
-  lokale Aktivität stellen sie nicht weiter. Um die Zeit nach einem davon
-  aufzuzeichnen, verwenden Sie `await ctx.sideEffect(() => Date.now())`.
+- Eine Bedingung, die wahr geworden ist, der Handler eines Signals, ein
+  Seiteneffekt und eine lokale Aktivität stellen sie nicht weiter. Um die Zeit
+  nach einem davon aufzuzeichnen, verwenden Sie
+  `await ctx.sideEffect(() => Date.now())`.
 
 ## Child-Workflows {#child-workflows}
 

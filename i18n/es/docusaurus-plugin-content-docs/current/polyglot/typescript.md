@@ -1041,15 +1041,17 @@ export const collect = defineWorkflow('surveys.collect', async (ctx, surveyId: s
 });
 ```
 
-El reloj empieza en la hora en que se inició la ejecución. Después avanza con cada
-resultado que recibe el workflow: el de una actividad, un temporizador, un
-workflow hijo, una operación de servicio o un tiempo límite vencido. Tras un grupo
-marca la hora del último miembro en terminar y, tras una carrera, la hora en que
-esta se decidió.
+El reloj empieza en la hora en que se inició la ejecución. Después avanza con
+cada resultado que recibe el workflow: el de una actividad, un temporizador, un
+workflow hijo, una operación de servicio o un tiempo límite vencido. Después de
+`ctx.waitForSignal()` marca la hora en que llegó la señal, salvo que el workflow
+ya hubiera recibido un resultado con una hora posterior. Tras un grupo marca la
+hora del último miembro en terminar y, tras una carrera, la hora en que esta se
+decidió.
 
-- Una señal, una condición que pasó a ser verdadera, un efecto secundario y una
-  actividad local no lo hacen avanzar. Para registrar la hora después de uno de
-  ellos, usa `await ctx.sideEffect(() => Date.now())`.
+- Una condición que pasó a ser verdadera, el manejador de una señal, un efecto
+  secundario y una actividad local no lo hacen avanzar. Para registrar la hora
+  después de uno de ellos, usa `await ctx.sideEffect(() => Date.now())`.
 
 ## Workflows hijos {#child-workflows}
 

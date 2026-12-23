@@ -1010,11 +1010,14 @@ export const collect = defineWorkflow('surveys.collect', async (ctx, surveyId: s
 
 It starts with the time the run started. It then moves on with each result the
 workflow receives: an activity's, a timer's, a child workflow's, a service
-operation's or a timeout's. After a group it is the time of the member that finished last, and
-after a race the time the race was decided.
+operation's or a timeout's. After `ctx.waitForSignal()` it is the time the signal
+arrived, unless the workflow had already received a result with a later time. After a
+group it is the time of the member that finished last, and after a race the time the race
+was decided.
 
-- A signal, a condition that became true, a side effect and a local activity don't move
-  it. To record the time after one of them, use `await ctx.sideEffect(() => Date.now())`.
+- A condition that became true, a signal's handler, a side effect and a local activity
+  don't move it. To record the time after one of them, use
+  `await ctx.sideEffect(() => Date.now())`.
 
 ## Child workflows {#child-workflows}
 
