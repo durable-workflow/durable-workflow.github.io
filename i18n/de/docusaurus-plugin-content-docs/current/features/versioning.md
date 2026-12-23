@@ -44,7 +44,8 @@ Wartevorgang.
 | Typ oder Einheit eines Felds ändern | Fügen Sie ein Feld mit neuem Namen hinzu und gehen Sie wie beim Umbenennen vor. |
 | Dem Ergebnis einer Aktivität ein Feld hinzufügen | Lesen Sie es mit einem Standardwert. |
 | Einen Schritt hinzufügen, entfernen, umordnen oder ersetzen | [Verwenden Sie `patched()`](#example). |
-| Die Wartezeit eines Timers ändern | Verwenden Sie `patched()`. |
+| Die Optionen eines Schritts ändern, zum Beispiel die Verzögerung eines Timers, ein Zeitlimit, eine Wiederholungsrichtlinie oder eine Task-Queue | Ändern Sie sie einfach. Ein Schritt, den ein Lauf schon gestartet hat, behält seine alten Optionen. |
+| Einem Kind-Workflow eine andere Workflow-ID geben | Verwenden Sie `patched()`. |
 | Ändern, was Sie einer Aktivität übergeben | Verwenden Sie in Go `patched()`. In den anderen SDKs behält ein Lauf, der den Schritt schon passiert hat, sein aufgezeichnetes Ergebnis. |
 | Die Bedeutung der Eingabe oder des Ergebnisses einer Aktivität ändern | Fügen Sie eine Aktivität mit neuem Namen hinzu und wählen Sie mit `patched()` zwischen beiden. |
 | Den Großteil des Workflows neu schreiben | [Verwenden Sie einen neuen Workflow-Typ](#new-type). |

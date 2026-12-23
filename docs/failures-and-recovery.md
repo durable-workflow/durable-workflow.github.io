@@ -222,6 +222,10 @@ becomes eligible after its delay, so queue latency and worker load can start
 it later. See [Activity Options](./defining-workflows/activities.md#options) for each
 SDK's defaults and option names.
 
+**When an activity keeps failing,** Waterline shows its attempt, its last error and
+the time of the next attempt. `GET /api/workflows/{id}` has them in
+`retrying_activities`. Once the cause is fixed, the next attempt succeeds by itself.
+
 For a shared attempt budget across workflows and queues, combine retry
 limits with [worker slots and an application breaker](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).
 

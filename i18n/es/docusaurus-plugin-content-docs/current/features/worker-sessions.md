@@ -355,13 +355,12 @@ pueden usar el enrutamiento por sesión. Consulta
 
 ## Reconstruir el estado tras la pérdida del titular {#rebuild-state-after-holder-loss}
 
-Cuando el titular desaparece a mitad de la secuencia, las actividades que se
-estaban ejecutando se comportan como cualquier otra: sus leases vencen, el Server
-programa otro intento si su
-[política de reintentos](../defining-workflows/activities.md#options) lo
-permite y, si no, las hace fallar, y los resultados tardíos se rechazan. Los resultados ya confirmados
-se reproducen con replay sin volver a ejecutar la actividad. Después, un nuevo
-titular se hace cargo de la sesión y ejecuta las actividades restantes.
+Cuando el titular desaparece a mitad de la secuencia, las actividades que se estaban ejecutando se
+comportan como cualquier otra: sus leases vencen, el Server programa otro intento, salvo que su
+[política de reintentos](../defining-workflows/activities.md#options) no permita más, y los
+resultados tardíos se rechazan. Los resultados ya confirmados se reproducen con replay sin volver a
+ejecutar la actividad. Después, un nuevo titular se hace cargo de la sesión y ejecuta las
+actividades restantes.
 
 Escribe las actividades de sesión de modo que cada una pueda reconstruir el
 recurso local a partir de una entrada durable, como el ID del trabajo o una

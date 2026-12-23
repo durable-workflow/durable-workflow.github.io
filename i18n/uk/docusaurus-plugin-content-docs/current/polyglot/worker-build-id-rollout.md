@@ -44,8 +44,8 @@ ID не потрібні.
    `dw debug workflow <workflow-id>` показує невдалий replay, і Waterline теж.
 
 Те, що worker не встиг завершити, підхоплює інший worker. Activity виконується
-знову, лише якщо її [політика повторних
-спроб](../defining-workflows/activities.md#options) дозволяє ще одну спробу.
+знову, крім випадку, коли її [політика повторних
+спроб](../defining-workflows/activities.md#options) більше не дозволяє спроб.
 
 ## Старі запуски на старих worker-ах {#build-ids}
 

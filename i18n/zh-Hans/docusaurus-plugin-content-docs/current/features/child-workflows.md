@@ -214,9 +214,7 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 
 `ctx.child()` 接受一个工作流定义或一个线上名称。这些选项还接受
 `cancellationPolicy`、`retryPolicy`、`executionTimeoutSeconds`、
-`runTimeoutSeconds` 和 `timeoutCleanupSeconds`。带有 `retryPolicy`
-的子工作流需要 Server 的 `child_workflow_retry_policy` 能力；没有该能力时，SDK
-会在发送任何内容之前拒绝它。参见
+`runTimeoutSeconds` 和 `timeoutCleanupSeconds`。参见
 [`ctx.child()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#child)。
 
 </TabItem>
@@ -233,7 +231,7 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 | 重试策略 | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | `retryPolicy` |
 | 执行超时和运行超时 | `ExecutionTimeout`, `RunTimeout` | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
 
-Go 的时长是以整秒计的 `time.Duration` 值。
+Go 的时长是以整秒计的 `time.Duration` 值。与活动不同，子工作流只有一次尝试，除非它的重试策略指定更多。
 
 ### 子工作流失败时 {#child-failures}
 

@@ -37,8 +37,9 @@ worker-і, а його [build ID](./worker-build-id-rollout.md) має підх�
 утримує завдання обмежений час і подовжує цей час, поки працює.
 
 Якщо worker аварійно зупиниться, цей час вичерпається. Завдання workflow перейде
-до іншого worker-а. Activity отримає ще одну спробу, якщо це дозволяє її
-[політика повторних спроб](../defining-workflows/activities.md#options).
+до іншого worker-а. Activity отримає ще одну спробу, крім випадку, коли її
+[політика повторних спроб](../defining-workflows/activities.md#options) більше не
+дозволяє.
 
 ## Обмеження одночасної роботи {#worker-slots}
 

@@ -227,6 +227,11 @@ Verzögerung berechtigt, sodass Queue-Latenz und Worker-Last sie später starten
 können. Die Standardwerte und Optionsnamen jedes SDK beschreibt
 [Aktivitätsoptionen in den SDKs](./defining-workflows/activities.md#options).
 
+**Wenn eine Aktivität immer wieder fehlschlägt,** zeigt Waterline, bei welchem
+Versuch sie ist, ihren letzten Fehler und die Zeit des nächsten Versuchs.
+`GET /api/workflows/{id}` liefert diese Angaben in `retrying_activities`. Ist die
+Ursache behoben, gelingt der nächste Versuch von selbst.
+
 Für ein gemeinsames Versuchsbudget über Workflows und Queues hinweg
 kombinieren Sie Wiederholungsgrenzen mit
 [Worker-Slots und einem Anwendungs-Breaker](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).

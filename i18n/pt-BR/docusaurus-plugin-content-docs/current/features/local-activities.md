@@ -255,11 +255,12 @@ mesmo que significam para uma atividade em fila:
 | `schedule_to_close_timeout` | Todas as tentativas e seu backoff, somados. |
 | `heartbeat_timeout` | O intervalo entre dois heartbeats durante uma tentativa. |
 
-Uma política de retentativa permite no máximo 100 tentativas. Sem uma, a
-atividade roda uma única vez. Uma falha que esgota as tentativas chega ao
-código de workflow como a falha de atividade comum do SDK, como acontece com
-uma atividade em fila; consulte
-[Falhas e recuperação](../failures-and-recovery.md#handling-exceptions).
+Ao contrário de uma atividade comum, uma atividade local tem uma única tentativa,
+a menos que sua política de retentativa defina mais, porque cada retentativa deixa
+a tarefa de workflow esperando. Uma política permite no máximo 100 tentativas. Uma
+falha que esgota as tentativas chega ao código de workflow como a falha de
+atividade comum do SDK, como acontece com uma atividade em fila; consulte [Falhas
+e recuperação](../failures-and-recovery.md#handling-exceptions).
 
 No caminho inline, o worker aguarda o backoff de cada retentativa enquanto
 mantém a tarefa de workflow, então todo o cronograma de retentativas precisa

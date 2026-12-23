@@ -39,10 +39,10 @@ registriert sein, und seine [Build-ID](./worker-build-id-rollout.md) muss
 passen. Der Worker behält den Task für eine begrenzte Zeit und verlängert sie,
 während er arbeitet.
 
-Wenn der Worker ausfällt, läuft die Zeit ab. Ein Workflow-Task geht dann an
-einen anderen Worker. Eine Aktivität bekommt einen weiteren Versuch, wenn ihre
-[Wiederholungsrichtlinie](../defining-workflows/activities.md#options) das
-erlaubt.
+Wenn der Worker ausfällt, läuft die Zeit ab. Ein Workflow-Task geht dann an einen
+anderen Worker. Eine Aktivität bekommt einen weiteren Versuch, es sei denn, ihre
+[Wiederholungsrichtlinie](../defining-workflows/activities.md#options) erlaubt
+keinen mehr.
 
 ## Begrenzen, was gleichzeitig läuft {#worker-slots}
 

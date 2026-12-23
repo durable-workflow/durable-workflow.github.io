@@ -45,10 +45,10 @@ No primeiro caso:
    `dw debug workflow <workflow-id>` mostra um replay com falha, e o Waterline
    também.
 
-Outro worker assume o que um worker não termina a tempo. Uma atividade só roda
-de novo se a [política de
-retentativas](../defining-workflows/activities.md#options) dela permitir outra
-tentativa.
+Outro worker assume o que um worker não termina a tempo. Uma atividade roda de
+novo, a menos que a [política de
+retentativas](../defining-workflows/activities.md#options) dela não permita mais
+tentativas.
 
 ## Mantenha execuções antigas em workers antigos {#build-ids}
 
