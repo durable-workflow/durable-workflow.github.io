@@ -98,7 +98,7 @@ See [Rust determinism rules](../polyglot/rust.md#rust-determinism-rules).
 
 | Instead of | Use |
 | --- | --- |
-| `Date.now()`, `new Date()` | Not provided: the TypeScript SDK has no replay-safe clock. Pass the time in, or record it with `ctx.sideEffect()`. |
+| `Date.now()`, `new Date()` | `ctx.now()` |
 | `setTimeout` | `ctx.sleep()`, `ctx.condition()` |
 | `Math.random()`, `crypto.randomUUID()` | `ctx.sideEffect()` |
 | `Promise.all()`, `Promise.race()` over durable calls | `ctx.all()`, `ctx.race()`, `ctx.any()`, `ctx.allSettled()` |

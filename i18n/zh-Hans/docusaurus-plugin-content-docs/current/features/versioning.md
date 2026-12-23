@@ -341,23 +341,14 @@ fn a_recorded_order_still_replays() -> Result<(), Box<dyn std::error::Error>> {
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { fromEnvelope } from '@durable-workflow/sdk';
-import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { replay } from '@durable-workflow/sdk/testing';
 import { processOrder } from './process-order.ts';
 
 test('a recorded order still replays', async () => {
   const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
-  // An export calls the field `type`; replay() reads `event_type`.
-  const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
-    ...event,
-    event_type: event.type,
-  }));
 
-  // Compares each step and the final result with the recording.
-  const result = await replay(processOrder, events, {
-    input: [{ id: '1042', amount: 4200 }],
-    decodePayload: (payload) => fromEnvelope(payload),
-  });
+  // Compares each step, its arguments and the final result with the recording.
+  const result = await replay(processOrder, run);
   assert.equal(result.outcome, 'completed', JSON.stringify(result));
 });
 ```
@@ -373,15 +364,19 @@ test('a recorded order still replays', async () => {
 | PHP | 是 | 是 | 由你的测试比较 | 是 |
 | Python | 是 | 是 | 由你的测试比较 | 是 |
 | Rust | 是 | 是 | 是 | 是 |
-| TypeScript | 是 | 否 | 是 | 是 |
+| TypeScript | 是 | 是 | 是 | 是 |
 
-如果你有意更改了某个活动的参数，请在重放测试中写明该活动的名称。PHP、Python 和 Rust 中正在运行的 Worker 默认不比较参数，除非你要求它比较。它可以记录警告，也可以用 `block` 停住该运行，之后需要[修复](#blocked-run)它。
+如果测试报告的参数是你有意修改的，请指明相应活动的名称，或你的工作流向另一个工作流发送的信号的名称。运行中的 Worker 也可以比较参数。只有 Go 默认这样做，并且会使该运行受阻。若要改为收到警告：
 
-| SDK | 在重放测试中接受 | 在运行中的 Worker 里警告 |
+| SDK | 在测试中接受修改 | 在运行中的 Worker 中发出警告 |
 | --- | --- | --- |
+| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` | `worker.Config{ChangedArguments: worker.ChangedArgumentsWarn}` |
 | PHP | `acceptChangedArguments: ['orders.charge']` | `changedArguments: ChangedArguments::Warn` |
-| Python | `accept_changed_arguments=["orders.charge"]` | `changed_arguments="warn"` |
-| Rust | `.accept_changed_arguments(["orders.charge"])` | `.changed_arguments(ChangedArguments::Warn)` |
+| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` | `Worker(..., changed_arguments="warn")` |
+| Rust | `env.accept_changed_arguments(["orders.charge"])` | `worker.changed_arguments(ChangedArguments::Warn)` |
+| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` | `new Worker({ ..., changedArguments: 'warn' })` |
+
+这时 Worker 会将该步骤写入日志，并使用记录的结果继续。每个 SDK 还有“off”和“block”这两个值。使用“block”时，[运行会停下](#blocked-run)，直到你修复它。
 
 一份记录只覆盖那个运行所走的路径。请为已打开的运行可能走过的每条路径各保存一份。回退到旧版本之前，请用新版本的记录测试旧版本的代码。
 

@@ -51,9 +51,9 @@ These features came later or must be turned on:
 
 | | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| [Workflow streams](./polyglot/workflow-streams.md) | Yes | Yes | Yes | Yes | No |
-| Run a workflow [in a test without a Server](./testing.md) | Yes | Yes | Yes | Yes | No |
-| Read the time in a workflow | Yes | Yes | Yes | Yes | No |
+| [Workflow streams](./polyglot/workflow-streams.md) | Yes | Yes | Yes | Yes | Yes |
+| Run a workflow [in a test without a Server](./testing.md) | Yes | Yes | Yes | Yes | Yes |
+| Read the time in a workflow | Yes | Yes | Yes | Yes | Yes |
 | Register [search attributes](./features/search-attributes.md) | With `dw` | Yes | Yes | With `dw` | With `dw` |
 
 If a feature needs a recent version, its page says which one. A program can also

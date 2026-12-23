@@ -194,8 +194,8 @@ export async function createNightlyReport(client: Client): Promise<void> {
 }
 ```
 
-`client.scheduleHandle(id)` 为一个已有调度返回句柄。TypeScript
-客户端不读取调度的审计历史。
+`client.scheduleHandle(id)` 为一个已有调度返回句柄。该句柄的 `history()`
+会遍历该调度的审计历史，在调度被删除后也可以使用。
 
 </TabItem>
 </Tabs>

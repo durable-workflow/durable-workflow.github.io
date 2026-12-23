@@ -53,9 +53,9 @@ Diese Funktionen kamen später hinzu oder müssen eingeschaltet werden:
 
 | | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| [Workflow-Streams](./polyglot/workflow-streams.md) | Ja | Ja | Ja | Ja | Nein |
-| Einen Workflow [im Test ohne Server](./testing.md) ausführen | Ja | Ja | Ja | Ja | Nein |
-| Die Uhrzeit in einem Workflow lesen | Ja | Ja | Ja | Ja | Nein |
+| [Workflow-Streams](./polyglot/workflow-streams.md) | Ja | Ja | Ja | Ja | Ja |
+| Einen Workflow [im Test ohne Server](./testing.md) ausführen | Ja | Ja | Ja | Ja | Ja |
+| Die Uhrzeit in einem Workflow lesen | Ja | Ja | Ja | Ja | Ja |
 | [Suchattribute](./features/search-attributes.md) registrieren | Mit `dw` | Ja | Ja | Mit `dw` | Mit `dw` |
 
 Braucht eine Funktion eine neuere Version, steht auf ihrer Seite, welche. Ein

@@ -203,7 +203,7 @@ replay:
 | PHP | `$context->replayNow()` devolve o início da execução e depois o horário registrado de cada etapa durável consumida. |
 | Python | `ctx.replay_now()` avança como o do PHP; `ctx.now()` permanece no horário de início da execução. |
 | Rust | `ctx.replay_now()` avança como o do PHP. |
-| TypeScript | Não disponível. Passe o horário como argumento ou registre-o uma vez com `ctx.sideEffect()`. |
+| TypeScript | `ctx.now()` avança como o do PHP. |
 
 Leituras repetidas entre duas etapas duráveis devolvem o mesmo valor, então
 um loop que compara o tempo do workflow com um prazo termina. Quando os
@@ -211,6 +211,8 @@ relógios de PHP, Python e Rust não conseguem comprovar um horário, como logo
 depois de um efeito colateral, eles lançam um erro em vez de adivinhar;
 consulte
 [Tempo de workflow seguro para replay](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
+Nesses casos, o relógio de TypeScript mantém seu último valor; consulte
+[Tempo do workflow](../polyglot/typescript.md#workflow-time).
 
 Não use o tempo do workflow para ordenar eventos: vários eventos podem ter o
 mesmo horário. Ordene-os pelo offset do

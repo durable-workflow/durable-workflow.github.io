@@ -99,7 +99,7 @@ workflow](https://php.durable-workflow.com/build/workflows-activities/#read-repl
 
 | Замість | Використовуйте |
 | --- | --- |
-| `Date.now()`, `new Date()` | Немає: TypeScript SDK не має безпечного для replay годинника. Передайте час як вхідні дані або запишіть його за допомогою `ctx.sideEffect()`. |
+| `Date.now()`, `new Date()` | `ctx.now()` |
 | `setTimeout` | `ctx.sleep()`, `ctx.condition()` |
 | `Math.random()`, `crypto.randomUUID()` | `ctx.sideEffect()` |
 | `Promise.all()`, `Promise.race()` для durable викликів | `ctx.all()`, `ctx.race()`, `ctx.any()`, `ctx.allSettled()` |

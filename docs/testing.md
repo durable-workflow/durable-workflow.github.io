@@ -225,10 +225,28 @@ in the Rust documentation.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-The TypeScript SDK can't run a whole workflow without a Server. Test your
-activities as ordinary functions, your workflows with a
-[development Server](#test-against-a-development-server), and changed code with
-[`replay()`](#service-sdk-replay).
+```ts title="charge-order.test.ts"
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { WorkflowTestEnvironment } from '@durable-workflow/sdk/testing';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge');
+const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, orderId: string, amount: number) => ctx.activity(charge, orderId, amount));
+
+test('charges the order', async () => {
+  const env = new WorkflowTestEnvironment();
+  env.mockActivity(charge, (_ctx, orderId) => `receipt-${orderId}`);
+  const handle = await env.start(chargeOrder, { args: ['1042', 4200] });
+  assert.equal(await handle.result(), 'receipt-1042');
+});
+```
+
+`WorkflowTestEnvironment` runs a workflow and its child workflows in one process
+and skips timer and retry delays. The handle sends signals, queries, updates and
+cancellations. An activity without an implementation or a mock fails the test. See
+[Test workflows in process](./polyglot/typescript.md#in-process-tests) in the
+TypeScript SDK guide.
 
 </TabItem>
 </Tabs>

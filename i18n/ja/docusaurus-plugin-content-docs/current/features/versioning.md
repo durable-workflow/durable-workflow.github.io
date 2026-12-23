@@ -341,23 +341,14 @@ fn a_recorded_order_still_replays() -> Result<(), Box<dyn std::error::Error>> {
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { fromEnvelope } from '@durable-workflow/sdk';
-import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { replay } from '@durable-workflow/sdk/testing';
 import { processOrder } from './process-order.ts';
 
 test('a recorded order still replays', async () => {
   const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
-  // An export calls the field `type`; replay() reads `event_type`.
-  const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
-    ...event,
-    event_type: event.type,
-  }));
 
-  // Compares each step and the final result with the recording.
-  const result = await replay(processOrder, events, {
-    input: [{ id: '1042', amount: 4200 }],
-    decodePayload: (payload) => fromEnvelope(payload),
-  });
+  // Compares each step, its arguments and the final result with the recording.
+  const result = await replay(processOrder, run);
   assert.equal(result.outcome, 'completed', JSON.stringify(result));
 });
 ```
@@ -373,15 +364,19 @@ test('a recorded order still replays', async () => {
 | PHP | はい | はい | テストで比較します | はい |
 | Python | はい | はい | テストで比較します | はい |
 | Rust | はい | はい | はい | はい |
-| TypeScript | はい | いいえ | はい | はい |
+| TypeScript | はい | はい | はい | はい |
 
-アクティビティの引数を意図して変えた場合は、リプレイテストでそのアクティビティの名前を指定します。PHP、Python、Rust の稼働中の Worker は、指定しない限り引数を比較しません。警告をログに記録させることも、`block` を指定して実行を止めることもできます。止めた実行には[修復](#blocked-run)が必要です。
+意図して変更した引数をテストが報告する場合は、そのアクティビティの名前、またはワークフローが別のワークフローに送るシグナルの名前を指定します。稼働中の Worker でも引数を比較できます。既定で比較するのは Go だけで、引数が異なると実行をブロックします。代わりに警告を受け取るには、次のように設定します。
 
-| SDK | リプレイテストで受け入れる | 稼働中の Worker で警告する |
+| SDK | テストで変更を受け入れる | 稼働中の Worker で警告する |
 | --- | --- | --- |
+| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` | `worker.Config{ChangedArguments: worker.ChangedArgumentsWarn}` |
 | PHP | `acceptChangedArguments: ['orders.charge']` | `changedArguments: ChangedArguments::Warn` |
-| Python | `accept_changed_arguments=["orders.charge"]` | `changed_arguments="warn"` |
-| Rust | `.accept_changed_arguments(["orders.charge"])` | `.changed_arguments(ChangedArguments::Warn)` |
+| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` | `Worker(..., changed_arguments="warn")` |
+| Rust | `env.accept_changed_arguments(["orders.charge"])` | `worker.changed_arguments(ChangedArguments::Warn)` |
+| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` | `new Worker({ ..., changedArguments: 'warn' })` |
+
+この設定では、Worker はそのステップをログに記録し、記録済みの結果を使って続行します。どの SDK にも、ほかに「off」と「block」の値があります。「block」では、修復するまで[実行が止まります](#blocked-run)。
 
 一つの記録がカバーするのは、その実行がたどった経路だけです。開いている実行がたどりうる経路ごとに、一つずつ保存してください。古いバージョンに戻す前には、新しいバージョンの記録を使って古いコードをテストします。
 

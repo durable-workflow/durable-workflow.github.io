@@ -208,7 +208,8 @@ export async function createNightlyReport(client: Client): Promise<void> {
 ```
 
 `client.scheduleHandle(id)` gibt ein Handle für einen bestehenden Zeitplan
-zurück. Der TypeScript-Client liest die Audithistorie eines Zeitplans nicht.
+zurück. Dessen `history()` durchläuft die Audithistorie des Zeitplans, auch
+nachdem der Zeitplan gelöscht wurde.
 
 </TabItem>
 </Tabs>

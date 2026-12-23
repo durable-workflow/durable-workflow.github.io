@@ -52,9 +52,9 @@ import SdkSupport from '@site/src/components/SdkSupport';
 
 | | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| [Workflow Streams](./polyglot/workflow-streams.md) | Так | Так | Так | Так | Ні |
-| Виконати workflow [у тесті без Server](./testing.md) | Так | Так | Так | Так | Ні |
-| Прочитати час у workflow | Так | Так | Так | Так | Ні |
+| [Workflow Streams](./polyglot/workflow-streams.md) | Так | Так | Так | Так | Так |
+| Виконати workflow [у тесті без Server](./testing.md) | Так | Так | Так | Так | Так |
+| Прочитати час у workflow | Так | Так | Так | Так | Так |
 | Зареєструвати [search attributes](./features/search-attributes.md) | Через `dw` | Так | Так | Через `dw` | Через `dw` |
 
 Якщо функція потребує недавньої версії, на її сторінці вказано, якої саме.

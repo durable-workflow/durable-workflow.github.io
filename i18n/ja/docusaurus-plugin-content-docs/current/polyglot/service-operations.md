@@ -19,6 +19,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 | PHP SDK | `WorkflowContext::serviceOperation()` | 配列オプション `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | キーワード引数 `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions::new()` に対する `options.target_namespace = Some("billing".into())`（[Rust ドキュメント](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)） |
+| TypeScript SDK | 0.6.0 以降: `ctx.serviceOperation(...)`（[TypeScript SDK ガイド](./typescript.md#service-operations)） | オプション `namespace: 'billing'` |
 
 :::note 呼び出し可能なキャリア
 Server はリリース 3.64.0 から、ワークフローコードに記述したサービス呼び出しを実行します。リリース 3.68.0 からは、呼び出し可能なキャリア（`invocable_http`）にバインドされた操作も実行します。運用者が `DW_INVOCABLE_CARRIERS_PATH` で指定するファイルに記載したキャリアに呼び出しを送信し、キャリアの結果で呼び出しが完了または失敗します。ワークフローの入力がエンドポイントを指定することはありません。バインディングは設定済みのキャリアを名前で選び、そのキャリアは呼び出しの対象 namespace を記載している必要があります。設定済みのキャリアを指定しないバインディングへの呼び出しは、それ以前のリリースでのすべてのキャリア呼び出しを含め、すぐに `invocable_carrier_unavailable` で失敗し、ワークフローはこれを捕捉できます。キャリアファイル、送信時の安全規則、制限については、Server リファレンスの [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) を参照してください。
@@ -67,7 +68,7 @@ curl --fail-with-body -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/service-endpoint
 
 PHP SDK の既定値は `mode_override=sync` と `wait_for=completed` です。Python は `mode='sync'` と `wait_for='completed'` を使います。どちらもサービスが永続的な終端結果に達するまで中断し、元の呼び出し位置で記録済みの結果または型付きの失敗をリプレイします。保留中や開始済みの呼び出しは業務上の成功結果ではありません。
 
-受け付けだけを待つ場合、PHP は `wait_for='accepted'` または `mode_override='async'` を使います。Python は `wait_for='accepted'`、`mode='async'`、ヘルパー `start_nexus_operation()` に対応します。確認用に返された呼び出し id を保存してください。後の完了は呼び出し元の元の記録済み受け付けを置き換えません。ワークフロー判断に対象結果が必要なら、完了待ちを選びます。
+受け付けだけを待つ場合、PHP は `wait_for='accepted'` または `mode_override='async'` を使います。Python は `wait_for='accepted'`、`mode='async'`、ヘルパー `start_nexus_operation()` に対応します。TypeScript には `ctx.startServiceOperation()` があります。確認用に返された呼び出し id を保存してください。後の完了は呼び出し元の元の記録済み受け付けを置き換えません。ワークフロー判断に対象結果が必要なら、完了待ちを選びます。
 
 上記のように、カタログの `deadline_policy` でサービス実行を制限します。正の整数 `timeout_seconds` またはオフセット付き RFC3339 `deadline_at` のどちらか一つだけを指定できます。ランタイムは元の受け付けから一つの `call_deadline_at` を記録します。リプレイ、再試行、後のカタログ編集でリセットされることはありません。null ポリシーは新しいサービス期限を作りません。
 
@@ -75,7 +76,7 @@ PHP SDK の既定値は `mode_override=sync` と `wait_for=completed` です。P
 
 ## 失敗、再試行、冪等性 {#failures-retries-and-idempotency}
 
-PHP はサービスの終端失敗を `ServiceOperationFailed` で公開し、Python は yield の位置で `NexusOperationFailed` を送出します。エラーを処理するときは型付きの詳細と呼び出し id を保持してください。想定内の業務上の失敗はワークフローコードで扱い、想定外のものはワークフローの失敗として残せます。
+PHP はサービスの終端失敗を `ServiceOperationFailed` で公開し、Python は yield の位置で `NexusOperationFailed` を送出します。TypeScript は `ServiceOperationFailure` をスローします。エラーを処理するときは型付きの詳細と呼び出し id を保持してください。想定内の業務上の失敗はワークフローコードで扱い、想定外のものはワークフローの失敗として残せます。
 
 記録済みのサービス再試行ポリシーはランタイムが管理します。ワークフローコード内に二重の HTTP 再試行ループを加えないでください。通常の呼び出しでは PHP と Python が安定したキーを生成します。アプリケーションがキーを指定する場合、再試行とリプレイで対象、リクエスト、意図する操作を同一に保ちます。新しいキーは新たな業務リクエストであり、失われた確認の復旧ではありません。
 
