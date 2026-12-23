@@ -31,6 +31,8 @@ export DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080
 export DURABLE_WORKFLOW_AUTH_TOKEN=dev-token
 ```
 
+インストーラーがもう 1 つ手順を求めた場合は、先へ進む前に実行してください。
+
 ## 1. Worker を動かす {#run-the-worker}
 
 このプログラムは Worker だけです。動き続けて、すべての注文の処理を引き受けます。
@@ -345,10 +347,8 @@ async fn main() -> Result<()> {
 
     worker.register_activity("orders.check-stock", |ctx, input| async move {
         let attempt = ctx.retry_info().attempt_number();
-        println!(
-            "check stock for {}, attempt {}",
-            input[0]["order_id"], attempt
-        );
+        let order_id = input[0]["order_id"].as_str().unwrap_or_default();
+        println!("check stock for {order_id}, attempt {attempt}");
         if attempt < 3 {
             return Err(Error::activity_handler("the stock service doesn't answer"));
         }
@@ -451,7 +451,7 @@ check stock for order-1, attempt 2
 check stock for order-1, attempt 3
 ```
 
-このプログラムは、最初の 2 回の試行をわざと失敗させます。コード内のオプションでは、試行を 2 秒間隔で 5 回まで、1 回あたり 30 秒までに設定しています。最後の試行も失敗すると、エラーはワークフローに渡ります。ワークフローがそのエラーを処理しなければ、ワークフローも失敗します。
+このプログラムは、最初の 2 回の試行をわざと失敗させます。そのため、Worker のログにもエラーが 2 つ出ます。コード内のオプションでは、試行を 2 秒間隔で 5 回まで、1 回あたり 30 秒までに設定しています。最後の試行も失敗すると、エラーはワークフローに渡ります。ワークフローがそのエラーを処理しなければ、ワークフローも失敗します。
 
 ## 3. 注文が待っている間に Worker を再起動する {#restart-the-worker}
 

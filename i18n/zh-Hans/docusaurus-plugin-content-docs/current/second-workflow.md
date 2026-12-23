@@ -31,6 +31,8 @@ export DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080
 export DURABLE_WORKFLOW_AUTH_TOKEN=dev-token
 ```
 
+如果安装程序要求再执行一步，请先完成它，然后再继续。
+
 ## 1. 运行 Worker {#run-the-worker}
 
 这个程序只是一个 Worker。它会一直运行，处理每个订单的工作。
@@ -345,10 +347,8 @@ async fn main() -> Result<()> {
 
     worker.register_activity("orders.check-stock", |ctx, input| async move {
         let attempt = ctx.retry_info().attempt_number();
-        println!(
-            "check stock for {}, attempt {}",
-            input[0]["order_id"], attempt
-        );
+        let order_id = input[0]["order_id"].as_str().unwrap_or_default();
+        println!("check stock for {order_id}, attempt {attempt}");
         if attempt < 3 {
             return Err(Error::activity_handler("the stock service doesn't answer"));
         }
@@ -451,7 +451,7 @@ check stock for order-1, attempt 2
 check stock for order-1, attempt 3
 ```
 
-程序故意让前两次尝试失败。代码中的选项允许尝试五次，每次间隔两秒，每次限时 30 秒。最后一次尝试仍失败时，错误会传到你的工作流；如果工作流不处理该错误，它就会失败。
+程序故意让前两次尝试失败，因此 Worker 也会记录两条错误。代码中的选项允许尝试五次，每次间隔两秒，每次限时 30 秒。最后一次尝试仍失败时，错误会传到你的工作流；如果工作流不处理该错误，它就会失败。
 
 ## 3. 在订单等待时重启 Worker {#restart-the-worker}
 

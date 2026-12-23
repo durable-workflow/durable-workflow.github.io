@@ -54,13 +54,16 @@ docker run -d --name durable-workflow-server \
   -e DW_AUTH_TOKEN=dev-token \
   -e DW_WATERLINE_ENABLED=true \
   -e DW_WATERLINE_COOKIE_SECURE=false \
-  %%artifact.serverDockerHubImage%%
-
-until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
+  %%artifact.serverDockerHubImage%% &&
+until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done &&
 echo "The Server is ready."
 ```
 
-1 分たっても準備が完了しない場合は、`docker logs durable-workflow-server` で原因を確認できます。ポート 8080 がすでに使われている場合は、先にそのプログラムを停止してください。
+`The Server is ready.` が表示されない場合は、次を確認してください。
+
+- **Docker がデーモンまたは API に接続できないと表示する:** 先に Docker を起動してください。
+- **`address already in use` または `port is already allocated`:** 別のプログラムがポート 8080 を使っています。以前に起動した Server かもしれません。`docker ps` で確認できます。それを停止してから、このブロックをもう一度実行してください。
+- **1 分たっても何も起こらない:** `docker logs durable-workflow-server` で原因を確認できます。
 
 `dev-token` は、プログラムが使うパスワードです。二つの `WATERLINE` 設定は、手順 3 の Web ページを有効にし、HTTPS なしでサインインできるようにします。Server はこのマシンからの接続だけを受け付けます。ほかの人も使えるように運用するには、[Server](/docs/polyglot/server/) を読んでください。
 
@@ -310,7 +313,7 @@ trap - EXIT
 </TabItem>
 <TabItem value="python" label="Python">
 
-必要な環境：Python 3.10 以降。このプログラムは Worker とクライアントを同じプロセスで動かしますが、公開 Worker API とコントロールプレーン API を通じて Server と通信します。
+必要な環境：Python 3.10 以降。古い Python では、pip が `No matching distribution found` と表示します。このプログラムは Worker とクライアントを同じプロセスで動かしますが、公開 Worker API とコントロールプレーン API を通じて Server と通信します。Debian と Ubuntu では、先に `python3-venv` をインストールしてください：`sudo apt install python3-venv`。
 
 1. **SDK をインストールします。**
 
@@ -512,7 +515,7 @@ cargo run
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-必要な環境：Node.js 22.18 以降。この例は、同じ Node.js プロセスで Worker とクライアントを動かします。Node.js は型を取り除いて TypeScript ファイルを直接実行するため、ビルド手順はありません。
+必要な環境：Node.js 22.18 以降。古いバージョンでは `Unknown file extension ".ts"` と表示されて止まります。この例は、同じ Node.js プロセスで Worker とクライアントを動かします。Node.js は型を取り除いて TypeScript ファイルを直接実行するため、ビルド手順はありません。
 
 1. **SDK をインストールします。**
 

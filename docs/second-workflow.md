@@ -36,6 +36,8 @@ export DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080
 export DURABLE_WORKFLOW_AUTH_TOKEN=dev-token
 ```
 
+If the installer asks for one more step, do it before you go on.
+
 ## 1. Run the worker {#run-the-worker}
 
 This program is only a worker. It keeps running and takes the work of every
@@ -351,10 +353,8 @@ async fn main() -> Result<()> {
 
     worker.register_activity("orders.check-stock", |ctx, input| async move {
         let attempt = ctx.retry_info().attempt_number();
-        println!(
-            "check stock for {}, attempt {}",
-            input[0]["order_id"], attempt
-        );
+        let order_id = input[0]["order_id"].as_str().unwrap_or_default();
+        println!("check stock for {order_id}, attempt {attempt}");
         if attempt < 3 {
             return Err(Error::activity_handler("the stock service doesn't answer"));
         }
@@ -459,10 +459,10 @@ check stock for order-1, attempt 2
 check stock for order-1, attempt 3
 ```
 
-The program lets the first two attempts fail. The options in the code allow
-five attempts, two seconds apart, and give each one 30 seconds. After the last
-attempt the error would reach your workflow, and a workflow that doesn't handle
-it fails.
+The program lets the first two attempts fail, so the worker also logs two
+errors. The options in the code allow five attempts, two seconds apart, and give
+each one 30 seconds. After the last attempt the error would reach your workflow,
+and a workflow that doesn't handle it fails.
 
 ## 3. Restart the worker while the order waits {#restart-the-worker}
 

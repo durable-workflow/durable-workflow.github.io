@@ -131,12 +131,10 @@ python -m pytest test_orders.py
 
 ### `yield` antes de cada etapa {#yield}
 
-`run` é um método comum com `def`, não com `async def`. Coloque `yield` antes de
-cada etapa, também antes de `ctx.sleep(…)` e `ctx.patched(…)`. Se você esquecer
-um, o workflow não avança, e o erro informa a linha. Mas, se `run` não
-tiver nenhum `yield`, o workflow termina sem executar as etapas, e você não vê
-nenhum erro. As atividades podem ser
-`def` ou `async def`.
+`run` é um método comum com `def`, não com `async def`. Coloque `yield` antes de cada
+etapa, também antes de `ctx.sleep(…)` e `ctx.patched(…)`. Se você esquecer um, o
+workflow não avança, e o erro informa a linha. As atividades podem ser `def` ou `async
+def`.
 
 ### Código que aceita replay {#replay-safe-code}
 
