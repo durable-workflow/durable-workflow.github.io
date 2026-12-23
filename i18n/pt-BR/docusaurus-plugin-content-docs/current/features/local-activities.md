@@ -65,8 +65,7 @@ de no máximo sete dias, um backoff de retentativa de no máximo 86.400
 segundos e detalhes de falha de no máximo 64 KiB. Ele recusa uma conclusão
 cujo comando viole esses limites e não registra nada dela.
 
-Workers que também executam [cancelamento cooperativo](./cancel-and-terminate.md)
-podem usar o caminho preparado que o Server anuncia como
+Os workers também podem usar o caminho preparado que o Server anuncia como
 `prepared_local_activities`. Nele, o Server admite cada tentativa antes de o
 callback rodar e registra seus heartbeats e seu resultado à medida que
 acontecem. Esse é o caminho que uma atividade local segue dentro de um escopo
@@ -151,7 +150,7 @@ Todo worker de PHP oferece suporte a atividades locais; não é preciso optar
 pelo recurso. `localActivity()` aceita `retry_policy`,
 `start_to_close_timeout`, `schedule_to_close_timeout` e `heartbeat_timeout`, e
 lança `InvalidArgumentException` para qualquer outra opção. Um worker criado
-com `enableCooperativeCancellation: true` e
+com `activityProcesses: true` e
 `enablePreparedLocalActivities: true` usa o caminho preparado, que também
 permite uma `cancellation_policy`.
 

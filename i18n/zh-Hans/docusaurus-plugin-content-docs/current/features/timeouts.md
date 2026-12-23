@@ -198,14 +198,14 @@ Server 不会先恢复工作流代码。当 Server 强制执行截止时间时�
 - 运行仍然以 `failed` 关闭，关闭原因为 `timed_out`，并带有终态 `WorkflowTimedOut`。
   该事件上的 `timeout_cleanup` 对象以及 describe 中的 `run.timeout_cleanup`
   记录清理结果：`completed`、`failed`、`expired`（超时本身在清理完成之前已过）
-  或 `preempted`（立即取消或终止提前中断了清理）。
+  或 `preempted`（终止提前中断了清理）。
 
 `completed` 表示工作流代码在清理截止时间之前返回，或重新抛出了该中断。
 它不能证明清理代码已经运行：如果工作流当时阻塞的等待已经解决，
 代码可能在没有收到中断的情况下返回。请让补偿保持幂等，
 并在工作截止时间之后可能返回的每条路径上执行它。
 
-启用协作式取消时，Go、PHP、Python 和 Rust 的 Worker 会声明 `timeout_cleanup`。运行工作流的 TypeScript Worker 始终会声明它。接纳检查只确认队列上至少有一个存活的 Worker 支持它，
+每个运行工作流的 Worker 都会声明 `timeout_cleanup`。接纳检查只确认队列上至少有一个存活的 Worker 支持它，
 因此在某个队列上启动带有 `timeout_cleanup_seconds` 的运行之前，请先升级该队列上的所有 Worker。
 
 全部五种 SDK 都可以在启动、signal-with-start 和子工作流启动时设置该清理时限：<SdkSupport feature="timeout_cleanup_on_start" />。

@@ -189,7 +189,7 @@ filho, e cria a primeira tarefa de workflow do filho.
 | `workflow_id` | string segura para URL, até 128 caracteres | não | O ID de workflow do filho. Um ID já em uso é `409 child_workflow_id_unavailable`. |
 | `queue` | string, até 191 caracteres | não | A fila de tarefas do filho. O padrão é a do pai. |
 | `payload_codec` | `avro` | não | Qualquer outro valor é `422 invalid_child_payload_codec`. |
-| `parent_close_policy` | `abandon`, `request_cancel`, `request_cancellation` ou `terminate` | não | O que acontece com o filho quando o pai é fechado. Padrão `abandon`. |
+| `parent_close_policy` | `abandon`, `request_cancellation` ou `terminate` | não | O que acontece com o filho quando o pai é fechado. Padrão `abandon`. |
 | `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` ou `abandon` | não | Como o cancelamento do pai chega ao filho. Padrão `abandon`. |
 | `retry_policy` | objeto | não | O mesmo formato de `schedule_activity`. As novas tentativas seguem uma execução filha com falha. |
 | `execution_timeout_seconds` | inteiro ≥ 1 | não | Limite para a execução inteira do filho. |

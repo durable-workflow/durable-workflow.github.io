@@ -42,7 +42,7 @@ mientras los migras de uno en uno.
 | `Wait::resume_url` | `DurableWorkflow::signal_url(id, run_id, name, value, expires)` y `signal_url::routes` | Un enlace firmado para una señal a una ejecución. `GET` pide confirmación y `POST` envía la señal una vez. |
 | `webhook_url` | Una ruta de tu aplicación que llama a `DurableWorkflow::signal` o `update` | Tú eliges la URL, su autenticación y su validación. |
 | `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | Devuelve `None` cuando vence el plazo, como hace Laravel. |
-| `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | También hay ámbitos de cancelación cooperativa. |
+| `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | El workflow puede hacer limpieza. También hay ámbitos de cancelación. |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`, el historial de ejecución y Waterline | |
 | `OnboardUser { .. }.start().await` | `workflows.start("users.onboard", input).await` | Inicia en la cola de tareas configurada con un ID generado, salvo que `StartOptions` indique otros valores. |
 | `workflow::fake()` y `assert_started` | `DurableWorkflow::fake(&app)` y `assert_workflow_started` | Consulta [Probar con el fake](#test-with-the-fake). |

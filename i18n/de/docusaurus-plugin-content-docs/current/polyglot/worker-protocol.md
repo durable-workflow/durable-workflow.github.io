@@ -474,10 +474,8 @@ Die Richtlinie wird beim Planen der Aktivität aufgezeichnet. Behalten Sie deren
 
 `start_child_workflow` akzeptiert optional `parent_close_policy`, `retry_policy`,
 `execution_timeout_seconds` und `run_timeout_seconds`. `parent_close_policy`
-ist `abandon`, `request_cancel`, `request_cancellation` oder `terminate`.
-`request_cancel` schließt das Kind sofort. `request_cancellation` fordert
-kooperative Bereinigung mit ursprünglicher Abbruchidentität und Frist an.
-Siehe [Kooperativer Abbruch](/docs/features/cancel-and-terminate). Die
+ist `abandon`, `request_cancellation` oder `terminate`. Siehe
+[Parent-Close-Richtlinie](/docs/features/child-workflows/#parent-close-policy). Die
 Kind-Wiederholungsrichtlinie nutzt dieselbe Objektstruktur aus `max_attempts`,
 `backoff_seconds` und `non_retryable_error_types` wie Aktivitäten. Wartezeiten
 für Wiederholungen gelten nach einem fehlgeschlagenen Kindlauf. Ungültige

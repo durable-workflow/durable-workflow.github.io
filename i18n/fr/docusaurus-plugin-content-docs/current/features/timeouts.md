@@ -234,7 +234,7 @@ jamais de temps après celui-ci :
   cet événement, et `run.timeout_cleanup` dans describe, enregistrent le
   résultat du nettoyage : `completed`, `failed`, `expired` (le délai
   d’expiration lui-même est passé avant la fin du nettoyage) ou `preempted`
-  (une annulation ou un arrêt forcé immédiat l’a interrompu).
+  (un arrêt forcé l’a interrompu).
 
 `completed` signifie que le code de workflow a retourné ou relancé
 l’interruption avant l’échéance de nettoyage. Cela ne prouve pas que le code
@@ -243,8 +243,7 @@ bloqué était déjà résolue, le code peut retourner sans recevoir
 l’interruption. Rendez la compensation idempotente et exécutez-la sur chaque
 chemin qui peut retourner après l’échéance du travail.
 
-Les workers Go, PHP, Python et Rust annoncent `timeout_cleanup` quand l’annulation coopérative est activée.
-Les workers TypeScript qui exécutent des workflows l’annoncent toujours. L’admission vérifie seulement qu’au
+Tout worker qui exécute des workflows annonce `timeout_cleanup`. L’admission vérifie seulement qu’au
 moins un worker actif de la file la prend en charge : mettez donc à jour chaque worker d’une file avant d’y
 démarrer des exécutions avec `timeout_cleanup_seconds`.
 

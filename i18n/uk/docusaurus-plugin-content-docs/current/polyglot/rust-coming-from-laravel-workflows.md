@@ -42,7 +42,7 @@ service provider, точку входу `DurableWorkflow`, яку можна і�
 | `Wait::resume_url` | `DurableWorkflow::signal_url(id, run_id, name, value, expires)` і `signal_url::routes` | Підписане посилання для одного signal до одного запуску. `GET` просить підтвердження, а `POST` надсилає signal один раз. |
 | `webhook_url` | Маршрут у вашому застосунку, який викликає `DurableWorkflow::signal` або `update` | Ви обираєте URL, його автентифікацію та валідацію. |
 | `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | Повертає `None`, коли минає строк, як і Laravel. |
-| `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | Також доступні cooperative cancellation scopes. |
+| `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | Workflow може виконати очищення. Також доступні області скасування. |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`, історія запуску та Waterline | |
 | `OnboardUser { .. }.start().await` | `workflows.start("users.onboard", input).await` | Запускає у налаштованій task queue зі згенерованим ID, якщо `StartOptions` не задають інше. |
 | `workflow::fake()` і `assert_started` | `DurableWorkflow::fake(&app)` і `assert_workflow_started` | Див. [Тестування з fake](#test-with-the-fake). |

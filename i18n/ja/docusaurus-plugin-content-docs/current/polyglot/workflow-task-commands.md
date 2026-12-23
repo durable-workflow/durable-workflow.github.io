@@ -127,7 +127,7 @@ Native Server は、何かを変更する前に完了全体を検査します。
 | `workflow_id` | 最大128文字の URL セーフな string | いいえ | 子のワークフロー ID。すでに使われている ID は `409 child_workflow_id_unavailable`。 |
 | `queue` | 最大191文字の string | いいえ | 子のタスクキュー。既定は親のもの。 |
 | `payload_codec` | `avro` | いいえ | ほかの値は `422 invalid_child_payload_codec`。 |
-| `parent_close_policy` | `abandon`、`request_cancel`、`request_cancellation` または `terminate` | いいえ | 親が閉じたときに子がどうなるか。既定は `abandon`。 |
+| `parent_close_policy` | `abandon`、`request_cancellation` または `terminate` | いいえ | 親が閉じたときに子がどうなるか。既定は `abandon`。 |
 | `cancellation_policy` | `try_cancel`、`wait_cancellation_completed` または `abandon` | いいえ | 親のキャンセルが子にどう届くか。既定は `abandon`。 |
 | `retry_policy` | object | いいえ | `schedule_activity` と同じ形式。再試行は子の実行が失敗した後に行われる。 |
 | `execution_timeout_seconds` | 1以上の整数 | いいえ | 子の実行全体の上限。 |

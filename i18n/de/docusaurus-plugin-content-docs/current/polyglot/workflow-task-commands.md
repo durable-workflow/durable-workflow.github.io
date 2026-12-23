@@ -196,7 +196,7 @@ erzeugt den ersten Workflow-Task des Kindes.
 | `workflow_id` | URL-sichere Zeichenfolge, bis zu 128 Zeichen | nein | Die Workflow-ID des Kindes. Eine bereits verwendete ist `409 child_workflow_id_unavailable`. |
 | `queue` | Zeichenfolge, bis zu 191 Zeichen | nein | Die Task-Warteschlange des Kindes. Standard ist die des Elternlaufs. |
 | `payload_codec` | `avro` | nein | Jeder andere Wert ist `422 invalid_child_payload_codec`. |
-| `parent_close_policy` | `abandon`, `request_cancel`, `request_cancellation` oder `terminate` | nein | Was mit dem Kind geschieht, wenn der Elternlauf schließt. Standard `abandon`. |
+| `parent_close_policy` | `abandon`, `request_cancellation` oder `terminate` | nein | Was mit dem Kind geschieht, wenn der Elternlauf schließt. Standard `abandon`. |
 | `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` oder `abandon` | nein | Wie der Abbruch des Elternlaufs das Kind erreicht. Standard `abandon`. |
 | `retry_policy` | Objekt | nein | Dieselbe Struktur wie bei `schedule_activity`. Wiederholungen folgen auf einen fehlgeschlagenen Kindlauf. |
 | `execution_timeout_seconds` | Ganzzahl ≥ 1 | nein | Grenze für die gesamte Ausführung des Kindes. |

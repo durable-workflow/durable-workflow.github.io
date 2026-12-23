@@ -248,13 +248,14 @@ Server はどちらも `PT30M` や `P1D` のような ISO 8601 の期間とし�
 | `skip` | 実行を開始せず、スキップを記録します。既定値です。 |
 | `buffer_one` | 開いている実行が閉じるまで開始を一つ保留します。それ以降の発火は `buffer_full` としてスキップされます。 |
 | `buffer_all` | すべての開始を保留し、各実行が閉じるたびに一つずつ順に実行します。 |
-| `cancel_other` | 開いている実行をキャンセルしてから、新しい実行を開始します。 |
+| `cancel_other` | 開いている実行をキャンセルし、クリーンアップをさせてから、新しい実行を開始します。 |
 | `terminate_other` | 開いている実行を強制終了してから、新しい実行を開始します。 |
 | `allow_all` | 状況に関係なく新しい実行を開始します。 |
 
-`cancel_other` と `terminate_other` は、理由 "Schedule overlap: cancel_other policy applied."
-（または `terminate_other`）で開いている実行をただちに閉じます。
-[キャンセルと強制終了](./cancel-and-terminate.md)を参照してください。Go クライアントでは
+`cancel_other` では、開いている実行が閉じるまで、最長 10 分、開始を待ちます。その間にスケジュールが
+もう一度発火すると、新しい開始が待機中の開始に取って代わり、待機中だったものはスキップとして記録
+されます。`terminate_other` は開いている実行をただちに閉じます。
+[ワークフローをキャンセルする](./cancel-and-terminate.md)を参照してください。Go クライアントでは
 ポリシーの名前は `client.ScheduleOverlapSkip`、`ScheduleOverlapBufferOne` などで、ほかの
 クライアントは文字列を受け取ります。
 

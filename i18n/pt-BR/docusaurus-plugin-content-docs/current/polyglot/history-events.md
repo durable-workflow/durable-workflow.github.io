@@ -244,8 +244,9 @@ Payload: `workflow_command_id`, `timeout_kind`, `work_deadline_at`,
 
 ### `CancelRequested` {#cancelrequested}
 
-Gravado por `POST /api/workflows/{workflow_id}/cancel` ou pela política de
-fechamento do pai `cancel`. `WorkflowCancelled` vem logo em seguida.
+Gravado quando uma execução cancelada não tem nada para limpar: nenhum worker a
+pegou ainda, ou ela é uma atividade iniciada sozinha. `WorkflowCancelled` vem logo
+em seguida.
 
 Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 `command_type: "cancel"` e `reason` opcional.
@@ -253,12 +254,13 @@ Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 ### `WorkflowCancelled` {#workflowcancelled}
 
 Gravado quando a execução é fechada como cancelada: logo depois de
-`CancelRequested` ou quando um cancelamento cooperativo termina. Fecha a
+`CancelRequested` ou quando a limpeza termina. Fecha a
 execução.
 
 Payload: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "cancelled"`, `exception_type: "workflow_cancelled"`,
-`message` e `reason` opcional. Um fechamento cooperativo acrescenta
+`failure_category`, `closed_reason`, `exception_type: "workflow_cancelled"`,
+`message` e `reason` opcional. `closed_reason` é `cancelled`, ou
+`cleanup_timed_out` quando o limite de tempo acabou. Um fechamento depois de uma limpeza acrescenta
 `cancellation_cleanup` com `request_id`, `outcome` (`completed`,
 `deadline_expired`, `not_delivered` ou `unavailable`),
 `cleanup_deadline_at`, `delivery_history_event_id`, `delivery_sequence` e
@@ -313,8 +315,8 @@ Veja [Cancelamento cooperativo](../features/cancel-and-terminate.md).
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 
-Gravado por `POST /api/workflows/{workflow_id}/request-cancellation`, pelo
-cancelamento de um pai que chega a um filho ou quando a limpeza de timeout
+Gravado por `POST /api/workflows/{workflow_id}/cancel`, pelo cancelamento ou
+fechamento de um pai que chega a um filho, por um agendamento com `cancel_other` ou quando a limpeza de timeout
 começa. Dá à execução uma tarefa de workflow.
 
 Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,

@@ -895,7 +895,7 @@ export const placeOrder = defineWorkflow('checkout.place-order', async (ctx, ord
 
 - **取り消しのステップも失敗することがあります。** リトライ回数を十分に確保し、冪等にしてください。
 - **成功したステップが、失敗したように見えることがあります。** たとえば、決済プロバイダーが代金を受け取った後にタイムアウトした場合です。このとき、Saga にはまだ取り消しのステップが登録されていません。[結果が不確かなステップ](./features/sagas.md#uncertain-forward-outcomes)を参照してください。
-- **実行を強制終了すると、取り消しのステップは実行されません。** 取り消しも実行したい場合は、[キャンセル要求](./features/cancel-and-terminate.md#request-cancellation)を使ってください。
+- **実行を強制終了すると、取り消しのステップは実行されません。** 取り消しも実行したい場合は、[キャンセル](./features/cancel-and-terminate.md#cancel)してください。
 
 **関連ページ：** 各 SDK のヘルパーと失敗時の動作については [Saga](./features/sagas.md)
 

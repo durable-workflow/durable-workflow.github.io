@@ -65,9 +65,7 @@ heartbeat-ів на спробу й на команду, час спроби а�
 невдачі щонайбільше 64 KiB. Він відхиляє завершення, команда якого порушує ці
 межі, і нічого з нього не записує.
 
-Worker-и, які також підтримують
-[кооперативне скасування](./cancel-and-terminate.md), можуть використовувати
-підготовлений шлях, який Server оголошує як `prepared_local_activities`. На
+Worker-и можуть також використовувати підготовлений шлях, який Server оголошує як `prepared_local_activities`. На
 ньому Server допускає кожну спробу до запуску callback і записує її
 heartbeat-и та результат у міру того, як вони відбуваються. Саме цим шляхом
 іде локальна activity всередині області скасування або паралельної групи, якщо
@@ -152,7 +150,7 @@ final class CheckAddressWorkflow
 `localActivity()` приймає `retry_policy`, `start_to_close_timeout`,
 `schedule_to_close_timeout` і `heartbeat_timeout` та викидає
 `InvalidArgumentException` для будь-якого іншого параметра. Worker, створений
-з `enableCooperativeCancellation: true` і `enablePreparedLocalActivities: true`,
+з `activityProcesses: true` і `enablePreparedLocalActivities: true`,
 використовує підготовлений шлях, який також дозволяє `cancellation_policy`.
 
 Не використовуйте локальні activity й області скасування в одному PHP workflow. Запуск

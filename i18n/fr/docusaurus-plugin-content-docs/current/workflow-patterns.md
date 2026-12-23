@@ -945,8 +945,7 @@ Points d’attention :
 - **Une étape peut réussir et sembler avoir échoué,** par exemple quand son délai expire après que
   le prestataire a encaissé l’argent. La saga n’a enregistré aucune annulation pour elle. Consultez
   [les étapes au résultat incertain](./features/sagas.md#uncertain-forward-outcomes).
-- **L’arrêt forcé d’une exécution saute les étapes d’annulation.** Utilisez une
-  [demande d’annulation](./features/cancel-and-terminate.md#request-cancellation) si vous voulez
+- **L’arrêt forcé d’une exécution saute les étapes d’annulation.** [Annulez-la](./features/cancel-and-terminate.md#cancel) si vous voulez
   qu’elles s’exécutent.
 
 **À lire aussi :** [Sagas](./features/sagas.md), avec l’utilitaire de chaque SDK et ses règles en

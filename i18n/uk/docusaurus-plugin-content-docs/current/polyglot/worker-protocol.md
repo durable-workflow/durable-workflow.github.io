@@ -504,11 +504,8 @@ selections описуються полями команд-учасників; д
 
 `start_child_workflow` приймає необов'язкові `parent_close_policy`,
 `retry_policy`, `execution_timeout_seconds` та `run_timeout_seconds`.
-`parent_close_policy` є `abandon`, `request_cancel`,
-`request_cancellation` або `terminate`. `request_cancel` закриває child
-негайно. `request_cancellation` запитує кооперативне cleanup з початковими
-ідентичністю cancellation та deadline. Дивіться
-[кооперативне скасування](/docs/features/cancel-and-terminate).
+`parent_close_policy` є `abandon`, `request_cancellation` або `terminate`. Дивіться
+[політику закриття батьківського workflow](/docs/features/child-workflows/#parent-close-policy).
 Child retry policy використовує той самий об'єкт `max_attempts`,
 `backoff_seconds` та `non_retryable_error_types`, що й activities.
 Retry backoff діє після невдалого child run. Некоректні child start commands

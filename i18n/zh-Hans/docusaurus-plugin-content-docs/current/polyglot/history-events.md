@@ -136,15 +136,15 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 ### `CancelRequested` {#cancelrequested}
 
-由 `POST /api/workflows/{workflow_id}/cancel` 写入，或由父运行的 `cancel` 父级关闭策略写入。随后立即写入 `WorkflowCancelled`。
+当被取消的运行没有什么需要清理时写入：还没有 Worker 领取它，或者它是单独启动的活动。随后立即写入 `WorkflowCancelled`。
 
 负载：`workflow_command_id`、`workflow_instance_id`、`workflow_run_id`、`command_type: "cancel"` 和可选的 `reason`。
 
 ### `WorkflowCancelled` {#workflowcancelled}
 
-在运行以已取消状态关闭时写入：紧接在 `CancelRequested` 之后，或在协作式取消结束时。关闭运行。
+在运行以已取消状态关闭时写入：紧接在 `CancelRequested` 之后，或在清理结束时。关闭运行。
 
-负载：`workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason: "cancelled"`、`exception_type: "workflow_cancelled"`、`message` 和可选的 `reason`。协作式关闭还会增加 `cancellation_cleanup`，带 `request_id`、`outcome`（`completed`、`deadline_expired`、`not_delivered` 或 `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence` 和 `finished_at`。
+负载：`workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason`、`exception_type: "workflow_cancelled"`、`message` 和可选的 `reason`。`closed_reason` 为 `cancelled`；如果时间限制已用完，则为 `cleanup_timed_out`。清理之后的关闭还会增加 `cancellation_cleanup`，带 `request_id`、`outcome`（`completed`、`deadline_expired`、`not_delivered` 或 `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence` 和 `finished_at`。
 
 ### `TerminateRequested` {#terminaterequested}
 
@@ -182,7 +182,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 
-由 `POST /api/workflows/{workflow_id}/request-cancellation` 写入，在父运行的取消到达子运行时写入，或在超时清理开始时写入。给运行一个工作流任务。
+由 `POST /api/workflows/{workflow_id}/cancel` 写入，在父运行的取消或关闭到达子运行时写入，由带有 `cancel_other` 的调度写入，或在超时清理开始时写入。给运行一个工作流任务。
 
 负载：`workflow_command_id`、`workflow_instance_id`、`workflow_run_id`、`command_type: "request_cancellation"`、`cleanup_deadline_at`、可选的 `reason`，以及 `cancellation`：取消上下文，带 `schema`、`request_id`、`root_request_id`、`root_workflow_instance_id`、`root_workflow_run_id`、`parent_request_id`、`reason`、`requester`、`source`、`requested_at`、`cleanup_deadline_at`、`lineage`，超时情况下还带 `cause`。
 

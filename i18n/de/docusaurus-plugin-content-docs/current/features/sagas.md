@@ -51,7 +51,7 @@ entscheidet, ob sie die Gelegenheit dazu bekommt:
 | Wie der Lauf endet | Kompensation |
 | --- | --- |
 | Eine Aktivität oder ein Kind-Workflow schlägt fehl | Workflow-Code fängt den Fehlschlag ab und kompensiert. |
-| Eine Abbruchanforderung | Workflow-Code erhält die Anforderung bei seinem nächsten dauerhaften Aufruf und kann vor der Aufräumfrist kompensieren. Aktivitäten sind Aufräumbefehle, daher nimmt der Server sie an; neue Kind-Workflows lehnt er ab. Siehe [Abbrechen und Beenden](./cancel-and-terminate.md#request-cancellation). |
+| Abbrechen | Workflow-Code erhält die Anforderung bei seinem nächsten dauerhaften Aufruf und kann vor der Aufräumfrist kompensieren. Aktivitäten sind Aufräumbefehle, daher nimmt der Server sie an; neue Kind-Workflows lehnt er ab. Siehe [Einen Workflow abbrechen](./cancel-and-terminate.md#cancel). |
 | Ein sofortiges Abbrechen oder Beenden | Der Lauf wird sofort geschlossen. Workflow-Code läuft nicht, daher wird nichts kompensiert. |
 | Ein Ausführungs- oder Lauf-Timeout des Workflows | Der Lauf wird sofort geschlossen, es sei denn, er wurde mit einem [Budget für fristgesteuertes Cleanup](./timeouts.md#timeout-cleanup) gestartet. |
 
@@ -176,10 +176,7 @@ einschließlich einer Abbruchanforderung, und löst ihn dann erneut aus. Rufen
 Sie `$saga->compensate($failure)` selbst auf, wenn Sie den Fehlschlag in Ihrem
 eigenen `try`-Block abfangen.
 
-Geben Sie allen Workern einer Task-Queue dieselben Einstellungen und schalten Sie
-`enableCooperativeCancellation` überall ein, bevor Sie einen Workflow mit
-Abbruchbereichen ausliefern. Ein Worker ohne diese Einstellung kann den Abbruchbereich nicht
-ausführen. Der Workflow-Task schlägt dann fehl, bis ihn ein Worker mit der Einstellung übernimmt.
+Geben Sie allen Workern einer Task-Queue dieselben Einstellungen.
 
 Ein Worker, der gestoppt wird, zum Beispiel bei einem Deployment, beendet zuerst seine laufende
 Aktivität. Ein zweites Signal bricht die Aktivität sofort ab, ebenso das Zeitlimit
@@ -353,7 +350,6 @@ Versand-Workflows storniert wird, benötigt daher einen eigenen Workflow:
 3. Führen Sie in diesem Workflow die Kompensationsaktivitäten in umgekehrter
    Reihenfolge aus, jede idempotent und mit der fachlichen ID als Schlüssel.
 
-Ein Abbruch, der eintreffen kann, während der Vorwärts-Workflow noch läuft, kann
-zuerst als [Abbruchanforderung](./cancel-and-terminate.md#request-cancellation)
-gesendet werden; ist der Lauf bereits geschlossen, starten Sie stattdessen den
+Läuft der Vorwärts-Workflow womöglich noch, [brechen Sie ihn zuerst ab](./cancel-and-terminate.md#cancel).
+Ist der Lauf bereits geschlossen, starten Sie stattdessen den
 kompensierenden Workflow.

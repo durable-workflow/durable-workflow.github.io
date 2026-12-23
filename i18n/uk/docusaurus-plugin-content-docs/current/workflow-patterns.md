@@ -947,7 +947,7 @@ export const placeOrder = defineWorkflow('checkout.place-order', async (ctx, ord
   після того, як провайдер списав гроші. Saga не зареєструвала для нього скасування. Див.
   [кроки з невизначеним результатом](./features/sagas.md#uncertain-forward-outcomes).
 - **Примусове завершення запуску пропускає скасування.** Якщо вони мають виконатися,
-  надішліть [запит на скасування](./features/cancel-and-terminate.md#request-cancellation).
+  [скасуйте його](./features/cancel-and-terminate.md#cancel).
 
 **Докладніше:** [Saga](./features/sagas.md): помічники кожного SDK і правила на випадок
 невдач

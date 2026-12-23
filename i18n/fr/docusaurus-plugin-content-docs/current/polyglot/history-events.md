@@ -254,8 +254,8 @@ Charge utile : `workflow_command_id`, `timeout_kind`, `work_deadline_at`,
 
 ### `CancelRequested` {#cancelrequested}
 
-Écrit par `POST /api/workflows/{workflow_id}/cancel`, ou par la politique de
-fermeture `cancel` d'un parent. `WorkflowCancelled` suit immédiatement.
+Écrit quand une exécution annulée n'a rien à nettoyer : aucun worker ne l'a encore
+prise, ou c'est une activité démarrée seule. `WorkflowCancelled` suit immédiatement.
 
 Charge utile : `workflow_command_id`, `workflow_instance_id`,
 `workflow_run_id`, `command_type: "cancel"` et une `reason` facultative.
@@ -263,12 +263,13 @@ Charge utile : `workflow_command_id`, `workflow_instance_id`,
 ### `WorkflowCancelled` {#workflowcancelled}
 
 Écrit quand l'exécution se ferme comme annulée : juste après
-`CancelRequested`, ou à la fin d'une annulation coopérative. Ferme
+`CancelRequested`, ou à la fin du nettoyage. Ferme
 l'exécution.
 
 Charge utile : `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "cancelled"`, `exception_type: "workflow_cancelled"`,
-`message` et une `reason` facultative. Une fermeture coopérative ajoute
+`failure_category`, `closed_reason`, `exception_type: "workflow_cancelled"`,
+`message` et une `reason` facultative. `closed_reason` vaut `cancelled`, ou
+`cleanup_timed_out` si la limite de temps était écoulée. Une fermeture après un nettoyage ajoute
 `cancellation_cleanup` avec `request_id`, `outcome` (`completed`,
 `deadline_expired`, `not_delivered` ou `unavailable`),
 `cleanup_deadline_at`, `delivery_history_event_id`, `delivery_sequence` et
@@ -323,8 +324,9 @@ Consultez [Annulation coopérative](../features/cancel-and-terminate.md).
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 
-Écrit par `POST /api/workflows/{workflow_id}/request-cancellation`, quand
-l'annulation d'un parent atteint un enfant, ou quand le nettoyage après
+Écrit par `POST /api/workflows/{workflow_id}/cancel`, quand l'annulation ou la
+fermeture d'un parent atteint un enfant, par une planification avec `cancel_other`,
+ou quand le nettoyage après
 expiration commence. Donne une tâche de workflow à l'exécution.
 
 Charge utile : `workflow_command_id`, `workflow_instance_id`,

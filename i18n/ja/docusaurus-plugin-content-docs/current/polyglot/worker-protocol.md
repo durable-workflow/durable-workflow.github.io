@@ -375,7 +375,7 @@ Server は受け入れるコマンドを `server_capabilities.supported_workflow
 
 ポリシーはアクティビティのスケジュール時に記録されます。後の SDK でリプレイする場合も、そのアクティビティに記録された待機時間を維持してください。新しい既定値から再計算しないでください。
 
-`start_child_workflow` は任意の `parent_close_policy`、`retry_policy`、`execution_timeout_seconds`、`run_timeout_seconds` を受け入れます。`parent_close_policy` は `abandon`、`request_cancel`、`request_cancellation`、`terminate` のいずれかです。`request_cancel` は子を即時に閉じ、`request_cancellation` は元のキャンセル ID と期限で協調クリーンアップを要求します。[協調キャンセル](/docs/features/cancel-and-terminate)を参照してください。子の再試行ポリシーは、アクティビティと同じ `max_attempts`、`backoff_seconds`、`non_retryable_error_types` の構造です。子の実行失敗後に再試行バックオフを適用します。不正な子開始コマンドはプロトコルエラーであり、子の再試行回数を消費しません。
+`start_child_workflow` は任意の `parent_close_policy`、`retry_policy`、`execution_timeout_seconds`、`run_timeout_seconds` を受け入れます。`parent_close_policy` は `abandon`、`request_cancellation`、`terminate` のいずれかです。[親クローズポリシー](/docs/features/child-workflows/#parent-close-policy)を参照してください。子の再試行ポリシーは、アクティビティと同じ `max_attempts`、`backoff_seconds`、`non_retryable_error_types` の構造です。子の実行失敗後に再試行バックオフを適用します。不正な子開始コマンドはプロトコルエラーであり、子の再試行回数を消費しません。
 
 `complete_update` は、Worker がハンドラーを実行した後、`update_id` の適用済み更新を閉じます。その `result` はワークフロー完了結果と同じ `{codec, blob}` エンベロープを使います。`fail_update` は更新を失敗として閉じ、必須の `message` に加え、任意の `exception_class`、`exception_type`、`non_retryable` を受け入れます。
 

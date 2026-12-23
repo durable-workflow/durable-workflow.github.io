@@ -49,7 +49,7 @@ Server 会限制每个命令：最多 100 次尝试，每次尝试和每个命�
 尝试或心跳时间最多为七天，重试退避最多为 86,400 秒，失败详情最多为 64 KiB。
 如果某个完成中的命令超出这些限制，Server 会拒绝该完成，并且不记录其中的任何内容。
 
-同时运行[协作式取消](./cancel-and-terminate.md)的 Worker 可以使用 Server 以
+Worker 也可以使用 Server 以
 `prepared_local_activities` 声明的预备路径。在该路径上，Server 会在回调运行之前接纳每次尝试，
 并在心跳和结果发生时即时记录它们。在 SDK 支持的情况下，本地活动在取消作用域或并行组内走的就是这条路径。
 
@@ -127,7 +127,7 @@ final class CheckAddressWorkflow
 每个 PHP Worker 都支持本地活动，无需选择启用。
 `localActivity()` 接受 `retry_policy`、`start_to_close_timeout`、
 `schedule_to_close_timeout` 和 `heartbeat_timeout`，对任何其他选项都会抛出
-`InvalidArgumentException`。以 `enableCooperativeCancellation: true` 和
+`InvalidArgumentException`。以 `activityProcesses: true` 和
 `enablePreparedLocalActivities: true` 构造的 Worker 使用预备路径，该路径还允许设置 `cancellation_policy`。
 
 不要在同一个 PHP 工作流中同时使用本地活动和取消作用域。运行会卡住，本地活动还可能执行多次。请改用普通活动。

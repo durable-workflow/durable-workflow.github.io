@@ -41,7 +41,7 @@ Server 没有 saga 命令，也没有 saga 事件。saga 就是普通的工作�
 | 运行如何停止 | 补偿 |
 | --- | --- |
 | 某个活动或子工作流失败 | 工作流代码捕获该失败并执行补偿。 |
-| 取消请求 | 工作流代码在其下一次持久调用处收到该请求，可以在清理截止时间之前执行补偿。活动属于清理命令，因此 Server 会接受它们；它会拒绝新的子工作流。参见[取消与终止](./cancel-and-terminate.md#request-cancellation)。 |
+| 取消 | 工作流代码在其下一次持久调用处收到该请求，可以在清理截止时间之前执行补偿。活动属于清理命令，因此 Server 会接受它们；它会拒绝新的子工作流。参见[取消工作流](./cancel-and-terminate.md#cancel)。 |
 | 立即取消或终止 | 运行立即关闭。工作流代码不会运行，因此不会补偿任何内容。 |
 | 工作流执行超时或运行超时 | 运行立即关闭，除非该运行在启动时设置了[截止时间触发的清理预留](./timeouts.md#timeout-cleanup)。 |
 
@@ -155,7 +155,7 @@ final class BookTripWorkflow
 `run()` 会对正向函数抛出的任何失败（包括取消请求）执行补偿，然后重新抛出它。
 如果你在自己的 `try` 块中捕获失败，请自行调用 `$saga->compensate($failure)`。
 
-请让任务队列的所有 worker 使用相同的设置，并在部署带有取消作用域的工作流之前，在所有 worker 上启用 `enableCooperativeCancellation`。没有启用该设置的 worker 无法执行作用域，因此工作流任务会失败，直到启用了该设置的 worker 接手。
+请让任务队列的所有 worker 使用相同的设置。
 
 worker 在被停止时（例如部署时），会先完成正在运行的活动。第二个信号会立即中断该活动，达到 `shutdownTimeoutSeconds` 上限时也是如此。该次尝试会计为失败，因此请为活动设置重试策略，并确保活动可以安全地重复执行。
 
@@ -297,6 +297,5 @@ saga 只在注册它的那次运行内部执行补偿。运行完成之后，Ser
    参见[工作流 ID](../defining-workflows/starting-workflows.md#instance-ids-and-run-ids)。
 3. 在该工作流中，按相反顺序运行补偿活动，每个活动都保持幂等，并以业务 ID 作为键。
 
-对于可能在正向工作流仍在运行时到达的取消，可以先作为
-[取消请求](./cancel-and-terminate.md#request-cancellation)发送；
+如果正向工作流可能仍在运行，请先[取消](./cancel-and-terminate.md#cancel)它。
 如果运行已经关闭，则改为启动补偿工作流。

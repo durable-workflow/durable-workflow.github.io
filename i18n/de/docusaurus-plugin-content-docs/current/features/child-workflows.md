@@ -75,9 +75,9 @@ nichts daraus auf, wenn:
 - der Lauf bereits sein Limit für ausstehende Kinder erreicht hat, standardmäßig
   1.000 (siehe
   [Strukturelle Grenzen](../constraints/structural-limits.md#pending-activities-children-and-timers));
-- der Lauf nach einer Abbruchanforderung aufräumt und nur Aufräumbefehle
+- der Lauf nach einem Abbruch aufräumt und nur Aufräumbefehle
   angenommen werden (`422 cancellation_cleanup_command_not_available`; siehe
-  [Abbrechen und Beenden](./cancel-and-terminate.md#request-cancellation)).
+  [Einen Workflow abbrechen](./cancel-and-terminate.md#cancel)).
 
 Der Server zeichnet eine explizite ID als `requested_child_id` im Ereignis
 `ChildWorkflowScheduled` auf. Das Python- und das Rust-SDK vergleichen sie beim
@@ -313,8 +313,7 @@ ist. Die Richtlinie wird pro Kindaufruf gesetzt und mit ihm aufgezeichnet.
 | Richtlinie | Was mit einem offenen Kind geschieht |
 | --- | --- |
 | `abandon` | Nichts. Das Kind läuft eigenständig weiter. Dies ist der Standard. |
-| `request_cancellation` | Das Kind erhält eine kooperative Abbruchanforderung und kann aufräumen. Wurde der Eltern-Workflow selbst auf diese Weise abgebrochen, verwendet die Anforderung dessen Abbruchanforderung mit ihrer Root-ID und Aufräumfrist. Andernfalls zeichnet der Server `ParentCloseCancellationRequested` im Eltern-Workflow auf und gibt dem Kind 600 Sekunden ab dem Schließen des Eltern-Workflows. |
-| `request_cancel` | Das Kind wird sofort abgebrochen und als `cancelled` geschlossen. Sein Workflow-Code führt kein Aufräumen aus. |
+| `request_cancellation` | Das Kind wird abgebrochen und kann aufräumen. Wurde der Eltern-Workflow abgebrochen, hat es dafür bis zum Ende von dessen Zeitlimit Zeit. Andernfalls zeichnet der Server `ParentCloseCancellationRequested` im Eltern-Workflow auf und gibt dem Kind 600 Sekunden ab dem Schließen des Eltern-Workflows. Ein Kind, das noch kein Worker übernommen hat, schließt sofort. |
 | `terminate` | Das Kind wird sofort beendet. |
 
 Der Server wendet die Richtlinie an, wann immer der Eltern-Lauf geschlossen
@@ -326,8 +325,6 @@ Für jedes Kind, auf das er einwirkt, zeichnet der Server
 fehlgeschlagene Durchsetzung ändert nicht, wie der Eltern-Workflow geschlossen
 wurde.
 
-`request_cancellation` benötigt Worker, die kooperativen Abbruch für das Kind
-unterstützen; siehe [Einen Workflow abbrechen](./cancel-and-terminate.md).
 Verwenden Sie `abandon` für ein Kind, dessen Arbeit unabhängig davon
 abgeschlossen werden muss, was mit dem Eltern-Workflow geschieht, etwa eine
 Benachrichtigung, und `request_cancellation` oder `terminate` für ein Kind,
@@ -358,7 +355,7 @@ Siehe [Continue As New](./continue-as-new.md#message-streams-and-children).
 ## Abbruchrichtlinie {#child-cancellation-policy}
 
 Die Abbruchrichtlinie eines Kindes entscheidet, was mit dem Kind geschieht,
-wenn der Eltern-Workflow kooperativ abgebrochen wird oder wenn ein
+wenn der Eltern-Workflow abgebrochen wird oder wenn ein
 Abbruchbereich, der das Kind enthält, abgebrochen wird, während der
 Eltern-Workflow auf das Kind wartet:
 
@@ -368,9 +365,7 @@ Eltern-Workflow auf das Kind wartet:
 | `try_cancel` | Der Server fordert das Kind unter derselben Root-Anforderung und Aufräumfrist zum Abbruch auf, und das Warten des Eltern-Workflows gibt den Abbruch sofort zurück. |
 | `wait_cancellation_completed` | Der Server fordert das Kind zum Abbruch auf und stellt den Abbruch dem Eltern-Workflow erst zu, nachdem das Kind geschlossen wurde. |
 
-Andere Richtlinien als `abandon` sowie die Parent-Close-Richtlinie
-`request_cancellation` benötigen Worker, die kooperativen Abbruch ausgehandelt
-haben. Siehe [Einen Workflow abbrechen](./cancel-and-terminate.md) und
+Siehe [Einen Workflow abbrechen](./cancel-and-terminate.md) und
 [Abbruchbereiche](./cancel-and-terminate.md#cancellation-scopes).
 
 ## Kinder parallel ausführen {#parallel-children}

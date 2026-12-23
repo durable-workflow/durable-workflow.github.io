@@ -34,7 +34,7 @@ Durable Workflow は同じアプリケーションの中で動きます。`durab
 | `Wait::resume_url` | `DurableWorkflow::signal_url(id, run_id, name, value, expires)` と `signal_url::routes` | 1 つの実行に 1 つのシグナルを送る署名付きリンクです。`GET` は確認を求め、`POST` はシグナルを 1 回送ります。 |
 | `webhook_url` | `DurableWorkflow::signal` または `update` を呼ぶアプリケーションのルート | URL、その認証、その検証は自分で選びます。 |
 | `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | Laravel と同じく、期限が過ぎると `None` を返します。 |
-| `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | 協調キャンセルのスコープも使えます。 |
+| `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | ワークフローはクリーンアップできます。キャンセルスコープも使えます。 |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`、実行履歴、Waterline | |
 | `OnboardUser { .. }.start().await` | `workflows.start("users.onboard", input).await` | `StartOptions` で指定しない限り、設定済みのタスクキューで、生成された ID を使って開始します。 |
 | `workflow::fake()` と `assert_started` | `DurableWorkflow::fake(&app)` と `assert_workflow_started` | [fake でテストする](#test-with-the-fake)を参照してください。 |

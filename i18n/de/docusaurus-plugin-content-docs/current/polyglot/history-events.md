@@ -248,9 +248,9 @@ Nutzlast: `workflow_command_id`, `timeout_kind`, `work_deadline_at`,
 
 ### `CancelRequested` {#cancelrequested}
 
-Geschrieben von `POST /api/workflows/{workflow_id}/cancel` oder durch die
-Parent-Close-Richtlinie `cancel` eines Elternlaufs. `WorkflowCancelled` folgt
-sofort.
+Geschrieben, wenn ein abgebrochener Lauf nichts aufzuräumen hat: Kein Worker hat
+ihn bisher übernommen, oder er ist eine Aktivität, die für sich allein gestartet
+wurde. `WorkflowCancelled` folgt sofort.
 
 Nutzlast: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 `command_type: "cancel"` und optional `reason`.
@@ -258,11 +258,12 @@ Nutzlast: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 ### `WorkflowCancelled` {#workflowcancelled}
 
 Geschrieben, wenn der Lauf als abgebrochen schließt: direkt nach
-`CancelRequested` oder wenn ein kooperativer Abbruch endet. Schließt den Lauf.
+`CancelRequested` oder wenn das Aufräumen beendet ist. Schließt den Lauf.
 
 Nutzlast: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "cancelled"`, `exception_type: "workflow_cancelled"`,
-`message` und optional `reason`. Ein kooperatives Schließen ergänzt
+`failure_category`, `closed_reason`, `exception_type: "workflow_cancelled"`,
+`message` und optional `reason`. `closed_reason` ist `cancelled` oder, wenn das
+Zeitlimit abgelaufen war, `cleanup_timed_out`. Ein Schließen nach dem Aufräumen ergänzt
 `cancellation_cleanup` mit `request_id`, `outcome` (`completed`,
 `deadline_expired`, `not_delivered` oder `unavailable`),
 `cleanup_deadline_at`, `delivery_history_event_id`, `delivery_sequence` und
@@ -318,8 +319,9 @@ Siehe [Kooperativer Abbruch](../features/cancel-and-terminate.md).
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 
-Geschrieben von `POST /api/workflows/{workflow_id}/request-cancellation`, wenn
-der Abbruch eines Elternlaufs ein Kind erreicht, oder wenn die
+Geschrieben von `POST /api/workflows/{workflow_id}/cancel`, wenn der Abbruch oder
+das Schließen eines Elternlaufs ein Kind erreicht, von einem Zeitplan mit
+`cancel_other` oder wenn die
 Timeout-Bereinigung beginnt. Gibt dem Lauf einen Workflow-Task.
 
 Nutzlast: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,

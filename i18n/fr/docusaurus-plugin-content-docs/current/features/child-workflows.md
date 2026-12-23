@@ -78,7 +78,7 @@ enregistre rien, quand :
 - l’exécution effectue son nettoyage après une demande d’annulation, période
   pendant laquelle seules les commandes de nettoyage sont acceptées
   (`422 cancellation_cleanup_command_not_available` ; voir
-  [Annuler et arrêter de force](./cancel-and-terminate.md#request-cancellation)).
+  [Annuler un workflow](./cancel-and-terminate.md#cancel)).
 
 Le Server enregistre un identifiant explicite sous `requested_child_id` dans
 l’événement `ChildWorkflowScheduled`. Les SDK Python et Rust le comparent à
@@ -310,8 +310,7 @@ ouvert. La politique est fixée par appel enfant et enregistrée avec lui.
 | Politique | Ce qui arrive à un enfant ouvert |
 | --- | --- |
 | `abandon` | Rien. L’enfant continue de s’exécuter de manière indépendante. C’est la valeur par défaut. |
-| `request_cancellation` | L’enfant reçoit une demande d’annulation coopérative et peut effectuer un nettoyage. La demande reprend la propre demande d’annulation du parent, avec son identifiant racine et son échéance de nettoyage, si le parent a été annulé de cette façon. Sinon, le Server enregistre `ParentCloseCancellationRequested` dans le parent et accorde à l’enfant 600 secondes à partir de la clôture du parent. |
-| `request_cancel` | L’enfant est annulé immédiatement et se clôture comme `cancelled`. Son code de workflow n’effectue pas de nettoyage. |
+| `request_cancellation` | L’enfant est annulé et peut effectuer un nettoyage. Si le parent a été annulé, l’enfant dispose du temps qui reste au parent. Sinon, le Server enregistre `ParentCloseCancellationRequested` dans le parent et accorde à l’enfant 600 secondes à partir de la clôture du parent. Un enfant qu’aucun worker n’a encore pris se clôture immédiatement. |
 | `terminate` | L’enfant est arrêté de force immédiatement. |
 
 Le Server applique la politique chaque fois que l’exécution parente se
@@ -321,9 +320,7 @@ agit, le Server enregistre `ParentClosePolicyApplied` dans l’historique du
 parent, ou `ParentClosePolicyFailed` si l’enfant a refusé la commande. Un
 échec d’application ne change pas la façon dont le parent s’est clôturé.
 
-`request_cancellation` exige, pour l’enfant, des workers qui prennent en charge
-l’annulation coopérative ; consultez [Annuler un
-workflow](./cancel-and-terminate.md). Utilisez `abandon` pour un enfant dont le
+Utilisez `abandon` pour un enfant dont le
 travail doit aboutir quoi qu’il arrive au parent, comme une notification, et
 `request_cancellation` ou `terminate` pour un enfant qui n’est utile qu’à son
 parent.
@@ -352,8 +349,7 @@ Consultez [Continuer dans une nouvelle exécution](./continue-as-new.md#message-
 
 ## Politique d’annulation {#child-cancellation-policy}
 
-La politique d’annulation d’un enfant décide de ce qui arrive à l’enfant quand
-le parent est annulé de manière coopérative, ou quand une portée d’annulation
+La politique d’annulation d’un enfant décide de ce qui arrive à l’enfant quand le parent est annulé, ou quand une portée d’annulation
 qui contient l’enfant est annulée, pendant que le parent attend l’enfant :
 
 | Politique | Ce qui se passe |
@@ -362,9 +358,7 @@ qui contient l’enfant est annulée, pendant que le parent attend l’enfant :
 | `try_cancel` | Le Server demande à l’enfant de s’annuler, sous la même demande racine et la même échéance de nettoyage, et l’attente du parent renvoie immédiatement l’annulation. |
 | `wait_cancellation_completed` | Le Server demande à l’enfant de s’annuler et ne remet l’annulation au parent qu’une fois l’enfant clôturé. |
 
-Les politiques autres que `abandon`, ainsi que la politique de clôture du
-parent `request_cancellation`, exigent des workers qui ont négocié l’annulation
-coopérative. Consultez [Annuler un workflow](./cancel-and-terminate.md) et [les
+Consultez [Annuler un workflow](./cancel-and-terminate.md) et [les
 portées d’annulation](./cancel-and-terminate.md#cancellation-scopes).
 
 ## Exécuter des enfants en parallèle {#parallel-children}

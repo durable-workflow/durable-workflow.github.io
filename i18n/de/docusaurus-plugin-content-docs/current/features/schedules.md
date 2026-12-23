@@ -267,13 +267,15 @@ offen ist, entscheidet die Überschneidungsrichtlinie, was geschieht:
 | `skip` | Keinen Lauf starten; das Überspringen aufzeichnen. Der Standard. |
 | `buffer_one` | Einen Start zurückhalten, bis der offene Lauf geschlossen wird; weitere Auslösungen werden als `buffer_full` übersprungen. |
 | `buffer_all` | Jeden Start zurückhalten und sie nacheinander ausführen, sobald jeweils ein Lauf geschlossen wird. |
-| `cancel_other` | Den offenen Lauf abbrechen, dann den neuen starten. |
+| `cancel_other` | Den offenen Lauf abbrechen, ihn aufräumen lassen, dann den neuen starten. |
 | `terminate_other` | Den offenen Lauf beenden, dann den neuen starten. |
 | `allow_all` | Den neuen Lauf in jedem Fall starten. |
 
-`cancel_other` und `terminate_other` schließen den offenen Lauf sofort mit der
-Begründung „Schedule overlap: cancel_other policy applied.“ (bzw.
-`terminate_other`); siehe [Abbrechen und Beenden](./cancel-and-terminate.md).
+Bei `cancel_other` wartet der Start, bis der offene Lauf geschlossen ist, höchstens
+10 Minuten. Löst der Zeitplan in dieser Zeit noch einmal aus, tritt der neuere Start
+an die Stelle des wartenden, der als übersprungen aufgezeichnet wird.
+`terminate_other` schließt den offenen Lauf sofort. Siehe
+[Einen Workflow abbrechen](./cancel-and-terminate.md).
 Der Go-Client benennt die Richtlinien `client.ScheduleOverlapSkip`,
 `ScheduleOverlapBufferOne` und so weiter; die anderen Clients nehmen die
 Strings entgegen.

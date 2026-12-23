@@ -236,9 +236,8 @@ Payload: `workflow_command_id`, `timeout_kind`, `work_deadline_at`,
 
 ### `CancelRequested` {#cancelrequested}
 
-Записується запитом `POST /api/workflows/{workflow_id}/cancel` або
-parent-close policy `cancel` батьківського run. Одразу за нею йде
-`WorkflowCancelled`.
+Записується, коли скасованому run нема чого очищати: його ще не взяв жоден worker
+або це activity, запущена окремо. Одразу за нею йде `WorkflowCancelled`.
 
 Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 `command_type: "cancel"` і необов'язковий `reason`.
@@ -246,12 +245,13 @@ Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 ### `WorkflowCancelled` {#workflowcancelled}
 
 Записується, коли run закривається як скасований: одразу після
-`CancelRequested` або коли завершується кооперативне скасування. Закриває
+`CancelRequested` або коли завершилося очищення. Закриває
 run.
 
 Payload: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "cancelled"`, `exception_type: "workflow_cancelled"`,
-`message` і необов'язковий `reason`. Кооперативне закриття додає
+`failure_category`, `closed_reason`, `exception_type: "workflow_cancelled"`,
+`message` і необов'язковий `reason`. `closed_reason` дорівнює `cancelled` або, якщо
+час вийшов, `cleanup_timed_out`. Закриття після очищення додає
 `cancellation_cleanup` з `request_id`, `outcome` (`completed`,
 `deadline_expired`, `not_delivered` або `unavailable`),
 `cleanup_deadline_at`, `delivery_history_event_id`, `delivery_sequence` і
@@ -306,8 +306,8 @@ Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 
-Записується запитом `POST /api/workflows/{workflow_id}/request-cancellation`,
-коли скасування батьківського run доходить до child або коли починається
+Записується запитом `POST /api/workflows/{workflow_id}/cancel`, коли скасування або
+закриття батьківського run доходить до child, розкладом із `cancel_other` або коли починається
 cleanup після тайм-ауту. Дає run workflow task.
 
 Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,

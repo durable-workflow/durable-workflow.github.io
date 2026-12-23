@@ -895,7 +895,7 @@ Worauf Sie achten sollten:
 
 - **Auch ein Kompensationsschritt kann fehlschlagen.** Erlauben Sie ihm reichlich Wiederholungen und machen Sie ihn idempotent.
 - **Ein Schritt kann gelingen und trotzdem als fehlgeschlagen gelten,** etwa wenn er in einen Timeout läuft, nachdem der Anbieter das Geld schon eingezogen hat. Dafür hat die Saga keine Kompensation registriert. Siehe [Schritte mit ungewissem Ergebnis](./features/sagas.md#uncertain-forward-outcomes).
-- **Wird ein Lauf sofort beendet, entfallen die Kompensationsschritte.** Verwenden Sie eine [Abbruchanforderung](./features/cancel-and-terminate.md#request-cancellation), wenn sie laufen sollen.
+- **Wird ein Lauf sofort beendet, entfallen die Kompensationsschritte.** [Brechen Sie ihn ab](./features/cancel-and-terminate.md#cancel), wenn sie laufen sollen.
 
 **Mehr dazu:** [Sagas](./features/sagas.md), mit den Hilfsfunktionen jedes SDK und ihren Regeln für Fehlschläge
 

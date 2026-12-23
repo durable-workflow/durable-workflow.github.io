@@ -47,7 +47,7 @@ execução para decide se ela tem essa chance:
 | Como a execução para | Compensação |
 | --- | --- |
 | Uma atividade ou um workflow filho falha | O código de workflow captura a falha e compensa. |
-| Uma solicitação de cancelamento | O código de workflow recebe a solicitação na sua próxima chamada durável e pode compensar antes do prazo de limpeza. Atividades são comandos de limpeza, então o Server as aceita; ele recusa novos workflows filhos. Consulte [Cancelar e terminar](./cancel-and-terminate.md#request-cancellation). |
+| Cancelar | O código de workflow recebe a solicitação na sua próxima chamada durável e pode compensar antes do prazo de limpeza. Atividades são comandos de limpeza, então o Server as aceita; ele recusa novos workflows filhos. Consulte [Cancelar um workflow](./cancel-and-terminate.md#cancel). |
 | Um cancelamento ou término imediato | A execução é encerrada imediatamente. O código de workflow não roda, então nada é compensado. |
 | Um timeout da execução completa ou de cada execução do workflow | A execução é encerrada imediatamente, a menos que tenha sido iniciada com uma [reserva para limpeza acionada pelo prazo](./timeouts.md#timeout-cleanup). |
 
@@ -170,10 +170,7 @@ solicitação de cancelamento, e depois a relança. Chame
 `$saga->compensate($failure)` você mesmo quando capturar a falha no seu
 próprio bloco `try`.
 
-Use as mesmas configurações em todos os workers de uma fila de tarefas e ative
-`enableCooperativeCancellation` em todos antes de implantar um workflow com
-escopos de cancelamento. Um worker sem essa opção não consegue executar o escopo, então a tarefa de
-workflow falha até que um worker com a opção a assuma.
+Use as mesmas configurações em todos os workers de uma fila de tarefas.
 
 Um worker que é parado, por exemplo em uma implantação, termina primeiro a atividade em execução.
 Um segundo sinal a interrompe imediatamente, assim como o limite
@@ -340,7 +337,6 @@ precisa de um workflow próprio:
 3. Nesse workflow, execute as atividades de compensação em ordem inversa,
    cada uma idempotente e identificada pelo ID de negócio.
 
-Um cancelamento que pode chegar enquanto o workflow de avanço ainda está
-rodando pode ser enviado primeiro como uma
-[solicitação de cancelamento](./cancel-and-terminate.md#request-cancellation);
-se a execução já tiver sido encerrada, inicie o workflow de compensação.
+Se o workflow de avanço ainda puder estar rodando,
+[cancele-o](./cancel-and-terminate.md#cancel) primeiro. Se a execução já tiver sido
+encerrada, inicie o workflow de compensação.

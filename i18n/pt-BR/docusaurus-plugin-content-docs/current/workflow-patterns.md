@@ -946,9 +946,7 @@ Pontos de atenção:
   estoura o timeout depois que o provedor já recebeu o dinheiro. A saga não registrou uma
   compensação para ela. Consulte
   [etapas com resultado incerto](./features/sagas.md#uncertain-forward-outcomes).
-- **Terminar uma execução à força pula as compensações.** Use uma
-  [solicitação de cancelamento](./features/cancel-and-terminate.md#request-cancellation)
-  quando quiser que elas rodem.
+- **Terminar uma execução à força pula as compensações.** [Cancele-a](./features/cancel-and-terminate.md#cancel) quando quiser que elas rodem.
 
 **Leia mais:** [Sagas](./features/sagas.md), com o helper de cada SDK e suas regras de falha
 

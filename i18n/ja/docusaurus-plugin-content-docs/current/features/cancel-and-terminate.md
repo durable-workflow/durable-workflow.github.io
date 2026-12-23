@@ -1,7 +1,7 @@
 ---
 sidebar_position: 12
 title: ワークフローをキャンセルする
-description: 実行中のワークフローをすぐに止める方法、先にクリーンアップをさせてから止める方法、一部だけをキャンセルする方法を、Go、PHP、Python、Rust、TypeScript で説明します。
+description: 実行中のワークフローにクリーンアップをさせてから止める方法、すぐに終了する方法、一部だけをキャンセルする方法を、Go、PHP、Python、Rust、TypeScript で説明します。
 tags:
   - cancellation
   - cleanup
@@ -9,7 +9,6 @@ tags:
 keywords:
   - ワークフローのキャンセル
   - ワークフローの強制終了
-  - キャンセルの要求
   - キャンセルスコープ
   - クリーンアップ
 ---
@@ -21,21 +20,24 @@ import TabItem from '@theme/TabItem';
 
 | したいこと | 使うもの | ワークフローのコード |
 | --- | --- | --- |
-| 行ったことを元に戻させてから止める | [キャンセルを要求する](#request-cancellation) | エラーを受け取り、クリーンアップできます |
-| 今すぐ止める | [キャンセルまたは強制終了](#cancel-or-terminate) | もう実行されません |
+| 行ったことを元に戻させてから止める | [キャンセル](#cancel) | エラーを受け取り、クリーンアップできます |
+| 今すぐ止める | [強制終了](#terminate) | もう実行されません |
 | 一部を止めて先に進む | [キャンセルスコープ](#cancellation-scopes) | スコープの後から続行します |
 
 いずれの場合も、すでに実行中のアクティビティは次の[ハートビート](./heartbeats.md)でそれを知ります。別のシステムですでに行ったことは、そのまま残ります。
 
-## キャンセルを要求する {#request-cancellation}
+## キャンセルする {#cancel}
 
-| SDK | クライアントからの要求 |
+| | ワークフローをキャンセルする |
 | --- | --- |
-| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
-| PHP | `$client->workflowHandle($id)->requestCancellation('...', 300)` |
-| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=300)` |
-| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(300))` |
-| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 300 })` |
+| Go | `handle.Cancel(ctx, client.CancelOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$client->workflowHandle($id)->cancel('...', 300)` |
+| Python | `await client.get_workflow_handle(id).cancel(reason="...", cleanup_timeout_seconds=300)` |
+| Rust | `handle.cancel(CancelOptions::new().reason("...").cleanup_timeout(Duration::from_secs(300))).await?` |
+| TypeScript | `await client.handle(id).cancel('...', { cleanupTimeoutSeconds: 300 })` |
+| CLI | `dw workflow:cancel <workflow-id> --reason=... --cleanup-timeout=300` |
+
+Waterline にはそのためのボタンがあります。理由と制限時間は省略できます。理由は履歴に表示されるので、指定してください。
 
 ワークフローは、待っているステップで要求をエラーとして受け取ります。それを捕捉し、クリーンアップを行い、もう一度投げてください。各例では、配送がキャンセルされたときに、確保していた在庫を解放します。
 
@@ -166,23 +168,20 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-クリーンアップが何を返しても、ワークフローは `cancelled` として終了します。
-
-**Worker で有効にしてください。** Go と TypeScript の Worker は常に対応しています。ほかの Worker には設定が必要です。
-
-| SDK | 設定 |
-| --- | --- |
-| PHP | Worker に `enableCooperativeCancellation: true` を指定します。一つのプロセスは一度に一つのタスクしか処理しないため、Worker プロセスを少なくとも二つ動かしてください。 |
-| Python | Worker に `capabilities=["cooperative_cancellation"]` を指定します |
-| Rust | Worker に `.cooperative_cancellation(true)` を指定します |
+クリーンアップが何を返しても、ワークフローは `cancelled` として終了します。それまでは開いたままなので、通常 `cancel` はワークフローが終了する前に戻ります。
 
 ### クリーンアップでできること {#cleanup-steps}
 
-- **制限時間があります。** 指定しなければ 10 分、最長で 1 時間です。時間が過ぎると、Server がワークフローを終了します。もう一度要求しても延長されません。
+- **制限時間があります。** 指定しなければ 10 分、最長で 1 時間です。時間が過ぎると、Server はワークフローを `cancelled` として閉じ、理由を `cleanup_timed_out` とします。もう一度キャンセルしても延長されません。
 - **使えるもの：** アクティビティ、ローカルアクティビティ、タイマー、副作用、メモ、検索属性、バージョンマーカー、ほかのワークフローへのシグナル。
 - **使えないもの：** 新しい子ワークフロー、並列グループやレース、シグナルや条件の待機、新しいスコープ。Server はこうしたステップを拒否し、残りのクリーンアップは失われます。クリーンアップでこれらが必要な場合は、作業をスコープに入れ、代わりにそのスコープをキャンセルしてください。
 
 [Saga](./sagas.md) は、自動的にこの方法で補償のステップを実行します。
+
+### クリーンアップが行われない場合 {#nothing-to-clean-up}
+
+- **Worker が動いていない場合。** ワークフローは制限時間が過ぎるまで開いたままです。いつまでかは、Waterline のページと `dw workflow:cancel` の応答で分かります。待ちたくない場合は[強制終了](#terminate)してください。
+- **まだどの Worker もワークフローを受け取っていない場合**、または単独で開始されたアクティビティの場合。クリーンアップするものがないため、すぐに閉じます。
 
 ### 実行中のアクティビティに起きること {#activity-policies}
 
@@ -194,100 +193,20 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 | `wait_cancellation_completed` | 停止を求められます | アクティビティが止まるまで待ってから、クリーンアップを始めます |
 | `abandon` | 続行します | すぐにクリーンアップを始めます |
 
-`wait_cancellation_completed` は、このアクティビティを実行するすべての Worker で協調キャンセルが有効になっている場合にだけ使ってください。そうでなければ停止を確認するものがなく、クリーンアップは失われます。子ワークフローには[独自のポリシー](./child-workflows.md#child-cancellation-policy)があります。
+子ワークフローには[独自のポリシー](./child-workflows.md#child-cancellation-policy)があります。
 
-## すぐにキャンセルまたは強制終了する {#cancel-or-terminate}
+## 強制終了する {#terminate}
 
-どちらも、開いているアクティビティやタイマーごと、ワークフローをただちに終了します。`finally` も補償のステップも含め、コードはもう一切実行されません。違いはステータスが `cancelled` か `terminated` かだけです。
+強制終了は、開いているアクティビティやタイマーごと、ワークフローをただちに閉じます。`finally` も補償のステップも含め、コードはもう一切実行されません。実行中のクリーンアップもそこで終わります。ステータスは `terminated` です。
 
-<Tabs groupId="sdk-language">
-<TabItem value="go" label="Go" default>
-
-```go
-package orders
-
-import (
-	"context"
-
-	"go.durable-workflow.com/sdk/client"
-)
-
-func stopOrder(ctx context.Context, c *client.Client) error {
-	handle, err := client.SelectWorkflow[any](ctx, c, "order-42")
-	if err != nil {
-		return err
-	}
-	_, err = handle.Cancel(ctx, client.CancelOptions{Reason: "Customer withdrew the order"})
-	// or: _, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
-	return err
-}
-```
-
-</TabItem>
-<TabItem value="php" label="PHP">
-
-```php
-<?php
-
-use DurableWorkflow\Client;
-
-function stopOrder(Client $client): void
-{
-    $handle = $client->workflowHandle('order-42');
-
-    $handle->cancel('Customer withdrew the order');
-    // or: $handle->terminate('Duplicate order');
-}
-```
-
-</TabItem>
-<TabItem value="python" label="Python">
-
-```python
-from durable_workflow import Client
-
-
-async def stop_order(client: Client) -> None:
-    handle = client.get_workflow_handle("order-42")
-    await handle.cancel(reason="Customer withdrew the order")
-    # or: await handle.terminate(reason="Duplicate order")
-```
-
-</TabItem>
-<TabItem value="rust" label="Rust">
-
-```rust
-use durable_workflow::{Client, Result, WorkflowCommandOptions};
-
-pub async fn stop_order(client: &Client) -> Result<()> {
-    client
-        .cancel_workflow(
-            "order-42",
-            WorkflowCommandOptions::new().reason("Customer withdrew the order"),
-        )
-        .await?;
-    // or: client.terminate_workflow("order-42", WorkflowCommandOptions::new().reason("Duplicate order"))
-    Ok(())
-}
-```
-
-</TabItem>
-<TabItem value="typescript" label="TypeScript">
-
-```ts title="stop-order.ts"
-import { Client } from '@durable-workflow/sdk/client';
-
-export async function stopOrder(client: Client): Promise<void> {
-  const handle = client.handle('order-42');
-  await handle.cancel('Customer withdrew the order');
-  // or: await handle.terminate('Duplicate order');
-}
-```
-
-</TabItem>
-</Tabs>
-
-CLI には `dw workflow:cancel` と `dw workflow:terminate` があり、Waterline にはそれぞれのボタンがあります。理由を指定してください。理由は履歴に表示されます。
+| | ワークフローを強制終了する |
+| --- | --- |
+| Go | `handle.Terminate(ctx, client.TerminationOptions{Reason: "..."})` |
+| PHP | `$client->workflowHandle($id)->terminate('...')` |
+| Python | `await client.get_workflow_handle(id).terminate(reason="...")` |
+| Rust | `client.terminate_workflow(id, WorkflowCommandOptions::new().reason("..."))` |
+| TypeScript | `await client.handle(id).terminate('...')` |
+| CLI | `dw workflow:terminate <workflow-id> --reason=...` |
 
 すでに終了したワークフローは `run_not_active` を返します。その子ワークフローがどうなるかは、それぞれの[親クローズポリシー](./child-workflows.md#parent-close-policy)で決まります。
 
@@ -308,8 +227,6 @@ CLI には `dw workflow:cancel` と `dw workflow:terminate` があり、Waterlin
 - キャンセルされたスコープは 30 秒以内に終了する必要があります。Worker がそれより長く不在になる可能性がある場合は、`cancel` に長めのクリーンアップ制限時間を指定してください。その時間を過ぎると、ワークフローは動かなくなります。
 - スコープをキャンセルすると、中にあるスコープもキャンセルされます。ただし、シールドされたスコープは除きます。
 - 更新ハンドラーから、ワークフローが待機しているスコープをキャンセルできます。
-
-**スコープを使う前に**、上の説明のとおり、タスクキューのすべての Worker で協調キャンセルを有効にしてください。スコープを実行できない Worker はタスクを失敗させ、ワークフローは実行できる Worker を待ちます。
 
 ### スコープの中でワークフロー全体がキャンセルされた場合 {#cleanup-around-scope}
 

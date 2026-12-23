@@ -1,7 +1,7 @@
 ---
 sidebar_position: 12
 title: Cancelar um workflow
-description: Pare um workflow em execução imediatamente ou deixe que ele faça a limpeza antes, e cancele só uma parte dele, em Go, PHP, Python, Rust e TypeScript.
+description: Deixe um workflow em execução fazer a limpeza e parar, encerre-o imediatamente ou cancele só uma parte dele, em Go, PHP, Python, Rust e TypeScript.
 tags:
   - cancellation
   - cleanup
@@ -9,7 +9,6 @@ tags:
 keywords:
   - cancelar workflow
   - terminar workflow
-  - solicitar cancelamento
   - escopo de cancelamento
   - limpeza
 ---
@@ -21,23 +20,27 @@ import TabItem from '@theme/TabItem';
 
 | Você quer | Use | O código do workflow |
 | --- | --- | --- |
-| Deixar que ele desfaça o que fez e depois pare | [Solicitar o cancelamento](#request-cancellation) | Recebe um erro e pode fazer a limpeza |
-| Pará-lo agora | [Cancelar ou terminar](#cancel-or-terminate) | Não roda mais |
+| Deixar que ele desfaça o que fez e depois pare | [Cancelar](#cancel) | Recebe um erro e pode fazer a limpeza |
+| Pará-lo agora | [Terminar](#terminate) | Não roda mais |
 | Parar uma parte e seguir em frente | [Um escopo de cancelamento](#cancellation-scopes) | Continua depois do escopo |
 
 Em qualquer um desses casos, uma atividade que já está rodando fica sabendo no
 próximo [heartbeat](./heartbeats.md). O que ela fez em outro sistema continua
 feito.
 
-## Solicite o cancelamento {#request-cancellation}
+## Cancele {#cancel}
 
-| SDK | Solicitação a partir do cliente |
+| | Cancelar um workflow |
 | --- | --- |
-| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
-| PHP | `$client->workflowHandle($id)->requestCancellation('...', 300)` |
-| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=300)` |
-| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(300))` |
-| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 300 })` |
+| Go | `handle.Cancel(ctx, client.CancelOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$client->workflowHandle($id)->cancel('...', 300)` |
+| Python | `await client.get_workflow_handle(id).cancel(reason="...", cleanup_timeout_seconds=300)` |
+| Rust | `handle.cancel(CancelOptions::new().reason("...").cleanup_timeout(Duration::from_secs(300))).await?` |
+| TypeScript | `await client.handle(id).cancel('...', { cleanupTimeoutSeconds: 300 })` |
+| CLI | `dw workflow:cancel <workflow-id> --reason=... --cleanup-timeout=300` |
+
+O Waterline tem um botão para isso. O motivo e o limite de tempo são opcionais.
+Informe um motivo: ele aparece no histórico.
 
 O workflow recebe a solicitação como um erro na etapa que está esperando.
 Capture-o, faça a limpeza e lance-o de novo. Cada exemplo libera o estoque
@@ -170,22 +173,16 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-O workflow então termina como `cancelled`, não importa o que a limpeza devolva.
-
-**Ative isso nos workers.** Os workers de Go e TypeScript sempre conseguem fazer
-isso. Os outros precisam de uma configuração:
-
-| SDK | Configuração |
-| --- | --- |
-| PHP | `enableCooperativeCancellation: true` para o worker. Rode pelo menos dois processos de worker, porque um processo faz uma tarefa de cada vez. |
-| Python | `capabilities=["cooperative_cancellation"]` para o worker |
-| Rust | `.cooperative_cancellation(true)` no worker |
+O workflow então termina como `cancelled`, não importa o que a limpeza devolva. Até
+lá ele continua aberto, por isso `cancel` geralmente retorna antes de o workflow
+terminar.
 
 ### O que a limpeza pode fazer {#cleanup-steps}
 
 - **Ela tem um limite de tempo,** de 10 minutos se você não definir outro, e de
-  no máximo uma hora. Quando o tempo acaba, o Server termina o workflow.
-  Solicitar uma segunda vez não o prorroga.
+  no máximo uma hora. Quando o tempo acaba, o Server encerra o workflow como
+  `cancelled`, com o motivo `cleanup_timed_out`. Cancelar uma segunda vez não o
+  prorroga.
 - **Ela pode usar** atividades, atividades locais, temporizadores, efeitos
   colaterais, memos, atributos de busca, marcadores de versão e sinais para
   outros workflows.
@@ -195,6 +192,14 @@ isso. Os outros precisam de uma configuração:
   precisar de algo assim, coloque o trabalho em um escopo e cancele o escopo.
 
 Uma [saga](./sagas.md) já faz suas etapas de compensação dessa maneira.
+
+### Quando não há limpeza {#nothing-to-clean-up}
+
+- **Nenhum worker está rodando.** O workflow continua aberto até o limite de tempo
+  acabar. A página dele no Waterline e a resposta de `dw workflow:cancel` dizem até
+  quando. [Termine-o](#terminate) se você não quiser esperar.
+- **Nenhum worker pegou o workflow ainda,** ou é uma atividade iniciada sozinha. Nesse
+  caso não há nada para limpar, e ele se encerra imediatamente.
 
 ### O que acontece com uma atividade em execução {#activity-policies}
 
@@ -206,106 +211,23 @@ Cada atividade tem uma política de cancelamento nas opções:
 | `wait_cancellation_completed` | Recebe o pedido para parar | Espera a atividade parar e então começa a limpeza |
 | `abandon` | Continua | Começa a limpeza imediatamente |
 
-Use `wait_cancellation_completed` só quando todos os workers que executam esta
-atividade estiverem com o cancelamento cooperativo ativado. Caso contrário,
-ninguém confirma a parada, e a limpeza se perde. Os workflows filhos têm [suas
+Os workflows filhos têm [suas
 próprias políticas](./child-workflows.md#child-cancellation-policy).
 
-## Cancele ou termine imediatamente {#cancel-or-terminate}
+## Termine {#terminate}
 
-Os dois encerram o workflow imediatamente, junto com as atividades e os
-temporizadores abertos. Nada do código dele roda mais, nem `finally` nem etapa
-de compensação. A única diferença é o status, `cancelled` ou `terminated`.
+Terminar encerra o workflow imediatamente, junto com as atividades e os temporizadores
+abertos. Nada do código dele roda mais, nem `finally` nem etapa de compensação. Uma
+limpeza em andamento também acaba aí. O status é `terminated`.
 
-<Tabs groupId="sdk-language">
-<TabItem value="go" label="Go" default>
-
-```go
-package orders
-
-import (
-	"context"
-
-	"go.durable-workflow.com/sdk/client"
-)
-
-func stopOrder(ctx context.Context, c *client.Client) error {
-	handle, err := client.SelectWorkflow[any](ctx, c, "order-42")
-	if err != nil {
-		return err
-	}
-	_, err = handle.Cancel(ctx, client.CancelOptions{Reason: "Customer withdrew the order"})
-	// or: _, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
-	return err
-}
-```
-
-</TabItem>
-<TabItem value="php" label="PHP">
-
-```php
-<?php
-
-use DurableWorkflow\Client;
-
-function stopOrder(Client $client): void
-{
-    $handle = $client->workflowHandle('order-42');
-
-    $handle->cancel('Customer withdrew the order');
-    // or: $handle->terminate('Duplicate order');
-}
-```
-
-</TabItem>
-<TabItem value="python" label="Python">
-
-```python
-from durable_workflow import Client
-
-
-async def stop_order(client: Client) -> None:
-    handle = client.get_workflow_handle("order-42")
-    await handle.cancel(reason="Customer withdrew the order")
-    # or: await handle.terminate(reason="Duplicate order")
-```
-
-</TabItem>
-<TabItem value="rust" label="Rust">
-
-```rust
-use durable_workflow::{Client, Result, WorkflowCommandOptions};
-
-pub async fn stop_order(client: &Client) -> Result<()> {
-    client
-        .cancel_workflow(
-            "order-42",
-            WorkflowCommandOptions::new().reason("Customer withdrew the order"),
-        )
-        .await?;
-    // or: client.terminate_workflow("order-42", WorkflowCommandOptions::new().reason("Duplicate order"))
-    Ok(())
-}
-```
-
-</TabItem>
-<TabItem value="typescript" label="TypeScript">
-
-```ts title="stop-order.ts"
-import { Client } from '@durable-workflow/sdk/client';
-
-export async function stopOrder(client: Client): Promise<void> {
-  const handle = client.handle('order-42');
-  await handle.cancel('Customer withdrew the order');
-  // or: await handle.terminate('Duplicate order');
-}
-```
-
-</TabItem>
-</Tabs>
-
-A CLI tem `dw workflow:cancel` e `dw workflow:terminate`, e o Waterline tem
-botões para os dois. Informe um motivo. Ele aparece no histórico.
+| | Terminar um workflow |
+| --- | --- |
+| Go | `handle.Terminate(ctx, client.TerminationOptions{Reason: "..."})` |
+| PHP | `$client->workflowHandle($id)->terminate('...')` |
+| Python | `await client.get_workflow_handle(id).terminate(reason="...")` |
+| Rust | `client.terminate_workflow(id, WorkflowCommandOptions::new().reason("..."))` |
+| TypeScript | `await client.handle(id).terminate('...')` |
+| CLI | `dw workflow:terminate <workflow-id> --reason=...` |
 
 Um workflow que já terminou responde `run_not_active`. O que acontece com os
 workflows filhos depende da [política de encerramento do
@@ -334,10 +256,6 @@ continua. É a maneira de dizer “pare o envio, mas conclua o pedido”.
   protegidos.
 - Um handler de atualização pode cancelar o escopo em que o workflow está
   esperando.
-
-**Antes de usar escopos,** ative o cancelamento cooperativo em todos os workers
-da fila de tarefas, como mostrado acima. Um worker que não consegue executar
-escopos faz a tarefa falhar, e o workflow espera por um que consiga.
 
 ### Quando o workflow inteiro é cancelado dentro de um escopo {#cleanup-around-scope}
 

@@ -67,8 +67,7 @@ höchstens sieben Tagen, ein Wiederholungsabstand von höchstens 86.400 Sekunden
 und Fehlerdetails von höchstens 64 KiB. Er lehnt einen Abschluss ab, dessen
 Befehl diese Grenzen verletzt, und zeichnet nichts daraus auf.
 
-Worker, die auch [kooperativen Abbruch](./cancel-and-terminate.md) ausführen,
-können den vorbereiteten Pfad nutzen, den der Server als
+Worker können auch den vorbereiteten Pfad nutzen, den der Server als
 `prepared_local_activities` ankündigt. Dort lässt der Server jeden Versuch zu,
 bevor der Callback läuft, und zeichnet dessen Heartbeats und Ergebnis auf,
 sobald sie eintreten. Diesen Pfad nimmt eine lokale Aktivität innerhalb eines
@@ -154,7 +153,7 @@ Jeder PHP-Worker unterstützt lokale Aktivitäten; eine Aktivierung ist nicht
 nötig. `localActivity()` akzeptiert `retry_policy`, `start_to_close_timeout`,
 `schedule_to_close_timeout` und `heartbeat_timeout` und wirft für jede andere
 Option `InvalidArgumentException`. Ein Worker, der mit
-`enableCooperativeCancellation: true` und `enablePreparedLocalActivities: true`
+`activityProcesses: true` und `enablePreparedLocalActivities: true`
 erstellt wurde, nutzt den vorbereiteten Pfad, der auch eine
 `cancellation_policy` erlaubt.
 

@@ -226,8 +226,7 @@ sai do timeout existente e nunca acrescenta tempo depois dele:
   `timed_out` e um `WorkflowTimedOut` terminal. O objeto `timeout_cleanup`
   nesse evento, e `run.timeout_cleanup` no describe, registram o resultado da
   limpeza: `completed`, `failed`, `expired` (o próprio timeout passou antes de
-  a limpeza terminar) ou `preempted` (um cancelamento ou encerramento
-  imediato a interrompeu).
+  a limpeza terminar) ou `preempted` (um encerramento forçado a interrompeu).
 
 `completed` significa que o código de workflow retornou ou relançou a
 interrupção antes do prazo de limpeza. Isso não prova que o código de limpeza
@@ -236,9 +235,7 @@ resolvida, o código pode retornar sem receber a interrupção. Torne a
 compensação idempotente e execute-a em todo caminho que possa retornar depois
 do prazo do trabalho.
 
-Os workers de Go, PHP, Python e Rust anunciam `timeout_cleanup` quando o cancelamento
-cooperativo está habilitado. Os workers de TypeScript que executam workflows o anunciam
-sempre. A admissão verifica apenas se pelo menos um worker ativo na fila o suporta,
+Todo worker que executa workflows anuncia `timeout_cleanup`. A admissão verifica apenas se pelo menos um worker ativo na fila o suporta,
 então atualize todos os workers de uma fila antes de iniciar ali execuções com
 `timeout_cleanup_seconds`.
 

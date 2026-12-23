@@ -189,7 +189,7 @@ timers в очікуванні — це `409 structural_limit_exceeded`.
 | `workflow_id` | URL-безпечний рядок до 128 символів | ні | Workflow ID child. Уже використаний ID — це `409 child_workflow_id_unavailable`. |
 | `queue` | рядок до 191 символу | ні | Черга task child. За замовчуванням — черга батьківського run. |
 | `payload_codec` | `avro` | ні | Будь-яке інше значення — це `422 invalid_child_payload_codec`. |
-| `parent_close_policy` | `abandon`, `request_cancel`, `request_cancellation` або `terminate` | ні | Що стається з child, коли батьківський run закривається. За замовчуванням `abandon`. |
+| `parent_close_policy` | `abandon`, `request_cancellation` або `terminate` | ні | Що стається з child, коли батьківський run закривається. За замовчуванням `abandon`. |
 | `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` або `abandon` | ні | Як скасування батьківського run доходить до child. За замовчуванням `abandon`. |
 | `retry_policy` | об'єкт | ні | Та сама форма, що й у `schedule_activity`. Повторні спроби йдуть після невдалого child run. |
 | `execution_timeout_seconds` | ціле число ≥ 1 | ні | Ліміт усього виконання child. |

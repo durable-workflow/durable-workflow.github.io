@@ -1,7 +1,7 @@
 ---
 sidebar_position: 12
 title: Einen Workflow abbrechen
-description: Halten Sie einen laufenden Workflow sofort an oder lassen Sie ihn zuerst aufräumen, und brechen Sie nur einen Teil davon ab, in Go, PHP, Python, Rust und TypeScript.
+description: Lassen Sie einen laufenden Workflow aufräumen und anhalten, schließen Sie ihn sofort, oder brechen Sie nur einen Teil davon ab, in Go, PHP, Python, Rust und TypeScript.
 tags:
   - cancellation
   - cleanup
@@ -9,7 +9,6 @@ tags:
 keywords:
   - Workflow abbrechen
   - Workflow beenden
-  - Abbruch anfordern
   - Abbruchbereich
   - Aufräumen
 ---
@@ -21,23 +20,27 @@ import TabItem from '@theme/TabItem';
 
 | Sie wollen | Verwenden Sie | Der Code des Workflows |
 | --- | --- | --- |
-| Ihn rückgängig machen lassen, was er getan hat, und dann anhalten | [Abbruch anfordern](#request-cancellation) | Bekommt einen Fehler und kann aufräumen |
-| Ihn sofort anhalten | [Abbrechen oder beenden](#cancel-or-terminate) | Läuft nicht mehr |
+| Ihn rückgängig machen lassen, was er getan hat, und dann anhalten | [Abbrechen](#cancel) | Bekommt einen Fehler und kann aufräumen |
+| Ihn sofort anhalten | [Beenden](#terminate) | Läuft nicht mehr |
 | Einen Teil anhalten und weitermachen | [Einen Abbruchbereich](#cancellation-scopes) | Läuft nach dem Bereich weiter |
 
 Eine Aktivität, die schon läuft, erfährt von alldem bei ihrem nächsten
 [Heartbeat](./heartbeats.md). Was sie in einem anderen System getan hat, bleibt
 bestehen.
 
-## Abbruch anfordern {#request-cancellation}
+## Abbrechen {#cancel}
 
-| SDK | Anforderung vom Client |
+| | Einen Workflow abbrechen |
 | --- | --- |
-| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
-| PHP | `$client->workflowHandle($id)->requestCancellation('...', 300)` |
-| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=300)` |
-| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(300))` |
-| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 300 })` |
+| Go | `handle.Cancel(ctx, client.CancelOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$client->workflowHandle($id)->cancel('...', 300)` |
+| Python | `await client.get_workflow_handle(id).cancel(reason="...", cleanup_timeout_seconds=300)` |
+| Rust | `handle.cancel(CancelOptions::new().reason("...").cleanup_timeout(Duration::from_secs(300))).await?` |
+| TypeScript | `await client.handle(id).cancel('...', { cleanupTimeoutSeconds: 300 })` |
+| CLI | `dw workflow:cancel <workflow-id> --reason=... --cleanup-timeout=300` |
+
+Waterline hat dafür eine Schaltfläche. Der Grund und das Zeitlimit sind
+optional. Geben Sie einen Grund an, denn er erscheint in der Historie.
 
 Der Workflow bekommt die Anforderung als Fehler an dem Schritt, auf den er
 gerade wartet. Fangen Sie den Fehler ab, räumen Sie auf und lösen Sie ihn erneut
@@ -171,22 +174,14 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-Der Workflow endet dann als `cancelled`, egal was das Aufräumen zurückgibt.
-
-**Schalten Sie es in den Workern ein.** Go- und TypeScript-Worker können das
-immer. Die anderen brauchen eine Einstellung:
-
-| SDK | Einstellung |
-| --- | --- |
-| PHP | `enableCooperativeCancellation: true` für den Worker. Betreiben Sie mindestens zwei Worker-Prozesse, denn ein Prozess bearbeitet immer nur einen Task. |
-| Python | `capabilities=["cooperative_cancellation"]` für den Worker |
-| Rust | `.cooperative_cancellation(true)` am Worker |
+Der Workflow endet dann als `cancelled`, egal was das Aufräumen zurückgibt. Bis
+dahin ist er offen. `cancel` kehrt also meist zurück, bevor der Workflow zu Ende ist.
 
 ### Was beim Aufräumen möglich ist {#cleanup-steps}
 
 - **Das Aufräumen hat ein Zeitlimit,** 10 Minuten, wenn Sie kein anderes setzen,
-  höchstens eine Stunde. Danach beendet der Server den Workflow. Eine zweite
-  Anforderung verlängert die Zeit nicht.
+  höchstens eine Stunde. Danach schließt der Server den Workflow als `cancelled`,
+  mit dem Grund `cleanup_timed_out`. Ein zweiter Abbruch verlängert die Zeit nicht.
 - **Möglich sind** Aktivitäten, lokale Aktivitäten, Timer, Seiteneffekte, Memos,
   Suchattribute, Versionsmarker und Signale an andere Workflows.
 - **Nicht möglich sind** ein neuer Kind-Workflow, eine parallele Gruppe oder ein
@@ -198,6 +193,15 @@ immer. Die anderen brauchen eine Einstellung:
 Eine [Saga](./sagas.md) führt ihre Kompensationsschritte von selbst auf diese
 Weise aus.
 
+### Wenn nicht aufgeräumt wird {#nothing-to-clean-up}
+
+- **Es läuft kein Worker.** Der Workflow bleibt offen, bis das Zeitlimit abgelaufen
+  ist. Seine Seite in Waterline und die Antwort von `dw workflow:cancel` sagen, bis
+  wann. [Beenden](#terminate) Sie ihn, wenn Sie nicht warten wollen.
+- **Noch kein Worker hat den Workflow übernommen,** oder es ist eine Aktivität, die
+  für sich allein gestartet wurde. Dann gibt es nichts aufzuräumen, und er schließt
+  sofort.
+
 ### Was mit einer laufenden Aktivität geschieht {#activity-policies}
 
 Jede Aktivität hat in ihren Optionen eine Abbruchrichtlinie:
@@ -208,107 +212,23 @@ Jede Aktivität hat in ihren Optionen eine Abbruchrichtlinie:
 | `wait_cancellation_completed` | Wird aufgefordert anzuhalten | Wartet, bis die Aktivität angehalten hat, und beginnt dann mit dem Aufräumen |
 | `abandon` | Läuft weiter | Beginnt sofort mit dem Aufräumen |
 
-Verwenden Sie `wait_cancellation_completed` nur, wenn der kooperative Abbruch in
-jedem Worker eingeschaltet ist, der diese Aktivität ausführt. Sonst bestätigt
-niemand das Anhalten, und das Aufräumen geht verloren. Kind-Workflows haben
+Kind-Workflows haben
 [eigene Richtlinien](./child-workflows.md#child-cancellation-policy).
 
-## Sofort abbrechen oder beenden {#cancel-or-terminate}
+## Beenden {#terminate}
 
-Beides beendet den Workflow sofort, samt seinen offenen Aktivitäten und Timern.
+Beenden schließt den Workflow sofort, samt seinen offenen Aktivitäten und Timern.
 Von seinem Code läuft nichts mehr, kein `finally` und kein Kompensationsschritt.
-Der einzige Unterschied ist der Status, `cancelled` oder `terminated`.
+Auch ein laufendes Aufräumen endet damit. Der Status ist `terminated`.
 
-<Tabs groupId="sdk-language">
-<TabItem value="go" label="Go" default>
-
-```go
-package orders
-
-import (
-	"context"
-
-	"go.durable-workflow.com/sdk/client"
-)
-
-func stopOrder(ctx context.Context, c *client.Client) error {
-	handle, err := client.SelectWorkflow[any](ctx, c, "order-42")
-	if err != nil {
-		return err
-	}
-	_, err = handle.Cancel(ctx, client.CancelOptions{Reason: "Customer withdrew the order"})
-	// or: _, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
-	return err
-}
-```
-
-</TabItem>
-<TabItem value="php" label="PHP">
-
-```php
-<?php
-
-use DurableWorkflow\Client;
-
-function stopOrder(Client $client): void
-{
-    $handle = $client->workflowHandle('order-42');
-
-    $handle->cancel('Customer withdrew the order');
-    // or: $handle->terminate('Duplicate order');
-}
-```
-
-</TabItem>
-<TabItem value="python" label="Python">
-
-```python
-from durable_workflow import Client
-
-
-async def stop_order(client: Client) -> None:
-    handle = client.get_workflow_handle("order-42")
-    await handle.cancel(reason="Customer withdrew the order")
-    # or: await handle.terminate(reason="Duplicate order")
-```
-
-</TabItem>
-<TabItem value="rust" label="Rust">
-
-```rust
-use durable_workflow::{Client, Result, WorkflowCommandOptions};
-
-pub async fn stop_order(client: &Client) -> Result<()> {
-    client
-        .cancel_workflow(
-            "order-42",
-            WorkflowCommandOptions::new().reason("Customer withdrew the order"),
-        )
-        .await?;
-    // or: client.terminate_workflow("order-42", WorkflowCommandOptions::new().reason("Duplicate order"))
-    Ok(())
-}
-```
-
-</TabItem>
-<TabItem value="typescript" label="TypeScript">
-
-```ts title="stop-order.ts"
-import { Client } from '@durable-workflow/sdk/client';
-
-export async function stopOrder(client: Client): Promise<void> {
-  const handle = client.handle('order-42');
-  await handle.cancel('Customer withdrew the order');
-  // or: await handle.terminate('Duplicate order');
-}
-```
-
-</TabItem>
-</Tabs>
-
-Die CLI hat dafür `dw workflow:cancel` und `dw workflow:terminate`, und
-Waterline hat für beides eine Schaltfläche. Geben Sie einen Grund an. Er
-erscheint in der Historie.
+| | Einen Workflow beenden |
+| --- | --- |
+| Go | `handle.Terminate(ctx, client.TerminationOptions{Reason: "..."})` |
+| PHP | `$client->workflowHandle($id)->terminate('...')` |
+| Python | `await client.get_workflow_handle(id).terminate(reason="...")` |
+| Rust | `client.terminate_workflow(id, WorkflowCommandOptions::new().reason("..."))` |
+| TypeScript | `await client.handle(id).terminate('...')` |
+| CLI | `dw workflow:terminate <workflow-id> --reason=...` |
 
 Ein bereits beendeter Workflow antwortet mit `run_not_active`. Was mit seinen
 Kind-Workflows geschieht, hängt von deren
@@ -339,11 +259,6 @@ Bestellung abschließen.“
   außer den geschützten.
 - Ein Update-Handler kann den Bereich abbrechen, in dem der Workflow gerade
   wartet.
-
-**Bevor Sie Bereiche verwenden,** schalten Sie wie oben beschrieben in jedem
-Worker der Task-Queue den kooperativen Abbruch ein. Ein Worker, der keine
-Bereiche ausführen kann, lässt den Task fehlschlagen, und der Workflow wartet
-auf einen, der es kann.
 
 ### Wenn der ganze Workflow innerhalb eines Bereichs abgebrochen wird {#cleanup-around-scope}
 

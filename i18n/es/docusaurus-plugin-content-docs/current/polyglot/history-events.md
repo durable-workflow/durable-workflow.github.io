@@ -248,8 +248,9 @@ Carga útil: `workflow_command_id`, `timeout_kind`, `work_deadline_at`,
 
 ### `CancelRequested` {#cancelrequested}
 
-Lo escribe `POST /api/workflows/{workflow_id}/cancel`, o la política de cierre
-del padre `cancel` de un padre. Le sigue de inmediato `WorkflowCancelled`.
+Se escribe cuando una ejecución cancelada no tiene nada que limpiar: ningún worker
+la ha tomado aún, o es una actividad que se inició por sí sola. Le sigue de
+inmediato `WorkflowCancelled`.
 
 Carga útil: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 `command_type: "cancel"` y `reason` opcional.
@@ -257,12 +258,13 @@ Carga útil: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 ### `WorkflowCancelled` {#workflowcancelled}
 
 Se escribe cuando la ejecución se cierra como cancelada: justo después de
-`CancelRequested`, o cuando termina una cancelación cooperativa. Cierra la
+`CancelRequested`, o cuando la limpieza ha terminado. Cierra la
 ejecución.
 
 Carga útil: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "cancelled"`, `exception_type: "workflow_cancelled"`,
-`message` y `reason` opcional. Un cierre cooperativo añade
+`failure_category`, `closed_reason`, `exception_type: "workflow_cancelled"`,
+`message` y `reason` opcional. `closed_reason` es `cancelled`, o
+`cleanup_timed_out` si se agotó el límite de tiempo. Un cierre tras una limpieza añade
 `cancellation_cleanup` con `request_id`, `outcome` (`completed`,
 `deadline_expired`, `not_delivered` o `unavailable`),
 `cleanup_deadline_at`, `delivery_history_event_id`, `delivery_sequence` y
@@ -319,8 +321,8 @@ Consulta [Cancelación cooperativa](../features/cancel-and-terminate.md).
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 
-Lo escribe `POST /api/workflows/{workflow_id}/request-cancellation`, la
-cancelación de un padre al llegar a un hijo, o se escribe cuando empieza la
+Lo escribe `POST /api/workflows/{workflow_id}/cancel`, la cancelación o el cierre de
+un padre al llegar a un hijo, o una programación con `cancel_other`, o se escribe cuando empieza la
 limpieza por timeout. Da a la ejecución una tarea de workflow.
 
 Carga útil: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,

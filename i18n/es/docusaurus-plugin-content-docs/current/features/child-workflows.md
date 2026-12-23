@@ -71,10 +71,10 @@ registra nada de ella, cuando:
 - la ejecución ya ha alcanzado su límite de hijos pendientes, 1.000 por
   defecto (consulta
   [Límites estructurales](../constraints/structural-limits.md#pending-activities-children-and-timers));
-- la ejecución está haciendo limpieza tras una solicitud de cancelación,
+- la ejecución está haciendo limpieza tras una cancelación,
   cuando solo se aceptan comandos de limpieza
   (`422 cancellation_cleanup_command_not_available`; consulta
-  [Cancelar y terminar](./cancel-and-terminate.md#request-cancellation)).
+  [Cancelar un workflow](./cancel-and-terminate.md#cancel)).
 
 El Server registra un ID explícito como `requested_child_id` en el evento
 `ChildWorkflowScheduled`. Los SDK de Python y Rust lo comparan con el ID del
@@ -303,8 +303,7 @@ fija por cada llamada hija y se registra con ella.
 | Política | Qué le ocurre a un hijo abierto |
 | --- | --- |
 | `abandon` | Nada. El hijo sigue ejecutándose por su cuenta. Es la opción predeterminada. |
-| `request_cancellation` | El hijo recibe una solicitud de cancelación cooperativa y puede hacer limpieza. La solicitud usa la propia solicitud de cancelación del padre, con su ID raíz y su plazo de limpieza, si el padre se canceló de esa forma. En caso contrario, el Server registra `ParentCloseCancellationRequested` en el padre y da al hijo 600 segundos desde el cierre del padre. |
-| `request_cancel` | El hijo se cancela de inmediato y se cierra como `cancelled`. Su código de workflow no ejecuta ninguna limpieza. |
+| `request_cancellation` | El hijo se cancela y puede hacer limpieza. Si se canceló el padre, el hijo tiene hasta el final del límite de tiempo del padre. En caso contrario, el Server registra `ParentCloseCancellationRequested` en el padre y da al hijo 600 segundos desde el cierre del padre. Un hijo que ningún worker ha tomado aún se cierra de inmediato. |
 | `terminate` | El hijo se termina de inmediato. |
 
 El Server aplica la política siempre que la ejecución padre se cierra: cuando
@@ -314,8 +313,7 @@ se ha cerrado se omite. Por cada hijo sobre el que actúa, el Server registra
 `ParentClosePolicyFailed` si el hijo rechazó el comando. Una aplicación
 fallida no cambia cómo se cerró el padre.
 
-`request_cancellation` necesita workers que admitan la cancelación cooperativa
-para el hijo; consulta [Cancelar un workflow](./cancel-and-terminate.md). Usa
+Usa
 `abandon` para un hijo cuyo trabajo debe terminar pase lo que pase con el
 padre, como una notificación, y `request_cancellation` o `terminate` para un
 hijo que solo es útil para su padre.
@@ -343,8 +341,7 @@ Consulta [Continue As New](./continue-as-new.md#message-streams-and-children).
 
 ## Política de cancelación {#child-cancellation-policy}
 
-La política de cancelación de un hijo decide qué le ocurre al hijo cuando el
-padre se cancela de forma cooperativa, o cuando se cancela un ámbito de
+La política de cancelación de un hijo decide qué le ocurre al hijo cuando el padre se cancela, o cuando se cancela un ámbito de
 cancelación que contiene al hijo, mientras el padre espera al hijo:
 
 | Política | Qué ocurre |
@@ -353,9 +350,7 @@ cancelación que contiene al hijo, mientras el padre espera al hijo:
 | `try_cancel` | El Server pide al hijo que se cancele, con la misma solicitud raíz y el mismo plazo de limpieza, y la espera del padre devuelve la cancelación de inmediato. |
 | `wait_cancellation_completed` | El Server pide al hijo que se cancele y entrega la cancelación al padre solo después de que el hijo se haya cerrado. |
 
-Las políticas distintas de `abandon`, y la política de cierre del padre
-`request_cancellation`, necesitan workers que hayan negociado la cancelación
-cooperativa. Consulta [Cancelar un workflow](./cancel-and-terminate.md) y
+Consulta [Cancelar un workflow](./cancel-and-terminate.md) y
 [ámbitos de cancelación](./cancel-and-terminate.md#cancellation-scopes).
 
 ## Ejecutar hijos en paralelo {#parallel-children}

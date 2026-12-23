@@ -195,7 +195,7 @@ l'enfant.
 | `workflow_id` | chaîne compatible URL, jusqu'à 128 caractères | non | L'identifiant de workflow de l'enfant. Un identifiant déjà utilisé donne `409 child_workflow_id_unavailable`. |
 | `queue` | chaîne, jusqu'à 191 caractères | non | La file de tâches de l'enfant. Par défaut, celle du parent. |
 | `payload_codec` | `avro` | non | Toute autre valeur donne `422 invalid_child_payload_codec`. |
-| `parent_close_policy` | `abandon`, `request_cancel`, `request_cancellation` ou `terminate` | non | Ce qui arrive à l'enfant quand le parent se ferme. `abandon` par défaut. |
+| `parent_close_policy` | `abandon`, `request_cancellation` ou `terminate` | non | Ce qui arrive à l'enfant quand le parent se ferme. `abandon` par défaut. |
 | `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` ou `abandon` | non | La façon dont l'annulation du parent atteint l'enfant. `abandon` par défaut. |
 | `retry_policy` | objet | non | La même forme que sur `schedule_activity`. Les nouvelles tentatives suivent une exécution enfant échouée. |
 | `execution_timeout_seconds` | entier ≥ 1 | non | Limite pour l'exécution complète de l'enfant. |

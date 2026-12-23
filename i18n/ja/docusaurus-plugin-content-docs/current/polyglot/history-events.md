@@ -136,15 +136,15 @@ Worker 履歴では、シグナルが適用済みの `SignalReceived` イベン�
 
 ### `CancelRequested` {#cancelrequested}
 
-`POST /api/workflows/{workflow_id}/cancel`、または親の `cancel` 親クローズポリシーが書き込みます。直ちに `WorkflowCancelled` が続きます。
+キャンセルされた実行にクリーンアップするものがないときに書き込まれます。まだどの Worker も受け取っていないか、単独で開始されたアクティビティの場合です。直ちに `WorkflowCancelled` が続きます。
 
 ペイロード: `workflow_command_id`、`workflow_instance_id`、`workflow_run_id`、`command_type: "cancel"`、任意の `reason`。
 
 ### `WorkflowCancelled` {#workflowcancelled}
 
-実行がキャンセルとして閉じるときに書き込まれます。`CancelRequested` の直後、または協調キャンセルの終了時です。実行を閉じます。
+実行がキャンセルとして閉じるときに書き込まれます。`CancelRequested` の直後、またはクリーンアップの終了時です。実行を閉じます。
 
-ペイロード: `workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason: "cancelled"`、`exception_type: "workflow_cancelled"`、`message`、任意の `reason`。協調的なクローズでは、`request_id`、`outcome`（`completed`、`deadline_expired`、`not_delivered` または `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence`、`finished_at` を持つ `cancellation_cleanup` が加わります。
+ペイロード: `workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason`、`exception_type: "workflow_cancelled"`、`message`、任意の `reason`。`closed_reason` は `cancelled` で、制限時間が過ぎた場合は `cleanup_timed_out` です。クリーンアップ後のクローズでは、`request_id`、`outcome`（`completed`、`deadline_expired`、`not_delivered` または `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence`、`finished_at` を持つ `cancellation_cleanup` が加わります。
 
 ### `TerminateRequested` {#terminaterequested}
 
@@ -182,7 +182,7 @@ Worker 履歴では、シグナルが適用済みの `SignalReceived` イベン�
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 
-`POST /api/workflows/{workflow_id}/request-cancellation`、子に届いた親のキャンセル、またはタイムアウトクリーンアップの開始によって書き込まれます。実行にワークフロータスクを与えます。
+`POST /api/workflows/{workflow_id}/cancel`、子に届いた親のキャンセルまたはクローズ、`cancel_other` を指定したスケジュール、またはタイムアウトクリーンアップの開始によって書き込まれます。実行にワークフロータスクを与えます。
 
 ペイロード: `workflow_command_id`、`workflow_instance_id`、`workflow_run_id`、`command_type: "request_cancellation"`、`cleanup_deadline_at`、任意の `reason`、および `cancellation`。これはキャンセルコンテキストで、`schema`、`request_id`、`root_request_id`、`root_workflow_instance_id`、`root_workflow_run_id`、`parent_request_id`、`reason`、`requester`、`source`、`requested_at`、`cleanup_deadline_at`、`lineage`、タイムアウトの場合は `cause` を持ちます。
 

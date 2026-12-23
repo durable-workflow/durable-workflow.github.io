@@ -375,7 +375,7 @@ Server 在 `server_capabilities.supported_workflow_task_commands` 中列出它�
 
 策略在调度活动时记录。请保留该活动已记录的延迟，包括使用较新 SDK 进行重放时。不要根据新的默认值重新计算。
 
-`start_child_workflow` 接受可选的 `parent_close_policy`、`retry_policy`、`execution_timeout_seconds` 和 `run_timeout_seconds` 字段。`parent_close_policy` 为 `abandon`、`request_cancel`、`request_cancellation` 或 `terminate` 之一。`request_cancel` 立即关闭子工作流；`request_cancellation` 携带原始取消标识和截止时间请求协作式清理，参见[协作式取消](/docs/features/cancel-and-terminate)。子工作流重试策略使用与活动相同的 `max_attempts`、`backoff_seconds` 和 `non_retryable_error_types` 对象结构。重试退避在子运行失败后应用；无效子工作流启动命令属于协议错误，不消耗子工作流重试次数。
+`start_child_workflow` 接受可选的 `parent_close_policy`、`retry_policy`、`execution_timeout_seconds` 和 `run_timeout_seconds` 字段。`parent_close_policy` 为 `abandon`、`request_cancellation` 或 `terminate` 之一。参见[父关闭策略](/docs/features/child-workflows/#parent-close-policy)。子工作流重试策略使用与活动相同的 `max_attempts`、`backoff_seconds` 和 `non_retryable_error_types` 对象结构。重试退避在子运行失败后应用；无效子工作流启动命令属于协议错误，不消耗子工作流重试次数。
 
 `complete_update` 在 Worker 运行更新处理器后，关闭 `update_id` 指定的已应用更新。它的 `result` 使用与工作流完成结果相同的 `{codec, blob}` 封装。`fail_update` 将该更新关闭为失败，除必填 `message` 外，还接受可选的 `exception_class`、`exception_type` 和 `non_retryable` 字段。
 

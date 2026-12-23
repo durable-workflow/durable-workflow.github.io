@@ -227,8 +227,7 @@ Budget wird vom bestehenden Timeout abgezogen und fügt nie Zeit danach hinzu:
   `timeout_cleanup` an diesem Ereignis und `run.timeout_cleanup` in Describe
   zeichnen das Ergebnis des Cleanups auf: `completed`, `failed`,
   `expired` (der Timeout selbst ist abgelaufen, bevor das Cleanup fertig war)
-  oder `preempted` (ein sofortiger Abbruch oder eine Beendigung hat es
-  abgekürzt).
+  oder `preempted` (eine Beendigung hat es abgekürzt).
 
 `completed` bedeutet, dass der Workflow-Code vor der Cleanup-Frist
 zurückgekehrt ist oder die Unterbrechung erneut ausgelöst hat. Es beweist nicht,
@@ -237,9 +236,7 @@ war, bereits aufgelöst war, kann der Code zurückkehren, ohne die Unterbrechung
 erhalten. Gestalten Sie Kompensationen idempotent und führen Sie sie auf jedem
 Pfad aus, der nach der Arbeitsfrist zurückkehren kann.
 
-Worker in Go, PHP, Python und Rust melden `timeout_cleanup`, wenn kooperativer
-Abbruch aktiviert ist. TypeScript-Worker, die Workflows ausführen, melden es
-immer. Die Zulassung prüft nur, ob mindestens ein aktiver Worker an der Queue
+Jeder Worker, der Workflows ausführt, meldet `timeout_cleanup`. Die Zulassung prüft nur, ob mindestens ein aktiver Worker an der Queue
 es unterstützt. Aktualisieren Sie daher jeden Worker an einer Queue, bevor Sie
 dort Läufe mit `timeout_cleanup_seconds` starten.
 

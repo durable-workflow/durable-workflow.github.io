@@ -895,7 +895,7 @@ export const placeOrder = defineWorkflow('checkout.place-order', async (ctx, ord
 
 - **撤销步骤也可能失败。** 给它足够多的重试次数，并把它写成幂等的。
 - **步骤可能已经成功，看起来却是失败的。** 例如，服务商已经收了款，之后步骤才超时。这时 saga 还没有为它注册撤销步骤。参见[结果不确定的步骤](./features/sagas.md#uncertain-forward-outcomes)。
-- **终止运行会跳过撤销步骤。** 如果你希望执行撤销步骤，请使用[取消请求](./features/cancel-and-terminate.md#request-cancellation)。
+- **终止运行会跳过撤销步骤。** 如果你希望执行撤销步骤，请[取消](./features/cancel-and-terminate.md#cancel)它。
 
 **延伸阅读：** [Saga](./features/sagas.md)，介绍各 SDK 的辅助工具及其失败规则
 

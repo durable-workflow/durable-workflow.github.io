@@ -950,9 +950,7 @@ Ten en cuenta lo siguiente:
   agota su timeout después de que el proveedor haya cobrado. La saga no ha registrado
   ninguna compensación para él. Consulta
   [los pasos con un resultado incierto](./features/sagas.md#uncertain-forward-outcomes).
-- **Si fuerzas la terminación de una ejecución, las compensaciones no se ejecutan.** Usa una
-  [solicitud de cancelación](./features/cancel-and-terminate.md#request-cancellation) cuando
-  quieras que se ejecuten.
+- **Si fuerzas la terminación de una ejecución, las compensaciones no se ejecutan.** [Cancélala](./features/cancel-and-terminate.md#cancel) cuando quieras que se ejecuten.
 
 **Más información:** [Sagas](./features/sagas.md), con el helper de cada SDK y sus reglas ante
 fallos

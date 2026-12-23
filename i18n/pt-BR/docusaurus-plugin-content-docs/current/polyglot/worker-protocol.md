@@ -499,10 +499,8 @@ A política é registrada quando a atividade é agendada. Preserve seus atrasos 
 
 `start_child_workflow` aceita `parent_close_policy`, `retry_policy`,
 `execution_timeout_seconds` e `run_timeout_seconds` opcionais.
-`parent_close_policy` é `abandon`, `request_cancel`, `request_cancellation`
-ou `terminate`. `request_cancel` fecha o filho imediatamente;
-`request_cancellation` solicita limpeza cooperativa com identidade e prazo
-originais do cancelamento. Veja [cancelamento cooperativo](/docs/features/cancel-and-terminate).
+`parent_close_policy` é `abandon`, `request_cancellation` ou `terminate`. Veja a
+[política de encerramento do pai](/docs/features/child-workflows/#parent-close-policy).
 A política de novas tentativas do filho usa o mesmo objeto `max_attempts`,
 `backoff_seconds` e `non_retryable_error_types` das atividades. Backoff se
 aplica após uma execução filha falhar; comandos de início inválidos são erros

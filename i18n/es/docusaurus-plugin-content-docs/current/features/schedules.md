@@ -264,13 +264,15 @@ abierta, la política de solapamiento decide qué ocurre:
 | `skip` | No inicia ninguna ejecución; registra la omisión. Es el valor por defecto. |
 | `buffer_one` | Retiene un inicio hasta que se cierre la ejecución abierta; las activaciones siguientes se omiten como `buffer_full`. |
 | `buffer_all` | Retiene todos los inicios y los ejecuta uno tras otro a medida que se cierra cada ejecución. |
-| `cancel_other` | Cancela la ejecución abierta y después inicia la nueva. |
+| `cancel_other` | Cancela la ejecución abierta, la deja hacer limpieza y después inicia la nueva. |
 | `terminate_other` | Termina la ejecución abierta y después inicia la nueva. |
 | `allow_all` | Inicia la ejecución nueva en cualquier caso. |
 
-`cancel_other` y `terminate_other` cierran la ejecución abierta de inmediato con
-el motivo "Schedule overlap: cancel_other policy applied." (o
-`terminate_other`); consulta [Cancelar y terminar](./cancel-and-terminate.md).
+Con `cancel_other`, el inicio espera a que se cierre la ejecución abierta, 10 minutos
+como máximo. Si la programación se dispara otra vez mientras tanto, el inicio más
+reciente ocupa el lugar del que esperaba, que queda registrado como omitido.
+`terminate_other` cierra la ejecución abierta de inmediato. Consulta
+[Cancelar un workflow](./cancel-and-terminate.md).
 El cliente de Go llama a las políticas `client.ScheduleOverlapSkip`,
 `ScheduleOverlapBufferOne`, etc.; los demás clientes reciben las cadenas.
 
