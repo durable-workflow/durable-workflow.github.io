@@ -198,7 +198,7 @@ pub fn register(worker: &mut Worker) {
 `ParallelOperation` には、`child_workflow`、`timer`、`condition`、`group` のコンストラクターも
 あります。`ctx.join()` は別名です。失敗すると、失敗したメンバーのパスと完了した兄弟を含む
 `Error::ParallelFailed` が返されます。
-[Rust の並列グループ](../polyglot/rust.md#deterministic-parallel-groups)を参照してください。
+[Rust の並列グループ](https://rust.durable-workflow.com/durable_workflow/guide/parallel/index.html)を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -367,7 +367,7 @@ pub fn register(worker: &mut Worker) {
 ```
 
 `handle.await_result()` は敗者を待ち、`handle.cancel()` は敗者をキャンセルします。
-[Rust の選択](../polyglot/rust.md#durable-first-completion-selection)を参照してください。
+[Rust の選択](https://rust.durable-workflow.com/durable_workflow/guide/parallel/index.html#the-first-of-two)を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

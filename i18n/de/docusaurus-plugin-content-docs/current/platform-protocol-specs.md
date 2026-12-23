@@ -21,7 +21,6 @@ keywords:
 
 import PublicAuthorityIdentity from '@site/src/components/PublicAuthorityIdentity';
 import ProtocolCatalog from '@site/src/components/ProtocolCatalog';
-import WorkerProtocolAuthorityRoles from '@site/src/components/WorkerProtocolAuthorityRoles';
 import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 # Protokollspezifikationen der Plattform {#platform-protocol-specs}
@@ -45,8 +44,6 @@ Der Katalog ist außerdem verfügbar über:
 - diesen Leitfaden für menschenlesbaren Kontext.
 
 Die JSON-URL ist die maßgebliche maschinell nutzbare Katalogquelle.
-
-<WorkerProtocolAuthorityRoles />
 
 ## Felder für Verbraucher {#consumer-fields}
 
@@ -132,4 +129,6 @@ Die maschinelle Prüfung lädt den öffentlichen JSON-Katalog, validiert sein Vo
 
 Wenn sich der Vertrag ändert, aktualisieren Sie gemeinsam den im Workflow-Paket enthaltenen Katalog, diesen öffentlichen JSON-Spiegel und die betroffenen veröffentlichten Spezifikationsartefakte. Menschliche Prüfung bestätigt, dass die erklärende Prosa nützlich bleibt, ohne sie als maschinell maßgeblich zu behandeln.
 
-Gehen Sie zur [Konformitätstestsuite der Plattform](/docs/platform-conformance), um die aktiven, bytegebundenen Fixtures für diese Protokollspezifikationen aufzulösen. Historische Fixture-Nachweise sind dort getrennt gekennzeichnet und ersetzen keine aktuelle maßgebliche Katalogquelle.
+Die Tests, die einen Server oder ein SDK prüfen, liegen im [Ordner
+`conformance`](https://github.com/durable-workflow/.github/tree/main/conformance)
+im gemeinsamen Repository des Projekts.

@@ -340,7 +340,7 @@ aserción devuelve el fake, así que las aserciones se pueden encadenar.
 
 Prueba el código del workflow con `durable_workflow_laravel::durable_workflow::testing::WorkflowEnvironment`, que ejecuta
 workflows y actividades sin un Server y reproduce historiales grabados. Consulta
-[Pruebas sin conexión y replay](./rust.md#offline-testing-and-replay).
+[Pruebas sin conexión y replay](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html).
 
 ## Migrar un workflow {#move-a-workflow-over}
 

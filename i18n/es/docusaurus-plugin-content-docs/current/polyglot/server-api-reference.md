@@ -195,7 +195,7 @@ Las rutas de señal, consulta y actualización reciben un objeto JSON. Native Se
 - **Una lista JSON de argumentos posicionales.** El Server codifica cada elemento como un valor Avro: un entero JSON es un `long`, un número con parte fraccionaria es un `double`, un array es una lista y un objeto es un mapa con claves de cadena. JSON sin más no puede expresar bytes.
 - **Un objeto JSON que no es un sobre.** Los valores de sus miembros son los argumentos posicionales, en el orden del documento.
 - **Un sobre Avro**, `{"codec": "avro", "blob": "<base64>"}`, cuyo Value es la lista de argumentos. Úsalo para bytes o para valores que hayas codificado tú.
-- **Un sobre Avro JSON**, `{"codec": "avro-json", "value": …}`, en las rutas cuyo miembro de entrada Avro JSON anuncia `GET /api/cluster/info`. Consulta [Avro JSON y workers estrictos solo JSON](./avro-json-workers.md).
+- **Un sobre Avro JSON**, `{"codec": "avro-json", "value": …}`, en las rutas cuyo miembro de entrada Avro JSON anuncia `GET /api/cluster/info`. Consulta [Ajustes del Server para JSON](./worker-without-sdk.md#server-settings).
 - **Una referencia de runtime a carga útil externa**, descrita abajo, para argumentos que superan el umbral de cargas útiles externas del espacio de nombres.
 
 ```json
@@ -493,7 +493,7 @@ Crear y actualizar operaciones utiliza los mismos campos JSON que la respuesta. 
 
 El detalle anidado de llamada también expone `service_call_attempts`, `retry_attempt_count`, el `call_deadline_at` original, fallo tipado y `result_envelope` Avro retenido. Las llamadas aceptadas o iniciadas no son terminales. Un workflow llamante que espera finalización recibe el resultado real o fallo/cancelación terminal del workflow vinculado, conservando identidad y plazo originales.
 
-Utiliza la [inspección de llamadas de CLI](./cli-reference.md#service-call-inspection) o el catálogo de Waterline para inspeccionar la llamada original. Inspeccionar no pide otra ejecución del servicio.
+Utiliza la [inspección de llamadas de CLI](./cli-reference.md#service-call-describe) o el catálogo de Waterline para inspeccionar la llamada original. Inspeccionar no pide otra ejecución del servicio.
 
 Las eliminaciones se rechazan con HTTP `409` y motivo con nombre si quedan dependientes: por ejemplo, `endpoint_has_services`, `service_has_operations` u `operation_has_service_calls`.
 
@@ -660,7 +660,7 @@ La respuesta incluye `namespace`, `schedules`, `schedule_count` para esta págin
 | `409` / `schedule_page_token_filter_mismatch` | Empiece de nuevo sin token después de cambiar los filtros. |
 | `409` / `stale_schedule_page_token` | Empiece de nuevo sin token sobre el conjunto filtrado actual. |
 
-Los [ejemplos de filtrado y paginación de programaciones en CLI](/docs/polyglot/cli-reference#schedule-list-filters) usan el mismo contrato. Un rechazo de lista incluye el campo `field` afectado y los detalles de validación. Revise el motivo antes de reintentar.
+Los [ejemplos de filtrado y paginación de programaciones en CLI](/docs/polyglot/cli-reference#schedule-list) usan el mismo contrato. Un rechazo de lista incluye el campo `field` afectado y los detalles de validación. Revise el motivo antes de reintentar.
 
 ## Operaciones del sistema {#system-operations}
 
@@ -728,5 +728,4 @@ Las validaciones devuelven `reason: "validation_failed"` y `errors` o `validatio
 - [Espacios de nombres, autenticación y registro de workers](/docs/polyglot/namespace-auth-workers)
 - [Protocolo de workers](/docs/polyglot/worker-protocol)
 - [Colas de tareas](/docs/polyglot/task-queue-admission)
-- [Ejecución externa](/docs/polyglot/external-execution)
 - [Referencia de comandos de CLI](/docs/polyglot/cli-reference)

@@ -611,6 +611,6 @@ docker volume rm durable-workflow-quickstart
 - 继续完成[你的第二个工作流](/docs/second-workflow/)：重试、来自外部的审批、Worker 重启和代码更改。
 - 阅读你所用语言的指南：[Go](/docs/polyglot/go/)、[PHP](/docs/polyglot/php/)、[Python](/docs/polyglot/python/)、[Rust](/docs/polyglot/rust/) 或 [TypeScript](/docs/polyglot/typescript/)。
 - 用 [CLI](/docs/polyglot/cli/) 在终端中启动、查看工作流并向其发送信号。如果某个运行停滞不前，`dw debug workflow <workflow-id>` 会说明原因。
-- 对于 shell 脚本或 CI 任务，[`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) 可以用 Bash 或 Python 生成一个不需要 SDK 的 Worker。
+- 对于 shell 脚本或 CI 任务，[`dw scaffold`](/docs/polyglot/worker-without-sdk/) 可以用 Bash 或 Python 生成一个不需要 SDK 的 Worker。
 - 配合 PostgreSQL 或 MySQL 运行 [Server](/docs/polyglot/server/)，供多台机器使用。
 - 更改仍有未完成运行的工作流之前，请阅读[在运行未关闭时修改工作流](/docs/features/versioning/)。

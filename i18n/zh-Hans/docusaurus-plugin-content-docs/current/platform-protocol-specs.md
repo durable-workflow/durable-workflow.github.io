@@ -21,7 +21,6 @@ keywords:
 
 import PublicAuthorityIdentity from '@site/src/components/PublicAuthorityIdentity';
 import ProtocolCatalog from '@site/src/components/ProtocolCatalog';
-import WorkerProtocolAuthorityRoles from '@site/src/components/WorkerProtocolAuthorityRoles';
 import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 # 平台协议规范 {#platform-protocol-specs}
@@ -45,8 +44,6 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 - 本篇指南提供的可读说明。
 
 JSON URL 是可供机器消费的目录权威来源。
-
-<WorkerProtocolAuthorityRoles />
 
 ## 使用方字段 {#consumer-fields}
 
@@ -132,4 +129,4 @@ experimental_any_release 仅适用于明确标记为实验性的规范，允许�
 
 契约变更时，一起更新 Workflow 软件包内目录、此公开 JSON 镜像以及受影响的已发布规范产物。人工审查确认解释性正文仍然有用，但不将其当作机器权威来源。
 
-继续阅读[平台一致性套件](/docs/platform-conformance)，解析用于验证这些协议规范、以字节绑定的当前有效夹具。该套件单独标识历史夹具证据，它们不能替代当前目录权威来源。
+用于检查 Server 或 SDK 的测试位于项目共享仓库的 [`conformance` 文件夹](https://github.com/durable-workflow/.github/tree/main/conformance)中。

@@ -126,7 +126,7 @@ Durable Workflow робимо ми, тож читайте це як погляд
 | | Durable Workflow | Temporal |
 | --- | --- | --- |
 | **Протокол worker** | Задокументовані запити HTTP і JSON | gRPC, описаний у [файлах protobuf](https://docs.temporal.io/self-hosted-guide/server-frontend-api-reference) |
-| **Додати мову** | Написати HTTP-клієнт і пройти [перевірки відповідності](./platform-conformance.md) | Згенерувати заглушки gRPC або взяти за основу спільний [Core SDK](https://github.com/temporalio/sdk-rust) |
+| **Додати мову** | Написати HTTP-клієнт і пройти [перевірки відповідності](https://github.com/durable-workflow/.github/tree/main/conformance) | Згенерувати заглушки gRPC або взяти за основу спільний [Core SDK](https://github.com/temporalio/sdk-rust) |
 | **Будова SDK** | Кожен SDK написано його власною мовою | SDK для .NET, Python, Ruby і TypeScript [мають спільне ядро на Rust](https://github.com/temporalio/sdk-rust) |
 | **Найменша конфігурація для production** | Один контейнер і його база даних. Server сам створює свої таблиці | [Один контейнер сервера, PostgreSQL або MySQL, інструмент для схеми й контейнер UI](https://docs.temporal.io/self-hosted-guide/small-deployment) |
 | **SQLite** | Підтримується для одного Server | [Лише для розробки й тестування](https://docs.temporal.io/self-hosted-guide/small-deployment) |
@@ -143,7 +143,7 @@ worker мовою, для якої ще немає SDK.
 У «звичайного HTTP» є один нюанс. Типово payload передаються всередині JSON у форматі
 [Avro](./polyglot/avro-value-protocol.md). П'ять SDK роблять це за вас. Worker іншою мовою
 потребує бібліотеки Avro, або ж можна ввімкнути на Server
-[варіант Avro JSON](./polyglot/avro-json-workers.md).
+[варіант JSON](./polyglot/worker-without-sdk.md).
 
 ### Restate {#restate}
 

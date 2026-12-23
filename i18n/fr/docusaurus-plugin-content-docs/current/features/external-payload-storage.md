@@ -173,7 +173,7 @@ gardez monté chaque répertoire qui contient encore des objets jusqu’à ce qu
 ces objets soient récupérés. Un répertoire absent répond
 `external_payload_storage_binding_unavailable`. Consultez
 [Espaces de noms et stockage](../polyglot/server-api-reference.md#namespace-and-storage)
-et les [commandes CLI d’espace de noms et de stockage](../polyglot/cli-reference.md#namespace-and-search-attribute-commands).
+et les [commandes CLI d’espace de noms et de stockage](../polyglot/cli-reference.md#namespace-set-storage-driver).
 
 ## L’utiliser depuis un SDK {#use-it-from-an-sdk}
 
@@ -322,7 +322,7 @@ chiffre la valeur avant son téléversement.
   sa somme de contrôle ne prouve donc pas que les objets existent encore.
   `dw workflow:history-archive` copie chaque objet référencé, sous un
   verrou de sauvegarde, dans une
-  [archive vérifiée et autonome](../polyglot/cli-reference.md#history-archives).
+  [archive vérifiée et autonome](../polyglot/cli-reference.md#workflow-history-archive).
   Consultez [Rétention et archivage](../retention.md#export-before-pruning).
 - **Redrive.** Le [redrive](../failures-and-recovery.md#redrive) refuse une
   exécution dont les résultats réutilisés ou l’entrée sont conservés dans le

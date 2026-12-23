@@ -1933,7 +1933,6 @@ for command in outcome.commands:
 <div
   data-public-payload-codec-contract="avro-only"
   data-payload-codec="avro"
-  data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   越过 Worker 协议边界的每个载荷都带编解码器标签。Durable Workflow 只有一种公开载荷编解码器：<code data-payload-codec-field="codec">avro</code>。Python SDK 拒绝标记为 JSON、未知及无标签的持久载荷，不会选择其他解码器。参见 <a href="/docs/polyglot/avro-value-protocol/">Avro Value 协议</a>。
 </div>

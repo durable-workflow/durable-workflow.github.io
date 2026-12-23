@@ -182,7 +182,7 @@ pub async fn observe(client: &Client) -> durable_workflow::Result<Value> {
 
 `describe()` читає поточний запуск; `describe_selected_run()` читає запуск,
 який утримує дескриптор. Див.
-[Скасування, примусове завершення та обробка термінальних результатів](../polyglot/rust.md#cancel-terminate-and-handle-terminal-outcomes).
+[Скасування, примусове завершення та обробка термінальних результатів](https://rust.durable-workflow.com/durable_workflow/enum.Error.html).
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -219,5 +219,5 @@ export async function observe(client: Client): Promise<unknown> {
 | Go | `sdk.ListWorkflows` для однієї сторінки, `sdk.Workflows` для всіх сторінок; див. [Список workflow](https://go.durable-workflow.com/sdk/client/#Client.ListWorkflows) |
 | PHP | `Client::listWorkflows()` для однієї сторінки, `Client::iterateWorkflows()` для всіх сторінок; див. [Сторінки списку workflow та історії](https://php.durable-workflow.com/getting-started/client-setup/#read-complete-lists-and-histories) |
 | Python | `client.list_workflows()` для однієї сторінки, `client.iter_workflows()` для всіх сторінок; див. [Сторінки списку workflow та історії](../polyglot/python.md#workflow-list-and-history-pages) |
-| Rust | `Client::list_workflows` для однієї сторінки, `Client::iter_workflows` для всіх сторінок; див. [Списки workflow і повна історія запуску](../polyglot/rust.md#workflow-lists-and-history) |
+| Rust | `Client::list_workflows` для однієї сторінки, `Client::iter_workflows` для всіх сторінок; див. [Списки workflow і повна історія запуску](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history) |
 | TypeScript | `client.listWorkflows()` для однієї сторінки, `client.workflows()` для всіх сторінок; див. [Список workflows](../polyglot/typescript.md#list-workflows) |

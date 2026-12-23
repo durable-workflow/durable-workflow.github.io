@@ -39,6 +39,6 @@ scripts/dev python-django  # the Server, then the app and its worker
 
 Server は `http://localhost:8080/waterline/` でワークフローの UI である Waterline も提供します。トークン `dev-token` でサインインしてください。
 
-リポジトリには、[`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) で作成した [bash、curl、jq で書かれた Worker](https://github.com/durable-workflow/sample-app/tree/main/scaffold) もあります。HTTP を扱える言語ならワークフローを実行できることを示す例です。同じ注文ワークフローを実行しますが、Web ページはありません。支払いの失敗やキャンセルの後に在庫を解放することはできません。それには SDK が必要です。`scripts/dev scaffold` で実行します。
+リポジトリには、[`dw scaffold`](/docs/polyglot/worker-without-sdk/) で作成した [bash、curl、jq で書かれた Worker](https://github.com/durable-workflow/sample-app/tree/main/scaffold) もあります。HTTP を扱える言語ならワークフローを実行できることを示す例です。同じ注文ワークフローを実行しますが、Web ページはありません。支払いの失敗やキャンセルの後に在庫を解放することはできません。それには SDK が必要です。`scripts/dev scaffold` で実行します。
 
 各アプリの README に、最初に読むべきファイルが載っています。[apps README](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md) は、共通のシナリオと、すべてのアプリが実装する契約を説明しています。一つの SDK で最初のワークフローを作るには、[クイックスタート](/docs/quickstart/)を使ってください。

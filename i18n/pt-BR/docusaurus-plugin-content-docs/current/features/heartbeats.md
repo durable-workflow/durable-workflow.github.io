@@ -212,7 +212,7 @@ pub fn register(worker: &mut Worker) {
 `heartbeat()` envia seu valor como os `details` do progresso e devolve a
 resposta do Server. `should_stop()` é verdadeiro quando a resposta tem
 `cancel_requested` ou `can_continue: false`. Consulte
-[Heartbeats de atividade em Rust](../polyglot/rust.md#activity-heartbeats).
+[Heartbeats de atividade em Rust](https://rust.durable-workflow.com/durable_workflow/guide/activities/index.html#go-on-where-the-last-attempt-stopped).
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

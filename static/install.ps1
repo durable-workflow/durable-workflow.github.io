@@ -57,6 +57,22 @@ $checksumUrl = if ($version -eq 'latest' -or $version -eq 'stable') {
 
 New-Item -ItemType Directory -Force -Path $installDir | Out-Null
 $dest = Join-Path $installDir $binName
+# GitHub sometimes answers with a 5xx error for a moment. PowerShell 5.1 can't
+# retry by itself.
+function Get-ReleaseFile([string]$Uri, [string]$OutFile) {
+    for ($attempt = 1; ; $attempt++) {
+        try {
+            Invoke-WebRequest -Uri $Uri -OutFile $OutFile -UseBasicParsing
+            return
+        } catch {
+            $status = 0
+            if ($_.Exception.PSObject.Properties['Response'] -and $_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
+            if ($attempt -ge 4 -or ($status -ge 400 -and $status -lt 500)) { throw "Download failed: $Uri`n$_" }
+            Start-Sleep -Seconds (2 * $attempt)
+        }
+    }
+}
+
 $tmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ("dw-install-" + [System.Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
 $tmp = Join-Path $tmpDir $asset
@@ -64,18 +80,10 @@ $sums = Join-Path $tmpDir 'SHA256SUMS'
 
 try {
     Write-Host "==> Downloading $asset" -ForegroundColor Green
-    try {
-        Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing
-    } catch {
-        throw "Download failed: $url`n$_"
-    }
+    Get-ReleaseFile $url $tmp
 
     Write-Host '==> Verifying checksum' -ForegroundColor Green
-    try {
-        Invoke-WebRequest -Uri $checksumUrl -OutFile $sums -UseBasicParsing
-    } catch {
-        throw "Checksum download failed: $checksumUrl`n$_"
-    }
+    Get-ReleaseFile $checksumUrl $sums
 
     $checksumLine = Get-Content $sums | Where-Object {
         $parts = $_ -split '\s+', 3

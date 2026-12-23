@@ -48,7 +48,7 @@ Server 还会读取以下设置：
 - `DW_VIEWER_TOKEN`：只读的 `viewer` 令牌。它必须与其他所有令牌都不同。
 - `DW_WATERLINE_ENABLED`（默认 `false`）、`DW_WATERLINE_PATH`（默认 `/waterline`）、`DW_WATERLINE_COOKIE_SECURE`（默认 `true`）、`DW_WATERLINE_SESSION_TTL_SECONDS`（默认 `28800`）、`DW_WATERLINE_SESSION_IDLE_SECONDS`（默认 `1800`）、`DW_WATERLINE_ENV_NAME` 和 `DW_WATERLINE_ENV_COLOR`（旧名称 `WATERLINE_ENV_NAME` 和 `WATERLINE_ENV_COLOR`）：自 3.52.1 起用于[内置 Waterline UI](/docs/monitoring#built-in-waterline)。
 - `DW_ACTIVITY_FAILURE_CAUSES_ENABLED`（默认 `false`，自 3.54.0 起）：`true` 或 `1` 会在远程活动失败报告中接受原因链，并通告 `activity_failure_cause_chain` 能力。除 `true`、`false`、`1` 或 `0` 之外的任何值都会导致拒绝启动。关闭后，已保留的原因链及其读取者限制仍然保留。推出顺序请参阅[活动失败原因链](/docs/failures-and-recovery#activity-failure-cause-chains)。
-- Avro JSON 开关，默认均为 `false`：`DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`（自 3.43.0 起）、`DW_AVRO_JSON_SIGNAL_INPUT_ENABLED`（自 3.53.0 起）、`DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` 和 `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED`（自 3.54.0 起），以及自 3.55.0 起的 `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`、`DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` 和 `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`，以及自 3.56.0 起的 `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` 和 `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`。每个开关接受 `true`、`false`、`1` 或 `0`。任何其他值，或打开某个开关而未打开其依赖的开关，都会导致拒绝启动。[Avro JSON 与仅限严格 JSON 的 Worker](/docs/polyglot/avro-json-workers/) 说明了每个开关的作用和推出顺序。
+- Avro JSON 开关，默认均为 `false`：`DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`（自 3.43.0 起）、`DW_AVRO_JSON_SIGNAL_INPUT_ENABLED`（自 3.53.0 起）、`DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` 和 `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED`（自 3.54.0 起），以及自 3.55.0 起的 `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`、`DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` 和 `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`，以及自 3.56.0 起的 `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` 和 `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`。每个开关接受 `true`、`false`、`1` 或 `0`。任何其他值，或打开某个开关而未打开其依赖的开关，都会导致拒绝启动。需要开启哪些，请参阅[不用 SDK 编写 Worker](/docs/polyglot/worker-without-sdk/#server-settings)。
 
 ## 配置变更何时生效 {#how-changes-take-effect}
 
@@ -62,7 +62,7 @@ Server 还会读取以下设置：
 
 | 设置 | 即时修改 | 范围与限制 |
 | --- | --- | --- |
-| 命名空间描述与保留 | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage)，或 [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | 保留策略作用于后续清理。更改策略不能恢复已剪除的数据。参阅 [Server 保留设置](/docs/retention)。 |
+| 命名空间描述与保留 | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage)，或 [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-set-storage-driver) | 保留策略作用于后续清理。更改策略不能恢复已剪除的数据。参阅 [Server 保留设置](/docs/retention)。 |
 | 命名空间外部载荷存储策略 | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | 更改持久化的命名空间策略。进程配置仍需按照上述流程重启。保留对现有运行所引用对象的访问。 |
 | 命名空间搜索属性定义 | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | 更新后续请求使用的注册信息，不改写工作流历史，也不替代环境配置的大小和数量限制。 |
 

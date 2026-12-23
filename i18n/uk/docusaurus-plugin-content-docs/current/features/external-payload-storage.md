@@ -166,7 +166,7 @@ dw storage:test --namespace=billing --json
 звільнено. Відсутній каталог відповідає
 `external_payload_storage_binding_unavailable`. Див.
 [Простір імен і сховище](../polyglot/server-api-reference.md#namespace-and-storage)
-і [команди CLI для просторів імен і сховища](../polyglot/cli-reference.md#namespace-and-search-attribute-commands).
+і [команди CLI для просторів імен і сховища](../polyglot/cli-reference.md#namespace-set-storage-driver).
 
 ## Використання з SDK {#use-it-from-an-sdk}
 
@@ -308,7 +308,7 @@ worker-ами, використовуйте [захист payload](../polyglot/p
   контрольна сума не доводить, що об'єкти ще існують.
   `dw workflow:history-archive` копіює кожен об'єкт, на який є посилання, під
   утриманням резервної копії в
-  [самодостатній перевірений архів](../polyglot/cli-reference.md#history-archives).
+  [самодостатній перевірений архів](../polyglot/cli-reference.md#workflow-history-archive).
   Див. [Зберігання та архівування](../retention.md#export-before-pruning).
 - **Redrive.** [Redrive](../failures-and-recovery.md#redrive) відхиляє запуск,
   повторно використані результати або вхідні дані якого зберігаються в

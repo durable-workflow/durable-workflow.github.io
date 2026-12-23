@@ -144,12 +144,3 @@ interchangeable.
 Waterline uses one normalized table for both modes and shows the mode,
 lifecycle, head/cursor offsets, pending count, direction, and error. It does not
 present service output streams as an inbound workflow inbox.
-
-## Qualification
-
-The public
-[Workflow Stream scenario manifest](/platform-conformance/workflow-stream-runtime-scenarios.json)
-requires published-artifact runs for PHP producer to Python and Rust consumers,
-producer worker restart, consumer reconnect, lifecycle/backpressure/cancellation,
-and external payload references. A release result must record every required
-scenario; source-unit tests alone are not conformance evidence.

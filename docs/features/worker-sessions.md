@@ -299,7 +299,7 @@ The worker opts in with
 `Worker::worker_sessions(true)` and lists the requirements it satisfies with
 `capabilities(...)`. Inside an activity, `ctx.worker_session()` returns the
 session's handle. Local activities can't use session routing. See
-[Worker sessions](../polyglot/rust.md#worker-sessions) in the Rust SDK guide.
+[Worker sessions](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html) in the Rust documentation.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

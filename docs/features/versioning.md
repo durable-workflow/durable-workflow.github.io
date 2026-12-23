@@ -289,7 +289,7 @@ final class ProcessOrderReplayTest extends TestCase
         $export = json_decode(file_get_contents('replay/order-1042.json'), true);
         $codec = new AvroPayloadCodec();
 
-        // Throws NonDeterministicWorkflow when a step differs from the recording.
+        // Throws NonDeterministicWorkflow when a step or its arguments differ from the recording.
         $result = (new Replayer($codec))->replay(
             fn (WorkflowContext $context, array $order) => (new ProcessOrderWorkflow())->run($context, $order),
             $export['history_events'],
@@ -297,7 +297,7 @@ final class ProcessOrderReplayTest extends TestCase
             'orders',
         );
 
-        // Replay doesn't compare the values, so the test does.
+        // Replay doesn't compare the final result, so the test does.
         $this->assertSame(
             ['number' => 'receipt-1', 'cents' => 4200],
             $codec->decodeEnvelope($result->commands[0]['result']),
@@ -321,10 +321,10 @@ from process_order import ProcessOrder
 def test_a_recorded_order_still_replays():
     export = json.loads(Path("replay/order-1042.json").read_text())
 
-    # Raises NonDeterministicReplayError when a step differs from the recording.
+    # Raises NonDeterministicReplayError when a step or its arguments differ from the recording.
     outcome = Replayer(workflows=[ProcessOrder]).replay(export)
 
-    # Replay doesn't compare the values, so the test does.
+    # Replay doesn't compare the final result, so the test does.
     assert outcome.commands[0].result == {"number": "receipt-1", "cents": 4200}
 ```
 

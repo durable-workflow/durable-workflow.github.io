@@ -304,12 +304,12 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Der Worker aktiviert sie mit
-`Worker::worker_sessions(true)` und listet die Anforderungen, die er erfüllt,
-mit `capabilities(...)` auf. Innerhalb einer Aktivität gibt
-`ctx.worker_session()` das Handle der Sitzung zurück. Lokale Aktivitäten
-können kein Sitzungsrouting verwenden. Siehe
-[Worker-Sitzungen](../polyglot/rust.md#worker-sessions) im Rust-SDK-Leitfaden.
+Der Worker aktiviert sie mit `Worker::worker_sessions(true)` und listet die
+Anforderungen, die er erfüllt, mit `capabilities(...)` auf. Innerhalb einer
+Aktivität gibt `ctx.worker_session()` das Handle der Sitzung zurück. Lokale
+Aktivitäten können kein Sitzungsrouting verwenden. Siehe
+[Worker-Sitzungen](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)
+in der Rust-Dokumentation.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

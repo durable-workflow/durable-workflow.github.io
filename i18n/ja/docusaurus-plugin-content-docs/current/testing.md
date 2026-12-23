@@ -1,7 +1,7 @@
 ---
 sidebar_position: 9
 title: テスト
-description: Go、PHP、Python、Rust、TypeScript の SDK のテストツールを使い、Durable Workflow のコードを Server なしで、ローカルの開発用 Server に対して、またデプロイ前にエクスポートした履歴をリプレイしてテストする方法を説明します。
+description: Go、PHP、Python、Rust、TypeScript で、Server なし、開発用 Server、デプロイ前に記録された実行のリプレイという 3 つの方法でワークフローをテストします。
 tags:
   - testing
   - replay
@@ -19,22 +19,15 @@ import TabItem from '@theme/TabItem';
 
 # テスト {#testing}
 
-ワークフローコードは三つのレベルでテストします。
+テストには 3 つの種類があり、それぞれ見つかる誤りが異なります。
 
-1. **Server なし。** フェイクのアクティビティを使ってワークフローをプロセス内で実行し、その分岐と
-   結果をすばやく確認します。
-2. **開発用 Server に対して。** 本物の Worker をローカルの Server に対して実行し、Server が何を
-   記録し、受け付け、拒否するかを確認します。
-3. **リプレイ。** 実際のランからエクスポートした履歴を、デプロイやロールバックの前に候補のコードに
-   対してリプレイし、新しいコードが既存のランに対して同じ判断を下すことを証明します。
-
-各レベルは、他のレベルでは見逃す問題を検出します。プロセス内の実行では Server のプロトコルの確認が
-行われず、リプレイが対象とするのは、記録されたランが実際に通った経路だけです。
+1. **[Server なし。](#test-without-a-server)** アクティビティをフェイクに置き換え、ワークフローの分岐と結果をミリ秒単位で確認します。
+2. **[開発用 Server を使う。](#test-against-a-development-server)** 1 つ目の方法ではできないことを、実際の Worker を動かして確認します。
+3. **[リプレイ。](#replay-before-deployment)** 変更したワークフローコードをデプロイする前に、開いている実行がそのコードで続行できることを確認します。
 
 ## Server なしでテストする {#test-without-a-server}
 
-各例は同じワークフローをテストします。このワークフローは `orders.charge` アクティビティで注文に
-課金し、領収書を返します。
+どの例も同じワークフローをテストします。このワークフローは、`orders.charge` アクティビティで注文の代金を請求し、領収書を返します。
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -91,14 +84,9 @@ func TestChargeOrder(t *testing.T) {
 }
 ```
 
-`worker.RunWorkflowInProcess` は、仮想時計を使って Worker のリプレイエンジンでワークフローを実行する
-ため、タイマーはすぐに完了します。対応しているのは、既定のオプションで成功するアクティビティ、成功
-するローカルアクティビティ、逐次的なタイマーです。それ以外のコマンドでは、それまでに記録された履歴と
-ともにエラーが返されます。`run.History` は、`worker.ReplayExport` が受け付ける履歴エクスポートです。
-並列に実行する各テストには、それぞれ専用の `Registry` を与えてください。Go ドキュメントの
-[ワークフローをプロセス内でテストする](https://go.durable-workflow.com/sdk/worker/#RunWorkflowInProcess)を参照し、リプレイに安全で
-ない呼び出しを見つけるために CI で [`workflowcheck`](./polyglot/go.md#workflowcheck) を実行して
-ください。
+テストは独自の時計を持つため、1 日のタイマーでも待ち時間はありません。何がいつ起きるかは、呼び出しの中で指定します。最後の引数に `worker.InProcessSignal(Approve, Approval{By: "ada"}, time.Hour)` を渡すと、ワークフローの時間で 1 時間後にシグナルが届きます。`worker.InProcessCancellation` は実行をキャンセルし、`worker.InProcessChild` は子ワークフローの結果を与えます。待機を終わらせるものがない場合は、ワークフローが何を待っているかがエラーに示されます。
+
+最後の数行では実行をリプレイし、[リプレイできないコード](./polyglot/go.md#replay-safe-code)を見つけます。並列に実行するテストには、それぞれ専用の `Registry` を与えてください。すべてのオプションは [Go ドキュメント](https://go.durable-workflow.com/sdk/worker/#RunWorkflowInProcess)にあります。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -106,33 +94,50 @@ func TestChargeOrder(t *testing.T) {
 ```php
 <?php
 
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Attribute\Workflow;
 use DurableWorkflow\Client;
 use DurableWorkflow\Testing\InMemoryTransport;
 use DurableWorkflow\Testing\WorkerTestHarness;
 use DurableWorkflow\Worker;
+use DurableWorkflow\Worker\ActivityContext;
+use DurableWorkflow\Worker\WorkflowContext;
 use PHPUnit\Framework\TestCase;
 
-final class ChargeOrderWorkflowTest extends TestCase
+final class ChargeOrder
+{
+    #[Workflow('orders.charge-order')]
+    public function run(WorkflowContext $context, string $orderId, int $amount): string
+    {
+        return $context->activity('orders.charge', [$orderId, $amount]);
+    }
+}
+
+final class PaymentActivities
+{
+    #[Activity('orders.charge')]
+    public function charge(ActivityContext $context, string $orderId, int $amount): string
+    {
+        return "receipt-{$orderId}";
+    }
+}
+
+final class ChargeOrderTest extends TestCase
 {
     public function testChargesTheOrder(): void
     {
-        $client = new Client('http://durable-workflow.test', transport: new InMemoryTransport());
-        $worker = (new Worker($client, 'orders'))
-            ->register(ChargeOrderWorkflow::class, PaymentActivities::class);
-        $harness = new WorkerTestHarness($worker);
+        $client = new Client('http://test', transport: new InMemoryTransport());
+        $harness = new WorkerTestHarness(
+            Worker::create($client, 'orders')->register(ChargeOrder::class, PaymentActivities::class),
+        );
 
         $harness->assertWorkflowEmits('orders.charge-order', 'schedule_activity', ['1042', 4200]);
-        $harness->assertActivityResult('orders.charge', 'receipt-1042', ['1042', 4200]);
+        self::assertSame('receipt-1042', $harness->runActivity('orders.charge', ['1042', 4200]));
     }
 }
 ```
 
-`WorkerTestHarness` は、Server をポーリングせずに、登録済みの Worker のハンドラーを実行します。
-`runWorkflow()` は、渡した履歴に対してワークフロータスクを一つ実行し、送信されるはずのコマンドを
-返します。`runActivity()`、`runQuery()`、`runUpdate()` はそれぞれのハンドラーを直接呼び出し、いずれ
-にも対応する `assert…` メソッドがあります。`WorkflowClientFake` は、アプリケーションコードが
-クライアントを通じて送る開始、シグナル、更新を記録します。
-[PHP のテストガイド](https://php.durable-workflow.com/build/testing/)を参照してください。
+`assertWorkflowEmits()` は、ワークフローが次に進むステップを確認します。それより後のステップを確認するには、そこまでの履歴を `runWorkflow()` に渡します。`runActivity()`、`runQuery()`、`runUpdate()` は、それぞれのメソッドを直接呼び出します。ワークフローを開始したりシグナルを送ったりするコードのテストには、`WorkflowClientFake` を使います。PHP ドキュメントの [Testing](https://php.durable-workflow.com/build/testing/) を参照してください。
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -154,11 +159,7 @@ def test_charge_order():
     assert env.execute_workflow(ChargeOrder, "1042", 4200) == "receipt-1042"
 ```
 
-`WorkflowEnvironment` は、一つのプロセスの中でワークフローを完了まで進めます。登録した結果や関数から
-アクティビティと子ワークフローを解決し、タイマーと副作用をすぐに発火させ、キューに入れたシグナルを
-配信し、continue-as-new に従います。結果が登録されていないアクティビティは `KeyError` を送出する
-ため、フィクスチャの不足ははっきりと失敗します。`env.runs` は、さらにアサーションを行うために各ランの
-履歴を保持します。Python SDK ガイドの[テスト](./polyglot/python.md#testing)を参照してください。
+テストは独自の時計を持つため、1 日のタイマーでも待ち時間はありません。何がいつ起きるかは、実行の前に指定します。`env.signal("approve", ["ada"], after=3600)` と書くと、ワークフローの時間で 1 時間後にシグナルが届きます。`env.cancel(after=60)` は実行をキャンセルし、`env.register_child_workflow_result` は子ワークフローの結果を設定します。待機を終わらせるものがない場合は、ワークフローが何を待っているかがエラーに示されます。Python SDK ガイドの[テスト](./polyglot/python.md#testing)を参照してください。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -166,7 +167,8 @@ def test_charge_order():
 ```rust
 use durable_workflow::{Result, json, testing::{WorkflowEnvironment, WorkflowHistory}};
 
-pub async fn test_charge_order() -> Result<()> {
+#[tokio::test]
+async fn charges_the_order() -> Result<()> {
     let mut env = WorkflowEnvironment::new()?;
     env.register_workflow("orders.charge-order", |ctx, input| async move {
         ctx.activity("orders.charge", input).await
@@ -183,13 +185,9 @@ pub async fn test_charge_order() -> Result<()> {
 }
 ```
 
-`testing::WorkflowEnvironment` は、登録したワークフローとアクティビティを、Server なしで現在の
-プロセスの中で実行します。`run_activity()` はアクティビティの試行を一つ実行し、`mock_activity()` は
-アクティビティを明示的に置き換え、`run_workflow()` はタイマーとリトライの遅延を飛ばしてワークフローを
-完了まで実行します。`from_worker(worker)` はアプリケーションの登録を再利用します。シグナル、子、
-Worker セッション、continue-as-new、キャンセルには統合テストが必要で、環境はこれらに対して
-`Error::Testing` を返します。Rust SDK ガイドの
-[オフラインテストとリプレイ](./polyglot/rust.md#offline-testing-and-replay)を参照してください。
+テストは独自の時計を持つため、1 日のタイマーでも待ち時間はありません。何がいつ起きるかは、実行の前に指定します。`env.signal_after(Duration::from_secs(3600), "approve", json!(["ada"]))?` と書くと、ワークフローの時間で 1 時間後にシグナルが届きます。`env.cancel_after` は実行をキャンセルし、`env.mock_child_workflow` は子ワークフローの結果を与えます。待機を終わらせるものがない場合は、ワークフローが何を待っているかがエラーに示されます。例の最後の数行では実行をリプレイし、[リプレイできないコード](./polyglot/rust.md#rust-determinism-rules)を見つけます。
+
+`WorkflowEnvironment::from_worker(worker)` は、Worker に登録したワークフローとアクティビティを引き継ぎます。Rust ドキュメントの [Testing](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html) を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -216,86 +214,38 @@ test('charges the order', async () => {
 </TabItem>
 </Tabs>
 
-## 開発用 Server に対してテストする {#test-against-a-development-server}
+## 開発用 Server でテストする {#test-against-a-development-server}
 
-`dw server:start-dev` は、同梱の SQLite データベースでローカルの Server を実行し、Docker や別途の
-インストールを必要としません。テストの実行ごとに一つ起動し、SDK のクライアントと Worker をそこに
-向け、終わったら停止します。
+クエリ、更新、アクティビティの制限時間、Worker セッション、スコープのキャンセル、異なる言語の Worker 同士の連携には、Server が必要です。
+
+`dw server:start-dev` を使うと、Docker なしで Server を起動できます。すべてのテストの前に一度だけ起動し、クライアントと Worker の接続先に指定して、最後に停止します。
 
 ```bash
-dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.token
+dw server:start-dev --port=0 --data-dir="$(mktemp -d)"
 ```
 
-`--port=0` は空いているポートを選び、エンドポイントを表示します。テストが互いのワークフローを見ない
-よう、実行ごとに新しいデータディレクトリを使ってください。オプションについては
-[`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server) を参照してください。
+`--port=0` を指定すると、空いているポートを使い、アドレスを表示します。トークンは `dev-token` です。毎回新しいデータディレクトリを使うと、テストから以前の実行は見えません。[すべてのオプション](./polyglot/cli.mdx#server-start-dev)
 
-開発用 Server では、プロセス内の実行ではテストできないもの、つまりプロトコルとケイパビリティの確認、
-タスクのリースとリトライ、Server の時計によるタイマー、シグナル、更新、子ワークフロー、Worker
-セッション、外部ペイロードストレージ、履歴のエクスポートをテストできます。
-
-Go では、`workflowtest` モジュール（`go.durable-workflow.com/sdk/workflowtest` v1.19.16）がテストごとに
-その Server を起動します。初回使用時に、固定された CLI 2.39.0（その Server は Native Server 3.74.0）を
-ダウンロードして検証し、各テストに空いているループバックのポート、専用のデータディレクトリ、新しい
-トークンを与えます。
-
-```go
-package orders
-
-import (
-	"testing"
-
-	"go.durable-workflow.com/sdk/client"
-	"go.durable-workflow.com/sdk/workflowtest"
-)
-
-func TestChargeOrderOnServer(t *testing.T) {
-	server := workflowtest.StartDevServer(t)
-	sdk, err := client.New(client.Config{Endpoint: server.Endpoint(), Token: server.Token()})
-	if err != nil {
-		t.Fatal(err)
-	}
-	_ = sdk // Start a worker and the workflow, then check the result.
-}
-```
-
-`server.ExportHistory(ctx, workflowID, runID)` は、`worker.ReplayExport` 用のランの履歴エクスポートを
-返し、`server.Restart(t)` は同じアドレスとデータのまま Server をその場で再起動します。Go SDK ガイドの[開発用 Server でテストする](./polyglot/go.md#testing)を参照してください。
+Go では、`workflowtest` モジュールがこの作業を代わりに行い、テストごとに Server を起動します。Go ガイドに[完全なテスト](./polyglot/go.md#testing)があります。
 
 ## デプロイまたはロールバックの前にリプレイする {#replay-before-deployment}
 
-リプレイは、アクティビティを一切実行せずに、記録済みの履歴に対して候補のワークフローコードを実行
-します。別のアクティビティを呼び出す、アクティビティを別の順序で呼び出すなど、コードが記録とは異なる
-判断を下すと、リプレイはそのステップで非決定性を報告します。本番環境のランも、次のワークフロー
-タスクで同じように失敗するはずです。コードを決定的に保つルールについては
-[ワークフローの制約](./constraints/workflow-constraints.md)を、開いているランがまだリプレイする
-コードの変更については[バージョニング](./features/versioning.md)を参照してください。
+リプレイでは、記録された実行の履歴に対して新しいワークフローコードを動かします。アクティビティは実行されません。コードが記録と異なるステップに進むと、テストは失敗し、そのステップを示します。本番環境では、適合するコードをデプロイするまで、その実行はこのステップで止まります。これを起こさずにコードを変更する方法は、[実行が開いている間にワークフローを変更する](./features/versioning.md)で説明しています。
 
 ### 履歴を集める {#collect-histories}
 
-代表的なランを Server からエクスポートします。
+Server から実行をエクスポートします。
 
 ```bash
 dw workflow:history-export "$WORKFLOW_ID" "$RUN_ID" --output-file="replay/$RUN_ID.json"
 ```
 
-`GET /api/workflows/{workflowId}/runs/{runId}/history/export` も同じバンドルを返します。候補のコードが
-通る可能性のある、アクティビティ、リトライ、シグナル、更新、子ワークフロー、タイマー、バージョン
-マーカーの経路を網羅する、開いているランと最近閉じたランを選び、continue-as-new したランは各世代を
-保存してください。
-Go SDK がリプレイするのは、閉じたランだけです。
+リトライがあったもの、シグナルを受け取ったもの、制限時間が過ぎたものなど、異なる経路をたどった実行を選んでください。リプレイで確認されるのは、それらの実行がたどったステップだけです。ファイルはテストと一緒に保管し、CI でリプレイを実行してください。ロールバックの前には、新しいコードの実行も古いコードでリプレイしてください。
 
-完全な履歴を使ってください。Server は、削除されたランのエクスポートに `history_complete: false` と
-`workflow.details_state: pruned` を付け、そのようなエクスポートはリプレイできません。アクティビティの
-失敗の原因チェーンを持つランは、ポータブル履歴エンベロープでのみエクスポートされます。
-[原因を含めてランをエクスポートする](./failures-and-recovery.md#cause-chain-export)を参照してください。
-エクスポートは外部ペイロードの参照を保持するため、リプレイには参照先のオブジェクトも必要です。
-[保持とアーカイブ](./retention.md#export-before-pruning)を参照してください。
-
-リプレイは、デプロイするのとまったく同じビルドで、本番の認証情報を使わずに CI で実行してください。
-ロールバックの前には、新しいビルドが書き込んだ履歴も古いビルドに対してリプレイしてください。
-リプレイが成功しても、対象となるのは記録された経路と、開いているランの記録済みの先頭部分だけであり、
-まだどのランも通っていない分岐は含まれません。
+- Go SDK でリプレイできるのは、閉じた実行だけです。
+- [保持期間](./retention.md#export-before-pruning)の設定によって履歴が削除された実行は、リプレイできません。そのエクスポートには `history_complete: false` と記録されます。
+- アクティビティが原因のリストを伴って失敗した場合、その実行には[別のエクスポート形式](./failures-and-recovery.md#cause-chain-export)が必要です。
+- 大きなペイロードを[外部ストレージ](./features/external-payload-storage.md)に保存している場合、リプレイからそのペイロードにアクセスできる必要があります。
 
 ### 各 SDK でリプレイする {#service-sdk-replay}
 
@@ -323,10 +273,7 @@ func TestReplayRecordedRuns(t *testing.T) {
 }
 ```
 
-`worker.ReplayDirectory` はディレクトリ内のすべてのエクスポートを、`worker.ReplayExport` は一つの
-エクスポートを、`worker.ReplayContinuation` は continue-as-new したランをリプレイします。食い違いは、
-記録されたコマンドと記述されたコマンド、履歴のシーケンス、ソースの行を含む `*worker.ShapeMismatch`
-として報告されます。Go ドキュメントの[リプレイ](https://go.durable-workflow.com/sdk/worker/#ReplayDirectory)を参照してください。
+`worker.ReplayDirectory` は、ディレクトリ内のすべてのファイルをリプレイします。ステップが異なる場合のエラーは `*worker.ShapeMismatch` で、記録されたステップ、新しいステップ、コードの行を含みます。continue-as-new で継続した実行には、[`worker.ReplayContinuation`](https://go.durable-workflow.com/sdk/worker/#ReplayContinuation) を使います。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -358,12 +305,7 @@ function replayRecordedRun(Worker $worker, string $exportPath): ReplayResult
 }
 ```
 
-`Replayer::replay()` は、エクスポートの履歴イベント、元の入力、キューを受け取ります。
-`Replayer::replayPortableHistory()` は、`Client::exportPortableWorkflowHistory()` でエクスポートした
-閉じたランを受け取り、検証も行います。`Replayer` は
-アプリケーションのペイロードコーデックを指定して構築してください。食い違いがあると
-`NonDeterministicWorkflow` が投げられ、その `workflowSource()` は記述されたメソッド、ファイル、行を
-示します。[PHP のテストガイド](https://php.durable-workflow.com/build/testing/)を参照してください。
+アプリケーションで使っているペイロードコーデックを使ってください。ステップが異なる場合は `NonDeterministicWorkflow` が発生し、その `workflowSource()` がファイルと行を示します。`Replayer::replayPortableHistory()` は `Client::exportPortableWorkflowHistory()` のエクスポートを受け取り、変更されていないことも確認します。PHP ドキュメントの [Testing](https://php.durable-workflow.com/build/testing/) を参照してください。
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -381,12 +323,7 @@ def test_replay_recorded_runs():
         replayer.replay(json.loads(path.read_text()))
 ```
 
-`Replayer.replay()` は、ポータブル履歴エクスポートを検証してリプレイするか、生の履歴イベントを元の
-開始入力とともに受け取ります。食い違いがあると `NonDeterministicReplayError` が送出されます。
-`verify_replay()` は代わりにレポートを返し、そこには食い違いのある記述された関数、ファイル、行が
-含まれます。Python SDK ガイドの
-[本番の履歴に対するリプレイテスト](./polyglot/python.md#replay-testing-against-production-history)を
-参照してください。
+ステップが異なる場合は `NonDeterministicReplayError` が発生します。`verify_replay()` は、例外の代わりに、関数、ファイル、行を含むレポートを返します。Python SDK ガイドの[本番履歴に対するリプレイテスト](./polyglot/python.md#replay-testing-against-production-history)を参照してください。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -403,11 +340,7 @@ pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), 
 }
 ```
 
-`WorkflowEnvironment::replay` は、アクティビティを呼び出さずに、登録したワークフローをエクスポートに
-対して実行します。食い違いがあると、ステップのシーケンスと、期待されたコマンドと実際のコマンドを含む
-`Error::NonDeterministicReplay` が返されます。開いているランのエクスポートでは、完了ではなく保留中の
-先頭部分が報告されることがあるため、期待する結果をアサートしてください。Rust SDK ガイドの
-[エクスポートしたランをリプレイする](./polyglot/rust.md#rust-replay-export)を参照してください。
+ステップが異なる場合は `Error::NonDeterministicReplay` が返り、そのステップ、記録された内容、現在のコードの動作を示します。まだ開いている実行のエクスポートでは `report.completed` が `false` になるため、その行を省いてください。Rust ドキュメントの [Testing](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html) を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -432,27 +365,17 @@ if (result.outcome === 'nondeterminism') {
 }
 ```
 
-`replay()` は、Server も Worker も使わずに、エクスポートしたランに対してワークフロー定義を実行し、コードが次に送るはずのステップを返します。`outcome` が `nondeterminism` の場合は、コードが一致しなくなったシーケンスと記録済みのイベントが示されます。`replay()` には、`WorkflowHandle.history()` が返すイベントを渡すこともできます。TypeScript SDK ガイドの[リプレイテスト](./polyglot/typescript.md#replay)を参照してください。
+ステップが異なる場合、`outcome` は `nondeterminism` になり、メッセージが記録されたステップを示します。`replay()` には、`WorkflowHandle.history()` の戻り値も渡せます。TypeScript SDK ガイドの[リプレイテスト](./polyglot/typescript.md#replay)を参照してください。
 
 </TabItem>
 </Tabs>
 
 ## 遅延を含むテストを高速に保つ {#keeping-delay-tests-fast}
 
-Server 上のタイマーの遅延とリトライのバックオフは整数秒を使うため、小数の遅延を指定してもテストは
-速くなりません。100 ms を受け付ける SDK は、それを 1 秒に切り上げます。
-
-- プロセス内の実行環境は待ちません。Go の仮想時計はタイマーをすぐに完了させ、Python の
-  `WorkflowEnvironment` はタイマーを即座に発火させ、Rust の `WorkflowEnvironment` はタイマーと
-  リトライの遅延を飛ばします。
-- 開発用 Server は実時間で待ちます。遅延をワークフローの入力または設定にし、統合テストでは短く
-  保ち、実際のスケジュールは別のテストで確認してください。
-- リトライの予算は有限にしてください。テストでバックオフを 0 秒にすると、待たずにリトライの結果を
-  確かめられます。
-- テストプロセスの時計を変えても、Server の時計は変わりません。
+Server を使わない場合、タイマーとリトライの間隔に待ち時間はありません。開発用 Server は実際に待機し、その長さは常に整数秒です。100 ms は 1 秒になります。そのため、遅延はワークフローの入力または設定にして、テストでは短くしてください。テストプロセスの時計を変えても、Server の時計は変わりません。
 
 ## 関連項目 {#see-also}
 
 - [障害と復旧](./failures-and-recovery.md)
-- [バージョニング](./features/versioning.md)
+- [実行が開いている間にワークフローを変更する](./features/versioning.md)
 - [停止せずに Worker と Server をデプロイする](./polyglot/worker-build-id-rollout.md)

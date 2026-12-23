@@ -183,8 +183,8 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 `next_signal(...).timeout(...)` returns `None` when the deadline wins. For a
 predicate, `wait_condition!(ctx, "key", timeout: ..., predicate)` returns
 `ConditionWaitResult::TimedOut`. See
-[Condition wait deadlines](../polyglot/rust.md#condition-wait-deadlines) in the
-Rust SDK guide.
+[Condition wait deadlines](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowContext.html#method.wait_condition) in the
+Rust documentation.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

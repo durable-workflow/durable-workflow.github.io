@@ -192,7 +192,7 @@ pub fn register(worker: &mut Worker) {
 `ParallelOperation` 还有 `child_workflow`、`timer`、`condition` 和
 `group` 构造函数；`ctx.join()` 是别名。失败时会返回 `Error::ParallelFailed`，
 其中包含失败成员的路径以及已完成的兄弟成员。参见
-[Rust 并行组](../polyglot/rust.md#deterministic-parallel-groups)。
+[Rust 并行组](https://rust.durable-workflow.com/durable_workflow/guide/parallel/index.html)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -362,7 +362,7 @@ pub fn register(worker: &mut Worker) {
 ```
 
 `handle.await_result()` 等待落选成员，`handle.cancel()` 取消它。
-参见 [Rust 选择](../polyglot/rust.md#durable-first-completion-selection)。
+参见 [Rust 选择](https://rust.durable-workflow.com/durable_workflow/guide/parallel/index.html#the-first-of-two)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

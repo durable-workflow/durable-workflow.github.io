@@ -105,9 +105,7 @@ SDK 的每个部分都有自己的入口点：
 SDK 使用 Worker 协议 `1.20` 和控制平面版本 `2`，因此需要一个声明 Worker 协议
 `1.20` 或更新版本的 Server。Worker 只在携带
 [continue-as-new 目标构建](#continue-as-new)的请求上发送 `1.21`，并对使用
-[分阶段补丁](../features/versioning.md#staged-patches)的 Worker 的工作流任务使用 `1.24`。[Platform Conformance Suite](/docs/platform-conformance/)
-记录了每个版本经过认证所用的 Server，[哪些版本可以一起使用](/docs/compatibility/)列出了
-受支持的版本。
+[分阶段补丁](../features/versioning.md#staged-patches)的 Worker 的工作流任务使用 `1.24`。参见[哪些版本可以一起使用](/docs/compatibility/)。
 
 SDK 不读取环境变量。请将 Server URL、令牌和命名空间传给 `Worker` 和 `Client`。
 从环境中读取这些值的应用应使用[所有 SDK 共用的名称](./sdk-environment.md)。
@@ -1259,7 +1257,7 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 存储策略阈值的载荷会被上传并以引用形式发送；请参阅
 [外部载荷存储](../features/external-payload-storage.md)。卸载默认关闭，SDK 始终会
 获取并验证它收到的引用。`avroJson: true` 会在 Server 声明支持的路由上发送 Avro
-JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
+JSON；请参阅 [SDK 中的 JSON](./worker-without-sdk.md#first-party-sdks)。
 
 ## 错误 {#errors}
 

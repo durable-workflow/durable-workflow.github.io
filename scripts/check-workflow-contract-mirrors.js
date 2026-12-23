@@ -23,19 +23,9 @@ const MIRRORS = [
     owner: 'Workflow\\V2\\Support\\SurfaceStabilityContract',
   },
   {
-    mirror: 'static/platform-conformance-contract.json',
-    packaged: 'resources/platform-conformance-contract.json',
-    owner: 'Workflow\\V2\\Support\\PlatformConformanceSuite',
-  },
-  {
     mirror: 'static/platform-protocol-specs.json',
     packaged: 'resources/platform-protocol-specs.json',
     owner: 'Workflow\\V2\\Support\\PlatformProtocolSpecs',
-  },
-  {
-    mirror: 'static/sdk-neutrality-contract.json',
-    packaged: 'resources/sdk-neutrality-contract.json',
-    owner: 'Workflow\\V2\\Support\\SdkNeutralityContract',
   },
 ];
 

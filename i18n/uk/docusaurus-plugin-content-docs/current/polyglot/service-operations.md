@@ -18,7 +18,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 | Go SDK | З Native Server 3.64.0 або новішим: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Параметр масиву `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Ключовий аргумент `target_namespace='billing'` |
-| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` на `NexusServiceOptions::new()` ([посібник Rust SDK](./rust.md#service-operations)) |
+| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` на `NexusServiceOptions::new()` ([документація Rust](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)) |
 | TypeScript SDK | Від 0.6.0: `ctx.serviceOperation(...)` ([посібник TypeScript SDK](./typescript.md#service-operations)) | Параметр `namespace: 'billing'` |
 
 :::note Invocable carriers
@@ -96,4 +96,4 @@ Runtime керує записаною політикою повторних сп
 
 ## Перевірка початкового виклику {#inspect-the-original-call}
 
-Використовуйте [API подробиць виклику й каталогу](./server-api-reference.md#service-catalog-admin-apis) або [перевірку сервісних викликів CLI](./cli-reference.md#service-call-inspection). Зберігайте разом id workflow/run викликача та цільового сервісного виклику. Перевірка лише для читання не запитує нового виконання. Для перевірки втраченої відповіді або заміни worker використовуйте початковий id.
+Використовуйте [API подробиць виклику й каталогу](./server-api-reference.md#service-catalog-admin-apis) або [перевірку сервісних викликів CLI](./cli-reference.md#service-call-describe). Зберігайте разом id workflow/run викликача та цільового сервісного виклику. Перевірка лише для читання не запитує нового виконання. Для перевірки втраченої відповіді або заміни worker використовуйте початковий id.

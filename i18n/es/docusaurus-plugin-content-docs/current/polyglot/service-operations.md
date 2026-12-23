@@ -18,7 +18,7 @@ Compatibilidad en el código de workflow: <SdkSupport feature="service_calls" />
 | Go SDK | Con Native Server 3.64.0 o posterior: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Opción de array `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Argumento `target_namespace='billing'` |
-| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` en un `NexusServiceOptions::new()` ([guía del SDK de Rust](./rust.md#service-operations)) |
+| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` en un `NexusServiceOptions::new()` ([documentación de Rust](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)) |
 | TypeScript SDK | Desde 0.6.0: `ctx.serviceOperation(...)` ([guía del SDK de TypeScript](./typescript.md#service-operations)) | Opción `namespace: 'billing'` |
 
 :::note Transportadores invocables
@@ -96,4 +96,4 @@ La política rechaza la llamada antes de despachar el manejador, con `caller_nam
 
 ## Inspeccionar la llamada original {#inspect-the-original-call}
 
-Usa la [API de detalle de llamadas y catálogo](./server-api-reference.md#service-catalog-admin-apis) o la [inspección de llamadas de servicio del CLI](./cli-reference.md#service-call-inspection). Conserva juntos los ids de workflow/ejecución del llamante y de la llamada de servicio del destino. La inspección de solo lectura no solicita otra ejecución. Reutiliza el id original al comprobar una respuesta perdida o el reemplazo de un worker.
+Usa la [API de detalle de llamadas y catálogo](./server-api-reference.md#service-catalog-admin-apis) o la [inspección de llamadas de servicio del CLI](./cli-reference.md#service-call-describe). Conserva juntos los ids de workflow/ejecución del llamante y de la llamada de servicio del destino. La inspección de solo lectura no solicita otra ejecución. Reutiliza el id original al comprobar una respuesta perdida o el reemplazo de un worker.

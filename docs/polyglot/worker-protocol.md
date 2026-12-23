@@ -880,7 +880,7 @@ Native Server 3.55.0 and later can also exchange payloads with a worker as Avro
 JSON, the same Value written as JSON: `{"codec":"avro-json","value":…}`. Each
 surface is a separate switch that defaults off, and a strict worker is never
 sent binary at all, so it needs no Avro library. See
-[Avro JSON and strict JSON-only workers](/docs/polyglot/avro-json-workers/).
+[Write a worker without an SDK](/docs/polyglot/worker-without-sdk/).
 
 ### Wire Format: Payload Envelope
 
@@ -956,9 +956,5 @@ $activityBridge = app(ActivityTaskBridge::class);
 
 - [Server](./server.md) documents the control-plane endpoints and deployment
   shape that host this protocol.
-- [External Execution Surface](./external-execution.md) explains the
-  activity-grade worker, bridge, and handler contracts that build on the worker
-  protocol.
-- [Avro JSON and strict JSON-only workers](./avro-json-workers.md) shows a
-  worker that reads and writes payloads as Avro JSON, with a standard-library
-  example.
+- [Write a worker without an SDK](./worker-without-sdk.md) lets `dw` write a small
+  worker that you can take as a pattern for your language.

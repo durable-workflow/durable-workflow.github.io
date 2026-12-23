@@ -171,13 +171,13 @@ pub fn configure(mut worker: Worker) -> Worker {
 }
 ```
 
-Невдача activity — це `Error::ActivityFailed` з `ActivityFailure`, який
-містить `exception_type`, `non_retryable`, `timeout_kind`,
-`failure_category` і `causes()`. Результати закриття workflow — це
-`Error::WorkflowFailed`, `Error::WorkflowCancelled`,
-`Error::WorkflowTerminated` і `Error::WorkflowTimedOut`. Див.
-[Причини невдач activity](./polyglot/rust.md#activity-failure-causes) у
-посібнику з Rust SDK.
+Невдача activity — це `Error::ActivityFailed` з `ActivityFailure`, який містить
+`exception_type`, `non_retryable`, `timeout_kind`, `failure_category` і
+`causes()`. Результати закриття workflow — це `Error::WorkflowFailed`,
+`Error::WorkflowCancelled`, `Error::WorkflowTerminated` і
+`Error::WorkflowTimedOut`. Див. [Причини невдач
+activity](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause)
+у документації Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -627,9 +627,9 @@ Python SDK 2.11.0 і новіші застосовують ті самі обм�
 ### Rust {#rust-failure-report-limits}
 
 Rust SDK 4.10.1 і новіші застосовують ті самі обмеження або нижче обмеження
-транспорту, якщо воно відоме. Див.
-[Обмежені звіти про невдачі](./polyglot/rust.md#bounded-failure-reports) у
-посібнику з Rust SDK.
+транспорту, якщо воно відоме. Див. [Обмежені звіти про
+невдачі](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#long-error-messages)
+у документації Rust.
 
 ## Ланцюжки причин невдач activity {#activity-failure-cause-chains}
 
@@ -658,7 +658,7 @@ workflow у кожному SDK, що читає причини, бачить т�
 | Go | v1.0.0 і новіші | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 і новіші | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 і новіші | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
-| Rust | 5.13.0 і новіші | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
+| Rust | 5.13.0 і новіші | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
 | TypeScript | 0.6.0 і новіші | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
 
 ### Розгортання ланцюжків причин {#cause-chain-rollout}

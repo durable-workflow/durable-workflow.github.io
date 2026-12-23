@@ -118,13 +118,10 @@ npm install --save-dev typescript @types/node
 | `@durable-workflow/sdk/testing` | Тестування workflow без Server і відтворення записаних історій |
 | `@durable-workflow/sdk` | Усе перелічене, а також кодек payloads і `ApplicationFailure` |
 
-SDK працює з протоколом worker `1.20` і версією `2` площини керування, тож йому потрібен
-Server, що оголошує протокол worker `1.20` або новіший. Worker надсилає `1.21` лише в
-запитах, що несуть [цільову збірку для continue-as-new](#continue-as-new), і використовує
-`1.24` для workflow tasks worker із [поетапними
-patches](../features/versioning.md#staged-patches). [Platform Conformance
-Suite](/docs/platform-conformance/) фіксує Server, на якому кваліфіковано кожен випуск, а
-[Які версії працюють разом](/docs/compatibility/) перелічує підтримувані версії.
+SDK працює з протоколом worker `1.20` і версією `2` площини керування, тож йому потрібен Server, що оголошує
+протокол worker `1.20` або новіший. Worker надсилає `1.21` лише в запитах, що несуть [цільову збірку для
+continue-as-new](#continue-as-new), і використовує `1.24` для workflow tasks worker із [поетапними
+patches](../features/versioning.md#staged-patches). Див. [Які версії працюють разом](/docs/compatibility/).
 
 SDK не читає змінних середовища. Передавайте URL Server, токен і namespace у
 `Worker` та `Client`. Застосунки, що беруть їх із середовища, мають
@@ -1413,12 +1410,13 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 - Декодування зупиняється після 1 048 576 значень або 1024 рівнів
   вкладеності.
 
-З `externalPayloads: { offload: true }` на клієнті чи worker payloads, більші
-за поріг політики зберігання namespace, вивантажуються та надсилаються як
-посилання; див. [Зовнішнє зберігання payloads](../features/external-payload-storage.md).
-Вивантаження типово вимкнене, а SDK завжди отримує й перевіряє посилання, які
-отримує. `avroJson: true` надсилає Avro JSON на маршрутах, де Server його
-оголошує; див. [Avro JSON workers](./avro-json-workers.md).
+З `externalPayloads: { offload: true }` на клієнті чи worker payloads, більші за
+поріг політики зберігання namespace, вивантажуються та надсилаються як
+посилання; див. [Зовнішнє зберігання
+payloads](../features/external-payload-storage.md). Вивантаження типово
+вимкнене, а SDK завжди отримує й перевіряє посилання, які отримує.
+`avroJson: true` надсилає Avro JSON на маршрутах, де Server його оголошує; див.
+[JSON в SDK](./worker-without-sdk.md#first-party-sdks).
 
 ## Помилки {#errors}
 

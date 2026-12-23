@@ -75,7 +75,7 @@
     "message": "Externe Worker und Protokoll"
   },
   "sidebar.tutorialSidebar.category.External workers and protocol.link.generated-index.description": {
-    "message": "Stellen Sie HTTP-Eingangsschnittstellen, externe Worker, Aufgabenwarteschlangen und Integrationen auf Protokollebene bereit."
+    "message": "Schreiben Sie einen Worker ohne SDK, rufen Sie Ihren eigenen HTTPS-Endpunkt auf, und lesen Sie das Protokoll zwischen Workern und dem Server nach."
   },
   "sidebar.tutorialSidebar.category.AI and automation": {
     "message": "KI und Automatisierung"

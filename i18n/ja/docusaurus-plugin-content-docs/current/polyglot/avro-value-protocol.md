@@ -57,7 +57,7 @@ PHP から明示的に空のマップを送るには `AvroMapValue::fromPairs([]
 
 マップの射影は、空のマップや、PHP 配列では型を変えずに保持できない数値に見える文字列キーに使われます。通常のスカラー、リスト、曖昧さのない文字列キーのマップは通常の JSON 値のままです。元の型付きの値が必要な利用者は、表示用の射影ではなく付属するエンベロープをデコードします。
 
-この射影は表示用です。バイナリ Avro をデコードできない Worker は、代わりに同じ Value を損失なくエンコードした Avro JSON `{"codec":"avro-json","value":…}` を使います。[Avro JSON Worker と JSON 専用の strict Worker](/docs/polyglot/avro-json-workers/)を参照してください。
+この射影は表示用です。バイナリ Avro をデコードできない Worker は、代わりに同じ Value を損失なくエンコードした Avro JSON `{"codec":"avro-json","value":…}` を使います。[SDK を使わずに Worker を書く](/docs/polyglot/worker-without-sdk/)を参照してください。
 
 ## 再現可能なベンチマーク {#repeatable-benchmark}
 

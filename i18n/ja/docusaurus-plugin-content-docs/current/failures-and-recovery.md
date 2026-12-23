@@ -163,8 +163,8 @@ pub fn configure(mut worker: Worker) -> Worker {
 アクティビティの失敗は `Error::ActivityFailed` で、`exception_type`、`non_retryable`、
 `timeout_kind`、`failure_category`、`causes()` を持つ `ActivityFailure` を含みます。ワークフローの
 閉じた結果は、`Error::WorkflowFailed`、`Error::WorkflowCancelled`、`Error::WorkflowTerminated`、
-`Error::WorkflowTimedOut` です。Rust SDK ガイドの
-[アクティビティの失敗の原因](./polyglot/rust.md#activity-failure-causes)を参照してください。
+`Error::WorkflowTimedOut` です。Rust ドキュメントの
+[アクティビティの失敗の原因](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause)を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -562,8 +562,7 @@ Python SDK 2.11.0 以降も同じ上限を適用します。Python SDK ガイド
 
 ### Rust {#rust-failure-report-limits}
 
-Rust SDK 4.10.1 以降も同じ上限を適用し、より低い転送上限がわかっている場合はそれを適用します。Rust SDK
-ガイドの[上限付きの失敗レポート](./polyglot/rust.md#bounded-failure-reports)を参照してください。
+Rust SDK 4.10.1 以降も同じ上限を適用し、より低い転送上限がわかっている場合はそれを適用します。Rust ドキュメントの[上限付きの失敗レポート](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#long-error-messages)を参照してください。
 
 ## アクティビティの失敗の原因チェーン {#activity-failure-cause-chains}
 
@@ -586,7 +585,7 @@ Rust SDK 4.10.1 以降も同じ上限を適用し、より低い転送上限が�
 | Go | v1.0.0 以降 | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 以降 | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 以降 | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
-| Rust | 5.13.0 以降 | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
+| Rust | 5.13.0 以降 | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
 | TypeScript | 0.6.0 以降 | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
 
 ### 原因チェーンをロールアウトする {#cause-chain-rollout}

@@ -18,7 +18,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 | Go SDK | Native Server 3.64.0 以降：`workflow.CallServiceOperation(...)`（[Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)） | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | 配列オプション `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | キーワード引数 `target_namespace='billing'` |
-| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions::new()` に対する `options.target_namespace = Some("billing".into())`（[Rust SDK ガイド](./rust.md#service-operations)） |
+| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions::new()` に対する `options.target_namespace = Some("billing".into())`（[Rust ドキュメント](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)） |
 | TypeScript SDK | 0.6.0 以降: `ctx.serviceOperation(...)`（[TypeScript SDK ガイド](./typescript.md#service-operations)） | オプション `namespace: 'billing'` |
 
 :::note 呼び出し可能なキャリア
@@ -96,4 +96,4 @@ PHP はサービスの終端失敗を `ServiceOperationFailed` で公開し、Py
 
 ## 元の呼び出しを調べる {#inspect-the-original-call}
 
-[サービス呼び出し詳細とカタログ API](./server-api-reference.md#service-catalog-admin-apis)、または [CLI のサービス呼び出し検査](./cli-reference.md#service-call-inspection)を使います。呼び出し元のワークフロー/実行 id と対象サービス呼び出し id を一緒に保持してください。読み取り専用の検査は新しい実行を要求しません。レスポンスの紛失や Worker 交換を確認するときは、元の id を再利用します。
+[サービス呼び出し詳細とカタログ API](./server-api-reference.md#service-catalog-admin-apis)、または [CLI のサービス呼び出し検査](./cli-reference.md#service-call-describe)を使います。呼び出し元のワークフロー/実行 id と対象サービス呼び出し id を一緒に保持してください。読み取り専用の検査は新しい実行を要求しません。レスポンスの紛失や Worker 交換を確認するときは、元の id を再利用します。

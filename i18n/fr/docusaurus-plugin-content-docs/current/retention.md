@@ -194,7 +194,7 @@ données, et une exécution ne peut pas être reprise à partir du seul fichier.
 5. **Conservez les octets externes.** Un export conserve les références de
    charges utiles externes, pas les objets.
    `dw workflow:history-archive <workflow-id> <run-id> <directory>` écrit à
-   la place une [archive vérifiée et autonome](./polyglot/cli-reference.md#history-archives) :
+   la place une [archive vérifiée et autonome](./polyglot/cli-reference.md#workflow-history-archive) :
    il copie chaque objet référencé sous le verrou de sauvegarde du Server et
    vérifie les octets, et l’archive reste lisible après l’élagage de
    l’exécution.

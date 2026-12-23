@@ -134,7 +134,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
 
 The CLI's `dw namespace:create` does the same, as do the clients of the
 [Go](https://go.durable-workflow.com/sdk/client/#Client.CreateNamespace), PHP, [Python](./python.md#namespaces),
-[Rust](./rust.md#namespaces) and
+[Rust](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#namespaces) and
 [TypeScript](./typescript.md#namespaces) SDKs.
 
 Namespace names are normalized to lowercase and may contain letters, numbers,

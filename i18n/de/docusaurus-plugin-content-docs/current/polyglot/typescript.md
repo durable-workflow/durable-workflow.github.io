@@ -123,15 +123,11 @@ Jeder Teil des SDK hat einen eigenen Einstiegspunkt:
 | `@durable-workflow/sdk/testing` | Einen Workflow ohne Server testen und aufgezeichnete Historien wiedergeben |
 | `@durable-workflow/sdk` | Alles oben Genannte, dazu der Payload-Codec und `ApplicationFailure` |
 
-Das SDK spricht Worker-Protokoll `1.20` und Control-Plane-Version `2` und
-braucht daher einen Server, der Worker-Protokoll `1.20` oder neuer anbietet. Ein
-Worker sendet `1.21` nur bei den Anfragen, die einen [Ziel-Build für
-Continue-as-new](#continue-as-new) mitführen, und verwendet `1.24` für die
-Workflow-Tasks eines Workers mit [gestaffelten
-Patches](../features/versioning.md#staged-patches). Die [Platform Conformance
-Suite](/docs/platform-conformance/) hält fest, gegen welchen Server jedes
-Release qualifiziert ist, und [Welche Versionen
-zusammenpassen](/docs/compatibility/) nennt die unterstützten Versionen.
+Das SDK spricht Worker-Protokoll `1.20` und Control-Plane-Version `2` und braucht daher einen Server, der
+Worker-Protokoll `1.20` oder neuer anbietet. Ein Worker sendet `1.21` nur bei den Anfragen, die einen
+[Ziel-Build für Continue-as-new](#continue-as-new) mitführen, und verwendet `1.24` für die Workflow-Tasks
+eines Workers mit [gestaffelten Patches](../features/versioning.md#staged-patches). Siehe [Welche Versionen
+zusammenpassen](/docs/compatibility/).
 
 Das SDK liest keine Umgebungsvariablen. Übergeben Sie Server-URL, Token und
 Namespace an `Worker` und `Client`. Anwendungen, die diese Werte aus der
@@ -1467,13 +1463,13 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
   ISO-8601-String.
 - Das Dekodieren stoppt nach 1.048.576 Werten oder 1.024 Verschachtelungsebenen.
 
-Mit `externalPayloads: { offload: true }` am Client oder Worker werden
-Payloads, die den Schwellenwert der Speicherrichtlinie des Namespace
-überschreiten, hochgeladen und als Referenzen gesendet; siehe
-[Externer Payload-Speicher](../features/external-payload-storage.md). Das
-Auslagern ist standardmäßig aus, und das SDK lädt empfangene Referenzen immer
-und prüft sie. `avroJson: true` sendet Avro JSON auf den Routen, für die der
-Server es anbietet; siehe [Avro-JSON-Worker](./avro-json-workers.md).
+Mit `externalPayloads: { offload: true }` am Client oder Worker werden Payloads,
+die den Schwellenwert der Speicherrichtlinie des Namespace überschreiten,
+hochgeladen und als Referenzen gesendet; siehe [Externer
+Payload-Speicher](../features/external-payload-storage.md). Das Auslagern ist
+standardmäßig aus, und das SDK lädt empfangene Referenzen immer und prüft sie.
+`avroJson: true` sendet Avro JSON auf den Routen, für die der Server es
+anbietet; siehe [JSON in den SDKs](./worker-without-sdk.md#first-party-sdks).
 
 ## Fehler {#errors}
 

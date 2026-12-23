@@ -230,8 +230,8 @@ async fn read_memo(client: &Client) -> durable_workflow::Result<()> {
 
 `WorkflowStartOptions::memo(key, value)` は、`start_workflow_with_options` または signal-with-start を
 通じて、開始時にメモのエントリを設定します。ワークフローの describe の結果は、その生のフィールドに
-メモを含みます。Rust SDK ガイドの
-[ワークフローの一覧と実行の完全な履歴](../polyglot/rust.md#workflow-lists-and-history)を
+メモを含みます。Rust ドキュメントの
+[ワークフローの一覧と実行の完全な履歴](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history)を
 参照してください。
 
 </TabItem>

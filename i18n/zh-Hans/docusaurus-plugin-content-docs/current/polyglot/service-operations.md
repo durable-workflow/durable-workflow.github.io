@@ -18,7 +18,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 | Go SDK | 需要 Native Server 3.64.0 或更高版本：`workflow.CallServiceOperation(...)`（[Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)） | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | 数组选项 `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | 关键字参数 `target_namespace='billing'` |
-| Rust SDK | `ctx.call_nexus_service_with_options(...)` | 在 `NexusServiceOptions::new()` 上设置 `options.target_namespace = Some("billing".into())`（[Rust SDK 指南](./rust.md#service-operations)） |
+| Rust SDK | `ctx.call_nexus_service_with_options(...)` | 在 `NexusServiceOptions::new()` 上设置 `options.target_namespace = Some("billing".into())`（[Rust 文档](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)） |
 | TypeScript SDK | 自 0.6.0 起：`ctx.serviceOperation(...)`（[TypeScript SDK 指南](./typescript.md#service-operations)） | 选项 `namespace: 'billing'` |
 
 :::note 可调用载体
@@ -96,4 +96,4 @@ PHP 通过 `ServiceOperationFailed` 暴露服务终态失败；Python 在 yield 
 
 ## 检查原调用 {#inspect-the-original-call}
 
-使用[服务调用详情及目录 API](./server-api-reference.md#service-catalog-admin-apis) 或 [CLI 服务调用检查](./cli-reference.md#service-call-inspection)。请一起保留调用方的工作流/运行 id 和目标服务调用 id。只读检查不会请求再次执行。检查丢失的响应或替换 Worker 时，请复用原 id。
+使用[服务调用详情及目录 API](./server-api-reference.md#service-catalog-admin-apis) 或 [CLI 服务调用检查](./cli-reference.md#service-call-describe)。请一起保留调用方的工作流/运行 id 和目标服务调用 id。只读检查不会请求再次执行。检查丢失的响应或替换 Worker 时，请复用原 id。

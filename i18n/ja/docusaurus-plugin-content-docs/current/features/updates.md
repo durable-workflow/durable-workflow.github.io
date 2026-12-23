@@ -320,9 +320,9 @@ async fn add_gift_note(client: &Client) -> durable_workflow::Result<()> {
 
 更新ハンドラーは `QueryContext` から結果を計算し、ワークフローコードは受け付けられた更新を
 `ctx.updates()` で読み取ります。`update_workflow()` は完了を待ち、
-`update_workflow_receipt()` は `update_id` を含む受領を返します。Rust SDK ガイドの
-[ワークフローの更新](../polyglot/rust.md#workflow-updates)と
-[更新のバリデーター](../polyglot/rust.md#update-validators)を参照してください。
+`update_workflow_receipt()` は `update_id` を含む受領を返します。Rust ドキュメントの
+[ワークフローの更新](https://rust.durable-workflow.com/durable_workflow/guide/messages/index.html)と
+[更新のバリデーター](https://rust.durable-workflow.com/durable_workflow/guide/messages/index.html#refuse-an-update-before-it-is-accepted)を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

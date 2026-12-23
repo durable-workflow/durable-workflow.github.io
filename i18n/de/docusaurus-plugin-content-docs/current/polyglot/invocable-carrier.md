@@ -1,31 +1,44 @@
 ---
 sidebar_position: 4
-title: Aufrufbarer HTTP-Transportadapter
-description: Einen Service-Aufruf vom Server an Ihren eigenen HTTPS-Endpunkt senden oder Ihren HTTP-Dienst aus einem gewöhnlichen Aktivitäts-Worker aufrufen.
+title: Den eigenen HTTPS-Endpunkt aufrufen
+description: Einen HTTP-Dienst oder eine Serverless-Funktion aus einem Workflow verwenden, über eine Aktivität oder mit einer Anfrage, die der Server selbst sendet.
 tags:
-  - external-execution
-  - invocable-carrier
-  - worker-protocol
+  - serverless
+  - http
 keywords:
   - aufrufbarer Transportadapter
-  - invocable_http
+  - Webhook
+  - Lambda
   - DW_INVOCABLE_CARRIERS_PATH
-  - HTTP-Aktivitäts-Handler
-  - externe Task-Eingabe-Envelope
-  - externe Task-Ergebnis-Envelope
+  - HTTP-Handler für Aktivitäten
 ---
 
-# Aufrufbarer HTTP-Transportadapter {#invocable-http-carrier}
+# Den eigenen HTTPS-Endpunkt aufrufen {#invocable-http-carrier}
 
-## Aufrufbare Transportadapter für Service-Aufrufe {#service-call-invocable-carriers}
+**Normalerweise rufen Sie ihn aus einer
+[Aktivität](../defining-workflows/activities.md) auf.** Ihr Worker sendet die
+Anfrage mit dem HTTP-Client, den Sie kennen, und behält die Zugangsdaten bei
+sich. Wiederholungen und Zeitlimits kommen aus den Optionen der Aktivität. Dafür
+brauchen Sie nichts von dieser Seite.
 
-Ab Release 3.68.0 sendet der Server selbst Anfragen an aufrufbare
-Transportadapter, und zwar für **Service-Aufrufe**: Namespace-übergreifende
-Service-Operationen, deren Katalogbindung `handler_binding_kind: invocable_http`
-lautet. Der Betreiber führt die einzigen Endpunkte, die der Server erreichen
-darf, in einer Datei `durable-workflow.invocable-carriers.config` auf, die
-`DW_INVOCABLE_CARRIERS_PATH` benennt. Jeder Transportadapter führt die
-Ziel-Namespaces auf, die ihn nutzen dürfen:
+Im Rest dieser Seite geht es um einen anderen Fall: **Sie möchten dafür keinen
+Worker betreiben,** zum Beispiel weil der Code eine Serverless-Funktion ist.
+Dann sendet der Server die Anfrage selbst.
+
+## So funktioniert es {#service-call-invocable-carriers}
+
+1. Wer den Server betreibt, listet die Adressen auf, die er aufrufen darf.
+2. Sie registrieren den Endpunkt als
+   [Service-Operation](./service-operations.md).
+3. Ein Workflow ruft die Operation auf und wartet wie bei jedem anderen Schritt
+   auf das Ergebnis.
+
+Ein Workflow kann die Adresse nie selbst wählen. Er nennt nur die Operation.
+
+### 1. Die Adresse erlauben {#allow-the-address}
+
+Schreiben Sie eine Datei, und setzen Sie `DW_INVOCABLE_CARRIERS_PATH` auf dem
+Server auf ihren Pfad:
 
 ```json
 {
@@ -47,51 +60,64 @@ Ziel-Namespaces auf, die ihn nutzen dürfen:
 }
 ```
 
-Der Ziel-Namespace veröffentlicht eine Operation, deren `handler_binding` den
-Transportadapter benennt, zum Beispiel
-`{"carrier": "billing-http", "handler": "billing.reconcile-ledger"}`.
-Workflow-Code oder ein Client ruft dann diese Operation auf. Nachdem der Aufruf
-zugelassen ist, sendet der Server dem Transportadapter einen `POST` mit einer
-`external-task-input`-Envelope für `activity_task`, und die
-`external-task-result`-Envelope des Transportadapters schließt den Aufruf ab
-oder lässt ihn fehlschlagen. Workflow-Eingaben liefern nie einen Endpunkt.
+Der Server sendet den Wert von `DW_BILLING_CARRIER_TOKEN` als Bearer-Token.
+`namespaces` listet auf, wer den Endpunkt verwenden darf. Die Adresse muss
+öffentlich sein und ein gültiges Zertifikat haben. Die Einstellungen für private
+Adressen, Signaturen und Größenlimits stehen in der
+[Server-Referenz](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers).
 
-Auf Releases vor 3.68.0 oder wenn die Bindung keinen konfigurierten
-Transportadapter benennt, schlägt ein Aufruf aus Workflow-Code mit
-`invocable_carrier_unavailable` fehl, und ein Client-Aufruf bleibt `accepted`.
-Die Regeln für Ziele, TLS, Geheimnisse, Zustellung und Grenzen beschreibt der
-Abschnitt
-[Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
-in der Server-Referenz. Wie Sie eine Operation veröffentlichen und sie aus
-Workflow-Code in Go, PHP, Python oder Rust aufrufen, steht unter
-[Namespace-übergreifende Service-Aufrufe](./service-operations.md).
+### 2. Die Operation registrieren {#register-the-operation}
 
-## Ein Aktivitäts-Worker, der Ihren HTTP-Dienst aufruft {#activity-worker-that-calls-your-http-service}
+Folgen Sie dem Abschnitt [Die Zieloperation
+veröffentlichen](./service-operations.md#publish-the-target-operation), und
+verwenden Sie in der letzten Anfrage diese Werte:
 
-Soll die Arbeit ein Aktivitätsschritt im Workflow bleiben, betreiben Sie einen
-gewöhnlichen Aktivitäts-Worker mit dem Go-, PHP-, Python-, Rust- oder TypeScript-SDK.
-Registrieren Sie eine Aktivität, deren Code Ihren HTTP-Dienst aufruft, und
-betreiben Sie den Worker auf der Task-Queue, auf der der Workflow die Aktivität
-plant. Der Worker pollt den Server wie jeder andere Worker, die eigene
-Wiederholungsrichtlinie und die Timeouts der Aktivität gelten, und die
-Zugangsdaten des Dienstes bleiben beim Worker. Siehe
-[Aktivitätsoptionen in den SDKs](../defining-workflows/activities.md#options).
+```json
+{
+  "operation_name": "charge",
+  "operation_mode": "sync",
+  "handler_binding_kind": "invocable_http",
+  "handler_binding": {"carrier": "billing-http", "handler": "billing.charge-card"},
+  "deadline_policy": {"timeout_seconds": 60}
+}
+```
 
-## Verwandte Oberflächen {#related-surfaces}
+Schlägt der Aufruf mit `invocable_carrier_unavailable` fehl, steht der Name aus
+`carrier` nicht in der Datei des Servers, oder der Namespace fehlt in der Liste
+dort.
 
-- [Namespace-übergreifende Service-Aufrufe](./service-operations.md): wie Sie
-  die Service-Operationen veröffentlichen und aufrufen, die Transportadapter
-  ausführen.
-- [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
-  in der Server-Referenz: die Datei `DW_INVOCABLE_CARRIERS_PATH` und ihre
-  Regeln.
-- [Oberfläche für externe Ausführung](./external-execution.md): die
-  transportneutrale Produktgrenze, die dieser Transportadapter implementiert.
-- [Aufrufbarer PHP-Aktivitäts-Handler](./invocable-php-handler.md): die PHP-Hilfe,
-  mit der ein HTTPS-Endpunkt Eingabe-Envelopes liest, Aktivitäts-Callables
-  aufruft und die strukturierten Ergebnis-Envelopes ausgibt, die ein
-  Transportadapter erwartet.
-- [Externer Nutzlastspeicher](../features/external-payload-storage.md): wie zu
-  große Anfrage- oder Ergebnisnutzlasten an einen konfigurierten Treiber
-  ausgelagert und als prüfbare Referenz-Envelope in denselben Eingabe- und
-  Ergebnisschemas dargestellt werden.
+### 3. Die Anfrage beantworten {#answer-the-request}
+
+Anfrage und Antwort haben eine feste Form und enthalten
+[Avro](./avro-value-protocol.md)-Werte. Das Python SDK hat dafür eine Funktion:
+
+```python
+from durable_workflow import lambda_invocable_activity_handler
+
+
+def charge_card(order: str, cents: int) -> str:
+    return f"charged {cents} for {order}"
+
+
+# AWS Lambda calls this for each request.
+handler = lambda_invocable_activity_handler({"billing.charge-card": charge_card})
+```
+
+Für ein anderes Web-Framework gibt es `handle_invocable_http_request`. Die
+Funktion nimmt den Body der Anfrage entgegen und gibt Status, Header und Body
+der Antwort zurück. Siehe [ihre
+Referenz](https://python.durable-workflow.com/reference/invocable/).
+
+- **Prüfen Sie das Token,** bevor Sie die Funktion aufrufen. Sie selbst tut das
+  nicht.
+- **Dieselbe Anfrage kann zweimal kommen,** wenn eine Antwort verloren geht.
+  Daran, dass `task.idempotency_key` in der Anfrage gleich ist, erkennen Sie
+  das.
+
+Für andere Sprachen beschreiben die
+[JSON-Schemas](../platform-protocol-specs.md) beide Formen.
+
+## Siehe auch {#related-surfaces}
+
+- [Einen Workflow in einem anderen Namespace aufrufen](./service-operations.md)
+- [Große Werte](../features/external-payload-storage.md)

@@ -88,7 +88,7 @@ Durable Workflow では、プロセスはコードです。編集する図も、
 | | Durable Workflow | Temporal |
 | --- | --- | --- |
 | **Worker プロトコル** | ドキュメント化された HTTP と JSON のリクエスト | [protobuf ファイル](https://docs.temporal.io/self-hosted-guide/server-frontend-api-reference)で定義された gRPC |
-| **言語の追加** | HTTP クライアントを書き、[適合性チェック](./platform-conformance.md)に合格する | gRPC スタブを生成するか、共有の [Core SDK](https://github.com/temporalio/sdk-rust) を土台にする |
+| **言語の追加** | HTTP クライアントを書き、[適合性チェック](https://github.com/durable-workflow/.github/tree/main/conformance)に合格する | gRPC スタブを生成するか、共有の [Core SDK](https://github.com/temporalio/sdk-rust) を土台にする |
 | **SDK の内部** | 各 SDK はその言語自体で書かれている | .NET、Python、Ruby、TypeScript の SDK は [Rust 製のコアを共有する](https://github.com/temporalio/sdk-rust) |
 | **本番環境の最小構成** | 一つのコンテナとそのデータベース。テーブルは Server が自分で作成する | [一つのサーバーコンテナ、PostgreSQL または MySQL、スキーマツール、UI コンテナ](https://docs.temporal.io/self-hosted-guide/small-deployment) |
 | **SQLite** | 単一の Server で対応 | [開発とテストのみ](https://docs.temporal.io/self-hosted-guide/small-deployment) |
@@ -99,7 +99,7 @@ Durable Workflow では、プロセスはコードです。編集する図も、
 
 **Durable Workflow が向いているのは**、アプリのそばで動かせる一つのサーバーがほしい場合、普通の HTTP ツールで読んでデバッグできる Worker プロトコルがほしい場合、まだ SDK のない言語で Worker を書きたい場合です。
 
-「普通の HTTP」には、一つ注意点があります。既定では、ペイロードは [Avro](./polyglot/avro-value-protocol.md) 形式で JSON の中に入ります。五つの SDK はこれを自動で処理します。ほかの言語の Worker には Avro ライブラリが必要ですが、代わりに Server で [Avro JSON オプション](./polyglot/avro-json-workers.md)を有効にすることもできます。
+「普通の HTTP」には、一つ注意点があります。既定では、ペイロードは [Avro](./polyglot/avro-value-protocol.md) 形式で JSON の中に入ります。五つの SDK はこれを自動で処理します。ほかの言語の Worker には Avro ライブラリが必要ですが、代わりに Server で [JSON オプション](./polyglot/worker-without-sdk.md)を有効にすることもできます。
 
 ### Restate {#restate}
 

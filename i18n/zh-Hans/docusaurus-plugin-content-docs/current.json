@@ -75,7 +75,7 @@
     "message": "外部 Worker 与协议"
   },
   "sidebar.tutorialSidebar.category.External workers and protocol.link.generated-index.description": {
-    "message": "提供 HTTP 入口、外部 Worker、任务队列和协议层集成。"
+    "message": "不用 SDK 编写 Worker、调用你自己的 HTTPS 端点，以及了解 Worker 与 Server 之间的协议。"
   },
   "sidebar.tutorialSidebar.category.AI and automation": {
     "message": "AI 与自动化"

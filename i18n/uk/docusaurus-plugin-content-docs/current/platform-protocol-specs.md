@@ -21,7 +21,6 @@ keywords:
 
 import PublicAuthorityIdentity from '@site/src/components/PublicAuthorityIdentity';
 import ProtocolCatalog from '@site/src/components/ProtocolCatalog';
-import WorkerProtocolAuthorityRoles from '@site/src/components/WorkerProtocolAuthorityRoles';
 import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 # Специфікації протоколів платформи {#platform-protocol-specs}
@@ -54,8 +53,6 @@ AsyncAPI або JSON Schema.
 - цей посібник для пояснень читачам.
 
 URL-адреса JSON є джерелом істини каталогу для машинного використання.
-
-<WorkerProtocolAuthorityRoles />
 
 ## Поля для споживачів {#consumer-fields}
 
@@ -166,7 +163,6 @@ CI сайту документації забезпечує такі машин�
 Людське рецензування підтверджує корисність пояснень, не роблячи їх
 машинним джерелом істини.
 
-Перейдіть до [набору перевірок відповідності платформи](/docs/platform-conformance),
-щоб знайти активні фікстури з прив’язкою до байтів, які перевіряють ці
-специфікації протоколів. Історичні докази фікстур позначені окремо й
-не замінюють поточного джерела істини каталогу.
+Тести, які перевіряють Server або SDK, містяться в [папці
+`conformance`](https://github.com/durable-workflow/.github/tree/main/conformance)
+спільного репозиторію проєкту.

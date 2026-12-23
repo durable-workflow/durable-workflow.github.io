@@ -204,7 +204,7 @@ activity або дочірнім workflow, див. [Конкурентне ви�
 цикл, який порівнює час workflow з дедлайном, завершується. Там, де годинники
 PHP, Python і Rust не можуть довести час, наприклад одразу після side effect,
 вони видають помилку замість того, щоб вгадувати; див.
-[Безпечний для replay час workflow](../polyglot/rust.md#replay-safe-workflow-time).
+[Безпечний для replay час workflow](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
 Годинник TypeScript у таких випадках зберігає своє останнє значення; див.
 [Час workflow](../polyglot/typescript.md#workflow-time).
 

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 9
 title: 测试
-description: 不依赖 Server、针对本地开发 Server，以及在部署前重放导出的历史来测试 Durable Workflow 代码，并使用 Go、PHP、Python、Rust 和 TypeScript SDK 的测试工具。
+description: 使用 Go、PHP、Python、Rust 和 TypeScript 测试工作流：不依赖 Server、使用开发 Server，以及在部署前重放已记录的运行。
 tags:
   - testing
   - replay
@@ -19,19 +19,15 @@ import TabItem from '@theme/TabItem';
 
 # 测试 {#testing}
 
-在三个层次上测试工作流代码：
+测试分为三种，每种能发现的错误各不相同：
 
-1. **不依赖 Server。** 在进程内用伪造的活动运行工作流，快速检查其分支和结果。
-2. **针对开发 Server。** 让真实的 Worker 连接本地 Server，检查 Server 记录、接受和拒绝什么。
-3. **通过重放。** 在部署或回滚候选代码之前，用从真实运行导出的历史对其进行重放，
-   以证明新代码对已经存在的运行做出相同的决策。
-
-每个层次都能发现其他层次遗漏的问题。进程内运行不会触及 Server 的协议检查，
-而重放只覆盖已记录的运行实际走过的路径。
+1. **[不依赖 Server。](#test-without-a-server)** 用模拟的活动，在几毫秒内检查工作流的各个分支和结果。
+2. **[使用开发 Server。](#test-against-a-development-server)** 运行真实的 Worker，测试第一种方式做不到的事情。
+3. **[重放。](#replay-before-deployment)** 在部署修改过的工作流代码之前，检查未关闭的运行能否用它继续下去。
 
 ## 不依赖 Server 进行测试 {#test-without-a-server}
 
-每个示例都测试同一个工作流，它通过一个 `orders.charge` 活动为订单扣款并返回收据。
+所有示例测试的都是同一个工作流。它通过 `orders.charge` 活动对订单收费，并返回收据。
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -88,11 +84,9 @@ func TestChargeOrder(t *testing.T) {
 }
 ```
 
-`worker.RunWorkflowInProcess` 通过 Worker 的重放引擎、配合虚拟时钟运行工作流，因此定时器会立即完成。
-它支持使用默认选项的成功活动、成功的本地活动和顺序定时器；任何其他命令都会返回一个错误，并附上到当时为止记录的历史。
-`run.History` 是一个 `worker.ReplayExport` 可以接受的历史导出。请为每个并行测试提供各自的 `Registry`。参见
-Go 文档中的[在进程内测试工作流](https://go.durable-workflow.com/sdk/worker/#RunWorkflowInProcess)，并在 CI 中运行
-[`workflowcheck`](./polyglot/go.md#workflowcheck) 以找出重放不安全的调用。
+测试有自己的时钟，因此一天的定时器也不需要等待。请在调用中指定何时发生什么：将 `worker.InProcessSignal(Approve, Approval{By: "ada"}, time.Hour)` 作为最后一个参数时，信号会在工作流时间的一小时后到达。`worker.InProcessCancellation` 取消运行，`worker.InProcessChild` 提供子工作流的结果。如果没有任何事情结束等待，错误会说明工作流在等待什么。
+
+最后几行会重放该运行，从而发现[无法重放的代码](./polyglot/go.md#replay-safe-code)。请为每个并行测试提供各自的 `Registry`。所有选项见 [Go 文档](https://go.durable-workflow.com/sdk/worker/#RunWorkflowInProcess)。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -100,32 +94,50 @@ Go 文档中的[在进程内测试工作流](https://go.durable-workflow.com/sdk
 ```php
 <?php
 
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Attribute\Workflow;
 use DurableWorkflow\Client;
 use DurableWorkflow\Testing\InMemoryTransport;
 use DurableWorkflow\Testing\WorkerTestHarness;
 use DurableWorkflow\Worker;
+use DurableWorkflow\Worker\ActivityContext;
+use DurableWorkflow\Worker\WorkflowContext;
 use PHPUnit\Framework\TestCase;
 
-final class ChargeOrderWorkflowTest extends TestCase
+final class ChargeOrder
+{
+    #[Workflow('orders.charge-order')]
+    public function run(WorkflowContext $context, string $orderId, int $amount): string
+    {
+        return $context->activity('orders.charge', [$orderId, $amount]);
+    }
+}
+
+final class PaymentActivities
+{
+    #[Activity('orders.charge')]
+    public function charge(ActivityContext $context, string $orderId, int $amount): string
+    {
+        return "receipt-{$orderId}";
+    }
+}
+
+final class ChargeOrderTest extends TestCase
 {
     public function testChargesTheOrder(): void
     {
-        $client = new Client('http://durable-workflow.test', transport: new InMemoryTransport());
-        $worker = (new Worker($client, 'orders'))
-            ->register(ChargeOrderWorkflow::class, PaymentActivities::class);
-        $harness = new WorkerTestHarness($worker);
+        $client = new Client('http://test', transport: new InMemoryTransport());
+        $harness = new WorkerTestHarness(
+            Worker::create($client, 'orders')->register(ChargeOrder::class, PaymentActivities::class),
+        );
 
         $harness->assertWorkflowEmits('orders.charge-order', 'schedule_activity', ['1042', 4200]);
-        $harness->assertActivityResult('orders.charge', 'receipt-1042', ['1042', 4200]);
+        self::assertSame('receipt-1042', $harness->runActivity('orders.charge', ['1042', 4200]));
     }
 }
 ```
 
-`WorkerTestHarness` 在不轮询 Server 的情况下运行已注册 Worker 的处理器。`runWorkflow()`
-针对你传入的历史运行一个工作流任务，并返回它将会发送的命令；`runActivity()`、`runQuery()` 和
-`runUpdate()` 直接调用相应的处理器，每个方法都有对应的 `assert…` 方法。`WorkflowClientFake`
-记录应用代码通过客户端发送的启动、信号和更新。参见
-[PHP 测试指南](https://php.durable-workflow.com/build/testing/)。
+`assertWorkflowEmits()` 检查工作流的下一个步骤。要检查更靠后的步骤，请将到该处为止的历史传给 `runWorkflow()`。`runActivity()`、`runQuery()` 和 `runUpdate()` 直接调用相应的方法。要测试启动工作流和发送信号的代码，请使用 `WorkflowClientFake`。参见 PHP 文档中的 [Testing](https://php.durable-workflow.com/build/testing/)。
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -147,10 +159,7 @@ def test_charge_order():
     assert env.execute_workflow(ChargeOrder, "1042", 4200) == "receipt-1042"
 ```
 
-`WorkflowEnvironment` 在一个进程内把工作流驱动到完成。它根据你注册的结果或函数解析活动和子工作流，
-立即触发定时器和副作用，投递排队的信号，并跟随 continue-as-new。没有注册结果的活动会抛出
-`KeyError`，因此缺失的测试夹具会明确地失败。`env.runs` 保存每次运行的历史，以便进一步断言。参见
-Python SDK 指南中的[测试](./polyglot/python.md#testing)。
+测试有自己的时钟，因此一天的定时器也不需要等待。请在运行之前指定何时发生什么：使用 `env.signal("approve", ["ada"], after=3600)` 时，信号会在工作流时间的一小时后到达。`env.cancel(after=60)` 取消运行，`env.register_child_workflow_result` 设置子工作流的结果。如果没有任何事情结束等待，错误会说明工作流在等待什么。参见 Python SDK 指南中的[测试](./polyglot/python.md#testing)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -158,7 +167,8 @@ Python SDK 指南中的[测试](./polyglot/python.md#testing)。
 ```rust
 use durable_workflow::{Result, json, testing::{WorkflowEnvironment, WorkflowHistory}};
 
-pub async fn test_charge_order() -> Result<()> {
+#[tokio::test]
+async fn charges_the_order() -> Result<()> {
     let mut env = WorkflowEnvironment::new()?;
     env.register_workflow("orders.charge-order", |ctx, input| async move {
         ctx.activity("orders.charge", input).await
@@ -175,11 +185,9 @@ pub async fn test_charge_order() -> Result<()> {
 }
 ```
 
-`testing::WorkflowEnvironment` 在当前进程中运行已注册的工作流和活动，无需 Server。`run_activity()`
-运行一次活动尝试，`mock_activity()` 显式替换一个活动，`run_workflow()` 把工作流运行到完成，
-并跳过定时器和重试延迟。`from_worker(worker)` 复用应用的注册。信号、子工作流、Worker 会话、
-continue-as-new 和取消需要集成测试；对于它们，该环境会返回 `Error::Testing`。参见 Rust SDK 指南中的
-[离线测试与重放](./polyglot/rust.md#offline-testing-and-replay)。
+测试有自己的时钟，因此一天的定时器也不需要等待。请在运行之前指定何时发生什么：使用 `env.signal_after(Duration::from_secs(3600), "approve", json!(["ada"]))?` 时，信号会在工作流时间的一小时后到达。`env.cancel_after` 取消运行，`env.mock_child_workflow` 提供子工作流的结果。如果没有任何事情结束等待，错误会说明工作流在等待什么。示例的最后几行会重放该运行，从而发现[无法重放的代码](./polyglot/rust.md#rust-determinism-rules)。
+
+`WorkflowEnvironment::from_worker(worker)` 会沿用你的 Worker 中的工作流和活动。参见 Rust 文档中的 [Testing](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -206,77 +214,38 @@ test('charges the order', async () => {
 </TabItem>
 </Tabs>
 
-## 针对开发 Server 进行测试 {#test-against-a-development-server}
+## 使用开发 Server 进行测试 {#test-against-a-development-server}
 
-`dw server:start-dev` 运行一个带有内置 SQLite 数据库的本地 Server，不需要 Docker 或单独安装。
-每次测试运行启动一个，把 SDK 的客户端和 Worker 指向它，结束后再停止它：
+有些功能需要 Server：查询、更新、活动的时间限制、Worker 会话、取消某个作用域，以及不同语言的 Worker 协同工作。
+
+`dw server:start-dev` 无需 Docker 即可启动一个 Server。请为所有测试只启动一次，让客户端和 Worker 连接到它，并在最后停止它：
 
 ```bash
-dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.token
+dw server:start-dev --port=0 --data-dir="$(mktemp -d)"
 ```
 
-`--port=0` 会选择一个空闲端口并打印端点。每次运行请使用一个新的数据目录，这样各测试就看不到彼此的工作流。
-其选项参见 [`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server)。
+使用 `--port=0` 时，它会选用一个空闲端口并输出地址。令牌是 `dev-token`。每次使用新的数据目录，测试就不会看到以前的运行。[所有选项](./polyglot/cli.mdx#server-start-dev)
 
-开发 Server 能测试进程内运行测试不到的东西：协议和能力检查、任务租约和重试、基于 Server 时钟的定时器、
-信号、更新、子工作流、Worker 会话、外部载荷存储和历史导出。
-
-在 Go 中，`workflowtest` 模块（`go.durable-workflow.com/sdk/workflowtest`
-v1.19.16）会为每个测试启动这样一个 Server。它在首次使用时下载并验证固定版本的 CLI 2.39.0
-（其 Server 为 Native Server 3.74.0），并为每个测试分配一个空闲的回环端口、各自的数据目录和一个新令牌：
-
-```go
-package orders
-
-import (
-	"testing"
-
-	"go.durable-workflow.com/sdk/client"
-	"go.durable-workflow.com/sdk/workflowtest"
-)
-
-func TestChargeOrderOnServer(t *testing.T) {
-	server := workflowtest.StartDevServer(t)
-	sdk, err := client.New(client.Config{Endpoint: server.Endpoint(), Token: server.Token()})
-	if err != nil {
-		t.Fatal(err)
-	}
-	_ = sdk // Start a worker and the workflow, then check the result.
-}
-```
-
-`server.ExportHistory(ctx, workflowID, runID)` 返回该运行的历史导出，供 `worker.ReplayExport` 使用；
-`server.Restart(t)` 会在原地重启 Server，保留相同的地址和数据。参见
-Go SDK 指南中的[使用开发 Server 测试](./polyglot/go.md#testing)。
+在 Go 中，`workflowtest` 模块会替你完成这些工作，并为每个测试启动一个 Server。Go 指南中有[一个完整的测试](./polyglot/go.md#testing)。
 
 ## 部署或回滚前进行重放 {#replay-before-deployment}
 
-重放会针对一份已记录的历史运行候选工作流代码，而不运行任何活动。如果代码做出的决策与记录的不同，
-例如调用了另一个活动或以另一种顺序调用活动，重放会在该步骤报告非确定性。
-生产环境中的运行也会以同样的方式在其下一个工作流任务中失败。让代码保持确定性的规则参见
-[工作流约束](./constraints/workflow-constraints.md)；修改仍有打开运行在重放的代码，参见
-[版本管理](./features/versioning.md)。
+重放会用某次运行已记录的历史来运行你的新工作流代码。期间不会运行任何活动。如果代码执行的步骤与记录不同，测试就会失败，并指出该步骤。在生产环境中，该运行会停在这一步，直到你部署与之匹配的代码。如何在修改代码时避免这种情况，参见[在运行未关闭时修改工作流](./features/versioning.md)。
 
 ### 收集历史 {#collect-histories}
 
-从 Server 导出有代表性的运行：
+从你的 Server 导出运行：
 
 ```bash
 dw workflow:history-export "$WORKFLOW_ID" "$RUN_ID" --output-file="replay/$RUN_ID.json"
 ```
 
-`GET /api/workflows/{workflowId}/runs/{runId}/history/export` 返回相同的包。
-请挑选打开的和最近关闭的运行，覆盖候选代码可能遇到的活动、重试、信号、更新、子工作流、定时器和版本标记路径，
-并保留以 continue-as-new 继续的运行的每一代。
-Go SDK 只重放已关闭的运行。
+请选择经过不同路径的运行：有过重试的、收到过信号的、时间限制已过的。重放只检查这些运行执行过的步骤。请将文件与测试放在一起，并在 CI 中运行重放。回滚之前，还要用旧代码重放新代码的运行。
 
-请使用完整的历史。Server 会把已清理运行的导出标记为 `history_complete: false` 和
-`workflow.details_state: pruned`，这样的导出无法重放。持有活动失败原因链的运行只能以可移植历史封装导出；参见
-[导出带原因的运行](./failures-and-recovery.md#cause-chain-export)。导出会保留外部载荷引用，
-因此重放也需要被引用的对象；参见[保留与归档](./retention.md#export-before-pruning)。
-
-请在 CI 中用你将要部署的确切构建运行重放，并且不要使用生产凭据。在回滚之前，也要用较旧的构建重放由较新构建写入的历史。
-通过重放只覆盖已记录的路径以及打开运行已记录的前缀，而不覆盖尚无任何运行走过的分支。
+- Go SDK 只能重放已关闭的运行。
+- 如果运行的历史已因[保留策略](./retention.md#export-before-pruning)被删除，就无法重放。其导出内容会标明 `history_complete: false`。
+- 如果活动失败时带有一个原因列表，该运行需要[另一种导出格式](./failures-and-recovery.md#cause-chain-export)。
+- 如果你将大型载荷保存在[外部存储](./features/external-payload-storage.md)中，重放需要能够访问它们。
 
 ### 用各 SDK 重放 {#service-sdk-replay}
 
@@ -304,10 +273,7 @@ func TestReplayRecordedRuns(t *testing.T) {
 }
 ```
 
-`worker.ReplayDirectory` 重放一个目录中的每个导出，`worker.ReplayExport` 重放单个导出，
-`worker.ReplayContinuation` 重放一个以 continue-as-new 继续的运行。分歧会以一个
-`*worker.ShapeMismatch` 报告，其中包含已记录的命令和编写的命令、历史序号以及源代码行。参见
-Go 文档中的[重放](https://go.durable-workflow.com/sdk/worker/#ReplayDirectory)。
+`worker.ReplayDirectory` 会重放目录中的每个文件。如果某个步骤不同，错误是 `*worker.ShapeMismatch`，其中包含已记录的步骤、新的步骤以及代码中的行。对于通过 continue-as-new 继续的运行，请使用 [`worker.ReplayContinuation`](https://go.durable-workflow.com/sdk/worker/#ReplayContinuation)。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -339,10 +305,7 @@ function replayRecordedRun(Worker $worker, string $exportPath): ReplayResult
 }
 ```
 
-`Replayer::replay()` 接受导出中的历史事件、原始输入和队列。`Replayer::replayPortableHistory()`
-接受由 `Client::exportPortableWorkflowHistory()` 导出的已关闭运行，并且还会验证它。请用应用的载荷编解码器构造 `Replayer`。分歧会抛出
-`NonDeterministicWorkflow`，其 `workflowSource()` 指明编写的方法、文件和行号。参见
-[PHP 测试指南](https://php.durable-workflow.com/build/testing/)。
+请使用你的应用所用的载荷编解码器。如果某个步骤不同，会抛出 `NonDeterministicWorkflow`，其 `workflowSource()` 会指出文件和行。`Replayer::replayPortableHistory()` 接受 `Client::exportPortableWorkflowHistory()` 的导出内容，并检查其是否未被改动。参见 PHP 文档中的 [Testing](https://php.durable-workflow.com/build/testing/)。
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -360,9 +323,7 @@ def test_replay_recorded_runs():
         replayer.replay(json.loads(path.read_text()))
 ```
 
-`Replayer.replay()` 验证一个可移植历史导出并重放它，或者接受原始历史事件以及原始启动输入。
-分歧会抛出 `NonDeterministicReplayError`。`verify_replay()` 则返回一份报告，其中包含分歧处编写的函数、文件和行号。参见
-Python SDK 指南中的[针对生产历史进行重放测试](./polyglot/python.md#replay-testing-against-production-history)。
+如果某个步骤不同，会抛出 `NonDeterministicReplayError`。`verify_replay()` 则返回一份报告，其中包含函数、文件和行。参见 Python SDK 指南中的[针对生产历史的重放测试](./polyglot/python.md#replay-testing-against-production-history)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -379,9 +340,7 @@ pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), 
 }
 ```
 
-`WorkflowEnvironment::replay` 针对导出运行已注册的工作流，而不调用活动。分歧会返回
-`Error::NonDeterministicReplay`，其中包含该步骤的序号以及预期和实际的命令。打开运行的导出可能报告一个待处理的前缀而不是完成；
-请断言你预期的结果。参见 Rust SDK 指南中的[重放导出的运行](./polyglot/rust.md#rust-replay-export)。
+如果某个步骤不同，会返回 `Error::NonDeterministicReplay`，其中包含该步骤、记录的内容以及代码现在的行为。对于仍未关闭的运行，其导出内容的 `report.completed` 为 `false`，因此请去掉那一行。参见 Rust 文档中的 [Testing](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -406,24 +365,17 @@ if (result.outcome === 'nondeterminism') {
 }
 ```
 
-`replay()` 针对导出的运行来运行工作流定义，无需 Server 和 Worker，并返回代码接下来将要发送的步骤。`outcome` 为 `nondeterminism` 时，会指明代码不再匹配的序号和已记录事件。`replay()` 也接受 `WorkflowHandle.history()` 返回的事件。参见 TypeScript SDK 指南中的[重放测试](./polyglot/typescript.md#replay)。
+如果某个步骤不同，`outcome` 为 `nondeterminism`，消息会指出已记录的步骤。`replay()` 也接受 `WorkflowHandle.history()` 的返回值。参见 TypeScript SDK 指南中的[重放测试](./polyglot/typescript.md#replay)。
 
 </TabItem>
 </Tabs>
 
 ## 加快含延迟的测试 {#keeping-delay-tests-fast}
 
-Server 上的定时器延迟和重试退避使用整秒，因此小数延迟并不会让测试更快：接受 100 ms 的 SDK 会把它向上取整为一秒。
-
-- 进程内运行器不会等待。Go 的虚拟时钟会立即完成定时器，Python 的 `WorkflowEnvironment` 会立即触发定时器，
-  Rust 的 `WorkflowEnvironment` 会跳过定时器和重试延迟。
-- 开发 Server 按真实时间等待。请把延迟设为工作流输入或设置项，在集成测试中让它保持很短，
-  并为真实的时间计划保留一个单独的测试。
-- 让重试预算保持有限。测试中零秒的退避可以在不等待的情况下检验重试结果。
-- 修改测试进程的时钟并不会修改 Server 的时钟。
+不使用 Server 时，定时器和重试之间的停顿都不需要等待。开发 Server 会真正等待，而且总是整秒：100 毫秒会变成一秒。因此，请将延迟设为工作流的输入或设置，并在测试中使用较短的值。更改测试进程中的时钟，不会改变 Server 的时钟。
 
 ## 另请参阅 {#see-also}
 
 - [故障与恢复](./failures-and-recovery.md)
-- [版本管理](./features/versioning.md)
+- [在运行未关闭时修改工作流](./features/versioning.md)
 - [不停机部署 Worker 和 Server](./polyglot/worker-build-id-rollout.md)

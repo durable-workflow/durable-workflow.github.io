@@ -118,13 +118,11 @@ Cada parte do SDK tem seu próprio ponto de entrada:
 | `@durable-workflow/sdk/testing` | Testar um workflow sem Server e reproduzir históricos gravados |
 | `@durable-workflow/sdk` | Tudo acima, mais o codec de payloads e `ApplicationFailure` |
 
-O SDK fala o protocolo de worker `1.20` e a versão `2` do plano de controle, então precisa de um
-Server que anuncie o protocolo de worker `1.20` ou mais recente. Um worker envia `1.21` apenas nas
-requisições que levam um [build de destino de continue-as-new](#continue-as-new), e usa `1.24` para
-as tarefas de workflow de um worker com [patches
-preparados](../features/versioning.md#staged-patches). A [Platform Conformance
-Suite](/docs/platform-conformance/) registra o Server com o qual cada versão é qualificada, e a
-página [Quais versões funcionam juntas](/docs/compatibility/) lista as versões suportadas.
+O SDK fala o protocolo de worker `1.20` e a versão `2` do plano de controle, então precisa de um Server que
+anuncie o protocolo de worker `1.20` ou mais recente. Um worker envia `1.21` apenas nas requisições que levam
+um [build de destino de continue-as-new](#continue-as-new), e usa `1.24` para as tarefas de workflow de um
+worker com [patches preparados](../features/versioning.md#staged-patches). Veja [Quais versões funcionam
+juntas](/docs/compatibility/).
 
 O SDK não lê variáveis de ambiente. Passe a URL do Server, o token e o
 namespace para `Worker` e `Client`. Aplicações que os leem do ambiente devem
@@ -1434,12 +1432,12 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
   aninhamento.
 
 Com `externalPayloads: { offload: true }` no cliente ou no worker, payloads
-maiores que o limite da política de armazenamento do namespace são enviados
-para o armazenamento e transmitidos como referências; veja
-[Armazenamento externo de payloads](../features/external-payload-storage.md).
-O descarregamento fica desligado por padrão, e o SDK sempre busca e verifica as
-referências que recebe. `avroJson: true` envia Avro JSON nas rotas em que o
-Server o anuncia; veja [Workers Avro JSON](./avro-json-workers.md).
+maiores que o limite da política de armazenamento do namespace são enviados para
+o armazenamento e transmitidos como referências; veja [Armazenamento externo de
+payloads](../features/external-payload-storage.md). O descarregamento fica
+desligado por padrão, e o SDK sempre busca e verifica as referências que recebe.
+`avroJson: true` envia Avro JSON nas rotas em que o Server o anuncia; veja [JSON
+nos SDKs](./worker-without-sdk.md#first-party-sdks).
 
 ## Erros {#errors}
 

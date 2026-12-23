@@ -301,12 +301,12 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-O worker opta pelo recurso com
-`Worker::worker_sessions(true)` e lista os requisitos que atende com
-`capabilities(...)`. Dentro de uma atividade, `ctx.worker_session()` devolve
-o handle da sessão. Atividades locais não podem usar roteamento por sessão.
-Consulte [Sessões de worker](../polyglot/rust.md#worker-sessions) no guia do
-SDK de Rust.
+O worker opta pelo recurso com `Worker::worker_sessions(true)` e lista os
+requisitos que atende com `capabilities(...)`. Dentro de uma atividade,
+`ctx.worker_session()` devolve o handle da sessão. Atividades locais não podem
+usar roteamento por sessão. Consulte [Sessões de
+worker](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)
+na documentação do Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

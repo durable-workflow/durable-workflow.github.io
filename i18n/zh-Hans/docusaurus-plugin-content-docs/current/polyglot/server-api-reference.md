@@ -188,7 +188,7 @@ Server 也提供协作式 `request-cancellation` 路由。有时限清理契约�
 - **位置参数组成的 JSON 列表。** Server 将每个元素编码为 Avro 值：JSON 整数为 `long`，带小数部分的数字为 `double`，数组为列表，对象为字符串键映射。纯 JSON 无法表示字节。
 - **不是封装的 JSON 对象。** 其成员值按文档顺序作为位置参数。
 - **Avro 封装** `{"codec": "avro", "blob": "<base64>"}`，其 Value 为参数列表。用于字节，或你自行编码的值。
-- **Avro JSON 封装** `{"codec": "avro-json", "value": …}`，用于 `GET /api/cluster/info` 公布了 Avro JSON 入口成员的路由。参见 [Avro JSON 与仅限严格 JSON 的 Worker](./avro-json-workers.md)。
+- **Avro JSON 封装** `{"codec": "avro-json", "value": …}`，用于 `GET /api/cluster/info` 公布了 Avro JSON 入口成员的路由。参见 [用于 JSON 的 Server 设置](./worker-without-sdk.md#server-settings)。
 - **运行时外部负载引用**（见下文），用于超过命名空间外部负载阈值的参数。
 
 ```json
@@ -486,7 +486,7 @@ Server 管理保留，没有客户端删除路由。缓存淘汰不能删除底�
 
 嵌套服务调用详情还提供 `service_call_attempts`、`retry_attempt_count`、原始 `call_deadline_at`、类型化失败元数据及保留的 Avro `result_envelope`。已接受或已启动调用不是终态。等待完成的工作流调用方根据关联工作流的实际结果或终态失败/取消解析，同时保留原始调用标识和截止时间。
 
-使用 [CLI 服务调用检查](./cli-reference.md#service-call-inspection)或 Waterline 服务目录检查该原始调用。检查不会请求另一次服务执行。
+使用 [CLI 服务调用检查](./cli-reference.md#service-call-describe)或 Waterline 服务目录检查该原始调用。检查不会请求另一次服务执行。
 
 依赖项仍存在时，删除路由默认拒绝，返回 HTTP `409` 及具名原因，例如 `endpoint_has_services`、`service_has_operations` 或 `operation_has_service_calls`。
 
@@ -653,7 +653,7 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 | `409` / `schedule_page_token_filter_mismatch` | 更改筛选条件后，不带令牌重新开始。 |
 | `409` / `stale_schedule_page_token` | 对当前筛选结果不带令牌重新遍历。 |
 
-[CLI 计划筛选与分页示例](/docs/polyglot/cli-reference#schedule-list-filters)使用同一契约。列表拒绝响应包含相关 `field` 和验证详情。重试前请检查拒绝原因。
+[CLI 计划筛选与分页示例](/docs/polyglot/cli-reference#schedule-list)使用同一契约。列表拒绝响应包含相关 `field` 和验证详情。重试前请检查拒绝原因。
 
 ## 系统操作 {#system-operations}
 
@@ -720,5 +720,4 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 - [命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)
 - [Worker 协议](/docs/polyglot/worker-protocol)
 - [任务队列](/docs/polyglot/task-queue-admission)
-- [外部执行](/docs/polyglot/external-execution)
 - [CLI 命令参考](/docs/polyglot/cli-reference)

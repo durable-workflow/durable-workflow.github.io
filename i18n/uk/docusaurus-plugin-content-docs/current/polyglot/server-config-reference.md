@@ -90,22 +90,16 @@ Server також читає такі налаштування:
   [UI Waterline у складі Server](/docs/monitoring#built-in-waterline),
   починаючи з 3.52.1.
 - `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (за замовчуванням `false`, з 3.54.0): `true` або `1` приймає ланцюжок причин у звітах про збої віддалених активностей і оголошує можливість `activity_failure_cause_chain`. З будь-яким значенням, крім `true`, `false`, `1` або `0`, Server не запускається. Після вимкнення збережені ланцюжки та обмеження щодо читачів залишаються. Порядок розгортання описано в розділі [Ланцюжки причин збоїв активностей](/docs/failures-and-recovery#activity-failure-cause-chains).
-- Перемикачі Avro JSON, кожен типово `false`:
-  `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED` (з 3.43.0),
-  `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` (з 3.53.0),
-  `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` і
+- Перемикачі Avro JSON, кожен типово `false`: `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED` (з 3.43.0),
+  `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` (з 3.53.0), `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` і
   `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED` (з 3.54.0), а з 3.55.0 —
-  `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`,
-  `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`,
-  `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`,
-  `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` і
-  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`, а з 3.56.0 —
-  `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` і
-  `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`. Кожен приймає `true`,
-  `false`, `1` або `0`. З будь-яким іншим значенням, а також з увімкненим
-  перемикачем, перемикачі-вимоги якого вимкнені, Server не запускається.
-  [Workers з Avro JSON і строгі workers лише з JSON](/docs/polyglot/avro-json-workers/)
-  описує, що робить кожен перемикач, і порядок розгортання.
+  `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`, `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`,
+  `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`, `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` і
+  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`, а з 3.56.0 — `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` і
+  `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`. Кожен приймає `true`, `false`, `1` або `0`. З будь-яким
+  іншим значенням, а також з увімкненим перемикачем, перемикачі-вимоги якого вимкнені, Server не
+  запускається. Які з них потрібні вам, пояснює сторінка [Як написати worker без
+  SDK](/docs/polyglot/worker-without-sdk/#server-settings).
 
 ## Як застосовуються зміни {#how-changes-take-effect}
 
@@ -126,7 +120,7 @@ Server також читає такі налаштування:
 
 | Налаштування | Зміна без перезапуску | Область дії та обмеження |
 | --- | --- | --- |
-| Опис namespace і retention | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage) або [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | Політика retention керує наступними проходами очищення. Її зміна не відновлює вже видалені дані. Дивіться [retention Server](/docs/retention). |
+| Опис namespace і retention | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage) або [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-set-storage-driver) | Політика retention керує наступними проходами очищення. Її зміна не відновлює вже видалені дані. Дивіться [retention Server](/docs/retention). |
 | Політика external payload storage namespace | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | Змінює збережену політику namespace. Конфігурація процесу все одно потребує перезапуску за процедурою вище. Збережіть доступ до об'єктів, на які посилаються наявні runs. |
 | Визначення search attributes namespace | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | Оновлює реєстрацію для наступних запитів. Не переписує історію workflow і не замінює ліміти розміру та кількості із середовища. |
 

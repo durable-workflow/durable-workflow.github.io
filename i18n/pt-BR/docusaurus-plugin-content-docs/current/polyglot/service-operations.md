@@ -18,7 +18,7 @@ Suporte no código de workflow: <SdkSupport feature="service_calls" />.
 | Go SDK | Com Native Server 3.64.0 ou posterior: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Opção de array `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Argumento nomeado `target_namespace='billing'` |
-| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` em um `NexusServiceOptions::new()` ([guia do SDK Rust](./rust.md#service-operations)) |
+| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` em um `NexusServiceOptions::new()` ([documentação do Rust](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)) |
 | TypeScript SDK | A partir da 0.6.0: `ctx.serviceOperation(...)` ([guia do SDK TypeScript](./typescript.md#service-operations)) | Opção `namespace: 'billing'` |
 
 :::note Transportadores invocáveis
@@ -96,4 +96,4 @@ A política recusa a chamada antes do despacho do handler, com `caller_namespace
 
 ## Inspecionar a chamada original {#inspect-the-original-call}
 
-Use a [API de detalhes de chamadas e catálogo](./server-api-reference.md#service-catalog-admin-apis) ou a [inspeção de chamadas de serviço no CLI](./cli-reference.md#service-call-inspection). Mantenha juntos os ids de workflow/execução do chamador e da chamada de serviço no destino. A inspeção somente leitura não solicita outra execução. Reutilize o id original ao verificar uma resposta perdida ou a substituição de um worker.
+Use a [API de detalhes de chamadas e catálogo](./server-api-reference.md#service-catalog-admin-apis) ou a [inspeção de chamadas de serviço no CLI](./cli-reference.md#service-call-describe). Mantenha juntos os ids de workflow/execução do chamador e da chamada de serviço no destino. A inspeção somente leitura não solicita outra execução. Reutilize o id original ao verificar uma resposta perdida ou a substituição de um worker.

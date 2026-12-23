@@ -1,6 +1,6 @@
 {
   "source_repository": "durable-workflow/cli",
-  "source_commit": "4130ab182630a01e0abb9e7bf0c6693ba3f9a059",
+  "source_commit": "e4fccd633ef94e086d083c547999e61ff770cb2d",
   "files": {
     "static/install.sh": {
       "source_path": "scripts/install.sh",
@@ -8,7 +8,7 @@
     },
     "static/install.ps1": {
       "source_path": "scripts/install.ps1",
-      "sha256": "2e65d04cd22d08b7210c194f2b04ceaffa5c9cc53cc9e91006ca94613baa9e99"
+      "sha256": "f8d2236038de26b06d9957fc99eb1f847a579f57eb6432792c3c49360857c6f4"
     }
   }
 }

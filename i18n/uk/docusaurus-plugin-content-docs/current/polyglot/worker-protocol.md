@@ -850,12 +850,11 @@ runtime чи app key. Активний Server оголошує підтримк�
 чи реєстру.
 Дивіться [протокол Avro Value](/docs/polyglot/avro-value-protocol/).
 
-Native Server 3.55.0 і новіші також можуть обмінюватися payload з worker
-в Avro JSON, тобто тим самим Value, записаним як JSON:
-`{"codec":"avro-json","value":…}`. Кожна поверхня має окремий перемикач, типово
-вимкнений, а строгому worker бінарний формат не надсилається взагалі, тож
-бібліотека Avro йому не потрібна. Дивіться
-[Workers з Avro JSON і строгі workers лише з JSON](/docs/polyglot/avro-json-workers/).
+Native Server 3.55.0 і новіші також можуть обмінюватися payload з worker в Avro
+JSON, тобто тим самим Value, записаним як JSON: `{"codec":"avro-json","value":…}`.
+Кожна поверхня має окремий перемикач, типово вимкнений, а строгому worker бінарний
+формат не надсилається взагалі, тож бібліотека Avro йому не потрібна. Дивіться [Як
+написати worker без SDK](/docs/polyglot/worker-without-sdk/).
 
 ### Формат передачі: оболонка payload {#wire-format-payload-envelope}
 
@@ -936,8 +935,5 @@ $activityBridge = app(ActivityTaskBridge::class);
 
 - [Server](./server.md) описує endpoints площини керування
   та форму розгортання, які надають цей протокол.
-- [Зовнішнє виконання](./external-execution.md) пояснює контракти
-  worker, bridge та handler рівня activity поверх worker-протоколу.
-- [Workers з Avro JSON і строгі workers лише з JSON](./avro-json-workers.md)
-  показує worker, який читає й записує payload в Avro JSON, з прикладом
-  лише на стандартній бібліотеці.
+- [Як написати worker без SDK](./worker-without-sdk.md) показує, як `dw` створює
+  невеликий worker, який можна взяти за зразок для вашої мови.

@@ -147,12 +147,3 @@ O Waterline usa uma tabela normalizada para ambos os modos e mostra o modo,
 ciclo de vida, offsets de cabeça/cursor, contagem de pendências, direção e erro.
 Ele não apresenta streams de saída do serviço como uma caixa de entrada do
 workflow.
-
-## Qualificação {#qualification}
-
-O [manifesto público de cenários de Workflow Stream](/platform-conformance/workflow-stream-runtime-scenarios.json)
-exige execuções com artefatos publicados para produtor PHP com consumidores
-Python e Rust, reinicialização do worker produtor, reconexão do consumidor,
-ciclo de vida/controle de pressão/cancelamento e referências a payloads
-externos. Um resultado de release deve registrar todos os cenários exigidos;
-testes unitários do código-fonte sozinhos não são evidência de conformidade.

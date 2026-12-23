@@ -18,7 +18,7 @@ Unterstützung in Workflow-Code: <SdkSupport feature="service_calls" />.
 | Go SDK | Auf Native Server 3.64.0 oder neuer: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Array-Option `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Schlüsselwort `target_namespace='billing'` |
-| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` auf einem `NexusServiceOptions::new()` ([Rust-SDK-Leitfaden](./rust.md#service-operations)) |
+| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` auf einem `NexusServiceOptions::new()` ([Rust-Dokumentation](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)) |
 | TypeScript SDK | Ab 0.6.0: `ctx.serviceOperation(...)` ([TypeScript-SDK-Leitfaden](./typescript.md#service-operations)) | Option `namespace: 'billing'` |
 
 :::note Aufrufbare Transportadapter
@@ -96,4 +96,4 @@ Die Richtlinie lehnt den Aufruf vor der Handler-Zustellung mit `caller_namespace
 
 ## Den ursprünglichen Aufruf prüfen {#inspect-the-original-call}
 
-Verwenden Sie die [Service-Aufrufdetails und Katalog-API](./server-api-reference.md#service-catalog-admin-apis) oder die [CLI-Prüfung für Service-Aufrufe](./cli-reference.md#service-call-inspection). Bewahren Sie Workflow-/Run-IDs des Aufrufers und Ziel-Service-Aufruf-ID zusammen auf. Eine schreibgeschützte Prüfung fordert keine weitere Ausführung an. Verwenden Sie zur Prüfung einer verlorenen Antwort oder eines Worker-Austauschs die ursprüngliche ID.
+Verwenden Sie die [Service-Aufrufdetails und Katalog-API](./server-api-reference.md#service-catalog-admin-apis) oder die [CLI-Prüfung für Service-Aufrufe](./cli-reference.md#service-call-describe). Bewahren Sie Workflow-/Run-IDs des Aufrufers und Ziel-Service-Aufruf-ID zusammen auf. Eine schreibgeschützte Prüfung fordert keine weitere Ausführung an. Verwenden Sie zur Prüfung einer verlorenen Antwort oder eines Worker-Austauschs die ursprüngliche ID.

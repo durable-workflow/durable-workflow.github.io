@@ -125,7 +125,7 @@ lire l’autre.
 | | Durable Workflow | Temporal |
 | --- | --- | --- |
 | **Protocole worker** | Requêtes HTTP et JSON documentées | gRPC, défini dans des [fichiers protobuf](https://docs.temporal.io/self-hosted-guide/server-frontend-api-reference) |
-| **Ajouter un langage** | Écrire un client HTTP et passer les [contrôles de conformité](./platform-conformance.md) | Générer des stubs gRPC, ou s’appuyer sur le [Core SDK](https://github.com/temporalio/sdk-rust) partagé |
+| **Ajouter un langage** | Écrire un client HTTP et passer les [contrôles de conformité](https://github.com/durable-workflow/.github/tree/main/conformance) | Générer des stubs gRPC, ou s’appuyer sur le [Core SDK](https://github.com/temporalio/sdk-rust) partagé |
 | **Construction des SDK** | Chaque SDK est écrit dans son propre langage | Les SDK .NET, Python, Ruby et TypeScript [partagent un cœur écrit en Rust](https://github.com/temporalio/sdk-rust) |
 | **Plus petite installation de production** | Un conteneur et sa base de données. Le Server crée ses tables lui-même | [Un conteneur serveur, PostgreSQL ou MySQL, un outil de schéma et un conteneur d’interface](https://docs.temporal.io/self-hosted-guide/small-deployment) |
 | **SQLite** | Pris en charge pour un Server unique | [Développement et tests uniquement](https://docs.temporal.io/self-hosted-guide/small-deployment) |
@@ -142,7 +142,7 @@ qui n’a pas encore de SDK.
 « En simple HTTP » cache une subtilité. Par défaut, les charges utiles voyagent dans le JSON au format
 [Avro](./polyglot/avro-value-protocol.md). Les cinq SDK s’en chargent pour vous. Un worker écrit dans un autre
 langage a besoin d’une bibliothèque Avro, ou vous pouvez activer
-l’[option Avro JSON](./polyglot/avro-json-workers.md) sur le Server.
+l’[option JSON](./polyglot/worker-without-sdk.md) sur le Server.
 
 ### Restate {#restate}
 

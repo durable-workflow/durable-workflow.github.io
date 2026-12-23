@@ -77,78 +77,6 @@ a[class^='skipToContent']:focus {
   );
 }
 
-/* Keep the conformance fixture catalog inside the article column beside the sticky TOC. */
-[class~='docs-doc-id-platform-conformance'] #fixture-catalog {
-  scroll-margin-bottom: max(
-    calc(var(--ifm-navbar-height) + 2rem),
-    calc(100vh - 20rem)
-  );
-}
-
-[class~='docs-doc-id-platform-conformance']
-  #fixture-catalog + p + table {
-  display: table;
-  width: 100%;
-  table-layout: fixed;
-  overflow: visible;
-}
-
-[class~='docs-doc-id-platform-conformance']
-  #fixture-catalog + p + table :is(th, td, code) {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-
-[class~='docs-doc-id-platform-conformance']
-  #fixture-catalog + p + table :is(th, td):nth-child(1) {
-  width: 30%;
-}
-
-[class~='docs-doc-id-platform-conformance']
-  #fixture-catalog + p + table :is(th, td):nth-child(2) {
-  width: 10%;
-}
-
-[class~='docs-doc-id-platform-conformance']
-  #fixture-catalog + p + table :is(th, td):nth-child(3) {
-  width: 60%;
-}
-
-@media (max-width: 800px) {
-  [class~='docs-doc-id-platform-conformance']
-    #fixture-catalog + p + table :is(th, td):nth-child(1) {
-    width: 30%;
-  }
-
-  [class~='docs-doc-id-platform-conformance']
-    #fixture-catalog + p + table :is(th, td):nth-child(2) {
-    width: 22%;
-  }
-
-  [class~='docs-doc-id-platform-conformance']
-    #fixture-catalog + p + table :is(th, td):nth-child(3) {
-    width: 48%;
-  }
-}
-
-@media (max-width: 480px) {
-  [class~='docs-doc-id-platform-conformance']
-    #fixture-catalog + p + table :is(th, td):nth-child(1) {
-    width: 29%;
-  }
-
-  [class~='docs-doc-id-platform-conformance']
-    #fixture-catalog + p + table :is(th, td):nth-child(2) {
-    width: 25%;
-  }
-
-  [class~='docs-doc-id-platform-conformance']
-    #fixture-catalog + p + table :is(th, td):nth-child(3) {
-    width: 46%;
-  }
-}
-
 /* Keep the Server Config matrix inside the article column beside the sticky TOC. */
 [class~='docs-doc-id-polyglot/server-config-reference'] .theme-doc-markdown table {
   display: table;
@@ -832,3 +760,7 @@ div[class*='codeBlockContainer'] button { color: #e8edea; background: #172019; b
 }
 /* Global product navigation uses the same plain labels as the SDK shells. */
 .dw-global-navigation .navbar__link svg[class*='iconExternalLink'] { display: none; }
+/* Install tabs: the closed download link keeps its distance from the next block. */
+details[data-cli-direct-download] { margin-bottom: 1rem; }
+/* Command reference: an option name stays on one line, also on a phone. */
+.docs-doc-id-polyglot\/cli-reference td:first-child code { white-space: nowrap; }

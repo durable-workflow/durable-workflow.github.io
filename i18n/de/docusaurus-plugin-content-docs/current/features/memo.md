@@ -242,8 +242,9 @@ async fn read_memo(client: &Client) -> durable_workflow::Result<()> {
 `WorkflowStartOptions::memo(key, value)` setzt einen Memo-Eintrag beim Start,
 über `start_workflow_with_options` oder Signal-with-Start. Die
 Workflow-Beschreibung enthält das Memo in ihren Rohfeldern. Siehe
-[Workflow-Listen und vollständiger Laufverlauf](../polyglot/rust.md#workflow-lists-and-history)
-im Rust-SDK-Leitfaden.
+[Workflow-Listen und vollständiger
+Laufverlauf](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history)
+in der Rust-Dokumentation.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

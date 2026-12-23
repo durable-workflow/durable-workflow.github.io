@@ -49,7 +49,7 @@ Le Server fournit aussi Waterline, l'interface des workflows, sur
 
 Le dépôt contient également un [worker en bash, curl et
 jq](https://github.com/durable-workflow/sample-app/tree/main/scaffold), créé
-avec [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold). Il montre que tout
+avec [`dw scaffold`](/docs/polyglot/worker-without-sdk/). Il montre que tout
 langage capable d'utiliser HTTP peut exécuter des workflows. Il exécute le même
 workflow de commande, sans page web. Il ne libère pas le stock après un paiement
 échoué ou une annulation, car il faut un SDK pour cela. Lancez-le avec

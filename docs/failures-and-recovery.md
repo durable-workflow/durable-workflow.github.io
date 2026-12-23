@@ -173,8 +173,8 @@ that carries `exception_type`, `non_retryable`, `timeout_kind`,
 `failure_category` and `causes()`. A workflow's closed outcomes are
 `Error::WorkflowFailed`, `Error::WorkflowCancelled`,
 `Error::WorkflowTerminated` and `Error::WorkflowTimedOut`. See
-[Activity failure causes](./polyglot/rust.md#activity-failure-causes) in the
-Rust SDK guide.
+[Activity failure causes](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) in the
+Rust documentation.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -611,8 +611,8 @@ the Python SDK guide.
 
 Rust SDK 4.10.1 and later apply the same bounds, or a lower transport limit
 when one is known. See
-[Bounded failure reports](./polyglot/rust.md#bounded-failure-reports) in the
-Rust SDK guide.
+[Bounded failure reports](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#long-error-messages) in the
+Rust documentation.
 
 ## Activity failure cause chains {#activity-failure-cause-chains}
 
@@ -639,7 +639,7 @@ producers send none.
 | Go | v1.0.0 and later | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 and later | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 and later | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
-| Rust | 5.13.0 and later | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
+| Rust | 5.13.0 and later | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
 | TypeScript | 0.6.0 and later | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
 
 ### Roll out cause chains {#cause-chain-rollout}

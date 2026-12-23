@@ -135,7 +135,7 @@ Workflows erneut. Der Logger des SDK schreibt sie nur beim ersten Mal:
 | Go | `ctx.Logger()` gibt den `*slog.Logger` des Workers mit der Identität von Lauf und Task zurück und verwirft Einträge während des Replays. Siehe [Metriken und Logging](https://go.durable-workflow.com/sdk/metrics/#Recorder). |
 | PHP | `$context->logger()` schreibt über den PSR-3-Logger des Workers, mit der Identität des Laufs, nachdem der Server den Workflow-Task angenommen hat. Siehe [Replay-bewusstes Workflow-Logging](https://php.durable-workflow.com/build/workflows-activities/#log-from-workflow-code). |
 | Python | `ctx.logger` bleibt während des Replays stumm und ergänzt keine Identität des Laufs. Siehe [Replay-bewusstes Logging](../polyglot/python.md#replay-aware-logging). |
-| Rust | `ctx.logger()` schreibt mit der Identität des Laufs in den `tracing`-Subscriber der Anwendung. Siehe [Replay-bewusstes Workflow-Logging](../polyglot/rust.md#workflow-logging). |
+| Rust | `ctx.logger()` schreibt mit der Identität des Laufs in den `tracing`-Subscriber der Anwendung. Siehe [Replay-bewusstes Workflow-Logging](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#log-from-a-workflow). |
 | TypeScript | `ctx.logger` schreibt mit der Identität des Laufs in den `logger` des Workers und verwirft Einträge während des Replays. Siehe [Workflow-Identität und Logging](../polyglot/typescript.md#identity-and-logging). |
 
 Stürzt ein Worker ab, kann eine Zeile trotzdem fehlen oder doppelt erscheinen.

@@ -188,7 +188,7 @@ apenas a partir do arquivo.
 5. **Guarde os bytes externos.** Uma exportação mantém as referências de
    payloads externos, não os objetos.
    `dw workflow:history-archive <workflow-id> <run-id> <directory>` grava em
-   vez disso um [arquivo verificado e autocontido](./polyglot/cli-reference.md#history-archives):
+   vez disso um [arquivo verificado e autocontido](./polyglot/cli-reference.md#workflow-history-archive):
    ele copia cada objeto referenciado sob a retenção de backup do Server e
    verifica os bytes, e continua legível depois que a execução é removida.
 6. **Reconcilie antes da limpeza.** Compare o inventário com as cópias

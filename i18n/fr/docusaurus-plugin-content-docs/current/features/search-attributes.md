@@ -265,12 +265,12 @@ async fn charged_orders(client: &Client) -> durable_workflow::Result<()> {
 ```
 
 `SearchAttributeUpdate` définit des valeurs typées avec `keyword`, `string`,
-`int`, `float`, `bool`, `datetime` et `keyword_list`, et supprime des clés
-avec `delete`. `WorkflowStartOptions::search_attributes(update)` les définit
-au démarrage, où un `delete` est refusé avant tout envoi. Le SDK Rust ne les
-enregistre pas. Consultez
-[Listes de workflows et historique](../polyglot/rust.md#workflow-lists-and-history)
-dans le guide du SDK Rust.
+`int`, `float`, `bool`, `datetime` et `keyword_list`, et supprime des clés avec
+`delete`. `WorkflowStartOptions::search_attributes(update)` les définit au
+démarrage, où un `delete` est refusé avant tout envoi. Le SDK Rust ne les
+enregistre pas. Consultez [Listes de workflows et
+historique](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history)
+dans la documentation Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

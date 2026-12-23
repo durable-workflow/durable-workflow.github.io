@@ -265,9 +265,10 @@ async fn read_stage(client: &Client) -> durable_workflow::Result<()> {
 
 Обробник `register_query` отримує `QueryContext` із вхідними даними запуску,
 його зафіксованими signal-ами та історією. Натомість `register_replayed_query`
-відтворює workflow у значення стану, яке читає обробник. Див.
-[Списки workflow та повна історія запуску](../polyglot/rust.md#workflow-lists-and-history)
-у посібнику з Rust SDK.
+відтворює workflow у значення стану, яке читає обробник. Див. [Списки workflow
+та повна історія
+запуску](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history)
+у документації Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

@@ -213,7 +213,7 @@ une boucle qui compare le temps du workflow à une échéance se termine donc.
 Là où les horloges PHP, Python et Rust ne peuvent pas établir une heure, par
 exemple juste après un effet de bord, elles lèvent une erreur au lieu de
 deviner ; consultez
-[Temps de workflow sûr à la relecture](../polyglot/rust.md#replay-safe-workflow-time).
+[Temps de workflow sûr à la relecture](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
 Dans ces cas, l’horloge de TypeScript conserve sa dernière valeur ; consultez
 [Temps de workflow](../polyglot/typescript.md#workflow-time).
 

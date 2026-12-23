@@ -18,7 +18,7 @@ Prise en charge dans le code de workflow : <SdkSupport feature="service_calls" /
 | Go SDK | Avec Native Server 3.64.0 ou version ultérieure : `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Option de tableau `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Argument nommé `target_namespace='billing'` |
-| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` sur un `NexusServiceOptions::new()` ([guide du SDK Rust](./rust.md#service-operations)) |
+| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` sur un `NexusServiceOptions::new()` ([documentation Rust](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)) |
 | TypeScript SDK | Depuis 0.6.0 : `ctx.serviceOperation(...)` ([guide du SDK TypeScript](./typescript.md#service-operations)) | Option `namespace: 'billing'` |
 
 :::note Transporteurs invocables
@@ -96,4 +96,4 @@ La politique refuse l’appel avant l’envoi au gestionnaire, avec `caller_name
 
 ## Inspecter l’appel d’origine {#inspect-the-original-call}
 
-Utilisez l’[API de détail des appels et du catalogue](./server-api-reference.md#service-catalog-admin-apis) ou l’[inspection des appels de service du CLI](./cli-reference.md#service-call-inspection). Conservez ensemble les ids de workflow/exécution appelants et celui de l’appel de service cible. Une inspection en lecture seule ne demande aucune nouvelle exécution. Réutilisez l’id d’origine pour vérifier une réponse perdue ou un remplacement de worker.
+Utilisez l’[API de détail des appels et du catalogue](./server-api-reference.md#service-catalog-admin-apis) ou l’[inspection des appels de service du CLI](./cli-reference.md#service-call-describe). Conservez ensemble les ids de workflow/exécution appelants et celui de l’appel de service cible. Une inspection en lecture seule ne demande aucune nouvelle exécution. Réutilisez l’id d’origine pour vérifier une réponse perdue ou un remplacement de worker.

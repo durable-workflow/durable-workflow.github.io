@@ -175,11 +175,11 @@ pub fn configure(mut worker: Worker) -> Worker {
 
 Un fallo de actividad es `Error::ActivityFailed` con un `ActivityFailure` que
 lleva `exception_type`, `non_retryable`, `timeout_kind`, `failure_category` y
-`causes()`. Los resultados de cierre de un workflow son
-`Error::WorkflowFailed`, `Error::WorkflowCancelled`,
-`Error::WorkflowTerminated` y `Error::WorkflowTimedOut`. Consulta
-[Causas de fallos de actividad](./polyglot/rust.md#activity-failure-causes) en
-la guía del SDK de Rust.
+`causes()`. Los resultados de cierre de un workflow son `Error::WorkflowFailed`,
+`Error::WorkflowCancelled`, `Error::WorkflowTerminated` y
+`Error::WorkflowTimedOut`. Consulta [Causas de fallos de
+actividad](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause)
+en la documentación de Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -638,9 +638,9 @@ la guía del SDK de Python.
 ### Rust {#rust-failure-report-limits}
 
 Rust SDK 4.10.1 y posteriores aplican los mismos límites, o un límite de
-transporte inferior cuando se conoce uno. Consulta
-[Informes de fallo acotados](./polyglot/rust.md#bounded-failure-reports) en la
-guía del SDK de Rust.
+transporte inferior cuando se conoce uno. Consulta [Informes de fallo
+acotados](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#long-error-messages)
+en la documentación de Rust.
 
 ## Cadenas de causas de fallos de actividad {#activity-failure-cause-chains}
 
@@ -669,7 +669,7 @@ causas y no anuncia nada, de modo que los productores no envían ninguna.
 | Go | v1.0.0 y posteriores | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 y posteriores | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 y posteriores | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
-| Rust | 5.13.0 y posteriores | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
+| Rust | 5.13.0 y posteriores | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
 | TypeScript | 0.6.0 y posteriores | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
 
 ### Desplegar las cadenas de causas {#cause-chain-rollout}
