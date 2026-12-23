@@ -180,7 +180,7 @@ class CheapestQuote:
 Produisez une liste de commandes pour les exécuter comme un seul
 groupe ; les listes imbriquées deviennent des groupes imbriqués et renvoient
 les résultats sous la même forme. Consultez
-[le fan-out en Python](../polyglot/python.md#fan-out).
+[le fan-out en Python](https://python.durable-workflow.com/guides/workflows/#several-steps-at-once).
 
 </TabItem>
 <TabItem value="rust" label="Rust">

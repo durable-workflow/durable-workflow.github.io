@@ -155,7 +155,7 @@ async def start_greeting(client: Client) -> str:
     return await handle.result(timeout=30.0)
 ```
 
-See [Payload Codec](../polyglot/python.md#payload-codec) for the types that
+See [Payload Codec](https://python.durable-workflow.com/guides/values/) for the types that
 round-trip with the other SDKs.
 
 </TabItem>

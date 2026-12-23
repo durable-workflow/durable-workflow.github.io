@@ -140,7 +140,7 @@ class OrderApproval:
         return f"{order_id} approved by {self.approved_by}"
 ```
 
-如果截止时间先到，`ctx.wait_condition()` 的结果为 `False`。超时以秒为单位。参见 Python SDK 指南中的[条件等待](../polyglot/python.md#condition-wait-clock)。
+如果截止时间先到，`ctx.wait_condition()` 的结果为 `False`。超时以秒为单位。参见 Python SDK 文档中的[条件等待](https://python.durable-workflow.com/guides/workflows/#the-time)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

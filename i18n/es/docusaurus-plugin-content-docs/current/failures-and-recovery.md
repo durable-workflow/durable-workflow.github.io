@@ -149,7 +149,7 @@ Un fallo de actividad es un `ActivityFailed` con `activity_type`,
 `ActivityCancelled` y `WorkflowCancelled` derivan de `BaseException`, de modo
 que un `except Exception` amplio no se traga una cancelación. Las llamadas del
 cliente lanzan `WorkflowFailed` para un run fallido. Consulta
-[Manejo de errores](./polyglot/python.md#error-handling) en la guía del SDK de
+[Manejo de errores](https://python.durable-workflow.com/guides/errors/) en la documentación del SDK de
 Python.
 
 </TabItem>
@@ -632,8 +632,8 @@ en la documentación de PHP.
 ### Python {#python-failure-report-limits}
 
 Python SDK 2.11.0 y posteriores aplican los mismos límites. Consulta
-[Informes de fallo acotados](./polyglot/python.md#bounded-failure-reports) en
-la guía del SDK de Python.
+[Informes de fallo acotados](https://python.durable-workflow.com/reference/worker/#bounded-failure-reports) en
+la documentación del SDK de Python.
 
 ### Rust {#rust-failure-report-limits}
 
@@ -668,7 +668,7 @@ causas y no anuncia nada, de modo que los productores no envían ninguna.
 | --- | --- | --- | --- |
 | Go | v1.0.0 y posteriores | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 y posteriores | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
-| Python | 2.45.0 y posteriores | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
+| Python | 2.45.0 y posteriores | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 y posteriores | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
 | TypeScript | No se ofrece | La `cause` de un error lanzado se queda en el worker | No se ofrece |
 

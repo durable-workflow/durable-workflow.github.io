@@ -292,8 +292,8 @@ async def add_gift_note(client: Client) -> int:
 Die `@workflow.update`-Methode ändert wie eine Signal-Methode den Zustand der
 Workflow-Instanz und gibt das Ergebnis zurück. `update_workflow()` wartet nur
 auf die Annahme, sofern Sie nicht `wait_for="completed"` übergeben. Siehe
-[Signale, Abfragen und Updates](../polyglot/python.md#signals-queries-and-updates)
-im Python-SDK-Leitfaden.
+[Signale, Abfragen und Updates](https://python.durable-workflow.com/guides/messages/)
+in der Dokumentation des Python SDK.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

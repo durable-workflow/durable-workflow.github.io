@@ -140,7 +140,7 @@ class OrderApproval:
         return f"{order_id} approved by {self.approved_by}"
 ```
 
-期限が先に来ると、`ctx.wait_condition()` の結果は `False` になります。タイムアウトは秒単位です。Python SDK ガイドの[条件待機](../polyglot/python.md#condition-wait-clock)を参照してください。
+期限が先に来ると、`ctx.wait_condition()` の結果は `False` になります。タイムアウトは秒単位です。Python SDK ドキュメントの[条件待機](https://python.durable-workflow.com/guides/workflows/#the-time)を参照してください。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

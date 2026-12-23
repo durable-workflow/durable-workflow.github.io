@@ -198,8 +198,7 @@ asyncio.run(main())
 ```
 
 `async def run` не підтримується. Див.
-[Визначення workflow](../polyglot/python.md#defining-workflows) у посібнику з
-Python SDK.
+[Визначення workflow](https://python.durable-workflow.com/guides/workflows/) у документації Python SDK.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

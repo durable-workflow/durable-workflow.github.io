@@ -159,7 +159,7 @@ def test_charge_order():
     assert env.execute_workflow(ChargeOrder, "1042", 4200) == "receipt-1042"
 ```
 
-测试有自己的时钟，因此一天的定时器也不需要等待。请在运行之前指定何时发生什么：使用 `env.signal("approve", ["ada"], after=3600)` 时，信号会在工作流时间的一小时后到达。`env.cancel(after=60)` 取消运行，`env.register_child_workflow_result` 设置子工作流的结果。如果没有任何事情结束等待，错误会说明工作流在等待什么。参见 Python SDK 指南中的[测试](./polyglot/python.md#testing)。
+测试有自己的时钟，因此一天的定时器也不需要等待。请在运行之前指定何时发生什么：使用 `env.signal("approve", ["ada"], after=3600)` 时，信号会在工作流时间的一小时后到达。`env.cancel(after=60)` 取消运行，`env.register_child_workflow_result` 设置子工作流的结果。如果没有任何事情结束等待，错误会说明工作流在等待什么。参见 Python SDK 文档中的[测试](https://python.durable-workflow.com/guides/testing/#without-a-server)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -306,7 +306,7 @@ def test_replay_recorded_runs():
         replayer.replay(json.loads(path.read_text()))
 ```
 
-如果某个步骤不同，会抛出 `NonDeterministicReplayError`。`verify_replay()` 则返回一份报告，其中包含函数、文件和行。参见 Python SDK 指南中的[针对生产历史的重放测试](./polyglot/python.md#replay-testing-against-production-history)。
+如果某个步骤不同，会抛出 `NonDeterministicReplayError`。`verify_replay()` 则返回一份报告，其中包含函数、文件和行。参见 Python SDK 文档中的[针对生产历史的重放测试](https://python.durable-workflow.com/guides/testing/#replay-a-recorded-run)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

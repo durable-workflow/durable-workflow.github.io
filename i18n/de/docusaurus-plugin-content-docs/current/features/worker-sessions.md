@@ -277,8 +277,8 @@ begrenzt die Sitzungen, die er hält (standardmäßig 10).
 `worker.worker_session(options)` gibt ein Handle mit `create()`, `renew()` und
 `close(reason)` zurück. Ein Rezept, das die lokale Ressource nach dem Verlust
 des Halters neu aufbaut, finden Sie unter
-[Worker-Sitzungen](../polyglot/python.md#worker-sessions) im
-Python-SDK-Leitfaden.
+[Worker-Sitzungen](https://python.durable-workflow.com/guides/activities/#keep-activities-on-one-worker) in
+der Dokumentation des Python SDK.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

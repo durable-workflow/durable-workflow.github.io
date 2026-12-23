@@ -210,8 +210,8 @@ async def main(client: Client) -> None:
 ```
 
 `ctx.upsert_search_attributes()` 是工作流代码 yield 的一个命令。`describe_workflow()`
-返回运行的 `search_attributes`。参见 Python SDK 指南中的
-[搜索属性](../polyglot/python.md#search-attributes)。
+返回运行的 `search_attributes`。参见 Python SDK 文档中的
+[搜索属性](https://python.durable-workflow.com/guides/client/#list-workflows)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

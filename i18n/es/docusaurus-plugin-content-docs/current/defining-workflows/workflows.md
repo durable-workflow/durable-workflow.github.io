@@ -203,7 +203,7 @@ asyncio.run(main())
 ```
 
 `async def run` no está soportado. Consulta
-[Definir workflows](../polyglot/python.md#defining-workflows) en la guía del
+[Definir workflows](https://python.durable-workflow.com/guides/workflows/) en la documentación del
 SDK de Python.
 
 </TabItem>

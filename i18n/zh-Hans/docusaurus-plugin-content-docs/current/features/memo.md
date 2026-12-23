@@ -193,8 +193,7 @@ async def main(client: Client) -> None:
     print(description.memo)
 ```
 
-`ctx.upsert_memo()` 是工作流代码 yield 的一个命令。其他工作流命令参见 Python SDK 指南中的
-[信号、查询与更新](../polyglot/python.md#signals-queries-and-updates)。
+`ctx.upsert_memo()` 是工作流代码 yield 的一个命令。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

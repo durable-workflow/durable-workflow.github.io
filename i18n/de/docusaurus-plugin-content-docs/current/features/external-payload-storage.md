@@ -230,8 +230,8 @@ automatisch ab, wann immer der Speicher des Namespace `available` ist; es gibt
 nichts zu konfigurieren. Die `ExternalStorageDriver`-Helfer im Paket schreiben
 in Speicher, den die Anwendung verwaltet, und der Server lehnt die Umschläge
 ab, die sie erzeugen. Siehe
-[Externer Payload-Speicher](../polyglot/python.md#external-payload-storage) im
-Python-SDK-Leitfaden.
+[Externer Payload-Speicher](https://python.durable-workflow.com/guides/values/#large-values) in
+der Dokumentation des Python SDK.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

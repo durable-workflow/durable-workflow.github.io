@@ -276,8 +276,8 @@ async def add_gift_note(client: Client) -> int:
 
 `@workflow.update` メソッドは、シグナルメソッドと同じくワークフローインスタンスの状態を変更し、
 結果を返します。`update_workflow()` は、`wait_for="completed"` を渡さない限り受け付けだけを
-待ちます。Python SDK ガイドの
-[シグナル、クエリ、更新](../polyglot/python.md#signals-queries-and-updates)を参照して
+待ちます。Python SDK ドキュメントの
+[シグナル、クエリ、更新](https://python.durable-workflow.com/guides/messages/)を参照して
 ください。
 
 </TabItem>

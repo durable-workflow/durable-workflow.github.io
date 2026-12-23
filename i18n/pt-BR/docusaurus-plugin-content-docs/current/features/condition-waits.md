@@ -156,7 +156,7 @@ class OrderApproval:
 
 `ctx.wait_condition()` produz `False` quando o prazo vence primeiro. O timeout é
 dado em segundos. Consulte [Esperas de
-condições](../polyglot/python.md#condition-wait-clock) no guia do SDK de Python.
+condições](https://python.durable-workflow.com/guides/workflows/#the-time) na documentação do SDK de Python.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

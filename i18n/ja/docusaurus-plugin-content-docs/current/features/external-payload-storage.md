@@ -203,8 +203,8 @@ PHP の `Client` と `Worker` は、名前空間のストレージが `available
 
 Python の `Client` と `Worker` は、名前空間のストレージが `available` であれば自動的にアップロードと
 取得を行い、設定は不要です。パッケージ内の `ExternalStorageDriver` ヘルパーはアプリケーションが所有
-するストレージに書き込み、Server はそれらが生成するエンベロープを拒否します。Python SDK ガイドの
-[外部ペイロードストレージ](../polyglot/python.md#external-payload-storage)を参照してください。
+するストレージに書き込み、Server はそれらが生成するエンベロープを拒否します。Python SDK ドキュメントの
+[外部ペイロードストレージ](https://python.durable-workflow.com/guides/values/#large-values)を参照してください。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

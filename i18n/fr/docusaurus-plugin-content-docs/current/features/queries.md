@@ -242,8 +242,8 @@ async def read_stage(client: Client) -> str:
 Une méthode `@workflow.query` s’exécute sur l’instance du workflow après que le
 worker a rejoué l’exécution ; elle lit donc les mêmes attributs que le code de
 workflow. Elle ne doit pas les modifier. Consultez
-[Signaux, requêtes de lecture et mises à jour](../polyglot/python.md#signals-queries-and-updates)
-dans le guide du SDK Python.
+[Signaux, requêtes de lecture et mises à jour](https://python.durable-workflow.com/guides/messages/)
+dans la documentation du SDK Python.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

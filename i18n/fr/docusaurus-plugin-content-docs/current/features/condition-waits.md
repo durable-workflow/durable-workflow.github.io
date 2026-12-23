@@ -156,7 +156,7 @@ class OrderApproval:
 
 `ctx.wait_condition()` donne `False` quand l’échéance arrive en premier. Le
 délai est en secondes. Consultez [Attentes de
-conditions](../polyglot/python.md#condition-wait-clock) dans le guide du SDK
+conditions](https://python.durable-workflow.com/guides/workflows/#the-time) dans la documentation du SDK
 Python.
 
 </TabItem>

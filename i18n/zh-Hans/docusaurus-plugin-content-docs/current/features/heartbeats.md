@@ -163,7 +163,7 @@ async def import_chunks(chunks):
 `heartbeat()` 把它的字典作为进度 `details` 发送。遇到取消时它会抛出
 `ActivityCancelled`，当尝试失去执行权限时会抛出 `ActivityWorkerLost`；
 请让两者继续传播。同步活动使用 `ctx.heartbeat_sync()`。参见
-[Python 心跳请求](../polyglot/python.md#activity-heartbeat-requests)。
+[Python 心跳请求](https://python.durable-workflow.com/guides/activities/#long-activities)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -248,7 +248,7 @@ Worker 注册心跳和工作流任务心跳都不能让活动保持存活。
 活动从心跳的应答中得知取消，因此从不发送心跳的活动会一直运行到返回，
 然后 Server 会拒绝其迟到的结果。单个阻塞调用需要一个在它运行期间发送心跳的辅助工具；
 请给该调用设置自己的截止时间，并在调用返回时停止辅助工具。Python Worker 可以参考
-[辅助线程方案](../polyglot/python.md#heartbeat-helper-thread)。
+[辅助线程方案](https://python.durable-workflow.com/guides/activities/#one-long-blocking-call)。
 
 ## 进度快照 {#progress-snapshots}
 

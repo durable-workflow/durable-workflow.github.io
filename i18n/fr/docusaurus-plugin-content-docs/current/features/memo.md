@@ -212,9 +212,7 @@ async def main(client: Client) -> None:
 ```
 
 `ctx.upsert_memo()` est une commande que le code de workflow produit avec
-`yield`. Consultez
-[Signaux, requêtes de lecture et mises à jour](../polyglot/python.md#signals-queries-and-updates)
-dans le guide du SDK Python pour les autres commandes de workflow.
+`yield`.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

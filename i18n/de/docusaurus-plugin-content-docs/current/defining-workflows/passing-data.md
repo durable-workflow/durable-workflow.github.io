@@ -163,7 +163,7 @@ async def start_greeting(client: Client) -> str:
 ```
 
 Welche Typen mit den anderen SDKs verlustfrei hin und zurück übertragen werden,
-beschreibt [Payload-Codec](../polyglot/python.md#payload-codec).
+beschreibt [Payload-Codec](https://python.durable-workflow.com/guides/values/).
 
 </TabItem>
 <TabItem value="rust" label="Rust">

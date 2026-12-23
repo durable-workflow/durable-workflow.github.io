@@ -228,8 +228,8 @@ que el almacenamiento del namespace está `available`; no hay nada que
 configurar. Los helpers `ExternalStorageDriver` del paquete escriben en un
 almacenamiento propiedad de la aplicación, y el Server rechaza los sobres que
 producen. Consulta
-[Almacenamiento externo de payloads](../polyglot/python.md#external-payload-storage)
-en la guía del SDK de Python.
+[Almacenamiento externo de payloads](https://python.durable-workflow.com/guides/values/#large-values)
+en la documentación del SDK de Python.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

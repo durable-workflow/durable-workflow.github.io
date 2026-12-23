@@ -136,8 +136,8 @@ class ChargeOrder:
 アクティビティの失敗は、`activity_type`、`exception_type`、`non_retryable`、`failure_category`、
 `causes` を持つ `ActivityFailed` です。`ActivityCancelled` と `WorkflowCancelled` は `BaseException`
 から派生しているため、広い `except Exception` がキャンセルを握りつぶすことはありません。クライアントの
-呼び出しは、失敗したランに対して `WorkflowFailed` を送出します。Python SDK ガイドの
-[エラー処理](./polyglot/python.md#error-handling)を参照してください。
+呼び出しは、失敗したランに対して `WorkflowFailed` を送出します。Python SDK ドキュメントの
+[エラー処理](https://python.durable-workflow.com/guides/errors/)を参照してください。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -557,8 +557,8 @@ PHP SDK 3.5.0 以降は、切り詰めの印を含めて、メッセージを UT
 
 ### Python {#python-failure-report-limits}
 
-Python SDK 2.11.0 以降も同じ上限を適用します。Python SDK ガイドの
-[障害レポートのサイズ制限](./polyglot/python.md#bounded-failure-reports)を参照してください。
+Python SDK 2.11.0 以降も同じ上限を適用します。Python SDK ドキュメントの
+[障害レポートのサイズ制限](https://python.durable-workflow.com/reference/worker/#bounded-failure-reports)を参照してください。
 
 ### Rust {#rust-failure-report-limits}
 
@@ -584,7 +584,7 @@ Rust SDK 4.10.1 以降も同じ上限を適用し、より低い転送上限が�
 | --- | --- | --- | --- |
 | Go | v1.0.0 以降 | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 以降 | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
-| Python | 2.45.0 以降 | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
+| Python | 2.45.0 以降 | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 以降 | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
 | TypeScript | 提供されません | 投げられたエラーの `cause` は Worker 内にとどまります | 提供されません |
 

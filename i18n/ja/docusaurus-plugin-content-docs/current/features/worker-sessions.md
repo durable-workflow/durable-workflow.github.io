@@ -259,8 +259,8 @@ def build_worker(client, activities):
 すべての Python Worker が Worker セッションに対応しています。`capabilities` には Worker が満たす
 要件を列挙し、`max_concurrent_worker_sessions` は保持するセッションの数を制限します（既定値は
 10）。`worker.worker_session(options)` は `create()`、`renew()`、`close(reason)` を持つハンドルを
-返します。保持者の喪失後にローカルリソースを再構築するレシピについては、Python SDK ガイドの
-[Worker セッション](../polyglot/python.md#worker-sessions)を参照してください。
+返します。保持者の喪失後にローカルリソースを再構築するレシピについては、Python SDK ドキュメントの
+[Worker セッション](https://python.durable-workflow.com/guides/activities/#keep-activities-on-one-worker)を参照してください。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
