@@ -38,7 +38,9 @@ import TabItem from '@theme/TabItem';
 
 不必。**先升级 Server**，然后在方便的时候再升级 Worker 和客户端。
 
-- **较旧的 SDK 可以与较新的 Server 一起使用。** 具体是哪些版本，见下文所述响应中的 `supported_sdk_versions`。
+**例外是早于以下版本的 Worker**：Go 0.32.0、PHP 3.49.0、Python 2.42.0、Rust 5.11.1。请在升级 Server 之前先升级它们，否则 Server 会以 `lease_credential_mismatch` 拒绝它们的结果，它们的工作流也不会继续。
+
+- **较旧的 SDK 可以与较新的 Server 一起使用**，上述 Worker 除外。
 - **较新的 SDK 可以与较旧的 Server 一起使用**，前提是你不使用该 Server 没有的功能。否则 SDK 会报错停止，并指出是哪个功能。
 - **如果 Server 对某个 SDK 来说太旧或太新**，它会在启动时就以 `unsupported_protocol_version` 拒绝，而不是等到工作流运行到一半。
 

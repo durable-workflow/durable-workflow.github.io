@@ -41,8 +41,11 @@ La même liste pour les programmes :
 Non. **Mettez d’abord le Server à niveau,** puis les workers et les clients
 quand cela vous convient.
 
-- **Un SDK plus ancien fonctionne avec un Server plus récent.** Dans la réponse
-  décrite plus bas, `supported_sdk_versions` indique lesquels.
+**L’exception : les workers antérieurs à Go 0.32.0, PHP 3.49.0, Python 2.42.0 ou Rust 5.11.1.** Mettez-les à niveau avant le Server. Sinon, celui-ci refuse leurs
+résultats avec `lease_credential_mismatch`, et leurs workflows n’avancent plus.
+
+- **Un SDK plus ancien fonctionne avec un Server plus récent,** à l’exception de
+  ces workers.
 - **Un SDK plus récent fonctionne avec un Server plus ancien** tant que vous
   n’utilisez pas une fonctionnalité absente de ce Server. Sinon, le SDK s’arrête
   avec une erreur qui la nomme.
