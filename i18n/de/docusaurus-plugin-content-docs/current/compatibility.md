@@ -142,7 +142,7 @@ if (info.capabilities.signal_with_start !== true) {
 </TabItem>
 </Tabs>
 
-- `dw server:info` gibt die ganze Antwort aus.
+- `dw server:info --json` gibt die ganze Antwort aus.
 - **Funktionen für Clients** stehen in `capabilities`, **Funktionen für Worker**
   in `worker_protocol.server_capabilities` und **Größen** in `limits`.
 - Eine Funktion fehlt, wenn ihr Eintrag `false` ist oder nicht vorkommt. Ein

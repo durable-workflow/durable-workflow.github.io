@@ -126,7 +126,7 @@ if (info.capabilities.signal_with_start !== true) {
 </TabItem>
 </Tabs>
 
-- `dw server:info` 会输出完整的响应。
+- `dw server:info --json` 会输出完整的响应。
 - **客户端功能**在 `capabilities` 中，**Worker 功能**在 `worker_protocol.server_capabilities` 中，**大小限制**在 `limits` 中。
 - 如果某项功能的条目为 `false` 或不存在，就表示没有该功能。条目也可能是包含 `"supported": true` 的对象。
 - 升级之后请再次询问。
