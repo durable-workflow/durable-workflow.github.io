@@ -1,116 +1,101 @@
 ---
 sidebar_position: 9.1
-title: Cycle d’exploitation pour agents
-description: Une procédure permettant aux agents IA de découvrir, modifier, exécuter, diagnostiquer et réparer des workflows sur un Durable Workflow Server.
+title: Utiliser Durable Workflow avec un agent de programmation
+description: Donnez à un agent de programmation la documentation, un Server local et la commande dw, pour qu’il puisse écrire, exécuter, déboguer et réparer des workflows par lui-même.
 tags:
   - ai
   - agents
   - operations
 keywords:
-  - cycle d’agent durable workflow
+  - agent durable workflow
   - débogage de workflows par IA
-  - export d’historique waterline
+  - llms.txt
   - sortie JSON dw
 ---
 
-# Cycle d’exploitation pour agents {#agent-operating-loop}
+# Utiliser Durable Workflow avec un agent de programmation {#agent-operating-loop}
 
-Les agents exploitent Durable Workflow plus facilement lorsque chaque étape dispose d’un point d’accès stable sur le Server. Le cycle ci-dessous part du même invariant qu’apprend un humain, puis s’appuie sur des contrats lisibles par machine pour la découverte, l’exécution, le diagnostic et la réparation.
+Un agent de programmation peut écrire, démarrer et réparer des workflows par
+lui-même. Il lui faut trois choses : la documentation, un Server et la commande
+`dw`. Il n’y a pas de plugin à installer.
 
-## 1. Utiliser la bonne ligne de documentation {#1-use-the-right-docs-line}
+## Mise en place {#prompt-shape}
 
-Utilisez l’ensemble complet. Il contient la même documentation que celle que les lecteurs atteignent depuis le site public ; la documentation n’est pas versionnée :
+1. [Installez `dw`](./polyglot/cli.mdx#install) sur la machine où travaille
+   l’agent.
+2. Ajoutez ceci aux instructions de l’agent, par exemple dans `AGENTS.md` ou
+   `CLAUDE.md` :
 
-```text
-https://durable-workflow.com/llms-full.txt
-```
+   ```text
+   This project uses Durable Workflow.
+   Documentation: https://durable-workflow.com/llms.txt lists all pages,
+   https://durable-workflow.com/llms-full.txt has them in one file.
 
-`llms-full-2.0.txt` reste un alias identique pour les liens existants.
+   - Start a local Server with `dw server:start-dev`. Connect `dw` to it once:
+     `dw env:set local --server=http://127.0.0.1:8080 --token=dev-token --make-default`
+   - Use `dw` with --output=json. Don't parse its tables or the web page.
+   - Workflow code must do the same on every replay. Network calls, files, random
+     values and the time belong in activities.
+   - Give every start a --workflow-id, so that a second try can't start a second run.
+   - When a workflow is stuck, run `dw debug workflow <workflow-id> --output=json`
+     before you change or repair anything.
+   - After a change, run the workflow again with a new --workflow-id, and check its
+     status and history.
+   ```
 
-## 2. Découvrir le Server {#2-discover-the-local-workflow-surface}
+Le Server de `dw server:start-dev` n’est accessible que depuis cette machine. Si
+vous l’utilisez aussi sur celle-ci, donnez à l’agent le sien avec
+`--data-dir=./agent-data --port=8081`, et indiquez ce port dans la ligne
+`dw env:set`. Vos activités font ici la même chose que partout
+ailleurs : laissez donc l’agent utiliser des comptes de test.
 
-Connectez-vous d’abord à un Server. En local, `dw server:start-dev` en lance un sur `127.0.0.1:8080` sans autre configuration. Lisez ensuite ce qu’il propose :
+## Le laisser travailler sur un vrai Server {#2-discover-the-local-workflow-surface}
 
-```bash
-dw doctor --output=json
-dw server:info --output=json
-dw workflow:list --output=json
-dw task-queue:list --output=json
-```
+Donnez à l’agent son propre jeton, avec le plus petit rôle qui suffit :
 
-Ces commandes renvoient la version du Server, les manifestes de protocole et de capacités, le contexte d’espace de noms, la visibilité des workflows et la santé des files de tâches. `GET /api/cluster/info` renvoie les mêmes faits de découverte en HTTP. [Demander à un Server ce qu’il prend en charge](./compatibility.md#ask-the-server) explique comment décider à partir de ces faits. Consultez le [tableau des fonctionnalités des SDK](./capabilities.md) pour le SDK utilisé avant de vous appuyer sur une fonctionnalité.
-
-## 3. Faire la plus petite modification {#3-make-the-smallest-change}
-
-Lorsque vous modifiez du code de workflow, préservez la frontière durable :
-
-- gardez les décisions d’orchestration dans le code du workflow
-- placez les E/S, l’aléatoire, les appels réseau et les identifiants externes dans des activités
-- utilisez signaux, mises à jour, requêtes de lecture, temporisateurs et flux de messages plutôt que des tables improvisées ou des jobs de file
-- gardez les entrées répétées humaines ou IA sur les signaux ou mises à jour, et les sorties durables sur [Workflow Streams](./polyglot/workflow-streams.md)
-
-Cette frontière compte plus que le langage. Les SDK Go, PHP, Python, Rust et TypeScript, `dw` et les workers externes décrivent tous les mêmes opérations du plan de contrôle.
-
-Quand aucune modification de code n’est nécessaire, l’étape « modifier » peut être un choix d’exploitation explicite : choisir le type de workflow et la file de tâches, donner au démarrage un `--workflow-id` stable pour qu’une nouvelle tentative ne lance pas une seconde exécution, ou envoyer avec un `--request-id` l’entrée de signal ou de mise à jour attendue par le workflow.
-
-## 4. Exécuter via des points d’accès structurés {#4-run-through-structured-handles}
-
-Utilisez le point d’accès le plus précis disponible :
-
-| Tâche | Point d’accès préféré |
+| Rôle | L’agent peut |
 | --- | --- |
-| Démarrer ou piloter un workflow | `dw workflow:start`, `dw workflow:signal`, `dw workflow:update` ou le client SDK |
-| Attendre un résultat | `dw workflow:describe <id> --output=json`, `dw workflow:update --wait=completed` ou le handle SDK |
-| Vérifier la compatibilité | `dw server:info --output=json` et `/api/cluster/info` |
-| Inspecter la santé d’une file | `dw task-queue:describe <queue> --output=json` |
-| Comparer les interfaces client et worker | [Ce que prend en charge chaque SDK](./capabilities.md) |
-| Implémenter un worker dans un autre langage | [Protocole des workers](./polyglot/worker-protocol.md) |
-| Implémenter un handler externe | [Interface d’exécution externe](./polyglot/external-execution.md) |
+| `viewer` | Consulter les workflows, l’historique et les files |
+| `operator` | Et aussi démarrer, annuler et réparer des workflows, et leur envoyer des signaux |
 
-Préférez les sorties JSON ou JSONL dans les cycles d’agent. Les tableaux de terminal sont pour les humains.
+`dw doctor --output=json` indique si l’adresse, le jeton et les versions
+conviennent. Les arguments, les résultats et les messages d’erreur peuvent
+contenir des données personnelles, et l’agent peut les lire.
 
-## 5. Diagnostiquer avant de réparer {#5-diagnose-before-repairing}
+## Ce qu’il utilise {#4-run-through-structured-handles}
 
-Collectez les faits avant de modifier du code ou de rejouer des commandes :
+| Tâche | Commande |
+| --- | --- |
+| Démarrer un workflow | `dw workflow:start --type=order --task-queue=orders --workflow-id=order-1042 --output=json` |
+| Voir son statut et son résultat | `dw workflow:describe order-1042 --output=json` |
+| Répondre à un workflow en attente | `dw workflow:signal order-1042 approve --output=json` |
+| Trouver pourquoi il est bloqué | `dw debug workflow order-1042 --output=json` |
+| Voir chaque étape | `dw workflow:history order-1042 --output=json` |
+| Voir si des workers sont présents | `dw task-queue:describe orders --output=json` |
+| Réessayer une étape bloquée, une fois le code corrigé | `dw workflow:repair order-1042 --output=json` |
 
-```bash
-dw doctor --output=json
-dw debug workflow <workflow-id> --output=json
-dw workflow:history <workflow-id> <run-id> --output=json
-dw task-queue:describe <queue> --output=json
-```
+Toutes les commandes ont des [codes de sortie](./polyglot/cli.mdx#exit-codes)
+fixes. L’[API HTTP](./polyglot/server-api-reference.md) permet de faire la même
+chose.
 
-`dw debug workflow` capture en un appel l’état d’exécution, les tâches de workflow et d’activité en attente, l’arriéré et les pollers de la file de tâches, les échecs récents et les métadonnées de compatibilité. Si Waterline est activé sur le Server, l’export d’historique de l’exécution sélectionnée ajoute les attentes, temporisateurs, la filiation, les métadonnées de source de projection et les contrôles d’intégrité.
+## Quand l’agent signale un problème {#6-report-with-contracts}
 
-Ces faits permettent à un agent de distinguer un bogue de workflow d’un worker indisponible, d’un identifiant manquant, d’une panne de file de tâches, d’un client incompatible ou d’une action d’opérateur en attente. Ne réparez que lorsque les faits désignent un état de tâches bloqué, et non le code ou une entrée manquante :
+Demandez des faits que vous pouvez vérifier : l’identifiant du workflow et celui
+de l’exécution, le statut, la dernière erreur, si un worker écoute la file, les
+versions du Server et du SDK, et ce que l’agent a modifié. Avec les
+identifiants, vous retrouvez la même exécution dans
+[Waterline](./monitoring.md#built-in-waterline).
 
-```bash
-dw workflow:repair <workflow-id> --output=json
-```
+## Créer vos propres outils pour agents {#mcp-tool-design}
 
-## 6. Rendre compte avec des contrats {#6-report-with-contracts}
+Si vous intégrez Durable Workflow à des outils pour un agent, par exemple dans
+un serveur MCP :
 
-Les rapports d’agent doivent citer des faits stables, pas des captures d’écran :
+- Séparez consultation et modification, avec des outils et des jetons distincts.
+- Renvoyez les identifiants et les statuts tels que le Server les nomme.
+- Limitez la quantité d’historique qu’un outil renvoie.
+- Ne mettez jamais de jeton dans une description ni dans un résultat.
 
-- version de la documentation et ensemble LLM utilisé
-- version du Server selon `server:info` ou `/api/cluster/info`
-- identifiant de workflow, identifiant d’exécution, espace de noms et file de tâches
-- commande ou méthode SDK appelée
-- état JSON, code de sortie ou motif d’échec nommé
-- si une réparation a été demandée, et son résultat
-- événements récents de l’historique typé et dernier échec durable
-
-Cette forme de rapport est la même pour un Server de développement local et pour un déploiement de production, quel que soit le SDK des workers.
-
-## 7. Vérifier la modification {#7-published-proof}
-
-Après une modification ou une réparation, relancez la découverte et les points d’accès d’exécution. Confirmez que l’état et l’historique de l’exécution ont évolué comme prévu, que les workers et files de tâches sont sains, et que l’échec diagnostiqué a disparu ou changé comme annoncé. Rendez compte de ce qui a été vérifié, pas seulement de ce qui a été tenté.
-
-## Pages liées {#related-pages}
-
-- [Développement assisté par IA](./ai-assisted-development.md)
-- [Contrat d’outillage pour agents](./agent-tooling-contract.md)
-- [Server autonome](./polyglot/server.md)
-- [Référence des commandes CLI](./polyglot/cli-reference.md)
-- [Protocole des workers](./polyglot/worker-protocol.md)
-- [Interface d’exécution externe](./polyglot/external-execution.md)
+Pour exécuter un agent **en tant que** workflow, afin qu’il survive à un
+plantage entre deux tours, consultez les [modèles de
+workflows](./workflow-patterns.md).

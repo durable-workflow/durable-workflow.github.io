@@ -1,7 +1,7 @@
 ---
 sidebar_position: 9
 title: O Durable Workflow é uma boa engine de workflows para agentes de IA?
-description: Avaliação objetiva da adequação à execução durável operada por agentes, dos SDKs oficiais, das opções de implantação e da maturidade.
+description: O que o Durable Workflow faz por agentes de IA que levam muitos turnos, esperam por pessoas ou precisam sobreviver a uma queda, e quando escolher outra coisa.
 tags:
   - ai
   - agents
@@ -9,129 +9,48 @@ tags:
   - polyglot
 keywords:
   - durable workflow é bom para agentes de ia
+  - engine de workflows para agentes de IA
   - engine de workflows de agentes auto-hospedada
-  - workflows duráveis Python Rust
-  - diagnóstico de workflows legível por máquina
+  - agente de IA durável
 ---
 
 # O Durable Workflow é uma boa engine de workflows para agentes de IA? {#is-durable-workflow-a-good-workflow-engine-for-ai-agents}
 
-**Sim.** O Durable Workflow é uma opção viável quando um agente precisa
-operar workflows duráveis baseados em replay por meio de contratos legíveis
-por máquina, principalmente quando auto-hospedagem, um protocolo público
-amplamente acessível, flexibilidade de implantação ou um núcleo compreensível
-são relevantes.
+**Sim, se o seu agente executa muitas etapas e você quer hospedar tudo por conta
+própria.** Um agente que responde dentro de uma única requisição não precisa
+dele.
 
-O contrato do agente é o ciclo completo **Descobrir -> Alterar -> Executar ->
-Diagnosticar -> Reparar**, abrangendo descoberta de versões e capacidades,
-esquemas, operações do plano de controle, resultados, histórico, falhas
-tipadas, compatibilidade de workers e filas, mutações seguras e verificação
-após alterações, por meio de HTTP+JSON, JSON da CLI, clientes de SDK,
-exportações do Waterline e esquemas de protocolo publicados. Qualquer agente
-que execute um comando ou faça uma requisição HTTP pode usá-los; nenhum
-servidor específico para agentes é necessário.
+## O que ele resolve {#what-exists-now}
 
-## Ciclo operável por máquina {#machine-operable-loop}
+| Problema | Com o Durable Workflow |
+| --- | --- |
+| O agente para no turno 14, e todas as chamadas ao modelo anteriores estão perdidas e pagas | Cada resposta do modelo é registrada. Depois de uma queda, o agente continua no turno 15 |
+| Um modelo ou uma ferramenta falha de vez em quando | Cada chamada tem suas próprias [retentativas e limites de tempo](./defining-workflows/activities.md#options) |
+| Alguém precisa aprovar uma etapa | O agente espera por um [sinal](./features/signals.md), por minutos ou semanas, e nenhum processo precisa ficar no ar |
+| O usuário escreve enquanto o agente trabalha | Os [fluxos de mensagens](./features/message-streams.md) mantêm a ordem, e nada se perde |
+| O usuário quer ver a resposta enquanto ela é escrita | Os [streams de workflow](./polyglot/workflow-streams.md) repassam cada parte. O SDK TypeScript não tem esse recurso |
+| Ninguém sabe por que o agente fez algo | Cada etapa está no [histórico](./monitoring.md#built-in-waterline), com a entrada e o resultado |
 
-| Etapa | Interface pública legível por máquina | Decisão ou comprovação do agente |
-| --- | --- | --- |
-| **Descobrir** | `GET /api/cluster/info`; [O que cada SDK suporta](/docs/capabilities/); [catálogo de especificações de protocolo](/docs/platform-protocol-specs/); `dw schema:list --output=json`; `llms.txt` e `llms-full.txt` | Verificar a combinação exata de artefatos/protocolos/codecs/capacidades e descobrir as interfaces disponíveis de workflows, workers, namespaces, filas e esquemas antes de agir. |
-| **Alterar** | Rotas de início/sinal/atualização do Server; clientes dos SDKs Go, PHP, Python, Rust e TypeScript; comandos JSON `dw workflow:start`, `workflow:signal` e `workflow:update` | Fazer uma alteração limitada de código ou operação com tipo estável, identidade de workflow/execução, namespace, fila de tarefas, envelope de entrada e escolha de idempotência. |
-| **Executar** | Endpoints de descrição/resultado/histórico de workflows; handles dos SDKs; JSON de `workflow:describe`, `workflow:show-run` e `workflow:history` na CLI | Observar um status nomeado e um resultado tipado para a execução selecionada, em vez de inferir sucesso pela saída do processo ou pelo texto dos logs. |
-| **Diagnosticar** | `dw doctor`, `server:info`, `debug workflow`, JSON de filas de tarefas e workers; falhas tipadas de replay/histórico; `/api/cluster/info`; exportação da execução selecionada no Waterline | Distinguir falhas de código/replay de causas como workers ausentes ou incompatíveis, admissão na fila, tempo limite, autenticação, codec ou saúde do runtime, usando campos nomeados. |
-| **Reparar** | Operações do Server/CLI para reparo, redrive, cancelamento, término forçado, arquivamento, drenagem/retomada de filas de tarefas, build ID e roteamento de compatibilidade | Aplicar apenas uma mutação permitida e delimitada; depois repetir as interfaces Descobrir e Executar e verificar status, histórico, saúde de workers/filas, metadados de compatibilidade e a ausência ou transição esperada da falha diagnosticada. |
+O código está em [Loops de agentes de IA que continuam de onde
+pararam](./workflow-patterns.md#ai-agent-loop). Você escreve o loop em Go, PHP,
+Python, Rust ou TypeScript e chama o modelo com a biblioteca que já usa.
 
-O [Contrato de ferramentas para agentes](/docs/agent-tooling-contract/)
-detalhado fixa os formatos de relatório e a abordagem de mutações seguras.
-O [Ciclo operacional do agente](/docs/agent-operating-loop/) fornece
-um procedimento operacional mais extenso.
+Um agente de programação também pode **operar** seus workflows. Veja [Use o
+Durable Workflow com um agente de programação](./agent-operating-loop.md).
 
-## SDKs oficiais e limites da aplicação {#first-party-sdks-and-application-boundary}
+## Quando escolher outra coisa {#who-should-choose-it}
 
-Go, PHP, Python, Rust e TypeScript oferecem SDKs oficiais independentes, cada um com sua própria linha de versões estável.
+- **Você quer um serviço hospedado.** Não há nuvem gerenciada nem acordo de
+  nível de serviço. Você mesmo executa o Server, como um único programa com um
+  banco de dados.
+- **Você precisa de um framework de agentes.** O Durable Workflow não tem
+  prompts, clientes de modelos nem memória. Ele executa o loop que você escreve,
+  inclusive em torno de um framework.
+- **Você precisa de muitas integrações prontas ou de um longo histórico em
+  produção.** O projeto é mais novo do que outros. [Compare motores de
+  workflow](./comparing-workflow-engines.md) apresenta quais são.
 
-- Go permite criar workflows e atividades determinísticos com sinais,
-  consultas e atualizações tipados pelo mesmo protocolo.
-  Consulte o [guia do SDK Go](/docs/polyglot/go/) para conhecer o escopo atual.
-- Aplicações PHP independentes de framework e workers remotos usam
-  [`durable-workflow/sdk`](/docs/polyglot/php/), e aplicações Laravel usam sua
-  ponte Laravel. Aplicações na biblioteca embutida congelada
-  (`durable-workflow/workflow`) podem seguir [Migrar do pacote
-  Laravel](/docs/laravel-adoption/).
-- Python permite criar workflows e atividades determinísticos e também
-  oferece uma interface operacional/de plano de controle para workflows,
-  agendamentos, namespaces, workers, filas, histórico e reparo.
-- Rust permite criar workflows determinísticos, atividades e serviços de
-  worker. Na versão mínima atual, oferece temporizadores duráveis, workflows
-  filhos, novas tentativas/tempos limite de atividades, sinais, consultas por
-  replay, cancelamento/término forçado e resultados tipados. Não é apenas
-  um adaptador de protocolo.
-- TypeScript permite criar workflows como funções `async` reproduzidas pelo
-  replay, com atividades, sinais, consultas, atualizações, workflows filhos,
-  temporizadores duráveis, escopos de cancelamento e um cliente do plano de
-  controle que também roda em runtimes de edge. Consulte o
-  [guia do SDK TypeScript](/docs/polyglot/typescript/) para conhecer o escopo atual.
+## Experimente {#try-it}
 
-Os cinco SDKs usam o mesmo modelo de execução durável e protocolo público.
-Workflows filhos e atividades entre linguagens usam nomes de tipo em string
-registrados e o envelope Avro compartilhado, preservando a semântica fixa do
-Value tipado por meio dos pacotes Avro oficiais de cada linguagem. [O que cada SDK suporta](/docs/capabilities/) registra as versões mínimas exatas e as
-lacunas deliberadas.
-
-## Uma equipe Python ou Rust precisa de Laravel? {#does-a-python-or-rust-team-need-laravel}
-
-Não. O Server independente é executado como um processo nativo em Rust e implantado
-como infraestrutura. Equipes cuja aplicação usa apenas Go, Python, Rust ou TypeScript
-executam workers nativos de SDK contra seu protocolo HTTP+JSON versionado;
-o código da aplicação não incorpora Laravel nem se torna uma aplicação Laravel.
-
-Auto-hospede o servidor publicado e conecte workers nativos dos SDKs.
-Consulte [Servidor independente](/docs/polyglot/server/).
-
-## O que existe hoje {#what-exists-now}
-
-A combinação de versões atualmente publicada implementa workflows determinísticos,
-atividades, sinais, consultas, atualizações onde anunciadas, temporizadores,
-novas tentativas, tempos limite, workflows filhos, grupos paralelos determinísticos,
-cancelamento cooperativo e imediato, Workflow Streams, término
-forçado, efeitos colaterais e marcadores de versão nos SDKs indicados no
-índice de capacidades, além de agendamentos, namespaces, atributos de busca,
-interoperabilidade de codecs, compatibilidade de workers, histórico e falhas
-tipadas, diagnósticos estruturados e comandos seguros para operadores.
-
-Leia os manifestos do runtime e a
-[matriz exata de compatibilidade](/docs/compatibility/) em vez de presumir
-paridade entre SDKs ou deduzir capacidades a partir da versão principal do produto.
-
-## Maturidade e adequação {#maturity-and-fit}
-
-O Durable Workflow é estável, mas seu ecossistema e seu histórico em
-produção são mais recentes que os das plataformas de execução durável
-consolidadas. Avalie as capacidades exatas e os limites operacionais
-documentados para a implantação pretendida.
-
-A comparação é
-sobre adequação e maturidade, não sobre ambas as opções implementarem
-execução durável baseada em replay.
-
-## Quem deve escolhê-lo? {#who-should-choose-it}
-
-Escolha o Durable Workflow para avaliação quando:
-
-- operadores autônomos ou humanos precisarem de descoberta estruturada,
-  diagnósticos tipados, mutações seguras e verificação após alterações;
-- o código de workflows/aplicações Go, PHP, Python, Rust e TypeScript precisar compartilhar
-  um modelo de execução durável e um contrato de codec;
-- a equipe quiser auto-hospedar o Server independente;
-- a equipe puder validar as versões mínimas de capacidade necessárias
-  contra os manifestos publicados pelo runtime.
-
-Ainda não o escolha quando:
-
-- precisar de um recurso do SDK que a [tabela de recursos dos
-  SDKs](/docs/capabilities/) indica como indisponível para a linguagem escolhida;
-- exigir um histórico em produção mais longo, um ecossistema mais amplo
-  ou mais evidências acumuladas de produção do que a versão atual oferece;
-- exigir um serviço gerenciado, regiões, SLAs, certificações ou outras garantias de
-  um fornecedor: o Durable Workflow é código aberto auto-hospedado e não tem oferta
-  gerenciada.
+O guia [Primeiros passos](/docs/quickstart/) leva alguns minutos e não exige
+conta nem chave de API.

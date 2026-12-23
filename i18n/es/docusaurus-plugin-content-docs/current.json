@@ -81,6 +81,6 @@
     "message": "IA y automatización"
   },
   "sidebar.tutorialSidebar.category.AI and automation.link.generated-index.description": {
-    "message": "Proporciona documentación, manifiestos, comandos y herramientas estables a agentes y automatización."
+    "message": "Deja que un agente de programación escriba y ejecute workflows, y ejecuta tus propios agentes como workflows."
   }
 }

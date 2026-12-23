@@ -271,6 +271,5 @@ cada página.
 - [Fallos y recuperación](./failures-and-recovery.md) explica el agotamiento de
   reintentos, fallos no reintentables, tiempos de espera y reparaciones que
   aparecen en el panel.
-- [Desarrollo asistido por IA](./ai-assisted-development.md) identifica los
-  contratos de Server, Waterline, CLI y formatos para LLM que deben usar los agentes
-  al diagnosticar el estado de workflows.
+- [Usar Durable Workflow con un agente de programación](./agent-operating-loop.md) muestra
+  los comandos que necesita un agente para averiguar por qué está atascado un workflow.

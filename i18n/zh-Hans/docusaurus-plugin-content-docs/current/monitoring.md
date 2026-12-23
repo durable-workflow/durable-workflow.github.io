@@ -214,4 +214,4 @@ DW_WATERLINE_ENV_COLOR=red
 
 - [执行保证与幂等性](./constraints/execution-guarantees.md)解释形成操作证据的重放、重试、租约过期和持久结果契约。
 - [失败与恢复](./failures-and-recovery.md)解释仪表板事实背后的重试耗尽、不可重试失败、超时和修复行为。
-- [AI 辅助开发](./ai-assisted-development.md)列明智能体在诊断工作流状态时应使用的 Server、Waterline、CLI 和 LLM 可读契约。
+- [让编程智能体使用 Durable Workflow](./agent-operating-loop.md)介绍了智能体排查工作流卡住原因所需的命令。
