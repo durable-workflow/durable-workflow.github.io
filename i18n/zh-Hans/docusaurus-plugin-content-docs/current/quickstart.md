@@ -52,7 +52,6 @@ docker run -d --name durable-workflow-server \
   -v durable-workflow-quickstart:/app/database \
   -e DW_AUTH_TOKEN=dev-token \
   -e DW_WATERLINE_ENABLED=true \
-  -e DW_WATERLINE_COOKIE_SECURE=false \
   %%artifact.serverDockerHubImage%% &&
 until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done &&
 echo "The Server is ready."
@@ -64,7 +63,7 @@ echo "The Server is ready."
 - **`address already in use` 或 `port is already allocated`：** 另一个程序占用了 8080 端口，可能是你之前启动的 Server。`docker ps` 会显示它。停止它，然后重新运行这段命令。
 - **一分钟内没有任何反应：** 用 `docker logs durable-workflow-server` 查看原因。
 
-`dev-token` 是你的程序使用的密码。两个 `WATERLINE` 设置会启用第 3 步中的网页，并让你无需 HTTPS 即可登录。Server 只在本机上监听。要供他人使用，请阅读 [Server](/docs/polyglot/server/)。
+`dev-token` 是你的程序使用的密码。`DW_WATERLINE_ENABLED` 会启用第 3 步中的网页。Server 只在本机上监听。要供他人使用，请阅读 [Server](/docs/polyglot/server/)。
 
 ## 2. 运行工作流 {#choose-one-language}
 

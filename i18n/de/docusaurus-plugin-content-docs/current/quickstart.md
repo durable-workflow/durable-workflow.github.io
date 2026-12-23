@@ -61,7 +61,6 @@ docker run -d --name durable-workflow-server \
   -v durable-workflow-quickstart:/app/database \
   -e DW_AUTH_TOKEN=dev-token \
   -e DW_WATERLINE_ENABLED=true \
-  -e DW_WATERLINE_COOKIE_SECURE=false \
   %%artifact.serverDockerHubImage%% &&
 until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done &&
 echo "The Server is ready."
@@ -75,9 +74,8 @@ Wenn `The Server is ready.` nicht erscheint:
   Beenden Sie es und führen Sie den Block noch einmal aus.
 - **Eine Minute lang passiert nichts:** `docker logs durable-workflow-server` zeigt den Grund.
 
-`dev-token` ist das Passwort, das Ihre Programme verwenden. Die beiden
-`WATERLINE`-Einstellungen schalten die Weboberfläche aus Schritt 3 ein und
-erlauben die Anmeldung ohne HTTPS. Der Server ist nur von diesem Rechner aus
+`dev-token` ist das Passwort, das Ihre Programme verwenden. `DW_WATERLINE_ENABLED`
+schaltet die Weboberfläche aus Schritt 3 ein. Der Server ist nur von diesem Rechner aus
 erreichbar. Wie Sie ihn für andere betreiben, steht unter
 [Server](/docs/polyglot/server/).
 
