@@ -126,7 +126,7 @@ if (info.capabilities.signal_with_start !== true) {
 </TabItem>
 </Tabs>
 
-- `dw server:info` は応答全体を表示します。
+- `dw server:info --json` は応答全体を表示します。
 - **クライアント向けの機能**は `capabilities`、**Worker 向けの機能**は `worker_protocol.server_capabilities`、**サイズ**は `limits` にあります。
 - 項目が `false` の場合や存在しない場合、その機能はありません。項目は `"supported": true` を含むオブジェクトのこともあります。
 - アップグレードした後は、もう一度問い合わせてください。
