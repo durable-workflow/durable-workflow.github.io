@@ -131,7 +131,6 @@ Worker は自動的に別の Server に接続します。[Helm チャート](../
 | `no_compatible_worker` | Worker のないビルドをタスクが待っています | まったく同じビルド ID の Worker を起動します |
 | `draining` | 誰かがこのビルドを止めました | 意図したものでなければ `dw task-queue:resume` を実行します |
 | `stale_only` | このビルドの Worker からの報告が途絶えています | Worker プロセスを調べます |
-| Server が `native_schema_upgrade_required` と応答する | このバージョンには新しいスキーマが必要です | 古いバージョンに戻し、すべての Server を止めて行うアップグレードを計画します |
 
 どの Worker も受け取れないタスクは、失われるのではなく待機します。ただし、ワークフローの制限時間は進み続けます。
 

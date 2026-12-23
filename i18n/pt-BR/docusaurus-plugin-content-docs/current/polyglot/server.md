@@ -191,7 +191,6 @@ Olhe primeiro o log do Server, por exemplo com
 
 | Problema | Motivo |
 | --- | --- |
-| Ele para com `native_schema_upgrade_required` | O banco de dados é de uma versão mais antiga. [Atualize o esquema](../deployment.md#upgrading) |
 | Ele para porque não reconhece o banco de dados | O banco de dados é do Server 2.x ou pertence a outra coisa. Consulte [Mover cargas entre runtimes](./runtime-migration.md#php-server-2) |
 | Toda requisição recebe 401 | O token está faltando ou não é o do Server |
 | Um worker recebe 403 | Ele usa `DW_AUTH_TOKEN` embora você tenha definido um dos [tokens para cada função](#authentication) |

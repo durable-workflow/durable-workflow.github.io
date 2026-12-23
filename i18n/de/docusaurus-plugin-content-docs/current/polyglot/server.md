@@ -196,7 +196,6 @@ Sehen Sie zuerst im Log des Servers nach, zum Beispiel mit
 
 | Problem | Grund |
 | --- | --- |
-| Er hält mit `native_schema_upgrade_required` an | Die Datenbank stammt von einer älteren Version. [Aktualisieren Sie das Schema](../deployment.md#upgrading) |
 | Er hält an, weil er die Datenbank nicht kennt | Die Datenbank stammt von Server 2.x oder gehört zu etwas anderem. Siehe [Workloads zwischen Laufzeiten verschieben](./runtime-migration.md#php-server-2) |
 | Jede Anfrage wird mit 401 beantwortet | Das Token fehlt oder ist nicht das des Servers |
 | Ein Worker bekommt 403 | Er verwendet `DW_AUTH_TOKEN`, obwohl Sie eines der [Tokens für einzelne Rollen](#authentication) gesetzt haben |

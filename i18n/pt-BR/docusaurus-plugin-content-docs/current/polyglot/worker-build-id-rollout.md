@@ -182,7 +182,6 @@ tarefas em espera:
 | `no_compatible_worker` | Há tarefas esperando por um build que não tem worker | Inicie um worker com exatamente esse build ID |
 | `draining` | Alguém parou esse build | `dw task-queue:resume`, se não foi intencional |
 | `stale_only` | Os workers dele não dão mais sinal de vida | Examine os processos dos workers |
-| Um Server responde `native_schema_upgrade_required` | Essa versão precisa de um esquema novo | Volte para a versão antiga e planeje uma atualização com todos os Servers parados |
 
 Uma tarefa que nenhum worker pode pegar não se perde. Ela espera, mas os limites
 de tempo do workflow dela continuam correndo.

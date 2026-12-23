@@ -164,7 +164,6 @@ DW_WATERLINE_ENABLED=true
 
 | 問題 | 理由 |
 | --- | --- |
-| `native_schema_upgrade_required` で止まる | データベースが古いバージョンのものです。[スキーマをアップグレードしてください](../deployment.md#upgrading) |
 | データベースを認識できずに止まる | データベースが Server 2.x のものか、別の用途のものです。[ランタイム間でワークロードを移す](./runtime-migration.md#php-server-2)を参照してください |
 | すべてのリクエストに 401 が返る | トークンがないか、Server のトークンと違います |
 | Worker に 403 が返る | [ロールごとのトークン](#authentication)のいずれかを設定したのに、Worker が `DW_AUTH_TOKEN` を使っています |

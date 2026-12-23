@@ -154,19 +154,11 @@ docker compose --env-file durable-workflow.prod.env \
 
 2. Зробіть резервну копію. Це єдиний шлях назад, бо старіший Server відхиляє
    нову схему.
-3. Змініть `DW_SERVER_IMAGE` у налаштуваннях і один раз оновіть схему:
+3. Змініть `DW_SERVER_IMAGE` у налаштуваннях і запустіть Server, як описано вище.
+   Він сам оновить схему.
 
-   ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
-   ```
-
-   Версії можна пропускати. Якщо команду перервано, запустіть її ще раз. З версії, старішої
-   за 3.59.0, спершу запустіть її із Server 3.75.1, а потім із новою версією.
-4. Запустіть Server, як описано вище.
-
-Server ніколи не змінює наявну схему самостійно. Якщо ви забудете крок 3, він
-зупиниться з `native_schema_upgrade_required`, і нічого не втратиться.
+Версії можна пропускати. Лише версія, старіша за 3.59.0, спершу потребує
+[кроку із Server 3.75.1](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older).
 
 ## Kubernetes {#helm-chart-for-kubernetes}
 

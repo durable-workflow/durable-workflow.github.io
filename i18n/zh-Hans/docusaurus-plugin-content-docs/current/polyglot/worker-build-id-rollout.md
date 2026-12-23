@@ -131,7 +131,6 @@ Worker 会自动连接到另一个 Server。[Helm Chart](../deployment.md#helm-c
 | `no_compatible_worker` | 有任务在等待一个没有 Worker 的构建 | 启动一个构建 ID 完全相同的 Worker |
 | `draining` | 有人停止了该构建 | 如果不是有意为之，请运行 `dw task-queue:resume` |
 | `stale_only` | 它的 Worker 不再上报状态 | 检查 Worker 进程 |
-| 某个 Server 返回 `native_schema_upgrade_required` | 该版本需要新的数据库结构 | 换回旧版本，并计划一次停止所有 Server 的升级 |
 
 没有 Worker 可以接手的任务不会丢失。它会一直等待，但其工作流的时间限制仍在计时。
 

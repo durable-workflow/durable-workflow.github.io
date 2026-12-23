@@ -144,19 +144,11 @@ With several Servers, [replace one after the other](./polyglot/worker-build-id-r
    ```
 
 2. Make a backup. It's the only way back, because an older Server refuses the new schema.
-3. Change `DW_SERVER_IMAGE` in the settings, and upgrade the schema once:
+3. Change `DW_SERVER_IMAGE` in the settings, and start the Server as above. It upgrades the
+   schema itself.
 
-   ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
-   ```
-
-   You can skip versions, and if the command is interrupted, run it again. From a version
-   before 3.59.0, first run it with Server 3.75.1, and then with the new version.
-4. Start the Server as above.
-
-A Server never changes an existing schema by itself. If you forget step 3, it stops with
-`native_schema_upgrade_required`, and nothing is lost.
+You can skip versions. Only a version before 3.59.0 first needs
+[a step with Server 3.75.1](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older).
 
 ## Kubernetes {#helm-chart-for-kubernetes}
 

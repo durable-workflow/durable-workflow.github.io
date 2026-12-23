@@ -186,7 +186,6 @@ wartenden Tasks auf:
 | `no_compatible_worker` | Tasks warten auf einen Build, der keinen Worker hat | Starten Sie einen Worker mit genau dieser Build-ID |
 | `draining` | Jemand hat diesen Build angehalten | `dw task-queue:resume`, wenn das nicht gewollt war |
 | `stale_only` | Seine Worker melden sich nicht mehr | Sehen Sie sich die Worker-Prozesse an |
-| Ein Server antwortet mit `native_schema_upgrade_required` | Diese Version braucht ein neues Schema | Setzen Sie die alte Version wieder ein und planen Sie ein Upgrade, bei dem alle Server angehalten sind |
 
 Ein Task, den kein Worker übernehmen darf, ist nicht verloren. Er wartet, aber
 die Zeitlimits seines Workflows laufen weiter.

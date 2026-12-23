@@ -156,20 +156,11 @@ otro](./polyglot/worker-build-id-rollout.md#replace-servers).
 
 2. Haz una copia de seguridad. Es la única forma de volver atrás, porque un
    Server anterior rechaza el esquema nuevo.
-3. Cambia `DW_SERVER_IMAGE` en los ajustes y actualiza el esquema una vez:
+3. Cambia `DW_SERVER_IMAGE` en los ajustes y arranca el Server como antes.
+   Él mismo actualiza el esquema.
 
-   ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
-   ```
-
-   Puedes saltarte versiones. Si el comando se interrumpe, vuelve a ejecutarlo. Desde una
-   versión anterior a 3.59.0, ejecútalo primero con Server 3.75.1 y después con la nueva
-   versión.
-4. Arranca el Server como antes.
-
-Un Server nunca cambia por sí solo un esquema existente. Si olvidas el paso 3,
-se detiene con `native_schema_upgrade_required` y no se pierde nada.
+Puedes saltarte versiones. Solo una versión anterior a 3.59.0 necesita primero
+[un paso con Server 3.75.1](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older).
 
 ## Kubernetes {#helm-chart-for-kubernetes}
 

@@ -32,7 +32,7 @@ Há dois caminhos:
   workflows e pare o antigo quando a última execução dele tiver terminado. O
   restante desta página descreve esse caminho.
 - **Assuma o banco de dados dele.** O `upgrade-takeover` do Server 3.75.1 assume o
-  banco de dados do PHP Server 2.11.8, e o `schema-upgrade` do Server atual faz o resto.
+  banco de dados do PHP Server 2.11.8, e o Server atual faz o resto ao iniciar.
   Funciona com SQLite, MySQL 8.0 e
   PostgreSQL 17. Antes, pare todos os processos PHP e faça um backup, porque a
   única forma de voltar atrás é restaurá-lo. Ensaie em uma cópia. O

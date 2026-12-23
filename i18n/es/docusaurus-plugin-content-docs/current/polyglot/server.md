@@ -194,7 +194,6 @@ Mira primero el registro del Server, por ejemplo con
 
 | Problema | Motivo |
 | --- | --- |
-| Se detiene con `native_schema_upgrade_required` | La base de datos es de una versión anterior. [Actualiza el esquema](../deployment.md#upgrading) |
 | Se detiene porque no reconoce la base de datos | La base de datos es de Server 2.x o pertenece a otra cosa. Consulta [Trasladar cargas entre runtimes](./runtime-migration.md#php-server-2) |
 | Todas las peticiones reciben un 401 | Falta el token o no es el del Server |
 | Un worker recibe un 403 | Usa `DW_AUTH_TOKEN` aunque has definido alguno de los [tokens para cada rol](#authentication) |

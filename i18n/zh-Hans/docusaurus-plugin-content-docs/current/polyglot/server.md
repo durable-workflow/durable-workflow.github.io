@@ -164,7 +164,6 @@ DW_WATERLINE_ENABLED=true
 
 | 问题 | 原因 |
 | --- | --- |
-| Server 以 `native_schema_upgrade_required` 停止 | 数据库来自旧版本。请[升级数据库结构](../deployment.md#upgrading) |
 | Server 因无法识别数据库而停止 | 数据库来自 Server 2.x，或属于其他程序。参见[在运行时之间迁移工作负载](./runtime-migration.md#php-server-2) |
 | 每个请求都返回 401 | 缺少令牌，或令牌与 Server 的不一致 |
 | Worker 收到 403 | 你已设置某个[角色的令牌](#authentication)，但它仍在使用 `DW_AUTH_TOKEN` |

@@ -128,17 +128,9 @@ Server が複数ある場合は、[1 台ずつ置き換えます](./polyglot/wor
    ```
 
 2. バックアップを取ります。古い Server は新しいスキーマを拒否するため、元に戻す手段はこれだけです。
-3. 設定の `DW_SERVER_IMAGE` を変更し、スキーマを一度アップグレードします。
+3. 設定の `DW_SERVER_IMAGE` を変更し、上と同じように Server を起動します。スキーマは Server が自分でアップグレードします。
 
-   ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
-   ```
-
-   途中のバージョンは飛ばせます。中断された場合は、もう一度実行してください。3.59.0 より前のバージョンからは、先に Server 3.75.1 で実行し、次に新しいバージョンで実行します。
-4. 上と同じように Server を起動します。
-
-Server が既存のスキーマを自動で変更することはありません。手順 3 を忘れても、Server は `native_schema_upgrade_required` で止まり、何も失われません。
+途中のバージョンは飛ばせます。3.59.0 より前のバージョンだけは、先に [Server 3.75.1 での手順](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older)が必要です。
 
 ## Kubernetes {#helm-chart-for-kubernetes}
 

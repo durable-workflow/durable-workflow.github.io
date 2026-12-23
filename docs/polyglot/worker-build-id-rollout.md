@@ -165,7 +165,6 @@ isn't possible: you'd have to restore the backup from before it.
 | `no_compatible_worker` | Tasks wait for a build that has no worker | Start a worker with exactly this build ID |
 | `draining` | Somebody has stopped this build | `dw task-queue:resume`, if that wasn't intended |
 | `stale_only` | Its workers no longer report | Look at the worker processes |
-| A Server answers `native_schema_upgrade_required` | This version needs a new schema | Put the old version back, and plan an upgrade with all Servers stopped |
 
 A task that no worker may take isn't lost. It waits, but the time limits of its workflow
 keep running.

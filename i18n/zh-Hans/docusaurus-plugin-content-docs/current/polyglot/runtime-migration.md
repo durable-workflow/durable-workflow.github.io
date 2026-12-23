@@ -25,7 +25,7 @@ PHP Server 2.x 止步于 2.11.8，不再获得安全修复。其镜像包含一�
 有两种方式：
 
 - **等它自然结束。** 在它旁边启动当前 Server，把新工作流发送到当前 Server，等旧 Server 的最后一个运行结束后再停掉它。本页其余部分介绍的就是这种方式。
-- **接管它的数据库。** Server 3.75.1 的 `upgrade-takeover` 接管 PHP Server 2.11.8 的数据库，其余步骤由当前 Server 的 `schema-upgrade` 完成。支持 SQLite、MySQL 8.0 和 PostgreSQL 17。请先停止所有 PHP 进程并做好备份，因为除了恢复备份之外没有退路。先在副本上演练。[接管指南](%%artifact.serverTakeoverRunbookUrl%%)提供了命令，并列出哪些情况会被拒绝。
+- **接管它的数据库。** Server 3.75.1 的 `upgrade-takeover` 接管 PHP Server 2.11.8 的数据库，其余步骤由当前 Server 在启动时完成。支持 SQLite、MySQL 8.0 和 PostgreSQL 17。请先停止所有 PHP 进程并做好备份，因为除了恢复备份之外没有退路。先在副本上演练。[接管指南](%%artifact.serverTakeoverRunbookUrl%%)提供了命令，并列出哪些情况会被拒绝。
 
 当前 Server 没有 Redis、队列 Worker、调度器或 bootstrap 命令，也不接受 HMAC 签名。请改为给客户端和 Worker 配置[令牌](./server.md#authentication)。
 

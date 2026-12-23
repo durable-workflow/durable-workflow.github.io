@@ -31,8 +31,8 @@ Sie haben zwei Möglichkeiten:
   Workflows dorthin und stoppen Sie den alten, wenn sein letzter Lauf beendet
   ist. Der Rest dieser Seite beschreibt das.
 - **Die Datenbank übernehmen.** `upgrade-takeover` von Server 3.75.1 übernimmt die
-  Datenbank von PHP Server 2.11.8, und `schema-upgrade` des aktuellen Servers erledigt den
-  Rest. Das funktioniert mit SQLite,
+  Datenbank von PHP Server 2.11.8, und der aktuelle Server erledigt den Rest,
+  wenn er startet. Das funktioniert mit SQLite,
   MySQL 8.0 und PostgreSQL 17. Stoppen Sie vorher alle PHP-Prozesse und erstellen
   Sie eine Sicherung, denn zurück geht es nur, indem Sie diese wiederherstellen.
   Proben Sie den Ablauf an einer Kopie. Die

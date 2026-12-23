@@ -194,7 +194,6 @@ Consultez d’abord le journal du Server, par exemple avec
 
 | Problème | Raison |
 | --- | --- |
-| Il s’arrête avec `native_schema_upgrade_required` | La base de données vient d’une version antérieure. [Mettez le schéma à niveau](../deployment.md#upgrading) |
 | Il s’arrête parce qu’il ne reconnaît pas la base de données | La base de données vient de Server 2.x ou appartient à autre chose. Voir [Déplacer les charges entre runtimes](./runtime-migration.md#php-server-2) |
 | Chaque requête reçoit une réponse 401 | Le jeton manque ou n’est pas celui du Server |
 | Un worker reçoit une réponse 403 | Il utilise `DW_AUTH_TOKEN` alors que vous avez défini l’un des [jetons par rôle](#authentication) |

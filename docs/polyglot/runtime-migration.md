@@ -31,7 +31,7 @@ You have two ways:
   there, and stop the old one when its last run has ended. The rest of this page
   describes that.
 - **Take over its database.** `upgrade-takeover` of Server 3.75.1 takes over the database
-  of PHP Server 2.11.8, and `schema-upgrade` of the current Server does the rest. It works with SQLite, MySQL 8.0 and
+  of PHP Server 2.11.8, and the current Server does the rest when it starts. It works with SQLite, MySQL 8.0 and
   PostgreSQL 17. Stop every PHP process first and make a backup, because there
   is no way back except restoring it. Rehearse on a copy. The
   [takeover guide](%%artifact.serverTakeoverRunbookUrl%%) has the commands and
