@@ -1,9 +1,16 @@
 ---
 slug: durable-workflow-2-0
 title: "Introducing Durable Workflow 2.0: Durable Execution for the Polyglot, Agentic Era"
+description: "The announcement of Durable Workflow 2.0 in September 2026."
 authors: [richard]
 tags: [durable-execution, polyglot, agents, php, python, rust]
 ---
+
+:::note
+
+This is the announcement from September 2026. Since then, the Server has been rewritten in Rust, Go and TypeScript have SDKs too, and the Laravel package only gets security fixes. For today's version, start with the [Quickstart](/docs/quickstart/).
+
+:::
 
 Today we are announcing Durable Workflow 2.0, the evolution of the PHP-native
 project formerly known as Laravel Workflow into a standalone, polyglot durable
@@ -45,9 +52,8 @@ The 2.0 runtime owns durable state, command and history recording, task
 matching, timers, schedules, namespaces, and recovery. Application workers
 connect to it and scale independently in PHP, Python, or Rust.
 
-There are three supported ways to run it:
+There are two supported ways to run it:
 
-  Server.
 - **Standalone Server** gives self-hosted teams the same language-neutral
   runtime boundary in a published container.
 - **Embedded Laravel** keeps the original Laravel-native model for teams that

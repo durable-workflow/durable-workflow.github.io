@@ -1,6 +1,7 @@
 ---
 slug: invalidating-cloud-images
 title: Invalidating Cloud Images in Laravel with Workflows
+description: "Invalidate a cached image and wait until it is really gone, with a Laravel workflow."
 authors:
   name: Richard
   title: Core Team
@@ -8,6 +9,12 @@ authors:
   image_url: https://github.com/rmcdaniel.png
 tags: [cache, invalidation, cloud, images]
 ---
+
+:::note
+
+This post is about the `durable-workflow/workflow` package, which runs inside a Laravel application and now only gets security fixes. Today, [Laravel connects to the Durable Workflow Server](https://php.durable-workflow.com/frameworks/laravel/#run-a-first-workflow-in-a-new-laravel-app), and [an existing application can move there](/docs/laravel-adoption/).
+
+:::
 
 Many services like [Cloud Image](https://docs.cloudimage.io/go/cloudimage-documentation-v7/en/caching-acceleration/invalidation-api) offer a way to invalidate cached images so that they are pulled from your server again. This is useful if you have updated the source image on your server and want future requests to use the latest copy.
 
