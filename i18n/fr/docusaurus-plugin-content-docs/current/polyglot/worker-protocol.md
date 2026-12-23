@@ -677,6 +677,20 @@ la tâche de livraison du signal n'a pas encore été exécutée. Le worker term
 alors sa tâche sans commande, afin qu'aucun membre ne démarre. La tâche de
 livraison suit et décide de l'issue de la sélection.
 
+### Rouvrir une condition après un signal {#condition-after-signal}
+
+Quand le Server applique un signal, il ferme une attente de condition ouverte :
+parmi celles dont le délai d'expiration n'a pas été atteint, la dernière à avoir
+été ouverte. Si cette attente est membre d'un groupe parallèle, les autres
+attentes de condition du groupe se ferment aussi. Toutes les autres attentes de
+condition restent ouvertes, y compris celles qui ont perdu une sélection.
+
+Après un signal, le worker évalue toutes les conditions que le workflow attend.
+Parmi celles qui sont encore fausses, il n'envoie `open_condition_wait` que pour
+les attentes que le Server a fermées. Le Server ignore la commande pour une
+attente encore ouverte, qu'il reconnaît à son
+[`condition_wait_occurrence_id`](./workflow-task-commands.md#open_condition_wait).
+
 ## Tâches de requête de lecture {#query-tasks}
 
 Si une requête du plan de contrôle vise un workflow dont le code appartient à

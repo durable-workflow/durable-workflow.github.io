@@ -9,7 +9,7 @@
     "sdk-php": "3.67.1",
     "sdk-python": "2.61.1",
     "sdk-rust": "6.13.0",
-    "sdk-typescript": "0.5.7",
+    "sdk-typescript": "0.5.8",
     "server": "3.75.0",
     "waterline": "2.25.12",
     "workflow": "2.52.0"
