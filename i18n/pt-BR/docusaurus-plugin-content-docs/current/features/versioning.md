@@ -384,20 +384,21 @@ fraude rode sempre. O teste então informa que o workflow pediu
 | TypeScript | Sim | Sim | Sim | Sim |
 
 Se o teste informar argumentos que você mudou de propósito, indique o nome da
-atividade ou do sinal:
+atividade, ou o do sinal que seu workflow envia a outro. Um worker em execução
+também pode comparar os argumentos. Só o Go faz isso por padrão, e ele bloqueia a
+execução. Para receber um aviso em vez disso:
 
-| SDK | Aceitar a mudança |
-| --- | --- |
-| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` |
-| PHP | `acceptChangedArguments: ['orders.charge']` |
-| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` |
-| Rust | `env.accept_changed_arguments(["orders.charge"])` |
-| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` |
+| SDK | Aceitar uma mudança em um teste | Avisar em um worker em execução |
+| --- | --- | --- |
+| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` | `worker.Config{ChangedArguments: worker.ChangedArgumentsWarn}` |
+| PHP | `acceptChangedArguments: ['orders.charge']` | `changedArguments: ChangedArguments::Warn` |
+| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` | `Worker(..., changed_arguments="warn")` |
+| Rust | `env.accept_changed_arguments(["orders.charge"])` | `worker.changed_arguments(ChangedArguments::Warn)` |
+| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` | `new Worker({ ..., changedArguments: 'warn' })` |
 
-Um worker em execução também pode verificar isso. Em Go, ele retém essa execução
-por padrão. Nos outros SDKs, ele prossegue com o resultado gravado, a menos que
-você configure `changedArguments` do worker (`changed_arguments` em Python e Rust)
-para avisar ou bloquear.
+O worker então registra a etapa no log e prossegue com o resultado gravado. Cada
+SDK também tem os valores “off” e “block”. Com “block”, a
+[execução para](#blocked-run) até que você a repare.
 
 Uma gravação cobre só o caminho que aquela execução seguiu. Guarde uma para cada
 caminho em que suas execuções abertas possam estar. Antes de voltar a uma versão

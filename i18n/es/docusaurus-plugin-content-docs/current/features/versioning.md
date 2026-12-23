@@ -387,20 +387,21 @@ fraude se ejecute siempre. La prueba informa entonces de que el workflow pidió
 | TypeScript | Sí | Sí | Sí | Sí |
 
 Si la prueba informa de argumentos que cambiaste a propósito, indica el nombre de
-la actividad o de la señal:
+la actividad, o el de la señal que tu workflow envía a otro. Un worker en
+ejecución también puede comparar los argumentos. Solo Go lo hace de forma
+predeterminada, y bloquea la ejecución. Para recibir un aviso en su lugar:
 
-| SDK | Aceptar el cambio |
-| --- | --- |
-| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` |
-| PHP | `acceptChangedArguments: ['orders.charge']` |
-| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` |
-| Rust | `env.accept_changed_arguments(["orders.charge"])` |
-| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` |
+| SDK | Aceptar un cambio en una prueba | Avisar en un worker en ejecución |
+| --- | --- | --- |
+| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` | `worker.Config{ChangedArguments: worker.ChangedArgumentsWarn}` |
+| PHP | `acceptChangedArguments: ['orders.charge']` | `changedArguments: ChangedArguments::Warn` |
+| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` | `Worker(..., changed_arguments="warn")` |
+| Rust | `env.accept_changed_arguments(["orders.charge"])` | `worker.changed_arguments(ChangedArguments::Warn)` |
+| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` | `new Worker({ ..., changedArguments: 'warn' })` |
 
-Un worker en ejecución también puede comprobarlo. En Go detiene esa ejecución de
-forma predeterminada. En los demás SDK continúa con el resultado registrado, salvo
-que configures `changedArguments` del worker (`changed_arguments` en Python y
-Rust) para que avise o bloquee.
+El worker registra entonces el paso en el log y continúa con el resultado
+registrado. Cada SDK tiene también los valores «off» y «block». Con «block», la
+[ejecución se detiene](#blocked-run) hasta que la repares.
 
 Una grabación cubre solo el camino que siguió esa ejecución. Guarda una por cada
 camino en el que puedan estar tus ejecuciones abiertas. Antes de volver a una

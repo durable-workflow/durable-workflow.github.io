@@ -234,7 +234,7 @@ Las opciones del worker incluyen:
 | `unhandledRejections` | `'task'` | Qué ocurre cuando el código de un workflow o de una actividad deja una promesa rechazada sin controlar. Consulta [Rechazos no controlados](#unhandled-rejections). |
 | `activityShutdownGraceMs` | `25000` | Cuántos milisegundos tienen las actividades en ejecución para terminar cuando se detiene el worker. Consulta el párrafo debajo de la tabla. |
 | `refusedTokenTimeout` | `300` | Cuántos segundos sigue intentándolo un worker en ejecución cuando el Server rechaza su token. `0` lo detiene en el primer rechazo. |
-| `changedArguments` | `'off'` | Qué ocurre cuando el código modificado da a un paso registrado [otros argumentos](../features/versioning.md#test). `'warn'` lo registra en el log, y `'block'` detiene la ejecución hasta que se repare. |
+| `changedArguments` | `'off'` | Qué ocurre cuando el código modificado da a un paso registrado [otros argumentos](../features/versioning.md#test). `'warn'` lo registra en el log, y `'block'` detiene la ejecución hasta que la repares. |
 | `logger` | | Recibe los eventos `debug`, `info`, `warn` y `error` del worker, y los registros de `ctx.logger` del código de workflow. De forma predeterminada, todo salvo `debug` va a la salida de error estándar. `{}` no imprime nada. |
 
 Cuando se detiene el worker, las actividades en ejecución tienen 25 segundos para
@@ -1535,9 +1535,9 @@ definición de workflow con el historial registrado de una ejecución, sin Serve
 worker, y devuelve los pasos que enviaría el código. Hazlo antes de desplegar un
 cambio de workflow. Un `outcome` de `nondeterminism` significa que el código
 modificado ya no coincide con la ejecución, e indica la secuencia y el evento
-registrado. También cuenta un paso con
-[argumentos distintos](../features/versioning.md#test) de los registrados, como
-ocurre al cambiar el nombre de un campo de entrada.
+registrado. Un paso con [argumentos distintos](../features/versioning.md#test) de
+los registrados tampoco coincide, por ejemplo después de cambiar el nombre de un
+campo de entrada.
 
 El historial es uno de estos:
 

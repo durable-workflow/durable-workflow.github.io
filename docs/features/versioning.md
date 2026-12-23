@@ -382,20 +382,22 @@ where the recording has `orders.charge`.
 | Rust | Yes | Yes | Yes | Yes |
 | TypeScript | Yes | Yes | Yes | Yes |
 
-If the test reports arguments that you changed on purpose, name the activity or
-the signal:
+If the test reports arguments that you changed on purpose, name the activity, or
+the signal that your workflow sends to another one. A running worker can compare
+the arguments too. Only Go does it by default, and it blocks the run. To get a
+warning instead:
 
-| SDK | Accept the change |
-| --- | --- |
-| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` |
-| PHP | `acceptChangedArguments: ['orders.charge']` |
-| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` |
-| Rust | `env.accept_changed_arguments(["orders.charge"])` |
-| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` |
+| SDK | Accept a change in a test | Warn in a running worker |
+| --- | --- | --- |
+| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` | `worker.Config{ChangedArguments: worker.ChangedArgumentsWarn}` |
+| PHP | `acceptChangedArguments: ['orders.charge']` | `changedArguments: ChangedArguments::Warn` |
+| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` | `Worker(..., changed_arguments="warn")` |
+| Rust | `env.accept_changed_arguments(["orders.charge"])` | `worker.changed_arguments(ChangedArguments::Warn)` |
+| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` | `new Worker({ ..., changedArguments: 'warn' })` |
 
-A running worker can check this too. In Go it holds such a run by default. In the
-other SDKs it goes on with the recorded result, unless you set the worker's
-`changedArguments` (`changed_arguments` in Python and Rust) to warn or to block.
+The worker then logs the step and goes on with the recorded result. Each SDK also
+has the values "off" and "block". With "block", the [run stops](#blocked-run)
+until you repair it.
 
 A recording covers only the path that run took. Keep one for each path your
 open runs can be on. Before you go back to an older version, test that code with

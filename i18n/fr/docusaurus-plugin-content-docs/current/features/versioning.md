@@ -387,20 +387,21 @@ antifraude s’exécute toujours. Le test signale alors que le workflow a demand
 | TypeScript | Oui | Oui | Oui | Oui |
 
 Si le test signale des arguments que vous avez modifiés volontairement, indiquez
-le nom de l’activité ou du signal :
+le nom de l’activité, ou celui du signal que votre workflow envoie à un autre. Un
+worker en service peut aussi comparer les arguments. Seul Go le fait par défaut,
+et il bloque l’exécution. Pour obtenir plutôt un avertissement :
 
-| SDK | Accepter la modification |
-| --- | --- |
-| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` |
-| PHP | `acceptChangedArguments: ['orders.charge']` |
-| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` |
-| Rust | `env.accept_changed_arguments(["orders.charge"])` |
-| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` |
+| SDK | Accepter une modification dans un test | Avertir dans un worker en service |
+| --- | --- | --- |
+| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` | `worker.Config{ChangedArguments: worker.ChangedArgumentsWarn}` |
+| PHP | `acceptChangedArguments: ['orders.charge']` | `changedArguments: ChangedArguments::Warn` |
+| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` | `Worker(..., changed_arguments="warn")` |
+| Rust | `env.accept_changed_arguments(["orders.charge"])` | `worker.changed_arguments(ChangedArguments::Warn)` |
+| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` | `new Worker({ ..., changedArguments: 'warn' })` |
 
-Un worker en service peut aussi le vérifier. En Go, il bloque une telle exécution
-par défaut. Dans les autres SDK, il continue avec le résultat enregistré, sauf si
-vous réglez `changedArguments` du worker (`changed_arguments` en Python et en
-Rust) pour avertir ou pour bloquer.
+Le worker journalise alors l’étape et continue avec le résultat enregistré. Chaque
+SDK a aussi les valeurs « off » et « block ». Avec « block »,
+l’[exécution s’arrête](#blocked-run) jusqu’à ce que vous la répariez.
 
 Un enregistrement ne couvre que le chemin suivi par cette exécution. Gardez-en
 un pour chaque chemin sur lequel vos exécutions ouvertes peuvent se trouver.

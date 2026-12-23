@@ -366,17 +366,17 @@ test('a recorded order still replays', async () => {
 | Rust | 是 | 是 | 是 | 是 |
 | TypeScript | 是 | 是 | 是 | 是 |
 
-如果测试报告的参数是你有意修改的，请指明相应活动或信号的名称：
+如果测试报告的参数是你有意修改的，请指明相应活动的名称，或你的工作流向另一个工作流发送的信号的名称。运行中的 Worker 也可以比较参数。只有 Go 默认这样做，并且会使该运行受阻。若要改为收到警告：
 
-| SDK | 接受该修改的方式 |
-| --- | --- |
-| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` |
-| PHP | `acceptChangedArguments: ['orders.charge']` |
-| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` |
-| Rust | `env.accept_changed_arguments(["orders.charge"])` |
-| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` |
+| SDK | 在测试中接受修改 | 在运行中的 Worker 中发出警告 |
+| --- | --- | --- |
+| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` | `worker.Config{ChangedArguments: worker.ChangedArgumentsWarn}` |
+| PHP | `acceptChangedArguments: ['orders.charge']` | `changedArguments: ChangedArguments::Warn` |
+| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` | `Worker(..., changed_arguments="warn")` |
+| Rust | `env.accept_changed_arguments(["orders.charge"])` | `worker.changed_arguments(ChangedArguments::Warn)` |
+| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` | `new Worker({ ..., changedArguments: 'warn' })` |
 
-运行中的 Worker 也可以检查这一点。在 Go 中，它默认会让这样的运行停下。在其他 SDK 中，除非你将 Worker 的 `changedArguments`（在 Python 和 Rust 中为 `changed_arguments`）设置为警告或阻止，否则它会使用记录的结果继续。
+这时 Worker 会将该步骤写入日志，并使用记录的结果继续。每个 SDK 还有“off”和“block”这两个值。使用“block”时，[运行会停下](#blocked-run)，直到你修复它。
 
 一份记录只覆盖那个运行所走的路径。请为已打开的运行可能走过的每条路径各保存一份。回退到旧版本之前，请用新版本的记录测试旧版本的代码。
 

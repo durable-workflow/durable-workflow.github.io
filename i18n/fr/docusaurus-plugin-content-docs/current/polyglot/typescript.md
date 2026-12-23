@@ -238,7 +238,7 @@ Les options du worker comprennent :
 | `unhandledRejections` | `'task'` | Ce qui se passe quand le code d’un workflow ou d’une activité laisse derrière lui une promesse rejetée. Voir [Rejets non gérés](#unhandled-rejections). |
 | `activityShutdownGraceMs` | `25000` | Combien de millisecondes les activités en cours ont pour se terminer quand on arrête le worker. Voir le paragraphe sous le tableau. |
 | `refusedTokenTimeout` | `300` | Pendant combien de secondes un worker en marche continue d’essayer quand le Server refuse son jeton. `0` l’arrête au premier refus. |
-| `changedArguments` | `'off'` | Ce qui se passe quand du code modifié donne à une étape enregistrée [d’autres arguments](../features/versioning.md#test). `'warn'` le journalise, et `'block'` bloque l’exécution jusqu’à ce qu’elle soit réparée. |
+| `changedArguments` | `'off'` | Ce qui se passe quand du code modifié donne à une étape enregistrée [d’autres arguments](../features/versioning.md#test). `'warn'` le journalise, et `'block'` arrête l’exécution jusqu’à ce que vous la répariez. |
 | `logger` | | Reçoit les événements `debug`, `info`, `warn` et `error` du worker, ainsi que les enregistrements `ctx.logger` du code de workflow. Par défaut, tout sauf `debug` va sur la sortie d’erreur standard. `{}` n’affiche rien. |
 
 Quand on arrête le worker, les activités en cours ont 25 secondes pour se
@@ -1560,8 +1560,9 @@ worker, et renvoie les étapes que le code enverrait. Faites-le avant de déploy
 une modification de workflow. Un `outcome` égal à `nondeterminism` signifie que le
 code modifié ne correspond plus à l’exécution, et indique la séquence et
 l’événement enregistré. Une étape avec
-[d’autres arguments](../features/versioning.md#test) que ceux enregistrés compte
-aussi, par exemple après le renommage d’un champ d’entrée.
+[d’autres arguments](../features/versioning.md#test) que ceux enregistrés ne
+correspond pas non plus, par exemple après que vous avez renommé un champ
+d’entrée.
 
 L’historique est l’un des suivants :
 

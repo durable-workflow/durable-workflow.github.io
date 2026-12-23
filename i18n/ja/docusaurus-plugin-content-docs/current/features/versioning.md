@@ -366,17 +366,17 @@ test('a recorded order still replays', async () => {
 | Rust | はい | はい | はい | はい |
 | TypeScript | はい | はい | はい | はい |
 
-意図して変更した引数をテストが報告する場合は、そのアクティビティまたはシグナルの名前を指定します。
+意図して変更した引数をテストが報告する場合は、そのアクティビティの名前、またはワークフローが別のワークフローに送るシグナルの名前を指定します。稼働中の Worker でも引数を比較できます。既定で比較するのは Go だけで、引数が異なると実行をブロックします。代わりに警告を受け取るには、次のように設定します。
 
-| SDK | 変更を受け入れる方法 |
-| --- | --- |
-| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` |
-| PHP | `acceptChangedArguments: ['orders.charge']` |
-| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` |
-| Rust | `env.accept_changed_arguments(["orders.charge"])` |
-| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` |
+| SDK | テストで変更を受け入れる | 稼働中の Worker で警告する |
+| --- | --- | --- |
+| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` | `worker.Config{ChangedArguments: worker.ChangedArgumentsWarn}` |
+| PHP | `acceptChangedArguments: ['orders.charge']` | `changedArguments: ChangedArguments::Warn` |
+| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` | `Worker(..., changed_arguments="warn")` |
+| Rust | `env.accept_changed_arguments(["orders.charge"])` | `worker.changed_arguments(ChangedArguments::Warn)` |
+| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` | `new Worker({ ..., changedArguments: 'warn' })` |
 
-稼働中の Worker でもこれを確認できます。Go では、既定でそのような実行を止めます。他の SDK では、Worker の `changedArguments`（Python と Rust では `changed_arguments`）を警告またはブロックに設定しない限り、記録済みの結果を使って続行します。
+この設定では、Worker はそのステップをログに記録し、記録済みの結果を使って続行します。どの SDK にも、ほかに「off」と「block」の値があります。「block」では、修復するまで[実行が止まります](#blocked-run)。
 
 一つの記録がカバーするのは、その実行がたどった経路だけです。開いている実行がたどりうる経路ごとに、一つずつ保存してください。古いバージョンに戻す前には、新しいバージョンの記録を使って古いコードをテストします。
 

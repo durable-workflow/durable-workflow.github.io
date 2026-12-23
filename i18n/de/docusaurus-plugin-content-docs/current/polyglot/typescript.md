@@ -237,7 +237,7 @@ Zu den Worker-Optionen gehören:
 | `unhandledRejections` | `'task'` | Was geschieht, wenn Workflow- oder Aktivitätscode ein abgelehntes Promise zurücklässt. Siehe [Unbehandelte Ablehnungen](#unhandled-rejections). |
 | `activityShutdownGraceMs` | `25000` | Wie viele Millisekunden laufende Aktivitäten noch haben, um fertig zu werden, wenn der Worker gestoppt wird. Siehe den Absatz unter der Tabelle. |
 | `refusedTokenTimeout` | `300` | Wie viele Sekunden ein laufender Worker es weiter versucht, wenn der Server sein Token ablehnt. `0` stoppt bei der ersten Ablehnung. |
-| `changedArguments` | `'off'` | Was geschieht, wenn geänderter Code einem aufgezeichneten Schritt [andere Argumente](../features/versioning.md#test) gibt. `'warn'` protokolliert es, und `'block'` hält den Run an, bis er repariert wird. |
+| `changedArguments` | `'off'` | Was geschieht, wenn geänderter Code einem aufgezeichneten Schritt [andere Argumente](../features/versioning.md#test) gibt. `'warn'` protokolliert es, und `'block'` hält den Run an, bis Sie ihn reparieren. |
 | `logger` | | Empfängt die Ereignisse `debug`, `info`, `warn` und `error` des Workers sowie die `ctx.logger`-Einträge des Workflow-Codes. Standardmäßig geht alles außer `debug` an die Standardfehlerausgabe. `{}` gibt nichts aus. |
 
 Wenn der Worker gestoppt wird, haben laufende Aktivitäten 25 Sekunden Zeit, um
@@ -1558,8 +1558,8 @@ eines Runs aus und gibt die Schritte zurück, die der Code senden würde. Tun Si
 das, bevor Sie eine Workflow-Änderung ausrollen. Ein `outcome` von
 `nondeterminism` bedeutet, dass der geänderte Code nicht mehr zum Run passt, und
 nennt die Sequenz und das aufgezeichnete Ereignis. Auch ein Schritt mit
-[anderen Argumenten](../features/versioning.md#test) als den aufgezeichneten zählt
-dazu, etwa nach dem Umbenennen eines Eingabefelds.
+[anderen Argumenten](../features/versioning.md#test) als den aufgezeichneten passt
+nicht, zum Beispiel nachdem Sie ein Eingabefeld umbenannt haben.
 
 Die Historie ist eine der folgenden:
 

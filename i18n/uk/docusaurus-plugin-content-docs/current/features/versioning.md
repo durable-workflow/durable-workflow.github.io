@@ -384,20 +384,21 @@ test('a recorded order still replays', async () => {
 | TypeScript | Так | Так | Так | Так |
 
 Якщо тест повідомляє про аргументи, які ви змінили навмисно, укажіть назву
-activity або signal:
+activity або signal, який ваш workflow надсилає іншому. Запущений worker теж
+може порівнювати аргументи. Типово це робить лише Go, і він блокує запуск. Щоб
+натомість отримувати попередження:
 
-| SDK | Як прийняти зміну |
-| --- | --- |
-| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` |
-| PHP | `acceptChangedArguments: ['orders.charge']` |
-| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` |
-| Rust | `env.accept_changed_arguments(["orders.charge"])` |
-| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` |
+| SDK | Прийняти зміну в тесті | Попереджати в запущеному worker |
+| --- | --- | --- |
+| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` | `worker.Config{ChangedArguments: worker.ChangedArgumentsWarn}` |
+| PHP | `acceptChangedArguments: ['orders.charge']` | `changedArguments: ChangedArguments::Warn` |
+| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` | `Worker(..., changed_arguments="warn")` |
+| Rust | `env.accept_changed_arguments(["orders.charge"])` | `worker.changed_arguments(ChangedArguments::Warn)` |
+| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` | `new Worker({ ..., changedArguments: 'warn' })` |
 
-Працюючий worker теж може це перевіряти. У Go він типово зупиняє такий запуск. В
-інших SDK він продовжує із записаним результатом, якщо ви не налаштували
-`changedArguments` worker (`changed_arguments` у Python і Rust) на попередження
-або блокування.
+Тоді worker записує крок у журнал і продовжує із записаним результатом. Кожен
+SDK має також значення «off» і «block». Зі значенням «block»
+[запуск зупиняється](#blocked-run), доки ви його не відновите.
 
 Запис охоплює лише шлях, яким пройшов той запуск. Зберігайте по одному для
 кожного шляху, на якому можуть бути ваші відкриті запуски. Перш ніж повернутися

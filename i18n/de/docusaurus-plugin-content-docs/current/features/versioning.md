@@ -387,20 +387,21 @@ sodass die Betrugsprüfung immer läuft. Der Test meldet dann, dass der Workflow
 | TypeScript | Ja | Ja | Ja | Ja |
 
 Wenn der Test Argumente meldet, die Sie absichtlich geändert haben, nennen Sie die
-Aktivität oder das Signal:
+Aktivität oder das Signal, das Ihr Workflow an einen anderen sendet. Auch ein
+laufender Worker kann die Argumente vergleichen. Nur Go tut das standardmäßig und
+blockiert dann den Lauf. So erhalten Sie stattdessen eine Warnung:
 
-| SDK | Die Änderung annehmen |
-| --- | --- |
-| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` |
-| PHP | `acceptChangedArguments: ['orders.charge']` |
-| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` |
-| Rust | `env.accept_changed_arguments(["orders.charge"])` |
-| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` |
+| SDK | Im Test eine Änderung annehmen | Im laufenden Worker warnen |
+| --- | --- | --- |
+| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` | `worker.Config{ChangedArguments: worker.ChangedArgumentsWarn}` |
+| PHP | `acceptChangedArguments: ['orders.charge']` | `changedArguments: ChangedArguments::Warn` |
+| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` | `Worker(..., changed_arguments="warn")` |
+| Rust | `env.accept_changed_arguments(["orders.charge"])` | `worker.changed_arguments(ChangedArguments::Warn)` |
+| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` | `new Worker({ ..., changedArguments: 'warn' })` |
 
-Auch ein laufender Worker kann das prüfen. In Go hält er einen solchen Lauf
-standardmäßig an. In den anderen SDKs macht er mit dem aufgezeichneten Ergebnis
-weiter, es sei denn, Sie stellen `changedArguments` des Workers
-(`changed_arguments` in Python und Rust) auf Warnen oder Blockieren.
+Der Worker protokolliert dann den Schritt und macht mit dem aufgezeichneten
+Ergebnis weiter. Jedes SDK hat außerdem die Werte „off“ und „block“. Bei „block“
+[hält der Lauf an](#blocked-run), bis Sie ihn reparieren.
 
 Eine Aufzeichnung deckt nur den Weg ab, den dieser Lauf genommen hat. Bewahren
 Sie eine für jeden Weg auf, auf dem Ihre offenen Läufe sein können. Bevor Sie zu

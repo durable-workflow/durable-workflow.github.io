@@ -227,7 +227,7 @@ Worker options include:
 | `unhandledRejections` | `'task'` | What happens when workflow or activity code leaves a rejected promise behind. See [Unhandled rejections](#unhandled-rejections). |
 | `activityShutdownGraceMs` | `25000` | How many milliseconds running activities have to finish after the worker is told to stop. See the paragraph below the table. |
 | `refusedTokenTimeout` | `300` | How many seconds a running worker keeps trying when the Server refuses its token. `0` stops at the first refusal. |
-| `changedArguments` | `'off'` | What happens when changed code gives a recorded step [other arguments](../features/versioning.md#test). `'warn'` logs it, and `'block'` holds the run until it's repaired. |
+| `changedArguments` | `'off'` | What happens when changed code gives a recorded step [other arguments](../features/versioning.md#test). `'warn'` logs it, and `'block'` stops the run until you repair it. |
 | `logger` | | Receives the worker's `debug`, `info`, `warn` and `error` events, and workflow code's `ctx.logger` records. By default, everything but `debug` goes to standard error. `{}` prints nothing. |
 
 When the worker is told to stop, running activities have 25 seconds to finish.
@@ -1478,7 +1478,7 @@ worker, and returns the steps the code would send. Do this before you deploy a
 workflow change. An `outcome` of `nondeterminism` means that the changed code no
 longer matches the run, and names the sequence and the recorded event. A step
 with [other arguments](../features/versioning.md#test) than the recorded ones
-counts too, as after a renamed input field.
+doesn't match either, for example after you renamed an input field.
 
 The history is one of these:
 
