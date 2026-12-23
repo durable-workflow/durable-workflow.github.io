@@ -585,11 +585,11 @@ ihre eigene Freigabe.
 
 Wenn Sie `patched` vergessen, bleibt `order-2` dort stehen, wo der Code nicht mehr
 passt. Waterline zeigt „Replay blocked“ und die Stelle in Ihrem Code an.
-Korrigieren Sie den Code oder kehren Sie zum alten zurück, starten Sie den Worker
-neu und führen Sie `dw workflow:repair order-2` aus.
+Korrigieren Sie den Code oder kehren Sie zum alten zurück, und starten Sie den Worker
+neu. Der Lauf geht dann von selbst weiter, spätestens nach einer Minute. Um es
+sofort zu versuchen, führen Sie `dw workflow:repair order-2` aus.
 
-Der Lauf geht nicht von selbst weiter, auch nicht mit dem alten Code. Ein
-Signal, das vor der Reparatur eintrifft, geht nicht verloren. Die Regeln für
+Ein Signal, das in der Zwischenzeit eintrifft, geht nicht verloren. Die Regeln für
 größere Änderungen stehen unter [Versionierung](./features/versioning.md).
 
 ## Wenn etwas nicht vorankommt {#when-something-does-not-move}

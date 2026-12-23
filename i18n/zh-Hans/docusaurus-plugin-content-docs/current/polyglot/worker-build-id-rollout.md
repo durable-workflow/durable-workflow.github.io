@@ -107,7 +107,7 @@ Worker 未能及时完成的工作会由另一个 Worker 接手。活动只有�
 
 `drain` 是紧急停止：该构建的 Worker 会立即停止接收任务，也没有其他 Worker 会接手这些任务。不要在正常部署中使用它。
 
-如果没有使用构建 ID，请启动旧 Worker 并停止新 Worker。已经执行过新步骤的运行随后会被阻塞，等正确的代码恢复后，再对它进行[修复](../features/versioning.md#blocked-run)。
+如果没有使用构建 ID，请启动旧 Worker 并停止新 Worker。已经执行过新步骤的运行随后会[受阻](../features/versioning.md#blocked-run)，直到正确的代码恢复。之后它会自行继续。
 
 ## 替换 Server {#replace-servers}
 

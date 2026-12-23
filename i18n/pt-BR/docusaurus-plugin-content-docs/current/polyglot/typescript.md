@@ -1463,8 +1463,8 @@ nos SDKs](./worker-without-sdk.md#first-party-sdks).
 Um workflow que lança uma exceção faz a execução falhar. Uma forma que o
 protocolo não consegue expressar, como uma espera concorrente não agrupada,
 faz falhar a tarefa de workflow com uma recusa tipada. A execução continua
-aberta. Implante o código corrigido e depois
-[repare a execução](../features/versioning.md#blocked-run).
+aberta. Implante o código corrigido, e
+[a execução continua](../features/versioning.md#blocked-run).
 
 ## Se algo não funcionar {#troubleshooting}
 
@@ -1476,7 +1476,7 @@ aberta. Implante o código corrigido e depois
 | `HTTP 409 (instance_already_started)` | Inicie cada workflow com um novo `workflowId`. |
 | `workflow "..." waits: no worker ...` | Os nomes na mensagem não coincidem: a `taskQueue`, ou o nome do workflow ou da atividade. |
 | O cliente espera, e o worker exibe `workflow task failed` | Corrija o que a mensagem indica e reinicie o worker. A execução continua sozinha. |
-| `workflow task failed` com `NondeterminismError` | Você alterou o código de um workflow que tem execuções abertas. Mantenha os passos antigos para elas com [`ctx.patched()`](../features/versioning.md), reinicie o worker e [repare a execução](../features/versioning.md#blocked-run). |
+| `workflow task failed` com `NondeterminismError` | Você alterou o código de um workflow que tem execuções abertas. Mantenha os passos antigos para elas com [`ctx.patched()`](../features/versioning.md) e reinicie o worker. [A execução continua sozinha](../features/versioning.md#blocked-run). |
 | O worker exibe `activity attempt failed` | `next` na mensagem informa se haverá outra tentativa. A `retryPolicy` da atividade define quantas ela tem. |
 
 ## Teste workflows no próprio processo {#in-process-tests}

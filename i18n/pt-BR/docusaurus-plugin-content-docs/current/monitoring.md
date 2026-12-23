@@ -99,7 +99,7 @@ Toda execução aberta tem um `liveness_state` que diz pelo que ela espera e uma
 | `timer_scheduled` | Aguardando um timer. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Aguardando um sinal, uma mudança de condição ou um workflow filho. |
 | `activity_running_without_task` | Uma atividade está em execução sem tarefa aberta. O reparo aguarda para que o trabalho não rode duas vezes. |
-| `workflow_replay_blocked` | A tarefa de workflow não consegue reproduzir o histórico registrado, por exemplo após uma mudança de código incompatível. [Corrija o código e repare a execução](./features/versioning.md#blocked-run). |
+| `workflow_replay_blocked` | A tarefa de workflow não consegue reproduzir o histórico registrado, por exemplo após uma mudança de código incompatível. O Server tenta de novo sozinho. [Implante um código que sirva](./features/versioning.md#blocked-run). |
 | `repair_needed` | A execução não tem um caminho confiável para continuar, por exemplo após um lease expirado, um despacho com falha ou uma tarefa ausente. Inclui tarefas de workflow que os workers continuam falhando. |
 | `closed` | A execução está encerrada. |
 
@@ -118,7 +118,7 @@ Execuções com problemas em tarefas de workflow têm `task_problem = true`. Fil
 | Campo | Significado |
 | --- | --- |
 | `operator_metrics.runs.replay_blocked` | Execuções abertas em `workflow_replay_blocked`. |
-| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | A última atualização da execução bloqueada mais antiga e sua idade. |
+| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | Desde quando a execução bloqueada há mais tempo está bloqueada, e há quanto tempo. |
 | `operator_metrics.runs.repair_needed`, `operator_metrics.runs.oldest_repair_needed_at`, `operator_metrics.runs.max_repair_needed_age_ms` | O mesmo para `repair_needed`. |
 
 A verificação de saúde consultiva `replay_blocked_runs` (categoria `correctness`) informa `warning` enquanto houver uma execução aberta bloqueada na reprodução.
@@ -135,7 +135,7 @@ Alerte quando `max_consecutive_failures` continuar subindo: uma tarefa de workfl
 
 ### Reparo {#repair}
 
-- `workflow_replay_blocked`: implante código de workflow capaz de reproduzir o histórico registrado (veja [Versionamento](./features/versioning.md)) e depois repare a execução.
+- `workflow_replay_blocked`: implante código de workflow capaz de reproduzir o histórico registrado (veja [Versionamento](./features/versioning.md)) e a execução prossegue sozinha. Um reparo tenta na hora.
 - `repair_needed`: repare a execução ou deixe o passe de reparo fazer isso (`dw system:repair-pass`). O Server também aceita `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
 
 Veja [Falhas e recuperação](./failures-and-recovery.md) para saber o que o reparo faz.
@@ -163,7 +163,7 @@ Abra a execução afetada no Waterline e localize o último evento registrado na
 | `task_problem` | A execução tem um problema ativo em uma tarefa de workflow. Examine a tarefa pendente e suas falhas recentes. |
 | `task_recovery_history` | A recuperação de um problema anterior em uma tarefa de workflow está registrada. Consulte o histórico e confira o estado atual. |
 | `repair_attention` | A execução precisa de reparo. Examine o trabalho ausente ou com falha e siga o procedimento de reparo acima. |
-| `workflow_replay_blocked` | Uma tarefa de workflow não consegue reproduzir o histórico. Restaure código compatível e repare a execução selecionada. |
+| `workflow_replay_blocked` | Uma tarefa de workflow não consegue reproduzir o histórico. Restaure código compatível. A execução então prossegue sozinha. |
 | `no_compatible_worker` | A tarefa exige um marcador de compatibilidade ausente nos workers ativos da fila. Restaure um worker que anuncie o marcador indicado. |
 | `no_update_capable_worker` | Uma tarefa pronta carrega uma atualização aceita, mas nenhum worker ativo do tipo da execução na sua fila pode recebê-la. `update_fleet_reason` diz o que falta: `update_capability_missing` (nenhum anuncia `workflow_updates`), `protected_update_capability_missing` (nenhum aceita argumentos de atualização protegidos) ou `update_not_declared` (nenhum declara o nome da atualização). Inicie um worker que registre o handler da atualização. Server 3.71.0 e posteriores informam. |
 | `workflow_build_draining` | A tarefa exige um build retirado do despacho. Retome o build se ele deve receber trabalho e confirme que um worker compatível consulta a fila. |

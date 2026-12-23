@@ -45,7 +45,7 @@ sich anders auf den Lauf aus:
 | Eine Aktivität überschreitet ihren Timeout | `ActivityTimedOut` mit ihrer `timeout_kind` | Wie ein Fehler, nach den Wiederholungen. |
 | Ein Worker geht verloren, während er eine Aktivität ausführt | Dasselbe wie bei einem fehlgeschlagenen Versuch, mit `failure_reason: lease_expired` | Keine, wenn noch Versuche übrig sind. Andernfalls erhält Workflow-Code den Fehler. |
 | Workflow-Code wirft eine Exception oder gibt einen Fehler zurück, den er nicht behandelt | `WorkflowFailed` | Der Lauf wird als `failed` geschlossen. |
-| Ein Worker kann den Workflow-Task nicht ausführen, etwa weil der Code nicht mehr zur Historie passt | Ein fehlgeschlagener Workflow-Task, oft als `replay_blocked` markiert | Der Lauf bleibt offen. Stellen Sie Code bereit, der ihn wiedergeben kann, und [reparieren Sie dann den Lauf](./features/versioning.md#blocked-run). |
+| Ein Worker kann den Workflow-Task nicht ausführen, etwa weil der Code nicht mehr zur Historie passt | Ein fehlgeschlagener Workflow-Task, oft als `replay_blocked` markiert | Der Lauf bleibt offen. Der Server versucht es von selbst erneut. [Stellen Sie Code bereit, der ihn wiedergeben kann](./features/versioning.md#blocked-run). |
 | Die Ausführungs- oder Lauffrist verstreicht | `WorkflowTimedOut` mit `timeout_kind` `execution_timeout` oder `run_timeout` | Der Lauf wird als `failed` mit `closed_reason: timed_out` geschlossen. |
 | Eine strukturelle Grenze stoppt den Lauf | `WorkflowFailed` mit einem Fehler wegen einer strukturellen Grenze | Der Lauf wird als `failed` geschlossen. |
 
@@ -297,21 +297,19 @@ Workflow.
 
 ## Repair {#repair}
 
-Repair stellt einen Lauf wieder her, dessen Task-Transport verloren ging oder
-dessen Workflow-Task blockiert ist, ohne seine Historie zu ändern. Senden Sie
+Repair stellt einen Lauf wieder her, dessen Task verloren ging, und versucht einen
+blockierten Lauf sofort erneut, ohne seine Historie zu ändern. Senden Sie
 `POST /api/workflows/{workflowId}/repair` für den aktuellen Lauf oder
 `POST /api/workflows/{workflowId}/runs/{runId}/repair` für einen ausgewählten
 Lauf, mit einer optionalen `request_id`. Für einen offenen Lauf:
 
-- wiederholt der Server einen Workflow-Task, der durch Replay blockiert ist,
-  sodass ein korrigierter Worker ihn übernehmen kann, und antwortet mit
-  `repair_dispatched`;
+- bietet einen Workflow-Task, der beim Replay blockiert ist, sofort statt erst nach
+  seiner Pause an und antwortet mit `repair_dispatched`;
 - stellt er den Task erneut zu, wenn der Lauf einen braucht, und antwortet mit
   `repair_dispatched`;
 - zeichnet er andernfalls `repair_not_needed` auf.
 
-Reparieren Sie nach einem zurückgenommenen Deployment die blockierten Läufe. Von
-selbst gehen sie nicht weiter. Siehe [Wenn ein Lauf dem neuen Code nicht folgen
+Nach einem zurückgenommenen Deployment gehen blockierte Läufe von selbst weiter. Siehe [Wenn ein Lauf dem neuen Code nicht folgen
 kann](./features/versioning.md#blocked-run).
 
 Ein Repair eines geschlossenen Laufs wird als mit `run_not_active` abgelehnt
@@ -339,11 +337,9 @@ einen Durchlauf aus.
 
 Wenn ein Worker die aufgezeichnete Eingabe eines Laufs nicht in die Parameter
 des Workflows dekodieren kann, meldet er `workflow_entry_arguments_mismatch`,
-bevor Workflow-Code läuft. Der Server behält den fehlgeschlagenen
-Workflow-Task als `replay_blocked` mit
-`replay_blocked_reason: worker_reported_replay_failure` und erzeugt keinen
-weiteren Versuch. Der Lauf bleibt offen, mit unveränderter Eingabe, Historie
-und unveränderten Fristen. Ein Fehler, den Workflow-Code wirft, der bereits
+bevor Workflow-Code läuft. Der Lauf ist dann blockiert. Er
+bleibt offen, mit unveränderter Eingabe, Historie und unveränderten Fristen, und
+der Server versucht ihn von selbst erneut. Ein Fehler, den Workflow-Code wirft, der bereits
 gestartet ist, ist etwas anderes: Er kann den Lauf fehlschlagen lassen.
 
 Zur Wiederherstellung:
@@ -357,10 +353,11 @@ Zur Wiederherstellung:
 3. Bestätigen Sie, dass ein berechtigter Worker den korrigierten Code ausführt;
    siehe [Wenn ein Lauf dem neuen Code nicht folgen
    kann](./features/versioning.md#blocked-run).
-4. Führen Sie [Repair](#repair) für den ausgewählten Lauf aus.
+4. Warten Sie auf den nächsten Versuch, oder führen Sie [Repair](#repair) aus, um es
+   sofort zu versuchen.
 5. Prüfen Sie, dass der Lauf mit seiner aufgezeichneten Eingabe fortfährt und
    sein Ergebnis einmal aufzeichnet. Lehnt der neue Code die Eingabe weiterhin
-   ab, lesen Sie die neue Ablehnung, statt erneut Repair auszuführen.
+   ab, nennt `task_attention` des Laufs die neue Ablehnung.
 
 Siehe [Wenn ein Lauf dem neuen Code nicht folgen
 kann](./features/versioning.md#blocked-run).

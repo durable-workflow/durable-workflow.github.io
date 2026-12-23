@@ -42,7 +42,7 @@ different effect on the run:
 | An activity times out | `ActivityTimedOut` with its `timeout_kind` | The same as a failure, after retries. |
 | A worker is lost while it runs an activity | The same as a failed attempt, with `failure_reason: lease_expired` | None if attempts remain. Otherwise workflow code receives the failure. |
 | Workflow code throws or returns an error it doesn't handle | `WorkflowFailed` | The run closes as `failed`. |
-| A worker can't run the workflow task, for example because code no longer matches history | A failed workflow task, often marked `replay_blocked` | The run stays open. Deploy code that can replay it, then [repair the run](./features/versioning.md#blocked-run). |
+| A worker can't run the workflow task, for example because code no longer matches history | A failed workflow task, often marked `replay_blocked` | The run stays open. The Server tries again by itself, so [deploy code that can replay it](./features/versioning.md#blocked-run). |
 | The execution or run deadline passes | `WorkflowTimedOut` with `timeout_kind` `execution_timeout` or `run_timeout` | The run closes as `failed` with `closed_reason: timed_out`. |
 | A structural limit stops the run | `WorkflowFailed` with a structural-limit failure | The run closes as `failed`. |
 
@@ -281,20 +281,19 @@ definition hasn't changed; otherwise start a new workflow.
 
 ## Repair {#repair}
 
-Repair recovers a run whose task transport was lost or whose workflow task is
-blocked, without changing its history. Send
+Repair recovers a run whose task was lost, and tries a blocked run at once,
+without changing its history. Send
 `POST /api/workflows/{workflowId}/repair` for the current run, or
 `POST /api/workflows/{workflowId}/runs/{runId}/repair` for a selected run,
 with an optional `request_id`. For an open run the Server:
 
-- retries a workflow task that is replay-blocked, so a fixed worker can claim
-  it, and answers `repair_dispatched`;
+- offers a replay-blocked workflow task now instead of after its pause, and
+  answers `repair_dispatched`;
 - dispatches the task again when the run needs one, and answers
   `repair_dispatched`;
 - records `repair_not_needed` otherwise.
 
-After a rolled-back deploy, repair the blocked runs. They don't go on by
-themselves. See [When a run can't follow the new code](./features/versioning.md#blocked-run).
+After a rolled-back deploy, blocked runs go on by themselves. See [When a run can't follow the new code](./features/versioning.md#blocked-run).
 
 A repair of a closed run is recorded as rejected with `run_not_active`, and
 the selected-run route refuses a run that isn't the current one with
@@ -320,10 +319,8 @@ closes runs whose deadline passed and enforces activity deadlines.
 
 When a worker can't decode a run's recorded input into the workflow's
 parameters, it reports `workflow_entry_arguments_mismatch` before any
-workflow code runs. The Server keeps the failed workflow task as
-`replay_blocked`, with `replay_blocked_reason: worker_reported_replay_failure`,
-and doesn't create another attempt. The run stays open, with its input,
-history and deadlines unchanged. An error thrown by workflow code that did
+workflow code runs. The run is then blocked. It stays open, with its input,
+history and deadlines unchanged, and the Server tries it again by itself. An error thrown by workflow code that did
 start is different: it can fail the run.
 
 To recover:
@@ -336,10 +333,10 @@ To recover:
    edit stored input.
 3. Confirm that an eligible worker runs the fixed code; see
    [When a run can't follow the new code](./features/versioning.md#blocked-run).
-4. [Repair](#repair) the selected run.
+4. Wait for the next try, or [repair](#repair) the run to try it at once.
 5. Check that the run resumes with its recorded input and records its outcome
-   once. If the new code still refuses the input, read the new refusal rather
-   than repairing again.
+   once. If the new code still refuses the input, `task_attention` of the run
+   names the new refusal.
 
 See [When a run can't follow the new code](./features/versioning.md#blocked-run).
 

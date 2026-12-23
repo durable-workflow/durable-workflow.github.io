@@ -1280,7 +1280,7 @@ JSON；请参阅 [SDK 中的 JSON](./worker-without-sdk.md#first-party-sdks)。
 | `TimeoutCleanupNotSupportedError` | 客户端 | 任务队列上没有存活的 Worker 声明超时清理，因此启动被拒绝。 |
 | `ServerError`、`TransportError` | 客户端和 Worker | Server 拒绝了请求，或者请求无法发送或读取。 |
 
-抛出异常的工作流会使其运行失败。协议无法表达的形态（例如未分组的并发 await）则会以类型化的拒绝使工作流任务失败。运行保持打开。请部署修正后的代码，然后[修复该运行](../features/versioning.md#blocked-run)。
+抛出异常的工作流会使其运行失败。协议无法表达的形态（例如未分组的并发 await）则会以类型化的拒绝使工作流任务失败。运行保持打开。部署修正后的代码，[运行就会继续](../features/versioning.md#blocked-run)。
 
 ## 如果遇到问题 {#troubleshooting}
 
@@ -1292,7 +1292,7 @@ JSON；请参阅 [SDK 中的 JSON](./worker-without-sdk.md#first-party-sdks)。
 | `HTTP 409 (instance_already_started)` | 每次启动工作流时都使用新的 `workflowId`。 |
 | `workflow "..." waits: no worker ...` | 消息中的名称不匹配：`taskQueue`，或者工作流或活动的名称。 |
 | 客户端一直等待，且 Worker 输出 `workflow task failed` | 修复消息中指出的问题，然后重启 Worker。运行会自行继续。 |
-| `workflow task failed`，并带有 `NondeterminismError` | 你更改了某个工作流的代码，而该工作流还有打开的运行。请使用 [`ctx.patched()`](../features/versioning.md) 为这些运行保留旧步骤，重启 Worker，然后[修复该运行](../features/versioning.md#blocked-run)。 |
+| `workflow task failed`，并带有 `NondeterminismError` | 你更改了某个工作流的代码，而该工作流还有打开的运行。请使用 [`ctx.patched()`](../features/versioning.md) 为这些运行保留旧步骤，并重启 Worker。[运行会自行继续](../features/versioning.md#blocked-run)。 |
 | Worker 输出 `activity attempt failed` | 消息中的 `next` 说明是否还会有下一次尝试。活动的 `retryPolicy` 决定总共有多少次尝试。 |
 
 ## 在进程内测试工作流 {#in-process-tests}

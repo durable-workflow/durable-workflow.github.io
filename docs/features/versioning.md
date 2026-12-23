@@ -397,7 +397,7 @@ warning instead:
 
 The worker then logs the step and goes on with the recorded result. Each SDK also
 has the values "off" and "block". With "block", the [run stops](#blocked-run)
-until you repair it.
+until the code fits again.
 
 A recording covers only the path that run took. Keep one for each path your
 open runs can be on. Before you go back to an older version, test that code with
@@ -531,12 +531,16 @@ workflow has continued on the new code.
 ## When a run can't follow the new code {#blocked-run}
 
 The run stops and stays open, with its history unchanged. Waterline shows "Replay
-blocked" and the place in the code. The run doesn't go on by itself, not even
-after you have gone back to the old code:
+blocked", the place in the code, and when the next try is.
 
-1. Deploy code that can replay the run: the old code, or the new code with a
-   `patched()` call.
-2. Run `dw workflow:repair <workflow-id>` for each blocked run.
+**What to do:** deploy code that can replay the run. That's the old code, or the
+new code with a `patched()` call. The run then goes on by itself: the Server tries
+it again and again, at most five minutes apart, and within about a minute after a
+new worker has started. To try a run at once, use
+`dw workflow:repair <workflow-id>`.
+
+Server 3.75.1 and older don't try again. There, run `dw workflow:repair` for each
+blocked run after you have deployed the right code.
 
 A signal that arrived while the run was blocked isn't lost. If the run waits with
 a time limit, the signal counts if it arrived before the limit.

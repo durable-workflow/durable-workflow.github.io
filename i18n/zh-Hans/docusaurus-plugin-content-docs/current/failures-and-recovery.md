@@ -39,7 +39,7 @@ Server 按故障发生的位置区分故障，每一类对运行的影响各不�
 | 活动超时 | `ActivityTimedOut`，附带其 `timeout_kind` | 在重试之后，与失败相同。 |
 | Worker 在运行活动时丢失 | 与一次失败的尝试相同，附带 `failure_reason: lease_expired` | 如果还有剩余尝试，则无影响。否则工作流代码会收到该失败。 |
 | 工作流代码抛出或返回一个未处理的错误 | `WorkflowFailed` | 运行以 `failed` 关闭。 |
-| Worker 无法运行工作流任务，例如因为代码已不再与历史匹配 | 一个失败的工作流任务，通常标记为 `replay_blocked` | 运行保持打开。部署能够重放它的代码，然后[修复该运行](./features/versioning.md#blocked-run)。 |
+| Worker 无法运行工作流任务，例如因为代码已不再与历史匹配 | 一个失败的工作流任务，通常标记为 `replay_blocked` | 运行保持打开。Server 会自行重试，因此请[部署能够重放它的代码](./features/versioning.md#blocked-run)。 |
 | 执行或运行截止时间已过 | `WorkflowTimedOut`，其 `timeout_kind` 为 `execution_timeout` 或 `run_timeout` | 运行以 `failed` 关闭，并带有 `closed_reason: timed_out`。 |
 | 结构限制使运行停止 | `WorkflowFailed`，附带一个结构限制失败 | 运行以 `failed` 关闭。 |
 
@@ -240,16 +240,16 @@ Server 保存每个活动的重试策略，它在活动被调度时生成快照�
 
 ## 修复 {#repair}
 
-修复会恢复一个任务传输已丢失或工作流任务被阻塞的运行，而不改变其历史。对当前运行发送
+修复会恢复任务已丢失的运行，并立即尝试受阻的运行，而不改变其历史。对当前运行发送
 `POST /api/workflows/{workflowId}/repair`，对选定的运行发送
 `POST /api/workflows/{workflowId}/runs/{runId}/repair`，可附带一个可选的 `request_id`。
 对于打开的运行，Server 会：
 
-- 重试一个被重放阻塞的工作流任务，让修复后的 Worker 可以领取它，并回复 `repair_dispatched`；
+- 立即提供一个被重放阻塞的工作流任务，而不等它的间隔结束，并回复 `repair_dispatched`；
 - 在运行需要任务时再次派发该任务，并回复 `repair_dispatched`；
 - 否则记录 `repair_not_needed`。
 
-回滚部署之后，请修复受阻的运行。它们不会自行继续。参见[当运行无法跟上新代码时](./features/versioning.md#blocked-run)。
+回滚部署之后，受阻的运行会自行继续。参见[当运行无法跟上新代码时](./features/versioning.md#blocked-run)。
 
 对已关闭运行的修复会被记录为以 `run_not_active` 拒绝；选定运行路由会以
 `409 historical_run_command_rejected` 拒绝一个不是当前运行的运行。
@@ -270,9 +270,8 @@ Server 的维护流程也会每分钟运行一次修复：它会再次派发逾�
 ## 服务入口拒绝与恢复 {#service-entry-recovery}
 
 当 Worker 无法把运行记录的输入解码为工作流的参数时，它会在任何工作流代码运行之前报告
-`workflow_entry_arguments_mismatch`。Server 会把失败的工作流任务保留为 `replay_blocked`，
-并带有 `replay_blocked_reason: worker_reported_replay_failure`，且不会创建另一次尝试。
-运行保持打开，其输入、历史和截止时间都不变。已经开始运行的工作流代码所抛出的错误则不同：它可能让运行失败。
+`workflow_entry_arguments_mismatch`。运行随后受阻。
+它保持打开，其输入、历史和截止时间都不变，Server 会自行重试。已经开始运行的工作流代码所抛出的错误则不同：它可能让运行失败。
 
 恢复步骤：
 
@@ -282,9 +281,9 @@ Server 的维护流程也会每分钟运行一次修复：它会再次派发逾�
    切勿编辑已存储的输入。
 3. 确认有符合条件的 Worker 运行修复后的代码；参见
    [当运行无法跟上新代码时](./features/versioning.md#blocked-run)。
-4. 对选定的运行执行[修复](#repair)。
+4. 等待下一次尝试，或执行[修复](#repair)以立即尝试。
 5. 检查运行是否以其记录的输入继续执行，并且只记录一次结果。如果新代码仍然拒绝该输入，
-   请阅读新的拒绝信息，而不是再次修复。
+   运行的 `task_attention` 会给出新的拒绝信息。
 
 参见[当运行无法跟上新代码时](./features/versioning.md#blocked-run)。
 

@@ -76,7 +76,7 @@ trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默
 | `timer_scheduled` | 正在等待定时器。 |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | 正在等待信号、条件变化或子工作流。 |
 | `activity_running_without_task` | 某个活动正在运行，但没有打开的任务。修复会等待，以免重复执行工作。 |
-| `workflow_replay_blocked` | 工作流任务无法重放已记录的历史，例如在不兼容的代码变更之后。[修复代码，然后修复该运行](./features/versioning.md#blocked-run)。 |
+| `workflow_replay_blocked` | 工作流任务无法重放已记录的历史，例如在不兼容的代码变更之后。Server 会自行重试。[部署匹配的代码](./features/versioning.md#blocked-run)。 |
 | `repair_needed` | 运行没有可信的继续方式，例如租约过期、派发失败或任务缺失之后。也包括在 Worker 上反复失败的工作流任务。 |
 | `closed` | 运行已关闭。 |
 
@@ -95,7 +95,7 @@ trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默
 | 字段 | 含义 |
 | --- | --- |
 | `operator_metrics.runs.replay_blocked` | 处于 `workflow_replay_blocked` 的打开运行。 |
-| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | 最旧的重放受阻运行的最后更新时间及其时长。 |
+| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | 受阻时间最长的运行从何时起受阻，以及已受阻多久。 |
 | `operator_metrics.runs.repair_needed`, `operator_metrics.runs.oldest_repair_needed_at`, `operator_metrics.runs.max_repair_needed_age_ms` | `repair_needed` 的相同信息。 |
 
 建议性健康检查 `replay_blocked_runs`（类别 `correctness`）在有任何打开运行重放受阻时报告 `warning`。
@@ -112,7 +112,7 @@ Server 在 `GET /api/system/metrics` 的 `metrics.dw_workflow_task_consecutive_f
 
 ### 修复 {#repair}
 
-- `workflow_replay_blocked`: 部署能够重放已记录历史的工作流代码（参见[版本控制](./features/versioning.md)），然后修复该运行。
+- `workflow_replay_blocked`: 部署能够重放已记录历史的工作流代码（参见[版本控制](./features/versioning.md)），运行就会自行继续。执行修复会立即尝试。
 - `repair_needed`: 修复该运行，或交给修复轮次处理（`dw system:repair-pass`）。Server 也接受 `POST /api/workflows/{workflowId}/runs/{runId}/repair`。
 
 修复的作用参见[故障与恢复](./failures-and-recovery.md)。
@@ -140,7 +140,7 @@ Server 在 `GET /api/system/metrics` 的 `metrics.dw_workflow_task_consecutive_f
 | `task_problem` | 运行存在尚未解决的工作流任务问题。检查待处理的任务和近期失败记录。 |
 | `task_recovery_history` | 历史中记录了此前工作流任务问题的恢复过程。查看该记录并检查当前运行状态。 |
 | `repair_attention` | 运行需要修复。检查缺失或失败的任务并按上面的步骤修复。 |
-| `workflow_replay_blocked` | 工作流任务无法重放其历史。恢复兼容的代码，再修复所选运行。 |
+| `workflow_replay_blocked` | 工作流任务无法重放其历史。恢复兼容的代码，之后运行会自行继续。 |
 | `no_compatible_worker` | 任务需要一个队列中的活跃 Worker 均未公布的兼容性标记。恢复公布该标记的 Worker。 |
 | `no_update_capable_worker` | 一个就绪任务携带已接受的更新，但其队列上服务该运行类型的活跃 Worker 都无法接收它。`update_fleet_reason` 说明缺少什么：`update_capability_missing`（没有 Worker 公布 `workflow_updates`）、`protected_update_capability_missing`（没有 Worker 接受受保护的更新参数）或 `update_not_declared`（没有 Worker 声明该更新的名称）。启动一个注册了该更新处理器的 Worker。Server 3.71.0 及更高版本会报告它。 |
 | `workflow_build_draining` | 工作流任务需要一个已停止派发的构建。需要处理任务时恢复该构建，并确认兼容的 Worker 正在轮询。 |

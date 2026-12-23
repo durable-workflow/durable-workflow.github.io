@@ -376,7 +376,7 @@ test('a recorded order still replays', async () => {
 | Rust | `env.accept_changed_arguments(["orders.charge"])` | `worker.changed_arguments(ChangedArguments::Warn)` |
 | TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` | `new Worker({ ..., changedArguments: 'warn' })` |
 
-这时 Worker 会将该步骤写入日志，并使用记录的结果继续。每个 SDK 还有“off”和“block”这两个值。使用“block”时，[运行会停下](#blocked-run)，直到你修复它。
+这时 Worker 会将该步骤写入日志，并使用记录的结果继续。每个 SDK 还有“off”和“block”这两个值。使用“block”时，[运行会停下](#blocked-run)，直到代码重新匹配。
 
 一份记录只覆盖那个运行所走的路径。请为已打开的运行可能走过的每条路径各保存一份。回退到旧版本之前，请用新版本的记录测试旧版本的代码。
 
@@ -483,10 +483,11 @@ dw workflow:version-usage orders.process orders.fraud-check --min-version=1
 
 ## 当运行无法跟上新代码时 {#blocked-run}
 
-运行会停下并保持打开，历史不变。Waterline 会显示“Replay blocked”以及代码中的位置。即使退回到旧代码，它也不会自行继续：
+运行会停下并保持打开，历史不变。Waterline 会显示“Replay blocked”、代码中的位置以及下一次尝试的时间。
 
-1. 部署能够重放该运行的代码：旧代码，或加上了 `patched()` 调用的新代码。
-2. 对每个受阻的运行执行 `dw workflow:repair <workflow-id>`。
+**怎么做：**部署能够重放该运行的代码：旧代码，或加上了 `patched()` 调用的新代码。之后运行会自行继续：Server 会不断重试，间隔最长五分钟，并且会在新 Worker 启动后约一分钟内重试。要立即尝试，请运行 `dw workflow:repair <workflow-id>`。
+
+Server 3.75.1 及更早版本不会重试。使用这些版本时，请在部署正确的代码之后，对每个受阻的运行执行 `dw workflow:repair`。
 
 运行受阻期间到达的信号不会丢失。如果运行的等待设有时限，只要信号在时限之前到达，就算数。
 

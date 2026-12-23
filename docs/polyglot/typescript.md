@@ -1421,8 +1421,8 @@ the Server advertises it; see [JSON in the SDKs](./worker-without-sdk.md#first-p
 
 A workflow that throws fails its run. A shape the protocol cannot express, such
 as an ungrouped concurrent await, fails the workflow task with a typed refusal
-instead. The run stays open. Deploy fixed code, then
-[repair the run](../features/versioning.md#blocked-run).
+instead. The run stays open. Deploy fixed code, and
+[the run goes on](../features/versioning.md#blocked-run).
 
 ## If something doesn't work {#troubleshooting}
 
@@ -1434,7 +1434,7 @@ instead. The run stays open. Deploy fixed code, then
 | `HTTP 409 (instance_already_started)` | Start each workflow with a new `workflowId`. |
 | `workflow "..." waits: no worker ...` | The names in the message don't match: the `taskQueue`, or the workflow's or activity's name. |
 | The client waits, and the worker prints `workflow task failed` | Fix what the message names and restart the worker. The run goes on by itself. |
-| `workflow task failed` with `NondeterminismError` | You changed the code of a workflow that has open runs. Keep the old steps for them with [`ctx.patched()`](../features/versioning.md), restart the worker, and [repair the run](../features/versioning.md#blocked-run). |
+| `workflow task failed` with `NondeterminismError` | You changed the code of a workflow that has open runs. Keep the old steps for them with [`ctx.patched()`](../features/versioning.md), and restart the worker. [The run goes on by itself](../features/versioning.md#blocked-run). |
 | The worker prints `activity attempt failed` | `next` in the message says whether another attempt follows. The activity's `retryPolicy` sets how many it has. |
 
 ## Test workflows in process {#in-process-tests}

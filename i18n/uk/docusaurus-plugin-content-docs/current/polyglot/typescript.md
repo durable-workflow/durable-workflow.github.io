@@ -1442,8 +1442,8 @@ payloads](../features/external-payload-storage.md). Вивантаження т�
 Workflow, що викидає виняток, завершує свій run збоєм. Форма, якої протокол не
 може виразити, як-от незгруповане паралельне очікування, натомість завершує
 збоєм workflow task із типізованою відмовою. Run залишається відкритим.
-Розгорніть виправлений код, а потім
-[відновіть run](../features/versioning.md#blocked-run).
+Розгорніть виправлений код, і
+[run продовжиться](../features/versioning.md#blocked-run).
 
 ## Якщо щось не працює {#troubleshooting}
 
@@ -1455,7 +1455,7 @@ Workflow, що викидає виняток, завершує свій run зб
 | `HTTP 409 (instance_already_started)` | Запускайте кожен workflow з новим `workflowId`. |
 | `workflow "..." waits: no worker ...` | Імена в повідомленні не збігаються: `taskQueue` або ім’я workflow чи activity. |
 | Клієнт чекає, а worker виводить `workflow task failed` | Виправте те, на що вказує повідомлення, і перезапустіть worker. Run продовжиться сам. |
-| `workflow task failed` з `NondeterminismError` | Ви змінили код workflow, який має відкриті run. Збережіть для них старі кроки за допомогою [`ctx.patched()`](../features/versioning.md), перезапустіть worker і [відновіть run](../features/versioning.md#blocked-run). |
+| `workflow task failed` з `NondeterminismError` | Ви змінили код workflow, який має відкриті run. Збережіть для них старі кроки за допомогою [`ctx.patched()`](../features/versioning.md) і перезапустіть worker. [Run продовжиться сам](../features/versioning.md#blocked-run). |
 | Worker виводить `activity attempt failed` | `next` у повідомленні показує, чи буде ще одна спроба. Кількість спроб задає `retryPolicy` цієї activity. |
 
 ## Тестування workflows у процесі {#in-process-tests}

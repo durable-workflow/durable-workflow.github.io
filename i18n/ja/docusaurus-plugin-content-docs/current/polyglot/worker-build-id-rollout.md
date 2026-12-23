@@ -107,7 +107,7 @@ Worker が時間内に終えられなかったものは、別の Worker が引�
 
 `drain` は緊急停止です。このビルドの Worker はすぐにタスクを受け取れなくなり、ほかの Worker が引き継ぐこともありません。通常のデプロイでは使わないでください。
 
-ビルド ID を使っていない場合は、古い Worker を起動し、新しい Worker を止めます。すでに新しいステップを行った実行はブロックされるので、正しいコードに戻してから[修復します](../features/versioning.md#blocked-run)。
+ビルド ID を使っていない場合は、古い Worker を起動し、新しい Worker を止めます。すでに新しいステップを行った実行は、正しいコードに戻るまで[ブロックされます](../features/versioning.md#blocked-run)。戻すと自動的に再開します。
 
 ## Server を置き換える {#replace-servers}
 

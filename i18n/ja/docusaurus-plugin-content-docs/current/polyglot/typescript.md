@@ -1360,8 +1360,8 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 
 スローしたワークフローはその実行を失敗させます。グループ化されていない並行
 await のように、プロトコルで表現できない形はワークフロータスクを型付きの拒否で
-失敗させます。実行は開いたままです。修正したコードをデプロイしてから、
-[実行を修復](../features/versioning.md#blocked-run)してください。
+失敗させます。実行は開いたままです。修正したコードをデプロイすると、
+[実行が再開します](../features/versioning.md#blocked-run)。
 
 ## うまく動かない場合 {#troubleshooting}
 
@@ -1373,7 +1373,7 @@ await のように、プロトコルで表現できない形はワークフロ�
 | `HTTP 409 (instance_already_started)` | ワークフローごとに新しい `workflowId` を指定して開始します。 |
 | `workflow "..." waits: no worker ...` | メッセージ内の名前が一致していません。`taskQueue`、またはワークフローかアクティビティの名前を確認します。 |
 | クライアントが待機したままで、Worker が `workflow task failed` を出力する | メッセージが示す問題を修正し、Worker を再起動します。実行は自動的に続行します。 |
-| `NondeterminismError` を伴う `workflow task failed` | 開いている実行があるワークフローのコードを変更しています。[`ctx.patched()`](../features/versioning.md) を使ってそれらの実行のために古いステップを残し、Worker を再起動して、[実行を修復](../features/versioning.md#blocked-run)します。 |
+| `NondeterminismError` を伴う `workflow task failed` | 開いている実行があるワークフローのコードを変更しています。[`ctx.patched()`](../features/versioning.md) を使ってそれらの実行のために古いステップを残し、Worker を再起動します。[実行は自動的に再開します](../features/versioning.md#blocked-run)。 |
 | Worker が `activity attempt failed` を出力する | メッセージ内の `next` は、次の試行があるかどうかを示します。試行回数はアクティビティの `retryPolicy` で決まります。 |
 
 ## プロセス内でワークフローをテストする {#in-process-tests}

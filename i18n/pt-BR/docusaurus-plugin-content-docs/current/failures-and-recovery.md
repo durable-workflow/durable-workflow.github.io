@@ -45,7 +45,7 @@ efeito diferente sobre a execução:
 | Uma atividade atinge o timeout | `ActivityTimedOut` com seu `timeout_kind` | O mesmo que uma falha, após as retentativas. |
 | Um worker se perde enquanto executa uma atividade | O mesmo que uma tentativa com falha, com `failure_reason: lease_expired` | Nenhum, se restarem tentativas. Caso contrário, o código de workflow recebe a falha. |
 | O código de workflow lança ou devolve um erro que não trata | `WorkflowFailed` | A execução é fechada como `failed`. |
-| Um worker não consegue executar a tarefa de workflow, por exemplo porque o código não corresponde mais ao histórico | Uma tarefa de workflow com falha, muitas vezes marcada como `replay_blocked` | A execução continua aberta. Implante um código que consiga fazer o replay dela e depois [repare a execução](./features/versioning.md#blocked-run). |
+| Um worker não consegue executar a tarefa de workflow, por exemplo porque o código não corresponde mais ao histórico | Uma tarefa de workflow com falha, muitas vezes marcada como `replay_blocked` | A execução continua aberta. O Server tenta de novo sozinho, então [implante um código que consiga fazer o replay dela](./features/versioning.md#blocked-run). |
 | O prazo da execução completa ou de cada execução passa | `WorkflowTimedOut` com `timeout_kind` `execution_timeout` ou `run_timeout` | A execução é fechada como `failed` com `closed_reason: timed_out`. |
 | Um limite estrutural interrompe a execução | `WorkflowFailed` com uma falha de limite estrutural | A execução é fechada como `failed`. |
 
@@ -294,21 +294,20 @@ novo workflow.
 
 ## Reparo {#repair}
 
-O reparo recupera uma execução cujo transporte de tarefas foi perdido ou cuja
-tarefa de workflow está bloqueada, sem alterar seu histórico. Envie
+O reparo recupera uma execução cuja tarefa foi perdida e tenta na hora uma execução
+bloqueada, sem alterar seu histórico. Envie
 `POST /api/workflows/{workflowId}/repair` para a execução atual, ou
 `POST /api/workflows/{workflowId}/runs/{runId}/repair` para uma execução
 selecionada, com um `request_id` opcional. Para uma execução aberta, o
 Server:
 
-- faz a retentativa de uma tarefa de workflow bloqueada no replay, para que um
-  worker corrigido possa reivindicá-la, e responde `repair_dispatched`;
+- oferece agora, e não depois da pausa, uma tarefa de workflow bloqueada no replay,
+  e responde `repair_dispatched`;
 - despacha a tarefa de novo quando a execução precisa de uma, e responde
   `repair_dispatched`;
 - registra `repair_not_needed` nos demais casos.
 
-Depois de reverter um deploy, repare as execuções bloqueadas. Elas não continuam
-sozinhas. Consulte [Quando uma execução não consegue seguir o código
+Depois de reverter um deploy, as execuções bloqueadas continuam sozinhas. Consulte [Quando uma execução não consegue seguir o código
 novo](./features/versioning.md#blocked-run).
 
 O reparo de uma execução fechada é registrado como rejeitado com
@@ -337,10 +336,8 @@ imediatamente.
 Quando um worker não consegue decodificar a entrada registrada de uma
 execução nos parâmetros do workflow, ele informa
 `workflow_entry_arguments_mismatch` antes que qualquer código de workflow
-rode. O Server mantém a tarefa de workflow com falha como `replay_blocked`,
-com `replay_blocked_reason: worker_reported_replay_failure`, e não cria outra
-tentativa. A execução continua aberta, com sua entrada, seu histórico e seus
-prazos inalterados. Um erro lançado por um código de workflow que chegou a
+rode. A execução fica então bloqueada. Ela continua aberta, com sua entrada, seu
+histórico e seus prazos inalterados, e o Server tenta de novo sozinho. Um erro lançado por um código de workflow que chegou a
 começar é diferente: ele pode fazer a execução falhar.
 
 Para recuperar:
@@ -354,10 +351,10 @@ Para recuperar:
 3. Confirme que um worker elegível executa o código corrigido; consulte [Quando
    uma execução não consegue seguir o código
    novo](./features/versioning.md#blocked-run).
-4. Faça o [reparo](#repair) da execução selecionada.
+4. Espere a próxima tentativa, ou faça o [reparo](#repair) para tentar na hora.
 5. Verifique se a execução é retomada com sua entrada registrada e registra
-   seu resultado uma única vez. Se o novo código ainda recusar a entrada, leia
-   a nova recusa em vez de reparar de novo.
+   seu resultado uma única vez. Se o novo código ainda recusar a entrada,
+   `task_attention` da execução mostra a nova recusa.
 
 Consulte [Quando uma execução não consegue seguir o código
 novo](./features/versioning.md#blocked-run).

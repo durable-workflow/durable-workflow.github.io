@@ -76,7 +76,7 @@ trace、run、activity、attempt、request の ID は別々です。baggage は�
 | `timer_scheduled` | タイマーを待っています。 |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | シグナル、条件の変化、または子ワークフローを待っています。 |
 | `activity_running_without_task` | アクティビティが開いたタスクなしで実行中です。作業が二重に実行されないよう、修復は待機します。 |
-| `workflow_replay_blocked` | ワークフロータスクが記録済みの履歴をリプレイできません。たとえば互換性のないコード変更の後です。[コードを直して実行を修復](./features/versioning.md#blocked-run)してください。 |
+| `workflow_replay_blocked` | ワークフロータスクが記録済みの履歴をリプレイできません。たとえば互換性のないコード変更の後です。Server が自動的に再び試します。[合うコードをデプロイ](./features/versioning.md#blocked-run)してください。 |
 | `repair_needed` | 実行を続ける信頼できる手段がありません。たとえばリースの期限切れ、ディスパッチの失敗、タスクの欠落の後です。ワーカーが失敗を繰り返すワークフロータスクも含みます。 |
 | `closed` | 実行は終了しています。 |
 
@@ -95,7 +95,7 @@ trace、run、activity、attempt、request の ID は別々です。baggage は�
 | フィールド | 意味 |
 | --- | --- |
 | `operator_metrics.runs.replay_blocked` | `workflow_replay_blocked` の開いている実行。 |
-| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | 最も古いリプレイ停止中の実行の最終更新時刻と、その経過時間。 |
+| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | 最も長くブロックされている実行がブロックされた時刻と、その経過時間。 |
 | `operator_metrics.runs.repair_needed`, `operator_metrics.runs.oldest_repair_needed_at`, `operator_metrics.runs.max_repair_needed_age_ms` | `repair_needed` について同じもの。 |
 
 助言用のヘルスチェック `replay_blocked_runs`（カテゴリ `correctness`）は、リプレイ停止中の開いている実行がある間 `warning` を報告します。
@@ -112,7 +112,7 @@ Server は失敗したワークフロータスクを `GET /api/system/metrics` �
 
 ### 修復 {#repair}
 
-- `workflow_replay_blocked`: 記録済みの履歴をリプレイできるワークフローコードをデプロイし（[バージョニング](./features/versioning.md)を参照）、その後実行を修復します。
+- `workflow_replay_blocked`: 記録済みの履歴をリプレイできるワークフローコードをデプロイします（[バージョニング](./features/versioning.md)を参照）。実行は自動的に再開します。修復するとすぐに試します。
 - `repair_needed`: 実行を修復するか、修復パスに任せます（`dw system:repair-pass`）。Server は `POST /api/workflows/{workflowId}/runs/{runId}/repair` も受け付けます。
 
 修復の内容は[障害と復旧](./failures-and-recovery.md)を参照してください。
@@ -140,7 +140,7 @@ Waterline で対象の実行を開き、タイムラインで最後に記録さ�
 | `task_problem` | ワークフロータスクに現在の問題があります。保留中のタスクと最近の失敗を調べます。 |
 | `task_recovery_history` | 過去のワークフロータスクの問題について復旧履歴があります。その履歴と現在の稼働状態を確認します。 |
 | `repair_attention` | 実行に修復が必要です。欠落した処理や失敗した処理を確認し、上記の修復手順に従います。 |
-| `workflow_replay_blocked` | ワークフロータスクが履歴をリプレイできません。互換性のあるコードを復元して対象の実行を修復します。 |
+| `workflow_replay_blocked` | ワークフロータスクが履歴をリプレイできません。互換性のあるコードに戻すと、実行は自動的に再開します。 |
 | `no_compatible_worker` | キューのアクティブな Worker が示していない互換性マーカーが必要です。そのマーカーに対応する Worker を復旧します。 |
 | `no_update_capable_worker` | 準備済みタスクが受理済みの更新を運んでいますが、そのキューで実行の型を扱うアクティブな Worker のどれも受け取れません。`update_fleet_reason` が不足しているものを示します。`update_capability_missing`（どれも `workflow_updates` を示していない）、`protected_update_capability_missing`（どれも保護された更新引数を受け付けない）、`update_not_declared`（どれも更新の名前を宣言していない）です。更新ハンドラーを登録する Worker を起動します。Server 3.71.0 以降が報告します。 |
 | `workflow_build_draining` | タスクに割り当て停止中のビルドが必要です。処理を受け付ける場合はビルドを再開し、互換 Worker のポーリングを確認します。 |

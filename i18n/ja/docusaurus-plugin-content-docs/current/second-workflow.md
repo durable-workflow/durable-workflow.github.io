@@ -556,9 +556,9 @@ dw workflow:start --type=orders.process --task-queue=orders \
 
 `order-2` は待ち時間なしで出荷されます。`order-3` は 5 秒間待ってから、自分の承認を待ちます。
 
-`patched` を忘れると、`order-2` はコードが履歴と合わなくなった場所で止まります。Waterline には「Replay blocked」と、コード内の該当箇所が表示されます。コードを直すか元に戻して Worker を再起動し、`dw workflow:repair order-2` を実行してください。
+`patched` を忘れると、`order-2` はコードが履歴と合わなくなった場所で止まります。Waterline には「Replay blocked」と、コード内の該当箇所が表示されます。コードを直すか元に戻して、Worker を再起動してください。実行は遅くとも 1 分後に自動的に再開します。すぐに試すには `dw workflow:repair order-2` を実行します。
 
-実行はひとりでに再開しません。元のコードに戻しただけでも再開しません。修復の前に届いたシグナルは失われません。より大きな変更の規則は[バージョニング](./features/versioning.md)にあります。
+その間に届いたシグナルは失われません。より大きな変更の規則は[バージョニング](./features/versioning.md)にあります。
 
 ## 進まないとき {#when-something-does-not-move}
 

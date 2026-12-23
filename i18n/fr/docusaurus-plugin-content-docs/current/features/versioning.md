@@ -401,7 +401,7 @@ et il bloque l’exécution. Pour obtenir plutôt un avertissement :
 
 Le worker journalise alors l’étape et continue avec le résultat enregistré. Chaque
 SDK a aussi les valeurs « off » et « block ». Avec « block »,
-l’[exécution s’arrête](#blocked-run) jusqu’à ce que vous la répariez.
+l’[exécution s’arrête](#blocked-run) jusqu’à ce que le code convienne à nouveau.
 
 Un enregistrement ne couvre que le chemin suivi par cette exécution. Gardez-en
 un pour chaque chemin sur lequel vos exécutions ouvertes peuvent se trouver.
@@ -551,12 +551,16 @@ nouveau code.
 ## Quand une exécution ne peut pas suivre le nouveau code {#blocked-run}
 
 L’exécution s’arrête et reste ouverte, son historique inchangé. Waterline
-affiche « Replay blocked » et l’endroit dans le code. L’exécution ne reprend pas
-d’elle-même, même une fois que vous êtes revenu à l’ancien code :
+affiche « Replay blocked », l’endroit dans le code et l’heure du prochain essai.
 
-1. Déployez un code capable de rejouer l’exécution : l’ancien code, ou le
-   nouveau avec un appel à `patched()`.
-2. Lancez `dw workflow:repair <workflow-id>` pour chaque exécution bloquée.
+**Que faire :** déployez un code capable de rejouer l’exécution : l’ancien code, ou
+le nouveau avec un appel à `patched()`. L’exécution reprend alors d’elle-même : le
+Server réessaie sans cesse, à cinq minutes d’intervalle au plus, et environ dans la
+minute qui suit le démarrage d’un nouveau worker. Pour réessayer tout de suite,
+lancez `dw workflow:repair <workflow-id>`.
+
+Server 3.75.1 et les versions antérieures ne réessaient pas. Avec elles, lancez
+`dw workflow:repair` pour chaque exécution bloquée après avoir déployé le bon code.
 
 Un signal arrivé pendant que l’exécution était bloquée n’est pas perdu. Si
 l’exécution attend avec une limite de temps, le signal compte s’il est arrivé

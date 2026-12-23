@@ -145,9 +145,9 @@ tarefas na mesma hora, e ninguém mais as assume. Não o use em uma implantaçã
 normal.
 
 Sem build IDs, inicie os workers antigos e pare os novos. Uma execução que já
-deu um passo novo fica então bloqueada, e você a
-[repara](../features/versioning.md#blocked-run) quando o código certo estiver de
-volta.
+deu um passo novo fica então
+[bloqueada](../features/versioning.md#blocked-run) até o código certo estar de volta.
+Depois ela continua sozinha.
 
 ## Substitua os Servers {#replace-servers}
 

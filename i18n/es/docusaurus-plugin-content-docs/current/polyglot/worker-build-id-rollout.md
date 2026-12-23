@@ -146,9 +146,9 @@ recibir tareas al instante, y nadie más se hace cargo de ellas. No lo uses en u
 despliegue normal.
 
 Sin ID de compilación, arranca los workers antiguos y detén los nuevos. Una
-ejecución que ya ha dado un paso nuevo queda entonces bloqueada, y la
-[reparas](../features/versioning.md#blocked-run) cuando vuelve a estar el código
-correcto.
+ejecución que ya ha dado un paso nuevo queda entonces
+[bloqueada](../features/versioning.md#blocked-run) hasta que vuelva a estar el código
+correcto. Después continúa por sí sola.
 
 ## Sustituir los Servers {#replace-servers}
 

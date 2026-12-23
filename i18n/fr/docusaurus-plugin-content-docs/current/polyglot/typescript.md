@@ -1495,8 +1495,8 @@ l’annonce ; voir [JSON dans les SDK](./worker-without-sdk.md#first-party-sdks)
 Un workflow qui lève une erreur fait échouer son exécution. Une forme que le
 protocole ne peut pas exprimer, comme une attente concurrente non groupée, fait
 plutôt échouer la tâche de workflow avec un refus typé. L’exécution reste
-ouverte. Déployez un code corrigé, puis
-[réparez l’exécution](../features/versioning.md#blocked-run).
+ouverte. Déployez un code corrigé, et
+[l’exécution reprend](../features/versioning.md#blocked-run).
 
 ## Si quelque chose ne fonctionne pas {#troubleshooting}
 
@@ -1508,7 +1508,7 @@ ouverte. Déployez un code corrigé, puis
 | `HTTP 409 (instance_already_started)` | Démarrez chaque workflow avec un nouveau `workflowId`. |
 | `workflow "..." waits: no worker ...` | Les noms cités dans le message ne correspondent pas : la `taskQueue`, ou le nom du workflow ou de l’activité. |
 | Le client attend et le worker affiche `workflow task failed` | Corrigez ce que le message indique et redémarrez le worker. L’exécution reprend toute seule. |
-| `workflow task failed` avec `NondeterminismError` | Vous avez modifié le code d’un workflow qui a des exécutions ouvertes. Conservez pour elles les anciennes étapes avec [`ctx.patched()`](../features/versioning.md), redémarrez le worker et [réparez l’exécution](../features/versioning.md#blocked-run). |
+| `workflow task failed` avec `NondeterminismError` | Vous avez modifié le code d’un workflow qui a des exécutions ouvertes. Conservez pour elles les anciennes étapes avec [`ctx.patched()`](../features/versioning.md) et redémarrez le worker. [L’exécution reprend d’elle-même](../features/versioning.md#blocked-run). |
 | Le worker affiche `activity attempt failed` | Dans le message, `next` indique si une autre tentative suit. La `retryPolicy` de l’activité fixe le nombre de tentatives. |
 
 ## Tester des workflows dans le processus {#in-process-tests}

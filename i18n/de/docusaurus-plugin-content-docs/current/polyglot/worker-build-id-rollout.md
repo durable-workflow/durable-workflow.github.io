@@ -149,9 +149,8 @@ mehr, und niemand sonst übernimmt sie. Verwenden Sie den Befehl nicht bei einer
 normalen Bereitstellung.
 
 Ohne Build-IDs starten Sie die alten Worker und halten die neuen an. Ein Lauf,
-der schon einen neuen Schritt gemacht hat, ist dann blockiert. Sie [reparieren
-ihn](../features/versioning.md#blocked-run), wenn der richtige Code wieder da
-ist.
+der schon einen neuen Schritt gemacht hat, ist dann [blockiert](../features/versioning.md#blocked-run),
+bis der richtige Code wieder da ist. Dann geht er von selbst weiter.
 
 ## Die Server ersetzen {#replace-servers}
 

@@ -148,9 +148,9 @@ plus aucune tâche, et personne d’autre ne les reprend. Ne l’utilisez pas lo
 d’un déploiement normal.
 
 Sans identifiants de build, démarrez les anciens workers et arrêtez les
-nouveaux. Une exécution qui a déjà franchi une nouvelle étape est alors bloquée,
-et vous la [réparez](../features/versioning.md#blocked-run) quand le bon code
-est de retour.
+nouveaux. Une exécution qui a déjà franchi une nouvelle étape est alors
+[bloquée](../features/versioning.md#blocked-run) jusqu’au retour du bon code. Elle
+reprend ensuite d’elle-même.
 
 ## Remplacer les Servers {#replace-servers}
 

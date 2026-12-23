@@ -99,7 +99,7 @@ signal, timer і дочірні workflow в порядку подій, коже�
 | `timer_scheduled` | Чекає на таймер. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Чекає на сигнал, зміну умови або дочірній workflow. |
 | `activity_running_without_task` | Активність виконується без відкритого завдання. Відновлення чекає, щоб робота не виконалася двічі. |
-| `workflow_replay_blocked` | Завдання workflow не може відтворити записану історію, наприклад після несумісної зміни коду. [Виправте код і відновіть запуск](./features/versioning.md#blocked-run). |
+| `workflow_replay_blocked` | Завдання workflow не може відтворити записану історію, наприклад після несумісної зміни коду. Server пробує знову сам. [Розгорніть код, який підходить](./features/versioning.md#blocked-run). |
 | `repair_needed` | Запуск не має надійного способу продовжити, наприклад після простроченої оренди, невдалої доставки або відсутнього завдання. Сюди входять і завдання workflow, які раз у раз зазнають збою у worker. |
 | `closed` | Запуск закрито. |
 
@@ -118,7 +118,7 @@ signal, timer і дочірні workflow в порядку подій, коже�
 | Поле | Значення |
 | --- | --- |
 | `operator_metrics.runs.replay_blocked` | Відкриті запуски в `workflow_replay_blocked`. |
-| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | Останнє оновлення найдавнішого заблокованого запуску та його вік. |
+| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | Відколи заблоковано запуск, який заблокований найдовше, і як довго це триває. |
 | `operator_metrics.runs.repair_needed`, `operator_metrics.runs.oldest_repair_needed_at`, `operator_metrics.runs.max_repair_needed_age_ms` | Те саме для `repair_needed`. |
 
 Дорадча перевірка стану `replay_blocked_runs` (категорія `correctness`) повідомляє `warning`, доки будь-який відкритий запуск заблоковано на відтворенні.
@@ -135,7 +135,7 @@ Server повідомляє про невдалі завдання workflow у `
 
 ### Відновлення {#repair}
 
-- `workflow_replay_blocked`: розгорніть код workflow, який може відтворити записану історію (див. [Версіонування](./features/versioning.md)), а потім відновіть запуск.
+- `workflow_replay_blocked`: розгорніть код workflow, який може відтворити записану історію (див. [Версіонування](./features/versioning.md)), і запуск продовжиться сам. Repair пробує його одразу.
 - `repair_needed`: відновіть запуск або дайте це зробити проходу відновлення (`dw system:repair-pass`). Server також приймає `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
 
 Що робить відновлення, описано в [Збоях і відновленні](./failures-and-recovery.md).
@@ -163,7 +163,7 @@ Server повідомляє про невдалі завдання workflow у `
 | `task_problem` | У запуску є активна проблема із завданням workflow. Перевірте завдання в очікуванні та його останні збої. |
 | `task_recovery_history` | В історії записано відновлення після попередньої проблеми із завданням workflow. Перегляньте цей запис і перевірте поточний стан. |
 | `repair_attention` | Запуск потребує відновлення. Перевірте відсутню або невдалу роботу й виконайте процедуру відновлення вище. |
-| `workflow_replay_blocked` | Завдання workflow не може відтворити історію. Відновіть сумісний код, а потім відновіть вибраний запуск. |
+| `workflow_replay_blocked` | Завдання workflow не може відтворити історію. Поверніть сумісний код. Далі запуск продовжиться сам. |
 | `no_compatible_worker` | Завданню потрібен маркер сумісності, якого не оголошують активні воркери черги. Відновіть воркер із потрібним маркером. |
 | `no_update_capable_worker` | Готове завдання несе прийняте оновлення, але жоден активний воркер для типу запуску в його черзі не може його взяти. `update_fleet_reason` каже, чого бракує: `update_capability_missing` (жоден не оголошує `workflow_updates`), `protected_update_capability_missing` (жоден не приймає захищені аргументи оновлення) або `update_not_declared` (жоден не оголошує назву оновлення). Запустіть воркер, який реєструє обробник оновлення. Server 3.71.0 і новіші повідомляють про це. |
 | `workflow_build_draining` | Завданню потрібна збірка, приймання роботи для якої призупинено. Відновіть видачу для збірки за потреби й перевірте, що сумісний воркер опитує чергу. |

@@ -401,7 +401,7 @@ blockiert dann den Lauf. So erhalten Sie stattdessen eine Warnung:
 
 Der Worker protokolliert dann den Schritt und macht mit dem aufgezeichneten
 Ergebnis weiter. Jedes SDK hat außerdem die Werte „off“ und „block“. Bei „block“
-[hält der Lauf an](#blocked-run), bis Sie ihn reparieren.
+[hält der Lauf an](#blocked-run), bis der Code wieder passt.
 
 Eine Aufzeichnung deckt nur den Weg ab, den dieser Lauf genommen hat. Bewahren
 Sie eine für jeden Weg auf, auf dem Ihre offenen Läufe sein können. Bevor Sie zu
@@ -548,12 +548,17 @@ alte Eingabe weiter, bis jeder Workflow mit dem neuen Code fortgesetzt wurde.
 ## Wenn ein Lauf dem neuen Code nicht folgen kann {#blocked-run}
 
 Der Lauf hält an und bleibt offen, seine Historie bleibt unverändert. Waterline
-zeigt „Replay blocked“ und die Stelle im Code. Der Lauf geht nicht von selbst
-weiter, auch nicht, nachdem Sie zum alten Code zurückgekehrt sind:
+zeigt „Replay blocked“, die Stelle im Code und wann der nächste Versuch ist.
 
-1. Stellen Sie Code bereit, der den Lauf wiedergeben kann: den alten Code oder
-   den neuen mit einem `patched()`-Aufruf.
-2. Führen Sie für jeden blockierten Lauf `dw workflow:repair <workflow-id>` aus.
+**Was zu tun ist:** Stellen Sie Code bereit, der den Lauf wiedergeben kann: den
+alten Code oder den neuen mit einem `patched()`-Aufruf. Der Lauf geht dann von
+selbst weiter. Der Server versucht ihn immer wieder, im Abstand von höchstens fünf
+Minuten, und etwa innerhalb einer Minute, nachdem ein neuer Worker gestartet ist.
+Um es sofort zu versuchen, führen Sie `dw workflow:repair <workflow-id>` aus.
+
+Server 3.75.1 und ältere versuchen es nicht erneut. Führen Sie dort
+`dw workflow:repair` für jeden blockierten Lauf aus, nachdem Sie den richtigen Code
+bereitgestellt haben.
 
 Ein Signal, das eintraf, während der Lauf blockiert war, geht nicht verloren.
 Wartet der Lauf mit einem Zeitlimit, zählt das Signal, wenn es vor dessen Ablauf

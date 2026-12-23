@@ -1495,8 +1495,8 @@ anbietet; siehe [JSON in den SDKs](./worker-without-sdk.md#first-party-sdks).
 Ein Workflow, der wirft, lässt seinen Run scheitern. Eine Form, die das
 Protokoll nicht ausdrücken kann, etwa ein ungruppiertes nebenläufiges Warten,
 lässt stattdessen den Workflow-Task mit einer typisierten Ablehnung scheitern.
-Der Run bleibt offen. Stellen Sie korrigierten Code bereit und
-[reparieren Sie dann den Run](../features/versioning.md#blocked-run).
+Der Run bleibt offen. Stellen Sie korrigierten Code bereit, und
+[der Run geht weiter](../features/versioning.md#blocked-run).
 
 ## Wenn etwas nicht funktioniert {#troubleshooting}
 
@@ -1508,7 +1508,7 @@ Der Run bleibt offen. Stellen Sie korrigierten Code bereit und
 | `HTTP 409 (instance_already_started)` | Starten Sie jeden Workflow mit einer neuen `workflowId`. |
 | `workflow "..." waits: no worker ...` | Die Namen in der Meldung stimmen nicht überein: die `taskQueue` oder der Name des Workflows oder der Aktivität. |
 | Der Client wartet, und der Worker gibt `workflow task failed` aus | Beheben Sie, was die Meldung nennt, und starten Sie den Worker neu. Der Run läuft von selbst weiter. |
-| `workflow task failed` mit `NondeterminismError` | Sie haben den Code eines Workflows geändert, der offene Runs hat. Behalten Sie die alten Schritte für diese Runs mit [`ctx.patched()`](../features/versioning.md) bei, starten Sie den Worker neu und [reparieren Sie den Run](../features/versioning.md#blocked-run). |
+| `workflow task failed` mit `NondeterminismError` | Sie haben den Code eines Workflows geändert, der offene Runs hat. Behalten Sie die alten Schritte für diese Runs mit [`ctx.patched()`](../features/versioning.md) bei, und starten Sie den Worker neu. [Der Run geht von selbst weiter](../features/versioning.md#blocked-run). |
 | Der Worker gibt `activity attempt failed` aus | `next` in der Meldung sagt, ob ein weiterer Versuch folgt. Die `retryPolicy` der Aktivität legt fest, wie viele Versuche sie hat. |
 
 ## Workflows im Prozess testen {#in-process-tests}
