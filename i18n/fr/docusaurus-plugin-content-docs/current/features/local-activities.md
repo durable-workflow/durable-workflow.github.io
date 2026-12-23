@@ -216,9 +216,10 @@ pub fn configure(worker: Worker) -> Worker {
 
 Rust SDK 3.1.0 et versions ultérieures. Le worker s’y inscrit avec
 `Worker::local_activities(true)` et enregistre l’activité avec les méthodes
-d’enregistrement ordinaires. Les callbacks asynchrones doivent rendre la main
-à Tokio. Consultez [Activités locales](../polyglot/rust.md#local-activities)
-dans le guide du SDK Rust.
+d’enregistrement ordinaires. Les callbacks asynchrones doivent rendre la main à
+Tokio. Consultez [Activités
+locales](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)
+dans la documentation Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

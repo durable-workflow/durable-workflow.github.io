@@ -254,8 +254,8 @@ async fn charged_orders(client: &Client) -> durable_workflow::Result<()> {
 `SearchAttributeUpdate` は、`keyword`、`string`、`int`、`float`、`bool`、`datetime`、
 `keyword_list` で型付きの値を設定し、`delete` でキーを削除します。
 `WorkflowStartOptions::search_attributes(update)` は開始時に検索属性を設定し、開始時の `delete` は
-何かが送信される前に拒否されます。Rust SDK は検索属性を登録しません。Rust SDK ガイドの
-[ワークフローの一覧と実行の完全な履歴](../polyglot/rust.md#workflow-lists-and-history)を
+何かが送信される前に拒否されます。Rust SDK は検索属性を登録しません。Rust ドキュメントの
+[ワークフローの一覧と実行の完全な履歴](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history)を
 参照してください。
 
 </TabItem>

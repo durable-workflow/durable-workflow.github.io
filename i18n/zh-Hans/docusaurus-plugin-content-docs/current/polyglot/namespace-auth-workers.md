@@ -93,7 +93,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
 ```
 
 CLI 的 `dw namespace:create` 可以完成同样的操作，[Go](https://go.durable-workflow.com/sdk/client/#Client.CreateNamespace)、PHP、[Python](./python.md#namespaces)、
-[Rust](./rust.md#namespaces) 和
+[Rust](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#namespaces) 和
 [TypeScript](./typescript.md#namespaces) SDK 的客户端也可以。
 
 命名空间名称会规范化为小写，可以包含字母、数字、点、下划线和连字符。规范化后名称必须唯一。例如先创建 `Production` 再创建 `production`，会产生 `reason: "namespace_already_exists"` 冲突。

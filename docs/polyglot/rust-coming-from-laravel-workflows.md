@@ -332,7 +332,7 @@ assertions chain.
 
 Test workflow code itself with `durable_workflow_laravel::durable_workflow::testing::WorkflowEnvironment`, which runs
 workflows and activities without a Server and replays recorded histories. See
-[Offline tests and replay](./rust.md#offline-testing-and-replay).
+[Offline tests and replay](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html).
 
 ## Move a workflow over {#move-a-workflow-over}
 

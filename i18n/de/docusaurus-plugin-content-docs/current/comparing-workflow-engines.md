@@ -88,7 +88,7 @@ Das Programmiermodell ist ähnlich. Beide kennen Workflows, Aktivitäten, [Signa
 | | Durable Workflow | Temporal |
 | --- | --- | --- |
 | **Worker-Protokoll** | Dokumentierte HTTP- und JSON-Anfragen | gRPC, definiert in [Protobuf-Dateien](https://docs.temporal.io/self-hosted-guide/server-frontend-api-reference) |
-| **Eine Sprache hinzufügen** | Einen HTTP-Client schreiben und die [Konformitätsprüfungen](./platform-conformance.md) bestehen | gRPC-Stubs generieren oder auf dem gemeinsamen [Core SDK](https://github.com/temporalio/sdk-rust) aufbauen |
+| **Eine Sprache hinzufügen** | Einen HTTP-Client schreiben und die [Konformitätsprüfungen](https://github.com/durable-workflow/.github/tree/main/conformance) bestehen | gRPC-Stubs generieren oder auf dem gemeinsamen [Core SDK](https://github.com/temporalio/sdk-rust) aufbauen |
 | **Innenleben der SDKs** | Jedes SDK ist in seiner eigenen Sprache geschrieben | Die SDKs für .NET, Python, Ruby und TypeScript [teilen sich einen in Rust geschriebenen Kern](https://github.com/temporalio/sdk-rust) |
 | **Kleinste Produktionsumgebung** | Ein Container und seine Datenbank. Der Server legt seine Tabellen selbst an | [Ein Server-Container, PostgreSQL oder MySQL, ein Schema-Werkzeug und ein UI-Container](https://docs.temporal.io/self-hosted-guide/small-deployment) |
 | **SQLite** | Unterstützt für einen einzelnen Server | [Nur für Entwicklung und Tests](https://docs.temporal.io/self-hosted-guide/small-deployment) |
@@ -99,7 +99,7 @@ Das Programmiermodell ist ähnlich. Beide kennen Workflows, Aktivitäten, [Signa
 
 **Wählen Sie Durable Workflow**, wenn Sie einen einzelnen Server neben Ihrer Anwendung betreiben möchten, ein Worker-Protokoll, das Sie mit gewöhnlichen HTTP-Werkzeugen lesen und debuggen können, oder einen Worker in einer Sprache, für die es noch kein SDK gibt.
 
-„Einfaches HTTP“ hat einen Haken. Payloads stecken standardmäßig als [Avro](./polyglot/avro-value-protocol.md) im JSON. Die fünf SDKs erledigen das für Sie. Ein Worker in einer anderen Sprache braucht eine Avro-Bibliothek, oder Sie schalten auf dem Server die [Avro-JSON-Option](./polyglot/avro-json-workers.md) ein.
+„Einfaches HTTP“ hat einen Haken. Payloads stecken standardmäßig als [Avro](./polyglot/avro-value-protocol.md) im JSON. Die fünf SDKs erledigen das für Sie. Ein Worker in einer anderen Sprache braucht eine Avro-Bibliothek, oder Sie schalten auf dem Server die [JSON-Option](./polyglot/worker-without-sdk.md) ein.
 
 ### Restate {#restate}
 

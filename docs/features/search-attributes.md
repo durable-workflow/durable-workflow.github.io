@@ -263,8 +263,8 @@ async fn charged_orders(client: &Client) -> durable_workflow::Result<()> {
 `float`, `bool`, `datetime` and `keyword_list`, and removes keys with
 `delete`. `WorkflowStartOptions::search_attributes(update)` sets them at
 start, where a `delete` is refused before anything is sent. The Rust SDK
-doesn't register them. See [Workflow lists and history](../polyglot/rust.md#workflow-lists-and-history)
-in the Rust SDK guide.
+doesn't register them. See [Workflow lists and history](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history)
+in the Rust documentation.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

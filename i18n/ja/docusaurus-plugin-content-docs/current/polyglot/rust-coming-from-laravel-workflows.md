@@ -262,7 +262,7 @@ async fn checkout_starts_the_workflow(app: Application) {
 
 fake は開始、シグナル、クエリ、更新、結果の待機、キャンセルを記録します。クエリ、更新、結果には、`set_query_result`、`set_update_result`、`set_workflow_result` で設定した値を返します。アサーションは `assert_workflow_started`、`assert_workflow_started_with`、`assert_workflow_started_where`、`assert_workflow_started_times`、`assert_workflow_not_started`、`assert_nothing_started`、`assert_signal_sent`、`assert_signal_sent_with`、`assert_signal_not_sent`、`assert_query_requested`、`assert_query_requested_with`、`assert_update_requested`、`assert_update_requested_with`、`assert_result_requested`、`assert_cancel_requested` です。各アサーションは fake を返すため、アサーションをつなげて書けます。
 
-ワークフローのコード自体は `durable_workflow_laravel::durable_workflow::testing::WorkflowEnvironment` でテストします。これは Server なしでワークフローとアクティビティを実行し、記録された履歴をリプレイします。[オフラインテストとリプレイ](./rust.md#offline-testing-and-replay)を参照してください。
+ワークフローのコード自体は `durable_workflow_laravel::durable_workflow::testing::WorkflowEnvironment` でテストします。これは Server なしでワークフローとアクティビティを実行し、記録された履歴をリプレイします。[オフラインテストとリプレイ](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)を参照してください。
 
 ## ワークフローを移す {#move-a-workflow-over}
 

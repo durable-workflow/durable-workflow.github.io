@@ -2351,7 +2351,6 @@ suite can share one registration across many histories.
 <div
   data-public-payload-codec-contract="avro-only"
   data-payload-codec="avro"
-  data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   Every payload that crosses the worker-protocol boundary is codec-tagged.
   Durable Workflow has one public payload codec: <code data-payload-codec-field="codec">avro</code>.

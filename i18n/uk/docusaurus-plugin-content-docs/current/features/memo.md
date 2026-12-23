@@ -231,11 +231,11 @@ async fn read_memo(client: &Client) -> durable_workflow::Result<()> {
 }
 ```
 
-`WorkflowStartOptions::memo(key, value)` задає запис memo під час запуску
-через `start_workflow_with_options` або signal-with-start. Опис workflow
-містить memo у своїх сирих (raw) полях. Див.
-[Списки workflow та повна історія запуску](../polyglot/rust.md#workflow-lists-and-history)
-у посібнику з Rust SDK.
+`WorkflowStartOptions::memo(key, value)` задає запис memo під час запуску через
+`start_workflow_with_options` або signal-with-start. Опис workflow містить memo
+у своїх сирих (raw) полях. Див. [Списки workflow та повна історія
+запуску](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history)
+у документації Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

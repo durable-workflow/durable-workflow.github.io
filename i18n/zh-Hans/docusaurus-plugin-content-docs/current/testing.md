@@ -178,8 +178,8 @@ pub async fn test_charge_order() -> Result<()> {
 `testing::WorkflowEnvironment` 在当前进程中运行已注册的工作流和活动，无需 Server。`run_activity()`
 运行一次活动尝试，`mock_activity()` 显式替换一个活动，`run_workflow()` 把工作流运行到完成，
 并跳过定时器和重试延迟。`from_worker(worker)` 复用应用的注册。信号、子工作流、Worker 会话、
-continue-as-new 和取消需要集成测试；对于它们，该环境会返回 `Error::Testing`。参见 Rust SDK 指南中的
-[离线测试与重放](./polyglot/rust.md#offline-testing-and-replay)。
+continue-as-new 和取消需要集成测试；对于它们，该环境会返回 `Error::Testing`。参见 Rust 文档中的
+[离线测试与重放](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -201,7 +201,7 @@ dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.
 ```
 
 `--port=0` 会选择一个空闲端口并打印端点。每次运行请使用一个新的数据目录，这样各测试就看不到彼此的工作流。
-其选项参见 [`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server)。
+其选项参见 [`dw server:start-dev`](./polyglot/cli.mdx#server-start-dev)。
 
 开发 Server 能测试进程内运行测试不到的东西：协议和能力检查、任务租约和重试、基于 Server 时钟的定时器、
 信号、更新、子工作流、Worker 会话、外部载荷存储和历史导出。
@@ -366,7 +366,7 @@ pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), 
 
 `WorkflowEnvironment::replay` 针对导出运行已注册的工作流，而不调用活动。分歧会返回
 `Error::NonDeterministicReplay`，其中包含该步骤的序号以及预期和实际的命令。打开运行的导出可能报告一个待处理的前缀而不是完成；
-请断言你预期的结果。参见 Rust SDK 指南中的[重放导出的运行](./polyglot/rust.md#rust-replay-export)。
+请断言你预期的结果。参见 Rust 文档中的[重放导出的运行](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

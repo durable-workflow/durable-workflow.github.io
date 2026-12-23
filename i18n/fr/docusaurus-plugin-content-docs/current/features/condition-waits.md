@@ -189,8 +189,8 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 premier. Pour un prédicat,
 `wait_condition!(ctx, "key", timeout: ..., predicate)` renvoie
 `ConditionWaitResult::TimedOut`. Consultez [Échéances des attentes de
-condition](../polyglot/rust.md#condition-wait-deadlines) dans le guide du SDK
-Rust.
+condition](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowContext.html#method.wait_condition)
+dans la documentation Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

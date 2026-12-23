@@ -210,7 +210,7 @@ pub fn register(worker: &mut Worker) {
 `condition` і `group`; `ctx.join()` є псевдонімом. Невдача повертає
 `Error::ParallelFailed` зі шляхом невдалого учасника та сусідніми
 учасниками, що завершилися. Див.
-[Паралельні групи в Rust](../polyglot/rust.md#deterministic-parallel-groups).
+[Паралельні групи в Rust](https://rust.durable-workflow.com/durable_workflow/guide/parallel/index.html).
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -384,7 +384,7 @@ pub fn register(worker: &mut Worker) {
 
 `handle.await_result()` чекає на учасника, що програв, а `handle.cancel()`
 скасовує його. Див.
-[Вибір у Rust](../polyglot/rust.md#durable-first-completion-selection).
+[Вибір у Rust](https://rust.durable-workflow.com/durable_workflow/guide/parallel/index.html#the-first-of-two).
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

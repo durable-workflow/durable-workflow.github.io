@@ -307,13 +307,12 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Le worker s’y inscrit avec
-`Worker::worker_sessions(true)` et liste les exigences qu’il satisfait avec
-`capabilities(...)`. À l’intérieur d’une activité, `ctx.worker_session()`
-renvoie le handle de la session. Les activités locales ne peuvent pas
-utiliser le routage par session. Consultez
-[Sessions de worker](../polyglot/rust.md#worker-sessions) dans le guide du
-SDK Rust.
+Le worker s’y inscrit avec `Worker::worker_sessions(true)` et liste les
+exigences qu’il satisfait avec `capabilities(...)`. À l’intérieur d’une
+activité, `ctx.worker_session()` renvoie le handle de la session. Les activités
+locales ne peuvent pas utiliser le routage par session. Consultez [Sessions de
+worker](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)
+dans la documentation Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

@@ -173,8 +173,8 @@ pub fn configure(worker: Worker) -> Result<Worker> {
 
 Rust SDK 3.4.0 以降。キャッシュは既定で無効です。キャッシュが保持するのはエンコードされた履歴で
 あり、動作中のワークフローインスタンスではありません。リプレイのたびに新しいスナップショットが
-デコードされます。`Worker::sticky_cache_metrics()` はその件数を返します。Rust SDK ガイドの
-[上限付きのスティッキー実行](../polyglot/rust.md#bounded-sticky-execution)を参照してください。
+デコードされます。`Worker::sticky_cache_metrics()` はその件数を返します。Rust ドキュメントの
+[上限付きのスティッキー実行](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

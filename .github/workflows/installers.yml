@@ -8,6 +8,8 @@ on:
       - static/stable-releases.json
       - scripts/installer-source.json
       - scripts/check-installer-source.test.js
+      - scripts/update-cli-commands.js
+      - src/generated/cli-commands.mdx
       - .github/workflows/installers.yml
   schedule:
     # Weekly, so a change to published release assets or attestations is
@@ -58,6 +60,8 @@ jobs:
             "dw $CLI_VERSION ("*) ;;
             *) echo "installed dw is not $CLI_VERSION: $actual" >&2; exit 1 ;;
           esac
+      - name: Compare the command reference with this dw
+        run: node scripts/update-cli-commands.js --check --dw "$RUNNER_TEMP/dw-bin/dw"
       - name: Refuse a release signed by another workflow
         env:
           GH_TOKEN: ${{ github.token }}

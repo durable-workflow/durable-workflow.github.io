@@ -128,7 +128,7 @@ el código del otro.
 | | Durable Workflow | Temporal |
 | --- | --- | --- |
 | **Protocolo de workers** | Solicitudes HTTP y JSON documentadas | gRPC, definido en [archivos protobuf](https://docs.temporal.io/self-hosted-guide/server-frontend-api-reference) |
-| **Añadir un lenguaje** | Escribe un cliente HTTP y supera las [pruebas de conformidad](./platform-conformance.md) | Genera stubs de gRPC, o parte del [Core SDK](https://github.com/temporalio/sdk-rust) compartido |
+| **Añadir un lenguaje** | Escribe un cliente HTTP y supera las [pruebas de conformidad](https://github.com/durable-workflow/.github/tree/main/conformance) | Genera stubs de gRPC, o parte del [Core SDK](https://github.com/temporalio/sdk-rust) compartido |
 | **SDK por dentro** | Cada SDK está escrito en su propio lenguaje | Los SDK de .NET, Python, Ruby y TypeScript [comparten un núcleo escrito en Rust](https://github.com/temporalio/sdk-rust) |
 | **Instalación mínima en producción** | Un contenedor y su base de datos. El Server crea sus propias tablas | [Un contenedor del servidor, PostgreSQL o MySQL, una herramienta de esquema y un contenedor de la interfaz](https://docs.temporal.io/self-hosted-guide/small-deployment) |
 | **SQLite** | Admitido con un solo Server | [Solo para desarrollo y pruebas](https://docs.temporal.io/self-hosted-guide/small-deployment) |
@@ -145,7 +145,7 @@ que todavía no tiene SDK.
 Lo de «HTTP corriente» tiene una salvedad. Por defecto, los payloads viajan dentro del JSON en formato
 [Avro](./polyglot/avro-value-protocol.md). Los cinco SDK se encargan de eso por ti. Un worker en otro
 lenguaje necesita una biblioteca Avro, o puedes activar la
-[opción Avro JSON](./polyglot/avro-json-workers.md) en el Server.
+[opción JSON](./polyglot/worker-without-sdk.md) en el Server.
 
 ### Restate {#restate}
 

@@ -199,12 +199,12 @@ pub async fn test_charge_order() -> Result<()> {
 aktuellen Prozess aus, ohne Server. `run_activity()` führt einen
 Aktivitätsversuch aus, `mock_activity()` ersetzt eine Aktivität explizit, und
 `run_workflow()` führt einen Workflow bis zum Abschluss aus und überspringt
-dabei Timer- und Wiederholungsverzögerungen. `from_worker(worker)` verwendet
-die Registrierungen einer Anwendung wieder. Signale, Kind-Workflows,
+dabei Timer- und Wiederholungsverzögerungen. `from_worker(worker)` verwendet die
+Registrierungen einer Anwendung wieder. Signale, Kind-Workflows,
 Worker-Sitzungen, Continue-as-new und Abbruch brauchen Integrationstests; die
-Umgebung gibt für sie `Error::Testing` zurück. Siehe
-[Offline-Tests und Replay](./polyglot/rust.md#offline-testing-and-replay) im
-Rust-SDK-Leitfaden.
+Umgebung gibt für sie `Error::Testing` zurück. Siehe [Offline-Tests und
+Replay](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)
+in der Rust-Dokumentation.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -232,7 +232,7 @@ dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.
 `--port=0` wählt einen freien Port und gibt den Endpunkt aus. Verwenden Sie pro
 Lauf ein frisches Datenverzeichnis, damit Tests die Workflows der anderen nicht
 sehen. Die Optionen beschreibt
-[`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server).
+[`dw server:start-dev`](./polyglot/cli.mdx#server-start-dev).
 
 Ein Entwicklungsserver testet, was ein Lauf im Prozess nicht kann: Protokoll-
 und Fähigkeitsprüfungen, Task-Leases und Wiederholungen, Timer auf der Uhr des
@@ -429,14 +429,14 @@ pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), 
 }
 ```
 
-`WorkflowEnvironment::replay` führt den registrierten Workflow gegen den
-Export aus, ohne Aktivitäten aufzurufen. Eine Abweichung gibt
+`WorkflowEnvironment::replay` führt den registrierten Workflow gegen den Export
+aus, ohne Aktivitäten aufzurufen. Eine Abweichung gibt
 `Error::NonDeterministicReplay` mit der Sequenz des Schritts und den erwarteten
 und tatsächlichen Befehlen zurück. Der Export eines offenen Laufs kann statt
 eines Abschlusses ein offenes Präfix melden; prüfen Sie das Ergebnis, das Sie
-erwarten. Siehe
-[Einen exportierten Lauf abspielen](./polyglot/rust.md#rust-replay-export) im
-Rust-SDK-Leitfaden.
+erwarten. Siehe [Einen exportierten Lauf
+abspielen](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)
+in der Rust-Dokumentation.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

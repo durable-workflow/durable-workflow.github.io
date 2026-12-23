@@ -195,8 +195,8 @@ attempt, `mock_activity()` replaces an activity explicitly, and
 delays. `from_worker(worker)` reuses an application's registrations. Signals,
 children, worker sessions, continue-as-new and cancellation need integration
 tests; the environment returns `Error::Testing` for them. See
-[Offline tests and replay](./polyglot/rust.md#offline-testing-and-replay) in
-the Rust SDK guide.
+[Offline tests and replay](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html) in
+the Rust documentation.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -222,7 +222,7 @@ dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.
 
 `--port=0` picks a free port and prints the endpoint. Use a fresh data
 directory per run, so tests don't see each other's workflows. See
-[`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server)
+[`dw server:start-dev`](./polyglot/cli.mdx#server-start-dev)
 for its options.
 
 A development Server tests what an in-process run can't: protocol and
@@ -413,8 +413,8 @@ export without calling activities. A divergence returns
 `Error::NonDeterministicReplay` with the step's sequence and the expected and
 actual commands. An open run's export can report a pending prefix instead of
 completion; assert the outcome you expect. See
-[Replay an exported run](./polyglot/rust.md#rust-replay-export) in the Rust
-SDK guide.
+[Replay an exported run](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html) in the Rust
+documentation.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

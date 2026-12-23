@@ -134,12 +134,3 @@ Die Modelle sind jedoch nicht austauschbar.
 Waterline verwendet eine normalisierte Tabelle für beide Modi und zeigt Modus,
 Lebenszyklus, Kopf-/Cursor-Offsets, Anzahl ausstehender Elemente, Richtung und
 Fehler. Es stellt Service-Ausgabestreams nicht als eingehenden Workflow-Posteingang dar.
-
-## Qualifizierung {#qualification}
-
-Das öffentliche [Workflow-Stream-Szenariomanifest](/platform-conformance/workflow-stream-runtime-scenarios.json)
-verlangt Läufe mit veröffentlichten Artefakten für einen PHP-Erzeuger mit Python-
-und Rust-Verbrauchern, Neustart des erzeugenden Workers, Wiederverbindung des
-Verbrauchers, Lebenszyklus/Rückstaukontrolle/Abbruch und externe Nutzlastreferenzen.
-Ein Release-Ergebnis muss jedes erforderliche Szenario aufzeichnen. Reine
-Quellcode-Unit-Tests sind kein Konformitätsnachweis.

@@ -176,7 +176,7 @@ pub async fn observe(client: &Client) -> durable_workflow::Result<Value> {
 
 `describe()` は現在の実行を読み取り、`describe_selected_run()` はハンドルが保持している
 実行を読み取ります。
-[キャンセル、終了、終端状態の結果の扱い](../polyglot/rust.md#cancel-terminate-and-handle-terminal-outcomes)を
+[キャンセル、終了、終端状態の結果の扱い](https://rust.durable-workflow.com/durable_workflow/enum.Error.html)を
 参照してください。
 
 </TabItem>
@@ -213,5 +213,5 @@ export async function observe(client: Client): Promise<unknown> {
 | Go | 1 ページなら `sdk.ListWorkflows`、全ページなら `sdk.Workflows`。[ワークフローの一覧](https://go.durable-workflow.com/sdk/client/#Client.ListWorkflows)を参照 |
 | PHP | 1 ページなら `Client::listWorkflows()`、全ページなら `Client::iterateWorkflows()`。[ワークフローの一覧と履歴のページ](https://php.durable-workflow.com/getting-started/client-setup/#read-complete-lists-and-histories)を参照 |
 | Python | 1 ページなら `client.list_workflows()`、全ページなら `client.iter_workflows()`。[ワークフローの一覧と履歴のページ](../polyglot/python.md#workflow-list-and-history-pages)を参照 |
-| Rust | 1 ページなら `Client::list_workflows`、全ページなら `Client::iter_workflows`。[ワークフローの一覧と実行の完全な履歴](../polyglot/rust.md#workflow-lists-and-history)を参照 |
+| Rust | 1 ページなら `Client::list_workflows`、全ページなら `Client::iter_workflows`。[ワークフローの一覧と実行の完全な履歴](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history)を参照 |
 | TypeScript | 1 ページなら `client.listWorkflows()`、全ページなら `client.workflows()`。[ワークフローの一覧](../polyglot/typescript.md#list-workflows)を参照してください |

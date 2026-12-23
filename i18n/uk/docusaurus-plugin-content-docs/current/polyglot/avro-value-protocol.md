@@ -105,9 +105,9 @@ Avro — єдиний кодек payload Durable Workflow. Документи з
 декодують супровідний конверт, а не проєкцію відображення.
 
 Ця проєкція призначена для відображення. Worker, який не може декодувати
-бінарний Avro, натомість використовує кодування Avro JSON того самого Value
-без втрати даних, `{"codec":"avro-json","value":…}`. Дивіться
-[Workers з Avro JSON і строгі workers лише з JSON](/docs/polyglot/avro-json-workers/).
+бінарний Avro, натомість використовує кодування Avro JSON того самого Value без
+втрати даних, `{"codec":"avro-json","value":…}`. Дивіться [Як написати worker
+без SDK](/docs/polyglot/worker-without-sdk/).
 
 ## Відтворюваний benchmark {#repeatable-benchmark}
 

@@ -197,15 +197,16 @@ pub async fn test_charge_order() -> Result<()> {
 ```
 
 `testing::WorkflowEnvironment` exécute les workflows et activités enregistrés
-dans le processus courant, sans Server. `run_activity()` exécute une
-tentative d’activité, `mock_activity()` remplace explicitement une activité,
-et `run_workflow()` exécute un workflow jusqu’à son terme en sautant les
-délais des temporisateurs et des relances. `from_worker(worker)` réutilise
-les enregistrements d’une application. Les signaux, les enfants, les
-sessions de worker, le continue-as-new et l’annulation nécessitent des tests
-d’intégration ; l’environnement renvoie `Error::Testing` pour eux. Consultez
-[Tests hors ligne et relecture](./polyglot/rust.md#offline-testing-and-replay)
-dans le guide du SDK Rust.
+dans le processus courant, sans Server. `run_activity()` exécute une tentative
+d’activité, `mock_activity()` remplace explicitement une activité, et
+`run_workflow()` exécute un workflow jusqu’à son terme en sautant les délais des
+temporisateurs et des relances. `from_worker(worker)` réutilise les
+enregistrements d’une application. Les signaux, les enfants, les sessions de
+worker, le continue-as-new et l’annulation nécessitent des tests d’intégration ;
+l’environnement renvoie `Error::Testing` pour eux. Consultez [Tests hors ligne
+et
+relecture](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)
+dans la documentation Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -234,7 +235,7 @@ dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.
 `--port=0` choisit un port libre et affiche le point de terminaison. Utilisez
 un répertoire de données neuf à chaque exécution, afin que les tests ne
 voient pas les workflows des autres. Consultez
-[`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server)
+[`dw server:start-dev`](./polyglot/cli.mdx#server-start-dev)
 pour ses options.
 
 Un Server de développement teste ce qu’une exécution dans le processus ne
@@ -433,13 +434,12 @@ pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), 
 ```
 
 `WorkflowEnvironment::replay` exécute le workflow enregistré contre l’export
-sans appeler d’activités. Une divergence renvoie
-`Error::NonDeterministicReplay` avec la séquence de l’étape et les commandes
-attendues et réelles. L’export d’une exécution ouverte peut rapporter un
-préfixe en attente au lieu d’une fin ; vérifiez le résultat que vous
-attendez. Consultez
-[Rejouer une exécution exportée](./polyglot/rust.md#rust-replay-export) dans
-le guide du SDK Rust.
+sans appeler d’activités. Une divergence renvoie `Error::NonDeterministicReplay`
+avec la séquence de l’étape et les commandes attendues et réelles. L’export
+d’une exécution ouverte peut rapporter un préfixe en attente au lieu d’une fin ;
+vérifiez le résultat que vous attendez. Consultez [Rejouer une exécution
+exportée](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)
+dans la documentation Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

@@ -200,9 +200,9 @@ actividad, `mock_activity()` sustituye explícitamente una actividad y
 esperas de temporizadores y reintentos. `from_worker(worker)` reutiliza los
 registros de una aplicación. Las señales, los hijos, las sesiones de worker,
 continue-as-new y la cancelación necesitan pruebas de integración; el entorno
-devuelve `Error::Testing` para ellos. Consulta
-[Pruebas sin conexión y replay](./polyglot/rust.md#offline-testing-and-replay)
-en la guía del SDK de Rust.
+devuelve `Error::Testing` para ellos. Consulta [Pruebas sin conexión y
+replay](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)
+en la documentación de Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -231,7 +231,7 @@ dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.
 `--port=0` elige un puerto libre e imprime el endpoint. Usa un directorio de
 datos nuevo en cada ejecución, para que las pruebas no vean los workflows de
 las demás. Consulta
-[`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server)
+[`dw server:start-dev`](./polyglot/cli.mdx#server-start-dev)
 para ver sus opciones.
 
 Un Server de desarrollo prueba lo que una ejecución en el mismo proceso no
@@ -430,8 +430,9 @@ exportación sin llamar a las actividades. Una divergencia devuelve
 `Error::NonDeterministicReplay` con la secuencia del paso y los comandos
 esperados y reales. La exportación de un run abierto puede informar de un
 prefijo pendiente en lugar de una finalización; comprueba el resultado que
-esperas. Consulta [Hacer replay de un run exportado](./polyglot/rust.md#rust-replay-export)
-en la guía del SDK de Rust.
+esperas. Consulta [Hacer replay de un run
+exportado](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)
+en la documentación de Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

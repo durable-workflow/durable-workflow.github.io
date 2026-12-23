@@ -49,7 +49,7 @@ The Server also serves Waterline, the workflow UI, on
 
 The repository also has a [worker in bash, curl and
 jq](https://github.com/durable-workflow/sample-app/tree/main/scaffold), made
-with [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold), to show that any
+with [`dw scaffold`](/docs/polyglot/worker-without-sdk/), to show that any
 language that can speak HTTP can run workflows. It runs the same order workflow,
 without a web page. It doesn't release the inventory after a failed payment or a
 cancellation, because that takes an SDK. Run it with `scripts/dev scaffold`.

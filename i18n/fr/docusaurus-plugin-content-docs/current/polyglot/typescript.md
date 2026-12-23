@@ -122,15 +122,11 @@ Chaque partie du SDK a son propre point d’entrée :
 | `@durable-workflow/sdk/testing` | Rejouer un workflow sur un historique enregistré, sans Server |
 | `@durable-workflow/sdk` | Tout ce qui précède, plus le codec de payload et `ApplicationFailure` |
 
-Le SDK parle le protocole worker `1.20` et la version `2` du plan de contrôle :
-il lui faut donc un Server qui annonce le protocole worker `1.20` ou plus
-récent. Un worker n’envoie `1.21` que sur les requêtes qui portent un [build
-cible de continue-as-new](#continue-as-new), et utilise `1.24` pour les tâches
-de workflow d’un worker avec des [patchs
-échelonnés](../features/versioning.md#staged-patches). La [Platform Conformance
-Suite](/docs/platform-conformance/) indique le Server sur lequel chaque version
-est qualifiée, et la page [Quelles versions fonctionnent
-ensemble](/docs/compatibility/) liste les versions prises en charge.
+Le SDK parle le protocole worker `1.20` et la version `2` du plan de contrôle : il lui faut donc un Server qui
+annonce le protocole worker `1.20` ou plus récent. Un worker n’envoie `1.21` que sur les requêtes qui portent
+un [build cible de continue-as-new](#continue-as-new), et utilise `1.24` pour les tâches de workflow d’un
+worker avec des [patchs échelonnés](../features/versioning.md#staged-patches). Consultez [Quelles versions
+fonctionnent ensemble](/docs/compatibility/).
 
 Le SDK ne lit aucune variable d’environnement. Passez l’URL du Server, le jeton
 et l’espace de noms à `Worker` et `Client`. Les applications qui les lisent
@@ -1316,12 +1312,11 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 
 Avec `externalPayloads: { offload: true }` sur le client ou le worker, les
 payloads qui dépassent le seuil de la politique de stockage de l’espace de noms
-sont téléversés et envoyés sous forme de références ; voir
-[Stockage externe des payloads](../features/external-payload-storage.md).
-L’externalisation est désactivée par défaut, et le SDK récupère et vérifie
-toujours les références qu’il reçoit. `avroJson: true` envoie de l’Avro JSON
-sur les routes où le Server l’annonce ; voir
-[Workers Avro JSON](./avro-json-workers.md).
+sont téléversés et envoyés sous forme de références ; voir [Stockage externe des
+payloads](../features/external-payload-storage.md). L’externalisation est
+désactivée par défaut, et le SDK récupère et vérifie toujours les références
+qu’il reçoit. `avroJson: true` envoie de l’Avro JSON sur les routes où le Server
+l’annonce ; voir [JSON dans les SDK](./worker-without-sdk.md#first-party-sdks).
 
 ## Erreurs {#errors}
 

@@ -187,7 +187,8 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 `next_signal(...).timeout(...)` devolve `None` quando o prazo vence primeiro.
 Para um predicado, `wait_condition!(ctx, "key", timeout: ..., predicate)`
 devolve `ConditionWaitResult::TimedOut`. Consulte [Prazos de espera de
-condições](../polyglot/rust.md#condition-wait-deadlines) no guia do SDK de Rust.
+condições](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowContext.html#method.wait_condition)
+na documentação do Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

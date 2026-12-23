@@ -194,11 +194,11 @@ pub fn configure(worker: Worker) -> Result<Worker> {
 ```
 
 Rust SDK 3.4.0 et versions ultérieures. Le cache est désactivé par défaut. Il
-contient l’historique encodé, pas des instances de workflow vivantes, et
-chaque relecture décode un instantané neuf. `Worker::sticky_cache_metrics()`
-renvoie ses compteurs. Consultez
-[Exécution sticky bornée](../polyglot/rust.md#bounded-sticky-execution) dans
-le guide du SDK Rust.
+contient l’historique encodé, pas des instances de workflow vivantes, et chaque
+relecture décode un instantané neuf. `Worker::sticky_cache_metrics()` renvoie
+ses compteurs. Consultez [Exécution sticky
+bornée](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)
+dans la documentation Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

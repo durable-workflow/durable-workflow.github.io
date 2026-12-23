@@ -184,7 +184,7 @@ dw namespace:retention-apply orders-prod --plan-file=plan.json --confirm-retroac
 5. **Збережіть зовнішні байти.** Експорт зберігає посилання на зовнішні
    payload, а не самі об'єкти.
    `dw workflow:history-archive <workflow-id> <run-id> <directory>` натомість
-   записує [самодостатній перевірений архів](./polyglot/cli-reference.md#history-archives):
+   записує [самодостатній перевірений архів](./polyglot/cli-reference.md#workflow-history-archive):
    він копіює кожен об'єкт, на який є посилання, під утриманням резервної
    копії Server, перевіряє байти й залишається доступним для читання після
    очищення запуску.

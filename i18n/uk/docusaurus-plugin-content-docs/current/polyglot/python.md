@@ -2294,7 +2294,6 @@ for command in outcome.commands:
 <div
   data-public-payload-codec-contract="avro-only"
   data-payload-codec="avro"
-  data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   Кожен payload межі протоколу worker має тег кодека.
   Durable Workflow має один публічний кодек: <code data-payload-codec-field="codec">avro</code>.

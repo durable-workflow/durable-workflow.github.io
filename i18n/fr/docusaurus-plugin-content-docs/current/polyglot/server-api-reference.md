@@ -237,7 +237,8 @@ JSON. Le Server natif lit ces membres et ignore tous les autres :
   valeurs que vous avez encodées vous-même.
 - **Une enveloppe Avro JSON**, `{"codec": "avro-json", "value": …}`, sur les
   routes dont `GET /api/cluster/info` annonce le membre d’entrée Avro JSON.
-  Consultez [Avro JSON et workers strictement JSON](./avro-json-workers.md).
+  Consultez [Réglages du Server pour
+  JSON](./worker-without-sdk.md#server-settings).
 - **Une référence de charge utile externe du runtime**, décrite ci-dessous,
   pour les arguments qui dépassent le seuil de charge utile externe de
   l’espace de noms.
@@ -619,7 +620,7 @@ ne sont pas terminaux. L'appelant workflow attendant la fin reçoit le résultat
 réel ou l'échec/annulation terminal du workflow lié, en conservant l'identité
 et l'échéance de l'appel d'origine.
 
-Utilisez l'[inspection CLI des appels de service](./cli-reference.md#service-call-inspection)
+Utilisez l'[inspection CLI des appels de service](./cli-reference.md#service-call-describe)
 ou le catalogue Waterline pour inspecter cet appel d'origine. L'inspection ne
 demande pas une autre exécution du service.
 
@@ -837,7 +838,7 @@ La réponse contient `namespace`, `schedules`, `schedule_count` pour cette page 
 | `409` / `schedule_page_token_filter_mismatch` | Recommencez sans jeton après un changement de filtres. |
 | `409` / `stale_schedule_page_token` | Recommencez sans jeton sur l’ensemble filtré actuel. |
 
-Les [exemples CLI de filtrage et de pagination des planifications](/docs/polyglot/cli-reference#schedule-list-filters) suivent le même contrat. Un refus de liste indique le champ `field` concerné et les détails de validation. Examinez le motif avant de réessayer.
+Les [exemples CLI de filtrage et de pagination des planifications](/docs/polyglot/cli-reference#schedule-list) suivent le même contrat. Un refus de liste indique le champ `field` concerné et les détails de validation. Examinez le motif avant de réessayer.
 
 ## Opérations système {#system-operations}
 
@@ -926,5 +927,4 @@ aussi les détails de validation et d'opération dans l'objet `control_plane` im
 - [Espaces de noms, authentification et inscription des workers](/docs/polyglot/namespace-auth-workers)
 - [Protocole worker](/docs/polyglot/worker-protocol)
 - [Files de tâches](/docs/polyglot/task-queue-admission)
-- [Exécution externe](/docs/polyglot/external-execution)
 - [Référence des commandes CLI](/docs/polyglot/cli-reference)

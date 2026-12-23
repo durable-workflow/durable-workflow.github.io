@@ -111,8 +111,8 @@ decodifican el sobre adjunto en lugar de la proyección de visualización.
 
 Esta proyección es para visualización. Un worker que no puede decodificar Avro
 binario usa en su lugar la codificación Avro JSON sin pérdida del mismo Value,
-`{"codec":"avro-json","value":…}`. Consulta
-[Workers Avro JSON y workers estrictos solo JSON](/docs/polyglot/avro-json-workers/).
+`{"codec":"avro-json","value":…}`. Consulta [Escribir un worker sin
+SDK](/docs/polyglot/worker-without-sdk/).
 
 ## Prueba de rendimiento reproducible {#repeatable-benchmark}
 

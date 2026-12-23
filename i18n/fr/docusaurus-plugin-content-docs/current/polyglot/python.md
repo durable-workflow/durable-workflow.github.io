@@ -2339,7 +2339,6 @@ entre de nombreux historiques d'une suite de tests.
 <div
   data-public-payload-codec-contract="avro-only"
   data-payload-codec="avro"
-  data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   Chaque charge utile traversant la frontière du protocole worker porte une étiquette de codec.
   Durable Workflow a un seul codec public : <code data-payload-codec-field="codec">avro</code>.

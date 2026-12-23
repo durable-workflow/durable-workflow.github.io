@@ -180,11 +180,12 @@ pub fn configure(worker: Worker) -> Result<Worker> {
 }
 ```
 
-Rust SDK 3.4.0 і новіші. Типово кеш вимкнено. Він зберігає закодовану
-історію, а не живі екземпляри workflow, і кожен replay декодує свіжий
-знімок. `Worker::sticky_cache_metrics()` повертає його лічильники. Див.
-[Обмежений sticky execution](../polyglot/rust.md#bounded-sticky-execution) у
-посібнику з Rust SDK.
+Rust SDK 3.4.0 і новіші. Типово кеш вимкнено. Він зберігає закодовану історію, а
+не живі екземпляри workflow, і кожен replay декодує свіжий знімок.
+`Worker::sticky_cache_metrics()` повертає його лічильники. Див. [Обмежений
+sticky
+execution](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)
+у документації Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

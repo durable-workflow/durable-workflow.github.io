@@ -114,7 +114,7 @@ display projection.
 This projection is for display. A worker that cannot decode binary Avro uses
 the lossless Avro JSON encoding of the same Value instead,
 `{"codec":"avro-json","value":…}`. See
-[Avro JSON and strict JSON-only workers](/docs/polyglot/avro-json-workers/).
+[Write a worker without an SDK](/docs/polyglot/worker-without-sdk/).
 
 ## Repeatable benchmark
 

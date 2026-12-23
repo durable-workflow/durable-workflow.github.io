@@ -226,9 +226,9 @@ Payload у форматі Avro (`{"codec": "avro", "blob": "…"}`) надход
 - **Avro-конверт** `{"codec": "avro", "blob": "<base64>"}`, чиє Value є
   списком аргументів. Використовуйте його для bytes або для значень, які ви
   закодували самостійно.
-- **Конверт Avro JSON** `{"codec": "avro-json", "value": …}` на маршрутах,
-  для яких `GET /api/cluster/info` оголошує член вхідних даних Avro JSON. Див.
-  [Workers з Avro JSON і строгі workers лише з JSON](./avro-json-workers.md).
+- **Конверт Avro JSON** `{"codec": "avro-json", "value": …}` на маршрутах, для
+  яких `GET /api/cluster/info` оголошує член вхідних даних Avro JSON. Див.
+  [Налаштування Server для JSON](./worker-without-sdk.md#server-settings).
 - **Посилання runtime на зовнішній payload**, описане нижче, для аргументів,
   що перевищують поріг зовнішнього payload у namespace.
 
@@ -598,7 +598,7 @@ Server керує зберіганням. Клієнтського маршру�
 скасування зі збереженням початкової ідентичності та строку виклику.
 
 Для перегляду початкового виклику використовуйте
-[огляд викликів сервісів у CLI](./cli-reference.md#service-call-inspection)
+[огляд викликів сервісів у CLI](./cli-reference.md#service-call-describe)
 або каталог сервісів Waterline. Перегляд не запитує нового виконання сервісу.
 
 Delete відхиляється з HTTP `409` та іменованою причиною за наявних залежностей:
@@ -808,7 +808,7 @@ Server без зупинки](/docs/polyglot/worker-build-id-rollout) опису
 | `409` / `schedule_page_token_filter_mismatch` | Після зміни фільтрів почніть знову без токена. |
 | `409` / `stale_schedule_page_token` | Почніть знову без токена для поточного відфільтрованого набору. |
 
-[Приклади фільтрування та сторінок розкладів у CLI](/docs/polyglot/cli-reference#schedule-list-filters) використовують той самий контракт. Відмова списку містить відповідне поле `field` і подробиці перевірки. Перевірте причину перед повторною спробою.
+[Приклади фільтрування та сторінок розкладів у CLI](/docs/polyglot/cli-reference#schedule-list) використовують той самий контракт. Відмова списку містить відповідне поле `field` і подробиці перевірки. Перевірте причину перед повторною спробою.
 
 ## Системні операції {#system-operations}
 
@@ -892,5 +892,4 @@ Prometheus. Назви й виміри метрик обмежені політ�
 - [Namespace, автентифікація та реєстрація worker](/docs/polyglot/namespace-auth-workers)
 - [Протокол worker](/docs/polyglot/worker-protocol)
 - [Черги завдань](/docs/polyglot/task-queue-admission)
-- [Зовнішнє виконання](/docs/polyglot/external-execution)
 - [Довідник команд CLI](/docs/polyglot/cli-reference)

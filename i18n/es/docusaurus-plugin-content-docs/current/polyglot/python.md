@@ -2287,7 +2287,6 @@ hay varios y no se proporciona `workflow_type` ni existe `WorkflowStarted`.
 <div
   data-public-payload-codec-contract="avro-only"
   data-payload-codec="avro"
-  data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   Toda carga que cruza el protocolo de workers lleva etiqueta de códec.
   Durable Workflow tiene un único códec público: <code data-payload-codec-field="codec">avro</code>.

@@ -288,8 +288,8 @@ pub fn configure(worker: Worker) -> Worker {
 
 Worker は `Worker::worker_sessions(true)` でオプトインし、満たす要件を
 `capabilities(...)` で列挙します。アクティビティの中では、`ctx.worker_session()` がセッションの
-ハンドルを返します。ローカルアクティビティはセッションのルーティングを使えません。Rust SDK ガイドの
-[Worker セッション](../polyglot/rust.md#worker-sessions)を参照してください。
+ハンドルを返します。ローカルアクティビティはセッションのルーティングを使えません。Rust ドキュメントの
+[Worker セッション](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

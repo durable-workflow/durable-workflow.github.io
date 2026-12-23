@@ -18,7 +18,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 | Go SDK | З Native Server 3.64.0 або новішим: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Параметр масиву `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Ключовий аргумент `target_namespace='billing'` |
-| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` на `NexusServiceOptions::new()` ([посібник Rust SDK](./rust.md#service-operations)) |
+| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` на `NexusServiceOptions::new()` ([документація Rust](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)) |
 
 :::note Invocable carriers
 Server виконує сервісні виклики, написані в коді workflow, починаючи з релізу 3.64.0. Починаючи з релізу 3.68.0, він також виконує операції, прив’язані до invocable carrier (`invocable_http`): надсилає виклик carrier, якого оператор указав у файлі, названому в `DW_INVOCABLE_CARRIERS_PATH`, а результат carrier завершує виклик успішно або збоєм. Вхідні дані workflow ніколи не задають endpoint. Прив’язка називає налаштований carrier, і цей carrier має містити цільовий namespace виклику. Виклик, прив’язка якого не називає жодного налаштованого carrier, зокрема будь-який виклик carrier у попередньому релізі, одразу завершується збоєм з `invocable_carrier_unavailable`, який workflow може перехопити. Файл carrier, його правила безпеки вихідних з’єднань і обмеження описано в розділі [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) довідника Server.
@@ -95,4 +95,4 @@ Runtime керує записаною політикою повторних сп
 
 ## Перевірка початкового виклику {#inspect-the-original-call}
 
-Використовуйте [API подробиць виклику й каталогу](./server-api-reference.md#service-catalog-admin-apis) або [перевірку сервісних викликів CLI](./cli-reference.md#service-call-inspection). Зберігайте разом id workflow/run викликача та цільового сервісного виклику. Перевірка лише для читання не запитує нового виконання. Для перевірки втраченої відповіді або заміни worker використовуйте початковий id.
+Використовуйте [API подробиць виклику й каталогу](./server-api-reference.md#service-catalog-admin-apis) або [перевірку сервісних викликів CLI](./cli-reference.md#service-call-describe). Зберігайте разом id workflow/run викликача та цільового сервісного виклику. Перевірка лише для читання не запитує нового виконання. Для перевірки втраченої відповіді або заміни worker використовуйте початковий id.

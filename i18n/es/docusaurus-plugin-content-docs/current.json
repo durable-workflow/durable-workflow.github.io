@@ -75,7 +75,7 @@
     "message": "Workers externos y protocolo"
   },
   "sidebar.tutorialSidebar.category.External workers and protocol.link.generated-index.description": {
-    "message": "Conecta API HTTP, workers externos, colas y otras integraciones de protocolo."
+    "message": "Escribe un worker sin SDK, llama a tu propio endpoint HTTPS y consulta el protocolo entre los workers y el Server."
   },
   "sidebar.tutorialSidebar.category.AI and automation": {
     "message": "IA y automatización"

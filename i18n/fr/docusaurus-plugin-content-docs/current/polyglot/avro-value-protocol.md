@@ -116,8 +116,8 @@ d'affichage.
 
 Cette projection sert à l'affichage. Un worker qui ne peut pas décoder l'Avro
 binaire utilise à la place l'encodage Avro JSON sans perte de la même Value,
-`{"codec":"avro-json","value":…}`. Voir
-[Workers Avro JSON et workers stricts JSON uniquement](/docs/polyglot/avro-json-workers/).
+`{"codec":"avro-json","value":…}`. Voir [Écrire un worker sans
+SDK](/docs/polyglot/worker-without-sdk/).
 
 ## Benchmark reproductible {#repeatable-benchmark}
 

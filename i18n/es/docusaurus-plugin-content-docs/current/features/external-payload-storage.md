@@ -167,7 +167,7 @@ cada directorio que aún contenga objetos hasta que se recuperen esos objetos.
 Un directorio que falta responde con
 `external_payload_storage_binding_unavailable`. Consulta
 [Namespace y almacenamiento](../polyglot/server-api-reference.md#namespace-and-storage)
-y los [comandos de namespace y almacenamiento de la CLI](../polyglot/cli-reference.md#namespace-and-search-attribute-commands).
+y los [comandos de namespace y almacenamiento de la CLI](../polyglot/cli-reference.md#namespace-set-storage-driver).
 
 ## Usarlo desde un SDK {#use-it-from-an-sdk}
 
@@ -313,7 +313,7 @@ valor antes de subirlo.
   bytes, de modo que su suma de comprobación no demuestra que los objetos sigan
   existiendo. `dw workflow:history-archive` copia cada objeto referenciado,
   bajo una retención de copia de seguridad, en un
-  [archivo verificado y autocontenido](../polyglot/cli-reference.md#history-archives).
+  [archivo verificado y autocontenido](../polyglot/cli-reference.md#workflow-history-archive).
   Consulta [Retención y archivo](../retention.md#export-before-pruning).
 - **Redrive.** El [redrive](../failures-and-recovery.md#redrive) rechaza un run
   cuyos resultados reutilizados o cuya entrada se guardan en almacenamiento

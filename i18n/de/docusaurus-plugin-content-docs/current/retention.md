@@ -193,7 +193,7 @@ werden.
    Payloads, nicht die Objekte.
    `dw workflow:history-archive <workflow-id> <run-id> <directory>` schreibt
    stattdessen ein
-   [eigenständiges, verifiziertes Archiv](./polyglot/cli-reference.md#history-archives):
+   [eigenständiges, verifiziertes Archiv](./polyglot/cli-reference.md#workflow-history-archive):
    Es kopiert jedes referenzierte Objekt unter der Backup-Sperre des Servers,
    verifiziert die Bytes und bleibt lesbar, nachdem der Lauf bereinigt wurde.
 6. **Vor der Bereinigung abgleichen.** Vergleichen Sie das Inventar mit den

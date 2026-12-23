@@ -22,7 +22,7 @@ Support in workflow code: <SdkSupport feature="service_calls" />.
 | Go SDK | On Native Server 3.64.0 or later: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Array option `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Keyword `target_namespace='billing'` |
-| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` on a `NexusServiceOptions::new()` ([Rust SDK guide](./rust.md#service-operations)) |
+| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` on a `NexusServiceOptions::new()` ([Rust documentation](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)) |
 
 :::note Invocable carriers
 The Server runs service calls written in workflow code from release
@@ -164,7 +164,7 @@ caller list as a replacement for credentials or tenant ACLs.
 ## Inspect the original call {#inspect-the-original-call}
 
 Use the [service-call detail and catalog API](./server-api-reference.md#service-catalog-admin-apis)
-or [CLI service-call inspection](./cli-reference.md#service-call-inspection).
+or [CLI service-call inspection](./cli-reference.md#service-call-describe).
 Keep the caller workflow/run and target service-call ids together. Read-only
 inspection does not request another execution. Reuse the original id when
 checking a lost response or worker replacement.

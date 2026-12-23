@@ -168,7 +168,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 }
 ```
 
-期限が先に来ると、`next_signal(...).timeout(...)` は `None` を返します。述語を使う場合、`wait_condition!(ctx, "key", timeout: ..., predicate)` は `ConditionWaitResult::TimedOut` を返します。Rust SDK ガイドの[条件待機の期限](../polyglot/rust.md#condition-wait-deadlines)を参照してください。
+期限が先に来ると、`next_signal(...).timeout(...)` は `None` を返します。述語を使う場合、`wait_condition!(ctx, "key", timeout: ..., predicate)` は `ConditionWaitResult::TimedOut` を返します。Rust ドキュメントの[条件待機の期限](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowContext.html#method.wait_condition)を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

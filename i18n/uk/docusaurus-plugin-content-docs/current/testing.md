@@ -191,13 +191,14 @@ pub async fn test_charge_order() -> Result<()> {
 
 `testing::WorkflowEnvironment` виконує зареєстровані workflow та activity в
 поточному процесі без Server. `run_activity()` виконує одну спробу activity,
-`mock_activity()` явно замінює activity, а `run_workflow()` доводить workflow
-до завершення, пропускаючи затримки timer-ів і повторних спроб.
+`mock_activity()` явно замінює activity, а `run_workflow()` доводить workflow до
+завершення, пропускаючи затримки timer-ів і повторних спроб.
 `from_worker(worker)` повторно використовує реєстрації застосунку. Signal-и,
 дочірні workflow, сесії worker, continue-as-new і скасування потребують
 інтеграційних тестів; для них середовище повертає `Error::Testing`. Див.
-[Офлайн-тести та replay](./polyglot/rust.md#offline-testing-and-replay) у
-посібнику з Rust SDK.
+[Офлайн-тести та
+replay](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)
+у документації Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -225,7 +226,7 @@ dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.
 `--port=0` вибирає вільний порт і виводить endpoint. Використовуйте новий
 каталог даних для кожного прогону, щоб тести не бачили workflow одне одного.
 Параметри описано в
-[`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server).
+[`dw server:start-dev`](./polyglot/cli.mdx#server-start-dev).
 
 Server для розробки перевіряє те, чого не може перевірити виконання в
 процесі: перевірки протоколу й можливостей, оренди task і повторні спроби,
@@ -418,10 +419,10 @@ pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), 
 `WorkflowEnvironment::replay` виконує зареєстрований workflow на експорті без
 виклику activity. Розбіжність повертає `Error::NonDeterministicReplay` з
 послідовністю кроку та очікуваною й фактичною командами. Експорт відкритого
-запуску може повідомити очікувальний префікс замість завершення; перевіряйте
-той результат, на який очікуєте. Див.
-[Replay експортованого запуску](./polyglot/rust.md#rust-replay-export) у
-посібнику з Rust SDK.
+запуску може повідомити очікувальний префікс замість завершення; перевіряйте той
+результат, на який очікуєте. Див. [Replay експортованого
+запуску](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)
+у документації Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
