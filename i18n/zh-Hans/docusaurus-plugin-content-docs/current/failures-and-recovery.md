@@ -249,7 +249,7 @@ Server 保存每个活动的重试策略，它在活动被调度时生成快照�
 - 在运行需要任务时再次派发该任务，并回复 `repair_dispatched`；
 - 否则记录 `repair_not_needed`。
 
-回滚部署之后，请在受阻运行的等待时限到期之前修复它们。参见[当运行无法跟上新代码时](./features/versioning.md#blocked-run)。
+回滚部署之后，请修复受阻的运行。它们不会自行继续。参见[当运行无法跟上新代码时](./features/versioning.md#blocked-run)。
 
 对已关闭运行的修复会被记录为以 `run_not_active` 拒绝；选定运行路由会以
 `409 historical_run_command_rejected` 拒绝一个不是当前运行的运行。

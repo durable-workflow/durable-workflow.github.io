@@ -584,10 +584,8 @@ Si olvidas `patched`, `order-2` se detiene donde el código deja de encajar. Wat
 muestra "Replay blocked" y el punto de tu código. Corrige el código o vuelve al
 anterior, reinicia el worker y ejecuta `dw workflow:repair order-2`.
 
-La ejecución no continúa por sí sola. Si espera con un plazo, repárala antes de que
-venza, porque después ya no cuenta una señal que haya llegado entretanto. Server 3.74.0
-no puede reparar una ejecución así. Con esa versión, envía la señal otra vez antes de
-que venza el plazo.
+La ejecución no continúa por sí sola, ni siquiera con el código anterior. Una
+señal que llega antes de la reparación no se pierde.
 [Versionado](./features/versioning.md) contiene las reglas para cambios mayores.
 
 ## Cuando algo no avanza {#when-something-does-not-move}

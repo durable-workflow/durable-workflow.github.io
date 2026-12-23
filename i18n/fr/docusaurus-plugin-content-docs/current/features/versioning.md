@@ -562,9 +562,9 @@ d’elle-même, même une fois que vous êtes revenu à l’ancien code :
    nouveau avec un appel à `patched()`.
 2. Lancez `dw workflow:repair <workflow-id>` pour chaque exécution bloquée.
 
-Faites-le avant que la limite de temps d’une attente soit écoulée. Une fois
-écoulée, le workflow prend le chemin prévu pour « temps écoulé », même si le
-signal est arrivé à temps pendant que l’exécution était bloquée.
+Un signal arrivé pendant que l’exécution était bloquée n’est pas perdu. Si
+l’exécution attend avec une limite de temps, le signal compte s’il est arrivé
+avant cette limite.
 
 Une exception dans votre code de workflow est un cas différent, car elle peut
 terminer l’exécution en échec. En Python, par exemple, `order["amount_cents"]`

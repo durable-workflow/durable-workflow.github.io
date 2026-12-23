@@ -86,7 +86,7 @@ docker run -d --name durable-workflow-db --network durable-workflow \
   mysql:8.4 --log-bin-trust-function-creators=1
 ```
 
-最後の設定が必要なのは、Server がデータベースにトリガーを作成するためです。マネージド MySQL では、パラメーターグループで `log_bin_trust_function_creators` を設定します。
+最後の設定により、Server はデータベースにトリガーを作成できます。トリガーがあると、子ワークフローの大きなグループの処理が速くなります。この設定を変更できない場合は、省略してください。Server はトリガーがなくても動作します。
 
 ### Compose を使う {#published-image--compose}
 
@@ -168,7 +168,6 @@ HTTPS のない自分のマシンでは、`DW_WATERLINE_COOKIE_SECURE=false` も
 
 | 問題 | 理由 |
 | --- | --- |
-| 最初の起動時に、Server が `native_child_checkpoint_trigger_privilege_required` で止まる | MySQL に[設定がもう一つ](#published-image-mysql)必要です |
 | `native_schema_upgrade_required` で止まる | データベースが古いバージョンのものです。[スキーマをアップグレードしてください](../deployment.md#upgrading) |
 | データベースを認識できずに止まる | データベースが Server 2.x のものか、別の用途のものです。[ランタイム間でワークロードを移す](./runtime-migration.md#php-server-2)を参照してください |
 | すべてのリクエストに 401 が返る | トークンがないか、Server のトークンと違います |

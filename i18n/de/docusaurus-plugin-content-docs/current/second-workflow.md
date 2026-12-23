@@ -588,11 +588,9 @@ passt. Waterline zeigt „Replay blocked“ und die Stelle in Ihrem Code an.
 Korrigieren Sie den Code oder kehren Sie zum alten zurück, starten Sie den Worker
 neu und führen Sie `dw workflow:repair order-2` aus.
 
-Der Lauf geht nicht von selbst weiter. Wartet er mit einer Frist, reparieren Sie
-ihn, bevor sie abläuft, denn danach zählt ein inzwischen eingetroffenes Signal
-nicht mehr. Server 3.74.0 kann einen solchen Lauf nicht reparieren. Senden Sie dort
-das Signal ein zweites Mal, bevor die Frist abläuft. Die Regeln für größere
-Änderungen stehen unter [Versionierung](./features/versioning.md).
+Der Lauf geht nicht von selbst weiter, auch nicht mit dem alten Code. Ein
+Signal, das vor der Reparatur eintrifft, geht nicht verloren. Die Regeln für
+größere Änderungen stehen unter [Versionierung](./features/versioning.md).
 
 ## Wenn etwas nicht vorankommt {#when-something-does-not-move}
 

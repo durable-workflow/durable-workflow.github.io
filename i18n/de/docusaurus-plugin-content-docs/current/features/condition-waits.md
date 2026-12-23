@@ -229,8 +229,9 @@ zählen in ganzen Sekunden.
 Es zählt der erste Eintrag in der Historie:
 
 - Ein Signal oder Update, das den Server vor Ablauf des Zeitlimits erreicht hat,
-  gewinnt. Lassen Sie immer einen Worker laufen: Bis Server 3.75.0 gewinnt das
-  Zeitlimit, wenn kein Worker das Signal vor dessen Ablauf verarbeitet.
+  gewinnt, auch wenn zu dieser Zeit kein Worker lief. Der Wartevorgang bleibt
+  dann über sein Limit hinaus offen, bis wieder ein Worker da ist.
+  Das gilt ab Server 3.75.1.
 - Ein später eintreffendes Signal ändert das Ergebnis nicht. Der Server zeichnet
   es trotzdem auf, und der Workflow kann es bei einem späteren Warten lesen.
 

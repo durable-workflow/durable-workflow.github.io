@@ -226,9 +226,10 @@ dados em segundos inteiros.
 
 Vale a primeira entrada no histórico:
 
-- Um sinal ou atualização que chegou ao Server antes do limite de tempo vence.
-  Mantenha um worker em execução: até o Server 3.75.0, o limite de tempo vence se
-  nenhum worker processar o sinal antes que ele acabe.
+- Um sinal ou atualização que chegou ao Server antes do limite de tempo vence,
+  mesmo que nenhum worker estivesse em execução naquele momento. A espera então
+  continua aberta além do limite, até que um worker volte.
+  Isso vale a partir do Server 3.75.1.
 - Um sinal que chega mais tarde não muda o resultado. O Server o registra mesmo
   assim, e o workflow pode lê-lo em uma espera posterior.
 

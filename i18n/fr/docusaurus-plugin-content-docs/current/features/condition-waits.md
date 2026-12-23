@@ -229,8 +229,9 @@ limites de temps sont en secondes entières.
 C’est la première entrée de l’historique qui compte :
 
 - Un signal ou une mise à jour qui a atteint le Server avant la limite de temps
-  l’emporte. Gardez un worker en marche : jusqu’à Server 3.75.0, la limite de
-  temps l’emporte si aucun worker ne traite le signal avant qu’elle soit écoulée.
+  l’emporte, même si aucun worker ne tournait à ce moment-là. L’attente reste
+  alors ouverte au-delà de sa limite, jusqu’au retour d’un worker.
+  Cela vaut à partir de Server 3.75.1.
 - Un signal qui arrive plus tard ne change pas le résultat. Le Server
   l’enregistre quand même, et le workflow peut le lire lors d’une attente
   ultérieure.
