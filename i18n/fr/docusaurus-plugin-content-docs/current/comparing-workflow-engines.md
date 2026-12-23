@@ -181,9 +181,8 @@ serveur sous licence MIT, ou PHP et Rust.
 - **Il est plus jeune que Temporal,** avec un écosystème plus petit : moins d’intégrations, de formations et de
   questions déjà résolues.
 - **Les activités peuvent s’exécuter plusieurs fois.** Elles doivent être
-  [idempotentes](./constraints/execution-guarantees.md). Par défaut, une activité n’a droit qu’à
-  [une tentative](./defining-workflows/activities.md#options) : définissez une politique de relance si elle
-  doit survivre à la perte de son worker.
+  [idempotentes](./constraints/execution-guarantees.md) ou
+  [limitées à une tentative](./defining-workflows/activities.md#options).
 - **Le code de workflow doit être déterministe.** Consultez
   [Contraintes des workflows](./constraints/workflow-constraints.md).
 - **Les grandes charges utiles demandent un disque partagé.** Le Server stocke les

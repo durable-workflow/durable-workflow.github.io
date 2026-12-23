@@ -276,6 +276,8 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 在一次尝试失败或超时且重试策略允许再次尝试时写入。普通活动的重试会创建新的活动任务，而不是工作流任务。
 
+历史保留活动的前十次尝试和最后一次尝试。最后一个 `ActivityStarted` 在 `attempts_not_recorded`（`first`、`last`）中说明两者之间的尝试，结束活动的事件在 `last_failure`（`attempt`、`kind`、`type`、`message`、`at`）中带有最后一次错误。
+
 负载：活动负载、`activity_attempt_id`、`retry_task_id`、`retry_of_task_id`、`retry_available_at`、`retry_backoff_seconds`、`retry_after_attempt_id`、`retry_after_attempt`、`max_attempts`、`retry_policy`、`exception_type`、`exception_class`、`message`、`code`、`exception` 和 `activity_attempt`。超时会增加 `timeout_kind`；租约丢失会增加 `failure_reason`、`lease_expires_at`、`lease_owner` 和 `retry_reason`。
 
 ### `ActivityCompleted` {#activitycompleted}

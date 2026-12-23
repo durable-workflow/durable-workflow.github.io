@@ -91,7 +91,7 @@ Native Server 在做出任何更改之前检查整个完成请求。被拒绝的
 | `arguments` | 负载封装或裸 blob | 是 | 活动的参数列表。 |
 | `queue` | 字符串，最多 255 个字符 | 否 | 任务队列。默认使用 Worker 会话的队列，其次是运行的队列。 |
 | `connection` | 字符串，最多 255 个字符 | 否 | 连接名称。默认使用 Worker 会话的连接。 |
-| `retry_policy` | 对象 | 否 | `max_attempts`（整数 ≥ 1，默认 1，包含首次尝试）、`backoff_seconds`（最多 1000 个 ≥ 0 的整数）和 `non_retryable_error_types`（最多 1000 个长度为 1 到 255 个字符的字符串）。其他成员会被忽略。无效策略返回 `422 invalid_activity_retry_policy`。 |
+| `retry_policy` | 对象 | 否 | `max_attempts`（整数 ≥ 1，包含首次尝试，缺少或为 `null` 时没有上限）、`backoff_seconds`（最多 1000 个 ≥ 0 的整数，默认 1、2、4，依此类推，最大 100）和 `non_retryable_error_types`（最多 1000 个长度为 1 到 255 个字符的字符串）。其他成员会被忽略。无效策略返回 `422 invalid_activity_retry_policy`。 |
 | `start_to_close_timeout` | 整数秒 ≥ 1 | 否 | 单次尝试的时限。 |
 | `schedule_to_start_timeout` | 整数秒 ≥ 1 | 否 | 尝试开始前在队列中等待的时限。 |
 | `schedule_to_close_timeout` | 整数秒 ≥ 1 | 否 | 整个执行（包括重试）的时限。 |

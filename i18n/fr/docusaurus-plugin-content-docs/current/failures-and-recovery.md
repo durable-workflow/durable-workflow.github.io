@@ -22,9 +22,9 @@ import TabItem from '@theme/TabItem';
 Avant de trier un échec, gardez en tête le contrat d’exécution :
 
 - les tâches de workflow reprennent en rejouant l’historique validé ;
-- une activité ne s’exécute de nouveau que tant que sa politique de relance a
-  des tentatives restantes, et
-  [sans politique elle n’en a qu’une](./defining-workflows/activities.md#options) ;
+- une activité s’exécute de nouveau jusqu’à ce qu’elle réussisse, sauf si ses
+  [options](./defining-workflows/activities.md#options) ou son erreur mettent fin aux
+  relances ;
 - un bail expiré ne prouve pas que le worker précédent n’a jamais exécuté
   l’effet de bord.
 
@@ -54,10 +54,10 @@ lui-même un workflow entier. Pour poursuivre le travail, faites un
 
 ## Traiter les exceptions {#handling-exceptions}
 
-Un échec d’activité n’atteint le code de workflow qu’une fois sa politique de
-relance épuisée, ou immédiatement quand l’échec est non relançable. Chaque
-exemple intercepte l’échec d’une activité `orders.charge` et choisit une
-branche selon son type portable.
+Un échec d’activité n’atteint le code de workflow que lorsque l’activité n’est plus
+relancée : l’échec est non relançable, ou les options de l’activité fixent une limite.
+`orders.charge` doit donc signaler une carte refusée comme non relançable. Chaque exemple
+intercepte cet échec et choisit une branche selon son type portable.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

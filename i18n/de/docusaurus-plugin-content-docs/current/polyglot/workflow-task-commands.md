@@ -146,7 +146,7 @@ den ersten Task der Aktivität in ihrer Warteschlange.
 | `arguments` | Nutzlast-Envelope oder bloßer Blob | ja | Die Argumentliste der Aktivität. |
 | `queue` | Zeichenfolge, bis zu 255 Zeichen | nein | Task-Warteschlange. Standard ist die Warteschlange der Worker-Sitzung, dann die des Laufs. |
 | `connection` | Zeichenfolge, bis zu 255 Zeichen | nein | Verbindungsname. Standard ist der der Worker-Sitzung. |
-| `retry_policy` | Objekt | nein | `max_attempts` (Ganzzahl ≥ 1, Standard 1, zählt den ersten Versuch mit), `backoff_seconds` (bis zu 1000 Ganzzahlen ≥ 0) und `non_retryable_error_types` (bis zu 1000 Zeichenfolgen mit 1 bis 255 Zeichen). Andere Member werden ignoriert. Eine fehlerhafte Richtlinie ist `422 invalid_activity_retry_policy`. |
+| `retry_policy` | Objekt | nein | `max_attempts` (Ganzzahl ≥ 1, zählt den ersten Versuch mit, ohne Angabe oder mit `null` kein Limit), `backoff_seconds` (bis zu 1000 Ganzzahlen ≥ 0, Standard 1, 2, 4 und so weiter bis 100) und `non_retryable_error_types` (bis zu 1000 Zeichenfolgen mit 1 bis 255 Zeichen). Andere Member werden ignoriert. Eine fehlerhafte Richtlinie ist `422 invalid_activity_retry_policy`. |
 | `start_to_close_timeout` | Ganzzahl in Sekunden ≥ 1 | nein | Grenze für einen Versuch. |
 | `schedule_to_start_timeout` | Ganzzahl in Sekunden ≥ 1 | nein | Grenze für die Wartezeit in der Warteschlange, bevor ein Versuch beginnt. |
 | `schedule_to_close_timeout` | Ganzzahl in Sekunden ≥ 1 | nein | Grenze für die gesamte Ausführung einschließlich Wiederholungen. |

@@ -24,10 +24,8 @@ tentative, réinitialise le délai d’expiration heartbeat, enregistre une
 progression facultative, et indique si la tentative doit s’arrêter. Envoyez
 des heartbeats depuis toute activité qui dure plus de quelques secondes, et
 donnez-lui un délai d’expiration heartbeat, afin qu’un worker planté ou bloqué
-soit détecté rapidement plutôt qu’à la fin d’un long délai start-to-close. La
-tentative est alors consommée : définissez donc une
-[politique de relance](../defining-workflows/activities.md#options) si un
-autre worker doit prendre le relais.
+soit détecté rapidement plutôt qu’à la fin d’un long délai start-to-close. Un
+autre worker [fait alors une nouvelle tentative](../defining-workflows/activities.md#options).
 
 ## Ce que le Server enregistre {#what-the-server-records}
 

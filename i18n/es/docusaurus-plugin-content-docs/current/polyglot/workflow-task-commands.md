@@ -141,7 +141,7 @@ primera tarea de la actividad en su cola.
 | `arguments` | sobre de carga útil o blob sin sobre | sí | La lista de argumentos de la actividad. |
 | `queue` | cadena, hasta 255 caracteres | no | Cola de tareas. Por defecto, la cola de la sesión del worker y, si no, la de la ejecución. |
 | `connection` | cadena, hasta 255 caracteres | no | Nombre de la conexión. Por defecto, la de la sesión del worker. |
-| `retry_policy` | objeto | no | `max_attempts` (entero ≥ 1, por defecto 1, cuenta el primer intento), `backoff_seconds` (hasta 1000 enteros ≥ 0) y `non_retryable_error_types` (hasta 1000 cadenas de 1 a 255 caracteres). Los demás miembros se ignoran. Una política incorrecta es `422 invalid_activity_retry_policy`. |
+| `retry_policy` | objeto | no | `max_attempts` (entero ≥ 1, cuenta el primer intento, sin límite si falta o es `null`), `backoff_seconds` (hasta 1000 enteros ≥ 0, por defecto 1, 2, 4 y así hasta 100) y `non_retryable_error_types` (hasta 1000 cadenas de 1 a 255 caracteres). Los demás miembros se ignoran. Una política incorrecta es `422 invalid_activity_retry_policy`. |
 | `start_to_close_timeout` | entero de segundos ≥ 1 | no | Límite de un intento. |
 | `schedule_to_start_timeout` | entero de segundos ≥ 1 | no | Límite de la espera en cola antes de que empiece un intento. |
 | `schedule_to_close_timeout` | entero de segundos ≥ 1 | no | Límite de la ejecución completa, reintentos incluidos. |

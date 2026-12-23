@@ -267,9 +267,8 @@ tiempo, el worker no acepta tareas nuevas y termina las que están en curso:
 
 - Arranca tu programa directamente, no a través de un shell; si no, nunca recibe
   la señal: `ENTRYPOINT ["python", "worker.py"]`.
-- Una actividad que tarda más que ese tiempo se interrumpe. Solo vuelve a
-  ejecutarse si tiene una [política de
-  reintentos](./defining-workflows/activities.md#options).
+- Una actividad que tarda más que ese tiempo se interrumpe y
+  [vuelve a ejecutarse](./defining-workflows/activities.md#options).
 
 ### Escalar los workers a cero {#sdk-workers-from-zero}
 

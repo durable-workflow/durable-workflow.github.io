@@ -319,14 +319,12 @@ selbst durch:
 
 | Timeout | Begrenzt | Bei Ablauf |
 | --- | --- | --- |
-| Schedule-to-Start | Die Zeit ab der Planung oder ab dem Verfügbarwerden einer Wiederholung, bis ein Worker den Versuch übernimmt. | Wiederholung, solange Versuche verbleiben. |
+| Schedule-to-Start | Die Zeit ab der Planung oder ab dem Verfügbarwerden einer Wiederholung, bis ein Worker den Versuch übernimmt. | Die Aktivität schlägt fehl. |
 | Start-to-Close | Einen Versuch, von der Übernahme bis zum Ergebnis. Jeder Versuch erhält eine neue Frist. | Wiederholung, solange Versuche verbleiben. |
-| Schedule-to-Close | Die gesamte Aktivität über alle Versuche hinweg. Einmal gesetzt, nie zurückgesetzt. | Immer terminal, auch wenn noch Versuche übrig sind. |
+| Schedule-to-Close | Die gesamte Aktivität über alle Versuche hinweg. Einmal gesetzt, nie zurückgesetzt. | Die Aktivität schlägt fehl, auch wenn noch Versuche übrig sind. |
 | Heartbeat | Den längsten Abstand zwischen Heartbeats eines laufenden Versuchs. | Wiederholung, solange Versuche verbleiben. |
 
-Eine Aktivität hat
-[standardmäßig einen Versuch](../defining-workflows/activities.md#options).
-Ohne Wiederholungsrichtlinie ist daher schon der erste Timeout endgültig.
+Ohne [Limit](../defining-workflows/activities.md#options) sind immer Versuche übrig.
 
 Bei einem Aufruf darf der Heartbeat-Timeout den Start-to-Close-Timeout nicht
 überschreiten, und weder der Start-to-Close- noch der Schedule-to-Start-Timeout

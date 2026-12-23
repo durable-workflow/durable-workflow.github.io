@@ -201,11 +201,19 @@ verwenden.
 
 ## Wiederholungen und Zeitlimits {#options}
 
-**Ohne Wiederholungsrichtlinie bekommt eine Aktivität einen einzigen Versuch.**
-Stürzt der Worker ab, ist dieser Versuch verbraucht. Dann schlägt die Aktivität
-fehl und mit ihr der Workflow, sofern er den Fehler nicht behandelt. Geben Sie
-deshalb jeder gefahrlos wiederholbaren Aktivität eine Richtlinie, dazu einen
-Start-to-Close-Timeout, damit der Server einen verlorenen Worker bemerkt.
+**Eine Aktivität wird wiederholt, bis sie gelingt.** Nach einem Fehler wartet der Server
+1 Sekunde, dann 2, 4 und so weiter, höchstens 100 Sekunden. Dasselbe tut er, wenn der
+Worker abstürzt. Setzen Sie einen Start-to-Close-Timeout, damit er einen verlorenen Worker
+bemerkt.
+
+Ihr Workflow sieht einen Fehler erst, wenn die Aktivität aufgibt. Legen Sie fest, wann das ist:
+
+- **Sie darf nicht zweimal laufen,** etwa beim Versand einer E-Mail: Erlauben Sie 1 Versuch,
+  und behandeln Sie den Fehler im Workflow.
+- **Ein weiterer Versuch hilft nicht,** etwa bei einer abgelehnten Karte:
+  [Markieren Sie den Fehler als nicht wiederholbar](#portable-activity-failures).
+- **Das Ergebnis ist nach einer Weile nutzlos:** Begrenzen Sie die Versuche oder die Zeit für
+  die ganze Aktivität.
 
 | Option | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
@@ -224,8 +232,10 @@ Start-to-Close-Timeout, damit der Server einen verlorenen Worker bemerkt.
 - **Kein Zeitlimit gesetzt:** Jeder Versuch bekommt eine Stunde. Ein Namespace
   kann einen eigenen Wert haben,
   `default_activity_start_to_close_timeout_seconds`.
-- **Eine Richtlinie ohne Anzahl der Versuche** erlaubt einen, in Python aber
-  drei.
+- **Eine Richtlinie ohne Anzahl der Versuche** hat kein Limit, aber `ActivityRetryPolicy` in
+  Python erlaubt drei.
+- **Eine Richtlinie ohne Abstände** wartet wie oben. Bei einer leeren Liste folgt der nächste
+  Versuch sofort.
 - **Eine Aktivität behält die Optionen, mit denen sie gestartet wurde,** auch
   wenn Sie den Code danach ändern.
 

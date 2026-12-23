@@ -74,9 +74,11 @@ compensações em paralelo.
 ## Compense uma reserva que falhou {#compensate-a-failed-booking}
 
 Cada exemplo reserva um voo e um hotel e cobra o cartão. Uma compensação é
-registrada depois que sua etapa de avanço tem sucesso, então uma cobrança que
-falha cancela o hotel e depois o voo, e o workflow então falha com a falha da
-cobrança.
+registrada depois que sua etapa de avanço tem sucesso, então um cartão recusado cancela o hotel
+e depois o voo, e o workflow então falha com a falha da cobrança. A atividade precisa informar
+um cartão recusado como uma falha que
+[não admite retentativa](../defining-workflows/activities.md#portable-activity-failures). Caso
+contrário, ela é tentada de novo e nada é desfeito.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -174,8 +176,8 @@ Use as mesmas configurações em todos os workers de uma fila de tarefas.
 
 Um worker que é parado, por exemplo em uma implantação, termina primeiro a atividade em execução.
 Um segundo sinal a interrompe imediatamente, assim como o limite
-`shutdownTimeoutSeconds`. Essa tentativa conta então como falha, portanto dê às atividades uma
-política de retentativa e garanta que possam ser repetidas sem risco.
+`shutdownTimeoutSeconds`. Essa tentativa conta então como falha e a atividade é tentada
+de novo, portanto garanta que ela possa ser repetida sem risco.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -277,15 +279,14 @@ As compensações rodam na ordem inversa de registro, uma de cada vez, porque
 uma etapa posterior muitas vezes depende de uma anterior: libere a marcação de
 assento antes de cancelar o voo ao qual ela pertence.
 
-Uma compensação pode falhar. Sua atividade primeiro faz retentativas segundo
-sua própria política de retentativa; se ainda assim falhar, os helpers de Go,
+Uma compensação é tentada de novo até dar certo, a menos que você a limite ou que o erro dela
+não admita retentativa. Se falhar de vez, os helpers de Go,
 PHP, Python, Rust e TypeScript param e lançam uma falha de compensação que nomeia a
 compensação que falhou e guarda a falha original. As compensações restantes,
 anteriores, não rodam, e o workflow falha com esse erro, a menos que o
 capture. A opção `ContinueOnError` de Go executa as compensações restantes e
-informa todas as falhas. Dê às atividades de compensação uma política de
-retentativa generosa e mantenha-as idempotentes, para que uma retentativa, ou
-um replay após a reinicialização de um worker, seja seguro.
+informa todas as falhas. Não limite as tentativas
+de uma compensação e mantenha-a idempotente.
 
 ## Etapas de avanço com resultado incerto {#uncertain-forward-outcomes}
 

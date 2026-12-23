@@ -275,13 +275,12 @@ Server 把它们与活动一起记录，并自行强制执行：
 
 | 超时 | 限制范围 | 到期时 |
 | --- | --- | --- |
-| Schedule-to-start | 从调度（或从某次重试变为可用）起，到某个 Worker 领取该尝试为止的时间。 | 尚有剩余尝试时重试。 |
+| Schedule-to-start | 从调度（或从某次重试变为可用）起，到某个 Worker 领取该尝试为止的时间。 | 活动失败。 |
 | Start-to-close | 一次尝试，从领取到产生结果。每次尝试都会获得新的截止时间。 | 尚有剩余尝试时重试。 |
-| Schedule-to-close | 整个活动，跨越所有尝试。只设置一次，从不重置。 | 始终为终态，即使仍有剩余尝试。 |
+| Schedule-to-close | 整个活动，跨越所有尝试。只设置一次，从不重置。 | 活动失败，即使仍有剩余尝试。 |
 | Heartbeat | 正在运行的尝试两次心跳之间的最长间隔。 | 尚有剩余尝试时重试。 |
 
-活动[默认只有一次尝试](../defining-workflows/activities.md#options)，
-因此没有重试策略时，第一次超时就是最终结果。
+没有[限制](../defining-workflows/activities.md#options)时，总是还有剩余尝试。
 
 在同一次调用中，心跳超时不能超过 start-to-close 超时，start-to-close 超时和
 schedule-to-start 超时都不能超过 schedule-to-close 超时；否则 Server 会拒绝该完成。

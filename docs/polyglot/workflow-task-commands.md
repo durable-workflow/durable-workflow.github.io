@@ -140,7 +140,7 @@ activity's first task on its queue.
 | `arguments` | payload envelope or bare blob | yes | The activity's argument list. |
 | `queue` | string, up to 255 characters | no | Task queue. Defaults to the worker session's queue, then the run's queue. |
 | `connection` | string, up to 255 characters | no | Connection name. Defaults to the worker session's. |
-| `retry_policy` | object | no | `max_attempts` (integer ≥ 1, default 1, counts the first attempt), `backoff_seconds` (up to 1000 integers ≥ 0) and `non_retryable_error_types` (up to 1000 strings of 1 to 255 characters). Other members are ignored. A bad policy is `422 invalid_activity_retry_policy`. |
+| `retry_policy` | object | no | `max_attempts` (integer ≥ 1, counts the first attempt, no limit when missing or `null`), `backoff_seconds` (up to 1000 integers ≥ 0, default 1, 2, 4 and so on up to 100) and `non_retryable_error_types` (up to 1000 strings of 1 to 255 characters). Other members are ignored. A bad policy is `422 invalid_activity_retry_policy`. |
 | `start_to_close_timeout` | integer seconds ≥ 1 | no | Limit for one attempt. |
 | `schedule_to_start_timeout` | integer seconds ≥ 1 | no | Limit for the queue wait before an attempt starts. |
 | `schedule_to_close_timeout` | integer seconds ≥ 1 | no | Limit for the whole execution, retries included. |

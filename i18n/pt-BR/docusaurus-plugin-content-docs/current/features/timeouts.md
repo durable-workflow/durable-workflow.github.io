@@ -316,13 +316,12 @@ mesmo:
 
 | Timeout | Limita | Ao expirar |
 | --- | --- | --- |
-| Schedule-to-start | O tempo desde o agendamento, ou desde que uma retentativa fica disponível, até que um worker reivindique a tentativa. | Faz nova tentativa enquanto restarem tentativas. |
+| Schedule-to-start | O tempo desde o agendamento, ou desde que uma retentativa fica disponível, até que um worker reivindique a tentativa. | A atividade falha. |
 | Start-to-close | Uma tentativa, da reivindicação ao resultado. Cada tentativa recebe um novo prazo. | Faz nova tentativa enquanto restarem tentativas. |
-| Schedule-to-close | A atividade inteira, ao longo de todas as tentativas. Definido uma vez, nunca redefinido. | Sempre terminal, mesmo com tentativas restantes. |
+| Schedule-to-close | A atividade inteira, ao longo de todas as tentativas. Definido uma vez, nunca redefinido. | A atividade falha, mesmo com tentativas restantes. |
 | Heartbeat | O maior intervalo entre heartbeats de uma tentativa em andamento. | Faz nova tentativa enquanto restarem tentativas. |
 
-Uma atividade tem [uma tentativa por padrão](../defining-workflows/activities.md#options),
-então, sem uma política de retentativa, o primeiro timeout é definitivo.
+Sem um [limite](../defining-workflows/activities.md#options), sempre restam tentativas.
 
 Em uma mesma chamada, o timeout de heartbeat não pode exceder o timeout
 start-to-close, e nem o timeout start-to-close nem o schedule-to-start podem

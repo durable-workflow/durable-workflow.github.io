@@ -266,9 +266,8 @@ Kubernetes надсилає SIGTERM і чекає протягом `terminationG
 
 - Запускайте програму напряму, а не через shell, інакше вона ніколи не отримає
   сигнал: `ENTRYPOINT ["python", "worker.py"]`.
-- Activity, яка триває довше за цей час, обривається. Вона виконається знову,
-  лише якщо має [політику повторних
-  спроб](./defining-workflows/activities.md#options).
+- Activity, яка триває довше за цей час, обривається й
+  [виконується знову](./defining-workflows/activities.md#options).
 
 ### Масштабування worker-ів до нуля {#sdk-workers-from-zero}
 

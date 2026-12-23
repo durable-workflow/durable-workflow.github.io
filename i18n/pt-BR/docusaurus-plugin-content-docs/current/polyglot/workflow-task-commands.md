@@ -140,7 +140,7 @@ tarefa da atividade na fila dela.
 | `arguments` | envelope de payload ou blob puro | sim | A lista de argumentos da atividade. |
 | `queue` | string, até 255 caracteres | não | Fila de tarefas. O padrão é a fila da sessão do worker e, depois, a fila da execução. |
 | `connection` | string, até 255 caracteres | não | Nome da conexão. O padrão é o da sessão do worker. |
-| `retry_policy` | objeto | não | `max_attempts` (inteiro ≥ 1, padrão 1, conta a primeira tentativa), `backoff_seconds` (até 1000 inteiros ≥ 0) e `non_retryable_error_types` (até 1000 strings de 1 a 255 caracteres). Outros membros são ignorados. Uma política inválida é `422 invalid_activity_retry_policy`. |
+| `retry_policy` | objeto | não | `max_attempts` (inteiro ≥ 1, conta a primeira tentativa, sem limite quando falta ou é `null`), `backoff_seconds` (até 1000 inteiros ≥ 0, padrão 1, 2, 4 e assim por diante até 100) e `non_retryable_error_types` (até 1000 strings de 1 a 255 caracteres). Outros membros são ignorados. Uma política inválida é `422 invalid_activity_retry_policy`. |
 | `start_to_close_timeout` | segundos inteiros ≥ 1 | não | Limite para uma tentativa. |
 | `schedule_to_start_timeout` | segundos inteiros ≥ 1 | não | Limite para a espera na fila antes de uma tentativa começar. |
 | `schedule_to_close_timeout` | segundos inteiros ≥ 1 | não | Limite para a execução inteira, novas tentativas incluídas. |

@@ -371,7 +371,7 @@ Server は受け入れるコマンドを `server_capabilities.supported_workflow
 
 `schedule_activity` は任意の `queue`、`retry_policy`、`start_to_close_timeout`、`schedule_to_start_timeout`、`schedule_to_close_timeout`、`heartbeat_timeout` を受け入れます。`retry_policy` は `max_attempts`、`backoff_seconds`、`non_retryable_error_types` を使います。
 
-`max_attempts` は初回を含む総試行回数です。`backoff_seconds` を使い切ると、最後の値を繰り返します。`max_attempts: 5` と `backoff_seconds: [1, 2]` の場合、4 回のリトライ前の待機時間は `[1, 2, 2, 2]` 秒です。空のリスト `backoff_seconds: []` は、試行回数とタイムアウトの制限内で、バックオフなしの即時リトライを要求します。
+`max_attempts` は初回を含む総試行回数です。省略すると上限はありません。`backoff_seconds` を省略すると、待機時間は 1、2、4、8、16、32、64 秒、その後は常に 100 秒です。`backoff_seconds` を使い切ると、最後の値を繰り返します。`max_attempts: 5` と `backoff_seconds: [1, 2]` の場合、4 回のリトライ前の待機時間は `[1, 2, 2, 2]` 秒です。空のリスト `backoff_seconds: []` は、試行回数とタイムアウトの制限内で、バックオフなしの即時リトライを要求します。
 
 ポリシーはアクティビティのスケジュール時に記録されます。後の SDK でリプレイする場合も、そのアクティビティに記録された待機時間を維持してください。新しい既定値から再計算しないでください。
 

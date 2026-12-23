@@ -41,11 +41,9 @@ Três regras valem para todos os padrões desta página:
   mesmo depois de já ter feito o trabalho. Use o
   [ID de execução da atividade](./constraints/execution-guarantees.md#default-idempotency-surfaces)
   como chave de idempotência sempre que uma repetição puder causar estrago.
-- **Defina uma política de retentativa em toda atividade que seja segura para repetir.** Sem uma
-  [política de retentativa](./defining-workflows/activities.md#options), a atividade tem uma única
-  tentativa. Se ela falhar, ou se o worker dela morrer, a atividade falha, e a execução
-  falha junto, a menos que o seu código trate isso. Alguns exemplos desta página omitem a
-  política para ficarem curtos.
+- **Uma atividade é tentada de novo até dar certo.** Seu código só vê a falha quando ela
+  desiste. Diga quando isso deve acontecer, com um
+  [limite ou um erro que não admite retentativa](./defining-workflows/activities.md#options).
 
 ## Aprovações com prazo {#approval-with-deadline}
 
@@ -940,8 +938,12 @@ export const placeOrder = defineWorkflow('checkout.place-order', async (ctx, ord
 
 Pontos de atenção:
 
-- **Uma compensação também pode falhar.** Dê a ela bastante margem de novas tentativas e
-  torne-a idempotente.
+- **Uma compensação também pode falhar.** Então ela é tentada de novo, por isso torne-a
+  idempotente.
+- **Uma recusa precisa dizer que é definitiva.** Se a expedição recusar o pedido,
+  `shipping.book` informa um erro que
+  [não admite retentativa](./defining-workflows/activities.md#portable-activity-failures). Caso
+  contrário, ela é tentada de novo e nada é desfeito.
 - **Uma etapa pode dar certo e mesmo assim parecer que falhou,** por exemplo, quando
   estoura o timeout depois que o provedor já recebeu o dinheiro. A saga não registrou uma
   compensação para ela. Consulte

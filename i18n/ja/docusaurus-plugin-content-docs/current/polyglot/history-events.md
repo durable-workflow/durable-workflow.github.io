@@ -276,6 +276,8 @@ Worker が待機中の操作にキャンセルを配信するときに、`POST /
 
 試行が失敗またはタイムアウトし、再試行ポリシーが次の試行を許すときに書き込まれます。通常のアクティビティの再試行は、ワークフロータスクではなく新しいアクティビティタスクを作成します。
 
+履歴には、アクティビティの最初の 10 回の試行と最後の試行が残ります。最後の `ActivityStarted` は、その間の試行を `attempts_not_recorded`（`first`、`last`）で示し、アクティビティを終わらせるイベントは最後のエラーを `last_failure`（`attempt`、`kind`、`type`、`message`、`at`）に持ちます。
+
 ペイロード: アクティビティペイロード、`activity_attempt_id`、`retry_task_id`、`retry_of_task_id`、`retry_available_at`、`retry_backoff_seconds`、`retry_after_attempt_id`、`retry_after_attempt`、`max_attempts`、`retry_policy`、`exception_type`、`exception_class`、`message`、`code`、`exception`、`activity_attempt`。タイムアウトでは `timeout_kind` が、リースの喪失では `failure_reason`、`lease_expires_at`、`lease_owner`、`retry_reason` が加わります。
 
 ### `ActivityCompleted` {#activitycompleted}

@@ -145,7 +145,7 @@ première tâche de l'activité sur sa file.
 | `arguments` | enveloppe de charge utile ou blob seul | oui | La liste d'arguments de l'activité. |
 | `queue` | chaîne, jusqu'à 255 caractères | non | File de tâches. Par défaut, la file de la session du worker, puis celle de l'exécution. |
 | `connection` | chaîne, jusqu'à 255 caractères | non | Nom de connexion. Par défaut, celui de la session du worker. |
-| `retry_policy` | objet | non | `max_attempts` (entier ≥ 1, 1 par défaut, compte la première tentative), `backoff_seconds` (jusqu'à 1000 entiers ≥ 0) et `non_retryable_error_types` (jusqu'à 1000 chaînes de 1 à 255 caractères). Les autres membres sont ignorés. Une politique incorrecte donne `422 invalid_activity_retry_policy`. |
+| `retry_policy` | objet | non | `max_attempts` (entier ≥ 1, compte la première tentative, sans limite s'il manque ou vaut `null`), `backoff_seconds` (jusqu'à 1000 entiers ≥ 0, par défaut 1, 2, 4 et ainsi de suite jusqu'à 100) et `non_retryable_error_types` (jusqu'à 1000 chaînes de 1 à 255 caractères). Les autres membres sont ignorés. Une politique incorrecte donne `422 invalid_activity_retry_policy`. |
 | `start_to_close_timeout` | entier en secondes ≥ 1 | non | Limite pour une tentative. |
 | `schedule_to_start_timeout` | entier en secondes ≥ 1 | non | Limite de l'attente en file avant le début d'une tentative. |
 | `schedule_to_close_timeout` | entier en secondes ≥ 1 | non | Limite pour l'exécution complète, nouvelles tentatives comprises. |

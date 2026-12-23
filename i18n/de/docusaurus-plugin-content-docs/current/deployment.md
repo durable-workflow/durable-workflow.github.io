@@ -270,9 +270,8 @@ dieser Zeit nimmt der Worker keine neuen Tasks an und schließt die laufenden ab
 
 - Starten Sie Ihr Programm direkt und nicht über eine Shell, sonst kommt das
   Signal nie bei ihm an: `ENTRYPOINT ["python", "worker.py"]`.
-- Eine Aktivität, die länger als diese Zeit braucht, wird mittendrin beendet.
-  Sie läuft nur dann erneut, wenn sie eine
-  [Wiederholungsrichtlinie](./defining-workflows/activities.md#options) hat.
+- Eine Aktivität, die länger als diese Zeit braucht, wird mittendrin beendet
+  und [läuft dann erneut](./defining-workflows/activities.md#options).
 
 ### Worker auf null skalieren {#sdk-workers-from-zero}
 

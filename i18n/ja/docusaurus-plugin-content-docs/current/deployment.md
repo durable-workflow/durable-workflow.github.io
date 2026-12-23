@@ -224,7 +224,7 @@ Kubernetes は SIGTERM を送り、`terminationGracePeriodSeconds` の間待ち�
 | TypeScript | SIGTERM で中止される `AbortSignal` を `run({ signal })` に渡します |
 
 - プログラムはシェルを介さず、直接起動してください。そうしないとシグナルが届きません：`ENTRYPOINT ["python", "worker.py"]`
-- この時間より長くかかるアクティビティは打ち切られます。再び実行されるのは、[リトライポリシー](./defining-workflows/activities.md#options)がある場合だけです。
+- この時間より長くかかるアクティビティは打ち切られ、その後[再び実行されます](./defining-workflows/activities.md#options)。
 
 ### Worker を 0 までスケールする {#sdk-workers-from-zero}
 

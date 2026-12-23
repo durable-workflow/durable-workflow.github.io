@@ -313,14 +313,12 @@ mismo:
 
 | Timeout | Qué limita | Al vencer |
 | --- | --- | --- |
-| Schedule-to-start | El tiempo desde la programación, o desde que un reintento queda disponible, hasta que un worker reclama el intento. | Reintenta mientras queden intentos. |
+| Schedule-to-start | El tiempo desde la programación, o desde que un reintento queda disponible, hasta que un worker reclama el intento. | La actividad falla. |
 | Start-to-close | Un intento, desde la reclamación hasta el resultado. Cada intento recibe un plazo nuevo. | Reintenta mientras queden intentos. |
-| Schedule-to-close | La actividad completa, en todos los intentos. Se fija una vez y nunca se reinicia. | Siempre terminal, aunque queden intentos. |
+| Schedule-to-close | La actividad completa, en todos los intentos. Se fija una vez y nunca se reinicia. | La actividad falla, aunque queden intentos. |
 | Heartbeat | El mayor intervalo entre heartbeats de un intento en ejecución. | Reintenta mientras queden intentos. |
 
-Una actividad tiene
-[un solo intento de forma predeterminada](../defining-workflows/activities.md#options),
-así que, sin una política de reintentos, el primer timeout es definitivo.
+Sin un [límite](../defining-workflows/activities.md#options), siempre quedan intentos.
 
 En una misma llamada, el timeout heartbeat no puede superar el timeout
 start-to-close, y ni el timeout start-to-close ni el schedule-to-start pueden

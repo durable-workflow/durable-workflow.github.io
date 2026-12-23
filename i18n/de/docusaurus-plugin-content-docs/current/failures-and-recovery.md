@@ -23,9 +23,9 @@ Bevor Sie einen Fehler einordnen, behalten Sie den Ausführungsvertrag im Blick:
 
 - Workflow-Tasks werden durch erneutes Abspielen festgeschriebener Historie
   wiederhergestellt;
-- eine Aktivität läuft nur dann erneut, wenn ihre Wiederholungsrichtlinie noch
-  Versuche übrig hat, und
-  [ohne Richtlinie bekommt sie einen](./defining-workflows/activities.md#options);
+- eine Aktivität läuft erneut, bis sie gelingt, sofern nicht ihre
+  [Optionen](./defining-workflows/activities.md#options) oder ihr Fehler die
+  Wiederholungen beenden;
 - eine abgelaufene Lease ist kein Beweis dafür, dass der vorherige Worker den
   Seiteneffekt nie ausgeführt hat.
 
@@ -55,10 +55,10 @@ den fehlgeschlagenen Lauf per [Redrive](#redrive) fort oder starten einen neuen.
 
 ## Exceptions behandeln {#handling-exceptions}
 
-Ein Aktivitätsfehler erreicht den Workflow-Code erst, nachdem seine
-Wiederholungsrichtlinie ausgeschöpft ist, oder sofort, wenn der Fehler nicht
-wiederholbar ist. Jedes Beispiel fängt den Fehler einer
-`orders.charge`-Aktivität ab und verzweigt nach seinem portablen Typ.
+Ein Aktivitätsfehler erreicht den Workflow-Code erst, wenn die Aktivität nicht mehr
+wiederholt wird: weil der Fehler nicht wiederholbar ist oder weil ihre Optionen ein Limit
+setzen. Deshalb muss `orders.charge` eine abgelehnte Karte als nicht wiederholbar melden.
+Jedes Beispiel fängt diesen Fehler ab und verzweigt nach seinem portablen Typ.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

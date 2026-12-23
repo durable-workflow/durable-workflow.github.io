@@ -24,10 +24,8 @@ setzt den Heartbeat-Timeout zurück, zeichnet optionalen Fortschritt auf und gib
 zurück, ob der Versuch anhalten soll. Senden Sie Heartbeats aus jeder Aktivität,
 die länger als einige Sekunden läuft, und geben Sie ihr einen
 Heartbeat-Timeout, damit ein abgestürzter oder hängender Worker schnell bemerkt
-wird und nicht erst am Ende eines langen Start-to-Close-Timeouts. Der Versuch ist
-dann verbraucht. Legen Sie deshalb eine
-[Wiederholungsrichtlinie](../defining-workflows/activities.md#options) fest,
-wenn ein anderer Worker übernehmen soll.
+wird und nicht erst am Ende eines langen Start-to-Close-Timeouts. Ein anderer
+Worker [versucht es dann erneut](../defining-workflows/activities.md#options).
 
 ## Was der Server aufzeichnet {#what-the-server-records}
 

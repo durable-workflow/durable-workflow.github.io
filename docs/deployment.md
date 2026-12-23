@@ -253,8 +253,8 @@ takes no new tasks and finishes the running ones:
 
 - Start your program directly, not through a shell, or it never gets the signal:
   `ENTRYPOINT ["python", "worker.py"]`.
-- An activity that takes longer than this time is cut off. It runs again only if it has a
-  [retry policy](./defining-workflows/activities.md#options).
+- An activity that takes longer than this time is cut off, and
+  [runs again](./defining-workflows/activities.md#options).
 
 ### Scale workers to zero {#sdk-workers-from-zero}
 

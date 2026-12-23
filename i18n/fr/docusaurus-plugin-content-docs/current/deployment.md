@@ -274,9 +274,8 @@ en cours :
 
 - Démarrez votre programme directement, et non par un shell, sinon il ne reçoit
   jamais le signal : `ENTRYPOINT ["python", "worker.py"]`.
-- Une activité plus longue que ce délai est interrompue. Elle ne s’exécute à
-  nouveau que si elle a une [politique de
-  relance](./defining-workflows/activities.md#options).
+- Une activité plus longue que ce délai est interrompue, puis
+  [relancée](./defining-workflows/activities.md#options).
 
 ### Réduire les workers à zéro {#sdk-workers-from-zero}
 

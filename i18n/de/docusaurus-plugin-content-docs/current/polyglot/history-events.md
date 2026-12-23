@@ -490,6 +490,11 @@ Wiederholungsrichtlinie einen weiteren zulässt. Eine Wiederholung einer
 gewöhnlichen Aktivität erzeugt einen neuen Aktivitäts-Task, keinen
 Workflow-Task.
 
+Die Historie enthält die ersten zehn Versuche einer Aktivität und den letzten. Das letzte
+`ActivityStarted` nennt die Versuche dazwischen in `attempts_not_recorded` (`first`,
+`last`), und das Ereignis, das die Aktivität beendet, enthält den letzten Fehler in
+`last_failure` (`attempt`, `kind`, `type`, `message`, `at`).
+
 Nutzlast: die Aktivitätsnutzlast, `activity_attempt_id`, `retry_task_id`,
 `retry_of_task_id`, `retry_available_at`, `retry_backoff_seconds`,
 `retry_after_attempt_id`, `retry_after_attempt`, `max_attempts`,

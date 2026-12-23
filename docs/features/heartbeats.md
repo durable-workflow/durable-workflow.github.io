@@ -23,10 +23,8 @@ attempt is still alive. It renews the attempt's lease, resets the heartbeat
 timeout, records optional progress, and returns whether the attempt should
 stop. Heartbeat from any activity that runs longer than a few seconds, and
 give it a heartbeat timeout, so that a crashed or stuck worker is noticed
-quickly instead of at the end of a long start-to-close timeout. The attempt is
-then used up, so set a
-[retry policy](../defining-workflows/activities.md#options) if another worker
-should take over.
+quickly instead of at the end of a long start-to-close timeout. Another worker
+then [tries it again](../defining-workflows/activities.md#options).
 
 ## What the Server records {#what-the-server-records}
 

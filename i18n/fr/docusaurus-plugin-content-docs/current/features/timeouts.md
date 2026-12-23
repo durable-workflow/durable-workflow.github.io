@@ -326,13 +326,12 @@ les fait respecter lui-même :
 
 | Délai d’expiration | Limite | À l’expiration |
 | --- | --- | --- |
-| Schedule-to-start | Le temps entre la planification, ou la mise à disposition d’une relance, et la réclamation de la tentative par un worker. | Relance tant qu’il reste des tentatives. |
+| Schedule-to-start | Le temps entre la planification, ou la mise à disposition d’une relance, et la réclamation de la tentative par un worker. | L’activité échoue. |
 | Start-to-close | Une tentative, de la réclamation au résultat. Chaque tentative reçoit une nouvelle échéance. | Relance tant qu’il reste des tentatives. |
-| Schedule-to-close | L’activité entière, sur toutes les tentatives. Fixé une fois, jamais réinitialisé. | Toujours terminal, même s’il reste des tentatives. |
+| Schedule-to-close | L’activité entière, sur toutes les tentatives. Fixé une fois, jamais réinitialisé. | L’activité échoue, même s’il reste des tentatives. |
 | Heartbeat | L’intervalle maximal entre deux heartbeats d’une tentative en cours. | Relance tant qu’il reste des tentatives. |
 
-Une activité a [une seule tentative par défaut](../defining-workflows/activities.md#options) :
-sans politique de relance, la première expiration est donc définitive.
+Sans [limite](../defining-workflows/activities.md#options), il reste toujours des tentatives.
 
 Pour un même appel, le délai heartbeat ne peut pas dépasser le délai
 start-to-close, et ni le délai start-to-close ni le délai schedule-to-start ne

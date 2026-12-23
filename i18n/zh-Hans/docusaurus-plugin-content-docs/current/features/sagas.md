@@ -64,7 +64,8 @@ TypeScript 的辅助工具既可以接受活动引用及其实参，也可以接
 ## 补偿失败的预订 {#compensate-a-failed-booking}
 
 每个示例都会预订航班和酒店并刷卡扣款。补偿在其正向步骤成功之后注册，
-因此扣款失败会先取消酒店、再取消航班，随后工作流以扣款的失败而失败。
+因此卡被拒时会先取消酒店、再取消航班，随后工作流以扣款的失败而失败。活动必须把被拒的卡报告为
+[不可重试](../defining-workflows/activities.md#portable-activity-failures)，否则它会不断重试，什么也不会撤销。
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -157,7 +158,7 @@ final class BookTripWorkflow
 
 请让任务队列的所有 worker 使用相同的设置。
 
-worker 在被停止时（例如部署时），会先完成正在运行的活动。第二个信号会立即中断该活动，达到 `shutdownTimeoutSeconds` 上限时也是如此。该次尝试会计为失败，因此请为活动设置重试策略，并确保活动可以安全地重复执行。
+worker 在被停止时（例如部署时），会先完成正在运行的活动。第二个信号会立即中断该活动，达到 `shutdownTimeoutSeconds` 上限时也是如此。该次尝试会计为失败，活动会重试，因此请确保它可以安全地重复执行。
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -254,11 +255,11 @@ export const bookTrip = defineWorkflow('trip.book', async (ctx, tripId: string) 
 补偿按注册的相反顺序逐个运行，因为后面的步骤往往依赖前面的步骤：
 先释放座位分配，再取消它所属的航班。
 
-补偿也可能失败。其活动会先按自己的重试策略重试；如果仍然失败，Go、PHP、Python、
+补偿会一直重试，直到成功，除非你限制了它或它的错误不可重试。如果最终失败，Go、PHP、Python、
 Rust 和 TypeScript 的辅助工具会停止，并抛出一个补偿失败，其中指明失败的补偿并保留原始失败。
 其余更早注册的补偿不会运行，除非工作流捕获该错误，否则工作流会以该错误而失败。
-Go 的 `ContinueOnError` 选项会运行其余补偿并报告每个失败。请为补偿活动设置宽松的
-重试策略，并让它们保持幂等，这样重试或 Worker 重启后的重放都是安全的。
+Go 的 `ContinueOnError` 选项会运行其余补偿并报告每个失败。不要限制补偿的尝试次数，
+并让它保持幂等。
 
 ## 结果不确定的正向步骤 {#uncertain-forward-outcomes}
 

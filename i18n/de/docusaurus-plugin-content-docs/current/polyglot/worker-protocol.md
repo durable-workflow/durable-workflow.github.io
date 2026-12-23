@@ -468,7 +468,7 @@ und Auswahlen werden durch Felder an den Mitgliedsbefehlen beschrieben; siehe
 `schedule_to_start_timeout`, `schedule_to_close_timeout` und `heartbeat_timeout`.
 `retry_policy` verwendet `max_attempts`, `backoff_seconds` und `non_retryable_error_types`.
 
-`max_attempts` zählt alle Versuche einschließlich des ersten. Ist `backoff_seconds` ausgeschöpft, wird sein letzter Eintrag wiederholt. Bei `max_attempts: 5` und `backoff_seconds: [1, 2]` lauten die vier Wiederholungsverzögerungen `[1, 2, 2, 2]` Sekunden. Eine leere Liste, `backoff_seconds: []`, fordert sofortige Wiederholungen ohne Backoff an, unter Einhaltung der Versuchs- und Zeitlimits.
+`max_attempts` zählt alle Versuche einschließlich des ersten. Ohne diese Angabe gibt es kein Limit. Ohne `backoff_seconds` betragen die Verzögerungen 1, 2, 4, 8, 16, 32, 64 und danach immer 100 Sekunden. Ist `backoff_seconds` ausgeschöpft, wird sein letzter Eintrag wiederholt. Bei `max_attempts: 5` und `backoff_seconds: [1, 2]` lauten die vier Wiederholungsverzögerungen `[1, 2, 2, 2]` Sekunden. Eine leere Liste, `backoff_seconds: []`, fordert sofortige Wiederholungen ohne Backoff an, unter Einhaltung der Versuchs- und Zeitlimits.
 
 Die Richtlinie wird beim Planen der Aktivität aufgezeichnet. Behalten Sie deren aufgezeichnete Verzögerungen für diese Aktivität bei, auch beim Replay mit einem späteren SDK. Berechnen Sie sie nicht anhand neuer Standardwerte neu.
 

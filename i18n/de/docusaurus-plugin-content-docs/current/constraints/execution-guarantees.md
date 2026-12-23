@@ -35,10 +35,9 @@ während er arbeitet. Tut er das nicht mehr, greift der Server ein:
 | Eine Aktivität mit verbleibenden Versuchen | Nach dem Wiederholungsabstand beginnt ein neuer Versuch. |
 | Eine Aktivität ohne verbleibende Versuche | Die Aktivität schlägt mit `lease_expired` fehl. Der Workflow erhält den Fehler und schlägt selbst fehl, wenn er ihn nicht behandelt. |
 
-Ohne Wiederholungsrichtlinie hat eine Aktivität [einen
-Versuch](../defining-workflows/activities.md#options). Geht ihr Worker verloren,
-schlägt sie also fehl. Meldet sich ein Worker ab, während er eine Aktivität
-hält, hat das dieselbe Wirkung, mit `worker_deregistered`.
+Ohne [Limit](../defining-workflows/activities.md#options) hat eine Aktivität immer
+Versuche übrig. Meldet sich ein Worker ab, während er eine Aktivität hält, wirkt das wie
+ein verlorener Worker, mit `worker_deregistered`.
 
 Geben Sie jedem laufenden Worker eine eigene `worker_id`. Zwei Prozesse mit
 derselben ID stören sich gegenseitig bei ihren Aktivitäten.

@@ -470,6 +470,11 @@ Written when an attempt fails or times out and the retry policy allows
 another. A retry of an ordinary activity creates a new activity task, not a
 workflow task.
 
+History holds the first ten attempts of an activity and the last. The last
+`ActivityStarted` names the attempts between them in `attempts_not_recorded`
+(`first`, `last`), and the event that ends the activity has the last error in
+`last_failure` (`attempt`, `kind`, `type`, `message`, `at`).
+
 Payload: the activity payload, `activity_attempt_id`, `retry_task_id`,
 `retry_of_task_id`, `retry_available_at`, `retry_backoff_seconds`,
 `retry_after_attempt_id`, `retry_after_attempt`, `max_attempts`,

@@ -49,7 +49,7 @@ Worker реєструє типи workflow та activity, які він може 
 
 Worker надсилає heartbeat-и для довгих task-ів. Якщо закінчується оренда
 workflow task, Server пропонує його іншому worker. Якщо закінчується оренда
-activity, цю спробу витрачено, і Server планує ще одну, лише якщо це дозволяє
+activity, цю спробу витрачено, і Server планує ще одну, якщо цього не забороняє
 [політика повторних спроб](./defining-workflows/activities.md#options). Контракт
 протоколу описано в [Протоколі worker](./polyglot/worker-protocol.md).
 
@@ -208,9 +208,9 @@ task-и; на діаграмі вони показані окремо, бо Serv
 - **Для коду workflow виконується replay.** Повторна доставка workflow task
   відбудовує стан з історії й знову виконує детермінований код workflow.
   Replay не повторює зовнішніх ефектів.
-- **Activity можуть виконуватися більше одного разу.** Скільки спроб має
-  activity, визначає політика повторних спроб:
-  [одну, якщо ви не задали більше](./defining-workflows/activities.md#options).
+- **Activity можуть виконуватися більше одного разу.** Activity
+  [повторюється, доки не вдасться](./defining-workflows/activities.md#options), якщо ви не
+  задали обмеження.
 - **Ідентичність activity є durable.** `activity_execution_id` позначає одну
   логічну activity в усіх повторних спробах, а `activity_attempt_id` — одну
   спробу. Використовуйте `activity_execution_id` як типовий ключ

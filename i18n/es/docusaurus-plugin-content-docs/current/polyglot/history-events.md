@@ -489,6 +489,11 @@ Se escribe cuando un intento falla o vence y la política de reintentos permite
 otro. El reintento de una actividad ordinaria crea una nueva tarea de actividad,
 no una tarea de workflow.
 
+El historial guarda los diez primeros intentos de una actividad y el último. El último
+`ActivityStarted` indica los intentos intermedios en `attempts_not_recorded` (`first`,
+`last`), y el evento que cierra la actividad lleva el último error en `last_failure`
+(`attempt`, `kind`, `type`, `message`, `at`).
+
 Carga útil: la carga útil de actividad, `activity_attempt_id`,
 `retry_task_id`, `retry_of_task_id`, `retry_available_at`,
 `retry_backoff_seconds`, `retry_after_attempt_id`, `retry_after_attempt`,

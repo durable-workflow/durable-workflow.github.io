@@ -224,7 +224,7 @@ Kubernetes 会发送 SIGTERM，并等待 `terminationGracePeriodSeconds` 所设�
 | TypeScript | 向 `run({ signal })` 传入一个在收到 SIGTERM 时中止的 `AbortSignal` |
 
 - 直接启动你的程序，不要通过 shell，否则它永远收不到信号：`ENTRYPOINT ["python", "worker.py"]`。
-- 耗时超过这段时间的活动会被中断。只有设置了[重试策略](./defining-workflows/activities.md#options)，它才会再次运行。
+- 耗时超过这段时间的活动会被中断，然后[再次运行](./defining-workflows/activities.md#options)。
 
 ### 将 Worker 缩容到零 {#sdk-workers-from-zero}
 

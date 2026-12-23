@@ -185,9 +185,8 @@ licencia MIT, o PHP y Rust.
 - **Es más joven que Temporal,** con un ecosistema más pequeño: menos integraciones, menos cursos y menos
   preguntas ya respondidas.
 - **Las actividades pueden ejecutarse más de una vez.** Tienen que ser
-  [idempotentes](./constraints/execution-guarantees.md). De forma predeterminada, una actividad tiene
-  [un solo intento](./defining-workflows/activities.md#options), así que define una política de
-  reintentos si debe sobrevivir a su worker.
+  [idempotentes](./constraints/execution-guarantees.md) o estar
+  [limitadas a un intento](./defining-workflows/activities.md#options).
 - **El código del workflow debe ser determinista.** Consulta
   [Restricciones de workflows](./constraints/workflow-constraints.md).
 - **Los payloads grandes necesitan un disco compartido.** El Server guarda los

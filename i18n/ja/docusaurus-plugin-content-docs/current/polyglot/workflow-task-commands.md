@@ -91,7 +91,7 @@ Native Server は、何かを変更する前に完了全体を検査します。
 | `arguments` | ペイロードエンベロープまたは素の blob | はい | アクティビティの引数リスト。 |
 | `queue` | 最大255文字の string | いいえ | タスクキュー。既定は Worker セッションのキュー、次に実行のキュー。 |
 | `connection` | 最大255文字の string | いいえ | 接続名。既定は Worker セッションのもの。 |
-| `retry_policy` | object | いいえ | `max_attempts`（1以上の整数、既定は1、初回の試行を含む）、`backoff_seconds`（0以上の整数を最大1000個）、`non_retryable_error_types`（1〜255文字の文字列を最大1000個）。ほかのメンバーは無視される。不正なポリシーは `422 invalid_activity_retry_policy`。 |
+| `retry_policy` | object | いいえ | `max_attempts`（1以上の整数、初回の試行を含む、省略時または `null` は上限なし）、`backoff_seconds`（0以上の整数を最大1000個、既定は 1、2、4 と続き最大 100）、`non_retryable_error_types`（1〜255文字の文字列を最大1000個）。ほかのメンバーは無視される。不正なポリシーは `422 invalid_activity_retry_policy`。 |
 | `start_to_close_timeout` | 1以上の整数秒 | いいえ | 1回の試行の上限。 |
 | `schedule_to_start_timeout` | 1以上の整数秒 | いいえ | 試行開始前のキュー待機の上限。 |
 | `schedule_to_close_timeout` | 1以上の整数秒 | いいえ | 再試行を含む実行全体の上限。 |

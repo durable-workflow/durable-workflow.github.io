@@ -499,8 +499,9 @@ selections are described by fields on the member commands; see
 `heartbeat_timeout` fields. `retry_policy` uses `max_attempts`,
 `backoff_seconds`, and `non_retryable_error_types`.
 
-`max_attempts` counts total attempts, including the first one. When
-`backoff_seconds` runs out, repeat its final entry. For `max_attempts: 5`
+`max_attempts` counts total attempts, including the first one. Without it there
+is no limit. Without `backoff_seconds` the delays are 1, 2, 4, 8, 16, 32, 64 and
+then always 100 seconds. When `backoff_seconds` runs out, repeat its final entry. For `max_attempts: 5`
 and `backoff_seconds: [1, 2]`, the four retry delays are `[1, 2, 2, 2]`
 seconds. An empty list, `backoff_seconds: []`, requests immediate retries
 (zero backoff), subject to the attempt and timeout limits.

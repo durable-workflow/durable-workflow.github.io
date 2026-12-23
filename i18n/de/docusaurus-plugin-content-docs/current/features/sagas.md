@@ -80,8 +80,10 @@ Hilfsfunktion führt Kompensationen parallel aus.
 
 Jedes Beispiel reserviert einen Flug und ein Hotel und belastet die Karte. Eine
 Kompensation wird registriert, nachdem ihr Vorwärtsschritt erfolgreich war,
-sodass eine fehlgeschlagene Belastung das Hotel und dann den Flug storniert und
-der Workflow anschließend mit dem Fehlschlag der Belastung fehlschlägt.
+sodass eine abgelehnte Karte das Hotel und dann den Flug storniert und der Workflow
+anschließend mit dem Fehler der Belastung fehlschlägt. Die Aktivität muss eine abgelehnte
+Karte als [nicht wiederholbar](../defining-workflows/activities.md#portable-activity-failures)
+melden. Sonst wird sie wiederholt, und nichts wird rückgängig gemacht.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -180,8 +182,8 @@ Geben Sie allen Workern einer Task-Queue dieselben Einstellungen.
 
 Ein Worker, der gestoppt wird, zum Beispiel bei einem Deployment, beendet zuerst seine laufende
 Aktivität. Ein zweites Signal bricht die Aktivität sofort ab, ebenso das Zeitlimit
-`shutdownTimeoutSeconds`. Der Versuch gilt dann als fehlgeschlagen. Geben Sie Aktivitäten deshalb
-eine Wiederholungsrichtlinie und sorgen Sie dafür, dass sie gefahrlos wiederholt werden können.
+`shutdownTimeoutSeconds`. Der Versuch gilt dann als fehlgeschlagen, und die
+Aktivität wird wiederholt. Sorgen Sie dafür, dass das gefahrlos möglich ist.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -284,16 +286,14 @@ Kompensationen laufen in umgekehrter Registrierungsreihenfolge, eine nach der
 anderen, weil ein späterer Schritt oft von einem früheren abhängt: Geben Sie die
 Sitzplatzzuweisung frei, bevor Sie den Flug stornieren, zu dem sie gehört.
 
-Eine Kompensation kann fehlschlagen. Ihre Aktivität wird zuerst unter ihrer
-eigenen Wiederholungsrichtlinie wiederholt; schlägt sie dann immer noch fehl,
-halten die Hilfsfunktionen für Go, PHP, Python, Rust und TypeScript an und lösen einen
+Eine Kompensation wird wiederholt, bis sie gelingt, sofern Sie sie nicht begrenzen oder ihr
+Fehler nicht wiederholbar ist. Schlägt sie endgültig fehl, halten die Hilfsfunktionen für Go, PHP, Python, Rust und TypeScript an und lösen einen
 Kompensationsfehlschlag aus, der die fehlgeschlagene Kompensation nennt und den
 ursprünglichen Fehlschlag behält. Die übrigen, früheren Kompensationen laufen
 nicht, und der Workflow schlägt mit diesem Fehler fehl, sofern er ihn nicht
 abfängt. Die Go-Option `ContinueOnError` führt die übrigen Kompensationen aus
-und meldet jeden Fehlschlag. Geben Sie Kompensationsaktivitäten eine großzügige
-Wiederholungsrichtlinie und halten Sie sie idempotent, damit eine Wiederholung
-oder ein Replay nach einem Worker-Neustart sicher ist.
+und meldet jeden Fehlschlag. Begrenzen Sie die
+Versuche einer Kompensation nicht, und halten Sie sie idempotent.
 
 ## Vorwärtsschritte mit ungewissem Ergebnis {#uncertain-forward-outcomes}
 

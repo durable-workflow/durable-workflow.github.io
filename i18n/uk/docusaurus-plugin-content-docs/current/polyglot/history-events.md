@@ -472,6 +472,10 @@ Payload: payload activity, `activity_attempt_id`, `attempt_number`,
 дозволяє ще одну. Повторна спроба звичайної activity створює новий
 activity task, а не workflow task.
 
+Історія містить перші десять спроб activity й останню. Останній `ActivityStarted` називає
+спроби між ними в `attempts_not_recorded` (`first`, `last`), а подія, що завершує activity,
+має останню помилку в `last_failure` (`attempt`, `kind`, `type`, `message`, `at`).
+
 Payload: payload activity, `activity_attempt_id`, `retry_task_id`,
 `retry_of_task_id`, `retry_available_at`, `retry_backoff_seconds`,
 `retry_after_attempt_id`, `retry_after_attempt`, `max_attempts`,

@@ -72,9 +72,11 @@ registration order. No helper runs compensations in parallel.
 ## Compensate a failed booking {#compensate-a-failed-booking}
 
 Each example reserves a flight and a hotel and charges the card. A
-compensation is registered after its forward step succeeds, so a failed
-charge cancels the hotel and then the flight, and the workflow then fails
-with the charge's failure.
+compensation is registered after its forward step succeeds, so a declined
+card cancels the hotel and then the flight, and the workflow then fails
+with the charge's failure. The activity has to report a declined card as
+[not retryable](../defining-workflows/activities.md#portable-activity-failures).
+Otherwise it's tried again, and nothing is undone.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -171,8 +173,8 @@ Give all workers of a task queue the same settings.
 
 A worker that is stopped, for example on a deployment, finishes its running activity
 first. A second signal ends the activity at once, and so does the limit
-`shutdownTimeoutSeconds`. That attempt then counts as failed, so give activities a
-retry policy and make them safe to repeat.
+`shutdownTimeoutSeconds`. That attempt then counts as failed, and the activity is
+tried again, so make it safe to repeat.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -275,14 +277,13 @@ Compensations run in reverse registration order, one at a time, because a
 later step often depends on an earlier one: release the seat assignment
 before you cancel the flight it belongs to.
 
-A compensation can fail. Its activity retries under its own retry policy
-first; if it still fails, the Go, PHP, Python, Rust and TypeScript helpers
+A compensation is tried until it succeeds, unless you limit it or its error isn't
+retryable. If it fails for good, the Go, PHP, Python, Rust and TypeScript helpers
 stop and raise a compensation failure that names the failed compensation and
 keeps the original failure. The remaining, earlier compensations don't run, and the
 workflow fails with that error unless it catches it. Go's `ContinueOnError`
-option runs the remaining compensations and reports every failure. Give
-compensation activities a generous retry policy, and keep them idempotent so
-that a retry, or a replay after a worker restart, is safe.
+option runs the remaining compensations and reports every failure. Don't limit
+the attempts of a compensation, and keep it idempotent.
 
 ## Forward steps with an uncertain outcome {#uncertain-forward-outcomes}
 

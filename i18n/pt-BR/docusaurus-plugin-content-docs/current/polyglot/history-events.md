@@ -483,6 +483,11 @@ Gravado quando uma tentativa falha ou expira por timeout e a política de novas
 tentativas permite outra. Uma nova tentativa de uma atividade comum cria uma
 nova tarefa de atividade, não uma tarefa de workflow.
 
+O histórico guarda as dez primeiras tentativas de uma atividade e a última. O último
+`ActivityStarted` indica as tentativas entre elas em `attempts_not_recorded` (`first`,
+`last`), e o evento que encerra a atividade traz o último erro em `last_failure` (`attempt`,
+`kind`, `type`, `message`, `at`).
+
 Payload: o payload de atividade, `activity_attempt_id`, `retry_task_id`,
 `retry_of_task_id`, `retry_available_at`, `retry_backoff_seconds`,
 `retry_after_attempt_id`, `retry_after_attempt`, `max_attempts`,

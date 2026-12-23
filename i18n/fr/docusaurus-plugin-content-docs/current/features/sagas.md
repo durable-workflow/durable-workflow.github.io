@@ -78,9 +78,11 @@ compensations en parallèle.
 ## Compenser une réservation échouée {#compensate-a-failed-booking}
 
 Chaque exemple réserve un vol et un hôtel et débite la carte. Une compensation
-est enregistrée après la réussite de son étape d’avancement : un débit échoué
-annule donc l’hôtel, puis le vol, et le workflow échoue ensuite avec l’échec
-du débit.
+est enregistrée après la réussite de son étape d’avancement : une carte refusée
+annule donc l’hôtel, puis le vol, et le workflow échoue ensuite avec l’échec du débit.
+L’activité doit signaler une carte refusée comme
+[non relançable](../defining-workflows/activities.md#portable-activity-failures). Sinon, elle
+est relancée et rien n’est annulé.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -178,8 +180,8 @@ Donnez les mêmes réglages à tous les workers d'une file de tâches.
 
 Un worker que l'on arrête, par exemple lors d'un déploiement, termine d'abord l'activité en cours.
 Un second signal l'interrompt aussitôt, tout comme la limite
-`shutdownTimeoutSeconds`. Cette tentative compte alors comme un échec : donnez aux activités une
-politique de relance et faites en sorte qu'elles puissent être répétées sans risque.
+`shutdownTimeoutSeconds`. Cette tentative compte alors comme un échec et l'activité est
+relancée : faites en sorte qu'elle puisse être répétée sans risque.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -281,16 +283,14 @@ Les compensations s’exécutent dans l’ordre inverse de leur enregistrement, 
 à la fois, car une étape ultérieure dépend souvent d’une étape antérieure :
 libérez l’attribution de siège avant d’annuler le vol auquel elle appartient.
 
-Une compensation peut échouer. Son activité est d’abord relancée selon sa
-propre politique de relance ; si elle échoue encore, les utilitaires Go, PHP,
+Une compensation est relancée jusqu’à ce qu’elle réussisse, sauf si vous la limitez ou si son
+erreur n’est pas relançable. Si elle échoue définitivement, les utilitaires Go, PHP,
 Python, Rust et TypeScript s’arrêtent et lèvent un échec de compensation qui nomme la
 compensation en échec et conserve l’échec d’origine. Les compensations
 restantes, antérieures, ne s’exécutent pas, et le workflow échoue avec cette
 erreur, sauf s’il l’intercepte. L’option `ContinueOnError` de Go exécute les
-compensations restantes et rapporte chaque échec. Donnez aux activités de
-compensation une politique de relance généreuse, et gardez-les idempotentes
-pour qu’une relance, ou une relecture après le redémarrage d’un worker, soit
-sans danger.
+compensations restantes et rapporte chaque échec. Ne limitez pas les
+tentatives d’une compensation, et gardez-la idempotente.
 
 ## Étapes d’avancement au résultat incertain {#uncertain-forward-outcomes}
 

@@ -306,13 +306,13 @@ itself:
 
 | Timeout | Bounds | On expiry |
 | --- | --- | --- |
-| Schedule-to-start | Time from scheduling, or from a retry becoming available, until a worker claims the attempt. | Retries while attempts remain. |
+| Schedule-to-start | Time from scheduling, or from a retry becoming available, until a worker claims the attempt. | The activity fails. |
 | Start-to-close | One attempt, from claim to outcome. Each attempt gets a fresh deadline. | Retries while attempts remain. |
-| Schedule-to-close | The whole activity, across every attempt. Set once, never reset. | Always terminal, even with attempts left. |
+| Schedule-to-close | The whole activity, across every attempt. Set once, never reset. | The activity fails, even with attempts left. |
 | Heartbeat | The longest gap between heartbeats from a running attempt. | Retries while attempts remain. |
 
-An activity has [one attempt by default](../defining-workflows/activities.md#options),
-so without a retry policy the first timeout is final.
+Without a [limit](../defining-workflows/activities.md#options) there are always attempts
+left.
 
 On one call, the heartbeat timeout can't exceed the start-to-close timeout,
 and neither the start-to-close nor the schedule-to-start timeout can exceed the

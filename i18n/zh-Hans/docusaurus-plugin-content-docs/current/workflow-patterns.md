@@ -34,7 +34,7 @@ import TabItem from '@theme/TabItem';
 
 - **已完成的步骤不会重复。** Server 会记录每个活动的结果。崩溃之后，工作流会重放，读取已记录的结果，然后从第一个没有结果的步骤接着执行。
 - **崩溃时正在运行的步骤可能会再次运行。** 活动可能在已经完成工作之后又被重试。凡是重复执行会造成损害的地方，都要用[活动执行 ID](./constraints/execution-guarantees.md#default-idempotency-surfaces) 作为幂等键。
-- **给每个可以安全重复的活动设置重试策略。** 没有[重试策略](./defining-workflows/activities.md#options)时，活动只会尝试一次。如果它失败了，或者它的 Worker 崩溃了，这个活动就会失败；除非你的代码处理了这种情况，否则整个运行也会随之失败。为了简短，这里有些示例省略了重试策略。
+- **活动会一直重试，直到成功。** 只有当活动放弃时，你的代码才会看到它的失败。请用[限制或不可重试的错误](./defining-workflows/activities.md#options)说明它何时该放弃。
 
 ## 带截止时间的审批 {#approval-with-deadline}
 
@@ -893,7 +893,8 @@ export const placeOrder = defineWorkflow('checkout.place-order', async (ctx, ord
 
 需要注意：
 
-- **撤销步骤也可能失败。** 给它足够多的重试次数，并把它写成幂等的。
+- **撤销步骤也可能失败。** 这时它会重试，所以请把它写成幂等的。
+- **拒绝必须说明它是最终结果。** 如果配送方拒绝订单，`shipping.book` 应报告一个[不可重试](./defining-workflows/activities.md#portable-activity-failures)的错误。否则它会不断重试，什么也不会撤销。
 - **步骤可能已经成功，看起来却是失败的。** 例如，服务商已经收了款，之后步骤才超时。这时 saga 还没有为它注册撤销步骤。参见[结果不确定的步骤](./features/sagas.md#uncertain-forward-outcomes)。
 - **终止运行会跳过撤销步骤。** 如果你希望执行撤销步骤，请[取消](./features/cancel-and-terminate.md#cancel)它。
 

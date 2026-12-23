@@ -495,6 +495,11 @@ Charge utile : la charge utile d'activité, `activity_attempt_id`,
 tentative en autorise une autre. Une nouvelle tentative d'une activité
 ordinaire crée une nouvelle tâche d'activité, pas une tâche de workflow.
 
+L'historique contient les dix premières tentatives d'une activité et la dernière. Le dernier
+`ActivityStarted` indique les tentatives intermédiaires dans `attempts_not_recorded`
+(`first`, `last`), et l'événement qui clôt l'activité porte la dernière erreur dans
+`last_failure` (`attempt`, `kind`, `type`, `message`, `at`).
+
 Charge utile : la charge utile d'activité, `activity_attempt_id`,
 `retry_task_id`, `retry_of_task_id`, `retry_available_at`,
 `retry_backoff_seconds`, `retry_after_attempt_id`, `retry_after_attempt`,
