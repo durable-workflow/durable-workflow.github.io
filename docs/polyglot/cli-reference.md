@@ -78,6 +78,11 @@ creates its schema and the `default` namespace, and runs its own timers and
 maintenance. Your SDK workers still run workflow and activity code separately.
 Use it for local development only; for anything shared, run a published Server.
 
+From `dw` 2.40.0, the development Server offers workers the same features as the
+published Server of the same version with default settings. Only the Avro JSON
+settings differ: they're on here, for the scripts from
+[`dw scaffold`](#scaffold).
+
 ```bash
 dw server:start-dev
 dw server:start-dev --port=9000 --data-dir=./workflow-data
@@ -203,7 +208,7 @@ runtime environment and not in the profile file.
 | `dw workflow:describe <workflow-id>` | Describe the current or selected run. | `--run-id`, `--follow`, `--json` |
 | `dw workflow:list-runs <workflow-id>` | List runs for a workflow instance. | `--json` |
 | `dw workflow:show-run <workflow-id> <run-id>` | Show one run. | `--follow`, `--json` |
-| `dw workflow:history <workflow-id> <run-id>` | Read run history events. | `--follow`, `--page-size`, `--json` |
+| `dw workflow:history <workflow-id> [<run-id>]` | Read run history events. Without a run ID, it reads the current run (`dw` 2.40.0 or later). | `--follow`, `--page-size`, `--json` |
 | `dw workflow:history-export <workflow-id> <run-id>` | Export the run-history bundle. External payloads stay references. | `--output-file`, global options |
 | `dw workflow:history-archive <workflow-id> <run-id> <directory>` | Write a self-contained verified archive of a closed run, including every external payload's bytes (native Server). | `--hold-ttl`, `--json`, global options |
 | `dw workflow:history-archive-check <directory>` | Verify a history archive from its files alone. | `--json` |
@@ -570,24 +575,69 @@ workflow settings, and the client's `signal`, `update` and `message` one
 [client input](/docs/polyglot/avro-json-workers/#client-input) setting each. A
 script names any setting it misses.
 
+`dw scaffold` prints the settings that a script needs. A workflow worker can
+wait for a signal without the client's `signal` setting. In that case, send the
+signal with an SDK or with `dw`:
+
+```bash
+dw workflow:signal order-1 approval --input='[true]'
+```
+
 **The function you edit.** An activity worker's `handle()` gets the activity's
 arguments and gives back its result. In bash it gets them as a JSON array in
 `$1` and prints the result as JSON, and the activity fails when a command fails,
 with stderr as the message. In Python it gets and returns Python values, and the
 activity fails when it raises an exception. A workflow worker's `handle()` gets
-the arguments and the results so far, and gives back the next step: an activity,
-a result or a failure.
+the arguments and the results so far, and gives back the next step:
 
-**Changing the steps.** Let open runs finish before you change the steps in a
-workflow worker's `handle()`, or give the changed workflow another type. The file
-counts the results to find the next step, so an open run that meets other steps
-can repeat an activity and finish with a wrong result.
+| Step | Its result, for the next call |
+| --- | --- |
+| `{"activity": "charge", "arguments": [25]}` | What the activity returned |
+| `{"signal": "approval"}` | The array of the signal's arguments, for example `[true]` |
+| `{"signal": "approval", "timeout_seconds": 300}` | The same, or `null` when the time ran out |
+| `{"sleep_seconds": 60}` | `null` |
+| `{"complete": value}` or `{"fail": "message"}` | The workflow ends |
+
+The `signal` and `sleep_seconds` steps need `dw` 2.40.0 or later.
+
+This workflow charges an order once somebody approves it:
+
+```bash
+handle() {
+  jq -c '.arguments[0] as $order | .results as $results
+    | if ($results | length) == 0 then {signal: "approval", timeout_seconds: 300}
+      elif $results[0] != [true] then {complete: "not approved"}
+      elif ($results | length) == 1 then {activity: "charge", arguments: [$order]}
+      else {complete: $results[1]} end' <<<"$1"
+}
+```
+
+```bash
+./client.sh signal order-1 approval '[true]'
+```
+
+A signal that arrives before its step isn't lost. Each step takes the oldest
+unused signal of its name. A worker that restarts continues the same wait, and
+the time doesn't start again.
+
+**Cancellation.** After a cancellation request, the worker ends the run as
+cancelled, whatever step it waits for, and doesn't call `handle()` again. An
+activity that already runs isn't interrupted, but its result is dropped.
+
+**Changing the steps.** A run keeps the steps it started with. When a finished
+step has another name or kind than `handle()` now gives, the worker schedules
+nothing and prints which step it is, and the run stays open. Put the old steps
+back and restart the script to continue the run. For new steps, wait until the
+open runs have finished, or use another workflow type. A script that `dw` 2.39.0
+wrote doesn't check this: write it again with `--force`.
 
 **Retries.** The workflow decides how often an activity is tried, not the
 worker. Without a `retry_policy` an activity gets one attempt, so an activity
-whose worker is killed fails. The generated workflow worker shows how to allow
-more. While `handle()` runs, the worker renews its claim on the activity. Ctrl+C
-or SIGTERM lets it finish and report first.
+whose worker is killed fails. The generated step allows three attempts and has
+a heartbeat timeout of 10 seconds, so a killed worker is noticed soon. Remove its
+`retry_policy` for work that must not happen twice, such as a payment. While an
+activity worker's `handle()` runs, the worker renews its claim on the activity.
+Ctrl+C or SIGTERM lets it finish and report first.
 
 **Value types.** Values keep their type, and maps the order of their members.
 Python uses `int`, `float`, `str` and `bytes`. In bash, and on both clients'
@@ -602,10 +652,10 @@ command lines:
 A client's `start` sends plain JSON. It can't carry bytes, and an empty object,
 `{}`, reaches the workflow as an empty array.
 
-**When to use an SDK instead.** A generated workflow worker suits a fixed series
-of activities. It doesn't replay workflow code, so signals, timers, parallel
-steps, child workflows and versioned changes need an SDK. So do values larger
-than the namespace's
+**When to use an SDK instead.** A generated workflow worker suits a series of
+activities and waits. It doesn't replay workflow code, so queries, updates,
+parallel steps, child workflows, versioned changes and cleanup after a failure
+or a cancellation need an SDK. So do values larger than the namespace's
 [external payload storage](/docs/features/external-payload-storage/) threshold,
 which these scripts can't read. They stop with a message when they meet one.
 
