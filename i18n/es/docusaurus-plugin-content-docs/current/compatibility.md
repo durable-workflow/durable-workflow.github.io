@@ -40,9 +40,12 @@ La misma lista para programas: [`stable-releases.json`](/stable-releases.json).
 No. **Actualiza primero el Server** y después los workers y los clientes, cuando
 te venga bien.
 
-- **Un SDK más antiguo funciona con un Server más nuevo.**
-  `supported_sdk_versions`, en la respuesta que se explica más abajo, indica
-  cuáles.
+**La excepción son los workers anteriores a Go 0.32.0, PHP 3.49.0, Python 2.42.0 o Rust 5.11.1.** Actualízalos antes que el Server. De lo contrario, este
+rechaza sus resultados con `lease_credential_mismatch` y sus workflows no
+continúan.
+
+- **Un SDK más antiguo funciona con un Server más nuevo,** salvo en el caso de
+  estos workers.
 - **Un SDK más nuevo funciona con un Server más antiguo** mientras no uses una
   función que ese Server no tiene. Si la usas, el SDK se detiene con un error
   que la nombra.
