@@ -80,7 +80,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
 
 `/api/cluster/info` intentionally does not require the control-plane version
 header because it is the endpoint that advertises the supported versions. See
-[Discover What a Server Supports](./discover-server-support.md) for how to
+[Ask a Server what it supports](../compatibility.md#ask-the-server) for how to
 decide from the answer.
 
 ### Namespace-Scoped System Health
@@ -428,7 +428,7 @@ The retention plan and apply routes require admin role. The plan makes no
 writes. The apply refuses a stale or mismatched plan and requires explicit
 confirmation for retroactive pruning. `PUT /api/namespaces/{namespace}` still
 activates a retention policy at once. See
-[Preview and apply a retention change](./server.md#preview-and-apply-a-retention-change)
+[See the effect first](../retention.md#preview-and-apply-a-retention-change)
 for the operator flow, answer fields and refusals.
 
 External payload storage policies let large payload envelopes carry stable
@@ -786,8 +786,8 @@ workers are removed. Once a worker heartbeat observes
 `drain_intent: "draining"`, worker poll routes return HTTP `409` with
 `poll_status: "draining"` and `reason: "worker_draining"` instead of leasing
 new tasks. See
-[Worker Build-Id Rollout](/docs/polyglot/worker-build-id-rollout) for the
-full unversioned-to-versioned cutover, canary, drain, and rollback lifecycle.
+[Deploy workers without stopping](/docs/polyglot/worker-build-id-rollout) for the
+steps of a deployment.
 
 ## Schedules And Search Attributes
 
@@ -895,7 +895,7 @@ and returns a bounded eligible-run list. Policy changes also affect existing
 closed history. An unfiltered pass selects expired runs; explicit `run_ids`
 directly target closed runs without the bounded age filter. Forever retention
 and archived-run protections still apply. Review the [retention procedure and
-backup steps](./server.md#retention) before changing policy or running cleanup.
+backup steps](../retention.md) before changing policy or running cleanup.
 
 `/api/system/health` is the quickest way to answer whether one namespace is
 healthy enough to keep taking traffic. It returns `{namespace, health}`, where
@@ -911,6 +911,22 @@ health surface.
 `/api/system/metrics` is a JSON operator surface, not a Prometheus scrape
 endpoint. Metric names and dimensions are bounded by the server's
 bounded-growth policy.
+
+## What Waterline uses {#waterline}
+
+[Waterline](../monitoring.md#built-in-waterline) has no API of its own. A script can get everything
+that you see there from these routes:
+
+| Page | Route |
+| --- | --- |
+| Dashboard | `GET /api/system/operator-dashboard/bounded`, `GET /api/system/health` |
+| Workflows | `GET /api/workflows` |
+| One run | `GET /api/workflows/{id}/runs/{runId}` |
+| A run's history | `GET /api/workflows/{id}/runs/{runId}/history` |
+| A run's activities | `GET /api/workflows/{id}/runs/{runId}/activities` |
+| Why a run doesn't move | `GET /api/workflows/{id}/runs/{runId}/debug` |
+| Workers and queues | `GET /api/workers`, `GET /api/task-queues` |
+| Schedules | `GET /api/schedules` |
 
 ## Error Contract
 
@@ -941,6 +957,6 @@ operation details into the nested `control_plane` object.
 - [Server guide](/docs/polyglot/server)
 - [Namespace, Auth, And Worker Registration](/docs/polyglot/namespace-auth-workers)
 - [Worker Protocol](/docs/polyglot/worker-protocol)
-- [Task Queue Admission](/docs/polyglot/task-queue-admission)
+- [Task queues](/docs/polyglot/task-queue-admission)
 - [External Execution](/docs/polyglot/external-execution)
 - [CLI Command Reference](/docs/polyglot/cli-reference)

@@ -924,7 +924,7 @@ Ok(())
 
 托管 Worker 会自动声明 `workflow_entry_arguments_validation`。Server 会将失败的任务保留为重放受阻状态，运行保持打开。
 
-使用 `Client::describe_workflow_run(workflow_id, run_id)` 检查原运行，通过指定运行的调试端点查看任务原因。恢复兼容的输入解码和代码之后，再按照[恢复流程](../failures-and-recovery.md#service-entry-recovery)调用 `Client::repair_workflow_run(workflow_id, run_id)`。它返回 `repair_dispatched` 或 `repair_not_needed`，并以 `historical_run_command_rejected` 拒绝不再是当前运行的运行。保留原输入、历史、命名空间、队列、构建和截止时间；在兼容处理器内部对持久命令变更进行版本分支，并验证冷重放。请参阅[定义路由](./worker-compatibility-routing.md#definition-fingerprint-evolution)。
+使用 `Client::describe_workflow_run(workflow_id, run_id)` 检查原运行，通过指定运行的调试端点查看任务原因。恢复兼容的输入解码和代码之后，再按照[恢复流程](../failures-and-recovery.md#service-entry-recovery)调用 `Client::repair_workflow_run(workflow_id, run_id)`。它返回 `repair_dispatched` 或 `repair_not_needed`，并以 `historical_run_command_rejected` 拒绝不再是当前运行的运行。保留原输入、历史、命名空间、队列、构建和截止时间；在兼容处理器内部对持久命令变更进行版本分支，并验证冷重放。请参阅[当运行无法跟上新代码时](../features/versioning.md#blocked-run)。
 
 ## 取消、终止及处理终态结果 {#cancel-terminate-and-handle-terminal-outcomes}
 

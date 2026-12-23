@@ -55,15 +55,44 @@ Server のメンテナンスパスは、対象となるランを 1 分ごとに�
 
 ## 保持を変更する {#change-retention}
 
-`retention_mode` と `retention_days` を指定した `PUT /api/namespaces/{namespace}`、または
-`dw namespace:update <name> --retention=<days>` は、ポリシーをすぐに変更します。各パスは名前空間の
-**現在の**ポリシーを適用するため、保持期間を短くすると、次のパスで古いランが対象になることがあり、
-長くしても、すでに削除されたものは元に戻りません。
+```bash
+dw namespace:update orders-prod --retention=90
+```
 
-先に効果を確認するには、`POST /api/namespaces/{namespace}/retention-plan` でプランを要求し、プランが
-有効な間に `POST /api/namespaces/{namespace}/retention-plan/apply` で適用します。プランは、対象に
-なるランと対象から外れるラン、保留によって保護されるランの数を数えるだけで、何も変更しません。
-[保持設定の変更を確認する](./polyglot/server.md#review-a-retention-change)を参照してください。
+変更はすぐに反映され、**すでに閉じているランにも適用されます**。期間を短くすると、古いランが 1 分後には消えていることがあります。期間を長くしても、削除済みのランは戻りません。
+
+すべてを残すには、次のプランで `--retention=7` の代わりに `--retention-mode=forever` を使います。
+
+### 先に影響を確認する {#preview-and-apply-a-retention-change}
+
+期間を短くする前に、プランを要求してください。プランの要求では何も変更されません。
+
+```bash
+dw namespace:retention-plan orders-prod --retention=7 --json > plan.json
+```
+
+| 応答の項目 | 意味 |
+| --- | --- |
+| `retroactive` | 新しい期間のほうが短い場合に `true`。すでに閉じたランが削除される可能性があります |
+| `changes.newly_eligible` | 該当する件数と、最大 5 件の例 |
+| `exclusions` | それでも残るもの。たとえばアーカイブ済みのランや開いているラン |
+| `policy_revision`, `plan_revision` | 次の手順で必要です |
+
+`complete: false` が付いた件数は最小値です。Server が途中で数えるのをやめたためです。
+
+次に、このプランをそのまま適用します。二つのリビジョンはファイルに入っています。
+
+```bash
+dw namespace:retention-apply orders-prod --plan-file=plan.json --confirm-retroactive-pruning
+```
+
+| 拒否の理由 | 対処 |
+| --- | --- |
+| `retention_policy_revision_stale` | 誰かが名前空間を変更しました。新しいプランを要求します |
+| `retention_plan_revision_mismatch` | プランと異なる値を送っています |
+| `retention_pruning_confirmation_required` | 削除されるランを確認してから、`--confirm-retroactive-pruning` を追加します |
+
+プランは固定の一覧ではありません。後から閉じたランや、後から期限に達したランも削除されます。
 
 ## 保持パスを実行する {#run-a-retention-pass}
 
@@ -197,6 +226,5 @@ curl --fail-with-body "$DURABLE_WORKFLOW_SERVER_URL/api/workflows/$WORKFLOW_ID/r
 
 ## 関連項目 {#see-also}
 
-- [Server の保持設定](./polyglot/server.md#retention)
 - [外部ペイロードストレージ](./features/external-payload-storage.md)
 - [テスト: デプロイ前のリプレイ](./testing.md#replay-before-deployment)

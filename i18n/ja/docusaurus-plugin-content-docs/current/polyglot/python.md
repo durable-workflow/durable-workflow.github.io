@@ -229,7 +229,7 @@ driver = external_storage_driver_from_policy(
 | `await client.drain_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | コホートをドレイン中として新しいタスクのクレームを止める。バージョンなし Worker には `build_id=None` を渡す。冪等。 |
 | `await client.resume_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | 以前のドレインを戻して再びクレーム可能にする。バージョンなし Worker には `build_id=None` を渡す。冪等。 |
 
-タスクキューの戻り値型は、ネストした `TaskQueueAdmission`、`TaskQueueTaskAdmission`、`TaskQueueQueryAdmission`、`TaskQueueBuildIdCohort`、`TaskQueueBuildIdRollout`、`TaskQueueBuildIdRolloutState` の dataclass を公開します。スクリプトは文章出力を解析せず Server 側容量と build-id ロールアウトを検査できます。全手順は [Worker Build-Id のロールアウト](/docs/polyglot/worker-build-id-rollout)を参照してください。対応する CLI は `dw task-queue:build-ids`、`dw task-queue:drain`、`dw task-queue:resume` です。
+タスクキューの戻り値型は、ネストした `TaskQueueAdmission`、`TaskQueueTaskAdmission`、`TaskQueueQueryAdmission`、`TaskQueueBuildIdCohort`、`TaskQueueBuildIdRollout`、`TaskQueueBuildIdRolloutState` の dataclass を公開します。スクリプトは文章出力を解析せず Server 側容量と build-id ロールアウトを検査できます。全手順は[停止せずに Worker と Server をデプロイする](/docs/polyglot/worker-build-id-rollout)を参照してください。対応する CLI は `dw task-queue:build-ids`、`dw task-queue:drain`、`dw task-queue:resume` です。
 
 ### ワークフロー操作 {#workflow-operations}
 
@@ -392,7 +392,7 @@ Worker レジストリは、Server が最近観測した Worker と各 Worker �
 
 `repair_pass` はタスク修復走査を1回実行します。フィルターがなければ名前空間全体を対象にします。`run_ids` で特定のワークフロー実行リストへ絞り、`instance_id` で単一の稼働中インスタンスに制限します。
 
-`run_ids` がなければ、`retention_pass` は現在の名前空間ポリシーで期限切れの終了済み実行を走査上限まで削除するよう Server に要求します。明示的な `run_ids` は閉じた実行を直接対象にし、その経過時間走査を回避するため、保持期間より新しい履歴も削除できます。永久保持とアーカイブ済み実行の保護は引き続き適用されます。対応する `retention_status()` は、履歴を削除せず現在のポリシー、基準時刻、上限付きの適格一覧を報告します。ポリシーの短縮や明示対象の送信前に、[保持手順](./server.md#retention)を確認してください。
+`run_ids` がなければ、`retention_pass` は現在の名前空間ポリシーで期限切れの終了済み実行を走査上限まで削除するよう Server に要求します。明示的な `run_ids` は閉じた実行を直接対象にし、その経過時間走査を回避するため、保持期間より新しい履歴も削除できます。永久保持とアーカイブ済み実行の保護は引き続き適用されます。対応する `retention_status()` は、履歴を削除せず現在のポリシー、基準時刻、上限付きの適格一覧を報告します。ポリシーの短縮や明示対象の送信前に、[保持手順](../retention.md)を確認してください。
 
 `activity_timeout_pass` は、期限を過ぎたアクティビティ実行の start-to-close と schedule-to-close 期限を強制します。フィルターがなければ走査上限まで期限切れ実行を処理します。`execution_ids` で特定リスト、`limit` で1回の処理数を制限します。
 
@@ -562,7 +562,7 @@ Worker は `run(ctx, *start_input)` を呼ぶ前に、記録済み引数をエ�
 
 Worker は `workflow_entry_arguments_validation` を自動的に通知します。検証済みの Server と組み合わせると、失敗したタスクのリプレイがブロックされ、元の実行は非終端のままです。古いランタイムはそのタスクを再試行する場合があり、SDK 側の拒否だけでは復旧契約全体は成立しません。
 
-`await client.describe_workflow_run(workflow_id, run_id)` と実行指定のデバッグエンドポイントで、正確な対象実行を確認します。互換性のあるエントリメソッドに戻してから、[復旧手順](../failures-and-recovery.md#service-entry-recovery)の実行指定 HTTP 修復ルートを使ってください。一方、`await client.repair_workflow(workflow_id)` と `handle.repair()` はインスタンスの現在の実行を解決し、どちらも実行 ID の引数を受け付けません。元の入力、履歴、名前空間、キュー、ビルド、期限を維持します。コマンドを変更する場合は、その互換メソッド内に `ctx.get_version` を配置し、[定義ルーティング](./worker-compatibility-routing.md#definition-fingerprint-evolution)を使ってコールドリプレイを検証してください。
+`await client.describe_workflow_run(workflow_id, run_id)` と実行指定のデバッグエンドポイントで、正確な対象実行を確認します。互換性のあるエントリメソッドに戻してから、[復旧手順](../failures-and-recovery.md#service-entry-recovery)の実行指定 HTTP 修復ルートを使ってください。一方、`await client.repair_workflow(workflow_id)` と `handle.repair()` はインスタンスの現在の実行を解決し、どちらも実行 ID の引数を受け付けません。元の入力、履歴、名前空間、キュー、ビルド、期限を維持します。コマンドを変更する場合は、その互換メソッド内に `ctx.get_version` を配置し、[実行が新しいコードに付いていけない場合](../features/versioning.md#blocked-run)の説明に従ってコールドリプレイを検証してください。
 
 ### ワークフロー時刻と永続的な待機 {#workflow-time-and-durable-waits}
 
@@ -897,7 +897,7 @@ receipt = yield ctx.schedule_activity(
 
 `start_to_close_timeout` は Worker 開始後の1試行を制限します。`schedule_to_close_timeout` は全試行を通じたアクティビティ実行全体を制限します。`heartbeat_timeout` では、長時間のアクティビティが間隔の経過前に `activity.context().heartbeat(...)` を呼ぶ必要があります。再試行ポリシーはスケジュール時に永続アクティビティ実行へ固定されるため、後のデプロイで進行中の試行は変わりません。
 
-`ctx.schedule_activity(..., queue="payments-v2")` は、新しくスケジュールするアクティビティ実行のキューを選択します。記録済みのアクティビティ、その再試行、修復されたタスクは元のキューを保持します。`Worker.task_queue` を変更しても、これらのタスクや既存実行のワークフローキューは移動しません。すべての依存関係を把握するまで、互換性のある古いプールを維持してください。[記録済みのアクティビティキュー](./task-matching-dispatch.md#recorded-activity-queues)を参照してください。
+`ctx.schedule_activity(..., queue="payments-v2")` は、新しくスケジュールするアクティビティ実行のキューを選択します。記録済みのアクティビティ、その再試行、修復されたタスクは元のキューを保持します。`Worker.task_queue` を変更しても、これらのタスクや既存実行のワークフローキューは移動しません。すべての依存関係を把握するまで、互換性のある古いプールを維持してください。[アクティビティを別のキューに移す](./task-queue-admission.md#recorded-activity-queues)を参照してください。
 
 ### 決定性の規則 {#determinism-rules}
 

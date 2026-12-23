@@ -51,8 +51,7 @@ code changes and the handling of runs in progress differ.
 
 The Laravel bridge in PHP SDK 3.51.0 and later needs Laravel 12.77.0 or later
 in 12.x with PHP 8.2 or later, or Laravel 13.46.0 or later in 13.x with PHP
-8.3 or later. See the [PHP SDK requirements](/docs/polyglot/php/#requirements)
-and [published Laravel support](/docs/compatibility/#laravel-support). An older
+8.3 or later. See the [PHP SDK requirements](/docs/polyglot/php/#requirements). An older
 v1 application may need a framework upgrade first. Keep its v1 runtime and
 open runs intact during that upgrade.
 

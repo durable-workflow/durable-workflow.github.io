@@ -235,8 +235,8 @@ Waterline intégré au Server envoie chaque commande au Server avec la session
 connectée. Le rôle de la session détermine les commandes proposées, et le Server
 vérifie chaque requête.
 
-[Waterline et l'API du Server](./waterline-operator-api.md) indique la route qui
-correspond à chaque page et à chaque action.
+[Ce qu’utilise Waterline](./polyglot/server-api-reference.md#waterline) indique la route qui
+correspond à chaque page.
 
 ## Guides associés {#related-guides}
 

@@ -424,5 +424,4 @@ Server 上的定时器延迟和重试退避使用整秒，因此小数延迟并�
 
 - [故障与恢复](./failures-and-recovery.md)
 - [版本管理](./features/versioning.md)
-- [Worker 构建 ID 发布](./polyglot/worker-build-id-rollout.md)
-- [滚动升级](./rolling-upgrades.md)
+- [不停机部署 Worker 和 Server](./polyglot/worker-build-id-rollout.md)

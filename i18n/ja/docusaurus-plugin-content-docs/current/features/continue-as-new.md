@@ -217,7 +217,7 @@ export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string =
 昇格したビルドは、渡した引数を受け付ける必要があります。その型を提供する昇格したビルドがない
 場合、Server はコマンドを拒否し、現在の実行は開いたままとなり、Worker はワークフロータスクの
 リトライ経路を通じて `promoted_build_unavailable` を報告します。
-[次の継続でチェーンを移動する](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation)を
+[終わらないワークフロー](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation)を
 参照してください。
 
 ## 履歴の使用量上限 {#history-budget}

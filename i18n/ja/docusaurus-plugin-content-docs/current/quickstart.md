@@ -614,4 +614,4 @@ docker volume rm durable-workflow-quickstart
 - [CLI](/docs/polyglot/cli/) を使い、ターミナルからワークフローを開始、確認し、シグナルを送ります。実行が進まないときは、`dw debug workflow <workflow-id>` で理由がわかります。
 - シェルスクリプトや CI ジョブには、[`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) で、SDK の要らない Worker を Bash または Python で生成できます。
 - [Server](/docs/polyglot/server/) を PostgreSQL または MySQL とともに、複数のマシン向けに運用します。
-- 完了していない実行があるワークフローを変更する前に、[Worker の互換性とルーティング](/docs/polyglot/worker-compatibility-routing/)を読んでください。
+- 完了していない実行があるワークフローを変更する前に、[実行が開いている間にワークフローを変更する](/docs/features/versioning/)を読んでください。

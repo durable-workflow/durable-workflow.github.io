@@ -78,10 +78,10 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
   -H "X-Namespace: default" | jq '.control_plane.version, .worker_protocol.version'
 ```
 
-`/api/cluster/info` intencionalmente não exige cabeçalho de versão do plano
-de controle porque é o endpoint que anuncia as versões suportadas. Consulte
-[Descubra o que um Server suporta](./discover-server-support.md) para saber
-como decidir a partir da resposta.
+`/api/cluster/info` intencionalmente não exige cabeçalho de versão do plano de
+controle porque é o endpoint que anuncia as versões suportadas. Consulte
+[Pergunte a um Server o que ele suporta](../compatibility.md#ask-the-server) para
+saber como decidir a partir da resposta.
 
 ### Saúde do sistema por namespace {#namespace-scoped-system-health}
 
@@ -385,7 +385,7 @@ armazenamento externo exigem admin.
 | `PUT` | `/api/namespaces/{namespace}/external-storage` | Configura a política de armazenamento externo de payloads. |
 | `POST` | `/api/storage/test` | Grava e lê payloads pequeno e grande pelo driver externo configurado. |
 
-As rotas de plano e aplicação de retenção exigem admin. O plano não grava nada. A aplicação recusa um plano desatualizado ou divergente e exige confirmação explícita para remoção retroativa. `PUT /api/namespaces/{namespace}` continua ativando uma política de retenção imediatamente. Veja [Visualizar e aplicar uma alteração de retenção](./server.md#preview-and-apply-a-retention-change) para o fluxo, os campos da resposta e as recusas.
+As rotas de plano e aplicação de retenção exigem admin. O plano não grava nada. A aplicação recusa um plano desatualizado ou divergente e exige confirmação explícita para remoção retroativa. `PUT /api/namespaces/{namespace}` continua ativando uma política de retenção imediatamente. Consulte [Veja o efeito antes](../retention.md#preview-and-apply-a-retention-change) para o fluxo, os campos da resposta e as recusas.
 
 Políticas de armazenamento externo permitem que envelopes grandes carreguem
 referências estáveis em vez de bytes brutos. O Server os armazena com o driver
@@ -699,17 +699,16 @@ São rotas do plano de controle.
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | Marca coorte de build id como drenando para parar novas reservas. |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | Limpa drenagem anterior para voltar a reservar tarefas. |
 
-Use respostas de fila para distinguir ausência de workers de slots saturados
-e de uma fila de consultas cheia. Drenagem e retomada aceitam corpo JSON
-`{"build_id": "..."}` (ou
-`{"build_id": null}` para a coorte sem versão), são idempotentes e persistem
-a intenção do operador para que o estado de rollout permaneça fiel após
-remover workers. Quando um heartbeat observa `drain_intent: "draining"`,
-rotas de poll retornam HTTP `409` com `poll_status: "draining"` e
-`reason: "worker_draining"` em vez de conceder novas tarefas. Veja
-[Rollout por build id de workers](/docs/polyglot/worker-build-id-rollout)
-para o ciclo completo de transição de sem versão para versionado, canário,
-drenagem e rollback.
+Use respostas de fila para distinguir ausência de workers de slots saturados e
+de uma fila de consultas cheia. Drenagem e retomada aceitam corpo JSON
+`{"build_id": "..."}` (ou `{"build_id": null}` para a coorte sem versão), são
+idempotentes e persistem a intenção do operador para que o estado de rollout
+permaneça fiel após remover workers. Quando um heartbeat observa
+`drain_intent: "draining"`, rotas de poll retornam HTTP `409` com
+`poll_status: "draining"` e `reason: "worker_draining"` em vez de conceder novas
+tarefas. Veja [Implantar workers e Servers sem
+interrupção](/docs/polyglot/worker-build-id-rollout) para ver os passos de uma
+implantação.
 
 ## Agendamentos e atributos de busca {#schedules-and-search-attributes}
 
@@ -794,14 +793,12 @@ rotas de status e só depois as de passagem.
 | `GET` | `/api/system/retention` | Inspeciona backlog de limpeza por retenção. |
 | `POST` | `/api/system/retention/pass` | Executa uma passagem de limpeza por retenção. |
 
-Na retenção, a rota de status lê a política atual e retorna
-uma lista limitada de execuções elegíveis. Mudanças de política também
-afetam histórico fechado existente. Uma passagem sem filtro seleciona
-execuções expiradas; `run_ids` explícitos selecionam execuções fechadas sem
-o filtro limitado por idade. Proteções de retenção para sempre e execuções
-arquivadas continuam válidas. Revise o
-[procedimento de retenção e etapas de backup](./server.md#retention) antes
-de alterar a política ou limpar.
+Na retenção, a rota de status lê a política atual e retorna uma lista limitada de
+execuções elegíveis. Mudanças de política também afetam histórico fechado existente.
+Uma passagem sem filtro seleciona execuções expiradas; `run_ids` explícitos
+selecionam execuções fechadas sem o filtro limitado por idade. Proteções de retenção
+para sempre e execuções arquivadas continuam válidas. Revise o [procedimento de
+retenção e etapas de backup](../retention.md) antes de alterar a política ou limpar.
 
 `/api/system/health` é a forma mais rápida de saber se um namespace está
 saudável o suficiente para continuar recebendo tráfego. Retorna
@@ -816,6 +813,22 @@ compatibilidade, detalhes da frota ou outras métricas por trás do resumo de sa
 `/api/system/metrics` é uma interface JSON de operação, não um endpoint de
 coleta Prometheus. Nomes e dimensões de métricas são limitados pela política
 de crescimento limitado do servidor.
+
+## O que o Waterline usa {#waterline}
+
+O [Waterline](../monitoring.md#built-in-waterline) não tem uma API própria. Um
+script pode obter tudo o que você vê lá por estas rotas:
+
+| Página | Rota |
+| --- | --- |
+| Painel | `GET /api/system/operator-dashboard/bounded`, `GET /api/system/health` |
+| Workflows | `GET /api/workflows` |
+| Uma execução | `GET /api/workflows/{id}/runs/{runId}` |
+| O histórico de uma execução | `GET /api/workflows/{id}/runs/{runId}/history` |
+| As atividades de uma execução | `GET /api/workflows/{id}/runs/{runId}/activities` |
+| Por que uma execução não avança | `GET /api/workflows/{id}/runs/{runId}/debug` |
+| Workers e filas | `GET /api/workers`, `GET /api/task-queues` |
+| Agendamentos | `GET /api/schedules` |
 
 ## Contrato de erros {#error-contract}
 
@@ -846,6 +859,6 @@ detalhes de validação e operação no objeto aninhado `control_plane`.
 - [Guia do Server](/docs/polyglot/server)
 - [Namespace, autenticação e registro de workers](/docs/polyglot/namespace-auth-workers)
 - [Protocolo de workers](/docs/polyglot/worker-protocol)
-- [Admissão de filas de tarefas](/docs/polyglot/task-queue-admission)
+- [Filas de tarefas](/docs/polyglot/task-queue-admission)
 - [Execução externa](/docs/polyglot/external-execution)
 - [Referência de comandos da CLI](/docs/polyglot/cli-reference)

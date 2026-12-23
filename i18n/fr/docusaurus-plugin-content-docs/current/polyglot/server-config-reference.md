@@ -84,7 +84,7 @@ Les paramètres opérateur stockés dans la base ont un autre cycle de vie. Les 
 
 | Paramètre | Modification sans redémarrage | Portée et limites |
 | --- | --- | --- |
-| Description et conservation du namespace | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage), ou [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | La politique régit les passages de conservation suivants. Sa modification ne restaure pas les données déjà supprimées. Voir [Conservation Server](/docs/polyglot/server#retention). |
+| Description et conservation du namespace | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage), ou [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | La politique régit les passages de conservation suivants. Sa modification ne restaure pas les données déjà supprimées. Voir [Conservation Server](/docs/retention). |
 | Politique de stockage externe des payloads du namespace | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | Modifie la politique stockée du namespace. La configuration du processus nécessite toujours le redémarrage décrit ci-dessus. Préservez l’accès aux objets référencés par les runs existants. |
 | Définitions d’attributs de recherche du namespace | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | Met à jour l’enregistrement des requêtes suivantes. Ne réécrit pas l’historique et ne remplace pas les plafonds de taille ou de nombre définis par l’environnement. |
 

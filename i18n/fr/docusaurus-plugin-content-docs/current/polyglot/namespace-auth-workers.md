@@ -251,14 +251,10 @@ modifie le code d'un workflow pour un type déjà annoncé, il doit redémarrer
 avec un nouveau `worker_id` ; sinon, l'inscription échoue avec
 `reason: "workflow_definition_changed"`.
 
-`build_id` n'est pas une simple métadonnée décorative. C'est l'identité de
-cohorte présentée à l'opérateur par les API de déploiement des files. Conservez
-le même `build_id` pour les workers capables de relire sans risque le même
-travail en cours, et changez-le lorsqu'un déploiement crée une nouvelle
-famille de compatibilité. Consultez [Compatibilité et routage des workers](/docs/polyglot/worker-compatibility-routing)
-pour le contrat d'affectation et de retour arrière, et
-[Déploiement des build-id de workers](/docs/polyglot/worker-build-id-rollout)
-pour le déroulement du drainage et de la réactivation.
+`build_id` n'est pas une simple métadonnée décorative. C'est l'identité de cohorte présentée à l'opérateur par
+les API de déploiement des files. Conservez le même `build_id` pour les workers capables de relire sans risque
+le même travail en cours, et changez-le lorsqu'un déploiement crée une nouvelle famille de compatibilité.
+Consultez [Déployer workers et Servers sans interruption](/docs/polyglot/worker-build-id-rollout#build-ids).
 
 ## Interrogation et visibilité {#polling-and-visibility}
 
@@ -328,5 +324,5 @@ L'automatisation devrait se baser sur les motifs nommés plutôt que sur les mes
 
 - [Référence de l'API Server](/docs/polyglot/server-api-reference)
 - [Protocole worker](/docs/polyglot/worker-protocol)
-- [Admission des files de tâches](/docs/polyglot/task-queue-admission)
+- [Files de tâches](/docs/polyglot/task-queue-admission)
 - [Référence des commandes CLI](/docs/polyglot/cli-reference)

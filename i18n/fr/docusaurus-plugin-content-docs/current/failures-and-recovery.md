@@ -356,8 +356,9 @@ Pour reprendre :
 2. Déployez du code qui accepte les arguments enregistrés. Conservez les ID
    de workflow et d’exécution, l’espace de noms, la file, la compatibilité de
    build, l’historique et les échéances. Ne modifiez jamais l’entrée stockée.
-3. Vérifiez qu’un worker éligible exécute le code corrigé ; consultez le
-   [routage par définition](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
+3. Vérifiez qu’un worker éligible exécute le code corrigé ; consultez [Quand une
+   exécution ne peut pas suivre le nouveau
+   code](./features/versioning.md#blocked-run).
 4. Faites une [réparation](#repair) de l’exécution choisie.
 5. Vérifiez que l’exécution reprend avec son entrée enregistrée et enregistre
    son résultat une seule fois. Si le nouveau code refuse encore l’entrée,

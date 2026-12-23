@@ -283,7 +283,7 @@ $client->startWorkflow('orders.process', $orderId, 'orders',
 
 Worker 会自动声明 `workflow_entry_arguments_validation`。在配套 Server 支持下，被拒绝的任务会阻止重放，原运行则保持非终态。较旧的运行时可能改为重试失败任务，因此仅升级 SDK 并不能确立完整的恢复契约。
 
-使用 `Client::describeWorkflow($workflowId, $runId)` 和指定运行的调试端点检查原运行。先恢复兼容代码，再调用 `Client::repairWorkflow($workflowId, $runId)`，然后确认同一个运行在不改变输入、历史、路由标识和截止时间的情况下继续执行。不要在工作流方法体中捕获此失败，也不要反复修复不兼容代码。请参阅[恢复流程](../failures-and-recovery.md#service-entry-recovery)和[定义路由](./worker-compatibility-routing.md#definition-fingerprint-evolution)。
+使用 `Client::describeWorkflow($workflowId, $runId)` 和指定运行的调试端点检查原运行。先恢复兼容代码，再调用 `Client::repairWorkflow($workflowId, $runId)`，然后确认同一个运行在不改变输入、历史、路由标识和截止时间的情况下继续执行。不要在工作流方法体中捕获此失败，也不要反复修复不兼容代码。请参阅[恢复流程](../failures-and-recovery.md#service-entry-recovery)和[当运行无法跟上新代码时](../features/versioning.md#blocked-run)。
 
 ## Laravel 和 Symfony 桥接 {#laravel-and-symfony-bridges}
 
@@ -461,7 +461,6 @@ PHP SDK 独立于 Laravel 包进行版本管理。可运行示例中保留精确
 ## 相关参考 {#related-references}
 
 - [独立 Server](/docs/polyglot/server/)
-- [部署模式](/docs/polyglot/deployment-modes/)
 - [Worker 协议](/docs/polyglot/worker-protocol/)
 - [能力索引](/docs/capabilities/)
 - [PHP 开发者门户](https://php.durable-workflow.com/)

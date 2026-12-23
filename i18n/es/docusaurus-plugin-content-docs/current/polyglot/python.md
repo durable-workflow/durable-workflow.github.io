@@ -282,10 +282,9 @@ de `local` se rechaza con `422 storage_driver_unavailable`, lanzado como
 Los tipos devueltos exponen dataclasses anidadas `TaskQueueAdmission`,
 `TaskQueueTaskAdmission`, `TaskQueueQueryAdmission`, `TaskQueueBuildIdCohort`,
 `TaskQueueBuildIdRollout` y `TaskQueueBuildIdRolloutState` para comprobar capacidad
-y despliegues sin analizar prosa. Consulta
-[Despliegue por build-id de worker](/docs/polyglot/worker-build-id-rollout).
-Los equivalentes CLI son `dw task-queue:build-ids`, `dw task-queue:drain` y
-`dw task-queue:resume`.
+y despliegues sin analizar prosa. Consulta [Desplegar workers y Servers sin
+interrupciones](/docs/polyglot/worker-build-id-rollout). Los equivalentes CLI son
+`dw task-queue:build-ids`, `dw task-queue:drain` y `dw task-queue:resume`.
 
 ### Operaciones de workflow {#workflow-operations}
 
@@ -498,14 +497,13 @@ mediante el cliente. Cada método exige ámbito admin en el bearer; sin él devu
 `repair_pass` realiza una pasada de reparación. Sin filtros abarca el namespace.
 `run_ids` limita a ejecuciones concretas; `instance_id`, a una instancia activa.
 
-Sin `run_ids`, `retention_pass` pide al Server podar ejecuciones terminales
-vencidas según la política y límite de exploración. Los `run_ids` explícitos
-apuntan directamente a ejecuciones cerradas y omiten ese filtro de antigüedad:
-pueden podar historial más joven que la ventana de retención. Siguen aplicándose
-retención indefinida y protección de archivadas. `retention_status()` informa de
-política, fecha de corte y lista elegible acotada sin eliminar. Revisa el
-[procedimiento de retención](./server.md#retention) antes de acortar políticas o
-enviar objetivos explícitos.
+Sin `run_ids`, `retention_pass` pide al Server podar ejecuciones terminales vencidas según
+la política y límite de exploración. Los `run_ids` explícitos apuntan directamente a
+ejecuciones cerradas y omiten ese filtro de antigüedad: pueden podar historial más joven
+que la ventana de retención. Siguen aplicándose retención indefinida y protección de
+archivadas. `retention_status()` informa de política, fecha de corte y lista elegible
+acotada sin eliminar. Revisa el [procedimiento de retención](../retention.md) antes de
+acortar políticas o enviar objetivos explícitos.
 
 `activity_timeout_pass` impone plazos start-to-close y schedule-to-close ya
 vencidos. Sin filtros procesa los vencidos hasta el límite; `execution_ids`
@@ -712,7 +710,7 @@ Antes de llamar a `run(ctx, *start_input)`, el worker vincula los argumentos reg
 
 El worker anuncia `workflow_entry_arguments_validation` automáticamente. Con un Server validado, la tarea fallida queda bloqueada para replay y la ejecución original permanece no terminal. Los runtimes anteriores pueden reintentar la tarea; el rechazo del SDK por sí solo no establece el contrato completo de recuperación.
 
-Inspeccione la ejecución exacta con `await client.describe_workflow_run(workflow_id, run_id)` y el endpoint de depuración de la ejecución seleccionada. Tras restaurar un método de entrada compatible, use la ruta HTTP de reparación seleccionada del [procedimiento de recuperación](../failures-and-recovery.md#service-entry-recovery). `await client.repair_workflow(workflow_id)` y `handle.repair()` resuelven en cambio la ejecución actual de la instancia; ninguno acepta un argumento de run id. Conserve la entrada, el historial, el namespace, la cola, el build y los plazos originales. Para cambiar comandos, coloque `ctx.get_version` dentro de ese método compatible y valide el replay en frío mediante el [enrutamiento de definiciones](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Inspeccione la ejecución exacta con `await client.describe_workflow_run(workflow_id, run_id)` y el endpoint de depuración de la ejecución seleccionada. Tras restaurar un método de entrada compatible, use la ruta HTTP de reparación seleccionada del [procedimiento de recuperación](../failures-and-recovery.md#service-entry-recovery). `await client.repair_workflow(workflow_id)` y `handle.repair()` resuelven en cambio la ejecución actual de la instancia; ninguno acepta un argumento de run id. Conserve la entrada, el historial, el namespace, la cola, el build y los plazos originales. Para cambiar comandos, coloque `ctx.get_version` dentro de ese método compatible y valide el replay en frío como se explica en [Cuando una ejecución no puede seguir el código nuevo](../features/versioning.md#blocked-run).
 
 ### Tiempo del workflow y esperas duraderas {#workflow-time-and-durable-waits}
 
@@ -1077,7 +1075,7 @@ receipt = yield ctx.schedule_activity(
 queda fijada en la ejecución duradera al programar; despliegues posteriores no
 cambian intentos ya en curso.
 
-`ctx.schedule_activity(..., queue="payments-v2")` selecciona la cola de una nueva ejecución de actividad. Las actividades ya registradas, sus reintentos y tareas reparadas conservan la cola original. Cambiar `Worker.task_queue` no traslada esas tareas ni la cola de workflow de las ejecuciones existentes. Mantén disponible el grupo antiguo compatible hasta tener en cuenta todas las dependencias; consulta las [colas de actividad registradas](./task-matching-dispatch.md#recorded-activity-queues).
+`ctx.schedule_activity(..., queue="payments-v2")` selecciona la cola de una nueva ejecución de actividad. Las actividades ya registradas, sus reintentos y tareas reparadas conservan la cola original. Cambiar `Worker.task_queue` no traslada esas tareas ni la cola de workflow de las ejecuciones existentes. Mantén disponible el grupo antiguo compatible hasta tener en cuenta todas las dependencias; consulta [Mover una actividad a otra cola](./task-queue-admission.md#recorded-activity-queues).
 
 ### Reglas de determinismo {#determinism-rules}
 

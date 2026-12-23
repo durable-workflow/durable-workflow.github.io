@@ -116,7 +116,7 @@ Worker プロトコル `1.20` 以降を通知する Server が必要です。Wor
 [段階的パッチ](../features/versioning.md#staged-patches)を使う Worker のワークフロータスクには `1.24` を使います。
 [Platform Conformance Suite](/docs/platform-conformance/) には各リリースが
 認定された Server が記録されており、
-[バージョン互換性](/docs/compatibility/) にはサポート対象のバージョンが
+[組み合わせて使えるバージョン](/docs/compatibility/) にはサポート対象のバージョンが
 記載されています。
 
 SDK は環境変数を読みません。Server の URL、トークン、名前空間を `Worker` と

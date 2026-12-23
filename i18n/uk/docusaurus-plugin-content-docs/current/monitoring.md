@@ -232,8 +232,8 @@ Waterline у складі Server надсилає кожну команду до
 у якій виконано вхід. Роль сесії визначає, які команди UI пропонує, а Server
 перевіряє кожен запит.
 
-[Waterline і Server API](./waterline-operator-api.md) показує, який маршрут стоїть
-за кожною сторінкою й дією.
+[Що використовує Waterline](./polyglot/server-api-reference.md#waterline) показує, який маршрут
+стоїть за кожною сторінкою.
 
 ## Пов’язані посібники {#related-guides}
 

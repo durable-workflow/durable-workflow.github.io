@@ -46,7 +46,7 @@ Planifica la transición para que las ejecuciones v1 terminen donde empezaron. L
 
 ## Contrato de modos de despliegue {#deployment-mode-contract}
 
-Para la comparación fijada entre integrado y servicio, consulta [Modos de despliegue](/docs/polyglot/deployment-modes). Esta guía añade cuatro reglas de transición al contrato compartido:
+Para la comparación fijada entre integrado y servicio, consulta [Modos de despliegue](/docs/laravel-adoption). Esta guía añade cuatro reglas de transición al contrato compartido:
 
 - Las ejecuciones integradas existentes siguen donde empezaron.
 - Las nuevas ejecuciones gestionadas por el servidor utilizan claves de tipo, nombres de espacios, colas y contrato de cargas Avro estables desde la primera transición.

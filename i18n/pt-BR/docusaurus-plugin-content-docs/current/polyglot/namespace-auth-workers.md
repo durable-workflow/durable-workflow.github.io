@@ -246,14 +246,11 @@ alterar o código de workflow de um tipo já anunciado, ele deve reiniciar com
 um novo `worker_id`; caso contrário, o registro falha com
 `reason: "workflow_definition_changed"`.
 
-`build_id` não é apenas metadado decorativo. É a identidade de coorte visível
-ao operador usada pelas APIs de rollout da fila. Mantenha um `build_id` para
-workers que possam reproduzir com segurança o mesmo trabalho em andamento e
-altere-o quando um rollout criar uma nova família de compatibilidade. Veja
-[Compatibilidade e roteamento de workers](/docs/polyglot/worker-compatibility-routing)
-para o contrato de vinculação e rollback e
-[Rollout por build id de workers](/docs/polyglot/worker-build-id-rollout) para
-o fluxo de drenagem/retomada.
+`build_id` não é apenas metadado decorativo. É a identidade de coorte visível ao operador
+usada pelas APIs de rollout da fila. Mantenha um `build_id` para workers que possam
+reproduzir com segurança o mesmo trabalho em andamento e altere-o quando um rollout criar
+uma nova família de compatibilidade. Veja [Implantar workers e Servers sem
+interrupção](/docs/polyglot/worker-build-id-rollout#build-ids).
 
 ## Polling e visibilidade {#polling-and-visibility}
 
@@ -322,5 +319,5 @@ Automações devem decidir com base em motivos nomeados em vez de mensagens em p
 
 - [Referência da API do Server](/docs/polyglot/server-api-reference)
 - [Protocolo de workers](/docs/polyglot/worker-protocol)
-- [Admissão de filas de tarefas](/docs/polyglot/task-queue-admission)
+- [Filas de tarefas](/docs/polyglot/task-queue-admission)
 - [Referência de comandos da CLI](/docs/polyglot/cli-reference)

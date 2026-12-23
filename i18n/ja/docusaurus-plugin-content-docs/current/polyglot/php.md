@@ -302,7 +302,7 @@ $client->startWorkflow('orders.process', $orderId, 'orders',
 
 Worker は `workflow_entry_arguments_validation` を自動的に通知します。対応する Server 機能があれば、拒否されたタスクはリプレイがブロックされ、元の実行は非終端のままです。古いランタイムは失敗したタスクを再試行する場合があるため、SDK のアップグレードだけでは復旧契約全体は成立しません。
 
-`Client::describeWorkflow($workflowId, $runId)` と実行指定のデバッグエンドポイントで元の実行を調べます。互換コードに戻してから `Client::repairWorkflow($workflowId, $runId)` を呼び、入力、履歴、ルーティング識別情報、期限を変えずに同じ実行が再開することを確認してください。この失敗をワークフロー本体で捕捉したり、互換性のないコードに対して修復を繰り返したりしてはいけません。[復旧手順](../failures-and-recovery.md#service-entry-recovery)と[定義ルーティング](./worker-compatibility-routing.md#definition-fingerprint-evolution)を参照してください。
+`Client::describeWorkflow($workflowId, $runId)` と実行指定のデバッグエンドポイントで元の実行を調べます。互換コードに戻してから `Client::repairWorkflow($workflowId, $runId)` を呼び、入力、履歴、ルーティング識別情報、期限を変えずに同じ実行が再開することを確認してください。この失敗をワークフロー本体で捕捉したり、互換性のないコードに対して修復を繰り返したりしてはいけません。[復旧手順](../failures-and-recovery.md#service-entry-recovery)と[実行が新しいコードに付いていけない場合](../features/versioning.md#blocked-run)を参照してください。
 
 ## Laravel と Symfony のブリッジ {#laravel-and-symfony-bridges}
 
@@ -480,7 +480,6 @@ PHP SDK は Laravel パッケージとは独立にバージョン管理します
 ## 関連リファレンス {#related-references}
 
 - [スタンドアロン Server](/docs/polyglot/server/)
-- [デプロイモード](/docs/polyglot/deployment-modes/)
 - [Worker プロトコル](/docs/polyglot/worker-protocol/)
 - [機能インデックス](/docs/capabilities/)
 - [PHP 開発者ポータル](https://php.durable-workflow.com/)

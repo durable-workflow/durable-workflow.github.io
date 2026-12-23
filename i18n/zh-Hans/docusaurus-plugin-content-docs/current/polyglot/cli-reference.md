@@ -343,7 +343,7 @@ dw schedule:list --namespace=production --status=paused --type=orders.rollup \
 | `dw task-queue:resume-activities <queue>` | 恢复已暂停任务队列上的活动派发。 | `--json` |
 | `dw task-queue:activity-dispatch <queue>` | 显示活动派发是否已暂停，以及由谁、在何时、因何暂停或恢复。 | `--json` |
 
-任务队列命令是诊断限流、容量和缺少 Worker 的首选运维视图。这些字段背后的 Server 策略见[任务队列准入](/docs/polyglot/task-queue-admission)，完整的无版本到有版本切换、金丝雀、排空和回滚生命周期见 [Worker 构建 ID 发布](/docs/polyglot/worker-build-id-rollout)。
+任务队列命令是诊断限流、容量和缺少 Worker 的首选运维视图。这些字段背后的 Server 策略见[任务队列](/docs/polyglot/task-queue-admission)，部署步骤见[不停机部署 Worker 和 Server](/docs/polyglot/worker-build-id-rollout)。
 
 `dw task-queue:drain` 和 `dw task-queue:resume` 都要求用 `--build-id <value>` 定位特定构建群组，或用 `--unversioned` 定位未注册 `build_id` 的 Worker 群组。组合两者会立即返回无效选项错误。两个命令都幂等：重复排空不会移动已记录的 `drained_at` 时间戳，恢复已活动群组则无操作。
 
@@ -354,7 +354,7 @@ dw task-queue:retirement orders --build-id build-2026.04.20-a3f
 dw task-queue:retire orders --build-id build-2026.04.20-a3f --expected-revision=sha256:...
 ```
 
-检查是只读的。目标可退役时，它会打印对应的 `dw task-queue:retire` 命令，并绑定到所检查的清单修订版本。服务器在退役时会重复这项检查。被拒绝的退役返回 HTTP 409，且不做任何更改：`dw` 会列出每个阻碍项及其恢复步骤，并以代码 `2` 退出。两个命令都需要通告 `capabilities.worker_build_retirement` 的服务器（原生 Server 3.14.0 或更高版本）；对于其他任何服务器，`dw` 会在发送请求前以代码 `8` 退出。完整流程请参见[退役构建或队列](/docs/polyglot/worker-build-id-rollout#retire-a-build-or-queue)。
+检查是只读的。目标可退役时，它会打印对应的 `dw task-queue:retire` 命令，并绑定到所检查的清单修订版本。服务器在退役时会重复这项检查。被拒绝的退役返回 HTTP 409，且不做任何更改：`dw` 会列出每个阻碍项及其恢复步骤，并以代码 `2` 退出。两个命令都需要通告 `capabilities.worker_build_retirement` 的服务器（原生 Server 3.14.0 或更高版本）；对于其他任何服务器，`dw` 会在发送请求前以代码 `8` 退出。全部步骤请参见[让旧运行留在旧 Worker 上](/docs/polyglot/worker-build-id-rollout#build-ids)。
 
 `dw task-queue:pause-activities`、`dw task-queue:resume-activities` 和 `dw task-queue:activity-dispatch`（CLI 2.7.0 及以后）用于暂停、恢复和查看所选 namespace 中一个任务队列的活动派发，例如在下游服务故障期间：
 

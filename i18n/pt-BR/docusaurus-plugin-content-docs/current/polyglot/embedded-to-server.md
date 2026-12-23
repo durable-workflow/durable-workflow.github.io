@@ -66,7 +66,7 @@ embarcadas podem drenar no local ou ser movidas pelo fluxo de importação abaix
 ## Contrato de modo de implantação {#deployment-mode-contract}
 
 Para a comparação congelada entre embarcado e serviço, veja
-[Modos de implantação](/docs/polyglot/deployment-modes). Este guia acrescenta
+[Modos de implantação](/docs/laravel-adoption). Este guia acrescenta
 quatro regras específicas de transição ao contrato compartilhado:
 
 - Execuções embarcadas existentes continuam onde começaram.

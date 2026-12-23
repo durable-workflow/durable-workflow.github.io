@@ -124,7 +124,7 @@ sends `1.21` only on the requests that carry a
 workflow tasks of a worker with [staged patches](../features/versioning.md#staged-patches). The
 [Platform Conformance Suite](/docs/platform-conformance/) records the Server
 each release is qualified against, and
-[Version Compatibility](/docs/compatibility/) lists the supported versions.
+[Which versions work together](/docs/compatibility/) lists the supported versions.
 
 The SDK reads no environment variables. Pass the Server URL, token and
 namespace to `Worker` and `Client`. Applications that read them from the

@@ -78,9 +78,9 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
   -H "X-Namespace: default" | jq '.control_plane.version, .worker_protocol.version'
 ```
 
-`/api/cluster/info` навмисно не вимагає заголовка версії control-plane,
-адже саме цей endpoint оголошує підтримувані версії. Про те, як ухвалити рішення за відповіддю, див.
-[Як дізнатися, що підтримує Server](./discover-server-support.md).
+`/api/cluster/info` навмисно не вимагає заголовка версії control-plane, адже саме цей endpoint
+оголошує підтримувані версії. Про те, як ухвалити рішення за відповіддю, див. [Запитайте Server, що
+він підтримує](../compatibility.md#ask-the-server).
 
 ### Системне здоров'я namespace {#namespace-scoped-system-health}
 
@@ -424,7 +424,7 @@ curl -X POST "$SERVER/api/activities" \
 | `PUT` | `/api/namespaces/{namespace}/external-storage` | Налаштувати політику зовнішнього сховища payload namespace. |
 | `POST` | `/api/storage/test` | Перевірити запис і читання малого й великого payload через налаштований драйвер сховища. |
 
-Маршрути плану й застосування retention вимагають ролі admin. План нічого не записує. Застосування відхиляє застарілий чи невідповідний план і вимагає явного підтвердження ретроактивного видалення. `PUT /api/namespaces/{namespace}` і далі активує політику retention одразу. Процес, поля відповіді й відмови описано в розділі [Попередній перегляд і застосування зміни retention](./server.md#preview-and-apply-a-retention-change).
+Маршрути плану й застосування retention вимагають ролі admin. План нічого не записує. Застосування відхиляє застарілий чи невідповідний план і вимагає явного підтвердження ретроактивного видалення. `PUT /api/namespaces/{namespace}` і далі активує політику retention одразу. Процес, поля відповіді й відмови описано в розділі [Спочатку перегляньте наслідки](../retention.md#preview-and-apply-a-retention-change).
 
 Політики зовнішнього сховища payload дозволяють великим обгорткам містити
 сталі посилання замість байтів. Server зберігає їх із драйвером `local` у
@@ -736,15 +736,14 @@ workflow, query чи валідація update з прапорцями надх�
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | Позначити групу build-id як draining для припинення отримання нових завдань. |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | Зняти попередній drain для відновлення отримання нових завдань. |
 
-Відповіді черг розрізняють відсутність worker, насичені слоти worker і
-заповнену чергу query. Drain і resume
-приймають JSON `{"build_id": "..."}` (або `{"build_id": null}` для
-неверсіонованої групи), є ідемпотентними та зберігають намір оператора,
-навіть після вилучення worker. Коли heartbeat worker бачить
-`drain_intent: "draining"`, poll повертає HTTP `409` із `poll_status: "draining"`
-і `reason: "worker_draining"` без оренди нових завдань.
-[Розгортання build-id worker](/docs/polyglot/worker-build-id-rollout) описує
-повний перехід від неверсіонованих до версіонованих worker, canary, drain і відкат.
+Відповіді черг розрізняють відсутність worker, насичені слоти worker і заповнену
+чергу query. Drain і resume приймають JSON `{"build_id": "..."}` (або
+`{"build_id": null}` для неверсіонованої групи), є ідемпотентними та зберігають
+намір оператора, навіть після вилучення worker. Коли heartbeat worker бачить
+`drain_intent: "draining"`, poll повертає HTTP `409` із `poll_status: "draining"` і
+`reason: "worker_draining"` без оренди нових завдань. [Розгортання worker-ів і
+Server без зупинки](/docs/polyglot/worker-build-id-rollout) описує кроки
+розгортання.
 
 ## Schedule й атрибути пошуку {#schedules-and-search-attributes}
 
@@ -829,12 +828,11 @@ workflow, query чи валідація update з прапорцями надх�
 | `GET` | `/api/system/retention` | Перевірити backlog очищення retention. |
 | `POST` | `/api/system/retention/pass` | Виконати один прохід очищення retention. |
 
-Для retention маршрут статусу читає поточну політику namespace
-і повертає обмежений список придатних виконань. Зміни політики впливають
-і на наявну закриту історію. Без фільтра прохід вибирає прострочені виконання;
-явний `run_ids` безпосередньо задає закриті виконання без перевірки bounded-віку.
-Захист `forever` та архівованих виконань зберігається. Перед зміною політики
-чи очищенням перегляньте [процедуру retention та резервування](./server.md#retention).
+Для retention маршрут статусу читає поточну політику namespace і повертає обмежений список
+придатних виконань. Зміни політики впливають і на наявну закриту історію. Без фільтра прохід
+вибирає прострочені виконання; явний `run_ids` безпосередньо задає закриті виконання без
+перевірки bounded-віку. Захист `forever` та архівованих виконань зберігається. Перед зміною
+політики чи очищенням перегляньте [процедуру retention та резервування](../retention.md).
 
 `/api/system/health` найшвидше показує достатність здоров'я namespace для
 подальшого трафіку. Повертає `{namespace, health}`, де `health` містить
@@ -847,6 +845,22 @@ workflow, query чи валідація update з прапорцями надх�
 
 `/api/system/metrics` є операторською поверхнею JSON, а не endpoint збору
 Prometheus. Назви й виміри метрик обмежені політикою обмеженого росту Server.
+
+## Що використовує Waterline {#waterline}
+
+[Waterline](../monitoring.md#built-in-waterline) не має власного API. Усе, що ви
+там бачите, скрипт може отримати через ці маршрути:
+
+| Сторінка | Маршрут |
+| --- | --- |
+| Панель огляду | `GET /api/system/operator-dashboard/bounded`, `GET /api/system/health` |
+| Workflow | `GET /api/workflows` |
+| Один запуск | `GET /api/workflows/{id}/runs/{runId}` |
+| Історія запуску | `GET /api/workflows/{id}/runs/{runId}/history` |
+| Activity запуску | `GET /api/workflows/{id}/runs/{runId}/activities` |
+| Чому запуск не просувається | `GET /api/workflows/{id}/runs/{runId}/debug` |
+| Worker-и й черги | `GET /api/workers`, `GET /api/task-queues` |
+| Розклади | `GET /api/schedules` |
 
 ## Контракт помилок {#error-contract}
 
@@ -877,6 +891,6 @@ Prometheus. Назви й виміри метрик обмежені політ�
 - [Посібник Server](/docs/polyglot/server)
 - [Namespace, автентифікація та реєстрація worker](/docs/polyglot/namespace-auth-workers)
 - [Протокол worker](/docs/polyglot/worker-protocol)
-- [Допуск черг завдань](/docs/polyglot/task-queue-admission)
+- [Черги завдань](/docs/polyglot/task-queue-admission)
 - [Зовнішнє виконання](/docs/polyglot/external-execution)
 - [Довідник команд CLI](/docs/polyglot/cli-reference)

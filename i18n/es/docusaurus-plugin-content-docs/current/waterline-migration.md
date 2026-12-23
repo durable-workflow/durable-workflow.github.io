@@ -454,10 +454,9 @@ propia API de Server, autenticada por la sesión del navegador y protegida por e
 token CSRF. Responde con las estructuras de respuesta de Server, no con las de
 Waterline. Rechaza la cabecera `Authorization`.
 
-Dirige en su lugar los scripts, paneles y agentes a `/api/*` de Server con un
-token bearer. [Waterline y la API de Server](./waterline-operator-api.md) enumera la
-ruta que hay detrás de cada página y cada acción. Las sondas
-de salud pasan de `/up` de la imagen a `/api/health` y `/api/ready` de Server.
+Dirige en su lugar los scripts, paneles y agentes a `/api/*` de Server con un token bearer. [Qué usa
+Waterline](./polyglot/server-api-reference.md#waterline) enumera la ruta que hay detrás de cada
+página. Las sondas de salud pasan de `/up` de la imagen a `/api/health` y `/api/ready` de Server.
 
 ## Guías relacionadas {#related-guides}
 

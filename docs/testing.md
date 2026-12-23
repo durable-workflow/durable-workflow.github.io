@@ -480,5 +480,4 @@ rounds it up to one second.
 
 - [Failures and Recovery](./failures-and-recovery.md)
 - [Versioning](./features/versioning.md)
-- [Worker Build ID Rollout](./polyglot/worker-build-id-rollout.md)
-- [Rolling Upgrades](./rolling-upgrades.md)
+- [Deploy workers and Servers without stopping](./polyglot/worker-build-id-rollout.md)

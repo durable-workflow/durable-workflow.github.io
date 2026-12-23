@@ -324,7 +324,7 @@ Bis ein späterer Server JSON-Vorschauen hinzufügt, können die Laufseite und d
 
 Die eigene JSON-API des Images unter `/waterline/api/*` gehört nicht zur integrierten Oberfläche. Auf dem Server ist `{path}/api/*` die eigene API des Servers, authentifiziert durch die Browsersitzung und geschützt durch das CSRF-Token. Sie antwortet mit Antwortstrukturen des Servers, nicht mit denen von Waterline. Einen `Authorization`-Header lehnt sie ab.
 
-Richten Sie Skripte, Dashboards und Agenten stattdessen mit einem Bearer-Token auf die `/api/*` des Servers aus. [Waterline und die Server-API](./waterline-operator-api.md) nennt die Route hinter jeder Seite und Aktion. Zustandsprüfungen wechseln von `/up` des Images zu `/api/health` und `/api/ready` des Servers.
+Richten Sie Skripte, Dashboards und Agenten stattdessen mit einem Bearer-Token auf die `/api/*` des Servers aus. [Was Waterline verwendet](./polyglot/server-api-reference.md#waterline) nennt die Route hinter jeder Seite. Zustandsprüfungen wechseln von `/up` des Images zu `/api/health` und `/api/ready` des Servers.
 
 ## Verwandte Leitfäden {#related-guides}
 

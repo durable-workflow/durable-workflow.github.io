@@ -186,7 +186,7 @@ DW_WATERLINE_ENV_COLOR=red
 
 Server に組み込まれた Waterline は、サインイン中のセッションで各コマンドを Server に送ります。どのコマンドを表示するかはセッションのロールで決まり、Server はすべてのリクエストを検査します。
 
-各ページと各操作に対応するルートは、[Waterline と Server API](./waterline-operator-api.md)にまとめてあります。
+各ページに対応するルートは、[Waterline が使うルート](./polyglot/server-api-reference.md#waterline)にまとめてあります。
 
 ## 関連ガイド {#related-guides}
 

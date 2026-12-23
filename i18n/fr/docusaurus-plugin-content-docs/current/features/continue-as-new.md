@@ -230,11 +230,10 @@ historique. Le worker et le Server doivent négocier la capacité
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
 | TypeScript | `return ctx.continueAsNew([cursor], { targetBuild: 'promoted' });` |
 
-Le build promu doit accepter les arguments que vous passez. Si aucun build
-promu ne sert le type, le Server refuse la commande, l’exécution courante
-reste ouverte, et le worker signale `promoted_build_unavailable` par le
-chemin de relance de la tâche de workflow. Consultez
-[Déplacer une chaîne à sa prochaine continuation](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation).
+Le build promu doit accepter les arguments que vous passez. Si aucun build promu ne sert le type, le Server
+refuse la commande, l’exécution courante reste ouverte, et le worker signale `promoted_build_unavailable` par
+le chemin de relance de la tâche de workflow. Consultez [Workflows qui ne se terminent
+jamais](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation).
 
 ## Budget d’historique {#history-budget}
 

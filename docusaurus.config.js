@@ -166,7 +166,7 @@ const config = {
               '/docs/polyglot/server-role-topology',
               '/docs/2.0/polyglot/server-role-topology',
             ],
-            to: '/docs/multi-node-checklist',
+            to: '/docs/deployment#small-clustered-deployments',
           },
           {
             from: [
@@ -234,6 +234,15 @@ const config = {
             'polyglot/cancellation': '/docs/features/cancel-and-terminate',
             'polyglot/portable-worker-affinity': '/docs/capabilities',
             'features/portable-worker-affinity': '/docs/capabilities',
+            'multi-node-checklist': '/docs/deployment#small-clustered-deployments',
+            'polyglot/database-support': '/docs/deployment#database',
+            'polyglot/worker-compatibility-routing': '/docs/polyglot/worker-build-id-rollout#build-ids',
+            'rolling-upgrades': '/docs/polyglot/worker-build-id-rollout',
+            'polyglot/task-matching-dispatch': '/docs/polyglot/task-queue-admission#task-matching',
+            'waterline-operator-api': '/docs/polyglot/server-api-reference#waterline',
+            'polyglot/discover-server-support': '/docs/compatibility#ask-the-server',
+            'polyglot/deployment-modes': '/docs/laravel-adoption',
+            'polyglot/prerelease-history-migration': '/docs/laravel-adoption',
           }).map(([page, to]) => ({
             from: [`/docs/${page}`, `/docs/2.0/${page}`, `/docs/1.x/${page}`],
             to,

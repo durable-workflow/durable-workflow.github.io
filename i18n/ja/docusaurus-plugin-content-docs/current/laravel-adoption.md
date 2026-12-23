@@ -40,7 +40,7 @@ Laravel 組み込みライブラリ（`durable-workflow/workflow`）は、アプ
 
 ## 要件 {#requirements}
 
-PHP SDK 3.51.0 以降の Laravel ブリッジには、12.x 系列なら Laravel 12.77.0 以降と PHP 8.2 以降、13.x 系列なら Laravel 13.46.0 以降と PHP 8.3 以降が必要です。[PHP SDK の要件](/docs/polyglot/php/#requirements)と[公開済みの Laravel 対応](/docs/compatibility/#laravel-support)を参照してください。古い v1 アプリケーションでは、先にフレームワークの更新が必要な場合があります。その更新中は、v1 のランタイムと未完了の実行をそのまま保持してください。
+PHP SDK 3.51.0 以降の Laravel ブリッジには、12.x 系列なら Laravel 12.77.0 以降と PHP 8.2 以降、13.x 系列なら Laravel 13.46.0 以降と PHP 8.3 以降が必要です。[PHP SDK の要件](/docs/polyglot/php/#requirements)を参照してください。古い v1 アプリケーションでは、先にフレームワークの更新が必要な場合があります。その更新中は、v1 のランタイムと未完了の実行をそのまま保持してください。
 
 ## 1. Server を起動する {#start-a-server}
 

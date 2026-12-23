@@ -392,7 +392,7 @@ replay продовжується на тій самій ітерації. Ко�
 
 Worker автоматично оголошує `workflow_entry_arguments_validation`. За відповідної підтримки Server відхилений task блокується для replay, а оригінальний run залишається нетермінальним. Старіший runtime може натомість повторювати невдалий task, тому одного оновлення SDK недостатньо для повного контракту відновлення.
 
-Перевірте оригінал через `Client::describeWorkflow($workflowId, $runId)` і debug endpoint вибраного run. Відновіть сумісний код перед `Client::repairWorkflow($workflowId, $runId)`, а потім переконайтеся, що той самий run продовжується без зміни входу, історії, ідентичності маршрутизації чи дедлайнів. Не перехоплюйте цю помилку всередині тіла workflow та не застосовуйте repair до несумісного коду знову і знову. Див. [процедуру сервісного відновлення](../failures-and-recovery.md#service-entry-recovery) та [маршрутизацію визначень](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Перевірте оригінал через `Client::describeWorkflow($workflowId, $runId)` і debug endpoint вибраного run. Відновіть сумісний код перед `Client::repairWorkflow($workflowId, $runId)`, а потім переконайтеся, що той самий run продовжується без зміни входу, історії, ідентичності маршрутизації чи дедлайнів. Не перехоплюйте цю помилку всередині тіла workflow та не застосовуйте repair до несумісного коду знову і знову. Див. [процедуру сервісного відновлення](../failures-and-recovery.md#service-entry-recovery) та [Коли запуск не може продовжитися з новим кодом](../features/versioning.md#blocked-run).
 
 ## Мости Laravel і Symfony {#laravel-and-symfony-bridges}
 
@@ -675,7 +675,6 @@ SDK. Сумісність визначає оголошений контракт
 ## Пов'язані довідники {#related-references}
 
 - [Окремий Server](/docs/polyglot/server/)
-- [Режими розгортання](/docs/polyglot/deployment-modes/)
 - [Worker-протокол](/docs/polyglot/worker-protocol/)
 - [Каталог можливостей](/docs/capabilities/)
 - [Портал PHP-розробника](https://php.durable-workflow.com/)

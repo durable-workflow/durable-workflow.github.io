@@ -443,10 +443,10 @@ Server приймає лише наведені назви й відмовляє
 браузера й захищений CSRF-токеном. Він відповідає у форматах відповідей Server,
 а не Waterline, і відхиляє заголовок `Authorization`.
 
-Натомість спрямовуйте scripts, dashboards та агентів на `/api/*` Server із
-bearer-токеном. Який маршрут стоїть за кожною сторінкою й дією, показує
-[Waterline і Server API](./waterline-operator-api.md). Перевірки здоров’я
-переходять із `/up` образу на `/api/health` і `/api/ready` Server.
+Натомість спрямовуйте scripts, dashboards та агентів на `/api/*` Server із bearer-токеном.
+Який маршрут стоїть за кожною сторінкою, показує [Що використовує
+Waterline](./polyglot/server-api-reference.md#waterline). Перевірки здоров’я переходять із
+`/up` образу на `/api/health` і `/api/ready` Server.
 
 ## Пов’язані посібники {#related-guides}
 

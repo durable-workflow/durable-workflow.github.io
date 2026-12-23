@@ -28,7 +28,7 @@ Diese Seite ist die öffentliche maßgebliche Quelle für die **Konformitätstes
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-Die Suite ist der maßgeblichen Quelle [Versionskompatibilität](/docs/compatibility) nachgeordnet. Nennt sie eine Schnittstellenfamilie oder Stabilitätsregel, muss dies mit dem Schnittstellenstabilitätsvertrag übereinstimmen. Die Kompatibilitätsquelle bestimmt den Vertrag. Diese Seite bestimmt den Nachweis, dass eine Implementierung ihn einhält.
+Die Suite ist der maßgeblichen Quelle [Welche Versionen zusammenpassen](/docs/compatibility) nachgeordnet. Nennt sie eine Schnittstellenfamilie oder Stabilitätsregel, muss dies mit dem Schnittstellenstabilitätsvertrag übereinstimmen. Die Kompatibilitätsquelle bestimmt den Vertrag. Diese Seite bestimmt den Nachweis, dass eine Implementierung ihn einhält.
 
 <WorkerProtocolAuthorityRoles />
 

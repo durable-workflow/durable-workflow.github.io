@@ -187,7 +187,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 
 広告する定義フィンガープリントが変わらない場合、同じ Worker ID の有効な Worker を再登録できます。稼働中 Worker が、すでに広告した型のワークフローコードを変更した場合、新しい `worker_id` で再起動する必要があります。そうしないと登録は `reason: "workflow_definition_changed"` で失敗します。
 
-`build_id` は飾りのメタデータではありません。タスクキューのロールアウト API が使う、運用向けのコホート ID です。同じ進行中処理を安全にリプレイできる Worker は1つの `build_id` を維持し、ロールアウトで新しい互換性ファミリーを作る場合に変更します。固定とロールバックの契約は [Worker の互換性とルーティング](/docs/polyglot/worker-compatibility-routing)、ドレイン・再開の手順は [Worker Build-Id のロールアウト](/docs/polyglot/worker-build-id-rollout)を参照してください。
+`build_id` は飾りのメタデータではありません。タスクキューのロールアウト API が使う、運用向けのコホート ID です。同じ進行中処理を安全にリプレイできる Worker は1つの `build_id` を維持し、ロールアウトで新しい互換性ファミリーを作る場合に変更します。[停止せずに Worker と Server をデプロイする](/docs/polyglot/worker-build-id-rollout#build-ids)を参照してください。
 
 ## ポーリングと可視性 {#polling-and-visibility}
 
@@ -244,5 +244,5 @@ Server が `GET /api/cluster/info` で `worker_protocol.server_capabilities.poll
 
 - [Server API リファレンス](/docs/polyglot/server-api-reference)
 - [Worker プロトコル](/docs/polyglot/worker-protocol)
-- [タスクキューの受け入れ](/docs/polyglot/task-queue-admission)
+- [タスクキュー](/docs/polyglot/task-queue-admission)
 - [CLI コマンドリファレンス](/docs/polyglot/cli-reference)

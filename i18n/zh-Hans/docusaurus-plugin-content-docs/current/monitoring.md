@@ -186,7 +186,7 @@ DW_WATERLINE_ENV_COLOR=red
 
 内置于 Server 的 Waterline 使用已登录的会话将每条命令发送到 Server。会话的角色决定它提供哪些命令，Server 会检查每个请求。
 
-[Waterline 与 Server API](./waterline-operator-api.md)列出了每个页面和操作背后的路由。
+[Waterline 使用的路由](./polyglot/server-api-reference.md#waterline)列出了每个页面背后的路由。
 
 ## 相关指南 {#related-guides}
 

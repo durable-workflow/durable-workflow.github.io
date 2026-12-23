@@ -151,7 +151,7 @@ deletes a small and a large test payload through the policy and reports the
 step that failed. It checks the storage path, not every SDK's workflow
 execution or a backup restore. It also tests only the node that answers, so it
 passes even when your nodes don't share a volume. See
-[Check the payload volume](../multi-node-checklist.md#check-the-payload-volume).
+[Several Servers](../deployment.md#small-clustered-deployments).
 
 Turning the policy off keeps existing references readable. Pointing it at a
 new directory sends new objects there, while existing objects keep the

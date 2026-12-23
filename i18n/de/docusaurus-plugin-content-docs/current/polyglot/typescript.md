@@ -124,15 +124,14 @@ Jeder Teil des SDK hat einen eigenen Einstiegspunkt:
 | `@durable-workflow/sdk` | Alles oben Genannte, dazu der Payload-Codec und `ApplicationFailure` |
 
 Das SDK spricht Worker-Protokoll `1.20` und Control-Plane-Version `2` und
-braucht daher einen Server, der Worker-Protokoll `1.20` oder neuer anbietet.
-Ein Worker sendet `1.21` nur bei den Anfragen, die einen
-[Ziel-Build für Continue-as-new](#continue-as-new) mitführen, und verwendet
-`1.24` für die Workflow-Tasks eines Workers mit
-[gestaffelten Patches](../features/versioning.md#staged-patches). Die
-[Platform Conformance Suite](/docs/platform-conformance/) hält fest, gegen
-welchen Server jedes Release qualifiziert ist, und
-[Versionskompatibilität](/docs/compatibility/) nennt die unterstützten
-Versionen.
+braucht daher einen Server, der Worker-Protokoll `1.20` oder neuer anbietet. Ein
+Worker sendet `1.21` nur bei den Anfragen, die einen [Ziel-Build für
+Continue-as-new](#continue-as-new) mitführen, und verwendet `1.24` für die
+Workflow-Tasks eines Workers mit [gestaffelten
+Patches](../features/versioning.md#staged-patches). Die [Platform Conformance
+Suite](/docs/platform-conformance/) hält fest, gegen welchen Server jedes
+Release qualifiziert ist, und [Welche Versionen
+zusammenpassen](/docs/compatibility/) nennt die unterstützten Versionen.
 
 Das SDK liest keine Umgebungsvariablen. Übergeben Sie Server-URL, Token und
 Namespace an `Worker` und `Client`. Anwendungen, die diese Werte aus der

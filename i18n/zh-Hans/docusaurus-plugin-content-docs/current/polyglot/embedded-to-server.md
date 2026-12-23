@@ -43,7 +43,7 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
 
 ## 部署模式契约 {#deployment-mode-contract}
 
-嵌入式部署与 Server 的固定比较见[部署模式](/docs/polyglot/deployment-modes)。本迁移指南在共享契约上增加四条切换规则：
+嵌入式部署与 Server 的固定比较见[部署模式](/docs/laravel-adoption)。本迁移指南在共享契约上增加四条切换规则：
 
 - 现有嵌入式运行继续在启动位置执行。
 - 新的 Server 管理运行从首次切换起就使用稳定的类型键、命名空间名称、任务队列及 Avro 负载契约。

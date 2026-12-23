@@ -131,7 +131,7 @@ dw storage:test --namespace=billing --json
 不使用 `--uri` 时，Server 使用其工作目录下的 `storage/app/external-payloads/<namespace>`。
 `dw storage:test` 会通过该策略写入、读取、验证并删除一个小的和一个大的测试载荷，并报告失败的步骤。
 它检查的是存储路径，而不是每个 SDK 的工作流执行或备份恢复。此外，它只测试作出响应的那个节点，
-因此即使各节点没有共享卷，它也会通过。参见[检查载荷卷](../multi-node-checklist.md#check-the-payload-volume)。
+因此即使各节点没有共享卷，它也会通过。参见[多个 Server](../deployment.md#small-clustered-deployments)。
 
 关闭策略后，已有的引用仍然可读。把策略指向一个新目录后，新对象会存到那里，而已有对象仍保留在写入时的目录中；
 在仍持有对象的每个目录中的对象被回收之前，请保持这些目录处于挂载状态。缺失的目录会返回

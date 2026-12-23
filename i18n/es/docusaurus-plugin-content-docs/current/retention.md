@@ -64,18 +64,47 @@ Una pasada omite un run e indica el motivo:
 
 ## Cambiar la retención {#change-retention}
 
-`PUT /api/namespaces/{namespace}` con `retention_mode` y `retention_days`, o
-`dw namespace:update <name> --retention=<days>`, cambia la política de
-inmediato. Cada pasada aplica la política **actual** del namespace, de modo
-que acortar la retención puede hacer aptos runs más antiguos en la siguiente
-pasada, y ampliarla no restaura nada de lo ya depurado.
+```bash
+dw namespace:update orders-prod --retention=90
+```
 
-Para ver primero el efecto, solicita un plan con
-`POST /api/namespaces/{namespace}/retention-plan` y aplícalo después con
-`POST /api/namespaces/{namespace}/retention-plan/apply` mientras el plan siga
-siendo válido. El plan cuenta los runs que pasan a ser aptos o dejan de serlo y
-los runs que protegerían las retenciones, y no cambia nada. Consulta
-[Revisar un cambio de retención](./polyglot/server.md#review-a-retention-change).
+El cambio se aplica de inmediato, **también a los runs que ya se han cerrado**.
+Si acortas el plazo, los runs más antiguos pueden desaparecer un minuto después.
+Si lo amplías, los runs eliminados no vuelven.
+
+Para conservarlo todo, usa `--retention-mode=forever` en lugar de `--retention=7` en el plan siguiente.
+
+### Ver primero el efecto {#preview-and-apply-a-retention-change}
+
+Pide un plan antes de acortar el plazo. No cambia nada:
+
+```bash
+dw namespace:retention-plan orders-prod --retention=7 --json > plan.json
+```
+
+| En la respuesta | Significado |
+| --- | --- |
+| `retroactive` | `true` cuando el plazo nuevo es más corto, de modo que pueden eliminarse runs que ya se han cerrado |
+| `changes.newly_eligible` | Cuántos son, con hasta cinco ejemplos |
+| `exclusions` | Lo que se conserva de todos modos, por ejemplo los runs archivados y los abiertos |
+| `policy_revision`, `plan_revision` | Los necesitas para el paso siguiente |
+
+Un recuento con `complete: false` es un mínimo, porque el Server dejó de contar.
+
+Después aplica exactamente este plan. El archivo contiene las dos revisiones:
+
+```bash
+dw namespace:retention-apply orders-prod --plan-file=plan.json --confirm-retroactive-pruning
+```
+
+| Rechazado con | Qué hacer |
+| --- | --- |
+| `retention_policy_revision_stale` | Alguien ha cambiado el namespace. Pide un plan nuevo |
+| `retention_plan_revision_mismatch` | Has enviado valores distintos de los que planificaste |
+| `retention_pruning_confirmation_required` | Mira qué runs se eliminarían y añade después `--confirm-retroactive-pruning` |
+
+El plan no es una lista fija. También se eliminan los runs que se cierren o
+alcancen la antigüedad suficiente más tarde.
 
 ## Ejecutar una pasada de retención {#run-a-retention-pass}
 
@@ -231,6 +260,5 @@ prevista.
 
 ## Véase también {#see-also}
 
-- [Ajustes de retención del Server](./polyglot/server.md#retention)
 - [Almacenamiento externo de payloads](./features/external-payload-storage.md)
 - [Pruebas: replay antes de desplegar](./testing.md#replay-before-deployment)

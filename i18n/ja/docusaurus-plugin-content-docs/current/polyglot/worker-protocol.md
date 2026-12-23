@@ -25,7 +25,7 @@ Durable Workflow は2つのブリッジ契約を通じて、バージョン付�
 
 Worker は同じメジャー内の古いマイナーを使えます。`1.N` を広告する Server は `M <= N` のとき `X-Durable-Workflow-Protocol-Version: 1.M` を受け入れ、レスポンスに広告中の `1.N` を返します。したがって既定の `1.20` Server は要求バージョン `1.0` から `1.20` を受け入れます。デプロイ前に各 SDK の必要マイナーと任意の機能プロファイルを確認してください。欠落・不正なヘッダー、異なるメジャー、Server より新しい Worker マイナーは安全側に失敗します。
 
-PHP SDK 2.3.2、Python SDK 2.5.7、Rust SDK 3.5.0 は既定で `1.20` を使います。これらは古い互換 Server 向けに明示的な `1.19` 選択にも対応します。協調キャンセルなどの任意の Worker 機能は引き続き明示的なオプトインです。プロトコルバージョンの選択では有効になりません。設定と公開互換性メタデータは[各 SDK のドキュメント](/docs/polyglot/deployment-modes/)を参照してください。
+PHP SDK 2.3.2、Python SDK 2.5.7、Rust SDK 3.5.0 は既定で `1.20` を使います。これらは古い互換 Server 向けに明示的な `1.19` 選択にも対応します。協調キャンセルなどの任意の Worker 機能は引き続き明示的なオプトインです。プロトコルバージョンの選択では有効になりません。設定と公開互換性メタデータは[各 SDK のドキュメント](/docs/capabilities/)を参照してください。
 
 プログラムからプロトコルの完全な説明を取得できます。
 
@@ -58,7 +58,7 @@ Worker は、このオブジェクトをすべてのレスポンスで受け取�
 - `query_tasks`: 外部ランタイム向けに Server がルーティングするワークフロークエリタスク。
 - `non_retryable_failures`: ワークフローとアクティビティの失敗メタデータ対応。
 
-ポーリング前に各 Worker は `POST /api/worker/register` で名前空間、タスクキュー、ランタイム、対応型キー、ローカル容量を登録する必要があります。[名前空間、認証、Worker 登録](/docs/polyglot/namespace-auth-workers)は登録ペイロードとロール別認証契約を固定します。これらの操作を支える実行可能タスク検出とリース割り当てのより広い契約は、[タスクのマッチングとディスパッチ](/docs/polyglot/task-matching-dispatch)を参照してください。複数のアクティビティを同じ Worker で実行するには、[Worker セッション](/docs/features/worker-sessions/)を参照してください。
+ポーリング前に各 Worker は `POST /api/worker/register` で名前空間、タスクキュー、ランタイム、対応型キー、ローカル容量を登録する必要があります。[名前空間、認証、Worker 登録](/docs/polyglot/namespace-auth-workers)は登録ペイロードとロール別認証契約を固定します。これらの操作を支える実行可能タスク検出とリース割り当てのより広い契約は、[タスクが Worker に届く仕組み](/docs/polyglot/task-queue-admission#task-matching)を参照してください。複数のアクティビティを同じ Worker で実行するには、[Worker セッション](/docs/features/worker-sessions/)を参照してください。
 
 `runtime` は、Worker の基盤となる SDK の名前です: `go`、`php`、`python`、`rust`、`typescript`。Native Server 3.74.0 以降は、SDK を使わずに書かれた Worker 向けに `other` も受け付けます。どの Worker も、最大 128 文字の自由記述テキスト `runtime_detail` を追加できます。
 

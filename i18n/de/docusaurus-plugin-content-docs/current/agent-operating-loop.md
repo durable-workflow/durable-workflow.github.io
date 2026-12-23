@@ -38,7 +38,7 @@ dw workflow:list --output=json
 dw task-queue:list --output=json
 ```
 
-Diese Befehle liefern Serverversion, Protokoll- und Fähigkeitsmanifeste, Namespace-Kontext, Workflow-Sichtbarkeit und den Zustand der Aufgabenwarteschlangen. `GET /api/cluster/info` liefert dieselben Ermittlungsdaten über HTTP. [Ermitteln, was ein Server unterstützt](./polyglot/discover-server-support.md) erklärt, wie Sie anhand dieser Daten entscheiden. Prüfen Sie in der [Fähigkeitsübersicht](./capabilities.md) das verwendete SDK, bevor Sie sich auf eine Funktion verlassen.
+Diese Befehle liefern Serverversion, Protokoll- und Fähigkeitsmanifeste, Namespace-Kontext, Workflow-Sichtbarkeit und den Zustand der Aufgabenwarteschlangen. `GET /api/cluster/info` liefert dieselben Ermittlungsdaten über HTTP. [Einen Server fragen, was er unterstützt](./compatibility.md#ask-the-server) erklärt, wie Sie anhand dieser Daten entscheiden. Prüfen Sie in der [Fähigkeitsübersicht](./capabilities.md) das verwendete SDK, bevor Sie sich auf eine Funktion verlassen.
 
 ## 3. Die kleinste Änderung vornehmen {#3-make-the-smallest-change}
 

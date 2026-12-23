@@ -668,4 +668,4 @@ docker volume rm durable-workflow-quickstart
 - Run the [Server](/docs/polyglot/server/) for more than one machine, with
   PostgreSQL or MySQL.
 - Before you change a workflow that has unfinished runs, read
-  [worker compatibility and routing](/docs/polyglot/worker-compatibility-routing/).
+  [Change a workflow while runs are open](/docs/features/versioning/).

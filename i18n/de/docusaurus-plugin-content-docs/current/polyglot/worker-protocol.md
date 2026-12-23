@@ -37,7 +37,7 @@ Diese Releases unterstützen auch explizite Auswahl von `1.19` für einen älter
 kompatiblen Server. Optionale Worker-Fähigkeiten, einschließlich kooperativem
 Abbruch, müssen weiterhin explizit aktiviert werden. Die Auswahl einer
 Protokollversion aktiviert sie nicht. Konfiguration und veröffentlichte
-Kompatibilitätsmetadaten finden Sie in der [Dokumentation der SDKs](/docs/polyglot/deployment-modes/).
+Kompatibilitätsmetadaten finden Sie in der [Dokumentation der SDKs](/docs/capabilities/).
 
 Die vollständige Protokollbeschreibung lässt sich programmatisch abrufen:
 
@@ -102,11 +102,11 @@ Lesen Sie vor dem Senden optionaler Befehlsfelder diese Angaben:
 Vor dem Abfragen muss jeder Worker seinen Namespace, die Task-Warteschlange,
 Laufzeitumgebung, unterstützte Typschlüssel und lokale Kapazität über
 `POST /api/worker/register` registrieren. [Namespace, Authentifizierung und
-Worker-Registrierung](/docs/polyglot/namespace-auth-workers) legt diese Nutzlast
-und den rollenspezifischen Authentifizierungsvertrag fest. Den umfassenderen
-Vertrag für Erkennung bereiter Tasks und Lease-Zuweisung beschreibt
-[Task-Zuordnung und -Zuweisung](/docs/polyglot/task-matching-dispatch). Wie
-mehrere Aktivitäten auf demselben Worker laufen, beschreibt
+Worker-Registrierung](/docs/polyglot/namespace-auth-workers) legt diese Nutzlast und
+den rollenspezifischen Authentifizierungsvertrag fest. Den umfassenderen Vertrag für
+Erkennung bereiter Tasks und Lease-Zuweisung beschreibt [Wie ein Task zu einem Worker
+gelangt](/docs/polyglot/task-queue-admission#task-matching). Wie mehrere Aktivitäten
+auf demselben Worker laufen, beschreibt
 [Worker-Sitzungen](/docs/features/worker-sessions/).
 
 `runtime` ist der Name des SDK, auf dem der Worker aufbaut: `go`, `php`, `python`,

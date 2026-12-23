@@ -36,7 +36,7 @@ PHP SDK 2.3.2, Python SDK 2.5.7 and Rust SDK 3.5.0 use `1.20` by default.
 These releases also support explicit `1.19` selection for an older compatible
 Server. Optional worker capabilities, including cooperative cancellation,
 remain explicit opt-ins. Selecting a protocol version does not enable them.
-See each [SDK's documentation](/docs/polyglot/deployment-modes/) for its
+See each [SDK's documentation](/docs/capabilities/) for its
 configuration and published compatibility metadata.
 
 You can retrieve the full protocol description programmatically:
@@ -102,7 +102,7 @@ supported type keys, and local capacity through `POST /api/worker/register`.
 The [Namespace, Auth, And Worker Registration](/docs/polyglot/namespace-auth-workers)
 reference freezes that registration payload and the role-scoped auth contract.
 For the broader ready-task discovery and lease-assignment contract behind these
-verbs, see [Task Matching and Dispatch](/docs/polyglot/task-matching-dispatch).
+verbs, see [How a task reaches a worker](/docs/polyglot/task-queue-admission#task-matching).
 To run several activities on the same worker, see
 [Worker sessions](/docs/features/worker-sessions/).
 

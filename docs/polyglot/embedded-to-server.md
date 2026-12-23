@@ -64,9 +64,7 @@ either drain in place or move through the import workflow below.
 
 ## Deployment Mode Contract
 
-For the frozen embedded-vs-service comparison, see
-[Deployment Modes](/docs/polyglot/deployment-modes). This migration guide
-adds four cutover-specific rules on top of that shared contract:
+Four rules apply to the switch:
 
 - Existing embedded runs keep executing where they started.
 - New server-managed runs use stable type keys, namespace names, task queues,

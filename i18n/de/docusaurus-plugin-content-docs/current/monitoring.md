@@ -186,7 +186,7 @@ Operatoren können Workflows direkt aus der Detailansicht abbrechen, terminieren
 
 Das in den Server integrierte Waterline sendet jeden Befehl mit der angemeldeten Sitzung an den Server. Die Rolle der Sitzung bestimmt, welche Befehle angeboten werden, und der Server prüft jede Anfrage.
 
-[Waterline und die Server-API](./waterline-operator-api.md) nennt die Route hinter jeder Seite und Aktion.
+[Was Waterline verwendet](./polyglot/server-api-reference.md#waterline) nennt die Route hinter jeder Seite.
 
 ## Verwandte Leitfäden {#related-guides}
 

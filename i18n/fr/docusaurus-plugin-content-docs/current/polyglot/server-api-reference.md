@@ -81,8 +81,8 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
 
 `/api/cluster/info` n'exige volontairement pas l'en-tête de version du plan de
 contrôle, car c'est lui qui annonce les versions prises en charge. Consultez
-[Découvrir ce qu’un Server prend en charge](./discover-server-support.md) pour
-savoir comment décider d'après la réponse.
+[Demander à un Server ce qu’il prend en charge](../compatibility.md#ask-the-server)
+pour savoir comment décider d'après la réponse.
 
 ### Santé système par espace de noms {#namespace-scoped-system-health}
 
@@ -440,7 +440,7 @@ routes de modification et celles de stockage externe exigent le rôle admin.
 | `PUT` | `/api/namespaces/{namespace}/external-storage` | Configurer sa politique de stockage externe des charges utiles. |
 | `POST` | `/api/storage/test` | Effectuer un aller-retour de petite et grande charge utile via le pilote de stockage externe configuré. |
 
-Les routes de plan et d’application de la rétention exigent le rôle admin. Le plan n’écrit rien. L’application refuse un plan périmé ou non concordant et exige une confirmation explicite pour la suppression rétroactive. `PUT /api/namespaces/{namespace}` active toujours une politique de rétention immédiatement. Consultez [Prévisualiser et appliquer une modification de conservation](./server.md#preview-and-apply-a-retention-change) pour le parcours, les champs de réponse et les refus.
+Les routes de plan et d’application de la rétention exigent le rôle admin. Le plan n’écrit rien. L’application refuse un plan périmé ou non concordant et exige une confirmation explicite pour la suppression rétroactive. `PUT /api/namespaces/{namespace}` active toujours une politique de rétention immédiatement. Consultez [Voir d’abord l’effet](../retention.md#preview-and-apply-a-retention-change) pour le parcours, les champs de réponse et les refus.
 
 Les politiques de stockage externe permettent aux grandes enveloppes de
 porter des références stables plutôt que des octets bruts. Le Server stocke
@@ -765,15 +765,13 @@ de l'admission des files. Elles appartiennent au plan de contrôle.
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | Marquer une cohorte build-id en drainage pour arrêter les nouvelles prises de tâches. |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | Effacer un drainage antérieur pour permettre de nouvelles prises de tâches. |
 
-Les réponses des files permettent de distinguer l'absence de workers, des
-emplacements tous occupés et une file de requêtes pleine. Le drainage et la réactivation prennent un corps JSON
-`{"build_id": "..."}` (ou `{"build_id": null}` pour la cohorte non versionnée),
-sont idempotents et persistent l'intention de l'opérateur pour conserver un
-état fidèle même après retrait des workers. Lorsqu'un heartbeat observe
-`drain_intent: "draining"`, les interrogations worker renvoient HTTP `409`
-avec `poll_status: "draining"` et `reason: "worker_draining"` au lieu de louer
-de nouvelles tâches. Consultez le [déploiement des build-id de workers](/docs/polyglot/worker-build-id-rollout)
-pour le cycle complet de migration, de canari, de drainage et de retour arrière.
+Les réponses des files permettent de distinguer l'absence de workers, des emplacements tous occupés et une
+file de requêtes pleine. Le drainage et la réactivation prennent un corps JSON `{"build_id": "..."}` (ou
+`{"build_id": null}` pour la cohorte non versionnée), sont idempotents et persistent l'intention de
+l'opérateur pour conserver un état fidèle même après retrait des workers. Lorsqu'un heartbeat observe
+`drain_intent: "draining"`, les interrogations worker renvoient HTTP `409` avec `poll_status: "draining"` et
+`reason: "worker_draining"` au lieu de louer de nouvelles tâches. Consultez [Déployer workers et Servers sans
+interruption](/docs/polyglot/worker-build-id-rollout) pour les étapes d’un déploiement.
 
 ## Planifications et attributs de recherche {#schedules-and-search-attributes}
 
@@ -859,14 +857,13 @@ les routes de passe en automatisation.
 | `GET` | `/api/system/retention` | Inspecter le retard de nettoyage de rétention. |
 | `POST` | `/api/system/retention/pass` | Exécuter une passe de nettoyage de rétention. |
 
-Pour la rétention, la route d'état lit la politique actuelle de
-l'espace de noms et renvoie une liste bornée d'exécutions admissibles. Modifier
-la politique affecte aussi l'historique fermé existant. Une passe sans filtre
-sélectionne les exécutions expirées ; des `run_ids` explicites ciblent
-directement les exécutions fermées sans filtre d'âge borné. La rétention
-illimitée et les protections des archives restent applicables. Revoyez la
-[procédure de rétention et les étapes de sauvegarde](./server.md#retention)
-avant de modifier la politique ou de nettoyer.
+Pour la rétention, la route d'état lit la politique actuelle de l'espace de noms et
+renvoie une liste bornée d'exécutions admissibles. Modifier la politique affecte aussi
+l'historique fermé existant. Une passe sans filtre sélectionne les exécutions expirées ;
+des `run_ids` explicites ciblent directement les exécutions fermées sans filtre d'âge
+borné. La rétention illimitée et les protections des archives restent applicables.
+Revoyez la [procédure de rétention et les étapes de sauvegarde](../retention.md) avant
+de modifier la politique ou de nettoyer.
 
 `/api/system/health` répond rapidement à la question de la santé suffisante
 d'un espace pour continuer à recevoir du trafic. Il renvoie
@@ -882,6 +879,22 @@ derrière le résumé de santé.
 `/api/system/metrics` est une interface JSON opérateur, pas un point de
 collecte Prometheus. Les noms et dimensions des métriques sont bornés par la
 politique de croissance bornée du serveur.
+
+## Ce qu’utilise Waterline {#waterline}
+
+[Waterline](../monitoring.md#built-in-waterline) n’a pas d’API propre. Un script
+peut obtenir tout ce que vous y voyez par ces routes :
+
+| Page | Route |
+| --- | --- |
+| Tableau de bord | `GET /api/system/operator-dashboard/bounded`, `GET /api/system/health` |
+| Workflows | `GET /api/workflows` |
+| Une exécution | `GET /api/workflows/{id}/runs/{runId}` |
+| L’historique d’une exécution | `GET /api/workflows/{id}/runs/{runId}/history` |
+| Les activités d’une exécution | `GET /api/workflows/{id}/runs/{runId}/activities` |
+| Pourquoi une exécution n’avance pas | `GET /api/workflows/{id}/runs/{runId}/debug` |
+| Workers et files | `GET /api/workers`, `GET /api/task-queues` |
+| Planifications | `GET /api/schedules` |
 
 ## Contrat d'erreur {#error-contract}
 
@@ -912,6 +925,6 @@ aussi les détails de validation et d'opération dans l'objet `control_plane` im
 - [Guide Server](/docs/polyglot/server)
 - [Espaces de noms, authentification et inscription des workers](/docs/polyglot/namespace-auth-workers)
 - [Protocole worker](/docs/polyglot/worker-protocol)
-- [Admission des files de tâches](/docs/polyglot/task-queue-admission)
+- [Files de tâches](/docs/polyglot/task-queue-admission)
 - [Exécution externe](/docs/polyglot/external-execution)
 - [Référence des commandes CLI](/docs/polyglot/cli-reference)

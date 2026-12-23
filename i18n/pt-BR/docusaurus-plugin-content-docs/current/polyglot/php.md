@@ -395,7 +395,7 @@ O worker gerenciado verifica a entrada posicional registrada do handler antes de
 
 O worker anuncia `workflow_entry_arguments_validation` automaticamente. Com o suporte correspondente do Server, a tarefa recusada fica bloqueada para replay e a execução original permanece não terminal. Um runtime antigo pode tentar executar novamente a tarefa com falha, portanto atualizar apenas o SDK não estabelece o contrato completo de recuperação.
 
-Inspecione o original com `Client::describeWorkflow($workflowId, $runId)` e o endpoint de depuração da execução selecionada. Restaure código compatível antes de chamar `Client::repairWorkflow($workflowId, $runId)` e verifique se a mesma execução continua sem alterar entrada, histórico, identidade de roteamento ou prazos. Não capture essa falha dentro do corpo do workflow nem repare repetidamente código incompatível. Consulte o [procedimento de recuperação de serviço](../failures-and-recovery.md#service-entry-recovery) e o [roteamento de definições](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Inspecione o original com `Client::describeWorkflow($workflowId, $runId)` e o endpoint de depuração da execução selecionada. Restaure código compatível antes de chamar `Client::repairWorkflow($workflowId, $runId)` e verifique se a mesma execução continua sem alterar entrada, histórico, identidade de roteamento ou prazos. Não capture essa falha dentro do corpo do workflow nem repare repetidamente código incompatível. Consulte o [procedimento de recuperação de serviço](../failures-and-recovery.md#service-entry-recovery) e [Quando uma execução não consegue seguir o código novo](../features/versioning.md#blocked-run).
 
 ## Pontes Laravel e Symfony {#laravel-and-symfony-bridges}
 
@@ -682,7 +682,6 @@ igualdade de números de versão entre pacotes.
 ## Referências relacionadas {#related-references}
 
 - [Server independente](/docs/polyglot/server/)
-- [Modos de implantação](/docs/polyglot/deployment-modes/)
 - [Protocolo de workers](/docs/polyglot/worker-protocol/)
 - [Índice de capacidades](/docs/capabilities/)
 - [Portal do desenvolvedor PHP](https://php.durable-workflow.com/)

@@ -37,27 +37,15 @@ https://discord.gg/xu5aDDpqVy
 
 社区支持以尽力而为的方式提供，通常足以满足开发、实验以及许多生产场景的需要。
 
-## 部署支持边界 {#deployment-support-boundary}
+## 无需我们协助即可运行的部署 {#deployment-support-boundary}
 
-Durable Workflow 的目标是无需先联系销售也能使用。公开发行版重点优化了大多数团队最先需要的部署路径：
+文档完整涵盖以下部署方式：
 
-- **本地开发和内部非生产环境**  
-  在本地、局域网或共享预发布环境中运行软件包或独立 Server，让开发者能够快速运行工作流并迭代。
+- **[一个 Server](./deployment.md#single-node-production)**：在你的机器上或生产环境中，使用 Docker Compose
+- **[两到三个 Server](./deployment.md#small-clustered-deployments)**：共用一个数据库
+- **[Kubernetes](./deployment.md#helm-chart-for-kubernetes)**：使用 Helm Chart
 
-- **单节点生产环境**  
-  在一台虚拟机、VPS 或内部主机上运行独立 Server，配备持久数据库、反向代理、备份和按角色限定权限的凭据。
-
-- **小型集群部署**  
-  在负载均衡器后运行 2 至 3 个原生 Server 副本，共享外部 MySQL 或 PostgreSQL 和一个共享 payload 卷，并独立扩缩 Worker。
-
-- **适用于 Kubernetes 的 Helm chart**  
-  如果团队已经运维 Kubernetes，并希望从 Kubernetes 原生配置入手，可使用已发布的 Helm chart。
-
-我们有意针对本地开发、单节点生产环境以及自托管指南中描述的精简小型集群契约优化公开发行版。Helm chart 面向已经运维 Kubernetes 的团队提供。在满足该页面全部保证时，小型集群契约支持[滚动升级](/docs/rolling-upgrades)。由运维人员主导区域故障转移的主备多区域仍是由支持主导的评估；参见自托管指南中的[主备多区域](/docs/deployment#activepassive-multi-region)。已发布的 Helm chart 提供自助的打包与发布路径；自定义 chart 修改、提供商基础设施、提供商故障转移、主备或主主多区域、自托管的自动区域故障转移以及高级高可用拓扑仍由支持主导，因为它们需要针对具体环境做出容量、数据库、网络、安全和升级方面的决策。
-
-具体的支持矩阵、使用已发布镜像的 Compose 配方、Helm chart 的边界、就绪检查以及由支持主导的工作从何开始，请参见[自托管部署指南](/docs/deployment)。
-
-这一边界让自助路径保持简单，同时在部署本身变成分布式系统项目时，为更深入的帮助留出空间。
+如果你需要多个区域、数据库自动故障转移，或自己的服务等级协议，请先与我们联系。这些取决于你的环境，没有适合所有人的现成方案。
 
 ## 商业支持（可选） {#commercial-support-optional}
 
@@ -76,8 +64,6 @@ Durable Workflow 的目标是无需先联系销售也能使用。公开发行版
 
 - **容量、可靠性和升级规划**  
   协助审视容量假设、备份与恢复策略、引导与迁移顺序、发布安全和运维手册。
-
-- **高级拓扑支持**  
 
 - **安全审查**  
   协助审查按角色限定权限的凭据、网络暴露、内部与公开端点、TLS 终止以及操作人员和 Worker 的访问边界。

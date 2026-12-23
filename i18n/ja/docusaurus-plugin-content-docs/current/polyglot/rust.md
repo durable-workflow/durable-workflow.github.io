@@ -946,7 +946,7 @@ Ok(())
 
 管理対象 Worker は `workflow_entry_arguments_validation` を自動的に通知します。Server は失敗したタスクをリプレイブロック状態で保持し、実行は開いたままになります。
 
-`Client::describe_workflow_run(workflow_id, run_id)` で元の実行を、実行指定のデバッグエンドポイントでタスク理由を調べます。互換性のある入力デコードとコードを復元してから、[復旧手順](../failures-and-recovery.md#service-entry-recovery)で `Client::repair_workflow_run(workflow_id, run_id)` を呼び出してください。これは `repair_dispatched` または `repair_not_needed` を返し、現在の実行でなくなった実行を `historical_run_command_rejected` で拒否します。元の入力、履歴、名前空間、キュー、ビルド、期限を維持し、互換ハンドラー内で永続コマンドの変更をバージョン分岐して、コールドリプレイを検証します。[定義ルーティング](./worker-compatibility-routing.md#definition-fingerprint-evolution)も参照してください。
+`Client::describe_workflow_run(workflow_id, run_id)` で元の実行を、実行指定のデバッグエンドポイントでタスク理由を調べます。互換性のある入力デコードとコードを復元してから、[復旧手順](../failures-and-recovery.md#service-entry-recovery)で `Client::repair_workflow_run(workflow_id, run_id)` を呼び出してください。これは `repair_dispatched` または `repair_not_needed` を返し、現在の実行でなくなった実行を `historical_run_command_rejected` で拒否します。元の入力、履歴、名前空間、キュー、ビルド、期限を維持し、互換ハンドラー内で永続コマンドの変更をバージョン分岐して、コールドリプレイを検証します。[実行が新しいコードに付いていけない場合](../features/versioning.md#blocked-run)も参照してください。
 
 ## キャンセル、終了、終了結果の処理 {#cancel-terminate-and-handle-terminal-outcomes}
 

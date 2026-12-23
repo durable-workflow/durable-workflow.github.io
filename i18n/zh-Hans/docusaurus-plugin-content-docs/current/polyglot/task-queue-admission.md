@@ -1,172 +1,86 @@
 ---
-sidebar_position: 6
-title: 任务队列准入
-description: 规划 Worker 执行槽、限制保持中的轮询，并查明任务队列为何在 Server 上等待。
+title: 任务队列
+description: 任务如何到达你的 Worker，如何限制同时运行的数量，以及任务队列出现等待时该怎么办。
 tags:
-  - admission
-  - operations
   - task-queues
-  - bounded-growth
+  - workers
+  - operations
 keywords:
-  - 任务队列准入
-  - Worker 执行槽
-  - 有界 Worker 队列
+  - 任务队列
+  - Worker 槽位
+  - 并发限制
+  - 没有活跃的 Worker
 ---
 
-# 任务队列准入 {#task-queue-admission}
+# 任务队列 {#task-queue-admission}
 
-任务队列准入防止某个队列、租户或下游依赖占用整个 Worker 集群。它由三部分组成：
+任务队列就是一个名称，例如 `orders`。工作流或活动会被放入某个队列，Worker 则从启动时指定的队列中取出任务。你不需要创建队列，只要有人使用了它的名称，它就存在。
 
-- Worker 注册声明本地工作流和活动执行槽
-- 每个 Server 节点可以限制自己同时保持的 Worker 轮询数量
-- 查询任务使用有界待处理队列，使同步读取能够快速失败，避免无限增长
+在有理由使用第二个队列之前，请只使用一个：
 
-准入控制位于匹配契约之上。就绪工作如何被发现和租用，见[任务匹配与派发](/docs/polyglot/task-matching-dispatch)。
+- **活动由另一个程序或另一种语言运行。** 给它们各自一个队列。
+- **外部系统同时只能承受少量调用。** 参见[下文](#retry-load-and-downstream-budgets)。
+- **有些工作不能排在其他工作后面等待**，例如排在夜间导入之后。
 
-## 如何应用预算 {#how-the-budget-is-applied}
+如果要隔离客户或环境，请改用[命名空间](./namespace-auth-workers.md)。
 
-工作流和活动轮询从当前在命名空间与任务队列注册的 Worker 开始。每个 Worker 声明 `max_concurrent_workflow_tasks` 和 `max_concurrent_activity_tasks`；Server 将活动且未失联的 Worker 相加，得到队列的已注册执行槽容量。同时运行多少任务，取决于执行槽和 Worker 的数量。Server 自身没有租约上限或派发速率上限。
+## 任务如何到达 Worker {#task-matching}
 
-`DW_WORKER_LONG_POLL_MAX_CONCURRENT` 限制一个节点保持的工作流和活动轮询数量，`DW_QUERY_TASK_POLL_MAX_CONCURRENT` 限制其查询任务轮询数量。超出上限仍需等待的轮询会收到 HTTP `429`，附带 `long_poll_capacity_exhausted` 和 `Retry-After: 1`。未设置值时没有上限。参见[配置参考](./server-config-reference.md#native-server-3x)。
+Worker 向 Server 请求自己队列中的任务。Server 会给它一个它能运行的任务：该 Worker 必须注册了相应的工作流或活动类型，并且[构建 ID](./worker-build-id-rollout.md) 必须匹配。Worker 在有限的时间内持有任务，并在工作期间延长这段时间。
 
-Server 会保留查询，直到有 Worker 应答。一个命名空间最多可以有 16 个待处理或已租用的查询任务。更多查询会收到 HTTP `429` 和 `query_task_queue_full`。
+如果 Worker 崩溃，这段时间就会耗尽。工作流任务会交给另一个 Worker。活动则在其[重试策略](../defining-workflows/activities.md#options)允许时再次尝试。
 
-## 重试负载与下游预算 {#retry-load-and-downstream-budgets}
+## 限制同时运行的数量 {#worker-slots}
 
-首次尝试和重试都占用一个 Worker 执行槽。所有执行槽都忙时，符合条件的工作会等待。等待不会让活动失败，但 schedule-to-start、schedule-to-close 和工作流期限仍在计时，因此等待可能耗尽超时。
+每个 Worker 进程都有一定数量的槽位，分别用于工作流任务和活动。槽位全部占用时，任务会在队列中等待。
 
-要保护有速率限制的 API，请把调用它的活动放到单独的任务队列，并给该队列的 Worker 配置较少的活动执行槽。执行槽限制的是同时进行的调用数，而不是每分钟的调用数。如果活动或 HTTP 客户端在内部重试，一次活动尝试也可能产生多次 HTTP 请求，因此需要另行限制这些请求。
+| SDK | 工作流任务 | 活动 |
+| --- | --- | --- |
+| Go | `MaxConcurrentWorkflowTasks`, 10 | `MaxConcurrentActivityTasks`, 10 |
+| PHP | 每个进程一次处理一个任务，因此请启动更多进程 | 相同 |
+| Python | `max_concurrent_workflow_tasks`, 10 | `max_concurrent_activity_tasks`, 10 |
+| Rust | `.max_concurrent_workflow_tasks()`, 10 | `.max_concurrent_activity_tasks()`, 10 |
+| TypeScript | `maxConcurrentWorkflowTasks`, 4 | `maxConcurrentActivityTasks`, 8 |
 
-请把执行槽与有限的活动尝试次数和退避结合使用。此 Python SDK 2.9.0 示例假设应用通过 `myapp.payments` 提供异步共享熔断器和支付客户端；在该客户端中限制 I/O，并使用稳定的下游幂等键。将 `charge` 注册到 `production` 中的 `payments` Worker，将 `PaymentWorkflow` 注册到其工作流 Worker：
+进程越多，槽位就越多。如果某个队列不能超过某个上限，请将两个数字相乘来计算。
 
-```python
-from durable_workflow import NonRetryableError, activity, workflow
-from myapp.payments import breaker, payment_api
+## 保护外部系统 {#retry-load-and-downstream-budgets}
 
-@activity.defn(name="payments.charge")
-async def charge(order):
-    if await breaker.is_open("payment-api"):
-        raise NonRetryableError("payment-api breaker is open")
-    return await payment_api.charge(order, idempotency_key=order["id"])
+某支付服务商允许同时进行十次调用。请将该活动放入单独的队列 `payments`，并为其启动总共十个槽位的 Worker。所有工作流都可以使用这个队列，而它们加起来同时进行的调用绝不会超过十次。
 
-@workflow.defn(name="payments.order")
-class PaymentWorkflow:
-    def run(self, ctx, order):
-        return (yield ctx.schedule_activity(
-            "payments.charge", [order], queue="payments",
-            retry_policy={"max_attempts": 3, "backoff_seconds": [2, 5]},
-            start_to_close_timeout=10,
-            schedule_to_start_timeout=30,
-            schedule_to_close_timeout=90,
-        ))
-```
+- **槽位限制的是同时进行的调用数，而不是每分钟的调用数。** 要限制后者，请在活动中使用限流器。
+- **等待不算失败**，但活动开始的时间限制和整个活动的时间限制仍在计时。
+- **[本地活动](../features/local-activities.md)不受此限制约束**，因为它在工作流 Worker 中运行。
 
-应用熔断器打开时，在支付请求前抛出 `NonRetryableError`；普通可重试支付错误最多按所设退避执行三次尝试。原始超时可能在三次尝试前到期。业务需要时，工作流可以捕获最终活动错误；未捕获的最终错误可能结束工作流。工作流总期限需单独设置。
-
-请把受保护的下游调用放在**普通的排队活动**中。[本地活动](../features/local-activities.md)在工作流 Worker 内运行，不使用活动队列，因此该队列的执行槽无法限制它。
-
-## Worker 执行槽注册 {#worker-slot-registration}
-
-需要为 Python 工作流和活动处理器提供独立进程资源时，使用[独立 Worker 进程示例](https://python.durable-workflow.com/guides/separate-workers/)。通过选择注册的处理器列表区分角色。两个并发值都必须为正数。
-
-Python Worker 通过 `Worker(...)` 提供本地信号量，并在注册时发送相同的值：
-
-```python
-worker = Worker(
-    client,
-    task_queue="payments",
-    workflows=[PaymentWorkflow],
-    activities=[charge_card, send_receipt],
-    max_concurrent_workflow_tasks=8,
-    max_concurrent_activity_tasks=12,
-)
-```
-
-自定义 HTTP Worker 向 `POST /api/worker/register` 发送执行槽字段：
-
-```json
-{
-  "worker_id": "payments-python-1",
-  "task_queue": "payments",
-  "runtime": "python",
-  "supported_workflow_types": ["payments.PaymentWorkflow"],
-  "supported_activity_types": ["payments.charge_card", "payments.send_receipt"],
-  "max_concurrent_workflow_tasks": 8,
-  "max_concurrent_activity_tasks": 12
-}
-```
-
-Worker 执行槽描述活动 Worker 当前能处理的工作量。Worker 越多，执行槽就越多，因此当队列需要上限时，请把每个进程的执行槽数和进程数量放在一起规划。
-
-## 检查准入状态 {#inspect-admission}
-
-调试时使用 CLI：
+外部系统停机时，可以暂停它的活动，稍后再让它们继续：
 
 ```bash
-dw task-queue:list
+dw task-queue:pause-activities payments --reason='payment provider is down'
+dw task-queue:resume-activities payments
+```
+
+## 任务等待时 {#status-reference}
+
+```bash
 dw task-queue:describe payments
-dw task-queue:describe payments --json | jq '.admission'
 ```
 
-服务器通过以下接口提供相同数据：
+| 状态 | 含义 | 处理方法 |
+| --- | --- | --- |
+| `accepting` | Worker 有空闲槽位 | 如果任务仍在等待，请检查是否有 Worker 注册了它的类型 |
+| `saturated` | 所有槽位都已占用 | 启动更多 Worker，或给它们更多槽位 |
+| `no_slots` | Worker 没有用于这类任务的槽位 | 检查 Worker 的设置 |
+| `no_active_workers` | 没有 Worker 请求这个队列的任务 | 启动一个，并核对队列名称、命名空间和 Server 的地址 |
+| `full` | 已有 16 个[查询](../features/queries.md)在等待。更多查询会以 `query_task_queue_full` 被拒绝 | 减少查询，或启动更多 Worker |
 
-- `GET /api/task-queues`
-- `GET /api/task-queues/{name}`
+`dw debug workflow <workflow-id>` 会显示未关闭的工作流正在等待哪个队列和哪种类型。
 
-准入载荷包含三部分。本例省略了 `server_*` 字段，它们的上限始终为 `null`：
+## 将活动移到另一个队列 {#recorded-activity-queues}
 
-```json
-{
-  "workflow_tasks": {
-    "status": "accepting",
-    "active_worker_count": 3,
-    "configured_slot_count": 24,
-    "leased_count": 8,
-    "ready_count": 0,
-    "available_slot_count": 16,
-    "budget_source": "worker_registration.max_concurrent_workflow_tasks"
-  },
-  "activity_tasks": {
-    "status": "saturated",
-    "active_worker_count": 3,
-    "configured_slot_count": 36,
-    "leased_count": 36,
-    "ready_count": 5,
-    "available_slot_count": 0,
-    "budget_source": "worker_registration.max_concurrent_activity_tasks"
-  },
-  "query_tasks": {
-    "status": "accepting",
-    "max_pending_per_queue": 16,
-    "approximate_pending_count": 7,
-    "remaining_pending_capacity": 9,
-    "lock_supported": true,
-    "budget_source": "server.query_tasks.max_pending_per_queue"
-  }
-}
-```
+步骤被安排时，队列就会记录下来。因此，代码中的更改只对新步骤生效。对于已经在等待的步骤，请在旧队列上保留一个 Worker：
 
-## 状态参考 {#status-reference}
+1. 为新队列启动 Worker。
+2. 部署指定了新队列的工作流代码。
+3. 保留旧 Worker，直到 `dw task-queue:retirement <old queue>` 显示不再有任何内容需要它们。
 
-| 部分 | 状态 | 含义 |
-|---------|--------|---------|
-| 工作流／活动 | `accepting` | 活动 Worker 有可用执行槽。 |
-| 工作流／活动 | `saturated` | 已注册的 Worker 执行槽全部已租用。 |
-| 工作流／活动 | `no_slots` | 活动 Worker 为该任务种类注册了零个执行槽。 |
-| 工作流／活动 | `no_active_workers` | 没有活动且未失联的 Worker 正在轮询该队列。 |
-| 查询 | `accepting` | 待处理查询任务队列仍有容量。 |
-| 查询 | `full` | 命名空间已有 16 个待处理或已租用的查询任务。新查询返回 HTTP `429`。 |
-
-## 调优模式 {#tuning-pattern}
-
-1. 首先根据进程能力设置 Worker 执行槽。CPU 密集的工作流任务并发通常低于 I/O 密集的活动任务。
-2. 对于调用有速率限制的 API 或共享数据库的工作，使用单独的任务队列和较少的活动执行槽。
-3. 在负载下检查 `dw task-queue:describe <queue>`。`saturated` 表示需要增加 Worker 容量或减少工作流扇出；`no_active_workers` 表示没有活动的 Worker 在轮询该队列。
-4. 依赖项停机期间，用 `dw task-queue:pause-activities <queue>` 暂停新的活动工作，恢复后用 `dw task-queue:resume-activities <queue>` 放行。
-
-## 相关指南 {#related-guides}
-
-- [Server](/docs/polyglot/server)
-- [CLI](/docs/polyglot/cli)
-- [Python SDK](/docs/polyglot/python)
-- [Worker 协议](/docs/polyglot/worker-protocol)
+如果过早停止了它们，请为旧队列重新启动一个。修复工作流并不会移动活动。

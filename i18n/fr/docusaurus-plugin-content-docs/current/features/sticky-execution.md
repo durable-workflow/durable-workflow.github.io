@@ -249,11 +249,10 @@ ancien propriétaire de cache d’un nouveau processus. Un worker en cours de
 drainage cesse de réclamer de nouvelles tâches, et les autres workers
 rejouent ses exécutions à froid sans attendre l’expiration de son affinité.
 
-La compatibilité des builds et le routage par définition de workflow
-décident toujours si un worker peut exécuter une tâche de workflow.
-L’exécution sticky n’oriente jamais une exécution vers du code incapable de
-la rejouer ; consultez
-[Compatibilité et routage des workers](../polyglot/worker-compatibility-routing.md).
+La compatibilité des builds et le routage par définition de workflow décident toujours si
+un worker peut exécuter une tâche de workflow. L’exécution sticky n’oriente jamais une
+exécution vers du code incapable de la rejouer ; consultez [Garder les anciennes
+exécutions sur les anciens workers](../polyglot/worker-build-id-rollout.md#build-ids).
 
 ## Métriques et diagnostics {#metrics-and-diagnostics}
 

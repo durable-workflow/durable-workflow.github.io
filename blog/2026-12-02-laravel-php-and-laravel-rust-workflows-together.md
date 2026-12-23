@@ -179,7 +179,7 @@ Install the PHP SDK and its Laravel bridge in the Laravel application. The
 bridge runs on PHP 8.2 or later with Laravel 12.72 or later, or on PHP 8.3 or
 later with Laravel 13.41 or later; see the
 [PHP SDK requirements](/docs/polyglot/php/#requirements). It is Durable
-Workflow's [service mode](/docs/polyglot/deployment-modes/), in which workers
+Workflow's [service mode](/docs/laravel-adoption/), in which workers
 in any language connect to the runtime over its worker protocol. Laravel still
 builds your workflow and activity classes through its container, and the SDK
 installs beside the code you already have. The
@@ -875,7 +875,7 @@ register that activity type is reported as `pending_activity_type_unsupported`,
 with each active worker's ID, runtime (`php` or `rust`) and registered types.
 The PHP worker also prints its queue and registered types when it starts, and
 the Rust worker prints its queue. See
-[recorded queue diagnostics](/docs/polyglot/task-matching-dispatch/#recorded-queue-diagnostics).
+[recorded queue diagnostics](/docs/polyglot/task-queue-admission/#recorded-activity-queues).
 
 ## Run the apps against one local Server
 
@@ -919,7 +919,7 @@ queues and a Waterline service.
 
 ## Read next
 
-- [Deployment Modes](/docs/polyglot/deployment-modes/) and the
+- [Move from the Laravel package](/docs/laravel-adoption/) and the
   [Laravel adoption guide](/docs/laravel-adoption/)
 - [Coming from Laravel workflows (Rust)](/docs/polyglot/rust-coming-from-laravel-workflows/)
   and the [`durable-workflow-laravel` README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)

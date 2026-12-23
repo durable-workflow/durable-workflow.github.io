@@ -25,7 +25,7 @@ Durable Workflow 通过两个桥接契约提供版本化 Worker 协议。这些�
 
 Worker 可以使用同一主版本内较旧的次版本。声明 `1.N` 的服务器在 `M <= N` 时接受 `X-Durable-Workflow-Protocol-Version: 1.M`，并在响应中返回自己声明的 `1.N`。因此，默认的 `1.20` 服务器接受 `1.0` 至 `1.20` 的请求版本。部署前应发现每个 SDK 要求的次版本和可选能力配置。缺失或格式错误的头、不同主版本，以及比服务器更新的 Worker 次版本，均被拒绝处理。
 
-PHP SDK 2.3.2、Python SDK 2.5.7 和 Rust SDK 3.5.0 默认使用 `1.20`。这些版本也支持显式选择 `1.19`，以连接较旧的兼容 Server。包括协作式取消在内的可选 Worker 能力仍需显式启用，选择协议版本不会启用它们。配置及已发布兼容性元数据见各 [SDK 文档](/docs/polyglot/deployment-modes/)。
+PHP SDK 2.3.2、Python SDK 2.5.7 和 Rust SDK 3.5.0 默认使用 `1.20`。这些版本也支持显式选择 `1.19`，以连接较旧的兼容 Server。包括协作式取消在内的可选 Worker 能力仍需显式启用，选择协议版本不会启用它们。配置及已发布兼容性元数据见各 [SDK 文档](/docs/capabilities/)。
 
 可以通过程序获取完整协议描述：
 
@@ -58,7 +58,7 @@ Worker 可以不再在每个响应中接收该对象。它在 Worker 平面请�
 - `query_tasks`：服务器为外部运行时路由的工作流查询任务。
 - `non_retryable_failures`：工作流和活动的失败元数据支持。
 
-轮询前，每个 Worker 必须通过 `POST /api/worker/register` 注册命名空间、任务队列、运行时、支持的类型键和本地容量。[命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)参考规定了注册负载和按角色限定权限的认证契约。这些操作背后的就绪任务发现和租约分配契约见[任务匹配与派发](/docs/polyglot/task-matching-dispatch)。要在同一个 Worker 上运行多个活动，参见 [Worker 会话](/docs/features/worker-sessions/)。
+轮询前，每个 Worker 必须通过 `POST /api/worker/register` 注册命名空间、任务队列、运行时、支持的类型键和本地容量。[命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)参考规定了注册负载和按角色限定权限的认证契约。这些操作背后的就绪任务发现和租约分配契约见[任务如何到达 Worker](/docs/polyglot/task-queue-admission#task-matching)。要在同一个 Worker 上运行多个活动，参见 [Worker 会话](/docs/features/worker-sessions/)。
 
 `runtime` 是 Worker 所基于的 SDK 的名称：`go`、`php`、`python`、`rust` 或 `typescript`。Native Server 3.74.0 及更高版本还接受 `other`，用于不使用 SDK 编写的 Worker。任何 Worker 都可以添加 `runtime_detail`，即最多 128 个字符的自由文本：
 

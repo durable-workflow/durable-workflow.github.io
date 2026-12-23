@@ -242,8 +242,8 @@ kalt ab, ohne auf den Ablauf seiner Affinität zu warten.
 
 Build-Kompatibilität und Routing nach Workflow-Definition entscheiden weiterhin,
 ob ein Worker einen Workflow-Task ausführen darf. Sticky Execution leitet einen
-Lauf nie an Code weiter, der ihn nicht erneut abspielen kann; siehe
-[Worker-Kompatibilitätsrouting](../polyglot/worker-compatibility-routing.md).
+Lauf nie an Code weiter, der ihn nicht erneut abspielen kann; siehe [Alte Läufe
+auf alten Workern halten](../polyglot/worker-build-id-rollout.md#build-ids).
 
 ## Metriken und Diagnose {#metrics-and-diagnostics}
 

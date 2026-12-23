@@ -118,14 +118,13 @@ npm install --save-dev typescript @types/node
 | `@durable-workflow/sdk/testing` | Відтворення workflow за записаною історією, без Server |
 | `@durable-workflow/sdk` | Усе перелічене, а також кодек payloads і `ApplicationFailure` |
 
-SDK працює з протоколом worker `1.20` і версією `2` площини керування, тож
-йому потрібен Server, що оголошує протокол worker `1.20` або новіший. Worker
-надсилає `1.21` лише в запитах, що несуть
-[цільову збірку для continue-as-new](#continue-as-new), і використовує `1.24`
-для workflow tasks worker із [поетапними patches](../features/versioning.md#staged-patches).
-[Platform Conformance Suite](/docs/platform-conformance/) фіксує Server, на
-якому кваліфіковано кожен випуск, а
-[Сумісність версій](/docs/compatibility/) перелічує підтримувані версії.
+SDK працює з протоколом worker `1.20` і версією `2` площини керування, тож йому потрібен
+Server, що оголошує протокол worker `1.20` або новіший. Worker надсилає `1.21` лише в
+запитах, що несуть [цільову збірку для continue-as-new](#continue-as-new), і використовує
+`1.24` для workflow tasks worker із [поетапними
+patches](../features/versioning.md#staged-patches). [Platform Conformance
+Suite](/docs/platform-conformance/) фіксує Server, на якому кваліфіковано кожен випуск, а
+[Які версії працюють разом](/docs/compatibility/) перелічує підтримувані версії.
 
 SDK не читає змінних середовища. Передавайте URL Server, токен і namespace у
 `Worker` та `Client`. Застосунки, що беруть їх із середовища, мають

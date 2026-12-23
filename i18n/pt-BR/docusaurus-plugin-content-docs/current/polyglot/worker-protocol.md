@@ -40,7 +40,7 @@ SDK PHP 2.3.2, SDK Python 2.5.7 e SDK Rust 3.5.0 usam `1.20` por padrão.
 Esses releases também permitem selecionar `1.19` explicitamente para um
 Server antigo compatível. Capacidades opcionais, incluindo cancelamento
 cooperativo, continuam exigindo adesão explícita. Selecionar uma versão do
-protocolo não as habilita. Veja a [documentação de cada SDK](/docs/polyglot/deployment-modes/)
+protocolo não as habilita. Veja a [documentação de cada SDK](/docs/capabilities/)
 para configuração e metadados publicados de compatibilidade.
 
 Você pode obter a descrição completa do protocolo programaticamente:
@@ -100,13 +100,13 @@ Leia estes campos antes de enviar campos opcionais de comando:
 - `query_tasks`: tarefas de consulta roteadas pelo servidor para runtimes externos.
 - `non_retryable_failures`: suporte a metadados de falhas não retentáveis de workflow e atividade.
 
-Antes de fazer polling, cada worker deve registrar namespace, fila, runtime,
-chaves de tipos suportadas e capacidade local por `POST /api/worker/register`.
-A referência [Namespace, autenticação e registro de
-workers](/docs/polyglot/namespace-auth-workers) congela esse payload e o
-contrato de autenticação com escopo por papel. Para o contrato mais amplo de
-descoberta de tarefas prontas e atribuição de leases, veja [Matching e despacho
-de tarefas](/docs/polyglot/task-matching-dispatch). Para executar várias
+Antes de fazer polling, cada worker deve registrar namespace, fila, runtime, chaves
+de tipos suportadas e capacidade local por `POST /api/worker/register`. A referência
+[Namespace, autenticação e registro de
+workers](/docs/polyglot/namespace-auth-workers) congela esse payload e o contrato de
+autenticação com escopo por papel. Para o contrato mais amplo de descoberta de
+tarefas prontas e atribuição de leases, veja [Como uma tarefa chega a um
+worker](/docs/polyglot/task-queue-admission#task-matching). Para executar várias
 atividades no mesmo worker, veja [Sessões de
 worker](/docs/features/worker-sessions/).
 
