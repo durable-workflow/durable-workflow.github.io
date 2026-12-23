@@ -192,16 +192,13 @@ Laufbezogene Befehlsrouten lehnen historische oder falsche Laufziele explizit ab
 
 ### JSON-Eingaben {#json-input}
 
-`input` ist in einer Start-, Signal-, Abfrage-, Update- oder Zeitplananfrage die
-Liste der Argumente, zum Beispiel `"input": [{"order_id": "order-1"}]`. Setzen
-Sie ein Objekt in eine Liste: Von einem Objekt ohne Liste übernimmt der Server
-nur die Werte.
+`input` ist in einer Start-, Signal-, Abfrage- oder Updateanfrage die Liste der
+Argumente, zum Beispiel `"input": [{"order_id": "order-1"}, 3]`. Ein Objekt ist
+das einzige Argument.
 
-Derzeit ändert der Server einige Werte in einfachen JSON-Eingaben und in
-Memo-Werten. Er entfernt Leerzeichen und Zeilenumbrüche an beiden Enden eines
-Strings und macht aus einem leeren String `null` und aus einem leeren Objekt eine
-leere Liste. Ein Avro-Payload (`{"codec": "avro", "blob": "…"}`) kommt
-unverändert an. Die SDKs senden dieses Format.
+Einfaches JSON kommt so beim Workflow an, wie Sie es gesendet haben, ein Memo ebenso. Das
+`input` eines Zeitplans muss ein Avro-Payload sein (`{"codec": "avro", "blob": "…"}`).
+Die SDKs senden dieses Format.
 
 ### Anfrage-Bodys für Signale, Abfragen und Updates {#command-request-bodies}
 

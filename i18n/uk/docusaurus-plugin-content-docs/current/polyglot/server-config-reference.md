@@ -82,7 +82,8 @@ Server також читає такі налаштування:
 - `DW_VIEWER_TOKEN`: токен `viewer` лише для читання. Він має відрізнятися
   від усіх інших токенів.
 - `DW_WATERLINE_ENABLED` (типово `false`), `DW_WATERLINE_PATH` (типово
-  `/waterline`), `DW_WATERLINE_COOKIE_SECURE` (типово `true`),
+  `/waterline`), `DW_WATERLINE_COOKIE_SECURE` (типово `false` лише
+  для сторінки на `http://localhost`),
   `DW_WATERLINE_SESSION_TTL_SECONDS` (типово `28800`),
   `DW_WATERLINE_SESSION_IDLE_SECONDS` (типово `1800`),
   `DW_WATERLINE_ENV_NAME` і `DW_WATERLINE_ENV_COLOR` (старі назви

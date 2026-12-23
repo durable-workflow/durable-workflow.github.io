@@ -135,7 +135,7 @@ Server が複数ある場合は、[1 台ずつ置き換えます](./polyglot/wor
      -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
    ```
 
-   途中のバージョンは飛ばせます。間の手順はコマンドがすべて行います。中断された場合は、もう一度実行してください。
+   途中のバージョンは飛ばせます。中断された場合は、もう一度実行してください。3.59.0 より前のバージョンからは、先に Server 3.75.1 で実行し、次に新しいバージョンで実行します。
 4. 上と同じように Server を起動します。
 
 Server が既存のスキーマを自動で変更することはありません。手順 3 を忘れても、Server は `native_schema_upgrade_required` で止まり、何も失われません。

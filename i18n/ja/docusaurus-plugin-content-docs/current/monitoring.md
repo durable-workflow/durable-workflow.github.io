@@ -163,7 +163,7 @@ DW_WATERLINE_ENABLED=true
 
 - **サインイン。** 各利用者は `viewer`、`operator`、`admin` のいずれかのトークン、またはそれらのロールを持つランタイム認証情報を貼り付けます。Server はそれを `HttpOnly` のセッション Cookie と交換し、トークン自体は保存しません。viewer（`DW_VIEWER_TOKEN`）はすべてのページを読み、ワークフローのクエリを実行できます。変更には operator または admin ロールが必要です。Worker 用とメトリクス用の認証情報ではサインインできません。
 - **セッション**の有効期間は最大 `DW_WATERLINE_SESSION_TTL_SECONDS`（既定 8 時間）で、`DW_WATERLINE_SESSION_IDLE_SECONDS`（既定 30 分）使われないと終了します。セッションは Server のデータベースに保存されるため、どのノードでも受け付けられます。
-- **オリジン。** Waterline は専用のオリジンで提供し、TLS を終端してパスを変更せずに転送するプロキシの背後に置きます。開発マシンでブラウザーが平文の HTTP で接続する場合を除き、`DW_WATERLINE_COOKIE_SECURE=true` のままにしてください。
+- **オリジン。** Waterline は専用のオリジンで提供し、TLS を終端してパスを変更せずに転送するプロキシの背後に置きます。`http://localhost` では HTTPS なしで使えます。
 - **英語のみ。** 組み込み UI には英語以外のインターフェース言語はありません。
 - **外部ホスト不要。** CDN などの外部ホストから何も読み込まないため、エアギャップ環境でも動作し、テレメトリも送信しません。
 

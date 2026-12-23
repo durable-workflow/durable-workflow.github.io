@@ -184,9 +184,8 @@ DW_WATERLINE_ENABLED=true
 
 Depois abra `/waterline/` no endereço do Server e entre com um dos tokens dele.
 
-Na sua própria máquina sem HTTPS, defina também
-`DW_WATERLINE_COOKIE_SECURE=false`, ou alguns navegadores esquecem o login na
-mesma hora. A página fica então em `http://localhost:8080/waterline/`. Em
+Na sua própria máquina, a página fica em `http://localhost:8080/waterline/`. A partir
+de outra máquina, ela precisa de HTTPS. Em
 [Monitoramento](../monitoring.md#built-in-waterline) há mais configurações.
 
 ## Se algo não funcionar {#troubleshooting}

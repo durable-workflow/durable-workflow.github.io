@@ -158,7 +158,7 @@ DW_WATERLINE_ENABLED=true
 
 次に、Server のアドレスの `/waterline/` を開き、Server のトークンの一つでサインインします。
 
-HTTPS のない自分のマシンでは、`DW_WATERLINE_COOKIE_SECURE=false` も設定してください。設定しないと、ブラウザーによってはサインインがすぐに無効になります。ページは `http://localhost:8080/waterline/` にあります。そのほかの設定は[監視](../monitoring.md#built-in-waterline)にあります。
+自分のマシンでは、ページは `http://localhost:8080/waterline/` にあります。別のマシンから開くには HTTPS が必要です。そのほかの設定は[監視](../monitoring.md#built-in-waterline)にあります。
 
 ## うまく動かない場合 {#troubleshooting}
 

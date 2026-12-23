@@ -184,9 +184,8 @@ DW_WATERLINE_ENABLED=true
 Потім відкрийте `/waterline/` за адресою Server і ввійдіть з одним із його
 токенів.
 
-На власній машині без HTTPS задайте також `DW_WATERLINE_COOKIE_SECURE=false`,
-інакше деякі браузери одразу забувають вхід. Тоді сторінка доступна за адресою
-`http://localhost:8080/waterline/`. Інші налаштування описує
+На власній машині сторінка доступна за адресою `http://localhost:8080/waterline/`.
+З іншої машини для неї потрібен HTTPS. Інші налаштування описує
 [Моніторинг](../monitoring.md#built-in-waterline).
 
 ## Якщо щось не працює {#troubleshooting}

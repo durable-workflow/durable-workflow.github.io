@@ -48,7 +48,8 @@ Le Server lit aussi ces paramètres :
 - `DW_VIEWER_TOKEN` : un jeton `viewer` en lecture seule. Il doit différer de tous
   les autres jetons.
 - `DW_WATERLINE_ENABLED` (par défaut `false`), `DW_WATERLINE_PATH` (par défaut
-  `/waterline`), `DW_WATERLINE_COOKIE_SECURE` (par défaut `true`),
+  `/waterline`), `DW_WATERLINE_COOKIE_SECURE` (par défaut `false`
+  uniquement pour une page sur `http://localhost`),
   `DW_WATERLINE_SESSION_TTL_SECONDS` (par défaut `28800`),
   `DW_WATERLINE_SESSION_IDLE_SECONDS` (par défaut `1800`),
   `DW_WATERLINE_ENV_NAME` et `DW_WATERLINE_ENV_COLOR` (anciens noms

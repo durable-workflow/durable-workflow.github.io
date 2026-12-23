@@ -30,8 +30,8 @@ You have two ways:
 - **Let it run out.** Start the current Server next to it, send new workflows
   there, and stop the old one when its last run has ended. The rest of this page
   describes that.
-- **Take over its database.** `upgrade-takeover` turns the database of PHP Server
-  2.11.8 into one for the current Server. It works with SQLite, MySQL 8.0 and
+- **Take over its database.** `upgrade-takeover` of Server 3.75.1 takes over the database
+  of PHP Server 2.11.8, and `schema-upgrade` of the current Server does the rest. It works with SQLite, MySQL 8.0 and
   PostgreSQL 17. Stop every PHP process first and make a backup, because there
   is no way back except restoring it. Rehearse on a copy. The
   [takeover guide](%%artifact.serverTakeoverRunbookUrl%%) has the commands and

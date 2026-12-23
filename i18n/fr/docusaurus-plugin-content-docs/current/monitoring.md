@@ -200,9 +200,8 @@ ajoute environ 283 KiB au binaire.
   utilisation (30 minutes par défaut). Elles sont stockées dans la base de
   données du Server, si bien que chaque nœud les accepte.
 - **Origine.** Servez Waterline sur une origine dédiée, derrière un proxy qui
-  termine TLS et transmet le chemin sans le modifier. Conservez
-  `DW_WATERLINE_COOKIE_SECURE=true`, sauf si les navigateurs y accèdent en HTTP
-  simple sur une machine de développement.
+  termine TLS et transmet le chemin sans le modifier. Sur
+  `http://localhost`, il fonctionne sans HTTPS.
 - **Anglais uniquement.** L'interface intégrée n'existe dans aucune autre
   langue.
 - **Aucun hôte externe.** Elle ne charge rien depuis un CDN ni aucun autre hôte,

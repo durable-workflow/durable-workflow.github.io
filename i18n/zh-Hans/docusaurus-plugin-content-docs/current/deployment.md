@@ -135,7 +135,7 @@ docker compose --env-file durable-workflow.prod.env \
      -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
    ```
 
-   你可以跳过中间的版本，该命令会完成其间的所有步骤。如果中断，再运行一次即可。
+   你可以跳过中间的版本。如果命令中断，再运行一次即可。从 3.59.0 之前的版本升级时，请先用 Server 3.75.1 运行它，再用新版本运行。
 4. 按上面的方式启动 Server。
 
 Server 绝不会自行更改已有的数据库结构。如果你忘记第 3 步，它会以 `native_schema_upgrade_required` 停止，不会丢失任何数据。

@@ -188,10 +188,8 @@ DW_WATERLINE_ENABLED=true
 Ouvrez ensuite `/waterline/` à l’adresse du Server et connectez-vous avec l’un
 de ses jetons.
 
-Sur votre propre machine sans HTTPS, définissez aussi
-`DW_WATERLINE_COOKIE_SECURE=false`, sinon certains navigateurs oublient aussitôt
-la connexion. La page se trouve alors à l’adresse
-`http://localhost:8080/waterline/`.
+Sur votre propre machine, la page se trouve à l’adresse
+`http://localhost:8080/waterline/`. Depuis une autre machine, elle exige HTTPS.
 [Supervision](../monitoring.md#built-in-waterline) présente d’autres paramètres.
 
 ## Si quelque chose ne fonctionne pas {#troubleshooting}

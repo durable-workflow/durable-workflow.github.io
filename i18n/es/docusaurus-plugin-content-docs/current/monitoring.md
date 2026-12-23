@@ -197,9 +197,8 @@ añade unos 283 KiB al binario.
   minutos por defecto). Se guardan en la base de datos de Server, así que
   cualquier nodo las acepta.
 - **Origen:** sirve Waterline en un origen propio, detrás de un proxy que
-  termine TLS y reenvíe la ruta sin cambios. Mantén
-  `DW_WATERLINE_COOKIE_SECURE=true` salvo que los navegadores accedan por HTTP
-  sin cifrar en una máquina de desarrollo.
+  termine TLS y reenvíe la ruta sin cambios. En
+  `http://localhost` funciona sin HTTPS.
 - **Solo en inglés:** la interfaz incorporada no tiene otros idiomas.
 - **Sin hosts externos:** no carga nada de una CDN ni de ningún otro host, así
   que funciona en redes aisladas, y no envía telemetría.

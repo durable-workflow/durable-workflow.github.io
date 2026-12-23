@@ -158,7 +158,7 @@ DW_WATERLINE_ENABLED=true
 
 然后打开 Server 地址下的 `/waterline/`，用 Server 的任一令牌登录。
 
-在自己的机器上没有 HTTPS 时，还要设置 `DW_WATERLINE_COOKIE_SECURE=false`，否则某些浏览器会立即丢失登录状态。此时页面位于 `http://localhost:8080/waterline/`。更多设置见[监控](../monitoring.md#built-in-waterline)。
+在自己的机器上，页面位于 `http://localhost:8080/waterline/`。从其他机器访问需要 HTTPS。更多设置见[监控](../monitoring.md#built-in-waterline)。
 
 ## 如果出现问题 {#troubleshooting}
 

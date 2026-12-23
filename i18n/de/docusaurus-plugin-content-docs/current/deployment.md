@@ -165,8 +165,9 @@ anderen](./polyglot/worker-build-id-rollout.md#replace-servers).
      -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
    ```
 
-   Sie können Versionen überspringen. Der Befehl erledigt alle Schritte
-   dazwischen. Wird er unterbrochen, führen Sie ihn noch einmal aus.
+   Sie können Versionen überspringen. Wird der Befehl unterbrochen, führen Sie ihn noch
+   einmal aus. Von einer Version vor 3.59.0 führen Sie ihn zuerst mit Server 3.75.1 aus
+   und danach mit der neuen Version.
 4. Starten Sie den Server wie oben.
 
 Ein Server ändert ein vorhandenes Schema nie von selbst. Wenn Sie Schritt 3

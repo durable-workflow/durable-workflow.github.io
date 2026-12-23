@@ -168,15 +168,13 @@ Los comandos dirigidos a ejecución rechazan explícitamente destinos histórico
 
 ### Entrada JSON {#json-input}
 
-En una solicitud de inicio, señal, consulta, actualización o programación, `input` es
-la lista de los argumentos, por ejemplo `"input": [{"order_id": "order-1"}]`. Pon los
-objetos dentro de una lista: de un objeto suelto, el Server toma solo los valores.
+En una solicitud de inicio, señal, consulta o actualización, `input` es la lista de los
+argumentos, por ejemplo `"input": [{"order_id": "order-1"}, 3]`. Un objeto es el
+único argumento.
 
-Hoy el Server cambia algunos valores de la entrada JSON sin codificar y de los
-memos. Elimina los espacios y saltos de línea al principio y al final de una cadena,
-y convierte una cadena vacía en `null` y un objeto vacío en una lista vacía. Un
-payload Avro (`{"codec": "avro", "blob": "…"}`) llega sin cambios. Es lo que envían
-los SDK.
+El JSON sin codificar llega al workflow tal como lo enviaste, y también los memos. El `input`
+de una programación tiene que ser un payload Avro (`{"codec": "avro", "blob": "…"}`). Es
+lo que envían los SDK.
 
 ### Cuerpos de solicitud de señales, consultas y actualizaciones {#command-request-bodies}
 

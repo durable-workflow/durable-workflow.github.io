@@ -197,9 +197,8 @@ Open `https://<server>/waterline/` and sign in with a Server token. Set
   minutes). They are stored in the Server's database, so every node accepts
   them.
 - **Origin.** Serve Waterline on an origin of its own, behind a proxy that
-  terminates TLS and forwards the path unchanged. Keep
-  `DW_WATERLINE_COOKIE_SECURE=true` unless browsers reach it over plain HTTP
-  on a development machine.
+  terminates TLS and forwards the path unchanged. On
+  `http://localhost` it works without HTTPS.
 - **English only.** The built-in UI has no other interface languages.
 - **No outside hosts.** It loads nothing from a CDN or any other host, so it
   works on an air-gapped network, and it sends no telemetry.

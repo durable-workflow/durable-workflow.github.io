@@ -151,8 +151,8 @@ With several Servers, [replace one after the other](./polyglot/worker-build-id-r
      -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
    ```
 
-   You can skip versions. The command does all steps in between. If it's interrupted, run
-   it again.
+   You can skip versions, and if the command is interrupted, run it again. From a version
+   before 3.59.0, first run it with Server 3.75.1, and then with the new version.
 4. Start the Server as above.
 
 A Server never changes an existing schema by itself. If you forget step 3, it stops with

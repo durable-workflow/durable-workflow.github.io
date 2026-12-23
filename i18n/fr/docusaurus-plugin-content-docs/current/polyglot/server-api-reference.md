@@ -200,16 +200,13 @@ historiques ou les mauvaises exécutions :
 
 ### Entrée JSON {#json-input}
 
-Dans une requête de démarrage, de signal, de lecture, de mise à jour ou de
-planification, `input` est la liste des arguments, par exemple
-`"input": [{"order_id": "order-1"}]`. Placez un objet dans une liste : d'un objet
-seul, le Server ne prend que les valeurs.
+Dans une requête de démarrage, de signal, de lecture ou de mise à jour, `input` est la
+liste des arguments, par exemple `"input": [{"order_id": "order-1"}, 3]`. Un objet
+est le seul argument.
 
-Actuellement, le Server modifie certaines valeurs des entrées JSON simples et des
-mémos. Il supprime les espaces et les sauts de ligne aux deux extrémités d'une
-chaîne, et transforme une chaîne vide en `null` et un objet vide en liste vide.
-Une charge utile Avro (`{"codec": "avro", "blob": "…"}`) arrive intacte. C'est ce
-que les SDK envoient.
+Le JSON simple parvient au workflow tel que vous l'avez envoyé, les mémos aussi. L'`input`
+d'une planification doit être une charge utile Avro (`{"codec": "avro", "blob": "…"}`).
+C'est ce que les SDK envoient.
 
 ### Corps des requêtes de signal, de requête et de mise à jour {#command-request-bodies}
 

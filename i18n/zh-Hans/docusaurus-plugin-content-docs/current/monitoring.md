@@ -163,7 +163,7 @@ DW_WATERLINE_ENABLED=true
 
 - **登录**：每个人粘贴一个 `viewer`、`operator` 或 `admin` 令牌，或具有其中某个角色的运行时凭据。Server 将其换成 `HttpOnly` 会话 Cookie，且从不存储该令牌。viewer（`DW_VIEWER_TOKEN`）可以读取所有页面并运行工作流查询；变更操作需要 operator 或 admin 角色。Worker 凭据和指标凭据无法登录。
 - **会话**最长持续 `DW_WATERLINE_SESSION_TTL_SECONDS`（默认 8 小时），闲置达到 `DW_WATERLINE_SESSION_IDLE_SECONDS`（默认 30 分钟）后结束。会话存储在 Server 的数据库中，因此每个节点都接受它们。
-- **源**：在独立的源上提供 Waterline，前面放置终止 TLS 并原样转发路径的代理。保持 `DW_WATERLINE_COOKIE_SECURE=true`，除非浏览器在开发机上通过纯 HTTP 访问它。
+- **源**：在独立的源上提供 Waterline，前面放置终止 TLS 并原样转发路径的代理。在 `http://localhost` 上无需 HTTPS。
 - **仅英文**：内置 UI 没有其他界面语言。
 - **不依赖外部主机**：它不从 CDN 或任何其他主机加载内容，因此可在隔离网络中运行，也不发送遥测数据。
 

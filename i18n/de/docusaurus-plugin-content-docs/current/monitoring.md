@@ -163,7 +163,7 @@ DW_WATERLINE_ENABLED=true
 
 - **Anmeldung.** Jede Person fügt ein `viewer`-, `operator`- oder `admin`-Token ein oder Runtime-Zugangsdaten mit einer dieser Rollen. Der Server tauscht sie gegen ein `HttpOnly`-Sitzungscookie und speichert das Token nie. Ein Viewer (`DW_VIEWER_TOKEN`) liest jede Seite und führt Workflow-Abfragen aus; Änderungen erfordern eine Operator- oder Adminrolle. Worker- und Metrik-Zugangsdaten können sich nicht anmelden.
 - **Sitzungen** dauern höchstens `DW_WATERLINE_SESSION_TTL_SECONDS` (Standard 8 Stunden) und enden nach `DW_WATERLINE_SESSION_IDLE_SECONDS` ohne Nutzung (Standard 30 Minuten). Sie liegen in der Datenbank des Servers, daher akzeptiert jeder Knoten sie.
-- **Origin.** Liefern Sie Waterline über einen eigenen Origin aus, hinter einem Proxy, der TLS terminiert und den Pfad unverändert weiterleitet. Behalten Sie `DW_WATERLINE_COOKIE_SECURE=true` bei, außer Browser erreichen Waterline auf einem Entwicklungsrechner über unverschlüsseltes HTTP.
+- **Origin.** Liefern Sie Waterline über einen eigenen Origin aus, hinter einem Proxy, der TLS terminiert und den Pfad unverändert weiterleitet. Unter `http://localhost` funktioniert es ohne HTTPS.
 - **Nur Englisch.** Die integrierte Oberfläche hat keine weiteren Oberflächensprachen.
 - **Keine fremden Hosts.** Sie lädt nichts von einem CDN oder einem anderen Host, funktioniert daher auch in einem vom Internet getrennten Netzwerk und sendet keine Telemetrie.
 
