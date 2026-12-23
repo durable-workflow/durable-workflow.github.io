@@ -21,7 +21,6 @@ keywords:
 
 import PublicAuthorityIdentity from '@site/src/components/PublicAuthorityIdentity';
 import ProtocolCatalog from '@site/src/components/ProtocolCatalog';
-import WorkerProtocolAuthorityRoles from '@site/src/components/WorkerProtocolAuthorityRoles';
 import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 # Platform Protocol Specs
@@ -54,8 +53,6 @@ The catalog is also available through:
 - this guide for human-readable context.
 
 The JSON URL is the machine-consumable catalog authority.
-
-<WorkerProtocolAuthorityRoles />
 
 ## Consumer fields
 
@@ -165,7 +162,6 @@ JSON mirror, and affected published specification artifacts together. Human
 review confirms that explanatory prose remains useful without treating it as
 machine authority.
 
-Continue to the [Platform Conformance Suite](/docs/platform-conformance)
-to resolve the active, byte-bound fixtures that exercise these protocol
-specifications. Historical fixture evidence is identified separately in that
-suite and does not replace a current catalog authority.
+The tests that check a Server or an SDK are in the
+[`conformance` folder](https://github.com/durable-workflow/.github/tree/main/conformance)
+of the project's shared repository.

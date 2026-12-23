@@ -201,7 +201,7 @@ dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.
 ```
 
 `--port=0` 会选择一个空闲端口并打印端点。每次运行请使用一个新的数据目录，这样各测试就看不到彼此的工作流。
-其选项参见 [`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server)。
+其选项参见 [`dw server:start-dev`](./polyglot/cli.mdx#server-start-dev)。
 
 开发 Server 能测试进程内运行测试不到的东西：协议和能力检查、任务租约和重试、基于 Server 时钟的定时器、
 信号、更新、子工作流、Worker 会话、外部载荷存储和历史导出。

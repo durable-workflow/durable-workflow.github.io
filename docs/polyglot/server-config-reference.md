@@ -118,8 +118,8 @@ The Server also reads these settings:
   `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`. Each accepts `true`,
   `false`, `1` or `0`. Any other value, or a switch on without the switches it
   requires, refuses startup.
-  [Avro JSON and strict JSON-only workers](/docs/polyglot/avro-json-workers/)
-  gives what each one does and the rollout order.
+  [Write a worker without an SDK](/docs/polyglot/worker-without-sdk/#server-settings)
+  says which ones you need.
 
 ## How Changes Take Effect
 
@@ -140,7 +140,7 @@ Server:
 
 | Setting | Live mutation | Scope and limits |
 | --- | --- | --- |
-| Namespace description and retention | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage), or [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | Retention policy governs later retention passes. Changing it does not restore already-pruned data. See [Server retention](/docs/retention). |
+| Namespace description and retention | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage), or [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-set-storage-driver) | Retention policy governs later retention passes. Changing it does not restore already-pruned data. See [Server retention](/docs/retention). |
 | Namespace external payload storage policy | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | Changes the stored namespace policy. Process configuration still requires the restart procedure above. Preserve access to objects referenced by existing runs. |
 | Namespace search attribute definitions | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | Updates the registration used by subsequent requests. It does not rewrite workflow history or replace environment-configured size and count limits. |
 

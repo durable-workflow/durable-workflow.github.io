@@ -95,4 +95,4 @@ Die Richtlinie lehnt den Aufruf vor der Handler-Zustellung mit `caller_namespace
 
 ## Den ursprünglichen Aufruf prüfen {#inspect-the-original-call}
 
-Verwenden Sie die [Service-Aufrufdetails und Katalog-API](./server-api-reference.md#service-catalog-admin-apis) oder die [CLI-Prüfung für Service-Aufrufe](./cli-reference.md#service-call-inspection). Bewahren Sie Workflow-/Run-IDs des Aufrufers und Ziel-Service-Aufruf-ID zusammen auf. Eine schreibgeschützte Prüfung fordert keine weitere Ausführung an. Verwenden Sie zur Prüfung einer verlorenen Antwort oder eines Worker-Austauschs die ursprüngliche ID.
+Verwenden Sie die [Service-Aufrufdetails und Katalog-API](./server-api-reference.md#service-catalog-admin-apis) oder die [CLI-Prüfung für Service-Aufrufe](./cli-reference.md#service-call-describe). Bewahren Sie Workflow-/Run-IDs des Aufrufers und Ziel-Service-Aufruf-ID zusammen auf. Eine schreibgeschützte Prüfung fordert keine weitere Ausführung an. Verwenden Sie zur Prüfung einer verlorenen Antwort oder eines Worker-Austauschs die ursprüngliche ID.

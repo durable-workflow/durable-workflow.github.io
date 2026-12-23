@@ -164,7 +164,7 @@ caller list as a replacement for credentials or tenant ACLs.
 ## Inspect the original call {#inspect-the-original-call}
 
 Use the [service-call detail and catalog API](./server-api-reference.md#service-catalog-admin-apis)
-or [CLI service-call inspection](./cli-reference.md#service-call-inspection).
+or [CLI service-call inspection](./cli-reference.md#service-call-describe).
 Keep the caller workflow/run and target service-call ids together. Read-only
 inspection does not request another execution. Reuse the original id when
 checking a lost response or worker replacement.

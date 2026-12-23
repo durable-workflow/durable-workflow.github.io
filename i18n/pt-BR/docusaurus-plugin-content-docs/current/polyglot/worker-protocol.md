@@ -830,10 +830,11 @@ schemas por workflow ou registro. Veja o
 [protocolo Avro Value](/docs/polyglot/avro-value-protocol/).
 
 O Server nativo 3.55.0 e posteriores também podem trocar payloads com um worker
-em Avro JSON, o mesmo Value escrito como JSON: `{"codec":"avro-json","value":…}`.
-Cada superfície tem uma chave própria, desativada por padrão, e um worker
-estrito nunca recebe binário, então não precisa de biblioteca Avro. Veja
-[Workers com Avro JSON e workers estritos somente JSON](/docs/polyglot/avro-json-workers/).
+em Avro JSON, o mesmo Value escrito como JSON:
+`{"codec":"avro-json","value":…}`. Cada superfície tem uma chave própria,
+desativada por padrão, e um worker estrito nunca recebe binário, então não
+precisa de biblioteca Avro. Veja [Escreva um worker sem
+SDK](/docs/polyglot/worker-without-sdk/).
 
 ### Formato de transmissão: envelope de payload {#wire-format-payload-envelope}
 
@@ -912,9 +913,5 @@ $activityBridge = app(ActivityTaskBridge::class);
 
 - [Server](./server.md) documenta endpoints do plano de controle e formato de
   implantação que hospedam este protocolo.
-- [Interface de execução externa](./external-execution.md) explica os
-  contratos de worker, ponte e handler com garantias de atividade construídos
-  sobre o protocolo de workers.
-- [Workers com Avro JSON e workers estritos somente JSON](./avro-json-workers.md)
-  mostra um worker que lê e escreve payloads em Avro JSON, com um exemplo que
-  usa só a biblioteca padrão.
+- [Escreva um worker sem SDK](./worker-without-sdk.md) mostra como o `dw`
+  escreve um pequeno worker que você pode usar como modelo para a sua linguagem.

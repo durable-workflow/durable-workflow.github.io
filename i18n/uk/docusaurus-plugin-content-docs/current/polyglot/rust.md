@@ -29,8 +29,8 @@ keywords:
 Переходите з workflow у Laravel for Rust? Див. [Перехід з workflow Laravel
 (Rust)](./rust-coming-from-laravel-workflows.md).
 
-Оновлюєтеся з попередньої мажорної версії? Див. [Перехід з Rust SDK 5 на 6](./rust-migrate-5-to-6.md)
-і [Перехід з Rust SDK 4 на 5](./rust-migrate-4-to-5.md).
+Оновлюєтеся з попередньої мажорної версії? Див. [Перехід з Rust SDK 5 на 6](https://github.com/durable-workflow/sdk-rust/blob/main/docs/migrate-5-to-6.md)
+і [Перехід з Rust SDK 4 на 5](https://github.com/durable-workflow/sdk-rust/blob/main/docs/migrate-4-to-5.md).
 
 Офіційний Rust SDK надає написання workflow разом із протокольною сумісністю. Rust дає змогу створювати детерміновані workflows, activities та довготривалі
 worker services з тією самою моделлю durable-виконання, що й PHP та Python. Асинхронний клієнт площини керування запускає executions, надсилає signals,

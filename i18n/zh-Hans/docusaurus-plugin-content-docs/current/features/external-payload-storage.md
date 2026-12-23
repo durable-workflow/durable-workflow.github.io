@@ -137,7 +137,7 @@ dw storage:test --namespace=billing --json
 在仍持有对象的每个目录中的对象被回收之前，请保持这些目录处于挂载状态。缺失的目录会返回
 `external_payload_storage_binding_unavailable`。参见
 [命名空间与存储](../polyglot/server-api-reference.md#namespace-and-storage)
-和 [CLI 命名空间与存储命令](../polyglot/cli-reference.md#namespace-and-search-attribute-commands)。
+和 [CLI 命名空间与存储命令](../polyglot/cli-reference.md#namespace-set-storage-driver)。
 
 ## 在 SDK 中使用 {#use-it-from-an-sdk}
 
@@ -250,7 +250,7 @@ TypeScript 客户端和 Worker 始终会获取引用。上传需要选择启用�
 - **缓存。** SDK 对已获取字节的缓存是有界的。淘汰缓存条目永远不会删除对象。
 - **历史导出。** 导出保留的是引用而不是字节，因此其校验和不能证明这些对象仍然存在。
   `dw workflow:history-archive` 会在备份保留下把每个被引用的对象复制到一个
-  [自包含且经过验证的归档](../polyglot/cli-reference.md#history-archives)中。
+  [自包含且经过验证的归档](../polyglot/cli-reference.md#workflow-history-archive)中。
   参见[保留与归档](../retention.md#export-before-pruning)。
 - **Redrive。** 如果某个运行被复用的结果或输入保存在外部存储中，[redrive](../failures-and-recovery.md#redrive) 会拒绝该运行。
 - **备份。** 一个恢复点需要数据库和每个存储目录一起备份。

@@ -112,8 +112,8 @@ decodificam o envelope correspondente em vez da projeção de exibição.
 
 Esta projeção serve para exibição. Um worker que não consegue decodificar Avro
 binário usa a codificação Avro JSON sem perdas do mesmo Value,
-`{"codec":"avro-json","value":…}`. Veja
-[Workers com Avro JSON e workers estritos somente JSON](/docs/polyglot/avro-json-workers/).
+`{"codec":"avro-json","value":…}`. Veja [Escreva um worker sem
+SDK](/docs/polyglot/worker-without-sdk/).
 
 ## Benchmark reproduzível {#repeatable-benchmark}
 

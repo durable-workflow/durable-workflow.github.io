@@ -2005,7 +2005,6 @@ for command in outcome.commands:
 <div
   data-public-payload-codec-contract="avro-only"
   data-payload-codec="avro"
-  data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   Worker プロトコル境界を越えるすべてのペイロードにはコーデックタグが付きます。
   Durable Workflow の公開ペイロードコーデックは <code data-payload-codec-field="codec">avro</code> だけです。

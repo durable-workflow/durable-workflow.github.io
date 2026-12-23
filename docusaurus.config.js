@@ -249,6 +249,13 @@ const config = {
             'waterline-migration': '/docs/monitoring#from-the-image',
             'agent-tooling-contract': '/docs/agent-operating-loop',
             'ai-assisted-development': '/docs/agent-operating-loop',
+            'polyglot/external-execution': '/docs/polyglot/invocable-carrier',
+            'polyglot/avro-json-workers': '/docs/polyglot/worker-without-sdk',
+            'polyglot/invocable-php-handler': '/docs/polyglot/invocable-carrier#answer-the-request',
+            'platform-conformance': 'https://github.com/durable-workflow/.github/blob/main/CONTRIBUTING.md#which-tests-a-change-has-to-pass',
+            'sdk-neutrality': 'https://github.com/durable-workflow/.github/blob/main/CONTRIBUTING.md#which-tests-a-change-has-to-pass',
+            'polyglot/rust-migrate-4-to-5': '/docs/polyglot/rust',
+            'polyglot/rust-migrate-5-to-6': '/docs/polyglot/rust',
           }).map(([page, to]) => ({
             from: [`/docs/${page}`, `/docs/2.0/${page}`, `/docs/1.x/${page}`],
             to,

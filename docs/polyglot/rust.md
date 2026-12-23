@@ -28,8 +28,8 @@ generated API reference for individual types and methods.
 Coming from Laravel for Rust workflows? See [Coming from Laravel workflows
 (Rust)](./rust-coming-from-laravel-workflows.md).
 
-Upgrading from an earlier major version? See [Migrate from Rust SDK 5 to 6](./rust-migrate-5-to-6.md)
-and [Migrate from Rust SDK 4 to 5](./rust-migrate-4-to-5.md).
+Upgrading from an earlier major version? See [Migrate from Rust SDK 5 to 6](https://github.com/durable-workflow/sdk-rust/blob/main/docs/migrate-5-to-6.md)
+and [Migrate from Rust SDK 4 to 5](https://github.com/durable-workflow/sdk-rust/blob/main/docs/migrate-4-to-5.md).
 
 The first-party Rust SDK is a workflow-authoring surface, not only a protocol
 compatibility client. Rust authors deterministic workflows, activities, and

@@ -121,10 +121,8 @@ The SDK speaks worker protocol `1.20` and control plane version `2`, so it
 needs a Server that advertises worker protocol `1.20` or newer. A worker
 sends `1.21` only on the requests that carry a
 [continue-as-new target build](#continue-as-new), and uses `1.24` for the
-workflow tasks of a worker with [staged patches](../features/versioning.md#staged-patches). The
-[Platform Conformance Suite](/docs/platform-conformance/) records the Server
-each release is qualified against, and
-[Which versions work together](/docs/compatibility/) lists the supported versions.
+workflow tasks of a worker with [staged patches](../features/versioning.md#staged-patches). See
+[Which versions work together](/docs/compatibility/).
 
 The SDK reads no environment variables. Pass the Server URL, token and
 namespace to `Worker` and `Client`. Applications that read them from the
@@ -1251,7 +1249,7 @@ larger than the namespace storage policy's threshold are uploaded and sent as
 references; see [External payload storage](../features/external-payload-storage.md).
 Offloading is off by default, and the SDK always fetches and verifies
 references it receives. `avroJson: true` sends Avro JSON on the routes where
-the Server advertises it; see [Avro JSON workers](./avro-json-workers.md).
+the Server advertises it; see [JSON in the SDKs](./worker-without-sdk.md#first-party-sdks).
 
 ## Errors {#errors}
 

@@ -107,10 +107,10 @@ können. Gewöhnliche Skalare, Listen und eindeutige Maps mit Zeichenfolgeschlü
 bleiben gewöhnliche JSON-Werte. Verbraucher, die den ursprünglichen typisierten
 Wert benötigen, decodieren die zugehörige Envelope statt der Anzeigeprojektion.
 
-Diese Projektion dient der Anzeige. Ein Worker, der kein binäres Avro
-decodieren kann, verwendet stattdessen die verlustfreie Avro-JSON-Codierung
-desselben Values, `{"codec":"avro-json","value":…}`. Siehe
-[Avro-JSON- und strikte reine JSON-Worker](/docs/polyglot/avro-json-workers/).
+Diese Projektion dient der Anzeige. Ein Worker, der kein binäres Avro decodieren
+kann, verwendet stattdessen die verlustfreie Avro-JSON-Codierung desselben Values,
+`{"codec":"avro-json","value":…}`. Siehe [Einen Worker ohne SDK
+schreiben](/docs/polyglot/worker-without-sdk/).
 
 ## Wiederholbarer Benchmark {#repeatable-benchmark}
 

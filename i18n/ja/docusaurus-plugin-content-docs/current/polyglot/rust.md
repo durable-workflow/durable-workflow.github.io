@@ -23,7 +23,7 @@ Durable Workflow を初めて使う場合は、先に[クイックスタート](
 
 Laravel for Rust のワークフローから移行しますか？[Laravel ワークフローからの移行 (Rust)](./rust-coming-from-laravel-workflows.md)を参照してください。
 
-以前のメジャーバージョンから更新する場合は、[Rust SDK 5 から 6 への移行](./rust-migrate-5-to-6.md)と [Rust SDK 4 から 5 への移行](./rust-migrate-4-to-5.md)を参照してください。
+以前のメジャーバージョンから更新する場合は、[Rust SDK 5 から 6 への移行](https://github.com/durable-workflow/sdk-rust/blob/main/docs/migrate-5-to-6.md)と [Rust SDK 4 から 5 への移行](https://github.com/durable-workflow/sdk-rust/blob/main/docs/migrate-4-to-5.md)を参照してください。
 
 ファーストパーティの Rust SDK は、プロトコル互換のクライアントにとどまらず、ワークフローそのものを記述するための SDK です。決定的なワークフロー、アクティビティ、長時間動く Worker サービスを、PHP や Python と同じ永続実行モデルの上で Rust で記述できます。非同期のコントロールプレーンクライアントは、実行の開始、シグナル、クエリ、更新、キャンセル、強制終了、完了待ちを行います。Worker ランタイムは、ワークフロー履歴をリプレイし、ワークフロー、アクティビティ、更新のハンドラーを実行し、Worker とアクティビティのハートビートを報告し、言語に依存しないペイロードをセルフホスト Server とやり取りします。
 

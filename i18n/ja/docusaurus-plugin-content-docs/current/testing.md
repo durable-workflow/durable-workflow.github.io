@@ -214,7 +214,7 @@ dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.
 
 `--port=0` は空いているポートを選び、エンドポイントを表示します。テストが互いのワークフローを見ない
 よう、実行ごとに新しいデータディレクトリを使ってください。オプションについては
-[`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server) を参照してください。
+[`dw server:start-dev`](./polyglot/cli.mdx#server-start-dev) を参照してください。
 
 開発用 Server では、プロセス内の実行ではテストできないもの、つまりプロトコルとケイパビリティの確認、
 タスクのリースとリトライ、Server の時計によるタイマー、シグナル、更新、子ワークフロー、Worker

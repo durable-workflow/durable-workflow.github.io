@@ -10,6 +10,7 @@ const {
   expandPlatformProtocolCatalog,
 } = require('./render-platform-protocol-catalog');
 const { expandSdkSupport } = require('./render-sdk-support');
+const { expandCliCommands } = require('./update-cli-commands');
 
 function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
@@ -28,10 +29,10 @@ function shouldExclude(filePath) {
 }
 
 function extractFrontmatterAndContent(filePath) {
-  const raw = expandSdkSupport(expandPlatformProtocolCatalog(replaceArtifactTokens(
+  const raw = expandCliCommands(expandSdkSupport(expandPlatformProtocolCatalog(replaceArtifactTokens(
     fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, ''),
     getRepoRelativePath(filePath),
-  ))); // strip BOM and render generated public contract data
+  )))); // strip BOM and render generated public contract data
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
   if (!match) return { frontmatter: '', content: raw };
   return { frontmatter: match[1], content: match[2] };

@@ -583,7 +583,7 @@ Native Server 3.69.0 会以 `422` 和 `reason: "unsupported_request_field"` 拒�
 
 `avro` 是 v2 类型化值编解码器。每个负载使用固定的递归 `durable_workflow.protocol.Value` schema 和标准 Avro 单对象帧。具名分支保留布尔值、有符号 64 位整数、有限双精度浮点数、字节、UTF-8 字符串、列表和字符串键映射，无需工作流专用 schema 或注册服务。参见 [Avro Value 协议](/docs/polyglot/avro-value-protocol/)。
 
-Native Server 3.55.0 及更高版本还可以与 Worker 以 Avro JSON 交换负载，即以 JSON 写出的同一个 Value：`{"codec":"avro-json","value":…}`。每个接口都有独立的开关，默认关闭；严格 Worker 永远不会收到二进制负载，因此不需要 Avro 库。参见 [Avro JSON 与仅限严格 JSON 的 Worker](/docs/polyglot/avro-json-workers/)。
+Native Server 3.55.0 及更高版本还可以与 Worker 以 Avro JSON 交换负载，即以 JSON 写出的同一个 Value：`{"codec":"avro-json","value":…}`。每个接口都有独立的开关，默认关闭；严格 Worker 永远不会收到二进制负载，因此不需要 Avro 库。参见 [不用 SDK 编写 Worker](/docs/polyglot/worker-without-sdk/)。
 
 ### 线格式：负载封装 {#wire-format-payload-envelope}
 
@@ -645,5 +645,4 @@ $activityBridge = app(ActivityTaskBridge::class);
 ## 相关指南 {#related-guides}
 
 - [Server](./server.md)：托管此协议的控制平面端点和部署形态。
-- [外部执行接口](./external-execution.md)：基于 Worker 协议构建、具有活动执行语义的 Worker、桥接和处理器契约。
-- [Avro JSON 与仅限严格 JSON 的 Worker](./avro-json-workers.md)：展示以 Avro JSON 读写负载的 Worker，并提供仅用标准库的示例。
+- [不用 SDK 编写 Worker](./worker-without-sdk.md)说明了如何让 `dw` 生成一个小型 Worker，作为你用其他语言编写时的范本。

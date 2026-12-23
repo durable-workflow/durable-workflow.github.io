@@ -225,7 +225,7 @@ dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.
 `--port=0` вибирає вільний порт і виводить endpoint. Використовуйте новий
 каталог даних для кожного прогону, щоб тести не бачили workflow одне одного.
 Параметри описано в
-[`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server).
+[`dw server:start-dev`](./polyglot/cli.mdx#server-start-dev).
 
 Server для розробки перевіряє те, чого не може перевірити виконання в
 процесі: перевірки протоколу й можливостей, оренди task і повторні спроби,

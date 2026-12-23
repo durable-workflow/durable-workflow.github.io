@@ -232,7 +232,7 @@ dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.
 `--port=0` wählt einen freien Port und gibt den Endpunkt aus. Verwenden Sie pro
 Lauf ein frisches Datenverzeichnis, damit Tests die Workflows der anderen nicht
 sehen. Die Optionen beschreibt
-[`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server).
+[`dw server:start-dev`](./polyglot/cli.mdx#server-start-dev).
 
 Ein Entwicklungsserver testet, was ein Lauf im Prozess nicht kann: Protokoll-
 und Fähigkeitsprüfungen, Task-Leases und Wiederholungen, Timer auf der Uhr des

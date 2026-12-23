@@ -159,7 +159,7 @@ directory they were written to; keep every directory that still holds
 objects mounted until those objects are reclaimed. A directory that is
 missing answers `external_payload_storage_binding_unavailable`. See
 [Namespace And Storage](../polyglot/server-api-reference.md#namespace-and-storage)
-and the [CLI namespace and storage commands](../polyglot/cli-reference.md#namespace-and-search-attribute-commands).
+and the [CLI namespace and storage commands](../polyglot/cli-reference.md#namespace-set-storage-driver).
 
 ## Use it from an SDK {#use-it-from-an-sdk}
 
@@ -295,7 +295,7 @@ value before it is uploaded.
 - **History export.** An export keeps references, not bytes, so its
   checksum doesn't prove the objects still exist. `dw workflow:history-archive`
   copies every referenced object under a backup hold into a
-  [self-contained verified archive](../polyglot/cli-reference.md#history-archives).
+  [self-contained verified archive](../polyglot/cli-reference.md#workflow-history-archive).
   See [Retention and Archive](../retention.md#export-before-pruning).
 - **Redrive.** [Redrive](../failures-and-recovery.md#redrive) refuses a run
   whose reused results or input are held in external storage.

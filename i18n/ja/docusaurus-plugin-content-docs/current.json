@@ -75,7 +75,7 @@
     "message": "外部 Worker とプロトコル"
   },
   "sidebar.tutorialSidebar.category.External workers and protocol.link.generated-index.description": {
-    "message": "HTTP の入口、外部 Worker、タスクキュー、プロトコルレベルの連携を公開します。"
+    "message": "SDK を使わずに Worker を書く方法、独自の HTTPS エンドポイントを呼び出す方法、Worker と Server の間のプロトコルを説明します。"
   },
   "sidebar.tutorialSidebar.category.AI and automation": {
     "message": "AI と自動化"

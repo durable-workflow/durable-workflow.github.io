@@ -1,25 +1,35 @@
 ---
 sidebar_position: 4
-title: 呼び出し可能な HTTP キャリア
-description: Server からのサービス呼び出しを独自の HTTPS エンドポイントへ送る方法と、通常のアクティビティ Worker から HTTP サービスを呼び出す方法。
+title: 独自の HTTPS エンドポイントを呼び出す
+description: ワークフローから HTTP サービスやサーバーレス関数を利用します。アクティビティから呼び出す方法と、Server 自身がリクエストを送る方法があります。
 tags:
-  - external-execution
-  - invocable-carrier
-  - worker-protocol
+  - serverless
+  - http
 keywords:
   - 呼び出し可能なキャリア
-  - invocable_http
+  - Webhook
+  - Lambda
   - DW_INVOCABLE_CARRIERS_PATH
   - アクティビティ HTTP ハンドラー
-  - 外部タスク入力エンベロープ
-  - 外部タスク結果エンベロープ
 ---
 
-# 呼び出し可能な HTTP キャリア {#invocable-http-carrier}
+# 独自の HTTPS エンドポイントを呼び出す {#invocable-http-carrier}
 
-## サービス呼び出しの呼び出し可能なキャリア {#service-call-invocable-carriers}
+**通常は、[アクティビティ](../defining-workflows/activities.md)から呼び出してください。** Worker が、使い慣れた HTTP クライアントでリクエストを送り、認証情報も Worker が保持します。リトライとタイムアウトは、アクティビティのオプションで設定できます。この方法なら、このページの内容は必要ありません。
 
-リリース 3.68.0 から、Server は**サービス呼び出し**について、呼び出し可能なキャリアへ自らリクエストを送信します。サービス呼び出しとは、カタログのバインディングが `handler_binding_kind: invocable_http` である、名前空間をまたぐサービス操作です。運用担当者は、Server が到達してよいエンドポイントだけを `durable-workflow.invocable-carriers.config` ファイルに列挙し、そのファイルを `DW_INVOCABLE_CARRIERS_PATH` で指定します。各キャリアには、そのキャリアを使用できる対象名前空間を列挙します。
+ここから先は、別の場合の説明です。**そのための Worker を動かしたくない場合**、たとえばコードがサーバーレス関数である場合には、Server 自身がリクエストを送ります。
+
+## 仕組み {#service-call-invocable-carriers}
+
+1. Server の運用者が、呼び出してよいアドレスを列挙します。
+2. エンドポイントを[サービス操作](./service-operations.md)として登録します。
+3. ワークフローがその操作を呼び出し、ほかのステップと同じように結果を待ちます。
+
+ワークフローがアドレスを選ぶことはできません。指定するのは操作の名前だけです。
+
+### 1. アドレスを許可する {#allow-the-address}
+
+次のファイルを作成し、Server の `DW_INVOCABLE_CARRIERS_PATH` にそのパスを設定します。
 
 ```json
 {
@@ -41,18 +51,48 @@ keywords:
 }
 ```
 
-対象名前空間は、`handler_binding` でキャリアを指定する操作を公開します。たとえば `{"carrier": "billing-http", "handler": "billing.reconcile-ledger"}` です。そのうえで、ワークフローコードまたはクライアントがその操作を呼び出します。呼び出しが受け入れられると、Server は `external-task-input` の `activity_task` エンベロープを付けた `POST` をキャリアへ送信し、キャリアの `external-task-result` エンベロープによって呼び出しが完了または失敗します。ワークフローの入力がエンドポイントを指定することはありません。
+Server は `DW_BILLING_CARRIER_TOKEN` の値を Bearer トークンとして送ります。`namespaces` には、このエンドポイントを使える名前空間を列挙します。アドレスは公開されていて、有効な証明書を備えている必要があります。プライベートアドレス、署名、サイズ制限の設定は、[Server リファレンス](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)にあります。
 
-3.68.0 より前のリリースや、バインディングが設定済みのキャリアを指定していない場合、ワークフローコードからの呼び出しは `invocable_carrier_unavailable` で失敗し、クライアントからの呼び出しは `accepted` のままになります。対象、TLS、シークレット、配信、制限の規則については Server リファレンスの [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) を、操作を公開して Go、PHP、Python、Rust のワークフローコードから呼び出す方法については[名前空間をまたぐサービス呼び出し](./service-operations.md)を参照してください。
+### 2. 操作を登録する {#register-the-operation}
 
-## HTTP サービスを呼び出すアクティビティ Worker {#activity-worker-that-calls-your-http-service}
+[対象操作を公開する](./service-operations.md#publish-the-target-operation)の手順に従い、最後のリクエストでは次の値を使います。
 
-処理をワークフロー内のアクティビティのステップとして残すには、Go、PHP、Python、Rust、TypeScript の SDK で通常のアクティビティ Worker を実行します。HTTP サービスを呼び出すコードを持つアクティビティを登録し、ワークフローがそのアクティビティをスケジュールするタスクキューで Worker を実行します。Worker はほかの Worker と同じように Server をポーリングし、アクティビティ自体の再試行ポリシーとタイムアウトが適用され、サービスの認証情報は Worker 側に留まります。[SDK 間のアクティビティオプション](../defining-workflows/activities.md#options)を参照してください。
+```json
+{
+  "operation_name": "charge",
+  "operation_mode": "sync",
+  "handler_binding_kind": "invocable_http",
+  "handler_binding": {"carrier": "billing-http", "handler": "billing.charge-card"},
+  "deadline_policy": {"timeout_seconds": 60}
+}
+```
 
-## 関連サーフェス {#related-surfaces}
+呼び出しが `invocable_carrier_unavailable` で失敗する場合は、`carrier` の名前が Server のファイルにないか、名前空間がその一覧に入っていません。
 
-- [名前空間をまたぐサービス呼び出し](./service-operations.md): キャリアが実行するサービス操作の公開と呼び出し。
-- Server リファレンスの [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers): `DW_INVOCABLE_CARRIERS_PATH` ファイルとその規則。
-- [外部実行サーフェス](./external-execution.md): このキャリアが実装する、キャリアに依存しない製品の境界。
-- [PHP の呼び出し可能なアクティビティハンドラー](./invocable-php-handler.md): HTTPS エンドポイントで入力エンベロープを解析し、アクティビティの callable をディスパッチし、キャリアが期待する構造化結果エンベロープを出力する PHP ヘルパー。
-- [外部ペイロードストレージ](../features/external-payload-storage.md): 大きすぎるリクエストや結果のペイロードを設定済みドライバーへ退避し、キャリアと同じ入力・結果スキーマの中で検証可能な参照エンベロープとして表す方法。
+### 3. リクエストに応答する {#answer-the-request}
+
+リクエストと応答の形式は決まっていて、中に [Avro](./avro-value-protocol.md) の値が入ります。Python SDK には、このための関数があります。
+
+```python
+from durable_workflow import lambda_invocable_activity_handler
+
+
+def charge_card(order: str, cents: int) -> str:
+    return f"charged {cents} for {order}"
+
+
+# AWS Lambda calls this for each request.
+handler = lambda_invocable_activity_handler({"billing.charge-card": charge_card})
+```
+
+ほかの Web フレームワークでは、`handle_invocable_http_request` を使います。リクエストの本文を受け取り、応答のステータス、ヘッダー、本文を返す関数です。[リファレンス](https://python.durable-workflow.com/reference/invocable/)を参照してください。
+
+- **トークンの確認：** 関数を呼び出す前に、トークンを確認してください。関数自体は確認しません。
+- **リクエストの重複：** 応答が失われると、同じリクエストが 2 回届くことがあります。リクエストの `task.idempotency_key` で判別してください。
+
+ほかの言語では、両方の形式を説明している [JSON スキーマ](../platform-protocol-specs.md)を参照してください。
+
+## 関連項目 {#related-surfaces}
+
+- [別の名前空間のワークフローを呼び出す](./service-operations.md)
+- [大きな値](../features/external-payload-storage.md)

@@ -669,7 +669,7 @@ docker volume rm durable-workflow-quickstart
   terminal avec la [CLI](/docs/polyglot/cli/). Quand une exécution n’avance pas,
   `dw debug workflow <workflow-id>` en donne la raison.
 - Pour un script shell ou un job de CI,
-  [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) écrit un worker en Bash
+  [`dw scaffold`](/docs/polyglot/worker-without-sdk/) écrit un worker en Bash
   ou en Python qui n’a pas besoin de SDK.
 - Exécutez le [Server](/docs/polyglot/server/) pour plusieurs machines, avec
   PostgreSQL ou MySQL.

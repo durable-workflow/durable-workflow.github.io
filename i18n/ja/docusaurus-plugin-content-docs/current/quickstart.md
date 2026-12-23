@@ -612,6 +612,6 @@ docker volume rm durable-workflow-quickstart
 - [2 つ目のワークフロー](/docs/second-workflow/)へ進みます。リトライ、外部からの承認、Worker の再起動、コードの変更を扱います。
 - 言語別のガイドを読みます：[Go](/docs/polyglot/go/)、[PHP](/docs/polyglot/php/)、[Python](/docs/polyglot/python/)、[Rust](/docs/polyglot/rust/)、[TypeScript](/docs/polyglot/typescript/)。
 - [CLI](/docs/polyglot/cli/) を使い、ターミナルからワークフローを開始、確認し、シグナルを送ります。実行が進まないときは、`dw debug workflow <workflow-id>` で理由がわかります。
-- シェルスクリプトや CI ジョブには、[`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) で、SDK の要らない Worker を Bash または Python で生成できます。
+- シェルスクリプトや CI ジョブには、[`dw scaffold`](/docs/polyglot/worker-without-sdk/) で、SDK の要らない Worker を Bash または Python で生成できます。
 - [Server](/docs/polyglot/server/) を PostgreSQL または MySQL とともに、複数のマシン向けに運用します。
 - 完了していない実行があるワークフローを変更する前に、[実行が開いている間にワークフローを変更する](/docs/features/versioning/)を読んでください。

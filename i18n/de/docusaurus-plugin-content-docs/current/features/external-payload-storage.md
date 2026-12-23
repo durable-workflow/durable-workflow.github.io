@@ -170,7 +170,7 @@ Verzeichnis, das noch Objekte enthält, eingehängt, bis diese Objekte
 freigegeben sind. Ein fehlendes Verzeichnis antwortet mit
 `external_payload_storage_binding_unavailable`. Siehe
 [Namespace und Speicher](../polyglot/server-api-reference.md#namespace-and-storage)
-und die [CLI-Befehle für Namespace und Speicher](../polyglot/cli-reference.md#namespace-and-search-attribute-commands).
+und die [CLI-Befehle für Namespace und Speicher](../polyglot/cli-reference.md#namespace-set-storage-driver).
 
 ## Aus einem SDK verwenden {#use-it-from-an-sdk}
 
@@ -314,7 +314,7 @@ bevor er hochgeladen wird.
   Prüfsumme nicht belegt, dass die Objekte noch existieren.
   `dw workflow:history-archive` kopiert jedes referenzierte Objekt unter einer
   Backup-Sperre in ein
-  [eigenständiges, verifiziertes Archiv](../polyglot/cli-reference.md#history-archives).
+  [eigenständiges, verifiziertes Archiv](../polyglot/cli-reference.md#workflow-history-archive).
   Siehe [Aufbewahrung und Archivierung](../retention.md#export-before-pruning).
 - **Redrive.** [Redrive](../failures-and-recovery.md#redrive) lehnt einen Lauf
   ab, dessen wiederverwendete Ergebnisse oder Eingabe im externen Speicher

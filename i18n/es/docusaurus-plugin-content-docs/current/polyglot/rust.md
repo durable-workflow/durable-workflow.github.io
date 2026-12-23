@@ -27,8 +27,8 @@ Utiliza esta guía para la interfaz del SDK de acceso general y continúa en la 
 
 ¿Vienes de los workflows de Laravel for Rust? Consulta [Migrar desde los workflows de Laravel (Rust)](./rust-coming-from-laravel-workflows.md).
 
-¿Actualizas desde una versión principal anterior? Consulta [Migrar del SDK de Rust 5 al 6](./rust-migrate-5-to-6.md)
-y [Migrar del SDK de Rust 4 al 5](./rust-migrate-4-to-5.md).
+¿Actualizas desde una versión principal anterior? Consulta [Migrar del SDK de Rust 5 al 6](https://github.com/durable-workflow/sdk-rust/blob/main/docs/migrate-5-to-6.md)
+y [Migrar del SDK de Rust 4 al 5](https://github.com/durable-workflow/sdk-rust/blob/main/docs/migrate-4-to-5.md).
 
 El SDK oficial de Rust permite crear workflows, además de ofrecer compatibilidad de protocolo. Rust permite escribir workflows deterministas, actividades y servicios de worker de larga duración con el mismo modelo de ejecución duradera que PHP y Python.
 

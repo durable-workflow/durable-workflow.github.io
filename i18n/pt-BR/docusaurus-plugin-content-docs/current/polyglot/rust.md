@@ -30,8 +30,8 @@ Vem dos workflows do Laravel for Rust? Veja [Vindo dos workflows do Laravel
 (Rust)](./rust-coming-from-laravel-workflows.md).
 
 Vai atualizar a partir de uma versão principal anterior? Veja
-[Migrar do SDK Rust 5 para o 6](./rust-migrate-5-to-6.md) e
-[Migrar do SDK Rust 4 para o 5](./rust-migrate-4-to-5.md).
+[Migrar do SDK Rust 5 para o 6](https://github.com/durable-workflow/sdk-rust/blob/main/docs/migrate-5-to-6.md) e
+[Migrar do SDK Rust 4 para o 5](https://github.com/durable-workflow/sdk-rust/blob/main/docs/migrate-4-to-5.md).
 
 O SDK Rust de primeira parte é uma interface de autoria de workflows, não
 apenas um cliente de compatibilidade de protocolo. Rust permite criar

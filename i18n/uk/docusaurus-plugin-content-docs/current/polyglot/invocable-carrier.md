@@ -1,31 +1,41 @@
 ---
 sidebar_position: 4
-title: Invocable HTTP carrier
-description: Надсилайте сервісні виклики із Server на власний HTTPS endpoint або викликайте свій HTTP-сервіс зі звичайного activity worker.
+title: Виклик власного HTTPS endpoint
+description: Використовуйте HTTP-сервіс або serverless-функцію у workflow через activity або за допомогою запиту, який надсилає сам Server.
 tags:
-  - external-execution
-  - invocable-carrier
-  - worker-protocol
+  - serverless
+  - http
 keywords:
   - invocable carrier
-  - invocable_http
+  - webhook
+  - lambda
   - DW_INVOCABLE_CARRIERS_PATH
   - HTTP-обробник activity
-  - оболонка вхідних даних external task
-  - оболонка результату external task
 ---
 
-# Invocable HTTP carrier {#invocable-http-carrier}
+# Виклик власного HTTPS endpoint {#invocable-http-carrier}
 
-## Invocable carriers для сервісних викликів {#service-call-invocable-carriers}
+**Зазвичай викликайте його з [activity](../defining-workflows/activities.md).**
+Ваш worker надсилає запит звичним для вас HTTP-клієнтом і зберігає облікові дані
+в себе. Повторні спроби й ліміти часу визначають параметри activity. Для цього
+вам нічого не потрібно з цієї сторінки.
 
-Починаючи з релізу 3.68.0, Server сам надсилає запити invocable carriers
-для **сервісних викликів**: сервісних операцій між namespace, прив'язка яких
-у каталозі має `handler_binding_kind: invocable_http`. Оператор перелічує
-єдині endpoint, до яких може звертатися Server, у файлі
-`durable-workflow.invocable-carriers.config`, шлях до якого задає
-`DW_INVOCABLE_CARRIERS_PATH`. Кожен carrier перелічує цільові namespace,
-які можуть ним користуватися:
+Решта сторінки описує інший випадок: **ви не хочете запускати для цього
+worker,** наприклад тому, що код є serverless-функцією. Тоді запит надсилає сам
+Server.
+
+## Як це працює {#service-call-invocable-carriers}
+
+1. Оператор Server перелічує адреси, які той може викликати.
+2. Ви реєструєте endpoint як [сервісну операцію](./service-operations.md).
+3. Workflow викликає операцію й чекає на результат, як і в будь-якому іншому
+   кроці.
+
+Workflow ніколи не може вибрати адресу. Він лише називає операцію.
+
+### 1. Дозвольте адресу {#allow-the-address}
+
+Створіть файл і вкажіть шлях до нього в `DW_INVOCABLE_CARRIERS_PATH` на Server:
 
 ```json
 {
@@ -47,44 +57,59 @@ keywords:
 }
 ```
 
-Цільовий namespace публікує операцію, `handler_binding` якої називає
-carrier, наприклад
-`{"carrier": "billing-http", "handler": "billing.reconcile-ledger"}`.
-Потім цю операцію викликає код workflow або клієнт. Після допуску виклику
-Server надсилає carrier `POST` з оболонкою `external-task-input`
-`activity_task`, а оболонка `external-task-result` від carrier
-завершує виклик успішно або збоєм. Вхідні дані workflow ніколи не задають endpoint.
+Server надсилає значення `DW_BILLING_CARRIER_TOKEN` як bearer-токен.
+`namespaces` перелічує, хто може користуватися цим endpoint. Адреса має бути
+публічною та мати дійсний сертифікат. Налаштування для приватних адрес, підписів
+і обмежень розміру наведено в [довіднику
+Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers).
 
-У релізах до 3.68.0 або коли прив'язка не називає жодного налаштованого carrier,
-виклик із коду workflow завершується збоєм з `invocable_carrier_unavailable`, а
-виклик клієнта залишається в стані `accepted`. Правила щодо цілі, TLS, секретів,
-доставки й обмежень описано в розділі
-[Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
-довідника Server, а про публікацію операції та її виклик із коду workflow
-на Go, PHP, Python або Rust читайте в посібнику
-[Виклики сервісів між namespace](./service-operations.md).
+### 2. Зареєструйте операцію {#register-the-operation}
 
-## Activity worker, який викликає ваш HTTP-сервіс {#activity-worker-that-calls-your-http-service}
+Виконайте кроки з розділу [Публікація цільової
+операції](./service-operations.md#publish-the-target-operation), а в останньому
+запиті вкажіть такі значення:
 
-Щоб робота залишалася кроком activity у workflow, запустіть звичайний activity
-worker на Go, PHP, Python, Rust або TypeScript SDK. Зареєструйте activity, код якої
-викликає ваш HTTP-сервіс, і запустіть worker на черзі завдань, у яку workflow
-планує цю activity. Worker опитує Server, як і будь-який інший worker,
-діють власні retry policy і тайм-аути activity, а облікові дані сервісу
-залишаються у worker. Див.
-[Параметри activity у різних SDK](../defining-workflows/activities.md#options).
+```json
+{
+  "operation_name": "charge",
+  "operation_mode": "sync",
+  "handler_binding_kind": "invocable_http",
+  "handler_binding": {"carrier": "billing-http", "handler": "billing.charge-card"},
+  "deadline_policy": {"timeout_seconds": 60}
+}
+```
 
-## Пов'язані поверхні {#related-surfaces}
+Якщо виклик завершується помилкою `invocable_carrier_unavailable`, то імені з
+`carrier` немає у файлі Server або namespace немає в його списку.
 
-- [Виклики сервісів між namespace](./service-operations.md) — публікація та
-  виклик сервісних операцій, які виконують carriers.
-- [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
-  у довіднику Server — файл `DW_INVOCABLE_CARRIERS_PATH` і його правила.
-- [Зовнішнє виконання](./external-execution.md) — незалежна від carrier
-  продуктова межа, яку реалізує цей carrier.
-- [Викличний PHP-обробник activity](./invocable-php-handler.md) — PHP-помічник,
-  яким HTTPS endpoint розбирає вхідні оболонки, викликає activity callable
-  та формує структуровані оболонки результату, яких очікує carrier.
-- [Зовнішнє сховище payload](../features/external-payload-storage.md) —
-  перенесення завеликих payload запиту чи результату в налаштований driver
-  та подання їх перевірюваними посиланнями в тих самих schemas.
+### 3. Дайте відповідь на запит {#answer-the-request}
+
+Запит і відповідь мають сталу форму та містять значення
+[Avro](./avro-value-protocol.md). У Python SDK для цього є функція:
+
+```python
+from durable_workflow import lambda_invocable_activity_handler
+
+
+def charge_card(order: str, cents: int) -> str:
+    return f"charged {cents} for {order}"
+
+
+# AWS Lambda calls this for each request.
+handler = lambda_invocable_activity_handler({"billing.charge-card": charge_card})
+```
+
+Для іншого вебфреймворку є `handle_invocable_http_request`. Вона приймає тіло
+запиту й повертає статус, заголовки та тіло відповіді. Див. [її
+довідку](https://python.durable-workflow.com/reference/invocable/).
+
+- **Перевірте токен,** перш ніж викликати функцію. Сама вона цього не робить.
+- **Той самий запит може надійти двічі,** якщо відповідь загубилася. Помітити це
+  допоможе `task.idempotency_key` у запиті.
+
+Для інших мов обидві форми описують [схеми JSON](../platform-protocol-specs.md).
+
+## Див. також {#related-surfaces}
+
+- [Виклик workflow в іншому namespace](./service-operations.md)
+- [Великі значення](../features/external-payload-storage.md)

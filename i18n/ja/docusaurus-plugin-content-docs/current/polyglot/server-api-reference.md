@@ -189,7 +189,7 @@ Server は協調的な `request-cancellation` ルートも提供します。時�
 - **位置引数の JSON リスト。** Server は各要素を Avro 値にエンコードします。JSON の整数は `long`、小数部を持つ数値は `double`、配列はリスト、オブジェクトは文字列キーのマップになります。通常の JSON ではバイト列を表現できません。
 - **エンベロープではない JSON オブジェクト。** そのメンバーの値が、ドキュメント内の順序で位置引数になります。
 - **Avro エンベロープ** `{"codec": "avro", "blob": "<base64>"}`。その Value は引数のリストです。バイト列や自分でエンコードした値に使います。
-- **Avro JSON エンベロープ** `{"codec": "avro-json", "value": …}`。`GET /api/cluster/info` が Avro JSON 受信メンバーを通知しているルートで使えます。[Avro JSON Worker と JSON 専用の strict Worker](./avro-json-workers.md)を参照してください。
+- **Avro JSON エンベロープ** `{"codec": "avro-json", "value": …}`。`GET /api/cluster/info` が Avro JSON 受信メンバーを通知しているルートで使えます。[JSON 用の Server 設定](./worker-without-sdk.md#server-settings)を参照してください。
 - **ランタイム外部ペイロード参照**（下記）。名前空間の外部ペイロードしきい値を超える引数に使います。
 
 ```json
@@ -487,7 +487,7 @@ cmp payload.avro.txt fetched.avro.txt
 
 ネストしたサービス呼び出し詳細は `service_call_attempts`、`retry_attempt_count`、元の `call_deadline_at`、型付き失敗メタデータ、保持された Avro `result_envelope` も公開します。受理済み・開始済み呼び出しは未終了です。完了を待つワークフロー呼び出し元は、元の呼び出し ID と期限を維持しつつ、リンク先ワークフローの実際の結果または終了失敗・キャンセルで解決します。
 
-元の呼び出しの検査には [CLI サービス呼び出し検査](./cli-reference.md#service-call-inspection)、または Waterline のサービスカタログを使います。検査は別のサービス実行を要求しません。
+元の呼び出しの検査には [CLI サービス呼び出し検査](./cli-reference.md#service-call-describe)、または Waterline のサービスカタログを使います。検査は別のサービス実行を要求しません。
 
 依存先が残っている場合、削除は HTTP `409` と `endpoint_has_services`、`service_has_operations`、`operation_has_service_calls` など名前付き理由で安全側に失敗します。
 
@@ -654,7 +654,7 @@ SDK 動作フラグは、SDK がある論理的なワークフローターン以
 | `409` / `schedule_page_token_filter_mismatch` | フィルターを変更した後は、トークンなしで最初から取得してください。 |
 | `409` / `stale_schedule_page_token` | 現在の絞り込み結果をトークンなしで最初から取得してください。 |
 
-[CLI のスケジュール絞り込みとページ取得の例](/docs/polyglot/cli-reference#schedule-list-filters)も同じ契約に従います。一覧取得の拒否には、対象の `field` と検証の詳細が含まれます。再試行の前に理由を確認してください。
+[CLI のスケジュール絞り込みとページ取得の例](/docs/polyglot/cli-reference#schedule-list)も同じ契約に従います。一覧取得の拒否には、対象の `field` と検証の詳細が含まれます。再試行の前に理由を確認してください。
 
 ## システム操作 {#system-operations}
 
@@ -721,5 +721,4 @@ SDK 動作フラグは、SDK がある論理的なワークフローターン以
 - [名前空間、認証、Worker 登録](/docs/polyglot/namespace-auth-workers)
 - [Worker プロトコル](/docs/polyglot/worker-protocol)
 - [タスクキュー](/docs/polyglot/task-queue-admission)
-- [外部実行](/docs/polyglot/external-execution)
 - [CLI コマンドリファレンス](/docs/polyglot/cli-reference)

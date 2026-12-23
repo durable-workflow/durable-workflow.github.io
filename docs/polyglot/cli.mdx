@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: CLI
-description: Install and use the Durable Workflow CLI to operate the standalone server.
+description: Install dw, connect it to a Server, and use it to start, inspect and repair workflows by hand or in scripts.
 tags:
   - CLI
   - operations
@@ -12,98 +12,43 @@ keywords:
   - CLI profile
   - CLI install
 ---
-
 import CliInstall from '@site/src/components/CliInstall';
 
-# CLI
+# The dw command {#cli}
 
-The Durable Workflow CLI (`dw`) is a shell interface to the
-[standalone server](/docs/polyglot/server). It lets operators start, list,
-signal, query, update, repair, cancel, terminate, and archive workflows, manage
-schedules, inspect task queues, and check server health — all from the command
-line.
+`dw` starts workflows, shows what they do, and repairs them, from a terminal or a script. It works the
+same for workflows in every language. It also has a small Server built in, for development.
 
-The same CLI works against any Durable Workflow server, regardless of which
-language your workflows are written in.
-
-## Install
+## Install {#install}
 
 <CliInstall />
 
-### Verify
-
 ```bash
 dw --version
+dw upgrade
 ```
 
-### Supported channel install
+`dw upgrade` gets the latest release and checks it before it replaces the program. With Homebrew, use
+`brew install durable-workflow/tap/dw`, and `brew upgrade durable-workflow/tap/dw` later.
 
-The default installer follows the CLI release from the last passing qualified
-artifact tuple without requiring an RC sequence number. A newer published CLI
-prerelease is not selected until the public compatibility authority qualifies
-it. For reproducible CI, record the resolved `dw --version` value and pass that
-exact tag through `VERSION` on later runs.
+### In CI, or for one version {#pin-a-version}
 
-Both installer scripts download `SHA256SUMS` from the release and verify the
-asset checksum before replacing `dw`, so a tampered mirror fails the install.
-
-<details>
-<summary><b>Linux and macOS</b> (shell installer)</summary>
-
-```bash
-%%artifact.cliChannelInstallerCommand%%
-dw --version
-```
-
-`VERSION` accepts any published release tag, `supported`, `prerelease`, or
-`stable`. Leave it unset to follow the qualified `supported` channel. The
-explicit `prerelease` channel requires the qualified release to be a
-prerelease. Additional environment variables:
-
-- `DURABLE_WORKFLOW_INSTALL_DIR` — install location (default `~/.local/bin`).
-- `DURABLE_WORKFLOW_BIN_NAME` — installed executable name (default `dw`).
-
-A GitHub Actions example:
+Set `VERSION`, so that every run uses the same release:
 
 ```yaml
-- name: Install Durable Workflow CLI
+- name: Install dw
   run: |
-    %%artifact.cliChannelInstallerCommand%%
+    curl -fsSL https://durable-workflow.com/install.sh | VERSION=%%artifact.cliVersion%% sh
     echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-- name: Verify
-  run: dw --version
 ```
 
-</details>
+In PowerShell, set `$env:VERSION` before you run the installer.
+`DURABLE_WORKFLOW_INSTALL_DIR` changes the directory on every system.
 
-<details>
-<summary><b>Windows</b> (PowerShell installer)</summary>
+### Without piping a script into a shell {#verify-a-release}
 
-```powershell
-%%artifact.cliChannelPowerShellCommand%%
-dw --version
-```
-
-The installer writes `dw.exe` to `%USERPROFILE%\.durable-workflow\bin` and adds
-that directory to the user `PATH`. Set
-`$env:DURABLE_WORKFLOW_INSTALL_NO_PATH_UPDATE = '1'` first to leave the user
-`PATH` unchanged, for example in a temporary CI install.
-
-</details>
-
-### Moving from `dw.phar`
-
-CLI 2.5.0 and later ship no PHAR. If you run `php dw.phar`, switch to the
-standalone binary, which needs no PHP, with the shell or PowerShell installer
-above. Then delete `dw.phar`. The installers check the binary against the
-release's `SHA256SUMS` before installing it.
-
-The 2.3.x PHAR receives security fixes only until 2027-02-28. It is
-unsupported after that date.
-
-If you don't pipe scripts into a shell, download the release and verify it
-first. Pick your platform's asset: `dw-linux-x86_64`, `dw-linux-aarch64`,
-`dw-macos-aarch64`, `dw-macos-x86_64` or `dw-windows-x86_64.exe`.
+Download the release, check its signature, and copy the file for your system. This needs the
+[GitHub CLI](https://cli.github.com/):
 
 ```bash
 mkdir release
@@ -112,313 +57,104 @@ sh release/verify-release.sh --attest release/
 install -m 0755 release/dw-linux-x86_64 ~/.local/bin/dw
 ```
 
-On Windows, download, verify and copy without running a script:
+### From `dw.phar` {#moving-from-dw-phar}
 
-```powershell
-New-Item -ItemType Directory -Force release | Out-Null
-gh release download %%artifact.cliVersion%% --repo durable-workflow/cli --dir release
-if ($LASTEXITCODE -ne 0) { throw 'gh release download failed' }
-$expected = ((Select-String -Path release\SHA256SUMS -Pattern ' dw-windows-x86_64\.exe$').Line -split '\s+')[0]
-$actual = (Get-FileHash release\dw-windows-x86_64.exe -Algorithm SHA256).Hash.ToLower()
-if ($actual -ne $expected) { throw 'dw-windows-x86_64.exe does not match SHA256SUMS' }
-gh attestation verify release\dw-windows-x86_64.exe --repo durable-workflow/cli --signer-workflow durable-workflow/cli/.github/workflows/release-rust.yml --deny-self-hosted-runners
-if ($LASTEXITCODE -ne 0) { throw 'dw-windows-x86_64.exe failed attestation verification' }
-New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Programs\dw" | Out-Null
-Copy-Item release\dw-windows-x86_64.exe "$env:LOCALAPPDATA\Programs\dw\dw.exe"
-```
+Install `dw` as above and delete `dw.phar`. The new program needs no PHP. `dw.phar` gets security fixes
+until 28 February 2027.
 
-Add `%LOCALAPPDATA%\Programs\dw` to your `PATH` if it isn't there already.
+## Connect it {#configure}
 
-In a 2.x PHAR install, `dw upgrade` still answers "Download the matching PHAR
-manually". That message comes from the old release and can't be changed, so
-use the commands above instead. Standalone-binary installs upgrade as usual
-with `dw upgrade`.
-
-On an Intel Mac, move from 2.x with the shell installer. Published 2.x
-`dw upgrade` has no Intel macOS asset to move to.
-
-### Update An Installed Binary
-
-For standalone release installs (the shell and PowerShell installers above),
-`dw upgrade` replaces the running binary with the latest published release
-after verifying the asset against the release's `SHA256SUMS`.
+Save the address and the token once, under a name:
 
 ```bash
-dw upgrade                 # upgrade through the stable release channel
-dw upgrade --tag=<release-tag>     # pin to a specific release tag
-dw upgrade --dry-run       # resolve the target release without downloading
-```
-
-`dw upgrade` refuses to rewrite Composer vendor and Homebrew cellar installs
-because those paths are owned by another tool. Reinstall a pinned
-public release with the installer, update the owning package manager, or use
-`brew upgrade durable-workflow/tap/dw` for tap-managed Homebrew installs. See the
-[CLI reference](./cli-reference.md#self-upgrade) for the full stable option
-and status-field contract.
-
-## Configure
-
-Point the CLI at your server:
-
-```bash
-export DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080
-export DURABLE_WORKFLOW_AUTH_TOKEN=your-token
-export DURABLE_WORKFLOW_NAMESPACE=default
-```
-
-Or pass them per-command:
-
-```bash
-dw --server=http://localhost:8080 --token=your-token workflow:list
-```
-
-## Five-Minute Operator Quickstart
-
-This path is for checking the CLI against a real standalone server without
-writing application code. It starts the published local server stack, installs
-a pinned `dw`, creates a reusable profile, starts one workflow, and watches the
-run reach the worker queue.
-
-```bash
-export DW_SERVER_IMAGE=%%artifact.serverDockerHubImage%%
-export DW_AUTH_TOKEN=dev-token
-
-docker volume create durable-workflow-cli-quickstart
-
-docker rm -f durable-workflow-server >/dev/null 2>&1 || true
-docker run -d --name durable-workflow-server \
-  -p 127.0.0.1:8080:8080 \
-  -v durable-workflow-cli-quickstart:/app/database \
-  -e DW_AUTH_TOKEN="$DW_AUTH_TOKEN" \
-  "$DW_SERVER_IMAGE"
-
-until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
-```
-
-Install the CLI in another terminal:
-
-```bash
-%%artifact.cliChannelInstallerCommand%%
-export PATH="$HOME/.local/bin:$PATH"
-dw --version
-```
-
-Save the server connection once:
-
-```bash
-dw env:set local \
-  --server=http://localhost:8080 \
-  --token=dev-token \
-  --namespace=default \
-  --make-default
-
+dw env:set local --server=http://localhost:8080 --token=dev-token --make-default
 dw doctor
-dw server:health
 ```
 
-Start a workflow and inspect the run:
+`dw doctor` shows which Server you talk to, and whether the token and the versions fit. For
+production, let `dw` read the token from a variable instead of storing it:
 
 ```bash
-dw workflow:start \
-  --type=quickstart.order \
-  --workflow-id=quickstart-order-001 \
-  --task-queue=quickstart \
-  --input='[{"order_id":"order-001","total":42.50}]' \
-  --json
-
-dw workflow:describe quickstart-order-001 --output=json
-dw workflow:history quickstart-order-001 <run-id-from-start-or-describe>
-dw task-queue:describe quickstart
+dw env:set production --server=https://workflows.example.com --namespace=orders --token-env=PROD_DW_TOKEN
+dw workflow:list --env=production
 ```
 
-No worker runs here. Write one with an SDK, as in the
-[Quickstart](/docs/quickstart/), or let
-[`dw scaffold`](/docs/polyglot/cli-reference/#scaffold) write one in Bash or
-Python that needs no SDK.
+In CI, these variables are enough: `DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_AUTH_TOKEN` and
+`DURABLE_WORKFLOW_NAMESPACE`.
 
-The run is now durable server state. Until a worker for `quickstart.order`
-polls the `quickstart` queue, `dw task-queue:describe quickstart` is the fastest
-way to see why the run is waiting. When a worker is attached, use
-`dw watch workflow quickstart-order-001` to follow the run to a terminal state.
-For an end-to-end run that attaches a published Python SDK worker and reaches
-`status=completed`, follow the
-[quickstart](/docs/quickstart).
+If you use a profile and variables, this is the order:
 
-## Commands
+1. An option such as `--server`
+2. The profile that you name with `--env`. The variables are then left out completely, so a token never
+   goes to the wrong Server
+3. The variables
+4. The default profile
 
-### Server
+The token of a profile goes only to that profile's Server. If you name another one, with `--server` or a
+variable, `dw` goes on without the token and tells you so. Pass `--token` if that Server needs one.
+
+Before `dw` 2.41.0, the variables won over `--env`, and a saved token went to any Server.
+
+## A Server for development {#server-start-dev}
 
 ```bash
-dw server:health          # Check server health
-dw server:info            # Show server version, protocols, and worker fleet
+dw server:start-dev
 ```
 
-`dw server:info` mirrors `GET /api/cluster/info`. Use `--output=json` when
-automation needs the raw fields.
+This needs no Docker. The Server listens on `http://127.0.0.1:8080`, only on your machine, with the
+token `dev-token`. It keeps its data until you delete it. For anything other than development,
+[install the Server](./server.md).
 
-### Workflows
+## Everyday commands {#commands}
+
+| You want to | Command |
+| --- | --- |
+| Start a workflow | `dw workflow:start --type=order --task-queue=orders --workflow-id=order-1042 --input='["order-1042"]'` |
+| See its status and result | `dw workflow:describe order-1042` |
+| Follow it until it ends | `dw watch workflow order-1042` |
+| See every step | `dw workflow:history order-1042` |
+| Send a signal | `dw workflow:signal order-1042 approve --input='["Grace"]'` |
+| Ask a query | `dw workflow:query order-1042 status` |
+| Find out why it's stuck | `dw debug workflow order-1042` |
+| See whether workers are there | `dw task-queue:describe orders` |
+| Find workflows | `dw workflow:list --status=running --type=order` |
+
+`dw list` shows all commands, and `--help` explains each one. The
+[command reference](./cli-reference.md) has the same on one page.
+
+### Input {#input}
+
+`--input` is the JSON list of the arguments, also for a single one: `--input='["order-1042"]'`. You can
+leave out the brackets when the only argument is an object. `--input-file` reads the same from a file, or
+from stdin with `-`.
+
+The Server [changes some values in JSON input](./server-api-reference.md#json-input), for example an
+empty string. An SDK sends them unchanged.
+
+## In scripts {#scripts}
+
+Every command takes `--output=json`, and list commands also `--output=jsonl` for one object per line:
 
 ```bash
-dw workflow:list                                          # List workflows
-dw workflow:start --type=MyWorkflow --input='["arg1"]'    # Start a workflow
-dw workflow:start --type=MyWorkflow --input-file=input.json
-dw workflow:describe <workflow-id>                         # Describe a workflow
-dw workflow:signal <workflow-id> <signal-name> --input='["ok"]'
-dw workflow:query <workflow-id> <query-name>               # Run a query
-dw workflow:cancel <workflow-id>                           # Close as cancelled immediately
-dw workflow:terminate <workflow-id>                        # Force terminate
-dw workflow:history <workflow-id> <run-id>                 # Show run history
+dw workflow:list --status=failed --output=jsonl | jq -r .workflow_id
 ```
 
-`--input` is the JSON list of the arguments, also when there is only one:
-`--input='[{"order_id":"order-1"}]'`. From CLI 2.40.0, you can leave out the
-brackets when the only argument is an object. `--input-file` reads the same from
-a file, or from stdin with `-`. `--input-encoding=raw` and `base64` pass the
-text as one argument.
+The JSON fields and the exit codes stay the same within a major version. The tables don't.
 
-Today the Server changes some values in JSON input: it removes spaces and line
-breaks at both ends of a string, and turns an empty string into `null` and an
-empty object into an empty list. Send such values with an [SDK](/docs/quickstart/),
-which isn't affected.
+### Exit codes {#exit-codes}
 
-Use `dw workflow:update-outcome` to read an accepted update later without
-submitting it again. Pending is distinct from a completed null result. See
-[read an update outcome](./cli-reference.md#read-update-outcome) for the Server
-capability requirement and wait options.
+| Code | Meaning |
+| --- | --- |
+| `0` | It worked |
+| `1` | It didn't work, for a reason other than the ones below |
+| `2` | The arguments are wrong, or the Server refused the request |
+| `3` | The Server can't be reached |
+| `4` | The token is missing, wrong or not allowed to do this |
+| `5` | Not found |
+| `6` | The Server had an error |
+| `7` | No answer in time |
+| `8` | The Server and this `dw` don't fit together, for example because the Server is too old. Nothing was sent |
+| `9`, `10` | The [`--request-id`](./server-api-reference.md#command-keys) was already used for something else. Nothing was recorded |
 
-### Bridge Adapters
-
-```bash
-dw bridge:webhook stripe \
-  --action=start_workflow \
-  --idempotency-key=stripe-event-1001 \
-  --target='{"workflow_type":"orders.fulfillment","task_queue":"external-workflows"}' \
-  --input='{"order_id":"order-1001"}'
-
-dw bridge:webhook pagerduty \
-  --action=signal_workflow \
-  --idempotency-key=pd-event-3003 \
-  --target='{"workflow_id":"wf-remediation-42","signal_name":"incident_escalated"}' \
-  --input='{"severity":"critical"}' \
-  --json
-```
-
-Bridge adapters are bounded ingress tools for integration events. They return
-named bridge outcomes for accepted, duplicate, and rejected deliveries; they do
-not become workflow runtimes.
-
-### Schedules
-
-```bash
-dw schedule:list                          # List schedules
-dw schedule:create --workflow-type=MyWorkflow \
-  --cron='0 * * * *'                      # Create hourly schedule
-dw schedule:update <schedule-id> --input-file=input.json
-dw schedule:describe <schedule-id>        # Describe a schedule
-dw schedule:pause <schedule-id>           # Pause a schedule
-dw schedule:resume <schedule-id>          # Resume a schedule
-dw schedule:trigger <schedule-id>         # Trigger immediately
-dw schedule:delete <schedule-id>          # Delete a schedule
-```
-
-### Activities
-
-```bash
-dw activity:complete <task-id> <attempt-id> --input='{"ok":true}'
-dw activity:complete <task-id> <attempt-id> --input-file=result.json
-dw activity:fail <task-id> <attempt-id> --message='upstream failed'
-```
-
-### Workers and Task Queues
-
-```bash
-dw worker:list                    # List registered workers
-dw worker:describe <worker-id>    # Describe a worker
-dw task-queue:list                # List active task queues
-dw task-queue:describe <queue>    # Describe a task queue
-```
-
-`dw task-queue:list` is the compact fleet view. It shows admission status
-columns for workflow, activity, and query tasks. `dw task-queue:describe`
-also shows the workers that poll the queue, the current leases and the
-pending queries.
-
-For scripts, `dw task-queue:describe --json` exposes queue-local backlog,
-lease, poller, and admission state. Use it to see whether workers are missing
-or one queue is building backlog:
-
-```bash
-dw task-queue:describe orders --json | jq '.stats | {
-  approximate_backlog_count,
-  approximate_backlog_age_seconds,
-  workflow_tasks,
-  activity_tasks
-}'
-```
-
-Fleet-level durable inflow versus dispatch rates do not come from the
-task-queue JSON contract. Read them from `dw system:operator-metrics --json`
-instead:
-
-```bash
-dw system:operator-metrics --json | jq '.operator_metrics.backlog | {
-  tasks_added_last_minute,
-  tasks_dispatched_last_minute
-}'
-```
-
-See [Task queues](/docs/polyglot/task-queue-admission) for the
-operator tuning contract behind those fields.
-
-### Namespaces
-
-```bash
-dw namespace:list                             # List namespaces
-dw namespace:create --name=production         # Create a namespace
-dw namespace:describe <namespace>             # Describe a namespace
-```
-
-### Search Attributes
-
-```bash
-dw search-attribute:list                                  # List search attributes
-dw search-attribute:create --name=env --type=keyword      # Register an attribute
-```
-
-## Exit Codes
-
-The CLI uses a stable exit-code policy so scripts and CI pipelines can react
-to specific failure modes without parsing stderr. Values follow Symfony
-Console's canonical `0`/`1`/`2` for success / failure / usage, and extend
-from there.
-
-| Code | Name | Meaning |
-|------|------|---------|
-| `0` | `SUCCESS` | Operation completed successfully. |
-| `1` | `FAILURE` | Generic failure — command ran but did not succeed. |
-| `2` | `INVALID` | Invalid usage — bad arguments, unknown options, or local validation. Also returned for HTTP 4xx responses that are not covered below (e.g. 400, 422). |
-| `3` | `NETWORK` | Could not reach the server (connection refused, DNS failure, TLS handshake failure, transport error). |
-| `4` | `AUTH` | Authentication or authorization failure. Returned for HTTP `401` and `403`. |
-| `5` | `NOT_FOUND` | Resource not found. Returned for HTTP `404`. |
-| `6` | `SERVER` | Server error. Returned for HTTP `5xx`. |
-| `7` | `TIMEOUT` | Request timed out before the server responded. Also returned for HTTP `408`. |
-| `8` | `COMPATIBILITY` | Compatibility failure. The CLI and Server cannot safely run the command, for example because the Server does not advertise a capability it needs, so the command refused before sending the request. |
-| `9` | `REQUEST_ID_CONFLICT` | CLI 2.11.0 and later. HTTP `409` with reason `request_id_conflict`: the signal or update `--request-id` already names a retained command with a different name, input or run target. Nothing was recorded. See [Retry a signal or update](./cli-reference.md#retry-a-signal-or-update). |
-| `10` | `REQUEST_ID_AMBIGUOUS` | CLI 2.11.0 and later. HTTP `409` with reason `request_id_ambiguous`: the `--request-id` matches a legacy retained identity the Server cannot select. Nothing was recorded and no receipt was selected. Earlier releases exit `2` for both refusals. |
-
-Example:
-
-```bash
-dw workflow:describe chk-does-not-exist
-echo $?  # 5 (NOT_FOUND)
-
-dw server:health --server=http://unreachable:9999
-echo $?  # 3 (NETWORK)
-```
-
-The canonical source is [`src/error.rs`](https://github.com/durable-workflow/cli/blob/main/src/error.rs) in the CLI repository.
-
-## Reference
-
-See the [CLI command reference](/docs/polyglot/cli-reference) for command
-shapes, options, output modes, and automation failure behavior.
+After code `3`, `6` or `7`, you can't know whether a signal or an update has arrived. Send it again with
+the same `--request-id`, which `dw` has printed. The Server doesn't record it twice.

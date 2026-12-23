@@ -95,4 +95,4 @@ La politique refuse l’appel avant l’envoi au gestionnaire, avec `caller_name
 
 ## Inspecter l’appel d’origine {#inspect-the-original-call}
 
-Utilisez l’[API de détail des appels et du catalogue](./server-api-reference.md#service-catalog-admin-apis) ou l’[inspection des appels de service du CLI](./cli-reference.md#service-call-inspection). Conservez ensemble les ids de workflow/exécution appelants et celui de l’appel de service cible. Une inspection en lecture seule ne demande aucune nouvelle exécution. Réutilisez l’id d’origine pour vérifier une réponse perdue ou un remplacement de worker.
+Utilisez l’[API de détail des appels et du catalogue](./server-api-reference.md#service-catalog-admin-apis) ou l’[inspection des appels de service du CLI](./cli-reference.md#service-call-describe). Conservez ensemble les ids de workflow/exécution appelants et celui de l’appel de service cible. Une inspection en lecture seule ne demande aucune nouvelle exécution. Réutilisez l’id d’origine pour vérifier une réponse perdue ou un remplacement de worker.

@@ -11,9 +11,7 @@ assert.deepStrictEqual(
   MIRRORS.map(entry => entry.mirror),
   [
     'static/compatibility-contract.json',
-    'static/platform-conformance-contract.json',
     'static/platform-protocol-specs.json',
-    'static/sdk-neutrality-contract.json',
   ],
 );
 

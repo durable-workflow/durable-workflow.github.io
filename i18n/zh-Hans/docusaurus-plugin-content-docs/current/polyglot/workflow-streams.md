@@ -100,7 +100,3 @@ ctx.close_workflow_stream("progress", None)?;
 | 向工作流发送消息 | 不提供；使用信号或更新 | 通过 `inbox()->receive()` 提供 |
 
 Waterline 为两种模式使用一个标准化表，展示模式、生命周期、头部/游标偏移量、待处理数量、方向及错误。它不会把服务输出流显示为工作流入站收件箱。
-
-## 资格验证 {#qualification}
-
-公开的[工作流输出流场景清单](/platform-conformance/workflow-stream-runtime-scenarios.json) 要求使用已发布制品验证 PHP 生产者到 Python 和 Rust 消费者、生产者 Worker 重启、消费者重连、生命周期/背压/取消，以及外部载荷引用。发布结果必须记录每个必需场景；仅有源码单元测试不能作为一致性证据。

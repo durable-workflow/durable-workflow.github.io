@@ -149,7 +149,7 @@ dw storage:test --namespace=billing --json
 オブジェクトがまだ残っているディレクトリは、それらのオブジェクトが回収されるまですべてマウントした
 ままにしてください。存在しないディレクトリは `external_payload_storage_binding_unavailable` を返します。
 [名前空間とストレージ](../polyglot/server-api-reference.md#namespace-and-storage)と
-[CLI の名前空間とストレージのコマンド](../polyglot/cli-reference.md#namespace-and-search-attribute-commands)を
+[CLI の名前空間とストレージのコマンド](../polyglot/cli-reference.md#namespace-set-storage-driver)を
 参照してください。
 
 ## SDK から使う {#use-it-from-an-sdk}
@@ -277,7 +277,7 @@ TypeScript のクライアントと Worker は常に参照を取得します。�
 - **履歴のエクスポート。** エクスポートはバイト列ではなく参照を保持するため、そのチェックサムは
   オブジェクトがまだ存在することを証明しません。`dw workflow:history-archive` は、参照されているすべての
   オブジェクトをバックアップ保留のもとで
-  [自己完結型の検証済みアーカイブ](../polyglot/cli-reference.md#history-archives)にコピーします。
+  [自己完結型の検証済みアーカイブ](../polyglot/cli-reference.md#workflow-history-archive)にコピーします。
   [保持とアーカイブ](../retention.md#export-before-pruning)を参照してください。
 - **Redrive。** [redrive](../failures-and-recovery.md#redrive)は、再利用する結果や入力が外部
   ストレージに保持されているランを拒否します。

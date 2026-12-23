@@ -172,7 +172,7 @@ the file alone.
    [Recognizing an export of a pruned run](#recognizing-an-export-of-a-pruned-run).
 5. **Keep the external bytes.** An export keeps external payload references,
    not the objects. `dw workflow:history-archive <workflow-id> <run-id> <directory>`
-   writes a [self-contained verified archive](./polyglot/cli-reference.md#history-archives)
+   writes a [self-contained verified archive](./polyglot/cli-reference.md#workflow-history-archive)
    instead: it copies every referenced object under the Server's backup
    hold and verifies the bytes, and it stays readable after the run is pruned.
 6. **Reconcile before cleanup.** Compare the inventory with the verified

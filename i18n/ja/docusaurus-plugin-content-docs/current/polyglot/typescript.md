@@ -114,10 +114,7 @@ SDK は Worker プロトコル `1.20` とコントロールプレーンバージ
 Worker プロトコル `1.20` 以降を通知する Server が必要です。Worker が `1.21` を送るのは、
 [continue-as-new の対象ビルド](#continue-as-new)を伴うリクエストだけで、
 [段階的パッチ](../features/versioning.md#staged-patches)を使う Worker のワークフロータスクには `1.24` を使います。
-[Platform Conformance Suite](/docs/platform-conformance/) には各リリースが
-認定された Server が記録されており、
-[組み合わせて使えるバージョン](/docs/compatibility/) にはサポート対象のバージョンが
-記載されています。
+[組み合わせて使えるバージョン](/docs/compatibility/)を参照してください。
 
 SDK は環境変数を読みません。Server の URL、トークン、名前空間を `Worker` と
 `Client` に渡してください。環境から読み込むアプリケーションは、
@@ -1223,7 +1220,7 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 参照として送られます。[外部ペイロードストレージ](../features/external-payload-storage.md)
 を参照してください。オフロードは既定でオフで、SDK は受け取った参照を常に取得して
 検証します。`avroJson: true` は、Server が通知するルートで Avro JSON を送ります。
-[Avro JSON Worker](./avro-json-workers.md)を参照してください。
+[SDK で JSON を使う](./worker-without-sdk.md#first-party-sdks)を参照してください。
 
 ## エラー {#errors}
 
