@@ -39,7 +39,7 @@ workflows, ID de tareas ni etiquetas de visualización.
 | Creación/actualización/eliminación/política de almacenamiento de espacios de nombres | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | destino de la ruta o cuerpo de la solicitud |
 | Workflows, programaciones, colas de tareas, adaptadores puente y workers | lecturas y consultas de workflows: `viewer`, `operator` o `admin`. Cambios: `operator` o `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` y luego predeterminado |
 | Salud, métricas, pasadas y pruebas de almacenamiento del sistema | lecturas: `viewer`, `operator` o `admin`. Pasadas y pruebas: `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` y luego predeterminado |
-| Registro, sondeo, latidos y finalización de workers | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=` y luego predeterminado |
+| Registro, sondeo, latidos y finalización de workers | `worker` | `X-Durable-Workflow-Protocol-Version: 1.20` | `X-Namespace`, `?namespace=` y luego predeterminado |
 
 En endpoints protegidos por rol, el servidor comprueba el rol antes de la
 existencia del espacio de nombres. Un token con rol incorrecto recibe un fallo
@@ -235,7 +235,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `capability_manifest` | sí, en la versión actual del protocolo | Objeto con una entrada para cada uno de `local_activities`, `worker_sessions` y `sticky_execution`. Un worker sin la función envía `{"supported": false}` en esa entrada. |
 | `workflow_command_contracts` | no | Por tipo de workflow, las `signals`, `queries` y `updates` que maneja. Las entradas de `query_contracts` y `update_contracts` son `{"name": ..., "parameters": [{"name": ..., "type": ...}]}`; `update_validators` enumera las actualizaciones que tienen validador. |
 
-Sin `capability_manifest`, Native Server 3.69.0 responde `422` con `reason: "validation_failed"` y "The capability manifest field is required." Si falta una entrada, responde "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution." Las solicitudes que envían `X-Durable-Workflow-Protocol-Version: 1.0` se aceptan sin él.
+Sin `capability_manifest`, Native Server 3.69.0 responde `422` con `reason: "validation_failed"` y "The capability manifest field is required." Si falta una entrada, responde "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."
 
 Una actualización aceptada no se entrega mientras ningún worker de la cola incluya `workflow_updates` en `capabilities`. Un manejador de señal declarado, es decir, un nombre en `signals` dentro de `workflow_command_contracts`, es lo que permite que una señal cree una tarea de workflow para una ejecución que no está esperando esa señal.
 
@@ -260,7 +260,7 @@ del registro:
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/workflow-tasks/poll" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
   -H "X-Namespace: orders-prod" \
-  -H "X-Durable-Workflow-Protocol-Version: 1.0" \
+  -H "X-Durable-Workflow-Protocol-Version: 1.20" \
   -H "Content-Type: application/json" \
   -d '{
     "worker_id": "py-orders-1",
@@ -305,7 +305,7 @@ La automatización debe decidir según motivos con nombre en lugar de mensajes d
 | Motivo | Dónde | Significado | Acción del operador |
 | --- | --- | --- | --- |
 | `missing_control_plane_version` | ruta del plano de control | Se omitió `X-Durable-Workflow-Control-Plane-Version: 2`. | Añade la cabecera o actualiza el perfil del cliente. |
-| `missing_protocol_version` | ruta de worker | Se omitió `X-Durable-Workflow-Protocol-Version: 1.0`. | Corrige el cliente del worker o la negociación de versión del SDK. |
+| `missing_protocol_version` | ruta de worker | Se omitió `X-Durable-Workflow-Protocol-Version: 1.20`. | Corrige el cliente del worker o la negociación de versión del SDK. |
 | `namespace_not_found` | ruta acotada por espacio de nombres | No existe el espacio indicado en `X-Namespace`, la consulta o el valor predeterminado. | Crea el espacio o corrige el del cliente. |
 | `namespace_already_exists` | `POST /api/namespaces` | Ya existe el nombre normalizado. | Reutilízalo o elige otro. |
 | `task_queue_mismatch` | sondeo de worker | Un ID registrado para una cola intentó sondear otra. | Reinicia con otro ID o sondea la cola registrada. |

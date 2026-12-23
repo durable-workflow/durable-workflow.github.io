@@ -43,7 +43,7 @@ X-Durable-Workflow-Control-Plane-Version: 2
 Rotas do plano de workers exigem:
 
 ```http
-X-Durable-Workflow-Protocol-Version: 1.0
+X-Durable-Workflow-Protocol-Version: 1.20
 ```
 
 O servidor publica versões suportadas e contratos legíveis por máquina em
@@ -598,7 +598,7 @@ Use campos como `outcome`, `reason`, `idempotency_key` e
 ## Protocolo de workers {#worker-protocol}
 
 Rotas de workers exigem papel worker e
-`X-Durable-Workflow-Protocol-Version: 1.0`. Workers SDK as usam internamente;
+`X-Durable-Workflow-Protocol-Version: 1.20`. Workers SDK as usam internamente;
 workers de linguagem personalizada podem implementar o mesmo protocolo.
 
 | Método | Caminho | Finalidade |

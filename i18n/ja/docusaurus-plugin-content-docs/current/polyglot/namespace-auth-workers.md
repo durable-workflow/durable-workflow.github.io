@@ -33,7 +33,7 @@ Durable Workflow は、名前空間、認証ロール、プロトコルバージ
 | 名前空間の作成・更新・削除・ストレージポリシー | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ルートの対象またはリクエスト本文 |
 | ワークフロー、スケジュール、タスクキュー、ブリッジアダプター、Worker | 読み取りとワークフローのクエリ：`viewer`、`operator`、`admin` のいずれか。変更：`operator` または `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`、`?namespace=`、既定値の順 |
 | システムのヘルス、メトリクス、保守処理、ストレージテスト | 読み取り：`viewer`、`operator`、`admin` のいずれか。保守処理とテスト：`admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`、`?namespace=`、既定値の順 |
-| Worker の登録、ポーリング、ハートビート、完了 | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`、`?namespace=`、既定値の順 |
+| Worker の登録、ポーリング、ハートビート、完了 | `worker` | `X-Durable-Workflow-Protocol-Version: 1.20` | `X-Namespace`、`?namespace=`、既定値の順 |
 
 ロール制限のあるエンドポイントでは、Server は名前空間の存在より先にルートのロールを検査します。誤ったロールのトークンには、名前空間の存在を示さず認証失敗を返します。ロールとバージョンの検査を通過した後、名前空間スコープのルートは未知の名前空間を `reason: "namespace_not_found"` で拒否します。
 
@@ -180,7 +180,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `capability_manifest` | 現在のプロトコルバージョンでは、はい | `local_activities`、`worker_sessions`、`sticky_execution` のそれぞれにエントリを持つオブジェクト。その機能を持たない Worker は、そのエントリに `{"supported": false}` を送る。 |
 | `workflow_command_contracts` | いいえ | ワークフロー型ごとに、扱う `signals`、`queries`、`updates`。`query_contracts` と `update_contracts` のエントリは `{"name": ..., "parameters": [{"name": ..., "type": ...}]}`。`update_validators` はバリデーターを持つ更新を列挙する。 |
 
-`capability_manifest` がない場合、Native Server 3.69.0 は `422`、`reason: "validation_failed"`、"The capability manifest field is required." で応答します。エントリが欠けている場合は "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution." で応答します。`X-Durable-Workflow-Protocol-Version: 1.0` を送るリクエストは、これがなくても受け入れられます。
+`capability_manifest` がない場合、Native Server 3.69.0 は `422`、`reason: "validation_failed"`、"The capability manifest field is required." で応答します。エントリが欠けている場合は "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution." で応答します。
 
 キュー上のどの Worker も `capabilities` に `workflow_updates` を含めていない間、受理された更新は配信されません。宣言されたシグナルハンドラー、つまり `workflow_command_contracts` の `signals` にある名前があることで、そのシグナルを待っていない実行に対してもシグナルがワークフロータスクを作成できます。
 
@@ -198,7 +198,7 @@ Worker のポーリングリクエストは、登録時と同じ名前空間、W
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/workflow-tasks/poll" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
   -H "X-Namespace: orders-prod" \
-  -H "X-Durable-Workflow-Protocol-Version: 1.0" \
+  -H "X-Durable-Workflow-Protocol-Version: 1.20" \
   -H "Content-Type: application/json" \
   -d '{
     "worker_id": "py-orders-1",
@@ -233,7 +233,7 @@ Server が `GET /api/cluster/info` で `worker_protocol.server_capabilities.poll
 | 理由 | 場所 | 意味 | 運用上の対応 |
 | --- | --- | --- | --- |
 | `missing_control_plane_version` | コントロールプレーンルート | リクエストに `X-Durable-Workflow-Control-Plane-Version: 2` がない。 | バージョンヘッダーを追加するかクライアントプロファイルを更新する。 |
-| `missing_protocol_version` | Worker ルート | リクエストに `X-Durable-Workflow-Protocol-Version: 1.0` がない。 | Worker クライアントまたは SDK のバージョンネゴシエーションを修正する。 |
+| `missing_protocol_version` | Worker ルート | リクエストに `X-Durable-Workflow-Protocol-Version: 1.20` がない。 | Worker クライアントまたは SDK のバージョンネゴシエーションを修正する。 |
 | `namespace_not_found` | 名前空間スコープのルート | `X-Namespace`、クエリ文字列、Server 既定値による名前空間が存在しない。 | 名前空間を作るかクライアントの名前空間を修正する。 |
 | `namespace_already_exists` | `POST /api/namespaces` | 正規化した名前空間名がすでに存在する。 | 再利用するか別名を選ぶ。 |
 | `task_queue_mismatch` | Worker ポーリングルート | あるキューで登録した Worker ID が別キューをポーリングした。 | 新しい Worker ID で再起動するか、登録したキューをポーリングする。 |

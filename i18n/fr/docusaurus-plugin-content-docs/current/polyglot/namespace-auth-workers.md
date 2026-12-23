@@ -40,7 +40,7 @@ identifiants de workflows ou de tâches, ni des libellés d'affichage.
 | Création/mise à jour/suppression/politique de stockage des espaces de noms | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | cible de la route ou corps de la requête |
 | Workflows, planifications, files de tâches, adaptateurs de passerelle et workers | lectures et requêtes de workflow : `viewer`, `operator` ou `admin`. Modifications : `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, puis valeur par défaut |
 | Santé système, métriques, passes et tests de stockage | lectures : `viewer`, `operator` ou `admin`. Passes et tests : `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, puis valeur par défaut |
-| Inscription, interrogation, heartbeats et finalisation des workers | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=`, puis valeur par défaut |
+| Inscription, interrogation, heartbeats et finalisation des workers | `worker` | `X-Durable-Workflow-Protocol-Version: 1.20` | `X-Namespace`, `?namespace=`, puis valeur par défaut |
 
 Pour les points de terminaison protégés par rôle, le serveur vérifie le rôle
 de la route avant l'existence de l'espace de noms. Un jeton de mauvais rôle
@@ -240,7 +240,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `capability_manifest` | oui, à la version actuelle du protocole | Objet avec une entrée pour chacun de `local_activities`, `worker_sessions` et `sticky_execution`. Un worker sans la fonctionnalité envoie `{"supported": false}` pour cette entrée. |
 | `workflow_command_contracts` | non | Pour chaque type de workflow, les `signals`, `queries` et `updates` qu'il traite. Les entrées de `query_contracts` et `update_contracts` sont `{"name": ..., "parameters": [{"name": ..., "type": ...}]}` ; `update_validators` liste les mises à jour qui ont un validateur. |
 
-Sans `capability_manifest`, Native Server 3.69.0 répond `422` avec `reason: "validation_failed"` et "The capability manifest field is required." Si une entrée manque, il répond "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution." Les requêtes qui envoient `X-Durable-Workflow-Protocol-Version: 1.0` sont acceptées sans ce champ.
+Sans `capability_manifest`, Native Server 3.69.0 répond `422` avec `reason: "validation_failed"` et "The capability manifest field is required." Si une entrée manque, il répond "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."
 
 Une mise à jour acceptée n'est pas livrée tant qu'aucun worker de la file n'indique `workflow_updates` dans `capabilities`. Un gestionnaire de signal déclaré, c'est-à-dire un nom sous `signals` dans `workflow_command_contracts`, est ce qui permet à un signal de créer une tâche de workflow pour une exécution qui n'attend pas ce signal.
 
@@ -266,7 +266,7 @@ identifiant worker et file de tâches qu'à l'inscription :
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/workflow-tasks/poll" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
   -H "X-Namespace: orders-prod" \
-  -H "X-Durable-Workflow-Protocol-Version: 1.0" \
+  -H "X-Durable-Workflow-Protocol-Version: 1.20" \
   -H "Content-Type: application/json" \
   -d '{
     "worker_id": "py-orders-1",
@@ -313,7 +313,7 @@ L'automatisation devrait se baser sur les motifs nommés plutôt que sur les mes
 | Motif | Emplacement | Signification | Action de l'opérateur |
 | --- | --- | --- | --- |
 | `missing_control_plane_version` | route du plan de contrôle | La requête omet `X-Durable-Workflow-Control-Plane-Version: 2`. | Ajouter l'en-tête de version ou mettre à niveau le profil client. |
-| `missing_protocol_version` | route worker | La requête omet `X-Durable-Workflow-Protocol-Version: 1.0`. | Corriger le client worker ou la négociation de version du SDK. |
+| `missing_protocol_version` | route worker | La requête omet `X-Durable-Workflow-Protocol-Version: 1.20`. | Corriger le client worker ou la négociation de version du SDK. |
 | `namespace_not_found` | route d'un espace de noms | L'espace de noms issu de `X-Namespace`, de la chaîne de requête ou de la valeur serveur par défaut n'existe pas. | Créer l'espace de noms ou corriger celui du client. |
 | `namespace_already_exists` | `POST /api/namespaces` | Un nom normalisé d'espace de noms existe déjà. | Le réutiliser ou choisir un nom distinct. |
 | `task_queue_mismatch` | route d'interrogation worker | Un identifiant worker inscrit pour une file a tenté d'en interroger une autre. | Redémarrer avec un nouvel identifiant worker ou interroger la file inscrite. |

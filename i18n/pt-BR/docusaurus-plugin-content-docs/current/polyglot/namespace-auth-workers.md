@@ -38,7 +38,7 @@ ou rótulos de exibição.
 | Criação/atualização/exclusão/política de armazenamento de namespaces | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | destino da rota ou corpo da requisição |
 | Workflows, agendamentos, filas de tarefas, adaptadores de ponte e workers | leituras e consultas a workflows: `viewer`, `operator` ou `admin`. Alterações: `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` e depois o padrão |
 | Saúde, métricas, passagens de manutenção e testes de armazenamento do sistema | leituras: `viewer`, `operator` ou `admin`. Passagens e testes: `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` e depois o padrão |
-| Registro, polling, heartbeats e conclusão de workers | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=` e depois o padrão |
+| Registro, polling, heartbeats e conclusão de workers | `worker` | `X-Durable-Workflow-Protocol-Version: 1.20` | `X-Namespace`, `?namespace=` e depois o padrão |
 
 O servidor verifica o papel da rota antes da existência do namespace em
 endpoints protegidos por papel. Um token com papel incorreto recebe uma falha
@@ -235,7 +235,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `capability_manifest` | sim, na versão atual do protocolo | Objeto com uma entrada para cada um de `local_activities`, `worker_sessions` e `sticky_execution`. Um worker sem o recurso envia `{"supported": false}` nessa entrada. |
 | `workflow_command_contracts` | não | Por tipo de workflow, os `signals`, `queries` e `updates` que ele trata. As entradas de `query_contracts` e `update_contracts` são `{"name": ..., "parameters": [{"name": ..., "type": ...}]}`; `update_validators` lista as atualizações que têm validador. |
 
-Sem `capability_manifest`, o Native Server 3.69.0 responde `422` com `reason: "validation_failed"` e "The capability manifest field is required." Quando falta uma entrada, responde "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution." Requisições que enviam `X-Durable-Workflow-Protocol-Version: 1.0` são aceitas sem ele.
+Sem `capability_manifest`, o Native Server 3.69.0 responde `422` com `reason: "validation_failed"` e "The capability manifest field is required." Quando falta uma entrada, responde "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."
 
 Uma atualização aceita não é entregue enquanto nenhum worker da fila listar `workflow_updates` em `capabilities`. Um handler de sinal declarado, ou seja, um nome em `signals` dentro de `workflow_command_contracts`, é o que permite que um sinal crie uma tarefa de workflow para uma execução que não está esperando esse sinal.
 
@@ -262,7 +262,7 @@ fila de tarefas usados no registro:
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/workflow-tasks/poll" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
   -H "X-Namespace: orders-prod" \
-  -H "X-Durable-Workflow-Protocol-Version: 1.0" \
+  -H "X-Durable-Workflow-Protocol-Version: 1.20" \
   -H "Content-Type: application/json" \
   -d '{
     "worker_id": "py-orders-1",
@@ -308,7 +308,7 @@ Automações devem decidir com base em motivos nomeados em vez de mensagens em p
 | Motivo | Onde | Significado | Ação do operador |
 | --- | --- | --- | --- |
 | `missing_control_plane_version` | rota do plano de controle | A requisição omitiu `X-Durable-Workflow-Control-Plane-Version: 2`. | Adicione o cabeçalho de versão ou atualize o perfil do cliente. |
-| `missing_protocol_version` | rota de worker | A requisição omitiu `X-Durable-Workflow-Protocol-Version: 1.0`. | Corrija o cliente worker ou a negociação de versão do SDK. |
+| `missing_protocol_version` | rota de worker | A requisição omitiu `X-Durable-Workflow-Protocol-Version: 1.20`. | Corrija o cliente worker ou a negociação de versão do SDK. |
 | `namespace_not_found` | rota com escopo de namespace | O namespace de `X-Namespace`, query string ou padrão do servidor não existe. | Crie o namespace ou corrija o namespace do cliente. |
 | `namespace_already_exists` | `POST /api/namespaces` | Um nome normalizado de namespace já existe. | Reutilize-o ou escolha um nome distinto. |
 | `task_queue_mismatch` | rota de poll de worker | Um ID de worker registrado em uma fila tentou consultar outra. | Reinicie com um novo ID de worker ou consulte a fila registrada. |

@@ -38,7 +38,7 @@ authority. Do not infer them from workflow ids, task ids, or display labels.
 | Namespace create/update/delete/storage policy | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | route target or request body |
 | Workflows, schedules, task queues, bridge adapters, workers | reads and workflow queries: `viewer`, `operator` or `admin`. Changes: `operator` or `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, then default |
 | System health, metrics, passes, and storage tests | reads: `viewer`, `operator` or `admin`. Passes and tests: `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, then default |
-| Worker registration, polling, heartbeats, completion | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=`, then default |
+| Worker registration, polling, heartbeats, completion | `worker` | `X-Durable-Workflow-Protocol-Version: 1.20` | `X-Namespace`, `?namespace=`, then default |
 
 The server checks the route role before namespace existence on role-gated
 endpoints. A wrong-role token receives an auth failure instead of a namespace
@@ -233,8 +233,7 @@ Without `capability_manifest`, Native Server 3.69.0 answers `422` with
 `reason: "validation_failed"` and "The capability manifest field is
 required." When an entry is missing, it answers "The capability manifest field
 must contain entries for: local_activities, worker_sessions,
-sticky_execution." Requests that send
-`X-Durable-Workflow-Protocol-Version: 1.0` are accepted without it.
+sticky_execution."
 
 An accepted update is not delivered while no worker on the queue lists
 `workflow_updates` in `capabilities`. A declared signal handler, a name under
@@ -265,7 +264,7 @@ that registration used:
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/workflow-tasks/poll" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
   -H "X-Namespace: orders-prod" \
-  -H "X-Durable-Workflow-Protocol-Version: 1.0" \
+  -H "X-Durable-Workflow-Protocol-Version: 1.20" \
   -H "Content-Type: application/json" \
   -d '{
     "worker_id": "py-orders-1",
@@ -311,7 +310,7 @@ Automation should branch on named reasons rather than prose messages.
 | Reason | Where | Meaning | Operator action |
 | --- | --- | --- | --- |
 | `missing_control_plane_version` | control-plane route | The request omitted `X-Durable-Workflow-Control-Plane-Version: 2`. | Add the version header or upgrade the client profile. |
-| `missing_protocol_version` | worker route | The request omitted `X-Durable-Workflow-Protocol-Version: 1.0`. | Fix the worker client or SDK version negotiation. |
+| `missing_protocol_version` | worker route | The request omitted `X-Durable-Workflow-Protocol-Version: 1.20`. | Fix the worker client or SDK version negotiation. |
 | `namespace_not_found` | namespace-scoped route | The namespace from `X-Namespace`, query string, or server default does not exist. | Create the namespace or correct the client namespace. |
 | `namespace_already_exists` | `POST /api/namespaces` | A normalized namespace name already exists. | Reuse it or choose a distinct name. |
 | `task_queue_mismatch` | worker poll route | A worker id registered for one queue attempted to poll another. | Restart with a new worker id or poll the registered queue. |

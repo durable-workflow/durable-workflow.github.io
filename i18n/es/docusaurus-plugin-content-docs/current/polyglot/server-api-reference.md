@@ -38,7 +38,7 @@ X-Durable-Workflow-Control-Plane-Version: 2
 Las rutas del plano de workers requieren:
 
 ```http
-X-Durable-Workflow-Protocol-Version: 1.0
+X-Durable-Workflow-Protocol-Version: 1.20
 ```
 
 El servidor publica versiones admitidas y contratos legibles por máquinas en `GET /api/cluster/info`. Los clientes deben descubrir allí las versiones antes de iniciar automatizaciones de larga duración. Las versiones ausentes o no admitidas del plano de control se rechazan con un motivo como `missing_control_plane_version` o `unsupported_control_plane_version`.
@@ -527,7 +527,7 @@ Utiliza `outcome`, `reason`, `idempotency_key` y `control_plane_outcome` en luga
 
 ## Protocolo de workers {#worker-protocol}
 
-Requiere rol worker y `X-Durable-Workflow-Protocol-Version: 1.0`. Los SDK usan estos endpoints internamente; workers de otros lenguajes pueden implementar el mismo protocolo.
+Requiere rol worker y `X-Durable-Workflow-Protocol-Version: 1.20`. Los SDK usan estos endpoints internamente; workers de otros lenguajes pueden implementar el mismo protocolo.
 
 | Método | Ruta | Finalidad |
 | --- | --- | --- |

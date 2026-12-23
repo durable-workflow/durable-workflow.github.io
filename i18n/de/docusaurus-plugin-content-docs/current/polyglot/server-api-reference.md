@@ -43,7 +43,7 @@ X-Durable-Workflow-Control-Plane-Version: 2
 Worker-Plane-Routen benötigen:
 
 ```http
-X-Durable-Workflow-Protocol-Version: 1.0
+X-Durable-Workflow-Protocol-Version: 1.20
 ```
 
 Der Server veröffentlicht unterstützte Versionen und maschinenlesbare Verträge
@@ -601,7 +601,7 @@ Verwenden Sie Antwortfelder wie `outcome`, `reason`, `idempotency_key` und
 ## Worker-Protokoll {#worker-protocol}
 
 Worker-Routen benötigen eine Worker-Rolle und
-`X-Durable-Workflow-Protocol-Version: 1.0`. SDK-Worker nutzen diese Endpunkte
+`X-Durable-Workflow-Protocol-Version: 1.20`. SDK-Worker nutzen diese Endpunkte
 intern. Eigene sprachspezifische Worker können dasselbe Protokoll implementieren.
 
 | Methode | Pfad | Zweck |
