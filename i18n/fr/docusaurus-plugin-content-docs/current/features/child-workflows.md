@@ -74,11 +74,7 @@ enregistre rien, quand :
 - une politique, un délai d’expiration ou un délai entre relances est
   invalide ;
 - l’exécution atteint déjà sa limite d’enfants en attente, 1 000 par défaut
-  (voir [Limites structurelles](../constraints/structural-limits.md#pending-activities-children-and-timers)) ;
-- l’exécution effectue son nettoyage après une demande d’annulation, période
-  pendant laquelle seules les commandes de nettoyage sont acceptées
-  (`422 cancellation_cleanup_command_not_available` ; voir
-  [Annuler un workflow](./cancel-and-terminate.md#cancel)).
+  (voir [Limites structurelles](../constraints/structural-limits.md#pending-activities-children-and-timers)).
 
 Le Server enregistre un identifiant explicite sous `requested_child_id` dans
 l’événement `ChildWorkflowScheduled`. Les SDK Python et Rust le comparent à

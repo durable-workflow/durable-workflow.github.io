@@ -172,9 +172,8 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 ### 清理可以做什么 {#cleanup-steps}
 
-- **清理有时间限制**，默认 10 分钟，最长一小时。时间一到，Server 就会将工作流关闭为 `cancelled`，原因为 `cleanup_timed_out`。再次取消不会延长时间。
-- **可以使用**活动、本地活动、定时器、副作用、Memo、搜索属性、版本标记，以及发给其他工作流的信号。
-- **不能使用**新的子工作流、并行组或竞速、等待信号或条件，以及新的作用域。Server 会拒绝这样的步骤，剩余的清理也会丢失。如果清理需要用到其中某一项，请把相关工作放进一个作用域，改为取消该作用域。
+- **清理有时间限制**，默认 10 分钟，最长一小时。时间一到，Server 就会结束工作流中所有仍未完成的内容，并将工作流关闭为 `cancelled`，原因为 `cleanup_timed_out`。再次取消不会延长时间。清理启动的子工作流遵循其[父关闭策略](./child-workflows.md#parent-close-policy)，默认会继续运行。
+- **可以使用所有步骤**：工作流平时能用的步骤都可以用，只有 continue-as-new 除外。它会将工作流以 `cancelled` 结束，并且不会启动新的运行。
 
 [Saga](./sagas.md) 会自动以这种方式运行补偿步骤。
 

@@ -49,7 +49,7 @@ forma en que se detiene la ejecución decide si tiene la oportunidad:
 | Cómo se detiene la ejecución | Compensación |
 | --- | --- |
 | Falla una actividad o un workflow hijo | El código de workflow captura el fallo y compensa. |
-| Cancelar | El código de workflow recibe la solicitud en su siguiente llamada durable y puede compensar antes del plazo de limpieza. Las actividades son comandos de limpieza, así que el Server las acepta; rechaza los workflows hijos nuevos. Consulta [Cancelar un workflow](./cancel-and-terminate.md#cancel). |
+| Cancelar | El código de workflow recibe la solicitud en su siguiente llamada durable y puede compensar antes del plazo de limpieza. Consulta [Cancelar un workflow](./cancel-and-terminate.md#cancel). |
 | Una cancelación o terminación inmediata | La ejecución se cierra de inmediato. El código de workflow no se ejecuta, así que no se compensa nada. |
 | Un timeout de ejecución o de run del workflow | La ejecución se cierra de inmediato, salvo que se haya iniciado con un [margen de limpieza por timeout](./timeouts.md#timeout-cleanup). |
 

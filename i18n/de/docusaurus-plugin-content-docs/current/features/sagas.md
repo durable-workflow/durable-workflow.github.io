@@ -51,7 +51,7 @@ entscheidet, ob sie die Gelegenheit dazu bekommt:
 | Wie der Lauf endet | Kompensation |
 | --- | --- |
 | Eine Aktivität oder ein Kind-Workflow schlägt fehl | Workflow-Code fängt den Fehlschlag ab und kompensiert. |
-| Abbrechen | Workflow-Code erhält die Anforderung bei seinem nächsten dauerhaften Aufruf und kann vor der Aufräumfrist kompensieren. Aktivitäten sind Aufräumbefehle, daher nimmt der Server sie an; neue Kind-Workflows lehnt er ab. Siehe [Einen Workflow abbrechen](./cancel-and-terminate.md#cancel). |
+| Abbrechen | Workflow-Code erhält die Anforderung bei seinem nächsten dauerhaften Aufruf und kann vor der Aufräumfrist kompensieren. Siehe [Einen Workflow abbrechen](./cancel-and-terminate.md#cancel). |
 | Ein sofortiges Abbrechen oder Beenden | Der Lauf wird sofort geschlossen. Workflow-Code läuft nicht, daher wird nichts kompensiert. |
 | Ein Ausführungs- oder Lauf-Timeout des Workflows | Der Lauf wird sofort geschlossen, es sei denn, er wurde mit einem [Budget für fristgesteuertes Cleanup](./timeouts.md#timeout-cleanup) gestartet. |
 

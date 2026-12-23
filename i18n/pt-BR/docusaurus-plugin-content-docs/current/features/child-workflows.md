@@ -68,11 +68,7 @@ nada dela, quando:
   atribui um;
 - uma política, um timeout ou um backoff de retentativa é inválido;
 - a execução já atingiu seu limite de filhos pendentes, 1.000 por padrão
-  (consulte [Limites estruturais](../constraints/structural-limits.md#pending-activities-children-and-timers));
-- a execução está fazendo a limpeza após um cancelamento,
-  quando só são aceitos comandos de limpeza
-  (`422 cancellation_cleanup_command_not_available`; consulte
-  [Cancelar um workflow](./cancel-and-terminate.md#cancel)).
+  (consulte [Limites estruturais](../constraints/structural-limits.md#pending-activities-children-and-timers)).
 
 O Server registra um ID explícito como `requested_child_id` no evento
 `ChildWorkflowScheduled`. Os SDKs de Python e Rust o comparam com o ID do

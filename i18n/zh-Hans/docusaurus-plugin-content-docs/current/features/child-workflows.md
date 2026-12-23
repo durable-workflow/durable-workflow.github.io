@@ -58,10 +58,7 @@ continue-as-new 继续，父工作流会跟随到其最新的运行。失败的�
   没有 `workflow_id` 时，由 Server 分配一个；
 - 某个策略、超时或重试退避无效；
 - 该运行已达到其待处理子工作流上限，默认为 1,000（参见
-  [结构限制](../constraints/structural-limits.md#pending-activities-children-and-timers)）；
-- 该运行正在取消之后执行清理，此时只接受清理命令
-  （`422 cancellation_cleanup_command_not_available`；参见
-  [取消工作流](./cancel-and-terminate.md#cancel)）。
+  [结构限制](../constraints/structural-limits.md#pending-activities-children-and-timers)）。
 
 Server 会在 `ChildWorkflowScheduled` 事件上把显式 ID 记录为 `requested_child_id`。
 Python 和 Rust SDK 在重放时会把它与代码中的 ID 进行比较，因此对于历史中已记录的子工作流，

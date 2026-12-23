@@ -74,10 +74,7 @@ nichts daraus auf, wenn:
 - eine Richtlinie, ein Timeout oder ein Wiederholungs-Backoff ungültig ist;
 - der Lauf bereits sein Limit für ausstehende Kinder erreicht hat, standardmäßig
   1.000 (siehe
-  [Strukturelle Grenzen](../constraints/structural-limits.md#pending-activities-children-and-timers));
-- der Lauf nach einem Abbruch aufräumt und nur Aufräumbefehle
-  angenommen werden (`422 cancellation_cleanup_command_not_available`; siehe
-  [Einen Workflow abbrechen](./cancel-and-terminate.md#cancel)).
+  [Strukturelle Grenzen](../constraints/structural-limits.md#pending-activities-children-and-timers)).
 
 Der Server zeichnet eine explizite ID als `requested_child_id` im Ereignis
 `ChildWorkflowScheduled` auf. Das Python- und das Rust-SDK vergleichen sie beim

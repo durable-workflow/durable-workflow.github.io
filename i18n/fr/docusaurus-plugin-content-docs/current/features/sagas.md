@@ -50,7 +50,7 @@ façon dont l’exécution s’arrête décide si elle en a l’occasion :
 | Comment l’exécution s’arrête | Compensation |
 | --- | --- |
 | Une activité ou un workflow enfant échoue | Le code de workflow intercepte l’échec et compense. |
-| Annuler | Le code de workflow reçoit la demande à son prochain appel durable et peut compenser avant l’échéance de nettoyage. Les activités sont des commandes de nettoyage, le Server les accepte donc ; il refuse les nouveaux workflows enfants. Consultez [Annuler un workflow](./cancel-and-terminate.md#cancel). |
+| Annuler | Le code de workflow reçoit la demande à son prochain appel durable et peut compenser avant l’échéance de nettoyage. Consultez [Annuler un workflow](./cancel-and-terminate.md#cancel). |
 | Une annulation ou un arrêt forcé immédiat | L’exécution se clôture immédiatement. Le code de workflow ne s’exécute pas, donc rien n’est compensé. |
 | Un délai d’expiration global ou d’exécution du workflow | L’exécution se clôture immédiatement, sauf si elle a démarré avec une [marge de nettoyage déclenché par l’échéance](./timeouts.md#timeout-cleanup). |
 

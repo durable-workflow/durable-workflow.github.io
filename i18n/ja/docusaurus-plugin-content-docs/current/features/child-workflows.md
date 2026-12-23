@@ -62,9 +62,6 @@ import TabItem from '@theme/TabItem';
 - 実行がすでに保留中の子の上限（既定は 1,000）に達している場合（
   [構造上の制限](../constraints/structural-limits.md#pending-activities-children-and-timers)を
   参照）。
-- 実行がキャンセル後のクリーンアップ中で、クリーンアップのコマンドしか受け付けない場合
-  （`422 cancellation_cleanup_command_not_available`。
-  [ワークフローをキャンセルする](./cancel-and-terminate.md#cancel)を参照）。
 
 Server は明示的な ID を `ChildWorkflowScheduled` イベントの `requested_child_id` として記録します。
 Python と Rust の SDK はリプレイ時にこれをコードの ID と比較するため、履歴にすでに記録されている子の

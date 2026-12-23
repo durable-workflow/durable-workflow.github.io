@@ -178,13 +178,12 @@ open, so `cancel` usually returns before the workflow has ended.
 ### What the cleanup can do {#cleanup-steps}
 
 - **It has a time limit,** 10 minutes unless you set another one, up to an hour. When
-  it's over, the Server closes the workflow as `cancelled`, with the reason
-  `cleanup_timed_out`. Cancelling a second time doesn't extend it.
-- **It can use** activities, local activities, timers, side effects, memos, search attributes,
-  version markers and signals to other workflows.
-- **It can't use** a new child workflow, a parallel group or a race, a wait for a signal or a
-  condition, or a new scope. The Server refuses such a step, and the rest of the cleanup is
-  lost. If your cleanup needs one, put the work into a scope and cancel the scope instead.
+  it's over, the Server ends everything that's still open in the workflow, and closes it
+  as `cancelled`, with the reason `cleanup_timed_out`. Cancelling a second time doesn't
+  extend it. A child workflow that the cleanup has started follows its
+  [parent-close policy](./child-workflows.md#parent-close-policy), and by default goes on.
+- **It can use every step** that a workflow can use otherwise, apart from
+  continue-as-new. That ends the workflow as `cancelled`, and no new run starts.
 
 A [saga](./sagas.md) does its undo steps in this way by itself.
 

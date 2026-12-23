@@ -47,7 +47,7 @@ execução para decide se ela tem essa chance:
 | Como a execução para | Compensação |
 | --- | --- |
 | Uma atividade ou um workflow filho falha | O código de workflow captura a falha e compensa. |
-| Cancelar | O código de workflow recebe a solicitação na sua próxima chamada durável e pode compensar antes do prazo de limpeza. Atividades são comandos de limpeza, então o Server as aceita; ele recusa novos workflows filhos. Consulte [Cancelar um workflow](./cancel-and-terminate.md#cancel). |
+| Cancelar | O código de workflow recebe a solicitação na sua próxima chamada durável e pode compensar antes do prazo de limpeza. Consulte [Cancelar um workflow](./cancel-and-terminate.md#cancel). |
 | Um cancelamento ou término imediato | A execução é encerrada imediatamente. O código de workflow não roda, então nada é compensado. |
 | Um timeout da execução completa ou de cada execução do workflow | A execução é encerrada imediatamente, a menos que tenha sido iniciada com uma [reserva para limpeza acionada pelo prazo](./timeouts.md#timeout-cleanup). |
 

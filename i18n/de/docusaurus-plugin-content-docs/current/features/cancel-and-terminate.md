@@ -180,15 +180,13 @@ dahin ist er offen. `cancel` kehrt also meist zurück, bevor der Workflow zu End
 ### Was beim Aufräumen möglich ist {#cleanup-steps}
 
 - **Das Aufräumen hat ein Zeitlimit,** 10 Minuten, wenn Sie kein anderes setzen,
-  höchstens eine Stunde. Danach schließt der Server den Workflow als `cancelled`,
-  mit dem Grund `cleanup_timed_out`. Ein zweiter Abbruch verlängert die Zeit nicht.
-- **Möglich sind** Aktivitäten, lokale Aktivitäten, Timer, Seiteneffekte, Memos,
-  Suchattribute, Versionsmarker und Signale an andere Workflows.
-- **Nicht möglich sind** ein neuer Kind-Workflow, eine parallele Gruppe oder ein
-  Wettlauf, das Warten auf ein Signal oder eine Bedingung und ein neuer Bereich.
-  Der Server lehnt einen solchen Schritt ab, und der Rest des Aufräumens geht
-  verloren. Braucht Ihr Aufräumen so etwas, legen Sie die Arbeit in einen
-  Bereich und brechen Sie stattdessen den Bereich ab.
+  höchstens eine Stunde. Danach beendet der Server alles, was im Workflow noch offen
+  ist, und schließt ihn als `cancelled`, mit dem Grund `cleanup_timed_out`. Ein zweiter
+  Abbruch verlängert die Zeit nicht. Ein Kind-Workflow, den das Aufräumen gestartet hat,
+  folgt seiner [Parent-Close-Richtlinie](./child-workflows.md#parent-close-policy) und
+  läuft standardmäßig weiter.
+- **Jeder Schritt ist möglich,** den ein Workflow auch sonst verwenden kann, außer
+  Continue-as-new. Das beendet den Workflow als `cancelled`, und kein neuer Lauf beginnt.
 
 Eine [Saga](./sagas.md) führt ihre Kompensationsschritte von selbst auf diese
 Weise aus.

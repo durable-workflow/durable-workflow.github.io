@@ -180,16 +180,14 @@ terminar.
 ### O que a limpeza pode fazer {#cleanup-steps}
 
 - **Ela tem um limite de tempo,** de 10 minutos se você não definir outro, e de
-  no máximo uma hora. Quando o tempo acaba, o Server encerra o workflow como
-  `cancelled`, com o motivo `cleanup_timed_out`. Cancelar uma segunda vez não o
-  prorroga.
-- **Ela pode usar** atividades, atividades locais, temporizadores, efeitos
-  colaterais, memos, atributos de busca, marcadores de versão e sinais para
-  outros workflows.
-- **Ela não pode usar** um novo workflow filho, um grupo paralelo ou uma
-  disputa, uma espera por um sinal ou uma condição, nem um novo escopo. O Server
-  recusa uma etapa dessas, e o resto da limpeza se perde. Se a sua limpeza
-  precisar de algo assim, coloque o trabalho em um escopo e cancele o escopo.
+  no máximo uma hora. Quando o tempo acaba, o Server termina tudo o que ainda está aberto
+  no workflow e o encerra como `cancelled`, com o motivo `cleanup_timed_out`. Cancelar uma
+  segunda vez não o prorroga. Um workflow filho iniciado pela limpeza segue sua
+  [política de encerramento do pai](./child-workflows.md#parent-close-policy) e, por
+  padrão, continua.
+- **Ela pode usar qualquer etapa** que um workflow possa usar em outro momento, exceto
+  continue-as-new. Isso termina o workflow como `cancelled`, e nenhuma nova execução
+  começa.
 
 Uma [saga](./sagas.md) já faz suas etapas de compensação dessa maneira.
 

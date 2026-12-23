@@ -46,7 +46,7 @@ whether it gets the chance:
 | How the run stops | Compensation |
 | --- | --- |
 | An activity or child workflow fails | Workflow code catches the failure and compensates. |
-| Cancel | Workflow code receives the request at its next durable call and can compensate before the cleanup deadline. Activities are cleanup commands, so the Server accepts them; it refuses new child workflows. See [Cancel a Workflow](./cancel-and-terminate.md#cancel). |
+| Cancel | Workflow code receives the request at its next durable call and can compensate before the cleanup deadline. See [Cancel a Workflow](./cancel-and-terminate.md#cancel). |
 | Terminate | The run closes at once. Workflow code doesn't run, so nothing is compensated. |
 | A workflow execution or run timeout | The run closes at once, unless the run started with a [timeout-cleanup allowance](./timeouts.md#timeout-cleanup). |
 

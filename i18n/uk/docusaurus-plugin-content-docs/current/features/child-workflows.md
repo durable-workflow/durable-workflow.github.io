@@ -73,10 +73,7 @@ Server відхиляє все завершення workflow task і нічог�
   ідентифікатор сам;
 - політика, тайм-аут або затримка повторної спроби недійсні;
 - запуск уже досяг свого ліміту очікуваних дочірніх workflow, типово 1 000
-  (див. [Структурні обмеження](../constraints/structural-limits.md#pending-activities-children-and-timers));
-- запуск виконує очищення після скасування, коли приймаються лише
-  команди очищення (`422 cancellation_cleanup_command_not_available`; див.
-  [Скасування workflow](./cancel-and-terminate.md#cancel)).
+  (див. [Структурні обмеження](../constraints/structural-limits.md#pending-activities-children-and-timers)).
 
 Server записує явний ідентифікатор як `requested_child_id` у події
 `ChildWorkflowScheduled`. Python і Rust SDK під час replay порівнюють його з

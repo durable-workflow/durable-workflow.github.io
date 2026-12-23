@@ -67,10 +67,7 @@ from it, when:
   assigns one;
 - a policy, timeout or retry backoff is invalid;
 - the run already holds its pending-children limit, 1,000 by default (see
-  [Structural Limits](../constraints/structural-limits.md#pending-activities-children-and-timers));
-- the run is cleaning up after a cancellation request, when only cleanup
-  commands are accepted (`422 cancellation_cleanup_command_not_available`;
-  see [Cancel a Workflow](./cancel-and-terminate.md#cancel)).
+  [Structural Limits](../constraints/structural-limits.md#pending-activities-children-and-timers)).
 
 The Server records an explicit ID as `requested_child_id` on the
 `ChildWorkflowScheduled` event. The Python and Rust SDKs compare it with the

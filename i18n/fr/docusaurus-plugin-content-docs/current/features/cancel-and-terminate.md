@@ -180,17 +180,14 @@ workflow.
 ### Ce que le nettoyage peut faire {#cleanup-steps}
 
 - **Il a une limite de temps,** 10 minutes si vous n’en fixez pas d’autre, une
-  heure au plus. Une fois ce temps écoulé, le Server clôt le workflow en
-  `cancelled`, avec la raison `cleanup_timed_out`. Annuler une seconde fois ne le
-  prolonge pas.
-- **Il peut utiliser** des activités, des activités locales, des temporisateurs,
-  des effets de bord, des mémos, des attributs de recherche, des marqueurs de
-  version et des signaux vers d’autres workflows.
-- **Il ne peut pas utiliser** un nouveau workflow enfant, un groupe parallèle ou
-  une course, l’attente d’un signal ou d’une condition, ni une nouvelle portée.
-  Le Server refuse une telle étape, et le reste du nettoyage est perdu. Si votre
-  nettoyage en a besoin, placez le travail dans une portée et annulez plutôt
-  cette portée.
+  heure au plus. Une fois ce temps écoulé, le Server met fin à tout ce qui est encore
+  ouvert dans le workflow et le clôt en `cancelled`, avec la raison `cleanup_timed_out`.
+  Annuler une seconde fois ne le prolonge pas. Un workflow enfant démarré par le nettoyage
+  suit sa [politique de clôture du parent](./child-workflows.md#parent-close-policy)
+  et, par défaut, continue.
+- **Il peut utiliser toutes les étapes** qu’un workflow peut utiliser autrement, sauf
+  continue-as-new. Celui-ci termine le workflow en `cancelled`, et aucune nouvelle
+  exécution ne démarre.
 
 Une [saga](./sagas.md) exécute d’elle-même ses étapes de compensation de cette
 façon.
