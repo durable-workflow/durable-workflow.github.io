@@ -188,8 +188,8 @@ pub async fn test_charge_order() -> Result<()> {
 アクティビティを明示的に置き換え、`run_workflow()` はタイマーとリトライの遅延を飛ばしてワークフローを
 完了まで実行します。`from_worker(worker)` はアプリケーションの登録を再利用します。シグナル、子、
 Worker セッション、continue-as-new、キャンセルには統合テストが必要で、環境はこれらに対して
-`Error::Testing` を返します。Rust SDK ガイドの
-[オフラインテストとリプレイ](./polyglot/rust.md#offline-testing-and-replay)を参照してください。
+`Error::Testing` を返します。Rust ドキュメントの
+[オフラインテストとリプレイ](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -392,8 +392,8 @@ pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), 
 `WorkflowEnvironment::replay` は、アクティビティを呼び出さずに、登録したワークフローをエクスポートに
 対して実行します。食い違いがあると、ステップのシーケンスと、期待されたコマンドと実際のコマンドを含む
 `Error::NonDeterministicReplay` が返されます。開いているランのエクスポートでは、完了ではなく保留中の
-先頭部分が報告されることがあるため、期待する結果をアサートしてください。Rust SDK ガイドの
-[エクスポートしたランをリプレイする](./polyglot/rust.md#rust-replay-export)を参照してください。
+先頭部分が報告されることがあるため、期待する結果をアサートしてください。Rust ドキュメントの
+[エクスポートしたランをリプレイする](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

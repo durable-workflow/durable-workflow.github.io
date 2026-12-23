@@ -262,7 +262,7 @@ async fn checkout_starts_the_workflow(app: Application) {
 
 fake 会记录启动、信号、查询、更新、结果等待和取消。它使用 `set_query_result`、`set_update_result` 和 `set_workflow_result` 设置的值响应查询、更新和结果请求。它的断言包括 `assert_workflow_started`、`assert_workflow_started_with`、`assert_workflow_started_where`、`assert_workflow_started_times`、`assert_workflow_not_started`、`assert_nothing_started`、`assert_signal_sent`、`assert_signal_sent_with`、`assert_signal_not_sent`、`assert_query_requested`、`assert_query_requested_with`、`assert_update_requested`、`assert_update_requested_with`、`assert_result_requested` 和 `assert_cancel_requested`。每个断言都返回 fake，因此断言可以链式调用。
 
-使用 `durable_workflow_laravel::durable_workflow::testing::WorkflowEnvironment` 测试工作流代码本身。它无需 Server 即可运行工作流和活动，并能重放记录的历史。请参阅[离线测试与重放](./rust.md#offline-testing-and-replay)。
+使用 `durable_workflow_laravel::durable_workflow::testing::WorkflowEnvironment` 测试工作流代码本身。它无需 Server 即可运行工作流和活动，并能重放记录的历史。请参阅[离线测试与重放](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)。
 
 ## 迁移一个工作流 {#move-a-workflow-over}
 

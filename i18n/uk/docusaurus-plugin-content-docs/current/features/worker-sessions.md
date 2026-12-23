@@ -297,12 +297,12 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Worker вмикає сесії через
-`Worker::worker_sessions(true)` і перелічує вимоги, які він задовольняє,
-через `capabilities(...)`. Усередині activity `ctx.worker_session()` повертає
-дескриптор сесії. Локальні activity не можуть використовувати маршрутизацію
-сесій. Див. [Сесії worker](../polyglot/rust.md#worker-sessions) у посібнику з
-Rust SDK.
+Worker вмикає сесії через `Worker::worker_sessions(true)` і перелічує вимоги,
+які він задовольняє, через `capabilities(...)`. Усередині activity
+`ctx.worker_session()` повертає дескриптор сесії. Локальні activity не можуть
+використовувати маршрутизацію сесій. Див. [Сесії
+worker](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)
+у документації Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

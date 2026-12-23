@@ -223,7 +223,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 `Worker::register_typed_workflow` 和 `register_typed_activity_args` 会把实参解码为 Rust 类型。
-参见 [Rust SDK 指南](../polyglot/rust.md#positional-activity-arguments)。
+参见 [Rust 文档](https://rust.durable-workflow.com/durable_workflow/guide/activities/index.html#more-than-one-argument)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

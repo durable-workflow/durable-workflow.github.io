@@ -200,7 +200,7 @@ Server は遅延を整数秒で保存します。各 SDK は、コマンドを�
 二つの永続ステップの間で繰り返し読み取ると同じ値が返るため、ワークフロー時刻を期限と
 比較するループは終了します。副作用の直後など、PHP、Python、Rust の時計が時刻を証明できない
 場合は、推測せずにエラーを送出します。
-[リプレイ安全なワークフロー時刻](../polyglot/rust.md#replay-safe-workflow-time)を参照して
+[リプレイ安全なワークフロー時刻](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow)を参照して
 ください。
 
 ワークフロー時刻をイベントの順序付けに使わないでください。複数のイベントが同じ時刻を持つ

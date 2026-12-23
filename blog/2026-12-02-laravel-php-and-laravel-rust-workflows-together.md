@@ -759,7 +759,7 @@ The polyglot conformance external-effects suite runs this in every PHP, Python a
 direction: an activity commits an effect under an operation key, its worker is
 killed, and the retry produces exactly one business effect. See
 [logical activity identity](https://php.durable-workflow.com/build/workflows-activities/#inspect-retry-budget-and-the-owning-workflow) and its
-[Rust equivalent](/docs/polyglot/rust/#activity-identity).
+[Rust equivalent](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id).
 
 ### The two apps disagree about the payload format
 

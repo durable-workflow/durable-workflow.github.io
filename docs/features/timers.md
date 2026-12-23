@@ -199,7 +199,7 @@ Repeated reads between two durable steps return the same value, so a loop
 that compares workflow time with a deadline ends. Where the PHP, Python and
 Rust clocks can't prove a time, such as right after a side effect, they raise
 an error instead of guessing; see
-[Replay-safe workflow time](../polyglot/rust.md#replay-safe-workflow-time).
+[Replay-safe workflow time](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
 
 Don't use workflow time to order events: several events can carry the same
 time. Order them by [workflow stream](../polyglot/workflow-streams.md) offset

@@ -213,8 +213,9 @@ pub fn configure(worker: Worker) -> Worker {
 SDK de Rust 3.1.0 e posteriores. O worker opta pelo recurso com
 `Worker::local_activities(true)` e registra a atividade com os métodos de
 registro comuns. Callbacks assíncronos precisam ceder o controle ao Tokio.
-Consulte [Atividades locais](../polyglot/rust.md#local-activities) no guia do
-SDK de Rust.
+Consulte [Atividades
+locais](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)
+na documentação do Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

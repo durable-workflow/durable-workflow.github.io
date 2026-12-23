@@ -50,7 +50,7 @@ conclusiones operativas incorrectas ante evidencia que parece duplicada.
 
 El SDK Go informa los mismos instrumentos compartidos de cliente y worker a un `metrics.Recorder`, y su módulo `otel` independiente los adapta a un meter de OpenTelemetry. Consulta [métricas y logging en Go](https://go.durable-workflow.com/sdk/metrics/#Recorder).
 
-Rust SDK **4.7.0 o posterior** ofrece recorders de métricas intercambiables y el adaptador opcional `metrics-prometheus`. El valor predeterminado es no-op; la aplicación controla el endpoint scrape y el ciclo del exporter. Véanse la [configuración Rust y el ejemplo publicado](./polyglot/rust.md#rust-sdk-metrics) para nombres, tags acotados y límites de observación.
+Rust SDK **4.7.0 o posterior** ofrece recorders de métricas intercambiables y el adaptador opcional `metrics-prometheus`. El valor predeterminado es no-op; la aplicación controla el endpoint scrape y el ciclo del exporter. Véanse la [configuración Rust y el ejemplo publicado](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#metrics) para nombres, tags acotados y límites de observación.
 
 ## Trazas con OpenTelemetry {#opentelemetry-tracing}
 

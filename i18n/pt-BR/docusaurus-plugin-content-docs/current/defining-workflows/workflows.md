@@ -236,8 +236,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-`Worker::register_typed_workflow` e `register_typed_activity_args`
-decodificam os argumentos em tipos de Rust. Consulte o [guia do SDK de Rust](../polyglot/rust.md#positional-activity-arguments).
+`Worker::register_typed_workflow` e `register_typed_activity_args` decodificam
+os argumentos em tipos de Rust. Consulte a [documentação do
+Rust](https://rust.durable-workflow.com/durable_workflow/guide/activities/index.html#more-than-one-argument).
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

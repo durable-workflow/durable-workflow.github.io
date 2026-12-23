@@ -242,8 +242,8 @@ async fn charged_orders(client: &Client) -> durable_workflow::Result<()> {
 `SearchAttributeUpdate` 通过 `keyword`、`string`、`int`、`float`、`bool`、
 `datetime` 和 `keyword_list` 设置带类型的值，并通过 `delete` 删除键。
 `WorkflowStartOptions::search_attributes(update)` 在启动时设置它们，此时 `delete`
-会在发送任何内容之前被拒绝。Rust SDK 不会注册它们。参见 Rust SDK 指南中的
-[工作流列表与完整运行历史](../polyglot/rust.md#workflow-lists-and-history)。
+会在发送任何内容之前被拒绝。Rust SDK 不会注册它们。参见 Rust 文档中的
+[工作流列表与完整运行历史](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

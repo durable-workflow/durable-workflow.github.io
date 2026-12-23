@@ -187,12 +187,12 @@ pub fn configure(worker: Worker) -> Result<Worker> {
 }
 ```
 
-Rust SDK 3.4.0 y posteriores. La caché está desactivada de forma
-predeterminada. Contiene historial codificado, no instancias de workflow vivas,
-y cada replay decodifica una instantánea nueva.
-`Worker::sticky_cache_metrics()` devuelve sus recuentos. Consulta
-[Ejecución sticky acotada](../polyglot/rust.md#bounded-sticky-execution) en la
-guía del SDK de Rust.
+Rust SDK 3.4.0 y posteriores. La caché está desactivada de forma predeterminada.
+Contiene historial codificado, no instancias de workflow vivas, y cada replay
+decodifica una instantánea nueva. `Worker::sticky_cache_metrics()` devuelve sus
+recuentos. Consulta [Ejecución sticky
+acotada](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)
+en la documentación de Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

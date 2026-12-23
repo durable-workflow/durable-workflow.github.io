@@ -337,7 +337,7 @@ Fake записує запуски, signals, queries, updates, очікуван�
 
 Сам код workflow тестуйте з `durable_workflow_laravel::durable_workflow::testing::WorkflowEnvironment`, який виконує
 workflows і activities без Server і відтворює записані історії. Див.
-[Офлайн-тести та replay](./rust.md#offline-testing-and-replay).
+[Офлайн-тести та replay](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html).
 
 ## Перенесення workflow {#move-a-workflow-over}
 

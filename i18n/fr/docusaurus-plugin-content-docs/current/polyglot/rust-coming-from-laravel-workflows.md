@@ -344,7 +344,7 @@ assertion renvoie le fake. Les assertions s’enchaînent donc.
 
 Testez le code du workflow lui-même avec `durable_workflow_laravel::durable_workflow::testing::WorkflowEnvironment`, qui
 exécute workflows et activités sans Server et rejoue des historiques enregistrés. Voir
-[Tests hors ligne et relecture](./rust.md#offline-testing-and-replay).
+[Tests hors ligne et relecture](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html).
 
 ## Migrer un workflow {#move-a-workflow-over}
 

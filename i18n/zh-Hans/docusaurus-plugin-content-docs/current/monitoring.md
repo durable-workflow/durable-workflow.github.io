@@ -31,7 +31,7 @@ Worker 和客户端的配置也独立于运维界面。将应用客户端和 Wor
 
 Go SDK 将相同的共享客户端和 Worker 指标上报给 `metrics.Recorder`，其独立的 `otel` 模块将这些指标适配到 OpenTelemetry meter。请参阅 [Go 指标与日志](https://go.durable-workflow.com/sdk/metrics/#Recorder)。
 
-Rust SDK **4.7.0 或更高版本**提供可插拔的指标记录器和可选的 `metrics-prometheus` 适配器。默认为 no-op；抓取端点和导出器生命周期由应用管理。确切的名称、有界标签和进程观测限制，请参阅 [Rust 指标设置和已发布示例](./polyglot/rust.md#rust-sdk-metrics)。
+Rust SDK **4.7.0 或更高版本**提供可插拔的指标记录器和可选的 `metrics-prometheus` 适配器。默认为 no-op；抓取端点和导出器生命周期由应用管理。确切的名称、有界标签和进程观测限制，请参阅 [Rust 指标设置和已发布示例](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#metrics)。
 
 ## OpenTelemetry 追踪 {#opentelemetry-tracing}
 

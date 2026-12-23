@@ -256,8 +256,8 @@ async fn read_stage(client: &Client) -> durable_workflow::Result<()> {
 
 `register_query` のハンドラーは、実行の入力、コミット済みのシグナル、履歴を持つ
 `QueryContext` を受け取ります。一方 `register_replayed_query` は、ワークフローをリプレイして
-状態値を作り、ハンドラーはそれを読み取ります。Rust SDK ガイドの
-[ワークフローの一覧と実行の完全な履歴](../polyglot/rust.md#workflow-lists-and-history)を
+状態値を作り、ハンドラーはそれを読み取ります。Rust ドキュメントの
+[ワークフローの一覧と実行の完全な履歴](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history)を
 参照してください。
 
 </TabItem>

@@ -270,9 +270,9 @@ async fn read_stage(client: &Client) -> durable_workflow::Result<()> {
 Un manejador de `register_query` recibe un `QueryContext` con la entrada de la
 ejecución, sus señales confirmadas y su historial. `register_replayed_query`, en
 cambio, reproduce el workflow hasta obtener un valor de estado que lee el
-manejador. Consulta
-[Listados de workflows e historial completo de ejecuciones](../polyglot/rust.md#workflow-lists-and-history)
-en la guía del SDK de Rust.
+manejador. Consulta [Listados de workflows e historial completo de
+ejecuciones](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history)
+en la documentación de Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
