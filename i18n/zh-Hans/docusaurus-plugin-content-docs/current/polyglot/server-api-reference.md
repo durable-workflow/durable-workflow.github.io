@@ -38,7 +38,7 @@ X-Durable-Workflow-Control-Plane-Version: 2
 Worker 平面路由要求：
 
 ```http
-X-Durable-Workflow-Protocol-Version: 1.0
+X-Durable-Workflow-Protocol-Version: 1.20
 ```
 
 Server 通过 `GET /api/cluster/info` 公布受支持版本和机器可读契约。客户端应先在此发现版本，再启动长时间运行的自动化。缺失或不支持的控制平面版本默认拒绝，并返回 `missing_control_plane_version` 或 `unsupported_control_plane_version` 等具名原因。
@@ -522,7 +522,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/bridge-adapters/webhook/strip
 
 ## Worker 协议 {#worker-protocol}
 
-Worker 路由要求 worker 角色及 `X-Durable-Workflow-Protocol-Version: 1.0`。SDK Worker 在内部使用这些端点；自定义语言 Worker 可实现相同协议。
+Worker 路由要求 worker 角色及 `X-Durable-Workflow-Protocol-Version: 1.20`。SDK Worker 在内部使用这些端点；自定义语言 Worker 可实现相同协议。
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |

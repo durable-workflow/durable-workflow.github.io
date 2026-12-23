@@ -39,7 +39,7 @@ workflow, tasks чи назв для відображення.
 | Створення, зміна, видалення та політика зберігання namespace | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ціль маршруту або тіло запиту |
 | Workflow, розклади, черги завдань, bridge-адаптери та worker-и | читання та query до workflow: `viewer`, `operator` або `admin`. Зміни: `operator` або `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, потім стандартний namespace |
 | Стан системи, метрики, проходи обслуговування та тести сховища | читання: `viewer`, `operator` або `admin`. Проходи й тести: `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, потім стандартний namespace |
-| Реєстрація worker, polling, heartbeats і завершення tasks | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=`, потім стандартний namespace |
+| Реєстрація worker, polling, heartbeats і завершення tasks | `worker` | `X-Durable-Workflow-Protocol-Version: 1.20` | `X-Namespace`, `?namespace=`, потім стандартний namespace |
 
 На маршрутах із перевіркою ролі Server перевіряє роль перед існуванням
 namespace. Токен із неправильною роллю отримує помилку автентифікації,
@@ -234,7 +234,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `capability_manifest` | так, у поточній версії протоколу | Об'єкт із записом для кожного з `local_activities`, `worker_sessions` і `sticky_execution`. Воркер без цієї функції надсилає для відповідного запису `{"supported": false}`. |
 | `workflow_command_contracts` | ні | Для кожного типу workflow — `signals`, `queries` і `updates`, які він обробляє. Записи `query_contracts` і `update_contracts` мають вигляд `{"name": ..., "parameters": [{"name": ..., "type": ...}]}`; `update_validators` перелічує updates, що мають валідатор. |
 
-Без `capability_manifest` Native Server 3.69.0 відповідає `422` з `reason: "validation_failed"` і "The capability manifest field is required." Якщо запису бракує, відповідь — "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution." Запити, що надсилають `X-Durable-Workflow-Protocol-Version: 1.0`, приймаються без цього поля.
+Без `capability_manifest` Native Server 3.69.0 відповідає `422` з `reason: "validation_failed"` і "The capability manifest field is required." Якщо запису бракує, відповідь — "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."
 
 Прийнятий update не доставляється, доки жоден воркер черги не вказує `workflow_updates` у `capabilities`. Саме оголошений обробник сигналу, тобто назва в `signals` у `workflow_command_contracts`, дозволяє сигналу створити workflow task для run, який не чекає на цей сигнал.
 
@@ -261,7 +261,7 @@ worker ID і task queue, що й реєстрація:
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/workflow-tasks/poll" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
   -H "X-Namespace: orders-prod" \
-  -H "X-Durable-Workflow-Protocol-Version: 1.0" \
+  -H "X-Durable-Workflow-Protocol-Version: 1.20" \
   -H "Content-Type: application/json" \
   -d '{
     "worker_id": "py-orders-1",
@@ -308,7 +308,7 @@ activity tasks і query tasks зберігають це поле навіть з
 | Reason | Де | Значення | Дія оператора |
 | --- | --- | --- | --- |
 | `missing_control_plane_version` | маршрут площини керування | Запит не містить `X-Durable-Workflow-Control-Plane-Version: 2`. | Додайте заголовок версії або оновіть профіль клієнта. |
-| `missing_protocol_version` | маршрут worker | Запит не містить `X-Durable-Workflow-Protocol-Version: 1.0`. | Виправте клієнт worker або узгодження версії SDK. |
+| `missing_protocol_version` | маршрут worker | Запит не містить `X-Durable-Workflow-Protocol-Version: 1.20`. | Виправте клієнт worker або узгодження версії SDK. |
 | `namespace_not_found` | маршрут у межах namespace | Namespace із `X-Namespace`, query string чи стандартної конфігурації Server не існує. | Створіть namespace або виправте namespace клієнта. |
 | `namespace_already_exists` | `POST /api/namespaces` | Нормалізована назва namespace вже існує. | Використайте її або виберіть іншу назву. |
 | `task_queue_mismatch` | poll-маршрут worker | Worker, зареєстрований для однієї черги, намагався опитувати іншу. | Перезапустіть його з новим worker ID або опитуйте зареєстровану чергу. |

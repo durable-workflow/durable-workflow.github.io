@@ -43,7 +43,7 @@ X-Durable-Workflow-Control-Plane-Version: 2
 Маршрути площини worker вимагають:
 
 ```http
-X-Durable-Workflow-Protocol-Version: 1.0
+X-Durable-Workflow-Protocol-Version: 1.20
 ```
 
 Server публікує підтримувані версії та машиночитані контракти через
@@ -636,7 +636,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/bridge-adapters/webhook/strip
 ## Протокол worker {#worker-protocol}
 
 Маршрути worker вимагають ролі worker та
-`X-Durable-Workflow-Protocol-Version: 1.0`. SDK worker використовують їх
+`X-Durable-Workflow-Protocol-Version: 1.20`. SDK worker використовують їх
 усередині, а власні worker інших мов можуть реалізувати той самий протокол.
 
 | Метод | Шлях | Призначення |

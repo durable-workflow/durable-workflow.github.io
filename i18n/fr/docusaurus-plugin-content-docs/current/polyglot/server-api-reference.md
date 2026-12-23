@@ -43,7 +43,7 @@ X-Durable-Workflow-Control-Plane-Version: 2
 Les routes du plan worker exigent :
 
 ```http
-X-Durable-Workflow-Protocol-Version: 1.0
+X-Durable-Workflow-Protocol-Version: 1.20
 ```
 
 Le serveur publie les versions prises en charge et contrats lisibles par
@@ -661,7 +661,7 @@ Utilisez les champs de réponse comme `outcome`, `reason`, `idempotency_key` et
 ## Protocole worker {#worker-protocol}
 
 Les routes worker exigent le rôle worker et
-`X-Durable-Workflow-Protocol-Version: 1.0`. Les SDK les utilisent en interne ;
+`X-Durable-Workflow-Protocol-Version: 1.20`. Les SDK les utilisent en interne ;
 les workers de langages personnalisés peuvent implémenter le même protocole.
 
 | Méthode | Chemin | Rôle |

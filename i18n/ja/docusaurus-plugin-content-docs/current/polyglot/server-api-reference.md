@@ -38,7 +38,7 @@ X-Durable-Workflow-Control-Plane-Version: 2
 Worker プレーンルートには次が必要です。
 
 ```http
-X-Durable-Workflow-Protocol-Version: 1.0
+X-Durable-Workflow-Protocol-Version: 1.20
 ```
 
 Server は `GET /api/cluster/info` から対応バージョンと機械可読契約を公開します。長時間動く自動化の開始前にそこでバージョンを検出するべきです。欠落または未対応のコントロールプレーンバージョンは、`missing_control_plane_version`、`unsupported_control_plane_version` など名前付き理由で安全側に失敗します。
@@ -523,7 +523,7 @@ HTTP 状態だけから動作を推測せず、`outcome`、`reason`、`idempoten
 
 ## Worker プロトコル {#worker-protocol}
 
-Worker ルートは worker ロールと `X-Durable-Workflow-Protocol-Version: 1.0` が必要です。SDK Worker は内部でこれらを使い、カスタム言語 Worker も同じプロトコルを実装できます。
+Worker ルートは worker ロールと `X-Durable-Workflow-Protocol-Version: 1.20` が必要です。SDK Worker は内部でこれらを使い、カスタム言語 Worker も同じプロトコルを実装できます。
 
 | メソッド | パス | 用途 |
 | --- | --- | --- |

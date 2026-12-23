@@ -39,7 +39,7 @@ Workflow-IDs, Task-IDs oder Anzeigebezeichnungen ab.
 | Namespace erstellen/aktualisieren/löschen/Speicherrichtlinie | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | Routenziel oder Anfrageinhalt |
 | Workflows, Zeitpläne, Task-Queues, Bridge-Adapter und Worker | Lesen und Workflow-Abfragen: `viewer`, `operator` oder `admin`. Änderungen: `operator` oder `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, dann Standard |
 | Systemzustand, Metriken, Durchläufe und Speichertests | Lesen: `viewer`, `operator` oder `admin`. Durchläufe und Tests: `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, dann Standard |
-| Worker-Registrierung, Abfragen, Heartbeats und Abschluss | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=`, dann Standard |
+| Worker-Registrierung, Abfragen, Heartbeats und Abschluss | `worker` | `X-Durable-Workflow-Protocol-Version: 1.20` | `X-Namespace`, `?namespace=`, dann Standard |
 
 Bei rollengeschützten Endpunkten prüft der Server die Routenrolle vor der
 Existenz des Namespace. Ein Token mit falscher Rolle erhält einen
@@ -238,7 +238,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `capability_manifest` | ja, bei der aktuellen Protokollversion | Objekt mit einem Eintrag für jedes von `local_activities`, `worker_sessions` und `sticky_execution`. Ein Worker ohne die Funktion sendet für diesen Eintrag `{"supported": false}`. |
 | `workflow_command_contracts` | nein | Pro Workflow-Typ die `signals`, `queries` und `updates`, die er behandelt. Einträge in `query_contracts` und `update_contracts` haben die Form `{"name": ..., "parameters": [{"name": ..., "type": ...}]}`; `update_validators` listet die Updates mit Validator. |
 
-Ohne `capability_manifest` antwortet Native Server 3.69.0 mit `422`, `reason: "validation_failed"` und "The capability manifest field is required." Fehlt ein Eintrag, lautet die Antwort "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution." Anfragen mit `X-Durable-Workflow-Protocol-Version: 1.0` werden ohne das Feld angenommen.
+Ohne `capability_manifest` antwortet Native Server 3.69.0 mit `422`, `reason: "validation_failed"` und "The capability manifest field is required." Fehlt ein Eintrag, lautet die Antwort "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."
 
 Ein angenommenes Update wird nicht zugestellt, solange kein Worker der Queue `workflow_updates` in `capabilities` aufführt. Ein deklarierter Signal-Handler, also ein Name unter `signals` in `workflow_command_contracts`, ermöglicht es einem Signal, einen Workflow-Task für einen Lauf zu erzeugen, der nicht auf dieses Signal wartet.
 
@@ -265,7 +265,7 @@ Task-Warteschlange wie die Registrierung verwenden:
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/workflow-tasks/poll" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
   -H "X-Namespace: orders-prod" \
-  -H "X-Durable-Workflow-Protocol-Version: 1.0" \
+  -H "X-Durable-Workflow-Protocol-Version: 1.20" \
   -H "Content-Type: application/json" \
   -d '{
     "worker_id": "py-orders-1",
@@ -311,7 +311,7 @@ Automatisierung sollte nach benannten Gründen statt nach Prosameldungen verzwei
 | Grund | Ort | Bedeutung | Betriebsaktion |
 | --- | --- | --- | --- |
 | `missing_control_plane_version` | Control-Plane-Route | `X-Durable-Workflow-Control-Plane-Version: 2` fehlt. | Versions-Header ergänzen oder Client-Profil aktualisieren. |
-| `missing_protocol_version` | Worker-Route | `X-Durable-Workflow-Protocol-Version: 1.0` fehlt. | Worker-Client oder SDK-Versionsaushandlung korrigieren. |
+| `missing_protocol_version` | Worker-Route | `X-Durable-Workflow-Protocol-Version: 1.20` fehlt. | Worker-Client oder SDK-Versionsaushandlung korrigieren. |
 | `namespace_not_found` | Namespace-bezogene Route | Der Namespace aus `X-Namespace`, Abfragezeichenfolge oder Server-Standard existiert nicht. | Namespace erstellen oder Client-Namespace korrigieren. |
 | `namespace_already_exists` | `POST /api/namespaces` | Ein normalisierter Namespace-Name existiert bereits. | Wiederverwenden oder einen anderen Namen wählen. |
 | `task_queue_mismatch` | Worker-Abfrageroute | Eine für eine Warteschlange registrierte Worker-ID wollte eine andere abfragen. | Mit neuer Worker-ID neustarten oder die registrierte Warteschlange abfragen. |

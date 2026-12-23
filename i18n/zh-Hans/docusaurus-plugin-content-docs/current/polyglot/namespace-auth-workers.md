@@ -33,7 +33,7 @@ Durable Workflow 将命名空间、认证角色和协议版本作为请求权限
 | 命名空间创建/更新/删除/存储策略 | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 路由目标或请求体 |
 | 工作流、计划、任务队列、桥接适配器和 Worker | 读取和工作流查询：`viewer`、`operator` 或 `admin`。更改：`operator` 或 `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 依次使用 `X-Namespace`、`?namespace=`、默认值 |
 | 系统健康、指标、维护轮次及存储测试 | 读取：`viewer`、`operator` 或 `admin`。维护轮次和测试：`admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | 依次使用 `X-Namespace`、`?namespace=`、默认值 |
-| Worker 注册、轮询、心跳、完成 | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | 依次使用 `X-Namespace`、`?namespace=`、默认值 |
+| Worker 注册、轮询、心跳、完成 | `worker` | `X-Durable-Workflow-Protocol-Version: 1.20` | 依次使用 `X-Namespace`、`?namespace=`、默认值 |
 
 在有角色限制的端点上，Server 先检查路由角色，再检查命名空间是否存在。角色不符的令牌收到认证失败，不会获知命名空间是否存在。角色和版本检查通过后，命名空间作用域的路由以 `reason: "namespace_not_found"` 拒绝未知命名空间。
 
@@ -179,7 +179,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `capability_manifest` | 是（当前协议版本） | 对象，须为 `local_activities`、`worker_sessions` 和 `sticky_execution` 各提供一个条目。不具备该功能的 Worker 为该条目发送 `{"supported": false}`。 |
 | `workflow_command_contracts` | 否 | 按工作流类型列出其处理的 `signals`、`queries` 和 `updates`。`query_contracts` 和 `update_contracts` 条目为 `{"name": ..., "parameters": [{"name": ..., "type": ...}]}`；`update_validators` 列出带有验证器的更新。 |
 
-缺少 `capability_manifest` 时，Native Server 3.69.0 返回 `422`、`reason: "validation_failed"` 和 "The capability manifest field is required."。缺少某个条目时，返回 "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."。发送 `X-Durable-Workflow-Protocol-Version: 1.0` 的请求在没有该字段时也会被接受。
+缺少 `capability_manifest` 时，Native Server 3.69.0 返回 `422`、`reason: "validation_failed"` 和 "The capability manifest field is required."。缺少某个条目时，返回 "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."。
 
 只要队列上没有 Worker 在 `capabilities` 中列出 `workflow_updates`，已接受的更新就不会被投递。已声明的信号处理程序，即 `workflow_command_contracts` 中 `signals` 下的名称，使信号能够为未在等待该信号的运行创建工作流任务。
 
@@ -197,7 +197,7 @@ Worker 轮询请求必须使用与注册时相同的命名空间、Worker ID 和
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/workflow-tasks/poll" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
   -H "X-Namespace: orders-prod" \
-  -H "X-Durable-Workflow-Protocol-Version: 1.0" \
+  -H "X-Durable-Workflow-Protocol-Version: 1.20" \
   -H "Content-Type: application/json" \
   -d '{
     "worker_id": "py-orders-1",
@@ -232,7 +232,7 @@ Worker 收不到任务时，应先检查任务队列可见性。它区分缺少 
 | 原因 | 位置 | 含义 | 运维操作 |
 | --- | --- | --- | --- |
 | `missing_control_plane_version` | 控制平面路由 | 请求省略了 `X-Durable-Workflow-Control-Plane-Version: 2`。 | 添加版本头或升级客户端配置档。 |
-| `missing_protocol_version` | Worker 路由 | 请求省略了 `X-Durable-Workflow-Protocol-Version: 1.0`。 | 修复 Worker 客户端或 SDK 版本协商。 |
+| `missing_protocol_version` | Worker 路由 | 请求省略了 `X-Durable-Workflow-Protocol-Version: 1.20`。 | 修复 Worker 客户端或 SDK 版本协商。 |
 | `namespace_not_found` | 命名空间作用域路由 | `X-Namespace`、查询字符串或 Server 默认值指定的命名空间不存在。 | 创建命名空间或纠正客户端命名空间。 |
 | `namespace_already_exists` | `POST /api/namespaces` | 规范化后的命名空间名称已存在。 | 复用该名称或选择不同名称。 |
 | `task_queue_mismatch` | Worker 轮询路由 | 为某个队列注册的 Worker ID 试图轮询另一个队列。 | 使用新 Worker ID 重启，或轮询已注册队列。 |
