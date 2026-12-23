@@ -61,16 +61,17 @@ du worker.
    liste. Deux donnent `409 invalid_commands`. Le Server applique les autres
    commandes dans l'ordre de la liste et la commande terminale en dernier.
 
-Tant que l'exécution a une demande d'annulation, une finalisation ne peut
-porter que `schedule_activity`, `start_timer`, `record_local_activity`,
-`record_side_effect`, `record_version_marker`, `upsert_memo`,
-`upsert_search_attributes`, `signal_external_workflow`,
-`resolve_condition_wait`, `complete_update`, `fail_update`,
-`complete_workflow` et `fail_workflow`. Elle peut aussi porter un
-`open_condition_wait` que la commande qui suit immédiatement résout, car
-rien n'attend alors, et `continue_as_new` tant que l'annulation n'est pas
-livrée. Toute autre commande donne
-`422 cancellation_cleanup_command_not_available`. Consultez l'[annulation
+Le nettoyage d'une exécution annulée peut porter toutes les commandes.
+`continue_as_new` y clôt l'exécution en `cancelled` et n'en démarre aucune
+nouvelle.
+
+Une annulation peut aussi être demandée pendant qu'un worker traite une tâche
+sans le savoir. Si la finalisation porte alors une étape que l'annulation doit
+atteindre d'abord, comme un groupe parallèle, un workflow enfant ou une attente
+qui reste ouverte, le Server met fin à la réclamation. La réponse est
+`409 task_not_leased` avec `refused_reason: "cancellation_requested"`, et la
+tâche est aussitôt proposée de nouveau, avec l'annulation. Le worker abandonne
+la tâche et ne signale aucun échec pour elle. Consultez l'[annulation
 coopérative](../features/cancel-and-terminate.md).
 
 ### Séquences d'étape {#step-sequences}

@@ -57,15 +57,16 @@ worker.
    lista. Dois são `409 invalid_commands`. O Server aplica os demais comandos
    na ordem da lista e o comando terminal por último.
 
-Enquanto a execução tem uma solicitação de cancelamento, uma conclusão só
-pode trazer `schedule_activity`, `start_timer`, `record_local_activity`,
-`record_side_effect`, `record_version_marker`, `upsert_memo`,
-`upsert_search_attributes`, `signal_external_workflow`,
-`resolve_condition_wait`, `complete_update`, `fail_update`,
-`complete_workflow` e `fail_workflow`. Também pode trazer um
-`open_condition_wait` que o comando imediatamente seguinte resolve, porque
-então nada espera, e `continue_as_new` até o cancelamento ser entregue.
-Qualquer outro comando é `422 cancellation_cleanup_command_not_available`.
+A limpeza de uma execução cancelada pode trazer qualquer comando. Nela,
+`continue_as_new` encerra a execução como `cancelled` e não inicia nenhuma nova.
+
+Um cancelamento também pode ser solicitado enquanto um worker processa uma
+tarefa sem saber dele. Se a conclusão trouxer então uma etapa que o cancelamento
+deve alcançar primeiro, como um grupo paralelo, um workflow filho ou uma espera
+que continua aberta, o Server encerra a reivindicação. A resposta é
+`409 task_not_leased` com `refused_reason: "cancellation_requested"`, e a tarefa
+é oferecida de novo imediatamente, com o cancelamento. O worker descarta a tarefa
+e não relata nenhuma falha por ela.
 Veja [cancelamento cooperativo](../features/cancel-and-terminate.md).
 
 ### Sequências de passos {#step-sequences}

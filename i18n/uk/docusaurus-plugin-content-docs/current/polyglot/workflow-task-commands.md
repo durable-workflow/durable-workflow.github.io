@@ -57,15 +57,15 @@ Native Server перевіряє все завершення, перш ніж щ
    місці списку. Дві такі команди — це `409 invalid_commands`. Server
    застосовує інші команди в порядку списку, а термінальну — останньою.
 
-Поки run має запит на скасування, завершення може містити лише
-`schedule_activity`, `start_timer`, `record_local_activity`,
-`record_side_effect`, `record_version_marker`, `upsert_memo`,
-`upsert_search_attributes`, `signal_external_workflow`,
-`resolve_condition_wait`, `complete_update`, `fail_update`,
-`complete_workflow` і `fail_workflow`. Воно також може містити
-`open_condition_wait`, який розв’язує наступна ж команда, бо тоді ніщо не
-чекає, і `continue_as_new`, доки скасування не доставлено. Будь-яка інша
-команда — це `422 cancellation_cleanup_command_not_available`. Дивіться
+Очищення скасованого run може містити будь-яку команду. `continue_as_new` там
+закриває run як `cancelled` і не запускає нового.
+
+Скасування можуть запросити й тоді, коли worker виконує завдання, не знаючи про
+це. Якщо завершення тоді містить крок, до якого скасування має дійти раніше,
+наприклад паралельну групу, дочірній workflow або очікування, що лишається
+відкритим, Server завершує claim. Відповідь — `409 task_not_leased` з
+`refused_reason: "cancellation_requested"`, і завдання одразу пропонується знову,
+вже зі скасуванням. Worker відкидає завдання й не повідомляє про помилку. Дивіться
 [кооперативне скасування](../features/cancel-and-terminate.md).
 
 ### Послідовності кроків {#step-sequences}

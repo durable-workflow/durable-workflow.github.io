@@ -29,7 +29,9 @@ Native Server 在做出任何更改之前检查整个完成请求。被拒绝的
 4. **每个命令。** 未知的 `type` 返回 `422 unsupported_workflow_command`。随后每个命令执行自己的检查，见下文。命令不接受的成员会被忽略，但各节指明以 `422 unsupported_request_field` 拒绝的成员除外。
 5. **批次。** 最多可以出现一个终态命令（`complete_workflow`、`fail_workflow` 或 `continue_as_new`），位置不限。出现两个时返回 `409 invalid_commands`。Server 按列表顺序应用其他命令，最后应用终态命令。
 
-当运行带有取消请求时，完成请求只能携带 `schedule_activity`、`start_timer`、`record_local_activity`、`record_side_effect`、`record_version_marker`、`upsert_memo`、`upsert_search_attributes`、`signal_external_workflow`、`resolve_condition_wait`、`complete_update`、`fail_update`、`complete_workflow` 和 `fail_workflow`。它还可以携带由紧接着的下一个命令解决的 `open_condition_wait`（因为此时没有任何等待），以及在取消送达之前的 `continue_as_new`。其他任何命令都返回 `422 cancellation_cleanup_command_not_available`。参见[协作式取消](../features/cancel-and-terminate.md)。
+已取消运行的清理可以携带任何命令。此时 `continue_as_new` 会将运行关闭为 `cancelled`，并且不会启动新的运行。
+
+取消也可能在 Worker 处理任务期间被请求，而 Worker 并不知情。如果此时的完成请求携带了取消应当先到达的步骤，例如并行组、子工作流或保持打开的等待，Server 就会结束该认领。响应为 `409 task_not_leased`，带 `refused_reason: "cancellation_requested"`，任务会立即连同取消一起重新提供。Worker 应丢弃该任务，并且不为它报告失败。参见[协作式取消](../features/cancel-and-terminate.md)。
 
 ### 步骤序列 {#step-sequences}
 

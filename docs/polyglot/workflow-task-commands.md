@@ -57,15 +57,16 @@ refused completion records nothing, and the task stays leased to the worker.
    Two are `409 invalid_commands`. The Server applies the other commands in
    list order and the terminal command last.
 
-While the run has a cancellation request, a completion may carry only
-`schedule_activity`, `start_timer`, `record_local_activity`,
-`record_side_effect`, `record_version_marker`, `upsert_memo`,
-`upsert_search_attributes`, `signal_external_workflow`,
-`resolve_condition_wait`, `complete_update`, `fail_update`,
-`complete_workflow` and `fail_workflow`. It may also carry an
-`open_condition_wait` that the very next command resolves, because nothing
-waits then, and `continue_as_new` until the cancellation is delivered. Any
-other command is `422 cancellation_cleanup_command_not_available`. See
+The cleanup of a cancelled run may carry every command. `continue_as_new`
+closes the run as `cancelled` there and starts no new run.
+
+A cancellation can also be requested while a worker runs a task without
+knowing of it. If the completion then carries a step that the cancellation
+should reach first, such as a parallel group, a child workflow or a wait that
+stays open, the Server ends the claim. The answer is `409 task_not_leased`
+with `refused_reason: "cancellation_requested"`, and the task is offered again
+at once with the cancellation. The worker drops the task and reports no
+failure for it. See
 [cooperative cancellation](../features/cancel-and-terminate.md).
 
 ### Step sequences {#step-sequences}

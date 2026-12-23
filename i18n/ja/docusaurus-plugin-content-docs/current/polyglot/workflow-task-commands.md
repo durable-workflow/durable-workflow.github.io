@@ -29,7 +29,9 @@ Native Server は、何かを変更する前に完了全体を検査します。
 4. **各コマンド。** 未知の `type` は `422 unsupported_workflow_command` です。続いて各コマンドが、以下で説明する独自の検査を行います。コマンドが受け取らないメンバーは無視されます。ただし、各セクションで `422 unsupported_request_field` で拒否されると記載したメンバーは除きます。
 5. **バッチ。** 終了コマンド（`complete_workflow`、`fail_workflow`、`continue_as_new`）はリストのどこにでも最大1つ置けます。2つあると `409 invalid_commands` です。Server はほかのコマンドをリストの順に適用し、終了コマンドを最後に適用します。
 
-実行にキャンセル要求がある間、完了に含められるのは `schedule_activity`、`start_timer`、`record_local_activity`、`record_side_effect`、`record_version_marker`、`upsert_memo`、`upsert_search_attributes`、`signal_external_workflow`、`resolve_condition_wait`、`complete_update`、`fail_update`、`complete_workflow`、`fail_workflow` だけです。ほかに、直後のコマンドが解決する `open_condition_wait`（何も待たないため）と、キャンセルが配信されるまでは `continue_as_new` も含められます。それ以外のコマンドは `422 cancellation_cleanup_command_not_available` です。[協調キャンセル](../features/cancel-and-terminate.md)を参照してください。
+キャンセルされた実行のクリーンアップには、すべてのコマンドを含められます。そこでの `continue_as_new` は実行を `cancelled` として閉じ、新しい実行は開始しません。
+
+Worker がタスクを処理している間に、Worker が知らないままキャンセルが要求されることもあります。そのとき、並列グループ、子ワークフロー、開いたままになる待機など、キャンセルが先に届くべきステップが完了に含まれていると、Server はそのクレームを終了します。応答は `refused_reason: "cancellation_requested"` を伴う `409 task_not_leased` で、タスクはキャンセルとともにすぐに再び提供されます。Worker はそのタスクを破棄し、失敗を報告しません。[協調キャンセル](../features/cancel-and-terminate.md)を参照してください。
 
 ### ステップシーケンス {#step-sequences}
 

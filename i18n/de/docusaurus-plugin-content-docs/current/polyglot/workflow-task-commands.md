@@ -60,16 +60,18 @@ geleast.
    Stelle der Liste. Zwei sind `409 invalid_commands`. Der Server wendet die
    übrigen Befehle in Listenreihenfolge an und den terminalen Befehl zuletzt.
 
-Solange für den Lauf eine Abbruchanfrage besteht, darf ein Abschluss nur
-`schedule_activity`, `start_timer`, `record_local_activity`,
-`record_side_effect`, `record_version_marker`, `upsert_memo`,
-`upsert_search_attributes`, `signal_external_workflow`,
-`resolve_condition_wait`, `complete_update`, `fail_update`,
-`complete_workflow` und `fail_workflow` enthalten. Erlaubt sind außerdem ein
-`open_condition_wait`, das der direkt folgende Befehl auflöst, weil dann
-nichts wartet, und `continue_as_new`, solange der Abbruch nicht zugestellt
-ist. Jeder andere Befehl ist
-`422 cancellation_cleanup_command_not_available`. Siehe [kooperativer
+Das Aufräumen eines abgebrochenen Laufs darf jeden Befehl enthalten.
+`continue_as_new` schließt den Lauf dort als `cancelled` und startet keinen
+neuen Lauf.
+
+Ein Abbruch kann auch angefordert werden, während ein Worker eine Aufgabe
+bearbeitet und nichts davon weiß. Enthält der Abschluss dann einen Schritt, den
+der Abbruch zuerst erreichen soll, etwa eine parallele Gruppe, einen
+Kind-Workflow oder ein Warten, das offen bleibt, beendet der Server den Claim.
+Die Antwort ist `409 task_not_leased` mit
+`refused_reason: "cancellation_requested"`, und die Aufgabe wird sofort wieder
+angeboten, nun mit dem Abbruch. Der Worker verwirft die Aufgabe und meldet dafür
+keinen Fehler. Siehe [kooperativer
 Abbruch](../features/cancel-and-terminate.md).
 
 ### Schrittsequenzen {#step-sequences}
