@@ -223,8 +223,9 @@ espera toma la identidad de espera de esa señal, de modo que se resuelve con
 esa señal, y no se programa ningún temporizador de tiempo de espera. Un tiempo
 de espera incorrecto es `422 invalid_signal_timeout`.
 
-Una señal ya aplicada no resuelve una espera nueva. Antes de enviar este comando,
-el worker tiene que comprobar si el workflow ya tiene la señal; consulta
+Una señal ya aplicada no resuelve una espera nueva. Antes de enviar este
+comando, el worker tiene que comprobar si el workflow ya tiene la señal;
+consulta
 [Buscar una señal antes de abrir una espera](./worker-protocol.md#signal-before-wait).
 
 ### `open_condition_wait` {#open_condition_wait}

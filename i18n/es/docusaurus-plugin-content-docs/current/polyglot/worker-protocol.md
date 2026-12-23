@@ -434,38 +434,38 @@ Las reanudaciones de actividad fijan `workflow_wait_kind: "activity"`, `open_wai
 
 ### Buscar una señal antes de abrir una espera {#signal-before-wait}
 
-El Server ofrece cada señal una sola vez, en su tarea de entrega. Si el workflow no
-tiene entonces ninguna espera abierta, el worker completa la tarea sin ningún
+El Server ofrece cada señal una sola vez, en su tarea de entrega. Si el workflow
+no tiene entonces ninguna espera abierta, el worker completa la tarea sin ningún
 comando y tiene que guardar la señal para una espera posterior. El Server no
-conecta una señal aplicada con una espera que se abre después. Esa espera quedaría
-abierta.
+conecta una señal aplicada con una espera que se abre después. Esa espera
+quedaría abierta.
 
-Por eso, antes de enviar `open_signal_wait`, o una selección con una señal o una
-condición, el worker busca una señal de ese nombre que el workflow aún no haya
-usado:
+Por eso, antes de enviar `open_signal_wait`, el worker busca una señal de ese
+nombre que el workflow aún no haya usado. Antes de enviar una selección, busca una
+señal que un miembro espera, o una que hace verdadera la condición de un miembro:
 
-1. **En todo el historial.** `SignalApplied` se registra cuando se completa la tarea
-   de entrega. Un resultado que llega mientras esa tarea tiene lease se registra
-   antes. El workflow continúa entonces en el resultado, y su señal aparece más
-   adelante en el historial:
+1. **En todo el historial.** `SignalApplied` se registra cuando se completa la
+   tarea de entrega. El resultado de una actividad o de un temporizador que
+   llega mientras esa tarea está bajo lease se registra antes que ese evento. El workflow continúa entonces a partir de
+   ese resultado, y su señal aparece más adelante en el historial:
 
    ```text
    SignalReceived      go
    ActivityScheduled   sequence 1
-   ActivityCompleted   sequence 1   aquí el workflow llega a su espera
-   SignalApplied       go           la señal que necesita la espera
+   ActivityCompleted   sequence 1   the workflow comes to its wait here
+   SignalApplied       go           the signal that the wait needs
    ```
 
 2. **En la propia tarea.** Una tarea de entrega indica su señal en
    `workflow_signal_id`. El historial todavía no contiene su `SignalApplied`.
 
-Si hay una, el workflow la recibe y el worker no envía ninguna espera. El replay
-tiene que llegar a la misma decisión a partir del historial.
+Si hay una, el workflow la recibe y el worker no envía ninguna espera. La
+reproducción tiene que llegar a la misma decisión a partir del historial.
 
-Una selección tiene un tercer caso: `SignalReceived` está en el historial, pero la
-tarea de entrega de la señal aún no se ha ejecutado. El worker completa entonces su
-tarea sin ningún comando, para que no se inicie ningún miembro. Después llega la
-tarea de entrega y decide la selección.
+Una selección tiene un tercer caso: `SignalReceived` está en el historial, pero
+la tarea de entrega de la señal aún no se ha ejecutado. El worker completa
+entonces su tarea sin ningún comando, para que no se inicie ningún miembro.
+Después llega la tarea de entrega y decide la selección.
 
 ## Tareas de consulta {#query-tasks}
 

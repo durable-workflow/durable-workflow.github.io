@@ -1069,10 +1069,11 @@ después de que se resuelva el combinador.
 Si un miembro ya está decidido cuando empieza la carrera, gana de inmediato y la
 carrera no inicia nada. Es el caso de una señal que ya ha llegado o de una
 condición que es verdadera. Así, un pago que compite con una cancelación no se
-inicia si la cancelación ya está ahí. Si ambos están decididos, gana el primero.
+inicia si la cancelación ya ha llegado. Si ambos están decididos, gana el
+primer miembro.
 
-Todavía puedes esperar al miembro que perdió. Si nunca se inició, se inicia en ese
-momento, y `waitForSignal()` o `condition()` comienza una espera nueva.
+Todavía puedes esperar al miembro que perdió. Si nunca se inició, se inicia en
+ese momento, y `waitForSignal()` o `condition()` comienza una espera nueva.
 
 ## Cancelación {#cancellation}
 

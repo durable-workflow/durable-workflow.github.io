@@ -1083,13 +1083,14 @@ Pour plusieurs étapes par membre, faites de chaque membre un workflow enfant,
 ou exécutez les étapes une fois le combinateur réglé.
 
 Si un membre est déjà décidé quand la course commence, il gagne aussitôt et la
-course ne démarre rien. C'est le cas d'un signal déjà arrivé ou d'une condition
-vraie. Ainsi, un paiement en course avec une annulation ne démarre pas si
-l'annulation est déjà là. Si les deux sont décidés, le premier gagne.
+course ne démarre rien. C’est le cas d’un signal déjà arrivé ou d’une condition
+vraie. Ainsi, un paiement qui fait la course avec une annulation ne démarre pas
+si l’annulation est déjà arrivée. Si les deux sont décidés, le premier membre
+gagne.
 
-Vous pouvez toujours attendre le membre qui a perdu. S'il n'a jamais démarré, il
-démarre à ce moment-là, et `waitForSignal()` ou `condition()` commence une nouvelle
-attente.
+Vous pouvez toujours attendre le membre qui a perdu. S’il n’a jamais démarré, il
+démarre à ce moment-là, et `waitForSignal()` ou `condition()` commence une
+nouvelle attente.
 
 ## Annulation {#cancellation}
 

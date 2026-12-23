@@ -1089,11 +1089,11 @@ Ist ein Mitglied beim Beginn des Rennens schon entschieden, gewinnt es sofort,
 und das Rennen startet nichts. Das ist ein Signal, das schon eingetroffen ist,
 oder eine Bedingung, die wahr ist. Eine Zahlung im Rennen mit einer Stornierung
 startet also nicht, wenn die Stornierung schon da ist. Sind beide entschieden,
-gewinnt das erste.
+gewinnt das zuerst genannte Mitglied.
 
-Auf das Mitglied, das verloren hat, können Sie weiterhin warten. Hat es noch nie
-gestartet, startet es dann, und `waitForSignal()` oder `condition()` beginnt eine
-neue Wartezeit.
+Auf das Mitglied, das verloren hat, können Sie weiterhin warten. Wurde es noch
+nie gestartet, startet es dann, und `waitForSignal()` oder `condition()` wartet
+von Neuem.
 
 ## Abbruch {#cancellation}
 

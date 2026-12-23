@@ -1034,7 +1034,7 @@ or run the steps after the combinator settles.
 If a member is already decided when the race begins, it wins at once and the
 race starts nothing. That's a signal that has arrived, or a condition that is
 true. So a payment that races with a cancellation doesn't start if the
-cancellation is already there. If both are decided, the first one wins.
+cancellation is already there. If both are decided, the first member wins.
 
 You can still await the member that lost. A member that never started starts at
 that point, and `waitForSignal()` or `condition()` begins a new wait.

@@ -231,10 +231,10 @@ Hat der Lauf bereits ein empfangenes, nicht angewendetes Signal dieses Namens,
 diesem Signal aufgelöst wird, und es wird kein Timeout-Timer geplant. Ein
 fehlerhafter Timeout ist `422 invalid_signal_timeout`.
 
-Ein bereits angewendetes Signal löst eine neue Wartestelle nicht auf. Bevor ein
-Worker diesen Befehl sendet, muss er prüfen, ob der Workflow das Signal schon
-hat; siehe
-[Vor dem Öffnen einer Wartestelle nach einem Signal suchen](./worker-protocol.md#signal-before-wait).
+Ein bereits angewendetes Signal löst eine neue Warteoperation nicht auf. Bevor
+ein Worker diesen Befehl sendet, muss er prüfen, ob der Workflow das Signal
+schon hat; siehe
+[Vor dem Öffnen einer Warteoperation nach einem Signal suchen](./worker-protocol.md#signal-before-wait).
 
 ### `open_condition_wait` {#open_condition_wait}
 

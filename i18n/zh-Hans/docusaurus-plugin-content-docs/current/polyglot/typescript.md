@@ -946,9 +946,9 @@ export const cheapestShipping = defineWorkflow('shipping.cheapest', async (ctx, 
 
 如果竞争开始时某个成员已有结果，它会立即获胜，竞争不会启动任何成员。已经到达的信号，
 或已为真的条件，都属于这种情况。因此，付款与取消竞争时，如果取消已经到达，付款就不会
-启动。如果两者都已有结果，则第一个获胜。
+启动。如果两者都已有结果，则第一个成员获胜。
 
-您仍然可以等待落败的成员。从未启动过的成员会在此时启动，而 `waitForSignal()` 或
+你仍然可以等待落败的成员。从未启动过的成员会在此时启动，而 `waitForSignal()` 或
 `condition()` 会开始一次新的等待。
 
 ## 取消 {#cancellation}

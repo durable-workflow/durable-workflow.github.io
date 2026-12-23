@@ -662,14 +662,14 @@ no wait open then, the worker completes the task without a command, and has to
 keep the signal for a later wait. The Server doesn't connect an applied signal
 to a wait that opens afterwards. That wait would stay open.
 
-So before a worker sends `open_signal_wait`, or a selection with a signal or a
-condition, it checks for a signal of that name that the workflow hasn't used
-yet:
+So before a worker sends `open_signal_wait`, it checks for a signal of that name
+that the workflow hasn't used yet. Before it sends a selection, it checks for a
+signal that a member waits for, or one that makes a member's condition true:
 
 1. **In the whole history.** `SignalApplied` is recorded when the delivery task
-   completes. An outcome that arrives while that task is leased is recorded
-   before it. The workflow then goes on at the outcome, and its signal comes
-   later in the history:
+   completes. An activity's or a timer's outcome that arrives while that task
+   is leased is recorded before it. The workflow then goes on at the outcome, and
+   its signal comes later in the history:
 
    ```text
    SignalReceived      go
