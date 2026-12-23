@@ -35,7 +35,7 @@
   "features/timeouts.md": "275f168c70136bfbe81233bd3bdc0385d89f409596882ac9856df16b254d9965",
   "features/timers.md": "377183dee1ed188a1681f3735582351d0dd95cf5b2034f07ac0590a5b07ff321",
   "features/updates.md": "6c9ab2b38cf374c19796539a51bf325c1abf4fcdc31a4f5f15b7f8de767ff50e",
-  "features/versioning.md": "2549ccea389539d59200eed3dbf0e4cddbffe0f297150ee3c6aecbec1123b6f7",
+  "features/versioning.md": "d5d88b45d0c730af993adcddc26f9b33c1e0dff5d4f0dc607930a6a7e4e5fcc2",
   "features/worker-sessions.md": "652d01d5980bbea74f7f1a0168019a6a9ead78bf90c86258302cb5234dbf9491",
   "how-it-works.md": "139b1c6b2e2c53c4c3eb801bfe263e4e5eddf304ccf12993fe4951d374291003",
   "introduction.md": "dd49c41af0262b8dfc699465e64f1a6f65be2a1cffee08d613e3345cfbcb79ba",
@@ -73,7 +73,7 @@
   "retention.md": "5fbc18b88541a3654ee278bdc316127ee3f6fbc8943b98a5fb6d04ff768f1155",
   "sample-app.md": "c585700db8124d823e4130f22149a7e8aede863a57603817867878c7973bdd03",
   "support.md": "c0e731f60052590a17dde3afdefd46fecfd6ab938e2a70c7e46e76e840c4e233",
-  "testing.md": "32d5926dba77e7259423361a7523972d48a8ab93d8c17630f37b8238668e97f1",
+  "testing.md": "9aa209a8b5543e8e1a81aacd6c90ac4f6461e74d9d93cbc2a6f245c12749d23f",
   "workflow-patterns.md": "0ff9d08e57251cac489d1a517ec4199094f51ed9a6f00b0a384abe73570480f3",
   "second-workflow.md": "84a2325b87a36ddfa39c446ae30025967ef01829725e3db40fbe0e269955b985",
   "polyglot/worker-without-sdk.md": "f5defa8a010ad918cfc1368f85a6e54a421483e6d53cac3b08f4945b271b6b25"
