@@ -358,7 +358,7 @@ const config = {
         darkTheme: codeTheme,
         additionalLanguages: ['php'],
       },
-      image: 'img/durable-workflow-2.0.png',
+      image: 'img/social-card.png',
     }),
 };
 
