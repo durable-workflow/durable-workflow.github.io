@@ -97,8 +97,7 @@ und ein Aufruf mit abgelaufenem Timeout verbraucht nichts. Ein Laravel-Token beh
 nachdem ein Lauf es beansprucht hat. Ein Durable-Workflow-Lauf behält jedes Signal, das an ihn
 gesendet wird, solange er offen ist.
 
-`ctx.wait_signal` verhält sich anders. Es wartet nur auf ein Signal, das nach dem Öffnen der
-Warteoperation zugestellt wird. Lesen Sie jeden Signalnamen entweder mit `next_signal` oder mit
+`ctx.wait_signal` macht ab Rust SDK 6.11.1 dasselbe ohne Timeout. Lesen Sie jeden Signalnamen entweder mit `next_signal` oder mit
 `wait_signal`. `ctx.next_signal` erfordert Rust SDK 4.33.0 oder neuer.
 
 ### Die Entscheidung über einen E-Mail-Link senden {#send-a-signal-from-a-link}

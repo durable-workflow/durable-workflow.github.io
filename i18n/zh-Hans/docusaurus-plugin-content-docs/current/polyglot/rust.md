@@ -115,7 +115,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 
 调用返回哪个信号只取决于运行的历史及其 `next_signal` 调用的顺序，因此重放会返回相同的值。`timeout` 到期的调用返回 `None`，且不消费任何信号，因此下一次调用会返回之后到达的信号。
 
-`ctx.wait_signal` 的行为保持不变：它只等待在等待开始之后送达的信号。每个信号名称只能用 `next_signal` 或 `wait_signal` 之一读取，并且每个名称同一时间只 await 一个 `next_signal` 调用。`ctx.signals(name)` 仍返回该运行收到的所有同名信号，供 `wait_condition!` 谓词使用。
+从 Rust SDK 6.11.1 起，`ctx.wait_signal` 的行为与之相同，只是没有超时。每个信号名称只能用 `next_signal` 或 `wait_signal` 之一读取，并且每个名称同一时间只 await 一个 `next_signal` 调用。`ctx.signals(name)` 仍返回该运行收到的所有同名信号，供 `wait_condition!` 谓词使用。
 
 ### 重放时转换信号参数 {#signal-arguments-on-replay}
 

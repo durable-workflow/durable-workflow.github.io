@@ -113,7 +113,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 
 呼び出しが返すシグナルは、実行の履歴とその `next_signal` 呼び出しの順序だけで決まるため、リプレイでも同じ値が返ります。`timeout` が経過した呼び出しは `None` を返して何も消費しないため、次の呼び出しは後から届いたシグナルを返します。
 
-`ctx.wait_signal` の動作は変わりません。待機を開始した後に配信されたシグナルだけを待ちます。各シグナル名は `next_signal` と `wait_signal` のどちらか一方で読み、`next_signal` の呼び出しは名前ごとに一度に1つだけ await してください。`ctx.signals(name)` は引き続き、実行が受け取ったその名前のシグナルをすべて返すため、`wait_condition!` の述語で使えます。
+`ctx.wait_signal` は、Rust SDK 6.11.1 以降、タイムアウトなしで同じ動作をします。各シグナル名は `next_signal` と `wait_signal` のどちらか一方で読み、`next_signal` の呼び出しは名前ごとに一度に1つだけ await してください。`ctx.signals(name)` は引き続き、実行が受け取ったその名前のシグナルをすべて返すため、`wait_condition!` の述語で使えます。
 
 ### リプレイ時のシグナル引数の変換 {#signal-arguments-on-replay}
 

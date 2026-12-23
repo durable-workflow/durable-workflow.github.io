@@ -95,7 +95,7 @@ next signal with that name in arrival order, and a call that times out consumes 
 Laravel token keeps values only after a run has claimed it. A Durable Workflow run keeps every
 signal sent to it while it is open.
 
-`ctx.wait_signal` is different. It waits only for a signal delivered after the wait opens. Read
+`ctx.wait_signal` does the same without a timeout, from Rust SDK 6.11.1. Read
 each signal name with either `next_signal` or `wait_signal`. `ctx.next_signal` requires Rust
 SDK 4.33.0 or later.
 
