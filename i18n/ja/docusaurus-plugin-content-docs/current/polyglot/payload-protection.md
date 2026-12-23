@@ -8,14 +8,14 @@ tags:
 
 ワークフローの業務データをランタイムやその運用者から読み取れないようにするには、ペイロード保護を使います。設定済みの SDK クライアントは、対応する値を暗号化してからネイティブ Server に送ります。ワーカーはアプリケーションが保管する鍵で入力を復号し、新しい値を暗号化します。対象の処理を担当するクライアントとワーカーにだけ保護を有効にします。
 
-クラスター情報で `protected_signal_validation_v1` を通知するネイティブ Server 3.33.1 以降と、対応する SDK のリリースを使います。サンプルでは、最初の鍵で保護したワークフローを開始し、ワーカーを停止してから、両方の鍵を持つ別のワーカーを起動し、新しい書き込み鍵でシグナルを送信します。
+サンプルでは、最初の鍵で保護したワークフローを開始し、ワーカーを停止してから、両方の鍵を持つ別のワーカーを起動し、新しい書き込み鍵でシグナルを送信します。
 
 ## 鍵ローテーションのサンプルを実行する {#run-a-key-rotation-example}
 
-- [Go SDK v0.35.0](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring)（`payloadcrypto` v0.1.0 を使用。[以下](#configure-the-go-sdk)を参照）
-- [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
-- [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
-- [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
+- [Go SDK](https://go.durable-workflow.com/sdk/payloadcrypto/#Keyring)（`payloadcrypto` を使用。[以下](#configure-the-go-sdk)を参照）
+- [PHP SDK](https://php.durable-workflow.com/build/payload-protection/)
+- [Python SDK](https://python.durable-workflow.com/guides/payload-protection/)
+- [Rust SDK](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
 
 ## Go SDK を設定する {#configure-the-go-sdk}
 

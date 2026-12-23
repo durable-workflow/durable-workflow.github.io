@@ -232,13 +232,12 @@ había resuelto, el código puede retornar sin recibir la interrupción. Haz que
 la compensación sea idempotente y ejecútala en cada camino que pueda retornar
 después del plazo de trabajo.
 
-Los workers anuncian `timeout_cleanup` cuando la cancelación cooperativa está
-habilitada: Go SDK 1.20.0 y posteriores, PHP SDK 3.32.0 y posteriores, Python
-SDK 2.24.0 y posteriores, y Rust SDK 4.25.0 y posteriores. Los workers de
-TypeScript SDK 0.3.0 y posteriores que ejecutan workflows la anuncian sin
-necesidad de habilitarla. La admisión solo comprueba que al menos un worker
-activo de la cola la admita, así que actualiza todos los workers de una cola
-antes de iniciar en ella runs con `timeout_cleanup_seconds`.
+Los workers de Go, PHP, Python y Rust anuncian `timeout_cleanup` cuando la
+cancelación cooperativa está habilitada. Los workers de TypeScript que
+ejecutan workflows la anuncian siempre. La admisión solo comprueba que al
+menos un worker activo de la cola la admita, así que actualiza todos los
+workers de una cola antes de iniciar en ella runs con
+`timeout_cleanup_seconds`.
 
 Los cinco SDK fijan el margen en un inicio, un signal-with-start y un
 inicio de workflow hijo: <SdkSupport feature="timeout_cleanup_on_start" />. Cada
@@ -329,9 +328,9 @@ así que, sin una política de reintentos, el primer timeout es definitivo.
 En una misma llamada, el timeout heartbeat no puede superar el timeout
 start-to-close, y ni el timeout start-to-close ni el schedule-to-start pueden
 superar el timeout schedule-to-close; de lo contrario, el Server rechaza la
-finalización. En Native Server 3.35.0 y posteriores, una actividad que no fija
-ninguno de los timeouts start-to-close, schedule-to-close ni heartbeat recibe un
-[plazo predeterminado de una hora](../defining-workflows/activities.md#options).
+finalización. Una actividad que no fija ninguno de los timeouts start-to-close,
+schedule-to-close ni heartbeat recibe un [plazo predeterminado de una
+hora](../defining-workflows/activities.md#options).
 
 Cuando vence un plazo, el Server cierra el intento. Programa un reintento según
 la política de reintentos registrada de la actividad o registra un evento

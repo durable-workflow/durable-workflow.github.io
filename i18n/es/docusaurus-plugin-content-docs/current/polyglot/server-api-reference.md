@@ -191,7 +191,7 @@ Las rutas de señal, consulta y actualización reciben un objeto JSON. Native Se
 `input` adopta una de estas formas:
 
 - **Una lista JSON de argumentos posicionales.** El Server codifica cada elemento como un valor Avro: un entero JSON es un `long`, un número con parte fraccionaria es un `double`, un array es una lista y un objeto es un mapa con claves de cadena. JSON sin más no puede expresar bytes.
-- **Un objeto JSON que no es un sobre.** Los valores de sus miembros son los argumentos posicionales, en el orden del documento.
+- **Un objeto JSON que no es un sobre.** Es el único argumento.
 - **Un sobre Avro**, `{"codec": "avro", "blob": "<base64>"}`, cuyo Value es la lista de argumentos. Úsalo para bytes o para valores que hayas codificado tú.
 - **Un sobre Avro JSON**, `{"codec": "avro-json", "value": …}`, en las rutas cuyo miembro de entrada Avro JSON anuncia `GET /api/cluster/info`. Consulta [Ajustes del Server para JSON](./worker-without-sdk.md#server-settings).
 - **Una referencia de runtime a carga útil externa**, descrita abajo, para argumentos que superan el umbral de cargas útiles externas del espacio de nombres.
@@ -207,7 +207,7 @@ Una actualización también rechaza el antiguo miembro `wait_policy` con `422`. 
 
 ### Claves de comando de señales y actualizaciones {#command-keys}
 
-El `request_id` del cuerpo de una señal o actualización es una clave de comando en la instancia de workflow. El Server nativo 3.9.2 y posteriores aplican este contrato y lo anuncian como `capabilities.command_request_keys` en `GET /api/cluster/info`. Las cabeceras `X-Request-Id` y `X-Correlation-Id` solo sirven para correlación. Una solicitud sin `request_id` en el cuerpo siempre es un comando nuevo.
+El `request_id` del cuerpo de una señal o actualización es una clave de comando en la instancia de workflow. Las cabeceras `X-Request-Id` y `X-Correlation-Id` solo sirven para correlación. Una solicitud sin `request_id` en el cuerpo siempre es un comando nuevo.
 
 - **Misma intención.** Un reintento con la misma clave, operación, nombre, argumentos tipados y ejecución de destino devuelve el recibo original y no escribe nada. El recibo conserva el `command_id` y el `run_id` originales y, en una actualización, el `update_id`, con `retained: true` e `intent_verified: true`. Una admisión nueva indica `retained: false`. El Server busca el recibo antes de comprobar la ejecución, así que un reintento después de que la ejecución se cierre o continúe como nueva ejecución sigue obteniéndolo. Los valores tipados se comparan exactamente: `1`, `1.0` y `"1"` son distintos, mientras que el orden de las claves de un mapa no importa.
 - **Intención distinta.** La misma clave con otro nombre, otros argumentos u otra ejecución de destino se rechaza con `409`, `reason: "request_id_conflict"` y `outcome: "rejected_request_id_conflict"`. `retained_command_id` identifica el comando original y `conflict` enumera las partes que difieren (`name`, `arguments` o `target_or_arguments`). No se escribe nada y la clave mantiene su recibo original. Nunca reenvíe esta solicitud sin cambios: envíe la entrada original para leer el recibo o use una clave nueva para una entrada nueva.
@@ -216,18 +216,16 @@ El `request_id` del cuerpo de una señal o actualización es una clave de comand
 - **Formato de la clave.** Las claves tienen de 1 a 255 caracteres Unicode, son opacas y distinguen mayúsculas de minúsculas, sin normalización. Las claves vacías o más largas se rechazan sin admisión.
 - **Duración.** Una señal rechazada, por ejemplo con `run_not_active`, no reserva su clave. Una clave dura mientras se conserve su comando. Cuando la retención depura los detalles de una ejecución, una solicitud posterior con esa clave es un comando nuevo.
 
-Antes de 3.9.0, una clave de señal repetida registraba una segunda señal, y una actualización reintentada con argumentos cambiados devolvía el recibo original.
-
 Los clientes oficiales eligen o generan una clave antes de enviar, de modo que la clave sobrevive a una respuesta perdida:
 
 | Cliente | Proporcionar una clave | Rechazos |
 | --- | --- | --- |
-| Go SDK 1.0.0+ | `client.SignalWithRequestID()` y `client.PrepareSignal()` aceptan una clave; `client.Signal()` no envía ninguna. `UpdateOptions.RequestID` en `client.StartUpdate()` y `client.PrepareUpdate()`. Si no, `StartUpdate()` genera una clave `sdk-go-update-…` por llamada. | `*client.Error` con `Code` `request_id_conflict` o `request_id_ambiguous`. `*client.UpdateRequestError` conserva el `RequestID` de la actualización. |
-| PHP SDK 3.17.0+ | El argumento `requestId` de `Client::signalWorkflow()`, `updateWorkflow()` y `updateWorkflowReceipt()`, o de `signal()` y `update()` del handle. Si no, una clave `sdk-php-signal-…` o `sdk-php-update-…` por llamada. | `SignalFailed` o `UpdateFailed`: `isRequestIdConflict()` con `conflict()` y `retainedCommandId()`; `isRequestIdAmbiguous()` desde PHP SDK 3.21.0 |
-| Python SDK 2.19.1+ | `request_id=` en `Client.signal_workflow()`, `update_workflow()`, `handle.signal()` y `handle.update()`. Si no, una clave `sdk-python-signal-…` o `sdk-python-update-…` por llamada. | `SignalFailed` o `UpdateFailed` con `reason` `request_id_conflict` o `request_id_ambiguous`, además de `request_id` y `details` |
-| Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`, `update_workflow()`, `update_workflow_receipt()` y los métodos equivalentes de `WorkflowHandle`. `Client::generate_signal_request_id()` y `generate_update_request_id()` devuelven una clave por adelantado. | `Error::request_id_conflict()` y `Error::request_id_ambiguous()` |
-| SDK de TypeScript 0.1.1+ | `requestId` en las opciones de `handle.update()`, `client.signalWithStart()` y, desde 0.2.0, `handle.signalWithOptions()`. En otro caso, una clave `sdk-typescript-…` por llamada. Antes de 0.2.0, `handle.signal()` no envía ninguna. | `ServerError` con `reason` `request_id_conflict` o `request_id_ambiguous` |
-| CLI 2.11.0+ | `--request-id` en `workflow:signal` y `workflow:update`. Si no, una clave `cli-signal-…` o `cli-update-…` por invocación. | Salida `9` para `request_id_conflict` y `10` para `request_id_ambiguous` |
+| Go SDK | `client.SignalWithRequestID()` y `client.PrepareSignal()` aceptan una clave; `client.Signal()` no envía ninguna. `UpdateOptions.RequestID` en `client.StartUpdate()` y `client.PrepareUpdate()`. Si no, `StartUpdate()` genera una clave `sdk-go-update-…` por llamada. | `*client.Error` con `Code` `request_id_conflict` o `request_id_ambiguous`. `*client.UpdateRequestError` conserva el `RequestID` de la actualización. |
+| PHP SDK | El argumento `requestId` de `Client::signalWorkflow()`, `updateWorkflow()` y `updateWorkflowReceipt()`, o de `signal()` y `update()` del handle. Si no, una clave `sdk-php-signal-…` o `sdk-php-update-…` por llamada. | `SignalFailed` o `UpdateFailed`: `isRequestIdConflict()` con `conflict()` y `retainedCommandId()`; `isRequestIdAmbiguous()` |
+| Python SDK | `request_id=` en `Client.signal_workflow()`, `update_workflow()`, `handle.signal()` y `handle.update()`. Si no, una clave `sdk-python-signal-…` o `sdk-python-update-…` por llamada. | `SignalFailed` o `UpdateFailed` con `reason` `request_id_conflict` o `request_id_ambiguous`, además de `request_id` y `details` |
+| Rust SDK | `Client::signal_workflow_with_request_id()`, `update_workflow()`, `update_workflow_receipt()` y los métodos equivalentes de `WorkflowHandle`. `Client::generate_signal_request_id()` y `generate_update_request_id()` devuelven una clave por adelantado. | `Error::request_id_conflict()` y `Error::request_id_ambiguous()` |
+| SDK de TypeScript | `requestId` en las opciones de `handle.update()`, `client.signalWithStart()` y `handle.signalWithOptions()`. En otro caso, una clave `sdk-typescript-…` por llamada. | `ServerError` con `reason` `request_id_conflict` o `request_id_ambiguous` |
+| CLI | `--request-id` en `workflow:signal` y `workflow:update`. Si no, una clave `cli-signal-…` o `cli-update-…` por invocación. | Salida `9` para `request_id_conflict` y `10` para `request_id_ambiguous` |
 
 Go, PHP, Rust, TypeScript y la CLI envían cada señal o actualización una vez y nunca la reenvían por su cuenta. La política de reintentos de transporte de Python reenvía la misma clave. Una clave generada solo existe para esa llamada, así que guarde su propia clave cuando un reintento deba sobrevivir a un reinicio del proceso. Reintente con la misma clave y la misma entrada:
 
@@ -279,17 +277,10 @@ match client
 dw workflow:signal order-123 approve --input='["Grace"]' --request-id=approve-order-123
 ```
 
-La CLI imprime `Retained: yes` para un recibo conservado. Desde CLI 2.11.0, un recibo heredado imprime
-`Intent Verified: no (legacy receipt; the Server did not compare this command's intent with it)`.
-Una clave de comando admite una señal o actualización una sola vez. No hace que los efectos de las actividades del workflow ocurran exactamente una vez, así que mantenga la idempotencia de la aplicación para los efectos externos.
+La CLI imprime `Retained: yes` para un recibo conservado. Una clave de comando admite una señal o actualización una sola vez. No hace que los efectos de las actividades del workflow ocurran exactamente una vez, así que mantenga
+la idempotencia de la aplicación para los efectos externos.
 
 ### Redrive nativo de temporizadores disparados y relojes de replay {#native-redrive-timers}
-
-:::note Disponible desde Server nativo 3.11.0
-
-Server nativo [3.11.0](https://github.com/durable-workflow/server/releases/tag/3.11.0) acepta los temporizadores simples completados y escribe los relojes de replay descritos en esta sección. Las versiones nativas anteriores rechazan los temporizadores disparados con `unsupported_history`.
-
-:::
 
 Para una ejecución elegible que falló en una actividad, el código nuevo acepta un temporizador simple completado antes del fallo. Su paso único debe contener exactamente un par ordenado `TimerScheduled` / `TimerFired` con la misma `timer_id` de origen. El sucesor escribe el par con un ID de temporizador nuevo y compartido, no crea fila ni tarea de temporizador y continúa en la actividad fallida sin esperar otra vez ese temporizador. El historial de origen no cambia.
 
@@ -302,13 +293,11 @@ El `TimerFired` reutilizado nombra al predecesor inmediato en `reused_from_run_i
 
 Los temporizadores cancelados siguen siendo `unsupported_history`. Colisiones, huecos y límites de fallo inválidos conservan sus rechazos explícitos. [Cuándo se puede hacer redrive de un run fallido](../failures-and-recovery.md#redrive-eligibility) enumera los demás pasos que un redrive reutiliza y todos los rechazos. Describe y redrive comparten elegibilidad estructural; al solicitar redrive sigue aplicándose la comparación de fingerprint del worker.
 
-La [cohorte real de workers fríos PHP/Python/Rust](https://github.com/durable-workflow/server/issues/980#issuecomment-6865541932) debe mantener la misma definición/fingerprint durante el reemplazo frío y redrives repetidos. Compara instantes UTC analizados con precisión completa contra un `TimerFired` de origen observado con fracción no nula, conserva el historial de origen y comprueba los conteos originales de callbacks, la identidad nueva del temporizador y la ausencia de trabajo repetido. Mostrar segundos enteros no acredita esa precisión; no se puede reescribir el historial instalado para producirla. Las pruebas de código con timestamps controlados son evidencia separada.
-
-Los recibos instalados de workers en frío con SDK publicados pasaron contra Server nativo 3.11.0 para PHP SDK 3.18.3, Python SDK 2.17.2 y Rust SDK 4.18.0 ([Server #980](https://github.com/durable-workflow/server/issues/980)). El servidor almacena estos relojes con precisión de milisegundos. El [trabajo de precisión/referencia de Core](https://github.com/durable-workflow/workflow/issues/992) sigue separado bajo [Server #980](https://github.com/durable-workflow/server/issues/980). El cambio no añade relojes en la entrada ordinaria a un SDK que no los anuncia; un SDK sin cambios no requiere una versión nueva solo para alinear números. Las formas de protocolo, OpenAPI y catálogo no cambian.
+El Server almacena estos relojes con precisión de milisegundos.
 
 ## Iniciar actividades independientes {#standalone-activities}
 
-Una actividad independiente se ejecuta directamente en un worker del SDK. El Server nativo acepta estas políticas de duplicados desde la versión 3.14.0. Usa `POST /api/activities` con un tipo registrado. `GET /api/activities` lista los trabajos y `GET /api/activities/{activity_id}` describe la ejecución actual. Consulta esa ruta hasta que el estado sea final para obtener el resultado o el fallo.
+Una actividad independiente se ejecuta directamente en un worker del SDK. Usa `POST /api/activities` con un tipo registrado. `GET /api/activities` lista los trabajos y `GET /api/activities/{activity_id}` describe la ejecución actual. Consulta esa ruta hasta que el estado sea final para obtener el resultado o el fallo.
 
 ```bash
 curl -X POST "$SERVER/api/activities" \
@@ -327,7 +316,7 @@ curl -X POST "$SERVER/api/activities" \
 
 Una ejecución nueva devuelve HTTP 201. Para un ID activo, la política predeterminada `fail` devuelve HTTP 409 con `activity_already_started`. Un reintento con el mismo ID y `use-existing` devuelve HTTP 200 y los IDs originales de la ejecución y del run. Se conservan la entrada y el tipo originales. Un ID cerrado inicia un run nuevo con ambas políticas. Usa un ID único por trabajo distinto.
 
-El límite predeterminado de cada solicitud es 2 MiB. Las solicitudes demasiado grandes devuelven HTTP 413 `payload_too_large`. Para entradas grandes, usa el almacenamiento externo del namespace. Se aplican la admisión de almacenamiento, el drenaje de colas y la política de retención del Server. Un ID desconocido devuelve HTTP 404. [Campos, plazos y retención](https://github.com/durable-workflow/server/blob/3.19.0/docs/server-reference.md#standalone-activities)
+El límite predeterminado de cada solicitud es 2 MiB. Las solicitudes demasiado grandes devuelven HTTP 413 `payload_too_large`. Para entradas grandes, usa el almacenamiento externo del namespace. Se aplican la admisión de almacenamiento, el drenaje de colas y la política de retención del Server. Un ID desconocido devuelve HTTP 404. [Campos, plazos y retención](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#standalone-activities)
 
 ## Espacios de nombres y almacenamiento {#namespace-and-storage}
 
@@ -339,8 +328,8 @@ Estas rutas requieren operator o admin. Las que modifican espacios o almacenamie
 | `POST` | `/api/namespaces` | Crear un espacio. |
 | `GET` | `/api/namespaces/{namespace}` | Describir retención, metadatos y política de almacenamiento. |
 | `PUT` | `/api/namespaces/{namespace}` | Actualizar metadatos o retención. |
-| `POST` | `/api/namespaces/{namespace}/retention-plan` | Previsualizar una política de retención propuesta sin aplicarla. Server nativo 3.30.0 y posteriores. |
-| `POST` | `/api/namespaces/{namespace}/retention-plan/apply` | Aplicar una política de retención planificada solo mientras el plan siga vigente. Server nativo 3.30.0 y posteriores. |
+| `POST` | `/api/namespaces/{namespace}/retention-plan` | Previsualizar una política de retención propuesta sin aplicarla. |
+| `POST` | `/api/namespaces/{namespace}/retention-plan/apply` | Aplicar una política de retención planificada solo mientras el plan siga vigente. |
 | `PUT` | `/api/namespaces/{namespace}/external-storage` | Configurar almacenamiento externo de cargas. |
 | `POST` | `/api/storage/test` | Probar ida y vuelta de cargas pequeña y grande mediante el controlador configurado. |
 
@@ -562,9 +551,9 @@ Si `worker_protocol.server_capabilities.poll_status` es `true`, toda respuesta d
 
 Un flag de comportamiento del SDK registra en el historial de una ejecución que el SDK cambió una regla de orden del runtime a partir de un turno lógico de workflow. El replay sigue entonces el flag registrado y no el código actual del worker, de modo que una corrección nunca cambia el significado del historial ya existente.
 
-**Lectores.** Un worker lee flags cuando ofrece `sdk_behavior_flags_reader` en el `capability_manifest` de su registro, junto con `workflow_task_turns`, con el protocolo de workers 1.24, y la respuesta de registro lo confirma. Una tarea de workflow, consulta o validación de actualización con flags solo se envía a un registro así. Los lectores se incluyen en Go SDK v0.18.0, PHP SDK 3.54.0, Python SDK 2.46.0 y Rust SDK 5.14.0.
+**Lectores.** Un worker lee flags cuando ofrece `sdk_behavior_flags_reader` en el `capability_manifest` de su registro, junto con `workflow_task_turns`, con el protocolo de workers 1.24, y la respuesta de registro lo confirma. Una tarea de workflow, consulta o validación de actualización con flags solo se envía a un registro así.
 
-**Cuándo está disponible la autoría.** Las versiones de Server hasta 3.56.0 persisten, reproducen en replay, exportan e importan flags, pero rechazan toda propuesta. Las versiones posteriores aceptan propuestas y anuncian `sdk_behavior_flags_authoring` en `worker_protocol.server_capabilities`, separado de la capacidad de lector. Una respuesta de registro lo incluye solo junto a la confirmación del lector. El servidor registra una propuesta solo cuando:
+**Proponer un flag.** El Server anuncia `sdk_behavior_flags_authoring` en `worker_protocol.server_capabilities`, separado de la capacidad de lector. Una respuesta de registro lo incluye solo junto a la confirmación del lector. El servidor registra una propuesta solo cuando:
 
 - llega en una finalización de tarea de workflow que avanza, no en un checkpoint;
 - la tarea reclamada es un turno lógico de workflow, es decir, la ejecución usa turnos rastreados;
@@ -619,7 +608,7 @@ Los nombres y tipos de atributos forman parte del contrato de búsqueda del espa
 
 ### Autoridad del resumen de despacho de programaciones {#schedule-dispatch-summary}
 
-El Server nativo 3.10.0 publicado añade un `dispatch_summary` completo con `version: 1`, `state`, `last_outcome` y `buffered_actions_count` a los elementos de lista y respuestas describe de programaciones. Los productores antiguos lo omiten; una lista vacía no demuestra soporte. Inspeccione el campo completo en vez de inferir soporte por versión. El [contrato de programaciones etiquetado](https://github.com/durable-workflow/server/blob/3.10.0/docs/server-reference.md#schedules) define la forma exacta.
+El Server añade un `dispatch_summary` completo con `version: 1`, `state`, `last_outcome` y `buffered_actions_count` a los elementos de lista y respuestas describe de programaciones. El [contrato de programaciones](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#schedules) define la forma exacta.
 
 | Estado | Último resultado | Recuento actual del búfer |
 |---|---|---|

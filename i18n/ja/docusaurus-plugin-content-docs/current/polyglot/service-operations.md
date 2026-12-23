@@ -15,18 +15,18 @@ import SdkSupport from '@site/src/components/SdkSupport';
 
 | 呼び出し元 | 公開済みのインターフェース | 対象名前空間 |
 | --- | --- | --- |
-| Go SDK | Native Server 3.64.0 以降：`workflow.CallServiceOperation(...)`（[Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)） | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
+| Go SDK | `workflow.CallServiceOperation(...)` | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | 配列オプション `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | キーワード引数 `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions::new()` に対する `options.target_namespace = Some("billing".into())`（[Rust ドキュメント](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)） |
-| TypeScript SDK | 0.6.0 以降: `ctx.serviceOperation(...)`（[TypeScript API リファレンス](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#serviceoperation)） | オプション `namespace: 'billing'` |
+| TypeScript SDK | `ctx.serviceOperation(...)`（[TypeScript API リファレンス](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#serviceoperation)） | オプション `namespace: 'billing'` |
 
 :::note 呼び出し可能なキャリア
-Server はリリース 3.64.0 から、ワークフローコードに記述したサービス呼び出しを実行します。リリース 3.68.0 からは、呼び出し可能なキャリア（`invocable_http`）にバインドされた操作も実行します。運用者が `DW_INVOCABLE_CARRIERS_PATH` で指定するファイルに記載したキャリアに呼び出しを送信し、キャリアの結果で呼び出しが完了または失敗します。ワークフローの入力がエンドポイントを指定することはありません。バインディングは設定済みのキャリアを名前で選び、そのキャリアは呼び出しの対象 namespace を記載している必要があります。設定済みのキャリアを指定しないバインディングへの呼び出しは、それ以前のリリースでのすべてのキャリア呼び出しを含め、すぐに `invocable_carrier_unavailable` で失敗し、ワークフローはこれを捕捉できます。キャリアファイル、送信時の安全規則、制限については、Server リファレンスの [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) を参照してください。
+Server は、呼び出し可能なキャリア（`invocable_http`）にバインドされた操作も実行します。運用者が `DW_INVOCABLE_CARRIERS_PATH` で指定するファイルに記載したキャリアに呼び出しを送信し、キャリアの結果で呼び出しが完了または失敗します。ワークフローの入力がエンドポイントを指定することはありません。バインディングは設定済みのキャリアを名前で選び、そのキャリアは呼び出しの対象 namespace を記載している必要があります。設定済みのキャリアを指定しないバインディングへの呼び出しは、すぐに `invocable_carrier_unavailable` で失敗し、ワークフローはこれを捕捉できます。キャリアファイル、送信時の安全規則、制限については、Server リファレンスの [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) を参照してください。
 :::
 
 :::note 参照として保存されたリクエストペイロード
-リリース 3.68.0 から、サービス呼び出しは参照として保存されたリクエストペイロード（`{codec, external_payload}`）を渡せます。ワークフローまたはアクティビティの対象は、そのポリシーがそのサイズの値を参照として保存する場合は自身の namespace のストレージにあるコピーを、それ以外の場合はインラインのバイト列を受け取ります。シグナル、更新、クエリの対象と呼び出し可能なキャリアは常にインラインのバイト列を受け取ります。それ以前のリリースでは、このような呼び出しは `external_request_payload_unsupported` で失敗します。
+サービス呼び出しは参照として保存されたリクエストペイロード（`{codec, external_payload}`）を渡せます。ワークフローまたはアクティビティの対象は、そのポリシーがそのサイズの値を参照として保存する場合は自身の namespace のストレージにあるコピーを、それ以外の場合はインラインのバイト列を受け取ります。シグナル、更新、クエリの対象と呼び出し可能なキャリアは常にインラインのバイト列を受け取ります。
 :::
 
 型付きの呼び出しには [Go ドキュメント](https://go.durable-workflow.com/sdk/workflow/#CallServiceOperation)、順次記述する Worker API には [PHP SDK のサービス呼び出し例](https://php.durable-workflow.com/build/workflows-activities/)、ジェネレーター形式には [Python ワークフローリファレンス](https://python.durable-workflow.com/reference/workflow/)を使ってください。呼び出し元をデプロイする前に、接続先ランタイムが公開するサービス操作の契約を確認します。クライアント管理 API だけでは、ワークフロー Worker の対応は証明できません。

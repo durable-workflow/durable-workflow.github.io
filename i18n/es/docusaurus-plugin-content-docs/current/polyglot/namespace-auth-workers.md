@@ -67,11 +67,10 @@ mantenimiento del sistema.
 
 ### Token rechazado por espacios en blanco {#token-whitespace}
 
-Native Server 3.5.0 y posteriores no arrancan si `DW_AUTH_TOKEN`,
-`DW_WORKER_TOKEN`, `DW_OPERATOR_TOKEN`, `DW_ADMIN_TOKEN` o una opción de token
-heredada contiene espacios en blanco al principio o al final, o un carácter de
-control. El diagnóstico nombra la opción y dice `has leading or trailing whitespace or a control character`.
-No incluye el valor del token.
+El Server no arranca si `DW_AUTH_TOKEN`, `DW_WORKER_TOKEN`, `DW_OPERATOR_TOKEN`, `DW_ADMIN_TOKEN` o una
+opción de token heredada contiene espacios en blanco al principio o al final, o un carácter de control. El
+diagnóstico nombra la opción y dice `has leading or trailing whitespace or a control character`. No incluye
+el valor del token.
 
 Una causa habitual es un Secret de Kubernetes creado desde un archivo con un
 salto de línea final, o con `echo` sin `-n`. Cree un Secret nuevo con el valor
@@ -235,7 +234,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `capability_manifest` | sí, en la versión actual del protocolo | Objeto con una entrada para cada uno de `local_activities`, `worker_sessions` y `sticky_execution`. Un worker sin la función envía `{"supported": false}` en esa entrada. |
 | `workflow_command_contracts` | no | Por tipo de workflow, las `signals`, `queries` y `updates` que maneja. Las entradas de `query_contracts` y `update_contracts` son `{"name": ..., "parameters": [{"name": ..., "type": ...}]}`; `update_validators` enumera las actualizaciones que tienen validador. |
 
-Sin `capability_manifest`, Native Server 3.69.0 responde `422` con `reason: "validation_failed"` y "The capability manifest field is required." Si falta una entrada, responde "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."
+Sin `capability_manifest`, el Server responde `422` con `reason: "validation_failed"` y "The capability manifest field is required." Si falta una entrada, responde "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."
 
 Una actualización aceptada no se entrega mientras ningún worker de la cola incluya `workflow_updates` en `capabilities`. Un manejador de señal declarado, es decir, un nombre en `signals` dentro de `workflow_command_contracts`, es lo que permite que una señal cree una tarea de workflow para una ejecución que no está esperando esa señal.
 

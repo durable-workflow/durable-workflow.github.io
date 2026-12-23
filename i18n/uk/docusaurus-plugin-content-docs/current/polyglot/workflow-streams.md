@@ -35,7 +35,7 @@ Durable Workflow Server. Go, PHP, Python, Rust і TypeScript мають типі
 й записаний side effect. Replay читає цей side effect і не може створити
 другий стійкий елемент для того самого логічного додавання.
 
-Go (від версії 1.11.0, на Native Server 3.62.0 або новішому):
+Go:
 
 ```go
 if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
@@ -76,7 +76,7 @@ ctx.append_workflow_stream("progress", &[item], None)?;
 ctx.close_workflow_stream("progress", None)?;
 ```
 
-TypeScript (від версії 0.6.0):
+TypeScript:
 
 ```ts
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';

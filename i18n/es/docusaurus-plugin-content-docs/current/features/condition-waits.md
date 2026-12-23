@@ -229,7 +229,6 @@ Cuenta la primera entrada del historial:
 - Una señal o actualización que llegó al Server antes del límite de tiempo gana,
   aunque en ese momento no hubiera ningún worker en marcha. La espera sigue
   entonces abierta más allá de su límite, hasta que vuelva a haber un worker.
-  Esto se aplica a partir de Server 3.75.1.
 - Una señal que llega más tarde no cambia el resultado. El Server la registra
   igualmente, y el workflow puede leerla en una espera posterior.
 

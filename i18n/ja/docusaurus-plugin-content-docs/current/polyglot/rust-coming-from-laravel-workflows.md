@@ -83,7 +83,7 @@ async fn decide(
 
 `ctx.next_signal` は、ワークフローが呼び出しに到達する前に届いたシグナルも返します。メールのアクティビティの実行中に承認が届く場合などです。Laravel の inbox と同様に、各呼び出しはその名前の次のシグナルを到着順に返し、タイムアウトした呼び出しは何も消費しません。Laravel のトークンは、実行がそれを確保した後にしか値を保持しません。Durable Workflow の実行は、開いている間に送られたすべてのシグナルを保持します。
 
-`ctx.wait_signal` は、Rust SDK 6.11.1 以降、タイムアウトなしで同じ動作をします。各シグナル名は `next_signal` と `wait_signal` のどちらか一方で読んでください。`ctx.next_signal` には Rust SDK 4.33.0 以降が必要です。
+`ctx.wait_signal` は、タイムアウトなしで同じ動作をします。各シグナル名は `next_signal` と `wait_signal` のどちらか一方で読んでください。
 
 ### メールのリンクから判断を送る {#send-a-signal-from-a-link}
 
@@ -98,7 +98,7 @@ let approve = workflows
 `durable_workflow_laravel::signal_url::routes` は、セッションや CSRF トークンを必要とするグループの外に登録してください。署名が認可になるためです。Laravel はワークフロー ID、実行 ID、シグナル名、引数、リクエスト ID、有効期限を `APP_KEY` で署名します。そのため、変更されたリンクや期限切れのリンクには `403` が返ります。
 
 - リンクへの `GET` は確認ページを表示し、何も送りません。リンクを開くメールスキャナーが何かを承認することはありません。ページのボタンがリンクに POST し、それによってシグナルが送られます。
-- 同じリンクへの POST はすべて同じリクエスト ID を持つため、Server はシグナルを 1 回だけ記録します。そのため、シグナル URL にはリクエスト ID を重複排除する Server (`capabilities.command_request_keys`、ネイティブ Server 3.9.0 以降) が必要です。それ以外の Server では、POST は `501 Not Implemented` で拒否され、何も送られません。どちらに当たるかは `workflows.signal_urls_supported()` で確認できます。
+- 同じリンクへの POST はすべて同じリクエスト ID を持つため、Server はシグナルを 1 回だけ記録します。
 - 使用済みのリンクは、実行が閉じた後も `202 Accepted` を返し続けます。Server がそのリクエスト ID に対して保存済みの受領結果を返すためです。未使用のリンクは、実行が終了するか、新しい実行として継続された後は `410 Gone` を返します。
 - リンクを持っている人は誰でも、期限が切れるまでシグナルを送れ、その引数も読めます。有効期限は短くし、引数に秘密情報を入れないでください。引数は JSON で 2 KiB までです。
 - リンクの `signature` クエリパラメーターが認証情報です。リバースプロキシやロードバランサーのアクセスログではマスクしてください。この統合がこれをログに記録することはありません。
@@ -160,7 +160,7 @@ fn main() -> std::process::ExitCode {
 
 `register_typed_laravel_activity` は各試行を Laravel アプリケーションのスコープ内で実行します。アクティビティは `laravel::resolve`、データベース、設定を利用できます。動的な JSON ハンドラーには `register_laravel_activity` を使用します。`laravel::Error` は固定メッセージ `Laravel activity failed` を持つ再試行可能な `LaravelActivityError` に変換されます。公開する型とメッセージ、再試行フラグを指定するには `ActivityError` を返します。 ワーカーがアクティビティの実行権を失った場合は、SDK の通常の処理が適用されます。
 
-接続は[すべての SDK で共通の環境変数](./sdk-environment.md)で設定します。`DURABLE_WORKFLOW_SERVER_URL`、`DURABLE_WORKFLOW_NAMESPACE`、`DURABLE_WORKFLOW_TASK_QUEUE` と、認証情報の変数 `DURABLE_WORKFLOW_AUTH_TOKEN`、`DURABLE_WORKFLOW_CLIENT_TOKEN`、`DURABLE_WORKFLOW_WORKER_TOKEN` です。連携機能 0.7.0 以降がこれらの名前を読み取ります。連携機能 0.8.0 以降は `DURABLE_WORKFLOW_AVRO_JSON` も読み取ります。これを有効にすると、Server が Avro JSON ペイロードを広告している場合に、両方のクライアントと Worker が Avro JSON にオプトインします。これらの設定は `DurableWorkflowConfig` セクションになります。アプリケーションのクライアントは Worker トークンを受け取らないため、Web プロセスは Worker の認証情報なしで動かせます。すべての設定とその既定値は [crate の README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) にあります。
+接続は[すべての SDK で共通の環境変数](./sdk-environment.md)で設定します。`DURABLE_WORKFLOW_SERVER_URL`、`DURABLE_WORKFLOW_NAMESPACE`、`DURABLE_WORKFLOW_TASK_QUEUE` と、認証情報の変数 `DURABLE_WORKFLOW_AUTH_TOKEN`、`DURABLE_WORKFLOW_CLIENT_TOKEN`、`DURABLE_WORKFLOW_WORKER_TOKEN` です。`DURABLE_WORKFLOW_AVRO_JSON` を有効にすると、Server が Avro JSON ペイロードを広告している場合に、両方のクライアントと Worker が Avro JSON にオプトインします。これらの設定は `DurableWorkflowConfig` セクションになります。アプリケーションのクライアントは Worker トークンを受け取らないため、Web プロセスは Worker の認証情報なしで動かせます。すべての設定とその既定値は [crate の README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) にあります。
 
 ## ローカル開発 {#local-development}
 

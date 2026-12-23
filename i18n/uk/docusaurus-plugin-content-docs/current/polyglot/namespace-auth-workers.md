@@ -67,11 +67,9 @@ namespaces чи запускати системне обслуговування
 
 ### Token відхилено через пробільні символи {#token-whitespace}
 
-Native Server 3.5.0 і новіші версії відмовляються запускатися, якщо
-`DW_AUTH_TOKEN`, `DW_WORKER_TOKEN`, `DW_OPERATOR_TOKEN`, `DW_ADMIN_TOKEN` або
-застарілий параметр token містить пробільні символи на початку чи в кінці або
-керівний символ. Повідомлення називає параметр і містить `has leading or trailing whitespace or a control character`.
-Саме значення token не виводиться.
+Server відмовляється запускатися, якщо `DW_AUTH_TOKEN`, `DW_WORKER_TOKEN`, `DW_OPERATOR_TOKEN`, `DW_ADMIN_TOKEN` або
+застарілий параметр token містить пробільні символи на початку чи в кінці або керівний символ. Повідомлення називає
+параметр і містить `has leading or trailing whitespace or a control character`. Саме значення token не виводиться.
 
 Поширена причина — Kubernetes Secret, створений із файлу з переносом рядка
 наприкінці або за допомогою `echo` без `-n`. Створіть новий Secret із потрібного
@@ -234,7 +232,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `capability_manifest` | так, у поточній версії протоколу | Об'єкт із записом для кожного з `local_activities`, `worker_sessions` і `sticky_execution`. Воркер без цієї функції надсилає для відповідного запису `{"supported": false}`. |
 | `workflow_command_contracts` | ні | Для кожного типу workflow — `signals`, `queries` і `updates`, які він обробляє. Записи `query_contracts` і `update_contracts` мають вигляд `{"name": ..., "parameters": [{"name": ..., "type": ...}]}`; `update_validators` перелічує updates, що мають валідатор. |
 
-Без `capability_manifest` Native Server 3.69.0 відповідає `422` з `reason: "validation_failed"` і "The capability manifest field is required." Якщо запису бракує, відповідь — "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."
+Без `capability_manifest` Server відповідає `422` з `reason: "validation_failed"` і "The capability manifest field is required." Якщо запису бракує, відповідь — "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."
 
 Прийнятий update не доставляється, доки жоден воркер черги не вказує `workflow_updates` у `capabilities`. Саме оголошений обробник сигналу, тобто назва в `signals` у `workflow_command_contracts`, дозволяє сигналу створити workflow task для run, який не чекає на цей сигнал.
 

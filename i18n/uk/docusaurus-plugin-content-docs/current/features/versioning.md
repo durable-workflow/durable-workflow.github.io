@@ -475,11 +475,11 @@ dw workflow:version-usage orders.process orders.fraud-check --min-version=1
 | --- | --- |
 | Waterline | Сторінка **Version usage**. |
 | CLI | `dw workflow:version-usage <workflow-type> <change-id> --min-version=N`, з `--state`, `--limit`, `--namespace` і `--json`. |
-| API Server | `GET /api/workflow-version-usage` на Server 3.12.0 або новішому, який оголошує `capabilities.workflow_version_usage`. |
+| API Server | `GET /api/workflow-version-usage` |
 | Go | `c.WorkflowVersionUsage(ctx, client.VersionUsageOptions{WorkflowType: "orders.process", ChangeID: "orders.fraud-check", MinVersion: 1})` |
 | PHP | `$client->workflowVersionUsage('orders.process', 'orders.fraud-check', 1)` |
-| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)`, починаючи з 2.56.0 |
-| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?`, починаючи з 6.8.0 |
+| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)` |
+| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?` |
 | TypeScript | Методу клієнта немає; використовуйте CLI або API Server. |
 
 ### Заміна `patched()` {#deprecate-patch}
@@ -543,9 +543,6 @@ Waterline показує «Replay blocked», місце в коді й час н
 знову й знову, щонайбільше з п’ятихвилинними перервами, і приблизно протягом
 хвилини після старту нового worker. Щоб спробувати одразу, виконайте
 `dw workflow:repair <workflow-id>`.
-
-Server 3.75.1 і старіші версії не пробують знову. Там після розгортання правильного
-коду виконайте `dw workflow:repair` для кожного заблокованого запуску.
 
 Signal, що надійшов, поки запуск був заблокований, не втрачається. Якщо запуск
 чекає з обмеженням часу, враховується signal, що надійшов до закінчення цього

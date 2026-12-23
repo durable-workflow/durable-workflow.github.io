@@ -22,7 +22,7 @@ Cette page liste les variables d’environnement `DW_*` de Durable Workflow Serv
 
 Le Server lit son environnement une seule fois, au démarrage du processus, et ne conserve aucun cache de configuration. Pour modifier un paramètre, redémarrez ou remplacez le processus Server. Un paramètre que le Server ne peut pas appliquer empêche le démarrage. L’erreur de démarrage nomme le paramètre, la valeur acceptée et la raison.
 
-Server 3.68.0 et versions ultérieures lit `DW_INVOCABLE_CARRIERS_PATH`, le chemin d’un fichier `durable-workflow.invocable-carriers.config`. Ce fichier liste les seuls points de terminaison que peuvent atteindre les appels de service liés à un transporteur invocable (`invocable_http`). Le Server le lit une seule fois au démarrage, et un fichier invalide empêche le démarrage avec un message nommant le transporteur et la règle. Consultez [transporteurs invocables d’appels de service](./invocable-carrier.md#service-call-invocable-carriers) et [Transporteurs invocables](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) dans la référence du Server.
+Le Server lit `DW_INVOCABLE_CARRIERS_PATH`, le chemin d’un fichier `durable-workflow.invocable-carriers.config`. Ce fichier liste les seuls points de terminaison que peuvent atteindre les appels de service liés à un transporteur invocable (`invocable_http`). Le Server le lit une seule fois au démarrage, et un fichier invalide empêche le démarrage avec un message nommant le transporteur et la règle. Consultez [transporteurs invocables d’appels de service](./invocable-carrier.md#service-call-invocable-carriers) et [Transporteurs invocables](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) dans la référence du Server.
 
 Le Server peut cesser d’accepter du nouveau travail quand son stockage est presque plein. Un autre programme, de votre côté, mesure le stockage et écrit le résultat dans un fichier local. Définissez `DW_STORAGE_ADMISSION_FILE` avec le chemin absolu de ce fichier et `DW_STORAGE_ADMISSION_SOURCE` avec le nom de source que le fichier doit contenir. Sans ces deux paramètres, le contrôle est désactivé. Avec un seul des deux, le Server se comporte comme si le fichier était invalide. `DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` fixe l’âge maximal du fichier : 15 secondes par défaut, de 1 à 300 autorisées.
 
@@ -54,18 +54,18 @@ Le Server lit aussi ces paramètres :
   `DW_WATERLINE_SESSION_IDLE_SECONDS` (par défaut `1800`),
   `DW_WATERLINE_ENV_NAME` et `DW_WATERLINE_ENV_COLOR` (anciens noms
   `WATERLINE_ENV_NAME` et `WATERLINE_ENV_COLOR`) : l’[interface Waterline
-  intégrée](/docs/monitoring#built-in-waterline), à partir de 3.52.1.
-- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (par défaut `false`, depuis 3.54.0) : `true` ou `1` admet une chaîne de causes dans les rapports d’échec d’activités distantes et annonce la capacité `activity_failure_cause_chain`. Toute valeur autre que `true`, `false`, `1` ou `0` empêche le démarrage. Le désactiver conserve les chaînes enregistrées et leur restriction aux lecteurs. L’ordre de déploiement est décrit dans [Chaînes de causes des échecs d’activité](/docs/failures-and-recovery#activity-failure-cause-chains).
-- Les commutateurs Avro JSON, chacun à `false` par défaut : `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`
-  (depuis 3.43.0), `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` (depuis 3.53.0),
-  `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` et `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED` (depuis
-  3.54.0), et depuis 3.55.0 `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`,
-  `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`, `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`,
-  `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` et `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`, et
-  depuis la 3.56.0 `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` et `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`.
-  Chacun accepte `true`, `false`, `1` ou `0`. Toute autre valeur, ou un commutateur activé sans les
-  commutateurs dont il dépend, empêche le démarrage. [Écrire un worker sans
-  SDK](/docs/polyglot/worker-without-sdk/#server-settings) indique ceux dont vous avez besoin.
+  intégrée](/docs/monitoring#built-in-waterline).
+- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (par défaut `false`) : `true` ou `1` admet une chaîne de causes dans les rapports d’échec d’activités distantes et annonce la capacité `activity_failure_cause_chain`. Toute valeur autre que `true`, `false`, `1` ou `0` empêche le démarrage. Le désactiver conserve les chaînes enregistrées et leur restriction aux lecteurs. L’ordre de déploiement est décrit dans [Chaînes de causes des échecs d’activité](/docs/failures-and-recovery#activity-failure-cause-chains).
+- Les commutateurs Avro JSON, chacun à `false` par défaut :
+  `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`, `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED`,
+  `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED`, `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED`,
+  `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`, `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`,
+  `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`, `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED`,
+  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`, `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` et
+  `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`. Chacun accepte `true`, `false`, `1` ou `0`. Toute
+  autre valeur, ou un commutateur activé sans les commutateurs dont il dépend, empêche le
+  démarrage. [Écrire un worker sans SDK](/docs/polyglot/worker-without-sdk/#server-settings)
+  indique ceux dont vous avez besoin.
 
 ## Prise en compte des modifications {#how-changes-take-effect}
 
@@ -189,9 +189,7 @@ Avec le serveur autonome, un ensemble distinct de limites s’applique à l’en
 
 `DW_MAX_PAYLOAD_BYTES=0` fixe un plafond de zéro octet pour les requêtes ordinaires et les achèvements de tâches de workflow : le Server refuse donc les corps non vides.
 
-Le runtime natif 3.9.2 applique la limite existante de 255 points de code Unicode aux clés de commandes signal et update durant toute l’admission. Un `request_id` multioctet de 255 caractères est accepté ; 256 caractères sont refusés sans admission. Cela corrige le [refus en octets UTF-8 de 3.9.1](https://github.com/durable-workflow/server/issues/934#issuecomment-6853943056). Utilisez le `request_id` du corps comme clé de nouvelle tentative ; l’en-tête HTTP `X-Request-Id` n’est pas une clé de commande.
-
-Les nouveaux reçus de signaux avec clé et d’updates acceptées en 3.9.2 renvoient le `request_id` littéral avec `retained:false` et `intent_verified:true`. Les reçus conservés renvoient cette clé avec `retained:true` et gardent les identités d’origine de commande, run et update. La preuve moderne d’intention indique `intent_verified:true` ; une relecture héritée compatible antérieure aux intentions indique `intent_verified:false`. Les reçus sans clé et ceux du pont restent inchangés. Consultez la [correction publiée](https://github.com/durable-workflow/server/releases/tag/3.9.2#command-keys-and-receipts) et les [clés de commande des signaux et des mises à jour](./server-api-reference.md#command-keys) pour les refus pour conflit et ambiguïté ainsi que les versions des clients qui les prennent en charge.
+Un `request_id` compte des caractères, pas des octets. Consultez [clés de commande des signaux et des mises à jour](./server-api-reference.md#command-keys).
 
 Les valeurs actuellement configurées sont publiées sous `limits` dans la réponse de `GET /api/cluster/info`, pour permettre leur découverte par les clients :
 

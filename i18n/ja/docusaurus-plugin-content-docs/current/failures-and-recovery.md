@@ -522,16 +522,6 @@ Server は、次のすべてに当てはまる場合に redrive を受け付け�
 フィンガープリントが記録されていることだけを確認します。redrive のリクエストでは、さらにそれを Worker の
 現在のフィンガープリントと比較します。
 
-### リリース履歴 {#redrive-earlier-releases}
-
-Native Server 3.7.0 は、開始時のメモと検索属性を後継に引き継ぎ、`can_redrive` を報告します。3.8.0 は
-副作用とバージョンマーカーを再利用し、3.11.0 は発火した通常のタイマーを再利用します。3.54.0 からは、
-Server がリトライされたアクティビティを再利用するため、失敗したアクティビティがリトライを使い切った
-ランも redrive でき、構造上の制限による失敗も受け付けます。
-3.74.0 からは、ローカルアクティビティ、子ワークフロー、待機したシグナル、捕捉したアクティビティの失敗、
-並列グループ、メモと検索属性の upsert、外部ペイロードストレージの結果も再利用し、
-アクティビティのタイムアウトも失敗したステップとして受け付けます。
-
 ## ワークフロー単位のリトライ {#workflow-level-retry}
 
 Server は、失敗したワークフローを自らリトライしません。アクティビティのリトライポリシーは一時的な
@@ -549,18 +539,18 @@ SDK は、大きすぎるメッセージやスタックによって Server が�
 
 ### PHP {#php-failure-report-limits}
 
-PHP SDK 3.5.0 以降は、切り詰めの印を含めて、メッセージを UTF-8 で 62 KiB、スタックを 128 KiB、任意の
+PHP SDK は、切り詰めの印を含めて、メッセージを UTF-8 で 62 KiB、スタックを 128 KiB、任意の
 メタデータの合計を 64 KiB、エンコードされたレポート全体を 1 MiB に制限します。PHP ドキュメントの
 [障害レポートのサイズ制限](https://php.durable-workflow.com/build/failures-retries/#bound-failure-diagnostics)を参照してください。
 
 ### Python {#python-failure-report-limits}
 
-Python SDK 2.11.0 以降も同じ上限を適用します。Python SDK ドキュメントの
+Python SDK も同じ上限を適用します。Python SDK ドキュメントの
 [障害レポートのサイズ制限](https://python.durable-workflow.com/reference/worker/#bounded-failure-reports)を参照してください。
 
 ### Rust {#rust-failure-report-limits}
 
-Rust SDK 4.10.1 以降も同じ上限を適用し、より低い転送上限がわかっている場合はそれを適用します。Rust ドキュメントの[上限付きの失敗レポート](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#long-error-messages)を参照してください。
+Rust SDK も同じ上限を適用し、より低い転送上限がわかっている場合はそれを適用します。Rust ドキュメントの[上限付きの失敗レポート](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#long-error-messages)を参照してください。
 
 ## アクティビティの失敗の原因チェーン {#activity-failure-cause-chains}
 
@@ -574,17 +564,17 @@ Rust SDK 4.10.1 以降も同じ上限を適用し、より低い転送上限が�
 あり、原因の型を `non_retryable_error_types` に列挙しても効果はありません。送信されるのは型と
 メッセージだけで、クラス名、スタックトレース、ソースの位置が送られることはありません。
 
-原因チェーンには、`DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` を設定した native Server 3.54.0 以降が
+原因チェーンには、Server での `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` の設定が
 必要です。この設定は既定で無効で、`true`、`false`、`1`、`0` を受け付け、それ以外の値では起動を拒否
 します。無効の間、Server は原因のリストを無視して何も通知しないため、生成側は原因を送りません。
 
-| SDK | リリース | 生成側 | 読み取り側 |
-| --- | --- | --- | --- |
-| Go | v1.0.0 以降 | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
-| PHP | 3.53.0 以降 | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
-| Python | 2.45.0 以降 | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
-| Rust | 5.13.0 以降 | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
-| TypeScript | 0.6.0 以降 | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
+| SDK | 生成側 | 読み取り側 |
+| --- | --- | --- |
+| Go | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
+| PHP | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
+| Python | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
+| Rust | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
+| TypeScript | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
 
 ### 原因チェーンをロールアウトする {#cause-chain-rollout}
 

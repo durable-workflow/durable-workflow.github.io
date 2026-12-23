@@ -125,10 +125,6 @@ async fn main() -> Result<()> {
 
 PHP 无法区分空列表和空映射。如果你的类型是 `HashMap` 或 `BTreeMap`，SDK 会将空列表当作空映射接受。
 
-### 较旧的 Server {#older-server}
-
-SDK 使用 1.20 版的 Worker 协议。如果 Server 只支持 1.19，请在客户端构建器上通过 `worker_protocol_version` 设置 `WorkerProtocolVersion::V119`。
-
 ## Rust 文档中的更多内容 {#more}
 
 | 你想了解 | 页面 |

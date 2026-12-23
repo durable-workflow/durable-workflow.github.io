@@ -48,17 +48,17 @@ cours diffèrent.
 | Processus | Processus web et CLI, plus des workers de file Laravel ou Horizon. | Processus web et CLI, plus `php artisan durable-workflow:work` et le Server. |
 | État et files | Lignes de workflows dans la base de l'application ; jobs de workflow, d'activité et de temporisateur dans les files Laravel. | Historique et état des tâches dans la persistance du Server. `DURABLE_WORKFLOW_TASK_QUEUE` désigne une file de tâches du Server, pas une connexion de file Laravel. Votre base de données n'a besoin d'aucune table de workflows. |
 | Identité des workflows et des activités | Noms de classes PHP (v1), ou alias sous `workflows.v2.types` (embarqué 2.0). | Clés de type sous forme de chaînes, comme `#[Workflow('orders.fulfill')]`, que des workers de n'importe quel langage peuvent servir. |
-| Interface opérateur | Le paquet Composer Waterline dans l'application. | [Waterline intégré au Server](/docs/monitoring/#built-in-waterline) à partir de 3.52.1, désactivé tant que vous ne l'activez pas. |
+| Interface opérateur | Le paquet Composer Waterline dans l'application. | [Waterline intégré au Server](/docs/monitoring/#built-in-waterline), désactivé tant que vous ne l'activez pas. |
 
 ## Prérequis {#requirements}
 
-La passerelle Laravel du SDK PHP 3.51.0 et des versions ultérieures nécessite
-Laravel 12.77.0 ou une version ultérieure de la branche 12.x avec PHP 8.2 ou
-ultérieur, ou Laravel 13.46.0 ou une version ultérieure de la branche 13.x avec
-PHP 8.3 ou ultérieur. Consultez les [prérequis du SDK
-PHP](/docs/polyglot/php/#install). Une ancienne application v1 peut
-nécessiter d'abord une mise à niveau du framework. Préservez son runtime v1 et
-ses exécutions ouvertes pendant cette mise à niveau.
+La passerelle Laravel du SDK PHP nécessite Laravel 12.77.0 ou une version
+ultérieure de la branche 12.x avec PHP 8.2 ou ultérieur, ou Laravel 13.46.0 ou
+une version ultérieure de la branche 13.x avec PHP 8.3 ou ultérieur. Consultez
+les [prérequis du SDK PHP](/docs/polyglot/php/#install). Une ancienne
+application v1 peut nécessiter d'abord une mise à niveau du framework.
+Préservez son runtime v1 et ses exécutions ouvertes pendant cette mise à
+niveau.
 
 ## 1. Démarrer un Server {#start-a-server}
 
@@ -134,7 +134,7 @@ relisent encore.
 | Une activité étend `Activity`, avec `execute()` (v1) ou `handle()` (embarqué 2.0). | Une classe ordinaire dotée d'une méthode `#[Activity('type.key')]` qui reçoit un `ActivityContext`. Laravel la construit : ses dépendances passent donc par le constructeur. |
 | `WorkflowStub::make(...)->start(...)` | Injectez `LaravelWorkflowClientInterface` et appelez `start()`. |
 | `$connection`, `$queue` ou `WorkflowOptions` sélectionnent une file Laravel. | Le paramètre `task_queue` ou `DURABLE_WORKFLOW_TASK_QUEUE` sélectionne une file de tâches du Server. |
-| Chaînes `'30 minutes'` dans `timer()` et `await()`. | Les mêmes chaînes, ainsi que `DateInterval` et `CarbonInterval`, à partir du SDK PHP 3.9.0. Réécrivez les chaînes ISO 8601 sous la forme `new DateInterval(...)`. Consultez les [durées](https://php.durable-workflow.com/build/workflows-activities/#durations). |
+| Chaînes `'30 minutes'` dans `timer()` et `await()`. | Les mêmes chaînes, ainsi que `DateInterval` et `CarbonInterval`. Réécrivez les chaînes ISO 8601 sous la forme `new DateInterval(...)`. Consultez les [durées](https://php.durable-workflow.com/build/workflows-activities/#durations). |
 | `WorkflowStub::fake()` | `DurableWorkflow::fake()` pour le code applicatif, et le banc de test worker du SDK pour les gestionnaires. |
 
 Choisissez délibérément les clés de type. Depuis v1, choisissez une chaîne
@@ -481,8 +481,7 @@ importer, et les workers dans d’autres langages ne peuvent pas les lire.
 Les exécutions qui se terminent bientôt peuvent rester où elles sont. Les autres
 peuvent être déplacées pendant qu’elles sont ouvertes : une exécution qui attend
 un signal, un temporisateur ou une activité continue sur le Server, avec le même
-identifiant de workflow et le même historique. Il faut pour cela Server 3.75.0
-ou plus récent.
+identifiant de workflow et le même historique.
 
 Le Server vérifie d’abord s’il peut continuer l’exécution. Sinon, il indique
 pourquoi et n’enregistre rien. Les exécutions terminées peuvent aussi être

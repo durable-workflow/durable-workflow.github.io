@@ -186,7 +186,7 @@ Server 也提供协作式 `request-cancellation` 路由。有时限清理契约�
 `input` 采用以下形式之一：
 
 - **位置参数组成的 JSON 列表。** Server 将每个元素编码为 Avro 值：JSON 整数为 `long`，带小数部分的数字为 `double`，数组为列表，对象为字符串键映射。纯 JSON 无法表示字节。
-- **不是封装的 JSON 对象。** 其成员值按文档顺序作为位置参数。
+- **不是封装的 JSON 对象。** 它就是唯一的参数。
 - **Avro 封装** `{"codec": "avro", "blob": "<base64>"}`，其 Value 为参数列表。用于字节，或你自行编码的值。
 - **Avro JSON 封装** `{"codec": "avro-json", "value": …}`，用于 `GET /api/cluster/info` 公布了 Avro JSON 入口成员的路由。参见 [用于 JSON 的 Server 设置](./worker-without-sdk.md#server-settings)。
 - **运行时外部负载引用**（见下文），用于超过命名空间外部负载阈值的参数。
@@ -202,7 +202,7 @@ Server 也提供协作式 `request-cancellation` 路由。有时限清理契约�
 
 ### 信号与更新命令键 {#command-keys}
 
-信号或更新请求体中的 `request_id` 是工作流实例上的命令键。原生 Server 3.9.2 及更高版本应用此契约，并在 `GET /api/cluster/info` 中以 `capabilities.command_request_keys` 公布。`X-Request-Id` 和 `X-Correlation-Id` 请求头仅用于关联。不带请求体 `request_id` 的请求始终是新命令。
+信号或更新请求体中的 `request_id` 是工作流实例上的命令键。`X-Request-Id` 和 `X-Correlation-Id` 请求头仅用于关联。不带请求体 `request_id` 的请求始终是新命令。
 
 - **相同意图。** 使用相同键、操作、名称、类型化参数和运行目标的重试会返回原始回执，且不写入任何内容。回执保留原始的 `command_id`、`run_id`，对于更新还保留 `update_id`，并带有 `retained: true` 和 `intent_verified: true`。全新准入报告 `retained: false`。Server 在检查运行之前先查找回执，因此在运行关闭或继续为新运行之后的重试仍能拿到它。类型化值按原样精确比较：`1`、`1.0` 和 `"1"` 互不相同，而映射的键顺序无关紧要。
 - **不同意图。** 相同键配合不同的名称、参数或运行目标会被拒绝，返回 `409`、`reason: "request_id_conflict"` 和 `outcome: "rejected_request_id_conflict"`。`retained_command_id` 指出原始命令，`conflict` 列出不同的部分（`name`、`arguments` 或 `target_or_arguments`）。不会写入任何内容，该键仍保留其原始回执。绝不要原样重发此请求：发送原始输入以读取回执，或为新输入使用新键。
@@ -211,18 +211,16 @@ Server 也提供协作式 `request-cancellation` 路由。有时限清理契约�
 - **键格式。** 键的长度为 1 到 255 个 Unicode 字符，不透明且区分大小写，不做规范化。空键或更长的键会被拒绝，不予准入。
 - **生命周期。** 被拒绝的信号（例如 `run_not_active`）不会占用其键。键的有效期与其命令被保留的时间相同。当保留策略清理某个运行的详细信息后，之后使用该键的请求就是新命令。
 
-在 3.9.0 之前，重复的信号键会记录第二个信号，而以更改后参数重试的更新会返回原始回执。
-
 官方客户端在发送之前选择或生成键，因此键在响应丢失后依然存在：
 
 | 客户端 | 提供键 | 拒绝 |
 | --- | --- | --- |
-| Go SDK 1.0.0+ | `client.SignalWithRequestID()` 和 `client.PrepareSignal()` 接受一个键；`client.Signal()` 不发送键。`client.StartUpdate()` 和 `client.PrepareUpdate()` 上的 `UpdateOptions.RequestID`。否则 `StartUpdate()` 每次调用生成一个 `sdk-go-update-…` 键。 | `*client.Error`，其 `Code` 为 `request_id_conflict` 或 `request_id_ambiguous`。`*client.UpdateRequestError` 保留该更新的 `RequestID`。 |
-| PHP SDK 3.17.0+ | `Client::signalWorkflow()`、`updateWorkflow()` 和 `updateWorkflowReceipt()` 的 `requestId` 参数，或句柄 `signal()` 和 `update()` 的同名参数。否则每次调用使用一个 `sdk-php-signal-…` 或 `sdk-php-update-…` 键。 | `SignalFailed` 或 `UpdateFailed`：`isRequestIdConflict()`，配合 `conflict()` 和 `retainedCommandId()`；从 PHP SDK 3.21.0 起提供 `isRequestIdAmbiguous()` |
-| Python SDK 2.19.1+ | `Client.signal_workflow()`、`update_workflow()`、`handle.signal()` 和 `handle.update()` 上的 `request_id=`。否则每次调用使用一个 `sdk-python-signal-…` 或 `sdk-python-update-…` 键。 | `SignalFailed` 或 `UpdateFailed`，其 `reason` 为 `request_id_conflict` 或 `request_id_ambiguous`，另带 `request_id` 和 `details` |
-| Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`、`update_workflow()`、`update_workflow_receipt()` 以及对应的 `WorkflowHandle` 方法。`Client::generate_signal_request_id()` 和 `generate_update_request_id()` 可预先返回一个键。 | `Error::request_id_conflict()` 和 `Error::request_id_ambiguous()` |
-| TypeScript SDK 0.1.1+ | `handle.update()`、`client.signalWithStart()` 以及（从 0.2.0 起）`handle.signalWithOptions()` 选项中的 `requestId`。否则每次调用使用一个 `sdk-typescript-…` 键。0.2.0 之前，`handle.signal()` 不发送键。 | `reason` 为 `request_id_conflict` 或 `request_id_ambiguous` 的 `ServerError` |
-| CLI 2.11.0+ | `workflow:signal` 和 `workflow:update` 上的 `--request-id`。否则每次调用使用一个 `cli-signal-…` 或 `cli-update-…` 键。 | `request_id_conflict` 以退出码 `9` 退出，`request_id_ambiguous` 以退出码 `10` 退出 |
+| Go SDK | `client.SignalWithRequestID()` 和 `client.PrepareSignal()` 接受一个键；`client.Signal()` 不发送键。`client.StartUpdate()` 和 `client.PrepareUpdate()` 上的 `UpdateOptions.RequestID`。否则 `StartUpdate()` 每次调用生成一个 `sdk-go-update-…` 键。 | `*client.Error`，其 `Code` 为 `request_id_conflict` 或 `request_id_ambiguous`。`*client.UpdateRequestError` 保留该更新的 `RequestID`。 |
+| PHP SDK | `Client::signalWorkflow()`、`updateWorkflow()` 和 `updateWorkflowReceipt()` 的 `requestId` 参数，或句柄 `signal()` 和 `update()` 的同名参数。否则每次调用使用一个 `sdk-php-signal-…` 或 `sdk-php-update-…` 键。 | `SignalFailed` 或 `UpdateFailed`：`isRequestIdConflict()`，配合 `conflict()` 和 `retainedCommandId()`；`isRequestIdAmbiguous()` |
+| Python SDK | `Client.signal_workflow()`、`update_workflow()`、`handle.signal()` 和 `handle.update()` 上的 `request_id=`。否则每次调用使用一个 `sdk-python-signal-…` 或 `sdk-python-update-…` 键。 | `SignalFailed` 或 `UpdateFailed`，其 `reason` 为 `request_id_conflict` 或 `request_id_ambiguous`，另带 `request_id` 和 `details` |
+| Rust SDK | `Client::signal_workflow_with_request_id()`、`update_workflow()`、`update_workflow_receipt()` 以及对应的 `WorkflowHandle` 方法。`Client::generate_signal_request_id()` 和 `generate_update_request_id()` 可预先返回一个键。 | `Error::request_id_conflict()` 和 `Error::request_id_ambiguous()` |
+| TypeScript SDK | `handle.update()`、`client.signalWithStart()` 和 `handle.signalWithOptions()` 选项中的 `requestId`。否则每次调用使用一个 `sdk-typescript-…` 键。 | `reason` 为 `request_id_conflict` 或 `request_id_ambiguous` 的 `ServerError` |
+| CLI | `workflow:signal` 和 `workflow:update` 上的 `--request-id`。否则每次调用使用一个 `cli-signal-…` 或 `cli-update-…` 键。 | `request_id_conflict` 以退出码 `9` 退出，`request_id_ambiguous` 以退出码 `10` 退出 |
 
 Go、PHP、Rust、TypeScript 和 CLI 每个信号或更新只发送一次，从不自行重发。Python 的传输重试策略会以相同的键重发。生成的键只存在于该次调用中，因此当重试需要在进程重启后继续时，请保存你自己的键。使用相同的键和相同的输入重试：
 
@@ -274,17 +272,10 @@ match client
 dw workflow:signal order-123 approve --input='["Grace"]' --request-id=approve-order-123
 ```
 
-对于保留的回执，CLI 会打印 `Retained: yes`。从 CLI 2.11.0 起，旧版回执会打印
-`Intent Verified: no (legacy receipt; the Server did not compare this command's intent with it)`。
+对于保留的回执，CLI 会打印 `Retained: yes`。
 命令键只保证信号或更新被准入一次，并不能让工作流的活动效果恰好发生一次，因此对外部效果仍需保持应用层幂等性。
 
 ### 原生已触发定时器重驱动与重放时钟 {#native-redrive-timers}
-
-:::note 原生 Server 3.11.0 起可用
-
-原生 Server [3.11.0](https://github.com/durable-workflow/server/releases/tag/3.11.0) 接受已完成的简单定时器，并写入本节所述的重放时钟。更早的原生版本以 `unsupported_history` 拒绝已触发定时器。
-
-:::
 
 对于其他条件合格、在活动处失败的运行，新源码接受失败之前已完成的简单定时器。其唯一的步骤必须恰好包含一对按顺序排列的 `TimerScheduled` / `TimerFired`，且源 `timer_id` 相同。后继运行用一个新的共享定时器 ID 写入这对事件，不创建定时器行或任务，并从失败活动处恢复，不再等待该定时器。源历史保持不变。
 
@@ -297,13 +288,11 @@ dw workflow:signal order-123 approve --input='["Grace"]' --request-id=approve-or
 
 已取消定时器仍为 `unsupported_history`。步骤冲突、缺口和无效失败边界继续使用现有明确拒绝。重驱动复用的其他步骤和所有拒绝原因见[失败的运行何时可以 redrive](../failures-and-recovery.md#redrive-eligibility)。Describe 与重驱动共享结构资格；请求重驱动时仍执行现有 Worker 指纹比较。
 
-[实际 PHP/Python/Rust 冷 Worker 验证组](https://github.com/durable-workflow/server/issues/980#issuecomment-6865541932)必须在冷替换和重复重驱动期间保持相同工作流定义/指纹。它将完整精度解析的 UTC 时刻与实际观察到的、含非零小数部分的源 `TimerFired` 比较，保留源历史，并检查原始回调次数、新定时器标识以及没有重复定时器工作。仅显示整秒不能证明该精度；不得改写已安装环境的历史来制造结果。使用受控时间戳的源码测试是独立证据。
-
-使用已发布 SDK 的已安装冷 worker 回执已在原生 Server 3.11.0 上通过：PHP SDK 3.18.3、Python SDK 2.17.2 和 Rust SDK 4.18.0（[Server #980](https://github.com/durable-workflow/server/issues/980)）。Server 以毫秒精度存储这些时钟。[Core 的精度/参考后续工作](https://github.com/durable-workflow/workflow/issues/992)在 [Server #980](https://github.com/durable-workflow/server/issues/980) 下单独跟踪。该变更不会给未声明支持的 SDK 增加普通入口时钟支持；未修改的 SDK 无须仅为版本号对齐而发布。协议、OpenAPI 和目录结构不变。
+Server 以毫秒精度存储这些时钟。
 
 ## 启动独立活动 {#standalone-activities}
 
-独立活动直接在 SDK Worker 上执行。原生 Server 从 3.14.0 起支持以下重复启动策略。使用 `POST /api/activities` 启动已注册类型的活动。`GET /api/activities` 列出任务，`GET /api/activities/{activity_id}` 查看当前执行。轮询此路由直到进入终止状态，即可读取结果或失败信息。
+独立活动直接在 SDK Worker 上执行。使用 `POST /api/activities` 启动已注册类型的活动。`GET /api/activities` 列出任务，`GET /api/activities/{activity_id}` 查看当前执行。轮询此路由直到进入终止状态，即可读取结果或失败信息。
 
 ```bash
 curl -X POST "$SERVER/api/activities" \
@@ -322,7 +311,7 @@ curl -X POST "$SERVER/api/activities" \
 
 新建执行返回 HTTP 201。ID 仍处于活动状态时，默认的 `fail` 策略返回 HTTP 409 和 `activity_already_started`。使用同一 ID 和 `use-existing` 重试会返回 HTTP 200 及原有的运行 ID 和执行 ID。原来的输入与活动类型保持不变。对于已经结束的 ID，两种策略都会启动新的运行。每项不同的任务都应使用唯一 ID。
 
-请求大小默认上限为 2 MiB。超出上限返回 HTTP 413 `payload_too_large`。对于大输入，请使用命名空间的外部负载存储。存储准入、队列排空和 Server 保留策略仍然适用。未知的活动 ID 返回 HTTP 404。[字段、截止时间和保留规则](https://github.com/durable-workflow/server/blob/3.19.0/docs/server-reference.md#standalone-activities)
+请求大小默认上限为 2 MiB。超出上限返回 HTTP 413 `payload_too_large`。对于大输入，请使用命名空间的外部负载存储。存储准入、队列排空和 Server 保留策略仍然适用。未知的活动 ID 返回 HTTP 404。[字段、截止时间和保留规则](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#standalone-activities)
 
 ## 命名空间与存储 {#namespace-and-storage}
 
@@ -334,8 +323,8 @@ curl -X POST "$SERVER/api/activities" \
 | `POST` | `/api/namespaces` | 创建命名空间。 |
 | `GET` | `/api/namespaces/{namespace}` | 描述命名空间保留期、元数据及存储策略。 |
 | `PUT` | `/api/namespaces/{namespace}` | 更新命名空间元数据或保留期。 |
-| `POST` | `/api/namespaces/{namespace}/retention-plan` | 预览拟议的保留策略而不应用。原生 Server 3.30.0 及更高版本。 |
-| `POST` | `/api/namespaces/{namespace}/retention-plan/apply` | 仅在计划仍然有效时应用计划中的保留策略。原生 Server 3.30.0 及更高版本。 |
+| `POST` | `/api/namespaces/{namespace}/retention-plan` | 预览拟议的保留策略而不应用。 |
+| `POST` | `/api/namespaces/{namespace}/retention-plan/apply` | 仅在计划仍然有效时应用计划中的保留策略。 |
 | `PUT` | `/api/namespaces/{namespace}/external-storage` | 配置命名空间外部负载存储策略。 |
 | `POST` | `/api/storage/test` | 通过配置的外部存储驱动，往返测试小型和大型负载。 |
 
@@ -557,9 +546,9 @@ Worker 应将租约 ID、尝试、任务 ID 和心跳端点视为 Server 签发�
 
 SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次起更改了一条运行时排序规则。此后重放遵循已记录的标志，而不是 Worker 的当前代码，因此修复永远不会改变已有历史的含义。
 
-**读取方。** 当 Worker 在 Worker 协议 1.24 下于注册的 `capability_manifest` 中与 `workflow_task_turns` 一同提供 `sdk_behavior_flags_reader`，且注册响应予以确认时，该 Worker 即可读取标志。带标志的工作流任务、查询或更新校验只会发往这样的注册。读取方随 Go SDK v0.18.0、PHP SDK 3.54.0、Python SDK 2.46.0 和 Rust SDK 5.14.0 提供。
+**读取方。** 当 Worker 在 Worker 协议 1.24 下于注册的 `capability_manifest` 中与 `workflow_task_turns` 一同提供 `sdk_behavior_flags_reader`，且注册响应予以确认时，该 Worker 即可读取标志。带标志的工作流任务、查询或更新校验只会发往这样的注册。
 
-**何时可以写入标志。** 3.56.0 及更早的 Server 版本会持久化、重放、导出和导入标志，但拒绝所有提议。之后的版本接受提议，并在 `worker_protocol.server_capabilities` 中公布 `sdk_behavior_flags_authoring`，与读取方能力分开。注册响应只会在读取方确认旁携带它。Server 仅在以下情况下记录提议：
+**提议标志。** Server 在 `worker_protocol.server_capabilities` 中公布 `sdk_behavior_flags_authoring`，与读取方能力分开。注册响应只会在读取方确认旁携带它。Server 仅在以下情况下记录提议：
 
 - 提议随推进型工作流任务完成到达，而不是随检查点到达；
 - 领取的任务是一个逻辑工作流轮次，即该运行使用受跟踪的轮次；
@@ -614,7 +603,7 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 
 ### 调度派发摘要的权威 {#schedule-dispatch-summary}
 
-已发布的原生 Server 3.10.0 为调度列表项和 describe 响应添加完整的 `dispatch_summary`，包含 `version: 1`、`state`、`last_outcome`、`buffered_actions_count`。旧 producer 省略该字段；空列表不代表支持。应检查完整字段，而不是根据版本推断。[标签固定的调度契约](https://github.com/durable-workflow/server/blob/3.10.0/docs/server-reference.md#schedules)定义确切结构。
+Server 为调度列表项和 describe 响应添加完整的 `dispatch_summary`，包含 `version: 1`、`state`、`last_outcome`、`buffered_actions_count`。[调度契约](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#schedules)定义确切结构。
 
 | 状态 | 最近结果 | 当前缓冲数量 |
 |---|---|---|

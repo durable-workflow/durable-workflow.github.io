@@ -95,9 +95,6 @@ El token de un perfil solo se envía al Server de ese perfil. Si indicas otro,
 con `--server` o una variable, `dw` continúa sin el token y te lo avisa. Pasa
 `--token` si ese Server necesita uno.
 
-Antes de `dw` 2.41.0, las variables tenían prioridad sobre `--env`, y un token
-guardado se enviaba a cualquier Server.
-
 ## Un Server para desarrollo {#server-start-dev}
 
 ```bash
@@ -132,10 +129,6 @@ página.
 `--input='["order-1042"]'`. Puedes omitir los corchetes cuando el único
 argumento es un objeto. `--input-file` lee lo mismo de un archivo, o de la
 entrada estándar con `-`.
-
-El Server [cambia algunos valores de la entrada
-JSON](./server-api-reference.md#json-input), por ejemplo, una cadena vacía. Un
-SDK los envía sin cambios.
 
 ## En scripts {#scripts}
 

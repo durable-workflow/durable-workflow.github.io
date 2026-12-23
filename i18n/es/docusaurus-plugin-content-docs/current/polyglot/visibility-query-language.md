@@ -139,6 +139,6 @@ Una expresión reconocida que falla al analizarse, resolver campos o comprobar t
 
 ## Waterline {#mode-support}
 
-En Waterline 2.24.0, abra los filtros de la lista de workflows e introduzca una expresión en **Visibility Query**. Guarde la vista para reutilizar la expresión junto con los demás filtros. Waterline envía la expresión al Server para el espacio de nombres seleccionado.
+En Waterline, abra los filtros de la lista de workflows e introduzca una expresión en **Visibility Query**. Guarde la vista para reutilizar la expresión junto con los demás filtros. Waterline envía la expresión al Server para el espacio de nombres seleccionado.
 
 La referencia sigue el [parser nativo publicado y sus pruebas unitarias](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs), la [implementación de paginación HTTP](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs) y las [pruebas de la API de listado](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs).

@@ -51,18 +51,13 @@ Los SDK añaden la ruta `/api` por su cuenta.
 
 ## Qué SDK las leen {#sdk-support}
 
-| SDK | Lee el entorno | Primera versión con estos nombres |
-| --- | --- | --- |
-| Go | La [integración con Laravel Go](./go.md#laravel-go). El SDK principal no lee el entorno: pasa los valores a `client.Config` y `worker.Config`. | Integración con Laravel Go v0.10.0 |
-| PHP | El [puente Laravel](./php.md#laravel-and-symfony-bridges), mediante su `config/durable-workflow.php` publicado. Un `Client` independiente del framework no lee el entorno. | SDK PHP 3.51.0 |
-| Python | [`Client.from_env()`](https://python.durable-workflow.com/guides/client/#settings-from-the-environment) y `EnvironmentConfig.from_env()`. Construir `Client(...)` directamente no lee el entorno. | SDK de Python 2.44.0 |
-| Rust | La [integración `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md). El SDK principal no lee el entorno: pasa los valores a `Client::builder`. | `durable-workflow-laravel` 0.7.0 |
-| TypeScript | Ninguna. Pasa los valores a `Client` y `Worker`, leyendo estos nombres de `process.env` o del equivalente de tu runtime si los quieres. | No aplica |
-
-Una aplicación Laravel en PHP cuyo `config/durable-workflow.php` se publicó con
-una versión anterior del SDK sigue leyendo los nombres con los que se publicó.
-Vuelve a publicar la configuración o copia sus entradas `runtime_url` y
-`namespace` de la configuración del paquete.
+| SDK | Lee el entorno |
+| --- | --- |
+| Go | La [integración con Laravel Go](./go.md#laravel-go). El SDK principal no lee el entorno: pasa los valores a `client.Config` y `worker.Config`. |
+| PHP | El [puente Laravel](./php.md#laravel-and-symfony-bridges), mediante su `config/durable-workflow.php` publicado. Un `Client` independiente del framework no lee el entorno. |
+| Python | [`Client.from_env()`](https://python.durable-workflow.com/guides/client/#settings-from-the-environment) y `EnvironmentConfig.from_env()`. Construir `Client(...)` directamente no lee el entorno. |
+| Rust | La [integración `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md). El SDK principal no lee el entorno: pasa los valores a `Client::builder`. |
+| TypeScript | Ninguna. Pasa los valores a `Client` y `Worker`, leyendo estos nombres de `process.env` o del equivalente de tu runtime si los quieres. |
 
 ## Alias aceptados {#aliases}
 

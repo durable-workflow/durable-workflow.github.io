@@ -187,7 +187,7 @@ Server は協調的な `request-cancellation` ルートも提供します。時�
 `input` は次のいずれかの形式を取ります。
 
 - **位置引数の JSON リスト。** Server は各要素を Avro 値にエンコードします。JSON の整数は `long`、小数部を持つ数値は `double`、配列はリスト、オブジェクトは文字列キーのマップになります。通常の JSON ではバイト列を表現できません。
-- **エンベロープではない JSON オブジェクト。** そのメンバーの値が、ドキュメント内の順序で位置引数になります。
+- **エンベロープではない JSON オブジェクト。** オブジェクト全体が唯一の引数になります。
 - **Avro エンベロープ** `{"codec": "avro", "blob": "<base64>"}`。その Value は引数のリストです。バイト列や自分でエンコードした値に使います。
 - **Avro JSON エンベロープ** `{"codec": "avro-json", "value": …}`。`GET /api/cluster/info` が Avro JSON 受信メンバーを通知しているルートで使えます。[JSON 用の Server 設定](./worker-without-sdk.md#server-settings)を参照してください。
 - **ランタイム外部ペイロード参照**（下記）。名前空間の外部ペイロードしきい値を超える引数に使います。
@@ -203,7 +203,7 @@ Server は協調的な `request-cancellation` ルートも提供します。時�
 
 ### シグナルと更新のコマンドキー {#command-keys}
 
-シグナルまたは更新の本文にある `request_id` は、ワークフローインスタンス上のコマンドキーです。native Server 3.9.2 以降はこの契約を適用し、`GET /api/cluster/info` の `capabilities.command_request_keys` として通知します。`X-Request-Id` と `X-Correlation-Id` ヘッダーは相関情報にすぎません。本文に `request_id` がないリクエストは常に新しいコマンドです。
+シグナルまたは更新の本文にある `request_id` は、ワークフローインスタンス上のコマンドキーです。`X-Request-Id` と `X-Correlation-Id` ヘッダーは相関情報にすぎません。本文に `request_id` がないリクエストは常に新しいコマンドです。
 
 - **同じ意図。** 同じキー、操作、名前、型付き引数、実行対象での再試行は、元の受領記録を返し、何も書き込みません。受領記録は元の `command_id`、`run_id`、および更新の場合は `update_id` を保持し、`retained: true` と `intent_verified: true` を伴います。新規の受理では `retained: false` を返します。Server は実行を確認する前に受領記録を探すため、実行が終了した後や continue-as-new した後の再試行でも受領記録を取得できます。型付きの値は厳密に比較されます。`1`、`1.0`、`"1"` は異なる値として扱われますが、マップのキーの順序は問いません。
 - **異なる意図。** 同じキーで名前、引数、実行対象のいずれかが異なる場合は、`409`、`reason: "request_id_conflict"`、`outcome: "rejected_request_id_conflict"` で拒否されます。`retained_command_id` は元のコマンドを示し、`conflict` は異なる部分（`name`、`arguments`、`target_or_arguments`）を列挙します。何も書き込まれず、キーは元の受領記録を保持し続けます。このリクエストを変更せずに再送しないでください。受領記録を読むには元の入力を送り、新しい入力には新しいキーを使います。
@@ -212,18 +212,16 @@ Server は協調的な `request-cancellation` ルートも提供します。時�
 - **キーの形式。** キーは 1〜255 文字の Unicode 文字列で、不透明かつ大文字小文字を区別し、正規化されません。空のキーやそれより長いキーは、受理されずに拒否されます。
 - **有効期間。** `run_not_active` などで拒否されたシグナルは、そのキーを予約しません。キーはそのコマンドが保持されている間だけ有効です。保持期間の処理で実行の詳細が削除されると、後でそのキーを使ったリクエストは新しいコマンドになります。
 
-3.9.0 より前では、シグナルキーを繰り返すと2つ目のシグナルが記録され、引数を変えて再試行した更新は元の受領記録を返していました。
-
 公式クライアントは送信前にキーを選択または生成するため、応答を失ってもキーは残ります。
 
 | クライアント | キーの指定 | 拒否 |
 | --- | --- | --- |
-| Go SDK 1.0.0+ | `client.SignalWithRequestID()` と `client.PrepareSignal()` はキーを受け取り、`client.Signal()` はキーを送らない。`client.StartUpdate()` と `client.PrepareUpdate()` では `UpdateOptions.RequestID`。指定しない場合、`StartUpdate()` は呼び出しごとに `sdk-go-update-…` のキーを1つ生成。 | `Code` が `request_id_conflict` または `request_id_ambiguous` の `*client.Error`。`*client.UpdateRequestError` は更新の `RequestID` を保持する |
-| PHP SDK 3.17.0+ | `Client::signalWorkflow()`、`updateWorkflow()`、`updateWorkflowReceipt()`、またはハンドルの `signal()` と `update()` の `requestId` 引数。指定しない場合は呼び出しごとに `sdk-php-signal-…` または `sdk-php-update-…` のキーを1つ生成。 | `SignalFailed` または `UpdateFailed`: `conflict()` と `retainedCommandId()` を伴う `isRequestIdConflict()`。PHP SDK 3.21.0 からは `isRequestIdAmbiguous()` |
-| Python SDK 2.19.1+ | `Client.signal_workflow()`、`update_workflow()`、`handle.signal()`、`handle.update()` の `request_id=`。指定しない場合は呼び出しごとに `sdk-python-signal-…` または `sdk-python-update-…` のキーを1つ生成。 | `reason` が `request_id_conflict` または `request_id_ambiguous` の `SignalFailed` または `UpdateFailed`。`request_id` と `details` を含む |
-| Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`、`update_workflow()`、`update_workflow_receipt()` と、対応する `WorkflowHandle` のメソッド。`Client::generate_signal_request_id()` と `generate_update_request_id()` は事前にキーを返す。 | `Error::request_id_conflict()` と `Error::request_id_ambiguous()` |
-| TypeScript SDK 0.1.1+ | `handle.update()`、`client.signalWithStart()`、および 0.2.0 以降の `handle.signalWithOptions()` のオプションの `requestId`。指定しない場合は呼び出しごとに `sdk-typescript-…` キーを一つ使う。0.2.0 より前では `handle.signal()` はキーを送らない。 | `reason` が `request_id_conflict` または `request_id_ambiguous` の `ServerError` |
-| CLI 2.11.0+ | `workflow:signal` と `workflow:update` の `--request-id`。指定しない場合は呼び出しごとに `cli-signal-…` または `cli-update-…` のキーを1つ生成。 | `request_id_conflict` は終了コード `9`、`request_id_ambiguous` は `10` |
+| Go SDK | `client.SignalWithRequestID()` と `client.PrepareSignal()` はキーを受け取り、`client.Signal()` はキーを送らない。`client.StartUpdate()` と `client.PrepareUpdate()` では `UpdateOptions.RequestID`。指定しない場合、`StartUpdate()` は呼び出しごとに `sdk-go-update-…` のキーを1つ生成。 | `Code` が `request_id_conflict` または `request_id_ambiguous` の `*client.Error`。`*client.UpdateRequestError` は更新の `RequestID` を保持する |
+| PHP SDK | `Client::signalWorkflow()`、`updateWorkflow()`、`updateWorkflowReceipt()`、またはハンドルの `signal()` と `update()` の `requestId` 引数。指定しない場合は呼び出しごとに `sdk-php-signal-…` または `sdk-php-update-…` のキーを1つ生成。 | `SignalFailed` または `UpdateFailed`: `conflict()` と `retainedCommandId()` を伴う `isRequestIdConflict()`。`isRequestIdAmbiguous()` |
+| Python SDK | `Client.signal_workflow()`、`update_workflow()`、`handle.signal()`、`handle.update()` の `request_id=`。指定しない場合は呼び出しごとに `sdk-python-signal-…` または `sdk-python-update-…` のキーを1つ生成。 | `reason` が `request_id_conflict` または `request_id_ambiguous` の `SignalFailed` または `UpdateFailed`。`request_id` と `details` を含む |
+| Rust SDK | `Client::signal_workflow_with_request_id()`、`update_workflow()`、`update_workflow_receipt()` と、対応する `WorkflowHandle` のメソッド。`Client::generate_signal_request_id()` と `generate_update_request_id()` は事前にキーを返す。 | `Error::request_id_conflict()` と `Error::request_id_ambiguous()` |
+| TypeScript SDK | `handle.update()`、`client.signalWithStart()`、`handle.signalWithOptions()` のオプションの `requestId`。指定しない場合は呼び出しごとに `sdk-typescript-…` キーを一つ使う。 | `reason` が `request_id_conflict` または `request_id_ambiguous` の `ServerError` |
+| CLI | `workflow:signal` と `workflow:update` の `--request-id`。指定しない場合は呼び出しごとに `cli-signal-…` または `cli-update-…` のキーを1つ生成。 | `request_id_conflict` は終了コード `9`、`request_id_ambiguous` は `10` |
 
 Go、PHP、Rust、TypeScript、CLI は、各シグナルや更新を一度だけ送り、自動で再送することはありません。Python のトランスポート再試行ポリシーは同じキーで再送します。生成されたキーはその呼び出しの中にしか存在しないため、プロセスの再起動後も再試行を続ける必要がある場合は、自分のキーを保存してください。再試行は同じキーと同じ入力で行います。
 
@@ -275,17 +273,9 @@ match client
 dw workflow:signal order-123 approve --input='["Grace"]' --request-id=approve-order-123
 ```
 
-CLI は保持済みの受領記録に対して `Retained: yes` と表示します。CLI 2.11.0 からは、レガシーの受領記録に対して
-`Intent Verified: no (legacy receipt; the Server did not compare this command's intent with it)`
-と表示します。コマンドキーはシグナルや更新を一度だけ受理させます。ワークフローのアクティビティによる作用を厳密に1回にするものではないため、外部への作用にはアプリケーション側の冪等性を維持してください。
+CLI は保持済みの受領記録に対して `Retained: yes` と表示します。コマンドキーはシグナルや更新を一度だけ受理させます。ワークフローのアクティビティによる作用を厳密に1回にするものではないため、外部への作用にはアプリケーション側の冪等性を維持してください。
 
 ### 発火済みタイマーの native redrive とリプレイクロック {#native-redrive-timers}
-
-:::note native Server 3.11.0 から利用可能
-
-native Server [3.11.0](https://github.com/durable-workflow/server/releases/tag/3.11.0) は、完了した単純タイマーを受け入れ、このセクションで説明するリプレイクロックを書き込みます。以前の native リリースは、発火済みタイマーを `unsupported_history` で拒否します。
-
-:::
 
 他の条件を満たし、アクティビティで失敗した実行では、新しいソースはその失敗前に完了した単純タイマーを受け入れます。一意のステップに、元の `timer_id` が一致する順序どおりの `TimerScheduled` / `TimerFired` が正確に一組必要です。後続実行は新しい共通タイマー ID でペアを書き込み、タイマー行やタイマータスクを作らず、再度タイマーを待たずに失敗したアクティビティから再開します。元の履歴は変更されません。
 
@@ -298,13 +288,11 @@ native Server [3.11.0](https://github.com/durable-workflow/server/releases/tag/3
 
 キャンセル済みタイマーは引き続き `unsupported_history` です。ステップの衝突、欠落、無効な失敗境界は既存の明示的な拒否を維持します。redrive が再利用するほかのステップとすべての拒否は、[失敗したランを redrive できる条件](../failures-and-recovery.md#redrive-eligibility)に記載しています。Describe と redrive は構造上の適格性を共有し、redrive リクエスト時には既存の Worker フィンガープリント比較も適用します。
 
-[実際の PHP/Python/Rust コールド Worker コホート](https://github.com/durable-workflow/server/issues/980#issuecomment-6865541932)は、コールド置換と繰り返し redrive で同じワークフロー定義/フィンガープリントを維持する必要があります。非ゼロ小数部を持つ元の `TimerFired` の観測時刻と、完全精度で解析した UTC 時点を比較し、元履歴を保持して元の callback 数、新しいタイマー ID、タイマー処理の再実行がないことを確認します。秒単位の表示では精度を検証できず、その結果を作るためにインストール済み環境の履歴を書き換えてはいけません。制御した時刻を使うソーステストは別の証拠です。
-
-公開済み SDK をインストールしたコールドワーカーの記録は、native Server 3.11.0 に対して PHP SDK 3.18.3、Python SDK 2.17.2、Rust SDK 4.18.0 のすべてで成功しています（[Server #980](https://github.com/durable-workflow/server/issues/980)）。Server はこれらのクロックをミリ秒精度で保存します。[Core の精度/参照の追跡](https://github.com/durable-workflow/workflow/issues/992)は [Server #980](https://github.com/durable-workflow/server/issues/980) の下で別扱いです。この変更は通常エントリーのクロック対応を宣言しない SDK にその対応を追加しません。変更のない SDK は番号合わせだけのリリースを必要としません。プロトコル、OpenAPI、カタログの形は変わりません。
+Server はこれらのクロックをミリ秒精度で保存します。
 
 ## スタンドアロンアクティビティを開始する {#standalone-activities}
 
-スタンドアロンアクティビティは SDK Worker 上で直接実行されます。ネイティブ Server 3.14.0 以降は以下の重複ポリシーを受け付けます。登録済みの型を指定して `POST /api/activities` で開始します。`GET /api/activities` でジョブを一覧表示し、`GET /api/activities/{activity_id}` で現在の実行を確認できます。このルートをポーリングし、終了状態で結果または失敗を確認します。
+スタンドアロンアクティビティは SDK Worker 上で直接実行されます。登録済みの型を指定して `POST /api/activities` で開始します。`GET /api/activities` でジョブを一覧表示し、`GET /api/activities/{activity_id}` で現在の実行を確認できます。このルートをポーリングし、終了状態で結果または失敗を確認します。
 
 ```bash
 curl -X POST "$SERVER/api/activities" \
@@ -323,7 +311,7 @@ curl -X POST "$SERVER/api/activities" \
 
 新しい実行は HTTP 201 を返します。実行中の ID に対して既定の `fail` は HTTP 409 と `activity_already_started` を返します。同じ ID と `use-existing` で再試行すると HTTP 200 と既存のラン ID および実行 ID が返ります。元の入力と型が保持されます。終了済みの ID はどちらのポリシーでも新しいランを開始します。別のジョブには一意の ID を使用してください。
 
-リクエストの既定上限は 2 MiB です。上限を超えると HTTP 413 `payload_too_large` が返ります。大きな入力には名前空間の外部ペイロードストレージを使用します。ストレージの受け入れ制御、キューのドレインおよび Server の保持ポリシーが適用されます。不明な ID は HTTP 404 を返します。[フィールド、期限、保持](https://github.com/durable-workflow/server/blob/3.19.0/docs/server-reference.md#standalone-activities)
+リクエストの既定上限は 2 MiB です。上限を超えると HTTP 413 `payload_too_large` が返ります。大きな入力には名前空間の外部ペイロードストレージを使用します。ストレージの受け入れ制御、キューのドレインおよび Server の保持ポリシーが適用されます。不明な ID は HTTP 404 を返します。[フィールド、期限、保持](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#standalone-activities)
 
 ## 名前空間とストレージ {#namespace-and-storage}
 
@@ -335,8 +323,8 @@ curl -X POST "$SERVER/api/activities" \
 | `POST` | `/api/namespaces` | 名前空間を作成。 |
 | `GET` | `/api/namespaces/{namespace}` | 保持、メタデータ、ストレージポリシーを説明。 |
 | `PUT` | `/api/namespaces/{namespace}` | メタデータ・保持を更新。 |
-| `POST` | `/api/namespaces/{namespace}/retention-plan` | 提案した保持ポリシーを適用せずにプレビュー。ネイティブ Server 3.30.0 以降。 |
-| `POST` | `/api/namespaces/{namespace}/retention-plan/apply` | 計画がまだ有効な間だけ、計画した保持ポリシーを適用。ネイティブ Server 3.30.0 以降。 |
+| `POST` | `/api/namespaces/{namespace}/retention-plan` | 提案した保持ポリシーを適用せずにプレビュー。 |
+| `POST` | `/api/namespaces/{namespace}/retention-plan/apply` | 計画がまだ有効な間だけ、計画した保持ポリシーを適用。 |
 | `PUT` | `/api/namespaces/{namespace}/external-storage` | 外部ペイロードストレージポリシーを設定。 |
 | `POST` | `/api/storage/test` | 設定済みドライバーで小・大のペイロードを書いて読み戻す。 |
 
@@ -558,9 +546,9 @@ Worker はリース ID、試行、タスク ID、ハートビートエンドポ�
 
 SDK 動作フラグは、SDK がある論理的なワークフローターン以降のランタイム順序規則を変更したことを、実行の履歴に記録します。リプレイは Worker の現在のコードではなく記録済みのフラグに従うため、修正によって既存の履歴の意味が変わることはありません。
 
-**リーダー。** Worker がフラグを読むのは、Worker プロトコル 1.24 で登録の `capability_manifest` に `workflow_task_turns` と並べて `sdk_behavior_flags_reader` を提示し、登録レスポンスがそれを承認した場合です。フラグ付きのワークフロータスク、クエリ、更新の検証は、そのような登録にだけ送られます。リーダーは Go SDK v0.18.0、PHP SDK 3.54.0、Python SDK 2.46.0、Rust SDK 5.14.0 で提供されています。
+**リーダー。** Worker がフラグを読むのは、Worker プロトコル 1.24 で登録の `capability_manifest` に `workflow_task_turns` と並べて `sdk_behavior_flags_reader` を提示し、登録レスポンスがそれを承認した場合です。フラグ付きのワークフロータスク、クエリ、更新の検証は、そのような登録にだけ送られます。
 
-**オーサリングが利用できる条件。** 3.56.0 までの Server リリースはフラグを永続化、リプレイ、エクスポート、インポートしますが、すべての提案を拒否します。それ以降のリリースは提案を受け入れ、リーダー機能とは別に `worker_protocol.server_capabilities` で `sdk_behavior_flags_authoring` を公開します。登録レスポンスがこれを含むのは、リーダーの承認と並ぶ場合だけです。Server が提案を記録するのは次の場合だけです。
+**フラグの提案。** Server は、リーダー機能とは別に `worker_protocol.server_capabilities` で `sdk_behavior_flags_authoring` を公開します。登録レスポンスがこれを含むのは、リーダーの承認と並ぶ場合だけです。Server が提案を記録するのは次の場合だけです。
 
 - チェックポイントではなく、前進するワークフロータスク完了で届いた。
 - 取得したタスクが論理的なワークフローターンであり、実行が追跡対象のターンを使っている。
@@ -615,7 +603,7 @@ SDK 動作フラグは、SDK がある論理的なワークフローターン以
 
 ### スケジュール dispatch-summary の権威 {#schedule-dispatch-summary}
 
-公開済み native Server 3.10.0 は、スケジュール一覧項目と describe 応答に `version: 1`、`state`、`last_outcome`、`buffered_actions_count` を持つ完全な `dispatch_summary` を追加します。古い producer は省略します。空の一覧では対応を証明できません。バージョンから推測せず、フィールド全体を確認してください。[タグ固定のスケジュール契約](https://github.com/durable-workflow/server/blob/3.10.0/docs/server-reference.md#schedules)に正確な形式があります。
+Server は、スケジュール一覧項目と describe 応答に `version: 1`、`state`、`last_outcome`、`buffered_actions_count` を持つ完全な `dispatch_summary` を追加します。[スケジュール契約](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#schedules)に正確な形式があります。
 
 | 状態 | 直近の結果 | 現在のバッファ件数 |
 |---|---|---|

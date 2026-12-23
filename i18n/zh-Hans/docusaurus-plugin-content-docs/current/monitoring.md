@@ -31,7 +31,7 @@ Worker 和客户端的配置也独立于运维界面。将应用客户端和 Wor
 
 Go SDK 将相同的共享客户端和 Worker 指标上报给 `metrics.Recorder`，其独立的 `otel` 模块将这些指标适配到 OpenTelemetry meter。请参阅 [Go 指标与日志](https://go.durable-workflow.com/sdk/metrics/#Recorder)。
 
-Rust SDK **4.7.0 或更高版本**提供可插拔的指标记录器和可选的 `metrics-prometheus` 适配器。默认为 no-op；抓取端点和导出器生命周期由应用管理。确切的名称、有界标签和进程观测限制，请参阅 [Rust 指标设置和已发布示例](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#metrics)。
+Rust SDK 提供可插拔的指标记录器和可选的 `metrics-prometheus` 适配器。默认为 no-op；抓取端点和导出器生命周期由应用管理。确切的名称、有界标签和进程观测限制，请参阅 [Rust 指标设置和已发布示例](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#metrics)。
 
 ## OpenTelemetry 追踪 {#opentelemetry-tracing}
 
@@ -44,7 +44,7 @@ Rust SDK **4.7.0 或更高版本**提供可插拔的指标记录器和可选的 
 | Runtime | 传播边界 |
 | --- | --- |
 | Server | 设置 [`DW_OBSERVABILITY_CONTEXT_ENABLED=true`](./polyglot/server-config-reference.md#native-server-3x) 后，Server 会在工作流启动、信号、更新和取消时接受调用方的 W3C `traceparent`，并在选择启用的工作流和活动轮询中传递它。Server 在 `GET /api/cluster/info` 的 Worker capability 中声明 `observability_context`。它不保留 `tracestate` 或 baggage；关闭身份验证时，它不声明该 capability。 |
-| Go SDK | 通过 `otel` 模块（`v0.4.0`）的追踪拦截器提供可选的任务和尝试 span。客户端转发显式提供的 W3C trace parent（`tracecontext.WithTraceParent`），活动和工作流日志携带运行的 trace ID，实验性的 `worker.Config.StartWorkflowTrace` 钩子会将每次工作流领取的追踪上下文传给应用的 tracer。 |
+| Go SDK | 通过 `otel` 模块的追踪拦截器提供可选的任务和尝试 span。客户端转发显式提供的 W3C trace parent（`tracecontext.WithTraceParent`），活动和工作流日志携带运行的 trace ID，实验性的 `worker.Config.StartWorkflowTrace` 钩子会将每次工作流领取的追踪上下文传给应用的 tracer。 |
 | PHP、Python 和 Rust SDK | 可选的任务与尝试 span，以及作用域内日志关联。持久传播调用方上下文需要 Server 明确声明的精确 capability。缺失或格式无效时，使用独立的任务追踪。 |
 
 trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默认空的允许列表，link 不携带 baggage。provider 和 exporter 由应用管理。进程突然终止可能丢失遥测，replay 不保证恰好一次导出。请使用持久历史确认业务结果。
@@ -142,7 +142,7 @@ Server 在 `GET /api/system/metrics` 的 `metrics.dw_workflow_task_consecutive_f
 | `repair_attention` | 运行需要修复。检查缺失或失败的任务并按上面的步骤修复。 |
 | `workflow_replay_blocked` | 工作流任务无法重放其历史。恢复兼容的代码，之后运行会自行继续。 |
 | `no_compatible_worker` | 任务需要一个队列中的活跃 Worker 均未公布的兼容性标记。恢复公布该标记的 Worker。 |
-| `no_update_capable_worker` | 一个就绪任务携带已接受的更新，但其队列上服务该运行类型的活跃 Worker 都无法接收它。`update_fleet_reason` 说明缺少什么：`update_capability_missing`（没有 Worker 公布 `workflow_updates`）、`protected_update_capability_missing`（没有 Worker 接受受保护的更新参数）或 `update_not_declared`（没有 Worker 声明该更新的名称）。启动一个注册了该更新处理器的 Worker。Server 3.71.0 及更高版本会报告它。 |
+| `no_update_capable_worker` | 一个就绪任务携带已接受的更新，但其队列上服务该运行类型的活跃 Worker 都无法接收它。`update_fleet_reason` 说明缺少什么：`update_capability_missing`（没有 Worker 公布 `workflow_updates`）、`protected_update_capability_missing`（没有 Worker 接受受保护的更新参数）或 `update_not_declared`（没有 Worker 声明该更新的名称）。启动一个注册了该更新处理器的 Worker。 |
 | `workflow_build_draining` | 工作流任务需要一个已停止派发的构建。需要处理任务时恢复该构建，并确认兼容的 Worker 正在轮询。 |
 | `no_eligible_workflow_worker` | 没有活跃 Worker 支持工作流任务的构建和类型。启动匹配的 Worker，确认注册和轮询。 |
 | `workflow_definition_routing_blocked` | 就绪任务没有符合条件的工作流定义路由。检查运行的路由要求和该队列的 Worker 公布的定义。 |
@@ -153,7 +153,7 @@ Server 在 `GET /api/system/metrics` 的 `metrics.dw_workflow_task_consecutive_f
 
 ### 内置于 Server {#built-in-waterline}
 
-Server 3.52.1 及更高版本内置 Waterline。它默认关闭，在 Server 上用一个设置即可启用：
+Waterline 内置于 Server 中，默认关闭。用一个设置即可启用：
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
@@ -184,7 +184,7 @@ DW_WATERLINE_ENV_COLOR=red
 
 `durableworkflow/waterline` 是一个单独的容器，来自 Waterline 还不是 Server 一部分的时候。它的安全修复提供到 2027 年 6 月 30 日。切换期间，两者可以并行运行：
 
-1. 运行 Server 3.52.1 或更高版本，并设置 `DW_WATERLINE_ENABLED=true`。如果你的版本较旧，请先[升级](./deployment.md#upgrading)。
+1. 在 Server 上设置 `DW_WATERLINE_ENABLED=true`。
 2. 给每个人发放自己的令牌，取代共用的 `WATERLINE_SERVER_TOKEN`：查看用 `DW_VIEWER_TOKEN`，修改用 `DW_OPERATOR_TOKEN`。没有令牌，任何人都无法进入。
 3. 将大家熟悉的主机名指向 Server。不要让代理从路径中去掉 `/waterline`。
 4. 停止该容器，并删除它的数据库和 `WATERLINE_*` 设置。

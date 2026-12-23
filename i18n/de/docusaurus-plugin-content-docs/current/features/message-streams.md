@@ -72,7 +72,7 @@ Der Server lehnt das Anhängen ab, wenn:
 | Der aktuelle Lauf des Workflows geschlossen ist. | `409`, `run_not_active` |
 | Der Name des Stroms nicht aus 1 bis 128 Zeichen aus `A-Z`, `a-z`, `0-9`, `.`, `_`, `:` oder `-` besteht. | `422`, mit `stream_name` |
 | Die `message_id` fehlt oder nicht aus 1 bis 191 Zeichen aus derselben Menge besteht. | `422`, mit `message_id` |
-| Der Lauf bereits `pending_signal_count` nicht angewendete Signale hält, Nachrichten eingeschlossen, oder die Nachricht größer als `payload_size` ist. | `409`, `structural_limit_exceeded`, mit `limit_kind` (`pending_signal_count` oder `payload_size`), `current_value`, `configured_limit` und `message`. Vor Native 3.71.0 lautete die Antwort `message_stream_not_supported` mit `detail: "structural_limit_exceeded"`. Siehe [strukturelle Grenzen](../constraints/structural-limits.md#pending-signals-and-updates) |
+| Der Lauf bereits `pending_signal_count` nicht angewendete Signale hält, Nachrichten eingeschlossen, oder die Nachricht größer als `payload_size` ist. | `409`, `structural_limit_exceeded`, mit `limit_kind` (`pending_signal_count` oder `payload_size`), `current_value`, `configured_limit` und `message`. Siehe [strukturelle Grenzen](../constraints/structural-limits.md#pending-signals-and-updates) |
 
 Nachrichten werden als Signale mit dem reservierten Namen
 `__durable_workflow_message_stream` übertragen, daher zählt die Grenze für
@@ -264,7 +264,7 @@ async fn append(client: &Client) -> durable_workflow::Result<()> {
 `ctx.message_stream()` prüft den Namen des Stroms, und `receive(max_items)`
 wartet auf die erste Nachricht. Jede Nachricht enthält `message_id`,
 `position` und die Argumente. Siehe
-[`MessageStream`](https://docs.rs/durable-workflow/6.6.0/durable_workflow/struct.MessageStream.html)
+[`MessageStream`](https://docs.rs/durable-workflow/latest/durable_workflow/struct.MessageStream.html)
 in der Referenz des Rust SDK.
 
 </TabItem>

@@ -146,12 +146,6 @@ Activity виконуються на Tokio. Довге обчислення аб
 PHP не розрізняє порожній список і порожню map. Якщо ваш тип `HashMap` або
 `BTreeMap`, SDK приймає порожній список як порожню map.
 
-### Старіший Server {#older-server}
-
-SDK працює з версією 1.20 worker-протоколу. Для Server, який підтримує лише
-1.19, задайте `WorkerProtocolVersion::V119` через `worker_protocol_version` у
-builder клієнта.
-
 ## Більше в документації Rust {#more}
 
 | Ви хочете дізнатися | Сторінка |

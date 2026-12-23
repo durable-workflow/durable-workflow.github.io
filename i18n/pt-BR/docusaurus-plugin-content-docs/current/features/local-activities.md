@@ -119,12 +119,11 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-SDK de Go 1.10.0 e posteriores. O worker opta pelo recurso com
-`worker.Config.LocalActivities`, e o registro falha com
-`local_activities_unavailable` em um Server que não as anuncia. A partir da
-1.13.0, uma atividade local também pode rodar em um escopo de cancelamento ou em
-um ramo de `workflow.Parallel`, pelo caminho preparado. Um worker com um
-`Protector` de payload recusa atividades locais. Consulte [Atividades
+O worker opta pelo recurso com `worker.Config.LocalActivities`, e o registro
+falha com `local_activities_unavailable` em um Server que não as anuncia. Uma
+atividade local também pode rodar em um escopo de cancelamento ou em um ramo de
+`workflow.Parallel`, pelo caminho preparado. Um worker com um `Protector` de
+payload recusa atividades locais. Consulte [Atividades
 locais](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity) na
 documentação do Go.
 
@@ -210,10 +209,9 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-SDK de Rust 3.1.0 e posteriores. O worker opta pelo recurso com
-`Worker::local_activities(true)` e registra a atividade com os métodos de
-registro comuns. Callbacks assíncronos precisam ceder o controle ao Tokio.
-Consulte [Atividades
+O worker opta pelo recurso com `Worker::local_activities(true)` e registra a
+atividade com os métodos de registro comuns. Callbacks assíncronos precisam
+ceder o controle ao Tokio. Consulte [Atividades
 locais](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)
 na documentação do Rust.
 

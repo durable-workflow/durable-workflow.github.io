@@ -182,11 +182,11 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Потрібен Native 3.62.0 або новіший. Задайте `WorkerSessions` для worker activity
-і для worker workflow. Activity може закрити свою сесію через
-`worker.CloseWorkerSession(ctx)`, а activity, що виконується і втратила сесію,
-зупиняється з причиною, яка відповідає `worker.ErrWorkerSessionLost`. Див.
-[Сесії worker](https://go.durable-workflow.com/sdk/worker/#CloseWorkerSession) у
+Задайте `WorkerSessions` для worker activity і для worker workflow. Activity
+може закрити свою сесію через `worker.CloseWorkerSession(ctx)`, а activity, що
+виконується і втратила сесію, зупиняється з причиною, яка відповідає
+`worker.ErrWorkerSessionLost`. Див. [Сесії
+worker](https://go.durable-workflow.com/sdk/worker/#CloseWorkerSession) у
 документації Go.
 
 </TabItem>
@@ -223,14 +223,14 @@ final class ConvertDocumentWorkflow
 `Worker::workerSession($options)` повертає дескриптор із `create()`,
 `renew()` і `close($reason)` для явних викликів життєвого циклу.
 
-Починаючи з PHP SDK 3.63.0, PHP worker перелічує вимоги, які він може
-задовольнити, у `sessionCapabilities`, наприклад
+PHP worker перелічує вимоги, які він може задовольнити, у
+`sessionCapabilities`, наприклад
 `new Worker($client, 'documents', sessionCapabilities: ['gpu:nvidia-l4'])`.
 Тоді він може утримувати сесії, усі `requirements` яких є в цьому списку.
 `maxConcurrentWorkerSessions` обмежує кількість сесій, які він утримує
-одночасно, і типово дорівнює 10. Раніші PHP worker-и не реєструють
-можливостей для вимог, тож утримують лише сесії без `requirements`. Мости
-Laravel і Symfony читають `worker.session_capabilities` і
+одночасно, і типово дорівнює 10. Раніші PHP worker-и не реєструють можливостей
+для вимог, тож утримують лише сесії без `requirements`. Мости Laravel і
+Symfony читають `worker.session_capabilities` і
 `worker.max_concurrent_worker_sessions`.
 
 </TabItem>
@@ -375,9 +375,6 @@ activity `ctx.closeWorkerSession(reason)` закриває сесію. Лока�
 ## Підтримка в SDK {#support-by-sdk}
 
 <SdkSupport features="worker_sessions" />
-
-Щоб утримувати сесії, які мають `requirements`, worker PHP потребує SDK 3.63.0
-або новішого.
 
 ## Коли обирати сесію worker {#choose-a-worker-session}
 

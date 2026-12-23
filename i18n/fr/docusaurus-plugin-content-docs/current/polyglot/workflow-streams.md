@@ -36,7 +36,7 @@ numéro ordinal de la commande de flux et de l'index dans le lot. Server valide
 ensemble la mutation du flux et l'effet enregistré. La relecture consomme cet
 effet et ne peut pas créer un autre élément durable pour le même ajout logique.
 
-Go (depuis la version 1.11.0, sur Native Server 3.62.0 ou ultérieur) :
+Go :
 
 ```go
 if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
@@ -77,7 +77,7 @@ ctx.append_workflow_stream("progress", &[item], None)?;
 ctx.close_workflow_stream("progress", None)?;
 ```
 
-TypeScript (depuis la version 0.6.0) :
+TypeScript :
 
 ```ts
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';

@@ -148,12 +148,6 @@ Placez-les dans `tokio::task::spawn_blocking`, comme dans l’exemple.
 PHP ne distingue pas une liste vide d’une map vide. Si votre type est une
 `HashMap` ou une `BTreeMap`, le SDK accepte une liste vide comme une map vide.
 
-### Un Server plus ancien {#older-server}
-
-Le SDK parle la version 1.20 du protocole worker. Pour un Server qui ne propose
-que la 1.19, définissez `WorkerProtocolVersion::V119` avec
-`worker_protocol_version` sur le builder du client.
-
 ## Pour aller plus loin dans la documentation Rust {#more}
 
 | Vous voulez savoir | Page |

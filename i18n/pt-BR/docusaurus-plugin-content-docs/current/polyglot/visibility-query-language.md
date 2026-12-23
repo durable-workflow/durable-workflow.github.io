@@ -139,6 +139,6 @@ Uma expressão reconhecida que falha no parsing, na resolução de campos ou na 
 
 ## Waterline {#mode-support}
 
-No Waterline 2.24.0, abra os filtros da lista de workflows e digite uma expressão em **Visibility Query**. Salve a visualização para reutilizar a expressão com os demais filtros. O Waterline envia a expressão ao Server para o namespace selecionado.
+No Waterline, abra os filtros da lista de workflows e digite uma expressão em **Visibility Query**. Salve a visualização para reutilizar a expressão com os demais filtros. O Waterline envia a expressão ao Server para o namespace selecionado.
 
 A referência segue o [parser nativo publicado e seus testes unitários](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs), a [implementação de paginação HTTP](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs) e os [testes da API de listagem](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs).

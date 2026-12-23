@@ -184,8 +184,7 @@ func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker
 
 Go の Worker と `Handle.Result` は常に参照を取得します。アップロードはオプトインです。
 `client.Config.OffloadLargePayloads` は大きな開始、シグナル、クエリ、更新の入力を保存し、
-`worker.Config.OffloadLargePayloads` は大きなアクティビティとワークフローの結果（さらに 1.8.0 以降で
-Native 3.58.0 以降の場合は、更新と副作用の結果）を保存します。これを指定しない場合、クライアントが
+`worker.Config.OffloadLargePayloads` はアクティビティ、ワークフロー、更新、副作用の大きな結果を保存します。これを指定しない場合、クライアントが
 入力をアップロードするのは、準備したシグナルまたは更新に対して `Offload` を呼び出したときだけです。
 Go ドキュメントの[外部ペイロードストレージ](https://go.durable-workflow.com/sdk/client/#Config)を参照して
 ください。

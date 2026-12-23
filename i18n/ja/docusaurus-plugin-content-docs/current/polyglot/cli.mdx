@@ -84,8 +84,6 @@ CI では、`DURABLE_WORKFLOW_SERVER_URL`、`DURABLE_WORKFLOW_AUTH_TOKEN`、`DUR
 
 プロファイルのトークンは、そのプロファイルの Server にだけ送られます。`--server` や変数で別の Server を指定すると、`dw` はトークンなしで処理を続け、そのことを知らせます。その Server にトークンが必要な場合は、`--token` で渡してください。
 
-`dw` 2.41.0 より前では、変数が `--env` より優先され、保存したトークンはどの Server にも送られていました。
-
 ## 開発用の Server {#server-start-dev}
 
 ```bash
@@ -113,8 +111,6 @@ Docker は必要ありません。Server は `http://127.0.0.1:8080` で待ち�
 ### 入力 {#input}
 
 `--input` には、引数の JSON リストを指定します。引数が一つでも、`--input='["order-1042"]'` のようにリストにします。唯一の引数がオブジェクトの場合は、角括弧を省略できます。`--input-file` は同じ内容をファイルから読み取り、`-` を指定すると標準入力から読み取ります。
-
-Server は、空文字列など、[JSON 入力の一部の値を変更します](./server-api-reference.md#json-input)。SDK は値をそのまま送ります。
 
 ## スクリプトで使う {#scripts}
 

@@ -161,7 +161,7 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-需要 Native 3.62.0 或更高版本。请在活动 Worker 和工作流 Worker
+请在活动 Worker 和工作流 Worker
 上都设置 `WorkerSessions`。活动可以用 `worker.CloseWorkerSession(ctx)` 关闭其会话；
 会话丢失的运行中活动会停止，其原因与 `worker.ErrWorkerSessionLost` 匹配。
 参见 Go 文档中的 [Worker 会话](https://go.durable-workflow.com/sdk/worker/#CloseWorkerSession)。
@@ -199,7 +199,7 @@ final class ConvertDocumentWorkflow
 `worker_session` 选项传入。`Worker::workerSession($options)` 返回一个句柄，提供
 `create()`、`renew()` 和 `close($reason)`，用于显式的生命周期调用。
 
-自 PHP SDK 3.63.0 起，PHP Worker 通过 `sessionCapabilities` 列出它能满足的要求，例如
+PHP Worker 通过 `sessionCapabilities` 列出它能满足的要求，例如
 `new Worker($client, 'documents', sessionCapabilities: ['gpu:nvidia-l4'])`。
 之后它就可以持有 `requirements` 全部位于该列表中的会话。
 `maxConcurrentWorkerSessions` 限制它同时持有的会话数，默认为 10。更早的 PHP Worker
@@ -334,8 +334,6 @@ Worker 通过 `workerSessions` 选择启用：
 ## 各 SDK 的支持情况 {#support-by-sdk}
 
 <SdkSupport features="worker_sessions" />
-
-PHP Worker 需要 SDK 3.63.0 或更高版本，才能持有带有 `requirements` 的会话。
 
 ## 选择 Worker 会话 {#choose-a-worker-session}
 

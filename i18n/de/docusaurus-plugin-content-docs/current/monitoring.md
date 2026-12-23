@@ -31,7 +31,7 @@ Zeigt Worker-Telemetrie wiederholte Übernahmen, Rennen um verspätete Abschlüs
 
 Das Go SDK meldet dieselben gemeinsamen Client- und Worker-Instrumente an einen `metrics.Recorder`, und sein separates Modul `otel` bildet sie auf einen OpenTelemetry-Meter ab. Siehe [Go-Metriken und -Logging](https://go.durable-workflow.com/sdk/metrics/#Recorder).
 
-Rust SDK **4.7.0 oder neuer** bietet austauschbare Recorder und den optionalen Adapter `metrics-prometheus`. Standard ist no-op; Scrape-Endpunkt und Exporter-Lebenszyklus gehören der Anwendung. Siehe [Rust-Einrichtung und veröffentlichtes Beispiel](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#metrics) für genaue Namen, begrenzte Tags und Beobachtungsgrenzen.
+Das Rust SDK bietet austauschbare Recorder und den optionalen Adapter `metrics-prometheus`. Standard ist no-op; Scrape-Endpunkt und Exporter-Lebenszyklus gehören der Anwendung. Siehe [Rust-Einrichtung und veröffentlichtes Beispiel](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#metrics) für genaue Namen, begrenzte Tags und Beobachtungsgrenzen.
 
 ## OpenTelemetry-Tracing {#opentelemetry-tracing}
 
@@ -44,7 +44,7 @@ Konfigurieren Sie Provider, Sampling, Propagatoren und begrenzten Export, bevor 
 | Runtime | Propagationsgrenze |
 | --- | --- |
 | Server | Mit [`DW_OBSERVABILITY_CONTEXT_ENABLED=true`](./polyglot/server-config-reference.md#native-server-3x) übernimmt der Server den W3C-`traceparent` eines Aufrufers beim Start, Signal, Update und Abbruch eines Workflows und liefert ihn bei Workflow- und Activity-Polls aus, die ihn anfordern. Er kündigt `observability_context` in den Worker-Fähigkeiten von `GET /api/cluster/info` an. Er speichert weder `tracestate` noch Baggage und kündigt die Fähigkeit nicht an, wenn die Authentifizierung ausgeschaltet ist. |
-| Go SDK | Opt-in-Spans für Tasks und Versuche über den Tracing-Interceptor des Moduls `otel` (`v0.4.0`). Der Client leitet einen ausdrücklich übergebenen W3C-Trace-Parent weiter (`tracecontext.WithTraceParent`), Aktivitäts- und Workflow-Logs tragen die Trace-IDs des Laufs, und der experimentelle Hook `worker.Config.StartWorkflowTrace` übergibt den Trace-Kontext jeder Workflow-Übernahme an den Tracer der Anwendung. |
+| Go SDK | Opt-in-Spans für Tasks und Versuche über den Tracing-Interceptor des Moduls `otel`. Der Client leitet einen ausdrücklich übergebenen W3C-Trace-Parent weiter (`tracecontext.WithTraceParent`), Aktivitäts- und Workflow-Logs tragen die Trace-IDs des Laufs, und der experimentelle Hook `worker.Config.StartWorkflowTrace` übergibt den Trace-Kontext jeder Workflow-Übernahme an den Tracer der Anwendung. |
 | PHP-, Python- und Rust-SDKs | Optionale Task-/Versuchs-Spans und begrenzter Log-Kontext. Dauerhafte Aufruferpropagation erfordert die exakt angekündigte Server-Fähigkeit. Fehlt sie oder ist sie fehlerhaft, entstehen unabhängige Task-Traces. |
 
 Trace-, Run-, Activity-, Versuchs- und Anfrage-IDs bleiben getrennt. Baggage ist auf eine standardmäßig leere Positivliste beschränkt; Links enthalten kein Baggage. Provider und Exporter gehören der Anwendung. Abrupte Beendigung kann Telemetrie verlieren; Replay garantiert keinen genau einmaligen Export. Für Geschäftsergebnisse gilt die dauerhafte History.
@@ -142,7 +142,7 @@ Was die Reparatur tut, beschreibt [Fehler und Wiederherstellung](./failures-and-
 | `repair_attention` | Der Lauf braucht eine Reparatur. Prüfen Sie fehlende oder fehlgeschlagene Arbeit und folgen Sie dem obigen Reparaturverfahren. |
 | `workflow_replay_blocked` | Ein Workflow-Task kann den Verlauf nicht wiedergeben. Stellen Sie kompatiblen Workflow-Code wieder her. Der Lauf geht dann von selbst weiter. |
 | `no_compatible_worker` | Der Task erfordert eine Kompatibilitätskennung, die kein aktiver Worker der Queue meldet. Stellen Sie einen Worker für diese Kennung wieder bereit. |
-| `no_update_capable_worker` | Ein bereiter Task trägt ein angenommenes Update, aber kein aktiver Worker für den Typ des Laufs in seiner Queue kann ihn übernehmen. `update_fleet_reason` nennt, was fehlt: `update_capability_missing` (keiner meldet `workflow_updates`), `protected_update_capability_missing` (keiner akzeptiert geschützte Update-Argumente) oder `update_not_declared` (keiner deklariert den Namen des Updates). Starten Sie einen Worker, der den Update-Handler registriert. Server 3.71.0 und neuer melden es. |
+| `no_update_capable_worker` | Ein bereiter Task trägt ein angenommenes Update, aber kein aktiver Worker für den Typ des Laufs in seiner Queue kann ihn übernehmen. `update_fleet_reason` nennt, was fehlt: `update_capability_missing` (keiner meldet `workflow_updates`), `protected_update_capability_missing` (keiner akzeptiert geschützte Update-Argumente) oder `update_not_declared` (keiner deklariert den Namen des Updates). Starten Sie einen Worker, der den Update-Handler registriert. |
 | `workflow_build_draining` | Der Workflow-Task benötigt einen aus der Zuteilung genommenen Build. Setzen Sie den Build bei Bedarf fort und prüfen Sie, dass ein kompatibler Worker pollt. |
 | `no_eligible_workflow_worker` | Für Build und Typ des Workflow-Tasks ist kein Worker aktiv. Starten Sie einen passenden Worker und prüfen Sie Registrierung und Polling. |
 | `workflow_definition_routing_blocked` | Für den bereiten Task gibt es keine geeignete Workflow-Definitionsroute. Prüfen Sie die Routing-Anforderungen des Laufs und die Definitionen der Worker seiner Queue. |
@@ -153,7 +153,7 @@ Der Befund zu belegten Slots setzt einen aktuellen Slot-Bericht jedes geeigneten
 
 ### In den Server integriert {#built-in-waterline}
 
-Server 3.52.1 und neuer enthalten Waterline. Es ist standardmäßig deaktiviert. Aktivieren Sie es mit einer einzigen Einstellung am Server:
+Waterline ist Teil des Servers und standardmäßig deaktiviert. Aktivieren Sie es mit einer einzigen Einstellung:
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
@@ -187,9 +187,7 @@ Waterline Teil des Servers war. Er erhält bis zum 30. Juni 2027
 Sicherheitskorrekturen. Während der Umstellung können beide nebeneinander
 laufen:
 
-1. Betreiben Sie Server 3.52.1 oder neuer, und setzen Sie
-   `DW_WATERLINE_ENABLED=true`. Ist Ihrer älter, [aktualisieren Sie
-   ihn](./deployment.md#upgrading) zuerst.
+1. Setzen Sie `DW_WATERLINE_ENABLED=true` auf dem Server.
 2. Geben Sie allen ein eigenes Token anstelle des gemeinsamen
    `WATERLINE_SERVER_TOKEN`: `DW_VIEWER_TOKEN` zum Ansehen, `DW_OPERATOR_TOKEN`
    zum Ändern. Ohne Token kommt niemand hinein.

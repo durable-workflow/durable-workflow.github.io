@@ -167,10 +167,8 @@ worker qui ne lit que du JSON :
    `capabilities`. Les workers d’activité ajoutent
    `avro_json_activity_arguments_v2` et `activity_delivery_release_v1`. Les
    workers de workflow ajoutent `avro_json_workflow_task_responses_v2`.
-2. **Vérifiez la réponse.** Ne demandez des tâches que si elle contient
-   `avro_json_strict` avec la même capacité. Vérifiez-le de nouveau à chaque
-   inscription, car un Server plus ancien ignore cette demande et envoie des
-   valeurs binaires.
+2. **Vérifiez la réponse** à chaque inscription. Ne demandez des tâches que si
+   elle contient `avro_json_strict` avec la même capacité.
 3. **Envoyez le `registration_token`** de cette réponse avec chaque requête.
 4. **Faites admettre une activité** avec `/admit` avant de l’exécuter, et
    envoyez des heartbeats pendant qu’elle s’exécute.

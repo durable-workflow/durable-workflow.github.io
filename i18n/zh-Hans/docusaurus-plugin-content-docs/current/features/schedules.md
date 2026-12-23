@@ -41,8 +41,7 @@ Worker 或 cron 守护进程保持运行，不过必须有 Worker 轮询该动�
 在同一命名空间中以相同 ID 创建第二个调度会以 `409 schedule_already_exists`
 被拒绝，未知 ID 则返回 `404 schedule_not_found`。`search_attributes` 会像工作流启动时一样，按命名空间中注册的搜索属性进行校验，
 并复制到该调度启动的每个运行上。带有 `search_attributes` 的更新会替换之后运行的值，
-空值则清除它们。调度列表的 `query` 可以按它们过滤。3.71.0 之前的 Native Server
-会以 `422 schedule_search_attributes_unavailable` 拒绝非空的 `search_attributes`。
+空值则清除它们。调度列表的 `query` 可以按它们过滤。
 
 每次生命周期变更都会记录在调度自己的审计流中，调度启动的每个运行都会记录一个
 `ScheduleTriggered` 事件；参见[历史](#history-event-types)。
@@ -153,7 +152,7 @@ async def create_nightly_report(client: Client) -> None:
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-自 Rust SDK 6.8.0 起，`Client::create_schedule` 创建一个调度并返回
+`Client::create_schedule` 创建一个调度并返回
 `ScheduleHandle`，用于对其进行描述、更新、暂停、恢复、触发、回填、读取历史
 和删除。`Client::schedule_handle` 指向一个已有调度，`Client::list_schedules`
 分页列出调度；参见 [Rust SDK](https://rust.durable-workflow.com/)。

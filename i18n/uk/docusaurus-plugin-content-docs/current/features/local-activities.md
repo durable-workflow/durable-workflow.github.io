@@ -120,12 +120,11 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Go SDK 1.10.0 і новіші. Worker вмикає їх через `worker.Config.LocalActivities`,
-а реєстрація завершується невдачею з `local_activities_unavailable` на Server,
-який їх не оголошує. Починаючи з 1.13.0, локальна activity також може
-виконуватися в області скасування або в гілці `workflow.Parallel` через
-підготовлений шлях. Worker із `Protector` для payload відхиляє локальні
-activity. Див. [Локальні
+Worker вмикає їх через `worker.Config.LocalActivities`, а реєстрація
+завершується невдачею з `local_activities_unavailable` на Server, який їх не
+оголошує. Локальна activity також може виконуватися в області скасування або в
+гілці `workflow.Parallel` через підготовлений шлях. Worker із `Protector` для
+payload відхиляє локальні activity. Див. [Локальні
 activity](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity) у
 документації Go.
 
@@ -210,9 +209,9 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Rust SDK 3.1.0 і новіші. Worker вмикає їх через `Worker::local_activities(true)`
-і реєструє activity звичайними методами реєстрації. Асинхронні callback-и мають
-поступатися керуванням Tokio. Див. [Локальні
+Worker вмикає їх через `Worker::local_activities(true)` і реєструє activity
+звичайними методами реєстрації. Асинхронні callback-и мають поступатися
+керуванням Tokio. Див. [Локальні
 activity](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)
 у документації Rust.
 

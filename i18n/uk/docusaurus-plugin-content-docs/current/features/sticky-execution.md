@@ -106,9 +106,7 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Go SDK 1.13.0 і новіші, на Server, який оголошує `sticky_execution` і
-`sticky_history_suffix`; на іншому Server worker записує це в журнал і працює
-без кешу. `StickyCacheSize` обмежує кеш кількістю запусків (типово 100, першими
+`StickyCacheSize` обмежує кеш кількістю запусків (типово 100, першими
 витісняються ті, що використовувалися найдавніше), кеш зберігає щонайбільше 16
 MiB історії, а запис закінчується через 300 секунд. Див. [Sticky
 execution](https://go.durable-workflow.com/sdk/worker/#Config) у документації
@@ -180,10 +178,9 @@ pub fn configure(worker: Worker) -> Result<Worker> {
 }
 ```
 
-Rust SDK 3.4.0 і новіші. Типово кеш вимкнено. Він зберігає закодовану історію, а
-не живі екземпляри workflow, і кожен replay декодує свіжий знімок.
-`Worker::sticky_cache_metrics()` повертає його лічильники. Див. [Обмежений
-sticky
+Типово кеш вимкнено. Він зберігає закодовану історію, а не живі екземпляри
+workflow, і кожен replay декодує свіжий знімок. `Worker::sticky_cache_metrics()`
+повертає його лічильники. Див. [Обмежений sticky
 execution](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)
 у документації Rust.
 
@@ -210,12 +207,12 @@ export function ordersWorker(
 }
 ```
 
-TypeScript SDK 0.4.0 і новіші. Sticky execution типово увімкнено, зі 100
-запусками й TTL 300 секунд; `stickyCacheSize: 0` вимикає його. Worker
-зберігає в пам'яті сам workflow, що виконується, тож прогрітий task продовжує
-його лише з новими подіями. Історії, які він зберігає для цих запусків,
-обмежено приблизно 16 MiB на worker. Див.
-[Запуск worker](../polyglot/typescript.md#worker) у посібнику з TypeScript SDK.
+Sticky execution типово увімкнено, зі 100 запусками й TTL 300 секунд;
+`stickyCacheSize: 0` вимикає його. Worker зберігає в пам'яті сам workflow, що
+виконується, тож прогрітий task продовжує його лише з новими подіями. Історії,
+які він зберігає для цих запусків, обмежено приблизно 16 MiB на worker. Див.
+[Запуск worker](../polyglot/typescript.md#worker) у посібнику з TypeScript
+SDK.
 
 </TabItem>
 </Tabs>

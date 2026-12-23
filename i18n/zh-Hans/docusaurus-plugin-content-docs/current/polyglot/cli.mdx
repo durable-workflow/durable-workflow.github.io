@@ -84,8 +84,6 @@ dw workflow:list --env=production
 
 配置档的令牌只会发送到该配置档的 Server。如果你用 `--server` 或变量指定了另一个 Server，`dw` 会在不带令牌的情况下继续，并告知你。如果那个 Server 需要令牌，请用 `--token` 传入。
 
-在 `dw` 2.41.0 之前，变量优先于 `--env`，而且保存的令牌会发送到任何 Server。
-
 ## 用于开发的 Server {#server-start-dev}
 
 ```bash
@@ -113,8 +111,6 @@ dw server:start-dev
 ### 输入 {#input}
 
 `--input` 是参数的 JSON 列表，只有一个参数时也是如此：`--input='["order-1042"]'`。如果唯一的参数是对象，可以省略方括号。`--input-file` 从文件读取同样的内容，使用 `-` 时则从标准输入读取。
-
-Server 会[更改 JSON 输入中的某些值](./server-api-reference.md#json-input)，例如空字符串。SDK 会原样发送这些值。
 
 ## 在脚本中使用 {#scripts}
 

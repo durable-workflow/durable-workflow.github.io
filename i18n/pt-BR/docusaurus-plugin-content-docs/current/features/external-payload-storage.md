@@ -205,9 +205,8 @@ func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker
 Os workers de Go e `Handle.Result` sempre buscam referências. O envio é
 opcional: `client.Config.OffloadLargePayloads` armazena entradas grandes de
 início, sinal, consulta e atualização, e `worker.Config.OffloadLargePayloads`
-armazena resultados grandes de atividades e de workflows (e, a partir da 1.8.0
-no Native 3.58.0 ou posterior, resultados de atualizações e de efeitos
-colaterais). Sem ele, um cliente envia uma entrada apenas quando você chama
+armazena resultados grandes de atividades, workflows, atualizações e efeitos
+colaterais. Sem ele, um cliente envia uma entrada apenas quando você chama
 `Offload` em um sinal ou uma atualização preparados. Consulte [Armazenamento
 externo de payloads](https://go.durable-workflow.com/sdk/client/#Config) na
 documentação do Go.

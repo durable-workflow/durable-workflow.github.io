@@ -46,15 +46,15 @@ cambian el código y el tratamiento de las ejecuciones en curso.
 | Procesos | Procesos web y CLI, más workers de colas Laravel u Horizon. | Procesos web y CLI, más `php artisan durable-workflow:work` y el Server. |
 | Estado y colas | Filas de workflow en la base de datos de la aplicación; trabajos de workflow, actividad y temporizador en colas Laravel. | Historial y estado de tareas en la persistencia de Server. `DURABLE_WORKFLOW_TASK_QUEUE` nombra una cola de tareas de Server, no una conexión de colas Laravel. Tu base de datos no necesita tablas de workflow. |
 | Identidad de workflows y actividades | Nombres de clase PHP (v1) o alias bajo `workflows.v2.types` (2.0 integrado). | Claves de tipo de cadena como `#[Workflow('orders.fulfill')]`, que pueden atender workers de cualquier lenguaje. |
-| Interfaz de operador | El paquete Composer de Waterline dentro de la aplicación. | [Waterline incorporado en Server](/docs/monitoring/#built-in-waterline) desde 3.52.1, desactivado hasta que lo actives. |
+| Interfaz de operador | El paquete Composer de Waterline dentro de la aplicación. | [Waterline incorporado en Server](/docs/monitoring/#built-in-waterline), desactivado hasta que lo actives. |
 
 ## Requisitos {#requirements}
 
-El puente para Laravel del SDK de PHP 3.51.0 y posteriores necesita Laravel
-12.77.0 o posterior en 12.x con PHP 8.2 o posterior, o Laravel 13.46.0 o
-posterior en 13.x con PHP 8.3 o posterior. Consulta los [requisitos del SDK de
-PHP](/docs/polyglot/php/#install). Una aplicación v1 antigua puede
-necesitar antes una actualización del framework. Conserva su runtime v1 y sus
+El puente para Laravel del SDK de PHP necesita Laravel 12.77.0 o posterior en
+12.x con PHP 8.2 o posterior, o Laravel 13.46.0 o posterior en 13.x con PHP
+8.3 o posterior. Consulta los [requisitos del SDK de
+PHP](/docs/polyglot/php/#install). Una aplicación v1 antigua puede necesitar
+antes una actualización del framework. Conserva su runtime v1 y sus
 ejecuciones abiertas durante esa actualización.
 
 ## 1. Inicia un Server {#start-a-server}
@@ -130,7 +130,7 @@ reproducen.
 | Una actividad extiende `Activity`, con `execute()` (v1) o `handle()` (2.0 integrado). | Una clase normal con un método `#[Activity('type.key')]` que recibe un `ActivityContext`. Laravel la construye, así que las dependencias usan el constructor. |
 | `WorkflowStub::make(...)->start(...)` | Inyecta `LaravelWorkflowClientInterface` y llama a `start()`. |
 | `$connection`, `$queue` o `WorkflowOptions` seleccionan una cola Laravel. | La opción `task_queue` o `DURABLE_WORKFLOW_TASK_QUEUE` selecciona una cola de tareas de Server. |
-| Cadenas `'30 minutes'` en `timer()` y `await()`. | Las mismas cadenas, `DateInterval` y `CarbonInterval`, desde el SDK de PHP 3.9.0. Reescribe las cadenas ISO 8601 como `new DateInterval(...)`. Consulta [duraciones](https://php.durable-workflow.com/build/workflows-activities/#durations). |
+| Cadenas `'30 minutes'` en `timer()` y `await()`. | Las mismas cadenas, `DateInterval` y `CarbonInterval`. Reescribe las cadenas ISO 8601 como `new DateInterval(...)`. Consulta [duraciones](https://php.durable-workflow.com/build/workflows-activities/#durations). |
 | `WorkflowStub::fake()` | `DurableWorkflow::fake()` para el código de aplicación, y el banco de pruebas de workers del SDK para los manejadores. |
 
 Elige las claves de tipo con cuidado. Desde v1, asigna una cadena estable a cada
@@ -472,7 +472,7 @@ los workers en otros lenguajes no pueden leerlas.
 Las ejecuciones que acaban pronto pueden quedarse donde están. Las demás pueden
 trasladarse mientras siguen abiertas: una ejecución que espera una señal, un
 temporizador o una actividad continúa en el Server, con el mismo ID de workflow
-y el mismo historial. Para esto necesitas Server 3.75.0 o posterior.
+y el mismo historial.
 
 El Server comprueba primero si puede continuar la ejecución. Si no puede, dice
 por qué y no guarda nada. Las ejecuciones que ya han terminado también se pueden

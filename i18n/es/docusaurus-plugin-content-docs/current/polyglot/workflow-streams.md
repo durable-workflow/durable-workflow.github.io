@@ -36,7 +36,7 @@ ordinal del comando de flujo y el índice del lote. Server confirma conjuntament
 la modificación del flujo y el efecto registrado. La reproducción consume ese
 efecto y no puede crear otro elemento duradero para la misma adición lógica.
 
-Go (desde la versión 1.11.0, con Native Server 3.62.0 o posterior):
+Go:
 
 ```go
 if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
@@ -77,7 +77,7 @@ ctx.append_workflow_stream("progress", &[item], None)?;
 ctx.close_workflow_stream("progress", None)?;
 ```
 
-TypeScript (desde la versión 0.6.0):
+TypeScript:
 
 ```ts
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';

@@ -260,15 +260,12 @@ ein früherer Schritt die spätere Gesamtsumme sieht. Lesen Sie sie nur an einer
 Stelle, an der sich die Entscheidung beim Replay nicht ändern kann, etwa
 einmal zu Beginn des Laufs.
 
-Das Go-SDK ab 1.20.0, das PHP-SDK ab 3.63.0, das Python-SDK ab 2.56.0 und
-das TypeScript-SDK ab 0.3.0 zeichnen den gelesenen Wert stattdessen auf. Jedes gibt dieselben Werte für den
-aktuellen Task zurück, zeichnet sie als Seiteneffekt
-`durable-workflow.history-budget` in der Historie auf und gibt bei jedem Replay
-den aufgezeichneten Wert zurück. Eine Schleife kann die Empfehlung in jeder
-Iteration prüfen und setzt beim Replay trotzdem an derselben Stelle fort. Jeder
-Aufruf zeichnet ein Ereignis auf, und ein Replay, das dort, wo ein gelesener
-Wert aufgezeichnet wurde, einen anderen Seiteneffekt findet, schlägt als
-nichtdeterministisch fehl.
+Die SDKs für Go, PHP, Python und TypeScript zeichnen den gelesenen Wert stattdessen auf. Jedes gibt
+dieselben Werte für den aktuellen Task zurück, zeichnet sie als Seiteneffekt
+`durable-workflow.history-budget` in der Historie auf und gibt bei jedem Replay den aufgezeichneten Wert
+zurück. Eine Schleife kann die Empfehlung in jeder Iteration prüfen und setzt beim Replay trotzdem an
+derselben Stelle fort. Jeder Aufruf zeichnet ein Ereignis auf, und ein Replay, das dort, wo ein gelesener
+Wert aufgezeichnet wurde, einen anderen Seiteneffekt findet, schlägt als nichtdeterministisch fehl.
 
 | SDK | Budget lesen | Fortsetzen, wenn |
 | --- | --- | --- |

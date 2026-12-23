@@ -416,21 +416,21 @@ liste du Server avant d’envoyer quoi que ce soit.
 
 ### Paires acceptées par le Server {#selection-pairs}
 
-Native Server 3.69.0 liste neuf paires, dans un ordre ou dans l’autre. Un
-groupe d’enfants est un groupe parallèle de workflows enfants utilisé comme un
-seul membre.
+Le Server accepte neuf paires, dans un ordre ou dans l’autre. Un groupe
+d’enfants est un groupe parallèle de workflows enfants utilisé comme un seul
+membre.
 
-| Paire | Server | Go | PHP et Python | Rust | TypeScript |
-| --- | --- | --- | --- | --- | --- |
-| Activité et temporisateur | 3.49.0 et versions ultérieures | Oui | Oui | Oui | Oui |
-| Enfant et signal | Oui | Oui (1.11.0) | Non fourni | Oui | Oui |
-| Enfant et condition | Oui | Oui (1.12.0) | Oui | Oui | Oui |
-| Groupe d’enfants et signal | Oui | Oui (1.12.0) | Non fourni | Oui | Non fourni |
-| Groupe d’enfants et condition | Oui | Oui (1.12.0) | Oui | Oui | Non fourni |
-| Deux signaux de noms différents | Oui | Oui (1.11.0) | Non fourni | Oui | Oui |
-| Enfant et temporisateur | 3.67.0 et versions ultérieures | Oui (1.17.0) | Oui | Oui | Oui |
-| Groupe d’enfants et temporisateur | 3.67.0 et versions ultérieures | Oui (1.17.0) | Oui | Oui | Non fourni |
-| Temporisateur et condition | 3.67.0 et versions ultérieures | Oui (1.17.0) | Oui | Oui | Oui |
+| Paire | Go | PHP et Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- |
+| Activité et temporisateur | Oui | Oui | Oui | Oui |
+| Enfant et signal | Oui | Non fourni | Oui | Oui |
+| Enfant et condition | Oui | Oui | Oui | Oui |
+| Groupe d’enfants et signal | Oui | Non fourni | Oui | Non fourni |
+| Groupe d’enfants et condition | Oui | Oui | Oui | Non fourni |
+| Deux signaux de noms différents | Oui | Non fourni | Oui | Oui |
+| Enfant et temporisateur | Oui | Oui | Oui | Oui |
+| Groupe d’enfants et temporisateur | Oui | Oui | Oui | Non fourni |
+| Temporisateur et condition | Oui | Oui | Oui | Oui |
 
 Les SDK PHP et Python n’ont pas de membre d’attente de signal ; attendez
 plutôt une condition sur l’état du signal. Les membres TypeScript sont des

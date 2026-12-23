@@ -97,8 +97,7 @@ und ein Aufruf mit abgelaufenem Timeout verbraucht nichts. Ein Laravel-Token beh
 nachdem ein Lauf es beansprucht hat. Ein Durable-Workflow-Lauf behält jedes Signal, das an ihn
 gesendet wird, solange er offen ist.
 
-`ctx.wait_signal` macht ab Rust SDK 6.11.1 dasselbe ohne Timeout. Lesen Sie jeden Signalnamen entweder mit `next_signal` oder mit
-`wait_signal`. `ctx.next_signal` erfordert Rust SDK 4.33.0 oder neuer.
+`ctx.wait_signal` macht dasselbe ohne Timeout. Lesen Sie jeden Signalnamen entweder mit `next_signal` oder mit `wait_signal`.
 
 ### Die Entscheidung über einen E-Mail-Link senden {#send-a-signal-from-a-link}
 
@@ -120,10 +119,7 @@ veränderter oder abgelaufener Link erhält daher `403`.
   die Links öffnen, nichts. Die Schaltfläche der Seite sendet einen POST an den Link, der das
   Signal sendet.
 - Jeder POST desselben Links trägt dieselbe Request-ID, daher zeichnet der Server das Signal
-  einmal auf. Signal-URLs brauchen deshalb einen Server, der Request-IDs dedupliziert
-  (`capabilities.command_request_keys`, nativer Server 3.9.0 und neuer). Bei jedem anderen
-  Server wird ein POST mit `501 Not Implemented` abgelehnt und sendet nichts.
-  `workflows.signal_urls_supported()` meldet, welcher Fall vorliegt.
+  einmal auf.
 - Ein bereits benutzter Link antwortet weiterhin mit `202 Accepted`, auch nachdem der Lauf
   geschlossen wurde, weil der Server die gespeicherte Empfangsbestätigung für seine Request-ID
   zurückgibt. Ein unbenutzter Link antwortet mit `410 Gone`, sobald der Lauf beendet ist oder als
@@ -205,13 +201,11 @@ fn main() -> std::process::ExitCode {
 Konfigurieren Sie die Verbindung mit den [Umgebungsvariablen, die alle SDKs gemeinsam verwenden](./sdk-environment.md):
 `DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_NAMESPACE`, `DURABLE_WORKFLOW_TASK_QUEUE` und
 den Zugangsdaten-Variablen `DURABLE_WORKFLOW_AUTH_TOKEN`, `DURABLE_WORKFLOW_CLIENT_TOKEN` und
-`DURABLE_WORKFLOW_WORKER_TOKEN`. Die Integration liest diese Namen ab Version 0.7.0.
-Ab Version 0.8.0 liest die Integration außerdem `DURABLE_WORKFLOW_AVRO_JSON`. Damit verwenden beide Clients
-und der Worker Avro-JSON-Payloads, wo der Server sie anbietet.
-Die Einstellungen bilden den Abschnitt `DurableWorkflowConfig`. Der Client der Anwendung erhält
-nie das Worker-Token, daher kann ein Webprozess ohne die Worker-Zugangsdaten laufen. Die
-[README der Crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
-listet jede Einstellung und ihren Standardwert auf.
+`DURABLE_WORKFLOW_WORKER_TOKEN`. Mit `DURABLE_WORKFLOW_AVRO_JSON` verwenden beide Clients und der Worker
+Avro-JSON-Payloads, wo der Server sie anbietet. Die Einstellungen bilden den Abschnitt `DurableWorkflowConfig`. Der
+Client der Anwendung erhält nie das Worker-Token, daher kann ein Webprozess ohne die Worker-Zugangsdaten laufen. Die
+[README der Crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) listet jede Einstellung
+und ihren Standardwert auf.
 
 ## Lokale Entwicklung {#local-development}
 

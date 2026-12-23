@@ -99,9 +99,6 @@ Das Token eines Profils geht nur an den Server dieses Profils. Wenn Sie mit
 Token weiter und weist Sie darauf hin. Braucht dieser Server ein Token,
 übergeben Sie es mit `--token`.
 
-Vor `dw` 2.41.0 hatten die Variablen Vorrang vor `--env`, und ein gespeichertes
-Token ging an jeden Server.
-
 ## Ein Server für die Entwicklung {#server-start-dev}
 
 ```bash
@@ -136,10 +133,6 @@ Server](./server.md).
 `--input='["order-1042"]'`. Die eckigen Klammern können Sie weglassen, wenn das
 einzige Argument ein Objekt ist. `--input-file` liest dasselbe aus einer Datei,
 oder mit `-` von der Standardeingabe.
-
-Der Server [ändert einige Werte in
-JSON-Eingaben](./server-api-reference.md#json-input), zum Beispiel einen leeren
-String. Ein SDK sendet sie unverändert.
 
 ## In Skripten {#scripts}
 

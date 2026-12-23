@@ -417,20 +417,20 @@ antes de enviar nada.
 
 ### Pares que acepta el Server {#selection-pairs}
 
-Native Server 3.69.0 enumera nueve pares, en cualquier orden. Un grupo de hijos
-es un grupo paralelo de workflows hijos que se usa como un solo miembro.
+El Server acepta nueve pares, en cualquier orden. Un grupo de hijos es un grupo
+paralelo de workflows hijos que se usa como un solo miembro.
 
-| Par | Server | Go | PHP y Python | Rust | TypeScript |
-| --- | --- | --- | --- | --- | --- |
-| Actividad y temporizador | 3.49.0 y posteriores | Sí | Sí | Sí | Sí |
-| Hijo y señal | Sí | Sí (1.11.0) | No disponible | Sí | Sí |
-| Hijo y condición | Sí | Sí (1.12.0) | Sí | Sí | Sí |
-| Grupo de hijos y señal | Sí | Sí (1.12.0) | No disponible | Sí | No disponible |
-| Grupo de hijos y condición | Sí | Sí (1.12.0) | Sí | Sí | No disponible |
-| Dos señales con nombres distintos | Sí | Sí (1.11.0) | No disponible | Sí | Sí |
-| Hijo y temporizador | 3.67.0 y posteriores | Sí (1.17.0) | Sí | Sí | Sí |
-| Grupo de hijos y temporizador | 3.67.0 y posteriores | Sí (1.17.0) | Sí | Sí | No disponible |
-| Temporizador y condición | 3.67.0 y posteriores | Sí (1.17.0) | Sí | Sí | Sí |
+| Par | Go | PHP y Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- |
+| Actividad y temporizador | Sí | Sí | Sí | Sí |
+| Hijo y señal | Sí | No disponible | Sí | Sí |
+| Hijo y condición | Sí | Sí | Sí | Sí |
+| Grupo de hijos y señal | Sí | No disponible | Sí | No disponible |
+| Grupo de hijos y condición | Sí | Sí | Sí | No disponible |
+| Dos señales con nombres distintos | Sí | No disponible | Sí | Sí |
+| Hijo y temporizador | Sí | Sí | Sí | Sí |
+| Grupo de hijos y temporizador | Sí | Sí | Sí | No disponible |
+| Temporizador y condición | Sí | Sí | Sí | Sí |
 
 Los SDK de PHP y Python no tienen ningún miembro de espera de señal; espera en
 su lugar sobre una condición basada en el estado de la señal. Los miembros de

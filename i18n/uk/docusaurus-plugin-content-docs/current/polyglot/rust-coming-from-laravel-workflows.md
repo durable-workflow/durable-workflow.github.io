@@ -95,8 +95,7 @@ async fn decide(
 тайм-аут, нічого не споживає. Токен Laravel зберігає значення лише після того, як запуск його
 зайняв. Запуск Durable Workflow зберігає кожен signal, надісланий йому, поки він відкритий.
 
-`ctx.wait_signal` робить те саме без тайм-ауту, починаючи з Rust SDK 6.11.1. Читайте кожну назву signal або через `next_signal`, або через `wait_signal`.
-`ctx.next_signal` потребує Rust SDK 4.33.0 або новішого.
+`ctx.wait_signal` робить те саме без тайм-ауту. Читайте кожну назву signal або через `next_signal`, або через `wait_signal`.
 
 ### Надсилання рішення з посилання в листі {#send-a-signal-from-a-link}
 
@@ -118,10 +117,6 @@ CSRF-токен, бо підпис і є авторизацією. Laravel пі�
   відкривають посилання, нічого не схвалюють. Кнопка на сторінці надсилає POST на посилання, і
   це надсилає signal.
 - Кожен POST одного посилання містить той самий ID запиту, тому Server записує signal один раз.
-  Отже, signal URLs потребують Server, який дедуплікує ID запитів
-  (`capabilities.command_request_keys`, нативний Server 3.9.0 і новіші). З будь-яким іншим
-  Server POST відхиляється з `501 Not Implemented` і нічого не надсилає.
-  `workflows.signal_urls_supported()` повідомляє, який випадок застосовується.
 - Уже використане посилання й далі відповідає `202 Accepted`, навіть після закриття запуску,
   бо Server повертає збережену квитанцію для його ID запиту. Невикористане посилання відповідає
   `410 Gone`, щойно запуск завершився або продовжився як новий.
@@ -201,13 +196,12 @@ fn main() -> std::process::ExitCode {
 Налаштуйте з'єднання через [змінні середовища, спільні для всіх SDK](./sdk-environment.md):
 `DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_NAMESPACE`, `DURABLE_WORKFLOW_TASK_QUEUE`
 і змінні облікових даних `DURABLE_WORKFLOW_AUTH_TOKEN`, `DURABLE_WORKFLOW_CLIENT_TOKEN`
-та `DURABLE_WORKFLOW_WORKER_TOKEN`. Інтеграція 0.7.0 і новіші читають ці назви.
-Інтеграція 0.8.0 і новіші також читають `DURABLE_WORKFLOW_AVRO_JSON`, що вмикає для обох клієнтів
-і worker payload у форматі Avro JSON там, де Server їх оголошує. Ці параметри утворюють
-секцію `DurableWorkflowConfig`. Клієнт застосунку ніколи не отримує токен worker, тому
-вебпроцес може працювати без облікових даних worker.
-[README crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
-перелічує кожен параметр і його типове значення.
+та `DURABLE_WORKFLOW_WORKER_TOKEN`. `DURABLE_WORKFLOW_AVRO_JSON` вмикає для обох клієнтів і
+worker payload у форматі Avro JSON там, де Server їх оголошує. Ці параметри утворюють секцію
+`DurableWorkflowConfig`. Клієнт застосунку ніколи не отримує токен worker, тому вебпроцес може
+працювати без облікових даних worker. [README
+crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) перелічує
+кожен параметр і його типове значення.
 
 ## Локальна розробка {#local-development}
 

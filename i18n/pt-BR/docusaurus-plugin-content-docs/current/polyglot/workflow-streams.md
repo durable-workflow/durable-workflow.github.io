@@ -35,7 +35,7 @@ ordinal do comando de stream e do índice no lote. O Server confirma a mutação
 do stream e o efeito colateral registrado juntos. O replay consome esse efeito
 colateral e não pode criar outro item durável para o mesmo acréscimo lógico.
 
-Go (a partir da versão 1.11.0, no Native Server 3.62.0 ou posterior):
+Go:
 
 ```go
 if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
@@ -76,7 +76,7 @@ ctx.append_workflow_stream("progress", &[item], None)?;
 ctx.close_workflow_stream("progress", None)?;
 ```
 
-TypeScript (a partir da versão 0.6.0):
+TypeScript:
 
 ```ts
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';

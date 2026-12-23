@@ -139,6 +139,6 @@ fi
 
 ## Waterline {#mode-support}
 
-Waterline 2.24.0 では、ワークフロー一覧のフィルターを開き、**Visibility Query** に式を入力します。ビューを保存すると、ほかのフィルターと一緒に式を再利用できます。Waterline は、選択した名前空間の式を Server に送信します。
+Waterline では、ワークフロー一覧のフィルターを開き、**Visibility Query** に式を入力します。ビューを保存すると、ほかのフィルターと一緒に式を再利用できます。Waterline は、選択した名前空間の式を Server に送信します。
 
 この参考は[公開済みネイティブパーサーと単体テスト](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs)、[HTTP ページング実装](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs)、[一覧 API テスト](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs)に基づきます。

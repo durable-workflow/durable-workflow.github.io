@@ -37,11 +37,9 @@ Server з `1.N` приймає `X-Durable-Workflow-Protocol-Version: 1.M`
 capabilities кожного SDK. Відсутні чи некоректні заголовки,
 інші majors та worker minors вище Server відхиляються.
 
-PHP SDK 2.3.2, Python SDK 2.5.7 та Rust SDK 3.5.0 за замовчуванням
-використовують `1.20`. Ці випуски також підтримують явний вибір `1.19` для
-старішого сумісного Server. Необов'язкові capabilities worker, зокрема
-кооперативне скасування, потребують явного ввімкнення. Вибір версії протоколу
-сам по собі їх не вмикає. Як їх увімкнути, показує сторінка кожного
+SDK за замовчуванням використовують `1.20`. Необов'язкові capabilities worker,
+зокрема кооперативне скасування, потребують явного ввімкнення. Вибір версії
+протоколу сам по собі їх не вмикає. Як їх увімкнути, показує сторінка кожного
 [SDK](/docs/capabilities/).
 
 Повний опис протоколу можна отримати програмно:
@@ -80,11 +78,10 @@ Worker може не отримувати цей об'єкт у кожній в�
 об'єкт. Порожній poll зменшується приблизно з 19 KB до менш ніж 200 байтів.
 Worker, який отримав рядок дайджесту, що не може розв'язати, зберігає відповідь
 і використовує замість нього `worker_protocol.answer_capabilities` з
-`GET /api/cluster/info`. Сервери до 3.72.0 не надсилають цей член; з ними
-використовуйте `worker_protocol.server_capabilities`.
-Правила, зокрема як розв'язати дайджест, коли запити перекриваються, наведено в
-`x-durable-workflow-server-capabilities-digest` в
-[OpenAPI worker-протоколу](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
+`GET /api/cluster/info`. Правила, зокрема як розв'язати дайджест, коли запити
+перекриваються, наведено в `x-durable-workflow-server-capabilities-digest` в
+[OpenAPI
+worker-протоколу](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
 
 Прочитайте ці поля перед надсиланням необов'язкових полів команд:
 
@@ -113,9 +110,9 @@ activity на одному worker, описано на сторінці [Сес�
 worker](/docs/features/worker-sessions/).
 
 `runtime` — це назва SDK, на якому побудований worker: `go`, `php`, `python`,
-`rust` або `typescript`. Native Server 3.74.0 і новіших версій також приймає
-`other` для worker, написаного без SDK. Будь-який worker може додати
-`runtime_detail` — довільний текст завдовжки до 128 символів:
+`rust` чи `typescript`, або ж `other` для worker, написаного без SDK.
+Будь-який worker може додати `runtime_detail` — довільний текст завдовжки до
+128 символів:
 
 ```json
 {"runtime": "other", "runtime_detail": "bash 5.2, curl, jq 1.7"}
@@ -402,22 +399,14 @@ Endpoints і тіла запитів:
 - heartbeat флоту (`POST /api/worker/heartbeat`);
 - створення, heartbeat і закриття сесій воркера.
 
-Починаючи з Native Server 3.50.0, кожен воркер за замовчуванням має його надсилати (`DW_WORKER_LEASE_CREDENTIAL=required`). Відсутній або застарілий токен відхиляється з `409 lease_credential_mismatch` (сесії воркера: `409 stale_worker_registration`), і нічого не змінюється. Воркер, який має токен, знімає реєстрацію через `POST /api/worker/registrations/{worker_id}/deregister`. Повторна реєстрація змінює токен. `worker_id` належить одному живому процесу: ніколи не використовуйте його для двох запущених процесів.
+Кожен воркер має його надсилати. Відсутній або застарілий токен відхиляється з `409 lease_credential_mismatch` (сесії воркера: `409 stale_worker_registration`), і нічого не змінюється. Воркер, який має токен, знімає реєстрацію через `POST /api/worker/registrations/{worker_id}/deregister`. Повторна реєстрація змінює токен. `worker_id` належить одному живому процесу: ніколи не використовуйте його для двох запущених процесів.
 
 Коли воркер реєструється знову:
 
 - Його workflow task одразу повертаються в чергу.
 - Activity, що виконується, зберігає свій lease. Доки lease не закінчився, воркер може повідомити результат activity та подовжити її lease за допомогою токена, з яким її отримано, або нового токена. Якщо lease закінчується без результату, рішення визначає [політика повторних спроб](../defining-workflows/activities.md#options).
 
-:::note Server 3.74.0 і раніші версії
-
-Повторна реєстрація також повертає в чергу activity, що виконуються. Тоді вони виконуються ще раз, незалежно від своєї політики повторних спроб.
-
-:::
-
-Офіційні SDK надсилають токен починаючи з Go v0.32.0, PHP 3.49.0, Python 2.42.0 і Rust 5.11.0. Оновіть воркери до сервера. `DW_WORKER_LEASE_CREDENTIAL=declared` — тимчасове налаштування для відкату, яке вимагає токен лише від воркерів, що оголошують можливість `lease_registration_token`.
-
-Використовуйте Native Server 3.50.1 або новішу версію з Rust-worker в іменованих namespace і Rust SDK 5.11.1 або новішу версію для activity з тайм-аутом heartbeat. Обидва випуски виправляють попередню доставку activity до worker, які надсилають токен.
+SDK надсилають токен самостійно.
 
 ### Heartbeat воркера {#worker-heartbeats}
 
@@ -469,12 +458,6 @@ Endpoints і тіла запитів:
 | Той самий `worker_id` реєструється знову. | Завершується з `stale_worker_registration` | Завершується з `stale_worker_registration` |
 
 Надсилайте токен з кожним poll. Якщо poll із токеном завершується з `stale_worker_registration`, ця реєстрація закінчилася, і воркер має зареєструватися знову. Heartbeat, відхилений з `409 worker_registration_superseded`, означає те саме, але тоді воркеру потрібен новий `worker_id`.
-
-:::note Server 3.73.0 і раніші версії
-
-Heartbeat без `process_metrics` завершує власні відкриті poll воркера, а застаріла реєстрація відхиляє й poll із токеном. В обох випадках зареєструйте воркер знову.
-
-:::
 
 ### Типи команд {#command-types}
 
@@ -802,7 +785,7 @@ query надходить до воркера, який і вирішує. Інш
 }
 ```
 
-Native Server 3.69.0 відхиляє поле `worker_id` або вкладений об'єкт `progress` з `422` і `reason: "unsupported_request_field"`.
+Server відхиляє поле `worker_id` або вкладений об'єкт `progress` з `422` і `reason: "unsupported_request_field"`.
 
 `POST /api/worker/activity-tasks/{task_id}/fail` передає те саме обмеження
 й розміщує failure в об'єкті `failure`. Native Server читає лише `failure`;
@@ -850,11 +833,11 @@ runtime чи app key. Активний Server оголошує підтримк�
 чи реєстру.
 Дивіться [протокол Avro Value](/docs/polyglot/avro-value-protocol/).
 
-Native Server 3.55.0 і новіші також можуть обмінюватися payload з worker в Avro
-JSON, тобто тим самим Value, записаним як JSON: `{"codec":"avro-json","value":…}`.
-Кожна поверхня має окремий перемикач, типово вимкнений, а строгому worker бінарний
-формат не надсилається взагалі, тож бібліотека Avro йому не потрібна. Дивіться [Як
-написати worker без SDK](/docs/polyglot/worker-without-sdk/).
+Server також може обмінюватися payload з worker в Avro JSON, тобто тим самим
+Value, записаним як JSON: `{"codec":"avro-json","value":…}`. Кожна поверхня має
+окремий перемикач, типово вимкнений, а строгому worker бінарний формат не
+надсилається взагалі, тож бібліотека Avro йому не потрібна. Дивіться [Як написати
+worker без SDK](/docs/polyglot/worker-without-sdk/).
 
 ### Формат передачі: оболонка payload {#wire-format-payload-envelope}
 

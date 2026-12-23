@@ -472,14 +472,6 @@ redrive 在与失败运行相同的工作流定义上运行后继运行。当工
 运行的描述会在 `actions` 下报告 `can_redrive` 和 `redrive_blocked_reason`，Waterline 的运行详情也会显示它们。
 它们来自与 redrive 相同的检查，只是描述只检查是否记录了指纹；redrive 请求还会把它与 Worker 当前的指纹进行比较。
 
-### 版本历史 {#redrive-earlier-releases}
-
-Native Server 3.7.0 会把启动时的备忘录和搜索属性传递给后继运行，并报告 `can_redrive`。3.8.0
-复用副作用和版本标记，3.11.0 复用已触发的普通定时器。从 3.54.0 起，Server 会复用经过重试的活动，
-因此失败活动已耗尽其重试的运行也可以 redrive，并且 Server 接受结构限制失败。
-从 3.74.0 起，它还会复用本地活动、子工作流、等待过的信号、捕获的活动失败、并行组、
-备忘录和搜索属性的 upsert 以及外部载荷存储中的结果，并接受以活动超时作为失败步骤。
-
 ## 工作流级重试 {#workflow-level-retry}
 
 Server 不会自行重试失败的工作流。活动重试策略在合适的层次处理瞬时故障，重放在 Worker 丢失后恢复工作流任务，
@@ -493,18 +485,18 @@ SDK 会限制其发送的失败报告，以免过大的消息或堆栈导致 Ser
 
 ### PHP {#php-failure-report-limits}
 
-PHP SDK 3.5.0 及更高版本把消息限制为 62 KiB 的 UTF-8，堆栈限制为 128 KiB，可选元数据合计限制为
+PHP SDK 把消息限制为 62 KiB 的 UTF-8，堆栈限制为 128 KiB，可选元数据合计限制为
 64 KiB，整个编码后的报告限制为 1 MiB（包括截断标记）。参见 PHP 文档中的
 [有界失败报告](https://php.durable-workflow.com/build/failures-retries/#bound-failure-diagnostics)。
 
 ### Python {#python-failure-report-limits}
 
-Python SDK 2.11.0 及更高版本应用相同的上限。参见 Python SDK 文档中的
+Python SDK 应用相同的上限。参见 Python SDK 文档中的
 [有界失败报告](https://python.durable-workflow.com/reference/worker/#bounded-failure-reports)。
 
 ### Rust {#rust-failure-report-limits}
 
-Rust SDK 4.10.1 及更高版本应用相同的上限；已知传输限制更低时，则应用该更低的限制。参见 Rust 文档中的
+Rust SDK 应用相同的上限；已知传输限制更低时，则应用该更低的限制。参见 Rust 文档中的
 [有界失败报告](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#long-error-messages)。
 
 ## 活动失败原因链 {#activity-failure-cause-chains}
@@ -518,17 +510,16 @@ Rust SDK 4.10.1 及更高版本应用相同的上限；已知传输限制更低�
 `non_retryable_error_types` 中列出某个原因的类型没有任何效果。只发送类型和消息，
 从不发送类名、堆栈跟踪或源代码位置。
 
-原因链需要原生 Server 3.54.0 或更高版本，并设置
-`DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`。该设置默认关闭，接受 `true`、`false`、`1` 或 `0`，
+原因链需要在 Server 上设置 `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`。该设置默认关闭，接受 `true`、`false`、`1` 或 `0`，
 设置为其他任何值时会拒绝启动。设置关闭期间，Server 会忽略原因列表且不声明任何能力，因此生产方不会发送原因。
 
-| SDK | 版本 | 生产方 | 读取方 |
-| --- | --- | --- | --- |
-| Go | v1.0.0 及更高版本 | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
-| PHP | 3.53.0 及更高版本 | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
-| Python | 2.45.0 及更高版本 | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
-| Rust | 5.13.0 及更高版本 | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
-| TypeScript | 0.6.0 及更高版本 | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
+| SDK | 生产方 | 读取方 |
+| --- | --- | --- |
+| Go | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
+| PHP | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
+| Python | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
+| Rust | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
+| TypeScript | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
 
 ### 推出原因链 {#cause-chain-rollout}
 

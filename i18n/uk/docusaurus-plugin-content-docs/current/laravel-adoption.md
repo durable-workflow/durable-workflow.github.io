@@ -46,15 +46,15 @@ SDK](/docs/polyglot/php/).
 | Процеси | Web- і CLI-процеси, а також worker черг Laravel або Horizon. | Web- і CLI-процеси, `php artisan durable-workflow:work` і Server. |
 | Стан і черги | Рядки workflow у базі даних застосунку; завдання workflow, activity і timer у чергах Laravel. | Історія та стан завдань у сховищі Server. `DURABLE_WORKFLOW_TASK_QUEUE` називає task queue Server, а не підключення черги Laravel. Вашій базі даних не потрібні таблиці workflow. |
 | Ідентичність workflow та activity | Імена PHP-класів (v1) або aliases у `workflows.v2.types` (вбудований 2.0). | Рядкові ключі типів, як-от `#[Workflow('orders.fulfill')]`, які можуть обслуговувати worker будь-якою мовою. |
-| Операторський UI | Пакет Composer Waterline усередині застосунку. | [Waterline, вбудований у Server](/docs/monitoring/#built-in-waterline) починаючи з 3.52.1, вимкнений, доки ви його не ввімкнете. |
+| Операторський UI | Пакет Composer Waterline усередині застосунку. | [Waterline, вбудований у Server](/docs/monitoring/#built-in-waterline), вимкнений, доки ви його не ввімкнете. |
 
 ## Вимоги {#requirements}
 
-Міст Laravel у PHP SDK 3.51.0 і новіших потребує Laravel 12.77.0 або новішого в лінійці 12.x
-із PHP 8.2 або новішим, або Laravel 13.46.0 або новішого в лінійці 13.x із PHP 8.3 або
-новішим. Див. [вимоги PHP SDK](/docs/polyglot/php/#install). Старому застосунку v1 може
-спершу знадобитися оновлення фреймворку. Збережіть його runtime v1 і незавершені запуски під
-час цього оновлення.
+Міст Laravel у PHP SDK потребує Laravel 12.77.0 або новішого в лінійці 12.x із PHP 8.2 або
+новішим, або Laravel 13.46.0 або новішого в лінійці 13.x із PHP 8.3 або новішим. Див.
+[вимоги PHP SDK](/docs/polyglot/php/#install). Старому застосунку v1 може спершу знадобитися
+оновлення фреймворку. Збережіть його runtime v1 і незавершені запуски під час цього
+оновлення.
 
 ## 1. Запустіть Server {#start-a-server}
 
@@ -127,7 +127,7 @@ runtime, бо ці запуски досі їх відтворюють чере�
 | Activity розширює `Activity` і має `execute()` (v1) або `handle()` (вбудований 2.0). | Звичайний клас із методом `#[Activity('type.key')]`, який отримує `ActivityContext`. Його створює Laravel, тож залежності передаються через конструктор. |
 | `WorkflowStub::make(...)->start(...)` | Впровадьте `LaravelWorkflowClientInterface` і викличте `start()`. |
 | `$connection`, `$queue` або `WorkflowOptions` вибирають чергу Laravel. | Налаштування `task_queue` або `DURABLE_WORKFLOW_TASK_QUEUE` вибирає task queue Server. |
-| Рядки `'30 minutes'` у `timer()` і `await()`. | Ті самі рядки, а також `DateInterval` і `CarbonInterval`, починаючи з PHP SDK 3.9.0. Переписуйте рядки ISO 8601 як `new DateInterval(...)`. Див. [тривалості](https://php.durable-workflow.com/build/workflows-activities/#durations). |
+| Рядки `'30 minutes'` у `timer()` і `await()`. | Ті самі рядки, а також `DateInterval` і `CarbonInterval`. Переписуйте рядки ISO 8601 як `new DateInterval(...)`. Див. [тривалості](https://php.durable-workflow.com/build/workflows-activities/#durations). |
 | `WorkflowStub::fake()` | `DurableWorkflow::fake()` для коду застосунку та worker test harness SDK для обробників. |
 
 Обирайте ключі типів свідомо. Для v1 визначте сталий рядок для кожного класу
@@ -466,8 +466,7 @@ Worker записує діагностику життєвого циклу, retr
 
 Запуски, які скоро завершаться, можуть лишитися на місці. Решту можна перенести
 відкритими: запуск, який чекає на signal, timer або activity, продовжиться на
-Server з тим самим ID workflow і тією самою історією. Для цього потрібен Server
-3.75.0 або новіший.
+Server з тим самим ID workflow і тією самою історією.
 
 Server спершу перевіряє, чи може продовжити запуск. Якщо ні, він пояснює чому й
 нічого не зберігає. Завершені запуски теж можна імпортувати, щоб усі записи були

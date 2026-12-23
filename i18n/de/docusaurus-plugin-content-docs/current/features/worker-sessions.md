@@ -186,10 +186,10 @@ func newWorker(registry *worker.Registry) *worker.Worker {
 }
 ```
 
-Benötigt Native 3.62.0 oder neuer. Setzen Sie `WorkerSessions` auf dem
-Aktivitäts-Worker und auf dem Workflow-Worker. Eine Aktivität kann ihre Sitzung
-mit `worker.CloseWorkerSession(ctx)` schließen, und eine laufende Aktivität,
-deren Sitzung verloren geht, stoppt mit einer Ursache, die
+Setzen Sie `WorkerSessions` auf dem Aktivitäts-Worker und auf dem
+Workflow-Worker. Eine Aktivität kann ihre Sitzung mit
+`worker.CloseWorkerSession(ctx)` schließen, und eine laufende Aktivität, deren
+Sitzung verloren geht, stoppt mit einer Ursache, die
 `worker.ErrWorkerSessionLost` entspricht. Siehe
 [Worker-Sitzungen](https://go.durable-workflow.com/sdk/worker/#CloseWorkerSession)
 in der Go-Dokumentation.
@@ -228,8 +228,8 @@ Jeder PHP-Worker unterstützt Worker-Sitzungen. Ein Workflow übergibt das
 `Worker::workerSession($options)` gibt ein Handle mit `create()`,
 `renew()` und `close($reason)` für explizite Lebenszyklusaufrufe zurück.
 
-Ab PHP SDK 3.63.0 listet ein PHP-Worker die Anforderungen, die er erfüllen
-kann, mit `sessionCapabilities` auf, zum Beispiel
+Ein PHP-Worker listet die Anforderungen, die er erfüllen kann, mit
+`sessionCapabilities` auf, zum Beispiel
 `new Worker($client, 'documents', sessionCapabilities: ['gpu:nvidia-l4'])`. Er
 kann dann Sitzungen halten, deren `requirements` alle in dieser Liste stehen.
 `maxConcurrentWorkerSessions` begrenzt die Sitzungen, die er gleichzeitig hält,
@@ -385,9 +385,6 @@ als
 ## Unterstützung nach SDK {#support-by-sdk}
 
 <SdkSupport features="worker_sessions" />
-
-Ein PHP-Worker benötigt SDK 3.63.0 oder neuer, um Sitzungen mit `requirements`
-zu halten.
 
 ## Eine Worker-Sitzung wählen {#choose-a-worker-session}
 

@@ -125,10 +125,6 @@ async fn main() -> Result<()> {
 
 PHP は、空のリストと空のマップを区別できません。型が `HashMap` または `BTreeMap` であれば、SDK は空のリストを空のマップとして受け付けます。
 
-### 古い Server を使う場合 {#older-server}
-
-SDK は Worker プロトコルのバージョン 1.20 を使います。1.19 にしか対応していない Server では、クライアントのビルダーの `worker_protocol_version` に `WorkerProtocolVersion::V119` を指定します。
-
 ## Rust ドキュメントで詳しく知る {#more}
 
 | 知りたいこと | ページ |

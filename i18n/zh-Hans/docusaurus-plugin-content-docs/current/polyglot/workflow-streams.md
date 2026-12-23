@@ -20,7 +20,7 @@ tags:
 
 五个 SDK 都通过相同的确定性命令边界输出：`record_side_effect.workflow_stream`。各 SDK 根据任务的持久化工作流命令标识、流命令序号及批次索引派生条目幂等键。Server 将流变更与记录的副作用一起提交。重放消费该副作用，不会为同一次逻辑追加创建另一个持久化条目。
 
-Go（自 1.11.0 版本起，需要 Native Server 3.62.0 或更高版本）：
+Go：
 
 ```go
 if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
@@ -61,7 +61,7 @@ ctx.append_workflow_stream("progress", &[item], None)?;
 ctx.close_workflow_stream("progress", None)?;
 ```
 
-TypeScript（自 0.6.0 版本起）：
+TypeScript：
 
 ```ts
 import { defineWorkflow } from '@durable-workflow/sdk/workflow';

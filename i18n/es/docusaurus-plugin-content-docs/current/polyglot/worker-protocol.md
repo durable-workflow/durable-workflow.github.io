@@ -25,7 +25,7 @@ La versión actual anunciada por el servidor es **1.20**. El protocolo utiliza u
 
 Los workers pueden utilizar una versión menor anterior dentro de la misma principal. Un servidor que anuncia `1.N` acepta `X-Durable-Workflow-Protocol-Version: 1.M` si `M <= N` y devuelve su `1.N` anunciado en la respuesta. Por tanto, el servidor predeterminado `1.20` acepta solicitudes de `1.0` a `1.20`. Descubre la versión menor necesaria de cada SDK y su perfil opcional de capacidades antes de desplegar. Se rechazan cabeceras ausentes o malformadas, versiones principales distintas y versiones menores del worker superiores a la del servidor.
 
-PHP SDK 2.3.2, Python SDK 2.5.7 y Rust SDK 3.5.0 utilizan `1.20` por defecto. También permiten seleccionar explícitamente `1.19` para un Server anterior compatible. Las capacidades opcionales, incluida la cancelación cooperativa, requieren habilitación explícita. Elegir una versión de protocolo no las habilita. La página de cada [SDK](/docs/capabilities/) muestra cómo activarlas.
+Los SDK utilizan `1.20` por defecto. Las capacidades opcionales, incluida la cancelación cooperativa, requieren habilitación explícita. Elegir una versión de protocolo no las habilita. La página de cada [SDK](/docs/capabilities/) muestra cómo activarlas.
 
 Puedes recuperar la descripción completa mediante programación:
 
@@ -45,7 +45,7 @@ El servidor independiente publica capacidades del protocolo de workers en `GET /
 
 Una respuesta de registro contiene lo que negoció ese registro, así que puede diferir de ambos objetos. Por ejemplo, los turnos de tareas de workflow solo aparecen ahí para un worker que se registró para ellos con el protocolo 1.24.
 
-Un worker puede dejar de recibir ese objeto en cada respuesta. Envía `X-Durable-Workflow-Server-Capabilities-Digest` en las solicitudes del plano de workers, con el digest de las capacidades que tiene, o `none` mientras no tenga ninguna. Cada copia que el worker ya tiene vuelve entonces como la cadena del digest: `sha256:` y 64 dígitos hexadecimales en minúsculas. Las capacidades que cambiaron vuelven completas, con un miembro `digest`. Una solicitud sin la cabecera recibe el objeto completo. Un sondeo vacío baja de unos 19 KB a menos de 200 bytes. Un worker que recibe una cadena de digest que no puede resolver conserva la respuesta y usa en su lugar `worker_protocol.answer_capabilities` de `GET /api/cluster/info`. Los servidores anteriores a 3.72.0 no envían ese miembro; con ellos, use `worker_protocol.server_capabilities`. Las reglas, incluida la forma de resolver un digest cuando las solicitudes se solapan, están en `x-durable-workflow-server-capabilities-digest` del [OpenAPI del protocolo de workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
+Un worker puede dejar de recibir ese objeto en cada respuesta. Envía `X-Durable-Workflow-Server-Capabilities-Digest` en las solicitudes del plano de workers, con el digest de las capacidades que tiene, o `none` mientras no tenga ninguna. Cada copia que el worker ya tiene vuelve entonces como la cadena del digest: `sha256:` y 64 dígitos hexadecimales en minúsculas. Las capacidades que cambiaron vuelven completas, con un miembro `digest`. Una solicitud sin la cabecera recibe el objeto completo. Un sondeo vacío baja de unos 19 KB a menos de 200 bytes. Un worker que recibe una cadena de digest que no puede resolver conserva la respuesta y usa en su lugar `worker_protocol.answer_capabilities` de `GET /api/cluster/info`. Las reglas, incluida la forma de resolver un digest cuando las solicitudes se solapan, están en `x-durable-workflow-server-capabilities-digest` del [OpenAPI del protocolo de workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
 
 Lee estos campos antes de enviar campos opcionales de comandos:
 
@@ -60,7 +60,7 @@ Lee estos campos antes de enviar campos opcionales de comandos:
 
 Antes de sondear, cada worker debe registrar espacio de nombres, cola, runtime, claves de tipos y capacidad local con `POST /api/worker/register`. La referencia de [Espacios de nombres, autenticación y registro de workers](/docs/polyglot/namespace-auth-workers) fija esa carga y el contrato de autenticación por rol. Para el descubrimiento de tareas listas y asignación de leases subyacente, consulta [Cómo llega una tarea a un worker](/docs/polyglot/task-queue-admission#task-matching). Para ejecutar varias actividades en el mismo worker, consulta [Sesiones de worker](/docs/features/worker-sessions/).
 
-`runtime` es el nombre del SDK en el que se basa el worker: `go`, `php`, `python`, `rust` o `typescript`. Native Server 3.74.0 y versiones posteriores también aceptan `other`, para un worker escrito sin SDK. Cualquier worker puede añadir `runtime_detail`, un texto libre de 128 caracteres como máximo:
+`runtime` es el nombre del SDK en el que se basa el worker: `go`, `php`, `python`, `rust` o `typescript`, u `other` para un worker escrito sin SDK. Cualquier worker puede añadir `runtime_detail`, un texto libre de 128 caracteres como máximo:
 
 ```json
 {"runtime": "other", "runtime_detail": "bash 5.2, curl, jq 1.7"}
@@ -280,22 +280,14 @@ El propietario del lease y el número de intento son visibles para otros workers
 - el heartbeat de la flota (`POST /api/worker/heartbeat`);
 - la creación, el heartbeat y el cierre de sesiones de worker.
 
-Desde Native Server 3.50.0, todos los workers deben enviarlo de forma predeterminada (`DW_WORKER_LEASE_CREDENTIAL=required`). Un token ausente u obsoleto se rechaza con `409 lease_credential_mismatch` (sesiones de worker: `409 stale_worker_registration`) y no cambia nada. Un worker que tiene un token se da de baja mediante `POST /api/worker/registrations/{worker_id}/deregister`. Registrarse de nuevo rota el token. Un `worker_id` pertenece a un solo proceso en ejecución: nunca lo comparta entre dos procesos activos.
+Todos los workers deben enviarlo. Un token ausente u obsoleto se rechaza con `409 lease_credential_mismatch` (sesiones de worker: `409 stale_worker_registration`) y no cambia nada. Un worker que tiene un token se da de baja mediante `POST /api/worker/registrations/{worker_id}/deregister`. Registrarse de nuevo rota el token. Un `worker_id` pertenece a un solo proceso en ejecución: nunca lo comparta entre dos procesos activos.
 
 Cuando un worker se registra de nuevo:
 
 - Sus tareas de workflow vuelven a la cola de inmediato.
 - Una actividad en curso conserva su lease. Hasta que el lease termine, el worker puede informar de la actividad y renovarla con el token que la reclamó o con el nuevo. Si el lease termina sin resultado, decide la [política de reintentos](../defining-workflows/activities.md#options).
 
-:::note Server 3.74.0 y anteriores
-
-Registrarse de nuevo también devuelve a la cola las actividades en curso. Se ejecutan entonces otra vez, diga lo que diga su política de reintentos.
-
-:::
-
-Los SDK oficiales envían el token desde Go v0.32.0, PHP 3.49.0, Python 2.42.0 y Rust 5.11.0. Actualice los workers antes que el servidor. `DW_WORKER_LEASE_CREDENTIAL=declared` es un ajuste temporal de reversión que exige el token solo a los workers que declaran la capacidad `lease_registration_token`.
-
-Use Native Server 3.50.1 o posterior con workers de Rust en namespaces con nombre, y Rust SDK 5.11.1 o posterior para actividades con tiempo de espera de heartbeat. Ambas versiones corrigen la entrega provisional de actividades a los workers que envían el token.
+Los SDK envían el token por sí mismos.
 
 ### Heartbeats del worker {#worker-heartbeats}
 
@@ -347,12 +339,6 @@ Un worker mantiene activo su registro con `POST /api/worker/heartbeat`:
 | El mismo `worker_id` se registra de nuevo. | Termina con `stale_worker_registration` | Termina con `stale_worker_registration` |
 
 Envíe el token con cada sondeo. Cuando un sondeo que lo lleva termina con `stale_worker_registration`, ese registro ha terminado y el worker tiene que registrarse de nuevo. Un heartbeat rechazado con `409 worker_registration_superseded` significa lo mismo, pero entonces el worker necesita un `worker_id` nuevo.
-
-:::note Server 3.73.0 y anteriores
-
-Un heartbeat sin `process_metrics` termina los sondeos abiertos del propio worker, y un registro obsoleto rechaza también los sondeos que llevan el token. En ambos casos, registre el worker de nuevo.
-
-:::
 
 ### Tipos de comando {#command-types}
 
@@ -584,7 +570,7 @@ Los latidos de actividad incluyen `can_continue` y `cancel_requested` para respo
 }
 ```
 
-Native Server 3.69.0 rechaza un campo `worker_id` o un objeto `progress` anidado con `422` y `reason: "unsupported_request_field"`.
+El Server rechaza un campo `worker_id` o un objeto `progress` anidado con `422` y `reason: "unsupported_request_field"`.
 
 `POST /api/worker/activity-tasks/{task_id}/fail` lleva la misma barrera y pone el fallo en un objeto `failure`. Native Server solo lee `failure`; los miembros `message`, `exception_type` o `non_retryable` de nivel superior se ignoran.
 
@@ -611,7 +597,7 @@ Toda cadena de bytes que cruza el protocolo lleva **`payload_codec`**, que ident
 
 `avro` es el códec de valores tipados v2. Toda carga utiliza el esquema recursivo fijo `durable_workflow.protocol.Value` y tramas estándar de objeto único Avro. Sus ramas con nombre conservan booleanos, enteros de 64 bits con signo, doubles finitos, bytes, cadenas UTF-8, listas y mapas con claves de cadena sin esquemas por workflow ni registro. Consulta el [protocolo Avro Value](/docs/polyglot/avro-value-protocol/).
 
-Native Server 3.55.0 y posteriores también pueden intercambiar cargas con un worker como Avro JSON, el mismo Value escrito como JSON: `{"codec":"avro-json","value":…}`. Cada superficie tiene su propio interruptor, desactivado por defecto, y a un worker estricto nunca se le envía binario, así que no necesita ninguna biblioteca Avro. Consulta [Escribir un worker sin SDK](/docs/polyglot/worker-without-sdk/).
+El Server también puede intercambiar cargas con un worker como Avro JSON, el mismo Value escrito como JSON: `{"codec":"avro-json","value":…}`. Cada superficie tiene su propio interruptor, desactivado por defecto, y a un worker estricto nunca se le envía binario, así que no necesita ninguna biblioteca Avro. Consulta [Escribir un worker sin SDK](/docs/polyglot/worker-without-sdk/).
 
 ### Formato de transmisión: sobre de cargas útiles {#wire-format-payload-envelope}
 

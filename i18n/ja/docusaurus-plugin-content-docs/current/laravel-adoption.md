@@ -36,11 +36,11 @@ Laravel 組み込みライブラリ（`durable-workflow/workflow`）は、アプ
 | プロセス | web・CLI プロセスと、Laravel キュー Worker または Horizon。 | web・CLI プロセスと `php artisan durable-workflow:work`、そして Server。 |
 | 状態とキュー | ワークフロー行はアプリケーション DB に、ワークフロー・アクティビティ・タイマーのジョブは Laravel キューに置かれます。 | 履歴とタスク状態は Server の永続化層に置かれます。`DURABLE_WORKFLOW_TASK_QUEUE` は Laravel キュー接続ではなく、Server のタスクキューを指定します。アプリケーション DB にワークフロー用テーブルは不要です。 |
 | ワークフロー・アクティビティの識別 | PHP クラス名（v1）、または `workflows.v2.types` 配下の別名（組み込み 2.0）。 | `#[Workflow('orders.fulfill')]` のような文字列の型キー。どの言語の Worker でも処理できます。 |
-| 運用 UI | アプリケーション内の Waterline Composer パッケージ。 | 3.52.1 から [Server に組み込まれた Waterline](/docs/monitoring/#built-in-waterline)。有効にするまでは無効です。 |
+| 運用 UI | アプリケーション内の Waterline Composer パッケージ。 | [Server に組み込まれた Waterline](/docs/monitoring/#built-in-waterline)。有効にするまでは無効です。 |
 
 ## 要件 {#requirements}
 
-PHP SDK 3.51.0 以降の Laravel ブリッジには、12.x 系列なら Laravel 12.77.0 以降と PHP 8.2 以降、13.x 系列なら Laravel 13.46.0 以降と PHP 8.3 以降が必要です。[PHP SDK の要件](/docs/polyglot/php/#install)を参照してください。古い v1 アプリケーションでは、先にフレームワークの更新が必要な場合があります。その更新中は、v1 のランタイムと未完了の実行をそのまま保持してください。
+PHP SDK の Laravel ブリッジには、12.x 系列なら Laravel 12.77.0 以降と PHP 8.2 以降、13.x 系列なら Laravel 13.46.0 以降と PHP 8.3 以降が必要です。[PHP SDK の要件](/docs/polyglot/php/#install)を参照してください。古い v1 アプリケーションでは、先にフレームワークの更新が必要な場合があります。その更新中は、v1 のランタイムと未完了の実行をそのまま保持してください。
 
 ## 1. Server を起動する {#start-a-server}
 
@@ -97,7 +97,7 @@ return [
 | アクティビティが `Activity` を継承し、`execute()`（v1）または `handle()`（組み込み 2.0）を持ちます。 | `ActivityContext` を受け取る `#[Activity('type.key')]` メソッドを持つ、通常のクラス。Laravel がクラスを構築するため、依存関係はコンストラクターで受け取ります。 |
 | `WorkflowStub::make(...)->start(...)` | `LaravelWorkflowClientInterface` を注入し、`start()` を呼び出します。 |
 | `$connection`、`$queue`、`WorkflowOptions` で Laravel キューを選びます。 | `task_queue` 設定または `DURABLE_WORKFLOW_TASK_QUEUE` で Server のタスクキューを選びます。 |
-| `timer()` と `await()` の `'30 minutes'` 形式の文字列。 | PHP SDK 3.9.0 以降は、同じ文字列に加えて `DateInterval` と `CarbonInterval` を使えます。ISO 8601 文字列は `new DateInterval(...)` に書き換えてください。[期間指定](https://php.durable-workflow.com/build/workflows-activities/#durations)を参照してください。 |
+| `timer()` と `await()` の `'30 minutes'` 形式の文字列。 | 同じ文字列に加えて `DateInterval` と `CarbonInterval` を使えます。ISO 8601 文字列は `new DateInterval(...)` に書き換えてください。[期間指定](https://php.durable-workflow.com/build/workflows-activities/#durations)を参照してください。 |
 | `WorkflowStub::fake()` | アプリケーションコードには `DurableWorkflow::fake()` を、ハンドラーには SDK の Worker テストハーネスを使います。 |
 
 型キーは意図して選んでください。v1 からの場合は、ワークフローとアクティビティのクラスごとに安定した文字列を決めます。組み込み 2.0 からの場合は、`workflows.v2.types` 配下の別名を再利用して、型キーを変えないようにします。シグナル、クエリ、更新、子ワークフロー、副作用、Saga については [PHP SDK ガイド](/docs/polyglot/php/)で説明しています。
@@ -397,7 +397,7 @@ Worker は、ライフサイクル、リトライ、ハンドラー失敗、終�
 
 ### 組み込み 2.0 から {#from-embedded-v2}
 
-まもなく終わる実行は、そのままで構いません。それ以外は、開いたまま移せます。シグナル、タイマー、アクティビティを待っている実行は、同じワークフロー ID と履歴のまま、Server で続きます。これには Server 3.75.0 以降が必要です。
+まもなく終わる実行は、そのままで構いません。それ以外は、開いたまま移せます。シグナル、タイマー、アクティビティを待っている実行は、同じワークフロー ID と履歴のまま、Server で続きます。
 
 Server は最初に、その実行を続けられるかを確認します。続けられない場合は理由を示し、何も保存しません。すべての記録を 1 か所にまとめるために、終了した実行をインポートすることもできます。その場合に必要なのは、手順 2 のエクスポートと、手順 3 と 4 だけです。
 

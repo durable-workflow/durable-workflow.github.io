@@ -83,7 +83,7 @@ async fn decide(
 
 `ctx.next_signal` 也会返回在工作流到达该调用之前就已到达的信号，例如邮件活动仍在运行时就收到了审批。与 Laravel inbox 一样，每次调用按到达顺序返回该名称的下一个信号，超时的调用不会消费任何信号。Laravel 令牌只有在运行认领它之后才保留值。Durable Workflow 运行在打开期间会保留发送给它的每个信号。
 
-从 Rust SDK 6.11.1 起，`ctx.wait_signal` 的行为与之相同，只是没有超时。每个信号名称只能用 `next_signal` 或 `wait_signal` 之一读取。`ctx.next_signal` 要求 Rust SDK 4.33.0 或更高版本。
+`ctx.wait_signal` 的行为与之相同，只是没有超时。每个信号名称只能用 `next_signal` 或 `wait_signal` 之一读取。
 
 ### 通过邮件链接发送决定 {#send-a-signal-from-a-link}
 
@@ -98,7 +98,7 @@ let approve = workflows
 请在需要会话或 CSRF 令牌的路由组之外注册 `durable_workflow_laravel::signal_url::routes`，因为签名本身就是授权。Laravel 使用 `APP_KEY` 对工作流 ID、运行 ID、信号名称、参数、请求 ID 和过期时间签名，因此被改动或已过期的链接会得到 `403`。
 
 - 对链接发起 `GET` 会显示确认页面，不发送任何内容，因此打开链接的邮件扫描器不会批准任何事情。页面上的按钮向该链接发起 POST，从而发送信号。
-- 同一链接的每次 POST 都带有相同的请求 ID，因此 Server 只记录一次信号。所以，信号 URL 需要能对请求 ID 去重的 Server（`capabilities.command_request_keys`，原生 Server 3.9.0 及更高版本）。对于其他 Server，POST 会以 `501 Not Implemented` 被拒绝，不发送任何内容。`workflows.signal_urls_supported()` 会报告属于哪种情况。
+- 同一链接的每次 POST 都带有相同的请求 ID，因此 Server 只记录一次信号。
 - 已经用过的链接会继续返回 `202 Accepted`，即使运行已关闭也是如此，因为 Server 会返回该请求 ID 已存储的回执。未使用的链接在运行结束或以新运行继续之后会返回 `410 Gone`。
 - 任何拿到链接的人都可以在过期前发送该信号，并能读取其参数。请选择较短的过期时间，不要在参数中放入机密信息，参数限制为 2 KiB 的 JSON。
 - 链接的 `signature` 查询参数就是凭据。请在反向代理和负载均衡器的访问日志中将其脱敏。本集成从不记录它。
@@ -160,7 +160,7 @@ fn main() -> std::process::ExitCode {
 
 `register_typed_laravel_activity` 在 Laravel 应用作用域内执行每次尝试。活动可以使用 `laravel::resolve`、数据库和配置。对于动态 JSON 处理函数，使用 `register_laravel_activity`。`laravel::Error` 会转换为允许重试的 `LaravelActivityError`，消息固定为 `Laravel activity failed`。返回 `ActivityError` 可以指定公开的类型、消息和重试标志。 工作进程失去活动执行权时，SDK 仍按其原有规则处理这次尝试。
 
-使用[所有 SDK 共用的环境变量](./sdk-environment.md)配置连接：`DURABLE_WORKFLOW_SERVER_URL`、`DURABLE_WORKFLOW_NAMESPACE`、`DURABLE_WORKFLOW_TASK_QUEUE` 以及凭据变量 `DURABLE_WORKFLOW_AUTH_TOKEN`、`DURABLE_WORKFLOW_CLIENT_TOKEN` 和 `DURABLE_WORKFLOW_WORKER_TOKEN`。集成 0.7.0 及更高版本读取这些变量名。集成 0.8.0 及更高版本还读取 `DURABLE_WORKFLOW_AVRO_JSON`，它让两个客户端和 Worker 在 Server 通告支持的地方选择启用 Avro JSON 负载。这些设置组成 `DurableWorkflowConfig` 配置节。应用的客户端永远不会收到 Worker 令牌，因此 Web 进程可以在没有 Worker 凭据的情况下运行。[crate 的 README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) 列出了每项设置及其默认值。
+使用[所有 SDK 共用的环境变量](./sdk-environment.md)配置连接：`DURABLE_WORKFLOW_SERVER_URL`、`DURABLE_WORKFLOW_NAMESPACE`、`DURABLE_WORKFLOW_TASK_QUEUE` 以及凭据变量 `DURABLE_WORKFLOW_AUTH_TOKEN`、`DURABLE_WORKFLOW_CLIENT_TOKEN` 和 `DURABLE_WORKFLOW_WORKER_TOKEN`。`DURABLE_WORKFLOW_AVRO_JSON` 让两个客户端和 Worker 在 Server 通告支持的地方选择启用 Avro JSON 负载。这些设置组成 `DurableWorkflowConfig` 配置节。应用的客户端永远不会收到 Worker 令牌，因此 Web 进程可以在没有 Worker 凭据的情况下运行。[crate 的 README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) 列出了每项设置及其默认值。
 
 ## 本地开发 {#local-development}
 

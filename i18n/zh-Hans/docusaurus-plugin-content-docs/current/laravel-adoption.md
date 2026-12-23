@@ -36,11 +36,11 @@ keywords:
 | 进程 | Web 和 CLI 进程，加 Laravel 队列 Worker 或 Horizon。 | Web 和 CLI 进程，加 `php artisan durable-workflow:work`，以及 Server。 |
 | 状态与队列 | 工作流行位于应用数据库；工作流、活动和定时器 job 位于 Laravel 队列。 | 历史和任务状态位于 Server 持久化存储。`DURABLE_WORKFLOW_TASK_QUEUE` 指定的是 Server 任务队列，而不是 Laravel 队列连接。你的数据库不需要工作流表。 |
 | 工作流和活动标识 | PHP 类名（v1），或 `workflows.v2.types` 下的别名（嵌入式 2.0）。 | 字符串类型键，例如 `#[Workflow('orders.fulfill')]`，任何语言的 Worker 都可以处理。 |
-| 运维界面 | 应用内的 Waterline Composer 软件包。 | 自 3.52.1 起[内置于 Server 的 Waterline](/docs/monitoring/#built-in-waterline)，在你启用之前保持关闭。 |
+| 运维界面 | 应用内的 Waterline Composer 软件包。 | [内置于 Server 的 Waterline](/docs/monitoring/#built-in-waterline)，在你启用之前保持关闭。 |
 
 ## 要求 {#requirements}
 
-PHP SDK 3.51.0 及更高版本中的 Laravel 桥接要求 12.x 系列的 Laravel 12.77.0 或更高版本并搭配 PHP 8.2 或更高版本，或 13.x 系列的 Laravel 13.46.0 或更高版本并搭配 PHP 8.3 或更高版本。参见 [PHP SDK 要求](/docs/polyglot/php/#install)。较旧的 v1 应用可能需要先升级框架。升级期间须保持其 v1 运行时和未完成的运行完好无损。
+PHP SDK 中的 Laravel 桥接要求 12.x 系列的 Laravel 12.77.0 或更高版本并搭配 PHP 8.2 或更高版本，或 13.x 系列的 Laravel 13.46.0 或更高版本并搭配 PHP 8.3 或更高版本。参见 [PHP SDK 要求](/docs/polyglot/php/#install)。较旧的 v1 应用可能需要先升级框架。升级期间须保持其 v1 运行时和未完成的运行完好无损。
 
 ## 1. 启动 Server {#start-a-server}
 
@@ -97,7 +97,7 @@ return [
 | 活动继承 `Activity`，实现 `execute()`（v1）或 `handle()`（嵌入式 2.0）。 | 一个普通类，其 `#[Activity('type.key')]` 方法接收 `ActivityContext`。该类由 Laravel 构造，因此依赖通过构造函数注入。 |
 | `WorkflowStub::make(...)->start(...)` | 注入 `LaravelWorkflowClientInterface` 并调用 `start()`。 |
 | `$connection`、`$queue` 或 `WorkflowOptions` 选择 Laravel 队列。 | `task_queue` 设置或 `DURABLE_WORKFLOW_TASK_QUEUE` 选择 Server 任务队列。 |
-| `timer()` 和 `await()` 中的 `'30 minutes'` 字符串。 | 从 PHP SDK 3.9.0 起，支持相同的字符串以及 `DateInterval` 和 `CarbonInterval`。请将 ISO 8601 字符串改写为 `new DateInterval(...)`。参见[时长](https://php.durable-workflow.com/build/workflows-activities/#durations)。 |
+| `timer()` 和 `await()` 中的 `'30 minutes'` 字符串。 | 支持相同的字符串以及 `DateInterval` 和 `CarbonInterval`。请将 ISO 8601 字符串改写为 `new DateInterval(...)`。参见[时长](https://php.durable-workflow.com/build/workflows-activities/#durations)。 |
 | `WorkflowStub::fake()` | 应用代码使用 `DurableWorkflow::fake()`，处理器使用 SDK 的 Worker 测试工具。 |
 
 请慎重选择类型键。从 v1 迁移时，为每个工作流和活动类选定一个稳定的字符串。从嵌入式 2.0 迁移时，沿用 `workflows.v2.types` 下的别名，使类型键保持不变。信号、查询、更新、子工作流、副作用和 Saga 的用法请参阅 [PHP SDK 指南](/docs/polyglot/php/)。
@@ -397,7 +397,7 @@ Worker 通过 Laravel 的 PSR logger 输出生命周期、重试、处理器失�
 
 ### 从嵌入式 2.0 迁移 {#from-embedded-v2}
 
-很快就会结束的运行可以留在原处。其他运行可以在未结束时迁移：正在等待信号、定时器或活动的运行会在 Server 上继续，工作流 ID 和历史保持不变。这需要 Server 3.75.0 或更高版本。
+很快就会结束的运行可以留在原处。其他运行可以在未结束时迁移：正在等待信号、定时器或活动的运行会在 Server 上继续，工作流 ID 和历史保持不变。
 
 Server 会先检查能否继续该运行。如果不能，它会说明原因，并且不保存任何内容。已经结束的运行也可以导入，以便把所有记录集中在一处。这些运行只需要第 2 步中的导出，以及第 3 步和第 4 步。
 

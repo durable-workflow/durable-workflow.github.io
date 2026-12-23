@@ -22,7 +22,7 @@ keywords:
 
 Server 只在进程启动时读取一次环境，并且不保留配置缓存。要更改设置，请重启或替换 Server 进程。遇到无法遵循的设置时，Server 会中止启动，并在启动错误中指出该设置、可接受的值和原因。
 
-Server 3.68.0 及更高版本读取 `DW_INVOCABLE_CARRIERS_PATH`，即 `durable-workflow.invocable-carriers.config` 文件的路径。该文件列出绑定到可调用载体（`invocable_http`）的服务调用可以访问的全部端点，不在其中的端点一律不可访问。Server 在启动时读取该文件一次；文件无效时拒绝启动，并在消息中指明相关载体和违反的规则。参见[服务调用可调用载体](./invocable-carrier.md#service-call-invocable-carriers)以及 Server 参考中的 [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)。
+Server 读取 `DW_INVOCABLE_CARRIERS_PATH`，即 `durable-workflow.invocable-carriers.config` 文件的路径。该文件列出绑定到可调用载体（`invocable_http`）的服务调用可以访问的全部端点，不在其中的端点一律不可访问。Server 在启动时读取该文件一次；文件无效时拒绝启动，并在消息中指明相关载体和违反的规则。参见[服务调用可调用载体](./invocable-carrier.md#service-call-invocable-carriers)以及 Server 参考中的 [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)。
 
 当存储空间快要用尽时，Server 可以停止接受新工作。由你这边的另一个程序测量存储，并将结果写入本地文件。将 `DW_STORAGE_ADMISSION_FILE` 设置为该文件的绝对路径，将 `DW_STORAGE_ADMISSION_SOURCE` 设置为文件中必须包含的来源名称。两项都未设置时，此检查处于关闭状态。只设置其中一项时，Server 的行为与文件无效时相同。`DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` 规定文件最多可以有多旧：默认 15 秒，允许 1 到 300 秒。
 
@@ -46,9 +46,9 @@ Server 还会读取以下设置：
 - `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`（旧名称 `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`）：一次工作流任务完成在单个事务中最多可以写入的行数。
 - `DW_WORKER_LEASE_CREDENTIAL`、`DW_WORKER_REGISTRATION_RETENTION_SECONDS`、`DW_HTTP_ACCESS_LOG`、`DW_HTTP_BODY_READ_TIMEOUT_SECONDS`、`DW_TRANSITION_RUN_SNAPSHOT`，以及历史记录的警告和扇出阈值。[Server 环境变量参考](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference)介绍了这些设置和其他所有设置。
 - `DW_VIEWER_TOKEN`：只读的 `viewer` 令牌。它必须与其他所有令牌都不同。
-- `DW_WATERLINE_ENABLED`（默认 `false`）、`DW_WATERLINE_PATH`（默认 `/waterline`）、`DW_WATERLINE_COOKIE_SECURE`（默认仅对 `http://localhost` 上的页面为 `false`）、`DW_WATERLINE_SESSION_TTL_SECONDS`（默认 `28800`）、`DW_WATERLINE_SESSION_IDLE_SECONDS`（默认 `1800`）、`DW_WATERLINE_ENV_NAME` 和 `DW_WATERLINE_ENV_COLOR`（旧名称 `WATERLINE_ENV_NAME` 和 `WATERLINE_ENV_COLOR`）：自 3.52.1 起用于[内置 Waterline UI](/docs/monitoring#built-in-waterline)。
-- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED`（默认 `false`，自 3.54.0 起）：`true` 或 `1` 会在远程活动失败报告中接受原因链，并通告 `activity_failure_cause_chain` 能力。除 `true`、`false`、`1` 或 `0` 之外的任何值都会导致拒绝启动。关闭后，已保留的原因链及其读取者限制仍然保留。推出顺序请参阅[活动失败原因链](/docs/failures-and-recovery#activity-failure-cause-chains)。
-- Avro JSON 开关，默认均为 `false`：`DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`（自 3.43.0 起）、`DW_AVRO_JSON_SIGNAL_INPUT_ENABLED`（自 3.53.0 起）、`DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` 和 `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED`（自 3.54.0 起），以及自 3.55.0 起的 `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`、`DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` 和 `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`，以及自 3.56.0 起的 `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` 和 `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`。每个开关接受 `true`、`false`、`1` 或 `0`。任何其他值，或打开某个开关而未打开其依赖的开关，都会导致拒绝启动。需要开启哪些，请参阅[不用 SDK 编写 Worker](/docs/polyglot/worker-without-sdk/#server-settings)。
+- `DW_WATERLINE_ENABLED`（默认 `false`）、`DW_WATERLINE_PATH`（默认 `/waterline`）、`DW_WATERLINE_COOKIE_SECURE`（默认仅对 `http://localhost` 上的页面为 `false`）、`DW_WATERLINE_SESSION_TTL_SECONDS`（默认 `28800`）、`DW_WATERLINE_SESSION_IDLE_SECONDS`（默认 `1800`）、`DW_WATERLINE_ENV_NAME` 和 `DW_WATERLINE_ENV_COLOR`（旧名称 `WATERLINE_ENV_NAME` 和 `WATERLINE_ENV_COLOR`）：用于[内置 Waterline UI](/docs/monitoring#built-in-waterline)。
+- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED`（默认 `false`）：`true` 或 `1` 会在远程活动失败报告中接受原因链，并通告 `activity_failure_cause_chain` 能力。除 `true`、`false`、`1` 或 `0` 之外的任何值都会导致拒绝启动。关闭后，已保留的原因链及其读取者限制仍然保留。推出顺序请参阅[活动失败原因链](/docs/failures-and-recovery#activity-failure-cause-chains)。
+- Avro JSON 开关，默认均为 `false`：`DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`、`DW_AVRO_JSON_SIGNAL_INPUT_ENABLED`、`DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED`、 `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED`、 `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`、`DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED`、 `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`、 `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` 和 `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`。每个开关接受 `true`、`false`、`1` 或 `0`。任何其他值，或打开某个开关而未打开其依赖的开关，都会导致拒绝启动。需要开启哪些，请参阅[不用 SDK 编写 Worker](/docs/polyglot/worker-without-sdk/#server-settings)。
 
 ## 配置变更何时生效 {#how-changes-take-effect}
 
@@ -172,9 +172,7 @@ Sticky 执行没有独立的 Server 镜像环境变量。各 SDK 中的设置参
 
 `DW_MAX_PAYLOAD_BYTES=0` 会将普通请求和工作流任务完成请求的上限设为零字节，因此 Server 会拒绝非空请求体。
 
-原生 3.9.2 在信号和更新命令键的整个受理路径上应用现有的 255 Unicode 码点上限。255 字符的多字节 `request_id` 可被接受，256 字符则不经受理即被拒绝。这修复了 [3.9.1 按 UTF-8 字节数拒绝的问题](https://github.com/durable-workflow/server/issues/934#issuecomment-6853943056)。重试键是请求体中的 `request_id`；HTTP `X-Request-Id` 头不是命令键。
-
-3.9.2 的新键控信号和已接受更新回执返回字面 `request_id`，并标明 `retained:false`、`intent_verified:true`。保留回执返回该键及 `retained:true`，保留原始命令、run、更新的标识。现代意图证明标明 `intent_verified:true`；兼容的意图记录引入前的旧式读取标明 `intent_verified:false`。无键和 bridge 回执保持原状。冲突与歧义拒绝以及支持它们的客户端版本，见[已发布修正](https://github.com/durable-workflow/server/releases/tag/3.9.2#command-keys-and-receipts)和[信号与更新命令键](./server-api-reference.md#command-keys)。
+`request_id` 的长度按字符计算，而不是按字节计算。参见[信号和更新的命令键](./server-api-reference.md#command-keys)。
 
 当前配置值发布在 `GET /api/cluster/info` 响应的 `limits` 下，客户端可在运行时发现这些限制：
 

@@ -585,19 +585,6 @@ comprobación que aplica redrive, salvo que la descripción solo comprueba que s
 registró una huella; la petición de redrive también la compara con la huella
 actual de los workers.
 
-### Historial de versiones {#redrive-earlier-releases}
-
-Native Server 3.7.0 traslada al sucesor los memos y atributos de búsqueda del
-inicio e informa de `can_redrive`. 3.8.0 reutiliza efectos secundarios y
-marcadores de versión, y 3.11.0 reutiliza temporizadores simples disparados. A
-partir de 3.54.0, el Server reutiliza actividades reintentadas, de modo que se
-puede hacer redrive de un run cuya actividad fallida agotó sus reintentos, y
-acepta los fallos por límite estructural. A partir de 3.74.0, también reutiliza
-actividades locales, workflows hijos, señales esperadas, fallos de actividad
-capturados, grupos paralelos, upserts de memo y de atributos de búsqueda y
-resultados en el almacenamiento externo de payloads, y acepta un timeout de
-actividad como paso fallido.
-
 ## Reintentos a nivel de workflow {#workflow-level-retry}
 
 El Server no reintenta por su cuenta un workflow fallido. Las políticas de
@@ -618,23 +605,22 @@ la decisión de reintento y la identidad del intento se conservan intactos.
 
 ### PHP {#php-failure-report-limits}
 
-PHP SDK 3.5.0 y posteriores limitan los mensajes a 62 KiB de UTF-8, las pilas a
-128 KiB, los metadatos opcionales combinados a 64 KiB y el informe codificado
-completo a 1 MiB, incluidas las marcas de truncamiento. Consulta [Informes de
-fallo
+El SDK de PHP limita los mensajes a 62 KiB de UTF-8, las pilas a 128 KiB, los
+metadatos opcionales combinados a 64 KiB y el informe codificado completo a 1
+MiB, incluidas las marcas de truncamiento. Consulta [Informes de fallo
 acotados](https://php.durable-workflow.com/build/failures-retries/#bound-failure-diagnostics)
 en la documentación de PHP.
 
 ### Python {#python-failure-report-limits}
 
-Python SDK 2.11.0 y posteriores aplican los mismos límites. Consulta
-[Informes de fallo acotados](https://python.durable-workflow.com/reference/worker/#bounded-failure-reports) en
-la documentación del SDK de Python.
+El SDK de Python aplica los mismos límites. Consulta [Informes de fallo
+acotados](https://python.durable-workflow.com/reference/worker/#bounded-failure-reports)
+en la documentación del SDK de Python.
 
 ### Rust {#rust-failure-report-limits}
 
-Rust SDK 4.10.1 y posteriores aplican los mismos límites, o un límite de
-transporte inferior cuando se conoce uno. Consulta [Informes de fallo
+El SDK de Rust aplica los mismos límites, o un límite de transporte inferior
+cuando se conoce uno. Consulta [Informes de fallo
 acotados](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#long-error-messages)
 en la documentación de Rust.
 
@@ -654,19 +640,19 @@ de una causa en `non_retryable_error_types` no tiene efecto. Solo se envían
 tipos y mensajes, nunca nombres de clase, trazas de pila ni ubicaciones en el
 código fuente.
 
-Las cadenas de causas necesitan native Server 3.54.0 o posterior con
-`DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. El ajuste está desactivado de forma
-predeterminada, acepta `true`, `false`, `1` o `0`, y con cualquier otro valor
-impide el arranque. Mientras está desactivado, el Server ignora las listas de
-causas y no anuncia nada, de modo que los productores no envían ninguna.
+Las cadenas de causas necesitan `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` en
+el Server. El ajuste está desactivado de forma predeterminada, acepta `true`,
+`false`, `1` o `0`, y con cualquier otro valor impide el arranque. Mientras
+está desactivado, el Server ignora las listas de causas y no anuncia nada, de
+modo que los productores no envían ninguna.
 
-| SDK | Versión | Productor | Lector |
-| --- | --- | --- | --- |
-| Go | v1.0.0 y posteriores | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
-| PHP | 3.53.0 y posteriores | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
-| Python | 2.45.0 y posteriores | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
-| Rust | 5.13.0 y posteriores | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
-| TypeScript | 0.6.0 y posteriores | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
+| SDK | Productor | Lector |
+| --- | --- | --- |
+| Go | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
+| PHP | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
+| Python | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
+| Rust | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
+| TypeScript | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
 
 ### Desplegar las cadenas de causas {#cause-chain-rollout}
 

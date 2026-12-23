@@ -15,18 +15,18 @@ import SdkSupport from '@site/src/components/SdkSupport';
 
 | Викликач | Опублікований API | Цільовий namespace |
 | --- | --- | --- |
-| Go SDK | З Native Server 3.64.0 або новішим: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
+| Go SDK | `workflow.CallServiceOperation(...)` | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Параметр масиву `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Ключовий аргумент `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` на `NexusServiceOptions::new()` ([документація Rust](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)) |
-| TypeScript SDK | Від 0.6.0: `ctx.serviceOperation(...)` ([довідник TypeScript API](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#serviceoperation)) | Параметр `namespace: 'billing'` |
+| TypeScript SDK | `ctx.serviceOperation(...)` ([довідник TypeScript API](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#serviceoperation)) | Параметр `namespace: 'billing'` |
 
 :::note Invocable carriers
-Server виконує сервісні виклики, написані в коді workflow, починаючи з релізу 3.64.0. Починаючи з релізу 3.68.0, він також виконує операції, прив’язані до invocable carrier (`invocable_http`): надсилає виклик carrier, якого оператор указав у файлі, названому в `DW_INVOCABLE_CARRIERS_PATH`, а результат carrier завершує виклик успішно або збоєм. Вхідні дані workflow ніколи не задають endpoint. Прив’язка називає налаштований carrier, і цей carrier має містити цільовий namespace виклику. Виклик, прив’язка якого не називає жодного налаштованого carrier, зокрема будь-який виклик carrier у попередньому релізі, одразу завершується збоєм з `invocable_carrier_unavailable`, який workflow може перехопити. Файл carrier, його правила безпеки вихідних з’єднань і обмеження описано в розділі [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) довідника Server.
+Server також виконує операції, прив’язані до invocable carrier (`invocable_http`): надсилає виклик carrier, якого оператор указав у файлі, названому в `DW_INVOCABLE_CARRIERS_PATH`, а результат carrier завершує виклик успішно або збоєм. Вхідні дані workflow ніколи не задають endpoint. Прив’язка називає налаштований carrier, і цей carrier має містити цільовий namespace виклику. Виклик, прив’язка якого не називає жодного налаштованого carrier, одразу завершується збоєм з `invocable_carrier_unavailable`, який workflow може перехопити. Файл carrier, його правила безпеки вихідних з’єднань і обмеження описано в розділі [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) довідника Server.
 :::
 
 :::note Payload запиту, збережений за посиланням
-Починаючи з релізу 3.68.0, сервісний виклик може передавати payload запиту, збережений за посиланням (`{codec, external_payload}`). Ціль workflow або activity отримує копію у сховищі власного namespace, якщо її політика зберігає значення такого розміру за посиланням, а інакше — байти inline. Цілі signal, update і query, а також invocable carriers завжди отримують байти inline. Попередні релізи завершують такий виклик збоєм з `external_request_payload_unsupported`.
+Сервісний виклик може передавати payload запиту, збережений за посиланням (`{codec, external_payload}`). Ціль workflow або activity отримує копію у сховищі власного namespace, якщо її політика зберігає значення такого розміру за посиланням, а інакше — байти inline. Цілі signal, update і query, а також invocable carriers завжди отримують байти inline.
 :::
 
 Для типізованого виклику Go використовуйте [документацію Go](https://go.durable-workflow.com/sdk/workflow/#CallServiceOperation), для прямолінійного API worker — [приклад PHP SDK](https://php.durable-workflow.com/build/workflows-activities/), а для генераторів — [довідник Python workflow](https://python.durable-workflow.com/reference/workflow/). Перед розгортанням викликача перевірте оголошений підключеним runtime контракт сервісних операцій. Сам API керування клієнта не доводить підтримку workflow worker.

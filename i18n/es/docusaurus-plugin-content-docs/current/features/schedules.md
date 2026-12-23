@@ -48,8 +48,7 @@ registrados en el namespace, igual que al iniciar un workflow, y se copian en
 cada ejecución que inicia la programación. Una actualización con
 `search_attributes` los reemplaza para las ejecuciones posteriores, y un valor
 vacío los elimina. Una `query` de la lista de programaciones puede filtrar por
-ellos. Native Server anterior a 3.71.0 rechaza `search_attributes` no vacíos con
-`422 schedule_search_attributes_unavailable`.
+ellos.
 
 Cada cambio del ciclo de vida se registra en el flujo de auditoría propio de la
 programación, y cada ejecución que inicia una programación registra un evento
@@ -163,12 +162,12 @@ programación existente.
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-Desde el SDK de Rust 6.8.0, `Client::create_schedule` crea una programación y
-devuelve un `ScheduleHandle`, que la describe, actualiza, pausa, reanuda,
-dispara, recupera ocurrencias pasadas, lee su historial y la elimina.
+`Client::create_schedule` crea una programación y devuelve un
+`ScheduleHandle`, que la describe, actualiza, pausa, reanuda, dispara,
+recupera ocurrencias pasadas, lee su historial y la elimina.
 `Client::schedule_handle` se dirige a una programación existente y
-`Client::list_schedules` las recorre por páginas; consulta el
-[SDK de Rust](https://rust.durable-workflow.com/).
+`Client::list_schedules` las recorre por páginas; consulta el [SDK de
+Rust](https://rust.durable-workflow.com/).
 
 ```rust
 use durable_workflow::{

@@ -171,10 +171,8 @@ es bei einem Worker an, der nur JSON liest:
    `capabilities`. Aktivitäts-Worker ergänzen `avro_json_activity_arguments_v2`
    und `activity_delivery_release_v1`, Workflow-Worker
    `avro_json_workflow_task_responses_v2`.
-2. **Prüfen Sie die Antwort.** Fordern Sie nur dann Tasks an, wenn sie
-   `avro_json_strict` mit derselben Fähigkeit enthält. Prüfen Sie das bei jeder
-   Registrierung erneut, denn ein älterer Server ignoriert den Wunsch und sendet
-   binäre Werte.
+2. **Prüfen Sie die Antwort** bei jeder Registrierung. Fordern Sie nur dann
+   Tasks an, wenn sie `avro_json_strict` mit derselben Fähigkeit enthält.
 3. **Senden Sie das `registration_token`** aus dieser Antwort bei jeder Anfrage
    mit.
 4. **Melden Sie eine Aktivität** mit `/admit` an, bevor Sie sie ausführen, und

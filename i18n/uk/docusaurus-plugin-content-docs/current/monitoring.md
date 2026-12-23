@@ -51,7 +51,7 @@ Waterline навмисно не замінює метрики worker.
 
 Go SDK передає ті самі спільні інструменти клієнта й worker до `metrics.Recorder`, а його окремий модуль `otel` адаптує їх до meter OpenTelemetry. Див. [метрики й журналювання Go](https://go.durable-workflow.com/sdk/metrics/#Recorder).
 
-Rust SDK **4.7.0 або новіший** надає змінні recorder метрик і необов’язковий adapter `metrics-prometheus`. Типово це no-op; scrape endpoint і життєвий цикл exporter належать застосунку. Див. [налаштування Rust та опублікований приклад](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#metrics): точні назви, обмежені теги й межі спостережень процесу.
+Rust SDK надає змінні recorder метрик і необов’язковий adapter `metrics-prometheus`. Типово це no-op; scrape endpoint і життєвий цикл exporter належать застосунку. Див. [налаштування Rust та опублікований приклад](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#metrics): точні назви, обмежені теги й межі спостережень процесу.
 
 ## Трасування OpenTelemetry {#opentelemetry-tracing}
 
@@ -64,7 +64,7 @@ Rust SDK **4.7.0 або новіший** надає змінні recorder мет
 | Runtime | Межа поширення контексту |
 | --- | --- |
 | Server | Якщо задано [`DW_OBSERVABILITY_CONTEXT_ENABLED=true`](./polyglot/server-config-reference.md#native-server-3x), Server приймає W3C `traceparent` викликача під час старту workflow, сигналу, оновлення й скасування та передає його в опитуваннях workflow і activity, які це явно запитують. Він заявляє `observability_context` у можливостях worker відповіді `GET /api/cluster/info`. Він не зберігає `tracestate` чи baggage і не заявляє цю можливість, коли автентифікацію вимкнено. |
-| SDK Go | Spans задач і спроб на вибір через interceptor трасування модуля `otel` (`v0.4.0`). Клієнт передає явно вказаний батьківський trace W3C (`tracecontext.WithTraceParent`), журнали activity і workflow містять ID трас run, а експериментальний хук `worker.Config.StartWorkflowTrace` передає контекст трасування кожного claim workflow трасувальнику застосунку. |
+| SDK Go | Spans задач і спроб на вибір через interceptor трасування модуля `otel`. Клієнт передає явно вказаний батьківський trace W3C (`tracecontext.WithTraceParent`), журнали activity і workflow містять ID трас run, а експериментальний хук `worker.Config.StartWorkflowTrace` передає контекст трасування кожного claim workflow трасувальнику застосунку. |
 | SDK PHP, Python і Rust | Необов'язкові spans задач/спроб і кореляція логів у межах виконання. Надійне поширення контексту виклику вимагає точної заявленої можливості сервера. Відсутня або некоректна можливість дає незалежні траси задач. |
 
 Ідентифікатори trace, run, активності, спроби та запиту залишаються окремими. Baggage обмежений списком дозволених ключів, порожнім за замовчуванням; links не містять baggage. Провайдери й експортери належать застосунку. Раптова зупинка може втратити телеметрію; replay не гарантує експорт рівно один раз. Для бізнес-результатів використовуйте надійну історію.
@@ -165,7 +165,7 @@ Server повідомляє про невдалі завдання workflow у `
 | `repair_attention` | Запуск потребує відновлення. Перевірте відсутню або невдалу роботу й виконайте процедуру відновлення вище. |
 | `workflow_replay_blocked` | Завдання workflow не може відтворити історію. Поверніть сумісний код. Далі запуск продовжиться сам. |
 | `no_compatible_worker` | Завданню потрібен маркер сумісності, якого не оголошують активні воркери черги. Відновіть воркер із потрібним маркером. |
-| `no_update_capable_worker` | Готове завдання несе прийняте оновлення, але жоден активний воркер для типу запуску в його черзі не може його взяти. `update_fleet_reason` каже, чого бракує: `update_capability_missing` (жоден не оголошує `workflow_updates`), `protected_update_capability_missing` (жоден не приймає захищені аргументи оновлення) або `update_not_declared` (жоден не оголошує назву оновлення). Запустіть воркер, який реєструє обробник оновлення. Server 3.71.0 і новіші повідомляють про це. |
+| `no_update_capable_worker` | Готове завдання несе прийняте оновлення, але жоден активний воркер для типу запуску в його черзі не може його взяти. `update_fleet_reason` каже, чого бракує: `update_capability_missing` (жоден не оголошує `workflow_updates`), `protected_update_capability_missing` (жоден не приймає захищені аргументи оновлення) або `update_not_declared` (жоден не оголошує назву оновлення). Запустіть воркер, який реєструє обробник оновлення. |
 | `workflow_build_draining` | Завданню потрібна збірка, приймання роботи для якої призупинено. Відновіть видачу для збірки за потреби й перевірте, що сумісний воркер опитує чергу. |
 | `no_eligible_workflow_worker` | Активного воркера для збірки й типу завдання немає. Запустіть сумісний воркер і перевірте його реєстрацію й опитування черги. |
 | `workflow_definition_routing_blocked` | Для готового завдання немає придатного маршруту до визначення workflow. Перевірте вимоги маршрутизації запуску та визначення, які оголошують воркери черги. |
@@ -176,8 +176,8 @@ Server повідомляє про невдалі завдання workflow у `
 
 ### У складі Server {#built-in-waterline}
 
-Server 3.52.1 і новіші містять Waterline. Типово його вимкнено. Увімкніть
-його одним параметром Server:
+Waterline входить до складу Server, і типово його вимкнено. Увімкніть його
+одним параметром:
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
@@ -226,7 +226,7 @@ DW_WATERLINE_ENV_COLOR=red
 був частиною Server. Він отримує виправлення безпеки до 30 червня 2027 року. Під
 час переходу обидва можуть працювати поруч:
 
-1. Запустіть Server 3.52.1 або новіший і задайте `DW_WATERLINE_ENABLED=true`. Якщо ваш старіший, спершу [оновіть його](./deployment.md#upgrading).
+1. Задайте `DW_WATERLINE_ENABLED=true` на Server.
 2. Дайте кожному власний токен замість спільного `WATERLINE_SERVER_TOKEN`:
    `DW_VIEWER_TOKEN` для перегляду, `DW_OPERATOR_TOKEN` для змін. Без токена
    ніхто не ввійде.

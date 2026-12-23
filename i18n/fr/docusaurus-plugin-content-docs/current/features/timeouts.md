@@ -243,14 +243,10 @@ bloqué était déjà résolue, le code peut retourner sans recevoir
 l’interruption. Rendez la compensation idempotente et exécutez-la sur chaque
 chemin qui peut retourner après l’échéance du travail.
 
-Les workers annoncent `timeout_cleanup` quand l’annulation coopérative est
-activée : SDK Go 1.20.0 et versions ultérieures, SDK PHP 3.32.0 et versions
-ultérieures, SDK Python 2.24.0 et versions ultérieures, et SDK Rust 4.25.0 et
-versions ultérieures. Les workers du SDK TypeScript 0.3.0 et versions
-ultérieures qui exécutent des workflows l’annoncent sans activation.
-L’admission vérifie seulement qu’au moins un worker actif de la file la prend en charge : mettez donc à jour
-chaque worker d’une file avant d’y démarrer des exécutions avec
-`timeout_cleanup_seconds`.
+Les workers Go, PHP, Python et Rust annoncent `timeout_cleanup` quand l’annulation coopérative est activée.
+Les workers TypeScript qui exécutent des workflows l’annoncent toujours. L’admission vérifie seulement qu’au
+moins un worker actif de la file la prend en charge : mettez donc à jour chaque worker d’une file avant d’y
+démarrer des exécutions avec `timeout_cleanup_seconds`.
 
 Les cinq SDK fixent la marge sur un démarrage, un signal-with-start et un
 démarrage d’enfant : <SdkSupport feature="timeout_cleanup_on_start" />. Chacun
@@ -342,9 +338,9 @@ sans politique de relance, la première expiration est donc définitive.
 Pour un même appel, le délai heartbeat ne peut pas dépasser le délai
 start-to-close, et ni le délai start-to-close ni le délai schedule-to-start ne
 peuvent dépasser le délai schedule-to-close ; sinon, le Server refuse la
-complétion. À partir de Native Server 3.35.0, une activité qui ne fixe aucun
-des délais start-to-close, schedule-to-close et heartbeat reçoit une
-[échéance par défaut d’une heure](../defining-workflows/activities.md#options).
+complétion. Une activité qui ne fixe aucun des délais start-to-close,
+schedule-to-close et heartbeat reçoit une [échéance par défaut d’une
+heure](../defining-workflows/activities.md#options).
 
 Quand une échéance est dépassée, le Server clôt la tentative. Il planifie une
 relance selon la politique de relance enregistrée de l’activité, ou enregistre

@@ -71,7 +71,7 @@ O Server recusa um acréscimo quando:
 | A execução atual do workflow foi fechada. | `409`, `run_not_active` |
 | O nome do fluxo não tem de 1 a 128 caracteres entre `A-Z`, `a-z`, `0-9`, `.`, `_`, `:` ou `-`. | `422`, com `stream_name` |
 | O `message_id` está ausente, ou não tem de 1 a 191 caracteres do mesmo conjunto. | `422`, com `message_id` |
-| A execução já contém `pending_signal_count` sinais não aplicados, incluindo mensagens, ou a mensagem é maior que `payload_size`. | `409`, `structural_limit_exceeded`, com `limit_kind` (`pending_signal_count` ou `payload_size`), `current_value`, `configured_limit` e `message`. Antes do Native 3.71.0, a resposta era `message_stream_not_supported` com `detail: "structural_limit_exceeded"`. Consulte [limites estruturais](../constraints/structural-limits.md#pending-signals-and-updates) |
+| A execução já contém `pending_signal_count` sinais não aplicados, incluindo mensagens, ou a mensagem é maior que `payload_size`. | `409`, `structural_limit_exceeded`, com `limit_kind` (`pending_signal_count` ou `payload_size`), `current_value`, `configured_limit` e `message`. Consulte [limites estruturais](../constraints/structural-limits.md#pending-signals-and-updates) |
 
 As mensagens trafegam como sinais com o nome reservado
 `__durable_workflow_message_stream`, então o limite de sinais pendentes as
@@ -258,7 +258,7 @@ async fn append(client: &Client) -> durable_workflow::Result<()> {
 `ctx.message_stream()` verifica o nome do fluxo, e `receive(max_items)`
 espera pela primeira mensagem. Cada mensagem tem o `message_id`, a
 `position` e os argumentos. Consulte
-[`MessageStream`](https://docs.rs/durable-workflow/6.6.0/durable_workflow/struct.MessageStream.html)
+[`MessageStream`](https://docs.rs/durable-workflow/latest/durable_workflow/struct.MessageStream.html)
 na referência do SDK de Rust.
 
 </TabItem>

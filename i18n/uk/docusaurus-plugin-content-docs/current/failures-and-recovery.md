@@ -578,19 +578,6 @@ Server приймає redrive, коли виконуються всі ці ум�
 що відбиток записано; запит на redrive також порівнює його з поточним
 відбитком worker-ів.
 
-### Історія релізів {#redrive-earlier-releases}
-
-Native Server 3.7.0 переносить memo й search attributes часу старту до
-наступника та повідомляє `can_redrive`. 3.8.0 повторно використовує побічні
-ефекти й маркери версій, а 3.11.0 — прості timer-и, що спрацювали. Починаючи з
-3.54.0, Server повторно використовує activity з повторними спробами, тож для
-запуску, невдала activity якого вичерпала свої повторні спроби, можна виконати
-redrive, і він приймає невдачі через структурні обмеження. Починаючи з 3.74.0,
-він також повторно використовує локальні activity, дочірні workflow, signal, на
-які чекав workflow, перехоплені невдачі activity, паралельні групи, upsert memo
-й search attributes та результати в зовнішньому сховищі payload, а тайм-аут
-activity приймає як невдалий крок.
-
 ## Повторні спроби на рівні workflow {#workflow-level-retry}
 
 Server не повторює невдалий workflow сам. Політики повторних спроб activity
@@ -610,22 +597,22 @@ SDK обмежують звіти про невдачі, які надсилаю
 
 ### PHP {#php-failure-report-limits}
 
-PHP SDK 3.5.0 і новіші обмежують повідомлення до 62 KiB UTF-8, стеки до 128 KiB,
-сукупні необов'язкові метадані до 64 KiB, а весь закодований звіт до 1 MiB,
-включно з маркерами обрізання. Див. [Обмежені звіти про
+PHP SDK обмежує повідомлення до 62 KiB UTF-8, стеки до 128 KiB, сукупні
+необов'язкові метадані до 64 KiB, а весь закодований звіт до 1 MiB, включно з
+маркерами обрізання. Див. [Обмежені звіти про
 невдачі](https://php.durable-workflow.com/build/failures-retries/#bound-failure-diagnostics)
 у документації PHP.
 
 ### Python {#python-failure-report-limits}
 
-Python SDK 2.11.0 і новіші застосовують ті самі обмеження. Див.
-[Обмежені звіти про невдачі](https://python.durable-workflow.com/reference/worker/#bounded-failure-reports) у
-документації Python SDK.
+Python SDK застосовує ті самі обмеження. Див. [Обмежені звіти про
+невдачі](https://python.durable-workflow.com/reference/worker/#bounded-failure-reports)
+у документації Python SDK.
 
 ### Rust {#rust-failure-report-limits}
 
-Rust SDK 4.10.1 і новіші застосовують ті самі обмеження або нижче обмеження
-транспорту, якщо воно відоме. Див. [Обмежені звіти про
+Rust SDK застосовує ті самі обмеження або нижче обмеження транспорту, якщо
+воно відоме. Див. [Обмежені звіти про
 невдачі](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#long-error-messages)
 у документації Rust.
 
@@ -645,19 +632,19 @@ workflow у кожному SDK, що читає причини, бачить т�
 лише типи й повідомлення, ніколи не назви класів, трасування стека чи
 розташування у вихідному коді.
 
-Ланцюжкам причин потрібен native Server 3.54.0 або новіший з
-`DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Типово налаштування вимкнено, воно
-приймає `true`, `false`, `1` або `0` і не дає запуститися з будь-яким іншим
-значенням. Поки воно вимкнене, Server ігнорує список причин і нічого не
-оголошує, тож виробники їх не надсилають.
+Для ланцюжків причин потрібне налаштування
+`DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` на Server. Типово налаштування
+вимкнено, воно приймає `true`, `false`, `1` або `0` і не дає запуститися з
+будь-яким іншим значенням. Поки воно вимкнене, Server ігнорує список причин і
+нічого не оголошує, тож виробники їх не надсилають.
 
-| SDK | Реліз | Виробник | Читач |
-| --- | --- | --- | --- |
-| Go | v1.0.0 і новіші | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
-| PHP | 3.53.0 і новіші | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
-| Python | 2.45.0 і новіші | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
-| Rust | 5.13.0 і новіші | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
-| TypeScript | 0.6.0 і новіші | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
+| SDK | Виробник | Читач |
+| --- | --- | --- |
+| Go | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
+| PHP | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
+| Python | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
+| Rust | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
+| TypeScript | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
 
 ### Розгортання ланцюжків причин {#cause-chain-rollout}
 

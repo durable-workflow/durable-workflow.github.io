@@ -139,6 +139,6 @@ fi
 
 ## Waterline {#mode-support}
 
-У Waterline 2.24.0 відкрийте фільтри списку workflow та введіть вираз у поле **Visibility Query**. Збережіть подання, щоб повторно використовувати вираз разом з іншими фільтрами. Waterline надсилає вираз до Server для вибраного простору імен.
+У Waterline відкрийте фільтри списку workflow та введіть вираз у поле **Visibility Query**. Збережіть подання, щоб повторно використовувати вираз разом з іншими фільтрами. Waterline надсилає вираз до Server для вибраного простору імен.
 
 Довідник спирається на [опублікований native-парсер та unit-тести](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs), [реалізацію HTTP-пагінації](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs) і [тести API списків](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs).

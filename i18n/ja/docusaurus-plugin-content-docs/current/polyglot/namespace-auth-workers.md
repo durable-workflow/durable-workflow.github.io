@@ -53,7 +53,7 @@ DW_ADMIN_TOKEN=admin-secret
 
 ### 空白文字によるトークンの拒否 {#token-whitespace}
 
-Native Server 3.5.0 以降は、`DW_AUTH_TOKEN`、`DW_WORKER_TOKEN`、`DW_OPERATOR_TOKEN`、`DW_ADMIN_TOKEN` または旧形式のトークン設定に、先頭や末尾の空白文字または制御文字が含まれていると起動を拒否します。診断メッセージは設定名と `has leading or trailing whitespace or a control character` を表示し、トークンの値は含めません。
+Server は、`DW_AUTH_TOKEN`、`DW_WORKER_TOKEN`、`DW_OPERATOR_TOKEN`、`DW_ADMIN_TOKEN` または旧形式のトークン設定に、先頭や末尾の空白文字または制御文字が含まれていると起動を拒否します。診断メッセージは設定名と `has leading or trailing whitespace or a control character` を表示し、トークンの値は含めません。
 
 よくある原因は、末尾に改行のあるファイルから Kubernetes Secret を作成したことや、`-n` なしの `echo` を使ったことです。空白文字を含まない本来のトークン値から、改行を追加せずに新しい Secret を作成してください。
 
@@ -180,7 +180,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `capability_manifest` | 現在のプロトコルバージョンでは、はい | `local_activities`、`worker_sessions`、`sticky_execution` のそれぞれにエントリを持つオブジェクト。その機能を持たない Worker は、そのエントリに `{"supported": false}` を送る。 |
 | `workflow_command_contracts` | いいえ | ワークフロー型ごとに、扱う `signals`、`queries`、`updates`。`query_contracts` と `update_contracts` のエントリは `{"name": ..., "parameters": [{"name": ..., "type": ...}]}`。`update_validators` はバリデーターを持つ更新を列挙する。 |
 
-`capability_manifest` がない場合、Native Server 3.69.0 は `422`、`reason: "validation_failed"`、"The capability manifest field is required." で応答します。エントリが欠けている場合は "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution." で応答します。
+`capability_manifest` がない場合、Server は `422`、`reason: "validation_failed"`、"The capability manifest field is required." で応答します。エントリが欠けている場合は "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution." で応答します。
 
 キュー上のどの Worker も `capabilities` に `workflow_updates` を含めていない間、受理された更新は配信されません。宣言されたシグナルハンドラー、つまり `workflow_command_contracts` の `signals` にある名前があることで、そのシグナルを待っていない実行に対してもシグナルがワークフロータスクを作成できます。
 
