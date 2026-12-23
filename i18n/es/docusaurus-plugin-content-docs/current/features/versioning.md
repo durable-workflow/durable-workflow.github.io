@@ -359,23 +359,14 @@ fn a_recorded_order_still_replays() -> Result<(), Box<dyn std::error::Error>> {
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { fromEnvelope } from '@durable-workflow/sdk';
-import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { replay } from '@durable-workflow/sdk/testing';
 import { processOrder } from './process-order.ts';
 
 test('a recorded order still replays', async () => {
   const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
-  // An export calls the field `type`; replay() reads `event_type`.
-  const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
-    ...event,
-    event_type: event.type,
-  }));
 
-  // Compares each step and the final result with the recording.
-  const result = await replay(processOrder, events, {
-    input: [{ id: '1042', amount: 4200 }],
-    decodePayload: (payload) => fromEnvelope(payload),
-  });
+  // Compares each step, its arguments and the final result with the recording.
+  const result = await replay(processOrder, run);
   assert.equal(result.outcome, 'completed', JSON.stringify(result));
 });
 ```
@@ -393,18 +384,24 @@ fraude se ejecute siempre. La prueba informa entonces de que el workflow pidió
 | PHP | Sí | Sí | Lo compara tu prueba | Sí |
 | Python | Sí | Sí | Lo compara tu prueba | Sí |
 | Rust | Sí | Sí | Sí | Sí |
-| TypeScript | Sí | No | Sí | Sí |
+| TypeScript | Sí | Sí | Sí | Sí |
 
-Si cambiaste los argumentos de una actividad a propósito, nombra la actividad en
-la prueba de replay. Un worker en marcha en PHP, Python o Rust no los compara a
-menos que se lo pidas. Puede registrar una advertencia o, con `block`, detener
-la ejecución, que entonces necesita una [reparación](#blocked-run).
+Si la prueba informa de argumentos que cambiaste a propósito, indica el nombre de
+la actividad, o el de la señal que tu workflow envía a otro. Un worker en
+ejecución también puede comparar los argumentos. Solo Go lo hace de forma
+predeterminada, y bloquea la ejecución. Para recibir un aviso en su lugar:
 
-| SDK | Aceptarlo en la prueba de replay | Advertir en un worker en marcha |
+| SDK | Aceptar un cambio en una prueba | Avisar en un worker en ejecución |
 | --- | --- | --- |
+| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` | `worker.Config{ChangedArguments: worker.ChangedArgumentsWarn}` |
 | PHP | `acceptChangedArguments: ['orders.charge']` | `changedArguments: ChangedArguments::Warn` |
-| Python | `accept_changed_arguments=["orders.charge"]` | `changed_arguments="warn"` |
-| Rust | `.accept_changed_arguments(["orders.charge"])` | `.changed_arguments(ChangedArguments::Warn)` |
+| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` | `Worker(..., changed_arguments="warn")` |
+| Rust | `env.accept_changed_arguments(["orders.charge"])` | `worker.changed_arguments(ChangedArguments::Warn)` |
+| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` | `new Worker({ ..., changedArguments: 'warn' })` |
+
+El worker registra entonces el paso en el log y continúa con el resultado
+registrado. Cada SDK tiene también los valores «off» y «block». Con «block», la
+[ejecución se detiene](#blocked-run) hasta que la repares.
 
 Una grabación cubre solo el camino que siguió esa ejecución. Guarda una por cada
 camino en el que puedan estar tus ejecuciones abiertas. Antes de volver a una

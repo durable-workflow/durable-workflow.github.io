@@ -201,8 +201,9 @@ export async function createNightlyReport(client: Client): Promise<void> {
 }
 ```
 
-`client.scheduleHandle(id)` повертає handle наявного розкладу. Клієнт
-TypeScript не читає історію аудиту розкладу.
+`client.scheduleHandle(id)` повертає handle наявного розкладу. Його
+`history()` проходить історію аудиту розкладу, навіть після видалення
+розкладу.
 
 </TabItem>
 </Tabs>

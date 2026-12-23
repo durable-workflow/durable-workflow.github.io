@@ -60,14 +60,17 @@ docker run -d --name durable-workflow-server \
   -e DW_AUTH_TOKEN=dev-token \
   -e DW_WATERLINE_ENABLED=true \
   -e DW_WATERLINE_COOKIE_SECURE=false \
-  %%artifact.serverDockerHubImage%%
-
-until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
+  %%artifact.serverDockerHubImage%% &&
+until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done &&
 echo "The Server is ready."
 ```
 
-Se ele não estiver pronto depois de um minuto, `docker logs durable-workflow-server`
-mostra o motivo. Se a porta 8080 já estiver em uso, pare antes o outro programa.
+Se `The Server is ready.` não aparecer:
+
+- **O Docker diz que não consegue se conectar ao daemon ou à API:** inicie o Docker primeiro.
+- **`address already in use` ou `port is already allocated`:** outro programa usa a porta 8080,
+  talvez um Server que você iniciou antes. `docker ps` o mostra. Pare-o e execute o bloco de novo.
+- **Nada acontece durante um minuto:** `docker logs durable-workflow-server` mostra o motivo.
 
 `dev-token` é a senha que seus programas usam. As duas configurações `WATERLINE`
 ativam a página web do passo 3 e permitem entrar nela sem HTTPS. O Server só
@@ -332,9 +335,11 @@ Continue com o [Guia do SDK PHP](/docs/polyglot/php/).
 </TabItem>
 <TabItem value="python" label="Python">
 
-Requisitos: Python 3.10 ou superior. O programa mantém o worker e o cliente em
-um único processo, mas ambos se comunicam com o Server pelas APIs públicas de
-workers e do plano de controle.
+Requisitos: Python 3.10 ou superior. Com um Python mais antigo, o pip mostra `No
+matching distribution found`. O programa mantém o worker e o cliente em um único
+processo, mas ambos se comunicam com o Server pelas APIs públicas de workers e do
+plano de controle. No Debian e no Ubuntu, instale antes o `python3-venv`: `sudo apt
+install python3-venv`.
 
 1. **Instale o SDK.**
 
@@ -543,9 +548,10 @@ Continue com o [Guia do SDK Rust](/docs/polyglot/rust/).
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-Requisitos: Node.js 22.18 ou superior. Este exemplo executa um worker e um
-cliente em um único processo Node.js. O Node.js executa o arquivo TypeScript
-diretamente removendo seus tipos, então não há etapa de build.
+Requisitos: Node.js 22.18 ou superior. Uma versão mais antiga para com `Unknown file
+extension ".ts"`. Este exemplo executa um worker e um cliente em um único processo
+Node.js. O Node.js executa o arquivo TypeScript diretamente removendo seus tipos,
+então não há etapa de build.
 
 1. **Instale o SDK.**
 

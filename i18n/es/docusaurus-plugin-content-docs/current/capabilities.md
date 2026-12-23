@@ -52,9 +52,9 @@ Estas funciones llegaron más tarde o hay que activarlas:
 
 | | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| [Flujos de salida de workflows](./polyglot/workflow-streams.md) | Sí | Sí | Sí | Sí | No |
-| Ejecutar un workflow [en una prueba sin Server](./testing.md) | Sí | Sí | Sí | Sí | No |
-| Leer la hora en un workflow | Sí | Sí | Sí | Sí | No |
+| [Flujos de salida de workflows](./polyglot/workflow-streams.md) | Sí | Sí | Sí | Sí | Sí |
+| Ejecutar un workflow [en una prueba sin Server](./testing.md) | Sí | Sí | Sí | Sí | Sí |
+| Leer la hora en un workflow | Sí | Sí | Sí | Sí | Sí |
 | Registrar [atributos de búsqueda](./features/search-attributes.md) | Con `dw` | Sí | Sí | Con `dw` | Con `dw` |
 
 Si una función necesita una versión reciente, su página indica cuál. Un programa

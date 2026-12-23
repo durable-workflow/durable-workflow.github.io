@@ -50,9 +50,9 @@ import SdkSupport from '@site/src/components/SdkSupport';
 
 | | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| [工作流输出流](./polyglot/workflow-streams.md) | 支持 | 支持 | 支持 | 支持 | 不支持 |
-| [在没有 Server 的测试中](./testing.md)运行工作流 | 支持 | 支持 | 支持 | 支持 | 不支持 |
-| 在工作流中读取时间 | 支持 | 支持 | 支持 | 支持 | 不支持 |
+| [工作流输出流](./polyglot/workflow-streams.md) | 支持 | 支持 | 支持 | 支持 | 支持 |
+| [在没有 Server 的测试中](./testing.md)运行工作流 | 支持 | 支持 | 支持 | 支持 | 支持 |
+| 在工作流中读取时间 | 支持 | 支持 | 支持 | 支持 | 支持 |
 | 注册[搜索属性](./features/search-attributes.md) | 使用 `dw` | 支持 | 支持 | 使用 `dw` | 使用 `dw` |
 
 如果某项功能需要较新的版本，其页面会注明是哪个版本。程序也可以[询问 Server](./compatibility.md#ask-the-server) 支持什么。

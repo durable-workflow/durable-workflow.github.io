@@ -355,23 +355,14 @@ fn a_recorded_order_still_replays() -> Result<(), Box<dyn std::error::Error>> {
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { fromEnvelope } from '@durable-workflow/sdk';
-import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { replay } from '@durable-workflow/sdk/testing';
 import { processOrder } from './process-order.ts';
 
 test('a recorded order still replays', async () => {
   const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
-  // An export calls the field `type`; replay() reads `event_type`.
-  const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
-    ...event,
-    event_type: event.type,
-  }));
 
-  // Compares each step and the final result with the recording.
-  const result = await replay(processOrder, events, {
-    input: [{ id: '1042', amount: 4200 }],
-    decodePayload: (payload) => fromEnvelope(payload),
-  });
+  // Compares each step, its arguments and the final result with the recording.
+  const result = await replay(processOrder, run);
   assert.equal(result.outcome, 'completed', JSON.stringify(result));
 });
 ```
@@ -389,18 +380,24 @@ where the recording has `orders.charge`.
 | PHP | Yes | Yes | Your test compares it | Yes |
 | Python | Yes | Yes | Your test compares it | Yes |
 | Rust | Yes | Yes | Yes | Yes |
-| TypeScript | Yes | No | Yes | Yes |
+| TypeScript | Yes | Yes | Yes | Yes |
 
-If you changed an activity's arguments on purpose, name the activity in the
-replay test. A running worker in PHP, Python or Rust doesn't compare them unless
-you ask it to. It can log a warning, or with `block` stop the run, which then
-needs a [repair](#blocked-run).
+If the test reports arguments that you changed on purpose, name the activity, or
+the signal that your workflow sends to another one. A running worker can compare
+the arguments too. Only Go does it by default, and it blocks the run. To get a
+warning instead:
 
-| SDK | Accept it in the replay test | Warn in a running worker |
+| SDK | Accept a change in a test | Warn in a running worker |
 | --- | --- | --- |
+| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` | `worker.Config{ChangedArguments: worker.ChangedArgumentsWarn}` |
 | PHP | `acceptChangedArguments: ['orders.charge']` | `changedArguments: ChangedArguments::Warn` |
-| Python | `accept_changed_arguments=["orders.charge"]` | `changed_arguments="warn"` |
-| Rust | `.accept_changed_arguments(["orders.charge"])` | `.changed_arguments(ChangedArguments::Warn)` |
+| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` | `Worker(..., changed_arguments="warn")` |
+| Rust | `env.accept_changed_arguments(["orders.charge"])` | `worker.changed_arguments(ChangedArguments::Warn)` |
+| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` | `new Worker({ ..., changedArguments: 'warn' })` |
+
+The worker then logs the step and goes on with the recorded result. Each SDK also
+has the values "off" and "block". With "block", the [run stops](#blocked-run)
+until you repair it.
 
 A recording covers only the path that run took. Keep one for each path your
 open runs can be on. Before you go back to an older version, test that code with

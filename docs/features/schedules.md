@@ -201,8 +201,9 @@ export async function createNightlyReport(client: Client): Promise<void> {
 }
 ```
 
-`client.scheduleHandle(id)` returns a handle for an existing schedule. The
-TypeScript client doesn't read a schedule's audit history.
+`client.scheduleHandle(id)` returns a handle for an existing schedule. Its
+`history()` goes through the schedule's audit history, also after the schedule was
+deleted.
 
 </TabItem>
 </Tabs>

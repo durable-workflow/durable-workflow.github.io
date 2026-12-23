@@ -1,18 +1,19 @@
 ---
 title: Workflow Streams
-description: Створення й читання стійких вихідних потоків окремого run через SDK Go, PHP, Python і Rust.
+description: Створення й читання стійких вихідних потоків окремого run через SDK Go, PHP, Python, Rust і TypeScript.
 tags:
   - workflow-streams
   - go
   - php
   - python
   - rust
+  - typescript
 ---
 
 # Workflow Streams {#workflow-streams}
 
 Workflow Streams — іменовані журнали виводу окремого run, якими володіє
-Durable Workflow Server. Go, PHP, Python і Rust мають типізовані операції
+Durable Workflow Server. Go, PHP, Python, Rust і TypeScript мають типізовані операції
 списку, опису, підписки, додавання, закриття та помилки, тому застосунки
 не мають складати запити HTTP самостійно. Runtime оголошує
 `durable-workflow.v2.workflow-streams.contract@1`.
@@ -27,7 +28,7 @@ Durable Workflow Server. Go, PHP, Python і Rust мають типізовані
 
 ## Створення елементів із коду workflow {#emit-from-workflow-code}
 
-Чотири SDK створюють елементи через ту саму детерміновану межу команди:
+П'ять SDK створюють елементи через ту саму детерміновану межу команди:
 `record_side_effect.workflow_stream`. Кожен SDK утворює ключ ідемпотентності
 елемента зі стійкої ідентичності команди workflow завдання, порядкового
 номера команди потоку та індексу пакета. Server разом фіксує зміну потоку
@@ -75,6 +76,17 @@ ctx.append_workflow_stream("progress", &[item], None)?;
 ctx.close_workflow_stream("progress", None)?;
 ```
 
+TypeScript (від версії 0.6.0):
+
+```ts
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const report = defineWorkflow('reports.daily', async (ctx) => {
+  ctx.appendWorkflowStream('progress', [{ payload: { percent: 50 } }]);
+  ctx.closeWorkflowStream('progress');
+});
+```
+
 Помічники workflow призначені для детермінованого написання коду.
 Код поза workflow може використовувати типізовану операцію `append`
 кожного клієнта й надавати власний стабільний ключ ідемпотентності.
@@ -86,6 +98,7 @@ ctx.close_workflow_stream("progress", None)?;
 PHP приймає callback скасування між обмеженими опитуваннями.
 Python приймає звичайне скасування завдання або `asyncio.Event`, що
 скасовує активне опитування. Відкидання future підписки Rust скасовує запит.
+TypeScript приймає `AbortSignal`.
 
 | SDK | Операція сторінки | Значення відновлення | Типізована ітерація |
 | --- | --- | --- | --- |
@@ -93,6 +106,7 @@ Python приймає звичайне скасування завдання а�
 | PHP | `subscribeWorkflowStream(...)` | `WorkflowStreamPage::$nextOffset` | `iterateWorkflowStream(...)` |
 | Python | `await subscribe_workflow_stream(...)` | `WorkflowStreamPage.next_offset` | `iter_workflow_stream(...)` |
 | Rust | `subscribe_workflow_stream(...).await` | `WorkflowStreamPage::next_offset` | Повторювати future обмеженої сторінки до `terminal`. |
+| TypeScript | `handle.workflowStream(name).read(...)` | `WorkflowStreamPage.nextOffset` | `handle.workflowStream(name).items(...)` |
 
 `open`, `closed` і `errored` — стани життєвого циклу. Типізований опис
 також надає `last_offset`, `total_items`, `pending_items` і `error_reason`.
@@ -111,6 +125,7 @@ Python приймає звичайне скасування завдання а�
 | PHP | Додає й повертає непрозорий `payload_reference`. Завантаження та отримання зі сховища залишаються відповідальністю застосунку. |
 | Python | Використовує налаштований драйвер зовнішнього сховища для завантаження, перевірки цілісності, кешування, отримання й декодування зовнішнього конверта Avro. Без драйвера клієнти можуть додавати або переглядати непрозорий `payload_reference`. |
 | Rust | Додає й повертає непрозоре посилання та його метадані. Поточний Rust SDK не заявляє драйвер зовнішнього сховища. |
+| TypeScript | Читає непрозоре посилання. Додані елементи завжди вбудовані. |
 
 ## Перехід із вбудованого MessageStream {#workflow-streams-and-embedded-messagestream}
 

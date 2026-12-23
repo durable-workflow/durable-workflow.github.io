@@ -62,14 +62,18 @@ docker run -d --name durable-workflow-server \
   -e DW_AUTH_TOKEN=dev-token \
   -e DW_WATERLINE_ENABLED=true \
   -e DW_WATERLINE_COOKIE_SECURE=false \
-  %%artifact.serverDockerHubImage%%
-
-until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
+  %%artifact.serverDockerHubImage%% &&
+until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done &&
 echo "The Server is ready."
 ```
 
-Ist er nach einer Minute nicht bereit, zeigt `docker logs durable-workflow-server`
-den Grund. Ist Port 8080 schon belegt, beenden Sie zuerst das andere Programm.
+Wenn `The Server is ready.` nicht erscheint:
+
+- **Docker meldet, dass es den Daemon oder die API nicht erreicht:** Starten Sie zuerst Docker.
+- **`address already in use` oder `port is already allocated`:** Ein anderes Programm benutzt
+  Port 8080, vielleicht ein Server, den Sie früher gestartet haben. `docker ps` zeigt ihn.
+  Beenden Sie es und führen Sie den Block noch einmal aus.
+- **Eine Minute lang passiert nichts:** `docker logs durable-workflow-server` zeigt den Grund.
 
 `dev-token` ist das Passwort, das Ihre Programme verwenden. Die beiden
 `WATERLINE`-Einstellungen schalten die Weboberfläche aus Schritt 3 ein und
@@ -329,7 +333,11 @@ Fahren Sie mit dem [PHP-SDK-Leitfaden](/docs/polyglot/php/) fort.
 </TabItem>
 <TabItem value="python" label="Python">
 
-Voraussetzungen: Python 3.10 oder neuer. Worker und Client laufen im selben Prozess, kommunizieren aber weiterhin über die öffentlichen Worker- und Steuerungs-APIs mit dem Server.
+Voraussetzungen: Python 3.10 oder neuer. Bei einem älteren Python meldet pip `No
+matching distribution found`. Worker und Client laufen im selben Prozess,
+kommunizieren aber weiterhin über die öffentlichen Worker- und Steuerungs-APIs mit
+dem Server. Installieren Sie unter Debian und Ubuntu zuerst `python3-venv`: `sudo
+apt install python3-venv`.
 
 1. **Das SDK installieren.**
 
@@ -531,7 +539,10 @@ Fahren Sie mit dem [Rust-SDK-Leitfaden](/docs/polyglot/rust/) fort.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-Voraussetzungen: Node.js 22.18 oder neuer. Dieses Beispiel führt einen Worker und einen Client in einem Node.js-Prozess aus. Node.js führt die TypeScript-Datei direkt aus, indem es ihre Typen entfernt, daher gibt es keinen Build-Schritt.
+Voraussetzungen: Node.js 22.18 oder neuer. Eine ältere Version bricht mit `Unknown
+file extension ".ts"` ab. Dieses Beispiel führt einen Worker und einen Client in
+einem Node.js-Prozess aus. Node.js führt die TypeScript-Datei direkt aus, indem es
+ihre Typen entfernt, daher gibt es keinen Build-Schritt.
 
 1. **Das SDK installieren.**
 

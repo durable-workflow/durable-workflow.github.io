@@ -36,9 +36,8 @@ docker run -d --name durable-workflow-server \
   -p 127.0.0.1:8080:8080 \
   -v durable-workflow-quickstart:/app/database \
   -e DW_AUTH_TOKEN=dev-token \
-  %%artifact.serverDockerHubImage%%
-
-until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
+  %%artifact.serverDockerHubImage%% &&
+until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done &&
 echo "The Server is ready."
 ```
 
@@ -64,9 +63,8 @@ docker run -d --name durable-workflow-server --network durable-workflow \
   -e DB_DATABASE=durable_workflow \
   -e DB_USERNAME=durable_workflow \
   -e DB_PASSWORD=change-me \
-  %%artifact.serverDockerHubImage%%
-
-until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
+  %%artifact.serverDockerHubImage%% &&
+until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done &&
 echo "The Server is ready."
 ```
 
@@ -90,7 +88,7 @@ docker run -d --name durable-workflow-db --network durable-workflow \
 
 ### 使用 Compose {#published-image--compose}
 
-以下命令会启动使用 MySQL 的 Server：
+以下命令会启动使用 MySQL 的 Server。首次启动可能需要一两分钟，因为 MySQL 要创建它的文件：
 
 ```bash
 curl -fsSLO %%artifact.serverComposeUrl%%

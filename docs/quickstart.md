@@ -60,14 +60,17 @@ docker run -d --name durable-workflow-server \
   -e DW_AUTH_TOKEN=dev-token \
   -e DW_WATERLINE_ENABLED=true \
   -e DW_WATERLINE_COOKIE_SECURE=false \
-  %%artifact.serverDockerHubImage%%
-
-until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
+  %%artifact.serverDockerHubImage%% &&
+until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done &&
 echo "The Server is ready."
 ```
 
-If it isn't ready after a minute, `docker logs durable-workflow-server` says why.
-If port 8080 is already in use, stop the other program first.
+If you don't see `The Server is ready.`:
+
+- **Docker says that it can't connect to the daemon or the API:** start Docker first.
+- **`address already in use` or `port is already allocated`:** another program uses port 8080,
+  perhaps a Server that you started earlier. `docker ps` shows it. Stop it, and run the block again.
+- **Nothing happens for a minute:** `docker logs durable-workflow-server` says why.
 
 `dev-token` is the password that your programs use. The two `WATERLINE`
 settings turn on the web page of step 3 and let you sign in without HTTPS. The
@@ -332,9 +335,11 @@ Continue with the [PHP SDK guide](/docs/polyglot/php/).
 </TabItem>
 <TabItem value="python" label="Python">
 
-Requirements: Python 3.10 or newer. The program keeps the worker and client in
-one process, but they still communicate with the server through the public
-worker and control-plane APIs.
+Requirements: Python 3.10 or newer. With an older Python, pip says `No matching
+distribution found`. The program keeps the worker and client in one process, but
+they still communicate with the server through the public worker and control-plane
+APIs. On Debian and Ubuntu, install `python3-venv` first: `sudo apt install
+python3-venv`.
 
 1. **Install the SDK.**
 
@@ -543,9 +548,10 @@ Continue with the [Rust SDK guide](/docs/polyglot/rust/).
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-Requirements: Node.js 22.18 or newer. This example runs a worker and a client
-in one Node.js process. Node.js runs the TypeScript file directly by stripping
-its types, so there is no build step.
+Requirements: Node.js 22.18 or newer. An older version stops with `Unknown file
+extension ".ts"`. This example runs a worker and a client in one Node.js process.
+Node.js runs the TypeScript file directly by stripping its types, so there is no
+build step.
 
 1. **Install the SDK.**
 

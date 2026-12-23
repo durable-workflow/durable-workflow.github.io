@@ -99,7 +99,7 @@ SDK 的每个部分都有自己的入口点：
 | `@durable-workflow/sdk/workflow` | 定义工作流、活动、信号、查询和更新，并基于 `WorkflowContext` 编写工作流代码 |
 | `@durable-workflow/sdk/worker` | 运行 Worker 并实现活动 |
 | `@durable-workflow/sdk/client` | 启动工作流并向其发送信号、查询和更新 |
-| `@durable-workflow/sdk/testing` | 在没有 Server 的情况下，根据记录的历史重放工作流 |
+| `@durable-workflow/sdk/testing` | 在没有 Server 的情况下测试工作流，并重放记录的历史 |
 | `@durable-workflow/sdk` | 以上全部，外加载荷编解码器和 `ApplicationFailure` |
 
 SDK 使用 Worker 协议 `1.20` 和控制平面版本 `2`，因此需要一个声明 Worker 协议
@@ -141,8 +141,7 @@ export const fulfil = defineWorkflow('orders.fulfil', async (ctx, orderId: strin
 - 从活动而不是工作流代码中调用外部系统。
 - 使用 `ctx.sleep()` 和 `ctx.condition()` 等待，而不是 `setTimeout`。
 - 使用 `ctx.sideEffect()` 记录随机数或 ID 等值。
-- 不要读取系统时钟来做决策。TypeScript SDK 没有可安全重放的工作流时钟；请将
-  时间作为参数传入，或使用 `ctx.sideEffect()` 记录一次。
+- 使用 `ctx.now()` 读取时间，而不是 `Date.now()`。参见[工作流时间](#workflow-time)。
 
 只能通过 SDK 的组合器（[`ctx.all()`、`ctx.race()` 等](#parallel-groups)）运行
 并发的持久调用。如果任务通过 `Promise.all()` 或 `Promise.race()` 等待两个或更多
@@ -201,6 +200,7 @@ Worker 选项包括：
 | `unhandledRejections` | `'task'` | 工作流或活动代码遗留了被拒绝的 Promise 时的处理方式。请参阅[未处理的拒绝](#unhandled-rejections)。 |
 | `activityShutdownGraceMs` | `25000` | 停止 Worker 后，正在运行的活动还有多少毫秒可以完成。请参阅表格下方的段落。 |
 | `refusedTokenTimeout` | `300` | Server 拒绝令牌时，运行中的 Worker 继续尝试的秒数。`0` 表示首次被拒绝时就停止。 |
+| `changedArguments` | `'off'` | 更改后的代码为已记录的步骤提供[其他参数](../features/versioning.md#test)时的处理方式。`'warn'` 会将其写入日志，`'block'` 会让运行停下，直到你修复它。 |
 | `logger` | | 接收 Worker 的 `debug`、`info`、`warn` 和 `error` 事件，以及工作流代码的 `ctx.logger` 记录。默认情况下，除 `debug` 外的所有内容都会写入标准错误输出。传入 `{}` 则不输出任何内容。 |
 
 停止 Worker 时，正在运行的活动有 25 秒时间来完成。之后，它们的 `ctx.signal` 会中止。
@@ -264,7 +264,7 @@ Worker 代码中的拒绝也由 Node.js 处理。在 `setTimeout` 或事件回�
   重试从中恢复；在第一次尝试时，以及在较早尝试未记录详细信息的重试中，返回 `null`。
 
 抛出 `ApplicationFailure` 可以报告可移植的失败类型、不可重试标志和详细信息。
-其他 SDK 会看到相同的类型和消息。
+其他 SDK 会看到相同的类型和消息。要告诉工作流失败的原因，请参见[失败原因](#failure-causes)。
 
 ```ts title="activities.ts"
 import { ApplicationFailure } from '@durable-workflow/sdk';
@@ -337,6 +337,38 @@ export const importRowsActivity = implementActivity(importRows, async (ctx, rows
 
 [跨 SDK 的活动选项](../defining-workflows/activities.md#options)将这些选项与其他 SDK 进行了比较。
 没有重试策略时，活动只有[一次尝试](../defining-workflows/activities.md#options)。
+
+### 失败原因 {#failure-causes}
+
+将 `FailureCause` 作为 `ApplicationFailure` 的 `cause`。这个原因还可以有自己的原因，依此类推。工作流可以在其捕获的 `ActivityFailure` 的 `causes` 中找到所有原因的类型和消息，直接原因在前：
+
+```ts title="ledger.ts"
+import { ApplicationFailure, FailureCause } from '@durable-workflow/sdk';
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { ActivityFailure, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const post = defineActivity<[entry: string], void>('ledger.post', { startToCloseTimeout: 30 });
+
+export const postActivity = implementActivity(post, async () => {
+  const reset = new FailureCause('Connection reset', { type: 'ledger.connection_reset' });
+  const busy = new FailureCause('Storage is busy', { type: 'ledger.storage_busy', cause: reset });
+  throw new ApplicationFailure('The entry was not posted', { type: 'ledger.not_posted', cause: busy });
+});
+
+export const book = defineWorkflow('ledger.book', async (ctx, entry: string) => {
+  try {
+    await ctx.activity(post, entry);
+    return 'posted';
+  } catch (error) {
+    if (error instanceof ActivityFailure && error.causes.some((cause) => cause.type === 'ledger.storage_busy')) {
+      return 'try again later';
+    }
+    throw error;
+  }
+});
+```
+
+原因从不影响重试决定。发送原因需要一项默认关闭的 Server 设置；未开启时，失败送达时不带原因。其他类型的 `cause` 会保留在 Worker 中，本地活动的原因不会发送。参见[活动失败原因链](/docs/failures-and-recovery#activity-failure-cause-chains)。
 
 ### 本地活动 {#local-activities}
 
@@ -415,7 +447,7 @@ DW_OPERATOR_TOKEN=dev-token node client.ts
 句柄还可以取消和终止运行，通过 `handle.history()` 读取其历史，向其
 [消息流](#message-streams)追加消息，并对其执行 [redrive 和修复](#redrive-and-repair)。
 `client.createSchedule()` 创建计划，并返回一个可以描述、更新、暂停、恢复、触发、
-回填和删除该计划的 `ScheduleHandle`。
+回填和删除该计划，并通过 `history()` 读取其审计历史的 `ScheduleHandle`。
 
 ### 列出工作流 {#list-workflows}
 
@@ -708,6 +740,40 @@ await，不能作为 `ctx.all()` 或 `ctx.race()` 的成员。流名称由 1 到
 ID 由 1 到 191 个字母、数字、`.`、`_`、`:` 或 `-` 组成，会在发送前检查，参数
 始终内联发送。参见[消息流](../features/message-streams.md)。
 
+## 工作流输出流 {#workflow-streams}
+
+工作流将进度、日志行或模型的 token 写入一个具名输出流，客户端可以在工作流运行期间读取它：
+
+```ts title="import-orders.ts"
+import type { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const importRows = defineActivity<[batch: number], number>('orders.import');
+
+export const importOrders = defineWorkflow('orders.import-all', async (ctx, batches: number) => {
+  for (let batch = 1; batch <= batches; batch++) {
+    const rows = await ctx.activity(importRows, batch);
+    ctx.appendWorkflowStream('progress', [{ payload: { batch, rows } }]);
+  }
+  ctx.closeWorkflowStream('progress');
+});
+
+export async function follow(client: Client): Promise<void> {
+  const handle = await client.start(importOrders, { workflowId: 'import-1', taskQueue: 'orders', args: [3] });
+  for await (const item of handle.workflowStream('progress').items()) {
+    console.log(item.offset, item.payload);
+  }
+}
+```
+
+该循环先等待流的第一个条目，然后等待新条目，并在流关闭或工作流成功完成时结束。如果工作流在此之前失败或被取消，循环会抛出与 `handle.result()` 相同的错误。如果生产者用 `ctx.failWorkflowStream()` 结束了该流，循环会抛出 `WorkflowStreamFailedError`。当一个运行通过 continue-as-new 继续为新运行并让流保持打开时，循环会接着读取下一个运行的流。
+
+- **重启后继续**：每个运行的偏移量都从 0 开始。请将 `item.runId` 和 `item.offset` 与该条目产生的效果一起保存，然后使用 `client.handle(workflowId, runId).workflowStream('progress').items({ from: offset + 1 })` 继续读取。
+- **重放**不会再次写入条目。
+- **大型条目**：由 Server 保存在外部存储中的条目带有 `payloadReference`，而不是 `payload`。
+
+有关交付、限制和其他 SDK，请参见[工作流输出流](./workflow-streams.md)。
+
 ## 查询 {#queries}
 
 查询处理器读取工作流状态并同步返回一个值。查询任务会在一个独立的运行中重放该
@@ -823,6 +889,30 @@ await handle.update(close, []);
 - `ctx.waitForSignal(reference, { timeout })` 解析为信号的参数，超时时解析为
   `null`。
 
+### 工作流时间 {#workflow-time}
+
+`ctx.now()` 返回一个 `Date`，它在每次重放时都相同，因此工作流代码可以将其与截止时间进行比较：
+
+```ts title="collect.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const countReplies = defineActivity<[surveyId: string], number>('surveys.count-replies', { startToCloseTimeout: 30 });
+
+export const collect = defineWorkflow('surveys.collect', async (ctx, surveyId: string) => {
+  const deadline = ctx.now().getTime() + 24 * 60 * 60 * 1000;
+  let replies = 0;
+  while (replies < 100 && ctx.now().getTime() < deadline) {
+    await ctx.sleep(600);
+    replies = await ctx.activity(countReplies, surveyId);
+  }
+  return replies;
+});
+```
+
+它的初始值是运行的开始时间，之后随着工作流收到的每个结果推进：活动、定时器、子工作流、服务操作或超时的结果。在 `ctx.waitForSignal()` 之后，它是信号到达的时间，除非工作流此前已收到时间更晚的结果。一个组结束后，它是最后完成的成员的时间；一次竞争结束后，它是分出胜负的时间。
+
+- 变为真的条件、信号处理器、副作用和本地活动不会推进它。要记录其中某一项之后的时间，请使用 `await ctx.sideEffect(() => Date.now())`。
+
 ## 子工作流 {#child-workflows}
 
 `ctx.child(workflow, options)` 启动一个子工作流，并以其结果解析。当子工作流失败、
@@ -872,6 +962,32 @@ Server 会拒绝命名空间中其他工作流已经使用过的子工作流 ID
 ID 启动一个新运行，父工作流只看到最后一个运行的结果或失败。带有策略的新子工作流
 需要 Server 的 `child_workflow_retry_policy` 能力；没有该能力时，SDK 会在发送
 任何内容之前拒绝它。
+
+### 服务操作 {#service-operations}
+
+工作流调用另一个命名空间发布的操作，并获得其结果：
+
+```ts title="checkout.ts"
+import { defineServiceOperation, defineWorkflow, ServiceOperationFailure } from '@durable-workflow/sdk';
+
+const createInvoice = defineServiceOperation<[{ amount: number }], { id: string }>('billing', 'invoices', 'create', {
+  namespace: 'billing',
+});
+
+export const checkout = defineWorkflow('orders.checkout', async (ctx, amount: number) => {
+  try {
+    const invoice = await ctx.serviceOperation(createInvoice, { args: [{ amount }] });
+    return invoice.id;
+  } catch (error) {
+    if (error instanceof ServiceOperationFailure && error.failureType === 'NoCredit') {
+      return null;
+    }
+    throw error;
+  }
+});
+```
+
+`ctx.startServiceOperation()` 在调用被接纳后立即返回该调用的 ID，不等待结果。`duplicatePolicy` 指定当操作要启动的工作流已在运行时如何处理：默认值 `'fail'`，或 `'use-existing'`，即等待那个运行。关于如何发布操作，请参见[跨命名空间服务调用](./service-operations.md)。
 
 ### 继续为新运行 {#continue-as-new}
 
@@ -1148,7 +1264,8 @@ JSON；请参阅 [SDK 中的 JSON](./worker-without-sdk.md#first-party-sdks)。
 | 错误 | 位置 | 含义 |
 | --- | --- | --- |
 | `ApplicationFailure` | 活动和工作流 | 带有可移植 `type`、`nonRetryable` 标志和 `details` 的失败。 |
-| `ActivityFailure` | 工作流代码 | 活动在重试后失败。`failureType`、`nonRetryable`、`details` 和 `timeoutKind` 描述了该失败。 |
+| `ActivityFailure` | 工作流代码 | 活动在重试后失败。`failureType`、`nonRetryable`、`details`、`timeoutKind` 和 [`causes`](#failure-causes) 描述了该失败。 |
+| `ServiceOperationFailure` | 工作流代码 | 某个[服务操作](#service-operations)失败、被拒绝或被取消。`failureType`、`outcome` 和 `closedReason` 描述了该失败。 |
 | `ChildWorkflowFailure` | 工作流代码 | 子工作流失败、被取消或被终止。 |
 | `CancelledError` | 工作流代码 | 作用域或运行在正在 await 的调用处被取消。当运行的[超时清理](#timeout-cleanup)开始时，`cancellationCause` 为 `'timeout'`。 |
 | `SagaCompensationFailed` | 工作流代码 | 某个 [saga](#sagas) 补偿失败。 |
@@ -1157,6 +1274,7 @@ JSON；请参阅 [SDK 中的 JSON](./worker-without-sdk.md#first-party-sdks)。
 | `WorkflowClosedError` | 客户端 | 运行被取消、被终止或超时。 |
 | `WorkflowQueryFailedError` | 客户端 | 查询没有处理器，或其处理器抛出了异常。 |
 | `WorkflowUpdateFailedError` | 客户端 | 更新失败或被拒绝。 |
+| `WorkflowStreamFailedError` | 客户端 | 生产者以错误结束了客户端正在读取的[流](#workflow-streams)。`reason` 是生产者给出的原因。 |
 | `ActivityOutcomesLostError` | `worker.run()` | Worker 停止时 Server 没有响应，已完成活动的结果已丢失。`activities` 会列出每个这样的活动。 |
 | `UnsupportedWorkflowPatchError` | `replay()` | 历史记录了 `stagedPatchIds` 未列出的[分阶段补丁](../features/versioning.md#staged-patches)。 |
 | `TimeoutCleanupNotSupportedError` | 客户端 | 任务队列上没有存活的 Worker 声明超时清理，因此启动被拒绝。 |
@@ -1177,14 +1295,40 @@ JSON；请参阅 [SDK 中的 JSON](./worker-without-sdk.md#first-party-sdks)。
 | `workflow task failed`，并带有 `NondeterminismError` | 你更改了某个工作流的代码，而该工作流还有打开的运行。请使用 [`ctx.patched()`](../features/versioning.md) 为这些运行保留旧步骤，重启 Worker，然后[修复该运行](../features/versioning.md#blocked-run)。 |
 | Worker 输出 `activity attempt failed` | 消息中的 `next` 说明是否还会有下一次尝试。活动的 `retryPolicy` 决定总共有多少次尝试。 |
 
+## 在进程内测试工作流 {#in-process-tests}
+
+`WorkflowTestEnvironment` 在你的测试中运行工作流，无需 Server 或 Worker。等待不耗费时间，因为该环境的时钟会直接跳到下一个定时器：
+
+```ts title="fulfil.test.ts"
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { WorkflowTestEnvironment } from '@durable-workflow/sdk/testing';
+import { charge, fulfil } from './workflows.ts';
+
+test('an order is charged', async () => {
+  const env = new WorkflowTestEnvironment();
+  env.mockActivity(charge, (_ctx, orderId) => `receipt-${orderId}`);
+
+  const handle = await env.start(fulfil, { args: ['order-7', 1999] });
+  assert.deepEqual(await handle.result(), { orderId: 'order-7', receipt: 'receipt-order-7' });
+});
+```
+
+- `mockActivity()` 替换一个活动。真实实现请通过 `activities` 传入。重试和超时遵循活动的选项，`{ takesSeconds: 40 }` 可以让伪造的活动在该环境的时钟上耗时 40 秒。
+- `workflows` 中列出的子工作流也会运行。`mockChildWorkflow()` 和 `mockServiceOperation()` 分别用一个函数替换子工作流和服务操作。
+- 句柄可以发送信号、查询、更新和取消请求。`env.sleep(3600)` 将时钟拨快一小时。
+- 非确定性代码会使测试失败；如果运行在等待没有人会发送的内容，测试同样会失败。
+
+该环境不支持 Worker 会话、消息流、工作流输出流或分阶段补丁，也不应用心跳超时。请针对[开发 Server](/docs/testing/#test-against-a-development-server) 测试这些功能。
+
 ## 重放测试 {#replay}
 
-`@durable-workflow/sdk/testing` 中的 `replay(definition, history)` 在没有 Server 和 Worker 的情况下，根据某次运行的已记录历史运行工作流定义，并返回代码将发送的步骤。请在部署工作流变更之前执行此操作。`outcome` 为 `nondeterminism` 表示更改后的代码不再与该运行匹配，并会指明序号和记录的事件。
+`@durable-workflow/sdk/testing` 中的 `replay(definition, history)` 在没有 Server 和 Worker 的情况下，根据某次运行的已记录历史运行工作流定义，并返回代码将发送的步骤。请在部署工作流变更之前执行此操作。`outcome` 为 `nondeterminism` 表示更改后的代码不再与该运行匹配，并会指明序号和记录的事件。如果某个步骤的参数[与记录的参数不同](../features/versioning.md#test)，它也不匹配，例如在你重命名输入字段之后。
 
 历史可以是以下之一：
 
 - `dw workflow:history-export` 写入的文件，解析后传入。它包含 `replay()` 所需的一切。示例参见[用各 SDK 重放](/docs/testing/#service-sdk-replay)。
-- `await client.handle('order-7').history()` 返回的事件。它们包含由客户端启动的运行的输入。对于子工作流、由计划启动的运行或 continue-as-new 之后的运行，请通过 `input` 选项传入输入，例如 `{ input: ['order-7', 1999] }`。
+- `await client.handle('order-7').history()` 返回的事件。它们包含由客户端启动的运行的输入。对于子工作流、由计划启动的运行或 continue-as-new 之后的运行，请通过 `input` 选项传入输入，例如 `{ input: ['order-7', 1999] }`。如果工作流在得到第一个结果之前读取 `ctx.now()`，还请传入该运行的描述中的 `startedAt`。
 
 如果你对载荷加密，请将解码器作为 `decodePayload` 传入。如果 Worker 使用选项 `longs: 'bigint'`，请在此传入 `(payload) => fromEnvelope(payload, { longs: 'bigint' })`。无法解码的载荷会抛出说明这一点的错误。
 
@@ -1192,14 +1336,11 @@ JSON；请参阅 [SDK 中的 JSON](./worker-without-sdk.md#first-party-sdks)。
 
 ## SDK 不提供的内容 {#not-provided}
 
-- 可安全重放的工作流时钟。请将时间作为参数传入，或使用 `ctx.sideEffect()` 记录。
 - await 持久调用的更新处理器，以及发起多个持久调用的组合器成员分支；请参阅
   [更新](#updates)和[并行组和选择](#parallel-groups)。
-- [工作流流](./workflow-streams.md)、[服务操作](./service-operations.md)和计划审计历史。
 - 按工作流 ID 进行的客户端级 redrive 和修复调用；请改为通过[句柄](#redrive-and-repair)
   执行 redrive 和修复。
-- [版本使用情况](../features/versioning.md#check-version-usage)客户端方法、活动失败
-  原因链，以及带活动伪造的进程内测试运行器。
+- [版本使用情况](../features/versioning.md#check-version-usage)客户端方法。
 
 [各 SDK 支持的功能](/docs/capabilities/)比较了各 SDK 的支持情况。
 

@@ -61,15 +61,18 @@ docker run -d --name durable-workflow-server \
   -e DW_AUTH_TOKEN=dev-token \
   -e DW_WATERLINE_ENABLED=true \
   -e DW_WATERLINE_COOKIE_SECURE=false \
-  %%artifact.serverDockerHubImage%%
-
-until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
+  %%artifact.serverDockerHubImage%% &&
+until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done &&
 echo "The Server is ready."
 ```
 
-S’il n’est pas prêt au bout d’une minute, `docker logs durable-workflow-server`
-en donne la raison. Si le port 8080 est déjà occupé, arrêtez d’abord l’autre
-programme.
+Si `The Server is ready.` ne s’affiche pas :
+
+- **Docker indique qu’il ne peut pas se connecter au daemon ou à l’API :** démarrez d’abord Docker.
+- **`address already in use` ou `port is already allocated` :** un autre programme utilise le
+  port 8080, peut-être un Server que vous avez lancé auparavant. `docker ps` l’affiche. Arrêtez-le,
+  puis exécutez de nouveau le bloc.
+- **Rien ne se passe pendant une minute :** `docker logs durable-workflow-server` en donne la raison.
 
 `dev-token` est le mot de passe qu’utilisent vos programmes. Les deux réglages
 `WATERLINE` activent la page web de l’étape 3 et vous permettent de vous y
@@ -334,9 +337,11 @@ Poursuivez avec le [guide du SDK PHP](/docs/polyglot/php/).
 </TabItem>
 <TabItem value="python" label="Python">
 
-Prérequis : Python 3.10 ou une version ultérieure. Le programme exécute le
-worker et le client dans un seul processus. Ils communiquent toujours avec le
-Server par les API publiques des workers et du plan de contrôle.
+Prérequis : Python 3.10 ou une version ultérieure. Avec une version plus ancienne,
+pip affiche `No matching distribution found`. Le programme exécute le worker et le
+client dans un seul processus. Ils communiquent toujours avec le Server par les API
+publiques des workers et du plan de contrôle. Sous Debian et Ubuntu, installez
+d’abord `python3-venv` : `sudo apt install python3-venv`.
 
 1. **Installer le SDK.**
 
@@ -545,10 +550,10 @@ Poursuivez avec le [guide du SDK Rust](/docs/polyglot/rust/).
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-Prérequis : Node.js 22.18 ou une version ultérieure.
-Cet exemple exécute un worker et un client dans un seul processus Node.js.
-Node.js exécute directement le fichier TypeScript en supprimant ses types :
-il n’y a pas d’étape de compilation.
+Prérequis : Node.js 22.18 ou une version ultérieure. Une version plus ancienne
+s’arrête avec `Unknown file extension ".ts"`. Cet exemple exécute un worker et un
+client dans un seul processus Node.js. Node.js exécute directement le fichier
+TypeScript en supprimant ses types : il n’y a pas d’étape de compilation.
 
 1. **Installer le SDK.**
 

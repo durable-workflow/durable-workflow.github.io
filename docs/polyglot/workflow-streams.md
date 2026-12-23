@@ -1,18 +1,19 @@
 ---
 title: Workflow Streams
-description: Produce and consume run-scoped durable output streams with the Go, PHP, Python, and Rust SDKs.
+description: Produce and consume run-scoped durable output streams with the Go, PHP, Python, Rust, and TypeScript SDKs.
 tags:
   - workflow-streams
   - go
   - php
   - python
   - rust
+  - typescript
 ---
 
 # Workflow Streams
 
 Workflow Streams are named, run-scoped output logs owned by Durable Workflow
-Server. Go, PHP, Python, and Rust expose typed list, describe, subscribe, append,
+Server. Go, PHP, Python, Rust, and TypeScript expose typed list, describe, subscribe, append,
 close, and error operations, so applications do not need to assemble HTTP
 requests. The runtime advertises
 `durable-workflow.v2.workflow-streams.contract@1`; the
@@ -26,7 +27,7 @@ at least once: finish the page's idempotent effects, then durably checkpoint
 
 ## Emit from workflow code
 
-The four SDKs emit through the same deterministic command boundary:
+The five SDKs emit through the same deterministic command boundary:
 `record_side_effect.workflow_stream`. Each SDK derives the item idempotency key
 from the task's durable workflow command identity, the stream-command ordinal,
 and the batch index. Server commits the stream mutation and recorded side
@@ -74,6 +75,17 @@ ctx.append_workflow_stream("progress", &[item], None)?;
 ctx.close_workflow_stream("progress", None)?;
 ```
 
+TypeScript (from version 0.6.0):
+
+```ts
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const report = defineWorkflow('reports.daily', async (ctx) => {
+  ctx.appendWorkflowStream('progress', [{ payload: { percent: 50 } }]);
+  ctx.closeWorkflowStream('progress');
+});
+```
+
 The workflow helpers are for deterministic authoring. Code outside a workflow
 can use each client's typed `append` operation and supply its own stable
 idempotency key.
@@ -85,6 +97,7 @@ Subscription reads a bounded page, optionally waiting for new items for up to
 PHP accepts a cancellation callback between bounded polls. Python
 accepts normal task cancellation or an `asyncio.Event` that cancels the
 in-flight poll. Dropping Rust's subscription future cancels its request.
+TypeScript takes an `AbortSignal`.
 
 | SDK | Page operation | Resume value | Typed iteration |
 | --- | --- | --- | --- |
@@ -92,6 +105,7 @@ in-flight poll. Dropping Rust's subscription future cancels its request.
 | PHP | `subscribeWorkflowStream(...)` | `WorkflowStreamPage::$nextOffset` | `iterateWorkflowStream(...)` |
 | Python | `await subscribe_workflow_stream(...)` | `WorkflowStreamPage.next_offset` | `iter_workflow_stream(...)` |
 | Rust | `subscribe_workflow_stream(...).await` | `WorkflowStreamPage::next_offset` | Repeat the bounded page future until `terminal`. |
+| TypeScript | `handle.workflowStream(name).read(...)` | `WorkflowStreamPage.nextOffset` | `handle.workflowStream(name).items(...)` |
 
 `open`, `closed`, and `errored` are the lifecycle states. The typed description
 also exposes `last_offset`, `total_items`, `pending_items`, and `error_reason`.
@@ -110,6 +124,7 @@ each SDK's existing storage contract rather than inventing another transport:
 | PHP | Appends and returns an opaque `payload_reference`; storage upload and fetch remain application-owned. |
 | Python | Uses the configured external-storage driver to upload, integrity-check, cache, fetch, and decode an external Avro envelope. Without a driver, callers can append or inspect an opaque `payload_reference`. |
 | Rust | Appends and returns an opaque reference and its metadata. The current Rust SDK does not claim an external-storage driver. |
+| TypeScript | Reads an opaque reference. Appended items are always inline. |
 
 ## Coming from the embedded MessageStream {#workflow-streams-and-embedded-messagestream}
 

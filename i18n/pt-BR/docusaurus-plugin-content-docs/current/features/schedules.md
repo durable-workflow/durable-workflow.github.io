@@ -206,7 +206,8 @@ export async function createNightlyReport(client: Client): Promise<void> {
 ```
 
 `client.scheduleHandle(id)` devolve um handle para um agendamento existente.
-O cliente de TypeScript não lê o histórico de auditoria de um agendamento.
+O `history()` dele percorre o histórico de auditoria do agendamento, mesmo depois
+que o agendamento foi excluído.
 
 </TabItem>
 </Tabs>

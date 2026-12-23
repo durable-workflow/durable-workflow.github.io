@@ -686,7 +686,7 @@ Server eine Ursachenliste und kündigt nichts an, sodass Erzeuger keine senden.
 | PHP | 3.53.0 und neuer | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 und neuer | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 und neuer | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
-| TypeScript | Nicht vorhanden | Die `cause` eines geworfenen Fehlers bleibt im Worker | Nicht vorhanden |
+| TypeScript | 0.6.0 und neuer | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
 
 ### Ursachenketten einführen {#cause-chain-rollout}
 
@@ -695,9 +695,7 @@ lesen können. Diese Worker registrieren die Fähigkeit
 `activity_failure_cause_chain_reader`. Führen Sie in dieser Reihenfolge ein:
 
 1. Aktualisieren Sie jeden Workflow-Worker in der Queue auf ein oben genanntes
-   SDK-Release, sodass sich jeder als Leser registriert. TypeScript-Worker tun
-   das nicht; halten Sie sie daher von Queues fern, deren Aktivitäten Ursachen
-   senden.
+   SDK-Release, sodass sich jeder als Leser registriert.
 2. Setzen Sie `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` und starten Sie den
    Server neu.
 3. Veröffentlichen Sie den Aktivitätscode, der Ursachen verkettet.

@@ -192,7 +192,24 @@ async fn charges_the_order() -> Result<()> {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK 无法在没有 Server 的情况下运行整个工作流。请将活动作为普通函数测试，使用[开发 Server](#test-against-a-development-server) 测试工作流，并使用 [`replay()`](#service-sdk-replay) 测试修改过的代码。
+```ts title="charge-order.test.ts"
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { WorkflowTestEnvironment } from '@durable-workflow/sdk/testing';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge');
+const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, orderId: string, amount: number) => ctx.activity(charge, orderId, amount));
+
+test('charges the order', async () => {
+  const env = new WorkflowTestEnvironment();
+  env.mockActivity(charge, (_ctx, orderId) => `receipt-${orderId}`);
+  const handle = await env.start(chargeOrder, { args: ['1042', 4200] });
+  assert.equal(await handle.result(), 'receipt-1042');
+});
+```
+
+`WorkflowTestEnvironment` 在一个进程内运行工作流及其子工作流，并跳过定时器和重试延迟。句柄可以发送信号、查询、更新和取消请求。如果某个活动既没有实现，也没有对应的伪造活动，测试就会失败。参见 TypeScript SDK 指南中的[在进程内测试工作流](./polyglot/typescript.md#in-process-tests)。
 
 </TabItem>
 </Tabs>

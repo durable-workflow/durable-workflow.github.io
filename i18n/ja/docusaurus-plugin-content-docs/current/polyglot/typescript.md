@@ -107,7 +107,7 @@ SDK の各部分には独自のエントリポイントがあります。
 | `@durable-workflow/sdk/workflow` | ワークフロー、アクティビティ、シグナル、クエリ、更新の定義と、`WorkflowContext` を使ったワークフローコードの記述 |
 | `@durable-workflow/sdk/worker` | Worker の実行とアクティビティの実装 |
 | `@durable-workflow/sdk/client` | ワークフローの開始と、シグナル、クエリ、更新の送信 |
-| `@durable-workflow/sdk/testing` | Server なしで、記録された履歴に対してワークフローをリプレイ |
+| `@durable-workflow/sdk/testing` | Server なしでワークフローをテストし、記録された履歴をリプレイ |
 | `@durable-workflow/sdk` | 上記すべてに加え、ペイロードコーデックと `ApplicationFailure` |
 
 SDK は Worker プロトコル `1.20` とコントロールプレーンバージョン `2` を話すため、
@@ -152,9 +152,7 @@ export const fulfil = defineWorkflow('orders.fulfil', async (ctx, orderId: strin
 - 外部システムはワークフローコードではなくアクティビティから呼び出します。
 - `setTimeout` ではなく `ctx.sleep()` と `ctx.condition()` で待機します。
 - 乱数や ID などの値は `ctx.sideEffect()` で記録します。
-- 判断のためにシステム時計を読まないでください。TypeScript SDK にはリプレイ
-  安全なワークフロー時計がありません。時刻は引数として渡すか、
-  `ctx.sideEffect()` で一度だけ記録してください。
+- 時刻は `Date.now()` ではなく `ctx.now()` で読み取ります。[ワークフロー時刻](#workflow-time)を参照してください。
 
 並行する永続呼び出しは、SDK のコンビネーター
 （[`ctx.all()`、`ctx.race()` など](#parallel-groups)）だけで実行してください。
@@ -217,6 +215,7 @@ Server が `unsupported_protocol_version` を返した Worker は、再試行し
 | `unhandledRejections` | `'task'` | ワークフローやアクティビティのコードが、拒否された Promise を放置したときの動作。[未処理の拒否](#unhandled-rejections)を参照してください。 |
 | `activityShutdownGraceMs` | `25000` | Worker に停止を指示した後、実行中のアクティビティが完了するまでに使えるミリ秒数。表の下の段落を参照してください。 |
 | `refusedTokenTimeout` | `300` | Server にトークンを拒否された実行中の Worker が試行を続ける秒数。`0` にすると最初の拒否で停止します。 |
+| `changedArguments` | `'off'` | 変更後のコードが、記録済みのステップに[異なる引数](../features/versioning.md#test)を渡したときの動作。`'warn'` はログに記録し、`'block'` は修復するまで実行を止めます。 |
 | `logger` | | Worker の `debug`、`info`、`warn`、`error` イベントと、ワークフローコードの `ctx.logger` のレコードを受け取ります。既定では、`debug` 以外がすべて標準エラー出力に出力されます。`{}` を渡すと何も出力しません。 |
 
 Worker を停止すると、実行中のアクティビティには完了までに 25 秒が与えられます。
@@ -290,7 +289,7 @@ export const lateCatch = defineWorkflow('late-catch', async (ctx) => {
 
 移植可能な失敗の型、再試行不可フラグ、詳細を報告するには
 `ApplicationFailure` をスローします。他の SDK からも同じ型とメッセージが
-見えます。
+見えます。失敗した理由をワークフローに伝える方法は、[失敗の原因](#failure-causes)を参照してください。
 
 ```ts title="activities.ts"
 import { ApplicationFailure } from '@durable-workflow/sdk';
@@ -367,6 +366,38 @@ export const importRowsActivity = implementActivity(importRows, async (ctx, rows
 SDK と比較しています。
 リトライポリシーがなければ、アクティビティの
 [試行は 1 回](../defining-workflows/activities.md#options)です。
+
+### 失敗の原因 {#failure-causes}
+
+`ApplicationFailure` の `cause` に `FailureCause` を渡します。その原因にもさらに原因を持たせ、同じように連鎖させることができます。ワークフローは、キャッチした `ActivityFailure` の `causes` で、すべての原因の型とメッセージを直接の原因から順に確認できます。
+
+```ts title="ledger.ts"
+import { ApplicationFailure, FailureCause } from '@durable-workflow/sdk';
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { ActivityFailure, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const post = defineActivity<[entry: string], void>('ledger.post', { startToCloseTimeout: 30 });
+
+export const postActivity = implementActivity(post, async () => {
+  const reset = new FailureCause('Connection reset', { type: 'ledger.connection_reset' });
+  const busy = new FailureCause('Storage is busy', { type: 'ledger.storage_busy', cause: reset });
+  throw new ApplicationFailure('The entry was not posted', { type: 'ledger.not_posted', cause: busy });
+});
+
+export const book = defineWorkflow('ledger.book', async (ctx, entry: string) => {
+  try {
+    await ctx.activity(post, entry);
+    return 'posted';
+  } catch (error) {
+    if (error instanceof ActivityFailure && error.causes.some((cause) => cause.type === 'ledger.storage_busy')) {
+      return 'try again later';
+    }
+    throw error;
+  }
+});
+```
+
+原因によって再試行の判断が変わることはありません。原因の送信には、既定でオフになっている Server の設定が必要です。この設定がなければ、失敗は原因なしで届きます。別の種類の `cause` は Worker 内にとどまり、ローカルアクティビティの原因は送信されません。[アクティビティの失敗の原因チェーン](/docs/failures-and-recovery#activity-failure-cause-chains)を参照してください。
 
 ### ローカルアクティビティ {#local-activities}
 
@@ -454,7 +485,7 @@ DW_OPERATOR_TOKEN=dev-token node client.ts
 ハンドルは実行のキャンセルと終了も行い、`handle.history()` で履歴を読み、その
 [メッセージストリーム](#message-streams)に追加し、実行を [redrive・修復](#redrive-and-repair)します。
 `client.createSchedule()` はスケジュールを作成し、その説明、更新、一時停止、
-再開、トリガー、バックフィル、削除を行う `ScheduleHandle` を返します。
+再開、トリガー、バックフィル、削除と、`history()` による監査履歴の読み取りを行う `ScheduleHandle` を返します。
 
 ### ワークフローの一覧 {#list-workflows}
 
@@ -760,6 +791,40 @@ Server は各メッセージにストリームの次の位置を割り当て、�
 送信前に確認されます。引数は常にインラインで送られます。
 [メッセージストリーム](../features/message-streams.md)を参照してください。
 
+## ワークフローストリーム {#workflow-streams}
+
+ワークフローは、進捗、ログの行、モデルのトークンを名前付きの出力ストリームに書き込み、クライアントはワークフローの実行中にそれを読み取ります。
+
+```ts title="import-orders.ts"
+import type { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const importRows = defineActivity<[batch: number], number>('orders.import');
+
+export const importOrders = defineWorkflow('orders.import-all', async (ctx, batches: number) => {
+  for (let batch = 1; batch <= batches; batch++) {
+    const rows = await ctx.activity(importRows, batch);
+    ctx.appendWorkflowStream('progress', [{ payload: { batch, rows } }]);
+  }
+  ctx.closeWorkflowStream('progress');
+});
+
+export async function follow(client: Client): Promise<void> {
+  const handle = await client.start(importOrders, { workflowId: 'import-1', taskQueue: 'orders', args: [3] });
+  for await (const item of handle.workflowStream('progress').items()) {
+    console.log(item.offset, item.payload);
+  }
+}
+```
+
+このループは、ストリームの最初の項目を待ち、その後は新しい項目を待ちます。ストリームがクローズされるか、ワークフローが完了すると終わります。その前にワークフローが失敗またはキャンセルされた場合、ループは `handle.result()` がスローするのと同じエラーをスローします。書き込み側が `ctx.failWorkflowStream()` で終わらせたストリームでは、`WorkflowStreamFailedError` をスローします。実行がストリームを開いたまま continue-as-new で次の実行に移った場合、ループは次の実行のストリームで続きます。
+
+- **再起動後に続ける:** オフセットは実行ごとに 0 から始まります。`item.runId` と `item.offset` を、その項目の処理結果と一緒に保存してください。その後、`client.handle(workflowId, runId).workflowStream('progress').items({ from: offset + 1 })` で続きを読み取ります。
+- **リプレイ**で項目が再び書き込まれることはありません。
+- **大きな項目:** Server が外部ストレージに保管する項目には、`payload` の代わりに `payloadReference` があります。
+
+配信、制限、他の SDK については[ワークフローストリーム](./workflow-streams.md)を参照してください。
+
 ## クエリ {#queries}
 
 クエリハンドラーはワークフローの状態を読み、値を同期的に返します。クエリタスクは
@@ -879,6 +944,30 @@ await できません。ワークフロータスクが終わる前に完了す�
 - `ctx.waitForSignal(reference, { timeout })` はシグナルの引数で解決し、
   タイムアウト時は `null` で解決します。
 
+### ワークフロー時刻 {#workflow-time}
+
+`ctx.now()` は、どのリプレイでも同じ値になる `Date` を返すため、ワークフローコードで期限と比較できます。
+
+```ts title="collect.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const countReplies = defineActivity<[surveyId: string], number>('surveys.count-replies', { startToCloseTimeout: 30 });
+
+export const collect = defineWorkflow('surveys.collect', async (ctx, surveyId: string) => {
+  const deadline = ctx.now().getTime() + 24 * 60 * 60 * 1000;
+  let replies = 0;
+  while (replies < 100 && ctx.now().getTime() < deadline) {
+    await ctx.sleep(600);
+    replies = await ctx.activity(countReplies, surveyId);
+  }
+  return replies;
+});
+```
+
+最初の値は実行の開始時刻です。その後は、アクティビティ、タイマー、子ワークフロー、サービス操作、タイムアウトなど、ワークフローが結果を受け取るたびに進みます。`ctx.waitForSignal()` の後は、シグナルが届いた時刻になります。ただし、それより後の時刻の結果をワークフローがすでに受け取っていた場合は、その時刻のままです。グループの後は最後に終わったメンバーの時刻、レースの後は勝敗が決まった時刻になります。
+
+- 真になった条件、シグナルハンドラー、副作用、ローカルアクティビティでは進みません。これらの後の時刻を記録するには、`await ctx.sideEffect(() => Date.now())` を使います。
+
 ## 子ワークフロー {#child-workflows}
 
 `ctx.child(workflow, options)` は子ワークフローを開始し、その結果で解決します。
@@ -929,6 +1018,32 @@ Server は、名前空間内の別のワークフローがすでに使った子�
 同じ子ワークフロー ID で新しい実行を開始し、親には最後の実行の結果または失敗だけが見えます。
 ポリシーを持つ新しい子には Server の `child_workflow_retry_policy` ケイパビリティが必要で、
 それがない場合 SDK は何も送信する前に拒否します。
+
+### サービス操作 {#service-operations}
+
+ワークフローは、別の名前空間が公開する操作を呼び出し、その結果を受け取ります。
+
+```ts title="checkout.ts"
+import { defineServiceOperation, defineWorkflow, ServiceOperationFailure } from '@durable-workflow/sdk';
+
+const createInvoice = defineServiceOperation<[{ amount: number }], { id: string }>('billing', 'invoices', 'create', {
+  namespace: 'billing',
+});
+
+export const checkout = defineWorkflow('orders.checkout', async (ctx, amount: number) => {
+  try {
+    const invoice = await ctx.serviceOperation(createInvoice, { args: [{ amount }] });
+    return invoice.id;
+  } catch (error) {
+    if (error instanceof ServiceOperationFailure && error.failureType === 'NoCredit') {
+      return null;
+    }
+    throw error;
+  }
+});
+```
+
+`ctx.startServiceOperation()` は、呼び出しが受け付けられた時点で呼び出しの ID を返し、結果を待ちません。`duplicatePolicy` は、操作が開始するワークフローがすでに実行中の場合の動作を指定します。既定の `'fail'` か、その実行を待つ `'use-existing'` です。操作を公開する方法は[名前空間をまたぐサービス呼び出し](./service-operations.md)を参照してください。
 
 ### 新しい実行への継続 {#continue-as-new}
 
@@ -1227,7 +1342,8 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 | エラー | 発生場所 | 意味 |
 | --- | --- | --- |
 | `ApplicationFailure` | アクティビティとワークフロー | 移植可能な `type`、`nonRetryable` フラグ、`details` を持つ失敗。 |
-| `ActivityFailure` | ワークフローコード | アクティビティが再試行の後に失敗しました。`failureType`、`nonRetryable`、`details`、`timeoutKind` が内容を示します。 |
+| `ActivityFailure` | ワークフローコード | アクティビティが再試行の後に失敗しました。`failureType`、`nonRetryable`、`details`、`timeoutKind`、[`causes`](#failure-causes) が内容を示します。 |
+| `ServiceOperationFailure` | ワークフローコード | [サービス操作](#service-operations)が失敗、拒否、またはキャンセルされました。`failureType`、`outcome`、`closedReason` が内容を示します。 |
 | `ChildWorkflowFailure` | ワークフローコード | 子ワークフローが失敗、キャンセル、または終了しました。 |
 | `CancelledError` | ワークフローコード | await している呼び出しでスコープまたは実行がキャンセルされました。実行の[タイムアウト時のクリーンアップ](#timeout-cleanup)が始まった場合、`cancellationCause` は `'timeout'` です。 |
 | `SagaCompensationFailed` | ワークフローコード | [Saga](#sagas) の補償が失敗しました。 |
@@ -1236,6 +1352,7 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 | `WorkflowClosedError` | クライアント | 実行がキャンセル、終了、またはタイムアウトしました。 |
 | `WorkflowQueryFailedError` | クライアント | クエリにハンドラーがないか、ハンドラーがスローしました。 |
 | `WorkflowUpdateFailedError` | クライアント | 更新が失敗したか拒否されました。 |
+| `WorkflowStreamFailedError` | クライアント | クライアントが読み取っている[ストリーム](#workflow-streams)を、書き込み側がエラーで終わらせました。`reason` は書き込み側が指定した理由です。 |
 | `ActivityOutcomesLostError` | `worker.run()` | Server が応答しない間に Worker が停止し、完了したアクティビティの結果が失われました。`activities` に該当するアクティビティがすべて示されます。 |
 | `UnsupportedWorkflowPatchError` | `replay()` | 履歴に、`stagedPatchIds` に列挙されていない[段階的パッチ](../features/versioning.md#staged-patches)が記録されています。 |
 | `TimeoutCleanupNotSupportedError` | クライアント | タスクキュー上の稼働中の Worker がタイムアウト時のクリーンアップを通知していないため、開始が拒否されました。 |
@@ -1259,14 +1376,40 @@ await のように、プロトコルで表現できない形はワークフロ�
 | `NondeterminismError` を伴う `workflow task failed` | 開いている実行があるワークフローのコードを変更しています。[`ctx.patched()`](../features/versioning.md) を使ってそれらの実行のために古いステップを残し、Worker を再起動して、[実行を修復](../features/versioning.md#blocked-run)します。 |
 | Worker が `activity attempt failed` を出力する | メッセージ内の `next` は、次の試行があるかどうかを示します。試行回数はアクティビティの `retryPolicy` で決まります。 |
 
+## プロセス内でワークフローをテストする {#in-process-tests}
+
+`WorkflowTestEnvironment` は、Server も Worker もなしで、テストの中でワークフローを実行します。環境の時計が次のタイマーまで進むため、待機に時間はかかりません。
+
+```ts title="fulfil.test.ts"
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { WorkflowTestEnvironment } from '@durable-workflow/sdk/testing';
+import { charge, fulfil } from './workflows.ts';
+
+test('an order is charged', async () => {
+  const env = new WorkflowTestEnvironment();
+  env.mockActivity(charge, (_ctx, orderId) => `receipt-${orderId}`);
+
+  const handle = await env.start(fulfil, { args: ['order-7', 1999] });
+  assert.deepEqual(await handle.result(), { orderId: 'order-7', receipt: 'receipt-order-7' });
+});
+```
+
+- `mockActivity()` はアクティビティを置き換えます。実際の実装は `activities` に渡します。再試行とタイムアウトはアクティビティのオプションに従い、`{ takesSeconds: 40 }` を指定すると、フェイクのアクティビティは環境の時計で 40 秒かかります。
+- `workflows` に列挙した子ワークフローも実行されます。`mockChildWorkflow()` は子ワークフローを、`mockServiceOperation()` はサービス操作を、それぞれ関数に置き換えます。
+- ハンドルはシグナル、クエリ、更新、キャンセルを送ります。`env.sleep(3600)` は時計を 1 時間進めます。
+- 決定的でないコードはテストを失敗させます。誰も送ってこないものを待ち続ける実行も、テストを失敗させます。
+
+この環境には、Worker セッション、メッセージストリーム、ワークフローストリーム、段階的パッチがなく、ハートビートタイムアウトも適用されません。これらは[開発用 Server](/docs/testing/#test-against-a-development-server)に対してテストしてください。
+
 ## リプレイテスト {#replay}
 
-`@durable-workflow/sdk/testing` の `replay(definition, history)` は、Server も Worker もなしで、実行の記録された履歴に対してワークフロー定義を実行し、コードが送るステップを返します。ワークフローの変更をデプロイする前に行ってください。`outcome` が `nondeterminism` の場合は、変更後のコードがその実行と一致しなくなったことを意味し、シーケンスと記録済みイベントが示されます。
+`@durable-workflow/sdk/testing` の `replay(definition, history)` は、Server も Worker もなしで、実行の記録された履歴に対してワークフロー定義を実行し、コードが送るステップを返します。ワークフローの変更をデプロイする前に行ってください。`outcome` が `nondeterminism` の場合は、変更後のコードがその実行と一致しなくなったことを意味し、シーケンスと記録済みイベントが示されます。記録と[異なる引数](../features/versioning.md#test)を持つステップも一致しません。たとえば、入力フィールドの名前を変えた後がこれに当たります。
 
 履歴には次のいずれかを渡します。
 
 - `dw workflow:history-export` が書き出すファイルをパースしたもの。`replay()` に必要なものがすべて含まれています。例は[各 SDK でリプレイする](/docs/testing/#service-sdk-replay)にあります。
-- `await client.handle('order-7').history()` で取得したイベント。クライアントが開始した実行の入力が含まれています。子ワークフロー、スケジュールで開始された実行、continue-as-new 後の実行では、入力を `input` オプションとして渡します（例: `{ input: ['order-7', 1999] }`）。
+- `await client.handle('order-7').history()` で取得したイベント。クライアントが開始した実行の入力が含まれています。子ワークフロー、スケジュールで開始された実行、continue-as-new 後の実行では、入力を `input` オプションとして渡します（例: `{ input: ['order-7', 1999] }`）。ワークフローが最初の結果より前に `ctx.now()` を読み取る場合は、実行の説明にある `startedAt` も渡します。
 
 ペイロードを暗号化している場合は、デコーダーを `decodePayload` として渡します。Worker のオプション `longs: 'bigint'` を使う場合は、そこに `(payload) => fromEnvelope(payload, { longs: 'bigint' })` を渡します。デコードできないペイロードがあると、その旨を示すエラーがスローされます。
 
@@ -1274,18 +1417,13 @@ await のように、プロトコルで表現できない形はワークフロ�
 
 ## SDK が提供しないもの {#not-provided}
 
-- リプレイ安全なワークフロー時計。時刻は引数として渡すか、`ctx.sideEffect()`
-  で記録してください。
 - 永続呼び出しを await する更新ハンドラーと、複数の永続呼び出しを行う
   コンビネーターのメンバーブランチ。[更新](#updates)と
   [並列グループと選択](#parallel-groups)を参照してください。
-- [ワークフローストリーム](./workflow-streams.md)、
-  [サービス操作](./service-operations.md)、スケジュールの監査履歴。
 - ワークフロー ID によるクライアントレベルの redrive と修復の呼び出し。代わりに
   [ハンドル](#redrive-and-repair)を通じて redrive と修復を行ってください。
 - [バージョンの使用状況](../features/versioning.md#check-version-usage)を取得する
-  クライアントメソッド、アクティビティの失敗の原因チェーン、アクティビティの
-  フェイクを使うプロセス内のテスト実行環境。
+  クライアントメソッド。
 
 [各 SDK が対応する機能](/docs/capabilities/)では各 SDK の対応状況を比較しています。
 

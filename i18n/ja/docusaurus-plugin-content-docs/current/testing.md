@@ -192,7 +192,24 @@ async fn charges_the_order() -> Result<()> {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK では、Server なしでワークフロー全体を実行することはできません。アクティビティは通常の関数として、ワークフローは[開発用 Server](#test-against-a-development-server) で、変更したコードは [`replay()`](#service-sdk-replay) でテストしてください。
+```ts title="charge-order.test.ts"
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { WorkflowTestEnvironment } from '@durable-workflow/sdk/testing';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge');
+const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, orderId: string, amount: number) => ctx.activity(charge, orderId, amount));
+
+test('charges the order', async () => {
+  const env = new WorkflowTestEnvironment();
+  env.mockActivity(charge, (_ctx, orderId) => `receipt-${orderId}`);
+  const handle = await env.start(chargeOrder, { args: ['1042', 4200] });
+  assert.equal(await handle.result(), 'receipt-1042');
+});
+```
+
+`WorkflowTestEnvironment` は、ワークフローとその子ワークフローを一つのプロセスの中で実行し、タイマーとリトライの遅延を飛ばします。ハンドルはシグナル、クエリ、更新、キャンセルを送ります。実装もフェイクもないアクティビティがあると、テストは失敗します。TypeScript SDK ガイドの[プロセス内でワークフローをテストする](./polyglot/typescript.md#in-process-tests)を参照してください。
 
 </TabItem>
 </Tabs>

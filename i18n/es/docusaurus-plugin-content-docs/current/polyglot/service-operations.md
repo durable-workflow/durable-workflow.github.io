@@ -19,6 +19,7 @@ Compatibilidad en el código de workflow: <SdkSupport feature="service_calls" />
 | PHP SDK | `WorkflowContext::serviceOperation()` | Opción de array `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Argumento `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `options.target_namespace = Some("billing".into())` en un `NexusServiceOptions::new()` ([documentación de Rust](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)) |
+| TypeScript SDK | Desde 0.6.0: `ctx.serviceOperation(...)` ([guía del SDK de TypeScript](./typescript.md#service-operations)) | Opción `namespace: 'billing'` |
 
 :::note Transportadores invocables
 El Server ejecuta las llamadas de servicio escritas en el código del workflow a partir de la versión 3.64.0. A partir de la versión 3.68.0 también ejecuta las operaciones vinculadas a un transportador invocable (`invocable_http`): envía la llamada a un transportador que el operador incluye en el archivo indicado por `DW_INVOCABLE_CARRIERS_PATH`, y el resultado del transportador completa la llamada o la hace fallar. La entrada del workflow nunca proporciona un endpoint. El vínculo nombra un transportador configurado, y ese transportador debe incluir el namespace de destino de la llamada. Una llamada cuyo vínculo no nombra ningún transportador configurado, incluida cualquier llamada a un transportador en una versión anterior, falla de inmediato con `invocable_carrier_unavailable`, que el workflow puede capturar. Consulta [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) en la referencia del Server para el archivo de transportadores, sus reglas de seguridad para conexiones salientes y sus límites.
@@ -67,7 +68,7 @@ Los nombres del catálogo se normalizan a minúsculas. Los registros de endpoint
 
 El PHP SDK usa por defecto `mode_override=sync` y `wait_for=completed`. Python usa `mode='sync'` y `wait_for='completed'`. Ambos suspenden hasta que el servicio alcanza un desenlace terminal duradero y reproducen el resultado registrado o el fallo tipado en la llamada original. Una llamada pendiente o iniciada no es un resultado de negocio satisfactorio.
 
-Para esperar solo la admisión, PHP usa `wait_for='accepted'` o `mode_override='async'`; Python admite `wait_for='accepted'`, `mode='async'` y la función auxiliar `start_nexus_operation()`. Conserva el id devuelto para inspeccionarlo. Una finalización posterior no sustituye la admisión original registrada del llamante. Espera a la finalización cuando las decisiones del workflow necesiten el resultado del destino.
+Para esperar solo la admisión, PHP usa `wait_for='accepted'` o `mode_override='async'`; Python admite `wait_for='accepted'`, `mode='async'` y la función auxiliar `start_nexus_operation()`. TypeScript tiene `ctx.startServiceOperation()`. Conserva el id devuelto para inspeccionarlo. Una finalización posterior no sustituye la admisión original registrada del llamante. Espera a la finalización cuando las decisiones del workflow necesiten el resultado del destino.
 
 Limita la ejecución del servicio mediante `deadline_policy` del catálogo, como arriba. Admite exactamente un entero positivo `timeout_seconds` o un `deadline_at` RFC3339 con desplazamiento horario. El runtime registra un único `call_deadline_at` desde la aceptación original. La reproducción, los reintentos y los cambios posteriores del catálogo no lo reinician. Una política null no crea un nuevo plazo de servicio.
 
@@ -75,7 +76,7 @@ No uses `wait_timeout_seconds` del llamante como timeout de ejecución. Una opci
 
 ## Fallos, reintentos e idempotencia {#failures-retries-and-idempotency}
 
-PHP expone los desenlaces terminales fallidos mediante `ServiceOperationFailed`; Python lanza `NexusOperationFailed` en el punto de yield. Conserva los detalles tipados y el id de llamada al gestionar un error. El código del workflow puede gestionar fallos de negocio esperados; los inesperados pueden seguir siendo fallos del workflow.
+PHP expone los desenlaces terminales fallidos mediante `ServiceOperationFailed`; Python lanza `NexusOperationFailed` en el punto de yield. TypeScript lanza `ServiceOperationFailure`. Conserva los detalles tipados y el id de llamada al gestionar un error. El código del workflow puede gestionar fallos de negocio esperados; los inesperados pueden seguir siendo fallos del workflow.
 
 El runtime controla la política registrada de reintentos del servicio. No añadas un segundo bucle de reintentos HTTP dentro del código del workflow. PHP y Python derivan claves estables para las llamadas habituales. Si la aplicación proporciona una clave, conserva el mismo destino, petición y operación prevista durante reintentos y reproducción. Una clave nueva representa otra petición de negocio, no la recuperación de una confirmación perdida.
 

@@ -198,13 +198,15 @@ activity або дочірнім workflow, див. [Конкурентне ви�
 | PHP | `$context->replayNow()` повертає час старту запуску, а потім записаний час кожного використаного durable кроку. |
 | Python | `ctx.replay_now()` просувається так само, як у PHP; `ctx.now()` залишається на часі старту запуску. |
 | Rust | `ctx.replay_now()` просувається так само, як у PHP. |
-| TypeScript | Не надається. Передайте час як аргумент або запишіть його один раз за допомогою `ctx.sideEffect()`. |
+| TypeScript | `ctx.now()` просувається так само, як у PHP. |
 
 Повторні читання між двома durable кроками повертають те саме значення, тож
 цикл, який порівнює час workflow з дедлайном, завершується. Там, де годинники
 PHP, Python і Rust не можуть довести час, наприклад одразу після side effect,
 вони видають помилку замість того, щоб вгадувати; див.
 [Безпечний для replay час workflow](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
+Годинник TypeScript у таких випадках зберігає своє останнє значення; див.
+[Час workflow](../polyglot/typescript.md#workflow-time).
 
 Не використовуйте час workflow для впорядкування подій: кілька подій можуть
 мати однаковий час. Упорядковуйте їх за зсувом у

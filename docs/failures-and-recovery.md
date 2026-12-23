@@ -639,7 +639,7 @@ producers send none.
 | PHP | 3.53.0 and later | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 and later | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 and later | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
-| TypeScript | Not provided | A thrown error's `cause` stays in the worker | Not provided |
+| TypeScript | 0.6.0 and later | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
 
 ### Roll out cause chains {#cause-chain-rollout}
 
@@ -648,8 +648,7 @@ it. These workers register the `activity_failure_cause_chain_reader`
 capability. Roll out in this order:
 
 1. Upgrade every workflow worker on the queue to an SDK release above, so
-   that each registers as a reader. TypeScript workers don't, so keep them off
-   queues whose activities send causes.
+   that each registers as a reader.
 2. Set `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` and restart the Server.
 3. Release the activity code that chains causes.
 

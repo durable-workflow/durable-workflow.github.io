@@ -195,13 +195,14 @@ Server は遅延を整数秒で保存します。各 SDK は、コマンドを�
 | PHP | `$context->replayNow()` は実行の開始時刻を返し、その後は消費した各永続ステップの記録済み時刻を返します。 |
 | Python | `ctx.replay_now()` は PHP と同じように進みます。`ctx.now()` は実行の開始時刻のままです。 |
 | Rust | `ctx.replay_now()` は PHP と同じように進みます。 |
-| TypeScript | 提供されていません。時刻を引数として渡すか、`ctx.sideEffect()` で一度だけ記録してください。 |
+| TypeScript | `ctx.now()` は PHP と同じように進みます。 |
 
 二つの永続ステップの間で繰り返し読み取ると同じ値が返るため、ワークフロー時刻を期限と
 比較するループは終了します。副作用の直後など、PHP、Python、Rust の時計が時刻を証明できない
 場合は、推測せずにエラーを送出します。
 [リプレイ安全なワークフロー時刻](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow)を参照して
 ください。
+このような場合、TypeScript の時計は直前の値を保ちます。[ワークフロー時刻](../polyglot/typescript.md#workflow-time)を参照してください。
 
 ワークフロー時刻をイベントの順序付けに使わないでください。複数のイベントが同じ時刻を持つ
 ことがあります。イベントは[ワークフローストリーム](../polyglot/workflow-streams.md)の

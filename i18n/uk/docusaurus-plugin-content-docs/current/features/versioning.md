@@ -356,23 +356,14 @@ fn a_recorded_order_still_replays() -> Result<(), Box<dyn std::error::Error>> {
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { fromEnvelope } from '@durable-workflow/sdk';
-import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { replay } from '@durable-workflow/sdk/testing';
 import { processOrder } from './process-order.ts';
 
 test('a recorded order still replays', async () => {
   const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
-  // An export calls the field `type`; replay() reads `event_type`.
-  const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
-    ...event,
-    event_type: event.type,
-  }));
 
-  // Compares each step and the final result with the recording.
-  const result = await replay(processOrder, events, {
-    input: [{ id: '1042', amount: 4200 }],
-    decodePayload: (payload) => fromEnvelope(payload),
-  });
+  // Compares each step, its arguments and the final result with the recording.
+  const result = await replay(processOrder, run);
   assert.equal(result.outcome, 'completed', JSON.stringify(result));
 });
 ```
@@ -390,18 +381,24 @@ test('a recorded order still replays', async () => {
 | PHP | Так | Так | Порівнює ваш тест | Так |
 | Python | Так | Так | Порівнює ваш тест | Так |
 | Rust | Так | Так | Так | Так |
-| TypeScript | Так | Ні | Так | Так |
+| TypeScript | Так | Так | Так | Так |
 
-Якщо ви змінили аргументи activity навмисно, назвіть цю activity в тесті replay.
-Запущений worker на PHP, Python або Rust не порівнює їх, доки ви цього не
-попросите. Він може записати попередження в журнал або, з `block`, зупинити
-запуск, який тоді потребує [відновлення](#blocked-run).
+Якщо тест повідомляє про аргументи, які ви змінили навмисно, укажіть назву
+activity або signal, який ваш workflow надсилає іншому. Запущений worker теж
+може порівнювати аргументи. Типово це робить лише Go, і він блокує запуск. Щоб
+натомість отримувати попередження:
 
-| SDK | Приймати в тесті replay | Попереджати в запущеному worker |
+| SDK | Прийняти зміну в тесті | Попереджати в запущеному worker |
 | --- | --- | --- |
+| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` | `worker.Config{ChangedArguments: worker.ChangedArgumentsWarn}` |
 | PHP | `acceptChangedArguments: ['orders.charge']` | `changedArguments: ChangedArguments::Warn` |
-| Python | `accept_changed_arguments=["orders.charge"]` | `changed_arguments="warn"` |
-| Rust | `.accept_changed_arguments(["orders.charge"])` | `.changed_arguments(ChangedArguments::Warn)` |
+| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` | `Worker(..., changed_arguments="warn")` |
+| Rust | `env.accept_changed_arguments(["orders.charge"])` | `worker.changed_arguments(ChangedArguments::Warn)` |
+| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` | `new Worker({ ..., changedArguments: 'warn' })` |
+
+Тоді worker записує крок у журнал і продовжує із записаним результатом. Кожен
+SDK має також значення «off» і «block». Зі значенням «block»
+[запуск зупиняється](#blocked-run), доки ви його не відновите.
 
 Запис охоплює лише шлях, яким пройшов той запуск. Зберігайте по одному для
 кожного шляху, на якому можуть бути ваші відкриті запуски. Перш ніж повернутися

@@ -36,6 +36,8 @@ export DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080
 export DURABLE_WORKFLOW_AUTH_TOKEN=dev-token
 ```
 
+Якщо інсталятор просить виконати ще один крок, зробіть це, перш ніж продовжувати.
+
 ## 1. Запустіть worker {#run-the-worker}
 
 Ця програма — лише worker. Вона працює постійно й бере на себе роботу для
@@ -351,10 +353,8 @@ async fn main() -> Result<()> {
 
     worker.register_activity("orders.check-stock", |ctx, input| async move {
         let attempt = ctx.retry_info().attempt_number();
-        println!(
-            "check stock for {}, attempt {}",
-            input[0]["order_id"], attempt
-        );
+        let order_id = input[0]["order_id"].as_str().unwrap_or_default();
+        println!("check stock for {order_id}, attempt {attempt}");
         if attempt < 3 {
             return Err(Error::activity_handler("the stock service doesn't answer"));
         }
@@ -459,10 +459,10 @@ check stock for order-1, attempt 2
 check stock for order-1, attempt 3
 ```
 
-Програма навмисно провалює перші дві спроби. Параметри в коді дозволяють п’ять
-спроб з інтервалом у дві секунди й дають кожній 30 секунд. Після останньої спроби
-помилка дійшла б до вашого workflow, а workflow, який її не обробляє,
-завершується збоєм.
+Програма навмисно провалює перші дві спроби, тому worker також записує в журнал дві
+помилки. Параметри в коді дозволяють п’ять спроб з інтервалом у дві секунди й дають
+кожній 30 секунд. Після останньої спроби помилка дійшла б до вашого workflow, а
+workflow, який її не обробляє, завершується збоєм.
 
 ## 3. Перезапустіть worker, поки замовлення чекає {#restart-the-worker}
 

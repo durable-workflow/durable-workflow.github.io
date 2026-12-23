@@ -116,7 +116,7 @@ python -m pytest test_orders.py
 
 ### 每个步骤前都要写 `yield` {#yield}
 
-`run` 是用 `def` 定义的普通方法，而不是 `async def`。每个步骤前都要写 `yield`，`ctx.sleep(…)` 和 `ctx.patched(…)` 前也不例外。如果漏写，工作流就不会继续，错误会指出所在的行。但如果 `run` 中一个 `yield` 都没有，工作流会直接结束，不执行任何步骤，也不会报错。活动可以用 `def` 或 `async def` 定义。
+`run` 是用 `def` 定义的普通方法，而不是 `async def`。每个步骤前都要写 `yield`，`ctx.sleep(…)` 和 `ctx.patched(…)` 前也不例外。如果漏写，工作流就不会继续，错误会指出所在的行。活动可以用 `def` 或 `async def` 定义。
 
 ### 可以重放的代码 {#replay-safe-code}
 
