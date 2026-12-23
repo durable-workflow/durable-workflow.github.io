@@ -25,7 +25,7 @@ La versión del protocolo es **1.20**. El protocolo utiliza una numeración de e
 
 Un worker envía `X-Durable-Workflow-Protocol-Version: 1.20` con cada solicitud, como hacen todos los SDK. El Server rechaza una cabecera ausente y cualquier otra versión. Dos tipos de ruta admiten también una versión posterior: un worker que registró `workflow_task_turns` envía `1.24` en las rutas de esa capacidad, y `1.21` corresponde a un `continue_as_new` que indica un `target_build`.
 
-Las capacidades opcionales, incluida la cancelación cooperativa, requieren habilitación explícita. La versión del protocolo no las habilita. La página de cada [SDK](/docs/capabilities/) muestra cómo activarlas.
+Un worker indica sus capacidades opcionales al registrarse. La versión del protocolo no las habilita. Todos los SDK indican `cooperative_cancellation`, para que un workflow cancelado pueda hacer su limpieza.
 
 Puedes recuperar la descripción completa mediante programación:
 
@@ -339,6 +339,8 @@ Un worker mantiene activo su registro con `POST /api/worker/heartbeat`:
 | El mismo `worker_id` se registra de nuevo. | Termina con `stale_worker_registration` | Termina con `stale_worker_registration` |
 
 Envíe el token con cada sondeo. Cuando un sondeo que lo lleva termina con `stale_worker_registration`, ese registro ha terminado y el worker tiene que registrarse de nuevo. Un heartbeat rechazado con `409 worker_registration_superseded` significa lo mismo, pero entonces el worker necesita un `worker_id` nuevo.
+
+**Tras un 401 o un 403,** el Server no acepta el token de API del worker. Si le ocurre a su primera petición, el worker se detiene con un error. Más adelante, registra el error y vuelve a intentarlo con esperas crecientes. Se detiene cuando un tipo de petición, como los sondeos o los heartbeats, lleva 5 minutos rechazado. Todos los SDK hacen esto, y los 5 minutos se pueden configurar.
 
 ### Tipos de comando {#command-types}
 

@@ -25,7 +25,7 @@ Durable Workflow 通过两个桥接契约提供版本化 Worker 协议。这些�
 
 Worker 在每个请求中发送 `X-Durable-Workflow-Protocol-Version: 1.20`，所有 SDK 都是如此。Server 会拒绝缺少该头的请求和任何其他版本。有两类路由还接受更新的版本：注册了 `workflow_task_turns` 的 Worker 在该能力的路由上发送 `1.24`，而 `1.21` 用于指定 `target_build` 的 `continue_as_new`。
 
-包括协作式取消在内的可选 Worker 能力仍需显式启用，协议版本不会启用它们。各 [SDK](/docs/capabilities/) 的页面说明了如何启用它们。
+Worker 在注册时声明自己的可选能力，协议版本不会启用它们。每个 SDK 都会声明 `cooperative_cancellation`，让被取消的工作流能够进行清理。
 
 可以通过程序获取完整协议描述：
 
@@ -339,6 +339,8 @@ Worker 通过 `POST /api/worker/heartbeat` 保持其注册有效：
 | 同一 `worker_id` 重新注册。 | 以 `stale_worker_registration` 结束 | 以 `stale_worker_registration` 结束 |
 
 请在每次轮询时发送令牌。如果携带令牌的轮询以 `stale_worker_registration` 结束，说明该注册已经终止，Worker 必须重新注册。心跳以 `409 worker_registration_superseded` 被拒绝也是同样的意思，但此时 Worker 需要新的 `worker_id`。
+
+**收到 401 或 403 后：** Server 不接受该 Worker 的 API 令牌。如果这发生在第一个请求上，Worker 会报错并停止。如果发生在运行期间，它会把错误写入日志，并以逐渐变长的间隔重试。当某一类请求（例如轮询或心跳）连续 5 分钟被拒绝时，它就会停止。所有 SDK 都这样做，这 5 分钟可以通过设置修改。
 
 ### 命令类型 {#command-types}
 

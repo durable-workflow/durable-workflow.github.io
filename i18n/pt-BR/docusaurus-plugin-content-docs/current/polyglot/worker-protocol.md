@@ -34,9 +34,9 @@ tipos de rota também aceitam uma versão posterior: um worker que registrou
 `workflow_task_turns` envia `1.24` nas rotas dessa capacidade, e `1.21` acompanha um
 `continue_as_new` que indica um `target_build`.
 
-Capacidades opcionais, incluindo cancelamento cooperativo, continuam exigindo adesão
-explícita. A versão do protocolo não as habilita. A página de cada
-[SDK](/docs/capabilities/) mostra como ativá-las.
+Um worker informa suas capacidades opcionais ao se registrar. A versão do protocolo não as
+habilita. Todo SDK informa `cooperative_cancellation`, para que um workflow cancelado possa
+fazer sua limpeza.
 
 Você pode obter a descrição completa do protocolo programaticamente:
 
@@ -451,6 +451,12 @@ Um worker mantém seu registro ativo com `POST /api/worker/heartbeat`:
 | O mesmo `worker_id` se registra de novo. | Termina com `stale_worker_registration` | Termina com `stale_worker_registration` |
 
 Envie o token em todo poll. Quando um poll que o traz termina com `stale_worker_registration`, aquele registro acabou, e o worker precisa se registrar de novo. Um heartbeat recusado com `409 worker_registration_superseded` significa o mesmo, mas nesse caso o worker precisa de um novo `worker_id`.
+
+**Depois de um 401 ou 403,** o Server não aceita o token de API do worker. Se isso acontecer
+na primeira requisição, o worker para com um erro. Mais tarde, ele registra o erro no log e
+tenta de novo, com intervalos crescentes. Ele para quando um tipo de requisição, como os polls
+ou os heartbeats, está sendo recusado há 5 minutos. Todos os SDKs fazem isso, e os 5 minutos
+são configuráveis.
 
 ### Tipos de comando {#command-types}
 

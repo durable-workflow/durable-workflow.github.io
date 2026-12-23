@@ -30,9 +30,9 @@ kinds of routes also take a later version: a worker that registered for
 `workflow_task_turns` sends `1.24` on their routes, and `1.21` goes with a
 `continue_as_new` that names a `target_build`.
 
-Optional worker capabilities, including cooperative cancellation,
-remain explicit opt-ins. The protocol version does not enable them.
-The page of each [SDK](/docs/capabilities/) shows how to turn them on.
+A worker names its optional capabilities when it registers. The protocol version
+doesn't turn them on. Every SDK names `cooperative_cancellation`, so that a cancelled
+workflow can clean up.
 
 You can retrieve the full protocol description programmatically:
 
@@ -457,6 +457,11 @@ Send the token with every poll. When a poll that carries it ends with
 `stale_worker_registration`, that registration is over, and the worker has to
 register again. A heartbeat refused with `409 worker_registration_superseded`
 means the same, but the worker then needs a new `worker_id`.
+
+**After a 401 or 403,** the Server doesn't accept the worker's API token. If that happens
+to its first request, the worker stops with an error. Later, it logs the error and tries
+again, with growing delays. It stops when one kind of request, such as polls or heartbeats,
+has been refused for 5 minutes. All SDKs do this, and the 5 minutes are a setting.
 
 ### Command Types
 

@@ -35,9 +35,9 @@ version. Deux types de routes acceptent aussi une version ultérieure : un worke
 enregistré `workflow_task_turns` envoie `1.24` sur les routes de cette capacité, et
 `1.21` va avec un `continue_as_new` qui nomme un `target_build`.
 
-Les capacités facultatives des workers, dont l'annulation coopérative, restent
-soumises à une activation explicite. La version du protocole ne les active pas. La
-page de chaque [SDK](/docs/capabilities/) montre comment les activer.
+Un worker indique ses capacités facultatives lorsqu'il s'enregistre. La version du protocole
+ne les active pas. Chaque SDK indique `cooperative_cancellation`, pour qu'un workflow annulé
+puisse faire son nettoyage.
 
 Vous pouvez récupérer la description complète du protocole par programmation :
 
@@ -461,6 +461,12 @@ Un worker garde son enregistrement actif avec `POST /api/worker/heartbeat` :
 | Le même `worker_id` s'enregistre de nouveau. | Se termine par `stale_worker_registration` | Se termine par `stale_worker_registration` |
 
 Envoyez le jeton avec chaque interrogation. Quand une interrogation qui le porte se termine par `stale_worker_registration`, cet enregistrement est terminé et le worker doit s'enregistrer de nouveau. Un heartbeat refusé avec `409 worker_registration_superseded` signifie la même chose, mais le worker a alors besoin d'un nouveau `worker_id`.
+
+**Après un 401 ou un 403,** le Server n'accepte pas le jeton d'API du worker. Si cela arrive à
+sa première requête, le worker s'arrête avec une erreur. Plus tard, il journalise l'erreur et
+réessaie, à des intervalles croissants. Il s'arrête quand un type de requête, comme les
+interrogations ou les heartbeats, est refusé depuis 5 minutes. Tous les SDK font ainsi, et les
+5 minutes sont réglables.
 
 ### Types de commandes {#command-types}
 

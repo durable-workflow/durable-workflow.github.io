@@ -25,7 +25,7 @@ Durable Workflow は2つのブリッジ契約を通じて、バージョン付�
 
 Worker は、すべての SDK と同じく、各リクエストで `X-Durable-Workflow-Protocol-Version: 1.20` を送ります。Server は、ヘッダーがないリクエストとほかのバージョンを拒否します。2種類のルートは、より新しいバージョンも受け付けます。`workflow_task_turns` を登録した Worker はそのルートで `1.24` を送り、`1.21` は `target_build` を指定する `continue_as_new` に使います。
 
-協調キャンセルなどの任意の Worker 機能は引き続き明示的なオプトインです。プロトコルバージョンでは有効になりません。有効にする方法は、各 [SDK](/docs/capabilities/) のページで説明しています。
+Worker は、任意の機能を登録時に申告します。プロトコルバージョンでは有効になりません。すべての SDK は `cooperative_cancellation` を申告するので、キャンセルされたワークフローはクリーンアップできます。
 
 プログラムからプロトコルの完全な説明を取得できます。
 
@@ -339,6 +339,8 @@ Worker は `POST /api/worker/heartbeat` で登録を有効に保ちます。
 | 同じ `worker_id` が再登録される。 | `stale_worker_registration` で終わる | `stale_worker_registration` で終わる |
 
 すべてのポーリングにトークンを含めてください。トークンを含むポーリングが `stale_worker_registration` で終わったら、その登録は終了しており、Worker は再登録する必要があります。ハートビートが `409 worker_registration_superseded` で拒否された場合も同じですが、そのときは新しい `worker_id` が必要です。
+
+**401 または 403 の後：** Server が Worker の API トークンを受け付けていません。最初のリクエストで起きた場合、Worker はエラーで停止します。稼働中に起きた場合は、エラーをログに記録し、間隔を延ばしながら再試行します。ポーリングやハートビートなど、ある種類のリクエストが 5 分間拒否され続けると停止します。すべての SDK がこのように動作し、この 5 分は設定で変更できます。
 
 ### コマンド型 {#command-types}
 

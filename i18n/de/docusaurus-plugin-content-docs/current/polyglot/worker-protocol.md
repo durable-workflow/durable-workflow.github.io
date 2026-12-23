@@ -30,9 +30,9 @@ Zwei Arten von Routen nehmen auch eine spätere Version an: Ein Worker, der sich
 `workflow_task_turns` registriert hat, sendet auf deren Routen `1.24`, und `1.21`
 gehört zu einem `continue_as_new`, das einen `target_build` nennt.
 
-Optionale Worker-Fähigkeiten, einschließlich kooperativem Abbruch, müssen
-weiterhin explizit aktiviert werden. Die Protokollversion aktiviert sie nicht. Wie
-Sie sie einschalten, zeigt die Seite des jeweiligen [SDK](/docs/capabilities/).
+Ein Worker nennt seine optionalen Fähigkeiten bei der Registrierung. Die Protokollversion
+aktiviert sie nicht. Jedes SDK nennt `cooperative_cancellation`, damit ein abgebrochener
+Workflow aufräumen kann.
 
 Die vollständige Protokollbeschreibung lässt sich programmatisch abrufen:
 
@@ -427,6 +427,12 @@ Ein Worker hält seine Registrierung mit `POST /api/worker/heartbeat` aktiv:
 | Dieselbe `worker_id` wird erneut registriert. | Endet mit `stale_worker_registration` | Endet mit `stale_worker_registration` |
 
 Senden Sie das Token mit jeder Abfrage. Endet eine Abfrage mit Token mit `stale_worker_registration`, ist diese Registrierung beendet, und der Worker muss sich erneut registrieren. Ein mit `409 worker_registration_superseded` abgelehnter Heartbeat bedeutet dasselbe, nur braucht der Worker dann eine neue `worker_id`.
+
+**Nach einem 401 oder 403** nimmt der Server das API-Token des Workers nicht an. Passiert
+das bei der ersten Anfrage, beendet sich der Worker mit einem Fehler. Später protokolliert er
+den Fehler und versucht es mit wachsenden Abständen erneut. Er beendet sich, wenn eine Art
+von Anfrage, etwa Abfragen oder Heartbeats, 5 Minuten lang abgelehnt wurde. Alle SDKs
+verhalten sich so, und die 5 Minuten sind einstellbar.
 
 ### Befehlstypen {#command-types}
 
