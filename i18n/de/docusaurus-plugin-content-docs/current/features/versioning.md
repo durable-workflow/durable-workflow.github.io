@@ -390,9 +390,9 @@ sodass die Betrugsprüfung immer läuft. Der Test meldet dann, dass der Workflow
 | SDK | Ein anderer Schritt | Andere Aktivitätsargumente | Ein anderes Endergebnis | Nimmt einen offenen Lauf an |
 | --- | --- | --- | --- | --- |
 | Go | Ja | Ja | Ja | Nein |
-| PHP | Ja | Nein | Ihr Test vergleicht es | Ja |
-| Python | Ja | Nein | Ihr Test vergleicht es | Ja |
-| Rust | Ja | Nein | Ja | Ja |
+| PHP | Ja | Ja | Ihr Test vergleicht es | Ja |
+| Python | Ja | Ja | Ihr Test vergleicht es | Ja |
+| Rust | Ja | Ja | Ja | Ja |
 | TypeScript | Ja | Nein | Ja | Ja |
 
 Eine Aufzeichnung deckt nur den Weg ab, den dieser Lauf genommen hat. Bewahren

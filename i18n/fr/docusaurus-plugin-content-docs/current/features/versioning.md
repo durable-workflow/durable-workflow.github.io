@@ -390,9 +390,9 @@ antifraude s’exécute toujours. Le test signale alors que le workflow a demand
 | SDK | Une étape différente | Des arguments d’activité différents | Un résultat final différent | Accepte une exécution ouverte |
 | --- | --- | --- | --- | --- |
 | Go | Oui | Oui | Oui | Non |
-| PHP | Oui | Non | Votre test le compare | Oui |
-| Python | Oui | Non | Votre test le compare | Oui |
-| Rust | Oui | Non | Oui | Oui |
+| PHP | Oui | Oui | Votre test le compare | Oui |
+| Python | Oui | Oui | Votre test le compare | Oui |
+| Rust | Oui | Oui | Oui | Oui |
 | TypeScript | Oui | Non | Oui | Oui |
 
 Un enregistrement ne couvre que le chemin suivi par cette exécution. Gardez-en

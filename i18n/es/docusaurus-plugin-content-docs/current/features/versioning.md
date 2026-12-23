@@ -390,9 +390,9 @@ fraude se ejecute siempre. La prueba informa entonces de que el workflow pidió
 | SDK | Un paso distinto | Argumentos de actividad distintos | Un resultado final distinto | Acepta una ejecución abierta |
 | --- | --- | --- | --- | --- |
 | Go | Sí | Sí | Sí | No |
-| PHP | Sí | No | Lo compara tu prueba | Sí |
-| Python | Sí | No | Lo compara tu prueba | Sí |
-| Rust | Sí | No | Sí | Sí |
+| PHP | Sí | Sí | Lo compara tu prueba | Sí |
+| Python | Sí | Sí | Lo compara tu prueba | Sí |
+| Rust | Sí | Sí | Sí | Sí |
 | TypeScript | Sí | No | Sí | Sí |
 
 Una grabación cubre solo el camino que siguió esa ejecución. Guarda una por cada

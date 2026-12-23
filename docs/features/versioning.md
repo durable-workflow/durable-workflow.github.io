@@ -386,9 +386,9 @@ where the recording has `orders.charge`.
 | SDK | A different step | Different activity arguments | A different final result | Accepts an open run |
 | --- | --- | --- | --- | --- |
 | Go | Yes | Yes | Yes | No |
-| PHP | Yes | No | Your test compares it | Yes |
-| Python | Yes | No | Your test compares it | Yes |
-| Rust | Yes | No | Yes | Yes |
+| PHP | Yes | Yes | Your test compares it | Yes |
+| Python | Yes | Yes | Your test compares it | Yes |
+| Rust | Yes | Yes | Yes | Yes |
 | TypeScript | Yes | No | Yes | Yes |
 
 A recording covers only the path that run took. Keep one for each path your

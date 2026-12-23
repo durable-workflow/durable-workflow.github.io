@@ -387,9 +387,9 @@ fraude rode sempre. O teste então informa que o workflow pediu
 | SDK | Uma etapa diferente | Argumentos de atividade diferentes | Um resultado final diferente | Aceita uma execução aberta |
 | --- | --- | --- | --- | --- |
 | Go | Sim | Sim | Sim | Não |
-| PHP | Sim | Não | Seu teste compara | Sim |
-| Python | Sim | Não | Seu teste compara | Sim |
-| Rust | Sim | Não | Sim | Sim |
+| PHP | Sim | Sim | Seu teste compara | Sim |
+| Python | Sim | Sim | Seu teste compara | Sim |
+| Rust | Sim | Sim | Sim | Sim |
 | TypeScript | Sim | Não | Sim | Sim |
 
 Uma gravação cobre só o caminho que aquela execução seguiu. Guarde uma para cada
