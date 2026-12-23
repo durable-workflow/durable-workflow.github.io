@@ -207,8 +207,8 @@ export const checkAddress = defineWorkflow('addresses.check', async (ctx, addres
 
 运行工作流的 Worker 都支持本地活动，无需选择启用。
 本地活动只在根作用域中运行，且不能位于 `ctx.all()` 和其他组合器之内；其引用不能设置
-`taskQueue`、`scheduleToStartTimeout` 或 `abandon` 取消策略。参见 TypeScript SDK 指南中的
-[本地活动](../polyglot/typescript.md#local-activities)。
+`taskQueue`、`scheduleToStartTimeout` 或 `abandon` 取消策略。参见 TypeScript API 参考中的
+[`ctx.localActivity()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#localactivity)。
 
 </TabItem>
 </Tabs>

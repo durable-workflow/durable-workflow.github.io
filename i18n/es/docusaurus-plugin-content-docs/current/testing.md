@@ -250,8 +250,8 @@ test('charges the order', async () => {
 proceso y omite las esperas de temporizadores y reintentos. El handle envía
 señales, consultas, actualizaciones y cancelaciones. Una actividad que no tiene ni
 implementación ni simulación hace fallar la prueba. Consulta
-[Probar workflows en el mismo proceso](./polyglot/typescript.md#in-process-tests)
-en la guía del SDK de TypeScript.
+[`WorkflowTestEnvironment`](https://typescript.durable-workflow.com/api/sdk/testing/WorkflowTestEnvironment/)
+en la referencia de la API de TypeScript.
 
 </TabItem>
 </Tabs>
@@ -448,8 +448,7 @@ if (result.outcome === 'nondeterminism') {
 
 Si un paso difiere, `outcome` es `nondeterminism`, y el mensaje indica el paso
 registrado. `replay()` también acepta lo que devuelve
-`WorkflowHandle.history()`. Consulta [Pruebas de
-reproducción](./polyglot/typescript.md#replay) en la guía del SDK de TypeScript.
+`WorkflowHandle.history()`. Consulta [`replay()`](https://typescript.durable-workflow.com/api/sdk/testing/) en la referencia de la API de TypeScript.
 
 </TabItem>
 </Tabs>

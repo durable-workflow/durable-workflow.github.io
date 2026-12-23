@@ -243,8 +243,7 @@ preciso optar pelo recurso. Uma atividade local roda apenas no escopo raiz e
 fora de `ctx.all()` e de outros combinadores, e sua referência não pode
 definir uma `taskQueue`, um `scheduleToStartTimeout` nem a política de
 cancelamento `abandon`. Consulte
-[Atividades locais](../polyglot/typescript.md#local-activities) no guia do
-SDK de TypeScript.
+[`ctx.localActivity()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#localactivity) na referência da API de TypeScript.
 
 </TabItem>
 </Tabs>

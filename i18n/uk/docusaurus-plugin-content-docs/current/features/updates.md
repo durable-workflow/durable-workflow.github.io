@@ -25,6 +25,9 @@ Update надсилає іменовані вхідні дані в запуще
 Використовуйте [signal](./signals.md), коли достатньо квитанції, і
 [query](./queries.md), щоб прочитати стан, не змінюючи його.
 
+Якщо workflow чекає на ці дані в [перегонах](./concurrency.md#selection), надсилайте signal. Update не
+завершує перегони.
+
 ## Що Server записує та відхиляє {#what-the-server-records-and-refuses}
 
 Update — це `POST /api/workflows/{workflowId}/update/{updateName}` у
@@ -382,8 +385,7 @@ const noteCount = await client
 Обробник змінює змінні workflow і повертає результат. Він може бути
 асинхронним, але не може чекати (await) на durable виклик. `handle.update()`
 чекає на завершення й надсилає випадковий ідентифікатор запиту, якщо ви його
-не передали. Див. [Update](../polyglot/typescript.md#updates) у посібнику з
-TypeScript SDK.
+не передали. Див. [`ctx.setUpdateHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setupdatehandler) у довіднику TypeScript API.
 
 </TabItem>
 </Tabs>

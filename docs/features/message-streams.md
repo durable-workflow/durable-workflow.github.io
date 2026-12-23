@@ -280,8 +280,8 @@ the first message, and `receiveOne()` returns a single message. Each
 receive is awaited on its own: it can't be a member of `ctx.all()` or
 `ctx.race()`. `handle.appendMessage(stream, messageId, ...args)` returns a
 `MessageAppendReceipt` with the `outcome`, `position` and `cursorPosition`.
-See [Message streams](../polyglot/typescript.md#message-streams) in the
-TypeScript SDK guide.
+See [`MessageStream`](https://typescript.durable-workflow.com/api/sdk/workflow/MessageStream/) in the
+TypeScript API reference.
 
 </TabItem>
 </Tabs>

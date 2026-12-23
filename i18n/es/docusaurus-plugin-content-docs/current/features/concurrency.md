@@ -232,7 +232,7 @@ Un miembro es una llamada durable hecha en el mismo ámbito, o una rama
 `(m) => ...` que hace exactamente una llamada durable a través de `m`. Una rama
 que hace una segunda llamada se rechaza con `group_member_extra_call`.
 Consulta
-[Grupos paralelos en TypeScript](../polyglot/typescript.md#parallel-groups).
+[`ctx.all()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#all).
 
 </TabItem>
 </Tabs>
@@ -444,6 +444,11 @@ ejecución: el hijo según su política de cierre del padre, y la espera de señ
 hasta que una espera posterior de la misma señal recibe la siguiente señal. Solo un perdedor
 que sea una actividad o un temporizador puede cancelarse a través de su
 handle.
+
+Para una aprobación con plazo no necesitas una carrera. Pon a la condición un
+[límite de tiempo](./condition-waits.md#wait-with-a-time-limit). Si aun así una aprobación
+llega en una carrera, envíala como [señal](./signals.md) y no como actualización: una actualización
+no termina la carrera, y el workflow sigue esperando.
 
 ### Perdedores cuando la ejecución se cierra {#selection-losers-at-close}
 

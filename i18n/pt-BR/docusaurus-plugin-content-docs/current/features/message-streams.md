@@ -287,8 +287,7 @@ chamada de recebimento é aguardada sozinha: ela não pode ser membro de
 `ctx.all()` nem de `ctx.race()`. `handle.appendMessage(stream, messageId, ...args)`
 devolve um `MessageAppendReceipt` com o `outcome`, a `position` e a
 `cursorPosition`. Consulte
-[Fluxos de mensagens](../polyglot/typescript.md#message-streams) no guia do
-SDK de TypeScript.
+[`MessageStream`](https://typescript.durable-workflow.com/api/sdk/workflow/MessageStream/) na referência da API de TypeScript.
 
 </TabItem>
 </Tabs>

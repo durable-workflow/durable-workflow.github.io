@@ -287,8 +287,7 @@ el primer mensaje y `receiveOne()` devuelve un único mensaje. Cada
 recepción se espera por sí sola: no puede ser miembro de `ctx.all()` ni de
 `ctx.race()`. `handle.appendMessage(stream, messageId, ...args)` devuelve un
 `MessageAppendReceipt` con el `outcome`, la `position` y la `cursorPosition`.
-Consulta [Flujos de mensajes](../polyglot/typescript.md#message-streams) en la
-guía del SDK de TypeScript.
+Consulta [`MessageStream`](https://typescript.durable-workflow.com/api/sdk/workflow/MessageStream/) en la referencia de la API de TypeScript.
 
 </TabItem>
 </Tabs>

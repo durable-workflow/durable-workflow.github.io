@@ -204,8 +204,7 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 Ein Aktivitätsfehler ist ein `ActivityFailure` mit `activityType`,
 `failureType`, `nonRetryable`, `details` und `timeoutKind`. Ein Fehler eines
 Kind-Workflows ist ein `ChildWorkflowFailure`, und ein abgebrochener Bereich
-wirft `CancelledError`. Siehe [Fehler](./polyglot/typescript.md#errors) im
-TypeScript-SDK-Leitfaden.
+wirft `CancelledError`. Siehe [`WorkflowFailedError`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowFailedError/) in der TypeScript-API-Referenz.
 
 </TabItem>
 </Tabs>
@@ -515,8 +514,7 @@ von einem Workflow gestartet worden sein, der mit
 `defineWorkflow(name, run, { revision })` definiert ist, und die Worker in
 seiner Queue müssen diese Revision weiterhin registrieren. Ein ohne Revision
 definierter Workflow läuft weiterhin, aber der Server lehnt ein Redrive dafür
-ab. Siehe [Redrive und Repair](./polyglot/typescript.md#redrive-and-repair) im
-TypeScript-SDK-Leitfaden.
+ab. Siehe [`handle.redrive()`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowHandle/#redrive) in der TypeScript-API-Referenz.
 
 </TabItem>
 </Tabs>
@@ -683,7 +681,7 @@ Server eine Ursachenliste und kündigt nichts an, sodass Erzeuger keine senden.
 | PHP | 3.53.0 und neuer | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 und neuer | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 und neuer | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
-| TypeScript | 0.6.0 und neuer | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
+| TypeScript | 0.6.0 und neuer | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
 
 ### Ursachenketten einführen {#cause-chain-rollout}
 

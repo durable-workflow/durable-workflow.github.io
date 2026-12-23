@@ -140,7 +140,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
 O `dw namespace:create` da CLI faz o mesmo, assim como os clientes dos SDKs
 [Go](https://go.durable-workflow.com/sdk/client/#Client.CreateNamespace), PHP, [Python](https://python.durable-workflow.com/guides/client/#namespaces-queues-and-maintenance),
 [Rust](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#namespaces) e
-[TypeScript](./typescript.md#namespaces).
+[TypeScript](https://typescript.durable-workflow.com/api/sdk/client/Client/#createnamespace).
 
 Nomes de namespace são normalizados para minúsculas e podem conter letras,
 números, ponto, sublinhado e hífen. Eles são únicos após a normalização. Por

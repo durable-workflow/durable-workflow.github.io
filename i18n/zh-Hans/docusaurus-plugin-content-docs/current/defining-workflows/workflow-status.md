@@ -192,7 +192,7 @@ export async function observe(client: Client): Promise<unknown> {
 
 除非设置了 `followContinueAsNew: false`，`handle.result()` 会跟随 continue-as-new
 直到最终运行；当运行未完成时，它会抛出 `WorkflowFailedError` 或 `WorkflowClosedError`。
-参见[使用客户端启动工作流](../polyglot/typescript.md#client)。
+参见[`handle.result()`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowHandle/#result)。
 
 </TabItem>
 </Tabs>
@@ -210,4 +210,4 @@ export async function observe(client: Client): Promise<unknown> {
 | PHP | `Client::listWorkflows()` 获取一页，`Client::iterateWorkflows()` 获取所有页；参见[工作流列表和历史分页](https://php.durable-workflow.com/getting-started/client-setup/#read-complete-lists-and-histories) |
 | Python | `client.list_workflows()` 获取一页，`client.iter_workflows()` 获取所有页；参见[工作流列表和历史分页](https://python.durable-workflow.com/guides/client/#list-workflows) |
 | Rust | `Client::list_workflows` 获取一页，`Client::iter_workflows` 获取所有页；参见[工作流列表和完整运行历史](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history) |
-| TypeScript | `client.listWorkflows()` 获取一页，`client.workflows()` 获取所有页；参见[列出工作流](../polyglot/typescript.md#list-workflows) |
+| TypeScript | `client.listWorkflows()` 获取一页，`client.workflows()` 获取所有页；参见[`client.listWorkflows()`](https://typescript.durable-workflow.com/api/sdk/client/Client/#listworkflows) |

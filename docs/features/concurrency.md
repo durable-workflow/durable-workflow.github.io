@@ -226,7 +226,7 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 A member is a durable call made in the same scope, or a branch `(m) => ...`
 that makes exactly one durable call through `m`. A branch that makes a
 second call is refused with `group_member_extra_call`. See
-[TypeScript parallel groups](../polyglot/typescript.md#parallel-groups).
+[`ctx.all()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#all).
 
 </TabItem>
 </Tabs>
@@ -434,6 +434,11 @@ A losing child, child group or signal wait keeps running: the child under its
 parent-close policy, and the signal wait until a later wait for the same
 signal receives the next signal. Only an activity or timer loser can be cancelled through
 its handle.
+
+For an approval with a deadline you don't need a race. Give the condition a
+[time limit](./condition-waits.md#wait-with-a-time-limit). If an approval does arrive in a
+race, send it as a [signal](./signals.md), not as an update: an update doesn't end the
+race, and the workflow waits on.
 
 ### Losers when the run closes {#selection-losers-at-close}
 

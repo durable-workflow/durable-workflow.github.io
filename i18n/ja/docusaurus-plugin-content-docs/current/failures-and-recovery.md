@@ -188,7 +188,7 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 
 アクティビティの失敗は、`activityType`、`failureType`、`nonRetryable`、`details`、`timeoutKind` を
 持つ `ActivityFailure` です。子ワークフローの失敗は `ChildWorkflowFailure` で、キャンセルされた
-スコープは `CancelledError` を投げます。TypeScript SDK ガイドの[エラー](./polyglot/typescript.md#errors)を
+スコープは `CancelledError` を投げます。TypeScript API リファレンスの[`WorkflowFailedError`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowFailedError/)を
 参照してください。
 
 </TabItem>
@@ -447,8 +447,8 @@ export async function redrive(client: Client, workflowId: string, failedRunId: s
 Server はリビジョンで定義を比較するため、ランは `defineWorkflow(name, run, { revision })` で
 定義したワークフローから開始されている必要があり、そのキューの Worker がまだそのリビジョンを
 登録している必要があります。リビジョンなしで定義したワークフローも実行はできますが、Server は
-その redrive を拒否します。TypeScript SDK ガイドの
-[redrive と修復](./polyglot/typescript.md#redrive-and-repair)を参照してください。
+その redrive を拒否します。TypeScript API リファレンスの
+[`handle.redrive()`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowHandle/#redrive)を参照してください。
 
 </TabItem>
 </Tabs>
@@ -584,7 +584,7 @@ Rust SDK 4.10.1 以降も同じ上限を適用し、より低い転送上限が�
 | PHP | 3.53.0 以降 | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 以降 | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 以降 | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
-| TypeScript | 0.6.0 以降 | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
+| TypeScript | 0.6.0 以降 | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
 
 ### 原因チェーンをロールアウトする {#cause-chain-rollout}
 

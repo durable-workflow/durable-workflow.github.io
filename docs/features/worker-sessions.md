@@ -339,8 +339,8 @@ The worker opts in with `workerSessions`:
 that only runs the workflow needs `workerSessions: true`. Inside an activity,
 `ctx.closeWorkerSession(reason)` closes the session. Local activities can't
 use session routing. See
-[Worker sessions](../polyglot/typescript.md#worker-sessions) in the TypeScript
-SDK guide.
+[`WorkerSessionOptions`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkerSessionOptions/) in the TypeScript
+API reference.
 
 </TabItem>
 </Tabs>

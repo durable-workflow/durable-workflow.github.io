@@ -293,8 +293,7 @@ zurück. Jede `MessageStreamMessage` enthält `messageId`, `position` und
 `ctx.all()` oder `ctx.race()` sein. `handle.appendMessage(stream, messageId, ...args)`
 gibt eine `MessageAppendReceipt` mit `outcome`, `position` und
 `cursorPosition` zurück. Siehe
-[Nachrichtenströme](../polyglot/typescript.md#message-streams) im
-TypeScript-SDK-Leitfaden.
+[`MessageStream`](https://typescript.durable-workflow.com/api/sdk/workflow/MessageStream/) in der TypeScript-API-Referenz.
 
 </TabItem>
 </Tabs>

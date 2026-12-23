@@ -262,8 +262,8 @@ Server が `timeout_cleanup` を広告していない場合、Go クライアン
 [開始オプション](https://go.durable-workflow.com/sdk/client/#StartOptions)を参照してください。
 PHP については[タイムアウト時のクリーンアップと履歴の使用量上限](https://php.durable-workflow.com/build/failures-retries/#reserve-cleanup-time-before-a-timeout)を参照してください。
 TypeScript では、ワークフローの await は、`cancellationCause` が `'timeout'` である
-`CancelledError` で reject されます。TypeScript SDK ガイドの
-[タイムアウト時のクリーンアップ](../polyglot/typescript.md#timeout-cleanup)を参照してください。
+`CancelledError` で reject されます。TypeScript API リファレンスの
+[`timeoutCleanupSeconds`](https://typescript.durable-workflow.com/api/sdk/client/StartWorkflowOptions/#timeoutcleanupseconds)を参照してください。
 
 ## ワークフロータスクのリース {#workflow-task-lease}
 

@@ -311,8 +311,7 @@ const stage = await client.handle<string>('order-1042').query(currentStage);
 Le gestionnaire lit les variables du workflow rejoué et renvoie sa réponse de
 façon synchrone. Il ne doit pas modifier l’état. Un gestionnaire en échec lève
 `WorkflowQueryFailedError` dans le client. Consultez
-[Requêtes de lecture](../polyglot/typescript.md#queries) dans le guide du SDK
-TypeScript.
+[`ctx.setQueryHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setqueryhandler) dans la référence de l’API TypeScript.
 
 </TabItem>
 </Tabs>

@@ -196,7 +196,7 @@ export async function observe(client: Client): Promise<unknown> {
 `handle.result()` は、`followContinueAsNew: false` を設定しない限り continue-as-new を
 たどって最後の実行まで進み、実行が完了しなかった場合は `WorkflowFailedError` または
 `WorkflowClosedError` をスローします。
-[クライアントでワークフローを開始する](../polyglot/typescript.md#client)を参照してください。
+[`handle.result()`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowHandle/#result)を参照してください。
 
 </TabItem>
 </Tabs>
@@ -214,4 +214,4 @@ export async function observe(client: Client): Promise<unknown> {
 | PHP | 1 ページなら `Client::listWorkflows()`、全ページなら `Client::iterateWorkflows()`。[ワークフローの一覧と履歴のページ](https://php.durable-workflow.com/getting-started/client-setup/#read-complete-lists-and-histories)を参照 |
 | Python | 1 ページなら `client.list_workflows()`、全ページなら `client.iter_workflows()`。[ワークフローの一覧と履歴のページ](https://python.durable-workflow.com/guides/client/#list-workflows)を参照 |
 | Rust | 1 ページなら `Client::list_workflows`、全ページなら `Client::iter_workflows`。[ワークフローの一覧と実行の完全な履歴](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history)を参照 |
-| TypeScript | 1 ページなら `client.listWorkflows()`、全ページなら `client.workflows()`。[ワークフローの一覧](../polyglot/typescript.md#list-workflows)を参照してください |
+| TypeScript | 1 ページなら `client.listWorkflows()`、全ページなら `client.workflows()`。[`client.listWorkflows()`](https://typescript.durable-workflow.com/api/sdk/client/Client/#listworkflows)を参照してください |

@@ -273,8 +273,8 @@ when the Server doesn't advertise `timeout_cleanup`; see
 [Timeout cleanup and the history budget](https://php.durable-workflow.com/build/failures-retries/#reserve-cleanup-time-before-a-timeout)
 for PHP. In TypeScript, the workflow's await rejects with a `CancelledError`
 whose `cancellationCause` is `'timeout'`; see
-[Timeout cleanup](../polyglot/typescript.md#timeout-cleanup) in the TypeScript
-SDK guide.
+[`timeoutCleanupSeconds`](https://typescript.durable-workflow.com/api/sdk/client/StartWorkflowOptions/#timeoutcleanupseconds) in the TypeScript
+API reference.
 
 ## Workflow-task lease {#workflow-task-lease}
 

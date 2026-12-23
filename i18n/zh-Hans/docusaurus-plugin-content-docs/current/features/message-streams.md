@@ -265,7 +265,7 @@ export async function append(client: Client): Promise<void> {
 `position` 和 `args`。接收操作要单独 await：它不能作为 `ctx.all()` 或
 `ctx.race()` 的成员。`handle.appendMessage(stream, messageId, ...args)` 返回一个
 `MessageAppendReceipt`，其中包含 `outcome`、`position` 和 `cursorPosition`。
-参见 TypeScript SDK 指南中的[消息流](../polyglot/typescript.md#message-streams)。
+参见 TypeScript API 参考中的[`MessageStream`](https://typescript.durable-workflow.com/api/sdk/workflow/MessageStream/)。
 
 </TabItem>
 </Tabs>

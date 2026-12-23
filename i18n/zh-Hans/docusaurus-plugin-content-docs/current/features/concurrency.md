@@ -211,7 +211,7 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 成员可以是在同一作用域中发出的持久调用，也可以是一个分支 `(m) => ...`，
 它通过 `m` 恰好发出一个持久调用。发出第二个调用的分支会以
 `group_member_extra_call` 被拒绝。参见
-[TypeScript 并行组](../polyglot/typescript.md#parallel-groups)。
+[`ctx.all()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#all)。
 
 </TabItem>
 </Tabs>
@@ -414,6 +414,9 @@ TypeScript 的成员都是单个持久调用，因此不能使用子工作流组
 落选的子工作流、子工作流组或信号等待会继续运行：子工作流受其父关闭策略约束，
 信号等待则持续到之后对同一信号的某次等待收到下一个信号为止。只有落选的活动或定时器
 可以通过其句柄取消。
+
+带期限的审批不需要竞速。请为条件设置[时间限制](./condition-waits.md#wait-with-a-time-limit)。
+如果审批确实在竞速中到达，请用[信号](./signals.md)发送，不要用更新：更新不会结束竞速，工作流会继续等待。
 
 ### 运行关闭时的落选成员 {#selection-losers-at-close}
 

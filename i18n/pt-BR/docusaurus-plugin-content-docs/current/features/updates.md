@@ -25,6 +25,9 @@ aplicou a entrada, como ao acrescentar um item a um pedido aberto. Use um
 [sinal](./signals.md) quando um recibo bastar, e uma
 [consulta](./queries.md) para ler o estado sem alterá-lo.
 
+Se o workflow espera pela entrada em uma [disputa](./concurrency.md#selection), envie um sinal. Uma
+atualização não encerra a disputa.
+
 ## O que o Server registra e recusa {#what-the-server-records-and-refuses}
 
 Uma atualização é um `POST /api/workflows/{workflowId}/update/{updateName}` no
@@ -389,8 +392,7 @@ const noteCount = await client
 O handler altera as variáveis do workflow e devolve o resultado. Ele pode ser
 assíncrono, mas não pode aguardar uma chamada durável. `handle.update()`
 espera pela conclusão e envia um ID de requisição aleatório quando você não
-passa um. Consulte [Atualizações](../polyglot/typescript.md#updates) no guia
-do SDK de TypeScript.
+passa um. Consulte [`ctx.setUpdateHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setupdatehandler) na referência da API de TypeScript.
 
 </TabItem>
 </Tabs>

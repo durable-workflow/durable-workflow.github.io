@@ -201,7 +201,7 @@ export async function observe(client: Client): Promise<unknown> {
 `handle.result()` переходить за continue-as-new до фінального запуску, якщо
 не задано `followContinueAsNew: false`, і викидає `WorkflowFailedError` або
 `WorkflowClosedError`, коли запуск не завершився успішно.
-Див. [Запуск workflow за допомогою клієнта](../polyglot/typescript.md#client).
+Див. [`handle.result()`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowHandle/#result).
 
 </TabItem>
 </Tabs>
@@ -220,4 +220,4 @@ export async function observe(client: Client): Promise<unknown> {
 | PHP | `Client::listWorkflows()` для однієї сторінки, `Client::iterateWorkflows()` для всіх сторінок; див. [Сторінки списку workflow та історії](https://php.durable-workflow.com/getting-started/client-setup/#read-complete-lists-and-histories) |
 | Python | `client.list_workflows()` для однієї сторінки, `client.iter_workflows()` для всіх сторінок; див. [Сторінки списку workflow та історії](https://python.durable-workflow.com/guides/client/#list-workflows) |
 | Rust | `Client::list_workflows` для однієї сторінки, `Client::iter_workflows` для всіх сторінок; див. [Списки workflow і повна історія запуску](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history) |
-| TypeScript | `client.listWorkflows()` для однієї сторінки, `client.workflows()` для всіх сторінок; див. [Список workflows](../polyglot/typescript.md#list-workflows) |
+| TypeScript | `client.listWorkflows()` для однієї сторінки, `client.workflows()` для всіх сторінок; див. [`client.listWorkflows()`](https://typescript.durable-workflow.com/api/sdk/client/Client/#listworkflows) |

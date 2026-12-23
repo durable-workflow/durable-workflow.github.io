@@ -212,7 +212,7 @@ können, etwa direkt nach einem Seiteneffekt, lösen sie einen Fehler aus, statt
 zu raten; siehe
 [Replay-sichere Workflow-Zeit](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
 Die Uhr von TypeScript behält in diesen Fällen ihren letzten Wert; siehe
-[Workflow-Zeit](../polyglot/typescript.md#workflow-time).
+[`ctx.now()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#now).
 
 Verwenden Sie die Workflow-Zeit nicht, um Ereignisse zu ordnen: Mehrere
 Ereignisse können dieselbe Zeit tragen. Ordnen Sie sie nach dem Offset im

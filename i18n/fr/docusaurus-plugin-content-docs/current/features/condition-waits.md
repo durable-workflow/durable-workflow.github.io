@@ -215,8 +215,7 @@ export const orderApproval = defineWorkflow(
 
 `ctx.waitForSignal()` avec un `timeout` donne `null` quand l’échéance arrive en
 premier. `ctx.condition(key, predicate, { timeout })` donne `false`. Les deux
-délais sont en secondes entières. Consultez [Temporisateurs et
-conditions](../polyglot/typescript.md#timers) dans le guide du SDK TypeScript.
+délais sont en secondes entières. Consultez [`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition) dans la référence de l’API TypeScript.
 
 </TabItem>
 </Tabs>

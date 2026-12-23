@@ -216,7 +216,7 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 
 メンバーは、同じスコープで行う永続呼び出し、または `m` を通じてちょうど一つの永続呼び出しを行う
 ブランチ `(m) => ...` です。二つ目の呼び出しを行うブランチは `group_member_extra_call` で拒否
-されます。[TypeScript の並列グループ](../polyglot/typescript.md#parallel-groups)を参照してください。
+されます。[`ctx.all()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#all)を参照してください。
 
 </TabItem>
 </Tabs>
@@ -419,6 +419,10 @@ Server に任せ、Server が完了を拒否します。
 敗れた子、子グループ、シグナル待機は実行を続けます。子はその親クローズポリシーに従い、シグナル待機は
 同じシグナルに対する後続の待機が次のシグナルを受け取るまで続きます。ハンドルを通じてキャンセルできるのは、
 敗れたアクティビティまたはタイマーだけです。
+
+期限付きの承認にレースは必要ありません。条件に[制限時間](./condition-waits.md#wait-with-a-time-limit)を設定してください。
+それでも承認がレースの中で届く場合は、更新ではなく[シグナル](./signals.md)として送ってください。更新ではレースが
+終わらず、ワークフローは待ち続けます。
 
 ### 実行が閉じるときの敗者 {#selection-losers-at-close}
 

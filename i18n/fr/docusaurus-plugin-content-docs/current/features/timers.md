@@ -215,7 +215,7 @@ exemple juste après un effet de bord, elles lèvent une erreur au lieu de
 deviner ; consultez
 [Temps de workflow sûr à la relecture](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
 Dans ces cas, l’horloge de TypeScript conserve sa dernière valeur ; consultez
-[Temps de workflow](../polyglot/typescript.md#workflow-time).
+[`ctx.now()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#now).
 
 N’utilisez pas le temps du workflow pour ordonner des événements : plusieurs
 événements peuvent porter la même heure. Ordonnez-les par la position dans le

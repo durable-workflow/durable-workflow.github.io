@@ -204,8 +204,7 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 Uma falha de atividade é um `ActivityFailure` com `activityType`,
 `failureType`, `nonRetryable`, `details` e `timeoutKind`. Uma falha de
 workflow filho é um `ChildWorkflowFailure`, e um escopo cancelado lança
-`CancelledError`. Consulte [Erros](./polyglot/typescript.md#errors) no guia
-do SDK de TypeScript.
+`CancelledError`. Consulte [`WorkflowFailedError`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowFailedError/) na referência da API de TypeScript.
 
 </TabItem>
 </Tabs>
@@ -510,8 +509,7 @@ começado a partir de um workflow definido com
 `defineWorkflow(name, run, { revision })`, e os workers da sua fila ainda
 precisam registrar essa revisão. Um workflow definido sem revisão continua
 rodando, mas o Server se recusa a fazer o redrive dele. Consulte
-[Redrive e reparo](./polyglot/typescript.md#redrive-and-repair) no guia do
-SDK de TypeScript.
+[`handle.redrive()`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowHandle/#redrive) na referência da API de TypeScript.
 
 </TabItem>
 </Tabs>
@@ -675,7 +673,7 @@ de causas e não anuncia nada, então os produtores não enviam nenhuma.
 | PHP | 3.53.0 e posteriores | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 e posteriores | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 e posteriores | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
-| TypeScript | 0.6.0 e posteriores | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
+| TypeScript | 0.6.0 e posteriores | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
 
 ### Implantar as cadeias de causas {#cause-chain-rollout}
 

@@ -261,8 +261,8 @@ const handle = await client.start(processOrder, {
 console.log((await handle.describe()).raw['memo']);
 ```
 
-ワークフローの describe の結果は、その生のフィールドにメモを含みます。TypeScript SDK ガイドの
-[副作用、バージョニング、メタデータ](../polyglot/typescript.md#versioning)を参照して
+ワークフローの describe の結果は、その生のフィールドにメモを含みます。TypeScript API リファレンスの
+[`ctx.upsertMemo()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#upsertmemo)を参照して
 ください。
 
 </TabItem>

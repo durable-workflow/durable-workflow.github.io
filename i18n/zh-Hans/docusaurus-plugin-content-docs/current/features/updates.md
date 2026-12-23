@@ -22,6 +22,8 @@ import SdkSupport from '@site/src/components/SdkSupport';
 已经接受并应用了该输入时（例如向一个打开的订单添加商品），请使用更新。如果有回执就够了，
 请使用[信号](./signals.md)；要在不改变状态的情况下读取状态，请使用[查询](./queries.md)。
 
+如果工作流在[竞速](./concurrency.md#selection)中等待该输入，请发送信号。更新不会结束竞速。
+
 ## Server 记录和拒绝什么 {#what-the-server-records-and-refuses}
 
 更新是[控制平面](../polyglot/server-api-reference.md#workflow-commands)上的
@@ -357,7 +359,7 @@ const noteCount = await client
 
 处理器修改工作流的变量并返回结果。它可以是异步的，但不能 await 持久调用。
 `handle.update()` 会等待完成，并且在你没有传入请求 ID 时发送一个随机的请求 ID。参见
-TypeScript SDK 指南中的[更新](../polyglot/typescript.md#updates)。
+TypeScript API 参考中的[`ctx.setUpdateHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setupdatehandler)。
 
 </TabItem>
 </Tabs>

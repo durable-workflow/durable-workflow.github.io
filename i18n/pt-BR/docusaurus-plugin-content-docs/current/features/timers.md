@@ -212,7 +212,7 @@ depois de um efeito colateral, eles lançam um erro em vez de adivinhar;
 consulte
 [Tempo de workflow seguro para replay](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
 Nesses casos, o relógio de TypeScript mantém seu último valor; consulte
-[Tempo do workflow](../polyglot/typescript.md#workflow-time).
+[`ctx.now()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#now).
 
 Não use o tempo do workflow para ordenar eventos: vários eventos podem ter o
 mesmo horário. Ordene-os pelo offset do

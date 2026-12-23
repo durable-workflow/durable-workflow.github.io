@@ -304,9 +304,8 @@ O SDK de TypeScript define atributos de busca no início e a partir do código
 de workflow, e filtra listas de workflows por eles com `client.listWorkflows()`
 ou `client.workflows()`. Ele não registra atributos. Para isso, use o cliente
 de outro SDK, a CLI ou a API HTTP. Consulte
-[Efeitos colaterais, versionamento e metadados](../polyglot/typescript.md#versioning)
-e [Listar workflows](../polyglot/typescript.md#list-workflows) no guia do SDK
-de TypeScript.
+[`ctx.upsertSearchAttributes()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#upsertsearchattributes)
+e [`client.listWorkflows()`](https://typescript.durable-workflow.com/api/sdk/client/Client/#listworkflows) na referência da API de TypeScript.
 
 </TabItem>
 </Tabs>

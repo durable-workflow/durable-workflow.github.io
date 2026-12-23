@@ -245,8 +245,8 @@ test('charges the order', async () => {
 `WorkflowTestEnvironment` runs a workflow and its child workflows in one process
 and skips timer and retry delays. The handle sends signals, queries, updates and
 cancellations. An activity without an implementation or a mock fails the test. See
-[Test workflows in process](./polyglot/typescript.md#in-process-tests) in the
-TypeScript SDK guide.
+[`WorkflowTestEnvironment`](https://typescript.durable-workflow.com/api/sdk/testing/WorkflowTestEnvironment/) in the
+TypeScript API reference.
 
 </TabItem>
 </Tabs>
@@ -435,7 +435,7 @@ if (result.outcome === 'nondeterminism') {
 
 If a step differs, `outcome` is `nondeterminism`, and the message names the recorded
 step. `replay()` also takes what `WorkflowHandle.history()` returns. See
-[Replay tests](./polyglot/typescript.md#replay) in the TypeScript SDK guide.
+[`replay()`](https://typescript.durable-workflow.com/api/sdk/testing/) in the TypeScript API reference.
 
 </TabItem>
 </Tabs>

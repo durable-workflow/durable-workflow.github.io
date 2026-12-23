@@ -191,7 +191,7 @@ Server 以整秒存储延迟。每个 SDK 在发送命令之前都会转换自�
 会终止。当 PHP、Python 和 Rust 的时钟无法确证某个时间时（例如紧接在一个副作用之后），
 它们会抛出错误，而不是进行猜测；参见
 [重放安全的工作流时间](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow)。
-TypeScript 的时钟在这种情况下会保留上一个值；参见[工作流时间](../polyglot/typescript.md#workflow-time)。
+TypeScript 的时钟在这种情况下会保留上一个值；参见[`ctx.now()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#now)。
 
 不要用工作流时间对事件排序：多个事件可能带有相同的时间。请按
 [工作流输出流](../polyglot/workflow-streams.md)偏移量或工作流本地计数器对它们排序。

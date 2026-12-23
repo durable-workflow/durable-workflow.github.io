@@ -229,7 +229,7 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 Учасник — це durable виклик, зроблений у тій самій області, або гілка
 `(m) => ...`, яка робить рівно один durable виклик через `m`. Гілку, що
 робить другий виклик, відхилено з `group_member_extra_call`. Див.
-[Паралельні групи в TypeScript](../polyglot/typescript.md#parallel-groups).
+[`ctx.all()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#all).
 
 </TabItem>
 </Tabs>
@@ -441,6 +441,11 @@ PHP і Python SDK не мають учасника-очікування signal; 
 закриття батьківського workflow, а очікування signal — доки пізніше
 очікування того самого signal не отримає наступний signal. Через handle можна
 скасувати лише activity або timer, що програли.
+
+Для схвалення з терміном перегони не потрібні. Задайте умові
+[обмеження часу](./condition-waits.md#wait-with-a-time-limit). Якщо схвалення все ж надходить
+у перегонах, надсилайте його як [signal](./signals.md), а не як update: update не завершує
+перегони, і workflow чекає далі.
 
 ### Учасники, що програли, під час закриття запуску {#selection-losers-at-close}
 

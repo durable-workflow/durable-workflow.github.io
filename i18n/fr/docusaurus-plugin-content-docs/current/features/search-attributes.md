@@ -308,9 +308,8 @@ code de workflow, et filtre les listes de workflows selon leur valeur avec
 `client.listWorkflows()` ou `client.workflows()`. Il n’enregistre pas
 d’attributs. Utilisez pour cela le client d’un autre SDK, la CLI ou l’API
 HTTP. Consultez
-[Effets de bord, versionnement et métadonnées](../polyglot/typescript.md#versioning)
-et [Lister les workflows](../polyglot/typescript.md#list-workflows) dans le
-guide du SDK TypeScript.
+[`ctx.upsertSearchAttributes()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#upsertsearchattributes)
+et [`client.listWorkflows()`](https://typescript.durable-workflow.com/api/sdk/client/Client/#listworkflows) dans la référence de l’API TypeScript.
 
 </TabItem>
 </Tabs>
