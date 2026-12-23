@@ -133,7 +133,7 @@ class ChargeOrder:
 活动失败是一个 `ActivityFailed`，带有 `activity_type`、`exception_type`、`non_retryable`、
 `failure_category` 和 `causes`。`ActivityCancelled` 和 `WorkflowCancelled` 派生自
 `BaseException`，因此宽泛的 `except Exception` 不会吞掉取消。对于失败的运行，客户端调用会抛出
-`WorkflowFailed`。参见 Python SDK 指南中的[错误处理](./polyglot/python.md#error-handling)。
+`WorkflowFailed`。参见 Python SDK 文档中的[错误处理](https://python.durable-workflow.com/guides/errors/)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -500,8 +500,8 @@ PHP SDK 3.5.0 及更高版本把消息限制为 62 KiB 的 UTF-8，堆栈限制�
 
 ### Python {#python-failure-report-limits}
 
-Python SDK 2.11.0 及更高版本应用相同的上限。参见 Python SDK 指南中的
-[有界失败报告](./polyglot/python.md#bounded-failure-reports)。
+Python SDK 2.11.0 及更高版本应用相同的上限。参见 Python SDK 文档中的
+[有界失败报告](https://python.durable-workflow.com/reference/worker/#bounded-failure-reports)。
 
 ### Rust {#rust-failure-report-limits}
 
@@ -527,7 +527,7 @@ Rust SDK 4.10.1 及更高版本应用相同的上限；已知传输限制更低�
 | --- | --- | --- | --- |
 | Go | v1.0.0 及更高版本 | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 及更高版本 | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
-| Python | 2.45.0 及更高版本 | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
+| Python | 2.45.0 及更高版本 | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 及更高版本 | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
 | TypeScript | 不提供 | 抛出错误的 `cause` 保留在 Worker 中 | 不提供 |
 

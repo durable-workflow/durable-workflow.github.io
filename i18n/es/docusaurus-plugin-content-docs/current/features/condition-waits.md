@@ -156,7 +156,7 @@ class OrderApproval:
 
 `ctx.wait_condition()` da `False` cuando el plazo vence antes. El timeout está
 en segundos. Consulta [Esperas de
-condiciones](../polyglot/python.md#condition-wait-clock) en la guía del SDK de
+condiciones](https://python.durable-workflow.com/guides/workflows/#the-time) en la documentación del SDK de
 Python.
 
 </TabItem>

@@ -242,7 +242,7 @@ def build_worker(client, activities):
 每个 Python Worker 都支持 Worker 会话；`capabilities` 列出它满足的要求，
 `max_concurrent_worker_sessions` 限制它持有的会话数（默认为 10）。`worker.worker_session(options)`
 返回一个句柄，提供 `create()`、`renew()` 和 `close(reason)`。在持有者丢失后重建本地资源的做法，
-参见 Python SDK 指南中的 [Worker 会话](../polyglot/python.md#worker-sessions)。
+参见 Python SDK 文档中的 [Worker 会话](https://python.durable-workflow.com/guides/activities/#keep-activities-on-one-worker)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

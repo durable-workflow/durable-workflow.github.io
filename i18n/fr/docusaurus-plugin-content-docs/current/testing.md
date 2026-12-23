@@ -187,7 +187,7 @@ temps. Indiquez avant l’exécution ce qui se passe et quand. Avec
 dans le temps du workflow. `env.cancel(after=60)` annule l’exécution, et
 `env.register_child_workflow_result` définit le résultat d’un workflow enfant.
 Si rien ne met fin à une attente, l’erreur dit ce que le workflow attend.
-Consultez [Tests](./polyglot/python.md#testing) dans le guide du SDK Python.
+Consultez [Tests](https://python.durable-workflow.com/guides/testing/#without-a-server) dans la documentation du SDK Python.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -382,8 +382,8 @@ def test_replay_recorded_runs():
 Si une étape diffère, vous obtenez une `NonDeterministicReplayError`.
 `verify_replay()` renvoie plutôt un rapport avec la fonction, le fichier et la
 ligne. Consultez [Tester la relecture d’un historique de
-production](./polyglot/python.md#replay-testing-against-production-history) dans
-le guide du SDK Python.
+production](https://python.durable-workflow.com/guides/testing/#replay-a-recorded-run) dans
+la documentation du SDK Python.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

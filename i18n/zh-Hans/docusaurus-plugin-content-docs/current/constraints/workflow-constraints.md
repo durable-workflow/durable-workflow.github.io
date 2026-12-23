@@ -70,7 +70,7 @@ import TabItem from '@theme/TabItem';
 | 直接调用 HTTP、文件或数据库 | `yield ctx.schedule_activity()` |
 | 线程或任务 | `ctx.parallel()`、`ctx.select()`，或 yield 一个命令列表 |
 
-参见[确定性规则](../polyglot/python.md#determinism-rules)。
+参见[确定性规则](../polyglot/python.md#replay-safe-code)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -112,7 +112,7 @@ import TabItem from '@theme/TabItem';
 | --- | --- |
 | Go | `ctx.Logger()` 返回 Worker 的 `*slog.Logger`，带有运行和任务标识，并在重放期间丢弃记录。参见[指标与日志](https://go.durable-workflow.com/sdk/metrics/#Recorder)。 |
 | PHP | `$context->logger()` 在 Server 接受工作流任务之后写入 Worker 的 PSR-3 日志记录器，并带有运行标识。参见[感知重放的工作流日志](https://php.durable-workflow.com/build/workflows-activities/#log-from-workflow-code)。 |
-| Python | `ctx.logger` 在重放期间不输出，也不添加运行标识。参见[重放感知日志](../polyglot/python.md#replay-aware-logging)。 |
+| Python | `ctx.logger` 在重放期间不输出，也不添加运行标识。参见[重放感知日志](https://python.durable-workflow.com/guides/observing/#log-from-a-workflow)。 |
 | Rust | `ctx.logger()` 写入应用的 `tracing` 订阅者，并带有运行标识。参见[感知重放的 workflow 日志](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#log-from-a-workflow)。 |
 | TypeScript | `ctx.logger` 写入 Worker 的 `logger`，带有运行标识，并在重放期间丢弃记录。参见[工作流标识和日志](../polyglot/typescript.md#identity-and-logging)。 |
 

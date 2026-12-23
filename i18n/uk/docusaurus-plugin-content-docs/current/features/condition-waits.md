@@ -155,7 +155,7 @@ class OrderApproval:
 
 `ctx.wait_condition()` дає `False`, коли дедлайн настає раніше. Тайм-аут
 задається в секундах. Див. [Очікування
-умов](../polyglot/python.md#condition-wait-clock) у посібнику з Python SDK.
+умов](https://python.durable-workflow.com/guides/workflows/#the-time) у документації Python SDK.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

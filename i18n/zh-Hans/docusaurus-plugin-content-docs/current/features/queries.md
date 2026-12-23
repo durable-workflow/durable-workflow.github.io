@@ -216,8 +216,8 @@ async def read_stage(client: Client) -> str:
 ```
 
 `@workflow.query` 方法在 Worker 重放运行之后在工作流实例上运行，因此它读取的属性
-与工作流代码相同。它不能修改这些属性。参见 Python SDK 指南中的
-[信号、查询与更新](../polyglot/python.md#signals-queries-and-updates)。
+与工作流代码相同。它不能修改这些属性。参见 Python SDK 文档中的
+[信号、查询与更新](https://python.durable-workflow.com/guides/messages/)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

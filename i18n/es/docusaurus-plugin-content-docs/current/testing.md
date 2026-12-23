@@ -185,7 +185,7 @@ nada. Indica antes de la ejecución qué ocurre y cuándo: con
 en el tiempo del workflow. `env.cancel(after=60)` cancela la ejecución, y
 `env.register_child_workflow_result` define el resultado de un workflow hijo. Si
 nada pone fin a una espera, el error dice a qué espera el workflow. Consulta
-[Pruebas](./polyglot/python.md#testing) en la guía del SDK de Python.
+[Pruebas](https://python.durable-workflow.com/guides/testing/#without-a-server) en la documentación del SDK de Python.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -379,8 +379,8 @@ def test_replay_recorded_runs():
 Si un paso difiere, recibes un `NonDeterministicReplayError`. `verify_replay()`
 devuelve en su lugar un informe con la función, el archivo y la línea. Consulta
 [Pruebas de reproducción con historial de
-producción](./polyglot/python.md#replay-testing-against-production-history) en
-la guía del SDK de Python.
+producción](https://python.durable-workflow.com/guides/testing/#replay-a-recorded-run) en
+la documentación del SDK de Python.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

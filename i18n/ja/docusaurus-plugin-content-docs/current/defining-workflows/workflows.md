@@ -194,8 +194,8 @@ async def main():
 asyncio.run(main())
 ```
 
-`async def run` はサポートされていません。Python SDK ガイドの
-[ワークフローの定義](../polyglot/python.md#defining-workflows)を参照してください。
+`async def run` はサポートされていません。Python SDK ドキュメントの
+[ワークフローの定義](https://python.durable-workflow.com/guides/workflows/)を参照してください。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

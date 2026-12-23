@@ -177,7 +177,7 @@ class CheapestQuote:
 
 Faça yield de uma lista de comandos para executá-los como um único grupo;
 listas aninhadas viram grupos aninhados e devolvem resultados com a mesma
-forma. Consulte [Fan-out em Python](../polyglot/python.md#fan-out).
+forma. Consulte [Fan-out em Python](https://python.durable-workflow.com/guides/workflows/#several-steps-at-once).
 
 </TabItem>
 <TabItem value="rust" label="Rust">

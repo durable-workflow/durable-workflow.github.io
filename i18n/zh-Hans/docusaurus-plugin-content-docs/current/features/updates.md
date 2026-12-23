@@ -266,7 +266,7 @@ async def add_gift_note(client: Client) -> int:
 
 `@workflow.update` 方法像信号方法一样修改工作流实例的状态，并返回结果。
 除非传入 `wait_for="completed"`，否则 `update_workflow()` 只等待接受。参见
-Python SDK 指南中的[信号、查询与更新](../polyglot/python.md#signals-queries-and-updates)。
+Python SDK 文档中的[信号、查询与更新](https://python.durable-workflow.com/guides/messages/)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

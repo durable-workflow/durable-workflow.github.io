@@ -270,7 +270,7 @@ def build_worker(client, activities):
 які він задовольняє, а `max_concurrent_worker_sessions` обмежує кількість
 сесій, які він утримує (типово 10). `worker.worker_session(options)` повертає
 дескриптор із `create()`, `renew()` і `close(reason)`. Див.
-[Сесії worker](../polyglot/python.md#worker-sessions) у посібнику з Python
+[Сесії worker](https://python.durable-workflow.com/guides/activities/#keep-activities-on-one-worker) у документації Python
 SDK, де є рецепт відтворення локального ресурсу після втрати власника.
 
 </TabItem>

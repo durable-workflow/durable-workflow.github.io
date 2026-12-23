@@ -178,7 +178,7 @@ async def import_chunks(chunks):
 `ActivityCancelled` у разі скасування та `ActivityWorkerLost`, коли спроба
 втратила свої повноваження; дайте обом поширитися. Синхронна activity
 використовує `ctx.heartbeat_sync()`. Див.
-[Запити heartbeat у Python](../polyglot/python.md#activity-heartbeat-requests).
+[Запити heartbeat у Python](https://python.durable-workflow.com/guides/activities/#long-activities).
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -274,7 +274,7 @@ Activity дізнається про скасування з відповіді 
 потрібен помічник, який надсилає heartbeat-и під час його виконання; дайте
 виклику власний дедлайн і зупиніть помічника, коли виклик повернеться.
 Worker-и Python можуть скористатися
-[рецептом із допоміжним потоком](../polyglot/python.md#heartbeat-helper-thread).
+[рецептом із допоміжним потоком](https://python.durable-workflow.com/guides/activities/#one-long-blocking-call).
 
 ## Знімки поступу {#progress-snapshots}
 

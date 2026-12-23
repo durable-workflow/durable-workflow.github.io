@@ -186,7 +186,7 @@ Go Worker 和 `Handle.Result` 始终会获取引用。上传需要选择启用�
 
 只要命名空间的存储为 `available`，Python `Client` 和 `Worker` 就会自动上传和获取；无需任何配置。
 包中的 `ExternalStorageDriver` 辅助工具写入的是应用自有的存储，Server 会拒绝它们生成的封装。参见
-Python SDK 指南中的[外部载荷存储](../polyglot/python.md#external-payload-storage)。
+Python SDK 文档中的[外部载荷存储](https://python.durable-workflow.com/guides/values/#large-values)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

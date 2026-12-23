@@ -163,7 +163,7 @@ async def start_greeting(client: Client) -> str:
     return await handle.result(timeout=30.0)
 ```
 
-Consultez [Codec de charge utile](../polyglot/python.md#payload-codec) pour les
+Consultez [Codec de charge utile](https://python.durable-workflow.com/guides/values/) pour les
 types qui font l’aller-retour avec les autres SDK.
 
 </TabItem>

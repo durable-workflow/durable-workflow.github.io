@@ -151,8 +151,8 @@ class OrderApproval:
 ```
 
 `ctx.wait_condition()` yields `False` when the deadline wins. The timeout is in
-seconds. See [Condition wait clock](../polyglot/python.md#condition-wait-clock)
-in the Python SDK guide.
+seconds. See [Condition wait clock](https://python.durable-workflow.com/guides/workflows/#the-time)
+in the Python SDK documentation.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

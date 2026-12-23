@@ -154,7 +154,7 @@ async def observe(client: Client):
 `WorkflowTerminated` для запуску, який закрився, не завершившись успішно,
 `WorkflowTimedOut` — для тайм-ауту запуску чи виконання, і `TimeoutError` —
 коли спливає очікування. Див.
-[Операції з workflow](../polyglot/python.md#workflow-operations).
+[Операції з workflow](https://python.durable-workflow.com/guides/errors/#what-a-client-gets).
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -218,6 +218,6 @@ export async function observe(client: Client): Promise<unknown> {
 | --- | --- |
 | Go | `sdk.ListWorkflows` для однієї сторінки, `sdk.Workflows` для всіх сторінок; див. [Список workflow](https://go.durable-workflow.com/sdk/client/#Client.ListWorkflows) |
 | PHP | `Client::listWorkflows()` для однієї сторінки, `Client::iterateWorkflows()` для всіх сторінок; див. [Сторінки списку workflow та історії](https://php.durable-workflow.com/getting-started/client-setup/#read-complete-lists-and-histories) |
-| Python | `client.list_workflows()` для однієї сторінки, `client.iter_workflows()` для всіх сторінок; див. [Сторінки списку workflow та історії](../polyglot/python.md#workflow-list-and-history-pages) |
+| Python | `client.list_workflows()` для однієї сторінки, `client.iter_workflows()` для всіх сторінок; див. [Сторінки списку workflow та історії](https://python.durable-workflow.com/guides/client/#list-workflows) |
 | Rust | `Client::list_workflows` для однієї сторінки, `Client::iter_workflows` для всіх сторінок; див. [Списки workflow і повна історія запуску](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history) |
 | TypeScript | `client.listWorkflows()` для однієї сторінки, `client.workflows()` для всіх сторінок; див. [Список workflows](../polyglot/typescript.md#list-workflows) |

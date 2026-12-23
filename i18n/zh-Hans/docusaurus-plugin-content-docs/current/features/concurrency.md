@@ -160,7 +160,7 @@ class CheapestQuote:
 
 yield 一个命令列表即可把它们作为一个组运行；嵌套列表会成为嵌套组，
 并以相同的形态返回结果。参见
-[Python 扇出](../polyglot/python.md#fan-out)。
+[Python 扇出](https://python.durable-workflow.com/guides/workflows/#several-steps-at-once)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

@@ -160,7 +160,7 @@ async def start_greeting(client: Client) -> str:
     return await handle.result(timeout=30.0)
 ```
 
-Consulta [Códec de payload](../polyglot/python.md#payload-codec) para los tipos
+Consulta [Códec de payload](https://python.durable-workflow.com/guides/values/) para los tipos
 que hacen el viaje de ida y vuelta con los demás SDK.
 
 </TabItem>

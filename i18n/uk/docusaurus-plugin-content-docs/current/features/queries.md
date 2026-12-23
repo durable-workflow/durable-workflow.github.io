@@ -233,8 +233,8 @@ async def read_stage(client: Client) -> str:
 Метод `@workflow.query` виконується на екземплярі workflow після того, як
 worker відтворить запуск, тож він читає ті самі атрибути, що й код workflow.
 Він не повинен їх змінювати. Див.
-[Signal-и, query та update](../polyglot/python.md#signals-queries-and-updates)
-у посібнику з Python SDK.
+[Signal-и, query та update](https://python.durable-workflow.com/guides/messages/)
+у документації Python SDK.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

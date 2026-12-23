@@ -148,7 +148,7 @@ async def observe(client: Client):
 `result()` は、完了せずに閉じた実行に対して `WorkflowFailed`、`WorkflowCancelled`、
 `WorkflowTerminated` を、ランタイムアウトまたは実行タイムアウトに対して
 `WorkflowTimedOut` を、待機が期限切れになったときに `TimeoutError` を送出します。
-[ワークフローの操作](../polyglot/python.md#workflow-operations)を参照してください。
+[ワークフローの操作](https://python.durable-workflow.com/guides/errors/#what-a-client-gets)を参照してください。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -212,6 +212,6 @@ export async function observe(client: Client): Promise<unknown> {
 | --- | --- |
 | Go | 1 ページなら `sdk.ListWorkflows`、全ページなら `sdk.Workflows`。[ワークフローの一覧](https://go.durable-workflow.com/sdk/client/#Client.ListWorkflows)を参照 |
 | PHP | 1 ページなら `Client::listWorkflows()`、全ページなら `Client::iterateWorkflows()`。[ワークフローの一覧と履歴のページ](https://php.durable-workflow.com/getting-started/client-setup/#read-complete-lists-and-histories)を参照 |
-| Python | 1 ページなら `client.list_workflows()`、全ページなら `client.iter_workflows()`。[ワークフローの一覧と履歴のページ](../polyglot/python.md#workflow-list-and-history-pages)を参照 |
+| Python | 1 ページなら `client.list_workflows()`、全ページなら `client.iter_workflows()`。[ワークフローの一覧と履歴のページ](https://python.durable-workflow.com/guides/client/#list-workflows)を参照 |
 | Rust | 1 ページなら `Client::list_workflows`、全ページなら `Client::iter_workflows`。[ワークフローの一覧と実行の完全な履歴](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history)を参照 |
 | TypeScript | 1 ページなら `client.listWorkflows()`、全ページなら `client.workflows()`。[ワークフローの一覧](../polyglot/typescript.md#list-workflows)を参照してください |

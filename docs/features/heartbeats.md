@@ -176,7 +176,7 @@ async def import_chunks(chunks):
 `ActivityCancelled` on a cancellation and `ActivityWorkerLost` when the
 attempt lost its authority; let both propagate. A synchronous activity uses
 `ctx.heartbeat_sync()`. See
-[Python heartbeat requests](../polyglot/python.md#activity-heartbeat-requests).
+[Python heartbeat requests](https://python.durable-workflow.com/guides/activities/#long-activities).
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -271,7 +271,7 @@ that never heartbeats runs until it returns, and the Server then refuses its
 late result. A single blocking call needs a helper that heartbeats while it runs;
 give the call its own deadline and stop the helper when the call returns.
 Python workers can follow the
-[helper-thread recipe](../polyglot/python.md#heartbeat-helper-thread).
+[helper-thread recipe](https://python.durable-workflow.com/guides/activities/#one-long-blocking-call).
 
 ## Progress snapshots {#progress-snapshots}
 

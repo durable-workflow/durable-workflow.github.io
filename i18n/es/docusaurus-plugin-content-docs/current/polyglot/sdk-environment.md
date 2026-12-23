@@ -55,7 +55,7 @@ Los SDK añaden la ruta `/api` por su cuenta.
 | --- | --- | --- |
 | Go | La [integración con Laravel Go](./go.md#laravel-go). El SDK principal no lee el entorno: pasa los valores a `client.Config` y `worker.Config`. | Integración con Laravel Go v0.10.0 |
 | PHP | El [puente Laravel](./php.md#laravel-and-symfony-bridges), mediante su `config/durable-workflow.php` publicado. Un `Client` independiente del framework no lee el entorno. | SDK PHP 3.51.0 |
-| Python | [`Client.from_env()`](./python.md#running-against-a-shared-server) y `EnvironmentConfig.from_env()`. Construir `Client(...)` directamente no lee el entorno. | SDK de Python 2.44.0 |
+| Python | [`Client.from_env()`](https://python.durable-workflow.com/guides/client/#settings-from-the-environment) y `EnvironmentConfig.from_env()`. Construir `Client(...)` directamente no lee el entorno. | SDK de Python 2.44.0 |
 | Rust | La [integración `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md). El SDK principal no lee el entorno: pasa los valores a `Client::builder`. | `durable-workflow-laravel` 0.7.0 |
 | TypeScript | Ninguna. Pasa los valores a `Client` y `Worker`, leyendo estos nombres de `process.env` o del equivalente de tu runtime si los quieres. | No aplica |
 

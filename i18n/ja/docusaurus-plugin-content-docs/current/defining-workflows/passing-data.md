@@ -155,7 +155,7 @@ async def start_greeting(client: Client) -> str:
     return await handle.result(timeout=30.0)
 ```
 
-他の SDK との間で往復できる型については、[ペイロードコーデック](../polyglot/python.md#payload-codec)を
+他の SDK との間で往復できる型については、[ペイロードコーデック](https://python.durable-workflow.com/guides/values/)を
 参照してください。
 
 </TabItem>
