@@ -134,6 +134,8 @@ const config = {
           return undefined;
         },
         redirects: [
+          {from: '/blog/what-we-learned-testing-server-stacks', to: '/docs/polyglot/server/'},
+          {from: '/blog/extending-laravel-workflow-to-support-spatie-laravel-tags', to: '/docs/features/search-attributes/'},
           // Categories of the navigation that were renamed or split.
           ...Object.entries({
             'service-mode': 'building-workflows',

@@ -6,6 +6,11 @@ authors: [richard]
 tags: [server, self-hosting, rust, release]
 ---
 
+:::note
+
+This is the announcement of version 3.0. Its commands, version numbers and the list of what's missing are from November 2026. For today's version, read [Install the Server](/docs/polyglot/server/), and to upgrade, [Upgrade the Server](/docs/deployment/#upgrading).
+
+:::
 
 Durable Workflow Server 3.0 is a native implementation of the standalone
 Server, written in Rust. It runs as a single process. You give it a database

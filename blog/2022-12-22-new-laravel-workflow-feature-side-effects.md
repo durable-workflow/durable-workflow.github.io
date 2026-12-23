@@ -1,6 +1,7 @@
 ---
 slug: new-laravel-workflow-feature-side-effects
 title: "New Workflow Feature: Side Effects"
+description: "Side effects keep a random or changing value the same when a Laravel workflow is replayed."
 authors:
   name: Richard
   title: Core Team
@@ -8,6 +9,12 @@ authors:
   image_url: https://github.com/rmcdaniel.png
 tags: [side-effects, random, determinism]
 ---
+
+:::note
+
+This post is about the `durable-workflow/workflow` package, which runs inside a Laravel application and now only gets security fixes. Today, [Laravel connects to the Durable Workflow Server](https://php.durable-workflow.com/frameworks/laravel/#run-a-first-workflow-in-a-new-laravel-app), and [an existing application can move there](/docs/laravel-adoption/).
+
+:::
 
 Workflows provide a more organized and structured approach to managing distributed processes, making it easier for developers to understand and work with complex logic.
 

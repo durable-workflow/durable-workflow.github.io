@@ -6,6 +6,12 @@ authors: [richard]
 tags: [polyglot, laravel, go, php, rust, service-mode]
 ---
 
+:::note
+
+Since this post, the Go SDK has become a stable release like the others, and a run no longer ends after ten minutes. It has [no deadline unless you set one](/docs/features/timeouts/#workflow-timeouts).
+
+:::
+
 Your team is building the new service in Laravel for Rust. The Laravel PHP
 application is not going away for a year. It owns the invoices, the ledger
 and the customer tables, and the rules around them took years to get right.

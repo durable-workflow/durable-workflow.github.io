@@ -12,6 +12,12 @@ tags: [chaining, fan-out, fan-in, batching]
 
 import ThemedImage from '@site/src/components/ThemedImage';
 
+:::note
+
+This post is about the `durable-workflow/workflow` package, which runs inside a Laravel application and now only gets security fixes. Today, [Laravel connects to the Durable Workflow Server](https://php.durable-workflow.com/frameworks/laravel/#run-a-first-workflow-in-a-new-laravel-app), and [an existing application can move there](/docs/laravel-adoption/).
+
+:::
+
 [Laravel job chaining](https://laravel.com/docs/9.x/queues#job-chaining) fits work that must run step by step, with one activity's output feeding the next. When independent activities can run at the same time and their outputs must be recombined, fan-out/fan-in is the better fit. This guide compares both patterns, then builds a Workflow PDF pipeline that converts pages concurrently before merging them.
 
 <ThemedImage
