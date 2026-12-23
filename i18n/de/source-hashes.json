@@ -21,7 +21,7 @@
   "features/condition-waits.md": "72d56c50289f8bbb6013e98a5b6ad71e2547d80771ce4533ea9f5f679e79ee0d",
   "features/continue-as-new.md": "fc5583317f4f8c56c071d6378afeaa1d178afff5c89af1429d65008361e04fe3",
   "features/external-payload-storage.md": "953a082a5e7ba283a08bdd7700b5b926b2c93efd250a35956efb9179dd36b4ec",
-  "features/heartbeats.md": "7ea4d48a8f609eb47e8e0dd126a7116d0d1720e643a4b7a10ac3c5c6351605ac",
+  "features/heartbeats.md": "fc9bc343af5c148514c066a65e8f6e870aba20cc086eea85d09b42c48dace415",
   "features/local-activities.md": "c22a10e6605867024b5c4eb7c96b67f1b7099f85d904fee0243767fc251b757d",
   "features/memo.md": "883dcef80f079962c32392df6caefa4500ff86452352f6e7ac5fef65cd7abf46",
   "features/message-streams.md": "e22c20ba75fc5a8af9652d0f1fd2d7e3f081c943e27d78ce06ef11ebe4d1bcb3",
