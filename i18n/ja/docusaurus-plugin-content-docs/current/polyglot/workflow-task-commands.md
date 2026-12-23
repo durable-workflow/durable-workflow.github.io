@@ -466,7 +466,7 @@ Server は受け入れるメンバーの組を、2要素のリストのリスト
 | `open` | `sequence`（次のステップシーケンス）、任意の `parent_scope_id`（既定は `root`）と `shield_parent`（boolean） | `CancellationScopeOpened`。応答は新しい `scope_id` を持つ。同じ要求を繰り返すと記録済みのスコープを返す。 |
 | `prepare` | `scope_id`、`request_id`、`sequence`、`call_kind`（`activity`、`local_activity`、`timer`、`condition`、`signal`、`child`、`parallel` または `selection_handle`）、任意の `sequence_span`（既定は1）、`operation_sequence`、`operation_sequence_span` | スコープのメンバーを含む `CancellationScopeDeliveryPrepared`。 |
 | `deliver` | `prepare` と同じフィールド | `CancellationScopeDelivered` と、メンバーのキャンセル（`ActivityCancelled`、`TimerCancelled`、`SignalWaitCancelled`、`ConditionWaitCancelled`、`ChildCancellationRequested`）。準備なしでは `cancellation_scope_delivery_not_prepared` で拒否される。 |
-| `checkpoint` | 完了の本文に `checkpoint_id`（最大255文字）と `start_sequence` を加えたもの | 同じクレームのまま、それを終了せずにコマンドを適用する。`record_local_activity` は受け付ける。待機、終了コマンド、`cancel_selection_operation`、`request_scope_cancellation`、`signal_external_workflow`、`start_service_operation`、`await: "started"` の `start_child_workflow` は拒否される。 |
+| `checkpoint` | 完了の本文に `checkpoint_id`（最大255文字）と `start_sequence` を加えたもの | 同じクレームのまま、それを終了せずにコマンドを適用する。`record_local_activity` は受け付け、待機は `resolve_condition_wait` と一緒の場合だけ受け付ける。終了コマンド、`cancel_selection_operation`、`request_scope_cancellation`、`signal_external_workflow`、`start_service_operation`、`await: "started"` の `start_child_workflow` は拒否される。 |
 
 アクティビティが停止を確認するのを待つ配信は、アクティビティ Worker が `POST /api/worker/activity-tasks/{task_id}/acknowledge-cancellation` を呼ぶか結果を報告するまで、`cancellation_scope_activity_stop_not_acknowledged` を返します。
 

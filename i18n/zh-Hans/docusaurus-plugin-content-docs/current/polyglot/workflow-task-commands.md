@@ -466,7 +466,7 @@ Server 在 `server_capabilities.selection_member_pairs` 中公布它接受的成
 | `open` | `sequence`（下一个步骤序列），可选的 `parent_scope_id`（默认 `root`）和 `shield_parent`（布尔值） | `CancellationScopeOpened`。应答携带新的 `scope_id`。重复该请求会返回已记录的作用域。 |
 | `prepare` | `scope_id`、`request_id`、`sequence`、`call_kind`（`activity`、`local_activity`、`timer`、`condition`、`signal`、`child`、`parallel` 或 `selection_handle`），可选的 `sequence_span`（默认 1）、`operation_sequence` 和 `operation_sequence_span` | 带作用域成员的 `CancellationScopeDeliveryPrepared`。 |
 | `deliver` | 与 `prepare` 相同的字段 | `CancellationScopeDelivered`，以及成员的取消：`ActivityCancelled`、`TimerCancelled`、`SignalWaitCancelled`、`ConditionWaitCancelled`、`ChildCancellationRequested`。没有准备时会以 `cancellation_scope_delivery_not_prepared` 拒绝。 |
-| `checkpoint` | 完成请求体，加上 `checkpoint_id`（最多 255 个字符）和 `start_sequence` | 在同一认领下应用命令，但不结束该认领。接受 `record_local_activity`。等待、终态命令、`cancel_selection_operation`、`request_scope_cancellation`、`signal_external_workflow`、`start_service_operation` 以及带 `await: "started"` 的 `start_child_workflow` 会被拒绝。 |
+| `checkpoint` | 完成请求体，加上 `checkpoint_id`（最多 255 个字符）和 `start_sequence` | 在同一认领下应用命令，但不结束该认领。接受 `record_local_activity`；仅当同时带有 `resolve_condition_wait` 时才接受等待。终态命令、`cancel_selection_operation`、`request_scope_cancellation`、`signal_external_workflow`、`start_service_operation` 以及带 `await: "started"` 的 `start_child_workflow` 会被拒绝。 |
 
 等待活动确认其停止的投递，会以 `cancellation_scope_activity_stop_not_acknowledged` 应答，直到活动 Worker 调用 `POST /api/worker/activity-tasks/{task_id}/acknowledge-cancellation` 或报告其结果。
 
