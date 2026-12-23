@@ -83,7 +83,7 @@ async fn decide(
 
 `ctx.next_signal` 也会返回在工作流到达该调用之前就已到达的信号，例如邮件活动仍在运行时就收到了审批。与 Laravel inbox 一样，每次调用按到达顺序返回该名称的下一个信号，超时的调用不会消费任何信号。Laravel 令牌只有在运行认领它之后才保留值。Durable Workflow 运行在打开期间会保留发送给它的每个信号。
 
-`ctx.wait_signal` 则不同。它只等待在等待开始之后送达的信号。每个信号名称只能用 `next_signal` 或 `wait_signal` 之一读取。`ctx.next_signal` 要求 Rust SDK 4.33.0 或更高版本。
+从 Rust SDK 6.11.1 起，`ctx.wait_signal` 的行为与之相同，只是没有超时。每个信号名称只能用 `next_signal` 或 `wait_signal` 之一读取。`ctx.next_signal` 要求 Rust SDK 4.33.0 或更高版本。
 
 ### 通过邮件链接发送决定 {#send-a-signal-from-a-link}
 

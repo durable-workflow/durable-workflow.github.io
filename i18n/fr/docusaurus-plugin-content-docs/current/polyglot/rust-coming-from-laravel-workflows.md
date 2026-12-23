@@ -97,8 +97,7 @@ qui expire ne consomme rien. Un jeton Laravel ne conserve des valeurs qu’aprè
 l’a réclamé. Une exécution Durable Workflow conserve chaque signal qui lui est envoyé tant
 qu’elle est ouverte.
 
-`ctx.wait_signal` est différent. Il attend uniquement un signal livré après l’ouverture de
-l’attente. Lisez chaque nom de signal soit avec `next_signal`, soit avec `wait_signal`.
+`ctx.wait_signal` fait la même chose sans délai d’expiration, à partir du SDK Rust 6.11.1. Lisez chaque nom de signal soit avec `next_signal`, soit avec `wait_signal`.
 `ctx.next_signal` nécessite le SDK Rust 4.33.0 ou une version ultérieure.
 
 ### Envoyer la décision depuis un lien d’e-mail {#send-a-signal-from-a-link}

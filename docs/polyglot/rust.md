@@ -185,8 +185,7 @@ its `next_signal` calls, so replay returns the same values. A call whose
 `timeout` passes returns `None` and consumes nothing, so the next call returns
 the signal that arrives later.
 
-`ctx.wait_signal` keeps its behavior: it waits only for a signal delivered
-after the wait opens. Read each signal name with either `next_signal` or
+`ctx.wait_signal` does the same without a timeout, from Rust SDK 6.11.1. Read each signal name with either `next_signal` or
 `wait_signal`, and await one `next_signal` call per name at a time.
 `ctx.signals(name)` still returns every signal the run has received with that
 name, for use in `wait_condition!` predicates.

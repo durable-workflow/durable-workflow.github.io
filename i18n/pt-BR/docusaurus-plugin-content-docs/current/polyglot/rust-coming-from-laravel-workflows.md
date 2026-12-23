@@ -96,8 +96,7 @@ chegada, e uma chamada que atinge o timeout não consome nada. Um token do Larav
 valores somente depois que uma execução o reivindica. Uma execução do Durable Workflow mantém
 todos os sinais enviados a ela enquanto está aberta.
 
-`ctx.wait_signal` é diferente. Ele espera apenas um sinal entregue depois que a espera é
-aberta. Leia cada nome de sinal ou com `next_signal` ou com `wait_signal`. `ctx.next_signal`
+`ctx.wait_signal` faz o mesmo sem timeout, a partir do SDK Rust 6.11.1. Leia cada nome de sinal ou com `next_signal` ou com `wait_signal`. `ctx.next_signal`
 requer o SDK Rust 4.33.0 ou posterior.
 
 ### Enviar a decisão por um link de e-mail {#send-a-signal-from-a-link}

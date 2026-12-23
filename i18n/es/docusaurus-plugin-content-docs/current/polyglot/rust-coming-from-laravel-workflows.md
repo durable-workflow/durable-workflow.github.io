@@ -96,8 +96,7 @@ orden de llegada, y una llamada que agota su timeout no consume nada. Un token d
 conserva valores solo después de que una ejecución lo haya reclamado. Una ejecución de Durable
 Workflow conserva todas las señales que se le envían mientras está abierta.
 
-`ctx.wait_signal` es diferente. Solo espera una señal entregada después de que se abre la
-espera. Lee cada nombre de señal o bien con `next_signal` o bien con `wait_signal`.
+`ctx.wait_signal` hace lo mismo sin timeout, a partir del SDK Rust 6.11.1. Lee cada nombre de señal o bien con `next_signal` o bien con `wait_signal`.
 `ctx.next_signal` requiere el SDK Rust 4.33.0 o posterior.
 
 ### Enviar la decisión desde un enlace de correo {#send-a-signal-from-a-link}

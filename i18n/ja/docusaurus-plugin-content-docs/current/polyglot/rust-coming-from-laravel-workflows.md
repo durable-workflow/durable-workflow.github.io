@@ -83,7 +83,7 @@ async fn decide(
 
 `ctx.next_signal` は、ワークフローが呼び出しに到達する前に届いたシグナルも返します。メールのアクティビティの実行中に承認が届く場合などです。Laravel の inbox と同様に、各呼び出しはその名前の次のシグナルを到着順に返し、タイムアウトした呼び出しは何も消費しません。Laravel のトークンは、実行がそれを確保した後にしか値を保持しません。Durable Workflow の実行は、開いている間に送られたすべてのシグナルを保持します。
 
-`ctx.wait_signal` は異なります。待機を開始した後に配信されたシグナルだけを待ちます。各シグナル名は `next_signal` と `wait_signal` のどちらか一方で読んでください。`ctx.next_signal` には Rust SDK 4.33.0 以降が必要です。
+`ctx.wait_signal` は、Rust SDK 6.11.1 以降、タイムアウトなしで同じ動作をします。各シグナル名は `next_signal` と `wait_signal` のどちらか一方で読んでください。`ctx.next_signal` には Rust SDK 4.33.0 以降が必要です。
 
 ### メールのリンクから判断を送る {#send-a-signal-from-a-link}
 
