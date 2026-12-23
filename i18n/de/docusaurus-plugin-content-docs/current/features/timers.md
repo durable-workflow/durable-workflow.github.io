@@ -210,7 +210,7 @@ Wert, sodass eine Schleife endet, die die Workflow-Zeit mit einer Frist
 vergleicht. Wo die Uhren von PHP, Python und Rust eine Zeit nicht belegen
 können, etwa direkt nach einem Seiteneffekt, lösen sie einen Fehler aus, statt
 zu raten; siehe
-[Replay-sichere Workflow-Zeit](../polyglot/rust.md#replay-safe-workflow-time).
+[Replay-sichere Workflow-Zeit](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
 
 Verwenden Sie die Workflow-Zeit nicht, um Ereignisse zu ordnen: Mehrere
 Ereignisse können dieselbe Zeit tragen. Ordnen Sie sie nach dem Offset im

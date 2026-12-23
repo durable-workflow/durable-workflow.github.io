@@ -200,7 +200,7 @@ pub fn register(worker: &mut Worker) {
 
 `heartbeat()` は、渡された値を進捗の `details` として送り、Server の応答を返します。応答に
 `cancel_requested` または `can_continue: false` が含まれる場合、`should_stop()` は true になります。
-[Rust のアクティビティのハートビート](../polyglot/rust.md#activity-heartbeats)を参照してください。
+[Rust のアクティビティのハートビート](https://rust.durable-workflow.com/durable_workflow/guide/activities/index.html#go-on-where-the-last-attempt-stopped)を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

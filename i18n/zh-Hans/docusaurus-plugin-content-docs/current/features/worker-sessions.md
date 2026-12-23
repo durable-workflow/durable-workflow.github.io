@@ -270,7 +270,7 @@ pub fn configure(worker: Worker) -> Worker {
 
 Worker 通过 `Worker::worker_sessions(true)` 选择启用，
 并用 `capabilities(...)` 列出它满足的要求。在活动内部，`ctx.worker_session()` 返回会话的句柄。
-本地活动不能使用会话路由。参见 Rust SDK 指南中的 [Worker 会话](../polyglot/rust.md#worker-sessions)。
+本地活动不能使用会话路由。参见 Rust 文档中的 [Worker 会话](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

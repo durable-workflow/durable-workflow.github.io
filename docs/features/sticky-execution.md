@@ -181,8 +181,8 @@ pub fn configure(worker: Worker) -> Result<Worker> {
 Rust SDK 3.4.0 and later. The cache is off by default. It holds encoded
 history, not live workflow instances, and each replay decodes a fresh
 snapshot. `Worker::sticky_cache_metrics()` returns its counts. See
-[Bounded sticky execution](../polyglot/rust.md#bounded-sticky-execution) in
-the Rust SDK guide.
+[Bounded sticky execution](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html) in
+the Rust documentation.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

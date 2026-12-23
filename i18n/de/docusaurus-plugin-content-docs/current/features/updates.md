@@ -334,12 +334,13 @@ async fn add_gift_note(client: &Client) -> durable_workflow::Result<()> {
 ```
 
 Der Update-Handler berechnet das Ergebnis aus einem `QueryContext`, und der
-Workflow-Code liest angenommene Updates mit `ctx.updates()`.
-`update_workflow()` wartet auf den Abschluss; `update_workflow_receipt()` gibt
-die Bestätigung mit der `update_id` zurück. Siehe
-[Workflow-Updates](../polyglot/rust.md#workflow-updates) und
-[Update-Validatoren](../polyglot/rust.md#update-validators) im
-Rust-SDK-Leitfaden.
+Workflow-Code liest angenommene Updates mit `ctx.updates()`. `update_workflow()`
+wartet auf den Abschluss; `update_workflow_receipt()` gibt die Bestätigung mit
+der `update_id` zurück. Siehe
+[Workflow-Updates](https://rust.durable-workflow.com/durable_workflow/guide/messages/index.html)
+und
+[Update-Validatoren](https://rust.durable-workflow.com/durable_workflow/guide/messages/index.html#refuse-an-update-before-it-is-accepted)
+in der Rust-Dokumentation.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

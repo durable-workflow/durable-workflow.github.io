@@ -178,8 +178,8 @@ pub async fn test_charge_order() -> Result<()> {
 `testing::WorkflowEnvironment` 在当前进程中运行已注册的工作流和活动，无需 Server。`run_activity()`
 运行一次活动尝试，`mock_activity()` 显式替换一个活动，`run_workflow()` 把工作流运行到完成，
 并跳过定时器和重试延迟。`from_worker(worker)` 复用应用的注册。信号、子工作流、Worker 会话、
-continue-as-new 和取消需要集成测试；对于它们，该环境会返回 `Error::Testing`。参见 Rust SDK 指南中的
-[离线测试与重放](./polyglot/rust.md#offline-testing-and-replay)。
+continue-as-new 和取消需要集成测试；对于它们，该环境会返回 `Error::Testing`。参见 Rust 文档中的
+[离线测试与重放](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -366,7 +366,7 @@ pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), 
 
 `WorkflowEnvironment::replay` 针对导出运行已注册的工作流，而不调用活动。分歧会返回
 `Error::NonDeterministicReplay`，其中包含该步骤的序号以及预期和实际的命令。打开运行的导出可能报告一个待处理的前缀而不是完成；
-请断言你预期的结果。参见 Rust SDK 指南中的[重放导出的运行](./polyglot/rust.md#rust-replay-export)。
+请断言你预期的结果。参见 Rust 文档中的[重放导出的运行](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

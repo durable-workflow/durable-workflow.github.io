@@ -180,8 +180,8 @@ pub async fn start_greeting(client: &Client) -> durable_workflow::Result<Value> 
 ```
 
 A tuple passed to `ctx.activity_typed` supplies the same positions; see
-[Positional activity arguments](../polyglot/rust.md#positional-activity-arguments)
-and [Payload envelope](../polyglot/rust.md#payload-envelope).
+[Positional activity arguments](https://rust.durable-workflow.com/durable_workflow/guide/activities/index.html#more-than-one-argument)
+and [Payload envelope](https://rust.durable-workflow.com/durable_workflow/struct.PayloadEnvelope.html).
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

@@ -210,11 +210,11 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Rust SDK 3.1.0 і новіші. Worker вмикає їх через
-`Worker::local_activities(true)` і реєструє activity звичайними методами
-реєстрації. Асинхронні callback-и мають поступатися керуванням Tokio. Див.
-[Локальні activity](../polyglot/rust.md#local-activities) у посібнику з
-Rust SDK.
+Rust SDK 3.1.0 і новіші. Worker вмикає їх через `Worker::local_activities(true)`
+і реєструє activity звичайними методами реєстрації. Асинхронні callback-и мають
+поступатися керуванням Tokio. Див. [Локальні
+activity](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)
+у документації Rust.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

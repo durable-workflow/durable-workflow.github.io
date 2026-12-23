@@ -207,7 +207,7 @@ pub fn register(worker: &mut Worker) {
 `group` constructors; `ctx.join()` is an alias. A failure returns
 `Error::ParallelFailed` with the failed member's path and the siblings that
 completed. See
-[Rust parallel groups](../polyglot/rust.md#deterministic-parallel-groups).
+[Rust parallel groups](https://rust.durable-workflow.com/durable_workflow/guide/parallel/index.html).
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -379,7 +379,7 @@ pub fn register(worker: &mut Worker) {
 ```
 
 `handle.await_result()` waits for a loser, and `handle.cancel()` cancels it.
-See [Rust selection](../polyglot/rust.md#durable-first-completion-selection).
+See [Rust selection](https://rust.durable-workflow.com/durable_workflow/guide/parallel/index.html#the-first-of-two).
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

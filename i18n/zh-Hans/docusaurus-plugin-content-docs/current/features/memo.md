@@ -221,7 +221,7 @@ async fn read_memo(client: &Client) -> durable_workflow::Result<()> {
 
 `WorkflowStartOptions::memo(key, value)` 通过 `start_workflow_with_options` 或 signal-with-start
 在启动时设置一个 memo 条目。工作流描述在其原始字段中携带 memo。参见
-Rust SDK 指南中的[工作流列表与完整运行历史](../polyglot/rust.md#workflow-lists-and-history)。
+Rust 文档中的[工作流列表与完整运行历史](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history)。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

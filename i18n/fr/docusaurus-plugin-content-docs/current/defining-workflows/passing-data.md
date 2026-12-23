@@ -188,8 +188,8 @@ pub async fn start_greeting(client: &Client) -> durable_workflow::Result<Value> 
 ```
 
 Un tuple transmis à `ctx.activity_typed` fournit les mêmes positions ;
-consultez [Arguments d’activité positionnels](../polyglot/rust.md#positional-activity-arguments)
-et [Enveloppe de charge utile](../polyglot/rust.md#payload-envelope).
+consultez [Arguments d’activité positionnels](https://rust.durable-workflow.com/durable_workflow/guide/activities/index.html#more-than-one-argument)
+et [Enveloppe de charge utile](https://rust.durable-workflow.com/durable_workflow/struct.PayloadEnvelope.html).
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

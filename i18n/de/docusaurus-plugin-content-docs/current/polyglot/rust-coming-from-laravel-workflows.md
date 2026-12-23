@@ -344,7 +344,7 @@ Assertion gibt das Fake zurück, daher lassen sich Assertions verketten.
 
 Testen Sie den Workflow-Code selbst mit `durable_workflow_laravel::durable_workflow::testing::WorkflowEnvironment`. Es
 führt Workflows und Aktivitäten ohne Server aus und spielt aufgezeichnete Historien erneut ab.
-Siehe [Offline-Tests und Replay](./rust.md#offline-testing-and-replay).
+Siehe [Offline-Tests und Replay](https://rust.durable-workflow.com/durable_workflow/guide/testing/index.html).
 
 ## Einen Workflow umstellen {#move-a-workflow-over}
 
