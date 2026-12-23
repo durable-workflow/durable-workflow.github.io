@@ -46,7 +46,8 @@ Heute unterstützt:
 - Neue Workflows über die Server-Control-Plane-API oder CLI starten.
 - Go-, PHP-, Python-, Rust-, TypeScript- oder eigene HTTP-Worker am Server registrieren.
 - Workflow- und Aktivitäts-Tasks über das Worker-Protokoll abfragen und abschließen.
-- Geeignete Historienexportpakete aus eingebettetem v2 als serververwalteten Workflow-Zustand importieren.
+- Eingebettete v2-Läufe in den Server importieren, auch noch offene. Läufe, die er
+  nicht fortsetzen kann, lehnt der Server ab und nennt den Grund.
 - Historienpakete geschlossener Läufe aus eingebettetem v2 oder Server v2 für Audit, Debugging und Archivübergabe exportieren.
 - Serververwaltete Workflows über Server-API, CLI und SDK-Oberflächen mit Zugriff
   auf Server-Zustand beobachten oder die
@@ -89,9 +90,9 @@ Halten Sie diese Regeln während der gesamten Migration ein:
   Nutzlast-Codec-Tag (`avro`) und Kompatibilitätsmarker in beiden Laufzeitumgebungen stabil.
 - Routen Sie Signale, Abfragen, Updates, Reparatur, Abbruch, Terminierung und
   Archivierung an dieselbe Laufzeitumgebung, der der Ziellauf gehört.
-- Pausieren Sie vor dem Import eines eingebetteten Laufs die eingebetteten Worker
-  lange genug für einen ruhenden Export ohne geleasten Workflow-/Aktivitäts-Task
-  und ohne laufenden Aktivitätsversuch.
+- Stoppen Sie die eingebetteten Queue-Worker, bevor Sie einen Lauf exportieren, und
+  schließen Sie jeden importierten offenen Lauf in der Laravel-Anwendung, bevor Sie
+  die Worker wieder starten.
 - Behandeln Sie Sprachneutralität als Teil des Migrationsvertrags:
   Serververwaltete Workflows verwenden stabile Aliasse und das feste
   Avro-Value-Schema statt reiner PHP-Klassennamen oder Nutzlastformate.
@@ -225,9 +226,9 @@ curl -X POST "$SERVER/api/worker/register" \
   }'
 ```
 
-Führen Sie Worker dann im Server-Modus für denselben Namespace und dieselbe
-Task-Warteschlange aus. Go-, Python- und Rust-Worker folgen über ihre SDKs
-demselben Registrierungs- und Abfragevertrag. Eigene Worker können das
+Führen Sie danach Worker für denselben Namespace und dieselbe Task-Warteschlange
+aus. Go-, Python-, Rust- und TypeScript-Worker registrieren sich und fragen Tasks
+auf dieselbe Weise über ihre SDKs ab. Eigene Worker können das
 [Worker-Protokoll](/docs/polyglot/worker-protocol) direkt verwenden.
 
 Prüfen Sie die Einsicht vor der Umstellung:
@@ -284,121 +285,167 @@ Server-Control-Plane-Befehle.
 
 ## Phase E: Geeignete eingebettete v2-Läufe importieren {#phase-e-import-eligible-embedded-v2-runs}
 
-:::warning Importieren Sie nur abgeschlossene Läufe
+Läufe, die bald enden, lassen Sie am einfachsten dort, wo sie sind. Die anderen
+kann der Server mitten im Lauf übernehmen: Ein Lauf, der auf ein Signal, einen
+Timer oder eine Aktivität wartet, geht dort weiter, mit derselben Workflow-ID und
+derselben Historie. Dafür brauchen Sie Server 3.75.0 oder neuer.
 
-Importieren Sie bis einschließlich Server 3.73.0 nur abgeschlossene Läufe. Lassen Sie offene Läufe in der Quellanwendung zu Ende laufen.
+Ein Import gelingt ganz oder gar nicht. Der Server prüft zuerst, ob er den Lauf
+fortsetzen kann. Kann er es nicht, lehnt er den Import ab, nennt den Grund und
+speichert nichts.
 
-Der Import und sein Probelauf nehmen auch offene Läufe an, aber Server kann viele davon nicht fortsetzen. Der Import ist eine HTTP-Anfrage, `POST /api/workflows/import/embedded-v2`, kein Artisan-Befehl.
+### 1. Einen Worker am Server bereithalten {#1-have-a-worker-ready-on-the-server}
 
-:::
+Der Workflow und seine Aktivitäten müssen schon portiert und unter denselben
+Typschlüsseln registriert sein wie in der eingebetteten Anwendung (Phasen A und C).
+Der neue Code muss dieselben Schritte in derselben Reihenfolge ausführen wie der alte.
 
-Verwenden Sie Historienexport als Importformat. Die eingebettete Laufzeitumgebung
-bleibt maßgebliche Quelle des Pakets. Server prüft es, schreibt dauerhafte Zeilen
-in einer Transaktion und baut daraus Server-Projektionen neu auf.
+Ein Lauf, der begann, bevor sein Workflow einen Typschlüssel hatte, trägt
+stattdessen den Klassennamen. Registrieren Sie den portierten Workflow unter
+diesem Namen:
 
-Voraussetzungen:
-
-- Das Paketschema muss `durable-workflow.v2.history-export` mit `schema_version: 2` sein.
-- Der Quelllauf muss eingebettetes v2 sein und der Export
-  `workflow.source_runtime: "embedded"` enthalten. v1-Historie bleibt ausgeschlossen.
-- Ein nicht terminaler Lauf muss der aktuelle eingebettete Lauf sein.
-- Ein terminaler Lauf muss `history_complete: true` haben.
-- Geschwärzte Pakete werden abgelehnt.
-- Geleaste Workflow-Tasks, geleaste Aktivitäts-Tasks und laufende
-  Aktivitätsversuche werden abgelehnt. Pausieren Sie Worker oder lassen Sie
-  Leases ablaufen und exportieren Sie erneut.
-
-Regeln zur maßgeblichen Importquelle:
-
-- `history_events` werden als maßgebliches Replay- und Audit-Protokoll kopiert.
-- Workflow-Identität, Nutzlasten, Befehle, Signale, Updates, Tasks,
-  Aktivitätsausführungen, Timer, Fehler und Abstammungsverknüpfungen werden aus dem Paket rekonstruiert.
-- Server-Projektionen für Zusammenfassung, Warten, Timer, Zeitachse und
-  Abstammung werden nach dem Import neu aufgebaut. Projektionszeilen sind nicht die Importautorität.
-- Ausstehende Workflow-Tasks bleiben für kompatible Server-Worker übernehmbar.
-- Ausstehende Aktivitätsausführungen und bereite Aktivitäts-Tasks bleiben für
-  kompatible Server-Aktivitäts-Worker übernehmbar.
-- Ausstehende Timer behalten `fire_at` und sind für die Server-Timer-Reparatur/-Wiederherstellung sichtbar.
-
-Fehler und Rollback:
-
-- Import erfolgt vollständig oder gar nicht in einer Datenbanktransaktion.
-- Endet der Prozess oder scheitert die Prüfung vor dem Commit, bleibt kein
-  partieller Laufzustand auf Server.
-- Erneuter Import desselben Pakets ist anhand von `run_id` und `dedupe_key` idempotent.
-- Gehört dieselbe `run_id` bereits einem anderen Server-Lauf, wird der Import abgelehnt.
-
-Einsicht und Audit:
-
-- Importierte Läufe zeigen `engine_source: embedded_v2_import` in Server-Listen/-Details.
-- Die dauerhafte Laufzeile hält `import_source=embedded_v2`, `import_id`,
-  `import_dedupe_key`, `import_contract_version` und `imported_at` fest.
-
-Betriebsablauf:
-
-Für eingebettete v2-Läufe:
-
-```bash
-php artisan workflow:v2:history-export order-123 \
-  --output=storage/workflow-history/order-123.json \
-  --pretty
+```php
+#[Workflow('App\\Workflows\\ProcessOrderWorkflow')]
 ```
 
-Probelauf des Imports auf Server:
+### 2. Die eingebetteten Queue-Worker stoppen und den Lauf exportieren {#2-stop-the-embedded-queue-workers-and-export-the-run}
+
+Stoppen Sie die Queue-Worker, die Workflows und Aktivitäten ausführen, und lassen
+Sie sie ihre laufende Arbeit beenden. Exportieren Sie dann jeden Lauf in der
+Laravel-Anwendung:
 
 ```bash
-curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover-2026-05-05" \
+php artisan workflow:v2:history-export order-201 \
+  --output=storage/workflow-history/order-201.json
+```
+
+```text
+Exported workflow history for run [01mafzetvgjrkzhp9teac9mgnq] to [storage/workflow-history/order-201.json].
+```
+
+Exportieren Sie ohne Schwärzung. Der Server lehnt geschwärzte Pakete ab, weil er
+die echten Eingaben und Ergebnisse braucht.
+
+Senden Sie dem Lauf bis zum Abschluss von Schritt 5 keine Signale, Updates oder
+Abbrüche. Sie wären nicht in der exportierten Datei und gingen verloren.
+
+### 3. Den Import ausprobieren {#3-try-the-import}
+
+Mit `dry_run=true` prüft der Server alles und speichert nichts. Die `import_id`
+ist ein Name für diese Migration, den Sie selbst wählen. Ein importierter Lauf
+behält ihn.
+
+```bash
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?dry_run=true&import_id=orders-cutover" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "X-Namespace: production" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2" \
   -H "Content-Type: application/json" \
-  --data-binary @storage/workflow-history/order-123.json
+  --data-binary @storage/workflow-history/order-201.json
 ```
 
-Paket importieren:
+Die Antwort ist `200` mit `"eligible": true` oder `422` mit den Gründen:
+
+```json
+"eligibility": {
+  "eligible": false,
+  "errors": [
+    {
+      "rule": "open_run.condition_wait",
+      "message": "The open run waits, or has waited, on a condition, and this Server can't continue such a run. Let the run finish in the source application, then import it."
+    }
+  ],
+  "warnings": []
+}
+```
+
+### 4. Den Lauf importieren {#4-import-the-run}
+
+Senden Sie dieselbe Anfrage ohne `dry_run=true`:
 
 ```bash
-curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover-2026-05-05" \
+curl -X POST "$SERVER/api/workflows/import/embedded-v2?import_id=orders-cutover" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "X-Namespace: production" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2" \
   -H "Content-Type: application/json" \
-  --data-binary @storage/workflow-history/order-123.json
+  --data-binary @storage/workflow-history/order-201.json
 ```
 
-Für serververwaltete Läufe, die Sie nur aufbewahren oder auditieren müssen:
+Die Antwort ist `201`. Senden Sie dieselbe Datei noch einmal, ist die Antwort
+`200` mit `already_imported`, und nichts ändert sich.
+
+### 5. Den Lauf in der Laravel-Anwendung schließen {#5-close-the-run-in-the-laravel-application}
+
+Der Import ändert die eingebettete Kopie nicht. Ohne diesen Schritt würden beide
+Seiten den Lauf fortsetzen und seine Aktivitäten doppelt aufrufen. Bevor Sie die
+Queue-Worker wieder starten, terminieren Sie jeden importierten Lauf, der noch
+offen war:
+
+```php
+use Workflow\V2\WorkflowStub;
+
+WorkflowStub::load('order-201')->terminate('Imported into the Server');
+```
+
+Senden Sie Signale, Abfragen, Updates und Abbrüche für diesen Lauf ab jetzt an
+den Server.
+
+### 6. Prüfen, ob der Lauf weitergeht {#6-check-that-the-run-goes-on}
 
 ```bash
-curl "$SERVER/api/workflows/order-123/runs/$RUN_ID/history/export" \
+curl "$SERVER/api/workflows/order-201" \
   -H "Authorization: Bearer $OPERATOR_TOKEN" \
   -H "X-Namespace: production" \
-  -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-  > order-123-history.json
+  -H "X-Durable-Workflow-Control-Plane-Version: 2"
 ```
 
-Archivieren Sie terminale Server-Läufe nach dem Export, um sie von der
-Aufbewahrungsbereinigung auszunehmen:
+`status` zeigt, wo der Lauf steht. Bei einem importierten Lauf ist
+`engine_source` gleich `embedded_v2_import`, und `import_id` ist der Name, den Sie
+gewählt haben. Ein Timer behält seinen ursprünglichen Zeitpunkt. Ist er während
+des Umzugs verstrichen, geht der Workflow sofort weiter.
 
-```bash
-curl -X POST "$SERVER/api/workflows/order-123/archive" \
-  -H "Authorization: Bearer $OPERATOR_TOKEN" \
-  -H "X-Namespace: production" \
-  -H "X-Durable-Workflow-Control-Plane-Version: 2" \
-  -H "Content-Type: application/json" \
-  -d '{"reason":"history exported to archive storage"}'
-```
+### Läufe, die der Server nicht übernimmt {#runs-that-the-server-doesnt-take-over}
+
+Lassen Sie diese Läufe in der Laravel-Anwendung enden. Sobald ein Lauf beendet
+ist, gelten diese Grenzen nicht mehr, und Sie können ihn importieren, um seine
+Historie zu behalten.
+
+| Der offene Lauf | `rule` in der Antwort |
+| --- | --- |
+| wartet oder wartete auf eine Bedingung (`await` mit einer Closure) | `open_run.condition_wait` |
+| hat einen Kind-Workflow gestartet oder ist selbst einer | `open_run.child_workflow`, `open_run.child_of_parent` |
+| wartet auf ein Signal mit Zeitlimit oder hat vergeblich auf eines gewartet | `open_run.signal_timeout` |
+| wartet mit `select()` auf das erste von mehreren Ergebnissen | `open_run.selection` |
+| hat eine parallele Gruppe mit anderen Mitgliedern als Aktivitäten und Timern oder eine Gruppe in einer Gruppe | `open_run.group_member`, `open_run.nested_group` |
+| hat ein Zeitlimit für den ganzen Workflow | `open_run.workflow_timeout` |
+| räumt nach einem Abbruch bereits auf | `open_run.cancellation_delivered` |
+| hat einen abgebrochenen Timer | `open_run.timer_cancelled` |
+| nutzt einen Nachrichtenstrom | `open_run.message_stream` |
+| hat ein Update angenommen, das der Workflow noch nicht angewendet hat | `open_run.update_not_applied` |
+| hat einen fehlgeschlagenen Workflow- oder Aktivitäts-Task | `open_run.task_failed` |
+| ist an einen Kompatibilitätsmarker für Worker gebunden | `open_run.compatibility` |
+
+Diese Fälle können Sie selbst lösen:
+
+| `rule` in der Antwort | Was zu tun ist |
+| --- | --- |
+| `tasks.leased_task_present` | Beim Export hatte ein Queue-Worker noch einen Task. Stoppen Sie die Worker, warten Sie, bis der Task beendet ist, und exportieren Sie erneut. |
+| `bundle.redacted_payloads` | Exportieren Sie erneut, ohne Schwärzung. |
+| `bundle.integrity_failed` | Die Datei wurde nach dem Export verändert. Exportieren Sie erneut. |
+| `workflow.non_terminal_not_current` | Der Workflow hat einen neueren Lauf. Exportieren Sie diesen. |
+| `workflow.source_runtime_unsupported` | Die Datei stammt von einem Server oder aus Workflow v1. Nur Läufe des eingebetteten Pakets 2.0 lassen sich importieren. |
 
 ## Phase F: Polyglotte Worker hinzufügen {#phase-f-add-polyglot-workers}
 
-Sobald eine Workflow-Familie über Server läuft, ergänzen Sie Go-, Python-, Rust-
-oder eigene Worker mit demselben Namespace, derselben Task-Warteschlange und
+Sobald eine Workflow-Familie über Server läuft, ergänzen Sie Go-, Python-, Rust-,
+TypeScript- oder eigene Worker mit demselben Namespace, derselben Task-Warteschlange und
 denselben Typschlüsseln. Jede öffentliche v2-Nutzlast verwendet `avro`.
 Halten Sie Aktivitätseingaben und -ausgaben sprachneutral: Arrays, Objekte,
 Zeichenfolgen, Zahlen, boolesche Werte und null.
 
-Verwenden Sie den [Go-SDK-Leitfaden](/docs/polyglot/go), den
-[Python-SDK-Leitfaden](/docs/polyglot/python) oder den
-[Rust-SDK-Leitfaden](/docs/polyglot/rust). Für direkte HTTP-Implementierungen
+Verwenden Sie den Leitfaden für [Go](/docs/polyglot/go), [Python](/docs/polyglot/python),
+[Rust](/docs/polyglot/rust) oder [TypeScript](/docs/polyglot/typescript). Für direkte HTTP-Implementierungen
 nutzen Sie die [Worker-Protokollreferenz](/docs/polyglot/worker-protocol).
 
 ## Checkliste für die Umstellung {#cutover-checklist}
@@ -412,8 +459,9 @@ nutzen Sie die [Worker-Protokollreferenz](/docs/polyglot/worker-protocol).
 - [ ] Ein Schatten-Workflow startet, wird übernommen und erreicht den erwarteten Zustand.
 - [ ] Der Betrieb kann Workflows auflisten, Task-Warteschlangen untersuchen und Worker-Registrierungen ansehen.
 - [ ] Alte eingebettete Starter sind pausiert oder verlagert, damit doppelte Geschäftsschlüssel nicht in beiden Laufzeitumgebungen starten.
-- [ ] Zum Import gewählte eingebettete v2-Läufe sind aus einer ruhenden Laufzeitumgebung exportiert und bestehen `POST /api/workflows/import/embedded-v2?dry_run=true`.
-- [ ] Importierte Läufe zeigen `engine_source: embedded_v2_import` und die erwartete `import_id` in Server-Details/-Listen.
+- [ ] Zu importierende Läufe wurden exportiert, während die eingebetteten Queue-Worker gestoppt waren, und der Server akzeptiert sie mit `dry_run=true`.
+- [ ] Jeder importierte offene Lauf ist in der Laravel-Anwendung terminiert.
+- [ ] Importierte Läufe zeigen `engine_source: embedded_v2_import` und Ihre `import_id`.
 - [ ] Geschlossene alte Läufe, die nur Aufbewahrung benötigen, sind in dauerhaften Speicher exportiert.
 
 ## Fehlerbehebung {#troubleshooting}
@@ -426,9 +474,9 @@ nutzen Sie die [Worker-Protokollreferenz](/docs/polyglot/worker-protocol).
 | Worker-Abfragen liefern keinen Task | Task-Warteschlange, Typschlüssel, Namespace oder Kompatibilitätsmarker passen nicht | Workflow-Startnutzlast, Worker-Registrierung und Task-Warteschlangenansicht vergleichen |
 | Nicht-PHP-Worker kann v1-Nutzlast nicht decodieren | Lauf enthält PHP-native v1-Historie | Lauf auf internem PHP-v1-Import-/Auslaufpfad belassen, nicht zu v2-Worker routen |
 | Alter Workflow reagiert nicht auf Server-Signal/-Abfrage/-Update | Lauf wurde eingebettet gestartet | Bis zum Laufende Befehle durch die eingebettete Anwendung senden |
-| Import lehnt `tasks.leased_task_present` ab | Export erfasste einen geleasten Task | Eingebettete Worker pausieren, Freigabe oder Abschluss der Leases abwarten und erneut exportieren |
-| Import liefert `already_imported` | Dieselbe `run_id` und `dedupe_key` sind bereits auf Server vorhanden | Wiederholung als erfolgreich behandeln und Server-Lauf untersuchen |
-| Importierter Lauf ist sichtbar, wird aber nicht übernommen | Worker-Typschlüssel, Task-Warteschlange, Namespace oder Kompatibilitätsmarker passen nicht zur importierten Zeile | Importbericht, Laufdetails und Worker-Registrierung vergleichen |
+| Der Import antwortet mit `422` | Der Server kann diesen Lauf nicht fortsetzen, oder der Export ist nicht verwendbar | Die `rule` in [Phase E](#phase-e-import-eligible-embedded-v2-runs) nachschlagen |
+| Ein importierter Lauf ist sichtbar, aber nichts geschieht | Kein Worker hat den Typ des Laufs auf seiner Task-Warteschlange registriert | `workflow_type` und `task_queue` des Laufs mit `GET /api/workers` vergleichen |
+| Eine Aktivität lief nach einem Import zweimal | Die eingebettete Kopie war noch offen, als ihre Queue-Worker wieder starteten | Den importierten Lauf in der Laravel-Anwendung terminieren, siehe [Phase E](#phase-e-import-eligible-embedded-v2-runs) |
 
 ## Verwandte Leitfäden {#related-guides}
 
