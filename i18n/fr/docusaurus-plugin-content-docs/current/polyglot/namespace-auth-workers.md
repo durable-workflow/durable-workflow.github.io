@@ -35,10 +35,10 @@ identifiants de workflows ou de tâches, ni des libellés d'affichage.
 
 | Famille de requêtes | Rôle requis de l'identifiant | En-tête de version requis | Source de l'espace de noms |
 | --- | --- | --- | --- |
-| Découverte `GET /api/cluster/info` | `worker`, `operator` ou `admin` | aucun | `X-Namespace` facultatif pour le contexte |
-| Listage/description des espaces de noms | `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | cible de la route ou contexte de la requête |
+| Découverte `GET /api/cluster/info` | `worker`, `viewer`, `operator` ou `admin` | aucun | `X-Namespace` facultatif pour le contexte |
+| Listage/description des espaces de noms | `viewer`, `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | cible de la route ou contexte de la requête |
 | Création/mise à jour/suppression/politique de stockage des espaces de noms | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | cible de la route ou corps de la requête |
-| Visibilité des workflows, planifications, files de tâches, adaptateurs de passerelle et workers | `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, puis valeur par défaut |
+| Workflows, planifications, files de tâches, adaptateurs de passerelle et workers | lectures et requêtes de workflow : `viewer`, `operator` ou `admin`. Modifications : `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, puis valeur par défaut |
 | Santé système, métriques, passes et tests de stockage | lectures : `viewer`, `operator` ou `admin`. Passes et tests : `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, puis valeur par défaut |
 | Inscription, interrogation, heartbeats et finalisation des workers | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=`, puis valeur par défaut |
 
@@ -55,6 +55,7 @@ L'authentification par jeton est le chemin par défaut en production :
 ```bash
 DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
+DW_VIEWER_TOKEN=viewer-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```

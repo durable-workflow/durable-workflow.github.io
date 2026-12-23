@@ -1,116 +1,96 @@
 ---
 sidebar_position: 9.1
-title: Робочий цикл агента
-description: Порядок дій, за яким AI-агенти виявляють, змінюють, виконують, діагностують і відновлюють workflow на Durable Workflow Server.
+title: Використання Durable Workflow з агентом для програмування
+description: Дайте агенту для програмування документацію, локальний Server і команду dw, щоб він міг самостійно писати, запускати, налагоджувати й відновлювати workflow.
 tags:
   - ai
   - agents
   - operations
 keywords:
-  - цикл агента durable workflow
+  - агент durable workflow
   - налагодження workflow за допомогою AI
-  - експорт історії waterline
+  - llms.txt
   - JSON-вивід dw
 ---
 
-# Робочий цикл агента {#agent-operating-loop}
+# Використання Durable Workflow з агентом для програмування {#agent-operating-loop}
 
-Агентам найлегше керувати Durable Workflow, коли кожен крок має стабільну точку доступу на Server. Наведений нижче цикл починається з того самого інваріанта, який засвоює людина, а далі використовує машиночитані контракти для виявлення, виконання, діагностики й відновлення.
+Агент для програмування може самостійно писати, запускати й відновлювати
+workflow. Йому потрібні три речі: документація, Server і команда `dw`.
+Встановлювати плагін не треба.
 
-## 1. Використовуйте правильну лінійку документації {#1-use-the-right-docs-line}
+## Підготовка {#prompt-shape}
 
-Використовуйте повний пакет. Він містить ту саму документацію, до якої читачі переходять із публічного сайту; документація не має версій:
+1. [Встановіть `dw`](./polyglot/cli.mdx#install) на машині, де працює агент.
+2. Додайте це до інструкцій агента, наприклад в `AGENTS.md` або `CLAUDE.md`:
 
-```text
-https://durable-workflow.com/llms-full.txt
-```
+   ```text
+   This project uses Durable Workflow.
+   Documentation: https://durable-workflow.com/llms.txt lists all pages,
+   https://durable-workflow.com/llms-full.txt has them in one file.
 
-`llms-full-2.0.txt` лишається ідентичним псевдонімом для наявних посилань.
+   - Start a local Server with `dw server:start-dev`. Connect `dw` to it once:
+     `dw env:set local --server=http://127.0.0.1:8080 --token=dev-token --make-default`
+   - Use `dw` with --output=json. Don't parse its tables or the web page.
+   - Workflow code must do the same on every replay. Network calls, files, random
+     values and the time belong in activities.
+   - Give every start a --workflow-id, so that a second try can't start a second run.
+   - When a workflow is stuck, run `dw debug workflow <workflow-id> --output=json`
+     before you change or repair anything.
+   - After a change, run the workflow again with a new --workflow-id, and check its
+     status and history.
+   ```
 
-## 2. Виявіть Server {#2-discover-the-local-workflow-surface}
+Server, запущений через `dw server:start-dev`, доступний лише з цієї машини.
+Якщо ви теж користуєтеся ним на ній, запустіть для агента окремий із
+`--data-dir=./agent-data --port=8081` і вкажіть цей порт у рядку з
+`dw env:set`. Ваші activity і тут роблять те саме, що й будь-де,
+тож нехай агент використовує тестові облікові записи.
 
-Спершу під'єднайтеся до Server. Для локальної роботи `dw server:start-dev` запускає його на `127.0.0.1:8080` без додаткового налаштування. Потім прочитайте, що він пропонує:
+## Робота на справжньому Server {#2-discover-the-local-workflow-surface}
 
-```bash
-dw doctor --output=json
-dw server:info --output=json
-dw workflow:list --output=json
-dw task-queue:list --output=json
-```
+Дайте агенту власний токен із найменшою роллю, якої достатньо:
 
-Ці команди повертають версію Server, маніфести протоколів і можливостей, контекст простору імен, видимість workflow і стан черг завдань. `GET /api/cluster/info` повертає ті самі дані через HTTP. Сторінка [Запитайте Server, що він підтримує](./compatibility.md#ask-the-server) пояснює, як ухвалювати за ними рішення. Перш ніж покладатися на функцію, перевірте використаний SDK у [таблиці функцій SDK](./capabilities.md).
-
-## 3. Зробіть найменшу зміну {#3-make-the-smallest-change}
-
-Редагуючи код workflow, зберігайте межу стійкості:
-
-- рішення оркестрації залишайте в коді workflow
-- введення-виведення, випадковість, мережеві виклики та зовнішні облікові дані виносьте в activity
-- використовуйте signal, update, query, timer і потоки повідомлень замість імпровізованих таблиць чи завдань черги
-- повторюване введення від людей чи AI передавайте через signal або update, а стійкий вивід — через [Workflow Streams](./polyglot/workflow-streams.md)
-
-Ця межа важливіша за мову. SDK для Go, PHP, Python, Rust і TypeScript, `dw` і зовнішні worker описують ті самі операції площини керування.
-
-Якщо змінювати код не потрібно, крок «змінити» може бути явним операційним рішенням: вибрати тип workflow і чергу завдань, задати запуску стабільний `--workflow-id`, щоб повторна спроба не запустила другий run, або надіслати з `--request-id` дані signal чи update, на які чекає workflow.
-
-## 4. Виконуйте через структуровані точки доступу {#4-run-through-structured-handles}
-
-Використовуйте найконкретнішу доступну точку доступу:
-
-| Завдання | Бажана точка доступу |
+| Роль | Агент може |
 | --- | --- |
-| Запустити workflow або керувати ним | `dw workflow:start`, `dw workflow:signal`, `dw workflow:update` або клієнт SDK |
-| Дочекатися результату | `dw workflow:describe <id> --output=json`, `dw workflow:update --wait=completed` або handle SDK |
-| Перевірити сумісність | `dw server:info --output=json` і `/api/cluster/info` |
-| Перевірити стан черги | `dw task-queue:describe <queue> --output=json` |
-| Порівняти інтерфейси клієнтів і worker | [Що підтримує кожен SDK](./capabilities.md) |
-| Реалізувати worker іншою мовою | [Протокол worker](./polyglot/worker-protocol.md) |
-| Реалізувати зовнішній handler | [Інтерфейс зовнішнього виконання](./polyglot/external-execution.md) |
+| `viewer` | Переглядати workflow, історію та черги |
+| `operator` | А також запускати, скасовувати й відновлювати workflow і надсилати їм signal |
 
-У циклах агентів надавайте перевагу виводу JSON або JSONL. Таблиці в терміналі призначені для людей.
+`dw doctor --output=json` показує, чи правильні адреса, токен і версії.
+Аргументи, результати й повідомлення про помилки можуть містити персональні
+дані, і агент може їх прочитати.
 
-## 5. Діагностуйте перед відновленням {#5-diagnose-before-repairing}
+## Чим він користується {#4-run-through-structured-handles}
 
-Зберіть факти, перш ніж змінювати код чи повторювати команди:
+| Завдання | Команда |
+| --- | --- |
+| Запустити workflow | `dw workflow:start --type=order --task-queue=orders --workflow-id=order-1042 --output=json` |
+| Переглянути його статус і результат | `dw workflow:describe order-1042 --output=json` |
+| Відповісти workflow, який чекає | `dw workflow:signal order-1042 approve --output=json` |
+| З’ясувати, чому він завис | `dw debug workflow order-1042 --output=json` |
+| Переглянути кожен крок | `dw workflow:history order-1042 --output=json` |
+| Перевірити, чи є worker-и | `dw task-queue:describe orders --output=json` |
+| Повторити заблокований крок після виправлення коду | `dw workflow:repair order-1042 --output=json` |
 
-```bash
-dw doctor --output=json
-dw debug workflow <workflow-id> --output=json
-dw workflow:history <workflow-id> <run-id> --output=json
-dw task-queue:describe <queue> --output=json
-```
+Усі команди мають сталі [коди завершення](./polyglot/cli.mdx#exit-codes). Те
+саме можна зробити через [HTTP API](./polyglot/server-api-reference.md).
 
-`dw debug workflow` за один виклик збирає стан виконання, очікувані завдання workflow і activity, накопичення та poller черги завдань, нещодавні помилки й метадані сумісності. Якщо на Server увімкнено Waterline, експорт історії вибраного run додає очікування, timer, походження, метадані джерела проєкції та перевірки цілісності.
+## Коли агент повідомляє про проблему {#6-report-with-contracts}
 
-Ці факти дають агентові змогу відрізнити помилку workflow від недоступного worker, відсутніх облікових даних, збою черги завдань, несумісного клієнта чи дії оператора, що очікує. Відновлюйте лише тоді, коли факти вказують на завислий стан завдань, а не на код чи відсутні вхідні дані:
+Просіть факти, які можна перевірити: ID workflow та ID запуску, статус, останню
+помилку, чи слухає чергу якийсь worker, версії Server і SDK, а також що саме
+змінив агент. За цими ID ви знайдете той самий запуск у
+[Waterline](./monitoring.md#built-in-waterline).
 
-```bash
-dw workflow:repair <workflow-id> --output=json
-```
+## Створення власних інструментів для агентів {#mcp-tool-design}
 
-## 6. Звітуйте через контракти {#6-report-with-contracts}
+Якщо ви робите з Durable Workflow інструменти для агента, наприклад в
+MCP-сервері:
 
-Звіти агентів мають посилатися на стабільні факти, а не на знімки екрана:
+- Відокремте перегляд від змін: окремі інструменти й окремі токени.
+- Повертайте ID і статуси так, як їх називає Server.
+- Обмежте обсяг історії, який повертає інструмент.
+- Ніколи не додавайте токен до опису чи результату.
 
-- версію документації та використаний пакет LLM
-- версію Server із `server:info` або `/api/cluster/info`
-- id workflow, id run, простір імен і чергу завдань
-- викликану команду або метод SDK
-- JSON-статус, код завершення або іменовану причину помилки
-- чи запитано відновлення і з яким результатом
-- нещодавні типізовані події історії та останню стійку помилку
-
-Ця структура звіту однакова для локального Server розробки і для продакшн-розгортання, незалежно від того, який SDK використовують worker.
-
-## 7. Перевірте зміну {#7-published-proof}
-
-Після зміни чи відновлення знову виконайте виявлення та точки доступу для виконання. Переконайтеся, що статус та історія run змінилися як очікувалося, що worker і черги завдань справні, а діагностована помилка зникла або змінилася, як передбачалося. Звітуйте про те, що перевірено, а не лише про те, що спробували зробити.
-
-## Пов'язані сторінки {#related-pages}
-
-- [Розробка за допомогою AI](./ai-assisted-development.md)
-- [Контракт інструментів для агентів](./agent-tooling-contract.md)
-- [Окремий Server](./polyglot/server.md)
-- [Довідник команд CLI](./polyglot/cli-reference.md)
-- [Протокол worker](./polyglot/worker-protocol.md)
-- [Інтерфейс зовнішнього виконання](./polyglot/external-execution.md)
+Як запустити самого агента **як** workflow, щоб він пережив збій між двома
+ітераціями, показують [шаблони workflow](./workflow-patterns.md).

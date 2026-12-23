@@ -274,6 +274,5 @@ trás de cada página.
 - [Falhas e recuperação](./failures-and-recovery.md) explica esgotamento
   de tentativas, falhas não repetíveis, tempos limite e comportamento de
   reparo por trás dos fatos mostrados no painel.
-- [Desenvolvimento assistido por IA](./ai-assisted-development.md)
-  identifica os contratos Server, Waterline, CLI e legíveis por LLM que os
-  agentes devem usar para diagnosticar estado de workflows.
+- [Use o Durable Workflow com um agente de programação](./agent-operating-loop.md) mostra
+  os comandos de que um agente precisa para descobrir por que um workflow está travado.

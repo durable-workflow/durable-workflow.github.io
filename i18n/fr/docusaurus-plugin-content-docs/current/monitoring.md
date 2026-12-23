@@ -280,6 +280,6 @@ correspond à chaque page.
 - Les [échecs et la reprise](./failures-and-recovery.md) expliquent l'épuisement
   des tentatives, les échecs permanents, les délais et la réparation derrière
   les faits du tableau de bord.
-- Le [développement assisté par IA](./ai-assisted-development.md) identifie les
-  contrats Server, Waterline, CLI et lisibles par les LLM à utiliser pour diagnostiquer
-  l'état d'un workflow.
+- [Utiliser Durable Workflow avec un agent de programmation](./agent-operating-loop.md)
+  montre les commandes dont un agent a besoin pour trouver pourquoi un workflow est
+  bloqué.

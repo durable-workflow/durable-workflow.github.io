@@ -77,9 +77,8 @@ const sidebars = {
       'polyglot/avro-value-protocol', 'polyglot/avro-json-workers', 
       'platform-protocol-specs', 'platform-conformance', 'sdk-neutrality',
     ]),
-    category('AI and automation', 'Give coding agents and automation stable docs, manifests, commands, and workflow tools.', [
-      'ai-agent-workflow-engine', 'ai-assisted-development', 'agent-operating-loop',
-      'agent-tooling-contract',
+    category('AI and automation', 'Let a coding agent write and run workflows, and run your own agents as workflows.', [
+      'agent-operating-loop', 'ai-agent-workflow-engine',
     ]),
   ],
 };

@@ -34,10 +34,10 @@ workflow, tasks чи назв для відображення.
 
 | Група запитів | Потрібна роль облікових даних | Потрібний заголовок версії | Джерело namespace |
 | --- | --- | --- | --- |
-| Discovery `GET /api/cluster/info` | `worker`, `operator` або `admin` | немає | необов'язковий `X-Namespace` для контексту |
-| Список та опис namespaces | `operator` або `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ціль маршруту або контекст запиту |
+| Discovery `GET /api/cluster/info` | `worker`, `viewer`, `operator` або `admin` | немає | необов'язковий `X-Namespace` для контексту |
+| Список та опис namespaces | `viewer`, `operator` або `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ціль маршруту або контекст запиту |
 | Створення, зміна, видалення та політика зберігання namespace | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | ціль маршруту або тіло запиту |
-| Огляд workflows, schedules, task queues, bridge adapters та workers | `operator` або `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, потім стандартний namespace |
+| Workflow, розклади, черги завдань, bridge-адаптери та worker-и | читання та query до workflow: `viewer`, `operator` або `admin`. Зміни: `operator` або `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, потім стандартний namespace |
 | Стан системи, метрики, проходи обслуговування та тести сховища | читання: `viewer`, `operator` або `admin`. Проходи й тести: `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=`, потім стандартний namespace |
 | Реєстрація worker, polling, heartbeats і завершення tasks | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=`, потім стандартний namespace |
 
@@ -54,6 +54,7 @@ namespace. Токен із неправильною роллю отримує п
 ```bash
 DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
+DW_VIEWER_TOKEN=viewer-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```

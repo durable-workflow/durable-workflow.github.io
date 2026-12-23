@@ -33,10 +33,10 @@ ou rótulos de exibição.
 
 | Família de requisições | Papel exigido da credencial | Cabeçalho de versão exigido | Origem do namespace |
 | --- | --- | --- | --- |
-| Descoberta `GET /api/cluster/info` | `worker`, `operator` ou `admin` | nenhum | `X-Namespace` opcional para contexto |
-| Listagem/descrição de namespaces | `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | destino da rota ou contexto da requisição |
+| Descoberta `GET /api/cluster/info` | `worker`, `viewer`, `operator` ou `admin` | nenhum | `X-Namespace` opcional para contexto |
+| Listagem/descrição de namespaces | `viewer`, `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | destino da rota ou contexto da requisição |
 | Criação/atualização/exclusão/política de armazenamento de namespaces | `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | destino da rota ou corpo da requisição |
-| Visibilidade de workflows, agendamentos, filas de tarefas, adaptadores de ponte e workers | `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` e depois o padrão |
+| Workflows, agendamentos, filas de tarefas, adaptadores de ponte e workers | leituras e consultas a workflows: `viewer`, `operator` ou `admin`. Alterações: `operator` ou `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` e depois o padrão |
 | Saúde, métricas, passagens de manutenção e testes de armazenamento do sistema | leituras: `viewer`, `operator` ou `admin`. Passagens e testes: `admin` | `X-Durable-Workflow-Control-Plane-Version: 2` | `X-Namespace`, `?namespace=` e depois o padrão |
 | Registro, polling, heartbeats e conclusão de workers | `worker` | `X-Durable-Workflow-Protocol-Version: 1.0` | `X-Namespace`, `?namespace=` e depois o padrão |
 
@@ -53,6 +53,7 @@ Autenticação por token é o caminho padrão de produção:
 ```bash
 DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
+DW_VIEWER_TOKEN=viewer-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```

@@ -227,4 +227,5 @@ Das in den Server integrierte Waterline sendet jeden Befehl mit der angemeldeten
 
 - [Ausführungsgarantien und Idempotenz](./constraints/execution-guarantees.md) erklärt den Vertrag für Replay, Wiederholung, Lease-Ablauf und dauerhafte Ergebnisse, der Operatornachweise prägt.
 - [Fehler und Wiederherstellung](./failures-and-recovery.md) erklärt erschöpfte Wiederholungen, nicht wiederholbare Fehler, Timeouts und Reparaturverhalten hinter den Dashboard-Fakten.
-- [KI-gestützte Entwicklung](./ai-assisted-development.md) benennt die Server-, Waterline-, CLI- und LLM-lesbaren Verträge, die Agenten zur Diagnose des Workflow-Zustands verwenden sollten.
+- [Durable Workflow mit einem Coding-Agenten verwenden](./agent-operating-loop.md) zeigt
+  die Befehle, mit denen ein Agent herausfindet, warum ein Workflow festhängt.
