@@ -54,7 +54,7 @@ Worker 履歴では、ペイロード値（`arguments`、`result`、`output`、`
 | `principal` | object または null | イベントが記録するコマンドの呼び出し元の `{type, id, label}`。 |
 | `payload` | object | イベントのメンバー。 |
 
-コントロールプレーン履歴には `id`、`workflow_task_id`、`workflow_command_id`、`namespace` がありません。次のページを得るには、`next_page_token` を `page_token` として渡します。
+コントロールプレーン履歴には `id`、`workflow_task_id`、`workflow_command_id`、`namespace` がありません。次のページを得るには、応答の `next_page_token` を同じ名前のクエリパラメータとして送ります。
 
 **スケジュール履歴。** スケジュールのライフサイクルイベントは、どの実行の履歴にも含まれません。`GET /api/schedules/{schedule_id}/history` がそれらを `{schedule_id, namespace, events, next_cursor, has_more}` として提供し、各イベントは `id, sequence, event_type, payload, workflow_instance_id, workflow_run_id,
 recorded_at` を持ちます。`ScheduleTriggered` は、スケジュールの履歴と、それが開始した実行の履歴の両方に書き込まれます。

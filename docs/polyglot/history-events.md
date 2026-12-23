@@ -77,7 +77,8 @@ answers `{workflow_id, run_id, events, next_page_token}`, and each event is:
 | `payload` | object | The event's members. |
 
 Control-plane history has no `id`, `workflow_task_id`, `workflow_command_id`
-or `namespace`. Pass `next_page_token` back as `page_token` for the next page.
+or `namespace`. For the next page, send the
+`next_page_token` of the answer back as a query parameter of the same name.
 
 **Schedule history.** Schedule lifecycle events are not in any run's history.
 `GET /api/schedules/{schedule_id}/history` serves them as

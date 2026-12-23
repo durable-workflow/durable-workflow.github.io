@@ -83,8 +83,9 @@ présente ainsi :
 | `payload` | objet | Les membres de l'événement. |
 
 L'historique du plan de contrôle n'a ni `id`, ni `workflow_task_id`, ni
-`workflow_command_id`, ni `namespace`. Renvoyez `next_page_token` comme
-`page_token` pour obtenir la page suivante.
+`workflow_command_id`, ni `namespace`. Pour obtenir la
+page suivante, renvoyez le `next_page_token` de la réponse dans le paramètre de
+requête du même nom.
 
 **Historique des planifications.** Les événements du cycle de vie des
 planifications ne figurent dans l'historique d'aucune exécution.
