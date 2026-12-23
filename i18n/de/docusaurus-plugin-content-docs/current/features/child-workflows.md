@@ -251,7 +251,7 @@ Optionen nehmen auch `cancellationPolicy`, `retryPolicy`,
 entgegen. Ein Kind mit einer `retryPolicy` benötigt die Server-Fähigkeit
 `child_workflow_retry_policy`; fehlt sie, lehnt das SDK das Kind ab, bevor es
 etwas sendet. Siehe
-[Kind-Workflows in TypeScript](../polyglot/typescript.md#child-workflows).
+[`ctx.child()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#child).
 
 </TabItem>
 </Tabs>

@@ -19,7 +19,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 | PHP SDK | `WorkflowContext::serviceOperation()` | 数组选项 `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | 关键字参数 `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | 在 `NexusServiceOptions::new()` 上设置 `options.target_namespace = Some("billing".into())`（[Rust 文档](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)） |
-| TypeScript SDK | 自 0.6.0 起：`ctx.serviceOperation(...)`（[TypeScript SDK 指南](./typescript.md#service-operations)） | 选项 `namespace: 'billing'` |
+| TypeScript SDK | 自 0.6.0 起：`ctx.serviceOperation(...)`（[TypeScript API 参考](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#serviceoperation)） | 选项 `namespace: 'billing'` |
 
 :::note 可调用载体
 Server 从 3.64.0 版本起执行在工作流代码中编写的服务调用。从 3.68.0 版本起，它也执行绑定到可调用载体（`invocable_http`）的操作：它把调用发送给运维方在 `DW_INVOCABLE_CARRIERS_PATH` 所指文件中列出的载体，载体的结果决定调用完成或失败。工作流输入从不提供端点。绑定指定一个已配置的载体，且该载体必须列出调用的目标命名空间。如果绑定没有指定任何已配置的载体（包括更早版本上的所有载体调用），调用会立即以 `invocable_carrier_unavailable` 失败，工作流可以捕获该错误。载体文件、出站安全规则和各项限制，请参阅 Server 参考中的 [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)。

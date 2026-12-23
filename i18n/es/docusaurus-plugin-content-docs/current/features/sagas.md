@@ -278,8 +278,7 @@ export const bookTrip = defineWorkflow('trip.book', async (ctx, tripId: string) 
 Llama tú mismo a `saga.compensate(failure)` cuando captures el fallo en tu
 propio bloque `try`. `addCompensation(name, fn)` registra una función que
 recibe el contexto del workflow y hace sus propias llamadas duraderas, como un
-workflow hijo. Consulta [Sagas](../polyglot/typescript.md#sagas) en la guía
-del SDK de TypeScript.
+workflow hijo. Consulta [`Saga`](https://typescript.durable-workflow.com/api/sdk/workflow/Saga/) en la referencia de la API de TypeScript.
 
 </TabItem>
 </Tabs>

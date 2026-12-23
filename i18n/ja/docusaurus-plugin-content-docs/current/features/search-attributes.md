@@ -291,9 +291,8 @@ console.log(charged.workflows.map((run) => run.workflowId));
 
 TypeScript SDK は、開始時とワークフローコードから検索属性を設定し、`client.listWorkflows()`
 または `client.workflows()` でそれによってワークフローの一覧を絞り込みます。属性の登録は
-行いません。それには別の SDK のクライアント、CLI、HTTP API を使ってください。TypeScript
-SDK ガイドの[副作用、バージョニング、メタデータ](../polyglot/typescript.md#versioning)と
-[ワークフローの一覧](../polyglot/typescript.md#list-workflows)を参照してください。
+行いません。それには別の SDK のクライアント、CLI、HTTP API を使ってください。TypeScript API リファレンスの[`ctx.upsertSearchAttributes()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#upsertsearchattributes)と
+[`client.listWorkflows()`](https://typescript.durable-workflow.com/api/sdk/client/Client/#listworkflows)を参照してください。
 
 </TabItem>
 </Tabs>

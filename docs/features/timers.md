@@ -201,7 +201,7 @@ Rust clocks can't prove a time, such as right after a side effect, they raise
 an error instead of guessing; see
 [Replay-safe workflow time](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
 TypeScript's keeps its last value there; see
-[Workflow time](../polyglot/typescript.md#workflow-time).
+[`ctx.now()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#now).
 
 Don't use workflow time to order events: several events can carry the same
 time. Order them by [workflow stream](../polyglot/workflow-streams.md) offset

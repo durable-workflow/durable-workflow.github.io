@@ -200,7 +200,7 @@ export async function observe(client: Client): Promise<unknown> {
 `handle.result()` sigue continue-as-new hasta la ejecución final, salvo que se
 fije `followContinueAsNew: false`, y lanza `WorkflowFailedError` o
 `WorkflowClosedError` cuando la ejecución no se completó.
-Consulta [Iniciar un workflow con el cliente](../polyglot/typescript.md#client).
+Consulta [`handle.result()`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowHandle/#result).
 
 </TabItem>
 </Tabs>
@@ -219,4 +219,4 @@ filtra por estado, tipo, tiempo y atributos de búsqueda.
 | PHP | `Client::listWorkflows()` para una página, `Client::iterateWorkflows()` para todas las páginas; consulta [Páginas de listado de workflows y de historial](https://php.durable-workflow.com/getting-started/client-setup/#read-complete-lists-and-histories) |
 | Python | `client.list_workflows()` para una página, `client.iter_workflows()` para todas las páginas; consulta [Páginas de listado de workflows y de historial](https://python.durable-workflow.com/guides/client/#list-workflows) |
 | Rust | `Client::list_workflows` para una página, `Client::iter_workflows` para todas las páginas; consulta [Listados de workflows e historial completo de ejecuciones](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history) |
-| TypeScript | `client.listWorkflows()` para una página, `client.workflows()` para todas las páginas; consulta [Listar workflows](../polyglot/typescript.md#list-workflows) |
+| TypeScript | `client.listWorkflows()` para una página, `client.workflows()` para todas las páginas; consulta [`client.listWorkflows()`](https://typescript.durable-workflow.com/api/sdk/client/Client/#listworkflows) |

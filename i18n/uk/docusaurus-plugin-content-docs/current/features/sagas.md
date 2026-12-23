@@ -276,8 +276,7 @@ export const bookTrip = defineWorkflow('trip.book', async (ctx, tripId: string) 
 викидає її. Викликайте `saga.compensate(failure)` самі, коли перехоплюєте
 невдачу у власному блоці `try`. `addCompensation(name, fn)` реєструє функцію,
 яка отримує контекст workflow і робить власні durable-виклики, наприклад
-дочірній workflow. Див. [Saga](../polyglot/typescript.md#sagas) у посібнику з
-TypeScript SDK.
+дочірній workflow. Див. [`Saga`](https://typescript.durable-workflow.com/api/sdk/workflow/Saga/) у довіднику TypeScript API.
 
 </TabItem>
 </Tabs>

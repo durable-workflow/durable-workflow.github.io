@@ -218,7 +218,7 @@ export const checkAddress = defineWorkflow('addresses.check', async (ctx, addres
 ワークフローを実行する Worker はローカルアクティビティに対応しており、オプトインは不要です。
 ローカルアクティビティはルートスコープの中でのみ、`ctx.all()` などのコンビネーターの外で実行され、
 その参照には `taskQueue`、`scheduleToStartTimeout`、`abandon` キャンセルポリシーを設定できません。
-TypeScript SDK ガイドの[ローカルアクティビティ](../polyglot/typescript.md#local-activities)を参照
+TypeScript API リファレンスの[`ctx.localActivity()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#localactivity)を参照
 してください。
 
 </TabItem>

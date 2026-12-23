@@ -243,7 +243,7 @@ export const importChunksActivity = implementActivity(importChunks, async (ctx, 
 
 Коли Server відповідає, що спроба має зупинитися, `ctx.signal` виконує abort
 із причиною `ActivityStopped`. Див.
-[Activity в TypeScript](../polyglot/typescript.md#activities).
+[`ctx.heartbeat()`](https://typescript.durable-workflow.com/api/sdk/worker/ActivityContext/#heartbeat).
 
 </TabItem>
 </Tabs>

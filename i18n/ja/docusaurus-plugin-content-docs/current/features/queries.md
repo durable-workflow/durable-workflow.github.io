@@ -291,7 +291,7 @@ const stage = await client.handle<string>('order-1042').query(currentStage);
 
 ハンドラーは、リプレイされたワークフローの変数を読み取り、答えを同期的に返します。状態を
 変更してはいけません。ハンドラーが失敗すると、クライアントで `WorkflowQueryFailedError` が
-スローされます。TypeScript SDK ガイドの[クエリ](../polyglot/typescript.md#queries)を参照して
+スローされます。TypeScript API リファレンスの[`ctx.setQueryHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setqueryhandler)を参照して
 ください。
 
 </TabItem>

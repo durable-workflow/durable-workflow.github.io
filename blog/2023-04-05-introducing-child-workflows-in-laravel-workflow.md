@@ -1,6 +1,7 @@
 ---
 slug: introducing-child-workflows-in-laravel-workflow
 title: "Introducing Child Workflows in Workflow"
+description: "Child workflows split a large Laravel workflow into parts that you can reuse."
 authors:
   name: Richard
   title: Core Team
@@ -10,6 +11,12 @@ tags: [child-workflows, nesting]
 ---
 
 import ThemedImage from '@site/src/components/ThemedImage';
+
+:::note
+
+This post is about the `durable-workflow/workflow` package, which runs inside a Laravel application and now only gets security fixes. Today, [Laravel connects to the Durable Workflow Server](https://php.durable-workflow.com/frameworks/laravel/#run-a-first-workflow-in-a-new-laravel-app), and [an existing application can move there](/docs/laravel-adoption/).
+
+:::
 
 Workflow (the Laravel-native durable workflow package) has introduced an exciting new feature called “Child Workflows.” This addition aims to enhance the organization and maintainability of complex processes by allowing developers to encapsulate sub-processes within a parent workflow. This article will discuss the benefits of using child workflows, their similarities with running a workflow as an activity, and their compatibility with retry and resume features.
 

@@ -206,7 +206,7 @@ PHP, Python і Rust не можуть довести час, наприклад 
 вони видають помилку замість того, щоб вгадувати; див.
 [Безпечний для replay час workflow](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
 Годинник TypeScript у таких випадках зберігає своє останнє значення; див.
-[Час workflow](../polyglot/typescript.md#workflow-time).
+[`ctx.now()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#now).
 
 Не використовуйте час workflow для впорядкування подій: кілька подій можуть
 мати однаковий час. Упорядковуйте їх за зсувом у

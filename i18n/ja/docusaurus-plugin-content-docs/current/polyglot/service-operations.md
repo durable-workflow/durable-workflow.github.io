@@ -19,7 +19,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 | PHP SDK | `WorkflowContext::serviceOperation()` | 配列オプション `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | キーワード引数 `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions::new()` に対する `options.target_namespace = Some("billing".into())`（[Rust ドキュメント](https://rust.durable-workflow.com/durable_workflow/struct.NexusServiceOptions.html)） |
-| TypeScript SDK | 0.6.0 以降: `ctx.serviceOperation(...)`（[TypeScript SDK ガイド](./typescript.md#service-operations)） | オプション `namespace: 'billing'` |
+| TypeScript SDK | 0.6.0 以降: `ctx.serviceOperation(...)`（[TypeScript API リファレンス](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#serviceoperation)） | オプション `namespace: 'billing'` |
 
 :::note 呼び出し可能なキャリア
 Server はリリース 3.64.0 から、ワークフローコードに記述したサービス呼び出しを実行します。リリース 3.68.0 からは、呼び出し可能なキャリア（`invocable_http`）にバインドされた操作も実行します。運用者が `DW_INVOCABLE_CARRIERS_PATH` で指定するファイルに記載したキャリアに呼び出しを送信し、キャリアの結果で呼び出しが完了または失敗します。ワークフローの入力がエンドポイントを指定することはありません。バインディングは設定済みのキャリアを名前で選び、そのキャリアは呼び出しの対象 namespace を記載している必要があります。設定済みのキャリアを指定しないバインディングへの呼び出しは、それ以前のリリースでのすべてのキャリア呼び出しを含め、すぐに `invocable_carrier_unavailable` で失敗し、ワークフローはこれを捕捉できます。キャリアファイル、送信時の安全規則、制限については、Server リファレンスの [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) を参照してください。

@@ -234,7 +234,7 @@ take `cancellationPolicy`, `retryPolicy`, `executionTimeoutSeconds`,
 `runTimeoutSeconds` and `timeoutCleanupSeconds`. A child with a
 `retryPolicy` needs the Server's `child_workflow_retry_policy` capability,
 and the SDK refuses it before sending anything without one. See
-[TypeScript child workflows](../polyglot/typescript.md#child-workflows).
+[`ctx.child()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#child).
 
 </TabItem>
 </Tabs>

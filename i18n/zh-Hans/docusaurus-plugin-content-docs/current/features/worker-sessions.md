@@ -307,8 +307,8 @@ export function buildWorker(activities: ActivityImplementation<readonly never[],
 Worker 通过 `workerSessions` 选择启用：
 `capabilities` 列出它满足的要求，`maxConcurrentSessions` 限制它持有的会话数（默认为 10）。
 只运行工作流的 Worker 需要设置 `workerSessions: true`。在活动内部，
-`ctx.closeWorkerSession(reason)` 会关闭会话。本地活动不能使用会话路由。参见 TypeScript SDK 指南中的
-[Worker 会话](../polyglot/typescript.md#worker-sessions)。
+`ctx.closeWorkerSession(reason)` 会关闭会话。本地活动不能使用会话路由。参见 TypeScript API 参考中的
+[`WorkerSessionOptions`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkerSessionOptions/)。
 
 </TabItem>
 </Tabs>

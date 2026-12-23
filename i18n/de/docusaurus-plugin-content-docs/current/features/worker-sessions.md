@@ -349,8 +349,7 @@ Der Worker aktiviert sie mit `workerSessions`:
 Ein Worker, der nur den Workflow ausführt, braucht `workerSessions: true`.
 Innerhalb einer Aktivität schließt `ctx.closeWorkerSession(reason)` die
 Sitzung. Lokale Aktivitäten können kein Sitzungsrouting verwenden. Siehe
-[Worker-Sitzungen](../polyglot/typescript.md#worker-sessions) im
-TypeScript-SDK-Leitfaden.
+[`WorkerSessionOptions`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkerSessionOptions/) in der TypeScript-API-Referenz.
 
 </TabItem>
 </Tabs>

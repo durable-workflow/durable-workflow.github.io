@@ -280,8 +280,8 @@ const stage = await client.handle<string>('order-1042').query(currentStage);
 ```
 
 处理器读取重放后的工作流的变量，并同步返回答案。它不能修改状态。处理器失败时，
-客户端会抛出 `WorkflowQueryFailedError`。参见 TypeScript SDK 指南中的
-[查询](../polyglot/typescript.md#queries)。
+客户端会抛出 `WorkflowQueryFailedError`。参见 TypeScript API 参考中的
+[`ctx.setQueryHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setqueryhandler)。
 
 </TabItem>
 </Tabs>

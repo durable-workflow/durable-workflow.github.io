@@ -202,7 +202,7 @@ Server は遅延を整数秒で保存します。各 SDK は、コマンドを�
 場合は、推測せずにエラーを送出します。
 [リプレイ安全なワークフロー時刻](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow)を参照して
 ください。
-このような場合、TypeScript の時計は直前の値を保ちます。[ワークフロー時刻](../polyglot/typescript.md#workflow-time)を参照してください。
+このような場合、TypeScript の時計は直前の値を保ちます。[`ctx.now()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#now)を参照してください。
 
 ワークフロー時刻をイベントの順序付けに使わないでください。複数のイベントが同じ時刻を持つ
 ことがあります。イベントは[ワークフローストリーム](../polyglot/workflow-streams.md)の

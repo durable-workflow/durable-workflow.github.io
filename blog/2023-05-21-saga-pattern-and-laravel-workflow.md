@@ -1,6 +1,7 @@
 ---
 slug: saga-pattern-and-laravel-workflow
 title: "Saga Pattern and Workflow"
+description: "Book a flight, a hotel and a car, and cancel what is already booked when one step fails: the saga pattern in Laravel."
 authors:
   name: Richard
   title: Core Team
@@ -10,6 +11,12 @@ tags: [sagas, microservices]
 ---
 
 import ThemedImage from '@site/src/components/ThemedImage';
+
+:::note
+
+This post is about the `durable-workflow/workflow` package, which runs inside a Laravel application and now only gets security fixes. Today, [Laravel connects to the Durable Workflow Server](https://php.durable-workflow.com/frameworks/laravel/#run-a-first-workflow-in-a-new-laravel-app), and [an existing application can move there](/docs/laravel-adoption/).
+
+:::
 
 Suppose we are working on a Laravel application that offers trip booking. A typical trip booking involves several steps such as:
 
@@ -26,7 +33,7 @@ Prerequisites
 
 To follow this tutorial, you should:
 
-1.  Set up a local development environment for Workflow applications in PHP or use the sample app in a GitHub [codespace](https://github.com/durable-workflow/sample-app/tree/Laravel-12).
+1.  Set up a local development environment for Workflow applications in PHP or read the [sample app](https://github.com/durable-workflow/sample-app/tree/6016c9b1f7a5767107009eaf6eed5530061f1a1f).
 2.  Familiarize yourself with the basics of starting a Workflow project by reviewing the [documentation](https://durable-workflow.com/docs/laravel-adoption/).
 3.  Review the [Saga architecture pattern](https://microservices.io/patterns/data/saga.html).
 

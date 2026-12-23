@@ -283,7 +283,7 @@ ihn dann erneut. Rufen Sie `saga.compensate(failure)` selbst auf, wenn Sie den
 Fehlschlag in Ihrem eigenen `try`-Block abfangen. `addCompensation(name, fn)`
 registriert eine Funktion, die den Workflow-Kontext erhält und ihre eigenen
 dauerhaften Aufrufe ausführt, etwa einen Kind-Workflow. Siehe
-[Sagas](../polyglot/typescript.md#sagas) im TypeScript-SDK-Leitfaden.
+[`Saga`](https://typescript.durable-workflow.com/api/sdk/workflow/Saga/) in der TypeScript-API-Referenz.
 
 </TabItem>
 </Tabs>

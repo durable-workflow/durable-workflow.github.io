@@ -94,7 +94,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/namespaces" \
 
 CLI の `dw namespace:create` も同じことを行います。[Go](https://go.durable-workflow.com/sdk/client/#Client.CreateNamespace)、PHP、
 [Python](https://python.durable-workflow.com/guides/client/#namespaces-queues-and-maintenance)、[Rust](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#namespaces)、
-[TypeScript](./typescript.md#namespaces) の各 SDK の
+[TypeScript](https://typescript.durable-workflow.com/api/sdk/client/Client/#createnamespace) の各 SDK の
 クライアントも同様です。
 
 名前空間名は小文字に正規化され、英字、数字、ドット、アンダースコア、ダッシュを含められます。正規化後に一意です。たとえば `Production` を作成してから `production` を作ると、`reason: "namespace_already_exists"` の競合になります。

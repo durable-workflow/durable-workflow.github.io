@@ -200,6 +200,10 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 如果工作流正在等待一个组或一场竞速，而其中包含条件、信号或子工作流，它就收不到该请求。时间限制一到，Server 会直接结束工作流，不执行清理。
 
+要在期限内等待某个条件，请为条件设置[时间限制](./condition-waits.md#wait-with-a-time-limit)，而不是让它与定时器竞速。这样请求就能送达。
+
+不要等待一组条件，而是等待一个检查所有条件的条件。其他竞速需要用作用域包起来，并把清理放在屏蔽中，如[下面的示例](#cleanup-around-scope)所示。这在 PHP 和 Python 中可行；在 TypeScript 中，不含子工作流时可行；在 Rust 中，包含条件的竞速只有在工作流收到信号之前才可行。Go 不支持在作用域中竞速。
+
 :::
 
 ## 立即取消或终止 {#cancel-or-terminate}

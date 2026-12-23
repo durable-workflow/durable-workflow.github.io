@@ -232,8 +232,8 @@ A worker that runs workflows supports local activities; no opt-in is needed.
 A local activity runs only in the root scope and outside `ctx.all()` and
 other combinators, and its reference can't set a `taskQueue`, a
 `scheduleToStartTimeout` or the `abandon` cancellation policy. See
-[Local activities](../polyglot/typescript.md#local-activities) in the
-TypeScript SDK guide.
+[`ctx.localActivity()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#localactivity) in the
+TypeScript API reference.
 
 </TabItem>
 </Tabs>

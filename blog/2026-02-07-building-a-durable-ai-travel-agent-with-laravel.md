@@ -10,6 +10,12 @@ authors:
 tags: [ai, workflow, agents, tools]
 ---
 
+:::note
+
+This post is about the `durable-workflow/workflow` package, which runs inside a Laravel application and now only gets security fixes. Today, [Laravel connects to the Durable Workflow Server](https://php.durable-workflow.com/frameworks/laravel/#run-a-first-workflow-in-a-new-laravel-app), and [an existing application can move there](/docs/laravel-adoption/).
+
+:::
+
 A multi-booking AI conversation has a hard failure case: one reservation succeeds and the next fails. This tutorial combines the Laravel AI SDK with Durable Workflow so the conversation survives restarts and saga compensation cancels earlier bookings when a later booking fails.
 
 The failure path is visible in these execution logs:
@@ -227,7 +233,7 @@ It resets the pending arrays, passes the conversation history to the agent, prom
 
 ## The Workflow: Where It All Comes Together
 
-Here's the complete workflow. (You can also view it on [GitHub](https://github.com/durable-workflow/sample-app/blob/Laravel-12/app/Workflows/Ai/AiWorkflow.php).) Read it top to bottom. It's the entire orchestration layer:
+Here's the complete workflow. (You can also view it on [GitHub](https://github.com/durable-workflow/sample-app/blob/6016c9b1f7a5767107009eaf6eed5530061f1a1f/app/Workflows/Ai/AiWorkflow.php).) Read it top to bottom. It's the entire orchestration layer:
 
 ```php
 class AiWorkflow extends Workflow
@@ -565,23 +571,6 @@ The entire travel agent (AI conversation, multi-step bookings, saga compensation
 
 No state machine tables. No cleanup crons. No orphaned bookings. No scattered event listeners. Just a workflow that reads like the business requirements it implements.
 
-### Try It Now in Your Browser
+### The Code
 
-We’ve bundled this workflow into the official Workflow [Sample App](https://github.com/durable-workflow/sample-app/tree/Laravel-12).
-
-To try it:
-
-1. Open the sample-app repo's `Laravel-12` branch on GitHub
-2. Click **Code** → **Codespaces** → **Create codespace on Laravel-12**
-3. Wait for the environment to build
-4. Set your OPENAI_API_KEY in the .env
-5. Setup the app and start the queue worker:
-   ```bash
-   php artisan app:init
-   php artisan queue:work
-   ```
-6. In a second terminal:
-```bash
-php artisan app:ai
-```
-Note: You can optionally inject a failure at one of the booking steps by running it with the `--inject-failure` flag e.g. `php artisan app:ai --inject-failure flight`. Valid options are `hotel`, `flight` or `car`.
+The complete app from the time of this post is in the history of the [Sample App](https://github.com/durable-workflow/sample-app/tree/6016c9b1f7a5767107009eaf6eed5530061f1a1f).

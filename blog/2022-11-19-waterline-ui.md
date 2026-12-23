@@ -1,6 +1,7 @@
 ---
 slug: waterline-ui
 title: "Waterline: Elegant UI for Workflows"
+description: "Waterline shows the workflows of a Laravel application, their status and their errors."
 authors:
   name: Richard
   title: Core Team
@@ -9,8 +10,10 @@ authors:
 tags: [ui, horizon, queues, workflows]
 ---
 
-:::info V2 Update
-This post was written for Durable Workflow v1. For v2, the package name has changed from `durable-workflow/waterline` to `durable-workflow/waterline`. See the [migration guide](/docs/laravel-adoption/) for details.
+:::note
+
+This post is about the separate Waterline package for Laravel. Waterline is now part of the Durable Workflow Server: [turn it on with one setting](/docs/monitoring/#built-in-waterline).
+
 :::
 
 One of the pros to using workflows is that it makes monitoring easy. Using Waterline makes it even easier!

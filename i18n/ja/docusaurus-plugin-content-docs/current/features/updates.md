@@ -24,6 +24,9 @@ Worker がそれを実行に適用し、呼び出し元はハンドラーの結�
 [シグナル](./signals.md)を、状態を変更せずに読み取るには[クエリ](./queries.md)を使って
 ください。
 
+ワークフローが[レース](./concurrency.md#selection)の中で入力を待っている場合は、シグナルを送ってください。
+更新ではレースが終わりません。
+
 ## Server が記録するものと拒否するもの {#what-the-server-records-and-refuses}
 
 更新は、[コントロールプレーン](../polyglot/server-api-reference.md#workflow-commands)の
@@ -370,8 +373,8 @@ const noteCount = await client
 
 ハンドラーはワークフローの変数を変更し、結果を返します。async にできますが、永続的な呼び出しを
 await することはできません。`handle.update()` は完了を待ち、リクエスト ID を渡さなかった場合は
-ランダムなリクエスト ID を送信します。TypeScript SDK ガイドの
-[更新](../polyglot/typescript.md#updates)を参照してください。
+ランダムなリクエスト ID を送信します。TypeScript API リファレンスの
+[`ctx.setUpdateHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setupdatehandler)を参照してください。
 
 </TabItem>
 </Tabs>

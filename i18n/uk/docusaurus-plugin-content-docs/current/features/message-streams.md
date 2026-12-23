@@ -284,8 +284,7 @@ export async function append(client: Client): Promise<void> {
 очікують окремо: воно не може бути учасником `ctx.all()` чи `ctx.race()`.
 `handle.appendMessage(stream, messageId, ...args)` повертає
 `MessageAppendReceipt` з `outcome`, `position` і `cursorPosition`. Див.
-[Потоки повідомлень](../polyglot/typescript.md#message-streams) у посібнику з
-TypeScript SDK.
+[`MessageStream`](https://typescript.durable-workflow.com/api/sdk/workflow/MessageStream/) у довіднику TypeScript API.
 
 </TabItem>
 </Tabs>

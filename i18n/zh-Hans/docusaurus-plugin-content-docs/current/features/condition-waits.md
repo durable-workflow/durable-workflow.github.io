@@ -191,7 +191,7 @@ export const orderApproval = defineWorkflow(
 );
 ```
 
-如果截止时间先到，带 `timeout` 的 `ctx.waitForSignal()` 解析为 `null`，`ctx.condition(key, predicate, { timeout })` 解析为 `false`。两种超时都以整秒为单位。参见 TypeScript SDK 指南中的[定时器和条件](../polyglot/typescript.md#timers)。
+如果截止时间先到，带 `timeout` 的 `ctx.waitForSignal()` 解析为 `null`，`ctx.condition(key, predicate, { timeout })` 解析为 `false`。两种超时都以整秒为单位。参见 TypeScript API 参考中的[`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition)。
 
 </TabItem>
 </Tabs>

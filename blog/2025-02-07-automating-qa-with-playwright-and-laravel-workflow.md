@@ -1,6 +1,7 @@
 ---
 slug: automating-qa-with-playwright-and-laravel-workflow
 title: "Automating QA with Playwright and Workflow"
+description: "Catch console errors and record a video with Playwright, as a Laravel workflow."
 authors:
   name: Richard
   title: Core Team
@@ -11,6 +12,12 @@ tags: [playwright, workflow, automation, qa, testing]
 
 import ThemedImage from '@site/src/components/ThemedImage';
 
+:::note
+
+This post is about the `durable-workflow/workflow` package, which runs inside a Laravel application and now only gets security fixes. Today, [Laravel connects to the Durable Workflow Server](https://php.durable-workflow.com/frameworks/laravel/#run-a-first-workflow-in-a-new-laravel-app), and [an existing application can move there](/docs/laravel-adoption/).
+
+:::
+
 ![playwright](https://miro.medium.com/v2/resize:fit:300/format:webp/1*b6eXVs5J3aRNzYAiqnS9Vw.png)
 
 Have you ever spent hours tracking down a frontend bug that only happens in production? When working with web applications, debugging frontend issues can be challenging. Console errors and unexpected UI behaviors often require careful inspection and reproducible test cases. Wouldn’t it be great if you could automate this process, capture errors, and even record a video of the session for later analysis?
@@ -20,7 +27,6 @@ With **Playwright** and **Workflow**, you can achieve just that! In this post, I
 *   Loads a webpage and captures console errors.
 *   Records a video of the session.
 *   Converts the video to an MP4 format for easy sharing.
-*   Runs seamlessly in a **GitHub Codespace**.
 
 ## The Stack
 
@@ -184,26 +190,9 @@ class ConvertVideoActivity extends Activity
 }
 ```
 
-## Try It Now in Your Browser
+## The code
 
-You don’t need to set up anything on your local machine. Everything is already configured in the Workflow [Sample App](https://github.com/durable-workflow/sample-app/tree/Laravel-12).
-
-To try it:
-
-1. Open the sample-app repo's `Laravel-12` branch on GitHub
-2. Click **Code** → **Codespaces** → **Create codespace on Laravel-12**
-3. Wait for the environment to build
-4. Setup the app and start the queue worker:
-   ```bash
-   php artisan app:init
-   php artisan queue:work
-   ```
-5. In a second terminal:
-```bash
-php artisan app:playwright
-```
-
-That’s it! The workflow will execute, capture console errors, record a video, and convert it to MP4. You can find the video in the videos folder. Take a look at the sample app’s README.md for more information on other workflows and how to view the Waterline UI.
+The complete app from the time of this post is in the history of the [Sample App](https://github.com/durable-workflow/sample-app/tree/6016c9b1f7a5767107009eaf6eed5530061f1a1f).
 
 ## Conclusion
 

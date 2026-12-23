@@ -265,8 +265,8 @@ console.log((await handle.describe()).raw['memo']);
 ```
 
 Опис workflow містить memo у своїх сирих (raw) полях. Див.
-[Побічні ефекти, версіонування та метадані](../polyglot/typescript.md#versioning)
-у посібнику з TypeScript SDK.
+[`ctx.upsertMemo()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#upsertmemo)
+у довіднику TypeScript API.
 
 </TabItem>
 </Tabs>

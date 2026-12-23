@@ -25,6 +25,9 @@ aceptó y aplicó la entrada, como al añadir un artículo a un pedido abierto. 
 una [señal](./signals.md) cuando basta con un recibo, y una
 [consulta](./queries.md) para leer el estado sin cambiarlo.
 
+Si el workflow espera la entrada en una [carrera](./concurrency.md#selection), envía una señal. Una
+actualización no termina la carrera.
+
 ## Qué registra y qué rechaza el Server {#what-the-server-records-and-refuses}
 
 Una actualización es `POST /api/workflows/{workflowId}/update/{updateName}` en
@@ -389,8 +392,7 @@ const noteCount = await client
 El manejador cambia las variables del workflow y devuelve el resultado. Puede ser
 asíncrono, pero no puede esperar una llamada durable. `handle.update()` espera
 la finalización y envía un ID de petición aleatorio cuando no pasas ninguno.
-Consulta [Actualizaciones](../polyglot/typescript.md#updates) en la guía del SDK
-de TypeScript.
+Consulta [`ctx.setUpdateHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setupdatehandler) en la referencia de la API de TypeScript.
 
 </TabItem>
 </Tabs>

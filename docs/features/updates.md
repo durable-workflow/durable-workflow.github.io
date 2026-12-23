@@ -24,6 +24,9 @@ needs to know that the workflow accepted and applied the input, such as adding
 an item to an open order. Use a [signal](./signals.md) when a receipt is
 enough, and a [query](./queries.md) to read state without changing it.
 
+If the workflow waits for the input in a [race](./concurrency.md#selection), send a signal.
+An update doesn't end the race.
+
 ## What the Server records and refuses {#what-the-server-records-and-refuses}
 
 An update is `POST /api/workflows/{workflowId}/update/{updateName}` on the
@@ -375,7 +378,7 @@ const noteCount = await client
 The handler changes the workflow's variables and returns the result. It can be
 async but can't await a durable call. `handle.update()` waits for completion
 and sends a random request ID when you don't pass one. See
-[Updates](../polyglot/typescript.md#updates) in the TypeScript SDK guide.
+[`ctx.setUpdateHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setupdatehandler) in the TypeScript API reference.
 
 </TabItem>
 </Tabs>

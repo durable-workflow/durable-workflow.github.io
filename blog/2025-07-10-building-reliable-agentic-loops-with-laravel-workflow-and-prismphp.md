@@ -1,6 +1,7 @@
 ---
 slug: building-reliable-agentic-loops-with-laravel-workflow-and-prismphp
 title: "Building Reliable Agentic Loops with Workflow and PrismPHP"
+description: "Build an AI loop with PrismPHP and a Laravel workflow that checks each answer and asks again until it is valid."
 authors:
   name: Richard
   title: Core Team
@@ -8,6 +9,12 @@ authors:
   image_url: https://github.com/rmcdaniel.png
 tags: [ai, workflow, agents, agentic]
 ---
+
+:::note
+
+This post is about the `durable-workflow/workflow` package, which runs inside a Laravel application and now only gets security fixes. Today, [Laravel connects to the Durable Workflow Server](https://php.durable-workflow.com/frameworks/laravel/#run-a-first-workflow-in-a-new-laravel-app), and [an existing application can move there](/docs/laravel-adoption/).
+
+:::
 
 ![captionless image](https://raw.githubusercontent.com/prism-php/prism/main/assets/prism-logo.webp)
 
@@ -18,8 +25,6 @@ In this post, we’ll show how to use Workflow + Prism to create an agentic loop
 - Generates structured data using an LLM
 - Validates the result against custom rules
 - Retries automatically until the result passes
-
-You can try this exact workflow right now in your browser with no setup or coding required. Just click the button in the Workflow [Sample App](https://github.com/durable-workflow/sample-app/tree/Laravel-12) and launch a GitHub Codespace to run it.
 
 ### What We’re Building
 
@@ -164,27 +169,9 @@ This design pattern is what you’d call a reliable agentic loop:
 
 It’s perfect for AI applications where accuracy, safety, and traceability are required.
 
-### Try It Now in Your Browser
+### The Code
 
-We’ve bundled this workflow into the official Workflow [Sample App](https://github.com/durable-workflow/sample-app/tree/Laravel-12).
-
-To try it:
-
-1. Open the sample-app repo's `Laravel-12` branch on GitHub
-2. Click **Code** → **Codespaces** → **Create codespace on Laravel-12**
-3. Wait for the environment to build
-4. Set your OPENAI_API_KEY in the .env
-5. Setup the app and start the queue worker:
-   ```bash
-   php artisan app:init
-   php artisan queue:work
-   ```
-6. In a second terminal:
-```bash
-php artisan app:prism
-```
-
-You will see the queue working and eventually see the validated output.
+The complete app from the time of this post is in the history of the [Sample App](https://github.com/durable-workflow/sample-app/tree/6016c9b1f7a5767107009eaf6eed5530061f1a1f).
 
 ### Where to Go From Here
 You can easily adapt this pattern to:

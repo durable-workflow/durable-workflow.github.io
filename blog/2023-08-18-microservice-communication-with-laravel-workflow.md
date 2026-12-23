@@ -1,6 +1,7 @@
 ---
 slug: microservice-communication-with-laravel-workflow
 title: "Microservice Communication with Workflow"
+description: "Run a workflow in one Laravel service and its activities in another, over a shared queue."
 authors:
   name: Richard
   title: Core Team
@@ -8,6 +9,12 @@ authors:
   image_url: https://github.com/rmcdaniel.png
 tags: [microservices, workflow, communication, distributed-systems]
 ---
+
+:::note
+
+This post is about the `durable-workflow/workflow` package, which runs inside a Laravel application and now only gets security fixes. Today, [Laravel connects to the Durable Workflow Server](https://php.durable-workflow.com/frameworks/laravel/#run-a-first-workflow-in-a-new-laravel-app), and [an existing application can move there](/docs/laravel-adoption/).
+
+:::
 
 In the evolving landscape of microservices, communication has always been a focal point. Microservices can interact in various ways, be it through HTTP/REST calls, using messaging protocols like RabbitMQ or Kafka, or even employing more recent technologies like gRPC. Yet, regardless of the communication method, the goal remains the same: seamless, efficient, and robust interactions. Today, we’ll explore how Workflow can fit into this picture and optimize the communication between microservices in a unique way.
 

@@ -274,7 +274,7 @@ export async function append(client: Client): Promise<void> {
 `messageId`、`position`、`args` があります。受信は単独で await し、`ctx.all()` や
 `ctx.race()` のメンバーにはできません。`handle.appendMessage(stream, messageId, ...args)` は、
 `outcome`、`position`、`cursorPosition` を持つ `MessageAppendReceipt` を返します。
-TypeScript SDK ガイドの[メッセージストリーム](../polyglot/typescript.md#message-streams)を
+TypeScript API リファレンスの[`MessageStream`](https://typescript.durable-workflow.com/api/sdk/workflow/MessageStream/)を
 参照してください。
 
 </TabItem>

@@ -204,8 +204,7 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 Un fallo de actividad es un `ActivityFailure` con `activityType`,
 `failureType`, `nonRetryable`, `details` y `timeoutKind`. Un fallo de workflow
 hijo es un `ChildWorkflowFailure`, y un ámbito cancelado lanza
-`CancelledError`. Consulta [Errores](./polyglot/typescript.md#errors) en la
-guía del SDK de TypeScript.
+`CancelledError`. Consulta [`WorkflowFailedError`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowFailedError/) en la referencia de la API de TypeScript.
 
 </TabItem>
 </Tabs>
@@ -507,8 +506,8 @@ El Server compara las definiciones por revisión, así que el run debe haberse
 iniciado desde un workflow definido con `defineWorkflow(name, run, { revision })`,
 y los workers de su cola deben seguir registrando esa revisión. Un workflow
 definido sin revisión sigue ejecutándose, pero el Server se niega a hacer
-redrive de él. Consulta [Redrive y repair](./polyglot/typescript.md#redrive-and-repair)
-en la guía del SDK de TypeScript.
+redrive de él. Consulta [`handle.redrive()`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowHandle/#redrive)
+en la referencia de la API de TypeScript.
 
 </TabItem>
 </Tabs>
@@ -670,7 +669,7 @@ causas y no anuncia nada, de modo que los productores no envían ninguna.
 | PHP | 3.53.0 y posteriores | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 y posteriores | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 y posteriores | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
-| TypeScript | 0.6.0 y posteriores | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
+| TypeScript | 0.6.0 y posteriores | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
 
 ### Desplegar las cadenas de causas {#cause-chain-rollout}
 

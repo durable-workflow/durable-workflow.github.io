@@ -246,8 +246,7 @@ test('charges the order', async () => {
 процесі й пропускає затримки timer-ів і повторних спроб. Handle надсилає signal-и,
 query, update і скасування. Activity без реалізації та без фіктивної заміни
 призводить до невдачі тесту. Див.
-[Тестування workflows у процесі](./polyglot/typescript.md#in-process-tests) у
-посібнику з TypeScript SDK.
+[`WorkflowTestEnvironment`](https://typescript.durable-workflow.com/api/sdk/testing/WorkflowTestEnvironment/) у довіднику TypeScript API.
 
 </TabItem>
 </Tabs>
@@ -441,8 +440,8 @@ if (result.outcome === 'nondeterminism') {
 
 Якщо крок відрізняється, `outcome` має значення `nondeterminism`, а повідомлення
 називає записаний крок. `replay()` також приймає те, що повертає
-`WorkflowHandle.history()`. Див. [Тести replay](./polyglot/typescript.md#replay)
-у посібнику з TypeScript SDK.
+`WorkflowHandle.history()`. Див. [`replay()`](https://typescript.durable-workflow.com/api/sdk/testing/)
+у довіднику TypeScript API.
 
 </TabItem>
 </Tabs>

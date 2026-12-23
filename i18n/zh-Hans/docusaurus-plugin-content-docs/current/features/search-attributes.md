@@ -278,9 +278,9 @@ console.log(charged.workflows.map((run) => run.workflowId));
 
 TypeScript SDK 在启动时和从工作流代码中设置搜索属性，并通过 `client.listWorkflows()` 或
 `client.workflows()` 按搜索属性筛选工作流列表。它不注册属性。
-该操作请使用其他 SDK 的客户端、CLI 或 HTTP API。参见 TypeScript SDK 指南中的
-[副作用、版本控制和元数据](../polyglot/typescript.md#versioning)和
-[列出工作流](../polyglot/typescript.md#list-workflows)。
+该操作请使用其他 SDK 的客户端、CLI 或 HTTP API。参见 TypeScript API 参考中的
+[`ctx.upsertSearchAttributes()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#upsertsearchattributes)和
+[`client.listWorkflows()`](https://typescript.durable-workflow.com/api/sdk/client/Client/#listworkflows)。
 
 </TabItem>
 </Tabs>

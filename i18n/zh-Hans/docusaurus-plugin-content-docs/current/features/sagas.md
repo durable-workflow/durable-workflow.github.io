@@ -246,8 +246,7 @@ export const bookTrip = defineWorkflow('trip.book', async (ctx, tripId: string) 
 `run()` 会补偿正向函数抛出的任何失败，包括取消请求带来的 `CancelledError`，
 然后重新抛出它。当你在自己的 `try` 块中捕获失败时，请自行调用
 `saga.compensate(failure)`。`addCompensation(name, fn)` 注册一个函数，它接收
-工作流上下文并发起自己的持久调用，例如一个子工作流。参见 TypeScript SDK
-指南中的 [Saga](../polyglot/typescript.md#sagas)。
+工作流上下文并发起自己的持久调用，例如一个子工作流。参见 TypeScript API 参考中的 [`Saga`](https://typescript.durable-workflow.com/api/sdk/workflow/Saga/)。
 
 </TabItem>
 </Tabs>

@@ -282,8 +282,7 @@ início](https://go.durable-workflow.com/sdk/client/#StartOptions) na
 documentação do Go. Consulte [Limpeza de tempo limite e orçamento de
 histórico](https://php.durable-workflow.com/build/failures-retries/#reserve-cleanup-time-before-a-timeout) para PHP. Em
 TypeScript, a espera do workflow rejeita com um `CancelledError` cujo
-`cancellationCause` é `'timeout'`; consulte [Limpeza acionada pelo
-prazo](../polyglot/typescript.md#timeout-cleanup) no guia do SDK de TypeScript.
+`cancellationCause` é `'timeout'`; consulte [`timeoutCleanupSeconds`](https://typescript.durable-workflow.com/api/sdk/client/StartWorkflowOptions/#timeoutcleanupseconds) na referência da API de TypeScript.
 
 ## Lease da tarefa de workflow {#workflow-task-lease}
 

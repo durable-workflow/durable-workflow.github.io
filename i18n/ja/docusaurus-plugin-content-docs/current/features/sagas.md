@@ -252,7 +252,7 @@ export const bookTrip = defineWorkflow('trip.book', async (ctx, tripId: string) 
 補償してから、それを再スローします。自分の `try` ブロックで失敗を捕捉した場合は、
 `saga.compensate(failure)` を自分で呼び出します。`addCompensation(name, fn)` は、ワークフロー
 コンテキストを受け取り、子ワークフローなどの永続的な呼び出しを自ら行う関数を登録します。
-TypeScript SDK ガイドの [Saga](../polyglot/typescript.md#sagas) を参照してください。
+TypeScript API リファレンスの [`Saga`](https://typescript.durable-workflow.com/api/sdk/workflow/Saga/) を参照してください。
 
 </TabItem>
 </Tabs>

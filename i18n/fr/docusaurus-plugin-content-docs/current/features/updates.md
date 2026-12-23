@@ -25,6 +25,9 @@ workflow a accepté et appliqué l’entrée, par exemple pour ajouter un articl
 une commande ouverte. Utilisez un [signal](./signals.md) quand un reçu suffit,
 et une [requête de lecture](./queries.md) pour lire l’état sans le modifier.
 
+Si le workflow attend l’entrée dans une [course](./concurrency.md#selection), envoyez un signal. Une
+mise à jour ne termine pas la course.
+
 ## Ce que le Server enregistre et refuse {#what-the-server-records-and-refuses}
 
 Une mise à jour est un `POST /api/workflows/{workflowId}/update/{updateName}`
@@ -392,8 +395,7 @@ Le gestionnaire modifie les variables du workflow et renvoie le résultat. Il
 peut être asynchrone, mais ne peut pas attendre un appel durable.
 `handle.update()` attend la complétion et envoie un identifiant de requête
 aléatoire si vous n’en passez pas. Consultez
-[Mises à jour](../polyglot/typescript.md#updates) dans le guide du SDK
-TypeScript.
+[`ctx.setUpdateHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setupdatehandler) dans la référence de l’API TypeScript.
 
 </TabItem>
 </Tabs>

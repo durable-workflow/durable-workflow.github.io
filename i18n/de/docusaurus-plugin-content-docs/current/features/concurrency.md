@@ -231,7 +231,7 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 Ein Mitglied ist ein dauerhafter Aufruf im selben Bereich oder ein Zweig
 `(m) => ...`, der genau einen dauerhaften Aufruf über `m` macht. Ein Zweig, der
 einen zweiten Aufruf macht, wird mit `group_member_extra_call` abgelehnt. Siehe
-[Parallele Gruppen in TypeScript](../polyglot/typescript.md#parallel-groups).
+[`ctx.all()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#all).
 
 </TabItem>
 </Tabs>
@@ -446,6 +446,11 @@ Signalwarten läuft weiter: das Kind unter seiner Parent-Close-Richtlinie und da
 Signalwarten, bis ein späteres Warten auf dasselbe Signal das nächste Signal erhält. Nur
 eine unterlegene Aktivität oder ein unterlegener Timer kann über sein Handle
 abgebrochen werden.
+
+Für eine Freigabe mit Frist brauchen Sie keinen Wettlauf. Geben Sie der Bedingung ein
+[Zeitlimit](./condition-waits.md#wait-with-a-time-limit). Kommt eine Freigabe doch in einem
+Wettlauf an, senden Sie sie als [Signal](./signals.md) und nicht als Update: Ein Update beendet
+den Wettlauf nicht, und der Workflow wartet weiter.
 
 ### Unterlegene beim Schließen des Laufs {#selection-losers-at-close}
 
