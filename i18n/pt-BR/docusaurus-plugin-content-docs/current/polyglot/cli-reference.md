@@ -81,6 +81,11 @@ executando o código de workflows e atividades separadamente. Use-o apenas para
 desenvolvimento local; para qualquer ambiente compartilhado, execute um Server
 publicado.
 
+A partir do `dw` 2.40.0, ele oferece aos workers os mesmos recursos que o Server
+publicado da mesma versão com as configurações padrão. Só as configurações de
+Avro JSON diferem: aqui elas estão ativadas, para os scripts do
+[`dw scaffold`](#scaffold).
+
 ```bash
 dw server:start-dev
 dw server:start-dev --port=9000 --data-dir=./workflow-data
@@ -205,7 +210,7 @@ runtime, não no arquivo de perfil.
 | `dw workflow:describe <workflow-id>` | Descreve a execução atual ou selecionada. | `--run-id`, `--follow`, `--json` |
 | `dw workflow:list-runs <workflow-id>` | Lista execuções de uma instância. | `--json` |
 | `dw workflow:show-run <workflow-id> <run-id>` | Mostra uma execução. | `--follow`, `--json` |
-| `dw workflow:history <workflow-id> <run-id>` | Lê eventos do histórico da execução. | `--follow`, `--page-size`, `--json` |
+| `dw workflow:history <workflow-id> [<run-id>]` | Lê eventos do histórico da execução. Sem o ID da execução, lê a execução atual (`dw` 2.40.0 ou posterior). | `--follow`, `--page-size`, `--json` |
 | `dw workflow:history-export <workflow-id> <run-id>` | Exporta o pacote de histórico da execução. Payloads externos permanecem como referências. | `--output-file`, opções globais |
 | `dw workflow:history-archive <workflow-id> <run-id> <directory>` | Grava um arquivo autossuficiente verificado de uma execução encerrada, incluindo os bytes de cada payload externo (Server native). | `--hold-ttl`, `--json`, opções globais |
 | `dw workflow:history-archive-check <directory>` | Verifica um arquivo de histórico apenas a partir dos arquivos que o compõem. | `--json` |
@@ -572,27 +577,74 @@ cliente precisam, cada um, de uma configuração de
 [entrada do cliente](/docs/polyglot/avro-json-workers/#client-input). Um script
 indica qualquer configuração que lhe falte.
 
+O `dw scaffold` mostra as configurações de que um script precisa. Um worker de
+workflow pode esperar um sinal sem a configuração de `signal` do cliente. Nesse
+caso, envie o sinal com um SDK ou com o `dw`:
+
+```bash
+dw workflow:signal order-1 approval --input='[true]'
+```
+
 **A função que você edita.** O `handle()` de um worker de atividade recebe os
 argumentos da atividade e devolve o resultado dela. Em bash, ele os recebe como
-um array JSON em `$1` e imprime o resultado como JSON, e a atividade falha quando
-um comando falha, com o stderr como mensagem. Em Python, ele recebe e retorna
-valores Python, e a atividade falha quando a função lança uma exceção. O
+um array JSON em `$1` e imprime o resultado como JSON, e a atividade falha
+quando um comando falha, com o stderr como mensagem. Em Python, ele recebe e
+retorna valores Python, e a atividade falha quando a função lança uma exceção. O
 `handle()` de um worker de workflow recebe os argumentos e os resultados obtidos
-até o momento e devolve o próximo passo: uma atividade, um resultado ou uma
-falha.
+até o momento e devolve o próximo passo:
 
-**Mudar as etapas.** Espere as execuções abertas terminarem antes de mudar as
-etapas no `handle()` de um worker de workflow, ou dê outro tipo ao workflow
-alterado. O arquivo conta os resultados para achar a próxima etapa, então uma
-execução aberta que encontra outras etapas pode repetir uma atividade e terminar
-com um resultado errado.
+| Passo | O resultado dele, para a próxima chamada |
+| --- | --- |
+| `{"activity": "charge", "arguments": [25]}` | O que a atividade retornou |
+| `{"signal": "approval"}` | O array dos argumentos do sinal, por exemplo `[true]` |
+| `{"signal": "approval", "timeout_seconds": 300}` | O mesmo, ou `null` quando o tempo se esgotou |
+| `{"sleep_seconds": 60}` | `null` |
+| `{"complete": value}` ou `{"fail": "message"}` | O workflow termina |
+
+Os passos `signal` e `sleep_seconds` exigem o `dw` 2.40.0 ou posterior.
+
+Este workflow cobra um pedido assim que alguém o aprova:
+
+```bash
+handle() {
+  jq -c '.arguments[0] as $order | .results as $results
+    | if ($results | length) == 0 then {signal: "approval", timeout_seconds: 300}
+      elif $results[0] != [true] then {complete: "not approved"}
+      elif ($results | length) == 1 then {activity: "charge", arguments: [$order]}
+      else {complete: $results[1]} end' <<<"$1"
+}
+```
+
+```bash
+./client.sh signal order-1 approval '[true]'
+```
+
+Um sinal que chega antes do seu passo não se perde. Cada passo pega o sinal mais
+antigo com o seu nome que ainda não foi usado. Um worker que reinicia continua a
+mesma espera, e o tempo não recomeça.
+
+**Cancelamento.** Depois de uma solicitação de cancelamento, o worker encerra a
+execução como cancelada, seja qual for o passo que espera, e não chama
+`handle()` de novo. Uma atividade que já está em execução não é interrompida,
+mas o resultado dela é descartado.
+
+**Mudar os passos.** Uma execução mantém os passos com que começou. Se o nome ou
+o tipo de um passo concluído for diferente do que `handle()` informa agora, o
+worker não agenda nada e diz qual é o passo, e a execução continua aberta.
+Restaure os passos antigos e reinicie o script para que ela continue. Para usar
+passos novos, espere as execuções abertas terminarem ou use outro tipo de
+workflow. Um script gerado pelo `dw` 2.39.0 não verifica isso: gere-o de novo com
+`--force`.
 
 **Novas tentativas.** Quem decide quantas vezes uma atividade é tentada é o
 workflow, não o worker. Sem uma `retry_policy`, uma atividade tem uma única
-tentativa, então uma atividade cujo worker é morto falha. O worker de workflow
-gerado mostra como permitir mais. Enquanto `handle()` é executado, o worker
-renova sua reserva da atividade. Com Ctrl+C ou SIGTERM, ele primeiro termina a
-atividade e informa o resultado.
+tentativa, então ela falha se o worker for morto. O passo gerado permite três
+tentativas e tem um timeout de heartbeat de 10 segundos, para que um worker morto
+seja notado logo. Remova a `retry_policy` dele se o trabalho não pode ser feito
+duas vezes, como um pagamento. Enquanto o `handle()` de um worker de
+atividade é executado, o worker renova
+seu lease da atividade. Com Ctrl+C ou SIGTERM, ele primeiro termina a atividade
+e informa o resultado.
 
 **Tipos de valores.** Os valores mantêm seu tipo, e os mapas, a ordem de seus
 membros. Python usa `int`, `float`, `str` e `bytes`. Em bash e nas linhas de
@@ -607,13 +659,13 @@ comando dos dois clientes:
 O `start` de um cliente envia JSON simples. Ele não consegue carregar bytes, e um
 objeto vazio, `{}`, chega ao workflow como um array vazio.
 
-**Quando usar um SDK.** Um worker de workflow gerado serve para uma série fixa de
-atividades. Ele não faz replay do código do workflow, então sinais,
-temporizadores, passos paralelos, workflows filhos e mudanças versionadas
-precisam de um SDK. O mesmo vale para valores maiores que o limiar de
-[armazenamento externo de payloads](/docs/features/external-payload-storage/) do
-namespace, que esses scripts não conseguem ler. Eles param com uma mensagem
-quando encontram um.
+**Quando usar um SDK.** Um worker de workflow gerado serve para uma série de
+atividades e esperas. Ele não faz replay do código do workflow, então consultas,
+atualizações, passos paralelos, workflows filhos, mudanças versionadas e a
+limpeza depois de uma falha ou de um cancelamento precisam de um SDK. O mesmo
+vale para valores maiores que o limiar de [armazenamento externo de
+payloads](/docs/features/external-payload-storage/) do namespace, que esses
+scripts não conseguem ler. Eles param com uma mensagem quando encontram um.
 
 ## Comandos do protocolo de workers {#worker-protocol-commands}
 

@@ -31,6 +31,10 @@ Sample App містить стандартні застосунки, по одн
 | [`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel) | Rust | Laravel for Rust |
 | [`typescript-fastify`](https://github.com/durable-workflow/sample-app/tree/main/apps/typescript-fastify) | TypeScript | Fastify |
 
+Кожен workflow також скасовує те, що вже зробив. Якщо оплата не вдалася або
+замовлення скасовано, він звільняє зарезервований товар. Див.
+[Saga](/docs/features/sagas/).
+
 Клонуйте репозиторій або
 [відкрийте його в GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main),
 а потім запустіть застосунок через `scripts/dev`:
@@ -43,10 +47,12 @@ scripts/dev python-django  # the Server, then the app and its worker
 Server також надає Waterline, інтерфейс для workflow, за адресою
 `http://localhost:8080/waterline/`. Увійдіть із токеном `dev-token`.
 
-У репозиторії також є [worker на bash, curl і jq](https://github.com/durable-workflow/sample-app/tree/main/scaffold),
-створений за допомогою [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold). Він
-показує, що будь-яка мова, яка вміє працювати з HTTP, може виконувати workflow.
-Він охоплює лише ту частину workflow замовлення, яка не потребує схвалення.
+У репозиторії також є [worker на bash, curl і
+jq](https://github.com/durable-workflow/sample-app/tree/main/scaffold),
+створений за допомогою [`dw scaffold`](/docs/polyglot/cli-reference/#scaffold).
+Він показує, що будь-яка мова, яка вміє працювати з HTTP, може виконувати
+workflow. Він виконує той самий workflow замовлення, але без вебсторінки. Після
+невдалої оплати чи скасування він не звільняє товар, бо для цього потрібен SDK.
 Запустіть його командою `scripts/dev scaffold`.
 
 README кожного застосунку перелічує файли, з яких варто почати читання.
