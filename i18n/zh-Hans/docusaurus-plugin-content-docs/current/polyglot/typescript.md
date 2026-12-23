@@ -184,7 +184,7 @@ test('an order gets its label', async () => {
 | `HTTP 409 (instance_already_started)` | 每次启动工作流都使用新的 `workflowId`。 |
 | `workflow "..." waits: no worker ...` | 启动 Worker。如果它已在运行，请将消息中的名称与你自己的进行比较：`taskQueue`，以及工作流或活动的名称。 |
 | 客户端一直等待，Worker 输出 `workflow task failed` | 修正消息指出的问题，然后重启 Worker。运行会自行继续。 |
-| `workflow task failed`，并带有 `NondeterminismError` | 你修改了有未关闭运行的工作流的代码。请使用 [`ctx.patched()`](../features/versioning.md) 为这些运行保留旧步骤，重启 Worker，然后[修复该运行](../features/versioning.md#blocked-run)。 |
+| `workflow task failed`，并带有 `NondeterminismError` | 你修改了有未关闭运行的工作流的代码。请使用 [`ctx.patched()`](../features/versioning.md) 为这些运行保留旧步骤，并重启 Worker。[运行会自行继续](../features/versioning.md#blocked-run)。 |
 | Worker 输出 `activity attempt failed` | 消息中的 `next` 表明是否还会再次尝试。活动的 `retryPolicy` 决定尝试的次数。 |
 
 ## TypeScript SDK 文档中的更多内容 {#more}

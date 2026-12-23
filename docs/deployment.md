@@ -40,7 +40,7 @@ commands.
 | --- | --- | --- |
 | SQLite | built in | One Server, trying things out |
 | PostgreSQL | 17 and 18 | Production |
-| MySQL | 8.0 and 8.4 | Production. It needs [one extra setting](./polyglot/server.md#published-image-mysql) |
+| MySQL | 8.0 and 8.4 | Production |
 | MariaDB | 10.11 | When you already run it. Test it with your load first |
 
 Take a version that its vendor still maintains. We don't test TiDB, Vitess, PlanetScale and
@@ -144,19 +144,11 @@ With several Servers, [replace one after the other](./polyglot/worker-build-id-r
    ```
 
 2. Make a backup. It's the only way back, because an older Server refuses the new schema.
-3. Change `DW_SERVER_IMAGE` in the settings, and upgrade the schema once:
+3. Change `DW_SERVER_IMAGE` in the settings, and start the Server as above. It upgrades the
+   schema itself.
 
-   ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
-   ```
-
-   You can skip versions. The command does all steps in between. If it's interrupted, run
-   it again.
-4. Start the Server as above.
-
-A Server never changes an existing schema by itself. If you forget step 3, it stops with
-`native_schema_upgrade_required`, and nothing is lost.
+You can skip versions. Only a version before 3.59.0 first needs
+[a step with Server 3.75.1](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older).
 
 ## Kubernetes {#helm-chart-for-kubernetes}
 

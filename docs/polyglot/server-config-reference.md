@@ -91,7 +91,8 @@ The Server also reads these settings:
 - `DW_VIEWER_TOKEN`: a read-only `viewer` token. It must differ from every
   other token.
 - `DW_WATERLINE_ENABLED` (default `false`), `DW_WATERLINE_PATH` (default
-  `/waterline`), `DW_WATERLINE_COOKIE_SECURE` (default `true`),
+  `/waterline`), `DW_WATERLINE_COOKIE_SECURE` (by default `false` only
+  for a page on `http://localhost`),
   `DW_WATERLINE_SESSION_TTL_SECONDS` (default `28800`),
   `DW_WATERLINE_SESSION_IDLE_SECONDS` (default `1800`),
   `DW_WATERLINE_ENV_NAME` and `DW_WATERLINE_ENV_COLOR` (older names

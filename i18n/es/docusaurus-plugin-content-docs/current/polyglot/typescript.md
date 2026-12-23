@@ -221,7 +221,7 @@ cadenas ISO 8601, porque un `Date` se rechaza.
 | `HTTP 409 (instance_already_started)` | Inicia cada workflow con un `workflowId` nuevo. |
 | `workflow "..." waits: no worker ...` | Inicia el worker. Si ya está en marcha, compara los nombres del mensaje con los tuyos: la `taskQueue` y el nombre del workflow o de la actividad. |
 | El cliente espera y el worker muestra `workflow task failed` | Corrige lo que indica el mensaje y reinicia el worker. La ejecución continúa por sí sola. |
-| `workflow task failed` con `NondeterminismError` | Has cambiado el código de un workflow que tiene ejecuciones abiertas. Conserva para ellas los pasos anteriores con [`ctx.patched()`](../features/versioning.md), reinicia el worker y [repara la ejecución](../features/versioning.md#blocked-run). |
+| `workflow task failed` con `NondeterminismError` | Has cambiado el código de un workflow que tiene ejecuciones abiertas. Conserva para ellas los pasos anteriores con [`ctx.patched()`](../features/versioning.md) y reinicia el worker. [La ejecución continúa por sí sola](../features/versioning.md#blocked-run). |
 | El worker muestra `activity attempt failed` | `next` en el mensaje indica si habrá otro intento. La `retryPolicy` de la actividad define cuántos tiene. |
 
 ## Más en la documentación del SDK de TypeScript {#more}

@@ -167,9 +167,9 @@ Server 也提供协作式 `request-cancellation` 路由。有时限清理契约�
 
 ### JSON 输入 {#json-input}
 
-启动、信号、查询、更新或计划请求中的 `input` 是参数列表，例如 `"input": [{"order_id": "order-1"}]`。请把对象放进列表里：如果直接传对象，Server 只会取其中的值。
+启动、信号、查询或更新请求中的 `input` 是参数列表，例如 `"input": [{"order_id": "order-1"}, 3]`。如果传对象，它就是唯一的参数。
 
-目前 Server 会更改普通 JSON 输入和 memo 值中的某些值。它去掉字符串两端的空格和换行，把空字符串变成 `null`，把空对象变成空列表。Avro 载荷（`{"codec": "avro", "blob": "…"}`）会原样到达。SDK 发送的就是这种载荷。
+普通 JSON 会原样到达工作流，memo 也一样。计划的 `input` 必须是 Avro 载荷（`{"codec": "avro", "blob": "…"}`），SDK 发送的就是这种载荷。
 
 ### 信号、查询与更新请求体 {#command-request-bodies}
 

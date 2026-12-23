@@ -45,7 +45,7 @@ distinto sobre el run:
 | Una actividad agota su timeout | `ActivityTimedOut` con su `timeout_kind` | Lo mismo que un fallo, tras los reintentos. |
 | Se pierde un worker mientras ejecuta una actividad | Lo mismo que un intento fallido, con `failure_reason: lease_expired` | Ninguno si quedan intentos. Si no, el código de workflow recibe el fallo. |
 | El código de workflow lanza o devuelve un error que no maneja | `WorkflowFailed` | El run se cierra como `failed`. |
-| Un worker no puede ejecutar la tarea de workflow, por ejemplo porque el código ya no coincide con el historial | Una tarea de workflow fallida, a menudo marcada como `replay_blocked` | El run sigue abierto. Despliega código que pueda hacer su replay y después [repara el run](./features/versioning.md#blocked-run). |
+| Un worker no puede ejecutar la tarea de workflow, por ejemplo porque el código ya no coincide con el historial | Una tarea de workflow fallida, a menudo marcada como `replay_blocked` | El run sigue abierto. El Server lo vuelve a intentar por sí solo, así que [despliega código que pueda hacer su replay](./features/versioning.md#blocked-run). |
 | Vence el plazo de ejecución o de run | `WorkflowTimedOut` con `timeout_kind` `execution_timeout` o `run_timeout` | El run se cierra como `failed` con `closed_reason: timed_out`. |
 | Un límite estructural detiene el run | `WorkflowFailed` con un fallo de límite estructural | El run se cierra como `failed`. |
 
@@ -290,20 +290,19 @@ del workflow no ha cambiado; en caso contrario, inicia un workflow nuevo.
 
 ## Repair {#repair}
 
-Repair recupera un run cuyo transporte de tareas se perdió o cuya tarea de
-workflow está bloqueada, sin cambiar su historial. Envía
+Repair recupera un run cuya tarea se perdió e intenta enseguida un run bloqueado,
+sin cambiar su historial. Envía
 `POST /api/workflows/{workflowId}/repair` para el run actual, o
 `POST /api/workflows/{workflowId}/runs/{runId}/repair` para un run
 seleccionado, con un `request_id` opcional. Para un run abierto, el Server:
 
-- reintenta una tarea de workflow bloqueada en el replay, para que un worker
-  corregido pueda reclamarla, y responde `repair_dispatched`;
+- ofrece ahora, y no después de su pausa, una tarea de workflow bloqueada en el
+  replay, y responde `repair_dispatched`;
 - vuelve a despachar la tarea cuando el run la necesita, y responde
   `repair_dispatched`;
 - registra `repair_not_needed` en cualquier otro caso.
 
-Después de revertir un despliegue, repara los runs bloqueados. No continúan por
-sí solos. Consulta [Cuando una ejecución no puede seguir el código
+Después de revertir un despliegue, los runs bloqueados continúan por sí solos. Consulta [Cuando una ejecución no puede seguir el código
 nuevo](./features/versioning.md#blocked-run).
 
 Un repair de un run cerrado se registra como rechazado con `run_not_active`, y
@@ -331,11 +330,9 @@ inmediato.
 
 Cuando un worker no puede decodificar la entrada registrada de un run en los
 parámetros del workflow, informa de `workflow_entry_arguments_mismatch` antes
-de que se ejecute ningún código de workflow. El Server conserva la tarea de
-workflow fallida como `replay_blocked`, con
-`replay_blocked_reason: worker_reported_replay_failure`, y no crea otro
-intento. El run sigue abierto, con su entrada, su historial y sus plazos sin
-cambios. Un error lanzado por código de workflow que sí llegó a empezar es
+de que se ejecute ningún código de workflow. El run queda entonces
+bloqueado. Sigue abierto, con su entrada, su historial y sus plazos sin cambios, y
+el Server lo vuelve a intentar por sí solo. Un error lanzado por código de workflow que sí llegó a empezar es
 distinto: puede hacer fallar el run.
 
 Para recuperarte:
@@ -349,10 +346,10 @@ Para recuperarte:
 3. Confirma que un worker apto ejecuta el código corregido; consulta [Cuando una
    ejecución no puede seguir el código
    nuevo](./features/versioning.md#blocked-run).
-4. Haz [repair](#repair) del run seleccionado.
+4. Espera al próximo intento, o haz [repair](#repair) para intentarlo enseguida.
 5. Comprueba que el run se reanuda con su entrada registrada y registra su
-   resultado una sola vez. Si el código nuevo sigue rechazando la entrada, lee
-   el nuevo rechazo en lugar de volver a hacer repair.
+   resultado una sola vez. Si el código nuevo sigue rechazando la entrada,
+   `task_attention` del run indica el nuevo rechazo.
 
 Consulta [Cuando una ejecución no puede seguir el código
 nuevo](./features/versioning.md#blocked-run).

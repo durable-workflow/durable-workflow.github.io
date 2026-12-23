@@ -195,14 +195,11 @@ Run-targeted command routes reject historical or wrong-run targets explicitly:
 
 ### JSON input {#json-input}
 
-`input` in a start, signal, query, update or schedule request is the list of the
-arguments, for example `"input": [{"order_id": "order-1"}]`. Put an object in a
-list: from a bare object, the Server takes only the values.
+`input` in a start, signal, query or update request is the list of the arguments,
+for example `"input": [{"order_id": "order-1"}, 3]`. An object is the only argument.
 
-Today the Server changes some values in plain JSON input and memo values. It
-removes spaces and line breaks at both ends of a string, and turns an empty
-string into `null` and an empty object into an empty list. An Avro payload
-(`{"codec": "avro", "blob": "…"}`) arrives unchanged. The SDKs send that.
+Plain JSON reaches the workflow as you sent it, and so does a memo. A schedule's `input` has to
+be an Avro payload (`{"codec": "avro", "blob": "…"}`), which is what the SDKs send.
 
 ### Signal, query and update request bodies {#command-request-bodies}
 

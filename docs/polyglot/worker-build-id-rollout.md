@@ -133,8 +133,8 @@ the old code passes.
 nobody else takes them over. Don't use it in a normal deployment.
 
 Without build IDs, start the old workers and stop the new ones. A run that has already
-done a new step is then blocked, and you
-[repair it](../features/versioning.md#blocked-run) when the right code is back.
+done a new step is then [blocked](../features/versioning.md#blocked-run) until the right
+code is back. Then it goes on by itself.
 
 ## Replace the Servers {#replace-servers}
 
@@ -165,7 +165,6 @@ isn't possible: you'd have to restore the backup from before it.
 | `no_compatible_worker` | Tasks wait for a build that has no worker | Start a worker with exactly this build ID |
 | `draining` | Somebody has stopped this build | `dw task-queue:resume`, if that wasn't intended |
 | `stale_only` | Its workers no longer report | Look at the worker processes |
-| A Server answers `native_schema_upgrade_required` | This version needs a new schema | Put the old version back, and plan an upgrade with all Servers stopped |
 
 A task that no worker may take isn't lost. It waits, but the time limits of its workflow
 keep running.

@@ -93,13 +93,8 @@ docker run -d --name durable-workflow-db --network durable-workflow \
   -e MYSQL_USER=durable_workflow \
   -e MYSQL_PASSWORD=change-me \
   -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
-  mysql:8.4 --log-bin-trust-function-creators=1
+  mysql:8.4
 ```
-
-Mit der letzten Einstellung kann der Server in seiner Datenbank Trigger anlegen.
-Sie machen große Gruppen von Kind-Workflows schneller. Wenn Sie diese
-Einstellung nicht ändern können, lassen Sie sie weg. Der Server funktioniert
-auch ohne die Trigger.
 
 ### Mit Compose {#published-image--compose}
 
@@ -190,11 +185,9 @@ DW_WATERLINE_ENABLED=true
 Öffnen Sie dann `/waterline/` unter der Adresse des Servers und melden Sie sich
 mit einem seiner Tokens an.
 
-Auf Ihrem eigenen Rechner ohne HTTPS setzen Sie außerdem
-`DW_WATERLINE_COOKIE_SECURE=false`, sonst vergessen manche Browser die Anmeldung
-sofort wieder. Die Seite ist dann unter `http://localhost:8080/waterline/`
-erreichbar. Weitere Einstellungen stehen unter
-[Überwachung](../monitoring.md#built-in-waterline).
+Auf Ihrem eigenen Rechner ist die Seite unter `http://localhost:8080/waterline/`
+erreichbar. Von einem anderen Rechner aus braucht sie HTTPS. Weitere Einstellungen
+stehen unter [Überwachung](../monitoring.md#built-in-waterline).
 
 ## Wenn etwas nicht funktioniert {#troubleshooting}
 
@@ -203,7 +196,6 @@ Sehen Sie zuerst im Log des Servers nach, zum Beispiel mit
 
 | Problem | Grund |
 | --- | --- |
-| Er hält mit `native_schema_upgrade_required` an | Die Datenbank stammt von einer älteren Version. [Aktualisieren Sie das Schema](../deployment.md#upgrading) |
 | Er hält an, weil er die Datenbank nicht kennt | Die Datenbank stammt von Server 2.x oder gehört zu etwas anderem. Siehe [Workloads zwischen Laufzeiten verschieben](./runtime-migration.md#php-server-2) |
 | Jede Anfrage wird mit 401 beantwortet | Das Token fehlt oder ist nicht das des Servers |
 | Ein Worker bekommt 403 | Er verwendet `DW_AUTH_TOKEN`, obwohl Sie eines der [Tokens für einzelne Rollen](#authentication) gesetzt haben |

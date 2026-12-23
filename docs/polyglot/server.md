@@ -88,11 +88,8 @@ docker run -d --name durable-workflow-db --network durable-workflow \
   -e MYSQL_USER=durable_workflow \
   -e MYSQL_PASSWORD=change-me \
   -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
-  mysql:8.4 --log-bin-trust-function-creators=1
+  mysql:8.4
 ```
-
-The last setting lets the Server create triggers in its database. They make large groups of child
-workflows faster. If you can't change this setting, leave it out. The Server works without the triggers.
 
 ### With Compose {#published-image--compose}
 
@@ -173,9 +170,8 @@ DW_WATERLINE_ENABLED=true
 
 Then open `/waterline/` at the Server's address, and sign in with one of its tokens.
 
-On your own machine without HTTPS, also set `DW_WATERLINE_COOKIE_SECURE=false`, or some browsers
-forget the sign-in at once. The page is then at `http://localhost:8080/waterline/`.
-[Monitoring](../monitoring.md#built-in-waterline) has more settings.
+On your own machine the page is at `http://localhost:8080/waterline/`. From another machine it needs
+HTTPS. [Monitoring](../monitoring.md#built-in-waterline) has more settings.
 
 ## If something doesn't work {#troubleshooting}
 
@@ -183,7 +179,6 @@ First look at the Server's log, for example with `docker logs durable-workflow-s
 
 | Problem | Reason |
 | --- | --- |
-| It stops with `native_schema_upgrade_required` | The database is from an older version. [Upgrade the schema](../deployment.md#upgrading) |
 | It stops because it doesn't know the database | The database is from Server 2.x, or belongs to something else. See [Moving between runtimes](./runtime-migration.md#php-server-2) |
 | Every request answers 401 | The token is missing or is another one than the Server's |
 | A worker gets 403 | It uses `DW_AUTH_TOKEN` although you've set one of the [tokens for each role](#authentication) |

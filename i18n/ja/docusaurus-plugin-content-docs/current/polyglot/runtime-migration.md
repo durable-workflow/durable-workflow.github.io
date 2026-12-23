@@ -25,7 +25,7 @@ PHP Server 2.x は 2.11.8 で終了し、セキュリティ修正はありませ
 方法は二つあります。
 
 - **自然に終わらせる。** 現在の Server を並べて起動し、新しいワークフローをそちらへ送り、最後の実行が終わったら古い Server を停止します。このページの残りで、この方法を説明します。
-- **データベースを引き継ぐ。** `upgrade-takeover` は、PHP Server 2.11.8 のデータベースを現在の Server 用に変換します。SQLite、MySQL 8.0、PostgreSQL 17 に対応します。バックアップの復元以外に戻す方法はないため、先にすべての PHP プロセスを停止してバックアップを取ってください。まずコピーでリハーサルします。コマンドと、拒否される条件の一覧は[引き継ぎガイド](%%artifact.serverTakeoverRunbookUrl%%)にあります。
+- **データベースを引き継ぐ。** Server 3.75.1 の `upgrade-takeover` が PHP Server 2.11.8 のデータベースを引き継ぎ、残りは現在の Server が起動時に行います。SQLite、MySQL 8.0、PostgreSQL 17 に対応します。バックアップの復元以外に戻す方法はないため、先にすべての PHP プロセスを停止してバックアップを取ってください。まずコピーでリハーサルします。コマンドと、拒否される条件の一覧は[引き継ぎガイド](%%artifact.serverTakeoverRunbookUrl%%)にあります。
 
 現在の Server には Redis、キュー Worker、スケジューラー、ブートストラップコマンドがなく、HMAC 署名も受け付けません。代わりに、クライアントと Worker に[トークン](./server.md#authentication)を設定してください。
 

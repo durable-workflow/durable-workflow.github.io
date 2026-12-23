@@ -376,7 +376,7 @@ test('a recorded order still replays', async () => {
 | Rust | `env.accept_changed_arguments(["orders.charge"])` | `worker.changed_arguments(ChangedArguments::Warn)` |
 | TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` | `new Worker({ ..., changedArguments: 'warn' })` |
 
-この設定では、Worker はそのステップをログに記録し、記録済みの結果を使って続行します。どの SDK にも、ほかに「off」と「block」の値があります。「block」では、修復するまで[実行が止まります](#blocked-run)。
+この設定では、Worker はそのステップをログに記録し、記録済みの結果を使って続行します。どの SDK にも、ほかに「off」と「block」の値があります。「block」では、コードが再び合うまで[実行が止まります](#blocked-run)。
 
 一つの記録がカバーするのは、その実行がたどった経路だけです。開いている実行がたどりうる経路ごとに、一つずつ保存してください。古いバージョンに戻す前には、新しいバージョンの記録を使って古いコードをテストします。
 
@@ -483,10 +483,11 @@ dw workflow:version-usage orders.process orders.fraud-check --min-version=1
 
 ## 実行が新しいコードに付いていけない場合 {#blocked-run}
 
-実行は止まり、履歴は変わらないまま開いた状態になります。Waterline には「Replay blocked」とコードの位置が表示されます。古いコードに戻しても、実行が自動的に再開することはありません。
+実行は止まり、履歴は変わらないまま開いた状態になります。Waterline には「Replay blocked」、コードの位置、次に試す時刻が表示されます。
 
-1. その実行をリプレイできるコードをデプロイします。古いコードか、`patched()` の呼び出しを加えた新しいコードです。
-2. ブロックされた実行ごとに `dw workflow:repair <workflow-id>` を実行します。
+**対処方法:** その実行をリプレイできるコードをデプロイします。古いコードか、`patched()` の呼び出しを加えた新しいコードです。その後、実行は自動的に再開します。Server は長くても 5 分おきに繰り返し試し、新しい Worker が起動するとおよそ 1 分以内に試します。すぐに試すには `dw workflow:repair <workflow-id>` を実行します。
+
+Server 3.75.1 以前は自動的に試しません。その場合は、正しいコードをデプロイした後、ブロックされた実行ごとに `dw workflow:repair` を実行します。
 
 実行がブロックされている間に届いたシグナルは失われません。実行が制限時間付きで待機している場合、制限時間より前に届いたシグナルは有効です。
 

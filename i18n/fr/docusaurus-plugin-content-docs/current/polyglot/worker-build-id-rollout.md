@@ -148,9 +148,9 @@ plus aucune tâche, et personne d’autre ne les reprend. Ne l’utilisez pas lo
 d’un déploiement normal.
 
 Sans identifiants de build, démarrez les anciens workers et arrêtez les
-nouveaux. Une exécution qui a déjà franchi une nouvelle étape est alors bloquée,
-et vous la [réparez](../features/versioning.md#blocked-run) quand le bon code
-est de retour.
+nouveaux. Une exécution qui a déjà franchi une nouvelle étape est alors
+[bloquée](../features/versioning.md#blocked-run) jusqu’au retour du bon code. Elle
+reprend ensuite d’elle-même.
 
 ## Remplacer les Servers {#replace-servers}
 
@@ -184,7 +184,6 @@ tâches en attente :
 | `no_compatible_worker` | Des tâches attendent un build qui n’a pas de worker | Démarrez un worker avec exactement cet identifiant de build |
 | `draining` | Quelqu’un a arrêté ce build | `dw task-queue:resume`, si ce n’était pas voulu |
 | `stale_only` | Ses workers ne donnent plus signe de vie | Examinez les processus des workers |
-| Un Server répond `native_schema_upgrade_required` | Cette version a besoin d’un nouveau schéma | Remettez l’ancienne version, et prévoyez une mise à niveau avec tous les Servers arrêtés |
 
 Une tâche qu’aucun worker ne peut prendre n’est pas perdue. Elle attend, mais
 les limites de temps de son workflow continuent de courir.

@@ -92,12 +92,8 @@ docker run -d --name durable-workflow-db --network durable-workflow \
   -e MYSQL_USER=durable_workflow \
   -e MYSQL_PASSWORD=change-me \
   -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
-  mysql:8.4 --log-bin-trust-function-creators=1
+  mysql:8.4
 ```
-
-A última configuração permite que o Server crie triggers no banco de dados. Eles
-deixam mais rápidos os grupos grandes de workflows filhos. Se você não puder
-alterar essa configuração, deixe-a de fora. O Server funciona sem os triggers.
 
 ### Com Compose {#published-image--compose}
 
@@ -184,9 +180,8 @@ DW_WATERLINE_ENABLED=true
 
 Depois abra `/waterline/` no endereço do Server e entre com um dos tokens dele.
 
-Na sua própria máquina sem HTTPS, defina também
-`DW_WATERLINE_COOKIE_SECURE=false`, ou alguns navegadores esquecem o login na
-mesma hora. A página fica então em `http://localhost:8080/waterline/`. Em
+Na sua própria máquina, a página fica em `http://localhost:8080/waterline/`. A partir
+de outra máquina, ela precisa de HTTPS. Em
 [Monitoramento](../monitoring.md#built-in-waterline) há mais configurações.
 
 ## Se algo não funcionar {#troubleshooting}
@@ -196,7 +191,6 @@ Olhe primeiro o log do Server, por exemplo com
 
 | Problema | Motivo |
 | --- | --- |
-| Ele para com `native_schema_upgrade_required` | O banco de dados é de uma versão mais antiga. [Atualize o esquema](../deployment.md#upgrading) |
 | Ele para porque não reconhece o banco de dados | O banco de dados é do Server 2.x ou pertence a outra coisa. Consulte [Mover cargas entre runtimes](./runtime-migration.md#php-server-2) |
 | Toda requisição recebe 401 | O token está faltando ou não é o do Server |
 | Um worker recebe 403 | Ele usa `DW_AUTH_TOKEN` embora você tenha definido um dos [tokens para cada função](#authentication) |

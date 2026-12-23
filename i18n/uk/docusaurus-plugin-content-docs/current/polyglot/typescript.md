@@ -219,7 +219,7 @@ workflow, поки запуски відкриті](../features/versioning.md).
 | `HTTP 409 (instance_already_started)` | Запускайте кожен workflow з новим `workflowId`. |
 | `workflow "..." waits: no worker ...` | Запустіть worker. Якщо він уже працює, порівняйте назви в повідомленні зі своїми: `taskQueue` і назву workflow або activity. |
 | Клієнт чекає, а worker виводить `workflow task failed` | Виправте те, на що вказує повідомлення, і перезапустіть worker. Запуск продовжиться сам. |
-| `workflow task failed` з `NondeterminismError` | Ви змінили код workflow, який має відкриті запуски. Збережіть для них старі кроки за допомогою [`ctx.patched()`](../features/versioning.md), перезапустіть worker і [відновіть запуск](../features/versioning.md#blocked-run). |
+| `workflow task failed` з `NondeterminismError` | Ви змінили код workflow, який має відкриті запуски. Збережіть для них старі кроки за допомогою [`ctx.patched()`](../features/versioning.md) і перезапустіть worker. [Запуск продовжиться сам](../features/versioning.md#blocked-run). |
 | Worker виводить `activity attempt failed` | `next` у повідомленні показує, чи буде ще одна спроба. Їхню кількість визначає `retryPolicy` цієї activity. |
 
 ## Більше в документації TypeScript SDK {#more}

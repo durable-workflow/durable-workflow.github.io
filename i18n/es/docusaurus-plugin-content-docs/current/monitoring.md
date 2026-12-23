@@ -97,7 +97,7 @@ Cada ejecución abierta tiene un `liveness_state` que indica qué espera y una f
 | `timer_scheduled` | Espera un temporizador. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Espera una señal, un cambio de condición o un workflow hijo. |
 | `activity_running_without_task` | Una actividad se está ejecutando sin tarea abierta. La reparación espera para no ejecutar el trabajo dos veces. |
-| `workflow_replay_blocked` | La tarea del workflow no puede reproducir el historial registrado, por ejemplo tras un cambio de código incompatible. [Corrige el código y repara la ejecución](./features/versioning.md#blocked-run). |
+| `workflow_replay_blocked` | La tarea del workflow no puede reproducir el historial registrado, por ejemplo tras un cambio de código incompatible. El Server lo vuelve a intentar por sí solo. [Despliega código que encaje](./features/versioning.md#blocked-run). |
 | `repair_needed` | La ejecución no tiene una forma fiable de continuar, por ejemplo tras un lease vencido, un despacho fallido o una tarea ausente. Incluye las tareas de workflow que los workers siguen fallando. |
 | `closed` | La ejecución está cerrada. |
 
@@ -116,7 +116,7 @@ Las ejecuciones con problemas en tareas de workflow tienen `task_problem = true`
 | Campo | Significado |
 | --- | --- |
 | `operator_metrics.runs.replay_blocked` | Ejecuciones abiertas en `workflow_replay_blocked`. |
-| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | La última actualización de la ejecución bloqueada más antigua y su antigüedad. |
+| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | Desde cuándo está bloqueada la ejecución que lleva más tiempo bloqueada, y cuánto tiempo lleva. |
 | `operator_metrics.runs.repair_needed`, `operator_metrics.runs.oldest_repair_needed_at`, `operator_metrics.runs.max_repair_needed_age_ms` | Lo mismo para `repair_needed`. |
 
 La comprobación de salud informativa `replay_blocked_runs` (categoría `correctness`) informa `warning` mientras alguna ejecución abierta esté bloqueada en la reproducción.
@@ -133,7 +133,7 @@ Alerta cuando `max_consecutive_failures` siga subiendo: una tarea de workflow si
 
 ### Reparación {#repair}
 
-- `workflow_replay_blocked`: despliega código de workflow que pueda reproducir el historial registrado (consulta [Versionado](./features/versioning.md)) y luego repara la ejecución.
+- `workflow_replay_blocked`: despliega código de workflow que pueda reproducir el historial registrado (consulta [Versionado](./features/versioning.md)) y la ejecución continúa por sí sola. Una reparación lo intenta enseguida.
 - `repair_needed`: repara la ejecución o deja que lo haga el pase de reparación (`dw system:repair-pass`). Server también acepta `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
 
 Consulta [Fallos y recuperación](./failures-and-recovery.md) para saber qué hace la reparación.
@@ -161,7 +161,7 @@ Abre la ejecución afectada en Waterline y localiza el último evento registrado
 | `task_problem` | La ejecución tiene un problema activo con una tarea de workflow. Inspecciona la tarea pendiente y sus fallos recientes. |
 | `task_recovery_history` | Se registró la recuperación de un problema anterior con una tarea de workflow. Consulta ese historial y comprueba el estado actual. |
 | `repair_attention` | La ejecución necesita reparación. Revisa el trabajo ausente o fallido y sigue el procedimiento de reparación anterior. |
-| `workflow_replay_blocked` | Una tarea de workflow no puede reproducir su historial. Restaura código compatible y repara la ejecución seleccionada. |
+| `workflow_replay_blocked` | Una tarea de workflow no puede reproducir su historial. Restaura código compatible. La ejecución continúa entonces por sí sola. |
 | `no_compatible_worker` | La tarea requiere un marcador de compatibilidad que ningún worker activo de la cola anuncia. Restaura un worker que anuncie el marcador indicado. |
 | `no_update_capable_worker` | Una tarea lista lleva una actualización aceptada, pero ningún worker activo del tipo de la ejecución en su cola puede tomarla. `update_fleet_reason` indica qué les falta: `update_capability_missing` (ninguno anuncia `workflow_updates`), `protected_update_capability_missing` (ninguno acepta argumentos de actualización protegidos) o `update_not_declared` (ninguno declara el nombre de la actualización). Inicia un worker que registre el manejador de la actualización. Server 3.71.0 y posteriores lo informan. |
 | `workflow_build_draining` | La tarea requiere un build retirado del despacho. Reanuda el build si debe recibir trabajo y comprueba que un worker compatible consulte la cola. |
@@ -197,9 +197,8 @@ añade unos 283 KiB al binario.
   minutos por defecto). Se guardan en la base de datos de Server, así que
   cualquier nodo las acepta.
 - **Origen:** sirve Waterline en un origen propio, detrás de un proxy que
-  termine TLS y reenvíe la ruta sin cambios. Mantén
-  `DW_WATERLINE_COOKIE_SECURE=true` salvo que los navegadores accedan por HTTP
-  sin cifrar en una máquina de desarrollo.
+  termine TLS y reenvíe la ruta sin cambios. En
+  `http://localhost` funciona sin HTTPS.
 - **Solo en inglés:** la interfaz incorporada no tiene otros idiomas.
 - **Sin hosts externos:** no carga nada de una CDN ni de ningún otro host, así
   que funciona en redes aisladas, y no envía telemetría.

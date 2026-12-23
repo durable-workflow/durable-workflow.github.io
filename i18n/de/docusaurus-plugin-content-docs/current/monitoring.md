@@ -76,7 +76,7 @@ Jeder offene Lauf hat einen `liveness_state`, der angibt, worauf er wartet, und 
 | `timer_scheduled` | Wartet auf einen Timer. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Wartet auf ein Signal, eine Bedingungsänderung oder einen Child-Workflow. |
 | `activity_running_without_task` | Eine Aktivität läuft ohne offenen Task. Die Reparatur wartet, damit die Arbeit nicht doppelt läuft. |
-| `workflow_replay_blocked` | Der Workflow-Task kann den aufgezeichneten Verlauf nicht wiedergeben, etwa nach einer inkompatiblen Codeänderung. [Korrigieren Sie den Code und reparieren Sie den Lauf](./features/versioning.md#blocked-run). |
+| `workflow_replay_blocked` | Der Workflow-Task kann den aufgezeichneten Verlauf nicht wiedergeben, etwa nach einer inkompatiblen Codeänderung. Der Server versucht es von selbst erneut. [Stellen Sie passenden Code bereit](./features/versioning.md#blocked-run). |
 | `repair_needed` | Der Lauf hat keinen vertrauenswürdigen Weg zum Fortfahren, etwa nach einem abgelaufenen Lease, einer fehlgeschlagenen Zustellung oder einem fehlenden Task. Dazu gehören auch Workflow-Tasks, die Worker immer wieder fehlschlagen lassen. |
 | `closed` | Der Lauf ist geschlossen. |
 
@@ -95,7 +95,7 @@ Läufe mit Problemen bei Workflow-Tasks haben `task_problem = true`. Filtern Sie
 | Feld | Bedeutung |
 | --- | --- |
 | `operator_metrics.runs.replay_blocked` | Offene Läufe in `workflow_replay_blocked`. |
-| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | Die letzte Aktualisierung des ältesten wiedergabeblockierten Laufs und ihr Alter. |
+| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | Seit wann der am längsten blockierte Lauf blockiert ist und wie lange schon. |
 | `operator_metrics.runs.repair_needed`, `operator_metrics.runs.oldest_repair_needed_at`, `operator_metrics.runs.max_repair_needed_age_ms` | Dasselbe für `repair_needed`. |
 
 Die beratende Health-Prüfung `replay_blocked_runs` (Kategorie `correctness`) meldet `warning`, solange ein offener Lauf wiedergabeblockiert ist.
@@ -112,7 +112,7 @@ Alarmieren Sie, wenn `max_consecutive_failures` weiter steigt: Dann schlägt ein
 
 ### Reparatur {#repair}
 
-- `workflow_replay_blocked`: Stellen Sie Workflow-Code bereit, der den aufgezeichneten Verlauf wiedergeben kann (siehe [Versionierung](./features/versioning.md)), und reparieren Sie dann den Lauf.
+- `workflow_replay_blocked`: Stellen Sie Workflow-Code bereit, der den aufgezeichneten Verlauf wiedergeben kann (siehe [Versionierung](./features/versioning.md)), und der Lauf geht von selbst weiter. Eine Reparatur versucht es sofort.
 - `repair_needed`: Reparieren Sie den Lauf oder überlassen Sie es dem Reparaturdurchlauf (`dw system:repair-pass`). Der Server akzeptiert auch `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
 
 Was die Reparatur tut, beschreibt [Fehler und Wiederherstellung](./failures-and-recovery.md).
@@ -140,7 +140,7 @@ Was die Reparatur tut, beschreibt [Fehler und Wiederherstellung](./failures-and-
 | `task_problem` | Der Lauf hat ein aktives Workflow-Task-Problem. Untersuchen Sie den ausstehenden Task und seine letzten Fehler. |
 | `task_recovery_history` | Die Wiederherstellung eines früheren Workflow-Task-Problems ist aufgezeichnet. Prüfen Sie damit die frühere Unterbrechung und kontrollieren Sie den aktuellen Zustand. |
 | `repair_attention` | Der Lauf braucht eine Reparatur. Prüfen Sie fehlende oder fehlgeschlagene Arbeit und folgen Sie dem obigen Reparaturverfahren. |
-| `workflow_replay_blocked` | Ein Workflow-Task kann den Verlauf nicht wiedergeben. Stellen Sie kompatiblen Workflow-Code wieder her und reparieren Sie dann den ausgewählten Lauf. |
+| `workflow_replay_blocked` | Ein Workflow-Task kann den Verlauf nicht wiedergeben. Stellen Sie kompatiblen Workflow-Code wieder her. Der Lauf geht dann von selbst weiter. |
 | `no_compatible_worker` | Der Task erfordert eine Kompatibilitätskennung, die kein aktiver Worker der Queue meldet. Stellen Sie einen Worker für diese Kennung wieder bereit. |
 | `no_update_capable_worker` | Ein bereiter Task trägt ein angenommenes Update, aber kein aktiver Worker für den Typ des Laufs in seiner Queue kann ihn übernehmen. `update_fleet_reason` nennt, was fehlt: `update_capability_missing` (keiner meldet `workflow_updates`), `protected_update_capability_missing` (keiner akzeptiert geschützte Update-Argumente) oder `update_not_declared` (keiner deklariert den Namen des Updates). Starten Sie einen Worker, der den Update-Handler registriert. Server 3.71.0 und neuer melden es. |
 | `workflow_build_draining` | Der Workflow-Task benötigt einen aus der Zuteilung genommenen Build. Setzen Sie den Build bei Bedarf fort und prüfen Sie, dass ein kompatibler Worker pollt. |
@@ -163,7 +163,7 @@ DW_WATERLINE_ENABLED=true
 
 - **Anmeldung.** Jede Person fügt ein `viewer`-, `operator`- oder `admin`-Token ein oder Runtime-Zugangsdaten mit einer dieser Rollen. Der Server tauscht sie gegen ein `HttpOnly`-Sitzungscookie und speichert das Token nie. Ein Viewer (`DW_VIEWER_TOKEN`) liest jede Seite und führt Workflow-Abfragen aus; Änderungen erfordern eine Operator- oder Adminrolle. Worker- und Metrik-Zugangsdaten können sich nicht anmelden.
 - **Sitzungen** dauern höchstens `DW_WATERLINE_SESSION_TTL_SECONDS` (Standard 8 Stunden) und enden nach `DW_WATERLINE_SESSION_IDLE_SECONDS` ohne Nutzung (Standard 30 Minuten). Sie liegen in der Datenbank des Servers, daher akzeptiert jeder Knoten sie.
-- **Origin.** Liefern Sie Waterline über einen eigenen Origin aus, hinter einem Proxy, der TLS terminiert und den Pfad unverändert weiterleitet. Behalten Sie `DW_WATERLINE_COOKIE_SECURE=true` bei, außer Browser erreichen Waterline auf einem Entwicklungsrechner über unverschlüsseltes HTTP.
+- **Origin.** Liefern Sie Waterline über einen eigenen Origin aus, hinter einem Proxy, der TLS terminiert und den Pfad unverändert weiterleitet. Unter `http://localhost` funktioniert es ohne HTTPS.
 - **Nur Englisch.** Die integrierte Oberfläche hat keine weiteren Oberflächensprachen.
 - **Keine fremden Hosts.** Sie lädt nichts von einem CDN oder einem anderen Host, funktioniert daher auch in einem vom Internet getrennten Netzwerk und sendet keine Telemetrie.
 

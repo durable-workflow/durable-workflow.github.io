@@ -40,7 +40,7 @@ Sie auf der [Server-Seite](./polyglot/server.md) kürzere Befehle.
 | --- | --- | --- |
 | SQLite | eingebaut | Einen einzelnen Server, zum Ausprobieren |
 | PostgreSQL | 17 und 18 | Produktion |
-| MySQL | 8.0 und 8.4 | Produktion. Braucht [eine zusätzliche Einstellung](./polyglot/server.md#published-image-mysql) |
+| MySQL | 8.0 und 8.4 | Produktion |
 | MariaDB | 10.11 | Wenn Sie MariaDB bereits betreiben. Testen Sie sie vorher mit Ihrer Last |
 
 Nehmen Sie eine Version, die der Hersteller noch pflegt. TiDB, Vitess,
@@ -157,21 +157,11 @@ anderen](./polyglot/worker-build-id-rollout.md#replace-servers).
 
 2. Machen Sie ein Backup. Nur damit kommen Sie zurück, denn ein älterer Server
    lehnt das neue Schema ab.
-3. Ändern Sie `DW_SERVER_IMAGE` in den Einstellungen und aktualisieren Sie das
-   Schema einmal:
+3. Ändern Sie `DW_SERVER_IMAGE` in den Einstellungen und starten Sie den Server
+   wie oben. Er aktualisiert das Schema selbst.
 
-   ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
-   ```
-
-   Sie können Versionen überspringen. Der Befehl erledigt alle Schritte
-   dazwischen. Wird er unterbrochen, führen Sie ihn noch einmal aus.
-4. Starten Sie den Server wie oben.
-
-Ein Server ändert ein vorhandenes Schema nie von selbst. Wenn Sie Schritt 3
-vergessen, hält er mit `native_schema_upgrade_required` an, und nichts geht
-verloren.
+Sie können Versionen überspringen. Nur eine Version vor 3.59.0 braucht zuerst
+[einen Schritt mit Server 3.75.1](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older).
 
 ## Kubernetes {#helm-chart-for-kubernetes}
 

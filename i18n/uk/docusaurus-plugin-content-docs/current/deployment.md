@@ -40,7 +40,7 @@ Server складається з однієї програми та однієї
 | --- | --- | --- |
 | SQLite | вбудована | Одного Server, щоб спробувати |
 | PostgreSQL | 17 і 18 | Production |
-| MySQL | 8.0 і 8.4 | Production. Потрібне [одне додаткове налаштування](./polyglot/server.md#published-image-mysql) |
+| MySQL | 8.0 і 8.4 | Production |
 | MariaDB | 10.11 | Випадків, коли ви вже її використовуєте. Спершу перевірте її під своїм навантаженням |
 
 Беріть версію, яку постачальник ще підтримує. TiDB, Vitess, PlanetScale та інші
@@ -154,19 +154,11 @@ docker compose --env-file durable-workflow.prod.env \
 
 2. Зробіть резервну копію. Це єдиний шлях назад, бо старіший Server відхиляє
    нову схему.
-3. Змініть `DW_SERVER_IMAGE` у налаштуваннях і один раз оновіть схему:
+3. Змініть `DW_SERVER_IMAGE` у налаштуваннях і запустіть Server, як описано вище.
+   Він сам оновить схему.
 
-   ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
-   ```
-
-   Версії можна пропускати. Команда виконує всі проміжні кроки. Якщо її
-   перервано, запустіть її ще раз.
-4. Запустіть Server, як описано вище.
-
-Server ніколи не змінює наявну схему самостійно. Якщо ви забудете крок 3, він
-зупиниться з `native_schema_upgrade_required`, і нічого не втратиться.
+Версії можна пропускати. Лише версія, старіша за 3.59.0, спершу потребує
+[кроку із Server 3.75.1](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older).
 
 ## Kubernetes {#helm-chart-for-kubernetes}
 

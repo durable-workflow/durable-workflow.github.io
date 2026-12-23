@@ -580,11 +580,11 @@ own approval.
 
 If you forget `patched`, `order-2` stops where the code no longer fits.
 Waterline shows "Replay blocked" and the place in your code. Correct
-the code, or go back to the old one, restart the worker and run
+the code, or go back to the old one, and restart the worker. The run then goes on
+by itself, after a minute at most. To try it at once, run
 `dw workflow:repair order-2`.
 
-The run doesn't go on by itself, not even with the old code. A signal that
-arrives before the repair isn't lost.
+A signal that arrives in the meantime isn't lost.
 [Versioning](./features/versioning.md) has the rules for larger changes.
 
 ## When something doesn't move {#when-something-does-not-move}

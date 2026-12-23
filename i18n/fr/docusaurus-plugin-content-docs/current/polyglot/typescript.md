@@ -224,7 +224,7 @@ refusé.
 | `HTTP 409 (instance_already_started)` | Démarrez chaque workflow avec un nouveau `workflowId`. |
 | `workflow "..." waits: no worker ...` | Démarrez le worker. S’il tourne déjà, comparez les noms du message avec les vôtres : la `taskQueue`, et le nom du workflow ou de l’activité. |
 | Le client attend, et le worker affiche `workflow task failed` | Corrigez ce que le message indique et redémarrez le worker. L’exécution reprend toute seule. |
-| `workflow task failed` avec `NondeterminismError` | Vous avez changé le code d’un workflow qui a des exécutions ouvertes. Gardez pour elles les anciennes étapes avec [`ctx.patched()`](../features/versioning.md), redémarrez le worker et [réparez l’exécution](../features/versioning.md#blocked-run). |
+| `workflow task failed` avec `NondeterminismError` | Vous avez changé le code d’un workflow qui a des exécutions ouvertes. Gardez pour elles les anciennes étapes avec [`ctx.patched()`](../features/versioning.md) et redémarrez le worker. [L’exécution reprend d’elle-même](../features/versioning.md#blocked-run). |
 | Le worker affiche `activity attempt failed` | `next` dans le message indique si une autre tentative suit. La `retryPolicy` de l’activité définit leur nombre. |
 
 ## Pour aller plus loin dans la documentation du SDK TypeScript {#more}

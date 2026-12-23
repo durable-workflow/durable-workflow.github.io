@@ -81,10 +81,8 @@ docker run -d --name durable-workflow-db --network durable-workflow \
   -e MYSQL_USER=durable_workflow \
   -e MYSQL_PASSWORD=change-me \
   -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
-  mysql:8.4 --log-bin-trust-function-creators=1
+  mysql:8.4
 ```
-
-最後の設定により、Server はデータベースにトリガーを作成できます。トリガーがあると、子ワークフローの大きなグループの処理が速くなります。この設定を変更できない場合は、省略してください。Server はトリガーがなくても動作します。
 
 ### Compose を使う {#published-image--compose}
 
@@ -158,7 +156,7 @@ DW_WATERLINE_ENABLED=true
 
 次に、Server のアドレスの `/waterline/` を開き、Server のトークンの一つでサインインします。
 
-HTTPS のない自分のマシンでは、`DW_WATERLINE_COOKIE_SECURE=false` も設定してください。設定しないと、ブラウザーによってはサインインがすぐに無効になります。ページは `http://localhost:8080/waterline/` にあります。そのほかの設定は[監視](../monitoring.md#built-in-waterline)にあります。
+自分のマシンでは、ページは `http://localhost:8080/waterline/` にあります。別のマシンから開くには HTTPS が必要です。そのほかの設定は[監視](../monitoring.md#built-in-waterline)にあります。
 
 ## うまく動かない場合 {#troubleshooting}
 
@@ -166,7 +164,6 @@ HTTPS のない自分のマシンでは、`DW_WATERLINE_COOKIE_SECURE=false` も
 
 | 問題 | 理由 |
 | --- | --- |
-| `native_schema_upgrade_required` で止まる | データベースが古いバージョンのものです。[スキーマをアップグレードしてください](../deployment.md#upgrading) |
 | データベースを認識できずに止まる | データベースが Server 2.x のものか、別の用途のものです。[ランタイム間でワークロードを移す](./runtime-migration.md#php-server-2)を参照してください |
 | すべてのリクエストに 401 が返る | トークンがないか、Server のトークンと違います |
 | Worker に 403 が返る | [ロールごとのトークン](#authentication)のいずれかを設定したのに、Worker が `DW_AUTH_TOKEN` を使っています |

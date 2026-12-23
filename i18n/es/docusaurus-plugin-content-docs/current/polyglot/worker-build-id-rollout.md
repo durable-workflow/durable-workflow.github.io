@@ -146,9 +146,9 @@ recibir tareas al instante, y nadie más se hace cargo de ellas. No lo uses en u
 despliegue normal.
 
 Sin ID de compilación, arranca los workers antiguos y detén los nuevos. Una
-ejecución que ya ha dado un paso nuevo queda entonces bloqueada, y la
-[reparas](../features/versioning.md#blocked-run) cuando vuelve a estar el código
-correcto.
+ejecución que ya ha dado un paso nuevo queda entonces
+[bloqueada](../features/versioning.md#blocked-run) hasta que vuelva a estar el código
+correcto. Después continúa por sí sola.
 
 ## Sustituir los Servers {#replace-servers}
 
@@ -182,7 +182,6 @@ tareas en espera:
 | `no_compatible_worker` | Hay tareas que esperan una compilación sin workers | Arranca un worker con exactamente ese ID de compilación |
 | `draining` | Alguien ha detenido esta compilación | `dw task-queue:resume`, si no era intencionado |
 | `stale_only` | Sus workers ya no dan señales de vida | Revisa los procesos de los workers |
-| Un Server responde `native_schema_upgrade_required` | Esta versión necesita un esquema nuevo | Vuelve a poner la versión antigua y planifica una actualización con todos los Servers detenidos |
 
 Una tarea que ningún worker puede tomar no se pierde. Espera, pero los límites
 de tiempo de su workflow siguen corriendo.

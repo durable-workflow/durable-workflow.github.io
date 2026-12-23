@@ -98,7 +98,7 @@ Every open run has a `liveness_state` that says what it is waiting for, and a `l
 | `timer_scheduled` | Waiting for a timer. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Waiting for a signal, a condition change or a child workflow. |
 | `activity_running_without_task` | An activity is running without an open task. Repair waits so the work is not run twice. |
-| `workflow_replay_blocked` | The workflow task cannot replay the recorded history, for example after an incompatible code change. [Fix the code and repair the run](./features/versioning.md#blocked-run). |
+| `workflow_replay_blocked` | The workflow task cannot replay the recorded history, for example after an incompatible code change. The Server tries again by itself. [Deploy code that fits](./features/versioning.md#blocked-run). |
 | `repair_needed` | The run has no trusted way to continue, for example after an expired lease, a failed dispatch or a missing task. This includes workflow tasks that workers keep failing. |
 | `closed` | The run is closed. |
 
@@ -117,7 +117,7 @@ Runs with workflow-task trouble have `task_problem = true`. Filter run lists on 
 | Field | Meaning |
 | --- | --- |
 | `operator_metrics.runs.replay_blocked` | Open runs in `workflow_replay_blocked`. |
-| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | The last update of the stalest replay-blocked run, and its age. |
+| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | Since when the longest blocked run has been blocked, and for how long. |
 | `operator_metrics.runs.repair_needed`, `operator_metrics.runs.oldest_repair_needed_at`, `operator_metrics.runs.max_repair_needed_age_ms` | The same for `repair_needed`. |
 
 The advisory `replay_blocked_runs` health check (category `correctness`) reports `warning` while any open run is replay-blocked.
@@ -134,7 +134,7 @@ Alert when `max_consecutive_failures` keeps rising: a workflow task keeps failin
 
 ### Repair
 
-- `workflow_replay_blocked`: deploy workflow code that can replay the recorded history (see [Versioning](./features/versioning.md)), then repair the run.
+- `workflow_replay_blocked`: deploy workflow code that can replay the recorded history (see [Versioning](./features/versioning.md)), and the run goes on by itself. A repair tries it at once.
 - `repair_needed`: repair the run, or let the repair pass do it (`dw system:repair-pass`). Server also accepts `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
 
 See [Failures and Recovery](./failures-and-recovery.md) for what repair does.
@@ -162,7 +162,7 @@ In Waterline, open the affected run and use its timeline to identify the last re
 | `task_problem` | The run has an active workflow-task problem. Inspect the pending task and its recent failures to identify the cause. |
 | `task_recovery_history` | An earlier workflow-task problem has a recorded recovery history. Use it to explain a past interruption and check the current liveness state. |
 | `repair_attention` | The run needs repair attention. Inspect the missing or failed work and follow the repair procedure above. |
-| `workflow_replay_blocked` | A workflow task cannot replay its history. Restore compatible workflow code, then repair the selected run. |
+| `workflow_replay_blocked` | A workflow task cannot replay its history. Restore compatible workflow code. The run then goes on by itself. |
 | `no_compatible_worker` | The task requires a compatibility marker absent from active workers on its queue. Restore a compatible worker for the reported marker. |
 | `no_update_capable_worker` | A ready task carries an accepted update, but no live worker for the run's type on its queue can take it. `update_fleet_reason` says what they lack: `update_capability_missing` (none lists `workflow_updates`), `protected_update_capability_missing` (none accepts protected update arguments), or `update_not_declared` (none declares the update's name). Start a worker that registers the update handler. Server 3.71.0 and later report it. |
 | `workflow_build_draining` | The workflow task requires a drained build. Resume the build if it should receive work and ensure a compatible worker is polling. |
@@ -197,9 +197,8 @@ Open `https://<server>/waterline/` and sign in with a Server token. Set
   minutes). They are stored in the Server's database, so every node accepts
   them.
 - **Origin.** Serve Waterline on an origin of its own, behind a proxy that
-  terminates TLS and forwards the path unchanged. Keep
-  `DW_WATERLINE_COOKIE_SECURE=true` unless browsers reach it over plain HTTP
-  on a development machine.
+  terminates TLS and forwards the path unchanged. On
+  `http://localhost` it works without HTTPS.
 - **English only.** The built-in UI has no other interface languages.
 - **No outside hosts.** It loads nothing from a CDN or any other host, so it
   works on an air-gapped network, and it sends no telemetry.

@@ -149,9 +149,8 @@ mehr, und niemand sonst übernimmt sie. Verwenden Sie den Befehl nicht bei einer
 normalen Bereitstellung.
 
 Ohne Build-IDs starten Sie die alten Worker und halten die neuen an. Ein Lauf,
-der schon einen neuen Schritt gemacht hat, ist dann blockiert. Sie [reparieren
-ihn](../features/versioning.md#blocked-run), wenn der richtige Code wieder da
-ist.
+der schon einen neuen Schritt gemacht hat, ist dann [blockiert](../features/versioning.md#blocked-run),
+bis der richtige Code wieder da ist. Dann geht er von selbst weiter.
 
 ## Die Server ersetzen {#replace-servers}
 
@@ -187,7 +186,6 @@ wartenden Tasks auf:
 | `no_compatible_worker` | Tasks warten auf einen Build, der keinen Worker hat | Starten Sie einen Worker mit genau dieser Build-ID |
 | `draining` | Jemand hat diesen Build angehalten | `dw task-queue:resume`, wenn das nicht gewollt war |
 | `stale_only` | Seine Worker melden sich nicht mehr | Sehen Sie sich die Worker-Prozesse an |
-| Ein Server antwortet mit `native_schema_upgrade_required` | Diese Version braucht ein neues Schema | Setzen Sie die alte Version wieder ein und planen Sie ein Upgrade, bei dem alle Server angehalten sind |
 
 Ein Task, den kein Worker übernehmen darf, ist nicht verloren. Er wartet, aber
 die Zeitlimits seines Workflows laufen weiter.

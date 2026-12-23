@@ -37,7 +37,7 @@ Server 由一个程序和一个数据库组成，不需要另外的调度器、�
 | --- | --- | --- |
 | SQLite | 内置 | 单个 Server，用于试用 |
 | PostgreSQL | 17 和 18 | 生产环境 |
-| MySQL | 8.0 和 8.4 | 生产环境。需要[一项额外设置](./polyglot/server.md#published-image-mysql) |
+| MySQL | 8.0 和 8.4 | 生产环境 |
 | MariaDB | 10.11 | 你已经在使用它的情况。请先用你的负载进行测试 |
 
 请选择供应商仍在维护的版本。我们不测试 TiDB、Vitess、PlanetScale 和其他分布式数据库。
@@ -128,17 +128,9 @@ docker compose --env-file durable-workflow.prod.env \
    ```
 
 2. 做好备份。这是唯一的退路，因为旧版本的 Server 会拒绝新的数据库结构。
-3. 修改设置中的 `DW_SERVER_IMAGE`，并升级一次数据库结构：
+3. 修改设置中的 `DW_SERVER_IMAGE`，然后按上面的方式启动 Server。它会自行升级数据库结构。
 
-   ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
-   ```
-
-   你可以跳过中间的版本，该命令会完成其间的所有步骤。如果中断，再运行一次即可。
-4. 按上面的方式启动 Server。
-
-Server 绝不会自行更改已有的数据库结构。如果你忘记第 3 步，它会以 `native_schema_upgrade_required` 停止，不会丢失任何数据。
+你可以跳过中间的版本。只有 3.59.0 之前的版本需要先[用 Server 3.75.1 执行一步](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older)。
 
 ## Kubernetes {#helm-chart-for-kubernetes}
 

@@ -37,7 +37,7 @@ Server は一つのプログラムと一つのデータベースで構成され�
 | --- | --- | --- |
 | SQLite | 組み込み | Server 1 台での試用 |
 | PostgreSQL | 17 と 18 | 本番環境 |
-| MySQL | 8.0 と 8.4 | 本番環境。[追加の設定が一つ](./polyglot/server.md#published-image-mysql)必要です |
+| MySQL | 8.0 と 8.4 | 本番環境 |
 | MariaDB | 10.11 | すでに運用している場合。先に自分の負荷でテストしてください |
 
 提供元がまだ保守しているバージョンを選んでください。TiDB、Vitess、PlanetScale などの分散データベースはテストしていません。
@@ -128,17 +128,9 @@ Server が複数ある場合は、[1 台ずつ置き換えます](./polyglot/wor
    ```
 
 2. バックアップを取ります。古い Server は新しいスキーマを拒否するため、元に戻す手段はこれだけです。
-3. 設定の `DW_SERVER_IMAGE` を変更し、スキーマを一度アップグレードします。
+3. 設定の `DW_SERVER_IMAGE` を変更し、上と同じように Server を起動します。スキーマは Server が自分でアップグレードします。
 
-   ```bash
-   docker compose --env-file durable-workflow.prod.env \
-     -f docker-compose.published.yml run --rm --no-deps server schema-upgrade
-   ```
-
-   途中のバージョンは飛ばせます。間の手順はコマンドがすべて行います。中断された場合は、もう一度実行してください。
-4. 上と同じように Server を起動します。
-
-Server が既存のスキーマを自動で変更することはありません。手順 3 を忘れても、Server は `native_schema_upgrade_required` で止まり、何も失われません。
+途中のバージョンは飛ばせます。3.59.0 より前のバージョンだけは、先に [Server 3.75.1 での手順](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older)が必要です。
 
 ## Kubernetes {#helm-chart-for-kubernetes}
 

@@ -194,16 +194,13 @@ Rotas por execução rejeitam explicitamente destinos históricos ou incorretos:
 
 ### Entrada JSON {#json-input}
 
-Em uma requisição de início, sinal, consulta, atualização ou agendamento, `input`
-é a lista dos argumentos, por exemplo `"input": [{"order_id": "order-1"}]`.
-Coloque um objeto dentro de uma lista: de um objeto solto, o Server aproveita só
-os valores.
+Em uma requisição de início, sinal, consulta ou atualização, `input` é a lista dos
+argumentos, por exemplo `"input": [{"order_id": "order-1"}, 3]`. Um objeto é o
+único argumento.
 
-Hoje o Server altera alguns valores em entradas JSON simples e em valores de memo.
-Ele remove espaços e quebras de linha nas duas pontas de uma string e transforma
-uma string vazia em `null` e um objeto vazio em uma lista vazia. Um payload Avro
-(`{"codec": "avro", "blob": "…"}`) chega sem alterações. É isso que os SDKs
-enviam.
+O JSON simples chega ao workflow como você o enviou, e os memos também. O `input` de um
+agendamento precisa ser um payload Avro (`{"codec": "avro", "blob": "…"}`). É isso que os
+SDKs enviam.
 
 ### Corpos das requisições de sinal, consulta e atualização {#command-request-bodies}
 

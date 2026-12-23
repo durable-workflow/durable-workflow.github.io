@@ -225,7 +225,7 @@ Sie Datumsangaben als ISO-8601-Strings, denn ein `Date` wird abgelehnt.
 | `HTTP 409 (instance_already_started)` | Starten Sie jeden Workflow mit einer neuen `workflowId`. |
 | `workflow "..." waits: no worker ...` | Starten Sie den Worker. Läuft er schon, vergleichen Sie die Namen in der Meldung mit Ihren: die `taskQueue` und den Namen des Workflows oder der Aktivität. |
 | Der Client wartet, und der Worker gibt `workflow task failed` aus | Beheben Sie, was die Meldung nennt, und starten Sie den Worker neu. Der Lauf geht von selbst weiter. |
-| `workflow task failed` mit `NondeterminismError` | Sie haben den Code eines Workflows geändert, der offene Läufe hat. Behalten Sie für diese Läufe die alten Schritte mit [`ctx.patched()`](../features/versioning.md), starten Sie den Worker neu, und [reparieren Sie den Lauf](../features/versioning.md#blocked-run). |
+| `workflow task failed` mit `NondeterminismError` | Sie haben den Code eines Workflows geändert, der offene Läufe hat. Behalten Sie für diese Läufe die alten Schritte mit [`ctx.patched()`](../features/versioning.md), und starten Sie den Worker neu. [Der Lauf geht von selbst weiter](../features/versioning.md#blocked-run). |
 | Der Worker gibt `activity attempt failed` aus | `next` in der Meldung sagt, ob ein weiterer Versuch folgt. Wie viele es gibt, legt die `retryPolicy` der Aktivität fest. |
 
 ## Mehr in der Dokumentation des TypeScript SDK {#more}

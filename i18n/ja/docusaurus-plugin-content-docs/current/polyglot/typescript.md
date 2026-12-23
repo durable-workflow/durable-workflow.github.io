@@ -184,7 +184,7 @@ test('an order gets its label', async () => {
 | `HTTP 409 (instance_already_started)` | ワークフローを開始するたびに、新しい `workflowId` を使います。 |
 | `workflow "..." waits: no worker ...` | Worker を起動します。すでに動いている場合は、メッセージの中の名前と自分のコードの名前を比べてください。確認するのは、`taskQueue` と、ワークフローまたはアクティビティの名前です。 |
 | クライアントが待ち続け、Worker が `workflow task failed` を出力する | メッセージが示す問題を修正し、Worker を再起動します。実行は自動的に続行します。 |
-| `workflow task failed` と `NondeterminismError` | 開いている実行があるワークフローのコードが変更されています。[`ctx.patched()`](../features/versioning.md) を使って、それらの実行のために古いステップを残し、Worker を再起動して、[実行を修復](../features/versioning.md#blocked-run)してください。 |
+| `workflow task failed` と `NondeterminismError` | 開いている実行があるワークフローのコードが変更されています。[`ctx.patched()`](../features/versioning.md) を使って、それらの実行のために古いステップを残し、Worker を再起動してください。[実行は自動で再開します](../features/versioning.md#blocked-run)。 |
 | Worker が `activity attempt failed` を出力する | メッセージの `next` は、次の試行があるかどうかを示します。試行回数は、アクティビティの `retryPolicy` で決まります。 |
 
 ## TypeScript SDK ドキュメントで詳しく知る {#more}

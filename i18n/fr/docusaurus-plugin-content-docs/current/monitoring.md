@@ -99,7 +99,7 @@ Chaque exécution ouverte a un `liveness_state` qui indique ce qu’elle attend,
 | `timer_scheduled` | Attend un minuteur. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Attend un signal, un changement de condition ou un workflow enfant. |
 | `activity_running_without_task` | Une activité s’exécute sans tâche ouverte. La réparation attend pour que le travail ne s’exécute pas deux fois. |
-| `workflow_replay_blocked` | La tâche de workflow ne peut pas rejouer l’historique enregistré, par exemple après une modification de code incompatible. [Corrigez le code et réparez l’exécution](./features/versioning.md#blocked-run). |
+| `workflow_replay_blocked` | La tâche de workflow ne peut pas rejouer l’historique enregistré, par exemple après une modification de code incompatible. Le Server réessaie de lui-même. [Déployez un code qui convient](./features/versioning.md#blocked-run). |
 | `repair_needed` | L’exécution n’a aucun moyen fiable de continuer, par exemple après un bail expiré, un envoi échoué ou une tâche manquante. Cela inclut les tâches de workflow que les workers continuent de faire échouer. |
 | `closed` | L’exécution est fermée. |
 
@@ -118,7 +118,7 @@ Les exécutions dont les tâches de workflow posent problème ont `task_problem 
 | Champ | Signification |
 | --- | --- |
 | `operator_metrics.runs.replay_blocked` | Exécutions ouvertes dans `workflow_replay_blocked`. |
-| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | La dernière mise à jour de la plus ancienne exécution bloquée au rejeu, et son âge. |
+| `operator_metrics.runs.oldest_replay_blocked_at`, `operator_metrics.runs.max_replay_blocked_age_ms` | Depuis quand l’exécution bloquée le plus longtemps est bloquée, et pendant combien de temps. |
 | `operator_metrics.runs.repair_needed`, `operator_metrics.runs.oldest_repair_needed_at`, `operator_metrics.runs.max_repair_needed_age_ms` | La même chose pour `repair_needed`. |
 
 La vérification de santé consultative `replay_blocked_runs` (catégorie `correctness`) signale `warning` tant qu’une exécution ouverte est bloquée au rejeu.
@@ -135,7 +135,7 @@ Déclenchez une alerte quand `max_consecutive_failures` continue d’augmenter :
 
 ### Réparation {#repair}
 
-- `workflow_replay_blocked`: déployez un code de workflow capable de rejouer l’historique enregistré (voir [Versionnage](./features/versioning.md)), puis réparez l’exécution.
+- `workflow_replay_blocked`: déployez un code de workflow capable de rejouer l’historique enregistré (voir [Versionnage](./features/versioning.md)), et l’exécution reprend d’elle-même. Une réparation la réessaie tout de suite.
 - `repair_needed`: réparez l’exécution, ou laissez la passe de réparation s’en charger (`dw system:repair-pass`). Le Server accepte aussi `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
 
 Voir [Échecs et reprise](./failures-and-recovery.md) pour ce que fait la réparation.
@@ -163,7 +163,7 @@ Ouvrez l’exécution concernée dans Waterline et repérez le dernier événeme
 | `task_problem` | L’exécution présente un problème actif de tâche de workflow. Examinez la tâche en attente et ses échecs récents. |
 | `task_recovery_history` | La reprise d’un ancien problème de tâche de workflow est enregistrée. Consultez cet historique et vérifiez l’état actuel. |
 | `repair_attention` | L’exécution nécessite une réparation. Examinez les tâches manquantes ou en échec et suivez la procédure de réparation ci-dessus. |
-| `workflow_replay_blocked` | Une tâche de workflow ne peut pas rejouer son historique. Rétablissez un code compatible, puis réparez l’exécution sélectionnée. |
+| `workflow_replay_blocked` | Une tâche de workflow ne peut pas rejouer son historique. Rétablissez un code compatible. L’exécution reprend alors d’elle-même. |
 | `no_compatible_worker` | La tâche requiert un marqueur de compatibilité qu’aucun worker actif de la file ne déclare. Rétablissez un worker qui déclare ce marqueur. |
 | `no_update_capable_worker` | Une tâche prête porte une mise à jour acceptée, mais aucun worker actif du type de l’exécution sur sa file ne peut la prendre. `update_fleet_reason` indique ce qui leur manque : `update_capability_missing` (aucun ne déclare `workflow_updates`), `protected_update_capability_missing` (aucun n’accepte d’arguments de mise à jour protégés) ou `update_not_declared` (aucun ne déclare le nom de la mise à jour). Démarrez un worker qui enregistre le gestionnaire de la mise à jour. Server 3.71.0 et versions ultérieures le signalent. |
 | `workflow_build_draining` | La tâche exige un build qui a été retiré de la distribution. Réactivez ce build s’il doit recevoir du travail et vérifiez qu’un worker compatible interroge la file. |
@@ -200,9 +200,8 @@ ajoute environ 283 KiB au binaire.
   utilisation (30 minutes par défaut). Elles sont stockées dans la base de
   données du Server, si bien que chaque nœud les accepte.
 - **Origine.** Servez Waterline sur une origine dédiée, derrière un proxy qui
-  termine TLS et transmet le chemin sans le modifier. Conservez
-  `DW_WATERLINE_COOKIE_SECURE=true`, sauf si les navigateurs y accèdent en HTTP
-  simple sur une machine de développement.
+  termine TLS et transmet le chemin sans le modifier. Sur
+  `http://localhost`, il fonctionne sans HTTPS.
 - **Anglais uniquement.** L'interface intégrée n'existe dans aucune autre
   langue.
 - **Aucun hôte externe.** Elle ne charge rien depuis un CDN ni aucun autre hôte,

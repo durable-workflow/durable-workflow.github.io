@@ -107,7 +107,7 @@ Worker 未能及时完成的工作会由另一个 Worker 接手。活动只有�
 
 `drain` 是紧急停止：该构建的 Worker 会立即停止接收任务，也没有其他 Worker 会接手这些任务。不要在正常部署中使用它。
 
-如果没有使用构建 ID，请启动旧 Worker 并停止新 Worker。已经执行过新步骤的运行随后会被阻塞，等正确的代码恢复后，再对它进行[修复](../features/versioning.md#blocked-run)。
+如果没有使用构建 ID，请启动旧 Worker 并停止新 Worker。已经执行过新步骤的运行随后会[受阻](../features/versioning.md#blocked-run)，直到正确的代码恢复。之后它会自行继续。
 
 ## 替换 Server {#replace-servers}
 
@@ -131,7 +131,6 @@ Worker 会自动连接到另一个 Server。[Helm Chart](../deployment.md#helm-c
 | `no_compatible_worker` | 有任务在等待一个没有 Worker 的构建 | 启动一个构建 ID 完全相同的 Worker |
 | `draining` | 有人停止了该构建 | 如果不是有意为之，请运行 `dw task-queue:resume` |
 | `stale_only` | 它的 Worker 不再上报状态 | 检查 Worker 进程 |
-| 某个 Server 返回 `native_schema_upgrade_required` | 该版本需要新的数据库结构 | 换回旧版本，并计划一次停止所有 Server 的升级 |
 
 没有 Worker 可以接手的任务不会丢失。它会一直等待，但其工作流的时间限制仍在计时。
 

@@ -92,13 +92,8 @@ docker run -d --name durable-workflow-db --network durable-workflow \
   -e MYSQL_USER=durable_workflow \
   -e MYSQL_PASSWORD=change-me \
   -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
-  mysql:8.4 --log-bin-trust-function-creators=1
+  mysql:8.4
 ```
-
-Le dernier paramètre permet au Server de créer des déclencheurs dans sa base de
-données. Ils accélèrent les grands groupes de workflows enfants. Si vous ne
-pouvez pas modifier ce paramètre, omettez-le. Le Server fonctionne sans ces
-déclencheurs.
 
 ### Avec Compose {#published-image--compose}
 
@@ -188,10 +183,8 @@ DW_WATERLINE_ENABLED=true
 Ouvrez ensuite `/waterline/` à l’adresse du Server et connectez-vous avec l’un
 de ses jetons.
 
-Sur votre propre machine sans HTTPS, définissez aussi
-`DW_WATERLINE_COOKIE_SECURE=false`, sinon certains navigateurs oublient aussitôt
-la connexion. La page se trouve alors à l’adresse
-`http://localhost:8080/waterline/`.
+Sur votre propre machine, la page se trouve à l’adresse
+`http://localhost:8080/waterline/`. Depuis une autre machine, elle exige HTTPS.
 [Supervision](../monitoring.md#built-in-waterline) présente d’autres paramètres.
 
 ## Si quelque chose ne fonctionne pas {#troubleshooting}
@@ -201,7 +194,6 @@ Consultez d’abord le journal du Server, par exemple avec
 
 | Problème | Raison |
 | --- | --- |
-| Il s’arrête avec `native_schema_upgrade_required` | La base de données vient d’une version antérieure. [Mettez le schéma à niveau](../deployment.md#upgrading) |
 | Il s’arrête parce qu’il ne reconnaît pas la base de données | La base de données vient de Server 2.x ou appartient à autre chose. Voir [Déplacer les charges entre runtimes](./runtime-migration.md#php-server-2) |
 | Chaque requête reçoit une réponse 401 | Le jeton manque ou n’est pas celui du Server |
 | Un worker reçoit une réponse 403 | Il utilise `DW_AUTH_TOKEN` alors que vous avez défini l’un des [jetons par rôle](#authentication) |

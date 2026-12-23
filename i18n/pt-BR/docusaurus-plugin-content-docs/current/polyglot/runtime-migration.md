@@ -31,8 +31,9 @@ Há dois caminhos:
 - **Deixe-o terminar.** Inicie o Server atual ao lado dele, envie para lá os novos
   workflows e pare o antigo quando a última execução dele tiver terminado. O
   restante desta página descreve esse caminho.
-- **Assuma o banco de dados dele.** `upgrade-takeover` converte o banco de dados do
-  PHP Server 2.11.8 para o Server atual. Funciona com SQLite, MySQL 8.0 e
+- **Assuma o banco de dados dele.** O `upgrade-takeover` do Server 3.75.1 assume o
+  banco de dados do PHP Server 2.11.8, e o Server atual faz o resto ao iniciar.
+  Funciona com SQLite, MySQL 8.0 e
   PostgreSQL 17. Antes, pare todos os processos PHP e faça um backup, porque a
   única forma de voltar atrás é restaurá-lo. Ensaie em uma cópia. O
   [guia de takeover](%%artifact.serverTakeoverRunbookUrl%%) traz os comandos e

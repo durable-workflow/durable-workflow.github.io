@@ -203,7 +203,7 @@ ISO 8601 strings, because a `Date` is refused.
 | `HTTP 409 (instance_already_started)` | Start each workflow with a new `workflowId`. |
 | `workflow "..." waits: no worker ...` | Start the worker. If it runs, compare the names in the message with yours: the `taskQueue`, and the workflow's or activity's name. |
 | The client waits, and the worker prints `workflow task failed` | Fix what the message names and restart the worker. The run goes on by itself. |
-| `workflow task failed` with `NondeterminismError` | You changed the code of a workflow that has open runs. Keep the old steps for them with [`ctx.patched()`](../features/versioning.md), restart the worker, and [repair the run](../features/versioning.md#blocked-run). |
+| `workflow task failed` with `NondeterminismError` | You changed the code of a workflow that has open runs. Keep the old steps for them with [`ctx.patched()`](../features/versioning.md), and restart the worker. [The run goes on by itself](../features/versioning.md#blocked-run). |
 | The worker prints `activity attempt failed` | `next` in the message says whether another attempt follows. The activity's `retryPolicy` sets how many it has. |
 
 ## More in the TypeScript SDK documentation {#more}
