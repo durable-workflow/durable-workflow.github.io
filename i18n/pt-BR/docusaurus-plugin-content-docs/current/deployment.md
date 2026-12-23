@@ -40,7 +40,7 @@ Server](./polyglot/server.md) tem comandos mais curtos.
 | --- | --- | --- |
 | SQLite | embutido | Um único Server, para experimentar |
 | PostgreSQL | 17 e 18 | Produção |
-| MySQL | 8.0 e 8.4 | Produção. Precisa de [uma configuração extra](./polyglot/server.md#published-image-mysql) |
+| MySQL | 8.0 e 8.4 | Produção |
 | MariaDB | 10.11 | Quando você já o usa. Teste antes com a sua carga |
 
 Use uma versão que o fornecedor ainda mantém. Não testamos TiDB, Vitess,

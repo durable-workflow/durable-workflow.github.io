@@ -40,7 +40,7 @@ commands.
 | --- | --- | --- |
 | SQLite | built in | One Server, trying things out |
 | PostgreSQL | 17 and 18 | Production |
-| MySQL | 8.0 and 8.4 | Production. It needs [one extra setting](./polyglot/server.md#published-image-mysql) |
+| MySQL | 8.0 and 8.4 | Production |
 | MariaDB | 10.11 | When you already run it. Test it with your load first |
 
 Take a version that its vendor still maintains. We don't test TiDB, Vitess, PlanetScale and

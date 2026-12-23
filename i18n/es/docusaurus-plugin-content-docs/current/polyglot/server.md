@@ -92,12 +92,8 @@ docker run -d --name durable-workflow-db --network durable-workflow \
   -e MYSQL_USER=durable_workflow \
   -e MYSQL_PASSWORD=change-me \
   -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
-  mysql:8.4 --log-bin-trust-function-creators=1
+  mysql:8.4
 ```
-
-El último ajuste permite que el Server cree triggers en su base de datos. Con
-ellos, los grupos grandes de workflows hijos van más rápido. Si no puedes
-cambiar este ajuste, omítelo. El Server funciona sin los triggers.
 
 ### Con Compose {#published-image--compose}
 

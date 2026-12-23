@@ -81,10 +81,8 @@ docker run -d --name durable-workflow-db --network durable-workflow \
   -e MYSQL_USER=durable_workflow \
   -e MYSQL_PASSWORD=change-me \
   -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
-  mysql:8.4 --log-bin-trust-function-creators=1
+  mysql:8.4
 ```
-
-最後の設定により、Server はデータベースにトリガーを作成できます。トリガーがあると、子ワークフローの大きなグループの処理が速くなります。この設定を変更できない場合は、省略してください。Server はトリガーがなくても動作します。
 
 ### Compose を使う {#published-image--compose}
 

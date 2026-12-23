@@ -40,7 +40,7 @@ Sie auf der [Server-Seite](./polyglot/server.md) kürzere Befehle.
 | --- | --- | --- |
 | SQLite | eingebaut | Einen einzelnen Server, zum Ausprobieren |
 | PostgreSQL | 17 und 18 | Produktion |
-| MySQL | 8.0 und 8.4 | Produktion. Braucht [eine zusätzliche Einstellung](./polyglot/server.md#published-image-mysql) |
+| MySQL | 8.0 und 8.4 | Produktion |
 | MariaDB | 10.11 | Wenn Sie MariaDB bereits betreiben. Testen Sie sie vorher mit Ihrer Last |
 
 Nehmen Sie eine Version, die der Hersteller noch pflegt. TiDB, Vitess,

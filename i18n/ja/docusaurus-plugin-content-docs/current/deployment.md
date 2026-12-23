@@ -37,7 +37,7 @@ Server は一つのプログラムと一つのデータベースで構成され�
 | --- | --- | --- |
 | SQLite | 組み込み | Server 1 台での試用 |
 | PostgreSQL | 17 と 18 | 本番環境 |
-| MySQL | 8.0 と 8.4 | 本番環境。[追加の設定が一つ](./polyglot/server.md#published-image-mysql)必要です |
+| MySQL | 8.0 と 8.4 | 本番環境 |
 | MariaDB | 10.11 | すでに運用している場合。先に自分の負荷でテストしてください |
 
 提供元がまだ保守しているバージョンを選んでください。TiDB、Vitess、PlanetScale などの分散データベースはテストしていません。

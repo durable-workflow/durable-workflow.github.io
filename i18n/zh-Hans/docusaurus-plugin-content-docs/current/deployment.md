@@ -37,7 +37,7 @@ Server 由一个程序和一个数据库组成，不需要另外的调度器、�
 | --- | --- | --- |
 | SQLite | 内置 | 单个 Server，用于试用 |
 | PostgreSQL | 17 和 18 | 生产环境 |
-| MySQL | 8.0 和 8.4 | 生产环境。需要[一项额外设置](./polyglot/server.md#published-image-mysql) |
+| MySQL | 8.0 和 8.4 | 生产环境 |
 | MariaDB | 10.11 | 你已经在使用它的情况。请先用你的负载进行测试 |
 
 请选择供应商仍在维护的版本。我们不测试 TiDB、Vitess、PlanetScale 和其他分布式数据库。

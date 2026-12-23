@@ -40,7 +40,7 @@ Server складається з однієї програми та однієї
 | --- | --- | --- |
 | SQLite | вбудована | Одного Server, щоб спробувати |
 | PostgreSQL | 17 і 18 | Production |
-| MySQL | 8.0 і 8.4 | Production. Потрібне [одне додаткове налаштування](./polyglot/server.md#published-image-mysql) |
+| MySQL | 8.0 і 8.4 | Production |
 | MariaDB | 10.11 | Випадків, коли ви вже її використовуєте. Спершу перевірте її під своїм навантаженням |
 
 Беріть версію, яку постачальник ще підтримує. TiDB, Vitess, PlanetScale та інші

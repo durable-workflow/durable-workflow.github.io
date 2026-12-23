@@ -40,7 +40,7 @@ Server](./polyglot/server.md) contient des commandes plus courtes.
 | --- | --- | --- |
 | SQLite | intégrée | Un seul Server, pour essayer |
 | PostgreSQL | 17 et 18 | La production |
-| MySQL | 8.0 et 8.4 | La production. Il faut [un paramètre supplémentaire](./polyglot/server.md#published-image-mysql) |
+| MySQL | 8.0 et 8.4 | La production |
 | MariaDB | 10.11 | Si vous l’exploitez déjà. Testez-la d’abord avec votre charge |
 
 Prenez une version que son éditeur maintient encore. Nous ne testons pas TiDB,

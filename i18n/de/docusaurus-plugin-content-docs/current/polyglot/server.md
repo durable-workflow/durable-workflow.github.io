@@ -93,13 +93,8 @@ docker run -d --name durable-workflow-db --network durable-workflow \
   -e MYSQL_USER=durable_workflow \
   -e MYSQL_PASSWORD=change-me \
   -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
-  mysql:8.4 --log-bin-trust-function-creators=1
+  mysql:8.4
 ```
-
-Mit der letzten Einstellung kann der Server in seiner Datenbank Trigger anlegen.
-Sie machen große Gruppen von Kind-Workflows schneller. Wenn Sie diese
-Einstellung nicht ändern können, lassen Sie sie weg. Der Server funktioniert
-auch ohne die Trigger.
 
 ### Mit Compose {#published-image--compose}
 

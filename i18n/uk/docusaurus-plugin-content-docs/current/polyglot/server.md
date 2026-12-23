@@ -92,12 +92,8 @@ docker run -d --name durable-workflow-db --network durable-workflow \
   -e MYSQL_USER=durable_workflow \
   -e MYSQL_PASSWORD=change-me \
   -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
-  mysql:8.4 --log-bin-trust-function-creators=1
+  mysql:8.4
 ```
-
-Останнє налаштування дає Server змогу створювати тригери у своїй базі даних.
-Вони пришвидшують великі групи дочірніх workflow. Якщо ви не можете змінити це
-налаштування, пропустіть його. Server працює і без тригерів.
 
 ### Із Compose {#published-image--compose}
 

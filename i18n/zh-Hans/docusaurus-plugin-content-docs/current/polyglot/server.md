@@ -81,10 +81,8 @@ docker run -d --name durable-workflow-db --network durable-workflow \
   -e MYSQL_USER=durable_workflow \
   -e MYSQL_PASSWORD=change-me \
   -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
-  mysql:8.4 --log-bin-trust-function-creators=1
+  mysql:8.4
 ```
-
-最后一项设置允许 Server 在数据库中创建触发器。触发器能让大量子工作流组成的组运行得更快。如果你无法更改这项设置，可以将其省略。没有触发器，Server 也能正常工作。
 
 ### 使用 Compose {#published-image--compose}
 
