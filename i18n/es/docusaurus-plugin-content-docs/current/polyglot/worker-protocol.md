@@ -469,16 +469,16 @@ Después llega la tarea de entrega y decide la selección.
 
 ### Volver a abrir una condición después de una señal {#condition-after-signal}
 
-Cuando el Server aplica una señal, cierra una espera de condición abierta: la
-última que se abrió y cuyo tiempo de espera no ha vencido. Si esa espera es
-miembro de un grupo paralelo, también se cierran las demás esperas de condición
-del grupo. Todas las demás esperas de condición siguen abiertas, incluida una que
-perdió una selección.
+Cuando el Server aplica una señal, cierra una espera de condición abierta: de
+aquellas cuyo tiempo de espera no ha vencido, la última que se abrió. Si esa
+espera es miembro de un grupo paralelo, también se cierran las demás esperas de
+condición del grupo. Todas las demás esperas de condición siguen abiertas,
+incluida una que perdió una selección.
 
 Después de una señal, el worker evalúa todas las condiciones que espera el
 workflow. De las que siguen siendo falsas, envía `open_condition_wait` solo para
 las esperas que cerró el Server. El Server ignora el comando para una espera que
-sigue abierta, que reconoce por su
+sigue abierta; la reconoce por su
 [`condition_wait_occurrence_id`](./workflow-task-commands.md#open_condition_wait).
 
 ## Tareas de consulta {#query-tasks}

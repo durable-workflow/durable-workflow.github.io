@@ -679,11 +679,11 @@ livraison suit et décide de l'issue de la sélection.
 
 ### Rouvrir une condition après un signal {#condition-after-signal}
 
-Quand le Server applique un signal, il ferme une attente de condition ouverte : la
-dernière ouverte dont le délai d'expiration n'a pas été atteint. Si cette attente
-est membre d'un groupe parallèle, les autres attentes de condition du groupe se
-ferment aussi. Toutes les autres attentes de condition restent ouvertes, y compris
-celle qui a perdu une sélection.
+Quand le Server applique un signal, il ferme une attente de condition ouverte :
+parmi celles dont le délai d'expiration n'a pas été atteint, la dernière à avoir
+été ouverte. Si cette attente est membre d'un groupe parallèle, les autres
+attentes de condition du groupe se ferment aussi. Toutes les autres attentes de
+condition restent ouvertes, y compris celles qui ont perdu une sélection.
 
 Après un signal, le worker évalue toutes les conditions que le workflow attend.
 Parmi celles qui sont encore fausses, il n'envoie `open_condition_wait` que pour

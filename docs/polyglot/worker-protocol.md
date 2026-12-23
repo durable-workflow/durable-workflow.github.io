@@ -691,9 +691,9 @@ decides the selection.
 ### Open a condition again after a signal {#condition-after-signal}
 
 When the Server applies a signal, it closes one condition wait: of the open ones
-whose timeout hasn't fired, the one that was opened last. If that wait is a member of a parallel group, the
-group's other condition waits close too. All other condition waits stay open,
-also one that lost a selection.
+whose timeout hasn't fired, the one that was opened last. If that wait is a member
+of a parallel group, the group's other condition waits close too. All other
+condition waits stay open, also one that lost a selection.
 
 After a signal, a worker evaluates every condition that the workflow waits for.
 Of those that are still false, it sends `open_condition_wait` only for the waits

@@ -659,16 +659,16 @@ entrega, que decide a seleção.
 
 ### Abrir uma condição de novo depois de um sinal {#condition-after-signal}
 
-Quando o Server aplica um sinal, ele fecha uma espera de condição aberta: a última
-que foi aberta e cujo timeout ainda não disparou. Se essa espera for membro de um
-grupo paralelo, as outras esperas de condição do grupo também são fechadas. Todas
-as demais esperas de condição continuam abertas, inclusive uma que perdeu uma
-seleção.
+Quando o Server aplica um sinal, ele fecha uma espera de condição aberta: entre
+aquelas cujo timeout ainda não disparou, a última que foi aberta. Se essa espera
+for membro de um grupo paralelo, as outras esperas de condição do grupo também
+são fechadas. Todas as demais esperas de condição continuam abertas, inclusive
+uma que perdeu uma seleção.
 
-Depois de um sinal, o worker avalia todas as condições que o workflow aguarda. Das
-que ainda são falsas, ele envia `open_condition_wait` apenas para as esperas que o
-Server fechou. O Server ignora o comando para uma espera que ainda está aberta,
-que ele reconhece pelo
+Depois de um sinal, o worker avalia todas as condições que o workflow aguarda.
+Das que ainda são falsas, ele envia `open_condition_wait` apenas para as esperas
+que o Server fechou. O Server ignora o comando para uma espera que ainda está
+aberta; ele a reconhece pelo
 [`condition_wait_occurrence_id`](./workflow-task-commands.md#open_condition_wait).
 
 ## Tarefas de consulta {#query-tasks}
