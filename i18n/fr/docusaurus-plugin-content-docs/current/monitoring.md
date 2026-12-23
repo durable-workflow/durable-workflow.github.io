@@ -48,7 +48,7 @@ Ce contrat distingue l'incertitude du transport au moins une fois des résultats
 durables dupliqués, pour éviter les mauvaises conclusions face à des preuves
 qui ressemblent à des doublons.
 
-Le SDK Go transmet les mêmes instruments partagés du client et du worker à un `metrics.Recorder`, et son module distinct `otel` les adapte à un meter OpenTelemetry. Consultez [Métriques et journalisation Go](./polyglot/go.md#metrics).
+Le SDK Go transmet les mêmes instruments partagés du client et du worker à un `metrics.Recorder`, et son module distinct `otel` les adapte à un meter OpenTelemetry. Consultez [Métriques et journalisation Go](https://go.durable-workflow.com/sdk/metrics/#Recorder).
 
 Rust SDK **4.7.0 ou ultérieur** fournit des recorders interchangeables et un adaptateur facultatif `metrics-prometheus`. Le défaut est no-op ; l’application gère endpoint scrape et cycle d’exporter. Voir la [configuration Rust et l’exemple publié](./polyglot/rust.md#rust-sdk-metrics) pour noms exacts, tags bornés et limites d’observation.
 
@@ -58,7 +58,7 @@ Reliez les requêtes de l’application, les tâches de workflow et les tentativ
 
 ### Configurer le traçage {#set-up-tracing}
 
-Configurez le fournisseur, l'échantillonnage, les propagateurs et un export borné avant d'activer la télémétrie du SDK. Consultez les [guide de traçage Go](./polyglot/go.md#tracing), le [guide PHP](https://php.durable-workflow.com/operate/tracing/), le [guide Python](https://python.durable-workflow.com/telemetry/) ou l'[API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) (en anglais).
+Configurez le fournisseur, l'échantillonnage, les propagateurs et un export borné avant d'activer la télémétrie du SDK. Consultez les [guide de traçage Go](https://go.durable-workflow.com/sdk/otel/), le [guide PHP](https://php.durable-workflow.com/operate/tracing/), le [guide Python](https://python.durable-workflow.com/telemetry/) ou l'[API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) (en anglais).
 
 | Runtime | Limite de propagation |
 | --- | --- |

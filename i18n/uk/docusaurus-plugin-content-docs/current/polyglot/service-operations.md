@@ -28,7 +28,7 @@ Server виконує сервісні виклики, написані в ко�
 Починаючи з релізу 3.68.0, сервісний виклик може передавати payload запиту, збережений за посиланням (`{codec, external_payload}`). Ціль workflow або activity отримує копію у сховищі власного namespace, якщо її політика зберігає значення такого розміру за посиланням, а інакше — байти inline. Цілі signal, update і query, а також invocable carriers завжди отримують байти inline. Попередні релізи завершують такий виклик збоєм з `external_request_payload_unsupported`.
 :::
 
-Для типізованого виклику Go використовуйте [посібник Go SDK](./go.md#service-operations), для прямолінійного API worker — [приклад PHP SDK](https://php.durable-workflow.com/build/workflows-activities/), а для генераторів — [довідник Python workflow](https://python.durable-workflow.com/reference/workflow/). Перед розгортанням викликача перевірте оголошений підключеним runtime контракт сервісних операцій. Сам API керування клієнта не доводить підтримку workflow worker.
+Для типізованого виклику Go використовуйте [документацію Go](https://go.durable-workflow.com/sdk/workflow/#CallServiceOperation), для прямолінійного API worker — [приклад PHP SDK](https://php.durable-workflow.com/build/workflows-activities/), а для генераторів — [довідник Python workflow](https://python.durable-workflow.com/reference/workflow/). Перед розгортанням викликача перевірте оголошений підключеним runtime контракт сервісних операцій. Сам API керування клієнта не доводить підтримку workflow worker.
 
 У PHP SDK міжпросторові виклики наразі використовують параметр масиву. Еквівалентний типізований параметр відстежується у [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193).
 

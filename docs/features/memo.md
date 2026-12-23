@@ -129,8 +129,8 @@ func StartOrder(ctx context.Context, sdk *client.Client) error {
 `workflow.UpsertMemo` joins the workflow task's completion, and replay fails
 with `memo_update_mismatch` when the code upserts a different memo.
 `description.Memo()` returns the merged memo. See
-[Memo and search attributes](../polyglot/go.md#memo-and-search-attributes) in
-the Go SDK guide.
+[Memo and search attributes](https://go.durable-workflow.com/sdk/workflow/#UpsertMemo) in
+the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

@@ -106,7 +106,7 @@ func Observe(ctx context.Context, sdk *client.Client) (string, error) {
 `client.SelectWorkflow` vincula el handle a la ejecución actual, y `Result` lee
 esa ejecución. Devuelve un error para una ejecución que se cerró sin
 completarse. Consulta
-[Iniciar un workflow con el cliente](../polyglot/go.md#client).
+[Iniciar un workflow con el cliente](https://go.durable-workflow.com/sdk/client/).
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -215,7 +215,7 @@ filtra por estado, tipo, tiempo y atributos de búsqueda.
 
 | SDK | Listar workflows |
 | --- | --- |
-| Go | `sdk.ListWorkflows` para una página, `sdk.Workflows` para todas las páginas; consulta [Listar workflows](../polyglot/go.md#list-workflows) |
+| Go | `sdk.ListWorkflows` para una página, `sdk.Workflows` para todas las páginas; consulta [Listar workflows](https://go.durable-workflow.com/sdk/client/#Client.ListWorkflows) |
 | PHP | `Client::listWorkflows()` para una página, `Client::iterateWorkflows()` para todas las páginas; consulta [Páginas de listado de workflows y de historial](../polyglot/php.md#workflow-list-and-history-pages) |
 | Python | `client.list_workflows()` para una página, `client.iter_workflows()` para todas las páginas; consulta [Páginas de listado de workflows y de historial](../polyglot/python.md#workflow-list-and-history-pages) |
 | Rust | `Client::list_workflows` para una página, `Client::iter_workflows` para todas las páginas; consulta [Listados de workflows e historial completo de ejecuciones](../polyglot/rust.md#workflow-lists-and-history) |

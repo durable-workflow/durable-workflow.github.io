@@ -48,7 +48,7 @@ targets and invocable carriers always get the bytes inline. Earlier releases
 fail such a call with `external_request_payload_unsupported`.
 :::
 
-Use the [Go SDK guide](./go.md#service-operations) for its typed call, the
+Use the [Go documentation](https://go.durable-workflow.com/sdk/workflow/#CallServiceOperation) for the typed call, the
 [PHP SDK service-call example](https://php.durable-workflow.com/build/workflows-activities/)
 for its straight-line worker API, or the [Python workflow reference](https://python.durable-workflow.com/reference/workflow/)
 for generator-based authoring. Discover the connected runtime's advertised

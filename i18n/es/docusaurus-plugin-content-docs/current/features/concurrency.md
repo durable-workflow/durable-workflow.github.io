@@ -129,7 +129,7 @@ Cada rama hace una llamada durable con el contexto de la rama: una actividad,
 un workflow hijo, un temporizador, una espera de condición o un
 `workflow.Parallel` anidado. Las esperas de condición solo se agrupan entre
 sí. `workflow.All` hace lo mismo con futures preparados. Consulta
-[Grupos paralelos en Go](../polyglot/go.md#parallel-groups).
+[Grupos paralelos en Go](https://go.durable-workflow.com/sdk/workflow/#Parallel).
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -251,7 +251,7 @@ Consulta
 políticas para futures ya preparados. Un grupo de Go sin política, o con
 `workflow.ParallelPropagate`, devuelve el primer fallo y deja los demás
 miembros en ejecución. Consulta
-[Políticas de fallos en Go](../polyglot/go.md#parallel-failure-policies).
+[Políticas de fallos en Go](https://go.durable-workflow.com/sdk/workflow/#ParallelFailurePolicy).
 
 ## Esperar al primero que termine {#selection}
 

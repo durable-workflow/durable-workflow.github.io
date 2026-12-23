@@ -123,7 +123,7 @@ func importChunks(ctx context.Context, input ImportInput) (int, error) {
 annule la tentative, le contexte de l’activité prend fin et
 `context.Cause(ctx)` vaut `worker.ErrActivityCancelled` ; passez `ctx` aux
 appels qu’effectue l’activité pour qu’ils s’arrêtent aussi. Consultez
-[les activités en Go](../polyglot/go.md#activities).
+[les activités en Go](https://go.durable-workflow.com/sdk/worker/#RecordActivityHeartbeat).
 
 </TabItem>
 <TabItem value="php" label="PHP">

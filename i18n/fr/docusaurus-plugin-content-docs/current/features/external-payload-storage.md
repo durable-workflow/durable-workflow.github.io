@@ -207,15 +207,15 @@ func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker
 ```
 
 Les workers Go et `Handle.Result` récupèrent toujours les références. Le
-téléversement est facultatif : `client.Config.OffloadLargePayloads` stocke
-les grandes entrées de démarrage, de signal, de requête et de mise à jour, et
+téléversement est facultatif : `client.Config.OffloadLargePayloads` stocke les
+grandes entrées de démarrage, de signal, de requête et de mise à jour, et
 `worker.Config.OffloadLargePayloads` stocke les grands résultats d’activité et
-de workflow (et, à partir de 1.8.0 sur Native 3.58.0 ou ultérieur, les
-résultats de mise à jour et d’effet de bord). Sans cette option, un client ne
-téléverse une entrée que lorsque vous appelez `Offload` sur un signal ou une
-mise à jour préparés. Consultez
-[Stockage externe des charges utiles](../polyglot/go.md#external-payload-storage)
-dans le guide du SDK Go.
+de workflow (et, à partir de 1.8.0 sur Native 3.58.0 ou ultérieur, les résultats
+de mise à jour et d’effet de bord). Sans cette option, un client ne téléverse
+une entrée que lorsque vous appelez `Offload` sur un signal ou une mise à jour
+préparés. Consultez [Stockage externe des charges
+utiles](https://go.durable-workflow.com/sdk/client/#Config) dans la
+documentation Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

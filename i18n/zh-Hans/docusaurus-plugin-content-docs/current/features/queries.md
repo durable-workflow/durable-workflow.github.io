@@ -122,7 +122,7 @@ func ReadStage(ctx context.Context, sdk *client.Client) (Stage, error) {
 ```
 
 处理器会得到一个 `workflow.ReadOnlyContext`，其中包含重放后的工作流放到其上下文中的值。
-它不能调用活动，也不能等待。参见 Go SDK 指南中的[查询](../polyglot/go.md#queries)。
+它不能调用活动，也不能等待。参见 Go 文档中的[查询](https://go.durable-workflow.com/sdk/worker/#RegisterQuery)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

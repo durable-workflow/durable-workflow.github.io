@@ -105,8 +105,7 @@ func Run(ctx context.Context) error {
 }
 ```
 
-Див. [Назви workflow та activity](../polyglot/go.md#typed-references) і
-[Workflow](../polyglot/go.md#workflows) у посібнику з Go SDK.
+Див. [Workflow](https://go.durable-workflow.com/sdk/workflow/) у документації Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

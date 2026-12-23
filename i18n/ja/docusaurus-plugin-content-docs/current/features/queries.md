@@ -129,7 +129,7 @@ func ReadStage(ctx context.Context, sdk *client.Client) (Stage, error) {
 
 ハンドラーは、リプレイされたワークフローがコンテキストに載せた値を持つ
 `workflow.ReadOnlyContext` を受け取ります。アクティビティを呼び出したり待機したりすることは
-できません。Go SDK ガイドの[クエリ](../polyglot/go.md#queries)を参照してください。
+できません。Go ドキュメントの[クエリ](https://go.durable-workflow.com/sdk/worker/#RegisterQuery)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">

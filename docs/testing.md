@@ -99,8 +99,7 @@ successful activities with default options, successful local activities and
 sequential timers; any other command returns an error with the history
 recorded so far. `run.History` is a history export that `worker.ReplayExport`
 accepts. Give each parallel test its own `Registry`. See
-[Test workflows in process](./polyglot/go.md#in-process-tests) in the Go SDK
-guide, and run [`workflowcheck`](./polyglot/go.md#workflowcheck) in CI to find
+[Test workflows in process](https://go.durable-workflow.com/sdk/worker/#RunWorkflowInProcess) in the Go documentation, and run [`workflowcheck`](./polyglot/go.md#workflowcheck) in CI to find
 replay-unsafe calls.
 
 </TabItem>
@@ -332,7 +331,7 @@ func TestReplayRecordedRuns(t *testing.T) {
 run that continued as new. A divergence is reported as a
 `*worker.ShapeMismatch` with the recorded and authored commands, the history
 sequence and the source line. See
-[Replay](./polyglot/go.md#replay) in the Go SDK guide.
+[Replay](https://go.durable-workflow.com/sdk/worker/#ReplayDirectory) in the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

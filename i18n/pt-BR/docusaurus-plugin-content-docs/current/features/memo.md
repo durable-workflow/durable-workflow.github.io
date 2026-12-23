@@ -126,13 +126,13 @@ func StartOrder(ctx context.Context, sdk *client.Client) error {
 }
 ```
 
-`client.StartOptions.Memo` define o memo no início, e um agendamento criado
-com `client.ScheduleOptions.Memo` copia seu memo para cada execução que
-inicia. `workflow.UpsertMemo` entra na conclusão da tarefa de workflow, e o
-replay falha com `memo_update_mismatch` quando o código faz upsert de um memo
-diferente. `description.Memo()` devolve o memo mesclado. Consulte
-[Memo e atributos de busca](../polyglot/go.md#memo-and-search-attributes) no
-guia do SDK de Go.
+`client.StartOptions.Memo` define o memo no início, e um agendamento criado com
+`client.ScheduleOptions.Memo` copia seu memo para cada execução que inicia.
+`workflow.UpsertMemo` entra na conclusão da tarefa de workflow, e o replay falha
+com `memo_update_mismatch` quando o código faz upsert de um memo diferente.
+`description.Memo()` devolve o memo mesclado. Consulte [Memo e atributos de
+busca](https://go.durable-workflow.com/sdk/workflow/#UpsertMemo) na documentação
+do Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

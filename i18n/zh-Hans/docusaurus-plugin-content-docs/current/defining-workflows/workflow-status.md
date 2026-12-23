@@ -101,7 +101,7 @@ func Observe(ctx context.Context, sdk *client.Client) (string, error) {
 
 `client.SelectWorkflow` 把句柄绑定到当前运行，`Result` 读取该运行。
 对于未完成就已关闭的运行，它会返回错误。参见
-[使用客户端启动工作流](../polyglot/go.md#client)。
+[使用客户端启动工作流](https://go.durable-workflow.com/sdk/client/)。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -206,7 +206,7 @@ export async function observe(client: Client): Promise<unknown> {
 
 | SDK | 列出工作流 |
 | --- | --- |
-| Go | `sdk.ListWorkflows` 获取一页，`sdk.Workflows` 获取所有页；参见[列出工作流](../polyglot/go.md#list-workflows) |
+| Go | `sdk.ListWorkflows` 获取一页，`sdk.Workflows` 获取所有页；参见[列出工作流](https://go.durable-workflow.com/sdk/client/#Client.ListWorkflows) |
 | PHP | `Client::listWorkflows()` 获取一页，`Client::iterateWorkflows()` 获取所有页；参见[工作流列表和历史分页](../polyglot/php.md#workflow-list-and-history-pages) |
 | Python | `client.list_workflows()` 获取一页，`client.iter_workflows()` 获取所有页；参见[工作流列表和历史分页](../polyglot/python.md#workflow-list-and-history-pages) |
 | Rust | `Client::list_workflows` 获取一页，`Client::iter_workflows` 获取所有页；参见[工作流列表和完整运行历史](../polyglot/rust.md#workflow-lists-and-history) |

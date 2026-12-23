@@ -86,7 +86,7 @@ func StartGreeting(ctx context.Context, sdk *client.Client) (string, error) {
 ```
 
 `sdk.StartNamed(ctx, name, options, arguments...)` 向用其他 SDK 编写的工作流
-传递位置参数。值的映射参见[包](../polyglot/go.md#packages)。
+传递位置参数。值的映射参见[包](https://go.durable-workflow.com/sdk/)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

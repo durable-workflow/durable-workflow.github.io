@@ -83,8 +83,7 @@ An activity failure is a `*dw.ActivityError`. Its `Cause` is the
 `*dw.ApplicationError` the activity returned, with its `Type`, `Message`,
 `NonRetryable` flag and `Details`; `TimeoutKind` is set for a timeout and
 `Causes` holds a cause chain. A child workflow failure is a
-`*dw.ChildWorkflowError`. See [Errors](./polyglot/go.md#errors) in the Go SDK
-guide.
+`*dw.ChildWorkflowError`. See [Errors](https://go.durable-workflow.com/sdk/#ActivityError) in the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -419,7 +418,7 @@ func redrive(ctx context.Context, sdk *client.Client, workflowID, failedRunID st
 The Server compares definitions by revision, so the run must have started
 from a workflow registered with `worker.WorkflowRegistrationOptions.Revision`,
 and the workers on its queue must still register that revision. See
-[Redrive](./polyglot/go.md#redrive) in the Go SDK guide.
+[Redrive](https://go.durable-workflow.com/sdk/client/#Handle.Redrive) in the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -637,7 +636,7 @@ producers send none.
 
 | SDK | Release | Producer | Reader |
 | --- | --- | --- | --- |
-| Go | v1.0.0 and later | [`dw.FailureCause`](./polyglot/go.md#activity-failure-causes) | `ActivityError.Causes` |
+| Go | v1.0.0 and later | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 and later | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
 | Python | 2.45.0 and later | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 and later | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |

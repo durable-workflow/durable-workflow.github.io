@@ -146,8 +146,9 @@ func appendEvent(ctx context.Context, sdk *client.Client) error {
 містить `MessageID`, `Position` і типізований `Input`. Для отримання потрібен
 Server, який оголошує `message_streams`, і worker без payload-`Protector`;
 інакше воно завершує workflow task невдачею з `message_streams_unavailable`.
-Див. [Потоки повідомлень](../polyglot/go.md#message-streams) у посібнику з Go
-SDK.
+Див. [Потоки
+повідомлень](https://go.durable-workflow.com/sdk/workflow/#ReceiveMessage) у
+документації Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

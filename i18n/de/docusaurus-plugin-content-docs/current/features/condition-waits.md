@@ -85,7 +85,8 @@ func Register(registry *worker.Registry) error {
 mit einem `Timeout` und lassen Sie den Signal-Handler den Zustand ändern, den
 das Prädikat liest. `AwaitCondition` gibt `false` zurück, wenn die Frist zuerst
 abläuft. Ein `Timeout` zählt in ganzen Sekunden. Siehe
-[Signale](../polyglot/go.md#signals) im Go-SDK-Leitfaden.
+[Signale](https://go.durable-workflow.com/sdk/workflow/#AwaitSignal) in der
+Go-Dokumentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

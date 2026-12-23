@@ -144,15 +144,15 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 ```
 
 Um cliente de Go define atributos de busca no início com
-`client.StartOptions.SearchAttributes` e filtra listas de workflows por eles
-com `ListOptions.Query`. No código de workflow, `workflow.UpsertSearchAttributes`
+`client.StartOptions.SearchAttributes` e filtra listas de workflows por eles com
+`ListOptions.Query`. No código de workflow, `workflow.UpsertSearchAttributes`
 aceita construtores tipados como `workflow.SearchAttributeKeyword` e
 `workflow.SearchAttributeDatetime`, e `workflow.RemoveSearchAttribute` remove
 uma chave. `description.SearchAttributes()` devolve os atributos atuais da
 execução. O SDK de Go não registra atributos de busca; use o cliente de outro
-SDK, a CLI ou a API HTTP para registrar `OrderStatus`. Consulte
-[Memo e atributos de busca](../polyglot/go.md#memo-and-search-attributes) no
-guia do SDK de Go.
+SDK, a CLI ou a API HTTP para registrar `OrderStatus`. Consulte [Memo e
+atributos de busca](https://go.durable-workflow.com/sdk/workflow/#UpsertMemo) na
+documentação do Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

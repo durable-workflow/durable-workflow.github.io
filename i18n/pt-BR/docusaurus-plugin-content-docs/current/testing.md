@@ -95,16 +95,17 @@ func TestChargeOrder(t *testing.T) {
 }
 ```
 
-`worker.RunWorkflowInProcess` executa o workflow pelo motor de replay do
-worker com um relógio virtual, então os temporizadores terminam
-imediatamente. Ele oferece suporte a atividades bem-sucedidas com opções
-padrão, atividades locais bem-sucedidas e temporizadores sequenciais;
-qualquer outro comando devolve um erro com o histórico registrado até
-então. `run.History` é uma exportação de histórico que `worker.ReplayExport`
-aceita. Dê a cada teste paralelo o seu próprio `Registry`. Consulte
-[Teste workflows no próprio processo](./polyglot/go.md#in-process-tests) no
-guia do SDK de Go, e execute o [`workflowcheck`](./polyglot/go.md#workflowcheck)
-no CI para encontrar chamadas inseguras para replay.
+`worker.RunWorkflowInProcess` executa o workflow pelo motor de replay do worker
+com um relógio virtual, então os temporizadores terminam imediatamente. Ele
+oferece suporte a atividades bem-sucedidas com opções padrão, atividades locais
+bem-sucedidas e temporizadores sequenciais; qualquer outro comando devolve um
+erro com o histórico registrado até então. `run.History` é uma exportação de
+histórico que `worker.ReplayExport` aceita. Dê a cada teste paralelo o seu
+próprio `Registry`. Consulte [Teste workflows no próprio
+processo](https://go.durable-workflow.com/sdk/worker/#RunWorkflowInProcess) na
+documentação do Go, e execute o
+[`workflowcheck`](./polyglot/go.md#workflowcheck) no CI para encontrar chamadas
+inseguras para replay.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -344,10 +345,11 @@ func TestReplayRecordedRuns(t *testing.T) {
 
 `worker.ReplayDirectory` faz o replay de cada exportação em um diretório,
 `worker.ReplayExport` faz o replay de uma e `worker.ReplayContinuation` faz o
-replay de uma execução que continuou como nova. Uma divergência é informada
-como um `*worker.ShapeMismatch` com os comandos registrados e os escritos no
-código, a sequência do histórico e a linha do código-fonte. Consulte
-[Replay](./polyglot/go.md#replay) no guia do SDK de Go.
+replay de uma execução que continuou como nova. Uma divergência é informada como
+um `*worker.ShapeMismatch` com os comandos registrados e os escritos no código,
+a sequência do histórico e a linha do código-fonte. Consulte
+[Replay](https://go.durable-workflow.com/sdk/worker/#ReplayDirectory) na
+documentação do Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

@@ -124,7 +124,7 @@ The call returns an error for an invalid ID before anything is sent, and a
 Server that doesn't advertise `child_workflow_explicit_id` fails the workflow
 task with `child_workflow_explicit_id_unavailable`. `workflow.CallChildWorkflow` starts
 a child with the default options. See
-[Child workflow options](../polyglot/go.md#child-options) in the Go SDK guide.
+[Child workflow options](https://go.durable-workflow.com/sdk/workflow/#ChildWorkflowOptions) in the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">
