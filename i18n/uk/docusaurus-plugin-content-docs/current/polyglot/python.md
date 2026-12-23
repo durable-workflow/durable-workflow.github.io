@@ -1578,11 +1578,10 @@ worker та веде workflow до термінального стану пос�
 | `await worker.run_until(workflow_id=..., timeout=60.0, poll_interval=0.5)` | `WorkflowExecution` | Короткі тести й приклади одного workflow, який той самий процес має вести до термінального стану. |
 | `await worker.stop()` | `None` | Кооперативне завершення процесу. Зупиняє нові poll і чекає активні завдання до `shutdown_timeout`. |
 
-`run()` перевіряє сумісність Server перед poll. Worker вимагає відповідності
-`control_plane.version`, `control_plane.request_contract`,
-`worker_protocol.version`, `auth_composition_contract` підтримуваним версіям SDK.
-Відсутній чи несумісний маніфест піднімає `RuntimeError` під час реєстрації,
-щоб менеджер процесів одразу бачив неспроможність безпечно завершувати завдання.
+Починаючи з SDK 2.60.0, `run()` відмовляється стартувати лише тоді, коли Server
+має іншу версію протоколу воркера (`worker_protocol.version`). Тоді він піднімає
+`RuntimeError` ще до poll. Попередні випуски порівнювали й інші частини
+відповіді Server, які ніколи не використовували.
 
 `run_until()` використовує ту саму реєстрацію й dispatch, але опитує
 послідовно та повертає остаточний `WorkflowExecution` названого workflow.

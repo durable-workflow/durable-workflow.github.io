@@ -1344,7 +1344,7 @@ async with Client("http://localhost:8080", token="secret") as client:
 | `await worker.run_until(workflow_id=..., timeout=60.0, poll_interval=0.5)` | `WorkflowExecution` | 1ワークフローを開始し、同じプロセスで終了状態まで進めるスモークテストと例。 |
 | `await worker.stop()` | `None` | 協調的な停止。新しいポーリングを止め、`shutdown_timeout` まで進行中タスクの完了を待つ。 |
 
-`run()` はポーリング開始前に Server 互換性を検証します。Worker は、公開された `control_plane.version`、`control_plane.request_contract`、`worker_protocol.version`、`auth_composition_contract` が SDK の対応契約バージョンと一致することを要求します。マニフェストがない、または非互換の場合、登録中に `RuntimeError` を送出します。監督プロセスはタスクを安全に完了できない Worker を稼働させず早期に失敗できます。
+SDK 2.60.0 以降、`run()` が開始を拒否するのは、Server のワーカープロトコルのバージョン（`worker_protocol.version`）が異なる場合だけです。その場合はポーリングの前に `RuntimeError` を送出します。以前のリリースは、使用しない他の項目も比較していました。
 
 `run_until()` は `run()` と同じ登録・ディスパッチ経路を使いますが、逐次ポーリングし、指定したワークフローの最終 `WorkflowExecution` を返します。タイムアウト後も未終了なら `TimeoutError` を送出します。
 
