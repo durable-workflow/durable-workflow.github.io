@@ -138,7 +138,7 @@ if (info.capabilities.signal_with_start !== true) {
 </TabItem>
 </Tabs>
 
-- `dw server:info` виводить усю відповідь.
+- `dw server:info --json` виводить усю відповідь.
 - **Функції для клієнтів** містяться в `capabilities`, **функції для worker-ів**
   у `worker_protocol.server_capabilities`, а **розміри** в `limits`.
 - Функції немає, якщо її запис дорівнює `false` або відсутній. Запис також може
