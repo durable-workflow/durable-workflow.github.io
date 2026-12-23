@@ -625,6 +625,40 @@ Condition-timeout resume задає `workflow_wait_kind: "condition"`,
 
 Activity resume задає `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` і `activity_execution_id` — виконання activity, `activity_attempt_id` та `activity_type`, а також `workflow_sequence` і `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` чи `ActivityTimedOut`).
 
+### Перевірка сигналу перед відкриттям очікування {#signal-before-wait}
+
+Server пропонує кожен сигнал один раз, у його task доставки. Якщо workflow тоді
+не має відкритого очікування, worker завершує task без команди й мусить зберегти
+сигнал для пізнішого очікування. Server не пов'язує застосований сигнал з
+очікуванням, яке відкрито згодом. Таке очікування залишилося б відкритим.
+
+Тому перш ніж надсилати `open_signal_wait`, worker шукає сигнал із цим ім'ям, якого
+workflow ще не використав. Перш ніж надсилати selection, він шукає сигнал, на який
+чекає учасник, або такий, що робить істинною condition учасника:
+
+1. **В усій історії.** `SignalApplied` записується, коли завершується task
+   доставки. Результат activity чи timer, що надходить під час lease цього task,
+   записується перед цією подією. Тоді workflow продовжується з цього результату, а його сигнал
+   стоїть в історії пізніше:
+
+   ```text
+   SignalReceived      go
+   ActivityScheduled   sequence 1
+   ActivityCompleted   sequence 1   the workflow comes to its wait here
+   SignalApplied       go           the signal that the wait needs
+   ```
+
+2. **У самому task.** Task доставки називає свій сигнал у `workflow_signal_id`.
+   В історії ще немає його `SignalApplied`.
+
+Якщо такий сигнал є, workflow отримує його, а worker не надсилає очікування.
+Replay має дійти того самого рішення на основі історії.
+
+Для selection є третій випадок: `SignalReceived` уже в історії, але task
+доставки сигналу ще не виконувався. Тоді worker завершує свій task без команди,
+щоб не запустився жоден учасник. Далі надходить task доставки, який визначає
+результат selection.
+
 ## Завдання query {#query-tasks}
 
 Коли query площини керування спрямований до workflow, чий код належить

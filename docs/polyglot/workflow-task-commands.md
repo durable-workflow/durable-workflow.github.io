@@ -221,6 +221,11 @@ If the run already holds a received, unapplied signal of that name, the wait
 takes that signal's wait identity, so it resolves with that signal, and no
 timeout timer is scheduled. A bad timeout is `422 invalid_signal_timeout`.
 
+A signal that is already applied doesn't resolve a new wait. Before a worker
+sends this command, it has to check whether the workflow already has the
+signal; see
+[Check for a signal before you open a wait](./worker-protocol.md#signal-before-wait).
+
 ### `open_condition_wait` {#open_condition_wait}
 
 Waits until workflow code finds its condition true, optionally with a

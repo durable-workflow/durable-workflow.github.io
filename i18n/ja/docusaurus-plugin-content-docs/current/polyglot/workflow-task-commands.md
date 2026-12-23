@@ -153,6 +153,8 @@ Native Server は、何かを変更する前に完了全体を検査します。
 
 実行がその名前の受信済みで未適用のシグナルをすでに保持している場合、待機はそのシグナルの待機識別情報を引き継ぐため、そのシグナルで解決し、タイムアウトタイマーはスケジュールされません。不正なタイムアウトは `422 invalid_signal_timeout` です。
 
+すでに適用されたシグナルは、新しい待機を解決しません。Worker はこのコマンドを送る前に、ワークフローがそのシグナルをすでに持っていないか確認する必要があります。[待機を開く前にシグナルを確認する](./worker-protocol.md#signal-before-wait)を参照してください。
+
 ### `open_condition_wait` {#open_condition_wait}
 
 ワークフローコードが条件を真と判断するまで、任意でタイムアウト付きで待機します。Server は `condition_wait_id` を含む `ConditionWaitOpened` を記録し、タイムアウトがある場合は `timer_kind: "condition_timeout"` を含む `TimerScheduled` も記録します。待機が開いていてタイムアウトがまだ発火していない間は、どのシグナルでもワークフロータスクが作成されるため、Worker は条件を改めて評価できます。

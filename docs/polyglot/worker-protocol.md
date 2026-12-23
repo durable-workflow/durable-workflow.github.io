@@ -654,6 +654,40 @@ Condition-timeout resumes set `workflow_wait_kind: "condition"`,
 
 Activity resumes set `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` and `activity_execution_id` to the activity execution, `activity_attempt_id` and `activity_type`, plus `workflow_sequence` and `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` or `ActivityTimedOut`).
 
+### Check for a signal before you open a wait {#signal-before-wait}
+
+The Server offers each signal once, in its delivery task. If the workflow has
+no wait open then, the worker completes the task without a command, and has to
+keep the signal for a later wait. The Server doesn't connect an applied signal
+to a wait that opens afterwards. That wait would stay open.
+
+So before a worker sends `open_signal_wait`, it checks for a signal of that name
+that the workflow hasn't used yet. Before it sends a selection, it checks for a
+signal that a member waits for, or one that makes a member's condition true:
+
+1. **In the whole history.** `SignalApplied` is recorded when the delivery task
+   completes. An activity's or a timer's outcome that arrives while that task
+   is leased is recorded before it. The workflow then goes on at the outcome, and
+   its signal comes later in the history:
+
+   ```text
+   SignalReceived      go
+   ActivityScheduled   sequence 1
+   ActivityCompleted   sequence 1   the workflow comes to its wait here
+   SignalApplied       go           the signal that the wait needs
+   ```
+
+2. **In the task itself.** A delivery task names its signal in
+   `workflow_signal_id`. The history doesn't have its `SignalApplied` yet.
+
+If there is one, the workflow gets it, and the worker sends no wait. Replay has
+to come to the same decision from the history.
+
+A selection has a third case: `SignalReceived` is in the history, and the
+signal's delivery task hasn't run yet. The worker then completes its task
+without a command, so that no member starts. The delivery task follows and
+decides the selection.
+
 ## Query Tasks
 
 When a control-plane query targets a workflow whose code is owned by an

@@ -79,8 +79,9 @@ scope або очікування workflow:
 | `payload` | об'єкт | Члени події. |
 
 Історія площини керування не має `id`, `workflow_task_id`,
-`workflow_command_id` чи `namespace`. Передайте `next_page_token` назад як
-`page_token`, щоб отримати наступну сторінку.
+`workflow_command_id` чи `namespace`. Щоб отримати
+наступну сторінку, надішліть `next_page_token` із відповіді як однойменний
+параметр запиту.
 
 **Історія schedule.** Події життєвого циклу schedule не входять до історії
 жодного run. `GET /api/schedules/{schedule_id}/history` надає їх як

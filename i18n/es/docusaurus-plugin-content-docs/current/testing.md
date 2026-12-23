@@ -438,8 +438,7 @@ en la guía del SDK de Rust.
 
 ```ts title="replay-charge-order.ts"
 import { readFile } from 'node:fs/promises';
-import { fromEnvelope } from '@durable-workflow/sdk';
-import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { replay } from '@durable-workflow/sdk/testing';
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge', {
@@ -450,28 +449,18 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
   return await ctx.activity(charge, orderId, amount);
 });
 
-// An export calls the field `type`; replay() reads `event_type`.
 const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
-const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
-  ...event,
-  event_type: event.type,
-}));
-const result = await replay(chargeOrder, events, {
-  input: ['1042', 4200],
-  decodePayload: (payload) => fromEnvelope(payload),
-});
+const result = await replay(chargeOrder, run);
 if (result.outcome === 'nondeterminism') {
   throw new Error(result.nondeterminism.message);
 }
 ```
 
-`replay()` ejecuta una definición de workflow contra eventos de historial
-registrados, sin Server y sin worker, y devuelve los pasos que el código
-enviaría a continuación. Pasa la entrada original del run, y `decodePayload`
-para decodificar los resultados registrados. Un `outcome` de `nondeterminism`
-nombra la secuencia y el evento registrado con los que el código ya no
-coincide. `WorkflowHandle.history()` lee los eventos de un run en el formato
-que acepta `replay()`. Consulta
+`replay()` ejecuta una definición de workflow contra un run exportado, sin Server
+y sin worker, y devuelve los pasos que el código enviaría a continuación. Un
+`outcome` de `nondeterminism` nombra la secuencia y el evento registrado con los
+que el código ya no coincide. `replay()` también acepta los eventos que devuelve
+`WorkflowHandle.history()`. Consulta
 [Pruebas de replay](./polyglot/typescript.md#replay) en la guía del SDK de
 TypeScript.
 

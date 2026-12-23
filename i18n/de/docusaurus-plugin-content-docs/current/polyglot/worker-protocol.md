@@ -600,6 +600,42 @@ plus `condition_definition_fingerprint`.
 
 Aktivitätsfortsetzungen setzen `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` und `activity_execution_id` auf die Aktivitätsausführung, `activity_attempt_id` und `activity_type` sowie `workflow_sequence` und `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` oder `ActivityTimedOut`).
 
+### Vor dem Öffnen einer Warteoperation nach einem Signal suchen {#signal-before-wait}
+
+Der Server bietet jedes Signal einmal an, in seinem Zustellungs-Task. Hat der
+Workflow dann keine offene Warteoperation, schließt der Worker den Task ohne
+Befehl ab und muss das Signal für eine spätere Warteoperation aufheben. Der
+Server verbindet ein angewendetes Signal nicht mit einer Warteoperation, die
+danach geöffnet wird. Diese bliebe offen.
+
+Bevor ein Worker `open_signal_wait` sendet, sucht er deshalb nach einem Signal
+dieses Namens, das der Workflow noch nicht verwendet hat. Bevor er eine Auswahl
+sendet, sucht er nach einem Signal, auf das ein Mitglied wartet oder das die
+Bedingung eines Mitglieds wahr macht:
+
+1. **In der ganzen Historie.** `SignalApplied` wird aufgezeichnet, wenn der
+   Zustellungs-Task abgeschlossen wird. Das Ergebnis einer Aktivität oder
+   eines Timers, das eintrifft, während dieser Task geleast ist, steht davor. Der Workflow läuft dann ab diesem
+   Ergebnis weiter, und sein Signal kommt in der Historie erst später:
+
+   ```text
+   SignalReceived      go
+   ActivityScheduled   sequence 1
+   ActivityCompleted   sequence 1   the workflow comes to its wait here
+   SignalApplied       go           the signal that the wait needs
+   ```
+
+2. **Im Task selbst.** Ein Zustellungs-Task nennt sein Signal in
+   `workflow_signal_id`. In der Historie fehlt dessen `SignalApplied` noch.
+
+Gibt es ein solches Signal, bekommt es der Workflow, und der Worker sendet keine
+Warteoperation. Ein Replay muss aus der Historie zur selben Entscheidung kommen.
+
+Bei einer Auswahl gibt es einen dritten Fall: `SignalReceived` steht in der
+Historie, und der Zustellungs-Task des Signals ist noch nicht gelaufen. Der
+Worker schließt seinen Task dann ohne Befehl ab, damit kein Mitglied startet.
+Danach folgt der Zustellungs-Task und entscheidet die Auswahl.
+
 ## Abfrage-Tasks {#query-tasks}
 
 Zielt eine Control-Plane-Abfrage auf einen Workflow mit Code in einer externen

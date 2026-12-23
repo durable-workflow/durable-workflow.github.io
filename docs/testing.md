@@ -421,8 +421,7 @@ SDK guide.
 
 ```ts title="replay-charge-order.ts"
 import { readFile } from 'node:fs/promises';
-import { fromEnvelope } from '@durable-workflow/sdk';
-import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { replay } from '@durable-workflow/sdk/testing';
 import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
 const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge', {
@@ -433,27 +432,18 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
   return await ctx.activity(charge, orderId, amount);
 });
 
-// An export calls the field `type`; replay() reads `event_type`.
 const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
-const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
-  ...event,
-  event_type: event.type,
-}));
-const result = await replay(chargeOrder, events, {
-  input: ['1042', 4200],
-  decodePayload: (payload) => fromEnvelope(payload),
-});
+const result = await replay(chargeOrder, run);
 if (result.outcome === 'nondeterminism') {
   throw new Error(result.nondeterminism.message);
 }
 ```
 
-`replay()` runs a workflow definition against recorded history events, with
-no Server and no worker, and returns the steps the code would send next. Pass
-the run's original input, and `decodePayload` to decode recorded results. An
-`outcome` of `nondeterminism` names the sequence and recorded event the code
-no longer matches. `WorkflowHandle.history()` reads a run's events in the form
-`replay()` takes. See
+`replay()` runs a workflow definition against an exported run, with no Server and
+no worker, and returns the steps the code would send next. An `outcome` of
+`nondeterminism` names the sequence and recorded event the code no longer
+matches. `replay()` also takes the events that `WorkflowHandle.history()`
+returns. See
 [Replay tests](./polyglot/typescript.md#replay) in the TypeScript SDK guide.
 
 </TabItem>

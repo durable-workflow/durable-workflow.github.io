@@ -229,6 +229,8 @@ Worker を停止すると、実行中のアクティビティには完了まで�
 変更できます。プラットフォームがプロセスを強制終了するまでの時間より数秒短くしてください。
 Kubernetes では `terminationGracePeriodSeconds` が強制終了までの時間に当たり、既定は 30 秒です。
 
+完了したアクティビティの結果は、その後 Server に届く必要があります。Worker の停止中に Server が応答しない場合、Worker は 25 秒が過ぎるまで結果の報告を繰り返します。最後の瞬間に完了したアクティビティについては、さらに最大 5 秒間続けます。結果が失われると、Worker はアクティビティ、そのワークフロー、試行をログに記録し、`worker.run()` は `ActivityOutcomesLostError` で拒否されるため、プロセスはエラーで終了します。その後、リトライポリシーで次の試行が許されていれば、Server はそのアクティビティを再度実行させます。
+
 Worker はウォームな実行を上限付きのプロセスローカルキャッシュに保持します。
 その Worker が実行の次のタスクを取得すると、Server はそれ以降に記録された
 イベントだけを送ります。キュー上の他のどの Worker もそのタスクを取得でき、
@@ -1005,6 +1007,14 @@ export const cheapestShipping = defineWorkflow('shipping.cheapest', async (ctx, 
 メンバーごとに複数のステップが必要な場合は、各メンバーを子ワークフローにするか、
 コンビネーターの確定後にステップを実行してください。
 
+レースの開始時に、すでに決着しているメンバーがあれば、そのメンバーがただちに勝ち、
+レースは何も開始しません。すでに届いているシグナルや、真になっている条件がこれに
+当たります。たとえば、支払いとキャンセルのレースでは、キャンセルがすでに届いていれば
+支払いは開始されません。両方が決着している場合は、最初のメンバーが勝ちます。
+
+負けたメンバーも、あとから await できます。一度も開始されていないメンバーはその時点で
+開始され、`waitForSignal()` や `condition()` は新しい待機を始めます。
+
 ## キャンセル {#cancellation}
 
 `handle.cancel()` は実行をただちにキャンセル済みとして閉じます。
@@ -1229,6 +1239,7 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 | `WorkflowClosedError` | クライアント | 実行がキャンセル、終了、またはタイムアウトしました。 |
 | `WorkflowQueryFailedError` | クライアント | クエリにハンドラーがないか、ハンドラーがスローしました。 |
 | `WorkflowUpdateFailedError` | クライアント | 更新が失敗したか拒否されました。 |
+| `ActivityOutcomesLostError` | `worker.run()` | Server が応答しない間に Worker が停止し、完了したアクティビティの結果が失われました。`activities` に該当するアクティビティがすべて示されます。 |
 | `UnsupportedWorkflowPatchError` | `replay()` | 履歴に、`stagedPatchIds` に列挙されていない[段階的パッチ](../features/versioning.md#staged-patches)が記録されています。 |
 | `TimeoutCleanupNotSupportedError` | クライアント | タスクキュー上の稼働中の Worker がタイムアウト時のクリーンアップを通知していないため、開始が拒否されました。 |
 | `ServerError`、`TransportError` | クライアントと Worker | Server がリクエストを拒否したか、リクエストを送信または読み取れませんでした。 |
@@ -1253,15 +1264,16 @@ await のように、プロトコルで表現できない形はワークフロ�
 
 ## リプレイテスト {#replay}
 
-`@durable-workflow/sdk/testing` の `replay(definition, history, { input })` は、
-Server も Worker もなしで、記録された履歴イベントに対してワークフロー定義を
-実行し、コードが送るステップを返します。`outcome` が `nondeterminism` の場合は、
-コードがもはや一致しないシーケンスと記録済みイベントが示されます。ワークフローの
-変更をデプロイする前に、エクスポートした履歴に対して実行してください。
+`@durable-workflow/sdk/testing` の `replay(definition, history)` は、Server も Worker もなしで、実行の記録された履歴に対してワークフロー定義を実行し、コードが送るステップを返します。ワークフローの変更をデプロイする前に行ってください。`outcome` が `nondeterminism` の場合は、変更後のコードがその実行と一致しなくなったことを意味し、シーケンスと記録済みイベントが示されます。
 
-[段階的パッチ](../features/versioning.md#staged-patches)を使う実行では、そのパッチ ID を `stagedPatchIds` として、
-エクスポートの `workflow_task_turns` を `turns` として、あわせて渡します。そのような実行は
-`?schema_version=3` を付けてエクスポートしてください。
+履歴には次のいずれかを渡します。
+
+- `dw workflow:history-export` が書き出すファイルをパースしたもの。`replay()` に必要なものがすべて含まれています。例は[各 SDK でリプレイする](/docs/testing/#service-sdk-replay)にあります。
+- `await client.handle('order-7').history()` で取得したイベント。クライアントが開始した実行の入力が含まれています。子ワークフロー、スケジュールで開始された実行、continue-as-new 後の実行では、入力を `input` オプションとして渡します（例: `{ input: ['order-7', 1999] }`）。
+
+ペイロードを暗号化している場合は、デコーダーを `decodePayload` として渡します。Worker のオプション `longs: 'bigint'` を使う場合は、そこに `(payload) => fromEnvelope(payload, { longs: 'bigint' })` を渡します。デコードできないペイロードがあると、その旨を示すエラーがスローされます。
+
+[段階的パッチ](../features/versioning.md#staged-patches)を使う実行では、そのパッチ ID を `stagedPatchIds` として渡し、[エクスポートのルート](/docs/testing/#replay-before-deployment)から `?schema_version=3` を付けて取得したエクスポートをリプレイします。
 
 ## SDK が提供しないもの {#not-provided}
 

@@ -245,6 +245,15 @@ workflow ve el fallo y una saga compensa. Cambia el tiempo con
 cual tu plataforma mata el proceso. En Kubernetes es
 `terminationGracePeriodSeconds`, 30 segundos de forma predeterminada.
 
+El resultado de una actividad terminada todavía debe llegar al Server. Si el
+Server no responde mientras el worker se detiene, el worker repite el envío hasta
+que pasan los 25 segundos. Para una actividad que terminó en el último momento,
+el worker continúa hasta 5 segundos más. Si el resultado se pierde, registra en
+el log la actividad, su workflow y el intento, y
+`worker.run()` se rechaza con un `ActivityOutcomesLostError`, así que el proceso
+termina con un error. El Server vuelve a ejecutar entonces la actividad, si su
+política de reintentos permite otro intento.
+
 El worker conserva las ejecuciones activas en una caché local del proceso con
 tamaño limitado. Cuando ese worker toma la siguiente tarea de una ejecución, el
 Server envía solo los eventos registrados desde entonces. Cualquier otro worker
@@ -1056,6 +1065,15 @@ porque el Server admite juntas las llamadas de un grupo. Para más de un paso
 por miembro, convierte cada miembro en un workflow hijo o ejecuta los pasos
 después de que se resuelva el combinador.
 
+Si un miembro ya está decidido cuando empieza la carrera, gana de inmediato y la
+carrera no inicia nada. Es el caso de una señal que ya ha llegado o de una
+condición que es verdadera. Así, un pago que compite con una cancelación no se
+inicia si la cancelación ya ha llegado. Si ambos están decididos, gana el
+primer miembro.
+
+Todavía puedes esperar al miembro que perdió. Si nunca se inició, se inicia en
+ese momento, y `waitForSignal()` o `condition()` comienza una espera nueva.
+
 ## Cancelación {#cancellation}
 
 `handle.cancel()` cierra la ejecución como cancelada de inmediato.
@@ -1297,6 +1315,7 @@ rutas donde el Server lo anuncia; consulta
 | `WorkflowClosedError` | Cliente | La ejecución se canceló, se terminó o agotó su tiempo. |
 | `WorkflowQueryFailedError` | Cliente | La consulta no tenía manejador o su manejador lanzó una excepción. |
 | `WorkflowUpdateFailedError` | Cliente | La actualización falló o se rechazó. |
+| `ActivityOutcomesLostError` | `worker.run()` | El worker se detuvo mientras el Server no respondía, y se perdió el resultado de una actividad terminada. `activities` indica cada una. |
 | `UnsupportedWorkflowPatchError` | `replay()` | El historial registra un [parche escalonado](../features/versioning.md#staged-patches) que `stagedPatchIds` no incluye. |
 | `TimeoutCleanupNotSupportedError` | Cliente | Ningún worker activo de la cola de tareas anuncia la limpieza por timeout, así que se rechazó el inicio. |
 | `ServerError`, `TransportError` | Cliente y worker | El Server rechazó una solicitud, o no se pudo enviar o leer. |
@@ -1322,16 +1341,32 @@ sigue abierta. Despliega el código corregido y después
 
 ## Pruebas de reproducción {#replay}
 
-`replay(definition, history, { input })` de `@durable-workflow/sdk/testing`
-ejecuta una definición de workflow con eventos de historial registrados, sin
-Server ni worker, y devuelve los pasos que enviaría el código. Un `outcome` de
-`nondeterminism` indica la secuencia y el evento registrado con los que el
-código ya no coincide. Ejecútalo con historiales exportados antes de desplegar
-un cambio de workflow.
+`replay(definition, history)` de `@durable-workflow/sdk/testing` ejecuta una
+definición de workflow con el historial registrado de una ejecución, sin Server ni
+worker, y devuelve los pasos que enviaría el código. Hazlo antes de desplegar un
+cambio de workflow. Un `outcome` de `nondeterminism` significa que el código
+modificado ya no coincide con la ejecución, e indica la secuencia y el evento
+registrado.
 
-Para una ejecución con [parches escalonados](../features/versioning.md#staged-patches), pasa también
-sus ID como `stagedPatchIds`, y el `workflow_task_turns` de la exportación como
-`turns`. Exporta una ejecución así con `?schema_version=3`.
+El historial es uno de estos:
+
+- El archivo que escribe `dw workflow:history-export`, ya parseado. Contiene todo
+  lo que `replay()` necesita. En
+  [Replay con cada SDK](/docs/testing/#service-sdk-replay) hay un ejemplo.
+- Los eventos de `await client.handle('order-7').history()`. Contienen la entrada
+  de una ejecución que inició un cliente. Para un workflow hijo, una ejecución
+  iniciada por una programación o una ejecución posterior a continue-as-new, pasa
+  la entrada en la opción `input`, por ejemplo `{ input: ['order-7', 1999] }`.
+
+Si cifras los payloads, pasa tu decodificador como `decodePayload`. Con la
+opción `longs: 'bigint'` del worker, pasa ahí
+`(payload) => fromEnvelope(payload, { longs: 'bigint' })`. Un payload que no se
+puede decodificar lanza un error que lo indica.
+
+Para una ejecución con [parches escalonados](../features/versioning.md#staged-patches), pasa sus ID
+como `stagedPatchIds` y reproduce una exportación que hayas obtenido con
+`?schema_version=3` desde la
+[ruta de exportación](/docs/testing/#replay-before-deployment).
 
 ## Lo que el SDK no ofrece {#not-provided}
 

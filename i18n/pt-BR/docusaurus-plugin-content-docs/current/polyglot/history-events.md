@@ -78,8 +78,9 @@ responde `{workflow_id, run_id, events, next_page_token}`, e cada evento é:
 | `payload` | objeto | Os membros do evento. |
 
 O histórico do plano de controle não tem `id`, `workflow_task_id`,
-`workflow_command_id` nem `namespace`. Devolva `next_page_token` como
-`page_token` para obter a próxima página.
+`workflow_command_id` nem `namespace`. Para obter a
+próxima página, envie o `next_page_token` da resposta como parâmetro de consulta
+com o mesmo nome.
 
 **Histórico de agendamentos.** Os eventos do ciclo de vida de agendamentos não
 estão no histórico de nenhuma execução.

@@ -230,6 +230,11 @@ l'attente prend l'identité d'attente de ce signal, de sorte qu'elle se résout
 avec ce signal, et aucun temporisateur d'expiration n'est planifié. Un délai
 incorrect donne `422 invalid_signal_timeout`.
 
+Un signal déjà appliqué ne résout pas une nouvelle attente. Avant d'envoyer
+cette commande, le worker doit vérifier si le workflow a déjà le signal ;
+consultez
+[Chercher un signal avant d'ouvrir une attente](./worker-protocol.md#signal-before-wait).
+
 ### `open_condition_wait` {#open_condition_wait}
 
 Attend que le code de workflow trouve sa condition vraie, éventuellement avec

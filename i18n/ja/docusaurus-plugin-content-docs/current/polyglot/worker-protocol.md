@@ -432,6 +432,27 @@ Native Server は受理したすべてのシグナルを直ちに `SignalReceive
 
 アクティビティの再開は `workflow_wait_kind: "activity"`、`open_wait_id: "activity:{activity_execution_id}"`、`resume_source_kind: "activity_execution"`、アクティビティ実行を指す `resume_source_id` と `activity_execution_id`、`activity_attempt_id`、`activity_type`、さらに `workflow_sequence` と `workflow_event_type`（`ActivityCompleted`、`ActivityFailed`、`ActivityTimedOut`）を設定します。
 
+### 待機を開く前にシグナルを確認する {#signal-before-wait}
+
+Server は各シグナルを、その配信タスクで一度だけ渡します。その時点でワークフローに開いている待機がなければ、Worker はコマンドなしでタスクを完了し、後の待機のためにシグナルを保持しておく必要があります。Server は、適用済みのシグナルを、その後に開いた待機へ結び付けません。その待機は開いたままになります。
+
+そのため Worker は、`open_signal_wait` を送る前に、ワークフローがまだ使っていない同名のシグナルがないか確認します。選択を送る前には、メンバーが待っているシグナル、またはメンバーの条件を真にするシグナルがないか確認します。
+
+1. **履歴全体を確認します。** `SignalApplied` は配信タスクの完了時に記録されます。そのタスクのリース中に届いたアクティビティやタイマーの結果は、それより前に記録されます。この場合、ワークフローはその結果を受けて先へ進み、必要なシグナルは履歴の後のほうに現れます。
+
+   ```text
+   SignalReceived      go
+   ActivityScheduled   sequence 1
+   ActivityCompleted   sequence 1   the workflow comes to its wait here
+   SignalApplied       go           the signal that the wait needs
+   ```
+
+2. **タスク自体を確認します。** 配信タスクは `workflow_signal_id` でシグナルを示します。履歴にはまだその `SignalApplied` がありません。
+
+該当するシグナルがあれば、ワークフローがそれを受け取り、Worker は待機を送りません。リプレイも、履歴から同じ判断に到達する必要があります。
+
+選択には三つ目のケースがあります。`SignalReceived` は履歴にあるものの、シグナルの配信タスクがまだ実行されていない場合です。この場合、Worker はどのメンバーも開始されないように、コマンドなしでタスクを完了します。続いて配信タスクが届き、そこで選択が決着します。
+
 ## クエリタスク {#query-tasks}
 
 外部ランタイムがコードを所有するワークフローをコントロールプレーンのクエリが対象とする場合、スタンドアロン Server は PHP プロセス内でリプレイできません。代わりに一時クエリタスクを作り、そのワークフローのキュー上にいる有効でクエリ対応の Worker の実行を待ちます。Server プロセス外にコードを持つリモート PHP SDK Worker も含みます。

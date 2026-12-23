@@ -54,7 +54,7 @@ keywords:
 | `principal` | 对象或 null | 其命令被该事件记录的调用方的 `{type, id, label}`。 |
 | `payload` | 对象 | 事件的成员。 |
 
-控制平面历史没有 `id`、`workflow_task_id`、`workflow_command_id` 或 `namespace`。将 `next_page_token` 作为 `page_token` 传回即可获取下一页。
+控制平面历史没有 `id`、`workflow_task_id`、`workflow_command_id` 或 `namespace`。要获取下一页，请将响应中的 `next_page_token` 作为同名查询参数发送。
 
 **计划历史。** 计划生命周期事件不在任何运行的历史中。`GET /api/schedules/{schedule_id}/history` 以 `{schedule_id, namespace, events, next_cursor, has_more}` 提供它们，每个事件带 `id, sequence, event_type, payload, workflow_instance_id, workflow_run_id,
 recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及它启动的运行的历史。

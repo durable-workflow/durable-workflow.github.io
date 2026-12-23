@@ -82,8 +82,9 @@ Ereignis ist:
 | `payload` | Objekt | Die Member des Ereignisses. |
 
 Die Control-Plane-Historie hat kein `id`, `workflow_task_id`,
-`workflow_command_id` oder `namespace`. Geben Sie `next_page_token` als
-`page_token` für die nächste Seite zurück.
+`workflow_command_id` oder `namespace`. Senden Sie für
+die nächste Seite das `next_page_token` der Antwort als gleichnamigen
+Query-Parameter zurück.
 
 **Zeitplan-Historie.** Lebenszyklusereignisse von Zeitplänen stehen in keiner
 Laufhistorie. `GET /api/schedules/{schedule_id}/history` liefert sie als

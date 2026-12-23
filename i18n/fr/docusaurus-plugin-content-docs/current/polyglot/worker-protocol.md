@@ -641,6 +641,42 @@ reprises sur expiration de condition fixent `workflow_wait_kind: "condition"`,
 
 Les reprises d'activité fixent `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` et `activity_execution_id` sur l'exécution d'activité, `activity_attempt_id` et `activity_type`, ainsi que `workflow_sequence` et `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` ou `ActivityTimedOut`).
 
+### Chercher un signal avant d'ouvrir une attente {#signal-before-wait}
+
+Le Server propose chaque signal une seule fois, dans sa tâche de livraison. Si
+le workflow n'a alors aucune attente ouverte, le worker termine la tâche sans
+commande et doit garder le signal pour une attente ultérieure. Le Server ne
+relie pas un signal appliqué à une attente ouverte ensuite. Cette attente
+resterait ouverte.
+
+Avant d'envoyer `open_signal_wait`, le worker cherche donc un signal de ce nom que
+le workflow n'a pas encore utilisé. Avant d'envoyer une sélection, il cherche un
+signal qu'un membre attend, ou un signal qui rend vraie la condition d'un membre :
+
+1. **Dans tout l'historique.** `SignalApplied` est enregistré quand la tâche de
+   livraison se termine. Le résultat d'une activité ou d'un temporisateur qui arrive
+   pendant le bail de cette tâche est enregistré avant cet événement. Le workflow continue alors à partir de ce
+   résultat, et son signal vient plus tard dans l'historique :
+
+   ```text
+   SignalReceived      go
+   ActivityScheduled   sequence 1
+   ActivityCompleted   sequence 1   the workflow comes to its wait here
+   SignalApplied       go           the signal that the wait needs
+   ```
+
+2. **Dans la tâche elle-même.** Une tâche de livraison nomme son signal dans
+   `workflow_signal_id`. L'historique ne contient pas encore son
+   `SignalApplied`.
+
+S'il y en a un, le workflow le reçoit et le worker n'envoie aucune attente. La
+relecture doit arriver à la même décision à partir de l'historique.
+
+Une sélection a un troisième cas : `SignalReceived` est dans l'historique, mais
+la tâche de livraison du signal n'a pas encore été exécutée. Le worker termine
+alors sa tâche sans commande, afin qu'aucun membre ne démarre. La tâche de
+livraison suit et décide de l'issue de la sélection.
+
 ## Tâches de requête de lecture {#query-tasks}
 
 Si une requête du plan de contrôle vise un workflow dont le code appartient à

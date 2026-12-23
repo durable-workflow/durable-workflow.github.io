@@ -432,6 +432,27 @@ Native Server 会立即将每个已接受的信号记录为 `SignalReceived`。�
 
 活动恢复设置 `workflow_wait_kind: "activity"`、`open_wait_id: "activity:{activity_execution_id}"`、`resume_source_kind: "activity_execution"`，`resume_source_id` 和 `activity_execution_id` 指向活动执行，并设置 `activity_attempt_id`、`activity_type`，以及 `workflow_sequence` 和 `workflow_event_type`（`ActivityCompleted`、`ActivityFailed` 或 `ActivityTimedOut`）。
 
+### 打开等待之前先检查信号 {#signal-before-wait}
+
+Server 对每个信号只提供一次，即在该信号的投递任务中提供。如果此时工作流没有打开的等待，Worker 会不带命令完成任务，并且必须为之后的等待保留该信号。Server 不会把已应用的信号与之后打开的等待关联起来，那个等待会一直处于打开状态。
+
+因此，Worker 在发送 `open_signal_wait` 之前，要检查是否存在工作流尚未使用的同名信号。在发送选择之前，要检查是否存在某个成员正在等待的信号，或会使某个成员的条件为真的信号：
+
+1. **检查整个历史。** `SignalApplied` 在投递任务完成时记录。在该任务被租用期间到达的活动或定时器结果会记录在它之前。这时工作流会从该结果处继续执行，而它需要的信号出现在历史中更靠后的位置：
+
+   ```text
+   SignalReceived      go
+   ActivityScheduled   sequence 1
+   ActivityCompleted   sequence 1   the workflow comes to its wait here
+   SignalApplied       go           the signal that the wait needs
+   ```
+
+2. **检查任务本身。** 投递任务在 `workflow_signal_id` 中指明它的信号。此时历史中还没有对应的 `SignalApplied`。
+
+如果存在这样的信号，工作流会收到它，Worker 不发送等待。重放也必须根据历史作出相同的决定。
+
+选择还有第三种情况：`SignalReceived` 已在历史中，但该信号的投递任务尚未运行。这时 Worker 不带命令完成当前任务，这样就不会启动任何成员。随后投递任务到来，由它决定选择的结果。
+
 ## 查询任务 {#query-tasks}
 
 控制平面查询指向代码由外部运行时管理的工作流时，独立服务器无法在 PHP 进程内重放该工作流。它会创建临时查询任务，等待工作流任务队列中活动且支持查询的 Worker 执行。工作流代码位于 Server 进程之外的远程 PHP SDK Worker 也属于此情况。

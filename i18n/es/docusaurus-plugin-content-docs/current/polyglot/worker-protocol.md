@@ -432,6 +432,41 @@ Los campos no aplicables son `null`. Los workers SDK deben preferirlos a recorre
 
 Las reanudaciones de actividad fijan `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` y `activity_execution_id` con la ejecución de la actividad, `activity_attempt_id` y `activity_type`, además de `workflow_sequence` y `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` o `ActivityTimedOut`).
 
+### Buscar una señal antes de abrir una espera {#signal-before-wait}
+
+El Server ofrece cada señal una sola vez, en su tarea de entrega. Si el workflow
+no tiene entonces ninguna espera abierta, el worker completa la tarea sin ningún
+comando y tiene que guardar la señal para una espera posterior. El Server no
+conecta una señal aplicada con una espera que se abre después. Esa espera
+quedaría abierta.
+
+Por eso, antes de enviar `open_signal_wait`, el worker busca una señal de ese
+nombre que el workflow aún no haya usado. Antes de enviar una selección, busca una
+señal que un miembro espera, o una que hace verdadera la condición de un miembro:
+
+1. **En todo el historial.** `SignalApplied` se registra cuando se completa la
+   tarea de entrega. El resultado de una actividad o de un temporizador que
+   llega mientras esa tarea está bajo lease se registra antes que ese evento. El workflow continúa entonces a partir de
+   ese resultado, y su señal aparece más adelante en el historial:
+
+   ```text
+   SignalReceived      go
+   ActivityScheduled   sequence 1
+   ActivityCompleted   sequence 1   the workflow comes to its wait here
+   SignalApplied       go           the signal that the wait needs
+   ```
+
+2. **En la propia tarea.** Una tarea de entrega indica su señal en
+   `workflow_signal_id`. El historial todavía no contiene su `SignalApplied`.
+
+Si hay una, el workflow la recibe y el worker no envía ninguna espera. La
+reproducción tiene que llegar a la misma decisión a partir del historial.
+
+Una selección tiene un tercer caso: `SignalReceived` está en el historial, pero
+la tarea de entrega de la señal aún no se ha ejecutado. El worker completa
+entonces su tarea sin ningún comando, para que no se inicie ningún miembro.
+Después llega la tarea de entrega y decide la selección.
+
 ## Tareas de consulta {#query-tasks}
 
 Si una consulta del plano de control apunta a un workflow cuyo código pertenece a un runtime externo, el servidor no puede reproducirlo en su proceso PHP. Crea una tarea de consulta efímera y espera a un worker activo con capacidad de consulta en la cola del workflow. Esto incluye workers remotos del SDK de PHP cuyo código está fuera del proceso Server.

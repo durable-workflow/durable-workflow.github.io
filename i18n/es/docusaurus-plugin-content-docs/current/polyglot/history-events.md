@@ -80,8 +80,9 @@ responde `{workflow_id, run_id, events, next_page_token}`, y cada evento es:
 | `payload` | objeto | Los miembros del evento. |
 
 El historial del plano de control no tiene `id`, `workflow_task_id`,
-`workflow_command_id` ni `namespace`. Devuelve `next_page_token` como
-`page_token` para obtener la página siguiente.
+`workflow_command_id` ni `namespace`. Para obtener la
+página siguiente, envía el `next_page_token` de la respuesta como parámetro de
+consulta con el mismo nombre.
 
 **Historial de programaciones.** Los eventos del ciclo de vida de una
 programación no están en el historial de ninguna ejecución.

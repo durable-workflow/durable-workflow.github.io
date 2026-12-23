@@ -210,6 +210,8 @@ Worker 选项包括：
 Saga 会执行补偿。可以用 `activityShutdownGraceMs` 更改该时间，并使其比平台强制终止进程的
 时间短几秒。在 Kubernetes 中，强制终止前的时间是 `terminationGracePeriodSeconds`，默认为 30 秒。
 
+已完成活动的结果仍须送达 Server。如果 Worker 停止期间 Server 没有响应，Worker 会反复上报，直到 25 秒用完。对于在最后一刻才完成的活动，它最多会再继续上报 5 秒。如果结果丢失，Worker 会在日志中记录该活动、其工作流和该次尝试，`worker.run()` 会以 `ActivityOutcomesLostError` 拒绝，因此进程会以错误结束。随后，如果活动的重试策略允许再次尝试，Server 会让该活动再次运行。
+
 Worker 将热运行保存在有界的进程本地缓存中。当它领取某次运行的下一个任务时，
 Server 只发送此后记录的事件。队列上的任何其他 Worker 也可以领取该任务，并重放
 整个历史。
@@ -942,6 +944,13 @@ export const cheapestShipping = defineWorkflow('shipping.cheapest', async (ctx, 
 一个组的所有调用。如果每个成员需要多个步骤，请将每个成员设为子工作流，或在组合器
 完成后再运行这些步骤。
 
+如果竞争开始时某个成员已有结果，它会立即获胜，竞争不会启动任何成员。已经到达的信号，
+或已为真的条件，都属于这种情况。因此，付款与取消竞争时，如果取消已经到达，付款就不会
+启动。如果两者都已有结果，则第一个成员获胜。
+
+你仍然可以等待落败的成员。从未启动过的成员会在此时启动，而 `waitForSignal()` 或
+`condition()` 会开始一次新的等待。
+
 ## 取消 {#cancellation}
 
 `handle.cancel()` 立即将运行关闭为已取消。`handle.requestCancellation()` 请求
@@ -1150,6 +1159,7 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 | `WorkflowClosedError` | 客户端 | 运行被取消、被终止或超时。 |
 | `WorkflowQueryFailedError` | 客户端 | 查询没有处理器，或其处理器抛出了异常。 |
 | `WorkflowUpdateFailedError` | 客户端 | 更新失败或被拒绝。 |
+| `ActivityOutcomesLostError` | `worker.run()` | Worker 停止时 Server 没有响应，已完成活动的结果已丢失。`activities` 会列出每个这样的活动。 |
 | `UnsupportedWorkflowPatchError` | `replay()` | 历史记录了 `stagedPatchIds` 未列出的[分阶段补丁](../features/versioning.md#staged-patches)。 |
 | `TimeoutCleanupNotSupportedError` | 客户端 | 任务队列上没有存活的 Worker 声明超时清理，因此启动被拒绝。 |
 | `ServerError`、`TransportError` | 客户端和 Worker | Server 拒绝了请求，或者请求无法发送或读取。 |
@@ -1171,14 +1181,16 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 
 ## 重放测试 {#replay}
 
-`@durable-workflow/sdk/testing` 中的 `replay(definition, history, { input })`
-在没有 Server 和 Worker 的情况下，根据记录的历史事件运行工作流定义，并返回代码
-将发送的步骤。当 `outcome` 为 `nondeterminism` 时，会指明代码不再匹配的序号和
-记录的事件。在部署工作流变更之前，请针对导出的历史运行它。
+`@durable-workflow/sdk/testing` 中的 `replay(definition, history)` 在没有 Server 和 Worker 的情况下，根据某次运行的已记录历史运行工作流定义，并返回代码将发送的步骤。请在部署工作流变更之前执行此操作。`outcome` 为 `nondeterminism` 表示更改后的代码不再与该运行匹配，并会指明序号和记录的事件。
 
-对于使用[分阶段补丁](../features/versioning.md#staged-patches)的运行，还要将其 ID 作为 `stagedPatchIds`
-传入，并将导出内容中的 `workflow_task_turns` 作为 `turns` 传入。请使用
-`?schema_version=3` 导出这类运行。
+历史可以是以下之一：
+
+- `dw workflow:history-export` 写入的文件，解析后传入。它包含 `replay()` 所需的一切。示例参见[用各 SDK 重放](/docs/testing/#service-sdk-replay)。
+- `await client.handle('order-7').history()` 返回的事件。它们包含由客户端启动的运行的输入。对于子工作流、由计划启动的运行或 continue-as-new 之后的运行，请通过 `input` 选项传入输入，例如 `{ input: ['order-7', 1999] }`。
+
+如果你对载荷加密，请将解码器作为 `decodePayload` 传入。如果 Worker 使用选项 `longs: 'bigint'`，请在此传入 `(payload) => fromEnvelope(payload, { longs: 'bigint' })`。无法解码的载荷会抛出说明这一点的错误。
+
+对于使用[分阶段补丁](../features/versioning.md#staged-patches)的运行，请将其 ID 作为 `stagedPatchIds` 传入，并重放使用 `?schema_version=3` 从[导出路由](/docs/testing/#replay-before-deployment)获取的导出内容。
 
 ## SDK 不提供的内容 {#not-provided}
 
