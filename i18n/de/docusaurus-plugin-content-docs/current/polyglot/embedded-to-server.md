@@ -166,10 +166,13 @@ Verwenden Sie in gemeinsamen Umgebungen rollenspezifische Zugangsdaten:
 
 ```bash
 DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
+
+Der Server erfordert `DW_AUTH_TOKEN`. Behandeln Sie es wie das Admin-Token.
 
 Prüfen Sie die Erkennung und erstellen Sie den Namespace:
 

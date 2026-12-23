@@ -164,10 +164,13 @@ ambientes compartilhados, use credenciais com escopo por papel:
 
 ```bash
 DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
+
+O Server exige `DW_AUTH_TOKEN`. Trate-o como o token de administrador.
 
 Verifique a descoberta e crie o namespace:
 

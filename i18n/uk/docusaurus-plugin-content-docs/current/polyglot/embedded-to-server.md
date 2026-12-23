@@ -163,10 +163,13 @@ Runs embedded v2 можна завершити на місці або перем
 
 ```bash
 DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
+
+Server вимагає `DW_AUTH_TOKEN`. Поводьтеся з ним як із токеном адміністратора.
 
 Перевірте discovery і створіть namespace:
 

@@ -174,10 +174,13 @@ environnements partagés, utilisez des identifiants limités par rôle :
 
 ```bash
 DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
+
+Le Server exige `DW_AUTH_TOKEN`. Traitez-le comme le jeton d'administration.
 
 Vérifiez la découverte et créez l’espace de noms :
 

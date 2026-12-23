@@ -161,10 +161,13 @@ environments, use role-scoped credentials:
 
 ```bash
 DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
+
+The Server requires `DW_AUTH_TOKEN`. Treat it like the admin token.
 
 Verify discovery and create the namespace:
 
