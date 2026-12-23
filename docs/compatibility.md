@@ -136,7 +136,7 @@ if (info.capabilities.signal_with_start !== true) {
 </TabItem>
 </Tabs>
 
-- `dw server:info` prints the whole answer.
+- `dw server:info --json` prints the whole answer.
 - **Client features** are in `capabilities`, **features for workers** in
   `worker_protocol.server_capabilities`, and **sizes** in `limits`.
 - A feature is missing when its entry is `false` or isn't there. An entry can also be an object

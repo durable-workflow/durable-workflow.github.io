@@ -141,7 +141,7 @@ if (info.capabilities.signal_with_start !== true) {
 </TabItem>
 </Tabs>
 
-- `dw server:info` muestra la respuesta completa.
+- `dw server:info --json` muestra la respuesta completa.
 - **Las funciones para clientes** están en `capabilities`, **las funciones para
   workers** en `worker_protocol.server_capabilities` y **los tamaños** en
   `limits`.
