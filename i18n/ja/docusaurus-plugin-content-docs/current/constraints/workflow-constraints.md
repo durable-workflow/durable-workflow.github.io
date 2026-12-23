@@ -70,7 +70,7 @@ SDK が時刻を確証できない場合、`replayNow()` は `ReplayClockUnavail
 | HTTP、ファイル、データベースの直接呼び出し | `yield ctx.schedule_activity()` |
 | スレッドやタスク | `ctx.parallel()`、`ctx.select()`、またはコマンドのリストの yield |
 
-[決定性の規則](../polyglot/python.md#determinism-rules)を参照してください。
+[決定性の規則](../polyglot/python.md#replay-safe-code)を参照してください。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -112,7 +112,7 @@ SDK が時刻を確証できない場合、`replayNow()` は `ReplayClockUnavail
 | --- | --- |
 | Go | `ctx.Logger()` は、実行とタスクの識別情報が付いた Worker の `*slog.Logger` を返し、リプレイ中のレコードを破棄します。[メトリクスとログ](https://go.durable-workflow.com/sdk/metrics/#Recorder)を参照してください。 |
 | PHP | `$context->logger()` は、Server がワークフロータスクを受け付けた後、実行の識別情報を付けて Worker の PSR-3 ロガーに書き込みます。[リプレイ対応のワークフローロギング](https://php.durable-workflow.com/build/workflows-activities/#log-from-workflow-code)を参照してください。 |
-| Python | `ctx.logger` はリプレイ中は何も出力せず、実行の識別情報も付けません。[リプレイを考慮したログ](../polyglot/python.md#replay-aware-logging)を参照してください。 |
+| Python | `ctx.logger` はリプレイ中は何も出力せず、実行の識別情報も付けません。[リプレイを考慮したログ](https://python.durable-workflow.com/guides/observing/#log-from-a-workflow)を参照してください。 |
 | Rust | `ctx.logger()` は、実行の識別情報を付けてアプリケーションの `tracing` サブスクライバーに書き込みます。[リプレイを認識するワークフローロギング](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#log-from-a-workflow)を参照してください。 |
 | TypeScript | `ctx.logger` は、実行の識別情報を付けて Worker の `logger` に書き込み、リプレイ中のレコードを破棄します。[ワークフローの ID とログ](../polyglot/typescript.md#identity-and-logging)を参照してください。 |
 

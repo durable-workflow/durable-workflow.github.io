@@ -147,7 +147,7 @@ async def observe(client: Client):
 对于未完成就已关闭的运行，`result()` 会抛出 `WorkflowFailed`、`WorkflowCancelled` 或
 `WorkflowTerminated`；对于运行超时或执行超时，会抛出 `WorkflowTimedOut`；
 等待到期时则抛出 `TimeoutError`。参见
-[工作流操作](../polyglot/python.md#workflow-operations)。
+[工作流操作](https://python.durable-workflow.com/guides/errors/#what-a-client-gets)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -208,6 +208,6 @@ export async function observe(client: Client): Promise<unknown> {
 | --- | --- |
 | Go | `sdk.ListWorkflows` 获取一页，`sdk.Workflows` 获取所有页；参见[列出工作流](https://go.durable-workflow.com/sdk/client/#Client.ListWorkflows) |
 | PHP | `Client::listWorkflows()` 获取一页，`Client::iterateWorkflows()` 获取所有页；参见[工作流列表和历史分页](https://php.durable-workflow.com/getting-started/client-setup/#read-complete-lists-and-histories) |
-| Python | `client.list_workflows()` 获取一页，`client.iter_workflows()` 获取所有页；参见[工作流列表和历史分页](../polyglot/python.md#workflow-list-and-history-pages) |
+| Python | `client.list_workflows()` 获取一页，`client.iter_workflows()` 获取所有页；参见[工作流列表和历史分页](https://python.durable-workflow.com/guides/client/#list-workflows) |
 | Rust | `Client::list_workflows` 获取一页，`Client::iter_workflows` 获取所有页；参见[工作流列表和完整运行历史](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history) |
 | TypeScript | `client.listWorkflows()` 获取一页，`client.workflows()` 获取所有页；参见[列出工作流](../polyglot/typescript.md#list-workflows) |

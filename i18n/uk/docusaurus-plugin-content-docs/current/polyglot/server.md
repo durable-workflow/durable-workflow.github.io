@@ -97,8 +97,9 @@ docker run -d --name durable-workflow-db --network durable-workflow \
   mysql:8.4 --log-bin-trust-function-creators=1
 ```
 
-Останнє налаштування потрібне, бо Server створює тригери у своїй базі даних. У
-керованій MySQL задайте `log_bin_trust_function_creators` у її групі параметрів.
+Останнє налаштування дає Server змогу створювати тригери у своїй базі даних.
+Вони пришвидшують великі групи дочірніх workflow. Якщо ви не можете змінити це
+налаштування, пропустіть його. Server працює і без тригерів.
 
 ### Із Compose {#published-image--compose}
 
@@ -196,7 +197,6 @@ DW_WATERLINE_ENABLED=true
 
 | Проблема | Причина |
 | --- | --- |
-| Server зупиняється під час першого запуску з `native_child_checkpoint_trigger_privilege_required` | MySQL потрібне [ще одне налаштування](#published-image-mysql) |
 | Він зупиняється з `native_schema_upgrade_required` | База даних від старішої версії. [Оновіть схему](../deployment.md#upgrading) |
 | Він зупиняється, бо не впізнає базу даних | База даних від Server 2.x або належить чомусь іншому. Див. [Перехід між середовищами виконання](./runtime-migration.md#php-server-2) |
 | На кожен запит надходить 401 | Токена немає або він не збігається з токеном Server |

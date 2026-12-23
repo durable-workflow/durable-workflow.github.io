@@ -204,9 +204,7 @@ async def main(client: Client) -> None:
     print(description.memo)
 ```
 
-`ctx.upsert_memo()` is a command that workflow code yields. See
-[Signals, Queries, and Updates](../polyglot/python.md#signals-queries-and-updates)
-in the Python SDK guide for the other workflow commands.
+`ctx.upsert_memo()` is a command that workflow code yields.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

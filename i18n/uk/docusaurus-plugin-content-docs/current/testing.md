@@ -181,7 +181,7 @@ def test_charge_order():
 signal надійде через годину за часом workflow. `env.cancel(after=60)` скасовує
 запуск, а `env.register_child_workflow_result` задає результат дочірнього
 workflow. Якщо ніщо не завершує очікування, помилка повідомляє, на що чекає
-workflow. Див. [Тестування](./polyglot/python.md#testing) у посібнику з Python
+workflow. Див. [Тестування](https://python.durable-workflow.com/guides/testing/#without-a-server) у документації Python
 SDK.
 
 </TabItem>
@@ -391,8 +391,8 @@ def test_replay_recorded_runs():
 Якщо крок відрізняється, ви отримаєте `NonDeterministicReplayError`.
 `verify_replay()` натомість повертає звіт із функцією, файлом і рядком. Див.
 [Перевірка відтворення історії виробничого
-середовища](./polyglot/python.md#replay-testing-against-production-history) у
-посібнику з Python SDK.
+середовища](https://python.durable-workflow.com/guides/testing/#replay-a-recorded-run) у
+документації Python SDK.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

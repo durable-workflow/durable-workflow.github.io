@@ -130,6 +130,8 @@ traz todos os passos. Teste a restauração uma vez antes de precisar dela.
 Leia as [notas de versão](https://github.com/durable-workflow/server/releases)
 de todas as versões entre a sua e a nova. Elas dizem se o esquema do banco de
 dados muda.
+[Alguns workers antigos](./compatibility.md#runtime-protocol-compatibility)
+precisam ser atualizados antes do Server.
 
 **O esquema continua o mesmo:** faça um backup, altere `DW_SERVER_IMAGE` nas
 configurações e execute:

@@ -167,7 +167,7 @@ async def import_chunks(chunks):
 `heartbeat()` は、渡された辞書を進捗の `details` として送ります。キャンセルの場合は
 `ActivityCancelled` を、試行が権限を失った場合は `ActivityWorkerLost` を送出するので、どちらも
 そのまま伝播させてください。同期のアクティビティは `ctx.heartbeat_sync()` を使います。
-[Python のハートビートリクエスト](../polyglot/python.md#activity-heartbeat-requests)を参照して
+[Python のハートビートリクエスト](https://python.durable-workflow.com/guides/activities/#long-activities)を参照して
 ください。
 
 </TabItem>
@@ -257,7 +257,7 @@ export const importChunksActivity = implementActivity(importChunks, async (ctx, 
 アクティビティは戻るまで実行を続け、その後 Server はその遅れた結果を拒否します。単一のブロッキング
 呼び出しには、その実行中にハートビートを送る補助処理が必要です。呼び出しには独自の期限を設け、
 呼び出しが戻ったら補助処理を停止してください。Python の Worker は
-[補助スレッドの手順](../polyglot/python.md#heartbeat-helper-thread)に従えます。
+[補助スレッドの手順](https://python.durable-workflow.com/guides/activities/#one-long-blocking-call)に従えます。
 
 ## 進捗スナップショット {#progress-snapshots}
 

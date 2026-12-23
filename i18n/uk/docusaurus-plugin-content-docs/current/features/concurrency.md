@@ -177,7 +177,7 @@ class CheapestQuote:
 
 Передайте через yield список команд, щоб виконати їх як одну групу; вкладені
 списки стають вкладеними групами й повертають результати в тій самій формі.
-Див. [Fan-out у Python](../polyglot/python.md#fan-out).
+Див. [Fan-out у Python](https://python.durable-workflow.com/guides/workflows/#several-steps-at-once).
 
 </TabItem>
 <TabItem value="rust" label="Rust">

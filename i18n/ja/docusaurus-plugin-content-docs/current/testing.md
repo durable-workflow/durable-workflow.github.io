@@ -159,7 +159,7 @@ def test_charge_order():
     assert env.execute_workflow(ChargeOrder, "1042", 4200) == "receipt-1042"
 ```
 
-テストは独自の時計を持つため、1 日のタイマーでも待ち時間はありません。何がいつ起きるかは、実行の前に指定します。`env.signal("approve", ["ada"], after=3600)` と書くと、ワークフローの時間で 1 時間後にシグナルが届きます。`env.cancel(after=60)` は実行をキャンセルし、`env.register_child_workflow_result` は子ワークフローの結果を設定します。待機を終わらせるものがない場合は、ワークフローが何を待っているかがエラーに示されます。Python SDK ガイドの[テスト](./polyglot/python.md#testing)を参照してください。
+テストは独自の時計を持つため、1 日のタイマーでも待ち時間はありません。何がいつ起きるかは、実行の前に指定します。`env.signal("approve", ["ada"], after=3600)` と書くと、ワークフローの時間で 1 時間後にシグナルが届きます。`env.cancel(after=60)` は実行をキャンセルし、`env.register_child_workflow_result` は子ワークフローの結果を設定します。待機を終わらせるものがない場合は、ワークフローが何を待っているかがエラーに示されます。Python SDK ドキュメントの[テスト](https://python.durable-workflow.com/guides/testing/#without-a-server)を参照してください。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -323,7 +323,7 @@ def test_replay_recorded_runs():
         replayer.replay(json.loads(path.read_text()))
 ```
 
-ステップが異なる場合は `NonDeterministicReplayError` が発生します。`verify_replay()` は、例外の代わりに、関数、ファイル、行を含むレポートを返します。Python SDK ガイドの[本番履歴に対するリプレイテスト](./polyglot/python.md#replay-testing-against-production-history)を参照してください。
+ステップが異なる場合は `NonDeterministicReplayError` が発生します。`verify_replay()` は、例外の代わりに、関数、ファイル、行を含むレポートを返します。Python SDK ドキュメントの[本番履歴に対するリプレイテスト](https://python.durable-workflow.com/guides/testing/#replay-a-recorded-run)を参照してください。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

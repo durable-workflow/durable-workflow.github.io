@@ -156,7 +156,7 @@ class OrderApproval:
 
 `ctx.wait_condition()` da `False` cuando el plazo vence antes. El timeout está
 en segundos. Consulta [Esperas de
-condiciones](../polyglot/python.md#condition-wait-clock) en la guía del SDK de
+condiciones](https://python.durable-workflow.com/guides/workflows/#the-time) en la documentación del SDK de
 Python.
 
 </TabItem>
@@ -227,9 +227,10 @@ tiempo son segundos enteros.
 
 Cuenta la primera entrada del historial:
 
-- Una señal o actualización que llegó al Server antes del límite de tiempo gana.
-  Mantén un worker en marcha: hasta Server 3.75.0, gana el límite de tiempo si
-  ningún worker procesa la señal antes de que se agote.
+- Una señal o actualización que llegó al Server antes del límite de tiempo gana,
+  aunque en ese momento no hubiera ningún worker en marcha. La espera sigue
+  entonces abierta más allá de su límite, hasta que vuelva a haber un worker.
+  Esto se aplica a partir de Server 3.75.1.
 - Una señal que llega más tarde no cambia el resultado. El Server la registra
   igualmente, y el workflow puede leerla en una espera posterior.
 

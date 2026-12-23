@@ -268,8 +268,8 @@ Every Python worker supports worker sessions; `capabilities` lists the
 requirements it satisfies and `max_concurrent_worker_sessions` caps the
 sessions it holds (10 by default). `worker.worker_session(options)` returns a
 handle with `create()`, `renew()` and `close(reason)`. See
-[Worker sessions](../polyglot/python.md#worker-sessions) in the Python SDK
-guide for a recipe that rebuilds the local resource after holder loss.
+[Worker sessions](https://python.durable-workflow.com/guides/activities/#keep-activities-on-one-worker) in the Python SDK
+documentation for a recipe that rebuilds the local resource after holder loss.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

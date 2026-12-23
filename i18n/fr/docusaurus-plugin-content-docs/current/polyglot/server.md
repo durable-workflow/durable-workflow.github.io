@@ -97,9 +97,10 @@ docker run -d --name durable-workflow-db --network durable-workflow \
   mysql:8.4 --log-bin-trust-function-creators=1
 ```
 
-Le dernier paramètre est nécessaire, car le Server crée des déclencheurs dans sa
-base de données. Sur un MySQL géré, définissez `log_bin_trust_function_creators`
-dans son groupe de paramètres.
+Le dernier paramètre permet au Server de créer des déclencheurs dans sa base de
+données. Ils accélèrent les grands groupes de workflows enfants. Si vous ne
+pouvez pas modifier ce paramètre, omettez-le. Le Server fonctionne sans ces
+déclencheurs.
 
 ### Avec Compose {#published-image--compose}
 
@@ -201,7 +202,6 @@ Consultez d’abord le journal du Server, par exemple avec
 
 | Problème | Raison |
 | --- | --- |
-| Le Server s’arrête au premier démarrage avec `native_child_checkpoint_trigger_privilege_required` | MySQL a besoin d’[un paramètre de plus](#published-image-mysql) |
 | Il s’arrête avec `native_schema_upgrade_required` | La base de données vient d’une version antérieure. [Mettez le schéma à niveau](../deployment.md#upgrading) |
 | Il s’arrête parce qu’il ne reconnaît pas la base de données | La base de données vient de Server 2.x ou appartient à autre chose. Voir [Déplacer les charges entre runtimes](./runtime-migration.md#php-server-2) |
 | Chaque requête reçoit une réponse 401 | Le jeton manque ou n’est pas celui du Server |

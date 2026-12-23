@@ -226,8 +226,8 @@ Python `Client` і `Worker` автоматично завантажують і �
 потрібно. Допоміжні засоби `ExternalStorageDriver` у пакеті записують у
 сховище, яким володіє застосунок, і Server відхиляє конверти, які вони
 створюють. Див.
-[Зовнішнє сховище payload](../polyglot/python.md#external-payload-storage) у
-посібнику з Python SDK.
+[Зовнішнє сховище payload](https://python.durable-workflow.com/guides/values/#large-values) у
+документації Python SDK.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

@@ -538,9 +538,8 @@ after you have gone back to the old code:
    `patched()` call.
 2. Run `dw workflow:repair <workflow-id>` for each blocked run.
 
-Do this before the time limit of a wait is over. When it's over, the workflow
-takes the way for "timed out", even if the signal arrived in time while the run
-was blocked.
+A signal that arrived while the run was blocked isn't lost. If the run waits with
+a time limit, the signal counts if it arrived before the limit.
 
 An exception in your workflow code is different, because it can end the run as
 failed. In Python, for example, `order["amount_cents"]` raises `KeyError` for an

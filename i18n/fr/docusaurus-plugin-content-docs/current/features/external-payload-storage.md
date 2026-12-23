@@ -235,8 +235,8 @@ dès que le stockage de l’espace de noms est `available` ; il n’y a rien à
 configurer. Les utilitaires `ExternalStorageDriver` du paquet écrivent dans
 un stockage que détient l’application, et le Server refuse les enveloppes
 qu’ils produisent. Consultez
-[Stockage externe des charges utiles](../polyglot/python.md#external-payload-storage)
-dans le guide du SDK Python.
+[Stockage externe des charges utiles](https://python.durable-workflow.com/guides/values/#large-values)
+dans la documentation du SDK Python.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

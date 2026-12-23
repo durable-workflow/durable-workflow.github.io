@@ -147,7 +147,7 @@ class ChargeOrder:
 `WorkflowCancelled` походять від `BaseException`, тож широкий
 `except Exception` не поглинає скасування. Виклики клієнта викидають
 `WorkflowFailed` для невдалого запуску. Див.
-[Обробку помилок](./polyglot/python.md#error-handling) у посібнику з Python
+[Обробку помилок](https://python.durable-workflow.com/guides/errors/) у документації Python
 SDK.
 
 </TabItem>
@@ -299,9 +299,9 @@ task заблоковано, не змінюючи його історії. На
   `repair_dispatched`;
 - в інших випадках записує `repair_not_needed`.
 
-Якщо ви відкотили розгортання, відновіть заблоковані запуски, поки не минув
-тайм-аут їхнього очікування. Див.
-[Коли запуск не може продовжитися з новим кодом](./features/versioning.md#blocked-run).
+Якщо ви відкотили розгортання, відновіть заблоковані запуски. Самі вони далі не
+підуть. Див. [Коли запуск не може продовжитися з новим
+кодом](./features/versioning.md#blocked-run).
 
 Repair закритого запуску записується як відхилений з `run_not_active`, а
 маршрут вибраного запуску відхиляє запуск, який не є поточним, з
@@ -621,8 +621,8 @@ PHP SDK 3.5.0 і новіші обмежують повідомлення до 6
 ### Python {#python-failure-report-limits}
 
 Python SDK 2.11.0 і новіші застосовують ті самі обмеження. Див.
-[Обмежені звіти про невдачі](./polyglot/python.md#bounded-failure-reports) у
-посібнику з Python SDK.
+[Обмежені звіти про невдачі](https://python.durable-workflow.com/reference/worker/#bounded-failure-reports) у
+документації Python SDK.
 
 ### Rust {#rust-failure-report-limits}
 
@@ -657,7 +657,7 @@ workflow у кожному SDK, що читає причини, бачить т�
 | --- | --- | --- | --- |
 | Go | v1.0.0 і новіші | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 і новіші | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
-| Python | 2.45.0 і новіші | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
+| Python | 2.45.0 і новіші | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 і новіші | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
 | TypeScript | 0.6.0 і новіші | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
 

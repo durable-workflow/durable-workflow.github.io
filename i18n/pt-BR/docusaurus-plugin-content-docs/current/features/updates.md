@@ -292,8 +292,8 @@ O método `@workflow.update` altera o estado da instância do workflow, como
 faz um método de sinal, e devolve o resultado. `update_workflow()` espera
 apenas pela aceitação, a menos que você passe `wait_for="completed"`.
 Consulte
-[Sinais, consultas e atualizações](../polyglot/python.md#signals-queries-and-updates)
-no guia do SDK de Python.
+[Sinais, consultas e atualizações](https://python.durable-workflow.com/guides/messages/)
+na documentação do SDK de Python.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

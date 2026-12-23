@@ -149,7 +149,7 @@ async def start_greeting(client: Client) -> str:
     return await handle.result(timeout=30.0)
 ```
 
-可与其他 SDK 往返互通的类型参见[负载编解码器](../polyglot/python.md#payload-codec)。
+可与其他 SDK 往返互通的类型参见[负载编解码器](https://python.durable-workflow.com/guides/values/)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

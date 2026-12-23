@@ -140,7 +140,7 @@ class OrderApproval:
         return f"{order_id} approved by {self.approved_by}"
 ```
 
-如果截止时间先到，`ctx.wait_condition()` 的结果为 `False`。超时以秒为单位。参见 Python SDK 指南中的[条件等待](../polyglot/python.md#condition-wait-clock)。
+如果截止时间先到，`ctx.wait_condition()` 的结果为 `False`。超时以秒为单位。参见 Python SDK 文档中的[条件等待](https://python.durable-workflow.com/guides/workflows/#the-time)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -202,7 +202,7 @@ export const orderApproval = defineWorkflow(
 
 以历史中的第一条记录为准：
 
-- 在时间用完之前到达 Server 的信号或更新优先。请保持 Worker 运行：在 Server 3.75.0 及更早版本中，如果时间用完之前没有 Worker 处理该信号，则按超时处理。
+- 在时间用完之前到达 Server 的信号或更新优先，即使当时没有 Worker 在运行。这时，等待在超过时限后仍会保持打开，直到有 Worker 恢复运行。此行为从 Server 3.75.1 开始生效。
 - 之后到达的信号不会改变结果。Server 仍会记录它，工作流可以在之后的等待中读取。
 
 如果信号没有让条件成立，时间限制也不会延长。

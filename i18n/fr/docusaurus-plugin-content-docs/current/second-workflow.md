@@ -586,12 +586,10 @@ Waterline affiche « Replay blocked » et l’endroit concerné dans votre code.
 Corrigez le code, ou revenez à l’ancien, redémarrez le worker et lancez
 `dw workflow:repair order-2`.
 
-L’exécution ne reprend pas toute seule. Si son attente a une échéance, réparez-la
-avant que celle-ci soit dépassée, car ensuite un signal arrivé entre-temps ne
-compte plus. Server 3.74.0 ne peut pas réparer une telle exécution. Dans ce cas,
-envoyez le signal une deuxième fois avant cette échéance.
-[Gestion des versions](./features/versioning.md) donne les règles pour les
-modifications plus importantes.
+L’exécution ne reprend pas toute seule, même avec l’ancien code. Un signal qui
+arrive avant la réparation n’est pas perdu. [Gestion des
+versions](./features/versioning.md) donne les règles pour les modifications plus
+importantes.
 
 ## Quand quelque chose n’avance pas {#when-something-does-not-move}
 

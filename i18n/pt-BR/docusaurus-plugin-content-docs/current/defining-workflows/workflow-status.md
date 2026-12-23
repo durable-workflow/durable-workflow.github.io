@@ -154,7 +154,7 @@ async def observe(client: Client):
 `WorkflowTerminated` para uma execução que foi fechada sem concluir,
 `WorkflowTimedOut` para um timeout de run ou de execução e `TimeoutError`
 quando a espera expira. Consulte
-[Operações de workflow](../polyglot/python.md#workflow-operations).
+[Operações de workflow](https://python.durable-workflow.com/guides/errors/#what-a-client-gets).
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -219,6 +219,6 @@ filtra por status, tipo, tempo e atributos de busca.
 | --- | --- |
 | Go | `sdk.ListWorkflows` para uma página, `sdk.Workflows` para todas as páginas; consulte [Liste workflows](https://go.durable-workflow.com/sdk/client/#Client.ListWorkflows) |
 | PHP | `Client::listWorkflows()` para uma página, `Client::iterateWorkflows()` para todas as páginas; consulte [Páginas de lista de workflows e de histórico](https://php.durable-workflow.com/getting-started/client-setup/#read-complete-lists-and-histories) |
-| Python | `client.list_workflows()` para uma página, `client.iter_workflows()` para todas as páginas; consulte [Páginas de lista de workflows e de histórico](../polyglot/python.md#workflow-list-and-history-pages) |
+| Python | `client.list_workflows()` para uma página, `client.iter_workflows()` para todas as páginas; consulte [Páginas de lista de workflows e de histórico](https://python.durable-workflow.com/guides/client/#list-workflows) |
 | Rust | `Client::list_workflows` para uma página, `Client::iter_workflows` para todas as páginas; consulte [Listas de workflows e histórico completo da execução](https://rust.durable-workflow.com/durable_workflow/guide/operations/index.html#find-runs-and-read-their-history) |
 | TypeScript | `client.listWorkflows()` para uma página, `client.workflows()` para todas as páginas; consulte [Listar workflows](../polyglot/typescript.md#list-workflows) |

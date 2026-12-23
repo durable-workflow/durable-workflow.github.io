@@ -238,8 +238,8 @@ async def main(client: Client) -> None:
 
 `ctx.upsert_search_attributes()` ist ein Befehl, den der Workflow-Code mit
 `yield` übergibt. `describe_workflow()` gibt die `search_attributes` des Laufs
-zurück. Siehe [Suchattribute](../polyglot/python.md#search-attributes) im
-Python-SDK-Leitfaden.
+zurück. Siehe [Suchattribute](https://python.durable-workflow.com/guides/client/#list-workflows) in
+der Dokumentation des Python SDK.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

@@ -133,7 +133,7 @@ class ChargeOrder:
 活动失败是一个 `ActivityFailed`，带有 `activity_type`、`exception_type`、`non_retryable`、
 `failure_category` 和 `causes`。`ActivityCancelled` 和 `WorkflowCancelled` 派生自
 `BaseException`，因此宽泛的 `except Exception` 不会吞掉取消。对于失败的运行，客户端调用会抛出
-`WorkflowFailed`。参见 Python SDK 指南中的[错误处理](./polyglot/python.md#error-handling)。
+`WorkflowFailed`。参见 Python SDK 文档中的[错误处理](https://python.durable-workflow.com/guides/errors/)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -249,7 +249,7 @@ Server 保存每个活动的重试策略，它在活动被调度时生成快照�
 - 在运行需要任务时再次派发该任务，并回复 `repair_dispatched`；
 - 否则记录 `repair_not_needed`。
 
-回滚部署之后，请在受阻运行的等待时限到期之前修复它们。参见[当运行无法跟上新代码时](./features/versioning.md#blocked-run)。
+回滚部署之后，请修复受阻的运行。它们不会自行继续。参见[当运行无法跟上新代码时](./features/versioning.md#blocked-run)。
 
 对已关闭运行的修复会被记录为以 `run_not_active` 拒绝；选定运行路由会以
 `409 historical_run_command_rejected` 拒绝一个不是当前运行的运行。
@@ -500,8 +500,8 @@ PHP SDK 3.5.0 及更高版本把消息限制为 62 KiB 的 UTF-8，堆栈限制�
 
 ### Python {#python-failure-report-limits}
 
-Python SDK 2.11.0 及更高版本应用相同的上限。参见 Python SDK 指南中的
-[有界失败报告](./polyglot/python.md#bounded-failure-reports)。
+Python SDK 2.11.0 及更高版本应用相同的上限。参见 Python SDK 文档中的
+[有界失败报告](https://python.durable-workflow.com/reference/worker/#bounded-failure-reports)。
 
 ### Rust {#rust-failure-report-limits}
 
@@ -527,7 +527,7 @@ Rust SDK 4.10.1 及更高版本应用相同的上限；已知传输限制更低�
 | --- | --- | --- | --- |
 | Go | v1.0.0 及更高版本 | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 及更高版本 | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
-| Python | 2.45.0 及更高版本 | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
+| Python | 2.45.0 及更高版本 | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 及更高版本 | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
 | TypeScript | 0.6.0 及更高版本 | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
 

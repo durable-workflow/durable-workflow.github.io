@@ -200,10 +200,7 @@ async def main(client: Client) -> None:
     print(description.memo)
 ```
 
-`ctx.upsert_memo()` は、ワークフローコードが yield するコマンドです。その他のワークフロー
-コマンドについては、Python SDK ガイドの
-[シグナル、クエリ、更新](../polyglot/python.md#signals-queries-and-updates)を参照して
-ください。
+`ctx.upsert_memo()` は、ワークフローコードが yield するコマンドです。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

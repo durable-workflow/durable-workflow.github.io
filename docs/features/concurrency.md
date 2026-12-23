@@ -174,7 +174,7 @@ class CheapestQuote:
 
 Yield a list of commands to run them as one group; nested lists become
 nested groups and return results in the same shape. See
-[Python fan-out](../polyglot/python.md#fan-out).
+[Python fan-out](https://python.durable-workflow.com/guides/workflows/#several-steps-at-once).
 
 </TabItem>
 <TabItem value="rust" label="Rust">

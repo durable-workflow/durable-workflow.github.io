@@ -546,9 +546,9 @@ nem mesmo depois que você volta ao código antigo:
    ou o novo com uma chamada a `patched()`.
 2. Rode `dw workflow:repair <workflow-id>` para cada execução bloqueada.
 
-Faça isso antes que o limite de tempo de uma espera acabe. Quando ele acaba, o
-workflow segue o caminho de “tempo esgotado”, mesmo que o sinal tenha chegado a
-tempo enquanto a execução estava bloqueada.
+Um sinal que chegou enquanto a execução estava bloqueada não se perde. Se a
+execução espera com um limite de tempo, o sinal vale desde que tenha chegado
+antes desse limite.
 
 Uma exceção no seu código de workflow é diferente, porque pode encerrar a
 execução com falha. Em Python, por exemplo, `order["amount_cents"]` lança

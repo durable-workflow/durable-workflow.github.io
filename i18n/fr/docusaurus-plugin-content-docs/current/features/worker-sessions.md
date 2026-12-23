@@ -279,7 +279,7 @@ Tous les workers Python prennent en charge les sessions de worker ;
 `max_concurrent_worker_sessions` plafonne les sessions qu’il détient (10 par
 défaut). `worker.worker_session(options)` renvoie un handle doté de
 `create()`, `renew()` et `close(reason)`. Consultez
-[Sessions de worker](../polyglot/python.md#worker-sessions) dans le guide du
+[Sessions de worker](https://python.durable-workflow.com/guides/activities/#keep-activities-on-one-worker) dans la documentation du
 SDK Python pour une recette qui reconstruit la ressource locale après la
 perte du détenteur.
 

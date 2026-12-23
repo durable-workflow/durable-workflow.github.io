@@ -155,7 +155,7 @@ class OrderApproval:
 
 `ctx.wait_condition()` дає `False`, коли дедлайн настає раніше. Тайм-аут
 задається в секундах. Див. [Очікування
-умов](../polyglot/python.md#condition-wait-clock) у посібнику з Python SDK.
+умов](https://python.durable-workflow.com/guides/workflows/#the-time) у документації Python SDK.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -225,9 +225,10 @@ export const orderApproval = defineWorkflow(
 
 Вирішує перший запис в історії:
 
-- Перемагає signal або update, який дійшов до Server до закінчення часу. Тримайте
-  worker запущеним: до Server 3.75.0 включно перемагає обмеження часу, якщо
-  жоден worker не обробив signal до його закінчення.
+- Перемагає signal або update, який дійшов до Server до закінчення часу, навіть
+  якщо тоді не працював жоден worker. У такому разі очікування лишається
+  відкритим і після закінчення часу, доки worker не повернеться.
+  Це діє від Server 3.75.1.
 - Signal, що надійшов пізніше, не змінює результату. Server усе одно його
   записує, і workflow може прочитати його під час пізнішого очікування.
 

@@ -224,7 +224,7 @@ async def read_stage(client: Client) -> str:
 
 `@workflow.query` メソッドは、Worker が実行をリプレイした後のワークフローインスタンス上で
 実行されるため、ワークフローコードと同じ属性を読み取ります。それらを変更してはいけません。
-Python SDK ガイドの[シグナル、クエリ、更新](../polyglot/python.md#signals-queries-and-updates)を
+Python SDK ドキュメントの[シグナル、クエリ、更新](https://python.durable-workflow.com/guides/messages/)を
 参照してください。
 
 </TabItem>

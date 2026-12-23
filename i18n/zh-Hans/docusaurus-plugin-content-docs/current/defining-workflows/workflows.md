@@ -190,8 +190,8 @@ async def main():
 asyncio.run(main())
 ```
 
-不支持 `async def run`。参见 Python SDK 指南中的
-[定义工作流](../polyglot/python.md#defining-workflows)。
+不支持 `async def run`。参见 Python SDK 文档中的
+[定义工作流](https://python.durable-workflow.com/guides/workflows/)。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

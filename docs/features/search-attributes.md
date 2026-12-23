@@ -230,8 +230,8 @@ async def main(client: Client) -> None:
 
 `ctx.upsert_search_attributes()` is a command that workflow code yields.
 `describe_workflow()` returns the run's `search_attributes`. See
-[Search attributes](../polyglot/python.md#search-attributes) in the Python SDK
-guide.
+[Search attributes](https://python.durable-workflow.com/guides/client/#list-workflows) in the Python SDK
+documentation.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

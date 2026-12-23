@@ -144,8 +144,8 @@ An activity failure is an `ActivityFailed` with `activity_type`,
 `ActivityCancelled` and `WorkflowCancelled` derive from `BaseException`, so a
 broad `except Exception` doesn't swallow a cancellation. Client calls raise
 `WorkflowFailed` for a failed run. See
-[Error Handling](./polyglot/python.md#error-handling) in the Python SDK
-guide.
+[Error Handling](https://python.durable-workflow.com/guides/errors/) in the Python SDK
+documentation.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -293,9 +293,8 @@ with an optional `request_id`. For an open run the Server:
   `repair_dispatched`;
 - records `repair_not_needed` otherwise.
 
-After a rolled-back deploy, repair the blocked runs before the time limit of
-their wait is over. See
-[When a run can't follow the new code](./features/versioning.md#blocked-run).
+After a rolled-back deploy, repair the blocked runs. They don't go on by
+themselves. See [When a run can't follow the new code](./features/versioning.md#blocked-run).
 
 A repair of a closed run is recorded as rejected with `run_not_active`, and
 the selected-run route refuses a run that isn't the current one with
@@ -604,8 +603,8 @@ PHP documentation.
 ### Python {#python-failure-report-limits}
 
 Python SDK 2.11.0 and later apply the same bounds. See
-[Bounded failure reports](./polyglot/python.md#bounded-failure-reports) in
-the Python SDK guide.
+[Bounded failure reports](https://python.durable-workflow.com/reference/worker/#bounded-failure-reports) in
+the Python SDK documentation.
 
 ### Rust {#rust-failure-report-limits}
 
@@ -638,7 +637,7 @@ producers send none.
 | --- | --- | --- | --- |
 | Go | v1.0.0 and later | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
 | PHP | 3.53.0 and later | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
-| Python | 2.45.0 and later | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
+| Python | 2.45.0 and later | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 and later | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
 | TypeScript | 0.6.0 and later | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
 

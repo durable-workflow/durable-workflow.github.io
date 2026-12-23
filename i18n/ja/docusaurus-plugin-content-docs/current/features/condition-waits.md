@@ -140,7 +140,7 @@ class OrderApproval:
         return f"{order_id} approved by {self.approved_by}"
 ```
 
-期限が先に来ると、`ctx.wait_condition()` の結果は `False` になります。タイムアウトは秒単位です。Python SDK ガイドの[条件待機](../polyglot/python.md#condition-wait-clock)を参照してください。
+期限が先に来ると、`ctx.wait_condition()` の結果は `False` になります。タイムアウトは秒単位です。Python SDK ドキュメントの[条件待機](https://python.durable-workflow.com/guides/workflows/#the-time)を参照してください。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -202,7 +202,7 @@ export const orderApproval = defineWorkflow(
 
 履歴に先に記録されたほうが有効です。
 
-- 制限時間より前に Server に届いたシグナルや更新が優先されます。Worker を動かし続けてください。Server 3.75.0 までは、制限時間が過ぎる前に Worker がシグナルを処理しないと、制限時間のほうが優先されます。
+- 制限時間より前に Server に届いたシグナルや更新は、その時点で Worker が動いていなくても優先されます。その場合、待機は制限時間を過ぎても、Worker が復帰するまで開いたままになります。これは Server 3.75.1 以降の動作です。
 - 後から届いたシグナルは結果を変えません。それでも Server は記録し、ワークフローは後の待機で読み取れます。
 
 シグナルが届いても条件が真にならなければ、制限時間は延長されません。

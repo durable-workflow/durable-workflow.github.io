@@ -182,7 +182,7 @@ what happens and when: with `env.signal("approve", ["ada"], after=3600)`, the
 signal arrives after an hour of the workflow's time. `env.cancel(after=60)`
 cancels the run, and `env.register_child_workflow_result` sets the result of a
 child. If nothing ends a wait, the error says what the workflow waits for. See
-[Testing](./polyglot/python.md#testing) in the Python SDK guide.
+[Testing](https://python.durable-workflow.com/guides/testing/#without-a-server) in the Python SDK documentation.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -386,8 +386,8 @@ def test_replay_recorded_runs():
 
 If a step differs, you get a `NonDeterministicReplayError`. `verify_replay()` returns
 a report instead, with the function, the file and the line. See
-[Replay testing against production history](./polyglot/python.md#replay-testing-against-production-history)
-in the Python SDK guide.
+[Replay testing against production history](https://python.durable-workflow.com/guides/testing/#replay-a-recorded-run)
+in the Python SDK documentation.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

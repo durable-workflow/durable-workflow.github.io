@@ -53,7 +53,7 @@ Server URL は `https://workflow.example.com` のようなオリジンだけを�
 | --- | --- | --- |
 | Go | [Laravel Go 連携機能](./go.md#laravel-go)。コア SDK は環境を読み取らないため、値を `client.Config` と `worker.Config` に渡します。 | Laravel Go 連携機能 v0.10.0 |
 | PHP | 公開された `config/durable-workflow.php` を通じた [Laravel ブリッジ](./php.md#laravel-and-symfony-bridges)。フレームワーク非依存の `Client` は環境を読み取りません。 | PHP SDK 3.51.0 |
-| Python | [`Client.from_env()`](./python.md#running-against-a-shared-server) と `EnvironmentConfig.from_env()`。`Client(...)` を直接構築した場合は環境を読み取りません。 | Python SDK 2.44.0 |
+| Python | [`Client.from_env()`](https://python.durable-workflow.com/guides/client/#settings-from-the-environment) と `EnvironmentConfig.from_env()`。`Client(...)` を直接構築した場合は環境を読み取りません。 | Python SDK 2.44.0 |
 | Rust | [`durable-workflow-laravel` 連携機能](./rust-coming-from-laravel-workflows.md)。コア SDK は環境を読み取らないため、値を `Client::builder` に渡します。 | `durable-workflow-laravel` 0.7.0 |
 | TypeScript | なし。値を `Client` と `Worker` に渡します。これらの名前を使いたい場合は、`process.env` またはランタイムの同等の仕組みから読み取ってください。 | 該当なし |
 

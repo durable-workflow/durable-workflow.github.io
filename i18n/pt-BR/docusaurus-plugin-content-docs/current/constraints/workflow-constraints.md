@@ -80,7 +80,7 @@ replay](https://php.durable-workflow.com/build/workflows-activities/#read-replay
 | Chamadas diretas a HTTP, arquivos ou banco de dados | `yield ctx.schedule_activity()` |
 | Threads ou tarefas | `ctx.parallel()`, `ctx.select()`, ou um yield com uma lista de comandos |
 
-Consulte as [Regras de determinismo](../polyglot/python.md#determinism-rules).
+Consulte as [Regras de determinismo](../polyglot/python.md#replay-safe-code).
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -132,7 +132,7 @@ reconstruído. O logger do SDK a grava só na primeira vez:
 | --- | --- |
 | Go | `ctx.Logger()` devolve o `*slog.Logger` do worker com a identidade da execução e da tarefa, e descarta registros durante o replay. Consulte [Métricas e logs](https://go.durable-workflow.com/sdk/metrics/#Recorder). |
 | PHP | `$context->logger()` grava pelo logger PSR-3 do worker, com a identidade da execução, depois que o Server aceita a tarefa de workflow. Consulte [Logging de workflow ciente do replay](https://php.durable-workflow.com/build/workflows-activities/#log-from-workflow-code). |
-| Python | `ctx.logger` fica em silêncio durante o replay e não acrescenta a identidade da execução. Consulte [Logging ciente de replay](../polyglot/python.md#replay-aware-logging). |
+| Python | `ctx.logger` fica em silêncio durante o replay e não acrescenta a identidade da execução. Consulte [Logging ciente de replay](https://python.durable-workflow.com/guides/observing/#log-from-a-workflow). |
 | Rust | `ctx.logger()` grava no subscriber `tracing` da aplicação com a identidade da execução. Consulte [Logging de workflow consciente de replay](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#log-from-a-workflow). |
 | TypeScript | `ctx.logger` grava no `logger` do worker com a identidade da execução, e descarta registros durante o replay. Consulte [Identidade e logs do workflow](../polyglot/typescript.md#identity-and-logging). |
 

@@ -159,7 +159,7 @@ async def start_greeting(client: Client) -> str:
 ```
 
 Типи, які без втрат проходять туди й назад з іншими SDK, описано в розділі
-[Payload codec](../polyglot/python.md#payload-codec).
+[Payload codec](https://python.durable-workflow.com/guides/values/).
 
 </TabItem>
 <TabItem value="rust" label="Rust">

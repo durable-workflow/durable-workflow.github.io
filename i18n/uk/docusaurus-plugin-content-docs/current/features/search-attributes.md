@@ -232,8 +232,7 @@ async def main(client: Client) -> None:
 
 `ctx.upsert_search_attributes()` — це команда, яку код workflow передає через
 `yield`. `describe_workflow()` повертає `search_attributes` запуску. Див.
-[Search attributes](../polyglot/python.md#search-attributes) у посібнику з
-Python SDK.
+[Search attributes](https://python.durable-workflow.com/guides/client/#list-workflows) у документації Python SDK.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

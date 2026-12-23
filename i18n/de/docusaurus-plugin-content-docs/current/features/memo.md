@@ -211,9 +211,7 @@ async def main(client: Client) -> None:
 
 
 `ctx.upsert_memo()` ist ein Befehl, den der Workflow-Code mit `yield`
-übergibt. Die anderen Workflow-Befehle beschreibt
-[Signale, Abfragen und Updates](../polyglot/python.md#signals-queries-and-updates)
-im Python-SDK-Leitfaden.
+übergibt.
 
 </TabItem>
 <TabItem value="rust" label="Rust">

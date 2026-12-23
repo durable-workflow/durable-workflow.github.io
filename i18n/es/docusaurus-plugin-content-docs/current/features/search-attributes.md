@@ -233,7 +233,7 @@ async def main(client: Client) -> None:
 `ctx.upsert_search_attributes()` es un comando que el código de workflow
 produce con `yield`. `describe_workflow()` devuelve los `search_attributes` de
 la ejecución. Consulta
-[Atributos de búsqueda](../polyglot/python.md#search-attributes) en la guía del
+[Atributos de búsqueda](https://python.durable-workflow.com/guides/client/#list-workflows) en la documentación del
 SDK de Python.
 
 </TabItem>

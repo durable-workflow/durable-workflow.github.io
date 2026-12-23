@@ -222,8 +222,8 @@ async def main(client: Client) -> None:
 ```
 
 `ctx.upsert_search_attributes()` は、ワークフローコードが yield するコマンドです。
-`describe_workflow()` は実行の `search_attributes` を返します。Python SDK ガイドの
-[検索属性](../polyglot/python.md#search-attributes)を参照してください。
+`describe_workflow()` は実行の `search_attributes` を返します。Python SDK ドキュメントの
+[検索属性](https://python.durable-workflow.com/guides/client/#list-workflows)を参照してください。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

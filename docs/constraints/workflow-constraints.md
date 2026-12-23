@@ -78,7 +78,7 @@ time; see [Replay-safe workflow time](https://php.durable-workflow.com/build/wor
 | Direct HTTP, file or database calls | `yield ctx.schedule_activity()` |
 | Threads or tasks | `ctx.parallel()`, `ctx.select()`, or yielding a list of commands |
 
-See [Determinism Rules](../polyglot/python.md#determinism-rules).
+See [Determinism Rules](../polyglot/python.md#replay-safe-code).
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -127,7 +127,7 @@ SDK's logger writes it only the first time:
 | --- | --- |
 | Go | `ctx.Logger()` returns the worker's `*slog.Logger` with the run and task identity, and drops records during replay. See [Metrics and logging](https://go.durable-workflow.com/sdk/metrics/#Recorder). |
 | PHP | `$context->logger()` writes through the worker's PSR-3 logger, with the run's identity, after the Server accepts the workflow task. See [Replay-aware workflow logging](https://php.durable-workflow.com/build/workflows-activities/#log-from-workflow-code). |
-| Python | `ctx.logger` is silent during replay, and adds no run identity. See [Replay-Aware Logging](../polyglot/python.md#replay-aware-logging). |
+| Python | `ctx.logger` is silent during replay, and adds no run identity. See [Replay-Aware Logging](https://python.durable-workflow.com/guides/observing/#log-from-a-workflow). |
 | Rust | `ctx.logger()` writes to the application's `tracing` subscriber with the run's identity. See [Replay-aware workflow logging](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#log-from-a-workflow). |
 | TypeScript | `ctx.logger` writes to the worker's `logger` with the run's identity, and drops records during replay. See [Workflow identity and logging](../polyglot/typescript.md#identity-and-logging). |
 

@@ -166,7 +166,7 @@ class CheapestQuote:
 
 コマンドのリストを yield すると、それらを一つのグループとして実行します。入れ子のリストは入れ子の
 グループになり、同じ形で結果を返します。
-[Python のファンアウト](../polyglot/python.md#fan-out)を参照してください。
+[Python のファンアウト](https://python.durable-workflow.com/guides/workflows/#several-steps-at-once)を参照してください。
 
 </TabItem>
 <TabItem value="rust" label="Rust">

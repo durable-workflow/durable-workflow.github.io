@@ -79,7 +79,7 @@ workflow](https://php.durable-workflow.com/build/workflows-activities/#read-repl
 | Прямі виклики HTTP, файлів або бази даних | `yield ctx.schedule_activity()` |
 | Потоки або завдання | `ctx.parallel()`, `ctx.select()` або yield зі списком команд |
 
-Див. [Правила детермінізму](../polyglot/python.md#determinism-rules).
+Див. [Правила детермінізму](../polyglot/python.md#replay-safe-code).
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -130,7 +130,7 @@ activities](../polyglot/typescript.md#define).
 | --- | --- |
 | Go | `ctx.Logger()` повертає `*slog.Logger` worker з ідентичністю запуску й task і відкидає записи під час replay. Див. [Метрики та журналювання](https://go.durable-workflow.com/sdk/metrics/#Recorder). |
 | PHP | `$context->logger()` пише через логер PSR-3 worker, з ідентичністю запуску, після того як Server прийняв workflow task. Див. [Логування workflow з урахуванням replay](https://php.durable-workflow.com/build/workflows-activities/#log-from-workflow-code). |
-| Python | `ctx.logger` мовчить під час replay і не додає ідентичності запуску. Див. [Журналювання з урахуванням replay](../polyglot/python.md#replay-aware-logging). |
+| Python | `ctx.logger` мовчить під час replay і не додає ідентичності запуску. Див. [Журналювання з урахуванням replay](https://python.durable-workflow.com/guides/observing/#log-from-a-workflow). |
 | Rust | `ctx.logger()` пише в підписника `tracing` застосунку з ідентичністю запуску. Див. [Журналювання workflow з урахуванням replay](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#log-from-a-workflow). |
 | TypeScript | `ctx.logger` пише в `logger` worker з ідентичністю запуску й відкидає записи під час replay. Див. [Ідентичність workflow і журналювання](../polyglot/typescript.md#identity-and-logging). |
 

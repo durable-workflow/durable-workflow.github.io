@@ -179,7 +179,7 @@ class CheapestQuote:
 Geben Sie per yield eine Liste von Befehlen aus, um sie als eine Gruppe
 auszuführen; verschachtelte Listen werden zu verschachtelten Gruppen und geben
 Ergebnisse in derselben Form zurück. Siehe
-[Fan-out in Python](../polyglot/python.md#fan-out).
+[Fan-out in Python](https://python.durable-workflow.com/guides/workflows/#several-steps-at-once).
 
 </TabItem>
 <TabItem value="rust" label="Rust">

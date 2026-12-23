@@ -555,9 +555,9 @@ weiter, auch nicht, nachdem Sie zum alten Code zurückgekehrt sind:
    den neuen mit einem `patched()`-Aufruf.
 2. Führen Sie für jeden blockierten Lauf `dw workflow:repair <workflow-id>` aus.
 
-Tun Sie das, bevor das Zeitlimit eines Wartevorgangs abläuft. Danach nimmt der
-Workflow den Weg für „Zeit abgelaufen“, selbst wenn das Signal rechtzeitig
-eintraf, während der Lauf blockiert war.
+Ein Signal, das eintraf, während der Lauf blockiert war, geht nicht verloren.
+Wartet der Lauf mit einem Zeitlimit, zählt das Signal, wenn es vor dessen Ablauf
+eingetroffen ist.
 
 Bei einer Exception in Ihrem Workflow-Code ist es anders, denn sie kann den Lauf
 als fehlgeschlagen beenden. In Python löst zum Beispiel `order["amount_cents"]`
