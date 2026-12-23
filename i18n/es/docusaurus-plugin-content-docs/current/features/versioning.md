@@ -293,7 +293,7 @@ final class ProcessOrderReplayTest extends TestCase
         $export = json_decode(file_get_contents('replay/order-1042.json'), true);
         $codec = new AvroPayloadCodec();
 
-        // Throws NonDeterministicWorkflow when a step differs from the recording.
+        // Throws NonDeterministicWorkflow when a step or its arguments differ from the recording.
         $result = (new Replayer($codec))->replay(
             fn (WorkflowContext $context, array $order) => (new ProcessOrderWorkflow())->run($context, $order),
             $export['history_events'],
@@ -301,7 +301,7 @@ final class ProcessOrderReplayTest extends TestCase
             'orders',
         );
 
-        // Replay doesn't compare the values, so the test does.
+        // Replay doesn't compare the final result, so the test does.
         $this->assertSame(
             ['number' => 'receipt-1', 'cents' => 4200],
             $codec->decodeEnvelope($result->commands[0]['result']),
@@ -325,10 +325,10 @@ from process_order import ProcessOrder
 def test_a_recorded_order_still_replays():
     export = json.loads(Path("replay/order-1042.json").read_text())
 
-    # Raises NonDeterministicReplayError when a step differs from the recording.
+    # Raises NonDeterministicReplayError when a step or its arguments differ from the recording.
     outcome = Replayer(workflows=[ProcessOrder]).replay(export)
 
-    # Replay doesn't compare the values, so the test does.
+    # Replay doesn't compare the final result, so the test does.
     assert outcome.commands[0].result == {"number": "receipt-1", "cents": 4200}
 ```
 
@@ -345,7 +345,7 @@ fn a_recorded_order_still_replays() -> Result<(), Box<dyn std::error::Error>> {
     orders::register(&mut worker);
 
     let export = serde_json::from_slice(&std::fs::read("replay/order-1042.json")?)?;
-    // Compares each step and the final result with the recording. Contacts no Server.
+    // Compares each step, its arguments and the final result with the recording. Contacts no Server.
     let report = WorkflowEnvironment::from_worker(worker).replay(&WorkflowHistory::from_export(export)?)?;
     assert!(report.completed);
     Ok(())
@@ -390,10 +390,21 @@ fraude se ejecute siempre. La prueba informa entonces de que el workflow pidió
 | SDK | Un paso distinto | Argumentos de actividad distintos | Un resultado final distinto | Acepta una ejecución abierta |
 | --- | --- | --- | --- | --- |
 | Go | Sí | Sí | Sí | No |
-| PHP | Sí | No | Lo compara tu prueba | Sí |
-| Python | Sí | No | Lo compara tu prueba | Sí |
-| Rust | Sí | No | Sí | Sí |
+| PHP | Sí | Sí | Lo compara tu prueba | Sí |
+| Python | Sí | Sí | Lo compara tu prueba | Sí |
+| Rust | Sí | Sí | Sí | Sí |
 | TypeScript | Sí | No | Sí | Sí |
+
+Si cambiaste los argumentos de una actividad a propósito, nombra la actividad en
+la prueba de replay. Un worker en marcha en PHP, Python o Rust no los compara a
+menos que se lo pidas. Puede registrar una advertencia o, con `block`, detener
+la ejecución, que entonces necesita una [reparación](#blocked-run).
+
+| SDK | Aceptarlo en la prueba de replay | Advertir en un worker en marcha |
+| --- | --- | --- |
+| PHP | `acceptChangedArguments: ['orders.charge']` | `changedArguments: ChangedArguments::Warn` |
+| Python | `accept_changed_arguments=["orders.charge"]` | `changed_arguments="warn"` |
+| Rust | `.accept_changed_arguments(["orders.charge"])` | `.changed_arguments(ChangedArguments::Warn)` |
 
 Una grabación cubre solo el camino que siguió esa ejecución. Guarda una por cada
 camino en el que puedan estar tus ejecuciones abiertas. Antes de volver a una
