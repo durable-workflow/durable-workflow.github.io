@@ -95,4 +95,4 @@ La política rechaza la llamada antes de despachar el manejador, con `caller_nam
 
 ## Inspeccionar la llamada original {#inspect-the-original-call}
 
-Usa la [API de detalle de llamadas y catálogo](./server-api-reference.md#service-catalog-admin-apis) o la [inspección de llamadas de servicio del CLI](./cli-reference.md#service-call-inspection). Conserva juntos los ids de workflow/ejecución del llamante y de la llamada de servicio del destino. La inspección de solo lectura no solicita otra ejecución. Reutiliza el id original al comprobar una respuesta perdida o el reemplazo de un worker.
+Usa la [API de detalle de llamadas y catálogo](./server-api-reference.md#service-catalog-admin-apis) o la [inspección de llamadas de servicio del CLI](./cli-reference.md#service-call-describe). Conserva juntos los ids de workflow/ejecución del llamante y de la llamada de servicio del destino. La inspección de solo lectura no solicita otra ejecución. Reutiliza el id original al comprobar una respuesta perdida o el reemplazo de un worker.

@@ -88,7 +88,7 @@ Durable Workflow 是我们开发的，所以请把本页当作一家之言。关
 | | Durable Workflow | Temporal |
 | --- | --- | --- |
 | **Worker 协议** | 有文档说明的 HTTP 和 JSON 请求 | gRPC，由 [protobuf 文件](https://docs.temporal.io/self-hosted-guide/server-frontend-api-reference)定义 |
-| **支持新语言** | 编写一个 HTTP 客户端，并通过[一致性检查](./platform-conformance.md) | 生成 gRPC 存根，或者基于共用的 [Core SDK](https://github.com/temporalio/sdk-rust) 构建 |
+| **支持新语言** | 编写一个 HTTP 客户端，并通过[一致性检查](https://github.com/durable-workflow/.github/tree/main/conformance) | 生成 gRPC 存根，或者基于共用的 [Core SDK](https://github.com/temporalio/sdk-rust) 构建 |
 | **SDK 内部实现** | 每个 SDK 都用各自的语言编写 | .NET、Python、Ruby 和 TypeScript SDK [共用一个用 Rust 编写的核心](https://github.com/temporalio/sdk-rust) |
 | **最小的生产环境配置** | 一个容器和它的数据库。Server 会自行创建所需的表 | [一个服务器容器、PostgreSQL 或 MySQL、一个 schema 工具和一个 UI 容器](https://docs.temporal.io/self-hosted-guide/small-deployment) |
 | **SQLite** | 支持，限单个 Server | [仅用于开发和测试](https://docs.temporal.io/self-hosted-guide/small-deployment) |
@@ -99,7 +99,7 @@ Durable Workflow 是我们开发的，所以请把本页当作一家之言。关
 
 如果你想要一个可以和应用一起运行的 Server，想要能用普通 HTTP 工具阅读和调试的 Worker 协议，或者想用一种还没有 SDK 的语言编写 Worker，**选 Durable Workflow**。
 
-“普通 HTTP”有一点需要留意：默认情况下，JSON 里的载荷采用 [Avro](./polyglot/avro-value-protocol.md) 编码。五个 SDK 会替你处理。用其他语言编写的 Worker 则需要一个 Avro 库，或者你也可以在 Server 上启用 [Avro JSON 选项](./polyglot/avro-json-workers.md)。
+“普通 HTTP”有一点需要留意：默认情况下，JSON 里的载荷采用 [Avro](./polyglot/avro-value-protocol.md) 编码。五个 SDK 会替你处理。用其他语言编写的 Worker 则需要一个 Avro 库，或者你也可以在 Server 上启用 [JSON 选项](./polyglot/worker-without-sdk.md)。
 
 ### Restate {#restate}
 

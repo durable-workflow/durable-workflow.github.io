@@ -95,4 +95,4 @@ PHP はサービスの終端失敗を `ServiceOperationFailed` で公開し、Py
 
 ## 元の呼び出しを調べる {#inspect-the-original-call}
 
-[サービス呼び出し詳細とカタログ API](./server-api-reference.md#service-catalog-admin-apis)、または [CLI のサービス呼び出し検査](./cli-reference.md#service-call-inspection)を使います。呼び出し元のワークフロー/実行 id と対象サービス呼び出し id を一緒に保持してください。読み取り専用の検査は新しい実行を要求しません。レスポンスの紛失や Worker 交換を確認するときは、元の id を再利用します。
+[サービス呼び出し詳細とカタログ API](./server-api-reference.md#service-catalog-admin-apis)、または [CLI のサービス呼び出し検査](./cli-reference.md#service-call-describe)を使います。呼び出し元のワークフロー/実行 id と対象サービス呼び出し id を一緒に保持してください。読み取り専用の検査は新しい実行を要求しません。レスポンスの紛失や Worker 交換を確認するときは、元の id を再利用します。

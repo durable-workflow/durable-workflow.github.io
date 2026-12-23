@@ -57,8 +57,8 @@ const sidebars = {
     ]),
     category('SDKs', 'Guides for the Go, PHP, Python, Rust and TypeScript SDKs.', [
       'polyglot/go', 'polyglot/php', 'polyglot/python', 'polyglot/rust',
-      'polyglot/rust-coming-from-laravel-workflows', 'polyglot/rust-migrate-4-to-5',
-      'polyglot/rust-migrate-5-to-6', 'polyglot/typescript', 'polyglot/sdk-environment',
+      'polyglot/rust-coming-from-laravel-workflows',
+      'polyglot/typescript', 'polyglot/sdk-environment',
     ]),
     category('CLI', 'Install the dw operator client and look up its complete command surface.', [
       'polyglot/cli', 'polyglot/cli-reference',
@@ -71,11 +71,11 @@ const sidebars = {
         'polyglot/server-config-reference', 'polyglot/server-api-reference',
       ]),
     ]),
-    category('External workers and protocol', 'Expose HTTP ingress, external workers, task queues, and protocol-level integrations.', [
-      'polyglot/external-execution', 'polyglot/invocable-carrier', 'polyglot/invocable-php-handler',
+    category('External workers and protocol', 'Write a worker without an SDK, call your own HTTPS endpoint, and read the protocol between workers and the Server.', [
+      'polyglot/worker-without-sdk', 'polyglot/invocable-carrier',
       'polyglot/worker-protocol', 'polyglot/workflow-task-commands', 'polyglot/history-events',
-      'polyglot/avro-value-protocol', 'polyglot/avro-json-workers', 
-      'platform-protocol-specs', 'platform-conformance', 'sdk-neutrality',
+      'polyglot/avro-value-protocol',
+      'platform-protocol-specs',
     ]),
     category('AI and automation', 'Let a coding agent write and run workflows, and run your own agents as workflows.', [
       'agent-operating-loop', 'ai-agent-workflow-engine',

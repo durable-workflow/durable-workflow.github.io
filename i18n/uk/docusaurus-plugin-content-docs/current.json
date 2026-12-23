@@ -100,7 +100,7 @@
     "description": "The label for category 'External workers and protocol' in sidebar 'tutorialSidebar'"
   },
   "sidebar.tutorialSidebar.category.External workers and protocol.link.generated-index.description": {
-    "message": "Налаштовуйте вхідні HTTP-запити, зовнішні worker, черги завдань та інтеграції на рівні протоколу.",
+    "message": "Напишіть worker без SDK, викликайте власний HTTPS endpoint і ознайомтеся з протоколом між worker-ами та Server.",
     "description": "The generated-index page description for category 'External workers and protocol' in sidebar 'tutorialSidebar'"
   },
   "sidebar.tutorialSidebar.category.AI and automation": {

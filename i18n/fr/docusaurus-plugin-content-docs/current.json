@@ -75,7 +75,7 @@
     "message": "Workers externes et protocole"
   },
   "sidebar.tutorialSidebar.category.External workers and protocol.link.generated-index.description": {
-    "message": "Exposez les entrées HTTP, les workers externes, les files de tâches et les intégrations au niveau du protocole."
+    "message": "Écrivez un worker sans SDK, appelez votre propre point de terminaison HTTPS et consultez le protocole entre les workers et le Server."
   },
   "sidebar.tutorialSidebar.category.AI and automation": {
     "message": "IA et automatisation"

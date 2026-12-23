@@ -159,7 +159,7 @@ dw namespace:retention-apply orders-prod --plan-file=plan.json --confirm-retroac
    [削除されたランのエクスポートを見分ける](#recognizing-an-export-of-a-pruned-run)を参照してください。
 5. **外部のバイト列を残します。** エクスポートが保持するのは外部ペイロードの参照であり、オブジェクト
    ではありません。`dw workflow:history-archive <workflow-id> <run-id> <directory>` は、代わりに
-   [自己完結型の検証済みアーカイブ](./polyglot/cli-reference.md#history-archives)を書き出します。参照
+   [自己完結型の検証済みアーカイブ](./polyglot/cli-reference.md#workflow-history-archive)を書き出します。参照
    されているすべてのオブジェクトを Server のバックアップ保留のもとでコピーしてバイト列を検証し、
    ランが削除された後も読み取れます。
 6. **クリーンアップの前に照合します。** 一覧と検証済みのコピーを比較し、欠けているラン、検証の失敗、

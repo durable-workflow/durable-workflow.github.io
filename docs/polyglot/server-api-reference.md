@@ -230,7 +230,7 @@ these members and ignores any other:
   yourself.
 - **An Avro JSON envelope**, `{"codec": "avro-json", "value": …}`, on the
   routes whose Avro JSON ingress member `GET /api/cluster/info` advertises. See
-  [Avro JSON and strict JSON-only workers](./avro-json-workers.md).
+  [Server settings for JSON](./worker-without-sdk.md#server-settings).
 - **A runtime external payload reference**, described below, for arguments
   above the namespace's external payload threshold.
 
@@ -640,7 +640,7 @@ nonterminal. A completion-waiting workflow caller resolves with the linked
 workflow's actual result or terminal failure/cancellation, preserving the
 original call identity and deadline.
 
-Use [CLI service-call inspection](./cli-reference.md#service-call-inspection)
+Use [CLI service-call inspection](./cli-reference.md#service-call-describe)
 or Waterline's service catalog to inspect that original call. Inspection does
 not request another service execution.
 
@@ -870,7 +870,7 @@ The response includes `namespace`, `schedules`, `schedule_count` for this page a
 | `409` / `schedule_page_token_filter_mismatch` | Restart without a token after changing filters. |
 | `409` / `stale_schedule_page_token` | Restart without a token against the current filtered set. |
 
-[CLI schedule filtering and pagination examples](/docs/polyglot/cli-reference#schedule-list-filters) use the same contract. A list refusal includes the affected `field` and validation details. Inspect its reason before retrying.
+[CLI schedule filtering and pagination examples](/docs/polyglot/cli-reference#schedule-list) use the same contract. A list refusal includes the affected `field` and validation details. Inspect its reason before retrying.
 
 ## System Operations
 
@@ -958,5 +958,4 @@ operation details into the nested `control_plane` object.
 - [Namespace, Auth, And Worker Registration](/docs/polyglot/namespace-auth-workers)
 - [Worker Protocol](/docs/polyglot/worker-protocol)
 - [Task queues](/docs/polyglot/task-queue-admission)
-- [External Execution](/docs/polyglot/external-execution)
 - [CLI Command Reference](/docs/polyglot/cli-reference)

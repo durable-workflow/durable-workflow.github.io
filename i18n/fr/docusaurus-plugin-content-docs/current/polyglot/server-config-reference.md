@@ -55,22 +55,16 @@ Le Server lit aussi ces paramètres :
   `WATERLINE_ENV_NAME` et `WATERLINE_ENV_COLOR`) : l’[interface Waterline
   intégrée](/docs/monitoring#built-in-waterline), à partir de 3.52.1.
 - `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (par défaut `false`, depuis 3.54.0) : `true` ou `1` admet une chaîne de causes dans les rapports d’échec d’activités distantes et annonce la capacité `activity_failure_cause_chain`. Toute valeur autre que `true`, `false`, `1` ou `0` empêche le démarrage. Le désactiver conserve les chaînes enregistrées et leur restriction aux lecteurs. L’ordre de déploiement est décrit dans [Chaînes de causes des échecs d’activité](/docs/failures-and-recovery#activity-failure-cause-chains).
-- Les commutateurs Avro JSON, chacun à `false` par défaut :
-  `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED` (depuis 3.43.0),
-  `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` (depuis 3.53.0),
-  `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` et
-  `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED` (depuis 3.54.0), et depuis 3.55.0
-  `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`,
-  `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`,
-  `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`,
-  `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` et
-  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`, et depuis la 3.56.0
-  `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` et
-  `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`. Chacun accepte `true`,
-  `false`, `1` ou `0`. Toute autre valeur, ou un commutateur activé sans les
-  commutateurs dont il dépend, empêche le démarrage.
-  [Workers Avro JSON et workers stricts JSON uniquement](/docs/polyglot/avro-json-workers/)
-  indique le rôle de chacun et l’ordre de déploiement.
+- Les commutateurs Avro JSON, chacun à `false` par défaut : `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`
+  (depuis 3.43.0), `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` (depuis 3.53.0),
+  `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` et `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED` (depuis
+  3.54.0), et depuis 3.55.0 `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`,
+  `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`, `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`,
+  `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` et `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`, et
+  depuis la 3.56.0 `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` et `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`.
+  Chacun accepte `true`, `false`, `1` ou `0`. Toute autre valeur, ou un commutateur activé sans les
+  commutateurs dont il dépend, empêche le démarrage. [Écrire un worker sans
+  SDK](/docs/polyglot/worker-without-sdk/#server-settings) indique ceux dont vous avez besoin.
 
 ## Prise en compte des modifications {#how-changes-take-effect}
 
@@ -84,7 +78,7 @@ Les paramètres opérateur stockés dans la base ont un autre cycle de vie. Les 
 
 | Paramètre | Modification sans redémarrage | Portée et limites |
 | --- | --- | --- |
-| Description et conservation du namespace | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage), ou [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | La politique régit les passages de conservation suivants. Sa modification ne restaure pas les données déjà supprimées. Voir [Conservation Server](/docs/retention). |
+| Description et conservation du namespace | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage), ou [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-set-storage-driver) | La politique régit les passages de conservation suivants. Sa modification ne restaure pas les données déjà supprimées. Voir [Conservation Server](/docs/retention). |
 | Politique de stockage externe des payloads du namespace | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | Modifie la politique stockée du namespace. La configuration du processus nécessite toujours le redémarrage décrit ci-dessus. Préservez l’accès aux objets référencés par les runs existants. |
 | Définitions d’attributs de recherche du namespace | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | Met à jour l’enregistrement des requêtes suivantes. Ne réécrit pas l’historique et ne remplace pas les plafonds de taille ou de nombre définis par l’environnement. |
 

@@ -146,7 +146,7 @@ dw namespace:retention-apply orders-prod --plan-file=plan.json --confirm-retroac
    [识别已清理运行的导出](#recognizing-an-export-of-a-pruned-run)。
 5. **保存外部字节。** 导出保留的是外部载荷引用，而不是对象本身。
    `dw workflow:history-archive <workflow-id> <run-id> <directory>`
-   则会写出一个[自包含且经过验证的归档](./polyglot/cli-reference.md#history-archives)：
+   则会写出一个[自包含且经过验证的归档](./polyglot/cli-reference.md#workflow-history-archive)：
    它在 Server 的备份保留下复制每个被引用的对象并验证字节，并且在运行被清理之后仍然可读。
 6. **清理之前进行核对。** 把清单与经过验证的副本进行比较，并在出现缺失的运行、验证失败以及接近截止点的积压时发出告警。
    只有在每个运行都有着落时才推进导出检查点，并且永远不要用之后的不完整导出替换一份经过验证的完整副本。

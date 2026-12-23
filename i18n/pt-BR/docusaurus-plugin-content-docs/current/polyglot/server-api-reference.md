@@ -230,8 +230,8 @@ Server nativo lê estes membros e ignora qualquer outro:
   lista de argumentos. Use-o para bytes ou para valores que você mesmo
   codificou.
 - **Um envelope Avro JSON**, `{"codec": "avro-json", "value": …}`, nas rotas
-  cujo membro de entrada Avro JSON é anunciado por `GET /api/cluster/info`.
-  Veja [Workers com Avro JSON e workers estritos somente JSON](./avro-json-workers.md).
+  cujo membro de entrada Avro JSON é anunciado por `GET /api/cluster/info`. Veja
+  [Configurações do Server para JSON](./worker-without-sdk.md#server-settings).
 - **Uma referência de payload externo do runtime**, descrita abaixo, para
   argumentos acima do limite de payload externo do namespace.
 
@@ -558,7 +558,7 @@ são terminais. Um workflow chamador que espera conclusão resolve com o
 resultado real ou falha/cancelamento terminal do workflow vinculado,
 preservando identidade e prazo originais da chamada.
 
-Use a [inspeção de chamadas na CLI](./cli-reference.md#service-call-inspection)
+Use a [inspeção de chamadas na CLI](./cli-reference.md#service-call-describe)
 ou o catálogo Waterline para inspecionar a chamada original. A inspeção não
 solicita outra execução do serviço.
 
@@ -773,7 +773,7 @@ A resposta inclui `namespace`, `schedules`, `schedule_count` desta página e `ne
 | `409` / `schedule_page_token_filter_mismatch` | Reinicie sem token depois de alterar os filtros. |
 | `409` / `stale_schedule_page_token` | Reinicie sem token no conjunto filtrado atual. |
 
-Os [exemplos de filtragem e paginação de agendamentos na CLI](/docs/polyglot/cli-reference#schedule-list-filters) usam o mesmo contrato. Uma recusa de listagem inclui o campo `field` afetado e os detalhes de validação. Confira o motivo antes de tentar novamente.
+Os [exemplos de filtragem e paginação de agendamentos na CLI](/docs/polyglot/cli-reference#schedule-list) usam o mesmo contrato. Uma recusa de listagem inclui o campo `field` afetado e os detalhes de validação. Confira o motivo antes de tentar novamente.
 
 ## Operações do sistema {#system-operations}
 
@@ -860,5 +860,4 @@ detalhes de validação e operação no objeto aninhado `control_plane`.
 - [Namespace, autenticação e registro de workers](/docs/polyglot/namespace-auth-workers)
 - [Protocolo de workers](/docs/polyglot/worker-protocol)
 - [Filas de tarefas](/docs/polyglot/task-queue-admission)
-- [Execução externa](/docs/polyglot/external-execution)
 - [Referência de comandos da CLI](/docs/polyglot/cli-reference)

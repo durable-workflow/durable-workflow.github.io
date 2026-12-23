@@ -95,4 +95,4 @@ PHP 通过 `ServiceOperationFailed` 暴露服务终态失败；Python 在 yield 
 
 ## 检查原调用 {#inspect-the-original-call}
 
-使用[服务调用详情及目录 API](./server-api-reference.md#service-catalog-admin-apis) 或 [CLI 服务调用检查](./cli-reference.md#service-call-inspection)。请一起保留调用方的工作流/运行 id 和目标服务调用 id。只读检查不会请求再次执行。检查丢失的响应或替换 Worker 时，请复用原 id。
+使用[服务调用详情及目录 API](./server-api-reference.md#service-catalog-admin-apis) 或 [CLI 服务调用检查](./cli-reference.md#service-call-describe)。请一起保留调用方的工作流/运行 id 和目标服务调用 id。只读检查不会请求再次执行。检查丢失的响应或替换 Worker 时，请复用原 id。

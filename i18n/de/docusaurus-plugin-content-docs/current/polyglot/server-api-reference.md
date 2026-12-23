@@ -229,7 +229,7 @@ Native Server liest diese Member und ignoriert alle anderen:
   Sie selbst kodiert haben.
 - **Eine Avro-JSON-Envelope**, `{"codec": "avro-json", "value": …}`, auf den
   Routen, deren Avro-JSON-Eingangsmember `GET /api/cluster/info` meldet. Siehe
-  [Avro-JSON- und strikte reine JSON-Worker](./avro-json-workers.md).
+  [Einstellungen des Servers für JSON](./worker-without-sdk.md#server-settings).
 - **Eine externe Runtime-Nutzlastreferenz**, unten beschrieben, für Argumente
   oberhalb der Schwelle für externe Nutzlasten des Namespace.
 
@@ -562,7 +562,7 @@ Fehler/Abbruch des verknüpften Workflows unter Erhalt ursprünglicher
 Aufrufidentität und Frist.
 
 Untersuchen Sie den ursprünglichen Aufruf mit der
-[CLI-Dienstaufrufinspektion](./cli-reference.md#service-call-inspection) oder
+[CLI-Dienstaufrufinspektion](./cli-reference.md#service-call-describe) oder
 Waterlines Dienstkatalog. Inspektion fordert keine weitere Dienstausführung an.
 
 Löschrouten lehnen bei vorhandenen Abhängigkeiten strikt mit HTTP `409` und
@@ -775,7 +775,7 @@ Die Antwort enthält `namespace`, `schedules`, `schedule_count` für diese Seite
 | `409` / `schedule_page_token_filter_mismatch` | Beginnen Sie nach einer Filteränderung ohne Token neu. |
 | `409` / `stale_schedule_page_token` | Beginnen Sie für die aktuelle Filterauswahl ohne Token neu. |
 
-Die [CLI-Beispiele zum Filtern und seitenweisen Abrufen von Zeitplänen](/docs/polyglot/cli-reference#schedule-list-filters) verwenden denselben Vertrag. Eine Listenablehnung enthält das betroffene `field` und Validierungsdetails. Prüfen Sie vor einem erneuten Versuch den Grund.
+Die [CLI-Beispiele zum Filtern und seitenweisen Abrufen von Zeitplänen](/docs/polyglot/cli-reference#schedule-list) verwenden denselben Vertrag. Eine Listenablehnung enthält das betroffene `field` und Validierungsdetails. Prüfen Sie vor einem erneuten Versuch den Grund.
 
 ## Systemoperationen {#system-operations}
 
@@ -862,5 +862,4 @@ und Operationsdetails zusätzlich in das verschachtelte Objekt `control_plane`.
 - [Namespace, Authentifizierung und Worker-Registrierung](/docs/polyglot/namespace-auth-workers)
 - [Worker-Protokoll](/docs/polyglot/worker-protocol)
 - [Task-Queues](/docs/polyglot/task-queue-admission)
-- [Externe Ausführung](/docs/polyglot/external-execution)
 - [CLI-Befehlsreferenz](/docs/polyglot/cli-reference)

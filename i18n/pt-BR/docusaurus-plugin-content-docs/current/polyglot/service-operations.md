@@ -95,4 +95,4 @@ A política recusa a chamada antes do despacho do handler, com `caller_namespace
 
 ## Inspecionar a chamada original {#inspect-the-original-call}
 
-Use a [API de detalhes de chamadas e catálogo](./server-api-reference.md#service-catalog-admin-apis) ou a [inspeção de chamadas de serviço no CLI](./cli-reference.md#service-call-inspection). Mantenha juntos os ids de workflow/execução do chamador e da chamada de serviço no destino. A inspeção somente leitura não solicita outra execução. Reutilize o id original ao verificar uma resposta perdida ou a substituição de um worker.
+Use a [API de detalhes de chamadas e catálogo](./server-api-reference.md#service-catalog-admin-apis) ou a [inspeção de chamadas de serviço no CLI](./cli-reference.md#service-call-describe). Mantenha juntos os ids de workflow/execução do chamador e da chamada de serviço no destino. A inspeção somente leitura não solicita outra execução. Reutilize o id original ao verificar uma resposta perdida ou a substituição de um worker.

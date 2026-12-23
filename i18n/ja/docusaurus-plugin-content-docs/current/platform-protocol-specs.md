@@ -21,7 +21,6 @@ keywords:
 
 import PublicAuthorityIdentity from '@site/src/components/PublicAuthorityIdentity';
 import ProtocolCatalog from '@site/src/components/ProtocolCatalog';
-import WorkerProtocolAuthorityRoles from '@site/src/components/WorkerProtocolAuthorityRoles';
 import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 # プラットフォームプロトコル仕様 {#platform-protocol-specs}
@@ -45,8 +44,6 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 - 人が理解するための背景を提供する、このガイド
 
 JSON URL は、機械が利用するカタログの規範となる情報源です。
-
-<WorkerProtocolAuthorityRoles />
 
 ## 利用者向けフィールド {#consumer-fields}
 
@@ -132,4 +129,4 @@ experimental_any_release は、実験的であると明示した仕様にだけ�
 
 契約が変わる場合は、パッケージ化された Workflow カタログ、この公開 JSON ミラー、影響する公開仕様成果物をまとめて更新してください。人によるレビューでは、説明文を機械の規範とせずに、有用性が保たれていることを確認します。
 
-続いて[プラットフォーム適合性スイート](/docs/platform-conformance)で、これらのプロトコル仕様を実行検証する、現在有効なバイト列に結び付いたフィクスチャを解決してください。過去のフィクスチャの証拠はスイート内で別に識別され、現在のカタログの規範に代わるものではありません。
+Server や SDK を検査するテストは、プロジェクトの共有リポジトリの [`conformance` フォルダー](https://github.com/durable-workflow/.github/tree/main/conformance)にあります。

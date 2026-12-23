@@ -1,31 +1,38 @@
 ---
 sidebar_position: 4
-title: Invocable HTTP Carrier
-description: Send a service call from the Server to your own HTTPS endpoint, or call your HTTP service from an ordinary activity worker.
+title: Call Your Own HTTPS Endpoint
+description: Let a workflow use an HTTP service or a serverless function, from an activity, or with a request that the Server sends by itself.
 tags:
-  - external-execution
-  - invocable-carrier
-  - worker-protocol
+  - serverless
+  - http
 keywords:
   - invocable carrier
-  - invocable_http
+  - webhook
+  - lambda
   - DW_INVOCABLE_CARRIERS_PATH
   - activity HTTP handler
-  - external-task input envelope
-  - external-task result envelope
 ---
 
-# Invocable HTTP Carrier
+# Call Your Own HTTPS Endpoint {#invocable-http-carrier}
 
-## Service-call invocable carriers {#service-call-invocable-carriers}
+**Usually, call it from an [activity](../defining-workflows/activities.md).** Your worker sends the
+request with the HTTP client you know, keeps the credentials, and gets retries and timeouts from the
+activity's options. Nothing on this page is necessary for that.
 
-From release 3.68.0, the Server sends requests to invocable carriers
-itself, for **service calls**: cross-namespace service operations whose
-catalog binding is `handler_binding_kind: invocable_http`. The operator lists
-the only endpoints the Server may reach in a
-`durable-workflow.invocable-carriers.config` file, named by
-`DW_INVOCABLE_CARRIERS_PATH`. Each carrier lists the target namespaces that
-may use it:
+The rest of this page is for another case: **you don't want to run a worker for it,** for example
+because the code is a serverless function. Then the Server sends the request itself.
+
+## How it works {#service-call-invocable-carriers}
+
+1. The operator of the Server lists the addresses that it may call.
+2. You register the endpoint as a [service operation](./service-operations.md).
+3. A workflow calls the operation, and waits for the result as for any other step.
+
+A workflow can never choose the address. It only names the operation.
+
+### 1. Allow the address {#allow-the-address}
+
+Write a file, and set `DW_INVOCABLE_CARRIERS_PATH` on the Server to its path:
 
 ```json
 {
@@ -47,46 +54,58 @@ may use it:
 }
 ```
 
-The target namespace publishes an operation whose `handler_binding` names the
-carrier, for example
-`{"carrier": "billing-http", "handler": "billing.reconcile-ledger"}`.
-Workflow code or a client then calls that operation. After the call is
-admitted, the Server sends the carrier a `POST` with an `external-task-input`
-`activity_task` envelope, and the carrier's `external-task-result` envelope
-completes or fails the call. Workflow input never supplies an endpoint.
+The Server sends the value of `DW_BILLING_CARRIER_TOKEN` as a bearer token. `namespaces` lists who may
+use the endpoint. The address must be public and have a valid certificate. The
+[Server reference](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
+has the settings for private addresses, signatures and size limits.
 
-On releases before 3.68.0, or when the binding names no configured carrier, a
-call from workflow code fails with `invocable_carrier_unavailable`, and a
-client call stays `accepted`. Read
-[Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
-in the Server reference for the target, TLS, secret, delivery and limit rules,
-and [Cross-namespace service calls](./service-operations.md) to publish an
-operation and call it from Go, PHP, Python or Rust workflow code.
+### 2. Register the operation {#register-the-operation}
 
-## An activity worker that calls your HTTP service {#activity-worker-that-calls-your-http-service}
+Follow [Publish the target operation](./service-operations.md#publish-the-target-operation), with
+these values in the last request:
 
-To keep the work as an activity step in the workflow, run an ordinary activity
-worker with the Go, PHP, Python, Rust or TypeScript SDK. Register an activity whose code
-calls your HTTP service, and run the worker on the task queue the workflow
-schedules the activity on. The worker polls the Server like any other worker,
-the activity's own retry policy and timeouts apply, and the service's
-credentials stay with the worker. See
-[Activity options across SDKs](../defining-workflows/activities.md#options).
+```json
+{
+  "operation_name": "charge",
+  "operation_mode": "sync",
+  "handler_binding_kind": "invocable_http",
+  "handler_binding": {"carrier": "billing-http", "handler": "billing.charge-card"},
+  "deadline_policy": {"timeout_seconds": 60}
+}
+```
 
-## Related Surfaces
+If the call fails with `invocable_carrier_unavailable`, the name in `carrier` isn't in the Server's
+file, or the namespace isn't in its list.
 
-- [Cross-namespace service calls](./service-operations.md) — publishing and
-  calling the service operations that carriers run.
-- [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
-  in the Server reference — the `DW_INVOCABLE_CARRIERS_PATH` file and
-  its rules.
-- [External Execution Surface](./external-execution.md) — the carrier-neutral
-  product boundary that this carrier implements.
-- [PHP Invocable Activity Handler](./invocable-php-handler.md) — the PHP
-  helper an HTTPS endpoint uses to parse input envelopes, dispatch
-  activity callables, and emit the structured result envelopes a carrier
-  expects.
-- [External Payload Storage](../features/external-payload-storage.md) — how
-  oversized request or result payloads are offloaded to a configured driver
-  and represented as a verifiable reference envelope inside the same input
-  and result schemas the invocable carrier uses.
+### 3. Answer the request {#answer-the-request}
+
+The request and the answer have a fixed form, with [Avro](./avro-value-protocol.md) values inside. The
+Python SDK has a function for it:
+
+```python
+from durable_workflow import lambda_invocable_activity_handler
+
+
+def charge_card(order: str, cents: int) -> str:
+    return f"charged {cents} for {order}"
+
+
+# AWS Lambda calls this for each request.
+handler = lambda_invocable_activity_handler({"billing.charge-card": charge_card})
+```
+
+For another web framework, `handle_invocable_http_request` takes the body of the request and returns
+the status, headers and body of the answer. See
+[its reference](https://python.durable-workflow.com/reference/invocable/).
+
+- **Check the token** before you call it. The function doesn't do that.
+- **The same request can come twice,** when an answer gets lost. Use `task.idempotency_key` in the
+  request to notice it.
+
+In another language, the
+[JSON schemas](../platform-protocol-specs.md) describe both forms.
+
+## See also {#related-surfaces}
+
+- [Call a workflow in another namespace](./service-operations.md)
+- [Large values](../features/external-payload-storage.md)

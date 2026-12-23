@@ -21,7 +21,6 @@ keywords:
 
 import PublicAuthorityIdentity from '@site/src/components/PublicAuthorityIdentity';
 import ProtocolCatalog from '@site/src/components/ProtocolCatalog';
-import WorkerProtocolAuthorityRoles from '@site/src/components/WorkerProtocolAuthorityRoles';
 import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 # Especificaciones de protocolos de la plataforma {#platform-protocol-specs}
@@ -54,8 +53,6 @@ El catálogo también está disponible mediante:
 - esta guía, que aporta contexto para las personas.
 
 La URL del JSON es la fuente autorizada del catálogo para consumo automático.
-
-<WorkerProtocolAuthorityRoles />
 
 ## Campos para consumidores {#consumer-fields}
 
@@ -170,7 +167,6 @@ esta copia JSON pública y los artefactos de especificaciones publicados afectad
 La revisión humana confirma que las explicaciones siguen siendo útiles sin
 tratarlas como autoridad para las máquinas.
 
-Continúa con la [suite de conformidad de la plataforma](/docs/platform-conformance)
-para resolver los casos de prueba activos vinculados a bytes concretos que
-ejercitan estas especificaciones. La suite identifica por separado la evidencia
-histórica de casos de prueba, que no sustituye a la autoridad actual del catálogo.
+Las pruebas que comprueban un Server o un SDK están en la [carpeta
+`conformance`](https://github.com/durable-workflow/.github/tree/main/conformance)
+del repositorio compartido del proyecto.

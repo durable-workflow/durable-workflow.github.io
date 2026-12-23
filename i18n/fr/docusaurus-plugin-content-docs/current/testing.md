@@ -234,7 +234,7 @@ dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.
 `--port=0` choisit un port libre et affiche le point de terminaison. Utilisez
 un répertoire de données neuf à chaque exécution, afin que les tests ne
 voient pas les workflows des autres. Consultez
-[`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server)
+[`dw server:start-dev`](./polyglot/cli.mdx#server-start-dev)
 pour ses options.
 
 Un Server de développement teste ce qu’une exécution dans le processus ne

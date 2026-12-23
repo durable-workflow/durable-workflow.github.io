@@ -23,7 +23,7 @@ keywords:
 
 从 Laravel for Rust 工作流迁移？请参阅[从 Laravel 工作流迁移（Rust）](./rust-coming-from-laravel-workflows.md)。
 
-正在从更早的主版本升级？请参阅[从 Rust SDK 5 迁移到 6](./rust-migrate-5-to-6.md)和[从 Rust SDK 4 迁移到 5](./rust-migrate-4-to-5.md)。
+正在从更早的主版本升级？请参阅[从 Rust SDK 5 迁移到 6](https://github.com/durable-workflow/sdk-rust/blob/main/docs/migrate-5-to-6.md)和[从 Rust SDK 4 迁移到 5](https://github.com/durable-workflow/sdk-rust/blob/main/docs/migrate-4-to-5.md)。
 
 第一方 Rust SDK 是用来编写工作流的，而不只是协议兼容客户端。你可以用 Rust 编写确定性工作流、活动和长期运行的 Worker 服务，它们使用与 PHP 和 Python 相同的持久执行模型。异步控制平面客户端可以启动、查询、更新、取消、终止执行，向其发送信号并等待其结果；Worker 运行时重放工作流历史，运行工作流、活动和更新处理器，上报 Worker 和活动心跳，并与自托管 Server 交换语言中立的载荷。
 

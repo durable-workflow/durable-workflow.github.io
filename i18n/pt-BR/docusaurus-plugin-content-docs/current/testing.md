@@ -233,7 +233,7 @@ dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.
 `--port=0` escolhe uma porta livre e imprime o endpoint. Use um diretório de
 dados novo a cada execução, para que os testes não vejam os workflows uns
 dos outros. Consulte
-[`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server)
+[`dw server:start-dev`](./polyglot/cli.mdx#server-start-dev)
 para ver suas opções.
 
 Um Server de desenvolvimento testa o que uma execução no próprio processo

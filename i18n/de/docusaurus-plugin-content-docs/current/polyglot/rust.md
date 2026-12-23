@@ -29,8 +29,8 @@ Typen und Methoden erklärt die generierte API-Referenz.
 Sie kommen von Workflows in Laravel for Rust? Lesen Sie [Von Laravel-Workflows
 umsteigen (Rust)](./rust-coming-from-laravel-workflows.md).
 
-Sie steigen von einer früheren Hauptversion um? Lesen Sie [Von Rust SDK 5 auf 6 umsteigen](./rust-migrate-5-to-6.md)
-und [Von Rust SDK 4 auf 5 umsteigen](./rust-migrate-4-to-5.md).
+Sie steigen von einer früheren Hauptversion um? Lesen Sie [Von Rust SDK 5 auf 6 umsteigen](https://github.com/durable-workflow/sdk-rust/blob/main/docs/migrate-5-to-6.md)
+und [Von Rust SDK 4 auf 5 umsteigen](https://github.com/durable-workflow/sdk-rust/blob/main/docs/migrate-4-to-5.md).
 
 Das offizielle Rust SDK dient der Workflow-Implementierung und ist mehr als
 ein Protokollkompatibilitätsclient. Rust implementiert deterministische
