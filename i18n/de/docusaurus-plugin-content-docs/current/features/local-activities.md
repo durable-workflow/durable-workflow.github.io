@@ -69,7 +69,7 @@ höchstens sieben Tagen, ein Wiederholungsabstand von höchstens 86.400 Sekunden
 und Fehlerdetails von höchstens 64 KiB. Er lehnt einen Abschluss ab, dessen
 Befehl diese Grenzen verletzt, und zeichnet nichts daraus auf.
 
-Worker, die auch [kooperativen Abbruch](../polyglot/cancellation.md) ausführen,
+Worker, die auch [kooperativen Abbruch](./cancel-and-terminate.md) ausführen,
 können den vorbereiteten Pfad nutzen, den der Server als
 `prepared_local_activities` ankündigt. Dort lässt der Server jeden Versuch zu,
 bevor der Callback läuft, und zeichnet dessen Heartbeats und Ergebnis auf,
@@ -311,8 +311,5 @@ und wiederholt, wenn noch Versuche übrig sind.
 - **TypeScript:** Lokale Aktivitäten laufen im Wurzelbereich, außerhalb von
   Kombinatoren.
 
-Wie Worker die Fähigkeit deklarieren, beschreibt
-[Portable Worker-Affinität](../polyglot/portable-worker-affinity.md); wie sich
-lokale Aktivitäten mit eingereihten Aktivitäten, Worker-Sitzungen und Sticky
-Execution vergleichen, beschreibt das
-[Ausführungsmodell für Aktivitäten](./activity-execution-model.md).
+Wann sich eine lokale Aktivität eignet, beschreibt [Welche Art von
+Aktivität](../defining-workflows/activities.md#choosing-a-primitive).

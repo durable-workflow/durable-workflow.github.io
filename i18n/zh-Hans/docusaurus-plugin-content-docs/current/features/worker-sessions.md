@@ -316,7 +316,7 @@ Worker 通过 `workerSessions` 选择启用：
 ## 持有者丢失后重建状态 {#rebuild-state-after-holder-loss}
 
 当持有者在一系列步骤中途消失时，正在运行的活动与其他活动的行为相同：它们的租约过期，
-如果[重试策略](../polyglot/activity-options.md#default-attempts)允许，Server 就会调度另一次尝试，否则使活动失败；
+如果[重试策略](../defining-workflows/activities.md#options)允许，Server 就会调度另一次尝试，否则使活动失败；
 迟到的结果会被拒绝。已经提交的结果会被重放，而不会再次运行活动。
 随后新的持有者接管该会话，并运行剩余的活动。
 
@@ -341,5 +341,4 @@ PHP Worker 需要 SDK 3.63.0 或更高版本，才能持有带有 `requirements`
 
 当各步骤相互独立时，优先使用普通活动；当整个操作是一个原子副作用时，优先使用一个更大的活动。
 只有当多个活动步骤必须共享一个 Worker 本地资源，并且工作流能够承受在 Worker 丢失后重建它时，才使用会话。
-会话与本地活动和粘性执行相比有何不同，参见[活动执行模型](./activity-execution-model.md)；
-各 SDK 如何声明该能力，参见[可移植 Worker 亲和性](../polyglot/portable-worker-affinity.md)。
+其他种类参见[选择哪种活动](../defining-workflows/activities.md#choosing-a-primitive)。

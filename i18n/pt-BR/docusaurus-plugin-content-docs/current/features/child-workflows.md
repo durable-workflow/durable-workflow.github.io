@@ -309,12 +309,11 @@ registra `ParentClosePolicyApplied` no histórico do pai, ou
 `ParentClosePolicyFailed` se o filho recusou o comando. Uma aplicação que
 falha não altera a forma como o pai foi encerrado.
 
-`request_cancellation` precisa de workers que suportem cancelamento
-cooperativo para o filho; consulte
-[Cancelamento cooperativo](../polyglot/cancellation.md). Use `abandon` para um
-filho cujo trabalho precisa terminar aconteça o que acontecer com o pai, como
-uma notificação, e `request_cancellation` ou `terminate` para um filho que só
-é útil para o seu pai.
+`request_cancellation` precisa de workers que suportem cancelamento cooperativo
+para o filho; consulte [Cancelar um workflow](./cancel-and-terminate.md). Use
+`abandon` para um filho cujo trabalho precisa terminar aconteça o que acontecer
+com o pai, como uma notificação, e `request_cancellation` ou `terminate` para
+um filho que só é útil para o seu pai.
 
 ### Continue-as-new e filhos abertos {#continue-as-new-and-open-children}
 
@@ -352,10 +351,9 @@ filho:
 | `wait_cancellation_completed` | O Server pede ao filho que cancele e entrega o cancelamento ao pai somente depois que o filho foi encerrado. |
 
 As políticas diferentes de `abandon`, e a política de encerramento do pai
-`request_cancellation`, precisam de workers que tenham negociado o
-cancelamento cooperativo. Consulte
-[Cancelamento cooperativo](../polyglot/cancellation.md) e
-[escopos de cancelamento](../polyglot/cancellation.md#cancellation-scopes).
+`request_cancellation`, precisam de workers que tenham negociado o cancelamento
+cooperativo. Consulte [Cancelar um workflow](./cancel-and-terminate.md) e
+[escopos de cancelamento](./cancel-and-terminate.md#cancellation-scopes).
 
 ## Execute filhos em paralelo {#parallel-children}
 

@@ -182,7 +182,7 @@ serveur sous licence MIT, ou PHP et Rust.
   questions déjà résolues.
 - **Les activités peuvent s’exécuter plusieurs fois.** Elles doivent être
   [idempotentes](./constraints/execution-guarantees.md). Par défaut, une activité n’a droit qu’à
-  [une tentative](./polyglot/activity-options.md#default-attempts) : définissez une politique de relance si elle
+  [une tentative](./defining-workflows/activities.md#options) : définissez une politique de relance si elle
   doit survivre à la perte de son worker.
 - **Le code de workflow doit être déterministe.** Consultez
   [Contraintes des workflows](./constraints/workflow-constraints.md).

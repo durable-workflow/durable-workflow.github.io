@@ -632,7 +632,7 @@ Em todas as abas, a atividade tem 10 segundos por tentativa e até três
 tentativas. Defina os dois valores nas suas próprias atividades. Sem uma política
 de retentativa, uma atividade é tentada uma única vez, e uma falha ou um worker
 perdido encerra o workflow. Leia
-[Opções de atividade](/docs/polyglot/activity-options/) antes de repetir algo que
+[Opções de atividade](/docs/defining-workflows/activities/#options) antes de repetir algo que
 não pode acontecer duas vezes.
 
 ## 3. Veja a execução no navegador {#waterline}

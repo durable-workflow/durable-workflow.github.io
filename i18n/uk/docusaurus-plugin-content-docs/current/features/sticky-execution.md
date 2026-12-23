@@ -278,6 +278,3 @@ replay означає, що кеш не заощаджує роботу, а не
 - **PHP:** розмір і TTL кешу можна налаштувати.
 - **Python:** кеш увімкнено, коли `sticky_cache_capacity` більше за нуль.
 - **TypeScript:** кеш увімкнено, якщо `stickyCacheSize` не дорівнює 0.
-
-Див. [Переносну прив'язку worker](../polyglot/portable-worker-affinity.md),
-щоб дізнатися, як worker-и оголошують цю можливість.

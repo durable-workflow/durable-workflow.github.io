@@ -39,10 +39,10 @@ Três regras valem para todos os padrões desta página:
   na primeira etapa que ainda não tem um.
 - **A etapa que estava rodando pode rodar de novo.** Uma atividade pode ser repetida
   mesmo depois de já ter feito o trabalho. Use o
-  [ID de execução da atividade](./constraints/execution-guarantees.md#service-activity-identity)
+  [ID de execução da atividade](./constraints/execution-guarantees.md#default-idempotency-surfaces)
   como chave de idempotência sempre que uma repetição puder causar estrago.
 - **Defina uma política de retentativa em toda atividade que seja segura para repetir.** Sem uma
-  [política de retentativa](./polyglot/activity-options.md#default-attempts), a atividade tem uma única
+  [política de retentativa](./defining-workflows/activities.md#options), a atividade tem uma única
   tentativa. Se ela falhar, ou se o worker dela morrer, a atividade falha, e a execução
   falha junto, a menos que o seu código trate isso. Alguns exemplos desta página omitem a
   política para ficarem curtos.
@@ -261,9 +261,9 @@ export const expenseApproval = defineWorkflow(
 Sua página de aprovação envia o sinal `decide` quando alguém clica em um botão. Verifique
 quem é a pessoa antes de enviá-lo: o nome dentro de um sinal é só um dado.
 
-**Leia mais:** [Sinais](./features/signals.md) ·
-[Sinal + temporizador](./features/signal+timer.md) ·
-[Quem pode enviar um sinal](./features/signals.md#sender-identity-and-authorization)
+**Leia mais:** [Sinais](./features/signals.md) · [Esperar por uma
+condição](./features/condition-waits.md) · [Quem pode enviar um
+sinal](./features/signals.md#sender-identity-and-authorization)
 
 ## Loops de agentes de IA que continuam de onde pararam {#ai-agent-loop}
 
@@ -741,7 +741,7 @@ O que entra no lugar das consultas que você tinha:
 | Lia o `status` de uma linha | [Descreva a execução](./defining-workflows/workflow-status.md) ou faça uma [consulta](./features/queries.md) a ela para saber a fase do negócio |
 | Listava todas as linhas em um estado | Filtre as execuções por um [atributo de busca](./features/search-attributes.md) |
 | Consertava à mão uma linha travada | Leia o histórico da execução e depois faça o [reparo ou o redrive](./failures-and-recovery.md) dela |
-| Evitava que dois jobs de varredura pegassem a mesma linha | Nada a fazer: um [ID do workflow](./defining-workflows/workflow-id.md) tem uma única execução aberta |
+| Evitava que dois jobs de varredura pegassem a mesma linha | Nada a fazer: um [ID do workflow](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids) tem uma única execução aberta |
 
 Guarde os dados do negócio nas suas próprias tabelas. O histórico de um workflow é um
 registro do processo, e a [retenção](./retention.md) o remove algum tempo depois que a
@@ -1125,7 +1125,7 @@ Pontos de atenção:
 - **Repetir a requisição é seguro enquanto o relatório está aberto.** `use-existing`
   devolve a execução aberta em vez de iniciar uma segunda. Depois que essa execução é
   encerrada, o mesmo ID é recusado. Consulte
-  [ID do workflow](./defining-workflows/workflow-id.md).
+  [ID do workflow](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids).
 - **Use heartbeats em atividades longas,** para que um worker morto seja percebido logo.
   Consulte [Heartbeats](./features/heartbeats.md).
 - **Se outro sistema faz o trabalho demorado,** envie o pedido em uma atividade curta e
@@ -1137,7 +1137,7 @@ Pontos de atenção:
 - [Rode etapas em paralelo](./features/concurrency.md) e junte os resultados.
 - [Divida um processo grande](./features/child-workflows.md) em workflows filhos.
 - [Rode um workflow em horários definidos](./features/schedules.md).
-- [Agrupe uma rajada de eventos](./features/debouncing.md) em uma única ação.
+- [Agrupe uma rajada de eventos](./polyglot/polling-patterns.md#quiet-window) em uma única ação.
 
 Não sabe se precisa mesmo de um workflow? Leia
 [Filas vs. workflows](./queues-vs-workflows.md).

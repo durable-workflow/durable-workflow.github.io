@@ -88,9 +88,9 @@ noms de métriques, consultez la
 
 Un worker peut garder les historiques récents en mémoire, ce qui évite des
 relectures. Cette exécution sticky est désactivée tant que vous ne l'activez pas
-sur chaque worker. Consultez
-l'[affinité portable des workers](/docs/polyglot/portable-worker-affinity)
-et le [guide Python avec exemple exécutable](https://python.durable-workflow.com/guides/sticky-execution/).
+sur chaque worker. Consultez [Exécution sticky](/docs/features/sticky-execution)
+et le [guide Python avec exemple
+exécutable](https://python.durable-workflow.com/guides/sticky-execution/).
 
 ## Référence API du client {#client-api-reference}
 
@@ -346,10 +346,10 @@ Les deux opérations ferment immédiatement l'exécution Server avec des résult
 terminaux distincts. `cancel_workflow` n'envoie pas de demande coopérative au
 code du workflow et n'exécute aucun nettoyage saga/finally. Utilisez
 `request_cancellation()` avec des workers coopératifs pour un nettoyage borné.
-Le [guide d'annulation coopérative](/docs/polyglot/cancellation) décrit politiques,
-supervision et reprise. Pour annuler une partie d'un workflow pendant que
-l'exécution se poursuit, utilisez une
-[portée d'annulation](/docs/polyglot/cancellation#cancellation-scopes).
+La [page sur l'annulation](/docs/features/cancel-and-terminate) explique ce que
+le nettoyage peut faire. Pour annuler une partie d'un workflow pendant que
+l'exécution se poursuit, utilisez une [portée
+d'annulation](/docs/features/cancel-and-terminate#cancellation-scopes).
 
 ### Identité du workflow courant {#workflow-identity}
 
@@ -1069,7 +1069,7 @@ Les lectures répétées de `ctx.replay_now()` entre étapes durables renvoient 
 
 ### Tentatives et délais d'activité {#activity-retries-and-timeouts}
 
-Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](./activity-options.md#default-remote-activity-deadline). Sans politique de nouvelle tentative, une activité n’a droit qu’à [une tentative](./activity-options.md#default-attempts).
+Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](../defining-workflows/activities.md#options). Sans politique de nouvelle tentative, une activité n’a droit qu’à [une tentative](../defining-workflows/activities.md#options).
 
 Utilisez `ActivityRetryPolicy` et les arguments nommés de délai de
 `ctx.schedule_activity(...)` si un appel nécessite un budget ou une échéance
@@ -1346,7 +1346,7 @@ et vérifiez que le service destinataire respecte la clé. Un identifiant
 d’exécution est une métadonnée publique, pas une preuve d’un claim actif ni
 une autorisation d’effet externe. Conservez les identifiants d’accès, le
 fencing de la tentative courante et la réconciliation des résultats. Consultez les
-[garanties d’exécution](../constraints/execution-guarantees.md#service-activity-identity)
+[garanties d’exécution](../constraints/execution-guarantees.md#default-idempotency-surfaces)
 pour le contrat d’idempotence commun.
 
 #### Politique de reprise reçue et tentative initiale {#activity-retry-metadata}
@@ -1678,7 +1678,7 @@ la présence de tous les hooks.
 
 ### Sessions de worker {#worker-sessions}
 
-Utilisez `WorkerSessionOptions` lorsque des activités distantes séquentielles doivent utiliser une ressource locale du même worker. Consultez les [versions requises pour l’affinité portable](./portable-worker-affinity.md). Utilisez un `job_id` unique par exécution de workflow afin qu’une nouvelle exécution ne réutilise pas l’identifiant d’une session terminale.
+Utilisez `WorkerSessionOptions` lorsque des activités distantes séquentielles doivent utiliser une ressource locale du même worker. Consultez [Sessions de worker](../features/worker-sessions.md). Utilisez un `job_id` unique par exécution de workflow afin qu’une nouvelle exécution ne réutilise pas l’identifiant d’une session terminale.
 
 Le cache ci-dessous est jetable. Chaque activité peut le reconstruire à partir de l’entrée métier durable ; le nouveau détenteur ne dépend donc pas de la mémoire du processus précédent :
 

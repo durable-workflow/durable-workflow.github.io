@@ -63,7 +63,7 @@ class PaymentWorkflow:
 
 应用熔断器打开时，在支付请求前抛出 `NonRetryableError`；普通可重试支付错误最多按所设退避执行三次尝试。原始超时可能在三次尝试前到期。业务需要时，工作流可以捕获最终活动错误；未捕获的最终错误可能结束工作流。工作流总期限需单独设置。
 
-请把受保护的下游调用放在**普通的排队活动**中。[本地活动](./portable-worker-affinity.md)在工作流 Worker 内运行，不使用活动队列，因此该队列的执行槽无法限制它。
+请把受保护的下游调用放在**普通的排队活动**中。[本地活动](../features/local-activities.md)在工作流 Worker 内运行，不使用活动队列，因此该队列的执行槽无法限制它。
 
 ## Worker 执行槽注册 {#worker-slot-registration}
 

@@ -53,7 +53,7 @@ Server concede o lease dela a um worker que está consultando:
 Um worker envia heartbeats em tarefas longas. Se o lease de uma tarefa
 de workflow expirar, o Server oferece a tarefa a outro worker. Se o lease de uma
 atividade expirar, essa tentativa é consumida, e o Server só agenda outra se a
-[política de retentativa](./polyglot/activity-options.md#default-attempts)
+[política de retentativa](./defining-workflows/activities.md#options)
 permitir. Consulte o
 [protocolo de worker](./polyglot/worker-protocol.md) para o contrato no wire.
 
@@ -218,12 +218,12 @@ entregar cada tarefa a um worker diferente.
   código de workflow determinístico. O replay não repete efeitos externos.
 - **As atividades podem rodar mais de uma vez.** A política de retentativa
   define quantas tentativas uma atividade tem:
-  [uma, a menos que você defina mais](./polyglot/activity-options.md#default-attempts).
+  [uma, a menos que você defina mais](./defining-workflows/activities.md#options).
 - **A identidade da atividade é durável.** `activity_execution_id` nomeia
   uma atividade lógica ao longo das retentativas, e `activity_attempt_id`
   nomeia uma tentativa. Use `activity_execution_id` como chave de
   idempotência padrão para sistemas remotos.
 
-Consulte [Garantias de execução e idempotência](./constraints/execution-guarantees.md),
-o [modelo de execução de atividades](./features/activity-execution-model.md) e
-[Falhas e recuperação](./failures-and-recovery.md) para o contrato completo.
+Consulte [Garantias de execução](./constraints/execution-guarantees.md),
+[Atividades](./defining-workflows/activities.md) e [Falhas e
+recuperação](./failures-and-recovery.md) para o contrato completo.

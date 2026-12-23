@@ -290,6 +290,3 @@ estado por casualidad durante una tarea y perderlo en la siguiente. Consulta
 - **Python:** la caché está activada cuando `sticky_cache_capacity` es mayor que
   cero.
 - **TypeScript:** la caché está activada salvo que `stickyCacheSize` sea 0.
-
-Consulta [Afinidad portable de workers](../polyglot/portable-worker-affinity.md)
-para ver cómo los workers declaran la capacidad.

@@ -36,7 +36,7 @@ The matching role is responsible for:
 - converting a successful claim into a lease with expiry
 - preserving the task when a claim fails, and a workflow task when its lease
   expires or its worker disappears
-- applying the [retry policy](./activity-options.md#default-attempts) when an
+- applying the [retry policy](../defining-workflows/activities.md#options) when an
   activity's lease expires: a new attempt if one remains, a failure otherwise
 - making wake and backlog state visible to operators
 

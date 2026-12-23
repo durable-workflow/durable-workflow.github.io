@@ -321,11 +321,11 @@ parent, ou `ParentClosePolicyFailed` si l’enfant a refusé la commande. Un
 échec d’application ne change pas la façon dont le parent s’est clôturé.
 
 `request_cancellation` exige, pour l’enfant, des workers qui prennent en charge
-l’annulation coopérative ; consultez
-[Annulation coopérative](../polyglot/cancellation.md). Utilisez `abandon` pour
-un enfant dont le travail doit aboutir quoi qu’il arrive au parent, comme une
-notification, et `request_cancellation` ou `terminate` pour un enfant qui
-n’est utile qu’à son parent.
+l’annulation coopérative ; consultez [Annuler un
+workflow](./cancel-and-terminate.md). Utilisez `abandon` pour un enfant dont le
+travail doit aboutir quoi qu’il arrive au parent, comme une notification, et
+`request_cancellation` ou `terminate` pour un enfant qui n’est utile qu’à son
+parent.
 
 ### Continue-as-new et enfants ouverts {#continue-as-new-and-open-children}
 
@@ -362,10 +362,9 @@ qui contient l’enfant est annulée, pendant que le parent attend l’enfant :
 | `wait_cancellation_completed` | Le Server demande à l’enfant de s’annuler et ne remet l’annulation au parent qu’une fois l’enfant clôturé. |
 
 Les politiques autres que `abandon`, ainsi que la politique de clôture du
-parent `request_cancellation`, exigent des workers qui ont négocié
-l’annulation coopérative. Consultez
-[Annulation coopérative](../polyglot/cancellation.md) et
-[les portées d’annulation](../polyglot/cancellation.md#cancellation-scopes).
+parent `request_cancellation`, exigent des workers qui ont négocié l’annulation
+coopérative. Consultez [Annuler un workflow](./cancel-and-terminate.md) et [les
+portées d’annulation](./cancel-and-terminate.md#cancellation-scopes).
 
 ## Exécuter des enfants en parallèle {#parallel-children}
 

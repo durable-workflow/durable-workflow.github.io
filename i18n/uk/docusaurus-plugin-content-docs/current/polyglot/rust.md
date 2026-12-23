@@ -627,9 +627,9 @@ pub fn register_charge(worker: &mut Worker) {
 
 Якщо старіший Server не передає ці поля, вони залишаються `None`. Не замінюйте відсутній логічний ID activity ідентифікатором завдання чи спроби або номером спроби: під час повтору ключ зміниться. Inline local activities можуть отримувати справжні ID батьківських workflow/run, але не мають серверного ID виконання activity до запису команди сервером. Тести activity без Server не мають отриманої ідентичності claim.
 
-Сталий ключ запобігає дублюванню ефектів лише тоді, коли зовнішня система його враховує. [Політика повторних спроб](./activity-options.md#default-attempts) однаково може виконати activity знову; цей API не робить зовнішню роботу exactly-once, не відновлює прогрес heartbeat і не реалізує відновлювані контрольні точки activity.
+Сталий ключ запобігає дублюванню ефектів лише тоді, коли зовнішня система його враховує. [Політика повторних спроб](../defining-workflows/activities.md#options) однаково може виконати activity знову; цей API не робить зовнішню роботу exactly-once, не відновлює прогрес heartbeat і не реалізує відновлювані контрольні точки activity.
 
-Див. [методи ідентичності ActivityContext](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id). Спільний контракт ідемпотентності описано в [гарантіях виконання](../constraints/execution-guarantees.md#service-activity-identity).
+Див. [методи ідентичності ActivityContext](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id). Спільний контракт ідемпотентності описано в [гарантіях виконання](../constraints/execution-guarantees.md#default-idempotency-surfaces).
 
 ## Обмежені звіти про помилки {#bounded-failure-reports}
 
@@ -726,7 +726,7 @@ Workflow-воркери реєструють `activity_failure_cause_chain_reade
 
 ## Затримки повторних спроб activity {#activity-retry-backoff}
 
-Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](./activity-options.md#default-remote-activity-deadline). Без політики повторних спроб активність має [одну спробу](./activity-options.md#default-attempts).
+Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](../defining-workflows/activities.md#options). Без політики повторних спроб активність має [одну спробу](../defining-workflows/activities.md#options).
 
 `ActivityRetryPolicy::new(max_attempts)` рахує загальну кількість спроб разом
 із першою. У `exponential_backoff(initial, coefficient, maximum_interval)`
@@ -810,9 +810,11 @@ Local activities не можуть використовувати session routin
 до повного replay стійкої історії. Термінальні workflow та зупинені workers
 видаляють свої записи. Код workflow має правильно відтворюватися з порожнім кешем.
 
-Дивіться [довідник конфігурації](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html),
-[виконуваний приклад](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)
-та [посібник переносної спорідненості workers](./portable-worker-affinity.md).
+Дивіться [довідник
+конфігурації](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html),
+[виконуваний
+приклад](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)
+та [Sticky execution](../features/sticky-execution.md).
 
 ## Підготовка прикладу опублікованого репозиторію {#prepare-the-released-repository-example}
 
@@ -1105,7 +1107,7 @@ Replay має створювати ті самі durable-команди в то�
 | Мережа, файлова система чи змінний зовнішній I/O | Зареєстрована activity. |
 | Зміна порядку наявних команд під час розгортання | Стабільна гілка `ctx.get_version(...)`, перевірена на записаній історії. |
 
-Зовнішні ефекти activity все ще мають бути ідемпотентними; детермінізм не робить повторний платіж чи запис файлу безпечним. Див. [ідемпотентність і детермінізм](../constraints/idempotent-vs-deterministic.md).
+Зовнішні ефекти activity все ще мають бути ідемпотентними; детермінізм не робить повторний платіж чи запис файлу безпечним. Див. [Гарантії виконання](../constraints/execution-guarantees.md).
 
 ## Офлайн-тести й replay {#offline-testing-and-replay}
 
@@ -1198,13 +1200,14 @@ Replay використовує декодування worker, side effect, vers
 
 ## Скасування, примусове завершення та термінальні результати {#cancel-terminate-and-handle-terminal-outcomes}
 
-`cancel_workflow` та `terminate_workflow` закривають run негайно. Вони записують
-різні термінальні результати, але не просять код workflow виконати cleanup. Для
-обмеженого cleanup workflow використовуйте `request_cancellation()` із workers,
-які підтримують кооперацію. Політики операцій, supervision та recovery описано в
-[настанові кооперативного скасування](/docs/polyglot/cancellation). Щоб
-скасувати частину workflow, поки run продовжує роботу, використайте [область
-скасування](/docs/polyglot/cancellation#cancellation-scopes).
+`cancel_workflow` та `terminate_workflow` закривають run негайно. Вони
+записують різні термінальні результати, але не просять код workflow виконати
+cleanup. Для обмеженого cleanup workflow використовуйте
+`request_cancellation()` із workers, які підтримують кооперацію. Що може робити
+очищення, описано на [сторінці про
+скасування](/docs/features/cancel-and-terminate). Щоб скасувати частину
+workflow, поки run продовжує роботу, використайте [область
+скасування](/docs/features/cancel-and-terminate#cancellation-scopes).
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

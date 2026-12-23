@@ -274,6 +274,3 @@ task, then lose it on the next. See
 - **PHP:** the cache's size and TTL are configurable.
 - **Python:** the cache is on when `sticky_cache_capacity` is above zero.
 - **TypeScript:** the cache is on unless `stickyCacheSize` is 0.
-
-See [Portable Worker Affinity](../polyglot/portable-worker-affinity.md) for
-how workers declare the capability.

@@ -600,7 +600,7 @@ worker runs, the worker uses another task queue, or the type has another name.
 
 ## Next steps
 
-- [Activity options](./polyglot/activity-options.md): all timeouts and retry
+- [Activity options](./defining-workflows/activities.md#options): all timeouts and retry
   settings.
 - [Failures and recovery](./failures-and-recovery.md): what happens when
   something breaks, and how you handle it in code.

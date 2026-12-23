@@ -606,7 +606,7 @@ einen anderen Namen.
 
 ## Nächste Schritte {#next-steps}
 
-- [Aktivitätsoptionen](./polyglot/activity-options.md): alle Timeouts und
+- [Aktivitätsoptionen](./defining-workflows/activities.md#options): alle Timeouts und
   Einstellungen für Wiederholungen.
 - [Fehler und Wiederherstellung](./failures-and-recovery.md): was passiert, wenn
   etwas ausfällt, und wie Sie im Code damit umgehen.

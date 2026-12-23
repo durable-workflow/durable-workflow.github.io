@@ -50,7 +50,7 @@ Server レプリカと Worker は独立にアップグレードします。
 ### Worker SDK とビルド識別情報 {#worker-sdk-and-build-identity}
 
 - **Worker はすべてのビルドにラベルを付ける。** ローリングアップグレードに参加し得るすべての Worker は、安定した `build_id` を付けて `POST /api/worker/register` で登録する必要があります。バージョンなしのコホート（`build_id: null`）はロールアウト前の既定値です。最初の移行は [Worker のビルド ID ロールアウトガイド](/docs/polyglot/worker-build-id-rollout)で説明しています。
-- **元のルーティングを維持し、変更した定義を検証する。** 実行は、`WorkflowStarted` に記録されたビルドの割り当てとフィンガープリントを保持します。ネイティブ Server は常に、記録された定義を持つ適格な Worker を優先します。そのような Worker が残っていない場合、`workflow_entry_arguments_validation` を持つ代替 Worker が、元の namespace、キュー、型、ビルド、リプレイの保護のもとでクレームできます。SDK は引き続き元の入力を検証し、確定済みのコマンドをリプレイする必要があります。[定義によるルーティング](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution)と[エントリーの互換性](./features/versioning.md#service-sdk-entry-safeguard)に従い、新しい経路が検証されるまでロールバック用の成果物を保持してください。
+- **元のルーティングを維持し、変更した定義を検証する。** 実行は、`WorkflowStarted` に記録されたビルドの割り当てとフィンガープリントを保持します。ネイティブ Server は常に、記録された定義を持つ適格な Worker を優先します。そのような Worker が残っていない場合、`workflow_entry_arguments_validation` を持つ代替 Worker が、元の namespace、キュー、型、ビルド、リプレイの保護のもとでクレームできます。SDK は引き続き元の入力を検証し、確定済みのコマンドをリプレイする必要があります。[定義によるルーティング](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution)と[ブロックされた実行の手順](./features/versioning.md#blocked-run)に従い、新しい経路が検証されるまでロールバック用の成果物を保持してください。
 
 ## 共存期間のドレインと受付 {#drain-and-admission-during-the-overlap-window}
 

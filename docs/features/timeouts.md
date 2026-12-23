@@ -205,7 +205,7 @@ of the existing timeout and never adds time after it:
   shorter than each timeout that is set. With
   `execution_timeout_seconds: 3600` and `timeout_cleanup_seconds: 300`, work
   gets 55 minutes and cleanup the last 5. Choose well over 60 seconds: some
-  SDK versions [can lose a shorter cleanup](../polyglot/cancellation.md#cleanup-time).
+  SDK versions [can lose a shorter cleanup](./cancel-and-terminate.md#cleanup-steps).
 - The Server admits the start only when a live worker on the task queue
   advertises the `timeout_cleanup` capability. Otherwise it refuses with
   `422 timeout_cleanup_not_supported` and writes nothing.
@@ -315,7 +315,7 @@ itself:
 | Schedule-to-close | The whole activity, across every attempt. Set once, never reset. | Always terminal, even with attempts left. |
 | Heartbeat | The longest gap between heartbeats from a running attempt. | Retries while attempts remain. |
 
-An activity has [one attempt by default](../polyglot/activity-options.md#default-attempts),
+An activity has [one attempt by default](../defining-workflows/activities.md#options),
 so without a retry policy the first timeout is final.
 
 On one call, the heartbeat timeout can't exceed the start-to-close timeout,
@@ -323,7 +323,7 @@ and neither the start-to-close nor the schedule-to-start timeout can exceed the
 schedule-to-close timeout; the Server refuses the completion otherwise. On Native
 Server 3.35.0 and later, an activity that sets none of start-to-close,
 schedule-to-close and heartbeat gets a
-[one-hour default deadline](../polyglot/activity-options.md#default-remote-activity-deadline).
+[one-hour default deadline](../defining-workflows/activities.md#options).
 
 When a deadline passes, the Server closes the attempt. It schedules a retry
 by the activity's recorded retry policy, or records a terminal
@@ -481,7 +481,7 @@ export const buildReport = defineWorkflow('reports.build-report', async (ctx, re
 </TabItem>
 </Tabs>
 
-[Activity options across SDKs](../polyglot/activity-options.md) maps every
+[Activity options across SDKs](../defining-workflows/activities.md#options) maps every
 option, its units and its Server field. Payload, history and pending-work
 limits are a separate contract; see
 [Structural Limits](../constraints/structural-limits.md).

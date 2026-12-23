@@ -178,8 +178,7 @@ replay as the same timer in PHP. Tests that must not wait for real time can
 use the SDK test tools; see [Testing](../testing.md).
 
 To wait for a signal or a condition with a deadline, combine a timer with the
-wait; see [Signal + Timer](./signal+timer.md) and
-[Condition Waits](./condition-waits.md). To race a timer against an activity
+wait; see [Wait for a Condition](./condition-waits.md). To race a timer against an activity
 or a child workflow, see [Concurrency](./concurrency.md).
 
 ## Read workflow time {#reading-deterministic-time}

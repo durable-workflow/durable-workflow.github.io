@@ -92,7 +92,7 @@ PersistentVolumeClaim は `ReadWriteMany` アクセスを許可している必�
 名前空間がすでにその ID を使っている場合、開始は `workflow_id_reserved_in_namespace` で拒否
 されます。複数のチームで一つの Server を共有する場合は、チームごとに異なる接頭辞を ID に付けて
 ください。
-[呼び出し元が指定する ID の選び方](./defining-workflows/workflow-id.md#choosing-a-caller-supplied-id)を
+[呼び出し元が指定する ID の選び方](./defining-workflows/starting-workflows.md#choosing-a-caller-supplied-id)を
 参照してください。
 
 ## 関連項目 {#see-also}

@@ -1,66 +1,43 @@
 ---
 sidebar_position: 6
-title: Condition Waits
-description: Wait until a predicate over workflow state holds, with an optional durable timeout, in the Go, PHP, Python, Rust and TypeScript SDKs, and how the Durable Workflow Server records the wait.
+title: Wait for a Condition
+description: Let a workflow wait until something is true, such as an approval, with or without a time limit, in Go, PHP, Python, Rust and TypeScript.
 tags:
   - waits
   - signals
   - timers
+  - human-in-the-loop
 keywords:
   - condition wait
-  - await condition
-  - wait condition timeout
+  - signal with timeout
+  - approval timeout
+  - wait with deadline
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Condition Waits {#condition-waits}
+# Wait for a Condition {#condition-waits}
 
-A condition wait pauses a workflow until a predicate over its own state holds.
-Signal and update handlers change that state, and the workflow carries on
-once the predicate is true or an optional timeout passes. Use it when progress
-depends on workflow state rather than on one particular message. To wait for
-the next signal of a name, see [Signals](./signals.md).
+A workflow often waits for something from outside, such as an approval. The
+wait costs nothing while it's open: no worker is busy, and it survives restarts
+of the workers and of the Server.
 
-## What the Server records {#what-the-server-records}
+You give the wait a condition, usually a check of what
+[signals](./signals.md) and [updates](./updates.md) have changed. The workflow
+goes on when the condition is true, or when the time limit is over. The result
+says which of the two happened.
 
-The Server never runs the predicate. The worker evaluates it on every workflow
-task, and the Server records the wait so that it survives worker restarts:
-
-- When the predicate is false, the worker returns an `open_condition_wait`
-  command. It carries a `condition_key` and a predicate fingerprint, each at
-  most 191 characters, and an optional `timeout_seconds`. The Server records
-  `ConditionWaitOpened`.
-- A timeout must be a non-negative whole number of seconds; the Server
-  refuses the whole completion otherwise. With a timeout, the Server also
-  schedules a condition-timeout timer. Zero fires at once, and no timeout
-  means the wait has no deadline.
-- A signal or update that the run applies resolves the open wait, cancels
-  its timer and gives the run a new workflow task, on which the worker
-  evaluates the predicate again. When the timer fires first, the wait
-  resolves as timed out and the workflow continues with `false`.
-- When the predicate is still false after a wake, the worker opens the wait
-  again under the same occurrence ID with only the time left before the
-  first deadline, so unrelated signals never extend it. A repeated open of an
-  occurrence that is still open records nothing new.
-
-On replay, the worker matches each wait by its key and fingerprint. Change the
-fingerprint whenever the predicate's meaning changes, so that replay of an
-older run refuses the new predicate instead of taking a different branch.
-
-## Wait for a condition {#wait-for-a-condition}
-
-Each example waits up to an hour for an `orders.approve` signal, then returns
-whether the order was approved.
+## Wait for an approval for 24 hours {#wait-with-a-time-limit}
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
 ```go
-package approvals
+package orders
 
 import (
+	"errors"
 	"time"
 
 	dw "go.durable-workflow.com/sdk"
@@ -68,51 +45,46 @@ import (
 	"go.durable-workflow.com/sdk/workflow"
 )
 
-type Order struct {
-	ID string
-}
+type Order struct{ ID string }
 
-type Approval struct {
-	By string
-}
+type Approval struct{ By string }
+
+type approvedByKey struct{}
 
 var (
-	AwaitApproval = dw.Workflow[Order, string]("orders.await-approval")
-	Approve       = dw.Signal[Approval]("orders.approve")
+	ApproveOrder = dw.Workflow[Order, string]("orders.approval")
+	Approve      = dw.Signal[Approval]("approve")
 )
 
-type approvalKey struct{}
-
-func awaitApproval(ctx workflow.Context, order Order) (string, error) {
-	approvedBy := ""
-	ctx = workflow.WithValue(ctx, approvalKey{}, &approvedBy)
-	approved, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{
-		Key: "orders.approved", Revision: "r1", Timeout: time.Hour,
-	}, func() bool { return approvedBy != "" })
-	if err != nil {
-		return "", err
-	}
-	if !approved {
-		return order.ID + " timed out", nil
-	}
-	return order.ID + " approved by " + approvedBy, nil
-}
-
-func applyApproval(ctx workflow.Context, input Approval) error {
-	*ctx.Value(approvalKey{}).(*string) = input.By
-	return nil
-}
-
 func Register(registry *worker.Registry) error {
-	if err := worker.RegisterWorkflow(registry, AwaitApproval, awaitApproval); err != nil {
-		return err
-	}
-	return worker.RegisterSignal(registry, AwaitApproval, Approve, applyApproval)
+	return errors.Join(
+		worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
+			approvedBy := new(string)
+			ctx = workflow.WithValue(ctx, approvedByKey{}, approvedBy)
+			approved, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{
+				Key: "order-approved", Revision: "v1", Timeout: 24 * time.Hour,
+			}, func() bool { return *approvedBy != "" })
+			if err != nil {
+				return "", err
+			}
+			if !approved {
+				return order.ID + " timed out", nil
+			}
+			return order.ID + " approved by " + *approvedBy, nil
+		}),
+		// The handler runs inside AwaitCondition, with the workflow's values.
+		worker.RegisterSignal(registry, ApproveOrder, Approve, func(ctx workflow.Context, input Approval) error {
+			*ctx.Value(approvedByKey{}).(*string) = input.By
+			return nil
+		}),
+	)
 }
 ```
 
-`ConditionOptions` needs a `Key` and a `Revision`; change the revision when
-the predicate's meaning changes. The timeout is a whole number of seconds.
+`workflow.AwaitSignal` has no deadline. Use `workflow.AwaitCondition` with a
+`Timeout`, and let the signal handler change the state that the predicate
+reads. `AwaitCondition` returns `false` when the deadline wins. A `Timeout` is
+whole seconds. See [Signals](../polyglot/go.md#signals) in the Go SDK guide.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -124,30 +96,34 @@ use DurableWorkflow\Attribute\Signal;
 use DurableWorkflow\Attribute\Workflow;
 use DurableWorkflow\Worker\WorkflowContext;
 
-final class AwaitApprovalWorkflow
+final class OrderApprovalWorkflow
 {
-    #[Workflow('orders.await-approval')]
+    #[Workflow('orders.approval')]
     public function run(WorkflowContext $context, string $orderId): string
     {
         $approved = $context->waitCondition(
-            static fn (): bool => $context->signals('orders.approve') !== [],
-            key: 'orders.approved',
-            timeout: '1 hour',
+            static fn (): bool => $context->signals('approve') !== [],
+            key: 'order-approved',
+            timeout: '24 hours',
         );
+        if (!$approved) {
+            return "{$orderId} timed out";
+        }
+        [$approvedBy] = $context->signals('approve')[0];
 
-        return $approved ? "{$orderId} approved" : "{$orderId} timed out";
+        return "{$orderId} approved by {$approvedBy}";
     }
 
-    #[Signal('orders.approve')]
-    public function approve(): void
+    #[Signal('approve')]
+    public function approve(string $approvedBy): void
     {
-        // Declares the signal; run() reads the recorded signals.
     }
 }
 ```
 
-The SDK fingerprints the predicate's source, so editing the closure changes
-the fingerprint.
+`waitCondition()` returns `false` when the deadline wins. The timeout takes
+seconds, a duration string such as `'24 hours'` or a `DateInterval`. See
+[Durations](../polyglot/php.md#durations) in the PHP SDK guide.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -156,101 +132,122 @@ the fingerprint.
 from durable_workflow import workflow
 
 
-@workflow.defn(name="orders.await-approval")
-class AwaitApproval:
+@workflow.defn(name="orders.approval")
+class OrderApproval:
     def __init__(self) -> None:
-        self.approved_by = None
+        self.approved_by: str | None = None
 
-    @workflow.signal("orders.approve")
-    def approve(self, by: str) -> None:
-        self.approved_by = by
+    @workflow.signal("approve")
+    def approve(self, approved_by: str) -> None:
+        self.approved_by = approved_by
 
-    def run(self, ctx, order_id):
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
         approved = yield ctx.wait_condition(
-            lambda: self.approved_by is not None,
-            key="orders.approved",
-            timeout=3600,
+            lambda: self.approved_by is not None, key="order-approved", timeout=24 * 3600,
         )
         if not approved:
             return f"{order_id} timed out"
         return f"{order_id} approved by {self.approved_by}"
 ```
 
-The SDK fingerprints the predicate's module, qualified name and source, so
-editing the lambda changes the fingerprint.
+`ctx.wait_condition()` yields `False` when the deadline wins. The timeout is in
+seconds. See [Condition wait clock](../polyglot/python.md#condition-wait-clock)
+in the Python SDK guide.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
 
 ```rust
-use durable_workflow::{json, wait_condition, ConditionWaitResult, Worker};
+use durable_workflow::{json, Worker};
 use std::time::Duration;
 
-pub fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
-    worker.register_workflow("orders.await-approval", |ctx, _input| async move {
-        let signals = ctx.clone();
-        let outcome = wait_condition!(
-            ctx,
-            "orders.approved",
-            timeout: Duration::from_secs(3600),
-            move || Ok(!signals.signals("orders.approve")?.is_empty()),
-        )
-        .await?;
-        Ok(json!(match outcome {
-            ConditionWaitResult::Satisfied => "approved",
-            ConditionWaitResult::TimedOut => "timed out",
-        }))
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("orders.approval", |ctx, input| async move {
+        let order_id = input[0].as_str().unwrap_or_default().to_owned();
+        let approval = ctx
+            .next_signal("approve")
+            .timeout(Duration::from_secs(24 * 3600))
+            .await?;
+        match approval {
+            Some(arguments) => {
+                let approved_by = arguments[0].as_str().unwrap_or_default();
+                Ok(json!(format!("{order_id} approved by {approved_by}")))
+            }
+            None => Ok(json!(format!("{order_id} timed out"))),
+        }
     });
-    worker.declare_workflow_signals("orders.await-approval", &["orders.approve"])
+    worker.declare_workflow_signals("orders.approval", &["approve"])
 }
 ```
 
-`wait_condition!` fingerprints the call site's module path and the
-predicate's tokens. To keep the identity stable across module moves, pass
-`ConditionWaitOptions::new(key, identity)` to `ctx.wait_condition()` and
-change the identity when the predicate changes.
+`next_signal(...).timeout(...)` returns `None` when the deadline wins. For a
+predicate, `wait_condition!(ctx, "key", timeout: ..., predicate)` returns
+`ConditionWaitResult::TimedOut`. See
+[Condition wait deadlines](../polyglot/rust.md#condition-wait-deadlines) in the
+Rust SDK guide.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-```ts title="await-approval.ts"
+```ts title="signal-timer.ts"
 import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-export const approve = defineSignal<[by: string]>('orders.approve');
+export const approve = defineSignal<[approvedBy: string]>('approve');
 
-export const awaitApproval = defineWorkflow(
-  'orders.await-approval',
+export const orderApproval = defineWorkflow(
+  'orders.approval',
   async (ctx, orderId: string) => {
-    let approvedBy: string | null = null;
-    ctx.setSignalHandler(approve, (by) => {
-      approvedBy = by;
-    });
-    const approved = await ctx.condition('orders.approved', () => approvedBy !== null, { timeout: 3600 });
-    return approved ? `${orderId} approved by ${approvedBy}` : `${orderId} timed out`;
+    const approval = await ctx.waitForSignal(approve, { timeout: 24 * 60 * 60 });
+    if (approval === null) {
+      return `${orderId} timed out`;
+    }
+    return `${orderId} approved by ${approval[0]}`;
   },
   { signals: [approve] },
 );
 ```
 
-The key identifies the wait, never the predicate's source. Pass a new
-`revision` option when the predicate's meaning changes.
+`ctx.waitForSignal()` with a `timeout` resolves to `null` when the deadline
+wins. `ctx.condition(key, predicate, { timeout })` resolves to `false`. Both
+timeouts are whole seconds. See [Timers](../polyglot/typescript.md#timers) in
+the TypeScript SDK guide.
 
 </TabItem>
 </Tabs>
 
-## Rules for predicates {#predicate-rules}
+Leave the time limit out to wait for as long as it takes. Time limits are whole
+seconds.
 
-- Read only workflow state that came from durable inputs: arguments, signals,
-  updates, and the results of activities and child workflows.
-- Don't call activities, timers or other durable operations from a
-  predicate, and don't read the clock, random values or external state in it.
-- Give each logical wait its own stable key. Two waits can share a key, but a
-  distinct key makes history and Waterline easier to read.
-- Call condition waits from workflow code only, never from activities.
+## Who wins when both happen {#which-input-wins}
 
-If a wait has a deadline, keep a worker running: a signal or update that arrives
-in time can still lose. See [Signal + Timer](./signal+timer.md).
+The first entry in the history counts:
 
-A condition wait with a timeout is the deadline form of a signal wait; see
-[Signal + Timer](./signal+timer.md). To evolve a predicate across a
-deployment, see [Versioning](./versioning.md).
+- A signal or update that reached the Server before the time limit wins. Keep a
+  worker running: up to Server 3.75.0, the time limit wins if no worker handles
+  the signal before it passes.
+- A signal that arrives later doesn't change the result. The Server still records
+  it, and the workflow can read it at a later wait.
+
+A signal that doesn't make the condition true doesn't extend the time limit.
+
+## Rules for the condition {#predicate-rules}
+
+- Read only the workflow's own state: its input, signals, updates, and the
+  results of its steps.
+- Don't start steps in it, and don't read the clock, random values or anything
+  outside the workflow.
+- Give each wait its own key, such as `order-approved`. When you change what a
+  condition means, use a new key behind `patched()`. See
+  [Change a workflow while runs are open](./versioning.md).
+
+## Wait for other things {#choose-a-wait}
+
+| Wait for | Use |
+| --- | --- |
+| One signal, whatever it says | [Signals](./signals.md) |
+| An amount of time | [Timers](./timers.md) |
+| The first of several steps, such as an activity or a timer | [Wait for the first to finish](./concurrency.md#selection) |
+| Something you have to ask for again and again | [Poll an outside system](../polyglot/polling-patterns.md) |
+
+In the history, the wait is `ConditionWaitOpened` with a timer, then
+`ConditionWaitSatisfied`, or `TimerFired` and `ConditionWaitTimedOut`.

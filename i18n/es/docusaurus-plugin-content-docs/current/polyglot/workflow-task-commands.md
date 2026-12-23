@@ -61,7 +61,7 @@ Mientras la ejecución tiene una solicitud de cancelación, una finalización so
 puede llevar `schedule_activity`, `start_timer`, `record_local_activity`,
 `record_side_effect`, `complete_workflow` y `fail_workflow`. Cualquier otro
 comando es `422 cancellation_cleanup_command_not_available`. Consulta
-[cancelación cooperativa](./cancellation.md).
+[cancelación cooperativa](../features/cancel-and-terminate.md).
 
 ### Secuencias de pasos {#step-sequences}
 
@@ -141,7 +141,7 @@ primera tarea de la actividad en su cola.
 | `schedule_to_start_timeout` | entero de segundos ≥ 1 | no | Límite de la espera en cola antes de que empiece un intento. |
 | `schedule_to_close_timeout` | entero de segundos ≥ 1 | no | Límite de la ejecución completa, reintentos incluidos. |
 | `heartbeat_timeout` | entero de segundos ≥ 1 | no | Intervalo máximo entre latidos. |
-| `worker_session` | objeto | no | Fija los intentos a una sesión de worker: `session_id`, `connection`, `queue`, `requirements`, `lease_seconds`, `ttl_seconds`, `max_concurrent_activities`, `create_if_missing`, `allow_reacquire_after_failure`. Consulta [afinidad portable de workers](./portable-worker-affinity.md). |
+| `worker_session` | objeto | no | Fija los intentos a una sesión de worker: `session_id`, `connection`, `queue`, `requirements`, `lease_seconds`, `ttl_seconds`, `max_concurrent_activities`, `create_if_missing`, `allow_reacquire_after_failure`. Consulta [Sesiones de worker](../features/worker-sessions.md). |
 | `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` o `abandon` | no | Cómo gestiona un workflow que espera la cancelación de la actividad. Requiere el protocolo 1.20 y una reclamación de un worker cooperativo; en otro caso, `409 activity_cancellation_policy_not_supported`. `abandon` también requiere `schedule_to_close_timeout`. |
 | `cancellation_scope_id` | cadena | no | Consulta [Pertenencia a un ámbito de cancelación](#cancellation-scope-membership). |
 | campos de grupo y de selección | | no | Consulta [Grupos paralelos](#parallel-groups) y [Selecciones](#selections). |
@@ -190,7 +190,7 @@ el hijo, y crea la primera tarea de workflow del hijo.
 | `retry_policy` | objeto | no | La misma estructura que en `schedule_activity`. Los reintentos siguen a una ejecución hija fallida. |
 | `execution_timeout_seconds` | entero ≥ 1 | no | Límite de la ejecución completa del hijo. |
 | `run_timeout_seconds` | entero ≥ 1 | no | Límite de una ejecución hija. No debe superar `execution_timeout_seconds`. |
-| `timeout_cleanup_seconds` | entero ≥ 1 | no | El margen de [limpieza por timeout](./cancellation.md) propio del hijo. |
+| `timeout_cleanup_seconds` | entero ≥ 1 | no | El margen de [limpieza por timeout](../features/cancel-and-terminate.md) propio del hijo. |
 | `await` | `result` o `started` | no | `result`, el valor por defecto, da al padre su siguiente turno cuando el hijo se resuelve. `started` le da un turno en cuanto se confirma el inicio. |
 | `cancellation_scope_id` | cadena | no | Consulta [Pertenencia a un ámbito de cancelación](#cancellation-scope-membership). |
 | campos de grupo y de selección | | no | Consulta [Grupos paralelos](#parallel-groups) y [Selecciones](#selections). |
@@ -384,7 +384,7 @@ Registra una decisión de versionado para un cambio. El Server registra
 Una versión fuera del intervalo de `min_supported` a `max_supported`, o un
 mínimo mayor que el máximo, es `409 invalid_commands`. Se rechaza un campo que
 pertenece a otro comando. Un marcador de un
-[parche escalonado](./staged-patches.md) también puede rechazarse con
+[parche escalonado](../features/versioning.md#staged-patches) también puede rechazarse con
 `409 staged_workflow_patch_already_recorded`,
 `staged_workflow_patch_unready` o `staged_workflow_patch_marker_mismatch`.
 
@@ -467,7 +467,7 @@ Envía una señal a otro workflow del mismo espacio de nombres. El Server admite
 la señal en el destino en la misma transacción, registra
 `ExternalSignalRequested` y, después, `ExternalSignalDelivered` o
 `ExternalSignalFailed`, y da al emisor un turno para leer el resultado. Consulta
-[Enviar una señal a otro workflow](./workflow-signals.md#signal-another-workflow).
+[Enviar una señal a otro workflow](../features/signals.md#signal-another-workflow).
 
 | Campo | Tipo | Obligatorio | Significado |
 | --- | --- | --- | --- |
@@ -538,7 +538,7 @@ autenticado. Una llamada sin worker autenticado, o entre tenants distintos, es
 Completa la ejecución. El Server registra `WorkflowCompleted` con el resultado
 como `output`, cancela las actividades y temporizadores abiertos de la
 ejecución, cierra las actualizaciones pendientes y aplica las
-[políticas de cierre del padre](./cancellation.md) a sus hijos.
+[políticas de cierre del padre](../features/cancel-and-terminate.md) a sus hijos.
 
 | Campo | Tipo | Obligatorio | Significado |
 | --- | --- | --- | --- |
@@ -555,7 +555,7 @@ solicitud de cancelación se cierra como cancelada en su lugar.
 
 Hace fallar la ejecución. El Server registra `WorkflowFailed`. Una ejecución con
 una solicitud de cancelación se cierra como cancelada, y una ejecución en
-[limpieza por timeout](./cancellation.md) se cierra como vencida. Una señal sin
+[limpieza por timeout](../features/cancel-and-terminate.md) se cierra como vencida. Una señal sin
 entregar no aplaza este cierre.
 
 | Campo | Tipo | Obligatorio | Significado |

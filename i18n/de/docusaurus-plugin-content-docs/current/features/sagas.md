@@ -317,7 +317,7 @@ nicht rückgängig.
 Behandeln Sie diesen Fall an der Grenze der Aktivität:
 
 - Geben Sie jeder Vorwärtsaktivität einen stabilen Idempotenzschlüssel, etwa die
-  [logische Aktivitätsausführungs-ID](../constraints/execution-guarantees.md#service-activity-identity)
+  [logische Aktivitätsausführungs-ID](../constraints/execution-guarantees.md#default-idempotency-surfaces)
   oder einen fachlichen Schlüssel, damit Wiederholungen die Wirkung nicht
   wiederholen;
 - wenn ein Vorwärtsschritt fehlschlägt, nachdem er möglicherweise wirksam
@@ -356,7 +356,7 @@ Versand-Workflows storniert wird, benötigt daher einen eigenen Workflow:
    mit einer aus dem fachlichen Schlüssel abgeleiteten Workflow-ID wie
    `refund-order-1042`, damit eine wiederholte Anforderung als Duplikat
    abgelehnt wird, statt zweimal zu kompensieren. Siehe
-   [Workflow-IDs](../defining-workflows/workflow-id.md).
+   [Workflow-IDs](../defining-workflows/starting-workflows.md#instance-ids-and-run-ids).
 3. Führen Sie in diesem Workflow die Kompensationsaktivitäten in umgekehrter
    Reihenfolge aus, jede idempotent und mit der fachlichen ID als Schlüssel.
 

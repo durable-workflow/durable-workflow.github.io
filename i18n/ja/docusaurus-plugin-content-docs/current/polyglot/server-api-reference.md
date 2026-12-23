@@ -139,7 +139,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/workflows" \
 
 ### ワークフローコマンド {#workflow-commands}
 
-Server は協調的な `request-cancellation` ルートも提供します。時間を制限したクリーンアップ契約と Worker 要件は[協調キャンセル](/docs/polyglot/cancellation/)を参照してください。
+Server は協調的な `request-cancellation` ルートも提供します。時間を制限したクリーンアップ契約と Worker 要件は[協調キャンセル](/docs/features/cancel-and-terminate/)を参照してください。
 
 インスタンス対象コマンドは、ワークフロー ID の現在の実行を操作します。
 

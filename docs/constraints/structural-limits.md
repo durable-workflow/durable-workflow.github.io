@@ -137,7 +137,7 @@ workflow receives it like any other activity failure.
 The Server also caps each HTTP request before any of the checks above. A body
 over `DW_MAX_PAYLOAD_BYTES` (2 MiB) is refused with `413` and
 `reason: "payload_too_large"`, and field bounds such as the
-[128-character workflow ID](../defining-workflows/workflow-id.md#user-defined-instance-ids)
+[128-character workflow ID](../defining-workflows/starting-workflows.md#choosing-a-caller-supplied-id)
 are refused with `422`. The current values are published under `limits` in
 `GET /api/cluster/info`. See the
 [Server request reference](../polyglot/server-config-reference.md#server-request-boundary-limits)

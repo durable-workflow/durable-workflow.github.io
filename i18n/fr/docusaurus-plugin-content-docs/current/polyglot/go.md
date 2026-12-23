@@ -220,7 +220,7 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 Donnez à chaque activité une limite de temps et une politique de relance, comme
 ci-dessus. Sans politique, elle n’est tentée qu’une fois, et un seul échec ou la
 perte d’un worker met fin au workflow. Consultez
-[Options d’activité selon le SDK](./activity-options.md).
+[Options d’activité selon le SDK](../defining-workflows/activities.md#options).
 
 Renvoyez immédiatement l’erreur de chaque opération durable. Le SDK s’en sert
 pour suspendre le workflow sur l’opération et le reprendre à la tâche suivante.
@@ -551,7 +551,7 @@ signal ou condition ne peut pas recevoir d’annulation.
 
 ## Activités {#activities}
 
-Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](./activity-options.md#default-remote-activity-deadline). Sans politique de nouvelle tentative, une activité n’a droit qu’à [une tentative](./activity-options.md#default-attempts).
+Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](../defining-workflows/activities.md#options). Sans politique de nouvelle tentative, une activité n’a droit qu’à [une tentative](../defining-workflows/activities.md#options).
 
 Une activité est une fonction Go ordinaire qui reçoit un `context.Context` et
 une structure d’entrée. Elle peut effectuer des entrées/sorties, appeler
@@ -622,7 +622,7 @@ receipt, err := workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{Or
 et `CancellationPolicy`. Un `TaskQueue` vide utilise la file du workflow, un
 délai nul laisse cette échéance au Server, et les délais et entrées de backoff
 non nuls doivent être des secondes entières. `MaxAttempts` compte toutes les
-tentatives, et zéro signifie une seule. [Options d’activité selon le SDK](./activity-options.md)
+tentatives, et zéro signifie une seule. [Options d’activité selon le SDK](../defining-workflows/activities.md#options)
 fait correspondre chaque champ aux autres SDK.
 
 ## Activités locales {#local-activities}
@@ -1351,14 +1351,15 @@ d’expiration, le mémo et les attributs de recherche ne s’appliquent qu’à
 exécution que cet appel démarre ; une exécution réutilisée conserve les siens.
 Un `StartOptions.DuplicatePolicy` défini remplit un `OpenRunPolicy` vide, et
 les deux doivent concorder quand les deux sont définis.
-`OpenRunPolicy: client.OpenRunFail` refuse
-une exécution ouverte avec `instance_already_started`. Une exécution close est
-refusée avec `run_not_active`, sauf si `ClosedRunPolicy` vaut
-`client.ClosedRunStartNew`, qui démarre une nouvelle exécution et indique
-l’exécution close dans `receipt.ClosedRunID`. Définissez `RequestID` pour
-retenter sans risque : une nouvelle tentative avec la même clé renvoie le reçu
-d’origine avec `Retained` défini. Il faut un Server qui annonce
-`signal_with_start`. Consultez [Signal-with-start et signaux entre workflows](./workflow-signals.md).
+`OpenRunPolicy: client.OpenRunFail` refuse une exécution ouverte avec
+`instance_already_started`. Une exécution close est refusée avec
+`run_not_active`, sauf si `ClosedRunPolicy` vaut `client.ClosedRunStartNew`,
+qui démarre une nouvelle exécution et indique l’exécution close dans
+`receipt.ClosedRunID`. Définissez `RequestID` pour retenter sans risque : une
+nouvelle tentative avec la même clé renvoie le reçu d’origine avec `Retained`
+défini. Il faut un Server qui annonce `signal_with_start`. Consultez [Démarrer
+et envoyer un signal en un seul
+appel](../features/signals.md#signal-with-start).
 
 ### Signaler un autre workflow {#signal-another-workflow}
 
@@ -1704,7 +1705,7 @@ d’une portée est refusée avec le motif
 `cancellation_scope_execution_not_supported`. Les historiques enregistrés avec
 des portées se relisent avec `worker.ReplayExport`. `workflowtest` v1.6.0 et
 versions ultérieures exécutent Native 3.58.0, donc aussi les portées. Consultez les
-[portées d’annulation](/docs/polyglot/cancellation#cancellation-scopes) pour le
+[portées d’annulation](/docs/features/cancel-and-terminate#cancellation-scopes) pour le
 comportement commun à tous les SDK.
 
 Pour arrêter une exécution immédiatement et sans nettoyage, annulez-la ou

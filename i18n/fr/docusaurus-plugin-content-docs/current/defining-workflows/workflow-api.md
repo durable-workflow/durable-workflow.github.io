@@ -76,7 +76,7 @@ dépasseraient une [limite structurelle](../constraints/structural-limits.md).
 | Démarrer un workflow enfant | `workflow.CallChildWorkflow` | `$context->childWorkflow()` | `ctx.start_child_workflow()` | `ctx.start_child_workflow()` | `ctx.child()` |
 | Attendre un délai | `workflow.Sleep` | `$context->sleep()` | `ctx.sleep()`, `ctx.start_timer()` | `ctx.sleep()`, `ctx.start_timer()` | `ctx.sleep()` |
 | Attendre une condition | `workflow.AwaitCondition` | `$context->waitCondition()` | `ctx.wait_condition()` | `ctx.wait_condition()` | `ctx.condition()` |
-| Recevoir un signal | `workflow.AwaitSignal`, `worker.RegisterSignal` | méthode `#[Signal]`, `$context->signals()` | méthode `@workflow.signal` | `ctx.wait_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
+| Recevoir un signal | `workflow.AwaitSignal`, `worker.RegisterSignal` | méthode `#[Signal]`, `$context->signals()` | méthode `@workflow.signal` | `ctx.next_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
 | Répondre à une requête de lecture | `worker.RegisterQuery` | méthode `#[Query]` | méthode `@workflow.query` | `Worker::register_query` | `ctx.setQueryHandler()` |
 | Traiter une mise à jour | `worker.RegisterUpdate`, `worker.RegisterUpdateValidator` | méthodes `#[Update]` et `#[UpdateValidator]` | méthodes `@workflow.update` et `@workflow.update_validator` | `Worker::register_update`, `Worker::register_update_validator` | `ctx.setUpdateHandler()` |
 | Envoyer un signal à un autre workflow | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | `ctx.signalExternalWorkflow()` |
@@ -96,7 +96,7 @@ dépasseraient une [limite structurelle](../constraints/structural-limits.md).
 Revenir de la fonction de workflow enregistre `complete_workflow`, et un échec
 non intercepté enregistre `fail_workflow`. Les portées d’annulation, les flux
 de workflow et les opérations de service sont traités sur leurs propres pages :
-[Annulation](../polyglot/cancellation.md),
+[Annulation](../features/cancel-and-terminate.md),
 [Flux de workflow](../polyglot/workflow-streams.md) et
 [Opérations de service](../polyglot/service-operations.md).
 

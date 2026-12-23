@@ -121,9 +121,9 @@ payload. Його production-залежності не включають Larave
 - `requestCancellation()` запитує обмежене в часі cleanup у workers,
   які підтримують кооперативне скасування. Наявні `cancel()` та
   `cancelWorkflow()` закривають run негайно. Контракт написання та відновлення
-  описано в [кооперативному скасуванні](/docs/polyglot/cancellation). Код
+  описано в [кооперативному скасуванні](/docs/features/cancel-and-terminate). Код
   workflow скасовує частину себе через
-  [область скасування](/docs/polyglot/cancellation#cancellation-scopes).
+  [область скасування](/docs/features/cancel-and-terminate#cancellation-scopes).
 - Методи schedules охоплюють створення, опис, список, зміну, призупинення,
   відновлення, ручний запуск, backfill і видалення.
 - Операційний огляд включає `listNamespaces`, `listWorkers` та
@@ -196,7 +196,7 @@ function approve(WorkflowContext $context, string $orderId): string
 
 ## Контекст повторних спроб і вихідний запуск активності {#activity-retry-context}
 
-Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](./activity-options.md#default-remote-activity-deadline). Без політики повторних спроб активність має [одну спробу](./activity-options.md#default-attempts).
+Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](../defining-workflows/activities.md#options). Без політики повторних спроб активність має [одну спробу](../defining-workflows/activities.md#options).
 
 PHP SDK **3.6.1 або новіший** надає `$context->retryInfo`, `$context->workflowId` і `$context->runId` в активностях. Перевірка `$context->retryInfo->isLastConfiguredAttempt() === true` визначає останню налаштовану спробу політики з обмеженням кількості спроб. `attemptNumber` зберігає початковий отриманий номер спроби.
 
@@ -429,7 +429,7 @@ Registered and polling: runtime=localhost:8080 namespace=default queue=default w
 зокрема activities, які викликають workflows на Rust чи Python. Worker також записує ті самі
 значення в лог як `worker.registered_and_polling` з `workflow_types` і `activity_types` у
 контексті, тож перевірка розгортання може прочитати їх із логу.
-[Параметри activity у різних SDK](./activity-options.md) зіставляють параметри, які workflows
+[Параметри activity у різних SDK](../defining-workflows/activities.md#options) зіставляють параметри, які workflows
 на PHP, Python і Rust передають тій самій activity.
 
 ## Перехоплювачі worker {#worker-interceptors}
@@ -603,7 +603,7 @@ durable_workflow:
 PHP `^8.1`, мінімальні вимоги мосту Laravel, протокол workers `1.20` і площина керування `2` не змінилися порівняно з 3.11. Перед розгортанням перевірте ці зміни поведінки:
 
 - **Updates, що тривають довше за очікування.** Починаючи з 3.13, коли очікування `waitFor: 'completed'` завершується раніше за update, `Client::updateWorkflow()` і `WorkflowHandle::update()` викидають `UpdateStillPending`. Попередні версії повертали квитанцію Server так, ніби це результат update. Щоб чекати далі, викличте update ще раз із `$pending->requestId`. Це не застосовує update двічі.
-- **Застаріла реєстрація worker.** Починаючи з 3.13, `Worker::run()` реєструється знову після `stale_worker_registration` замість зупинки. Завдання, які тримав відсічений worker, відкидаються без завершення. Завдання workflow Server пропонує знову, а активності дає ще одну спробу, якщо це дозволяє її [політика повторних спроб](./activity-options.md#default-attempts). Кожне відновлення записує в журнал `worker.reregistered` і збільшує `durable_workflow_worker_reregistrations`. Передайте `stopOnStaleRegistration: true`, щоб зберегти стару поведінку.
+- **Застаріла реєстрація worker.** Починаючи з 3.13, `Worker::run()` реєструється знову після `stale_worker_registration` замість зупинки. Завдання, які тримав відсічений worker, відкидаються без завершення. Завдання workflow Server пропонує знову, а активності дає ще одну спробу, якщо це дозволяє її [політика повторних спроб](../defining-workflows/activities.md#options). Кожне відновлення записує в журнал `worker.reregistered` і збільшує `durable_workflow_worker_reregistrations`. Передайте `stopOnStaleRegistration: true`, щоб зберегти стару поведінку.
 - **Backoff локальних активностей.** Починаючи з 3.13, локальна активність, у якої спроб більше, ніж записів у `backoff_seconds`, повторює останню затримку замість негайної повторної спроби, як активності, заплановані Server.
 - **Очікування умов у групах на нативному Server.** Нативний Server поки що не приймає очікування умови або сигналу всередині `all()` чи `parallel()`. Починаючи з 3.13.1, worker завершує це завдання workflow помилкою `grouped_condition_wait_unsupported` і продовжує роботу замість виходу. Очікуйте умову поза групою.
 

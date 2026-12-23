@@ -352,6 +352,6 @@ workflows і activities без Server і відтворює записані і�
 ## Довідка {#reference}
 
 - [Посібник з Rust SDK](./rust.md)
-- [Параметри activity у різних SDK](./activity-options.md)
+- [Параметри activity у різних SDK](../defining-workflows/activities.md#options)
 - [Довідник Rust API](https://rust.durable-workflow.com/)
 - [Вихідний код і README `durable-workflow-laravel`](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)

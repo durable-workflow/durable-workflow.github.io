@@ -204,7 +204,7 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 
 上の例のように、すべてのアクティビティに期限とリトライポリシーを設定してください。ポリシーがないと
 試行は 1 回だけで、一度の失敗や Worker の停止でワークフローが終わってしまいます。
-[SDK 間のアクティビティオプション](./activity-options.md)を参照してください。
+[SDK 間のアクティビティオプション](../defining-workflows/activities.md#options)を参照してください。
 
 永続的な操作が返したエラーは、すべてそのまま直ちに返してください。SDK はそのエラーを使って
 ワークフローをその操作の位置で中断し、次のタスクで再開します。
@@ -478,7 +478,7 @@ selection, err := workflow.Select(ctx, approval, reviews)
 
 ## アクティビティ {#activities}
 
-Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。リトライポリシーがなければ、アクティビティの[試行は 1 回](./activity-options.md#default-attempts)です。
+Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](../defining-workflows/activities.md#options)を参照してください。リトライポリシーがなければ、アクティビティの[試行は 1 回](../defining-workflows/activities.md#options)です。
 
 アクティビティは、`context.Context` と入力構造体を受け取る通常の Go 関数です。I/O を行ったり、
 他のサービスを呼び出したり、ブロックしたりできます。
@@ -539,7 +539,7 @@ receipt, err := workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{Or
 `TaskQueue` が空の場合はワークフローのキューを使い、タイムアウトが 0 の場合はその期限を Server に
 任せます。0 以外のタイムアウトと再試行までの待ち時間は整数秒でなければなりません。`MaxAttempts` は
 すべての試行を数え、0 は 1 回を意味します。各フィールドと他の SDK との対応は
-[SDK 間のアクティビティオプション](./activity-options.md)を参照してください。
+[SDK 間のアクティビティオプション](../defining-workflows/activities.md#options)を参照してください。
 
 ## ローカルアクティビティ {#local-activities}
 
@@ -1175,7 +1175,7 @@ handle, receipt, err := client.SignalWithStart(ctx, sdk, ProcessOrder,
 閉じた実行は `run_not_active` で拒否されます。ただし `ClosedRunPolicy` が `client.ClosedRunStartNew`
 の場合は新しい実行を開始し、閉じた実行を `receipt.ClosedRunID` で報告します。再試行を安全にするには
 `RequestID` を設定します。同じキーでの再試行は、`Retained` が設定された元のレシートを返します。
-`signal_with_start` を広告する Server が必要です。[Signal-with-start とワークフローシグナル](./workflow-signals.md)を参照してください。
+`signal_with_start` を広告する Server が必要です。[1 回の呼び出しで開始してシグナルを送る](../features/signals.md#signal-with-start)を参照してください。
 
 ### 別のワークフローへのシグナル {#signal-another-workflow}
 
@@ -1448,7 +1448,7 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
 以降）と、協調ワークフローキャンセルをネゴシエートした Worker が必要です。古い Server では、
 スコープを開く操作は理由 `cancellation_scope_execution_not_supported` で拒否されます。記録されたスコープの履歴は `worker.ReplayExport` で
 リプレイできます。`workflowtest` v1.6.0 以降は Native 3.58.0 を実行するため、スコープも実行できます。すべての SDK に共通する動作は
-[キャンセルスコープ](/docs/polyglot/cancellation#cancellation-scopes)を参照してください。
+[キャンセルスコープ](/docs/features/cancel-and-terminate#cancellation-scopes)を参照してください。
 
 クリーンアップなしで実行を直ちに止めるには、実行をキャンセルするか終了します。
 

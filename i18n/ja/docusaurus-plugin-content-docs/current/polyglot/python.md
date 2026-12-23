@@ -59,7 +59,7 @@ SDK は PHP パッケージと同じ永続モデルを対象にします。イ�
 
 コンストラクターシグネチャ、戻り値の型、例外クラス、メトリクス名は、生成された [Python SDK API リファレンス](https://python.durable-workflow.com/)を参照してください。
 
-Worker は最近の履歴をメモリに保持して、リプレイを減らせます。このスティッキー実行は、Worker ごとに有効にするまで無効です。[ポータブル Worker アフィニティ](/docs/polyglot/portable-worker-affinity)と [Python ガイドおよび実行可能な例](https://python.durable-workflow.com/guides/sticky-execution/)を参照してください。
+Worker は最近の履歴をメモリに保持して、リプレイを減らせます。このスティッキー実行は、Worker ごとに有効にするまで無効です。[スティッキー実行](/docs/features/sticky-execution)と [Python ガイドおよび実行可能な例](https://python.durable-workflow.com/guides/sticky-execution/)を参照してください。
 
 ## クライアント API リファレンス {#client-api-reference}
 
@@ -272,7 +272,7 @@ driver = external_storage_driver_from_policy(
 | `await handle.cancel(reason=None)` | `client.cancel_workflow(...)` |
 | `await handle.terminate(reason=None)` | `client.terminate_workflow(...)` |
 
-両操作は異なる終了結果で Server 実行を即時に閉じます。`cancel_workflow` はワークフローコードへ協調要求を届けず、Saga や finally のクリーンアップを実行しません。時間を制限したクリーンアップには、協調する Worker と `request_cancellation()` を使います。操作ポリシー、監督、復旧は[協調キャンセルガイド](/docs/polyglot/cancellation)を参照してください。実行を続けたままワークフローの一部をキャンセルするには、[キャンセルスコープ](/docs/polyglot/cancellation#cancellation-scopes)を使います。
+両操作は異なる終了結果で Server 実行を即時に閉じます。`cancel_workflow` はワークフローコードへ協調要求を届けず、Saga や finally のクリーンアップを実行しません。時間を制限したクリーンアップには、協調する Worker と `request_cancellation()` を使います。クリーンアップでできることは[キャンセルのページ](/docs/features/cancel-and-terminate)を参照してください。実行を続けたままワークフローの一部をキャンセルするには、[キャンセルスコープ](/docs/features/cancel-and-terminate#cancellation-scopes)を使います。
 
 ### 現在のワークフローの識別情報 {#workflow-identity}
 
@@ -870,7 +870,7 @@ continue-as-new で明示的に引き継ぎます。独立したストリーム�
 
 ### アクティビティの再試行とタイムアウト {#activity-retries-and-timeouts}
 
-Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。リトライポリシーがなければ、アクティビティの[試行は 1 回](./activity-options.md#default-attempts)です。
+Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](../defining-workflows/activities.md#options)を参照してください。リトライポリシーがなければ、アクティビティの[試行は 1 回](../defining-workflows/activities.md#options)です。
 
 アクティビティ呼び出しに、既定の単一試行とは異なる再試行上限や期限が必要な場合、`ctx.schedule_activity(...)` の `ActivityRetryPolicy` とタイムアウトのキーワード引数を使います。
 
@@ -1095,7 +1095,7 @@ Server のアクティビティ ID を作りません。
 サービスがキーを尊重することを確認します。実行 ID は公開メタデータであり、有効な
 claim の証明でも外部への副作用の認可でもありません。認証情報、現在の試行の
 fencing、結果の照合を維持してください。
-共通の冪等性契約は[実行保証](../constraints/execution-guarantees.md#service-activity-identity)
+共通の冪等性契約は[実行保証](../constraints/execution-guarantees.md#default-idempotency-surfaces)
 を参照してください。
 
 #### 受信した再試行ポリシーと元の試行回数 {#activity-retry-metadata}
@@ -1390,7 +1390,7 @@ worker = Worker(
 
 ### Worker セッション {#worker-sessions}
 
-複数のリモートアクティビティが順番に同じ Worker のローカルリソースを使う場合は、`WorkerSessionOptions` を使用します。[ポータブルなアフィニティのバージョン要件](./portable-worker-affinity.md)を参照してください。ワークフローの各実行で一意の `job_id` を使い、新しい実行で終端状態のセッション ID を再利用しないようにします。
+複数のリモートアクティビティが順番に同じ Worker のローカルリソースを使う場合は、`WorkerSessionOptions` を使用します。[Worker セッション](../features/worker-sessions.md)を参照してください。ワークフローの各実行で一意の `job_id` を使い、新しい実行で終端状態のセッション ID を再利用しないようにします。
 
 以下のキャッシュは破棄可能です。各アクティビティは永続化された業務入力から再構築できるため、交代した保持者が前のプロセスのメモリに依存することはありません。
 

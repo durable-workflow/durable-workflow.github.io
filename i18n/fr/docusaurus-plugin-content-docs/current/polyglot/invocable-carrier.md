@@ -75,7 +75,7 @@ sur la file de tâches où le workflow planifie l'activité. Le worker interroge
 le Server comme n'importe quel autre worker, la politique de nouvelle tentative
 et les délais propres à l'activité s'appliquent, et les identifiants du
 service restent auprès du worker. Consultez
-[Options d’activité selon le SDK](./activity-options.md).
+[Options d’activité selon le SDK](../defining-workflows/activities.md#options).
 
 ## Interfaces associées {#related-surfaces}
 

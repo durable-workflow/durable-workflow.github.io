@@ -632,7 +632,7 @@ Continue with the [TypeScript SDK guide](/docs/polyglot/typescript/).
 In every tab, the activity gets 10 seconds for one attempt and up to three
 attempts. Set both on your own activities. Without a retry policy, an activity
 is tried once, and one failure or one lost worker ends the workflow. Read
-[Activity options](/docs/polyglot/activity-options/) before you retry something
+[Activity options](/docs/defining-workflows/activities/#options) before you retry something
 that must not happen twice.
 
 ## 3. See the run in your browser {#waterline}

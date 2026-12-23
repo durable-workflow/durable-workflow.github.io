@@ -51,7 +51,7 @@ worker:
 A worker heartbeats long tasks. If the lease on a workflow task expires, the
 Server offers the task to another worker. If the lease on an activity expires,
 that attempt is used up, and the Server schedules another only if the
-[retry policy](./polyglot/activity-options.md#default-attempts) allows it. See the
+[retry policy](./defining-workflows/activities.md#options) allows it. See the
 [Worker Protocol](./polyglot/worker-protocol.md) for the wire contract.
 
 ## Replay {#replay}
@@ -210,11 +210,11 @@ different worker.
   state from history and runs the deterministic workflow code again. Replay
   doesn't repeat external effects.
 - **Activities can run more than once.** The retry policy sets how many attempts
-  an activity gets: [one, unless you set more](./polyglot/activity-options.md#default-attempts).
+  an activity gets: [one, unless you set more](./defining-workflows/activities.md#options).
 - **Activity identity is durable.** `activity_execution_id` names one logical
   activity across retries, and `activity_attempt_id` names one try. Use
   `activity_execution_id` as the default idempotency key for remote systems.
 
-See [Execution Guarantees and Idempotency](./constraints/execution-guarantees.md),
-the [Activity Execution Model](./features/activity-execution-model.md) and
+See [Execution Guarantees](./constraints/execution-guarantees.md),
+[Activities](./defining-workflows/activities.md) and
 [Failures and Recovery](./failures-and-recovery.md) for the full contract.

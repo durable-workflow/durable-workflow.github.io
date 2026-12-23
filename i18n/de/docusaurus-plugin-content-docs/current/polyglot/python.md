@@ -81,9 +81,10 @@ Konstruktorsignaturen, Rückgabetypen, Ausnahmeklassen und Metriknamen stehen
 in der generierten [Python-SDK-API-Referenz](https://python.durable-workflow.com/).
 
 Ein Worker kann aktuelle Historien im Speicher halten und spart so erneutes
-Abspielen. Diese Sticky-Ausführung ist ausgeschaltet, bis Sie sie für jeden Worker
-einschalten. Siehe [Portable Worker-Affinität](/docs/polyglot/portable-worker-affinity)
-und den [Python-Leitfaden mit ausführbarem Beispiel](https://python.durable-workflow.com/guides/sticky-execution/).
+Abspielen. Diese Sticky-Ausführung ist ausgeschaltet, bis Sie sie für jeden
+Worker einschalten. Siehe [Sticky Execution](/docs/features/sticky-execution)
+und den [Python-Leitfaden mit ausführbarem
+Beispiel](https://python.durable-workflow.com/guides/sticky-execution/).
 
 ## Client-API-Referenz {#client-api-reference}
 
@@ -343,10 +344,10 @@ Beide Operationen schließen den Server-Lauf sofort mit unterschiedlichen
 terminalen Ergebnissen. `cancel_workflow` stellt keine kooperative Anfrage an
 Workflow-Code zu und führt keine Saga-/finally-Bereinigung aus. Verwenden Sie
 `request_cancellation()` mit kooperierenden Workern für begrenzte
-Workflow-Bereinigung. [Kooperativer Abbruch](/docs/polyglot/cancellation)
-erklärt Operationsrichtlinien, Überwachung und Wiederherstellung. Um einen Teil
-eines Workflows abzubrechen, während der Lauf weitergeht, verwenden Sie einen
-[Abbruchbereich](/docs/polyglot/cancellation#cancellation-scopes).
+Workflow-Bereinigung. Was die Bereinigung tun kann, beschreibt die [Seite zum
+Abbrechen](/docs/features/cancel-and-terminate). Um einen Teil eines Workflows
+abzubrechen, während der Lauf weitergeht, verwenden Sie einen
+[Abbruchbereich](/docs/features/cancel-and-terminate#cancellation-scopes).
 
 ### Identität des aktuellen Workflows {#workflow-identity}
 
@@ -1082,7 +1083,7 @@ Wiederholte Lesevorgänge von `ctx.replay_now()` zwischen dauerhaften Schritten 
 
 ### Aktivitätswiederholungen und -Timeouts {#activity-retries-and-timeouts}
 
-Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](./activity-options.md#default-remote-activity-deadline). Ohne Wiederholungsrichtlinie bekommt eine Aktivität [einen Versuch](./activity-options.md#default-attempts).
+Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](../defining-workflows/activities.md#options). Ohne Wiederholungsrichtlinie bekommt eine Aktivität [einen Versuch](../defining-workflows/activities.md#options).
 
 Verwenden Sie `ActivityRetryPolicy` und Timeout-Schlüsselwortargumente an
 `ctx.schedule_activity(...)`, wenn ein Aufruf ein anderes Wiederholungsbudget
@@ -1359,7 +1360,7 @@ stellen Sie sicher, dass der nachgelagerte Dienst den Schlüssel berücksichtigt
 Eine Ausführungs-ID ist öffentliche Metainformation, kein Nachweis eines aktiven
 Claims und keine Berechtigung für einen externen Effekt. Behalten Sie
 Zugangsdaten, Fencing des aktuellen Versuchs und Ergebnisabgleich bei. Siehe
-[Ausführungsgarantien](../constraints/execution-guarantees.md#service-activity-identity)
+[Ausführungsgarantien](../constraints/execution-guarantees.md#default-idempotency-surfaces)
 für den gemeinsamen Idempotenzvertrag.
 
 #### Empfangene Wiederholungsrichtlinie und ursprünglicher Versuch {#activity-retry-metadata}
@@ -1696,7 +1697,7 @@ Vorhandensein aller Hooks erzwingen sollen.
 
 ### Worker-Sessions {#worker-sessions}
 
-Verwenden Sie `WorkerSessionOptions`, wenn aufeinanderfolgende Remote-Activities eine lokale Ressource desselben Workers brauchen. Siehe die [Versionsanforderungen für portable Affinität](./portable-worker-affinity.md). Verwenden Sie pro Workflow-Ausführung eine eindeutige `job_id`, damit ein neuer Lauf keine Session-ID im Endzustand wiederverwendet.
+Verwenden Sie `WorkerSessionOptions`, wenn aufeinanderfolgende Remote-Activities eine lokale Ressource desselben Workers brauchen. Siehe [Worker-Sitzungen](../features/worker-sessions.md). Verwenden Sie pro Workflow-Ausführung eine eindeutige `job_id`, damit ein neuer Lauf keine Session-ID im Endzustand wiederverwendet.
 
 Der folgende Cache ist verwerfbar. Jede Activity kann ihn aus dauerhaft gespeicherten Geschäftseingaben neu aufbauen. Ein neuer Inhaber hängt daher nicht vom Speicher des vorherigen Prozesses ab:
 

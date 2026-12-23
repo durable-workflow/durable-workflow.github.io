@@ -77,7 +77,7 @@ tareas en la que el workflow planifica la actividad. El worker hace sondeo al
 Server como cualquier otro worker, se aplican la política de reintentos y los
 plazos propios de la actividad, y las credenciales del servicio permanecen en el
 worker. Consulta
-[Opciones de actividad entre SDKs](./activity-options.md).
+[Opciones de actividad entre SDKs](../defining-workflows/activities.md#options).
 
 ## Interfaces relacionadas {#related-surfaces}
 

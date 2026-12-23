@@ -33,8 +33,8 @@ Die Beispiele zeigen für jedes Muster den Workflow- oder Client-Code. Um eines 
 Drei Regeln gelten für alle Muster auf dieser Seite:
 
 - **Abgeschlossene Schritte werden nicht wiederholt.** Der Server zeichnet das Ergebnis jeder Aktivität auf. Nach einem Absturz wird der Workflow erneut abgespielt, liest die aufgezeichneten Ergebnisse und macht beim ersten Schritt weiter, der noch keines hat.
-- **Der Schritt, der gerade lief, kann noch einmal laufen.** Eine Aktivität kann wiederholt werden, obwohl sie ihre Arbeit schon erledigt hat. Verwenden Sie die [Aktivitätsausführungs-ID](./constraints/execution-guarantees.md#service-activity-identity) überall dort als Idempotenzschlüssel, wo eine Wiederholung schaden würde.
-- **Legen Sie für jede Aktivität, die gefahrlos wiederholbar ist, eine Wiederholungsrichtlinie fest.** Ohne [Wiederholungsrichtlinie](./polyglot/activity-options.md#default-attempts) bekommt eine Aktivität genau einen Versuch. Schlägt er fehl oder stirbt der Worker, schlägt die Aktivität fehl und mit ihr der Lauf, sofern Ihr Code das nicht behandelt. Einige Beispiele hier lassen die Richtlinie weg, um kurz zu bleiben.
+- **Der Schritt, der gerade lief, kann noch einmal laufen.** Eine Aktivität kann wiederholt werden, obwohl sie ihre Arbeit schon erledigt hat. Verwenden Sie die [Aktivitätsausführungs-ID](./constraints/execution-guarantees.md#default-idempotency-surfaces) überall dort als Idempotenzschlüssel, wo eine Wiederholung schaden würde.
+- **Legen Sie für jede Aktivität, die gefahrlos wiederholbar ist, eine Wiederholungsrichtlinie fest.** Ohne [Wiederholungsrichtlinie](./defining-workflows/activities.md#options) bekommt eine Aktivität genau einen Versuch. Schlägt er fehl oder stirbt der Worker, schlägt die Aktivität fehl und mit ihr der Lauf, sofern Ihr Code das nicht behandelt. Einige Beispiele hier lassen die Richtlinie weg, um kurz zu bleiben.
 
 ## Freigaben mit Frist {#approval-with-deadline}
 
@@ -246,7 +246,7 @@ export const expenseApproval = defineWorkflow(
 
 Ihre Freigabeseite sendet das Signal `decide`, wenn jemand auf eine Schaltfläche klickt. Prüfen Sie vorher, wer da klickt: Der Name in einem Signal ist nur ein Datenwert.
 
-**Mehr dazu:** [Signale](./features/signals.md) · [Signal + Timer](./features/signal+timer.md) · [Wer ein Signal senden darf](./features/signals.md#sender-identity-and-authorization)
+**Mehr dazu:** [Signale](./features/signals.md) · [Auf eine Bedingung warten](./features/condition-waits.md) · [Wer ein Signal senden darf](./features/signals.md#sender-identity-and-authorization)
 
 ## KI-Agentenschleifen, die weiterlaufen {#ai-agent-loop}
 
@@ -702,7 +702,7 @@ Was an die Stelle Ihrer bisherigen Abfragen tritt:
 | `status` einer Zeile lesen | [Den Status des Laufs lesen](./defining-workflows/workflow-status.md) oder per [Abfrage](./features/queries.md) die fachliche Phase ermitteln |
 | Alle Zeilen in einem Zustand auflisten | Läufe nach einem [Suchattribut](./features/search-attributes.md) filtern |
 | Eine hängende Zeile von Hand korrigieren | Die Historie des Laufs lesen, dann [Repair oder Redrive](./failures-and-recovery.md) verwenden |
-| Verhindern, dass zwei Aufräumjobs dieselbe Zeile greifen | Nichts zu tun: Zu einer [Workflow-ID](./defining-workflows/workflow-id.md) gibt es nur einen offenen Lauf |
+| Verhindern, dass zwei Aufräumjobs dieselbe Zeile greifen | Nichts zu tun: Zu einer [Workflow-ID](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids) gibt es nur einen offenen Lauf |
 
 Geschäftsdaten gehören weiterhin in Ihre eigenen Tabellen. Die Historie eines Workflows protokolliert den Prozess, und die [Aufbewahrung](./retention.md) entfernt sie einige Zeit nach dem Ende des Laufs. Für einen einfachen nächtlichen Job, der an keinem Datensatz hängt, ist Cron nach wie vor eine gute Wahl, ebenso ein [Zeitplan](./features/schedules.md).
 
@@ -1064,7 +1064,7 @@ export async function reportStatus(client: Client, reportId: string): Promise<st
 Worauf Sie achten sollten:
 
 - **Der Worker muss irgendwo dauerhaft laufen.** Ein Worker fragt den Server ständig nach Arbeit. Betreiben Sie ihn also dort, wo ein Prozess am Leben bleiben kann: in einem Container, auf einer VM oder in Kubernetes. Die Funktion bleibt serverless, der Worker nicht.
-- **Eine wiederholte Anfrage ist sicher, solange der Bericht offen ist.** `use-existing` gibt den offenen Lauf zurück, statt einen zweiten zu starten. Ist dieser Lauf geschlossen, wird dieselbe ID abgelehnt. Siehe [Workflow-ID](./defining-workflows/workflow-id.md).
+- **Eine wiederholte Anfrage ist sicher, solange der Bericht offen ist.** `use-existing` gibt den offenen Lauf zurück, statt einen zweiten zu starten. Ist dieser Lauf geschlossen, wird dieselbe ID abgelehnt. Siehe [Workflow-ID](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids).
 - **Geben Sie langen Aktivitäten einen Heartbeat,** damit ein toter Worker schnell auffällt. Siehe [Heartbeats](./features/heartbeats.md).
 - **Erledigt ein anderes System die langsame Arbeit,** übermitteln Sie den Auftrag in einer kurzen Aktivität und warten Sie auf den Rückruf als Signal. Siehe [Externen Status abfragen](./polyglot/polling-patterns.md).
 
@@ -1073,6 +1073,6 @@ Worauf Sie achten sollten:
 - [Schritte parallel ausführen](./features/concurrency.md) und die Ergebnisse einsammeln.
 - [Einen großen Prozess](./features/child-workflows.md) in Kind-Workflows aufteilen.
 - [Einen Workflow nach Zeitplan ausführen](./features/schedules.md).
-- [Viele Ereignisse in kurzer Zeit](./features/debouncing.md) zu einer Aktion zusammenfassen.
+- [Viele Ereignisse in kurzer Zeit](./polyglot/polling-patterns.md#quiet-window) zu einer Aktion zusammenfassen.
 
 Sie sind nicht sicher, ob Sie überhaupt einen Workflow brauchen? Lesen Sie [Queues und Workflows im Vergleich](./queues-vs-workflows.md).

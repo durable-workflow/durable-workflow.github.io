@@ -570,7 +570,7 @@ dw debug workflow order-2
 
 ## 下一步 {#next-steps}
 
-- [活动选项](./polyglot/activity-options.md)：所有超时和重试设置。
+- [活动选项](./defining-workflows/activities.md#options)：所有超时和重试设置。
 - [故障与恢复](./failures-and-recovery.md)：出现故障时会发生什么，以及如何在代码中处理。
 - [工作流约束](./constraints/workflow-constraints.md)：工作流代码中不能做的事，例如读取时钟。
 - 你所用语言的指南：[Go](./polyglot/go.md)、[PHP](./polyglot/php.md)、[Python](./polyglot/python.md)、[Rust](./polyglot/rust.md)、[TypeScript](./polyglot/typescript.md)。

@@ -305,7 +305,7 @@ Such a step registers no compensation, so the saga doesn't undo it.
 Handle that case at the activity boundary:
 
 - give each forward activity a stable idempotency key, such as the
-  [logical activity execution ID](../constraints/execution-guarantees.md#service-activity-identity)
+  [logical activity execution ID](../constraints/execution-guarantees.md#default-idempotency-surfaces)
   or a business key, so that retries don't repeat the effect;
 - when a forward step fails after it may have taken effect, catch the failure
   and call an activity that looks the effect up by that key and undoes it if
@@ -337,7 +337,7 @@ after its shipment workflow completed, needs its own workflow:
 2. Start a compensating workflow when the request arrives, with a workflow ID
    derived from the business key, such as `refund-order-1042`, so that a
    repeated request is refused as a duplicate instead of compensating twice.
-   See [Workflow IDs](../defining-workflows/workflow-id.md).
+   See [Workflow IDs](../defining-workflows/starting-workflows.md#instance-ids-and-run-ids).
 3. In that workflow, run the compensation activities in reverse order, each
    idempotent and keyed by the business ID.
 

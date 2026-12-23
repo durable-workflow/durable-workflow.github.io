@@ -602,7 +602,7 @@ nombre.
 
 ## Siguientes pasos {#next-steps}
 
-- [Opciones de actividad](./polyglot/activity-options.md): todos los timeouts y
+- [Opciones de actividad](./defining-workflows/activities.md#options): todos los timeouts y
   ajustes de reintento.
 - [Fallos y recuperación](./failures-and-recovery.md): qué ocurre cuando algo se
   rompe y cómo lo gestionas en el código.

@@ -218,7 +218,7 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 
 Dê a cada atividade um limite de tempo e uma política de retentativa, como acima.
 Sem uma política, ela é tentada uma única vez, e uma falha ou um worker perdido
-encerra o workflow. Consulte [Opções de atividade](./activity-options.md).
+encerra o workflow. Consulte [Opções de atividade](../defining-workflows/activities.md#options).
 
 Devolva imediatamente o erro de cada operação durável. O SDK usa esse erro para
 suspender o workflow na operação e retomá-lo na próxima tarefa.
@@ -536,7 +536,7 @@ condição não pode receber cancelamento.
 
 ## Atividades {#activities}
 
-A partir do Native Server 3.35.0, atividades remotas recém-agendadas sem prazo de início à conclusão, de agendamento à conclusão ou de heartbeat têm um prazo padrão de uma hora por tentativa. Consulte a [configuração do namespace e as regras de prazo](./activity-options.md#default-remote-activity-deadline). Sem uma política de novas tentativas, uma atividade tem [uma única tentativa](./activity-options.md#default-attempts).
+A partir do Native Server 3.35.0, atividades remotas recém-agendadas sem prazo de início à conclusão, de agendamento à conclusão ou de heartbeat têm um prazo padrão de uma hora por tentativa. Consulte a [configuração do namespace e as regras de prazo](../defining-workflows/activities.md#options). Sem uma política de novas tentativas, uma atividade tem [uma única tentativa](../defining-workflows/activities.md#options).
 
 Uma atividade é uma função Go comum que recebe um `context.Context` e uma
 struct de entrada. Ela pode fazer I/O, chamar outros serviços e bloquear.
@@ -607,7 +607,7 @@ receipt, err := workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{Or
 limite zero deixa esse prazo a cargo do Server, e tempos limite e intervalos
 entre tentativas diferentes de zero precisam ser segundos inteiros.
 `MaxAttempts` conta todas as tentativas, e zero significa uma.
-[Opções de atividade entre SDKs](./activity-options.md) relaciona cada campo
+[Opções de atividade entre SDKs](../defining-workflows/activities.md#options) relaciona cada campo
 aos outros SDKs.
 
 ## Atividades locais {#local-activities}
@@ -1311,19 +1311,20 @@ handle, receipt, err := client.SignalWithStart(ctx, sdk, ProcessOrder,
 
 `receipt.StartOutcome` é `client.StartOutcomeStartedNew` ou
 `client.StartOutcomeReturnedExistingActive`, e o handle seleciona a execução
-que recebeu o sinal. As `StartOptions` incorporadas aceitam as mesmas
-[opções de início](#start-options) que `client.Start`. Os timeouts, o memo e
-os atributos de busca valem apenas para uma execução que esta chamada inicia;
-uma execução reutilizada mantém os seus. Um `StartOptions.DuplicatePolicy`
-definido preenche um `OpenRunPolicy` vazio, e os dois precisam concordar
-quando ambos estão definidos. `OpenRunPolicy: client.OpenRunFail` recusa uma
-execução aberta com `instance_already_started`. Uma execução encerrada é recusada com
-`run_not_active`, a menos que `ClosedRunPolicy` seja `client.ClosedRunStartNew`,
-que inicia uma nova execução e informa a encerrada em `receipt.ClosedRunID`.
-Defina `RequestID` para que as novas tentativas sejam seguras: uma nova
-tentativa com a mesma chave devolve o recibo original com `Retained`
-definido. Exige um Server que anuncie `signal_with_start`. Consulte
-[Signal-with-start e sinais entre workflows](./workflow-signals.md).
+que recebeu o sinal. As `StartOptions` incorporadas aceitam as mesmas [opções
+de início](#start-options) que `client.Start`. Os timeouts, o memo e os
+atributos de busca valem apenas para uma execução que esta chamada inicia; uma
+execução reutilizada mantém os seus. Um `StartOptions.DuplicatePolicy` definido
+preenche um `OpenRunPolicy` vazio, e os dois precisam concordar quando ambos
+estão definidos. `OpenRunPolicy: client.OpenRunFail` recusa uma execução aberta
+com `instance_already_started`. Uma execução encerrada é recusada com
+`run_not_active`, a menos que `ClosedRunPolicy` seja
+`client.ClosedRunStartNew`, que inicia uma nova execução e informa a encerrada
+em `receipt.ClosedRunID`. Defina `RequestID` para que as novas tentativas
+sejam seguras: uma nova tentativa com a mesma chave devolve o recibo original
+com `Retained` definido. Exige um Server que anuncie `signal_with_start`.
+Consulte [Inicie e envie um sinal em uma única
+chamada](../features/signals.md#signal-with-start).
 
 ### Sinalizar outro workflow {#signal-another-workflow}
 
@@ -1657,7 +1658,7 @@ de um escopo é recusada com o motivo
 `cancellation_scope_execution_not_supported`. Históricos de escopos
 registrados são reproduzidos com `worker.ReplayExport`. `workflowtest` v1.6.0 e
 posteriores executam o Native 3.58.0, então executam escopos. Consulte
-[escopos de cancelamento](/docs/polyglot/cancellation#cancellation-scopes) para
+[escopos de cancelamento](/docs/features/cancel-and-terminate#cancellation-scopes) para
 o comportamento comum a todos os SDKs.
 
 Para parar uma execução imediatamente, sem limpeza, cancele-a ou force o

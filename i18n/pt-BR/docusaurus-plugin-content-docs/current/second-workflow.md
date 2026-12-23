@@ -603,7 +603,7 @@ ou um tipo com outro nome.
 
 ## Próximos passos {#next-steps}
 
-- [Opções de atividade](./polyglot/activity-options.md): todos os timeouts e
+- [Opções de atividade](./defining-workflows/activities.md#options): todos os timeouts e
   configurações de retentativa.
 - [Falhas e recuperação](./failures-and-recovery.md): o que acontece quando algo
   quebra e como tratar isso no código.

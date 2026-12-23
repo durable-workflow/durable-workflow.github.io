@@ -70,7 +70,7 @@ import TabItem from '@theme/TabItem';
 - [SQS 消息定时器](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-message-timers.html)只能把消息延迟几分钟，而不是几天。需要更长的时间时，AWS 建议使用 EventBridge Scheduler。
 - [Sidekiq](https://github.com/sidekiq/sidekiq/wiki/Scheduled-Jobs) 和 [BullMQ](https://docs.bullmq.io/guide/jobs/delayed) 可以把任务安排到以后执行，但“除非对方已经回复”这部分仍然要你自己写。
 
-工作流可以等待[持久定时器](./features/timers.md)或[信号](./features/signals.md)，也可以同时等待两者，[哪个先到就用哪个](./features/signal+timer.md)。等待由 Server 保存，因此不占用 Worker。参见[带截止时间的审批](./workflow-patterns.md#approval-with-deadline)。
+工作流可以等待[持久定时器](./features/timers.md)或[信号](./features/signals.md)，也可以同时等待两者，[哪个先到就用哪个](./features/condition-waits.md#wait-with-a-time-limit)。等待由 Server 保存，因此不占用 Worker。参见[带截止时间的审批](./workflow-patterns.md#approval-with-deadline)。
 
 ### 无服务器函数的时间限制 {#serverless-timeouts}
 
@@ -484,7 +484,7 @@ try {
 
 ## 工作流解决不了什么 {#what-stays-your-job}
 
-- **活动仍然需要幂等。** 如果 Worker 扣了款，却在上报之前崩溃，上面的重试策略会把这次扣款交给另一个 Worker。[没有策略时](./polyglot/activity-options.md#default-attempts)，活动则会失败，尽管卡已经扣了款。请把[活动执行 ID](./constraints/execution-guarantees.md#service-activity-identity) 作为幂等键传给支付服务商。
+- **活动仍然需要幂等。** 如果 Worker 扣了款，却在上报之前崩溃，上面的重试策略会把这次扣款交给另一个 Worker。[没有策略时](./defining-workflows/activities.md#options)，活动则会失败，尽管卡已经扣了款。请把[活动执行 ID](./constraints/execution-guarantees.md#default-idempotency-surfaces) 作为幂等键传给支付服务商。
 - **工作流代码必须是确定性的。** SDK 通过重放工作流代码来重建状态，因此读取时钟、生成随机值和网络调用都应该放在活动里。参见[工作流约束](./constraints/workflow-constraints.md)。
 - **你要多运维一个服务。** [Server](./polyglot/server.md) 和它的数据库都需要部署、备份和升级。
 - **修改代码要小心。** 尚未关闭的运行会用你的新代码重放。参见[版本管理](./features/versioning.md)。
@@ -493,7 +493,7 @@ try {
 
 1. **先挑最让你头疼的流程。** 找那个有状态列、有定时扫表任务，运维手册里还专门写了处理办法的流程。单步任务留在队列里。
 2. **把它的步骤改成活动。** 每个任务的主体代码通常可以原样搬过来。
-3. **把步骤的顺序写成工作流。** 用你自己的数据给每次运行一个 ID，例如 `order-1042`。这样，流程尚未关闭时再次启动，会被[拒绝或复用](./defining-workflows/workflow-id.md)，而不会多出一份。
+3. **把步骤的顺序写成工作流。** 用你自己的数据给每次运行一个 ID，例如 `order-1042`。这样，流程尚未关闭时再次启动，会被[拒绝或复用](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids)，而不会多出一份。
 4. **只把新的工作交给它。** 你的 Web 应用或现有的队列任务都可以启动工作流。旧任务就让它们在原处做完。
 5. 等最后一行旧数据处理完，**删掉定时扫表任务**。
 

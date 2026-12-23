@@ -228,7 +228,7 @@ Nutzlast: `sequence`, `continued_to_run_id`, `continued_to_run_number`,
 
 Geschrieben, wenn die Ausführungs- oder Lauffrist des Laufs verstreicht: beim
 nächsten Worker-Aufruf des Laufs nach der Frist, durch den Hintergrunddurchlauf
-für Läufe mit [Timeout-Bereinigung](./cancellation.md) oder wenn die
+für Läufe mit [Timeout-Bereinigung](../features/cancel-and-terminate.md) oder wenn die
 Timeout-Bereinigung endet. Schließt den Lauf.
 
 Nutzlast: `failure_id`, `timeout_kind` (`execution_timeout` oder
@@ -313,7 +313,7 @@ Nutzlast: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 
 ## Kooperativer Abbruch {#cooperative-cancellation}
 
-Siehe [Kooperativer Abbruch](./cancellation.md).
+Siehe [Kooperativer Abbruch](../features/cancel-and-terminate.md).
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 

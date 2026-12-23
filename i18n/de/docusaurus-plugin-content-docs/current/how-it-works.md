@@ -56,7 +56,7 @@ Ein Worker sendet für lange Tasks Heartbeats. Läuft die Lease eines
 Workflow-Tasks ab, bietet der Server den Task einem anderen Worker an. Läuft die
 Lease einer Aktivität ab, ist dieser Versuch verbraucht, und der Server plant nur
 dann einen weiteren ein, wenn die
-[Wiederholungsrichtlinie](./polyglot/activity-options.md#default-attempts) das
+[Wiederholungsrichtlinie](./defining-workflows/activities.md#options) das
 erlaubt. Den Wire-Vertrag beschreibt
 das [Worker-Protokoll](./polyglot/worker-protocol.md).
 
@@ -224,7 +224,7 @@ anderen Worker übergeben kann.
   Effekte.
 - **Aktivitäten können mehr als einmal laufen.** Die Wiederholungsrichtlinie legt
   fest, wie viele Versuche eine Aktivität bekommt:
-  [einen, sofern Sie nicht mehr festlegen](./polyglot/activity-options.md#default-attempts).
+  [einen, sofern Sie nicht mehr festlegen](./defining-workflows/activities.md#options).
 - **Die Identität einer Aktivität ist dauerhaft.** `activity_execution_id`
   benennt eine logische Aktivität über alle Wiederholungen hinweg, und
   `activity_attempt_id` benennt einen einzelnen Versuch. Verwenden Sie
@@ -232,6 +232,6 @@ anderen Worker übergeben kann.
   Systeme.
 
 Den vollständigen Vertrag beschreiben
-[Ausführungsgarantien und Idempotenz](./constraints/execution-guarantees.md),
-das [Ausführungsmodell für Aktivitäten](./features/activity-execution-model.md)
-und [Fehler und Wiederherstellung](./failures-and-recovery.md).
+[Ausführungsgarantien](./constraints/execution-guarantees.md),
+[Aktivitäten](./defining-workflows/activities.md) und [Fehler und
+Wiederherstellung](./failures-and-recovery.md).

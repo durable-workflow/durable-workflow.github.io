@@ -1,87 +1,27 @@
 ---
 sidebar_position: 3
-title: ワークフローの開始
-description: Go、PHP、Python、Rust、TypeScript のクライアントから、ワークフロー ID、タスクキュー、引数、重複ポリシー、メモ、検索属性、タイムアウトを指定して Durable Workflow Server でワークフローを開始します。
+title: ワークフローを開始する
+description: Go、PHP、Python、Rust、TypeScript からワークフローを開始し、その ID を選び、ID がすでに使われているときの動作を決める方法を説明します。
 tags:
-  - authoring
-  - workflow-start
-  - visibility
+  - client
+  - workflow-id
 keywords:
   - ワークフローの開始
-  - ワークフローの重複ポリシー
-  - 永続ワークフローの開始オプション
+  - ワークフロー ID
+  - 実行 ID
+  - 重複した開始
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# ワークフローの開始 {#starting-workflows}
+# ワークフローを開始する {#starting-workflows}
 
-クライアントは、登録済みのワークフロー型の実行をタスクキュー上に作成するよう Server に
-依頼して、ワークフローを開始します。開始は、Server が実行を記録した時点ですぐに返ります。
-Worker を待つことはありません。キューをポーリングし、その型を登録している Worker なら
-どれでもワークフローを実行します。
+クライアントは、特定の型のワークフローをタスクキュー上で開始するよう Server に依頼します。呼び出しは、Server がそれを記録した時点ですぐに返ります。この時点で Worker が動いている必要はありません。
 
-## Server が記録するものと拒否するもの {#what-the-server-records-and-refuses}
+## 例 {#start-a-workflow}
 
-開始は、[コントロールプレーン](../polyglot/server-api-reference.md#workflow-control-plane)の
-`POST /api/workflows` です。受け付けられると、Server は一つのトランザクションで次のことを
-行います。
-
-- 名前空間内でワークフロー ID を予約します。リクエストが ID を指定していない場合は
-  生成します。
-- 新しい実行 ID とステータス `pending` を持つ最初の実行を作成します。
-- 開始コマンドと、`StartAccepted` および `WorkflowStarted` の履歴イベントを、型、
-  タスクキュー、エンコードされた引数、メモ、検索属性、期限とともに記録します。
-- タスクキュー上に最初のワークフロータスクを作成します。
-
-レスポンスには `workflow_id`、`run_id`、`outcome` が含まれます。`outcome` は
-`started_new`、または重複ポリシーがすでに開いている実行を返した場合は
-`returned_existing_active` です。
-
-次の場合、Server は開始を拒否し、実行を作成しません。
-
-| 拒否 | ステータスと `reason` |
-| --- | --- |
-| ワークフロー ID がすでに使われており、[重複ポリシー](#duplicate-policy)が開始を拒否する。 | `409`、`instance_already_started`。この拒否は、既存の実行に `StartRejected` イベントとしても記録されます。 |
-| ワークフロー ID が別の名前空間で予約されている。 | `409`、`workflow_id_reserved_in_namespace` |
-| タスクキュー上の稼働中の Worker がすべてドレイン中である。 | `409`、`task_queue_draining` |
-| フィールドが不正である。たとえば、[ID のルール](./workflow-id.md#user-defined-instance-ids)に反するワークフロー ID、未知の重複ポリシー、登録された型と一致しない検索属性の値など。 | `422` と、不正なフィールド |
-| リクエストボディがペイロードの上限を超えている。 | `413`、`payload_too_large` |
-
-## 重複ポリシー {#duplicate-policy}
-
-`duplicate_policy` は、ワークフロー ID がすでに使われているときの動作を決めます。どちらの
-ポリシーも、ID が未使用であれば実行を作成します。
-
-| ポリシー | ID に開いている実行がある | ID の実行が閉じている |
-| --- | --- | --- |
-| `fail`（既定） | 開始を拒否します。 | 開始を拒否します。 |
-| `use-existing` | 別の実行を開始せず、開いている実行を返します。元の引数がそのまま有効です。 | 開始を拒否します。 |
-
-どちらのポリシーも、閉じた実行を再び開いたり、実行を置き換えたりはしません。新しい実行には
-新しいワークフロー ID を使ってください。
-
-Server は、このような開始を既存の実行に記録します。拒否した開始は
-[`StartRejected`](../polyglot/history-events.md#startrejected) として、`use-existing` が開いている実行を返した開始は
-2 つ目の [`StartAccepted`](../polyglot/history-events.md#startaccepted) として記録されます。どちらも実行に
-ワークフロータスクを与えません。
-
-:::note TypeScript SDK 0.4.6 より前
-
-0.4.7 以降にアップグレードしてください。0.4.5 以前では、開始が拒否されると、開いている
-実行が止まります。それ以降、その実行のワークフロータスクは失敗します。アップグレードするまでは
-`use-existing` を使ってください。実行が開いている間は、開始が拒否されません。
-
-アップグレード後、待機中に止まった実行は自動的に続行します。開始が拒否された時点でワークフロータスクが
-実行中だった実行には、さらに `handle.repair()` が必要です。
-
-:::
-
-## ワークフローを開始する {#start-a-workflow}
-
-各例では、`orders` タスクキュー上でワークフロー ID `order-1042` を指定して
-`orders.process` を開始し、その結果を待ちます。
+各例では、ID `order-1042` で `orders.process` を開始し、結果を待ちます。
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -127,12 +67,6 @@ func StartOrder(ctx context.Context) (string, error) {
 }
 ```
 
-`client.StartOptions` は `RunTimeout` と `SearchAttributes` も受け取り、
-`handle.StartOutcome` は、開始が実行を作成したのか、開いている実行を返したのかを報告します。
-拒否された開始は、`Code` が Server の `reason` である `*client.Error` を返します。
-`sdk.StartNamed` は、名前と位置引数でワークフローを開始します。
-Go SDK ガイドの[開始オプション](../polyglot/go.md#start-options)を参照してください。
-
 </TabItem>
 <TabItem value="php" label="PHP">
 
@@ -158,11 +92,6 @@ $handle = $client->startWorkflow(
 
 $receipt = $handle->result(timeoutSeconds: 60);
 ```
-
-`startWorkflow()` は `runTimeoutSeconds` と `searchAttributes` も受け取ります。拒否された
-開始は、`reason` が Server の reason である `ServerException` をスローします。
-[ワークフローを開始して確認する](../polyglot/php.md#start-and-inspect-a-workflow)を
-参照してください。
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -194,10 +123,6 @@ async def main():
 
 asyncio.run(main())
 ```
-
-`start_workflow()` は `run_timeout_seconds` と `search_attributes` も受け取ります。
-重複による開始が拒否されると `WorkflowAlreadyStarted` が送出されます。
-[ワークフローの操作](../polyglot/python.md#workflow-operations)を参照してください。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -232,13 +157,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-`Client::start_workflow` は Server の既定の `fail` ポリシーで開始し、
-`start_workflow_with_options` は実行タイムアウトとランタイムアウト、メモ、検索属性を追加します。
-検索属性の削除は、開始が送信される前に拒否されます。拒否された開始は、ステータス `409` の
-`Error::Http` を返します。
-[Server が強制するワークフロータイムアウトを指定して開始する](../polyglot/rust.md#start-with-server-enforced-workflow-timeouts)を
-参照してください。
-
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
@@ -261,30 +179,51 @@ const handle = await client.start('orders.process', {
 console.log(handle.startOutcome, await handle.result());
 ```
 
-`client.start()` は `defineWorkflow` の参照または型名を受け取り、さらに
-`runTimeoutSeconds`、`businessKey`、`searchAttributes` も受け取ります。拒否された開始は、
-`reason` が Server の reason である `ServerError` をスローします。
-[クライアントでワークフローを開始する](../polyglot/typescript.md#client)を参照してください。
-
 </TabItem>
 </Tabs>
 
-## SDK ごとの開始オプション {#start-options-by-sdk}
+五つの SDK はすべて、[メモ](../features/memo.md)、[検索属性](../features/search-attributes.md)、ワークフロー全体の[制限時間](../features/timeouts.md)を受け取ります。1 回の呼び出しでワークフローを開始してシグナルを送る方法は、[シグナル](../features/signals.md#signal-with-start)を参照してください。
 
-| 開始フィールド | Go | PHP | Python | Rust | TypeScript |
-| --- | --- | --- | --- | --- | --- |
-| `workflow_id`、`task_queue`、引数 | あり | あり | あり | あり | あり |
-| `duplicate_policy` | あり | あり | あり | あり | あり |
-| `execution_timeout_seconds`、`run_timeout_seconds` | あり | あり | あり | あり | あり |
-| `memo` | あり | あり | あり | あり | あり |
-| `search_attributes` | あり | あり | あり | あり | あり |
-| `business_key` | なし | なし | なし | なし | あり |
+## ワークフロー ID を選ぶ {#choosing-a-caller-supplied-id}
 
-どの SDK のクライアントでもワークフロー ID は必須です。HTTP を直接呼び出す場合は省略でき、
-生成された ID をレスポンスから読み取れます。ID の選び方は[ワークフロー ID](./workflow-id.md)、
-引数については[データの受け渡し](./passing-data.md)、各フィールドについては
-[タイムアウト](../features/timeouts.md)、[メモ](../features/memo.md)、
-[検索属性](../features/search-attributes.md)を参照してください。
+ID には、`order-1042` のように、ワークフローが扱う対象にちなんだ名前を付けます。開始の要求が届いたかどうかわからないとき、プログラムは同じ要求をもう一度送れます。二つ目のワークフローができることはありません。
 
-ワークフローの開始とシグナルの配信を一つのリクエストで行うには、signal-with-start を
-使います。[シグナル](../features/signals.md)を参照してください。
+- ID は 1～128 文字で、ASCII の英字、数字、`.`、`_`、`-`、`:` を使えます。
+- ID は名前空間の中だけでなく、Server 全体で一意です。複数のアプリケーションが一つの Server を共有する場合は、先頭に接頭辞を付けてください。
+- ID は秘密ではありません。Waterline、URL、ログ、エクスポートに表示されます。名前、メールアドレス、トークンを入れないでください。
+
+## ID がすでに使われている場合 {#duplicate-policy}
+
+| 重複ポリシー | この ID のワークフローが開いている | すでに終了している |
+| --- | --- | --- |
+| `fail`（既定） | 開始は拒否されます。 | 開始は拒否されます。 |
+| `use-existing` | 開いているワークフローが返されます。新しい入力は無視されます。 | 開始は拒否されます。 |
+
+ワークフローが終了しても、その ID は再び使えるようにはなりません。`order-1042-retry` のような新しい ID を使ってください。
+
+拒否の理由は `instance_already_started` です。Python では `WorkflowAlreadyStarted` 例外になります。ほかの SDK は、Server の理由を通常のエラーで報告します。
+
+## ワークフロー ID と実行 ID {#instance-ids-and-run-ids}
+
+ワークフロー ID は、ワークフローの存続期間を通して変わりません。一つのワークフローに、連続する複数の実行があることもあります。[continue-as-new](../features/continue-as-new.md) が実行を終了し、次の実行を開始するためです。Server は実行ごとに固有の実行 ID を付けます。
+
+ワークフロー ID だけを指定すると、シグナル、クエリ、更新、キャンセルは最新の実行に送られます。ほとんどの場合、これで問題ありません。特定の実行を調べるときは、実行 ID を使います。
+
+ワークフローとそのアクティビティは、どちらの ID も読み取れます。
+
+| SDK | ワークフロー内 | アクティビティ内 |
+| --- | --- | --- |
+| Go | `ctx.WorkflowID()`、`ctx.RunID()` | `worker.ActivityInfoFromContext(ctx)` `.WorkflowID`、`.RunID` |
+| PHP | `$context->workflowId`、`$context->runId` | `$context->workflowId`、`$context->runId` |
+| Python | `ctx.workflow_id`、`ctx.run_id` | `activity.context().info` `.workflow_id`、`.run_id` |
+| Rust | `ctx.workflow_identity()?` `.workflow_id`、`.run_id` | `ctx.workflow_id()`、`ctx.run_id()` |
+| TypeScript | `ctx.workflowId`、`ctx.runId` | `ctx.info.workflowId`、`ctx.info.runId` |
+
+## その他の拒否 {#what-the-server-records-and-refuses}
+
+| 理由 | 対処 |
+| --- | --- |
+| `workflow_id_reserved_in_namespace` | 別の名前空間がその ID を使っています。別の ID を選んでください。 |
+| `task_queue_draining` | キューのすべての Worker がまもなく停止します。新しい Worker を起動するか、後でもう一度試してください。 |
+| `payload_too_large` | データの代わりに ID またはリンクを渡してください。[データの受け渡し](./passing-data.md)を参照してください。 |
+| ステータス `422` | 応答に、誤っているフィールドが示されます。 |

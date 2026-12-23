@@ -37,7 +37,7 @@ Le rôle d'appariement est responsable de :
 - conserver la tâche si la prise en charge échoue, et une tâche de workflow si
   son bail expire ou si son worker disparaît ;
 - appliquer, quand le bail d'une activité expire, sa
-  [politique de nouvelle tentative](./activity-options.md#default-attempts) :
+  [politique de nouvelle tentative](../defining-workflows/activities.md#options) :
   une nouvelle tentative s'il en reste une, un échec sinon ;
 - rendre visibles aux opérateurs les états de réveil et du travail en attente.
 

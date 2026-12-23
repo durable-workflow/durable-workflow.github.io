@@ -150,7 +150,7 @@ Aktivitätsfehlschlag.
 Der Server begrenzt außerdem jede HTTP-Anfrage vor allen oben genannten
 Prüfungen. Ein Anfragetext über `DW_MAX_PAYLOAD_BYTES` (2 MiB) wird mit `413`
 und `reason: "payload_too_large"` abgelehnt, und Feldgrenzen wie die
-[Workflow-ID mit 128 Zeichen](../defining-workflows/workflow-id.md#user-defined-instance-ids)
+[Workflow-ID mit 128 Zeichen](../defining-workflows/starting-workflows.md#choosing-a-caller-supplied-id)
 werden mit `422` abgelehnt. Die aktuellen Werte werden unter `limits` in
 `GET /api/cluster/info` veröffentlicht. Siehe die
 [Server-Anfragereferenz](../polyglot/server-config-reference.md#server-request-boundary-limits)

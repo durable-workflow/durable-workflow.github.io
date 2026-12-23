@@ -274,6 +274,6 @@ fake 会记录启动、信号、查询、更新、结果等待和取消。它使
 ## 参考 {#reference}
 
 - [Rust SDK 指南](./rust.md)
-- [各 SDK 的活动选项](./activity-options.md)
+- [各 SDK 的活动选项](../defining-workflows/activities.md#options)
 - [Rust API 参考](https://rust.durable-workflow.com/)
 - [`durable-workflow-laravel` 源代码和 README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)

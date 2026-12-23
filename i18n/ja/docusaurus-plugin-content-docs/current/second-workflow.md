@@ -570,7 +570,7 @@ dw debug workflow order-2
 
 ## 次のステップ {#next-steps}
 
-- [アクティビティオプション](./polyglot/activity-options.md)：すべてのタイムアウトとリトライの設定。
+- [アクティビティオプション](./defining-workflows/activities.md#options)：すべてのタイムアウトとリトライの設定。
 - [障害と復旧](./failures-and-recovery.md)：何かが壊れたときに起きることと、コードでの対処方法。
 - [ワークフローの制約](./constraints/workflow-constraints.md)：時計の読み取りなど、ワークフローコードでしてはいけないこと。
 - 言語別のガイド：[Go](./polyglot/go.md)、[PHP](./polyglot/php.md)、[Python](./polyglot/python.md)、[Rust](./polyglot/rust.md)、[TypeScript](./polyglot/typescript.md)。

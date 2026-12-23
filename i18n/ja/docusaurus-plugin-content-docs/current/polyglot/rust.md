@@ -496,9 +496,9 @@ pub fn register_charge(worker: &mut Worker) {
 
 旧 Server がこれらのフィールドを省略した場合、値は `None` のままです。欠けた論理アクティビティ ID を試行ごとの task ID、attempt ID、試行番号で代用しないでください。再試行時にキーが変わってしまいます。インラインの local activity には実際の親 workflow/run ID が渡ることがありますが、Server がコマンドを記録する前には Server の activity execution ID がありません。Server を使わないアクティビティテストにも受信した claim 識別子はありません。
 
-安定したキーで副作用の重複を防げるのは、外部システムがそのキーを尊重する場合だけです。[リトライポリシー](./activity-options.md#default-attempts)によって、アクティビティが再び実行されることは引き続きあります。この API は外部処理の exactly-once、heartbeat 進捗の復元、再開可能なアクティビティ checkpoint を提供しません。
+安定したキーで副作用の重複を防げるのは、外部システムがそのキーを尊重する場合だけです。[リトライポリシー](../defining-workflows/activities.md#options)によって、アクティビティが再び実行されることは引き続きあります。この API は外部処理の exactly-once、heartbeat 進捗の復元、再開可能なアクティビティ checkpoint を提供しません。
 
-[ActivityContext の識別子メソッド](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id)を参照してください。共通の冪等性契約は[実行保証](../constraints/execution-guarantees.md#service-activity-identity)にあります。
+[ActivityContext の識別子メソッド](https://rust.durable-workflow.com/durable_workflow/struct.ActivityContext.html#method.activity_execution_id)を参照してください。共通の冪等性契約は[実行保証](../constraints/execution-guarantees.md#default-idempotency-surfaces)にあります。
 
 ## 上限付きの失敗レポート {#bounded-failure-reports}
 
@@ -591,7 +591,7 @@ match ctx.activity("ledger.post", json!([entry])).await {
 
 ## アクティビティ再試行のバックオフ {#activity-retry-backoff}
 
-Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。リトライポリシーがなければ、アクティビティの[試行は 1 回](./activity-options.md#default-attempts)です。
+Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](../defining-workflows/activities.md#options)を参照してください。リトライポリシーがなければ、アクティビティの[試行は 1 回](../defining-workflows/activities.md#options)です。
 
 `ActivityRetryPolicy::new(max_attempts)` は、最初の試行を含む総試行回数を数えます。
 `exponential_backoff(initial, coefficient, maximum_interval)` に `None` を渡すと、
@@ -636,7 +636,7 @@ Server はコールドリプレイのために終了結果を記録します。�
 
 キャッシュはワークフロー、実行、ビルドの ID を使います。Worker 交換、期限切れ、追い出し、不正な履歴カーソルでは、完全な永続履歴へフォールバックします。終了したワークフローと停止した Worker はエントリーを破棄します。ワークフローコードは空のキャッシュでも正しくリプレイする必要があります。
 
-[設定リファレンス](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)、[実行可能な例](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)、[ポータブル Worker アフィニティガイド](./portable-worker-affinity.md)を参照してください。
+[設定リファレンス](https://rust.durable-workflow.com/durable_workflow/struct.StickyCacheOptions.html)、[実行可能な例](https://github.com/durable-workflow/sdk-rust/blob/3.4.0/examples/sticky_execution.rs)、[スティッキー実行](../features/sticky-execution.md)を参照してください。
 
 ## リリース済みリポジトリ例の準備 {#prepare-the-released-repository-example}
 
@@ -857,7 +857,7 @@ SDK が時刻を証明できない場合は `Error::ReplayClockUnavailable` を�
 | ネットワーク、ファイルシステム、変化する外部 I/O | 登録済みのアクティビティ。 |
 | デプロイ時に既存コマンドの順序を変更 | 安定した `ctx.get_version(...)` 分岐を使い、記録済み履歴でテストします。 |
 
-アクティビティの外部副作用には引き続き冪等性が必要です。決定性だけでは、支払いやファイル書き込みの重複は安全になりません。[冪等性と決定性](../constraints/idempotent-vs-deterministic.md)を参照してください。
+アクティビティの外部副作用には引き続き冪等性が必要です。決定性だけでは、支払いやファイル書き込みの重複は安全になりません。[実行保証](../constraints/execution-guarantees.md)を参照してください。
 
 ## オフラインテストとリプレイ {#offline-testing-and-replay}
 
@@ -950,7 +950,7 @@ Ok(())
 
 ## キャンセル、終了、終了結果の処理 {#cancel-terminate-and-handle-terminal-outcomes}
 
-`cancel_workflow` と `terminate_workflow` はともに実行を即時に閉じます。異なる終了結果を記録しますが、どちらもワークフローコードにクリーンアップを依頼しません。時間を制限したワークフロークリーンアップには、協調する Worker と `request_cancellation()` を使います。操作ポリシー、監督、復旧は[協調キャンセルガイド](/docs/polyglot/cancellation)を参照してください。実行を続けたままワークフローの一部をキャンセルするには、[キャンセルスコープ](/docs/polyglot/cancellation#cancellation-scopes)を使います。
+`cancel_workflow` と `terminate_workflow` はともに実行を即時に閉じます。異なる終了結果を記録しますが、どちらもワークフローコードにクリーンアップを依頼しません。時間を制限したワークフロークリーンアップには、協調する Worker と `request_cancellation()` を使います。クリーンアップでできることは[キャンセルのページ](/docs/features/cancel-and-terminate)を参照してください。実行を続けたままワークフローの一部をキャンセルするには、[キャンセルスコープ](/docs/features/cancel-and-terminate#cancellation-scopes)を使います。
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

@@ -58,7 +58,7 @@ Worker 可以不再在每个响应中接收该对象。它在 Worker 平面请�
 - `query_tasks`：服务器为外部运行时路由的工作流查询任务。
 - `non_retryable_failures`：工作流和活动的失败元数据支持。
 
-轮询前，每个 Worker 必须通过 `POST /api/worker/register` 注册命名空间、任务队列、运行时、支持的类型键和本地容量。[命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)参考规定了注册负载和按角色限定权限的认证契约。这些操作背后的就绪任务发现和租约分配契约见[任务匹配与派发](/docs/polyglot/task-matching-dispatch)。多个持久步骤间的活动亲和性见[支持矩阵](/docs/polyglot/portable-worker-affinity/)中的 Worker 会话。
+轮询前，每个 Worker 必须通过 `POST /api/worker/register` 注册命名空间、任务队列、运行时、支持的类型键和本地容量。[命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)参考规定了注册负载和按角色限定权限的认证契约。这些操作背后的就绪任务发现和租约分配契约见[任务匹配与派发](/docs/polyglot/task-matching-dispatch)。要在同一个 Worker 上运行多个活动，参见 [Worker 会话](/docs/features/worker-sessions/)。
 
 `runtime` 是 Worker 所基于的 SDK 的名称：`go`、`php`、`python`、`rust` 或 `typescript`。Native Server 3.74.0 及更高版本还接受 `other`，用于不使用 SDK 编写的 Worker。任何 Worker 都可以添加 `runtime_detail`，即最多 128 个字符的自由文本：
 
@@ -73,7 +73,7 @@ Worker 列表、任务队列详情和 Waterline 会在运行时旁边显示该�
 Worker 传输采用至少一次的分布式协调，不保证恰好一次投递：
 
 - 工作流任务重放从已提交历史重建状态，不是工作流级重试
-- 活动任务租约过期时，这次尝试就用掉了，只有[重试策略](./activity-options.md#default-attempts)允许时，Server 才会调度另一次尝试
+- 活动任务租约过期时，这次尝试就用掉了，只有[重试策略](../defining-workflows/activities.md#options)允许时，Server 才会调度另一次尝试
 - 所属尝试已经关闭时，迟到的完成或失败报告可能作为过期报告被拒绝
 
 Worker 或载体访问其他系统时，默认使用 `activity_execution_id` 作为远程幂等键。只有下游系统必须区分同一逻辑活动执行的不同尝试时，才使用 `activity_attempt_id`。
@@ -285,7 +285,7 @@ Native Server 以 `outcome: "waiting_for_history"` 应答，记录该任务携�
 Worker 重新注册时：
 
 - 它的工作流任务会立即返回队列。
-- 正在运行的活动会保留其租约。在租约结束之前，Worker 可以使用认领该活动时的令牌或新令牌来上报和续租。如果租约结束时仍没有结果，则由[重试策略](./activity-options.md#default-attempts)决定。
+- 正在运行的活动会保留其租约。在租约结束之前，Worker 可以使用认领该活动时的令牌或新令牌来上报和续租。如果租约结束时仍没有结果，则由[重试策略](../defining-workflows/activities.md#options)决定。
 
 :::note Server 3.74.0 及更早版本
 
@@ -389,11 +389,11 @@ Server 在 `server_capabilities.supported_workflow_task_commands` 中列出它�
 
 策略在调度活动时记录。请保留该活动已记录的延迟，包括使用较新 SDK 进行重放时。不要根据新的默认值重新计算。
 
-`start_child_workflow` 接受可选的 `parent_close_policy`、`retry_policy`、`execution_timeout_seconds` 和 `run_timeout_seconds` 字段。`parent_close_policy` 为 `abandon`、`request_cancel`、`request_cancellation` 或 `terminate` 之一。`request_cancel` 立即关闭子工作流；`request_cancellation` 携带原始取消标识和截止时间请求协作式清理，参见[协作式取消](/docs/polyglot/cancellation)。子工作流重试策略使用与活动相同的 `max_attempts`、`backoff_seconds` 和 `non_retryable_error_types` 对象结构。重试退避在子运行失败后应用；无效子工作流启动命令属于协议错误，不消耗子工作流重试次数。
+`start_child_workflow` 接受可选的 `parent_close_policy`、`retry_policy`、`execution_timeout_seconds` 和 `run_timeout_seconds` 字段。`parent_close_policy` 为 `abandon`、`request_cancel`、`request_cancellation` 或 `terminate` 之一。`request_cancel` 立即关闭子工作流；`request_cancellation` 携带原始取消标识和截止时间请求协作式清理，参见[协作式取消](/docs/features/cancel-and-terminate)。子工作流重试策略使用与活动相同的 `max_attempts`、`backoff_seconds` 和 `non_retryable_error_types` 对象结构。重试退避在子运行失败后应用；无效子工作流启动命令属于协议错误，不消耗子工作流重试次数。
 
 `complete_update` 在 Worker 应用更新处理器后，关闭 `update_id` 指定的已接受更新。它的 `result` 使用与工作流完成结果相同的 `{codec, blob}` 封装。`fail_update` 将已接受更新关闭为失败，除必填 `message` 外，还接受可选的 `exception_class`、`exception_type` 和 `non_retryable` 字段。
 
-符合条件的信号会在成功[关闭](../features/signals.md#acceptance-and-closure)前获得一次投递轮次。如果完成请求携带终止命令时，已为该运行接受的信号尚未获得投递轮次，Native Server 会推迟关闭。例如，在 worker 的第一个任务之前收到的信号，已作为没有 `SignalApplied` 的 `SignalReceived` 出现在该任务的历史中。完成回执仍返回 `outcome: "completed"` 和 `recorded: true`，但 `run_status` 保持打开（例如 `"waiting"`），`created_task_ids` 指向一个投递该信号的新工作流任务，该任务设置了 `resume_source_kind: "workflow_signal"` 和 `workflow_signal_id`。终止命令不会记录到历史中。worker 在信号已投递的该任务上重新决策，如果终止命令仍然适用，就再次发送。要了解运行是否已关闭，请读取 `run_status`，而不是 `outcome`。`complete_workflow` 和 `continue_as_new` 会以这种方式推迟；`fail_workflow` 不会。
+符合条件的信号会在成功[关闭](../features/signals.md#what-the-server-records-and-refuses)前获得一次投递轮次。如果完成请求携带终止命令时，已为该运行接受的信号尚未获得投递轮次，Native Server 会推迟关闭。例如，在 worker 的第一个任务之前收到的信号，已作为没有 `SignalApplied` 的 `SignalReceived` 出现在该任务的历史中。完成回执仍返回 `outcome: "completed"` 和 `recorded: true`，但 `run_status` 保持打开（例如 `"waiting"`），`created_task_ids` 指向一个投递该信号的新工作流任务，该任务设置了 `resume_source_kind: "workflow_signal"` 和 `workflow_signal_id`。终止命令不会记录到历史中。worker 在信号已投递的该任务上重新决策，如果终止命令仍然适用，就再次发送。要了解运行是否已关闭，请读取 `run_status`，而不是 `outcome`。`complete_workflow` 和 `continue_as_new` 会以这种方式推迟；`fail_workflow` 不会。
 
 ### 信号何时创建工作流任务 {#signal-delivery-tasks}
 

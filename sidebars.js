@@ -22,12 +22,11 @@ const sidebars = {
     category('Building workflows', 'Write workflows and activities in Go, PHP, Python, Rust or TypeScript, and test them.', [
       'defining-workflows/workflows', 'defining-workflows/activities',
       'defining-workflows/starting-workflows', 'defining-workflows/passing-data',
-      'defining-workflows/workflow-id', 'defining-workflows/workflow-status',
+      'defining-workflows/workflow-status',
       'defining-workflows/workflow-api', 'failures-and-recovery', 'testing',
       category('Signals, updates and queries', 'Send data to a running workflow, wait for it, and read its state.', [
-        'features/signals', 'features/updates', 'features/queries', 'features/signal+timer',
-        'features/debouncing', 'features/message-streams', 'polyglot/workflow-streams',
-        'polyglot/workflow-signals',
+        'features/signals', 'features/updates', 'features/queries',
+        'features/message-streams', 'polyglot/workflow-streams',
       ]),
       category('Timers and schedules', 'Wait, set time limits, and start workflows on a schedule.', [
         'features/timers', 'features/condition-waits', 'features/timeouts', 'features/schedules',
@@ -35,12 +34,12 @@ const sidebars = {
       ]),
       category('Larger workflows', 'Run steps in parallel, split work into child workflows, undo steps, and keep histories short.', [
         'features/concurrency', 'features/child-workflows', 'features/sagas',
-        'features/cancel-and-terminate', 'polyglot/cancellation', 'features/continue-as-new',
-        'features/side-effects', 'features/changing-workflow-input', 'polyglot/service-operations',
+        'features/cancel-and-terminate', 'features/continue-as-new',
+        'features/side-effects', 'polyglot/service-operations',
       ]),
       category('Activities in depth', 'Heartbeats, options, and where an activity runs.', [
-        'features/activity-execution-model', 'polyglot/activity-options', 'features/heartbeats',
-        'features/local-activities', 'features/worker-sessions', 'polyglot/portable-worker-affinity',
+        'features/heartbeats',
+        'features/local-activities', 'features/worker-sessions',
         'features/sticky-execution',
       ]),
       category('Data and search', 'Find runs again, attach notes to them, and store or encrypt large values.', [
@@ -48,13 +47,13 @@ const sidebars = {
         'features/external-payload-storage', 'polyglot/payload-protection',
       ]),
       category('Changing running workflows', 'Deploy new workflow code while old runs are still open.', [
-        'features/versioning', 'polyglot/staged-patches', 'polyglot/worker-compatibility-routing',
+        'features/versioning', 'polyglot/worker-compatibility-routing',
         'polyglot/worker-build-id-rollout',
       ]),
       category('Rules and limits', 'What workflow code may do, what is guaranteed, and how large a run may get.', [
-        'constraints/overview', 'constraints/workflow-constraints', 'constraints/activity-constraints',
-        'constraints/idempotent-vs-deterministic', 'constraints/execution-guarantees',
-        'constraints/structural-limits', 'constraints/constraints-summary',
+        'constraints/workflow-constraints',
+        'constraints/execution-guarantees',
+        'constraints/structural-limits',
       ]),
     ]),
     category('SDKs', 'Guides for the Go, PHP, Python, Rust and TypeScript SDKs.', [

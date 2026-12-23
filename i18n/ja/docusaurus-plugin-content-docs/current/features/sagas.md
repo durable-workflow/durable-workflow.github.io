@@ -279,7 +279,7 @@ TypeScript SDK ガイドの [Saga](../polyglot/typescript.md#sagas) を参照し
 このケースはアクティビティの境界で扱います。
 
 - 各順方向のアクティビティに、
-  [論理的なアクティビティ実行 ID](../constraints/execution-guarantees.md#service-activity-identity)
+  [論理的なアクティビティ実行 ID](../constraints/execution-guarantees.md#default-idempotency-surfaces)
   や業務キーなどの安定した冪等キーを与え、リトライで作用が繰り返されないようにします。
 - 作用を及ぼした可能性がある後で順方向のステップが失敗した場合は、その失敗を捕捉し、それより前の
   ステップを補償する前に、そのキーで作用を探し、存在すればそれを取り消すアクティビティを呼び出します。
@@ -305,7 +305,7 @@ Saga は、それを登録した実行の中でしか補償しません。Server
 1. 順方向のワークフローに、予約 ID や課金 ID など、後の補償処理に必要なものを返させます。
 2. 要求が届いたら、`refund-order-1042` のように業務キーから導いたワークフロー ID で補償用の
    ワークフローを開始します。そうすれば、繰り返された要求は二度補償されるのではなく、重複として
-   拒否されます。[ワークフロー ID](../defining-workflows/workflow-id.md)を参照してください。
+   拒否されます。[ワークフロー ID](../defining-workflows/starting-workflows.md#instance-ids-and-run-ids)を参照してください。
 3. そのワークフローで、補償処理のアクティビティを逆の順序で実行します。各アクティビティは冪等にし、
    業務 ID をキーにします。
 

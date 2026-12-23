@@ -310,7 +310,7 @@ Go, PHP, Python, Rust і TypeScript зупиняються й викидають
 Обробляйте цей випадок на межі activity:
 
 - дайте кожній прямій activity стабільний ключ ідемпотентності, наприклад
-  [логічний ідентифікатор виконання activity](../constraints/execution-guarantees.md#service-activity-identity)
+  [логічний ідентифікатор виконання activity](../constraints/execution-guarantees.md#default-idempotency-surfaces)
   або бізнес-ключ, щоб повторні спроби не повторювали ефекту;
 - коли прямий крок завершується невдачею після того, як міг спричинити
   ефект, перехопіть невдачу й викличте activity, яка шукає ефект за цим
@@ -346,7 +346,7 @@ SDK не зберігають зобов'язань компенсації пі�
    ідентифікатором workflow, похідним від бізнес-ключа, наприклад
    `refund-order-1042`, щоб повторний запит відхилявся як дублікат, а не
    компенсував двічі. Див.
-   [Ідентифікатори workflow](../defining-workflows/workflow-id.md).
+   [Ідентифікатори workflow](../defining-workflows/starting-workflows.md#instance-ids-and-run-ids).
 3. У цьому workflow виконайте activity компенсацій у зворотному порядку,
    кожну ідемпотентну й прив'язану до бізнес-ідентифікатора.
 

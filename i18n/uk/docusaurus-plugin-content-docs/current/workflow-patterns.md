@@ -40,10 +40,10 @@ import TabItem from '@theme/TabItem';
 - **Крок, що виконувався під час збою, може виконатися ще раз.** Activity може
   отримати повторну спробу вже після того, як зробила свою роботу. Там, де повтор
   зашкодить, використовуйте
-  [ідентифікатор виконання activity](./constraints/execution-guarantees.md#service-activity-identity)
+  [ідентифікатор виконання activity](./constraints/execution-guarantees.md#default-idempotency-surfaces)
   як ключ ідемпотентності.
 - **Задавайте політику повторних спроб кожній activity, яку безпечно повторювати.** Без
-  [політики повторних спроб](./polyglot/activity-options.md#default-attempts) activity має лише одну
+  [політики повторних спроб](./defining-workflows/activities.md#options) activity має лише одну
   спробу. Якщо вона не вдасться або її worker упаде, activity завершиться невдачею, а
   разом із нею й запуск, якщо ваш код цього не обробляє. У деяких прикладах політику
   пропущено, щоб вони були коротшими.
@@ -262,9 +262,9 @@ export const expenseApproval = defineWorkflow(
 Коли хтось натискає кнопку, ваша сторінка схвалення надсилає signal `decide`. Перш ніж
 надсилати його, перевірте, хто це: ім'я в signal — це просто дані.
 
-**Докладніше:** [Signal](./features/signals.md) ·
-[Signal + Timer](./features/signal+timer.md) ·
-[Хто може надсилати signal](./features/signals.md#sender-identity-and-authorization)
+**Докладніше:** [Signal](./features/signals.md) · [Очікування
+умови](./features/condition-waits.md) · [Хто може надсилати
+signal](./features/signals.md#sender-identity-and-authorization)
 
 ## Цикли AI-агентів, що продовжуються після збою {#ai-agent-loop}
 
@@ -741,7 +741,7 @@ export const trial = defineWorkflow(
 | Читали `status` одного рядка | [Отримайте опис запуску](./defining-workflows/workflow-status.md) або дізнайтеся бізнес-етап через [query](./features/queries.md) |
 | Виводили всі рядки в певному стані | Відфільтруйте запуски за [search attribute](./features/search-attributes.md) |
 | Лагодили завислий рядок вручну | Прочитайте історію запуску, а потім виконайте [repair або redrive](./failures-and-recovery.md) |
-| Стежили, щоб два cron-завдання не взяли той самий рядок | Нічого не робіть: один [ідентифікатор workflow](./defining-workflows/workflow-id.md) має один відкритий запуск |
+| Стежили, щоб два cron-завдання не взяли той самий рядок | Нічого не робіть: один [ідентифікатор workflow](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids) має один відкритий запуск |
 
 Бізнес-дані тримайте у власних таблицях. Історія workflow — це запис процесу, і через
 певний час після закриття запуску її видаляє
@@ -1124,7 +1124,7 @@ export async function reportStatus(client: Client, reportId: string): Promise<st
   лишається serverless, а worker — ні.
 - **Повторний запит безпечний, поки звіт відкритий.** `use-existing` повертає відкритий
   запуск, а не починає другий. Коли цей запуск закриється, той самий ID буде відхилено.
-  Див. [Ідентифікатор workflow](./defining-workflows/workflow-id.md).
+  Див. [Ідентифікатор workflow](./defining-workflows/starting-workflows.md#instance-ids-and-run-ids).
 - **Надсилайте heartbeat із довгих activity,** щоб швидко помітити, що worker упав. Див.
   [Heartbeat](./features/heartbeats.md).
 - **Якщо повільну роботу виконує інша система,** передайте її короткою activity, а
@@ -1136,7 +1136,7 @@ export async function reportStatus(client: Client, reportId: string): Promise<st
 - [Виконуйте кроки паралельно](./features/concurrency.md) і збирайте результати.
 - [Розбийте великий процес](./features/child-workflows.md) на дочірні workflow.
 - [Запускайте workflow за розкладом](./features/schedules.md).
-- [Об'єднайте сплеск подій](./features/debouncing.md) в одну дію.
+- [Об'єднайте сплеск подій](./polyglot/polling-patterns.md#quiet-window) в одну дію.
 
 Не впевнені, що вам узагалі потрібен workflow? Прочитайте
 [Черги чи workflow](./queues-vs-workflows.md).

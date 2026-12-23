@@ -216,7 +216,7 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 
 Задавайте кожній activity обмеження часу й політику повторних спроб, як у
 прикладі вище. Без політики спроба лише одна, тож один збій або одна втрата
-worker завершує workflow. Див. [Параметри activity](./activity-options.md).
+worker завершує workflow. Див. [Параметри activity](../defining-workflows/activities.md#options).
 
 Одразу повертайте помилку кожної durable-операції. SDK використовує її, щоб
 призупинити workflow на цій операції та відновити його в наступному завданні.
@@ -534,7 +534,7 @@ signal. Condition, що програла, більше не обчислюєть
 
 ## Activities {#activities}
 
-Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](./activity-options.md#default-remote-activity-deadline). Без політики повторних спроб активність має [одну спробу](./activity-options.md#default-attempts).
+Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](../defining-workflows/activities.md#options). Без політики повторних спроб активність має [одну спробу](../defining-workflows/activities.md#options).
 
 Activity — це звичайна функція Go, що приймає `context.Context` і вхідну
 структуру. Вона може виконувати введення-виведення, викликати інші сервіси
@@ -604,7 +604,7 @@ receipt, err := workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{Or
 `CancellationPolicy`. Порожній `TaskQueue` використовує чергу workflow,
 нульовий тайм-аут залишає цей строк на розсуд Server, а ненульові тайм-аути
 й елементи затримок мають бути цілими секундами. `MaxAttempts` рахує всі
-спроби, а нуль означає одну. [Параметри activity у різних SDK](./activity-options.md)
+спроби, а нуль означає одну. [Параметри activity у різних SDK](../defining-workflows/activities.md#options)
 зіставляють кожне поле з іншими SDK.
 
 ## Локальні activities {#local-activities}
@@ -1306,7 +1306,7 @@ search attributes застосовуються лише до run, який за�
 запускається новий run, а закритий указується в `receipt.ClosedRunID`.
 Задайте `RequestID`, щоб повторні спроби були безпечними: повтор із тим самим
 ключем повертає початкову квитанцію з установленим `Retained`. Потрібен
-Server, що оголошує `signal_with_start`. Див. [Signal-with-start і signal між workflow](./workflow-signals.md).
+Server, що оголошує `signal_with_start`. Див. [Запуск і signal одним викликом](../features/signals.md#signal-with-start).
 
 ### Signal іншому workflow {#signal-another-workflow}
 
@@ -1634,7 +1634,7 @@ workflow. Зі старішим Server відкриття області від�
 причиною `cancellation_scope_execution_not_supported`. Записані історії з областями
 відтворюються через `worker.ReplayExport`. `workflowtest` v1.6.0 і
 новіші запускають Native 3.58.0, тож виконують області. Поведінку, спільну для всіх SDK, описано в розділі
-[області скасування](/docs/polyglot/cancellation#cancellation-scopes).
+[області скасування](/docs/features/cancel-and-terminate#cancellation-scopes).
 
 Щоб зупинити run негайно й без очищення, скасуйте його (cancel) або примусово
 завершіть (termination):

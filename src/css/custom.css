@@ -69,39 +69,6 @@ a[class^='skipToContent']:focus {
   max-width: 100%;
 }
 
-/* Keep the mobile table-of-contents control reachable when the SDK support
- * section is centered below the fixed navbar. */
-[class~='docs-doc-id-polyglot/portable-worker-affinity'] #sdk-support {
-  scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
-}
-
-[class~='docs-doc-id-polyglot/portable-worker-affinity'] #sdk-support + table {
-  display: table;
-  width: 100%;
-  table-layout: fixed;
-  overflow: visible;
-}
-
-[class~='docs-doc-id-polyglot/portable-worker-affinity']
-  #sdk-support + table :is(th, td) {
-  min-width: 0;
-  overflow-wrap: normal;
-  word-break: normal;
-  white-space: normal;
-}
-
-@media (max-width: 996px) {
-  [class~='docs-doc-id-polyglot/portable-worker-affinity'] #sdk-support {
-    scroll-margin-top: calc(var(--ifm-navbar-height) + 6.25rem);
-  }
-
-  [class~='docs-doc-id-polyglot/portable-worker-affinity']
-    #sdk-support + table :is(th, td) {
-    font-size: 0.875rem;
-    padding: 0.5rem 0.35rem;
-  }
-}
-
 /* Keep earlier controls clear of the sticky nav during centered section scrolls. */
 .mdx-page #public-manifests {
   scroll-margin-bottom: max(
@@ -776,8 +743,6 @@ div[class*='codeBlockContainer'] button { color: #e8edea; background: #172019; b
 .dw-global-navigation { max-width: 1440px; height: 76px; margin: 0 auto; padding: 0 2.5rem; flex-wrap: nowrap; }
 .navbar__brand { flex-shrink: 0; margin-right: 1.5rem; gap: .625rem; }
 .dw-wordmark { font: 600 1.125rem/1.2 var(--dw-font-display); color: var(--dw-ink); }
-.dw-surface-label { font: 500 .8125rem/1.5 var(--dw-font-mono); color: var(--dw-action); white-space: nowrap; }
-.dw-surface-label span { color: var(--dw-muted); margin-right: .25rem; }
 .dw-logo-chip { flex: 0 0 auto; display: inline-flex; padding: 4px; border-radius: 8px; }
 [data-theme='dark'] .dw-logo-chip { background: var(--dw-logo-paper); }
 .dw-logo-chip img { display: block; }
@@ -826,7 +791,6 @@ div[class*='codeBlockContainer'] button { color: #e8edea; background: #172019; b
 }
 /* The tightest desktop widths: drop the surface label and show the language menu as its icon. */
 @media (max-width: 1160px) and (min-width: 997px) {
-  .dw-surface-label { display: none; }
   .dw-global-navigation .navbar__items--right > .dropdown > .navbar__link { display: inline-flex; align-items: center; font-size: 0; }
   .dw-global-navigation .navbar__items--right > .dropdown > .navbar__link svg { margin-right: 0; }
   .dw-global-navigation .navbar__items--right > .dropdown > .navbar__link::after { font-size: .875rem; }
@@ -842,8 +806,6 @@ div[class*='codeBlockContainer'] button { color: #e8edea; background: #172019; b
 }
 @media (max-width: 520px) {
   .dw-wordmark { max-width: 9rem; font-size: 1rem; }
-  .dw-surface-label { display: none; }
-  .dw-surface-label { font-size: .75rem; }
   .navbar__brand { gap: .35rem; margin-right: .25rem; }
   .dw-nav-search .navbar__search-input { width: 8rem; padding-right: .5rem; }
   .dw-nav-search kbd, .dw-nav-search [class*='searchHintContainer'] { display: none; }

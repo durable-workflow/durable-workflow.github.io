@@ -143,7 +143,7 @@ workflow отримує її як будь-яку іншу невдачу activi
 Server також обмежує кожен HTTP-запит ще до будь-якої з перевірок вище. Тіло,
 більше за `DW_MAX_PAYLOAD_BYTES` (2 MiB), відхиляється з `413` і
 `reason: "payload_too_large"`, а порушення меж полів, як-от
-[ідентифікатора workflow до 128 символів](../defining-workflows/workflow-id.md#user-defined-instance-ids),
+[ідентифікатора workflow до 128 символів](../defining-workflows/starting-workflows.md#choosing-a-caller-supplied-id),
 відхиляються з `422`. Поточні значення публікуються в `limits` у
 `GET /api/cluster/info`. Див.
 [довідник запитів Server](../polyglot/server-config-reference.md#server-request-boundary-limits)
