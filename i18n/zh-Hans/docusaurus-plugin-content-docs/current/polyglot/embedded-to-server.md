@@ -113,10 +113,13 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
 
 ```bash
 DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
+
+Server 要求设置 `DW_AUTH_TOKEN`。请像对待 admin 令牌一样保护它。
 
 验证发现并创建命名空间：
 

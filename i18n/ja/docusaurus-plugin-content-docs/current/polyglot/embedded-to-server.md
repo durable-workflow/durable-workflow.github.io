@@ -113,10 +113,13 @@ Server をデプロイする前に、組み込みアプリで言語に依存し�
 
 ```bash
 DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
+
+Server には `DW_AUTH_TOKEN` が必須です。このトークンは管理者トークンと同様に扱ってください。
 
 ディスカバリーを検証し、名前空間を作成します。
 

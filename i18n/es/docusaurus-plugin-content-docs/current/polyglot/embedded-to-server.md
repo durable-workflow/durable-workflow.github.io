@@ -125,10 +125,13 @@ Ejecuta Server independiente junto a la aplicación Laravel mientras esta sigue 
 
 ```bash
 DW_AUTH_DRIVER=token
+DW_AUTH_TOKEN=shared-secret
 DW_WORKER_TOKEN=worker-secret
 DW_OPERATOR_TOKEN=operator-secret
 DW_ADMIN_TOKEN=admin-secret
 ```
+
+El Server requiere `DW_AUTH_TOKEN`. Trátalo como el token de administrador.
 
 Verifica el descubrimiento y crea el espacio de nombres:
 
