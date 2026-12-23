@@ -598,8 +598,8 @@ decision and attempt identity stay intact.
 PHP SDK 3.5.0 and later bound messages to 62 KiB of UTF-8, stacks to
 128 KiB, combined optional metadata to 64 KiB and the whole encoded report to
 1 MiB, including truncation markers. See
-[Bounded failure reports](./polyglot/php.md#bounded-failure-reports) in the
-PHP SDK guide.
+[Bounded failure reports](https://php.durable-workflow.com/build/failures-retries/#bound-failure-diagnostics) in the
+PHP documentation.
 
 ### Python {#python-failure-report-limits}
 
@@ -637,7 +637,7 @@ producers send none.
 | SDK | Release | Producer | Reader |
 | --- | --- | --- | --- |
 | Go | v1.0.0 and later | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
-| PHP | 3.53.0 and later | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
+| PHP | 3.53.0 and later | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 and later | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 and later | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
 | TypeScript | Not provided | A thrown error's `cause` stays in the worker | Not provided |

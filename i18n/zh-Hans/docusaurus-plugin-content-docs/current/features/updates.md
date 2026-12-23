@@ -215,9 +215,9 @@ $result = $client->updateWorkflow(
 
 `#[Update]` 处理器根据 `QueryContext` 计算更新的结果。工作流代码通过
 `$context->updates()` 看到每个已接受更新的参数。`updateWorkflow()` 默认等待完成，
-`updateOutcome()` 则可以稍后读取已保存的更新。参见 PHP SDK 指南中的
-[更新验证器](../polyglot/php.md#update-validators)和
-[稍后读取已接受的更新](../polyglot/php.md#read-an-update-outcome)。
+`updateOutcome()` 则可以稍后读取已保存的更新。参见 PHP 文档中的
+[更新验证器](https://php.durable-workflow.com/build/messages/#refuse-an-update-before-its-accepted)和
+[稍后读取已接受的更新](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update)。
 
 </TabItem>
 <TabItem value="python" label="Python">

@@ -99,7 +99,7 @@ final class RemindLaterWorkflow
 ```
 
 `sleep()` 接受以 `int` 或 `float` 表示的秒数、诸如 `'30 minutes'` 的字符串，
-或一个 `DateInterval`。参见 [PHP SDK 时长](../polyglot/php.md#durations)。
+或一个 `DateInterval`。参见 [PHP SDK 时长](https://php.durable-workflow.com/build/workflows-activities/#durations)。
 
 </TabItem>
 <TabItem value="python" label="Python">

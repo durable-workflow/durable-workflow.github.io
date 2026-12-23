@@ -152,7 +152,7 @@ final class ImportActivities
 `heartbeat()` надсилає свій масив як `details` поступу. Він викидає
 `ActivityCancelled`, коли Server відповідає, що спроба має зупинитися; дайте
 винятку поширитися. Див.
-[Heartbeat-и activity в PHP](../polyglot/php.md#activity-heartbeats).
+[Heartbeat-и activity в PHP](https://php.durable-workflow.com/build/failures-retries/#heartbeat-long-attempts).
 
 </TabItem>
 <TabItem value="python" label="Python">

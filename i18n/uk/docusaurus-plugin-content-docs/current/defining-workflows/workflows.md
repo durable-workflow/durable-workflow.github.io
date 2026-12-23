@@ -152,8 +152,8 @@ Worker::create($client, 'orders')
 ```
 
 Натомість `Worker::registerWorkflow()` і `registerActivity()` реєструють
-callable під назвою типу. Про мости для Laravel і Symfony див.
-[посібник з PHP SDK](../polyglot/php.md#laravel-bridge-handlers).
+callable під назвою типу. Див. документацію
+PHP для [Laravel](https://php.durable-workflow.com/frameworks/laravel/#choose-an-explicit-list-of-classes) і [Symfony](https://php.durable-workflow.com/frameworks/symfony/).
 
 </TabItem>
 <TabItem value="python" label="Python">

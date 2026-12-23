@@ -176,8 +176,8 @@ $page = $client->listWorkflows(query: "OrderStatus = 'charged'");
 
 `upsertSearchAttributes()` 的第二个参数声明每个值的类型。`describeWorkflow()`
 返回运行的 `searchAttributes`，`listSearchAttributes()` 和 `deleteSearchAttribute()`
-用于管理注册。参见 PHP SDK 指南中的
-[生命周期、更新、计划与可见性](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)。
+用于管理注册。参见 PHP 文档中的
+[客户端能做什么](https://php.durable-workflow.com/getting-started/client-setup/#what-the-client-can-do)。
 
 </TabItem>
 <TabItem value="python" label="Python">

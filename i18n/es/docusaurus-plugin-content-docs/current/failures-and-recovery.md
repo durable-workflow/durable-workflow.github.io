@@ -622,11 +622,12 @@ la decisión de reintento y la identidad del intento se conservan intactos.
 
 ### PHP {#php-failure-report-limits}
 
-PHP SDK 3.5.0 y posteriores limitan los mensajes a 62 KiB de UTF-8, las pilas
-a 128 KiB, los metadatos opcionales combinados a 64 KiB y el informe
-codificado completo a 1 MiB, incluidas las marcas de truncamiento. Consulta
-[Informes de fallo acotados](./polyglot/php.md#bounded-failure-reports) en la
-guía del SDK de PHP.
+PHP SDK 3.5.0 y posteriores limitan los mensajes a 62 KiB de UTF-8, las pilas a
+128 KiB, los metadatos opcionales combinados a 64 KiB y el informe codificado
+completo a 1 MiB, incluidas las marcas de truncamiento. Consulta [Informes de
+fallo
+acotados](https://php.durable-workflow.com/build/failures-retries/#bound-failure-diagnostics)
+en la documentación de PHP.
 
 ### Python {#python-failure-report-limits}
 
@@ -666,7 +667,7 @@ causas y no anuncia nada, de modo que los productores no envían ninguna.
 | SDK | Versión | Productor | Lector |
 | --- | --- | --- | --- |
 | Go | v1.0.0 y posteriores | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
-| PHP | 3.53.0 y posteriores | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
+| PHP | 3.53.0 y posteriores | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 y posteriores | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 y posteriores | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
 | TypeScript | No se ofrece | La `cause` de un error lanzado se queda en el worker | No se ofrece |

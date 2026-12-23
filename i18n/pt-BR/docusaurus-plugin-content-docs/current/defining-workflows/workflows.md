@@ -156,10 +156,9 @@ Worker::create($client, 'orders')
     ->run();
 ```
 
-`Worker::registerWorkflow()` e `registerActivity()`, por sua vez, registram
-um callable sob um nome de tipo. Consulte o
-[guia do SDK de PHP](../polyglot/php.md#laravel-bridge-handlers) para as
-bridges de Laravel e Symfony.
+`Worker::registerWorkflow()` e `registerActivity()`, por sua vez, registram um
+callable sob um nome de tipo. Consulte a documentação
+do PHP para [Laravel](https://php.durable-workflow.com/frameworks/laravel/#choose-an-explicit-list-of-classes) e [Symfony](https://php.durable-workflow.com/frameworks/symfony/).
 
 </TabItem>
 <TabItem value="python" label="Python">

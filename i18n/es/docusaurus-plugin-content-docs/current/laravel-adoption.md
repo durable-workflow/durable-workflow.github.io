@@ -53,7 +53,7 @@ cambian el código y el tratamiento de las ejecuciones en curso.
 El puente para Laravel del SDK de PHP 3.51.0 y posteriores necesita Laravel
 12.77.0 o posterior en 12.x con PHP 8.2 o posterior, o Laravel 13.46.0 o
 posterior en 13.x con PHP 8.3 o posterior. Consulta los [requisitos del SDK de
-PHP](/docs/polyglot/php/#requirements). Una aplicación v1 antigua puede
+PHP](/docs/polyglot/php/#install). Una aplicación v1 antigua puede
 necesitar antes una actualización del framework. Conserva su runtime v1 y sus
 ejecuciones abiertas durante esa actualización.
 
@@ -130,7 +130,7 @@ reproducen.
 | Una actividad extiende `Activity`, con `execute()` (v1) o `handle()` (2.0 integrado). | Una clase normal con un método `#[Activity('type.key')]` que recibe un `ActivityContext`. Laravel la construye, así que las dependencias usan el constructor. |
 | `WorkflowStub::make(...)->start(...)` | Inyecta `LaravelWorkflowClientInterface` y llama a `start()`. |
 | `$connection`, `$queue` o `WorkflowOptions` seleccionan una cola Laravel. | La opción `task_queue` o `DURABLE_WORKFLOW_TASK_QUEUE` selecciona una cola de tareas de Server. |
-| Cadenas `'30 minutes'` en `timer()` y `await()`. | Las mismas cadenas, `DateInterval` y `CarbonInterval`, desde el SDK de PHP 3.9.0. Reescribe las cadenas ISO 8601 como `new DateInterval(...)`. Consulta [duraciones](/docs/polyglot/php/#durations). |
+| Cadenas `'30 minutes'` en `timer()` y `await()`. | Las mismas cadenas, `DateInterval` y `CarbonInterval`, desde el SDK de PHP 3.9.0. Reescribe las cadenas ISO 8601 como `new DateInterval(...)`. Consulta [duraciones](https://php.durable-workflow.com/build/workflows-activities/#durations). |
 | `WorkflowStub::fake()` | `DurableWorkflow::fake()` para el código de aplicación, y el banco de pruebas de workers del SDK para los manejadores. |
 
 Elige las claves de tipo con cuidado. Desde v1, asigna una cadena estable a cada
@@ -577,7 +577,7 @@ y [Si vienes de Laravel Workflow (Rust)](/docs/polyglot/rust-coming-from-laravel
 
 ## Véase también {#related-guides}
 
-- [SDK de PHP](/docs/polyglot/php/) y sus [manejadores del puente para Laravel](/docs/polyglot/php/#laravel-bridge-handlers)
+- [SDK de PHP](/docs/polyglot/php/) y sus [manejadores del puente para Laravel](https://php.durable-workflow.com/frameworks/laravel/#choose-an-explicit-list-of-classes)
 - [Ejecutar el Server en producción](/docs/deployment/)
 - [Documentación de Workflow v1](https://github.com/durable-workflow/workflow/tree/1.x), para el código del
   que partes

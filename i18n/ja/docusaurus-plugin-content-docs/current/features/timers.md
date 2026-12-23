@@ -104,7 +104,7 @@ final class RemindLaterWorkflow
 ```
 
 `sleep()` は、`int` または `float` の秒数、`'30 minutes'` のような文字列、または
-`DateInterval` を受け取ります。[PHP SDK の期間指定](../polyglot/php.md#durations)を
+`DateInterval` を受け取ります。[PHP SDK の期間指定](https://php.durable-workflow.com/build/workflows-activities/#durations)を
 参照してください。
 
 </TabItem>

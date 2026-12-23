@@ -495,8 +495,8 @@ SDK 会限制其发送的失败报告，以免过大的消息或堆栈导致 Ser
 ### PHP {#php-failure-report-limits}
 
 PHP SDK 3.5.0 及更高版本把消息限制为 62 KiB 的 UTF-8，堆栈限制为 128 KiB，可选元数据合计限制为
-64 KiB，整个编码后的报告限制为 1 MiB（包括截断标记）。参见 PHP SDK 指南中的
-[有界失败报告](./polyglot/php.md#bounded-failure-reports)。
+64 KiB，整个编码后的报告限制为 1 MiB（包括截断标记）。参见 PHP 文档中的
+[有界失败报告](https://php.durable-workflow.com/build/failures-retries/#bound-failure-diagnostics)。
 
 ### Python {#python-failure-report-limits}
 
@@ -526,7 +526,7 @@ Rust SDK 4.10.1 及更高版本应用相同的上限；已知传输限制更低�
 | SDK | 版本 | 生产方 | 读取方 |
 | --- | --- | --- | --- |
 | Go | v1.0.0 及更高版本 | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
-| PHP | 3.53.0 及更高版本 | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
+| PHP | 3.53.0 及更高版本 | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 及更高版本 | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 及更高版本 | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
 | TypeScript | 不提供 | 抛出错误的 `cause` 保留在 Worker 中 | 不提供 |

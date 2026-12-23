@@ -113,7 +113,7 @@ final class OrderApprovalWorkflow
 }
 ```
 
-如果截止时间先到，`waitCondition()` 返回 `false`。超时可以是秒数、`'24 hours'` 这样的时长字符串，或 `DateInterval`。参见 PHP SDK 指南中的[时长](../polyglot/php.md#durations)。
+如果截止时间先到，`waitCondition()` 返回 `false`。超时可以是秒数、`'24 hours'` 这样的时长字符串，或 `DateInterval`。参见 PHP 文档中的[时长](https://php.durable-workflow.com/build/workflows-activities/#durations)。
 
 </TabItem>
 <TabItem value="python" label="Python">

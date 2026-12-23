@@ -224,9 +224,9 @@ $result = $client->updateWorkflow(
 
 `#[Update]` ハンドラーは、`QueryContext` から更新の結果を計算します。ワークフローコードは、
 受け付けられた各更新の引数を `$context->updates()` を通じて参照します。`updateWorkflow()` は
-既定で完了を待ち、`updateOutcome()` は保存した更新を後で読み取ります。PHP SDK ガイドの
-[更新のバリデーター](../polyglot/php.md#update-validators)と
-[受け付けられた更新を後で読み取る](../polyglot/php.md#read-an-update-outcome)を参照して
+既定で完了を待ち、`updateOutcome()` は保存した更新を後で読み取ります。PHP ドキュメントの
+[更新のバリデーター](https://php.durable-workflow.com/build/messages/#refuse-an-update-before-its-accepted)と
+[受け付けられた更新を後で読み取る](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update)を参照して
 ください。
 
 </TabItem>

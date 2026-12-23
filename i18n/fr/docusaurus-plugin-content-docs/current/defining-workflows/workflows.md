@@ -159,9 +159,8 @@ Worker::create($client, 'orders')
 ```
 
 `Worker::registerWorkflow()` et `registerActivity()` enregistrent plutôt un
-callable sous un nom de type. Consultez le
-[guide du SDK PHP](../polyglot/php.md#laravel-bridge-handlers) pour les
-passerelles Laravel et Symfony.
+callable sous un nom de type. Consultez la documentation
+PHP pour [Laravel](https://php.durable-workflow.com/frameworks/laravel/#choose-an-explicit-list-of-classes) et [Symfony](https://php.durable-workflow.com/frameworks/symfony/).
 
 </TabItem>
 <TabItem value="python" label="Python">

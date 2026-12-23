@@ -552,8 +552,8 @@ SDK は、大きすぎるメッセージやスタックによって Server が�
 ### PHP {#php-failure-report-limits}
 
 PHP SDK 3.5.0 以降は、切り詰めの印を含めて、メッセージを UTF-8 で 62 KiB、スタックを 128 KiB、任意の
-メタデータの合計を 64 KiB、エンコードされたレポート全体を 1 MiB に制限します。PHP SDK ガイドの
-[障害レポートのサイズ制限](./polyglot/php.md#bounded-failure-reports)を参照してください。
+メタデータの合計を 64 KiB、エンコードされたレポート全体を 1 MiB に制限します。PHP ドキュメントの
+[障害レポートのサイズ制限](https://php.durable-workflow.com/build/failures-retries/#bound-failure-diagnostics)を参照してください。
 
 ### Python {#python-failure-report-limits}
 
@@ -584,7 +584,7 @@ Rust SDK 4.10.1 以降も同じ上限を適用し、より低い転送上限が�
 | SDK | リリース | 生成側 | 読み取り側 |
 | --- | --- | --- | --- |
 | Go | v1.0.0 以降 | [`dw.FailureCause`](https://go.durable-workflow.com/sdk/#FailureCause) | `ActivityError.Causes` |
-| PHP | 3.53.0 以降 | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
+| PHP | 3.53.0 以降 | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 以降 | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 以降 | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
 | TypeScript | 提供されません | 投げられたエラーの `cause` は Worker 内にとどまります | 提供されません |

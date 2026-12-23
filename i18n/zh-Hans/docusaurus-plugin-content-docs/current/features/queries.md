@@ -179,8 +179,8 @@ $stage = $client->queryWorkflow('order-1042', 'current-stage');
 
 `#[Query]` 方法在该类的一个新实例上运行，而不是在重放后的工作流状态上运行。
 它会得到一个 `QueryContext`，其中包含运行的 ID 和已提交的历史，并据此计算答案。
-`Worker::registerQuery()` 无需属性即可添加查询处理器。参见 PHP SDK 指南中的
-[包含二进制值的查询结果](../polyglot/php.md#query-binary-results)。
+`Worker::registerQuery()` 无需属性即可添加查询处理器。参见 PHP 文档中的
+[包含二进制值的查询结果](https://php.durable-workflow.com/build/messages/#return-bytes-from-a-query)。
 
 </TabItem>
 <TabItem value="python" label="Python">

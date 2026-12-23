@@ -217,7 +217,7 @@ filtre par statut, type, date et attributs de recherche.
 | SDK | Lister les workflows |
 | --- | --- |
 | Go | `sdk.ListWorkflows` pour une page, `sdk.Workflows` pour toutes les pages ; consultez [Lister les workflows](https://go.durable-workflow.com/sdk/client/#Client.ListWorkflows) |
-| PHP | `Client::listWorkflows()` pour une page, `Client::iterateWorkflows()` pour toutes les pages ; consultez [Pages de liste de workflows et d’historique](../polyglot/php.md#workflow-list-and-history-pages) |
+| PHP | `Client::listWorkflows()` pour une page, `Client::iterateWorkflows()` pour toutes les pages ; consultez [Pages de liste de workflows et d’historique](https://php.durable-workflow.com/getting-started/client-setup/#read-complete-lists-and-histories) |
 | Python | `client.list_workflows()` pour une page, `client.iter_workflows()` pour toutes les pages ; consultez [Pages de liste de workflows et d’historique](../polyglot/python.md#workflow-list-and-history-pages) |
 | Rust | `Client::list_workflows` pour une page, `Client::iter_workflows` pour toutes les pages ; consultez [Listes de workflows et historique complet d’une exécution](../polyglot/rust.md#workflow-lists-and-history) |
 | TypeScript | `client.listWorkflows()` pour une page, `client.workflows()` pour toutes les pages ; consultez [Lister les workflows](../polyglot/typescript.md#list-workflows) |

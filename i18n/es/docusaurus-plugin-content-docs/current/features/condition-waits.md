@@ -125,7 +125,9 @@ final class OrderApprovalWorkflow
 
 `waitCondition()` devuelve `false` cuando el plazo vence antes. El timeout
 acepta segundos, una cadena de duración como `'24 hours'` o un `DateInterval`.
-Consulta [Duraciones](../polyglot/php.md#durations) en la guía del SDK de PHP.
+Consulta
+[Duraciones](https://php.durable-workflow.com/build/workflows-activities/#durations)
+en la documentación de PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">

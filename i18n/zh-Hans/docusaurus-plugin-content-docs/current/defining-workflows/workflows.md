@@ -146,8 +146,8 @@ Worker::create($client, 'orders')
 ```
 
 `Worker::registerWorkflow()` 和 `registerActivity()` 则是把一个可调用对象注册到某个类型名下。
-Laravel 和 Symfony 桥接参见
-[PHP SDK 指南](../polyglot/php.md#laravel-bridge-handlers)。
+参见 PHP 文档中的
+[Laravel](https://php.durable-workflow.com/frameworks/laravel/#choose-an-explicit-list-of-classes) 和 [Symfony](https://php.durable-workflow.com/frameworks/symfony/) 页面。
 
 </TabItem>
 <TabItem value="python" label="Python">

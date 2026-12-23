@@ -200,9 +200,9 @@ Eine `#[Query]`-Methode läuft auf einer neuen Instanz der Klasse, nicht auf dem
 Zustand des erneut abgespielten Workflows. Sie erhält einen `QueryContext` mit
 der ID des Laufs und seiner festgeschriebenen Historie und berechnet ihre
 Antwort daraus. `Worker::registerQuery()` fügt einen Abfrage-Handler ohne
-Attribut hinzu. Siehe
-[Query-Ergebnisse mit Binärwerten](../polyglot/php.md#query-binary-results) im
-PHP-SDK-Leitfaden.
+Attribut hinzu. Siehe [Query-Ergebnisse mit
+Binärwerten](https://php.durable-workflow.com/build/messages/#return-bytes-from-a-query)
+in der PHP-Dokumentation.
 
 </TabItem>
 <TabItem value="python" label="Python">

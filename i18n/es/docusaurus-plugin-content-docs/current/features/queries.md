@@ -197,8 +197,9 @@ Un método `#[Query]` se ejecuta en una instancia nueva de la clase, no sobre el
 estado del workflow reproducido. Recibe un `QueryContext` con el ID de la
 ejecución y el historial confirmado, y calcula su respuesta a partir de ellos.
 `Worker::registerQuery()` añade un manejador de consulta sin atributo. Consulta
-[Resultados de consulta con valores binarios](../polyglot/php.md#query-binary-results)
-en la guía del SDK de PHP.
+[Resultados de consulta con valores
+binarios](https://php.durable-workflow.com/build/messages/#return-bytes-from-a-query)
+en la documentación de PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">

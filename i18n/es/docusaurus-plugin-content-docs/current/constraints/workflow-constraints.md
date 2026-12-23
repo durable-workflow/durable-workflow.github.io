@@ -66,7 +66,7 @@ maps, goroutines, canales y la E/S habitual.
 
 `replayNow()` lanza `ReplayClockUnavailable` cuando el SDK no puede demostrar la
 hora; consulta [Hora del workflow segura para
-replay](../polyglot/php.md#replay-safe-workflow-time).
+replay](https://php.durable-workflow.com/build/workflows-activities/#read-replay-safe-workflow-time).
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -131,7 +131,7 @@ el workflow. El logger del SDK la escribe solo la primera vez:
 | SDK | Logger que tiene en cuenta el replay |
 | --- | --- |
 | Go | `ctx.Logger()` devuelve el `*slog.Logger` del worker con la identidad de la ejecución y de la tarea, y descarta los registros durante el replay. Consulta [Métricas y registros](https://go.durable-workflow.com/sdk/metrics/#Recorder). |
-| PHP | `$context->logger()` escribe con el logger PSR-3 del worker, con la identidad de la ejecución, después de que el Server acepte la tarea de workflow. Consulta [Logging de workflow consciente de la reproducción](../polyglot/php.md#workflow-logging). |
+| PHP | `$context->logger()` escribe con el logger PSR-3 del worker, con la identidad de la ejecución, después de que el Server acepte la tarea de workflow. Consulta [Logging de workflow consciente de la reproducción](https://php.durable-workflow.com/build/workflows-activities/#log-from-workflow-code). |
 | Python | `ctx.logger` calla durante el replay y no añade la identidad de la ejecución. Consulta [Registros conscientes de la reproducción](../polyglot/python.md#replay-aware-logging). |
 | Rust | `ctx.logger()` escribe en el suscriptor de `tracing` de la aplicación con la identidad de la ejecución. Consulta [Logging de workflows consciente del replay](../polyglot/rust.md#workflow-logging). |
 | TypeScript | `ctx.logger` escribe en el `logger` del worker con la identidad de la ejecución, y descarta los registros durante el replay. Consulta [Identidad del workflow y logs](../polyglot/typescript.md#identity-and-logging). |

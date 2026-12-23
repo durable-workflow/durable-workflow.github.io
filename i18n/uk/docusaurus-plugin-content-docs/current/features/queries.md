@@ -192,9 +192,10 @@ $stage = $client->queryWorkflow('order-1042', 'current-stage');
 Метод `#[Query]` виконується на новому екземплярі класу, а не на стані
 відтвореного workflow. Він отримує `QueryContext` з ідентифікатором запуску та
 зафіксованою історією й обчислює відповідь на їхній основі.
-`Worker::registerQuery()` додає обробник query без атрибута. Див.
-[Результати query з бінарними значеннями](../polyglot/php.md#query-binary-results)
-у посібнику з PHP SDK.
+`Worker::registerQuery()` додає обробник query без атрибута. Див. [Результати
+query з бінарними
+значеннями](https://php.durable-workflow.com/build/messages/#return-bytes-from-a-query)
+у документації PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">

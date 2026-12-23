@@ -142,7 +142,7 @@ final class ImportActivities
 
 `heartbeat()` は、渡された配列を進捗の `details` として送ります。試行を停止しなければならないと
 Server が答えると `ActivityCancelled` をスローするので、そのまま伝播させてください。
-[PHP のアクティビティのハートビート](../polyglot/php.md#activity-heartbeats)を参照してください。
+[PHP のアクティビティのハートビート](https://php.durable-workflow.com/build/failures-retries/#heartbeat-long-attempts)を参照してください。
 
 </TabItem>
 <TabItem value="python" label="Python">

@@ -231,11 +231,12 @@ $result = $client->updateWorkflow(
 
 Обробник `#[Update]` обчислює результат update з `QueryContext`. Код workflow
 бачить аргументи кожного прийнятого update через `$context->updates()`.
-`updateWorkflow()` типово чекає на завершення, а `updateOutcome()` пізніше
-читає збережений update. Див.
-[Валідатори update](../polyglot/php.md#update-validators) і
-[Читання прийнятого update пізніше](../polyglot/php.md#read-an-update-outcome)
-у посібнику з PHP SDK.
+`updateWorkflow()` типово чекає на завершення, а `updateOutcome()` пізніше читає
+збережений update. Див. [Валідатори
+update](https://php.durable-workflow.com/build/messages/#refuse-an-update-before-its-accepted)
+і [Читання прийнятого update
+пізніше](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update)
+у документації PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">

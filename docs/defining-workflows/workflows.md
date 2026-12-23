@@ -154,9 +154,8 @@ Worker::create($client, 'orders')
 ```
 
 `Worker::registerWorkflow()` and `registerActivity()` register a callable
-under a type name instead. See the
-[PHP SDK guide](../polyglot/php.md#laravel-bridge-handlers) for the Laravel
-and Symfony bridges.
+under a type name instead. See the PHP
+documentation for [Laravel](https://php.durable-workflow.com/frameworks/laravel/#choose-an-explicit-list-of-classes) and [Symfony](https://php.durable-workflow.com/frameworks/symfony/).
 
 </TabItem>
 <TabItem value="python" label="Python">

@@ -178,7 +178,7 @@ moves, it is another activity on `rust-workers`.
 Install the PHP SDK and its Laravel bridge in the Laravel application. The
 bridge runs on PHP 8.2 or later with Laravel 12.72 or later, or on PHP 8.3 or
 later with Laravel 13.41 or later; see the
-[PHP SDK requirements](/docs/polyglot/php/#requirements). It is Durable
+[PHP SDK requirements](/docs/polyglot/php/#laravel-and-symfony-bridges). It is Durable
 Workflow's [service mode](/docs/laravel-adoption/), in which workers
 in any language connect to the runtime over its worker protocol. Laravel still
 builds your workflow and activity classes through its container, and the SDK
@@ -758,7 +758,7 @@ activity has a stable identity to deduplicate on:
 The polyglot conformance external-effects suite runs this in every PHP, Python and Rust
 direction: an activity commits an effect under an operation key, its worker is
 killed, and the retry produces exactly one business effect. See
-[logical activity identity](/docs/polyglot/php/#activity-identity) and its
+[logical activity identity](https://php.durable-workflow.com/build/workflows-activities/#inspect-retry-budget-and-the-owning-workflow) and its
 [Rust equivalent](/docs/polyglot/rust/#activity-identity).
 
 ### The two apps disagree about the payload format

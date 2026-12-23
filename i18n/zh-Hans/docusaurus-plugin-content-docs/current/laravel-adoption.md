@@ -40,7 +40,7 @@ keywords:
 
 ## 要求 {#requirements}
 
-PHP SDK 3.51.0 及更高版本中的 Laravel 桥接要求 12.x 系列的 Laravel 12.77.0 或更高版本并搭配 PHP 8.2 或更高版本，或 13.x 系列的 Laravel 13.46.0 或更高版本并搭配 PHP 8.3 或更高版本。参见 [PHP SDK 要求](/docs/polyglot/php/#requirements)。较旧的 v1 应用可能需要先升级框架。升级期间须保持其 v1 运行时和未完成的运行完好无损。
+PHP SDK 3.51.0 及更高版本中的 Laravel 桥接要求 12.x 系列的 Laravel 12.77.0 或更高版本并搭配 PHP 8.2 或更高版本，或 13.x 系列的 Laravel 13.46.0 或更高版本并搭配 PHP 8.3 或更高版本。参见 [PHP SDK 要求](/docs/polyglot/php/#install)。较旧的 v1 应用可能需要先升级框架。升级期间须保持其 v1 运行时和未完成的运行完好无损。
 
 ## 1. 启动 Server {#start-a-server}
 
@@ -97,7 +97,7 @@ return [
 | 活动继承 `Activity`，实现 `execute()`（v1）或 `handle()`（嵌入式 2.0）。 | 一个普通类，其 `#[Activity('type.key')]` 方法接收 `ActivityContext`。该类由 Laravel 构造，因此依赖通过构造函数注入。 |
 | `WorkflowStub::make(...)->start(...)` | 注入 `LaravelWorkflowClientInterface` 并调用 `start()`。 |
 | `$connection`、`$queue` 或 `WorkflowOptions` 选择 Laravel 队列。 | `task_queue` 设置或 `DURABLE_WORKFLOW_TASK_QUEUE` 选择 Server 任务队列。 |
-| `timer()` 和 `await()` 中的 `'30 minutes'` 字符串。 | 从 PHP SDK 3.9.0 起，支持相同的字符串以及 `DateInterval` 和 `CarbonInterval`。请将 ISO 8601 字符串改写为 `new DateInterval(...)`。参见[时长](/docs/polyglot/php/#durations)。 |
+| `timer()` 和 `await()` 中的 `'30 minutes'` 字符串。 | 从 PHP SDK 3.9.0 起，支持相同的字符串以及 `DateInterval` 和 `CarbonInterval`。请将 ISO 8601 字符串改写为 `new DateInterval(...)`。参见[时长](https://php.durable-workflow.com/build/workflows-activities/#durations)。 |
 | `WorkflowStub::fake()` | 应用代码使用 `DurableWorkflow::fake()`，处理器使用 SDK 的 Worker 测试工具。 |
 
 请慎重选择类型键。从 v1 迁移时，为每个工作流和活动类选定一个稳定的字符串。从嵌入式 2.0 迁移时，沿用 `workflows.v2.types` 下的别名，使类型键保持不变。信号、查询、更新、子工作流、副作用和 Saga 的用法请参阅 [PHP SDK 指南](/docs/polyglot/php/)。
@@ -476,6 +476,6 @@ Server 会先检查能否继续该运行。如果不能，它会说明原因，�
 
 ## 另请参阅 {#related-guides}
 
-- [PHP SDK](/docs/polyglot/php/) 及其 [Laravel 桥接处理器](/docs/polyglot/php/#laravel-bridge-handlers)
+- [PHP SDK](/docs/polyglot/php/) 及其 [Laravel 桥接处理器](https://php.durable-workflow.com/frameworks/laravel/#choose-an-explicit-list-of-classes)
 - [在生产环境中运行 Server](/docs/deployment/)
 - [Workflow v1 文档](https://github.com/durable-workflow/workflow/tree/1.x)，即你要迁移的旧代码所对应的文档

@@ -65,7 +65,7 @@ workflow functions.
 | Concurrent durable calls | `$context->all()`, `$context->select()` |
 
 `replayNow()` throws `ReplayClockUnavailable` where the SDK can't prove the
-time; see [Replay-safe workflow time](../polyglot/php.md#replay-safe-workflow-time).
+time; see [Replay-safe workflow time](https://php.durable-workflow.com/build/workflows-activities/#read-replay-safe-workflow-time).
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -126,7 +126,7 @@ SDK's logger writes it only the first time:
 | SDK | Replay-aware logger |
 | --- | --- |
 | Go | `ctx.Logger()` returns the worker's `*slog.Logger` with the run and task identity, and drops records during replay. See [Metrics and logging](https://go.durable-workflow.com/sdk/metrics/#Recorder). |
-| PHP | `$context->logger()` writes through the worker's PSR-3 logger, with the run's identity, after the Server accepts the workflow task. See [Replay-aware workflow logging](../polyglot/php.md#workflow-logging). |
+| PHP | `$context->logger()` writes through the worker's PSR-3 logger, with the run's identity, after the Server accepts the workflow task. See [Replay-aware workflow logging](https://php.durable-workflow.com/build/workflows-activities/#log-from-workflow-code). |
 | Python | `ctx.logger` is silent during replay, and adds no run identity. See [Replay-Aware Logging](../polyglot/python.md#replay-aware-logging). |
 | Rust | `ctx.logger()` writes to the application's `tracing` subscriber with the run's identity. See [Replay-aware workflow logging](../polyglot/rust.md#workflow-logging). |
 | TypeScript | `ctx.logger` writes to the worker's `logger` with the run's identity, and drops records during replay. See [Workflow identity and logging](../polyglot/typescript.md#identity-and-logging). |

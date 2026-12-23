@@ -52,7 +52,7 @@ SDK](/docs/polyglot/php/).
 
 Міст Laravel у PHP SDK 3.51.0 і новіших потребує Laravel 12.77.0 або новішого в лінійці 12.x
 із PHP 8.2 або новішим, або Laravel 13.46.0 або новішого в лінійці 13.x із PHP 8.3 або
-новішим. Див. [вимоги PHP SDK](/docs/polyglot/php/#requirements). Старому застосунку v1 може
+новішим. Див. [вимоги PHP SDK](/docs/polyglot/php/#install). Старому застосунку v1 може
 спершу знадобитися оновлення фреймворку. Збережіть його runtime v1 і незавершені запуски під
 час цього оновлення.
 
@@ -127,7 +127,7 @@ runtime, бо ці запуски досі їх відтворюють чере�
 | Activity розширює `Activity` і має `execute()` (v1) або `handle()` (вбудований 2.0). | Звичайний клас із методом `#[Activity('type.key')]`, який отримує `ActivityContext`. Його створює Laravel, тож залежності передаються через конструктор. |
 | `WorkflowStub::make(...)->start(...)` | Впровадьте `LaravelWorkflowClientInterface` і викличте `start()`. |
 | `$connection`, `$queue` або `WorkflowOptions` вибирають чергу Laravel. | Налаштування `task_queue` або `DURABLE_WORKFLOW_TASK_QUEUE` вибирає task queue Server. |
-| Рядки `'30 minutes'` у `timer()` і `await()`. | Ті самі рядки, а також `DateInterval` і `CarbonInterval`, починаючи з PHP SDK 3.9.0. Переписуйте рядки ISO 8601 як `new DateInterval(...)`. Див. [тривалості](/docs/polyglot/php/#durations). |
+| Рядки `'30 minutes'` у `timer()` і `await()`. | Ті самі рядки, а також `DateInterval` і `CarbonInterval`, починаючи з PHP SDK 3.9.0. Переписуйте рядки ISO 8601 як `new DateInterval(...)`. Див. [тривалості](https://php.durable-workflow.com/build/workflows-activities/#durations). |
 | `WorkflowStub::fake()` | `DurableWorkflow::fake()` для коду застосунку та worker test harness SDK для обробників. |
 
 Обирайте ключі типів свідомо. Для v1 визначте сталий рядок для кожного класу
@@ -569,7 +569,7 @@ Laravel. Зберігайте вхідні дані та результати ac
 
 ## Див. також {#related-guides}
 
-- [PHP SDK](/docs/polyglot/php/) і його [обробники мосту Laravel](/docs/polyglot/php/#laravel-bridge-handlers)
+- [PHP SDK](/docs/polyglot/php/) і його [обробники мосту Laravel](https://php.durable-workflow.com/frameworks/laravel/#choose-an-explicit-list-of-classes)
 - [Запуск Server у production](/docs/deployment/)
 - [Документація Workflow v1](https://github.com/durable-workflow/workflow/tree/1.x) для коду, з якого ви
   переходите

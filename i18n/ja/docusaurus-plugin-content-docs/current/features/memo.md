@@ -167,8 +167,8 @@ $client->startWorkflow(
 $memo = $client->describeWorkflow('order-1042')->memo;
 ```
 
-`describeWorkflow()` はマージされたメモを返します。PHP SDK ガイドの
-[ライフサイクル、更新、スケジュール、可視性](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)を
+`describeWorkflow()` はマージされたメモを返します。PHP ドキュメントの
+[クライアントでできること](https://php.durable-workflow.com/getting-started/client-setup/#what-the-client-can-do)を
 参照してください。
 
 </TabItem>

@@ -389,7 +389,7 @@ avec `Worker::interceptor`, ou plusieurs avec `Worker::interceptors`. Chaque hoo
 transmet l'appel par défaut ; n'implémentez donc que les hooks dont vous avez besoin.
 `PassthroughWorkerInterceptor` est un intercepteur sans effet. La forme des hooks correspond à celle
 des intercepteurs des SDK [Python](./python.md#worker-interceptors) et
-[PHP](./php.md#worker-interceptors).
+[PHP](https://php.durable-workflow.com/build/interceptors/).
 
 Cet intercepteur d'audit journalise chaque résultat de tâche de workflow et chaque tentative d'activité :
 
