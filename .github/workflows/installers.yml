@@ -69,7 +69,7 @@ jobs:
           DURABLE_WORKFLOW_INSTALL_VERIFY_ATTESTATIONS: '1'
         run: |
           # Same installer, but it only trusts a workflow that never signed the release.
-          sed 's/(release|release-rust)/(not-release)/' static/install.sh > "$RUNNER_TEMP/install-wrong-signer.sh"
+          sed 's#workflows/release-rust#workflows/not-release#' static/install.sh > "$RUNNER_TEMP/install-wrong-signer.sh"
           if cmp -s static/install.sh "$RUNNER_TEMP/install-wrong-signer.sh"; then
             echo 'the signer substitution did not change the installer' >&2
             exit 1
@@ -87,8 +87,8 @@ jobs:
           # what decides: the same file verifies with the real pin and fails
           # with the substituted one.
           curl --proto '=https' --proto-redir '=https' -fsSL -o "$RUNNER_TEMP/SHA256SUMS" "https://github.com/durable-workflow/cli/releases/download/$CLI_VERSION/SHA256SUMS"
-          real='^https://github\.com/durable-workflow/cli/\.github/workflows/(release|release-rust)\.yml@refs/(heads/main|tags/v?[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?)$'
-          wrong='^https://github\.com/durable-workflow/cli/\.github/workflows/(not-release)\.yml@refs/(heads/main|tags/v?[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?)$'
+          real='^https://github\.com/durable-workflow/cli/\.github/workflows/release-rust\.yml@refs/(heads/main|tags/v?[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?)$'
+          wrong='^https://github\.com/durable-workflow/cli/\.github/workflows/not-release\.yml@refs/(heads/main|tags/v?[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?)$'
           gh attestation verify "$RUNNER_TEMP/SHA256SUMS" --repo durable-workflow/cli --cert-identity-regex "$real" --deny-self-hosted-runners
           if gh attestation verify "$RUNNER_TEMP/SHA256SUMS" --repo durable-workflow/cli --cert-identity-regex "$wrong" --deny-self-hosted-runners; then
             echo 'the substituted signer pin unexpectedly verified' >&2
@@ -133,7 +133,7 @@ jobs:
           $env:VERSION = $env:CLI_VERSION
           $env:DURABLE_WORKFLOW_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'dw-refused'
           $original = Get-Content -Raw ./static/install.ps1
-          $changed = $original.Replace('(release|release-rust)', '(not-release)')
+          $changed = $original.Replace('workflows/release-rust', 'workflows/not-release')
           if ($changed -eq $original) { throw 'the signer substitution did not change the installer' }
           $wrong = Join-Path $env:RUNNER_TEMP 'install-wrong-signer.ps1'
           $changed | Set-Content -NoNewline $wrong
