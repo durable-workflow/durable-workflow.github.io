@@ -48,6 +48,8 @@ Der Schutz umfasst dauerhafte Eingaben und Ergebnisse von Workflows und gewöhnl
 
 IDs, Namen, Namespaces, Warteschlangen, durchsuchbare Felder, Memo-Felder und Anwendungsfehlermeldungen bleiben sichtbar. Aktivitäts-Heartbeats, Checkpoints und verwaltete Eingänge fallen außerhalb dieses Schutzumfangs. Speichere keine vertraulichen Daten in diesen Feldern oder Protokollen.
 
-Einige Schritte sind nicht abgedeckt, weil der Workflow-Code dort Werte einträgt, die lesbar blieben. Bei eingeschaltetem Schutz schlägt ein Workflow fehl, sobald er eine lokale Aktivität ausführt, einem anderen Workflow ein Signal sendet oder eine Nexus-Operation aufruft. Der Fehler nennt den Schritt. Der Workflow-Code kann ihn nicht abfangen, deshalb macht eine Saga die Schritte davor nicht rückgängig. Wenn ein Workflow einen seiner Abbruchbereiche abbricht, lässt der Worker den Grund weg und protokolliert das einmal.
+Einige Schritte sind nicht abgedeckt, weil der Workflow-Code dort Werte einträgt, die lesbar blieben. Bei eingeschaltetem Schutz schlägt ein Workflow fehl, sobald er eine lokale Aktivität ausführt, einem anderen Workflow ein Signal sendet, eine Nexus-Operation aufruft, in einen Workflow-Stream schreibt oder aus einem Nachrichtenstrom liest. Der Fehler nennt den Schritt. Der Workflow-Code kann ihn nicht abfangen, deshalb macht eine Saga die Schritte davor nicht rückgängig. Wenn ein Workflow einen seiner Abbruchbereiche abbricht, lässt der Worker den Grund weg und protokolliert das einmal.
 
 Der Grund, den ein Client beim Abbrechen eines Workflows angibt, ist nicht verschlüsselt, weil Betreiber ihn in Waterline und `dw` sehen.
+
+Wenn beim Einschalten des Schutzes Workflows laufen, erlaube den Workern, unverschlüsselte Payloads zu lesen, bis diese Workflows beendet sind. Die Anleitung deines SDK nennt die Option. Schritte, die sie vorher ausgeführt haben, gelten weiter, und ein Nachrichtenstrom, aus dem sie schon gelesen haben, läuft weiter.

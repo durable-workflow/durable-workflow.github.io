@@ -48,6 +48,8 @@ La protection couvre les entrées et résultats persistants des workflows et des
 
 Les identifiants, noms, espaces de noms, files, champs de recherche et de mémo ainsi que les messages d’erreur de l’application restent visibles. Les détails de heartbeat, les checkpoints et l’entrée gérée ne sont pas couverts. Évitez les données sensibles dans ces champs et dans les journaux.
 
-Certaines étapes ne sont pas couvertes, car le code du workflow y écrit des valeurs qui resteraient lisibles. Avec la protection activée, un workflow échoue dès qu’il exécute une activité locale, envoie un signal à un autre workflow ou appelle une opération Nexus. L’erreur nomme l’étape. Le code du workflow ne peut pas l’intercepter : une saga n’annule donc pas les étapes précédentes. Quand un workflow annule l’une de ses portées, le worker omet le motif et le signale une fois dans son journal.
+Certaines étapes ne sont pas couvertes, car le code du workflow y écrit des valeurs qui resteraient lisibles. Avec la protection activée, un workflow échoue dès qu’il exécute une activité locale, envoie un signal à un autre workflow, appelle une opération Nexus, écrit dans un flux de workflow ou lit un flux de messages. L’erreur nomme l’étape. Le code du workflow ne peut pas l’intercepter : une saga n’annule donc pas les étapes précédentes. Quand un workflow annule l’une de ses portées, le worker omet le motif et le signale une fois dans son journal.
 
 Le motif qu’un client donne en annulant un workflow n’est pas chiffré, car les opérateurs le voient dans Waterline et `dw`.
+
+Si des workflows sont en cours quand vous activez la protection, autorisez les workers à lire les payloads non chiffrés jusqu’à la fin de ces workflows. Le guide de votre SDK indique l’option. Les étapes déjà exécutées restent valables, et un flux de messages déjà lu continue.

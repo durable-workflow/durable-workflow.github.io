@@ -48,6 +48,8 @@ A proteção abrange entradas e resultados duráveis de workflows e atividades c
 
 IDs, nomes, namespaces, filas, campos de pesquisa e de memo e o texto de erros da aplicação permanecem visíveis. Os detalhes de heartbeat de atividades, checkpoints e a entrada gerenciada ficam fora do escopo. Evite gravar dados sensíveis nesses campos ou nos logs.
 
-Algumas etapas não são cobertas, porque o código do workflow grava nelas valores que continuariam legíveis. Com a proteção ativada, um workflow falha assim que executa uma atividade local, envia um sinal a outro workflow ou chama uma operação do Nexus. O erro indica a etapa. O código do workflow não consegue capturá-lo, então uma saga não desfaz as etapas anteriores. Quando um workflow cancela um de seus escopos, o worker omite o motivo e registra isso uma vez no log.
+Algumas etapas não são cobertas, porque o código do workflow grava nelas valores que continuariam legíveis. Com a proteção ativada, um workflow falha assim que executa uma atividade local, envia um sinal a outro workflow, chama uma operação do Nexus, grava em um stream de workflow ou lê de um fluxo de mensagens. O erro indica a etapa. O código do workflow não consegue capturá-lo, então uma saga não desfaz as etapas anteriores. Quando um workflow cancela um de seus escopos, o worker omite o motivo e registra isso uma vez no log.
 
 O motivo que um cliente informa ao cancelar um workflow não é criptografado, porque os operadores o veem no Waterline e no `dw`.
+
+Se houver workflows em execução quando você ativar a proteção, permita que os workers leiam payloads sem criptografia até que esses workflows terminem. O guia do seu SDK informa a opção. As etapas que eles já executaram continuam valendo, e um fluxo de mensagens que já leram continua.

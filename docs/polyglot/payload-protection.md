@@ -48,6 +48,8 @@ Protection covers durable workflow and ordinary activity inputs and results, rec
 
 IDs, names, namespaces, queues, searchable fields, memo and application error text stay visible. Activity heartbeat details, checkpoints and managed ingress fall outside this protection scope. Keep sensitive data out of those fields and logs.
 
-Some steps aren't covered, because workflow code writes values into them that would stay readable. With protection on, a workflow fails as soon as it runs a local activity, signals another workflow or calls a Nexus operation. The error names the step. Workflow code can't catch it, so a saga doesn't undo the steps before it. When a workflow cancels one of its scopes, the worker leaves out the reason and logs that once.
+Some steps aren't covered, because workflow code writes values into them that would stay readable. With protection on, a workflow fails as soon as it runs a local activity, signals another workflow, calls a Nexus operation, writes to a workflow stream or reads from a message stream. The error names the step. Workflow code can't catch it, so a saga doesn't undo the steps before it. When a workflow cancels one of its scopes, the worker leaves out the reason and logs that once.
 
 The reason that a client gives when it cancels a workflow isn't encrypted, because operators see it in Waterline and `dw`.
+
+If workflows are running when you turn protection on, let the workers read plain payloads until those workflows have ended. The guide of your SDK names the option. Steps they took before still count, and a message stream they already read goes on.
