@@ -257,13 +257,14 @@ overlap policy decides what happens:
 | `skip` | Don't start a run; record the skip. The default. |
 | `buffer_one` | Hold one start until the open run closes; further fires are skipped as `buffer_full`. |
 | `buffer_all` | Hold every start and run them one after another as each run closes. |
-| `cancel_other` | Cancel the open run, then start the new one. |
+| `cancel_other` | Cancel the open run, let it clean up, then start the new one. |
 | `terminate_other` | Terminate the open run, then start the new one. |
 | `allow_all` | Start the new run regardless. |
 
-`cancel_other` and `terminate_other` close the open run at once with the
-reason "Schedule overlap: cancel_other policy applied." (or `terminate_other`);
-see [Cancel and Terminate](./cancel-and-terminate.md). The Go client names
+With `cancel_other`, the start waits until the open run has closed, 10 minutes at
+most. If the schedule fires again meanwhile, the newer start takes the place of the
+waiting one, which is recorded as skipped. `terminate_other` closes the open run at
+once. See [Cancel a Workflow](./cancel-and-terminate.md). The Go client names
 the policies `client.ScheduleOverlapSkip`, `ScheduleOverlapBufferOne` and so
 on; the other clients take the strings.
 

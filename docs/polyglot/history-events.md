@@ -235,8 +235,9 @@ Payload: `workflow_command_id`, `timeout_kind`, `work_deadline_at`,
 
 ### `CancelRequested` {#cancelrequested}
 
-Written by `POST /api/workflows/{workflow_id}/cancel`, or by a parent's
-`cancel` parent-close policy. `WorkflowCancelled` follows at once.
+Written when a cancelled run has nothing to clean up: no worker has picked it
+up yet, or it's an activity that was started on its own. `WorkflowCancelled`
+follows at once.
 
 Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 `command_type: "cancel"` and optional `reason`.
@@ -244,11 +245,12 @@ Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 ### `WorkflowCancelled` {#workflowcancelled}
 
 Written when the run closes as cancelled: right after `CancelRequested`, or
-when a cooperative cancellation ends. Closes the run.
+when the cleanup has ended. Closes the run.
 
 Payload: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "cancelled"`, `exception_type: "workflow_cancelled"`,
-`message` and optional `reason`. A cooperative close adds
+`failure_category`, `closed_reason`, `exception_type: "workflow_cancelled"`,
+`message` and optional `reason`. `closed_reason` is `cancelled`, or
+`cleanup_timed_out` when the time limit was over. A close after a cleanup adds
 `cancellation_cleanup` with `request_id`, `outcome` (`completed`,
 `deadline_expired`, `not_delivered` or `unavailable`),
 `cleanup_deadline_at`, `delivery_history_event_id`, `delivery_sequence` and
@@ -302,8 +304,9 @@ See [Cooperative cancellation](../features/cancel-and-terminate.md).
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 
-Written by `POST /api/workflows/{workflow_id}/request-cancellation`, by a
-parent's cancellation reaching a child, or when timeout cleanup starts.
+Written by `POST /api/workflows/{workflow_id}/cancel`, by a parent's
+cancellation or close reaching a child, by a schedule with `cancel_other`, or
+when timeout cleanup starts.
 Gives the run a workflow task.
 
 Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,

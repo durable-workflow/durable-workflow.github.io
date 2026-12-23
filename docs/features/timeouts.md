@@ -218,7 +218,7 @@ of the existing timeout and never adds time after it:
   terminal `WorkflowTimedOut`. The `timeout_cleanup` object on that event,
   and `run.timeout_cleanup` in describe, record the cleanup outcome:
   `completed`, `failed`, `expired` (the timeout itself passed before cleanup
-  finished) or `preempted` (an immediate cancel or terminate cut it short).
+  finished) or `preempted` (a terminate cut it short).
 
 `completed` means workflow code returned or rethrew the interruption before
 the cleanup deadline. It doesn't prove that cleanup code ran: if the wait the
@@ -226,10 +226,8 @@ workflow was blocked on had already resolved, the code can return without
 receiving the interruption. Make compensation idempotent and run it on every
 path that can return after the work deadline.
 
-Go, PHP, Python and Rust workers advertise `timeout_cleanup` when cooperative
-cancellation is enabled. TypeScript workers that run workflows always do.
-Admission checks only that at least one live worker on the queue supports it,
-so upgrade every worker on a queue before you start runs there with
+Every worker that runs workflows advertises `timeout_cleanup`. Admission checks only
+that at least one live worker on the queue supports it, so upgrade every worker on a queue before you start runs there with
 `timeout_cleanup_seconds`.
 
 All five SDKs set the allowance on a start, a signal-with-start and a

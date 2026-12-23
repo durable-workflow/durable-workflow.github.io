@@ -189,7 +189,7 @@ the child's first workflow task.
 | `workflow_id` | URL-safe string, up to 128 characters | no | The child's workflow ID. One already in use is `409 child_workflow_id_unavailable`. |
 | `queue` | string, up to 191 characters | no | The child's task queue. Defaults to the parent's. |
 | `payload_codec` | `avro` | no | Any other value is `422 invalid_child_payload_codec`. |
-| `parent_close_policy` | `abandon`, `request_cancel`, `request_cancellation` or `terminate` | no | What happens to the child when the parent closes. Default `abandon`. |
+| `parent_close_policy` | `abandon`, `request_cancellation` or `terminate` | no | What happens to the child when the parent closes. Default `abandon`. |
 | `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` or `abandon` | no | How the parent's cancellation reaches the child. Default `abandon`. |
 | `retry_policy` | object | no | The same shape as on `schedule_activity`. Retries follow a failed child run. |
 | `execution_timeout_seconds` | integer ≥ 1 | no | Limit for the child's whole execution. |

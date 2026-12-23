@@ -944,9 +944,8 @@ What to watch for:
 - **A step can succeed and still look failed,** for example when it times out after the
   provider took the money. The saga hasn't registered an undo for it. See
   [steps with an uncertain outcome](./features/sagas.md#uncertain-forward-outcomes).
-- **Terminating a run skips the undo steps.** Use a
-  [cancellation request](./features/cancel-and-terminate.md#request-cancellation) when
-  you want them to run.
+- **Terminating a run skips the undo steps.** [Cancel](./features/cancel-and-terminate.md#cancel)
+  it when you want them to run.
 
 **Read more:** [Sagas](./features/sagas.md), with each SDK's helper and its failure rules
 

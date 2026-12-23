@@ -511,11 +511,8 @@ recompute them from newer defaults.
 
 `start_child_workflow` accepts optional `parent_close_policy`, `retry_policy`,
 `execution_timeout_seconds`, and `run_timeout_seconds` fields.
-`parent_close_policy` is one of `abandon`, `request_cancel`,
-`request_cancellation`, or `terminate`. `request_cancel` closes the child
-immediately; `request_cancellation` requests cooperative cleanup with the
-original cancellation identity and deadline. See
-[cooperative cancellation](/docs/features/cancel-and-terminate).
+`parent_close_policy` is one of `abandon`, `request_cancellation`, or
+`terminate`. See [parent-close policy](/docs/features/child-workflows/#parent-close-policy).
 Child retry policy uses the same `max_attempts`, `backoff_seconds`, and
 `non_retryable_error_types` object shape as activities. Retry backoff applies
 after a child run fails; invalid child start commands are protocol errors and

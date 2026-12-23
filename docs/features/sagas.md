@@ -46,8 +46,8 @@ whether it gets the chance:
 | How the run stops | Compensation |
 | --- | --- |
 | An activity or child workflow fails | Workflow code catches the failure and compensates. |
-| A cancellation request | Workflow code receives the request at its next durable call and can compensate before the cleanup deadline. Activities are cleanup commands, so the Server accepts them; it refuses new child workflows. See [Cancel and Terminate](./cancel-and-terminate.md#request-cancellation). |
-| An immediate cancel or terminate | The run closes at once. Workflow code doesn't run, so nothing is compensated. |
+| Cancel | Workflow code receives the request at its next durable call and can compensate before the cleanup deadline. Activities are cleanup commands, so the Server accepts them; it refuses new child workflows. See [Cancel a Workflow](./cancel-and-terminate.md#cancel). |
+| Terminate | The run closes at once. Workflow code doesn't run, so nothing is compensated. |
 | A workflow execution or run timeout | The run closes at once, unless the run started with a [timeout-cleanup allowance](./timeouts.md#timeout-cleanup). |
 
 ## Saga helpers by SDK {#saga-helpers}
@@ -167,10 +167,7 @@ final class BookTripWorkflow
 cancellation request, then rethrows it. Call `$saga->compensate($failure)`
 yourself when you catch the failure in your own `try` block.
 
-Give all workers of a task queue the same settings, and turn
-`enableCooperativeCancellation` on everywhere before you deploy a workflow with
-cancellation scopes. A worker without it can't run the scope, so the workflow task
-fails until a worker with the setting takes it.
+Give all workers of a task queue the same settings.
 
 A worker that is stopped, for example on a deployment, finishes its running activity
 first. A second signal ends the activity at once, and so does the limit
@@ -334,7 +331,6 @@ after its shipment workflow completed, needs its own workflow:
 3. In that workflow, run the compensation activities in reverse order, each
    idempotent and keyed by the business ID.
 
-A cancellation that may arrive while the forward workflow is still running
-can be sent as a [cancellation request](./cancel-and-terminate.md#request-cancellation)
-first; if the run has already closed, start the compensating workflow
+If the forward workflow may still be running, [cancel](./cancel-and-terminate.md#cancel)
+it first. If the run has already closed, start the compensating workflow
 instead.
