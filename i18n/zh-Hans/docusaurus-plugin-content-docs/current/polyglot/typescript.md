@@ -202,6 +202,7 @@ Worker 选项包括：
 | `unhandledRejections` | `'task'` | 工作流或活动代码遗留了被拒绝的 Promise 时的处理方式。请参阅[未处理的拒绝](#unhandled-rejections)。 |
 | `activityShutdownGraceMs` | `25000` | 停止 Worker 后，正在运行的活动还有多少毫秒可以完成。请参阅表格下方的段落。 |
 | `refusedTokenTimeout` | `300` | Server 拒绝令牌时，运行中的 Worker 继续尝试的秒数。`0` 表示首次被拒绝时就停止。 |
+| `changedArguments` | `'off'` | 更改后的代码为已记录的步骤提供[其他参数](../features/versioning.md#test)时的处理方式。`'warn'` 会将其写入日志，`'block'` 会让运行停下，直到它被修复。 |
 | `logger` | | 接收 Worker 的 `debug`、`info`、`warn` 和 `error` 事件，以及工作流代码的 `ctx.logger` 记录。默认情况下，除 `debug` 外的所有内容都会写入标准错误输出。传入 `{}` 则不输出任何内容。 |
 
 停止 Worker 时，正在运行的活动有 25 秒时间来完成。之后，它们的 `ctx.signal` 会中止。
@@ -1324,7 +1325,7 @@ test('an order is charged', async () => {
 
 ## 重放测试 {#replay}
 
-`@durable-workflow/sdk/testing` 中的 `replay(definition, history)` 在没有 Server 和 Worker 的情况下，根据某次运行的已记录历史运行工作流定义，并返回代码将发送的步骤。请在部署工作流变更之前执行此操作。`outcome` 为 `nondeterminism` 表示更改后的代码不再与该运行匹配，并会指明序号和记录的事件。
+`@durable-workflow/sdk/testing` 中的 `replay(definition, history)` 在没有 Server 和 Worker 的情况下，根据某次运行的已记录历史运行工作流定义，并返回代码将发送的步骤。请在部署工作流变更之前执行此操作。`outcome` 为 `nondeterminism` 表示更改后的代码不再与该运行匹配，并会指明序号和记录的事件。步骤的参数[与记录的参数不同](../features/versioning.md#test)时也算不匹配，例如重命名输入字段之后。
 
 历史可以是以下之一：
 

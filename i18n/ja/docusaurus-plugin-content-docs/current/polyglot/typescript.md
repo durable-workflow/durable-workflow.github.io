@@ -218,6 +218,7 @@ Server が `unsupported_protocol_version` を返した Worker は、再試行し
 | `unhandledRejections` | `'task'` | ワークフローやアクティビティのコードが、拒否された Promise を放置したときの動作。[未処理の拒否](#unhandled-rejections)を参照してください。 |
 | `activityShutdownGraceMs` | `25000` | Worker に停止を指示した後、実行中のアクティビティが完了するまでに使えるミリ秒数。表の下の段落を参照してください。 |
 | `refusedTokenTimeout` | `300` | Server にトークンを拒否された実行中の Worker が試行を続ける秒数。`0` にすると最初の拒否で停止します。 |
+| `changedArguments` | `'off'` | 変更後のコードが、記録済みのステップに[異なる引数](../features/versioning.md#test)を渡したときの動作。`'warn'` はログに記録し、`'block'` は修復されるまで実行を止めます。 |
 | `logger` | | Worker の `debug`、`info`、`warn`、`error` イベントと、ワークフローコードの `ctx.logger` のレコードを受け取ります。既定では、`debug` 以外がすべて標準エラー出力に出力されます。`{}` を渡すと何も出力しません。 |
 
 Worker を停止すると、実行中のアクティビティには完了までに 25 秒が与えられます。
@@ -1406,7 +1407,7 @@ test('an order is charged', async () => {
 
 ## リプレイテスト {#replay}
 
-`@durable-workflow/sdk/testing` の `replay(definition, history)` は、Server も Worker もなしで、実行の記録された履歴に対してワークフロー定義を実行し、コードが送るステップを返します。ワークフローの変更をデプロイする前に行ってください。`outcome` が `nondeterminism` の場合は、変更後のコードがその実行と一致しなくなったことを意味し、シーケンスと記録済みイベントが示されます。
+`@durable-workflow/sdk/testing` の `replay(definition, history)` は、Server も Worker もなしで、実行の記録された履歴に対してワークフロー定義を実行し、コードが送るステップを返します。ワークフローの変更をデプロイする前に行ってください。`outcome` が `nondeterminism` の場合は、変更後のコードがその実行と一致しなくなったことを意味し、シーケンスと記録済みイベントが示されます。入力フィールドの名前を変えた後のように、記録と[異なる引数](../features/versioning.md#test)を持つステップも不一致とみなされます。
 
 履歴には次のいずれかを渡します。
 

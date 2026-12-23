@@ -345,7 +345,7 @@ fn a_recorded_order_still_replays() -> Result<(), Box<dyn std::error::Error>> {
     orders::register(&mut worker);
 
     let export = serde_json::from_slice(&std::fs::read("replay/order-1042.json")?)?;
-    // Compares each step and the final result with the recording. Contacts no Server.
+    // Compares each step, its arguments and the final result with the recording. Contacts no Server.
     let report = WorkflowEnvironment::from_worker(worker).replay(&WorkflowHistory::from_export(export)?)?;
     assert!(report.completed);
     Ok(())
@@ -359,23 +359,14 @@ fn a_recorded_order_still_replays() -> Result<(), Box<dyn std::error::Error>> {
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { fromEnvelope } from '@durable-workflow/sdk';
-import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { replay } from '@durable-workflow/sdk/testing';
 import { processOrder } from './process-order.ts';
 
 test('a recorded order still replays', async () => {
   const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
-  // An export calls the field `type`; replay() reads `event_type`.
-  const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
-    ...event,
-    event_type: event.type,
-  }));
 
-  // Compares each step and the final result with the recording.
-  const result = await replay(processOrder, events, {
-    input: [{ id: '1042', amount: 4200 }],
-    decodePayload: (payload) => fromEnvelope(payload),
-  });
+  // Compares each step, its arguments and the final result with the recording.
+  const result = await replay(processOrder, run);
   assert.equal(result.outcome, 'completed', JSON.stringify(result));
 });
 ```
@@ -393,7 +384,23 @@ sodass die Betrugsprüfung immer läuft. Der Test meldet dann, dass der Workflow
 | PHP | Ja | Ja | Ihr Test vergleicht es | Ja |
 | Python | Ja | Ja | Ihr Test vergleicht es | Ja |
 | Rust | Ja | Ja | Ja | Ja |
-| TypeScript | Ja | Nein | Ja | Ja |
+| TypeScript | Ja | Ja | Ja | Ja |
+
+Wenn der Test Argumente meldet, die Sie absichtlich geändert haben, nennen Sie die
+Aktivität oder das Signal:
+
+| SDK | Die Änderung annehmen |
+| --- | --- |
+| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` |
+| PHP | `acceptChangedArguments: ['orders.charge']` |
+| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` |
+| Rust | `env.accept_changed_arguments(["orders.charge"])` |
+| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` |
+
+Auch ein laufender Worker kann das prüfen. In Go hält er einen solchen Lauf
+standardmäßig an. In den anderen SDKs macht er mit dem aufgezeichneten Ergebnis
+weiter, es sei denn, Sie stellen `changedArguments` des Workers
+(`changed_arguments` in Python und Rust) auf Warnen oder Blockieren.
 
 Eine Aufzeichnung deckt nur den Weg ab, den dieser Lauf genommen hat. Bewahren
 Sie eine für jeden Weg auf, auf dem Ihre offenen Läufe sein können. Bevor Sie zu

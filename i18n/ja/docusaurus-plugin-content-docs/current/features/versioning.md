@@ -327,7 +327,7 @@ fn a_recorded_order_still_replays() -> Result<(), Box<dyn std::error::Error>> {
     orders::register(&mut worker);
 
     let export = serde_json::from_slice(&std::fs::read("replay/order-1042.json")?)?;
-    // Compares each step and the final result with the recording. Contacts no Server.
+    // Compares each step, its arguments and the final result with the recording. Contacts no Server.
     let report = WorkflowEnvironment::from_worker(worker).replay(&WorkflowHistory::from_export(export)?)?;
     assert!(report.completed);
     Ok(())
@@ -341,23 +341,14 @@ fn a_recorded_order_still_replays() -> Result<(), Box<dyn std::error::Error>> {
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { fromEnvelope } from '@durable-workflow/sdk';
-import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { replay } from '@durable-workflow/sdk/testing';
 import { processOrder } from './process-order.ts';
 
 test('a recorded order still replays', async () => {
   const run = JSON.parse(await readFile('replay/order-1042.json', 'utf8'));
-  // An export calls the field `type`; replay() reads `event_type`.
-  const events: HistoryEvent[] = run.history_events.map((event: { type: string }) => ({
-    ...event,
-    event_type: event.type,
-  }));
 
-  // Compares each step and the final result with the recording.
-  const result = await replay(processOrder, events, {
-    input: [{ id: '1042', amount: 4200 }],
-    decodePayload: (payload) => fromEnvelope(payload),
-  });
+  // Compares each step, its arguments and the final result with the recording.
+  const result = await replay(processOrder, run);
   assert.equal(result.outcome, 'completed', JSON.stringify(result));
 });
 ```
@@ -373,7 +364,19 @@ test('a recorded order still replays', async () => {
 | PHP | はい | はい | テストで比較します | はい |
 | Python | はい | はい | テストで比較します | はい |
 | Rust | はい | はい | はい | はい |
-| TypeScript | はい | いいえ | はい | はい |
+| TypeScript | はい | はい | はい | はい |
+
+意図して変更した引数をテストが報告する場合は、そのアクティビティまたはシグナルの名前を指定します。
+
+| SDK | 変更を受け入れる方法 |
+| --- | --- |
+| Go | `worker.ReplayOptions{AcceptChangedArguments: []string{"orders.charge"}}` |
+| PHP | `acceptChangedArguments: ['orders.charge']` |
+| Python | `Replayer(..., accept_changed_arguments=["orders.charge"])` |
+| Rust | `env.accept_changed_arguments(["orders.charge"])` |
+| TypeScript | `replay(processOrder, run, { acceptChangedArguments: ['orders.charge'] })` |
+
+稼働中の Worker でもこれを確認できます。Go では、既定でそのような実行を止めます。他の SDK では、Worker の `changedArguments`（Python と Rust では `changed_arguments`）を警告またはブロックに設定しない限り、記録済みの結果を使って続行します。
 
 一つの記録がカバーするのは、その実行がたどった経路だけです。開いている実行がたどりうる経路ごとに、一つずつ保存してください。古いバージョンに戻す前には、新しいバージョンの記録を使って古いコードをテストします。
 

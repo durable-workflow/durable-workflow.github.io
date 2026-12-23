@@ -228,6 +228,7 @@ As opções do worker incluem:
 | `unhandledRejections` | `'task'` | O que acontece quando o código de um workflow ou de uma atividade deixa para trás uma promise rejeitada. Veja [Rejeições não tratadas](#unhandled-rejections). |
 | `activityShutdownGraceMs` | `25000` | Quantos milissegundos as atividades em execução têm para terminar quando o worker é encerrado. Veja o parágrafo abaixo da tabela. |
 | `refusedTokenTimeout` | `300` | Por quantos segundos um worker em execução continua tentando quando o Server recusa o token. `0` para na primeira recusa. |
+| `changedArguments` | `'off'` | O que acontece quando o código alterado dá a um passo gravado [outros argumentos](../features/versioning.md#test). `'warn'` registra isso no log, e `'block'` retém a execução até que ela seja reparada. |
 | `logger` | | Recebe os eventos `debug`, `info`, `warn` e `error` do worker e os registros de `ctx.logger` do código de workflow. Por padrão, tudo exceto `debug` vai para a saída de erro padrão. `{}` não imprime nada. |
 
 Quando o worker é encerrado, as atividades em execução têm 25 segundos para
@@ -1523,6 +1524,8 @@ definição de workflow com o histórico gravado de uma execução, sem Server e
 worker, e retorna os passos que o código enviaria. Faça isso antes de implantar
 uma mudança de workflow. Um `outcome` `nondeterminism` significa que o código
 alterado não corresponde mais à execução e indica a sequência e o evento gravado.
+Um passo com [argumentos diferentes](../features/versioning.md#test) dos gravados
+também conta, como depois de renomear um campo de entrada.
 
 O histórico é um destes:
 
