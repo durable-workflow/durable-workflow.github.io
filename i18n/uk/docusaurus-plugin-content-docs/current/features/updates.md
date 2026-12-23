@@ -382,8 +382,7 @@ const noteCount = await client
 Обробник змінює змінні workflow і повертає результат. Він може бути
 асинхронним, але не може чекати (await) на durable виклик. `handle.update()`
 чекає на завершення й надсилає випадковий ідентифікатор запиту, якщо ви його
-не передали. Див. [Update](../polyglot/typescript.md#updates) у посібнику з
-TypeScript SDK.
+не передали. Див. [`ctx.setUpdateHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setupdatehandler) у довіднику TypeScript API.
 
 </TabItem>
 </Tabs>

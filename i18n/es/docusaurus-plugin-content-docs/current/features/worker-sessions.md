@@ -349,8 +349,7 @@ predeterminada). Un worker que solo ejecuta el workflow necesita
 `workerSessions: true`. Dentro de una actividad,
 `ctx.closeWorkerSession(reason)` cierra la sesión. Las actividades locales no
 pueden usar el enrutamiento por sesión. Consulta
-[Sesiones de worker](../polyglot/typescript.md#worker-sessions) en la guía del
-SDK de TypeScript.
+[`WorkerSessionOptions`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkerSessionOptions/) en la referencia de la API de TypeScript.
 
 </TabItem>
 </Tabs>

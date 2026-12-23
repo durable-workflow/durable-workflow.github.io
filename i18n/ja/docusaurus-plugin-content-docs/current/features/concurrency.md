@@ -216,7 +216,7 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 
 メンバーは、同じスコープで行う永続呼び出し、または `m` を通じてちょうど一つの永続呼び出しを行う
 ブランチ `(m) => ...` です。二つ目の呼び出しを行うブランチは `group_member_extra_call` で拒否
-されます。[TypeScript の並列グループ](../polyglot/typescript.md#parallel-groups)を参照してください。
+されます。[`ctx.all()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#all)を参照してください。
 
 </TabItem>
 </Tabs>

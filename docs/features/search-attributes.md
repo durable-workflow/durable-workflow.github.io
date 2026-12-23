@@ -301,9 +301,9 @@ The TypeScript SDK sets search attributes at start and from workflow code, and
 filters workflow lists by them with `client.listWorkflows()` or
 `client.workflows()`. It doesn't register attributes. Use another SDK's
 client, the CLI or the HTTP API for that. See
-[Side effects, versioning and metadata](../polyglot/typescript.md#versioning)
-and [List workflows](../polyglot/typescript.md#list-workflows) in the
-TypeScript SDK guide.
+[`ctx.upsertSearchAttributes()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#upsertsearchattributes)
+and [`client.listWorkflows()`](https://typescript.durable-workflow.com/api/sdk/client/Client/#listworkflows) in the
+TypeScript API reference.
 
 </TabItem>
 </Tabs>

@@ -305,7 +305,7 @@ const stage = await client.handle<string>('order-1042').query(currentStage);
 O handler lê as variáveis do workflow reproduzido e devolve sua resposta de
 forma síncrona. Ele não pode alterar o estado. Um handler que falha lança
 `WorkflowQueryFailedError` no cliente. Consulte
-[Consultas](../polyglot/typescript.md#queries) no guia do SDK de TypeScript.
+[`ctx.setQueryHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setqueryhandler) na referência da API de TypeScript.
 
 </TabItem>
 </Tabs>

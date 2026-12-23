@@ -252,8 +252,7 @@ test('charges the order', async () => {
 Prozess aus und überspringt Timer- und Wiederholungsverzögerungen. Das Handle
 sendet Signale, Abfragen, Updates und Abbrüche. Eine Aktivität, für die es weder
 eine Implementierung noch einen Fake gibt, lässt den Test fehlschlagen. Siehe
-[Workflows im Prozess testen](./polyglot/typescript.md#in-process-tests) im
-TypeScript-SDK-Leitfaden.
+[`WorkflowTestEnvironment`](https://typescript.durable-workflow.com/api/sdk/testing/WorkflowTestEnvironment/) in der TypeScript-API-Referenz.
 
 </TabItem>
 </Tabs>
@@ -454,7 +453,7 @@ if (result.outcome === 'nondeterminism') {
 Weicht ein Schritt ab, ist `outcome` gleich `nondeterminism`, und die Meldung
 nennt den aufgezeichneten Schritt. `replay()` nimmt auch das entgegen, was
 `WorkflowHandle.history()` zurückgibt. Siehe
-[Replay-Tests](./polyglot/typescript.md#replay) im TypeScript-SDK-Leitfaden.
+[`replay()`](https://typescript.durable-workflow.com/api/sdk/testing/) in der TypeScript-API-Referenz.
 
 </TabItem>
 </Tabs>

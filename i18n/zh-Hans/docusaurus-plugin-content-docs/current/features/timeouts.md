@@ -246,8 +246,8 @@ if errors.As(err, &cancelled) && cancelled.Cause == workflow.CancellationTimeout
 PHP 的用法参见
 [超时清理与历史预算](https://php.durable-workflow.com/build/failures-retries/#reserve-cleanup-time-before-a-timeout)。
 在 TypeScript 中，工作流的 await 会以一个 `cancellationCause` 为 `'timeout'` 的
-`CancelledError` 拒绝；参见 TypeScript SDK 指南中的
-[超时清理](../polyglot/typescript.md#timeout-cleanup)。
+`CancelledError` 拒绝；参见 TypeScript API 参考中的
+[`timeoutCleanupSeconds`](https://typescript.durable-workflow.com/api/sdk/client/StartWorkflowOptions/#timeoutcleanupseconds)。
 
 ## 工作流任务租约 {#workflow-task-lease}
 

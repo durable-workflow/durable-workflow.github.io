@@ -231,7 +231,7 @@ export const importChunksActivity = implementActivity(importChunks, async (ctx, 
 ```
 
 試行を停止しなければならないと Server が答えると、`ctx.signal` は `ActivityStopped` の理由で中断
-されます。[TypeScript のアクティビティ](../polyglot/typescript.md#activities)を参照してください。
+されます。[`ctx.heartbeat()`](https://typescript.durable-workflow.com/api/sdk/worker/ActivityContext/#heartbeat)を参照してください。
 
 </TabItem>
 </Tabs>

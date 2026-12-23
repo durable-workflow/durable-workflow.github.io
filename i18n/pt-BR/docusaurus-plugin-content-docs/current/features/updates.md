@@ -389,8 +389,7 @@ const noteCount = await client
 O handler altera as variáveis do workflow e devolve o resultado. Ele pode ser
 assíncrono, mas não pode aguardar uma chamada durável. `handle.update()`
 espera pela conclusão e envia um ID de requisição aleatório quando você não
-passa um. Consulte [Atualizações](../polyglot/typescript.md#updates) no guia
-do SDK de TypeScript.
+passa um. Consulte [`ctx.setUpdateHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setupdatehandler) na referência da API de TypeScript.
 
 </TabItem>
 </Tabs>

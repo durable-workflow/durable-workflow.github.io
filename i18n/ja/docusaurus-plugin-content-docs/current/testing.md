@@ -209,7 +209,7 @@ test('charges the order', async () => {
 });
 ```
 
-`WorkflowTestEnvironment` は、ワークフローとその子ワークフローを一つのプロセスの中で実行し、タイマーとリトライの遅延を飛ばします。ハンドルはシグナル、クエリ、更新、キャンセルを送ります。実装もフェイクもないアクティビティがあると、テストは失敗します。TypeScript SDK ガイドの[プロセス内でワークフローをテストする](./polyglot/typescript.md#in-process-tests)を参照してください。
+`WorkflowTestEnvironment` は、ワークフローとその子ワークフローを一つのプロセスの中で実行し、タイマーとリトライの遅延を飛ばします。ハンドルはシグナル、クエリ、更新、キャンセルを送ります。実装もフェイクもないアクティビティがあると、テストは失敗します。TypeScript API リファレンスの[`WorkflowTestEnvironment`](https://typescript.durable-workflow.com/api/sdk/testing/WorkflowTestEnvironment/)を参照してください。
 
 </TabItem>
 </Tabs>
@@ -365,7 +365,7 @@ if (result.outcome === 'nondeterminism') {
 }
 ```
 
-ステップが異なる場合、`outcome` は `nondeterminism` になり、メッセージが記録されたステップを示します。`replay()` には、`WorkflowHandle.history()` の戻り値も渡せます。TypeScript SDK ガイドの[リプレイテスト](./polyglot/typescript.md#replay)を参照してください。
+ステップが異なる場合、`outcome` は `nondeterminism` になり、メッセージが記録されたステップを示します。`replay()` には、`WorkflowHandle.history()` の戻り値も渡せます。TypeScript API リファレンスの[`replay()`](https://typescript.durable-workflow.com/api/sdk/testing/)を参照してください。
 
 </TabItem>
 </Tabs>

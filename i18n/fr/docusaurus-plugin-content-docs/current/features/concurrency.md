@@ -232,7 +232,7 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 Un membre est un appel durable effectué dans la même portée, ou une branche
 `(m) => ...` qui effectue exactement un appel durable via `m`. Une branche qui
 effectue un second appel est refusée avec `group_member_extra_call`. Consultez
-[les groupes parallèles en TypeScript](../polyglot/typescript.md#parallel-groups).
+[`ctx.all()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#all).
 
 </TabItem>
 </Tabs>

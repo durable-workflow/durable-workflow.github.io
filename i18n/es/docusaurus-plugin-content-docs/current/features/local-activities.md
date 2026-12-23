@@ -245,8 +245,8 @@ Un worker que ejecuta workflows soporta actividades locales; no hace falta
 habilitarlas. Una actividad local solo se ejecuta en el ámbito raíz y fuera de
 `ctx.all()` y de otros combinadores, y su referencia no puede fijar una
 `taskQueue`, un `scheduleToStartTimeout` ni la política de cancelación
-`abandon`. Consulta [Actividades locales](../polyglot/typescript.md#local-activities)
-en la guía del SDK de TypeScript.
+`abandon`. Consulta [`ctx.localActivity()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#localactivity)
+en la referencia de la API de TypeScript.
 
 </TabItem>
 </Tabs>

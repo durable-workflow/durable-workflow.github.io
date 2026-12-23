@@ -129,7 +129,7 @@ SDK's logger writes it only the first time:
 | PHP | `$context->logger()` writes through the worker's PSR-3 logger, with the run's identity, after the Server accepts the workflow task. See [Replay-aware workflow logging](https://php.durable-workflow.com/build/workflows-activities/#log-from-workflow-code). |
 | Python | `ctx.logger` is silent during replay, and adds no run identity. See [Replay-Aware Logging](https://python.durable-workflow.com/guides/observing/#log-from-a-workflow). |
 | Rust | `ctx.logger()` writes to the application's `tracing` subscriber with the run's identity. See [Replay-aware workflow logging](https://rust.durable-workflow.com/durable_workflow/guide/observing/index.html#log-from-a-workflow). |
-| TypeScript | `ctx.logger` writes to the worker's `logger` with the run's identity, and drops records during replay. See [Workflow identity and logging](../polyglot/typescript.md#identity-and-logging). |
+| TypeScript | `ctx.logger` writes to the worker's `logger` with the run's identity, and drops records during replay. See [`ctx.logger`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#logger). |
 
 A line can still be missing or appear twice when a worker crashes. If something
 has to happen exactly when the workflow gets there, put it into an activity.

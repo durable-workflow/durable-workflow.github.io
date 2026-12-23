@@ -184,7 +184,7 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 
 活动失败是一个 `ActivityFailure`，带有 `activityType`、`failureType`、`nonRetryable`、
 `details` 和 `timeoutKind`。子工作流失败是一个 `ChildWorkflowFailure`，被取消的作用域会抛出
-`CancelledError`。参见 TypeScript SDK 指南中的[错误](./polyglot/typescript.md#errors)。
+`CancelledError`。参见 TypeScript API 参考中的[`WorkflowFailedError`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowFailedError/)。
 
 </TabItem>
 </Tabs>
@@ -407,8 +407,8 @@ export async function redrive(client: Client, workflowId: string, failedRunId: s
 
 Server 按修订版本比较定义，因此该运行必须由使用 `defineWorkflow(name, run, { revision })`
 定义的工作流启动，并且其队列上的 Worker 必须仍注册该修订版本。未带修订版本定义的工作流仍然可以运行，
-但 Server 会拒绝对其执行 redrive。参见 TypeScript SDK 指南中的
-[Redrive 与修复](./polyglot/typescript.md#redrive-and-repair)。
+但 Server 会拒绝对其执行 redrive。参见 TypeScript API 参考中的
+[`handle.redrive()`](https://typescript.durable-workflow.com/api/sdk/client/WorkflowHandle/#redrive)。
 
 </TabItem>
 </Tabs>
@@ -529,7 +529,7 @@ Rust SDK 4.10.1 及更高版本应用相同的上限；已知传输限制更低�
 | PHP | 3.53.0 及更高版本 | [`FailureCause`](https://php.durable-workflow.com/build/failures-retries/#say-why-an-activity-failed) | `ActivityFailed::causes()` |
 | Python | 2.45.0 及更高版本 | [`FailureCause`](https://python.durable-workflow.com/guides/errors/#tell-it-the-cause) | `ActivityFailed.causes` |
 | Rust | 5.13.0 及更高版本 | [`FailureCause`](https://rust.durable-workflow.com/durable_workflow/guide/errors/index.html#tell-the-workflow-the-cause) | `ActivityFailure::causes()` |
-| TypeScript | 0.6.0 及更高版本 | [`FailureCause`](./polyglot/typescript.md#failure-causes) | `ActivityFailure.causes` |
+| TypeScript | 0.6.0 及更高版本 | [`FailureCause`](https://typescript.durable-workflow.com/api/sdk/worker/FailureCause/) | `ActivityFailure.causes` |
 
 ### 推出原因链 {#cause-chain-rollout}
 

@@ -370,8 +370,8 @@ const noteCount = await client
 
 ハンドラーはワークフローの変数を変更し、結果を返します。async にできますが、永続的な呼び出しを
 await することはできません。`handle.update()` は完了を待ち、リクエスト ID を渡さなかった場合は
-ランダムなリクエスト ID を送信します。TypeScript SDK ガイドの
-[更新](../polyglot/typescript.md#updates)を参照してください。
+ランダムなリクエスト ID を送信します。TypeScript API リファレンスの
+[`ctx.setUpdateHandler()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#setupdatehandler)を参照してください。
 
 </TabItem>
 </Tabs>

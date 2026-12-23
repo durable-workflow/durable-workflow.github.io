@@ -211,7 +211,7 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 成员可以是在同一作用域中发出的持久调用，也可以是一个分支 `(m) => ...`，
 它通过 `m` 恰好发出一个持久调用。发出第二个调用的分支会以
 `group_member_extra_call` 被拒绝。参见
-[TypeScript 并行组](../polyglot/typescript.md#parallel-groups)。
+[`ctx.all()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#all)。
 
 </TabItem>
 </Tabs>

@@ -276,8 +276,8 @@ console.log((await handle.describe()).raw['memo']);
 
 
 Die Workflow-Beschreibung enthält das Memo in ihren Rohfeldern. Siehe
-[Seiteneffekte, Versionierung und Metadaten](../polyglot/typescript.md#versioning)
-im TypeScript-SDK-Leitfaden.
+[`ctx.upsertMemo()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#upsertmemo)
+in der TypeScript-API-Referenz.
 
 </TabItem>
 </Tabs>

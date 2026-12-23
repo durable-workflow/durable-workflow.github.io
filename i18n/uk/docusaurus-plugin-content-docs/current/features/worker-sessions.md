@@ -342,8 +342,7 @@ Worker вмикає сесії через `workerSessions`:
 Worker, який лише виконує workflow, потребує `workerSessions: true`. Усередині
 activity `ctx.closeWorkerSession(reason)` закриває сесію. Локальні activity не
 можуть використовувати маршрутизацію сесій. Див.
-[Сесії worker](../polyglot/typescript.md#worker-sessions) у посібнику з
-TypeScript SDK.
+[`WorkerSessionOptions`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkerSessionOptions/) у довіднику TypeScript API.
 
 </TabItem>
 </Tabs>

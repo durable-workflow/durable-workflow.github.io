@@ -241,7 +241,7 @@ opciones también admiten `cancellationPolicy`, `retryPolicy`, `executionTimeout
 `runTimeoutSeconds` y `timeoutCleanupSeconds`. Un hijo con una
 `retryPolicy` necesita la capacidad `child_workflow_retry_policy` del Server,
 y sin ella el SDK lo rechaza antes de enviar nada. Consulta
-[Workflows hijos en TypeScript](../polyglot/typescript.md#child-workflows).
+[`ctx.child()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#child).
 
 </TabItem>
 </Tabs>

@@ -327,8 +327,8 @@ Worker は `workerSessions` でオプトインします。`capabilities` には 
 満たす要件を列挙し、`maxConcurrentSessions` は保持するセッションの数を制限します（既定値は 10）。
 ワークフローだけを実行する Worker には `workerSessions: true` が必要です。アクティビティの中では、
 `ctx.closeWorkerSession(reason)` がセッションを閉じます。ローカルアクティビティはセッションの
-ルーティングを使えません。TypeScript SDK ガイドの
-[Worker セッション](../polyglot/typescript.md#worker-sessions)を参照してください。
+ルーティングを使えません。TypeScript API リファレンスの
+[`WorkerSessionOptions`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkerSessionOptions/)を参照してください。
 
 </TabItem>
 </Tabs>

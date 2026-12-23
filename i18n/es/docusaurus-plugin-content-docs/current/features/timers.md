@@ -208,7 +208,7 @@ relojes de PHP, Python y Rust no pueden garantizar una hora, como justo después
 de un efecto secundario, lanzan un error en lugar de adivinar; consulta
 [Tiempo de workflow seguro ante el replay](https://rust.durable-workflow.com/durable_workflow/guide/versioning/index.html#the-time-in-a-workflow).
 En esos casos, el reloj de TypeScript conserva su último valor; consulta
-[Tiempo del workflow](../polyglot/typescript.md#workflow-time).
+[`ctx.now()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#now).
 
 No uses el tiempo del workflow para ordenar eventos: varios eventos pueden tener
 la misma hora. Ordénalos por el offset del

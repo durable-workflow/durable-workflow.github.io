@@ -212,8 +212,7 @@ export const orderApproval = defineWorkflow(
 
 `ctx.waitForSignal()` з `timeout` дає `null`, коли дедлайн настає раніше.
 `ctx.condition(key, predicate, { timeout })` дає `false`. Обидва тайм-аути
-задаються в цілих секундах. Див. [Timers і
-умови](../polyglot/typescript.md#timers) у посібнику з TypeScript SDK.
+задаються в цілих секундах. Див. [`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition) у довіднику TypeScript API.
 
 </TabItem>
 </Tabs>

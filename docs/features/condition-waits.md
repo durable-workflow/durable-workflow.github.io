@@ -209,8 +209,8 @@ export const orderApproval = defineWorkflow(
 
 `ctx.waitForSignal()` with a `timeout` resolves to `null` when the deadline
 wins. `ctx.condition(key, predicate, { timeout })` resolves to `false`. Both
-timeouts are whole seconds. See [Timers](../polyglot/typescript.md#timers) in
-the TypeScript SDK guide.
+timeouts are whole seconds. See [`ctx.condition()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#condition) in
+the TypeScript API reference.
 
 </TabItem>
 </Tabs>
