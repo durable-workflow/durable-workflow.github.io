@@ -24,6 +24,9 @@ Worker がそれを実行に適用し、呼び出し元はハンドラーの結�
 [シグナル](./signals.md)を、状態を変更せずに読み取るには[クエリ](./queries.md)を使って
 ください。
 
+ワークフローが[レース](./concurrency.md#selection)の中で入力を待っている場合は、シグナルを送ってください。
+更新ではレースが終わりません。
+
 ## Server が記録するものと拒否するもの {#what-the-server-records-and-refuses}
 
 更新は、[コントロールプレーン](../polyglot/server-api-reference.md#workflow-commands)の

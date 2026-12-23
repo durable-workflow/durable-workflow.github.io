@@ -22,6 +22,8 @@ import SdkSupport from '@site/src/components/SdkSupport';
 已经接受并应用了该输入时（例如向一个打开的订单添加商品），请使用更新。如果有回执就够了，
 请使用[信号](./signals.md)；要在不改变状态的情况下读取状态，请使用[查询](./queries.md)。
 
+如果工作流在[竞速](./concurrency.md#selection)中等待该输入，请发送信号。更新不会结束竞速。
+
 ## Server 记录和拒绝什么 {#what-the-server-records-and-refuses}
 
 更新是[控制平面](../polyglot/server-api-reference.md#workflow-commands)上的

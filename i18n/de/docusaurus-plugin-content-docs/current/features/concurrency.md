@@ -447,6 +447,11 @@ Signalwarten, bis ein späteres Warten auf dasselbe Signal das nächste Signal e
 eine unterlegene Aktivität oder ein unterlegener Timer kann über sein Handle
 abgebrochen werden.
 
+Für eine Freigabe mit Frist brauchen Sie keinen Wettlauf. Geben Sie der Bedingung ein
+[Zeitlimit](./condition-waits.md#wait-with-a-time-limit). Kommt eine Freigabe doch in einem
+Wettlauf an, senden Sie sie als [Signal](./signals.md) und nicht als Update: Ein Update beendet
+den Wettlauf nicht, und der Workflow wartet weiter.
+
 ### Unterlegene beim Schließen des Laufs {#selection-losers-at-close}
 
 Wenn Workflow-Code abgeschlossen wird, fehlschlägt oder mit Continue-as-new

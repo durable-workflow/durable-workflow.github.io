@@ -25,6 +25,9 @@ workflow a accepté et appliqué l’entrée, par exemple pour ajouter un articl
 une commande ouverte. Utilisez un [signal](./signals.md) quand un reçu suffit,
 et une [requête de lecture](./queries.md) pour lire l’état sans le modifier.
 
+Si le workflow attend l’entrée dans une [course](./concurrency.md#selection), envoyez un signal. Une
+mise à jour ne termine pas la course.
+
 ## Ce que le Server enregistre et refuse {#what-the-server-records-and-refuses}
 
 Une mise à jour est un `POST /api/workflows/{workflowId}/update/{updateName}`

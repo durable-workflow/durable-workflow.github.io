@@ -26,6 +26,9 @@ Hinzufügen eines Artikels zu einer offenen Bestellung. Verwenden Sie ein
 [Signal](./signals.md), wenn eine Empfangsbestätigung genügt, und eine
 [Abfrage](./queries.md), um Zustand zu lesen, ohne ihn zu ändern.
 
+Wartet der Workflow in einem [Wettlauf](./concurrency.md#selection) auf die Eingabe, senden Sie ein
+Signal. Ein Update beendet den Wettlauf nicht.
+
 ## Was der Server aufzeichnet und ablehnt {#what-the-server-records-and-refuses}
 
 Ein Update ist `POST /api/workflows/{workflowId}/update/{updateName}` auf der

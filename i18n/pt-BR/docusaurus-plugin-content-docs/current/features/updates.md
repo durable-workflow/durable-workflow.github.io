@@ -25,6 +25,9 @@ aplicou a entrada, como ao acrescentar um item a um pedido aberto. Use um
 [sinal](./signals.md) quando um recibo bastar, e uma
 [consulta](./queries.md) para ler o estado sem alterá-lo.
 
+Se o workflow espera pela entrada em uma [disputa](./concurrency.md#selection), envie um sinal. Uma
+atualização não encerra a disputa.
+
 ## O que o Server registra e recusa {#what-the-server-records-and-refuses}
 
 Uma atualização é um `POST /api/workflows/{workflowId}/update/{updateName}` no

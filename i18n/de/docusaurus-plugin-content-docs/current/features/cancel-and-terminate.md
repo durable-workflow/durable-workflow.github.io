@@ -219,6 +219,16 @@ Wartet ein Workflow auf eine Gruppe oder einen Wettlauf, zu dem eine Bedingung,
 ein Signal oder ein Kind-Workflow gehört, bekommt er die Anforderung nicht. Der
 Server beendet ihn nach Ablauf des Zeitlimits ohne Aufräumen.
 
+Um mit einer Frist auf eine Bedingung zu warten, geben Sie der Bedingung ein
+[Zeitlimit](./condition-waits.md#wait-with-a-time-limit), statt sie gegen einen Timer
+antreten zu lassen. Dann kommt die Anforderung an.
+
+Statt auf eine Gruppe von Bedingungen warten Sie auf eine einzige Bedingung, die alle prüft. Jeder
+andere Wettlauf braucht einen Bereich um sich herum und das Aufräumen in einem Abbruchschutz, wie im
+[Beispiel weiter unten](#cleanup-around-scope). Das funktioniert in PHP und Python und in TypeScript
+ohne Kind-Workflows. In Rust geht es bei einem Wettlauf mit einer Bedingung nur, bis der Workflow ein
+Signal bekommt. Go kennt keine Wettläufe in einem Bereich.
+
 :::
 
 ## Sofort abbrechen oder beenden {#cancel-or-terminate}
