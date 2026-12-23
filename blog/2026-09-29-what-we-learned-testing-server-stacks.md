@@ -1,9 +1,16 @@
 ---
 slug: what-we-learned-testing-server-stacks
 title: "What We Learned Testing Durable Workflow Server's HTTP Stacks"
+description: "Measurements of six ways to serve the Laravel application that Server 2.4 was."
 authors: [richard]
 tags: [server, performance, php, laravel, reliability]
 ---
+
+:::note
+
+This post measures Server 2.4, which was written in PHP. Since version 3.0, the Server is one program written in Rust and has none of these HTTP stacks. For today's version, read [Install the Server](/docs/polyglot/server/).
+
+:::
 
 Which HTTP stack should serve Durable Workflow Server? We measured Apache,
 PHP-FPM, and persistent PHP workers against the same application workload. The

@@ -1,6 +1,7 @@
 ---
 slug: extending-laravel-workflow-to-support-spatie-laravel-tags
 title: "Extending Workflow to Support Spatie Laravel Tags"
+description: "Tag Laravel workflows with spatie/laravel-tags, so that you can find them again."
 authors:
   name: Richard
   title: Core Team
@@ -8,6 +9,12 @@ authors:
   image_url: https://github.com/rmcdaniel.png
 tags: [laravel, workflow, spatie, tags, automation]
 ---
+
+:::note
+
+This post is about the `durable-workflow/workflow` package, which runs inside a Laravel application and now only gets security fixes. Today, [Laravel connects to the Durable Workflow Server](https://php.durable-workflow.com/frameworks/laravel/#run-a-first-workflow-in-a-new-laravel-app), and [an existing application can move there](/docs/laravel-adoption/).
+
+:::
 
 One of the strengths of the Laravel ecosystem is its flexibility, thanks to a myriad of community-driven packages that enhance the framework’s capabilities. The `laravel-workflow` and `spatie/laravel-tags` packages are two such examples, and in this post, we'll integrate them together to make workflows taggable.
 

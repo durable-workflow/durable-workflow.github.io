@@ -10,6 +10,12 @@ authors:
 tags: [ai, workflow, mcp, agents, tools]
 ---
 
+:::note
+
+This post is about the `durable-workflow/workflow` package, which runs inside a Laravel application and now only gets security fixes. Today, [Laravel connects to the Durable Workflow Server](https://php.durable-workflow.com/frameworks/laravel/#run-a-first-workflow-in-a-new-laravel-app), and [an existing application can move there](/docs/laravel-adoption/).
+
+:::
+
 AI clients need a non-blocking way to launch work that outlives one request. This tutorial builds a Laravel MCP server that exposes durable workflows as tools clients can discover, start asynchronously, and monitor through completion.
 
 In this post, we'll show how to build an MCP server that allows AI clients to:
@@ -435,22 +441,9 @@ This creates a seamless experience where AI assistants can orchestrate complex, 
 - **Secure**: Whitelist-based workflow access prevents arbitrary execution
 - **Stateless MCP**: The server holds no state. Clients track workflow IDs
 
-### Try It Now in Your Browser
+### The Code
 
-This MCP integration is included and pre-configured in the Durable Workflow [Sample App](https://github.com/durable-workflow/sample-app/tree/Laravel-12).
-
-To try it:
-
-1. Open the sample-app repo's `Laravel-12` branch on GitHub
-2. Click **Code** → **Codespaces** → **Create codespace on Laravel-12**
-3. Wait for the environment to build
-4. Setup the app and start the queue worker:
-   ```bash
-   php artisan app:init
-   php artisan queue:work
-   ```
-5. Enable the Durable Workflow Server MCP tools
-6. Ask your AI to list and run workflows!
+The complete app from the time of this post is in the history of the [Sample App](https://github.com/durable-workflow/sample-app/tree/6016c9b1f7a5767107009eaf6eed5530061f1a1f).
 
 ### Where to Go From Here
 

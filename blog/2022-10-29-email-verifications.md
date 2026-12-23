@@ -1,6 +1,7 @@
 ---
 slug: email-verifications
 title: Email Verifications Using Workflow
+description: "Verify a new user's email address with one Laravel workflow that sends the mail, waits for the click and sends reminders."
 authors:
   name: Richard
   title: Core Team
@@ -10,6 +11,12 @@ tags: [emails, verification, signed-urls]
 ---
 
 import ThemedImage from '@site/src/components/ThemedImage';
+
+:::note
+
+This post is about the `durable-workflow/workflow` package, which runs inside a Laravel application and now only gets security fixes. Today, [Laravel connects to the Durable Workflow Server](https://php.durable-workflow.com/frameworks/laravel/#run-a-first-workflow-in-a-new-laravel-app), and [an existing application can move there](/docs/laravel-adoption/).
+
+:::
 
 A typical registration process goes as follows:
 

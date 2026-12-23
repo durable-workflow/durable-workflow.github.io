@@ -1,6 +1,7 @@
 ---
 slug: ai-image-moderation-with-laravel-workflow
 title: "AI Image Moderation with Workflow"
+description: "Moderate images with an AI check first and a person for the doubtful cases, in one Laravel workflow."
 authors:
   name: Richard
   title: Core Team
@@ -8,6 +9,12 @@ authors:
   image_url: https://github.com/rmcdaniel.png
 tags: [ai, image-moderation, workflow, automation]
 ---
+
+:::note
+
+This post is about the `durable-workflow/workflow` package, which runs inside a Laravel application and now only gets security fixes. Today, [Laravel connects to the Durable Workflow Server](https://php.durable-workflow.com/frameworks/laravel/#run-a-first-workflow-in-a-new-laravel-app), and [an existing application can move there](/docs/laravel-adoption/).
+
+:::
 
 Before we begin, let’s understand the scenario. We are building an image moderation system where:
 
