@@ -233,8 +233,8 @@ O Waterline integrado ao Server envia cada comando ao Server com a sessão
 autenticada. O papel da sessão decide quais comandos ela oferece, e o Server
 verifica cada requisição.
 
-A página [Waterline e a API do Server](./waterline-operator-api.md) lista a rota
-por trás de cada página e ação.
+A página [O que o Waterline usa](./polyglot/server-api-reference.md#waterline) lista a rota por
+trás de cada página.
 
 ## Guias relacionados {#related-guides}
 

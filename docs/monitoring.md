@@ -230,8 +230,8 @@ Waterline built into the Server sends each command to the Server with the
 signed-in session. The session's role decides which commands it offers, and
 the Server checks every request.
 
-[Waterline and the Server API](./waterline-operator-api.md) lists the route
-behind each page and action.
+[What Waterline uses](./polyglot/server-api-reference.md#waterline) lists the route
+behind each page.
 
 ## Related Guides
 

@@ -42,14 +42,13 @@ o manifesto-base do pacote em `GET /api/cluster/info`, no campo
 `sdk_neutrality_contract`. Quando esta página diverge do contrato JSON
 publicado, o contrato JSON prevalece e a divergência é um bug de documentação.
 
-Este contrato é subordinado à autoridade de
-[Compatibilidade de versões](/docs/compatibility) (que define *quais* interfaces
-são públicas e *como* podem mudar) e ao catálogo de
-[Especificações de protocolos da plataforma](/docs/platform-protocol-specs)
-(que define *onde* está a especificação normativa de cada interface).
-Ele define *qual formato* essas especificações podem ter para que um futuro
-SDK fora do conjunto atual Go, PHP, Python, Rust e TypeScript possa implementá-las sem
-exigir um redesenho do protocolo.
+Este contrato é subordinado à autoridade de [Quais versões funcionam
+juntas](/docs/compatibility) (que define *quais* interfaces são públicas e *como*
+podem mudar) e ao catálogo de [Especificações de protocolos da
+plataforma](/docs/platform-protocol-specs) (que define *onde* está a especificação
+normativa de cada interface). Ele define *qual formato* essas especificações podem ter
+para que um futuro SDK fora do conjunto atual Go, PHP, Python, Rust e TypeScript possa
+implementá-las sem exigir um redesenho do protocolo.
 
 ## Por que este contrato existe {#why-this-exists}
 

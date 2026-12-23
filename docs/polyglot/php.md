@@ -384,7 +384,7 @@ The managed worker checks the handler's recorded positional input before enterin
 
 The worker advertises `workflow_entry_arguments_validation` automatically. With the matching Server support, a refused task is replay-blocked and the original run stays nonterminal. An older runtime may instead retry the failed task, so an SDK upgrade alone does not establish the complete recovery contract.
 
-Inspect the original with `Client::describeWorkflow($workflowId, $runId)` and the selected-run debug endpoint. Restore compatible code before calling `Client::repairWorkflow($workflowId, $runId)`, then verify that same run resumes without changing input, history, routing identity or deadlines. Do not catch this failure inside the workflow body or repeatedly repair incompatible code. See the [service recovery procedure](../failures-and-recovery.md#service-entry-recovery) and [definition routing](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Inspect the original with `Client::describeWorkflow($workflowId, $runId)` and the selected-run debug endpoint. Restore compatible code before calling `Client::repairWorkflow($workflowId, $runId)`, then verify that same run resumes without changing input, history, routing identity or deadlines. Do not catch this failure inside the workflow body or repeatedly repair incompatible code. See the [service recovery procedure](../failures-and-recovery.md#service-entry-recovery) and [When a run can't follow the new code](../features/versioning.md#blocked-run).
 
 ## Laravel and Symfony bridges {#laravel-and-symfony-bridges}
 
@@ -730,7 +730,6 @@ not matching package version numbers.
 ## Related references
 
 - [Standalone Server](/docs/polyglot/server/)
-- [Deployment Modes](/docs/polyglot/deployment-modes/)
 - [Worker Protocol](/docs/polyglot/worker-protocol/)
 - [Capability Index](/docs/capabilities/)
 - [PHP developer portal](https://php.durable-workflow.com/)

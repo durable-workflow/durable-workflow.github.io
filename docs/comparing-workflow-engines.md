@@ -186,9 +186,8 @@ Rust.
   [external payloads](./features/external-payload-storage.md) in a directory. Several Servers need one
   mount that they all share.
 - **Failover isn't self-serve, even in one region.** No published Server release has passed the full
-  failover test, so
-  [single-region high availability](./deployment.md#single-region-high-availability-and-failover) is
-  support-led. Switching to a standby database is yours to set up and run.
+  failover test. You can run [several Servers](./deployment.md#small-clustered-deployments), but
+  rehearse a failover first. Switching to a standby database is yours to set up and run.
 - **One region.** Running active in several regions isn't supported. See
   [Deployment](./deployment.md).
 

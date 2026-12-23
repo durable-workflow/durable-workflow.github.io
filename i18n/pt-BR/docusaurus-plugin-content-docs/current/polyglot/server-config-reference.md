@@ -62,7 +62,7 @@ As configurações do operador armazenadas no banco de dados têm outro ciclo de
 
 | Opção | Alteração em execução | Escopo e limites |
 | --- | --- | --- |
-| Descrição e retenção do namespace | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage), ou [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | A política se aplica às próximas passagens de retenção. Alterá-la não restaura dados já removidos. Consulte [Retenção do Server](/docs/polyglot/server#retention). |
+| Descrição e retenção do namespace | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage), ou [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | A política se aplica às próximas passagens de retenção. Alterá-la não restaura dados já removidos. Consulte [Retenção do Server](/docs/retention). |
 | Política de armazenamento externo de payloads do namespace | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | Altera a política armazenada do namespace. A configuração do processo ainda exige a reinicialização descrita acima. Preserve o acesso aos objetos referenciados por execuções existentes. |
 | Definições de atributos de pesquisa do namespace | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | Atualiza o registro usado pelas próximas requisições. Não regrava o histórico do workflow nem substitui os limites de tamanho e quantidade configurados pelo ambiente. |
 

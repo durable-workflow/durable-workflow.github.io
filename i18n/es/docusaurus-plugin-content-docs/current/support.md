@@ -37,27 +37,20 @@ https://discord.gg/xu5aDDpqVy
 
 El soporte de la comunidad se ofrece según la disponibilidad de sus participantes y suele ser suficiente para desarrollo, experimentación y muchos casos de uso en producción.
 
-## Alcance del soporte de despliegue {#deployment-support-boundary}
+## Qué puedes operar sin nosotros {#deployment-support-boundary}
 
-Durable Workflow está diseñado para ser útil sin una llamada comercial. La distribución pública está optimizada intencionadamente para las vías de despliegue que la mayoría de los equipos necesitan primero:
+La documentación cubre por completo estos casos:
 
-- **Desarrollo local y entornos internos que no son de producción**  
-  Ejecute el paquete o el servidor independiente en local, en una LAN o en un entorno de staging compartido para que los desarrolladores prueben workflows e iteren rápidamente.
+- **[Un Server](./deployment.md#single-node-production)** en tu máquina o en
+  producción, con Docker Compose
+- **[Dos o tres Servers](./deployment.md#small-clustered-deployments)** con una
+  base de datos compartida
+- **[Kubernetes](./deployment.md#helm-chart-for-kubernetes)** con el chart de
+  Helm
 
-- **Producción en un solo nodo**  
-  Ejecute el servidor independiente en una VM, un VPS o un host interno con una base de datos duradera, proxy inverso, copias de seguridad y credenciales por rol.
-
-- **Clústeres pequeños**  
-  Ejecute 2-3 réplicas nativas del Server detrás de un balanceador con MySQL o PostgreSQL externo compartido, un volumen de payload compartido y workers escalados de forma independiente.
-
-- **Chart de Helm para Kubernetes**  
-  Use el chart de Helm publicado cuando su equipo ya opere Kubernetes y quiera un punto de partida nativo de Kubernetes.
-
-Optimizamos intencionadamente la distribución pública para el desarrollo local, la producción en un solo nodo y el contrato estrecho de clúster pequeño descrito en la guía de autoalojamiento. El chart de Helm se ofrece a equipos que ya operan Kubernetes. El contrato de clúster pequeño admite [actualizaciones graduales](/docs/rolling-upgrades) cuando se cumplen todas las garantías de esa página. El multirregión activo/pasivo con conmutación regional dirigida por el operador sigue siendo una guía de evaluación con soporte; consulte [Multirregión activo/pasivo](/docs/deployment#activepassive-multi-region) en la guía de autoalojamiento. El chart de Helm publicado es una vía autónoma de empaquetado y despliegue; los cambios personalizados del chart, la infraestructura del proveedor, la conmutación del proveedor, el multirregión activo/pasivo o activo/activo, la conmutación regional automática autoalojada y las topologías avanzadas de alta disponibilidad siguen requiriendo soporte porque exigen decisiones de dimensionamiento, base de datos, red, seguridad y actualización específicas del entorno.
-
-Consulte la [guía de despliegues autoalojados](/docs/deployment) para la matriz de soporte concreta, las recetas de Compose con imágenes publicadas, los límites del chart de Helm, las comprobaciones de disponibilidad y dónde empieza el trabajo con soporte.
-
-Ese límite mantiene sencilla la vía autónoma y deja margen para una ayuda más profunda cuando el propio despliegue se convierte en un proyecto de sistemas distribuidos.
+Habla primero con nosotros si necesitas varias regiones, conmutación automática
+de la base de datos o tu propio acuerdo de nivel de servicio. Todo eso depende
+de tu entorno, y no tenemos una receta que sirva para todos.
 
 ## Soporte comercial (opcional) {#commercial-support-optional}
 
@@ -76,8 +69,6 @@ El mantenedor del proyecto dirige los servicios de soporte comercial, que suelen
 
 - **Dimensionamiento, fiabilidad y planificación de actualizaciones**  
   Ayuda con las hipótesis de capacidad, la estrategia de copias y restauración, el orden de inicialización y migración, la seguridad del despliegue y los procedimientos operativos.
-
-- **Soporte para topologías avanzadas**  
 
 - **Revisión de seguridad**  
   Ayuda con credenciales limitadas por rol, exposición de red, endpoints internos y públicos, terminación TLS y límites de acceso para operadores y workers.

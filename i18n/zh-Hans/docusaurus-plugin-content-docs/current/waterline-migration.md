@@ -324,7 +324,7 @@ env:
 
 镜像自己位于 `/waterline/api/*` 下的 JSON API 不属于内置 UI。在 Server 上，`{path}/api/*` 是 Server 自己的 API，通过浏览器会话进行身份验证，并受 CSRF 令牌保护。它以 Server 响应结构作答，而不是 Waterline 的结构。它会拒绝 `Authorization` 标头。
 
-请改为让脚本、仪表板和智能体使用 bearer 令牌访问 Server 的 `/api/*`。[Waterline 与 Server API](./waterline-operator-api.md)列出了每个页面和操作背后的路由。健康探针从镜像的 `/up` 改为 Server 的 `/api/health` 和 `/api/ready`。
+请改为让脚本、仪表板和智能体使用 bearer 令牌访问 Server 的 `/api/*`。[Waterline 使用的路由](./polyglot/server-api-reference.md#waterline)列出了每个页面背后的路由。健康探针从镜像的 `/up` 改为 Server 的 `/api/health` 和 `/api/ready`。
 
 ## 相关指南 {#related-guides}
 

@@ -62,7 +62,7 @@ In der Datenbank gespeicherte Betriebseinstellungen haben einen anderen Lebenszy
 
 | Einstellung | Änderung ohne Neustart | Geltung und Grenzen |
 | --- | --- | --- |
-| Namespace-Beschreibung und Aufbewahrung | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage) oder [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | Die Regel steuert spätere Aufbewahrungsdurchläufe. Ihre Änderung stellt bereits entfernte Daten nicht wieder her. Siehe [Server-Aufbewahrung](/docs/polyglot/server#retention). |
+| Namespace-Beschreibung und Aufbewahrung | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage) oder [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | Die Regel steuert spätere Aufbewahrungsdurchläufe. Ihre Änderung stellt bereits entfernte Daten nicht wieder her. Siehe [Server-Aufbewahrung](/docs/retention). |
 | Externe Payload-Speicherregel des Namespace | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | Ändert die gespeicherte Namespace-Regel. Prozesseinstellungen erfordern weiterhin den oben beschriebenen Neustart. Erhalten Sie den Zugriff auf Objekte, auf die bestehende Läufe verweisen. |
 | Suchattributdefinitionen des Namespace | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | Aktualisiert die Registrierung für nachfolgende Anfragen. Ändert weder die Workflow-Historie noch umgebungsbasierte Größen- und Anzahlgrenzen. |
 

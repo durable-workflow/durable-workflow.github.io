@@ -232,7 +232,7 @@ workers replay its runs cold without waiting for its affinity to expire.
 Build compatibility and workflow definition routing still decide whether a
 worker may run a workflow task. Sticky execution never routes a run to code
 that can't replay it; see
-[Worker Compatibility Routing](../polyglot/worker-compatibility-routing.md).
+[Keep old runs on old workers](../polyglot/worker-build-id-rollout.md#build-ids).
 
 ## Metrics and diagnostics {#metrics-and-diagnostics}
 

@@ -72,7 +72,7 @@ soit passer par le parcours d’import ci-dessous.
 
 ## Contrat des modes de déploiement {#deployment-mode-contract}
 
-Les [modes de déploiement](/docs/polyglot/deployment-modes) fixent la comparaison
+Les [modes de déploiement](/docs/laravel-adoption) fixent la comparaison
 entre embarqué et service. Ce guide ajoute quatre règles de transition :
 
 - Les exécutions embarquées existantes continuent là où elles ont démarré.

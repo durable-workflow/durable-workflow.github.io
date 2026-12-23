@@ -249,14 +249,11 @@ Workflow-Code eines bereits gemeldeten Typs, muss er mit neuer `worker_id`
 neustarten. Andernfalls scheitert die Registrierung mit
 `reason: "workflow_definition_changed"`.
 
-`build_id` ist keine bloße Dekoration. Sie ist die betriebsseitige
-Kohortenidentität der Task-Warteschlangen-Rollout-APIs. Behalten Sie dieselbe
-`build_id` für Worker, die dieselbe laufende Arbeit sicher wiedergeben können.
-Ändern Sie sie, wenn ein Rollout eine neue Kompatibilitätsfamilie erzeugt.
-[Worker-Kompatibilität und Routing](/docs/polyglot/worker-compatibility-routing)
-erklärt den Bindungs- und Rollback-Vertrag,
-[Worker-Build-ID-Rollout](/docs/polyglot/worker-build-id-rollout) den Ablauf von
-Leeren und Fortsetzen.
+`build_id` ist keine bloße Dekoration. Sie ist die betriebsseitige Kohortenidentität
+der Task-Warteschlangen-Rollout-APIs. Behalten Sie dieselbe `build_id` für Worker,
+die dieselbe laufende Arbeit sicher wiedergeben können. Ändern Sie sie, wenn ein
+Rollout eine neue Kompatibilitätsfamilie erzeugt. Siehe [Worker und Server ohne
+Unterbrechung bereitstellen](/docs/polyglot/worker-build-id-rollout#build-ids).
 
 ## Abfragen und Einsicht {#polling-and-visibility}
 
@@ -325,5 +322,5 @@ Automatisierung sollte nach benannten Gründen statt nach Prosameldungen verzwei
 
 - [Server-API-Referenz](/docs/polyglot/server-api-reference)
 - [Worker-Protokoll](/docs/polyglot/worker-protocol)
-- [Task-Warteschlangenzulassung](/docs/polyglot/task-queue-admission)
+- [Task-Queues](/docs/polyglot/task-queue-admission)
 - [CLI-Befehlsreferenz](/docs/polyglot/cli-reference)

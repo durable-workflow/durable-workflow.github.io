@@ -245,14 +245,11 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 `worker_id`. Інакше реєстрація завершується
 з `reason: "workflow_definition_changed"`.
 
-`build_id` є ідентифікатором групи, який оператор використовує
-в rollout API task queue. Зберігайте один `build_id` для workers,
-які можуть безпечно replay ту саму незавершену роботу, і змінюйте його,
-коли rollout створює нову групу сумісності.
-Контракт закріплення та rollback описано в
-[сумісності workers і маршрутизації](/docs/polyglot/worker-compatibility-routing),
-а процедуру drain/resume — у
-[rollout за build ID worker](/docs/polyglot/worker-build-id-rollout).
+`build_id` є ідентифікатором групи, який оператор використовує в rollout API task
+queue. Зберігайте один `build_id` для workers, які можуть безпечно replay ту саму
+незавершену роботу, і змінюйте його, коли rollout створює нову групу сумісності. Див.
+[Розгортання worker-ів і Server без
+зупинки](/docs/polyglot/worker-build-id-rollout#build-ids).
 
 ## Polling та огляд стану {#polling-and-visibility}
 
@@ -322,5 +319,5 @@ activity tasks і query tasks зберігають це поле навіть з
 
 - [Довідник Server API](/docs/polyglot/server-api-reference)
 - [Worker-протокол](/docs/polyglot/worker-protocol)
-- [Приймання роботи task queue](/docs/polyglot/task-queue-admission)
+- [Черги завдань](/docs/polyglot/task-queue-admission)
 - [Довідник команд CLI](/docs/polyglot/cli-reference)

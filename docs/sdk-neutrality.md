@@ -44,7 +44,7 @@ this page disagrees with the published JSON contract, the JSON contract wins
 and the disagreement is a documentation bug.
 
 This contract is downstream of the
-[Version Compatibility](/docs/compatibility) authority (which says
+[Which versions work together](/docs/compatibility) authority (which says
 *which* surfaces are public and *how* they may change) and the
 [Platform Protocol Specs](/docs/platform-protocol-specs) catalog
 (which says *where* the normative spec for each surface lives). It says

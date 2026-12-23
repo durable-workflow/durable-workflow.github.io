@@ -37,27 +37,20 @@ https://discord.gg/xu5aDDpqVy
 
 O suporte da comunidade é prestado conforme a disponibilidade e costuma ser suficiente para desenvolvimento, experimentação e muitos casos de uso em produção.
 
-## Limites do suporte à implantação {#deployment-support-boundary}
+## O que você pode operar sem nós {#deployment-support-boundary}
 
-O Durable Workflow foi projetado para ser útil sem uma conversa com vendas. A distribuição pública prioriza intencionalmente os caminhos de implantação de que a maioria das equipes precisa primeiro:
+A documentação cobre por completo estes casos:
 
-- **Desenvolvimento local e ambientes internos fora de produção**  
-  Execute o pacote ou o servidor independente localmente, em uma LAN ou em um ambiente de staging compartilhado para que os desenvolvedores testem workflows e iterem rapidamente.
+- **[Um Server](./deployment.md#single-node-production)** na sua máquina ou em
+  produção, com Docker Compose
+- **[Dois ou três Servers](./deployment.md#small-clustered-deployments)** com um
+  único banco de dados
+- **[Kubernetes](./deployment.md#helm-chart-for-kubernetes)** com o chart do
+  Helm
 
-- **Produção em nó único**  
-  Execute o servidor independente em uma VM, um VPS ou um host interno com banco de dados durável, proxy reverso, backups e credenciais por papel.
-
-- **Implantações em pequenos clusters**  
-  Execute 2–3 réplicas nativas do Server atrás de um balanceador com MySQL ou PostgreSQL externo compartilhado, um volume de payload compartilhado e workers escalados de forma independente.
-
-- **Chart Helm para Kubernetes**  
-  Use o chart Helm publicado quando sua equipe já opera Kubernetes e quer um ponto de partida nativo do Kubernetes.
-
-Otimizamos intencionalmente a distribuição pública para desenvolvimento local, produção em nó único e o contrato restrito de cluster pequeno descrito no guia de auto-hospedagem. O chart Helm é oferecido a equipes que já operam Kubernetes. O contrato de cluster pequeno suporta [atualizações graduais](/docs/rolling-upgrades) quando todas as garantias daquela página são cumpridas. Múltiplas regiões ativo/passivo com failover regional conduzido pelo operador continuam sendo uma avaliação com suporte; consulte [Múltiplas regiões ativo/passivo](/docs/deployment#activepassive-multi-region) no guia de auto-hospedagem. O chart Helm publicado oferece um caminho por conta própria de empacotamento e rollout; alterações personalizadas do chart, infraestrutura do provedor, failover do provedor, múltiplas regiões ativo/passivo ou ativo/ativo, failover regional automático auto-hospedado e topologias avançadas de alta disponibilidade continuam com suporte, porque exigem decisões de dimensionamento, banco de dados, rede, segurança e atualização específicas do ambiente.
-
-Consulte o [guia de implantações auto-hospedadas](/docs/deployment) para a matriz de suporte concreta, as receitas Compose com imagens publicadas, os limites do chart Helm, as verificações de prontidão e onde começa o trabalho com suporte.
-
-Esse limite mantém simples o caminho por conta própria e deixa espaço para ajuda mais profunda quando a própria implantação se torna um projeto de sistemas distribuídos.
+Fale conosco antes se você precisar de várias regiões, de failover automático do
+banco de dados ou de um acordo de nível de serviço próprio. Isso depende do seu
+ambiente, e não temos uma receita que sirva para todos.
 
 ## Suporte comercial (opcional) {#commercial-support-optional}
 
@@ -76,8 +69,6 @@ Os serviços de suporte comercial são conduzidos pelo mantenedor do projeto e n
 
 - **Planejamento de dimensionamento, confiabilidade e atualizações**  
   Ajuda com premissas de capacidade, estratégia de backup e restauração, ordem de inicialização e migração, segurança da implantação gradual e procedimentos operacionais.
-
-- **Suporte a topologias avançadas**  
 
 - **Revisão de segurança**  
   Ajuda com credenciais limitadas por função, exposição de rede, endpoints internos e públicos, terminação TLS e limites de acesso de operadores e workers.

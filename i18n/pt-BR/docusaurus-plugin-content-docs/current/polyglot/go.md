@@ -806,7 +806,7 @@ worker é executado uma única vez.
 | Campo | Finalidade |
 | --- | --- |
 | `Namespace` | O namespace; `default` quando vazio. |
-| `BuildID` | Registra o worker com um build ID de até 255 bytes. Quando os workers ativos de um tipo de workflow na fila informam exatamente um build ID, o Server fixa cada nova execução desse tipo nele, e apenas workers com esse build ID reivindicam a execução. Vazio registra um worker sem versão. Consulte [Compatibilidade e roteamento de workers](./worker-compatibility-routing.md). |
+| `BuildID` | Registra o worker com um build ID de até 255 bytes. Quando os workers ativos de um tipo de workflow na fila informam exatamente um build ID, o Server fixa cada nova execução desse tipo nele, e apenas workers com esse build ID reivindicam a execução. Vazio registra um worker sem versão. Consulte [Mantenha execuções antigas em workers antigos](./worker-build-id-rollout.md#build-ids). |
 | `HTTPClient` | Substitui o transporte HTTP e o tratamento de redirecionamentos. |
 | `PollTimeout` | Quanto tempo o Server pode manter um poll aberto. Zero usa um segundo, um valor negativo pede um poll imediato, e os demais valores são segundos inteiros de até um minuto. |
 | `Logger`, `Metrics` | Um `*slog.Logger` e um [`metrics.Recorder`](#metrics). |

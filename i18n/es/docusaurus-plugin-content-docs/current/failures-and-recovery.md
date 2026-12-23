@@ -346,8 +346,9 @@ Para recuperarte:
 2. Despliega código que acepte los argumentos registrados. Conserva los ID de
    workflow y de run, el namespace, la cola, la compatibilidad de build, el
    historial y los plazos. Nunca edites la entrada almacenada.
-3. Confirma que un worker apto ejecuta el código corregido; consulta el
-   [enrutamiento por definición](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
+3. Confirma que un worker apto ejecuta el código corregido; consulta [Cuando una
+   ejecución no puede seguir el código
+   nuevo](./features/versioning.md#blocked-run).
 4. Haz [repair](#repair) del run seleccionado.
 5. Comprueba que el run se reanuda con su entrada registrada y registra su
    resultado una sola vez. Si el código nuevo sigue rechazando la entrada, lee

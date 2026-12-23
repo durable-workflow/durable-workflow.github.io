@@ -64,20 +64,48 @@ Ein Durchlauf überspringt einen Lauf und meldet den Grund:
 
 ## Aufbewahrung ändern {#change-retention}
 
-`PUT /api/namespaces/{namespace}` mit `retention_mode` und `retention_days`
-oder `dw namespace:update <name> --retention=<days>` ändert die Richtlinie
-sofort. Jeder Durchlauf wendet die **aktuelle** Richtlinie des Namespace an,
-sodass eine verkürzte Aufbewahrung ältere Läufe beim nächsten Durchlauf
-berechtigt machen kann und eine verlängerte nichts wiederherstellt, was
-bereits bereinigt wurde.
+```bash
+dw namespace:update orders-prod --retention=90
+```
 
-Um die Wirkung vorher zu sehen, fordern Sie mit
-`POST /api/namespaces/{namespace}/retention-plan` einen Plan an und wenden ihn
-dann mit `POST /api/namespaces/{namespace}/retention-plan/apply` an, solange
-der Plan noch gilt. Der Plan zählt die Läufe, die berechtigt werden oder es
-nicht mehr sind, und die Läufe, die Sperren schützen würden, und ändert
-nichts. Siehe
-[Änderung der Aufbewahrung prüfen](./polyglot/server.md#review-a-retention-change).
+Die Änderung gilt sofort, **auch für Läufe, die schon geschlossen sind**. Wenn
+Sie die Dauer verkürzen, können ältere Läufe eine Minute später weg sein. Wenn
+Sie sie verlängern, kommen gelöschte Läufe nicht zurück.
+
+Um alles zu behalten, nehmen Sie im folgenden Plan `--retention-mode=forever` statt `--retention=7`.
+
+### Die Wirkung vorher ansehen {#preview-and-apply-a-retention-change}
+
+Fordern Sie einen Plan an, bevor Sie die Dauer verkürzen. Er ändert nichts:
+
+```bash
+dw namespace:retention-plan orders-prod --retention=7 --json > plan.json
+```
+
+| In der Antwort | Bedeutung |
+| --- | --- |
+| `retroactive` | `true`, wenn die neue Dauer kürzer ist. Dann können auch Läufe gelöscht werden, die schon geschlossen sind |
+| `changes.newly_eligible` | Wie viele es sind, mit bis zu fünf Beispielen |
+| `exclusions` | Was trotzdem bleibt, zum Beispiel archivierte und offene Läufe |
+| `policy_revision`, `plan_revision` | Diese Werte brauchen Sie für den nächsten Schritt |
+
+Eine Zahl mit `complete: false` ist ein Mindestwert, weil der Server aufgehört
+hat zu zählen.
+
+Wenden Sie dann genau diesen Plan an. Die beiden Revisionen stehen in der Datei:
+
+```bash
+dw namespace:retention-apply orders-prod --plan-file=plan.json --confirm-retroactive-pruning
+```
+
+| Abgelehnt mit | Was zu tun ist |
+| --- | --- |
+| `retention_policy_revision_stale` | Jemand hat den Namespace geändert. Fordern Sie einen neuen Plan an |
+| `retention_plan_revision_mismatch` | Sie haben andere Werte gesendet, als Sie geplant hatten |
+| `retention_pruning_confirmation_required` | Sehen Sie sich an, welche Läufe gelöscht würden, und fügen Sie dann `--confirm-retroactive-pruning` hinzu |
+
+Der Plan ist keine feste Liste. Läufe, die später geschlossen werden oder alt
+genug werden, werden ebenfalls gelöscht.
 
 ## Einen Aufbewahrungsdurchlauf ausführen {#run-a-retention-pass}
 
@@ -240,6 +268,5 @@ Aufbewahrungsrichtlinie wieder her.
 
 ## Siehe auch {#see-also}
 
-- [Aufbewahrungseinstellungen des Servers](./polyglot/server.md#retention)
 - [Externer Payload-Speicher](./features/external-payload-storage.md)
 - [Testen: Replay vor der Bereitstellung](./testing.md#replay-before-deployment)

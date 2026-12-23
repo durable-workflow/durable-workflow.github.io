@@ -718,7 +718,7 @@ Worker は一度だけ実行できます。
 | フィールド | 目的 |
 | --- | --- |
 | `Namespace` | 名前空間。空の場合は `default` です。 |
-| `BuildID` | Worker をビルド ID（最大 255 バイト）付きで登録します。キュー上のあるワークフロー型のライブな Worker がちょうど一つのビルド ID を報告している場合、Server はその型の新しい実行をそれぞれそのビルド ID に固定し、そのビルド ID を持つ Worker だけがその実行を取得します。空の場合は、バージョンなしの Worker として登録します。[Worker の互換性とルーティング](./worker-compatibility-routing.md)を参照してください。 |
+| `BuildID` | Worker をビルド ID（最大 255 バイト）付きで登録します。キュー上のあるワークフロー型のライブな Worker がちょうど一つのビルド ID を報告している場合、Server はその型の新しい実行をそれぞれそのビルド ID に固定し、そのビルド ID を持つ Worker だけがその実行を取得します。空の場合は、バージョンなしの Worker として登録します。[古い実行を古い Worker に残す](./worker-build-id-rollout.md#build-ids)を参照してください。 |
 | `HTTPClient` | HTTP トランスポートとリダイレクトの処理を上書きします。 |
 | `PollTimeout` | Server がポーリングを保持できる時間。0 の場合は 1 秒、負の値は即時のポーリングを要求し、それ以外の値は 1 分までの整数秒です。 |
 | `Logger`, `Metrics` | `*slog.Logger` と [`metrics.Recorder`](#metrics)。 |

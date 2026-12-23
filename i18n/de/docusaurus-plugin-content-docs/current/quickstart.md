@@ -652,5 +652,5 @@ docker volume rm durable-workflow-quickstart
   oder Python, der kein SDK braucht.
 - Betreiben Sie den [Server](/docs/polyglot/server/) mit PostgreSQL oder MySQL,
   wenn mehr als ein Rechner ihn nutzen soll.
-- Bevor Sie einen Workflow ändern, der noch offene Läufe hat, lesen Sie
-  [Worker-Kompatibilität und Routing](/docs/polyglot/worker-compatibility-routing/).
+- Bevor Sie einen Workflow ändern, der noch offene Läufe hat, lesen Sie [Einen Workflow
+  ändern, während Läufe offen sind](/docs/features/versioning/).

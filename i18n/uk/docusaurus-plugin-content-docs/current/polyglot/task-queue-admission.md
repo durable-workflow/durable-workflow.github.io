@@ -1,182 +1,109 @@
 ---
-sidebar_position: 6
-title: Допуск черги завдань
-description: Налаштування слотів worker, обмеження утримуваних poll і причини, чому черга завдань чекає на Server.
+title: Черги завдань
+description: Як завдання потрапляють до ваших worker-ів, як обмежити те, що виконується одночасно, і що робити, коли черга завдань чекає.
 tags:
-  - admission
-  - operations
   - task-queues
-  - bounded-growth
+  - workers
+  - operations
 keywords:
-  - допуск черги завдань
+  - черга завдань
   - слоти worker
-  - обмежені черги worker
+  - обмеження одночасності
+  - немає активних worker
 ---
 
-# Допуск черги завдань {#task-queue-admission}
+# Черги завдань {#task-queue-admission}
 
-Допуск черг не дозволяє одній черзі, орендарю або зовнішній залежності
-вичерпати весь набір worker. Він має три частини:
+Черга завдань (task queue) — це назва, наприклад `orders`. Workflow або activity
+потрапляє в чергу, а worker бере завдання з тих черг, для яких ви його
+запускаєте. Створювати чергу не потрібно. Вона існує, щойно хтось використає її
+назву.
 
-- реєстрації worker оголошують локальні слоти workflow та activity;
-- кожен вузол Server може обмежувати кількість poll worker, які він утримує відкритими
-- завдання query мають обмежену чергу очікування, щоб синхронне читання
-  швидко відмовляло замість необмеженого зростання.
+Використовуйте одну чергу, доки не матимете причини для другої:
 
-Допуск працює поверх контракту matching. Як виявляється й орендується готова
-робота, описує сторінка
-[Зіставлення й диспетчеризація завдань](/docs/polyglot/task-matching-dispatch).
+- **Activity виконує інша програма або інша мова.** Дайте кожній власну чергу.
+- **Зовнішня система витримує лише кілька викликів одночасно.** Див.
+  [нижче](#retry-load-and-downstream-budgets).
+- **Деяка робота не має чекати за іншою,** наприклад за нічним імпортом.
 
-## Як застосовується бюджет {#how-the-budget-is-applied}
+Щоб розділити клієнтів або середовища, використовуйте натомість
+[namespace](./namespace-auth-workers.md).
 
-Опитування workflow та activity починається з worker, зареєстрованих для простору імен і черги завдань. Кожен оголошує `max_concurrent_workflow_tasks` і `max_concurrent_activity_tasks`. Server підсумовує активні незастарілі worker і отримує зареєстровану кількість слотів черги. Скільки завдань виконується одночасно, визначає саме кількість слотів і worker. Власних обмежень оренд чи частоти диспетчеризації Server не має.
+## Як завдання потрапляє до worker-а {#task-matching}
 
-`DW_WORKER_LONG_POLL_MAX_CONCURRENT` обмежує кількість poll workflow та activity, які утримує один вузол, а `DW_QUERY_TASK_POLL_MAX_CONCURRENT` — кількість його poll query. Poll, який мав би чекати понад межу, отримує HTTP `429` з `long_poll_capacity_exhausted` і `Retry-After: 1`. Якщо значення не задано, обмеження немає. Див. [довідник конфігурації](./server-config-reference.md#native-server-3x).
+Worker просить у Server завдання зі своєї черги. Server дає йому таке, яке він
+може виконати: тип workflow або activity має бути зареєстрований у цьому
+worker-і, а його [build ID](./worker-build-id-rollout.md) має підходити. Worker
+утримує завдання обмежений час і подовжує цей час, поки працює.
 
-Server утримує query, доки на нього не відповість worker. Простір імен може мати 16 незавершених або орендованих завдань query. Наступні query отримують HTTP `429` з `query_task_queue_full`.
+Якщо worker аварійно зупиниться, цей час вичерпається. Завдання workflow перейде
+до іншого worker-а. Activity отримає ще одну спробу, якщо це дозволяє її
+[політика повторних спроб](../defining-workflows/activities.md#options).
 
-## Навантаження від повторних спроб і бюджети зовнішніх систем {#retry-load-and-downstream-budgets}
+## Обмеження одночасної роботи {#worker-slots}
 
-І перші спроби, і повтори займають слот worker. Коли всі слоти зайняті, готова робота чекає. Очікування не спричиняє збою activity, але годинники schedule-to-start, schedule-to-close та строки workflow продовжують іти, тому воно може вичерпати таймаут.
+Кожен процес worker-а має певну кількість слотів для завдань workflow і для
+activity. Коли всі зайняті, завдання чекають у черзі.
 
-Щоб захистити API з лімітом частоти, винесіть activity, які його викликають, в окрему чергу завдань і дайте worker цієї черги небагато слотів activity. Слоти обмежують кількість одночасних викликів, а не кількість викликів за хвилину. Крім того, одна спроба activity може зробити кілька HTTP-викликів, якщо activity чи HTTP-клієнт має внутрішні повтори, тому обмежуйте ці виклики окремо.
+| SDK | Завдання workflow | Activity |
+| --- | --- | --- |
+| Go | `MaxConcurrentWorkflowTasks`, 10 | `MaxConcurrentActivityTasks`, 10 |
+| PHP | Одне завдання одночасно на процес, тож запустіть більше процесів | Так само |
+| Python | `max_concurrent_workflow_tasks`, 10 | `max_concurrent_activity_tasks`, 10 |
+| Rust | `.max_concurrent_workflow_tasks()`, 10 | `.max_concurrent_activity_tasks()`, 10 |
+| TypeScript | `maxConcurrentWorkflowTasks`, 4 | `maxConcurrentActivityTasks`, 8 |
 
-Поєднуйте слоти з обмеженими спробами й backoff activity. Приклад Python SDK 2.9.0 передбачає, що застосунок надає асинхронний спільний breaker і платіжний клієнт через `myapp.payments`; обмежте I/O й використовуйте стабільну ідемпотентність у клієнті. Зареєструйте `charge` на worker черги `payments` у `production`, а `PaymentWorkflow` — на його workflow worker:
+Більше процесів означає більше слотів. Якщо черга не має перевищувати певну
+межу, перемножте ці два числа.
 
-```python
-from durable_workflow import NonRetryableError, activity, workflow
-from myapp.payments import breaker, payment_api
+## Захист зовнішньої системи {#retry-load-and-downstream-budgets}
 
-@activity.defn(name="payments.charge")
-async def charge(order):
-    if await breaker.is_open("payment-api"):
-        raise NonRetryableError("payment-api breaker is open")
-    return await payment_api.charge(order, idempotency_key=order["id"])
+Платіжний провайдер дозволяє десять викликів одночасно. Помістіть activity в
+окрему чергу `payments` і запустіть для неї worker-и, що разом мають десять
+слотів. Цією чергою можуть користуватися всі workflow, і разом вони ніколи не
+зроблять більше ніж десять викликів одночасно.
 
-@workflow.defn(name="payments.order")
-class PaymentWorkflow:
-    def run(self, ctx, order):
-        return (yield ctx.schedule_activity(
-            "payments.charge", [order], queue="payments",
-            retry_policy={"max_attempts": 3, "backoff_seconds": [2, 5]},
-            start_to_close_timeout=10,
-            schedule_to_start_timeout=30,
-            schedule_to_close_timeout=90,
-        ))
-```
+- **Слоти обмежують одночасні виклики, а не виклики за хвилину.** Для цього
+  використовуйте обмежувач частоти в самій activity.
+- **Очікування — це не збій,** але тайм-аути на початок activity і на всю
+  activity продовжують спливати.
+- **[Локальна activity](../features/local-activities.md) не підпадає під це
+  обмеження,** бо виконується у worker-і workflow.
 
-Відкритий breaker застосунку піднімає `NonRetryableError` до платежу; звичайні повторювані помилки можуть використати максимум три спроби із заданим backoff. Початкові таймаути можуть сплинути раніше. Workflow може перехопити остаточну помилку activity за бізнес-потреби; неперехоплена остаточна помилка може закрити workflow. Загальний строк workflow задавайте окремо.
-
-Залишайте захищені виклики зовнішніх систем у **звичайних activity через чергу**. [Локальна activity](../features/local-activities.md) виконується всередині workflow worker і не використовує чергу activity, тому слоти цієї черги її не обмежують.
-
-## Реєстрація слотів worker {#worker-slot-registration}
-
-Щоб виділити незалежні ресурси процесів для Python-обробників workflow та
-activity, використовуйте
-[приклад окремих worker](https://python.durable-workflow.com/guides/separate-workers/)
-англійською мовою. Розділяйте ролі списками зареєстрованих обробників. Обидва
-значення паралельності мають залишатися додатними.
-
-Worker Python надають локальні семафори через `Worker(...)` і
-надсилають ті самі значення під час реєстрації:
-
-```python
-worker = Worker(
-    client,
-    task_queue="payments",
-    workflows=[PaymentWorkflow],
-    activities=[charge_card, send_receipt],
-    max_concurrent_workflow_tasks=8,
-    max_concurrent_activity_tasks=12,
-)
-```
-
-Власні worker HTTP надсилають поля слотів до `POST /api/worker/register`:
-
-```json
-{
-  "worker_id": "payments-python-1",
-  "task_queue": "payments",
-  "runtime": "python",
-  "supported_workflow_types": ["payments.PaymentWorkflow"],
-  "supported_activity_types": ["payments.charge_card", "payments.send_receipt"],
-  "max_concurrent_workflow_tasks": 8,
-  "max_concurrent_activity_tasks": 12
-}
-```
-
-Слоти worker показують, скільки роботи активні worker можуть обробляти зараз. Більше worker означає більше слотів, тому, якщо черзі потрібна верхня межа, плануйте кількість слотів на процес і кількість процесів разом.
-
-## Перегляд допуску {#inspect-admission}
-
-Під час діагностики використовуйте CLI:
+Коли зовнішня система не працює, притримайте її activity і дозвольте їм
+продовжитися пізніше:
 
 ```bash
-dw task-queue:list
+dw task-queue:pause-activities payments --reason='payment provider is down'
+dw task-queue:resume-activities payments
+```
+
+## Коли завдання чекають {#status-reference}
+
+```bash
 dw task-queue:describe payments
-dw task-queue:describe payments --json | jq '.admission'
 ```
 
-Server надає ті самі дані через:
+| Статус | Що означає | Що робити |
+| --- | --- | --- |
+| `accepting` | Worker-и мають вільні слоти | Якщо завдання все одно чекає, перевірте, чи якийсь worker зареєстрував його тип |
+| `saturated` | Усі слоти зайняті | Запустіть більше worker-ів або дайте їм більше слотів |
+| `no_slots` | Worker-и не мають слотів для завдань цього виду | Перевірте налаштування worker-а |
+| `no_active_workers` | Жоден worker не просить завдань із цієї черги | Запустіть worker і порівняйте назву черги, namespace та адресу Server |
+| `full` | Чекають 16 [query](../features/queries.md). Наступні відхиляються з `query_task_queue_full` | Надсилайте менше query або запустіть більше worker-ів |
 
-- `GET /api/task-queues`
-- `GET /api/task-queues/{name}`
+`dw debug workflow <workflow-id>` показує, на яку чергу і який тип чекає
+відкритий workflow.
 
-Payload допуску має три розділи. У цьому прикладі пропущено поля `server_*`, обмеження в яких завжди `null`:
+## Перенесення activity в іншу чергу {#recorded-activity-queues}
 
-```json
-{
-  "workflow_tasks": {
-    "status": "accepting",
-    "active_worker_count": 3,
-    "configured_slot_count": 24,
-    "leased_count": 8,
-    "ready_count": 0,
-    "available_slot_count": 16,
-    "budget_source": "worker_registration.max_concurrent_workflow_tasks"
-  },
-  "activity_tasks": {
-    "status": "saturated",
-    "active_worker_count": 3,
-    "configured_slot_count": 36,
-    "leased_count": 36,
-    "ready_count": 5,
-    "available_slot_count": 0,
-    "budget_source": "worker_registration.max_concurrent_activity_tasks"
-  },
-  "query_tasks": {
-    "status": "accepting",
-    "max_pending_per_queue": 16,
-    "approximate_pending_count": 7,
-    "remaining_pending_capacity": 9,
-    "lock_supported": true,
-    "budget_source": "server.query_tasks.max_pending_per_queue"
-  }
-}
-```
+Черга записується тоді, коли крок планується. Тому зміна у вашому коді діє лише
+для нових кроків. Для тих, що вже чекають, залиште worker на старій черзі:
 
-## Довідник статусів {#status-reference}
+1. Запустіть worker-и для нової черги.
+2. Розгорніть код workflow, у якому вказано нову чергу.
+3. Тримайте старі worker-и, доки `dw task-queue:retirement <old queue>` не
+   повідомить, що вони більше нікому не потрібні.
 
-| Розділ | Статус | Значення |
-|---------|--------|---------|
-| Workflow/activity | `accepting` | Активні worker мають вільні слоти. |
-| Workflow/activity | `saturated` | Усі зареєстровані слоти worker орендовані. |
-| Workflow/activity | `no_slots` | Активні worker зареєстрували нуль слотів цього виду завдання. |
-| Workflow/activity | `no_active_workers` | Жоден активний незастарілий worker не опитує чергу. |
-| Query | `accepting` | Черга незавершених завдань query має вільну місткість. |
-| Query | `full` | Простір імен має 16 незавершених або орендованих завдань query. Нові query повертають HTTP `429`. |
-
-## Підхід до налаштування {#tuning-pattern}
-
-1. Почніть зі слотів worker відповідно до процесу: кількість завдань
-   workflow з навантаженням CPU зазвичай нижча за activity з інтенсивним I/O.
-2. Винесіть роботу, що звертається до API з лімітом частоти або до спільної бази даних, в окрему чергу завдань із невеликою кількістю слотів activity.
-3. Переглядайте `dw task-queue:describe <queue>` під навантаженням. `saturated` означає, що потрібно додати місткості worker або зменшити fan-out workflow. `no_active_workers` означає, що чергу не опитує жоден активний worker.
-4. Поки залежність недоступна, утримуйте нову роботу activity командою `dw task-queue:pause-activities <queue>`, а потім відпустіть її командою `dw task-queue:resume-activities <queue>`.
-
-## Пов’язані посібники {#related-guides}
-
-- [Server](/docs/polyglot/server)
-- [CLI](/docs/polyglot/cli)
-- [Python SDK](/docs/polyglot/python)
-- [Протокол worker](/docs/polyglot/worker-protocol)
+Якщо ви зупинили їх зарано, знову запустіть один для старої черги. Відновлення
+workflow не переносить activity.

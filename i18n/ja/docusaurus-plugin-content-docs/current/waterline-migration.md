@@ -324,7 +324,7 @@ env:
 
 イメージ独自の `/waterline/api/*` 配下の JSON API は、組み込み UI には含まれません。Server 上の `{path}/api/*` は Server 自身の API で、ブラウザーのセッションで認証され、CSRF トークンで保護されます。応答は Waterline の形式ではなく Server のレスポンス形式です。`Authorization` ヘッダーは拒否されます。
 
-スクリプト、ダッシュボード、エージェントは、代わりにベアラートークンを使って Server の `/api/*` に接続してください。各ページと各操作に対応するルートは、[Waterline と Server API](./waterline-operator-api.md)にまとめてあります。ヘルスプローブは、イメージの `/up` から Server の `/api/health` と `/api/ready` に移ります。
+スクリプト、ダッシュボード、エージェントは、代わりにベアラートークンを使って Server の `/api/*` に接続してください。各ページに対応するルートは、[Waterline が使うルート](./polyglot/server-api-reference.md#waterline)にまとめてあります。ヘルスプローブは、イメージの `/up` から Server の `/api/health` と `/api/ready` に移ります。
 
 ## 関連ガイド {#related-guides}
 

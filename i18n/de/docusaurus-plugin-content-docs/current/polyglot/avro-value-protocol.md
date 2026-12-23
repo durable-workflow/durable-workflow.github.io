@@ -137,16 +137,3 @@ Qualifizierungs-Runner verschärfen. Die Release-CI führt diese Befehle mit
 Budgetprüfung aus. Eine Regression im Produktionspfad muss vor der
 Veröffentlichung erklärt oder korrigiert werden. Die alte Wrapper-Implementierung
 existiert nur im Benchmark, nicht als Kompatibilitätspfad zur Laufzeit.
-
-## Vorabprüfung der Bereitstellung {#deployment-preflight}
-
-Beim Bootstrap inventarisiert Server jeden gespeicherten `payload_codec` und
-prüft die Einzelobjekt-Kennung und den Fingerabdruck des festen Schemas für
-Inline-Rahmen, verschachtelte Verlaufs-Envelopes und externe Nutzlastreferenzen.
-Die Bereitstellung stoppt vor dem Start der neuen Runtime, wenn aktive oder
-Replay-relevante Nicht-Avro-Nutzlasten, Nutzlasten ohne Tag, beschädigte Referenzen
-oder veraltete Rahmen vorhanden sind. Aktive Läufe können auf der aktuellen
-Vorabversion auslaufen. Aufbewahrter terminaler und Replay-relevanter Zustand
-muss der [Migration des Vorabversionsverlaufs](/docs/polyglot/prerelease-history-migration)
-mit vorheriger Sicherung folgen. Der Export eines Laufs ändert den abgelehnten
-Datenbankzustand nicht. Löschen Sie niemals Verlauf, um die Vorabprüfung zu umgehen.

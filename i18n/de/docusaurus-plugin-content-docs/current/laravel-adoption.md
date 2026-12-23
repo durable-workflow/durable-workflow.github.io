@@ -50,12 +50,11 @@ Codeänderungen und der Umgang mit laufenden Workflows unterscheiden sich.
 
 ## Anforderungen {#requirements}
 
-Die Laravel-Bridge in PHP SDK 3.51.0 und neuer benötigt Laravel 12.77.0 oder
-neuer in 12.x mit PHP 8.2 oder neuer, oder Laravel 13.46.0 oder neuer in 13.x
-mit PHP 8.3 oder neuer. Siehe die [Anforderungen des PHP SDK](/docs/polyglot/php/#requirements)
-und die [veröffentlichten Laravel-Supportlinien](/docs/compatibility/#laravel-support).
-Eine ältere v1-Anwendung benötigt möglicherweise zuerst ein Framework-Upgrade.
-Bewahren Sie während dieses Upgrades ihre v1-Laufzeit und offenen Läufe.
+Die Laravel-Bridge in PHP SDK 3.51.0 und neuer benötigt Laravel 12.77.0 oder neuer in 12.x mit
+PHP 8.2 oder neuer, oder Laravel 13.46.0 oder neuer in 13.x mit PHP 8.3 oder neuer. Siehe die
+[Anforderungen des PHP SDK](/docs/polyglot/php/#requirements). Eine ältere v1-Anwendung
+benötigt möglicherweise zuerst ein Framework-Upgrade. Bewahren Sie während dieses Upgrades ihre
+v1-Laufzeit und offenen Läufe.
 
 ## 1. Einen Server starten {#start-a-server}
 

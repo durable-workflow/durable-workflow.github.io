@@ -42,12 +42,12 @@ le manifeste de base du paquet dans `GET /api/cluster/info`, sous
 `sdk_neutrality_contract`. En cas de désaccord avec cette page, le contrat JSON
 publié fait foi et la divergence est un bogue de documentation.
 
-Ce contrat dépend de la référence [Compatibilité des versions](/docs/compatibility)
-(qui définit *quelles* interfaces sont publiques et *comment* elles peuvent
-évoluer) et du catalogue [Spécifications des protocoles de la plateforme](/docs/platform-protocol-specs)
-(qui indique *où* se trouve la spécification normative de chaque interface). Il
-définit la *forme* autorisée de ces spécifications pour qu'un futur SDK en dehors
-des langages Go, PHP, Python, Rust et TypeScript actuels puisse les cibler sans refondre le protocole.
+Ce contrat dépend de la référence [Quelles versions fonctionnent ensemble](/docs/compatibility) (qui
+définit *quelles* interfaces sont publiques et *comment* elles peuvent évoluer) et du catalogue
+[Spécifications des protocoles de la plateforme](/docs/platform-protocol-specs) (qui indique *où* se
+trouve la spécification normative de chaque interface). Il définit la *forme* autorisée de ces
+spécifications pour qu'un futur SDK en dehors des langages Go, PHP, Python, Rust et TypeScript actuels
+puisse les cibler sans refondre le protocole.
 
 ## Pourquoi ce contrat existe {#why-this-exists}
 

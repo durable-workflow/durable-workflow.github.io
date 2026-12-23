@@ -141,7 +141,7 @@ dw storage:test --namespace=billing --json
 書き込み、読み取り、検証し、削除して、失敗したステップを報告します。確認するのはストレージのパスで
 あり、各 SDK のワークフロー実行やバックアップからの復元までは確認しません。また、テストするのは
 応答したノードだけなので、ノード間でボリュームを共有していなくても成功します。
-[ペイロード用ボリュームを確認する](../multi-node-checklist.md#check-the-payload-volume)を参照して
+[複数の Server](../deployment.md#small-clustered-deployments)を参照して
 ください。
 
 ポリシーを無効にしても、既存の参照は引き続き読み取れます。ポリシーを新しいディレクトリに向けると、

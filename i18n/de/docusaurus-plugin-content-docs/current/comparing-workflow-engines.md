@@ -126,7 +126,7 @@ Das Programmiermodell ist ähnlich. Beide kennen Workflows, Aktivitäten, [Signa
 - **Aktivitäten können mehr als einmal laufen.** Deshalb müssen sie [idempotent](./constraints/execution-guarantees.md) sein. Standardmäßig bekommt eine Aktivität [einen Versuch](./defining-workflows/activities.md#options). Legen Sie also eine Wiederholungsrichtlinie fest, wenn sie den Ausfall ihres Workers überstehen soll.
 - **Workflow-Code muss deterministisch sein.** Siehe [Workflow-Einschränkungen](./constraints/workflow-constraints.md).
 - **Große Payloads brauchen einen gemeinsamen Datenträger.** Der Server speichert [externe Payloads](./features/external-payload-storage.md) in einem Verzeichnis. Mehrere Server brauchen ein Volume, das sie alle gemeinsam nutzen.
-- **Failover ist kein Self-Service, auch nicht innerhalb einer Region.** Keine veröffentlichte Server-Version hat den vollständigen Failover-Test bestanden, deshalb ist [Hochverfügbarkeit in einer Region](./deployment.md#single-region-high-availability-and-failover) supportbegleitet. Den Wechsel auf eine Standby-Datenbank müssen Sie selbst einrichten und durchführen.
+- **Failover ist kein Self-Service, auch nicht innerhalb einer Region.** Keine veröffentlichte Server-Version hat den vollständigen Failover-Test bestanden. Sie können [mehrere Server](./deployment.md#small-clustered-deployments) betreiben, proben Sie aber vorher ein Failover. Den Wechsel auf eine Standby-Datenbank müssen Sie selbst einrichten und durchführen.
 - **Eine Region.** Der aktive Betrieb in mehreren Regionen wird nicht unterstützt. Siehe [Selbsthosting-Bereitstellungen](./deployment.md).
 
 ## Testen Sie den Ernstfall, nicht die Demo {#evaluate}

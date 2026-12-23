@@ -468,10 +468,10 @@ dw schedule:list --namespace=production --status=paused --type=orders.rollup \
 | `dw task-queue:activity-dispatch <queue>` | Показати, чи призупинено диспетчеризацію activity, хто її призупинив або відновив, коли й чому. | `--json` |
 
 Команди черг завдань є рекомендованим операторським оглядом обмеження потоку,
-місткості та відсутності worker. Серверну політику цих полів описано в
-[допуску черг завдань](/docs/polyglot/task-queue-admission), а повний перехід
-від неверсіонованих до версіонованих worker, canary, drain і відкат описано в
-[розгортанні build-id worker](/docs/polyglot/worker-build-id-rollout).
+місткості та відсутності worker. Серверну політику цих полів описано на сторінці
+[Черги завдань](/docs/polyglot/task-queue-admission), а кроки розгортання
+описано на сторінці [Розгортання worker-ів і Server без
+зупинки](/docs/polyglot/worker-build-id-rollout).
 
 `dw task-queue:drain` і `dw task-queue:resume` потребують або
 `--build-id <value>` для певної групи збірки, або `--unversioned` для worker,
@@ -486,7 +486,7 @@ dw task-queue:retirement orders --build-id build-2026.04.20-a3f
 dw task-queue:retire orders --build-id build-2026.04.20-a3f --expected-revision=sha256:...
 ```
 
-Перевірка лише читає дані. Якщо ціль можна вивести, вона друкує відповідну команду `dw task-queue:retire`, прив’язану до перевіреної ревізії інвентарю. Під час виведення сервер повторює перевірку. Відхилене виведення — це HTTP 409, і воно нічого не змінює: `dw` показує кожен блокер із кроком відновлення та завершується з кодом `2`. Обидві команди потребують сервера, що оголошує `capabilities.worker_build_retirement` (нативний сервер 3.14.0 або новіший); з будь-яким іншим сервером `dw` завершується з кодом `8` ще до надсилання запиту. Повний сценарій описано в розділі [Виведення збірки або черги з експлуатації](/docs/polyglot/worker-build-id-rollout#retire-a-build-or-queue).
+Перевірка лише читає дані. Якщо ціль можна вивести, вона друкує відповідну команду `dw task-queue:retire`, прив’язану до перевіреної ревізії інвентарю. Під час виведення сервер повторює перевірку. Відхилене виведення — це HTTP 409, і воно нічого не змінює: `dw` показує кожен блокер із кроком відновлення та завершується з кодом `2`. Обидві команди потребують сервера, що оголошує `capabilities.worker_build_retirement` (нативний сервер 3.14.0 або новіший); з будь-яким іншим сервером `dw` завершується з кодом `8` ще до надсилання запиту. Усі кроки описано в розділі [Старі запуски на старих worker-ах](/docs/polyglot/worker-build-id-rollout#build-ids).
 
 `dw task-queue:pause-activities`, `dw task-queue:resume-activities` і
 `dw task-queue:activity-dispatch` (CLI 2.7.0 і новіші) призупиняють,

@@ -484,12 +484,12 @@ Tokens gehören zum Namespace und zur Filterauswahl. Beginnen Sie nach einer Fil
 | `dw task-queue:resume-activities <queue>` | Activity-Zuteilung auf einer angehaltenen Task-Warteschlange fortsetzen. | `--json` |
 | `dw task-queue:activity-dispatch <queue>` | Anzeigen, ob die Activity-Zuteilung angehalten ist und wer sie wann und warum angehalten oder fortgesetzt hat. | `--json` |
 
-Die Task-Warteschlangenbefehle sind die bevorzugte Betriebsansicht für
-Drosselung, Kapazität und Diagnose fehlender Worker.
-[Task-Warteschlangenzulassung](/docs/polyglot/task-queue-admission) erklärt die
-serverseitige Richtlinie dieser Felder und
-[Worker-Build-ID-Rollout](/docs/polyglot/worker-build-id-rollout) den vollständigen
-Lebenszyklus von Umstellung auf Versionierung, Canary, Leeren und Rollback.
+Die Task-Warteschlangenbefehle sind die bevorzugte Betriebsansicht für Drosselung,
+Kapazität und Diagnose fehlender Worker.
+[Task-Queues](/docs/polyglot/task-queue-admission) erklärt die serverseitige
+Richtlinie dieser Felder und [Worker und Server ohne Unterbrechung
+bereitstellen](/docs/polyglot/worker-build-id-rollout) die Schritte einer
+Bereitstellung.
 
 `dw task-queue:drain` und `dw task-queue:resume` verlangen entweder
 `--build-id <value>` für eine bestimmte Build-Kohorte oder `--unversioned`
@@ -505,7 +505,7 @@ dw task-queue:retirement orders --build-id build-2026.04.20-a3f
 dw task-queue:retire orders --build-id build-2026.04.20-a3f --expected-revision=sha256:...
 ```
 
-Die Prüfung ist nur lesend. Ist das Ziel stilllegbar, gibt sie den passenden Befehl `dw task-queue:retire` aus, gebunden an die geprüfte Inventarrevision. Der Server wiederholt die Prüfung beim Stilllegen. Eine abgelehnte Stilllegung ist HTTP 409 und ändert nichts: `dw` zeigt jeden Blocker mit seinem Wiederherstellungsschritt und endet mit Code `2`. Beide Befehle brauchen einen Server, der `capabilities.worker_build_retirement` meldet (nativer Server 3.14.0 oder neuer); bei jedem anderen Server endet `dw` mit Code `8`, bevor die Anfrage gesendet wird. Den vollständigen Ablauf beschreibt [Build oder Queue stilllegen](/docs/polyglot/worker-build-id-rollout#retire-a-build-or-queue).
+Die Prüfung ist nur lesend. Ist das Ziel stilllegbar, gibt sie den passenden Befehl `dw task-queue:retire` aus, gebunden an die geprüfte Inventarrevision. Der Server wiederholt die Prüfung beim Stilllegen. Eine abgelehnte Stilllegung ist HTTP 409 und ändert nichts: `dw` zeigt jeden Blocker mit seinem Wiederherstellungsschritt und endet mit Code `2`. Beide Befehle brauchen einen Server, der `capabilities.worker_build_retirement` meldet (nativer Server 3.14.0 oder neuer); bei jedem anderen Server endet `dw` mit Code `8`, bevor die Anfrage gesendet wird. Alle Schritte beschreibt [Alte Läufe auf alten Workern halten](/docs/polyglot/worker-build-id-rollout#build-ids).
 
 `dw task-queue:pause-activities`, `dw task-queue:resume-activities` und
 `dw task-queue:activity-dispatch` (CLI 2.7.0 und neuer) halten die

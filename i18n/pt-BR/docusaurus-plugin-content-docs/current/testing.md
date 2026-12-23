@@ -499,5 +499,4 @@ rápido: um SDK que aceita 100 ms arredonda para um segundo.
 
 - [Falhas e recuperação](./failures-and-recovery.md)
 - [Versionamento](./features/versioning.md)
-- [Implantação de identificadores de build dos workers](./polyglot/worker-build-id-rollout.md)
-- [Atualizações graduais](./rolling-upgrades.md)
+- [Implantar workers e Servers sem interrupção](./polyglot/worker-build-id-rollout.md)

@@ -253,10 +253,7 @@ otherwise registration fails with `reason: "workflow_definition_changed"`.
 identity used by task-queue rollout APIs. Keep one `build_id` for workers that
 can safely replay the same in-flight work, and change it when a rollout creates
 a new compatibility family. See
-[Worker Compatibility and Routing](/docs/polyglot/worker-compatibility-routing)
-for the pinning and rollback contract, and
-[Worker Build-Id Rollout](/docs/polyglot/worker-build-id-rollout) for the
-drain/resume workflow.
+[Deploy workers without stopping](/docs/polyglot/worker-build-id-rollout#build-ids).
 
 ## Polling And Visibility
 
@@ -325,5 +322,5 @@ Automation should branch on named reasons rather than prose messages.
 
 - [Server API Reference](/docs/polyglot/server-api-reference)
 - [Worker Protocol](/docs/polyglot/worker-protocol)
-- [Task Queue Admission](/docs/polyglot/task-queue-admission)
+- [Task queues](/docs/polyglot/task-queue-admission)
 - [CLI Command Reference](/docs/polyglot/cli-reference)

@@ -124,14 +124,13 @@ Chaque partie du SDK a son propre point d’entrée :
 
 Le SDK parle le protocole worker `1.20` et la version `2` du plan de contrôle :
 il lui faut donc un Server qui annonce le protocole worker `1.20` ou plus
-récent. Un worker n’envoie `1.21` que sur les requêtes qui portent un
-[build cible de continue-as-new](#continue-as-new), et utilise `1.24` pour les
-tâches de workflow d’un worker avec des
-[patchs échelonnés](../features/versioning.md#staged-patches). La
-[Platform Conformance Suite](/docs/platform-conformance/) indique le
-Server sur lequel chaque version est qualifiée, et la page
-[Compatibilité des versions](/docs/compatibility/) liste les versions prises en
-charge.
+récent. Un worker n’envoie `1.21` que sur les requêtes qui portent un [build
+cible de continue-as-new](#continue-as-new), et utilise `1.24` pour les tâches
+de workflow d’un worker avec des [patchs
+échelonnés](../features/versioning.md#staged-patches). La [Platform Conformance
+Suite](/docs/platform-conformance/) indique le Server sur lequel chaque version
+est qualifiée, et la page [Quelles versions fonctionnent
+ensemble](/docs/compatibility/) liste les versions prises en charge.
 
 Le SDK ne lit aucune variable d’environnement. Passez l’URL du Server, le jeton
 et l’espace de noms à `Worker` et `Client`. Les applications qui les lisent

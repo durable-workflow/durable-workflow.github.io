@@ -68,7 +68,7 @@ beschriebenen Import verschoben werden.
 ## Vertrag der Bereitstellungsmodi {#deployment-mode-contract}
 
 Den festgelegten Vergleich eingebettet/Service finden Sie unter
-[Bereitstellungsmodi](/docs/polyglot/deployment-modes). Dieser Leitfaden ergänzt
+[Bereitstellungsmodi](/docs/laravel-adoption). Dieser Leitfaden ergänzt
 vier umstellungsspezifische Regeln:
 
 - Bestehende eingebettete Läufe werden weiter an ihrem Startort ausgeführt.

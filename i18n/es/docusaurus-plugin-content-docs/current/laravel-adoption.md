@@ -52,12 +52,10 @@ cambian el código y el tratamiento de las ejecuciones en curso.
 
 El puente para Laravel del SDK de PHP 3.51.0 y posteriores necesita Laravel
 12.77.0 o posterior en 12.x con PHP 8.2 o posterior, o Laravel 13.46.0 o
-posterior en 13.x con PHP 8.3 o posterior. Consulta los
-[requisitos del SDK de PHP](/docs/polyglot/php/#requirements) y las
-[versiones de Laravel compatibles publicadas](/docs/compatibility/#laravel-support).
-Una aplicación v1 antigua puede necesitar antes una actualización del
-framework. Conserva su runtime v1 y sus ejecuciones abiertas durante esa
-actualización.
+posterior en 13.x con PHP 8.3 o posterior. Consulta los [requisitos del SDK de
+PHP](/docs/polyglot/php/#requirements). Una aplicación v1 antigua puede
+necesitar antes una actualización del framework. Conserva su runtime v1 y sus
+ejecuciones abiertas durante esa actualización.
 
 ## 1. Inicia un Server {#start-a-server}
 

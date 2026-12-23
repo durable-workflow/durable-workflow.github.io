@@ -337,7 +337,7 @@ To recover:
    IDs, namespace, queue, build compatibility, history and deadlines. Never
    edit stored input.
 3. Confirm that an eligible worker runs the fixed code; see
-   [definition routing](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
+   [When a run can't follow the new code](./features/versioning.md#blocked-run).
 4. [Repair](#repair) the selected run.
 5. Check that the run resumes with its recorded input and records its outcome
    once. If the new code still refuses the input, read the new refusal rather

@@ -668,5 +668,5 @@ docker volume rm durable-workflow-quickstart
   чи Python, якому SDK не потрібен.
 - Розгорніть [Server](/docs/polyglot/server/) для кількох комп’ютерів із
   PostgreSQL або MySQL.
-- Перш ніж змінювати workflow з незавершеними запусками, прочитайте
-  [Сумісність і маршрутизація worker](/docs/polyglot/worker-compatibility-routing/).
+- Перш ніж змінювати workflow з незавершеними запусками, прочитайте [Зміна workflow, поки
+  запуски відкриті](/docs/features/versioning/).

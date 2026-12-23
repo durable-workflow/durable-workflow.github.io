@@ -832,7 +832,7 @@ meldet sich ab. Ein Worker läuft nur einmal.
 | Feld | Zweck |
 | --- | --- |
 | `Namespace` | Der Namespace, `default`, wenn leer. |
-| `BuildID` | Registriert den Worker mit einer Build-ID von bis zu 255 Bytes. Melden die aktiven Worker eines Workflow-Typs in der Queue genau eine Build-ID, bindet der Server jede neue Ausführung dieses Typs an sie, und nur Worker mit dieser Build-ID übernehmen die Ausführung. Leer registriert einen unversionierten Worker. Siehe [Worker-Kompatibilität und Routing](./worker-compatibility-routing.md). |
+| `BuildID` | Registriert den Worker mit einer Build-ID von bis zu 255 Bytes. Melden die aktiven Worker eines Workflow-Typs in der Queue genau eine Build-ID, bindet der Server jede neue Ausführung dieses Typs an sie, und nur Worker mit dieser Build-ID übernehmen die Ausführung. Leer registriert einen unversionierten Worker. Siehe [Alte Läufe auf alten Workern halten](./worker-build-id-rollout.md#build-ids). |
 | `HTTPClient` | Ersetzt den HTTP-Transport und die Behandlung von Weiterleitungen. |
 | `PollTimeout` | Wie lange der Server einen Poll offen halten darf. Null verwendet eine Sekunde, ein negativer Wert fordert einen sofortigen Poll an, und andere Werte sind ganze Sekunden bis zu einer Minute. |
 | `Logger`, `Metrics` | Ein `*slog.Logger` und ein [`metrics.Recorder`](#metrics). |

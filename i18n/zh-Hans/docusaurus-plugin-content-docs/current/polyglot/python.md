@@ -229,7 +229,7 @@ driver = external_storage_driver_from_policy(
 | `await client.drain_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | 将构建 ID 群组标记为排空，使其停止认领新任务。传入 `build_id=None` 排空无版本 Worker。操作幂等。 |
 | `await client.resume_task_queue_build_id(task_queue, build_id)` | `TaskQueueBuildIdRolloutState` | 撤销之前的排空，使群组能再次认领工作。传入 `build_id=None` 恢复无版本 Worker。操作幂等。 |
 
-任务队列返回类型提供嵌套的 `TaskQueueAdmission`、`TaskQueueTaskAdmission`、`TaskQueueQueryAdmission`、`TaskQueueBuildIdCohort`、`TaskQueueBuildIdRollout` 和 `TaskQueueBuildIdRolloutState` 数据类，使脚本无需解析自然语言输出即可检查 Server 容量及构建 ID 发布。端到端发布流程见 [Worker 构建 ID 发布](/docs/polyglot/worker-build-id-rollout)；这些方法对应的 CLI 是 `dw task-queue:build-ids`、`dw task-queue:drain` 和 `dw task-queue:resume`。
+任务队列返回类型提供嵌套的 `TaskQueueAdmission`、`TaskQueueTaskAdmission`、`TaskQueueQueryAdmission`、`TaskQueueBuildIdCohort`、`TaskQueueBuildIdRollout` 和 `TaskQueueBuildIdRolloutState` 数据类，使脚本无需解析自然语言输出即可检查 Server 容量及构建 ID 发布。端到端发布流程见[不停机部署 Worker 和 Server](/docs/polyglot/worker-build-id-rollout)；这些方法对应的 CLI 是 `dw task-queue:build-ids`、`dw task-queue:drain` 和 `dw task-queue:resume`。
 
 ### 工作流操作 {#workflow-operations}
 
@@ -389,7 +389,7 @@ Worker 注册表展示 Server 最近见过哪些 Worker，以及每个 Worker �
 
 `repair_pass` 运行一次任务修复扫描。不传过滤条件时，Server 在整个命名空间内执行；传入 `run_ids` 缩小到特定工作流运行列表，或传入 `instance_id` 限定为单个活动实例。
 
-不传 `run_ids` 时，`retention_pass` 要求 Server 根据当前命名空间策略清理过期终态运行，最多到扫描上限。显式 `run_ids` 直接定位已关闭运行，绕过该年龄扫描，可以清理比有限保留窗口更新的历史。永久保留和已归档运行保护仍适用。配套的 `retention_status()` 报告当前策略、截止时间及有限的符合条件列表，不删除历史。缩短策略或提交显式目标前，请审查[保留过程](./server.md#retention)。
+不传 `run_ids` 时，`retention_pass` 要求 Server 根据当前命名空间策略清理过期终态运行，最多到扫描上限。显式 `run_ids` 直接定位已关闭运行，绕过该年龄扫描，可以清理比有限保留窗口更新的历史。永久保留和已归档运行保护仍适用。配套的 `retention_status()` 报告当前策略、截止时间及有限的符合条件列表，不删除历史。缩短策略或提交显式目标前，请审查[保留过程](../retention.md)。
 
 `activity_timeout_pass` 对已经超过截止时间的活动执行强制执行从启动到关闭和从调度到关闭的截止时间。不传过滤条件时，Server 处理任意过期活动执行，最多到扫描上限；传入 `execution_ids` 定位特定列表，或用 `limit` 限制单次轮次。
 
@@ -560,7 +560,7 @@ Worker 会在调用 `run(ctx, *start_input)` 前，将已记录参数绑定到�
 
 Worker 会自动声明 `workflow_entry_arguments_validation`。使用经过验证的 Server 时，失败任务的重放会被阻止，而原运行保持非终态。较旧的运行时可能重试该任务；仅 SDK 端的拒绝并不能确立完整恢复契约。
 
-使用 `await client.describe_workflow_run(workflow_id, run_id)` 和指定运行的调试端点检查确切运行。恢复兼容入口方法后，使用[恢复流程](../failures-and-recovery.md#service-entry-recovery)中指定运行的 HTTP 修复路由。相反，`await client.repair_workflow(workflow_id)` 和 `handle.repair()` 会解析实例的当前运行；两者都不接受运行 ID 参数。请保留原输入、历史、命名空间、队列、构建和截止时间。若要改变命令，请将 `ctx.get_version` 放在兼容方法内部，并通过[定义路由](./worker-compatibility-routing.md#definition-fingerprint-evolution)验证冷重放。
+使用 `await client.describe_workflow_run(workflow_id, run_id)` 和指定运行的调试端点检查确切运行。恢复兼容入口方法后，使用[恢复流程](../failures-and-recovery.md#service-entry-recovery)中指定运行的 HTTP 修复路由。相反，`await client.repair_workflow(workflow_id)` 和 `handle.repair()` 会解析实例的当前运行；两者都不接受运行 ID 参数。请保留原输入、历史、命名空间、队列、构建和截止时间。若要改变命令，请将 `ctx.get_version` 放在兼容方法内部，并按照[当运行无法跟上新代码时](../features/versioning.md#blocked-run)中的说明验证冷重放。
 
 ### 工作流时间与持久等待 {#workflow-time-and-durable-waits}
 
@@ -843,7 +843,7 @@ receipt = yield ctx.schedule_activity(
 
 `start_to_close_timeout` 限制 Worker 启动后的单次尝试。`schedule_to_close_timeout` 限制跨所有尝试的整个活动执行。`heartbeat_timeout` 要求长时间运行活动在间隔到期前调用 `activity.context().heartbeat(...)`。活动被调度时，重试策略作为快照写入持久活动执行，因此后续部署不会改变已经运行的尝试。
 
-`ctx.schedule_activity(..., queue="payments-v2")` 为新调度的活动执行选择队列。已记录的活动及其重试和修复后的任务仍保留原队列。更改 `Worker.task_queue` 不会移动这些任务，也不会改变现有运行的工作流队列。在核实所有依赖之前，应保留处理旧队列的兼容 Worker；请参阅[已记录的活动队列](./task-matching-dispatch.md#recorded-activity-queues)。
+`ctx.schedule_activity(..., queue="payments-v2")` 为新调度的活动执行选择队列。已记录的活动及其重试和修复后的任务仍保留原队列。更改 `Worker.task_queue` 不会移动这些任务，也不会改变现有运行的工作流队列。在核实所有依赖之前，应保留处理旧队列的兼容 Worker；请参阅[将活动移到另一个队列](./task-queue-admission.md#recorded-activity-queues)。
 
 ### 确定性规则 {#determinism-rules}
 

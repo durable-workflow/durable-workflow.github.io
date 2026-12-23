@@ -350,8 +350,9 @@ Para recuperar:
 2. Faça o deploy de um código que aceite os argumentos registrados. Mantenha
    os IDs do workflow e da execução, o namespace, a fila, a compatibilidade
    de build, o histórico e os prazos. Nunca edite a entrada armazenada.
-3. Confirme que um worker elegível executa o código corrigido; consulte
-   [roteamento por definição](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
+3. Confirme que um worker elegível executa o código corrigido; consulte [Quando
+   uma execução não consegue seguir o código
+   novo](./features/versioning.md#blocked-run).
 4. Faça o [reparo](#repair) da execução selecionada.
 5. Verifique se a execução é retomada com sua entrada registrada e registra
    seu resultado uma única vez. Se o novo código ainda recusar a entrada, leia

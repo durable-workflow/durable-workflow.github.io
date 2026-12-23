@@ -504,5 +504,4 @@ macht: Ein SDK, das 100 ms akzeptiert, rundet sie auf eine Sekunde auf.
 
 - [Fehler und Wiederherstellung](./failures-and-recovery.md)
 - [Versionierung](./features/versioning.md)
-- [Rollout von Worker-Build-IDs](./polyglot/worker-build-id-rollout.md)
-- [Rollierende Upgrades](./rolling-upgrades.md)
+- [Worker und Server ohne Unterbrechung bereitstellen](./polyglot/worker-build-id-rollout.md)

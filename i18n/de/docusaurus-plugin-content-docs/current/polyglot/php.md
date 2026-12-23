@@ -400,7 +400,7 @@ Der verwaltete Worker prüft die aufgezeichnete positionelle Eingabe des Handler
 
 Der Worker kündigt `workflow_entry_arguments_validation` automatisch an. Mit der passenden Serverunterstützung wird eine abgelehnte Aufgabe für Replay blockiert, während der ursprüngliche Lauf nichtterminal bleibt. Eine ältere Laufzeit kann die fehlgeschlagene Aufgabe stattdessen wiederholen; ein SDK-Upgrade allein belegt daher nicht den vollständigen Wiederherstellungsvertrag.
 
-Prüfen Sie das Original mit `Client::describeWorkflow($workflowId, $runId)` und dem Debug-Endpunkt für den ausgewählten Lauf. Stellen Sie kompatiblen Code wieder her, bevor Sie `Client::repairWorkflow($workflowId, $runId)` aufrufen. Prüfen Sie anschließend, dass derselbe Lauf fortgesetzt wird, ohne Eingabe, Historie, Routing-Identität oder Fristen zu ändern. Fangen Sie diesen Fehler nicht im Workflow-Rumpf ab und reparieren Sie inkompatiblen Code nicht immer wieder. Siehe [Wiederherstellung](../failures-and-recovery.md#service-entry-recovery) und [Routing nach Definition](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Prüfen Sie das Original mit `Client::describeWorkflow($workflowId, $runId)` und dem Debug-Endpunkt für den ausgewählten Lauf. Stellen Sie kompatiblen Code wieder her, bevor Sie `Client::repairWorkflow($workflowId, $runId)` aufrufen. Prüfen Sie anschließend, dass derselbe Lauf fortgesetzt wird, ohne Eingabe, Historie, Routing-Identität oder Fristen zu ändern. Fangen Sie diesen Fehler nicht im Workflow-Rumpf ab und reparieren Sie inkompatiblen Code nicht immer wieder. Siehe [Wiederherstellung](../failures-and-recovery.md#service-entry-recovery) und [Wenn ein Lauf dem neuen Code nicht folgen kann](../features/versioning.md#blocked-run).
 
 ## Laravel- und Symfony-Brücken {#laravel-and-symfony-bridges}
 
@@ -695,7 +695,6 @@ deklarierten SDK-Vertrag, nicht übereinstimmenden Paketversionsnummern.
 ## Verwandte Referenzen {#related-references}
 
 - [Eigenständiger Server](/docs/polyglot/server/)
-- [Bereitstellungsmodi](/docs/polyglot/deployment-modes/)
 - [Worker-Protokoll](/docs/polyglot/worker-protocol/)
 - [Fähigkeitsindex](/docs/capabilities/)
 - [PHP-Entwicklerportal](https://php.durable-workflow.com/)

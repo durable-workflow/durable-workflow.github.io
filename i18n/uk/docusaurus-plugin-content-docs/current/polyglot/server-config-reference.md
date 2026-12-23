@@ -126,7 +126,7 @@ Server також читає такі налаштування:
 
 | Налаштування | Зміна без перезапуску | Область дії та обмеження |
 | --- | --- | --- |
-| Опис namespace і retention | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage) або [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | Політика retention керує наступними проходами очищення. Її зміна не відновлює вже видалені дані. Дивіться [retention Server](/docs/polyglot/server#retention). |
+| Опис namespace і retention | [`PUT /api/namespaces/{namespace}`](/docs/polyglot/server-api-reference#namespace-and-storage) або [`dw namespace:update`](/docs/polyglot/cli-reference#namespace-and-search-attribute-commands) | Політика retention керує наступними проходами очищення. Її зміна не відновлює вже видалені дані. Дивіться [retention Server](/docs/retention). |
 | Політика external payload storage namespace | [`PUT /api/namespaces/{namespace}/external-storage`](/docs/features/external-payload-storage#configuring-a-namespace) | Змінює збережену політику namespace. Конфігурація процесу все одно потребує перезапуску за процедурою вище. Збережіть доступ до об'єктів, на які посилаються наявні runs. |
 | Визначення search attributes namespace | [`POST` / `DELETE /api/search-attributes`](/docs/polyglot/server-api-reference#schedules-and-search-attributes) | Оновлює реєстрацію для наступних запитів. Не переписує історію workflow і не замінює ліміти розміру та кількості із середовища. |
 

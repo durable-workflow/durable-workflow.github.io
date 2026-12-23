@@ -403,7 +403,7 @@ Le worker géré vérifie l’entrée positionnelle enregistrée du handler avan
 
 Le worker annonce automatiquement `workflow_entry_arguments_validation`. Avec la prise en charge Server correspondante, une tâche refusée est bloquée pour la relecture et l’exécution d’origine reste non terminale. Un ancien runtime peut au contraire relancer la tâche en échec ; une mise à niveau du SDK seule n’établit donc pas le contrat complet de récupération.
 
-Inspectez l’original avec `Client::describeWorkflow($workflowId, $runId)` et l’endpoint de débogage ciblant l’exécution. Restaurez du code compatible avant d’appeler `Client::repairWorkflow($workflowId, $runId)`, puis vérifiez que cette même exécution reprend sans modifier son entrée, son historique, son identité de routage ou ses échéances. Ne capturez pas cet échec dans le corps du workflow et ne réparez pas en boucle un code incompatible. Consultez la [procédure de récupération](../failures-and-recovery.md#service-entry-recovery) et le [routage des définitions](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Inspectez l’original avec `Client::describeWorkflow($workflowId, $runId)` et l’endpoint de débogage ciblant l’exécution. Restaurez du code compatible avant d’appeler `Client::repairWorkflow($workflowId, $runId)`, puis vérifiez que cette même exécution reprend sans modifier son entrée, son historique, son identité de routage ou ses échéances. Ne capturez pas cet échec dans le corps du workflow et ne réparez pas en boucle un code incompatible. Consultez la [procédure de récupération](../failures-and-recovery.md#service-entry-recovery) et [Quand une exécution ne peut pas suivre le nouveau code](../features/versioning.md#blocked-run).
 
 ## Ponts Laravel et Symfony {#laravel-and-symfony-bridges}
 
@@ -689,7 +689,6 @@ déclaré, sans dépendre de l’égalité des numéros de version des paquets.
 ## Références associées {#related-references}
 
 - [Serveur autonome](/docs/polyglot/server/)
-- [Modes de déploiement](/docs/polyglot/deployment-modes/)
 - [Protocole worker](/docs/polyglot/worker-protocol/)
 - [Index des capacités](/docs/capabilities/)
 - [Portail de développement PHP](https://php.durable-workflow.com/)

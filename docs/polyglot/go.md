@@ -779,7 +779,7 @@ worker runs once.
 | Field | Purpose |
 | --- | --- |
 | `Namespace` | The namespace, `default` when empty. |
-| `BuildID` | Registers the worker with a build ID, up to 255 bytes. When the live workers for a workflow type on the queue report exactly one build ID, the Server pins each new run of that type to it, and only workers with that build ID claim the run. Empty registers an unversioned worker. See [Worker compatibility and routing](./worker-compatibility-routing.md). |
+| `BuildID` | Registers the worker with a build ID, up to 255 bytes. When the live workers for a workflow type on the queue report exactly one build ID, the Server pins each new run of that type to it, and only workers with that build ID claim the run. Empty registers an unversioned worker. See [Keep old runs on old workers](./worker-build-id-rollout.md#build-ids). |
 | `HTTPClient` | Overrides the HTTP transport and redirect handling. |
 | `PollTimeout` | How long the Server may hold a poll open. Zero uses one second, a negative value requests an immediate poll, and other values are whole seconds up to one minute. |
 | `Logger`, `Metrics` | A `*slog.Logger` and a [`metrics.Recorder`](#metrics). |

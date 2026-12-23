@@ -437,8 +437,8 @@ answers with Server response shapes, not Waterline's. It refuses an
 `Authorization` header.
 
 Point scripts, dashboards and agents at the Server's `/api/*` with a bearer
-token instead. [Waterline and the Server API](./waterline-operator-api.md) lists
-the route behind each page and action. Health probes move
+token instead. [What Waterline uses](./polyglot/server-api-reference.md#waterline) lists
+the route behind each page. Health probes move
 from the image's `/up` to the Server's `/api/health` and `/api/ready`.
 
 ## Related guides

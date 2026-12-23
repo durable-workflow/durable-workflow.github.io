@@ -47,8 +47,7 @@ const sidebars = {
         'features/external-payload-storage', 'polyglot/payload-protection',
       ]),
       category('Changing running workflows', 'Deploy new workflow code while old runs are still open.', [
-        'features/versioning', 'polyglot/worker-compatibility-routing',
-        'polyglot/worker-build-id-rollout',
+        'features/versioning',
       ]),
       category('Rules and limits', 'What workflow code may do, what is guaranteed, and how large a run may get.', [
         'constraints/workflow-constraints',
@@ -65,21 +64,18 @@ const sidebars = {
       'polyglot/cli', 'polyglot/cli-reference', 'polyglot/cli-python-parity',
     ]),
     category('Running the Server', 'Install, configure, secure, watch, upgrade and repair the Server.', [
-      'polyglot/server', 'deployment', 'polyglot/deployment-modes', 'polyglot/database-support',
-      'multi-node-checklist', 'rolling-upgrades', 'monitoring', 'retention',
-      'polyglot/namespace-auth-workers', 'polyglot/task-queue-admission', 'polyglot/runtime-migration',
-      'polyglot/embedded-to-server', 'waterline-operator-api', 'waterline-migration', 'compatibility',
-      'support',
+      'polyglot/server', 'deployment', 'polyglot/worker-build-id-rollout', 'monitoring', 'retention',
+      'polyglot/namespace-auth-workers', 'polyglot/task-queue-admission', 'compatibility',
+      'polyglot/runtime-migration', 'polyglot/embedded-to-server', 'waterline-migration', 'support',
       category('Reference', 'Every setting and API endpoint of the Server.', [
         'polyglot/server-config-reference', 'polyglot/server-api-reference',
-        'polyglot/discover-server-support',
       ]),
     ]),
     category('External workers and protocol', 'Expose HTTP ingress, external workers, task queues, and protocol-level integrations.', [
       'polyglot/external-execution', 'polyglot/invocable-carrier', 'polyglot/invocable-php-handler',
       'polyglot/worker-protocol', 'polyglot/workflow-task-commands', 'polyglot/history-events',
-      'polyglot/avro-value-protocol', 'polyglot/avro-json-workers', 'polyglot/prerelease-history-migration',
-      'polyglot/task-matching-dispatch', 'platform-protocol-specs', 'platform-conformance', 'sdk-neutrality',
+      'polyglot/avro-value-protocol', 'polyglot/avro-json-workers', 
+      'platform-protocol-specs', 'platform-conformance', 'sdk-neutrality',
     ]),
     category('AI and automation', 'Give coding agents and automation stable docs, manifests, commands, and workflow tools.', [
       'ai-agent-workflow-engine', 'ai-assisted-development', 'agent-operating-loop',

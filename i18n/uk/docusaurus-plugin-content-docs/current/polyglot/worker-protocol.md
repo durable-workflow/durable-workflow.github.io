@@ -43,7 +43,7 @@ PHP SDK 2.3.2, Python SDK 2.5.7 та Rust SDK 3.5.0 за замовчуванн�
 зокрема кооперативне скасування, потребують явного ввімкнення.
 Вибір версії протоколу сам по собі їх не вмикає. Налаштування та
 опубліковані metadata сумісності наведені в
-[документації SDK](/docs/polyglot/deployment-modes/).
+[документації SDK](/docs/capabilities/).
 
 Повний опис протоколу можна отримати програмно:
 
@@ -104,12 +104,13 @@ Worker, який отримав рядок дайджесту, що не мож�
 - `non_retryable_failures`: підтримка metadata помилок workflow та activity.
 
 Перед polling кожен worker має зареєструвати namespace, task queue, runtime,
-підтримувані ключі типів та локальну місткість через
-`POST /api/worker/register`. [Namespace, автентифікація та реєстрація
+підтримувані ключі типів та локальну місткість через `POST /api/worker/register`.
+[Namespace, автентифікація та реєстрація
 worker](/docs/polyglot/namespace-auth-workers) закріплює цей payload і контракт
 auth ролей. Ширший контракт пошуку готових tasks та призначення leases описано в
-[matching та dispatch tasks](/docs/polyglot/task-matching-dispatch). Як
-виконувати кілька activity на одному worker, описано на сторінці [Сесії
+розділі [Як завдання потрапляє до
+worker-а](/docs/polyglot/task-queue-admission#task-matching). Як виконувати кілька
+activity на одному worker, описано на сторінці [Сесії
 worker](/docs/features/worker-sessions/).
 
 `runtime` — це назва SDK, на якому побудований worker: `go`, `php`, `python`,

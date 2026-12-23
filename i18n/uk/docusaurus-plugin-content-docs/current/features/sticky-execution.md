@@ -232,10 +232,10 @@ Worker-и на заміну не успадковують кешів, тож rol
 забирати нові task, а інші worker-и виконують холодний replay його запусків,
 не чекаючи, поки закінчиться його прив'язка.
 
-Сумісність збірок і маршрутизація за визначенням workflow і далі вирішують,
-чи може worker виконувати workflow task. Sticky execution ніколи не
-спрямовує запуск до коду, який не може виконати його replay; див.
-[Маршрутизацію за сумісністю worker](../polyglot/worker-compatibility-routing.md).
+Сумісність збірок і маршрутизація за визначенням workflow і далі вирішують, чи може
+worker виконувати workflow task. Sticky execution ніколи не спрямовує запуск до коду,
+який не може виконати його replay; див. [Старі запуски на старих
+worker-ах](../polyglot/worker-build-id-rollout.md#build-ids).
 
 ## Метрики та діагностика {#metrics-and-diagnostics}
 

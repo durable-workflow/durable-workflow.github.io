@@ -28,7 +28,7 @@ import platformConformanceContract from '@site/static/platform-conformance-contr
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-スイートは[バージョン互換性](/docs/compatibility)の規範に従います。インターフェース分類・安定性ルールは安定性契約と一致しなければなりません。互換性の規範は契約の内容を、このページはそれに従うことの証明方法を定義します。
+スイートは[組み合わせて使えるバージョン](/docs/compatibility)の規範に従います。インターフェース分類・安定性ルールは安定性契約と一致しなければなりません。互換性の規範は契約の内容を、このページはそれに従うことの証明方法を定義します。
 
 <WorkerProtocolAuthorityRoles />
 

@@ -808,7 +808,7 @@ worker solo se ejecuta una vez.
 | Campo | Propósito |
 | --- | --- |
 | `Namespace` | El espacio de nombres; `default` si está vacío. |
-| `BuildID` | Registra el worker con un ID de compilación de hasta 255 bytes. Cuando los workers activos de un tipo de workflow en la cola informan exactamente un ID de compilación, el Server fija cada nueva ejecución de ese tipo a ese ID, y solo los workers con ese ID de compilación reclaman la ejecución. Si está vacío, registra un worker sin versión. Consulta [Compatibilidad y enrutamiento de workers](./worker-compatibility-routing.md). |
+| `BuildID` | Registra el worker con un ID de compilación de hasta 255 bytes. Cuando los workers activos de un tipo de workflow en la cola informan exactamente un ID de compilación, el Server fija cada nueva ejecución de ese tipo a ese ID, y solo los workers con ese ID de compilación reclaman la ejecución. Si está vacío, registra un worker sin versión. Consulta [Mantener las ejecuciones antiguas en los workers antiguos](./worker-build-id-rollout.md#build-ids). |
 | `HTTPClient` | Sustituye el transporte HTTP y el tratamiento de las redirecciones. |
 | `PollTimeout` | Cuánto tiempo puede mantener abierto el Server un sondeo. Cero usa un segundo, un valor negativo solicita un sondeo inmediato y los demás valores son segundos enteros de hasta un minuto. |
 | `Logger`, `Metrics` | Un `*slog.Logger` y un [`metrics.Recorder`](#metrics). |

@@ -487,5 +487,4 @@ Server і без worker і повертає кроки, які код надіс
 
 - [Помилки й відновлення](./failures-and-recovery.md)
 - [Версіонування](./features/versioning.md)
-- [Розгортання збірок worker за build ID](./polyglot/worker-build-id-rollout.md)
-- [Поступові оновлення](./rolling-upgrades.md)
+- [Розгортання worker-ів і Server без зупинки](./polyglot/worker-build-id-rollout.md)

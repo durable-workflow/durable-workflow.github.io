@@ -40,7 +40,7 @@ keywords:
 
 ## 要求 {#requirements}
 
-PHP SDK 3.51.0 及更高版本中的 Laravel 桥接要求 12.x 系列的 Laravel 12.77.0 或更高版本并搭配 PHP 8.2 或更高版本，或 13.x 系列的 Laravel 13.46.0 或更高版本并搭配 PHP 8.3 或更高版本。参见 [PHP SDK 要求](/docs/polyglot/php/#requirements)和[已发布的 Laravel 支持范围](/docs/compatibility/#laravel-support)。较旧的 v1 应用可能需要先升级框架。升级期间须保持其 v1 运行时和未完成的运行完好无损。
+PHP SDK 3.51.0 及更高版本中的 Laravel 桥接要求 12.x 系列的 Laravel 12.77.0 或更高版本并搭配 PHP 8.2 或更高版本，或 13.x 系列的 Laravel 13.46.0 或更高版本并搭配 PHP 8.3 或更高版本。参见 [PHP SDK 要求](/docs/polyglot/php/#requirements)。较旧的 v1 应用可能需要先升级框架。升级期间须保持其 v1 运行时和未完成的运行完好无损。
 
 ## 1. 启动 Server {#start-a-server}
 

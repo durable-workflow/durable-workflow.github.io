@@ -231,8 +231,8 @@ Waterline incorporado en Server envía cada comando a Server con la sesión
 iniciada. El rol de la sesión determina qué comandos ofrece, y Server comprueba
 cada petición.
 
-[Waterline y la API de Server](./waterline-operator-api.md) enumera la ruta que hay
-detrás de cada página y cada acción.
+[Qué usa Waterline](./polyglot/server-api-reference.md#waterline) enumera la ruta que hay detrás de
+cada página.
 
 ## Guías relacionadas {#related-guides}
 

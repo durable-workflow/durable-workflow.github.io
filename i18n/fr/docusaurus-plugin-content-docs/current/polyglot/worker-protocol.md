@@ -43,7 +43,7 @@ Ces versions permettent aussi de sélectionner explicitement `1.19` pour un
 Server antérieur compatible. Les capacités facultatives des workers, dont
 l'annulation coopérative, restent soumises à une activation explicite. Choisir
 une version de protocole ne les active pas. Consultez la
-[documentation de chaque SDK](/docs/polyglot/deployment-modes/) pour sa
+[documentation de chaque SDK](/docs/capabilities/) pour sa
 configuration et ses métadonnées de compatibilité publiées.
 
 Vous pouvez récupérer la description complète du protocole par programmation :
@@ -111,16 +111,14 @@ Lisez ces champs avant d'envoyer des champs de commande facultatifs :
 - `query_tasks` : tâches de requête de workflow routées par le serveur vers les runtimes externes.
 - `non_retryable_failures` : prise en charge des métadonnées d'échec des workflows et activités.
 
-Avant toute interrogation, chaque worker doit inscrire son espace de noms, sa
-file de tâches, son runtime, ses clés de types pris en charge et sa capacité
-locale via `POST /api/worker/register`. La référence [Espaces de noms,
-authentification et inscription des
-workers](/docs/polyglot/namespace-auth-workers) fige cette charge d'inscription
-et le contrat d'authentification par rôle. Consultez [Appariement et
-distribution des tâches](/docs/polyglot/task-matching-dispatch) pour le contrat
-général de découverte des tâches prêtes et d'attribution des baux. Pour exécuter
-plusieurs activités sur le même worker, consultez [Sessions de
-worker](/docs/features/worker-sessions/).
+Avant toute interrogation, chaque worker doit inscrire son espace de noms, sa file de
+tâches, son runtime, ses clés de types pris en charge et sa capacité locale via
+`POST /api/worker/register`. La référence [Espaces de noms, authentification et inscription
+des workers](/docs/polyglot/namespace-auth-workers) fige cette charge d'inscription et le
+contrat d'authentification par rôle. Consultez [Comment une tâche parvient à un
+worker](/docs/polyglot/task-queue-admission#task-matching) pour le contrat général de
+découverte des tâches prêtes et d'attribution des baux. Pour exécuter plusieurs activités
+sur le même worker, consultez [Sessions de worker](/docs/features/worker-sessions/).
 
 `runtime` est le nom du SDK sur lequel repose le worker : `go`, `php`, `python`,
 `rust` ou `typescript`. Native Server 3.74.0 et versions ultérieures acceptent

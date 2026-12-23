@@ -77,10 +77,10 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
   -H "X-Namespace: default" | jq '.control_plane.version, .worker_protocol.version'
 ```
 
-`/api/cluster/info` benötigt bewusst keinen Control-Plane-Versions-Header, da
-es die unterstützten Versionen erst meldet. Wie Sie
-anhand der Antwort entscheiden, beschreibt
-[Ermitteln, was ein Server unterstützt](./discover-server-support.md).
+`/api/cluster/info` benötigt bewusst keinen Control-Plane-Versions-Header, da es
+die unterstützten Versionen erst meldet. Wie Sie anhand der Antwort entscheiden,
+beschreibt [Einen Server fragen, was er
+unterstützt](../compatibility.md#ask-the-server).
 
 ### Namespace-bezogener Systemzustand {#namespace-scoped-system-health}
 
@@ -385,7 +385,7 @@ und externe Speicherrouten benötigen die Admin-Rolle.
 | `PUT` | `/api/namespaces/{namespace}/external-storage` | Externe Nutzlastspeicherrichtlinie des Namespace konfigurieren. |
 | `POST` | `/api/storage/test` | Kleine und große Nutzlast über konfigurierten externen Speichertreiber schreiben und zurücklesen. |
 
-Die Routen für Aufbewahrungsplan und -anwendung benötigen die Admin-Rolle. Der Plan schreibt nichts. Die Anwendung lehnt einen veralteten oder abweichenden Plan ab und verlangt für rückwirkende Bereinigung eine ausdrückliche Bestätigung. `PUT /api/namespaces/{namespace}` aktiviert eine Aufbewahrungsregel weiterhin sofort. Ablauf, Antwortfelder und Ablehnungen beschreibt [Aufbewahrungsänderung prüfen und anwenden](./server.md#preview-and-apply-a-retention-change).
+Die Routen für Aufbewahrungsplan und -anwendung benötigen die Admin-Rolle. Der Plan schreibt nichts. Die Anwendung lehnt einen veralteten oder abweichenden Plan ab und verlangt für rückwirkende Bereinigung eine ausdrückliche Bestätigung. `PUT /api/namespaces/{namespace}` aktiviert eine Aufbewahrungsregel weiterhin sofort. Ablauf, Antwortfelder und Ablehnungen beschreibt [Die Wirkung vorher ansehen](../retention.md#preview-and-apply-a-retention-change).
 
 Externe Nutzlastspeicherrichtlinien ersetzen rohe Bytes großer Envelopes durch
 stabile Referenzen. Der Server speichert sie mit dem Treiber `local` in dem
@@ -703,16 +703,14 @@ Warteschlangenzulassung.
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | Build-ID-Kohorte als auslaufend markieren, damit sie keine neuen Tasks übernimmt. |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | Frühere Leerung aufheben, damit die Kohorte wieder neue Tasks übernimmt. |
 
-Unterscheiden Sie mit diesen Antworten fehlende Worker von ausgelasteten Slots
-und einer vollen Abfrage-Warteschlange.
-Leeren und Fortsetzen erwarten JSON `{"build_id": "..."}` oder
-`{"build_id": null}` für die unversionierte Kohorte. Sie sind idempotent und
-speichern die Betriebsabsicht dauerhaft, damit der Rollout-Zustand auch nach
-Entfernung der Worker ehrlich bleibt. Sobald ein Worker-Heartbeat
-`drain_intent: "draining"` beobachtet, liefern die Poll-Routen der Worker HTTP `409`
-mit `poll_status: "draining"` und `reason: "worker_draining"` statt neuer Leases.
-Den vollständigen Lebenszyklus von Umstellung auf Versionierung, Canary,
-Leeren und Rollback erklärt [Worker-Build-ID-Rollout](/docs/polyglot/worker-build-id-rollout).
+Unterscheiden Sie mit diesen Antworten fehlende Worker von ausgelasteten Slots und einer
+vollen Abfrage-Warteschlange. Leeren und Fortsetzen erwarten JSON `{"build_id": "..."}` oder
+`{"build_id": null}` für die unversionierte Kohorte. Sie sind idempotent und speichern die
+Betriebsabsicht dauerhaft, damit der Rollout-Zustand auch nach Entfernung der Worker ehrlich
+bleibt. Sobald ein Worker-Heartbeat `drain_intent: "draining"` beobachtet, liefern die
+Poll-Routen der Worker HTTP `409` mit `poll_status: "draining"` und
+`reason: "worker_draining"` statt neuer Leases. Die Schritte einer Bereitstellung erklärt
+[Worker und Server ohne Unterbrechung bereitstellen](/docs/polyglot/worker-build-id-rollout).
 
 ## Zeitpläne und Suchattribute {#schedules-and-search-attributes}
 
@@ -797,13 +795,11 @@ Sie in Automatisierung bevorzugt Statusrouten vor Durchlaufrouten.
 | `GET` | `/api/system/retention` | Rückstau der Aufbewahrungsbereinigung untersuchen. |
 | `POST` | `/api/system/retention/pass` | Einen Aufbewahrungsbereinigungsdurchlauf ausführen. |
 
-Für die Aufbewahrung liest die Statusroute die aktuelle
-Namespace-Richtlinie und liefert eine begrenzte Liste geeigneter Läufe.
-Richtlinienänderungen betreffen auch bestehende geschlossene Historie.
-Ein ungefilterter Durchlauf wählt abgelaufene Läufe. Explizite `run_ids`
-zielen direkt auf geschlossene Läufe ohne begrenzten Altersfilter. Schutz
-für unbegrenzte Aufbewahrung und archivierte Läufe gilt weiter. Prüfen Sie vor
-Richtlinienänderung oder Bereinigung das [Aufbewahrungsverfahren und die Sicherungsschritte](./server.md#retention).
+Für die Aufbewahrung liest die Statusroute die aktuelle Namespace-Richtlinie und liefert eine begrenzte Liste
+geeigneter Läufe. Richtlinienänderungen betreffen auch bestehende geschlossene Historie. Ein ungefilterter
+Durchlauf wählt abgelaufene Läufe. Explizite `run_ids` zielen direkt auf geschlossene Läufe ohne begrenzten
+Altersfilter. Schutz für unbegrenzte Aufbewahrung und archivierte Läufe gilt weiter. Prüfen Sie vor
+Richtlinienänderung oder Bereinigung das [Aufbewahrungsverfahren und die Sicherungsschritte](../retention.md).
 
 `/api/system/health` beantwortet am schnellsten, ob ein Namespace gesund genug
 für weiteren Verkehr ist. Es liefert `{namespace, health}`. `health` enthält
@@ -819,6 +815,22 @@ Zustandsoberfläche.
 `/api/system/metrics` ist eine JSON-Betriebsoberfläche, kein
 Prometheus-Scrape-Endpunkt. Metriknamen und Dimensionen sind durch die
 Richtlinie des Servers für begrenztes Wachstum eingeschränkt.
+
+## Was Waterline verwendet {#waterline}
+
+[Waterline](../monitoring.md#built-in-waterline) hat keine eigene API. Alles,
+was Sie dort sehen, kann ein Skript über diese Routen abrufen:
+
+| Seite | Route |
+| --- | --- |
+| Dashboard | `GET /api/system/operator-dashboard/bounded`, `GET /api/system/health` |
+| Workflows | `GET /api/workflows` |
+| Ein Lauf | `GET /api/workflows/{id}/runs/{runId}` |
+| Historie eines Laufs | `GET /api/workflows/{id}/runs/{runId}/history` |
+| Aktivitäten eines Laufs | `GET /api/workflows/{id}/runs/{runId}/activities` |
+| Warum ein Lauf nicht weitergeht | `GET /api/workflows/{id}/runs/{runId}/debug` |
+| Worker und Queues | `GET /api/workers`, `GET /api/task-queues` |
+| Zeitpläne | `GET /api/schedules` |
 
 ## Fehlervertrag {#error-contract}
 
@@ -849,6 +861,6 @@ und Operationsdetails zusätzlich in das verschachtelte Objekt `control_plane`.
 - [Server-Leitfaden](/docs/polyglot/server)
 - [Namespace, Authentifizierung und Worker-Registrierung](/docs/polyglot/namespace-auth-workers)
 - [Worker-Protokoll](/docs/polyglot/worker-protocol)
-- [Task-Warteschlangenzulassung](/docs/polyglot/task-queue-admission)
+- [Task-Queues](/docs/polyglot/task-queue-admission)
 - [Externe Ausführung](/docs/polyglot/external-execution)
 - [CLI-Befehlsreferenz](/docs/polyglot/cli-reference)

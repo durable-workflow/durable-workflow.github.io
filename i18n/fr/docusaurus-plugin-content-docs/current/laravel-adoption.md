@@ -54,13 +54,11 @@ cours diffèrent.
 
 La passerelle Laravel du SDK PHP 3.51.0 et des versions ultérieures nécessite
 Laravel 12.77.0 ou une version ultérieure de la branche 12.x avec PHP 8.2 ou
-ultérieur, ou Laravel 13.46.0 ou une version ultérieure de la branche 13.x
-avec PHP 8.3 ou ultérieur. Consultez les
-[prérequis du SDK PHP](/docs/polyglot/php/#requirements) et la
-[prise en charge publiée de Laravel](/docs/compatibility/#laravel-support).
-Une ancienne application v1 peut nécessiter d'abord une mise à niveau du
-framework. Préservez son runtime v1 et ses exécutions ouvertes pendant cette
-mise à niveau.
+ultérieur, ou Laravel 13.46.0 ou une version ultérieure de la branche 13.x avec
+PHP 8.3 ou ultérieur. Consultez les [prérequis du SDK
+PHP](/docs/polyglot/php/#requirements). Une ancienne application v1 peut
+nécessiter d'abord une mise à niveau du framework. Préservez son runtime v1 et
+ses exécutions ouvertes pendant cette mise à niveau.
 
 ## 1. Démarrer un Server {#start-a-server}
 

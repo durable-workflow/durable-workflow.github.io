@@ -106,7 +106,7 @@ SDK 使用 Worker 协议 `1.20` 和控制平面版本 `2`，因此需要一个�
 `1.20` 或更新版本的 Server。Worker 只在携带
 [continue-as-new 目标构建](#continue-as-new)的请求上发送 `1.21`，并对使用
 [分阶段补丁](../features/versioning.md#staged-patches)的 Worker 的工作流任务使用 `1.24`。[Platform Conformance Suite](/docs/platform-conformance/)
-记录了每个版本经过认证所用的 Server，[版本兼容性](/docs/compatibility/)列出了
+记录了每个版本经过认证所用的 Server，[哪些版本可以一起使用](/docs/compatibility/)列出了
 受支持的版本。
 
 SDK 不读取环境变量。请将 Server URL、令牌和命名空间传给 `Worker` 和 `Client`。

@@ -37,27 +37,19 @@ https://discord.gg/xu5aDDpqVy
 
 Community-Unterstützung erfolgt nach Verfügbarkeit und reicht häufig für Entwicklung, Experimente und viele Produktionsanwendungen aus.
 
-## Grenzen der Bereitstellungsunterstützung {#deployment-support-boundary}
+## Was Sie ohne uns betreiben können {#deployment-support-boundary}
 
-Durable Workflow soll ohne Vertriebsgespräch nützlich sein. Die öffentliche Distribution ist bewusst für die Bereitstellungswege optimiert, die die meisten Teams zuerst benötigen:
+Diese Fälle beschreibt die Dokumentation vollständig:
 
-- **Lokale Entwicklung und interne Nichtproduktionsumgebungen**\
-  Betreiben Sie das Paket oder den eigenständigen Server lokal, in einem LAN oder in einer gemeinsamen Staging-Umgebung, damit Entwickler Workflows schnell ausprobieren und weiterentwickeln können.
+- **[Ein Server](./deployment.md#single-node-production)** auf Ihrem Rechner
+  oder in Produktion, mit Docker Compose
+- **[Zwei oder drei Server](./deployment.md#small-clustered-deployments)** mit
+  einer gemeinsamen Datenbank
+- **[Kubernetes](./deployment.md#helm-chart-for-kubernetes)** mit dem Helm-Chart
 
-- **Produktion auf einem Knoten**\
-  Betreiben Sie den eigenständigen Server auf einer VM, einem VPS oder einem internen Host mit dauerhafter Datenbank, Reverse Proxy, Sicherungen und rollenbezogenen Zugangsdaten.
-
-- **Kleine Clusterbereitstellungen**\
-  Betreiben Sie 2–3 native Server-Replikate hinter einem Load Balancer mit gemeinsamem externem MySQL oder PostgreSQL, einem gemeinsamen Payload-Volume und unabhängig skalierten Workern.
-
-- **Helm-Chart für Kubernetes**\
-  Verwenden Sie das veröffentlichte Helm-Chart, wenn Ihr Team bereits Kubernetes betreibt und einen Kubernetes-nativen Ausgangspunkt sucht.
-
-Wir optimieren die öffentliche Distribution bewusst für lokale Entwicklung, Produktion auf einem Knoten und den eng begrenzten Vertrag für kleine Cluster im Selbsthosting-Leitfaden. Das Helm-Chart steht Teams zur Verfügung, die Kubernetes bereits betreiben. Der Vertrag für kleine Cluster unterstützt [rollierende Upgrades](/docs/rolling-upgrades), wenn alle Garantien dieser Seite eingehalten werden. Aktiv/Passiv über mehrere Regionen mit operatorgesteuertem regionalem Failover bleibt eine supportbegleitete Evaluierung. Siehe [Aktiv/Passiv über mehrere Regionen](/docs/deployment#activepassive-multi-region) im Selbsthosting-Leitfaden. Das veröffentlichte Helm-Chart bietet einen selbstständig nutzbaren Paketierungs- und Rolloutweg. Individuelle Chart-Änderungen, Providerinfrastruktur, Provider-Failover, Aktiv/Passiv oder Aktiv/Aktiv über mehrere Regionen, selbst gehostetes automatisches regionales Failover und erweiterte Hochverfügbarkeitstopologien bleiben supportbegleitet, da sie umgebungsspezifische Entscheidungen zu Dimensionierung, Datenbank, Netzwerk, Sicherheit und Upgrades erfordern.
-
-Der [Selbsthosting-Bereitstellungsleitfaden](/docs/deployment) enthält die konkrete Unterstützungsmatrix, Compose-Rezepte mit veröffentlichten Images, die Grenzen des Helm-Charts, Bereitschaftsprüfungen und den Übergang zu supportbegleiteter Arbeit.
-
-Diese Grenze hält den selbstständig nutzbaren Weg einfach und lässt zugleich Raum für vertiefte Hilfe, wenn die Bereitstellung selbst zu einem Projekt verteilter Systeme wird.
+Sprechen Sie zuerst mit uns, wenn Sie mehrere Regionen, automatisches Failover
+der Datenbank oder ein eigenes Service-Level-Agreement brauchen. Das hängt von
+Ihrer Umgebung ab, und wir haben kein Rezept, das für alle passt.
 
 ## Kommerzieller Support (optional) {#commercial-support-optional}
 
@@ -76,8 +68,6 @@ Kommerzielle Supportaufträge werden vom Projektmaintainer geleitet und umfassen
 
 - **Dimensionierung, Zuverlässigkeit und Upgrade-Planung**\
   Hilfe bei Kapazitätsannahmen, Sicherungs- und Wiederherstellungsstrategie, Bootstrap- und Migrationsreihenfolge, Rolloutsicherheit und Betriebsanleitungen.
-
-- **Unterstützung erweiterter Topologien**\
 
 - **Sicherheitsprüfung**\
   Unterstützung bei rollenbezogenen Zugangsdaten, Netzwerkfreigaben, internen und öffentlichen Endpunkten, TLS-Terminierung und Zugriffsgrenzen für Operatoren und Worker.

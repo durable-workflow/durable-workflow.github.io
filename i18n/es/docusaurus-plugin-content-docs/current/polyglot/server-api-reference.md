@@ -64,7 +64,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
   -H "X-Namespace: default" | jq '.control_plane.version, .worker_protocol.version'
 ```
 
-`/api/cluster/info` no exige la cabecera de versión del plano de control porque es el endpoint que anuncia las versiones. Consulta [Descubrir qué admite un Server](./discover-server-support.md) para saber cómo decidir a partir de la respuesta.
+`/api/cluster/info` no exige la cabecera de versión del plano de control porque es el endpoint que anuncia las versiones. Consulta [Preguntar a un Server qué admite](../compatibility.md#ask-the-server) para saber cómo decidir a partir de la respuesta.
 
 ### Salud del sistema por espacio de nombres {#namespace-scoped-system-health}
 
@@ -346,7 +346,7 @@ Estas rutas requieren operator o admin. Las que modifican espacios o almacenamie
 | `PUT` | `/api/namespaces/{namespace}/external-storage` | Configurar almacenamiento externo de cargas. |
 | `POST` | `/api/storage/test` | Probar ida y vuelta de cargas pequeña y grande mediante el controlador configurado. |
 
-Las rutas de plan y aplicación de retención requieren admin. El plan no escribe nada. La aplicación rechaza un plan obsoleto o que no coincide y exige confirmación explícita para el borrado retroactivo. `PUT /api/namespaces/{namespace}` sigue activando una política de retención de inmediato. Consulte [Previsualizar y aplicar un cambio de retención](./server.md#preview-and-apply-a-retention-change) para el flujo, los campos de respuesta y los rechazos.
+Las rutas de plan y aplicación de retención requieren admin. El plan no escribe nada. La aplicación rechaza un plan obsoleto o que no coincide y exige confirmación explícita para el borrado retroactivo. `PUT /api/namespaces/{namespace}` sigue activando una política de retención de inmediato. Consulte [Ver primero el efecto](../retention.md#preview-and-apply-a-retention-change) para el flujo, los campos de respuesta y los rechazos.
 
 Las políticas permiten que sobres grandes contengan referencias estables en lugar de bytes. El Server las almacena con el controlador `local`, en el directorio del sistema de archivos que indica `config.uri` de la política. Una política que indique otro controlador, como `s3`, `gcs` o `azure`, se rechaza con `422 development_external_storage_driver_unqualified`.
 
@@ -596,7 +596,7 @@ Estas rutas del plano de control exponen diagnósticos de flotas y admisión:
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | Marcar una cohorte como drenando para que no reclame nuevas tareas. |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | Borrar un drenaje para volver a reclamar tareas. |
 
-Utiliza las respuestas para distinguir ausencia de workers de slots saturados y de una cola de consultas llena. Drenaje y reanudación reciben `{"build_id": "..."}` (o `{"build_id": null}` para la cohorte sin versión), son idempotentes y conservan la intención del operador aunque se retiren workers. Cuando un latido observa `drain_intent: "draining"`, los sondeos devuelven HTTP `409`, `poll_status: "draining"` y `reason: "worker_draining"` en lugar de conceder leases nuevas. Consulta [Despliegue de workers por build id](/docs/polyglot/worker-build-id-rollout) para transición, canary, drenaje y reversión completos.
+Utiliza las respuestas para distinguir ausencia de workers de slots saturados y de una cola de consultas llena. Drenaje y reanudación reciben `{"build_id": "..."}` (o `{"build_id": null}` para la cohorte sin versión), son idempotentes y conservan la intención del operador aunque se retiren workers. Cuando un latido observa `drain_intent: "draining"`, los sondeos devuelven HTTP `409`, `poll_status: "draining"` y `reason: "worker_draining"` en lugar de conceder leases nuevas. Consulta [Desplegar workers y Servers sin interrupciones](/docs/polyglot/worker-build-id-rollout) para ver los pasos de un despliegue.
 
 ## Programaciones y atributos de búsqueda {#schedules-and-search-attributes}
 
@@ -678,13 +678,29 @@ Las rutas `GET` aceptan un token viewer, operator o admin. Las rutas `POST` ejec
 | `GET` | `/api/system/retention` | Inspeccionar limpieza pendiente por retención. |
 | `POST` | `/api/system/retention/pass` | Ejecutar una pasada de limpieza por retención. |
 
-Para la retención, la ruta de estado lee la política actual y devuelve una lista acotada de ejecuciones aptas. Cambiar la política también afecta al historial cerrado existente. Una pasada sin filtros selecciona ejecuciones vencidas; `run_ids` explícitos apuntan directamente a ejecuciones cerradas sin el filtro de edad acotado. Se siguen aplicando las protecciones de retención permanente y archivo. Revisa el [procedimiento de retención y copias](./server.md#retention) antes de cambiar la política o limpiar.
+Para la retención, la ruta de estado lee la política actual y devuelve una lista acotada de ejecuciones aptas. Cambiar la política también afecta al historial cerrado existente. Una pasada sin filtros selecciona ejecuciones vencidas; `run_ids` explícitos apuntan directamente a ejecuciones cerradas sin el filtro de edad acotado. Se siguen aplicando las protecciones de retención permanente y archivo. Revisa el [procedimiento de retención y copias](../retention.md) antes de cambiar la política o limpiar.
 
 `/api/system/health` responde rápidamente si un espacio está suficientemente sano para seguir recibiendo tráfico. Devuelve `{namespace, health}`, donde `health` contiene comprobaciones categorizadas de seguridad de despliegue, `health.operator_metrics` y el resumen de límites estructurales.
 
 `/api/system/operator-metrics` complementa a `/api/cluster/info` por espacio cuando necesitas recuentos de trabajo pendiente, antigüedad de bloqueos por compatibilidad, detalle de flota u otras métricas subyacentes al resumen de salud.
 
 `/api/system/metrics` es una interfaz operativa JSON, no un endpoint de extracción Prometheus. Los nombres y dimensiones de métricas se acotan mediante la política de crecimiento limitado del servidor.
+
+## Qué usa Waterline {#waterline}
+
+[Waterline](../monitoring.md#built-in-waterline) no tiene una API propia. Un
+script puede obtener todo lo que ves allí a través de estas rutas:
+
+| Página | Ruta |
+| --- | --- |
+| Panel | `GET /api/system/operator-dashboard/bounded`, `GET /api/system/health` |
+| Workflows | `GET /api/workflows` |
+| Una ejecución | `GET /api/workflows/{id}/runs/{runId}` |
+| El historial de una ejecución | `GET /api/workflows/{id}/runs/{runId}/history` |
+| Las actividades de una ejecución | `GET /api/workflows/{id}/runs/{runId}/activities` |
+| Por qué no avanza una ejecución | `GET /api/workflows/{id}/runs/{runId}/debug` |
+| Workers y colas | `GET /api/workers`, `GET /api/task-queues` |
+| Programaciones | `GET /api/schedules` |
 
 ## Contrato de errores {#error-contract}
 
@@ -711,6 +727,6 @@ Las validaciones devuelven `reason: "validation_failed"` y `errors` o `validatio
 - [Guía del servidor](/docs/polyglot/server)
 - [Espacios de nombres, autenticación y registro de workers](/docs/polyglot/namespace-auth-workers)
 - [Protocolo de workers](/docs/polyglot/worker-protocol)
-- [Admisión en colas de tareas](/docs/polyglot/task-queue-admission)
+- [Colas de tareas](/docs/polyglot/task-queue-admission)
 - [Ejecución externa](/docs/polyglot/external-execution)
 - [Referencia de comandos de CLI](/docs/polyglot/cli-reference)

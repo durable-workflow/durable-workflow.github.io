@@ -145,18 +145,3 @@ publication exécute ces commandes en imposant les budgets. Une régression du
 chemin de production doit être expliquée ou corrigée avant publication.
 L'ancienne implémentation du conteneur n'existe que dans le benchmark, pas
 comme chemin de compatibilité du runtime.
-
-## Contrôle préalable au déploiement {#deployment-preflight}
-
-Au démarrage, Server inventorie chaque `payload_codec` persistant et vérifie la
-signature single-object et l'empreinte du schéma fixe des trames en ligne, des
-enveloppes d'historique imbriquées et des références aux charges utiles
-externes. Le déploiement s'arrête avant le lancement du nouveau runtime s'il
-existe une charge utile non Avro active ou nécessaire à la relecture, une
-charge sans étiquette, une référence corrompue ou une trame obsolète. Les
-exécutions actives peuvent se terminer sur la préversion actuelle. L'état
-terminal conservé et l'état nécessaire à la relecture doivent suivre la
-[migration de l'historique des préversions](/docs/polyglot/prerelease-history-migration),
-qui commence par une sauvegarde. Exporter une exécution ne modifie pas l'état
-rejeté de la base de données. Ne supprimez jamais l'historique pour contourner
-le contrôle préalable.

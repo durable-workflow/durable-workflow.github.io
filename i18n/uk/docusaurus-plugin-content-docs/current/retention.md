@@ -63,18 +63,47 @@ task-и, виконання та спроби activity, команди, update, 
 
 ## Зміна політики зберігання {#change-retention}
 
-`PUT /api/namespaces/{namespace}` з `retention_mode` і `retention_days` або
-`dw namespace:update <name> --retention=<days>` одразу змінює політику.
-Кожен прохід застосовує **поточну** політику простору імен, тож скорочення
-періоду зберігання може зробити старіші запуски придатними на наступному
-проході, а його подовження не відновлює нічого вже очищеного.
+```bash
+dw namespace:update orders-prod --retention=90
+```
 
-Щоб спочатку побачити наслідки, запросіть план через
-`POST /api/namespaces/{namespace}/retention-plan`, а потім застосуйте його
-через `POST /api/namespaces/{namespace}/retention-plan/apply`, поки план ще
-чинний. План підраховує запуски, які стають придатними або перестають бути
-придатними, і запуски, які захистили б утримання, і нічого не змінює. Див.
-[Перегляд зміни політики зберігання](./polyglot/server.md#review-a-retention-change).
+Зміна діє одразу, **зокрема й для вже закритих запусків**. Якщо скоротити
+термін, старіші запуски можуть зникнути вже за хвилину. Якщо подовжити його,
+видалені запуски не повернуться.
+
+Щоб зберігати все, у плані нижче вкажіть `--retention-mode=forever` замість `--retention=7`.
+
+### Спочатку перегляньте наслідки {#preview-and-apply-a-retention-change}
+
+Запросіть план, перш ніж скорочувати термін. Він нічого не змінює:
+
+```bash
+dw namespace:retention-plan orders-prod --retention=7 --json > plan.json
+```
+
+| У відповіді | Що означає |
+| --- | --- |
+| `retroactive` | `true`, якщо новий термін коротший, тож можуть бути видалені вже закриті запуски |
+| `changes.newly_eligible` | Скільки їх, щонайбільше з п'ятьма прикладами |
+| `exclusions` | Що однаково залишиться, наприклад архівовані та відкриті запуски |
+| `policy_revision`, `plan_revision` | Вони потрібні для наступного кроку |
+
+Кількість із `complete: false` є мінімальною, бо Server припинив рахувати.
+
+Потім застосуйте саме цей план. Обидві ревізії є у файлі:
+
+```bash
+dw namespace:retention-apply orders-prod --plan-file=plan.json --confirm-retroactive-pruning
+```
+
+| Причина відмови | Що робити |
+| --- | --- |
+| `retention_policy_revision_stale` | Хтось змінив простір імен. Запросіть новий план |
+| `retention_plan_revision_mismatch` | Ви надіслали не ті значення, які планували |
+| `retention_pruning_confirmation_required` | Перегляньте запуски, які буде видалено, а потім додайте `--confirm-retroactive-pruning` |
+
+План не є незмінним списком. Запуски, які закриються або досягнуть потрібного
+віку пізніше, теж видаляються.
 
 ## Запуск проходу зберігання {#run-a-retention-pass}
 
@@ -229,6 +258,5 @@ curl --fail-with-body "$DURABLE_WORKFLOW_SERVER_URL/api/workflows/$WORKFLOW_ID/r
 
 ## Див. також {#see-also}
 
-- [Налаштування зберігання в Server](./polyglot/server.md#retention)
 - [Зовнішнє сховище payload](./features/external-payload-storage.md)
 - [Тестування: replay перед розгортанням](./testing.md#replay-before-deployment)

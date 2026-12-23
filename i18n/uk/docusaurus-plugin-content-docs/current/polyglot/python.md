@@ -279,10 +279,10 @@ Server приймає лише `driver="local"` і зберігає з `config` 
 Результати черг надають вкладені dataclass `TaskQueueAdmission`,
 `TaskQueueTaskAdmission`, `TaskQueueQueryAdmission`, `TaskQueueBuildIdCohort`,
 `TaskQueueBuildIdRollout`, `TaskQueueBuildIdRolloutState` для перевірки
-місткості Server і розгортання build-id без розбору тексту.
-[Розгортання build-id worker](/docs/polyglot/worker-build-id-rollout)
-описує наскрізний процес. Відповідні CLI команди:
-`dw task-queue:build-ids`, `dw task-queue:drain`, `dw task-queue:resume`.
+місткості Server і розгортання build-id без розбору тексту. [Розгортання
+worker-ів і Server без зупинки](/docs/polyglot/worker-build-id-rollout) описує
+наскрізний процес. Відповідні CLI команди: `dw task-queue:build-ids`,
+`dw task-queue:drain`, `dw task-queue:resume`.
 
 ### Операції workflow {#workflow-operations}
 
@@ -501,13 +501,11 @@ bearer token, інакше Server повертає `Unauthorized`.
 namespace. `run_ids` обмежує список виконань, `instance_id` обмежує
 один активний екземпляр.
 
-Без `run_ids` метод `retention_pass` просить Server видалити прострочені
-термінальні виконання за поточною політикою namespace до межі сканування.
-Явний `run_ids` безпосередньо задає закриті виконання й обходить перевірку
-віку; він може видалити історію молодшу за bounded-вікно. Захист `forever`
-та архівованих виконань зберігається. `retention_status()` показує поточну
-політику, часову межу й обмежений список без видалення історії. Перед
-скороченням політики чи передаванням цілей перегляньте [процедуру retention](./server.md#retention).
+Без `run_ids` метод `retention_pass` просить Server видалити прострочені термінальні виконання за поточною
+політикою namespace до межі сканування. Явний `run_ids` безпосередньо задає закриті виконання й обходить
+перевірку віку; він може видалити історію молодшу за bounded-вікно. Захист `forever` та архівованих виконань
+зберігається. `retention_status()` показує поточну політику, часову межу й обмежений список без видалення
+історії. Перед скороченням політики чи передаванням цілей перегляньте [процедуру retention](../retention.md).
 
 `activity_timeout_pass` застосовує start-to-close і schedule-to-close
 до activity з минулим дедлайном. Без фільтрів обробляє прострочені виконання
@@ -717,7 +715,7 @@ replay повертає записане значення. Тому цикл, я
 
 Worker автоматично оголошує `workflow_entry_arguments_validation`. Із перевіреним Server невдалий task блокується для replay, а оригінальний run залишається нетермінальним. Старіші runtime можуть натомість повторювати цей task; однієї відмови на боці SDK недостатньо для повного контракту відновлення.
 
-Перевірте точний run через `await client.describe_workflow_run(workflow_id, run_id)` і debug endpoint вибраного run. Відновивши сумісний метод входу, використайте HTTP-маршрут repair вибраного run із [процедури відновлення](../failures-and-recovery.md#service-entry-recovery). `await client.repair_workflow(workflow_id)` та `handle.repair()` натомість адресують поточний run екземпляра; жоден не приймає аргумент run id. Збережіть початкові вхід, історію, namespace, queue, build і дедлайни. Для зміни команд розмістіть `ctx.get_version` усередині сумісного методу та перевірте холодний replay через [маршрутизацію визначень](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Перевірте точний run через `await client.describe_workflow_run(workflow_id, run_id)` і debug endpoint вибраного run. Відновивши сумісний метод входу, використайте HTTP-маршрут repair вибраного run із [процедури відновлення](../failures-and-recovery.md#service-entry-recovery). `await client.repair_workflow(workflow_id)` та `handle.repair()` натомість адресують поточний run екземпляра; жоден не приймає аргумент run id. Збережіть початкові вхід, історію, namespace, queue, build і дедлайни. Для зміни команд розмістіть `ctx.get_version` усередині сумісного методу та перевірте холодний replay, як описано в розділі [Коли запуск не може продовжитися з новим кодом](../features/versioning.md#blocked-run).
 
 ### Час workflow та стійкі очікування {#workflow-time-and-durable-waits}
 
@@ -1075,7 +1073,7 @@ receipt = yield ctx.schedule_activity(
 на надійному виконанні під час планування, тому наступні розгортання
 не змінюють активних спроб.
 
-`ctx.schedule_activity(..., queue="payments-v2")` вибирає чергу нового виконання activity. Уже записані activity, їхні повторні спроби та відновлені завдання зберігають початкову чергу. Зміна `Worker.task_queue` не переміщує ці завдання або чергу workflow наявних запусків. Залишайте сумісний старий пул доступним, доки не врахуєте всі залежності; див. [зафіксовані черги activity](./task-matching-dispatch.md#recorded-activity-queues).
+`ctx.schedule_activity(..., queue="payments-v2")` вибирає чергу нового виконання activity. Уже записані activity, їхні повторні спроби та відновлені завдання зберігають початкову чергу. Зміна `Worker.task_queue` не переміщує ці завдання або чергу workflow наявних запусків. Залишайте сумісний старий пул доступним, доки не врахуєте всі залежності; див. [Перенесення activity в іншу чергу](./task-queue-admission.md#recorded-activity-queues).
 
 ### Правила детермінізму {#determinism-rules}
 

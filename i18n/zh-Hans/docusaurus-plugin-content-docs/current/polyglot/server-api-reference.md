@@ -64,7 +64,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/cluster/info" \
   -H "X-Namespace: default" | jq '.control_plane.version, .worker_protocol.version'
 ```
 
-`/api/cluster/info` 有意不要求控制平面版本头，因为它就是公布受支持版本的端点。如何根据响应作出判断，参见[查询 Server 支持的功能](./discover-server-support.md)。
+`/api/cluster/info` 有意不要求控制平面版本头，因为它就是公布受支持版本的端点。如何根据响应作出判断，参见[询问 Server 支持什么](../compatibility.md#ask-the-server)。
 
 ### 命名空间作用域的系统健康 {#namespace-scoped-system-health}
 
@@ -339,7 +339,7 @@ curl -X POST "$SERVER/api/activities" \
 | `PUT` | `/api/namespaces/{namespace}/external-storage` | 配置命名空间外部负载存储策略。 |
 | `POST` | `/api/storage/test` | 通过配置的外部存储驱动，往返测试小型和大型负载。 |
 
-保留计划和应用路由要求 admin 角色。计划不写入任何内容。应用会拒绝过期或不匹配的计划，并要求对追溯清理进行明确确认。`PUT /api/namespaces/{namespace}` 仍会立即激活保留策略。操作流程、响应字段和拒绝情况见[预览并应用保留策略变更](./server.md#preview-and-apply-a-retention-change)。
+保留计划和应用路由要求 admin 角色。计划不写入任何内容。应用会拒绝过期或不匹配的计划，并要求对追溯清理进行明确确认。`PUT /api/namespaces/{namespace}` 仍会立即激活保留策略。操作流程、响应字段和拒绝情况见[先查看影响](../retention.md#preview-and-apply-a-retention-change)。
 
 外部负载存储策略允许大型负载封装携带稳定引用，代替原始字节。Server 使用 `local` 驱动存储这些负载，存放在策略的 `config.uri` 指定的文件系统目录中。指定其他驱动（例如 `s3`、`gcs` 或 `azure`）的策略会被拒绝，返回 `422 development_external_storage_driver_unqualified`。
 
@@ -589,7 +589,7 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/drain` | 将构建 ID 群组标记为排空，使其停止认领新任务。 |
 | `POST` | `/api/task-queues/{taskQueue}/build-ids/resume` | 清除之前的排空，使群组能再次认领新任务。 |
 
-使用任务队列响应区分缺少 Worker、Worker 槽位饱和和查询队列已满。排空和恢复接受 JSON 体 `{"build_id": "..."}`（无版本群组使用 `{"build_id": null}`），具有幂等性，并在群组上持久化运维意图，使 Worker 移除后发布状态仍如实反映情况。Worker 心跳一旦观察到 `drain_intent: "draining"`，Worker 轮询路由就返回 HTTP `409`、`poll_status: "draining"` 和 `reason: "worker_draining"`，不再租出新任务。完整的无版本到有版本切换、金丝雀、排空和回滚生命周期见 [Worker 构建 ID 发布](/docs/polyglot/worker-build-id-rollout)。
+使用任务队列响应区分缺少 Worker、Worker 槽位饱和和查询队列已满。排空和恢复接受 JSON 体 `{"build_id": "..."}`（无版本群组使用 `{"build_id": null}`），具有幂等性，并在群组上持久化运维意图，使 Worker 移除后发布状态仍如实反映情况。Worker 心跳一旦观察到 `drain_intent: "draining"`，Worker 轮询路由就返回 HTTP `409`、`poll_status: "draining"` 和 `reason: "worker_draining"`，不再租出新任务。部署步骤见[不停机部署 Worker 和 Server](/docs/polyglot/worker-build-id-rollout)。
 
 ## 计划与搜索属性 {#schedules-and-search-attributes}
 
@@ -671,13 +671,28 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 | `GET` | `/api/system/retention` | 检查保留期清理积压。 |
 | `POST` | `/api/system/retention/pass` | 运行一次保留期清理轮次。 |
 
-对于保留期，状态路由读取当前命名空间策略，并返回符合条件运行的有限列表。策略变化也影响现有已关闭历史。未过滤的轮次选择过期运行；显式 `run_ids` 直接定位已关闭运行，不应用有界年龄过滤。永久保留和已归档运行保护仍适用。更改策略或运行清理前，请审查[保留过程及备份步骤](./server.md#retention)。
+对于保留期，状态路由读取当前命名空间策略，并返回符合条件运行的有限列表。策略变化也影响现有已关闭历史。未过滤的轮次选择过期运行；显式 `run_ids` 直接定位已关闭运行，不应用有界年龄过滤。永久保留和已归档运行保护仍适用。更改策略或运行清理前，请审查[保留过程及备份步骤](../retention.md)。
 
 `/api/system/health` 是判断某命名空间是否健康到可以继续接收流量的最快方式。它返回 `{namespace, health}`，其中 `health` 包含分类的发布安全检查、嵌套 `health.operator_metrics` 快照，以及健康接口使用的结构限制摘要。
 
 需要原始积压数量、兼容性阻塞年龄、Worker 集群详情或健康摘要背后的其他运维指标时，`/api/system/operator-metrics` 是 `/api/cluster/info` 的命名空间作用域配套接口。
 
 `/api/system/metrics` 是 JSON 运维接口，不是 Prometheus 抓取端点。指标名称和维度受 Server 有界增长策略限制。
+
+## Waterline 使用的路由 {#waterline}
+
+[Waterline](../monitoring.md#built-in-waterline) 没有自己的 API。脚本可以通过以下路由获取你在其中看到的所有内容：
+
+| 页面 | 路由 |
+| --- | --- |
+| 仪表板 | `GET /api/system/operator-dashboard/bounded`, `GET /api/system/health` |
+| 工作流 | `GET /api/workflows` |
+| 单个运行 | `GET /api/workflows/{id}/runs/{runId}` |
+| 运行的历史 | `GET /api/workflows/{id}/runs/{runId}/history` |
+| 运行的活动 | `GET /api/workflows/{id}/runs/{runId}/activities` |
+| 运行为何没有进展 | `GET /api/workflows/{id}/runs/{runId}/debug` |
+| Worker 和队列 | `GET /api/workers`, `GET /api/task-queues` |
+| 调度 | `GET /api/schedules` |
 
 ## 错误契约 {#error-contract}
 
@@ -704,6 +719,6 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 - [Server 指南](/docs/polyglot/server)
 - [命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)
 - [Worker 协议](/docs/polyglot/worker-protocol)
-- [任务队列准入](/docs/polyglot/task-queue-admission)
+- [任务队列](/docs/polyglot/task-queue-admission)
 - [外部执行](/docs/polyglot/external-execution)
 - [CLI 命令参考](/docs/polyglot/cli-reference)

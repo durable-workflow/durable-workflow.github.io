@@ -1190,7 +1190,7 @@ Activity-timeout simulation, **new select races**, signals, children, services, 
 
 The managed worker automatically advertises `workflow_entry_arguments_validation`. The Server keeps the failed task as replay-blocked, and the run stays open.
 
-Use `Client::describe_workflow_run(workflow_id, run_id)` to inspect the original and the selected-run debug endpoint for the task reason. Restore compatible input decoding and code before calling `Client::repair_workflow_run(workflow_id, run_id)` in the [recovery procedure](../failures-and-recovery.md#service-entry-recovery). It returns `repair_dispatched` or `repair_not_needed`, and refuses a run that is no longer current with `historical_run_command_rejected`. Keep original input, history, namespace, queue, build and deadlines; version durable-command changes inside a compatible handler and qualify cold replay. See [definition routing](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Use `Client::describe_workflow_run(workflow_id, run_id)` to inspect the original and the selected-run debug endpoint for the task reason. Restore compatible input decoding and code before calling `Client::repair_workflow_run(workflow_id, run_id)` in the [recovery procedure](../failures-and-recovery.md#service-entry-recovery). It returns `repair_dispatched` or `repair_not_needed`, and refuses a run that is no longer current with `historical_run_command_rejected`. Keep original input, history, namespace, queue, build and deadlines; version durable-command changes inside a compatible handler and qualify cold replay. See [When a run can't follow the new code](../features/versioning.md#blocked-run).
 
 ## Cancel, terminate, and handle terminal outcomes
 

@@ -186,7 +186,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 
 公布的定义指纹未变时，运行中的 Worker 可以使用相同 Worker ID 重新注册。如果运行中的 Worker 更改了已公布类型的工作流代码，必须使用新的 `worker_id` 重启；否则注册以 `reason: "workflow_definition_changed"` 失败。
 
-`build_id` 不仅是展示元数据。它是任务队列发布 API 面向运维人员的群组标识。能够安全重放同一批执行中工作的 Worker 应保持同一个 `build_id`，发布创建新兼容族时再更改。固定和回滚契约见 [Worker 兼容性与路由](/docs/polyglot/worker-compatibility-routing)，排空/恢复流程见 [Worker 构建 ID 发布](/docs/polyglot/worker-build-id-rollout)。
+`build_id` 不仅是展示元数据。它是任务队列发布 API 面向运维人员的群组标识。能够安全重放同一批执行中工作的 Worker 应保持同一个 `build_id`，发布创建新兼容族时再更改。参见[不停机部署 Worker 和 Server](/docs/polyglot/worker-build-id-rollout#build-ids)。
 
 ## 轮询与可见性 {#polling-and-visibility}
 
@@ -243,5 +243,5 @@ Worker 收不到任务时，应先检查任务队列可见性。它区分缺少 
 
 - [Server API 参考](/docs/polyglot/server-api-reference)
 - [Worker 协议](/docs/polyglot/worker-protocol)
-- [任务队列准入](/docs/polyglot/task-queue-admission)
+- [任务队列](/docs/polyglot/task-queue-admission)
 - [CLI 命令参考](/docs/polyglot/cli-reference)

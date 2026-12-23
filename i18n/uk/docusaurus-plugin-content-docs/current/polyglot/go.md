@@ -799,7 +799,7 @@ workflow і до `MaxConcurrentActivityTasks` завдань activity (типо�
 | Поле | Призначення |
 | --- | --- |
 | `Namespace` | Namespace; якщо порожнє, `default`. |
-| `BuildID` | Реєструє worker із build ID розміром до 255 байтів. Коли активні worker для типу workflow у черзі повідомляють рівно один build ID, Server закріплює за ним кожен новий run цього типу, і claim такого run виконують лише worker із цим build ID. Порожнє значення реєструє worker без версії. Див. [Сумісність і маршрутизація worker](./worker-compatibility-routing.md). |
+| `BuildID` | Реєструє worker із build ID розміром до 255 байтів. Коли активні worker для типу workflow у черзі повідомляють рівно один build ID, Server закріплює за ним кожен новий run цього типу, і claim такого run виконують лише worker із цим build ID. Порожнє значення реєструє worker без версії. Див. [Старі запуски на старих worker-ах](./worker-build-id-rollout.md#build-ids). |
 | `HTTPClient` | Перевизначає HTTP-транспорт і обробку перенаправлень. |
 | `PollTimeout` | Як довго Server може тримати poll відкритим. Нуль означає одну секунду, від'ємне значення запитує негайний poll, а інші значення — цілі секунди до однієї хвилини. |
 | `Logger`, `Metrics` | `*slog.Logger` і [`metrics.Recorder`](#metrics). |

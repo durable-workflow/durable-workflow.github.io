@@ -464,10 +464,10 @@ du Server, authentifiée par la session du navigateur et protégée par le jeton
 CSRF. Elle répond avec les formats de réponse du Server, pas ceux de Waterline.
 Elle refuse un en-tête `Authorization`.
 
-Dirigez plutôt les scripts, tableaux de bord et agents vers `/api/*` du Server
-avec un jeton porteur. [Waterline et l'API du Server](./waterline-operator-api.md)
-indique la route qui correspond à chaque page et à chaque action. Les sondes de santé
-passent de `/up` de l'image à `/api/health` et `/api/ready` du Server.
+Dirigez plutôt les scripts, tableaux de bord et agents vers `/api/*` du Server avec un jeton
+porteur. [Ce qu’utilise Waterline](./polyglot/server-api-reference.md#waterline) indique la route
+qui correspond à chaque page. Les sondes de santé passent de `/up` de l'image à `/api/health` et
+`/api/ready` du Server.
 
 ## Guides associés {#related-guides}
 

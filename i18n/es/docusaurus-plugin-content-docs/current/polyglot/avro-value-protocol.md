@@ -139,17 +139,3 @@ en un ejecutor de cualificación. La CI de publicación ejecuta estos comandos
 exigiendo los presupuestos; cualquier regresión de la ruta de producción debe
 explicarse o corregirse antes de publicar. La implementación del envoltorio
 antiguo solo existe en la prueba, no como ruta de compatibilidad del runtime.
-
-## Comprobación previa al despliegue {#deployment-preflight}
-
-El arranque de Server inventaría todos los `payload_codec` persistidos y verifica
-los bytes de identificación del formato de objeto único y la huella del esquema
-fijo en las tramas en línea, los sobres de historial anidados y las referencias
-a cargas útiles externas. El despliegue se detiene antes de iniciar el nuevo
-runtime si existe alguna carga útil activa o relevante para la reproducción
-que no sea Avro, una carga sin etiqueta, una referencia corrupta o una trama
-obsoleta. Las ejecuciones activas pueden finalizar en la versión preliminar
-actual; el estado terminal retenido y el relevante para reproducción deben
-seguir la [migración del historial de versiones preliminares](/docs/polyglot/prerelease-history-migration),
-que comienza con una copia de seguridad. Exportar una ejecución no modifica el
-estado rechazado de la base de datos. Nunca borres historial para eludir la comprobación.

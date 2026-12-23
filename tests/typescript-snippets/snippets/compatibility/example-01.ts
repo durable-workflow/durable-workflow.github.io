@@ -1,4 +1,4 @@
-// Extracted from docs/polyglot/discover-server-support.md. Edit the guide, then run
+// Extracted from docs/compatibility.md. Edit the guide, then run
 // node scripts/check-typescript-snippets.js --write.
 const response = await fetch(`${process.env.DURABLE_WORKFLOW_SERVER_URL}/api/cluster/info`, {
   headers: {

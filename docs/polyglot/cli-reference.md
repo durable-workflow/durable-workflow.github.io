@@ -462,10 +462,10 @@ Tokens belong to the namespace and filter selection. Start again without a token
 
 The task queue commands are the preferred operator view for throttling,
 capacity, and no-worker diagnoses. See
-[Task Queue Admission](/docs/polyglot/task-queue-admission) for the
+[Task queues](/docs/polyglot/task-queue-admission) for the
 server-side policy behind those fields and
-[Worker Build-Id Rollout](/docs/polyglot/worker-build-id-rollout) for the
-full unversioned-to-versioned cutover, canary, drain, and rollback lifecycle.
+[Deploy workers without stopping](/docs/polyglot/worker-build-id-rollout) for the
+steps of a deployment.
 
 `dw task-queue:drain` and `dw task-queue:resume` both require either
 `--build-id <value>` to target a specific build cohort or `--unversioned` to
@@ -490,8 +490,8 @@ HTTP 409 and changes nothing: `dw` prints each blocker with its recovery step
 and exits with code `2`. Both commands need a Server that advertises
 `capabilities.worker_build_retirement` (native Server 3.14.0 or later); on any
 other Server, `dw` exits with code `8` before sending the request. See
-[Retire A Build Or Queue](/docs/polyglot/worker-build-id-rollout#retire-a-build-or-queue)
-for the full journey.
+[Keep old runs on old workers](/docs/polyglot/worker-build-id-rollout#build-ids)
+for all steps.
 
 `dw task-queue:pause-activities`, `dw task-queue:resume-activities` and
 `dw task-queue:activity-dispatch` (CLI 2.7.0 and later) pause, resume and show

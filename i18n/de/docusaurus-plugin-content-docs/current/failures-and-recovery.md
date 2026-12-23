@@ -354,7 +354,8 @@ Zur Wiederherstellung:
    Behalten Sie Workflow- und Lauf-IDs, Namespace, Queue, Build-Kompatibilität,
    Historie und Fristen bei. Bearbeiten Sie niemals gespeicherte Eingaben.
 3. Bestätigen Sie, dass ein berechtigter Worker den korrigierten Code ausführt;
-   siehe [Definitionsrouting](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
+   siehe [Wenn ein Lauf dem neuen Code nicht folgen
+   kann](./features/versioning.md#blocked-run).
 4. Führen Sie [Repair](#repair) für den ausgewählten Lauf aus.
 5. Prüfen Sie, dass der Lauf mit seiner aufgezeichneten Eingabe fortfährt und
    sein Ergebnis einmal aufzeichnet. Lehnt der neue Code die Eingabe weiterhin

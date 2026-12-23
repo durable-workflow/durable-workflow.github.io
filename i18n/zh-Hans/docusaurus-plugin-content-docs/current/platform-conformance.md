@@ -28,7 +28,7 @@ import platformConformanceContract from '@site/static/platform-conformance-contr
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-套件从属于[版本兼容性](/docs/compatibility)权威规则。凡是套件列举接口族或稳定性规则之处，都必须与接口稳定性契约一致。兼容性权威来源定义契约是什么；本页定义实现如何证明自己遵循该契约。
+套件从属于[哪些版本可以一起使用](/docs/compatibility)权威规则。凡是套件列举接口族或稳定性规则之处，都必须与接口稳定性契约一致。兼容性权威来源定义契约是什么；本页定义实现如何证明自己遵循该契约。
 
 <WorkerProtocolAuthorityRoles />
 

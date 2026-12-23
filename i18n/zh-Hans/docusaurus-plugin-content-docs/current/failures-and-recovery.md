@@ -281,7 +281,7 @@ Server 的维护流程也会每分钟运行一次修复：它会再次派发逾�
 2. 部署能接受已记录实参的代码。保持工作流 ID 和运行 ID、命名空间、队列、构建兼容性、历史和截止时间不变。
    切勿编辑已存储的输入。
 3. 确认有符合条件的 Worker 运行修复后的代码；参见
-   [定义路由](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution)。
+   [当运行无法跟上新代码时](./features/versioning.md#blocked-run)。
 4. 对选定的运行执行[修复](#repair)。
 5. 检查运行是否以其记录的输入继续执行，并且只记录一次结果。如果新代码仍然拒绝该输入，
    请阅读新的拒绝信息，而不是再次修复。

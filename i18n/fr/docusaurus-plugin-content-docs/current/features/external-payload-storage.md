@@ -158,14 +158,13 @@ dw namespace:set-storage-driver billing local \
 dw storage:test --namespace=billing --json
 ```
 
-Sans `--uri`, le Server utilise `storage/app/external-payloads/<namespace>`
-sous son répertoire de travail. `dw storage:test` écrit, lit, vérifie et
-supprime une petite et une grande charge utile de test au moyen de la
-politique, et rapporte l’étape qui a échoué. Il vérifie le chemin de
-stockage, pas l’exécution des workflows de chaque SDK ni la restauration
-d’une sauvegarde. De plus, il ne teste que le nœud qui répond ; il réussit
-donc même quand vos nœuds ne partagent pas de volume. Consultez
-[Vérifier le volume des charges utiles](../multi-node-checklist.md#check-the-payload-volume).
+Sans `--uri`, le Server utilise `storage/app/external-payloads/<namespace>` sous son
+répertoire de travail. `dw storage:test` écrit, lit, vérifie et supprime une petite et
+une grande charge utile de test au moyen de la politique, et rapporte l’étape qui a
+échoué. Il vérifie le chemin de stockage, pas l’exécution des workflows de chaque SDK
+ni la restauration d’une sauvegarde. De plus, il ne teste que le nœud qui répond ; il
+réussit donc même quand vos nœuds ne partagent pas de volume. Consultez [Plusieurs
+Servers](../deployment.md#small-clustered-deployments).
 
 Désactiver la politique laisse les références existantes lisibles. La faire
 pointer vers un nouveau répertoire y envoie les nouveaux objets, tandis que

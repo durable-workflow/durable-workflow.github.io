@@ -531,7 +531,7 @@ func main() {
 | 字段 | 用途 |
 | --- | --- |
 | `Namespace` | 命名空间，为空时为 `default`。 |
-| `BuildID` | 使用构建 ID 注册 Worker，最长 255 字节。当队列上某个工作流类型的在线 Worker 恰好报告同一个构建 ID 时，Server 会将该类型的每个新运行固定到该构建 ID，只有具有该构建 ID 的 Worker 才会认领该运行。为空时注册未版本化的 Worker。请参阅 [Worker 兼容性与路由](./worker-compatibility-routing.md)。 |
+| `BuildID` | 使用构建 ID 注册 Worker，最长 255 字节。当队列上某个工作流类型的在线 Worker 恰好报告同一个构建 ID 时，Server 会将该类型的每个新运行固定到该构建 ID，只有具有该构建 ID 的 Worker 才会认领该运行。为空时注册未版本化的 Worker。请参阅[让旧运行留在旧 Worker 上](./worker-build-id-rollout.md#build-ids)。 |
 | `HTTPClient` | 覆盖 HTTP 传输和重定向处理。 |
 | `PollTimeout` | Server 可以保持轮询打开的时长。零表示一秒，负值表示请求立即轮询，其他值为整秒，最长一分钟。 |
 | `Logger`, `Metrics` | 一个 `*slog.Logger` 和一个 [`metrics.Recorder`](#metrics)。 |

@@ -450,9 +450,9 @@ Server, autenticada pela sessão do navegador e protegida pelo token CSRF. Ela
 responde com os formatos de resposta do Server, não com os do Waterline. Ela
 recusa um cabeçalho `Authorization`.
 
-Em vez disso, aponte scripts, painéis e agentes para a `/api/*` do Server com
-um token bearer. A página
-[Waterline e a API do Server](./waterline-operator-api.md) lista a rota por trás de cada página e ação. As sondas de saúde passam do `/up` da imagem para `/api/health` e `/api/ready` do Server.
+Em vez disso, aponte scripts, painéis e agentes para a `/api/*` do Server com um token bearer. A página
+[O que o Waterline usa](./polyglot/server-api-reference.md#waterline) lista a rota por trás de cada
+página. As sondas de saúde passam do `/up` da imagem para `/api/health` e `/api/ready` do Server.
 
 ## Guias relacionados {#related-guides}
 

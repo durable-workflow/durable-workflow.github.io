@@ -37,43 +37,17 @@ https://discord.gg/xu5aDDpqVy
 
 Community support is provided on a best-effort basis and is often sufficient for development, experimentation, and many production use cases.
 
-## Deployment Support Boundary
+## What you can run without us {#deployment-support-boundary}
 
-Durable Workflow is designed to be useful without a sales call. The public distribution is intentionally optimized for the deployment paths most teams need first:
+The documentation covers these fully:
 
-- **Local development and internal non-production environments**  
-  Run the package or standalone server locally, on a LAN, or in a shared staging environment so developers can throw workflows at it and iterate quickly.
+- **[One Server](./deployment.md#single-node-production)** on your machine or in production, with
+  Docker Compose
+- **[Two or three Servers](./deployment.md#small-clustered-deployments)** with one database
+- **[Kubernetes](./deployment.md#helm-chart-for-kubernetes)** with the Helm chart
 
-- **Single-node production**  
-  Run the standalone server on one VM, VPS, or internal host with a durable database, reverse proxy, backups, and role-scoped credentials.
-
-- **Small clustered deployments**  
-  Run 2-3 native Server replicas behind a load balancer with shared external MySQL or PostgreSQL, a shared payload volume, and independently scaled workers.
-
-- **Helm chart for Kubernetes**  
-  Use the published Helm chart when your team already operates Kubernetes and wants a Kubernetes-native starting point.
-
-We intentionally optimize the public distribution for local development,
-single-node production, and the narrow small-cluster contract described in the
-self-hosting guide. The Helm chart is provided for teams that already
-operate Kubernetes. The small-cluster contract supports
-[rolling upgrades](/docs/rolling-upgrades) when every guarantee on that
-page holds. Active/passive multi-region with operator-driven regional
-failover remains support-led evaluation guidance; see
-[Active/passive multi-region](/docs/deployment#activepassive-multi-region)
-in the self-hosting guide. The published Helm chart is a self-serve packaging
-and rollout path; custom chart changes, provider infrastructure,
-provider failover, active/passive or active/active
-multi-region, self-hosted automatic regional failover, and advanced HA
-topologies remain
-support-led because they require environment-specific sizing, database,
-networking, security, and upgrade decisions.
-
-See the [self-hosting deployment guide](/docs/deployment) for the
-concrete support matrix, published-image Compose recipes, Helm chart
-boundary, readiness checks, and where support-led work begins.
-
-That boundary keeps the self-serve path simple while leaving room for deeper help when the deployment itself becomes a distributed-systems project.
+Talk to us first if you need several regions, automatic failover of the database, or your own
+service-level agreement. These depend on your environment, and we have no recipe that fits all.
 
 ## Commercial Support (Optional)
 
@@ -92,8 +66,6 @@ Commercial support engagements are led by the project maintainer and typically i
 
 - **Sizing, reliability, and upgrade planning**  
   Help with capacity assumptions, backup and restore strategy, bootstrap and migration order, rollout safety, and operational runbooks.
-
-- **Advanced topology support**  
 
 - **Security review**  
   Assistance with role-scoped credentials, network exposure, internal versus public endpoints, TLS termination, and access boundaries for operators and workers.

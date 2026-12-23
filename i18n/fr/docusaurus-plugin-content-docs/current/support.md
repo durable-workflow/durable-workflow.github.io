@@ -37,27 +37,20 @@ https://discord.gg/xu5aDDpqVy
 
 L'assistance communautaire est fournie dans la mesure des disponibilités. Elle suffit souvent pour le développement, l'expérimentation et de nombreux usages en production.
 
-## Périmètre de l'assistance au déploiement {#deployment-support-boundary}
+## Ce que vous pouvez exploiter sans nous {#deployment-support-boundary}
 
-Durable Workflow est conçu pour être utile sans entretien commercial. La distribution publique est volontairement optimisée pour les déploiements dont la plupart des équipes ont besoin en premier :
+La documentation couvre entièrement ces cas :
 
-- **Développement local et environnements internes hors production**  
-  Exécutez le paquet ou le serveur autonome en local, sur un réseau local ou dans un environnement de préproduction partagé pour que les développeurs puissent tester des workflows et itérer rapidement.
+- **[Un seul Server](./deployment.md#single-node-production)** sur votre machine
+  ou en production, avec Docker Compose
+- **[Deux ou trois Servers](./deployment.md#small-clustered-deployments)** avec
+  une même base de données
+- **[Kubernetes](./deployment.md#helm-chart-for-kubernetes)** avec le chart Helm
 
-- **Production sur un seul nœud**  
-  Exécutez le serveur autonome sur une VM, un VPS ou un hôte interne, avec une base de données durable, un proxy inverse, des sauvegardes et des identifiants limités par rôle.
-
-- **Petits clusters**  
-  Exécutez 2 à 3 réplicas natifs du Server derrière un répartiteur de charge, avec MySQL ou PostgreSQL externe partagé, un volume de payload partagé et des workers dimensionnés indépendamment.
-
-- **Chart Helm pour Kubernetes**  
-  Utilisez le chart Helm publié si votre équipe exploite déjà Kubernetes et souhaite un point de départ natif Kubernetes.
-
-Nous optimisons volontairement la distribution publique pour le développement local, la production sur un seul nœud et le contrat étroit de petit cluster décrit dans le guide d’auto-hébergement. Le chart Helm est proposé aux équipes qui exploitent déjà Kubernetes. Le contrat de petit cluster prend en charge les [mises à niveau progressives](/docs/rolling-upgrades) lorsque toutes les garanties de cette page sont respectées. Le multirégion actif/passif avec basculement régional piloté par l’opérateur reste une évaluation accompagnée ; voir [Multirégion actif/passif](/docs/deployment#activepassive-multi-region) dans le guide d’auto-hébergement. Le chart Helm publié offre une voie autonome de packaging et de déploiement ; les modifications personnalisées du chart, l’infrastructure du fournisseur, le basculement du fournisseur, le multirégion actif/passif ou actif/actif, le basculement régional automatique auto-hébergé et les topologies avancées de haute disponibilité restent accompagnés, car ils exigent des décisions de dimensionnement, de base de données, de réseau, de sécurité et de mise à niveau propres à l’environnement.
-
-Consultez le [guide des déploiements auto-hébergés](/docs/deployment) pour la matrice de prise en charge concrète, les recettes Compose avec images publiées, les limites du chart Helm, les contrôles de disponibilité et le point de passage vers le travail accompagné.
-
-Cette limite garde la voie autonome simple tout en laissant place à une aide plus approfondie lorsque le déploiement lui-même devient un projet de systèmes distribués.
+Parlez-nous-en d’abord si vous avez besoin de plusieurs régions, d’un
+basculement automatique de la base de données ou de votre propre accord de
+niveau de service. Tout cela dépend de votre environnement, et nous n’avons pas
+de recette valable pour tous.
 
 ## Assistance commerciale facultative {#commercial-support-optional}
 
@@ -76,8 +69,6 @@ Les prestations sont assurées par le mainteneur du projet et couvrent général
 
 - **Dimensionnement, fiabilité et planification des mises à niveau**  
   Aide sur les hypothèses de capacité, les sauvegardes et restaurations, l'ordre d'initialisation et des migrations, la sécurité des déploiements et les procédures d'exploitation.
-
-- **Topologies avancées**  
 
 - **Revue de sécurité**  
   Aide sur les identifiants limités par rôle, l'exposition réseau, les points de terminaison internes ou publics, la terminaison TLS et les limites d'accès des opérateurs et workers.

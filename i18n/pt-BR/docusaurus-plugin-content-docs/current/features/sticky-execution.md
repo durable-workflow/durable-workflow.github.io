@@ -241,11 +241,10 @@ distinguir um dono de cache antigo de um processo novo. Um worker em
 drenagem para de reivindicar novas tarefas, e outros workers fazem o replay
 a frio das execuções dele sem esperar que a afinidade dele expire.
 
-A compatibilidade de build e o roteamento por definição de workflow
-continuam decidindo se um worker pode executar uma tarefa de workflow. A
-execução sticky nunca roteia uma execução para um código que não consegue
-fazer o replay dela; consulte
-[Compatibilidade e roteamento dos workers](../polyglot/worker-compatibility-routing.md).
+A compatibilidade de build e o roteamento por definição de workflow continuam decidindo se um
+worker pode executar uma tarefa de workflow. A execução sticky nunca roteia uma execução para
+um código que não consegue fazer o replay dela; consulte [Mantenha execuções antigas em
+workers antigos](../polyglot/worker-build-id-rollout.md#build-ids).
 
 ## Métricas e diagnóstico {#metrics-and-diagnostics}
 

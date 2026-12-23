@@ -73,7 +73,3 @@ cargo run --release --example avro_value_benchmark -- --enforce
 ```
 
 JSON 输出比较紧凑 JSON、已移除的 JSON-in-Avro 包装和固定类型化 schema。它报告原始数据、带帧负载和实际 `{codec, blob}` HTTP 封装的大小，以及端到端适配、编码和解码延迟。验证运行器可通过 `AVRO_VALUE_ENCODE_BUDGET_US` 和 `AVRO_VALUE_DECODE_BUDGET_US` 收紧默认预算。发布 CI 执行这些命令并强制检查预算；生产执行路径出现回归时，必须在发布前解释或修正。旧包装实现仅保留在基准测试中，不是运行时兼容路径。
-
-## 部署预检 {#deployment-preflight}
-
-Server 引导过程清点每个已持久化的 `payload_codec`，并检查内联帧、嵌套历史封装和外部负载引用的单对象魔数及固定 schema 指纹。只要存在与活动运行或重放相关的非 Avro 负载、未标记负载、损坏引用或过时帧，部署就会在新运行时启动前停止。活动运行可以在当前预发布版上完成；保留的终态和重放相关状态必须遵循先备份的[预发布历史迁移](/docs/polyglot/prerelease-history-migration)流程。导出运行不会改变数据库中被拒绝的状态。绝不能删除历史来绕过预检。

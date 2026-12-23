@@ -825,7 +825,7 @@ désenregistre. Un worker ne s’exécute qu’une seule fois.
 | Champ | Rôle |
 | --- | --- |
 | `Namespace` | L’espace de noms, `default` s’il est vide. |
-| `BuildID` | Enregistre le worker avec un identifiant de build, jusqu’à 255 octets. Lorsque les workers actifs d’un type de workflow sur la file signalent exactement un identifiant de build, le Server épingle chaque nouvelle exécution de ce type à cet identifiant, et seuls les workers ayant cet identifiant de build réclament l’exécution. Vide, il enregistre un worker non versionné. Consultez [Compatibilité et routage des workers](./worker-compatibility-routing.md). |
+| `BuildID` | Enregistre le worker avec un identifiant de build, jusqu’à 255 octets. Lorsque les workers actifs d’un type de workflow sur la file signalent exactement un identifiant de build, le Server épingle chaque nouvelle exécution de ce type à cet identifiant, et seuls les workers ayant cet identifiant de build réclament l’exécution. Vide, il enregistre un worker non versionné. Consultez [Garder les anciennes exécutions sur les anciens workers](./worker-build-id-rollout.md#build-ids). |
 | `HTTPClient` | Remplace le transport HTTP et la gestion des redirections. |
 | `PollTimeout` | Durée pendant laquelle le Server peut garder une interrogation ouverte. Zéro utilise une seconde, une valeur négative demande une interrogation immédiate, et les autres valeurs sont des secondes entières jusqu’à une minute. |
 | `Logger`, `Metrics` | Un `*slog.Logger` et un [`metrics.Recorder`](#metrics). |

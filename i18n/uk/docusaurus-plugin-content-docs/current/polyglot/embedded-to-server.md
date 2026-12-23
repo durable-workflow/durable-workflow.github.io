@@ -66,7 +66,7 @@ Runs embedded v2 можна завершити на місці або перем
 ## Контракт режимів розгортання {#deployment-mode-contract}
 
 Закріплене порівняння embedded і service наведено в
-[режимах розгортання](/docs/polyglot/deployment-modes).
+[режимах розгортання](/docs/laravel-adoption).
 Ця настанова додає до спільного контракту чотири правила cutover:
 
 - Наявні embedded runs продовжують виконання там, де почалися.
