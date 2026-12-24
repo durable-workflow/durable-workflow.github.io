@@ -33,7 +33,7 @@ memo y los atributos de búsqueda también tienen los topes fijos que se describ
 abajo.
 
 Una ejecución se detiene a los 10.000 eventos de historial: después solo se puede
-terminar con `terminate`. El Server recomienda
+cancelar o terminar con `terminate`, y no se ejecuta ninguna limpieza. El Server recomienda
 [continue-as-new](../features/continue-as-new.md) en ese mismo número
 (`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) o con 5 MiB de historial
 (`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Continúa antes, tras un número fijo

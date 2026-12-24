@@ -241,7 +241,8 @@ enden](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuat
 Ein Lauf bleibt bei 10.000 Ereignissen in der Historie stehen. Beginnt ein
 Workflow-Task mit mehr als dieser Zahl, lehnt der Server jeden weiteren Schritt
 ab, auch das Abschließen und das Fortsetzen als neuer Lauf. Der Lauf bleibt dann
-offen, bis Sie ihn mit `terminate` beenden. Große Historien machen außerdem das
+offen, bis Sie ihn abbrechen oder mit `terminate` beenden, und es läuft kein
+Aufräumen. Große Historien machen außerdem das
 Laden und erneute Abspielen jedes Workflow-Tasks langsamer.
 
 Die Laufdetails melden `history_event_count`, `history_size_bytes`,

@@ -210,6 +210,9 @@ d’annulation.
   jusqu’à quand. [Arrêtez-le de force](#terminate) si vous ne voulez pas attendre.
 - **Aucun worker n’a encore pris le workflow,** ou c’est une activité démarrée seule.
   Il n’y a alors rien à nettoyer, et il se clôt immédiatement.
+- **Le workflow a plus de 10 000 événements d’historique.** Il ne peut plus faire
+  d’étape : il se clôt donc immédiatement, sans nettoyage. Consultez
+  [Budget d’historique](./continue-as-new.md#history-budget).
 
 ### Ce qui arrive à une activité en cours {#activity-policies}
 

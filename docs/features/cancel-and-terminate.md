@@ -205,6 +205,9 @@ cancellation scope.
   [Terminate](#terminate) it if you don't want to wait.
 - **No worker has picked the workflow up yet,** or it's an activity that was started on
   its own. Then there is nothing to clean up, and it closes at once.
+- **The workflow has more than 10,000 history events.** It can't take another step, so
+  it closes at once and no cleanup runs. See
+  [History budget](./continue-as-new.md#history-budget).
 
 ### What happens to a running activity {#activity-policies}
 

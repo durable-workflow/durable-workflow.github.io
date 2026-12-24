@@ -183,6 +183,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 - **没有 Worker 在运行。** 工作流会一直打开，直到时间限制用完。它在 Waterline 中的页面和 `dw workflow:cancel` 的回复都会说明截止时间。如果不想等待，请[终止](#terminate)它。
 - **还没有 Worker 领取该工作流**，或者它是单独启动的活动。此时没有什么需要清理，它会立即关闭。
+- **工作流的历史超过 10,000 个事件。** 它无法再执行任何步骤，因此会立即关闭，并且不会运行清理。参见[历史预算](./continue-as-new.md#history-budget)。
 
 ### 正在运行的活动会怎样 {#activity-policies}
 

@@ -224,7 +224,8 @@ export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string =
 
 実行は履歴が 10,000 イベントになると先へ進めなくなります。ワークフロータスクがそれより多い
 イベントで始まると、Server はそれ以降のステップをすべて拒否し、完了と新しい実行への継続も
-拒否します。その実行は、`terminate` で終了させるまで開いたままになります。また、履歴が大きいと、
+拒否します。その実行は、キャンセルするか
+`terminate` で終了させるまで開いたままになり、クリーンアップは実行されません。また、履歴が大きいと、
 すべてのワークフロータスクの読み込みとリプレイが遅くなります。
 
 実行の詳細は `history_event_count`、`history_size_bytes`、

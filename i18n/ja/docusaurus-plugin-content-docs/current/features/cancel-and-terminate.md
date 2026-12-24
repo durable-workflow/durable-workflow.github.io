@@ -183,6 +183,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 - **Worker が動いていない場合。** ワークフローは制限時間が過ぎるまで開いたままです。いつまでかは、Waterline のページと `dw workflow:cancel` の応答で分かります。待ちたくない場合は[強制終了](#terminate)してください。
 - **まだどの Worker もワークフローを受け取っていない場合**、または単独で開始されたアクティビティの場合。クリーンアップするものがないため、すぐに閉じます。
+- **ワークフローの履歴が 10,000 イベントを超えている場合。** それ以上ステップを進められないため、クリーンアップを実行せずにすぐに閉じます。[履歴の使用量上限](./continue-as-new.md#history-budget)を参照してください。
 
 ### 実行中のアクティビティに起きること {#activity-policies}
 

@@ -210,6 +210,9 @@ Abbruchbereich verwendet.
 - **Noch kein Worker hat den Workflow übernommen,** oder es ist eine Aktivität, die
   für sich allein gestartet wurde. Dann gibt es nichts aufzuräumen, und er schließt
   sofort.
+- **Der Workflow hat mehr als 10.000 Ereignisse in der Historie.** Er kann keinen
+  weiteren Schritt machen. Deshalb schließt er sofort, und es läuft kein Aufräumen.
+  Siehe [Historienbudget](./continue-as-new.md#history-budget).
 
 ### Was mit einer laufenden Aktivität geschieht {#activity-policies}
 

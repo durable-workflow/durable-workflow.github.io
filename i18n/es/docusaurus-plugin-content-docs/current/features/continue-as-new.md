@@ -241,7 +241,7 @@ nunca terminan](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-
 Una ejecución se detiene a los 10.000 eventos de historial. Cuando una tarea de
 workflow empieza con más, el Server rechaza cualquier paso, y también completar y
 continuar como nueva ejecución. La ejecución queda entonces abierta hasta que la
-terminas con `terminate`. Además, los historiales grandes hacen que cada tarea de
+cancelas o la terminas con `terminate`, y no se ejecuta ninguna limpieza. Además, los historiales grandes hacen que cada tarea de
 workflow tarde más en cargarse y en hacer el replay.
 
 El detalle de la ejecución informa de `history_event_count`, `history_size_bytes`,

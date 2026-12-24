@@ -210,6 +210,9 @@ de cancelación.
   dicen hasta cuándo. [Termínalo](#terminate) si no quieres esperar.
 - **Ningún worker ha tomado aún el workflow,** o es una actividad que se inició por sí
   sola. Entonces no hay nada que limpiar, y se cierra de inmediato.
+- **El workflow tiene más de 10.000 eventos de historial.** No puede dar otro paso, así
+  que se cierra de inmediato y no se ejecuta ninguna limpieza. Consulta
+  [Presupuesto de historial](./continue-as-new.md#history-budget).
 
 ### Qué pasa con una actividad en curso {#activity-policies}
 

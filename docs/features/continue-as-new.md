@@ -228,8 +228,8 @@ task's retry path. See
 
 A run stops at 10,000 history events. When a workflow task begins with more
 than that, the Server refuses every further step, and also completing and
-continuing as new. The run then stays open until you terminate it. Large
-histories also make every workflow task slower to load and replay.
+continuing as new. The run then stays open until you cancel or terminate it,
+and no cleanup runs. Large histories also make every workflow task slower to load and replay.
 
 Run detail reports
 `history_event_count`, `history_size_bytes`, `history_fan_out` and

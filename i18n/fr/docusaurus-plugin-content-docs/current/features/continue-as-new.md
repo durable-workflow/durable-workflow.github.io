@@ -240,8 +240,8 @@ jamais](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continua
 Une exécution s’arrête à 10 000 événements d’historique. Quand une tâche de
 workflow commence avec davantage, le Server refuse toute nouvelle étape, et
 aussi de terminer normalement ou de continuer comme nouvelle exécution.
-L’exécution reste alors ouverte jusqu’à ce que vous l’arrêtiez avec
-`terminate`. Un historique volumineux rend aussi chaque tâche de workflow plus
+L’exécution reste alors ouverte jusqu’à ce que vous l’annuliez ou
+l’arrêtiez avec `terminate`, et aucun nettoyage n’a lieu. Un historique volumineux rend aussi chaque tâche de workflow plus
 lente à charger et à rejouer.
 
 Le détail d’une exécution indique `history_event_count`,

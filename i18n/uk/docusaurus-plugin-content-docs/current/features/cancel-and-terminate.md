@@ -208,6 +208,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
   [Завершіть його примусово](#terminate), якщо не хочете чекати.
 - **Жоден worker ще не взяв цей workflow,** або це activity, запущена окремо. Тоді
   очищати нічого, і він закривається одразу.
+- **Workflow має понад 10 000 подій в історії.** Він не може зробити наступний крок,
+  тому закривається одразу, без очищення. Див.
+  [Бюджет історії](./continue-as-new.md#history-budget).
 
 ### Що відбувається з activity, яка виконується {#activity-policies}
 

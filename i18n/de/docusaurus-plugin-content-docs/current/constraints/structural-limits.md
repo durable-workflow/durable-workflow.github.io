@@ -32,7 +32,7 @@ Ein Wert von `0` oder darunter schaltet die jeweilige Grenze ab. Memo und Suchat
 beschriebenen festen Obergrenzen.
 
 Ein Lauf bleibt bei 10.000 Ereignissen in der Historie stehen: Danach lässt er
-sich nur noch mit `terminate` beenden. Der Server empfiehlt
+sich nur noch abbrechen oder mit `terminate` beenden, und es läuft kein Aufräumen. Der Server empfiehlt
 [Continue-as-new](../features/continue-as-new.md) bei derselben Zahl
 (`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) oder bei 5 MiB Historie
 (`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Setzen Sie früher fort, nach einer

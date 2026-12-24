@@ -240,7 +240,7 @@ terminam](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-contin
 Uma execução para aos 10.000 eventos de histórico. Quando uma tarefa de workflow
 começa com mais do que isso, o Server recusa qualquer novo passo, e também
 concluir e continuar como novo. A execução fica então aberta até que você a
-encerre com `terminate`. Históricos grandes também tornam mais lentos o
+cancele ou a encerre com `terminate`, e nenhuma limpeza é executada. Históricos grandes também tornam mais lentos o
 carregamento e o replay de cada tarefa de workflow.
 
 Os detalhes da execução informam `history_event_count`, `history_size_bytes`,
