@@ -69,6 +69,11 @@ failure type the helpers raise keeps both the failure that started the
 compensation and the compensation's own failure, with the compensation's
 registration order. No helper runs compensations in parallel.
 
+In Go, a saga has no shield of its own. If a forward step runs inside a
+[cancellation scope](./cancel-and-terminate.md#cleanup-around-scope), call `Compensate` in
+a second scope with `Shielded: true`. Otherwise a cancelled workflow stops at the first
+compensation, and nothing is undone.
+
 ## Compensate a failed booking {#compensate-a-failed-booking}
 
 Each example reserves a flight and a hotel and charges the card. A

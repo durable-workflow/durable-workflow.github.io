@@ -179,6 +179,10 @@ dahin ist er offen. `cancel` kehrt also meist zurück, bevor der Workflow zu End
 
 ### Was beim Aufräumen möglich ist {#cleanup-steps}
 
+- **Nach einem [Abbruchbereich](#cancellation-scopes) braucht es einen Abbruchschutz.**
+  Wird der Workflow abgebrochen, während er in einem Bereich wartet, erhält der nächste
+  Schritt nach dem Bereich den Abbruch ein zweites Mal. Ohne Schutz ist das der erste
+  Schritt Ihres Aufräumens, und er startet nie. [So schreiben Sie es](#cleanup-around-scope).
 - **Das Aufräumen hat ein Zeitlimit,** 10 Minuten, wenn Sie kein anderes setzen,
   höchstens eine Stunde. Danach beendet der Server alles, was im Workflow noch offen
   ist, und schließt ihn als `cancelled`, mit dem Grund `cleanup_timed_out`. Ein zweiter
@@ -193,6 +197,8 @@ dahin ist er offen. `cancel` kehrt also meist zurück, bevor der Workflow zu End
 
 Eine [Saga](./sagas.md) führt ihre Kompensationsschritte von selbst auf diese
 Weise aus.
+Rufen Sie in Go `Compensate` in einem geschützten Bereich auf, wenn der Workflow einen
+Abbruchbereich verwendet.
 
 ### Wenn nicht aufgeräumt wird {#nothing-to-clean-up}
 
@@ -298,12 +304,11 @@ func shipOrder(ctx workflow.Context, order Order) (string, error) {
 	})
 	var cancelled *workflow.CancellationError
 	if errors.As(err, &cancelled) {
-		_, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order)
-		var second *workflow.CancellationError
-		if errors.As(cleanupErr, &second) && second.ScopeID == "" {
-			// The run's own cancellation arrived before the call started. Make it again.
-			_, cleanupErr = workflow.CallActivity(ctx, ReleaseStock, order)
-		}
+		shield := workflow.CancellationScopeOptions{Shielded: true}
+		cleanupErr := workflow.WithCancellationScope(ctx, shield, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
+			_, err := workflow.CallActivity(ctx, ReleaseStock, order)
+			return err
+		})
 		return "", errors.Join(err, cleanupErr)
 	}
 	return shipment, err
@@ -413,8 +418,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-Go hat dafür keinen Abbruchschutz. Das Beispiel macht den Aufräumaufruf ein
-zweites Mal, wenn der erste unterbrochen wird.
+In Go ist der Abbruchschutz ein zweiter Bereich mit `Shielded: true`.
 
 ## Einen abgebrochenen Workflow ansehen {#status-and-history}
 

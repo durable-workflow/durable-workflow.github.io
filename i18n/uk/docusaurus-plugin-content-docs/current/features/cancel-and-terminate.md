@@ -179,6 +179,10 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 ### Що може робити очищення {#cleanup-steps}
 
+- **Після [області скасування](#cancellation-scopes) йому потрібен щит.** Якщо workflow
+  скасовано, поки він чекає всередині області, наступний крок після неї отримує скасування
+  вдруге. Без щита це перший крок вашого очищення, і він ніколи не починається.
+  [Подивіться, як це написати](#cleanup-around-scope).
 - **Воно має обмеження часу,** 10 хвилин, якщо не задати інше, і щонайбільше
   годину. Коли час вийшов, Server завершує все, що у workflow ще відкрите, і закриває
   його як `cancelled` із причиною `cleanup_timed_out`. Повторне скасування його не
@@ -192,6 +196,8 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
   бачите, наприклад, що повернення коштів відхилено.
 
 [Saga](./sagas.md) сама виконує свої кроки компенсації саме так.
+У Go викликайте `Compensate` в області зі щитом, якщо workflow використовує область
+скасування.
 
 ### Коли очищення немає {#nothing-to-clean-up}
 
@@ -292,12 +298,11 @@ func shipOrder(ctx workflow.Context, order Order) (string, error) {
 	})
 	var cancelled *workflow.CancellationError
 	if errors.As(err, &cancelled) {
-		_, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order)
-		var second *workflow.CancellationError
-		if errors.As(cleanupErr, &second) && second.ScopeID == "" {
-			// The run's own cancellation arrived before the call started. Make it again.
-			_, cleanupErr = workflow.CallActivity(ctx, ReleaseStock, order)
-		}
+		shield := workflow.CancellationScopeOptions{Shielded: true}
+		cleanupErr := workflow.WithCancellationScope(ctx, shield, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
+			_, err := workflow.CallActivity(ctx, ReleaseStock, order)
+			return err
+		})
 		return "", errors.Join(err, cleanupErr)
 	}
 	return shipment, err
@@ -407,8 +412,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-Go не має для цього щита. У прикладі виклик очищення повторюється, якщо перший
-було перервано.
+У Go щит — це друга область із `Shielded: true`.
 
 ## Перегляд скасованого workflow {#status-and-history}
 

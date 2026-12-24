@@ -179,6 +179,10 @@ workflow.
 
 ### Ce que le nettoyage peut faire {#cleanup-steps}
 
+- **Après une [portée d’annulation](#cancellation-scopes), il lui faut un bouclier.** Si le
+  workflow est annulé pendant qu’il attend dans une portée, l’étape qui suit la portée
+  reçoit l’annulation une seconde fois. Sans bouclier, c’est la première étape de votre
+  nettoyage, et elle ne démarre jamais. [Voir comment l’écrire](#cleanup-around-scope).
 - **Il a une limite de temps,** 10 minutes si vous n’en fixez pas d’autre, une
   heure au plus. Une fois ce temps écoulé, le Server met fin à tout ce qui est encore
   ouvert dans le workflow et le clôt en `cancelled`, avec la raison `cleanup_timed_out`.
@@ -194,6 +198,8 @@ workflow.
 
 Une [saga](./sagas.md) exécute d’elle-même ses étapes de compensation de cette
 façon.
+En Go, appelez `Compensate` dans une portée protégée si le workflow utilise une portée
+d’annulation.
 
 ### Quand il n’y a pas de nettoyage {#nothing-to-clean-up}
 
@@ -298,12 +304,11 @@ func shipOrder(ctx workflow.Context, order Order) (string, error) {
 	})
 	var cancelled *workflow.CancellationError
 	if errors.As(err, &cancelled) {
-		_, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order)
-		var second *workflow.CancellationError
-		if errors.As(cleanupErr, &second) && second.ScopeID == "" {
-			// The run's own cancellation arrived before the call started. Make it again.
-			_, cleanupErr = workflow.CallActivity(ctx, ReleaseStock, order)
-		}
+		shield := workflow.CancellationScopeOptions{Shielded: true}
+		cleanupErr := workflow.WithCancellationScope(ctx, shield, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
+			_, err := workflow.CallActivity(ctx, ReleaseStock, order)
+			return err
+		})
 		return "", errors.Join(err, cleanupErr)
 	}
 	return shipment, err
@@ -413,8 +418,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-Go n’a pas de bouclier pour cela. L’exemple refait l’appel de nettoyage quand le
-premier est interrompu.
+En Go, le bouclier est une seconde portée avec `Shielded: true`.
 
 ## Examiner un workflow annulé {#status-and-history}
 

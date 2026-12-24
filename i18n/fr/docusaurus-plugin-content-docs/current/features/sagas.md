@@ -75,6 +75,11 @@ compensation et l’échec propre de la compensation, avec l’ordre
 d’enregistrement de la compensation. Aucun utilitaire n’exécute les
 compensations en parallèle.
 
+En Go, une saga n’a pas de bouclier propre. Si une étape en avant s’exécute dans une
+[portée d’annulation](./cancel-and-terminate.md#cleanup-around-scope), appelez `Compensate`
+dans une seconde portée avec `Shielded: true`. Sinon, un workflow annulé s’arrête à la
+première compensation, et rien n’est annulé en retour.
+
 ## Compenser une réservation échouée {#compensate-a-failed-booking}
 
 Chaque exemple réserve un vol et un hôtel et débite la carte. Une compensation

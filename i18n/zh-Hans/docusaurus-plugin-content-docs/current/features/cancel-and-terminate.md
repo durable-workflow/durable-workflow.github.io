@@ -172,11 +172,12 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 ### 清理可以做什么 {#cleanup-steps}
 
+- **在[取消作用域](#cancellation-scopes)之后，清理需要屏蔽。** 如果工作流在作用域内等待时被取消，作用域之后的下一个步骤会再次收到取消。没有屏蔽时，这就是清理的第一个步骤，它永远不会开始。[查看写法](#cleanup-around-scope)。
 - **清理有时间限制**，默认 10 分钟，最长一小时。时间一到，Server 就会结束工作流中所有仍未完成的内容，并将工作流关闭为 `cancelled`，原因为 `cleanup_timed_out`。再次取消不会延长时间。清理启动的子工作流遵循其[父关闭策略](./child-workflows.md#parent-close-policy)，默认会继续运行。
 - **可以使用所有步骤**：工作流平时能用的步骤都可以用，只有 continue-as-new 除外。它会将工作流以 `cancelled` 结束，并且不会启动新的运行。
 - **如果清理失败**，工作流仍以 `cancelled` 结束，原因为 `cleanup_failed`。错误会出现在它的最后一个事件、Waterline 和 API 的响应中。例如，您可以由此看到退款被拒绝。
 
-[Saga](./sagas.md) 会自动以这种方式运行补偿步骤。
+[Saga](./sagas.md) 会自动以这种方式运行补偿步骤。在 Go 中，如果工作流使用取消作用域，请在带屏蔽的作用域中调用 `Compensate`。
 
 ### 没有清理的情况 {#nothing-to-clean-up}
 
@@ -263,12 +264,11 @@ func shipOrder(ctx workflow.Context, order Order) (string, error) {
 	})
 	var cancelled *workflow.CancellationError
 	if errors.As(err, &cancelled) {
-		_, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order)
-		var second *workflow.CancellationError
-		if errors.As(cleanupErr, &second) && second.ScopeID == "" {
-			// The run's own cancellation arrived before the call started. Make it again.
-			_, cleanupErr = workflow.CallActivity(ctx, ReleaseStock, order)
-		}
+		shield := workflow.CancellationScopeOptions{Shielded: true}
+		cleanupErr := workflow.WithCancellationScope(ctx, shield, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
+			_, err := workflow.CallActivity(ctx, ReleaseStock, order)
+			return err
+		})
 		return "", errors.Join(err, cleanupErr)
 	}
 	return shipment, err
@@ -378,7 +378,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-Go 没有用于此目的的屏蔽。示例中，如果第一次清理调用被打断，就再调用一次。
+在 Go 中，屏蔽就是第二个设置了 `Shielded: true` 的作用域。
 
 ## 查看已取消的工作流 {#status-and-history}
 

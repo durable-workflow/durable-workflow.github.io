@@ -71,6 +71,11 @@ guarda tanto a falha que iniciou a compensação quanto a falha da própria
 compensação, com a ordem de registro da compensação. Nenhum helper executa
 compensações em paralelo.
 
+Em Go, uma saga não tem escudo próprio. Se uma etapa de avanço roda dentro de um
+[escopo de cancelamento](./cancel-and-terminate.md#cleanup-around-scope), chame `Compensate`
+em um segundo escopo com `Shielded: true`. Caso contrário, um workflow cancelado para na
+primeira compensação, e nada é desfeito.
+
 ## Compense uma reserva que falhou {#compensate-a-failed-booking}
 
 Cada exemplo reserva um voo e um hotel e cobra o cartão. Uma compensação é

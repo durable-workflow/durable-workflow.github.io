@@ -76,6 +76,11 @@ Kompensation ausgelöst hat, als auch den eigenen Fehlschlag der Kompensation,
 zusammen mit der Registrierungsreihenfolge der Kompensation. Keine
 Hilfsfunktion führt Kompensationen parallel aus.
 
+In Go hat eine Saga keinen eigenen Abbruchschutz. Läuft ein Vorwärtsschritt in einem
+[Abbruchbereich](./cancel-and-terminate.md#cleanup-around-scope), rufen Sie `Compensate` in
+einem zweiten Bereich mit `Shielded: true` auf. Sonst bleibt ein abgebrochener Workflow bei
+der ersten Kompensation stehen, und nichts wird rückgängig gemacht.
+
 ## Eine fehlgeschlagene Buchung kompensieren {#compensate-a-failed-booking}
 
 Jedes Beispiel reserviert einen Flug und ein Hotel und belastet die Karte. Eine

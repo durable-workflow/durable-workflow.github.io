@@ -177,6 +177,10 @@ open, so `cancel` usually returns before the workflow has ended.
 
 ### What the cleanup can do {#cleanup-steps}
 
+- **After a [cancellation scope](#cancellation-scopes), it needs a shield.** If the workflow
+  is cancelled while it waits inside a scope, the next step after the scope gets the
+  cancellation a second time. Without a shield, that is the first step of your cleanup, and
+  it never starts. [See how to write it](#cleanup-around-scope).
 - **It has a time limit,** 10 minutes unless you set another one, up to an hour. When
   it's over, the Server ends everything that's still open in the workflow, and closes it
   as `cancelled`, with the reason `cleanup_timed_out`. Cancelling a second time doesn't
@@ -189,6 +193,8 @@ open, so `cancel` usually returns before the workflow has ended.
   see, for example, that a refund was declined.
 
 A [saga](./sagas.md) does its undo steps in this way by itself.
+In Go, call the saga's `Compensate` in a shielded scope if the workflow uses a
+cancellation scope.
 
 ### When there is no cleanup {#nothing-to-clean-up}
 
@@ -289,12 +295,11 @@ func shipOrder(ctx workflow.Context, order Order) (string, error) {
 	})
 	var cancelled *workflow.CancellationError
 	if errors.As(err, &cancelled) {
-		_, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order)
-		var second *workflow.CancellationError
-		if errors.As(cleanupErr, &second) && second.ScopeID == "" {
-			// The run's own cancellation arrived before the call started. Make it again.
-			_, cleanupErr = workflow.CallActivity(ctx, ReleaseStock, order)
-		}
+		shield := workflow.CancellationScopeOptions{Shielded: true}
+		cleanupErr := workflow.WithCancellationScope(ctx, shield, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
+			_, err := workflow.CallActivity(ctx, ReleaseStock, order)
+			return err
+		})
 		return "", errors.Join(err, cleanupErr)
 	}
 	return shipment, err
@@ -404,8 +409,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-Go has no shield for this. The example makes the cleanup call a second time when the
-first one is interrupted.
+In Go, the shield is a second scope with `Shielded: true`.
 
 ## Look at a cancelled workflow {#status-and-history}
 

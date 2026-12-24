@@ -179,6 +179,10 @@ el workflow haya terminado.
 
 ### Qué puede hacer la limpieza {#cleanup-steps}
 
+- **Después de un [ámbito de cancelación](#cancellation-scopes) necesita un escudo.** Si el
+  workflow se cancela mientras espera dentro de un ámbito, el siguiente paso después del
+  ámbito recibe la cancelación por segunda vez. Sin escudo, ese es el primer paso de tu
+  limpieza, y nunca empieza. [Mira cómo se escribe](#cleanup-around-scope).
 - **Tiene un límite de tiempo,** 10 minutos si no pones otro, y una hora como
   máximo. Cuando se agota, el Server termina todo lo que sigue abierto en el workflow y
   lo cierra como `cancelled`, con el motivo `cleanup_timed_out`. Cancelar por segunda vez
@@ -194,6 +198,8 @@ el workflow haya terminado.
 
 Una [saga](./sagas.md) ejecuta así sus pasos de compensación, sin que tengas que
 hacer nada.
+En Go, llama a `Compensate` dentro de un ámbito con escudo si el workflow usa un ámbito
+de cancelación.
 
 ### Cuando no hay limpieza {#nothing-to-clean-up}
 
@@ -296,12 +302,11 @@ func shipOrder(ctx workflow.Context, order Order) (string, error) {
 	})
 	var cancelled *workflow.CancellationError
 	if errors.As(err, &cancelled) {
-		_, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order)
-		var second *workflow.CancellationError
-		if errors.As(cleanupErr, &second) && second.ScopeID == "" {
-			// The run's own cancellation arrived before the call started. Make it again.
-			_, cleanupErr = workflow.CallActivity(ctx, ReleaseStock, order)
-		}
+		shield := workflow.CancellationScopeOptions{Shielded: true}
+		cleanupErr := workflow.WithCancellationScope(ctx, shield, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
+			_, err := workflow.CallActivity(ctx, ReleaseStock, order)
+			return err
+		})
 		return "", errors.Join(err, cleanupErr)
 	}
 	return shipment, err
@@ -411,8 +416,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-Go no tiene un escudo para esto. El ejemplo hace la llamada de limpieza por
-segunda vez cuando la primera se interrumpe.
+En Go, el escudo es un segundo ámbito con `Shielded: true`.
 
 ## Examinar un workflow cancelado {#status-and-history}
 

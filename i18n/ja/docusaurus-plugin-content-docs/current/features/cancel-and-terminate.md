@@ -172,11 +172,12 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 ### クリーンアップでできること {#cleanup-steps}
 
+- **[キャンセルスコープ](#cancellation-scopes)の後では、シールドが必要です。** スコープの中で待っている間にワークフローがキャンセルされると、スコープの次のステップがもう一度キャンセルを受け取ります。シールドがなければ、それはクリーンアップの最初のステップであり、開始されません。[書き方を見る](#cleanup-around-scope)。
 - **制限時間があります。** 指定しなければ 10 分、最長で 1 時間です。時間が過ぎると、Server はワークフローの中でまだ開いているものをすべて終了し、ワークフローを `cancelled` として閉じ、理由を `cleanup_timed_out` とします。もう一度キャンセルしても延長されません。クリーンアップが開始した子ワークフローは[親クローズポリシー](./child-workflows.md#parent-close-policy)に従い、既定ではそのまま続きます。
 - **すべてのステップを使えます。** ワークフローがふだん使えるステップのうち、使えないのは continue-as-new だけです。continue-as-new はワークフローを `cancelled` として終了し、新しい実行は始まりません。
 - **失敗した場合**も、ワークフローは `cancelled` として終了し、理由は `cleanup_failed` になります。エラーは最後のイベント、Waterline、API の応答に示されます。たとえば、返金が拒否されたことがこれで分かります。
 
-[Saga](./sagas.md) は、自動的にこの方法で補償のステップを実行します。
+[Saga](./sagas.md) は、自動的にこの方法で補償のステップを実行します。Go では、ワークフローがキャンセルスコープを使う場合、`Compensate` をシールドされたスコープの中で呼び出してください。
 
 ### クリーンアップが行われない場合 {#nothing-to-clean-up}
 
@@ -263,12 +264,11 @@ func shipOrder(ctx workflow.Context, order Order) (string, error) {
 	})
 	var cancelled *workflow.CancellationError
 	if errors.As(err, &cancelled) {
-		_, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order)
-		var second *workflow.CancellationError
-		if errors.As(cleanupErr, &second) && second.ScopeID == "" {
-			// The run's own cancellation arrived before the call started. Make it again.
-			_, cleanupErr = workflow.CallActivity(ctx, ReleaseStock, order)
-		}
+		shield := workflow.CancellationScopeOptions{Shielded: true}
+		cleanupErr := workflow.WithCancellationScope(ctx, shield, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
+			_, err := workflow.CallActivity(ctx, ReleaseStock, order)
+			return err
+		})
 		return "", errors.Join(err, cleanupErr)
 	}
 	return shipment, err
@@ -378,7 +378,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-Go には、このためのシールドがありません。例では、最初のクリーンアップ呼び出しが中断された場合に、もう一度呼び出しています。
+Go では、`Shielded: true` を指定した二つ目のスコープがシールドになります。
 
 ## キャンセルされたワークフローを調べる {#status-and-history}
 

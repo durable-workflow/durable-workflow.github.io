@@ -179,6 +179,10 @@ terminar.
 
 ### O que a limpeza pode fazer {#cleanup-steps}
 
+- **Depois de um [escopo de cancelamento](#cancellation-scopes), ela precisa de um escudo.**
+  Se o workflow for cancelado enquanto espera dentro de um escopo, a etapa seguinte ao
+  escopo recebe o cancelamento uma segunda vez. Sem escudo, essa é a primeira etapa da sua
+  limpeza, e ela nunca começa. [Veja como escrever](#cleanup-around-scope).
 - **Ela tem um limite de tempo,** de 10 minutos se você não definir outro, e de
   no máximo uma hora. Quando o tempo acaba, o Server termina tudo o que ainda está aberto
   no workflow e o encerra como `cancelled`, com o motivo `cleanup_timed_out`. Cancelar uma
@@ -193,6 +197,8 @@ terminar.
   Assim você vê, por exemplo, que um reembolso foi recusado.
 
 Uma [saga](./sagas.md) já faz suas etapas de compensação dessa maneira.
+Em Go, chame `Compensate` em um escopo com escudo se o workflow usar um escopo de
+cancelamento.
 
 ### Quando não há limpeza {#nothing-to-clean-up}
 
@@ -295,12 +301,11 @@ func shipOrder(ctx workflow.Context, order Order) (string, error) {
 	})
 	var cancelled *workflow.CancellationError
 	if errors.As(err, &cancelled) {
-		_, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order)
-		var second *workflow.CancellationError
-		if errors.As(cleanupErr, &second) && second.ScopeID == "" {
-			// The run's own cancellation arrived before the call started. Make it again.
-			_, cleanupErr = workflow.CallActivity(ctx, ReleaseStock, order)
-		}
+		shield := workflow.CancellationScopeOptions{Shielded: true}
+		cleanupErr := workflow.WithCancellationScope(ctx, shield, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
+			_, err := workflow.CallActivity(ctx, ReleaseStock, order)
+			return err
+		})
 		return "", errors.Join(err, cleanupErr)
 	}
 	return shipment, err
@@ -410,8 +415,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-Go não tem um escudo para isso. O exemplo repete a chamada de limpeza quando a
-primeira é interrompida.
+Em Go, o escudo é um segundo escopo com `Shielded: true`.
 
 ## Examine um workflow cancelado {#status-and-history}
 
