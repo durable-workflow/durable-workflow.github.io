@@ -129,8 +129,8 @@ Server слухає лише `127.0.0.1:8080`, а MySQL недоступна з�
 Прочитайте [примітки до
 випуску](https://github.com/durable-workflow/server/releases) кожної версії між
 вашою та новою. У них сказано, чи змінюється схема бази даних.
-[Деякі старіші worker-и](./compatibility.md#runtime-protocol-compatibility)
-потрібно оновити раніше, ніж Server.
+Server 3.77.0 також потребує
+[нових worker-ів](./compatibility.md#runtime-protocol-compatibility).
 
 **Схема не змінюється:** зробіть резервну копію, змініть `DW_SERVER_IMAGE` у
 налаштуваннях і виконайте:

@@ -107,7 +107,7 @@ Server 只监听 `127.0.0.1:8080`，从外部也无法访问 MySQL。在其他�
 
 ## 升级 Server {#upgrading}
 
-阅读从当前版本到新版本之间每个版本的[发布说明](https://github.com/durable-workflow/server/releases)，其中会说明数据库结构是否变化。[某些较旧的 Worker](./compatibility.md#runtime-protocol-compatibility) 必须在 Server 之前升级。
+阅读从当前版本到新版本之间每个版本的[发布说明](https://github.com/durable-workflow/server/releases)，其中会说明数据库结构是否变化。Server 3.77.0 还需要[新的 Worker](./compatibility.md#runtime-protocol-compatibility)。
 
 **数据库结构不变：** 做好备份，修改设置中的 `DW_SERVER_IMAGE`，然后运行：
 

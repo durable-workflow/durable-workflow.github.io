@@ -132,8 +132,8 @@ Proben Sie die Wiederherstellung einmal, bevor Sie sie brauchen.
 Lesen Sie die [Release
 Notes](https://github.com/durable-workflow/server/releases) aller Versionen
 zwischen Ihrer und der neuen. Dort steht, ob sich das Datenbankschema ändert.
-[Manche älteren Worker](./compatibility.md#runtime-protocol-compatibility) müssen
-vor dem Server aktualisiert werden.
+Server 3.77.0 braucht auch
+[neue Worker](./compatibility.md#runtime-protocol-compatibility).
 
 **Das Schema bleibt gleich:** Machen Sie ein Backup, ändern Sie
 `DW_SERVER_IMAGE` in den Einstellungen und führen Sie diesen Befehl aus:

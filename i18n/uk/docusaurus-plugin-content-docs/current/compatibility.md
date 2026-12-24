@@ -41,9 +41,9 @@ import TabItem from '@theme/TabItem';
 зручно.
 
 **Server 3.77.0 потребує нових worker-ів:** Go 1.27.0, PHP 3.70.0, Python 2.64.0,
-Rust 6.17.0, TypeScript 0.7.0 або новіших. Оновіть їх одразу після Server. Доти
-він відхиляє старіший worker з `worker_sdk_too_old`, а workflow цього worker-а
-чекають. Вони продовжуються, щойно запрацює новий worker.
+Rust 6.17.0, TypeScript 0.7.0 або новіших. Зупиніть старі worker-и, оновіть
+Server і запустіть нові worker-и. Тим часом workflow чекають. Старіший worker Server
+відхиляє з `worker_sdk_too_old`.
 
 - **Старіший SDK працює з новішим Server,** крім цих worker-ів.
 - **Новіший SDK працює зі старішим Server,** доки ви не використовуєте функцію,

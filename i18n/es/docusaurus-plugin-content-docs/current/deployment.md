@@ -131,8 +131,8 @@ contiene todos los pasos. Prueba la restauración una vez antes de necesitarla.
 Lee las [notas de versión](https://github.com/durable-workflow/server/releases)
 de todas las versiones entre la tuya y la nueva. Indican si cambia el esquema de
 la base de datos.
-[Algunos workers antiguos](./compatibility.md#runtime-protocol-compatibility)
-se deben actualizar antes que el Server.
+El Server 3.77.0 también necesita
+[workers nuevos](./compatibility.md#runtime-protocol-compatibility).
 
 **El esquema no cambia:** haz una copia de seguridad, cambia `DW_SERVER_IMAGE`
 en los ajustes y ejecuta:

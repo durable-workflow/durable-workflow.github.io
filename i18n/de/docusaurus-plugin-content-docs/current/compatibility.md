@@ -41,9 +41,9 @@ Nein. **Aktualisieren Sie zuerst den Server** und danach die Worker und Clients,
 wann es Ihnen passt.
 
 **Server 3.77.0 braucht neue Worker:** Go 1.27.0, PHP 3.70.0, Python 2.64.0,
-Rust 6.17.0, TypeScript 0.7.0 oder neuer. Aktualisieren Sie sie gleich nach dem
-Server. Bis dahin weist er einen älteren Worker mit `worker_sdk_too_old` ab, und
-dessen Workflows warten. Sie gehen weiter, sobald der neue Worker läuft.
+Rust 6.17.0, TypeScript 0.7.0 oder neuer. Stoppen Sie die alten Worker,
+aktualisieren Sie den Server und starten Sie die neuen Worker. Dazwischen warten die
+Workflows. Einen älteren Worker weist der Server mit `worker_sdk_too_old` ab.
 
 - **Ein älteres SDK funktioniert mit einem neueren Server,** abgesehen von diesen
   Workern.
