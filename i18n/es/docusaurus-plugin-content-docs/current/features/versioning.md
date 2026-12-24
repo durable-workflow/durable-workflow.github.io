@@ -43,7 +43,8 @@ Un paso es una actividad, un temporizador, un workflow hijo o una espera.
 | Cambiar el tipo o la unidad de un campo | Añade un campo con un nombre nuevo y trátalo como un cambio de nombre. |
 | Añadir un campo al resultado de una actividad | Léelo con un valor predeterminado. |
 | Añadir, quitar, reordenar o sustituir un paso | [Usa `patched()`](#example). |
-| Cambiar cuánto espera un temporizador | Usa `patched()`. |
+| Cambiar las opciones de un paso, como la demora de un temporizador, un límite de tiempo, una política de reintentos o una cola de tareas | Cámbialas sin más. Un paso que una ejecución ya inició conserva sus opciones anteriores. |
+| Dar a un workflow hijo otro ID de workflow | Usa `patched()`. |
 | Cambiar lo que pasas a una actividad | En Go, usa `patched()`. En los demás SDK, una ejecución que ya pasó ese paso conserva su resultado registrado. |
 | Cambiar lo que significa la entrada o el resultado de una actividad | Añade una actividad con un nombre nuevo y elige entre las dos con `patched()`. |
 | Reescribir la mayor parte del workflow | [Usa un tipo de workflow nuevo](#new-type). |

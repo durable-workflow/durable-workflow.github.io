@@ -231,9 +231,7 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 
 `ctx.child()` aceita uma definição de workflow ou um nome no wire. As opções
 também aceitam `cancellationPolicy`, `retryPolicy`, `executionTimeoutSeconds`,
-`runTimeoutSeconds` e `timeoutCleanupSeconds`. Um filho com uma
-`retryPolicy` precisa da capacidade `child_workflow_retry_policy` do Server,
-e, sem ela, o SDK o recusa antes de enviar qualquer coisa. Consulte
+`runTimeoutSeconds` e `timeoutCleanupSeconds`. Consulte
 [`ctx.child()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#child).
 
 </TabItem>
@@ -250,7 +248,9 @@ e, sem ela, o SDK o recusa antes de enviar qualquer coisa. Consulte
 | Política de retentativa | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | `retryPolicy` |
 | Timeouts de execução completa e de cada execução | `ExecutionTimeout`, `RunTimeout` | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
 
-As durações em Go são valores `time.Duration` de segundos inteiros.
+As durações em Go são valores `time.Duration` de segundos inteiros. Ao contrário
+de uma atividade, um workflow filho tem uma única tentativa, a menos que sua
+política de retentativa defina mais.
 
 ### Quando o filho falha {#child-failures}
 

@@ -452,6 +452,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
+Starten Sie in einem Abbruchschutz innerhalb eines Bereichs die Schritte mit `ctx`, nicht mit
+dem Bereich. Ein Schritt des Bereichs wird mit ihm abgebrochen, auch im Abbruchschutz.
+
 </TabItem>
 </Tabs>
 

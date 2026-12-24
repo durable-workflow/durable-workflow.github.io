@@ -247,8 +247,9 @@ a queued activity:
 | `schedule_to_close_timeout` | All attempts and their backoff together. |
 | `heartbeat_timeout` | The gap between two heartbeats during an attempt. |
 
-A retry policy allows at most 100 attempts. Without one, the activity runs
-once. A failure that exhausts the attempts reaches workflow code as the SDK's
+Unlike an ordinary activity, a local activity has one attempt unless its retry
+policy names more, because each retry keeps the workflow task waiting. A policy
+allows at most 100 attempts. A failure that exhausts the attempts reaches workflow code as the SDK's
 ordinary activity failure, as for a queued activity; see
 [Failures and Recovery](../failures-and-recovery.md#handling-exceptions).
 

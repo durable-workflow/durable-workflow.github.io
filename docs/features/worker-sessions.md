@@ -349,9 +349,9 @@ API reference.
 ## Rebuild state after holder loss {#rebuild-state-after-holder-loss}
 
 When the holder disappears mid-sequence, activities that were running behave
-like any others: their leases expire, the Server schedules another attempt if
-their [retry policy](../defining-workflows/activities.md#options) allows one
-and fails them otherwise, and late results are refused. Results
+like any others: their leases expire, the Server schedules another attempt unless
+their [retry policy](../defining-workflows/activities.md#options) allows no more,
+and late results are refused. Results
 already committed replay without running the activity again. A new holder
 then takes over the session and runs the remaining activities.
 

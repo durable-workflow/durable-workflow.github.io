@@ -41,8 +41,8 @@ For the first case:
 3. Check that an old run goes on: `dw debug workflow <workflow-id>` shows a failed replay
    if it's blocked, and so does Waterline.
 
-Another worker takes over what a worker doesn't finish in time. An activity runs again only if its
-[retry policy](../defining-workflows/activities.md#options) allows another attempt.
+Another worker takes over what a worker doesn't finish in time. An activity runs again unless its
+[retry policy](../defining-workflows/activities.md#options) allows no more attempts.
 
 ## Keep old runs on old workers {#build-ids}
 

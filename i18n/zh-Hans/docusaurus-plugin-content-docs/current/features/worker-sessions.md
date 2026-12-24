@@ -315,7 +315,7 @@ Worker 通过 `workerSessions` 选择启用：
 ## 持有者丢失后重建状态 {#rebuild-state-after-holder-loss}
 
 当持有者在一系列步骤中途消失时，正在运行的活动与其他活动的行为相同：它们的租约过期，
-如果[重试策略](../defining-workflows/activities.md#options)允许，Server 就会调度另一次尝试，否则使活动失败；
+Server 会调度另一次尝试，除非它们的[重试策略](../defining-workflows/activities.md#options)不允许更多尝试；
 迟到的结果会被拒绝。已经提交的结果会被重放，而不会再次运行活动。
 随后新的持有者接管该会话，并运行剩余的活动。
 

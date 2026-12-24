@@ -439,6 +439,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
+In a shield inside a scope, start the steps with `ctx`, not with the scope. A step of the
+scope is cancelled with it, also in a shield.
+
 </TabItem>
 </Tabs>
 

@@ -229,6 +229,8 @@ export const importChunksActivity = implementActivity(importChunks, async (ctx, 
 試行を停止しなければならないと Server が答えると、`ctx.signal` は `ActivityStopped` の理由で中断
 されます。[`ctx.heartbeat()`](https://typescript.durable-workflow.com/api/sdk/worker/ActivityContext/#heartbeat)を参照してください。
 
+Worker はアクティビティのリースを自動で更新します。ただし、コードがイベントループをブロックしている間は更新できません。長い計算はワーカースレッドに移してください。
+
 </TabItem>
 </Tabs>
 

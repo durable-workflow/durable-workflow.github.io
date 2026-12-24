@@ -227,6 +227,11 @@ então a latência da fila e a carga dos workers podem iniciá-la mais tarde.
 Consulte [Opções de atividade](./defining-workflows/activities.md#options) para os
 padrões e os nomes das opções em cada SDK.
 
+**Quando uma atividade continua falhando,** o Waterline mostra em que tentativa
+ela está, o último erro e o horário da próxima tentativa.
+`GET /api/workflows/{id}` traz esses dados em `retrying_activities`. Corrigida a
+causa, a próxima tentativa tem sucesso por si só.
+
 Para um orçamento de tentativas compartilhado entre workflows e filas,
 combine os limites de retentativa com
 [slots de workers e um disjuntor na aplicação](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).

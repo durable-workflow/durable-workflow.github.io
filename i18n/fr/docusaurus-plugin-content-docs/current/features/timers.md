@@ -51,9 +51,10 @@ Les temporisateurs sont comptés dans la limite de temporisateurs en attente de
 l’exécution, 2 000 par défaut ; consultez
 [Limites structurelles](../constraints/structural-limits.md#pending-activities-children-and-timers).
 Lors de la relecture, le worker fait correspondre chaque temporisateur à ses
-événements enregistrés. Un code qui modifie le délai d’un temporisateur ou le
-supprime fait échouer la relecture des exécutions qui l’ont déjà enregistré :
-placez donc ces changements derrière un [marqueur de version](./versioning.md).
+événements enregistrés. Un temporisateur qu’une exécution a déjà démarré garde son
+délai quand vous modifiez ce délai dans le code. Un code qui supprime un
+temporisateur fait échouer la relecture des exécutions qui l’ont déjà enregistré :
+placez donc un tel changement derrière un [marqueur de version](./versioning.md).
 
 ## Démarrer un temporisateur {#start-a-timer}
 

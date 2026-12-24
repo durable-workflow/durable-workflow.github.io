@@ -225,6 +225,11 @@ Durable затримки повторних спроб мають розділь
 параметрів кожного SDK описано в
 [Параметрах activity](./defining-workflows/activities.md#options).
 
+**Коли activity раз у раз завершується невдачею,** Waterline показує, яка це
+спроба, останню помилку й час наступної спроби. `GET /api/workflows/{id}` містить
+ці дані в `retrying_activities`. Щойно причину усунуто, наступна спроба
+завершується успішно сама собою.
+
 Для спільного бюджету спроб між workflow і чергами поєднуйте обмеження
 повторних спроб зі
 [слотами worker і запобіжником застосунку](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).

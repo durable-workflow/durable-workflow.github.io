@@ -47,9 +47,10 @@ zu früh fortfährt, aber nicht, dass er zu einem exakten Zeitpunkt fortfährt.
 Timer zählen gegen die Grenze für ausstehende Timer eines Laufs, standardmäßig
 2.000; siehe [Strukturelle Grenzen](../constraints/structural-limits.md#pending-activities-children-and-timers).
 Beim Replay gleicht der Worker jeden Timer mit seinen aufgezeichneten
-Ereignissen ab. Code, der die Verzögerung eines Timers ändert oder ihn entfernt,
-lässt das Replay von Läufen fehlschlagen, die ihn bereits aufgezeichnet haben.
-Stellen Sie solche Änderungen daher hinter einen
+Ereignissen ab. Ein Timer, den ein Lauf schon gestartet hat, behält seine
+Verzögerung, wenn Sie die Verzögerung im Code ändern. Code, der einen Timer
+entfernt, lässt das Replay von Läufen fehlschlagen, die ihn bereits aufgezeichnet
+haben. Stellen Sie eine solche Änderung daher hinter einen
 [Versionsmarker](./versioning.md).
 
 ## Einen Timer starten {#start-a-timer}

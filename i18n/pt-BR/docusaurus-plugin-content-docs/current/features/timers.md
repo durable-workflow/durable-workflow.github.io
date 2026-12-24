@@ -49,9 +49,10 @@ Os temporizadores contam para o limite de temporizadores pendentes da
 execução, 2.000 por padrão; consulte
 [Limites estruturais](../constraints/structural-limits.md#pending-activities-children-and-timers).
 No replay, o worker associa cada temporizador aos seus eventos registrados.
-Um código que muda o atraso de um temporizador ou o remove faz falhar o
-replay das execuções que já o registraram, então coloque essas mudanças atrás
-de um [marcador de versão](./versioning.md).
+Um temporizador que uma execução já iniciou mantém o atraso quando você muda o
+atraso no código. Um código que remove um temporizador faz falhar o replay das
+execuções que já o registraram, então coloque essa mudança atrás de um
+[marcador de versão](./versioning.md).
 
 ## Inicie um temporizador {#start-a-timer}
 
