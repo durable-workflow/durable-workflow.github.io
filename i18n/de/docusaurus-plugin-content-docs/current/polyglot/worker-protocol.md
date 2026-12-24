@@ -595,6 +595,25 @@ Ein Signal, das nur `SignalReceived` hat, ist etwas anderes. Der Worker öffnet 
 Warteoperation, und der Server wendet das Signal darauf an, wenn er den nächsten
 Task ausgibt.
 
+### Einen Nachrichtenstrom lesen {#message-stream-signals}
+
+Eine Nachricht eines [Nachrichtenstroms](../features/message-streams.md) erreicht
+den Worker als Signal mit dem Namen `__durable_workflow_message_stream`. Das
+`schema` seines Arguments sagt, was es ist:
+
+| `schema` | Bedeutung |
+| --- | --- |
+| `durable-workflow.v2.message-stream.message` | Eine Nachricht mit ihrer `position` im Strom `stream_name`. Wie jedes Signal sieht der Workflow sie ab ihrem `SignalApplied`. |
+| `durable-workflow.v2.message-stream.cursor` | Die Position, mit der ein Lauf nach Continue-as-new beginnt: `through_position` im Strom `stream_name`. **Sie gilt ab ihrem `SignalReceived`.** Im ersten Task des Laufs hat sie noch kein `SignalApplied`. |
+
+Der Workflow liest die Nachrichten in der Reihenfolge von `position`. Der Abschluss
+meldet in `message_stream_cursors`, was gelesen ist, und in `message_stream_waits`
+mit `after_position`, dass der Workflow auf die nächste Nachricht wartet.
+
+Ein Worker, der auf das `SignalApplied` der Startposition wartet, beginnt den neuen
+Lauf bei 0. Der Server lehnt den Abschluss mit `422` ab: "The pending wait must
+start after the durable stream cursor." Der Lauf steht dann still.
+
 ### Bedingungen in jedem Task auswerten {#condition-after-signal}
 
 Ein Signal oder Update beendet keine Bedingungswarteoperation, denn nur der Worker

@@ -616,6 +616,25 @@ Server застосовує кожен сигнал один раз. Якщо wo
 Сигнал, що має лише `SignalReceived`, — інший випадок. Воркер відкриває очікування, а
 Server застосовує до нього сигнал, коли видає наступний task.
 
+### Читання потоку повідомлень {#message-stream-signals}
+
+Повідомлення з [потоку повідомлень](../features/message-streams.md) надходить до воркера
+як сигнал з іменем `__durable_workflow_message_stream`. Поле `schema` його аргументу каже,
+що це:
+
+| `schema` | Значення |
+| --- | --- |
+| `durable-workflow.v2.message-stream.message` | Повідомлення з його `position` у потоці `stream_name`. Як і будь-який сигнал, workflow бачить його, починаючи з його `SignalApplied`. |
+| `durable-workflow.v2.message-stream.cursor` | Позиція, з якої починається запуск після continue-as-new: `through_position` у потоці `stream_name`. **Вона діє, починаючи з її `SignalReceived`.** У першому task запуску вона ще не має `SignalApplied`. |
+
+Workflow читає повідомлення в порядку `position`. Завершення повідомляє в
+`message_stream_cursors`, що прочитано, а в `message_stream_waits` з `after_position` — що
+workflow чекає на наступне повідомлення.
+
+Воркер, який чекає на `SignalApplied` початкової позиції, починає новий запуск з 0. Server
+відхиляє його завершення з `422`: "The pending wait must start after the durable stream
+cursor." Тоді запуск стоїть на місці.
+
 ### Обчислення conditions у кожному task {#condition-after-signal}
 
 Сигнал чи update не завершує очікування condition, бо лише воркер може сказати, чи

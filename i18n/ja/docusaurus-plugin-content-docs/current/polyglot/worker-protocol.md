@@ -434,6 +434,19 @@ Server は各シグナルを一度だけ適用します。ワークフローが�
 
 `SignalReceived` しかないシグナルは別です。Worker が待機を開くと、Server は次のタスクを渡すときにシグナルをその待機に適用します。
 
+### メッセージストリームを読む {#message-stream-signals}
+
+[メッセージストリーム](../features/message-streams.md)のメッセージは、`__durable_workflow_message_stream` という名前のシグナルとして Worker に届きます。引数の `schema` が種類を示します。
+
+| `schema` | 意味 |
+| --- | --- |
+| `durable-workflow.v2.message-stream.message` | メッセージです。ストリーム `stream_name` 内の `position` を持ちます。ほかのシグナルと同じく、ワークフローには `SignalApplied` 以降に見えます。 |
+| `durable-workflow.v2.message-stream.cursor` | continue-as-new の後に実行が始まる位置です。ストリーム `stream_name` の `through_position` で示されます。**この位置は `SignalReceived` の時点から有効です。** 実行の最初のタスクでは、まだ `SignalApplied` がありません。 |
+
+ワークフローは `position` の順にメッセージを読みます。完了では、読んだ位置を `message_stream_cursors` で、次のメッセージの待機を `after_position` 付きの `message_stream_waits` で報告します。
+
+開始位置の `SignalApplied` を待つ Worker は、新しい実行を 0 から始めてしまいます。Server はその完了を `422` で拒否します（"The pending wait must start after the durable stream cursor."）。その実行は止まったままになります。
+
 ### タスクごとに条件を評価する {#condition-after-signal}
 
 シグナルや更新は条件待機を終わらせません。条件が真かどうかを判断できるのは Worker だけだからです。Worker は各タスクで、ハンドラーの実行後に、開いている条件をすべて評価します。真の条件には [`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait) を送り、偽の条件には何も送りません。待機を開き直すことはありません。

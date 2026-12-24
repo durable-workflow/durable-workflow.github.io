@@ -434,6 +434,19 @@ Por eso, antes de enviar `open_signal_wait`, un worker busca en todo el historia
 
 Una señal que solo tiene `SignalReceived` es distinta. El worker abre la espera, y el Server le aplica la señal cuando entrega la siguiente tarea.
 
+### Leer un flujo de mensajes {#message-stream-signals}
+
+Un mensaje de un [flujo de mensajes](../features/message-streams.md) llega al worker como una señal con el nombre `__durable_workflow_message_stream`. El `schema` de su argumento dice qué es:
+
+| `schema` | Significado |
+| --- | --- |
+| `durable-workflow.v2.message-stream.message` | Un mensaje, con su `position` en el flujo `stream_name`. Como cualquier señal, el workflow lo ve a partir de su `SignalApplied`. |
+| `durable-workflow.v2.message-stream.cursor` | La posición con la que empieza una ejecución después de continue-as-new: `through_position` en el flujo `stream_name`. **Vale a partir de su `SignalReceived`.** En la primera tarea de la ejecución todavía no tiene `SignalApplied`. |
+
+El workflow lee los mensajes en el orden de `position`. La finalización informa en `message_stream_cursors` de lo que ha leído, y en `message_stream_waits`, con `after_position`, de que espera el siguiente mensaje.
+
+Un worker que espera el `SignalApplied` de la posición inicial empieza la nueva ejecución en 0. El Server rechaza su finalización con `422`: "The pending wait must start after the durable stream cursor." La ejecución se queda entonces parada.
+
 ### Evaluar las condiciones en cada tarea {#condition-after-signal}
 
 Una señal o una actualización no termina una espera de condición, porque solo el worker puede decir si la condición es verdadera. En cada tarea, después de que se ejecuten los manejadores, el worker evalúa cada condición abierta. Envía [`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait) para una verdadera y nada para una falsa. Nunca vuelve a abrir una espera.

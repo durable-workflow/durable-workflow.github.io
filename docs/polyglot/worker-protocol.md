@@ -637,6 +637,25 @@ decision from the history.
 A signal that has only `SignalReceived` is different. The worker opens the wait,
 and the Server applies the signal to it when it hands out the next task.
 
+### Read a message stream {#message-stream-signals}
+
+A message of a [message stream](../features/message-streams.md) reaches the
+worker as a signal named `__durable_workflow_message_stream`. The `schema` of
+its argument says what it is:
+
+| `schema` | Meaning |
+| --- | --- |
+| `durable-workflow.v2.message-stream.message` | A message, with its `position` in the stream `stream_name`. Like any signal, the workflow sees it from its `SignalApplied` on. |
+| `durable-workflow.v2.message-stream.cursor` | The position that a run starts with after continue-as-new: `through_position` in the stream `stream_name`. **It counts from its `SignalReceived`.** In the run's first task it has no `SignalApplied` yet. |
+
+The workflow reads the messages in the order of `position`. The completion
+reports what it has read in `message_stream_cursors`, and a wait for the next
+message in `message_stream_waits`, with `after_position`.
+
+A worker that waits for the `SignalApplied` of the start position begins the new
+run at 0. The Server refuses its completion with `422`: "The pending wait must
+start after the durable stream cursor." The run then stands still.
+
 ### Evaluate conditions in every task {#condition-after-signal}
 
 A signal or an update doesn't end a condition wait, because only the worker can

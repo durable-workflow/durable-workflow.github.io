@@ -629,6 +629,25 @@ décision à partir de l'historique.
 Un signal qui n'a que `SignalReceived` est un autre cas. Le worker ouvre l'attente, et le
 Server lui applique le signal en remettant la tâche suivante.
 
+### Lire un flux de messages {#message-stream-signals}
+
+Un message d'un [flux de messages](../features/message-streams.md) parvient au worker
+comme un signal nommé `__durable_workflow_message_stream`. Le `schema` de son argument dit
+ce que c'est :
+
+| `schema` | Signification |
+| --- | --- |
+| `durable-workflow.v2.message-stream.message` | Un message, avec sa `position` dans le flux `stream_name`. Comme tout signal, le workflow le voit à partir de son `SignalApplied`. |
+| `durable-workflow.v2.message-stream.cursor` | La position à laquelle une exécution commence après continue-as-new : `through_position` dans le flux `stream_name`. **Elle compte à partir de son `SignalReceived`.** Dans la première tâche de l'exécution, elle n'a pas encore de `SignalApplied`. |
+
+Le workflow lit les messages dans l'ordre de `position`. L'achèvement indique dans
+`message_stream_cursors` ce qui a été lu, et dans `message_stream_waits`, avec
+`after_position`, que le workflow attend le message suivant.
+
+Un worker qui attend le `SignalApplied` de la position de départ commence la nouvelle
+exécution à 0. Le Server refuse son achèvement avec `422` : "The pending wait must start
+after the durable stream cursor." L'exécution reste alors bloquée.
+
 ### Évaluer les conditions à chaque tâche {#condition-after-signal}
 
 Un signal ou une mise à jour ne termine pas une attente de condition, car seul le worker

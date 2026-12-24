@@ -434,6 +434,19 @@ Server 对每个信号只应用一次。如果工作流为它声明了处理器�
 
 只有 `SignalReceived` 的信号则不同。Worker 打开等待，Server 在发出下一个任务时将信号应用到该等待上。
 
+### 读取消息流 {#message-stream-signals}
+
+[消息流](../features/message-streams.md)中的消息以名为 `__durable_workflow_message_stream` 的信号到达 Worker。其参数的 `schema` 说明它是什么：
+
+| `schema` | 含义 |
+| --- | --- |
+| `durable-workflow.v2.message-stream.message` | 一条消息，带有它在流 `stream_name` 中的 `position`。与任何信号一样，工作流从它的 `SignalApplied` 起才能看到它。 |
+| `durable-workflow.v2.message-stream.cursor` | continue-as-new 之后运行开始的位置：流 `stream_name` 中的 `through_position`。**它从 `SignalReceived` 起就有效。** 在该运行的第一个任务中，它还没有 `SignalApplied`。 |
+
+工作流按 `position` 的顺序读取消息。完成请求在 `message_stream_cursors` 中报告已读取的位置，在带有 `after_position` 的 `message_stream_waits` 中报告对下一条消息的等待。
+
+如果 Worker 等待起始位置的 `SignalApplied`，它就会从 0 开始新的运行。Server 会以 `422` 拒绝它的完成请求："The pending wait must start after the durable stream cursor."该运行随后会停住不动。
+
 ### 在每个任务中评估条件 {#condition-after-signal}
 
 信号或更新不会结束条件等待，因为只有 Worker 能判断条件是否为真。在每个任务中，处理器运行之后，Worker 会评估每个打开的条件。对为真的条件，它发送 [`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait)；对为假的条件，不发送任何内容。它从不重新打开等待。

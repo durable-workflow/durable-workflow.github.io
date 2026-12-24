@@ -612,6 +612,25 @@ não envia nenhuma espera. O replay precisa chegar à mesma decisão a partir do
 Um sinal que só tem `SignalReceived` é diferente. O worker abre a espera, e o Server aplica o
 sinal a ela quando entrega a próxima tarefa.
 
+### Ler um fluxo de mensagens {#message-stream-signals}
+
+Uma mensagem de um [fluxo de mensagens](../features/message-streams.md) chega ao worker como
+um sinal com o nome `__durable_workflow_message_stream`. O `schema` do argumento diz o que
+ela é:
+
+| `schema` | Significado |
+| --- | --- |
+| `durable-workflow.v2.message-stream.message` | Uma mensagem, com sua `position` no fluxo `stream_name`. Como qualquer sinal, o workflow a vê a partir do seu `SignalApplied`. |
+| `durable-workflow.v2.message-stream.cursor` | A posição em que uma execução começa depois de continue-as-new: `through_position` no fluxo `stream_name`. **Ela vale a partir do seu `SignalReceived`.** Na primeira tarefa da execução, ela ainda não tem `SignalApplied`. |
+
+O workflow lê as mensagens na ordem de `position`. A conclusão informa em
+`message_stream_cursors` o que foi lido e, em `message_stream_waits`, com `after_position`,
+que o workflow espera a próxima mensagem.
+
+Um worker que espera o `SignalApplied` da posição inicial começa a nova execução em 0. O
+Server recusa a conclusão com `422`: "The pending wait must start after the durable stream
+cursor." A execução então fica parada.
+
 ### Avaliar as condições em cada tarefa {#condition-after-signal}
 
 Um sinal ou uma atualização não encerra uma espera de condição, porque só o worker pode dizer
