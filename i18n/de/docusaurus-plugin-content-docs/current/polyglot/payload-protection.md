@@ -46,7 +46,7 @@ Bewahre alte Schlüssel auf, solange Verlaufsdaten, externe Objekte oder für di
 
 Der Schutz umfasst dauerhafte Eingaben und Ergebnisse von Workflows und gewöhnlichen Aktivitäten, gespeicherte Seiteneffektergebnisse sowie Anwendungssignale, Aktualisierungen und von Workern ausgeführte Abfragen. Untergeordnete und mit Continue-as-New fortgesetzte Läufe erben den Schutz. Externe Nutzdatenspeicher erhalten Chiffretext. Betriebswerkzeuge können geschützte Werte kennzeichnen.
 
-IDs, Namen, Namespaces, Warteschlangen, durchsuchbare Felder, Memo-Felder und Anwendungsfehlermeldungen bleiben sichtbar. Aktivitäts-Heartbeats, Checkpoints und verwaltete Eingänge fallen außerhalb dieses Schutzumfangs. Speichere keine vertraulichen Daten in diesen Feldern oder Protokollen.
+IDs, Namen, Namespaces, Warteschlangen, durchsuchbare Felder, Memo-Felder und Anwendungsfehlermeldungen bleiben sichtbar. Die Details eines Fehlers oder eines Heartbeats werden gar nicht gesendet, und der Worker protokolliert das einmal. Verwaltete Eingänge fallen außerhalb dieses Schutzumfangs. Speichere keine vertraulichen Daten in diesen Feldern oder Protokollen.
 
 Einige Schritte sind nicht abgedeckt, weil der Workflow-Code dort Werte einträgt, die lesbar blieben. Bei eingeschaltetem Schutz schlägt ein Workflow fehl, sobald er eine lokale Aktivität ausführt, einem anderen Workflow ein Signal sendet, eine Nexus-Operation aufruft, in einen Workflow-Stream schreibt oder aus einem Nachrichtenstrom liest. Der Fehler nennt den Schritt. Der Workflow-Code kann ihn nicht abfangen, deshalb macht eine Saga die Schritte davor nicht rückgängig. Wenn ein Workflow einen seiner Abbruchbereiche abbricht, lässt der Worker den Grund weg und protokolliert das einmal.
 

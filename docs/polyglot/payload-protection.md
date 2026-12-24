@@ -46,7 +46,7 @@ Keep old keys while any retained history, external object or backup needed for r
 
 Protection covers durable workflow and ordinary activity inputs and results, recorded side-effect results, and application signals, updates and worker-backed queries. Child and continue-as-new runs inherit protection. External payload storage receives ciphertext. Operator tools can indicate that a value is protected.
 
-IDs, names, namespaces, queues, searchable fields, memo and application error text stay visible. Activity heartbeat details, checkpoints and managed ingress fall outside this protection scope. Keep sensitive data out of those fields and logs.
+IDs, names, namespaces, queues, searchable fields, memo and application error text stay visible. The details of an error or a heartbeat aren't sent at all, and the worker logs that once. Managed ingress falls outside this protection scope. Keep sensitive data out of those fields and logs.
 
 Some steps aren't covered, because workflow code writes values into them that would stay readable. With protection on, a workflow fails as soon as it runs a local activity, signals another workflow, calls a Nexus operation, writes to a workflow stream or reads from a message stream. The error names the step. Workflow code can't catch it, so a saga doesn't undo the steps before it. When a workflow cancels one of its scopes, the worker leaves out the reason and logs that once.
 

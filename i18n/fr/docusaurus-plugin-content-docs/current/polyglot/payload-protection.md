@@ -46,7 +46,7 @@ Conservez les anciennes clés tant que des historiques, des objets externes ou d
 
 La protection couvre les entrées et résultats persistants des workflows et des activités ordinaires, les résultats enregistrés d’effets de bord ainsi que les valeurs des signaux, des mises à jour et des requêtes exécutées par un worker. Les exécutions enfants et les continuations sous forme de nouvelle exécution héritent de la protection. Le stockage externe reçoit des données chiffrées. Les outils d’exploitation peuvent indiquer qu’une valeur est protégée.
 
-Les identifiants, noms, espaces de noms, files, champs de recherche et de mémo ainsi que les messages d’erreur de l’application restent visibles. Les détails de heartbeat, les checkpoints et l’entrée gérée ne sont pas couverts. Évitez les données sensibles dans ces champs et dans les journaux.
+Les identifiants, noms, espaces de noms, files, champs de recherche et de mémo ainsi que les messages d’erreur de l’application restent visibles. Les détails d’une erreur ou d’un heartbeat ne sont pas envoyés, et le worker le signale une fois dans son journal. L’entrée gérée n’est pas couverte. Évitez les données sensibles dans ces champs et dans les journaux.
 
 Certaines étapes ne sont pas couvertes, car le code du workflow y écrit des valeurs qui resteraient lisibles. Avec la protection activée, un workflow échoue dès qu’il exécute une activité locale, envoie un signal à un autre workflow, appelle une opération Nexus, écrit dans un flux de workflow ou lit un flux de messages. L’erreur nomme l’étape. Le code du workflow ne peut pas l’intercepter : une saga n’annule donc pas les étapes précédentes. Quand un workflow annule l’une de ses portées, le worker omet le motif et le signale une fois dans son journal.
 
