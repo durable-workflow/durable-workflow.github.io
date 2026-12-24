@@ -259,13 +259,38 @@ la forma de decir «detén el envío, pero termina el pedido».
 - El paso que el workflow espera dentro del ámbito recibe la cancelación como un
   error. Captúralo fuera del ámbito y sigue.
 - No inicies pasos nuevos en un ámbito cancelado. Haz la limpieza después de él.
-- Un ámbito cancelado tiene 30 segundos para terminar. Si tus workers pueden
-  estar ausentes más tiempo, pasa a `cancel` un límite de limpieza más largo.
-  Pasado ese tiempo, el workflow se queda atascado.
+- Un ámbito cancelado tiene 30 segundos para terminar, salvo que le
+  [des más tiempo](#scope-time-limit).
 - Al cancelar un ámbito se cancelan también los que contiene, salvo los
   protegidos.
 - Un manejador de actualizaciones puede cancelar el ámbito en el que espera el
   workflow.
+
+### Dar tiempo suficiente a un ámbito cancelado {#scope-time-limit}
+
+Cuando un workflow cancela un ámbito, la cancelación tiene que llegar al workflow
+en 30 segundos. Si no, el workflow se queda atascado: sigue abierto y sus tareas
+de workflow fallan con `cancellation_scope_authority_expired`. Ocurre cuando:
+
+- ningún worker se ejecuta durante 30 segundos después de cancelar el ámbito, o
+- un escudo dentro del ámbito está abierto más de 30 segundos.
+
+Por eso, dale más tiempo al ámbito al cancelarlo, hasta una hora:
+
+| | Cancelar un ámbito con cinco minutos |
+| --- | --- |
+| Go | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason, CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$scope->cancel($reason, cleanupTimeoutSeconds: 300)` |
+| Python | `yield scope.cancel(reason, cleanup_timeout_seconds=300)` |
+| Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
+| TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
+
+- **En Python, un escudo dentro del ámbito no retiene esta cancelación.** El paso
+  que está en el escudo se detiene. Haz la limpieza después del ámbito.
+- **Si un workflow ya está atascado,** termínalo con Terminate y haz a mano el
+  resto de su limpieza. Cancelarlo ya no inicia la limpieza.
+
+Cancelar todo el workflow no tiene este límite.
 
 ### Cuando se cancela todo el workflow dentro de un ámbito {#cleanup-around-scope}
 

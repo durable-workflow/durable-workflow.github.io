@@ -261,13 +261,40 @@ Bestellung abschließen.“
   Fehler. Fangen Sie ihn außerhalb des Bereichs ab und machen Sie weiter.
 - Beginnen Sie in einem abgebrochenen Bereich keine neuen Schritte. Räumen Sie
   danach auf.
-- Ein abgebrochener Bereich hat 30 Sekunden, um fertig zu werden. Können Ihre
-  Worker länger ausfallen, geben Sie `cancel` ein längeres Zeitlimit für das
-  Aufräumen mit. Nach Ablauf dieser Zeit bleibt der Workflow hängen.
+- Ein abgebrochener Bereich hat 30 Sekunden, um fertig zu werden, außer Sie
+  [geben ihm mehr Zeit](#scope-time-limit).
 - Wird ein Bereich abgebrochen, werden auch die Bereiche darin abgebrochen,
   außer den geschützten.
 - Ein Update-Handler kann den Bereich abbrechen, in dem der Workflow gerade
   wartet.
+
+### Einem abgebrochenen Bereich genug Zeit geben {#scope-time-limit}
+
+Wenn ein Workflow einen Bereich abbricht, muss der Abbruch innerhalb von
+30 Sekunden beim Workflow ankommen. Sonst bleibt der Workflow hängen: Er bleibt
+offen, und seine Workflow-Tasks schlagen mit
+`cancellation_scope_authority_expired` fehl. Das passiert, wenn:
+
+- nach dem Abbruch des Bereichs 30 Sekunden lang kein Worker läuft, oder
+- ein Abbruchschutz innerhalb des Bereichs länger als 30 Sekunden offen ist.
+
+Geben Sie dem Bereich deshalb beim Abbrechen mehr Zeit, bis zu einer Stunde:
+
+| | Einen Bereich mit fünf Minuten abbrechen |
+| --- | --- |
+| Go | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason, CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$scope->cancel($reason, cleanupTimeoutSeconds: 300)` |
+| Python | `yield scope.cancel(reason, cleanup_timeout_seconds=300)` |
+| Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
+| TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
+
+- **In Python hält ein Abbruchschutz innerhalb des Bereichs diesen Abbruch nicht
+  zurück.** Der Schritt im Abbruchschutz wird gestoppt. Räumen Sie stattdessen
+  nach dem Bereich auf.
+- **Hängt ein Workflow bereits,** beenden Sie ihn mit Terminate und erledigen Sie
+  den Rest des Aufräumens von Hand. Ein Abbruch startet das Aufräumen nicht mehr.
+
+Für den Abbruch des ganzen Workflows gilt diese Grenze nicht.
 
 ### Wenn der ganze Workflow innerhalb eines Bereichs abgebrochen wird {#cleanup-around-scope}
 

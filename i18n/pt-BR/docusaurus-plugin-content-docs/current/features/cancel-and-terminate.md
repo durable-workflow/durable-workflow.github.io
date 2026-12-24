@@ -257,13 +257,39 @@ continua. É a maneira de dizer “pare o envio, mas conclua o pedido”.
 - A etapa que o workflow está esperando dentro do escopo recebe o cancelamento
   como um erro. Capture-o fora do escopo e siga em frente.
 - Não inicie novas etapas em um escopo cancelado. Faça a limpeza depois dele.
-- Um escopo cancelado tem 30 segundos para terminar. Se os seus workers puderem
-  ficar fora por mais tempo, passe a `cancel` um limite de limpeza maior. Depois
-  desse tempo, o workflow fica travado.
+- Um escopo cancelado tem 30 segundos para terminar, a menos que você
+  [dê mais tempo a ele](#scope-time-limit).
 - Cancelar um escopo também cancela os escopos dentro dele, exceto os
   protegidos.
 - Um handler de atualização pode cancelar o escopo em que o workflow está
   esperando.
+
+### Dar tempo suficiente a um escopo cancelado {#scope-time-limit}
+
+Quando um workflow cancela um escopo, o cancelamento precisa chegar ao workflow em
+até 30 segundos. Caso contrário, o workflow fica travado: continua aberto, e suas
+tarefas de workflow falham com `cancellation_scope_authority_expired`. Isso
+acontece quando:
+
+- nenhum worker roda por 30 segundos depois do cancelamento do escopo, ou
+- um escudo dentro do escopo fica aberto por mais de 30 segundos.
+
+Por isso, dê mais tempo ao escopo ao cancelá-lo, até uma hora:
+
+| | Cancelar um escopo com cinco minutos |
+| --- | --- |
+| Go | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason, CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$scope->cancel($reason, cleanupTimeoutSeconds: 300)` |
+| Python | `yield scope.cancel(reason, cleanup_timeout_seconds=300)` |
+| Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
+| TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
+
+- **Em Python, um escudo dentro do escopo não segura esse cancelamento.** A etapa
+  dentro do escudo é interrompida. Faça a limpeza depois do escopo.
+- **Se um workflow já está travado,** encerre-o com Terminate e faça o resto da
+  limpeza manualmente. Cancelá-lo não inicia mais a limpeza.
+
+O cancelamento do workflow inteiro não tem esse limite.
 
 ### Quando o workflow inteiro é cancelado dentro de um escopo {#cleanup-around-scope}
 

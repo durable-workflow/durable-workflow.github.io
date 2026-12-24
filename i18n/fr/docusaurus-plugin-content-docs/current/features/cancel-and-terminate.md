@@ -261,13 +261,40 @@ commande ».
   erreur. Interceptez-la en dehors de la portée et continuez.
 - Ne démarrez aucune nouvelle étape dans une portée annulée. Faites le nettoyage
   après elle.
-- Une portée annulée a 30 secondes pour se terminer. Si vos workers peuvent être
-  absents plus longtemps, donnez à `cancel` un délai de nettoyage plus long.
-  Passé ce temps, le workflow reste bloqué.
+- Une portée annulée a 30 secondes pour se terminer, sauf si vous lui
+  [donnez plus de temps](#scope-time-limit).
 - Annuler une portée annule aussi les portées qu’elle contient, sauf celles qui
   sont protégées.
 - Un gestionnaire de mise à jour peut annuler la portée dans laquelle le
   workflow attend.
+
+### Donner assez de temps à une portée annulée {#scope-time-limit}
+
+Quand un workflow annule une portée, l’annulation doit parvenir au workflow dans
+les 30 secondes. Sinon, le workflow reste bloqué : il reste ouvert, et ses tâches
+de workflow échouent avec `cancellation_scope_authority_expired`. Cela arrive
+quand :
+
+- aucun worker ne tourne pendant 30 secondes après l’annulation de la portée, ou
+- un bouclier à l’intérieur de la portée reste ouvert plus de 30 secondes.
+
+Donnez donc plus de temps à la portée en l’annulant, jusqu’à une heure :
+
+| | Annuler une portée avec cinq minutes |
+| --- | --- |
+| Go | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason, CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$scope->cancel($reason, cleanupTimeoutSeconds: 300)` |
+| Python | `yield scope.cancel(reason, cleanup_timeout_seconds=300)` |
+| Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
+| TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
+
+- **En Python, un bouclier à l’intérieur de la portée ne retient pas cette
+  annulation.** L’étape dans le bouclier est arrêtée. Faites plutôt le nettoyage
+  après la portée.
+- **Si un workflow est déjà bloqué,** arrêtez-le avec Terminate et faites le
+  reste de son nettoyage à la main. L’annuler ne lance plus le nettoyage.
+
+L’annulation du workflow entier n’a pas cette limite.
 
 ### Quand tout le workflow est annulé à l’intérieur d’une portée {#cleanup-around-scope}
 

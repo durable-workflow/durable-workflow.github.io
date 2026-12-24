@@ -225,9 +225,31 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 - 工作流在作用域内等待的步骤会以错误的形式收到取消。请在作用域之外捕获它，然后继续。
 - 不要在已取消的作用域内启动新步骤。请在作用域之后执行清理。
-- 已取消的作用域必须在 30 秒内结束。如果你的 Worker 可能离线更久，请给 `cancel` 传入更长的清理时间限制。超过这个限制，工作流就会卡住。
+- 已取消的作用域必须在 30 秒内结束，除非你[给它更多时间](#scope-time-limit)。
 - 取消一个作用域也会取消其内部的作用域，但受屏蔽的作用域除外。
 - 更新处理器可以取消工作流正在其中等待的作用域。
+
+### 给已取消的作用域足够的时间 {#scope-time-limit}
+
+工作流取消一个作用域时，取消必须在 30 秒内送达工作流。否则工作流会卡住：它一直处于打开状态，其工作流任务会因 `cancellation_scope_authority_expired` 而失败。以下情况会导致这一问题：
+
+- 作用域取消后，有 30 秒没有任何 Worker 在运行。
+- 作用域内的屏蔽打开时间超过 30 秒。
+
+因此，请在取消作用域时给它更多时间，最长一小时：
+
+| | 取消作用域并给出五分钟 |
+| --- | --- |
+| Go | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason, CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$scope->cancel($reason, cleanupTimeoutSeconds: 300)` |
+| Python | `yield scope.cancel(reason, cleanup_timeout_seconds=300)` |
+| Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
+| TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
+
+- **在 Python 中，作用域内的屏蔽挡不住这种取消。** 屏蔽内的步骤会被停止。请改为在作用域之后执行清理。
+- **如果工作流已经卡住，** 请用 Terminate 终止它，并手动完成剩余的清理。此时再取消它，不会启动清理。
+
+取消整个工作流没有这个限制。
 
 ### 在作用域内取消整个工作流时 {#cleanup-around-scope}
 

@@ -254,11 +254,35 @@ on. This is the way to say "stop shipping, but finish the order".
 - The step the workflow is waiting for in the scope gets the cancellation as an
   error. Catch it outside the scope and go on.
 - Start no new steps in a cancelled scope. Clean up after it.
-- A cancelled scope has 30 seconds to finish. If your workers can be away for
-  longer, give `cancel` a longer cleanup timeout. After that time, the workflow gets
-  stuck.
+- A cancelled scope has 30 seconds to finish, unless you [give it more time](#scope-time-limit).
 - Cancelling a scope also cancels the scopes inside it, except shielded ones.
 - An update handler can cancel the scope the workflow is waiting in.
+
+### Give a cancelled scope enough time {#scope-time-limit}
+
+When a workflow cancels a scope, the cancellation has to reach the workflow within 30
+seconds. Otherwise the workflow gets stuck: it stays open, and its workflow tasks fail
+with `cancellation_scope_authority_expired`. This happens when:
+
+- no worker runs for 30 seconds after the scope is cancelled, or
+- a shield inside the scope is open for longer than 30 seconds.
+
+So give the scope more time when you cancel it, up to an hour:
+
+| | Cancel a scope with five minutes |
+| --- | --- |
+| Go | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason, CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$scope->cancel($reason, cleanupTimeoutSeconds: 300)` |
+| Python | `yield scope.cancel(reason, cleanup_timeout_seconds=300)` |
+| Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
+| TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
+
+- **In Python, a shield inside the scope doesn't hold this cancellation back.** The step
+  in the shield is stopped. Clean up after the scope instead.
+- **If a workflow is already stuck,** terminate it and do the rest of its cleanup by hand.
+  Cancelling it no longer starts the cleanup.
+
+Cancelling the whole workflow doesn't have this limit.
 
 ### When the whole workflow is cancelled inside a scope {#cleanup-around-scope}
 

@@ -225,9 +225,31 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 - ワークフローがスコープ内で待っているステップは、キャンセルをエラーとして受け取ります。スコープの外で捕捉して、先に進んでください。
 - キャンセルされたスコープの中で新しいステップを始めないでください。クリーンアップはスコープの後で行います。
-- キャンセルされたスコープは 30 秒以内に終了する必要があります。Worker がそれより長く不在になる可能性がある場合は、`cancel` に長めのクリーンアップ制限時間を指定してください。その時間を過ぎると、ワークフローは動かなくなります。
+- キャンセルされたスコープは、[もっと長い時間を指定](#scope-time-limit)しない限り、30 秒以内に終了する必要があります。
 - スコープをキャンセルすると、中にあるスコープもキャンセルされます。ただし、シールドされたスコープは除きます。
 - 更新ハンドラーから、ワークフローが待機しているスコープをキャンセルできます。
+
+### キャンセルしたスコープに十分な時間を与える {#scope-time-limit}
+
+ワークフローがスコープをキャンセルしたとき、そのキャンセルは 30 秒以内にワークフローへ届く必要があります。届かないとワークフローは動かなくなります。開いたままになり、ワークフロータスクが `cancellation_scope_authority_expired` で失敗します。これは次の場合に起こります。
+
+- スコープのキャンセル後、30 秒間 Worker が一つも動いていない。
+- スコープ内のシールドが 30 秒を超えて開いている。
+
+そのため、キャンセルするときに、最長 1 時間まで長めの時間を指定してください。
+
+| | 5 分を指定してスコープをキャンセルする |
+| --- | --- |
+| Go | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason, CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$scope->cancel($reason, cleanupTimeoutSeconds: 300)` |
+| Python | `yield scope.cancel(reason, cleanup_timeout_seconds=300)` |
+| Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
+| TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
+
+- **Python では、スコープ内のシールドはこのキャンセルを抑えません。** シールド内のステップは停止します。クリーンアップはスコープの後で行ってください。
+- **すでに動かなくなったワークフローは、** Terminate で終了し、残りのクリーンアップを手作業で行ってください。キャンセルしても、クリーンアップはもう始まりません。
+
+ワークフロー全体のキャンセルには、この制限はありません。
 
 ### スコープの中でワークフロー全体がキャンセルされた場合 {#cleanup-around-scope}
 
