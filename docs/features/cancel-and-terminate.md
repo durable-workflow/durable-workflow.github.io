@@ -261,8 +261,9 @@ on. This is the way to say "stop shipping, but finish the order".
 ### Give a cancelled scope enough time {#scope-time-limit}
 
 When a workflow cancels a scope, the cancellation has to reach the workflow within 30
-seconds. Otherwise the workflow gets stuck: it stays open, and its workflow tasks fail
-with `cancellation_scope_authority_expired`. This happens when:
+seconds. Otherwise the workflow gets stuck and stays open. You can tell by its history:
+it has `CancellationScopeRequested`, but no `CancellationScopeDelivered`. This
+happens when:
 
 - no worker runs for 30 seconds after the scope is cancelled, or
 - a shield inside the scope is open for longer than 30 seconds.
@@ -281,7 +282,7 @@ So give the scope more time when you cancel it, up to an hour:
   in the shield is stopped. Clean up after the scope instead.
 - **In TypeScript, leave the cancelled scope once a shield in it has ended,** with
   `return` or `throw`. If the code goes on in the scope, the cancellation arrives only
-  after the next step there.
+  after the next step there, even if you gave the scope more time.
 - **If a workflow is already stuck,** terminate it and do the rest of its cleanup by hand.
   Cancelling it no longer starts the cleanup.
 

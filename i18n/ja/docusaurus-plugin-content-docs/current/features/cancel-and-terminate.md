@@ -231,7 +231,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 ### キャンセルしたスコープに十分な時間を与える {#scope-time-limit}
 
-ワークフローがスコープをキャンセルしたとき、そのキャンセルは 30 秒以内にワークフローへ届く必要があります。届かないとワークフローは動かなくなります。開いたままになり、ワークフロータスクが `cancellation_scope_authority_expired` で失敗します。これは次の場合に起こります。
+ワークフローがスコープをキャンセルしたとき、そのキャンセルは 30 秒以内にワークフローへ届く必要があります。届かないとワークフローは動かなくなり、開いたままになります。これは履歴で分かります。`CancellationScopeRequested` はありますが、`CancellationScopeDelivered` がありません。これは次の場合に起こります。
 
 - スコープのキャンセル後、30 秒間 Worker が一つも動いていない。
 - スコープ内のシールドが 30 秒を超えて開いている。
@@ -247,7 +247,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
 - **Python では、スコープ内のシールドはこのキャンセルを抑えません。** シールド内のステップは停止します。クリーンアップはスコープの後で行ってください。
-- **TypeScript では、キャンセルしたスコープ内のシールドが終わったら、** `return` または `throw` でそのスコープを抜けてください。スコープ内で処理を続けると、キャンセルは次のステップの後にしか届きません。
+- **TypeScript では、キャンセルしたスコープ内のシールドが終わったら、** `return` または `throw` でそのスコープを抜けてください。スコープ内で処理を続けると、長めの時間を指定していても、キャンセルは次のステップの後にしか届きません。
 - **すでに動かなくなったワークフローは、** Terminate で終了し、残りのクリーンアップを手作業で行ってください。キャンセルしても、クリーンアップはもう始まりません。
 
 ワークフロー全体のキャンセルには、この制限はありません。

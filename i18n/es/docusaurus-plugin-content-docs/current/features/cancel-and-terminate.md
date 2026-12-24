@@ -269,8 +269,9 @@ la forma de decir «detén el envío, pero termina el pedido».
 ### Dar tiempo suficiente a un ámbito cancelado {#scope-time-limit}
 
 Cuando un workflow cancela un ámbito, la cancelación tiene que llegar al workflow
-en 30 segundos. Si no, el workflow se queda atascado: sigue abierto y sus tareas
-de workflow fallan con `cancellation_scope_authority_expired`. Ocurre cuando:
+en 30 segundos. Si no, el workflow se queda atascado y sigue abierto. Se nota en su
+historial: tiene `CancellationScopeRequested`, pero no `CancellationScopeDelivered`.
+Ocurre cuando:
 
 - ningún worker se ejecuta durante 30 segundos después de cancelar el ámbito, o
 - un escudo dentro del ámbito está abierto más de 30 segundos.
@@ -289,7 +290,7 @@ Por eso, dale más tiempo al ámbito al cancelarlo, hasta una hora:
   que está en el escudo se detiene. Haz la limpieza después del ámbito.
 - **En TypeScript, sal del ámbito cancelado en cuanto termine un escudo dentro de
   él,** con `return` o `throw`. Si el código continúa en el ámbito, la cancelación
-  llega solo después del siguiente paso.
+  llega solo después del siguiente paso, aunque le hayas dado más tiempo.
 - **Si un workflow ya está atascado,** termínalo con Terminate y haz a mano el
   resto de su limpieza. Cancelarlo ya no inicia la limpieza.
 

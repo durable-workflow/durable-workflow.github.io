@@ -267,9 +267,9 @@ continua. É a maneira de dizer “pare o envio, mas conclua o pedido”.
 ### Dar tempo suficiente a um escopo cancelado {#scope-time-limit}
 
 Quando um workflow cancela um escopo, o cancelamento precisa chegar ao workflow em
-até 30 segundos. Caso contrário, o workflow fica travado: continua aberto, e suas
-tarefas de workflow falham com `cancellation_scope_authority_expired`. Isso
-acontece quando:
+até 30 segundos. Caso contrário, o workflow fica travado e continua aberto. Dá
+para ver isso no histórico: ele tem `CancellationScopeRequested`, mas não
+`CancellationScopeDelivered`. Isso acontece quando:
 
 - nenhum worker roda por 30 segundos depois do cancelamento do escopo, ou
 - um escudo dentro do escopo fica aberto por mais de 30 segundos.
@@ -288,7 +288,8 @@ Por isso, dê mais tempo ao escopo ao cancelá-lo, até uma hora:
   dentro do escudo é interrompida. Faça a limpeza depois do escopo.
 - **Em TypeScript, saia do escopo cancelado assim que um escudo dentro dele
   terminar,** com `return` ou `throw`. Se o código continuar no escopo, o
-  cancelamento só chega depois da próxima etapa.
+  cancelamento só chega depois da próxima etapa, mesmo que você tenha dado mais
+  tempo.
 - **Se um workflow já está travado,** encerre-o com Terminate e faça o resto da
   limpeza manualmente. Cancelá-lo não inicia mais a limpeza.
 

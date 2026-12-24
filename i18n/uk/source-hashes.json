@@ -15,7 +15,7 @@
   "defining-workflows/workflows.md": "8c4737578074f4ed248094b924e199ff9067f613b1c9b0238bab518f192eb624",
   "deployment.md": "a7548e9849c627892cf40111300cedf6135b764effdb0ac14c066689d430d5bf",
   "failures-and-recovery.md": "a22ba1ff6791c903234ce2ebc0c1462cdbad07d0d1969f7309a26b8a055f640d",
-  "features/cancel-and-terminate.md": "bba5444bc50c58b034f1edfe5582eaaba4d934133e1d550eda1774d5a0b55189",
+  "features/cancel-and-terminate.md": "88aca03967c2ca302688eac65799f05383fa2d2cf90455a61284a6d69f0d5921",
   "features/child-workflows.md": "c2d73571ae38af1de7a24c6be2ec7a5fd72c3a11ba1508e0fcd773a4b69f4c1e",
   "features/concurrency.md": "ad574891a9f8a0bc06869de34486eba0c4414fd49bc4c88ebfeb2685d52659b0",
   "features/condition-waits.md": "e28802b64a246842cb4f1f18d7bdef9cd45c5f71c6db0a076ca89ad366bdefef",

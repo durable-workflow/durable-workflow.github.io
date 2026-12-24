@@ -271,9 +271,9 @@ commande ».
 ### Donner assez de temps à une portée annulée {#scope-time-limit}
 
 Quand un workflow annule une portée, l’annulation doit parvenir au workflow dans
-les 30 secondes. Sinon, le workflow reste bloqué : il reste ouvert, et ses tâches
-de workflow échouent avec `cancellation_scope_authority_expired`. Cela arrive
-quand :
+les 30 secondes. Sinon, le workflow reste bloqué et ouvert. On le voit à son
+historique : il contient `CancellationScopeRequested`, mais pas
+`CancellationScopeDelivered`. Cela arrive quand :
 
 - aucun worker ne tourne pendant 30 secondes après l’annulation de la portée, ou
 - un bouclier à l’intérieur de la portée reste ouvert plus de 30 secondes.
@@ -293,7 +293,8 @@ Donnez donc plus de temps à la portée en l’annulant, jusqu’à une heure :
   après la portée.
 - **En TypeScript, quittez la portée annulée dès qu’un bouclier à l’intérieur est
   terminé,** avec `return` ou `throw`. Si le code continue dans la portée,
-  l’annulation n’arrive qu’après l’étape suivante.
+  l’annulation n’arrive qu’après l’étape suivante, même si vous lui avez donné plus
+  de temps.
 - **Si un workflow est déjà bloqué,** arrêtez-le avec Terminate et faites le
   reste de son nettoyage à la main. L’annuler ne lance plus le nettoyage.
 

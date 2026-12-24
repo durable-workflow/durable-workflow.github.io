@@ -271,9 +271,10 @@ Bestellung abschließen.“
 ### Einem abgebrochenen Bereich genug Zeit geben {#scope-time-limit}
 
 Wenn ein Workflow einen Bereich abbricht, muss der Abbruch innerhalb von
-30 Sekunden beim Workflow ankommen. Sonst bleibt der Workflow hängen: Er bleibt
-offen, und seine Workflow-Tasks schlagen mit
-`cancellation_scope_authority_expired` fehl. Das passiert, wenn:
+30 Sekunden beim Workflow ankommen. Sonst bleibt der Workflow hängen und
+offen. Sie erkennen das an seiner Historie: Sie enthält
+`CancellationScopeRequested`, aber kein `CancellationScopeDelivered`. Das
+passiert, wenn:
 
 - nach dem Abbruch des Bereichs 30 Sekunden lang kein Worker läuft, oder
 - ein Abbruchschutz innerhalb des Bereichs länger als 30 Sekunden offen ist.
@@ -293,7 +294,8 @@ Geben Sie dem Bereich deshalb beim Abbrechen mehr Zeit, bis zu einer Stunde:
   nach dem Bereich auf.
 - **Verlassen Sie in TypeScript den abgebrochenen Bereich, sobald ein Abbruchschutz
   darin zu Ende ist,** mit `return` oder `throw`. Läuft der Code im Bereich weiter,
-  kommt der Abbruch erst nach dem nächsten Schritt dort an.
+  kommt der Abbruch erst nach dem nächsten Schritt dort an, auch wenn Sie dem
+  Bereich mehr Zeit gegeben haben.
 - **Hängt ein Workflow bereits,** beenden Sie ihn mit Terminate und erledigen Sie
   den Rest des Aufräumens von Hand. Ein Abbruch startet das Aufräumen nicht mehr.
 

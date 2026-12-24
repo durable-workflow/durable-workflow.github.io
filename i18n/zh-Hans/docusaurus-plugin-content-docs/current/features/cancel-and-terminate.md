@@ -231,7 +231,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 ### 给已取消的作用域足够的时间 {#scope-time-limit}
 
-工作流取消一个作用域时，取消必须在 30 秒内送达工作流。否则工作流会卡住：它一直处于打开状态，其工作流任务会因 `cancellation_scope_authority_expired` 而失败。以下情况会导致这一问题：
+工作流取消一个作用域时，取消必须在 30 秒内送达工作流。否则工作流会卡住，并一直处于打开状态。可以从它的历史记录看出来：其中有 `CancellationScopeRequested`，但没有 `CancellationScopeDelivered`。以下情况会导致这一问题：
 
 - 作用域取消后，有 30 秒没有任何 Worker 在运行。
 - 作用域内的屏蔽打开时间超过 30 秒。
@@ -247,7 +247,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
 - **在 Python 中，作用域内的屏蔽挡不住这种取消。** 屏蔽内的步骤会被停止。请改为在作用域之后执行清理。
-- **在 TypeScript 中，已取消的作用域内的屏蔽一结束，** 就用 `return` 或 `throw` 离开该作用域。如果代码继续在作用域内执行，取消要到下一个步骤之后才会送达。
+- **在 TypeScript 中，已取消的作用域内的屏蔽一结束，** 就用 `return` 或 `throw` 离开该作用域。如果代码继续在作用域内执行，即使给了更多时间，取消也要到下一个步骤之后才会送达。
 - **如果工作流已经卡住，** 请用 Terminate 终止它，并手动完成剩余的清理。此时再取消它，不会启动清理。
 
 取消整个工作流没有这个限制。
