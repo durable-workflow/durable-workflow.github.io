@@ -32,7 +32,7 @@ Worker がタスクを保持できるのは限られた時間だけで、作業�
 
 リトライポリシーがない場合、アクティビティの[試行は 1 回](../defining-workflows/activities.md#options)だけなので、Worker が失われると失敗します。アクティビティを保持したまま Worker が登録を解除した場合も同じで、理由は `worker_deregistered` になります。
 
-稼働中の Worker には、それぞれ別の `worker_id` を付けてください。二つのプロセスが同じ ID を使うと、互いのアクティビティに干渉します。
+稼働中の Worker には、それぞれ別の `worker_id` を付けてください。二つ目のプロセスが同じ ID を登録すると、最初のプロセスはワークフロータスクを失い、SDK の Worker はエラーで停止します。
 
 ## アクティビティを安全に繰り返せるようにする {#activity-execution-is-at-least-once}
 

@@ -178,8 +178,9 @@ Namespace-bezogen. Das Tupel `(namespace, worker_id)` identifiziert daher den
 Worker-Datensatz. Die registrierte `task_queue` muss zu späteren Abfragen dieser
 Worker-ID passen.
 
-Eine `worker_id` gehört zu genau einem laufenden Prozess. Zwei laufende Prozesse mit
-derselben ID stören gegenseitig ihre Aktivitäten. Geben Sie deshalb jedem eine eigene.
+Eine `worker_id` gehört zu genau einem laufenden Prozess. Registriert ein zweiter
+Prozess dieselbe ID, lehnt der Server die Heartbeats und Workflow-Ergebnisse des ersten
+ab. Geben Sie deshalb jedem eine eigene.
 
 ```bash
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \

@@ -176,8 +176,9 @@ escopo de namespace, portanto a tupla `(namespace, worker_id)` identifica o
 registro do worker. O `task_queue` registrado deve corresponder às futuras
 requisições de poll desse ID de worker.
 
-Um `worker_id` pertence a um único processo em execução. Dois processos ativos que
-compartilham um ID interferem nas atividades um do outro; dê a cada um o seu.
+Um `worker_id` pertence a um único processo em execução. Se um segundo processo
+registrar o mesmo ID, o servidor recusa os heartbeats e os resultados de workflow do
+primeiro; dê a cada um o seu.
 
 ```bash
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
