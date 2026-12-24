@@ -1,12 +1,12 @@
 {
   "schema": "durable-workflow.docs.stable-releases",
   "schema_version": 1,
-  "updated_at": "2026-12-23",
+  "updated_at": "2026-12-24",
   "artifacts": {
     "cli": "2.42.0",
     "helm-chart": "6.24.0",
     "sdk-go": "1.26.1",
-    "sdk-php": "3.69.2",
+    "sdk-php": "3.70.0",
     "sdk-python": "2.63.1",
     "sdk-rust": "6.16.0",
     "sdk-typescript": "0.6.2",
