@@ -191,7 +191,9 @@ el workflow haya terminado.
   defecto, continúa.
 - **Puede usar cualquier paso** que un workflow pueda usar en otro momento, salvo
   continue-as-new. Este termina el workflow como `cancelled`, y no empieza ninguna
-  ejecución nueva.
+  ejecución nueva. Después de un [ámbito de cancelación](#cancellation-scopes), no uses
+  continue-as-new dentro del escudo: empieza una ejecución nueva y recibe la cancelación
+  otra vez.
 - **Si falla,** el workflow termina igualmente como `cancelled`, con el motivo
   `cleanup_failed`. El error está en su último evento, en Waterline y en la respuesta de la
   API. Así ves, por ejemplo, que se rechazó un reembolso.

@@ -188,6 +188,8 @@ open, so `cancel` usually returns before the workflow has ended.
   [parent-close policy](./child-workflows.md#parent-close-policy), and by default goes on.
 - **It can use every step** that a workflow can use otherwise, apart from
   continue-as-new. That ends the workflow as `cancelled`, and no new run starts.
+  After a [cancellation scope](#cancellation-scopes), don't use continue-as-new in the shield: a new run
+  starts, and it receives the cancellation again.
 - **If it fails,** the workflow still ends as `cancelled`, with the reason `cleanup_failed`.
   The error is in its last event, in Waterline and in the answer of the API. That's how you
   see, for example, that a refund was declined.

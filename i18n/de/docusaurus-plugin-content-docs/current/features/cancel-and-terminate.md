@@ -191,6 +191,8 @@ dahin ist er offen. `cancel` kehrt also meist zurück, bevor der Workflow zu End
   läuft standardmäßig weiter.
 - **Jeder Schritt ist möglich,** den ein Workflow auch sonst verwenden kann, außer
   Continue-as-new. Das beendet den Workflow als `cancelled`, und kein neuer Lauf beginnt.
+  Verwenden Sie Continue-as-new nach einem [Abbruchbereich](#cancellation-scopes) nicht im Abbruchschutz:
+  Ein neuer Lauf beginnt, und er erhält den Abbruch noch einmal.
 - **Wenn es fehlschlägt,** endet der Workflow trotzdem als `cancelled`, mit dem Grund
   `cleanup_failed`. Der Fehler steht in seinem letzten Ereignis, in Waterline und in der
   Antwort der API. So sehen Sie zum Beispiel, dass eine Erstattung abgelehnt wurde.

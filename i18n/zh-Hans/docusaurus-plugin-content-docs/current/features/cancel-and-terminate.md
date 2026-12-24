@@ -174,7 +174,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 - **在[取消作用域](#cancellation-scopes)之后，清理需要屏蔽。** 如果工作流在作用域内等待时被取消，作用域之后的下一个步骤会再次收到取消。没有屏蔽时，这就是清理的第一个步骤，它永远不会开始。[查看写法](#cleanup-around-scope)。
 - **清理有时间限制**，默认 10 分钟，最长一小时。时间一到，Server 就会结束工作流中所有仍未完成的内容，并将工作流关闭为 `cancelled`，原因为 `cleanup_timed_out`。再次取消不会延长时间。清理启动的子工作流遵循其[父关闭策略](./child-workflows.md#parent-close-policy)，默认会继续运行。
-- **可以使用所有步骤**：工作流平时能用的步骤都可以用，只有 continue-as-new 除外。它会将工作流以 `cancelled` 结束，并且不会启动新的运行。
+- **可以使用所有步骤**：工作流平时能用的步骤都可以用，只有 continue-as-new 除外。它会将工作流以 `cancelled` 结束，并且不会启动新的运行。在[取消作用域](#cancellation-scopes)之后，不要在屏蔽中使用 continue-as-new：会启动一个新的运行，并且它会再次收到取消。
 - **如果清理失败**，工作流仍以 `cancelled` 结束，原因为 `cleanup_failed`。错误会出现在它的最后一个事件、Waterline 和 API 的响应中。例如，您可以由此看到退款被拒绝。
 
 [Saga](./sagas.md) 会自动以这种方式运行补偿步骤。在 Go 中，如果工作流使用取消作用域，请在带屏蔽的作用域中调用 `Compensate`。

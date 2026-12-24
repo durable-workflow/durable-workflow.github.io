@@ -191,7 +191,9 @@ workflow.
   et, par défaut, continue.
 - **Il peut utiliser toutes les étapes** qu’un workflow peut utiliser autrement, sauf
   continue-as-new. Celui-ci termine le workflow en `cancelled`, et aucune nouvelle
-  exécution ne démarre.
+  exécution ne démarre. Après une [portée d’annulation](#cancellation-scopes), n’utilisez pas
+  continue-as-new dans le bouclier : une nouvelle exécution démarre et reçoit de nouveau
+  l’annulation.
 - **S’il échoue,** le workflow se termine quand même en `cancelled`, avec la raison
   `cleanup_failed`. L’erreur figure dans son dernier événement, dans Waterline et dans la
   réponse de l’API. Vous voyez ainsi, par exemple, qu’un remboursement a été refusé.
