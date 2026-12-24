@@ -34,7 +34,7 @@ keywords:
 2. 用 SIGTERM 逐个停止旧 Worker。SDK 不再接收新任务，并完成正在运行的任务。
 3. 检查旧运行是否在继续：如果它被阻塞，`dw debug workflow <workflow-id>` 会显示失败的重放，Waterline 也会显示。
 
-Worker 未能及时完成的工作会由另一个 Worker 接手。活动只有在其[重试策略](../defining-workflows/activities.md#options)允许再次尝试时才会重新运行。
+Worker 未能及时完成的工作会由另一个 Worker 接手。活动会重新运行，除非其[重试策略](../defining-workflows/activities.md#options)不允许更多尝试。
 
 ## 让旧运行留在旧 Worker 上 {#build-ids}
 

@@ -40,8 +40,8 @@ compatível. O worker fica com a tarefa por um tempo limitado e estende esse
 tempo enquanto trabalha.
 
 Se o worker cair, esse tempo se esgota. Uma tarefa de workflow vai para outro
-worker. Uma atividade recebe outra tentativa se a [política de
-retentativas](../defining-workflows/activities.md#options) permitir.
+worker. Uma atividade recebe outra tentativa, a menos que a [política de
+retentativas](../defining-workflows/activities.md#options) não permita mais.
 
 ## Limite o que roda ao mesmo tempo {#worker-slots}
 

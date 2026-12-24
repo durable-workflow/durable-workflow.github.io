@@ -36,8 +36,8 @@ the workflow or activity type must be registered in this worker, and its
 limited time and extends that time while it works.
 
 If the worker dies, the time runs out. A workflow task goes to another worker. An
-activity gets another attempt if its
-[retry policy](../defining-workflows/activities.md#options) allows one.
+activity gets another attempt unless its
+[retry policy](../defining-workflows/activities.md#options) allows no more.
 
 ## Limit what runs at the same time {#worker-slots}
 

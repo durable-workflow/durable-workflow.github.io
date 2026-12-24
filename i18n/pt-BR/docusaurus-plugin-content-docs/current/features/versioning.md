@@ -42,7 +42,8 @@ Uma etapa é uma atividade, um temporizador, um workflow filho ou uma espera.
 | Mudar o tipo ou a unidade de um campo | Adicione um campo com um novo nome e trate a mudança como uma renomeação. |
 | Adicionar um campo ao resultado de uma atividade | Leia-o com um valor padrão. |
 | Adicionar, remover, reordenar ou substituir uma etapa | [Use `patched()`](#example). |
-| Mudar o tempo de espera de um temporizador | Use `patched()`. |
+| Mudar as opções de uma etapa, como o atraso de um temporizador, um limite de tempo, uma política de retentativa ou uma fila de tarefas | Basta mudá-las. Uma etapa que uma execução já iniciou mantém as opções antigas. |
+| Dar outro ID de workflow a um workflow filho | Use `patched()`. |
 | Mudar o que você passa para uma atividade | Em Go, use `patched()`. Nos outros SDKs, uma execução que já passou da etapa mantém o resultado registrado. |
 | Mudar o significado da entrada ou do resultado de uma atividade | Adicione uma atividade com um novo nome e escolha entre as duas com `patched()`. |
 | Reescrever a maior parte do workflow | [Use um novo tipo de workflow](#new-type). |

@@ -228,9 +228,7 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 
 `ctx.child()` takes a workflow definition or a wire name. The options also
 take `cancellationPolicy`, `retryPolicy`, `executionTimeoutSeconds`,
-`runTimeoutSeconds` and `timeoutCleanupSeconds`. A child with a
-`retryPolicy` needs the Server's `child_workflow_retry_policy` capability,
-and the SDK refuses it before sending anything without one. See
+`runTimeoutSeconds` and `timeoutCleanupSeconds`. See
 [`ctx.child()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#child).
 
 </TabItem>
@@ -247,7 +245,8 @@ and the SDK refuses it before sending anything without one. See
 | Retry policy | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | `retryPolicy` |
 | Execution and run timeouts | `ExecutionTimeout`, `RunTimeout` | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
 
-Go durations are `time.Duration` values of whole seconds.
+Go durations are `time.Duration` values of whole seconds. Unlike an activity, a
+child workflow has one attempt unless its retry policy names more.
 
 ### When the child fails {#child-failures}
 

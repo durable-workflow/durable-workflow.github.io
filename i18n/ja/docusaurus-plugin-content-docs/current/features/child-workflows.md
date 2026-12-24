@@ -217,9 +217,7 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 
 `ctx.child()` は、ワークフロー定義またはワイヤー上の名前を受け取ります。オプションには
 `cancellationPolicy`、`retryPolicy`、`executionTimeoutSeconds`、`runTimeoutSeconds`、
-`timeoutCleanupSeconds` も指定できます。`retryPolicy` を指定した子には Server の
-`child_workflow_retry_policy` ケイパビリティが必要で、それがない場合 SDK は何も送信する前に拒否します。
-[`ctx.child()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#child)を参照してください。
+`timeoutCleanupSeconds` も指定できます。[`ctx.child()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#child)を参照してください。
 
 </TabItem>
 </Tabs>
@@ -235,7 +233,7 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 | リトライポリシー | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | `retryPolicy` |
 | 実行タイムアウトとランタイムアウト | `ExecutionTimeout`、`RunTimeout` | `execution_timeout_seconds`、`run_timeout_seconds` | `execution_timeout_seconds`、`run_timeout_seconds` | `.execution_timeout_seconds()`、`.run_timeout_seconds()` | `executionTimeoutSeconds`、`runTimeoutSeconds` |
 
-Go の期間は秒単位の整数値の `time.Duration` です。
+Go の期間は秒単位の整数値の `time.Duration` です。アクティビティとは異なり、子ワークフローの試行は、リトライポリシーで増やさない限り 1 回です。
 
 ### 子が失敗した場合 {#child-failures}
 

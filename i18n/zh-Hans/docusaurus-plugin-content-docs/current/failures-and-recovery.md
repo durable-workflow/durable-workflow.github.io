@@ -199,6 +199,8 @@ Server 保存每个活动的重试策略，它在活动被调度时生成快照�
 持久重试延迟的分辨率为整秒，重试在其延迟之后才变为可运行，因此队列延迟和 Worker 负载可能让它更晚开始。
 各 SDK 的默认值和选项名称参见[各 SDK 的活动选项](./defining-workflows/activities.md#options)。
 
+**当活动一直失败时，** Waterline 会显示它进行到第几次尝试、最近一次错误以及下一次尝试的时间。`GET /api/workflows/{id}` 在 `retrying_activities` 中提供这些信息。原因排除后，下一次尝试会自行成功。
+
 如需跨工作流和队列共享尝试预算，请把重试限制与 [Worker 执行槽和应用熔断器](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets)结合使用。
 
 ### 活动执行标识与幂等性 {#activity-execution-identity}

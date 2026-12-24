@@ -443,6 +443,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
+У щиті всередині області запускайте кроки через `ctx`, а не через область. Крок області
+скасовується разом із нею, навіть у щиті.
+
 </TabItem>
 </Tabs>
 

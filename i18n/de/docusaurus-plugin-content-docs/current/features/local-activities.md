@@ -258,11 +258,13 @@ dasselbe wie bei einer eingereihten Aktivität:
 | `schedule_to_close_timeout` | Alle Versuche samt ihren Wiederholungsabständen zusammen. |
 | `heartbeat_timeout` | Den Abstand zwischen zwei Heartbeats während eines Versuchs. |
 
-Eine Wiederholungsrichtlinie erlaubt höchstens 100 Versuche. Ohne eine läuft
-die Aktivität einmal. Ein Fehlschlag, der die Versuche ausschöpft, erreicht den
-Workflow-Code als gewöhnlicher Aktivitätsfehlschlag des SDK, wie bei einer
-eingereihten Aktivität; siehe
-[Fehler und Wiederherstellung](../failures-and-recovery.md#handling-exceptions).
+Anders als eine gewöhnliche Aktivität hat eine lokale Aktivität einen einzigen
+Versuch, sofern ihre Wiederholungsrichtlinie nicht mehr festlegt, denn jede
+Wiederholung lässt den Workflow-Task warten. Eine Richtlinie erlaubt höchstens 100
+Versuche. Ein Fehlschlag, der die Versuche ausschöpft, erreicht den Workflow-Code
+als gewöhnlicher Aktivitätsfehlschlag des SDK, wie bei einer eingereihten
+Aktivität; siehe [Fehler und
+Wiederherstellung](../failures-and-recovery.md#handling-exceptions).
 
 Auf dem Inline-Pfad wartet der Worker den Wiederholungsabstand jeder
 Wiederholung ab, während er den Workflow-Task hält, sodass der gesamte

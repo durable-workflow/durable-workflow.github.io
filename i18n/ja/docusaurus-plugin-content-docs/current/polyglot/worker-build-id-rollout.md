@@ -34,7 +34,7 @@ keywords:
 2. 古い Worker を SIGTERM で順に止めます。SDK は新しいタスクを受け取らず、実行中のタスクを終わらせます。
 3. 古い実行が続いていることを確認します。ブロックされている場合は、`dw debug workflow <workflow-id>` と Waterline にリプレイの失敗が表示されます。
 
-Worker が時間内に終えられなかったものは、別の Worker が引き継ぎます。アクティビティが再び実行されるのは、[リトライポリシー](../defining-workflows/activities.md#options)が次の試行を許す場合だけです。
+Worker が時間内に終えられなかったものは、別の Worker が引き継ぎます。アクティビティは、[リトライポリシー](../defining-workflows/activities.md#options)で許された試行が残っていない場合を除き、再び実行されます。
 
 ## 古い実行を古い Worker に残す {#build-ids}
 

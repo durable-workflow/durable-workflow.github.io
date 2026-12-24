@@ -245,6 +245,9 @@ Wenn der Server antwortet, dass der Versuch anhalten muss, bricht `ctx.signal`
 mit einem `ActivityStopped`-Grund ab. Siehe
 [`ctx.heartbeat()`](https://typescript.durable-workflow.com/api/sdk/worker/ActivityContext/#heartbeat).
 
+Der Worker verlängert die Lease der Aktivität von selbst, aber nicht, solange Ihr Code
+die Event-Loop blockiert. Verlagern Sie lange Berechnungen deshalb in einen Worker-Thread.
+
 </TabItem>
 </Tabs>
 

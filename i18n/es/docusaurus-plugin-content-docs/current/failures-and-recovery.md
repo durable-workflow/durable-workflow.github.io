@@ -229,6 +229,11 @@ hacer que empiece más tarde. Consulta
 [Opciones de actividad](./defining-workflows/activities.md#options) para ver los valores
 predeterminados y los nombres de opción de cada SDK.
 
+**Cuando una actividad falla una y otra vez,** Waterline muestra en qué intento
+va, su último error y la hora del próximo intento. `GET /api/workflows/{id}`
+incluye estos datos en `retrying_activities`. Una vez corregida la causa, el
+próximo intento tiene éxito por sí solo.
+
 Para un presupuesto de intentos compartido entre workflows y colas, combina los
 límites de reintentos con los
 [slots de los workers y un breaker de la aplicación](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).
