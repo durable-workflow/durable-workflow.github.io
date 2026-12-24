@@ -132,7 +132,7 @@ Proben Sie die Wiederherstellung einmal, bevor Sie sie brauchen.
 Lesen Sie die [Release
 Notes](https://github.com/durable-workflow/server/releases) aller Versionen
 zwischen Ihrer und der neuen. Dort steht, ob sich das Datenbankschema ändert.
-Server 3.77.0 braucht auch
+Server 3.77.1 braucht auch
 [neue Worker](./compatibility.md#runtime-protocol-compatibility).
 
 **Das Schema bleibt gleich:** Machen Sie ein Backup, ändern Sie

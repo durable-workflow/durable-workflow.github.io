@@ -134,7 +134,7 @@ Lisez les [notes de
 version](https://github.com/durable-workflow/server/releases) de toutes les
 versions entre la vôtre et la nouvelle. Elles indiquent si le schéma de la base
 de données change.
-Le Server 3.77.0 a aussi besoin de
+Le Server 3.77.1 a aussi besoin de
 [nouveaux workers](./compatibility.md#runtime-protocol-compatibility).
 
 **Le schéma reste le même :** faites une sauvegarde, modifiez `DW_SERVER_IMAGE`

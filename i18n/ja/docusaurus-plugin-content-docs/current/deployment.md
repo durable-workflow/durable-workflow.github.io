@@ -107,7 +107,7 @@ Server は `127.0.0.1:8080` でのみ待ち受け、MySQL には外部から接�
 
 ## Server をアップグレードする {#upgrading}
 
-現在のバージョンから新しいバージョンまでの、すべての[リリースノート](https://github.com/durable-workflow/server/releases)を読んでください。データベーススキーマが変わるかどうかが書かれています。Server 3.77.0 には[新しい Worker](./compatibility.md#runtime-protocol-compatibility) も必要です。
+現在のバージョンから新しいバージョンまでの、すべての[リリースノート](https://github.com/durable-workflow/server/releases)を読んでください。データベーススキーマが変わるかどうかが書かれています。Server 3.77.1 には[新しい Worker](./compatibility.md#runtime-protocol-compatibility) も必要です。
 
 **スキーマが変わらない場合：** バックアップを取り、設定の `DW_SERVER_IMAGE` を変更して、次を実行します。
 

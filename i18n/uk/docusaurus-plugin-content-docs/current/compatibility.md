@@ -40,7 +40,7 @@ import TabItem from '@theme/TabItem';
 Ні. **Спочатку оновіть Server,** а потім worker-и й клієнтів, коли вам буде
 зручно.
 
-**Server 3.77.0 потребує нових worker-ів:** Go 1.27.0, PHP 3.70.0, Python 2.64.0,
+**Server 3.77.1 потребує нових worker-ів:** Go 1.27.0, PHP 3.70.0, Python 2.64.0,
 Rust 6.17.0, TypeScript 0.7.0 або новіших. Зупиніть старі worker-и, оновіть
 Server і запустіть нові worker-и. Тим часом workflow чекають. Старіший worker Server
 відхиляє з `worker_sdk_too_old`.

@@ -38,7 +38,7 @@ import TabItem from '@theme/TabItem';
 
 いいえ。**まず Server をアップグレードし**、Worker とクライアントは都合のよいときにアップグレードしてください。
 
-**Server 3.77.0 には新しい Worker が必要です。** Go 1.27.0、PHP 3.70.0、Python 2.64.0、Rust 6.17.0、TypeScript 0.7.0 以降です。古い Worker を停止し、Server をアップグレードしてから、新しい Worker を起動してください。その間、ワークフローは待機します。Server は古い Worker を `worker_sdk_too_old` で拒否します。
+**Server 3.77.1 には新しい Worker が必要です。** Go 1.27.0、PHP 3.70.0、Python 2.64.0、Rust 6.17.0、TypeScript 0.7.0 以降です。古い Worker を停止し、Server をアップグレードしてから、新しい Worker を起動してください。その間、ワークフローは待機します。Server は古い Worker を `worker_sdk_too_old` で拒否します。
 
 - **古い SDK は新しい Server で動きます。** ただし、上記の Worker は除きます。
 - **新しい SDK は古い Server で動きます。** ただし、その Server にない機能は使えません。使うと、SDK は機能名を示すエラーで止まります。

@@ -41,7 +41,7 @@ La même liste pour les programmes :
 Non. **Mettez d’abord le Server à niveau,** puis les workers et les clients
 quand cela vous convient.
 
-**Server 3.77.0 a besoin de nouveaux workers :** Go 1.27.0, PHP 3.70.0,
+**Server 3.77.1 a besoin de nouveaux workers :** Go 1.27.0, PHP 3.70.0,
 Python 2.64.0, Rust 6.17.0, TypeScript 0.7.0 ou plus récents. Arrêtez les anciens
 workers, mettez le Server à niveau, puis démarrez les nouveaux workers. Entre-temps,
 les workflows attendent. Le Server refuse un worker plus ancien avec

@@ -40,7 +40,7 @@ La misma lista para programas: [`stable-releases.json`](/stable-releases.json).
 No. **Actualiza primero el Server** y después los workers y los clientes, cuando
 te venga bien.
 
-**Server 3.77.0 necesita workers nuevos:** Go 1.27.0, PHP 3.70.0, Python 2.64.0,
+**Server 3.77.1 necesita workers nuevos:** Go 1.27.0, PHP 3.70.0, Python 2.64.0,
 Rust 6.17.0, TypeScript 0.7.0 o posteriores. Detén los workers antiguos,
 actualiza el Server e inicia los workers nuevos. Mientras tanto, los workflows esperan.
 El Server rechaza un worker más antiguo con `worker_sdk_too_old`.
