@@ -47,7 +47,7 @@ Uma execução fechada também tem um `closed_reason`:
 | `timed_out` | `failed`: um [timeout de run ou de execução](/docs/features/timeouts) expirou. |
 | `cancelled` | `cancelled` |
 | `cleanup_timed_out` | `cancelled`: o limite de tempo da limpeza acabou. |
-| `cleanup_failed` | `cancelled`: a limpeza terminou com um erro. |
+| `cleanup_failed` | `cancelled`: a limpeza terminou com um erro. A resposta sobre a execução traz o erro em `cleanup_failure`. |
 | `terminated` | `terminated` |
 
 Uma execução que fez continue-as-new fica `completed` com motivo

@@ -46,7 +46,7 @@ Server は実行ごとに一つのステータスを保持します。ワーク�
 | `timed_out` | `failed`: [ランタイムアウトまたは実行タイムアウト](/docs/features/timeouts)が期限切れになりました。 |
 | `cancelled` | `cancelled` |
 | `cleanup_timed_out` | `cancelled`: クリーンアップの制限時間が過ぎました。 |
-| `cleanup_failed` | `cancelled`: クリーンアップがエラーで終了しました。 |
+| `cleanup_failed` | `cancelled`: クリーンアップがエラーで終了しました。エラーは、実行の応答の `cleanup_failure` にあります。 |
 | `terminated` | `terminated` |
 
 continue-as-new した実行は、理由が `continued` の `completed` になります。そのため一覧では

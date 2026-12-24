@@ -47,7 +47,7 @@ A closed run also has a `closed_reason`:
 | `timed_out` | `failed`: a [run or execution timeout](/docs/features/timeouts) expired. |
 | `cancelled` | `cancelled` |
 | `cleanup_timed_out` | `cancelled`: the time limit of its cleanup was over. |
-| `cleanup_failed` | `cancelled`: its cleanup ended with an error. |
+| `cleanup_failed` | `cancelled`: its cleanup ended with an error. The answer for the run has the error in `cleanup_failure`. |
 | `terminated` | `terminated` |
 
 A run that continued as new is `completed` with reason `continued`, so a

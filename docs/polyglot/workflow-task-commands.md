@@ -567,7 +567,7 @@ signal does not defer this close.
 | `exception` | object | no | A structured failure: `class`, `type`, `message` and other members. |
 | `failed_step_sequence` | integer ≥ 1 | with `failed_activity_execution_id` | The activity step whose uncaught failure failed the run. |
 | `failed_activity_execution_id` | string | with `failed_step_sequence` | |
-| `failure` | object | no | `{"interruption": "timeout_cleanup"}` ends a run's timeout cleanup. `{"interruption": "cancellation"}` says that the delivered cancellation itself ended the workflow. Without it, a run that was asked to cancel closes with the reason `cleanup_failed`. |
+| `failure` | object | no | `{"interruption": "timeout_cleanup"}` ends a run's timeout cleanup. `{"interruption": "cancellation"}` says that the delivered cancellation itself ended the workflow. Without it, a run that was asked to cancel closes with the reason `cleanup_failed`. Leave it out if a step of the cleanup failed. |
 
 The refusals are `422 invalid_workflow_failure`,
 `422 invalid_activity_failure_identity`,

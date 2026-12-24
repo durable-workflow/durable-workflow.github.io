@@ -576,7 +576,7 @@ entregar no aplaza este cierre.
 | `exception` | objeto | no | Un fallo estructurado: `class`, `type`, `message` y otros miembros. |
 | `failed_step_sequence` | entero ≥ 1 | con `failed_activity_execution_id` | El paso de actividad cuyo fallo no capturado hizo fallar la ejecución. |
 | `failed_activity_execution_id` | cadena | con `failed_step_sequence` | |
-| `failure` | objeto | no | `{"interruption": "timeout_cleanup"}` termina la limpieza por timeout de una ejecución. `{"interruption": "cancellation"}` indica que la propia cancelación entregada terminó el workflow. Sin ello, una ejecución cuya cancelación se pidió se cierra con el motivo `cleanup_failed`. |
+| `failure` | objeto | no | `{"interruption": "timeout_cleanup"}` termina la limpieza por timeout de una ejecución. `{"interruption": "cancellation"}` indica que la propia cancelación entregada terminó el workflow. Sin ello, una ejecución cuya cancelación se pidió se cierra con el motivo `cleanup_failed`. No lo envíes si falló un paso de la limpieza. |
 
 Los rechazos son `422 invalid_workflow_failure`,
 `422 invalid_activity_failure_identity`,

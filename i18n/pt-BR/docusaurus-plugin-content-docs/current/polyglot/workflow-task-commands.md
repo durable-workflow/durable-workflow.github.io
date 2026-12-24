@@ -572,7 +572,7 @@ sinal não entregue não adia esse fechamento.
 | `exception` | objeto | não | Uma falha estruturada: `class`, `type`, `message` e outros membros. |
 | `failed_step_sequence` | inteiro ≥ 1 | com `failed_activity_execution_id` | O passo de atividade cuja falha não tratada fez a execução falhar. |
 | `failed_activity_execution_id` | string | com `failed_step_sequence` | |
-| `failure` | objeto | não | `{"interruption": "timeout_cleanup"}` encerra a limpeza de timeout de uma execução. `{"interruption": "cancellation"}` diz que o próprio cancelamento entregue terminou o workflow. Sem isso, uma execução cujo cancelamento foi pedido é encerrada com o motivo `cleanup_failed`. |
+| `failure` | objeto | não | `{"interruption": "timeout_cleanup"}` encerra a limpeza de timeout de uma execução. `{"interruption": "cancellation"}` diz que o próprio cancelamento entregue terminou o workflow. Sem isso, uma execução cujo cancelamento foi pedido é encerrada com o motivo `cleanup_failed`. Não o envie se uma etapa da limpeza falhou. |
 
 As recusas são `422 invalid_workflow_failure`,
 `422 invalid_activity_failure_identity`,

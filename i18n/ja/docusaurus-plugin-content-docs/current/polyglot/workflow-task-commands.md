@@ -384,7 +384,7 @@ Worker 機能 `memo_upserts` が必要です。メモが保持できるのは最
 | `exception` | object | いいえ | 構造化された失敗。`class`、`type`、`message` とほかのメンバー。 |
 | `failed_step_sequence` | 1以上の整数 | `failed_activity_execution_id` がある場合 | 捕捉されなかった失敗によって実行を失敗させたアクティビティのステップ。 |
 | `failed_activity_execution_id` | string | `failed_step_sequence` がある場合 | |
-| `failure` | object | いいえ | `{"interruption": "timeout_cleanup"}` は実行のタイムアウトクリーンアップを終了する。`{"interruption": "cancellation"}` は、届いたキャンセルそのものがワークフローを終了させたことを示す。これがないと、キャンセルを要求された実行は理由 `cleanup_failed` で閉じる。 |
+| `failure` | object | いいえ | `{"interruption": "timeout_cleanup"}` は実行のタイムアウトクリーンアップを終了する。`{"interruption": "cancellation"}` は、届いたキャンセルそのものがワークフローを終了させたことを示す。これがないと、キャンセルを要求された実行は理由 `cleanup_failed` で閉じる。クリーンアップのステップが失敗した場合は送らない。 |
 
 拒否は `422 invalid_workflow_failure`、`422 invalid_activity_failure_identity`、`422 invalid_workflow_failure_interruption`、`409 cancellation_interruption_not_active`、`409 timeout_cleanup_interruption_not_active`、`409 timeout_cleanup_not_supported` です。
 

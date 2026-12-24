@@ -588,7 +588,7 @@ expirée. Un signal non livré ne diffère pas cette fermeture.
 | `exception` | objet | non | Un échec structuré : `class`, `type`, `message` et d'autres membres. |
 | `failed_step_sequence` | entier ≥ 1 | avec `failed_activity_execution_id` | L'étape d'activité dont l'échec non intercepté a fait échouer l'exécution. |
 | `failed_activity_execution_id` | chaîne | avec `failed_step_sequence` | |
-| `failure` | objet | non | `{"interruption": "timeout_cleanup"}` met fin au nettoyage après expiration d'une exécution. `{"interruption": "cancellation"}` indique que l'annulation remise a elle-même mis fin au workflow. Sans cela, une exécution dont l'annulation a été demandée se ferme avec la raison `cleanup_failed`. |
+| `failure` | objet | non | `{"interruption": "timeout_cleanup"}` met fin au nettoyage après expiration d'une exécution. `{"interruption": "cancellation"}` indique que l'annulation remise a elle-même mis fin au workflow. Sans cela, une exécution dont l'annulation a été demandée se ferme avec la raison `cleanup_failed`. Ne l'envoyez pas si une étape du nettoyage a échoué. |
 
 Les refus sont `422 invalid_workflow_failure`,
 `422 invalid_activity_failure_identity`,

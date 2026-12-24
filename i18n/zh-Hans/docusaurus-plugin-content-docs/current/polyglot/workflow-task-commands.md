@@ -384,7 +384,7 @@ workflow_memo_updates_unavailable`。
 | `exception` | 对象 | 否 | 结构化失败：`class`、`type`、`message` 及其他成员。 |
 | `failed_step_sequence` | 整数 ≥ 1 | 与 `failed_activity_execution_id` 一起 | 其未捕获的失败导致运行失败的活动步骤。 |
 | `failed_activity_execution_id` | 字符串 | 与 `failed_step_sequence` 一起 | |
-| `failure` | 对象 | 否 | `{"interruption": "timeout_cleanup"}` 结束运行的超时清理。`{"interruption": "cancellation"}` 表示是送达的取消本身结束了工作流。没有它时，已被请求取消的运行会以原因 `cleanup_failed` 关闭。 |
+| `failure` | 对象 | 否 | `{"interruption": "timeout_cleanup"}` 结束运行的超时清理。`{"interruption": "cancellation"}` 表示是送达的取消本身结束了工作流。没有它时，已被请求取消的运行会以原因 `cleanup_failed` 关闭。如果清理的某个步骤失败，请不要发送它。 |
 
 拒绝为 `422 invalid_workflow_failure`、`422 invalid_activity_failure_identity`、`422 invalid_workflow_failure_interruption`、`409 cancellation_interruption_not_active`、`409 timeout_cleanup_interruption_not_active` 和 `409 timeout_cleanup_not_supported`。
 
