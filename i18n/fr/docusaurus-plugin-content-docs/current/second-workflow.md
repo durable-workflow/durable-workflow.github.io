@@ -53,6 +53,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"log"
@@ -135,7 +136,7 @@ func main() {
 	defer stop()
 	w := worker.New(&registry, worker.Config{
 		Endpoint: "http://localhost:8080", Token: "dev-token",
-		TaskQueue: "orders", WorkerID: "orders-worker-1",
+		TaskQueue: "orders", WorkerID: "orders-" + rand.Text(),
 	})
 	fmt.Println("The worker is running. Stop it with Ctrl+C.")
 	if err := w.Run(ctx); err != nil && ctx.Err() == nil {

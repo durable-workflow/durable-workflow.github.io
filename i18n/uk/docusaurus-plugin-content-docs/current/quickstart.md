@@ -164,7 +164,7 @@ func main() {
 
 	w := worker.New(&registry, worker.Config{
 		Endpoint: endpoint, Token: token, TaskQueue: taskQueue,
-		WorkerID: "quickstart-go-worker",
+		WorkerID: "quickstart-" + rand.Text(),
 	})
 	go func() {
 		if err := w.Run(ctx); err != nil && ctx.Err() == nil {

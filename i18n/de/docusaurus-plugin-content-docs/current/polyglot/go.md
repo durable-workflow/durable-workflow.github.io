@@ -42,6 +42,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"log"
@@ -97,16 +98,12 @@ func main() {
 	); err != nil {
 		log.Fatal(err)
 	}
-	host, err := os.Hostname()
-	if err != nil {
-		log.Fatal(err)
-	}
 	w := worker.New(&registry, worker.Config{
 		Endpoint:  os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
 		Token:     os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 		Namespace: os.Getenv("DURABLE_WORKFLOW_NAMESPACE"), // "default" if empty
 		TaskQueue: "orders",
-		WorkerID:  "orders-" + host,
+		WorkerID:  "orders-" + rand.Text(),
 	})
 	if err := w.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		log.Fatal(err)
@@ -146,9 +143,9 @@ wartet auf ihr Ergebnis.
   `dw.Activity` und so weiter festlegen. Es zählt der Name. Sie können die
   Go-Funktion umbenennen, und ein Worker in einer anderen Sprache kann denselben
   Namen verwenden.
-- **`WorkerID`:** Jeder laufende Prozess braucht eine eigene. Laufen zwei Worker
-  auf einem Rechner, ergänzen Sie den Hostnamen um etwas Eindeutiges. Haben zwei
-  Prozesse dieselbe ID, stören sie gegenseitig ihre Aktivitäten.
+- **`WorkerID`:** Jeder laufende Prozess braucht eine eigene, deshalb endet diese
+  mit einem zufälligen Text. Registriert ein zweiter Prozess dieselbe ID, beendet
+  sich der erste mit einem Fehler.
 - **Wie viel gleichzeitig läuft:** standardmäßig zehn Workflow-Tasks und zehn
   Aktivitäten.
 - **Beenden:** Bei SIGTERM oder Strg+C nimmt der Worker keine neuen Tasks mehr

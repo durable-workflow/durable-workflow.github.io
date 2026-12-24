@@ -42,6 +42,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"log"
@@ -97,16 +98,12 @@ func main() {
 	); err != nil {
 		log.Fatal(err)
 	}
-	host, err := os.Hostname()
-	if err != nil {
-		log.Fatal(err)
-	}
 	w := worker.New(&registry, worker.Config{
 		Endpoint:  os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
 		Token:     os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 		Namespace: os.Getenv("DURABLE_WORKFLOW_NAMESPACE"), // "default" if empty
 		TaskQueue: "orders",
-		WorkerID:  "orders-" + host,
+		WorkerID:  "orders-" + rand.Text(),
 	})
 	if err := w.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		log.Fatal(err)
@@ -145,9 +142,9 @@ son résultat.
   jour a un nom et des types Go, définis une seule fois avec `dw.Workflow`,
   `dw.Activity`, etc. C’est le nom qui compte. Vous pouvez renommer la fonction
   Go, et un worker dans un autre langage peut utiliser le même nom.
-- **`WorkerID` :** chaque processus en cours a besoin du sien. Avec deux workers
-  sur une même machine, ajoutez autre chose au nom d’hôte. Si deux processus
-  partagent un ID, chacun perturbe les activités de l’autre.
+- **`WorkerID` :** chaque processus en cours a besoin du sien ; celui-ci se termine
+  donc par un texte aléatoire. Si un second processus enregistre le même ID, le
+  premier s’arrête avec une erreur.
 - **Ce qui s’exécute en même temps :** dix tâches de workflow et dix activités
   par défaut.
 - **Arrêt :** après un SIGTERM ou Ctrl+C, le worker n’accepte plus de nouvelles

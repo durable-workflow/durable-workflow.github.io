@@ -40,6 +40,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"log"
@@ -95,16 +96,12 @@ func main() {
 	); err != nil {
 		log.Fatal(err)
 	}
-	host, err := os.Hostname()
-	if err != nil {
-		log.Fatal(err)
-	}
 	w := worker.New(&registry, worker.Config{
 		Endpoint:  os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
 		Token:     os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 		Namespace: os.Getenv("DURABLE_WORKFLOW_NAMESPACE"), // "default" if empty
 		TaskQueue: "orders",
-		WorkerID:  "orders-" + host,
+		WorkerID:  "orders-" + rand.Text(),
 	})
 	if err := w.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		log.Fatal(err)
@@ -141,8 +138,8 @@ func start(ctx context.Context) error {
 - **Names:** every workflow, activity, signal, query and update has a name and Go types, set once with
   `dw.Workflow`, `dw.Activity` and so on. The name is what counts. You can rename the Go function, and a
   worker in another language can use the same name.
-- **`WorkerID`:** each running process needs its own. With two workers on one machine, add something else to
-  the host name. If two processes share an ID, they interfere with each other's activities.
+- **`WorkerID`:** each running process needs its own, so this one ends in random text. If a second process
+  registers the same ID, the first one stops with an error.
 - **How much runs at once:** ten workflow tasks and ten activities by default.
 - **Stopping:** on SIGTERM or Ctrl+C, the worker takes no new tasks and gives the running ones 20 seconds to
   finish. Give your container a little longer before it is killed.
