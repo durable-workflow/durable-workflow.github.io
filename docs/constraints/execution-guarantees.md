@@ -37,8 +37,9 @@ Without a [limit](../defining-workflows/activities.md#options) an activity alway
 attempts left. A worker that signs off while it holds an activity has the same
 effect as a lost one, with `worker_deregistered`.
 
-Give every running worker its own `worker_id`. Two processes with the same ID
-disturb each other's activities.
+Give every running worker its own `worker_id`. If a second process
+registers the same ID, the first one loses its workflow tasks, and an SDK's worker
+stops with an error.
 
 ## Make an activity safe to repeat {#activity-execution-is-at-least-once}
 

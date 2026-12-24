@@ -38,8 +38,9 @@ Sans [limite](../defining-workflows/activities.md#options), il reste toujours de
 à une activité. Un worker qui se désinscrit alors qu’il détient une activité a le même effet
 qu’un worker perdu, avec `worker_deregistered`.
 
-Donnez à chaque worker en marche son propre `worker_id`. Deux processus qui ont
-le même identifiant perturbent mutuellement leurs activités.
+Donnez à chaque worker en marche son propre `worker_id`. Si un second
+processus enregistre le même identifiant, le premier perd ses tâches de workflow, et
+le worker d’un SDK s’arrête avec une erreur.
 
 ## Rendre une activité répétable sans risque {#activity-execution-is-at-least-once}
 

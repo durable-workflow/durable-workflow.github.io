@@ -241,7 +241,7 @@ func main() {
 		log.Fatal(err)
 	}
 	w := worker.New(&registry, worker.Config{
-		Endpoint: endpoint, Token: token, TaskQueue: queue, WorkerID: "orders-go-1",
+		Endpoint: endpoint, Token: token, TaskQueue: queue, WorkerID: "orders-" + rand.Text(),
 	})
 	go func() {
 		if err := w.Run(ctx); err != nil && ctx.Err() == nil {

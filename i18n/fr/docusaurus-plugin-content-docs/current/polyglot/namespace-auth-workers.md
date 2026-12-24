@@ -179,8 +179,9 @@ L'inscription est propre à l'espace de noms, donc le tuple
 `(namespace, worker_id)` identifie l'enregistrement du worker. La `task_queue`
 inscrite doit correspondre aux futures interrogations de cet identifiant worker.
 
-Un `worker_id` appartient à un seul processus en cours d’exécution. Deux processus
-actifs qui partagent un ID perturbent mutuellement leurs activités : donnez à chacun le sien.
+Un `worker_id` appartient à un seul processus en cours d’exécution. Si un second
+processus enregistre le même ID, le serveur refuse les heartbeats et les résultats de workflow
+du premier : donnez à chacun le sien.
 
 ```bash
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \

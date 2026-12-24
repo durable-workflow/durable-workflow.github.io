@@ -173,8 +173,9 @@ namespace: вони визначають namespace у маршруті або т
 до namespace, тому пара `(namespace, worker_id)` ідентифікує запис worker.
 Зареєстрована `task_queue` має відповідати подальшим poll-запитам цього worker.
 
-`worker_id` належить одному живому процесу. Два запущені процеси з однаковим ID
-заважають activity один одного, тож давайте кожному власний.
+`worker_id` належить одному живому процесу. Якщо другий процес зареєструє той
+самий ID, сервер відхилятиме heartbeat-и та результати workflow першого, тож давайте
+кожному власний.
 
 ```bash
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \

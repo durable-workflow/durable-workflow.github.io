@@ -170,8 +170,9 @@ Every worker process must register before polling. Registration is namespaced,
 so the tuple `(namespace, worker_id)` identifies the worker record. The
 registered `task_queue` must match future poll requests for that worker id.
 
-A `worker_id` belongs to one live process. Two running processes that share an
-ID interfere with each other's activities, so give each its own.
+A `worker_id` belongs to one live process. If a second process
+registers the same ID, the Server refuses the first one's heartbeats and workflow
+results, so give each its own.
 
 ```bash
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \

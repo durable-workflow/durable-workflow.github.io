@@ -46,4 +46,10 @@ Conserva las claves antiguas mientras algún historial, objeto externo o copia d
 
 La protección abarca entradas y resultados duraderos de workflows y actividades normales, resultados de efectos secundarios registrados y valores de señales, actualizaciones y consultas ejecutadas por workers. Las ejecuciones hijas y las continuaciones como una nueva ejecución heredan la protección. El almacenamiento externo recibe texto cifrado. Las herramientas de operación pueden indicar que un valor está protegido.
 
-Los identificadores, nombres, espacios de nombres, colas, campos de búsqueda, campos de memo y mensajes de error de la aplicación siguen visibles. Los detalles de heartbeat, los checkpoints y la entrada administrada quedan fuera de este alcance. Evita incluir datos sensibles en esos campos y en los registros.
+Los identificadores, nombres, espacios de nombres, colas, campos de búsqueda, campos de memo y mensajes de error de la aplicación siguen visibles. Los detalles de un error o de un heartbeat no se envían, y el worker lo registra una vez en el log. La entrada administrada queda fuera de este alcance. Evita incluir datos sensibles en esos campos y en los registros.
+
+Algunos pasos no están cubiertos, porque el código del workflow escribe en ellos valores que seguirían siendo legibles. Con la protección activada, un workflow falla en cuanto ejecuta una actividad local, envía una señal a otro workflow, llama a una operación de Nexus, escribe en un flujo de workflow o lee de un flujo de mensajes. El error indica el paso. El código del workflow no puede capturarlo, así que una saga no deshace los pasos anteriores. Cuando un workflow cancela uno de sus ámbitos, el worker omite el motivo y lo registra una vez en el log.
+
+El motivo que da un cliente al cancelar un workflow no se cifra, porque los operadores lo ven en Waterline y `dw`.
+
+Si hay workflows en ejecución cuando activas la protección, permite que los workers lean payloads sin cifrar hasta que esos workflows terminen. La guía de tu SDK indica la opción. Los pasos que dieron antes siguen siendo válidos, y un flujo de mensajes que ya leyeron continúa.

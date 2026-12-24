@@ -36,6 +36,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"log"
@@ -91,16 +92,12 @@ func main() {
 	); err != nil {
 		log.Fatal(err)
 	}
-	host, err := os.Hostname()
-	if err != nil {
-		log.Fatal(err)
-	}
 	w := worker.New(&registry, worker.Config{
 		Endpoint:  os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
 		Token:     os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 		Namespace: os.Getenv("DURABLE_WORKFLOW_NAMESPACE"), // "default" if empty
 		TaskQueue: "orders",
-		WorkerID:  "orders-" + host,
+		WorkerID:  "orders-" + rand.Text(),
 	})
 	if err := w.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		log.Fatal(err)
@@ -135,7 +132,7 @@ func start(ctx context.Context) error {
 `go run .` で Worker が起動します。`go run . start` は注文を開始し、その結果を待ちます。
 
 - **名前：** ワークフロー、アクティビティ、シグナル、クエリ、更新には、それぞれ名前と Go の型があり、`dw.Workflow` や `dw.Activity` などで一度だけ定義します。識別に使われるのは名前です。Go の関数名は変更でき、別の言語の Worker も同じ名前を使えます。
-- **`WorkerID`：** 実行中のプロセスごとに別の ID が必要です。1 台のマシンで 2 つの Worker を動かす場合は、ホスト名に別の文字列を付け加えてください。2 つのプロセスが同じ ID を使うと、互いのアクティビティを妨げます。
+- **`WorkerID`：** 実行中のプロセスごとに別の ID が必要なので、この例では末尾にランダムな文字列を付けています。2 つ目のプロセスが同じ ID を登録すると、最初のプロセスはエラーで停止します。
 - **同時に実行される数：** 既定では、ワークフロータスクが 10 個、アクティビティが 10 個です。
 - **停止：** SIGTERM または Ctrl+C を受けると、Worker は新しいタスクの受け付けをやめ、実行中のタスクが終わるまで 20 秒間待ちます。コンテナが強制終了されるまでの時間は、これより少し長くしてください。
 

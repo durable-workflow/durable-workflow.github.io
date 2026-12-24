@@ -39,8 +39,9 @@ Ohne [Limit](../defining-workflows/activities.md#options) hat eine Aktivität im
 Versuche übrig. Meldet sich ein Worker ab, während er eine Aktivität hält, wirkt das wie
 ein verlorener Worker, mit `worker_deregistered`.
 
-Geben Sie jedem laufenden Worker eine eigene `worker_id`. Zwei Prozesse mit
-derselben ID stören sich gegenseitig bei ihren Aktivitäten.
+Geben Sie jedem laufenden Worker eine eigene `worker_id`. Registriert
+ein zweiter Prozess dieselbe ID, verliert der erste seine Workflow-Tasks, und
+der Worker eines SDK beendet sich mit einem Fehler.
 
 ## Eine Aktivität gefahrlos wiederholbar machen {#activity-execution-is-at-least-once}
 

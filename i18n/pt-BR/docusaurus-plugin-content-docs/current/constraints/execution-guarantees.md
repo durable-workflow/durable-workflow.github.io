@@ -38,8 +38,9 @@ Sem um [limite](../defining-workflows/activities.md#options), uma atividade semp
 tentativas restantes. Um worker que cancela o próprio registro enquanto mantém uma atividade
 tem o mesmo efeito de um worker perdido, com `worker_deregistered`.
 
-Dê a cada worker em execução seu próprio `worker_id`. Dois processos com o mesmo
-ID interferem nas atividades um do outro.
+Dê a cada worker em execução seu próprio `worker_id`. Se um segundo
+processo registrar o mesmo ID, o primeiro perde suas tarefas de workflow, e o
+worker de um SDK para com um erro.
 
 ## Torne uma atividade segura para repetir {#activity-execution-is-at-least-once}
 

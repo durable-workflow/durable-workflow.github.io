@@ -36,6 +36,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"log"
@@ -91,16 +92,12 @@ func main() {
 	); err != nil {
 		log.Fatal(err)
 	}
-	host, err := os.Hostname()
-	if err != nil {
-		log.Fatal(err)
-	}
 	w := worker.New(&registry, worker.Config{
 		Endpoint:  os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
 		Token:     os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 		Namespace: os.Getenv("DURABLE_WORKFLOW_NAMESPACE"), // "default" if empty
 		TaskQueue: "orders",
-		WorkerID:  "orders-" + host,
+		WorkerID:  "orders-" + rand.Text(),
 	})
 	if err := w.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		log.Fatal(err)
@@ -135,7 +132,7 @@ func start(ctx context.Context) error {
 `go run .` 启动 Worker，`go run . start` 启动一个订单并等待其结果。
 
 - **名称：** 每个工作流、活动、信号、查询和更新都有名称和 Go 类型，只需用 `dw.Workflow`、`dw.Activity` 等定义一次。起作用的是名称。你可以重命名 Go 函数，用其他语言编写的 Worker 也可以使用同一个名称。
-- **`WorkerID`：** 每个正在运行的进程都需要自己的 ID。如果一台机器上有两个 Worker，请在主机名后再加上其他内容。如果两个进程使用同一个 ID，它们会干扰彼此的活动。
+- **`WorkerID`：** 每个正在运行的进程都需要自己的 ID，因此这里的 ID 以随机文本结尾。如果第二个进程注册了相同的 ID，第一个进程会报错并停止。
 - **同时运行的数量：** 默认为十个工作流任务和十个活动。
 - **停止：** 收到 SIGTERM 或 Ctrl+C 后，Worker 不再接收新任务，并给正在执行的任务 20 秒来完成。请为容器留出稍长一些的时间，再强制终止它。
 

@@ -32,7 +32,7 @@ Worker 只能在有限的时间内持有任务，并在工作期间不断延长�
 
 没有[限制](../defining-workflows/activities.md#options)时，活动总是还有剩余尝试。如果 Worker 在持有活动时注销，效果与 Worker 丢失相同，原因为 `worker_deregistered`。
 
-请为每个运行中的 Worker 设置各自的 `worker_id`。两个使用同一 ID 的进程会干扰彼此的活动。
+请为每个运行中的 Worker 设置各自的 `worker_id`。如果第二个进程注册了相同的 ID，第一个进程会失去它的工作流任务，SDK 的 Worker 会报错并停止。
 
 ## 让活动可以安全地重复 {#activity-execution-is-at-least-once}
 
