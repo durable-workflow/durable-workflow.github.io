@@ -401,7 +401,7 @@ Quedan para una tarea posterior:
 - una señal que todavía no toma nada en la ejecución;
 - una actualización para la que el worker que reclama no tiene manejador, y lo que llegó después de ella;
 - lo que llegó después de un límite de tiempo, mientras un mensaje anterior aún pueda terminar esa espera a tiempo;
-- lo que queda después de 1000 mensajes;
+- lo que queda después de 200 mensajes; lo recibe la siguiente tarea, en el mismo orden;
 - una actualización que llegó después de que el workflow recibiera su cancelación. Se cierra con la ejecución.
 
 **Responde a cada actualización.** Una actualización con `UpdateApplied` y sin `UpdateCompleted` está abierta. El worker ejecuta su manejador y la responde con [`complete_update`](./workflow-task-commands.md#complete_update) o [`fail_update`](./workflow-task-commands.md#fail_update). El workflow continúa en la misma finalización. Si el worker muere o hace fallar la tarea, el siguiente worker encuentra las mismas actualizaciones aplicadas y abiertas.

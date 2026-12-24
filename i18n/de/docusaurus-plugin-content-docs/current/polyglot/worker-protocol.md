@@ -535,7 +535,7 @@ Für einen späteren Task bleiben:
   eintraf;
 - was nach einer Zeitgrenze eintraf, solange eine frühere Nachricht diese
   Warteoperation noch rechtzeitig beenden kann;
-- was nach 1000 Nachrichten übrig ist;
+- was nach 200 Nachrichten übrig ist; der nächste Task bekommt es, in derselben Reihenfolge;
 - ein Update, das eintraf, nachdem der Workflow seinen Abbruch erhalten hatte. Es
   schließt mit dem Lauf.
 

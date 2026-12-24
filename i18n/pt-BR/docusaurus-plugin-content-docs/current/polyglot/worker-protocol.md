@@ -556,7 +556,7 @@ Ficam para uma tarefa posterior:
   depois dela;
 - o que chegou depois de um limite de tempo, enquanto uma mensagem anterior ainda pode
   encerrar essa espera a tempo;
-- o que sobra depois de 1000 mensagens;
+- o que sobra depois de 200 mensagens; a próxima tarefa o recebe, na mesma ordem;
 - uma atualização que chegou depois que o workflow recebeu seu cancelamento. Ela é encerrada
   com a execução.
 

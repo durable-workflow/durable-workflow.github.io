@@ -570,7 +570,7 @@ Restent pour une tâche ultérieure :
   est arrivé après elle ;
 - ce qui est arrivé après un délai limite, tant qu'un message antérieur peut encore
   terminer cette attente à temps ;
-- ce qui reste après 1000 messages ;
+- ce qui reste après 200 messages ; la tâche suivante le reçoit, dans le même ordre ;
 - une mise à jour arrivée après que le workflow a reçu son annulation. Elle se ferme avec
   l'exécution.
 

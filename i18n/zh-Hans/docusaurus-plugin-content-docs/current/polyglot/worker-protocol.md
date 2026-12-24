@@ -401,7 +401,7 @@ Worker 从任务的历史中读取它们。任务的其他字段都不指明信�
 - 运行中尚无任何内容接收的信号；
 - 认领任务的 Worker 没有相应处理器的更新，以及在它之后到达的内容；
 - 在时限之后到达的内容，只要更早的消息仍可能按时结束该等待；
-- 1000 条消息之后剩余的内容；
+- 200 条消息之后剩余的内容；下一个任务会按相同顺序收到它们；
 - 在工作流收到其取消之后到达的更新。它会随运行一起关闭。
 
 **应答每个更新。** 有 `UpdateApplied` 而没有 `UpdateCompleted` 的更新是打开的。Worker 运行其处理器，并以 [`complete_update`](./workflow-task-commands.md#complete_update) 或 [`fail_update`](./workflow-task-commands.md#fail_update) 应答。工作流在同一次完成中继续。如果 Worker 停止运行或使任务失败，下一个 Worker 会看到同样的更新处于已应用且打开的状态。
