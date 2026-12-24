@@ -31,10 +31,12 @@ description: Обмеження для кожного запуску, які Dur
 Значення `0` або менше вимикає відповідне обмеження. Memo та search attributes також мають фіксовані обмеження, описані
 нижче.
 
-Історія одного запуску не обмежена. Server рекомендує
-[continue-as-new](../features/continue-as-new.md) після 10 000 подій
-(`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) або 5 MiB історії
-(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`).
+Запуск зупиняється на 10 000 подій в історії: після цього його можна лише зупинити
+через `terminate`. Server рекомендує
+[continue-as-new](../features/continue-as-new.md) на тій самій кількості
+(`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) або на 5 MiB історії
+(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Продовжуйте раніше, після фіксованої
+кількості кроків; див. [Бюджет історії](../features/continue-as-new.md#history-budget).
 
 ## Застосування {#enforcement}
 

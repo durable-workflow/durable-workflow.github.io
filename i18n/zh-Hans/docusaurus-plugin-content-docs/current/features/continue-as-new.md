@@ -215,14 +215,29 @@ Server 会拒绝该命令，当前运行保持打开，Worker 会通过工作流
 
 ## 历史预算 {#history-budget}
 
-Server 不限制运行历史的大小，但大型历史会让每个工作流任务的加载和重放都变慢。
+运行在历史达到 10,000 个事件时就无法继续。当工作流任务开始时的事件数超过这个数量，
+Server 会拒绝之后的每一个步骤，也会拒绝完成和继续为新运行。此后该运行会一直处于打开状态，
+直到你用 `terminate` 终止它。大型历史还会让每个工作流任务的加载和重放都变慢。
+
 运行详情会报告 `history_event_count`、`history_size_bytes`、`history_fan_out`
 和 `history_budget_pressure`。当达到 8,000 个事件、4 MiB 历史或 160 的扇出时，
 压力变为 `approaching`；当达到 10,000 个事件、5 MiB 或 200 的扇出时
 （以先到者为准），建议继续为新运行。Waterline 会标记处于压力下的运行。
 
-保持在预算之内的可移植方式就是示例中的做法：在工作流代码中统计迭代次数，
-并在达到固定次数后继续为新运行，这个次数应保证单个运行远低于阈值。
+Server 的建议同样在 10,000 个事件时才出现，这已经太晚了。请采用示例中的做法：在工作流代码中计数，
+并在达到固定次数后继续为新运行，这个次数应保证单个运行远低于 10,000 个事件。
+
+**处理大量消息的工作流应在处理大约 500 条之后继续为新运行。** 每条消息都会增加若干事件：
+
+| 工作流对每条消息所做的事 | 事件数 |
+| --- | --- |
+| 等待信号 | 4 到 5 |
+| 从消息流读取 | 5 到 6 |
+| 使用条件和时间限制，等待信号处理程序运行完 | 7 |
+| 使用条件和时间限制，等待更新处理程序运行完 | 8 |
+| 另外调用一个活动 | 再加 3 |
+
+工作流尚未读取的消息会转到新的运行。
 
 Rust SDK 还会把 Server 针对当前工作流任务给出的数据暴露出来：
 `ctx.history_budget()` 返回事件数、大小、压力以及一个
@@ -233,15 +248,15 @@ Rust SDK 还会把 Server 针对当前工作流任务给出的数据暴露出来
 Go、PHP、Python 和 TypeScript SDK 则改为记录读取到的值。
 它们都返回当前任务的相同数据，把它们作为 `durable-workflow.history-budget`
 副作用记录到历史中，并在每次重放时返回记录的值。循环可以在每次迭代时检查
-该建议，并在重放时仍然在同一位置继续为新运行。每次调用会记录一个事件；
+事件数，并在重放时仍然在同一位置继续为新运行。每次调用会记录一个事件；
 如果重放时在记录读取值的位置发现了不同的副作用，则会以非确定性错误失败。
 
 | SDK | 读取预算 | 何时继续 |
 | --- | --- | --- |
-| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
-| PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
-| Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
-| TypeScript | `const budget = await ctx.historyBudget();` | `budget.continueAsNewRecommended` |
+| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.EventCount >= 5000` |
+| PHP | `$context->historyBudget()` | `eventCount >= 5000` |
+| Python | `budget = yield ctx.history_budget()` | `budget.event_count >= 5000` |
+| TypeScript | `const budget = await ctx.historyBudget();` | `budget.eventCount >= 5000` |
 
 在 Go 中：
 
@@ -250,7 +265,7 @@ budget, err := workflow.GetHistoryBudget(ctx)
 if err != nil {
 	return "", err
 }
-if budget.ContinueAsNewRecommended {
+if budget.EventCount >= 5000 {
 	return "", workflow.ContinueAsNew(ctx, feed)
 }
 ```

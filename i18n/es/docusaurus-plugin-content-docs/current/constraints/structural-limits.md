@@ -32,10 +32,13 @@ Un valor de `0` o inferior desactiva ese límite. El
 memo y los atributos de búsqueda también tienen los topes fijos que se describen
 abajo.
 
-El historial por ejecución no tiene tope. El Server recomienda
-[continue-as-new](../features/continue-as-new.md) a partir de 10.000 eventos
-(`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) o 5 MiB de historial
-(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`).
+Una ejecución se detiene a los 10.000 eventos de historial: después solo se puede
+terminar con `terminate`. El Server recomienda
+[continue-as-new](../features/continue-as-new.md) en ese mismo número
+(`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) o con 5 MiB de historial
+(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Continúa antes, tras un número fijo
+de pasos; consulta
+[Presupuesto de historial](../features/continue-as-new.md#history-budget).
 
 ## Aplicación {#enforcement}
 

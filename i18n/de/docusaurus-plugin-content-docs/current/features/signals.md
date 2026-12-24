@@ -484,6 +484,9 @@ gesehen hat. Schlägt er fehl oder wird er abgebrochen, werden solche Signale al
 `SignalRejected` aufgezeichnet. Nach [Continue-as-new](./continue-as-new.md)
 gehen sie an den neuen Lauf.
 
+Ein Workflow, der viele Signale abarbeitet, sollte nach etwa 500 davon als neuer
+Lauf fortsetzen; siehe [Historienbudget](./continue-as-new.md#history-budget).
+
 ## Den Inhalt eines Signals ändern {#evolve-a-signal-payload}
 
 Offene Workflows haben alte Signale in ihrer Historie, und neuer Code liest sie

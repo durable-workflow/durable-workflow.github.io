@@ -326,6 +326,10 @@ Verbrauchte Nachrichten bleiben in der Historie des alten Laufs. Der erste
 Empfang des neuen Laufs gibt die nächste noch nicht verbrauchte Nachricht
 zurück. Siehe [Als neuer Lauf fortsetzen](./continue-as-new.md).
 
+Ein Workflow, der viele Nachrichten abarbeitet, sollte nach etwa 500 davon als
+neuer Lauf fortsetzen; siehe
+[Historienbudget](./continue-as-new.md#history-budget).
+
 ## Strom-Code sicher ändern {#stream-upgrades}
 
 Der Name eines Stroms ist Teil des Vertrags zwischen dem Workflow und seinen

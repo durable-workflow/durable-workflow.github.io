@@ -29,10 +29,13 @@ description: Durable Workflow Server が実行ごとに保留中の作業、ペ�
 値を `0` 以下にすると、その制限は無効になります。メモと検索属性には、以下で説明する
 固定の上限もあります。
 
-実行ごとの履歴には上限がありません。Server は、10,000 イベント
+実行は履歴が 10,000 イベントになると先へ進めなくなり、その後は `terminate` で終了させる
+ことしかできません。Server は、同じイベント数
 （`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`）または 5 MiB の履歴
 （`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`）で
-[continue-as-new](../features/continue-as-new.md) を推奨します。
+[continue-as-new](../features/continue-as-new.md) を推奨します。それより早く、一定のステップ数の
+後で継続してください。[履歴の使用量上限](../features/continue-as-new.md#history-budget)を参照して
+ください。
 
 ## 適用 {#enforcement}
 

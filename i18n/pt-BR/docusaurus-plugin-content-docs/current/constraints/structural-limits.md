@@ -31,10 +31,13 @@ atual e o limite configurado.
 Um valor de `0` ou menor desativa esse limite. Memo e atributos de busca também têm os limites fixos
 abaixo.
 
-O histórico por execução não tem limite. O Server recomenda
-[continue-as-new](../features/continue-as-new.md) aos 10.000 eventos
+Uma execução para aos 10.000 eventos de histórico: depois disso, só é possível
+encerrá-la com `terminate`. O Server recomenda
+[continue-as-new](../features/continue-as-new.md) nesse mesmo número
 (`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) ou aos 5 MiB de histórico
-(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`).
+(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Continue antes, após um número fixo de
+passos; consulte
+[Orçamento de histórico](../features/continue-as-new.md#history-budget).
 
 ## Imposição {#enforcement}
 

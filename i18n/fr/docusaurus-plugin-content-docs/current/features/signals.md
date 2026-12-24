@@ -485,6 +485,10 @@ pas vus. S’il échoue ou est annulé, les signaux qu’il n’a pas vus sont
 enregistrés comme `SignalRejected`. Après
 [continue-as-new](./continue-as-new.md), ils vont à la nouvelle exécution.
 
+Un workflow qui traite beaucoup de signaux devrait continuer comme nouvelle
+exécution après environ 500 signaux ; consultez
+[Budget d’historique](./continue-as-new.md#history-budget).
+
 ## Modifier le contenu d’un signal {#evolve-a-signal-payload}
 
 Les workflows ouverts ont d’anciens signaux dans leur historique, et le nouveau

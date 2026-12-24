@@ -28,10 +28,11 @@ description: Durable Workflow Server 对每次运行在待处理工作、负载�
 
 值为 `0` 或更小会关闭该项限制。memo 和搜索属性还有下文所述的固定上限。
 
-每次运行的历史没有上限。Server 建议在历史达到 10,000 个事件
-（`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`）或 5 MiB
-（`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`）时使用
-[continue-as-new](../features/continue-as-new.md)。
+运行在历史达到 10,000 个事件时就无法继续，此后只能用 `terminate` 终止它。Server 在同样的事件数
+（`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`）或历史达到 5 MiB
+（`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`）时建议使用
+[continue-as-new](../features/continue-as-new.md)。请在固定的步骤数之后更早地继续为新运行；
+参见[历史预算](../features/continue-as-new.md#history-budget)。
 
 ## 强制执行 {#enforcement}
 

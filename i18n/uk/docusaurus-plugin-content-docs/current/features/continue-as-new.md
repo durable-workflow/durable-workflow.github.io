@@ -228,17 +228,35 @@ Server відхиляє команду, поточний запуск залиш
 
 ## Бюджет історії {#history-budget}
 
-Server не обмежує історію запуску, але велика історія сповільнює завантаження
-та replay кожного workflow task. Деталі запуску повідомляють
+Запуск зупиняється на 10 000 подій в історії. Коли workflow task починається з
+більшою кількістю, Server відхиляє кожен наступний крок, а також завершення й
+continue-as-new. Тоді запуск залишається відкритим, доки ви не зупините його через
+`terminate`. Велика історія також сповільнює завантаження та replay кожного
+workflow task.
+
+Деталі запуску повідомляють
 `history_event_count`, `history_size_bytes`, `history_fan_out` і
 `history_budget_pressure`. Тиск стає `approaching` на 8 000 подій, 4 MiB
 історії або fan-out 160, а continue-as-new рекомендовано на 10 000 подій,
 5 MiB або fan-out 200 — залежно від того, що настане раніше. Waterline
 позначає запуски під тиском.
 
-Переносний спосіб залишатися в межах бюджету — той, що в прикладах: рахуйте
-ітерації в коді workflow і продовжуйте після фіксованої кількості, вибраної
-так, щоб один запуск залишався значно нижче порогів.
+Рекомендація Server з’являється на тих самих 10 000 подій, а це запізно. Робіть
+так, як у прикладах: рахуйте в коді workflow і продовжуйте після фіксованої
+кількості, вибраної так, щоб один запуск залишався значно нижче 10 000 подій.
+
+**Workflow, який опрацьовує багато повідомлень, має виконувати continue-as-new
+приблизно після 500 з них.** Кожне повідомлення додає кілька подій:
+
+| Що workflow робить для кожного повідомлення | Події |
+| --- | --- |
+| Чекає на signal | 4–5 |
+| Читає з потоку повідомлень | 5–6 |
+| Чекає з умовою та обмеженням часу, доки виконається обробник signal | 7 |
+| Чекає з умовою та обмеженням часу, доки виконається обробник update | 8 |
+| Додатково викликає activity | ще 3 |
+
+Повідомлення, яких workflow ще не прочитав, переходять до нового запуску.
 
 Rust SDK також надає показники Server для поточного workflow task:
 `ctx.history_budget()` повертає кількість подій, розмір, тиск і прапорець
@@ -250,17 +268,17 @@ Rust SDK також надає показники Server для поточног
 SDK для Go, PHP, Python і TypeScript натомість записують зчитане значення.
 Кожен із них повертає ті самі показники для поточного task, записує їх в
 історію як side effect `durable-workflow.history-budget` і під час кожного
-replay повертає записане значення. Цикл може перевіряти рекомендацію на кожній
+replay повертає записане значення. Цикл може перевіряти кількість подій на кожній
 ітерації й однаково продовжити в тій самій точці під час replay. Кожен виклик
 записує одну подію, а replay, який знаходить інший side effect там, де було
 записано зчитане значення, завершується помилкою недетермінованості.
 
 | SDK | Як прочитати бюджет | Коли продовжувати |
 | --- | --- | --- |
-| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
-| PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
-| Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
-| TypeScript | `const budget = await ctx.historyBudget();` | `budget.continueAsNewRecommended` |
+| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.EventCount >= 5000` |
+| PHP | `$context->historyBudget()` | `eventCount >= 5000` |
+| Python | `budget = yield ctx.history_budget()` | `budget.event_count >= 5000` |
+| TypeScript | `const budget = await ctx.historyBudget();` | `budget.eventCount >= 5000` |
 
 У Go:
 
@@ -269,7 +287,7 @@ budget, err := workflow.GetHistoryBudget(ctx)
 if err != nil {
 	return "", err
 }
-if budget.ContinueAsNewRecommended {
+if budget.EventCount >= 5000 {
 	return "", workflow.ContinueAsNew(ctx, feed)
 }
 ```

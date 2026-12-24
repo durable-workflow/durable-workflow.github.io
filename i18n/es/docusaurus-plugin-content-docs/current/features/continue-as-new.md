@@ -238,17 +238,35 @@ nunca terminan](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-
 
 ## Presupuesto de historial {#history-budget}
 
-El Server no limita el historial de una ejecución, pero los historiales grandes
-hacen que cada tarea de workflow tarde más en cargarse y en hacer el replay. El
-detalle de la ejecución informa de `history_event_count`, `history_size_bytes`,
+Una ejecución se detiene a los 10.000 eventos de historial. Cuando una tarea de
+workflow empieza con más, el Server rechaza cualquier paso, y también completar y
+continuar como nueva ejecución. La ejecución queda entonces abierta hasta que la
+terminas con `terminate`. Además, los historiales grandes hacen que cada tarea de
+workflow tarde más en cargarse y en hacer el replay.
+
+El detalle de la ejecución informa de `history_event_count`, `history_size_bytes`,
 `history_fan_out` y `history_budget_pressure`. La presión pasa a `approaching` a
 los 8.000 eventos, 4 MiB de historial o un fan-out de 160, y se recomienda
 continuar como nueva ejecución a los 10.000 eventos, 5 MiB o un fan-out de 200,
 lo que ocurra primero. Waterline marca las ejecuciones bajo presión.
 
-La forma portable de mantenerse dentro del presupuesto es la de los ejemplos:
-contar las iteraciones en el código de workflow y continuar tras un número fijo,
-elegido para que una ejecución quede muy por debajo de los umbrales.
+La recomendación del Server llega con esos mismos 10.000 eventos, y eso es
+demasiado tarde. Hazlo como en los ejemplos: cuenta en el código de workflow y
+continúa tras un número fijo, elegido para que una ejecución quede muy por debajo
+de los 10.000 eventos.
+
+**Un workflow que procesa muchos mensajes debería continuar como nueva ejecución
+después de unos 500.** Cada mensaje añade varios eventos:
+
+| Qué hace el workflow con cada mensaje | Eventos |
+| --- | --- |
+| Esperar una señal | De 4 a 5 |
+| Leer de un flujo de mensajes | De 5 a 6 |
+| Esperar con una condición y un límite de tiempo hasta que se ejecute un manejador de señal | 7 |
+| Esperar con una condición y un límite de tiempo hasta que se ejecute un manejador de update | 8 |
+| Llamar además a una actividad | 3 más |
+
+Los mensajes que el workflow aún no ha leído pasan a la nueva ejecución.
 
 El SDK de Rust también expone las cifras del Server para la tarea de workflow
 actual: `ctx.history_budget()` devuelve el número de eventos, el tamaño, la
@@ -260,16 +278,16 @@ ejecución.
 
 Los SDK de Go, PHP, Python y TypeScript registran en cambio la lectura. Cada uno devuelve las mismas cifras para
 la tarea actual, las registra en el historial como un efecto secundario `durable-workflow.history-budget` y
-devuelve el valor registrado en cada replay. Un bucle puede comprobar la recomendación en cada iteración y aun así
+devuelve el valor registrado en cada replay. Un bucle puede comprobar el número de eventos en cada iteración y aun así
 continuar en el mismo punto durante el replay. Cada llamada registra un evento, y un replay que encuentra un
 efecto secundario distinto donde se registró una lectura falla como no determinista.
 
 | SDK | Leer el presupuesto | Continuar cuando |
 | --- | --- | --- |
-| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
-| PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
-| Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
-| TypeScript | `const budget = await ctx.historyBudget();` | `budget.continueAsNewRecommended` |
+| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.EventCount >= 5000` |
+| PHP | `$context->historyBudget()` | `eventCount >= 5000` |
+| Python | `budget = yield ctx.history_budget()` | `budget.event_count >= 5000` |
+| TypeScript | `const budget = await ctx.historyBudget();` | `budget.eventCount >= 5000` |
 
 En Go:
 
@@ -278,7 +296,7 @@ budget, err := workflow.GetHistoryBudget(ctx)
 if err != nil {
 	return "", err
 }
-if budget.ContinueAsNewRecommended {
+if budget.EventCount >= 5000 {
 	return "", workflow.ContinueAsNew(ctx, feed)
 }
 ```

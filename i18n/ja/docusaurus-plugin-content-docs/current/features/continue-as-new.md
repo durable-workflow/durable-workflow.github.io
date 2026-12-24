@@ -222,15 +222,33 @@ export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string =
 
 ## 履歴の使用量上限 {#history-budget}
 
-Server は実行の履歴に上限を設けませんが、履歴が大きいと、すべてのワークフロータスクの読み込みと
-リプレイが遅くなります。実行の詳細は `history_event_count`、`history_size_bytes`、
+実行は履歴が 10,000 イベントになると先へ進めなくなります。ワークフロータスクがそれより多い
+イベントで始まると、Server はそれ以降のステップをすべて拒否し、完了と新しい実行への継続も
+拒否します。その実行は、`terminate` で終了させるまで開いたままになります。また、履歴が大きいと、
+すべてのワークフロータスクの読み込みとリプレイが遅くなります。
+
+実行の詳細は `history_event_count`、`history_size_bytes`、
 `history_fan_out`、`history_budget_pressure` を報告します。逼迫度は、8,000 イベント、
 4 MiB の履歴、160 のファンアウトのいずれかで `approaching` になり、10,000 イベント、5 MiB、
 200 のファンアウトのうち最初に達したもので continue-as-new が推奨されます。Waterline は
 逼迫している実行に印を付けます。
 
-使用量上限を下回り続けるための移植性のある方法は、例で示した方法です。ワークフローコードで
-反復回数を数え、一つの実行がしきい値を十分に下回るように選んだ一定回数の後で継続します。
+Server の推奨は同じ 10,000 イベントで出るため、それでは遅すぎます。例で示した方法を使って
+ください。ワークフローコードで回数を数え、一つの実行が 10,000 イベントを十分に下回るように
+選んだ一定回数の後で継続します。
+
+**多くのメッセージを処理するワークフローは、およそ 500 件ごとに新しい実行へ継続してください。**
+メッセージごとに複数のイベントが加わります。
+
+| ワークフローがメッセージごとに行うこと | イベント数 |
+| --- | --- |
+| シグナルを待つ | 4～5 |
+| メッセージストリームから読む | 5～6 |
+| シグナルハンドラーが実行されるまで、条件と制限時間を付けて待つ | 7 |
+| アップデートハンドラーが実行されるまで、条件と制限時間を付けて待つ | 8 |
+| さらにアクティビティを呼び出す | さらに 3 |
+
+ワークフローがまだ読んでいないメッセージは、新しい実行に送られます。
 
 Rust SDK は、現在のワークフロータスクに対する Server の数値も公開しています。
 `ctx.history_budget()` は、イベント数、サイズ、逼迫度、`continue_as_new_recommended`
@@ -241,15 +259,15 @@ Rust SDK は、現在のワークフロータスクに対する Server の数値
 Go、PHP、Python、TypeScript の SDK は、
 代わりに読み取り値を記録します。いずれも現在のタスクについて同じ数値を返し、それを `durable-workflow.history-budget`
 サイドエフェクトとして履歴に記録し、すべてのリプレイで記録済みの値を返します。ループは反復ごとに
-推奨を確認しても、リプレイ時に同じ時点で継続できます。呼び出しごとにイベントが一つ記録され、
+イベント数を確認しても、リプレイ時に同じ時点で継続できます。呼び出しごとにイベントが一つ記録され、
 読み取り値が記録された位置で別のサイドエフェクトを見つけたリプレイは非決定的として失敗します。
 
 | SDK | 使用量上限の読み取り | 継続する条件 |
 | --- | --- | --- |
-| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
-| PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
-| Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
-| TypeScript | `const budget = await ctx.historyBudget();` | `budget.continueAsNewRecommended` |
+| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.EventCount >= 5000` |
+| PHP | `$context->historyBudget()` | `eventCount >= 5000` |
+| Python | `budget = yield ctx.history_budget()` | `budget.event_count >= 5000` |
+| TypeScript | `const budget = await ctx.historyBudget();` | `budget.eventCount >= 5000` |
 
 Go の場合:
 
@@ -258,7 +276,7 @@ budget, err := workflow.GetHistoryBudget(ctx)
 if err != nil {
 	return "", err
 }
-if budget.ContinueAsNewRecommended {
+if budget.EventCount >= 5000 {
 	return "", workflow.ContinueAsNew(ctx, feed)
 }
 ```
