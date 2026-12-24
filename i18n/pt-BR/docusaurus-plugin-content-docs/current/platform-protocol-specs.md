@@ -124,9 +124,11 @@ additive_minor_breaking_major permite adições em releases de versão secundár
 Remoções, renomeações, restrições de tipo e alterações de semântica exigem um
 release de versão principal e devem usar uma rota ou campo paralelo quando viável.
 
-parallel_primitive_only rege formatos de transmissão congelados. Um formato
-incompatível deve ser introduzido sob um novo tipo de evento, tipo de comando
-ou identificador de esquema, enquanto o original permanece decodificável.
+parallel_primitive_only rege estruturas gravadas, como os eventos do histórico. Um
+campo pode ser adicionado em qualquer versão. Ele pode ser removido em uma versão
+minor se os SDKs exigidos por essa versão do Server não o leem mais e as notas da
+versão o citam. Mudar o significado de um campo é sempre uma quebra: exige um novo
+campo, tipo de evento, tipo de comando ou identificador de esquema.
 
 experimental_any_release aplica-se apenas a especificações explicitamente
 experimentais e permite alterações em qualquer release.

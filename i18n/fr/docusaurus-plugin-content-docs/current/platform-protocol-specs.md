@@ -125,9 +125,12 @@ Suppressions, renommages, restrictions de types et changements sémantiques
 exigent une version majeure et devraient utiliser une route ou un champ
 parallèle lorsque c'est réalisable.
 
-parallel_primitive_only régit les formats de transport figés. Une forme
-incompatible doit être introduite sous un nouveau type d'événement, type de
-commande ou identifiant de schéma, tandis que l'original reste décodable.
+parallel_primitive_only régit les structures enregistrées, comme les événements de
+l'historique. Un champ peut être ajouté dans toute version. Il peut être supprimé
+dans une version mineure si les SDK exigés par cette version du Server ne le lisent
+plus et si les notes de version le nomment. Changer le sens d'un champ est toujours
+une rupture : il faut un nouveau champ, type d'événement, type de commande ou
+identifiant de schéma.
 
 experimental_any_release ne s'applique qu'aux spécifications explicitement
 expérimentales et autorise des changements dans toute version.

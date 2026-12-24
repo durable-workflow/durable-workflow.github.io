@@ -127,9 +127,12 @@ Las eliminaciones, cambios de nombre, restricciones de tipos y cambios
 semánticos requieren una versión mayor y, cuando sea práctico, deben usar una
 ruta o un campo en paralelo.
 
-parallel_primitive_only rige los formatos de transmisión congelados. Una
-estructura incompatible debe introducirse con un tipo de evento, tipo de
-comando o identificador de esquema nuevo, manteniendo decodificable el original.
+parallel_primitive_only rige las estructuras registradas, como los eventos del
+historial. Un campo puede añadirse en cualquier versión. Puede eliminarse en una
+versión menor si los SDK que exige esa versión del Server ya no lo leen y las
+notas de la versión lo nombran. Cambiar el significado de un campo siempre es una
+ruptura: requiere un campo, tipo de evento, tipo de comando o identificador de
+esquema nuevo.
 
 experimental_any_release se aplica solo a especificaciones expresamente
 experimentales y permite cambios en cualquier versión.
