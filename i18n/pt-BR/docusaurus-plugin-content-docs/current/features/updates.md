@@ -25,9 +25,6 @@ aplicou a entrada, como ao acrescentar um item a um pedido aberto. Use um
 [sinal](./signals.md) quando um recibo bastar, e uma
 [consulta](./queries.md) para ler o estado sem alterá-lo.
 
-Se o workflow espera pela entrada em uma [disputa](./concurrency.md#selection), envie um sinal. Uma
-atualização não encerra a disputa.
-
 ## O que o Server registra e recusa {#what-the-server-records-and-refuses}
 
 Uma atualização é um `POST /api/workflows/{workflowId}/update/{updateName}` no
@@ -49,9 +46,9 @@ execução:
 1. **Aceita.** O Server registra o comando de atualização, um registro de
    atualização com status `accepted` e um evento `UpdateAccepted`, em uma
    única transação. A resposta traz o `update_id`.
-2. **Aplicada.** O worker executa o handler na próxima tarefa do workflow e
-   registra `UpdateApplied`.
-3. **Concluída ou com falha.** O worker registra `UpdateCompleted` com o
+2. **Aplicada.** O Server entrega a atualização a um worker com a próxima tarefa do
+   workflow e registra `UpdateApplied`. O worker executa o handler.
+3. **Concluída ou com falha.** O Server registra `UpdateCompleted` com o
    resultado do handler, ou a falha do handler. Um handler que falha faz
    falhar apenas a atualização; a execução permanece aberta.
 
@@ -429,9 +426,10 @@ Quando nenhuma resposta de validação chega, nada é admitido:
 | Nenhum worker reivindicou a tarefa, ou o worker não respondeu, a tempo. | `504`, `update_validation_task_not_claimed` ou `update_validation_execution_timeout` |
 | O validador falhou por um motivo diferente de uma recusa. | `409`, `update_validation_failed` |
 
-Tente esses casos de novo com o mesmo ID de requisição. Uma nova tentativa
-com chave de uma atualização rejeitada devolve a rejeição registrada sem
-executar o validador de novo.
+Tente esses casos de novo com o mesmo ID de requisição. Uma atualização rejeitada
+mantém seu ID de requisição: uma nova tentativa com os mesmos argumentos devolve a
+rejeição registrada sem executar o validador de novo. Use um novo ID de requisição
+para outros argumentos.
 
 SDKs que permitem criar validadores: <SdkSupport feature="update_validators" />.
 
@@ -444,10 +442,6 @@ SDKs que permitem criar validadores: <SdkSupport feature="update_validators" />.
 | TypeScript | `validator` em `setUpdateHandler()`, listado em `updateValidators` |
 
 ## Recupere-se depois de uma resposta incerta {#recover-after-an-uncertain-response}
-
-Se uma espera tem prazo, mantenha um worker em execução: sem isso, o prazo pode
-vencer a disputa mesmo que a atualização chegue a tempo. Consulte [Esperar por
-uma condição](./condition-waits.md#which-input-wins).
 
 A aceitação, o resultado do handler e um efeito de negócio externo são fatos
 separados. Um timeout de quem chama pode deixar uma atualização aceita ainda

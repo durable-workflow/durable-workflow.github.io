@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: Server 設定リファレンス
-description: Durable Workflow Server の環境変数、既定値、従来の名前、データベース設定のリファレンス。
+description: Durable Workflow Server の環境変数、既定値、データベース設定のリファレンス。
 tags:
   - server
   - config
@@ -43,12 +43,12 @@ Server は次の設定も読み込みます。
 - `DW_BIND_ADDRESS`：待ち受けアドレス。バイナリの既定値は `127.0.0.1:8080` で、公開イメージは `0.0.0.0:8080` を設定します。
 - `DW_RUST_MAINTENANCE_LOOP`：`1` または `true` で、プロセス内のタイマー・スケジュールループに修復処理（タスク修復とアクティビティのタイムアウト）を追加します。公開イメージには独立したスケジューラーがないため、`1` を設定しています。
 - `DW_RUST_EXPERIMENTAL`：リリースバージョンを持たない開発ビルドでのみ `1` が必要です。リリースイメージでは不要です。
-- `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`（従来名 `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`）：一回のワークフロータスク完了が一つのトランザクションで書き込める行数の上限です。
-- `DW_WORKER_LEASE_CREDENTIAL`、`DW_WORKER_REGISTRATION_RETENTION_SECONDS`、`DW_HTTP_ACCESS_LOG`、`DW_HTTP_BODY_READ_TIMEOUT_SECONDS`、`DW_TRANSITION_RUN_SNAPSHOT`、および履歴の警告とファンアウトのしきい値。これらとその他すべての設定は、[Server の環境変数リファレンス](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference)で説明しています。
+- `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`：一回のワークフロータスク完了が一つのトランザクションで書き込める行数の上限です。
+- `DW_WORKER_REGISTRATION_RETENTION_SECONDS`、`DW_HTTP_ACCESS_LOG`、`DW_HTTP_BODY_READ_TIMEOUT_SECONDS`、`DW_TRANSITION_RUN_SNAPSHOT`、および履歴の警告とファンアウトのしきい値。これらとその他すべての設定は、[Server の環境変数リファレンス](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference)で説明しています。
 - `DW_VIEWER_TOKEN`：読み取り専用の `viewer` トークンです。他のどのトークンとも異なる値にする必要があります。
-- `DW_WATERLINE_ENABLED`（既定 `false`）、`DW_WATERLINE_PATH`（既定 `/waterline`）、`DW_WATERLINE_COOKIE_SECURE`（既定では `http://localhost` のページだけ `false`）、`DW_WATERLINE_SESSION_TTL_SECONDS`（既定 `28800`）、`DW_WATERLINE_SESSION_IDLE_SECONDS`（既定 `1800`）、`DW_WATERLINE_ENV_NAME` と `DW_WATERLINE_ENV_COLOR`（従来名 `WATERLINE_ENV_NAME` と `WATERLINE_ENV_COLOR`）：[組み込み Waterline UI](/docs/monitoring#built-in-waterline) の設定です。
-- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED`（既定 `false`）：`true` または `1` で、リモートアクティビティの失敗レポートに原因チェーンを受け入れ、`activity_failure_cause_chain` ケイパビリティを通知します。`true`、`false`、`1`、`0` 以外の値では起動を拒否します。オフにしても、保持済みのチェーンとそのリーダー制限は残ります。展開の順序は[アクティビティ失敗の原因チェーン](/docs/failures-and-recovery#activity-failure-cause-chains)を参照してください。
-- Avro JSON のスイッチ（いずれも既定 `false`）：`DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`、`DW_AVRO_JSON_SIGNAL_INPUT_ENABLED`、`DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED`、 `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED`、 `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`、`DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED`、`DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`、 `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` と `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`。いずれも `true`、`false`、`1`、`0` を受け付けます。それ以外の値、または必要なスイッチがオフのままオンにしたスイッチがあると、起動を拒否します。どれが必要かは[SDK を使わずに Worker を書く](/docs/polyglot/worker-without-sdk/#server-settings)を参照してください。
+- `DW_WATERLINE_ENABLED`（既定 `false`）、`DW_WATERLINE_PATH`（既定 `/waterline`）、`DW_WATERLINE_COOKIE_SECURE`（既定では `http://localhost` のページだけ `false`）、`DW_WATERLINE_SESSION_TTL_SECONDS`（既定 `28800`）、`DW_WATERLINE_SESSION_IDLE_SECONDS`（既定 `1800`）、`DW_WATERLINE_ENV_NAME` と `DW_WATERLINE_ENV_COLOR`：[組み込み Waterline UI](/docs/monitoring#built-in-waterline) の設定です。
+- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED`（既定 `false`）：`true` または `1` で、リモートアクティビティの失敗レポートに原因チェーンを受け入れ、`activity_failure_cause_chain` ケイパビリティを通知します。フにしても、保持済みのチェーンとそのリーダー制限は残ります。展開の順序は[アクティビティ失敗の原因チェーン](/docs/failures-and-recovery#activity-failure-cause-chains)を参照してください。
+- Avro JSON のスイッチ（いずれも既定 `false`）：`DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`、`DW_AVRO_JSON_SIGNAL_INPUT_ENABLED`、`DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED`、 `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED`、 `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`、`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`、`DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED`、`DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`、 `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` と `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`。必要なスイッチがオフのままオンにしたスイッチがあると、起動を拒否します。どれが必要かは[SDK を使わずに Worker を書く](/docs/polyglot/worker-without-sdk/#server-settings)を参照してください。
 
 ## 変更が反映されるタイミング {#how-changes-take-effect}
 
@@ -68,37 +68,28 @@ Server は次の設定も読み込みます。
 
 このリファレンスの `DW_*` の既定値と上限は、保存済み状態を変更する明示的なコントロールプレーン操作が文書化されている場合を除き、プロセス設定です。Server は設定ファイルの変更をポーリングしません。
 
-## 契約の適用方法 {#how-the-contract-is-enforced}
+## 起動時に Server が確認すること {#how-the-contract-is-enforced}
 
-Server は起動時に、未知の `DW_*` 変数や従来の名前を検出すると警告します。警告を出して起動する代わりに起動を拒否させるには、`DW_ENV_AUDIT_STRICT=1` を設定します。
+設定に受け付けられない値があると、Server は設定名を示して起動を拒否します。スイッチの値は `true`、`1`、`yes`、`on`、`false`、`0`、`no`、`off` です。数値には単位を付けません。`30s` ではなく `30` と書きます。
 
-```bash
-DW_ENV_AUDIT_STRICT=1
-DW_AUTH_DRIVER=token
-DW_AUTH_TOKEN="${DW_AUTH_TOKEN}"
-DW_ADMIN_TOKEN="${DW_ADMIN_TOKEN}"
-DW_OPERATOR_TOKEN="${DW_OPERATOR_TOKEN}"
-DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
-```
-
-従来の名前はフォールバック専用です。新しいデプロイでは常に `DW_*` 名を使ってください。Server が従来の値を引き続き使用できる場合でも、警告は解消すべき移行作業として扱います。
+入力ミスなどによる未知の `DW_*` 名は効果がなく、Server はその名前を示す警告をログに出します。`DW_ENV_AUDIT_STRICT=1` を設定すると、その場合に起動を拒否します。
 
 ## Server の識別情報とモード {#server-identity-and-mode}
 
-| 変数 | 既定値 | 用途 | 従来の別名 |
-| --- | --- | --- | --- |
-| `DW_SERVER_ID` | ホスト名 | この Server プロセスの識別子。クラスターのディスカバリーで `server_id` として報告されます。レプリカごとに別の値を設定してください。 | `WORKFLOW_SERVER_ID` |
-| `DW_SERVER_KEY` | 未設定 | スケジュール一覧の継続トークンに署名する鍵。未設定の場合、Server は `APP_KEY`、次に `DW_AUTH_TOKEN` を使います。すべてのレプリカに同じ値を設定してください。 | - |
+| 変数 | 既定値 | 用途 |
+| --- | --- | --- |
+| `DW_SERVER_ID` | ホスト名 | この Server プロセスの識別子。クラスターのディスカバリーで `server_id` として報告されます。レプリカごとに別の値を設定してください。 |
+| `DW_SERVER_KEY` | 未設定 | スケジュール一覧の継続トークンに署名する鍵。未設定の場合、Server は `DW_AUTH_TOKEN` を使います。すべてのレプリカに同じ値を設定してください。 |
 
 ## 認証 {#authentication}
 
-| 変数 | 既定値 | 用途 | 従来の別名 |
-| --- | --- | --- | --- |
-| `DW_AUTH_DRIVER` | `token` | `token` だけを受け付けます。開発ビルドは `none` も受け付けますが、その場合すべてのリクエストを管理者として受け入れます。 | `WORKFLOW_SERVER_AUTH_DRIVER` |
-| `DW_AUTH_TOKEN` | 必須 | 必須の共有 Bearer トークン。ロール別トークンがなければ、すべての権限を持ちます。ロール別トークンを一つでも設定すると管理者トークンとして働き、Worker のルートには使えなくなります。 | `WORKFLOW_SERVER_AUTH_TOKEN` |
-| `DW_WORKER_TOKEN` | 未設定 | Worker の登録、ポーリング、ハートビート、完了用 Bearer トークン。 | `WORKFLOW_SERVER_WORKER_TOKEN` |
-| `DW_OPERATOR_TOKEN` | 未設定 | 読み取りおよび運用者向けコントロールプレーン操作用 Bearer トークン。 | `WORKFLOW_SERVER_OPERATOR_TOKEN` |
-| `DW_ADMIN_TOKEN` | 未設定 | Namespace、保持設定などの管理変更用 Bearer トークン。 | `WORKFLOW_SERVER_ADMIN_TOKEN` |
+| 変数 | 既定値 | 用途 |
+| --- | --- | --- |
+| `DW_AUTH_DRIVER` | `token` | `token` だけを受け付けます。開発ビルドは `none` も受け付けますが、その場合すべてのリクエストを管理者として受け入れます。 |
+| `DW_AUTH_TOKEN` | 必須 | 必須の共有 Bearer トークン。ロール別トークンがなければ、すべての権限を持ちます。ロール別トークンを一つでも設定すると管理者トークンとして働き、Worker のルートには使えなくなります。 |
+| `DW_WORKER_TOKEN` | 未設定 | Worker の登録、ポーリング、ハートビート、完了用 Bearer トークン。 |
+| `DW_OPERATOR_TOKEN` | 未設定 | 読み取りおよび運用者向けコントロールプレーン操作用 Bearer トークン。 |
+| `DW_ADMIN_TOKEN` | 未設定 | Namespace、保持設定などの管理変更用 Bearer トークン。 |
 
 本番環境では、ロール別の認証情報を使用してください。
 
@@ -106,51 +97,51 @@ DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
 
 これらの値は、ロングポーリングの時間と、ノードが保持するポーリングの数を制御します。
 
-| 変数 | 既定値 | 用途 | 従来の別名 |
-| --- | --- | --- | --- |
-| `DW_WORKER_POLL_TIMEOUT` | `30` | 要求が `timeout_seconds` を省略した場合の既定待機時間。SDK の指定が優先され、SDK の上限ではありません。[経路全体のタイムアウト予算](../deployment.md#worker-long-poll-timeout-budgets)を参照してください。 | `WORKFLOW_SERVER_WORKER_POLL_TIMEOUT` |
-| `DW_WORKER_LONG_POLL_MAX_CONCURRENT` | 未設定 | ワークフローとアクティビティのポーリングを待機させておく数の、ノード全体の上限。上限を超えて待機することになるポーリングには、`429 long_poll_capacity_exhausted` と `Retry-After: 1` を直ちに返します。未設定なら無制限です。`0` はすべての待機を拒否します。クエリタスクのポーリングには別の上限があります。 | `WORKFLOW_SERVER_WORKER_LONG_POLL_MAX_CONCURRENT` |
-| `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | 未設定 | リクエストプールのデータベース接続のうち、Worker のポーリングによる確認が使わず、ヘルス、準備状態、コントロールプレーンのリクエスト用に空けておく数。未設定なら確保しません。 | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
-| `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | 一回のポーリング確認で、応答のない Worker 一つにつき回収する、リース済みワークフロータスク数の上限。1 以上。 | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
+| 変数 | 既定値 | 用途 |
+| --- | --- | --- |
+| `DW_WORKER_POLL_TIMEOUT` | `30` | 要求が `timeout_seconds` を省略した場合の既定待機時間。SDK の指定が優先され、SDK の上限ではありません。[経路全体のタイムアウト予算](../deployment.md#worker-long-poll-timeout-budgets)を参照してください。 |
+| `DW_WORKER_LONG_POLL_MAX_CONCURRENT` | 未設定 | ワークフローとアクティビティのポーリングを待機させておく数の、ノード全体の上限。上限を超えて待機することになるポーリングには、`429 long_poll_capacity_exhausted` と `Retry-After: 1` を直ちに返します。未設定なら無制限です。`0` はすべての待機を拒否します。クエリタスクのポーリングには別の上限があります。 |
+| `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | 未設定 | リクエストプールのデータベース接続のうち、Worker のポーリングによる確認が使わず、ヘルス、準備状態、コントロールプレーンのリクエスト用に空けておく数。未設定なら確保しません。 |
+| `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | 一回のポーリング確認で、応答のない Worker 一つにつき回収する、リース済みワークフロータスク数の上限。1 以上。 |
 
 Sticky 実行には Server イメージ専用の環境変数はありません。各 SDK での設定については、[スティッキー実行](/docs/features/sticky-execution/)を参照してください。
 
 ## Worker プロトコルとクエリ転送 {#worker-protocol-and-query-transport}
 
-| 変数 | 既定値 | 用途 | 従来の別名 |
-| --- | --- | --- | --- |
-| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Worker による履歴読み取りの既定ページサイズ。 | `WORKFLOW_SERVER_HISTORY_PAGE_SIZE_DEFAULT` |
-| `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Worker による履歴読み取りで受け付けるページサイズの上限。どのページも 1～1000 個のイベントを含みます。 | `WORKFLOW_SERVER_HISTORY_PAGE_SIZE_MAX` |
-| `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | 受け付け前の同期 Update バリデーターの結果を、コントロールプレーンが待つ秒数。 | `WORKFLOW_SERVER_UPDATE_VALIDATION_TIMEOUT` |
-| `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Update 検証タスクのリースが維持され、代わりの検証対応 Worker が再試行できるようになるまでの秒数。 | `WORKFLOW_SERVER_UPDATE_VALIDATION_LEASE_TIMEOUT` |
-| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | コントロールプレーンが Worker からのクエリタスク応答を待つ秒数。 | `WORKFLOW_SERVER_QUERY_TASK_TIMEOUT` |
-| `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | Worker に渡すクエリタスクのリースタイムアウト。1 秒以上。リースが元のクエリの期限を超えることはありません。 | `WORKFLOW_SERVER_QUERY_TASK_LEASE_TIMEOUT` |
-| `DW_QUERY_TASK_TTL_SECONDS` | `180` | Server がクエリタスクの結果行を保持する最短の秒数。クエリのタイムアウトとリースタイムアウトの都合で必要な場合は、より長く保持します。 | `WORKFLOW_SERVER_QUERY_TASK_TTL_SECONDS` |
-| `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | アイドル状態の Worker によるクエリタスクのポーリングが、それぞれ待機する最大秒数。 | `WORKFLOW_SERVER_QUERY_TASK_POLL_TIMEOUT` |
-| `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | 未設定 | クエリタスクと更新検証のポーリングを待機させておく数の、ノード全体の上限。`DW_WORKER_LONG_POLL_MAX_CONCURRENT` とは別です。保留中のクエリタスクは、ポーリングが待機に入る前に取得されます。未設定なら無制限です。 | `WORKFLOW_SERVER_QUERY_TASK_POLL_MAX_CONCURRENT` |
-| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | ワークフロータスクの既定リースタイムアウト（秒）。 | `WORKFLOW_TASK_TIMEOUT` |
-| `DW_ACTIVITY_TASK_TIMEOUT` | `300` | アクティビティタスクの既定リースタイムアウト。1～86400 秒の整数。それ以外の値では起動を拒否します。 | `ACTIVITY_TASK_TIMEOUT` |
-| `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Worker のハートビート後、その登録が古いと見なされるまでの秒数。 | `WORKFLOW_SERVER_WORKER_STALE_AFTER_SECONDS` |
-| `DW_WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10` | Worker 登録とハートビート応答で SDK に通知する間隔（秒）。 | `WORKFLOW_SERVER_WORKER_HEARTBEAT_INTERVAL_SECONDS` |
+| 変数 | 既定値 | 用途 |
+| --- | --- | --- |
+| `DW_HISTORY_PAGE_SIZE_DEFAULT` | `500` | Worker による履歴読み取りの既定ページサイズ。 |
+| `DW_HISTORY_PAGE_SIZE_MAX` | `1000` | Worker による履歴読み取りで受け付けるページサイズの上限。どのページも 1～1000 個のイベントを含みます。 |
+| `DW_UPDATE_VALIDATION_TIMEOUT` | `10` | 受け付け前の同期 Update バリデーターの結果を、コントロールプレーンが待つ秒数。 |
+| `DW_UPDATE_VALIDATION_LEASE_TIMEOUT` | `5` | Update 検証タスクのリースが維持され、代わりの検証対応 Worker が再試行できるようになるまでの秒数。 |
+| `DW_QUERY_TASK_TIMEOUT` | `min(max(DW_WORKER_POLL_TIMEOUT + 15, 40), 55)` | コントロールプレーンが Worker からのクエリタスク応答を待つ秒数。 |
+| `DW_QUERY_TASK_LEASE_TIMEOUT` | `DW_WORKFLOW_TASK_TIMEOUT` | Worker に渡すクエリタスクのリースタイムアウト。1 秒以上。リースが元のクエリの期限を超えることはありません。 |
+| `DW_QUERY_TASK_TTL_SECONDS` | `180` | Server がクエリタスクの結果行を保持する最短の秒数。クエリのタイムアウトとリースタイムアウトの都合で必要な場合は、より長く保持します。 |
+| `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | アイドル状態の Worker によるクエリタスクのポーリングが、それぞれ待機する最大秒数。 |
+| `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | 未設定 | クエリタスクと更新検証のポーリングを待機させておく数の、ノード全体の上限。`DW_WORKER_LONG_POLL_MAX_CONCURRENT` とは別です。保留中のクエリタスクは、ポーリングが待機に入る前に取得されます。未設定なら無制限です。 |
+| `DW_WORKFLOW_TASK_TIMEOUT` | `60` | ワークフロータスクの既定リースタイムアウト（秒）。 |
+| `DW_ACTIVITY_TASK_TIMEOUT` | `300` | アクティビティタスクの既定リースタイムアウト。1～86400 秒の整数。それ以外の値では起動を拒否します。 |
+| `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Worker のハートビート後、その登録が古いと見なされるまでの秒数。 |
+| `DW_WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10` | Worker 登録とハートビート応答で SDK に通知する間隔（秒）。 |
 
 ## 制限、保持、メトリクス {#limits-retention-and-metrics}
 
 これらはリクエスト境界とデータ増加を制御する設定です。アプリケーションが頻繁に上限へ近づく場合は、すぐに上限を引き上げるのではなく、ペイロードの縮小、外部ペイロード保存、continue-as-new を優先してください。
 
-| 変数 | 既定値 | 用途 | 従来の別名 |
-| --- | --- | --- | --- |
-| `DW_HISTORY_RETENTION_DAYS` | `30` | Namespace に上書きがない場合、閉じた実行の履歴を保持する既定日数。1～365 の整数。それ以外の値では起動を拒否します。 | `WORKFLOW_HISTORY_RETENTION_DAYS` |
-| `DW_MAX_PAYLOAD_BYTES` | `2097152` | 一つのペイロードのシリアライズ済みバイト数の上限。 | `WORKFLOW_MAX_PAYLOAD_BYTES` |
-| `DW_EXTERNAL_PAYLOAD_MAX_BYTES` | `67108864` | 認証付き外部ペイロードのアップロード・取得で受け付けるエンコード済みサイズの上限（64 MiB）。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_MAX_BYTES` |
-| `DW_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` | `30` | Server がクライアントに通知するアップロード・取得リクエストのタイムアウト予算（秒）。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` |
-| `DW_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` | `3600` | アップロードされた外部ペイロードを、取得先未確定のまま不透明な参照が期限切れになるまで保持できる秒数。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` |
-| `DW_MAX_MEMO_BYTES` | `262144` | スケジュールのメモのシリアライズ済みバイト数の上限。ワークフロー実行のメモは `DW_V2_LIMIT_MEMO_SIZE_BYTES` で制限します。 | `WORKFLOW_MAX_MEMO_BYTES` |
-| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | 一つの名前空間に登録できるカスタム検索属性の最大数。 | `WORKFLOW_MAX_SEARCH_ATTRIBUTES` |
-| `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | `128` | 検索属性キー一つのバイト長の上限。 | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` |
-| `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` | `2048` | 検索属性の文字列値一つのバイト数の上限。 | `WORKFLOW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` |
-| `DW_MAX_PENDING_ACTIVITIES` | `2000` | クラスターのディスカバリーで `limits.max_pending_activities` として通知される値。Server が実際に適用する上限は `DW_V2_LIMIT_PENDING_ACTIVITIES` です。 | `WORKFLOW_MAX_PENDING_ACTIVITIES` |
-| `DW_MAX_PENDING_CHILDREN` | `2000` | クラスターのディスカバリーで `limits.max_pending_children` として通知される値。Server が実際に適用する上限は `DW_V2_LIMIT_PENDING_CHILDREN` です。 | `WORKFLOW_MAX_PENDING_CHILDREN` |
-| `DW_COMPRESSION_ENABLED` | `true` | リクエストの `Accept-Encoding` が許可する場合、1024 バイト以上の JSON レスポンスを gzip または deflate で圧縮します。 | `WORKFLOW_SERVER_COMPRESSION_ENABLED` |
+| 変数 | 既定値 | 用途 |
+| --- | --- | --- |
+| `DW_HISTORY_RETENTION_DAYS` | `30` | Namespace に上書きがない場合、閉じた実行の履歴を保持する既定日数。1～365 の整数。それ以外の値では起動を拒否します。 |
+| `DW_MAX_PAYLOAD_BYTES` | `2097152` | 一つのペイロードのシリアライズ済みバイト数の上限。 |
+| `DW_EXTERNAL_PAYLOAD_MAX_BYTES` | `67108864` | 認証付き外部ペイロードのアップロード・取得で受け付けるエンコード済みサイズの上限（64 MiB）。 |
+| `DW_EXTERNAL_PAYLOAD_REQUEST_TIMEOUT` | `30` | Server がクライアントに通知するアップロード・取得リクエストのタイムアウト予算（秒）。 |
+| `DW_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY` | `3600` | アップロードされた外部ペイロードを、取得先未確定のまま不透明な参照が期限切れになるまで保持できる秒数。 |
+| `DW_MAX_MEMO_BYTES` | `262144` | スケジュールのメモのシリアライズ済みバイト数の上限。ワークフロー実行のメモは `DW_V2_LIMIT_MEMO_SIZE_BYTES` で制限します。 |
+| `DW_MAX_SEARCH_ATTRIBUTES` | `100` | 一つの名前空間に登録できるカスタム検索属性の最大数。 |
+| `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` | `128` | 検索属性キー一つのバイト長の上限。 |
+| `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` | `2048` | 検索属性の文字列値一つのバイト数の上限。 |
+| `DW_MAX_PENDING_ACTIVITIES` | `2000` | クラスターのディスカバリーで `limits.max_pending_activities` として通知される値。Server が実際に適用する上限は `DW_V2_LIMIT_PENDING_ACTIVITIES` です。 |
+| `DW_MAX_PENDING_CHILDREN` | `2000` | クラスターのディスカバリーで `limits.max_pending_children` として通知される値。Server が実際に適用する上限は `DW_V2_LIMIT_PENDING_CHILDREN` です。 |
+| `DW_COMPRESSION_ENABLED` | `true` | リクエストの `Accept-Encoding` が許可する場合、1024 バイト以上の JSON レスポンスを gzip または deflate で圧縮します。 |
 
 ## Server のリクエスト境界の制限 {#server-request-boundary-limits}
 
@@ -228,53 +219,53 @@ Sticky 実行には Server イメージ専用の環境変数はありません�
 
 ## 起動時の監査 {#startup-audit}
 
-| 変数 | 既定値 | 用途 | 従来の別名 |
-| --- | --- | --- | --- |
-| `DW_ENV_AUDIT_STRICT` | `0` | `1` にすると、監査で未知の `DW_*` 名や従来の名前が見つかった場合に起動を拒否します。 | - |
+| 変数 | 既定値 | 用途 |
+| --- | --- | --- |
+| `DW_ENV_AUDIT_STRICT` | `0` | `1` にすると、環境に未知の `DW_*` 名がある場合に起動を拒否します。 |
 
 ## ワークフローエンジンの設定 {#workflow-engine-settings}
 
 ワークフローエンジンの次の設定には、`DW_V2_*` の接頭辞が付きます。
 
-| 変数 | 既定値 | 用途 | 従来の別名 |
-| --- | --- | --- | --- |
-| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `10000` | continue-as-new を推奨する履歴イベント数。 | `WORKFLOW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` |
-| `DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` | `5242880` | continue-as-new を推奨する、シリアライズ済み履歴のバイト数。 | `WORKFLOW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` |
-| `DW_V2_HISTORY_EXPORT_SIGNING_KEY` | 未設定 | 履歴エクスポートの認証に使用する任意の HMAC キー。 | `WORKFLOW_V2_HISTORY_EXPORT_SIGNING_KEY` |
-| `DW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` | 未設定 | 署名付き履歴エクスポートと一緒に記録するキー識別子。 | `WORKFLOW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` |
-| `DW_V2_UPDATE_WAIT_COMPLETION_TIMEOUT_SECONDS` | `10` | リクエストが `wait_timeout_seconds` を省略した場合に、更新が終端状態に達するまで Server が待つ秒数。60 を超える値は 60 として扱います。 | `WORKFLOW_V2_UPDATE_WAIT_COMPLETION_TIMEOUT_SECONDS` |
-| `DW_V2_LIMIT_PENDING_ACTIVITIES` | `2000` | 一つの実行が保持できる、保留中または実行中のアクティビティ数。 | `WORKFLOW_V2_LIMIT_PENDING_ACTIVITIES` |
-| `DW_V2_LIMIT_PENDING_CHILDREN` | `1000` | 一つの実行が保持できる、開いている子ワークフロー数。 | `WORKFLOW_V2_LIMIT_PENDING_CHILDREN` |
-| `DW_V2_LIMIT_PENDING_TIMERS` | `2000` | 一つの実行が保持できる、保留中のタイマー数。 | `WORKFLOW_V2_LIMIT_PENDING_TIMERS` |
-| `DW_V2_LIMIT_PENDING_SIGNALS` | `5000` | 一つの実行が保持できる、受信済みのシグナル数。 | `WORKFLOW_V2_LIMIT_PENDING_SIGNALS` |
-| `DW_V2_LIMIT_PENDING_UPDATES` | `500` | 一つの実行が保持できる、受理済みの更新数。 | `WORKFLOW_V2_LIMIT_PENDING_UPDATES` |
-| `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | `2097152` | シリアライズ済みペイロード一つのバイト数。 | `WORKFLOW_V2_LIMIT_PAYLOAD_SIZE_BYTES` |
-| `DW_V2_LIMIT_MEMO_SIZE_BYTES` | `262144` | ワークフロー実行のメモのバイト数。 | `WORKFLOW_V2_LIMIT_MEMO_SIZE_BYTES` |
-| `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | `5000` | 一回のワークフロータスク完了で書き込める履歴イベント数。 | `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` |
-| `DW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` | `134217728` | 一回のワークフロータスク完了で書き込める履歴のバイト数。`0` にすると制限を無効にします。未設定なら完了サイズ上限の 4 倍で、16 MiB を下回ることはありません。 | `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` |
-| `DW_V2_MATCHING_ROLE_QUEUE_WAKE` | `true` | `false` または `0` にすると、メンテナンスループの修復処理が無効になります。この処理は、期限切れのタスクと孤立したタスクを回収します。Server には別の修復プロセスがないため、設定しないでください。 | `WORKFLOW_V2_MATCHING_ROLE_QUEUE_WAKE` |
-| `DW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS` | `5` | 間引きの対象となるタスク修復処理の最小間隔（秒）。プロセス内のすべての範囲で共有します。`0` にすると間引きを無効にします。 | `WORKFLOW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS` |
+| 変数 | 既定値 | 用途 |
+| --- | --- | --- |
+| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `10000` | continue-as-new を推奨する履歴イベント数。 |
+| `DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` | `5242880` | continue-as-new を推奨する、シリアライズ済み履歴のバイト数。 |
+| `DW_V2_HISTORY_EXPORT_SIGNING_KEY` | 未設定 | 履歴エクスポートの認証に使用する任意の HMAC キー。 |
+| `DW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` | 未設定 | 署名付き履歴エクスポートと一緒に記録するキー識別子。 |
+| `DW_V2_UPDATE_WAIT_COMPLETION_TIMEOUT_SECONDS` | `10` | リクエストが `wait_timeout_seconds` を省略した場合に、更新が終端状態に達するまで Server が待つ秒数。1〜60 を指定できます。 |
+| `DW_V2_LIMIT_PENDING_ACTIVITIES` | `2000` | 一つの実行が保持できる、保留中または実行中のアクティビティ数。 |
+| `DW_V2_LIMIT_PENDING_CHILDREN` | `1000` | 一つの実行が保持できる、開いている子ワークフロー数。 |
+| `DW_V2_LIMIT_PENDING_TIMERS` | `2000` | 一つの実行が保持できる、保留中のタイマー数。 |
+| `DW_V2_LIMIT_PENDING_SIGNALS` | `5000` | 一つの実行が保持できる、受信済みのシグナル数。 |
+| `DW_V2_LIMIT_PENDING_UPDATES` | `500` | 一つの実行が保持できる、受理済みの更新数。 |
+| `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | `2097152` | シリアライズ済みペイロード一つのバイト数。 |
+| `DW_V2_LIMIT_MEMO_SIZE_BYTES` | `262144` | ワークフロー実行のメモのバイト数。 |
+| `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | `5000` | 一回のワークフロータスク完了で書き込める履歴イベント数。 |
+| `DW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` | `134217728` | 一回のワークフロータスク完了で書き込める履歴のバイト数。`0` にすると制限を無効にします。未設定なら完了サイズ上限の 4 倍で、16 MiB を下回ることはありません。 |
+| `DW_V2_MATCHING_ROLE_QUEUE_WAKE` | `true` | `false` または `0` にすると、メンテナンスループの修復処理が無効になります。この処理は、期限切れのタスクと孤立したタスクを回収します。Server には別の修復プロセスがないため、設定しないでください。 |
+| `DW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS` | `5` | 間引きの対象となるタスク修復処理の最小間隔（秒）。プロセス内のすべての範囲で共有します。`0` にすると間引きを無効にします。 |
 
 ## 外部ペイロードのクォータ {#external-payload-quotas-and-s3}
 
-| 変数 | 既定値 | 目的 | 旧名 |
-| --- | --- | --- | --- |
-| `DW_EXTERNAL_PAYLOAD_COMPLETION_MAX_BYTES` | `unset` | lease 付き completion の不変 upload slots 全体での異なるバイト数。未設定なら `DW_EXTERNAL_PAYLOAD_MAX_BYTES` を使います。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_COMPLETION_MAX_BYTES` |
-| `DW_EXTERNAL_PAYLOAD_MAX_BYTES_PER_NAMESPACE` | `unset` | namespace の外部 payload の累積バイト上限。準備済みと処理中のオブジェクトを数え、未設定なら無制限です。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_MAX_BYTES_PER_NAMESPACE` |
-| `DW_EXTERNAL_PAYLOAD_MAX_OBJECTS_PER_NAMESPACE` | `unset` | namespace の外部 payload のオブジェクト数上限。準備済みと処理中を数え、未設定なら無制限です。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_MAX_OBJECTS_PER_NAMESPACE` |
-| `DW_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` | `unset` | namespace の上書きにも適用される、外部 payload の累積バイト数の hard limit。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` |
-| `DW_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` | `unset` | namespace の上書きにも適用される、外部 payload のオブジェクト数の hard limit。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` |
-| `DW_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` | `{}` | namespace をキーに `max_bytes` と `max_objects` のクォータを上書きする JSON。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` |
+| 変数 | 既定値 | 目的 |
+| --- | --- | --- |
+| `DW_EXTERNAL_PAYLOAD_COMPLETION_MAX_BYTES` | `unset` | lease 付き completion の不変 upload slots 全体での異なるバイト数。未設定なら `DW_EXTERNAL_PAYLOAD_MAX_BYTES` を使います。 |
+| `DW_EXTERNAL_PAYLOAD_MAX_BYTES_PER_NAMESPACE` | `unset` | namespace の外部 payload の累積バイト上限。準備済みと処理中のオブジェクトを数え、未設定なら無制限です。 |
+| `DW_EXTERNAL_PAYLOAD_MAX_OBJECTS_PER_NAMESPACE` | `unset` | namespace の外部 payload のオブジェクト数上限。準備済みと処理中を数え、未設定なら無制限です。 |
+| `DW_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` | `unset` | namespace の上書きにも適用される、外部 payload の累積バイト数の hard limit。 |
+| `DW_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` | `unset` | namespace の上書きにも適用される、外部 payload のオブジェクト数の hard limit。 |
+| `DW_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` | `{}` | namespace をキーに `max_bytes` と `max_objects` のクォータを上書きする JSON。 |
 
 ## 調整、ストレージ、ランタイム {#coordination-storage-and-runtime-controls}
 
-| 変数 | 既定値 | 目的 | 旧名 |
-| --- | --- | --- | --- |
-| `DW_OBSERVABILITY_CONTEXT_ENABLED` | `false` | `true` または `1` にすると、ワークフローの開始、シグナル、更新、キャンセルで呼び出し元の W3C `traceparent` を受け付け、オプトインしたポーリングで渡します。 | - |
-| `DW_STORAGE_ADMISSION_FILE` | `unset` | ストレージ逼迫の観測を読む任意のローカル読み取り専用ファイル。無効または古い観測は書き込みを拒否します。 | - |
-| `DW_STORAGE_ADMISSION_SOURCE` | `unset` | 受付判断用の観測に含まれるストレージリソースの想定識別子。 | - |
-| `DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` | `15` | ストレージ観測の最大経過秒数。1〜300秒です。 | - |
-| `DW_RUNTIME_CREDENTIALS_ENABLED` | `false` | データベースに永続化され namespace に束縛された runtime bearer 認証情報を admin API で管理できるようにします。 | `WORKFLOW_SERVER_RUNTIME_CREDENTIALS_ENABLED` |
+| 変数 | 既定値 | 目的 |
+| --- | --- | --- |
+| `DW_OBSERVABILITY_CONTEXT_ENABLED` | `false` | `true` または `1` にすると、ワークフローの開始、シグナル、更新、キャンセルで呼び出し元の W3C `traceparent` を受け付け、オプトインしたポーリングで渡します。 |
+| `DW_STORAGE_ADMISSION_FILE` | `unset` | ストレージ逼迫の観測を読む任意のローカル読み取り専用ファイル。無効または古い観測は書き込みを拒否します。 |
+| `DW_STORAGE_ADMISSION_SOURCE` | `unset` | 受付判断用の観測に含まれるストレージリソースの想定識別子。 |
+| `DW_STORAGE_ADMISSION_MAX_AGE_SECONDS` | `15` | ストレージ観測の最大経過秒数。1〜300秒です。 |
+| `DW_RUNTIME_CREDENTIALS_ENABLED` | `false` | データベースに永続化され namespace に束縛された runtime bearer 認証情報を admin API で管理できるようにします。 |
 
 ## 実行基盤の変数 {#runtime-infrastructure-variables}
 
@@ -282,7 +273,6 @@ Server は、`DW_*` の設定のほかに次の変数を読み込みます。
 
 | 分類 | 変数 | 用途 |
 | --- | --- | --- |
-| アプリケーション | `APP_KEY` | `DW_SERVER_KEY` が未設定の場合に、スケジュール一覧の継続トークンに署名します。 |
 | データベース | `DB_CONNECTION`、`DB_HOST`、`DB_PORT`、`DB_DATABASE`、`DB_USERNAME`、`DB_PASSWORD`、`DB_SOCKET`、`DB_URL`、`DB_SSLMODE`（`DB_SSL_MODE`）、`DB_SSLROOTCERT`（`DB_SSL_ROOT_CERT`）、`MYSQL_ATTR_SSL_CA` | Server のデータベース接続。[データベース TLS](#database-tls) を参照。 |
 
 ## データベース TLS {#database-tls}
@@ -312,11 +302,6 @@ DB_SSLROOTCERT=/run/database-ca/ca.pem
 
 Server はログを標準エラーに書き込むため、`docker logs` または `kubectl logs` で収集できます。
 
-## 移行時の注意事項 {#migration-notes}
-
-古いデプロイを移行する場合は、まず公開名へ変更し、旧名は未設定にします。両方が設定されている場合、運用時は `DW_*` の値を基準として考え、旧名を削除してください。
-
-```bash
 # Before
 WORKFLOW_SERVER_AUTH_DRIVER=token
 WORKFLOW_SERVER_OPERATOR_TOKEN=operator-secret

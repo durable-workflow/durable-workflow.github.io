@@ -556,10 +556,8 @@ recuentos incluyen los dos.
 ## Lo que un workflow no resuelve {#what-stays-your-job}
 
 - **Las actividades siguen teniendo que ser idempotentes.** Si un worker cobra
-  la tarjeta y muere antes de informar, la política de reintentos anterior entrega el
-  cobro a otro worker.
-  [Sin una política](./defining-workflows/activities.md#options), la actividad falla,
-  aunque la tarjeta ya se haya cobrado. Pasa el
+  la tarjeta y muere antes de informar, el Server entrega el
+  cobro a otro worker. Pasa el
   [ID de ejecución de la actividad](./constraints/execution-guarantees.md#default-idempotency-surfaces)
   al proveedor de pagos como clave de idempotencia.
 - **El código del workflow debe ser determinista.** El SDK lo reproduce para

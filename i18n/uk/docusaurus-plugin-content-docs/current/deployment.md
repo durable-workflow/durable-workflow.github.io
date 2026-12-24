@@ -129,8 +129,8 @@ Server слухає лише `127.0.0.1:8080`, а MySQL недоступна з�
 Прочитайте [примітки до
 випуску](https://github.com/durable-workflow/server/releases) кожної версії між
 вашою та новою. У них сказано, чи змінюється схема бази даних.
-[Деякі старіші worker-и](./compatibility.md#runtime-protocol-compatibility)
-потрібно оновити раніше, ніж Server.
+Server 3.77.1 також потребує
+[нових worker-ів](./compatibility.md#runtime-protocol-compatibility).
 
 **Схема не змінюється:** зробіть резервну копію, змініть `DW_SERVER_IMAGE` у
 налаштуваннях і виконайте:
@@ -266,9 +266,8 @@ Kubernetes надсилає SIGTERM і чекає протягом `terminationG
 
 - Запускайте програму напряму, а не через shell, інакше вона ніколи не отримає
   сигнал: `ENTRYPOINT ["python", "worker.py"]`.
-- Activity, яка триває довше за цей час, обривається. Вона виконається знову,
-  лише якщо має [політику повторних
-  спроб](./defining-workflows/activities.md#options).
+- Activity, яка триває довше за цей час, обривається й
+  [виконується знову](./defining-workflows/activities.md#options).
 
 ### Масштабування worker-ів до нуля {#sdk-workers-from-zero}
 

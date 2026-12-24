@@ -177,9 +177,8 @@ Rust.
 - **It's younger than Temporal,** with a smaller ecosystem: fewer integrations, courses and answered
   questions.
 - **Activities can run more than once.** They need to be
-  [idempotent](./constraints/execution-guarantees.md). By default an activity gets
-  [one attempt](./defining-workflows/activities.md#options), so set a retry policy if
-  it should outlive its worker.
+  [idempotent](./constraints/execution-guarantees.md), or
+  [limited to one attempt](./defining-workflows/activities.md#options).
 - **Workflow code must be deterministic.** See
   [Workflow constraints](./constraints/workflow-constraints.md).
 - **Large payloads need a shared disk.** The Server stores

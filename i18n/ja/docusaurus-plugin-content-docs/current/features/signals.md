@@ -457,6 +457,8 @@ export const approver = defineWorkflow('orders.approver', async (ctx, orderId: s
 
 正常に終了するワークフローは、終了する前に、まだ受け取っていないシグナルをすべて受け取ります。失敗またはキャンセルされた場合、受け取っていないシグナルは `SignalRejected` として記録されます。[continue-as-new](./continue-as-new.md) の後は、新しい実行に送られます。
 
+多くのシグナルを処理するワークフローは、およそ 500 件ごとに新しい実行へ継続してください。[履歴の使用量上限](./continue-as-new.md#history-budget)を参照してください。
+
 ## シグナルの内容を変更する {#evolve-a-signal-payload}
 
 開いているワークフローの履歴には古いシグナルがあり、新しいコードがそれをもう一度読み取ります。複数の引数ではなく一つの map を送り、変更はフィールドの追加だけにしてください。意味を変える場合は、新しいシグナル名を使います。

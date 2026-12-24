@@ -123,10 +123,10 @@ weiter, wenn der Worker neu startet.
 
 ## Gut zu wissen {#good-to-know}
 
-- **Wiederholungen.** Der Workflow legt fest, wie oft eine Aktivität versucht
-  wird. Der erzeugte Schritt erlaubt drei Versuche. Entfernen Sie seine
-  `retry_policy` bei Arbeit, die nicht zweimal geschehen darf, etwa bei einer
-  Zahlung.
+- **Wiederholungen.** Eine Aktivität wird versucht, bis sie gelingt oder mit
+  `give_up` (Python: `GiveUp`) aufgibt. Ergänzen Sie bei Arbeit, die nicht
+  zweimal geschehen darf, etwa bei einer Zahlung, ihren Schritt um
+  `"retry_policy": {"max_attempts": 1}`.
 - **Geänderte Schritte.** Ein offener Lauf behält die Schritte, mit denen er
   begonnen hat. Liefert `handle()` jetzt einen anderen, nennt der Worker den
   Schritt und arbeitet an diesem Lauf nicht weiter. Stellen Sie den alten
@@ -175,9 +175,13 @@ es bei einem Worker an, der nur JSON liest:
    Tasks an, wenn sie `avro_json_strict` mit derselben Fähigkeit enthält.
 3. **Senden Sie das `registration_token`** aus dieser Antwort bei jeder Anfrage
    mit.
-4. **Melden Sie eine Aktivität** mit `/admit` an, bevor Sie sie ausführen, und
-   senden Sie Heartbeats, solange sie läuft.
-5. **Behalten Sie die Reihenfolge der Einträge einer Map bei,** beim Lesen und
+4. **Melden Sie eine Aktivität** mit `/admit` an, bevor Sie sie ausführen.
+5. **Verlängern Sie ihre Lease** alle fünf Sekunden mit `/renew-lease`, solange
+   sie läuft, neben Ihrem Code. Eine Lease kann nur 10 Sekunden lang sein, etwa
+   beim Aufräumen eines abgebrochenen Laufs. Ohne die Verlängerung startet der
+   Server die Aktivität noch einmal, während sie noch läuft. Senden Sie auch
+   `/heartbeat`, wenn der Workflow ein Heartbeat-Timeout gesetzt hat.
+6. **Behalten Sie die Reihenfolge der Einträge einer Map bei,** beim Lesen und
    beim Schreiben. Sortieren Sie sie nicht.
 
 So sieht ein Wert aus, mit einem Namen für jeden Typ:

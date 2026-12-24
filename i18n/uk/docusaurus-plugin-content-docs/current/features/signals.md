@@ -481,6 +481,9 @@ Workflow, який завершується нормально, спершу о�
 записуються як `SignalRejected`. Після [continue-as-new](./continue-as-new.md)
 вони переходять до нового запуску.
 
+Workflow, який опрацьовує багато signal-ів, має виконувати continue-as-new приблизно
+після 500 з них; див. [Бюджет історії](./continue-as-new.md#history-budget).
+
 ## Зміна вмісту signal {#evolve-a-signal-payload}
 
 Відкриті workflow мають в історії старі signal-и, і новий код читає їх знову.

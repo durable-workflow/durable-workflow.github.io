@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: durable-workflow.v2.worker-protocol-api
-  version: "118"
+  version: "127"
   summary: Durable Workflow worker-plane HTTP+JSON API
   description: >
     Normative OpenAPI specification for the worker-plane HTTP+JSON API:
@@ -10,18 +10,18 @@ info:
     long-poll task acquisition, task history paging, task heartbeat,
     task completion, and task failure. Long-poll timing, cancellation,
     and lease semantics are specified by durable-workflow.v2.worker-protocol-stream.
-    The server advertises its current 1.N version and accepts request headers
-    from the same major whose minor is less than or equal to N.
+    The server advertises one version and accepts request headers that name it.
+    A route that negotiates more names the later version it also accepts.
 x-durable-workflow-worker-protocol-negotiation:
   advertised_version_path: worker_protocol.version
   default_advertised_version: "1.20"
-  request_header_rule: same_major_and_minor_less_than_or_equal_to_advertised
-  accepted_request_versions_by_default: ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20"]
+  request_header_rule: equal_to_advertised
+  accepted_request_versions_by_default: ["1.20"]
   response_version: advertised_version
-  fail_closed_on: [missing_header, malformed_version, different_major, minor_greater_than_advertised]
+  fail_closed_on: [missing_header, any_other_version]
 x-durable-workflow-catalog-entry: worker_protocol_api
 x-durable-workflow-catalog-schema: durable-workflow.v2.platform-protocol-specs.catalog
-x-durable-workflow-catalog-version: 21
+x-durable-workflow-catalog-version: 22
 x-durable-workflow-evolution-rule: additive_minor_breaking_major
 x-durable-workflow-workflow-task-turns:
   server_capabilities: [workflow_task_turns, staged_workflow_patches, plain_child_turn_inputs, grouped_workflow_turn_inputs]
@@ -103,16 +103,6 @@ x-durable-workflow-carried-workflow-poll:
   claim_fault_before_commit: fail_visibly_and_roll_back_the_completion_transaction
   commit_outcome_unknown: preserve_existing_storage_unavailable_503_and_recover_with_original_completion_and_poll_ids
   history: configured_normal_poll_projection_page_maximum_and_budget
-  normalization_cutover:
-    cache_key_family: normalized_v2_separate_from_predecessor_digests
-    deployment_condition: all_predecessor_writers_stopped_before_cutover_no_mixed_version_guarantee
-    known_predecessor: replay_original_raw_or_normalized_key_without_new_lease
-    unknown_predecessor: no_new_canonical_claim_while_any_unexpired_predecessor_cache_row_remains
-    ordinary_refusal: { status: 503, reason: workflow_poll_normalization_pending, retryable: true, retry_same_poll_request_id: true, claim_admitted: false }
-    carried_refusal: omit_workflow_poll_and_preserve_valid_completion
-    scope: conservative_database_wide_drain_because_predecessor_keys_are_opaque
-    expiry: original_predecessor_result_and_binding_expiry_not_process_restart_or_a_new_wait_window
-    new_requests: canonical_key_only_after_predecessor_drain
 x-durable-workflow-activity-workflow-continuation:
   server_capability: activity_workflow_continuation
   version: 1
@@ -162,7 +152,6 @@ x-durable-workflow-carried-poll-answer:
   presentation: actual_normal_history_projection_encoding_and_configured_page_limits
   transport_age: charge_original_completion_request_before_reuse_never_restamp_on_receipt_or_cache_read
   recovery: same_original_poll_request_id_if_completion_answer_or_embedded_answer_is_unavailable
-  retained_legacy_key: recover_known_original_keys_or_decline_new_normalized_claim_until_predecessor_drain
 x-durable-workflow-signal-received-late-sequence:
   contract: docs/contracts/signal-received-late-sequence.md
   event_type: SignalReceived
@@ -275,8 +264,6 @@ x-durable-workflow-cancellation-scope-execution:
     fields: [kind, sequence, wait_id, timer_id, descriptor_hash]
     kinds: [signal, condition]
     membership: [SignalWaitOpened.cancellation_scope_id, ConditionWaitOpened.cancellation_scope_id, timeout_TimerScheduled.cancellation_scope_id]
-    occurrence_scope_change: { status: 409, reason: condition_wait_occurrence_mismatch }
-    cancelled_occurrence_reopen: { status: 409, reason: condition_wait_occurrence_cancelled }
   wait_delivery:
     order: waits_before_timers_activities_and_children
     receipt_schema: durable-workflow.scoped-wait-cancellation/v1
@@ -317,7 +304,7 @@ x-durable-workflow-cancellation-scope-execution:
       answer: { status: 409, reason: stale_attempt, recorded: false }
       history: ActivityCancellationAcknowledged
       evidence_source: activity_result
-      requires: [scope_fence_of_this_attempt, original_lease_owner, original_lease_credential]
+      requires: [scope_or_run_cancellation_of_this_attempt, original_lease_owner, original_lease_credential]
       receipts: one_per_fence_later_acknowledgement_returns_it_as_duplicate
     wake: { resume_source_kind: activity_cancellation_acknowledged, when: run_waiting_without_ready_or_leased_workflow_task_within_authority }
     authority_expired_wake:
@@ -346,7 +333,7 @@ x-durable-workflow-cooperative-cancellation-contract:
   minimum_protocol_version: "1.20"
   worker_capability: cooperative_cancellation
   tracked_claim_release_capability: workflow_cancellation_turn_release
-  request_operation: POST /workflows/{workflowId}/request-cancellation
+  request_operation: POST /workflows/{workflowId}/cancel
   observation_field: cancellation_request
   observation_surfaces: [workflow_task_claim, successful_workflow_task_heartbeat]
   delivery_operation: POST /worker/workflow-tasks/{taskId}/deliver-cancellation
@@ -354,27 +341,23 @@ x-durable-workflow-cooperative-cancellation-contract:
   delivery_identity: [request_id, sequence, call_kind, sequence_span, operation_sequence, operation_sequence_span]
   commands_while_cancellation_is_requested:
     description: >
-      The commands a workflow task completion may carry once the run holds a
-      cooperative cancellation request, before and after its delivery. A
-      workflow can take one of these steps before the wait at which it sees the
-      cancellation. Any other command is refused with
-      cancellation_cleanup_command_not_available. An update task's
-      complete_update or fail_update is answered with 409
-      update_queued_behind_wake instead: nothing is recorded, and the update is
-      delivered again or closes with the run.
+      A completion of a claim that carried the request may write every command,
+      before and after the delivery. The time for the cleanup is the only
+      limit. After the delivery, continue_as_new closes the run as cancelled
+      and starts no new run. Nothing that the cleanup starts receives the
+      delivered request.
     refused_command_ends_the_claim:
       description: >
         When the request came while a worker ran the task, the claim didn't
-        carry it. A refused command, or a command of a parallel group or a
-        selection, then ends that claim. The Server records nothing of the
-        completion and offers the task again at once, with the cancellation
-        request. It answers the ended claim with the fields below. The worker
-        drops the task. It must not send the completion again and must not
-        report a failure for the task, because the claim is over and another
-        worker may already hold the next one. refused_reason is for its logs.
-        A claim that carried the request is not ended: the same command is
-        refused with 422 and the reason named in refused_reason, and the task
-        stays leased.
+        carry it. A command that the cancellation should reach first then ends
+        that claim: a command of a parallel group or a selection, a child
+        workflow, or a wait that stays open. The Server records nothing of the
+        completion, except the commands up to its last record_local_activity.
+        It offers the task again at once, with the cancellation request, and
+        answers the ended claim with the fields below. The worker drops the
+        task. It must not send the completion again and must not report a
+        failure for the task, because the claim is over and another worker may
+        already hold the next one. refused_reason is for its logs.
       status: 409
       fields:
         reason: task_not_leased
@@ -383,8 +366,7 @@ x-durable-workflow-cooperative-cancellation-contract:
         task_id: The task's id.
         run_id: The run's id.
         workflow_task_attempt: The ended claim's attempt, as the worker sent it. The next delivery has the next number.
-        refused_reason: cancellation_cleanup_command_not_available or development_selection_cancellation_unqualified
-    accepted: [schedule_activity, start_timer, record_local_activity, record_side_effect, record_version_marker, upsert_memo, upsert_search_attributes, signal_external_workflow, complete_workflow, fail_workflow]
+        refused_reason: cancellation_requested
   next_sequence_after_parallel_delivery:
     description: >
       The sequence of the first command after a delivery at a parallel group.
@@ -403,7 +385,6 @@ x-durable-workflow-cooperative-cancellation-contract:
   nexus_cooperative_cancellation: { minimum_protocol_version: "1.20", required_worker_capabilities: [cooperative_cancellation, nexus_cooperative_cancellation], discovery_flag: nexus_cooperative_cancellation, discovery_binding_kinds: [workflow_run], owned_start_outcome: started_new, returned_existing_active_owned: false, cleanup_deadline_immutable: true, call_deadline_unchanged: true }
   child_operation_policies: [try_cancel, wait_cancellation_completed, abandon]
   cooperative_parent_close_policy: request_cancellation
-  legacy_terminal_parent_close_policy: request_cancel
   child_policy_admission: [server_protocol, request_protocol, immutable_worker_claim_capability, installed_runtime_child_policy]
   unsupported_child_policy: { status: 409, reason: child_cancellation_policy_not_supported, recorded: false }
   remote_activity_operation_policies: [try_cancel, wait_cancellation_completed, abandon]
@@ -496,23 +477,12 @@ x-durable-workflow-message-streams-contract:
     field: payload_envelope
     worker_delivery: inline_avro_blob
     persistence: exact_inline_bytes_or_external_storage_reference
-  version_gate:
-    workers_below_minimum:
-      advertise_capability: forbidden
-      submit_completion_fields: forbidden
-    workers_at_or_above_minimum:
-      advertise_capability: allowed
-      submit_completion_fields: allowed
-    rejection_status: 409
-    rejection_reason: message_streams_unavailable
 x-durable-workflow-workflow-memo-update-contract:
   minimum_protocol_version: "1.14"
   worker_capability: memo_upserts
   capability_enforcement:
-    registration_below_floor: { status: 409, reason: workflow_metadata_capability_protocol_mismatch }
     completion_without_capability: { status: 409, reason: workflow_metadata_capability_not_advertised, recorded: false }
     replay_routing: requires_active_lease_owner_registration_capability
-    protocol_and_capability_checks: independent
   command:
     type: upsert_memo
     required_fields: [type, entries]
@@ -551,11 +521,9 @@ x-durable-workflow-typed-search-attributes-contract:
   minimum_protocol_version: "1.16"
   worker_capability: typed_search_attributes
   capability_enforcement:
-    registration_below_floor: { status: 409, reason: workflow_metadata_capability_protocol_mismatch }
     explicit_completion_without_capability: { status: 409, reason: workflow_metadata_capability_not_advertised, recorded: false }
     typed_history_routing: requires_active_lease_owner_registration_capability
     legacy_untyped_history_routing: capability_not_required
-    protocol_and_capability_checks: independent
   canonical_type_names: [string, keyword, keyword_list, int, float, bool, datetime]
   completion_field: commands[].attribute_types
   declaration_identity: [key, canonical_type, json_value]
@@ -571,33 +539,6 @@ x-durable-workflow-typed-search-attributes-contract:
     full_and_paginated_history: identical
     replay_identity: [sequence, attributes, attribute_types]
     legacy_missing_metadata: unknown_type_identity_compare_value_only
-  version_gate:
-    workers_below_minimum:
-      submit_attribute_types: forbidden
-    workers_at_or_above_minimum:
-      submit_attribute_types: allowed
-    rejection_status: 409
-    rejection_reason: typed_search_attributes_unavailable
-x-durable-workflow-condition-wait-occurrence-identity-contract:
-  minimum_protocol_version: "1.17"
-  command:
-    type: open_condition_wait
-    field: condition_wait_occurrence_id
-  authoring_gate:
-    workers_below_minimum: forbidden
-    rejection_status: 409
-    rejection_reason: condition_wait_occurrence_identity_unavailable
-    recorded: false
-  replay_gate:
-    history_with_occurrence_identity: requires_minimum_worker_protocol_version
-    history_without_occurrence_identity: compatible_older_workers_allowed
-    applies_to: [cold_replay, cached_poll, redelivery]
-  history:
-    field: condition_wait_occurrence_id
-    event_types: [ConditionWaitOpened, ConditionWaitSatisfied, ConditionWaitTimedOut, TimerScheduled, TimerFired, TimerCancelled]
-  version_independence:
-    server_below_minimum_rejects_worker_1_17: ahead_request_version
-    server_at_minimum_accepts_worker_1_16_for_unaffected_history: true
 x-durable-workflow-portable-worker-affinity-contract:
   minimum_protocol_version: "1.18"
   worker_capabilities: [local_activities, worker_sessions, sticky_execution]
@@ -608,9 +549,8 @@ x-durable-workflow-portable-worker-affinity-contract:
     omitted_unsupported_floor_defaults_to_capability_minimum_in_registered_manifest: true
   local_activities:
     command_type: record_local_activity
-    attempt_reports_required_from_protocol_version: "1.19"
-    retained_nested_object_unknown_fields: ignore
-    strict_nested_object_shape_from_protocol_version: "1.19"
+    attempt_reports: required
+    nested_object_unknown_fields: refused
     attempt_sequence: contiguous_one_based
     maximum_attempts: 100
     maximum_heartbeats_per_attempt: 1000
@@ -673,29 +613,6 @@ paths:
         "409": { $ref: "#/components/responses/WorkerRegistrationFailure" }
         "422": { $ref: "#/components/responses/WorkerError" }
         "503": { $ref: "#/components/responses/WorkerServiceUnavailable" }
-        "4XX": { $ref: "#/components/responses/WorkerError" }
-        "5XX": { $ref: "#/components/responses/WorkerError" }
-  /worker/registrations/{workerId}:
-    delete:
-      operationId: deregisterWorker
-      summary: Gracefully deregister a worker
-      description: >
-        Removes the named worker registration in the resolved namespace and
-        recovers its outstanding workflow-task leases for replacement workers.
-        This worker-plane lifecycle operation requires the worker role; it is
-        distinct from the administrator-only worker-management endpoint.
-      tags: [worker-lifecycle]
-      x-durable-workflow-required-role: worker
-      parameters:
-        - $ref: "#/components/parameters/WorkerProtocolVersionHeader"
-        - $ref: "#/components/parameters/WorkerIdPath"
-      responses:
-        "200": { $ref: "#/components/responses/WorkerDeregistrationEnvelope" }
-        "400": { $ref: "#/components/responses/WorkerError" }
-        "401": { $ref: "#/components/responses/WorkerError" }
-        "403": { $ref: "#/components/responses/WorkerError" }
-        "404": { $ref: "#/components/responses/WorkerError" }
-        "409": { $ref: "#/components/responses/WorkerError" }
         "4XX": { $ref: "#/components/responses/WorkerError" }
         "5XX": { $ref: "#/components/responses/WorkerError" }
   /worker/heartbeat:
@@ -942,7 +859,8 @@ paths:
         An identical retry reuses its history and scope identities without releasing or renewing the claim.
         A scope also opens while the run's cancellation is requested and not yet delivered. Unless it is shielded or a parent
         does not hold the request, it takes the request at once, and CancellationScopeRequested follows CancellationScopeOpened.
-        After the delivery, opening is refused with cancellation_scope_run_not_active.
+        A scope that the cleanup opens after the delivery starts open. Once the time for the cleanup is over, opening is
+        refused with cancellation_scope_run_not_active.
         This requires the optional installed CancellationScopeTaskBridge and does not advertise scope execution or delivery support.
       parameters:
         - $ref: "#/components/parameters/WorkerProtocolVersionHeader"
@@ -1891,150 +1809,6 @@ paths:
         "422": { $ref: "#/components/responses/WorkerError" }
         "4XX": { $ref: "#/components/responses/WorkerError" }
         "5XX": { $ref: "#/components/responses/WorkerError" }
-  /worker/workflow-tasks/offers:
-    post:
-      operationId: offerWorkflowTask
-      tags: [workflow-tasks]
-      summary: Offer a workflow task without leasing it, or accept a selected offer.
-      description: >-
-        Requires the task_delivery server capability, protocol 1.20, the
-        X-Durable-Workflow-Task-Delivery header and the current
-        registration_token. An offer observes a task without leasing or
-        reserving it; only the accepted answer to a repeat with
-        task_offer_token and timeout_seconds 0 authorizes execution. See
-        docs/contracts/task-delivery-offers.md.
-      x-durable-workflow-server-capability: task_delivery
-      parameters:
-        - $ref: "#/components/parameters/WorkerProtocolVersionHeader"
-        - $ref: "#/components/parameters/TaskDeliveryHeader"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/TaskOfferPollRequest" }
-      responses:
-        "200":
-          description: An ordinary poll answer, or an offered task.
-          content:
-            application/json:
-              schema:
-                anyOf:
-                  - { $ref: "#/components/schemas/WorkflowTaskPollResponse" }
-                  - $ref: "#/components/schemas/TaskOfferAnswer"
-        "409": { $ref: "#/components/responses/TaskOfferConflict" }
-        "429": { $ref: "#/components/responses/WorkerPollBackpressure" }
-        "503": { $ref: "#/components/responses/WorkerServiceUnavailable" }
-        "4XX": { $ref: "#/components/responses/WorkerError" }
-        "5XX": { $ref: "#/components/responses/WorkerError" }
-  /worker/activity-tasks/offers:
-    post:
-      operationId: offerActivityTask
-      tags: [activity-tasks]
-      summary: Offer a activity task without leasing it, or accept a selected offer.
-      description: >-
-        Requires the task_delivery server capability, protocol 1.20, the
-        X-Durable-Workflow-Task-Delivery header and the current
-        registration_token. An offer observes a task without leasing or
-        reserving it; only the accepted answer to a repeat with
-        task_offer_token and timeout_seconds 0 authorizes execution. See
-        docs/contracts/task-delivery-offers.md.
-      x-durable-workflow-server-capability: task_delivery
-      parameters:
-        - $ref: "#/components/parameters/WorkerProtocolVersionHeader"
-        - $ref: "#/components/parameters/TaskDeliveryHeader"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/TaskOfferPollRequest" }
-      responses:
-        "200":
-          description: An ordinary poll answer, or an offered task.
-          content:
-            application/json:
-              schema:
-                anyOf:
-                  - oneOf:
-                      - $ref: "#/components/schemas/ActivityTaskClaim"
-                      - $ref: "#/components/schemas/EmptyPoll"
-                  - $ref: "#/components/schemas/TaskOfferAnswer"
-        "409": { $ref: "#/components/responses/TaskOfferConflict" }
-        "429": { $ref: "#/components/responses/WorkerPollBackpressure" }
-        "503": { $ref: "#/components/responses/WorkerServiceUnavailable" }
-        "4XX": { $ref: "#/components/responses/WorkerError" }
-        "5XX": { $ref: "#/components/responses/WorkerError" }
-  /worker/query-tasks/offers:
-    post:
-      operationId: offerQueryTask
-      tags: [query-tasks]
-      summary: Offer a query task without leasing it, or accept a selected offer.
-      description: >-
-        Requires the task_delivery server capability, protocol 1.20, the
-        X-Durable-Workflow-Task-Delivery header and the current
-        registration_token. An offer observes a task without leasing or
-        reserving it; only the accepted answer to a repeat with
-        task_offer_token and timeout_seconds 0 authorizes execution. See
-        docs/contracts/task-delivery-offers.md.
-      x-durable-workflow-server-capability: task_delivery
-      parameters:
-        - $ref: "#/components/parameters/WorkerProtocolVersionHeader"
-        - $ref: "#/components/parameters/TaskDeliveryHeader"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/TaskOfferPollRequest" }
-      responses:
-        "200":
-          description: An ordinary poll answer, or an offered task.
-          content:
-            application/json:
-              schema:
-                anyOf:
-                  - { $ref: "#/components/schemas/QueryTaskPollResult" }
-                  - $ref: "#/components/schemas/TaskOfferAnswer"
-        "409": { $ref: "#/components/responses/TaskOfferConflict" }
-        "429": { $ref: "#/components/responses/WorkerPollBackpressure" }
-        "503": { $ref: "#/components/responses/WorkerServiceUnavailable" }
-        "4XX": { $ref: "#/components/responses/WorkerError" }
-        "5XX": { $ref: "#/components/responses/WorkerError" }
-  /worker/update-validation-tasks/offers:
-    post:
-      operationId: offerUpdateValidationTask
-      tags: [update-validation-tasks]
-      summary: Offer a update validation task without leasing it, or accept a selected offer.
-      description: >-
-        Requires the task_delivery server capability, protocol 1.20, the
-        X-Durable-Workflow-Task-Delivery header and the current
-        registration_token. An offer observes a task without leasing or
-        reserving it; only the accepted answer to a repeat with
-        task_offer_token and timeout_seconds 0 authorizes execution. See
-        docs/contracts/task-delivery-offers.md.
-      x-durable-workflow-server-capability: task_delivery
-      parameters:
-        - $ref: "#/components/parameters/WorkerProtocolVersionHeader"
-        - $ref: "#/components/parameters/TaskDeliveryHeader"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/TaskOfferPollRequest" }
-      responses:
-        "200":
-          description: An ordinary poll answer, or an offered task.
-          content:
-            application/json:
-              schema:
-                anyOf:
-                  - oneOf:
-                      - $ref: "#/components/schemas/UpdateValidationTaskClaim"
-                      - $ref: "#/components/schemas/EmptyPoll"
-                  - $ref: "#/components/schemas/TaskOfferAnswer"
-        "409": { $ref: "#/components/responses/TaskOfferConflict" }
-        "429": { $ref: "#/components/responses/WorkerPollBackpressure" }
-        "503": { $ref: "#/components/responses/WorkerServiceUnavailable" }
-        "4XX": { $ref: "#/components/responses/WorkerError" }
-        "5XX": { $ref: "#/components/responses/WorkerError" }
 components:
   securitySchemes:
     durableWorkerAuth:
@@ -2042,19 +1816,13 @@ components:
       in: header
       name: Authorization
   parameters:
-    TaskDeliveryHeader:
-      name: X-Durable-Workflow-Task-Delivery
-      in: header
-      required: true
-      schema: { type: string, const: offer-accept.v1 }
     WorkerProtocolVersionHeader:
       name: X-Durable-Workflow-Protocol-Version
       in: header
       required: true
       description: >
-        Worker-selected protocol version. The default server advertises 1.20
-        and accepts same-major versions whose minor is no newer than 20.
-        Missing, malformed, different-major, and ahead-of-server values fail closed.
+        The worker's protocol version, which is 1.20. A missing, malformed or
+        other value is refused.
       schema: { $ref: "#/components/schemas/AcceptedWorkerProtocolRequestVersion" }
     ServerCapabilitiesDigestHeader:
       name: X-Durable-Workflow-Server-Capabilities-Digest
@@ -2149,9 +1917,6 @@ components:
         storage admission returns storage_pressure or storage_admission_unavailable
         before admitting a request or a new poll claim. Retain the poll ID on
         retry: refusal of this attempt does not describe an earlier outcome.
-        Identity-normalization cutover likewise returns an explicit retryable
-        workflow_poll_normalization_pending response before a new claim. It
-        does not settle a predecessor request's outcome; retain the original ID.
       headers:
         X-Durable-Workflow-Protocol-Version:
           schema: { $ref: "#/components/schemas/AdvertisedWorkerProtocolVersion" }
@@ -2163,7 +1928,6 @@ components:
             anyOf:
               - $ref: "#/components/schemas/WorkerBackendUnavailable"
               - $ref: "#/components/schemas/WorkerStorageAdmissionRefusal"
-              - $ref: "#/components/schemas/WorkflowPollNormalizationPending"
               - $ref: "#/components/schemas/WorkerError"
     WorkerPollBackpressure:
       description: The node has no capacity for another held long poll; retry after the advertised delay.
@@ -2222,7 +1986,6 @@ components:
           schema:
             anyOf:
               - $ref: "#/components/schemas/WorkflowMetadataCapabilityFailure"
-              - $ref: "#/components/schemas/ConditionWaitOccurrenceIdentityFailure"
               - $ref: "#/components/schemas/PortableWorkerAffinityFailure"
               - $ref: "#/components/schemas/WorkerError"
     WorkflowTaskPollConflict:
@@ -2258,21 +2021,6 @@ components:
             anyOf:
               - $ref: "#/components/schemas/UpdateValidationTaskCompletionFailure"
               - $ref: "#/components/schemas/WorkerLeaseCredentialMismatch"
-    TaskOfferConflict:
-      description: >-
-        A definitive offer refusal carries exactly task, poll_status and
-        reason, without the worker envelope; the protocol version stays in the
-        header. Any other 409 is an ordinary poll refusal in the worker
-        envelope and does not establish that no claim committed.
-      headers:
-        X-Durable-Workflow-Protocol-Version:
-          schema: { $ref: "#/components/schemas/AdvertisedWorkerProtocolVersion" }
-      content:
-        application/json:
-          schema:
-            anyOf:
-              - $ref: "#/components/schemas/TaskOfferRefusal"
-              - $ref: "#/components/schemas/WorkerError"
     ActivityTaskPollConflict:
       description: A draining worker's poll, or another poll refusal in the worker error envelope.
       headers:
@@ -2295,25 +2043,11 @@ components:
             allOf:
               - $ref: "#/components/schemas/WorkerEnvelope"
               - $ref: "./worker-sessions-runtime.schema.json#/$defs/workerSessionOperationResult"
-    WorkerDeregistrationEnvelope:
-      description: Graceful worker-deregistration result in the WorkerProtocol success envelope.
-      headers:
-        X-Durable-Workflow-Protocol-Version:
-          schema: { $ref: "#/components/schemas/AdvertisedWorkerProtocolVersion" }
-      content:
-        application/json:
-          schema:
-            allOf:
-              - $ref: "#/components/schemas/WorkerEnvelope"
-              - $ref: "#/components/schemas/WorkerDeregistrationResult"
   schemas:
     AcceptedWorkerProtocolRequestVersion:
       type: string
-      enum: ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20"]
-      description: >
-        Request versions accepted by a server using the default advertised
-        version 1.20. If deployment configuration changes the advertised
-        version to 1.N, the accepted set is 1.0 through 1.N.
+      enum: ["1.20"]
+      description: The request version that the server accepts on every worker route.
     NegotiatedWorkerRegistrationProtocolVersion:
       type: string
       enum: ["1.20", "1.21", "1.24"]
@@ -2464,42 +2198,20 @@ components:
       allOf:
         - $ref: "#/components/schemas/WorkerError"
         - type: object
-          required: [reason, capability, minimum_protocol_version]
+          required: [reason, capability, minimum_protocol_version, task_id, workflow_task_attempt, outcome, recorded, command_type]
           properties:
             reason:
               type: string
-              enum: [workflow_metadata_capability_protocol_mismatch, workflow_metadata_capability_not_advertised]
+              const: workflow_metadata_capability_not_advertised
             capability:
               type: string
               enum: [memo_upserts, typed_search_attributes]
             minimum_protocol_version: { type: string, enum: ["1.14", "1.16"] }
-          oneOf:
-            - required: [registered, requested_version]
-              properties:
-                registered: { type: boolean, const: false }
-                requested_version: { type: string }
-            - required: [task_id, workflow_task_attempt, outcome, recorded, command_type]
-              properties:
-                task_id: { type: string, minLength: 1 }
-                workflow_task_attempt: { type: integer, minimum: 1 }
-                outcome: { type: string, const: rejected }
-                recorded: { type: boolean, const: false }
-                command_type: { type: string, enum: [upsert_memo, upsert_search_attributes] }
-    ConditionWaitOccurrenceIdentityFailure:
-      allOf:
-        - $ref: "#/components/schemas/WorkerError"
-        - type: object
-          required: [task_id, workflow_task_attempt, outcome, recorded, reason, requested_version, minimum_protocol_version, command_type, command_field]
-          properties:
             task_id: { type: string, minLength: 1 }
             workflow_task_attempt: { type: integer, minimum: 1 }
             outcome: { type: string, const: rejected }
             recorded: { type: boolean, const: false }
-            reason: { type: string, const: condition_wait_occurrence_identity_unavailable }
-            requested_version: { type: string }
-            minimum_protocol_version: { type: string, const: "1.17" }
-            command_type: { type: string, const: open_condition_wait }
-            command_field: { type: string, const: condition_wait_occurrence_id }
+            command_type: { type: string, enum: [upsert_memo, upsert_search_attributes] }
     WorkerSdkTooOldFailure:
       description: >-
         The worker's SDK doesn't prove who holds a task's lease, so the Server
@@ -2524,8 +2236,6 @@ components:
               type: string
               enum:
                 - worker_capability_manifest_mismatch
-                - worker_capability_protocol_floor_mismatch
-                - portable_worker_affinity_protocol_floor_unavailable
                 - worker_capability_not_supported
                 - sticky_cache_identity_mismatch
             capability:
@@ -2608,15 +2318,8 @@ components:
             supported: { const: true }
             version: { const: 1 }
             field: { const: registration_token }
-            required_for_every_worker: { type: boolean }
-          description: The server verifies the lease owner's current registration token on lease requests. A worker may then declare the lease_registration_token capability and must send registration_token (LeaseRegistrationToken) on every lease request. required_for_every_worker is true by default; DW_WORKER_LEASE_CREDENTIAL=declared is an explicit compatibility opt-down.
-        condition_wait_input_order:
-          type: string
-          const: durable_receipt_order
-          description: >
-            This Server can replay history marked for durable input ordering.
-            Workers that understand the marker register condition_wait_input_order.
-            A separate field on the workflow lease permits opening a new marked wait.
+            required_for_every_worker: { const: true }
+          description: The server verifies the lease owner's current registration token on lease requests. Every worker sends registration_token (LeaseRegistrationToken) on every lease request.
         timeout_cleanup:
           type: object
           required: [supported, version]
@@ -2633,16 +2336,14 @@ components:
             A worker reports an uncaught timeout-cleanup interruption with
             fail_workflow failure.interruption "timeout_cleanup"; any other
             failure records failed cleanup. The run always closes timed out.
-        condition_wait_occurrence_deadline:
-          type: boolean
-          description: >
-            Literal true accepts open_condition_wait deadline_policy "occurrence"
-            with condition_wait_timeout_budget_seconds. The server then keeps the
-            occurrence's first physical wait deadline (its timer fire_at) for every
-            same-chain reopen after a false wake. The chain is the run, occurrence
-            id, condition key, definition fingerprint and original budget; a new
-            occurrence or run gets a fresh budget. Without this capability a producer
-            must not send the policy, and per-open deadlines apply.
+            For a run that was asked to cancel, a worker sends the marker
+            "cancellation" when the delivered cancellation itself ends the
+            workflow. The run then closes as cancelled with a completed
+            cleanup. The server doesn't infer this from the error's type or
+            message: without the marker, it records the error as reported, and
+            the run closes as cancelled with closed_reason cleanup_failed.
+            Without a cancellation request, the marker is refused with 409
+            cancellation_interruption_not_active.
         activity_workflow_continuation:
           type: object
           description: >
@@ -2717,7 +2418,7 @@ components:
             The authenticated Native instance can send every payload of a
             workflow-task response as an Avro JSON envelope (codec avro-json)
             to a worker that registers this flag and presents its
-            registration_token on the request. This covers polls, offers,
+            registration_token on the request. This covers polls,
             history pages, carried workflow polls, continuation history and
             tails, and query and update-validation tasks. Each response
             converts whole or falls back to binary whole; read codec on every
@@ -2764,7 +2465,7 @@ components:
             version: { type: integer, const: 2 }
         query_task_authority:
           type: boolean
-          description: Original query timing and atomic outcome fences with non-renewing protocol-1.20 query status. A 1.19 status request is explicitly unavailable.
+          description: Original query timing and atomic outcome fences and a query status that renews nothing.
         worker_deregistration_fencing:
           type: object
           required: [schema, supported, endpoint, receipt_retention_seconds]
@@ -2815,7 +2516,7 @@ components:
             minItems: 2
             maxItems: 2
             items: { type: string, enum: [activity, child, group, timer, signal, condition] }
-          description: The member kinds a two-member selection may pair, each in either order. A group is an all() group of children. A worker that finds no list assumes activity/timer, child/signal, child/condition, group/signal, group/condition and signal/signal. Server #1808 adds child/timer, group/timer and timer/condition. A timer that fires while a receipt-ordered condition member is open is a SelectionCandidateReady, as a child terminal is.
+          description: The member kinds a two-member selection may pair, each in either order. A group is an all() group of children. A worker that finds no list assumes activity/timer, child/signal, child/condition, group/signal, group/condition and signal/signal. Server #1808 adds child/timer, group/timer and timer/condition.
         workflow_task_poll_request_idempotency: { type: boolean, const: true }
         workflow_memo_updates:
           $ref: "#/components/schemas/WorkflowMemoUpdateCapability"
@@ -2823,12 +2524,6 @@ components:
           $ref: "#/components/schemas/MessageStreamsCapability"
         typed_search_attributes:
           $ref: "#/components/schemas/TypedSearchAttributesCapability"
-        condition_wait_occurrence_identity:
-          $ref: "#/components/schemas/ConditionWaitOccurrenceIdentityCapability"
-          description: >-
-            Advertised by a server that enforces the protocol 1.17 authoring
-            and replay gates for condition_wait_occurrence_id. Native Server
-            accepts the field without advertising the gates.
         update_validation_tasks: { type: boolean, const: true }
         workflow_updates:
           type: boolean
@@ -3039,23 +2734,6 @@ components:
         command_field: { type: string, const: attribute_types }
         history_field: { type: string, const: attribute_types }
         legacy_history_rule: { type: string, const: absent_metadata_is_unknown_type_identity }
-    ConditionWaitOccurrenceIdentityCapability:
-      type: object
-      additionalProperties: true
-      required: [supported, minimum_worker_protocol_version, command_type, command_field, history_field, history_events, history_routing]
-      properties:
-        supported: { type: boolean, const: true }
-        minimum_worker_protocol_version: { type: string, const: "1.17" }
-        command_type: { type: string, const: open_condition_wait }
-        command_field: { type: string, const: condition_wait_occurrence_id }
-        history_field: { type: string, const: condition_wait_occurrence_id }
-        history_events:
-          type: array
-          uniqueItems: true
-          minItems: 6
-          maxItems: 6
-          items: { type: string, enum: [ConditionWaitOpened, ConditionWaitSatisfied, ConditionWaitTimedOut, TimerScheduled, TimerFired, TimerCancelled] }
-        history_routing: { type: string, const: requires_minimum_worker_protocol_version }
     WorkerRuntime:
       type: string
       enum: [go, php, python, rust, typescript, java, external, other]
@@ -3135,23 +2813,11 @@ components:
           uniqueItems: true
           items: { type: string }
           description: >-
-            Worker capability names. A workflow task that delivers an accepted
-            update (workflow_update_id set) is leased only to a registration
-            that lists workflow_updates and declares the update name under
-            workflow_command_contracts[workflow_type].updates, as PHP's
-            WorkflowUpdateDeliveryEligibility required. Without it the update
-            stays accepted and its task waits for an eligible worker.
-          x-durable-workflow-version-gated-values:
-            memo_upserts: "1.14"
-            message_streams: "1.15"
-            typed_search_attributes: "1.16"
-            local_activities: "1.18"
-            worker_sessions: "1.18"
-            sticky_execution: "1.18"
-            cooperative_cancellation: "1.20"
-            prepared_local_activities: "1.20"
-            prepared_local_activity_groups: "1.20"
-            prepared_local_activity_cancellation_policies: "1.20"
+            Worker capability names. A task applies an accepted update only if
+            the registration that claims it lists workflow_updates and declares
+            the update name under
+            workflow_command_contracts[workflow_type].updates. Without it the
+            update stays accepted and waits for an eligible worker.
         capability_manifest:
           $ref: "#/components/schemas/WorkerRegistrationCapabilityManifest"
     WorkerWorkflowCommandDeclaration:
@@ -3198,7 +2864,7 @@ components:
                 name:
                   description: A nonblank string, trimmed before use.
                 position:
-                  description: Numeric values and numeric strings are converted to integers. Otherwise the position is the zero-based order of retained parameters.
+                  description: An integer. Otherwise the position is the zero-based order of retained parameters.
                 type:
                   description: A string or null. Blank and non-string values are treated as null.
                 required:
@@ -3637,15 +3303,16 @@ components:
         workflow_wait_kind to workflow_sequence, tell the worker what woke the
         task.
         A leased task carries every resume context field, null when it does
-        not apply, as PHP's workflowTaskResumeContext did; a worker should
-        still treat a missing field as null. Native adds timer_kind and
-        condition_wait_occurrence_id when they apply.
+        not apply; a worker should still treat a missing field as null. Native adds timer_kind when it
+        applies.
       properties:
         observability_context:
           description: Optional run start trace origin. Native projects it on an opted-in ordinary poll for the verified live claim.
           $ref: "#/components/schemas/CallerTraceContext"
         observability_links:
-          description: Optional links bound to the live claim. Native emits at most one command link for the retained signal or update of an opted-in ordinary workflow poll.
+          description: >-
+            Optional links bound to the live claim. An opted-in ordinary workflow poll gets one for each traced
+            command of the task, first a pending cancellation, then the signals and updates that the task applied.
           $ref: "#/components/schemas/WorkflowTraceLinks"
         ready_age_ms:
           $ref: "#/components/schemas/ClaimedTaskReadyAgeMs"
@@ -3656,20 +3323,13 @@ components:
         workflow_task_attempt: { type: integer, minimum: 1 }
         lease_owner: { type: string, minLength: 1 }
         lease_expires_at: { type: string, format: date-time }
-        condition_wait_input_order_authoring:
-          type: boolean
-          const: true
+        started_at:
+          type: string
+          format: date-time
           description: >
-            This lease may author a new ordered condition wait. Omission keeps
-            existing authoring behavior and does not disable replay of marked
-            history. Retried polls for the same claim preserve this field.
-        condition_wait_pending_input_sequence:
-          type: [integer, "null"]
-          minimum: 1
-          description: >
-            For a marked run, the first accepted signal or update that has not
-            settled in the task snapshot. Null means all accepted inputs seen
-            by this claim have settled. Omission means no snapshot was supplied.
+            When this claim began, never earlier than the last event of its
+            history. ConditionWaitSatisfied keeps it as resolved_at, and
+            workflow time after the wait is this time.
         sticky_worker_id:
           type: [string, "null"]
           description: Process identity holding this run's optional sticky affinity.
@@ -3684,35 +3344,21 @@ components:
           enum: [cold_replay, sticky_hit_expected, forced_cold_replay, null]
           description: >-
             Authoritative mode for the current lease. A warm hint requires a valid
-            local prefix. PHP SDKs before 2.2.0 receive null to preserve full replay
-            because their sticky fallback rejects a valid StartAccepted prefix.
-            History, pagination, affinity routing and lease identity are unchanged.
+            local prefix. History, pagination, affinity routing and lease identity are unchanged.
           x-durable-workflow-minimum-protocol-version: "1.18"
         history_events: { type: array, items: { $ref: "#/components/schemas/WorkerHistoryEvent" } }
         workflow_wait_kind:
           type: [string, "null"]
-          description: The wait this task applies, such as update, signal, activity, child, condition or timer. Null for a start or ordinary replay task.
+          description: The wait this task applies, such as activity, child, condition or timer. Null for a start, for an ordinary replay task, and for a task that a signal or an update woke, whose history applies the message.
         open_wait_id:
           type: [string, "null"]
-          description: Stable wait identity, such as update:{id}, signal-application:{id}, activity:{activity_execution_id} or timer:{timer_id}.
+          description: Stable wait identity, such as activity:{activity_execution_id} or timer:{timer_id}.
         resume_source_kind:
           type: [string, "null"]
-          description: The durable source that woke the task, such as workflow_update, workflow_signal, activity_execution, timer or child_workflow_run.
+          description: The durable source that woke the task, such as activity_execution, timer or child_workflow_run.
         resume_source_id:
           type: [string, "null"]
-          description: The identity of that source, such as the update, signal, activity execution, timer or child run id.
-        workflow_update_id:
-          type: [string, "null"]
-          description: The accepted update this task delivers. Requires the workflow_updates worker capability.
-        workflow_signal_id:
-          type: [string, "null"]
-          description: The accepted signal this task delivers.
-        signal_name:
-          type: [string, "null"]
-          description: The signal target when the task applies a signal or a timer-backed signal wait.
-        signal_wait_id:
-          type: [string, "null"]
-          description: The signal wait identity when the task applies a signal or a timer-backed signal wait.
+          description: The identity of that source, such as the activity execution, timer or child run id.
         workflow_command_id:
           type: [string, "null"]
           description: The control-plane command that produced the task, when there is one.
@@ -3746,12 +3392,6 @@ components:
         condition_definition_fingerprint:
           type: [string, "null"]
           description: The predicate fingerprint a keyed condition wait recorded.
-        signal_arguments:
-          description: The delivered signal's argument envelope, or null.
-          oneOf:
-            - type: object
-              additionalProperties: true
-            - type: "null"
         workflow_sequence:
           type: [integer, "null"]
           minimum: 1
@@ -3771,17 +3411,6 @@ components:
           x-durable-workflow-minimum-protocol-version: "1.20"
         replay_clock:
           $ref: "#/components/schemas/WorkerReplayClock"
-        condition_wait_resolution_clock_authoring:
-          type: boolean
-          const: true
-          description: This lease can author task_start_v1 on open_condition_wait.
-        condition_wait_resolution_clock:
-          $ref: "#/components/schemas/ConditionWaitResolutionClock"
-        condition_wait_resolution_clock_wait_id:
-          type: string
-          minLength: 1
-          maxLength: 191
-          description: The physical wait authorized to consume this task's clock. Present with the candidate.
     SdkBehaviorFlagSet:
       type: array
       uniqueItems: true
@@ -3820,34 +3449,6 @@ components:
         states:
           type: object
           additionalProperties: { enum: [unready, inactive, active] }
-    ConditionWaitResolutionClockConfirmation:
-      type: string
-      minLength: 1
-      maxLength: 191
-      description: >-
-        Physical wait ID confirmed satisfied by the first workflow task to
-        pass that wait on a capable lease. A capable signal lease can use its
-        bound candidate. Other tasks preserve the previous clock. Without
-        confirmation, a signal task at a marked wait records no satisfaction
-        and may only settle the signal, reopen the same
-        occurrence, or close the run with fail_workflow. complete_workflow,
-        continue_as_new and every other advancing command are refused with
-        condition_wait_resolution_clock_confirmation_required.
-    ConditionWaitResolutionClock:
-      type: object
-      additionalProperties: false
-      required: [schema, resolved_at]
-      description: >-
-        On a workflow task, a candidate instant to consume when an opted-in
-        condition wait is satisfied during the task. Its ConditionWaitSatisfied
-        history payload carries the same object for replay.
-      properties:
-        schema: { type: string, const: durable-workflow.condition-wait-resolution-clock/v1 }
-        resolved_at:
-          type: string
-          format: date-time
-          pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z$'
-          description: Assigned when the workflow task is created. Stable across retries and re-leases.
     WorkerReplayClock:
       type: object
       additionalProperties: false
@@ -4133,10 +3734,6 @@ components:
       description: Ordinary retained prefix before scope opening. Does not admit local callbacks.
       allOf:
         - $ref: "#/components/schemas/PreparedLocalCheckpointRequest"
-        - type: object
-          properties:
-            condition_wait_resolution_clock_wait_id:
-              $ref: "#/components/schemas/ConditionWaitResolutionClockConfirmation"
     CancellationScopeCheckpointResponse:
       allOf:
         - $ref: "#/components/schemas/WorkerEnvelope"
@@ -4192,6 +3789,7 @@ components:
         heartbeat_timeout: { type: [integer, "null"], minimum: 1 }
         cancellation_cleanup:
           $ref: "#/components/schemas/PreparedLocalCleanupProof"
+          description: Names the delivered cancellation whose cleanup this local activity belongs to. A worker may leave it out in the cleanup of a cancelled run. The Server then uses the delivery that history records.
         parallel_group_id: { type: string, minLength: 1 }
         parallel_group_kind: { type: string, enum: [activity, mixed] }
         parallel_group_mode: { type: string, const: all }
@@ -4295,8 +3893,8 @@ components:
               additionalProperties: false
               properties:
                 message: { type: string, minLength: 1, maxLength: 280 }
-                current: { type: [number, string], description: Nonnegative finite number or numeric string. }
-                total: { type: [number, string], description: Nonnegative finite number or numeric string. }
+                current: { type: number }
+                total: { type: number }
                 unit: { type: string, minLength: 1, maxLength: 64 }
                 details: { type: object, maxProperties: 20 }
     PreparedLocalCleanupProof:
@@ -4643,23 +4241,6 @@ components:
             revision 70: null means it proved no start, so the run's workflow
             tasks omit the object too. An absent key means a Server that never
             sends it on this task kind, and a worker must not assume either.
-    WorkflowPollNormalizationPending:
-      type: object
-      description: Temporary cutover refusal for this attempt only. Retained predecessor answers remain authoritative; retry with the original poll identity.
-      additionalProperties: false
-      required: [task, poll_status, reason, message, retryable, retry_after_seconds, poll_request_id, retry_same_poll_request_id, claim_admitted, protocol_version, server_capabilities]
-      properties:
-        task: { type: "null" }
-        poll_status: { type: string, const: workflow_poll_normalization_pending }
-        reason: { type: string, const: workflow_poll_normalization_pending }
-        message: { type: string, const: workflow_poll_normalization_pending }
-        retryable: { type: boolean, const: true }
-        retry_after_seconds: { type: integer, const: 1 }
-        poll_request_id: { $ref: "#/components/schemas/CarriedWorkflowPollRequest/properties/poll_request_id" }
-        retry_same_poll_request_id: { type: boolean, const: true }
-        claim_admitted: { type: boolean, const: false }
-        protocol_version: { $ref: "#/components/schemas/AdvertisedWorkerProtocolVersion" }
-        server_capabilities: { $ref: "#/components/schemas/CarriedPollAnswerEnvelope/properties/server_capabilities" }
     PollRequestTaskKindsConflict:
       allOf:
         - $ref: "#/components/schemas/WorkerError"
@@ -4722,67 +4303,6 @@ components:
             required: [reason]
             properties:
               reason: { const: worker_draining }
-    TaskOfferPollRequest:
-      type: object
-      additionalProperties: true
-      required: [worker_id, task_queue, poll_request_id, registration_token]
-      description: The ordinary poll request for the route's task kind, plus the offer members.
-      properties:
-        worker_id: { type: string, minLength: 1 }
-        task_queue: { type: string, minLength: 1 }
-        poll_request_id:
-          type: string
-          minLength: 1
-          maxLength: 255
-          description: The logical poll's identity, kept for every offer and acceptance of that poll.
-        registration_token:
-          type: string
-          pattern: "^[a-f0-9]{32}$"
-        task_offer_token:
-          type: string
-          minLength: 1
-          maxLength: 8192
-          description: The selected offer's opaque token, sent to accept it with timeout_seconds 0.
-        timeout_seconds: { type: [integer, "null"], minimum: 0, maximum: 60 }
-        task_kinds:
-          type: [array, "null"]
-          minItems: 1
-          maxItems: 2
-          uniqueItems: true
-          items: { type: string, enum: [workflow, update_validation] }
-          description: Only the workflow route offers more than its own kind.
-    TaskOfferAnswer:
-      allOf:
-        - $ref: "#/components/schemas/WorkerEnvelope"
-        - type: object
-          required: [task, poll_status, task_offer]
-          properties:
-            task: { type: "null" }
-            poll_status: { type: string, const: offered }
-            task_offer:
-              type: object
-              additionalProperties: false
-              required: [schema, task_id, task_kind, token, expires_at_ms]
-              properties:
-                schema: { type: string, const: durable-workflow.task-delivery.v1 }
-                task_id: { type: string, minLength: 1 }
-                task_kind: { type: string, enum: [workflow, activity, query, update_validation] }
-                token: { type: string, minLength: 1, maxLength: 8192 }
-                expires_at_ms: { type: integer, minimum: 1 }
-    TaskOfferRefusal:
-      type: object
-      additionalProperties: false
-      required: [task, poll_status, reason]
-      properties:
-        task: { type: "null" }
-        poll_status: { type: string }
-        reason: { type: string }
-      oneOf:
-        - properties: { poll_status: { const: task_offer_expired }, reason: { const: task_offer_expired } }
-        - properties: { poll_status: { const: task_offer_unclaimable }, reason: { const: task_offer_unclaimable } }
-        - properties: { poll_status: { const: task_offer_lease_ended }, reason: { const: task_offer_lease_ended } }
-        - properties: { poll_status: { const: task_offer_conflict }, reason: { const: task_offer_conflict } }
-        - properties: { poll_status: { const: stale_worker_registration }, reason: { const: worker_registration_lost_authority } }
     WorkerLeaseCredentialMismatch:
       description: A lease request without the lease owner's current registration_token, refused before any change.
       allOf:
@@ -4958,7 +4478,10 @@ components:
                 lease_expires_at: { type: string, format: date-time }
                 payload_codec: { type: string, const: avro }
                 arguments: true
-                retry_policy: { type: [object, "null"], additionalProperties: true }
+                retry_policy:
+                  type: [object, "null"]
+                  additionalProperties: true
+                  description: The policy that applies. max_attempts is null for an activity without a limit.
                 deadlines: { type: object, additionalProperties: true }
                 worker_session:
                   $ref: "./worker-sessions-runtime.schema.json#/$defs/workerSessionTaskAffinity"
@@ -5124,7 +4647,7 @@ components:
         progress snapshot, each at the top level of the body. Native refuses
         any other member, including worker_id and a nested progress object,
         with 422 unsupported_request_field, and a snapshot field of the wrong
-        type with 422 invalid_heartbeat_progress. PHP validated the same fields.
+        type with 422 invalid_heartbeat_progress.
       properties:
         registration_token:
           $ref: "#/components/schemas/LeaseRegistrationToken"
@@ -5132,11 +4655,9 @@ components:
         lease_owner: { type: string, minLength: 1 }
         message: { type: [string, "null"] }
         current:
-          type: [number, string, "null"]
-          description: A finite number or numeric string.
+          type: [number, "null"]
         total:
-          type: [number, string, "null"]
-          description: A finite number or numeric string.
+          type: [number, "null"]
         unit: { type: [string, "null"] }
         details:
           type: [object, array, "null"]
@@ -5175,7 +4696,7 @@ components:
       pattern: "^[a-f0-9]{32}$"
       minLength: 32
       maxLength: 32
-      description: The registration_token the lease owner's current registration returned. Every worker sends it on every lease request by default; DW_WORKER_LEASE_CREDENTIAL=declared is an explicit compatibility opt-down that requires it only from workers declaring lease_registration_token. A missing or stale required token is refused with 409 lease_credential_mismatch and changes nothing. Registering again rotates it. The lease owner and attempt number are visible to other workers and do not prove the request comes from the lease holder.
+      description: The registration_token the lease owner's current registration returned. Every worker sends it on every lease request. A missing or stale token is refused with 409 lease_credential_mismatch and changes nothing. Registering again rotates it. The lease owner and attempt number are visible to other workers and do not prove the request comes from the lease holder.
     WorkflowTaskCompleteRequest:
       type: object
       additionalProperties: true
@@ -5185,8 +4706,6 @@ components:
           $ref: "#/components/schemas/LeaseRegistrationToken"
         lease_owner: { type: string, minLength: 1 }
         workflow_task_attempt: { type: integer, minimum: 1 }
-        condition_wait_resolution_clock_wait_id:
-          $ref: "#/components/schemas/ConditionWaitResolutionClockConfirmation"
         activity_poll:
           $ref: "#/components/schemas/CarriedActivityPollRequest"
           description: Requires server capability workflow_task_completion_activity_poll. A transport poll is separate from authored completion idempotency.
@@ -5289,7 +4808,7 @@ components:
           description: Original scope, request and committed delivery references for a shielded scoped start_timer or prepared local cleanup operation. The installed runtime derives immutable deadline authority from canonical history. A timer at or beyond the remaining authority ceiling is refused. This unfrozen candidate field never grants a new cleanup budget.
         parent_close_policy:
           type: [string, "null"]
-          description: Child parent-close policy. request_cancel retains legacy terminal cancellation. request_cancellation requests cooperative cleanup under protocol 1.20 and the original shared budget.
+          description: What happens to the child when its parent closes. abandon, the default, leaves it running. request_cancellation lets it clean up and close as cancelled. terminate closes it at once.
         cancellation_policy:
           type: [string, "null"]
           enum: [try_cancel, wait_cancellation_completed, abandon, null]
@@ -5325,72 +4844,30 @@ components:
             required: [type]
           then:
             properties:
-              condition_wait_occurrence_id:
-                type: [string, "null"]
-                x-durable-workflow-minimum-protocol-version: "1.17"
-                description: SDK-authored stable identity for one logical condition-wait occurrence.
-              deadline_policy:
-                type: [string, "null"]
-                enum: [occurrence, null]
-                x-durable-workflow-server-capability: condition_wait_occurrence_deadline
-                description: >
-                  "occurrence" keeps this occurrence's first-open wall deadline across
-                  false-wake reopens. It requires a nonempty condition_wait_occurrence_id,
-                  condition_wait_timeout_budget_seconds and an integer timeout_seconds no
-                  greater than that budget; the first open's timeout_seconds equals it.
-                  Reopens record occurrence_deadline_at and fire exactly then, already due
-                  if it has passed. Conflicts refuse with nothing written:
-                  condition_wait_occurrence_mismatch (identity or budget differs),
-                  condition_wait_occurrence_timed_out (the chain's timeout already fired),
-                  condition_wait_anchor_unavailable (no provable first anchor). Invalid
-                  shapes refuse 422 invalid_condition_deadline_policy.
-              condition_wait_timeout_budget_seconds:
+              condition_key: { type: [string, "null"], maxLength: 191 }
+              condition_definition_fingerprint: { type: [string, "null"], maxLength: 191 }
+              timeout_seconds:
                 type: [integer, "null"]
                 minimum: 0
-                x-durable-workflow-server-capability: condition_wait_occurrence_deadline
-                description: >
-                  The original authored timeout T of the occurrence, distinct from
-                  timeout_seconds, which is the worker's remaining replay budget.
-              condition_wait_input_order:
-                type: string
-                const: durable_receipt_order
-                x-durable-workflow-server-capability: condition_wait_input_order
-                description: >
-                  Requires deadline_policy occurrence and permission on the
-                  original workflow claim. Its original timer bounds the
-                  eligible applied effects by receipt sequence.
-              condition_wait_resolution_clock_policy:
-                type: string
-                const: task_start_v1
-                x-durable-workflow-worker-capability: condition_wait_resolution_clock
-                description: >-
-                  The opening records the wait's resolution clock policy.
-                  Requires a root wait and a nonempty condition_wait_occurrence_id.
-                  Author it only on a lease allowing resolution clock
-                  authoring, and preserve it on reopens of the same occurrence.
+                description: The wait's time limit. Nothing restarts it.
         - if:
             properties:
               type: { const: resolve_condition_wait }
             required: [type]
           then:
-            required: [condition_wait_id, satisfied]
-            x-durable-workflow-worker-capability: condition_wait_input_order
+            required: [sequence]
+            description: >
+              Ends an open condition wait whose condition is true. The worker
+              evaluates every open condition in each workflow task and sends
+              nothing for the false ones. In a race it names the first true
+              member. A wait may be opened and ended by one completion. If the
+              wait ended after the claim, the answer is 409
+              condition_wait_ended and the task is offered again.
             properties:
-              condition_wait_id: { type: string, minLength: 1, maxLength: 191 }
-              satisfied: { type: boolean }
-              input_receipt_sequence:
+              sequence:
                 type: integer
                 minimum: 1
-                description: Receipt of the applied input that first satisfied the predicate.
-              competing_resolution_event_id:
-                type: string
-                minLength: 1
-                maxLength: 191
-                description: >
-                  With satisfied false, selects the exact competing terminal
-                  event identified by SelectionCandidateReady after evaluating
-                  the earlier eligible inputs. This leaves the condition wait
-                  itself unresolved.
+                description: The workflow sequence of the wait's ConditionWaitOpened.
         - if:
             properties:
               type: { const: record_local_activity }
@@ -5478,8 +4955,8 @@ components:
               type: { const: cancel_selection_operation }
             required: [type]
           then:
-            description: Cancels the exact losing activity or timer of a recorded two-member Native selection. A timer loses to an activity, a child, a group of children or a condition wait; an activity loses to a timer. Member 0 is at the selection's first sequence and member 1 at its last. A terminal loser keeps its existing outcome. A successful cancellation records SelectionOperationCancelled on the applying workflow task.
-            required: [selection_group_id, member_key, member_index, member_base_sequence, member_size, operation_kind, operation_identity]
+            description: Cancels the exact losing activity or timer of a recorded two-member Native selection. A timer loses to an activity, a child, a group of children or a condition wait; an activity loses to a timer. Member 0 is at the selection's first sequence and member 1 at its last. A terminal loser keeps its existing outcome. A successful cancellation records SelectionOperationCancelled, with the loser's ID, on the applying workflow task.
+            required: [selection_group_id, member_key, member_index, member_base_sequence, member_size, operation_kind]
             properties:
               selection_group_id: { type: string, pattern: "^select-calls:[1-9][0-9]*:[1-9][0-9]*$" }
               member_key:
@@ -5490,7 +4967,7 @@ components:
               member_base_sequence: { type: integer, minimum: 1 }
               member_size: { type: integer, const: 1 }
               operation_kind: { type: string, enum: [activity, timer] }
-              operation_identity: { type: string, minLength: 1 }
+              operation_identity: { type: string, minLength: 1, description: The loser's activity execution or timer ID. It may be left out; the Server then finds the loser by its group and sequence. }
     LocalActivityAttemptReport:
       type: object
       additionalProperties: false
@@ -5617,10 +5094,10 @@ components:
       type: object
       required: [query_task_id, query_task_attempt, lease_owner, lease_expires_at, query_admitted_at, query_deadline_at, server_time]
       description: >
-        Original admission/deadline timestamps are additive for protocols 1.19
-        and 1.20. Queueing, configuration drift, cached delivery and redelivery
-        cannot reset them. Lease expiry is capped at the original deadline.
-        At now greater than or equal to either bound, no new outcome is accepted.
+        The original admission and deadline are fixed. Queueing, configuration
+        drift, cached delivery and redelivery cannot reset them. Lease expiry is
+        capped at the original deadline. At now greater than or equal to either
+        bound, no new outcome is accepted.
         A zero result duration is immediately expired. Server time is a fresh
         observation, not a new budget or proof of future claim ownership.
       properties:
@@ -5865,9 +5342,6 @@ components:
                     accepted update cannot end this way (422
                     development_workflow_task_waiting_messages_unqualified).
                     Any other type fails the attempt and retries the task.
-            condition_wait_resolution_clock_wait_id:
-              $ref: "#/components/schemas/ConditionWaitResolutionClockConfirmation"
-              description: Accepted on a waiting-for-history report.
     ActivityFailureCauseChainCapability:
       type: object
       additionalProperties: false

@@ -41,11 +41,9 @@ Todos los patrones de esta página siguen tres reglas:
   reintentarse cuando ya había hecho su trabajo. Usa el
   [ID de ejecución de la actividad](./constraints/execution-guarantees.md#default-idempotency-surfaces)
   como clave de idempotencia siempre que una repetición pueda causar daños.
-- **Define una política de reintentos en cada actividad que pueda repetirse sin riesgo.**
-  Sin una [política de reintentos](./defining-workflows/activities.md#options), una
-  actividad tiene un solo intento. Si falla, o si muere su worker, la actividad falla, y la ejecución falla con
-  ella salvo que tu código lo gestione. Algunos ejemplos de esta página omiten la
-  política para ser breves.
+- **Una actividad se reintenta hasta que sale bien.** Tu código solo ve su fallo cuando la
+  actividad se rinde. Di cuándo debe hacerlo, con un
+  [límite o un error que no se reintenta](./defining-workflows/activities.md#options).
 
 ## Aprobaciones con plazo {#approval-with-deadline}
 
@@ -945,14 +943,16 @@ export const placeOrder = defineWorkflow('checkout.place-order', async (ctx, ord
 
 Ten en cuenta lo siguiente:
 
-- **Una compensación también puede fallar.** Dale reintentos de sobra y hazla idempotente.
+- **Una compensación también puede fallar.** Entonces se reintenta, así que hazla idempotente.
+- **Un rechazo tiene que decir que es definitivo.** Si envíos rechaza el pedido,
+  `shipping.book` informa de un error
+  [no reintentable](./defining-workflows/activities.md#portable-activity-failures). Si no, se
+  reintenta y no se deshace nada.
 - **Un paso puede haber salido bien y aun así figurar como fallido,** por ejemplo, cuando
   agota su timeout después de que el proveedor haya cobrado. La saga no ha registrado
   ninguna compensación para él. Consulta
   [los pasos con un resultado incierto](./features/sagas.md#uncertain-forward-outcomes).
-- **Si fuerzas la terminación de una ejecución, las compensaciones no se ejecutan.** Usa una
-  [solicitud de cancelación](./features/cancel-and-terminate.md#request-cancellation) cuando
-  quieras que se ejecuten.
+- **Si fuerzas la terminación de una ejecución, las compensaciones no se ejecutan.** [Cancélala](./features/cancel-and-terminate.md#cancel) cuando quieras que se ejecuten.
 
 **Más información:** [Sagas](./features/sagas.md), con el helper de cada SDK y sus reglas ante
 fallos

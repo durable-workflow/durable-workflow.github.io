@@ -154,7 +154,6 @@ func main() {
 		func(ctx workflow.Context, input greetInput) (greeting, error) {
 			return workflow.CallActivityWithOptions(ctx, greet, input, workflow.ActivityOptions{
 				StartToCloseTimeout: 10 * time.Second,
-				RetryPolicy:         &workflow.ActivityRetryPolicy{MaxAttempts: 3},
 			})
 		}); err != nil {
 		log.Fatal(err)
@@ -264,7 +263,6 @@ $worker->registerWorkflow(
     static function (WorkflowContext $context, string $name): array {
         $greeting = $context->activity('quickstart.greet', [$name], [
             'start_to_close_timeout' => 10,
-            'retry_policy' => ['max_attempts' => 3],
         ]);
 
         return ['greeting' => $greeting, 'language' => 'php'];
@@ -364,7 +362,7 @@ cat > greeter.py <<'PY'
 import asyncio
 import time
 
-from durable_workflow import ActivityRetryPolicy, Client, Worker, activity, workflow
+from durable_workflow import Client, Worker, activity, workflow
 
 
 @activity.defn(name="quickstart.greet")
@@ -379,7 +377,6 @@ class GreeterWorkflow:
             "quickstart.greet",
             [name],
             start_to_close_timeout=10,
-            retry_policy=ActivityRetryPolicy(max_attempts=3),
         )
         return greeting
 
@@ -456,9 +453,7 @@ cargo add tokio --features macros,rt-multi-thread,time
 cat > src/main.rs <<'RS'
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use durable_workflow::{
-    ActivityOptions, ActivityRetryPolicy, Client, Result, Worker, WorkflowResultOptions, json,
-};
+use durable_workflow::{ActivityOptions, Client, Result, Worker, WorkflowResultOptions, json};
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -482,9 +477,7 @@ async fn main() -> Result<()> {
             .get(0)
             .and_then(|value| value.as_str())
             .unwrap_or("Rust");
-        let options = ActivityOptions::new()
-            .start_to_close_timeout(Duration::from_secs(10))
-            .retry_policy(ActivityRetryPolicy::new(3));
+        let options = ActivityOptions::new().start_to_close_timeout(Duration::from_secs(10));
         context
             .activity_with_options("quickstart.greet", options, json!([name]))
             .await
@@ -579,7 +572,7 @@ import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-wo
 type Greeting = { greeting: string; language: string };
 
 const greet = defineActivity<[name: string], Greeting>('quickstart.greet');
-const greetOptions = { startToCloseTimeout: 10, retryPolicy: { maxAttempts: 3 } };
+const greetOptions = { startToCloseTimeout: 10 };
 const greeter = defineWorkflow('quickstart.greeter', async (ctx, name: string) =>
   ctx.activity(withActivityOptions(greet, greetOptions), name));
 
@@ -633,12 +626,11 @@ Continue com o [Guia do SDK TypeScript](/docs/polyglot/typescript/).
 </TabItem>
 </Tabs>
 
-Em todas as abas, a atividade tem 10 segundos por tentativa e até três
-tentativas. Defina os dois valores nas suas próprias atividades. Sem uma política
-de retentativa, uma atividade é tentada uma única vez, e uma falha ou um worker
-perdido encerra o workflow. Leia
-[Opções de atividade](/docs/defining-workflows/activities/#options) antes de repetir algo que
-não pode acontecer duas vezes.
+Em todas as abas, a atividade tem 10 segundos por tentativa. Defina um limite assim também
+nas suas próprias atividades. Se uma tentativa falhar ou o worker se perder, a atividade é
+tentada de novo até dar certo. Leia
+[Opções de atividade](/docs/defining-workflows/activities/#options) antes de escrever uma
+atividade que não pode rodar duas vezes.
 
 ## 3. Veja a execução no navegador {#waterline}
 

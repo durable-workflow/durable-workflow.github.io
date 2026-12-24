@@ -138,8 +138,6 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/workflows" \
 
 ### 工作流命令 {#workflow-commands}
 
-Server 也提供协作式 `request-cancellation` 路由。有时限清理契约及 Worker 要求见[协作式取消](/docs/features/cancel-and-terminate/)。
-
 针对实例的命令路由操作某工作流 ID 的当前运行：
 
 | 方法 | 路径 | 用途 |
@@ -147,7 +145,7 @@ Server 也提供协作式 `request-cancellation` 路由。有时限清理契约�
 | `POST` | `/api/workflows/{workflowId}/signal/{signalName}` | 发送信号。 |
 | `POST` | `/api/workflows/{workflowId}/query/{queryName}` | 执行只读查询。 |
 | `POST` | `/api/workflows/{workflowId}/update/{updateName}` | 提交或执行更新。 |
-| `POST` | `/api/workflows/{workflowId}/cancel` | 立即将运行关闭为已取消；不恢复工作流清理。 |
+| `POST` | `/api/workflows/{workflowId}/cancel` | 请求工作流停止。它可以[先执行清理](/docs/features/cancel-and-terminate/#cancel)，最长 `cleanup_timeout_seconds`（1 到 3600，默认 600）。返回 `202` 和 `cancellation_request`；如果之前已请求过或立即关闭，则返回 `200`。 |
 | `POST` | `/api/workflows/{workflowId}/terminate` | 强制终止。 |
 | `POST` | `/api/workflows/{workflowId}/repair` | 请求 Server 修复可重试的卡住状态。 |
 | `POST` | `/api/workflows/{workflowId}/archive` | 归档已关闭工作流运行。 |

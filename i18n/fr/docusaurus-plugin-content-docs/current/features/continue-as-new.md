@@ -237,8 +237,13 @@ jamais](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continua
 
 ## Budget d’historique {#history-budget}
 
-Le Server ne plafonne pas l’historique d’une exécution, mais un historique
-volumineux rend chaque tâche de workflow plus lente à charger et à rejouer.
+Une exécution s’arrête à 10 000 événements d’historique. Quand une tâche de
+workflow commence avec davantage, le Server refuse toute nouvelle étape, et
+aussi de terminer normalement ou de continuer comme nouvelle exécution.
+L’exécution reste alors ouverte jusqu’à ce que vous l’annuliez ou
+l’arrêtiez avec `terminate`, et aucun nettoyage n’a lieu. Un historique volumineux rend aussi chaque tâche de workflow plus
+lente à charger et à rejouer.
+
 Le détail d’une exécution indique `history_event_count`,
 `history_size_bytes`, `history_fan_out` et `history_budget_pressure`. La
 pression passe à `approaching` à 8 000 événements, 4 Mio d’historique ou un
@@ -246,9 +251,24 @@ fan-out de 160, et continue-as-new est recommandé à 10 000 événements, 5 Mio
 ou un fan-out de 200, selon le premier seuil atteint. Waterline signale les
 exécutions sous pression.
 
-La façon portable de rester sous le budget est celle des exemples : compter
-les itérations dans le code de workflow et continuer après un nombre fixe,
-choisi pour qu’une exécution reste bien en dessous des seuils.
+La recommandation du Server arrive à ces mêmes 10 000 événements, ce qui est trop
+tard. Faites comme dans les exemples : comptez dans le code de workflow et
+continuez après un nombre fixe, choisi pour qu’une exécution reste bien en dessous
+de 10 000 événements.
+
+**Un workflow qui traite beaucoup de messages devrait continuer comme nouvelle
+exécution après environ 500 messages.** Chaque message ajoute plusieurs
+événements :
+
+| Ce que le workflow fait pour chaque message | Événements |
+| --- | --- |
+| Attendre un signal | 4 à 5 |
+| Lire dans un flux de messages | 5 à 6 |
+| Attendre, avec une condition et une limite de temps, qu’un gestionnaire de signal ait été exécuté | 7 |
+| Attendre, avec une condition et une limite de temps, qu’un gestionnaire d’update ait été exécuté | 8 |
+| Appeler en plus une activité | 3 de plus |
+
+Les messages que le workflow n’a pas encore lus vont à la nouvelle exécution.
 
 Le SDK Rust expose aussi les chiffres du Server pour la tâche de workflow
 courante : `ctx.history_budget()` renvoie le nombre d’événements, la taille,
@@ -261,18 +281,18 @@ début de l’exécution.
 Les SDK Go, PHP, Python et TypeScript enregistrent plutôt la lecture. Chacun
 renvoie les mêmes chiffres pour la tâche courante, les enregistre dans
 l’historique comme effet de bord `durable-workflow.history-budget` et renvoie
-la valeur enregistrée à chaque relecture. Une boucle peut vérifier la
-recommandation à chaque itération et continuer quand même au même point lors
+la valeur enregistrée à chaque relecture. Une boucle peut vérifier le
+nombre d’événements à chaque itération et continuer quand même au même point lors
 de la relecture. Chaque appel enregistre un événement, et une relecture qui
 trouve un effet de bord différent à l’endroit où une lecture a été enregistrée
 échoue pour cause de non-déterminisme.
 
 | SDK | Lire le budget | Continuer quand |
 | --- | --- | --- |
-| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
-| PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
-| Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
-| TypeScript | `const budget = await ctx.historyBudget();` | `budget.continueAsNewRecommended` |
+| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.EventCount >= 5000` |
+| PHP | `$context->historyBudget()` | `eventCount >= 5000` |
+| Python | `budget = yield ctx.history_budget()` | `budget.event_count >= 5000` |
+| TypeScript | `const budget = await ctx.historyBudget();` | `budget.eventCount >= 5000` |
 
 En Go :
 
@@ -281,7 +301,7 @@ budget, err := workflow.GetHistoryBudget(ctx)
 if err != nil {
 	return "", err
 }
-if budget.ContinueAsNewRecommended {
+if budget.EventCount >= 5000 {
 	return "", workflow.ContinueAsNew(ctx, feed)
 }
 ```

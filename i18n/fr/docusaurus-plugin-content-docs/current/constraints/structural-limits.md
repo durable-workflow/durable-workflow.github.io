@@ -28,15 +28,16 @@ limite lisible par une machine, la valeur actuelle et la limite configurée.
 | `history_transaction_rows` | 20 000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | Lignes qu’écrit une complétion de tâche de workflow |
 | Taille d’un groupe parallèle | 1 000 | Fixe | Membres d’un groupe parallèle |
 
-Une valeur de `0` ou moins désactive la limite correspondante. Le Server
-refuse de démarrer quand `DW_V2_LIMIT_COMMAND_BATCH_SIZE` est défini à une
-autre valeur que `1000`. Le mémo et les attributs de recherche ont aussi les
+Une valeur de `0` ou moins désactive la limite correspondante. Le mémo et les attributs de recherche ont aussi les
 plafonds fixes décrits ci-dessous.
 
-L’historique par exécution n’est pas plafonné. Le Server recommande
-[continue-as-new](../features/continue-as-new.md) à partir de 10 000
-événements (`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) ou de 5 Mio d’historique
-(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`).
+Une exécution s’arrête à 10 000 événements d’historique : ensuite, on ne peut plus
+que l’annuler ou l’arrêter avec `terminate`, et aucun nettoyage n’a lieu. Le Server recommande
+[continue-as-new](../features/continue-as-new.md) à ce même nombre
+(`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) ou à 5 Mio d’historique
+(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Continuez plus tôt, après un nombre
+fixe d’étapes ; consultez
+[Budget d’historique](../features/continue-as-new.md#history-budget).
 
 ## Application {#enforcement}
 
@@ -66,6 +67,11 @@ Un signal ou une mise à jour rejeté et envoyé avec un `request_id` conserve c
 rejet : réutiliser la clé renvoie le rejet d’origine, même après que de la
 capacité s’est libérée. Utilisez une nouvelle clé pour une nouvelle tentative.
 Consultez les [clés de commande](../polyglot/server-api-reference.md#command-keys).
+
+Gardez moins d’environ 4 900 [messages de flux](../features/message-streams.md) en attente
+pour une exécution. Un workflow Go peut tous les lire en une seule tâche et écrit un événement
+pour chacun, et une complétion peut écrire au plus 5 000 événements
+(`history_transaction_size`).
 
 ### Taille de charge utile {#payload-size}
 

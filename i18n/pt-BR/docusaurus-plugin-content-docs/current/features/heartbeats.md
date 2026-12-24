@@ -24,9 +24,8 @@ reinicia o timeout de heartbeat, registra um progresso opcional e devolve se a
 tentativa deve parar. Envie heartbeats a partir de qualquer atividade que rode
 por mais de alguns segundos e dê a ela um timeout de heartbeat, para que um
 worker que travou ou caiu seja percebido rapidamente, e não ao fim de um longo
-timeout start-to-close. Nesse caso, a tentativa já foi consumida, então defina uma
-[política de retentativa](../defining-workflows/activities.md#options) se
-outro worker precisar assumir o trabalho.
+timeout start-to-close. Outro
+worker então [tenta de novo](../defining-workflows/activities.md#options).
 
 ## O que o Server registra {#what-the-server-records}
 

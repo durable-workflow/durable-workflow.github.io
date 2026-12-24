@@ -182,9 +182,8 @@ Postgres, і окремого сервера оркестрації немає.
 - **Він молодший за Temporal,** і екосистема в нього менша: менше інтеграцій, курсів і запитань, на
   які вже є відповіді.
 - **Activity можуть виконуватися більше одного разу.** Вони мають бути
-  [ідемпотентними](./constraints/execution-guarantees.md). Типово activity має
-  [одну спробу](./defining-workflows/activities.md#options), тож задайте політику повторних
-  спроб, якщо activity має пережити втрату свого worker.
+  [ідемпотентними](./constraints/execution-guarantees.md) або
+  [обмеженими однією спробою](./defining-workflows/activities.md#options).
 - **Код workflow має бути детермінованим.** Див.
   [Обмеження workflow](./constraints/workflow-constraints.md).
 - **Великі payload потребують спільного диска.** Server зберігає

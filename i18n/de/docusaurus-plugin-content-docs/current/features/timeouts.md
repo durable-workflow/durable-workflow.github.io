@@ -227,8 +227,7 @@ Budget wird vom bestehenden Timeout abgezogen und fügt nie Zeit danach hinzu:
   `timeout_cleanup` an diesem Ereignis und `run.timeout_cleanup` in Describe
   zeichnen das Ergebnis des Cleanups auf: `completed`, `failed`,
   `expired` (der Timeout selbst ist abgelaufen, bevor das Cleanup fertig war)
-  oder `preempted` (ein sofortiger Abbruch oder eine Beendigung hat es
-  abgekürzt).
+  oder `preempted` (eine Beendigung hat es abgekürzt).
 
 `completed` bedeutet, dass der Workflow-Code vor der Cleanup-Frist
 zurückgekehrt ist oder die Unterbrechung erneut ausgelöst hat. Es beweist nicht,
@@ -237,9 +236,7 @@ war, bereits aufgelöst war, kann der Code zurückkehren, ohne die Unterbrechung
 erhalten. Gestalten Sie Kompensationen idempotent und führen Sie sie auf jedem
 Pfad aus, der nach der Arbeitsfrist zurückkehren kann.
 
-Worker in Go, PHP, Python und Rust melden `timeout_cleanup`, wenn kooperativer
-Abbruch aktiviert ist. TypeScript-Worker, die Workflows ausführen, melden es
-immer. Die Zulassung prüft nur, ob mindestens ein aktiver Worker an der Queue
+Jeder Worker, der Workflows ausführt, meldet `timeout_cleanup`. Die Zulassung prüft nur, ob mindestens ein aktiver Worker an der Queue
 es unterstützt. Aktualisieren Sie daher jeden Worker an einer Queue, bevor Sie
 dort Läufe mit `timeout_cleanup_seconds` starten.
 
@@ -322,14 +319,12 @@ selbst durch:
 
 | Timeout | Begrenzt | Bei Ablauf |
 | --- | --- | --- |
-| Schedule-to-Start | Die Zeit ab der Planung oder ab dem Verfügbarwerden einer Wiederholung, bis ein Worker den Versuch übernimmt. | Wiederholung, solange Versuche verbleiben. |
+| Schedule-to-Start | Die Zeit ab der Planung oder ab dem Verfügbarwerden einer Wiederholung, bis ein Worker den Versuch übernimmt. | Die Aktivität schlägt fehl. |
 | Start-to-Close | Einen Versuch, von der Übernahme bis zum Ergebnis. Jeder Versuch erhält eine neue Frist. | Wiederholung, solange Versuche verbleiben. |
-| Schedule-to-Close | Die gesamte Aktivität über alle Versuche hinweg. Einmal gesetzt, nie zurückgesetzt. | Immer terminal, auch wenn noch Versuche übrig sind. |
+| Schedule-to-Close | Die gesamte Aktivität über alle Versuche hinweg. Einmal gesetzt, nie zurückgesetzt. | Die Aktivität schlägt fehl, auch wenn noch Versuche übrig sind. |
 | Heartbeat | Den längsten Abstand zwischen Heartbeats eines laufenden Versuchs. | Wiederholung, solange Versuche verbleiben. |
 
-Eine Aktivität hat
-[standardmäßig einen Versuch](../defining-workflows/activities.md#options).
-Ohne Wiederholungsrichtlinie ist daher schon der erste Timeout endgültig.
+Ohne [Limit](../defining-workflows/activities.md#options) sind immer Versuche übrig.
 
 Bei einem Aufruf darf der Heartbeat-Timeout den Start-to-Close-Timeout nicht
 überschreiten, und weder der Start-to-Close- noch der Schedule-to-Start-Timeout

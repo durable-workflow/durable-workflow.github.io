@@ -552,9 +552,8 @@ worker du lancement suivant la termine aussi, et les compteurs incluent alors le
 ## Ce qu’un workflow ne règle pas {#what-stays-your-job}
 
 - **Les activités doivent toujours être idempotentes.** Si un worker débite la carte puis
-  s’arrête avant d’en rendre compte, la politique de relance ci-dessus confie le débit à un
-  autre worker. [Sans politique](./defining-workflows/activities.md#options), l’activité
-  échoue, alors que la carte a été débitée. Transmettez
+  s’arrête avant d’en rendre compte, le Server confie le débit à un autre worker.
+  Transmettez
   l’[identifiant d’exécution d’activité](./constraints/execution-guarantees.md#default-idempotency-surfaces)
   au prestataire de paiement comme clé d’idempotence.
 - **Le code de workflow doit être déterministe.** Le SDK le rejoue pour reconstruire son

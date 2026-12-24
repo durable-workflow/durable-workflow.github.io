@@ -120,9 +120,10 @@ worker redémarre.
 
 ## Bon à savoir {#good-to-know}
 
-- **Relances.** Le workflow décide combien de fois une activité est tentée.
-  L’étape générée autorise trois tentatives. Supprimez sa `retry_policy` pour un
-  travail qui ne doit pas se produire deux fois, comme un paiement.
+- **Relances.** Une activité est tentée jusqu’à ce qu’elle réussisse ou
+  abandonne avec `give_up` (Python : `GiveUp`). Pour un travail qui ne doit pas
+  se produire deux fois, comme un paiement, ajoutez
+  `"retry_policy": {"max_attempts": 1}` à son étape.
 - **Étapes modifiées.** Une exécution ouverte garde les étapes avec lesquelles
   elle a commencé. Si `handle()` en donne maintenant une autre, le worker
   indique laquelle et cesse de travailler sur cette exécution. Remettez
@@ -170,9 +171,13 @@ worker qui ne lit que du JSON :
 2. **Vérifiez la réponse** à chaque inscription. Ne demandez des tâches que si
    elle contient `avro_json_strict` avec la même capacité.
 3. **Envoyez le `registration_token`** de cette réponse avec chaque requête.
-4. **Faites admettre une activité** avec `/admit` avant de l’exécuter, et
-   envoyez des heartbeats pendant qu’elle s’exécute.
-5. **Conservez l’ordre des membres d’une map,** à la lecture comme à l’écriture.
+4. **Faites admettre une activité** avec `/admit` avant de l’exécuter.
+5. **Renouvelez son bail** toutes les cinq secondes avec `/renew-lease` pendant
+   qu’elle s’exécute, à côté de votre code. Un bail peut ne durer que
+   10 secondes, comme dans le nettoyage d’une exécution annulée. Sans ce
+   renouvellement, le Server relance l’activité alors qu’elle est encore en
+   cours. Envoyez aussi `/heartbeat` si le workflow a fixé un délai de heartbeat.
+6. **Conservez l’ordre des membres d’une map,** à la lecture comme à l’écriture.
    Ne les triez pas.
 
 Une valeur se présente ainsi, avec un nom pour chaque type :

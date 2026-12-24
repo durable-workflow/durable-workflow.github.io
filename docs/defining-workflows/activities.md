@@ -199,10 +199,18 @@ five languages. Leave the queue out to use the workflow's own.
 
 ## Retries and time limits {#options}
 
-**Without a retry policy, an activity gets one attempt.** A worker that crashes
-uses it up. The activity then fails, and so does the workflow, unless it handles
-the error. So set a policy on every activity that is safe to repeat, and a
-start-to-close timeout, so the Server notices a lost worker.
+**An activity is tried until it succeeds.** After a failure the Server waits 1 second,
+then 2, 4 and so on, up to 100 seconds. It does the same when the worker crashes. Set
+a start-to-close timeout, so that it notices a lost worker.
+
+Your workflow sees a failure only when the activity gives up. Say when it should:
+
+- **It must not run twice,** like sending an email: allow 1 attempt, and handle the
+  failure in the workflow.
+- **Trying again can't help,** like with a declined card:
+  [mark the error as not retryable](#portable-activity-failures).
+- **The result is useless after a while:** limit the attempts, or the time for the whole
+  activity.
 
 | Option | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
@@ -220,7 +228,9 @@ start-to-close timeout, so the Server notices a lost worker.
 - **Fewer delays than retries:** the last delay repeats.
 - **No time limit set:** each attempt gets one hour. A namespace can have its own
   value, `default_activity_start_to_close_timeout_seconds`.
-- **A policy without a number of attempts** allows one, but three in Python.
+- **A policy without a number of attempts** has no limit, but `ActivityRetryPolicy` in
+  Python allows three.
+- **A policy without delays** waits as above. An empty list tries again at once.
 - **An activity keeps the options it was started with,** also after you change
   the code.
 

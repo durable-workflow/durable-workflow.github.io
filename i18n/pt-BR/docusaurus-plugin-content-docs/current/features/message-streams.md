@@ -320,6 +320,10 @@ consumidas ficam no histórico da execução antiga. O primeiro recebimento da
 nova execução devolve a próxima mensagem não consumida. Consulte
 [Continuar como novo](./continue-as-new.md).
 
+Um workflow que processa muitas mensagens deve continuar como novo depois de cerca
+de 500 delas; consulte
+[Orçamento de histórico](./continue-as-new.md#history-budget).
+
 ## Altere o código de fluxos com segurança {#stream-upgrades}
 
 O nome de um fluxo faz parte do contrato do workflow com seus produtores:

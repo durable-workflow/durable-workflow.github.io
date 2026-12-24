@@ -45,15 +45,8 @@ assert.strictEqual(heartbeatDetails.oneOf[1].additionalProperties, true);
 
 const localActivities =
   spec['x-durable-workflow-portable-worker-affinity-contract'].local_activities;
-assert.strictEqual(
-  localActivities.attempt_reports_required_from_protocol_version,
-  '1.19',
-);
-assert.strictEqual(localActivities.retained_nested_object_unknown_fields, 'ignore');
-assert.strictEqual(
-  localActivities.strict_nested_object_shape_from_protocol_version,
-  '1.19',
-);
+assert.strictEqual(localActivities.attempt_reports, 'required');
+assert.strictEqual(localActivities.nested_object_unknown_fields, 'refused');
 
 const localActivityCommand = spec.components.schemas.WorkflowCommand.allOf.find(
   branch => branch.if?.properties?.type?.const === 'record_local_activity',
@@ -62,25 +55,10 @@ assert(
   localActivityCommand,
   'the current worker OpenAPI must publish record_local_activity',
 );
-assert.strictEqual(
-  localActivityCommand.then.properties.attempts[
-    'x-durable-workflow-minimum-protocol-version'
-  ],
-  '1.19',
+assert(
+  localActivityCommand.then.required.includes('attempts'),
+  'a local activity must report its attempts',
 );
-for (const schemaName of [
-  'LocalActivityAttemptReport',
-  'LocalActivityHeartbeatReport',
-  'LocalActivityRetryPolicy',
-]) {
-  assert.strictEqual(
-    spec.components.schemas[schemaName][
-      'x-durable-workflow-minimum-protocol-version'
-    ],
-    '1.19',
-    `${schemaName} must publish its protocol 1.19 field gate`,
-  );
-}
 
 const negotiation = spec['x-durable-workflow-worker-protocol-negotiation'];
 const contractNegotiation = compatibility.surface_families.worker_protocol.negotiation;
@@ -95,7 +73,7 @@ assert.deepStrictEqual(
 assert.deepStrictEqual(negotiation.fail_closed_on, contractNegotiation.fail_closed_on);
 assert.deepStrictEqual(
   negotiation.fail_closed_on,
-  ['missing_header', 'malformed_version', 'different_major', 'minor_greater_than_advertised'],
+  ['missing_header', 'any_other_version'],
 );
 
 console.log('Worker OpenAPI catalog resolution and document version passed.');

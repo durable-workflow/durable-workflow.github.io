@@ -62,9 +62,6 @@ import TabItem from '@theme/TabItem';
 - 実行がすでに保留中の子の上限（既定は 1,000）に達している場合（
   [構造上の制限](../constraints/structural-limits.md#pending-activities-children-and-timers)を
   参照）。
-- 実行がキャンセル要求の後のクリーンアップ中で、クリーンアップのコマンドしか受け付けない場合
-  （`422 cancellation_cleanup_command_not_available`。
-  [キャンセルと強制終了](./cancel-and-terminate.md#request-cancellation)を参照）。
 
 Server は明示的な ID を `ChildWorkflowScheduled` イベントの `requested_child_id` として記録します。
 Python と Rust の SDK はリプレイ時にこれをコードの ID と比較するため、履歴にすでに記録されている子の
@@ -277,8 +274,7 @@ Go の期間は秒単位の整数値の `time.Duration` です。
 | ポリシー | 開いている子に起こること |
 | --- | --- |
 | `abandon` | 何も起こりません。子はそのまま単独で実行を続けます。これが既定です。 |
-| `request_cancellation` | 子は協調的なキャンセル要求を受け取り、クリーンアップできます。親がキャンセル要求によってキャンセルされた場合、この要求には親自身のキャンセル要求が、そのルート ID とクリーンアップの期限とともに使われます。それ以外の場合、Server は親に `ParentCloseCancellationRequested` を記録し、親が閉じた時点から 600 秒を子に与えます。 |
-| `request_cancel` | 子はただちにキャンセルされ、`cancelled` として閉じます。そのワークフローコードはクリーンアップを実行しません。 |
+| `request_cancellation` | 子はキャンセルされ、クリーンアップできます。親がキャンセルされた場合、子に与えられる時間は親の制限時間が終わるまでです。それ以外の場合、Server は親に `ParentCloseCancellationRequested` を記録し、親が閉じた時点から 600 秒を子に与えます。まだどの Worker も受け取っていない子は、すぐに閉じます。 |
 | `terminate` | 子はただちに強制終了されます。 |
 
 Server は、親の実行が閉じるたびに、つまり完了、失敗、タイムアウト、キャンセル、強制終了の
@@ -286,8 +282,7 @@ Server は、親の実行が閉じるたびに、つまり完了、失敗、タ�
 作用した子ごとに親の履歴へ `ParentClosePolicyApplied` を記録し、子がコマンドを拒否した場合は
 `ParentClosePolicyFailed` を記録します。適用に失敗しても、親の閉じ方は変わりません。
 
-`request_cancellation` には、子について協調的キャンセルをサポートする Worker が必要です。
-[ワークフローをキャンセルする](./cancel-and-terminate.md)を参照してください。通知のように、親に何が
+通知のように、親に何が
 起きても作業を終える必要がある子には `abandon` を使い、親にとってしか役に立たない子には
 `request_cancellation` または `terminate` を使います。
 
@@ -310,7 +305,7 @@ continue-as-new はワークフローを閉じないため、親クローズポ�
 
 ## キャンセルポリシー {#child-cancellation-policy}
 
-子のキャンセルポリシーは、親が子を待っている間に、親が協調的にキャンセルされたとき、または
+子のキャンセルポリシーは、親が子を待っている間に、親がキャンセルされたとき、または
 子を含むキャンセルスコープがキャンセルされたときに、子に何が起こるかを決めます。
 
 | ポリシー | 起こること |
@@ -319,8 +314,7 @@ continue-as-new はワークフローを閉じないため、親クローズポ�
 | `try_cancel` | Server は同じルート要求とクリーンアップの期限のもとで子にキャンセルを求め、親の待機はただちにキャンセルを返します。 |
 | `wait_cancellation_completed` | Server は子にキャンセルを求め、子が閉じた後にはじめて親にキャンセルを届けます。 |
 
-`abandon` 以外のポリシーと、親クローズポリシー `request_cancellation` には、協調的キャンセルを
-ネゴシエートした Worker が必要です。[ワークフローをキャンセルする](./cancel-and-terminate.md)と
+[ワークフローをキャンセルする](./cancel-and-terminate.md)と
 [キャンセルスコープ](./cancel-and-terminate.md#cancellation-scopes)を参照してください。
 
 ## 子を並列に実行する {#parallel-children}

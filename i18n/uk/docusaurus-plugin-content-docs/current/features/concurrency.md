@@ -442,9 +442,7 @@ PHP і Python SDK не мають учасника-очікування signal; 
 скасувати лише activity або timer, що програли.
 
 Для схвалення з терміном перегони не потрібні. Задайте умові
-[обмеження часу](./condition-waits.md#wait-with-a-time-limit). Якщо схвалення все ж надходить
-у перегонах, надсилайте його як [signal](./signals.md), а не як update: update не завершує
-перегони, і workflow чекає далі.
+[обмеження часу](./condition-waits.md#wait-with-a-time-limit).
 
 ### Учасники, що програли, під час закриття запуску {#selection-losers-at-close}
 

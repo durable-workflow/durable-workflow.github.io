@@ -107,7 +107,7 @@ Server は `127.0.0.1:8080` でのみ待ち受け、MySQL には外部から接�
 
 ## Server をアップグレードする {#upgrading}
 
-現在のバージョンから新しいバージョンまでの、すべての[リリースノート](https://github.com/durable-workflow/server/releases)を読んでください。データベーススキーマが変わるかどうかが書かれています。[一部の古い Worker](./compatibility.md#runtime-protocol-compatibility) は、Server より先にアップグレードする必要があります。
+現在のバージョンから新しいバージョンまでの、すべての[リリースノート](https://github.com/durable-workflow/server/releases)を読んでください。データベーススキーマが変わるかどうかが書かれています。Server 3.77.1 には[新しい Worker](./compatibility.md#runtime-protocol-compatibility) も必要です。
 
 **スキーマが変わらない場合：** バックアップを取り、設定の `DW_SERVER_IMAGE` を変更して、次を実行します。
 
@@ -224,7 +224,7 @@ Kubernetes は SIGTERM を送り、`terminationGracePeriodSeconds` の間待ち�
 | TypeScript | SIGTERM で中止される `AbortSignal` を `run({ signal })` に渡します |
 
 - プログラムはシェルを介さず、直接起動してください。そうしないとシグナルが届きません：`ENTRYPOINT ["python", "worker.py"]`
-- この時間より長くかかるアクティビティは打ち切られます。再び実行されるのは、[リトライポリシー](./defining-workflows/activities.md#options)がある場合だけです。
+- この時間より長くかかるアクティビティは打ち切られ、その後[再び実行されます](./defining-workflows/activities.md#options)。
 
 ### Worker を 0 までスケールする {#sdk-workers-from-zero}
 

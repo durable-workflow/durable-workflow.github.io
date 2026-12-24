@@ -39,9 +39,7 @@ workflow task completion. The command carries the activity type, its
 arguments, its retry and timeout settings, every attempt the worker ran with
 its outcome and heartbeats, and the final result or failure. The Server:
 
-- requires worker protocol `1.18` or newer, and refuses the completion with
-  `409 portable_worker_affinity_protocol_floor_unavailable` otherwise. From
-  protocol `1.19` the command must list its attempts;
+- requires the command to list its attempts;
 - requires the worker that holds the task to have registered the
   `local_activities` capability and marked it supported in its capability
   manifest, and refuses with `409 worker_capability_not_supported` otherwise;
@@ -62,8 +60,7 @@ elapsed time of at most seven days, a retry backoff of at most 86,400 seconds, a
 details of at most 64 KiB. It refuses a completion whose command breaks
 these bounds and records nothing from it.
 
-Workers that also run [cooperative cancellation](./cancel-and-terminate.md)
-can use the prepared path the Server advertises as
+Workers can also use the prepared path the Server advertises as
 `prepared_local_activities`. There the Server admits each attempt before the
 callback runs and records its heartbeats and outcome as they happen. This is
 the path a local activity takes inside a cancellation scope or a parallel
@@ -147,7 +144,7 @@ Every PHP worker supports local activities; no opt-in is needed.
 `localActivity()` accepts `retry_policy`, `start_to_close_timeout`,
 `schedule_to_close_timeout` and `heartbeat_timeout`, and throws
 `InvalidArgumentException` for any other option. A worker constructed with
-`enableCooperativeCancellation: true` and `enablePreparedLocalActivities: true`
+`activityProcesses: true` and `enablePreparedLocalActivities: true`
 uses the prepared path, which also allows a `cancellation_policy`.
 
 Don't use local activities and cancellation scopes in the same PHP workflow. The

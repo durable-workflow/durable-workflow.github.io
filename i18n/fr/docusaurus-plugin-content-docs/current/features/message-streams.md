@@ -324,6 +324,10 @@ consommés restent dans l’historique de l’ancienne exécution. La première
 réception de la nouvelle exécution renvoie le prochain message non consommé.
 Consultez [Continue-As-New](./continue-as-new.md).
 
+Un workflow qui traite beaucoup de messages devrait continuer comme nouvelle
+exécution après environ 500 messages ; consultez
+[Budget d’historique](./continue-as-new.md#history-budget).
+
 ## Modifier le code d’un flux en toute sécurité {#stream-upgrades}
 
 Le nom d’un flux fait partie du contrat entre le workflow et ses

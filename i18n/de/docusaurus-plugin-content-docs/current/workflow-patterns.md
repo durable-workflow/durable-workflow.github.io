@@ -34,7 +34,7 @@ Drei Regeln gelten für alle Muster auf dieser Seite:
 
 - **Abgeschlossene Schritte werden nicht wiederholt.** Der Server zeichnet das Ergebnis jeder Aktivität auf. Nach einem Absturz wird der Workflow erneut abgespielt, liest die aufgezeichneten Ergebnisse und macht beim ersten Schritt weiter, der noch keines hat.
 - **Der Schritt, der gerade lief, kann noch einmal laufen.** Eine Aktivität kann wiederholt werden, obwohl sie ihre Arbeit schon erledigt hat. Verwenden Sie die [Aktivitätsausführungs-ID](./constraints/execution-guarantees.md#default-idempotency-surfaces) überall dort als Idempotenzschlüssel, wo eine Wiederholung schaden würde.
-- **Legen Sie für jede Aktivität, die gefahrlos wiederholbar ist, eine Wiederholungsrichtlinie fest.** Ohne [Wiederholungsrichtlinie](./defining-workflows/activities.md#options) bekommt eine Aktivität genau einen Versuch. Schlägt er fehl oder stirbt der Worker, schlägt die Aktivität fehl und mit ihr der Lauf, sofern Ihr Code das nicht behandelt. Einige Beispiele hier lassen die Richtlinie weg, um kurz zu bleiben.
+- **Eine Aktivität wird wiederholt, bis sie gelingt.** Ihr Code sieht ihren Fehler erst, wenn sie aufgibt. Legen Sie fest, wann das ist: mit einem [Limit oder einem Fehler, der nicht wiederholt wird](./defining-workflows/activities.md#options).
 
 ## Freigaben mit Frist {#approval-with-deadline}
 
@@ -893,9 +893,10 @@ export const placeOrder = defineWorkflow('checkout.place-order', async (ctx, ord
 
 Worauf Sie achten sollten:
 
-- **Auch ein Kompensationsschritt kann fehlschlagen.** Erlauben Sie ihm reichlich Wiederholungen und machen Sie ihn idempotent.
+- **Auch ein Kompensationsschritt kann fehlschlagen.** Dann wird er wiederholt, also machen Sie ihn idempotent.
+- **Eine Ablehnung muss sagen, dass sie endgültig ist.** Lehnt der Versand die Bestellung ab, meldet `shipping.book` einen Fehler, der [nicht wiederholbar](./defining-workflows/activities.md#portable-activity-failures) ist. Sonst wird die Aktivität wiederholt, und nichts wird rückgängig gemacht.
 - **Ein Schritt kann gelingen und trotzdem als fehlgeschlagen gelten,** etwa wenn er in einen Timeout läuft, nachdem der Anbieter das Geld schon eingezogen hat. Dafür hat die Saga keine Kompensation registriert. Siehe [Schritte mit ungewissem Ergebnis](./features/sagas.md#uncertain-forward-outcomes).
-- **Wird ein Lauf sofort beendet, entfallen die Kompensationsschritte.** Verwenden Sie eine [Abbruchanforderung](./features/cancel-and-terminate.md#request-cancellation), wenn sie laufen sollen.
+- **Wird ein Lauf sofort beendet, entfallen die Kompensationsschritte.** [Brechen Sie ihn ab](./features/cancel-and-terminate.md#cancel), wenn sie laufen sollen.
 
 **Mehr dazu:** [Sagas](./features/sagas.md), mit den Hilfsfunktionen jedes SDK und ihren Regeln für Fehlschläge
 

@@ -481,6 +481,10 @@ visto. Si falla o se cancela, las señales que no ha visto se registran como
 `SignalRejected`. Tras [continue-as-new](./continue-as-new.md), pasan a la nueva
 ejecución.
 
+Un workflow que procesa muchas señales debería continuar como nueva ejecución
+después de unas 500; consulta
+[Presupuesto de historial](./continue-as-new.md#history-budget).
+
 ## Cambiar el contenido de una señal {#evolve-a-signal-payload}
 
 Los workflows abiertos tienen señales antiguas en su historial, y el código

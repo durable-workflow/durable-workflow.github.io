@@ -41,11 +41,9 @@ Three rules hold for every pattern here:
   it already did its work. Use the
   [activity execution ID](./constraints/execution-guarantees.md#default-idempotency-surfaces)
   as an idempotency key wherever a repeat would hurt.
-- **Set a retry policy on every activity that is safe to repeat.** Without a
-  [retry policy](./defining-workflows/activities.md#options), an activity
-  gets one attempt. If it fails, or its worker dies, the activity fails, and
-  the run fails with it unless your code handles that. Some examples here leave
-  the policy out to stay short.
+- **An activity is tried until it succeeds.** Your code sees its failure only when
+  the activity gives up. Say when it should, with a
+  [limit or an error that isn't retried](./defining-workflows/activities.md#options).
 
 ## Approvals with a deadline {#approval-with-deadline}
 
@@ -940,13 +938,16 @@ export const placeOrder = defineWorkflow('checkout.place-order', async (ctx, ord
 
 What to watch for:
 
-- **An undo step can fail too.** Give it plenty of retries, and make it idempotent.
+- **An undo step can fail too.** Then it's tried again, so make it idempotent.
+- **A refusal has to say that it's final.** If shipping refuses the order, `shipping.book`
+  reports an error that is
+  [not retryable](./defining-workflows/activities.md#portable-activity-failures).
+  Otherwise it's tried again, and nothing is undone.
 - **A step can succeed and still look failed,** for example when it times out after the
   provider took the money. The saga hasn't registered an undo for it. See
   [steps with an uncertain outcome](./features/sagas.md#uncertain-forward-outcomes).
-- **Terminating a run skips the undo steps.** Use a
-  [cancellation request](./features/cancel-and-terminate.md#request-cancellation) when
-  you want them to run.
+- **Terminating a run skips the undo steps.** [Cancel](./features/cancel-and-terminate.md#cancel)
+  it when you want them to run.
 
 **Read more:** [Sagas](./features/sagas.md), with each SDK's helper and its failure rules
 

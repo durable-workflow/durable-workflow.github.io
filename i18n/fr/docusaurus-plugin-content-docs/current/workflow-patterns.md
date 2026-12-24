@@ -41,11 +41,9 @@ Trois règles valent pour tous les modèles de cette page :
   alors qu’elle avait déjà fait son travail. Utilisez
   l’[identifiant d’exécution d’activité](./constraints/execution-guarantees.md#default-idempotency-surfaces)
   comme clé d’idempotence partout où une répétition ferait des dégâts.
-- **Définissez une politique de relance pour chaque activité qui peut être répétée sans danger.** Sans
-  [politique de relance](./defining-workflows/activities.md#options), une activité n’a droit qu’à une
-  tentative. Si elle échoue, ou si son worker s’arrête, l’activité échoue, et l’exécution
-  échoue avec elle, sauf si votre code traite ce cas. Certains exemples de cette page omettent
-  la politique pour rester courts.
+- **Une activité est relancée jusqu’à ce qu’elle réussisse.** Votre code ne voit son échec que
+  lorsqu’elle abandonne. Dites quand elle doit le faire, avec une
+  [limite ou une erreur qui n’est pas relancée](./defining-workflows/activities.md#options).
 
 ## Approbations avec échéance {#approval-with-deadline}
 
@@ -940,13 +938,16 @@ export const placeOrder = defineWorkflow('checkout.place-order', async (ctx, ord
 
 Points d’attention :
 
-- **Une étape d’annulation peut échouer aussi.** Accordez-lui de nombreuses tentatives, et
-  rendez-la idempotente.
+- **Une étape d’annulation peut échouer aussi.** Elle est alors relancée : rendez-la
+  idempotente.
+- **Un refus doit dire qu’il est définitif.** Si l’expédition refuse la commande,
+  `shipping.book` signale une erreur
+  [non relançable](./defining-workflows/activities.md#portable-activity-failures). Sinon, elle
+  est relancée et rien n’est annulé.
 - **Une étape peut réussir et sembler avoir échoué,** par exemple quand son délai expire après que
   le prestataire a encaissé l’argent. La saga n’a enregistré aucune annulation pour elle. Consultez
   [les étapes au résultat incertain](./features/sagas.md#uncertain-forward-outcomes).
-- **L’arrêt forcé d’une exécution saute les étapes d’annulation.** Utilisez une
-  [demande d’annulation](./features/cancel-and-terminate.md#request-cancellation) si vous voulez
+- **L’arrêt forcé d’une exécution saute les étapes d’annulation.** [Annulez-la](./features/cancel-and-terminate.md#cancel) si vous voulez
   qu’elles s’exécutent.
 
 **À lire aussi :** [Sagas](./features/sagas.md), avec l’utilitaire de chaque SDK et ses règles en

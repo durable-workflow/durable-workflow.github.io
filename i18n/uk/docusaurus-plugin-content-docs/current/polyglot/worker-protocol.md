@@ -21,7 +21,7 @@ execute та complete workflow й activity tasks.
 
 ## Версія протоколу {#protocol-version}
 
-Поточна версія протоколу, оголошена Server, — **1.20**.
+Версія протоколу — **1.20**.
 Протокол використовує нумерацію за принципами semver:
 
 - **Major** підвищується за несумісної зміни: нові обов'язкові поля,
@@ -29,18 +29,15 @@ execute та complete workflow й activity tasks.
 - **Minor** підвищується за додаткових змін: нові необов'язкові поля,
   нові нетермінальні типи команд.
 
-Workers можуть використовувати старіший minor того самого major.
-Server з `1.N` приймає `X-Durable-Workflow-Protocol-Version: 1.M`
-за `M <= N` і повертає оголошений `1.N` у відповіді.
-Стандартний Server `1.20` приймає версії запиту від `1.0` до `1.20`.
-Перед розгортанням визначте потрібний minor та необов'язковий профіль
-capabilities кожного SDK. Відсутні чи некоректні заголовки,
-інші majors та worker minors вище Server відхиляються.
+Worker надсилає `X-Durable-Workflow-Protocol-Version: 1.20` з кожним запитом, як і всі
+SDK. Server відхиляє відсутній заголовок і будь-яку іншу версію. Два види маршрутів
+приймають також новішу версію: worker, що зареєстрував `workflow_task_turns`, надсилає
+`1.24` на маршрутах цієї capability, а `1.21` належить до `continue_as_new`, що називає
+`target_build`.
 
-SDK за замовчуванням використовують `1.20`. Необов'язкові capabilities worker,
-зокрема кооперативне скасування, потребують явного ввімкнення. Вибір версії
-протоколу сам по собі їх не вмикає. Як їх увімкнути, показує сторінка кожного
-[SDK](/docs/capabilities/).
+Worker називає свої необов'язкові capabilities під час реєстрації. Версія протоколу їх не
+вмикає. Кожен SDK називає `cooperative_cancellation`, щоб скасований workflow міг виконати
+очищення.
 
 Повний опис протоколу можна отримати програмно:
 
@@ -194,7 +191,7 @@ do {
 Історія worker-а може показувати одну подію інакше, ніж власна історія
 запуску. Щойно історія, яку читає worker, містить застосування signal-у, подія
 `SignalReceived` цього signal-у несе ще один член payload — `workflow_sequence`.
-Він містить sequence події `SignalApplied` або `ConditionWaitSatisfied`, яка
+Він містить sequence події `SignalApplied`, яка
 застосувала signal. Збережена подія ніколи не змінюється, а маршрут історії
 запуску та експорт історії показують її без цього члена. Щойно член з'явився,
 він ніколи не змінюється. Worker, який порівнює кешований `SignalReceived` зі
@@ -327,7 +324,7 @@ Endpoints workflow-task `complete`, `heartbeat` та `fail` вимагають
 застосуванням команд. Worker зі спливлим lease не може зафіксувати
 команди replay для task, який уже отримав інший claim.
 
-Workflow-task `complete` має містити принаймні одну команду; порожній масив `commands` відхиляється з `422`. Коли task не має нічого нового для запису, наприклад хід доставки сигналу, обробник якого нічого не планує, або хід, у якому всі відкриті очікування ще тривають, завершіть його через `fail` з `failure.type: "WorkflowTaskWaitingForHistory"`:
+Workflow-task `complete` має містити принаймні одну команду; порожній масив `commands` відхиляється з `422`. Коли task не має нічого нового для запису, наприклад task із сигналом, обробник якого нічого не планує, або хід, у якому всі відкриті очікування ще тривають, завершіть його через `fail` з `failure.type: "WorkflowTaskWaitingForHistory"`:
 
 ```json
 {
@@ -341,7 +338,7 @@ Workflow-task `complete` має містити принаймні одну ко�
 }
 ```
 
-Native Server відповідає `outcome: "waiting_for_history"`, записує доставку, яку ніс task (для ходу доставки сигналу це `SignalApplied`), і не повторює task. Run чекає на наступне стійке пробудження. Будь-який інший тип збою повторює workflow task з наступним `workflow_task_attempt`.
+Native Server відповідає `outcome: "waiting_for_history"` і не повторює task. Run чекає на наступне стійке пробудження. Якщо task застосував update, натомість завершіть task відповіддю на цей update. Будь-який інший тип збою повторює workflow task з наступним `workflow_task_attempt`.
 
 Endpoints і тіла запитів:
 
@@ -459,6 +456,11 @@ SDK надсилають токен самостійно.
 
 Надсилайте токен з кожним poll. Якщо poll із токеном завершується з `stale_worker_registration`, ця реєстрація закінчилася, і воркер має зареєструватися знову. Heartbeat, відхилений з `409 worker_registration_superseded`, означає те саме, але тоді воркеру потрібен новий `worker_id`.
 
+**Після 401 або 403** Server не приймає API-токен worker. Якщо це сталося з першим запитом,
+worker зупиняється з помилкою. Пізніше він записує помилку в журнал і пробує знову, з дедалі
+більшими паузами. Він зупиняється, коли один вид запитів, наприклад poll або heartbeat,
+відхиляють уже 5 хвилин. Так діють усі SDK, а ці 5 хвилин можна змінити в налаштуваннях.
+
 ### Типи команд {#command-types}
 
 Під час completion workflow task зовнішній воркер подає список
@@ -474,10 +476,10 @@ SDK надсилають токен самостійно.
 | `start_child_workflow` | ні | `workflow_type`, `arguments` | Запуск child workflow run |
 | `open_signal_wait` | ні | `signal_name` | Очікування іменованого сигналу як учасника selection |
 | `open_condition_wait` | ні | немає | Очікування condition, за потреби з тайм-аутом |
-| `resolve_condition_wait` | ні | `condition_wait_id`, `satisfied` | Запис результату очікування condition |
+| `resolve_condition_wait` | ні | `sequence` | Завершення очікування condition, коли той істинний |
 | `cancel_selection_operation` | ні | усі поля | Скасування учасника selection, що програв |
-| `complete_update` | ні | `update_id`, `result` | Застосування та завершення прийнятого update |
-| `fail_update` | ні | `update_id`, `message` | Позначення прийнятого update невдалим |
+| `complete_update` | ні | `update_id`, `result` | Відповідь на застосований update його результатом |
+| `fail_update` | ні | `update_id`, `message` | Відповідь на застосований update помилкою |
 | `record_side_effect` | ні | `result` | Запис детермінованого результату side effect |
 | `record_version_marker` | ні | `change_id`, `version`, `min_supported`, `max_supported` | Запис рішення версіювання |
 | `record_local_activity` | ні | `activity_type`, `outcome`, `attempts` | Звіт про local activity та її спроби |
@@ -501,71 +503,72 @@ selections описуються полями команд-учасників; д
 `retry_policy` використовує `max_attempts`, `backoff_seconds`
 і `non_retryable_error_types`.
 
-`max_attempts` рахує загальну кількість спроб, включно з першою. Коли `backoff_seconds` вичерпано, його останнє значення повторюється. Для `max_attempts: 5` і `backoff_seconds: [1, 2]` чотири затримки перед повторними спробами становлять `[1, 2, 2, 2]` секунди. Порожній список `backoff_seconds: []` запитує негайні повторні спроби без backoff у межах обмежень кількості спроб і часу.
+`max_attempts` рахує загальну кількість спроб, включно з першою. Без нього обмеження немає. Без `backoff_seconds` затримки становлять 1, 2, 4, 8, 16, 32, 64, а далі завжди 100 секунд. Коли `backoff_seconds` вичерпано, його останнє значення повторюється. Для `max_attempts: 5` і `backoff_seconds: [1, 2]` чотири затримки перед повторними спробами становлять `[1, 2, 2, 2]` секунди. Порожній список `backoff_seconds: []` запитує негайні повторні спроби без backoff у межах обмежень кількості спроб і часу.
 
 Політика записується під час планування activity. Зберігайте записані затримки для цієї activity, зокрема під час replay з пізнішим SDK. Не перераховуйте їх із нових типових значень.
 
 `start_child_workflow` приймає необов'язкові `parent_close_policy`,
 `retry_policy`, `execution_timeout_seconds` та `run_timeout_seconds`.
-`parent_close_policy` є `abandon`, `request_cancel`,
-`request_cancellation` або `terminate`. `request_cancel` закриває child
-негайно. `request_cancellation` запитує кооперативне cleanup з початковими
-ідентичністю cancellation та deadline. Дивіться
-[кооперативне скасування](/docs/features/cancel-and-terminate).
+`parent_close_policy` є `abandon`, `request_cancellation` або `terminate`. Дивіться
+[політику закриття батьківського workflow](/docs/features/child-workflows/#parent-close-policy).
 Child retry policy використовує той самий об'єкт `max_attempts`,
 `backoff_seconds` та `non_retryable_error_types`, що й activities.
 Retry backoff діє після невдалого child run. Некоректні child start commands
 є помилками протоколу та не витрачають child retry attempts.
 
-`complete_update` закриває прийнятий update з `update_id` після застосування
-update handler воркером. Його `result` використовує ту саму оболонку
+`complete_update` закриває застосований update з `update_id` після того, як воркер
+виконав його обробник. Його `result` використовує ту саму оболонку
 `{codec, blob}`, що й результати completion workflow.
-`fail_update` закриває прийнятий update як невдалий і приймає
+`fail_update` закриває update як невдалий і приймає
 необов'язкові `exception_class`, `exception_type` та `non_retryable`
 разом з обов'язковим `message`.
 
-Придатні сигнали отримують хід доставки перед успішним [закриттям](../features/signals.md#what-the-server-records-and-refuses). Якщо прийнятий для run сигнал ще не мав свого ходу доставки, коли завершення містить термінальну команду, Native Server відкладає закриття. Наприклад, сигнал, отриманий до першого task воркера, уже є в історії цього task як `SignalReceived` без `SignalApplied`. Квитанція завершення все одно містить `outcome: "completed"` і `recorded: true`, але `run_status` лишається відкритим (наприклад, `"waiting"`), а `created_task_ids` називає новий workflow task, який доставляє сигнал, з `resume_source_kind: "workflow_signal"` і заданим `workflow_signal_id`. Термінальна команда не записується в історію. Воркер ухвалює рішення знову на цьому task із доставленим сигналом і повторно надсилає термінальну команду, якщо вона досі актуальна. Щоб дізнатися, чи закрився run, читайте `run_status`, а не `outcome`. Так відкладаються `complete_workflow` і `continue_as_new`; `fail_workflow` — ні.
+Workflow бачить кожен сигнал, який він забирає, перш ніж [закритися](../features/signals.md#what-the-server-records-and-refuses). Якщо такий сигнал надійшов після видачі task, а завершення містить термінальну команду, Native Server відкладає закриття. Квитанція завершення все одно містить `outcome: "completed"` і `recorded: true`, але `run_status` лишається відкритим (наприклад, `"waiting"`), а `created_task_ids` називає новий workflow task, історія якого застосовує сигнал. Термінальна команда не записується в історію. Воркер ухвалює рішення знову на цьому task і повторно надсилає термінальну команду, якщо вона досі актуальна. Щоб дізнатися, чи закрився run, читайте `run_status`, а не `outcome`. Так відкладаються `complete_workflow` і `continue_as_new`; `fail_workflow` — ні.
 
-### Коли сигнал створює workflow task {#signal-delivery-tasks}
+### Сигнали та updates у workflow task {#signal-delivery-tasks}
 
-Native Server одразу записує кожен прийнятий сигнал як `SignalReceived`.
-Workflow task для доставки сигналу він створює лише тоді, коли run не має
-готового чи leased workflow task і сигнал може просунути run. Якщо workflow
-task уже готовий чи leased, сигнал чекає завершення цього task, і тоді
-Server перевіряє знову. Task без claim, який лише обчислює update,
-може бути замінений task доставки.
+Server записує сигнал як `SignalReceived`, а update як `UpdateAccepted`, щойно їх
+приймає. Якщо run забирає повідомлення й не має відкритого workflow task, Server створює
+його. Якщо воркер уже має task цього run, повідомлення чекає наступного.
 
-Отриманий сигнал може просунути run, якщо виконується будь-яка з умов:
+Видаючи workflow task, Server спершу застосовує кожен сигнал і кожен update, що надійшли
+раніше, хоч би що розбудило run. У порядку надходження він записує:
 
-1. Run має відкрите очікування condition, тайм-аут якого ще не спрацював.
-   Тоді підходить будь-який сигнал, щоб воркер міг знову обчислити condition.
-2. Run має відкрите очікування сигналу з цим іменем, створене
-   [`open_signal_wait`](./workflow-task-commands.md#open_signal_wait), або
-   очікування сигналу, утримане для цього сигналу.
-3. Контракт run оголошує ім'я сигналу. Контракт — це `declared_signals`
-   у події `WorkflowStarted` цього run, узяте з `workflow_command_contracts`
-   у реєстрації воркера для типу workflow. Run, що стартував до того, як
-   будь-який воркер зареєстрував контракт, отримує контракт першого воркера,
-   чий completion прийме Server. Оголошення queries чи updates без контрактів
-   handlers не впливає на те, які сигнали оголошено.
+- [`SignalApplied`](./history-events.md#signalapplied) для сигналу. Якщо сигнал забирає
+  відкрите очікування сигналу, подія містить його `signal_wait_id` і `sequence`. Якщо
+  очікування належить до selection, далі йде `SelectionResolved`.
+- [`UpdateApplied`](./history-events.md#updateapplied) для update, з його аргументами й
+  `sequence` — кроком workflow, перед яким стоїть update.
 
-Сигнал, що не відповідає жодній з цих умов, лишається отриманим і
-застосовується на наступному workflow task цього run, хоч би що його
-створило. Сигнали доставляються по одному, від найраніше отриманого.
-Прийнятий update доставляється першим, якщо тільки отриманий перед ним
-сигнал ще не застосовано.
+Воркер читає їх в історії task. Жодне інше поле task не називає сигнал чи update. Місце
+цих подій показує, коли workflow побачив повідомлення: перед наступним кроком, який
+записує історія. Під час replay обробники виконуються саме там, у тому самому порядку,
+перш ніж workflow продовжиться.
 
-Task доставки містить `workflow_wait_kind: "signal"`,
-`open_wait_id: "signal-application:{signal_id}"`,
-`resume_source_kind: "workflow_signal"`, `resume_source_id` і
-`workflow_signal_id`, що дорівнюють ID сигналу, `signal_name`,
-`workflow_command_id` і, коли сигнал розв'язує очікування,
-`signal_wait_id`. Його completion записує `SignalApplied` (або
-`ConditionWaitSatisfied`, коли сигнал задовольняє очікування condition).
-Відтоді подія `SignalReceived` в історії воркера містить пізній член
-[`workflow_sequence`](./history-events.md#late-workflow-sequence).
-Payload кожної події описано в
-[довіднику подій історії](./history-events.md#signals).
+**Які сигнали забирає run.** Run забирає сигнал, коли для нього відкрите очікування, коли
+відкритий будь-який condition або коли workflow оголошує для нього обробник. Оголошення —
+це `declared_signals` у події `WorkflowStarted` цього run, узяті з
+`workflow_command_contracts` у реєстрації воркера. Run, що стартував до того, як
+будь-який воркер зареєстрував контракт, отримує контракт першого воркера, чиє завершення
+приймає Server.
+
+Для пізнішого task лишаються:
+
+- сигнал, який у run ще ніщо не забирає;
+- update, для якого воркер, що отримує claim, не має обробника, і те, що надійшло після
+  нього;
+- те, що надійшло після ліміту часу, доки раніше повідомлення ще може вчасно завершити це
+  очікування;
+- те, що лишилося після 200 повідомлень; його отримує наступний task, у тому самому порядку;
+- update, що надійшов після того, як workflow отримав своє скасування. Він закривається
+  разом із run.
+
+**Відповідайте на кожен update.** Update з `UpdateApplied` і без `UpdateCompleted`
+відкритий. Воркер виконує його обробник і відповідає командою
+[`complete_update`](./workflow-task-commands.md#complete_update) або
+[`fail_update`](./workflow-task-commands.md#fail_update). Workflow продовжується в тому
+самому завершенні. Якщо воркер зупиняється або позначає task невдалим, наступний воркер
+знаходить ті самі updates застосованими й відкритими.
 
 Якщо cancel чи terminate закриває run під час lease workflow task,
 виклики task `history`, `heartbeat`, `complete` і `fail` зберігають
@@ -581,12 +584,9 @@ Poll-відповіді workflow task містять сталий контекс
 
 | Поле | Значення |
 |------|---------|
-| `workflow_wait_kind` | Очікування цього task: `update`, `signal`, `activity`, `child`, `condition`, `timer` чи `null` для звичайного replay/start |
-| `open_wait_id` | Стала ідентичність очікування, наприклад `update:{id}` чи `signal-application:{id}` |
-| `resume_source_kind` / `resume_source_id` | Durable-джерело wake task, наприклад `workflow_update`, `workflow_signal`, `activity_execution`, `timer` чи `child_workflow_run` |
-| `workflow_update_id` | ID прийнятого update, який застосовує task |
-| `workflow_signal_id` | ID прийнятого signal, який застосовує task |
-| `signal_name` / `signal_wait_id` | Ціль signal та стала ідентичність очікування, коли task застосовує signal чи timer-backed очікування signal |
+| `workflow_wait_kind` | Очікування, результат якого розбудив task: `activity`, `child`, `condition` або `timer`. `null` для старту, звичайного replay, сигналу та update |
+| `open_wait_id` | Стала ідентичність очікування, наприклад `activity:{id}` чи `timer:{id}` |
+| `resume_source_kind` / `resume_source_id` | Durable-джерело wake task, наприклад `activity_execution`, `timer` чи `child_workflow_run` |
 | `workflow_command_id` | ID команди площини керування, яка створила task, за наявності |
 | `activity_execution_id` / `activity_attempt_id` / `activity_type` | Ідентифікатори activity після успішного чи невдалого completion activity |
 | `child_call_id` / `child_workflow_run_id` | Ідентифікатори очікування child під час визначення результату child workflow |
@@ -594,67 +594,54 @@ Poll-відповіді workflow task містять сталий контекс
 | `condition_key` / `condition_definition_fingerprint` | Стала мітка condition та fingerprint predicate, записані timer-backed очікуванням condition |
 | `workflow_sequence` / `workflow_event_type` | Sequence історії та тип події event-backed tasks результату activity, child чи timer |
 
-Незастосовні поля дорівнюють `null`. SDK workers мають використовувати
-ці поля замість сканування історії для зв'язку leased task із прийнятим
-update, signal, результатом activity, результатом child чи timer-backed wait.
-Pure timer resume задає `workflow_wait_kind: "timer"`,
-`open_wait_id: "timer:{timer_id}"`, `resume_source_kind: "timer"` та `timer_id`.
-Signal-backed resume задає `workflow_wait_kind: "signal"` і `signal_name`.
-Tasks застосування прийнятого signal також задають `workflow_signal_id`,
-а timer-backed signal waits — `signal_wait_id` та `timer_id`, що спрацював.
-Condition-timeout resume задає `workflow_wait_kind: "condition"`,
-`condition_wait_id` і для keyed waits — `condition_key`
-та `condition_definition_fingerprint`.
+Незастосовні поля мають значення `null`. За ними воркер може пов'язати task із
+результатом, який його розбудив. Що робить workflow, вирішує історія.
 
-Activity resume задає `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` і `activity_execution_id` — виконання activity, `activity_attempt_id` та `activity_type`, а також `workflow_sequence` і `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` чи `ActivityTimedOut`).
+`started_at` — це час claim. Після
+[очікування condition](./workflow-task-commands.md#resolve_condition_wait) це час
+workflow.
 
 ### Перевірка сигналу перед відкриттям очікування {#signal-before-wait}
 
-Server пропонує кожен сигнал один раз, у його task доставки. Якщо workflow тоді
-не має відкритого очікування, worker завершує task без команди й мусить зберегти
-сигнал для пізнішого очікування. Server не пов'язує застосований сигнал з
-очікуванням, яке відкрито згодом. Таке очікування залишилося б відкритим.
+Server застосовує кожен сигнал один раз. Якщо workflow оголошує для нього обробник або
+чекає на condition, сигнал може бути застосований, перш ніж workflow дійде до свого
+очікування цього сигналу. Server не поєднує застосований сигнал з очікуванням, відкритим
+пізніше. Таке очікування лишилося б відкритим.
 
-Тому перш ніж надсилати `open_signal_wait`, worker шукає сигнал із цим ім'ям, якого
-workflow ще не використав. Перш ніж надсилати selection, він шукає сигнал, на який
-чекає учасник, або такий, що робить істинною condition учасника:
+Тому, перш ніж надіслати `open_signal_wait`, воркер шукає в усій історії `SignalApplied` з
+цим іменем, якого workflow ще не використав. Перш ніж надіслати selection, він шукає
+сигнал, на який чекає один з учасників. Якщо такий є, workflow отримує його, а воркер не
+надсилає очікування. Replay має дійти з історії до того самого рішення.
 
-1. **В усій історії.** `SignalApplied` записується, коли завершується task
-   доставки. Результат activity чи timer, що надходить під час lease цього task,
-   записується перед цією подією. Тоді workflow продовжується з цього результату, а його сигнал
-   стоїть в історії пізніше:
+Сигнал, що має лише `SignalReceived`, — інший випадок. Воркер відкриває очікування, а
+Server застосовує до нього сигнал, коли видає наступний task.
 
-   ```text
-   SignalReceived      go
-   ActivityScheduled   sequence 1
-   ActivityCompleted   sequence 1   the workflow comes to its wait here
-   SignalApplied       go           the signal that the wait needs
-   ```
+### Читання потоку повідомлень {#message-stream-signals}
 
-2. **У самому task.** Task доставки називає свій сигнал у `workflow_signal_id`.
-   В історії ще немає його `SignalApplied`.
+Повідомлення з [потоку повідомлень](../features/message-streams.md) надходить до воркера
+як сигнал з іменем `__durable_workflow_message_stream`. Поле `schema` його аргументу каже,
+що це:
 
-Якщо такий сигнал є, workflow отримує його, а worker не надсилає очікування.
-Replay має дійти того самого рішення на основі історії.
+| `schema` | Значення |
+| --- | --- |
+| `durable-workflow.v2.message-stream.message` | Повідомлення з його `position` у потоці `stream_name`. Як і будь-який сигнал, workflow бачить його, починаючи з його `SignalApplied`. |
+| `durable-workflow.v2.message-stream.cursor` | Позиція, з якої починається запуск після continue-as-new: `through_position` у потоці `stream_name`. **Вона діє, починаючи з її `SignalReceived`.** У першому task запуску вона ще не має `SignalApplied`. |
 
-Для selection є третій випадок: `SignalReceived` уже в історії, але task
-доставки сигналу ще не виконувався. Тоді worker завершує свій task без команди,
-щоб не запустився жоден учасник. Далі надходить task доставки, який визначає
-результат selection.
+Workflow читає повідомлення в порядку `position`. Завершення повідомляє в
+`message_stream_cursors`, що прочитано, а в `message_stream_waits` з `after_position` — що
+workflow чекає на наступне повідомлення.
 
-### Повторне відкриття condition після сигналу {#condition-after-signal}
+Воркер, який чекає на `SignalApplied` початкової позиції, починає новий запуск з 0. Server
+відхиляє його завершення з `422`: "The pending wait must start after the durable stream
+cursor." Тоді запуск стоїть на місці.
 
-Коли Server застосовує сигнал, він закриває одне відкрите очікування condition:
-серед тих, чий тайм-аут ще не спрацював, те, яке було відкрито останнім. Якщо це
-очікування є учасником паралельної групи, закриваються й інші очікування
-condition цієї групи. Решта очікувань condition лишаються відкритими, зокрема й
-те, що програло в selection.
+### Обчислення conditions у кожному task {#condition-after-signal}
 
-Після сигналу worker обчислює кожну condition, на яку чекає workflow. Для тих,
-що досі хибні, він надсилає `open_condition_wait` лише щодо очікувань, які
-закрив Server. Команду для очікування, яке ще відкрите, Server ігнорує. Таке
-очікування він розпізнає за
-[`condition_wait_occurrence_id`](./workflow-task-commands.md#open_condition_wait).
+Сигнал чи update не завершує очікування condition, бо лише воркер може сказати, чи
+condition істинний. У кожному task, після виконання обробників, воркер обчислює кожен
+відкритий condition. Для істинного він надсилає
+[`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait), для
+хибного — нічого. Він ніколи не відкриває очікування повторно.
 
 ## Завдання query {#query-tasks}
 
@@ -704,7 +691,7 @@ Poll-відповідь:
     "lease_owner": "py-worker-1",
     "lease_expires_at": "2026-04-18T12:00:00.000000Z"
   },
-  "protocol_version": "1.13",
+  "protocol_version": "1.20",
   "server_capabilities": { "query_tasks": true }
 }
 ```
@@ -765,6 +752,7 @@ query надходить до воркера, який і вирішує. Інш
 | `fail` | Запис failure activity з необов'язковими `failure.details` із codec |
 | `status` | Перевірка liveness та стану cancellation без поновлення lease |
 | `heartbeat` | Подовження lease та повідомлення необов'язкового прогресу |
+| `renew-lease` | Подовження lease без повідомлення прогресу |
 
 Відповіді heartbeat activity містять `can_continue` та `cancel_requested`,
 щоб довготривалі activities могли реагувати на запити скасування.
@@ -786,6 +774,12 @@ query надходить до воркера, який і вирішує. Інш
 ```
 
 Server відхиляє поле `worker_id` або вкладений об'єкт `progress` з `422` і `reason: "unsupported_request_field"`.
+
+`POST /api/worker/activity-tasks/{task_id}/renew-lease` приймає `lease_owner`,
+`activity_attempt_id` і `registration_token`. Lease закінчується в момент
+`lease_expires_at`: типово через п'ять хвилин, а під час очищення скасованого
+запуску через 10 секунд. Подовжуйте його раніше, поки activity виконується.
+Інакше Server запустить activity ще раз.
 
 `POST /api/worker/activity-tasks/{task_id}/fail` передає те саме обмеження
 й розміщує failure в об'єкті `failure`. Native Server читає лише `failure`;

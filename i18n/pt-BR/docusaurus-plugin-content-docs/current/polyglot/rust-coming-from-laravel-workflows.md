@@ -42,7 +42,7 @@ enquanto você os migra um de cada vez.
 | `Wait::resume_url` | `DurableWorkflow::signal_url(id, run_id, name, value, expires)` e `signal_url::routes` | Um link assinado para um sinal a uma execução. `GET` pede confirmação, e `POST` envia o sinal uma vez. |
 | `webhook_url` | Uma rota da sua aplicação que chama `DurableWorkflow::signal` ou `update` | Você escolhe a URL, a autenticação e a validação. |
 | `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | Retorna `None` quando o prazo passa, como no Laravel. |
-| `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | Escopos de cancelamento cooperativo também estão disponíveis. |
+| `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | O workflow pode fazer a limpeza. Escopos de cancelamento também estão disponíveis. |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`, o histórico da execução e o Waterline | |
 | `OnboardUser { .. }.start().await` | `workflows.start("users.onboard", input).await` | Inicia na fila de tarefas configurada com um ID gerado, a menos que `StartOptions` defina outros valores. |
 | `workflow::fake()` e `assert_started` | `DurableWorkflow::fake(&app)` e `assert_workflow_started` | Veja [Testar com o fake](#test-with-the-fake). |
@@ -160,7 +160,7 @@ cargo add durable-workflow-laravel
 A integração reexporta o SDK principal como `durable_workflow_laravel::durable_workflow`. Um aplicativo criado com `laravel new --rust` já inclui Laravel para Rust e Serde com `derive`. A integração 0.9.0 exige Laravel para Rust 0.4.0. Atualize o requisito do framework de `0.3` para `=0.4.0` e mantenha as funcionalidades habilitadas no aplicativo. Em um aplicativo criado manualmente, adicione as dependências necessárias.
 
 ```sh
-cargo add laravel-rust@=0.4.0 --rename laravel
+cargo add laravel-rust@=0.5.0 --rename laravel
 cargo add serde --features derive
 ```
 

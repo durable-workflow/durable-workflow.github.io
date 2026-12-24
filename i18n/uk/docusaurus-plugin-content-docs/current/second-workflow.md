@@ -84,10 +84,6 @@ var (
 
 var options = workflow.ActivityOptions{
 	StartToCloseTimeout: 30 * time.Second,
-	RetryPolicy: &workflow.ActivityRetryPolicy{
-		MaxAttempts: 5,
-		Backoff:     []time.Duration{2 * time.Second},
-	},
 }
 
 func processOrder(ctx workflow.Context, order Order) (string, error) {
@@ -173,10 +169,7 @@ use DurableWorkflow\Worker\WorkflowContext;
 
 final class ProcessOrder
 {
-    private const OPTIONS = [
-        'start_to_close_timeout' => 30,
-        'retry_policy' => ['max_attempts' => 5, 'backoff_seconds' => [2]],
-    ];
+    private const OPTIONS = ['start_to_close_timeout' => 30];
 
     /** @param array{order_id: string} $order */
     #[Workflow('orders.process')]
@@ -250,12 +243,9 @@ php worker.php
 ```python title="worker.py"
 import asyncio
 
-from durable_workflow import ActivityRetryPolicy, Client, Worker, activity, workflow
+from durable_workflow import Client, Worker, activity, workflow
 
-OPTIONS = {
-    "start_to_close_timeout": 30,
-    "retry_policy": ActivityRetryPolicy(max_attempts=5, backoff_seconds=[2]),
-}
+OPTIONS = {"start_to_close_timeout": 30}
 
 
 @workflow.defn(name="orders.process")
@@ -320,12 +310,10 @@ python worker.py
 ```rust title="src/main.rs"
 use std::time::Duration;
 
-use durable_workflow::{ActivityOptions, ActivityRetryPolicy, Client, Error, Result, Worker, json};
+use durable_workflow::{ActivityOptions, Client, Error, Result, Worker, json};
 
 fn options() -> ActivityOptions {
-    ActivityOptions::new()
-        .start_to_close_timeout(Duration::from_secs(30))
-        .retry_policy(ActivityRetryPolicy::new(5).backoff_intervals([Duration::from_secs(2)]))
+    ActivityOptions::new().start_to_close_timeout(Duration::from_secs(30))
 }
 
 #[tokio::main]
@@ -390,7 +378,7 @@ import { defineActivity, defineSignal, defineWorkflow, withActivityOptions } fro
 
 type Order = { order_id: string };
 
-const options = { startToCloseTimeout: 30, retryPolicy: { maxAttempts: 5, backoffSeconds: [2] } };
+const options = { startToCloseTimeout: 30 };
 const checkStock = defineActivity<[order: Order], string>('orders.check-stock');
 const ship = defineActivity<[order: Order], string>('orders.ship');
 const approve = defineSignal<[approval: { by: string }]>('approve');
@@ -461,9 +449,8 @@ check stock for order-1, attempt 3
 ```
 
 Програма навмисно провалює перші дві спроби, тому worker також записує в журнал дві
-помилки. Параметри в коді дозволяють п’ять спроб з інтервалом у дві секунди й дають
-кожній 30 секунд. Після останньої спроби помилка дійшла б до вашого workflow, а
-workflow, який її не обробляє, завершується збоєм.
+помилки. Activity повторюється, доки не вдасться: спершу через 1 секунду, потім через 2 і
+так далі. Параметр у коді дає кожній спробі 30 секунд.
 
 ## 3. Перезапустіть worker, поки замовлення чекає {#restart-the-worker}
 
@@ -478,8 +465,7 @@ dw workflow:describe order-1
 worker теж не перевіряє вдруге: цей результат уже записано.
 
 Якщо worker зупиняється під час виконання activity, Server знову видасть її
-worker, коли минуть її 30 секунд. Для цього потрібна політика повторних спроб:
-без неї activity вже використала свою єдину спробу.
+worker, коли минуть її 30 секунд.
 
 ## 4. Схваліть замовлення {#approve-the-order}
 

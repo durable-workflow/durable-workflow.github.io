@@ -226,17 +226,34 @@ task's retry path. See
 
 ## History budget {#history-budget}
 
-The Server doesn't cap a run's history, but large histories make every
-workflow task slower to load and replay. Run detail reports
+A run stops at 10,000 history events. When a workflow task begins with more
+than that, the Server refuses every further step, and also completing and
+continuing as new. The run then stays open until you cancel or terminate it,
+and no cleanup runs. Large histories also make every workflow task slower to load and replay.
+
+Run detail reports
 `history_event_count`, `history_size_bytes`, `history_fan_out` and
 `history_budget_pressure`. The pressure becomes `approaching` at 8,000
 events, 4 MiB of history or a fan-out of 160, and continue-as-new is
 recommended at 10,000 events, 5 MiB or a fan-out of 200, whichever comes
 first. Waterline flags runs under pressure.
 
-The portable way to stay under budget is the one in the examples: count
-iterations in workflow code and continue after a fixed number, chosen so that
-one run stays well under the thresholds.
+The Server's recommendation comes at the same 10,000 events, which is too late.
+Use the way of the examples: count in workflow code and continue after a fixed
+number, chosen so that one run stays well below 10,000 events.
+
+**A workflow that works off many messages should continue as new after about
+500 of them.** Each message adds several events:
+
+| What the workflow does for each message | Events |
+| --- | --- |
+| Wait for a signal | 4 to 5 |
+| Read from a message stream | 5 to 6 |
+| Wait with a condition and a time limit until a signal handler has run | 7 |
+| Wait with a condition and a time limit until an update handler has run | 8 |
+| Call an activity as well | 3 more |
+
+Messages that the workflow hasn't read yet go to the new run.
 
 The Rust SDK also exposes the Server's figures for the current workflow
 task: `ctx.history_budget()` returns the event count, size, pressure and a
@@ -249,16 +266,16 @@ The Go, PHP, Python and TypeScript SDKs record the reading instead. Each
 returns the same figures for the current task, records them in history as a
 `durable-workflow.history-budget` side effect, and returns the recorded value
 on every replay. A loop can check
-the recommendation at each iteration and still continue at the same point on
+the number of events at each iteration and still continue at the same point on
 replay. Each call records one event, and a replay that finds a different side
 effect where a reading was recorded fails as nondeterministic.
 
 | SDK | Read the budget | Continue when |
 | --- | --- | --- |
-| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
-| PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
-| Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
-| TypeScript | `const budget = await ctx.historyBudget();` | `budget.continueAsNewRecommended` |
+| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.EventCount >= 5000` |
+| PHP | `$context->historyBudget()` | `eventCount >= 5000` |
+| Python | `budget = yield ctx.history_budget()` | `budget.event_count >= 5000` |
+| TypeScript | `const budget = await ctx.historyBudget();` | `budget.eventCount >= 5000` |
 
 In Go:
 
@@ -267,7 +284,7 @@ budget, err := workflow.GetHistoryBudget(ctx)
 if err != nil {
 	return "", err
 }
-if budget.ContinueAsNewRecommended {
+if budget.EventCount >= 5000 {
 	return "", workflow.ContinueAsNew(ctx, feed)
 }
 ```

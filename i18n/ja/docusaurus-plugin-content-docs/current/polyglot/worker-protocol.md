@@ -18,14 +18,14 @@ Durable Workflow は2つのブリッジ契約を通じて、バージョン付�
 
 ## プロトコルバージョン {#protocol-version}
 
-現在 Server が広告するプロトコルバージョンは **1.20** です。semver 形式の番号に従います。
+プロトコルバージョンは **1.20** です。semver 形式の番号に従います。
 
 - **メジャー**は後方互換性のない変更（新しい必須フィールド、操作の削除、ページングの意味の変更）で上げる。
 - **マイナー**は追加変更（新しい任意フィールド、新しい非終了コマンド型）で上げる。
 
-Worker は同じメジャー内の古いマイナーを使えます。`1.N` を広告する Server は `M <= N` のとき `X-Durable-Workflow-Protocol-Version: 1.M` を受け入れ、レスポンスに広告中の `1.N` を返します。したがって既定の `1.20` Server は要求バージョン `1.0` から `1.20` を受け入れます。デプロイ前に各 SDK の必要マイナーと任意の機能プロファイルを確認してください。欠落・不正なヘッダー、異なるメジャー、Server より新しい Worker マイナーは安全側に失敗します。
+Worker は、すべての SDK と同じく、各リクエストで `X-Durable-Workflow-Protocol-Version: 1.20` を送ります。Server は、ヘッダーがないリクエストとほかのバージョンを拒否します。2種類のルートは、より新しいバージョンも受け付けます。`workflow_task_turns` を登録した Worker はそのルートで `1.24` を送り、`1.21` は `target_build` を指定する `continue_as_new` に使います。
 
-各 SDK は既定で `1.20` を使います。協調キャンセルなどの任意の Worker 機能は引き続き明示的なオプトインです。プロトコルバージョンの選択では有効になりません。有効にする方法は、各 [SDK](/docs/capabilities/) のページで説明しています。
+Worker は、任意の機能を登録時に申告します。プロトコルバージョンでは有効になりません。すべての SDK は `cooperative_cancellation` を申告するので、キャンセルされたワークフローはクリーンアップできます。
 
 プログラムからプロトコルの完全な説明を取得できます。
 
@@ -116,7 +116,7 @@ do {
 
 既定のページサイズは500イベント（`WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` と、Server が Worker プロトコル機能に公開する `default_history_page_size` に一致）、最大1000です。Server は Worker プロトコルマニフェストで異なる有効既定値を広告できるため、値を固定せず公開機能を読むことを優先してください。レスポンスはカーソルページング用の `has_more` と `next_after_sequence` を含みます。
 
-Worker の履歴は、実行自体の履歴と一つのイベントを異なる形で示すことがあります。Worker が読む履歴にシグナルの適用が含まれると、そのシグナルの `SignalReceived` イベントはペイロードにもう一つのメンバー `workflow_sequence` を持ちます。これは、そのシグナルを適用した `SignalApplied` または `ConditionWaitSatisfied` イベントのシーケンスです。保存されたイベントは決して変わらず、実行の履歴ルートと履歴エクスポートはこのメンバーなしで示します。一度現れたメンバーは決して変わりません。キャッシュした `SignalReceived` を新しいページと比較する Worker は、二つの形を同じイベントとして扱う必要があります。このルールは [Worker プロトコル OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) の `x-durable-workflow-signal-received-late-sequence` です。
+Worker の履歴は、実行自体の履歴と一つのイベントを異なる形で示すことがあります。Worker が読む履歴にシグナルの適用が含まれると、そのシグナルの `SignalReceived` イベントはペイロードにもう一つのメンバー `workflow_sequence` を持ちます。これは、そのシグナルを適用した `SignalApplied` イベントのシーケンスです。保存されたイベントは決して変わらず、実行の履歴ルートと履歴エクスポートはこのメンバーなしで示します。一度現れたメンバーは決して変わりません。キャッシュした `SignalReceived` を新しいページと比較する Worker は、二つの形を同じイベントとして扱う必要があります。このルールは [Worker プロトコル OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) の `x-durable-workflow-signal-received-late-sequence` です。
 
 Native Server では、履歴ページの末尾に、タスクのクレーム後に記録されたイベントが含まれることがあります。それらは、タスクとともに届いた `last_history_sequence` より後のイベントです。その場合、ページには実行の新しい `last_history_sequence` が入ります。Worker はこれらのイベントを使ってよく、そこから導かれるコマンドを Server は受け入れます。`next_history_page_token` が `null` になるまでページを読み、シーケンスに抜けがないことを確認してください。
 
@@ -214,7 +214,7 @@ Worker は `task` についてルート固有の想定をする前に `poll_stat
 
 古い試行や誤ったリース所有者はコマンド適用前に拒否されます。期限切れ Worker が再クレームされたタスクへリプレイコマンドをコミットすることはできません。
 
-ワークフロータスクの `complete` には少なくとも1つのコマンドが必要です。空の `commands` 配列は `422` で拒否されます。ハンドラーが何もスケジュールしないシグナルの配信ターンや、開いている待機がすべてまだ保留中のターンなど、記録する新しい内容がないタスクは、`fail` と `failure.type: "WorkflowTaskWaitingForHistory"` で終了します。
+ワークフロータスクの `complete` には少なくとも1つのコマンドが必要です。空の `commands` 配列は `422` で拒否されます。ハンドラーが何もスケジュールしないシグナルのタスクや、開いている待機がすべてまだ保留中のターンなど、記録する新しい内容がないタスクは、`fail` と `failure.type: "WorkflowTaskWaitingForHistory"` で終了します。
 
 ```json
 {
@@ -228,7 +228,7 @@ Worker は `task` についてルート固有の想定をする前に `poll_stat
 }
 ```
 
-Native Server は `outcome: "waiting_for_history"` で応答し、タスクが運んだ配信（シグナル配信ターンでは `SignalApplied`）を記録し、タスクを再試行しません。実行は次の永続的な起床を待ちます。それ以外の失敗タイプでは、次の `workflow_task_attempt` でワークフロータスクが再試行されます。
+Native Server は `outcome: "waiting_for_history"` で応答し、タスクを再試行しません。実行は次の永続的な起床を待ちます。タスクが更新を適用した場合は、代わりにその更新への回答とともにタスクを完了してください。それ以外の失敗タイプでは、次の `workflow_task_attempt` でワークフロータスクが再試行されます。
 
 エンドポイントと本文:
 
@@ -340,6 +340,8 @@ Worker は `POST /api/worker/heartbeat` で登録を有効に保ちます。
 
 すべてのポーリングにトークンを含めてください。トークンを含むポーリングが `stale_worker_registration` で終わったら、その登録は終了しており、Worker は再登録する必要があります。ハートビートが `409 worker_registration_superseded` で拒否された場合も同じですが、そのときは新しい `worker_id` が必要です。
 
+**401 または 403 の後：** Server が Worker の API トークンを受け付けていません。最初のリクエストで起きた場合、Worker はエラーで停止します。稼働中に起きた場合は、エラーをログに記録し、間隔を延ばしながら再試行します。ポーリングやハートビートなど、ある種類のリクエストが 5 分間拒否され続けると停止します。すべての SDK がこのように動作し、この 5 分は設定で変更できます。
+
 ### コマンド型 {#command-types}
 
 ワークフロータスクの完了時、外部 Worker は型付きコマンドリストを送ります。完了1回につき終了コマンドは最大1つで、Server はほかのコマンドの後にそれを適用します。各コマンドのフィールド、拒否、記録される履歴は[ワークフロータスクコマンドリファレンス](./workflow-task-commands.md)で説明しています。
@@ -351,10 +353,10 @@ Worker は `POST /api/worker/heartbeat` で登録を有効に保ちます。
 | `start_child_workflow` | いいえ | `workflow_type`, `arguments` | 子ワークフロー実行を開始 |
 | `open_signal_wait` | いいえ | `signal_name` | 名前付きシグナルを選択メンバーとして待機 |
 | `open_condition_wait` | いいえ | なし | 条件を待機（任意でタイムアウト付き） |
-| `resolve_condition_wait` | いいえ | `condition_wait_id`, `satisfied` | 条件待機の結果を記録 |
+| `resolve_condition_wait` | いいえ | `sequence` | 条件が真になった条件待機を終わらせる |
 | `cancel_selection_operation` | いいえ | すべてのフィールド | 選択で負けたメンバーをキャンセル |
-| `complete_update` | いいえ | `update_id`, `result` | 受理済み更新を適用・完了する |
-| `fail_update` | いいえ | `update_id`, `message` | 受理済み更新を失敗にする |
+| `complete_update` | いいえ | `update_id`, `result` | 適用済みの更新に結果で回答する |
+| `fail_update` | いいえ | `update_id`, `message` | 適用済みの更新に失敗で回答する |
 | `record_side_effect` | いいえ | `result` | 決定的な副作用結果を記録 |
 | `record_version_marker` | いいえ | `change_id`, `version`, `min_supported`, `max_supported` | バージョニング判断を記録 |
 | `record_local_activity` | いいえ | `activity_type`, `outcome`, `attempts` | ローカルアクティビティとその試行を報告 |
@@ -371,29 +373,38 @@ Server は受け入れるコマンドを `server_capabilities.supported_workflow
 
 `schedule_activity` は任意の `queue`、`retry_policy`、`start_to_close_timeout`、`schedule_to_start_timeout`、`schedule_to_close_timeout`、`heartbeat_timeout` を受け入れます。`retry_policy` は `max_attempts`、`backoff_seconds`、`non_retryable_error_types` を使います。
 
-`max_attempts` は初回を含む総試行回数です。`backoff_seconds` を使い切ると、最後の値を繰り返します。`max_attempts: 5` と `backoff_seconds: [1, 2]` の場合、4 回のリトライ前の待機時間は `[1, 2, 2, 2]` 秒です。空のリスト `backoff_seconds: []` は、試行回数とタイムアウトの制限内で、バックオフなしの即時リトライを要求します。
+`max_attempts` は初回を含む総試行回数です。省略すると上限はありません。`backoff_seconds` を省略すると、待機時間は 1、2、4、8、16、32、64 秒、その後は常に 100 秒です。`backoff_seconds` を使い切ると、最後の値を繰り返します。`max_attempts: 5` と `backoff_seconds: [1, 2]` の場合、4 回のリトライ前の待機時間は `[1, 2, 2, 2]` 秒です。空のリスト `backoff_seconds: []` は、試行回数とタイムアウトの制限内で、バックオフなしの即時リトライを要求します。
 
 ポリシーはアクティビティのスケジュール時に記録されます。後の SDK でリプレイする場合も、そのアクティビティに記録された待機時間を維持してください。新しい既定値から再計算しないでください。
 
-`start_child_workflow` は任意の `parent_close_policy`、`retry_policy`、`execution_timeout_seconds`、`run_timeout_seconds` を受け入れます。`parent_close_policy` は `abandon`、`request_cancel`、`request_cancellation`、`terminate` のいずれかです。`request_cancel` は子を即時に閉じ、`request_cancellation` は元のキャンセル ID と期限で協調クリーンアップを要求します。[協調キャンセル](/docs/features/cancel-and-terminate)を参照してください。子の再試行ポリシーは、アクティビティと同じ `max_attempts`、`backoff_seconds`、`non_retryable_error_types` の構造です。子の実行失敗後に再試行バックオフを適用します。不正な子開始コマンドはプロトコルエラーであり、子の再試行回数を消費しません。
+`start_child_workflow` は任意の `parent_close_policy`、`retry_policy`、`execution_timeout_seconds`、`run_timeout_seconds` を受け入れます。`parent_close_policy` は `abandon`、`request_cancellation`、`terminate` のいずれかです。[親クローズポリシー](/docs/features/child-workflows/#parent-close-policy)を参照してください。子の再試行ポリシーは、アクティビティと同じ `max_attempts`、`backoff_seconds`、`non_retryable_error_types` の構造です。子の実行失敗後に再試行バックオフを適用します。不正な子開始コマンドはプロトコルエラーであり、子の再試行回数を消費しません。
 
-`complete_update` は Worker のハンドラー適用後、`update_id` の受理済み更新を閉じます。その `result` はワークフロー完了結果と同じ `{codec, blob}` エンベロープを使います。`fail_update` は受理済み更新を失敗として閉じ、必須の `message` に加え、任意の `exception_class`、`exception_type`、`non_retryable` を受け入れます。
+`complete_update` は、Worker がハンドラーを実行した後、`update_id` の適用済み更新を閉じます。その `result` はワークフロー完了結果と同じ `{codec, blob}` エンベロープを使います。`fail_update` は更新を失敗として閉じ、必須の `message` に加え、任意の `exception_class`、`exception_type`、`non_retryable` を受け入れます。
 
-対象シグナルは成功[終了](../features/signals.md#what-the-server-records-and-refuses)前に配信ターンを得ます。実行に受理されたシグナルがまだ配信ターンを得ていない時点で完了が終端コマンドを含む場合、Native Server は終了を延期します。たとえば Worker の最初のタスクより前に受信したシグナルは、そのタスクの履歴に `SignalApplied` のない `SignalReceived` としてすでに含まれています。完了の受領応答は `outcome: "completed"` と `recorded: true` のままですが、`run_status` は開いたまま（たとえば `"waiting"`）で、`created_task_ids` はシグナルを配信する新しいワークフロータスクを示し、そのタスクには `resume_source_kind: "workflow_signal"` と `workflow_signal_id` が設定されます。終端コマンドは履歴に記録されません。Worker はシグナルが配信されたそのタスクで改めて判断し、終端コマンドがまだ該当すれば再送します。実行が閉じたかどうかは `outcome` ではなく `run_status` で判断してください。`complete_workflow` と `continue_as_new` はこのように延期されますが、`fail_workflow` は延期されません。
+ワークフローは、受け取るシグナルをすべて見てから[終了](../features/signals.md#what-the-server-records-and-refuses)します。そのようなシグナルがタスクを渡した後に届き、完了が終端コマンドを含む場合、Native Server は終了を延期します。完了の受領応答は `outcome: "completed"` と `recorded: true` のままですが、`run_status` は開いたまま（たとえば `"waiting"`）で、`created_task_ids` は、履歴でシグナルを適用する新しいワークフロータスクを示します。終端コマンドは履歴に記録されません。Worker はそのタスクで改めて判断し、終端コマンドがまだ該当すれば再送します。実行が閉じたかどうかは `outcome` ではなく `run_status` で判断してください。`complete_workflow` と `continue_as_new` はこのように延期されますが、`fail_workflow` は延期されません。
 
-### シグナルがワークフロータスクを作成するとき {#signal-delivery-tasks}
+### ワークフロータスク内のシグナルと更新 {#signal-delivery-tasks}
 
-Native Server は受理したすべてのシグナルを直ちに `SignalReceived` として記録します。シグナルを配信するワークフロータスクを作成するのは、実行に準備済みまたはリース中のワークフロータスクがなく、かつそのシグナルが実行を進められる場合だけです。ワークフロータスクがすでに準備済みまたはリース中なら、シグナルはそのタスクの終了を待ち、Server はその時点で改めて確認します。更新の評価だけを行う未クレームのタスクは、配信タスクに置き換えられることがあります。
+Server は、受理するとすぐにシグナルを `SignalReceived`、更新を `UpdateAccepted` として記録します。実行がメッセージを受け取り、開いているワークフロータスクがない場合、Server は一つ作成します。Worker が実行のタスクを保持している場合、メッセージは次のタスクを待ちます。
 
-受信したシグナルは、次のいずれかが成り立つとき実行を進められます。
+ワークフロータスクを渡すとき、Server は、何が実行を起こしたかにかかわらず、それまでに届いたすべてのシグナルと更新を先に適用します。届いた順に次を記録します。
 
-1. 実行に、タイムアウトがまだ発火していない開いた条件待機がある。この場合はどのシグナルも該当し、Worker は条件を改めて評価できます。
-2. 実行に、そのシグナル名に対する [`open_signal_wait`](./workflow-task-commands.md#open_signal_wait) による開いたシグナル待機、またはそのシグナルのために保持されているシグナル待機がある。
-3. 実行の契約がそのシグナル名を宣言している。契約は実行の `WorkflowStarted` イベントにある `declared_signals` で、ワークフロー型の Worker 登録にある `workflow_command_contracts` から取られます。どの Worker も契約を登録する前に開始した実行は、Server が最初に完了を受理した Worker の契約を引き継ぎます。ハンドラー契約なしでクエリや更新を宣言しても、宣言されるシグナルには影響しません。
+- シグナルには [`SignalApplied`](./history-events.md#signalapplied)。開いているシグナル待機がシグナルを受け取る場合は、その `signal_wait_id` と `sequence` を持ちます。待機が選択に属する場合は、`SelectionResolved` が続きます。
+- 更新には [`UpdateApplied`](./history-events.md#updateapplied)。引数と、更新がその前に入るワークフローのステップである `sequence` を持ちます。
 
-いずれにも当てはまらないシグナルは受信済みのまま残り、何がそれを作成したかにかかわらず、実行の次のワークフロータスクで適用されます。シグナルは受信の早いものから1つずつ配信されます。受理済み更新は、それより前に受信したシグナルが未適用で残っていない限り、先に配信されます。
+Worker はこれらをタスクの履歴から読みます。タスクのほかのフィールドがシグナルや更新を示すことはありません。イベントの位置は、ワークフローがいつメッセージを見たかを示します。履歴が次に記録するステップの前です。リプレイでは、ワークフローが続行する前に、ハンドラーがその位置で同じ順に実行されます。
 
-配信タスクは `workflow_wait_kind: "signal"`、`open_wait_id: "signal-application:{signal_id}"`、`resume_source_kind: "workflow_signal"`、シグナルの ID を設定した `resume_source_id` と `workflow_signal_id`、`signal_name`、`workflow_command_id`、さらにシグナルが待機を解決する場合は `signal_wait_id` を持ちます。その完了は `SignalApplied`（シグナルが条件待機を満たす場合は `ConditionWaitSatisfied`）を記録します。それ以降、Worker 履歴の `SignalReceived` イベントは後付けの [`workflow_sequence`](./history-events.md#late-workflow-sequence) メンバーを持ちます。各イベントのペイロードは[履歴イベントリファレンス](./history-events.md#signals)を参照してください。
+**実行が受け取るシグナル。** 実行がシグナルを受け取るのは、そのシグナルの待機が開いているとき、いずれかの条件が開いているとき、またはワークフローがそのハンドラーを宣言しているときです。宣言は、実行の `WorkflowStarted` イベントの `declared_signals` で、Worker の登録の `workflow_command_contracts` から取られます。Worker がコントラクトを登録する前に開始した実行は、Server が最初に完了を受け入れた Worker のコントラクトを取ります。
+
+次のものは後のタスクに残ります。
+
+- 実行内にまだ受け取るものがないシグナル。
+- クレームする Worker にハンドラーがない更新と、その後に届いたもの。
+- より前のメッセージがまだ期限内にその待機を終わらせられる間の、タイムアウト後に届いたもの。
+- 200件のメッセージの後に残ったもの。次のタスクが同じ順序で受け取ります。
+- ワークフローがキャンセルを受け取った後に届いた更新。実行とともに閉じます。
+
+**すべての更新に回答してください。** `UpdateApplied` があり `UpdateCompleted` がない更新は開いています。Worker はハンドラーを実行し、[`complete_update`](./workflow-task-commands.md#complete_update) または [`fail_update`](./workflow-task-commands.md#fail_update) で回答します。ワークフローは同じ完了の中で続行します。Worker が停止したりタスクを失敗させたりした場合、次の Worker は同じ更新を適用済みで開いた状態で見つけます。
 
 ワークフロータスクのリース中にキャンセルや終了が実行を閉じると、`history`、`heartbeat`、`complete`、`fail` は Worker プロトコルエンベロープを保ちながら `reason: "run_closed"` で拒否します。レスポンスには `can_continue: false`、`cancel_requested: true`、`run_cancelled` や `run_terminated` など具体的な `stop_reason` も含み、汎用リースエラーとキャンセル観測を区別できます。同じレスポンスは永続実行レコードの `run_closed_reason` と `run_closed_at` を含み、リース中タスクを停止した正確な終了状態をログに残せます。
 
@@ -401,12 +412,9 @@ Native Server は受理したすべてのシグナルを直ちに `SignalReceive
 
 | フィールド | 意味 |
 |------|---------|
-| `workflow_wait_kind` | このタスクが適用する待機。`update`、`signal`、`activity`、`child`、`condition`、`timer`、通常のリプレイ・開始では `null` |
-| `open_wait_id` | `update:{id}`、`signal-application:{id}` など安定した待機 ID |
-| `resume_source_kind` / `resume_source_id` | タスクを起こした永続ソース。`workflow_update`、`workflow_signal`、`activity_execution`、`timer`、`child_workflow_run` など |
-| `workflow_update_id` | 更新を適用するタスクの受理済み更新 ID |
-| `workflow_signal_id` | シグナルを適用するタスクの受理済みシグナル ID |
-| `signal_name` / `signal_wait_id` | シグナルまたはタイマー付きシグナル待機を適用するタスクの、シグナル対象と安定した待機 ID |
+| `workflow_wait_kind` | 結果がタスクを起こした待機: `activity`、`child`、`condition`、`timer`。開始、通常のリプレイ、シグナル、更新では `null` |
+| `open_wait_id` | `activity:{id}`、`timer:{id}` など安定した待機 ID |
+| `resume_source_kind` / `resume_source_id` | タスクを起こした永続ソース。`activity_execution`、`timer`、`child_workflow_run` など |
 | `workflow_command_id` | 存在する場合、タスクを生成したコントロールプレーンコマンド ID |
 | `activity_execution_id` / `activity_attempt_id` / `activity_type` | 完了・失敗したアクティビティ後に再開するタスクのアクティビティ識別子 |
 | `child_call_id` / `child_workflow_run_id` | 子ワークフローを解決するタスクの子待機識別子 |
@@ -414,36 +422,34 @@ Native Server は受理したすべてのシグナルを直ちに `SignalReceive
 | `condition_key` / `condition_definition_fingerprint` | タイマー付き条件待機が記録した、安定した条件ラベルと述語フィンガープリント |
 | `workflow_sequence` / `workflow_event_type` | イベントに基づくアクティビティ、子、タイマー解決タスクの履歴シーケンスとイベント型 |
 
-非該当フィールドは `null` です。SDK Worker がリース中タスクを受理済み更新、シグナル、アクティビティ結果、子の解決、タイマー付き待機と関連付ける際は、履歴走査よりこれらを優先するべきです。単純タイマーの再開は `workflow_wait_kind: "timer"`、`open_wait_id: "timer:{timer_id}"`、`resume_source_kind: "timer"`、`timer_id` を設定します。シグナルの再開は `workflow_wait_kind: "signal"` と `signal_name` を設定し、受理済みシグナル適用タスクは `workflow_signal_id` も、タイマー付きシグナル待機は `signal_wait_id` と発火する `timer_id` を設定します。条件タイムアウトの再開は `workflow_wait_kind: "condition"`、`condition_wait_id`、キー付きなら `condition_key` と `condition_definition_fingerprint` を設定します。
+該当しないフィールドは `null` です。Worker はこれらを使って、タスクを、それを起こした結果と関連付けられます。ワークフローが何をするかは履歴が決めます。
 
-アクティビティの再開は `workflow_wait_kind: "activity"`、`open_wait_id: "activity:{activity_execution_id}"`、`resume_source_kind: "activity_execution"`、アクティビティ実行を指す `resume_source_id` と `activity_execution_id`、`activity_attempt_id`、`activity_type`、さらに `workflow_sequence` と `workflow_event_type`（`ActivityCompleted`、`ActivityFailed`、`ActivityTimedOut`）を設定します。
+`started_at` はクレームの時刻です。[条件待機](./workflow-task-commands.md#resolve_condition_wait)の後は、これがワークフロー時刻になります。
 
 ### 待機を開く前にシグナルを確認する {#signal-before-wait}
 
-Server は各シグナルを、その配信タスクで一度だけ渡します。その時点でワークフローに開いている待機がなければ、Worker はコマンドなしでタスクを完了し、後の待機のためにシグナルを保持しておく必要があります。Server は、適用済みのシグナルを、その後に開いた待機へ結び付けません。その待機は開いたままになります。
+Server は各シグナルを一度だけ適用します。ワークフローがそのハンドラーを宣言しているか、条件を待っている場合、ワークフローがそのシグナルの待機に到達する前にシグナルが適用されることがあります。Server は、適用済みのシグナルを後から開いた待機に結び付けません。その待機は開いたままになります。
 
-そのため Worker は、`open_signal_wait` を送る前に、ワークフローがまだ使っていない同名のシグナルがないか確認します。選択を送る前には、メンバーが待っているシグナル、またはメンバーの条件を真にするシグナルがないか確認します。
+そのため Worker は、`open_signal_wait` を送る前に、ワークフローがまだ使っていないその名前の `SignalApplied` を履歴全体から探します。選択を送る前には、いずれかのメンバーが待つシグナルを探します。見つかれば、ワークフローがそれを受け取り、Worker は待機を送りません。リプレイは履歴から同じ判断に達する必要があります。
 
-1. **履歴全体を確認します。** `SignalApplied` は配信タスクの完了時に記録されます。そのタスクのリース中に届いたアクティビティやタイマーの結果は、それより前に記録されます。この場合、ワークフローはその結果を受けて先へ進み、必要なシグナルは履歴の後のほうに現れます。
+`SignalReceived` しかないシグナルは別です。Worker が待機を開くと、Server は次のタスクを渡すときにシグナルをその待機に適用します。
 
-   ```text
-   SignalReceived      go
-   ActivityScheduled   sequence 1
-   ActivityCompleted   sequence 1   the workflow comes to its wait here
-   SignalApplied       go           the signal that the wait needs
-   ```
+### メッセージストリームを読む {#message-stream-signals}
 
-2. **タスク自体を確認します。** 配信タスクは `workflow_signal_id` でシグナルを示します。履歴にはまだその `SignalApplied` がありません。
+[メッセージストリーム](../features/message-streams.md)のメッセージは、`__durable_workflow_message_stream` という名前のシグナルとして Worker に届きます。引数の `schema` が種類を示します。
 
-該当するシグナルがあれば、ワークフローがそれを受け取り、Worker は待機を送りません。リプレイも、履歴から同じ判断に到達する必要があります。
+| `schema` | 意味 |
+| --- | --- |
+| `durable-workflow.v2.message-stream.message` | メッセージです。ストリーム `stream_name` 内の `position` を持ちます。ほかのシグナルと同じく、ワークフローには `SignalApplied` 以降に見えます。 |
+| `durable-workflow.v2.message-stream.cursor` | continue-as-new の後に実行が始まる位置です。ストリーム `stream_name` の `through_position` で示されます。**この位置は `SignalReceived` の時点から有効です。** 実行の最初のタスクでは、まだ `SignalApplied` がありません。 |
 
-選択には三つ目のケースがあります。`SignalReceived` は履歴にあるものの、シグナルの配信タスクがまだ実行されていない場合です。この場合、Worker はどのメンバーも開始されないように、コマンドなしでタスクを完了します。続いて配信タスクが届き、そこで選択が決着します。
+ワークフローは `position` の順にメッセージを読みます。完了では、読んだ位置を `message_stream_cursors` で、次のメッセージの待機を `after_position` 付きの `message_stream_waits` で報告します。
 
-### シグナルの後に条件を再び開く {#condition-after-signal}
+開始位置の `SignalApplied` を待つ Worker は、新しい実行を 0 から始めてしまいます。Server はその完了を `422` で拒否します（"The pending wait must start after the durable stream cursor."）。その実行は止まったままになります。
 
-Server はシグナルを適用するとき、開いている条件待機を一つ閉じます。閉じるのは、タイムアウトがまだ発火していない条件待機のうち、最後に開いたものです。その待機が並列グループのメンバーであれば、グループ内の他の条件待機も閉じます。それ以外の条件待機は、選択で負けたものも含めて、すべて開いたままです。
+### タスクごとに条件を評価する {#condition-after-signal}
 
-シグナルの後、Worker はワークフローが待っているすべての条件を評価します。まだ偽である条件のうち、Server が閉じた待機に対してだけ `open_condition_wait` を送ります。まだ開いている待機に対するこのコマンドを、Server は無視します。同じ待機かどうかは [`condition_wait_occurrence_id`](./workflow-task-commands.md#open_condition_wait) で判断します。
+シグナルや更新は条件待機を終わらせません。条件が真かどうかを判断できるのは Worker だけだからです。Worker は各タスクで、ハンドラーの実行後に、開いている条件をすべて評価します。真の条件には [`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait) を送り、偽の条件には何も送りません。待機を開き直すことはありません。
 
 ## クエリタスク {#query-tasks}
 
@@ -486,7 +492,7 @@ Server はシグナルを適用するとき、開いている条件待機を一�
     "lease_owner": "py-worker-1",
     "lease_expires_at": "2026-04-18T12:00:00.000000Z"
   },
-  "protocol_version": "1.13",
+  "protocol_version": "1.20",
   "server_capabilities": { "query_tasks": true }
 }
 ```
@@ -532,6 +538,7 @@ Server はシグナルを適用するとき、開いている条件待機を一�
 | `fail` | 任意のコーデックタグ付き `failure.details` とともに失敗を記録 |
 | `status` | リースを更新せず生存・キャンセル状態を確認 |
 | `heartbeat` | リースを延長し任意の進捗を報告 |
+| `renew-lease` | 進捗を報告せずにリースを延長 |
 
 ハートビート応答は `can_continue` と `cancel_requested` を含み、長時間のアクティビティがキャンセル要求に対応できます。実行単位のキャンセル・終了コマンドがリース中アクティビティを停止すると、ハートビート、完了、失敗のレスポンスは `run_closed_reason` と `run_closed_at` も含みます。
 
@@ -549,6 +556,8 @@ Server はシグナルを適用するとき、開いている条件待機を一�
 ```
 
 Server は、`worker_id` フィールドや入れ子の `progress` オブジェクトを `422` と `reason: "unsupported_request_field"` で拒否します。
+
+`POST /api/worker/activity-tasks/{task_id}/renew-lease` は `lease_owner`、`activity_attempt_id`、`registration_token` を受け取ります。リースは `lease_expires_at` に終わります。既定では 5 分後、キャンセルされた実行のクリーンアップでは 10 秒後です。アクティビティの実行中は、その前に延長してください。延長しないと、Server がアクティビティをもう一度開始します。
 
 `POST /api/worker/activity-tasks/{task_id}/fail` も同じフェンスを送り、失敗内容を `failure` オブジェクトに入れます。Native Server は `failure` だけを読み、最上位の `message`、`exception_type`、`non_retryable` メンバーは無視します。
 

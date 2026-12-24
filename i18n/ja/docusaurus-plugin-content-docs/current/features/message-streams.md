@@ -303,6 +303,9 @@ TypeScript API リファレンスの[`MessageStream`](https://typescript.durable
 実行の最初の受信は、次の未消費のメッセージを返します。
 [新しい実行への継続](./continue-as-new.md)を参照してください。
 
+多くのメッセージを処理するワークフローは、およそ 500 件ごとに新しい実行へ継続してください。
+[履歴の使用量上限](./continue-as-new.md#history-budget)を参照してください。
+
 ## ストリームのコードを安全に変更する {#stream-upgrades}
 
 ストリーム名は、ワークフローとそのプロデューサーとの間の契約の一部です。

@@ -110,7 +110,7 @@ mostrar información. La reproducción no las necesita.
 
 En el historial del worker, un evento `SignalReceived` cuya señal ya se aplicó
 lleva un miembro de carga útil más, `workflow_sequence`: la secuencia del evento
-`SignalApplied` o `ConditionWaitSatisfied` que la aplicó. El miembro aparece en
+`SignalApplied` que la aplicó. El miembro aparece en
 cuanto el historial que lee un worker contiene esa aplicación, y no cambia
 después. El evento almacenado en sí nunca cambia, así que el historial del plano
 de control y la exportación del historial lo muestran sin el miembro. Un worker
@@ -184,7 +184,7 @@ contrato de la ejecución se registra aquí: `declared_signals`,
 `declared_updates`, `declared_update_contracts`,
 `declared_update_validators`, `declared_entry_method`, `declared_entry_mode` y
 `declared_entry_declaring_class`. Consulta
-[Cuándo una señal crea una tarea de workflow](./worker-protocol.md#signal-delivery-tasks).
+[Señales y actualizaciones en una tarea de workflow](./worker-protocol.md#signal-delivery-tasks).
 
 Una ejecución hija añade `parent_workflow_instance_id`,
 `parent_workflow_run_id`, `parent_sequence`, `workflow_link_id`,
@@ -248,8 +248,9 @@ Carga útil: `workflow_command_id`, `timeout_kind`, `work_deadline_at`,
 
 ### `CancelRequested` {#cancelrequested}
 
-Lo escribe `POST /api/workflows/{workflow_id}/cancel`, o la política de cierre
-del padre `cancel` de un padre. Le sigue de inmediato `WorkflowCancelled`.
+Se escribe cuando una ejecución cancelada no tiene nada que limpiar: ningún worker
+la ha tomado aún, o es una actividad que se inició por sí sola. Le sigue de
+inmediato `WorkflowCancelled`.
 
 Carga útil: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 `command_type: "cancel"` y `reason` opcional.
@@ -257,16 +258,20 @@ Carga útil: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 ### `WorkflowCancelled` {#workflowcancelled}
 
 Se escribe cuando la ejecución se cierra como cancelada: justo después de
-`CancelRequested`, o cuando termina una cancelación cooperativa. Cierra la
+`CancelRequested`, o cuando la limpieza ha terminado. Cierra la
 ejecución.
 
 Carga útil: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "cancelled"`, `exception_type: "workflow_cancelled"`,
-`message` y `reason` opcional. Un cierre cooperativo añade
+`failure_category`, `closed_reason`, `exception_type: "workflow_cancelled"`,
+`message` y `reason` opcional. `closed_reason` es `cancelled`,
+`cleanup_timed_out` si se agotó el límite de tiempo, o `cleanup_failed` si la
+limpieza terminó con un error. Un cierre tras una limpieza añade
 `cancellation_cleanup` con `request_id`, `outcome` (`completed`,
-`deadline_expired`, `not_delivered` o `unavailable`),
+`deadline_expired`, `failed`, `not_delivered` o `unavailable`),
 `cleanup_deadline_at`, `delivery_history_event_id`, `delivery_sequence` y
-`finished_at`.
+`finished_at`. Con el resultado `failed` lleva también `failure`, con `type` y
+`message` del error y, si lo causó una actividad, `activity_execution_id`,
+`activity_type` y `sequence`.
 
 ### `TerminateRequested` {#terminaterequested}
 
@@ -319,8 +324,8 @@ Consulta [Cancelación cooperativa](../features/cancel-and-terminate.md).
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 
-Lo escribe `POST /api/workflows/{workflow_id}/request-cancellation`, la
-cancelación de un padre al llegar a un hijo, o se escribe cuando empieza la
+Lo escribe `POST /api/workflows/{workflow_id}/cancel`, la cancelación o el cierre de
+un padre al llegar a un hijo, o una programación con `cancel_other`, o se escribe cuando empieza la
 limpieza por timeout. Da a la ejecución una tarea de workflow.
 
 Carga útil: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
@@ -487,6 +492,11 @@ Se escribe cuando un intento falla o vence y la política de reintentos permite
 otro. El reintento de una actividad ordinaria crea una nueva tarea de actividad,
 no una tarea de workflow.
 
+El historial guarda los diez primeros intentos de una actividad y el último. El último
+`ActivityStarted` indica los intentos intermedios en `attempts_not_recorded` (`first`,
+`last`), y el evento que cierra la actividad lleva el último error en `last_failure`
+(`attempt`, `kind`, `type`, `message`, `at`).
+
 Carga útil: la carga útil de actividad, `activity_attempt_id`,
 `retry_task_id`, `retry_of_task_id`, `retry_available_at`,
 `retry_backoff_seconds`, `retry_after_attempt_id`, `retry_after_attempt`,
@@ -568,8 +578,7 @@ temporizador, no una tarea de workflow.
 Carga útil: `timer_id`, `sequence`, `delay_seconds`, `fire_at` y, cuando están
 definidos, `cancellation_scope_id`, `cancellation_cleanup` y los campos de
 grupo. El tiempo de espera de una espera añade `timer_kind` (`signal_timeout` o
-`condition_timeout`), los miembros de identidad de la espera y, opcionalmente,
-`deadline_policy` y `occurrence_deadline_at`.
+`condition_timeout`) y los miembros de identidad de la espera.
 
 ### `TimerFired` {#timerfired}
 
@@ -603,7 +612,7 @@ desde
 o trasladada a la siguiente ejecución por continue-as-new. Una señal rechazada
 en la admisión no registra nada. Si le sigue o no una tarea de workflow se
 describe en
-[Cuándo una señal crea una tarea de workflow](./worker-protocol.md#signal-delivery-tasks).
+[Señales y actualizaciones en una tarea de workflow](./worker-protocol.md#signal-delivery-tasks).
 
 Carga útil: `workflow_command_id`, `signal_id`, `workflow_instance_id`,
 `workflow_run_id`, `signal_name`, `signal_wait_id`, `arguments` (sobre) y
@@ -612,12 +621,13 @@ Carga útil: `workflow_command_id`, `signal_id`, `workflow_instance_id`,
 
 ### `SignalApplied` {#signalapplied}
 
-Se escribe cuando la finalización de una tarea de workflow consume una señal,
-en su tarea de entrega.
+Se escribe cuando el Server entrega una tarea de workflow, por cada señal que llegó
+antes y que la ejecución toma. Consulta
+[Señales y actualizaciones en una tarea de workflow](./worker-protocol.md#signal-delivery-tasks).
 
-Carga útil: `workflow_command_id`, `signal_id`, `signal_name`, `value`
-(sobre) y, cuando están definidos, `signal_wait_id`, `sequence` y los campos de
-grupo. El valor es `value`, no `arguments`.
+Carga útil: `workflow_command_id`, `signal_id` y `signal_name`. Si una espera de
+señal abierta toma la señal, se añaden `signal_wait_id`, `sequence` y los campos de
+grupo. Los argumentos están en el `SignalReceived` con el mismo `signal_id`.
 
 ### `SignalRejected` {#signalrejected}
 
@@ -679,29 +689,25 @@ Carga útil: los miembros de identidad de `ExternalSignalDelivered`, `outcome`
 
 ### `MessageCursorAdvanced` {#messagecursoradvanced}
 
-Se escribe cuando una finalización aplica una señal o una actualización, o
-avanza el cursor de un flujo de workflow, y cuando una ejecución que se cierra
-resuelve una actualización pendiente.
+Se escribe cuando el Server entrega una tarea de workflow que aplica señales o
+actualizaciones, cuando una finalización avanza el cursor de un flujo de workflow y
+cuando una ejecución que se cierra completa una actualización pendiente.
 
-Carga útil: `stream_key` (`instance:{workflow_id}` para señales y
-actualizaciones, el nombre del flujo para un flujo de workflow),
-`previous_position` y `new_position`.
+Carga útil: `stream_key` (`instance:{workflow_id}` para señales y actualizaciones, el
+nombre del flujo para un flujo de workflow), `previous_position` y `new_position`.
 
 ## Actualizaciones {#updates}
 
 ### `UpdateAccepted` {#updateaccepted}
 
-Se escribe cuando la ejecución acepta una actualización, o cuando
-continue-as-new la traslada a la siguiente ejecución. Una actualización `ready`
-da a la ejecución una tarea de workflow que la entrega cuando la ejecución no
-tiene ninguna tarea de workflow abierta; en otro caso, la entrega la
-finalización de la tarea abierta.
+Se escribe cuando la ejecución acepta una actualización, o cuando continue-as-new la
+traslada a la ejecución siguiente. La ejecución recibe una tarea de workflow si no
+tiene ninguna abierta. La siguiente tarea que entrega el Server aplica la
+actualización.
 
 Carga útil: `workflow_command_id`, `update_id`, `workflow_instance_id`,
-`workflow_run_id`, `update_name`, `arguments` (sobre), `ordering_state`
-(`ready` o `queued`), `queued_behind_command_id`,
-`queued_behind_command_sequence`, `queued_behind_command_type` y
-`request_id` opcional.
+`workflow_run_id`, `update_name`, `arguments` (sobre) y, opcionalmente,
+`request_id`.
 
 ### `UpdateRejected` {#updaterejected}
 
@@ -715,24 +721,26 @@ opcional.
 
 ### `UpdateApplied` {#updateapplied}
 
-Lo escribe [`complete_update`](./workflow-task-commands.md#complete_update).
-`fail_update` no escribe ninguno.
+Se escribe cuando el Server entrega una tarea de workflow, por cada actualización que
+llegó antes. Consulta
+[Señales y actualizaciones en una tarea de workflow](./worker-protocol.md#signal-delivery-tasks).
 
 Carga útil: `workflow_command_id`, `update_id`, `workflow_instance_id`,
-`workflow_run_id`, `update_name`, `sequence` y `arguments`.
+`workflow_run_id`, `update_name`, `arguments` (sobre) y `sequence`, el paso del
+workflow antes del cual va la actualización.
 
 ### `UpdateCompleted` {#updatecompleted}
 
-Lo escribe `complete_update` con `result` (sobre),
-[`fail_update`](./workflow-task-commands.md#fail_update) con el fallo, y se
-escribe cuando una ejecución se cierra con una actualización aún pendiente.
+Lo escribe [`complete_update`](./workflow-task-commands.md#complete_update) con
+`result` (sobre), [`fail_update`](./workflow-task-commands.md#fail_update) con el
+fallo, y se escribe cuando una ejecución se cierra con una actualización pendiente.
 
-Carga útil: los miembros de `UpdateApplied` y, según el caso, `result`, o
+Carga útil: `workflow_command_id`, `update_id`, `workflow_instance_id`,
+`workflow_run_id`, `update_name`, `sequence` y, según el caso, `result` o
 `failure_id`, `failure_category`, `non_retryable`, `exception_type`,
-`exception_class`, `message`, `code` y `exception`. Una actualización cerrada
-junto con su ejecución no tiene `sequence` y lleva
-`failure_category: "application"`, `non_retryable: true` y
-`terminal_reason`.
+`exception_class`, `message`, `code` y `exception`. Una actualización cerrada con su
+ejecución no tiene `sequence` y lleva `failure_category: "application"`,
+`non_retryable: true` y `terminal_reason`.
 
 ## Esperas y selecciones {#waits-and-selections}
 
@@ -740,41 +748,35 @@ junto con su ejecución no tiene `sequence` y lleva
 
 Lo escribe
 [`open_condition_wait`](./workflow-task-commands.md#open_condition_wait).
-Reabrir una ocurrencia que sigue abierta no registra nada.
 
-Carga útil: `condition_wait_id`, `sequence` y los miembros escritos en el
-código que están definidos: `condition_key`,
-`condition_definition_fingerprint`, `condition_wait_occurrence_id`,
-`timeout_seconds`, `deadline_policy`,
-`condition_wait_timeout_budget_seconds`, `condition_wait_input_order`,
-`condition_wait_resolution_clock_policy`, `cancellation_scope_id`,
-`occurrence_deadline_at` y los campos de grupo.
+Carga útil: `condition_wait_id`, `sequence` y, cuando están definidos,
+`condition_key`, `condition_definition_fingerprint`, `timeout_seconds`,
+`cancellation_scope_id` y los campos de grupo.
 
 ### `ConditionWaitSatisfied` {#conditionwaitsatisfied}
 
-Se escribe cuando una espera de condición se resuelve como verdadera: en el
-turno que aplica una señal y encuentra verdadera la condición, en un turno que
-confirma un reloj de resolución, o mediante
-[`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait)
-con `satisfied: true`. Su temporizador de tiempo de espera se cancela.
+Lo escribe
+[`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait). Se
+cancela el temporizador del límite de tiempo de la espera.
 
-Carga útil: `condition_wait_id` y, cuando están definidos,
-`condition_wait_occurrence_id`, `condition_key`,
-`condition_definition_fingerprint`, `sequence`, `timer_id`,
-`timeout_seconds`, `workflow_signal_id`, `signal_name`, `signal_wait_id`,
-`input_receipt_sequence`, `condition_wait_reopened`,
-`condition_wait_resolution_clock` y los campos de grupo. Una selección que gana
-da a la ejecución una tarea de workflow.
+Carga útil: `condition_wait_id`, `sequence`, `history_sequence`, `resolved_at` y,
+cuando están definidos, `condition_key`, `condition_definition_fingerprint`,
+`timer_id`, `timeout_seconds` y los campos de grupo.
+
+- `history_sequence` es el último evento del historial que tenía el worker cuando
+  decidió.
+- `resolved_at` es el `started_at` de su tarea de workflow. Después de la espera, esa
+  es la hora del workflow.
+
+En un historial de Server 3.76.0, este evento también puede seguir a una señal que
+dejó falsa la condición. Entonces va seguido de un `ConditionWaitOpened` con el mismo
+`condition_wait_occurrence_id`. Esa espera siguió abierta.
 
 ### `ConditionWaitTimedOut` {#conditionwaittimedout}
 
-Lo escribe solo `resolve_condition_wait` con `satisfied: false`, para una
-espera ordenada por recepción cuyo tiempo de espera venció. Un vencimiento de
-condición ordinario aparece como `TimerFired` con
-`timer_kind: "condition_timeout"`.
-
-Carga útil: los miembros de identidad de `ConditionWaitSatisfied`, `sequence`,
-`timer_fired_sequence` y `timer_id`.
+El Server ya no escribe este evento. Server 3.76.0 lo escribía para algunas esperas
+cuyo límite de tiempo había pasado. Un límite de tiempo que pasa aparece como
+`TimerFired` con `timer_kind: "condition_timeout"`.
 
 ### `ConditionWaitCancelled` {#conditionwaitcancelled}
 
@@ -791,9 +793,9 @@ con `cancellation_scope` para un ámbito, o `parallel_group_cancellation`
 ### `SelectionResolved` {#selectionresolved}
 
 Se escribe cuando se cierra el primer miembro de una
-[selección](./workflow-task-commands.md#selections), o cuando
-`resolve_condition_wait` elige el miembro competidor. Da a la ejecución una
-tarea de workflow.
+[selección](./workflow-task-commands.md#selections). Da a la ejecución una tarea de
+workflow. Si gana una condición, o una señal que el Server aplica al entregar una
+tarea, el workflow continúa en esa tarea.
 
 Carga útil: `selection_group_id`, `selection_group_base_sequence`,
 `selection_group_size`, `member_key`, `member_index`,
@@ -803,12 +805,9 @@ Carga útil: `selection_group_id`, `selection_group_base_sequence`,
 
 ### `SelectionCandidateReady` {#selectioncandidateready}
 
-Se escribe una vez por selección cuando un miembro hijo o temporizador se
-cierra mientras el otro miembro, una espera de condición ordenada por
-recepción, sigue abierto. El worker decide con `resolve_condition_wait`.
-
-Carga útil: los miembros de `SelectionResolved` y
-`resolution_event_sequence`.
+El Server ya no escribe este evento. Server 3.76.0 lo escribía cuando un hijo o un
+temporizador se cerraba mientras el otro miembro de la selección, una espera de
+condición, seguía abierto.
 
 ### `SelectionOperationCancelled` {#selectionoperationcancelled}
 
@@ -880,6 +879,7 @@ Se escribe en el padre cuando se cancela una ejecución hija. Da al padre una
 tarea de workflow.
 
 Carga útil: como `ChildRunFailed`.
+`closed_reason` es el de la propia ejecución hija, por ejemplo `cleanup_failed`.
 
 ### `ChildRunTerminated` {#childrunterminated}
 

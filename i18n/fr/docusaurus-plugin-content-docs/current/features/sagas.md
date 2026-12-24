@@ -50,7 +50,7 @@ façon dont l’exécution s’arrête décide si elle en a l’occasion :
 | Comment l’exécution s’arrête | Compensation |
 | --- | --- |
 | Une activité ou un workflow enfant échoue | Le code de workflow intercepte l’échec et compense. |
-| Une demande d’annulation | Le code de workflow reçoit la demande à son prochain appel durable et peut compenser avant l’échéance de nettoyage. Les activités sont des commandes de nettoyage, le Server les accepte donc ; il refuse les nouveaux workflows enfants. Consultez [Annuler et arrêter de force](./cancel-and-terminate.md#request-cancellation). |
+| Annuler | Le code de workflow reçoit la demande à son prochain appel durable et peut compenser avant l’échéance de nettoyage. Consultez [Annuler un workflow](./cancel-and-terminate.md#cancel). |
 | Une annulation ou un arrêt forcé immédiat | L’exécution se clôture immédiatement. Le code de workflow ne s’exécute pas, donc rien n’est compensé. |
 | Un délai d’expiration global ou d’exécution du workflow | L’exécution se clôture immédiatement, sauf si elle a démarré avec une [marge de nettoyage déclenché par l’échéance](./timeouts.md#timeout-cleanup). |
 
@@ -75,12 +75,19 @@ compensation et l’échec propre de la compensation, avec l’ordre
 d’enregistrement de la compensation. Aucun utilitaire n’exécute les
 compensations en parallèle.
 
+En Go, une saga n’a pas de bouclier propre. Si une étape en avant s’exécute dans une
+[portée d’annulation](./cancel-and-terminate.md#cleanup-around-scope), appelez `Compensate`
+dans une seconde portée avec `Shielded: true`. Sinon, un workflow annulé s’arrête à la
+première compensation, et rien n’est annulé en retour.
+
 ## Compenser une réservation échouée {#compensate-a-failed-booking}
 
 Chaque exemple réserve un vol et un hôtel et débite la carte. Une compensation
-est enregistrée après la réussite de son étape d’avancement : un débit échoué
-annule donc l’hôtel, puis le vol, et le workflow échoue ensuite avec l’échec
-du débit.
+est enregistrée après la réussite de son étape d’avancement : une carte refusée
+annule donc l’hôtel, puis le vol, et le workflow échoue ensuite avec l’échec du débit.
+L’activité doit signaler une carte refusée comme
+[non relançable](../defining-workflows/activities.md#portable-activity-failures). Sinon, elle
+est relancée et rien n’est annulé.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -174,15 +181,12 @@ demande d’annulation, puis le relance. Appelez vous-même
 `$saga->compensate($failure)` quand vous interceptez l’échec dans votre propre
 bloc `try`.
 
-Donnez les mêmes réglages à tous les workers d'une file de tâches et activez
-`enableCooperativeCancellation` partout avant de déployer un workflow avec des
-portées d'annulation. Un worker sans ce réglage ne peut pas exécuter la portée : la tâche de
-workflow échoue jusqu'à ce qu'un worker avec ce réglage la prenne.
+Donnez les mêmes réglages à tous les workers d'une file de tâches.
 
 Un worker que l'on arrête, par exemple lors d'un déploiement, termine d'abord l'activité en cours.
 Un second signal l'interrompt aussitôt, tout comme la limite
-`shutdownTimeoutSeconds`. Cette tentative compte alors comme un échec : donnez aux activités une
-politique de relance et faites en sorte qu'elles puissent être répétées sans risque.
+`shutdownTimeoutSeconds`. Cette tentative compte alors comme un échec et l'activité est
+relancée : faites en sorte qu'elle puisse être répétée sans risque.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -284,16 +288,14 @@ Les compensations s’exécutent dans l’ordre inverse de leur enregistrement, 
 à la fois, car une étape ultérieure dépend souvent d’une étape antérieure :
 libérez l’attribution de siège avant d’annuler le vol auquel elle appartient.
 
-Une compensation peut échouer. Son activité est d’abord relancée selon sa
-propre politique de relance ; si elle échoue encore, les utilitaires Go, PHP,
+Une compensation est relancée jusqu’à ce qu’elle réussisse, sauf si vous la limitez ou si son
+erreur n’est pas relançable. Si elle échoue définitivement, les utilitaires Go, PHP,
 Python, Rust et TypeScript s’arrêtent et lèvent un échec de compensation qui nomme la
 compensation en échec et conserve l’échec d’origine. Les compensations
 restantes, antérieures, ne s’exécutent pas, et le workflow échoue avec cette
 erreur, sauf s’il l’intercepte. L’option `ContinueOnError` de Go exécute les
-compensations restantes et rapporte chaque échec. Donnez aux activités de
-compensation une politique de relance généreuse, et gardez-les idempotentes
-pour qu’une relance, ou une relecture après le redémarrage d’un worker, soit
-sans danger.
+compensations restantes et rapporte chaque échec. Ne limitez pas les
+tentatives d’une compensation, et gardez-la idempotente.
 
 ## Étapes d’avancement au résultat incertain {#uncertain-forward-outcomes}
 
@@ -349,7 +351,6 @@ d’expédition, nécessite donc son propre workflow :
 3. Dans ce workflow, exécutez les activités de compensation dans l’ordre
    inverse, chacune idempotente et indexée par l’identifiant métier.
 
-Une annulation susceptible d’arriver pendant que le workflow d’avancement
-s’exécute encore peut d’abord être envoyée sous forme de
-[demande d’annulation](./cancel-and-terminate.md#request-cancellation) ; si
-l’exécution est déjà clôturée, démarrez plutôt le workflow de compensation.
+Si le workflow d’avancement s’exécute peut-être encore,
+[annulez-le](./cancel-and-terminate.md#cancel) d’abord. Si l’exécution est déjà
+clôturée, démarrez plutôt le workflow de compensation.

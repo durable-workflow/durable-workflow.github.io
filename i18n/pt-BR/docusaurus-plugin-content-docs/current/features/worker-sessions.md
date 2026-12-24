@@ -29,8 +29,8 @@ sessão a um worker por vez e oferece as atividades da sessão apenas a esse
 worker enquanto o lease dele vale.
 
 Uma sessão não torna a memória do processo durável. Se o worker que a mantém
-for perdido, outro worker pode assumir a sessão, e precisa reconstruir o que
-o worker perdido mantinha.
+parar ou for perdido, outro worker pode assumir a sessão, e precisa reconstruir
+o que o primeiro mantinha.
 
 ## O que o Server registra e impõe {#what-the-server-records-and-enforces}
 
@@ -51,7 +51,6 @@ registra junto com as opções da atividade:
 
 O Server oferece a atividade de uma sessão apenas a um worker que:
 
-- usa o protocolo de worker `1.8` ou mais recente;
 - registrou a capacidade `worker_sessions` e a marcou como suportada no seu
   manifesto de capacidades;
 - faz polling na fila de tarefas da sessão;
@@ -90,6 +89,7 @@ como para qualquer atividade.
 | Uma atividade na sessão envia heartbeat | Renova o lease da sessão e o lease da tentativa. |
 | `POST /api/worker/sessions/{sessionId}/heartbeat` | Renova o lease da sessão sem uma atividade. |
 | `DELETE /api/worker/sessions/{sessionId}` | Fecha a sessão. |
+| `DELETE` com `"reason": "worker_shutdown"` | A sessão passa a `orphaned`, e outro worker pode assumi-la imediatamente. Se `allow_reacquire_after_failure` for false, ela é fechada definitivamente. |
 | O lease não é renovado a tempo | A sessão passa a `expired`. |
 | O registro do detentor fica obsoleto ou desaparece | A sessão passa a `orphaned`. |
 | O TTL absoluto passa | A sessão termina com `ttl_expired`. |
@@ -111,7 +111,6 @@ com um destes motivos:
 
 | Motivo | Significado |
 | --- | --- |
-| `worker_sessions_unavailable` | O worker usa um protocolo anterior ao `1.8`. |
 | `session_requirements_not_met` | As capacidades do worker não cobrem os requisitos da sessão. |
 | `session_owned_by_another_worker` | Outro worker mantém um lease vigente. |
 | `session_missing` | Não existe nenhuma sessão e `create_if_missing` é falso. |
@@ -125,8 +124,9 @@ com um destes motivos:
 
 O cancelamento do workflow chega a uma atividade em uma sessão pela resposta
 ao heartbeat dela, como para qualquer atividade; manter uma sessão nunca
-permite que uma atividade o ignore. Um worker deve fechar as sessões que
-mantém antes de parar. As atividades que ainda estão rodando terminam,
+permite que uma atividade o ignore. Quando um worker para, o SDK dele fecha as
+sessões com o motivo `worker_shutdown`, para que outro worker possa assumi-las
+imediatamente. As atividades que ainda estão rodando terminam,
 falham, são canceladas ou expiram sob os leases das suas próprias tentativas.
 
 ## Execute atividades em uma sessão {#run-activities-in-a-session}

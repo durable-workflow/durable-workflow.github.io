@@ -416,7 +416,6 @@ TypeScript 的成员都是单个持久调用，因此不能使用子工作流组
 可以通过其句柄取消。
 
 带期限的审批不需要竞速。请为条件设置[时间限制](./condition-waits.md#wait-with-a-time-limit)。
-如果审批确实在竞速中到达，请用[信号](./signals.md)发送，不要用更新：更新不会结束竞速，工作流会继续等待。
 
 ### 运行关闭时的落选成员 {#selection-losers-at-close}
 

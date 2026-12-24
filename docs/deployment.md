@@ -123,7 +123,7 @@ has every step. Try the restore once before you need it.
 
 Read the [release notes](https://github.com/durable-workflow/server/releases) of every version
 between yours and the new one. They say whether the database schema changes.
-[Some older workers](./compatibility.md#runtime-protocol-compatibility) have to be upgraded before the Server.
+Server 3.77.1 also needs [new workers](./compatibility.md#runtime-protocol-compatibility).
 
 **The schema stays the same:** make a backup, change `DW_SERVER_IMAGE` in the settings, and run
 
@@ -253,8 +253,8 @@ takes no new tasks and finishes the running ones:
 
 - Start your program directly, not through a shell, or it never gets the signal:
   `ENTRYPOINT ["python", "worker.py"]`.
-- An activity that takes longer than this time is cut off. It runs again only if it has a
-  [retry policy](./defining-workflows/activities.md#options).
+- An activity that takes longer than this time is cut off, and
+  [runs again](./defining-workflows/activities.md#options).
 
 ### Scale workers to zero {#sdk-workers-from-zero}
 

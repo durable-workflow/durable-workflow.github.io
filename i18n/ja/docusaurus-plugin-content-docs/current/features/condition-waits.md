@@ -222,4 +222,4 @@ export const orderApproval = defineWorkflow(
 | アクティビティやタイマーなど、複数のステップのうち最初に終わるもの | [最初に終わったものを待つ](./concurrency.md#selection) |
 | 何度も問い合わせる必要があるもの | [外部システムへの問い合わせ](../polyglot/polling-patterns.md) |
 
-履歴では、待機はタイマーを伴う `ConditionWaitOpened` として現れ、その後に `ConditionWaitSatisfied`、または `TimerFired` と `ConditionWaitTimedOut` が続きます。
+履歴では、待機はタイマーを伴う `ConditionWaitOpened` として現れ、その後に `ConditionWaitSatisfied` または `TimerFired` が続きます。

@@ -34,7 +34,7 @@ Durable Workflow 运行在同一个应用中。`durable-workflow-laravel` crate 
 | `Wait::resume_url` | `DurableWorkflow::signal_url(id, run_id, name, value, expires)` 和 `signal_url::routes` | 向一个运行发送一个信号的签名链接。`GET` 请求确认，`POST` 只发送一次信号。 |
 | `webhook_url` | 应用中调用 `DurableWorkflow::signal` 或 `update` 的路由 | URL、认证方式和校验都由你决定。 |
 | `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | 截止时间过后返回 `None`，与 Laravel 一致。 |
-| `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | 也可以使用协作式取消作用域。 |
+| `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | 工作流可以执行清理。也可以使用取消作用域。 |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`、运行历史和 Waterline | |
 | `OnboardUser { .. }.start().await` | `workflows.start("users.onboard", input).await` | 除非 `StartOptions` 另有指定，否则在配置的任务队列上以生成的 ID 启动。 |
 | `workflow::fake()` 和 `assert_started` | `DurableWorkflow::fake(&app)` 和 `assert_workflow_started` | 请参阅[使用 fake 测试](#test-with-the-fake)。 |
@@ -126,7 +126,7 @@ cargo add durable-workflow-laravel
 集成以 `durable_workflow_laravel::durable_workflow` 的名称重新导出核心 SDK。通过 `laravel new --rust` 创建的应用已经包含 Laravel for Rust 和启用了 `derive` 的 Serde。集成 0.9.0 需要 Laravel for Rust 0.4.0。如果应用的框架版本要求为 `0.3`，请改为 `=0.4.0`，并保留应用中已启用的特性。对于手动创建的应用，请按需添加依赖。
 
 ```sh
-cargo add laravel-rust@=0.4.0 --rename laravel
+cargo add laravel-rust@=0.5.0 --rename laravel
 cargo add serde --features derive
 ```
 

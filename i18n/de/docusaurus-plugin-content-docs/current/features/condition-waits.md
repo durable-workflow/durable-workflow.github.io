@@ -256,4 +256,4 @@ Ein Signal, das die Bedingung nicht erfüllt, verlängert das Zeitlimit nicht.
 | Etwas, wonach Sie immer wieder fragen müssen | [Ein externes System abfragen](../polyglot/polling-patterns.md) |
 
 In der Historie steht das Warten als `ConditionWaitOpened` mit einem Timer,
-danach `ConditionWaitSatisfied` oder `TimerFired` und `ConditionWaitTimedOut`.
+danach `ConditionWaitSatisfied` oder `TimerFired`.

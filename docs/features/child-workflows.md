@@ -67,10 +67,7 @@ from it, when:
   assigns one;
 - a policy, timeout or retry backoff is invalid;
 - the run already holds its pending-children limit, 1,000 by default (see
-  [Structural Limits](../constraints/structural-limits.md#pending-activities-children-and-timers));
-- the run is cleaning up after a cancellation request, when only cleanup
-  commands are accepted (`422 cancellation_cleanup_command_not_available`;
-  see [Cancel and Terminate](./cancel-and-terminate.md#request-cancellation)).
+  [Structural Limits](../constraints/structural-limits.md#pending-activities-children-and-timers)).
 
 The Server records an explicit ID as `requested_child_id` on the
 `ChildWorkflowScheduled` event. The Python and Rust SDKs compare it with the
@@ -294,8 +291,7 @@ call and recorded with it.
 | Policy | What happens to an open child |
 | --- | --- |
 | `abandon` | Nothing. The child keeps running on its own. This is the default. |
-| `request_cancellation` | The child receives a cooperative cancellation request and can clean up. The request uses the parent's own cancellation request, with its root ID and cleanup deadline, if the parent was cancelled that way. Otherwise the Server records `ParentCloseCancellationRequested` in the parent and gives the child 600 seconds from the parent's close. |
-| `request_cancel` | The child is cancelled at once and closes as `cancelled`. Its workflow code doesn't run cleanup. |
+| `request_cancellation` | The child is cancelled and can clean up. If the parent was cancelled, the child has until the end of the parent's time limit. Otherwise the Server records `ParentCloseCancellationRequested` in the parent and gives the child 600 seconds from the parent's close. A child that no worker has picked up yet closes at once. |
 | `terminate` | The child is terminated at once. |
 
 The Server applies the policy whenever the parent run closes: when it
@@ -305,8 +301,6 @@ already closed is skipped. For each child it acts on, the Server records
 `ParentClosePolicyFailed` if the child refused the command. A failed
 enforcement doesn't change how the parent closed.
 
-`request_cancellation` needs workers that support cooperative cancellation
-for the child; see [Cancel a Workflow](./cancel-and-terminate.md).
 Use `abandon` for a child whose work must finish whatever happens to the
 parent, such as a notification, and `request_cancellation` or `terminate` for
 a child that is only useful to its parent.
@@ -333,8 +327,8 @@ See [Continue As New](./continue-as-new.md#message-streams-and-children).
 ## Cancellation policy {#child-cancellation-policy}
 
 A child's cancellation policy decides what happens to the child when the
-parent is cancelled cooperatively, or when a cancellation scope that holds
-the child is cancelled, while the parent waits on the child:
+parent is cancelled, or when a cancellation scope that holds the child is
+cancelled, while the parent waits on the child:
 
 | Policy | What happens |
 | --- | --- |
@@ -342,9 +336,7 @@ the child is cancelled, while the parent waits on the child:
 | `try_cancel` | The Server asks the child to cancel, under the same root request and cleanup deadline, and the parent's wait returns the cancellation at once. |
 | `wait_cancellation_completed` | The Server asks the child to cancel and delivers the cancellation to the parent only after the child has closed. |
 
-Policies other than `abandon`, and the `request_cancellation` parent-close
-policy, need workers that negotiated cooperative cancellation. See
-[Cancel a Workflow](./cancel-and-terminate.md) and
+See [Cancel a Workflow](./cancel-and-terminate.md) and
 [cancellation scopes](./cancel-and-terminate.md#cancellation-scopes).
 
 ## Run children in parallel {#parallel-children}

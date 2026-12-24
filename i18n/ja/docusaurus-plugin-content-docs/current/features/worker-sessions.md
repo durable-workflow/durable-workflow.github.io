@@ -27,9 +27,9 @@ Worker セッションは、一連のアクティビティを一つの Worker �
 一つの Worker に渡し、そのリースが有効な間は、セッションのアクティビティをその Worker にだけ
 提供します。
 
-セッションはプロセスのメモリを永続化するものではありません。セッションを保持する Worker が失われる
-と、別の Worker がセッションを引き継ぐことができ、その Worker は失われた Worker が保持していたものを
-再構築しなければなりません。
+セッションはプロセスのメモリを永続化するものではありません。セッションを保持する Worker が停止するか
+失われると、別の Worker がセッションを引き継ぐことができ、その Worker は最初の Worker が保持していた
+ものを再構築しなければなりません。
 
 ## Server が記録し強制するもの {#what-the-server-records-and-enforces}
 
@@ -50,7 +50,6 @@ Worker セッションは、一連のアクティビティを一つの Worker �
 
 Server は、セッションのアクティビティを次の条件を満たす Worker にだけ提供します。
 
-- Worker プロトコル `1.8` 以降を使っている。
 - `worker_sessions` ケイパビリティを登録し、ケイパビリティマニフェストでサポート済みと示している。
 - セッションのタスクキューをポーリングしている。
 - セッションのすべての要件を、登録の `capabilities` に列挙している。
@@ -86,6 +85,7 @@ Server は、登録していない Worker からのこのリクエストを `wor
 | セッション内のアクティビティがハートビートを送る | セッションリースと試行のリースを更新します。 |
 | `POST /api/worker/sessions/{sessionId}/heartbeat` | アクティビティなしでセッションリースを更新します。 |
 | `DELETE /api/worker/sessions/{sessionId}` | セッションを閉じます。 |
+| `"reason": "worker_shutdown"` を付けた `DELETE` | セッションは `orphaned` になり、別の Worker がすぐに引き継げます。`allow_reacquire_after_failure` が false の場合は、完全に閉じます。 |
 | リースが期限内に更新されない | セッションは `expired` になります。 |
 | 保持者の登録が古くなるか消える | セッションは `orphaned` になります。 |
 | 絶対的な TTL が過ぎる | セッションは `ttl_expired` で終了します。 |
@@ -104,7 +104,6 @@ Server が Worker にセッションを渡せない場合は、次のいずれ�
 
 | 理由 | 意味 |
 | --- | --- |
-| `worker_sessions_unavailable` | Worker が `1.8` より古いプロトコルを使っています。 |
 | `session_requirements_not_met` | Worker のケイパビリティがセッションの要件を満たしていません。 |
 | `session_owned_by_another_worker` | 別の Worker が有効なリースを保持しています。 |
 | `session_missing` | セッションが存在せず、`create_if_missing` が false です。 |
@@ -118,7 +117,8 @@ Server が Worker にセッションを渡せない場合は、次のいずれ�
 
 ワークフローのキャンセルは、他のアクティビティと同じく、ハートビートのレスポンスを通じてセッション
 内のアクティビティに届きます。セッションを保持していても、アクティビティがキャンセルを無視できる
-ことはありません。Worker は停止する前に、保持しているセッションを閉じるべきです。まだ実行中の
+ことはありません。Worker が停止するとき、SDK はそのセッションを理由 `worker_shutdown` で閉じるため、
+別の Worker がすぐに引き継げます。まだ実行中の
 アクティビティは、それぞれの試行のリースのもとで、完了、失敗、キャンセル、または期限切れになります。
 
 ## セッション内でアクティビティを実行する {#run-activities-in-a-session}

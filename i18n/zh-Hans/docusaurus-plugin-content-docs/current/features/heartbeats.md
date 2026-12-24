@@ -22,8 +22,8 @@ import TabItem from '@theme/TabItem';
 心跳会续订该尝试的租约、重置心跳超时、记录可选的进度，并返回该尝试是否应当停止。
 对于任何运行时间超过几秒的活动，都请发送心跳并为其设置心跳超时，
 这样崩溃或卡住的 Worker 就能被尽快发现，而不必等到一个很长的
-start-to-close 超时结束。此时这次尝试就用掉了，因此如果希望由另一个 Worker 接手，
-请设置[重试策略](../defining-workflows/activities.md#options)。
+start-to-close 超时结束。随后另一个 Worker 会
+[再次尝试](../defining-workflows/activities.md#options)。
 
 ## Server 记录什么 {#what-the-server-records}
 

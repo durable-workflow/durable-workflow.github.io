@@ -139,8 +139,6 @@ una nueva ejecución. `reject` no es un valor aceptado y devuelve HTTP 422.
 
 ### Comandos de workflow {#workflow-commands}
 
-El servidor también ofrece rutas cooperativas `request-cancellation`. Consulta [Cancelación cooperativa](/docs/features/cancel-and-terminate/) para el contrato de limpieza acotada y los requisitos de worker.
-
 Los comandos dirigidos a instancia operan sobre la ejecución actual del ID:
 
 | Método | Ruta | Finalidad |
@@ -148,7 +146,7 @@ Los comandos dirigidos a instancia operan sobre la ejecución actual del ID:
 | `POST` | `/api/workflows/{workflowId}/signal/{signalName}` | Enviar una señal. |
 | `POST` | `/api/workflows/{workflowId}/query/{queryName}` | Ejecutar una consulta de solo lectura. |
 | `POST` | `/api/workflows/{workflowId}/update/{updateName}` | Enviar o ejecutar una actualización. |
-| `POST` | `/api/workflows/{workflowId}/cancel` | Cerrar inmediatamente como cancelada; no reanuda la limpieza del workflow. |
+| `POST` | `/api/workflows/{workflowId}/cancel` | Pedir al workflow que se detenga. Puede [hacer limpieza antes](/docs/features/cancel-and-terminate/#cancel), durante `cleanup_timeout_seconds` como máximo (de 1 a 3600, por defecto 600). Responde `202` con la `cancellation_request`, o `200` si ya se había pedido o se cerró de inmediato. |
 | `POST` | `/api/workflows/{workflowId}/terminate` | Forzar la terminación. |
 | `POST` | `/api/workflows/{workflowId}/repair` | Solicitar reparación de estado atascado reintentable. |
 | `POST` | `/api/workflows/{workflowId}/archive` | Archivar una ejecución cerrada. |

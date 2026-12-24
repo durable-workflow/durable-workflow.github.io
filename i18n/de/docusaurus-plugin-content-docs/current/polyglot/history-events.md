@@ -111,7 +111,7 @@ verwenden. Das Replay benötigt sie nicht.
 
 In der Worker-Historie trägt ein `SignalReceived`-Ereignis, dessen Signal
 angewendet wurde, ein weiteres Nutzlast-Member, `workflow_sequence`: die
-Sequenz des Ereignisses `SignalApplied` oder `ConditionWaitSatisfied`, das es
+Sequenz des Ereignisses `SignalApplied`, das es
 angewendet hat. Das Member erscheint, sobald die Historie, die ein Worker
 liest, diese Anwendung enthält, und ändert sich danach nie mehr. Das
 gespeicherte Ereignis selbst ändert sich nie, daher zeigen
@@ -184,7 +184,7 @@ des Laufs hier aufgezeichnet: `declared_signals`,
 `declared_updates`, `declared_update_contracts`,
 `declared_update_validators`, `declared_entry_method`,
 `declared_entry_mode` und `declared_entry_declaring_class`. Siehe
-[Wann ein Signal einen Workflow-Task erzeugt](./worker-protocol.md#signal-delivery-tasks).
+[Signale und Updates in einem Workflow-Task](./worker-protocol.md#signal-delivery-tasks).
 
 Ein Kindlauf ergänzt `parent_workflow_instance_id`, `parent_workflow_run_id`,
 `parent_sequence`, `workflow_link_id`, `child_call_id`, `retry_policy` und
@@ -248,9 +248,9 @@ Nutzlast: `workflow_command_id`, `timeout_kind`, `work_deadline_at`,
 
 ### `CancelRequested` {#cancelrequested}
 
-Geschrieben von `POST /api/workflows/{workflow_id}/cancel` oder durch die
-Parent-Close-Richtlinie `cancel` eines Elternlaufs. `WorkflowCancelled` folgt
-sofort.
+Geschrieben, wenn ein abgebrochener Lauf nichts aufzuräumen hat: Kein Worker hat
+ihn bisher übernommen, oder er ist eine Aktivität, die für sich allein gestartet
+wurde. `WorkflowCancelled` folgt sofort.
 
 Nutzlast: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 `command_type: "cancel"` und optional `reason`.
@@ -258,15 +258,19 @@ Nutzlast: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 ### `WorkflowCancelled` {#workflowcancelled}
 
 Geschrieben, wenn der Lauf als abgebrochen schließt: direkt nach
-`CancelRequested` oder wenn ein kooperativer Abbruch endet. Schließt den Lauf.
+`CancelRequested` oder wenn das Aufräumen beendet ist. Schließt den Lauf.
 
 Nutzlast: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
-`failure_category`, `closed_reason: "cancelled"`, `exception_type: "workflow_cancelled"`,
-`message` und optional `reason`. Ein kooperatives Schließen ergänzt
+`failure_category`, `closed_reason`, `exception_type: "workflow_cancelled"`,
+`message` und optional `reason`. `closed_reason` ist `cancelled`,
+`cleanup_timed_out`, wenn das Zeitlimit abgelaufen war, oder `cleanup_failed`, wenn
+das Aufräumen mit einem Fehler endete. Ein Schließen nach dem Aufräumen ergänzt
 `cancellation_cleanup` mit `request_id`, `outcome` (`completed`,
-`deadline_expired`, `not_delivered` oder `unavailable`),
+`deadline_expired`, `failed`, `not_delivered` oder `unavailable`),
 `cleanup_deadline_at`, `delivery_history_event_id`, `delivery_sequence` und
-`finished_at`.
+`finished_at`. Beim Ergebnis `failed` kommt `failure` hinzu, mit `type` und
+`message` des Fehlers und, wenn eine Aktivität ihn verursacht hat,
+`activity_execution_id`, `activity_type` und `sequence`.
 
 ### `TerminateRequested` {#terminaterequested}
 
@@ -318,8 +322,9 @@ Siehe [Kooperativer Abbruch](../features/cancel-and-terminate.md).
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 
-Geschrieben von `POST /api/workflows/{workflow_id}/request-cancellation`, wenn
-der Abbruch eines Elternlaufs ein Kind erreicht, oder wenn die
+Geschrieben von `POST /api/workflows/{workflow_id}/cancel`, wenn der Abbruch oder
+das Schließen eines Elternlaufs ein Kind erreicht, von einem Zeitplan mit
+`cancel_other` oder wenn die
 Timeout-Bereinigung beginnt. Gibt dem Lauf einen Workflow-Task.
 
 Nutzlast: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
@@ -488,6 +493,11 @@ Wiederholungsrichtlinie einen weiteren zulässt. Eine Wiederholung einer
 gewöhnlichen Aktivität erzeugt einen neuen Aktivitäts-Task, keinen
 Workflow-Task.
 
+Die Historie enthält die ersten zehn Versuche einer Aktivität und den letzten. Das letzte
+`ActivityStarted` nennt die Versuche dazwischen in `attempts_not_recorded` (`first`,
+`last`), und das Ereignis, das die Aktivität beendet, enthält den letzten Fehler in
+`last_failure` (`attempt`, `kind`, `type`, `message`, `at`).
+
 Nutzlast: die Aktivitätsnutzlast, `activity_attempt_id`, `retry_task_id`,
 `retry_of_task_id`, `retry_available_at`, `retry_backoff_seconds`,
 `retry_after_attempt_id`, `retry_after_attempt`, `max_attempts`,
@@ -571,8 +581,7 @@ Timer, keinen Workflow-Task.
 Nutzlast: `timer_id`, `sequence`, `delay_seconds`, `fire_at` und, sofern
 gesetzt, `cancellation_scope_id`, `cancellation_cleanup` und die
 Gruppenfelder. Ein Warte-Timeout ergänzt `timer_kind` (`signal_timeout` oder
-`condition_timeout`), die Identitäts-Member der Warteoperation und optional
-`deadline_policy` und `occurrence_deadline_at`.
+`condition_timeout`) und die Identitäts-Member der Warteoperation.
 
 ### `TimerFired` {#timerfired}
 
@@ -604,7 +613,7 @@ Geschrieben, wenn der Lauf ein Signal annimmt: aus der Control Plane, aus
 oder durch Continue-as-new in den nächsten Lauf übertragen. Ein bei der
 Zulassung abgelehntes Signal zeichnet nichts auf. Ob ein Workflow-Task folgt,
 beschreibt
-[Wann ein Signal einen Workflow-Task erzeugt](./worker-protocol.md#signal-delivery-tasks).
+[Signale und Updates in einem Workflow-Task](./worker-protocol.md#signal-delivery-tasks).
 
 Nutzlast: `workflow_command_id`, `signal_id`, `workflow_instance_id`,
 `workflow_run_id`, `signal_name`, `signal_wait_id`, `arguments` (Envelope)
@@ -613,12 +622,14 @@ und `payload_codec`. In der Worker-Historie außerdem das nachträgliche
 
 ### `SignalApplied` {#signalapplied}
 
-Geschrieben, wenn ein Workflow-Task-Abschluss ein Signal verbraucht, auf
-dessen Zustellungs-Task.
+Geschrieben, wenn der Server einen Workflow-Task ausgibt, für jedes Signal, das
+vorher eintraf und das der Lauf annimmt. Siehe
+[Signale und Updates in einem Workflow-Task](./worker-protocol.md#signal-delivery-tasks).
 
-Nutzlast: `workflow_command_id`, `signal_id`, `signal_name`, `value`
-(Envelope) und, sofern gesetzt, `signal_wait_id`, `sequence` und die
-Gruppenfelder. Der Wert steht in `value`, nicht in `arguments`.
+Nutzlast: `workflow_command_id`, `signal_id` und `signal_name`. Nimmt eine offene
+Signalwarteoperation das Signal, kommen `signal_wait_id`, `sequence` und die
+Gruppenfelder hinzu. Die Argumente stehen im `SignalReceived` mit derselben
+`signal_id`.
 
 ### `SignalRejected` {#signalrejected}
 
@@ -681,27 +692,23 @@ Nutzlast: die Identitäts-Member von `ExternalSignalDelivered`, `outcome`
 
 ### `MessageCursorAdvanced` {#messagecursoradvanced}
 
-Geschrieben, wenn ein Abschluss ein Signal oder Update anwendet oder einen
-Workflow-Stream-Cursor weiterbewegt, und wenn ein schließender Lauf ein
-ausstehendes Update erledigt.
+Geschrieben, wenn der Server einen Workflow-Task ausgibt, der Signale oder
+Updates anwendet, wenn ein Abschluss den Cursor eines Workflow-Streams
+vorrückt und wenn ein schließender Lauf ein ausstehendes Update abschließt.
 
 Nutzlast: `stream_key` (`instance:{workflow_id}` für Signale und Updates, der
-Streamname für einen Workflow-Stream), `previous_position` und
-`new_position`.
+Streamname für einen Workflow-Stream), `previous_position` und `new_position`.
 
 ## Updates {#updates}
 
 ### `UpdateAccepted` {#updateaccepted}
 
-Geschrieben, wenn der Lauf ein Update annimmt, oder durch Continue-as-new in
-den nächsten Lauf übertragen. Ein `ready`-Update gibt dem Lauf einen
-Workflow-Task, der es zustellt, wenn der Lauf keinen offenen Workflow-Task
-hat; andernfalls stellt es der Abschluss des offenen Tasks zu.
+Geschrieben, wenn der Lauf ein Update annimmt, oder durch continue-as-new in den
+nächsten Lauf übertragen. Der Lauf erhält einen Workflow-Task, wenn keiner offen
+ist. Der nächste Task, den der Server ausgibt, wendet das Update an.
 
 Nutzlast: `workflow_command_id`, `update_id`, `workflow_instance_id`,
-`workflow_run_id`, `update_name`, `arguments` (Envelope), `ordering_state`
-(`ready` oder `queued`), `queued_behind_command_id`,
-`queued_behind_command_sequence`, `queued_behind_command_type` und optional
+`workflow_run_id`, `update_name`, `arguments` (Envelope) und optional
 `request_id`.
 
 ### `UpdateRejected` {#updaterejected}
@@ -716,24 +723,27 @@ Nutzlast: `workflow_command_id`, `update_id`, `workflow_instance_id`,
 
 ### `UpdateApplied` {#updateapplied}
 
-Geschrieben von [`complete_update`](./workflow-task-commands.md#complete_update).
-`fail_update` schreibt keines.
+Geschrieben, wenn der Server einen Workflow-Task ausgibt, für jedes Update, das
+vorher eintraf. Siehe
+[Signale und Updates in einem Workflow-Task](./worker-protocol.md#signal-delivery-tasks).
 
 Nutzlast: `workflow_command_id`, `update_id`, `workflow_instance_id`,
-`workflow_run_id`, `update_name`, `sequence` und `arguments`.
+`workflow_run_id`, `update_name`, `arguments` (Envelope) und `sequence`, der
+Workflow-Schritt, vor dem das Update kommt.
 
 ### `UpdateCompleted` {#updatecompleted}
 
-Geschrieben von `complete_update` mit `result` (Envelope), von
-[`fail_update`](./workflow-task-commands.md#fail_update) mit dem Fehler und
-wenn ein Lauf mit einem noch ausstehenden Update schließt.
+Geschrieben von
+[`complete_update`](./workflow-task-commands.md#complete_update) mit `result`
+(Envelope), von [`fail_update`](./workflow-task-commands.md#fail_update) mit dem
+Fehler und wenn ein Lauf mit einem noch ausstehenden Update schließt.
 
-Nutzlast: die Member von `UpdateApplied` und, je nach Fall, `result` oder
+Nutzlast: `workflow_command_id`, `update_id`, `workflow_instance_id`,
+`workflow_run_id`, `update_name`, `sequence` und je nach Fall `result` oder
 `failure_id`, `failure_category`, `non_retryable`, `exception_type`,
 `exception_class`, `message`, `code` und `exception`. Ein mit seinem Lauf
 geschlossenes Update hat keine `sequence` und trägt
-`failure_category: "application"`, `non_retryable: true` und
-`terminal_reason`.
+`failure_category: "application"`, `non_retryable: true` und `terminal_reason`.
 
 ## Warteoperationen und Auswahlen {#waits-and-selections}
 
@@ -741,40 +751,35 @@ geschlossenes Update hat keine `sequence` und trägt
 
 Geschrieben von
 [`open_condition_wait`](./workflow-task-commands.md#open_condition_wait).
-Das erneute Öffnen eines noch offenen Vorkommens zeichnet nichts auf.
 
-Nutzlast: `condition_wait_id`, `sequence` und die im Code festgelegten
-Member, die gesetzt sind: `condition_key`, `condition_definition_fingerprint`,
-`condition_wait_occurrence_id`, `timeout_seconds`, `deadline_policy`,
-`condition_wait_timeout_budget_seconds`, `condition_wait_input_order`,
-`condition_wait_resolution_clock_policy`, `cancellation_scope_id`,
-`occurrence_deadline_at` und die Gruppenfelder.
+Nutzlast: `condition_wait_id`, `sequence` und, sofern gesetzt, `condition_key`,
+`condition_definition_fingerprint`, `timeout_seconds`, `cancellation_scope_id`
+und die Gruppenfelder.
 
 ### `ConditionWaitSatisfied` {#conditionwaitsatisfied}
 
-Geschrieben, wenn eine Bedingungswarteoperation als wahr aufgelöst wird: in
-der Runde, die ein Signal anwendet und die Bedingung wahr findet, in einer
-Runde, die eine Auflösungsuhr bestätigt, oder durch
-[`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait)
-mit `satisfied: true`. Ihr Timeout-Timer wird abgebrochen.
+Geschrieben von
+[`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait).
+Der Timer für die Zeitgrenze der Warteoperation wird abgebrochen.
 
-Nutzlast: `condition_wait_id` und, sofern gesetzt,
-`condition_wait_occurrence_id`, `condition_key`,
-`condition_definition_fingerprint`, `sequence`, `timer_id`,
-`timeout_seconds`, `workflow_signal_id`, `signal_name`, `signal_wait_id`,
-`input_receipt_sequence`, `condition_wait_reopened`,
-`condition_wait_resolution_clock` und die Gruppenfelder. Eine Auswahl, die sie
-gewinnt, gibt dem Lauf einen Workflow-Task.
+Nutzlast: `condition_wait_id`, `sequence`, `history_sequence`, `resolved_at` und,
+sofern gesetzt, `condition_key`, `condition_definition_fingerprint`, `timer_id`,
+`timeout_seconds` und die Gruppenfelder.
+
+- `history_sequence` ist das letzte Ereignis der Historie, die der Worker bei
+  seiner Entscheidung hatte.
+- `resolved_at` ist das `started_at` seines Workflow-Tasks. Nach der
+  Warteoperation ist das die Workflow-Zeit.
+
+In einer Historie von Server 3.76.0 kann dieses Ereignis auch nach einem Signal
+stehen, nach dem die Bedingung falsch blieb. Dann folgt ein `ConditionWaitOpened`
+mit derselben `condition_wait_occurrence_id`. Diese Warteoperation blieb offen.
 
 ### `ConditionWaitTimedOut` {#conditionwaittimedout}
 
-Nur geschrieben von `resolve_condition_wait` mit `satisfied: false`, für eine
-nach Empfang geordnete Warteoperation, deren Timeout ausgelöst hat. Ein
-gewöhnlicher Bedingungs-Timeout erscheint als `TimerFired` mit
-`timer_kind: "condition_timeout"`.
-
-Nutzlast: die Identitäts-Member von `ConditionWaitSatisfied`, `sequence`,
-`timer_fired_sequence` und `timer_id`.
+Der Server schreibt dieses Ereignis nicht mehr. Server 3.76.0 schrieb es für
+manche Warteoperationen, deren Zeitgrenze überschritten war. Eine überschrittene
+Zeitgrenze erscheint als `TimerFired` mit `timer_kind: "condition_timeout"`.
 
 ### `ConditionWaitCancelled` {#conditionwaitcancelled}
 
@@ -792,9 +797,9 @@ mit `cancellation_scope` bei einem Bereich oder
 ### `SelectionResolved` {#selectionresolved}
 
 Geschrieben, wenn das erste Mitglied einer
-[Auswahl](./workflow-task-commands.md#selections) schließt oder wenn
-`resolve_condition_wait` das konkurrierende Mitglied wählt. Gibt dem Lauf
-einen Workflow-Task.
+[Auswahl](./workflow-task-commands.md#selections) schließt. Gibt dem Lauf einen
+Workflow-Task. Gewinnt eine Bedingung oder ein Signal, das der Server beim
+Ausgeben eines Tasks anwendet, läuft der Workflow in diesem Task weiter.
 
 Nutzlast: `selection_group_id`, `selection_group_base_sequence`,
 `selection_group_size`, `member_key`, `member_index`,
@@ -804,13 +809,9 @@ Nutzlast: `selection_group_id`, `selection_group_base_sequence`,
 
 ### `SelectionCandidateReady` {#selectioncandidateready}
 
-Einmal pro Auswahl geschrieben, wenn ein Kind- oder Timer-Mitglied schließt,
-während das andere Mitglied, eine nach Empfang geordnete
-Bedingungswarteoperation, noch offen ist. Der Worker entscheidet mit
-`resolve_condition_wait`.
-
-Nutzlast: die Member von `SelectionResolved` und
-`resolution_event_sequence`.
+Der Server schreibt dieses Ereignis nicht mehr. Server 3.76.0 schrieb es, wenn ein
+Kind oder ein Timer schloss, während das andere Mitglied der Auswahl, eine
+Bedingungswarteoperation, noch offen war.
 
 ### `SelectionOperationCancelled` {#selectionoperationcancelled}
 
@@ -883,6 +884,7 @@ Geschrieben im Elternlauf, wenn ein Kindlauf abgebrochen wird. Gibt dem
 Elternlauf einen Workflow-Task.
 
 Nutzlast: wie bei `ChildRunFailed`.
+`closed_reason` ist der Grund des Kindlaufs selbst, zum Beispiel `cleanup_failed`.
 
 ### `ChildRunTerminated` {#childrunterminated}
 

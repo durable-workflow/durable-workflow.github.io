@@ -164,10 +164,6 @@ Neither policy reopens a closed run. Use a new workflow id for a new execution.
 
 ### Workflow Commands
 
-The server also provides cooperative
-`request-cancellation` routes. See [Cooperative cancellation](/docs/features/cancel-and-terminate/)
-for the bounded cleanup contract and worker requirements.
-
 Instance-targeted command routes operate on the current run for a workflow id:
 
 | Method | Path | Purpose |
@@ -175,8 +171,8 @@ Instance-targeted command routes operate on the current run for a workflow id:
 | `POST` | `/api/workflows/{workflowId}/signal/{signalName}` | Send a signal. |
 | `POST` | `/api/workflows/{workflowId}/query/{queryName}` | Execute a read-only query. |
 | `POST` | `/api/workflows/{workflowId}/update/{updateName}` | Submit or execute an update. |
-| `POST` | `/api/workflows/{workflowId}/cancel` | Close the run as cancelled immediately; does not resume workflow cleanup. |
-| `POST` | `/api/workflows/{workflowId}/terminate` | Force termination. |
+| `POST` | `/api/workflows/{workflowId}/cancel` | Ask the workflow to stop. It can [clean up first](/docs/features/cancel-and-terminate/#cancel), for `cleanup_timeout_seconds` (1 to 3600, default 600) at most. Answers `202` with the `cancellation_request`, or `200` when it was asked before or closed at once. |
+| `POST` | `/api/workflows/{workflowId}/terminate` | Close the run at once, without a cleanup. |
 | `POST` | `/api/workflows/{workflowId}/repair` | Ask the server to repair retryable stuck state. |
 | `POST` | `/api/workflows/{workflowId}/archive` | Archive a closed workflow run. |
 

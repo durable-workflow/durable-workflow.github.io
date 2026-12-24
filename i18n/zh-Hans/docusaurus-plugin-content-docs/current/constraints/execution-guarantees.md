@@ -30,7 +30,7 @@ Worker 只能在有限的时间内持有任务，并在工作期间不断延长�
 | 还有剩余尝试次数的活动 | 等待重试间隔后，开始新的尝试。 |
 | 没有剩余尝试次数的活动 | 活动以 `lease_expired` 失败。工作流会收到该错误，如果不处理，工作流也会失败。 |
 
-没有重试策略时，活动[只尝试一次](../defining-workflows/activities.md#options)，因此 Worker 丢失会使它失败。如果 Worker 在持有活动时注销，结果相同，原因为 `worker_deregistered`。
+没有[限制](../defining-workflows/activities.md#options)时，活动总是还有剩余尝试。如果 Worker 在持有活动时注销，效果与 Worker 丢失相同，原因为 `worker_deregistered`。
 
 请为每个运行中的 Worker 设置各自的 `worker_id`。如果第二个进程注册了相同的 ID，第一个进程会失去它的工作流任务，SDK 的 Worker 会报错并停止。
 

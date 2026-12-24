@@ -68,7 +68,7 @@ recorded_at` を持ちます。`ScheduleTriggered` は、スケジュールの�
 
 ### 後付けの `workflow_sequence` メンバー {#late-workflow-sequence}
 
-Worker 履歴では、シグナルが適用済みの `SignalReceived` イベントは、ペイロードメンバーをもう1つ持ちます。それが `workflow_sequence` で、そのシグナルを適用した `SignalApplied` または `ConditionWaitSatisfied` イベントのシーケンスです。このメンバーは、Worker が読む履歴にその適用が含まれた時点で現れ、以後は変わりません。保存されたイベント自体は変わらないため、コントロールプレーン履歴と履歴エクスポートではこのメンバーなしで表示されます。キャッシュした `SignalReceived` を新しいページと比較する Worker は、2つの形式を同じイベントとして扱います。[ページ分割された履歴](./worker-protocol.md#paginated-history)を参照してください。
+Worker 履歴では、シグナルが適用済みの `SignalReceived` イベントは、ペイロードメンバーをもう1つ持ちます。それが `workflow_sequence` で、そのシグナルを適用した `SignalApplied` イベントのシーケンスです。このメンバーは、Worker が読む履歴にその適用が含まれた時点で現れ、以後は変わりません。保存されたイベント自体は変わらないため、コントロールプレーン履歴と履歴エクスポートではこのメンバーなしで表示されます。キャッシュした `SignalReceived` を新しいページと比較する Worker は、2つの形式を同じイベントとして扱います。[ページ分割された履歴](./worker-protocol.md#paginated-history)を参照してください。
 
 ### ワークフロータスク {#wakes}
 
@@ -100,7 +100,7 @@ Worker 履歴では、シグナルが適用済みの `SignalReceived` イベン�
 
 ペイロード: `workflow_instance_id`、`workflow_run_id`、`workflow_type`、`workflow_class`、`workflow_command_id`、および設定されている場合は `memo`、`business_key`、`search_attributes`、`visibility_labels`、`compatibility`、`execution_timeout_seconds`、`run_timeout_seconds`、`execution_deadline_at`、`run_deadline_at`、`workflow_timeout_limits`、`timeout_cleanup`（`{allowance_seconds, work_deadlines}`）、`workflow_definition_fingerprint`。
 
-実行の Worker がコマンド契約を登録している場合、実行の契約がここに記録されます。`declared_signals`、`declared_signal_contracts`、`declared_queries`、`declared_query_contracts`、`declared_updates`、`declared_update_contracts`、`declared_update_validators`、`declared_entry_method`、`declared_entry_mode`、`declared_entry_declaring_class` です。[シグナルがワークフロータスクを作成するとき](./worker-protocol.md#signal-delivery-tasks)を参照してください。
+実行の Worker がコマンド契約を登録している場合、実行の契約がここに記録されます。`declared_signals`、`declared_signal_contracts`、`declared_queries`、`declared_query_contracts`、`declared_updates`、`declared_update_contracts`、`declared_update_validators`、`declared_entry_method`、`declared_entry_mode`、`declared_entry_declaring_class` です。[ワークフロータスク内のシグナルと更新](./worker-protocol.md#signal-delivery-tasks)を参照してください。
 
 子の実行は `parent_workflow_instance_id`、`parent_workflow_run_id`、`parent_sequence`、`workflow_link_id`、`child_call_id`、`retry_policy`、`timeout_policy` を加え、再試行された子はさらに `retry_attempt` と `retry_of_child_workflow_run_id` を加えます。継続された実行は `continued_from_run_id`、`workflow_link_id`、任意の `build_transition` を加えます。redrive された実行は `continued_from_run_id`、`resume_step_sequence`、`recovery_kind: "redrive"`、`replayed_started_at` を加えます。
 
@@ -136,15 +136,15 @@ Worker 履歴では、シグナルが適用済みの `SignalReceived` イベン�
 
 ### `CancelRequested` {#cancelrequested}
 
-`POST /api/workflows/{workflow_id}/cancel`、または親の `cancel` 親クローズポリシーが書き込みます。直ちに `WorkflowCancelled` が続きます。
+キャンセルされた実行にクリーンアップするものがないときに書き込まれます。まだどの Worker も受け取っていないか、単独で開始されたアクティビティの場合です。直ちに `WorkflowCancelled` が続きます。
 
 ペイロード: `workflow_command_id`、`workflow_instance_id`、`workflow_run_id`、`command_type: "cancel"`、任意の `reason`。
 
 ### `WorkflowCancelled` {#workflowcancelled}
 
-実行がキャンセルとして閉じるときに書き込まれます。`CancelRequested` の直後、または協調キャンセルの終了時です。実行を閉じます。
+実行がキャンセルとして閉じるときに書き込まれます。`CancelRequested` の直後、またはクリーンアップの終了時です。実行を閉じます。
 
-ペイロード: `workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason: "cancelled"`、`exception_type: "workflow_cancelled"`、`message`、任意の `reason`。協調的なクローズでは、`request_id`、`outcome`（`completed`、`deadline_expired`、`not_delivered` または `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence`、`finished_at` を持つ `cancellation_cleanup` が加わります。
+ペイロード: `workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason`、`exception_type: "workflow_cancelled"`、`message`、任意の `reason`。`closed_reason` は `cancelled` で、制限時間が過ぎた場合は `cleanup_timed_out`、クリーンアップがエラーで終了した場合は `cleanup_failed` です。クリーンアップ後のクローズでは、`request_id`、`outcome`（`completed`、`deadline_expired`、`failed`、`not_delivered` または `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence`、`finished_at` を持つ `cancellation_cleanup` が加わります。`outcome` が `failed` の場合は `failure` も含まれ、エラーの `type` と `message`、アクティビティが原因であれば `activity_execution_id`、`activity_type`、`sequence` を持ちます。
 
 ### `TerminateRequested` {#terminaterequested}
 
@@ -182,7 +182,7 @@ Worker 履歴では、シグナルが適用済みの `SignalReceived` イベン�
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 
-`POST /api/workflows/{workflow_id}/request-cancellation`、子に届いた親のキャンセル、またはタイムアウトクリーンアップの開始によって書き込まれます。実行にワークフロータスクを与えます。
+`POST /api/workflows/{workflow_id}/cancel`、子に届いた親のキャンセルまたはクローズ、`cancel_other` を指定したスケジュール、またはタイムアウトクリーンアップの開始によって書き込まれます。実行にワークフロータスクを与えます。
 
 ペイロード: `workflow_command_id`、`workflow_instance_id`、`workflow_run_id`、`command_type: "request_cancellation"`、`cleanup_deadline_at`、任意の `reason`、および `cancellation`。これはキャンセルコンテキストで、`schema`、`request_id`、`root_request_id`、`root_workflow_instance_id`、`root_workflow_run_id`、`parent_request_id`、`reason`、`requester`、`source`、`requested_at`、`cleanup_deadline_at`、`lineage`、タイムアウトの場合は `cause` を持ちます。
 
@@ -276,6 +276,8 @@ Worker が待機中の操作にキャンセルを配信するときに、`POST /
 
 試行が失敗またはタイムアウトし、再試行ポリシーが次の試行を許すときに書き込まれます。通常のアクティビティの再試行は、ワークフロータスクではなく新しいアクティビティタスクを作成します。
 
+履歴には、アクティビティの最初の 10 回の試行と最後の試行が残ります。最後の `ActivityStarted` は、その間の試行を `attempts_not_recorded`（`first`、`last`）で示し、アクティビティを終わらせるイベントは最後のエラーを `last_failure`（`attempt`、`kind`、`type`、`message`、`at`）に持ちます。
+
 ペイロード: アクティビティペイロード、`activity_attempt_id`、`retry_task_id`、`retry_of_task_id`、`retry_available_at`、`retry_backoff_seconds`、`retry_after_attempt_id`、`retry_after_attempt`、`max_attempts`、`retry_policy`、`exception_type`、`exception_class`、`message`、`code`、`exception`、`activity_attempt`。タイムアウトでは `timeout_kind` が、リースの喪失では `failure_reason`、`lease_expires_at`、`lease_owner`、`retry_reason` が加わります。
 
 ### `ActivityCompleted` {#activitycompleted}
@@ -316,7 +318,7 @@ Worker が待機中の操作にキャンセルを配信するときに、`POST /
 
 [`start_timer`](./workflow-task-commands.md#start_timer) によって、またシグナル待機や条件待機のタイムアウトのために書き込まれます。ワークフロータスクではなく、タイマーを作成します。
 
-ペイロード: `timer_id`、`sequence`、`delay_seconds`、`fire_at`、および設定されている場合は `cancellation_scope_id`、`cancellation_cleanup`、グループフィールド。待機のタイムアウトでは、`timer_kind`（`signal_timeout` または `condition_timeout`）、待機の識別メンバー、任意の `deadline_policy` と `occurrence_deadline_at` が加わります。
+ペイロード: `timer_id`、`sequence`、`delay_seconds`、`fire_at`、および設定されている場合は `cancellation_scope_id`、`cancellation_cleanup`、グループフィールド。待機のタイムアウトでは、`timer_kind`（`signal_timeout` または `condition_timeout`）、待機の識別メンバーが加わります。
 
 ### `TimerFired` {#timerfired}
 
@@ -334,15 +336,15 @@ Worker が待機中の操作にキャンセルを配信するときに、`POST /
 
 ### `SignalReceived` {#signalreceived}
 
-実行がシグナルを受理したときに書き込まれます。コントロールプレーンから、[`signal_external_workflow`](./workflow-task-commands.md#signal_external_workflow) から、または continue-as-new によって次の実行に引き継がれた場合です。受け入れ時に拒否されたシグナルは何も記録しません。ワークフロータスクが続くかどうかは[シグナルがワークフロータスクを作成するとき](./worker-protocol.md#signal-delivery-tasks)で説明しています。
+実行がシグナルを受理したときに書き込まれます。コントロールプレーンから、[`signal_external_workflow`](./workflow-task-commands.md#signal_external_workflow) から、または continue-as-new によって次の実行に引き継がれた場合です。受け入れ時に拒否されたシグナルは何も記録しません。ワークフロータスクが続くかどうかは[ワークフロータスク内のシグナルと更新](./worker-protocol.md#signal-delivery-tasks)で説明しています。
 
 ペイロード: `workflow_command_id`、`signal_id`、`workflow_instance_id`、`workflow_run_id`、`signal_name`、`signal_wait_id`、`arguments`（エンベロープ）、`payload_codec`。Worker 履歴では、後付けの [`workflow_sequence`](#late-workflow-sequence) も持ちます。
 
 ### `SignalApplied` {#signalapplied}
 
-ワークフロータスクの完了がシグナルを消費したときに、その配信タスクで書き込まれます。
+Server がワークフロータスクを渡すとき、それまでに届いて実行が受け取るシグナルごとに書き込まれます。[ワークフロータスク内のシグナルと更新](./worker-protocol.md#signal-delivery-tasks)を参照してください。
 
-ペイロード: `workflow_command_id`、`signal_id`、`signal_name`、`value`（エンベロープ）、および設定されている場合は `signal_wait_id`、`sequence`、グループフィールド。値は `arguments` ではなく `value` です。
+ペイロード: `workflow_command_id`、`signal_id`、`signal_name`。開いているシグナル待機がシグナルを受け取る場合は、`signal_wait_id`、`sequence`、グループフィールドが加わります。引数は、同じ `signal_id` の `SignalReceived` にあります。
 
 ### `SignalRejected` {#signalrejected}
 
@@ -382,7 +384,7 @@ Worker が待機中の操作にキャンセルを配信するときに、`POST /
 
 ### `MessageCursorAdvanced` {#messagecursoradvanced}
 
-完了がシグナルや更新を適用したとき、またはワークフローストリームのカーソルを進めたとき、そして閉じる実行が保留中の更新を確定したときに書き込まれます。
+Server がシグナルや更新を適用するワークフロータスクを渡すとき、完了がワークフローストリームのカーソルを進めるとき、閉じる実行が保留中の更新を完了するときに書き込まれます。
 
 ペイロード: `stream_key`（シグナルと更新では `instance:{workflow_id}`、ワークフローストリームではストリーム名）、`previous_position`、`new_position`。
 
@@ -390,9 +392,9 @@ Worker が待機中の操作にキャンセルを配信するときに、`POST /
 
 ### `UpdateAccepted` {#updateaccepted}
 
-実行が更新を受理したとき、または continue-as-new によって次の実行に引き継がれたときに書き込まれます。`ready` の更新は、実行に開いたワークフロータスクがなければ、それを配信するワークフロータスクを実行に与えます。開いたタスクがあれば、そのタスクの完了が配信します。
+実行が更新を受理したとき、または continue-as-new が次の実行へ引き継いだときに書き込まれます。開いているワークフロータスクがなければ、実行に一つ与えられます。Server が次に渡すタスクが更新を適用します。
 
-ペイロード: `workflow_command_id`、`update_id`、`workflow_instance_id`、`workflow_run_id`、`update_name`、`arguments`（エンベロープ）、`ordering_state`（`ready` または `queued`）、`queued_behind_command_id`、`queued_behind_command_sequence`、`queued_behind_command_type`、任意の `request_id`。
+ペイロード: `workflow_command_id`、`update_id`、`workflow_instance_id`、`workflow_run_id`、`update_name`、`arguments`（エンベロープ）、任意の `request_id`。
 
 ### `UpdateRejected` {#updaterejected}
 
@@ -402,35 +404,38 @@ Worker が待機中の操作にキャンセルを配信するときに、`POST /
 
 ### `UpdateApplied` {#updateapplied}
 
-[`complete_update`](./workflow-task-commands.md#complete_update) が書き込みます。`fail_update` は書き込みません。
+Server がワークフロータスクを渡すとき、それまでに届いた更新ごとに書き込まれます。[ワークフロータスク内のシグナルと更新](./worker-protocol.md#signal-delivery-tasks)を参照してください。
 
-ペイロード: `workflow_command_id`、`update_id`、`workflow_instance_id`、`workflow_run_id`、`update_name`、`sequence`、`arguments`。
+ペイロード: `workflow_command_id`、`update_id`、`workflow_instance_id`、`workflow_run_id`、`update_name`、`arguments`（エンベロープ）、および `sequence`（更新がその前に入るワークフローのステップ）。
 
 ### `UpdateCompleted` {#updatecompleted}
 
-`result`（エンベロープ）を伴って `complete_update` が、失敗を伴って [`fail_update`](./workflow-task-commands.md#fail_update) が書き込みます。また、更新が保留中のまま実行が閉じたときにも書き込まれます。
+[`complete_update`](./workflow-task-commands.md#complete_update) が `result`（エンベロープ）とともに、[`fail_update`](./workflow-task-commands.md#fail_update) が失敗とともに書き込みます。更新が保留中のまま実行が閉じたときにも書き込まれます。
 
-ペイロード: `UpdateApplied` のメンバーと、場合に応じて `result`、または `failure_id`、`failure_category`、`non_retryable`、`exception_type`、`exception_class`、`message`、`code`、`exception`。実行とともに閉じた更新は `sequence` を持たず、`failure_category: "application"`、`non_retryable: true`、`terminal_reason` を持ちます。
+ペイロード: `workflow_command_id`、`update_id`、`workflow_instance_id`、`workflow_run_id`、`update_name`、`sequence`、および場合に応じて `result`、または `failure_id`、`failure_category`、`non_retryable`、`exception_type`、`exception_class`、`message`、`code`、`exception`。実行とともに閉じられた更新には `sequence` がなく、`failure_category: "application"`、`non_retryable: true`、`terminal_reason` が含まれます。
 
 ## 待機と選択 {#waits-and-selections}
 
 ### `ConditionWaitOpened` {#conditionwaitopened}
 
-[`open_condition_wait`](./workflow-task-commands.md#open_condition_wait) が書き込みます。まだ開いているオカレンスを再オープンしても何も記録されません。
+[`open_condition_wait`](./workflow-task-commands.md#open_condition_wait) によって書き込まれます。
 
-ペイロード: `condition_wait_id`、`sequence`、および設定された記述メンバー `condition_key`、`condition_definition_fingerprint`、`condition_wait_occurrence_id`、`timeout_seconds`、`deadline_policy`、`condition_wait_timeout_budget_seconds`、`condition_wait_input_order`、`condition_wait_resolution_clock_policy`、`cancellation_scope_id`、`occurrence_deadline_at`、グループフィールド。
+ペイロード: `condition_wait_id`、`sequence`、および設定されている場合は `condition_key`、`condition_definition_fingerprint`、`timeout_seconds`、`cancellation_scope_id`、グループフィールド。
 
 ### `ConditionWaitSatisfied` {#conditionwaitsatisfied}
 
-条件待機が真として解決したときに書き込まれます。シグナルを適用して条件が真であると判明したターン、解決クロックを確定するターン、または `satisfied: true` を伴う [`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait) によってです。そのタイムアウトタイマーはキャンセルされます。
+[`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait) によって書き込まれます。待機のタイムアウト用タイマーは取り消されます。
 
-ペイロード: `condition_wait_id`、および設定されている場合は `condition_wait_occurrence_id`、`condition_key`、`condition_definition_fingerprint`、`sequence`、`timer_id`、`timeout_seconds`、`workflow_signal_id`、`signal_name`、`signal_wait_id`、`input_receipt_sequence`、`condition_wait_reopened`、`condition_wait_resolution_clock`、グループフィールド。これが勝った選択は、実行にワークフロータスクを与えます。
+ペイロード: `condition_wait_id`、`sequence`、`history_sequence`、`resolved_at`、および設定されている場合は `condition_key`、`condition_definition_fingerprint`、`timer_id`、`timeout_seconds`、グループフィールド。
+
+- `history_sequence` は、Worker が判断したときに持っていた履歴の最後のイベントです。
+- `resolved_at` は、そのワークフロータスクの `started_at` です。待機の後は、これがワークフロー時刻になります。
+
+Server 3.76.0 の履歴では、条件が偽のままだったシグナルの後にもこのイベントが現れることがあります。その場合は、同じ `condition_wait_occurrence_id` を持つ `ConditionWaitOpened` が続きます。その待機は開いたままでした。
 
 ### `ConditionWaitTimedOut` {#conditionwaittimedout}
 
-タイムアウトが発火した受信順の待機について、`satisfied: false` を伴う `resolve_condition_wait` だけが書き込みます。通常の条件タイムアウトは、`timer_kind: "condition_timeout"` を持つ `TimerFired` として現れます。
-
-ペイロード: `ConditionWaitSatisfied` の識別メンバー、`sequence`、`timer_fired_sequence`、`timer_id`。
+Server はこのイベントをもう書き込みません。Server 3.76.0 は、タイムアウトが過ぎた一部の待機について書き込んでいました。過ぎたタイムアウトは、`timer_kind: "condition_timeout"` を含む `TimerFired` として現れます。
 
 ### `ConditionWaitCancelled` {#conditionwaitcancelled}
 
@@ -440,15 +445,13 @@ Worker が待機中の操作にキャンセルを配信するときに、`POST /
 
 ### `SelectionResolved` {#selectionresolved}
 
-[選択](./workflow-task-commands.md#selections)の最初のメンバーが閉じたとき、または `resolve_condition_wait` が競合メンバーを選んだときに書き込まれます。実行にワークフロータスクを与えます。
+[選択](./workflow-task-commands.md#selections)の最初のメンバーが閉じたときに書き込まれます。実行にワークフロータスクを与えます。条件、または Server がタスクを渡すときに適用するシグナルが勝った場合、ワークフローはそのタスクで続行します。
 
 ペイロード: `selection_group_id`、`selection_group_base_sequence`、`selection_group_size`、`member_key`、`member_index`、`member_base_sequence`、`member_size`、`operation_kind`、`operation_identity`、`outcome`（`completed` または `failed`）、`resolution_event_id`、`resolution_event_type`。
 
 ### `SelectionCandidateReady` {#selectioncandidateready}
 
-もう一方のメンバーである受信順の条件待機がまだ開いている間に、子またはタイマーのメンバーが閉じたとき、選択ごとに一度書き込まれます。Worker は `resolve_condition_wait` で決定します。
-
-ペイロード: `SelectionResolved` のメンバーと `resolution_event_sequence`。
+Server はこのイベントをもう書き込みません。Server 3.76.0 は、選択のもう一方のメンバーである条件待機がまだ開いている間に、子またはタイマーが閉じたときに書き込んでいました。
 
 ### `SelectionOperationCancelled` {#selectionoperationcancelled}
 
@@ -494,7 +497,7 @@ Worker が待機中の操作にキャンセルを配信するときに、`POST /
 
 子の実行がキャンセルされたときに親に書き込まれます。親にワークフロータスクを与えます。
 
-ペイロード: `ChildRunFailed` と同じ。
+ペイロード: `ChildRunFailed` と同じ。`closed_reason` は子の実行自身の理由で、たとえば `cleanup_failed` です。
 
 ### `ChildRunTerminated` {#childrunterminated}
 

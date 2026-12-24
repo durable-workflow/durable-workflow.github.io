@@ -46,8 +46,8 @@ whether it gets the chance:
 | How the run stops | Compensation |
 | --- | --- |
 | An activity or child workflow fails | Workflow code catches the failure and compensates. |
-| A cancellation request | Workflow code receives the request at its next durable call and can compensate before the cleanup deadline. Activities are cleanup commands, so the Server accepts them; it refuses new child workflows. See [Cancel and Terminate](./cancel-and-terminate.md#request-cancellation). |
-| An immediate cancel or terminate | The run closes at once. Workflow code doesn't run, so nothing is compensated. |
+| Cancel | Workflow code receives the request at its next durable call and can compensate before the cleanup deadline. See [Cancel a Workflow](./cancel-and-terminate.md#cancel). |
+| Terminate | The run closes at once. Workflow code doesn't run, so nothing is compensated. |
 | A workflow execution or run timeout | The run closes at once, unless the run started with a [timeout-cleanup allowance](./timeouts.md#timeout-cleanup). |
 
 ## Saga helpers by SDK {#saga-helpers}
@@ -69,12 +69,19 @@ failure type the helpers raise keeps both the failure that started the
 compensation and the compensation's own failure, with the compensation's
 registration order. No helper runs compensations in parallel.
 
+In Go, a saga has no shield of its own. If a forward step runs inside a
+[cancellation scope](./cancel-and-terminate.md#cleanup-around-scope), call `Compensate` in
+a second scope with `Shielded: true`. Otherwise a cancelled workflow stops at the first
+compensation, and nothing is undone.
+
 ## Compensate a failed booking {#compensate-a-failed-booking}
 
 Each example reserves a flight and a hotel and charges the card. A
-compensation is registered after its forward step succeeds, so a failed
-charge cancels the hotel and then the flight, and the workflow then fails
-with the charge's failure.
+compensation is registered after its forward step succeeds, so a declined
+card cancels the hotel and then the flight, and the workflow then fails
+with the charge's failure. The activity has to report a declined card as
+[not retryable](../defining-workflows/activities.md#portable-activity-failures).
+Otherwise it's tried again, and nothing is undone.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -167,15 +174,12 @@ final class BookTripWorkflow
 cancellation request, then rethrows it. Call `$saga->compensate($failure)`
 yourself when you catch the failure in your own `try` block.
 
-Give all workers of a task queue the same settings, and turn
-`enableCooperativeCancellation` on everywhere before you deploy a workflow with
-cancellation scopes. A worker without it can't run the scope, so the workflow task
-fails until a worker with the setting takes it.
+Give all workers of a task queue the same settings.
 
 A worker that is stopped, for example on a deployment, finishes its running activity
 first. A second signal ends the activity at once, and so does the limit
-`shutdownTimeoutSeconds`. That attempt then counts as failed, so give activities a
-retry policy and make them safe to repeat.
+`shutdownTimeoutSeconds`. That attempt then counts as failed, and the activity is
+tried again, so make it safe to repeat.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -278,14 +282,13 @@ Compensations run in reverse registration order, one at a time, because a
 later step often depends on an earlier one: release the seat assignment
 before you cancel the flight it belongs to.
 
-A compensation can fail. Its activity retries under its own retry policy
-first; if it still fails, the Go, PHP, Python, Rust and TypeScript helpers
+A compensation is tried until it succeeds, unless you limit it or its error isn't
+retryable. If it fails for good, the Go, PHP, Python, Rust and TypeScript helpers
 stop and raise a compensation failure that names the failed compensation and
 keeps the original failure. The remaining, earlier compensations don't run, and the
 workflow fails with that error unless it catches it. Go's `ContinueOnError`
-option runs the remaining compensations and reports every failure. Give
-compensation activities a generous retry policy, and keep them idempotent so
-that a retry, or a replay after a worker restart, is safe.
+option runs the remaining compensations and reports every failure. Don't limit
+the attempts of a compensation, and keep it idempotent.
 
 ## Forward steps with an uncertain outcome {#uncertain-forward-outcomes}
 
@@ -334,7 +337,6 @@ after its shipment workflow completed, needs its own workflow:
 3. In that workflow, run the compensation activities in reverse order, each
    idempotent and keyed by the business ID.
 
-A cancellation that may arrive while the forward workflow is still running
-can be sent as a [cancellation request](./cancel-and-terminate.md#request-cancellation)
-first; if the run has already closed, start the compensating workflow
+If the forward workflow may still be running, [cancel](./cancel-and-terminate.md#cancel)
+it first. If the run has already closed, start the compensating workflow
 instead.

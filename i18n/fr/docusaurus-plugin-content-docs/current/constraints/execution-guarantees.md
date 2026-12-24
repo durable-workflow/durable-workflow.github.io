@@ -34,10 +34,9 @@ pendant qu’il travaille. Quand il cesse de le faire, le Server agit :
 | Une activité à laquelle il reste des tentatives | Une nouvelle tentative démarre après le délai de relance. |
 | Une activité sans tentative restante | L’activité échoue avec `lease_expired`. Le workflow reçoit l’erreur, et échoue s’il ne la traite pas. |
 
-Sans politique de relance, une activité n’a qu’[une
-tentative](../defining-workflows/activities.md#options) ; la perte de son worker
-la fait donc échouer. Un worker qui se désinscrit alors qu’il détient une
-activité a le même effet, avec `worker_deregistered`.
+Sans [limite](../defining-workflows/activities.md#options), il reste toujours des tentatives
+à une activité. Un worker qui se désinscrit alors qu’il détient une activité a le même effet
+qu’un worker perdu, avec `worker_deregistered`.
 
 Donnez à chaque worker en marche son propre `worker_id`. Si un second
 processus enregistre le même identifiant, le premier perd ses tâches de workflow, et

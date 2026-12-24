@@ -445,9 +445,7 @@ signal jusqu’à ce qu’une attente ultérieure du même signal reçoive le si
 suivant. Seul un perdant activité ou temporisateur peut être annulé via son handle.
 
 Pour une approbation avec une échéance, vous n’avez pas besoin d’une course. Donnez à la condition
-une [limite de temps](./condition-waits.md#wait-with-a-time-limit). Si une approbation arrive
-malgré tout dans une course, envoyez-la comme [signal](./signals.md) et non comme mise à jour : une
-mise à jour ne termine pas la course, et le workflow continue d’attendre.
+une [limite de temps](./condition-waits.md#wait-with-a-time-limit).
 
 ### Perdants à la clôture de l’exécution {#selection-losers-at-close}
 

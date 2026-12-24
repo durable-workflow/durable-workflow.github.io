@@ -28,15 +28,16 @@ konfigurierten Grenze.
 | `history_transaction_rows` | 20.000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | Zeilen, die ein Workflow-Task-Abschluss schreibt |
 | Größe einer Parallelgruppe | 1.000 | Fest | Mitglieder einer Parallelgruppe |
 
-Ein Wert von `0` oder darunter schaltet die jeweilige Grenze ab. Der Server
-verweigert den Start, wenn `DW_V2_LIMIT_COMMAND_BATCH_SIZE` auf einen anderen
-Wert als `1000` gesetzt ist. Memo und Suchattribute haben außerdem die unten
+Ein Wert von `0` oder darunter schaltet die jeweilige Grenze ab. Memo und Suchattribute haben außerdem die unten
 beschriebenen festen Obergrenzen.
 
-Die Historie pro Lauf ist nicht begrenzt. Der Server empfiehlt
-[Continue-as-new](../features/continue-as-new.md) ab 10.000 Ereignissen
-(`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) oder 5 MiB Historie
-(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`).
+Ein Lauf bleibt bei 10.000 Ereignissen in der Historie stehen: Danach lässt er
+sich nur noch abbrechen oder mit `terminate` beenden, und es läuft kein Aufräumen. Der Server empfiehlt
+[Continue-as-new](../features/continue-as-new.md) bei derselben Zahl
+(`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) oder bei 5 MiB Historie
+(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Setzen Sie früher fort, nach einer
+festen Zahl von Schritten; siehe
+[Historienbudget](../features/continue-as-new.md#history-budget).
 
 ## Durchsetzung {#enforcement}
 
@@ -67,6 +68,11 @@ behält diese Ablehnung: Die Wiederverwendung des Schlüssels liefert die
 ursprüngliche Ablehnung, auch wenn inzwischen wieder Kapazität frei ist.
 Verwenden Sie für einen neuen Versuch einen neuen Schlüssel. Siehe
 [Befehlsschlüssel](../polyglot/server-api-reference.md#command-keys).
+
+Lassen Sie weniger als etwa 4.900 [Nachrichten eines Nachrichtenstroms](../features/message-streams.md) auf
+einen Lauf warten. Ein Go-Workflow kann alle in einem Task lesen und schreibt für jede ein
+Ereignis, und ein Abschluss kann höchstens 5.000 Ereignisse schreiben
+(`history_transaction_size`).
 
 ### Payload-Größe {#payload-size}
 

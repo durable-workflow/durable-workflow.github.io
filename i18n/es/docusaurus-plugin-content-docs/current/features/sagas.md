@@ -49,7 +49,7 @@ forma en que se detiene la ejecución decide si tiene la oportunidad:
 | Cómo se detiene la ejecución | Compensación |
 | --- | --- |
 | Falla una actividad o un workflow hijo | El código de workflow captura el fallo y compensa. |
-| Una solicitud de cancelación | El código de workflow recibe la solicitud en su siguiente llamada durable y puede compensar antes del plazo de limpieza. Las actividades son comandos de limpieza, así que el Server las acepta; rechaza los workflows hijos nuevos. Consulta [Cancelar y terminar](./cancel-and-terminate.md#request-cancellation). |
+| Cancelar | El código de workflow recibe la solicitud en su siguiente llamada durable y puede compensar antes del plazo de limpieza. Consulta [Cancelar un workflow](./cancel-and-terminate.md#cancel). |
 | Una cancelación o terminación inmediata | La ejecución se cierra de inmediato. El código de workflow no se ejecuta, así que no se compensa nada. |
 | Un timeout de ejecución o de run del workflow | La ejecución se cierra de inmediato, salvo que se haya iniciado con un [margen de limpieza por timeout](./timeouts.md#timeout-cleanup). |
 
@@ -73,12 +73,19 @@ helpers conserva tanto el fallo que inició la compensación como el fallo
 propio de la compensación, con el orden de registro de la compensación.
 Ningún helper ejecuta compensaciones en paralelo.
 
+En Go, una saga no tiene escudo propio. Si un paso de avance se ejecuta dentro de un
+[ámbito de cancelación](./cancel-and-terminate.md#cleanup-around-scope), llama a
+`Compensate` en un segundo ámbito con `Shielded: true`. De lo contrario, un workflow
+cancelado se detiene en la primera compensación y no se deshace nada.
+
 ## Compensar una reserva fallida {#compensate-a-failed-booking}
 
 Cada ejemplo reserva un vuelo y un hotel y cobra la tarjeta. Una compensación
-se registra después de que su paso de avance tenga éxito, así que un cobro
-fallido cancela el hotel y después el vuelo, y a continuación el workflow
-falla con el fallo del cobro.
+se registra después de que su paso de avance tenga éxito, así que una tarjeta
+rechazada cancela el hotel y después el vuelo, y a continuación el workflow falla con el
+fallo del cobro. La actividad tiene que informar de una tarjeta rechazada como
+[no reintentable](../defining-workflows/activities.md#portable-activity-failures). Si no, se
+reintenta y no se deshace nada.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -172,15 +179,12 @@ solicitud de cancelación, y después lo vuelve a lanzar. Llama tú mismo a
 `$saga->compensate($failure)` cuando captures el fallo en tu propio bloque
 `try`.
 
-Usa la misma configuración en todos los workers de una cola de tareas y activa
-`enableCooperativeCancellation` en todos antes de desplegar un workflow con
-ámbitos de cancelación. Un worker sin esa opción no puede ejecutar el ámbito, así que la tarea de
-workflow falla hasta que la toma un worker que sí la tiene.
+Usa la misma configuración en todos los workers de una cola de tareas.
 
 Un worker que se detiene, por ejemplo en un despliegue, termina primero la actividad en curso.
 Una segunda señal la interrumpe de inmediato, igual que el límite
-`shutdownTimeoutSeconds`. Ese intento cuenta entonces como fallido, así que da a las actividades
-una política de reintentos y haz que se puedan repetir sin riesgo.
+`shutdownTimeoutSeconds`. Ese intento cuenta entonces como fallido y la actividad se
+reintenta, así que haz que se pueda repetir sin riesgo.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -282,15 +286,14 @@ Las compensaciones se ejecutan en orden inverso al de registro, de una en una,
 porque un paso posterior suele depender de uno anterior: libera la asignación
 de asiento antes de cancelar el vuelo al que pertenece.
 
-Una compensación puede fallar. Su actividad se reintenta primero según su
-propia política de reintentos; si sigue fallando, los helpers de Go, PHP,
+Una compensación se reintenta hasta que sale bien, salvo que la limites o que su error no sea
+reintentable. Si falla definitivamente, los helpers de Go, PHP,
 Python, Rust y TypeScript se detienen y lanzan un fallo de compensación que nombra la
 compensación fallida y conserva el fallo original. Las compensaciones
 restantes, las anteriores, no se ejecutan, y el workflow falla con ese error
 salvo que lo capture. La opción `ContinueOnError` de Go ejecuta las
-compensaciones restantes e informa de todos los fallos. Da a las actividades de
-compensación una política de reintentos generosa y mantenlas idempotentes,
-para que un reintento, o un replay tras reiniciar un worker, sea seguro.
+compensaciones restantes e informa de todos los fallos. No limites los
+intentos de una compensación y mantenla idempotente.
 
 ## Pasos de avance con un resultado incierto {#uncertain-forward-outcomes}
 
@@ -342,7 +345,6 @@ completara, necesita su propio workflow:
 3. En ese workflow, ejecuta las actividades de compensación en orden inverso,
    cada una idempotente y con la clave del ID de negocio.
 
-Una cancelación que pueda llegar mientras el workflow de avance sigue en
-ejecución puede enviarse primero como una
-[solicitud de cancelación](./cancel-and-terminate.md#request-cancellation); si
-la ejecución ya se ha cerrado, inicia en su lugar el workflow de compensación.
+Si es posible que el workflow de avance siga en ejecución,
+[cancélalo](./cancel-and-terminate.md#cancel) primero. Si la ejecución ya se ha
+cerrado, inicia en su lugar el workflow de compensación.

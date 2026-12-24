@@ -23,8 +23,8 @@ import TabItem from '@theme/TabItem';
 進捗を記録し、試行を停止すべきかどうかを返します。数秒より長く実行されるアクティビティからは
 ハートビートを送り、そのアクティビティにハートビートタイムアウトを設定してください。そうすれば、
 クラッシュした Worker や停止した Worker に、長い start-to-close タイムアウトの終わりではなく、
-すぐに気づけます。そのとき試行を 1 回使ったことになるため、別の Worker に引き継がせたい場合は
-[リトライポリシー](../defining-workflows/activities.md#options)を設定してください。
+すぐに気づけます。その後、別の Worker が
+[再試行します](../defining-workflows/activities.md#options)。
 
 ## Server が記録するもの {#what-the-server-records}
 

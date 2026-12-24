@@ -46,6 +46,8 @@ Una ejecución cerrada también tiene un `closed_reason`:
 | `failed` | `failed` |
 | `timed_out` | `failed`: venció un [timeout de run o de ejecución](/docs/features/timeouts). |
 | `cancelled` | `cancelled` |
+| `cleanup_timed_out` | `cancelled`: se agotó el límite de tiempo de su limpieza. |
+| `cleanup_failed` | `cancelled`: su limpieza terminó con un error. La respuesta sobre la ejecución lo contiene en `cleanup_failure`. |
 | `terminated` | `terminated` |
 
 Una ejecución que continuó como nueva está `completed` con el motivo

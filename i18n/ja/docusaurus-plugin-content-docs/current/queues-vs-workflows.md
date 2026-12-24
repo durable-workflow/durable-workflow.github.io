@@ -484,7 +484,7 @@ try {
 
 ## ワークフローでは解決しないこと {#what-stays-your-job}
 
-- **アクティビティは、やはり冪等にする必要があります。** Worker がカードに課金し、報告する前に落ちると、上のリトライポリシーによって、その課金は別の Worker に渡されます。[ポリシーがなければ](./defining-workflows/activities.md#options)、カードには課金されているのに、アクティビティは失敗します。[アクティビティの実行 ID](./constraints/execution-guarantees.md#default-idempotency-surfaces) を冪等キーとして決済プロバイダーに渡してください。
+- **アクティビティは、やはり冪等にする必要があります。** Worker がカードに課金し、報告する前に落ちると、Server はその課金を別の Worker に渡します。[アクティビティの実行 ID](./constraints/execution-guarantees.md#default-idempotency-surfaces) を冪等キーとして決済プロバイダーに渡してください。
 - **ワークフローコードは決定的でなければなりません。** SDK はコードをリプレイして状態を再構築します。そのため、現在時刻の取得、乱数、ネットワーク呼び出しはアクティビティに書きます。[ワークフローの制約](./constraints/workflow-constraints.md)を参照してください。
 - **運用するサービスが一つ増えます。** [Server](./polyglot/server.md) とそのデータベースには、デプロイ、バックアップ、アップグレードが必要です。
 - **コードの変更には注意が必要です。** すでに進行中の実行は、新しいコードに対してリプレイされます。[バージョニング](./features/versioning.md)を参照してください。

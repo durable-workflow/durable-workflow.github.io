@@ -34,10 +34,9 @@ trabalha. Quando ele deixa de fazer isso, o Server age:
 | Uma atividade com tentativas restantes | Uma nova tentativa começa depois do intervalo de retentativa. |
 | Uma atividade sem tentativas restantes | A atividade falha com `lease_expired`. O workflow recebe o erro e falha se não o tratar. |
 
-Sem uma política de retentativa, uma atividade tem [uma única
-tentativa](../defining-workflows/activities.md#options), então a perda do worker
-a faz falhar. Um worker que cancela o próprio registro enquanto mantém uma
-atividade tem o mesmo efeito, com `worker_deregistered`.
+Sem um [limite](../defining-workflows/activities.md#options), uma atividade sempre tem
+tentativas restantes. Um worker que cancela o próprio registro enquanto mantém uma atividade
+tem o mesmo efeito de um worker perdido, com `worker_deregistered`.
 
 Dê a cada worker em execução seu próprio `worker_id`. Se um segundo
 processo registrar o mesmo ID, o primeiro perde suas tarefas de workflow, e o

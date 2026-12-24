@@ -38,8 +38,6 @@ Worker, що завершує workflow task, може заявити права 
 збірку worker, бажаний для worker TTL, останню подію історії, яку містить
 кеш, і метрики кешу worker. Server:
 
-- вимагає протокол worker `1.18` або новіший, інакше відхиляє завершення з
-  `409 portable_worker_affinity_protocol_floor_unavailable`;
 - вимагає, щоб worker зареєстрував можливість `sticky_execution` і позначив
   її як підтримувану у своєму маніфесті можливостей, інакше відхиляє з
   `409 worker_capability_not_supported`;

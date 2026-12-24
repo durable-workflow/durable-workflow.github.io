@@ -28,9 +28,9 @@ local o una conexión abierta con un dispositivo. El Server entrega la sesión a
 un solo worker a la vez y ofrece las actividades de la sesión solo a ese worker
 mientras su lease siga vigente.
 
-Una sesión no hace durable la memoria del proceso. Si se pierde el worker que
-la retiene, otro worker puede hacerse cargo de la sesión, y debe reconstruir lo
-que retenía el worker perdido.
+Una sesión no hace durable la memoria del proceso. Si el worker que la retiene
+se detiene o se pierde, otro worker puede hacerse cargo de la sesión, y debe
+reconstruir lo que retenía el primero.
 
 ## Qué registra y aplica el Server {#what-the-server-records-and-enforces}
 
@@ -51,7 +51,6 @@ registra con las opciones de la actividad:
 
 El Server ofrece la actividad de una sesión solo a un worker que:
 
-- usa la versión `1.8` o posterior del protocolo de workers;
 - registró la capacidad `worker_sessions` y la marcó como soportada en su
   manifiesto de capacidades;
 - sondea la cola de tareas de la sesión;
@@ -91,6 +90,7 @@ para cualquier actividad.
 | Una actividad de la sesión envía un heartbeat | Renueva el lease de la sesión y el lease del intento. |
 | `POST /api/worker/sessions/{sessionId}/heartbeat` | Renueva el lease de la sesión sin ninguna actividad. |
 | `DELETE /api/worker/sessions/{sessionId}` | Cierra la sesión. |
+| `DELETE` con `"reason": "worker_shutdown"` | La sesión pasa a `orphaned`, y otro worker puede hacerse cargo de ella enseguida. Si `allow_reacquire_after_failure` es false, se cierra definitivamente. |
 | El lease no se renueva a tiempo | La sesión pasa a `expired`. |
 | El registro del titular queda obsoleto o desaparece | La sesión pasa a `orphaned`. |
 | Se supera el TTL absoluto | La sesión termina con `ttl_expired`. |
@@ -112,7 +112,6 @@ estos motivos:
 
 | Motivo | Significado |
 | --- | --- |
-| `worker_sessions_unavailable` | El worker usa un protocolo anterior a `1.8`. |
 | `session_requirements_not_met` | Las capacidades del worker no cubren los requisitos de la sesión. |
 | `session_owned_by_another_worker` | Otro worker retiene un lease vigente. |
 | `session_missing` | No existe ninguna sesión y `create_if_missing` es false. |
@@ -126,8 +125,9 @@ estos motivos:
 
 La cancelación del workflow llega a una actividad de una sesión mediante la
 respuesta a su heartbeat, igual que para cualquier actividad; retener una
-sesión nunca permite a una actividad ignorarla. Un worker debe cerrar las
-sesiones que retiene antes de detenerse. Las actividades que siguen en
+sesión nunca permite a una actividad ignorarla. Cuando un worker se
+detiene, su SDK cierra sus sesiones con el motivo `worker_shutdown`, para que
+otro worker pueda hacerse cargo de ellas enseguida. Las actividades que siguen en
 ejecución terminan, fallan, se cancelan o vencen bajo sus propios leases de
 intento.
 

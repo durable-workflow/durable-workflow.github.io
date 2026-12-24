@@ -23,9 +23,8 @@ Antes de fazer a triagem de uma falha, tenha em mente o contrato de execução:
 
 - as tarefas de workflow se recuperam fazendo o replay do histórico
   confirmado;
-- uma atividade só roda de novo enquanto sua política de retentativa ainda tiver
-  tentativas, e
-  [sem uma política ela tem uma só](./defining-workflows/activities.md#options);
+- uma atividade roda de novo até dar certo, a menos que suas
+  [opções](./defining-workflows/activities.md#options) ou seu erro encerrem as retentativas;
 - um lease expirado não prova que o worker anterior nunca executou o efeito
   colateral.
 
@@ -55,10 +54,11 @@ o [redrive](#redrive) da execução com falha ou inicie uma nova.
 
 ## Tratamento de exceções {#handling-exceptions}
 
-Uma falha de atividade só chega ao código de workflow depois que sua política
-de retentativa se esgota, ou imediatamente quando a falha não admite
-retentativa. Cada exemplo captura a falha de uma atividade `orders.charge` e
-toma um caminho de acordo com seu tipo portátil.
+Uma falha de atividade só chega ao código de workflow quando a atividade não é mais tentada
+de novo: a falha não admite retentativa, ou as opções da atividade definem um limite. Por
+isso, `orders.charge` precisa informar um cartão recusado como uma falha que não admite
+retentativa. Cada exemplo captura essa falha e toma um caminho de acordo com seu tipo
+portátil.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

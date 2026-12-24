@@ -270,13 +270,15 @@ se passe :
 | `skip` | Ne démarre pas d’exécution ; enregistre le saut. Valeur par défaut. |
 | `buffer_one` | Retient un démarrage jusqu’à la clôture de l’exécution ouverte ; les déclenchements suivants sont sautés avec `buffer_full`. |
 | `buffer_all` | Retient chaque démarrage et les exécute l’un après l’autre, à mesure que chaque exécution se clôture. |
-| `cancel_other` | Annule l’exécution ouverte, puis démarre la nouvelle. |
+| `cancel_other` | Annule l’exécution ouverte, la laisse faire son nettoyage, puis démarre la nouvelle. |
 | `terminate_other` | Arrête de force l’exécution ouverte, puis démarre la nouvelle. |
 | `allow_all` | Démarre la nouvelle exécution dans tous les cas. |
 
-`cancel_other` et `terminate_other` clôturent immédiatement l’exécution
-ouverte avec la raison « Schedule overlap: cancel_other policy applied. » (ou
-`terminate_other`) ; consultez [Annuler et arrêter de force](./cancel-and-terminate.md).
+Avec `cancel_other`, le démarrage attend la clôture de l’exécution ouverte, 10 minutes
+au plus. Si la planification se déclenche de nouveau entre-temps, le démarrage le plus
+récent remplace celui qui attendait, lequel est enregistré comme ignoré.
+`terminate_other` clôture immédiatement l’exécution ouverte. Consultez
+[Annuler un workflow](./cancel-and-terminate.md).
 Le client Go nomme les politiques `client.ScheduleOverlapSkip`,
 `ScheduleOverlapBufferOne`, etc. ; les autres clients acceptent les chaînes.
 

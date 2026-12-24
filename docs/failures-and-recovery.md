@@ -22,8 +22,8 @@ import TabItem from '@theme/TabItem';
 Before you triage a failure, keep the execution contract in mind:
 
 - workflow tasks recover by replaying committed history;
-- an activity runs again only while its retry policy has attempts left, and
-  [without a policy it gets one](./defining-workflows/activities.md#options);
+- an activity runs again until it succeeds, unless its
+  [options](./defining-workflows/activities.md#options) or its error end the retries;
 - an expired lease isn't proof that the previous worker never ran the side
   effect.
 
@@ -52,10 +52,10 @@ a new one.
 
 ## Handling exceptions {#handling-exceptions}
 
-An activity failure reaches workflow code only after its retry policy is
-exhausted, or at once when the failure is non-retryable. Each example
-catches the failure of an `orders.charge` activity and branches on its
-portable type.
+An activity failure reaches workflow code only when the activity isn't tried
+again: the failure is non-retryable, or the activity's options set a limit. So
+`orders.charge` has to report a declined card as non-retryable. Each example
+catches this failure and branches on its portable type.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
