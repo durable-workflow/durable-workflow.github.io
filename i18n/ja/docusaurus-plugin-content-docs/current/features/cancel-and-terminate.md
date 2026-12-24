@@ -399,6 +399,8 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
+スコープの中のシールドでは、ステップをスコープからではなく `ctx` から開始してください。スコープのステップは、シールドの中でもスコープと一緒にキャンセルされます。
+
 </TabItem>
 </Tabs>
 

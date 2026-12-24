@@ -241,6 +241,9 @@ Cuando el Server responde que el intento debe detenerse, `ctx.signal` se
 aborta con un motivo `ActivityStopped`. Consulta
 [`ctx.heartbeat()`](https://typescript.durable-workflow.com/api/sdk/worker/ActivityContext/#heartbeat).
 
+El worker renueva por sí mismo el lease de la actividad, pero no mientras tu código
+bloquea el bucle de eventos. Por eso, traslada los cálculos largos a un worker thread.
+
 </TabItem>
 </Tabs>
 

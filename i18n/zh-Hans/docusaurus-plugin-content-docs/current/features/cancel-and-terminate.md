@@ -399,6 +399,8 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
+在作用域内的屏蔽中，请用 `ctx` 启动步骤，而不要用作用域。作用域的步骤会随作用域一起取消，在屏蔽中也是如此。
+
 </TabItem>
 </Tabs>
 

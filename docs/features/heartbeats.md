@@ -237,6 +237,9 @@ When the Server answers that the attempt must stop, `ctx.signal` aborts with
 an `ActivityStopped` reason. See
 [`ctx.heartbeat()`](https://typescript.durable-workflow.com/api/sdk/worker/ActivityContext/#heartbeat).
 
+The worker renews the activity's lease by itself, but not while your code blocks the
+event loop. So move long computations to a worker thread.
+
 </TabItem>
 </Tabs>
 
