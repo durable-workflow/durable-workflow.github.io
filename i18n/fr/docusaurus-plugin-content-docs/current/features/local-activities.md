@@ -259,10 +259,11 @@ délais d’expiration ont le même sens que pour une activité mise en file :
 | `schedule_to_close_timeout` | L’ensemble des tentatives et de leurs délais entre relances. |
 | `heartbeat_timeout` | L’intervalle entre deux heartbeats pendant une tentative. |
 
-Une politique de relance autorise au plus 100 tentatives. Sans politique,
-l’activité s’exécute une seule fois. Un échec qui épuise les tentatives
-parvient au code de workflow comme l’échec d’activité ordinaire du SDK, comme
-pour une activité mise en file ; consultez
+Contrairement à une activité ordinaire, une activité locale n’a qu’une tentative,
+sauf si sa politique de relance en prévoit davantage, car chaque relance fait
+attendre la tâche de workflow. Une politique autorise au plus 100 tentatives. Un
+échec qui épuise les tentatives parvient au code de workflow comme l’échec
+d’activité ordinaire du SDK, comme pour une activité mise en file ; consultez
 [Échecs et reprise](../failures-and-recovery.md#handling-exceptions).
 
 Sur le chemin en ligne, le worker attend le délai de chaque relance pendant

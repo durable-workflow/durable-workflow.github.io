@@ -228,6 +228,11 @@ faire démarrer plus tard. Consultez
 [Options d’activité selon le SDK](./defining-workflows/activities.md#options) pour les
 valeurs par défaut et les noms d’options de chaque SDK.
 
+**Quand une activité échoue sans cesse,** Waterline affiche à quelle tentative
+elle en est, sa dernière erreur et l’heure de la prochaine tentative.
+`GET /api/workflows/{id}` fournit ces informations dans `retrying_activities`. Une
+fois la cause corrigée, la tentative suivante réussit d’elle-même.
+
 Pour un budget de tentatives partagé entre workflows et files, combinez les
 limites de relance avec
 [les emplacements des workers et un disjoncteur applicatif](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).

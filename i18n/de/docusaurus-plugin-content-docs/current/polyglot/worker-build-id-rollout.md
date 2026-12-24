@@ -45,10 +45,10 @@ Im ersten Fall:
    `dw debug workflow <workflow-id>` ein fehlgeschlagenes Replay, und Waterline
    ebenso.
 
-Was ein Worker nicht rechtzeitig abschließt, übernimmt ein anderer. Eine
-Aktivität läuft nur dann erneut, wenn ihre
-[Wiederholungsrichtlinie](../defining-workflows/activities.md#options) einen
-weiteren Versuch erlaubt.
+Was ein Worker nicht rechtzeitig abschließt, übernimmt ein anderer. Eine Aktivität
+läuft erneut, es sei denn, ihre
+[Wiederholungsrichtlinie](../defining-workflows/activities.md#options) erlaubt
+keine weiteren Versuche.
 
 ## Alte Läufe auf alten Workern halten {#build-ids}
 

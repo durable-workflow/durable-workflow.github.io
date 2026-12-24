@@ -210,6 +210,8 @@ Server は、アクティビティのスケジュール時にスナップショ�
 既定値とオプション名については[SDK 間のアクティビティオプション](./defining-workflows/activities.md#options)を
 参照してください。
 
+**アクティビティが失敗し続ける場合、** Waterline には、何回目の試行か、最後のエラー、次の試行の時刻が表示されます。`GET /api/workflows/{id}` では、これらの情報が `retrying_activities` に入ります。原因を取り除けば、次の試行は自然に成功します。
+
 ワークフローとキューをまたいで試行の予算を共有するには、リトライの上限と
 [Worker スロットおよびアプリケーションのブレーカー](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets)を
 組み合わせてください。

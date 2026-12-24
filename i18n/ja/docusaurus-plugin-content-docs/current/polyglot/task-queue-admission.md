@@ -28,7 +28,7 @@ keywords:
 
 Worker は、自分のキューのタスクを Server に求めます。Server は、その Worker が実行できるタスクを一つ渡します。ワークフローまたはアクティビティの型がその Worker に登録されていて、[ビルド ID](./worker-build-id-rollout.md) が合っている必要があります。Worker はタスクを一定時間だけ保持し、作業中はその時間を延長します。
 
-Worker が落ちると、その時間が切れます。ワークフロータスクは別の Worker に渡ります。アクティビティは、[リトライポリシー](../defining-workflows/activities.md#options)が許せば、もう一度試行されます。
+Worker が落ちると、その時間が切れます。ワークフロータスクは別の Worker に渡ります。アクティビティは、[リトライポリシー](../defining-workflows/activities.md#options)で許された試行が残っていない場合を除き、もう一度試行されます。
 
 ## 同時に実行する数を制限する {#worker-slots}
 

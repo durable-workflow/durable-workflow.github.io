@@ -239,6 +239,9 @@ export const importChunksActivity = implementActivity(importChunks, async (ctx, 
 із причиною `ActivityStopped`. Див.
 [`ctx.heartbeat()`](https://typescript.durable-workflow.com/api/sdk/worker/ActivityContext/#heartbeat).
 
+Worker сам поновлює оренду activity, але не тоді, коли ваш код блокує цикл подій.
+Тому переносьте довгі обчислення до worker thread.
+
 </TabItem>
 </Tabs>
 

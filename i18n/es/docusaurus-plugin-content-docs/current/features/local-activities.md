@@ -256,11 +256,12 @@ mismo que para una actividad en cola:
 | `schedule_to_close_timeout` | Todos los intentos y sus esperas entre reintentos, en conjunto. |
 | `heartbeat_timeout` | El intervalo entre dos heartbeats durante un intento. |
 
-Una política de reintentos permite como máximo 100 intentos. Sin ella, la
-actividad se ejecuta una vez. Un fallo que agota los intentos llega al código
-de workflow como el fallo de actividad ordinario del SDK, igual que para una
-actividad en cola; consulta
-[Fallos y recuperación](../failures-and-recovery.md#handling-exceptions).
+A diferencia de una actividad ordinaria, una actividad local tiene un solo
+intento, salvo que su política de reintentos indique más, porque cada reintento
+deja esperando a la tarea de workflow. Una política permite como máximo 100
+intentos. Un fallo que agota los intentos llega al código de workflow como el
+fallo de actividad ordinario del SDK, igual que para una actividad en cola;
+consulta [Fallos y recuperación](../failures-and-recovery.md#handling-exceptions).
 
 En la ruta en línea, el worker espera la pausa de cada reintento mientras
 retiene la tarea de workflow, de modo que todo el calendario de reintentos debe

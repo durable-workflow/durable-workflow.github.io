@@ -37,9 +37,9 @@ worker, y su [ID de compilación](./worker-build-id-rollout.md) debe coincidir.
 El worker conserva la tarea durante un tiempo limitado y lo prolonga mientras
 trabaja.
 
-Si el worker deja de funcionar, ese tiempo se agota. Una tarea de workflow pasa
-a otro worker. Una actividad recibe otro intento si su [política de
-reintentos](../defining-workflows/activities.md#options) lo permite.
+Si el worker deja de funcionar, ese tiempo se agota. Una tarea de workflow pasa a
+otro worker. Una actividad recibe otro intento, salvo que su [política de
+reintentos](../defining-workflows/activities.md#options) no permita más.
 
 ## Limitar lo que se ejecuta a la vez {#worker-slots}
 

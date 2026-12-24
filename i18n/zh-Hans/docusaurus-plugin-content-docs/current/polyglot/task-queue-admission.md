@@ -28,7 +28,7 @@ keywords:
 
 Worker 向 Server 请求自己队列中的任务。Server 会给它一个它能运行的任务：该 Worker 必须注册了相应的工作流或活动类型，并且[构建 ID](./worker-build-id-rollout.md) 必须匹配。Worker 在有限的时间内持有任务，并在工作期间延长这段时间。
 
-如果 Worker 崩溃，这段时间就会耗尽。工作流任务会交给另一个 Worker。活动则在其[重试策略](../defining-workflows/activities.md#options)允许时再次尝试。
+如果 Worker 崩溃，这段时间就会耗尽。工作流任务会交给另一个 Worker。活动则会再次尝试，除非其[重试策略](../defining-workflows/activities.md#options)不允许更多尝试。
 
 ## 限制同时运行的数量 {#worker-slots}
 

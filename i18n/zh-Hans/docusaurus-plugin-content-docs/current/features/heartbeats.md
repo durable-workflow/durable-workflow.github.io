@@ -224,6 +224,8 @@ export const importChunksActivity = implementActivity(importChunks, async (ctx, 
 当 Server 应答该尝试必须停止时，`ctx.signal` 会以 `ActivityStopped` 原因中止。参见
 [`ctx.heartbeat()`](https://typescript.durable-workflow.com/api/sdk/worker/ActivityContext/#heartbeat)。
 
+Worker 会自行续订活动的租约，但代码阻塞事件循环时无法续订。因此，请将耗时较长的计算移到工作线程中。
+
 </TabItem>
 </Tabs>
 

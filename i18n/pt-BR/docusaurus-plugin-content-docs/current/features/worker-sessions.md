@@ -353,13 +353,12 @@ locais não podem usar roteamento por sessão. Consulte
 ## Reconstrua o estado após a perda do detentor {#rebuild-state-after-holder-loss}
 
 Quando o detentor desaparece no meio da sequência, as atividades que estavam
-rodando se comportam como quaisquer outras: seus leases expiram, o Server
-agenda outra tentativa se a
-[política de retentativa](../defining-workflows/activities.md#options) delas
-permitir e, caso contrário, as marca como falhas, e resultados atrasados são
-recusados. Os resultados já confirmados passam por
-replay sem executar a atividade de novo. Um novo detentor então assume a
-sessão e executa as atividades restantes.
+rodando se comportam como quaisquer outras: seus leases expiram, o Server agenda
+outra tentativa, a menos que a [política de
+retentativa](../defining-workflows/activities.md#options) delas não permita mais,
+e resultados atrasados são recusados. Os resultados já confirmados passam por
+replay sem executar a atividade de novo. Um novo detentor então assume a sessão e
+executa as atividades restantes.
 
 Escreva as atividades de sessão de modo que cada uma consiga reconstruir o
 recurso local a partir de uma entrada durável, como o ID do job ou uma URL,

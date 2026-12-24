@@ -360,13 +360,11 @@ peuvent pas utiliser le routage par session. Consultez
 
 ## Reconstruire l’état après la perte du détenteur {#rebuild-state-after-holder-loss}
 
-Quand le détenteur disparaît au milieu de la séquence, les activités en cours
-se comportent comme toutes les autres : leurs baux expirent, le Server planifie
-une autre tentative si leur
-[politique de relance](../defining-workflows/activities.md#options) le
-permet et les fait échouer sinon, et les résultats tardifs sont refusés. Les résultats déjà validés sont rejoués sans
-exécuter à nouveau l’activité. Un nouveau détenteur reprend ensuite la
-session et exécute les activités restantes.
+Quand le détenteur disparaît au milieu de la séquence, les activités en cours se comportent comme
+toutes les autres : leurs baux expirent, le Server planifie une autre tentative, sauf si leur
+[politique de relance](../defining-workflows/activities.md#options) n’en autorise plus, et les
+résultats tardifs sont refusés. Les résultats déjà validés sont rejoués sans exécuter à nouveau
+l’activité. Un nouveau détenteur reprend ensuite la session et exécute les activités restantes.
 
 Écrivez les activités de session de sorte que chacune puisse reconstruire la
 ressource locale à partir d’une entrée durable, comme l’ID de la tâche ou une

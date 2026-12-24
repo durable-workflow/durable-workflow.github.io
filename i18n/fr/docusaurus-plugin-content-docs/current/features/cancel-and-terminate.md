@@ -451,6 +451,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
+Dans un bouclier à l’intérieur d’une portée, démarrez les étapes avec `ctx`, et non avec la
+portée. Une étape de la portée est annulée avec elle, même dans un bouclier.
+
 </TabItem>
 </Tabs>
 

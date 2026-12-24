@@ -39,9 +39,10 @@ dans ce worker, et son [identifiant de build](./worker-build-id-rollout.md) doit
 correspondre. Le worker garde la tâche pendant un temps limité, qu’il prolonge
 tant qu’il travaille.
 
-Si le worker s’arrête brutalement, ce temps s’écoule. Une tâche de workflow
-passe alors à un autre worker. Une activité obtient une nouvelle tentative si sa
-[politique de relance](../defining-workflows/activities.md#options) le permet.
+Si le worker s’arrête brutalement, ce temps s’écoule. Une tâche de workflow passe
+alors à un autre worker. Une activité obtient une nouvelle tentative, sauf si sa
+[politique de relance](../defining-workflows/activities.md#options) n’en autorise
+plus.
 
 ## Limiter ce qui s’exécute en même temps {#worker-slots}
 

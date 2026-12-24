@@ -241,9 +241,7 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 
 `ctx.child()` приймає визначення workflow або wire-назву. Параметри також
 приймають `cancellationPolicy`, `retryPolicy`, `executionTimeoutSeconds`,
-`runTimeoutSeconds` і `timeoutCleanupSeconds`. Дочірньому workflow з
-`retryPolicy` потрібна можливість Server `child_workflow_retry_policy`, і без
-неї SDK відхиляє його ще до того, як щось надіслати. Див.
+`runTimeoutSeconds` і `timeoutCleanupSeconds`. Див.
 [`ctx.child()`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkflowContext/#child).
 
 </TabItem>
@@ -260,7 +258,9 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 | Політика повторних спроб | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | `retryPolicy` |
 | Тайм-аути виконання й запуску | `ExecutionTimeout`, `RunTimeout` | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
 
-Тривалості в Go — це значення `time.Duration` у цілих секундах.
+Тривалості в Go — це значення `time.Duration` у цілих секундах. На відміну від
+activity, дочірній workflow має одну спробу, якщо його політика повторних спроб не
+задає більше.
 
 ### Коли дочірній workflow завершується невдачею {#child-failures}
 

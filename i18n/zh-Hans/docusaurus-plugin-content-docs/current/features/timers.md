@@ -40,7 +40,7 @@ Worker 重启、Server 重启和部署之后继续存在，而且在等待期间
 
 定时器计入该运行的待触发定时器上限，默认为 2,000；
 参见[结构限制](../constraints/structural-limits.md#pending-activities-children-and-timers)。
-重放时，Worker 会把每个定时器与其已记录的事件进行匹配。修改定时器延迟或删除定时器的代码，
+重放时，Worker 会把每个定时器与其已记录的事件进行匹配。运行已经启动的定时器会保留其延迟，即使代码中的延迟已经修改。删除定时器的代码
 会让已经记录了该定时器的运行重放失败，因此请把这类修改放在[版本标记](./versioning.md)之后。
 
 ## 启动定时器 {#start-a-timer}

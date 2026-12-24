@@ -41,7 +41,8 @@ A step is an activity, a timer, a child workflow or a wait.
 | Change a field's type or unit | Add a field with a new name, and treat it as a rename. |
 | Add a field to an activity's result | Read it with a default. |
 | Add, remove, reorder or replace a step | [Use `patched()`](#example). |
-| Change how long a timer waits | Use `patched()`. |
+| Change a step's options, such as a timer's delay, a timeout, a retry policy or a task queue | Just change them. A step that a run has already started keeps its old options. |
+| Give a child workflow another workflow ID | Use `patched()`. |
 | Change what you pass to an activity | In Go, use `patched()`. In the other SDKs, a run that already passed the step keeps its recorded result. |
 | Change what an activity's input or result means | Add an activity with a new name, and choose between the two with `patched()`. |
 | Rewrite most of the workflow | [Use a new workflow type](#new-type). |

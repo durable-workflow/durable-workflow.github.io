@@ -446,6 +446,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
+Em um escudo dentro de um escopo, inicie as etapas com `ctx`, não com o escopo. Uma etapa do
+escopo é cancelada com ele, mesmo dentro de um escudo.
+
 </TabItem>
 </Tabs>
 

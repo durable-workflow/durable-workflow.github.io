@@ -358,13 +358,12 @@ Sitzung. Lokale Aktivitäten können kein Sitzungsrouting verwenden. Siehe
 
 Verschwindet der Halter mitten in der Folge, verhalten sich laufende Aktivitäten
 wie alle anderen: Ihre Leases laufen ab, der Server plant einen weiteren Versuch
-ein, wenn ihre
-[Wiederholungsrichtlinie](../defining-workflows/activities.md#options) einen
-erlaubt, und lässt sie andernfalls fehlschlagen. Verspätete Ergebnisse werden
-abgelehnt.
-Bereits festgeschriebene Ergebnisse werden erneut abgespielt, ohne die
-Aktivität erneut auszuführen. Ein neuer Halter übernimmt dann die Sitzung und
-führt die verbleibenden Aktivitäten aus.
+ein, es sei denn, ihre
+[Wiederholungsrichtlinie](../defining-workflows/activities.md#options) erlaubt
+keinen mehr. Verspätete Ergebnisse werden abgelehnt. Bereits festgeschriebene
+Ergebnisse werden erneut abgespielt, ohne die Aktivität erneut auszuführen. Ein
+neuer Halter übernimmt dann die Sitzung und führt die verbleibenden Aktivitäten
+aus.
 
 Schreiben Sie Sitzungsaktivitäten so, dass jede die lokale Ressource aus
 dauerhafter Eingabe wie der Job-ID oder einer URL neu aufbauen kann, wenn sie

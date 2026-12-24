@@ -44,9 +44,10 @@ at an exact instant.
 
 Timers are counted against the run's pending-timer limit, 2,000 by default;
 see [Structural Limits](../constraints/structural-limits.md#pending-activities-children-and-timers).
-On replay, the worker matches each timer against its recorded events. Code
-that changes a timer's delay or removes it fails replay of runs that already
-recorded it, so put such changes behind a [version marker](./versioning.md).
+On replay, the worker matches each timer against its recorded events. A timer
+that a run has already started keeps its delay when you change the delay in the
+code. Code that removes a timer fails replay of runs that already recorded it, so
+put such a change behind a [version marker](./versioning.md).
 
 ## Start a timer {#start-a-timer}
 

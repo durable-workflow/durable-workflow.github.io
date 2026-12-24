@@ -46,8 +46,8 @@ En el primer caso:
    también.
 
 Otro worker se hace cargo de lo que un worker no termina a tiempo. Una actividad
-solo vuelve a ejecutarse si su [política de
-reintentos](../defining-workflows/activities.md#options) permite otro intento.
+vuelve a ejecutarse, salvo que su [política de
+reintentos](../defining-workflows/activities.md#options) no permita más intentos.
 
 ## Mantener las ejecuciones antiguas en los workers antiguos {#build-ids}
 

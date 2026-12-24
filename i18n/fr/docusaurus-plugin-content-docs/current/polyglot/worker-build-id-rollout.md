@@ -45,9 +45,9 @@ Dans le premier cas :
    `dw debug workflow <workflow-id>` montre une relecture en échec, et Waterline
    aussi.
 
-Un autre worker reprend ce qu’un worker ne termine pas à temps. Une activité ne
-s’exécute à nouveau que si sa [politique de
-relance](../defining-workflows/activities.md#options) permet une nouvelle
+Un autre worker reprend ce qu’un worker ne termine pas à temps. Une activité
+s’exécute à nouveau, sauf si sa [politique de
+relance](../defining-workflows/activities.md#options) n’autorise plus de
 tentative.
 
 ## Garder les anciennes exécutions sur les anciens workers {#build-ids}

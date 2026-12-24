@@ -43,7 +43,8 @@ Une étape est une activité, un temporisateur, un workflow enfant ou une attent
 | Changer le type ou l’unité d’un champ | Ajoutez un champ avec un nouveau nom et procédez comme pour un renommage. |
 | Ajouter un champ au résultat d’une activité | Lisez-le avec une valeur par défaut. |
 | Ajouter, supprimer, réordonner ou remplacer une étape | [Utilisez `patched()`](#example). |
-| Changer la durée d’attente d’un temporisateur | Utilisez `patched()`. |
+| Changer les options d’une étape, comme le délai d’un temporisateur, une limite de temps, une politique de relance ou une file de tâches | Changez-les simplement. Une étape qu’une exécution a déjà démarrée garde ses anciennes options. |
+| Donner un autre ID de workflow à un workflow enfant | Utilisez `patched()`. |
 | Changer ce que vous passez à une activité | En Go, utilisez `patched()`. Dans les autres SDK, une exécution qui a déjà dépassé l’étape garde son résultat enregistré. |
 | Changer le sens de l’entrée ou du résultat d’une activité | Ajoutez une activité avec un nouveau nom et choisissez entre les deux avec `patched()`. |
 | Réécrire la plus grande partie du workflow | [Utilisez un nouveau type de workflow](#new-type). |
