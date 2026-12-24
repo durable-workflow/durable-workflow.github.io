@@ -123,9 +123,11 @@ additive_minor_breaking_major allows additive changes in minor releases.
 Removals, renames, type narrowings, and semantic changes require a major
 release and should use a parallel route or field where practical.
 
-parallel_primitive_only governs frozen wire formats. A breaking shape must be
-introduced under a new event type, command type, or schema identifier while
-the original remains decodable.
+parallel_primitive_only governs recorded shapes, such as history events. A field
+may be added in any release. It may be removed in a minor release if the SDKs
+that the Server version requires no longer read it and the release notes name it.
+Changing what a field means is always a break: it needs a new field, event type,
+command type, or schema identifier.
 
 experimental_any_release applies only to explicitly experimental
 specifications and allows change in any release.

@@ -102,7 +102,7 @@ Dieses Schema umfasst GET /api/cluster/info: Serveridentität und Build, Fähigk
 
 additive_minor_breaking_major erlaubt additive Änderungen in Nebenversionen. Entfernen, Umbenennen, Einschränken von Typen und semantische Änderungen erfordern eine Hauptversion und sollten, soweit praktikabel, eine parallele Route oder ein paralleles Feld verwenden.
 
-parallel_primitive_only gilt für eingefrorene Übertragungsformate. Eine inkompatible Struktur muss unter einem neuen Ereignistyp, Befehlstyp oder einer neuen Schemakennung eingeführt werden. Die ursprüngliche Struktur bleibt dekodierbar.
+parallel_primitive_only gilt für aufgezeichnete Strukturen wie Historienereignisse. Ein Feld darf in jeder Version hinzukommen. In einer Minor-Version darf es entfallen, wenn die SDKs, die diese Server-Version voraussetzt, es nicht mehr lesen und die Versionshinweise es nennen. Die Bedeutung eines Feldes zu ändern ist immer ein Bruch: Dafür braucht es ein neues Feld, einen neuen Ereignistyp, Befehlstyp oder eine neue Schemakennung.
 
 experimental_any_release gilt nur für ausdrücklich experimentelle Spezifikationen und erlaubt Änderungen in jeder Veröffentlichung.
 
