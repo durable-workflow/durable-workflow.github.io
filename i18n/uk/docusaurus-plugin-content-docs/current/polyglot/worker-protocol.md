@@ -733,6 +733,7 @@ query надходить до воркера, який і вирішує. Інш
 | `fail` | Запис failure activity з необов'язковими `failure.details` із codec |
 | `status` | Перевірка liveness та стану cancellation без поновлення lease |
 | `heartbeat` | Подовження lease та повідомлення необов'язкового прогресу |
+| `renew-lease` | Подовження lease без повідомлення прогресу |
 
 Відповіді heartbeat activity містять `can_continue` та `cancel_requested`,
 щоб довготривалі activities могли реагувати на запити скасування.
@@ -754,6 +755,12 @@ query надходить до воркера, який і вирішує. Інш
 ```
 
 Server відхиляє поле `worker_id` або вкладений об'єкт `progress` з `422` і `reason: "unsupported_request_field"`.
+
+`POST /api/worker/activity-tasks/{task_id}/renew-lease` приймає `lease_owner`,
+`activity_attempt_id` і `registration_token`. Lease закінчується в момент
+`lease_expires_at`: типово через п'ять хвилин, а під час очищення скасованого
+запуску через 10 секунд. Подовжуйте його раніше, поки activity виконується.
+Інакше Server запустить activity ще раз.
 
 `POST /api/worker/activity-tasks/{task_id}/fail` передає те саме обмеження
 й розміщує failure в об'єкті `failure`. Native Server читає лише `failure`;

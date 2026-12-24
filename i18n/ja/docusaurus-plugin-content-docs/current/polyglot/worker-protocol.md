@@ -525,6 +525,7 @@ Server は各シグナルを一度だけ適用します。ワークフローが�
 | `fail` | 任意のコーデックタグ付き `failure.details` とともに失敗を記録 |
 | `status` | リースを更新せず生存・キャンセル状態を確認 |
 | `heartbeat` | リースを延長し任意の進捗を報告 |
+| `renew-lease` | 進捗を報告せずにリースを延長 |
 
 ハートビート応答は `can_continue` と `cancel_requested` を含み、長時間のアクティビティがキャンセル要求に対応できます。実行単位のキャンセル・終了コマンドがリース中アクティビティを停止すると、ハートビート、完了、失敗のレスポンスは `run_closed_reason` と `run_closed_at` も含みます。
 
@@ -542,6 +543,8 @@ Server は各シグナルを一度だけ適用します。ワークフローが�
 ```
 
 Server は、`worker_id` フィールドや入れ子の `progress` オブジェクトを `422` と `reason: "unsupported_request_field"` で拒否します。
+
+`POST /api/worker/activity-tasks/{task_id}/renew-lease` は `lease_owner`、`activity_attempt_id`、`registration_token` を受け取ります。リースは `lease_expires_at` に終わります。既定では 5 分後、キャンセルされた実行のクリーンアップでは 10 秒後です。アクティビティの実行中は、その前に延長してください。延長しないと、Server がアクティビティをもう一度開始します。
 
 `POST /api/worker/activity-tasks/{task_id}/fail` も同じフェンスを送り、失敗内容を `failure` オブジェクトに入れます。Native Server は `failure` だけを読み、最上位の `message`、`exception_type`、`non_retryable` メンバーは無視します。
 

@@ -749,6 +749,7 @@ les tâches d'activité :
 | `fail` | Enregistrer l'échec de l'activité avec des `failure.details` facultatifs étiquetés par codec |
 | `status` | Vérifier la présence et l'état d'annulation sans renouveler le bail |
 | `heartbeat` | Prolonger le bail et signaler une progression facultative |
+| `renew-lease` | Prolonger le bail sans signaler de progression |
 
 Les réponses de heartbeat d'activité incluent `can_continue` et
 `cancel_requested`, permettant aux activités longues de réagir aux demandes
@@ -770,6 +771,12 @@ d'échec incluent aussi `run_closed_reason` et `run_closed_at`.
 ```
 
 Le Server refuse un champ `worker_id` ou un objet `progress` imbriqué avec `422` et `reason: "unsupported_request_field"`.
+
+`POST /api/worker/activity-tasks/{task_id}/renew-lease` prend `lease_owner`,
+`activity_attempt_id` et `registration_token`. Un bail se termine à
+`lease_expires_at` : après cinq minutes par défaut, ou après 10 secondes dans le
+nettoyage d'une exécution annulée. Renouvelez-le avant, tant que l'activité
+s'exécute. Sinon, le Server relance l'activité.
 
 `POST /api/worker/activity-tasks/{task_id}/fail` porte la même barrière et
 place l'échec dans un objet `failure`. Native Server lit uniquement

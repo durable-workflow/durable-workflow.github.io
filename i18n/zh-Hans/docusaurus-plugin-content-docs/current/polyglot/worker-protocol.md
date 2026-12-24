@@ -525,6 +525,7 @@ Server 对每个信号只应用一次。如果工作流为它声明了处理器�
 | `fail` | 记录活动失败，可附带有编解码器标签的 `failure.details` |
 | `status` | 检查存活与取消状态，不续租 |
 | `heartbeat` | 延长租约，并报告可选进度 |
+| `renew-lease` | 延长租约，但不报告进度 |
 
 活动心跳响应包含 `can_continue` 和 `cancel_requested` 字段，让长时间运行的活动能够响应取消请求。运行级取消或终止命令停止已租用活动时，心跳、完成和失败响应还包含 `run_closed_reason` 和 `run_closed_at`。
 
@@ -542,6 +543,8 @@ Server 对每个信号只应用一次。如果工作流为它声明了处理器�
 ```
 
 Server 会以 `422` 和 `reason: "unsupported_request_field"` 拒绝 `worker_id` 字段或嵌套的 `progress` 对象。
+
+`POST /api/worker/activity-tasks/{task_id}/renew-lease` 接受 `lease_owner`、`activity_attempt_id` 和 `registration_token`。租约在 `lease_expires_at` 结束：默认为五分钟后，在已取消运行的清理过程中为 10 秒后。活动执行期间，请在此之前续订。否则 Server 会再次启动该活动。
 
 `POST /api/worker/activity-tasks/{task_id}/fail` 携带相同的栅栏，并将失败信息放在 `failure` 对象中。Native Server 只读取 `failure`；顶层的 `message`、`exception_type` 或 `non_retryable` 成员会被忽略。
 

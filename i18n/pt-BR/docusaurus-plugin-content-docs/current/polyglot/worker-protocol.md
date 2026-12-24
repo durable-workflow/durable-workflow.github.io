@@ -727,6 +727,7 @@ O contrato `ActivityTaskBridge` define como um worker externo interage com taref
 | `fail` | Registra falha de atividade com `failure.details` opcional com tag de codec |
 | `status` | Verifica liveness e cancelamento sem renovar o lease |
 | `heartbeat` | Estende o lease e informa progresso opcional |
+| `renew-lease` | Estende o lease sem informar progresso |
 
 Respostas de heartbeat incluem `can_continue` e `cancel_requested`, permitindo
 a atividades longas reagir a solicitações de cancelamento. Quando cancelar
@@ -747,6 +748,12 @@ heartbeat, conclusão e falha também incluem `run_closed_reason` e `run_closed_
 ```
 
 O Server recusa um campo `worker_id` ou um objeto `progress` aninhado com `422` e `reason: "unsupported_request_field"`.
+
+`POST /api/worker/activity-tasks/{task_id}/renew-lease` recebe `lease_owner`,
+`activity_attempt_id` e `registration_token`. Um lease termina em
+`lease_expires_at`: após cinco minutos por padrão, ou após 10 segundos na
+limpeza de uma execução cancelada. Renove-o antes disso enquanto a atividade
+roda. Caso contrário, o Server inicia a atividade de novo.
 
 `POST /api/worker/activity-tasks/{task_id}/fail` leva a mesma barreira e coloca
 a falha em um objeto `failure`. O Native Server lê apenas `failure`; membros

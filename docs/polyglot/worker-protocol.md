@@ -753,6 +753,7 @@ The `ActivityTaskBridge` contract defines how an external worker interacts with 
 | `fail` | Record activity failure, with optional codec-tagged `failure.details` |
 | `status` | Check liveness and cancellation state without renewing the lease |
 | `heartbeat` | Extend the lease and report optional progress |
+| `renew-lease` | Extend the lease without reporting progress |
 
 Activity heartbeat responses include `can_continue` and `cancel_requested`
 fields, allowing long-running activities to respond to cancellation requests.
@@ -780,6 +781,12 @@ the body:
 
 The Server refuses a `worker_id` field or a nested `progress` object
 with `422` and `reason: "unsupported_request_field"`.
+
+`POST /api/worker/activity-tasks/{task_id}/renew-lease` takes `lease_owner`,
+`activity_attempt_id` and `registration_token`. A lease ends at
+`lease_expires_at`: after five minutes by default, or after 10 seconds in the
+cleanup of a cancelled run. Renew it before that while the activity runs.
+Otherwise the Server starts the activity again.
 
 `POST /api/worker/activity-tasks/{task_id}/fail` carries the same fence and
 puts the failure in a `failure` object. Native Server reads only `failure`;

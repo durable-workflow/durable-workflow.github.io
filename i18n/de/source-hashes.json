@@ -65,7 +65,7 @@
   "polyglot/typescript.md": "b659afcb4932dc45ce27a474088904b5c0c41904283d6812cd58b9de5c77213b",
   "polyglot/visibility-query-language.md": "d1b67ce280b9c327b880a874048342e5635188cde99fb5db21d6711e6f96b027",
   "polyglot/worker-build-id-rollout.md": "9df8a786abd3cdbd1279d3d8ad13bc56be34367a1c6a73e6348c6810a62b8b0e",
-  "polyglot/worker-protocol.md": "1b96bfd921d586ffd9d1f4d9bbe55e72dc5b428a7590def48b9cbd8237a661a1",
+  "polyglot/worker-protocol.md": "c68866f4b16053e6cdd262abb6dc46ed9ce4786a064088c64fbea1a054957231",
   "polyglot/workflow-streams.md": "b24e45b2fb77279621588c5b0a740dc961f9d694a0157c58ea303a763280690d",
   "polyglot/workflow-task-commands.md": "cb376cb73d1699768b0c30705d0ae89bd24de52900de582de720ed2ef9483bfe",
   "queues-vs-workflows.md": "e3e2e7418f073e763d5001e798e9734f8da80db52fe0151d90eb60745b1593fa",
@@ -76,5 +76,5 @@
   "testing.md": "d1f6916b28b2e4bcad8554d29baf5409ce12e1d3a60106989ce8705a6b61a645",
   "workflow-patterns.md": "f7154873ce1f94fe8383e6cfeada55e5f039648e5acefc40eb71b3f54a77f798",
   "second-workflow.md": "9ace96f5e3dfe84621d77a8599437324d47fda3d21b6c0d4b4fd66eae2c56e73",
-  "polyglot/worker-without-sdk.md": "da6080453425bcf2aa9f1052aff05a4eb769635ccef27965f44cd4e42b07025e"
+  "polyglot/worker-without-sdk.md": "2bfe1338268027af3c897480dede3e769d78c96214e410171ea79b8de8273d1b"
 }

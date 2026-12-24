@@ -713,6 +713,7 @@ Der Vertrag `ActivityTaskBridge` definiert die Interaktion externer Worker mit A
 | `fail` | Aktivitätsfehler mit optionalem Codec-getaggtem `failure.details` aufzeichnen |
 | `status` | Lebendigkeit und Abbruchzustand ohne Lease-Erneuerung prüfen |
 | `heartbeat` | Lease verlängern und optional Fortschritt melden |
+| `renew-lease` | Lease verlängern, ohne Fortschritt zu melden |
 
 Aktivitäts-Heartbeat-Antworten enthalten `can_continue` und `cancel_requested`,
 damit lang laufende Aktivitäten auf Abbruchanfragen reagieren können.
@@ -734,6 +735,12 @@ enthalten Heartbeat-, Abschluss- und Fehlerantworten zusätzlich
 ```
 
 Der Server lehnt ein Feld `worker_id` oder ein verschachteltes `progress`-Objekt mit `422` und `reason: "unsupported_request_field"` ab.
+
+`POST /api/worker/activity-tasks/{task_id}/renew-lease` erwartet `lease_owner`,
+`activity_attempt_id` und `registration_token`. Eine Lease endet zum Zeitpunkt
+`lease_expires_at`: standardmäßig nach fünf Minuten, beim Aufräumen eines
+abgebrochenen Laufs nach 10 Sekunden. Verlängern Sie sie vorher, solange die
+Aktivität läuft. Sonst startet der Server die Aktivität noch einmal.
 
 `POST /api/worker/activity-tasks/{task_id}/fail` trägt dieselbe Abgrenzung und
 legt den Fehler in ein `failure`-Objekt. Native Server liest nur `failure`;

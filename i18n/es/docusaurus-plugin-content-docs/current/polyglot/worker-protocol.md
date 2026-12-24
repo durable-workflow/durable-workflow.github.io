@@ -525,6 +525,7 @@ Utiliza `reason: "rejected_unknown_query"` si no hay manejador coincidente; quie
 | `fail` | Registrar fallo, con `failure.details` opcional etiquetado con códec |
 | `status` | Comprobar actividad y cancelación sin renovar la lease |
 | `heartbeat` | Ampliar la lease e informar opcionalmente del progreso |
+| `renew-lease` | Ampliar la lease sin informar del progreso |
 
 Los latidos de actividad incluyen `can_continue` y `cancel_requested` para responder a cancelaciones en actividades largas. Si cancelar o terminar una ejecución detiene una actividad con lease, las respuestas de latido, finalización y fallo también incluyen `run_closed_reason` y `run_closed_at`.
 
@@ -542,6 +543,8 @@ Los latidos de actividad incluyen `can_continue` y `cancel_requested` para respo
 ```
 
 El Server rechaza un campo `worker_id` o un objeto `progress` anidado con `422` y `reason: "unsupported_request_field"`.
+
+`POST /api/worker/activity-tasks/{task_id}/renew-lease` recibe `lease_owner`, `activity_attempt_id` y `registration_token`. Una lease termina en `lease_expires_at`: a los cinco minutos de forma predeterminada, o a los 10 segundos en la limpieza de una ejecución cancelada. Renuévala antes mientras la actividad se ejecuta. De lo contrario, el Server inicia la actividad otra vez.
 
 `POST /api/worker/activity-tasks/{task_id}/fail` lleva la misma barrera y pone el fallo en un objeto `failure`. Native Server solo lee `failure`; los miembros `message`, `exception_type` o `non_retryable` de nivel superior se ignoran.
 
