@@ -262,12 +262,15 @@ Geschrieben, wenn der Lauf als abgebrochen schließt: direkt nach
 
 Nutzlast: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
 `failure_category`, `closed_reason`, `exception_type: "workflow_cancelled"`,
-`message` und optional `reason`. `closed_reason` ist `cancelled` oder, wenn das
-Zeitlimit abgelaufen war, `cleanup_timed_out`. Ein Schließen nach dem Aufräumen ergänzt
+`message` und optional `reason`. `closed_reason` ist `cancelled`,
+`cleanup_timed_out`, wenn das Zeitlimit abgelaufen war, oder `cleanup_failed`, wenn
+das Aufräumen mit einem Fehler endete. Ein Schließen nach dem Aufräumen ergänzt
 `cancellation_cleanup` mit `request_id`, `outcome` (`completed`,
-`deadline_expired`, `not_delivered` oder `unavailable`),
+`deadline_expired`, `failed`, `not_delivered` oder `unavailable`),
 `cleanup_deadline_at`, `delivery_history_event_id`, `delivery_sequence` und
-`finished_at`.
+`finished_at`. Beim Ergebnis `failed` kommt `failure` hinzu, mit `type` und
+`message` des Fehlers und, wenn eine Aktivität ihn verursacht hat,
+`activity_execution_id`, `activity_type` und `sequence`.
 
 ### `TerminateRequested` {#terminaterequested}
 
@@ -881,6 +884,7 @@ Geschrieben im Elternlauf, wenn ein Kindlauf abgebrochen wird. Gibt dem
 Elternlauf einen Workflow-Task.
 
 Nutzlast: wie bei `ChildRunFailed`.
+`closed_reason` ist der Grund des Kindlaufs selbst, zum Beispiel `cleanup_failed`.
 
 ### `ChildRunTerminated` {#childrunterminated}
 

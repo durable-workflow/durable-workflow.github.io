@@ -249,12 +249,15 @@ when the cleanup has ended. Closes the run.
 
 Payload: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
 `failure_category`, `closed_reason`, `exception_type: "workflow_cancelled"`,
-`message` and optional `reason`. `closed_reason` is `cancelled`, or
-`cleanup_timed_out` when the time limit was over. A close after a cleanup adds
+`message` and optional `reason`. `closed_reason` is `cancelled`,
+`cleanup_timed_out` when the time limit was over, or `cleanup_failed` when the
+cleanup ended with an error. A close after a cleanup adds
 `cancellation_cleanup` with `request_id`, `outcome` (`completed`,
-`deadline_expired`, `not_delivered` or `unavailable`),
+`deadline_expired`, `failed`, `not_delivered` or `unavailable`),
 `cleanup_deadline_at`, `delivery_history_event_id`, `delivery_sequence` and
-`finished_at`.
+`finished_at`. With the outcome `failed`, it also has `failure` with the
+error's `type` and `message` and, if an activity caused it,
+`activity_execution_id`, `activity_type` and `sequence`.
 
 ### `TerminateRequested` {#terminaterequested}
 
@@ -851,6 +854,7 @@ Written in the parent when a child run is cancelled. Gives the parent a
 workflow task.
 
 Payload: as `ChildRunFailed`.
+`closed_reason` is the child's own, for example `cleanup_failed`.
 
 ### `ChildRunTerminated` {#childrunterminated}
 

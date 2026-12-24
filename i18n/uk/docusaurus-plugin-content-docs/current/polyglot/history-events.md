@@ -250,12 +250,15 @@ run.
 
 Payload: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
 `failure_category`, `closed_reason`, `exception_type: "workflow_cancelled"`,
-`message` і необов'язковий `reason`. `closed_reason` дорівнює `cancelled` або, якщо
-час вийшов, `cleanup_timed_out`. Закриття після очищення додає
+`message` і необов'язковий `reason`. `closed_reason` дорівнює `cancelled`,
+`cleanup_timed_out`, якщо час вийшов, або `cleanup_failed`, якщо очищення
+завершилося помилкою. Закриття після очищення додає
 `cancellation_cleanup` з `request_id`, `outcome` (`completed`,
-`deadline_expired`, `not_delivered` або `unavailable`),
+`deadline_expired`, `failed`, `not_delivered` або `unavailable`),
 `cleanup_deadline_at`, `delivery_history_event_id`, `delivery_sequence` і
-`finished_at`.
+`finished_at`. З результатом `failed` там є також `failure` з `type` і
+`message` помилки та, якщо її спричинила activity, `activity_execution_id`,
+`activity_type` і `sequence`.
 
 ### `TerminateRequested` {#terminaterequested}
 
@@ -853,6 +856,7 @@ Payload: спільні члени child, `child_run_number`, `child_status`,
 батьківському run workflow task.
 
 Payload: як у `ChildRunFailed`.
+`closed_reason` — це причина самого child run, наприклад `cleanup_failed`.
 
 ### `ChildRunTerminated` {#childrunterminated}
 

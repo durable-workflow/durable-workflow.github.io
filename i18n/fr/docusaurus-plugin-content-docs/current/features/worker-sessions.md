@@ -29,8 +29,8 @@ Server confie la session à un seul worker à la fois et ne propose les
 activités de la session qu’à ce worker tant que son bail tient.
 
 Une session ne rend pas la mémoire du processus durable. Si le worker qui la
-détient est perdu, un autre worker peut reprendre la session, et il doit
-reconstruire ce que détenait le worker perdu.
+détient s’arrête ou est perdu, un autre worker peut reprendre la session, et il
+doit reconstruire ce que détenait le premier.
 
 ## Ce que le Server enregistre et fait respecter {#what-the-server-records-and-enforces}
 
@@ -92,6 +92,7 @@ supplantée est refusé comme pour toute activité.
 | Une activité de la session envoie un heartbeat | Renouvelle le bail de session et le bail de la tentative. |
 | `POST /api/worker/sessions/{sessionId}/heartbeat` | Renouvelle le bail de session sans activité. |
 | `DELETE /api/worker/sessions/{sessionId}` | Ferme la session. |
+| `DELETE` avec `"reason": "worker_shutdown"` | La session devient `orphaned`, et un autre worker peut la reprendre aussitôt. Si `allow_reacquire_after_failure` vaut false, elle est fermée définitivement. |
 | Le bail n’est pas renouvelé à temps | La session devient `expired`. |
 | L’enregistrement du détenteur devient obsolète ou disparaît | La session devient `orphaned`. |
 | Le TTL absolu est dépassé | La session se termine avec `ttl_expired`. |
@@ -127,8 +128,9 @@ l’une de ces raisons :
 
 L’annulation du workflow atteint une activité d’une session par la réponse à
 son heartbeat, comme pour toute activité ; détenir une session ne permet
-jamais à une activité de l’ignorer. Un worker doit fermer les sessions qu’il
-détient avant de s’arrêter. Les activités encore en cours se terminent,
+jamais à une activité de l’ignorer. Quand un worker s’arrête, son SDK ferme
+ses sessions avec la raison `worker_shutdown`, afin qu’un autre worker puisse les
+reprendre aussitôt. Les activités encore en cours se terminent,
 échouent, sont annulées ou expirent selon leurs propres baux de tentative.
 
 ## Exécuter des activités dans une session {#run-activities-in-a-session}

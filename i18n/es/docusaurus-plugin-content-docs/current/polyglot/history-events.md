@@ -263,12 +263,15 @@ ejecución.
 
 Carga útil: `workflow_instance_id`, `workflow_run_id`, `failure_id`,
 `failure_category`, `closed_reason`, `exception_type: "workflow_cancelled"`,
-`message` y `reason` opcional. `closed_reason` es `cancelled`, o
-`cleanup_timed_out` si se agotó el límite de tiempo. Un cierre tras una limpieza añade
+`message` y `reason` opcional. `closed_reason` es `cancelled`,
+`cleanup_timed_out` si se agotó el límite de tiempo, o `cleanup_failed` si la
+limpieza terminó con un error. Un cierre tras una limpieza añade
 `cancellation_cleanup` con `request_id`, `outcome` (`completed`,
-`deadline_expired`, `not_delivered` o `unavailable`),
+`deadline_expired`, `failed`, `not_delivered` o `unavailable`),
 `cleanup_deadline_at`, `delivery_history_event_id`, `delivery_sequence` y
-`finished_at`.
+`finished_at`. Con el resultado `failed` lleva también `failure`, con `type` y
+`message` del error y, si lo causó una actividad, `activity_execution_id`,
+`activity_type` y `sequence`.
 
 ### `TerminateRequested` {#terminaterequested}
 
@@ -876,6 +879,7 @@ Se escribe en el padre cuando se cancela una ejecución hija. Da al padre una
 tarea de workflow.
 
 Carga útil: como `ChildRunFailed`.
+`closed_reason` es el de la propia ejecución hija, por ejemplo `cleanup_failed`.
 
 ### `ChildRunTerminated` {#childrunterminated}
 

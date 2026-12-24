@@ -188,6 +188,9 @@ workflow.
 - **Il peut utiliser toutes les étapes** qu’un workflow peut utiliser autrement, sauf
   continue-as-new. Celui-ci termine le workflow en `cancelled`, et aucune nouvelle
   exécution ne démarre.
+- **S’il échoue,** le workflow se termine quand même en `cancelled`, avec la raison
+  `cleanup_failed`. L’erreur figure dans son dernier événement, dans Waterline et dans la
+  réponse de l’API. Vous voyez ainsi, par exemple, qu’un remboursement a été refusé.
 
 Une [saga](./sagas.md) exécute d’elle-même ses étapes de compensation de cette
 façon.

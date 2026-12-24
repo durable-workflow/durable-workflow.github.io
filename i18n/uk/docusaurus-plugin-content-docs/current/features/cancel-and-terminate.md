@@ -187,6 +187,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
   працює далі.
 - **Воно може використовувати будь-який крок,** доступний workflow в інший час, крім
   continue-as-new. Він завершує workflow як `cancelled`, і новий запуск не починається.
+- **Якщо воно зазнає невдачі,** workflow усе одно завершується як `cancelled`, із причиною
+  `cleanup_failed`. Помилка є в його останній події, у Waterline і у відповіді API. Так ви
+  бачите, наприклад, що повернення коштів відхилено.
 
 [Saga](./sagas.md) сама виконує свої кроки компенсації саме так.
 

@@ -25,8 +25,8 @@ Worker 会话在一个 Worker 上运行一系列活动。当多个活动步骤�
 请使用会话：加载到 GPU 内存中的模型、下载到本地磁盘的文件，或者一个到设备的打开连接。
 Server 每次只把会话交给一个 Worker，并且在其租约有效期间，只把该会话的活动提供给这个 Worker。
 
-会话并不会让进程内存变得持久。如果持有会话的 Worker 丢失，另一个 Worker 可以接管该会话，
-并且必须重建丢失的 Worker 所持有的东西。
+会话并不会让进程内存变得持久。如果持有会话的 Worker 停止或丢失，另一个 Worker 可以接管该会话，
+并且必须重建前一个 Worker 所持有的东西。
 
 ## Server 记录和强制执行什么 {#what-the-server-records-and-enforces}
 
@@ -76,6 +76,7 @@ Server 会以 `worker_not_registered` 拒绝该请求；当会话的队列不是
 | 会话中的某个活动发送心跳 | 续租会话租约和尝试租约。 |
 | `POST /api/worker/sessions/{sessionId}/heartbeat` | 在没有活动的情况下续租会话租约。 |
 | `DELETE /api/worker/sessions/{sessionId}` | 关闭该会话。 |
+| 带 `"reason": "worker_shutdown"` 的 `DELETE` | 会话变为 `orphaned`，另一个 Worker 可以立即接管。如果 `allow_reacquire_after_failure` 为 false，会话会被永久关闭。 |
 | 租约未及时续租 | 会话变为 `expired`。 |
 | 持有者的注册变得陈旧或消失 | 会话变为 `orphaned`。 |
 | 绝对 TTL 已过 | 会话以 `ttl_expired` 结束。 |
@@ -103,7 +104,7 @@ Server 在读取会话时检查其租约和 TTL，因此状态是在截止时间
 ### 取消与关闭 {#cancellation-and-shutdown}
 
 与任何活动一样，工作流取消会通过心跳响应到达会话中的活动；持有会话绝不会让活动忽略取消。
-Worker 应在停止之前关闭它持有的会话。仍在运行的活动会在其各自的尝试租约下完成、失败、被取消或过期。
+当 Worker 停止时，它的 SDK 会以原因 `worker_shutdown` 关闭其会话，以便另一个 Worker 立即接管。仍在运行的活动会在其各自的尝试租约下完成、失败、被取消或过期。
 
 ## 在会话中运行活动 {#run-activities-in-a-session}
 

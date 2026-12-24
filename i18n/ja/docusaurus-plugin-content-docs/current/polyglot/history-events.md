@@ -144,7 +144,7 @@ Worker 履歴では、シグナルが適用済みの `SignalReceived` イベン�
 
 実行がキャンセルとして閉じるときに書き込まれます。`CancelRequested` の直後、またはクリーンアップの終了時です。実行を閉じます。
 
-ペイロード: `workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason`、`exception_type: "workflow_cancelled"`、`message`、任意の `reason`。`closed_reason` は `cancelled` で、制限時間が過ぎた場合は `cleanup_timed_out` です。クリーンアップ後のクローズでは、`request_id`、`outcome`（`completed`、`deadline_expired`、`not_delivered` または `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence`、`finished_at` を持つ `cancellation_cleanup` が加わります。
+ペイロード: `workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason`、`exception_type: "workflow_cancelled"`、`message`、任意の `reason`。`closed_reason` は `cancelled` で、制限時間が過ぎた場合は `cleanup_timed_out`、クリーンアップがエラーで終了した場合は `cleanup_failed` です。クリーンアップ後のクローズでは、`request_id`、`outcome`（`completed`、`deadline_expired`、`failed`、`not_delivered` または `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence`、`finished_at` を持つ `cancellation_cleanup` が加わります。`outcome` が `failed` の場合は `failure` も含まれ、エラーの `type` と `message`、アクティビティが原因であれば `activity_execution_id`、`activity_type`、`sequence` を持ちます。
 
 ### `TerminateRequested` {#terminaterequested}
 
@@ -497,7 +497,7 @@ Server はこのイベントをもう書き込みません。Server 3.76.0 は�
 
 子の実行がキャンセルされたときに親に書き込まれます。親にワークフロータスクを与えます。
 
-ペイロード: `ChildRunFailed` と同じ。
+ペイロード: `ChildRunFailed` と同じ。`closed_reason` は子の実行自身の理由で、たとえば `cleanup_failed` です。
 
 ### `ChildRunTerminated` {#childrunterminated}
 

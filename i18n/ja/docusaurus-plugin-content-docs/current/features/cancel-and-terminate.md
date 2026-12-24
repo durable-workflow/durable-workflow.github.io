@@ -174,6 +174,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 - **制限時間があります。** 指定しなければ 10 分、最長で 1 時間です。時間が過ぎると、Server はワークフローの中でまだ開いているものをすべて終了し、ワークフローを `cancelled` として閉じ、理由を `cleanup_timed_out` とします。もう一度キャンセルしても延長されません。クリーンアップが開始した子ワークフローは[親クローズポリシー](./child-workflows.md#parent-close-policy)に従い、既定ではそのまま続きます。
 - **すべてのステップを使えます。** ワークフローがふだん使えるステップのうち、使えないのは continue-as-new だけです。continue-as-new はワークフローを `cancelled` として終了し、新しい実行は始まりません。
+- **失敗した場合**も、ワークフローは `cancelled` として終了し、理由は `cleanup_failed` になります。エラーは最後のイベント、Waterline、API の応答に示されます。たとえば、返金が拒否されたことがこれで分かります。
 
 [Saga](./sagas.md) は、自動的にこの方法で補償のステップを実行します。
 

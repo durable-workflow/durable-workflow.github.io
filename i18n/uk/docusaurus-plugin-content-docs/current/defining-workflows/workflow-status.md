@@ -46,6 +46,8 @@ Server зберігає один статус для кожного запуск
 | `failed` | `failed` |
 | `timed_out` | `failed`: минув [тайм-аут запуску чи виконання](/docs/features/timeouts). |
 | `cancelled` | `cancelled` |
+| `cleanup_timed_out` | `cancelled`: час на очищення вийшов. |
+| `cleanup_failed` | `cancelled`: очищення завершилося помилкою. |
 | `terminated` | `terminated` |
 
 Запуск, що продовжився як новий, має статус `completed` з причиною

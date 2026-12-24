@@ -144,7 +144,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 在运行以已取消状态关闭时写入：紧接在 `CancelRequested` 之后，或在清理结束时。关闭运行。
 
-负载：`workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason`、`exception_type: "workflow_cancelled"`、`message` 和可选的 `reason`。`closed_reason` 为 `cancelled`；如果时间限制已用完，则为 `cleanup_timed_out`。清理之后的关闭还会增加 `cancellation_cleanup`，带 `request_id`、`outcome`（`completed`、`deadline_expired`、`not_delivered` 或 `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence` 和 `finished_at`。
+负载：`workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason`、`exception_type: "workflow_cancelled"`、`message` 和可选的 `reason`。`closed_reason` 为 `cancelled`；如果时间限制已用完，则为 `cleanup_timed_out`；如果清理以错误结束，则为 `cleanup_failed`。清理之后的关闭还会增加 `cancellation_cleanup`，带 `request_id`、`outcome`（`completed`、`deadline_expired`、`failed`、`not_delivered` 或 `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence` 和 `finished_at`。当 `outcome` 为 `failed` 时，它还带有 `failure`，包含错误的 `type` 和 `message`；如果错误由活动引起，还包含 `activity_execution_id`、`activity_type` 和 `sequence`。
 
 ### `TerminateRequested` {#terminaterequested}
 
@@ -497,7 +497,7 @@ Server 不再写入此事件。Server 3.76.0 曾在子工作流或定时器关�
 
 在子运行被取消时写入父运行。给父运行一个工作流任务。
 
-负载：与 `ChildRunFailed` 相同。
+负载：与 `ChildRunFailed` 相同。`closed_reason` 是子运行自身的原因，例如 `cleanup_failed`。
 
 ### `ChildRunTerminated` {#childrunterminated}
 

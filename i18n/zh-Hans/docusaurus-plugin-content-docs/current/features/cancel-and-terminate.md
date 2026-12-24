@@ -174,6 +174,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 - **清理有时间限制**，默认 10 分钟，最长一小时。时间一到，Server 就会结束工作流中所有仍未完成的内容，并将工作流关闭为 `cancelled`，原因为 `cleanup_timed_out`。再次取消不会延长时间。清理启动的子工作流遵循其[父关闭策略](./child-workflows.md#parent-close-policy)，默认会继续运行。
 - **可以使用所有步骤**：工作流平时能用的步骤都可以用，只有 continue-as-new 除外。它会将工作流以 `cancelled` 结束，并且不会启动新的运行。
+- **如果清理失败**，工作流仍以 `cancelled` 结束，原因为 `cleanup_failed`。错误会出现在它的最后一个事件、Waterline 和 API 的响应中。例如，您可以由此看到退款被拒绝。
 
 [Saga](./sagas.md) 会自动以这种方式运行补偿步骤。
 

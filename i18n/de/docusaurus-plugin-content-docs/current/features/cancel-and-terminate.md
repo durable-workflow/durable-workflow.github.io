@@ -187,6 +187,9 @@ dahin ist er offen. `cancel` kehrt also meist zurück, bevor der Workflow zu End
   läuft standardmäßig weiter.
 - **Jeder Schritt ist möglich,** den ein Workflow auch sonst verwenden kann, außer
   Continue-as-new. Das beendet den Workflow als `cancelled`, und kein neuer Lauf beginnt.
+- **Wenn es fehlschlägt,** endet der Workflow trotzdem als `cancelled`, mit dem Grund
+  `cleanup_failed`. Der Fehler steht in seinem letzten Ereignis, in Waterline und in der
+  Antwort der API. So sehen Sie zum Beispiel, dass eine Erstattung abgelehnt wurde.
 
 Eine [Saga](./sagas.md) führt ihre Kompensationsschritte von selbst auf diese
 Weise aus.

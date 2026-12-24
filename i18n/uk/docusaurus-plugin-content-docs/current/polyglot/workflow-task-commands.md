@@ -568,11 +568,12 @@ Server відкладає закриття: він не записує нічо�
 | `exception` | об'єкт | ні | Структурований failure: `class`, `type`, `message` та інші члени. |
 | `failed_step_sequence` | ціле число ≥ 1 | з `failed_activity_execution_id` | Крок activity, неперехоплений failure якого спричинив невдачу run. |
 | `failed_activity_execution_id` | рядок | з `failed_step_sequence` | |
-| `failure` | об'єкт | ні | `{"interruption": "timeout_cleanup"}` завершує cleanup run після тайм-ауту. |
+| `failure` | об'єкт | ні | `{"interruption": "timeout_cleanup"}` завершує cleanup run після тайм-ауту. `{"interruption": "cancellation"}` означає, що workflow завершило саме доставлене скасування. Без цього run, який просили скасувати, закривається з причиною `cleanup_failed`. |
 
 Відмови — `422 invalid_workflow_failure`,
 `422 invalid_activity_failure_identity`,
 `422 invalid_workflow_failure_interruption`,
+`409 cancellation_interruption_not_active`,
 `409 timeout_cleanup_interruption_not_active` і
 `409 timeout_cleanup_not_supported`.
 

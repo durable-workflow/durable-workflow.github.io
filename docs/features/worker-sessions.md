@@ -28,8 +28,8 @@ device. The Server gives the session to one worker at a time and offers the
 session's activities only to that worker while its lease holds.
 
 A session doesn't make process memory durable. If the worker that holds it
-is lost, another worker can take the session over, and it must rebuild what
-the lost worker held.
+stops or is lost, another worker can take the session over, and it must
+rebuild what the first one held.
 
 ## What the Server records and enforces {#what-the-server-records-and-enforces}
 
@@ -88,6 +88,7 @@ late result from a superseded attempt is refused as for any activity.
 | An activity in the session heartbeats | Renews the session lease and the attempt lease. |
 | `POST /api/worker/sessions/{sessionId}/heartbeat` | Renews the session lease without an activity. |
 | `DELETE /api/worker/sessions/{sessionId}` | Closes the session. |
+| `DELETE` with `"reason": "worker_shutdown"` | The session becomes `orphaned`, and another worker can take it over at once. If `allow_reacquire_after_failure` is false, it closes for good. |
 | The lease isn't renewed in time | The session becomes `expired`. |
 | The holder's registration goes stale or disappears | The session becomes `orphaned`. |
 | The absolute TTL passes | The session ends with `ttl_expired`. |
@@ -121,7 +122,9 @@ reasons:
 
 Workflow cancellation reaches an activity in a session through its heartbeat
 response, as for any activity; holding a session never lets an activity
-ignore it. A worker should close the sessions it holds before it stops.
+ignore it. When a worker stops, its SDK closes its
+sessions with the reason `worker_shutdown`, so that another worker can take
+them over at once.
 Activities that are still running finish, fail, are cancelled or expire under
 their own attempt leases.
 

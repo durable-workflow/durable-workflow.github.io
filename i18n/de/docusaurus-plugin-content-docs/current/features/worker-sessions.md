@@ -28,9 +28,9 @@ lokale Festplatte heruntergeladene Dateien oder eine offene Verbindung zu einem
 Gerät. Der Server gibt die Sitzung jeweils genau einem Worker und bietet die
 Aktivitäten der Sitzung nur diesem Worker an, solange dessen Lease gilt.
 
-Eine Sitzung macht Prozessspeicher nicht dauerhaft. Geht der Worker verloren,
-der sie hält, kann ein anderer Worker die Sitzung übernehmen und muss neu
-aufbauen, was der verlorene Worker gehalten hat.
+Eine Sitzung macht Prozessspeicher nicht dauerhaft. Stoppt der Worker, der sie
+hält, oder geht er verloren, kann ein anderer Worker die Sitzung übernehmen und
+muss neu aufbauen, was der erste gehalten hat.
 
 ## Was der Server aufzeichnet und durchsetzt {#what-the-server-records-and-enforces}
 
@@ -90,6 +90,7 @@ jeder Aktivität abgelehnt.
 | Eine Aktivität in der Sitzung sendet einen Heartbeat | Erneuert die Sitzungs-Lease und die Versuchs-Lease. |
 | `POST /api/worker/sessions/{sessionId}/heartbeat` | Erneuert die Sitzungs-Lease ohne Aktivität. |
 | `DELETE /api/worker/sessions/{sessionId}` | Schließt die Sitzung. |
+| `DELETE` mit `"reason": "worker_shutdown"` | Die Sitzung wird `orphaned`, und ein anderer Worker kann sie sofort übernehmen. Ist `allow_reacquire_after_failure` false, wird sie endgültig geschlossen. |
 | Die Lease wird nicht rechtzeitig erneuert | Die Sitzung wird `expired`. |
 | Die Registrierung des Halters veraltet oder verschwindet | Die Sitzung wird `orphaned`. |
 | Die absolute TTL verstreicht | Die Sitzung endet mit `ttl_expired`. |
@@ -124,8 +125,9 @@ dieser Gründe:
 
 Der Abbruch eines Workflows erreicht eine Aktivität in einer Sitzung wie bei
 jeder Aktivität über ihre Heartbeat-Antwort; das Halten einer Sitzung erlaubt
-einer Aktivität nie, ihn zu ignorieren. Ein Worker sollte die Sitzungen, die er
-hält, schließen, bevor er stoppt. Aktivitäten, die noch laufen, werden unter
+einer Aktivität nie, ihn zu ignorieren. Wenn ein Worker stoppt, schließt sein SDK
+seine Sitzungen mit dem Grund `worker_shutdown`, damit ein anderer Worker sie
+sofort übernehmen kann. Aktivitäten, die noch laufen, werden unter
 ihren eigenen Versuchs-Leases abgeschlossen, schlagen fehl, werden abgebrochen
 oder laufen ab.
 

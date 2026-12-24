@@ -593,11 +593,12 @@ nicht zugestelltes Signal verschiebt dieses Schließen nicht.
 | `exception` | Objekt | nein | Ein strukturierter Fehler: `class`, `type`, `message` und weitere Member. |
 | `failed_step_sequence` | Ganzzahl ≥ 1 | mit `failed_activity_execution_id` | Der Aktivitätsschritt, dessen nicht abgefangener Fehler den Lauf fehlschlagen ließ. |
 | `failed_activity_execution_id` | Zeichenfolge | mit `failed_step_sequence` | |
-| `failure` | Objekt | nein | `{"interruption": "timeout_cleanup"}` beendet die Timeout-Bereinigung eines Laufs. |
+| `failure` | Objekt | nein | `{"interruption": "timeout_cleanup"}` beendet die Timeout-Bereinigung eines Laufs. `{"interruption": "cancellation"}` sagt, dass der zugestellte Abbruch selbst den Workflow beendet hat. Ohne diese Angabe schließt ein Lauf, der abgebrochen werden sollte, mit dem Grund `cleanup_failed`. |
 
 Die Ablehnungen sind `422 invalid_workflow_failure`,
 `422 invalid_activity_failure_identity`,
 `422 invalid_workflow_failure_interruption`,
+`409 cancellation_interruption_not_active`,
 `409 timeout_cleanup_interruption_not_active` und
 `409 timeout_cleanup_not_supported`.
 
