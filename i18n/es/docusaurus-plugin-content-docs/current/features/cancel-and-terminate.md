@@ -287,6 +287,9 @@ Por eso, dale más tiempo al ámbito al cancelarlo, hasta una hora:
 
 - **En Python, un escudo dentro del ámbito no retiene esta cancelación.** El paso
   que está en el escudo se detiene. Haz la limpieza después del ámbito.
+- **En TypeScript, sal del ámbito cancelado en cuanto termine un escudo dentro de
+  él,** con `return` o `throw`. Si el código continúa en el ámbito, la cancelación
+  llega solo después del siguiente paso.
 - **Si un workflow ya está atascado,** termínalo con Terminate y haz a mano el
   resto de su limpieza. Cancelarlo ya no inicia la limpieza.
 

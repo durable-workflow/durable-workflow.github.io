@@ -279,6 +279,9 @@ So give the scope more time when you cancel it, up to an hour:
 
 - **In Python, a shield inside the scope doesn't hold this cancellation back.** The step
   in the shield is stopped. Clean up after the scope instead.
+- **In TypeScript, leave the cancelled scope once a shield in it has ended,** with
+  `return` or `throw`. If the code goes on in the scope, the cancellation arrives only
+  after the next step there.
 - **If a workflow is already stuck,** terminate it and do the rest of its cleanup by hand.
   Cancelling it no longer starts the cleanup.
 

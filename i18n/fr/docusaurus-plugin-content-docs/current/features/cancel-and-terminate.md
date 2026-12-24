@@ -291,6 +291,9 @@ Donnez donc plus de temps à la portée en l’annulant, jusqu’à une heure :
 - **En Python, un bouclier à l’intérieur de la portée ne retient pas cette
   annulation.** L’étape dans le bouclier est arrêtée. Faites plutôt le nettoyage
   après la portée.
+- **En TypeScript, quittez la portée annulée dès qu’un bouclier à l’intérieur est
+  terminé,** avec `return` ou `throw`. Si le code continue dans la portée,
+  l’annulation n’arrive qu’après l’étape suivante.
 - **Si un workflow est déjà bloqué,** arrêtez-le avec Terminate et faites le
   reste de son nettoyage à la main. L’annuler ne lance plus le nettoyage.
 

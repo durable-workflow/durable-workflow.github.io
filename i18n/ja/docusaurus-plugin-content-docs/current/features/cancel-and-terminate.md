@@ -247,6 +247,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
 - **Python では、スコープ内のシールドはこのキャンセルを抑えません。** シールド内のステップは停止します。クリーンアップはスコープの後で行ってください。
+- **TypeScript では、キャンセルしたスコープ内のシールドが終わったら、** `return` または `throw` でそのスコープを抜けてください。スコープ内で処理を続けると、キャンセルは次のステップの後にしか届きません。
 - **すでに動かなくなったワークフローは、** Terminate で終了し、残りのクリーンアップを手作業で行ってください。キャンセルしても、クリーンアップはもう始まりません。
 
 ワークフロー全体のキャンセルには、この制限はありません。

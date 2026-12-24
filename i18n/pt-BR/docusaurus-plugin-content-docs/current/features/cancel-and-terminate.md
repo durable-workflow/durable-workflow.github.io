@@ -286,6 +286,9 @@ Por isso, dê mais tempo ao escopo ao cancelá-lo, até uma hora:
 
 - **Em Python, um escudo dentro do escopo não segura esse cancelamento.** A etapa
   dentro do escudo é interrompida. Faça a limpeza depois do escopo.
+- **Em TypeScript, saia do escopo cancelado assim que um escudo dentro dele
+  terminar,** com `return` ou `throw`. Se o código continuar no escopo, o
+  cancelamento só chega depois da próxima etapa.
 - **Se um workflow já está travado,** encerre-o com Terminate e faça o resto da
   limpeza manualmente. Cancelá-lo não inicia mais a limpeza.
 

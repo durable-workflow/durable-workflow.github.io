@@ -291,6 +291,9 @@ Geben Sie dem Bereich deshalb beim Abbrechen mehr Zeit, bis zu einer Stunde:
 - **In Python hält ein Abbruchschutz innerhalb des Bereichs diesen Abbruch nicht
   zurück.** Der Schritt im Abbruchschutz wird gestoppt. Räumen Sie stattdessen
   nach dem Bereich auf.
+- **Verlassen Sie in TypeScript den abgebrochenen Bereich, sobald ein Abbruchschutz
+  darin zu Ende ist,** mit `return` oder `throw`. Läuft der Code im Bereich weiter,
+  kommt der Abbruch erst nach dem nächsten Schritt dort an.
 - **Hängt ein Workflow bereits,** beenden Sie ihn mit Terminate und erledigen Sie
   den Rest des Aufräumens von Hand. Ein Abbruch startet das Aufräumen nicht mehr.
 

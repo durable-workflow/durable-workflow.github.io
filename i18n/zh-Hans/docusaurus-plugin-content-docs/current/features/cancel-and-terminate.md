@@ -247,6 +247,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
 - **在 Python 中，作用域内的屏蔽挡不住这种取消。** 屏蔽内的步骤会被停止。请改为在作用域之后执行清理。
+- **在 TypeScript 中，已取消的作用域内的屏蔽一结束，** 就用 `return` 或 `throw` 离开该作用域。如果代码继续在作用域内执行，取消要到下一个步骤之后才会送达。
 - **如果工作流已经卡住，** 请用 Terminate 终止它，并手动完成剩余的清理。此时再取消它，不会启动清理。
 
 取消整个工作流没有这个限制。
