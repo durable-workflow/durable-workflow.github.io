@@ -61,8 +61,8 @@ steps.
 | Minor | 3.75 to 3.76 | Add features, fields and settings. A Server may need a [schema upgrade](./deployment.md#upgrading), and its release notes say so |
 | Major | 3 to 4 | Remove or change something you use. The release notes have the steps |
 
-- **Open workflows go on.** Recorded steps keep their format, so an SDK can read what an older
-  version has written.
+- **Open workflows go on after an upgrade to the next minor version.** For runs that stay open
+  longer, read [Workflows that wait for months](./deployment.md#long-waits).
 - **Ignore fields you don't know** in the output of `dw --json` and of the API. New ones come with
   minor releases.
 - **Don't rely on fields marked `diagnostic_only`.** They can change at any time.

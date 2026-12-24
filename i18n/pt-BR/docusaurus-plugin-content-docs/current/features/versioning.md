@@ -29,6 +29,9 @@ entrada e os resultados que o código antigo gravou, porque nada os converte.
 Uma mudança pode funcionar em todas as execuções novas e ainda assim parar as
 que estão abertas.
 
+Uma nova versão do Server ou de um SDK também afeta essas execuções. Leia
+[Workflows que esperam por meses](../deployment.md#long-waits).
+
 ## O que cada mudança exige {#decide}
 
 Uma etapa é uma atividade, um temporizador, um workflow filho ou uma espera.

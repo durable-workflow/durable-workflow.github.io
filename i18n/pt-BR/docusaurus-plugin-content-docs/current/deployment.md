@@ -158,8 +158,52 @@ outro](./polyglot/worker-build-id-rollout.md#replace-servers).
 3. Altere `DW_SERVER_IMAGE` nas configurações e inicie o Server como acima. Ele
    mesmo atualiza o esquema.
 
-Você pode pular versões. Só uma versão anterior à 3.59.0 precisa antes de
+Você pode pular versões se nenhuma execução estiver aberta. Só uma versão anterior à 3.59.0 precisa antes de
 [uma etapa com o Server 3.75.1](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older).
+
+## Workflows que esperam por meses {#long-waits}
+
+Se seus workflows esperam por semanas ou meses, procure execuções antigas antes de
+atualizar o Server ou um SDK para uma nova versão minor.
+
+**Uma execução aberta continua depois da atualização para a próxima versão minor,**
+por exemplo de 3.77 para 3.78, com todos os SDKs. Uma execução que começou duas
+versões minor antes pode parar com um erro. Versões de patch, como de 3.77.1 para
+3.77.2, não contam.
+
+Procure, então, as execuções que começaram antes da sua última atualização para uma
+versão minor. Informe o horário dela e faça isso em cada namespace:
+
+```bash
+dw workflow:list --status=running --query='StartTime < "2026-12-24T18:00:00Z"'
+```
+
+Se a lista estiver vazia, atualize. Se não estiver, você tem dois caminhos:
+
+- **Espere para atualizar** até que essas execuções terminem.
+- **Faça com que elas continuem como novas.** A nova execução tem um histórico novo, da
+  versão que você usa agora, então também continua depois da próxima atualização.
+
+Para o segundo caminho, o workflow precisa estar preparado. Faça com que ele espere a
+sua data ou um sinal, o que vier primeiro, e
+[continue como novo](./features/continue-as-new.md) quando o sinal chegar. Passe a data
+como argumento, não o número de dias. Depois envie o sinal para as execuções da lista:
+
+```bash
+dw batch:signal renew --manifest=renew.jsonl \
+  --query='StartTime < "2026-12-24T18:00:00Z"'
+```
+
+Rode o primeiro comando de novo. Se ele ainda mostrar execuções, repita o sinal com um
+novo arquivo de manifesto. Quando a lista estiver vazia, você pode atualizar.
+
+### Se uma execução parar depois de uma atualização {#stopped-after-upgrade}
+
+A execução continua aberta, e você encontra o erro no log do worker e no
+[Waterline](./monitoring.md#built-in-waterline). O worker compara cada etapa com o
+histórico, então ele para em vez de seguir outro caminho. Volte para a versão do SDK que
+você usava antes, e a execução continua de onde estava. Isso funciona enquanto o Server
+aceitar essa versão.
 
 ## Kubernetes {#helm-chart-for-kubernetes}
 

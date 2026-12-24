@@ -66,8 +66,9 @@ bereitstellen](./polyglot/worker-build-id-rollout.md).
 | Minor | 3.75 auf 3.76 | Funktionen, Felder und Einstellungen hinzufügen. Beim Server kann ein [Schema-Upgrade](./deployment.md#upgrading) nötig sein. Das steht dann in den Release Notes |
 | Major | 3 auf 4 | Etwas entfernen oder ändern, das Sie verwenden. Die nötigen Schritte stehen in den Release Notes |
 
-- **Offene Workflows laufen weiter.** Aufgezeichnete Schritte behalten ihr
-  Format. Ein SDK kann also lesen, was eine ältere Version geschrieben hat.
+- **Offene Workflows gehen nach dem Update auf die nächste Minor-Version weiter.**
+  Bleiben Läufe länger offen, lesen Sie
+  [Workflows, die monatelang warten](./deployment.md#long-waits).
 - **Ignorieren Sie unbekannte Felder** in der Ausgabe von `dw --json` und in der
   API. Mit Minor-Releases kommen neue hinzu.
 - **Verlassen Sie sich nicht auf Felder mit der Kennzeichnung

@@ -147,8 +147,50 @@ With several Servers, [replace one after the other](./polyglot/worker-build-id-r
 3. Change `DW_SERVER_IMAGE` in the settings, and start the Server as above. It upgrades the
    schema itself.
 
-You can skip versions. Only a version before 3.59.0 first needs
+You can skip versions if no run is open. Only a version before 3.59.0 first needs
 [a step with Server 3.75.1](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older).
+
+## Workflows that wait for months {#long-waits}
+
+If your workflows wait for weeks or months, check for old runs before you upgrade the
+Server or an SDK to a new minor version.
+
+**An open run goes on after an upgrade to the next minor version,** for example from 3.77 to
+3.78, with every SDK. A run that began two minor versions earlier may stop with an error.
+Patch versions, such as 3.77.1 to 3.77.2, don't count.
+
+So look for runs that began before your last upgrade to a minor version. Put in its time, and
+do this in each namespace:
+
+```bash
+dw workflow:list --status=running --query='StartTime < "2026-12-24T18:00:00Z"'
+```
+
+If the list is empty, upgrade. If it isn't, you have two ways:
+
+- **Wait with the upgrade** until these runs have ended.
+- **Let them continue as new.** The new run has a fresh history from the version you use now,
+  so it goes on after the next upgrade too.
+
+For the second way, the workflow has to be ready for it. Let it wait for its date or for a
+signal, whichever comes first, and [continue as new](./features/continue-as-new.md) when the
+signal arrives. Pass the date as an argument, not the number of days. Then send the signal to
+the runs in the list:
+
+```bash
+dw batch:signal renew --manifest=renew.jsonl \
+  --query='StartTime < "2026-12-24T18:00:00Z"'
+```
+
+Run the first command again. If it still shows runs, repeat the signal with a new manifest file.
+When the list is empty, you can upgrade.
+
+### If a run stops after an upgrade {#stopped-after-upgrade}
+
+The run stays open, and you find the error in the worker's log and in
+[Waterline](./monitoring.md#built-in-waterline). The worker compares each step with the history,
+so it stops instead of taking another path. Go back to the SDK version you used before, and the
+run goes on where it was. That works as long as the Server accepts this version.
 
 ## Kubernetes {#helm-chart-for-kubernetes}
 

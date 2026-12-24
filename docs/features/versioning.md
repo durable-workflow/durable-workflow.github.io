@@ -28,6 +28,9 @@ code wrote, because nothing converts them.
 
 A change can work for every new run and still stop the runs that are open.
 
+A new version of the Server or an SDK matters to these runs too. Read
+[Workflows that wait for months](../deployment.md#long-waits).
+
 ## What each change needs {#decide}
 
 A step is an activity, a timer, a child workflow or a wait.

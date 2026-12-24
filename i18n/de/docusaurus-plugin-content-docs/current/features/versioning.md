@@ -30,6 +30,9 @@ hat, denn nichts wandelt sie um.
 Eine Änderung kann bei jedem neuen Lauf funktionieren und trotzdem die offenen
 Läufe anhalten.
 
+Auch eine neue Version des Servers oder eines SDK betrifft diese Läufe. Lesen Sie
+[Workflows, die monatelang warten](../deployment.md#long-waits).
+
 ## Was jede Änderung braucht {#decide}
 
 Ein Schritt ist eine Aktivität, ein Timer, ein Kind-Workflow oder ein

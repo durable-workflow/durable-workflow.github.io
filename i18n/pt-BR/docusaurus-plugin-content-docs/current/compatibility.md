@@ -66,8 +66,9 @@ os passos.
 | Minor | 3.75 para 3.76 | Adicionar recursos, campos e configurações. Um Server pode precisar de uma [atualização do esquema](./deployment.md#upgrading), e as notas de versão avisam disso |
 | Major | 3 para 4 | Remover ou mudar algo que você usa. As notas de versão trazem os passos |
 
-- **Os workflows abertos continuam.** As etapas gravadas mantêm o formato, então
-  um SDK consegue ler o que uma versão mais antiga escreveu.
+- **Workflows abertos continuam depois da atualização para a próxima versão minor.**
+  Se houver execuções abertas por mais tempo, leia
+  [Workflows que esperam por meses](./deployment.md#long-waits).
 - **Ignore os campos que você não conhece** na saída de `dw --json` e da API.
   Releases minor trazem campos novos.
 - **Não dependa de campos marcados como `diagnostic_only`.** Eles podem mudar a

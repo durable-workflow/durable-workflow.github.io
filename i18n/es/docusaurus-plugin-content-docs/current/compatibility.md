@@ -65,8 +65,9 @@ explica los pasos.
 | Menor | De 3.75 a 3.76 | Añadir funciones, campos y ajustes. Un Server puede necesitar una [actualización del esquema](./deployment.md#upgrading), y sus notas de versión lo avisan |
 | Mayor | De 3 a 4 | Quitar o cambiar algo que usas. Las notas de versión explican los pasos |
 
-- **Los workflows abiertos continúan.** Los pasos registrados conservan su
-  formato, así que un SDK puede leer lo que escribió una versión anterior.
+- **Los workflows abiertos continúan tras actualizar a la siguiente versión menor.**
+  Si las ejecuciones siguen abiertas más tiempo, lee
+  [Workflows que esperan durante meses](./deployment.md#long-waits).
 - **Ignora los campos que no conozcas** en la salida de `dw --json` y de la API.
   Las versiones menores traen campos nuevos.
 - **No dependas de los campos marcados como `diagnostic_only`.** Pueden cambiar

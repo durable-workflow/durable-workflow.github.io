@@ -162,8 +162,54 @@ l’autre](./polyglot/worker-build-id-rollout.md#replace-servers).
 3. Modifiez `DW_SERVER_IMAGE` dans les paramètres, puis démarrez le Server comme
    ci-dessus. Il met lui-même le schéma à niveau.
 
-Vous pouvez sauter des versions. Seule une version antérieure à 3.59.0 demande
+Vous pouvez sauter des versions si aucune exécution n’est ouverte. Seule une version antérieure à 3.59.0 demande
 d’abord [une étape avec Server 3.75.1](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older).
+
+## Workflows qui attendent pendant des mois {#long-waits}
+
+Si vos workflows attendent des semaines ou des mois, cherchez les anciennes
+exécutions avant de passer le Server ou un SDK à une nouvelle version mineure.
+
+**Une exécution ouverte se poursuit après le passage à la version mineure suivante,**
+par exemple de 3.77 à 3.78, avec tous les SDK. Une exécution commencée deux versions
+mineures plus tôt peut s’arrêter avec une erreur. Les versions correctives, comme de
+3.77.1 à 3.77.2, ne comptent pas.
+
+Cherchez donc les exécutions commencées avant votre dernier passage à une version
+mineure. Indiquez l’heure de ce passage, et faites-le dans chaque namespace :
+
+```bash
+dw workflow:list --status=running --query='StartTime < "2026-12-24T18:00:00Z"'
+```
+
+Si la liste est vide, faites la mise à niveau. Sinon, vous avez deux possibilités :
+
+- **Attendez avant de mettre à niveau,** jusqu’à la fin de ces exécutions.
+- **Faites-les continuer dans une nouvelle exécution.** Celle-ci a un historique neuf,
+  écrit par la version que vous utilisez maintenant. Elle se poursuit donc aussi après
+  la prochaine mise à niveau.
+
+Pour la seconde possibilité, le workflow doit être prêt. Faites-le attendre sa date ou
+un signal, selon ce qui arrive en premier, puis
+[continuer dans une nouvelle exécution](./features/continue-as-new.md) à l’arrivée du
+signal. Passez la date en argument, pas le nombre de jours. Envoyez ensuite le signal
+aux exécutions de la liste :
+
+```bash
+dw batch:signal renew --manifest=renew.jsonl \
+  --query='StartTime < "2026-12-24T18:00:00Z"'
+```
+
+Relancez la première commande. Si elle affiche encore des exécutions, renvoyez le signal
+avec un nouveau fichier manifeste. Quand la liste est vide, vous pouvez mettre à niveau.
+
+### Si une exécution s’arrête après une mise à niveau {#stopped-after-upgrade}
+
+L’exécution reste ouverte, et vous trouvez l’erreur dans le journal du worker et dans
+[Waterline](./monitoring.md#built-in-waterline). Le worker compare chaque étape avec
+l’historique : il s’arrête donc au lieu de prendre un autre chemin. Revenez à la version
+du SDK que vous utilisiez avant, et l’exécution reprend là où elle était. Cela fonctionne
+tant que le Server accepte cette version.
 
 ## Kubernetes {#helm-chart-for-kubernetes}
 
