@@ -67,8 +67,9 @@ interruption](./polyglot/worker-build-id-rollout.md) donne les étapes.
 | Mineure | 3.75 vers 3.76 | Ajouter des fonctionnalités, des champs et des paramètres. Un Server peut nécessiter une [mise à niveau du schéma](./deployment.md#upgrading) ; ses notes de version le signalent |
 | Majeure | 3 vers 4 | Supprimer ou changer quelque chose que vous utilisez. Les notes de version donnent les étapes |
 
-- **Les workflows ouverts continuent.** Les étapes enregistrées gardent leur
-  format : un SDK peut donc lire ce qu’une version antérieure a écrit.
+- **Les workflows ouverts se poursuivent après le passage à la version mineure
+  suivante.** Si des exécutions restent ouvertes plus longtemps, lisez
+  [Workflows qui attendent pendant des mois](./deployment.md#long-waits).
 - **Ignorez les champs que vous ne connaissez pas** dans la sortie de
   `dw --json` et dans celle de l’API. Les versions mineures en apportent de
   nouveaux.

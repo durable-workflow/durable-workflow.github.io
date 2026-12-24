@@ -160,8 +160,54 @@ anderen](./polyglot/worker-build-id-rollout.md#replace-servers).
 3. Ändern Sie `DW_SERVER_IMAGE` in den Einstellungen und starten Sie den Server
    wie oben. Er aktualisiert das Schema selbst.
 
-Sie können Versionen überspringen. Nur eine Version vor 3.59.0 braucht zuerst
+Sie können Versionen überspringen, wenn kein Lauf offen ist. Nur eine Version vor 3.59.0 braucht zuerst
 [einen Schritt mit Server 3.75.1](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older).
+
+## Workflows, die monatelang warten {#long-waits}
+
+Wenn Ihre Workflows Wochen oder Monate warten, suchen Sie nach alten Läufen, bevor
+Sie den Server oder ein SDK auf eine neue Minor-Version aktualisieren.
+
+**Ein offener Lauf geht nach dem Update auf die nächste Minor-Version weiter,**
+zum Beispiel von 3.77 auf 3.78, und zwar mit jedem SDK. Ein Lauf, der zwei
+Minor-Versionen früher begonnen hat, kann mit einem Fehler stehen bleiben.
+Patch-Versionen wie 3.77.1 auf 3.77.2 zählen nicht.
+
+Suchen Sie also Läufe, die vor Ihrem letzten Update auf eine Minor-Version
+begonnen haben. Setzen Sie dessen Zeitpunkt ein, und tun Sie das in jedem Namespace:
+
+```bash
+dw workflow:list --status=running --query='StartTime < "2026-12-24T18:00:00Z"'
+```
+
+Ist die Liste leer, aktualisieren Sie. Wenn nicht, haben Sie zwei Möglichkeiten:
+
+- **Warten Sie mit dem Update,** bis diese Läufe beendet sind.
+- **Lassen Sie sie als neue Läufe weitergehen (Continue-as-new).** Der neue Lauf hat eine frische
+  Historie von der Version, die Sie jetzt verwenden. Also geht er auch nach dem
+  nächsten Update weiter.
+
+Für die zweite Möglichkeit muss der Workflow vorbereitet sein. Lassen Sie ihn auf
+sein Datum oder auf ein Signal warten, je nachdem, was zuerst kommt, und
+[als neuer Lauf weitergehen](./features/continue-as-new.md), wenn das Signal eintrifft.
+Übergeben Sie das Datum als Argument, nicht die Anzahl der Tage. Senden Sie dann
+das Signal an die Läufe in der Liste:
+
+```bash
+dw batch:signal renew --manifest=renew.jsonl \
+  --query='StartTime < "2026-12-24T18:00:00Z"'
+```
+
+Führen Sie den ersten Befehl noch einmal aus. Zeigt er noch Läufe, wiederholen Sie
+das Signal mit einer neuen Manifest-Datei. Ist die Liste leer, können Sie aktualisieren.
+
+### Wenn ein Lauf nach einem Update stehen bleibt {#stopped-after-upgrade}
+
+Der Lauf bleibt offen, und Sie finden den Fehler im Log des Workers und in
+[Waterline](./monitoring.md#built-in-waterline). Der Worker vergleicht jeden Schritt
+mit der Historie. Deshalb bleibt er stehen, statt einen anderen Weg zu nehmen. Gehen Sie
+auf die SDK-Version zurück, die Sie vorher verwendet haben, dann geht der Lauf dort
+weiter, wo er war. Das geht, solange der Server diese Version annimmt.
 
 ## Kubernetes {#helm-chart-for-kubernetes}
 

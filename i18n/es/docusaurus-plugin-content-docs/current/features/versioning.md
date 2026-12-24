@@ -30,6 +30,9 @@ convierte.
 Un cambio puede funcionar en todas las ejecuciones nuevas y aun así detener las
 que están abiertas.
 
+Una nueva versión del Server o de un SDK también afecta a estas ejecuciones. Lee
+[Workflows que esperan durante meses](../deployment.md#long-waits).
+
 ## Qué necesita cada cambio {#decide}
 
 Un paso es una actividad, un temporizador, un workflow hijo o una espera.

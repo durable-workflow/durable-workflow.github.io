@@ -24,6 +24,8 @@ import TabItem from '@theme/TabItem';
 
 一处修改可能对所有新运行都有效，却让已打开的运行停下。
 
+Server 或 SDK 的新版本也会影响这些运行。请阅读[等待数月的工作流](../deployment.md#long-waits)。
+
 ## 每种修改需要做什么 {#decide}
 
 步骤是指活动、定时器、子工作流或等待。

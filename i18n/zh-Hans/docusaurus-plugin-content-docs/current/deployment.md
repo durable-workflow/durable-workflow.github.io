@@ -130,7 +130,37 @@ docker compose --env-file durable-workflow.prod.env \
 2. 做好备份。这是唯一的退路，因为旧版本的 Server 会拒绝新的数据库结构。
 3. 修改设置中的 `DW_SERVER_IMAGE`，然后按上面的方式启动 Server。它会自行升级数据库结构。
 
-你可以跳过中间的版本。只有 3.59.0 之前的版本需要先[用 Server 3.75.1 执行一步](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older)。
+如果没有打开的运行，你可以跳过中间的版本。只有 3.59.0 之前的版本需要先[用 Server 3.75.1 执行一步](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older)。
+
+## 等待数月的工作流 {#long-waits}
+
+如果你的工作流会等待数周或数月，请在把 Server 或 SDK 升级到新的次版本之前，先检查是否有旧的运行。
+
+**升级到下一个次版本后，打开的运行会继续执行**，例如从 3.77 升级到 3.78，所有 SDK 都是如此。早两个次版本开始的运行可能会因错误而停下。补丁版本不算在内，例如从 3.77.1 到 3.77.2。
+
+因此，请查找在你上一次升级次版本之前开始的运行。填入那次升级的时间，并在每个 Namespace 中执行：
+
+```bash
+dw workflow:list --status=running --query='StartTime < "2026-12-24T18:00:00Z"'
+```
+
+如果列表为空，就可以升级。如果不为空，有两种办法：
+
+- **推迟升级**，等这些运行结束。
+- **让它们以 Continue-as-new 的方式继续。** 新的运行拥有由你当前版本写下的全新历史，因此下一次升级之后也会继续。
+
+第二种办法需要工作流事先做好准备。让它等待目标日期或一个信号，以先到者为准，并在信号到达时执行 [Continue-as-new](./features/continue-as-new.md)。参数应传入日期，而不是天数。然后向列表中的运行发送信号：
+
+```bash
+dw batch:signal renew --manifest=renew.jsonl \
+  --query='StartTime < "2026-12-24T18:00:00Z"'
+```
+
+再次运行第一条命令。如果仍显示有运行，请用新的清单文件再次发送信号。列表为空后，就可以升级。
+
+### 如果升级后有运行停下 {#stopped-after-upgrade}
+
+该运行保持打开，你可以在 Worker 的日志和 [Waterline](./monitoring.md#built-in-waterline) 中看到错误。Worker 会把每个步骤与历史进行比较，所以它会停下，而不会走上另一条路径。换回你之前使用的 SDK 版本，运行就会从原处继续。前提是 Server 仍接受该版本。
 
 ## Kubernetes {#helm-chart-for-kubernetes}
 

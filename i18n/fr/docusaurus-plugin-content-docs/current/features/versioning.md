@@ -30,6 +30,9 @@ convertit.
 Une modification peut fonctionner pour toutes les nouvelles exécutions et
 arrêter quand même celles qui sont ouvertes.
 
+Une nouvelle version du Server ou d’un SDK concerne aussi ces exécutions. Lisez
+[Workflows qui attendent pendant des mois](../deployment.md#long-waits).
+
 ## Ce que demande chaque modification {#decide}
 
 Une étape est une activité, un temporisateur, un workflow enfant ou une attente.
