@@ -159,7 +159,7 @@ cargo add durable-workflow-laravel
 Інтеграція реекспортує основний SDK як `durable_workflow_laravel::durable_workflow`. Застосунок, створений командою `laravel new --rust`, уже містить Laravel для Rust і Serde з `derive`. Інтеграція 0.9.0 потребує Laravel для Rust 0.4.0. Змініть вимогу до версії фреймворку з `0.3` на `=0.4.0` і збережіть увімкнені можливості застосунку. Якщо ви створили застосунок вручну, додайте потрібні залежності.
 
 ```sh
-cargo add laravel-rust@=0.4.0 --rename laravel
+cargo add laravel-rust@=0.5.0 --rename laravel
 cargo add serde --features derive
 ```
 
