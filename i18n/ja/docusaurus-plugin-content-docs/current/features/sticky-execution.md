@@ -36,8 +36,6 @@ import SdkSupport from '@site/src/components/SdkSupport';
 望む TTL、キャッシュが保持する最後の履歴イベント、Worker のキャッシュメトリクスが含まれます。
 Server は次のことを行います。
 
-- Worker プロトコル `1.18` 以降を要求し、そうでなければ
-  `409 portable_worker_affinity_protocol_floor_unavailable` で完了を拒否します。
 - Worker が `sticky_execution` ケイパビリティを登録し、ケイパビリティマニフェストでサポート済みと
   示していることを要求し、そうでなければ `409 worker_capability_not_supported` で拒否します。
 - 申告が、タスクを保持している Worker、タスクのワークフローとラン、Worker の登録済みビルド ID

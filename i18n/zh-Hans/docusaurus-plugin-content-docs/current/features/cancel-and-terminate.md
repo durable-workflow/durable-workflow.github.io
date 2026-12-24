@@ -1,7 +1,7 @@
 ---
 sidebar_position: 12
 title: 取消工作流
-description: 在 Go、PHP、Python、Rust 和 TypeScript 中立即停止正在运行的工作流，或让它先完成清理，也可以只取消其中一部分。
+description: 让正在运行的工作流先清理再停止，立即关闭它，或只取消其中一部分，适用于 Go、PHP、Python、Rust 和 TypeScript。
 tags:
   - cancellation
   - cleanup
@@ -9,7 +9,6 @@ tags:
 keywords:
   - 取消工作流
   - 终止工作流
-  - 请求取消
   - 取消作用域
   - 清理
 ---
@@ -21,21 +20,24 @@ import TabItem from '@theme/TabItem';
 
 | 你想要 | 使用 | 工作流的代码 |
 | --- | --- | --- |
-| 让它撤销已做的工作，然后停止 | [请求取消](#request-cancellation) | 收到一个错误，可以执行清理 |
-| 立即停止 | [取消或终止](#cancel-or-terminate) | 不再运行 |
+| 让它撤销已做的工作，然后停止 | [取消](#cancel) | 收到一个错误，可以执行清理 |
+| 立即停止 | [终止](#terminate) | 不再运行 |
 | 停止一部分，然后继续 | [取消作用域](#cancellation-scopes) | 在作用域之后继续 |
 
 无论哪种情况，已经在运行的活动都会在下一次[心跳](./heartbeats.md)时得知。它在其他系统中已经做过的事不会撤销。
 
-## 请求取消 {#request-cancellation}
+## 取消 {#cancel}
 
-| SDK | 从客户端发出请求 |
+| | 取消工作流 |
 | --- | --- |
-| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
-| PHP | `$client->workflowHandle($id)->requestCancellation('...', 300)` |
-| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=300)` |
-| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(300))` |
-| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 300 })` |
+| Go | `handle.Cancel(ctx, client.CancelOptions{Reason: "...", CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$client->workflowHandle($id)->cancel('...', 300)` |
+| Python | `await client.get_workflow_handle(id).cancel(reason="...", cleanup_timeout_seconds=300)` |
+| Rust | `handle.cancel(CancelOptions::new().reason("...").cleanup_timeout(Duration::from_secs(300))).await?` |
+| TypeScript | `await client.handle(id).cancel('...', { cleanupTimeoutSeconds: 300 })` |
+| CLI | `dw workflow:cancel <workflow-id> --reason=... --cleanup-timeout=300` |
+
+Waterline 也有对应的按钮。原因和时间限制都是可选的。建议写明原因，它会显示在历史中。
 
 工作流会在它正在等待的步骤上，以错误的形式收到该请求。请捕获它，执行清理，然后再次抛出。每个示例都会在配送被取消时释放预留的库存：
 
@@ -166,23 +168,22 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-之后，无论清理返回什么，工作流都以 `cancelled` 结束。
-
-**在 Worker 上启用此功能。** Go 和 TypeScript 的 Worker 始终支持。其他 Worker 需要一项设置：
-
-| SDK | 设置 |
-| --- | --- |
-| PHP | 在 Worker 上设置 `enableCooperativeCancellation: true`。请至少运行两个 Worker 进程，因为一个进程同一时间只能运行一个任务。 |
-| Python | 在 Worker 上设置 `capabilities=["cooperative_cancellation"]` |
-| Rust | 在 Worker 上设置 `.cooperative_cancellation(true)` |
+之后，无论清理返回什么，工作流都会以 `cancelled` 结束。在此之前它仍处于打开状态，因此 `cancel` 通常会在工作流结束之前返回。
 
 ### 清理可以做什么 {#cleanup-steps}
 
-- **清理有时间限制**，默认 10 分钟，最长一小时。时间一到，Server 就会结束工作流。再次请求取消不会延长时间。
-- **可以使用**活动、本地活动、定时器、副作用、Memo、搜索属性、版本标记，以及发给其他工作流的信号。
-- **不能使用**新的子工作流、并行组或竞速、等待信号或条件，以及新的作用域。Server 会拒绝这样的步骤，剩余的清理也会丢失。如果清理需要用到其中某一项，请把相关工作放进一个作用域，改为取消该作用域。
+- **在[取消作用域](#cancellation-scopes)之后，清理需要屏蔽。** 如果工作流在作用域内等待时被取消，作用域之后的下一个步骤会再次收到取消。没有屏蔽时，这就是清理的第一个步骤，它永远不会开始。[查看写法](#cleanup-around-scope)。
+- **清理有时间限制**，默认 10 分钟，最长一小时。时间一到，Server 就会结束工作流中所有仍未完成的内容，并将工作流关闭为 `cancelled`，原因为 `cleanup_timed_out`。再次取消不会延长时间。清理启动的子工作流遵循其[父关闭策略](./child-workflows.md#parent-close-policy)，默认会继续运行。
+- **可以使用所有步骤**：工作流平时能用的步骤都可以用，只有 continue-as-new 除外。它会将工作流以 `cancelled` 结束，并且不会启动新的运行。在[取消作用域](#cancellation-scopes)之后，不要在屏蔽中使用 continue-as-new：会启动一个新的运行，并且它会再次收到取消。
+- **如果清理失败**，工作流仍以 `cancelled` 结束，原因为 `cleanup_failed`。错误会出现在它的最后一个事件、Waterline 和 API 的响应中。例如，您可以由此看到退款被拒绝。
 
-[Saga](./sagas.md) 会自动以这种方式运行补偿步骤。
+[Saga](./sagas.md) 会自动以这种方式运行补偿步骤。在 Go 中，如果工作流使用取消作用域，请在带屏蔽的作用域中调用 `Compensate`。
+
+### 没有清理的情况 {#nothing-to-clean-up}
+
+- **没有 Worker 在运行。** 工作流会一直打开，直到时间限制用完。它在 Waterline 中的页面和 `dw workflow:cancel` 的回复都会说明截止时间。如果不想等待，请[终止](#terminate)它。
+- **还没有 Worker 领取该工作流**，或者它是单独启动的活动。此时没有什么需要清理，它会立即关闭。
+- **工作流的历史超过 10,000 个事件。** 它无法再执行任何步骤，因此会立即关闭，并且不会运行清理。参见[历史预算](./continue-as-new.md#history-budget)。
 
 ### 正在运行的活动会怎样 {#activity-policies}
 
@@ -194,110 +195,20 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 | `wait_cancellation_completed` | 收到停止请求 | 等到活动停止后再开始清理 |
 | `abandon` | 继续运行 | 立即开始清理 |
 
-只有当运行该活动的每个 Worker 都启用了协作式取消时，才能使用 `wait_cancellation_completed`。否则没有谁会确认停止，清理也会丢失。子工作流有[自己的策略](./child-workflows.md#child-cancellation-policy)。
+子工作流有[自己的策略](./child-workflows.md#child-cancellation-policy)。
 
-:::caution 包含等待的竞速
+## 终止 {#terminate}
 
-如果工作流正在等待一个组或一场竞速，而其中包含条件、信号或子工作流，它就收不到该请求。时间限制一到，Server 会直接结束工作流，不执行清理。
+终止会立即关闭工作流及其未完成的活动和定时器。工作流代码不再运行，`finally` 和补偿步骤也不例外。正在进行的清理也会随之结束。状态为 `terminated`。
 
-要在期限内等待某个条件，请为条件设置[时间限制](./condition-waits.md#wait-with-a-time-limit)，而不是让它与定时器竞速。这样请求就能送达。
-
-不要等待一组条件，而是等待一个检查所有条件的条件。其他竞速需要用作用域包起来，并把清理放在屏蔽中，如[下面的示例](#cleanup-around-scope)所示。这在 PHP 和 Python 中可行；在 TypeScript 中，不含子工作流时可行；在 Rust 中，包含条件的竞速只有在工作流收到信号之前才可行。Go 不支持在作用域中竞速。
-
-:::
-
-## 立即取消或终止 {#cancel-or-terminate}
-
-两者都会立即结束工作流及其未完成的活动和定时器。工作流代码不再运行，`finally` 和补偿步骤也不例外。唯一的区别是状态：`cancelled` 或 `terminated`。
-
-<Tabs groupId="sdk-language">
-<TabItem value="go" label="Go" default>
-
-```go
-package orders
-
-import (
-	"context"
-
-	"go.durable-workflow.com/sdk/client"
-)
-
-func stopOrder(ctx context.Context, c *client.Client) error {
-	handle, err := client.SelectWorkflow[any](ctx, c, "order-42")
-	if err != nil {
-		return err
-	}
-	_, err = handle.Cancel(ctx, client.CancelOptions{Reason: "Customer withdrew the order"})
-	// or: _, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
-	return err
-}
-```
-
-</TabItem>
-<TabItem value="php" label="PHP">
-
-```php
-<?php
-
-use DurableWorkflow\Client;
-
-function stopOrder(Client $client): void
-{
-    $handle = $client->workflowHandle('order-42');
-
-    $handle->cancel('Customer withdrew the order');
-    // or: $handle->terminate('Duplicate order');
-}
-```
-
-</TabItem>
-<TabItem value="python" label="Python">
-
-```python
-from durable_workflow import Client
-
-
-async def stop_order(client: Client) -> None:
-    handle = client.get_workflow_handle("order-42")
-    await handle.cancel(reason="Customer withdrew the order")
-    # or: await handle.terminate(reason="Duplicate order")
-```
-
-</TabItem>
-<TabItem value="rust" label="Rust">
-
-```rust
-use durable_workflow::{Client, Result, WorkflowCommandOptions};
-
-pub async fn stop_order(client: &Client) -> Result<()> {
-    client
-        .cancel_workflow(
-            "order-42",
-            WorkflowCommandOptions::new().reason("Customer withdrew the order"),
-        )
-        .await?;
-    // or: client.terminate_workflow("order-42", WorkflowCommandOptions::new().reason("Duplicate order"))
-    Ok(())
-}
-```
-
-</TabItem>
-<TabItem value="typescript" label="TypeScript">
-
-```ts title="stop-order.ts"
-import { Client } from '@durable-workflow/sdk/client';
-
-export async function stopOrder(client: Client): Promise<void> {
-  const handle = client.handle('order-42');
-  await handle.cancel('Customer withdrew the order');
-  // or: await handle.terminate('Duplicate order');
-}
-```
-
-</TabItem>
-</Tabs>
-
-CLI 提供 `dw workflow:cancel` 和 `dw workflow:terminate`，Waterline 为两者都提供了按钮。请写明原因，它会显示在历史中。
+| | 终止工作流 |
+| --- | --- |
+| Go | `handle.Terminate(ctx, client.TerminationOptions{Reason: "..."})` |
+| PHP | `$client->workflowHandle($id)->terminate('...')` |
+| Python | `await client.get_workflow_handle(id).terminate(reason="...")` |
+| Rust | `client.terminate_workflow(id, WorkflowCommandOptions::new().reason("..."))` |
+| TypeScript | `await client.handle(id).terminate('...')` |
+| CLI | `dw workflow:terminate <workflow-id> --reason=...` |
 
 已经结束的工作流会返回 `run_not_active`。它的子工作流会怎样，取决于各自的[父关闭策略](./child-workflows.md#parent-close-policy)。
 
@@ -315,11 +226,32 @@ CLI 提供 `dw workflow:cancel` 和 `dw workflow:terminate`，Waterline 为两�
 
 - 工作流在作用域内等待的步骤会以错误的形式收到取消。请在作用域之外捕获它，然后继续。
 - 不要在已取消的作用域内启动新步骤。请在作用域之后执行清理。
-- 已取消的作用域必须在 30 秒内结束。如果你的 Worker 可能离线更久，请给 `cancel` 传入更长的清理时间限制。超过这个限制，工作流就会卡住。
+- 已取消的作用域必须在 30 秒内结束，除非你[给它更多时间](#scope-time-limit)。
 - 取消一个作用域也会取消其内部的作用域，但受屏蔽的作用域除外。
 - 更新处理器可以取消工作流正在其中等待的作用域。
 
-**使用作用域之前**，请按上文所述，在该任务队列的每个 Worker 上启用协作式取消。无法运行作用域的 Worker 会让任务失败，工作流则会等待能够运行它的 Worker。
+### 给已取消的作用域足够的时间 {#scope-time-limit}
+
+工作流取消一个作用域时，取消必须在 30 秒内送达工作流。否则工作流会卡住，并一直处于打开状态。可以从它的历史记录看出来：其中有 `CancellationScopeRequested`，但没有 `CancellationScopeDelivered`。以下情况会导致这一问题：
+
+- 作用域取消后，有 30 秒没有任何 Worker 在运行。
+- 作用域内的屏蔽打开时间超过 30 秒。
+
+因此，请在取消作用域时给它更多时间，最长一小时：
+
+| | 取消作用域并给出五分钟 |
+| --- | --- |
+| Go | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason, CleanupTimeout: 5 * time.Minute})` |
+| PHP | `$scope->cancel($reason, cleanupTimeoutSeconds: 300)` |
+| Python | `yield scope.cancel(reason, cleanup_timeout_seconds=300)` |
+| Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
+| TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
+
+- **在 Python 中，作用域内的屏蔽挡不住这种取消。** 屏蔽内的步骤会被停止。请改为在作用域之后执行清理。
+- **在 TypeScript 中，已取消的作用域内的屏蔽一结束，** 就用 `return` 或 `throw` 离开该作用域。如果代码继续在作用域内执行，即使给了更多时间，取消也要到下一个步骤之后才会送达。
+- **如果工作流已经卡住，** 请用 Terminate 终止它，并手动完成剩余的清理。此时再取消它，不会启动清理。
+
+取消整个工作流没有这个限制。
 
 ### 在作用域内取消整个工作流时 {#cleanup-around-scope}
 
@@ -356,12 +288,11 @@ func shipOrder(ctx workflow.Context, order Order) (string, error) {
 	})
 	var cancelled *workflow.CancellationError
 	if errors.As(err, &cancelled) {
-		_, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order)
-		var second *workflow.CancellationError
-		if errors.As(cleanupErr, &second) && second.ScopeID == "" {
-			// The run's own cancellation arrived before the call started. Make it again.
-			_, cleanupErr = workflow.CallActivity(ctx, ReleaseStock, order)
-		}
+		shield := workflow.CancellationScopeOptions{Shielded: true}
+		cleanupErr := workflow.WithCancellationScope(ctx, shield, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
+			_, err := workflow.CallActivity(ctx, ReleaseStock, order)
+			return err
+		})
 		return "", errors.Join(err, cleanupErr)
 	}
 	return shipment, err
@@ -471,7 +402,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-Go 没有用于此目的的屏蔽。示例中，如果第一次清理调用被打断，就再调用一次。
+在 Go 中，屏蔽就是第二个设置了 `Shielded: true` 的作用域。
 
 ## 查看已取消的工作流 {#status-and-history}
 

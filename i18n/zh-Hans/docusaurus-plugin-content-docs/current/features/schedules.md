@@ -243,13 +243,13 @@ Server 把两者都存储为 ISO 8601 时长，例如 `PT30M` 或 `P1D`。
 | `skip` | 不启动运行；记录这次跳过。默认值。 |
 | `buffer_one` | 保留一次启动，直到未关闭的运行关闭；之后的触发会以 `buffer_full` 跳过。 |
 | `buffer_all` | 保留每一次启动，并在每个运行关闭时依次运行它们。 |
-| `cancel_other` | 取消未关闭的运行，然后启动新运行。 |
+| `cancel_other` | 取消未关闭的运行，让它完成清理，然后启动新运行。 |
 | `terminate_other` | 终止未关闭的运行，然后启动新运行。 |
 | `allow_all` | 无论如何都启动新运行。 |
 
-`cancel_other` 和 `terminate_other` 会立即关闭未关闭的运行，原因为
-"Schedule overlap: cancel_other policy applied."（或 `terminate_other`）；
-参见[取消与终止](./cancel-and-terminate.md)。Go 客户端把这些策略命名为
+使用 `cancel_other` 时，新运行会等到未关闭的运行关闭后再启动，最多等待 10 分钟。
+如果在此期间调度再次触发，较新的启动会取代正在等待的那一个，后者记录为已跳过。
+`terminate_other` 会立即关闭未关闭的运行。参见[取消工作流](./cancel-and-terminate.md)。Go 客户端把这些策略命名为
 `client.ScheduleOverlapSkip`、`ScheduleOverlapBufferOne` 等；其他客户端接受字符串。
 
 ## 管理调度 {#managing-schedules}

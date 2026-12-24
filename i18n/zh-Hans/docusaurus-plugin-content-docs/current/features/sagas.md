@@ -41,7 +41,7 @@ Server 没有 saga 命令，也没有 saga 事件。saga 就是普通的工作�
 | 运行如何停止 | 补偿 |
 | --- | --- |
 | 某个活动或子工作流失败 | 工作流代码捕获该失败并执行补偿。 |
-| 取消请求 | 工作流代码在其下一次持久调用处收到该请求，可以在清理截止时间之前执行补偿。活动属于清理命令，因此 Server 会接受它们；它会拒绝新的子工作流。参见[取消与终止](./cancel-and-terminate.md#request-cancellation)。 |
+| 取消 | 工作流代码在其下一次持久调用处收到该请求，可以在清理截止时间之前执行补偿。参见[取消工作流](./cancel-and-terminate.md#cancel)。 |
 | 立即取消或终止 | 运行立即关闭。工作流代码不会运行，因此不会补偿任何内容。 |
 | 工作流执行超时或运行超时 | 运行立即关闭，除非该运行在启动时设置了[截止时间触发的清理预留](./timeouts.md#timeout-cleanup)。 |
 
@@ -61,10 +61,15 @@ TypeScript 的辅助工具既可以接受活动引用及其实参，也可以接
 这些辅助工具抛出的每种失败类型，都会同时保留触发补偿的失败和补偿自身的失败，
 并附带补偿的注册顺序。没有任何辅助工具会并行运行补偿。
 
+在 Go 中，Saga 自身没有屏蔽。如果某个正向步骤在
+[取消作用域](./cancel-and-terminate.md#cleanup-around-scope)内运行，请在第二个设置了 `Shielded: true` 的
+作用域中调用 `Compensate`。否则，被取消的工作流会停在第一个补偿上，什么都不会被撤销。
+
 ## 补偿失败的预订 {#compensate-a-failed-booking}
 
 每个示例都会预订航班和酒店并刷卡扣款。补偿在其正向步骤成功之后注册，
-因此扣款失败会先取消酒店、再取消航班，随后工作流以扣款的失败而失败。
+因此卡被拒时会先取消酒店、再取消航班，随后工作流以扣款的失败而失败。活动必须把被拒的卡报告为
+[不可重试](../defining-workflows/activities.md#portable-activity-failures)，否则它会不断重试，什么也不会撤销。
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -155,9 +160,9 @@ final class BookTripWorkflow
 `run()` 会对正向函数抛出的任何失败（包括取消请求）执行补偿，然后重新抛出它。
 如果你在自己的 `try` 块中捕获失败，请自行调用 `$saga->compensate($failure)`。
 
-请让任务队列的所有 worker 使用相同的设置，并在部署带有取消作用域的工作流之前，在所有 worker 上启用 `enableCooperativeCancellation`。没有启用该设置的 worker 无法执行作用域，因此工作流任务会失败，直到启用了该设置的 worker 接手。
+请让任务队列的所有 worker 使用相同的设置。
 
-worker 在被停止时（例如部署时），会先完成正在运行的活动。第二个信号会立即中断该活动，达到 `shutdownTimeoutSeconds` 上限时也是如此。该次尝试会计为失败，因此请为活动设置重试策略，并确保活动可以安全地重复执行。
+worker 在被停止时（例如部署时），会先完成正在运行的活动。第二个信号会立即中断该活动，达到 `shutdownTimeoutSeconds` 上限时也是如此。该次尝试会计为失败，活动会重试，因此请确保它可以安全地重复执行。
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -254,11 +259,11 @@ export const bookTrip = defineWorkflow('trip.book', async (ctx, tripId: string) 
 补偿按注册的相反顺序逐个运行，因为后面的步骤往往依赖前面的步骤：
 先释放座位分配，再取消它所属的航班。
 
-补偿也可能失败。其活动会先按自己的重试策略重试；如果仍然失败，Go、PHP、Python、
+补偿会一直重试，直到成功，除非你限制了它或它的错误不可重试。如果最终失败，Go、PHP、Python、
 Rust 和 TypeScript 的辅助工具会停止，并抛出一个补偿失败，其中指明失败的补偿并保留原始失败。
 其余更早注册的补偿不会运行，除非工作流捕获该错误，否则工作流会以该错误而失败。
-Go 的 `ContinueOnError` 选项会运行其余补偿并报告每个失败。请为补偿活动设置宽松的
-重试策略，并让它们保持幂等，这样重试或 Worker 重启后的重放都是安全的。
+Go 的 `ContinueOnError` 选项会运行其余补偿并报告每个失败。不要限制补偿的尝试次数，
+并让它保持幂等。
 
 ## 结果不确定的正向步骤 {#uncertain-forward-outcomes}
 
@@ -297,6 +302,5 @@ saga 只在注册它的那次运行内部执行补偿。运行完成之后，Ser
    参见[工作流 ID](../defining-workflows/starting-workflows.md#instance-ids-and-run-ids)。
 3. 在该工作流中，按相反顺序运行补偿活动，每个活动都保持幂等，并以业务 ID 作为键。
 
-对于可能在正向工作流仍在运行时到达的取消，可以先作为
-[取消请求](./cancel-and-terminate.md#request-cancellation)发送；
+如果正向工作流可能仍在运行，请先[取消](./cancel-and-terminate.md#cancel)它。
 如果运行已经关闭，则改为启动补偿工作流。

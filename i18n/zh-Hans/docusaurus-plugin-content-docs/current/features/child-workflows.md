@@ -58,10 +58,7 @@ continue-as-new 继续，父工作流会跟随到其最新的运行。失败的�
   没有 `workflow_id` 时，由 Server 分配一个；
 - 某个策略、超时或重试退避无效；
 - 该运行已达到其待处理子工作流上限，默认为 1,000（参见
-  [结构限制](../constraints/structural-limits.md#pending-activities-children-and-timers)）；
-- 该运行正在取消请求之后执行清理，此时只接受清理命令
-  （`422 cancellation_cleanup_command_not_available`；参见
-  [取消与终止](./cancel-and-terminate.md#request-cancellation)）。
+  [结构限制](../constraints/structural-limits.md#pending-activities-children-and-timers)）。
 
 Server 会在 `ChildWorkflowScheduled` 事件上把显式 ID 记录为 `requested_child_id`。
 Python 和 Rust SDK 在重放时会把它与代码中的 ID 进行比较，因此对于历史中已记录的子工作流，
@@ -275,8 +272,7 @@ Go 的时长是以整秒计的 `time.Duration` 值。
 | 策略 | 打开的子工作流会怎样 |
 | --- | --- |
 | `abandon` | 什么也不发生，子工作流继续独立运行。这是默认值。 |
-| `request_cancellation` | 子工作流收到一个协作式取消请求，可以执行清理。如果父工作流是以这种方式被取消的，该请求会沿用父工作流自己的取消请求，包括其根 ID 和清理截止时间。否则，Server 会在父工作流中记录 `ParentCloseCancellationRequested`，并给子工作流从父工作流关闭起 600 秒的时间。 |
-| `request_cancel` | 子工作流被立即取消，并以 `cancelled` 关闭。其工作流代码不会执行清理。 |
+| `request_cancellation` | 子工作流被取消，可以执行清理。如果父工作流已被取消，子工作流的时间到父工作流的时间限制结束为止。否则，Server 会在父工作流中记录 `ParentCloseCancellationRequested`，并给子工作流从父工作流关闭起 600 秒的时间。尚未被任何 Worker 领取的子工作流会立即关闭。 |
 | `terminate` | 子工作流被立即终止。 |
 
 只要父运行关闭，无论是完成、失败、超时、被取消还是被终止，Server 都会应用该策略。
@@ -284,8 +280,7 @@ Go 的时长是以整秒计的 `time.Duration` 值。
 记录 `ParentClosePolicyApplied`；如果子工作流拒绝了该命令，则记录
 `ParentClosePolicyFailed`。执行失败不会改变父工作流的关闭方式。
 
-`request_cancellation` 要求子工作流的 Worker 支持协作式取消；参见
-[取消工作流](./cancel-and-terminate.md)。对于无论父工作流如何都必须完成工作的
+对于无论父工作流如何都必须完成工作的
 子工作流（例如发送通知），请使用 `abandon`；对于只对其父工作流有用的子工作流，
 请使用 `request_cancellation` 或 `terminate`。
 
@@ -307,7 +302,7 @@ Go 的时长是以整秒计的 `time.Duration` 值。
 
 ## 取消策略 {#child-cancellation-policy}
 
-子工作流的取消策略决定：当父工作流正在等待子工作流时，父工作流被协作式取消，
+子工作流的取消策略决定：当父工作流正在等待子工作流时，父工作流被取消，
 或者包含该子工作流的取消作用域被取消，子工作流会怎样：
 
 | 策略 | 会发生什么 |
@@ -316,8 +311,7 @@ Go 的时长是以整秒计的 `time.Duration` 值。
 | `try_cancel` | Server 以同一个根请求和清理截止时间请求子工作流取消，父工作流的等待立即返回取消。 |
 | `wait_cancellation_completed` | Server 请求子工作流取消，并且只在子工作流关闭之后才把取消交付给父工作流。 |
 
-除 `abandon` 之外的策略，以及 `request_cancellation` 父关闭策略，都要求
-Worker 已协商协作式取消。参见[取消工作流](./cancel-and-terminate.md)和
+参见[取消工作流](./cancel-and-terminate.md)和
 [取消作用域](./cancel-and-terminate.md#cancellation-scopes)。
 
 ## 并行运行子工作流 {#parallel-children}

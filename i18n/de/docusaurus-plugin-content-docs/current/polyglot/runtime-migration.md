@@ -43,31 +43,22 @@ Der aktuelle Server hat weder Redis noch Queue-Worker, Scheduler oder
 Bootstrap-Befehl, und er akzeptiert keine HMAC-Signaturen. Geben Sie Ihren
 Clients und Workern stattdessen ein [Token](./server.md#authentication).
 
-### Einstellungen aus Server 2.x, die den Start verhindern {#settings-that-stop-the-start}
+### Einstellungen aus Server 2.x {#settings-that-stop-the-start}
 
-Entfernen Sie diese Einstellungen aus der Umgebung, bevor Sie den aktuellen
-Server starten. Hat eine davon einen anderen Wert als ihren Standardwert,
-verweigert er den Start und nennt die Einstellung. Die zulässigen Werte stehen in
-der
-[Server-Referenz](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#settings-native-refuses).
+Der aktuelle Server übergeht eine Einstellung, die er nicht kennt, und
+protokolliert eine Warnung mit ihrem Namen. Das gilt auch für jeden Namen mit
+`WORKFLOW_SERVER_…`: Verwenden Sie den Namen mit `DW_…` aus der
+[Konfigurationsreferenz](./server-config-reference.md). Viele Einstellungen von
+Server 2.x gibt es nicht mehr, etwa die für Prozessrollen, HMAC-Signaturen und
+Task-Grenzen.
 
-| Bereich | Einstellungen |
-| --- | --- |
-| Prozessrollen | `DW_MODE`, `DW_SERVER_PROCESS_CLASS`, `DW_SERVER_TOPOLOGY_SHAPE`, `DW_TASK_DISPATCH_MODE`, `DW_V2_MULTI_NODE` |
-| Anmeldung | `DW_AUTH_DRIVER=signature`, `DW_AUTH_PROVIDER`, `DW_PRINCIPAL_TOKENS`, `DW_AUTH_BACKWARD_COMPATIBLE=false`, `DW_TRUST_FORWARDED_ATTRIBUTION_HEADERS` |
-| Namespaces und Protokoll | `DW_DEFAULT_NAMESPACE`, `DW_WORKER_PROTOCOL_VERSION` |
-| Aktivitäts-Handler-Zuordnungen | `DW_EXTERNAL_EXECUTOR_CONFIG_PATH`, `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` |
-| Task-Limits | `DW_WORKFLOW_TASK_MAX_*`, `DW_ACTIVITY_TASK_MAX_*`, `DW_TASK_QUEUE_ADMISSION_OVERRIDES`, `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` |
-| Namespace-Limits | `DW_NAMESPACE_MAX_*`, `DW_NAMESPACE_HARD_MAX_*`, `DW_NAMESPACE_ADMISSION_OVERRIDES`, `DW_NAMESPACE_DURABLE_*` |
-| Service-Limits | `DW_SERVICE_BOUNDARY_*`, `DW_MAX_NEXUS_OPERATIONS_PER_CALLER`, `DW_MAX_OPERATION_NAME_LENGTH` |
-| Speicher | `DW_EXTERNAL_PAYLOAD_S3_BUCKET`, `DW_STORAGE_CONNECTION`, `DW_SERIALIZER`, `DW_V2_LEGACY_SCHEDULE_STORAGE_TIMEZONE`, `DW_WORKFLOW_MEMO_MIGRATION_RECOVERY` |
-| Worker-Kompatibilität | `DW_V2_NAMESPACE`, `DW_V2_CURRENT_COMPATIBILITY`, `DW_V2_SUPPORTED_COMPATIBILITIES`, `DW_V2_COMPATIBILITY_*`, `DW_V2_PIN_TO_RECORDED_FINGERPRINT`, `DW_V2_FLEET_VALIDATION_MODE` |
-| Engine und Metriken | `DW_V1_ENABLED`, `DW_V2_LIMIT_COMMAND_BATCH_SIZE`, `DW_V2_TASK_REPAIR_REDISPATCH_AFTER_SECONDS`, `DW_V2_TASK_REPAIR_SCAN_LIMIT`, `DW_V2_TASK_REPAIR_FAILURE_BACKOFF_MAX_SECONDS`, `DW_METRICS_PROMETHEUS_*`, `DW_METRICS_WORKFLOW_TASK_FAILURE_TYPE_LIMIT`, `DW_EXPOSE_PACKAGE_PROVENANCE` |
+Server 3.75.1, der eine Datenbank übernimmt, ist strenger: Mit manchen alten
+Einstellungen startet er nicht und nennt die Einstellung. Entfernen Sie sie dann.
 
 ### Eine Zuordnung von PHP Server 2.x umziehen {#moving-a-php-server-2x-mapping}
 
-Entfernen Sie `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` und
-`DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`, bevor Sie den nativen Server starten. Um
+Der aktuelle Server liest `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` und
+`DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` nicht. Um
 den HTTPS-Endpunkt zu behalten, ziehen Sie ihn in einen Transportadapter für
 Service-Aufrufe um:
 

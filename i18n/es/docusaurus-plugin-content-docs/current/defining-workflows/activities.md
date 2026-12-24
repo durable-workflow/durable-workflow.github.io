@@ -201,11 +201,18 @@ workflow.
 
 ## Reintentos y límites de tiempo {#options}
 
-**Sin una política de reintentos, una actividad tiene un solo intento.** Un
-worker que se cae lo gasta. La actividad falla entonces, y también el workflow,
-salvo que maneje el error. Por eso, pon una política en cada actividad que se
-pueda repetir sin riesgo, y un timeout start-to-close para que el Server note
-que se ha perdido un worker.
+**Una actividad se reintenta hasta que sale bien.** Tras un fallo, el Server espera 1
+segundo, luego 2, 4 y así sucesivamente, hasta 100 segundos. Hace lo mismo cuando el worker
+se cae. Pon un timeout start-to-close para que note que se ha perdido un worker.
+
+Tu workflow solo ve un fallo cuando la actividad se rinde. Di cuándo debe hacerlo:
+
+- **No debe ejecutarse dos veces,** como enviar un correo: permite 1 intento y gestiona el
+  fallo en el workflow.
+- **Reintentar no sirve de nada,** como con una tarjeta rechazada:
+  [marca el error como no reintentable](#portable-activity-failures).
+- **El resultado no sirve pasado un tiempo:** limita los intentos, o el tiempo de toda la
+  actividad.
 
 | Opción | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
@@ -223,7 +230,10 @@ que se ha perdido un worker.
 - **Menos esperas que reintentos:** se repite la última espera.
 - **Sin límite de tiempo:** cada intento tiene una hora. Un namespace puede
   tener su propio valor, `default_activity_start_to_close_timeout_seconds`.
-- **Una política sin número de intentos** permite uno, pero tres en Python.
+- **Una política sin número de intentos** no tiene límite, pero `ActivityRetryPolicy` en
+  Python permite tres.
+- **Una política sin esperas** espera como se dice arriba. Una lista vacía reintenta de
+  inmediato.
 - **Una actividad conserva las opciones con las que se inició,** aunque después
   cambies el código.
 

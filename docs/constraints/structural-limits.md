@@ -27,14 +27,14 @@ current value and the configured limit.
 | `history_transaction_rows` | 20,000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | Rows one workflow-task completion writes |
 | Parallel group size | 1,000 | Fixed | Members of one parallel group |
 
-A value of `0` or below turns that limit off. The Server refuses to start when
-`DW_V2_LIMIT_COMMAND_BATCH_SIZE` is set to anything other than `1000`. Memo and search attributes also have
+A value of `0` or below turns that limit off. Memo and search attributes also have
 the fixed caps below.
 
-History per run is not capped. The Server recommends
-[continue-as-new](../features/continue-as-new.md) at 10,000 events
-(`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) or 5 MiB of history
-(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`).
+A run stops at 10,000 history events: after that you can only cancel or terminate
+it, and no cleanup runs. The Server recommends [continue-as-new](../features/continue-as-new.md) at the same
+number (`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) or at 5 MiB of history
+(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Continue earlier, after a fixed
+number of steps; see [History budget](../features/continue-as-new.md#history-budget).
 
 ## Enforcement {#enforcement}
 
@@ -62,6 +62,10 @@ A rejected signal or update sent with a `request_id` keeps that rejection:
 reusing the key returns the original rejection, even after capacity frees up.
 Use a new key for a new attempt. See
 [command keys](../polyglot/server-api-reference.md#command-keys).
+
+Keep fewer than about 4,900 [stream messages](../features/message-streams.md) waiting for
+one run. A Go workflow can read all of them in one task and writes an event for each, and
+one completion can write at most 5,000 events (`history_transaction_size`).
 
 ### Payload size {#payload-size}
 

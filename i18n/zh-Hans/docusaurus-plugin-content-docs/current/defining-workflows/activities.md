@@ -193,7 +193,13 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 
 ## 重试和时间限制 {#options}
 
-**没有重试策略时，活动只有一次尝试。** Worker 崩溃就会用掉这一次。之后活动失败，如果工作流不处理该错误，工作流也会失败。因此，请为每个可以安全重复的活动设置策略，并设置 start-to-close 超时，让 Server 能发现 Worker 丢失。
+**活动会一直重试，直到成功。** 失败之后，Server 先等 1 秒，再等 2 秒、4 秒，依此类推，最长 100 秒。Worker 崩溃时也是如此。请设置 start-to-close 超时，让 Server 能发现 Worker 丢失。
+
+只有当活动放弃时，你的工作流才会看到失败。请说明它何时该放弃：
+
+- **不能运行两次**，例如发送邮件：只允许 1 次尝试，并在工作流中处理失败。
+- **再试也没用**，例如卡被拒：[把错误标记为不可重试](#portable-activity-failures)。
+- **过一段时间后结果就没用了：** 限制尝试次数，或限制整个活动的时间。
 
 | 选项 | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
@@ -209,7 +215,8 @@ export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, ord
 - **单位：** Server 以整秒计时。Go 和 TypeScript 不接受小数，其他 SDK 会向上取整。
 - **间隔数少于重试次数：** 重复使用最后一个间隔。
 - **没有时间限制：** 每次尝试限时一小时。命名空间可以设置自己的值，即 `default_activity_start_to_close_timeout_seconds`。
-- **没有指定尝试次数的策略**只允许一次尝试，但在 Python 中允许三次。
+- **没有指定尝试次数的策略**没有上限，但 Python 的 `ActivityRetryPolicy` 允许三次。
+- **没有指定间隔的策略**按上面所说的时间等待。空列表会立即重试。
 - **活动会保留启动时的选项**，即使你后来修改了代码。
 
 运行数分钟的活动应当发送[心跳](../features/heartbeats.md)，这样 Server 在几秒内就能发现 Worker 丢失。所有时间限制及其配合方式，参见[超时](../features/timeouts.md#activity-timeouts)。

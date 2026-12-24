@@ -32,7 +32,7 @@ dw workflow:archive chk-42 --reason="audit 2026"
 
 ### dw workflow:cancel {#workflow-cancel}
 
-Close a workflow as cancelled.
+Ask a workflow to cancel, so that it can clean up first.
 
 ```bash
 dw workflow:cancel [<workflow-id>] [options]
@@ -42,8 +42,9 @@ dw workflow:cancel [<workflow-id>] [options]
 | --- | --- |
 | `workflow-id` | Workflow ID |
 | `--reason=…` | Cancellation reason |
+| `--cleanup-timeout=…` | Seconds the workflow has to clean up, 1 to 3600 (600 if omitted) |
 | `--run-id=…` | Target a specific run ID |
-| `--all-matching=…` | Cancel every workflow matching a visibility query |
+| `--all-matching=…` | Ask every workflow matching a visibility query to cancel |
 | `-t`, `--type=…` | Batch filter by workflow type |
 | `--status=…` | Batch filter by status bucket. Default: `running` |
 | `-l`, `--limit=…` | Maximum matching workflows to cancel. Default: `100` |
@@ -52,15 +53,23 @@ dw workflow:cancel [<workflow-id>] [options]
 <details>
 <summary>More about dw workflow:cancel</summary>
 
-Close the workflow run as cancelled immediately. Open tasks and timers are
-cancelled; workflow code does not resume to run cleanup. Arrange compensation
-before this command or use external reconciliation.
+Ask the workflow to cancel. Its code gets a cancellation error at the step it
+waits for, can clean up, for example refund a payment, and then closes as
+cancelled. The command returns once the Server has recorded the
+request, not when the workflow has closed.
+
+If the cleanup isn't finished after `--cleanup-timeout` seconds, the Server closes
+the workflow as cancelled. Asking again doesn't extend that time.
+A workflow with more than 10,000 history events can't clean up any more, and the
+Server closes it at once.
+To close a workflow at once, without cleanup, use `workflow:terminate`.
 
 Examples:
 
 ```bash
 dw workflow:cancel chk-42
 dw workflow:cancel chk-42 --reason="user cancelled in UI"
+dw workflow:cancel chk-42 --cleanup-timeout=60
 dw workflow:cancel chk-42 --run-id=01HZ...
 dw workflow:cancel --all-matching='customer-42' --yes
 ```
@@ -340,39 +349,6 @@ dw workflow:list-runs chk-42 --json
 
 </details>
 
-### dw workflow:migrate-v1 {#workflow-migrate-v1}
-
-Show a Workflow v1 run in the Server, read-only.
-
-```bash
-dw workflow:migrate-v1 <projection> [options]
-```
-
-| Argument or option | Meaning |
-| --- | --- |
-| `projection` | Waterline v1 detail JSON file; use - for stdin |
-| `--source-id=…` | Stable identifier for the source Waterline deployment |
-| `--dry-run` | Validate identity and report the mapped standalone IDs without writing |
-
-<details>
-<summary>More about dw workflow:migrate-v1</summary>
-
-Project one public Waterline v1 workflow detail response into the standalone
-server. The operation creates read-only identity, status, task-queue context,
-and typed history visibility; it never transfers or advances v1 execution.
-
-Export the source through Waterline's public hybrid migration API, then pass
-that JSON file (or - for stdin) with a deployment-stable source identifier.
-
-Examples:
-
-```bash
-dw workflow:migrate-v1 waterline-v1-42.json --source-id=legacy-prod --json
-curl .../waterline/api/flows/v1:42 | dw workflow:migrate-v1 - --source-id=legacy-prod --dry-run --json
-```
-
-</details>
-
 ### dw workflow:query {#workflow-query}
 
 Query a workflow's state.
@@ -601,7 +577,7 @@ command after a lost connection.
 
 ### dw workflow:terminate {#workflow-terminate}
 
-Terminate a workflow immediately.
+Close a workflow at once, without cleanup.
 
 ```bash
 dw workflow:terminate <workflow-id> [options]
@@ -616,9 +592,9 @@ dw workflow:terminate <workflow-id> [options]
 <details>
 <summary>More about dw workflow:terminate</summary>
 
-Force-stop a workflow. Unlike `workflow:cancel`,
-termination does not give the workflow a chance to clean up — use it
-for runaway or unreachable workflows.
+Close the workflow as terminated at once. Its code doesn't run again, so it
+can't clean up. Use it for a workflow that is stuck or out of control. To let
+a workflow clean up first, use `workflow:cancel`.
 
 Examples:
 
@@ -832,7 +808,7 @@ dw debug workflow order-123 --output=json | jq '.findings'
 
 ### dw batch:cancel {#batch-cancel}
 
-Cancel the workflows a visibility query selects, with a resumable manifest.
+Ask the workflows a visibility query selects to cancel, with a resumable manifest.
 
 ```bash
 dw batch:cancel [options]
@@ -845,6 +821,7 @@ dw batch:cancel [options]
 | `--status=…` | Batch filter by status bucket. Default: `running` |
 | `-l`, `--limit=…` | Maximum matching workflows (at most 1000). Default: `100` |
 | `--reason=…` | Cancellation reason |
+| `--cleanup-timeout=…` | Seconds the workflow has to clean up, 1 to 3600 (600 if omitted) |
 | `--manifest=…` | New manifest file that records the selection and every outcome |
 | `--rate=…` | Requests per second, 1 to 100. Default: `10` |
 | `--deadline=…` | Stop sending new targets after this long (seconds, or a duration such as 90s, 5m, 1h30m); unsent targets stay pending |
@@ -855,8 +832,8 @@ dw batch:cancel [options]
 
 Select up to `--limit` workflows with a visibility query, pin each to the run
 the listing reported, and record the selection in a new private manifest
-before cancelling anything. Each run is cancelled with exactly one request
-and its outcome is recorded as it arrives. If the batch stops, resume it
+before cancelling anything. Each run is asked to cancel with exactly one request,
+as `dw workflow:cancel` does, and the answer is recorded as it arrives. If the batch stops, resume it
 with `dw batch:resume`: targets already done are never sent again, and a
 target whose outcome is unknown is reported for inspection, never resent.
 The manifest format and the recovery steps are described in
@@ -1953,7 +1930,7 @@ signals, updates and messages.
 
 The scripts share avro\_json.sh or avro\_json.py, which is written beside them.
 Bash scripts need curl and jq 1.7 or later. Python scripts need Python 3.9 or
-later with nothing installed. Both need Durable Workflow Server 3.74.0 or later
+later with nothing installed. Both need Durable Workflow Server 3.77.1 or later
 with its Avro JSON settings on, as in `dw server:start-dev`. They say so when
 the Server doesn't fit. The files are yours to change, and dw never replaces a changed
 file without `--force`.
@@ -2463,7 +2440,7 @@ dw server:health --server=http://localhost:8080
 
 ### dw server:info {#server-info}
 
-Display server version, capabilities, and role topology.
+Display server version, capabilities, and limits.
 
 ```bash
 dw server:info
@@ -2472,9 +2449,8 @@ dw server:info
 <details>
 <summary>More about dw server:info</summary>
 
-Print server version, role topology, negotiated control-plane and
-worker protocol versions, and the canonical enum values the server
-accepts (duplicate policies, wait policies, etc.).
+Print the version of the Server, the protocol versions it speaks and its
+limits. With --json, print everything the Server says about itself.
 
 Examples:
 

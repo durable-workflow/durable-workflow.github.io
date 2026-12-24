@@ -167,10 +167,6 @@ et entraîne une réponse HTTP 422.
 
 ### Commandes de workflow {#workflow-commands}
 
-Le serveur fournit aussi les routes coopératives `request-cancellation`.
-Consultez l'[annulation coopérative](/docs/features/cancel-and-terminate/) pour le
-contrat de nettoyage borné et les exigences des workers.
-
 Les commandes ciblant une instance opèrent sur l'exécution actuelle de
 l'identifiant de workflow :
 
@@ -179,7 +175,7 @@ l'identifiant de workflow :
 | `POST` | `/api/workflows/{workflowId}/signal/{signalName}` | Envoyer un signal. |
 | `POST` | `/api/workflows/{workflowId}/query/{queryName}` | Exécuter une requête de lecture. |
 | `POST` | `/api/workflows/{workflowId}/update/{updateName}` | Soumettre ou exécuter une mise à jour. |
-| `POST` | `/api/workflows/{workflowId}/cancel` | Fermer immédiatement l'exécution comme annulée ; ne reprend pas le nettoyage du workflow. |
+| `POST` | `/api/workflows/{workflowId}/cancel` | Demander au workflow de s'arrêter. Il peut [d'abord faire son nettoyage](/docs/features/cancel-and-terminate/#cancel), pendant `cleanup_timeout_seconds` au plus (de 1 à 3600, 600 par défaut). Répond `202` avec la `cancellation_request`, ou `200` si la demande avait déjà été faite ou si l'exécution s'est fermée immédiatement. |
 | `POST` | `/api/workflows/{workflowId}/terminate` | Forcer la terminaison. |
 | `POST` | `/api/workflows/{workflowId}/repair` | Demander au serveur de réparer un état bloqué réessayable. |
 | `POST` | `/api/workflows/{workflowId}/archive` | Archiver une exécution de workflow fermée. |

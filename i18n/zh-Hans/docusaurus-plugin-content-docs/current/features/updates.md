@@ -22,8 +22,6 @@ import SdkSupport from '@site/src/components/SdkSupport';
 已经接受并应用了该输入时（例如向一个打开的订单添加商品），请使用更新。如果有回执就够了，
 请使用[信号](./signals.md)；要在不改变状态的情况下读取状态，请使用[查询](./queries.md)。
 
-如果工作流在[竞速](./concurrency.md#selection)中等待该输入，请发送信号。更新不会结束竞速。
-
 ## Server 记录和拒绝什么 {#what-the-server-records-and-refuses}
 
 更新是[控制平面](../polyglot/server-api-reference.md#workflow-commands)上的
@@ -42,8 +40,9 @@ import SdkSupport from '@site/src/components/SdkSupport';
 
 1. **已接受。** Server 在同一个事务中记录更新命令、一条状态为 `accepted` 的更新记录
    和一个 `UpdateAccepted` 事件。响应中包含 `update_id`。
-2. **已应用。** Worker 在工作流的下一个任务中运行处理器，并记录 `UpdateApplied`。
-3. **已完成或已失败。** Worker 记录带有处理器结果的 `UpdateCompleted`，或者记录处理器的失败。
+2. **已应用。** Server 随工作流的下一个任务将更新交给 Worker，并记录 `UpdateApplied`。
+   Worker 运行处理器。
+3. **已完成或已失败。** Server 记录带有处理器结果的 `UpdateCompleted`，或者记录处理器的失败。
    处理器失败只会让该更新失败；运行保持打开状态。
 
 响应中的 `update_status` 为 `accepted`、`completed`、`failed` 或 `rejected`。
@@ -389,8 +388,8 @@ TypeScript API 参考中的[`ctx.setUpdateHandler()`](https://typescript.durable
 | 没有 Worker 及时领取该任务，或 Worker 没有及时应答。 | `504`，`update_validation_task_not_claimed` 或 `update_validation_execution_timeout` |
 | 验证器因拒绝以外的原因失败。 | `409`，`update_validation_failed` |
 
-请使用相同的请求 ID 重试这些情况。对已被拒绝的更新进行带键重试，会返回已记录的拒绝，
-而不会再次运行验证器。
+请使用相同的请求 ID 重试这些情况。被拒绝的更新会保留其请求 ID：以相同参数重试会返回
+已记录的拒绝，而不会再次运行验证器。如需使用其他参数，请使用新的请求 ID。
 
 可编写验证器的 SDK：<SdkSupport feature="update_validators" />。
 
@@ -403,8 +402,6 @@ TypeScript API 参考中的[`ctx.setUpdateHandler()`](https://typescript.durable
 | TypeScript | `setUpdateHandler()` 中的 `validator`，并在 `updateValidators` 中列出 |
 
 ## 响应不确定之后的恢复 {#recover-after-an-uncertain-response}
-
-如果等待设有截止时间，请保持至少一个 Worker 在运行；否则，即使更新按时到达，等待也可能按超时处理。参见[等待条件](./condition-waits.md#which-input-wins)。
 
 接受、处理器的结果和外部业务效果是相互独立的事实。调用方超时可能让一个已接受的更新
 仍在运行，响应丢失则可能掩盖一个已经记录的结果。之后对新更新的拒绝并不能告诉你原来那个更新的结果。

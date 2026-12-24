@@ -234,7 +234,7 @@ jamais de temps après celui-ci :
   cet événement, et `run.timeout_cleanup` dans describe, enregistrent le
   résultat du nettoyage : `completed`, `failed`, `expired` (le délai
   d’expiration lui-même est passé avant la fin du nettoyage) ou `preempted`
-  (une annulation ou un arrêt forcé immédiat l’a interrompu).
+  (un arrêt forcé l’a interrompu).
 
 `completed` signifie que le code de workflow a retourné ou relancé
 l’interruption avant l’échéance de nettoyage. Cela ne prouve pas que le code
@@ -243,8 +243,7 @@ bloqué était déjà résolue, le code peut retourner sans recevoir
 l’interruption. Rendez la compensation idempotente et exécutez-la sur chaque
 chemin qui peut retourner après l’échéance du travail.
 
-Les workers Go, PHP, Python et Rust annoncent `timeout_cleanup` quand l’annulation coopérative est activée.
-Les workers TypeScript qui exécutent des workflows l’annoncent toujours. L’admission vérifie seulement qu’au
+Tout worker qui exécute des workflows annonce `timeout_cleanup`. L’admission vérifie seulement qu’au
 moins un worker actif de la file la prend en charge : mettez donc à jour chaque worker d’une file avant d’y
 démarrer des exécutions avec `timeout_cleanup_seconds`.
 
@@ -327,13 +326,12 @@ les fait respecter lui-même :
 
 | Délai d’expiration | Limite | À l’expiration |
 | --- | --- | --- |
-| Schedule-to-start | Le temps entre la planification, ou la mise à disposition d’une relance, et la réclamation de la tentative par un worker. | Relance tant qu’il reste des tentatives. |
+| Schedule-to-start | Le temps entre la planification, ou la mise à disposition d’une relance, et la réclamation de la tentative par un worker. | L’activité échoue. |
 | Start-to-close | Une tentative, de la réclamation au résultat. Chaque tentative reçoit une nouvelle échéance. | Relance tant qu’il reste des tentatives. |
-| Schedule-to-close | L’activité entière, sur toutes les tentatives. Fixé une fois, jamais réinitialisé. | Toujours terminal, même s’il reste des tentatives. |
+| Schedule-to-close | L’activité entière, sur toutes les tentatives. Fixé une fois, jamais réinitialisé. | L’activité échoue, même s’il reste des tentatives. |
 | Heartbeat | L’intervalle maximal entre deux heartbeats d’une tentative en cours. | Relance tant qu’il reste des tentatives. |
 
-Une activité a [une seule tentative par défaut](../defining-workflows/activities.md#options) :
-sans politique de relance, la première expiration est donc définitive.
+Sans [limite](../defining-workflows/activities.md#options), il reste toujours des tentatives.
 
 Pour un même appel, le délai heartbeat ne peut pas dépasser le délai
 start-to-close, et ni le délai start-to-close ni le délai schedule-to-start ne

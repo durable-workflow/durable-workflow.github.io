@@ -42,10 +42,7 @@ actividad, sus argumentos, su configuración de reintentos y timeouts, cada
 intento que ejecutó el worker con su resultado y sus heartbeats, y el resultado
 o fallo final. El Server:
 
-- exige la versión `1.18` o posterior del protocolo de workers y, en caso
-  contrario, rechaza la finalización con
-  `409 portable_worker_affinity_protocol_floor_unavailable`. A partir del
-  protocolo `1.19`, el comando debe enumerar sus intentos;
+- exige que el comando enumere sus intentos;
 - exige que el worker que retiene la tarea haya registrado la capacidad
   `local_activities` y la haya marcado como soportada en su manifiesto de
   capacidades y, en caso contrario, rechaza con
@@ -69,8 +66,7 @@ como máximo siete días, una espera entre reintentos de como máximo 86.400
 segundos y unos detalles de fallo de como máximo 64 KiB. Rechaza una
 finalización cuyo comando incumpla estos límites y no registra nada de ella.
 
-Los workers que también usan la [cancelación cooperativa](./cancel-and-terminate.md)
-pueden usar la ruta preparada que el Server anuncia como
+Los workers también pueden usar la ruta preparada que el Server anuncia como
 `prepared_local_activities`. En ella, el Server admite cada intento antes de
 que se ejecute el callback y registra sus heartbeats y su resultado a medida
 que ocurren. Esta es la ruta que sigue una actividad local dentro de un ámbito
@@ -155,7 +151,7 @@ Todos los workers de PHP soportan actividades locales; no hace falta
 habilitarlas. `localActivity()` acepta `retry_policy`,
 `start_to_close_timeout`, `schedule_to_close_timeout` y `heartbeat_timeout`, y
 lanza `InvalidArgumentException` ante cualquier otra opción. Un worker
-construido con `enableCooperativeCancellation: true` y
+construido con `activityProcesses: true` y
 `enablePreparedLocalActivities: true` usa la ruta preparada, que también admite
 una `cancellation_policy`.
 

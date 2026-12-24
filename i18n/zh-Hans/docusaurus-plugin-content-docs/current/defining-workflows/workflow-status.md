@@ -45,6 +45,8 @@ Server 为每次运行保存一个状态。describe 一个工作流会返回其�
 | `failed` | `failed` |
 | `timed_out` | `failed`：某个[运行超时或执行超时](/docs/features/timeouts)已到期。 |
 | `cancelled` | `cancelled` |
+| `cleanup_timed_out` | `cancelled`：清理的时间限制已用完。 |
+| `cleanup_failed` | `cancelled`：清理以错误结束。该运行的响应在 `cleanup_failure` 中包含此错误。 |
 | `terminated` | `terminated` |
 
 continue-as-new 的运行状态为 `completed`、原因为 `continued`，因此列表会把它显示在

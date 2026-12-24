@@ -316,6 +316,10 @@ export async function append(client: Client): Promise<void> {
 історії старого запуску. Перше отримання в новому запуску повертає наступне
 неспожите повідомлення. Див. [Continue-As-New](./continue-as-new.md).
 
+Workflow, який опрацьовує багато повідомлень, має виконувати continue-as-new
+приблизно після 500 з них; див.
+[Бюджет історії](./continue-as-new.md#history-budget).
+
 ## Безпечна зміна коду потоків {#stream-upgrades}
 
 Назва потоку є частиною контракту workflow з його виробниками:

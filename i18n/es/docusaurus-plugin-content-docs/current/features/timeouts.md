@@ -222,8 +222,7 @@ sale del timeout existente y nunca añade tiempo después de él:
   un `WorkflowTimedOut` terminal. El objeto `timeout_cleanup` de ese evento y
   `run.timeout_cleanup` en describe registran el resultado de la limpieza:
   `completed`, `failed`, `expired` (el propio timeout venció antes de que
-  terminara la limpieza) o `preempted` (una cancelación o terminación
-  inmediata la interrumpió).
+  terminara la limpieza) o `preempted` (una terminación la interrumpió).
 
 `completed` significa que el código de workflow retornó o volvió a lanzar la
 interrupción antes del plazo de limpieza. No demuestra que se ejecutara el
@@ -232,9 +231,7 @@ había resuelto, el código puede retornar sin recibir la interrupción. Haz que
 la compensación sea idempotente y ejecútala en cada camino que pueda retornar
 después del plazo de trabajo.
 
-Los workers de Go, PHP, Python y Rust anuncian `timeout_cleanup` cuando la
-cancelación cooperativa está habilitada. Los workers de TypeScript que
-ejecutan workflows la anuncian siempre. La admisión solo comprueba que al
+Todo worker que ejecuta workflows anuncia `timeout_cleanup`. La admisión solo comprueba que al
 menos un worker activo de la cola la admita, así que actualiza todos los
 workers de una cola antes de iniciar en ella runs con
 `timeout_cleanup_seconds`.
@@ -316,14 +313,12 @@ mismo:
 
 | Timeout | Qué limita | Al vencer |
 | --- | --- | --- |
-| Schedule-to-start | El tiempo desde la programación, o desde que un reintento queda disponible, hasta que un worker reclama el intento. | Reintenta mientras queden intentos. |
+| Schedule-to-start | El tiempo desde la programación, o desde que un reintento queda disponible, hasta que un worker reclama el intento. | La actividad falla. |
 | Start-to-close | Un intento, desde la reclamación hasta el resultado. Cada intento recibe un plazo nuevo. | Reintenta mientras queden intentos. |
-| Schedule-to-close | La actividad completa, en todos los intentos. Se fija una vez y nunca se reinicia. | Siempre terminal, aunque queden intentos. |
+| Schedule-to-close | La actividad completa, en todos los intentos. Se fija una vez y nunca se reinicia. | La actividad falla, aunque queden intentos. |
 | Heartbeat | El mayor intervalo entre heartbeats de un intento en ejecución. | Reintenta mientras queden intentos. |
 
-Una actividad tiene
-[un solo intento de forma predeterminada](../defining-workflows/activities.md#options),
-así que, sin una política de reintentos, el primer timeout es definitivo.
+Sin un [límite](../defining-workflows/activities.md#options), siempre quedan intentos.
 
 En una misma llamada, el timeout heartbeat no puede superar el timeout
 start-to-close, y ni el timeout start-to-close ni el schedule-to-start pueden

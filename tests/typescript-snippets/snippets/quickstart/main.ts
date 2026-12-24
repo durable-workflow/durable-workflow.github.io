@@ -7,7 +7,7 @@ import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-wo
 type Greeting = { greeting: string; language: string };
 
 const greet = defineActivity<[name: string], Greeting>('quickstart.greet');
-const greetOptions = { startToCloseTimeout: 10, retryPolicy: { maxAttempts: 3 } };
+const greetOptions = { startToCloseTimeout: 10 };
 const greeter = defineWorkflow('quickstart.greeter', async (ctx, name: string) =>
   ctx.activity(withActivityOptions(greet, greetOptions), name));
 

@@ -436,9 +436,7 @@ signal receives the next signal. Only an activity or timer loser can be cancelle
 its handle.
 
 For an approval with a deadline you don't need a race. Give the condition a
-[time limit](./condition-waits.md#wait-with-a-time-limit). If an approval does arrive in a
-race, send it as a [signal](./signals.md), not as an update: an update doesn't end the
-race, and the workflow waits on.
+[time limit](./condition-waits.md#wait-with-a-time-limit).
 
 ### Losers when the run closes {#selection-losers-at-close}
 

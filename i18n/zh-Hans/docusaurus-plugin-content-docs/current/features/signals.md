@@ -457,6 +457,8 @@ export const approver = defineWorkflow('orders.approver', async (ctx, orderId: s
 
 正常完成的工作流会先收到所有还没看到的信号。如果工作流失败或被取消，它没看到的信号会记录为 `SignalRejected`。执行 [continue-as-new](./continue-as-new.md) 之后，这些信号会转到新的运行。
 
+处理大量信号的工作流应在处理大约 500 个之后继续为新运行；参见[历史预算](./continue-as-new.md#history-budget)。
+
 ## 修改信号的内容 {#evolve-a-signal-payload}
 
 打开的工作流在历史中保存着旧信号，新代码会再次读取它们。请发送一个 map，而不是多个参数，并且只向其中添加字段。如果含义变了，请使用新的信号名。

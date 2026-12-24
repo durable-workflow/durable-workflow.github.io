@@ -120,9 +120,9 @@ etapa dele não se perde, e uma espera continua quando o worker é reiniciado.
 
 ## Bom saber {#good-to-know}
 
-- **Retentativas.** O workflow decide quantas vezes uma atividade é tentada. A
-  etapa gerada permite três tentativas. Remova a `retry_policy` dela quando o
-  trabalho não puder acontecer duas vezes, como um pagamento.
+- **Retentativas.** Uma atividade é tentada até dar certo ou desistir com
+  `give_up` (Python: `GiveUp`). Quando o trabalho não puder acontecer duas vezes,
+  como um pagamento, adicione `"retry_policy": {"max_attempts": 1}` à etapa dela.
 - **Etapas alteradas.** Uma execução aberta mantém as etapas com que começou. Se
   o `handle()` agora devolve outra, o worker diz qual é a etapa e para de
   trabalhar nessa execução. Recoloque a etapa antiga ou use um novo tipo de
@@ -170,9 +170,13 @@ para um worker que só lê JSON:
 2. **Confira a resposta** a cada registro. Só peça tarefas se ela tiver
    `avro_json_strict` com a mesma capacidade.
 3. **Envie o `registration_token`** dessa resposta em todas as requisições.
-4. **Faça a admissão da atividade** com `/admit` antes de executá-la, e envie
-   heartbeats enquanto ela roda.
-5. **Mantenha a ordem dos membros de um mapa,** ao ler e ao escrever. Não os
+4. **Faça a admissão da atividade** com `/admit` antes de executá-la.
+5. **Renove o lease dela** a cada cinco segundos com `/renew-lease` enquanto ela
+   roda, em paralelo ao seu código. Um lease pode durar só 10 segundos, como na
+   limpeza de uma execução cancelada. Sem a renovação, o Server inicia a
+   atividade de novo enquanto ela ainda está rodando. Envie também `/heartbeat`
+   se o workflow definiu um timeout de heartbeat.
+6. **Mantenha a ordem dos membros de um mapa,** ao ler e ao escrever. Não os
    ordene.
 
 Um valor tem esta forma, com um nome para cada tipo:

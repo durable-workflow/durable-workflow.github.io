@@ -25,9 +25,6 @@ aceptó y aplicó la entrada, como al añadir un artículo a un pedido abierto. 
 una [señal](./signals.md) cuando basta con un recibo, y una
 [consulta](./queries.md) para leer el estado sin cambiarlo.
 
-Si el workflow espera la entrada en una [carrera](./concurrency.md#selection), envía una señal. Una
-actualización no termina la carrera.
-
 ## Qué registra y qué rechaza el Server {#what-the-server-records-and-refuses}
 
 Una actualización es `POST /api/workflows/{workflowId}/update/{updateName}` en
@@ -49,9 +46,9 @@ la ejecución:
 1. **Aceptada.** El Server registra el comando de actualización, un registro de
    actualización con el estado `accepted` y un evento `UpdateAccepted`, en una
    sola transacción. La respuesta lleva el `update_id`.
-2. **Aplicada.** El worker ejecuta el manejador en la siguiente tarea del
-   workflow y registra `UpdateApplied`.
-3. **Completada o fallida.** El worker registra `UpdateCompleted` con el
+2. **Aplicada.** El Server entrega la actualización a un worker con la siguiente
+   tarea del workflow y registra `UpdateApplied`. El worker ejecuta el manejador.
+3. **Completada o fallida.** El Server registra `UpdateCompleted` con el
    resultado del manejador, o el fallo del manejador. Un manejador que falla solo hace
    fallar la actualización; la ejecución sigue abierta.
 
@@ -429,9 +426,10 @@ Cuando no llega ninguna respuesta de validación, no se admite nada:
 | Ningún worker reclamó la tarea, o el worker no respondió, a tiempo. | `504`, `update_validation_task_not_claimed` o `update_validation_execution_timeout` |
 | El validador falló por un motivo distinto de un rechazo. | `409`, `update_validation_failed` |
 
-Reintenta estos casos con el mismo ID de petición. Un reintento con clave de una
-actualización rechazada devuelve el rechazo registrado sin volver a ejecutar el
-validador.
+Reintenta estos casos con el mismo ID de petición. Una actualización rechazada
+conserva su ID de petición: un reintento con los mismos argumentos devuelve el
+rechazo registrado sin volver a ejecutar el validador. Usa un ID de petición nuevo
+para otros argumentos.
 
 SDK que permiten escribir validadores: <SdkSupport feature="update_validators" />.
 
@@ -444,10 +442,6 @@ SDK que permiten escribir validadores: <SdkSupport feature="update_validators" /
 | TypeScript | `validator` en `setUpdateHandler()`, incluido en `updateValidators` |
 
 ## Recuperarse tras una respuesta incierta {#recover-after-an-uncertain-response}
-
-Si una espera tiene plazo, mantén un worker en marcha: si no, el plazo puede
-ganar aunque la actualización llegue a tiempo. Consulta [Esperar una
-condición](./condition-waits.md#which-input-wins).
 
 La aceptación, el resultado del manejador y un efecto de negocio externo son
 hechos distintos. Un timeout de quien llama puede dejar una actualización

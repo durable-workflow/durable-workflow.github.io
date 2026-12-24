@@ -475,6 +475,9 @@ A workflow that ends normally first gets every signal it hasn't seen. If it fail
 or is cancelled, signals it hasn't seen are recorded as `SignalRejected`. After
 [continue-as-new](./continue-as-new.md), they go to the new run.
 
+A workflow that works off many signals should continue as new after about 500 of
+them; see [History budget](./continue-as-new.md#history-budget).
+
 ## Change a signal's content {#evolve-a-signal-payload}
 
 Open workflows have old signals in their history, and new code reads them again.

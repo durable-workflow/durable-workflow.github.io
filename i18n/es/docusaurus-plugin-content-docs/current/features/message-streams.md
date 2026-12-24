@@ -320,6 +320,10 @@ mensajes consumidos se quedan en el historial de la ejecución anterior. La
 primera recepción de la nueva ejecución devuelve el siguiente mensaje sin
 consumir. Consulta [Continue-As-New](./continue-as-new.md).
 
+Un workflow que procesa muchos mensajes debería continuar como nueva ejecución
+después de unos 500; consulta
+[Presupuesto de historial](./continue-as-new.md#history-budget).
+
 ## Cambiar el código de los flujos con seguridad {#stream-upgrades}
 
 El nombre de un flujo forma parte del contrato del workflow con sus productores:

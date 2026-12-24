@@ -28,15 +28,17 @@ máquina, el valor actual y el límite configurado.
 | `history_transaction_rows` | 20.000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | Filas que escribe una finalización de tarea de workflow |
 | Tamaño de grupo paralelo | 1.000 | Fijo | Miembros de un grupo paralelo |
 
-Un valor de `0` o inferior desactiva ese límite. El Server se niega a arrancar
-cuando `DW_V2_LIMIT_COMMAND_BATCH_SIZE` tiene un valor distinto de `1000`. El
+Un valor de `0` o inferior desactiva ese límite. El
 memo y los atributos de búsqueda también tienen los topes fijos que se describen
 abajo.
 
-El historial por ejecución no tiene tope. El Server recomienda
-[continue-as-new](../features/continue-as-new.md) a partir de 10.000 eventos
-(`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) o 5 MiB de historial
-(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`).
+Una ejecución se detiene a los 10.000 eventos de historial: después solo se puede
+cancelar o terminar con `terminate`, y no se ejecuta ninguna limpieza. El Server recomienda
+[continue-as-new](../features/continue-as-new.md) en ese mismo número
+(`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) o con 5 MiB de historial
+(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Continúa antes, tras un número fijo
+de pasos; consulta
+[Presupuesto de historial](../features/continue-as-new.md#history-budget).
 
 ## Aplicación {#enforcement}
 
@@ -65,6 +67,11 @@ Una señal o actualización rechazada que se envió con un `request_id` conserva
 ese rechazo: reutilizar la clave devuelve el rechazo original, incluso después
 de que se libere capacidad. Usa una clave nueva para un intento nuevo. Consulta
 [claves de comando](../polyglot/server-api-reference.md#command-keys).
+
+Mantén por debajo de unos 4.900 los [mensajes de flujo](../features/message-streams.md) que
+esperan a una ejecución. Un workflow de Go puede leerlos todos en una sola tarea y escribe un
+evento por cada uno, y una finalización puede escribir como máximo 5.000 eventos
+(`history_transaction_size`).
 
 ### Tamaño de payload {#payload-size}
 

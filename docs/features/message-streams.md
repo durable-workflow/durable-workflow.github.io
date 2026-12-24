@@ -310,6 +310,9 @@ the messages the run hadn't consumed to the new run, in position order. Consumed
 messages stay in the old run's history. The new run's first receive returns
 the next unconsumed message. See [Continue-As-New](./continue-as-new.md).
 
+A workflow that works off many messages should continue as new after about 500 of
+them; see [History budget](./continue-as-new.md#history-budget).
+
 ## Change stream code safely {#stream-upgrades}
 
 A stream name is part of the workflow's contract with its producers:

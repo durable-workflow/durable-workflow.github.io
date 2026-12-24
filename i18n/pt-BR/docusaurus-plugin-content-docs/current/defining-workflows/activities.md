@@ -200,11 +200,18 @@ qualquer uma das cinco linguagens. Omita a fila para usar a do próprio workflow
 
 ## Retentativas e limites de tempo {#options}
 
-**Sem uma política de retentativa, uma atividade tem uma única tentativa.** Um
-worker que cai gasta essa tentativa. A atividade então falha, e o workflow
-também, a menos que ele trate o erro. Por isso, defina uma política em toda
-atividade que seja segura para repetir, e um timeout start-to-close, para que o
-Server perceba a perda de um worker.
+**Uma atividade é tentada de novo até dar certo.** Depois de uma falha, o Server espera
+1 segundo, depois 2, 4 e assim por diante, até 100 segundos. Ele faz o mesmo quando o worker
+cai. Defina um timeout start-to-close para que ele perceba a perda de um worker.
+
+Seu workflow só vê uma falha quando a atividade desiste. Diga quando isso deve acontecer:
+
+- **Ela não pode rodar duas vezes,** como o envio de um e-mail: permita 1 tentativa e trate a
+  falha no workflow.
+- **Tentar de novo não ajuda,** como com um cartão recusado:
+  [marque o erro como não passível de retentativa](#portable-activity-failures).
+- **O resultado fica inútil depois de um tempo:** limite as tentativas ou o tempo da atividade
+  inteira.
 
 | Opção | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
@@ -222,8 +229,10 @@ Server perceba a perda de um worker.
 - **Menos intervalos do que retentativas:** o último intervalo se repete.
 - **Nenhum limite de tempo definido:** cada tentativa tem uma hora. Um namespace
   pode ter seu próprio valor, `default_activity_start_to_close_timeout_seconds`.
-- **Uma política sem número de tentativas** permite uma, mas em Python permite
-  três.
+- **Uma política sem número de tentativas** não tem limite, mas `ActivityRetryPolicy` em
+  Python permite três.
+- **Uma política sem intervalos** espera como descrito acima. Uma lista vazia tenta de novo
+  imediatamente.
 - **Uma atividade mantém as opções com que foi iniciada,** mesmo que você mude o
   código depois.
 

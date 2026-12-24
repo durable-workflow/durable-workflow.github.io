@@ -34,9 +34,7 @@ Worker 自己运行各次尝试，并随该任务的完成一起上报它们。S
 该命令携带活动类型、其实参、其重试和超时设置、Worker 运行过的每次尝试及其结果和心跳，
 以及最终结果或失败。Server 会：
 
-- 要求 Worker 协议 `1.18` 或更新版本，否则以
-  `409 portable_worker_affinity_protocol_floor_unavailable` 拒绝该完成。从协议 `1.19`
-  起，该命令必须列出其各次尝试；
+- 要求该命令列出其各次尝试；
 - 要求持有该任务的 Worker 注册了 `local_activities` 能力，并在其能力清单中把它标记为受支持，
   否则以 `409 worker_capability_not_supported` 拒绝；
 - 拒绝只对排队活动才有意义的选项：任务队列、Worker 会话和 schedule-to-start 超时；
@@ -51,7 +49,7 @@ Server 会限制每个命令：最多 100 次尝试，每次尝试和每个命�
 尝试或心跳时间最多为七天，重试退避最多为 86,400 秒，失败详情最多为 64 KiB。
 如果某个完成中的命令超出这些限制，Server 会拒绝该完成，并且不记录其中的任何内容。
 
-同时运行[协作式取消](./cancel-and-terminate.md)的 Worker 可以使用 Server 以
+Worker 也可以使用 Server 以
 `prepared_local_activities` 声明的预备路径。在该路径上，Server 会在回调运行之前接纳每次尝试，
 并在心跳和结果发生时即时记录它们。在 SDK 支持的情况下，本地活动在取消作用域或并行组内走的就是这条路径。
 
@@ -129,7 +127,7 @@ final class CheckAddressWorkflow
 每个 PHP Worker 都支持本地活动，无需选择启用。
 `localActivity()` 接受 `retry_policy`、`start_to_close_timeout`、
 `schedule_to_close_timeout` 和 `heartbeat_timeout`，对任何其他选项都会抛出
-`InvalidArgumentException`。以 `enableCooperativeCancellation: true` 和
+`InvalidArgumentException`。以 `activityProcesses: true` 和
 `enablePreparedLocalActivities: true` 构造的 Worker 使用预备路径，该路径还允许设置 `cancellation_policy`。
 
 不要在同一个 PHP 工作流中同时使用本地活动和取消作用域。运行会卡住，本地活动还可能执行多次。请改用普通活动。

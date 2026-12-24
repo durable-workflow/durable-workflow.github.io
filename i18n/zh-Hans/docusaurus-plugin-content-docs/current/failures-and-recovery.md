@@ -22,8 +22,7 @@ import TabItem from '@theme/TabItem';
 在排查故障之前，请记住执行契约：
 
 - 工作流任务通过重放已提交的历史来恢复；
-- 只有当重试策略还有剩余尝试时，活动才会再次运行，
-  [没有策略时它只有一次尝试](./defining-workflows/activities.md#options)；
+- 活动会再次运行，直到成功，除非它的[选项](./defining-workflows/activities.md#options)或它的错误终止了重试；
 - 租约过期并不能证明之前的 Worker 从未执行过副作用。
 
 [执行保证与幂等性](./constraints/execution-guarantees.md)给出了重试、重新投递和持久结果背后的准确语义。
@@ -48,8 +47,8 @@ Server 按故障发生的位置区分故障，每一类对运行的影响各不�
 
 ## 处理异常 {#handling-exceptions}
 
-活动失败只有在其重试策略耗尽之后才会到达工作流代码；如果失败不可重试，则会立即到达。
-每个示例都捕获 `orders.charge` 活动的失败，并根据其可移植类型进行分支。
+只有当活动不再重试时，它的失败才会到达工作流代码：要么该失败不可重试，要么活动的选项设置了限制。
+因此，`orders.charge` 必须把被拒的卡报告为不可重试。每个示例都捕获这个失败，并根据其可移植类型进行分支。
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

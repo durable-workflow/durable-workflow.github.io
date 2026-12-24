@@ -35,10 +35,9 @@ mientras trabaja. Cuando deja de hacerlo, el Server actúa:
 | Una actividad a la que le quedan intentos | Empieza un nuevo intento tras la espera entre reintentos. |
 | Una actividad sin más intentos | La actividad falla con `lease_expired`. El workflow recibe el error, y falla si no lo maneja. |
 
-Sin una política de reintentos, una actividad tiene [un solo
-intento](../defining-workflows/activities.md#options), así que perder su worker
-la hace fallar. Si un worker se da de baja mientras retiene una actividad, el
-efecto es el mismo, con `worker_deregistered`.
+Sin un [límite](../defining-workflows/activities.md#options), a una actividad siempre le
+quedan intentos. Si un worker se da de baja mientras retiene una actividad, el efecto es el
+mismo que si se pierde, con `worker_deregistered`.
 
 Da a cada worker en marcha su propio `worker_id`. Dos procesos con el mismo ID
 interfieren en las actividades del otro.

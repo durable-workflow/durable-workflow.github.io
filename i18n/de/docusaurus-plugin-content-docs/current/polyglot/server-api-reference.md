@@ -161,10 +161,6 @@ und führt zu HTTP 422.
 
 ### Workflow-Befehle {#workflow-commands}
 
-Server bietet auch kooperative `request-cancellation`-Routen.
-[Kooperativer Abbruch](/docs/features/cancel-and-terminate/) beschreibt den Vertrag
-begrenzter Bereinigung und die Worker-Anforderungen.
-
 Instanzbezogene Befehlsrouten arbeiten auf dem aktuellen Lauf einer Workflow-ID:
 
 | Methode | Pfad | Zweck |
@@ -172,7 +168,7 @@ Instanzbezogene Befehlsrouten arbeiten auf dem aktuellen Lauf einer Workflow-ID:
 | `POST` | `/api/workflows/{workflowId}/signal/{signalName}` | Signal senden. |
 | `POST` | `/api/workflows/{workflowId}/query/{queryName}` | Schreibgeschützte Abfrage ausführen. |
 | `POST` | `/api/workflows/{workflowId}/update/{updateName}` | Update übermitteln oder ausführen. |
-| `POST` | `/api/workflows/{workflowId}/cancel` | Lauf sofort als abgebrochen schließen; setzt Workflow-Bereinigung nicht fort. |
+| `POST` | `/api/workflows/{workflowId}/cancel` | Den Workflow bitten anzuhalten. Er kann [vorher aufräumen](/docs/features/cancel-and-terminate/#cancel), höchstens `cleanup_timeout_seconds` lang (1 bis 3600, Standard 600). Antwortet mit `202` und der `cancellation_request`, oder mit `200`, wenn er schon gebeten wurde oder sofort geschlossen hat. |
 | `POST` | `/api/workflows/{workflowId}/terminate` | Terminierung erzwingen. |
 | `POST` | `/api/workflows/{workflowId}/repair` | Server um Reparatur wiederholbaren festhängenden Zustands bitten. |
 | `POST` | `/api/workflows/{workflowId}/archive` | Geschlossenen Workflow-Lauf archivieren. |

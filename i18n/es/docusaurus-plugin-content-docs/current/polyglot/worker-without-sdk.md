@@ -119,9 +119,9 @@ iniciarse.
 
 ## Conviene saber {#good-to-know}
 
-- **Reintentos.** El workflow decide cuántas veces se intenta una actividad. El
-  paso generado permite tres intentos. Quita su `retry_policy` si el trabajo no
-  debe hacerse dos veces, como un pago.
+- **Reintentos.** Una actividad se intenta hasta que termina bien o se rinde con
+  `give_up` (Python: `GiveUp`). Si el trabajo no debe hacerse dos veces, como un
+  pago, añade `"retry_policy": {"max_attempts": 1}` a su paso.
 - **Pasos modificados.** Una ejecución abierta conserva los pasos con los que
   empezó. Si `handle()` da ahora otro, el worker indica qué paso es y deja de
   trabajar en esa ejecución. Vuelve a poner el paso anterior o usa un nuevo tipo
@@ -169,9 +169,13 @@ para un worker que solo lee JSON:
 2. **Comprueba la respuesta** en cada registro. Pide tareas solo si contiene
    `avro_json_strict` con la misma capacidad.
 3. **Envía el `registration_token`** de esa respuesta en todas las solicitudes.
-4. **Admite cada actividad** con `/admit` antes de ejecutarla, y envía
-   heartbeats mientras se ejecuta.
-5. **Conserva el orden de los miembros de un mapa,** al leer y al escribir. No
+4. **Admite cada actividad** con `/admit` antes de ejecutarla.
+5. **Renueva su lease** cada cinco segundos con `/renew-lease` mientras se
+   ejecuta, en paralelo a tu código. Un lease puede durar solo 10 segundos, como
+   en la limpieza de una ejecución cancelada. Sin la renovación, el Server inicia
+   la actividad otra vez mientras todavía se está ejecutando. Envía también
+   `/heartbeat` si el workflow fijó un tiempo de espera de heartbeat.
+6. **Conserva el orden de los miembros de un mapa,** al leer y al escribir. No
    los ordenes.
 
 Un valor tiene este aspecto, con un nombre para cada tipo:

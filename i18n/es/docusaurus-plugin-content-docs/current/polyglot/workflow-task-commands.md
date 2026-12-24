@@ -57,11 +57,18 @@ worker.
    posición de la lista. Dos son `409 invalid_commands`. El Server aplica los
    demás comandos en el orden de la lista y el comando terminal al final.
 
-Mientras la ejecución tiene una solicitud de cancelación, una finalización solo
-puede llevar `schedule_activity`, `start_timer`, `record_local_activity`,
-`record_side_effect`, `complete_workflow` y `fail_workflow`. Cualquier otro
-comando es `422 cancellation_cleanup_command_not_available`. Consulta
-[cancelación cooperativa](../features/cancel-and-terminate.md).
+La limpieza de una ejecución cancelada puede llevar cualquier comando. Ahí,
+`continue_as_new` cierra la ejecución como `cancelled` y no inicia ninguna
+nueva.
+
+También se puede solicitar una cancelación mientras un worker procesa una tarea
+sin saberlo. Si la finalización lleva entonces un paso al que la cancelación
+debe llegar antes, como un grupo paralelo, un workflow hijo o una espera que
+sigue abierta, el Server termina la reclamación. La respuesta es
+`409 task_not_leased` con `refused_reason: "cancellation_requested"`, y la tarea
+se ofrece de nuevo enseguida, con la cancelación. El worker descarta la tarea y
+no informa de ningún fallo por ella. Consulta [cancelación
+cooperativa](../features/cancel-and-terminate.md).
 
 ### Secuencias de pasos {#step-sequences}
 
@@ -69,10 +76,10 @@ La mayoría de los comandos registran un paso, y cada paso toma la siguiente
 secuencia de paso de la ejecución en el orden de la lista: actividades,
 temporizadores, hijos, esperas, efectos secundarios, marcadores de versión,
 upserts de atributos de búsqueda y de memo, señales externas, solicitudes de
-cancelación de ámbito, llamadas a servicios y resultados de actualizaciones. La
+cancelación de ámbito y llamadas a servicios. La
 reproducción empareja cada paso con el historial por su secuencia, registrada
-como `sequence` en el evento del paso. `resolve_condition_wait` y
-`cancel_selection_operation` no toman secuencia.
+como `sequence` en el evento del paso. `resolve_condition_wait`,
+`cancel_selection_operation`, `complete_update` y `fail_update` no toman secuencia.
 
 ### Campos de nivel superior {#top-level-fields}
 
@@ -82,17 +89,16 @@ como `sequence` en el evento del paso. `resolve_condition_wait` y
 | `workflow_task_attempt` | entero ≥ 1 | sí | El intento del sondeo o la reclamación. |
 | `registration_token` | cadena | cuando el registro devolvió uno | Consulta [Token de registro del lease](./worker-protocol.md#lease-registration-token). |
 | `commands` | array | sí | Al menos un comando, salvo lo indicado abajo. |
-| `sticky_cache` | objeto | no | `worker_id`, `workflow_id`, `run_id`, `build_id`, `ttl_seconds` (de 1 a 3600) y, opcionalmente, `history_last_sequence` y `metrics` (`hit`, `miss`, `eviction`, `forced_cold_replay`). Requiere el protocolo 1.18 y la capacidad `sticky_execution`. |
+| `sticky_cache` | objeto | no | `worker_id`, `workflow_id`, `run_id`, `build_id`, `ttl_seconds` (de 1 a 3600) y, opcionalmente, `history_last_sequence` y `metrics` (`hit`, `miss`, `eviction`, `forced_cold_replay`). Requiere la capacidad `sticky_execution`. |
 | `continuation_tail` | objeto | no | `{"version": 1}` pide la cola del historial junto con el recibo. Requiere `sticky_cache.history_last_sequence`. |
 | `selection_handle` | objeto | no | El estado de espera de un miembro de selección que es un hijo o un grupo de hijos. Consulta [Selecciones](#selections). |
 | `activity_poll`, `workflow_poll` | objeto | no | Un sondeo incluido en la finalización. Sus capacidades son `workflow_task_completion_activity_poll` y `workflow_task_completion_workflow_poll`. |
-| `message_stream_cursors`, `message_stream_waits` | array | no | Avances de cursor y esperas de flujos de mensajes. Requiere el protocolo 1.15. |
+| `message_stream_cursors`, `message_stream_waits` | array | no | Avances de cursor y esperas de flujos de mensajes. |
 | `sdk_behavior_flags` | array de cadenas | no | Nuevos [flags de comportamiento del SDK](./server-api-reference.md#sdk-behavior-flags) que activar. |
-| `condition_wait_resolution_clock_wait_id` | cadena | no | Confirma una espera de condición abierta con un reloj de resolución. |
 
-`commands` solo puede estar vacío cuando el cuerpo lleva `sdk_behavior_flags` o
-`condition_wait_resolution_clock_wait_id`. En otro caso, una lista vacía se
-rechaza con `422`. Un turno sin nada que registrar termina en su lugar con un
+`commands` solo puede estar vacío cuando el cuerpo lleva `sdk_behavior_flags`. En
+otro caso, una lista vacía se rechaza con `422`. Un turno sin nada que registrar
+termina en su lugar con un
 [fallo de espera de historial](./worker-protocol.md#completion-heartbeat-and-fail-requests).
 
 Enviar de nuevo el mismo cuerpo devuelve el primer recibo con `recorded: false`
@@ -107,9 +113,9 @@ y `reason: "already_completed"`, y no registra nada.
 | [`start_child_workflow`](#start_child_workflow) | no | `ChildWorkflowScheduled` y `ChildRunStarted`, y la ejecución hija |
 | [`open_signal_wait`](#open_signal_wait) | no | `SignalWaitOpened` y su temporizador de tiempo de espera |
 | [`open_condition_wait`](#open_condition_wait) | no | `ConditionWaitOpened` y su temporizador de tiempo de espera |
-| [`resolve_condition_wait`](#resolve_condition_wait) | no | `ConditionWaitSatisfied`, `ConditionWaitTimedOut` o `SelectionResolved` |
+| [`resolve_condition_wait`](#resolve_condition_wait) | no | `ConditionWaitSatisfied`, y `SelectionResolved` en una selección |
 | [`cancel_selection_operation`](#cancel_selection_operation) | no | `ActivityCancelled` o `TimerCancelled` y, después, `SelectionOperationCancelled` |
-| [`complete_update`](#complete_update) | no | `UpdateApplied` y `UpdateCompleted` |
+| [`complete_update`](#complete_update) | no | `UpdateCompleted` con el resultado |
 | [`fail_update`](#fail_update) | no | `UpdateCompleted` con el fallo |
 | [`record_side_effect`](#record_side_effect) | no | `SideEffectRecorded` |
 | [`record_version_marker`](#record_version_marker) | no | `VersionMarkerRecorded` |
@@ -136,13 +142,13 @@ primera tarea de la actividad en su cola.
 | `arguments` | sobre de carga útil o blob sin sobre | sí | La lista de argumentos de la actividad. |
 | `queue` | cadena, hasta 255 caracteres | no | Cola de tareas. Por defecto, la cola de la sesión del worker y, si no, la de la ejecución. |
 | `connection` | cadena, hasta 255 caracteres | no | Nombre de la conexión. Por defecto, la de la sesión del worker. |
-| `retry_policy` | objeto | no | `max_attempts` (entero ≥ 1, por defecto 1, cuenta el primer intento), `backoff_seconds` (hasta 1000 enteros ≥ 0) y `non_retryable_error_types` (hasta 1000 cadenas de 1 a 255 caracteres). Los demás miembros se ignoran. Una política incorrecta es `422 invalid_activity_retry_policy`. |
+| `retry_policy` | objeto | no | `max_attempts` (entero ≥ 1, cuenta el primer intento, sin límite si falta o es `null`), `backoff_seconds` (hasta 1000 enteros ≥ 0, por defecto 1, 2, 4 y así hasta 100) y `non_retryable_error_types` (hasta 1000 cadenas de 1 a 255 caracteres). Los demás miembros se ignoran. Una política incorrecta es `422 invalid_activity_retry_policy`. |
 | `start_to_close_timeout` | entero de segundos ≥ 1 | no | Límite de un intento. |
 | `schedule_to_start_timeout` | entero de segundos ≥ 1 | no | Límite de la espera en cola antes de que empiece un intento. |
 | `schedule_to_close_timeout` | entero de segundos ≥ 1 | no | Límite de la ejecución completa, reintentos incluidos. |
 | `heartbeat_timeout` | entero de segundos ≥ 1 | no | Intervalo máximo entre latidos. |
 | `worker_session` | objeto | no | Fija los intentos a una sesión de worker: `session_id`, `connection`, `queue`, `requirements`, `lease_seconds`, `ttl_seconds`, `max_concurrent_activities`, `create_if_missing`, `allow_reacquire_after_failure`. Consulta [Sesiones de worker](../features/worker-sessions.md). |
-| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` o `abandon` | no | Cómo gestiona un workflow que espera la cancelación de la actividad. Requiere el protocolo 1.20 y una reclamación de un worker cooperativo; en otro caso, `409 activity_cancellation_policy_not_supported`. `abandon` también requiere `schedule_to_close_timeout`. |
+| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` o `abandon` | no | Cómo gestiona un workflow que espera la cancelación de la actividad. Requiere una reclamación de un worker cooperativo; en otro caso, `409 activity_cancellation_policy_not_supported`. `abandon` también requiere `schedule_to_close_timeout`. |
 | `cancellation_scope_id` | cadena | no | Consulta [Pertenencia a un ámbito de cancelación](#cancellation-scope-membership). |
 | campos de grupo y de selección | | no | Consulta [Grupos paralelos](#parallel-groups) y [Selecciones](#selections). |
 
@@ -185,7 +191,7 @@ el hijo, y crea la primera tarea de workflow del hijo.
 | `workflow_id` | cadena segura para URL, hasta 128 caracteres | no | El ID de workflow del hijo. Uno que ya está en uso es `409 child_workflow_id_unavailable`. |
 | `queue` | cadena, hasta 191 caracteres | no | La cola de tareas del hijo. Por defecto, la del padre. |
 | `payload_codec` | `avro` | no | Cualquier otro valor es `422 invalid_child_payload_codec`. |
-| `parent_close_policy` | `abandon`, `request_cancel`, `request_cancellation` o `terminate` | no | Qué le ocurre al hijo cuando se cierra el padre. Por defecto, `abandon`. |
+| `parent_close_policy` | `abandon`, `request_cancellation` o `terminate` | no | Qué le ocurre al hijo cuando se cierra el padre. Por defecto, `abandon`. |
 | `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` o `abandon` | no | Cómo llega al hijo la cancelación del padre. Por defecto, `abandon`. |
 | `retry_policy` | objeto | no | La misma estructura que en `schedule_activity`. Los reintentos siguen a una ejecución hija fallida. |
 | `execution_timeout_seconds` | entero ≥ 1 | no | Límite de la ejecución completa del hijo. |
@@ -196,7 +202,7 @@ el hijo, y crea la primera tarea de workflow del hijo.
 | campos de grupo y de selección | | no | Consulta [Grupos paralelos](#parallel-groups) y [Selecciones](#selections). |
 
 `parent_close_policy: "request_cancellation"`, o una `cancellation_policy`
-distinta de `abandon`, requiere el protocolo 1.20 y una reclamación de un worker
+distinta de `abandon`, requiere una reclamación de un worker
 cooperativo; en otro caso, `409 child_cancellation_policy_not_supported`. Un
 `queue` o `workflow_type` incorrecto es `422 unsupported_child_options`, un
 tiempo de espera incorrecto `422 invalid_child_timeout`, y `await: "started"`
@@ -209,7 +215,7 @@ pendientes es `409 structural_limit_exceeded`.
 Espera una señal con nombre. El Server registra `SignalWaitOpened` con un
 `signal_wait_id`. Con un tiempo de espera, también registra `TimerScheduled` con
 `timer_kind: "signal_timeout"`. Una señal con ese nombre crea entonces una tarea
-de workflow; consulta [Cuándo una señal crea una tarea de workflow](./worker-protocol.md#signal-delivery-tasks).
+de workflow; consulta [Señales y actualizaciones en una tarea de workflow](./worker-protocol.md#signal-delivery-tasks).
 
 | Campo | Tipo | Obligatorio | Significado |
 | --- | --- | --- | --- |
@@ -230,74 +236,66 @@ consulta
 
 ### `open_condition_wait` {#open_condition_wait}
 
-Espera hasta que el código de workflow encuentra verdadera su condición,
-opcionalmente con un tiempo de espera. El Server registra `ConditionWaitOpened`
-con un `condition_wait_id` y, con un tiempo de espera, `TimerScheduled` con
-`timer_kind: "condition_timeout"`. Mientras la espera está abierta y su tiempo
-de espera no ha vencido, cualquier señal crea una tarea de workflow, para que el
-worker pueda evaluar de nuevo la condición.
+Espera hasta que el código del workflow encuentre verdadera su condición, con un
+límite de tiempo opcional. El Server registra `ConditionWaitOpened` con un
+`condition_wait_id` y, si hay límite de tiempo, `TimerScheduled` con
+`timer_kind: "condition_timeout"`.
 
 | Campo | Tipo | Obligatorio | Significado |
 | --- | --- | --- | --- |
 | `condition_key` | cadena, hasta 191 caracteres | no | Una etiqueta estable para la condición. |
 | `condition_definition_fingerprint` | cadena, hasta 191 caracteres | no | Una huella de la definición del predicado. |
-| `condition_wait_occurrence_id` | cadena | no | La identidad estable que da el SDK a una espera lógica a lo largo de sus reaperturas. Un valor que no es cadena es `422 invalid_request`. |
-| `timeout_seconds` | entero ≥ 0 | no | Tiempo de espera. Dentro de una selección debe ser al menos 1. |
-| `deadline_policy` | `occurrence` | no | Conserva el plazo de la primera apertura a lo largo de las reaperturas de la misma ocurrencia. Requiere `condition_wait_occurrence_id`, `condition_wait_timeout_budget_seconds` y un `timeout_seconds` no mayor que el presupuesto. |
-| `condition_wait_timeout_budget_seconds` | entero ≥ 0 | con `deadline_policy` | El tiempo de espera escrito en el código para la ocurrencia. |
-| `condition_wait_input_order` | `durable_receipt_order` | no | Ordena por recepción las entradas que la espera puede consumir. Requiere `deadline_policy: "occurrence"` y la capacidad de worker `condition_wait_input_order`. La espera se resuelve entonces con [`resolve_condition_wait`](#resolve_condition_wait). |
-| `condition_wait_resolution_clock_policy` | `task_start_v1` | no | Registra un reloj de resolución para la espera. Requiere `condition_wait_occurrence_id`, una espera raíz fuera de cualquier grupo o ámbito, y la capacidad de worker `condition_wait_resolution_clock`. |
+| `timeout_seconds` | entero ≥ 0 | no | Límite de tiempo. Nada lo reinicia. Dentro de una selección debe ser al menos 1. |
 | `cancellation_scope_id` | cadena | no | Consulta [Pertenencia a un ámbito de cancelación](#cancellation-scope-membership). |
 | campos de grupo y de selección | | no | Consulta [Grupos paralelos](#parallel-groups) y [Selecciones](#selections). |
 
-Reabrir una ocurrencia que sigue abierta no registra nada. Los rechazos de
-ocurrencia son `409`: `condition_wait_occurrence_mismatch` (difiere la identidad
-o el presupuesto), `condition_wait_occurrence_timed_out` (su tiempo de espera ya
-venció), `condition_wait_occurrence_cancelled` y
-`condition_wait_anchor_unavailable`. Las estructuras incorrectas son `422`:
-`invalid_condition_timeout`, `invalid_condition_deadline_policy`,
-`invalid_condition_wait_input_order` e
-`invalid_condition_wait_resolution_clock_policy`. Una capacidad de worker que
-falta es `409 condition_wait_input_order_not_supported` o
-`409 condition_wait_resolution_clock_authoring_required`.
+Una espera se abre una vez y termina una vez. En cada tarea de workflow, el worker
+ejecuta primero los manejadores de las señales y actualizaciones del historial y
+después evalúa cada condición que sigue abierta:
 
-Cuando el worker ve que la condición se cumple en un turno posterior, registra
-el resultado al completar ese turno; el Server registra `ConditionWaitSatisfied`.
-Un vencimiento aparece en el historial como `TimerFired` con
-`timer_kind: "condition_timeout"`.
+- **Verdadera:** envía [`resolve_condition_wait`](#resolve_condition_wait).
+- **Falsa:** no envía nada. La espera sigue abierta, con su límite de tiempo.
+
+Si la condición ya es verdadera cuando el workflow llega a ella, el worker abre la
+espera y la resuelve en la misma finalización.
+
+Lo que se registra primero termina la espera: su condición
+(`ConditionWaitSatisfied`), su límite de tiempo (`TimerFired` con
+`timer_kind: "condition_timeout"`), otro miembro de su selección
+(`SelectionResolved`) o una cancelación. Una señal o actualización que llegó antes
+del límite de tiempo se evalúa primero. Un límite de tiempo incorrecto es
+`422 invalid_condition_timeout`.
 
 ### `resolve_condition_wait` {#resolve_condition_wait}
 
-Registra el resultado de una espera de condición ordenada por recepción, o de
-una espera de condición que satisfizo una actualización. No toma secuencia de
-paso.
+Termina una espera de condición abierta cuya condición es verdadera. El comando no
+toma secuencia de paso propia.
 
 | Campo | Tipo | Obligatorio | Significado |
 | --- | --- | --- | --- |
-| `condition_wait_id` | cadena, de 1 a 191 caracteres | sí | La espera que se resuelve. |
-| `satisfied` | booleano | sí | `true` cuando la condición se cumplió, `false` cuando ganó su tiempo de espera. |
-| `input_receipt_sequence` | entero ≥ 1 | no, solo con `satisfied: true` | La recepción de la entrada aplicada que satisfizo primero la condición. |
-| `competing_resolution_event_id` | cadena, de 1 a 191 caracteres | no, solo con `satisfied: false` | Selecciona el evento del miembro competidor que nombra `SelectionCandidateReady`. La espera de condición sigue sin resolver. |
+| `sequence` | entero ≥ 1 | sí | La `sequence` del `ConditionWaitOpened` de la espera. Si la misma finalización abre la espera, es la secuencia que esta toma. |
 
-Para una espera ordenada por recepción, el worker necesita la capacidad
-`condition_wait_input_order`. El Server registra `ConditionWaitSatisfied` o
-`ConditionWaitTimedOut`, con `timer_fired_sequence` y `timer_id` en caso de
-vencimiento. Con `competing_resolution_event_id`, registra en su lugar
-`SelectionResolved` para el miembro competidor. Una selección que esto decide da
-a la ejecución su siguiente tarea de workflow. Una entrada aún pendiente antes
-del límite es `409 condition_wait_input_pending`.
+El Server registra `ConditionWaitSatisfied`, cancela el límite de tiempo y decide la
+selección de la espera, si pertenece a una. El workflow continúa en la misma tarea,
+y sus pasos siguientes van en la misma finalización. El Server no crea ninguna tarea
+por el final de una condición.
 
-Para una espera ordinaria, el worker necesita la capacidad
-`condition_wait_update_settlement`, y solo se acepta `satisfied: true` con
-`input_receipt_sequence` en el turno que aplicó una actualización para esa
-espera. Cualquier otra cosa es `409 condition_wait_outcome_mismatch`. Una
-estructura incorrecta es `422 invalid_condition_wait_outcome`.
+Si varias condiciones de una selección son verdaderas, indica la primera en el orden
+de los miembros. Si una de ellas ya es verdadera cuando empieza la selección, abre y
+resuelve solo esa condición, sin los campos de selección. Entonces no empieza ningún
+otro miembro.
+
+| Rechazo | Significado |
+| --- | --- |
+| `409 condition_wait_ended` | La espera terminó después de que el worker reclamara la tarea. No se registra nada, y la tarea se ofrece de nuevo con el historial nuevo. |
+| `409 condition_wait_not_open` | La espera no estaba abierta en el historial del worker, o la finalización la indica dos veces. |
+| `422 invalid_condition_wait_sequence` | El comando no indica ninguna secuencia. |
 
 ### `cancel_selection_operation` {#cancel_selection_operation}
 
 Cancela la actividad o el temporizador perdedor de una selección de dos miembros
 después de que ganara el otro miembro. No toma secuencia de paso. Todos los
-campos son obligatorios.
+campos son obligatorios, salvo `operation_identity`.
 
 | Campo | Tipo | Significado |
 | --- | --- | --- |
@@ -307,7 +305,7 @@ campos son obligatorios.
 | `member_base_sequence` | entero | La primera secuencia de la selección para el miembro 0, la última para el miembro 1. |
 | `member_size` | `1` | |
 | `operation_kind` | `activity` o `timer` | El tipo del perdedor. |
-| `operation_identity` | cadena | El ID de ejecución de actividad o el ID de temporizador del perdedor. |
+| `operation_identity` | cadena | El ID de ejecución de actividad o el ID de temporizador del perdedor. Omítelo si la misma finalización inicia al perdedor. |
 
 El Server exige un `SelectionResolved` registrado cuyo ganador sea el otro
 miembro, y un perdedor de un tipo que el ganador pueda cancelar: un temporizador
@@ -321,31 +319,37 @@ resultado, y no se registra nada.
 
 ### `complete_update` {#complete_update}
 
-Aplica y completa la actualización aceptada que entrega esta tarea. El Server
-registra `UpdateApplied` y `UpdateCompleted` con el resultado. Quien espera con
-`wait_for: "completed"` recibe el resultado.
+Responde a una actualización que está aplicada y sigue abierta. El Server registra
+`UpdateCompleted` con el resultado. Quien espera con `wait_for: "completed"` recibe
+el resultado.
 
 | Campo | Tipo | Obligatorio | Significado |
 | --- | --- | --- | --- |
-| `update_id` | cadena, hasta 255 caracteres | sí | El `workflow_update_id` de la tarea. |
+| `update_id` | cadena, hasta 255 caracteres | sí | El `update_id` del evento `UpdateApplied`. |
 | `result` | sobre de carga útil o blob sin sobre | sí | El resultado del manejador. Una actualización protegida requiere un resultado protegido (`422 protected_update_result_required`). |
 
-La actualización debe ser la propia de la tarea y seguir `accepted`, aparecer
-una sola vez en el lote y no tener por delante ninguna señal anterior sin
-aplicar; en otro caso, `409 invalid_commands`. Otros rechazos son `409`:
-`update_command_unavailable`, `update_not_pending`,
-`update_worker_unavailable` y `update_queued_behind_signal`. Una finalización
-rechazada con `update_queued_behind_wake` libera la tarea y no registra nada.
-`payload_codec` se rechaza con `422 unsupported_request_field`.
+Una finalización responde a todas las actualizaciones abiertas, antes de sus demás
+comandos y en el orden de las actualizaciones. Después, el workflow continúa en la
+misma finalización. Si un manejador cancela un ámbito, `request_scope_cancellation`
+va justo antes de la respuesta de esa actualización, y la finalización termina con
+las respuestas.
+
+| Rechazo | Significado |
+| --- | --- |
+| `409 update_not_answered` | Una actualización aplicada no tiene respuesta. Solo una finalización con `fail_workflow` puede dejar una abierta. |
+| `409 invalid_commands` | La actualización no está aplicada y abierta, o la finalización la responde dos veces. |
+
+Ninguno de los dos registra nada, y el worker conserva su tarea. `payload_codec` se
+rechaza con `422 unsupported_request_field`.
 
 ### `fail_update` {#fail_update}
 
-Hace fallar la actualización aceptada que entrega esta tarea. El Server registra
+Hace fallar una actualización que está aplicada y sigue abierta. El Server registra
 `UpdateCompleted` con los campos del fallo; no hay un evento de fallo aparte.
 
 | Campo | Tipo | Obligatorio | Significado |
 | --- | --- | --- | --- |
-| `update_id` | cadena | sí | El `workflow_update_id` de la tarea. |
+| `update_id` | cadena | sí | El `update_id` del evento `UpdateApplied`. |
 | `message` | cadena | sí | El mensaje del fallo. |
 | `exception_class` | cadena, hasta 255 caracteres | no | La clase que lanzó tu código. |
 | `exception_type` | cadena, hasta 255 caracteres | no | Un tipo de fallo independiente del lenguaje. |
@@ -363,7 +367,7 @@ reproducción lo devuelva. El Server registra `SideEffectRecorded` con `result`.
 | --- | --- | --- | --- |
 | `result` | sobre de carga útil o blob sin sobre | sí | El valor. |
 | `payload_codec` | `avro` | no | |
-| `workflow_stream` | objeto | no | Una directiva de [flujo de workflow](./workflow-streams.md) que se confirma junto con el efecto secundario. Requiere el protocolo 1.15. |
+| `workflow_stream` | objeto | no | Una directiva de [flujo de workflow](./workflow-streams.md) que se confirma junto con el efecto secundario. |
 
 Una directiva `workflow_stream` tiene `operation` (`append`, `close` o
 `error`), `stream_name`, `command_identity`, `command_ordinal` y, según la
@@ -403,7 +407,7 @@ actividad en un solo lote: `ActivityScheduled`, después, para cada intento,
 `ActivityTimedOut` o `ActivityCancelled`. Cada uno lleva
 `execution_mode: "local"`. No se crea ninguna tarea de actividad.
 
-Requiere el protocolo 1.18 y un registro cuyo `capability_manifest` incluya
+Requiere un registro cuyo `capability_manifest` incluya
 `local_activities` con `supported: true`. El campo
 `server_capabilities.local_activities` del Server describe la estructura
 aceptada y sus límites.
@@ -412,7 +416,7 @@ aceptada y sus límites.
 | --- | --- | --- | --- |
 | `activity_type` | cadena | sí | El tipo de actividad. |
 | `outcome` | `completed`, `failed`, `timed_out` o `cancelled` | sí | El resultado final. |
-| `attempts` | array de 1 a 100 informes de intento | sí desde el protocolo 1.19 | `attempt_number` contiguo desde 1. El resultado del último intento coincide con `outcome`; los anteriores son `failed` o `timed_out`. |
+| `attempts` | array de 1 a 100 informes de intento | sí | `attempt_number` contiguo desde 1. El resultado del último intento coincide con `outcome`; los anteriores son `failed` o `timed_out`. |
 | `arguments` | sobre de carga útil o blob sin sobre | no | La lista de argumentos. |
 | `result` | sobre de carga útil o blob sin sobre | con `completed` | El resultado. |
 | `message` | cadena | salvo con `completed` | El mensaje del fallo. |
@@ -423,13 +427,13 @@ aceptada y sus límites.
 | `retry_policy`, `start_to_close_timeout`, `schedule_to_close_timeout`, `heartbeat_timeout` | como en `schedule_activity` | no | `max_attempts` limita `attempts`; por defecto es 1. |
 | `payload_codec` | `avro` | no | |
 | `execution_mode` | `local` | no | |
-| `cancellation_scope_id` | cadena | no | Requiere el protocolo 1.20. |
+| `cancellation_scope_id` | cadena | no | Consulta [Pertenencia a un ámbito de cancelación](#cancellation-scope-membership). |
 
 Un informe de intento tiene `attempt_number` y `outcome` y, opcionalmente,
 `attempt_id`, `duration_ms`, `message`, `exception_type`, `non_retryable`,
 `timeout_kind`, `retry_reason` (`failure`, `timeout` o `cold_replay`),
 `backoff_seconds` y `heartbeats` (cada uno con `details` y `elapsed_ms`; como
-máximo 1000 en total). Desde el protocolo 1.19 se rechaza un miembro desconocido
+máximo 1000 en total). Se rechaza un miembro desconocido
 dentro de un intento, un latido o una política de reintentos. Se rechazan los
 campos de grupo paralelo. Una capacidad que falta es
 `409 worker_capability_not_supported`.
@@ -442,7 +446,7 @@ registra `SearchAttributesUpserted` con el cambio y el resultado `merged`.
 | Campo | Tipo | Obligatorio | Significado |
 | --- | --- | --- | --- |
 | `attributes` | objeto | sí | De clave a valor. Un valor `null` elimina la clave. Las claves empiezan por una letra y contienen letras, dígitos y `_`. |
-| `attribute_types` | objeto | no | De clave a `string`, `keyword`, `keyword_list`, `int`, `float`, `bool` o `datetime`. Cada clave también debe estar en `attributes`. Requiere el protocolo 1.16; en otro caso, `409 typed_search_attributes_unavailable`. |
+| `attribute_types` | objeto | no | De clave a `string`, `keyword`, `keyword_list`, `int`, `float`, `bool` o `datetime`. Cada clave también debe estar en `attributes`. |
 
 Una ejecución contiene como máximo 100 atributos y 65.536 bytes de ellos. El
 registro del worker debe incluir la capacidad `typed_search_attributes`; en otro
@@ -461,7 +465,7 @@ workflow_memo_updates_unavailable`.
 | --- | --- | --- | --- |
 | `entries` | sobre Avro | sí | Un mapa no vacío de clave a valor. Un valor `null` elimina la clave. Las claves coinciden con `^(?!-?[0-9]+$)[A-Za-z0-9_.:-]{1,64}$`. Se rechaza un blob sin sobre. |
 
-Requiere el protocolo 1.14 y la capacidad de worker `memo_upserts`. Un memo
+Requiere la capacidad de worker `memo_upserts`. Un memo
 contiene como máximo 100 claves, 10.240 bytes por valor y 65.536 bytes en total.
 Los rechazos son `422 workflow_memo_validation_failed` y
 `422 structural_limit_exceeded` con `limit_kind: "memo_size"`.
@@ -502,7 +506,7 @@ tarea de workflow con `resume_source_kind: "cancellation_scope_request"`.
 | `reason` | cadena, hasta 1000 caracteres | no | |
 | `cleanup_timeout_seconds` | entero, de 1 a 3600 | no | Presupuesto de limpieza. Por defecto, 30. |
 
-Requiere el protocolo 1.20 y una reclamación de un worker cooperativo; en otro
+Requiere una reclamación de un worker cooperativo; en otro
 caso, `409 cancellation_scope_membership_unavailable` con `unavailable`
 indicando lo que falta. `root` es `409 root_scope_requires_run_cancellation`;
 cancela la ejecución en su lugar. Un ámbito no abierto antes de este lote es
@@ -550,9 +554,9 @@ ejecución, cierra las actualizaciones pendientes y aplica las
 | `result` | sobre de carga útil o blob sin sobre | sí | El resultado del workflow. |
 
 `payload_codec` se rechaza con `422 unsupported_request_field`; el códec siempre
-es `avro`. Si una señal que recibió la ejecución no ha tenido su turno de
-entrega, el Server aplaza el cierre: no registra nada terminal, mantiene abierta
-la ejecución y crea una tarea de entrega. Consulta
+es `avro`. Si una señal que toma la ejecución llegó después de entregarse la
+tarea, el Server aplaza el cierre: no registra nada terminal, mantiene abierta
+la ejecución y crea otra tarea. Consulta
 [Tipos de comando](./worker-protocol.md#command-types). Una ejecución con una
 solicitud de cancelación se cierra como cancelada en su lugar.
 
@@ -572,11 +576,12 @@ entregar no aplaza este cierre.
 | `exception` | objeto | no | Un fallo estructurado: `class`, `type`, `message` y otros miembros. |
 | `failed_step_sequence` | entero ≥ 1 | con `failed_activity_execution_id` | El paso de actividad cuyo fallo no capturado hizo fallar la ejecución. |
 | `failed_activity_execution_id` | cadena | con `failed_step_sequence` | |
-| `failure` | objeto | no | `{"interruption": "timeout_cleanup"}` termina la limpieza por timeout de una ejecución. |
+| `failure` | objeto | no | `{"interruption": "timeout_cleanup"}` termina la limpieza por timeout de una ejecución. `{"interruption": "cancellation"}` indica que la propia cancelación entregada terminó el workflow. Sin ello, una ejecución cuya cancelación se pidió se cierra con el motivo `cleanup_failed`. No lo envíes si falló un paso de la limpieza. |
 
 Los rechazos son `422 invalid_workflow_failure`,
 `422 invalid_activity_failure_identity`,
 `422 invalid_workflow_failure_interruption`,
+`409 cancellation_interruption_not_active`,
 `409 timeout_cleanup_interruption_not_active` y
 `409 timeout_cleanup_not_supported`.
 
@@ -717,8 +722,7 @@ registra `ChildWorkflowAwaited` con él. Un handle malformado, un handle
 `cancellation_scope_id` coloca un `schedule_activity`, `start_timer`,
 `start_child_workflow`, `open_signal_wait` u `open_condition_wait` en un ámbito
 de cancelación que la ejecución abrió antes. Sin él, la operación pertenece al
-ámbito raíz de la ejecución. Requiere el protocolo 1.20 y un backend de ámbitos
-instalado; el Server anuncia `server_capabilities.cancellation_scopes`.
+ámbito raíz de la ejecución. El Server anuncia `server_capabilities.cancellation_scopes`.
 
 Los rechazos son `409` con `recorded: false` y `reason`
 `cancellation_scope_membership_unavailable` (con `unavailable` indicando el
@@ -738,15 +742,14 @@ El ID del ámbito se registra en los eventos del miembro: `ActivityScheduled`,
 Los ámbitos se abren, y su cancelación se entrega, mediante cuatro rutas bajo
 `POST /api/worker/workflow-tasks/{task_id}/cancellation-scopes/`, cada una con
 el `lease_owner`, el `workflow_task_attempt` y el `registration_token` de la
-tarea. Requieren el protocolo 1.20; en otro caso,
-`409 cancellation_scope_requires_protocol_1_20`.
+tarea.
 
 | Ruta | Cuerpo | Registra |
 | --- | --- | --- |
 | `open` | `sequence` (la siguiente secuencia de paso) y, opcionalmente, `parent_scope_id` (por defecto `root`) y `shield_parent` (booleano) | `CancellationScopeOpened`. La respuesta lleva el nuevo `scope_id`. Repetir la solicitud devuelve el ámbito registrado. |
 | `prepare` | `scope_id`, `request_id`, `sequence`, `call_kind` (`activity`, `local_activity`, `timer`, `condition`, `signal`, `child`, `parallel` o `selection_handle`) y, opcionalmente, `sequence_span` (por defecto 1), `operation_sequence` y `operation_sequence_span` | `CancellationScopeDeliveryPrepared`, con los miembros del ámbito. |
 | `deliver` | Los mismos campos que `prepare` | `CancellationScopeDelivered` y las cancelaciones de los miembros: `ActivityCancelled`, `TimerCancelled`, `SignalWaitCancelled`, `ConditionWaitCancelled`, `ChildCancellationRequested`. Sin una preparación se rechaza con `cancellation_scope_delivery_not_prepared`. |
-| `checkpoint` | Un cuerpo de finalización más `checkpoint_id` (hasta 255 caracteres) y `start_sequence` | Aplica los comandos con la misma reclamación, sin terminarla. Se rechazan las esperas, los comandos terminales, `record_local_activity`, `cancel_selection_operation`, `request_scope_cancellation`, `signal_external_workflow`, `start_service_operation` y `start_child_workflow` con `await: "started"`. |
+| `checkpoint` | Un cuerpo de finalización más `checkpoint_id` (hasta 255 caracteres) y `start_sequence` | Aplica los comandos con la misma reclamación, sin terminarla. Acepta `record_local_activity`, y una espera solo junto con un `resolve_condition_wait`. Se rechazan los comandos terminales, `cancel_selection_operation`, `request_scope_cancellation`, `signal_external_workflow`, `start_service_operation` y `start_child_workflow` con `await: "started"`. |
 
 Una entrega que espera a que una actividad confirme su detención responde con
 `cancellation_scope_activity_stop_not_acknowledged` hasta que el worker de la

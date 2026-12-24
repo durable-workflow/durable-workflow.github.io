@@ -26,14 +26,16 @@ description: Durable Workflow Server が実行ごとに保留中の作業、ペ�
 | `history_transaction_rows` | 20,000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | 一つのワークフロータスクの完了が書き込む行数 |
 | 並列グループのサイズ | 1,000 | 固定 | 一つの並列グループのメンバー |
 
-値を `0` 以下にすると、その制限は無効になります。`DW_V2_LIMIT_COMMAND_BATCH_SIZE` が `1000`
-以外に設定されていると、Server は起動を拒否します。メモと検索属性には、以下で説明する
+値を `0` 以下にすると、その制限は無効になります。メモと検索属性には、以下で説明する
 固定の上限もあります。
 
-実行ごとの履歴には上限がありません。Server は、10,000 イベント
+実行は履歴が 10,000 イベントになると先へ進めなくなり、その後はキャンセルするか
+`terminate` で終了させることしかできず、クリーンアップは実行されません。Server は、同じイベント数
 （`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`）または 5 MiB の履歴
 （`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`）で
-[continue-as-new](../features/continue-as-new.md) を推奨します。
+[continue-as-new](../features/continue-as-new.md) を推奨します。それより早く、一定のステップ数の
+後で継続してください。[履歴の使用量上限](../features/continue-as-new.md#history-budget)を参照して
+ください。
 
 ## 適用 {#enforcement}
 
@@ -58,6 +60,11 @@ description: Durable Workflow Server が実行ごとに保留中の作業、ペ�
 `request_id` を付けて送られ、拒否されたシグナルや更新は、その拒否を保持します。キーを再利用すると、
 容量が空いた後でも元の拒否が返ります。新しい試行には新しいキーを使ってください。
 [コマンドキー](../polyglot/server-api-reference.md#command-keys)を参照してください。
+
+一つの実行を待つ[ストリームメッセージ](../features/message-streams.md)は、およそ 4,900 件未満に
+してください。Go のワークフローは一つのタスクですべてを読み取ることができ、メッセージごとに一つの
+イベントを書き込みます。一回の完了で書き込めるのは最大 5,000 イベントです
+（`history_transaction_size`）。
 
 ### ペイロードのサイズ {#payload-size}
 

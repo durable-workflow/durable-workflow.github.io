@@ -134,8 +134,8 @@ Lisez les [notes de
 version](https://github.com/durable-workflow/server/releases) de toutes les
 versions entre la vôtre et la nouvelle. Elles indiquent si le schéma de la base
 de données change.
-[Certains workers plus anciens](./compatibility.md#runtime-protocol-compatibility)
-doivent être mis à niveau avant le Server.
+Le Server 3.77.1 a aussi besoin de
+[nouveaux workers](./compatibility.md#runtime-protocol-compatibility).
 
 **Le schéma reste le même :** faites une sauvegarde, modifiez `DW_SERVER_IMAGE`
 dans les paramètres, puis exécutez :
@@ -274,9 +274,8 @@ en cours :
 
 - Démarrez votre programme directement, et non par un shell, sinon il ne reçoit
   jamais le signal : `ENTRYPOINT ["python", "worker.py"]`.
-- Une activité plus longue que ce délai est interrompue. Elle ne s’exécute à
-  nouveau que si elle a une [politique de
-  relance](./defining-workflows/activities.md#options).
+- Une activité plus longue que ce délai est interrompue, puis
+  [relancée](./defining-workflows/activities.md#options).
 
 ### Réduire les workers à zéro {#sdk-workers-from-zero}
 

@@ -123,7 +123,7 @@ Durable Workflow 是我们开发的，所以请把本页当作一家之言。关
 
 - **由你自己运维。** 没有托管云服务，也没有 SLA。本项目是开源的，[由赞助者支持](https://github.com/sponsors/durable-workflow)。
 - **它比 Temporal 年轻**，生态也更小：集成、课程和已有解答的问题都更少。
-- **活动可能运行不止一次。** 因此它们需要是[幂等的](./constraints/execution-guarantees.md)。活动默认只有[一次尝试](./defining-workflows/activities.md#options)，如果希望它在 Worker 丢失后还能继续，请设置重试策略。
+- **活动可能运行不止一次。** 因此它们需要是[幂等的](./constraints/execution-guarantees.md)，或者[限制为一次尝试](./defining-workflows/activities.md#options)。
 - **工作流代码必须是确定性的。** 参见[工作流约束](./constraints/workflow-constraints.md)。
 - **大型载荷需要共享磁盘。** Server 把[外部载荷](./features/external-payload-storage.md)存放在一个目录里。多个 Server 需要共用同一个挂载。
 - **故障转移不能自助完成，即使只在一个区域内也是如此。** 目前还没有任何已发布的 Server 版本通过完整的故障转移测试。你可以运行[多个 Server](./deployment.md#small-clustered-deployments)，但请先演练一次故障转移。切换到备用数据库，则由你自己配置和执行。

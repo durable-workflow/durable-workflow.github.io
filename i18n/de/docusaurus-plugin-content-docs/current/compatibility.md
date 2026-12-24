@@ -40,9 +40,10 @@ Dieselbe Liste für Programme: [`stable-releases.json`](/stable-releases.json).
 Nein. **Aktualisieren Sie zuerst den Server** und danach die Worker und Clients,
 wann es Ihnen passt.
 
-**Die Ausnahme sind Worker, die älter sind als Go 0.32.0, PHP 3.49.0, Python 2.42.0 oder Rust 5.11.1.** Aktualisieren Sie diese vor dem Server. Sonst weist er ihre
-Ergebnisse mit `lease_credential_mismatch` ab, und ihre Workflows gehen nicht
-weiter.
+**Server 3.77.1 braucht neue Worker:** Go 1.27.0, PHP 3.70.0, Python 2.64.0,
+Rust 6.17.0, TypeScript 0.7.0 oder neuer. Stoppen Sie die alten Worker,
+aktualisieren Sie den Server und starten Sie die neuen Worker. Dazwischen warten die
+Workflows. Einen älteren Worker weist der Server mit `worker_sdk_too_old` ab.
 
 - **Ein älteres SDK funktioniert mit einem neueren Server,** abgesehen von diesen
   Workern.
@@ -159,3 +160,4 @@ erkennen](./polyglot/worker-protocol.md#capability-discovery).
 | `missing_control_plane_version` | Senden Sie den Header `X-Durable-Workflow-Control-Plane-Version` mit der Version aus `supported_version` |
 | `unsupported_control_plane_version` | Verwenden Sie einen Client, der diese Version spricht |
 | `unsupported_protocol_version` | Aktualisieren Sie das SDK des Workers oder den Server |
+| `worker_sdk_too_old` | Aktualisieren Sie das SDK des Workers auf die Version aus der Meldung |

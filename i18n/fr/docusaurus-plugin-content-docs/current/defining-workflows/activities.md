@@ -201,11 +201,19 @@ utiliser celle du workflow.
 
 ## Relances et limites de temps {#options}
 
-**Sans politique de relance, une activité n’a qu’une tentative.** Un worker qui
-plante la consomme. L’activité échoue alors, et le workflow aussi, sauf s’il
-traite l’erreur. Donnez donc une politique à chaque activité répétable sans
-risque, ainsi qu’un délai start-to-close, pour que le Server remarque la perte
-d’un worker.
+**Une activité est relancée jusqu’à ce qu’elle réussisse.** Après un échec, le Server attend
+1 seconde, puis 2, 4 et ainsi de suite, jusqu’à 100 secondes. Il fait de même quand le
+worker plante. Fixez un délai start-to-close pour qu’il remarque la perte d’un worker.
+
+Votre workflow ne voit un échec que lorsque l’activité abandonne. Dites quand elle doit le
+faire :
+
+- **Elle ne doit pas s’exécuter deux fois,** comme l’envoi d’un e-mail : autorisez
+  1 tentative, et traitez l’échec dans le workflow.
+- **Réessayer ne sert à rien,** comme pour une carte refusée :
+  [marquez l’erreur comme non relançable](#portable-activity-failures).
+- **Le résultat devient inutile après un certain temps :** limitez les tentatives, ou le temps
+  de l’activité entière.
 
 | Option | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
@@ -224,8 +232,10 @@ d’un worker.
 - **Aucune limite de temps définie :** chaque tentative dispose d’une heure. Un
   espace de noms peut avoir sa propre valeur,
   `default_activity_start_to_close_timeout_seconds`.
-- **Une politique sans nombre de tentatives** en autorise une, mais trois en
-  Python.
+- **Une politique sans nombre de tentatives** n’a pas de limite, mais `ActivityRetryPolicy` en
+  Python en autorise trois.
+- **Une politique sans délais** attend comme indiqué plus haut. Une liste vide relance
+  immédiatement.
 - **Une activité garde les options avec lesquelles elle a démarré,** même si
   vous modifiez le code ensuite.
 

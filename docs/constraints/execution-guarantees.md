@@ -33,9 +33,9 @@ it stops doing that, the Server acts:
 | An activity with attempts left | A new attempt starts after the retry delay. |
 | An activity without attempts left | The activity fails with `lease_expired`. The workflow gets the error, and fails if it doesn't handle it. |
 
-Without a retry policy an activity has [one attempt](../defining-workflows/activities.md#options),
-so losing its worker fails it. A worker that signs off while it holds an activity
-has the same effect, with `worker_deregistered`.
+Without a [limit](../defining-workflows/activities.md#options) an activity always has
+attempts left. A worker that signs off while it holds an activity has the same
+effect as a lost one, with `worker_deregistered`.
 
 Give every running worker its own `worker_id`. Two processes with the same ID
 disturb each other's activities.

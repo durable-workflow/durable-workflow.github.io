@@ -161,10 +161,6 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/workflows" \
 
 ### Команди workflow {#workflow-commands}
 
-Server також надає кооперативні маршрути `request-cancellation`.
-[Кооперативне скасування](/docs/features/cancel-and-terminate/) описує контракт
-обмеженого очищення й вимоги worker.
-
 Команди екземпляра діють на поточне виконання ID workflow:
 
 | Метод | Шлях | Призначення |
@@ -172,7 +168,7 @@ Server також надає кооперативні маршрути `request-
 | `POST` | `/api/workflows/{workflowId}/signal/{signalName}` | Надіслати signal. |
 | `POST` | `/api/workflows/{workflowId}/query/{queryName}` | Виконати query лише для читання. |
 | `POST` | `/api/workflows/{workflowId}/update/{updateName}` | Подати чи виконати update. |
-| `POST` | `/api/workflows/{workflowId}/cancel` | Негайно закрити виконання як скасоване без продовження очищення workflow. |
+| `POST` | `/api/workflows/{workflowId}/cancel` | Попросити workflow зупинитися. Він може [спершу виконати очищення](/docs/features/cancel-and-terminate/#cancel), щонайбільше `cleanup_timeout_seconds` (від 1 до 3600, типово 600). Відповідає `202` із `cancellation_request` або `200`, якщо його вже просили чи він закрився одразу. |
 | `POST` | `/api/workflows/{workflowId}/terminate` | Примусово завершити. |
 | `POST` | `/api/workflows/{workflowId}/repair` | Попросити Server виправити застряглий стан, придатний до retry. |
 | `POST` | `/api/workflows/{workflowId}/archive` | Архівувати закрите виконання workflow. |

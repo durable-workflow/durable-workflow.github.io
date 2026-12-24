@@ -68,7 +68,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 ### 迟到的 `workflow_sequence` 成员 {#late-workflow-sequence}
 
-在 Worker 历史中，其信号已被应用的 `SignalReceived` 事件会多携带一个负载成员 `workflow_sequence`：应用该信号的 `SignalApplied` 或 `ConditionWaitSatisfied` 事件的序列。一旦 Worker 读取的历史包含该应用，这个成员就会出现，此后不再改变。已存储的事件本身从不改变，因此控制平面历史和历史导出显示的事件不带该成员。将缓存的 `SignalReceived` 与新获取的页面比较的 Worker，应将这两种形式视为同一个事件。参见[历史分页](./worker-protocol.md#paginated-history)。
+在 Worker 历史中，其信号已被应用的 `SignalReceived` 事件会多携带一个负载成员 `workflow_sequence`：应用该信号的 `SignalApplied` 事件的序列。一旦 Worker 读取的历史包含该应用，这个成员就会出现，此后不再改变。已存储的事件本身从不改变，因此控制平面历史和历史导出显示的事件不带该成员。将缓存的 `SignalReceived` 与新获取的页面比较的 Worker，应将这两种形式视为同一个事件。参见[历史分页](./worker-protocol.md#paginated-history)。
 
 ### 工作流任务 {#wakes}
 
@@ -100,7 +100,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 负载：`workflow_instance_id`、`workflow_run_id`、`workflow_type`、`workflow_class`、`workflow_command_id`，以及设置时的 `memo`、`business_key`、`search_attributes`、`visibility_labels`、`compatibility`、`execution_timeout_seconds`、`run_timeout_seconds`、`execution_deadline_at`、`run_deadline_at`、`workflow_timeout_limits`、`timeout_cleanup`（`{allowance_seconds, work_deadlines}`）和 `workflow_definition_fingerprint`。
 
-当运行的 Worker 注册了命令契约时，运行的契约记录在这里：`declared_signals`、`declared_signal_contracts`、`declared_queries`、`declared_query_contracts`、`declared_updates`、`declared_update_contracts`、`declared_update_validators`、`declared_entry_method`、`declared_entry_mode` 和 `declared_entry_declaring_class`。参见[信号何时创建工作流任务](./worker-protocol.md#signal-delivery-tasks)。
+当运行的 Worker 注册了命令契约时，运行的契约记录在这里：`declared_signals`、`declared_signal_contracts`、`declared_queries`、`declared_query_contracts`、`declared_updates`、`declared_update_contracts`、`declared_update_validators`、`declared_entry_method`、`declared_entry_mode` 和 `declared_entry_declaring_class`。参见[工作流任务中的信号和更新](./worker-protocol.md#signal-delivery-tasks)。
 
 子运行会增加 `parent_workflow_instance_id`、`parent_workflow_run_id`、`parent_sequence`、`workflow_link_id`、`child_call_id`、`retry_policy` 和 `timeout_policy`；重试的子运行还会增加 `retry_attempt` 和 `retry_of_child_workflow_run_id`。continue-as-new 产生的运行会增加 `continued_from_run_id`、`workflow_link_id` 和可选的 `build_transition`。redrive 产生的运行会增加 `continued_from_run_id`、`resume_step_sequence`、`recovery_kind: "redrive"` 和 `replayed_started_at`。
 
@@ -136,15 +136,15 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 ### `CancelRequested` {#cancelrequested}
 
-由 `POST /api/workflows/{workflow_id}/cancel` 写入，或由父运行的 `cancel` 父级关闭策略写入。随后立即写入 `WorkflowCancelled`。
+当被取消的运行没有什么需要清理时写入：还没有 Worker 领取它，或者它是单独启动的活动。随后立即写入 `WorkflowCancelled`。
 
 负载：`workflow_command_id`、`workflow_instance_id`、`workflow_run_id`、`command_type: "cancel"` 和可选的 `reason`。
 
 ### `WorkflowCancelled` {#workflowcancelled}
 
-在运行以已取消状态关闭时写入：紧接在 `CancelRequested` 之后，或在协作式取消结束时。关闭运行。
+在运行以已取消状态关闭时写入：紧接在 `CancelRequested` 之后，或在清理结束时。关闭运行。
 
-负载：`workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason: "cancelled"`、`exception_type: "workflow_cancelled"`、`message` 和可选的 `reason`。协作式关闭还会增加 `cancellation_cleanup`，带 `request_id`、`outcome`（`completed`、`deadline_expired`、`not_delivered` 或 `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence` 和 `finished_at`。
+负载：`workflow_instance_id`、`workflow_run_id`、`failure_id`、`failure_category`、`closed_reason`、`exception_type: "workflow_cancelled"`、`message` 和可选的 `reason`。`closed_reason` 为 `cancelled`；如果时间限制已用完，则为 `cleanup_timed_out`；如果清理以错误结束，则为 `cleanup_failed`。清理之后的关闭还会增加 `cancellation_cleanup`，带 `request_id`、`outcome`（`completed`、`deadline_expired`、`failed`、`not_delivered` 或 `unavailable`）、`cleanup_deadline_at`、`delivery_history_event_id`、`delivery_sequence` 和 `finished_at`。当 `outcome` 为 `failed` 时，它还带有 `failure`，包含错误的 `type` 和 `message`；如果错误由活动引起，还包含 `activity_execution_id`、`activity_type` 和 `sequence`。
 
 ### `TerminateRequested` {#terminaterequested}
 
@@ -182,7 +182,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 ### `CooperativeCancellationRequested` {#cooperativecancellationrequested}
 
-由 `POST /api/workflows/{workflow_id}/request-cancellation` 写入，在父运行的取消到达子运行时写入，或在超时清理开始时写入。给运行一个工作流任务。
+由 `POST /api/workflows/{workflow_id}/cancel` 写入，在父运行的取消或关闭到达子运行时写入，由带有 `cancel_other` 的调度写入，或在超时清理开始时写入。给运行一个工作流任务。
 
 负载：`workflow_command_id`、`workflow_instance_id`、`workflow_run_id`、`command_type: "request_cancellation"`、`cleanup_deadline_at`、可选的 `reason`，以及 `cancellation`：取消上下文，带 `schema`、`request_id`、`root_request_id`、`root_workflow_instance_id`、`root_workflow_run_id`、`parent_request_id`、`reason`、`requester`、`source`、`requested_at`、`cleanup_deadline_at`、`lineage`，超时情况下还带 `cause`。
 
@@ -276,6 +276,8 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 在一次尝试失败或超时且重试策略允许再次尝试时写入。普通活动的重试会创建新的活动任务，而不是工作流任务。
 
+历史保留活动的前十次尝试和最后一次尝试。最后一个 `ActivityStarted` 在 `attempts_not_recorded`（`first`、`last`）中说明两者之间的尝试，结束活动的事件在 `last_failure`（`attempt`、`kind`、`type`、`message`、`at`）中带有最后一次错误。
+
 负载：活动负载、`activity_attempt_id`、`retry_task_id`、`retry_of_task_id`、`retry_available_at`、`retry_backoff_seconds`、`retry_after_attempt_id`、`retry_after_attempt`、`max_attempts`、`retry_policy`、`exception_type`、`exception_class`、`message`、`code`、`exception` 和 `activity_attempt`。超时会增加 `timeout_kind`；租约丢失会增加 `failure_reason`、`lease_expires_at`、`lease_owner` 和 `retry_reason`。
 
 ### `ActivityCompleted` {#activitycompleted}
@@ -316,7 +318,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 由 [`start_timer`](./workflow-task-commands.md#start_timer) 写入，也为信号等待或条件等待的超时写入。创建定时器，而不是工作流任务。
 
-负载：`timer_id`、`sequence`、`delay_seconds`、`fire_at`，以及设置时的 `cancellation_scope_id`、`cancellation_cleanup` 和组字段。等待超时会增加 `timer_kind`（`signal_timeout` 或 `condition_timeout`）、等待的标识成员，以及可选的 `deadline_policy` 和 `occurrence_deadline_at`。
+负载：`timer_id`、`sequence`、`delay_seconds`、`fire_at`，以及设置时的 `cancellation_scope_id`、`cancellation_cleanup` 和组字段。等待超时会增加 `timer_kind`（`signal_timeout` 或 `condition_timeout`）、以及等待的标识成员。
 
 ### `TimerFired` {#timerfired}
 
@@ -334,15 +336,15 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 ### `SignalReceived` {#signalreceived}
 
-在运行接受信号时写入：来自控制平面、来自 [`signal_external_workflow`](./workflow-task-commands.md#signal_external_workflow)，或由 continue-as-new 带到下一次运行。在准入时被拒绝的信号不记录任何内容。是否随后产生工作流任务，见[信号何时创建工作流任务](./worker-protocol.md#signal-delivery-tasks)。
+在运行接受信号时写入：来自控制平面、来自 [`signal_external_workflow`](./workflow-task-commands.md#signal_external_workflow)，或由 continue-as-new 带到下一次运行。在准入时被拒绝的信号不记录任何内容。是否随后产生工作流任务，见[工作流任务中的信号和更新](./worker-protocol.md#signal-delivery-tasks)。
 
 负载：`workflow_command_id`、`signal_id`、`workflow_instance_id`、`workflow_run_id`、`signal_name`、`signal_wait_id`、`arguments`（封装）和 `payload_codec`。在 Worker 历史中，还带迟到的 [`workflow_sequence`](#late-workflow-sequence)。
 
 ### `SignalApplied` {#signalapplied}
 
-在工作流任务完成消费一个信号时，于其投递任务上写入。
+Server 发出工作流任务时，为此前到达且由运行接收的每个信号写入。参见[工作流任务中的信号和更新](./worker-protocol.md#signal-delivery-tasks)。
 
-负载：`workflow_command_id`、`signal_id`、`signal_name`、`value`（封装），以及设置时的 `signal_wait_id`、`sequence` 和组字段。值位于 `value`，而不是 `arguments`。
+负载：`workflow_command_id`、`signal_id` 和 `signal_name`。如果某个打开的信号等待接收了该信号，还会增加 `signal_wait_id`、`sequence` 和组字段。参数在具有相同 `signal_id` 的 `SignalReceived` 上。
 
 ### `SignalRejected` {#signalrejected}
 
@@ -382,7 +384,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 ### `MessageCursorAdvanced` {#messagecursoradvanced}
 
-在完成应用信号或更新、推进工作流流游标时写入，也在正在关闭的运行了结一个待处理更新时写入。
+在 Server 发出应用信号或更新的工作流任务时、完成推进工作流流的游标时，以及正在关闭的运行完成待处理更新时写入。
 
 负载：`stream_key`（信号和更新为 `instance:{workflow_id}`，工作流流为流名称）、`previous_position` 和 `new_position`。
 
@@ -390,9 +392,9 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 ### `UpdateAccepted` {#updateaccepted}
 
-在运行接受更新时写入，或由 continue-as-new 带到下一次运行。当运行没有打开的工作流任务时，`ready` 更新会给运行一个投递它的工作流任务；否则由打开任务的完成来投递它。
+在运行接受更新时写入，或由 continue-as-new 带入下一个运行时写入。如果运行没有打开的工作流任务，它会得到一个。Server 发出的下一个任务会应用该更新。
 
-负载：`workflow_command_id`、`update_id`、`workflow_instance_id`、`workflow_run_id`、`update_name`、`arguments`（封装）、`ordering_state`（`ready` 或 `queued`）、`queued_behind_command_id`、`queued_behind_command_sequence`、`queued_behind_command_type` 和可选的 `request_id`。
+负载：`workflow_command_id`、`update_id`、`workflow_instance_id`、`workflow_run_id`、`update_name`、`arguments`（封装）以及可选的 `request_id`。
 
 ### `UpdateRejected` {#updaterejected}
 
@@ -402,35 +404,38 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 ### `UpdateApplied` {#updateapplied}
 
-由 [`complete_update`](./workflow-task-commands.md#complete_update) 写入。`fail_update` 不写入该事件。
+Server 发出工作流任务时，为此前到达的每个更新写入。参见[工作流任务中的信号和更新](./worker-protocol.md#signal-delivery-tasks)。
 
-负载：`workflow_command_id`、`update_id`、`workflow_instance_id`、`workflow_run_id`、`update_name`、`sequence` 和 `arguments`。
+负载：`workflow_command_id`、`update_id`、`workflow_instance_id`、`workflow_run_id`、`update_name`、`arguments`（封装）和 `sequence`，即该更新位于其前的工作流步骤。
 
 ### `UpdateCompleted` {#updatecompleted}
 
-由 `complete_update` 带 `result`（封装）写入，由 [`fail_update`](./workflow-task-commands.md#fail_update) 带失败信息写入，也在运行关闭时仍有待处理更新的情况下写入。
+由 [`complete_update`](./workflow-task-commands.md#complete_update) 带 `result`（封装）写入，由 [`fail_update`](./workflow-task-commands.md#fail_update) 带失败写入，并在运行关闭而更新仍待处理时写入。
 
-负载：`UpdateApplied` 的成员，并按情况带 `result`，或 `failure_id`、`failure_category`、`non_retryable`、`exception_type`、`exception_class`、`message`、`code` 和 `exception`。随运行一起关闭的更新没有 `sequence`，并带 `failure_category: "application"`、`non_retryable: true` 和 `terminal_reason`。
+负载：`workflow_command_id`、`update_id`、`workflow_instance_id`、`workflow_run_id`、`update_name`、`sequence`，并视情况包含 `result`，或 `failure_id`、`failure_category`、`non_retryable`、`exception_type`、`exception_class`、`message`、`code` 和 `exception`。随运行一起关闭的更新没有 `sequence`，并带有 `failure_category: "application"`、`non_retryable: true` 和 `terminal_reason`。
 
 ## 等待与选择 {#waits-and-selections}
 
 ### `ConditionWaitOpened` {#conditionwaitopened}
 
-由 [`open_condition_wait`](./workflow-task-commands.md#open_condition_wait) 写入。重新打开仍处于打开状态的 occurrence 不记录任何内容。
+由 [`open_condition_wait`](./workflow-task-commands.md#open_condition_wait) 写入。
 
-负载：`condition_wait_id`、`sequence`，以及已设置的编写成员：`condition_key`、`condition_definition_fingerprint`、`condition_wait_occurrence_id`、`timeout_seconds`、`deadline_policy`、`condition_wait_timeout_budget_seconds`、`condition_wait_input_order`、`condition_wait_resolution_clock_policy`、`cancellation_scope_id`、`occurrence_deadline_at` 和组字段。
+负载：`condition_wait_id`、`sequence`，以及设置时的 `condition_key`、`condition_definition_fingerprint`、`timeout_seconds`、`cancellation_scope_id` 和组字段。
 
 ### `ConditionWaitSatisfied` {#conditionwaitsatisfied}
 
-在条件等待解析为真时写入：在应用信号并发现条件为真的轮次上，在确认解析时钟的轮次上，或由带 `satisfied: true` 的 [`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait) 写入。其超时定时器会被取消。
+由 [`resolve_condition_wait`](./workflow-task-commands.md#resolve_condition_wait) 写入。该等待的时限定时器会被取消。
 
-负载：`condition_wait_id`，以及设置时的 `condition_wait_occurrence_id`、`condition_key`、`condition_definition_fingerprint`、`sequence`、`timer_id`、`timeout_seconds`、`workflow_signal_id`、`signal_name`、`signal_wait_id`、`input_receipt_sequence`、`condition_wait_reopened`、`condition_wait_resolution_clock` 和组字段。它胜出的选择会给运行一个工作流任务。
+负载：`condition_wait_id`、`sequence`、`history_sequence`、`resolved_at`，以及设置时的 `condition_key`、`condition_definition_fingerprint`、`timer_id`、`timeout_seconds` 和组字段。
+
+- `history_sequence` 是 Worker 做出判断时所持历史的最后一个事件。
+- `resolved_at` 是其工作流任务的 `started_at`。等待之后，它就是工作流时间。
+
+在 Server 3.76.0 的历史中，此事件也可能跟在一个使条件仍为假的信号之后。随后会有一个具有相同 `condition_wait_occurrence_id` 的 `ConditionWaitOpened`。该等待一直保持打开。
 
 ### `ConditionWaitTimedOut` {#conditionwaittimedout}
 
-只由带 `satisfied: false` 的 `resolve_condition_wait` 写入，用于超时已触发的按接收顺序排列的等待。普通条件超时显示为带 `timer_kind: "condition_timeout"` 的 `TimerFired`。
-
-负载：`ConditionWaitSatisfied` 的标识成员、`sequence`、`timer_fired_sequence` 和 `timer_id`。
+Server 不再写入此事件。Server 3.76.0 曾为某些时限已过的等待写入它。已过的时限显示为带 `timer_kind: "condition_timeout"` 的 `TimerFired`。
 
 ### `ConditionWaitCancelled` {#conditionwaitcancelled}
 
@@ -440,15 +445,13 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 ### `SelectionResolved` {#selectionresolved}
 
-在[选择](./workflow-task-commands.md#selections)的第一个成员关闭时写入，或在 `resolve_condition_wait` 选中竞争成员时写入。给运行一个工作流任务。
+在[选择](./workflow-task-commands.md#selections)的第一个成员关闭时写入。给运行一个工作流任务。如果胜出的是条件，或是 Server 在发出任务时应用的信号，工作流会在该任务中继续。
 
 负载：`selection_group_id`、`selection_group_base_sequence`、`selection_group_size`、`member_key`、`member_index`、`member_base_sequence`、`member_size`、`operation_kind`、`operation_identity`、`outcome`（`completed` 或 `failed`）、`resolution_event_id` 和 `resolution_event_type`。
 
 ### `SelectionCandidateReady` {#selectioncandidateready}
 
-当子工作流或定时器成员关闭，而另一个成员（按接收顺序排列的条件等待）仍处于打开状态时，每个选择写入一次。Worker 通过 `resolve_condition_wait` 做出决定。
-
-负载：`SelectionResolved` 的成员和 `resolution_event_sequence`。
+Server 不再写入此事件。Server 3.76.0 曾在子工作流或定时器关闭、而选择的另一个成员（条件等待）仍然打开时写入它。
 
 ### `SelectionOperationCancelled` {#selectionoperationcancelled}
 
@@ -494,7 +497,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 在子运行被取消时写入父运行。给父运行一个工作流任务。
 
-负载：与 `ChildRunFailed` 相同。
+负载：与 `ChildRunFailed` 相同。`closed_reason` 是子运行自身的原因，例如 `cleanup_failed`。
 
 ### `ChildRunTerminated` {#childrunterminated}
 

@@ -163,10 +163,6 @@ uma nova execução. `reject` não é um valor aceito e retorna HTTP 422.
 
 ### Comandos de workflow {#workflow-commands}
 
-O servidor também fornece rotas cooperativas `request-cancellation`. Veja
-[Cancelamento cooperativo](/docs/features/cancel-and-terminate/) para o contrato de
-limpeza limitada e requisitos de workers.
-
 Rotas de comando por instância operam na execução atual de um ID de workflow:
 
 | Método | Caminho | Finalidade |
@@ -174,7 +170,7 @@ Rotas de comando por instância operam na execução atual de um ID de workflow:
 | `POST` | `/api/workflows/{workflowId}/signal/{signalName}` | Envia um sinal. |
 | `POST` | `/api/workflows/{workflowId}/query/{queryName}` | Executa uma consulta somente leitura. |
 | `POST` | `/api/workflows/{workflowId}/update/{updateName}` | Envia ou executa uma atualização. |
-| `POST` | `/api/workflows/{workflowId}/cancel` | Fecha a execução como cancelada imediatamente; não retoma a limpeza do workflow. |
+| `POST` | `/api/workflows/{workflowId}/cancel` | Pede ao workflow que pare. Ele pode [fazer a limpeza antes](/docs/features/cancel-and-terminate/#cancel), por no máximo `cleanup_timeout_seconds` (de 1 a 3600, padrão 600). Responde `202` com a `cancellation_request`, ou `200` quando o pedido já tinha sido feito ou a execução se fechou imediatamente. |
 | `POST` | `/api/workflows/{workflowId}/terminate` | Força a terminação. |
 | `POST` | `/api/workflows/{workflowId}/repair` | Pede reparo de estado preso retentável. |
 | `POST` | `/api/workflows/{workflowId}/archive` | Arquiva uma execução fechada. |

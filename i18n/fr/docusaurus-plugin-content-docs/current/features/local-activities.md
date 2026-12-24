@@ -44,9 +44,7 @@ délai d’expiration, chaque tentative que le worker a exécutée avec son
 résultat et ses heartbeats, ainsi que le résultat ou l’échec final. Le
 Server :
 
-- exige le protocole de worker `1.18` ou ultérieur, et refuse sinon la
-  complétion avec `409 portable_worker_affinity_protocol_floor_unavailable`.
-  À partir du protocole `1.19`, la commande doit lister ses tentatives ;
+- exige que la commande liste ses tentatives ;
 - exige que le worker qui détient la tâche ait enregistré la capacité
   `local_activities` et l’ait marquée comme prise en charge dans son manifeste
   de capacités, et refuse sinon avec `409 worker_capability_not_supported` ;
@@ -69,8 +67,7 @@ heartbeat d’au plus sept jours, un délai entre relances d’au plus
 86 400 secondes, et des détails d’échec d’au plus 64 Kio. Il refuse une
 complétion dont la commande dépasse ces bornes et n’en enregistre rien.
 
-Les workers qui utilisent aussi l’[annulation coopérative](./cancel-and-terminate.md)
-peuvent emprunter le chemin préparé que le Server annonce sous le nom
+Les workers peuvent aussi emprunter le chemin préparé que le Server annonce sous le nom
 `prepared_local_activities`. Le Server y admet chaque tentative avant
 l’exécution du callback et enregistre ses heartbeats et son résultat au fur et
 à mesure. C’est le chemin que prend une activité locale à l’intérieur d’une
@@ -156,7 +153,7 @@ Tous les workers PHP prennent en charge les activités locales ; aucune
 activation n’est nécessaire. `localActivity()` accepte `retry_policy`,
 `start_to_close_timeout`, `schedule_to_close_timeout` et `heartbeat_timeout`,
 et lève `InvalidArgumentException` pour toute autre option. Un worker
-construit avec `enableCooperativeCancellation: true` et
+construit avec `activityProcesses: true` et
 `enablePreparedLocalActivities: true` utilise le chemin préparé, qui autorise
 aussi une `cancellation_policy`.
 

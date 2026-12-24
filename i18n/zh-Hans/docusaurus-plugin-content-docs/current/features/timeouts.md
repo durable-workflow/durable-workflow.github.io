@@ -198,14 +198,14 @@ Server 不会先恢复工作流代码。当 Server 强制执行截止时间时�
 - 运行仍然以 `failed` 关闭，关闭原因为 `timed_out`，并带有终态 `WorkflowTimedOut`。
   该事件上的 `timeout_cleanup` 对象以及 describe 中的 `run.timeout_cleanup`
   记录清理结果：`completed`、`failed`、`expired`（超时本身在清理完成之前已过）
-  或 `preempted`（立即取消或终止提前中断了清理）。
+  或 `preempted`（终止提前中断了清理）。
 
 `completed` 表示工作流代码在清理截止时间之前返回，或重新抛出了该中断。
 它不能证明清理代码已经运行：如果工作流当时阻塞的等待已经解决，
 代码可能在没有收到中断的情况下返回。请让补偿保持幂等，
 并在工作截止时间之后可能返回的每条路径上执行它。
 
-启用协作式取消时，Go、PHP、Python 和 Rust 的 Worker 会声明 `timeout_cleanup`。运行工作流的 TypeScript Worker 始终会声明它。接纳检查只确认队列上至少有一个存活的 Worker 支持它，
+每个运行工作流的 Worker 都会声明 `timeout_cleanup`。接纳检查只确认队列上至少有一个存活的 Worker 支持它，
 因此在某个队列上启动带有 `timeout_cleanup_seconds` 的运行之前，请先升级该队列上的所有 Worker。
 
 全部五种 SDK 都可以在启动、signal-with-start 和子工作流启动时设置该清理时限：<SdkSupport feature="timeout_cleanup_on_start" />。
@@ -275,13 +275,12 @@ Server 把它们与活动一起记录，并自行强制执行：
 
 | 超时 | 限制范围 | 到期时 |
 | --- | --- | --- |
-| Schedule-to-start | 从调度（或从某次重试变为可用）起，到某个 Worker 领取该尝试为止的时间。 | 尚有剩余尝试时重试。 |
+| Schedule-to-start | 从调度（或从某次重试变为可用）起，到某个 Worker 领取该尝试为止的时间。 | 活动失败。 |
 | Start-to-close | 一次尝试，从领取到产生结果。每次尝试都会获得新的截止时间。 | 尚有剩余尝试时重试。 |
-| Schedule-to-close | 整个活动，跨越所有尝试。只设置一次，从不重置。 | 始终为终态，即使仍有剩余尝试。 |
+| Schedule-to-close | 整个活动，跨越所有尝试。只设置一次，从不重置。 | 活动失败，即使仍有剩余尝试。 |
 | Heartbeat | 正在运行的尝试两次心跳之间的最长间隔。 | 尚有剩余尝试时重试。 |
 
-活动[默认只有一次尝试](../defining-workflows/activities.md#options)，
-因此没有重试策略时，第一次超时就是最终结果。
+没有[限制](../defining-workflows/activities.md#options)时，总是还有剩余尝试。
 
 在同一次调用中，心跳超时不能超过 start-to-close 超时，start-to-close 超时和
 schedule-to-start 超时都不能超过 schedule-to-close 超时；否则 Server 会拒绝该完成。

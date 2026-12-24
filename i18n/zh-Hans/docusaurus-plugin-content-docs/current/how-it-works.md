@@ -41,8 +41,8 @@ Worker 注册它能运行的工作流和活动类型，并对一个任务队列�
   Server 记录结果，并创建一个工作流任务，让工作流可以继续执行。
 
 Worker 会为长时间的任务发送心跳。如果工作流任务的租约过期，Server 会把该任务提供给另一个 Worker。
-如果活动的租约过期，这次尝试就用掉了，只有[重试策略](./defining-workflows/activities.md#options)允许时，
-Server 才会调度另一次尝试。
+如果活动的租约过期，这次尝试就用掉了，除非[重试策略](./defining-workflows/activities.md#options)禁止，
+否则 Server 会调度另一次尝试。
 线上契约参见 [Worker 协议](./polyglot/worker-protocol.md)。
 
 ## 重放 {#replay}
@@ -192,8 +192,8 @@ export const processOrder = defineWorkflow('orders.process', async (ctx, orderId
 
 - **工作流代码会被重放。** 再次投递工作流任务会从历史重建状态，
   并再次运行确定性的工作流代码。重放不会重复外部效果。
-- **活动可能运行不止一次。** 重试策略决定一个活动有多少次尝试：
-  [除非你设置更多，否则只有一次](./defining-workflows/activities.md#options)。
+- **活动可能运行不止一次。** 活动会
+  [一直重试，直到成功](./defining-workflows/activities.md#options)，除非你设置了限制。
 - **活动标识是持久的。** `activity_execution_id` 指代一个逻辑活动及其所有重试，
   `activity_attempt_id` 指代一次尝试。请把 `activity_execution_id`
   用作远程系统的默认幂等键。

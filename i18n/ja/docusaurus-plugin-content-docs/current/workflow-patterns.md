@@ -34,7 +34,7 @@ import TabItem from '@theme/TabItem';
 
 - **完了したステップは繰り返されません。** Server は各アクティビティの結果を記録します。クラッシュすると、ワークフローはリプレイして記録済みの結果を読み取り、まだ結果のない最初のステップから続けます。
 - **実行中だったステップは、もう一度実行されることがあります。** アクティビティは、処理を終えた後でもリトライされることがあります。繰り返されると困る箇所では、[アクティビティの実行 ID](./constraints/execution-guarantees.md#default-idempotency-surfaces) を冪等キーとして使ってください。
-- **繰り返しても安全なアクティビティには、すべてリトライポリシーを設定してください。** [リトライポリシー](./defining-workflows/activities.md#options)がなければ、アクティビティの試行は 1 回だけです。アクティビティが失敗するか Worker が落ちると、そのアクティビティは失敗となり、コードで対処していなければ実行も失敗します。ここでは、短くするためにポリシーを省いている例もあります。
+- **アクティビティは成功するまで再試行されます。** コードに失敗が届くのは、アクティビティがあきらめたときだけです。いつあきらめるかは、[制限、またはリトライされないエラー](./defining-workflows/activities.md#options)で指定します。
 
 ## 期限付きの承認 {#approval-with-deadline}
 
@@ -893,9 +893,10 @@ export const placeOrder = defineWorkflow('checkout.place-order', async (ctx, ord
 
 注意点は次のとおりです。
 
-- **取り消しのステップも失敗することがあります。** リトライ回数を十分に確保し、冪等にしてください。
+- **取り消しのステップも失敗することがあります。** その場合は再試行されるので、冪等にしてください。
+- **拒否は、それが最終的なものだと伝える必要があります。** 配送側が注文を拒否したら、`shipping.book` は[リトライ不可](./defining-workflows/activities.md#portable-activity-failures)のエラーを報告します。そうしないと再試行が続き、何も取り消されません。
 - **成功したステップが、失敗したように見えることがあります。** たとえば、決済プロバイダーが代金を受け取った後にタイムアウトした場合です。このとき、Saga にはまだ取り消しのステップが登録されていません。[結果が不確かなステップ](./features/sagas.md#uncertain-forward-outcomes)を参照してください。
-- **実行を強制終了すると、取り消しのステップは実行されません。** 取り消しも実行したい場合は、[キャンセル要求](./features/cancel-and-terminate.md#request-cancellation)を使ってください。
+- **実行を強制終了すると、取り消しのステップは実行されません。** 取り消しも実行したい場合は、[キャンセル](./features/cancel-and-terminate.md#cancel)してください。
 
 **関連ページ：** 各 SDK のヘルパーと失敗時の動作については [Saga](./features/sagas.md)
 

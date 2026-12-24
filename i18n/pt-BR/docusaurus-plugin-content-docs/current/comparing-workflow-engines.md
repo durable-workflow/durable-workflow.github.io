@@ -183,9 +183,8 @@ rede, um servidor com licença MIT ou PHP e Rust.
 - **Ele é mais novo que o Temporal,** com um ecossistema menor: menos integrações, menos cursos e
   menos perguntas já respondidas.
 - **As atividades podem rodar mais de uma vez.** Elas precisam ser
-  [idempotentes](./constraints/execution-guarantees.md). Por padrão, uma atividade tem
-  [uma única tentativa](./defining-workflows/activities.md#options), então defina uma política
-  de retentativa se ela precisar sobreviver à perda do worker.
+  [idempotentes](./constraints/execution-guarantees.md) ou
+  [limitadas a uma tentativa](./defining-workflows/activities.md#options).
 - **O código de workflow precisa ser determinístico.** Consulte
   [Restrições de workflow](./constraints/workflow-constraints.md).
 - **Payloads grandes precisam de um disco compartilhado.** O Server guarda os

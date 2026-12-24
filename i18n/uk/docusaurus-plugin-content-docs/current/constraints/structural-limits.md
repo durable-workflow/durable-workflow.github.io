@@ -28,15 +28,15 @@ description: Обмеження для кожного запуску, які Dur
 | `history_transaction_rows` | 20 000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | Рядки, які записує одне завершення workflow task |
 | Розмір паралельної групи | 1 000 | Фіксоване | Учасники однієї паралельної групи |
 
-Значення `0` або менше вимикає відповідне обмеження. Server відмовляється
-запускатися, коли `DW_V2_LIMIT_COMMAND_BATCH_SIZE` має будь-яке значення, крім
-`1000`. Memo та search attributes також мають фіксовані обмеження, описані
+Значення `0` або менше вимикає відповідне обмеження. Memo та search attributes також мають фіксовані обмеження, описані
 нижче.
 
-Історія одного запуску не обмежена. Server рекомендує
-[continue-as-new](../features/continue-as-new.md) після 10 000 подій
-(`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) або 5 MiB історії
-(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`).
+Запуск зупиняється на 10 000 подій в історії: після цього його можна лише скасувати
+або зупинити через `terminate`, і очищення не виконується. Server рекомендує
+[continue-as-new](../features/continue-as-new.md) на тій самій кількості
+(`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) або на 5 MiB історії
+(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Продовжуйте раніше, після фіксованої
+кількості кроків; див. [Бюджет історії](../features/continue-as-new.md#history-budget).
 
 ## Застосування {#enforcement}
 
@@ -64,6 +64,11 @@ Signal, надісланий у запуск, який уже утримує `pe
 повторне використання ключа повертає початкову відмову навіть після того, як
 місткість звільниться. Для нової спроби використовуйте новий ключ. Див.
 [ключі команд](../polyglot/server-api-reference.md#command-keys).
+
+Тримайте менш як приблизно 4 900 [повідомлень потоку](../features/message-streams.md), що
+чекають на один запуск. Workflow на Go може прочитати їх усі в одному task і записує подію для
+кожного, а одне завершення може записати щонайбільше 5 000 подій
+(`history_transaction_size`).
 
 ### Розмір payload {#payload-size}
 

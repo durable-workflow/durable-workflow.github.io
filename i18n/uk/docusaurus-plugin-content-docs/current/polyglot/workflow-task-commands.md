@@ -57,10 +57,15 @@ Native Server перевіряє все завершення, перш ніж щ
    місці списку. Дві такі команди — це `409 invalid_commands`. Server
    застосовує інші команди в порядку списку, а термінальну — останньою.
 
-Поки run має запит на скасування, завершення може містити лише
-`schedule_activity`, `start_timer`, `record_local_activity`,
-`record_side_effect`, `complete_workflow` і `fail_workflow`. Будь-яка інша
-команда — це `422 cancellation_cleanup_command_not_available`. Дивіться
+Очищення скасованого run може містити будь-яку команду. `continue_as_new` там
+закриває run як `cancelled` і не запускає нового.
+
+Скасування можуть запросити й тоді, коли worker виконує завдання, не знаючи про
+це. Якщо завершення тоді містить крок, до якого скасування має дійти раніше,
+наприклад паралельну групу, дочірній workflow або очікування, що лишається
+відкритим, Server завершує claim. Відповідь — `409 task_not_leased` з
+`refused_reason: "cancellation_requested"`, і завдання одразу пропонується знову,
+вже зі скасуванням. Worker відкидає завдання й не повідомляє про помилку. Дивіться
 [кооперативне скасування](../features/cancel-and-terminate.md).
 
 ### Послідовності кроків {#step-sequences}
@@ -68,10 +73,11 @@ Native Server перевіряє все завершення, перш ніж щ
 Більшість команд записує крок, і кожен крок отримує наступну послідовність
 кроку run у порядку списку: activities, timers, children, очікування, side
 effects, version markers, upsert search attributes і memo, зовнішні сигнали,
-запити скасування scope, виклики сервісів і результати update. Replay
+запити скасування scope і виклики сервісів. Replay
 зіставляє кожен крок з історією за його послідовністю, записаною як
-`sequence` у події кроку. `resolve_condition_wait` і
-`cancel_selection_operation` не отримують послідовності.
+`sequence` у події кроку. `resolve_condition_wait`,
+`cancel_selection_operation`, `complete_update` і `fail_update` не отримують
+послідовності.
 
 ### Поля верхнього рівня {#top-level-fields}
 
@@ -81,18 +87,16 @@ effects, version markers, upsert search attributes і memo, зовнішні с�
 | `workflow_task_attempt` | ціле число ≥ 1 | так | Спроба з poll чи claim. |
 | `registration_token` | рядок | коли реєстрація його повернула | Дивіться [Реєстраційний токен lease](./worker-protocol.md#lease-registration-token). |
 | `commands` | масив | так | Щонайменше одна команда, крім випадків, зазначених нижче. |
-| `sticky_cache` | об'єкт | ні | `worker_id`, `workflow_id`, `run_id`, `build_id`, `ttl_seconds` (від 1 до 3600) і необов'язкові `history_last_sequence` та `metrics` (`hit`, `miss`, `eviction`, `forced_cold_replay`). Потребує протоколу 1.18 і capability `sticky_execution`. |
+| `sticky_cache` | об'єкт | ні | `worker_id`, `workflow_id`, `run_id`, `build_id`, `ttl_seconds` (від 1 до 3600) і необов'язкові `history_last_sequence` та `metrics` (`hit`, `miss`, `eviction`, `forced_cold_replay`). Потребує capability `sticky_execution`. |
 | `continuation_tail` | об'єкт | ні | `{"version": 1}` запитує хвіст історії разом із квитанцією. Потребує `sticky_cache.history_last_sequence`. |
 | `selection_handle` | об'єкт | ні | Стан очікування учасника selection, що є child чи групою children. Дивіться [Selections](#selections). |
 | `activity_poll`, `workflow_poll` | об'єкт | ні | Poll, переданий разом із завершенням. Їхні capabilities — `workflow_task_completion_activity_poll` і `workflow_task_completion_workflow_poll`. |
-| `message_stream_cursors`, `message_stream_waits` | масив | ні | Просування курсорів і очікування message streams. Потребує протоколу 1.15. |
+| `message_stream_cursors`, `message_stream_waits` | масив | ні | Просування курсорів і очікування message streams. |
 | `sdk_behavior_flags` | масив рядків | ні | Нові [SDK behavior flags](./server-api-reference.md#sdk-behavior-flags) для активації. |
-| `condition_wait_resolution_clock_wait_id` | рядок | ні | Підтверджує очікування condition, відкрите з resolution clock. |
 
-`commands` може бути порожнім лише тоді, коли тіло містить
-`sdk_behavior_flags` або `condition_wait_resolution_clock_wait_id`. Інакше
-порожній список відхиляється з `422`. Хід, якому нічого записати,
-натомість завершується
+`commands` може бути порожнім лише тоді, коли тіло містить `sdk_behavior_flags`.
+Інакше порожній список відхиляється з `422`. Хід, якому нічого записати, натомість
+завершується
 [failure очікування історії](./worker-protocol.md#completion-heartbeat-and-fail-requests).
 
 Повторне надсилання того самого тіла повертає першу квитанцію з
@@ -107,9 +111,9 @@ effects, version markers, upsert search attributes і memo, зовнішні с�
 | [`start_child_workflow`](#start_child_workflow) | ні | `ChildWorkflowScheduled` і `ChildRunStarted`, а також child run |
 | [`open_signal_wait`](#open_signal_wait) | ні | `SignalWaitOpened` і його timer тайм-ауту |
 | [`open_condition_wait`](#open_condition_wait) | ні | `ConditionWaitOpened` і його timer тайм-ауту |
-| [`resolve_condition_wait`](#resolve_condition_wait) | ні | `ConditionWaitSatisfied`, `ConditionWaitTimedOut` або `SelectionResolved` |
+| [`resolve_condition_wait`](#resolve_condition_wait) | ні | `ConditionWaitSatisfied`, а в selection також `SelectionResolved` |
 | [`cancel_selection_operation`](#cancel_selection_operation) | ні | `ActivityCancelled` або `TimerCancelled`, потім `SelectionOperationCancelled` |
-| [`complete_update`](#complete_update) | ні | `UpdateApplied` і `UpdateCompleted` |
+| [`complete_update`](#complete_update) | ні | `UpdateCompleted` з результатом |
 | [`fail_update`](#fail_update) | ні | `UpdateCompleted` із failure |
 | [`record_side_effect`](#record_side_effect) | ні | `SideEffectRecorded` |
 | [`record_version_marker`](#record_version_marker) | ні | `VersionMarkerRecorded` |
@@ -136,13 +140,13 @@ activity у її черзі.
 | `arguments` | оболонка payload або голий blob | так | Список аргументів activity. |
 | `queue` | рядок до 255 символів | ні | Черга task. За замовчуванням — черга сесії воркера, потім черга run. |
 | `connection` | рядок до 255 символів | ні | Назва з'єднання. За замовчуванням — з'єднання сесії воркера. |
-| `retry_policy` | об'єкт | ні | `max_attempts` (ціле число ≥ 1, за замовчуванням 1, враховує першу спробу), `backoff_seconds` (до 1000 цілих чисел ≥ 0) і `non_retryable_error_types` (до 1000 рядків від 1 до 255 символів). Інші члени ігноруються. Некоректна політика — це `422 invalid_activity_retry_policy`. |
+| `retry_policy` | об'єкт | ні | `max_attempts` (ціле число ≥ 1, враховує першу спробу, без обмеження, якщо його немає або він `null`), `backoff_seconds` (до 1000 цілих чисел ≥ 0, за замовчуванням 1, 2, 4 і так далі до 100) і `non_retryable_error_types` (до 1000 рядків від 1 до 255 символів). Інші члени ігноруються. Некоректна політика — це `422 invalid_activity_retry_policy`. |
 | `start_to_close_timeout` | ціле число секунд ≥ 1 | ні | Ліміт однієї спроби. |
 | `schedule_to_start_timeout` | ціле число секунд ≥ 1 | ні | Ліміт очікування в черзі до початку спроби. |
 | `schedule_to_close_timeout` | ціле число секунд ≥ 1 | ні | Ліміт усього виконання разом із повторними спробами. |
 | `heartbeat_timeout` | ціле число секунд ≥ 1 | ні | Найдовший проміжок між heartbeats. |
 | `worker_session` | об'єкт | ні | Прив'язує спроби до сесії воркера: `session_id`, `connection`, `queue`, `requirements`, `lease_seconds`, `ttl_seconds`, `max_concurrent_activities`, `create_if_missing`, `allow_reacquire_after_failure`. Дивіться [Сесії worker](../features/worker-sessions.md). |
-| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` або `abandon` | ні | Як workflow, що чекає, обробляє скасування activity. Потребує протоколу 1.20 і claim від кооперативного воркера; інакше `409 activity_cancellation_policy_not_supported`. `abandon` також потребує `schedule_to_close_timeout`. |
+| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` або `abandon` | ні | Як workflow, що чекає, обробляє скасування activity. Потребує claim від кооперативного воркера; інакше `409 activity_cancellation_policy_not_supported`. `abandon` також потребує `schedule_to_close_timeout`. |
 | `cancellation_scope_id` | рядок | ні | Дивіться [Належність до cancellation scope](#cancellation-scope-membership). |
 | поля групи та selection | | ні | Дивіться [Паралельні групи](#parallel-groups) і [Selections](#selections). |
 
@@ -185,7 +189,7 @@ timers в очікуванні — це `409 structural_limit_exceeded`.
 | `workflow_id` | URL-безпечний рядок до 128 символів | ні | Workflow ID child. Уже використаний ID — це `409 child_workflow_id_unavailable`. |
 | `queue` | рядок до 191 символу | ні | Черга task child. За замовчуванням — черга батьківського run. |
 | `payload_codec` | `avro` | ні | Будь-яке інше значення — це `422 invalid_child_payload_codec`. |
-| `parent_close_policy` | `abandon`, `request_cancel`, `request_cancellation` або `terminate` | ні | Що стається з child, коли батьківський run закривається. За замовчуванням `abandon`. |
+| `parent_close_policy` | `abandon`, `request_cancellation` або `terminate` | ні | Що стається з child, коли батьківський run закривається. За замовчуванням `abandon`. |
 | `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` або `abandon` | ні | Як скасування батьківського run доходить до child. За замовчуванням `abandon`. |
 | `retry_policy` | об'єкт | ні | Та сама форма, що й у `schedule_activity`. Повторні спроби йдуть після невдалого child run. |
 | `execution_timeout_seconds` | ціле число ≥ 1 | ні | Ліміт усього виконання child. |
@@ -196,7 +200,7 @@ timers в очікуванні — це `409 structural_limit_exceeded`.
 | поля групи та selection | | ні | Дивіться [Паралельні групи](#parallel-groups) і [Selections](#selections). |
 
 `parent_close_policy: "request_cancellation"` або `cancellation_policy`,
-відмінна від `abandon`, потребує протоколу 1.20 і claim від кооперативного
+відмінна від `abandon`, потребує claim від кооперативного
 воркера; інакше `409 child_cancellation_policy_not_supported`. Некоректні
 `queue` чи `workflow_type` — це `422 unsupported_child_options`, некоректний
 тайм-аут — `422 invalid_child_timeout`, а `await: "started"` усередині
@@ -209,7 +213,7 @@ timers в очікуванні — це `409 structural_limit_exceeded`.
 Чекає на іменований сигнал. Server записує `SignalWaitOpened` із
 `signal_wait_id`. З тайм-аутом він також записує `TimerScheduled` з
 `timer_kind: "signal_timeout"`. Сигнал із цим іменем потім створює workflow
-task; дивіться [Коли сигнал створює workflow task](./worker-protocol.md#signal-delivery-tasks).
+task; дивіться [Сигнали та updates у workflow task](./worker-protocol.md#signal-delivery-tasks).
 
 | Поле | Тип | Обов'язкове | Значення |
 | --- | --- | --- | --- |
@@ -229,72 +233,64 @@ task; дивіться [Коли сигнал створює workflow task](./wo
 
 ### `open_condition_wait` {#open_condition_wait}
 
-Чекає, доки код workflow не визнає свою condition істинною, за потреби з
-тайм-аутом. Server записує `ConditionWaitOpened` з `condition_wait_id` і, з
-тайм-аутом, `TimerScheduled` з `timer_kind: "condition_timeout"`. Поки
-очікування відкрите і його тайм-аут не спрацював, будь-який сигнал створює
-workflow task, щоб воркер міг знову обчислити condition.
+Чекає, доки код workflow визнає свій condition істинним, з необов'язковим лімітом
+часу. Server записує `ConditionWaitOpened` із `condition_wait_id`, а за наявності
+ліміту часу — `TimerScheduled` із `timer_kind: "condition_timeout"`.
 
 | Поле | Тип | Обов'язкове | Значення |
 | --- | --- | --- | --- |
-| `condition_key` | рядок до 191 символу | ні | Стала мітка condition. |
-| `condition_definition_fingerprint` | рядок до 191 символу | ні | Fingerprint визначення predicate. |
-| `condition_wait_occurrence_id` | рядок | ні | Стала ідентичність SDK для одного логічного очікування між повторними відкриттями. Значення, що не є рядком, — це `422 invalid_request`. |
-| `timeout_seconds` | ціле число ≥ 0 | ні | Тайм-аут. Усередині selection має бути щонайменше 1. |
-| `deadline_policy` | `occurrence` | ні | Зберігає дедлайн першого відкриття між повторними відкриттями того самого occurrence. Потребує `condition_wait_occurrence_id`, `condition_wait_timeout_budget_seconds` і `timeout_seconds`, не більшого за budget. |
-| `condition_wait_timeout_budget_seconds` | ціле число ≥ 0 | з `deadline_policy` | Заданий автором тайм-аут occurrence. |
-| `condition_wait_input_order` | `durable_receipt_order` | ні | Упорядковує вхідні дані, які може спожити очікування, за отриманням. Потребує `deadline_policy: "occurrence"` і capability воркера `condition_wait_input_order`. Тоді очікування розв'язується через [`resolve_condition_wait`](#resolve_condition_wait). |
-| `condition_wait_resolution_clock_policy` | `task_start_v1` | ні | Записує resolution clock для очікування. Потребує `condition_wait_occurrence_id`, кореневого очікування поза будь-якою групою чи scope і capability воркера `condition_wait_resolution_clock`. |
+| `condition_key` | рядок до 191 символу | ні | Стабільна мітка condition. |
+| `condition_definition_fingerprint` | рядок до 191 символу | ні | Відбиток визначення предиката. |
+| `timeout_seconds` | ціле число ≥ 0 | ні | Ліміт часу. Ніщо не запускає його наново. Усередині selection має бути не менше 1. |
 | `cancellation_scope_id` | рядок | ні | Дивіться [Належність до cancellation scope](#cancellation-scope-membership). |
 | поля групи та selection | | ні | Дивіться [Паралельні групи](#parallel-groups) і [Selections](#selections). |
 
-Повторне відкриття occurrence, який ще відкритий, нічого не записує.
-Відмови для occurrence мають код `409`: `condition_wait_occurrence_mismatch`
-(відрізняється ідентичність або budget), `condition_wait_occurrence_timed_out`
-(його тайм-аут уже спрацював), `condition_wait_occurrence_cancelled` і
-`condition_wait_anchor_unavailable`. Некоректні форми мають код `422`:
-`invalid_condition_timeout`, `invalid_condition_deadline_policy`,
-`invalid_condition_wait_input_order` і
-`invalid_condition_wait_resolution_clock_policy`. Відсутня capability
-воркера — це `409 condition_wait_input_order_not_supported` або
-`409 condition_wait_resolution_clock_authoring_required`.
+Очікування відкривається один раз і завершується один раз. У кожному workflow task
+воркер спершу виконує обробники сигналів і updates з історії, а потім обчислює кожен
+condition, який досі відкритий:
 
-Коли воркер на пізнішому ході бачить, що condition стала істинною, він
-записує результат, завершуючи цей хід; Server записує
-`ConditionWaitSatisfied`. Тайм-аут видно в історії як `TimerFired` з
-`timer_kind: "condition_timeout"`.
+- **Істинний:** він надсилає [`resolve_condition_wait`](#resolve_condition_wait).
+- **Хибний:** він нічого не надсилає. Очікування лишається відкритим зі своїм лімітом
+  часу.
+
+Якщо condition уже істинний, коли workflow доходить до нього, воркер відкриває
+очікування й розв'язує його в тому самому завершенні.
+
+Очікування завершує те, що записано першим: його condition
+(`ConditionWaitSatisfied`), його ліміт часу (`TimerFired` із
+`timer_kind: "condition_timeout"`), інший учасник його selection
+(`SelectionResolved`) або скасування. Сигнал чи update, що надійшов до ліміту часу,
+обчислюється першим. Некоректний ліміт часу — це `422 invalid_condition_timeout`.
 
 ### `resolve_condition_wait` {#resolve_condition_wait}
 
-Записує результат очікування condition, упорядкованого за отриманням, або
-очікування condition, яке задовольнив update. Не отримує послідовності кроку.
+Завершує відкрите очікування condition, коли той істинний. Сама команда не отримує
+послідовності кроку.
 
 | Поле | Тип | Обов'язкове | Значення |
 | --- | --- | --- | --- |
-| `condition_wait_id` | рядок від 1 до 191 символу | так | Очікування, яке слід розв'язати. |
-| `satisfied` | boolean | так | `true`, коли condition виконалася, `false`, коли переміг її тайм-аут. |
-| `input_receipt_sequence` | ціле число ≥ 1 | ні, лише з `satisfied: true` | Отримання застосованих вхідних даних, які першими задовольнили condition. |
-| `competing_resolution_event_id` | рядок від 1 до 191 символу | ні, лише з `satisfied: false` | Обирає подію конкурентного учасника, названу в `SelectionCandidateReady`. Очікування condition лишається нерозв'язаним. |
+| `sequence` | ціле число ≥ 1 | так | `sequence` події `ConditionWaitOpened` цього очікування. Якщо те саме завершення відкриває очікування, це послідовність, яку воно отримує. |
 
-Для очікування, упорядкованого за отриманням, воркер потребує capability
-`condition_wait_input_order`. Server записує `ConditionWaitSatisfied` або
-`ConditionWaitTimedOut`, з `timer_fired_sequence` і `timer_id` для
-тайм-ауту. З `competing_resolution_event_id` він натомість записує
-`SelectionResolved` для конкурентного учасника. Selection, яку це вирішує,
-дає run його наступний workflow task. Вхідні дані, що ще очікують до межі,
-— це `409 condition_wait_input_pending`.
+Server записує `ConditionWaitSatisfied`, скасовує ліміт часу й вирішує selection
+очікування, якщо воно до неї належить. Workflow продовжується в тому самому task, а
+його наступні кроки йдуть у тому самому завершенні. Для завершення condition Server не
+створює task.
 
-Для звичайного очікування воркер потребує capability
-`condition_wait_update_settlement`, і приймається лише `satisfied: true` з
-`input_receipt_sequence` на ході, який застосував update для цього
-очікування. Усе інше — це `409 condition_wait_outcome_mismatch`. Некоректна
-форма — це `422 invalid_condition_wait_outcome`.
+Якщо в selection істинні кілька conditions, назвіть перший за порядком учасників. Якщо
+один із них уже істинний на початку selection, відкрийте й розв'яжіть лише цей
+condition, без полів selection. Тоді жоден інший учасник не стартує.
+
+| Відмова | Значення |
+| --- | --- |
+| `409 condition_wait_ended` | Очікування завершилося після того, як воркер отримав claim на task. Нічого не записується, а task пропонується знову з новою історією. |
+| `409 condition_wait_not_open` | В історії воркера це очікування не було відкрите, або завершення називає його двічі. |
+| `422 invalid_condition_wait_sequence` | Команда не називає послідовності. |
 
 ### `cancel_selection_operation` {#cancel_selection_operation}
 
 Скасовує activity чи timer, що програли, у selection із двох учасників після
-того, як переміг інший учасник. Не отримує послідовності кроку. Усі поля
-обов'язкові.
+того, як переміг інший учасник. Не отримує послідовності кроку. Усі поля,
+крім `operation_identity`, обов'язкові.
 
 | Поле | Тип | Значення |
 | --- | --- | --- |
@@ -304,7 +300,7 @@ workflow task, щоб воркер міг знову обчислити conditio
 | `member_base_sequence` | ціле число | Перша послідовність selection для учасника 0, остання — для учасника 1. |
 | `member_size` | `1` | |
 | `operation_kind` | `activity` або `timer` | Вид учасника, що програв. |
-| `operation_identity` | рядок | ID виконання activity або ID timer учасника, що програв. |
+| `operation_identity` | рядок | ID виконання activity або ID timer учасника, що програв. Не вказуйте його, якщо учасника, що програв, запускає те саме завершення. |
 
 Server вимагає записаного `SelectionResolved`, переможцем у якому є інший
 учасник, і такого учасника, що програв, вид якого переможець може скасувати:
@@ -318,31 +314,36 @@ activity програє timer. Інакше команда — це
 
 ### `complete_update` {#complete_update}
 
-Застосовує й завершує прийнятий update, який доставляє цей task. Server
-записує `UpdateApplied` і `UpdateCompleted` з результатом. Викликач, що
-чекає з `wait_for: "completed"`, отримує результат.
+Відповідає на update, який застосовано і який досі відкритий. Server записує
+`UpdateCompleted` з результатом. Викликач, що чекає з `wait_for: "completed"`, отримує
+результат.
 
 | Поле | Тип | Обов'язкове | Значення |
 | --- | --- | --- | --- |
-| `update_id` | рядок до 255 символів | так | `workflow_update_id` цього task. |
-| `result` | оболонка payload або голий blob | так | Результат handler. Захищений update потребує захищеного результату (`422 protected_update_result_required`). |
+| `update_id` | рядок до 255 символів | так | `update_id` події `UpdateApplied`. |
+| `result` | оболонка payload або простий blob | так | Результат обробника. Захищений update потребує захищеного результату (`422 protected_update_result_required`). |
 
-Update має належати цьому task і досі мати статус `accepted`, з'являтися в
-пакеті один раз і не мати перед собою раніше отриманого незастосованого
-сигналу; інакше `409 invalid_commands`. Інші відмови мають код `409`:
-`update_command_unavailable`, `update_not_pending`,
-`update_worker_unavailable` і `update_queued_behind_signal`. Завершення,
-відхилене з `update_queued_behind_wake`, звільняє task і нічого не записує.
-`payload_codec` відхиляється з `422 unsupported_request_field`.
+Завершення відповідає на кожен відкритий update перед своїми іншими командами й у
+порядку updates. Далі workflow продовжується в тому самому завершенні. Якщо обробник
+скасовує scope, `request_scope_cancellation` стоїть безпосередньо перед відповіддю на
+цей update, а завершення закінчується відповідями.
+
+| Відмова | Значення |
+| --- | --- |
+| `409 update_not_answered` | Застосований update не має відповіді. Лишити його відкритим може тільки завершення з `fail_workflow`. |
+| `409 invalid_commands` | Update не є застосованим і відкритим, або завершення відповідає на нього двічі. |
+
+В обох випадках нічого не записується, а воркер зберігає свій task. `payload_codec`
+відхиляється з `422 unsupported_request_field`.
 
 ### `fail_update` {#fail_update}
 
-Позначає невдалим прийнятий update, який доставляє цей task. Server записує
+Позначає невдалим update, який застосовано і який досі відкритий. Server записує
 `UpdateCompleted` з полями failure; окремої події failure немає.
 
 | Поле | Тип | Обов'язкове | Значення |
 | --- | --- | --- | --- |
-| `update_id` | рядок | так | `workflow_update_id` цього task. |
+| `update_id` | рядок | так | `update_id` події `UpdateApplied`. |
 | `message` | рядок | так | Повідомлення failure. |
 | `exception_class` | рядок до 255 символів | ні | Клас, який викинув ваш код. |
 | `exception_type` | рядок до 255 символів | ні | Мовно-незалежний тип failure. |
@@ -360,7 +361,7 @@ Update має належати цьому task і досі мати статус
 | --- | --- | --- | --- |
 | `result` | оболонка payload або голий blob | так | Значення. |
 | `payload_codec` | `avro` | ні | |
-| `workflow_stream` | об'єкт | ні | Директива [workflow stream](./workflow-streams.md), яка комітиться разом із side effect. Потребує протоколу 1.15. |
+| `workflow_stream` | об'єкт | ні | Директива [workflow stream](./workflow-streams.md), яка комітиться разом із side effect. |
 
 Директива `workflow_stream` має `operation` (`append`, `close` або `error`),
 `stream_name`, `command_identity`, `command_ordinal` і, залежно від
@@ -400,7 +401,7 @@ task, з усіма спробами. Server записує весь життє�
 `ActivityCancelled`. Кожна з них містить `execution_mode: "local"`. Activity
 task не створюється.
 
-Команда потребує протоколу 1.18 і реєстрації, `capability_manifest` якої
+Команда потребує реєстрації, `capability_manifest` якої
 містить `local_activities` із `supported: true`. `server_capabilities.local_activities`
 сервера описує прийнятну форму та її ліміти.
 
@@ -408,7 +409,7 @@ task не створюється.
 | --- | --- | --- | --- |
 | `activity_type` | рядок | так | Тип activity. |
 | `outcome` | `completed`, `failed`, `timed_out` або `cancelled` | так | Остаточний результат. |
-| `attempts` | масив від 1 до 100 звітів про спроби | так, починаючи з протоколу 1.19 | Неперервні `attempt_number` від 1. Результат останньої спроби збігається з `outcome`; попередні мають `failed` або `timed_out`. |
+| `attempts` | масив від 1 до 100 звітів про спроби | так | Неперервні `attempt_number` від 1. Результат останньої спроби збігається з `outcome`; попередні мають `failed` або `timed_out`. |
 | `arguments` | оболонка payload або голий blob | ні | Список аргументів. |
 | `result` | оболонка payload або голий blob | з `completed` | Результат. |
 | `message` | рядок | якщо не `completed` | Повідомлення failure. |
@@ -419,13 +420,13 @@ task не створюється.
 | `retry_policy`, `start_to_close_timeout`, `schedule_to_close_timeout`, `heartbeat_timeout` | як у `schedule_activity` | ні | `max_attempts` обмежує `attempts`; за замовчуванням 1. |
 | `payload_codec` | `avro` | ні | |
 | `execution_mode` | `local` | ні | |
-| `cancellation_scope_id` | рядок | ні | Потребує протоколу 1.20. |
+| `cancellation_scope_id` | рядок | ні | Дивіться [Належність до cancellation scope](#cancellation-scope-membership). |
 
 Звіт про спробу має `attempt_number` і `outcome`, а також необов'язкові
 `attempt_id`, `duration_ms`, `message`, `exception_type`, `non_retryable`,
 `timeout_kind`, `retry_reason` (`failure`, `timeout` або `cold_replay`),
 `backoff_seconds` і `heartbeats` (кожен із `details` і `elapsed_ms`;
-загалом не більше 1000). Починаючи з протоколу 1.19, невідомий член
+загалом не більше 1000). Невідомий член
 усередині спроби, heartbeat або retry policy відхиляється. Поля паралельної
 групи відхиляються. Відсутня capability — це
 `409 worker_capability_not_supported`.
@@ -438,7 +439,7 @@ task не створюється.
 | Поле | Тип | Обов'язкове | Значення |
 | --- | --- | --- | --- |
 | `attributes` | об'єкт | так | Ключ і значення. Значення `null` видаляє ключ. Ключі починаються з літери й містять літери, цифри та `_`. |
-| `attribute_types` | об'єкт | ні | Ключ і `string`, `keyword`, `keyword_list`, `int`, `float`, `bool` або `datetime`. Кожен ключ також має бути в `attributes`. Потребує протоколу 1.16; інакше `409 typed_search_attributes_unavailable`. |
+| `attribute_types` | об'єкт | ні | Ключ і `string`, `keyword`, `keyword_list`, `int`, `float`, `bool` або `datetime`. Кожен ключ також має бути в `attributes`. |
 
 Run містить не більше 100 атрибутів і 65 536 байтів їхніх даних. Реєстрація
 воркера має містити capability `typed_search_attributes`; інакше
@@ -457,7 +458,7 @@ workflow_memo_updates_unavailable`.
 | --- | --- | --- | --- |
 | `entries` | оболонка Avro | так | Непорожня мапа ключів і значень. Значення `null` видаляє ключ. Ключі відповідають `^(?!-?[0-9]+$)[A-Za-z0-9_.:-]{1,64}$`. Голий blob відхиляється. |
 
-Команда потребує протоколу 1.14 і capability воркера `memo_upserts`. Memo
+Команда потребує capability воркера `memo_upserts`. Memo
 містить не більше 100 ключів, 10 240 байтів на значення і 65 536 байтів
 загалом. Відмови — `422 workflow_memo_validation_failed` і
 `422 structural_limit_exceeded` з `limit_kind: "memo_size"`.
@@ -498,7 +499,7 @@ scope або `CancellationScopeRequestConflicted`. Коли запит нови�
 | `reason` | рядок до 1000 символів | ні | |
 | `cleanup_timeout_seconds` | ціле число від 1 до 3600 | ні | Бюджет cleanup. За замовчуванням 30. |
 
-Команда потребує протоколу 1.20 і claim від кооперативного воркера; інакше
+Команда потребує claim від кооперативного воркера; інакше
 `409 cancellation_scope_membership_unavailable`, де `unavailable` називає, чого
 бракує. `root` — це `409 root_scope_requires_run_cancellation`; натомість
 скасуйте run. Scope, не відкритий до цього пакета, — це
@@ -545,9 +546,9 @@ scope або `CancellationScopeRequestConflicted`. Коли запит нови�
 | `result` | оболонка payload або голий blob | так | Результат workflow. |
 
 `payload_codec` відхиляється з `422 unsupported_request_field`; кодек
-завжди `avro`. Якщо отриманий run сигнал ще не мав свого ходу доставки,
+завжди `avro`. Якщо сигнал, який забирає run, надійшов після видачі task,
 Server відкладає закриття: він не записує нічого термінального, тримає run
-відкритим і створює task доставки. Дивіться
+відкритим і створює ще один task. Дивіться
 [Типи команд](./worker-protocol.md#command-types). Run із запитом на
 скасування натомість закривається як скасований.
 
@@ -567,11 +568,12 @@ Server відкладає закриття: він не записує нічо�
 | `exception` | об'єкт | ні | Структурований failure: `class`, `type`, `message` та інші члени. |
 | `failed_step_sequence` | ціле число ≥ 1 | з `failed_activity_execution_id` | Крок activity, неперехоплений failure якого спричинив невдачу run. |
 | `failed_activity_execution_id` | рядок | з `failed_step_sequence` | |
-| `failure` | об'єкт | ні | `{"interruption": "timeout_cleanup"}` завершує cleanup run після тайм-ауту. |
+| `failure` | об'єкт | ні | `{"interruption": "timeout_cleanup"}` завершує cleanup run після тайм-ауту. `{"interruption": "cancellation"}` означає, що workflow завершило саме доставлене скасування. Без цього run, який просили скасувати, закривається з причиною `cleanup_failed`. Не надсилайте його, якщо крок очищення зазнав невдачі. |
 
 Відмови — `422 invalid_workflow_failure`,
 `422 invalid_activity_failure_identity`,
 `422 invalid_workflow_failure_interruption`,
+`409 cancellation_interruption_not_active`,
 `409 timeout_cleanup_interruption_not_active` і
 `409 timeout_cleanup_not_supported`.
 
@@ -712,8 +714,7 @@ timer, а також timer і condition, у будь-якому порядку. 
 `cancellation_scope_id` поміщає `schedule_activity`, `start_timer`,
 `start_child_workflow`, `open_signal_wait` або `open_condition_wait` у
 cancellation scope, який run відкрив раніше. Без нього операція належить до
-кореневого scope run. Потребує протоколу 1.20 і встановленого backend для
-scopes; Server оголошує `server_capabilities.cancellation_scopes`.
+кореневого scope run. Server оголошує `server_capabilities.cancellation_scopes`.
 
 Відмови мають код `409` з `recorded: false` і `reason`
 `cancellation_scope_membership_unavailable` (де `unavailable` називає
@@ -733,15 +734,13 @@ ID scope записується в подіях учасника: `ActivitySched
 Scopes відкриваються, а їхнє скасування доставляється через чотири маршрути
 під `POST /api/worker/workflow-tasks/{task_id}/cancellation-scopes/`, кожен
 із `lease_owner`, `workflow_task_attempt` і `registration_token` цього task.
-Вони потребують протоколу 1.20; інакше
-`409 cancellation_scope_requires_protocol_1_20`.
 
 | Маршрут | Тіло | Записує |
 | --- | --- | --- |
 | `open` | `sequence` (наступна послідовність кроку), необов'язкові `parent_scope_id` (за замовчуванням `root`) і `shield_parent` (boolean) | `CancellationScopeOpened`. Відповідь містить новий `scope_id`. Повторення запиту повертає записаний scope. |
 | `prepare` | `scope_id`, `request_id`, `sequence`, `call_kind` (`activity`, `local_activity`, `timer`, `condition`, `signal`, `child`, `parallel` або `selection_handle`), необов'язкові `sequence_span` (за замовчуванням 1), `operation_sequence` і `operation_sequence_span` | `CancellationScopeDeliveryPrepared` з учасниками scope. |
 | `deliver` | Ті самі поля, що й у `prepare` | `CancellationScopeDelivered` і скасування учасників: `ActivityCancelled`, `TimerCancelled`, `SignalWaitCancelled`, `ConditionWaitCancelled`, `ChildCancellationRequested`. Без підготовки відхиляється з `cancellation_scope_delivery_not_prepared`. |
-| `checkpoint` | Тіло завершення плюс `checkpoint_id` (до 255 символів) і `start_sequence` | Застосовує команди в межах того самого claim, не завершуючи його. Очікування, термінальні команди, `record_local_activity`, `cancel_selection_operation`, `request_scope_cancellation`, `signal_external_workflow`, `start_service_operation` і `start_child_workflow` з `await: "started"` відхиляються. |
+| `checkpoint` | Тіло завершення плюс `checkpoint_id` (до 255 символів) і `start_sequence` | Застосовує команди в межах того самого claim, не завершуючи його. Приймає `record_local_activity`, а очікування — лише разом із `resolve_condition_wait`. Термінальні команди, `cancel_selection_operation`, `request_scope_cancellation`, `signal_external_workflow`, `start_service_operation` і `start_child_workflow` з `await: "started"` відхиляються. |
 
 Доставка, що чекає, доки activity підтвердить свою зупинку, відповідає
 `cancellation_scope_activity_stop_not_acknowledged`, доки воркер activity не

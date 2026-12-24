@@ -25,9 +25,6 @@ workflow a accepté et appliqué l’entrée, par exemple pour ajouter un articl
 une commande ouverte. Utilisez un [signal](./signals.md) quand un reçu suffit,
 et une [requête de lecture](./queries.md) pour lire l’état sans le modifier.
 
-Si le workflow attend l’entrée dans une [course](./concurrency.md#selection), envoyez un signal. Une
-mise à jour ne termine pas la course.
-
 ## Ce que le Server enregistre et refuse {#what-the-server-records-and-refuses}
 
 Une mise à jour est un `POST /api/workflows/{workflowId}/update/{updateName}`
@@ -50,9 +47,9 @@ l’historique de l’exécution :
    enregistrement de mise à jour avec le statut `accepted` et un événement
    `UpdateAccepted`, dans une seule transaction. La réponse contient
    l’`update_id`.
-2. **Appliquée.** Le worker exécute le gestionnaire lors de la prochaine tâche
-   du workflow et enregistre `UpdateApplied`.
-3. **Terminée ou en échec.** Le worker enregistre `UpdateCompleted` avec le
+2. **Appliquée.** Le Server remet la mise à jour à un worker avec la prochaine tâche
+   du workflow et enregistre `UpdateApplied`. Le worker exécute le gestionnaire.
+3. **Terminée ou en échec.** Le Server enregistre `UpdateCompleted` avec le
    résultat du gestionnaire, ou l’échec du gestionnaire. Un gestionnaire en
    échec ne fait échouer que la mise à jour ; l’exécution reste ouverte.
 
@@ -433,9 +430,10 @@ Quand aucune réponse de validation n’arrive, rien n’est admis :
 | Aucun worker n’a réclamé la tâche, ou le worker n’a pas répondu, à temps. | `504`, `update_validation_task_not_claimed` ou `update_validation_execution_timeout` |
 | Le validateur a échoué pour une autre raison qu’un refus. | `409`, `update_validation_failed` |
 
-Réessayez dans ces cas avec le même identifiant de requête. Une nouvelle
-tentative avec clé d’une mise à jour rejetée renvoie le rejet enregistré sans
-exécuter de nouveau le validateur.
+Réessayez dans ces cas avec le même identifiant de requête. Une mise à jour rejetée
+garde son identifiant de requête : une nouvelle tentative avec les mêmes arguments
+renvoie le rejet enregistré sans exécuter de nouveau le validateur. Utilisez un
+nouvel identifiant de requête pour d’autres arguments.
 
 SDK qui permettent d’écrire des validateurs : <SdkSupport feature="update_validators" />.
 
@@ -448,10 +446,6 @@ SDK qui permettent d’écrire des validateurs : <SdkSupport feature="update_val
 | TypeScript | `validator` dans `setUpdateHandler()`, listé dans `updateValidators` |
 
 ## Reprendre après une réponse incertaine {#recover-after-an-uncertain-response}
-
-Si une attente a une échéance, gardez un worker en marche : sinon, l’échéance
-peut l’emporter même si la mise à jour arrive à temps. Consultez [Attendre une
-condition](./condition-waits.md#which-input-wins).
 
 L’acceptation, le résultat du gestionnaire et un effet métier externe sont des
 faits distincts. Un délai d’expiration côté appelant peut laisser une mise à

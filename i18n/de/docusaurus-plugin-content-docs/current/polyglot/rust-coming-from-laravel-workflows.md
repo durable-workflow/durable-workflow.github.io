@@ -43,7 +43,7 @@ laufen, während Sie sie einzeln umstellen.
 | `Wait::resume_url` | `DurableWorkflow::signal_url(id, run_id, name, value, expires)` und `signal_url::routes` | Ein signierter Link für ein Signal an einen Lauf. `GET` fragt nach einer Bestätigung, und `POST` sendet das Signal einmal. |
 | `webhook_url` | Eine Route in Ihrer Anwendung, die `DurableWorkflow::signal` oder `update` aufruft | Sie wählen die URL, ihre Authentifizierung und ihre Validierung. |
 | `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | Liefert `None`, wenn die Frist abläuft, wie in Laravel. |
-| `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | Kooperative Abbruchbereiche stehen ebenfalls zur Verfügung. |
+| `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | Der Workflow kann aufräumen. Abbruchbereiche stehen ebenfalls zur Verfügung. |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`, Laufhistorie und Waterline | |
 | `OnboardUser { .. }.start().await` | `workflows.start("users.onboard", input).await` | Startet auf der konfigurierten Task Queue mit einer generierten ID, sofern `StartOptions` nichts anderes festlegen. |
 | `workflow::fake()` und `assert_started` | `DurableWorkflow::fake(&app)` und `assert_workflow_started` | Siehe [Mit dem Fake testen](#test-with-the-fake). |
@@ -164,7 +164,7 @@ cargo add durable-workflow-laravel
 Die Integration exportiert das Kern-SDK als `durable_workflow_laravel::durable_workflow`. Eine mit `laravel new --rust` erstellte Anwendung enthält bereits Laravel for Rust und Serde mit `derive`. Integration 0.9.0 erfordert Laravel for Rust 0.4.0. Aktualisiere die Framework-Anforderung von `0.3` auf `=0.4.0` und behalte die aktivierten Features der Anwendung bei. Ergänze die Framework-Abhängigkeiten bei einer manuell erstellten Anwendung nach Bedarf.
 
 ```sh
-cargo add laravel-rust@=0.4.0 --rename laravel
+cargo add laravel-rust@=0.5.0 --rename laravel
 cargo add serde --features derive
 ```
 

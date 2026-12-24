@@ -29,26 +29,15 @@ Vous avez deux possibilités :
 
 Le Server actuel n’a ni Redis, ni worker de file, ni ordonnanceur, ni commande d’initialisation, et il n’accepte pas les signatures HMAC. Donnez plutôt un [jeton](./server.md#authentication) à vos clients et à vos workers.
 
-### Paramètres de Server 2.x qui bloquent le démarrage {#settings-that-stop-the-start}
+### Paramètres de Server 2.x {#settings-that-stop-the-start}
 
-Retirez ces paramètres de l’environnement avant de démarrer le Server actuel. Si l’un d’eux a une autre valeur que sa valeur par défaut, le Server refuse de démarrer et nomme le paramètre. La [référence du Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#settings-native-refuses) liste les valeurs acceptées.
+Le Server actuel ignore un paramètre qu’il ne connaît pas et journalise un avertissement avec son nom. Cela vaut aussi pour tous les noms `WORKFLOW_SERVER_…` : utilisez le nom `DW_…` de la [référence de configuration](./server-config-reference.md). Beaucoup de paramètres de Server 2.x n’existent plus, comme ceux des rôles de processus, des signatures HMAC et des limites de tâches.
 
-| Domaine | Paramètres |
-| --- | --- |
-| Rôles des processus | `DW_MODE`, `DW_SERVER_PROCESS_CLASS`, `DW_SERVER_TOPOLOGY_SHAPE`, `DW_TASK_DISPATCH_MODE`, `DW_V2_MULTI_NODE` |
-| Connexion | `DW_AUTH_DRIVER=signature`, `DW_AUTH_PROVIDER`, `DW_PRINCIPAL_TOKENS`, `DW_AUTH_BACKWARD_COMPATIBLE=false`, `DW_TRUST_FORWARDED_ATTRIBUTION_HEADERS` |
-| Espaces de noms et protocole | `DW_DEFAULT_NAMESPACE`, `DW_WORKER_PROTOCOL_VERSION` |
-| Correspondances de gestionnaires d’activité | `DW_EXTERNAL_EXECUTOR_CONFIG_PATH`, `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` |
-| Limites des tâches | `DW_WORKFLOW_TASK_MAX_*`, `DW_ACTIVITY_TASK_MAX_*`, `DW_TASK_QUEUE_ADMISSION_OVERRIDES`, `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` |
-| Limites des espaces de noms | `DW_NAMESPACE_MAX_*`, `DW_NAMESPACE_HARD_MAX_*`, `DW_NAMESPACE_ADMISSION_OVERRIDES`, `DW_NAMESPACE_DURABLE_*` |
-| Limites des services | `DW_SERVICE_BOUNDARY_*`, `DW_MAX_NEXUS_OPERATIONS_PER_CALLER`, `DW_MAX_OPERATION_NAME_LENGTH` |
-| Stockage | `DW_EXTERNAL_PAYLOAD_S3_BUCKET`, `DW_STORAGE_CONNECTION`, `DW_SERIALIZER`, `DW_V2_LEGACY_SCHEDULE_STORAGE_TIMEZONE`, `DW_WORKFLOW_MEMO_MIGRATION_RECOVERY` |
-| Compatibilité des workers | `DW_V2_NAMESPACE`, `DW_V2_CURRENT_COMPATIBILITY`, `DW_V2_SUPPORTED_COMPATIBILITIES`, `DW_V2_COMPATIBILITY_*`, `DW_V2_PIN_TO_RECORDED_FINGERPRINT`, `DW_V2_FLEET_VALIDATION_MODE` |
-| Moteur et métriques | `DW_V1_ENABLED`, `DW_V2_LIMIT_COMMAND_BATCH_SIZE`, `DW_V2_TASK_REPAIR_REDISPATCH_AFTER_SECONDS`, `DW_V2_TASK_REPAIR_SCAN_LIMIT`, `DW_V2_TASK_REPAIR_FAILURE_BACKOFF_MAX_SECONDS`, `DW_METRICS_PROMETHEUS_*`, `DW_METRICS_WORKFLOW_TASK_FAILURE_TYPE_LIMIT`, `DW_EXPOSE_PACKAGE_PROVENANCE` |
+Server 3.75.1, qui reprend une base de données, est plus strict : avec certains anciens paramètres, il ne démarre pas et nomme le paramètre. Retirez-le dans ce cas.
 
 ### Déplacer une correspondance de PHP Server 2.x {#moving-a-php-server-2x-mapping}
 
-Retirez `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` et `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` avant de démarrer le Server natif. Pour garder le point de terminaison HTTPS, passez-le sur un transporteur d’appels de service :
+Le Server actuel ne lit pas `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` ni `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`. Pour garder le point de terminaison HTTPS, passez-le sur un transporteur d’appels de service :
 
 - Copiez le transporteur dans le fichier des transporteurs. Les transporteurs et les `auth_refs` utilisent les mêmes noms de champs que dans `durable-workflow.external-executor.config`. Ajoutez `namespaces` et définissez `auth_ref` sur le transporteur lui-même, car le fichier des transporteurs n’a ni `defaults`, ni `mappings`, ni surcharges.
 - Utilisez une référence d’authentification `env`, `token_file` ou `hmac_sha256`. Le Server natif refuse `profile`, `mtls` et `signed_headers`.

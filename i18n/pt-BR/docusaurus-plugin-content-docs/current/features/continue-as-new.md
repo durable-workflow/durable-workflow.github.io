@@ -237,17 +237,34 @@ terminam](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-contin
 
 ## Orçamento de histórico {#history-budget}
 
-O Server não limita o histórico de uma execução, mas históricos grandes
-tornam mais lentos o carregamento e o replay de cada tarefa de workflow. Os
-detalhes da execução informam `history_event_count`, `history_size_bytes`,
+Uma execução para aos 10.000 eventos de histórico. Quando uma tarefa de workflow
+começa com mais do que isso, o Server recusa qualquer novo passo, e também
+concluir e continuar como novo. A execução fica então aberta até que você a
+cancele ou a encerre com `terminate`, e nenhuma limpeza é executada. Históricos grandes também tornam mais lentos o
+carregamento e o replay de cada tarefa de workflow.
+
+Os detalhes da execução informam `history_event_count`, `history_size_bytes`,
 `history_fan_out` e `history_budget_pressure`. A pressão passa a
 `approaching` com 8.000 eventos, 4 MiB de histórico ou um fan-out de 160, e
 continuar como novo é recomendado com 10.000 eventos, 5 MiB ou um fan-out de
 200, o que ocorrer primeiro. O Waterline sinaliza as execuções sob pressão.
 
-A maneira portável de se manter dentro do orçamento é a dos exemplos: conte
-as iterações no código de workflow e continue após um número fixo, escolhido
-para que uma execução fique bem abaixo dos limites.
+A recomendação do Server vem nos mesmos 10.000 eventos, e isso é tarde demais. Faça
+como nos exemplos: conte no código de workflow e continue após um número fixo,
+escolhido para que uma execução fique bem abaixo de 10.000 eventos.
+
+**Um workflow que processa muitas mensagens deve continuar como novo depois de
+cerca de 500 delas.** Cada mensagem acrescenta vários eventos:
+
+| O que o workflow faz para cada mensagem | Eventos |
+| --- | --- |
+| Esperar um sinal | 4 a 5 |
+| Ler de um fluxo de mensagens | 5 a 6 |
+| Esperar com uma condição e um limite de tempo até que um handler de sinal tenha executado | 7 |
+| Esperar com uma condição e um limite de tempo até que um handler de update tenha executado | 8 |
+| Chamar também uma atividade | mais 3 |
+
+As mensagens que o workflow ainda não leu vão para a nova execução.
 
 O SDK de Rust também expõe os números do Server para a tarefa de workflow
 atual: `ctx.history_budget()` devolve a contagem de eventos, o tamanho, a
@@ -258,16 +275,16 @@ mudar no replay, por exemplo uma vez no início da execução.
 
 Os SDKs de Go, PHP, Python e TypeScript registram a leitura em vez disso. Cada um devolve os mesmos números para a
 tarefa atual, registra-os no histórico como um efeito colateral `durable-workflow.history-budget` e devolve o valor
-registrado em cada replay. Um loop pode verificar a recomendação a cada iteração e ainda assim continuar no mesmo
+registrado em cada replay. Um loop pode verificar o número de eventos a cada iteração e ainda assim continuar no mesmo
 ponto no replay. Cada chamada registra um evento, e um replay que encontra um efeito colateral diferente onde uma
 leitura foi registrada falha como não determinístico.
 
 | SDK | Ler o orçamento | Continuar quando |
 | --- | --- | --- |
-| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
-| PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
-| Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
-| TypeScript | `const budget = await ctx.historyBudget();` | `budget.continueAsNewRecommended` |
+| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.EventCount >= 5000` |
+| PHP | `$context->historyBudget()` | `eventCount >= 5000` |
+| Python | `budget = yield ctx.history_budget()` | `budget.event_count >= 5000` |
+| TypeScript | `const budget = await ctx.historyBudget();` | `budget.eventCount >= 5000` |
 
 Em Go:
 
@@ -276,7 +293,7 @@ budget, err := workflow.GetHistoryBudget(ctx)
 if err != nil {
 	return "", err
 }
-if budget.ContinueAsNewRecommended {
+if budget.EventCount >= 5000 {
 	return "", workflow.ContinueAsNew(ctx, feed)
 }
 ```

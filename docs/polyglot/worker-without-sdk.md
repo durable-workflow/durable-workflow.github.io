@@ -110,8 +110,8 @@ step isn't lost, and a wait goes on when the worker starts again.
 
 ## Good to know {#good-to-know}
 
-- **Retries.** The workflow decides how often an activity is tried. The generated step allows three
-  attempts. Remove its `retry_policy` for work that must not happen twice, such as a payment.
+- **Retries.** An activity is tried until it succeeds, or gives up with `give_up` (Python: `GiveUp`). For work
+  that must not happen twice, such as a payment, add `"retry_policy": {"max_attempts": 1}` to its step.
 - **Changed steps.** An open run keeps the steps it began with. If `handle()` now gives another one, the
   worker says which step it is and stops working on this run. Put the old step back, or use a new workflow type.
 - **Cancellation.** The worker ends the run at once. An activity that is running finishes, but its result is dropped.
@@ -148,8 +148,11 @@ pattern. The [worker protocol](./worker-protocol.md) describes each request. Wha
 2. **Check the answer** each time you register. Ask for tasks only if it has `avro_json_strict` with the
    same capability.
 3. **Send `registration_token`** from this answer with every request.
-4. **Admit an activity** with `/admit` before you run it, and send heartbeats while it runs.
-5. **Keep the order of a map's members,** when you read and when you write. Don't sort them.
+4. **Admit an activity** with `/admit` before you run it.
+5. **Renew its lease** every five seconds with `/renew-lease` while it runs, beside your code. A lease can be
+   as short as 10 seconds, as in the cleanup of a cancelled run. Without the renewal, the Server starts the
+   activity again while it is still running. Send `/heartbeat` too if the workflow set a heartbeat timeout.
+6. **Keep the order of a map's members,** when you read and when you write. Don't sort them.
 
 A value looks like this, with one name for each type:
 

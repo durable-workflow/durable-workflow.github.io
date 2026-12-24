@@ -46,6 +46,8 @@ Ein geschlossener Lauf hat zusätzlich einen `closed_reason`:
 | `failed` | `failed` |
 | `timed_out` | `failed`: Ein [Lauf- oder Ausführungs-Timeout](/docs/features/timeouts) ist abgelaufen. |
 | `cancelled` | `cancelled` |
+| `cleanup_timed_out` | `cancelled`: Das Zeitlimit für das Aufräumen ist abgelaufen. |
+| `cleanup_failed` | `cancelled`: Das Aufräumen endete mit einem Fehler. Er steht in der Antwort zum Lauf in `cleanup_failure`. |
 | `terminated` | `terminated` |
 
 Ein als neuer Lauf fortgesetzter Lauf ist `completed` mit dem Grund

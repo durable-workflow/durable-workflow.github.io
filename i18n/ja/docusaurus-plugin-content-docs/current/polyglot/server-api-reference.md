@@ -139,8 +139,6 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/workflows" \
 
 ### ワークフローコマンド {#workflow-commands}
 
-Server は協調的な `request-cancellation` ルートも提供します。時間を制限したクリーンアップ契約と Worker 要件は[協調キャンセル](/docs/features/cancel-and-terminate/)を参照してください。
-
 インスタンス対象コマンドは、ワークフロー ID の現在の実行を操作します。
 
 | メソッド | パス | 用途 |
@@ -148,7 +146,7 @@ Server は協調的な `request-cancellation` ルートも提供します。時�
 | `POST` | `/api/workflows/{workflowId}/signal/{signalName}` | シグナル送信。 |
 | `POST` | `/api/workflows/{workflowId}/query/{queryName}` | 読み取り専用クエリ実行。 |
 | `POST` | `/api/workflows/{workflowId}/update/{updateName}` | 更新の送信または実行。 |
-| `POST` | `/api/workflows/{workflowId}/cancel` | 即時にキャンセルとして閉じる。クリーンアップを再開しない。 |
+| `POST` | `/api/workflows/{workflowId}/cancel` | ワークフローに停止を求める。最長 `cleanup_timeout_seconds`（1～3600、既定 600）の間、[先にクリーンアップ](/docs/features/cancel-and-terminate/#cancel)できる。`202` と `cancellation_request` を返す。すでに要求済みの場合や即時に閉じた場合は `200` を返す。 |
 | `POST` | `/api/workflows/{workflowId}/terminate` | 強制終了。 |
 | `POST` | `/api/workflows/{workflowId}/repair` | 再試行可能な停滞状態の修復を要求。 |
 | `POST` | `/api/workflows/{workflowId}/archive` | 閉じた実行をアーカイブ。 |

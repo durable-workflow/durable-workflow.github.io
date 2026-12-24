@@ -262,13 +262,15 @@ ainda está aberta, a política de sobreposição decide o que acontece:
 | `skip` | Não inicia uma execução; registra o disparo ignorado. É o padrão. |
 | `buffer_one` | Retém um início até a execução aberta ser encerrada; os disparos seguintes são ignorados como `buffer_full`. |
 | `buffer_all` | Retém todos os inícios e os executa um após o outro, à medida que cada execução é encerrada. |
-| `cancel_other` | Cancela a execução aberta e depois inicia a nova. |
+| `cancel_other` | Cancela a execução aberta, deixa que ela faça a limpeza e depois inicia a nova. |
 | `terminate_other` | Termina a execução aberta e depois inicia a nova. |
 | `allow_all` | Inicia a nova execução em qualquer caso. |
 
-`cancel_other` e `terminate_other` encerram a execução aberta imediatamente
-com o motivo "Schedule overlap: cancel_other policy applied." (ou
-`terminate_other`); consulte [Cancelar e terminar](./cancel-and-terminate.md).
+Com `cancel_other`, o início espera a execução aberta se encerrar, por no máximo
+10 minutos. Se o agendamento disparar de novo nesse meio-tempo, o início mais recente
+toma o lugar do que estava esperando, que fica registrado como ignorado.
+`terminate_other` encerra a execução aberta imediatamente. Consulte
+[Cancelar um workflow](./cancel-and-terminate.md).
 O cliente de Go nomeia as políticas `client.ScheduleOverlapSkip`,
 `ScheduleOverlapBufferOne` e assim por diante; os outros clientes recebem as
 strings.

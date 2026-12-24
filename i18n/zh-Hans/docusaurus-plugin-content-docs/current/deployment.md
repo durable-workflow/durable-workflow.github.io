@@ -107,7 +107,7 @@ Server 只监听 `127.0.0.1:8080`，从外部也无法访问 MySQL。在其他�
 
 ## 升级 Server {#upgrading}
 
-阅读从当前版本到新版本之间每个版本的[发布说明](https://github.com/durable-workflow/server/releases)，其中会说明数据库结构是否变化。[某些较旧的 Worker](./compatibility.md#runtime-protocol-compatibility) 必须在 Server 之前升级。
+阅读从当前版本到新版本之间每个版本的[发布说明](https://github.com/durable-workflow/server/releases)，其中会说明数据库结构是否变化。Server 3.77.1 还需要[新的 Worker](./compatibility.md#runtime-protocol-compatibility)。
 
 **数据库结构不变：** 做好备份，修改设置中的 `DW_SERVER_IMAGE`，然后运行：
 
@@ -224,7 +224,7 @@ Kubernetes 会发送 SIGTERM，并等待 `terminationGracePeriodSeconds` 所设�
 | TypeScript | 向 `run({ signal })` 传入一个在收到 SIGTERM 时中止的 `AbortSignal` |
 
 - 直接启动你的程序，不要通过 shell，否则它永远收不到信号：`ENTRYPOINT ["python", "worker.py"]`。
-- 耗时超过这段时间的活动会被中断。只有设置了[重试策略](./defining-workflows/activities.md#options)，它才会再次运行。
+- 耗时超过这段时间的活动会被中断，然后[再次运行](./defining-workflows/activities.md#options)。
 
 ### 将 Worker 缩容到零 {#sdk-workers-from-zero}
 

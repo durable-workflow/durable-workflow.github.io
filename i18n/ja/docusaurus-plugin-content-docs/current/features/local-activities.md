@@ -37,9 +37,7 @@ Server に届きます。このコマンドには、アクティビティの型�
 Worker が実行したすべての試行とその結果およびハートビート、最終的な結果または失敗が含まれます。
 Server は次のことを行います。
 
-- Worker プロトコル `1.18` 以降を要求し、そうでなければ
-  `409 portable_worker_affinity_protocol_floor_unavailable` で完了を拒否します。プロトコル `1.19`
-  からは、コマンドに試行を列挙する必要があります。
+- コマンドに試行を列挙することを要求します。
 - タスクを保持している Worker が `local_activities` ケイパビリティを登録し、ケイパビリティ
   マニフェストでサポート済みと示していることを要求し、そうでなければ
   `409 worker_capability_not_supported` で拒否します。
@@ -58,8 +56,8 @@ Server は各コマンドに上限を設けます。試行は最大 100 回、�
 最大 1,000 回、試行またはハートビートの時間は最大 7 日、リトライのバックオフは最大 86,400 秒、
 失敗の詳細は最大 64 KiB です。コマンドがこの上限を破る完了は拒否され、そこからは何も記録されません。
 
-[協調キャンセル](./cancel-and-terminate.md)も実行する Worker は、Server が
-`prepared_local_activities` として通知する準備済みパスを使えます。このパスでは、Server がコール
+Worker は、Server が
+`prepared_local_activities` として通知する準備済みパスも使えます。このパスでは、Server がコール
 バックの実行前に各試行を受け付け、そのハートビートと結果を発生した時点で記録します。SDK が対応して
 いる場合、キャンセルスコープや並列グループの中のローカルアクティビティはこのパスを通ります。
 
@@ -138,7 +136,7 @@ final class CheckAddressWorkflow
 すべての PHP Worker がローカルアクティビティに対応しており、オプトインは不要です。
 `localActivity()` は `retry_policy`、`start_to_close_timeout`、`schedule_to_close_timeout`、
 `heartbeat_timeout` を受け付け、それ以外のオプションには `InvalidArgumentException` を投げます。
-`enableCooperativeCancellation: true` と `enablePreparedLocalActivities: true` を指定して構築した
+`activityProcesses: true` と `enablePreparedLocalActivities: true` を指定して構築した
 Worker は準備済みパスを使い、このパスでは `cancellation_policy` も指定できます。
 
 同じ PHP ワークフローでローカルアクティビティとキャンセルスコープを併用しないでください。実行が止まったままになり、ローカルアクティビティが何度も実行されることがあります。代わりに通常のアクティビティを使ってください。

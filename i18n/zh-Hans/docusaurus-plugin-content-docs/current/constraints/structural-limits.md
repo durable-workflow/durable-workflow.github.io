@@ -26,12 +26,13 @@ description: Durable Workflow Server 对每次运行在待处理工作、负载�
 | `history_transaction_rows` | 20,000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | 单次工作流任务完成写入的行数 |
 | 并行组大小 | 1,000 | 固定 | 单个并行组的成员 |
 
-值为 `0` 或更小会关闭该项限制。当 `DW_V2_LIMIT_COMMAND_BATCH_SIZE` 被设置为 `1000` 以外的任何值时，Server 会拒绝启动。memo 和搜索属性还有下文所述的固定上限。
+值为 `0` 或更小会关闭该项限制。memo 和搜索属性还有下文所述的固定上限。
 
-每次运行的历史没有上限。Server 建议在历史达到 10,000 个事件
-（`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`）或 5 MiB
-（`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`）时使用
-[continue-as-new](../features/continue-as-new.md)。
+运行在历史达到 10,000 个事件时就无法继续，此后只能取消它或用 `terminate` 终止它，并且不会运行清理。Server 在同样的事件数
+（`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`）或历史达到 5 MiB
+（`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`）时建议使用
+[continue-as-new](../features/continue-as-new.md)。请在固定的步骤数之后更早地继续为新运行；
+参见[历史预算](../features/continue-as-new.md#history-budget)。
 
 ## 强制执行 {#enforcement}
 
@@ -55,6 +56,10 @@ Server 会以 `422`、`reason: "structural_limit_exceeded"`、`limit_kind`、
 带有 `request_id` 发送的信号或更新一旦被拒绝，就会保留该拒绝结果：
 复用该键会返回原来的拒绝，即使容量已经释放也是如此。新的尝试请使用新的键。参见
 [命令键](../polyglot/server-api-reference.md#command-keys)。
+
+等待同一个运行的[流消息](../features/message-streams.md)应少于大约 4,900 条。Go 工作流可以在一个任务中
+读取全部消息，并为每条消息写入一个事件，而一次完成最多只能写入 5,000 个事件
+（`history_transaction_size`）。
 
 ### 负载大小 {#payload-size}
 

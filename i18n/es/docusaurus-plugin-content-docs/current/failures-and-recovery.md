@@ -23,9 +23,9 @@ Antes de analizar un fallo, ten presente el contrato de ejecución:
 
 - las tareas de workflow se recuperan reproduciendo con replay el historial
   confirmado;
-- una actividad solo vuelve a ejecutarse mientras a su política de reintentos le
-  queden intentos, y
-  [sin una política tiene uno solo](./defining-workflows/activities.md#options);
+- una actividad vuelve a ejecutarse hasta que sale bien, salvo que sus
+  [opciones](./defining-workflows/activities.md#options) o su error pongan fin a los
+  reintentos;
 - un lease vencido no prueba que el worker anterior nunca ejecutara el efecto
   secundario.
 
@@ -55,10 +55,10 @@ fallido o inicia uno nuevo.
 
 ## Manejo de excepciones {#handling-exceptions}
 
-Un fallo de actividad llega al código de workflow solo después de agotarse su
-política de reintentos, o de inmediato cuando el fallo no es reintentable. Cada
-ejemplo captura el fallo de una actividad `orders.charge` y se ramifica según
-su tipo portable.
+Un fallo de actividad llega al código de workflow solo cuando la actividad ya no se
+reintenta: el fallo no es reintentable, o las opciones de la actividad fijan un límite. Por
+eso, `orders.charge` tiene que informar de una tarjeta rechazada como no reintentable. Cada
+ejemplo captura ese fallo y se ramifica según su tipo portable.
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>

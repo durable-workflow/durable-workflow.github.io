@@ -52,9 +52,9 @@ Server concede o lease dela a um worker que está consultando:
 
 Um worker envia heartbeats em tarefas longas. Se o lease de uma tarefa
 de workflow expirar, o Server oferece a tarefa a outro worker. Se o lease de uma
-atividade expirar, essa tentativa é consumida, e o Server só agenda outra se a
+atividade expirar, essa tentativa é consumida, e o Server agenda outra, a menos que a
 [política de retentativa](./defining-workflows/activities.md#options)
-permitir. Consulte o
+impeça. Consulte o
 [protocolo de worker](./polyglot/worker-protocol.md) para o contrato no wire.
 
 ## Replay {#replay}
@@ -216,9 +216,9 @@ entregar cada tarefa a um worker diferente.
 - **O código de workflow passa por replay.** Entregar uma tarefa de workflow
   de novo reconstrói o estado a partir do histórico e executa de novo o
   código de workflow determinístico. O replay não repete efeitos externos.
-- **As atividades podem rodar mais de uma vez.** A política de retentativa
-  define quantas tentativas uma atividade tem:
-  [uma, a menos que você defina mais](./defining-workflows/activities.md#options).
+- **As atividades podem rodar mais de uma vez.** Uma atividade é
+  [tentada de novo até dar certo](./defining-workflows/activities.md#options), a menos que você
+  defina um limite.
 - **A identidade da atividade é durável.** `activity_execution_id` nomeia
   uma atividade lógica ao longo das retentativas, e `activity_attempt_id`
   nomeia uma tentativa. Use `activity_execution_id` como chave de
