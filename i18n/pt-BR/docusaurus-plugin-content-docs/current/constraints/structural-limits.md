@@ -69,6 +69,11 @@ original, mesmo depois que houver capacidade livre. Use uma nova chave para
 uma nova tentativa. Consulte
 [chaves de comando](../polyglot/server-api-reference.md#command-keys).
 
+Mantenha menos de cerca de 4.900 [mensagens de fluxo](../features/message-streams.md)
+esperando por uma execução. Um workflow em Go pode ler todas em uma única tarefa e grava um
+evento para cada uma, e uma conclusão pode gravar no máximo 5.000 eventos
+(`history_transaction_size`).
+
 ### Tamanho do payload {#payload-size}
 
 `payload_size` limita um payload serializado, 2 MiB por padrão:

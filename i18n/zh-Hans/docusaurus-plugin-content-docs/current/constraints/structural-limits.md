@@ -57,6 +57,10 @@ Server 会以 `422`、`reason: "structural_limit_exceeded"`、`limit_kind`、
 复用该键会返回原来的拒绝，即使容量已经释放也是如此。新的尝试请使用新的键。参见
 [命令键](../polyglot/server-api-reference.md#command-keys)。
 
+等待同一个运行的[流消息](../features/message-streams.md)应少于大约 4,900 条。Go 工作流可以在一个任务中
+读取全部消息，并为每条消息写入一个事件，而一次完成最多只能写入 5,000 个事件
+（`history_transaction_size`）。
+
 ### 负载大小 {#payload-size}
 
 `payload_size` 限制单个序列化后的负载，默认为 2 MiB：

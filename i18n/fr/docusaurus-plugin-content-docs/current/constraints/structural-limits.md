@@ -68,6 +68,11 @@ rejet : réutiliser la clé renvoie le rejet d’origine, même après que de la
 capacité s’est libérée. Utilisez une nouvelle clé pour une nouvelle tentative.
 Consultez les [clés de commande](../polyglot/server-api-reference.md#command-keys).
 
+Gardez moins d’environ 4 900 [messages de flux](../features/message-streams.md) en attente
+pour une exécution. Un workflow Go peut tous les lire en une seule tâche et écrit un événement
+pour chacun, et une complétion peut écrire au plus 5 000 événements
+(`history_transaction_size`).
+
 ### Taille de charge utile {#payload-size}
 
 `payload_size` plafonne une charge utile sérialisée, à 2 Mio par défaut :

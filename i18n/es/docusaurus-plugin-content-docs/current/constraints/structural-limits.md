@@ -68,6 +68,11 @@ ese rechazo: reutilizar la clave devuelve el rechazo original, incluso después
 de que se libere capacidad. Usa una clave nueva para un intento nuevo. Consulta
 [claves de comando](../polyglot/server-api-reference.md#command-keys).
 
+Mantén por debajo de unos 4.900 los [mensajes de flujo](../features/message-streams.md) que
+esperan a una ejecución. Un workflow de Go puede leerlos todos en una sola tarea y escribe un
+evento por cada uno, y una finalización puede escribir como máximo 5.000 eventos
+(`history_transaction_size`).
+
 ### Tamaño de payload {#payload-size}
 
 `payload_size` acota un payload serializado, 2 MiB de forma predeterminada:

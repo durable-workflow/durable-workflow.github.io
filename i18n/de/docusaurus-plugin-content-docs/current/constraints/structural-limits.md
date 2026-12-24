@@ -69,6 +69,11 @@ ursprüngliche Ablehnung, auch wenn inzwischen wieder Kapazität frei ist.
 Verwenden Sie für einen neuen Versuch einen neuen Schlüssel. Siehe
 [Befehlsschlüssel](../polyglot/server-api-reference.md#command-keys).
 
+Lassen Sie weniger als etwa 4.900 [Nachrichten eines Nachrichtenstroms](../features/message-streams.md) auf
+einen Lauf warten. Ein Go-Workflow kann alle in einem Task lesen und schreibt für jede ein
+Ereignis, und ein Abschluss kann höchstens 5.000 Ereignisse schreiben
+(`history_transaction_size`).
+
 ### Payload-Größe {#payload-size}
 
 `payload_size` begrenzt einen serialisierten Payload, standardmäßig auf 2 MiB:

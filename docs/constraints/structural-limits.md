@@ -63,6 +63,10 @@ reusing the key returns the original rejection, even after capacity frees up.
 Use a new key for a new attempt. See
 [command keys](../polyglot/server-api-reference.md#command-keys).
 
+Keep fewer than about 4,900 [stream messages](../features/message-streams.md) waiting for
+one run. A Go workflow can read all of them in one task and writes an event for each, and
+one completion can write at most 5,000 events (`history_transaction_size`).
+
 ### Payload size {#payload-size}
 
 `payload_size` caps one serialized payload, 2 MiB by default:

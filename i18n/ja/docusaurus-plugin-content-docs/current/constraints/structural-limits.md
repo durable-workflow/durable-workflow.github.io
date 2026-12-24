@@ -61,6 +61,11 @@ description: Durable Workflow Server が実行ごとに保留中の作業、ペ�
 容量が空いた後でも元の拒否が返ります。新しい試行には新しいキーを使ってください。
 [コマンドキー](../polyglot/server-api-reference.md#command-keys)を参照してください。
 
+一つの実行を待つ[ストリームメッセージ](../features/message-streams.md)は、およそ 4,900 件未満に
+してください。Go のワークフローは一つのタスクですべてを読み取ることができ、メッセージごとに一つの
+イベントを書き込みます。一回の完了で書き込めるのは最大 5,000 イベントです
+（`history_transaction_size`）。
+
 ### ペイロードのサイズ {#payload-size}
 
 `payload_size` は、シリアライズされた一つのペイロードに上限を設けます。既定値は 2 MiB です。
