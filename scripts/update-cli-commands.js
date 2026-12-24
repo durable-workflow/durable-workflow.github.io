@@ -151,7 +151,9 @@ async function download() {
 async function main(argv) {
   const at = argv.indexOf('--dw');
   const dw = at === -1 ? await download() : path.resolve(argv[at + 1]);
-  const list = execFileSync(dw, ['list', '--format=json'], {encoding: 'utf8', maxBuffer: 1 << 26});
+  // The examples of `dw completion` name the reader's shell.
+  const env = {...process.env, SHELL: '/bin/bash'};
+  const list = execFileSync(dw, ['list', '--format=json'], {encoding: 'utf8', maxBuffer: 1 << 26, env});
   // Some help texts name the program by its path. dw writes a slash as \/.
   const text = render(JSON.parse(list.replaceAll('\\/', '/').replaceAll(dw, 'dw')));
   if (!argv.includes('--check')) {
