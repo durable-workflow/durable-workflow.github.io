@@ -93,7 +93,7 @@ Every open run has a `liveness_state` that says what it is waiting for, and a `l
 | --- | --- |
 | `workflow_task_ready`, `activity_task_ready`, `timer_task_ready` | A task is ready for a worker. |
 | `workflow_task_leased`, `activity_task_leased`, `timer_task_leased` | A worker holds the task. |
-| `workflow_task_claim_failed`, `activity_task_claim_failed`, `timer_task_claim_failed` | A worker tried to claim the task and was refused, for example by a backend capability check. |
+| `workflow_task_claim_failed`, `activity_task_claim_failed`, `timer_task_claim_failed` | The Server [couldn't hand the task to a worker](#hand-out-failed). |
 | `workflow_task_waiting_for_compatible_worker`, `activity_task_waiting_for_compatible_worker`, `timer_task_waiting_for_compatible_worker` | No registered worker is compatible with the run. |
 | `timer_scheduled` | Waiting for a timer. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Waiting for a signal, a condition change or a child workflow. |
@@ -101,6 +101,21 @@ Every open run has a `liveness_state` that says what it is waiting for, and a `l
 | `workflow_replay_blocked` | The workflow task cannot replay the recorded history, for example after an incompatible code change. The Server tries again by itself. [Deploy code that fits](./features/versioning.md#blocked-run). |
 | `repair_needed` | The run has no trusted way to continue, for example after an expired lease, a failed dispatch or a missing task. This includes workflow tasks that workers keep failing. |
 | `closed` | The run is closed. |
+
+### A task that the Server can't hand out {#hand-out-failed}
+
+If something that is stored for a workflow can't be read, the Server can't give its task
+to a worker. The other workflows go on. The Server tries the task again by itself, at
+most five minutes apart. `dw workflow:describe <workflow-id>` and Waterline say what is
+wrong and when the next try is.
+
+**What to do:** if it stays this way, end the workflow with
+`dw workflow:terminate <workflow-id>`.
+
+In the Server API, the run's `task_attention` says the same, with the `reason`
+`task_hand_out_failed`. Runs that no worker can replay have `workflow_replay_blocked`
+there, and runs whose workers keep losing the task have `workflow_task_lease_lost`.
+`GET /api/workflows?task_attention=true` lists them all.
 
 ### Task problem filter
 

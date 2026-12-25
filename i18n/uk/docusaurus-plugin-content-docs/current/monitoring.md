@@ -94,7 +94,7 @@ signal, timer і дочірні workflow в порядку подій, коже�
 | --- | --- |
 | `workflow_task_ready`, `activity_task_ready`, `timer_task_ready` | Завдання готове для воркера. |
 | `workflow_task_leased`, `activity_task_leased`, `timer_task_leased` | Завдання утримує воркер. |
-| `workflow_task_claim_failed`, `activity_task_claim_failed`, `timer_task_claim_failed` | Воркер спробував взяти завдання й отримав відмову, наприклад через перевірку можливостей бекенду. |
+| `workflow_task_claim_failed`, `activity_task_claim_failed`, `timer_task_claim_failed` | Server [не зміг передати завдання worker](#hand-out-failed). |
 | `workflow_task_waiting_for_compatible_worker`, `activity_task_waiting_for_compatible_worker`, `timer_task_waiting_for_compatible_worker` | Жоден зареєстрований воркер не сумісний із запуском. |
 | `timer_scheduled` | Чекає на таймер. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Чекає на сигнал, зміну умови або дочірній workflow. |
@@ -102,6 +102,21 @@ signal, timer і дочірні workflow в порядку подій, коже�
 | `workflow_replay_blocked` | Завдання workflow не може відтворити записану історію, наприклад після несумісної зміни коду. Server пробує знову сам. [Розгорніть код, який підходить](./features/versioning.md#blocked-run). |
 | `repair_needed` | Запуск не має надійного способу продовжити, наприклад після простроченої оренди, невдалої доставки або відсутнього завдання. Сюди входять і завдання workflow, які раз у раз зазнають збою у worker. |
 | `closed` | Запуск закрито. |
+
+### Завдання, яке Server не може передати {#hand-out-failed}
+
+Якщо щось зі збереженого для workflow не вдається прочитати, Server не може передати його
+завдання жодному worker. Інші workflow виконуються далі. Server сам пробує ще раз,
+щонайбільше за п’ять хвилин. `dw workflow:describe <workflow-id>` і Waterline показують, що не так
+і коли буде наступна спроба.
+
+**Що робити:** якщо це не минає, завершіть workflow командою
+`dw workflow:terminate <workflow-id>`.
+
+У Server API те саме є в `task_attention` запуску, з `reason` `task_hand_out_failed`.
+Запуски, replay яких не може виконати жоден worker, мають там `workflow_replay_blocked`,
+а запуски, чиї worker раз у раз втрачають завдання, мають `workflow_task_lease_lost`.
+`GET /api/workflows?task_attention=true` показує їх усі.
 
 ### Фільтр проблем із завданнями {#task-problem-filter}
 

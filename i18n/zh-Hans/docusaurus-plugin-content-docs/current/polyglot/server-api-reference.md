@@ -701,6 +701,8 @@ Server 为调度列表项和 describe 响应添加完整的 `dispatch_summary`�
 
 验证响应包含 `reason: "validation_failed"` 及 `errors` 或 `validation_errors`。工作流命令响应还将验证和操作细节投影到嵌套的 `control_plane` 对象。
 
+名称、备忘录、搜索属性或原因中的 NUL 字符（`\u0000`）会以 `422` 拒绝，响应会指出该字段。工作流和活动的输入与结果可以包含它。
+
 ## 另请参阅 {#see-also}
 
 - [Server 指南](/docs/polyglot/server)

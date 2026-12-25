@@ -701,6 +701,8 @@ Server は、スケジュール一覧項目と describe 応答に `version: 1`�
 
 検証レスポンスは `reason: "validation_failed"` と `errors` または `validation_errors` を含みます。ワークフローコマンドレスポンスは、ネストした `control_plane` オブジェクトにも検証・操作詳細を射影します。
 
+名前、メモ、検索属性、理由に NUL 文字（`\u0000`）があると `422` で拒否され、レスポンスがそのフィールドを示します。ワークフローとアクティビティの入力と結果には含めることができます。
+
 ## 関連項目 {#see-also}
 
 - [Server ガイド](/docs/polyglot/server)

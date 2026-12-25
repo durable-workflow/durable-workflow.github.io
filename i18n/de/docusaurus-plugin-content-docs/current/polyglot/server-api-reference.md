@@ -834,6 +834,10 @@ Validierungsantworten enthalten `reason: "validation_failed"` plus `errors`
 oder `validation_errors`. Workflow-Befehlsantworten projizieren Validierungs-
 und Operationsdetails zusätzlich in das verschachtelte Objekt `control_plane`.
 
+Ein NUL-Zeichen (`\u0000`) in einem Namen, einem Memo, einem Suchattribut oder einer
+Begründung wird mit `422` abgelehnt, und die Antwort nennt das Feld. Eingabe und Ergebnis
+von Workflows und Activities dürfen es enthalten.
+
 ## Siehe auch {#see-also}
 
 - [Server-Leitfaden](/docs/polyglot/server)

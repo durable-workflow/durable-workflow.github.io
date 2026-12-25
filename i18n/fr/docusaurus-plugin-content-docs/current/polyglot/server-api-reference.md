@@ -893,6 +893,10 @@ Les réponses de validation incluent `reason: "validation_failed"` avec
 `errors` ou `validation_errors`. Les réponses des commandes workflow projettent
 aussi les détails de validation et d'opération dans l'objet `control_plane` imbriqué.
 
+Un caractère NUL (`\u0000`) dans un nom, un mémo, un attribut de recherche ou un motif est
+refusé avec `422`, et la réponse nomme le champ. L’entrée et le résultat des workflows et
+des activités peuvent en contenir.
+
 ## Voir aussi {#see-also}
 
 - [Guide Server](/docs/polyglot/server)

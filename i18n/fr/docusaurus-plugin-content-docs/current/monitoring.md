@@ -94,7 +94,7 @@ Chaque exécution ouverte a un `liveness_state` qui indique ce qu’elle attend,
 | --- | --- |
 | `workflow_task_ready`, `activity_task_ready`, `timer_task_ready` | Une tâche est prête pour un worker. |
 | `workflow_task_leased`, `activity_task_leased`, `timer_task_leased` | Un worker détient la tâche. |
-| `workflow_task_claim_failed`, `activity_task_claim_failed`, `timer_task_claim_failed` | Un worker a tenté de réclamer la tâche et a été refusé, par exemple par une vérification des capacités du backend. |
+| `workflow_task_claim_failed`, `activity_task_claim_failed`, `timer_task_claim_failed` | Le Server [n’a pas pu remettre la tâche à un worker](#hand-out-failed). |
 | `workflow_task_waiting_for_compatible_worker`, `activity_task_waiting_for_compatible_worker`, `timer_task_waiting_for_compatible_worker` | Aucun worker enregistré n’est compatible avec l’exécution. |
 | `timer_scheduled` | Attend un minuteur. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Attend un signal, un changement de condition ou un workflow enfant. |
@@ -102,6 +102,21 @@ Chaque exécution ouverte a un `liveness_state` qui indique ce qu’elle attend,
 | `workflow_replay_blocked` | La tâche de workflow ne peut pas rejouer l’historique enregistré, par exemple après une modification de code incompatible. Le Server réessaie de lui-même. [Déployez un code qui convient](./features/versioning.md#blocked-run). |
 | `repair_needed` | L’exécution n’a aucun moyen fiable de continuer, par exemple après un bail expiré, un envoi échoué ou une tâche manquante. Cela inclut les tâches de workflow que les workers continuent de faire échouer. |
 | `closed` | L’exécution est fermée. |
+
+### Une tâche que le Server ne peut pas remettre {#hand-out-failed}
+
+Si une donnée enregistrée pour un workflow est illisible, le Server ne peut pas remettre sa
+tâche à un worker. Les autres workflows continuent. Le Server réessaie de lui-même, avec
+cinq minutes de pause au plus. `dw workflow:describe <workflow-id>` et Waterline indiquent ce
+qui ne va pas et l’heure du prochain essai.
+
+**Que faire :** si la situation persiste, mettez fin au workflow avec
+`dw workflow:terminate <workflow-id>`.
+
+Dans l’API du Server, `task_attention` de l’exécution dit la même chose, avec le `reason`
+`task_hand_out_failed`. Les exécutions qu’aucun worker ne peut rejouer y portent
+`workflow_replay_blocked`, et celles dont les workers perdent sans cesse la tâche,
+`workflow_task_lease_lost`. `GET /api/workflows?task_attention=true` les liste toutes.
 
 ### Filtre des problèmes de tâche {#task-problem-filter}
 

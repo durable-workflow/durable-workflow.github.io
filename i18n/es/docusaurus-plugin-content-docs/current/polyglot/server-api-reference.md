@@ -707,6 +707,10 @@ Estados habituales:
 
 Las validaciones devuelven `reason: "validation_failed"` y `errors` o `validation_errors`. Las respuestas de comandos de workflow también proyectan detalles de validación y operación en el objeto anidado `control_plane`.
 
+Un carácter NUL (`\u0000`) en un nombre, un memo, un atributo de búsqueda o un motivo se
+rechaza con `422`, y la respuesta indica el campo. La entrada y el resultado de workflows y
+actividades pueden contenerlo.
+
 ## Véase también {#see-also}
 
 - [Guía del servidor](/docs/polyglot/server)

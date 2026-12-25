@@ -552,7 +552,8 @@ alte Eingabe weiter, bis jeder Workflow mit dem neuen Code fortgesetzt wurde.
 ## Wenn ein Lauf dem neuen Code nicht folgen kann {#blocked-run}
 
 Der Lauf hält an und bleibt offen, seine Historie bleibt unverändert. Waterline
-zeigt „Replay blocked“, die Stelle im Code und wann der nächste Versuch ist.
+zeigt „Replay blocked“. Dort und mit `dw workflow:describe <workflow-id>` sehen Sie die Stelle im
+Code und wann der nächste Versuch ist.
 
 **Was zu tun ist:** Stellen Sie Code bereit, der den Lauf wiedergeben kann: den
 alten Code oder den neuen mit einem `patched()`-Aufruf. Der Lauf geht dann von

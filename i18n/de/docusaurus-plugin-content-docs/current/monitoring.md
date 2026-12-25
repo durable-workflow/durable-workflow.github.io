@@ -71,7 +71,7 @@ Jeder offene Lauf hat einen `liveness_state`, der angibt, worauf er wartet, und 
 | --- | --- |
 | `workflow_task_ready`, `activity_task_ready`, `timer_task_ready` | Ein Task ist für einen Worker bereit. |
 | `workflow_task_leased`, `activity_task_leased`, `timer_task_leased` | Ein Worker hält den Task. |
-| `workflow_task_claim_failed`, `activity_task_claim_failed`, `timer_task_claim_failed` | Ein Worker wollte den Task übernehmen und wurde abgewiesen, etwa durch eine Prüfung der Backend-Fähigkeiten. |
+| `workflow_task_claim_failed`, `activity_task_claim_failed`, `timer_task_claim_failed` | Der Server [konnte den Task keinem Worker geben](#hand-out-failed). |
 | `workflow_task_waiting_for_compatible_worker`, `activity_task_waiting_for_compatible_worker`, `timer_task_waiting_for_compatible_worker` | Kein registrierter Worker ist mit dem Lauf kompatibel. |
 | `timer_scheduled` | Wartet auf einen Timer. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Wartet auf ein Signal, eine Bedingungsänderung oder einen Child-Workflow. |
@@ -79,6 +79,22 @@ Jeder offene Lauf hat einen `liveness_state`, der angibt, worauf er wartet, und 
 | `workflow_replay_blocked` | Der Workflow-Task kann den aufgezeichneten Verlauf nicht wiedergeben, etwa nach einer inkompatiblen Codeänderung. Der Server versucht es von selbst erneut. [Stellen Sie passenden Code bereit](./features/versioning.md#blocked-run). |
 | `repair_needed` | Der Lauf hat keinen vertrauenswürdigen Weg zum Fortfahren, etwa nach einem abgelaufenen Lease, einer fehlgeschlagenen Zustellung oder einem fehlenden Task. Dazu gehören auch Workflow-Tasks, die Worker immer wieder fehlschlagen lassen. |
 | `closed` | Der Lauf ist geschlossen. |
+
+### Ein Task, den der Server nicht ausgeben kann {#hand-out-failed}
+
+Lässt sich etwas nicht lesen, das für einen Workflow gespeichert ist, kann der Server
+dessen Task keinem Worker geben. Die anderen Workflows laufen weiter. Der Server versucht
+es mit dem Task von selbst wieder, höchstens fünf Minuten nach dem letzten Mal.
+`dw workflow:describe <workflow-id>` und Waterline sagen, was nicht stimmt und wann der nächste
+Versuch ist.
+
+**Was zu tun ist:** Bleibt es dabei, beenden Sie den Workflow mit
+`dw workflow:terminate <workflow-id>`.
+
+In der Server-API steht dasselbe in `task_attention` des Laufs, mit dem `reason`
+`task_hand_out_failed`. Läufe, die kein Worker wiedergeben kann, haben dort
+`workflow_replay_blocked`, und Läufe, deren Worker den Task immer wieder verlieren,
+`workflow_task_lease_lost`. `GET /api/workflows?task_attention=true` listet sie alle auf.
 
 ### Filter für Task-Probleme {#task-problem-filter}
 

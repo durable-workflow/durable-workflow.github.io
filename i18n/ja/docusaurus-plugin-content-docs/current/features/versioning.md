@@ -486,7 +486,7 @@ dw workflow:version-usage orders.process orders.fraud-check --min-version=1
 
 ## 実行が新しいコードに付いていけない場合 {#blocked-run}
 
-実行は止まり、履歴は変わらないまま開いた状態になります。Waterline には「Replay blocked」、コードの位置、次に試す時刻が表示されます。
+実行は止まり、履歴は変わらないまま開いた状態になります。Waterline には「Replay blocked」と表示されます。コードの位置と次に試す時刻は、Waterline と `dw workflow:describe <workflow-id>` で確認できます。
 
 **対処方法:** その実行をリプレイできるコードをデプロイします。古いコードか、`patched()` の呼び出しを加えた新しいコードです。その後、実行は自動的に再開します。Server は長くても 5 分おきに繰り返し試し、新しい Worker が起動するとおよそ 1 分以内に試します。すぐに試すには `dw workflow:repair <workflow-id>` を実行します。
 

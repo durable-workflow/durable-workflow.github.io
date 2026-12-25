@@ -535,7 +535,8 @@ workflow has continued on the new code.
 ## When a run can't follow the new code {#blocked-run}
 
 The run stops and stays open, with its history unchanged. Waterline shows "Replay
-blocked", the place in the code, and when the next try is.
+blocked". There and with `dw workflow:describe <workflow-id>` you see the place in the
+code and when the next try is.
 
 **What to do:** deploy code that can replay the run. That's the old code, or the
 new code with a `patched()` call. The run then goes on by itself: the Server tries
