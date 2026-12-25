@@ -98,6 +98,7 @@ signal, timer і дочірні workflow в порядку подій, коже�
 | `workflow_task_waiting_for_compatible_worker`, `activity_task_waiting_for_compatible_worker`, `timer_task_waiting_for_compatible_worker` | Жоден зареєстрований воркер не сумісний із запуском. |
 | `timer_scheduled` | Чекає на таймер. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Чекає на сигнал, зміну умови або дочірній workflow. |
+| `waiting_for_unknown` | Server не знає нічого, що ще відкрите, наприклад тому, що workflow на TypeScript чекає на власний promise. Сигнал або update продовжує run. |
 | `activity_running_without_task` | Активність виконується без відкритого завдання. Відновлення чекає, щоб робота не виконалася двічі. |
 | `workflow_replay_blocked` | Код workflow не підходить до запуску: він [не може відтворити історію](./features/versioning.md#blocked-run) або [вимагає чогось недійсного](#invalid-step). Server пробує знову сам. |
 | `repair_needed` | Запуск не має надійного способу продовжити, наприклад після простроченої оренди, невдалої доставки або відсутнього завдання. Сюди входять і завдання workflow, які раз у раз зазнають збою у worker. |

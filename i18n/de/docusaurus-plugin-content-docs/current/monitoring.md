@@ -75,6 +75,7 @@ Jeder offene Lauf hat einen `liveness_state`, der angibt, worauf er wartet, und 
 | `workflow_task_waiting_for_compatible_worker`, `activity_task_waiting_for_compatible_worker`, `timer_task_waiting_for_compatible_worker` | Kein registrierter Worker ist mit dem Lauf kompatibel. |
 | `timer_scheduled` | Wartet auf einen Timer. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Wartet auf ein Signal, eine Bedingungsänderung oder einen Child-Workflow. |
+| `waiting_for_unknown` | Der Server kennt nichts, was noch offen ist, zum Beispiel weil ein TypeScript-Workflow auf ein eigenes Promise wartet. Ein Signal oder ein Update setzt den Lauf fort. |
 | `activity_running_without_task` | Eine Aktivität läuft ohne offenen Task. Die Reparatur wartet, damit die Arbeit nicht doppelt läuft. |
 | `workflow_replay_blocked` | Der Code des Workflows passt nicht zum Lauf: Er [kann die Historie nicht wiedergeben](./features/versioning.md#blocked-run), oder er [verlangt etwas Ungültiges](#invalid-step). Der Server versucht es von selbst erneut. |
 | `repair_needed` | Der Lauf hat keinen vertrauenswürdigen Weg zum Fortfahren, etwa nach einem abgelaufenen Lease, einer fehlgeschlagenen Zustellung oder einem fehlenden Task. Dazu gehören auch Workflow-Tasks, die Worker immer wieder fehlschlagen lassen. |

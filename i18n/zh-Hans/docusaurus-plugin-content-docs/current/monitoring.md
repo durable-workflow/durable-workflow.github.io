@@ -75,6 +75,7 @@ trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默
 | `workflow_task_waiting_for_compatible_worker`, `activity_task_waiting_for_compatible_worker`, `timer_task_waiting_for_compatible_worker` | 没有已注册的 worker 与该运行兼容。 |
 | `timer_scheduled` | 正在等待定时器。 |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | 正在等待信号、条件变化或子工作流。 |
+| `waiting_for_unknown` | Server 不知道有任何未完成的事项，例如 TypeScript 工作流正在等待它自己的 Promise。信号或更新会让运行继续。 |
 | `activity_running_without_task` | 某个活动正在运行，但没有打开的任务。修复会等待，以免重复执行工作。 |
 | `workflow_replay_blocked` | 工作流的代码与该运行不匹配：它[无法重放历史](./features/versioning.md#blocked-run)，或者它[请求了无效的内容](#invalid-step)。Server 会自行重试。 |
 | `repair_needed` | 运行没有可信的继续方式，例如租约过期、派发失败或任务缺失之后。也包括在 Worker 上反复失败的工作流任务。 |

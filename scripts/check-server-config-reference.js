@@ -3,7 +3,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 // The settings of the published Server: SETTINGS in its src/settings.rs.
-const published = require('../tests/fixtures/server-settings-3.78.0.json');
+const published = require('../tests/fixtures/server-settings-3.79.0.json');
 const locales = ['en', 'uk', 'es', 'pt-BR', 'zh-Hans', 'ja', 'fr', 'de'];
 
 function referenceRows(markdown, locale) {

@@ -306,17 +306,18 @@ Go 的时长是以整秒计的 `time.Duration` 值。与活动不同，子工作
 - **`wait_cancellation_completed`：** 子工作流被取消。父工作流在子工作流关闭后继续。
 - **`abandon`：** 子工作流继续运行。父工作流立即继续。
 
+**在 TypeScript 中，默认策略是 `abandon`。** 如果子工作流也必须被取消，请设置 `cancellationPolicy: 'try_cancel'`。
+
 取消是否会到达子工作流，还取决于取消的是什么：
 
-| 取消的对象 | 没有策略的子工作流 | 策略为 `abandon` 的子工作流 |
+| 取消的对象 | 策略为 `try_cancel` 的子工作流 | 策略为 `abandon` 的子工作流 |
 | --- | --- | --- |
 | 正在等待该子工作流的父工作流 | 被取消 | 继续运行 |
 | 正在等待其他事情的父工作流 | 继续运行 | 继续运行 |
 | 启动该子工作流的[作用域](./cancel-and-terminate.md#cancellation-scopes)，即使没有任何步骤在等待该子工作流 | 被取消 | 继续运行 |
 | 失败之后，使用 [`cancel_remaining`](./concurrency.md#failure-policy) 的组中的其余成员 | 被取消 | 继续运行 |
 
-- **父工作流结束后，** 起作用的是[父关闭策略](#parent-close-policy)。它是一个单独的选项，默认情况下子工作流继续运行。
-- **子工作流保留启动时的策略。** [较旧的 SDK 版本](../compatibility.md#after-server-3-79)在没有指定策略时启动的子工作流会继续运行。
+**父工作流结束后，** 起作用的是[父关闭策略](#parent-close-policy)。它是一个单独的选项，默认情况下子工作流继续运行。
 
 ## 并行运行子工作流 {#parallel-children}
 

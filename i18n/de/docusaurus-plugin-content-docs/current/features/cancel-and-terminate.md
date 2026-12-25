@@ -224,6 +224,7 @@ Jede Aktivität hat in ihren Optionen eine Abbruchrichtlinie:
 
 Ein Kind-Workflow, auf den der Workflow wartet, wird ebenfalls abgebrochen, außer er hat die
 Richtlinie `abandon`. Siehe [Abbruchrichtlinie](./child-workflows.md#child-cancellation-policy).
+In TypeScript ist `abandon` der Standard.
 
 ## Beenden {#terminate}
 
@@ -290,19 +291,20 @@ mehr Zeit, geben Sie sie beim Abbrechen des Bereichs an, bis zu einer Stunde:
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **In Python hält ein Abbruchschutz innerhalb des Bereichs diesen Abbruch nicht
-  zurück.** Der Schritt im Abbruchschutz wird gestoppt. Räumen Sie stattdessen
-  nach dem Bereich auf.
+- **Verlassen Sie in TypeScript den abgebrochenen Bereich, sobald ein Abbruchschutz
+  darin zu Ende ist,** mit `return` oder `throw`. Läuft der Code im Bereich weiter,
+  kommt der Abbruch erst nach dem nächsten Schritt dort an, auch wenn Sie dem
+  Bereich mehr Zeit gegeben haben.
 - **Bleibt der Workflow nach `CancellationScopeRequested` stehen** und hat seine Historie für
   denselben Bereich kein `CancellationScopeDelivered`, hat noch kein Worker den Abbruch
-  übernommen. Läuft ein Worker,
-  [aktualisieren Sie den Server und den Worker](../compatibility.md#after-server-3-79).
+  übernommen.
 
 ### Wenn der ganze Workflow innerhalb eines Bereichs abgebrochen wird {#cleanup-around-scope}
 
 Dann treffen zwei Fehler ein: einer an dem Schritt im Bereich und einer am
-nächsten Schritt danach. Ohne Vorkehrung unterbricht der zweite Ihr Aufräumen,
-bevor es beginnt. Ein Abbruchschutz hält ihn zurück:
+nächsten Schritt danach. **Ein Aufräumen nach dem Bereich braucht deshalb einen
+Abbruchschutz.** Ohne ihn stoppt der zweite Fehler das Aufräumen, bevor es beginnt, und der
+Workflow meldet sein Aufräumen trotzdem als `completed`. Mit Abbruchschutz läuft es:
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -446,6 +448,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
+Starten Sie in einem Abbruchschutz innerhalb eines Bereichs die Schritte mit `ctx`, nicht mit
+dem Bereich. Ein Schritt des Bereichs wird mit ihm abgebrochen, auch im Abbruchschutz.
+
 </TabItem>
 </Tabs>
 
@@ -477,3 +482,8 @@ welche Aktivitäten es bestätigt haben und wie das Aufräumen ausgegangen ist.
 Suchen Sie in der Historie nach `CooperativeCancellationRequested` und
 `CooperativeCancellationDelivered`. Fehlt das zweite Ereignis, ist das Aufräumen
 nie gelaufen.
+
+**Ein Abbruch kann zu spät kommen.** Endet der Workflow mit einem Ergebnis oder einem Fehler,
+bevor er den Abbruch bekommen hat, zählt sein eigenes Ende: Der Lauf ist `completed` mit seinem
+Ergebnis oder `failed`. `dw workflow:describe <workflow-id>` sagt dann, wann und warum der
+Abbruch angefordert wurde.

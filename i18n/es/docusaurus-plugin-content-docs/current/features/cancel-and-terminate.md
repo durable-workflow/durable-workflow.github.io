@@ -224,6 +224,7 @@ Cada actividad tiene una política de cancelación en sus opciones:
 
 Un workflow hijo al que espera el workflow también se cancela, salvo que tenga la política
 `abandon`. Consulta [Política de cancelación](./child-workflows.md#child-cancellation-policy).
+En TypeScript, `abandon` es la predeterminada.
 
 ## Terminar {#terminate}
 
@@ -288,18 +289,19 @@ indícalo al cancelar el ámbito, hasta una hora:
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **En Python, un escudo dentro del ámbito no retiene esta cancelación.** El paso
-  que está en el escudo se detiene. Haz la limpieza después del ámbito.
+- **En TypeScript, sal del ámbito cancelado en cuanto termine un escudo dentro de
+  él,** con `return` o `throw`. Si el código continúa en el ámbito, la cancelación
+  llega solo después del siguiente paso, aunque le hayas dado más tiempo.
 - **Si el workflow se queda parado después de `CancellationScopeRequested`** y su historial no
   tiene `CancellationScopeDelivered` para el mismo ámbito, ningún worker se ha encargado todavía de
-  la cancelación. Si hay un worker en marcha,
-  [actualiza el Server y el worker](../compatibility.md#after-server-3-79).
+  la cancelación.
 
 ### Cuando se cancela todo el workflow dentro de un ámbito {#cleanup-around-scope}
 
 Entonces llegan dos errores: uno en el paso que está dentro del ámbito y otro en
-el siguiente paso después de él. Si no lo tienes en cuenta, el segundo
-interrumpe tu limpieza antes de que empiece. Un escudo lo retiene:
+el siguiente paso después de él. **Por eso, una limpieza después del ámbito necesita un
+escudo.** Sin él, el segundo error detiene la limpieza antes de que empiece, y el workflow
+informa de todos modos de que su limpieza está `completed`. Con un escudo, la limpieza se ejecuta:
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -443,6 +445,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
+En un escudo dentro de un ámbito, inicia los pasos con `ctx`, no con el ámbito. Un paso del
+ámbito se cancela con él, también dentro de un escudo.
+
 </TabItem>
 </Tabs>
 
@@ -473,3 +478,7 @@ Si un paso tiene que iniciarse ahí de inmediato, ponlo en un ámbito protegido:
 actividades lo confirmaron y cómo terminó la limpieza. En el historial, busca
 `CooperativeCancellationRequested` y `CooperativeCancellationDelivered`. Si
 falta el segundo, la limpieza nunca se ejecutó.
+
+**Una cancelación puede llegar demasiado tarde.** Si el workflow termina o falla antes de recibir
+la cancelación, cuenta su propio final: la ejecución queda `completed` con su resultado, o
+`failed`. `dw workflow:describe <workflow-id>` dice entonces cuándo se pidió la cancelación y por qué.

@@ -134,10 +134,6 @@ Lisez les [notes de
 version](https://github.com/durable-workflow/server/releases) de toutes les
 versions entre la vôtre et la nouvelle. Elles indiquent si le schéma de la base
 de données change.
-Le Server 3.77.1 a aussi besoin de
-[nouveaux workers](./compatibility.md#runtime-protocol-compatibility).
-Après le Server 3.79.0,
-[mettez aussi à jour les workers](./compatibility.md#after-server-3-79).
 
 **Le schéma reste le même :** faites une sauvegarde, modifiez `DW_SERVER_IMAGE`
 dans les paramètres, puis exécutez :
@@ -312,6 +308,7 @@ Docker et Kubernetes envoient SIGTERM, attendent, puis tuent le conteneur. Dès
 le signal, le worker ne demande plus de nouvelles tâches et termine celles en cours, avec
 leurs activités locales. Une tâche déjà en route vers lui n’est pas perdue : ce worker la
 fait encore, ou un autre la reçoit.
+Avec TypeScript, l’autre ne la reçoit qu’une fois ce worker arrêté.
 
 | SDK | Ce que vous faites | Délai pour terminer, par défaut |
 | --- | --- | --- |

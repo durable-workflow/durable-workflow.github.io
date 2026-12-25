@@ -333,20 +333,20 @@ policy to `abandon`:
 - **`wait_cancellation_completed`:** The child is cancelled. The parent goes on when the child has closed.
 - **`abandon`:** The child keeps running. The parent goes on at once.
 
+**In TypeScript, the default is `abandon`.** Set `cancellationPolicy: 'try_cancel'` if the
+child has to be cancelled too.
+
 Whether a cancellation reaches the child also depends on what is cancelled:
 
-| What is cancelled | A child without a policy | A child with `abandon` |
+| What is cancelled | A child with `try_cancel` | A child with `abandon` |
 | --- | --- | --- |
 | The parent, while it waits for the child | Is cancelled | Keeps running |
 | The parent, while it waits for something else | Keeps running | Keeps running |
 | The [scope](./cancel-and-terminate.md#cancellation-scopes) in which the child was started, even if nothing waits for the child | Is cancelled | Keeps running |
 | The rest of a group with [`cancel_remaining`](./concurrency.md#failure-policy), after a failure | Is cancelled | Keeps running |
 
-- **When the parent has ended,** the [parent-close policy](#parent-close-policy) counts. It's
-  a separate option, and by default the child keeps running.
-- **A child keeps the policy it was started with.** Children that an
-  [older SDK version](../compatibility.md#after-server-3-79) started without a policy keep
-  running.
+**When the parent has ended,** the [parent-close policy](#parent-close-policy) counts. It's
+a separate option, and by default the child keeps running.
 
 ## Run children in parallel {#parallel-children}
 

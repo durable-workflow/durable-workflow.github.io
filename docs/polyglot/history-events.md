@@ -192,6 +192,9 @@ Payload: `output` (envelope), `payload_codec: "avro"`, and `command` with
 `type: "complete_workflow"`, `source: "worker_protocol"` and the worker's
 principal.
 
+If the run's cancellation [came too late](../features/cancel-and-terminate.md#status-and-history),
+`cancellation_too_late` has its `request_id`, `requested_at` and `reason`.
+
 ### `WorkflowFailed` {#workflowfailed}
 
 Written by [`fail_workflow`](./workflow-task-commands.md#fail_workflow).
@@ -202,6 +205,9 @@ Payload: `failure_id`, `source_kind: "workflow_run"`, `source_id`,
 `message`, `exception`, and the worker attribution `command` with
 `type: "fail_workflow"`. Optional: `failed_step_sequence` with
 `failed_step_kind: "activity"`.
+
+If the run's cancellation [came too late](../features/cancel-and-terminate.md#status-and-history),
+`cancellation_too_late` has its `request_id`, `requested_at` and `reason`.
 
 ### `WorkflowContinuedAsNew` {#workflowcontinuedasnew}
 

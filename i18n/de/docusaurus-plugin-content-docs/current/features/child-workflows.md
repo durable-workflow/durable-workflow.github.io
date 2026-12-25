@@ -359,20 +359,20 @@ seine Abbruchrichtlinie auf `abandon`:
 - **`wait_cancellation_completed`:** Das Kind wird abgebrochen. Der Eltern-Workflow geht weiter, wenn das Kind geschlossen ist.
 - **`abandon`:** Das Kind läuft weiter. Der Eltern-Workflow geht sofort weiter.
 
+**In TypeScript ist `abandon` der Standard.** Setzen Sie `cancellationPolicy: 'try_cancel'`,
+wenn auch das Kind abgebrochen werden soll.
+
 Ob ein Abbruch das Kind erreicht, hängt auch davon ab, was abgebrochen wird:
 
-| Was abgebrochen wird | Ein Kind ohne Richtlinie | Ein Kind mit `abandon` |
+| Was abgebrochen wird | Ein Kind mit `try_cancel` | Ein Kind mit `abandon` |
 | --- | --- | --- |
 | Der Eltern-Workflow, während er auf das Kind wartet | Wird abgebrochen | Läuft weiter |
 | Der Eltern-Workflow, während er auf etwas anderes wartet | Läuft weiter | Läuft weiter |
 | Der [Bereich](./cancel-and-terminate.md#cancellation-scopes), in dem das Kind gestartet wurde, auch wenn nichts auf das Kind wartet | Wird abgebrochen | Läuft weiter |
 | Der Rest einer Gruppe mit [`cancel_remaining`](./concurrency.md#failure-policy) nach einem Fehlschlag | Wird abgebrochen | Läuft weiter |
 
-- **Ist der Eltern-Workflow zu Ende,** zählt die [Parent-Close-Richtlinie](#parent-close-policy).
-  Sie ist eine eigene Option, und standardmäßig läuft das Kind weiter.
-- **Ein Kind behält die Richtlinie, mit der es gestartet wurde.** Kinder, die eine
-  [ältere SDK-Version](../compatibility.md#after-server-3-79) ohne Richtlinie gestartet hat,
-  laufen weiter.
+**Ist der Eltern-Workflow zu Ende,** zählt die [Parent-Close-Richtlinie](#parent-close-policy).
+Sie ist eine eigene Option, und standardmäßig läuft das Kind weiter.
 
 ## Kinder parallel ausführen {#parallel-children}
 

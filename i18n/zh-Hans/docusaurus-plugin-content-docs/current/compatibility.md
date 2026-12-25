@@ -38,21 +38,9 @@ import TabItem from '@theme/TabItem';
 
 不必。**先升级 Server**，然后在方便的时候再升级 Worker 和客户端。
 
-**Server 3.77.1 需要新的 Worker**：Go 1.27.0、PHP 3.70.0、Python 2.64.0、Rust 6.17.0、TypeScript 0.7.0 或更高版本。请先停止旧的 Worker，再升级 Server，然后启动新的 Worker。在此期间，工作流会等待。Server 会以 `worker_sdk_too_old` 拒绝较旧的 Worker。
-
-- **较旧的 SDK 可以与较新的 Server 一起使用**，上述 Worker 除外。
-- **较新的 SDK 可以与较旧的 Server 一起使用**，前提是你不使用该 Server 没有的功能。否则 SDK 会报错停止，并指出是哪个功能。
-- **如果 Server 对某个 SDK 来说太旧或太新**，它会在启动时就以 `unsupported_protocol_version` 拒绝，而不是等到工作流运行到一半。
+**如果 Server 对某个 SDK 来说太旧或太新**，它会在启动时就以 `unsupported_protocol_version` 拒绝，而不是等到工作流运行到一半。
 
 功能列表见[各 SDK 支持的功能](./capabilities.md)，操作步骤见[不停机部署 Worker 和 Server](./polyglot/worker-build-id-rollout.md)。
-
-### 升级到 Server 3.79.0 之后，也要升级 Worker {#after-server-3-79}
-
-与之配套的版本是 Go 1.28.0、PHP 3.71.0、Python 2.65.0、Rust 6.18.0 和 TypeScript 0.8.0。
-
-- **升级 Worker 之前：** 被取消的工作流现在也会取消它正在等待的子工作流。如果某个子工作流必须继续运行，请[先设置 `abandon`](./features/child-workflows.md#child-cancellation-policy)。
-- **升级任务队列的所有 Worker，** 可以一个接一个地进行。新 Worker 推进过的工作流，旧 Worker 并非都能继续执行。这样的工作流会等待新的 Worker。
-- **有些工作流从取消某个作用域起就停住不动。** 它们的历史记录中有 `CancellationScopeRequested`，但没有 `CancellationScopeDelivered`。使用 Go 和 TypeScript 时，Server 升级到 3.79.0 后它们就会继续。使用 PHP、Python 和 Rust 时，它们的 Worker 也需要新版本。
 
 ## 新版本可能带来哪些变化 {#release-rules}
 

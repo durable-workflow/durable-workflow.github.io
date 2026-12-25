@@ -209,6 +209,9 @@ Charge utile : `output` (enveloppe), `payload_codec: "avro"`, et `command`
 avec `type: "complete_workflow"`, `source: "worker_protocol"` et le principal
 du worker.
 
+Si l'annulation de l'exécution [est arrivée trop tard](../features/cancel-and-terminate.md#status-and-history),
+`cancellation_too_late` contient son `request_id`, son `requested_at` et sa `reason`.
+
 ### `WorkflowFailed` {#workflowfailed}
 
 Écrit par [`fail_workflow`](./workflow-task-commands.md#fail_workflow).
@@ -219,6 +222,9 @@ Charge utile : `failure_id`, `source_kind: "workflow_run"`, `source_id`,
 `message`, `exception`, et l'attribution au worker `command` avec
 `type: "fail_workflow"`. Facultatif : `failed_step_sequence` avec
 `failed_step_kind: "activity"`.
+
+Si l'annulation de l'exécution [est arrivée trop tard](../features/cancel-and-terminate.md#status-and-history),
+`cancellation_too_late` contient son `request_id`, son `requested_at` et sa `reason`.
 
 ### `WorkflowContinuedAsNew` {#workflowcontinuedasnew}
 

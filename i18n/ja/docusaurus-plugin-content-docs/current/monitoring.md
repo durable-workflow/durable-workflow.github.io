@@ -75,6 +75,7 @@ trace、run、activity、attempt、request の ID は別々です。baggage は�
 | `workflow_task_waiting_for_compatible_worker`, `activity_task_waiting_for_compatible_worker`, `timer_task_waiting_for_compatible_worker` | この実行と互換性のある登録済みワーカーがありません。 |
 | `timer_scheduled` | タイマーを待っています。 |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | シグナル、条件の変化、または子ワークフローを待っています。 |
+| `waiting_for_unknown` | Server が把握している未完了のものはありません。たとえば、TypeScript のワークフローが自身の Promise を待っている場合です。シグナルまたはアップデートで実行が続きます。 |
 | `activity_running_without_task` | アクティビティが開いたタスクなしで実行中です。作業が二重に実行されないよう、修復は待機します。 |
 | `workflow_replay_blocked` | ワークフローのコードが実行に合っていません。[履歴をリプレイできない](./features/versioning.md#blocked-run)か、[無効なものを求めています](#invalid-step)。Server が自動的に再び試します。 |
 | `repair_needed` | 実行を続ける信頼できる手段がありません。たとえばリースの期限切れ、ディスパッチの失敗、タスクの欠落の後です。ワーカーが失敗を繰り返すワークフロータスクも含みます。 |

@@ -198,7 +198,7 @@ el hijo, y crea la primera tarea de workflow del hijo.
 | `queue` | cadena, hasta 191 caracteres | no | La cola de tareas del hijo. Por defecto, la del padre. |
 | `payload_codec` | `avro` | no | Cualquier otro valor es `422 invalid_child_payload_codec`. |
 | `parent_close_policy` | `abandon`, `request_cancellation` o `terminate` | no | Qué le ocurre al hijo cuando se cierra el padre. Por defecto, `abandon`. |
-| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` o `abandon` | no | Cómo llega al hijo la cancelación del padre. Por defecto, `abandon`. Los SDK envían `try_cancel` si el programa no indica ninguna política. |
+| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` o `abandon` | no | Cómo llega al hijo la cancelación del padre. Por defecto, `abandon`. Los SDK de Go, PHP, Python y Rust envían `try_cancel` si el programa no indica ninguna política. |
 | `retry_policy` | objeto | no | La misma estructura que en `schedule_activity`. Los reintentos siguen a una ejecución hija fallida. |
 | `execution_timeout_seconds` | entero ≥ 1 | no | Límite de la ejecución completa del hijo. |
 | `run_timeout_seconds` | entero ≥ 1 | no | Límite de una ejecución hija. No debe superar `execution_timeout_seconds`. |

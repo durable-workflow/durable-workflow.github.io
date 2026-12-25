@@ -96,6 +96,7 @@ Cada ejecución abierta tiene un `liveness_state` que indica qué espera y una f
 | `workflow_task_waiting_for_compatible_worker`, `activity_task_waiting_for_compatible_worker`, `timer_task_waiting_for_compatible_worker` | Ningún worker registrado es compatible con la ejecución. |
 | `timer_scheduled` | Espera un temporizador. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Espera una señal, un cambio de condición o un workflow hijo. |
+| `waiting_for_unknown` | No hay nada abierto que el Server conozca, por ejemplo, porque un workflow de TypeScript espera una promesa propia. Una señal o una actualización hace seguir la ejecución. |
 | `activity_running_without_task` | Una actividad se está ejecutando sin tarea abierta. La reparación espera para no ejecutar el trabajo dos veces. |
 | `workflow_replay_blocked` | El código del workflow no encaja con la ejecución: [no puede reproducir el historial](./features/versioning.md#blocked-run) o [pide algo no válido](#invalid-step). El Server lo vuelve a intentar por sí solo. |
 | `repair_needed` | La ejecución no tiene una forma fiable de continuar, por ejemplo tras un lease vencido, un despacho fallido o una tarea ausente. Incluye las tareas de workflow que los workers siguen fallando. |

@@ -132,10 +132,6 @@ Proben Sie die Wiederherstellung einmal, bevor Sie sie brauchen.
 Lesen Sie die [Release
 Notes](https://github.com/durable-workflow/server/releases) aller Versionen
 zwischen Ihrer und der neuen. Dort steht, ob sich das Datenbankschema ändert.
-Server 3.77.1 braucht auch
-[neue Worker](./compatibility.md#runtime-protocol-compatibility).
-Nach Server 3.79.0
-[aktualisieren Sie auch die Worker](./compatibility.md#after-server-3-79).
 
 **Das Schema bleibt gleich:** Machen Sie ein Backup, ändern Sie
 `DW_SERVER_IMAGE` in den Einstellungen und führen Sie diesen Befehl aus:
@@ -309,6 +305,7 @@ Docker und Kubernetes senden SIGTERM, warten und beenden den Container dann
 zwangsweise. Nach dem Signal fragt der Worker nicht mehr nach neuen Tasks und schließt
 die laufenden mit ihren lokalen Aktivitäten ab. Ein Task, der schon zu ihm unterwegs war,
 geht nicht verloren: Dieser Worker erledigt ihn noch, oder ein anderer bekommt ihn.
+Bei TypeScript bekommt ihn der andere erst, wenn dieser Worker beendet ist.
 
 | SDK | Was Sie tun | Zeit zum Abschließen (Standard) |
 | --- | --- | --- |

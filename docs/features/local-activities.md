@@ -147,9 +147,9 @@ Every PHP worker supports local activities; no opt-in is needed.
 `activityProcesses: true` and `enablePreparedLocalActivities: true`
 uses the prepared path, which also allows a `cancellation_policy`.
 
-Don't use local activities and cancellation scopes in the same PHP workflow. The
-run gets stuck, and the local activity can run several times. Use a normal
-activity instead.
+**A local activity can't run in an open cancellation scope.** The run stands still there. Use a
+normal activity instead. Only the cleanup of a cancelled scope can have one, in
+`$context->cancellationShield()`.
 
 </TabItem>
 <TabItem value="python" label="Python">

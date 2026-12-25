@@ -155,9 +155,9 @@ construido con `activityProcesses: true` y
 `enablePreparedLocalActivities: true` usa la ruta preparada, que también admite
 una `cancellation_policy`.
 
-No uses actividades locales y ámbitos de cancelación en el mismo workflow de PHP. La
-ejecución se queda bloqueada, y la actividad local puede ejecutarse varias veces. Usa una actividad
-normal en su lugar.
+**Una actividad local no puede ejecutarse en un ámbito de cancelación abierto.** La ejecución se
+queda parada ahí. Usa una actividad normal en su lugar. Solo la limpieza de un ámbito cancelado
+puede tener una, en `$context->cancellationShield()`.
 
 </TabItem>
 <TabItem value="python" label="Python">

@@ -110,11 +110,15 @@ Worker 履歴では、シグナルが適用済みの `SignalReceived` イベン�
 
 ペイロード: `output`（エンベロープ）、`payload_codec: "avro"`、および `type: "complete_workflow"`、`source: "worker_protocol"`、Worker のプリンシパルを持つ `command`。
 
+実行のキャンセルが[間に合わなかった](../features/cancel-and-terminate.md#status-and-history)場合は、`cancellation_too_late` にその `request_id`、`requested_at`、`reason` が入ります。
+
 ### `WorkflowFailed` {#workflowfailed}
 
 [`fail_workflow`](./workflow-task-commands.md#fail_workflow) が書き込みます。実行を閉じます。
 
 ペイロード: `failure_id`、`source_kind: "workflow_run"`、`source_id`、`failure_category`、`non_retryable`、`exception_type`、`exception_class`、`message`、`exception`、および `type: "fail_workflow"` を持つ Worker の帰属情報 `command`。任意: `failed_step_kind: "activity"` を伴う `failed_step_sequence`。
+
+実行のキャンセルが[間に合わなかった](../features/cancel-and-terminate.md#status-and-history)場合は、`cancellation_too_late` にその `request_id`、`requested_at`、`reason` が入ります。
 
 ### `WorkflowContinuedAsNew` {#workflowcontinuedasnew}
 

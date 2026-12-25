@@ -40,39 +40,13 @@ A mesma lista para programas: [`stable-releases.json`](/stable-releases.json).
 Não. **Atualize primeiro o Server** e depois os workers e clientes, quando for
 conveniente.
 
-**O Server 3.77.1 precisa de workers novos:** Go 1.27.0, PHP 3.70.0,
-Python 2.64.0, Rust 6.17.0, TypeScript 0.7.0 ou mais recentes. Pare os workers
-antigos, atualize o Server e inicie os workers novos. Enquanto isso, os workflows
-esperam. O Server recusa um worker mais antigo com `worker_sdk_too_old`.
-
-- **Um SDK mais antigo funciona com um Server mais novo,** exceto no caso desses
-  workers.
-- **Um SDK mais novo funciona com um Server mais antigo,** desde que você não
-  use um recurso que esse Server não tem. Se usar, o SDK para com um erro que
-  informa o nome do recurso.
-- **Um Server antigo demais ou novo demais para um SDK** o recusa logo na
-  inicialização com `unsupported_protocol_version`, e não no meio de um
-  workflow.
+**Um Server antigo demais ou novo demais para um SDK** o recusa logo na
+inicialização com `unsupported_protocol_version`, e não no meio de um
+workflow.
 
 [O que cada SDK suporta](./capabilities.md) lista os recursos, e [Implantar
 workers e Servers sem interrupção](./polyglot/worker-build-id-rollout.md) traz
 os passos.
-
-### Depois do Server 3.79.0, atualize também os workers {#after-server-3-79}
-
-As versões que o acompanham são Go 1.28.0, PHP 3.71.0, Python 2.65.0, Rust 6.18.0 e
-TypeScript 0.8.0.
-
-- **Antes de atualizar os workers:** um workflow cancelado agora cancela também o workflow filho
-  pelo qual espera. Se um filho precisa continuar,
-  [defina `abandon`](./features/child-workflows.md#child-cancellation-policy) antes.
-- **Atualize todos os workers de uma fila de tarefas,** um depois do outro. Um worker mais antigo
-  não consegue continuar todos os workflows que um novo continuou. Um workflow assim espera por um
-  worker novo.
-- **Alguns workflows estão parados desde que cancelaram um escopo.** O histórico deles tem
-  `CancellationScopeRequested`, mas não `CancellationScopeDelivered`. Com Go e TypeScript, eles
-  continuam assim que o Server tem a 3.79.0. Com PHP, Python e Rust, os workers deles também
-  precisam da versão nova.
 
 ## O que um release pode mudar {#release-rules}
 

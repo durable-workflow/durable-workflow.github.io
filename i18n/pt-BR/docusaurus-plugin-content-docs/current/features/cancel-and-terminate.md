@@ -222,6 +222,7 @@ Cada atividade tem uma política de cancelamento nas opções:
 
 Um workflow filho pelo qual o workflow espera também é cancelado, a menos que tenha a política
 `abandon`. Consulte [Política de cancelamento](./child-workflows.md#child-cancellation-policy).
+Em TypeScript, `abandon` é o padrão.
 
 ## Termine {#terminate}
 
@@ -286,18 +287,19 @@ tempo, defina isso ao cancelar o escopo, até uma hora:
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **Em Python, um escudo dentro do escopo não segura esse cancelamento.** A etapa
-  dentro do escudo é interrompida. Faça a limpeza depois do escopo.
+- **Em TypeScript, saia do escopo cancelado assim que um escudo dentro dele
+  terminar,** com `return` ou `throw`. Se o código continuar no escopo, o
+  cancelamento só chega depois da próxima etapa, mesmo que você tenha dado mais
+  tempo.
 - **Se o workflow fica parado depois de `CancellationScopeRequested`** e o histórico dele não tem
-  `CancellationScopeDelivered` para o mesmo escopo, nenhum worker assumiu o cancelamento ainda. Se
-  há um worker rodando,
-  [atualize o Server e o worker](../compatibility.md#after-server-3-79).
+  `CancellationScopeDelivered` para o mesmo escopo, nenhum worker assumiu o cancelamento ainda.
 
 ### Quando o workflow inteiro é cancelado dentro de um escopo {#cleanup-around-scope}
 
 Nesse caso chegam dois erros: um na etapa dentro do escopo e outro na etapa
-seguinte ao escopo. Sem cuidado, o segundo interrompe a sua limpeza antes de ela
-começar. Um escudo o segura:
+seguinte ao escopo. **Por isso, uma limpeza depois do escopo precisa de um escudo.** Sem ele, o
+segundo erro interrompe a limpeza antes de ela começar, e o workflow ainda informa que a limpeza
+está `completed`. Com um escudo, a limpeza roda:
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -441,6 +443,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
+Em um escudo dentro de um escopo, inicie as etapas com `ctx`, não com o escopo. Uma etapa do
+escopo é cancelada com ele, mesmo dentro de um escudo.
+
 </TabItem>
 </Tabs>
 
@@ -471,3 +476,7 @@ Se uma etapa precisa começar ali imediatamente, coloque-a em um escopo protegid
 quais atividades confirmaram e como a limpeza terminou. No histórico, procure
 `CooperativeCancellationRequested` e `CooperativeCancellationDelivered`. Se o
 segundo estiver faltando, a limpeza nunca rodou.
+
+**Um cancelamento pode chegar tarde demais.** Se o workflow termina ou falha antes de receber o
+cancelamento, vale o próprio fim dele: a execução fica `completed` com o resultado, ou `failed`.
+`dw workflow:describe <workflow-id>` diz então quando o cancelamento foi pedido e por quê.

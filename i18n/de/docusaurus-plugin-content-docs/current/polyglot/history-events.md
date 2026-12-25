@@ -204,6 +204,9 @@ Nutzlast: `output` (Envelope), `payload_codec: "avro"` und `command` mit
 `type: "complete_workflow"`, `source: "worker_protocol"` und dem Principal
 des Workers.
 
+Kam der Abbruch des Laufs [zu spät](../features/cancel-and-terminate.md#status-and-history), enthält
+`cancellation_too_late` dessen `request_id`, `requested_at` und `reason`.
+
 ### `WorkflowFailed` {#workflowfailed}
 
 Geschrieben von [`fail_workflow`](./workflow-task-commands.md#fail_workflow).
@@ -214,6 +217,9 @@ Nutzlast: `failure_id`, `source_kind: "workflow_run"`, `source_id`,
 `message`, `exception` und die Worker-Zuordnung `command` mit
 `type: "fail_workflow"`. Optional: `failed_step_sequence` mit
 `failed_step_kind: "activity"`.
+
+Kam der Abbruch des Laufs [zu spät](../features/cancel-and-terminate.md#status-and-history), enthält
+`cancellation_too_late` dessen `request_id`, `requested_at` und `reason`.
 
 ### `WorkflowContinuedAsNew` {#workflowcontinuedasnew}
 

@@ -110,11 +110,15 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 负载：`output`（封装）、`payload_codec: "avro"`，以及带 `type: "complete_workflow"`、`source: "worker_protocol"` 和 Worker 主体的 `command`。
 
+如果运行的取消[来得太晚](../features/cancel-and-terminate.md#status-and-history)，`cancellation_too_late` 会包含该取消的 `request_id`、`requested_at` 和 `reason`。
+
 ### `WorkflowFailed` {#workflowfailed}
 
 由 [`fail_workflow`](./workflow-task-commands.md#fail_workflow) 写入。关闭运行。
 
 负载：`failure_id`、`source_kind: "workflow_run"`、`source_id`、`failure_category`、`non_retryable`、`exception_type`、`exception_class`、`message`、`exception`，以及带 `type: "fail_workflow"` 的 Worker 归属 `command`。可选：带 `failed_step_kind: "activity"` 的 `failed_step_sequence`。
+
+如果运行的取消[来得太晚](../features/cancel-and-terminate.md#status-and-history)，`cancellation_too_late` 会包含该取消的 `request_id`、`requested_at` 和 `reason`。
 
 ### `WorkflowContinuedAsNew` {#workflowcontinuedasnew}
 

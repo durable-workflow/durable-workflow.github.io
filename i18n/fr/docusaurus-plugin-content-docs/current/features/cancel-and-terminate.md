@@ -224,6 +224,7 @@ Chaque activité a une politique d’annulation dans ses options :
 
 Un workflow enfant que le workflow attend est annulé aussi, sauf s’il a la politique
 `abandon`. Consultez [Politique d’annulation](./child-workflows.md#child-cancellation-policy).
+En TypeScript, `abandon` est la valeur par défaut.
 
 ## Arrêter de force {#terminate}
 
@@ -290,19 +291,20 @@ besoin de plus de temps, indiquez-le en annulant la portée, jusqu’à une heur
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **En Python, un bouclier à l’intérieur de la portée ne retient pas cette
-  annulation.** L’étape dans le bouclier est arrêtée. Faites plutôt le nettoyage
-  après la portée.
+- **En TypeScript, quittez la portée annulée dès qu’un bouclier à l’intérieur est
+  terminé,** avec `return` ou `throw`. Si le code continue dans la portée,
+  l’annulation n’arrive qu’après l’étape suivante, même si vous lui avez donné plus
+  de temps.
 - **Si le workflow reste arrêté après `CancellationScopeRequested`** et que son historique n’a
   pas de `CancellationScopeDelivered` pour la même portée, aucun worker n’a encore pris
-  l’annulation en charge. Si un worker tourne,
-  [mettez à jour le Server et le worker](../compatibility.md#after-server-3-79).
+  l’annulation en charge.
 
 ### Quand tout le workflow est annulé à l’intérieur d’une portée {#cleanup-around-scope}
 
 Deux erreurs arrivent alors : l’une à l’étape dans la portée, l’autre à l’étape
-qui suit la portée. Si vous n’y prenez pas garde, la seconde interrompt votre
-nettoyage avant qu’il ne commence. Un bouclier la retient :
+qui suit la portée. **Un nettoyage après la portée a donc besoin d’un bouclier.** Sans lui, la
+seconde erreur arrête le nettoyage avant qu’il ne commence, et le workflow indique quand même
+que son nettoyage est `completed`. Avec un bouclier, le nettoyage s’exécute :
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -446,6 +448,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
+Dans un bouclier à l’intérieur d’une portée, démarrez les étapes avec `ctx`, et non avec la
+portée. Une étape de la portée est annulée avec elle, même dans un bouclier.
+
 </TabItem>
 </Tabs>
 
@@ -477,3 +482,8 @@ quelles activités l’ont confirmé et comment le nettoyage s’est terminé. D
 l’historique, cherchez `CooperativeCancellationRequested` et
 `CooperativeCancellationDelivered`. Si le second manque, le nettoyage ne s’est
 jamais exécuté.
+
+**Une annulation peut arriver trop tard.** Si le workflow se termine ou échoue avant d’avoir reçu
+l’annulation, c’est sa propre fin qui compte : l’exécution est `completed` avec son résultat, ou
+`failed`. `dw workflow:describe <workflow-id>` indique alors quand l’annulation a été demandée, et
+pourquoi.

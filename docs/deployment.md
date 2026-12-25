@@ -123,8 +123,6 @@ has every step. Try the restore once before you need it.
 
 Read the [release notes](https://github.com/durable-workflow/server/releases) of every version
 between yours and the new one. They say whether the database schema changes.
-Server 3.77.1 also needs [new workers](./compatibility.md#runtime-protocol-compatibility).
-After Server 3.79.0, [upgrade the workers too](./compatibility.md#after-server-3-79).
 
 **The schema stays the same:** make a backup, change `DW_SERVER_IMAGE` in the settings, and run
 
@@ -286,6 +284,7 @@ TypeScript, your program reads them. A worker has no HTTP port, so it has no hea
 Docker and Kubernetes send SIGTERM, wait, and then kill the container. When the signal arrives,
 the worker asks for no new tasks and finishes the running ones, with their local activities. A
 task that was already on its way isn't lost: this worker still does it, or another one gets it.
+With TypeScript, the other one gets it only after this worker has ended.
 
 | SDK | What you do | Time to finish, by default |
 | --- | --- | --- |

@@ -222,6 +222,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 Дочірній workflow, на який чекає workflow, теж скасовується, якщо він не має політики
 `abandon`. Див. [Політика скасування](./child-workflows.md#child-cancellation-policy).
+У TypeScript типовою є `abandon`.
 
 ## Примусове завершення {#terminate}
 
@@ -283,18 +284,18 @@ workflow](./child-workflows.md#parent-close-policy).
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **У Python щит усередині області не стримує цього скасування.** Крок у щиті
-  зупиняється. Виконуйте очищення після області.
+- **У TypeScript виходьте зі скасованої області, щойно щит у ній завершиться,**
+  через `return` або `throw`. Якщо код продовжить роботу в області, скасування
+  надійде лише після наступного кроку, навіть якщо ви дали області більше часу.
 - **Якщо workflow стоїть після `CancellationScopeRequested`,** а в його історії немає
   `CancellationScopeDelivered` для тієї самої області, жоден worker ще не взявся за скасування.
-  Якщо worker працює,
-  [оновіть Server і worker](../compatibility.md#after-server-3-79).
 
 ### Коли весь workflow скасовано всередині області {#cleanup-around-scope}
 
 Тоді надходять дві помилки: одна на кроці в області, друга на наступному кроці
-після неї. Якщо цього не врахувати, друга перерве ваше очищення ще до його
-початку. Її стримує щит:
+після неї. **Тому очищення після області потребує щита.** Без нього друга помилка зупиняє
+очищення ще до його початку, а workflow усе одно повідомляє, що його очищення `completed`.
+Зі щитом очищення виконується:
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -438,6 +439,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
+У щиті всередині області запускайте кроки через `ctx`, а не через область. Крок області
+скасовується разом із нею, навіть у щиті.
+
 </TabItem>
 </Tabs>
 
@@ -467,3 +471,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 activity це підтвердили та чим закінчилося очищення. В історії шукайте
 `CooperativeCancellationRequested` і `CooperativeCancellationDelivered`. Якщо
 другої події немає, очищення не виконувалося.
+
+**Скасування може надійти запізно.** Якщо workflow завершується або зазнає невдачі раніше, ніж
+отримає скасування, важить його власне завершення: run має стан `completed` з результатом або
+`failed`. Тоді `dw workflow:describe <workflow-id>` показує, коли й чому просили про скасування.

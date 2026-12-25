@@ -97,6 +97,7 @@ Every open run has a `liveness_state` that says what it is waiting for, and a `l
 | `workflow_task_waiting_for_compatible_worker`, `activity_task_waiting_for_compatible_worker`, `timer_task_waiting_for_compatible_worker` | No registered worker is compatible with the run. |
 | `timer_scheduled` | Waiting for a timer. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Waiting for a signal, a condition change or a child workflow. |
+| `waiting_for_unknown` | Nothing is open that the Server knows of, for example because a TypeScript workflow waits for a promise of its own. A signal or an update continues the run. |
 | `activity_running_without_task` | An activity is running without an open task. Repair waits so the work is not run twice. |
 | `workflow_replay_blocked` | The workflow's code doesn't fit the run: it [can't replay the history](./features/versioning.md#blocked-run), or it [asks for something invalid](#invalid-step). The Server tries again by itself. |
 | `repair_needed` | The run has no trusted way to continue, for example after an expired lease, a failed dispatch or a missing task. This includes workflow tasks that workers keep failing. |

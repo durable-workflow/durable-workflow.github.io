@@ -154,9 +154,9 @@ com `activityProcesses: true` e
 `enablePreparedLocalActivities: true` usa o caminho preparado, que também
 permite uma `cancellation_policy`.
 
-Não use atividades locais e escopos de cancelamento no mesmo workflow PHP. A
-execução fica travada, e a atividade local pode ser executada várias vezes. Use uma atividade
-normal no lugar.
+**Uma atividade local não pode rodar em um escopo de cancelamento aberto.** A execução fica parada
+ali. Use uma atividade normal no lugar. Só a limpeza de um escopo cancelado pode ter uma, em
+`$context->cancellationShield()`.
 
 </TabItem>
 <TabItem value="python" label="Python">

@@ -38,35 +38,12 @@ The same list for programs: [`stable-releases.json`](/stable-releases.json).
 
 No. **Upgrade the Server first,** and then the workers and clients when it suits you.
 
-**Server 3.77.1 needs new workers:** Go 1.27.0, PHP 3.70.0, Python 2.64.0,
-Rust 6.17.0, TypeScript 0.7.0, or later. Stop the old workers, upgrade the
-Server, and start the new workers. In between, the workflows wait. The Server refuses
-an older worker with `worker_sdk_too_old`.
-
-- **An older SDK works with a newer Server,** apart from these workers.
-- **A newer SDK works with an older Server** as long as you don't use a feature that the Server
-  doesn't have. The SDK then stops with an error that names it.
-- **A Server that is too old or too new for an SDK** refuses it at the start with
-  `unsupported_protocol_version`, not in the middle of a workflow.
+**A Server that is too old or too new for an SDK** refuses it at the start with
+`unsupported_protocol_version`, not in the middle of a workflow.
 
 [What Each SDK Supports](./capabilities.md) lists the features, and
 [Deploy Workers and Servers Without Stopping](./polyglot/worker-build-id-rollout.md) has the
 steps.
-
-### After Server 3.79.0, upgrade the workers too {#after-server-3-79}
-
-The versions that go with it are Go 1.28.0, PHP 3.71.0, Python 2.65.0, Rust 6.18.0 and
-TypeScript 0.8.0.
-
-- **Before you upgrade the workers:** a cancelled workflow now also cancels the child workflow it
-  waits for. If a child has to go on, [set `abandon`](./features/child-workflows.md#child-cancellation-policy)
-  first.
-- **Upgrade all workers of a task queue,** one after the other. An older worker can't continue
-  every workflow that a new one has continued. Such a workflow waits for a new worker.
-- **Some workflows stand still since they cancelled a scope.** Their history has
-  `CancellationScopeRequested`, but no `CancellationScopeDelivered`. With Go and
-  TypeScript, they go on as soon as the Server has 3.79.0. With PHP, Python and Rust, their
-  workers need the new version too.
 
 ## What a release may change {#release-rules}
 

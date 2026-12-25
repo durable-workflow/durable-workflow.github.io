@@ -203,6 +203,9 @@ Carga útil: `output` (sobre), `payload_codec: "avro"` y `command` con
 `type: "complete_workflow"`, `source: "worker_protocol"` y el principal del
 worker.
 
+Si la cancelación de la ejecución [llegó demasiado tarde](../features/cancel-and-terminate.md#status-and-history),
+`cancellation_too_late` tiene su `request_id`, `requested_at` y `reason`.
+
 ### `WorkflowFailed` {#workflowfailed}
 
 Lo escribe [`fail_workflow`](./workflow-task-commands.md#fail_workflow).
@@ -213,6 +216,9 @@ Carga útil: `failure_id`, `source_kind: "workflow_run"`, `source_id`,
 `message`, `exception` y el `command` de atribución del worker con
 `type: "fail_workflow"`. Opcional: `failed_step_sequence` con
 `failed_step_kind: "activity"`.
+
+Si la cancelación de la ejecución [llegó demasiado tarde](../features/cancel-and-terminate.md#status-and-history),
+`cancellation_too_late` tiene su `request_id`, `requested_at` y `reason`.
 
 ### `WorkflowContinuedAsNew` {#workflowcontinuedasnew}
 

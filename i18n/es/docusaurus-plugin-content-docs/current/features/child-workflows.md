@@ -345,20 +345,20 @@ cancelación en `abandon`:
 - **`wait_cancellation_completed`:** El hijo se cancela. El padre sigue cuando el hijo se ha cerrado.
 - **`abandon`:** El hijo sigue ejecutándose. El padre sigue de inmediato.
 
+**En TypeScript, la predeterminada es `abandon`.** Pon `cancellationPolicy: 'try_cancel'` si
+también hay que cancelar el hijo.
+
 Que una cancelación llegue al hijo depende también de qué se cancela:
 
-| Qué se cancela | Un hijo sin política | Un hijo con `abandon` |
+| Qué se cancela | Un hijo con `try_cancel` | Un hijo con `abandon` |
 | --- | --- | --- |
 | El padre, mientras espera al hijo | Se cancela | Sigue ejecutándose |
 | El padre, mientras espera otra cosa | Sigue ejecutándose | Sigue ejecutándose |
 | El [ámbito](./cancel-and-terminate.md#cancellation-scopes) en el que se inició el hijo, aunque nada espere al hijo | Se cancela | Sigue ejecutándose |
 | El resto de un grupo con [`cancel_remaining`](./concurrency.md#failure-policy), después de un fallo | Se cancela | Sigue ejecutándose |
 
-- **Cuando el padre ha terminado,** cuenta la [política de cierre del padre](#parent-close-policy).
-  Es una opción aparte y, por defecto, el hijo sigue ejecutándose.
-- **Un hijo conserva la política con la que se inició.** Los hijos que una
-  [versión anterior del SDK](../compatibility.md#after-server-3-79) inició sin política siguen
-  ejecutándose.
+**Cuando el padre ha terminado,** cuenta la [política de cierre del padre](#parent-close-policy).
+Es una opción aparte y, por defecto, el hijo sigue ejecutándose.
 
 ## Ejecutar hijos en paralelo {#parallel-children}
 

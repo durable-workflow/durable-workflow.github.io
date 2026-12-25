@@ -153,9 +153,9 @@ final class CheckAddressWorkflow
 з `activityProcesses: true` і `enablePreparedLocalActivities: true`,
 використовує підготовлений шлях, який також дозволяє `cancellation_policy`.
 
-Не використовуйте локальні activity й області скасування в одному PHP workflow. Запуск
-зависає, а локальна activity може виконатися кілька разів. Натомість використовуйте звичайну
-activity.
+**У відкритій області скасування локальна activity не може виконуватися.** Run там зупиняється.
+Використовуйте натомість звичайну activity. Лише очищення скасованої області може мати локальну, у
+`$context->cancellationShield()`.
 
 </TabItem>
 <TabItem value="python" label="Python">

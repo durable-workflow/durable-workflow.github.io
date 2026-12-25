@@ -193,6 +193,9 @@ Payload: `output` (оболонка), `payload_codec: "avro"` і `command` з
 `type: "complete_workflow"`, `source: "worker_protocol"` та principal
 воркера.
 
+Якщо скасування run [надійшло запізно](../features/cancel-and-terminate.md#status-and-history),
+`cancellation_too_late` містить його `request_id`, `requested_at` і `reason`.
+
 ### `WorkflowFailed` {#workflowfailed}
 
 Записується командою [`fail_workflow`](./workflow-task-commands.md#fail_workflow).
@@ -203,6 +206,9 @@ Payload: `failure_id`, `source_kind: "workflow_run"`, `source_id`,
 `message`, `exception` і атрибуція воркера `command` з
 `type: "fail_workflow"`. Необов'язково: `failed_step_sequence` з
 `failed_step_kind: "activity"`.
+
+Якщо скасування run [надійшло запізно](../features/cancel-and-terminate.md#status-and-history),
+`cancellation_too_late` містить його `request_id`, `requested_at` і `reason`.
 
 ### `WorkflowContinuedAsNew` {#workflowcontinuedasnew}
 

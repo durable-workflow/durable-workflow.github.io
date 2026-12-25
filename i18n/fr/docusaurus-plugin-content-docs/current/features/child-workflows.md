@@ -353,20 +353,20 @@ activité. L’enfant peut faire son nettoyage. Pour qu’un enfant continue, do
 - **`wait_cancellation_completed`:** L’enfant est annulé. Le parent continue quand l’enfant est clôturé.
 - **`abandon`:** L’enfant continue de s’exécuter. Le parent continue tout de suite.
 
+**En TypeScript, la valeur par défaut est `abandon`.** Indiquez
+`cancellationPolicy: 'try_cancel'` si l’enfant doit être annulé aussi.
+
 Qu’une annulation atteigne l’enfant dépend aussi de ce qui est annulé :
 
-| Ce qui est annulé | Un enfant sans politique | Un enfant avec `abandon` |
+| Ce qui est annulé | Un enfant avec `try_cancel` | Un enfant avec `abandon` |
 | --- | --- | --- |
 | Le parent, pendant qu’il attend l’enfant | Est annulé | Continue de s’exécuter |
 | Le parent, pendant qu’il attend autre chose | Continue de s’exécuter | Continue de s’exécuter |
 | La [portée](./cancel-and-terminate.md#cancellation-scopes) dans laquelle l’enfant a été démarré, même si rien n’attend l’enfant | Est annulé | Continue de s’exécuter |
 | Le reste d’un groupe avec [`cancel_remaining`](./concurrency.md#failure-policy), après un échec | Est annulé | Continue de s’exécuter |
 
-- **Quand le parent est terminé,** c’est la [politique de clôture du parent](#parent-close-policy)
-  qui compte. C’est une option à part et, par défaut, l’enfant continue de s’exécuter.
-- **Un enfant garde la politique avec laquelle il a été démarré.** Les enfants qu’une
-  [version antérieure du SDK](../compatibility.md#after-server-3-79) a démarrés sans politique
-  continuent de s’exécuter.
+**Quand le parent est terminé,** c’est la [politique de clôture du parent](#parent-close-policy)
+qui compte. C’est une option à part et, par défaut, l’enfant continue de s’exécuter.
 
 ## Exécuter des enfants en parallèle {#parallel-children}
 

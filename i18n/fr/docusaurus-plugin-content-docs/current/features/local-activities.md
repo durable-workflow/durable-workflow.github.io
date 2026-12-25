@@ -157,9 +157,9 @@ construit avec `activityProcesses: true` et
 `enablePreparedLocalActivities: true` utilise le chemin préparé, qui autorise
 aussi une `cancellation_policy`.
 
-N'utilisez pas d'activités locales et de portées d'annulation dans le même workflow PHP.
-L'exécution reste bloquée, et l'activité locale peut s'exécuter plusieurs fois. Utilisez plutôt une
-activité normale.
+**Une activité locale ne peut pas s'exécuter dans une portée d'annulation ouverte.** L'exécution y
+reste arrêtée. Utilisez plutôt une activité normale. Seul le nettoyage d'une portée annulée peut en
+contenir une, dans `$context->cancellationShield()`.
 
 </TabItem>
 <TabItem value="python" label="Python">
