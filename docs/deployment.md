@@ -282,17 +282,20 @@ TypeScript, your program reads them. A worker has no HTTP port, so it has no hea
 
 ### Stop a worker without losing work {#sdk-worker-pod-shutdown}
 
-Kubernetes sends SIGTERM and waits for `terminationGracePeriodSeconds`. In this time, the worker
-takes no new tasks and finishes the running ones:
+Docker and Kubernetes send SIGTERM, wait, and then kill the container. When the signal arrives,
+the worker takes no new tasks and finishes the running ones:
 
-| SDK | What you do |
-| --- | --- |
-| Go | Pass a context from `signal.NotifyContext(ctx, syscall.SIGTERM)` to `Run` |
-| PHP | Nothing. The `pcntl` extension must be installed |
-| Python | Nothing, `await worker.run()` does it |
-| Rust | `worker.run_until(stop_signal())` |
-| TypeScript | Pass `run({ signal })` an `AbortSignal` that aborts on SIGTERM |
+| SDK | What you do | Time to finish, by default |
+| --- | --- | --- |
+| Go | Pass a context from `signal.NotifyContext(ctx, syscall.SIGTERM)` to `Run` | 20 seconds |
+| PHP | Nothing. The `pcntl` extension must be installed | Until the activity ends |
+| Python | Nothing, `await worker.run()` does it | 30 seconds |
+| Rust | `worker.run_until(stop_signal())` | 25 seconds |
+| TypeScript | Pass `run({ signal })` an `AbortSignal` that aborts on SIGTERM | 25 seconds |
 
+- **Give the container more time than the worker.** Docker kills it after 10 seconds, and
+  Kubernetes after 30. Set `stop_grace_period` in your Compose file, or
+  `terminationGracePeriodSeconds` as in the example above.
 - Start your program directly, not through a shell, or it never gets the signal:
   `ENTRYPOINT ["python", "worker.py"]`.
 - An activity that takes longer than this time is cut off, and

@@ -243,16 +243,17 @@ Go、PHP 和 Python 会自行读取[这些变量](./polyglot/sdk-environment.md)
 
 ### 停止 Worker 而不丢失工作 {#sdk-worker-pod-shutdown}
 
-Kubernetes 会发送 SIGTERM，并等待 `terminationGracePeriodSeconds` 所设的时间。在此期间，Worker 不再接收新任务，并完成正在运行的任务：
+Docker 和 Kubernetes 会发送 SIGTERM，等待一段时间，然后强制终止容器。收到信号后，Worker 不再接收新任务，并完成正在运行的任务：
 
-| SDK | 你要做什么 |
-| --- | --- |
-| Go | 将 `signal.NotifyContext(ctx, syscall.SIGTERM)` 返回的上下文传给 `Run` |
-| PHP | 无需操作。必须安装 `pcntl` 扩展 |
-| Python | 无需操作，`await worker.run()` 会处理 |
-| Rust | `worker.run_until(stop_signal())` |
-| TypeScript | 向 `run({ signal })` 传入一个在收到 SIGTERM 时中止的 `AbortSignal` |
+| SDK | 你要做什么 | 默认的完成时间 |
+| --- | --- | --- |
+| Go | 将 `signal.NotifyContext(ctx, syscall.SIGTERM)` 返回的上下文传给 `Run` | 20 秒 |
+| PHP | 无需操作。必须安装 `pcntl` 扩展 | 直到活动结束 |
+| Python | 无需操作，`await worker.run()` 会处理 | 30 秒 |
+| Rust | `worker.run_until(stop_signal())` | 25 秒 |
+| TypeScript | 向 `run({ signal })` 传入一个在收到 SIGTERM 时中止的 `AbortSignal` | 25 秒 |
 
+- **给容器的时间要比 Worker 的更长。** Docker 在 10 秒后终止容器，Kubernetes 在 30 秒后终止。请在 Compose 文件中设置 `stop_grace_period`，或像上面的示例那样设置 `terminationGracePeriodSeconds`。
 - 直接启动你的程序，不要通过 shell，否则它永远收不到信号：`ENTRYPOINT ["python", "worker.py"]`。
 - 耗时超过这段时间的活动会被中断，然后[再次运行](./defining-workflows/activities.md#options)。
 
