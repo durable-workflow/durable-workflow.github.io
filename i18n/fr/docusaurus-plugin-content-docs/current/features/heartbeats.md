@@ -43,9 +43,10 @@ l’activité, le Server, en une seule transaction :
 - fixe l’heure du dernier heartbeat de la tentative ;
 - renouvelle le bail de la tentative et celui de sa tâche pour la durée du
   délai d’expiration des tâches d’activité, 300 secondes par défaut
-  (`DW_ACTIVITY_TASK_TIMEOUT`). Pendant que l’exécution effectue son nettoyage
-  après une demande d’annulation, chaque renouvellement dure au plus
-  10 secondes et ne dépasse jamais l’échéance de nettoyage ;
+  (`DW_ACTIVITY_TASK_TIMEOUT`). Si un worker a pris l’activité après
+  l’annulation de l’exécution, comme une étape du nettoyage, chaque
+  renouvellement dure au plus 60 secondes et ne dépasse jamais l’échéance de
+  nettoyage ;
 - déplace l’échéance de heartbeat à l’heure à laquelle il enregistre le
   heartbeat, plus le `heartbeat_timeout` de l’activité ;
 - enregistre un événement `ActivityHeartbeatRecorded` avec la tentative,

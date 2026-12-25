@@ -50,7 +50,7 @@ Server 把这些元数据记录在每个调用的事件上，因此历史、重�
 | 失败策略 | 某个成员失败时 |
 | --- | --- |
 | 没有策略，或 `propagate` | 工作流以第一个记录下来的失败被唤醒。其他成员继续运行。 |
-| `cancel_remaining` | Server 取消仍处于打开状态的成员，然后以第一个失败唤醒工作流。取消策略为 `wait_cancellation_completed` 的成员不能加入这样的组。 |
+| `cancel_remaining` | Server 取消仍处于打开状态的成员，然后以第一个失败唤醒工作流。取消策略为 `abandon` 的活动或子工作流会继续运行。取消策略为 `wait_cancellation_completed` 的成员不能加入这样的组。 |
 | `settle` | 工作流在每个成员都有结果之后才被唤醒，并按成员顺序获得每个成员的结果或失败。 |
 
 显式策略记录在 `parallel_group_policy` 中，并且是组标识的一部分，因此重放会保留它。

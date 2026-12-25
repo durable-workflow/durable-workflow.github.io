@@ -222,10 +222,10 @@ Cada actividad tiene una política de cancelación en sus opciones:
 | --- | --- | --- |
 | `try_cancel` (predeterminada) | Recibe la petición de detenerse | Empieza su limpieza de inmediato |
 | `wait_cancellation_completed` | Recibe la petición de detenerse | Espera a que la actividad se haya detenido y luego empieza su limpieza |
-| `abandon` | Sigue | Empieza su limpieza de inmediato |
+| `abandon` | Sigue. Si todavía espera a un worker, se inicia igualmente | Empieza su limpieza de inmediato |
 
-Los workflows hijos tienen [sus
-propias políticas](./child-workflows.md#child-cancellation-policy).
+Un workflow hijo al que espera el workflow también se cancela, salvo que tenga la política
+`abandon`. Consulta [Política de cancelación](./child-workflows.md#child-cancellation-policy).
 
 ## Terminar {#terminate}
 
@@ -262,24 +262,25 @@ la forma de decir «detén el envío, pero termina el pedido».
 - El paso que el workflow espera dentro del ámbito recibe la cancelación como un
   error. Captúralo fuera del ámbito y sigue.
 - No inicies pasos nuevos en un ámbito cancelado. Haz la limpieza después de él.
-- Un ámbito cancelado tiene 30 segundos para terminar, salvo que le
+- Los workflows hijos de un ámbito cancelado tienen 30 segundos para su limpieza, salvo que les
   [des más tiempo](#scope-time-limit).
 - Al cancelar un ámbito se cancelan también los que contiene, salvo los
   protegidos.
 - Un manejador de actualizaciones puede cancelar el ámbito en el que espera el
   workflow.
 
-### Dar tiempo suficiente a un ámbito cancelado {#scope-time-limit}
+### El tiempo de limpieza de un ámbito {#scope-time-limit}
 
-Cuando un workflow cancela un ámbito, la cancelación tiene que llegar al workflow
-en 30 segundos. Si no, el workflow se queda atascado y sigue abierto. Se nota en su
-historial: tiene `CancellationScopeRequested`, pero no `CancellationScopeDelivered`.
-Ocurre cuando:
+Un ámbito cancelado tiene un tiempo de limpieza de 30 segundos. Empieza cuando un worker se
+encarga de la cancelación, así que no importa cuánto tiempo no hubo ningún worker en marcha.
+Limita dos cosas:
 
-- ningún worker se ejecuta durante 30 segundos después de cancelar el ámbito, o
-- un escudo dentro del ámbito está abierto más de 30 segundos.
+- **La limpieza de un workflow hijo del ámbito.** Pasado ese tiempo, el Server cierra el hijo.
+- **La espera a una actividad con `wait_cancellation_completed`.** Pasado ese tiempo, el workflow
+  sigue, aunque la actividad no se haya detenido.
 
-Por eso, dale más tiempo al ámbito al cancelarlo, hasta una hora:
+Los pasos de tu propia limpieza pueden durar más. Si un hijo o una actividad necesita más tiempo,
+indícalo al cancelar el ámbito, hasta una hora:
 
 | | Cancelar un ámbito con cinco minutos |
 | --- | --- |
@@ -291,13 +292,10 @@ Por eso, dale más tiempo al ámbito al cancelarlo, hasta una hora:
 
 - **En Python, un escudo dentro del ámbito no retiene esta cancelación.** El paso
   que está en el escudo se detiene. Haz la limpieza después del ámbito.
-- **En TypeScript, sal del ámbito cancelado en cuanto termine un escudo dentro de
-  él,** con `return` o `throw`. Si el código continúa en el ámbito, la cancelación
-  llega solo después del siguiente paso, aunque le hayas dado más tiempo.
-- **Si un workflow ya está atascado,** termínalo con Terminate y haz a mano el
-  resto de su limpieza. Cancelarlo ya no inicia la limpieza.
-
-Cancelar todo el workflow no tiene este límite.
+- **Si el workflow se queda parado después de `CancellationScopeRequested`** y su historial no
+  tiene `CancellationScopeDelivered` para el mismo ámbito, ningún worker se ha encargado todavía de
+  la cancelación. Si hay un worker en marcha,
+  [actualiza el Server y el worker](../compatibility.md#after-server-3-79).
 
 ### Cuando se cancela todo el workflow dentro de un ámbito {#cleanup-around-scope}
 
@@ -447,13 +445,29 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
-En un escudo dentro de un ámbito, inicia los pasos con `ctx`, no con el ámbito. Un paso del
-ámbito se cancela con él, también dentro de un escudo.
-
 </TabItem>
 </Tabs>
 
 En Go, el escudo es un segundo ámbito con `Shielded: true`.
+
+### Si ya hay un escudo abierto {#open-shield}
+
+Si se cancela el workflow mientras está en un escudo, por ejemplo mientras deshace sus pasos
+después de un fallo, primero terminan los pasos del escudo. Un paso del escudo que ningún worker
+ha iniciado todavía:
+
+- **En Go,** puede iniciarse en cualquier momento.
+- **En PHP, Python, Rust y TypeScript,** espera a que el workflow haya respondido a la
+  cancelación. Eso tarda unos dos segundos, o hasta que un worker esté libre para ello.
+
+Si un paso tiene que iniciarse ahí de inmediato, ponlo en un ámbito protegido:
+
+| | Un ámbito protegido |
+| --- | --- |
+| PHP | `$context->cancellationScope($body, shieldParent: true)` |
+| Python | `yield from ctx.cancellation_scope(body, shield_parent=True)` |
+| Rust | `ctx.cancellation_scope(true, body).await` |
+| TypeScript | `ctx.cancellationScope(body, { shieldParent: true })` |
 
 ## Examinar un workflow cancelado {#status-and-history}
 

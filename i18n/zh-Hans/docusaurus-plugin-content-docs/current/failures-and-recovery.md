@@ -39,6 +39,7 @@ Server 按故障发生的位置区分故障，每一类对运行的影响各不�
 | Worker 在运行活动时丢失 | 与一次失败的尝试相同，附带 `failure_reason: lease_expired` | 如果还有剩余尝试，则无影响。否则工作流代码会收到该失败。 |
 | 工作流代码抛出或返回一个未处理的错误 | `WorkflowFailed` | 运行以 `failed` 关闭。 |
 | Worker 无法运行工作流任务，例如因为代码已不再与历史匹配 | 一个失败的工作流任务，通常标记为 `replay_blocked` | 运行保持打开。Server 会自行重试，因此请[部署能够重放它的代码](./features/versioning.md#blocked-run)。 |
+| 工作流代码请求了永远无效的内容，例如时间限制为 0 | 一个失败的工作流任务，标记为 `replay_blocked` | 运行保持打开，并[说明哪里有错](./monitoring.md#invalid-step)。修正代码后，它会继续。 |
 | 执行或运行截止时间已过 | `WorkflowTimedOut`，其 `timeout_kind` 为 `execution_timeout` 或 `run_timeout` | 运行以 `failed` 关闭，并带有 `closed_reason: timed_out`。 |
 | 结构限制使运行停止 | `WorkflowFailed`，附带一个结构限制失败 | 运行以 `failed` 关闭。 |
 

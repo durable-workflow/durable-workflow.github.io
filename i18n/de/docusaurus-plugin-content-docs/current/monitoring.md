@@ -76,7 +76,7 @@ Jeder offene Lauf hat einen `liveness_state`, der angibt, worauf er wartet, und 
 | `timer_scheduled` | Wartet auf einen Timer. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Wartet auf ein Signal, eine Bedingungsänderung oder einen Child-Workflow. |
 | `activity_running_without_task` | Eine Aktivität läuft ohne offenen Task. Die Reparatur wartet, damit die Arbeit nicht doppelt läuft. |
-| `workflow_replay_blocked` | Der Workflow-Task kann den aufgezeichneten Verlauf nicht wiedergeben, etwa nach einer inkompatiblen Codeänderung. Der Server versucht es von selbst erneut. [Stellen Sie passenden Code bereit](./features/versioning.md#blocked-run). |
+| `workflow_replay_blocked` | Der Code des Workflows passt nicht zum Lauf: Er [kann die Historie nicht wiedergeben](./features/versioning.md#blocked-run), oder er [verlangt etwas Ungültiges](#invalid-step). Der Server versucht es von selbst erneut. |
 | `repair_needed` | Der Lauf hat keinen vertrauenswürdigen Weg zum Fortfahren, etwa nach einem abgelaufenen Lease, einer fehlgeschlagenen Zustellung oder einem fehlenden Task. Dazu gehören auch Workflow-Tasks, die Worker immer wieder fehlschlagen lassen. |
 | `closed` | Der Lauf ist geschlossen. |
 
@@ -92,15 +92,44 @@ Versuch ist.
 `dw workflow:terminate <workflow-id>`.
 
 In der Server-API steht dasselbe in `task_attention` des Laufs, mit dem `reason`
-`task_hand_out_failed`. Läufe, die kein Worker wiedergeben kann, haben dort
+`task_hand_out_failed`. Läufe, deren Code nicht passt, haben dort
 `workflow_replay_blocked`, und Läufe, deren Worker den Task immer wieder verlieren,
 `workflow_task_lease_lost`. `GET /api/workflows?task_attention=true` listet sie alle auf.
+
+### Ein Workflow, dessen Code etwas Ungültiges verlangt {#invalid-step}
+
+Zum Beispiel eine Aktivität mit einem Zeitlimit von 0 oder ein Text in einem Suchattribut vom
+Typ `int`. Keine Wiederholung macht einen solchen Schritt gültig. Der Workflow schlägt nicht
+fehl: Er bleibt stehen und sagt, welches Feld falsch ist und warum.
+`dw workflow:describe <workflow-id>` und Waterline zeigen es, und in der Server-API steht es als
+`message` in `task_attention`:
+
+```text
+The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
+```
+
+**Was zu tun ist:** Korrigieren Sie den Code und stellen Sie ihn bereit. Der Workflow geht dort
+weiter, wo er ist. Der Server versucht es von selbst wieder, höchstens fünf Minuten nach dem
+letzten Mal. Sofort geht es mit `dw workflow:repair <workflow-id>`. Lokale Aktivitäten, die vor
+dem ungültigen Schritt fertig waren, laufen nicht noch einmal.
+
+Dasselbe sehen Sie in zwei weiteren Fällen:
+
+- **Ein Worker kann einen aufgezeichneten Wert nicht lesen,** zum Beispiel ein Signal, dessen Typ
+  sich geändert hat.
+- **Derselbe Task ist fünfmal hintereinander mit demselben Fehler fehlgeschlagen.** Vielleicht hat
+  das SDK einen ungültigen Schritt selbst abgelehnt, oder ein Dienst ist nicht erreichbar, den der
+  Workflow braucht.
+
+**Ein Name darf nicht mit einem Leerzeichen beginnen oder enden.** Das gilt für Aktivitätstypen,
+Typen von Kind-Workflows, Bedingungsschlüssel, Änderungs-IDs wie `patched("fix ")`, die Namen
+einer Service-Operation sowie den Namen und die IDs eines Signals an einen anderen Workflow.
 
 ### Filter für Task-Probleme {#task-problem-filter}
 
 Läufe mit Problemen bei Workflow-Tasks haben `task_problem = true`. Filtern Sie Lauflisten nach `task_problem` (Task Problem in Waterline). `task_problem_badge.code` nennt die Art:
 
-- `replay_blocked` (Task Failure): Der Workflow-Task kann nicht wiedergegeben werden.
+- `replay_blocked` (Task Failure): Der Code des Workflows passt nicht zum Lauf.
 - `active` (Task Problem): Workflow-Task-Arbeit fehlt, wird wiederholt oder kann gerade nicht zugestellt werden.
 - `history` (Task History): Der Lauf brauchte früher eine Workflow-Task-Reparatur oder eine Wiederherstellung der Wiedergabe.
 
@@ -128,7 +157,7 @@ Alarmieren Sie, wenn `max_consecutive_failures` weiter steigt: Dann schlägt ein
 
 ### Reparatur {#repair}
 
-- `workflow_replay_blocked`: Stellen Sie Workflow-Code bereit, der den aufgezeichneten Verlauf wiedergeben kann (siehe [Versionierung](./features/versioning.md)), und der Lauf geht von selbst weiter. Eine Reparatur versucht es sofort.
+- `workflow_replay_blocked`: Stellen Sie Workflow-Code bereit, der den aufgezeichneten Verlauf wiedergeben kann (siehe [Versionierung](./features/versioning.md)), oder korrigieren Sie den [ungültigen Schritt](#invalid-step), und der Lauf geht von selbst weiter. Eine Reparatur versucht es sofort.
 - `repair_needed`: Reparieren Sie den Lauf oder überlassen Sie es dem Reparaturdurchlauf (`dw system:repair-pass`). Der Server akzeptiert auch `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
 
 Was die Reparatur tut, beschreibt [Fehler und Wiederherstellung](./failures-and-recovery.md).
@@ -156,7 +185,7 @@ Was die Reparatur tut, beschreibt [Fehler und Wiederherstellung](./failures-and-
 | `task_problem` | Der Lauf hat ein aktives Workflow-Task-Problem. Untersuchen Sie den ausstehenden Task und seine letzten Fehler. |
 | `task_recovery_history` | Die Wiederherstellung eines früheren Workflow-Task-Problems ist aufgezeichnet. Prüfen Sie damit die frühere Unterbrechung und kontrollieren Sie den aktuellen Zustand. |
 | `repair_attention` | Der Lauf braucht eine Reparatur. Prüfen Sie fehlende oder fehlgeschlagene Arbeit und folgen Sie dem obigen Reparaturverfahren. |
-| `workflow_replay_blocked` | Ein Workflow-Task kann den Verlauf nicht wiedergeben. Stellen Sie kompatiblen Workflow-Code wieder her. Der Lauf geht dann von selbst weiter. |
+| `workflow_replay_blocked` | Der Code des Workflows kann den Verlauf nicht wiedergeben, oder er verlangt [etwas Ungültiges](#invalid-step). Stellen Sie passenden Code bereit. Der Lauf geht dann von selbst weiter. |
 | `no_compatible_worker` | Der Task erfordert eine Kompatibilitätskennung, die kein aktiver Worker der Queue meldet. Stellen Sie einen Worker für diese Kennung wieder bereit. |
 | `no_update_capable_worker` | Ein bereiter Task trägt ein angenommenes Update, aber kein aktiver Worker für den Typ des Laufs in seiner Queue kann ihn übernehmen. `update_fleet_reason` nennt, was fehlt: `update_capability_missing` (keiner meldet `workflow_updates`), `protected_update_capability_missing` (keiner akzeptiert geschützte Update-Argumente) oder `update_not_declared` (keiner deklariert den Namen des Updates). Starten Sie einen Worker, der den Update-Handler registriert. |
 | `workflow_build_draining` | Der Workflow-Task benötigt einen aus der Zuteilung genommenen Build. Setzen Sie den Build bei Bedarf fort und prüfen Sie, dass ein kompatibler Worker pollt. |

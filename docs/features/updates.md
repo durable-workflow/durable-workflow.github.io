@@ -63,6 +63,7 @@ The Server refuses an update when:
 | --- | --- |
 | No workflow with that ID exists in the namespace. | `404`, `instance_not_found` |
 | The request names a run that is no longer current. | `409`, `historical_run_command_rejected` |
+| No worker has finished the run's first workflow task yet. Nothing is recorded; send the update again. | `409`, `contract_pending`, with `retryable: true` |
 | The current run has closed. | `409`, `run_not_active`, `rejected_not_active` |
 | The run's recorded contract does not declare the update name. | `404`, `unknown_update`, `rejected_unknown_update` |
 | The arguments don't match the update's declared parameters. | `422`, `invalid_update_arguments`, `rejected_invalid_arguments`, with `validation_errors` |

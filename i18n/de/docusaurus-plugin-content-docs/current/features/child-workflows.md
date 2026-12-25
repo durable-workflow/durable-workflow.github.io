@@ -351,19 +351,30 @@ Siehe [Continue As New](./continue-as-new.md#message-streams-and-children).
 
 ## Abbruchrichtlinie {#child-cancellation-policy}
 
-Die Abbruchrichtlinie eines Kindes entscheidet, was mit dem Kind geschieht,
-wenn der Eltern-Workflow abgebrochen wird oder wenn ein
-Abbruchbereich, der das Kind enthält, abgebrochen wird, während der
-Eltern-Workflow auf das Kind wartet:
+**Brechen Sie einen Workflow ab, wird auch das Kind abgebrochen, auf das er wartet,**
+so wie eine Aktivität. Das Kind kann aufräumen. Soll ein Kind weiterlaufen, setzen Sie
+seine Abbruchrichtlinie auf `abandon`:
 
-| Richtlinie | Was geschieht |
-| --- | --- |
-| `abandon` | Das Kind läuft weiter, und das Warten des Eltern-Workflows gibt den Abbruch sofort zurück. Dies ist der Standard. |
-| `try_cancel` | Der Server fordert das Kind unter derselben Root-Anforderung und Aufräumfrist zum Abbruch auf, und das Warten des Eltern-Workflows gibt den Abbruch sofort zurück. |
-| `wait_cancellation_completed` | Der Server fordert das Kind zum Abbruch auf und stellt den Abbruch dem Eltern-Workflow erst zu, nachdem das Kind geschlossen wurde. |
+| Richtlinie | Das Kind | Der Eltern-Workflow |
+| --- | --- | --- |
+| `try_cancel` (Standard) | Wird abgebrochen | Geht sofort weiter |
+| `wait_cancellation_completed` | Wird abgebrochen | Geht weiter, wenn das Kind geschlossen ist |
+| `abandon` | Läuft weiter | Geht sofort weiter |
 
-Siehe [Einen Workflow abbrechen](./cancel-and-terminate.md) und
-[Abbruchbereiche](./cancel-and-terminate.md#cancellation-scopes).
+Ob ein Abbruch das Kind erreicht, hängt auch davon ab, was abgebrochen wird:
+
+| Was abgebrochen wird | Ein Kind ohne Richtlinie | Ein Kind mit `abandon` |
+| --- | --- | --- |
+| Der Eltern-Workflow, während er auf das Kind wartet | Wird abgebrochen | Läuft weiter |
+| Der Eltern-Workflow, während er auf etwas anderes wartet | Läuft weiter | Läuft weiter |
+| Der [Bereich](./cancel-and-terminate.md#cancellation-scopes), in dem das Kind gestartet wurde, auch wenn nichts auf das Kind wartet | Wird abgebrochen | Läuft weiter |
+| Der Rest einer Gruppe mit [`cancel_remaining`](./concurrency.md#failure-policy) nach einem Fehlschlag | Wird abgebrochen | Läuft weiter |
+
+- **Ist der Eltern-Workflow zu Ende,** zählt die [Parent-Close-Richtlinie](#parent-close-policy).
+  Sie ist eine eigene Option, und standardmäßig läuft das Kind weiter.
+- **Ein Kind behält die Richtlinie, mit der es gestartet wurde.** Kinder, die eine
+  [ältere SDK-Version](../compatibility.md#after-server-3-79) ohne Richtlinie gestartet hat,
+  laufen weiter.
 
 ## Kinder parallel ausführen {#parallel-children}
 

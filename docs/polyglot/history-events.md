@@ -390,7 +390,8 @@ cancellation request, and the scopes reached by timeout cleanup.
 
 Payload: `schema: "durable-workflow.cancellation-scope-request/v1"`,
 `workflow_run_id`, `scope_id`, `parent_scope_id` (null for a direct request),
-`request_id` and `cancellation`. Gives the run a workflow task with
+`request_id`, `cancellation` and, if the workflow cancelled this scope or one
+around it, `cleanup_timeout_seconds`. Gives the run a workflow task with
 `resume_source_kind: "cancellation_scope_request"` when it has none ready or
 leased.
 
@@ -411,7 +412,9 @@ delivery will cancel.
 Payload: `schema: "durable-workflow.cancellation-scope-preparation/v5"`,
 `workflow_run_id`, `scope_id`, `request_id`, `cancellation`, `sequence`,
 `call_kind`, `sequence_span`, `operation_sequence`,
-`operation_sequence_span`, `authority_deadline_at`, and the member lists
+`operation_sequence_span`, `authority_deadline_at`, `cleanup_ends_at` if the
+worker [asked for it](./workflow-task-commands.md#cancellation-scope-routes),
+and the member lists
 `activity_members`, `timer_members`, `wait_members`, `child_members` and
 `descendant_members`.
 
@@ -546,7 +549,8 @@ Payload: `sequence`, `activity_execution_id`, `activity_attempt_id`,
 `lease_owner`, `cancellation_history_event_id`, `request_id`,
 `root_request_id`, `cleanup_deadline_at`, `callback_state: "stopped"`,
 `evidence_source` (`activity_worker`, `activity_result` or
-`workflow_worker`), `acknowledged_at` and `received_after_deadline`.
+`workflow_worker`), `acknowledged_at`, `cleanup_ends_at` and
+`received_after_deadline`, which is measured against `cleanup_ends_at`.
 
 ## Timers {#timers}
 

@@ -286,6 +286,10 @@ lokale Aktivität ab ihrem ersten Versuch erneut aus. Gestalten Sie lokale
 Aktivitäten wiederholungssicher, etwa indem Sie dem aufgerufenen System einen
 Idempotenzschlüssel übergeben.
 
+Ein Worker, den Sie anhalten, etwa bei einem Deployment, schließt seine lokalen Aktivitäten
+zuerst ab. Er hat dafür [so viel Zeit](../deployment.md#sdk-worker-pod-shutdown) wie für
+gewöhnliche Aktivitäten.
+
 Auf dem vorbereiteten Pfad wird ein Versuch, den ein verlorener Worker laufend
 zurückgelassen hat, als unterbrochen aufgezeichnet, sobald seine Lease abläuft,
 und wiederholt, wenn noch Versuche übrig sind.

@@ -281,6 +281,10 @@ local de novo a partir da primeira tentativa. Torne as atividades locais
 seguras para repetir, por exemplo passando uma chave de idempotência ao
 sistema que elas chamam.
 
+Um worker que você para, por exemplo em uma implantação, termina primeiro suas atividades
+locais. Ele tem para isso [tanto tempo](../deployment.md#sdk-worker-pod-shutdown) quanto para
+as atividades comuns.
+
 No caminho preparado, uma tentativa que um worker perdido deixou rodando é
 registrada como interrompida quando seu lease se esgota, e passa por
 retentativa se ainda restarem tentativas.

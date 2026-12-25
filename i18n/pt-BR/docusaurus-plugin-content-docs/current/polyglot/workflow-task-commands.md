@@ -32,6 +32,12 @@ dessa lista.
 O Native Server verifica a conclusão inteira antes de alterar qualquer coisa.
 Uma conclusão recusada não registra nada, e a tarefa continua sob lease do
 worker.
+Há uma exceção: se um `422` nomeia apenas campos de `commands`, nenhuma repetição
+pode torná-los válidos. O Server então registra os comandos até a última atividade
+local terminada antes do comando recusado e
+[marca a execução como bloqueada](../monitoring.md#invalid-step) com o texto da
+recusa. O worker informa a tarefa com falha pela rota `fail`, como depois de qualquer
+outra recusa, e a próxima tentativa vem depois de uma pausa crescente.
 
 1. **Regras de campos.** O Server verifica os campos de nível superior e os
    tipos e limites dos campos de cada comando. Uma falha é `422` com
@@ -191,7 +197,7 @@ filho, e cria a primeira tarefa de workflow do filho.
 | `queue` | string, até 191 caracteres | não | A fila de tarefas do filho. O padrão é a do pai. |
 | `payload_codec` | `avro` | não | Qualquer outro valor é `422 invalid_child_payload_codec`. |
 | `parent_close_policy` | `abandon`, `request_cancellation` ou `terminate` | não | O que acontece com o filho quando o pai é fechado. Padrão `abandon`. |
-| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` ou `abandon` | não | Como o cancelamento do pai chega ao filho. Padrão `abandon`. |
+| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` ou `abandon` | não | Como o cancelamento do pai chega ao filho. Padrão `abandon`. Os SDKs enviam `try_cancel` se o programa não indica nenhuma política. |
 | `retry_policy` | objeto | não | O mesmo formato de `schedule_activity`. As novas tentativas seguem uma execução filha com falha. |
 | `execution_timeout_seconds` | inteiro ≥ 1 | não | Limite para a execução inteira do filho. |
 | `run_timeout_seconds` | inteiro ≥ 1 | não | Limite para uma execução filha. Não pode exceder `execution_timeout_seconds`. |
@@ -751,7 +757,16 @@ o `lease_owner`, o `workflow_task_attempt` e o `registration_token` da tarefa.
 Uma entrega que espera uma atividade confirmar sua parada responde com
 `cancellation_scope_activity_stop_not_acknowledged` até que o worker da
 atividade chame `POST /api/worker/activity-tasks/{task_id}/acknowledge-cancellation`
-ou informe seu resultado.
+ou informe seu resultado, ou até que o tempo de limpeza do escopo termine.
+
+**Uma entrega nunca chega tarde demais.** O tempo de limpeza começa com `prepare` e dura
+o que diz `cleanup_timeout_seconds` em `CancellationScopeRequested`. Ele não limita nem a
+entrega nem as etapas da limpeza. Para saber o fim dele, envie
+`accepts_cleanup_ends_at: true` com `prepare` e `deliver`. O fim então é `cleanup_ends_at`
+nas duas respostas e em `CancellationScopeDelivered`. Leia-o do evento, para que um replay
+encontre o mesmo horário. `authority_deadline_at` não é o fim: é o prazo próprio da
+execução, ou um ano se ela não tiver nenhum. Um Server que funciona assim anuncia
+`cancellation_scopes.late_delivery`.
 
 ## Páginas relacionadas {#related-pages}
 

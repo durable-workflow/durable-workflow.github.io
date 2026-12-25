@@ -46,6 +46,7 @@ distinto sobre el run:
 | Se pierde un worker mientras ejecuta una actividad | Lo mismo que un intento fallido, con `failure_reason: lease_expired` | Ninguno si quedan intentos. Si no, el código de workflow recibe el fallo. |
 | El código de workflow lanza o devuelve un error que no maneja | `WorkflowFailed` | El run se cierra como `failed`. |
 | Un worker no puede ejecutar la tarea de workflow, por ejemplo porque el código ya no coincide con el historial | Una tarea de workflow fallida, a menudo marcada como `replay_blocked` | El run sigue abierto. El Server lo vuelve a intentar por sí solo, así que [despliega código que pueda hacer su replay](./features/versioning.md#blocked-run). |
+| El código del workflow pide algo que nunca es válido, como un límite de tiempo de 0 | Una tarea de workflow fallida, marcada como `replay_blocked` | El run sigue abierto y [dice qué está mal](./monitoring.md#invalid-step). Corrige el código y continúa. |
 | Vence el plazo de ejecución o de run | `WorkflowTimedOut` con `timeout_kind` `execution_timeout` o `run_timeout` | El run se cierra como `failed` con `closed_reason: timed_out`. |
 | Un límite estructural detiene el run | `WorkflowFailed` con un fallo de límite estructural | El run se cierra como `failed`. |
 

@@ -270,6 +270,9 @@ task, replays history and runs the local activity again from its first
 attempt. Make local activities safe to repeat, for example by passing an
 idempotency key to the system they call.
 
+A worker that you stop, for example in a deployment, finishes its local activities first. It
+has [as much time for that](../deployment.md#sdk-worker-pod-shutdown) as for ordinary activities.
+
 On the prepared path, an attempt that a lost worker left running is recorded
 as interrupted once its lease runs out, and retried if attempts remain.
 

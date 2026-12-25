@@ -31,6 +31,12 @@ from that list.
 
 Native Server checks the whole completion before it changes anything. A
 refused completion records nothing, and the task stays leased to the worker.
+There is one exception: if a `422` names only fields of `commands`, no repeat
+can make them valid. The Server then records the commands up to the last
+finished local activity before the refused command, and
+[marks the run as blocked](../monitoring.md#invalid-step) with the text of the
+refusal. The worker reports the failed task through the `fail` route, as after
+any other refusal, and the next try comes after a growing pause.
 
 1. **Field rules.** The Server checks the top-level fields and each command's
    field types and bounds. A failure is `422` with
@@ -191,7 +197,7 @@ the child's first workflow task.
 | `queue` | string, up to 191 characters | no | The child's task queue. Defaults to the parent's. |
 | `payload_codec` | `avro` | no | Any other value is `422 invalid_child_payload_codec`. |
 | `parent_close_policy` | `abandon`, `request_cancellation` or `terminate` | no | What happens to the child when the parent closes. Default `abandon`. |
-| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` or `abandon` | no | How the parent's cancellation reaches the child. Default `abandon`. |
+| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` or `abandon` | no | How the parent's cancellation reaches the child. Default `abandon`. The SDKs send `try_cancel` if the program names no policy. |
 | `retry_policy` | object | no | The same shape as on `schedule_activity`. Retries follow a failed child run. |
 | `execution_timeout_seconds` | integer ≥ 1 | no | Limit for the child's whole execution. |
 | `run_timeout_seconds` | integer ≥ 1 | no | Limit for one child run. Must not exceed `execution_timeout_seconds`. |
@@ -740,7 +746,16 @@ the task's `lease_owner`, `workflow_task_attempt` and `registration_token`.
 A delivery that waits for an activity to acknowledge its stop answers with
 `cancellation_scope_activity_stop_not_acknowledged` until the activity worker
 calls `POST /api/worker/activity-tasks/{task_id}/acknowledge-cancellation`
-or reports its result.
+or reports its result, or until the scope's cleanup time is over.
+
+**A delivery is never too late.** The cleanup time starts with `prepare` and
+lasts for the `cleanup_timeout_seconds` in `CancellationScopeRequested`. It
+limits neither the delivery nor the steps of the cleanup. To learn its end, send
+`accepts_cleanup_ends_at: true` with `prepare` and `deliver`. The end is then
+`cleanup_ends_at` in both answers and in `CancellationScopeDelivered`. Read it
+from the event, so that a replay finds the same time. `authority_deadline_at`
+isn't the end: it is the run's own deadline, or one year if it has none. A Server
+that works this way advertises `cancellation_scopes.late_delivery`.
 
 ## Related pages {#related-pages}
 

@@ -69,6 +69,7 @@ Der Server lehnt ein Update ab, wenn:
 | --- | --- |
 | Im Namespace kein Workflow mit dieser ID existiert. | `404`, `instance_not_found` |
 | Die Anfrage einen Lauf nennt, der nicht mehr der aktuelle ist. | `409`, `historical_run_command_rejected` |
+| Noch kein Worker den ersten Workflow-Task des Laufs abgeschlossen hat. Nichts wird aufgezeichnet; senden Sie das Update noch einmal. | `409`, `contract_pending`, mit `retryable: true` |
 | Der aktuelle Lauf geschlossen ist. | `409`, `run_not_active`, `rejected_not_active` |
 | Der aufgezeichnete Vertrag des Laufs den Update-Namen nicht deklariert. | `404`, `unknown_update`, `rejected_unknown_update` |
 | Die Argumente nicht zu den deklarierten Parametern des Updates passen. | `422`, `invalid_update_arguments`, `rejected_invalid_arguments`, mit `validation_errors` |

@@ -99,7 +99,7 @@ signal, timer і дочірні workflow в порядку подій, коже�
 | `timer_scheduled` | Чекає на таймер. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Чекає на сигнал, зміну умови або дочірній workflow. |
 | `activity_running_without_task` | Активність виконується без відкритого завдання. Відновлення чекає, щоб робота не виконалася двічі. |
-| `workflow_replay_blocked` | Завдання workflow не може відтворити записану історію, наприклад після несумісної зміни коду. Server пробує знову сам. [Розгорніть код, який підходить](./features/versioning.md#blocked-run). |
+| `workflow_replay_blocked` | Код workflow не підходить до запуску: він [не може відтворити історію](./features/versioning.md#blocked-run) або [вимагає чогось недійсного](#invalid-step). Server пробує знову сам. |
 | `repair_needed` | Запуск не має надійного способу продовжити, наприклад після простроченої оренди, невдалої доставки або відсутнього завдання. Сюди входять і завдання workflow, які раз у раз зазнають збою у worker. |
 | `closed` | Запуск закрито. |
 
@@ -114,15 +114,41 @@ signal, timer і дочірні workflow в порядку подій, коже�
 `dw workflow:terminate <workflow-id>`.
 
 У Server API те саме є в `task_attention` запуску, з `reason` `task_hand_out_failed`.
-Запуски, replay яких не може виконати жоден worker, мають там `workflow_replay_blocked`,
+Запуски, код яких не підходить, мають там `workflow_replay_blocked`,
 а запуски, чиї worker раз у раз втрачають завдання, мають `workflow_task_lease_lost`.
 `GET /api/workflows?task_attention=true` показує їх усі.
+
+### Workflow, код якого вимагає чогось недійсного {#invalid-step}
+
+Наприклад, activity з часовим лімітом 0 або текст у пошуковому атрибуті типу `int`. Жодне
+повторення не зробить такий крок дійсним. Workflow не завершується помилкою: він стоїть і
+показує, яке поле неправильне й чому. Це видно в `dw workflow:describe <workflow-id>` і Waterline,
+а в Server API це `message` у `task_attention`:
+
+```text
+The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
+```
+
+**Що робити:** виправте код і розгорніть його. Workflow продовжиться з того місця, де він є. Server
+сам пробує ще раз, щонайбільше за п’ять хвилин. Щоб спробувати одразу, виконайте
+`dw workflow:repair <workflow-id>`. Локальні activity, які завершилися до недійсного кроку, не
+виконуються вдруге.
+
+Те саме ви побачите ще у двох випадках:
+
+- **Worker не може прочитати записане значення,** наприклад signal, тип якого змінився.
+- **Те саме завдання п’ять разів поспіль завершилося тією самою помилкою.** Можливо, SDK сам
+  відхилив недійсний крок або недоступний сервіс, потрібний workflow.
+
+**Назва не може починатися або закінчуватися пробілом.** Це стосується типів activity, типів
+дочірніх workflow, ключів умов, ID змін, як-от `patched("fix ")`, назв сервісної операції, а також
+назви та ID signal до іншого workflow.
 
 ### Фільтр проблем із завданнями {#task-problem-filter}
 
 Запуски з проблемами в завданнях workflow мають `task_problem = true`. Фільтруйте списки за `task_problem` (Task Problem у Waterline). `task_problem_badge.code` вказує вид:
 
-- `replay_blocked` (Task Failure): завдання workflow не може відтворитися.
+- `replay_blocked` (Task Failure): код workflow не підходить до запуску.
 - `active` (Task Problem): роботи завдання workflow бракує, вона повторюється або зараз не може бути доставлена.
 - `history` (Task History): раніше запуск потребував відновлення завдання workflow або відтворення.
 
@@ -150,7 +176,7 @@ Server повідомляє про невдалі завдання workflow у `
 
 ### Відновлення {#repair}
 
-- `workflow_replay_blocked`: розгорніть код workflow, який може відтворити записану історію (див. [Версіонування](./features/versioning.md)), і запуск продовжиться сам. Repair пробує його одразу.
+- `workflow_replay_blocked`: розгорніть код workflow, який може відтворити записану історію (див. [Версіонування](./features/versioning.md)), або виправте [недійсний крок](#invalid-step), і запуск продовжиться сам. Repair пробує його одразу.
 - `repair_needed`: відновіть запуск або дайте це зробити проходу відновлення (`dw system:repair-pass`). Server також приймає `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
 
 Що робить відновлення, описано в [Збоях і відновленні](./failures-and-recovery.md).
@@ -178,7 +204,7 @@ Server повідомляє про невдалі завдання workflow у `
 | `task_problem` | У запуску є активна проблема із завданням workflow. Перевірте завдання в очікуванні та його останні збої. |
 | `task_recovery_history` | В історії записано відновлення після попередньої проблеми із завданням workflow. Перегляньте цей запис і перевірте поточний стан. |
 | `repair_attention` | Запуск потребує відновлення. Перевірте відсутню або невдалу роботу й виконайте процедуру відновлення вище. |
-| `workflow_replay_blocked` | Завдання workflow не може відтворити історію. Поверніть сумісний код. Далі запуск продовжиться сам. |
+| `workflow_replay_blocked` | Код workflow не може відтворити історію або вимагає [чогось недійсного](#invalid-step). Розгорніть код, який підходить. Далі запуск продовжиться сам. |
 | `no_compatible_worker` | Завданню потрібен маркер сумісності, якого не оголошують активні воркери черги. Відновіть воркер із потрібним маркером. |
 | `no_update_capable_worker` | Готове завдання несе прийняте оновлення, але жоден активний воркер для типу запуску в його черзі не може його взяти. `update_fleet_reason` каже, чого бракує: `update_capability_missing` (жоден не оголошує `workflow_updates`), `protected_update_capability_missing` (жоден не приймає захищені аргументи оновлення) або `update_not_declared` (жоден не оголошує назву оновлення). Запустіть воркер, який реєструє обробник оновлення. |
 | `workflow_build_draining` | Завданню потрібна збірка, приймання роботи для якої призупинено. Відновіть видачу для збірки за потреби й перевірте, що сумісний воркер опитує чергу. |

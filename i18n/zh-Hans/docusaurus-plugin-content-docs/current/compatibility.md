@@ -46,6 +46,14 @@ import TabItem from '@theme/TabItem';
 
 功能列表见[各 SDK 支持的功能](./capabilities.md)，操作步骤见[不停机部署 Worker 和 Server](./polyglot/worker-build-id-rollout.md)。
 
+### 升级到 Server 3.79.0 之后，也要升级 Worker {#after-server-3-79}
+
+与之配套的版本是 Go 1.28.0、PHP 3.71.0、Python 2.65.0、Rust 6.18.0 和 TypeScript 0.8.0。
+
+- **升级 Worker 之前：** 被取消的工作流现在也会取消它正在等待的子工作流。如果某个子工作流必须继续运行，请[先设置 `abandon`](./features/child-workflows.md#child-cancellation-policy)。
+- **升级任务队列的所有 Worker，** 可以一个接一个地进行。新 Worker 推进过的工作流，旧 Worker 并非都能继续执行。这样的工作流会等待新的 Worker。
+- **有些工作流从取消某个作用域起就停住不动。** 它们的历史记录中有 `CancellationScopeRequested`，但没有 `CancellationScopeDelivered`。当 Server 和它们的 Worker 都换成新版本后，它们会继续。
+
 ## 新版本可能带来哪些变化 {#release-rules}
 
 | 版本类型 | 示例 | 可能的变化 |

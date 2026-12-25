@@ -58,6 +58,21 @@ esperam. O Server recusa um worker mais antigo com `worker_sdk_too_old`.
 workers e Servers sem interrupção](./polyglot/worker-build-id-rollout.md) traz
 os passos.
 
+### Depois do Server 3.79.0, atualize também os workers {#after-server-3-79}
+
+As versões que o acompanham são Go 1.28.0, PHP 3.71.0, Python 2.65.0, Rust 6.18.0 e
+TypeScript 0.8.0.
+
+- **Antes de atualizar os workers:** um workflow cancelado agora cancela também o workflow filho
+  pelo qual espera. Se um filho precisa continuar,
+  [defina `abandon`](./features/child-workflows.md#child-cancellation-policy) antes.
+- **Atualize todos os workers de uma fila de tarefas,** um depois do outro. Um worker mais antigo
+  não consegue continuar todos os workflows que um novo continuou. Um workflow assim espera por um
+  worker novo.
+- **Alguns workflows estão parados desde que cancelaram um escopo.** O histórico deles tem
+  `CancellationScopeRequested`, mas não `CancellationScopeDelivered`. Eles continuam quando tanto o
+  Server quanto o worker deles têm a versão nova.
+
 ## O que um release pode mudar {#release-rules}
 
 | Release | Por exemplo | Pode |

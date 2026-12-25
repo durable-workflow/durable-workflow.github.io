@@ -777,8 +777,8 @@ Server відхиляє поле `worker_id` або вкладений об'єк
 
 `POST /api/worker/activity-tasks/{task_id}/renew-lease` приймає `lease_owner`,
 `activity_attempt_id` і `registration_token`. Lease закінчується в момент
-`lease_expires_at`: типово через п'ять хвилин, а під час очищення скасованого
-запуску через 10 секунд. Подовжуйте його раніше, поки activity виконується.
+`lease_expires_at`: типово через п'ять хвилин, або щонайбільше через 60 секунд,
+якщо worker узяв activity під час очищення скасованого запуску. Подовжуйте його раніше, поки activity виконується.
 Інакше Server запустить activity ще раз.
 
 `POST /api/worker/activity-tasks/{task_id}/fail` передає те саме обмеження

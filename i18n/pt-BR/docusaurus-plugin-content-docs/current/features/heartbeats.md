@@ -42,9 +42,10 @@ uma única transação:
 
 - define o horário do último heartbeat da tentativa;
 - renova o lease da tentativa e o lease da sua tarefa pelo timeout de tarefa
-  de atividade, 300 segundos por padrão (`DW_ACTIVITY_TASK_TIMEOUT`). Enquanto
-  a execução faz a limpeza após uma solicitação de cancelamento, cada
-  renovação dura no máximo 10 segundos e nunca ultrapassa o prazo de limpeza;
+  de atividade, 300 segundos por padrão (`DW_ACTIVITY_TASK_TIMEOUT`). Se um
+  worker pegou a atividade depois do cancelamento da execução, como uma etapa
+  da limpeza, cada renovação dura no máximo 60 segundos e nunca ultrapassa o
+  prazo de limpeza;
 - move o prazo de heartbeat para o horário em que registra o heartbeat mais o
   `heartbeat_timeout` da atividade;
 - registra um evento `ActivityHeartbeatRecorded` com a tentativa, o horário

@@ -53,6 +53,20 @@ an older worker with `worker_sdk_too_old`.
 [Deploy Workers and Servers Without Stopping](./polyglot/worker-build-id-rollout.md) has the
 steps.
 
+### After Server 3.79.0, upgrade the workers too {#after-server-3-79}
+
+The versions that go with it are Go 1.28.0, PHP 3.71.0, Python 2.65.0, Rust 6.18.0 and
+TypeScript 0.8.0.
+
+- **Before you upgrade the workers:** a cancelled workflow now also cancels the child workflow it
+  waits for. If a child has to go on, [set `abandon`](./features/child-workflows.md#child-cancellation-policy)
+  first.
+- **Upgrade all workers of a task queue,** one after the other. An older worker can't continue
+  every workflow that a new one has continued. Such a workflow waits for a new worker.
+- **Some workflows stand still since they cancelled a scope.** Their history has
+  `CancellationScopeRequested`, but no `CancellationScopeDelivered`. They go on when both the
+  Server and their worker have the new version.
+
 ## What a release may change {#release-rules}
 
 | Release | For example | May |

@@ -793,8 +793,8 @@ Le Server refuse un champ `worker_id` ou un objet `progress` imbriqué avec `422
 
 `POST /api/worker/activity-tasks/{task_id}/renew-lease` prend `lease_owner`,
 `activity_attempt_id` et `registration_token`. Un bail se termine à
-`lease_expires_at` : après cinq minutes par défaut, ou après 10 secondes dans le
-nettoyage d'une exécution annulée. Renouvelez-le avant, tant que l'activité
+`lease_expires_at` : après cinq minutes par défaut, ou après 60 secondes au plus
+si le worker a pris l'activité dans le nettoyage d'une exécution annulée. Renouvelez-le avant, tant que l'activité
 s'exécute. Sinon, le Server relance l'activité.
 
 `POST /api/worker/activity-tasks/{task_id}/fail` porte la même barrière et

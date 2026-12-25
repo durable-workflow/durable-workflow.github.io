@@ -557,7 +557,7 @@ Server 对每个信号只应用一次。如果工作流为它声明了处理器�
 
 Server 会以 `422` 和 `reason: "unsupported_request_field"` 拒绝 `worker_id` 字段或嵌套的 `progress` 对象。
 
-`POST /api/worker/activity-tasks/{task_id}/renew-lease` 接受 `lease_owner`、`activity_attempt_id` 和 `registration_token`。租约在 `lease_expires_at` 结束：默认为五分钟后，在已取消运行的清理过程中为 10 秒后。活动执行期间，请在此之前续订。否则 Server 会再次启动该活动。
+`POST /api/worker/activity-tasks/{task_id}/renew-lease` 接受 `lease_owner`、`activity_attempt_id` 和 `registration_token`。租约在 `lease_expires_at` 结束：默认为五分钟后；如果 Worker 是在已取消运行的清理过程中领取该活动的，则最多为 60 秒后。活动执行期间，请在此之前续订。否则 Server 会再次启动该活动。
 
 `POST /api/worker/activity-tasks/{task_id}/fail` 携带相同的栅栏，并将失败信息放在 `failure` 对象中。Native Server 只读取 `failure`；顶层的 `message`、`exception_type` 或 `non_retryable` 成员会被忽略。
 

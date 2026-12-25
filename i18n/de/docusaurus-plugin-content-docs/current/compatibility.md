@@ -58,6 +58,21 @@ Die Funktionen stehen unter [Was jedes SDK unterstützt](./capabilities.md), die
 einzelnen Schritte in [Worker und Server ohne Unterbrechung
 bereitstellen](./polyglot/worker-build-id-rollout.md).
 
+### Nach Server 3.79.0 auch die Worker aktualisieren {#after-server-3-79}
+
+Dazu gehören die Versionen Go 1.28.0, PHP 3.71.0, Python 2.65.0, Rust 6.18.0 und
+TypeScript 0.8.0.
+
+- **Bevor Sie die Worker aktualisieren:** Ein abgebrochener Workflow bricht jetzt auch den
+  Kind-Workflow ab, auf den er wartet. Soll ein Kind weiterlaufen,
+  [setzen Sie vorher `abandon`](./features/child-workflows.md#child-cancellation-policy).
+- **Aktualisieren Sie alle Worker einer Task-Queue,** einen nach dem anderen. Ein älterer Worker
+  kann nicht jeden Workflow fortsetzen, den ein neuer fortgesetzt hat. Ein solcher Workflow
+  wartet auf einen neuen Worker.
+- **Manche Workflows stehen still, seit sie einen Bereich abgebrochen haben.** Ihre Historie hat
+  `CancellationScopeRequested`, aber kein `CancellationScopeDelivered`. Sie gehen weiter, wenn
+  der Server und ihr Worker die neue Version haben.
+
 ## Was ein Release ändern darf {#release-rules}
 
 | Release | Beispiel | Darf |

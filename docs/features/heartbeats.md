@@ -40,9 +40,10 @@ Server, in one transaction:
 
 - sets the attempt's last heartbeat time;
 - renews the attempt's lease and its task's lease for the activity task
-  timeout, 300 seconds by default (`DW_ACTIVITY_TASK_TIMEOUT`). While the run
-  is cleaning up after a cancellation request, each renewal lasts at most 10
-  seconds and never runs past the cleanup deadline;
+  timeout, 300 seconds by default (`DW_ACTIVITY_TASK_TIMEOUT`). If a worker
+  took the activity after the run's cancellation, such as a step of the
+  cleanup, each renewal lasts at most 60 seconds and never runs past the
+  cleanup deadline;
 - moves the heartbeat deadline to the time it records the heartbeat plus
   the activity's `heartbeat_timeout`;
 - records an `ActivityHeartbeatRecorded` event with the attempt, the

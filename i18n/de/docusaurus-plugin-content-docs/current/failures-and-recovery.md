@@ -46,6 +46,7 @@ sich anders auf den Lauf aus:
 | Ein Worker geht verloren, während er eine Aktivität ausführt | Dasselbe wie bei einem fehlgeschlagenen Versuch, mit `failure_reason: lease_expired` | Keine, wenn noch Versuche übrig sind. Andernfalls erhält Workflow-Code den Fehler. |
 | Workflow-Code wirft eine Exception oder gibt einen Fehler zurück, den er nicht behandelt | `WorkflowFailed` | Der Lauf wird als `failed` geschlossen. |
 | Ein Worker kann den Workflow-Task nicht ausführen, etwa weil der Code nicht mehr zur Historie passt | Ein fehlgeschlagener Workflow-Task, oft als `replay_blocked` markiert | Der Lauf bleibt offen. Der Server versucht es von selbst erneut. [Stellen Sie Code bereit, der ihn wiedergeben kann](./features/versioning.md#blocked-run). |
+| Workflow-Code verlangt etwas, das nie gültig ist, etwa ein Zeitlimit von 0 | Ein fehlgeschlagener Workflow-Task, als `replay_blocked` markiert | Der Lauf bleibt offen und [sagt, was nicht stimmt](./monitoring.md#invalid-step). Korrigieren Sie den Code, und er geht weiter. |
 | Die Ausführungs- oder Lauffrist verstreicht | `WorkflowTimedOut` mit `timeout_kind` `execution_timeout` oder `run_timeout` | Der Lauf wird als `failed` mit `closed_reason: timed_out` geschlossen. |
 | Eine strukturelle Grenze stoppt den Lauf | `WorkflowFailed` mit einem Fehler wegen einer strukturellen Grenze | Der Lauf wird als `failed` geschlossen. |
 

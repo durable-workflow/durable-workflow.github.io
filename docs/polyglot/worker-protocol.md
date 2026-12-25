@@ -803,8 +803,8 @@ with `422` and `reason: "unsupported_request_field"`.
 
 `POST /api/worker/activity-tasks/{task_id}/renew-lease` takes `lease_owner`,
 `activity_attempt_id` and `registration_token`. A lease ends at
-`lease_expires_at`: after five minutes by default, or after 10 seconds in the
-cleanup of a cancelled run. Renew it before that while the activity runs.
+`lease_expires_at`: after five minutes by default, or after at most 60 seconds
+if the worker took the activity in the cleanup of a cancelled run. Renew it before that while the activity runs.
 Otherwise the Server starts the activity again.
 
 `POST /api/worker/activity-tasks/{task_id}/fail` carries the same fence and

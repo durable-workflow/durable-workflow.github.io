@@ -409,7 +409,8 @@ la limpieza por timeout.
 
 Carga útil: `schema: "durable-workflow.cancellation-scope-request/v1"`,
 `workflow_run_id`, `scope_id`, `parent_scope_id` (null para una solicitud
-directa), `request_id` y `cancellation`. Da a la ejecución una tarea de
+directa), `request_id`, `cancellation` y, si el workflow canceló este ámbito o
+uno que lo contiene, `cleanup_timeout_seconds`. Da a la ejecución una tarea de
 workflow con `resume_source_kind: "cancellation_scope_request"` cuando no tiene
 ninguna lista o con lease.
 
@@ -430,7 +431,8 @@ cancelará la entrega.
 Carga útil: `schema: "durable-workflow.cancellation-scope-preparation/v5"`,
 `workflow_run_id`, `scope_id`, `request_id`, `cancellation`, `sequence`,
 `call_kind`, `sequence_span`, `operation_sequence`,
-`operation_sequence_span`, `authority_deadline_at` y las listas de miembros
+`operation_sequence_span`, `authority_deadline_at`, `cleanup_ends_at` si el
+worker [lo pidió](./workflow-task-commands.md#cancellation-scope-routes), y las listas de miembros
 `activity_members`, `timer_members`, `wait_members`, `child_members` y
 `descendant_members`.
 
@@ -565,7 +567,8 @@ Carga útil: `sequence`, `activity_execution_id`, `activity_attempt_id`,
 `lease_owner`, `cancellation_history_event_id`, `request_id`,
 `root_request_id`, `cleanup_deadline_at`, `callback_state: "stopped"`,
 `evidence_source` (`activity_worker`, `activity_result` o
-`workflow_worker`), `acknowledged_at` y `received_after_deadline`.
+`workflow_worker`), `acknowledged_at`, `cleanup_ends_at` y
+`received_after_deadline`, que se mide respecto a `cleanup_ends_at`.
 
 ## Temporizadores {#timers}
 

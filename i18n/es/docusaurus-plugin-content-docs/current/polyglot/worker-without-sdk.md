@@ -171,8 +171,8 @@ para un worker que solo lee JSON:
 3. **Envía el `registration_token`** de esa respuesta en todas las solicitudes.
 4. **Admite cada actividad** con `/admit` antes de ejecutarla.
 5. **Renueva su lease** cada cinco segundos con `/renew-lease` mientras se
-   ejecuta, en paralelo a tu código. Un lease puede durar solo 10 segundos, como
-   en la limpieza de una ejecución cancelada. Sin la renovación, el Server inicia
+   ejecuta, en paralelo a tu código. En la limpieza de una ejecución cancelada,
+   un lease dura como máximo 60 segundos, y menos si la limpieza termina antes. Sin la renovación, el Server inicia
    la actividad otra vez mientras todavía se está ejecutando. Envía también
    `/heartbeat` si el workflow fijó un tiempo de espera de heartbeat.
 6. **Conserva el orden de los miembros de un mapa,** al leer y al escribir. No

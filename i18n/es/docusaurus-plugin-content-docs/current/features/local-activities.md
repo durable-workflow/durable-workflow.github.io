@@ -282,6 +282,10 @@ la actividad local desde su primer intento. Haz que las actividades locales
 puedan repetirse sin riesgo, por ejemplo pasando una clave de idempotencia al
 sistema al que llaman.
 
+Un worker que detienes, por ejemplo en un despliegue, termina primero sus actividades
+locales. Tiene para ello [tanto tiempo](../deployment.md#sdk-worker-pod-shutdown) como para
+las actividades normales.
+
 En la ruta preparada, un intento que un worker perdido dejó en ejecución se
 registra como interrumpido cuando vence su lease, y se reintenta si quedan
 intentos.

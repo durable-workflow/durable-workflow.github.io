@@ -98,7 +98,7 @@ Every open run has a `liveness_state` that says what it is waiting for, and a `l
 | `timer_scheduled` | Waiting for a timer. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Waiting for a signal, a condition change or a child workflow. |
 | `activity_running_without_task` | An activity is running without an open task. Repair waits so the work is not run twice. |
-| `workflow_replay_blocked` | The workflow task cannot replay the recorded history, for example after an incompatible code change. The Server tries again by itself. [Deploy code that fits](./features/versioning.md#blocked-run). |
+| `workflow_replay_blocked` | The workflow's code doesn't fit the run: it [can't replay the history](./features/versioning.md#blocked-run), or it [asks for something invalid](#invalid-step). The Server tries again by itself. |
 | `repair_needed` | The run has no trusted way to continue, for example after an expired lease, a failed dispatch or a missing task. This includes workflow tasks that workers keep failing. |
 | `closed` | The run is closed. |
 
@@ -113,15 +113,41 @@ wrong and when the next try is.
 `dw workflow:terminate <workflow-id>`.
 
 In the Server API, the run's `task_attention` says the same, with the `reason`
-`task_hand_out_failed`. Runs that no worker can replay have `workflow_replay_blocked`
+`task_hand_out_failed`. Runs whose code doesn't fit have `workflow_replay_blocked`
 there, and runs whose workers keep losing the task have `workflow_task_lease_lost`.
 `GET /api/workflows?task_attention=true` lists them all.
+
+### A workflow whose code asks for something invalid {#invalid-step}
+
+An activity with a time limit of 0, for example, or a text in a search attribute of the
+type `int`. No repeat can make such a step valid. The workflow doesn't fail: it stands still
+and says which field is wrong and why. `dw workflow:describe <workflow-id>` and Waterline show
+it, and in the Server API it's the `message` in `task_attention`:
+
+```text
+The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
+```
+
+**What to do:** correct the code and deploy it. The workflow goes on from where it is. The
+Server tries again by itself, at most five minutes apart. To try at once, use
+`dw workflow:repair <workflow-id>`. Local activities that had finished before the invalid step
+don't run again.
+
+You see the same in two more cases:
+
+- **A worker can't read a recorded value,** for example a signal whose type has changed.
+- **The same task has failed five times in a row with the same error.** The SDK may have refused
+  an invalid step itself, or a service that the workflow needs is away.
+
+**A name can't begin or end with a space.** That goes for activity types, child workflow types,
+condition keys, change IDs such as `patched("fix ")`, the names of a service operation, and the
+name and IDs of a signal to another workflow.
 
 ### Task problem filter
 
 Runs with workflow-task trouble have `task_problem = true`. Filter run lists on `task_problem` (Task Problem in Waterline). `task_problem_badge.code` says which kind:
 
-- `replay_blocked` (Task Failure): the workflow task cannot replay.
+- `replay_blocked` (Task Failure): the workflow's code doesn't fit the run.
 - `active` (Task Problem): workflow-task work is missing, retrying or cannot be delivered right now.
 - `history` (Task History): the run needed workflow-task repair or replay recovery earlier.
 
@@ -149,7 +175,7 @@ Alert when `max_consecutive_failures` keeps rising: a workflow task keeps failin
 
 ### Repair
 
-- `workflow_replay_blocked`: deploy workflow code that can replay the recorded history (see [Versioning](./features/versioning.md)), and the run goes on by itself. A repair tries it at once.
+- `workflow_replay_blocked`: deploy workflow code that can replay the recorded history (see [Versioning](./features/versioning.md)), or correct the [invalid step](#invalid-step), and the run goes on by itself. A repair tries it at once.
 - `repair_needed`: repair the run, or let the repair pass do it (`dw system:repair-pass`). Server also accepts `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
 
 See [Failures and Recovery](./failures-and-recovery.md) for what repair does.
@@ -177,7 +203,7 @@ In Waterline, open the affected run and use its timeline to identify the last re
 | `task_problem` | The run has an active workflow-task problem. Inspect the pending task and its recent failures to identify the cause. |
 | `task_recovery_history` | An earlier workflow-task problem has a recorded recovery history. Use it to explain a past interruption and check the current liveness state. |
 | `repair_attention` | The run needs repair attention. Inspect the missing or failed work and follow the repair procedure above. |
-| `workflow_replay_blocked` | A workflow task cannot replay its history. Restore compatible workflow code. The run then goes on by itself. |
+| `workflow_replay_blocked` | The workflow's code can't replay the history, or it asks for [something invalid](#invalid-step). Deploy code that fits. The run then goes on by itself. |
 | `no_compatible_worker` | The task requires a compatibility marker absent from active workers on its queue. Restore a compatible worker for the reported marker. |
 | `no_update_capable_worker` | A ready task carries an accepted update, but no live worker for the run's type on its queue can take it. `update_fleet_reason` says what they lack: `update_capability_missing` (none lists `workflow_updates`), `protected_update_capability_missing` (none accepts protected update arguments), or `update_not_declared` (none declares the update's name). Start a worker that registers the update handler. |
 | `workflow_build_draining` | The workflow task requires a drained build. Resume the build if it should receive work and ensure a compatible worker is polling. |

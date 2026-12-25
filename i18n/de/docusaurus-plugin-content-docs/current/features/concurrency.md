@@ -59,7 +59,7 @@ Bei einer **parallelen Gruppe**
 | Fehlschlagrichtlinie | Wenn ein Mitglied fehlschlägt |
 | --- | --- |
 | Keine Richtlinie oder `propagate` | Der Workflow wacht mit dem ersten aufgezeichneten Fehlschlag auf. Die anderen Mitglieder laufen weiter. |
-| `cancel_remaining` | Der Server bricht die offenen Mitglieder ab und weckt dann den Workflow mit dem ersten Fehlschlag. Ein Mitglied mit der Abbruchrichtlinie `wait_cancellation_completed` kann einer solchen Gruppe nicht angehören. |
+| `cancel_remaining` | Der Server bricht die offenen Mitglieder ab und weckt dann den Workflow mit dem ersten Fehlschlag. Eine Aktivität oder ein Kind-Workflow mit der Abbruchrichtlinie `abandon` läuft weiter. Ein Mitglied mit der Abbruchrichtlinie `wait_cancellation_completed` kann einer solchen Gruppe nicht angehören. |
 | `settle` | Der Workflow wacht auf, sobald jedes Mitglied ein Ergebnis hat, und erhält das Ergebnis oder den Fehlschlag jedes Mitglieds in Mitgliederreihenfolge. |
 
 Eine explizite Richtlinie wird in `parallel_group_policy` aufgezeichnet und ist
