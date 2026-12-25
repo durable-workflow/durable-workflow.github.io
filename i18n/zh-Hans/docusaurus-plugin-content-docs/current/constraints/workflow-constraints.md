@@ -93,9 +93,8 @@ import TabItem from '@theme/TabItem';
 | `Date.now()`, `new Date()` | `ctx.now()` |
 | `setTimeout` | `ctx.sleep()`, `ctx.condition()` |
 | `Math.random()`, `crypto.randomUUID()` | `ctx.sideEffect()` |
-| 对持久调用使用 `Promise.all()`、`Promise.race()` | `ctx.all()`, `ctx.race()`, `ctx.any()`, `ctx.allSettled()` |
 
-如果任务用 `Promise.all()` 或 `Promise.race()` 等待两个或更多持久调用，Worker 会以 `ungrouped_concurrent_await` 拒绝该任务。工作流代码不在沙箱中运行；参见[定义工作流和活动](../polyglot/typescript.md#define)。
+`Promise.all()`、`Promise.allSettled()`、`Promise.race()` 和 `Promise.any()` 可用于持久调用。等待条件时需要使用 `ctx.all()` 或 `ctx.race()`。工作流代码不在沙箱中运行；参见[定义工作流和活动](../polyglot/typescript.md#define)。
 
 </TabItem>
 </Tabs>

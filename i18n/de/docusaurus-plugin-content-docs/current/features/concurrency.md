@@ -28,11 +28,12 @@ macht, können gleichzeitig laufen. Jedes SDK hat dafür zwei Kombinatoren:
   der beendet ist, während der andere weiterläuft, bis Workflow-Code auf ihn
   wartet oder ihn abbricht.
 
-Gewöhnliche Nebenläufigkeit der Programmiersprache, etwa Goroutinen,
-`Promise.all` oder `asyncio.gather` über dauerhafte Aufrufe, ist nicht
-Replay-sicher: Die Reihenfolge, in der die Aufrufe die Historie erreichen, hinge
-vom Timing ab. Verwenden Sie stattdessen die Kombinatoren des SDK; das
-TypeScript-SDK lehnt `Promise.all` über dauerhafte Aufrufe ab.
+Gewöhnliche Nebenläufigkeit der Programmiersprache, etwa Goroutinen oder
+`asyncio.gather` über dauerhafte Aufrufe, ist nicht Replay-sicher: Die
+Reihenfolge, in der die Aufrufe die Historie erreichen, hinge vom Timing ab.
+Verwenden Sie stattdessen die Kombinatoren des SDK. Das TypeScript-SDK ist die
+Ausnahme: [`Promise.all` funktioniert mit dauerhaften Aufrufen](../polyglot/typescript.md#define),
+weil das SDK ihre Ergebnisse in der aufgezeichneten Reihenfolge wiedergibt.
 
 ## Was der Server aufzeichnet {#what-the-server-records}
 
