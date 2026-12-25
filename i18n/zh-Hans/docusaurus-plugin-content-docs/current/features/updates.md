@@ -57,7 +57,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 | --- | --- |
 | 命名空间中不存在该 ID 的工作流。 | `404`，`instance_not_found` |
 | 请求指定的运行已不再是当前运行。 | `409`，`historical_run_command_rejected` |
-| 还没有 Worker 完成该运行的第一个工作流任务。不会记录任何内容；请重新发送更新。 | `409`，`contract_pending`，带 `retryable: true` |
+| 还没有 Worker 完成该运行的第一个工作流任务，刚执行 continue-as-new 之后也是如此。不会记录任何内容；请重新发送更新。 | `409`，`contract_pending`，带 `retryable: true` |
 | 当前运行已关闭。 | `409`，`run_not_active`，`rejected_not_active` |
 | 运行记录的契约没有声明该更新名。 | `404`，`unknown_update`，`rejected_unknown_update` |
 | 参数与更新声明的参数不匹配。 | `422`，`invalid_update_arguments`，`rejected_invalid_arguments`，并附带 `validation_errors` |

@@ -66,8 +66,9 @@ TypeScript 0.8.0.
 - **Оновіть усі worker-и черги завдань,** один за одним. Старіший worker не може продовжити кожен
   workflow, який продовжив новий. Такий workflow чекає на новий worker.
 - **Деякі workflow стоять відтоді, як скасували область.** В їхній історії є
-  `CancellationScopeRequested`, але немає `CancellationScopeDelivered`. Вони продовжаться, коли
-  і Server, і їхній worker матимуть нову версію.
+  `CancellationScopeRequested`, але немає `CancellationScopeDelivered`. З Go і TypeScript вони
+  продовжаться, щойно Server матиме 3.79.0. З PHP, Python і Rust нова версія потрібна
+  і їхнім worker-ам.
 
 ## Що може змінити випуск {#release-rules}
 

@@ -69,8 +69,9 @@ TypeScript 0.8.0.
   continuar todos los workflows que ha continuado uno nuevo. Un workflow así espera a un worker
   nuevo.
 - **Algunos workflows están parados desde que cancelaron un ámbito.** Su historial tiene
-  `CancellationScopeRequested`, pero no `CancellationScopeDelivered`. Continúan cuando tanto el
-  Server como su worker tienen la versión nueva.
+  `CancellationScopeRequested`, pero no `CancellationScopeDelivered`. Con Go y TypeScript,
+  continúan en cuanto el Server tiene 3.79.0. Con PHP, Python y Rust, sus workers también
+  necesitan la versión nueva.
 
 ## Qué puede cambiar una versión nueva {#release-rules}
 

@@ -52,7 +52,7 @@ import TabItem from '@theme/TabItem';
 
 - **升级 Worker 之前：** 被取消的工作流现在也会取消它正在等待的子工作流。如果某个子工作流必须继续运行，请[先设置 `abandon`](./features/child-workflows.md#child-cancellation-policy)。
 - **升级任务队列的所有 Worker，** 可以一个接一个地进行。新 Worker 推进过的工作流，旧 Worker 并非都能继续执行。这样的工作流会等待新的 Worker。
-- **有些工作流从取消某个作用域起就停住不动。** 它们的历史记录中有 `CancellationScopeRequested`，但没有 `CancellationScopeDelivered`。当 Server 和它们的 Worker 都换成新版本后，它们会继续。
+- **有些工作流从取消某个作用域起就停住不动。** 它们的历史记录中有 `CancellationScopeRequested`，但没有 `CancellationScopeDelivered`。使用 Go 和 TypeScript 时，Server 升级到 3.79.0 后它们就会继续。使用 PHP、Python 和 Rust 时，它们的 Worker 也需要新版本。
 
 ## 新版本可能带来哪些变化 {#release-rules}
 

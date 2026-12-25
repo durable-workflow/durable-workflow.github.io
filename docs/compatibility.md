@@ -64,8 +64,9 @@ TypeScript 0.8.0.
 - **Upgrade all workers of a task queue,** one after the other. An older worker can't continue
   every workflow that a new one has continued. Such a workflow waits for a new worker.
 - **Some workflows stand still since they cancelled a scope.** Their history has
-  `CancellationScopeRequested`, but no `CancellationScopeDelivered`. They go on when both the
-  Server and their worker have the new version.
+  `CancellationScopeRequested`, but no `CancellationScopeDelivered`. With Go and
+  TypeScript, they go on as soon as the Server has 3.79.0. With PHP, Python and Rust, their
+  workers need the new version too.
 
 ## What a release may change {#release-rules}
 

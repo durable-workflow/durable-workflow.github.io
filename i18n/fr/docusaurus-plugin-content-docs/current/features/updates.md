@@ -67,7 +67,7 @@ Le Server refuse une mise à jour quand :
 | --- | --- |
 | Aucun workflow ne porte cet identifiant dans l’espace de noms. | `404`, `instance_not_found` |
 | La requête nomme une exécution qui n’est plus l’exécution en cours. | `409`, `historical_run_command_rejected` |
-| Aucun worker n’a encore terminé la première tâche de workflow de l’exécution. Rien n’est enregistré ; envoyez la mise à jour à nouveau. | `409`, `contract_pending`, avec `retryable: true` |
+| Aucun worker n’a encore terminé la première tâche de workflow de l’exécution, y compris juste après un continue-as-new. Rien n’est enregistré ; envoyez la mise à jour à nouveau. | `409`, `contract_pending`, avec `retryable: true` |
 | L’exécution en cours est fermée. | `409`, `run_not_active`, `rejected_not_active` |
 | Le contrat enregistré de l’exécution ne déclare pas ce nom de mise à jour. | `404`, `unknown_update`, `rejected_unknown_update` |
 | Les arguments ne correspondent pas aux paramètres déclarés de la mise à jour. | `422`, `invalid_update_arguments`, `rejected_invalid_arguments`, avec `validation_errors` |

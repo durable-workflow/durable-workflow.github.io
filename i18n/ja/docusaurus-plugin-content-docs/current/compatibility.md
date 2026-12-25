@@ -52,7 +52,7 @@ import TabItem from '@theme/TabItem';
 
 - **Worker をアップグレードする前に：** キャンセルされたワークフローは、待っている子ワークフローもキャンセルするようになります。子を続行させる必要がある場合は、[先に `abandon` を設定](./features/child-workflows.md#child-cancellation-policy)してください。
 - **タスクキューのすべての Worker をアップグレードしてください。** 一つずつでかまいません。新しい Worker が続きを実行したワークフローのなかには、古い Worker では続けられないものがあります。そのようなワークフローは新しい Worker を待ちます。
-- **スコープをキャンセルしたときから止まったままのワークフローがあります。** 履歴に `CancellationScopeRequested` はありますが、`CancellationScopeDelivered` がありません。Server とその Worker の両方が新しいバージョンになると、続行します。
+- **スコープをキャンセルしたときから止まったままのワークフローがあります。** 履歴に `CancellationScopeRequested` はありますが、`CancellationScopeDelivered` がありません。Go と TypeScript では、Server が 3.79.0 になるとすぐに続行します。PHP、Python、Rust では、Worker にも新しいバージョンが必要です。
 
 ## リリースで変わりうること {#release-rules}
 
