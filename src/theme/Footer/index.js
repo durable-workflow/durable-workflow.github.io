@@ -34,7 +34,7 @@ export default function Footer() {
             <ul>
               <li><a href={links.github}>GitHub</a></li>
               <li><Link to="/docs/compatibility/"><Translate id="identity.compatibility">Version compatibility</Translate></Link></li>
-              <li><a href="https://discord.gg/xu5aDDpqVy">Discord</a> · <a href="https://x.com/DurableWorkflow">X</a></li>
+              <li><a href="https://discord.gg/xu5aDDpqVy">Discord</a></li>
               <li><Link to="/blog/">Blog</Link></li>
             </ul>
           </div>

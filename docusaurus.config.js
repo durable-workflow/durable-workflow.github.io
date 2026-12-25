@@ -346,10 +346,6 @@ const config = {
                 label: 'Discord',
                 href: 'https://discord.gg/xu5aDDpqVy',
               },
-              {
-                label: 'X',
-                href: 'https://x.com/DurableWorkflow',
-              },
             ],
           },
           {

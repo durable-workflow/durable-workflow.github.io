@@ -23,10 +23,6 @@
     "message": "Discord",
     "description": "The label of footer link with label=Discord linking to https://discord.gg/xu5aDDpqVy"
   },
-  "link.item.label.X": {
-    "message": "X",
-    "description": "The label of footer link with label=X linking to https://x.com/DurableWorkflow"
-  },
   "link.item.label.LLM Docs": {
     "message": "Документація для LLM",
     "description": "The label of footer link with label=LLM Docs linking to https://durable-workflow.com/llms-full.txt"
