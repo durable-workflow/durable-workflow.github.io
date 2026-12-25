@@ -299,17 +299,21 @@ ejecuta `dw task-queue:describe orders`.
 
 ### Detener un worker sin perder trabajo {#sdk-worker-pod-shutdown}
 
-Kubernetes envía SIGTERM y espera `terminationGracePeriodSeconds`. Durante ese
-tiempo, el worker no acepta tareas nuevas y termina las que están en curso:
+Docker y Kubernetes envían SIGTERM, esperan y después fuerzan el cierre del
+contenedor. Al recibir la señal, el worker no acepta tareas nuevas y termina las
+que están en curso:
 
-| SDK | Qué haces tú |
-| --- | --- |
-| Go | Pasa a `Run` un contexto de `signal.NotifyContext(ctx, syscall.SIGTERM)` |
-| PHP | Nada. La extensión `pcntl` debe estar instalada |
-| Python | Nada, `await worker.run()` se encarga |
-| Rust | `worker.run_until(stop_signal())` |
-| TypeScript | Pasa a `run({ signal })` un `AbortSignal` que se active con SIGTERM |
+| SDK | Qué haces tú | Tiempo para terminar, por defecto |
+| --- | --- | --- |
+| Go | Pasa a `Run` un contexto de `signal.NotifyContext(ctx, syscall.SIGTERM)` | 20 segundos |
+| PHP | Nada. La extensión `pcntl` debe estar instalada | Hasta que termina la actividad |
+| Python | Nada, `await worker.run()` se encarga | 30 segundos |
+| Rust | `worker.run_until(stop_signal())` | 25 segundos |
+| TypeScript | Pasa a `run({ signal })` un `AbortSignal` que se active con SIGTERM | 25 segundos |
 
+- **Dale al contenedor más tiempo que al worker.** Docker lo cierra a los 10
+  segundos y Kubernetes a los 30. Define `stop_grace_period` en tu archivo de
+  Compose, o `terminationGracePeriodSeconds` como en el ejemplo anterior.
 - Arranca tu programa directamente, no a través de un shell; si no, nunca recibe
   la señal: `ENTRYPOINT ["python", "worker.py"]`.
 - Una actividad que tarda más que ese tiempo se interrumpe y

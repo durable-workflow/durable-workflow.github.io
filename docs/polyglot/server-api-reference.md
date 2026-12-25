@@ -925,6 +925,10 @@ Validation responses include `reason: "validation_failed"` plus `errors` or
 `validation_errors`. Workflow command responses also project validation and
 operation details into the nested `control_plane` object.
 
+A NUL character (`\u0000`) in a name, a memo, a search attribute or a reason is refused
+with `422`, and the answer names the field. The input and the result of workflows and
+activities may contain it.
+
 ## See Also
 
 - [Server guide](/docs/polyglot/server)

@@ -71,7 +71,7 @@ trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默
 | --- | --- |
 | `workflow_task_ready`, `activity_task_ready`, `timer_task_ready` | 任务已就绪，等待 worker。 |
 | `workflow_task_leased`, `activity_task_leased`, `timer_task_leased` | 某个 worker 持有该任务。 |
-| `workflow_task_claim_failed`, `activity_task_claim_failed`, `timer_task_claim_failed` | 某个 worker 尝试领取任务但被拒绝，例如未通过后端能力检查。 |
+| `workflow_task_claim_failed`, `activity_task_claim_failed`, `timer_task_claim_failed` | Server [无法将任务交给 worker](#hand-out-failed)。 |
 | `workflow_task_waiting_for_compatible_worker`, `activity_task_waiting_for_compatible_worker`, `timer_task_waiting_for_compatible_worker` | 没有已注册的 worker 与该运行兼容。 |
 | `timer_scheduled` | 正在等待定时器。 |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | 正在等待信号、条件变化或子工作流。 |
@@ -79,6 +79,14 @@ trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默
 | `workflow_replay_blocked` | 工作流任务无法重放已记录的历史，例如在不兼容的代码变更之后。Server 会自行重试。[部署匹配的代码](./features/versioning.md#blocked-run)。 |
 | `repair_needed` | 运行没有可信的继续方式，例如租约过期、派发失败或任务缺失之后。也包括在 Worker 上反复失败的工作流任务。 |
 | `closed` | 运行已关闭。 |
+
+### Server 无法分发的任务 {#hand-out-failed}
+
+如果为某个工作流存储的内容无法读取，Server 就无法把它的任务交给 worker。其他工作流会继续运行。Server 会自动重试，间隔最长五分钟。`dw workflow:describe <workflow-id>` 和 Waterline 会显示问题所在以及下一次尝试的时间。
+
+**怎么做：**如果一直如此，请用 `dw workflow:terminate <workflow-id>` 结束该工作流。
+
+在 Server API 中，运行的 `task_attention` 给出相同的信息，其 `reason` 为 `task_hand_out_failed`。没有 worker 能够重放的运行，其值为 `workflow_replay_blocked`；worker 反复丢失任务的运行，其值为 `workflow_task_lease_lost`。`GET /api/workflows?task_attention=true` 会列出所有这些运行。
 
 ### 任务问题筛选 {#task-problem-filter}
 

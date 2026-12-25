@@ -555,7 +555,8 @@ nouveau code.
 ## Quand une exécution ne peut pas suivre le nouveau code {#blocked-run}
 
 L’exécution s’arrête et reste ouverte, son historique inchangé. Waterline
-affiche « Replay blocked », l’endroit dans le code et l’heure du prochain essai.
+affiche « Replay blocked ». Là et avec `dw workflow:describe <workflow-id>`, vous voyez
+l’endroit dans le code et l’heure du prochain essai.
 
 **Que faire :** déployez un code capable de rejouer l’exécution : l’ancien code, ou
 le nouveau avec un appel à `patched()`. L’exécution reprend alors d’elle-même : le

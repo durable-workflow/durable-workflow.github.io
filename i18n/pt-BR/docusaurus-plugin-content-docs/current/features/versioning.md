@@ -543,7 +543,8 @@ antiga até que todos os workflows tenham continuado no código novo.
 ## Quando uma execução não consegue seguir o código novo {#blocked-run}
 
 A execução para e continua aberta, com o histórico inalterado. O Waterline
-mostra “Replay blocked”, o lugar no código e quando será a próxima tentativa.
+mostra “Replay blocked”. Ali e com `dw workflow:describe <workflow-id>`, você vê o lugar no
+código e quando será a próxima tentativa.
 
 **O que fazer:** implante um código que consiga fazer o replay da execução: o
 código antigo, ou o novo com uma chamada a `patched()`. A execução então prossegue
