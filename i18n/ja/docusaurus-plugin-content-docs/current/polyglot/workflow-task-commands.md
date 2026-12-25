@@ -130,7 +130,7 @@ Worker がタスクを処理している間に、Worker が知らないままキ
 | `queue` | 最大191文字の string | いいえ | 子のタスクキュー。既定は親のもの。 |
 | `payload_codec` | `avro` | いいえ | ほかの値は `422 invalid_child_payload_codec`。 |
 | `parent_close_policy` | `abandon`、`request_cancellation` または `terminate` | いいえ | 親が閉じたときに子がどうなるか。既定は `abandon`。 |
-| `cancellation_policy` | `try_cancel`、`wait_cancellation_completed` または `abandon` | いいえ | 親のキャンセルが子にどう届くか。既定は `abandon`。プログラムがポリシーを指定しない場合、Go、PHP、Python、Rust の SDK は `try_cancel` を送ります。 |
+| `cancellation_policy` | `try_cancel`、`wait_cancellation_completed` または `abandon` | いいえ | 親のキャンセルが子にどう届くか。既定は `abandon`。プログラムがポリシーを指定しない場合、SDK は `try_cancel` を送ります。 |
 | `retry_policy` | object | いいえ | `schedule_activity` と同じ形式。再試行は子の実行が失敗した後に行われる。 |
 | `execution_timeout_seconds` | 1以上の整数 | いいえ | 子の実行全体の上限。 |
 | `run_timeout_seconds` | 1以上の整数 | いいえ | 子の1回の実行の上限。`execution_timeout_seconds` を超えてはならない。 |

@@ -305,7 +305,6 @@ Docker und Kubernetes senden SIGTERM, warten und beenden den Container dann
 zwangsweise. Nach dem Signal fragt der Worker nicht mehr nach neuen Tasks und schließt
 die laufenden mit ihren lokalen Aktivitäten ab. Ein Task, der schon zu ihm unterwegs war,
 geht nicht verloren: Dieser Worker erledigt ihn noch, oder ein anderer bekommt ihn.
-Bei TypeScript bekommt ihn der andere erst, wenn dieser Worker beendet ist.
 
 | SDK | Was Sie tun | Zeit zum Abschließen (Standard) |
 | --- | --- | --- |

@@ -197,7 +197,9 @@ solo aparece una advertencia.
 
 Si un paso puede omitirse, por ejemplo llenar una caché, escribe
 `ctx.activity(warmUpCache, orderId).ignore()`. No es seguro que se ejecute: si
-el workflow termina antes, el paso se cancela o no llega a iniciarse. Pon
+el workflow termina antes, el paso se cancela o no llega a iniciarse. Para
+iniciar un workflow hijo y seguir sin su resultado, escribe
+`ctx.child(sendInvoice, { args: [orderId] }).ignore()`. Pon
 siempre `await` en un paso que tiene que ocurrir, como una última notificación.
 
 Pon `await` también en las funciones `async` que escribas tú. Si una falla y

@@ -199,7 +199,8 @@ peut-être, et le journal ne contient qu’un avertissement.
 Si une étape peut être omise, par exemple le remplissage d’un cache, écrivez
 `ctx.activity(warmUpCache, orderId).ignore()`. Son exécution n’est pas certaine :
 si le workflow se termine avant, l’étape est annulée ou ne démarre jamais.
-Placez toujours `await` devant une étape qui doit avoir lieu, comme une dernière
+Pour démarrer un workflow enfant et continuer sans son résultat, écrivez
+`ctx.child(sendInvoice, { args: [orderId] }).ignore()`. Placez toujours `await` devant une étape qui doit avoir lieu, comme une dernière
 notification.
 
 Placez aussi `await` devant les fonctions `async` que vous écrivez vous-même. Si

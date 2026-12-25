@@ -536,7 +536,7 @@ Nutzlast: die Aktivitätsnutzlast, `activity_attempt_id`, `attempt_number`,
 `internal`), `non_retryable`, `exception_type`, `exception_class`,
 `message`, `code` und `exception`, mit optional `exception.causes`.
 
-Ging der Worker der Aktivität verloren, ist `failure_reason` `lease_expired` oder `worker_deregistered` und `exception_type` ist `activity_lease_expired`.
+Ging der Worker der Aktivität verloren, ist `failure_reason` `lease_expired` oder `worker_deregistered` und `exception_type` ist `activity_lease_expired`. Bei einer lokalen Aktivität ist `exception_type` `interrupted`.
 
 ### `ActivityTimedOut` {#activitytimedout}
 

@@ -296,7 +296,7 @@ Worker が待機中の操作にキャンセルを配信するときに、`POST /
 
 ペイロード: アクティビティペイロード、`activity_attempt_id`、`attempt_number`、`failure_id`、`failure_category`（`activity`、`structural_limit` または `internal`）、`non_retryable`、`exception_type`、`exception_class`、`message`、`code`、`exception`、および任意の `exception.causes`。
 
-アクティビティの Worker が失われた場合、`failure_reason` は `lease_expired` または `worker_deregistered`、`exception_type` は `activity_lease_expired` になります。
+アクティビティの Worker が失われた場合、`failure_reason` は `lease_expired` または `worker_deregistered`、`exception_type` は `activity_lease_expired` になります。ローカルアクティビティの場合、`exception_type` は `interrupted` です。
 
 ### `ActivityTimedOut` {#activitytimedout}
 

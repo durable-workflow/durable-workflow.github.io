@@ -534,7 +534,7 @@ Carga útil: la carga útil de actividad, `activity_attempt_id`,
 `exception_class`, `message`, `code` y `exception`, con
 `exception.causes` opcional.
 
-Si se perdió el worker de la actividad, `failure_reason` es `lease_expired` o `worker_deregistered`, y `exception_type` es `activity_lease_expired`.
+Si se perdió el worker de la actividad, `failure_reason` es `lease_expired` o `worker_deregistered`, y `exception_type` es `activity_lease_expired`. En una actividad local, `exception_type` es `interrupted`.
 
 ### `ActivityTimedOut` {#activitytimedout}
 

@@ -308,7 +308,6 @@ Docker et Kubernetes envoient SIGTERM, attendent, puis tuent le conteneur. Dès
 le signal, le worker ne demande plus de nouvelles tâches et termine celles en cours, avec
 leurs activités locales. Une tâche déjà en route vers lui n’est pas perdue : ce worker la
 fait encore, ou un autre la reçoit.
-Avec TypeScript, l’autre ne la reçoit qu’une fois ce worker arrêté.
 
 | SDK | Ce que vous faites | Délai pour terminer, par défaut |
 | --- | --- | --- |

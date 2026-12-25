@@ -527,7 +527,7 @@ Payload: o payload de atividade, `activity_attempt_id`, `attempt_number`,
 `internal`), `non_retryable`, `exception_type`, `exception_class`,
 `message`, `code` e `exception`, com `exception.causes` opcional.
 
-Se o worker da atividade foi perdido, `failure_reason` é `lease_expired` ou `worker_deregistered`, e `exception_type` é `activity_lease_expired`.
+Se o worker da atividade foi perdido, `failure_reason` é `lease_expired` ou `worker_deregistered`, e `exception_type` é `activity_lease_expired`. Em uma atividade local, `exception_type` é `interrupted`.
 
 ### `ActivityTimedOut` {#activitytimedout}
 

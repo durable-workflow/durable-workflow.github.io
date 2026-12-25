@@ -541,7 +541,7 @@ Charge utile : la charge utile d'activité, `activity_attempt_id`,
 `exception_class`, `message`, `code` et `exception`, avec un
 `exception.causes` facultatif.
 
-Si le worker de l'activité a été perdu, `failure_reason` vaut `lease_expired` ou `worker_deregistered`, et `exception_type` vaut `activity_lease_expired`.
+Si le worker de l'activité a été perdu, `failure_reason` vaut `lease_expired` ou `worker_deregistered`, et `exception_type` vaut `activity_lease_expired`. Pour une activité locale, `exception_type` vaut `interrupted`.
 
 ### `ActivityTimedOut` {#activitytimedout}
 

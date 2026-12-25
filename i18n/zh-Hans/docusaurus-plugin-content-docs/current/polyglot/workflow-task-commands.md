@@ -130,7 +130,7 @@ Native Server 在做出任何更改之前检查整个完成请求。被拒绝的
 | `queue` | 字符串，最多 191 个字符 | 否 | 子工作流的任务队列。默认使用父运行的队列。 |
 | `payload_codec` | `avro` | 否 | 其他任何值返回 `422 invalid_child_payload_codec`。 |
 | `parent_close_policy` | `abandon`、`request_cancellation` 或 `terminate` | 否 | 父运行关闭时子工作流如何处理。默认 `abandon`。 |
-| `cancellation_policy` | `try_cancel`、`wait_cancellation_completed` 或 `abandon` | 否 | 父运行的取消如何传递到子工作流。默认 `abandon`。如果程序没有指定策略，Go、PHP、Python 和 Rust 的 SDK 会发送 `try_cancel`。 |
+| `cancellation_policy` | `try_cancel`、`wait_cancellation_completed` 或 `abandon` | 否 | 父运行的取消如何传递到子工作流。默认 `abandon`。如果程序没有指定策略，SDK 会发送 `try_cancel`。 |
 | `retry_policy` | 对象 | 否 | 结构与 `schedule_activity` 上的相同。子运行失败后进行重试。 |
 | `execution_timeout_seconds` | 整数 ≥ 1 | 否 | 子工作流整个执行的时限。 |
 | `run_timeout_seconds` | 整数 ≥ 1 | 否 | 单次子运行的时限。不得超过 `execution_timeout_seconds`。 |

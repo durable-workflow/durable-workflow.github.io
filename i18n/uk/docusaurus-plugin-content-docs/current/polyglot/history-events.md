@@ -515,7 +515,7 @@ Payload: payload activity, `activity_attempt_id`, `attempt_number`,
 `internal`), `non_retryable`, `exception_type`, `exception_class`,
 `message`, `code` і `exception` з необов'язковим `exception.causes`.
 
-Якщо worker activity втрачено, `failure_reason` має значення `lease_expired` або `worker_deregistered`, а `exception_type` — `activity_lease_expired`.
+Якщо worker activity втрачено, `failure_reason` має значення `lease_expired` або `worker_deregistered`, а `exception_type` — `activity_lease_expired`. Для локальної activity `exception_type` — `interrupted`.
 
 ### `ActivityTimedOut` {#activitytimedout}
 

@@ -193,7 +193,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 - **`wait_cancellation_completed`：** 活动收到停止请求。工作流等到活动停止后再开始清理。活动自身的超时不会结束这一等待：如果它的 Worker 已经崩溃，工作流会一直等到其[时间限制](#cleanup-steps)结束，然后不做清理就关闭。如果清理无论如何都必须执行，请使用 `try_cancel`。
 - **`abandon`：** 活动继续运行。如果它还在等待 Worker，也照样会启动。工作流立即开始清理。
 
-工作流正在等待的子工作流也会被取消，除非它的策略是 `abandon`。参见[取消策略](./child-workflows.md#child-cancellation-policy)。在 TypeScript 中，默认策略是 `abandon`。
+工作流正在等待的子工作流也会被取消，除非它的策略是 `abandon`。参见[取消策略](./child-workflows.md#child-cancellation-policy)。
 
 ## 终止 {#terminate}
 
@@ -245,8 +245,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **在 TypeScript 中，已取消的作用域内的屏蔽一结束，** 就用 `return` 或 `throw` 离开该作用域。如果代码继续在作用域内执行，即使给了更多时间，取消也要到下一个步骤之后才会送达。
-- **如果工作流在 `CancellationScopeRequested` 之后停住不动，** 并且历史记录中没有同一作用域的 `CancellationScopeDelivered`，说明还没有 Worker 接手这次取消。
+**如果工作流在 `CancellationScopeRequested` 之后停住不动，** 并且历史记录中没有同一作用域的 `CancellationScopeDelivered`，说明还没有 Worker 接手这次取消。
 
 ### 在作用域内取消整个工作流时 {#cleanup-around-scope}
 
@@ -393,8 +392,6 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
   }
 });
 ```
-
-在作用域内的屏蔽中，请用 `ctx` 启动步骤，而不要用作用域。作用域的步骤会随作用域一起取消，在屏蔽中也是如此。
 
 </TabItem>
 </Tabs>

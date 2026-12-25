@@ -342,9 +342,6 @@ cancelamento dele como `abandon`:
 - **`wait_cancellation_completed`:** O filho é cancelado. O pai continua quando o filho foi encerrado.
 - **`abandon`:** O filho continua rodando. O pai continua imediatamente.
 
-**Em TypeScript, o padrão é `abandon`.** Defina `cancellationPolicy: 'try_cancel'` se o filho
-também tiver de ser cancelado.
-
 Se um cancelamento chega ao filho também depende do que é cancelado:
 
 | O que é cancelado | Um filho com `try_cancel` | Um filho com `abandon` |

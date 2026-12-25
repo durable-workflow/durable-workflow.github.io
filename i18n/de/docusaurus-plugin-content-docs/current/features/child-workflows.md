@@ -359,9 +359,6 @@ seine Abbruchrichtlinie auf `abandon`:
 - **`wait_cancellation_completed`:** Das Kind wird abgebrochen. Der Eltern-Workflow geht weiter, wenn das Kind geschlossen ist.
 - **`abandon`:** Das Kind läuft weiter. Der Eltern-Workflow geht sofort weiter.
 
-**In TypeScript ist `abandon` der Standard.** Setzen Sie `cancellationPolicy: 'try_cancel'`,
-wenn auch das Kind abgebrochen werden soll.
-
 Ob ein Abbruch das Kind erreicht, hängt auch davon ab, was abgebrochen wird:
 
 | Was abgebrochen wird | Ein Kind mit `try_cancel` | Ein Kind mit `abandon` |

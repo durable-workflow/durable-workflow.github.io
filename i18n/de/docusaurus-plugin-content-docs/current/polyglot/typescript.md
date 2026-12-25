@@ -201,7 +201,8 @@ steht nur eine Warnung.
 Wenn ein Schritt entfallen darf, zum Beispiel das Füllen eines Caches, schreiben
 Sie `ctx.activity(warmUpCache, orderId).ignore()`. Es ist nicht sicher, dass er
 läuft: Endet der Workflow vorher, wird der Schritt abgebrochen oder gar nicht
-erst gestartet. Schreiben Sie immer `await` vor einen Schritt, der stattfinden
+erst gestartet. Um einen Kind-Workflow zu starten und ohne sein Ergebnis weiterzumachen,
+schreiben Sie `ctx.child(sendInvoice, { args: [orderId] }).ignore()`. Schreiben Sie immer `await` vor einen Schritt, der stattfinden
 muss, etwa eine letzte Benachrichtigung.
 
 Schreiben Sie `await` auch vor die `async`-Funktionen, die Sie selbst schreiben.

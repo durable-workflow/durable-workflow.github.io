@@ -224,7 +224,6 @@ Jede Aktivität hat in ihren Optionen eine Abbruchrichtlinie:
 
 Ein Kind-Workflow, auf den der Workflow wartet, wird ebenfalls abgebrochen, außer er hat die
 Richtlinie `abandon`. Siehe [Abbruchrichtlinie](./child-workflows.md#child-cancellation-policy).
-In TypeScript ist `abandon` der Standard.
 
 ## Beenden {#terminate}
 
@@ -291,13 +290,9 @@ mehr Zeit, geben Sie sie beim Abbrechen des Bereichs an, bis zu einer Stunde:
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **Verlassen Sie in TypeScript den abgebrochenen Bereich, sobald ein Abbruchschutz
-  darin zu Ende ist,** mit `return` oder `throw`. Läuft der Code im Bereich weiter,
-  kommt der Abbruch erst nach dem nächsten Schritt dort an, auch wenn Sie dem
-  Bereich mehr Zeit gegeben haben.
-- **Bleibt der Workflow nach `CancellationScopeRequested` stehen** und hat seine Historie für
-  denselben Bereich kein `CancellationScopeDelivered`, hat noch kein Worker den Abbruch
-  übernommen.
+**Bleibt der Workflow nach `CancellationScopeRequested` stehen** und hat seine Historie für
+denselben Bereich kein `CancellationScopeDelivered`, hat noch kein Worker den Abbruch
+übernommen.
 
 ### Wenn der ganze Workflow innerhalb eines Bereichs abgebrochen wird {#cleanup-around-scope}
 
@@ -447,9 +442,6 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
   }
 });
 ```
-
-Starten Sie in einem Abbruchschutz innerhalb eines Bereichs die Schritte mit `ctx`, nicht mit
-dem Bereich. Ein Schritt des Bereichs wird mit ihm abgebrochen, auch im Abbruchschutz.
 
 </TabItem>
 </Tabs>

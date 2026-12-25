@@ -243,7 +243,7 @@ Go、PHP、Python の SDK は、[これらの変数](./polyglot/sdk-environment.
 
 ### 作業を失わずに Worker を止める {#sdk-worker-pod-shutdown}
 
-Docker と Kubernetes は SIGTERM を送り、しばらく待ってからコンテナを強制終了します。シグナルを受けた Worker は新しいタスクを求めず、実行中のタスクをローカルアクティビティも含めて終わらせます。すでにその Worker へ向かっていたタスクは失われません。その Worker が実行するか、別の Worker が受け取ります。TypeScript では、別の Worker が受け取るのは、この Worker が終了した後です。
+Docker と Kubernetes は SIGTERM を送り、しばらく待ってからコンテナを強制終了します。シグナルを受けた Worker は新しいタスクを求めず、実行中のタスクをローカルアクティビティも含めて終わらせます。すでにその Worker へ向かっていたタスクは失われません。その Worker が実行するか、別の Worker が受け取ります。
 
 | SDK | すること | 終わらせるための時間（既定値） |
 | --- | --- | --- |

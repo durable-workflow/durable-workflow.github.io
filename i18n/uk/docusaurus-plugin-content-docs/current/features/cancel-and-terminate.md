@@ -222,7 +222,6 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 Дочірній workflow, на який чекає workflow, теж скасовується, якщо він не має політики
 `abandon`. Див. [Політика скасування](./child-workflows.md#child-cancellation-policy).
-У TypeScript типовою є `abandon`.
 
 ## Примусове завершення {#terminate}
 
@@ -284,11 +283,8 @@ workflow](./child-workflows.md#parent-close-policy).
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **У TypeScript виходьте зі скасованої області, щойно щит у ній завершиться,**
-  через `return` або `throw`. Якщо код продовжить роботу в області, скасування
-  надійде лише після наступного кроку, навіть якщо ви дали області більше часу.
-- **Якщо workflow стоїть після `CancellationScopeRequested`,** а в його історії немає
-  `CancellationScopeDelivered` для тієї самої області, жоден worker ще не взявся за скасування.
+**Якщо workflow стоїть після `CancellationScopeRequested`,** а в його історії немає
+`CancellationScopeDelivered` для тієї самої області, жоден worker ще не взявся за скасування.
 
 ### Коли весь workflow скасовано всередині області {#cleanup-around-scope}
 
@@ -438,9 +434,6 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
   }
 });
 ```
-
-У щиті всередині області запускайте кроки через `ctx`, а не через область. Крок області
-скасовується разом із нею, навіть у щиті.
 
 </TabItem>
 </Tabs>

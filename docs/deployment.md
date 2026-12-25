@@ -284,7 +284,6 @@ TypeScript, your program reads them. A worker has no HTTP port, so it has no hea
 Docker and Kubernetes send SIGTERM, wait, and then kill the container. When the signal arrives,
 the worker asks for no new tasks and finishes the running ones, with their local activities. A
 task that was already on its way isn't lost: this worker still does it, or another one gets it.
-With TypeScript, the other one gets it only after this worker has ended.
 
 | SDK | What you do | Time to finish, by default |
 | --- | --- | --- |

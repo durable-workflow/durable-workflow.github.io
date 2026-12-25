@@ -1,5 +1,5 @@
 {
-  "server_version": "3.79.0",
+  "server_version": "3.80.0",
   "settings": [
     "DW_ACTIVITY_FAILURE_CAUSES_ENABLED",
     "DW_ACTIVITY_TASK_TIMEOUT",
