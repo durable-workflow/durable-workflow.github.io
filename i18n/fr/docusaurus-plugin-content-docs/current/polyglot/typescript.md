@@ -178,13 +178,9 @@ dans le même ordre. Dans un workflow, écrivez :
 | `Date.now()`, `new Date()` | `ctx.now()` |
 | `Math.random()`, `crypto.randomUUID()` | `await ctx.sideEffect(() => …)` |
 | `setTimeout` | `await ctx.sleep(…)` |
+| `Promise.all`, `Promise.allSettled` | `ctx.all`, `ctx.allSettled` |
+| `Promise.race`, `Promise.any` | `ctx.race`, `ctx.any` |
 | `fetch`, des fichiers, une base de données | une activité |
-
-`Promise.all`, `Promise.allSettled`, `Promise.race` et `Promise.any` fonctionnent
-avec des étapes, et chaque branche peut en contenir plusieurs. Utilisez `ctx.all`
-ou `ctx.race` si vous attendez une condition, si les autres étapes doivent être
-annulées quand l’une échoue, ou si l’historique doit indiquer quelle étape a
-gagné.
 
 Avant de changer les étapes d’un workflow qui a des exécutions ouvertes, lisez
 [Modifier un workflow pendant que des exécutions sont
@@ -203,8 +199,7 @@ peut-être, et le journal ne contient qu’un avertissement.
 Si une étape peut être omise, par exemple le remplissage d’un cache, écrivez
 `ctx.activity(warmUpCache, orderId).ignore()`. Son exécution n’est pas certaine :
 si le workflow se termine avant, l’étape est annulée ou ne démarre jamais.
-Pour démarrer un workflow enfant et continuer sans son résultat, écrivez
-`ctx.child(sendInvoice, { args: [orderId] }).ignore()`. Placez toujours `await` devant une étape qui doit avoir lieu, comme une dernière
+Placez toujours `await` devant une étape qui doit avoir lieu, comme une dernière
 notification.
 
 Placez aussi `await` devant les fonctions `async` que vous écrivez vous-même. Si

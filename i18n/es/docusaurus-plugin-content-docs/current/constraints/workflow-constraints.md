@@ -103,11 +103,12 @@ Rust](../polyglot/rust.md#rust-determinism-rules).
 | `Date.now()`, `new Date()` | `ctx.now()` |
 | `setTimeout` | `ctx.sleep()`, `ctx.condition()` |
 | `Math.random()`, `crypto.randomUUID()` | `ctx.sideEffect()` |
+| `Promise.all()`, `Promise.race()` sobre llamadas durables | `ctx.all()`, `ctx.race()`, `ctx.any()`, `ctx.allSettled()` |
 
-`Promise.all()`, `Promise.allSettled()`, `Promise.race()` y `Promise.any()`
-funcionan con llamadas durables. Una condición necesita `ctx.all()` o
-`ctx.race()`. El código de workflow se ejecuta sin sandbox; consulta [Definir
-workflows y actividades](../polyglot/typescript.md#define).
+El worker rechaza con `ungrouped_concurrent_await` una tarea que espera dos o
+más llamadas durables mediante `Promise.all()` o `Promise.race()`. El código de
+workflow se ejecuta sin sandbox; consulta [Definir workflows y
+actividades](../polyglot/typescript.md#define).
 
 </TabItem>
 </Tabs>

@@ -102,10 +102,11 @@ workflow](https://php.durable-workflow.com/build/workflows-activities/#read-repl
 | `Date.now()`, `new Date()` | `ctx.now()` |
 | `setTimeout` | `ctx.sleep()`, `ctx.condition()` |
 | `Math.random()`, `crypto.randomUUID()` | `ctx.sideEffect()` |
+| `Promise.all()`, `Promise.race()` для durable викликів | `ctx.all()`, `ctx.race()`, `ctx.any()`, `ctx.allSettled()` |
 
-`Promise.all()`, `Promise.allSettled()`, `Promise.race()` і `Promise.any()`
-працюють із durable викликами. Для умови потрібен `ctx.all()` або `ctx.race()`.
-Код workflow працює без пісочниці; див. [Визначення workflows і
+Task, який чекає на два або більше durable викликів через `Promise.all()` чи
+`Promise.race()`, worker відхиляє з `ungrouped_concurrent_await`. Код workflow
+працює без пісочниці; див. [Визначення workflows і
 activities](../polyglot/typescript.md#define).
 
 </TabItem>

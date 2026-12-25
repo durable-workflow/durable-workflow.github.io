@@ -156,9 +156,9 @@ test('an order gets its label', async () => {
 | `Date.now()`, `new Date()` | `ctx.now()` |
 | `Math.random()`, `crypto.randomUUID()` | `await ctx.sideEffect(() => …)` |
 | `setTimeout` | `await ctx.sleep(…)` |
+| `Promise.all`, `Promise.allSettled` | `ctx.all`, `ctx.allSettled` |
+| `Promise.race`, `Promise.any` | `ctx.race`, `ctx.any` |
 | `fetch`、ファイル、データベース | アクティビティ |
-
-`Promise.all`、`Promise.allSettled`、`Promise.race`、`Promise.any` はステップに対して使え、それぞれの分岐に複数のステップを含められます。条件を待つ場合、一つが失敗したときに残りのステップをキャンセルしたい場合、どのステップが先に終わったかを履歴に残したい場合は、`ctx.all` か `ctx.race` を使ってください。
 
 開いている実行があるワークフローのステップを変更する前に、[実行が開いている間にワークフローを変更する](../features/versioning.md)を読んでください。
 
@@ -166,7 +166,7 @@ test('an order gets its label', async () => {
 
 `await` のないステップの直後にワークフローが終了すると、そのステップはもう実行できません。この場合、SDK はワークフロータスクを失敗させ、Worker のログにそのステップと行が示されます。コードを直して Worker を再起動すると、実行は続行します。`` `Hello ${name}` `` のように、ステップの Promise を結果であるかのように使った場合も同じです。`await` を忘れたステップの後でワークフローが別の処理を待つ場合は、そのステップが実行されることもあり、ログには警告だけが残ります。
 
-キャッシュの準備のように、省略されてもよいステップには、`ctx.activity(warmUpCache, orderId).ignore()` と書きます。このステップは必ず実行されるとは限りません。ワークフローが先に終了すると、ステップはキャンセルされるか、開始されないままになります。子ワークフローを開始し、その結果を待たずに先へ進むには、`ctx.child(sendInvoice, { args: [orderId] }).ignore()` と書きます。最後の通知など、必ず実行する必要があるステップには、常に `await` を付けてください。
+キャッシュの準備のように、省略されてもよいステップには、`ctx.activity(warmUpCache, orderId).ignore()` と書きます。このステップは必ず実行されるとは限りません。ワークフローが先に終了すると、ステップはキャンセルされるか、開始されないままになります。最後の通知など、必ず実行する必要があるステップには、常に `await` を付けてください。
 
 自分で書いた `async` 関数にも `await` を付けてください。関数が失敗し、そのエラーがどこでも処理されないと、ワークフロータスクは失敗し、Worker はエラーをログに記録します。
 

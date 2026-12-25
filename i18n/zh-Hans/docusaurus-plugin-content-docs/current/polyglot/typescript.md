@@ -156,9 +156,9 @@ test('an order gets its label', async () => {
 | `Date.now()`, `new Date()` | `ctx.now()` |
 | `Math.random()`, `crypto.randomUUID()` | `await ctx.sideEffect(() => …)` |
 | `setTimeout` | `await ctx.sleep(…)` |
+| `Promise.all`, `Promise.allSettled` | `ctx.all`, `ctx.allSettled` |
+| `Promise.race`, `Promise.any` | `ctx.race`, `ctx.any` |
 | `fetch`、文件、数据库 | 活动 |
-
-`Promise.all`、`Promise.allSettled`、`Promise.race` 和 `Promise.any` 可用于步骤，每个分支可以包含多个步骤。如果要等待条件、要在某个步骤失败时取消其他步骤，或者要在历史中记录哪个步骤胜出，请使用 `ctx.all` 或 `ctx.race`。
 
 如果工作流有未关闭的运行，在更改其步骤之前，请阅读[在运行未关闭时修改工作流](../features/versioning.md)。
 
@@ -166,7 +166,7 @@ test('an order gets its label', async () => {
 
 如果工作流在一个没有 `await` 的步骤之后立即结束，该步骤就无法再运行。这时 SDK 会让工作流任务失败，Worker 的日志会指出该步骤及其所在的行。修正代码并重启 Worker 后，运行就会继续。如果你把步骤的 Promise 当作结果使用，例如 `` `Hello ${name}` ``，也会发生同样的情况。如果工作流在被遗漏的步骤之后还等待了其他操作，该步骤可能会运行，日志中只会有一条警告。
 
-如果某个步骤可以省略，例如填充缓存，请写 `ctx.activity(warmUpCache, orderId).ignore()`。它不一定会运行：如果工作流先结束，该步骤会被取消，或者根本不会启动。要启动子工作流并且不等待其结果就继续，请写 `ctx.child(sendInvoice, { args: [orderId] }).ignore()`。对于必须执行的步骤，例如最后的通知，请始终使用 `await`。
+如果某个步骤可以省略，例如填充缓存，请写 `ctx.activity(warmUpCache, orderId).ignore()`。它不一定会运行：如果工作流先结束，该步骤会被取消，或者根本不会启动。对于必须执行的步骤，例如最后的通知，请始终使用 `await`。
 
 对你自己编写的 `async` 函数也要使用 `await`。如果某个函数失败而其错误没有得到处理，工作流任务就会失败，Worker 会将该错误记入日志。
 

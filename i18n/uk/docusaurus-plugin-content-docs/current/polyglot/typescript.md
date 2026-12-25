@@ -176,12 +176,9 @@ workflow пишіть:
 | `Date.now()`, `new Date()` | `ctx.now()` |
 | `Math.random()`, `crypto.randomUUID()` | `await ctx.sideEffect(() => …)` |
 | `setTimeout` | `await ctx.sleep(…)` |
+| `Promise.all`, `Promise.allSettled` | `ctx.all`, `ctx.allSettled` |
+| `Promise.race`, `Promise.any` | `ctx.race`, `ctx.any` |
 | `fetch`, файли, база даних | activity |
-
-`Promise.all`, `Promise.allSettled`, `Promise.race` і `Promise.any` працюють із
-кроками, і кожна гілка може мати їх кілька. Використовуйте `ctx.all` або
-`ctx.race`, якщо чекаєте на умову, якщо після помилки одного кроку решту треба
-скасувати або якщо в історії має бути видно, який крок переміг.
 
 Перш ніж змінювати кроки workflow, який має відкриті запуски, прочитайте [Зміна
 workflow, поки запуски відкриті](../features/versioning.md).
@@ -198,9 +195,7 @@ workflow, поки запуски відкриті](../features/versioning.md).
 Якщо крок можна пропустити, наприклад заповнення кешу, напишіть
 `ctx.activity(warmUpCache, orderId).ignore()`. Немає певності, що він
 виконається: якщо workflow завершиться раніше, крок буде скасовано або він
-узагалі не почнеться. Щоб запустити дочірній workflow і
-продовжити без його результату, напишіть
-`ctx.child(sendInvoice, { args: [orderId] }).ignore()`. Завжди ставте `await` перед кроком, який має відбутися,
+узагалі не почнеться. Завжди ставте `await` перед кроком, який має відбутися,
 як-от останнє сповіщення.
 
 Ставте `await` і перед функціями `async`, які ви пишете самі. Якщо одна з них

@@ -219,7 +219,7 @@ d’annulation.
 Chaque activité a une politique d’annulation dans ses options :
 
 - **`try_cancel` (par défaut):** L’activité est priée de s’arrêter. Le workflow commence son nettoyage tout de suite.
-- **`wait_cancellation_completed`:** L’activité est priée de s’arrêter. Le workflow attend que l’activité se soit arrêtée, puis commence son nettoyage.
+- **`wait_cancellation_completed`:** L’activité est priée de s’arrêter. Le workflow attend que l’activité se soit arrêtée, puis commence son nettoyage. Les délais d’expiration de l’activité ne mettent pas fin à cette attente : si son worker est mort, le workflow attend la fin de sa [limite de temps](#cleanup-steps) et se ferme sans nettoyage. Utilisez `try_cancel` si le nettoyage doit s’exécuter dans tous les cas.
 - **`abandon`:** L’activité continue. Si elle attend encore un worker, elle démarre quand même. Le workflow commence son nettoyage tout de suite.
 
 Un workflow enfant que le workflow attend est annulé aussi, sauf s’il a la politique

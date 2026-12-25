@@ -217,7 +217,7 @@ cancelamento.
 Cada atividade tem uma política de cancelamento nas opções:
 
 - **`try_cancel` (padrão):** A atividade recebe o pedido para parar. O workflow começa a limpeza imediatamente.
-- **`wait_cancellation_completed`:** A atividade recebe o pedido para parar. O workflow espera a atividade parar e então começa a limpeza.
+- **`wait_cancellation_completed`:** A atividade recebe o pedido para parar. O workflow espera a atividade parar e então começa a limpeza. Os timeouts da própria atividade não encerram essa espera: se o worker dela morreu, o workflow espera até o fim do seu [limite de tempo](#cleanup-steps) e é fechado sem limpeza. Use `try_cancel` se a limpeza precisa ser executada em qualquer caso.
 - **`abandon`:** A atividade continua. Se ainda espera por um worker, começa mesmo assim. O workflow começa a limpeza imediatamente.
 
 Um workflow filho pelo qual o workflow espera também é cancelado, a menos que tenha a política

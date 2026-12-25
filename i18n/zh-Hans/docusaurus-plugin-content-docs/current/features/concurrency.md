@@ -26,9 +26,9 @@ import TabItem from '@theme/TabItem';
 - **选择**同时启动其中两个，并以先完成的那个恢复执行，另一个则继续运行，
   直到工作流代码等待或取消它。
 
-普通的语言级并发，例如对持久调用使用 goroutine 或 `asyncio.gather`，不是重放安全的：
-调用进入历史的顺序会取决于时序。请改用 SDK 的组合器。TypeScript SDK 是例外：
-[`Promise.all` 可用于持久调用](../polyglot/typescript.md#define)，因为 SDK 会按记录的顺序重放它们的结果。
+普通的语言级并发，例如对持久调用使用 goroutine、`Promise.all` 或
+`asyncio.gather`，不是重放安全的：调用进入历史的顺序会取决于时序。
+请改用 SDK 的组合器；TypeScript SDK 会拒绝对持久调用使用 `Promise.all`。
 
 ## Server 记录什么 {#what-the-server-records}
 

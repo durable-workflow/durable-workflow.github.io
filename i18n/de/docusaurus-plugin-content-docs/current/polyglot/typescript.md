@@ -180,13 +180,9 @@ derselben Reihenfolge machen. Schreiben Sie in einem Workflow:
 | `Date.now()`, `new Date()` | `ctx.now()` |
 | `Math.random()`, `crypto.randomUUID()` | `await ctx.sideEffect(() => …)` |
 | `setTimeout` | `await ctx.sleep(…)` |
+| `Promise.all`, `Promise.allSettled` | `ctx.all`, `ctx.allSettled` |
+| `Promise.race`, `Promise.any` | `ctx.race`, `ctx.any` |
 | `fetch`, Dateien, einer Datenbank | eine Aktivität |
-
-`Promise.all`, `Promise.allSettled`, `Promise.race` und `Promise.any`
-funktionieren mit Schritten, und jeder Zweig kann mehrere davon haben. Nehmen
-Sie `ctx.all` oder `ctx.race`, wenn Sie auf eine Bedingung warten, wenn beim
-Fehlschlag eines Schritts die anderen abgebrochen werden sollen oder wenn in der
-Historie stehen soll, welcher Schritt gewonnen hat.
 
 Bevor Sie die Schritte eines Workflows ändern, der offene Läufe hat, lesen Sie
 [Einen Workflow ändern, während Läufe offen sind](../features/versioning.md).
@@ -205,8 +201,7 @@ steht nur eine Warnung.
 Wenn ein Schritt entfallen darf, zum Beispiel das Füllen eines Caches, schreiben
 Sie `ctx.activity(warmUpCache, orderId).ignore()`. Es ist nicht sicher, dass er
 läuft: Endet der Workflow vorher, wird der Schritt abgebrochen oder gar nicht
-erst gestartet. Um einen Kind-Workflow zu starten und ohne sein Ergebnis weiterzumachen,
-schreiben Sie `ctx.child(sendInvoice, { args: [orderId] }).ignore()`. Schreiben Sie immer `await` vor einen Schritt, der stattfinden
+erst gestartet. Schreiben Sie immer `await` vor einen Schritt, der stattfinden
 muss, etwa eine letzte Benachrichtigung.
 
 Schreiben Sie `await` auch vor die `async`-Funktionen, die Sie selbst schreiben.

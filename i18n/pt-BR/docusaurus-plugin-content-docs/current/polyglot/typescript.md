@@ -176,12 +176,9 @@ ordem. Em um workflow, escreva:
 | `Date.now()`, `new Date()` | `ctx.now()` |
 | `Math.random()`, `crypto.randomUUID()` | `await ctx.sideEffect(() => …)` |
 | `setTimeout` | `await ctx.sleep(…)` |
+| `Promise.all`, `Promise.allSettled` | `ctx.all`, `ctx.allSettled` |
+| `Promise.race`, `Promise.any` | `ctx.race`, `ctx.any` |
 | `fetch`, arquivos, um banco de dados | uma atividade |
-
-`Promise.all`, `Promise.allSettled`, `Promise.race` e `Promise.any` funcionam com
-etapas, e cada ramo pode ter várias. Use `ctx.all` ou `ctx.race` se você espera uma
-condição, se as outras etapas devem ser canceladas quando uma falha ou se o
-histórico deve dizer qual etapa venceu.
 
 Antes de mudar as etapas de um workflow que tem execuções abertas, leia [Alterar
 um workflow com execuções abertas](../features/versioning.md).
@@ -199,8 +196,7 @@ um aviso.
 Se uma etapa pode ser omitida, por exemplo preencher um cache, escreva
 `ctx.activity(warmUpCache, orderId).ignore()`. Não é certo que ela seja
 executada: se o workflow terminar antes, a etapa é cancelada ou nem chega a
-começar. Para iniciar um workflow filho e continuar sem o resultado dele, escreva
-`ctx.child(sendInvoice, { args: [orderId] }).ignore()`. Use sempre `await` em uma etapa que precisa acontecer, como uma última
+começar. Use sempre `await` em uma etapa que precisa acontecer, como uma última
 notificação.
 
 Use `await` também nas funções `async` que você mesmo escreve. Se uma falhar e

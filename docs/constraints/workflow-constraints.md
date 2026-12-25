@@ -101,10 +101,11 @@ See [Rust determinism rules](../polyglot/rust.md#rust-determinism-rules).
 | `Date.now()`, `new Date()` | `ctx.now()` |
 | `setTimeout` | `ctx.sleep()`, `ctx.condition()` |
 | `Math.random()`, `crypto.randomUUID()` | `ctx.sideEffect()` |
+| `Promise.all()`, `Promise.race()` over durable calls | `ctx.all()`, `ctx.race()`, `ctx.any()`, `ctx.allSettled()` |
 
-`Promise.all()`, `Promise.allSettled()`, `Promise.race()` and `Promise.any()` work
-over durable calls. A condition needs `ctx.all()` or `ctx.race()`. Workflow code
-runs without a sandbox; see [Define workflows and activities](../polyglot/typescript.md#define).
+The worker refuses a task that waits on two or more durable calls through
+`Promise.all()` or `Promise.race()` with `ungrouped_concurrent_await`. Workflow
+code runs without a sandbox; see [Define workflows and activities](../polyglot/typescript.md#define).
 
 </TabItem>
 </Tabs>

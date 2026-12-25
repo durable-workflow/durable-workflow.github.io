@@ -219,7 +219,7 @@ de cancelación.
 Cada actividad tiene una política de cancelación en sus opciones:
 
 - **`try_cancel` (predeterminada):** La actividad recibe la petición de detenerse. El workflow empieza su limpieza de inmediato.
-- **`wait_cancellation_completed`:** La actividad recibe la petición de detenerse. El workflow espera a que la actividad se haya detenido y luego empieza su limpieza.
+- **`wait_cancellation_completed`:** La actividad recibe la petición de detenerse. El workflow espera a que la actividad se haya detenido y luego empieza su limpieza. Los timeouts de la actividad no terminan esta espera: si su worker ha muerto, el workflow espera hasta que se agota su [límite de tiempo](#cleanup-steps) y se cierra sin limpieza. Usa `try_cancel` si la limpieza debe ejecutarse en todo caso.
 - **`abandon`:** La actividad sigue. Si todavía espera a un worker, se inicia igualmente. El workflow empieza su limpieza de inmediato.
 
 Un workflow hijo al que espera el workflow también se cancela, salvo que tenga la política

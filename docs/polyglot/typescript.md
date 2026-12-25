@@ -167,11 +167,9 @@ take the same steps in the same order. In a workflow, write:
 | `Date.now()`, `new Date()` | `ctx.now()` |
 | `Math.random()`, `crypto.randomUUID()` | `await ctx.sideEffect(() => …)` |
 | `setTimeout` | `await ctx.sleep(…)` |
+| `Promise.all`, `Promise.allSettled` | `ctx.all`, `ctx.allSettled` |
+| `Promise.race`, `Promise.any` | `ctx.race`, `ctx.any` |
 | `fetch`, files, a database | an activity |
-
-`Promise.all`, `Promise.allSettled`, `Promise.race` and `Promise.any` work over steps, and each branch can have
-several of them. Use `ctx.all` or `ctx.race` if you wait for a condition, if the other steps should be cancelled
-when one fails, or if history should say which step won.
 
 Before you change the steps of a workflow that has open runs, read [Versioning](../features/versioning.md).
 
@@ -183,8 +181,7 @@ The same happens when you use a step's promise as if it were the result, as in `
 awaits something else after the forgotten step, the step may run, and the log only has a warning.
 
 If a step may be left out, for example filling a cache, write `ctx.activity(warmUpCache, orderId).ignore()`. It isn't
-certain to run: if the workflow ends first, the step is cancelled or never starts. To start a child workflow and go
-on without its result, write `ctx.child(sendInvoice, { args: [orderId] }).ignore()`. Always `await` a step that has to
+certain to run: if the workflow ends first, the step is cancelled or never starts. Always `await` a step that has to
 happen, such as a last notification.
 
 Also `await` the `async` functions that you write yourself. If one fails and nothing handles its error, the workflow

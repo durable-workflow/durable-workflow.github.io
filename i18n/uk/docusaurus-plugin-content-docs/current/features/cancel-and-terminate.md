@@ -217,7 +217,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 Кожна activity має у своїх параметрах політику скасування:
 
 - **`try_cancel` (типово):** Activity отримує прохання зупинитися. Workflow одразу починає очищення.
-- **`wait_cancellation_completed`:** Activity отримує прохання зупинитися. Workflow чекає, доки activity зупиниться, а потім починає очищення.
+- **`wait_cancellation_completed`:** Activity отримує прохання зупинитися. Workflow чекає, доки activity зупиниться, а потім починає очищення. Власні тайм-аути activity не завершують це очікування: якщо її worker аварійно завершився, workflow чекає, доки вийде його [обмеження часу](#cleanup-steps), і закривається без очищення. Використовуйте `try_cancel`, якщо очищення має виконатися за будь-яких умов.
 - **`abandon`:** Activity продовжується. Якщо вона ще чекає на worker, то все одно запуститься. Workflow одразу починає очищення.
 
 Дочірній workflow, на який чекає workflow, теж скасовується, якщо він не має політики
