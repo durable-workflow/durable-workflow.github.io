@@ -43,9 +43,9 @@ Server in einer Transaktion Folgendes aus:
 - Er setzt die Zeit des letzten Heartbeats des Versuchs;
 - er erneuert die Lease des Versuchs und die Lease seines Tasks für den
   Aktivitäts-Task-Timeout, standardmäßig 300 Sekunden
-  (`DW_ACTIVITY_TASK_TIMEOUT`). Während der Lauf nach einer Abbruchanforderung
-  aufräumt, dauert jede Erneuerung höchstens 10 Sekunden und reicht nie über die
-  Aufräumfrist hinaus;
+  (`DW_ACTIVITY_TASK_TIMEOUT`). Hat ein Worker die Aktivität erst nach dem
+  Abbruch des Laufs übernommen, etwa als Schritt des Aufräumens, dauert jede
+  Erneuerung höchstens 60 Sekunden und reicht nie über die Aufräumfrist hinaus;
 - er verschiebt die Heartbeat-Frist auf den Zeitpunkt, zu dem er den Heartbeat
   aufzeichnet, plus den `heartbeat_timeout` der Aktivität;
 - er zeichnet ein `ActivityHeartbeatRecorded`-Ereignis mit dem Versuch, der

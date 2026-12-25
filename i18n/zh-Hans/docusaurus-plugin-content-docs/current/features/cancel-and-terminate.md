@@ -193,9 +193,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 | --- | --- | --- |
 | `try_cancel`（默认） | 收到停止请求 | 立即开始清理 |
 | `wait_cancellation_completed` | 收到停止请求 | 等到活动停止后再开始清理 |
-| `abandon` | 继续运行 | 立即开始清理 |
+| `abandon` | 继续运行。如果它还在等待 Worker，也照样会启动 | 立即开始清理 |
 
-子工作流有[自己的策略](./child-workflows.md#child-cancellation-policy)。
+工作流正在等待的子工作流也会被取消，除非它的策略是 `abandon`。参见[取消策略](./child-workflows.md#child-cancellation-policy)。
 
 ## 终止 {#terminate}
 
@@ -226,18 +226,18 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 - 工作流在作用域内等待的步骤会以错误的形式收到取消。请在作用域之外捕获它，然后继续。
 - 不要在已取消的作用域内启动新步骤。请在作用域之后执行清理。
-- 已取消的作用域必须在 30 秒内结束，除非你[给它更多时间](#scope-time-limit)。
+- 已取消的作用域中的子工作流有 30 秒的清理时间，除非你[给它们更多时间](#scope-time-limit)。
 - 取消一个作用域也会取消其内部的作用域，但受屏蔽的作用域除外。
 - 更新处理器可以取消工作流正在其中等待的作用域。
 
-### 给已取消的作用域足够的时间 {#scope-time-limit}
+### 作用域的清理时间 {#scope-time-limit}
 
-工作流取消一个作用域时，取消必须在 30 秒内送达工作流。否则工作流会卡住，并一直处于打开状态。可以从它的历史记录看出来：其中有 `CancellationScopeRequested`，但没有 `CancellationScopeDelivered`。以下情况会导致这一问题：
+已取消的作用域有 30 秒的清理时间。它从某个 Worker 接手取消时开始计算，因此此前有多长时间没有 Worker 在运行并不重要。它限制两件事：
 
-- 作用域取消后，有 30 秒没有任何 Worker 在运行。
-- 作用域内的屏蔽打开时间超过 30 秒。
+- **作用域中子工作流的清理。** 超过这段时间后，Server 会关闭该子工作流。
+- **对使用 `wait_cancellation_completed` 的活动的等待。** 超过这段时间后，即使活动还没有停止，工作流也会继续。
 
-因此，请在取消作用域时给它更多时间，最长一小时：
+你自己的清理步骤可以用更长的时间。如果子工作流或活动需要更多时间，请在取消作用域时指定，最长一小时：
 
 | | 取消作用域并给出五分钟 |
 | --- | --- |
@@ -248,10 +248,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
 - **在 Python 中，作用域内的屏蔽挡不住这种取消。** 屏蔽内的步骤会被停止。请改为在作用域之后执行清理。
-- **在 TypeScript 中，已取消的作用域内的屏蔽一结束，** 就用 `return` 或 `throw` 离开该作用域。如果代码继续在作用域内执行，即使给了更多时间，取消也要到下一个步骤之后才会送达。
-- **如果工作流已经卡住，** 请用 Terminate 终止它，并手动完成剩余的清理。此时再取消它，不会启动清理。
-
-取消整个工作流没有这个限制。
+- **如果工作流在 `CancellationScopeRequested` 之后停住不动，** 并且历史记录中没有同一作用域的 `CancellationScopeDelivered`，说明还没有 Worker 接手这次取消。如果有 Worker 在运行，请[升级 Server 和 Worker](../compatibility.md#after-server-3-79)。
 
 ### 在作用域内取消整个工作流时 {#cleanup-around-scope}
 
@@ -399,12 +396,26 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
-在作用域内的屏蔽中，请用 `ctx` 启动步骤，而不要用作用域。作用域的步骤会随作用域一起取消，在屏蔽中也是如此。
-
 </TabItem>
 </Tabs>
 
 在 Go 中，屏蔽就是第二个设置了 `Shielded: true` 的作用域。
+
+### 如果屏蔽已经打开 {#open-shield}
+
+如果工作流在屏蔽内时被取消，例如正在失败之后撤销各个步骤，那么屏蔽内的步骤会先执行完。对于屏蔽内还没有任何 Worker 启动的步骤：
+
+- **在 Go 中，** 它可以随时启动。
+- **在 PHP、Python、Rust 和 TypeScript 中，** 它会等到工作流对取消作出响应为止。这大约需要两秒，或者要等到有空闲的 Worker 来处理。
+
+如果某个步骤必须在那里立即启动，请把它放进受屏蔽的作用域：
+
+| | 受屏蔽的作用域 |
+| --- | --- |
+| PHP | `$context->cancellationScope($body, shieldParent: true)` |
+| Python | `yield from ctx.cancellation_scope(body, shield_parent=True)` |
+| Rust | `ctx.cancellation_scope(true, body).await` |
+| TypeScript | `ctx.cancellationScope(body, { shieldParent: true })` |
 
 ## 查看已取消的工作流 {#status-and-history}
 

@@ -57,7 +57,7 @@ For a **parallel group**, the Server:
 | Failure policy | When a member fails |
 | --- | --- |
 | No policy, or `propagate` | The workflow wakes with the first recorded failure. The other members keep running. |
-| `cancel_remaining` | The Server cancels the open members, then wakes the workflow with the first failure. A member whose cancellation policy is `wait_cancellation_completed` can't join such a group. |
+| `cancel_remaining` | The Server cancels the open members, then wakes the workflow with the first failure. An activity or child workflow with the cancellation policy `abandon` keeps running. A member whose cancellation policy is `wait_cancellation_completed` can't join such a group. |
 | `settle` | The workflow wakes once every member has an outcome, and gets each member's result or failure in member order. |
 
 An explicit policy is recorded in `parallel_group_policy` and is part of the

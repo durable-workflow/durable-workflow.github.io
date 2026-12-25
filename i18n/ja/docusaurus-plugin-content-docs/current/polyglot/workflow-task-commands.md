@@ -21,7 +21,7 @@ Worker は `POST /api/worker/workflow-tasks/{task_id}/complete` とコマンド�
 
 ## Server が完了を読む方法 {#how-the-server-reads-a-completion}
 
-Native Server は、何かを変更する前に完了全体を検査します。拒否された完了は何も記録せず、タスクは Worker にリースされたままです。
+Native Server は、何かを変更する前に完了全体を検査します。拒否された完了は何も記録せず、タスクは Worker にリースされたままです。例外が一つあります。`422` が `commands` のフィールドだけを挙げている場合、何度繰り返しても有効になりません。そのとき Server は、拒否したコマンドより前の、最後に終わったローカルアクティビティまでのコマンドを記録し、拒否の文を付けて[実行をブロック状態にします](../monitoring.md#invalid-step)。Worker は、ほかの拒否の後と同じように `fail` ルートで失敗したタスクを報告します。次の試行までの間隔はだんだん長くなります。
 
 1. **フィールドの規則。** Server は最上位のフィールドと、各コマンドのフィールドの型と範囲を検査します。失敗すると `422` と `reason: "validation_failed"`、およびフィールドをキーとする `errors` オブジェクト（たとえば `commands.0.delay_seconds`）を返します。整数フィールドは `"7"` のような数字の文字列も受け入れます。
 2. **フィールドの範囲。** 別のコマンドに属するフィールドは `422` で拒否されます。たとえば `schedule_activity` の `timeout_seconds` や `start_timer` の `retry_policy` です。メッセージはそのフィールドを受け取るコマンドを示します。
@@ -130,7 +130,7 @@ Worker がタスクを処理している間に、Worker が知らないままキ
 | `queue` | 最大191文字の string | いいえ | 子のタスクキュー。既定は親のもの。 |
 | `payload_codec` | `avro` | いいえ | ほかの値は `422 invalid_child_payload_codec`。 |
 | `parent_close_policy` | `abandon`、`request_cancellation` または `terminate` | いいえ | 親が閉じたときに子がどうなるか。既定は `abandon`。 |
-| `cancellation_policy` | `try_cancel`、`wait_cancellation_completed` または `abandon` | いいえ | 親のキャンセルが子にどう届くか。既定は `abandon`。 |
+| `cancellation_policy` | `try_cancel`、`wait_cancellation_completed` または `abandon` | いいえ | 親のキャンセルが子にどう届くか。既定は `abandon`。プログラムがポリシーを指定しない場合、SDK は `try_cancel` を送ります。 |
 | `retry_policy` | object | いいえ | `schedule_activity` と同じ形式。再試行は子の実行が失敗した後に行われる。 |
 | `execution_timeout_seconds` | 1以上の整数 | いいえ | 子の実行全体の上限。 |
 | `run_timeout_seconds` | 1以上の整数 | いいえ | 子の1回の実行の上限。`execution_timeout_seconds` を超えてはならない。 |
@@ -470,7 +470,9 @@ Server は受け入れるメンバーの組を、2要素のリストのリスト
 | `deliver` | `prepare` と同じフィールド | `CancellationScopeDelivered` と、メンバーのキャンセル（`ActivityCancelled`、`TimerCancelled`、`SignalWaitCancelled`、`ConditionWaitCancelled`、`ChildCancellationRequested`）。準備なしでは `cancellation_scope_delivery_not_prepared` で拒否される。 |
 | `checkpoint` | 完了の本文に `checkpoint_id`（最大255文字）と `start_sequence` を加えたもの | 同じクレームのまま、それを終了せずにコマンドを適用する。`record_local_activity` は受け付け、待機は `resolve_condition_wait` と一緒の場合だけ受け付ける。終了コマンド、`cancel_selection_operation`、`request_scope_cancellation`、`signal_external_workflow`、`start_service_operation`、`await: "started"` の `start_child_workflow` は拒否される。 |
 
-アクティビティが停止を確認するのを待つ配信は、アクティビティ Worker が `POST /api/worker/activity-tasks/{task_id}/acknowledge-cancellation` を呼ぶか結果を報告するまで、`cancellation_scope_activity_stop_not_acknowledged` を返します。
+アクティビティが停止を確認するのを待つ配信は、アクティビティ Worker が `POST /api/worker/activity-tasks/{task_id}/acknowledge-cancellation` を呼ぶか結果を報告するまで、またはスコープのクリーンアップ時間が過ぎるまで、`cancellation_scope_activity_stop_not_acknowledged` を返します。
+
+**配信が遅すぎることはありません。** クリーンアップ時間は `prepare` で始まり、`CancellationScopeRequested` の `cleanup_timeout_seconds` の長さだけ続きます。配信も、クリーンアップのステップも制限しません。終わりの時刻を知るには、`prepare` と `deliver` で `accepts_cleanup_ends_at: true` を送ります。すると、両方の応答と `CancellationScopeDelivered` に `cleanup_ends_at` が入ります。リプレイで同じ時刻になるように、イベントから読んでください。`authority_deadline_at` は終わりの時刻ではありません。実行自体の期限か、期限がなければ 1 年後です。このように動く Server は `cancellation_scopes.late_delivery` を公開します。
 
 ## 関連ページ {#related-pages}
 

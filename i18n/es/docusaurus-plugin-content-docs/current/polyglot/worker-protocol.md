@@ -557,7 +557,7 @@ Los latidos de actividad incluyen `can_continue` y `cancel_requested` para respo
 
 El Server rechaza un campo `worker_id` o un objeto `progress` anidado con `422` y `reason: "unsupported_request_field"`.
 
-`POST /api/worker/activity-tasks/{task_id}/renew-lease` recibe `lease_owner`, `activity_attempt_id` y `registration_token`. Una lease termina en `lease_expires_at`: a los cinco minutos de forma predeterminada, o a los 10 segundos en la limpieza de una ejecución cancelada. Renuévala antes mientras la actividad se ejecuta. De lo contrario, el Server inicia la actividad otra vez.
+`POST /api/worker/activity-tasks/{task_id}/renew-lease` recibe `lease_owner`, `activity_attempt_id` y `registration_token`. Una lease termina en `lease_expires_at`: a los cinco minutos de forma predeterminada, o a los 60 segundos como máximo si el worker tomó la actividad en la limpieza de una ejecución cancelada. Renuévala antes mientras la actividad se ejecuta. De lo contrario, el Server inicia la actividad otra vez.
 
 `POST /api/worker/activity-tasks/{task_id}/fail` lleva la misma barrera y pone el fallo en un objeto `failure`. Native Server solo lee `failure`; los miembros `message`, `exception_type` o `non_retryable` de nivel superior se ignoran.
 

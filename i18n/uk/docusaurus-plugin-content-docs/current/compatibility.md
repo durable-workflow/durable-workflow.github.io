@@ -55,6 +55,20 @@ Server і запустіть нові worker-и. Тим часом workflow че
 а кроки описано на сторінці [Розгортання worker-ів і Server без
 зупинки](./polyglot/worker-build-id-rollout.md).
 
+### Після Server 3.79.0 оновіть і worker-и {#after-server-3-79}
+
+До нього належать версії Go 1.28.0, PHP 3.71.0, Python 2.65.0, Rust 6.18.0 і
+TypeScript 0.8.0.
+
+- **Перш ніж оновлювати worker-и:** скасований workflow тепер скасовує й дочірній workflow, на який
+  він чекає. Якщо дочірній workflow має працювати далі,
+  [спершу задайте `abandon`](./features/child-workflows.md#child-cancellation-policy).
+- **Оновіть усі worker-и черги завдань,** один за одним. Старіший worker не може продовжити кожен
+  workflow, який продовжив новий. Такий workflow чекає на новий worker.
+- **Деякі workflow стоять відтоді, як скасували область.** В їхній історії є
+  `CancellationScopeRequested`, але немає `CancellationScopeDelivered`. Вони продовжаться, коли
+  і Server, і їхній worker матимуть нову версію.
+
 ## Що може змінити випуск {#release-rules}
 
 | Випуск | Наприклад | Може |

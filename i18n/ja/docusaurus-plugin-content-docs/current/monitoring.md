@@ -76,7 +76,7 @@ trace、run、activity、attempt、request の ID は別々です。baggage は�
 | `timer_scheduled` | タイマーを待っています。 |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | シグナル、条件の変化、または子ワークフローを待っています。 |
 | `activity_running_without_task` | アクティビティが開いたタスクなしで実行中です。作業が二重に実行されないよう、修復は待機します。 |
-| `workflow_replay_blocked` | ワークフロータスクが記録済みの履歴をリプレイできません。たとえば互換性のないコード変更の後です。Server が自動的に再び試します。[合うコードをデプロイ](./features/versioning.md#blocked-run)してください。 |
+| `workflow_replay_blocked` | ワークフローのコードが実行に合っていません。[履歴をリプレイできない](./features/versioning.md#blocked-run)か、[無効なものを求めています](#invalid-step)。Server が自動的に再び試します。 |
 | `repair_needed` | 実行を続ける信頼できる手段がありません。たとえばリースの期限切れ、ディスパッチの失敗、タスクの欠落の後です。ワーカーが失敗を繰り返すワークフロータスクも含みます。 |
 | `closed` | 実行は終了しています。 |
 
@@ -86,13 +86,30 @@ trace、run、activity、attempt、request の ID は別々です。baggage は�
 
 **対処方法:** この状態が続く場合は、`dw workflow:terminate <workflow-id>` でワークフローを終了します。
 
-Server API では、実行の `task_attention` に同じ内容があり、`reason` は `task_hand_out_failed` です。どのワーカーもリプレイできない実行では `workflow_replay_blocked`、ワーカーがタスクを何度も失う実行では `workflow_task_lease_lost` になります。`GET /api/workflows?task_attention=true` で、これらをすべて一覧できます。
+Server API では、実行の `task_attention` に同じ内容があり、`reason` は `task_hand_out_failed` です。コードが合わない実行では `workflow_replay_blocked`、ワーカーがタスクを何度も失う実行では `workflow_task_lease_lost` になります。`GET /api/workflows?task_attention=true` で、これらをすべて一覧できます。
+
+### コードが無効なものを求めるワークフロー {#invalid-step}
+
+たとえば、制限時間が 0 のアクティビティや、`int` 型の検索属性に入れたテキストです。このようなステップは、何度繰り返しても有効になりません。ワークフローは失敗せず、止まったまま、どのフィールドがなぜ間違っているかを示します。`dw workflow:describe <workflow-id>` と Waterline に表示され、Server API では `task_attention` の `message` に入ります。
+
+```text
+The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
+```
+
+**対処方法:** コードを直してデプロイします。ワークフローは今の位置から続きます。Server は長くても 5 分おきに、自動的にもう一度試します。すぐに試すには `dw workflow:repair <workflow-id>` を使います。無効なステップより前に終わっていたローカルアクティビティは、もう一度実行されません。
+
+次の二つの場合も、同じ表示になります。
+
+- **ワーカーが記録済みの値を読めない。** たとえば、型が変わったシグナルです。
+- **同じタスクが同じエラーで 5 回続けて失敗した。** SDK 自身が無効なステップを拒否したか、ワークフローに必要なサービスが利用できない可能性があります。
+
+**名前の先頭と末尾には空白を置けません。** これは、アクティビティ型、子ワークフロー型、条件キー、`patched("fix ")` のような変更 ID、サービスオペレーションの名前、ほかのワークフローへのシグナルの名前と ID に当てはまります。
 
 ### タスク問題フィルター {#task-problem-filter}
 
 ワークフロータスクに問題がある実行は `task_problem = true` です。一覧は `task_problem`（Waterline の Task Problem）で絞り込めます。`task_problem_badge.code` で種類がわかります。
 
-- `replay_blocked` (Task Failure): ワークフロータスクがリプレイできません。
+- `replay_blocked` (Task Failure): ワークフローのコードが実行に合っていません。
 - `active` (Task Problem): ワークフロータスクの作業が欠けている、再試行中、または現在配信できません。
 - `history` (Task History): 実行は以前、ワークフロータスクの修復またはリプレイの回復を必要としました。
 
@@ -120,7 +137,7 @@ Server は失敗したワークフロータスクを `GET /api/system/metrics` �
 
 ### 修復 {#repair}
 
-- `workflow_replay_blocked`: 記録済みの履歴をリプレイできるワークフローコードをデプロイします（[バージョニング](./features/versioning.md)を参照）。実行は自動的に再開します。修復するとすぐに試します。
+- `workflow_replay_blocked`: 記録済みの履歴をリプレイできるワークフローコードをデプロイするか（[バージョニング](./features/versioning.md)を参照）、[無効なステップ](#invalid-step)を直します。実行は自動的に再開します。修復するとすぐに試します。
 - `repair_needed`: 実行を修復するか、修復パスに任せます（`dw system:repair-pass`）。Server は `POST /api/workflows/{workflowId}/runs/{runId}/repair` も受け付けます。
 
 修復の内容は[障害と復旧](./failures-and-recovery.md)を参照してください。
@@ -148,7 +165,7 @@ Waterline で対象の実行を開き、タイムラインで最後に記録さ�
 | `task_problem` | ワークフロータスクに現在の問題があります。保留中のタスクと最近の失敗を調べます。 |
 | `task_recovery_history` | 過去のワークフロータスクの問題について復旧履歴があります。その履歴と現在の稼働状態を確認します。 |
 | `repair_attention` | 実行に修復が必要です。欠落した処理や失敗した処理を確認し、上記の修復手順に従います。 |
-| `workflow_replay_blocked` | ワークフロータスクが履歴をリプレイできません。互換性のあるコードに戻すと、実行は自動的に再開します。 |
+| `workflow_replay_blocked` | ワークフローのコードが履歴をリプレイできないか、[無効なもの](#invalid-step)を求めています。合うコードをデプロイすると、実行は自動的に再開します。 |
 | `no_compatible_worker` | キューのアクティブな Worker が示していない互換性マーカーが必要です。そのマーカーに対応する Worker を復旧します。 |
 | `no_update_capable_worker` | 準備済みタスクが受理済みの更新を運んでいますが、そのキューで実行の型を扱うアクティブな Worker のどれも受け取れません。`update_fleet_reason` が不足しているものを示します。`update_capability_missing`（どれも `workflow_updates` を示していない）、`protected_update_capability_missing`（どれも保護された更新引数を受け付けない）、`update_not_declared`（どれも更新の名前を宣言していない）です。更新ハンドラーを登録する Worker を起動します。 |
 | `workflow_build_draining` | タスクに割り当て停止中のビルドが必要です。処理を受け付ける場合はビルドを再開し、互換 Worker のポーリングを確認します。 |

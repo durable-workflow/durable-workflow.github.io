@@ -217,10 +217,10 @@ Each activity has a cancellation policy in its options:
 | --- | --- | --- |
 | `try_cancel` (default) | Is asked to stop | Starts its cleanup at once |
 | `wait_cancellation_completed` | Is asked to stop | Waits until the activity has stopped, then starts its cleanup |
-| `abandon` | Goes on | Starts its cleanup at once |
+| `abandon` | Goes on. If it's still waiting for a worker, it starts all the same | Starts its cleanup at once |
 
-Child workflows have
-[their own policies](./child-workflows.md#child-cancellation-policy).
+A child workflow that the workflow waits for is cancelled too, unless it has the policy
+`abandon`. See [Cancellation policy](./child-workflows.md#child-cancellation-policy).
 
 ## Terminate {#terminate}
 
@@ -257,21 +257,22 @@ on. This is the way to say "stop shipping, but finish the order".
 - The step the workflow is waiting for in the scope gets the cancellation as an
   error. Catch it outside the scope and go on.
 - Start no new steps in a cancelled scope. Clean up after it.
-- A cancelled scope has 30 seconds to finish, unless you [give it more time](#scope-time-limit).
+- Child workflows in a cancelled scope have 30 seconds to clean up, unless you [give them more time](#scope-time-limit).
 - Cancelling a scope also cancels the scopes inside it, except shielded ones.
 - An update handler can cancel the scope the workflow is waiting in.
 
-### Give a cancelled scope enough time {#scope-time-limit}
+### The cleanup time of a scope {#scope-time-limit}
 
-When a workflow cancels a scope, the cancellation has to reach the workflow within 30
-seconds. Otherwise the workflow gets stuck and stays open. You can tell by its history:
-it has `CancellationScopeRequested`, but no `CancellationScopeDelivered`. This
-happens when:
+A cancelled scope has a cleanup time of 30 seconds. It starts when a worker takes up the
+cancellation, so it doesn't matter how long no worker was running. It limits two things:
 
-- no worker runs for 30 seconds after the scope is cancelled, or
-- a shield inside the scope is open for longer than 30 seconds.
+- **The cleanup of a child workflow in the scope.** After that time, the Server closes the
+  child.
+- **The wait for an activity with `wait_cancellation_completed`.** After that time, the
+  workflow goes on, even if the activity hasn't stopped.
 
-So give the scope more time when you cancel it, up to an hour:
+The steps of your own cleanup can take longer. If a child or an activity needs more time,
+set it when you cancel the scope, up to an hour:
 
 | | Cancel a scope with five minutes |
 | --- | --- |
@@ -283,13 +284,9 @@ So give the scope more time when you cancel it, up to an hour:
 
 - **In Python, a shield inside the scope doesn't hold this cancellation back.** The step
   in the shield is stopped. Clean up after the scope instead.
-- **In TypeScript, leave the cancelled scope once a shield in it has ended,** with
-  `return` or `throw`. If the code goes on in the scope, the cancellation arrives only
-  after the next step there, even if you gave the scope more time.
-- **If a workflow is already stuck,** terminate it and do the rest of its cleanup by hand.
-  Cancelling it no longer starts the cleanup.
-
-Cancelling the whole workflow doesn't have this limit.
+- **If the workflow stands still after `CancellationScopeRequested`,** and its history has no
+  `CancellationScopeDelivered` for the same scope, no worker has taken up the cancellation yet.
+  If a worker is running, [upgrade the Server and the worker](../compatibility.md#after-server-3-79).
 
 ### When the whole workflow is cancelled inside a scope {#cleanup-around-scope}
 
@@ -439,13 +436,28 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
-In a shield inside a scope, start the steps with `ctx`, not with the scope. A step of the
-scope is cancelled with it, also in a shield.
-
 </TabItem>
 </Tabs>
 
 In Go, the shield is a second scope with `Shielded: true`.
+
+### If a shield is already open {#open-shield}
+
+If the workflow is cancelled while it's in a shield, for example while it undoes its steps
+after a failure, the steps in the shield finish first. A step in the shield that no worker has started yet:
+
+- **In Go,** can start at any time.
+- **In PHP, Python, Rust and TypeScript,** waits until the workflow has answered the
+  cancellation. That takes about two seconds, or until a worker is free for it.
+
+If a step has to start at once there, put it into a shielded scope:
+
+| | A shielded scope |
+| --- | --- |
+| PHP | `$context->cancellationScope($body, shieldParent: true)` |
+| Python | `yield from ctx.cancellation_scope(body, shield_parent=True)` |
+| Rust | `ctx.cancellation_scope(true, body).await` |
+| TypeScript | `ctx.cancellationScope(body, { shieldParent: true })` |
 
 ## Look at a cancelled workflow {#status-and-history}
 

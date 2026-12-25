@@ -337,17 +337,30 @@ Consulta [Continue As New](./continue-as-new.md#message-streams-and-children).
 
 ## Política de cancelación {#child-cancellation-policy}
 
-La política de cancelación de un hijo decide qué le ocurre al hijo cuando el padre se cancela, o cuando se cancela un ámbito de
-cancelación que contiene al hijo, mientras el padre espera al hijo:
+**Si cancelas un workflow, también se cancela el hijo al que espera,** igual que una
+actividad. El hijo puede hacer su limpieza. Para que un hijo siga, pon su política de
+cancelación en `abandon`:
 
-| Política | Qué ocurre |
-| --- | --- |
-| `abandon` | El hijo sigue ejecutándose y la espera del padre devuelve la cancelación de inmediato. Es la opción predeterminada. |
-| `try_cancel` | El Server pide al hijo que se cancele, con la misma solicitud raíz y el mismo plazo de limpieza, y la espera del padre devuelve la cancelación de inmediato. |
-| `wait_cancellation_completed` | El Server pide al hijo que se cancele y entrega la cancelación al padre solo después de que el hijo se haya cerrado. |
+| Política | El hijo | El padre |
+| --- | --- | --- |
+| `try_cancel` (predeterminada) | Se cancela | Sigue de inmediato |
+| `wait_cancellation_completed` | Se cancela | Sigue cuando el hijo se ha cerrado |
+| `abandon` | Sigue ejecutándose | Sigue de inmediato |
 
-Consulta [Cancelar un workflow](./cancel-and-terminate.md) y
-[ámbitos de cancelación](./cancel-and-terminate.md#cancellation-scopes).
+Que una cancelación llegue al hijo depende también de qué se cancela:
+
+| Qué se cancela | Un hijo sin política | Un hijo con `abandon` |
+| --- | --- | --- |
+| El padre, mientras espera al hijo | Se cancela | Sigue ejecutándose |
+| El padre, mientras espera otra cosa | Sigue ejecutándose | Sigue ejecutándose |
+| El [ámbito](./cancel-and-terminate.md#cancellation-scopes) en el que se inició el hijo, aunque nada espere al hijo | Se cancela | Sigue ejecutándose |
+| El resto de un grupo con [`cancel_remaining`](./concurrency.md#failure-policy), después de un fallo | Se cancela | Sigue ejecutándose |
+
+- **Cuando el padre ha terminado,** cuenta la [política de cierre del padre](#parent-close-policy).
+  Es una opción aparte y, por defecto, el hijo sigue ejecutándose.
+- **Un hijo conserva la política con la que se inició.** Los hijos que una
+  [versión anterior del SDK](../compatibility.md#after-server-3-79) inició sin política siguen
+  ejecutándose.
 
 ## Ejecutar hijos en paralelo {#parallel-children}
 

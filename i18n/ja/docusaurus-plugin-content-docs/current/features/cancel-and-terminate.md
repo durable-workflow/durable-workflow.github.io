@@ -193,9 +193,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 | --- | --- | --- |
 | `try_cancel`（既定） | 停止を求められます | すぐにクリーンアップを始めます |
 | `wait_cancellation_completed` | 停止を求められます | アクティビティが止まるまで待ってから、クリーンアップを始めます |
-| `abandon` | 続行します | すぐにクリーンアップを始めます |
+| `abandon` | 続行します。まだ Worker を待っている場合も、そのまま開始されます | すぐにクリーンアップを始めます |
 
-子ワークフローには[独自のポリシー](./child-workflows.md#child-cancellation-policy)があります。
+ワークフローが待っている子ワークフローも、ポリシーが `abandon` でない限りキャンセルされます。[キャンセルポリシー](./child-workflows.md#child-cancellation-policy)を参照してください。
 
 ## 強制終了する {#terminate}
 
@@ -226,18 +226,18 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 - ワークフローがスコープ内で待っているステップは、キャンセルをエラーとして受け取ります。スコープの外で捕捉して、先に進んでください。
 - キャンセルされたスコープの中で新しいステップを始めないでください。クリーンアップはスコープの後で行います。
-- キャンセルされたスコープは、[もっと長い時間を指定](#scope-time-limit)しない限り、30 秒以内に終了する必要があります。
+- キャンセルされたスコープ内の子ワークフローは、[もっと長い時間を指定](#scope-time-limit)しない限り、30 秒以内にクリーンアップを終える必要があります。
 - スコープをキャンセルすると、中にあるスコープもキャンセルされます。ただし、シールドされたスコープは除きます。
 - 更新ハンドラーから、ワークフローが待機しているスコープをキャンセルできます。
 
-### キャンセルしたスコープに十分な時間を与える {#scope-time-limit}
+### スコープのクリーンアップ時間 {#scope-time-limit}
 
-ワークフローがスコープをキャンセルしたとき、そのキャンセルは 30 秒以内にワークフローへ届く必要があります。届かないとワークフローは動かなくなり、開いたままになります。これは履歴で分かります。`CancellationScopeRequested` はありますが、`CancellationScopeDelivered` がありません。これは次の場合に起こります。
+キャンセルされたスコープのクリーンアップ時間は 30 秒です。Worker がキャンセルを引き受けた時点から数えるので、それまで Worker がどれだけ長く動いていなくても問題ありません。この時間が制限するのは次の二つです。
 
-- スコープのキャンセル後、30 秒間 Worker が一つも動いていない。
-- スコープ内のシールドが 30 秒を超えて開いている。
+- **スコープ内の子ワークフローのクリーンアップ。** この時間を過ぎると、Server が子を閉じます。
+- **`wait_cancellation_completed` のアクティビティを待つ時間。** この時間を過ぎると、アクティビティが止まっていなくても、ワークフローは先へ進みます。
 
-そのため、キャンセルするときに、最長 1 時間まで長めの時間を指定してください。
+ワークフロー自身のクリーンアップのステップは、これより長くかかってもかまいません。子やアクティビティにもっと時間が必要な場合は、スコープをキャンセルするときに、最長 1 時間まで指定してください。
 
 | | 5 分を指定してスコープをキャンセルする |
 | --- | --- |
@@ -248,10 +248,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
 - **Python では、スコープ内のシールドはこのキャンセルを抑えません。** シールド内のステップは停止します。クリーンアップはスコープの後で行ってください。
-- **TypeScript では、キャンセルしたスコープ内のシールドが終わったら、** `return` または `throw` でそのスコープを抜けてください。スコープ内で処理を続けると、長めの時間を指定していても、キャンセルは次のステップの後にしか届きません。
-- **すでに動かなくなったワークフローは、** Terminate で終了し、残りのクリーンアップを手作業で行ってください。キャンセルしても、クリーンアップはもう始まりません。
-
-ワークフロー全体のキャンセルには、この制限はありません。
+- **ワークフローが `CancellationScopeRequested` の後で止まったまま**で、履歴に同じスコープの `CancellationScopeDelivered` がない場合、まだどの Worker もキャンセルを引き受けていません。Worker が動いているなら、[Server と Worker をアップグレード](../compatibility.md#after-server-3-79)してください。
 
 ### スコープの中でワークフロー全体がキャンセルされた場合 {#cleanup-around-scope}
 
@@ -399,12 +396,26 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 });
 ```
 
-スコープの中のシールドでは、ステップをスコープからではなく `ctx` から開始してください。スコープのステップは、シールドの中でもスコープと一緒にキャンセルされます。
-
 </TabItem>
 </Tabs>
 
 Go では、`Shielded: true` を指定した二つ目のスコープがシールドになります。
+
+### シールドがすでに開いている場合 {#open-shield}
+
+ワークフローがシールドの中にいる間にキャンセルされると、まずシールド内のステップが最後まで実行されます。たとえば、失敗の後でステップを取り消している間です。シールド内の、まだどの Worker も開始していないステップは次のようになります。
+
+- **Go では、** いつでも開始できます。
+- **PHP、Python、Rust、TypeScript では、** ワークフローがキャンセルに応答するまで待ちます。約 2 秒、または応答する Worker が空くまでかかります。
+
+そこでステップをすぐに開始する必要がある場合は、シールドされたスコープに入れてください。
+
+| | シールドされたスコープ |
+| --- | --- |
+| PHP | `$context->cancellationScope($body, shieldParent: true)` |
+| Python | `yield from ctx.cancellation_scope(body, shield_parent=True)` |
+| Rust | `ctx.cancellation_scope(true, body).await` |
+| TypeScript | `ctx.cancellationScope(body, { shieldParent: true })` |
 
 ## キャンセルされたワークフローを調べる {#status-and-history}
 

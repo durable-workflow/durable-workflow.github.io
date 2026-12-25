@@ -59,6 +59,21 @@ les workflows attendent. Le Server refuse un worker plus ancien avec
 fonctionnalités, et [Déployer workers et Servers sans
 interruption](./polyglot/worker-build-id-rollout.md) donne les étapes.
 
+### Après le Server 3.79.0, mettez aussi à jour les workers {#after-server-3-79}
+
+Les versions qui vont avec sont Go 1.28.0, PHP 3.71.0, Python 2.65.0, Rust 6.18.0 et
+TypeScript 0.8.0.
+
+- **Avant de mettre à jour les workers :** un workflow annulé annule désormais aussi le workflow
+  enfant qu’il attend. Si un enfant doit continuer,
+  [définissez d’abord `abandon`](./features/child-workflows.md#child-cancellation-policy).
+- **Mettez à jour tous les workers d’une file de tâches,** l’un après l’autre. Un ancien worker ne
+  peut pas poursuivre tous les workflows qu’un nouveau a poursuivis. Un tel workflow attend un
+  nouveau worker.
+- **Certains workflows sont arrêtés depuis qu’ils ont annulé une portée.** Leur historique a
+  `CancellationScopeRequested`, mais pas `CancellationScopeDelivered`. Ils continuent quand le
+  Server et leur worker ont tous deux la nouvelle version.
+
 ## Ce qu’une nouvelle version peut changer {#release-rules}
 
 | Version | Par exemple | Peut |

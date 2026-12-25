@@ -59,7 +59,7 @@ Para um **grupo paralelo**, o Server:
 | Política de falha | Quando um membro falha |
 | --- | --- |
 | Nenhuma política, ou `propagate` | O workflow acorda com a primeira falha registrada. Os outros membros continuam rodando. |
-| `cancel_remaining` | O Server cancela os membros abertos e depois acorda o workflow com a primeira falha. Um membro cuja política de cancelamento é `wait_cancellation_completed` não pode participar de um grupo assim. |
+| `cancel_remaining` | O Server cancela os membros abertos e depois acorda o workflow com a primeira falha. Uma atividade ou um workflow filho com a política de cancelamento `abandon` continua rodando. Um membro cuja política de cancelamento é `wait_cancellation_completed` não pode participar de um grupo assim. |
 | `settle` | O workflow acorda quando todos os membros têm um resultado, e recebe o resultado ou a falha de cada membro na ordem dos membros. |
 
 Uma política explícita é registrada em `parallel_group_policy` e faz parte da

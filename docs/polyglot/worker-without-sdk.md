@@ -149,8 +149,8 @@ pattern. The [worker protocol](./worker-protocol.md) describes each request. Wha
    same capability.
 3. **Send `registration_token`** from this answer with every request.
 4. **Admit an activity** with `/admit` before you run it.
-5. **Renew its lease** every five seconds with `/renew-lease` while it runs, beside your code. A lease can be
-   as short as 10 seconds, as in the cleanup of a cancelled run. Without the renewal, the Server starts the
+5. **Renew its lease** every five seconds with `/renew-lease` while it runs, beside your code. In the
+   cleanup of a cancelled run, a lease lasts at most 60 seconds, and less if the cleanup ends sooner. Without the renewal, the Server starts the
    activity again while it is still running. Send `/heartbeat` too if the workflow set a heartbeat timeout.
 6. **Keep the order of a map's members,** when you read and when you write. Don't sort them.
 

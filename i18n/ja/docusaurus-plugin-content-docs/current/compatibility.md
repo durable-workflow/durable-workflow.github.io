@@ -46,6 +46,14 @@ import TabItem from '@theme/TabItem';
 
 機能の一覧は[各 SDK が対応する機能](./capabilities.md)、手順は[停止せずに Worker と Server をデプロイする](./polyglot/worker-build-id-rollout.md)にあります。
 
+### Server 3.79.0 の後は Worker もアップグレードする {#after-server-3-79}
+
+対応するバージョンは、Go 1.28.0、PHP 3.71.0、Python 2.65.0、Rust 6.18.0、TypeScript 0.8.0 です。
+
+- **Worker をアップグレードする前に：** キャンセルされたワークフローは、待っている子ワークフローもキャンセルするようになります。子を続行させる必要がある場合は、[先に `abandon` を設定](./features/child-workflows.md#child-cancellation-policy)してください。
+- **タスクキューのすべての Worker をアップグレードしてください。** 一つずつでかまいません。新しい Worker が続きを実行したワークフローのなかには、古い Worker では続けられないものがあります。そのようなワークフローは新しい Worker を待ちます。
+- **スコープをキャンセルしたときから止まったままのワークフローがあります。** 履歴に `CancellationScopeRequested` はありますが、`CancellationScopeDelivered` がありません。Server とその Worker の両方が新しいバージョンになると、続行します。
+
 ## リリースで変わりうること {#release-rules}
 
 | リリース | 例 | 変わりうること |

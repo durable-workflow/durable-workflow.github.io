@@ -230,7 +230,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 为取消到达的每个作用域写入：`request_scope_cancellation` 指定的作用域、正在准备的作用域内部未受保护的作用域、运行收到协作式取消请求时根作用域内的作用域，以及超时清理到达的作用域。
 
-负载：`schema: "durable-workflow.cancellation-scope-request/v1"`、`workflow_run_id`、`scope_id`、`parent_scope_id`（直接请求时为 null）、`request_id` 和 `cancellation`。当运行没有就绪或已租用的工作流任务时，给运行一个带 `resume_source_kind: "cancellation_scope_request"` 的工作流任务。
+负载：`schema: "durable-workflow.cancellation-scope-request/v1"`、`workflow_run_id`、`scope_id`、`parent_scope_id`（直接请求时为 null）、`request_id` 和 `cancellation`；如果是工作流自己取消了该作用域或包含它的作用域，还有 `cleanup_timeout_seconds`。当运行没有就绪或已租用的工作流任务时，给运行一个带 `resume_source_kind: "cancellation_scope_request"` 的工作流任务。
 
 ### `CancellationScopeRequestConflicted` {#cancellationscoperequestconflicted}
 
@@ -242,7 +242,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 由 `cancellation-scopes/prepare` 路由写入。它确定投递将要取消的成员。
 
-负载：`schema: "durable-workflow.cancellation-scope-preparation/v5"`、`workflow_run_id`、`scope_id`、`request_id`、`cancellation`、`sequence`、`call_kind`、`sequence_span`、`operation_sequence`、`operation_sequence_span`、`authority_deadline_at`，以及成员列表 `activity_members`、`timer_members`、`wait_members`、`child_members` 和 `descendant_members`。
+负载：`schema: "durable-workflow.cancellation-scope-preparation/v5"`、`workflow_run_id`、`scope_id`、`request_id`、`cancellation`、`sequence`、`call_kind`、`sequence_span`、`operation_sequence`、`operation_sequence_span`、`authority_deadline_at`，Worker [请求时](./workflow-task-commands.md#cancellation-scope-routes)才有的 `cleanup_ends_at`，以及成员列表 `activity_members`、`timer_members`、`wait_members`、`child_members` 和 `descendant_members`。
 
 ### `CancellationScopeDelivered` {#cancellationscopedelivered}
 
@@ -310,7 +310,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 在活动 Worker 通过 `POST /api/worker/activity-tasks/{task_id}/acknowledge-cancellation` 确认取消，或在尝试被取消后报告结果时写入。等待该确认的被暂停的取消投递随后可以继续。
 
-负载：`sequence`、`activity_execution_id`、`activity_attempt_id`、`lease_owner`、`cancellation_history_event_id`、`request_id`、`root_request_id`、`cleanup_deadline_at`、`callback_state: "stopped"`、`evidence_source`（`activity_worker`、`activity_result` 或 `workflow_worker`）、`acknowledged_at` 和 `received_after_deadline`。
+负载：`sequence`、`activity_execution_id`、`activity_attempt_id`、`lease_owner`、`cancellation_history_event_id`、`request_id`、`root_request_id`、`cleanup_deadline_at`、`callback_state: "stopped"`、`evidence_source`（`activity_worker`、`activity_result` 或 `workflow_worker`）、`acknowledged_at`、`cleanup_ends_at` 和 `received_after_deadline`，后者以 `cleanup_ends_at` 为准。
 
 ## 定时器 {#timers}
 

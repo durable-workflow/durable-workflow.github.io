@@ -41,6 +41,7 @@ Server は失敗を発生した場所によって区別し、種類ごとにラ�
 | アクティビティの実行中に Worker が失われた | 失敗した試行と同じ。`failure_reason: lease_expired` を含みます | 試行回数が残っていれば、なし。残っていなければ、ワークフローコードが失敗を受け取ります。 |
 | ワークフローコードが処理しない例外を投げる、またはエラーを返す | `WorkflowFailed` | ランは `failed` として閉じます。 |
 | コードが履歴と一致しなくなったなどの理由で、Worker がワークフロータスクを実行できない | 失敗したワークフロータスク。多くの場合 `replay_blocked` の印が付きます | ランは開いたままです。Server が自動的に再び試すので、[リプレイできるコードをデプロイ](./features/versioning.md#blocked-run)します。 |
+| ワークフローコードが、制限時間 0 のように決して有効にならないものを求めた | 失敗したワークフロータスク。`replay_blocked` の印が付きます | ランは開いたままで、[何が間違っているかを示します](./monitoring.md#invalid-step)。コードを直すと続行します。 |
 | 実行またはランの期限を過ぎた | `timeout_kind` が `execution_timeout` または `run_timeout` の `WorkflowTimedOut` | ランは `closed_reason: timed_out` で `failed` として閉じます。 |
 | 構造上の制限によってランが停止した | 構造上の制限による失敗を含む `WorkflowFailed` | ランは `failed` として閉じます。 |
 

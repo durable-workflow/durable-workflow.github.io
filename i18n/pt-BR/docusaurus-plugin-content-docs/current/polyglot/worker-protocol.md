@@ -770,8 +770,8 @@ O Server recusa um campo `worker_id` ou um objeto `progress` aninhado com `422` 
 
 `POST /api/worker/activity-tasks/{task_id}/renew-lease` recebe `lease_owner`,
 `activity_attempt_id` e `registration_token`. Um lease termina em
-`lease_expires_at`: após cinco minutos por padrão, ou após 10 segundos na
-limpeza de uma execução cancelada. Renove-o antes disso enquanto a atividade
+`lease_expires_at`: após cinco minutos por padrão, ou após no máximo 60 segundos
+se o worker pegou a atividade na limpeza de uma execução cancelada. Renove-o antes disso enquanto a atividade
 roda. Caso contrário, o Server inicia a atividade de novo.
 
 `POST /api/worker/activity-tasks/{task_id}/fail` leva a mesma barreira e coloca

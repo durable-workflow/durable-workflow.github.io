@@ -42,9 +42,9 @@ en una sola transacción:
 - fija la hora del último heartbeat del intento;
 - renueva el lease del intento y el lease de su tarea durante el timeout de
   tarea de actividad, 300 segundos por defecto (`DW_ACTIVITY_TASK_TIMEOUT`).
-  Mientras la ejecución está haciendo limpieza tras una solicitud de
-  cancelación, cada renovación dura como máximo 10 segundos y nunca va más
-  allá del plazo de limpieza;
+  Si un worker tomó la actividad después de la cancelación de la ejecución,
+  como un paso de la limpieza, cada renovación dura como máximo 60 segundos y
+  nunca va más allá del plazo de limpieza;
 - mueve el plazo de heartbeat a la hora en que registra el heartbeat más el
   `heartbeat_timeout` de la actividad;
 - registra un evento `ActivityHeartbeatRecorded` con el intento, la hora del

@@ -43,6 +43,7 @@ different effect on the run:
 | A worker is lost while it runs an activity | The same as a failed attempt, with `failure_reason: lease_expired` | None if attempts remain. Otherwise workflow code receives the failure. |
 | Workflow code throws or returns an error it doesn't handle | `WorkflowFailed` | The run closes as `failed`. |
 | A worker can't run the workflow task, for example because code no longer matches history | A failed workflow task, often marked `replay_blocked` | The run stays open. The Server tries again by itself, so [deploy code that can replay it](./features/versioning.md#blocked-run). |
+| Workflow code asks for something that's never valid, such as a time limit of 0 | A failed workflow task, marked `replay_blocked` | The run stays open and [says what is wrong](./monitoring.md#invalid-step). Correct the code, and it goes on. |
 | The execution or run deadline passes | `WorkflowTimedOut` with `timeout_kind` `execution_timeout` or `run_timeout` | The run closes as `failed` with `closed_reason: timed_out`. |
 | A structural limit stops the run | `WorkflowFailed` with a structural-limit failure | The run closes as `failed`. |
 

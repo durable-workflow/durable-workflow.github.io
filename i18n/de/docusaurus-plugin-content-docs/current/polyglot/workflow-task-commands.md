@@ -33,6 +33,13 @@ Befehle aus dieser Liste.
 Native Server prüft den gesamten Abschluss, bevor er etwas ändert. Ein
 abgelehnter Abschluss zeichnet nichts auf, und der Task bleibt an den Worker
 geleast.
+Es gibt eine Ausnahme: Nennt ein `422` nur Felder von `commands`, kann keine
+Wiederholung sie gültig machen. Der Server zeichnet dann die Befehle bis zur
+letzten fertigen lokalen Aktivität vor dem abgelehnten Befehl auf und
+[markiert den Lauf als blockiert](../monitoring.md#invalid-step), mit dem Text der
+Ablehnung. Der Worker meldet den fehlgeschlagenen Task wie nach jeder anderen
+Ablehnung über die Route `fail`, und der nächste Versuch kommt nach einer
+wachsenden Pause.
 
 1. **Feldregeln.** Der Server prüft die Felder der obersten Ebene sowie die
    Feldtypen und Grenzen jedes Befehls. Ein Fehler ist `422` mit
@@ -199,7 +206,7 @@ erzeugt den ersten Workflow-Task des Kindes.
 | `queue` | Zeichenfolge, bis zu 191 Zeichen | nein | Die Task-Warteschlange des Kindes. Standard ist die des Elternlaufs. |
 | `payload_codec` | `avro` | nein | Jeder andere Wert ist `422 invalid_child_payload_codec`. |
 | `parent_close_policy` | `abandon`, `request_cancellation` oder `terminate` | nein | Was mit dem Kind geschieht, wenn der Elternlauf schließt. Standard `abandon`. |
-| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` oder `abandon` | nein | Wie der Abbruch des Elternlaufs das Kind erreicht. Standard `abandon`. |
+| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` oder `abandon` | nein | Wie der Abbruch des Elternlaufs das Kind erreicht. Standard `abandon`. Die SDKs senden `try_cancel`, wenn das Programm keine Richtlinie nennt. |
 | `retry_policy` | Objekt | nein | Dieselbe Struktur wie bei `schedule_activity`. Wiederholungen folgen auf einen fehlgeschlagenen Kindlauf. |
 | `execution_timeout_seconds` | Ganzzahl ≥ 1 | nein | Grenze für die gesamte Ausführung des Kindes. |
 | `run_timeout_seconds` | Ganzzahl ≥ 1 | nein | Grenze für einen Kindlauf. Darf `execution_timeout_seconds` nicht überschreiten. |
@@ -777,7 +784,17 @@ ihr Abbruch zugestellt, jeweils mit `lease_owner`, `workflow_task_attempt` und
 Eine Zustellung, die darauf wartet, dass eine Aktivität ihren Stopp bestätigt,
 antwortet mit `cancellation_scope_activity_stop_not_acknowledged`, bis der
 Aktivitäts-Worker `POST /api/worker/activity-tasks/{task_id}/acknowledge-cancellation`
-aufruft oder sein Ergebnis meldet.
+aufruft oder sein Ergebnis meldet, oder bis die Aufräumzeit des Bereichs vorbei ist.
+
+**Eine Zustellung kommt nie zu spät.** Die Aufräumzeit beginnt mit `prepare` und
+dauert so lange wie `cleanup_timeout_seconds` in `CancellationScopeRequested`. Sie
+begrenzt weder die Zustellung noch die Schritte des Aufräumens. Wollen Sie ihr Ende
+wissen, senden Sie `accepts_cleanup_ends_at: true` mit `prepare` und `deliver`. Das Ende
+steht dann als `cleanup_ends_at` in beiden Antworten und in `CancellationScopeDelivered`.
+Lesen Sie es aus dem Ereignis, damit eine Wiedergabe dieselbe Zeit findet.
+`authority_deadline_at` ist nicht das Ende: Es ist die eigene Frist des Laufs, oder ein
+Jahr, wenn er keine hat. Ein Server, der so arbeitet, meldet
+`cancellation_scopes.late_delivery`.
 
 ## Verwandte Seiten {#related-pages}
 

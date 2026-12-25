@@ -285,6 +285,10 @@ nouveau l’activité locale à partir de sa première tentative. Faites en sort
 que les activités locales puissent être répétées sans risque, par exemple en
 transmettant une clé d’idempotence au système qu’elles appellent.
 
+Un worker que vous arrêtez, par exemple lors d’un déploiement, termine d’abord ses activités
+locales. Il a pour cela [autant de temps](../deployment.md#sdk-worker-pod-shutdown) que pour
+les activités ordinaires.
+
 Sur le chemin préparé, une tentative qu’un worker perdu a laissée en cours est
 enregistrée comme interrompue une fois son bail écoulé, puis relancée s’il
 reste des tentatives.
