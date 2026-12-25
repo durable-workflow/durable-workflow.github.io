@@ -122,9 +122,7 @@ tipo `int`. Ninguna repetición puede hacer válido un paso así. El workflow no
 parado y dice qué campo está mal y por qué. `dw workflow:describe <workflow-id>` y Waterline lo
 muestran, y en la API del Server es el `message` de `task_attention`:
 
-```text
-The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
-```
+> The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
 
 **Qué hacer:** corrige el código y despliégalo. El workflow continúa desde donde está. El Server
 vuelve a intentarlo por sí solo, con cinco minutos de pausa como máximo. Para intentarlo

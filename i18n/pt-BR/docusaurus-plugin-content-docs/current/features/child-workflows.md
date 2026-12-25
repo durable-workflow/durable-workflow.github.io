@@ -338,11 +338,9 @@ Consulte [Continue As New](./continue-as-new.md#message-streams-and-children).
 atividade. O filho pode fazer a limpeza. Para deixar um filho continuar, defina a política de
 cancelamento dele como `abandon`:
 
-| Política | O filho | O pai |
-| --- | --- | --- |
-| `try_cancel` (padrão) | É cancelado | Continua imediatamente |
-| `wait_cancellation_completed` | É cancelado | Continua quando o filho foi encerrado |
-| `abandon` | Continua rodando | Continua imediatamente |
+- **`try_cancel` (padrão):** O filho é cancelado. O pai continua imediatamente.
+- **`wait_cancellation_completed`:** O filho é cancelado. O pai continua quando o filho foi encerrado.
+- **`abandon`:** O filho continua rodando. O pai continua imediatamente.
 
 Se um cancelamento chega ao filho também depende do que é cancelado:
 

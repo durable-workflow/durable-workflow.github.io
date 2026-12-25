@@ -125,9 +125,7 @@ signal, timer і дочірні workflow в порядку подій, коже�
 показує, яке поле неправильне й чому. Це видно в `dw workflow:describe <workflow-id>` і Waterline,
 а в Server API це `message` у `task_attention`:
 
-```text
-The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
-```
+> The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
 
 **Що робити:** виправте код і розгорніть його. Workflow продовжиться з того місця, де він є. Server
 сам пробує ще раз, щонайбільше за п’ять хвилин. Щоб спробувати одразу, виконайте

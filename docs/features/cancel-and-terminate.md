@@ -213,11 +213,9 @@ cancellation scope.
 
 Each activity has a cancellation policy in its options:
 
-| Policy | The activity | The workflow |
-| --- | --- | --- |
-| `try_cancel` (default) | Is asked to stop | Starts its cleanup at once |
-| `wait_cancellation_completed` | Is asked to stop | Waits until the activity has stopped, then starts its cleanup |
-| `abandon` | Goes on. If it's still waiting for a worker, it starts all the same | Starts its cleanup at once |
+- **`try_cancel` (default):** The activity is asked to stop. The workflow starts its cleanup at once.
+- **`wait_cancellation_completed`:** The activity is asked to stop. The workflow waits until the activity has stopped, then starts its cleanup.
+- **`abandon`:** The activity goes on. If it's still waiting for a worker, it starts all the same. The workflow starts its cleanup at once.
 
 A child workflow that the workflow waits for is cancelled too, unless it has the policy
 `abandon`. See [Cancellation policy](./child-workflows.md#child-cancellation-policy).

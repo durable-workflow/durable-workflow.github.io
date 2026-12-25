@@ -216,11 +216,9 @@ cancelamento.
 
 Cada atividade tem uma política de cancelamento nas opções:
 
-| Política | A atividade | O workflow |
-| --- | --- | --- |
-| `try_cancel` (padrão) | Recebe o pedido para parar | Começa a limpeza imediatamente |
-| `wait_cancellation_completed` | Recebe o pedido para parar | Espera a atividade parar e então começa a limpeza |
-| `abandon` | Continua. Se ainda espera por um worker, começa mesmo assim | Começa a limpeza imediatamente |
+- **`try_cancel` (padrão):** A atividade recebe o pedido para parar. O workflow começa a limpeza imediatamente.
+- **`wait_cancellation_completed`:** A atividade recebe o pedido para parar. O workflow espera a atividade parar e então começa a limpeza.
+- **`abandon`:** A atividade continua. Se ainda espera por um worker, começa mesmo assim. O workflow começa a limpeza imediatamente.
 
 Um workflow filho pelo qual o workflow espera também é cancelado, a menos que tenha a política
 `abandon`. Consulte [Política de cancelamento](./child-workflows.md#child-cancellation-policy).

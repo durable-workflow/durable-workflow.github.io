@@ -349,11 +349,9 @@ Consultez [Continuer dans une nouvelle exécution](./continue-as-new.md#message-
 activité. L’enfant peut faire son nettoyage. Pour qu’un enfant continue, donnez la valeur
 `abandon` à sa politique d’annulation :
 
-| Politique | L’enfant | Le parent |
-| --- | --- | --- |
-| `try_cancel` (par défaut) | Est annulé | Continue tout de suite |
-| `wait_cancellation_completed` | Est annulé | Continue quand l’enfant est clôturé |
-| `abandon` | Continue de s’exécuter | Continue tout de suite |
+- **`try_cancel` (par défaut):** L’enfant est annulé. Le parent continue tout de suite.
+- **`wait_cancellation_completed`:** L’enfant est annulé. Le parent continue quand l’enfant est clôturé.
+- **`abandon`:** L’enfant continue de s’exécuter. Le parent continue tout de suite.
 
 Qu’une annulation atteigne l’enfant dépend aussi de ce qui est annulé :
 

@@ -216,11 +216,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 Кожна activity має у своїх параметрах політику скасування:
 
-| Політика | Activity | Workflow |
-| --- | --- | --- |
-| `try_cancel` (типово) | Отримує прохання зупинитися | Одразу починає очищення |
-| `wait_cancellation_completed` | Отримує прохання зупинитися | Чекає, доки activity зупиниться, а потім починає очищення |
-| `abandon` | Продовжується. Якщо вона ще чекає на worker, то все одно запуститься | Одразу починає очищення |
+- **`try_cancel` (типово):** Activity отримує прохання зупинитися. Workflow одразу починає очищення.
+- **`wait_cancellation_completed`:** Activity отримує прохання зупинитися. Workflow чекає, доки activity зупиниться, а потім починає очищення.
+- **`abandon`:** Activity продовжується. Якщо вона ще чекає на worker, то все одно запуститься. Workflow одразу починає очищення.
 
 Дочірній workflow, на який чекає workflow, теж скасовується, якщо він не має політики
 `abandon`. Див. [Політика скасування](./child-workflows.md#child-cancellation-policy).

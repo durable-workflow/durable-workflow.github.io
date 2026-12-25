@@ -341,11 +341,9 @@ Consulta [Continue As New](./continue-as-new.md#message-streams-and-children).
 actividad. El hijo puede hacer su limpieza. Para que un hijo siga, pon su política de
 cancelación en `abandon`:
 
-| Política | El hijo | El padre |
-| --- | --- | --- |
-| `try_cancel` (predeterminada) | Se cancela | Sigue de inmediato |
-| `wait_cancellation_completed` | Se cancela | Sigue cuando el hijo se ha cerrado |
-| `abandon` | Sigue ejecutándose | Sigue de inmediato |
+- **`try_cancel` (predeterminada):** El hijo se cancela. El padre sigue de inmediato.
+- **`wait_cancellation_completed`:** El hijo se cancela. El padre sigue cuando el hijo se ha cerrado.
+- **`abandon`:** El hijo sigue ejecutándose. El padre sigue de inmediato.
 
 Que una cancelación llegue al hijo depende también de qué se cancela:
 

@@ -92,9 +92,7 @@ Server API では、実行の `task_attention` に同じ内容があり、`reaso
 
 たとえば、制限時間が 0 のアクティビティや、`int` 型の検索属性に入れたテキストです。このようなステップは、何度繰り返しても有効になりません。ワークフローは失敗せず、止まったまま、どのフィールドがなぜ間違っているかを示します。`dw workflow:describe <workflow-id>` と Waterline に表示され、Server API では `task_attention` の `message` に入ります。
 
-```text
-The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
-```
+> The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
 
 **対処方法:** コードを直してデプロイします。ワークフローは今の位置から続きます。Server は長くても 5 分おきに、自動的にもう一度試します。すぐに試すには `dw workflow:repair <workflow-id>` を使います。無効なステップより前に終わっていたローカルアクティビティは、もう一度実行されません。
 

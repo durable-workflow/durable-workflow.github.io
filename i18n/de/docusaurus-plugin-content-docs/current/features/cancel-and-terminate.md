@@ -218,11 +218,9 @@ Abbruchbereich verwendet.
 
 Jede Aktivität hat in ihren Optionen eine Abbruchrichtlinie:
 
-| Richtlinie | Die Aktivität | Der Workflow |
-| --- | --- | --- |
-| `try_cancel` (Standard) | Wird aufgefordert anzuhalten | Beginnt sofort mit dem Aufräumen |
-| `wait_cancellation_completed` | Wird aufgefordert anzuhalten | Wartet, bis die Aktivität angehalten hat, und beginnt dann mit dem Aufräumen |
-| `abandon` | Läuft weiter. Wartet sie noch auf einen Worker, startet sie trotzdem | Beginnt sofort mit dem Aufräumen |
+- **`try_cancel` (Standard):** Die Aktivität wird aufgefordert anzuhalten. Der Workflow beginnt sofort mit dem Aufräumen.
+- **`wait_cancellation_completed`:** Die Aktivität wird aufgefordert anzuhalten. Der Workflow wartet, bis die Aktivität angehalten hat, und beginnt dann mit dem Aufräumen.
+- **`abandon`:** Die Aktivität läuft weiter. Wartet sie noch auf einen Worker, startet sie trotzdem. Der Workflow beginnt sofort mit dem Aufräumen.
 
 Ein Kind-Workflow, auf den der Workflow wartet, wird ebenfalls abgebrochen, außer er hat die
 Richtlinie `abandon`. Siehe [Abbruchrichtlinie](./child-workflows.md#child-cancellation-policy).

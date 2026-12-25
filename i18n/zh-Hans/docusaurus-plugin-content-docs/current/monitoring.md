@@ -92,9 +92,7 @@ trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默
 
 例如时间限制为 0 的活动，或者在 `int` 类型的搜索属性中放入文本。无论重复多少次，这样的步骤都不会变得有效。工作流不会失败：它停在原处，并说明哪个字段有错以及原因。`dw workflow:describe <workflow-id>` 和 Waterline 会显示这些信息，在 Server API 中则是 `task_attention` 里的 `message`：
 
-```text
-The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
-```
+> The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
 
 **怎么做：** 修正代码并部署。工作流会从当前位置继续。Server 会自动重试，间隔最长五分钟。要立即尝试，请使用 `dw workflow:repair <workflow-id>`。在无效步骤之前已经完成的本地活动不会再次运行。
 

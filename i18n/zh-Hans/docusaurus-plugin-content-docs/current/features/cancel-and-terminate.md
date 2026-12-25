@@ -189,11 +189,9 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 每个活动的选项中都有一个取消策略：
 
-| 策略 | 活动 | 工作流 |
-| --- | --- | --- |
-| `try_cancel`（默认） | 收到停止请求 | 立即开始清理 |
-| `wait_cancellation_completed` | 收到停止请求 | 等到活动停止后再开始清理 |
-| `abandon` | 继续运行。如果它还在等待 Worker，也照样会启动 | 立即开始清理 |
+- **`try_cancel`（默认）：** 活动收到停止请求。工作流立即开始清理。
+- **`wait_cancellation_completed`：** 活动收到停止请求。工作流等到活动停止后再开始清理。
+- **`abandon`：** 活动继续运行。如果它还在等待 Worker，也照样会启动。工作流立即开始清理。
 
 工作流正在等待的子工作流也会被取消，除非它的策略是 `abandon`。参见[取消策略](./child-workflows.md#child-cancellation-policy)。
 

@@ -125,9 +125,7 @@ Por exemplo, uma atividade com um limite de tempo de 0, ou um texto em um atribu
 e diz qual campo está errado e por quê. `dw workflow:describe <workflow-id>` e o Waterline mostram
 isso, e na API do Server é a `message` em `task_attention`:
 
-```text
-The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
-```
+> The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
 
 **O que fazer:** corrija o código e implante-o. O workflow continua de onde está. O Server tenta de
 novo sozinho, com no máximo cinco minutos de pausa. Para tentar na hora, use

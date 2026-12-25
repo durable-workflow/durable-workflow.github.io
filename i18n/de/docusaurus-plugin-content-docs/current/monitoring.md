@@ -104,9 +104,7 @@ fehl: Er bleibt stehen und sagt, welches Feld falsch ist und warum.
 `dw workflow:describe <workflow-id>` und Waterline zeigen es, und in der Server-API steht es als
 `message` in `task_attention`:
 
-```text
-The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
-```
+> The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
 
 **Was zu tun ist:** Korrigieren Sie den Code und stellen Sie ihn bereit. Der Workflow geht dort
 weiter, wo er ist. Der Server versucht es von selbst wieder, höchstens fünf Minuten nach dem

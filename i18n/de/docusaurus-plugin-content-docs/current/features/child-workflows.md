@@ -355,11 +355,9 @@ Siehe [Continue As New](./continue-as-new.md#message-streams-and-children).
 so wie eine Aktivität. Das Kind kann aufräumen. Soll ein Kind weiterlaufen, setzen Sie
 seine Abbruchrichtlinie auf `abandon`:
 
-| Richtlinie | Das Kind | Der Eltern-Workflow |
-| --- | --- | --- |
-| `try_cancel` (Standard) | Wird abgebrochen | Geht sofort weiter |
-| `wait_cancellation_completed` | Wird abgebrochen | Geht weiter, wenn das Kind geschlossen ist |
-| `abandon` | Läuft weiter | Geht sofort weiter |
+- **`try_cancel` (Standard):** Das Kind wird abgebrochen. Der Eltern-Workflow geht sofort weiter.
+- **`wait_cancellation_completed`:** Das Kind wird abgebrochen. Der Eltern-Workflow geht weiter, wenn das Kind geschlossen ist.
+- **`abandon`:** Das Kind läuft weiter. Der Eltern-Workflow geht sofort weiter.
 
 Ob ein Abbruch das Kind erreicht, hängt auch davon ab, was abgebrochen wird:
 
