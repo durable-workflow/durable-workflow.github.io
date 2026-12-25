@@ -26,10 +26,10 @@ import TabItem from '@theme/TabItem';
 - **選択**は、そのうちの二つをまとめて開始し、最初に終わったほうで再開します。もう一方は、
   ワークフローコードがそれを待つかキャンセルするまで実行を続けます。
 
-永続呼び出しに対して goroutine、`Promise.all`、`asyncio.gather` などの言語そのものの並行処理を
-使うのは、リプレイ安全ではありません。呼び出しが履歴に届く順序がタイミングに依存してしまうためです。
-代わりに SDK のコンビネーターを使ってください。TypeScript SDK は、永続呼び出しに対する
-`Promise.all` を拒否します。
+永続呼び出しに対して goroutine や `asyncio.gather` などの言語そのものの並行処理を使うのは、
+リプレイ安全ではありません。呼び出しが履歴に届く順序がタイミングに依存してしまうためです。
+代わりに SDK のコンビネーターを使ってください。TypeScript SDK は例外で、
+[`Promise.all` を永続呼び出しに対して使えます](../polyglot/typescript.md#define)。SDK が結果を記録された順序でリプレイするためです。
 
 ## Server が記録するもの {#what-the-server-records}
 

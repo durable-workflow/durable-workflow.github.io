@@ -105,11 +105,10 @@ Determinismus](../polyglot/rust.md#rust-determinism-rules).
 | `Date.now()`, `new Date()` | `ctx.now()` |
 | `setTimeout` | `ctx.sleep()`, `ctx.condition()` |
 | `Math.random()`, `crypto.randomUUID()` | `ctx.sideEffect()` |
-| `Promise.all()`, `Promise.race()` über dauerhafte Aufrufe | `ctx.all()`, `ctx.race()`, `ctx.any()`, `ctx.allSettled()` |
 
-Wartet ein Task über `Promise.all()` oder `Promise.race()` auf zwei oder mehr
-dauerhafte Aufrufe, lehnt der Worker ihn mit `ungrouped_concurrent_await` ab.
-Workflow-Code läuft ohne Sandbox; siehe [Workflows und Aktivitäten
+`Promise.all()`, `Promise.allSettled()`, `Promise.race()` und `Promise.any()`
+funktionieren mit dauerhaften Aufrufen. Eine Bedingung braucht `ctx.all()` oder
+`ctx.race()`. Workflow-Code läuft ohne Sandbox; siehe [Workflows und Aktivitäten
 definieren](../polyglot/typescript.md#define).
 
 </TabItem>

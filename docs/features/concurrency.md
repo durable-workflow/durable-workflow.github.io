@@ -28,10 +28,11 @@ the same time. Each SDK has two combinators for that:
   to finish, leaving the other running until workflow code awaits or cancels
   it.
 
-Plain language concurrency, such as goroutines, `Promise.all` or
-`asyncio.gather` over durable calls, isn't replay-safe: the order in which
-the calls reach history would depend on timing. Use the SDK's combinators
-instead; the TypeScript SDK refuses `Promise.all` over durable calls.
+Plain language concurrency, such as goroutines or `asyncio.gather` over
+durable calls, isn't replay-safe: the order in which the calls reach history
+would depend on timing. Use the SDK's combinators instead. The TypeScript SDK
+is the exception: [`Promise.all` works over durable calls](../polyglot/typescript.md#define),
+because the SDK replays their results in the recorded order.
 
 ## What the Server records {#what-the-server-records}
 

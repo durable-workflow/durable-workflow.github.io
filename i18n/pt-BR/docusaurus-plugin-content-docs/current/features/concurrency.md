@@ -28,11 +28,12 @@ ele faz podem rodar ao mesmo tempo. Cada SDK tem dois combinadores para isso:
   terminar, deixando o outro rodando até que o código de workflow o aguarde ou
   o cancele.
 
-A concorrência comum da linguagem, como goroutines, `Promise.all` ou
-`asyncio.gather` sobre chamadas duráveis, não é segura para replay: a ordem em
-que as chamadas chegam ao histórico dependeria do tempo de execução. Use os
-combinadores do SDK; o SDK de TypeScript recusa `Promise.all` sobre chamadas
-duráveis.
+A concorrência comum da linguagem, como goroutines ou `asyncio.gather` sobre
+chamadas duráveis, não é segura para replay: a ordem em que as chamadas chegam ao
+histórico dependeria do tempo de execução. Use os combinadores do SDK. O SDK de
+TypeScript é a exceção: [`Promise.all` funciona com chamadas
+duráveis](../polyglot/typescript.md#define), porque o SDK reproduz os resultados na
+ordem registrada.
 
 ## O que o Server registra {#what-the-server-records}
 

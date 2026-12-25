@@ -93,9 +93,8 @@ SDK が時刻を確証できない場合、`replayNow()` は `ReplayClockUnavail
 | `Date.now()`、`new Date()` | `ctx.now()` |
 | `setTimeout` | `ctx.sleep()`、`ctx.condition()` |
 | `Math.random()`、`crypto.randomUUID()` | `ctx.sideEffect()` |
-| 永続呼び出しに対する `Promise.all()`、`Promise.race()` | `ctx.all()`、`ctx.race()`、`ctx.any()`、`ctx.allSettled()` |
 
-`Promise.all()` や `Promise.race()` で二つ以上の永続呼び出しを待つタスクを、Worker は `ungrouped_concurrent_await` で拒否します。ワークフローコードはサンドボックスなしで動きます。[ワークフローとアクティビティを定義する](../polyglot/typescript.md#define)を参照してください。
+`Promise.all()`、`Promise.allSettled()`、`Promise.race()`、`Promise.any()` は永続呼び出しに対して使えます。条件を待つには `ctx.all()` か `ctx.race()` が必要です。ワークフローコードはサンドボックスなしで動きます。[ワークフローとアクティビティを定義する](../polyglot/typescript.md#define)を参照してください。
 
 </TabItem>
 </Tabs>

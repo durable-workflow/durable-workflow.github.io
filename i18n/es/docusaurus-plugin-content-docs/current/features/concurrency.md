@@ -29,11 +29,12 @@ para ello:
   termine, y deja el otro en ejecución hasta que el código de workflow lo
   espere o lo cancele.
 
-La concurrencia propia del lenguaje, como las goroutines, `Promise.all` o
-`asyncio.gather` sobre llamadas durables, no es segura ante el replay: el orden
-en que las llamadas llegan al historial dependería de los tiempos. Usa en su
-lugar los combinadores del SDK; el SDK de TypeScript rechaza `Promise.all`
-sobre llamadas durables.
+La concurrencia propia del lenguaje, como las goroutines o `asyncio.gather`
+sobre llamadas durables, no es segura ante el replay: el orden en que las
+llamadas llegan al historial dependería de los tiempos. Usa en su lugar los
+combinadores del SDK. El SDK de TypeScript es la excepción: [`Promise.all`
+funciona con llamadas durables](../polyglot/typescript.md#define), porque el SDK
+reproduce sus resultados en el orden registrado.
 
 ## Qué registra el Server {#what-the-server-records}
 

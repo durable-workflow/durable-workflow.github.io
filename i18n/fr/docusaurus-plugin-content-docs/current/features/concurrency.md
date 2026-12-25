@@ -29,11 +29,12 @@ de deux combinateurs :
   termine, en laissant l’autre s’exécuter jusqu’à ce que le code de workflow
   l’attende ou l’annule.
 
-La concurrence native du langage, comme les goroutines, `Promise.all` ou
-`asyncio.gather` sur des appels durables, n’est pas sûre à la relecture :
-l’ordre dans lequel les appels atteignent l’historique dépendrait du timing.
-Utilisez plutôt les combinateurs du SDK ; le SDK TypeScript refuse
-`Promise.all` sur des appels durables.
+La concurrence native du langage, comme les goroutines ou `asyncio.gather` sur
+des appels durables, n’est pas sûre à la relecture : l’ordre dans lequel les
+appels atteignent l’historique dépendrait du timing. Utilisez plutôt les
+combinateurs du SDK. Le SDK TypeScript fait exception : [`Promise.all` fonctionne
+avec des appels durables](../polyglot/typescript.md#define), car le SDK rejoue
+leurs résultats dans l’ordre enregistré.
 
 ## Ce que le Server enregistre {#what-the-server-records}
 
