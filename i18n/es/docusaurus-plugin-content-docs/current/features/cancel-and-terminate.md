@@ -218,14 +218,13 @@ de cancelación.
 
 Cada actividad tiene una política de cancelación en sus opciones:
 
-| Política | La actividad | El workflow |
-| --- | --- | --- |
-| `try_cancel` (predeterminada) | Recibe la petición de detenerse | Empieza su limpieza de inmediato |
-| `wait_cancellation_completed` | Recibe la petición de detenerse | Espera a que la actividad se haya detenido y luego empieza su limpieza |
-| `abandon` | Sigue | Empieza su limpieza de inmediato |
+- **`try_cancel` (predeterminada):** La actividad recibe la petición de detenerse. El workflow empieza su limpieza de inmediato.
+- **`wait_cancellation_completed`:** La actividad recibe la petición de detenerse. El workflow espera a que la actividad se haya detenido y luego empieza su limpieza. Los timeouts de la actividad no terminan esta espera: si su worker ha muerto, el workflow espera hasta que se agota su [límite de tiempo](#cleanup-steps) y se cierra sin limpieza. Usa `try_cancel` si la limpieza debe ejecutarse en todo caso.
+- **`abandon`:** La actividad sigue. Si todavía espera a un worker, se inicia igualmente. El workflow empieza su limpieza de inmediato.
 
-Los workflows hijos tienen [sus
-propias políticas](./child-workflows.md#child-cancellation-policy).
+Un workflow hijo al que espera el workflow también se cancela, salvo que tenga la política
+`abandon`. Consulta [Política de cancelación](./child-workflows.md#child-cancellation-policy).
+En TypeScript, `abandon` es la predeterminada.
 
 ## Terminar {#terminate}
 
@@ -262,24 +261,25 @@ la forma de decir «detén el envío, pero termina el pedido».
 - El paso que el workflow espera dentro del ámbito recibe la cancelación como un
   error. Captúralo fuera del ámbito y sigue.
 - No inicies pasos nuevos en un ámbito cancelado. Haz la limpieza después de él.
-- Un ámbito cancelado tiene 30 segundos para terminar, salvo que le
+- Los workflows hijos de un ámbito cancelado tienen 30 segundos para su limpieza, salvo que les
   [des más tiempo](#scope-time-limit).
 - Al cancelar un ámbito se cancelan también los que contiene, salvo los
   protegidos.
 - Un manejador de actualizaciones puede cancelar el ámbito en el que espera el
   workflow.
 
-### Dar tiempo suficiente a un ámbito cancelado {#scope-time-limit}
+### El tiempo de limpieza de un ámbito {#scope-time-limit}
 
-Cuando un workflow cancela un ámbito, la cancelación tiene que llegar al workflow
-en 30 segundos. Si no, el workflow se queda atascado y sigue abierto. Se nota en su
-historial: tiene `CancellationScopeRequested`, pero no `CancellationScopeDelivered`.
-Ocurre cuando:
+Un ámbito cancelado tiene un tiempo de limpieza de 30 segundos. Empieza cuando un worker se
+encarga de la cancelación, así que no importa cuánto tiempo no hubo ningún worker en marcha.
+Limita dos cosas:
 
-- ningún worker se ejecuta durante 30 segundos después de cancelar el ámbito, o
-- un escudo dentro del ámbito está abierto más de 30 segundos.
+- **La limpieza de un workflow hijo del ámbito.** Pasado ese tiempo, el Server cierra el hijo.
+- **La espera a una actividad con `wait_cancellation_completed`.** Pasado ese tiempo, el workflow
+  sigue, aunque la actividad no se haya detenido.
 
-Por eso, dale más tiempo al ámbito al cancelarlo, hasta una hora:
+Los pasos de tu propia limpieza pueden durar más. Si un hijo o una actividad necesita más tiempo,
+indícalo al cancelar el ámbito, hasta una hora:
 
 | | Cancelar un ámbito con cinco minutos |
 | --- | --- |
@@ -289,21 +289,19 @@ Por eso, dale más tiempo al ámbito al cancelarlo, hasta una hora:
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **En Python, un escudo dentro del ámbito no retiene esta cancelación.** El paso
-  que está en el escudo se detiene. Haz la limpieza después del ámbito.
 - **En TypeScript, sal del ámbito cancelado en cuanto termine un escudo dentro de
   él,** con `return` o `throw`. Si el código continúa en el ámbito, la cancelación
   llega solo después del siguiente paso, aunque le hayas dado más tiempo.
-- **Si un workflow ya está atascado,** termínalo con Terminate y haz a mano el
-  resto de su limpieza. Cancelarlo ya no inicia la limpieza.
-
-Cancelar todo el workflow no tiene este límite.
+- **Si el workflow se queda parado después de `CancellationScopeRequested`** y su historial no
+  tiene `CancellationScopeDelivered` para el mismo ámbito, ningún worker se ha encargado todavía de
+  la cancelación.
 
 ### Cuando se cancela todo el workflow dentro de un ámbito {#cleanup-around-scope}
 
 Entonces llegan dos errores: uno en el paso que está dentro del ámbito y otro en
-el siguiente paso después de él. Si no lo tienes en cuenta, el segundo
-interrumpe tu limpieza antes de que empiece. Un escudo lo retiene:
+el siguiente paso después de él. **Por eso, una limpieza después del ámbito necesita un
+escudo.** Sin él, el segundo error detiene la limpieza antes de que empiece, y el workflow
+informa de todos modos de que su limpieza está `completed`. Con un escudo, la limpieza se ejecuta:
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -455,9 +453,32 @@ En un escudo dentro de un ámbito, inicia los pasos con `ctx`, no con el ámbito
 
 En Go, el escudo es un segundo ámbito con `Shielded: true`.
 
+### Si ya hay un escudo abierto {#open-shield}
+
+Si se cancela el workflow mientras está en un escudo, por ejemplo mientras deshace sus pasos
+después de un fallo, primero terminan los pasos del escudo. Un paso del escudo que ningún worker
+ha iniciado todavía:
+
+- **En Go,** puede iniciarse en cualquier momento.
+- **En PHP, Python, Rust y TypeScript,** espera a que el workflow haya respondido a la
+  cancelación. Eso tarda unos dos segundos, o hasta que un worker esté libre para ello.
+
+Si un paso tiene que iniciarse ahí de inmediato, ponlo en un ámbito protegido:
+
+| | Un ámbito protegido |
+| --- | --- |
+| PHP | `$context->cancellationScope($body, shieldParent: true)` |
+| Python | `yield from ctx.cancellation_scope(body, shield_parent=True)` |
+| Rust | `ctx.cancellation_scope(true, body).await` |
+| TypeScript | `ctx.cancellationScope(body, { shieldParent: true })` |
+
 ## Examinar un workflow cancelado {#status-and-history}
 
 `dw debug workflow <workflow-id>` y Waterline muestran qué se canceló, qué
 actividades lo confirmaron y cómo terminó la limpieza. En el historial, busca
 `CooperativeCancellationRequested` y `CooperativeCancellationDelivered`. Si
 falta el segundo, la limpieza nunca se ejecutó.
+
+**Una cancelación puede llegar demasiado tarde.** Si el workflow termina o falla antes de recibir
+la cancelación, cuenta su propio final: la ejecución queda `completed` con su resultado, o
+`failed`. `dw workflow:describe <workflow-id>` dice entonces cuándo se pidió la cancelación y por qué.

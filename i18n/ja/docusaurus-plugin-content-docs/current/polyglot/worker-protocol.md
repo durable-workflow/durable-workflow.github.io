@@ -557,7 +557,7 @@ Server は各シグナルを一度だけ適用します。ワークフローが�
 
 Server は、`worker_id` フィールドや入れ子の `progress` オブジェクトを `422` と `reason: "unsupported_request_field"` で拒否します。
 
-`POST /api/worker/activity-tasks/{task_id}/renew-lease` は `lease_owner`、`activity_attempt_id`、`registration_token` を受け取ります。リースは `lease_expires_at` に終わります。既定では 5 分後、キャンセルされた実行のクリーンアップでは 10 秒後です。アクティビティの実行中は、その前に延長してください。延長しないと、Server がアクティビティをもう一度開始します。
+`POST /api/worker/activity-tasks/{task_id}/renew-lease` は `lease_owner`、`activity_attempt_id`、`registration_token` を受け取ります。リースは `lease_expires_at` に終わります。既定では 5 分後です。キャンセルされた実行のクリーンアップで Worker が受け取ったアクティビティでは、長くても 60 秒後です。アクティビティの実行中は、その前に延長してください。延長しないと、Server がアクティビティをもう一度開始します。
 
 `POST /api/worker/activity-tasks/{task_id}/fail` も同じフェンスを送り、失敗内容を `failure` オブジェクトに入れます。Native Server は `failure` だけを読み、最上位の `message`、`exception_type`、`non_retryable` メンバーは無視します。
 

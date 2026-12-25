@@ -154,9 +154,9 @@ com `activityProcesses: true` e
 `enablePreparedLocalActivities: true` usa o caminho preparado, que também
 permite uma `cancellation_policy`.
 
-Não use atividades locais e escopos de cancelamento no mesmo workflow PHP. A
-execução fica travada, e a atividade local pode ser executada várias vezes. Use uma atividade
-normal no lugar.
+**Uma atividade local não pode rodar em um escopo de cancelamento aberto.** A execução fica parada
+ali. Use uma atividade normal no lugar. Só a limpeza de um escopo cancelado pode ter uma, em
+`$context->cancellationShield()`.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -280,6 +280,10 @@ worker reivindica a tarefa, faz o replay do histórico e executa a atividade
 local de novo a partir da primeira tentativa. Torne as atividades locais
 seguras para repetir, por exemplo passando uma chave de idempotência ao
 sistema que elas chamam.
+
+Um worker que você para, por exemplo em uma implantação, termina primeiro suas atividades
+locais. Ele tem para isso [tanto tempo](../deployment.md#sdk-worker-pod-shutdown) quanto para
+as atividades comuns.
 
 No caminho preparado, uma tentativa que um worker perdido deixou rodando é
 registrada como interrompida quando seu lease se esgota, e passa por

@@ -110,11 +110,15 @@ Worker 履歴では、シグナルが適用済みの `SignalReceived` イベン�
 
 ペイロード: `output`（エンベロープ）、`payload_codec: "avro"`、および `type: "complete_workflow"`、`source: "worker_protocol"`、Worker のプリンシパルを持つ `command`。
 
+実行のキャンセルが[間に合わなかった](../features/cancel-and-terminate.md#status-and-history)場合は、`cancellation_too_late` にその `request_id`、`requested_at`、`reason` が入ります。
+
 ### `WorkflowFailed` {#workflowfailed}
 
 [`fail_workflow`](./workflow-task-commands.md#fail_workflow) が書き込みます。実行を閉じます。
 
 ペイロード: `failure_id`、`source_kind: "workflow_run"`、`source_id`、`failure_category`、`non_retryable`、`exception_type`、`exception_class`、`message`、`exception`、および `type: "fail_workflow"` を持つ Worker の帰属情報 `command`。任意: `failed_step_kind: "activity"` を伴う `failed_step_sequence`。
+
+実行のキャンセルが[間に合わなかった](../features/cancel-and-terminate.md#status-and-history)場合は、`cancellation_too_late` にその `request_id`、`requested_at`、`reason` が入ります。
 
 ### `WorkflowContinuedAsNew` {#workflowcontinuedasnew}
 
@@ -230,7 +234,7 @@ Worker が待機中の操作にキャンセルを配信するときに、`POST /
 
 キャンセルが届くスコープごとに書き込まれます。対象は、`request_scope_cancellation` が指定したスコープ、準備中のスコープ内にあるシールドされていないスコープ、実行が協調キャンセル要求を受けたときのルート内のスコープ、タイムアウトクリーンアップが届いたスコープです。
 
-ペイロード: `schema: "durable-workflow.cancellation-scope-request/v1"`、`workflow_run_id`、`scope_id`、`parent_scope_id`（直接の要求では null）、`request_id`、`cancellation`。実行に準備済みまたはリース中のワークフロータスクがなければ、`resume_source_kind: "cancellation_scope_request"` を持つワークフロータスクを与えます。
+ペイロード: `schema: "durable-workflow.cancellation-scope-request/v1"`、`workflow_run_id`、`scope_id`、`parent_scope_id`（直接の要求では null）、`request_id`、`cancellation`。ワークフローがこのスコープ、またはそれを含むスコープを自分でキャンセルした場合は `cleanup_timeout_seconds` も含みます。実行に準備済みまたはリース中のワークフロータスクがなければ、`resume_source_kind: "cancellation_scope_request"` を持つワークフロータスクを与えます。
 
 ### `CancellationScopeRequestConflicted` {#cancellationscoperequestconflicted}
 
@@ -242,7 +246,7 @@ Worker が待機中の操作にキャンセルを配信するときに、`POST /
 
 `cancellation-scopes/prepare` ルートが書き込みます。配信がキャンセルするメンバーを確定します。
 
-ペイロード: `schema: "durable-workflow.cancellation-scope-preparation/v5"`、`workflow_run_id`、`scope_id`、`request_id`、`cancellation`、`sequence`、`call_kind`、`sequence_span`、`operation_sequence`、`operation_sequence_span`、`authority_deadline_at`、およびメンバーリスト `activity_members`、`timer_members`、`wait_members`、`child_members`、`descendant_members`。
+ペイロード: `schema: "durable-workflow.cancellation-scope-preparation/v5"`、`workflow_run_id`、`scope_id`、`request_id`、`cancellation`、`sequence`、`call_kind`、`sequence_span`、`operation_sequence`、`operation_sequence_span`、`authority_deadline_at`、Worker が[求めた場合](./workflow-task-commands.md#cancellation-scope-routes)の `cleanup_ends_at`、およびメンバーリスト `activity_members`、`timer_members`、`wait_members`、`child_members`、`descendant_members`。
 
 ### `CancellationScopeDelivered` {#cancellationscopedelivered}
 
@@ -310,7 +314,7 @@ Worker が待機中の操作にキャンセルを配信するときに、`POST /
 
 アクティビティ Worker が `POST /api/worker/activity-tasks/{task_id}/acknowledge-cancellation` でキャンセルを確認したとき、または試行がキャンセルされた後に結果を報告したときに書き込まれます。それを待っていた保留中のキャンセル配信は、その後に進めます。
 
-ペイロード: `sequence`、`activity_execution_id`、`activity_attempt_id`、`lease_owner`、`cancellation_history_event_id`、`request_id`、`root_request_id`、`cleanup_deadline_at`、`callback_state: "stopped"`、`evidence_source`（`activity_worker`、`activity_result` または `workflow_worker`）、`acknowledged_at`、`received_after_deadline`。
+ペイロード: `sequence`、`activity_execution_id`、`activity_attempt_id`、`lease_owner`、`cancellation_history_event_id`、`request_id`、`root_request_id`、`cleanup_deadline_at`、`callback_state: "stopped"`、`evidence_source`（`activity_worker`、`activity_result` または `workflow_worker`）、`acknowledged_at`、`cleanup_ends_at`、`received_after_deadline`。`received_after_deadline` は `cleanup_ends_at` を基準にします。
 
 ## タイマー {#timers}
 

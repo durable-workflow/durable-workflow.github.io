@@ -60,7 +60,7 @@ Pour un **groupe parallèle**, le Server :
 | Politique d’échec | Quand un membre échoue |
 | --- | --- |
 | Aucune politique, ou `propagate` | Le workflow se réveille avec le premier échec enregistré. Les autres membres continuent de s’exécuter. |
-| `cancel_remaining` | Le Server annule les membres ouverts, puis réveille le workflow avec le premier échec. Un membre dont la politique d’annulation est `wait_cancellation_completed` ne peut pas rejoindre un tel groupe. |
+| `cancel_remaining` | Le Server annule les membres ouverts, puis réveille le workflow avec le premier échec. Une activité ou un workflow enfant dont la politique d’annulation est `abandon` continue de s’exécuter. Un membre dont la politique d’annulation est `wait_cancellation_completed` ne peut pas rejoindre un tel groupe. |
 | `settle` | Le workflow se réveille une fois que chaque membre a un résultat, et reçoit le résultat ou l’échec de chaque membre dans l’ordre des membres. |
 
 Une politique explicite est enregistrée dans `parallel_group_policy` et fait

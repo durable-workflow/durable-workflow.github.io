@@ -300,17 +300,24 @@ Go 的时长是以整秒计的 `time.Duration` 值。与活动不同，子工作
 
 ## 取消策略 {#child-cancellation-policy}
 
-子工作流的取消策略决定：当父工作流正在等待子工作流时，父工作流被取消，
-或者包含该子工作流的取消作用域被取消，子工作流会怎样：
+**如果你取消一个工作流，它正在等待的子工作流也会被取消，** 就像活动一样。子工作流可以执行清理。如果要让子工作流继续运行，请把它的取消策略设为 `abandon`：
 
-| 策略 | 会发生什么 |
-| --- | --- |
-| `abandon` | 子工作流继续运行，父工作流的等待立即返回取消。这是默认值。 |
-| `try_cancel` | Server 以同一个根请求和清理截止时间请求子工作流取消，父工作流的等待立即返回取消。 |
-| `wait_cancellation_completed` | Server 请求子工作流取消，并且只在子工作流关闭之后才把取消交付给父工作流。 |
+- **`try_cancel`（默认）：** 子工作流被取消。父工作流立即继续。
+- **`wait_cancellation_completed`：** 子工作流被取消。父工作流在子工作流关闭后继续。
+- **`abandon`：** 子工作流继续运行。父工作流立即继续。
 
-参见[取消工作流](./cancel-and-terminate.md)和
-[取消作用域](./cancel-and-terminate.md#cancellation-scopes)。
+**在 TypeScript 中，默认策略是 `abandon`。** 如果子工作流也必须被取消，请设置 `cancellationPolicy: 'try_cancel'`。
+
+取消是否会到达子工作流，还取决于取消的是什么：
+
+| 取消的对象 | 策略为 `try_cancel` 的子工作流 | 策略为 `abandon` 的子工作流 |
+| --- | --- | --- |
+| 正在等待该子工作流的父工作流 | 被取消 | 继续运行 |
+| 正在等待其他事情的父工作流 | 继续运行 | 继续运行 |
+| 启动该子工作流的[作用域](./cancel-and-terminate.md#cancellation-scopes)，即使没有任何步骤在等待该子工作流 | 被取消 | 继续运行 |
+| 失败之后，使用 [`cancel_remaining`](./concurrency.md#failure-policy) 的组中的其余成员 | 被取消 | 继续运行 |
+
+**父工作流结束后，** 起作用的是[父关闭策略](#parent-close-policy)。它是一个单独的选项，默认情况下子工作流继续运行。
 
 ## 并行运行子工作流 {#parallel-children}
 

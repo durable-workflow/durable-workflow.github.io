@@ -130,8 +130,6 @@ traz todos os passos. Teste a restauração uma vez antes de precisar dela.
 Leia as [notas de versão](https://github.com/durable-workflow/server/releases)
 de todas as versões entre a sua e a nova. Elas dizem se o esquema do banco de
 dados muda.
-O Server 3.77.1 também precisa de
-[workers novos](./compatibility.md#runtime-protocol-compatibility).
 
 **O esquema continua o mesmo:** faça um backup, altere `DW_SERVER_IMAGE` nas
 configurações e execute:
@@ -299,8 +297,10 @@ então também não tem verificação de saúde. Para ver se ele funciona, execu
 ### Pare um worker sem perder trabalho {#sdk-worker-pod-shutdown}
 
 O Docker e o Kubernetes enviam SIGTERM, esperam e depois encerram o contêiner à
-força. Ao receber o sinal, o worker não aceita novas tarefas e termina as que
-estão em andamento:
+força. Ao receber o sinal, o worker não pede novas tarefas e termina as que estão em
+andamento, com suas atividades locais. Uma tarefa que já estava a caminho não se perde: este
+worker ainda a faz, ou outro a recebe.
+Com TypeScript, o outro só a recebe depois que este worker termina.
 
 | SDK | O que você faz | Tempo para terminar, por padrão |
 | --- | --- | --- |

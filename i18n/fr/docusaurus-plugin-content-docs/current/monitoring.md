@@ -98,8 +98,9 @@ Chaque exécution ouverte a un `liveness_state` qui indique ce qu’elle attend,
 | `workflow_task_waiting_for_compatible_worker`, `activity_task_waiting_for_compatible_worker`, `timer_task_waiting_for_compatible_worker` | Aucun worker enregistré n’est compatible avec l’exécution. |
 | `timer_scheduled` | Attend un minuteur. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Attend un signal, un changement de condition ou un workflow enfant. |
+| `waiting_for_unknown` | Rien n’est ouvert à la connaissance du Server, par exemple parce qu’un workflow TypeScript attend une promesse à lui. Un signal ou une mise à jour fait continuer l’exécution. |
 | `activity_running_without_task` | Une activité s’exécute sans tâche ouverte. La réparation attend pour que le travail ne s’exécute pas deux fois. |
-| `workflow_replay_blocked` | La tâche de workflow ne peut pas rejouer l’historique enregistré, par exemple après une modification de code incompatible. Le Server réessaie de lui-même. [Déployez un code qui convient](./features/versioning.md#blocked-run). |
+| `workflow_replay_blocked` | Le code du workflow ne correspond pas à l’exécution : il [ne peut pas rejouer l’historique](./features/versioning.md#blocked-run), ou il [demande quelque chose d’invalide](#invalid-step). Le Server réessaie de lui-même. |
 | `repair_needed` | L’exécution n’a aucun moyen fiable de continuer, par exemple après un bail expiré, un envoi échoué ou une tâche manquante. Cela inclut les tâches de workflow que les workers continuent de faire échouer. |
 | `closed` | L’exécution est fermée. |
 
@@ -114,15 +115,41 @@ qui ne va pas et l’heure du prochain essai.
 `dw workflow:terminate <workflow-id>`.
 
 Dans l’API du Server, `task_attention` de l’exécution dit la même chose, avec le `reason`
-`task_hand_out_failed`. Les exécutions qu’aucun worker ne peut rejouer y portent
+`task_hand_out_failed`. Les exécutions dont le code ne correspond pas y portent
 `workflow_replay_blocked`, et celles dont les workers perdent sans cesse la tâche,
 `workflow_task_lease_lost`. `GET /api/workflows?task_attention=true` les liste toutes.
+
+### Un workflow dont le code demande quelque chose d’invalide {#invalid-step}
+
+Par exemple une activité avec une limite de temps de 0, ou un texte dans un attribut de recherche
+de type `int`. Aucune répétition ne peut rendre une telle étape valide. Le workflow n’échoue pas :
+il reste arrêté et dit quel champ est faux et pourquoi. `dw workflow:describe <workflow-id>` et
+Waterline l’affichent, et dans l’API du Server c’est le `message` de `task_attention` :
+
+> The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
+
+**Que faire :** corrigez le code et déployez-le. Le workflow continue là où il en est. Le Server
+réessaie de lui-même, avec cinq minutes de pause au plus. Pour réessayer tout de suite, utilisez
+`dw workflow:repair <workflow-id>`. Les activités locales terminées avant l’étape invalide ne
+s’exécutent pas une seconde fois.
+
+Vous voyez la même chose dans deux autres cas :
+
+- **Un worker ne peut pas lire une valeur enregistrée,** par exemple un signal dont le type a
+  changé.
+- **La même tâche a échoué cinq fois de suite avec la même erreur.** Le SDK a peut-être refusé
+  lui-même une étape invalide, ou un service dont le workflow a besoin est indisponible.
+
+**Un nom ne peut ni commencer ni finir par une espace.** Cela vaut pour les types d’activité, les
+types de workflow enfant, les clés de condition, les identifiants de changement comme
+`patched("fix ")`, les noms d’une opération de service, ainsi que le nom et les identifiants d’un
+signal envoyé à un autre workflow.
 
 ### Filtre des problèmes de tâche {#task-problem-filter}
 
 Les exécutions dont les tâches de workflow posent problème ont `task_problem = true`. Filtrez les listes sur `task_problem` (Task Problem dans Waterline). `task_problem_badge.code` en indique le type :
 
-- `replay_blocked` (Task Failure): la tâche de workflow ne peut pas être rejouée.
+- `replay_blocked` (Task Failure): le code du workflow ne correspond pas à l’exécution.
 - `active` (Task Problem): du travail de tâche de workflow manque, est relancé ou ne peut pas être livré pour l’instant.
 - `history` (Task History): l’exécution a eu besoin plus tôt d’une réparation de tâche de workflow ou d’une reprise du rejeu.
 
@@ -150,7 +177,7 @@ Déclenchez une alerte quand `max_consecutive_failures` continue d’augmenter :
 
 ### Réparation {#repair}
 
-- `workflow_replay_blocked`: déployez un code de workflow capable de rejouer l’historique enregistré (voir [Versionnage](./features/versioning.md)), et l’exécution reprend d’elle-même. Une réparation la réessaie tout de suite.
+- `workflow_replay_blocked`: déployez un code de workflow capable de rejouer l’historique enregistré (voir [Versionnage](./features/versioning.md)), ou corrigez l’[étape invalide](#invalid-step), et l’exécution reprend d’elle-même. Une réparation la réessaie tout de suite.
 - `repair_needed`: réparez l’exécution, ou laissez la passe de réparation s’en charger (`dw system:repair-pass`). Le Server accepte aussi `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
 
 Voir [Échecs et reprise](./failures-and-recovery.md) pour ce que fait la réparation.
@@ -178,7 +205,7 @@ Ouvrez l’exécution concernée dans Waterline et repérez le dernier événeme
 | `task_problem` | L’exécution présente un problème actif de tâche de workflow. Examinez la tâche en attente et ses échecs récents. |
 | `task_recovery_history` | La reprise d’un ancien problème de tâche de workflow est enregistrée. Consultez cet historique et vérifiez l’état actuel. |
 | `repair_attention` | L’exécution nécessite une réparation. Examinez les tâches manquantes ou en échec et suivez la procédure de réparation ci-dessus. |
-| `workflow_replay_blocked` | Une tâche de workflow ne peut pas rejouer son historique. Rétablissez un code compatible. L’exécution reprend alors d’elle-même. |
+| `workflow_replay_blocked` | Le code du workflow ne peut pas rejouer l’historique, ou il demande [quelque chose d’invalide](#invalid-step). Déployez un code qui convient. L’exécution reprend alors d’elle-même. |
 | `no_compatible_worker` | La tâche requiert un marqueur de compatibilité qu’aucun worker actif de la file ne déclare. Rétablissez un worker qui déclare ce marqueur. |
 | `no_update_capable_worker` | Une tâche prête porte une mise à jour acceptée, mais aucun worker actif du type de l’exécution sur sa file ne peut la prendre. `update_fleet_reason` indique ce qui leur manque : `update_capability_missing` (aucun ne déclare `workflow_updates`), `protected_update_capability_missing` (aucun n’accepte d’arguments de mise à jour protégés) ou `update_not_declared` (aucun ne déclare le nom de la mise à jour). Démarrez un worker qui enregistre le gestionnaire de la mise à jour. |
 | `workflow_build_draining` | La tâche exige un build qui a été retiré de la distribution. Réactivez ce build s’il doit recevoir du travail et vérifiez qu’un worker compatible interroge la file. |

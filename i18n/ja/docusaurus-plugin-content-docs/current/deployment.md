@@ -107,7 +107,7 @@ Server は `127.0.0.1:8080` でのみ待ち受け、MySQL には外部から接�
 
 ## Server をアップグレードする {#upgrading}
 
-現在のバージョンから新しいバージョンまでの、すべての[リリースノート](https://github.com/durable-workflow/server/releases)を読んでください。データベーススキーマが変わるかどうかが書かれています。Server 3.77.1 には[新しい Worker](./compatibility.md#runtime-protocol-compatibility) も必要です。
+現在のバージョンから新しいバージョンまでの、すべての[リリースノート](https://github.com/durable-workflow/server/releases)を読んでください。データベーススキーマが変わるかどうかが書かれています。
 
 **スキーマが変わらない場合：** バックアップを取り、設定の `DW_SERVER_IMAGE` を変更して、次を実行します。
 
@@ -243,7 +243,7 @@ Go、PHP、Python の SDK は、[これらの変数](./polyglot/sdk-environment.
 
 ### 作業を失わずに Worker を止める {#sdk-worker-pod-shutdown}
 
-Docker と Kubernetes は SIGTERM を送り、しばらく待ってからコンテナを強制終了します。シグナルを受けた Worker は新しいタスクを受け取らず、実行中のタスクを終わらせます。
+Docker と Kubernetes は SIGTERM を送り、しばらく待ってからコンテナを強制終了します。シグナルを受けた Worker は新しいタスクを求めず、実行中のタスクをローカルアクティビティも含めて終わらせます。すでにその Worker へ向かっていたタスクは失われません。その Worker が実行するか、別の Worker が受け取ります。TypeScript では、別の Worker が受け取るのは、この Worker が終了した後です。
 
 | SDK | すること | 終わらせるための時間（既定値） |
 | --- | --- | --- |

@@ -98,8 +98,9 @@ Toda execução aberta tem um `liveness_state` que diz pelo que ela espera e uma
 | `workflow_task_waiting_for_compatible_worker`, `activity_task_waiting_for_compatible_worker`, `timer_task_waiting_for_compatible_worker` | Nenhum worker registrado é compatível com a execução. |
 | `timer_scheduled` | Aguardando um timer. |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | Aguardando um sinal, uma mudança de condição ou um workflow filho. |
+| `waiting_for_unknown` | Não há nada aberto que o Server conheça, por exemplo, porque um workflow TypeScript espera por uma promise própria. Um sinal ou uma atualização faz a execução continuar. |
 | `activity_running_without_task` | Uma atividade está em execução sem tarefa aberta. O reparo aguarda para que o trabalho não rode duas vezes. |
-| `workflow_replay_blocked` | A tarefa de workflow não consegue reproduzir o histórico registrado, por exemplo após uma mudança de código incompatível. O Server tenta de novo sozinho. [Implante um código que sirva](./features/versioning.md#blocked-run). |
+| `workflow_replay_blocked` | O código do workflow não serve para a execução: ele [não consegue reproduzir o histórico](./features/versioning.md#blocked-run) ou [pede algo inválido](#invalid-step). O Server tenta de novo sozinho. |
 | `repair_needed` | A execução não tem um caminho confiável para continuar, por exemplo após um lease expirado, um despacho com falha ou uma tarefa ausente. Inclui tarefas de workflow que os workers continuam falhando. |
 | `closed` | A execução está encerrada. |
 
@@ -114,15 +115,39 @@ Waterline dizem o que está errado e quando será a próxima tentativa.
 `dw workflow:terminate <workflow-id>`.
 
 Na API do Server, o `task_attention` da execução diz o mesmo, com o `reason`
-`task_hand_out_failed`. Execuções cujo replay nenhum worker consegue fazer têm ali
+`task_hand_out_failed`. Execuções cujo código não serve têm ali
 `workflow_replay_blocked`, e aquelas cujos workers perdem a tarefa repetidamente,
 `workflow_task_lease_lost`. `GET /api/workflows?task_attention=true` lista todas elas.
+
+### Um workflow cujo código pede algo inválido {#invalid-step}
+
+Por exemplo, uma atividade com um limite de tempo de 0, ou um texto em um atributo de busca do tipo
+`int`. Nenhuma repetição pode tornar uma etapa assim válida. O workflow não falha: ele fica parado
+e diz qual campo está errado e por quê. `dw workflow:describe <workflow-id>` e o Waterline mostram
+isso, e na API do Server é a `message` em `task_attention`:
+
+> The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
+
+**O que fazer:** corrija o código e implante-o. O workflow continua de onde está. O Server tenta de
+novo sozinho, com no máximo cinco minutos de pausa. Para tentar na hora, use
+`dw workflow:repair <workflow-id>`. As atividades locais que tinham terminado antes da etapa
+inválida não rodam de novo.
+
+Você vê o mesmo em mais dois casos:
+
+- **Um worker não consegue ler um valor registrado,** por exemplo um sinal cujo tipo mudou.
+- **A mesma tarefa falhou cinco vezes seguidas com o mesmo erro.** Talvez o próprio SDK tenha
+  recusado uma etapa inválida, ou um serviço de que o workflow precisa esteja fora do ar.
+
+**Um nome não pode começar nem terminar com um espaço.** Isso vale para tipos de atividade, tipos de
+workflow filho, chaves de condição, IDs de mudança como `patched("fix ")`, os nomes de uma operação
+de serviço, e o nome e os IDs de um sinal para outro workflow.
 
 ### Filtro de problemas de tarefa {#task-problem-filter}
 
 Execuções com problemas em tarefas de workflow têm `task_problem = true`. Filtre as listas por `task_problem` (Task Problem no Waterline). `task_problem_badge.code` diz o tipo:
 
-- `replay_blocked` (Task Failure): a tarefa de workflow não consegue ser reproduzida.
+- `replay_blocked` (Task Failure): o código do workflow não serve para a execução.
 - `active` (Task Problem): trabalho da tarefa de workflow está faltando, sendo repetido ou não pode ser entregue agora.
 - `history` (Task History): a execução precisou antes de reparo da tarefa de workflow ou de recuperação da reprodução.
 
@@ -150,7 +175,7 @@ Alerte quando `max_consecutive_failures` continuar subindo: uma tarefa de workfl
 
 ### Reparo {#repair}
 
-- `workflow_replay_blocked`: implante código de workflow capaz de reproduzir o histórico registrado (veja [Versionamento](./features/versioning.md)) e a execução prossegue sozinha. Um reparo tenta na hora.
+- `workflow_replay_blocked`: implante código de workflow capaz de reproduzir o histórico registrado (veja [Versionamento](./features/versioning.md)), ou corrija a [etapa inválida](#invalid-step), e a execução prossegue sozinha. Um reparo tenta na hora.
 - `repair_needed`: repare a execução ou deixe o passe de reparo fazer isso (`dw system:repair-pass`). O Server também aceita `POST /api/workflows/{workflowId}/runs/{runId}/repair`.
 
 Veja [Falhas e recuperação](./failures-and-recovery.md) para saber o que o reparo faz.
@@ -178,7 +203,7 @@ Abra a execução afetada no Waterline e localize o último evento registrado na
 | `task_problem` | A execução tem um problema ativo em uma tarefa de workflow. Examine a tarefa pendente e suas falhas recentes. |
 | `task_recovery_history` | A recuperação de um problema anterior em uma tarefa de workflow está registrada. Consulte o histórico e confira o estado atual. |
 | `repair_attention` | A execução precisa de reparo. Examine o trabalho ausente ou com falha e siga o procedimento de reparo acima. |
-| `workflow_replay_blocked` | Uma tarefa de workflow não consegue reproduzir o histórico. Restaure código compatível. A execução então prossegue sozinha. |
+| `workflow_replay_blocked` | O código do workflow não consegue reproduzir o histórico, ou pede [algo inválido](#invalid-step). Implante um código que sirva. A execução então prossegue sozinha. |
 | `no_compatible_worker` | A tarefa exige um marcador de compatibilidade ausente nos workers ativos da fila. Restaure um worker que anuncie o marcador indicado. |
 | `no_update_capable_worker` | Uma tarefa pronta carrega uma atualização aceita, mas nenhum worker ativo do tipo da execução na sua fila pode recebê-la. `update_fleet_reason` diz o que falta: `update_capability_missing` (nenhum anuncia `workflow_updates`), `protected_update_capability_missing` (nenhum aceita argumentos de atualização protegidos) ou `update_not_declared` (nenhum declara o nome da atualização). Inicie um worker que registre o handler da atualização. |
 | `workflow_build_draining` | A tarefa exige um build retirado do despacho. Retome o build se ele deve receber trabalho e confirme que um worker compatível consulta a fila. |

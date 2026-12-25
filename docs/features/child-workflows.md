@@ -325,18 +325,28 @@ See [Continue As New](./continue-as-new.md#message-streams-and-children).
 
 ## Cancellation policy {#child-cancellation-policy}
 
-A child's cancellation policy decides what happens to the child when the
-parent is cancelled, or when a cancellation scope that holds the child is
-cancelled, while the parent waits on the child:
+**If you cancel a workflow, the child it waits for is cancelled too,** as an
+activity is. The child can clean up. To let a child go on, set its cancellation
+policy to `abandon`:
 
-| Policy | What happens |
-| --- | --- |
-| `abandon` | The child keeps running, and the parent's wait returns the cancellation at once. This is the default. |
-| `try_cancel` | The Server asks the child to cancel, under the same root request and cleanup deadline, and the parent's wait returns the cancellation at once. |
-| `wait_cancellation_completed` | The Server asks the child to cancel and delivers the cancellation to the parent only after the child has closed. |
+- **`try_cancel` (default):** The child is cancelled. The parent goes on at once.
+- **`wait_cancellation_completed`:** The child is cancelled. The parent goes on when the child has closed.
+- **`abandon`:** The child keeps running. The parent goes on at once.
 
-See [Cancel a Workflow](./cancel-and-terminate.md) and
-[cancellation scopes](./cancel-and-terminate.md#cancellation-scopes).
+**In TypeScript, the default is `abandon`.** Set `cancellationPolicy: 'try_cancel'` if the
+child has to be cancelled too.
+
+Whether a cancellation reaches the child also depends on what is cancelled:
+
+| What is cancelled | A child with `try_cancel` | A child with `abandon` |
+| --- | --- | --- |
+| The parent, while it waits for the child | Is cancelled | Keeps running |
+| The parent, while it waits for something else | Keeps running | Keeps running |
+| The [scope](./cancel-and-terminate.md#cancellation-scopes) in which the child was started, even if nothing waits for the child | Is cancelled | Keeps running |
+| The rest of a group with [`cancel_remaining`](./concurrency.md#failure-policy), after a failure | Is cancelled | Keeps running |
+
+**When the parent has ended,** the [parent-close policy](#parent-close-policy) counts. It's
+a separate option, and by default the child keeps running.
 
 ## Run children in parallel {#parallel-children}
 

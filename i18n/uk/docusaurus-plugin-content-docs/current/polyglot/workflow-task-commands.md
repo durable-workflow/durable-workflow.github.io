@@ -31,6 +31,11 @@ keywords:
 
 Native Server перевіряє все завершення, перш ніж щось змінити. Відхилене
 завершення нічого не записує, а task лишається в lease воркера.
+Є один виняток: якщо `422` називає лише поля `commands`, жодне повторення не зробить їх
+дійсними. Тоді Server записує команди до останньої завершеної локальної activity перед
+відхиленою командою й [позначає запуск як заблокований](../monitoring.md#invalid-step) з
+текстом відмови. Воркер повідомляє про невдалий task через маршрут `fail`, як після будь-якої
+іншої відмови, а наступна спроба настає після паузи, що зростає.
 
 1. **Правила полів.** Server перевіряє поля верхнього рівня, а також типи
    й межі полів кожної команди. Помилка — це `422` з
@@ -190,7 +195,7 @@ timers в очікуванні — це `409 structural_limit_exceeded`.
 | `queue` | рядок до 191 символу | ні | Черга task child. За замовчуванням — черга батьківського run. |
 | `payload_codec` | `avro` | ні | Будь-яке інше значення — це `422 invalid_child_payload_codec`. |
 | `parent_close_policy` | `abandon`, `request_cancellation` або `terminate` | ні | Що стається з child, коли батьківський run закривається. За замовчуванням `abandon`. |
-| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` або `abandon` | ні | Як скасування батьківського run доходить до child. За замовчуванням `abandon`. |
+| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` або `abandon` | ні | Як скасування батьківського run доходить до child. За замовчуванням `abandon`. SDK для Go, PHP, Python і Rust надсилають `try_cancel`, якщо програма не називає політики. |
 | `retry_policy` | об'єкт | ні | Та сама форма, що й у `schedule_activity`. Повторні спроби йдуть після невдалого child run. |
 | `execution_timeout_seconds` | ціле число ≥ 1 | ні | Ліміт усього виконання child. |
 | `run_timeout_seconds` | ціле число ≥ 1 | ні | Ліміт одного child run. Не може перевищувати `execution_timeout_seconds`. |
@@ -745,7 +750,15 @@ Scopes відкриваються, а їхнє скасування достав
 Доставка, що чекає, доки activity підтвердить свою зупинку, відповідає
 `cancellation_scope_activity_stop_not_acknowledged`, доки воркер activity не
 викличе `POST /api/worker/activity-tasks/{task_id}/acknowledge-cancellation`
-або не повідомить свій результат.
+або не повідомить свій результат, або доки не мине час очищення scope.
+
+**Доставка ніколи не запізнюється.** Час очищення починається з `prepare` і триває стільки,
+скільки вказує `cleanup_timeout_seconds` у `CancellationScopeRequested`. Він не обмежує ні
+доставки, ні кроків очищення. Щоб дізнатися його кінець, надсилайте
+`accepts_cleanup_ends_at: true` з `prepare` і `deliver`. Тоді кінець — це `cleanup_ends_at` в
+обох відповідях і в `CancellationScopeDelivered`. Читайте його з події, щоб replay знайшов той
+самий час. `authority_deadline_at` не є кінцем: це власний дедлайн run або один рік, якщо
+дедлайну немає. Server, який працює так, оголошує `cancellation_scopes.late_delivery`.
 
 ## Пов'язані сторінки {#related-pages}
 

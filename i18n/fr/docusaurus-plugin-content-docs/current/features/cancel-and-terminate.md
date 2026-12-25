@@ -218,14 +218,13 @@ d’annulation.
 
 Chaque activité a une politique d’annulation dans ses options :
 
-| Politique | L’activité | Le workflow |
-| --- | --- | --- |
-| `try_cancel` (par défaut) | Est priée de s’arrêter | Commence son nettoyage tout de suite |
-| `wait_cancellation_completed` | Est priée de s’arrêter | Attend que l’activité se soit arrêtée, puis commence son nettoyage |
-| `abandon` | Continue | Commence son nettoyage tout de suite |
+- **`try_cancel` (par défaut):** L’activité est priée de s’arrêter. Le workflow commence son nettoyage tout de suite.
+- **`wait_cancellation_completed`:** L’activité est priée de s’arrêter. Le workflow attend que l’activité se soit arrêtée, puis commence son nettoyage. Les délais d’expiration de l’activité ne mettent pas fin à cette attente : si son worker est mort, le workflow attend la fin de sa [limite de temps](#cleanup-steps) et se ferme sans nettoyage. Utilisez `try_cancel` si le nettoyage doit s’exécuter dans tous les cas.
+- **`abandon`:** L’activité continue. Si elle attend encore un worker, elle démarre quand même. Le workflow commence son nettoyage tout de suite.
 
-Les workflows enfants ont [leurs
-propres politiques](./child-workflows.md#child-cancellation-policy).
+Un workflow enfant que le workflow attend est annulé aussi, sauf s’il a la politique
+`abandon`. Consultez [Politique d’annulation](./child-workflows.md#child-cancellation-policy).
+En TypeScript, `abandon` est la valeur par défaut.
 
 ## Arrêter de force {#terminate}
 
@@ -264,24 +263,25 @@ commande ».
   erreur. Interceptez-la en dehors de la portée et continuez.
 - Ne démarrez aucune nouvelle étape dans une portée annulée. Faites le nettoyage
   après elle.
-- Une portée annulée a 30 secondes pour se terminer, sauf si vous lui
-  [donnez plus de temps](#scope-time-limit).
+- Les workflows enfants d’une portée annulée ont 30 secondes pour leur nettoyage, sauf si vous
+  leur [donnez plus de temps](#scope-time-limit).
 - Annuler une portée annule aussi les portées qu’elle contient, sauf celles qui
   sont protégées.
 - Un gestionnaire de mise à jour peut annuler la portée dans laquelle le
   workflow attend.
 
-### Donner assez de temps à une portée annulée {#scope-time-limit}
+### Le temps de nettoyage d’une portée {#scope-time-limit}
 
-Quand un workflow annule une portée, l’annulation doit parvenir au workflow dans
-les 30 secondes. Sinon, le workflow reste bloqué et ouvert. On le voit à son
-historique : il contient `CancellationScopeRequested`, mais pas
-`CancellationScopeDelivered`. Cela arrive quand :
+Une portée annulée a un temps de nettoyage de 30 secondes. Il commence quand un worker prend
+l’annulation en charge : peu importe donc combien de temps aucun worker n’a tourné. Il limite
+deux choses :
 
-- aucun worker ne tourne pendant 30 secondes après l’annulation de la portée, ou
-- un bouclier à l’intérieur de la portée reste ouvert plus de 30 secondes.
+- **Le nettoyage d’un workflow enfant de la portée.** Passé ce temps, le Server clôture l’enfant.
+- **L’attente d’une activité avec `wait_cancellation_completed`.** Passé ce temps, le workflow
+  continue, même si l’activité ne s’est pas arrêtée.
 
-Donnez donc plus de temps à la portée en l’annulant, jusqu’à une heure :
+Les étapes de votre propre nettoyage peuvent durer plus longtemps. Si un enfant ou une activité a
+besoin de plus de temps, indiquez-le en annulant la portée, jusqu’à une heure :
 
 | | Annuler une portée avec cinq minutes |
 | --- | --- |
@@ -291,23 +291,20 @@ Donnez donc plus de temps à la portée en l’annulant, jusqu’à une heure :
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **En Python, un bouclier à l’intérieur de la portée ne retient pas cette
-  annulation.** L’étape dans le bouclier est arrêtée. Faites plutôt le nettoyage
-  après la portée.
 - **En TypeScript, quittez la portée annulée dès qu’un bouclier à l’intérieur est
   terminé,** avec `return` ou `throw`. Si le code continue dans la portée,
   l’annulation n’arrive qu’après l’étape suivante, même si vous lui avez donné plus
   de temps.
-- **Si un workflow est déjà bloqué,** arrêtez-le avec Terminate et faites le
-  reste de son nettoyage à la main. L’annuler ne lance plus le nettoyage.
-
-L’annulation du workflow entier n’a pas cette limite.
+- **Si le workflow reste arrêté après `CancellationScopeRequested`** et que son historique n’a
+  pas de `CancellationScopeDelivered` pour la même portée, aucun worker n’a encore pris
+  l’annulation en charge.
 
 ### Quand tout le workflow est annulé à l’intérieur d’une portée {#cleanup-around-scope}
 
 Deux erreurs arrivent alors : l’une à l’étape dans la portée, l’autre à l’étape
-qui suit la portée. Si vous n’y prenez pas garde, la seconde interrompt votre
-nettoyage avant qu’il ne commence. Un bouclier la retient :
+qui suit la portée. **Un nettoyage après la portée a donc besoin d’un bouclier.** Sans lui, la
+seconde erreur arrête le nettoyage avant qu’il ne commence, et le workflow indique quand même
+que son nettoyage est `completed`. Avec un bouclier, le nettoyage s’exécute :
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -459,6 +456,25 @@ portée. Une étape de la portée est annulée avec elle, même dans un bouclier
 
 En Go, le bouclier est une seconde portée avec `Shielded: true`.
 
+### Si un bouclier est déjà ouvert {#open-shield}
+
+Si le workflow est annulé pendant qu’il est dans un bouclier, par exemple pendant qu’il défait ses
+étapes après un échec, les étapes du bouclier se terminent d’abord. Une étape du bouclier qu’aucun
+worker n’a encore démarrée :
+
+- **En Go,** peut démarrer à tout moment.
+- **En PHP, Python, Rust et TypeScript,** attend que le workflow ait répondu à l’annulation. Cela
+  prend environ deux secondes, ou jusqu’à ce qu’un worker soit libre pour le faire.
+
+Si une étape doit y démarrer tout de suite, placez-la dans une portée protégée :
+
+| | Une portée protégée |
+| --- | --- |
+| PHP | `$context->cancellationScope($body, shieldParent: true)` |
+| Python | `yield from ctx.cancellation_scope(body, shield_parent=True)` |
+| Rust | `ctx.cancellation_scope(true, body).await` |
+| TypeScript | `ctx.cancellationScope(body, { shieldParent: true })` |
+
 ## Examiner un workflow annulé {#status-and-history}
 
 `dw debug workflow <workflow-id>` et Waterline montrent ce qui a été annulé,
@@ -466,3 +482,8 @@ quelles activités l’ont confirmé et comment le nettoyage s’est terminé. D
 l’historique, cherchez `CooperativeCancellationRequested` et
 `CooperativeCancellationDelivered`. Si le second manque, le nettoyage ne s’est
 jamais exécuté.
+
+**Une annulation peut arriver trop tard.** Si le workflow se termine ou échoue avant d’avoir reçu
+l’annulation, c’est sa propre fin qui compte : l’exécution est `completed` avec son résultat, ou
+`failed`. `dw workflow:describe <workflow-id>` indique alors quand l’annulation a été demandée, et
+pourquoi.

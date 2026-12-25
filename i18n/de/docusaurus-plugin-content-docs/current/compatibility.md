@@ -40,19 +40,9 @@ Dieselbe Liste für Programme: [`stable-releases.json`](/stable-releases.json).
 Nein. **Aktualisieren Sie zuerst den Server** und danach die Worker und Clients,
 wann es Ihnen passt.
 
-**Server 3.77.1 braucht neue Worker:** Go 1.27.0, PHP 3.70.0, Python 2.64.0,
-Rust 6.17.0, TypeScript 0.7.0 oder neuer. Stoppen Sie die alten Worker,
-aktualisieren Sie den Server und starten Sie die neuen Worker. Dazwischen warten die
-Workflows. Einen älteren Worker weist der Server mit `worker_sdk_too_old` ab.
-
-- **Ein älteres SDK funktioniert mit einem neueren Server,** abgesehen von diesen
-  Workern.
-- **Ein neueres SDK funktioniert mit einem älteren Server,** solange Sie keine
-  Funktion verwenden, die dieser Server nicht hat. Sonst bricht das SDK mit
-  einem Fehler ab, der die Funktion nennt.
-- **Ein Server, der für ein SDK zu alt oder zu neu ist,** weist es gleich beim
-  Start mit `unsupported_protocol_version` ab und nicht mitten in einem
-  Workflow.
+**Ein Server, der für ein SDK zu alt oder zu neu ist,** weist es gleich beim
+Start mit `unsupported_protocol_version` ab und nicht mitten in einem
+Workflow.
 
 Die Funktionen stehen unter [Was jedes SDK unterstützt](./capabilities.md), die
 einzelnen Schritte in [Worker und Server ohne Unterbrechung

@@ -65,6 +65,7 @@ Server відхиляє update, коли:
 | --- | --- |
 | У namespace немає workflow з таким ідентифікатором. | `404`, `instance_not_found` |
 | Запит указує запуск, який уже не є поточним. | `409`, `historical_run_command_rejected` |
+| Жоден worker ще не завершив перше завдання workflow цього запуску, зокрема одразу після continue-as-new. Нічого не записується; надішліть update ще раз. | `409`, `contract_pending`, з `retryable: true` |
 | Поточний запуск закрито. | `409`, `run_not_active`, `rejected_not_active` |
 | Записаний контракт запуску не оголошує цю назву update. | `404`, `unknown_update`, `rejected_unknown_update` |
 | Аргументи не відповідають оголошеним параметрам update. | `422`, `invalid_update_arguments`, `rejected_invalid_arguments`, з `validation_errors` |

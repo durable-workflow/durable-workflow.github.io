@@ -213,14 +213,13 @@ cancellation scope.
 
 Each activity has a cancellation policy in its options:
 
-| Policy | The activity | The workflow |
-| --- | --- | --- |
-| `try_cancel` (default) | Is asked to stop | Starts its cleanup at once |
-| `wait_cancellation_completed` | Is asked to stop | Waits until the activity has stopped, then starts its cleanup |
-| `abandon` | Goes on | Starts its cleanup at once |
+- **`try_cancel` (default):** The activity is asked to stop. The workflow starts its cleanup at once.
+- **`wait_cancellation_completed`:** The activity is asked to stop. The workflow waits until the activity has stopped, then starts its cleanup. The activity's own timeouts don't end this wait: if its worker has died, the workflow waits until its [time limit](#cleanup-steps) is over and closes without a cleanup. Use `try_cancel` if the cleanup has to run in any case.
+- **`abandon`:** The activity goes on. If it's still waiting for a worker, it starts all the same. The workflow starts its cleanup at once.
 
-Child workflows have
-[their own policies](./child-workflows.md#child-cancellation-policy).
+A child workflow that the workflow waits for is cancelled too, unless it has the policy
+`abandon`. See [Cancellation policy](./child-workflows.md#child-cancellation-policy).
+In TypeScript, `abandon` is the default.
 
 ## Terminate {#terminate}
 
@@ -257,21 +256,22 @@ on. This is the way to say "stop shipping, but finish the order".
 - The step the workflow is waiting for in the scope gets the cancellation as an
   error. Catch it outside the scope and go on.
 - Start no new steps in a cancelled scope. Clean up after it.
-- A cancelled scope has 30 seconds to finish, unless you [give it more time](#scope-time-limit).
+- Child workflows in a cancelled scope have 30 seconds to clean up, unless you [give them more time](#scope-time-limit).
 - Cancelling a scope also cancels the scopes inside it, except shielded ones.
 - An update handler can cancel the scope the workflow is waiting in.
 
-### Give a cancelled scope enough time {#scope-time-limit}
+### The cleanup time of a scope {#scope-time-limit}
 
-When a workflow cancels a scope, the cancellation has to reach the workflow within 30
-seconds. Otherwise the workflow gets stuck and stays open. You can tell by its history:
-it has `CancellationScopeRequested`, but no `CancellationScopeDelivered`. This
-happens when:
+A cancelled scope has a cleanup time of 30 seconds. It starts when a worker takes up the
+cancellation, so it doesn't matter how long no worker was running. It limits two things:
 
-- no worker runs for 30 seconds after the scope is cancelled, or
-- a shield inside the scope is open for longer than 30 seconds.
+- **The cleanup of a child workflow in the scope.** After that time, the Server closes the
+  child.
+- **The wait for an activity with `wait_cancellation_completed`.** After that time, the
+  workflow goes on, even if the activity hasn't stopped.
 
-So give the scope more time when you cancel it, up to an hour:
+The steps of your own cleanup can take longer. If a child or an activity needs more time,
+set it when you cancel the scope, up to an hour:
 
 | | Cancel a scope with five minutes |
 | --- | --- |
@@ -281,21 +281,18 @@ So give the scope more time when you cancel it, up to an hour:
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **In Python, a shield inside the scope doesn't hold this cancellation back.** The step
-  in the shield is stopped. Clean up after the scope instead.
 - **In TypeScript, leave the cancelled scope once a shield in it has ended,** with
   `return` or `throw`. If the code goes on in the scope, the cancellation arrives only
   after the next step there, even if you gave the scope more time.
-- **If a workflow is already stuck,** terminate it and do the rest of its cleanup by hand.
-  Cancelling it no longer starts the cleanup.
-
-Cancelling the whole workflow doesn't have this limit.
+- **If the workflow stands still after `CancellationScopeRequested`,** and its history has no
+  `CancellationScopeDelivered` for the same scope, no worker has taken up the cancellation yet.
 
 ### When the whole workflow is cancelled inside a scope {#cleanup-around-scope}
 
 Then two errors arrive: one at the step in the scope, and one at the next step after
-it. Without care, the second one interrupts your cleanup before it starts. A shield
-holds it back:
+it. **So a cleanup after the scope needs a shield.** Without one, the second error
+stops the cleanup before it starts, and the workflow still reports its cleanup as
+`completed`. With a shield, the cleanup runs:
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -447,9 +444,31 @@ scope is cancelled with it, also in a shield.
 
 In Go, the shield is a second scope with `Shielded: true`.
 
+### If a shield is already open {#open-shield}
+
+If the workflow is cancelled while it's in a shield, for example while it undoes its steps
+after a failure, the steps in the shield finish first. A step in the shield that no worker has started yet:
+
+- **In Go,** can start at any time.
+- **In PHP, Python, Rust and TypeScript,** waits until the workflow has answered the
+  cancellation. That takes about two seconds, or until a worker is free for it.
+
+If a step has to start at once there, put it into a shielded scope:
+
+| | A shielded scope |
+| --- | --- |
+| PHP | `$context->cancellationScope($body, shieldParent: true)` |
+| Python | `yield from ctx.cancellation_scope(body, shield_parent=True)` |
+| Rust | `ctx.cancellation_scope(true, body).await` |
+| TypeScript | `ctx.cancellationScope(body, { shieldParent: true })` |
+
 ## Look at a cancelled workflow {#status-and-history}
 
 `dw debug workflow <workflow-id>` and Waterline show what was cancelled, which
 activities confirmed it, and how the cleanup ended. In the history, look for
 `CooperativeCancellationRequested` and `CooperativeCancellationDelivered`. If the
 second one is missing, the cleanup never ran.
+
+**A cancellation can come too late.** If the workflow completes or fails before it has been
+given the cancellation, its own end counts: the run is `completed` with its result, or `failed`.
+`dw workflow:describe <workflow-id>` then says when the cancellation was requested, and why.

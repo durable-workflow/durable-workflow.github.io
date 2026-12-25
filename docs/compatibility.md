@@ -38,16 +38,8 @@ The same list for programs: [`stable-releases.json`](/stable-releases.json).
 
 No. **Upgrade the Server first,** and then the workers and clients when it suits you.
 
-**Server 3.77.1 needs new workers:** Go 1.27.0, PHP 3.70.0, Python 2.64.0,
-Rust 6.17.0, TypeScript 0.7.0, or later. Stop the old workers, upgrade the
-Server, and start the new workers. In between, the workflows wait. The Server refuses
-an older worker with `worker_sdk_too_old`.
-
-- **An older SDK works with a newer Server,** apart from these workers.
-- **A newer SDK works with an older Server** as long as you don't use a feature that the Server
-  doesn't have. The SDK then stops with an error that names it.
-- **A Server that is too old or too new for an SDK** refuses it at the start with
-  `unsupported_protocol_version`, not in the middle of a workflow.
+**A Server that is too old or too new for an SDK** refuses it at the start with
+`unsupported_protocol_version`, not in the middle of a workflow.
 
 [What Each SDK Supports](./capabilities.md) lists the features, and
 [Deploy Workers and Servers Without Stopping](./polyglot/worker-build-id-rollout.md) has the

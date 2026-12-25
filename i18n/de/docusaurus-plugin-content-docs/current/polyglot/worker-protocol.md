@@ -757,8 +757,9 @@ Der Server lehnt ein Feld `worker_id` oder ein verschachteltes `progress`-Objekt
 
 `POST /api/worker/activity-tasks/{task_id}/renew-lease` erwartet `lease_owner`,
 `activity_attempt_id` und `registration_token`. Eine Lease endet zum Zeitpunkt
-`lease_expires_at`: standardmäßig nach fünf Minuten, beim Aufräumen eines
-abgebrochenen Laufs nach 10 Sekunden. Verlängern Sie sie vorher, solange die
+`lease_expires_at`: standardmäßig nach fünf Minuten, oder nach höchstens
+60 Sekunden, wenn der Worker die Aktivität beim Aufräumen eines abgebrochenen
+Laufs übernommen hat. Verlängern Sie sie vorher, solange die
 Aktivität läuft. Sonst startet der Server die Aktivität noch einmal.
 
 `POST /api/worker/activity-tasks/{task_id}/fail` trägt dieselbe Abgrenzung und

@@ -345,17 +345,28 @@ Consultez [Continuer dans une nouvelle exécution](./continue-as-new.md#message-
 
 ## Politique d’annulation {#child-cancellation-policy}
 
-La politique d’annulation d’un enfant décide de ce qui arrive à l’enfant quand le parent est annulé, ou quand une portée d’annulation
-qui contient l’enfant est annulée, pendant que le parent attend l’enfant :
+**Si vous annulez un workflow, l’enfant qu’il attend est annulé aussi,** comme une
+activité. L’enfant peut faire son nettoyage. Pour qu’un enfant continue, donnez la valeur
+`abandon` à sa politique d’annulation :
 
-| Politique | Ce qui se passe |
-| --- | --- |
-| `abandon` | L’enfant continue de s’exécuter, et l’attente du parent renvoie immédiatement l’annulation. C’est la valeur par défaut. |
-| `try_cancel` | Le Server demande à l’enfant de s’annuler, sous la même demande racine et la même échéance de nettoyage, et l’attente du parent renvoie immédiatement l’annulation. |
-| `wait_cancellation_completed` | Le Server demande à l’enfant de s’annuler et ne remet l’annulation au parent qu’une fois l’enfant clôturé. |
+- **`try_cancel` (par défaut):** L’enfant est annulé. Le parent continue tout de suite.
+- **`wait_cancellation_completed`:** L’enfant est annulé. Le parent continue quand l’enfant est clôturé.
+- **`abandon`:** L’enfant continue de s’exécuter. Le parent continue tout de suite.
 
-Consultez [Annuler un workflow](./cancel-and-terminate.md) et [les
-portées d’annulation](./cancel-and-terminate.md#cancellation-scopes).
+**En TypeScript, la valeur par défaut est `abandon`.** Indiquez
+`cancellationPolicy: 'try_cancel'` si l’enfant doit être annulé aussi.
+
+Qu’une annulation atteigne l’enfant dépend aussi de ce qui est annulé :
+
+| Ce qui est annulé | Un enfant avec `try_cancel` | Un enfant avec `abandon` |
+| --- | --- | --- |
+| Le parent, pendant qu’il attend l’enfant | Est annulé | Continue de s’exécuter |
+| Le parent, pendant qu’il attend autre chose | Continue de s’exécuter | Continue de s’exécuter |
+| La [portée](./cancel-and-terminate.md#cancellation-scopes) dans laquelle l’enfant a été démarré, même si rien n’attend l’enfant | Est annulé | Continue de s’exécuter |
+| Le reste d’un groupe avec [`cancel_remaining`](./concurrency.md#failure-policy), après un échec | Est annulé | Continue de s’exécuter |
+
+**Quand le parent est terminé,** c’est la [politique de clôture du parent](#parent-close-policy)
+qui compte. C’est une option à part et, par défaut, l’enfant continue de s’exécuter.
 
 ## Exécuter des enfants en parallèle {#parallel-children}
 

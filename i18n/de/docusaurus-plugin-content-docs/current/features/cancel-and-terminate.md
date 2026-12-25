@@ -218,14 +218,13 @@ Abbruchbereich verwendet.
 
 Jede Aktivität hat in ihren Optionen eine Abbruchrichtlinie:
 
-| Richtlinie | Die Aktivität | Der Workflow |
-| --- | --- | --- |
-| `try_cancel` (Standard) | Wird aufgefordert anzuhalten | Beginnt sofort mit dem Aufräumen |
-| `wait_cancellation_completed` | Wird aufgefordert anzuhalten | Wartet, bis die Aktivität angehalten hat, und beginnt dann mit dem Aufräumen |
-| `abandon` | Läuft weiter | Beginnt sofort mit dem Aufräumen |
+- **`try_cancel` (Standard):** Die Aktivität wird aufgefordert anzuhalten. Der Workflow beginnt sofort mit dem Aufräumen.
+- **`wait_cancellation_completed`:** Die Aktivität wird aufgefordert anzuhalten. Der Workflow wartet, bis die Aktivität angehalten hat, und beginnt dann mit dem Aufräumen. Die Timeouts der Aktivität beenden dieses Warten nicht: Ist ihr Worker abgestürzt, wartet der Workflow, bis sein [Zeitlimit](#cleanup-steps) abgelaufen ist, und wird ohne Aufräumen geschlossen. Nehmen Sie `try_cancel`, wenn das Aufräumen auf jeden Fall laufen muss.
+- **`abandon`:** Die Aktivität läuft weiter. Wartet sie noch auf einen Worker, startet sie trotzdem. Der Workflow beginnt sofort mit dem Aufräumen.
 
-Kind-Workflows haben
-[eigene Richtlinien](./child-workflows.md#child-cancellation-policy).
+Ein Kind-Workflow, auf den der Workflow wartet, wird ebenfalls abgebrochen, außer er hat die
+Richtlinie `abandon`. Siehe [Abbruchrichtlinie](./child-workflows.md#child-cancellation-policy).
+In TypeScript ist `abandon` der Standard.
 
 ## Beenden {#terminate}
 
@@ -264,25 +263,25 @@ Bestellung abschließen.“
   Fehler. Fangen Sie ihn außerhalb des Bereichs ab und machen Sie weiter.
 - Beginnen Sie in einem abgebrochenen Bereich keine neuen Schritte. Räumen Sie
   danach auf.
-- Ein abgebrochener Bereich hat 30 Sekunden, um fertig zu werden, außer Sie
-  [geben ihm mehr Zeit](#scope-time-limit).
+- Kind-Workflows in einem abgebrochenen Bereich haben 30 Sekunden zum Aufräumen, außer Sie
+  [geben ihnen mehr Zeit](#scope-time-limit).
 - Wird ein Bereich abgebrochen, werden auch die Bereiche darin abgebrochen,
   außer den geschützten.
 - Ein Update-Handler kann den Bereich abbrechen, in dem der Workflow gerade
   wartet.
 
-### Einem abgebrochenen Bereich genug Zeit geben {#scope-time-limit}
+### Die Aufräumzeit eines Bereichs {#scope-time-limit}
 
-Wenn ein Workflow einen Bereich abbricht, muss der Abbruch innerhalb von
-30 Sekunden beim Workflow ankommen. Sonst bleibt der Workflow hängen und
-offen. Sie erkennen das an seiner Historie: Sie enthält
-`CancellationScopeRequested`, aber kein `CancellationScopeDelivered`. Das
-passiert, wenn:
+Ein abgebrochener Bereich hat eine Aufräumzeit von 30 Sekunden. Sie beginnt, wenn ein Worker
+den Abbruch übernimmt. Es macht also nichts, wie lange vorher kein Worker lief. Sie begrenzt
+zwei Dinge:
 
-- nach dem Abbruch des Bereichs 30 Sekunden lang kein Worker läuft, oder
-- ein Abbruchschutz innerhalb des Bereichs länger als 30 Sekunden offen ist.
+- **Das Aufräumen eines Kind-Workflows im Bereich.** Danach schließt der Server das Kind.
+- **Das Warten auf eine Aktivität mit `wait_cancellation_completed`.** Danach geht der Workflow
+  weiter, auch wenn die Aktivität noch nicht angehalten hat.
 
-Geben Sie dem Bereich deshalb beim Abbrechen mehr Zeit, bis zu einer Stunde:
+Die Schritte Ihres eigenen Aufräumens dürfen länger dauern. Braucht ein Kind oder eine Aktivität
+mehr Zeit, geben Sie sie beim Abbrechen des Bereichs an, bis zu einer Stunde:
 
 | | Einen Bereich mit fünf Minuten abbrechen |
 | --- | --- |
@@ -292,23 +291,20 @@ Geben Sie dem Bereich deshalb beim Abbrechen mehr Zeit, bis zu einer Stunde:
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **In Python hält ein Abbruchschutz innerhalb des Bereichs diesen Abbruch nicht
-  zurück.** Der Schritt im Abbruchschutz wird gestoppt. Räumen Sie stattdessen
-  nach dem Bereich auf.
 - **Verlassen Sie in TypeScript den abgebrochenen Bereich, sobald ein Abbruchschutz
   darin zu Ende ist,** mit `return` oder `throw`. Läuft der Code im Bereich weiter,
   kommt der Abbruch erst nach dem nächsten Schritt dort an, auch wenn Sie dem
   Bereich mehr Zeit gegeben haben.
-- **Hängt ein Workflow bereits,** beenden Sie ihn mit Terminate und erledigen Sie
-  den Rest des Aufräumens von Hand. Ein Abbruch startet das Aufräumen nicht mehr.
-
-Für den Abbruch des ganzen Workflows gilt diese Grenze nicht.
+- **Bleibt der Workflow nach `CancellationScopeRequested` stehen** und hat seine Historie für
+  denselben Bereich kein `CancellationScopeDelivered`, hat noch kein Worker den Abbruch
+  übernommen.
 
 ### Wenn der ganze Workflow innerhalb eines Bereichs abgebrochen wird {#cleanup-around-scope}
 
 Dann treffen zwei Fehler ein: einer an dem Schritt im Bereich und einer am
-nächsten Schritt danach. Ohne Vorkehrung unterbricht der zweite Ihr Aufräumen,
-bevor es beginnt. Ein Abbruchschutz hält ihn zurück:
+nächsten Schritt danach. **Ein Aufräumen nach dem Bereich braucht deshalb einen
+Abbruchschutz.** Ohne ihn stoppt der zweite Fehler das Aufräumen, bevor es beginnt, und der
+Workflow meldet sein Aufräumen trotzdem als `completed`. Mit Abbruchschutz läuft es:
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -460,6 +456,25 @@ dem Bereich. Ein Schritt des Bereichs wird mit ihm abgebrochen, auch im Abbruchs
 
 In Go ist der Abbruchschutz ein zweiter Bereich mit `Shielded: true`.
 
+### Wenn ein Abbruchschutz schon offen ist {#open-shield}
+
+Wird der Workflow abgebrochen, während er in einem Abbruchschutz ist, etwa weil er nach einem
+Fehler seine Schritte rückgängig macht, laufen die Schritte im Abbruchschutz zuerst zu Ende. Ein
+Schritt darin, den noch kein Worker gestartet hat:
+
+- **In Go** kann er jederzeit starten.
+- **In PHP, Python, Rust und TypeScript** wartet er, bis der Workflow auf den Abbruch
+  geantwortet hat. Das dauert etwa zwei Sekunden oder bis ein Worker dafür frei ist.
+
+Muss ein Schritt dort sofort starten, legen Sie ihn in einen geschützten Bereich:
+
+| | Ein geschützter Bereich |
+| --- | --- |
+| PHP | `$context->cancellationScope($body, shieldParent: true)` |
+| Python | `yield from ctx.cancellation_scope(body, shield_parent=True)` |
+| Rust | `ctx.cancellation_scope(true, body).await` |
+| TypeScript | `ctx.cancellationScope(body, { shieldParent: true })` |
+
 ## Einen abgebrochenen Workflow ansehen {#status-and-history}
 
 `dw debug workflow <workflow-id>` und Waterline zeigen, was abgebrochen wurde,
@@ -467,3 +482,8 @@ welche Aktivitäten es bestätigt haben und wie das Aufräumen ausgegangen ist.
 Suchen Sie in der Historie nach `CooperativeCancellationRequested` und
 `CooperativeCancellationDelivered`. Fehlt das zweite Ereignis, ist das Aufräumen
 nie gelaufen.
+
+**Ein Abbruch kann zu spät kommen.** Endet der Workflow mit einem Ergebnis oder einem Fehler,
+bevor er den Abbruch bekommen hat, zählt sein eigenes Ende: Der Lauf ist `completed` mit seinem
+Ergebnis oder `failed`. `dw workflow:describe <workflow-id>` sagt dann, wann und warum der
+Abbruch angefordert wurde.

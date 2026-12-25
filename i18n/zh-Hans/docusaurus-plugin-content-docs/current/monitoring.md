@@ -75,8 +75,9 @@ trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默
 | `workflow_task_waiting_for_compatible_worker`, `activity_task_waiting_for_compatible_worker`, `timer_task_waiting_for_compatible_worker` | 没有已注册的 worker 与该运行兼容。 |
 | `timer_scheduled` | 正在等待定时器。 |
 | `waiting_for_signal`, `waiting_for_condition`, `waiting_for_child` | 正在等待信号、条件变化或子工作流。 |
+| `waiting_for_unknown` | Server 不知道有任何未完成的事项，例如 TypeScript 工作流正在等待它自己的 Promise。信号或更新会让运行继续。 |
 | `activity_running_without_task` | 某个活动正在运行，但没有打开的任务。修复会等待，以免重复执行工作。 |
-| `workflow_replay_blocked` | 工作流任务无法重放已记录的历史，例如在不兼容的代码变更之后。Server 会自行重试。[部署匹配的代码](./features/versioning.md#blocked-run)。 |
+| `workflow_replay_blocked` | 工作流的代码与该运行不匹配：它[无法重放历史](./features/versioning.md#blocked-run)，或者它[请求了无效的内容](#invalid-step)。Server 会自行重试。 |
 | `repair_needed` | 运行没有可信的继续方式，例如租约过期、派发失败或任务缺失之后。也包括在 Worker 上反复失败的工作流任务。 |
 | `closed` | 运行已关闭。 |
 
@@ -86,13 +87,28 @@ trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默
 
 **怎么做：**如果一直如此，请用 `dw workflow:terminate <workflow-id>` 结束该工作流。
 
-在 Server API 中，运行的 `task_attention` 给出相同的信息，其 `reason` 为 `task_hand_out_failed`。没有 worker 能够重放的运行，其值为 `workflow_replay_blocked`；worker 反复丢失任务的运行，其值为 `workflow_task_lease_lost`。`GET /api/workflows?task_attention=true` 会列出所有这些运行。
+在 Server API 中，运行的 `task_attention` 给出相同的信息，其 `reason` 为 `task_hand_out_failed`。代码不匹配的运行，其值为 `workflow_replay_blocked`；worker 反复丢失任务的运行，其值为 `workflow_task_lease_lost`。`GET /api/workflows?task_attention=true` 会列出所有这些运行。
+
+### 代码请求了无效内容的工作流 {#invalid-step}
+
+例如时间限制为 0 的活动，或者在 `int` 类型的搜索属性中放入文本。无论重复多少次，这样的步骤都不会变得有效。工作流不会失败：它停在原处，并说明哪个字段有错以及原因。`dw workflow:describe <workflow-id>` 和 Waterline 会显示这些信息，在 Server API 中则是 `task_attention` 里的 `message`：
+
+> The run_timeout_seconds of the child workflow "shipping.parcel" must be a whole number of at least 1. It is 0.
+
+**怎么做：** 修正代码并部署。工作流会从当前位置继续。Server 会自动重试，间隔最长五分钟。要立即尝试，请使用 `dw workflow:repair <workflow-id>`。在无效步骤之前已经完成的本地活动不会再次运行。
+
+在另外两种情况下，你会看到同样的信息：
+
+- **worker 无法读取某个已记录的值，** 例如类型已改变的信号。
+- **同一个任务连续五次因相同的错误失败。** 可能是 SDK 自己拒绝了无效的步骤，也可能是工作流需要的某个服务不可用。
+
+**名称不能以空格开头或结尾。** 这适用于活动类型、子工作流类型、条件键、`patched("fix ")` 这样的变更 ID、服务操作的各个名称，以及发送给其他工作流的信号的名称和 ID。
 
 ### 任务问题筛选 {#task-problem-filter}
 
 工作流任务有问题的运行带有 `task_problem = true`。可按 `task_problem`（Waterline 中的 Task Problem）筛选运行列表。`task_problem_badge.code` 说明类型：
 
-- `replay_blocked` (Task Failure): 工作流任务无法重放。
+- `replay_blocked` (Task Failure): 工作流的代码与该运行不匹配。
 - `active` (Task Problem): 工作流任务的工作缺失、正在重试或当前无法投递。
 - `history` (Task History): 该运行之前需要过工作流任务修复或重放恢复。
 
@@ -120,7 +136,7 @@ Server 在 `GET /api/system/metrics` 的 `metrics.dw_workflow_task_consecutive_f
 
 ### 修复 {#repair}
 
-- `workflow_replay_blocked`: 部署能够重放已记录历史的工作流代码（参见[版本控制](./features/versioning.md)），运行就会自行继续。执行修复会立即尝试。
+- `workflow_replay_blocked`: 部署能够重放已记录历史的工作流代码（参见[版本控制](./features/versioning.md)），或修正[无效的步骤](#invalid-step)，运行就会自行继续。执行修复会立即尝试。
 - `repair_needed`: 修复该运行，或交给修复轮次处理（`dw system:repair-pass`）。Server 也接受 `POST /api/workflows/{workflowId}/runs/{runId}/repair`。
 
 修复的作用参见[故障与恢复](./failures-and-recovery.md)。
@@ -148,7 +164,7 @@ Server 在 `GET /api/system/metrics` 的 `metrics.dw_workflow_task_consecutive_f
 | `task_problem` | 运行存在尚未解决的工作流任务问题。检查待处理的任务和近期失败记录。 |
 | `task_recovery_history` | 历史中记录了此前工作流任务问题的恢复过程。查看该记录并检查当前运行状态。 |
 | `repair_attention` | 运行需要修复。检查缺失或失败的任务并按上面的步骤修复。 |
-| `workflow_replay_blocked` | 工作流任务无法重放其历史。恢复兼容的代码，之后运行会自行继续。 |
+| `workflow_replay_blocked` | 工作流的代码无法重放历史，或者请求了[无效的内容](#invalid-step)。部署匹配的代码，之后运行会自行继续。 |
 | `no_compatible_worker` | 任务需要一个队列中的活跃 Worker 均未公布的兼容性标记。恢复公布该标记的 Worker。 |
 | `no_update_capable_worker` | 一个就绪任务携带已接受的更新，但其队列上服务该运行类型的活跃 Worker 都无法接收它。`update_fleet_reason` 说明缺少什么：`update_capability_missing`（没有 Worker 公布 `workflow_updates`）、`protected_update_capability_missing`（没有 Worker 接受受保护的更新参数）或 `update_not_declared`（没有 Worker 声明该更新的名称）。启动一个注册了该更新处理器的 Worker。 |
 | `workflow_build_draining` | 工作流任务需要一个已停止派发的构建。需要处理任务时恢复该构建，并确认兼容的 Worker 正在轮询。 |

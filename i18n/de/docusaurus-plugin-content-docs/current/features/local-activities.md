@@ -157,9 +157,9 @@ Option `InvalidArgumentException`. Ein Worker, der mit
 erstellt wurde, nutzt den vorbereiteten Pfad, der auch eine
 `cancellation_policy` erlaubt.
 
-Verwenden Sie lokale Aktivitäten und Abbruchbereiche nicht im selben PHP-Workflow. Der
-Lauf bleibt hängen, und die lokale Aktivität kann mehrmals laufen. Verwenden Sie stattdessen eine
-normale Aktivität.
+**In einem offenen Abbruchbereich kann keine lokale Aktivität laufen.** Der Lauf bleibt dort
+stehen. Verwenden Sie stattdessen eine normale Aktivität. Nur das Aufräumen eines abgebrochenen
+Bereichs kann eine enthalten, in `$context->cancellationShield()`.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -285,6 +285,10 @@ anderer Worker übernimmt den Task, spielt die Historie erneut ab und führt die
 lokale Aktivität ab ihrem ersten Versuch erneut aus. Gestalten Sie lokale
 Aktivitäten wiederholungssicher, etwa indem Sie dem aufgerufenen System einen
 Idempotenzschlüssel übergeben.
+
+Ein Worker, den Sie anhalten, etwa bei einem Deployment, schließt seine lokalen Aktivitäten
+zuerst ab. Er hat dafür [so viel Zeit](../deployment.md#sdk-worker-pod-shutdown) wie für
+gewöhnliche Aktivitäten.
 
 Auf dem vorbereiteten Pfad wird ein Versuch, den ein verlorener Worker laufend
 zurückgelassen hat, als unterbrochen aufgezeichnet, sobald seine Lease abläuft,

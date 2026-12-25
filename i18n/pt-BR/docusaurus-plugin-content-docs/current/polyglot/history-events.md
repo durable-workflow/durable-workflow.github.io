@@ -201,6 +201,9 @@ Payload: `output` (envelope), `payload_codec: "avro"` e `command` com
 `type: "complete_workflow"`, `source: "worker_protocol"` e o principal do
 worker.
 
+Se o cancelamento da execução [chegou tarde demais](../features/cancel-and-terminate.md#status-and-history),
+`cancellation_too_late` tem o `request_id`, o `requested_at` e o `reason` dele.
+
 ### `WorkflowFailed` {#workflowfailed}
 
 Gravado por [`fail_workflow`](./workflow-task-commands.md#fail_workflow).
@@ -211,6 +214,9 @@ Payload: `failure_id`, `source_kind: "workflow_run"`, `source_id`,
 `message`, `exception` e a atribuição ao worker `command` com
 `type: "fail_workflow"`. Opcional: `failed_step_sequence` com
 `failed_step_kind: "activity"`.
+
+Se o cancelamento da execução [chegou tarde demais](../features/cancel-and-terminate.md#status-and-history),
+`cancellation_too_late` tem o `request_id`, o `requested_at` e o `reason` dele.
 
 ### `WorkflowContinuedAsNew` {#workflowcontinuedasnew}
 
@@ -402,7 +408,8 @@ de timeout.
 
 Payload: `schema: "durable-workflow.cancellation-scope-request/v1"`,
 `workflow_run_id`, `scope_id`, `parent_scope_id` (null para uma solicitação
-direta), `request_id` e `cancellation`. Dá à execução uma tarefa de workflow
+direta), `request_id`, `cancellation` e, se o workflow cancelou este escopo ou
+um que o contém, `cleanup_timeout_seconds`. Dá à execução uma tarefa de workflow
 com `resume_source_kind: "cancellation_scope_request"` quando ela não tem
 nenhuma pronta ou sob lease.
 
@@ -423,7 +430,8 @@ vai cancelar.
 Payload: `schema: "durable-workflow.cancellation-scope-preparation/v5"`,
 `workflow_run_id`, `scope_id`, `request_id`, `cancellation`, `sequence`,
 `call_kind`, `sequence_span`, `operation_sequence`,
-`operation_sequence_span`, `authority_deadline_at` e as listas de membros
+`operation_sequence_span`, `authority_deadline_at`, `cleanup_ends_at` se o
+worker [pediu](./workflow-task-commands.md#cancellation-scope-routes), e as listas de membros
 `activity_members`, `timer_members`, `wait_members`, `child_members` e
 `descendant_members`.
 
@@ -559,7 +567,8 @@ Payload: `sequence`, `activity_execution_id`, `activity_attempt_id`,
 `lease_owner`, `cancellation_history_event_id`, `request_id`,
 `root_request_id`, `cleanup_deadline_at`, `callback_state: "stopped"`,
 `evidence_source` (`activity_worker`, `activity_result` ou
-`workflow_worker`), `acknowledged_at` e `received_after_deadline`.
+`workflow_worker`), `acknowledged_at`, `cleanup_ends_at` e
+`received_after_deadline`, que é medido em relação a `cleanup_ends_at`.
 
 ## Temporizadores {#timers}
 

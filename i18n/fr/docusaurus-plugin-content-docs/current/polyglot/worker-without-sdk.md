@@ -173,8 +173,8 @@ worker qui ne lit que du JSON :
 3. **Envoyez le `registration_token`** de cette réponse avec chaque requête.
 4. **Faites admettre une activité** avec `/admit` avant de l’exécuter.
 5. **Renouvelez son bail** toutes les cinq secondes avec `/renew-lease` pendant
-   qu’elle s’exécute, à côté de votre code. Un bail peut ne durer que
-   10 secondes, comme dans le nettoyage d’une exécution annulée. Sans ce
+   qu’elle s’exécute, à côté de votre code. Dans le nettoyage d’une
+   exécution annulée, un bail dure au plus 60 secondes, et moins si le nettoyage se termine avant. Sans ce
    renouvellement, le Server relance l’activité alors qu’elle est encore en
    cours. Envoyez aussi `/heartbeat` si le workflow a fixé un délai de heartbeat.
 6. **Conservez l’ordre des membres d’une map,** à la lecture comme à l’écriture.

@@ -45,6 +45,7 @@ efeito diferente sobre a execução:
 | Um worker se perde enquanto executa uma atividade | O mesmo que uma tentativa com falha, com `failure_reason: lease_expired` | Nenhum, se restarem tentativas. Caso contrário, o código de workflow recebe a falha. |
 | O código de workflow lança ou devolve um erro que não trata | `WorkflowFailed` | A execução é fechada como `failed`. |
 | Um worker não consegue executar a tarefa de workflow, por exemplo porque o código não corresponde mais ao histórico | Uma tarefa de workflow com falha, muitas vezes marcada como `replay_blocked` | A execução continua aberta. O Server tenta de novo sozinho, então [implante um código que consiga fazer o replay dela](./features/versioning.md#blocked-run). |
+| O código do workflow pede algo que nunca é válido, como um limite de tempo de 0 | Uma tarefa de workflow com falha, marcada como `replay_blocked` | A execução continua aberta e [diz o que está errado](./monitoring.md#invalid-step). Corrija o código, e ela continua. |
 | O prazo da execução completa ou de cada execução passa | `WorkflowTimedOut` com `timeout_kind` `execution_timeout` ou `run_timeout` | A execução é fechada como `failed` com `closed_reason: timed_out`. |
 | Um limite estrutural interrompe a execução | `WorkflowFailed` com uma falha de limite estrutural | A execução é fechada como `failed`. |
 

@@ -204,6 +204,9 @@ Nutzlast: `output` (Envelope), `payload_codec: "avro"` und `command` mit
 `type: "complete_workflow"`, `source: "worker_protocol"` und dem Principal
 des Workers.
 
+Kam der Abbruch des Laufs [zu spät](../features/cancel-and-terminate.md#status-and-history), enthält
+`cancellation_too_late` dessen `request_id`, `requested_at` und `reason`.
+
 ### `WorkflowFailed` {#workflowfailed}
 
 Geschrieben von [`fail_workflow`](./workflow-task-commands.md#fail_workflow).
@@ -214,6 +217,9 @@ Nutzlast: `failure_id`, `source_kind: "workflow_run"`, `source_id`,
 `message`, `exception` und die Worker-Zuordnung `command` mit
 `type: "fail_workflow"`. Optional: `failed_step_sequence` mit
 `failed_step_kind: "activity"`.
+
+Kam der Abbruch des Laufs [zu spät](../features/cancel-and-terminate.md#status-and-history), enthält
+`cancellation_too_late` dessen `request_id`, `requested_at` und `reason`.
 
 ### `WorkflowContinuedAsNew` {#workflowcontinuedasnew}
 
@@ -408,7 +414,8 @@ Timeout-Bereinigung erreicht.
 
 Nutzlast: `schema: "durable-workflow.cancellation-scope-request/v1"`,
 `workflow_run_id`, `scope_id`, `parent_scope_id` (null bei einer direkten
-Anfrage), `request_id` und `cancellation`. Gibt dem Lauf einen Workflow-Task
+Anfrage), `request_id`, `cancellation` und, wenn der Workflow diesen Bereich oder
+einen um ihn herum selbst abgebrochen hat, `cleanup_timeout_seconds`. Gibt dem Lauf einen Workflow-Task
 mit `resume_source_kind: "cancellation_scope_request"`, wenn er keinen
 bereiten oder geleasten hat.
 
@@ -430,7 +437,9 @@ fest, die die Zustellung abbrechen wird.
 Nutzlast: `schema: "durable-workflow.cancellation-scope-preparation/v5"`,
 `workflow_run_id`, `scope_id`, `request_id`, `cancellation`, `sequence`,
 `call_kind`, `sequence_span`, `operation_sequence`,
-`operation_sequence_span`, `authority_deadline_at` und die Mitgliederlisten
+`operation_sequence_span`, `authority_deadline_at`, `cleanup_ends_at`, wenn der
+Worker [danach gefragt hat](./workflow-task-commands.md#cancellation-scope-routes),
+und die Mitgliederlisten
 `activity_members`, `timer_members`, `wait_members`, `child_members` und
 `descendant_members`.
 
@@ -568,7 +577,8 @@ Nutzlast: `sequence`, `activity_execution_id`, `activity_attempt_id`,
 `lease_owner`, `cancellation_history_event_id`, `request_id`,
 `root_request_id`, `cleanup_deadline_at`, `callback_state: "stopped"`,
 `evidence_source` (`activity_worker`, `activity_result` oder
-`workflow_worker`), `acknowledged_at` und `received_after_deadline`.
+`workflow_worker`), `acknowledged_at`, `cleanup_ends_at` und
+`received_after_deadline`, das sich auf `cleanup_ends_at` bezieht.
 
 ## Timer {#timers}
 

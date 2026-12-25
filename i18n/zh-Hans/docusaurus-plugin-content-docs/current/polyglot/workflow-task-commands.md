@@ -21,7 +21,7 @@ Worker 通过 `POST /api/worker/workflow-tasks/{task_id}/complete` 和一组命�
 
 ## Server 如何读取一次完成 {#how-the-server-reads-a-completion}
 
-Native Server 在做出任何更改之前检查整个完成请求。被拒绝的完成不记录任何内容，任务仍租给该 Worker。
+Native Server 在做出任何更改之前检查整个完成请求。被拒绝的完成不记录任何内容，任务仍租给该 Worker。有一个例外：如果 `422` 只列出了 `commands` 的字段，那么无论重复多少次，这些命令都不会变得有效。这时 Server 会记录被拒绝的命令之前、直到最后一个已完成的本地活动为止的命令，并[把该运行标记为受阻](../monitoring.md#invalid-step)，附上拒绝的说明。Worker 像在其他拒绝之后一样，通过 `fail` 路由报告失败的任务；下一次尝试之前的间隔会逐渐变长。
 
 1. **字段规则。** Server 检查顶层字段，以及每个命令的字段类型和取值范围。检查失败返回 `422`，带 `reason: "validation_failed"` 和一个按字段索引的 `errors` 对象，例如 `commands.0.delay_seconds`。整数字段也接受由数字组成的字符串，例如 `"7"`。
 2. **字段归属。** 属于其他命令的字段会以 `422` 拒绝，例如 `schedule_activity` 上的 `timeout_seconds`，或 `start_timer` 上的 `retry_policy`。错误消息会指出接受该字段的命令。
@@ -130,7 +130,7 @@ Native Server 在做出任何更改之前检查整个完成请求。被拒绝的
 | `queue` | 字符串，最多 191 个字符 | 否 | 子工作流的任务队列。默认使用父运行的队列。 |
 | `payload_codec` | `avro` | 否 | 其他任何值返回 `422 invalid_child_payload_codec`。 |
 | `parent_close_policy` | `abandon`、`request_cancellation` 或 `terminate` | 否 | 父运行关闭时子工作流如何处理。默认 `abandon`。 |
-| `cancellation_policy` | `try_cancel`、`wait_cancellation_completed` 或 `abandon` | 否 | 父运行的取消如何传递到子工作流。默认 `abandon`。 |
+| `cancellation_policy` | `try_cancel`、`wait_cancellation_completed` 或 `abandon` | 否 | 父运行的取消如何传递到子工作流。默认 `abandon`。如果程序没有指定策略，Go、PHP、Python 和 Rust 的 SDK 会发送 `try_cancel`。 |
 | `retry_policy` | 对象 | 否 | 结构与 `schedule_activity` 上的相同。子运行失败后进行重试。 |
 | `execution_timeout_seconds` | 整数 ≥ 1 | 否 | 子工作流整个执行的时限。 |
 | `run_timeout_seconds` | 整数 ≥ 1 | 否 | 单次子运行的时限。不得超过 `execution_timeout_seconds`。 |
@@ -470,7 +470,9 @@ Server 在 `server_capabilities.selection_member_pairs` 中公布它接受的成
 | `deliver` | 与 `prepare` 相同的字段 | `CancellationScopeDelivered`，以及成员的取消：`ActivityCancelled`、`TimerCancelled`、`SignalWaitCancelled`、`ConditionWaitCancelled`、`ChildCancellationRequested`。没有准备时会以 `cancellation_scope_delivery_not_prepared` 拒绝。 |
 | `checkpoint` | 完成请求体，加上 `checkpoint_id`（最多 255 个字符）和 `start_sequence` | 在同一认领下应用命令，但不结束该认领。接受 `record_local_activity`；仅当同时带有 `resolve_condition_wait` 时才接受等待。终态命令、`cancel_selection_operation`、`request_scope_cancellation`、`signal_external_workflow`、`start_service_operation` 以及带 `await: "started"` 的 `start_child_workflow` 会被拒绝。 |
 
-等待活动确认其停止的投递，会以 `cancellation_scope_activity_stop_not_acknowledged` 应答，直到活动 Worker 调用 `POST /api/worker/activity-tasks/{task_id}/acknowledge-cancellation` 或报告其结果。
+等待活动确认其停止的投递，会以 `cancellation_scope_activity_stop_not_acknowledged` 应答，直到活动 Worker 调用 `POST /api/worker/activity-tasks/{task_id}/acknowledge-cancellation` 或报告其结果，或者直到作用域的清理时间结束。
+
+**投递永远不会太迟。** 清理时间从 `prepare` 开始，持续 `CancellationScopeRequested` 中 `cleanup_timeout_seconds` 指定的时长。它既不限制投递，也不限制清理的步骤。要知道它何时结束，请在 `prepare` 和 `deliver` 中发送 `accepts_cleanup_ends_at: true`。这样，两个应答和 `CancellationScopeDelivered` 中就会有 `cleanup_ends_at`。请从事件中读取它，以便重放时得到相同的时间。`authority_deadline_at` 不是结束时间：它是运行自身的截止时间，如果没有截止时间，则为一年后。以这种方式工作的 Server 会公布 `cancellation_scopes.late_delivery`。
 
 ## 相关页面 {#related-pages}
 

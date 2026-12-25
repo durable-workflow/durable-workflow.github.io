@@ -40,19 +40,9 @@ A mesma lista para programas: [`stable-releases.json`](/stable-releases.json).
 Não. **Atualize primeiro o Server** e depois os workers e clientes, quando for
 conveniente.
 
-**O Server 3.77.1 precisa de workers novos:** Go 1.27.0, PHP 3.70.0,
-Python 2.64.0, Rust 6.17.0, TypeScript 0.7.0 ou mais recentes. Pare os workers
-antigos, atualize o Server e inicie os workers novos. Enquanto isso, os workflows
-esperam. O Server recusa um worker mais antigo com `worker_sdk_too_old`.
-
-- **Um SDK mais antigo funciona com um Server mais novo,** exceto no caso desses
-  workers.
-- **Um SDK mais novo funciona com um Server mais antigo,** desde que você não
-  use um recurso que esse Server não tem. Se usar, o SDK para com um erro que
-  informa o nome do recurso.
-- **Um Server antigo demais ou novo demais para um SDK** o recusa logo na
-  inicialização com `unsupported_protocol_version`, e não no meio de um
-  workflow.
+**Um Server antigo demais ou novo demais para um SDK** o recusa logo na
+inicialização com `unsupported_protocol_version`, e não no meio de um
+workflow.
 
 [O que cada SDK suporta](./capabilities.md) lista os recursos, e [Implantar
 workers e Servers sem interrupção](./polyglot/worker-build-id-rollout.md) traz

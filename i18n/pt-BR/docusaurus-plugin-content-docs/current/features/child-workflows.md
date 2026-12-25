@@ -334,19 +334,28 @@ Consulte [Continue As New](./continue-as-new.md#message-streams-and-children).
 
 ## Política de cancelamento {#child-cancellation-policy}
 
-A política de cancelamento de um filho decide o que acontece com o filho
-quando o pai é cancelado, ou quando um escopo de
-cancelamento que contém o filho é cancelado, enquanto o pai espera pelo
-filho:
+**Se você cancela um workflow, o filho pelo qual ele espera também é cancelado,** como uma
+atividade. O filho pode fazer a limpeza. Para deixar um filho continuar, defina a política de
+cancelamento dele como `abandon`:
 
-| Política | O que acontece |
-| --- | --- |
-| `abandon` | O filho continua rodando, e a espera do pai devolve o cancelamento imediatamente. Este é o padrão. |
-| `try_cancel` | O Server pede ao filho que cancele, sob a mesma solicitação raiz e o mesmo prazo de limpeza, e a espera do pai devolve o cancelamento imediatamente. |
-| `wait_cancellation_completed` | O Server pede ao filho que cancele e entrega o cancelamento ao pai somente depois que o filho foi encerrado. |
+- **`try_cancel` (padrão):** O filho é cancelado. O pai continua imediatamente.
+- **`wait_cancellation_completed`:** O filho é cancelado. O pai continua quando o filho foi encerrado.
+- **`abandon`:** O filho continua rodando. O pai continua imediatamente.
 
-Consulte [Cancelar um workflow](./cancel-and-terminate.md) e
-[escopos de cancelamento](./cancel-and-terminate.md#cancellation-scopes).
+**Em TypeScript, o padrão é `abandon`.** Defina `cancellationPolicy: 'try_cancel'` se o filho
+também tiver de ser cancelado.
+
+Se um cancelamento chega ao filho também depende do que é cancelado:
+
+| O que é cancelado | Um filho com `try_cancel` | Um filho com `abandon` |
+| --- | --- | --- |
+| O pai, enquanto espera pelo filho | É cancelado | Continua rodando |
+| O pai, enquanto espera por outra coisa | Continua rodando | Continua rodando |
+| O [escopo](./cancel-and-terminate.md#cancellation-scopes) em que o filho foi iniciado, mesmo que nada espere pelo filho | É cancelado | Continua rodando |
+| O resto de um grupo com [`cancel_remaining`](./concurrency.md#failure-policy), depois de uma falha | É cancelado | Continua rodando |
+
+**Quando o pai terminou,** vale a [política de encerramento do pai](#parent-close-policy). É uma
+opção separada e, por padrão, o filho continua rodando.
 
 ## Execute filhos em paralelo {#parallel-children}
 

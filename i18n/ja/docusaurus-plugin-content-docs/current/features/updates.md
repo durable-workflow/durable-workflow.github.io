@@ -62,6 +62,7 @@ Worker がそれを実行に適用し、呼び出し元はハンドラーの結�
 | --- | --- |
 | その ID のワークフローが名前空間に存在しない。 | `404`、`instance_not_found` |
 | リクエストが、もう現在の実行ではない実行を指定している。 | `409`、`historical_run_command_rejected` |
+| 実行の最初のワークフロータスクを、まだどの Worker も終えていない（continue-as-new の直後も同じ）。何も記録されません。更新をもう一度送ってください。 | `409`、`contract_pending`、`retryable: true` 付き |
 | 現在の実行が閉じている。 | `409`、`run_not_active`、`rejected_not_active` |
 | 実行に記録された契約がその更新名を宣言していない。 | `404`、`unknown_update`、`rejected_unknown_update` |
 | 引数が更新の宣言されたパラメーターと一致しない。 | `422`、`invalid_update_arguments`、`rejected_invalid_arguments` と `validation_errors` |

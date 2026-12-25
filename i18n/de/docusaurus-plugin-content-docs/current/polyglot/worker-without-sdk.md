@@ -177,8 +177,8 @@ es bei einem Worker an, der nur JSON liest:
    mit.
 4. **Melden Sie eine Aktivität** mit `/admit` an, bevor Sie sie ausführen.
 5. **Verlängern Sie ihre Lease** alle fünf Sekunden mit `/renew-lease`, solange
-   sie läuft, neben Ihrem Code. Eine Lease kann nur 10 Sekunden lang sein, etwa
-   beim Aufräumen eines abgebrochenen Laufs. Ohne die Verlängerung startet der
+   sie läuft, neben Ihrem Code. Beim Aufräumen eines abgebrochenen
+   Laufs dauert eine Lease höchstens 60 Sekunden, und weniger, wenn das Aufräumen früher endet. Ohne die Verlängerung startet der
    Server die Aktivität noch einmal, während sie noch läuft. Senden Sie auch
    `/heartbeat`, wenn der Workflow ein Heartbeat-Timeout gesetzt hat.
 6. **Behalten Sie die Reihenfolge der Einträge einer Map bei,** beim Lesen und

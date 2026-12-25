@@ -131,8 +131,6 @@ contiene todos los pasos. Prueba la restauración una vez antes de necesitarla.
 Lee las [notas de versión](https://github.com/durable-workflow/server/releases)
 de todas las versiones entre la tuya y la nueva. Indican si cambia el esquema de
 la base de datos.
-El Server 3.77.1 también necesita
-[workers nuevos](./compatibility.md#runtime-protocol-compatibility).
 
 **El esquema no cambia:** haz una copia de seguridad, cambia `DW_SERVER_IMAGE`
 en los ajustes y ejecuta:
@@ -300,8 +298,10 @@ ejecuta `dw task-queue:describe orders`.
 ### Detener un worker sin perder trabajo {#sdk-worker-pod-shutdown}
 
 Docker y Kubernetes envían SIGTERM, esperan y después fuerzan el cierre del
-contenedor. Al recibir la señal, el worker no acepta tareas nuevas y termina las
-que están en curso:
+contenedor. Al recibir la señal, el worker deja de pedir tareas nuevas y termina las
+que están en curso, con sus actividades locales. Una tarea que ya estaba en camino no se
+pierde: este worker todavía la hace, o la recibe otro.
+Con TypeScript, el otro la recibe solo cuando este worker ha terminado.
 
 | SDK | Qué haces tú | Tiempo para terminar, por defecto |
 | --- | --- | --- |

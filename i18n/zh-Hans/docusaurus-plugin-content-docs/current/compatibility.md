@@ -38,11 +38,7 @@ import TabItem from '@theme/TabItem';
 
 不必。**先升级 Server**，然后在方便的时候再升级 Worker 和客户端。
 
-**Server 3.77.1 需要新的 Worker**：Go 1.27.0、PHP 3.70.0、Python 2.64.0、Rust 6.17.0、TypeScript 0.7.0 或更高版本。请先停止旧的 Worker，再升级 Server，然后启动新的 Worker。在此期间，工作流会等待。Server 会以 `worker_sdk_too_old` 拒绝较旧的 Worker。
-
-- **较旧的 SDK 可以与较新的 Server 一起使用**，上述 Worker 除外。
-- **较新的 SDK 可以与较旧的 Server 一起使用**，前提是你不使用该 Server 没有的功能。否则 SDK 会报错停止，并指出是哪个功能。
-- **如果 Server 对某个 SDK 来说太旧或太新**，它会在启动时就以 `unsupported_protocol_version` 拒绝，而不是等到工作流运行到一半。
+**如果 Server 对某个 SDK 来说太旧或太新**，它会在启动时就以 `unsupported_protocol_version` 拒绝，而不是等到工作流运行到一半。
 
 功能列表见[各 SDK 支持的功能](./capabilities.md)，操作步骤见[不停机部署 Worker 和 Server](./polyglot/worker-build-id-rollout.md)。
 

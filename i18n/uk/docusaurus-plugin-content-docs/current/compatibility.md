@@ -40,16 +40,8 @@ import TabItem from '@theme/TabItem';
 Ні. **Спочатку оновіть Server,** а потім worker-и й клієнтів, коли вам буде
 зручно.
 
-**Server 3.77.1 потребує нових worker-ів:** Go 1.27.0, PHP 3.70.0, Python 2.64.0,
-Rust 6.17.0, TypeScript 0.7.0 або новіших. Зупиніть старі worker-и, оновіть
-Server і запустіть нові worker-и. Тим часом workflow чекають. Старіший worker Server
-відхиляє з `worker_sdk_too_old`.
-
-- **Старіший SDK працює з новішим Server,** крім цих worker-ів.
-- **Новіший SDK працює зі старішим Server,** доки ви не використовуєте функцію,
-  якої цей Server не має. Інакше SDK зупиняється з помилкою, яка її називає.
-- **Server, занадто старий або занадто новий для SDK,** відхиляє його ще на
-  старті з `unsupported_protocol_version`, а не посеред workflow.
+**Server, занадто старий або занадто новий для SDK,** відхиляє його ще на
+старті з `unsupported_protocol_version`, а не посеред workflow.
 
 Функції перелічено на сторінці [Що підтримує кожен SDK](./capabilities.md),
 а кроки описано на сторінці [Розгортання worker-ів і Server без

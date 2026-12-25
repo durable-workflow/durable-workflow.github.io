@@ -147,9 +147,9 @@ Every PHP worker supports local activities; no opt-in is needed.
 `activityProcesses: true` and `enablePreparedLocalActivities: true`
 uses the prepared path, which also allows a `cancellation_policy`.
 
-Don't use local activities and cancellation scopes in the same PHP workflow. The
-run gets stuck, and the local activity can run several times. Use a normal
-activity instead.
+**A local activity can't run in an open cancellation scope.** The run stands still there. Use a
+normal activity instead. Only the cleanup of a cancelled scope can have one, in
+`$context->cancellationShield()`.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -269,6 +269,9 @@ reports nothing. The workflow task's lease expires, another worker claims the
 task, replays history and runs the local activity again from its first
 attempt. Make local activities safe to repeat, for example by passing an
 idempotency key to the system they call.
+
+A worker that you stop, for example in a deployment, finishes its local activities first. It
+has [as much time for that](../deployment.md#sdk-worker-pod-shutdown) as for ordinary activities.
 
 On the prepared path, an attempt that a lost worker left running is recorded
 as interrupted once its lease runs out, and retried if attempts remain.

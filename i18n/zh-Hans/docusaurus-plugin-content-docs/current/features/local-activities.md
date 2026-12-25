@@ -130,7 +130,7 @@ final class CheckAddressWorkflow
 `InvalidArgumentException`。以 `activityProcesses: true` 和
 `enablePreparedLocalActivities: true` 构造的 Worker 使用预备路径，该路径还允许设置 `cancellation_policy`。
 
-不要在同一个 PHP 工作流中同时使用本地活动和取消作用域。运行会卡住，本地活动还可能执行多次。请改用普通活动。
+**本地活动不能在打开的取消作用域中运行。** 运行会停在那里。请改用普通活动。只有已取消作用域的清理可以使用本地活动，并且要放在 `$context->cancellationShield()` 中。
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -238,6 +238,9 @@ SDK 的普通活动失败到达工作流代码，与排队活动相同；参见
 它就什么也不会上报。工作流任务的租约过期后，另一个 Worker 领取该任务，重放历史，
 并从第一次尝试开始再次运行该本地活动。请让本地活动可以安全地重复执行，
 例如向其调用的系统传入一个幂等键。
+
+被你停止的 Worker（例如在部署时）会先完成它的本地活动。为此它拥有与普通活动
+[同样长的时间](../deployment.md#sdk-worker-pod-shutdown)。
 
 在预备路径上，丢失的 Worker 留下的仍在运行的尝试，会在其租约耗尽后被记录为已中断，
 如果仍有剩余尝试则会重试。

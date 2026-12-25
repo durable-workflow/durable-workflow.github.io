@@ -193,6 +193,9 @@ Payload: `output` (оболонка), `payload_codec: "avro"` і `command` з
 `type: "complete_workflow"`, `source: "worker_protocol"` та principal
 воркера.
 
+Якщо скасування run [надійшло запізно](../features/cancel-and-terminate.md#status-and-history),
+`cancellation_too_late` містить його `request_id`, `requested_at` і `reason`.
+
 ### `WorkflowFailed` {#workflowfailed}
 
 Записується командою [`fail_workflow`](./workflow-task-commands.md#fail_workflow).
@@ -203,6 +206,9 @@ Payload: `failure_id`, `source_kind: "workflow_run"`, `source_id`,
 `message`, `exception` і атрибуція воркера `command` з
 `type: "fail_workflow"`. Необов'язково: `failed_step_sequence` з
 `failed_step_kind: "activity"`.
+
+Якщо скасування run [надійшло запізно](../features/cancel-and-terminate.md#status-and-history),
+`cancellation_too_late` містить його `request_id`, `requested_at` і `reason`.
 
 ### `WorkflowContinuedAsNew` {#workflowcontinuedasnew}
 
@@ -392,7 +398,8 @@ Payload: `schema: "durable-workflow.scope-cancellation-request/v1"`,
 
 Payload: `schema: "durable-workflow.cancellation-scope-request/v1"`,
 `workflow_run_id`, `scope_id`, `parent_scope_id` (null для прямого запиту),
-`request_id` і `cancellation`. Дає run workflow task з
+`request_id`, `cancellation` і, якщо workflow сам скасував цей scope або
+scope навколо нього, `cleanup_timeout_seconds`. Дає run workflow task з
 `resume_source_kind: "cancellation_scope_request"`, коли run не має
 готового чи leased task.
 
@@ -413,7 +420,8 @@ Payload: `schema`, `workflow_run_id`, `scope_id`, `parent_scope_id`,
 Payload: `schema: "durable-workflow.cancellation-scope-preparation/v5"`,
 `workflow_run_id`, `scope_id`, `request_id`, `cancellation`, `sequence`,
 `call_kind`, `sequence_span`, `operation_sequence`,
-`operation_sequence_span`, `authority_deadline_at` і списки учасників
+`operation_sequence_span`, `authority_deadline_at`, `cleanup_ends_at`, якщо
+воркер [про нього просив](./workflow-task-commands.md#cancellation-scope-routes), і списки учасників
 `activity_members`, `timer_members`, `wait_members`, `child_members` та
 `descendant_members`.
 
@@ -547,7 +555,8 @@ Payload: `sequence`, `activity_execution_id`, `activity_attempt_id`,
 `lease_owner`, `cancellation_history_event_id`, `request_id`,
 `root_request_id`, `cleanup_deadline_at`, `callback_state: "stopped"`,
 `evidence_source` (`activity_worker`, `activity_result` або
-`workflow_worker`), `acknowledged_at` і `received_after_deadline`.
+`workflow_worker`), `acknowledged_at`, `cleanup_ends_at` і
+`received_after_deadline`, який відлічується від `cleanup_ends_at`.
 
 ## Timers {#timers}
 

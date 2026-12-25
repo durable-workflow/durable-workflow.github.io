@@ -157,9 +157,9 @@ construit avec `activityProcesses: true` et
 `enablePreparedLocalActivities: true` utilise le chemin préparé, qui autorise
 aussi une `cancellation_policy`.
 
-N'utilisez pas d'activités locales et de portées d'annulation dans le même workflow PHP.
-L'exécution reste bloquée, et l'activité locale peut s'exécuter plusieurs fois. Utilisez plutôt une
-activité normale.
+**Une activité locale ne peut pas s'exécuter dans une portée d'annulation ouverte.** L'exécution y
+reste arrêtée. Utilisez plutôt une activité normale. Seul le nettoyage d'une portée annulée peut en
+contenir une, dans `$context->cancellationShield()`.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -284,6 +284,10 @@ expire, un autre worker réclame la tâche, rejoue l’historique et exécute à
 nouveau l’activité locale à partir de sa première tentative. Faites en sorte
 que les activités locales puissent être répétées sans risque, par exemple en
 transmettant une clé d’idempotence au système qu’elles appellent.
+
+Un worker que vous arrêtez, par exemple lors d’un déploiement, termine d’abord ses activités
+locales. Il a pour cela [autant de temps](../deployment.md#sdk-worker-pod-shutdown) que pour
+les activités ordinaires.
 
 Sur le chemin préparé, une tentative qu’un worker perdu a laissée en cours est
 enregistrée comme interrompue une fois son bail écoulé, puis relancée s’il
