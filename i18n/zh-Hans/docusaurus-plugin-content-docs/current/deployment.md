@@ -243,7 +243,7 @@ Go、PHP 和 Python 会自行读取[这些变量](./polyglot/sdk-environment.md)
 
 ### 停止 Worker 而不丢失工作 {#sdk-worker-pod-shutdown}
 
-Docker 和 Kubernetes 会发送 SIGTERM，等待一段时间，然后强制终止容器。收到信号后，Worker 不再请求新任务，并完成正在运行的任务及其中的本地活动。已经在发往该 Worker 途中的任务不会丢失：它仍会由该 Worker 完成，或者由另一个 Worker 接收。使用 TypeScript 时，另一个 Worker 要等该 Worker 结束后才会收到它。
+Docker 和 Kubernetes 会发送 SIGTERM，等待一段时间，然后强制终止容器。收到信号后，Worker 不再请求新任务，并完成正在运行的任务及其中的本地活动。已经在发往该 Worker 途中的任务不会丢失：它仍会由该 Worker 完成，或者由另一个 Worker 接收。
 
 | SDK | 你要做什么 | 默认的完成时间 |
 | --- | --- | --- |

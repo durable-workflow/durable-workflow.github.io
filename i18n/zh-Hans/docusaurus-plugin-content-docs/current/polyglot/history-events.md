@@ -296,7 +296,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 负载：活动负载、`activity_attempt_id`、`attempt_number`、`failure_id`、`failure_category`（`activity`、`structural_limit` 或 `internal`）、`non_retryable`、`exception_type`、`exception_class`、`message`、`code` 和 `exception`，以及可选的 `exception.causes`。
 
-如果活动的 Worker 已丢失，`failure_reason` 为 `lease_expired` 或 `worker_deregistered`，`exception_type` 为 `activity_lease_expired`。
+如果活动的 Worker 已丢失，`failure_reason` 为 `lease_expired` 或 `worker_deregistered`，`exception_type` 为 `activity_lease_expired`。对于本地活动，`exception_type` 为 `interrupted`。
 
 ### `ActivityTimedOut` {#activitytimedout}
 

@@ -197,7 +197,7 @@ the child's first workflow task.
 | `queue` | string, up to 191 characters | no | The child's task queue. Defaults to the parent's. |
 | `payload_codec` | `avro` | no | Any other value is `422 invalid_child_payload_codec`. |
 | `parent_close_policy` | `abandon`, `request_cancellation` or `terminate` | no | What happens to the child when the parent closes. Default `abandon`. |
-| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` or `abandon` | no | How the parent's cancellation reaches the child. Default `abandon`. The Go, PHP, Python and Rust SDKs send `try_cancel` if the program names no policy. |
+| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` or `abandon` | no | How the parent's cancellation reaches the child. Default `abandon`. The SDKs send `try_cancel` if the program names no policy. |
 | `retry_policy` | object | no | The same shape as on `schedule_activity`. Retries follow a failed child run. |
 | `execution_timeout_seconds` | integer ≥ 1 | no | Limit for the child's whole execution. |
 | `run_timeout_seconds` | integer ≥ 1 | no | Limit for one child run. Must not exceed `execution_timeout_seconds`. |

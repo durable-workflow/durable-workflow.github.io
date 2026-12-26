@@ -353,9 +353,6 @@ activité. L’enfant peut faire son nettoyage. Pour qu’un enfant continue, do
 - **`wait_cancellation_completed`:** L’enfant est annulé. Le parent continue quand l’enfant est clôturé.
 - **`abandon`:** L’enfant continue de s’exécuter. Le parent continue tout de suite.
 
-**En TypeScript, la valeur par défaut est `abandon`.** Indiquez
-`cancellationPolicy: 'try_cancel'` si l’enfant doit être annulé aussi.
-
 Qu’une annulation atteigne l’enfant dépend aussi de ce qui est annulé :
 
 | Ce qui est annulé | Un enfant avec `try_cancel` | Un enfant avec `abandon` |

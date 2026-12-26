@@ -224,7 +224,6 @@ Chaque activité a une politique d’annulation dans ses options :
 
 Un workflow enfant que le workflow attend est annulé aussi, sauf s’il a la politique
 `abandon`. Consultez [Politique d’annulation](./child-workflows.md#child-cancellation-policy).
-En TypeScript, `abandon` est la valeur par défaut.
 
 ## Arrêter de force {#terminate}
 
@@ -291,13 +290,9 @@ besoin de plus de temps, indiquez-le en annulant la portée, jusqu’à une heur
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **En TypeScript, quittez la portée annulée dès qu’un bouclier à l’intérieur est
-  terminé,** avec `return` ou `throw`. Si le code continue dans la portée,
-  l’annulation n’arrive qu’après l’étape suivante, même si vous lui avez donné plus
-  de temps.
-- **Si le workflow reste arrêté après `CancellationScopeRequested`** et que son historique n’a
-  pas de `CancellationScopeDelivered` pour la même portée, aucun worker n’a encore pris
-  l’annulation en charge.
+**Si le workflow reste arrêté après `CancellationScopeRequested`** et que son historique n’a
+pas de `CancellationScopeDelivered` pour la même portée, aucun worker n’a encore pris
+l’annulation en charge.
 
 ### Quand tout le workflow est annulé à l’intérieur d’une portée {#cleanup-around-scope}
 
@@ -447,9 +442,6 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
   }
 });
 ```
-
-Dans un bouclier à l’intérieur d’une portée, démarrez les étapes avec `ctx`, et non avec la
-portée. Une étape de la portée est annulée avec elle, même dans un bouclier.
 
 </TabItem>
 </Tabs>

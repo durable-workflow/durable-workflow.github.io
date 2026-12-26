@@ -193,7 +193,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 - **`wait_cancellation_completed`：** アクティビティは停止を求められます。ワークフローはアクティビティが止まるまで待ってから、クリーンアップを始めます。アクティビティ自身のタイムアウトでは、この待機は終わりません。Worker が落ちている場合、ワークフローは[制限時間](#cleanup-steps)が過ぎるまで待ち、クリーンアップせずに閉じます。クリーンアップを必ず実行したい場合は `try_cancel` を使ってください。
 - **`abandon`：** アクティビティは続行します。まだ Worker を待っている場合も、そのまま開始されます。ワークフローはすぐにクリーンアップを始めます。
 
-ワークフローが待っている子ワークフローも、ポリシーが `abandon` でない限りキャンセルされます。[キャンセルポリシー](./child-workflows.md#child-cancellation-policy)を参照してください。TypeScript では `abandon` が既定です。
+ワークフローが待っている子ワークフローも、ポリシーが `abandon` でない限りキャンセルされます。[キャンセルポリシー](./child-workflows.md#child-cancellation-policy)を参照してください。
 
 ## 強制終了する {#terminate}
 
@@ -245,8 +245,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **TypeScript では、キャンセルしたスコープ内のシールドが終わったら、** `return` または `throw` でそのスコープを抜けてください。スコープ内で処理を続けると、長めの時間を指定していても、キャンセルは次のステップの後にしか届きません。
-- **ワークフローが `CancellationScopeRequested` の後で止まったまま**で、履歴に同じスコープの `CancellationScopeDelivered` がない場合、まだどの Worker もキャンセルを引き受けていません。
+**ワークフローが `CancellationScopeRequested` の後で止まったまま**で、履歴に同じスコープの `CancellationScopeDelivered` がない場合、まだどの Worker もキャンセルを引き受けていません。
 
 ### スコープの中でワークフロー全体がキャンセルされた場合 {#cleanup-around-scope}
 
@@ -393,8 +392,6 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
   }
 });
 ```
-
-スコープの中のシールドでは、ステップをスコープからではなく `ctx` から開始してください。スコープのステップは、シールドの中でもスコープと一緒にキャンセルされます。
 
 </TabItem>
 </Tabs>

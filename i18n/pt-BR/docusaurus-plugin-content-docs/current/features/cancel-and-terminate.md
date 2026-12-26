@@ -222,7 +222,6 @@ Cada atividade tem uma política de cancelamento nas opções:
 
 Um workflow filho pelo qual o workflow espera também é cancelado, a menos que tenha a política
 `abandon`. Consulte [Política de cancelamento](./child-workflows.md#child-cancellation-policy).
-Em TypeScript, `abandon` é o padrão.
 
 ## Termine {#terminate}
 
@@ -287,12 +286,8 @@ tempo, defina isso ao cancelar o escopo, até uma hora:
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **Em TypeScript, saia do escopo cancelado assim que um escudo dentro dele
-  terminar,** com `return` ou `throw`. Se o código continuar no escopo, o
-  cancelamento só chega depois da próxima etapa, mesmo que você tenha dado mais
-  tempo.
-- **Se o workflow fica parado depois de `CancellationScopeRequested`** e o histórico dele não tem
-  `CancellationScopeDelivered` para o mesmo escopo, nenhum worker assumiu o cancelamento ainda.
+**Se o workflow fica parado depois de `CancellationScopeRequested`** e o histórico dele não tem
+`CancellationScopeDelivered` para o mesmo escopo, nenhum worker assumiu o cancelamento ainda.
 
 ### Quando o workflow inteiro é cancelado dentro de um escopo {#cleanup-around-scope}
 
@@ -442,9 +437,6 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
   }
 });
 ```
-
-Em um escudo dentro de um escopo, inicie as etapas com `ctx`, não com o escopo. Uma etapa do
-escopo é cancelada com ele, mesmo dentro de um escudo.
 
 </TabItem>
 </Tabs>

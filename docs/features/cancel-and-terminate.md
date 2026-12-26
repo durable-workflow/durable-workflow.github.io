@@ -219,7 +219,6 @@ Each activity has a cancellation policy in its options:
 
 A child workflow that the workflow waits for is cancelled too, unless it has the policy
 `abandon`. See [Cancellation policy](./child-workflows.md#child-cancellation-policy).
-In TypeScript, `abandon` is the default.
 
 ## Terminate {#terminate}
 
@@ -281,11 +280,8 @@ set it when you cancel the scope, up to an hour:
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **In TypeScript, leave the cancelled scope once a shield in it has ended,** with
-  `return` or `throw`. If the code goes on in the scope, the cancellation arrives only
-  after the next step there, even if you gave the scope more time.
-- **If the workflow stands still after `CancellationScopeRequested`,** and its history has no
-  `CancellationScopeDelivered` for the same scope, no worker has taken up the cancellation yet.
+**If the workflow stands still after `CancellationScopeRequested`,** and its history has no
+`CancellationScopeDelivered` for the same scope, no worker has taken up the cancellation yet.
 
 ### When the whole workflow is cancelled inside a scope {#cleanup-around-scope}
 
@@ -435,9 +431,6 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
   }
 });
 ```
-
-In a shield inside a scope, start the steps with `ctx`, not with the scope. A step of the
-scope is cancelled with it, also in a shield.
 
 </TabItem>
 </Tabs>

@@ -206,7 +206,7 @@ erzeugt den ersten Workflow-Task des Kindes.
 | `queue` | Zeichenfolge, bis zu 191 Zeichen | nein | Die Task-Warteschlange des Kindes. Standard ist die des Elternlaufs. |
 | `payload_codec` | `avro` | nein | Jeder andere Wert ist `422 invalid_child_payload_codec`. |
 | `parent_close_policy` | `abandon`, `request_cancellation` oder `terminate` | nein | Was mit dem Kind geschieht, wenn der Elternlauf schließt. Standard `abandon`. |
-| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` oder `abandon` | nein | Wie der Abbruch des Elternlaufs das Kind erreicht. Standard `abandon`. Die SDKs für Go, PHP, Python und Rust senden `try_cancel`, wenn das Programm keine Richtlinie nennt. |
+| `cancellation_policy` | `try_cancel`, `wait_cancellation_completed` oder `abandon` | nein | Wie der Abbruch des Elternlaufs das Kind erreicht. Standard `abandon`. Die SDKs senden `try_cancel`, wenn das Programm keine Richtlinie nennt. |
 | `retry_policy` | Objekt | nein | Dieselbe Struktur wie bei `schedule_activity`. Wiederholungen folgen auf einen fehlgeschlagenen Kindlauf. |
 | `execution_timeout_seconds` | Ganzzahl ≥ 1 | nein | Grenze für die gesamte Ausführung des Kindes. |
 | `run_timeout_seconds` | Ganzzahl ≥ 1 | nein | Grenze für einen Kindlauf. Darf `execution_timeout_seconds` nicht überschreiten. |

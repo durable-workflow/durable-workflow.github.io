@@ -309,8 +309,6 @@ continue-as-new はワークフローを閉じないため、親クローズポ�
 - **`wait_cancellation_completed`：** 子はキャンセルされます。親は子が閉じてから先へ進みます。
 - **`abandon`：** 子は実行を続けます。親はすぐに先へ進みます。
 
-**TypeScript では、既定は `abandon` です。** 子もキャンセルする必要がある場合は、`cancellationPolicy: 'try_cancel'` を指定してください。
-
 キャンセルが子に届くかどうかは、何をキャンセルするかによっても変わります。
 
 | キャンセルするもの | `try_cancel` の子 | `abandon` の子 |

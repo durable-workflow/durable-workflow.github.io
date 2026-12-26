@@ -333,9 +333,6 @@ policy to `abandon`:
 - **`wait_cancellation_completed`:** The child is cancelled. The parent goes on when the child has closed.
 - **`abandon`:** The child keeps running. The parent goes on at once.
 
-**In TypeScript, the default is `abandon`.** Set `cancellationPolicy: 'try_cancel'` if the
-child has to be cancelled too.
-
 Whether a cancellation reaches the child also depends on what is cancelled:
 
 | What is cancelled | A child with `try_cancel` | A child with `abandon` |

@@ -224,7 +224,6 @@ Cada actividad tiene una política de cancelación en sus opciones:
 
 Un workflow hijo al que espera el workflow también se cancela, salvo que tenga la política
 `abandon`. Consulta [Política de cancelación](./child-workflows.md#child-cancellation-policy).
-En TypeScript, `abandon` es la predeterminada.
 
 ## Terminar {#terminate}
 
@@ -289,12 +288,9 @@ indícalo al cancelar el ámbito, hasta una hora:
 | Rust | `scope.cancel_with_cleanup_timeout(Some(reason), Duration::from_secs(300))?` |
 | TypeScript | `scope.cancel(reason, { cleanupTimeoutSeconds: 300 })` |
 
-- **En TypeScript, sal del ámbito cancelado en cuanto termine un escudo dentro de
-  él,** con `return` o `throw`. Si el código continúa en el ámbito, la cancelación
-  llega solo después del siguiente paso, aunque le hayas dado más tiempo.
-- **Si el workflow se queda parado después de `CancellationScopeRequested`** y su historial no
-  tiene `CancellationScopeDelivered` para el mismo ámbito, ningún worker se ha encargado todavía de
-  la cancelación.
+**Si el workflow se queda parado después de `CancellationScopeRequested`** y su historial no
+tiene `CancellationScopeDelivered` para el mismo ámbito, ningún worker se ha encargado todavía de
+la cancelación.
 
 ### Cuando se cancela todo el workflow dentro de un ámbito {#cleanup-around-scope}
 
@@ -444,9 +440,6 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
   }
 });
 ```
-
-En un escudo dentro de un ámbito, inicia los pasos con `ctx`, no con el ámbito. Un paso del
-ámbito se cancela con él, también dentro de un escudo.
 
 </TabItem>
 </Tabs>

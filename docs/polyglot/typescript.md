@@ -181,7 +181,8 @@ The same happens when you use a step's promise as if it were the result, as in `
 awaits something else after the forgotten step, the step may run, and the log only has a warning.
 
 If a step may be left out, for example filling a cache, write `ctx.activity(warmUpCache, orderId).ignore()`. It isn't
-certain to run: if the workflow ends first, the step is cancelled or never starts. Always `await` a step that has to
+certain to run: if the workflow ends first, the step is cancelled or never starts. To start a child workflow and go
+on without its result, write `ctx.child(sendInvoice, { args: [orderId] }).ignore()`. Always `await` a step that has to
 happen, such as a last notification.
 
 Also `await` the `async` functions that you write yourself. If one fails and nothing handles its error, the workflow

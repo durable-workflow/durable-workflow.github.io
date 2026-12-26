@@ -196,7 +196,8 @@ um aviso.
 Se uma etapa pode ser omitida, por exemplo preencher um cache, escreva
 `ctx.activity(warmUpCache, orderId).ignore()`. Não é certo que ela seja
 executada: se o workflow terminar antes, a etapa é cancelada ou nem chega a
-começar. Use sempre `await` em uma etapa que precisa acontecer, como uma última
+começar. Para iniciar um workflow filho e continuar sem o resultado dele, escreva
+`ctx.child(sendInvoice, { args: [orderId] }).ignore()`. Use sempre `await` em uma etapa que precisa acontecer, como uma última
 notificação.
 
 Use `await` também nas funções `async` que você mesmo escreve. Se uma falhar e

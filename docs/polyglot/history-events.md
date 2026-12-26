@@ -517,6 +517,7 @@ Payload: the activity payload, `activity_attempt_id`, `attempt_number`,
 
 If the activity's worker was lost, `failure_reason` is `lease_expired` or
 `worker_deregistered`, and `exception_type` is `activity_lease_expired`.
+For a local activity, `exception_type` is `interrupted`.
 
 ### `ActivityTimedOut` {#activitytimedout}
 

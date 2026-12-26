@@ -355,9 +355,6 @@ activity. Дочірній workflow може виконати очищення. 
 - **`wait_cancellation_completed`:** Дочірній workflow скасовується. Батьківський workflow продовжується, коли дочірній закрився.
 - **`abandon`:** Дочірній workflow виконується далі. Батьківський workflow одразу продовжується.
 
-**У TypeScript типовою є `abandon`.** Задайте `cancellationPolicy: 'try_cancel'`, якщо
-дочірній workflow теж має скасовуватися.
-
 Чи дійде скасування до дочірнього workflow, залежить і від того, що саме скасовують:
 
 | Що скасовують | Дочірній workflow з `try_cancel` | Дочірній workflow з `abandon` |
