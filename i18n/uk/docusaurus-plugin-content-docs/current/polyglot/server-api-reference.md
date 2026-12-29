@@ -639,17 +639,7 @@ Worker мають сприймати ID lease, спроб, завдань та e
 непрозорі значення, видані Server. Застарілий lease чи неправильний ID
 повертає іменовану помилку протоколу worker замість мовчазного завершення роботи.
 
-Якщо `worker_protocol.server_capabilities.poll_status` має значення `true`, кожна відповідь
-poll завдань workflow, activity і query містить машиночитаний `poll_status`.
-Перевіряйте його перед полями payload конкретного маршруту:
-
-| `poll_status` | Типовий HTTP статус | Значення |
-| --- | --- | --- |
-| `leased` | `200` | Server орендував завдання, `task` містить його payload. |
-| `empty` | `200` | До повернення poll не було готового відповідного завдання. |
-| `throttled` | `200` | Черга видима, але ліміти допуску lease чи dispatch не дали нового завдання. |
-| `unavailable` | `503` або `200` | Server не зміг безпечно скоординувати poll черги й повернув типізовану недоступність замість удавати порожню чергу. |
-| `draining` | `409` | Зареєстрована група worker у drain. Server відхиляє новий lease з `reason: "worker_draining"`. |
+Коли `worker_protocol.server_capabilities.poll_status` має значення `true`, відповіді poll містять машиночитане поле `poll_status`. Спершу перевіряйте його, а вже потім поля конкретного маршруту. [Статус poll-відповіді](./worker-protocol.md#poll-response-status) містить усі значення з їхніми статусами HTTP.
 
 ### Прапорці поведінки SDK {#sdk-behavior-flags}
 

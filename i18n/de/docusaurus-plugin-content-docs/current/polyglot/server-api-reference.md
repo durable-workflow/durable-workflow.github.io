@@ -609,17 +609,7 @@ Worker sollten Lease-IDs, Versuche, Task-IDs und Heartbeat-Endpunkte als opake
 serverseitig ausgegebene Werte behandeln. Eine veraltete Lease oder falsche
 Task-ID liefert einen benannten Worker-Protokollfehler, statt Arbeit still abzuschließen.
 
-Ist `worker_protocol.server_capabilities.poll_status` `true`, enthält jede
-Workflow-, Aktivitäts- und Abfrage-Task-Abfrageantwort ein maschinenlesbares
-`poll_status`. Verwenden Sie es als erste Verzweigung vor routenspezifischen Feldern:
-
-| `poll_status` | Typischer HTTP-Status | Bedeutung |
-| --- | --- | --- |
-| `leased` | `200` | Task wurde geleast und `task` enthält seine Nutzlast. |
-| `empty` | `200` | Vor Rückkehr der Abfrage war kein passender Task bereit. |
-| `throttled` | `200` | Warteschlange ist sichtbar, aber Lease- oder Zuweisungszulassungsgrenzen hielten einen neuen Task zurück. |
-| `unavailable` | `503` oder `200` | Server konnte den Abfragepfad der Warteschlange nicht sicher koordinieren und lieferte ein typisiertes Nichtverfügbarkeitsergebnis, statt still Leere vorzutäuschen. |
-| `draining` | `409` | Registrierte Worker-Kohorte läuft aus. Server verweigert neue Leases mit `reason: "worker_draining"`. |
+Wenn `worker_protocol.server_capabilities.poll_status` `true` ist, enthalten Abfrageantworten das maschinenlesbare Feld `poll_status`. Werten Sie es zuerst aus, vor den routenspezifischen Feldern. [Status von Abfrageantworten](./worker-protocol.md#poll-response-status) listet alle Werte mit ihrem HTTP-Status auf.
 
 ### SDK-Verhaltensflags {#sdk-behavior-flags}
 

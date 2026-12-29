@@ -219,12 +219,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/task-queues/orders" \
 Worker がタスクを受け取れないとき、最初にタスクキューの可視性を確認します。Worker 不在と、キュー不一致、未対応のワークフロー・アクティビティ型フィルター、Worker スロットの飽和、Server の有効リース上限、ディスパッチレート上限、クエリタスクのバックプレッシャーを区別します。
 
 Server が `GET /api/cluster/info` で `worker_protocol.server_capabilities.poll_status = true` を広告する場合、ポーリングレスポンス自体も `poll_status` に同じ機械可読の結果を公開します。ワークフロータスク、アクティビティタスク、クエリタスクのポーリングルートは、`task` が `null` でもこのフィールドを保持するため、Worker ランタイムは安定した1つのサーフェスで分岐できます。
-
-- `leased`: タスクのリースに成功した。
-- `empty`: ポーリングが戻るまでに実行可能なタスクはなかった。
-- `throttled`: キューの受け入れ制限により、このポーリングでは新しいタスクを渡さなかった。
-- `unavailable`: Server がキューを安全に調整できず、空のキューを装う代わりに型付きの利用不能結果を返した。
-- `draining`: Worker の build-id コホートがドレイン中のため、コホートを再開するまでポーリングは HTTP `409` と `reason: "worker_draining"` で失敗する。
+すべての値と HTTP ステータスは[ポーリングレスポンスの状態](./worker-protocol.md#poll-response-status)にあります。
 
 ## エラーサーフェス {#error-surface}
 

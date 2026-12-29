@@ -530,15 +530,7 @@ Worker ルートは worker ロールと `X-Durable-Workflow-Protocol-Version: 1.
 
 Worker はリース ID、試行、タスク ID、ハートビートエンドポイントを、Server が発行した不透明な値として扱うべきです。古いリースや誤ったタスク ID は、黙って完了するのではなく名前付き Worker プロトコルエラーを返します。
 
-`worker_protocol.server_capabilities.poll_status` が `true` の場合、すべてのワークフロー・アクティビティ・クエリタスクポーリングレスポンスは機械可読 `poll_status` を持ちます。ルート固有ペイロードを検査する前の最初の分岐点として使います。
-
-| `poll_status` | 典型的 HTTP ステータス | 意味 |
-| --- | --- | --- |
-| `leased` | `200` | リースに成功し、`task` にタスクペイロードが入る。 |
-| `empty` | `200` | ポーリング終了前に一致するタスクは実行可能にならなかった。 |
-| `throttled` | `200` | キューは可視だが、リース・ディスパッチの受け入れ上限が新しいタスクを保留した。 |
-| `unavailable` | `503` または `200` | Server はキューのポーリング経路を安全に調整できず、空を装わずに型付き利用不能結果を返した。 |
-| `draining` | `409` | 登録済み Worker コホートがドレイン中で、新規リースを拒否し `reason: "worker_draining"` を返す。 |
+`worker_protocol.server_capabilities.poll_status` が `true` の場合、ポーリングレスポンスは機械可読の `poll_status` フィールドを含みます。ルート固有のフィールドを調べる前に、まずこの値で分岐してください。すべての値と HTTP ステータスは[ポーリングレスポンスの状態](./worker-protocol.md#poll-response-status)にあります。
 
 ### SDK 動作フラグ {#sdk-behavior-flags}
 

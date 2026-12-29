@@ -289,16 +289,9 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/task-queues/orders" \
 `worker_protocol.server_capabilities.poll_status = true`
 у `GET /api/cluster/info`. Маршрути polling workflow tasks,
 activity tasks і query tasks зберігають це поле навіть за `task: null`,
-тому runtimes workers можуть використовувати одну сталу поверхню:
-
-- `leased`: task успішно отримано в lease.
-- `empty`: до повернення poll-відповіді не було готових tasks.
-- `throttled`: обмеження приймання черги не дозволили видати новий task.
-- `unavailable`: Server не міг безпечно координувати чергу й повернув
-  типізований результат unavailable замість удаваної порожньої черги.
-- `draining`: група build ID worker перебуває в drain, тому poll
-  завершується з HTTP `409` та `reason: "worker_draining"`
-  до відновлення групи.
+тому runtimes workers можуть використовувати одну сталу поверхню.
+[Статус poll-відповіді](./worker-protocol.md#poll-response-status) містить
+усі значення з їхніми статусами HTTP.
 
 ## Помилки {#error-surface}
 

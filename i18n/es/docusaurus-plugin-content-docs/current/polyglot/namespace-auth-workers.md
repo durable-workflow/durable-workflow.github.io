@@ -288,15 +288,8 @@ Las respuestas de sondeo exponen el mismo resultado legible por máquinas median
 `poll_status` si el servidor anuncia
 `worker_protocol.server_capabilities.poll_status = true` en `GET /api/cluster/info`.
 Las rutas de sondeo de workflows, actividades y consultas conservan el campo
-incluso con `task` igual a `null`, para que los runtimes utilicen una interfaz estable:
-
-- `leased`: se concedió la lease de una tarea correctamente.
-- `empty`: no había tareas listas antes de devolver el sondeo.
-- `throttled`: los límites de admisión impidieron entregar una tarea nueva.
-- `unavailable`: el servidor no pudo coordinar la cola con seguridad y devolvió
-  un resultado tipado de indisponibilidad en lugar de simular una cola vacía.
-- `draining`: la cohorte del worker está drenando; el sondeo falla con HTTP
-  `409` y `reason: "worker_draining"` hasta su reanudación.
+incluso con `task` igual a `null`, para que los runtimes utilicen una interfaz estable.
+[Estado de respuesta al sondeo](./worker-protocol.md#poll-response-status) enumera todos los valores con su estado HTTP.
 
 ## Interfaz de errores {#error-surface}
 

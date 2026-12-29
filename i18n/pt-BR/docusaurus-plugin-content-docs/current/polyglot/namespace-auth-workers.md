@@ -292,15 +292,9 @@ As próprias respostas de poll expõem o mesmo resultado legível por máquina e
 `worker_protocol.server_capabilities.poll_status = true` em
 `GET /api/cluster/info`. Rotas de poll de tarefas de workflow, atividade e
 consulta mantêm esse campo mesmo quando `task` é `null`, para que runtimes de
-workers possam decidir com base em uma única interface estável:
-
-- `leased`: o lease de uma tarefa foi concedido com sucesso.
-- `empty`: nenhuma tarefa ficou pronta antes de o poll retornar.
-- `throttled`: limites de admissão da fila retiveram uma nova tarefa neste poll.
-- `unavailable`: o servidor não conseguiu coordenar a fila com segurança e
-  retornou indisponibilidade tipada em vez de fingir que ela estava vazia.
-- `draining`: a coorte de build id do worker está drenando; o poll falha com
-  HTTP `409` e `reason: "worker_draining"` até a coorte ser retomada.
+workers possam decidir com base em uma única interface estável.
+[Status da resposta de poll](./worker-protocol.md#poll-response-status) lista
+todos os valores com o status HTTP.
 
 ## Interface de erros {#error-surface}
 

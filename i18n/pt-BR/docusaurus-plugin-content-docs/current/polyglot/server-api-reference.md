@@ -607,18 +607,7 @@ Workers devem tratar IDs de lease, tentativas, IDs de tarefa e endpoints de
 heartbeat como valores opacos emitidos pelo servidor. Lease antigo ou ID
 incorreto retorna erro nomeado do protocolo em vez de concluir silenciosamente.
 
-Quando `worker_protocol.server_capabilities.poll_status` é `true`, toda
-resposta de poll de workflow, atividade e consulta contém `poll_status`
-legível por máquina. Use como primeira decisão antes de inspecionar campos
-específicos da rota:
-
-| `poll_status` | Status HTTP típico | Significado |
-| --- | --- | --- |
-| `leased` | `200` | O servidor concedeu lease de uma tarefa, e `task` contém o payload. |
-| `empty` | `200` | Nenhuma tarefa correspondente ficou pronta antes de retornar. |
-| `throttled` | `200` | A fila está visível, mas limites de admissão de leases ou despacho retiveram nova tarefa neste poll. |
-| `unavailable` | `503` ou `200` | O servidor não coordenou com segurança o caminho de poll e retornou indisponibilidade tipada em vez de agir como fila vazia. |
-| `draining` | `409` | A coorte registrada está drenando; o servidor recusa novos leases e retorna `reason: "worker_draining"`. |
+Quando `worker_protocol.server_capabilities.poll_status` é `true`, as respostas de poll trazem o campo legível por máquina `poll_status`. Decida primeiro com base nele, antes de examinar os campos específicos de cada rota. [Status da resposta de poll](./worker-protocol.md#poll-response-status) lista todos os valores com o status HTTP.
 
 ### Flags de comportamento do SDK {#sdk-behavior-flags}
 

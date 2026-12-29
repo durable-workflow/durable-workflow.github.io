@@ -685,18 +685,11 @@ Workers should treat lease ids, attempts, task ids, and heartbeat endpoints as
 opaque server-issued values. A stale lease or wrong task id returns a named
 worker-protocol error instead of silently completing work.
 
-When `worker_protocol.server_capabilities.poll_status` is `true`, every
-workflow-task, activity-task, and query-task poll response carries a
-machine-readable `poll_status` field. Use it as the first branch point before
-inspecting route-specific payload fields:
-
-| `poll_status` | Typical HTTP status | Meaning |
-| --- | --- | --- |
-| `leased` | `200` | The server leased a task and `task` contains the task payload. |
-| `empty` | `200` | No matching task was ready before the poll returned. |
-| `throttled` | `200` | The queue is visible, but lease or dispatch admission limits withheld a new task for this poll. |
-| `unavailable` | `503` or `200` | The server could not safely coordinate a poll path for the queue and returned a typed unavailable outcome instead of silently acting empty. |
-| `draining` | `409` | The registered worker cohort is draining, so the server refuses to lease new work and returns `reason: "worker_draining"`. |
+When `worker_protocol.server_capabilities.poll_status` is `true`, poll
+responses carry a machine-readable `poll_status` field. Use it as the first
+branch point before inspecting route-specific payload fields.
+[Poll Response Status](./worker-protocol.md#poll-response-status) lists every
+value with its HTTP status.
 
 ### SDK behavior flags {#sdk-behavior-flags}
 
