@@ -229,7 +229,7 @@ Sticky 执行没有独立的 Server 镜像环境变量。各 SDK 中的设置参
 
 | 变量 | 默认值 | 用途 |
 | --- | --- | --- |
-| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `10000` | 达到该历史事件数量时，建议执行 continue-as-new。 |
+| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `5000` | 达到该历史事件数量时，建议执行 continue-as-new。 |
 | `DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` | `5242880` | 序列化历史达到该字节数时，建议执行 continue-as-new。 |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY` | 未设置 | 用于认证历史导出归档的可选 HMAC 密钥。 |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` | 未设置 | 与签名历史导出一同记录的密钥标识。 |

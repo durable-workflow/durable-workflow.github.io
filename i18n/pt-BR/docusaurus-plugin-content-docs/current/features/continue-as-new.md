@@ -245,12 +245,12 @@ carregamento e o replay de cada tarefa de workflow.
 
 Os detalhes da execução informam `history_event_count`, `history_size_bytes`,
 `history_fan_out` e `history_budget_pressure`. A pressão passa a
-`approaching` com 8.000 eventos, 4 MiB de histórico ou um fan-out de 160, e
-continuar como novo é recomendado com 10.000 eventos, 5 MiB ou um fan-out de
+`approaching` com 4.000 eventos, 4 MiB de histórico ou um fan-out de 160, e
+continuar como novo é recomendado com 5.000 eventos, 5 MiB ou um fan-out de
 200, o que ocorrer primeiro. O Waterline sinaliza as execuções sob pressão.
 
-A recomendação do Server vem nos mesmos 10.000 eventos, e isso é tarde demais. Faça
-como nos exemplos: conte no código de workflow e continue após um número fixo,
+A recomendação do Server é só um aviso: a execução continua como nova quando o seu
+código de workflow faz isso. Faça como nos exemplos: conte no código de workflow e continue após um número fixo,
 escolhido para que uma execução fique bem abaixo de 10.000 eventos.
 
 **Um workflow que processa muitas mensagens deve continuar como novo depois de

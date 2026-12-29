@@ -33,9 +33,9 @@ description: Обмеження для кожного запуску, які Dur
 
 Запуск зупиняється на 10 000 подій в історії: після цього його можна лише скасувати
 або зупинити через `terminate`, і очищення не виконується. Server рекомендує
-[continue-as-new](../features/continue-as-new.md) на тій самій кількості
+[continue-as-new](../features/continue-as-new.md) на 5 000 подій
 (`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) або на 5 MiB історії
-(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Продовжуйте раніше, після фіксованої
+(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Найкраще продовжувати після фіксованої
 кількості кроків; див. [Бюджет історії](../features/continue-as-new.md#history-budget).
 
 ## Застосування {#enforcement}
