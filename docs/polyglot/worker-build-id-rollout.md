@@ -17,7 +17,7 @@ keywords:
 
 Workflows can be open for days, so there is always one that started on the old
 code. You don't have to wait for it. Workers and Servers are replaced separately. If the
-new workers use a new SDK version, [upgrade the Server first](../compatibility.md#runtime-protocol-compatibility).
+new workers use a new SDK version, [update the Server with them](../compatibility.md#runtime-protocol-compatibility).
 
 ## Replace the workers {#replace-workers}
 

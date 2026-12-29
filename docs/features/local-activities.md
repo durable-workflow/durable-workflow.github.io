@@ -148,8 +148,8 @@ Every PHP worker supports local activities; no opt-in is needed.
 uses the prepared path, which also allows a `cancellation_policy`.
 
 **A local activity can't run in an open cancellation scope.** The run stands still there. Use a
-normal activity instead. Only the cleanup of a cancelled scope can have one, in
-`$context->cancellationShield()`.
+normal activity instead, or run the local activity after the scope. Inside a cancelled scope, a
+cleanup can have one in a [shield](./cancel-and-terminate.md#shield).
 
 </TabItem>
 <TabItem value="python" label="Python">

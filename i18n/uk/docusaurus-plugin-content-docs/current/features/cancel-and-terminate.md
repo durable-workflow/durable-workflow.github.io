@@ -99,9 +99,7 @@ final class ShipOrderWorkflow
         try {
             return $context->activity('orders.ship', [$orderId]);
         } catch (WorkflowCancelled $request) {
-            $context->cancellationShield(
-                static fn () => $context->activity('inventory.release', [$orderId]),
-            );
+            $context->activity('inventory.release', [$orderId]);
 
             throw $request;
         }
@@ -123,8 +121,7 @@ class ShipOrder:
         try:
             return (yield ctx.schedule_activity("orders.ship", [order_id]))
         except WorkflowCancelled:
-            with ctx.cancellation_shield():
-                yield ctx.schedule_activity("inventory.release", [order_id])
+            yield ctx.schedule_activity("inventory.release", [order_id])
             raise
 ```
 
@@ -139,7 +136,6 @@ pub fn register(worker: &mut Worker) {
         let order_id = input.get(0).cloned().unwrap_or_default();
         match ctx.activity("orders.ship", json!([order_id.clone()])).await {
             Err(Error::CooperativeCancellationRequested(request)) => {
-                let _shield = ctx.cancellation_shield()?;
                 ctx.activity("inventory.release", json!([order_id])).await?;
                 Err(Error::CooperativeCancellationRequested(request))
             }
@@ -179,10 +175,6 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 ### Що може робити очищення {#cleanup-steps}
 
-- **Після [області скасування](#cancellation-scopes) йому потрібен щит.** Якщо workflow
-  скасовано, поки він чекає всередині області, наступний крок після неї отримує скасування
-  вдруге. Без щита це перший крок вашого очищення, і він ніколи не починається.
-  [Подивіться, як це написати](#cleanup-around-scope).
 - **Воно має обмеження часу,** 10 хвилин, якщо не задати інше, і щонайбільше
   годину. Коли час вийшов, Server завершує все, що у workflow ще відкрите, і закриває
   його як `cancelled` із причиною `cleanup_timed_out`. Повторне скасування його не
@@ -191,15 +183,11 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
   працює далі.
 - **Воно може використовувати будь-який крок,** доступний workflow в інший час, крім
   continue-as-new. Він завершує workflow як `cancelled`, і новий запуск не починається.
-  Після [області скасування](#cancellation-scopes) не використовуйте continue-as-new у щиті:
-  починається новий запуск, і він знову отримує скасування.
 - **Якщо воно зазнає невдачі,** workflow усе одно завершується як `cancelled`, із причиною
   `cleanup_failed`. Помилка є в його останній події, у Waterline і у відповіді API. Так ви
   бачите, наприклад, що повернення коштів відхилено.
 
 [Saga](./sagas.md) сама виконує свої кроки компенсації саме так.
-У Go викликайте `Compensate` в області зі щитом, якщо workflow використовує область
-скасування.
 
 ### Коли очищення немає {#nothing-to-clean-up}
 
@@ -217,11 +205,25 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 Кожна activity має у своїх параметрах політику скасування:
 
 - **`try_cancel` (типово):** Activity отримує прохання зупинитися. Workflow одразу починає очищення.
-- **`wait_cancellation_completed`:** Activity отримує прохання зупинитися. Workflow чекає, доки activity зупиниться, а потім починає очищення. Власні тайм-аути activity не завершують це очікування: якщо її worker аварійно завершився, workflow чекає, доки вийде його [обмеження часу](#cleanup-steps), і закривається без очищення. Використовуйте `try_cancel`, якщо очищення має виконатися за будь-яких умов.
+- **`wait_cancellation_completed`:** Activity отримує прохання зупинитися. Workflow чекає, доки activity зупиниться, а потім починає очищення. [Очікування має межу](#wait-limit), тому очищення виконується і тоді, коли worker цієї activity втрачено.
 - **`abandon`:** Activity продовжується. Якщо вона ще чекає на worker, то все одно запуститься. Workflow одразу починає очищення.
 
 Дочірній workflow, на який чекає workflow, теж скасовується, якщо він не має політики
 `abandon`. Див. [Політика скасування](./child-workflows.md#child-cancellation-policy).
+
+### Скільки workflow чекає на activity {#wait-limit}
+
+З `wait_cancellation_completed` очікування завершується тим, що станеться першим:
+
+- Activity зупинилася.
+- Вийшов її тайм-аут heartbeat, start-to-close або schedule-to-close.
+- Її worker втрачено, і її [оренда](./heartbeats.md) закінчилася.
+- Минула третина часу на очищення. Для звичних 10 хвилин це 200 секунд. Це щонайменше 15 секунд, але
+  ніколи не більше половини часу на очищення.
+
+**Тому activity може ще виконуватися, поки workflow робить очищення.** Якщо вони не повинні
+перекриватися, нехай activity надсилає [heartbeats](./heartbeats.md), і задайте їй тайм-аут heartbeat.
+Тоді очікування завершиться раніше, лише якщо її worker мовчить або коли мине ця третина часу.
 
 ## Примусове завершення {#terminate}
 
@@ -288,10 +290,8 @@ workflow](./child-workflows.md#parent-close-policy).
 
 ### Коли весь workflow скасовано всередині області {#cleanup-around-scope}
 
-Тоді надходять дві помилки: одна на кроці в області, друга на наступному кроці
-після неї. **Тому очищення після області потребує щита.** Без нього друга помилка зупиняє
-очищення ще до його початку, а workflow усе одно повідомляє, що його очищення `completed`.
-Зі щитом очищення виконується:
+Тоді код після області отримує помилку один раз, разом за область і за workflow. Виконайте
+очищення там і киньте її знову:
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -324,12 +324,10 @@ func shipOrder(ctx workflow.Context, order Order) (string, error) {
 	})
 	var cancelled *workflow.CancellationError
 	if errors.As(err, &cancelled) {
-		shield := workflow.CancellationScopeOptions{Shielded: true}
-		cleanupErr := workflow.WithCancellationScope(ctx, shield, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
-			_, err := workflow.CallActivity(ctx, ReleaseStock, order)
-			return err
-		})
-		return "", errors.Join(err, cleanupErr)
+		if _, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order); cleanupErr != nil {
+			return "", cleanupErr
+		}
+		return "", err
 	}
 	return shipment, err
 }
@@ -355,9 +353,7 @@ final class ShipOrderWorkflow
                 static fn (): string => $context->activity('orders.ship', [$orderId]),
             );
         } catch (WorkflowCancelled $request) {
-            $context->cancellationShield(
-                static fn () => $context->activity('inventory.release', [$orderId]),
-            );
+            $context->activity('inventory.release', [$orderId]);
 
             throw $request;
         }
@@ -382,8 +378,7 @@ class ShipOrder:
         try:
             return (yield from ctx.cancellation_scope(ship))
         except WorkflowCancelled:
-            with ctx.cancellation_shield():
-                yield ctx.schedule_activity("inventory.release", [order_id])
+            yield ctx.schedule_activity("inventory.release", [order_id])
             raise
 ```
 
@@ -404,7 +399,6 @@ pub fn register(worker: &mut Worker) {
             .await;
         match shipped {
             Err(error @ Error::CancellationScopeRequested(_)) => {
-                let _shield = ctx.cancellation_shield()?;
                 ctx.activity("inventory.release", json!([order_id])).await?;
                 Err(error)
             }
@@ -428,7 +422,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
   } catch (error) {
     if (error instanceof CancelledError) {
-      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+      await ctx.activity(releaseStock, orderId);
     }
     throw error;
   }
@@ -438,7 +432,32 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-У Go щит — це друга область із `Shielded: true`.
+**Якщо ваш workflow після скасованої області йде далі,** спершу перевірте, чи скасовано весь
+workflow. Жоден подальший крок вам про це не скаже:
+
+| | Весь workflow скасовано |
+| --- | --- |
+| Go | `cancelled.RunCancelled` |
+| PHP | `$context->isCancellationRequested()` |
+| Python | `ctx.is_cancellation_requested` |
+| Rust | `ctx.is_cancellation_requested()` |
+| TypeScript | `ctx.signal.aborted` |
+
+Якщо код в області перехоплює помилку й не кидає її знову, скасування отримує наступний крок після
+області.
+
+### Очищення всередині області {#shield}
+
+Скасована область не запускає нових кроків. Якщо очищення має бути всередині області, помістіть його
+в щит:
+
+| | Щит |
+| --- | --- |
+| Go | `workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{Shielded: true}, body)` |
+| PHP | `$context->cancellationShield($body)` |
+| Python | `with ctx.cancellation_shield():` |
+| Rust | `let _shield = ctx.cancellation_shield()?;` |
+| TypeScript | `await ctx.cancellationShield(body)` |
 
 ### Якщо щит уже відкритий {#open-shield}
 

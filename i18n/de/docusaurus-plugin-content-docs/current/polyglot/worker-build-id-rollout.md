@@ -18,8 +18,8 @@ keywords:
 Workflows können tagelang offen sein. Deshalb gibt es immer einen, der noch mit
 dem alten Code begonnen hat. Sie müssen nicht auf ihn warten. Worker und Server
 werden getrennt ersetzt. Wenn die neuen Worker eine neue SDK-Version verwenden,
-[aktualisieren Sie zuerst den
-Server](../compatibility.md#runtime-protocol-compatibility).
+[aktualisieren Sie den Server
+zusammen mit ihnen](../compatibility.md#runtime-protocol-compatibility).
 
 ## Die Worker ersetzen {#replace-workers}
 

@@ -156,8 +156,9 @@ construido con `activityProcesses: true` y
 una `cancellation_policy`.
 
 **Una actividad local no puede ejecutarse en un ámbito de cancelación abierto.** La ejecución se
-queda parada ahí. Usa una actividad normal en su lugar. Solo la limpieza de un ámbito cancelado
-puede tener una, en `$context->cancellationShield()`.
+queda parada ahí. Usa una actividad normal en su lugar, o ejecuta la local después del
+ámbito. Dentro de un ámbito cancelado, una limpieza puede tener una en un
+[escudo](./cancel-and-terminate.md#shield).
 
 </TabItem>
 <TabItem value="python" label="Python">

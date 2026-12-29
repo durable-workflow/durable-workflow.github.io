@@ -329,7 +329,8 @@ Payload: `workflow_command_id`, `workflow_instance_id`, `workflow_run_id`,
 ### `CooperativeCancellationDelivered` {#cooperativecancellationdelivered}
 
 Записується запитом `POST /api/worker/workflow-tasks/{task_id}/deliver-cancellation`,
-коли воркер доставляє скасування операції, на яку чекають.
+коли воркер доставляє скасування операції, на яку чекають, або там, де помилка
+скасованої області виходить із найзовнішньої області (`call_kind: "cancellation_scope"`).
 
 Payload: `workflow_command_id`, `workflow_run_id`, `sequence`, `call_kind`,
 `cancellation` і необов'язкові `sequence_span`, `operation_sequence` та
@@ -554,9 +555,15 @@ Payload: payload activity зі `status: "cancelled"`,
 Payload: `sequence`, `activity_execution_id`, `activity_attempt_id`,
 `lease_owner`, `cancellation_history_event_id`, `request_id`,
 `root_request_id`, `cleanup_deadline_at`, `callback_state: "stopped"`,
-`evidence_source` (`activity_worker`, `activity_result` або
-`workflow_worker`), `acknowledged_at`, `cleanup_ends_at` і
+`evidence_source`, `acknowledged_at`, `cleanup_ends_at` і
 `received_after_deadline`, який відлічується від `cleanup_ends_at`.
+
+`evidence_source` каже, чому очікування завершилося:
+
+- **Activity зупинилася:** `activity_worker`, `activity_result` або `workflow_worker`.
+- **Ніхто не підтвердив зупинку,** тож activity може ще виконуватися: `lease_expired`,
+  `heartbeat_timeout`, `start_to_close_timeout`, `schedule_to_close_timeout` або `wait_limit`. Див.
+  [Скільки workflow чекає](../features/cancel-and-terminate.md#wait-limit).
 
 ## Timers {#timers}
 

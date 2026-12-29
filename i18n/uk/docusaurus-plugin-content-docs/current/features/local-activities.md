@@ -154,8 +154,8 @@ final class CheckAddressWorkflow
 використовує підготовлений шлях, який також дозволяє `cancellation_policy`.
 
 **У відкритій області скасування локальна activity не може виконуватися.** Run там зупиняється.
-Використовуйте натомість звичайну activity. Лише очищення скасованої області може мати локальну, у
-`$context->cancellationShield()`.
+Використовуйте натомість звичайну activity або виконайте локальну після області. У скасованій
+області очищення може мати локальну в [щиті](./cancel-and-terminate.md#shield).
 
 </TabItem>
 <TabItem value="python" label="Python">

@@ -131,6 +131,9 @@ Leia as [notas de versão](https://github.com/durable-workflow/server/releases)
 de todas as versões entre a sua e a nova. Elas dizem se o esquema do banco de
 dados muda.
 
+**Atualize o Server e os workers juntos:** pare os workers, atualize o Server e inicie os workers
+novos.
+
 **O esquema continua o mesmo:** faça um backup, altere `DW_SERVER_IMAGE` nas
 configurações e execute:
 

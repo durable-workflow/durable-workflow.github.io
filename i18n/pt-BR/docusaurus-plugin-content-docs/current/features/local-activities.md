@@ -155,8 +155,8 @@ com `activityProcesses: true` e
 permite uma `cancellation_policy`.
 
 **Uma atividade local não pode rodar em um escopo de cancelamento aberto.** A execução fica parada
-ali. Use uma atividade normal no lugar. Só a limpeza de um escopo cancelado pode ter uma, em
-`$context->cancellationShield()`.
+ali. Use uma atividade normal no lugar, ou rode a local depois do escopo. Dentro de um escopo
+cancelado, uma limpeza pode ter uma em um [escudo](./cancel-and-terminate.md#shield).
 
 </TabItem>
 <TabItem value="python" label="Python">

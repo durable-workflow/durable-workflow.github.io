@@ -94,9 +94,7 @@ final class ShipOrderWorkflow
         try {
             return $context->activity('orders.ship', [$orderId]);
         } catch (WorkflowCancelled $request) {
-            $context->cancellationShield(
-                static fn () => $context->activity('inventory.release', [$orderId]),
-            );
+            $context->activity('inventory.release', [$orderId]);
 
             throw $request;
         }
@@ -118,8 +116,7 @@ class ShipOrder:
         try:
             return (yield ctx.schedule_activity("orders.ship", [order_id]))
         except WorkflowCancelled:
-            with ctx.cancellation_shield():
-                yield ctx.schedule_activity("inventory.release", [order_id])
+            yield ctx.schedule_activity("inventory.release", [order_id])
             raise
 ```
 
@@ -134,7 +131,6 @@ pub fn register(worker: &mut Worker) {
         let order_id = input.get(0).cloned().unwrap_or_default();
         match ctx.activity("orders.ship", json!([order_id.clone()])).await {
             Err(Error::CooperativeCancellationRequested(request)) => {
-                let _shield = ctx.cancellation_shield()?;
                 ctx.activity("inventory.release", json!([order_id])).await?;
                 Err(Error::CooperativeCancellationRequested(request))
             }
@@ -172,12 +168,11 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 ### クリーンアップでできること {#cleanup-steps}
 
-- **[キャンセルスコープ](#cancellation-scopes)の後では、シールドが必要です。** スコープの中で待っている間にワークフローがキャンセルされると、スコープの次のステップがもう一度キャンセルを受け取ります。シールドがなければ、それはクリーンアップの最初のステップであり、開始されません。[書き方を見る](#cleanup-around-scope)。
 - **制限時間があります。** 指定しなければ 10 分、最長で 1 時間です。時間が過ぎると、Server はワークフローの中でまだ開いているものをすべて終了し、ワークフローを `cancelled` として閉じ、理由を `cleanup_timed_out` とします。もう一度キャンセルしても延長されません。クリーンアップが開始した子ワークフローは[親クローズポリシー](./child-workflows.md#parent-close-policy)に従い、既定ではそのまま続きます。
-- **すべてのステップを使えます。** ワークフローがふだん使えるステップのうち、使えないのは continue-as-new だけです。continue-as-new はワークフローを `cancelled` として終了し、新しい実行は始まりません。[キャンセルスコープ](#cancellation-scopes)の後では、シールドの中で continue-as-new を使わないでください。新しい実行が始まり、キャンセルをもう一度受け取ります。
+- **すべてのステップを使えます。** ワークフローがふだん使えるステップのうち、使えないのは continue-as-new だけです。continue-as-new はワークフローを `cancelled` として終了し、新しい実行は始まりません。
 - **失敗した場合**も、ワークフローは `cancelled` として終了し、理由は `cleanup_failed` になります。エラーは最後のイベント、Waterline、API の応答に示されます。たとえば、返金が拒否されたことがこれで分かります。
 
-[Saga](./sagas.md) は、自動的にこの方法で補償のステップを実行します。Go では、ワークフローがキャンセルスコープを使う場合、`Compensate` をシールドされたスコープの中で呼び出してください。
+[Saga](./sagas.md) は、自動的にこの方法で補償のステップを実行します。
 
 ### クリーンアップが行われない場合 {#nothing-to-clean-up}
 
@@ -190,10 +185,21 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 各アクティビティのオプションには、キャンセルポリシーがあります。
 
 - **`try_cancel`（既定）：** アクティビティは停止を求められます。ワークフローはすぐにクリーンアップを始めます。
-- **`wait_cancellation_completed`：** アクティビティは停止を求められます。ワークフローはアクティビティが止まるまで待ってから、クリーンアップを始めます。アクティビティ自身のタイムアウトでは、この待機は終わりません。Worker が落ちている場合、ワークフローは[制限時間](#cleanup-steps)が過ぎるまで待ち、クリーンアップせずに閉じます。クリーンアップを必ず実行したい場合は `try_cancel` を使ってください。
+- **`wait_cancellation_completed`：** アクティビティは停止を求められます。ワークフローはアクティビティが止まるまで待ってから、クリーンアップを始めます。[待機には上限がある](#wait-limit)ため、アクティビティの Worker が失われた場合もクリーンアップは実行されます。
 - **`abandon`：** アクティビティは続行します。まだ Worker を待っている場合も、そのまま開始されます。ワークフローはすぐにクリーンアップを始めます。
 
 ワークフローが待っている子ワークフローも、ポリシーが `abandon` でない限りキャンセルされます。[キャンセルポリシー](./child-workflows.md#child-cancellation-policy)を参照してください。
+
+### ワークフローがアクティビティを待つ時間 {#wait-limit}
+
+`wait_cancellation_completed` では、次のうち最初に起きたことで待機が終わります。
+
+- アクティビティが止まった。
+- ハートビートタイムアウト、start-to-close タイムアウト、schedule-to-close タイムアウトのいずれかが過ぎた。
+- Worker が失われ、[リース](./heartbeats.md)が切れた。
+- クリーンアップ時間の 3 分の 1 が過ぎた。既定の 10 分なら 200 秒です。最短で 15 秒ですが、クリーンアップ時間の半分を超えることはありません。
+
+**そのため、ワークフローがクリーンアップしている間も、アクティビティがまだ動いていることがあります。** 両者が重なってはならない場合は、アクティビティから[ハートビート](./heartbeats.md)を送り、ハートビートタイムアウトを設定してください。そうすれば、待機が早く終わるのは、Worker からの連絡が途絶えたときか、この 3 分の 1 の時間が過ぎたときだけです。
 
 ## 強制終了する {#terminate}
 
@@ -249,7 +255,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 ### スコープの中でワークフロー全体がキャンセルされた場合 {#cleanup-around-scope}
 
-この場合、エラーは二つ届きます。一つはスコープ内のステップで、もう一つはスコープの次のステップです。**そのため、スコープの後のクリーンアップにはシールドが必要です。** シールドがないと、二つ目のエラーがクリーンアップを始まる前に止めます。それでもワークフローは、クリーンアップを `completed` と報告します。シールドがあれば、クリーンアップは実行されます。
+この場合、スコープの後のコードは、スコープとワークフローの両方についてのエラーを一度だけ受け取ります。そこでクリーンアップし、エラーをもう一度投げてください。
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -282,12 +288,10 @@ func shipOrder(ctx workflow.Context, order Order) (string, error) {
 	})
 	var cancelled *workflow.CancellationError
 	if errors.As(err, &cancelled) {
-		shield := workflow.CancellationScopeOptions{Shielded: true}
-		cleanupErr := workflow.WithCancellationScope(ctx, shield, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
-			_, err := workflow.CallActivity(ctx, ReleaseStock, order)
-			return err
-		})
-		return "", errors.Join(err, cleanupErr)
+		if _, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order); cleanupErr != nil {
+			return "", cleanupErr
+		}
+		return "", err
 	}
 	return shipment, err
 }
@@ -313,9 +317,7 @@ final class ShipOrderWorkflow
                 static fn (): string => $context->activity('orders.ship', [$orderId]),
             );
         } catch (WorkflowCancelled $request) {
-            $context->cancellationShield(
-                static fn () => $context->activity('inventory.release', [$orderId]),
-            );
+            $context->activity('inventory.release', [$orderId]);
 
             throw $request;
         }
@@ -340,8 +342,7 @@ class ShipOrder:
         try:
             return (yield from ctx.cancellation_scope(ship))
         except WorkflowCancelled:
-            with ctx.cancellation_shield():
-                yield ctx.schedule_activity("inventory.release", [order_id])
+            yield ctx.schedule_activity("inventory.release", [order_id])
             raise
 ```
 
@@ -362,7 +363,6 @@ pub fn register(worker: &mut Worker) {
             .await;
         match shipped {
             Err(error @ Error::CancellationScopeRequested(_)) => {
-                let _shield = ctx.cancellation_shield()?;
                 ctx.activity("inventory.release", json!([order_id])).await?;
                 Err(error)
             }
@@ -386,7 +386,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
   } catch (error) {
     if (error instanceof CancelledError) {
-      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+      await ctx.activity(releaseStock, orderId);
     }
     throw error;
   }
@@ -396,7 +396,29 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-Go では、`Shielded: true` を指定した二つ目のスコープがシールドになります。
+**キャンセルされたスコープの後もワークフローが先へ進む場合は、** まずワークフロー全体がキャンセルされたかどうかを確認してください。後のステップがそれを知らせることはありません。
+
+| | ワークフロー全体がキャンセルされた |
+| --- | --- |
+| Go | `cancelled.RunCancelled` |
+| PHP | `$context->isCancellationRequested()` |
+| Python | `ctx.is_cancellation_requested` |
+| Rust | `ctx.is_cancellation_requested()` |
+| TypeScript | `ctx.signal.aborted` |
+
+スコープ内のコードがエラーを捕捉し、もう一度投げない場合は、スコープの次のステップがキャンセルを受け取ります。
+
+### スコープの中でクリーンアップする {#shield}
+
+キャンセルされたスコープは、新しいステップを開始しません。クリーンアップをスコープの中に置く必要がある場合は、シールドに入れてください。
+
+| | シールド |
+| --- | --- |
+| Go | `workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{Shielded: true}, body)` |
+| PHP | `$context->cancellationShield($body)` |
+| Python | `with ctx.cancellation_shield():` |
+| Rust | `let _shield = ctx.cancellation_shield()?;` |
+| TypeScript | `await ctx.cancellationShield(body)` |
 
 ### シールドがすでに開いている場合 {#open-shield}
 

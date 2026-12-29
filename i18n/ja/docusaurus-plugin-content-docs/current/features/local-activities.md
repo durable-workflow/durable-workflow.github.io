@@ -139,7 +139,7 @@ final class CheckAddressWorkflow
 `activityProcesses: true` と `enablePreparedLocalActivities: true` を指定して構築した
 Worker は準備済みパスを使い、このパスでは `cancellation_policy` も指定できます。
 
-**開いているキャンセルスコープの中では、ローカルアクティビティを実行できません。** 実行はそこで止まったままになります。代わりに通常のアクティビティを使ってください。使えるのは、キャンセルされたスコープのクリーンアップの `$context->cancellationShield()` の中だけです。
+**開いているキャンセルスコープの中では、ローカルアクティビティを実行できません。** 実行はそこで止まったままになります。代わりに通常のアクティビティを使うか、ローカルアクティビティをスコープの後で実行してください。キャンセルされたスコープの中では、クリーンアップを[シールド](./cancel-and-terminate.md#shield)に入れれば使えます。
 
 </TabItem>
 <TabItem value="python" label="Python">

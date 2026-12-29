@@ -130,7 +130,7 @@ final class CheckAddressWorkflow
 `InvalidArgumentException`。以 `activityProcesses: true` 和
 `enablePreparedLocalActivities: true` 构造的 Worker 使用预备路径，该路径还允许设置 `cancellation_policy`。
 
-**本地活动不能在打开的取消作用域中运行。** 运行会停在那里。请改用普通活动。只有已取消作用域的清理可以使用本地活动，并且要放在 `$context->cancellationShield()` 中。
+**本地活动不能在打开的取消作用域中运行。** 运行会停在那里。请改用普通活动，或者在作用域之后运行本地活动。在已取消的作用域内，清理可以在[屏蔽](./cancel-and-terminate.md#shield)中使用本地活动。
 
 </TabItem>
 <TabItem value="python" label="Python">

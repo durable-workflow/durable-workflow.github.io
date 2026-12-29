@@ -211,9 +211,7 @@ Budget wird vom bestehenden Timeout abgezogen und fügt nie Zeit danach hinzu:
 - Der Start benötigt einen Ausführungs- oder Lauf-Timeout, und das Budget muss
   kürzer sein als jeder gesetzte Timeout. Mit
   `execution_timeout_seconds: 3600` und `timeout_cleanup_seconds: 300` erhält
-  die Arbeit 55 Minuten und das Cleanup die letzten 5. Wählen Sie deutlich mehr
-  als 60 Sekunden: Bei einigen SDK-Versionen
-  [kann ein kürzeres Cleanup verloren gehen](./cancel-and-terminate.md#cleanup-steps).
+  die Arbeit 55 Minuten und das Cleanup die letzten 5.
 - Der Server lässt den Start nur zu, wenn ein aktiver Worker an der Task-Queue
   die Fähigkeit `timeout_cleanup` meldet. Andernfalls lehnt er mit
   `422 timeout_cleanup_not_supported` ab und schreibt nichts.
@@ -221,7 +219,7 @@ Budget wird vom bestehenden Timeout abgezogen und fügt nie Zeit danach hinzu:
   `WorkflowTimeoutCleanupStarted` auf, und der Workflow erhält an seinem
   nächsten unaufgelösten dauerhaften Warten die kooperative
   Abbruchunterbrechung seines SDK mit der Ursache `timeout`. Workflow-Code kann
-  dann innerhalb eines Abbruchschutzes Kompensationen ausführen.
+  dann Kompensationen ausführen.
 - Der Lauf wird trotzdem als `failed` mit dem Abschlussgrund `timed_out` und
   einem terminalen `WorkflowTimedOut` geschlossen. Das Objekt
   `timeout_cleanup` an diesem Ereignis und `run.timeout_cleanup` in Describe

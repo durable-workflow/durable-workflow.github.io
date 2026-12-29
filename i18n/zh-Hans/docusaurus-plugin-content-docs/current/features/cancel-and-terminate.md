@@ -94,9 +94,7 @@ final class ShipOrderWorkflow
         try {
             return $context->activity('orders.ship', [$orderId]);
         } catch (WorkflowCancelled $request) {
-            $context->cancellationShield(
-                static fn () => $context->activity('inventory.release', [$orderId]),
-            );
+            $context->activity('inventory.release', [$orderId]);
 
             throw $request;
         }
@@ -118,8 +116,7 @@ class ShipOrder:
         try:
             return (yield ctx.schedule_activity("orders.ship", [order_id]))
         except WorkflowCancelled:
-            with ctx.cancellation_shield():
-                yield ctx.schedule_activity("inventory.release", [order_id])
+            yield ctx.schedule_activity("inventory.release", [order_id])
             raise
 ```
 
@@ -134,7 +131,6 @@ pub fn register(worker: &mut Worker) {
         let order_id = input.get(0).cloned().unwrap_or_default();
         match ctx.activity("orders.ship", json!([order_id.clone()])).await {
             Err(Error::CooperativeCancellationRequested(request)) => {
-                let _shield = ctx.cancellation_shield()?;
                 ctx.activity("inventory.release", json!([order_id])).await?;
                 Err(Error::CooperativeCancellationRequested(request))
             }
@@ -172,12 +168,11 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 ### 清理可以做什么 {#cleanup-steps}
 
-- **在[取消作用域](#cancellation-scopes)之后，清理需要屏蔽。** 如果工作流在作用域内等待时被取消，作用域之后的下一个步骤会再次收到取消。没有屏蔽时，这就是清理的第一个步骤，它永远不会开始。[查看写法](#cleanup-around-scope)。
 - **清理有时间限制**，默认 10 分钟，最长一小时。时间一到，Server 就会结束工作流中所有仍未完成的内容，并将工作流关闭为 `cancelled`，原因为 `cleanup_timed_out`。再次取消不会延长时间。清理启动的子工作流遵循其[父关闭策略](./child-workflows.md#parent-close-policy)，默认会继续运行。
-- **可以使用所有步骤**：工作流平时能用的步骤都可以用，只有 continue-as-new 除外。它会将工作流以 `cancelled` 结束，并且不会启动新的运行。在[取消作用域](#cancellation-scopes)之后，不要在屏蔽中使用 continue-as-new：会启动一个新的运行，并且它会再次收到取消。
+- **可以使用所有步骤**：工作流平时能用的步骤都可以用，只有 continue-as-new 除外。它会将工作流以 `cancelled` 结束，并且不会启动新的运行。
 - **如果清理失败**，工作流仍以 `cancelled` 结束，原因为 `cleanup_failed`。错误会出现在它的最后一个事件、Waterline 和 API 的响应中。例如，您可以由此看到退款被拒绝。
 
-[Saga](./sagas.md) 会自动以这种方式运行补偿步骤。在 Go 中，如果工作流使用取消作用域，请在带屏蔽的作用域中调用 `Compensate`。
+[Saga](./sagas.md) 会自动以这种方式运行补偿步骤。
 
 ### 没有清理的情况 {#nothing-to-clean-up}
 
@@ -190,10 +185,21 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 每个活动的选项中都有一个取消策略：
 
 - **`try_cancel`（默认）：** 活动收到停止请求。工作流立即开始清理。
-- **`wait_cancellation_completed`：** 活动收到停止请求。工作流等到活动停止后再开始清理。活动自身的超时不会结束这一等待：如果它的 Worker 已经崩溃，工作流会一直等到其[时间限制](#cleanup-steps)结束，然后不做清理就关闭。如果清理无论如何都必须执行，请使用 `try_cancel`。
+- **`wait_cancellation_completed`：** 活动收到停止请求。工作流等到活动停止后再开始清理。[等待有上限](#wait-limit)，因此即使活动的 Worker 丢失，清理也会执行。
 - **`abandon`：** 活动继续运行。如果它还在等待 Worker，也照样会启动。工作流立即开始清理。
 
 工作流正在等待的子工作流也会被取消，除非它的策略是 `abandon`。参见[取消策略](./child-workflows.md#child-cancellation-policy)。
+
+### 工作流等待活动多久 {#wait-limit}
+
+使用 `wait_cancellation_completed` 时，以下情况中最先发生的一个会结束等待：
+
+- 活动已停止。
+- 它的心跳超时、start-to-close 超时或 schedule-to-close 超时已到。
+- 它的 Worker 已丢失，并且它的[租约](./heartbeats.md)已到期。
+- 清理时间已过去三分之一。默认的 10 分钟对应 200 秒。至少为 15 秒，但绝不超过清理时间的一半。
+
+**因此，工作流进行清理时，活动可能仍在运行。** 如果两者不能重叠，请让活动发送[心跳](./heartbeats.md)，并为它设置心跳超时。这样，只有当它的 Worker 没有响应，或者这三分之一的时间已过时，等待才会提前结束。
 
 ## 终止 {#terminate}
 
@@ -249,7 +255,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 
 ### 在作用域内取消整个工作流时 {#cleanup-around-scope}
 
-这时会出现两个错误：一个在作用域内的步骤上，另一个在作用域之后的下一个步骤上。**因此，作用域之后的清理需要屏蔽。** 没有屏蔽时，第二个错误会在清理开始之前就让它停止，而工作流仍会把清理报告为 `completed`。有了屏蔽，清理就会执行：
+这时，作用域之后的代码只会收到一次错误，它同时代表作用域和工作流。请在那里进行清理，然后再次抛出该错误：
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -282,12 +288,10 @@ func shipOrder(ctx workflow.Context, order Order) (string, error) {
 	})
 	var cancelled *workflow.CancellationError
 	if errors.As(err, &cancelled) {
-		shield := workflow.CancellationScopeOptions{Shielded: true}
-		cleanupErr := workflow.WithCancellationScope(ctx, shield, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
-			_, err := workflow.CallActivity(ctx, ReleaseStock, order)
-			return err
-		})
-		return "", errors.Join(err, cleanupErr)
+		if _, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order); cleanupErr != nil {
+			return "", cleanupErr
+		}
+		return "", err
 	}
 	return shipment, err
 }
@@ -313,9 +317,7 @@ final class ShipOrderWorkflow
                 static fn (): string => $context->activity('orders.ship', [$orderId]),
             );
         } catch (WorkflowCancelled $request) {
-            $context->cancellationShield(
-                static fn () => $context->activity('inventory.release', [$orderId]),
-            );
+            $context->activity('inventory.release', [$orderId]);
 
             throw $request;
         }
@@ -340,8 +342,7 @@ class ShipOrder:
         try:
             return (yield from ctx.cancellation_scope(ship))
         except WorkflowCancelled:
-            with ctx.cancellation_shield():
-                yield ctx.schedule_activity("inventory.release", [order_id])
+            yield ctx.schedule_activity("inventory.release", [order_id])
             raise
 ```
 
@@ -362,7 +363,6 @@ pub fn register(worker: &mut Worker) {
             .await;
         match shipped {
             Err(error @ Error::CancellationScopeRequested(_)) => {
-                let _shield = ctx.cancellation_shield()?;
                 ctx.activity("inventory.release", json!([order_id])).await?;
                 Err(error)
             }
@@ -386,7 +386,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
   } catch (error) {
     if (error instanceof CancelledError) {
-      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+      await ctx.activity(releaseStock, orderId);
     }
     throw error;
   }
@@ -396,7 +396,29 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-在 Go 中，屏蔽就是第二个设置了 `Shielded: true` 的作用域。
+**如果工作流在作用域被取消后还要继续，** 请先检查整个工作流是否已被取消。之后的步骤不会再告诉您：
+
+| | 整个工作流已被取消 |
+| --- | --- |
+| Go | `cancelled.RunCancelled` |
+| PHP | `$context->isCancellationRequested()` |
+| Python | `ctx.is_cancellation_requested` |
+| Rust | `ctx.is_cancellation_requested()` |
+| TypeScript | `ctx.signal.aborted` |
+
+如果作用域内的代码捕获了错误而没有再次抛出，作用域之后的下一个步骤会收到取消。
+
+### 在作用域内清理 {#shield}
+
+已取消的作用域不会启动新的步骤。如果清理必须位于作用域内，请把它放进屏蔽中：
+
+| | 屏蔽 |
+| --- | --- |
+| Go | `workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{Shielded: true}, body)` |
+| PHP | `$context->cancellationShield($body)` |
+| Python | `with ctx.cancellation_shield():` |
+| Rust | `let _shield = ctx.cancellation_shield()?;` |
+| TypeScript | `await ctx.cancellationShield(body)` |
 
 ### 如果屏蔽已经打开 {#open-shield}
 

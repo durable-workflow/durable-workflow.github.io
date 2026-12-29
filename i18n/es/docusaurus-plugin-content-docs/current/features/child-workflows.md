@@ -342,7 +342,7 @@ actividad. El hijo puede hacer su limpieza. Para que un hijo siga, pon su polít
 cancelación en `abandon`:
 
 - **`try_cancel` (predeterminada):** El hijo se cancela. El padre sigue de inmediato.
-- **`wait_cancellation_completed`:** El hijo se cancela. El padre sigue cuando el hijo se ha cerrado.
+- **`wait_cancellation_completed`:** El hijo se cancela. El padre sigue cuando el hijo se ha cerrado o se alcanza el [límite de la espera](./cancel-and-terminate.md#wait-limit).
 - **`abandon`:** El hijo sigue ejecutándose. El padre sigue de inmediato.
 
 Que una cancelación llegue al hijo depende también de qué se cancela:

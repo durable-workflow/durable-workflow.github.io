@@ -98,9 +98,7 @@ final class ShipOrderWorkflow
         try {
             return $context->activity('orders.ship', [$orderId]);
         } catch (WorkflowCancelled $request) {
-            $context->cancellationShield(
-                static fn () => $context->activity('inventory.release', [$orderId]),
-            );
+            $context->activity('inventory.release', [$orderId]);
 
             throw $request;
         }
@@ -122,8 +120,7 @@ class ShipOrder:
         try:
             return (yield ctx.schedule_activity("orders.ship", [order_id]))
         except WorkflowCancelled:
-            with ctx.cancellation_shield():
-                yield ctx.schedule_activity("inventory.release", [order_id])
+            yield ctx.schedule_activity("inventory.release", [order_id])
             raise
 ```
 
@@ -138,7 +135,6 @@ pub fn register(worker: &mut Worker) {
         let order_id = input.get(0).cloned().unwrap_or_default();
         match ctx.activity("orders.ship", json!([order_id.clone()])).await {
             Err(Error::CooperativeCancellationRequested(request)) => {
-                let _shield = ctx.cancellation_shield()?;
                 ctx.activity("inventory.release", json!([order_id])).await?;
                 Err(Error::CooperativeCancellationRequested(request))
             }
@@ -177,10 +173,6 @@ open, so `cancel` usually returns before the workflow has ended.
 
 ### What the cleanup can do {#cleanup-steps}
 
-- **After a [cancellation scope](#cancellation-scopes), it needs a shield.** If the workflow
-  is cancelled while it waits inside a scope, the next step after the scope gets the
-  cancellation a second time. Without a shield, that is the first step of your cleanup, and
-  it never starts. [See how to write it](#cleanup-around-scope).
 - **It has a time limit,** 10 minutes unless you set another one, up to an hour. When
   it's over, the Server ends everything that's still open in the workflow, and closes it
   as `cancelled`, with the reason `cleanup_timed_out`. Cancelling a second time doesn't
@@ -188,15 +180,11 @@ open, so `cancel` usually returns before the workflow has ended.
   [parent-close policy](./child-workflows.md#parent-close-policy), and by default goes on.
 - **It can use every step** that a workflow can use otherwise, apart from
   continue-as-new. That ends the workflow as `cancelled`, and no new run starts.
-  After a [cancellation scope](#cancellation-scopes), don't use continue-as-new in the shield: a new run
-  starts, and it receives the cancellation again.
 - **If it fails,** the workflow still ends as `cancelled`, with the reason `cleanup_failed`.
   The error is in its last event, in Waterline and in the answer of the API. That's how you
   see, for example, that a refund was declined.
 
 A [saga](./sagas.md) does its undo steps in this way by itself.
-In Go, call the saga's `Compensate` in a shielded scope if the workflow uses a
-cancellation scope.
 
 ### When there is no cleanup {#nothing-to-clean-up}
 
@@ -214,11 +202,25 @@ cancellation scope.
 Each activity has a cancellation policy in its options:
 
 - **`try_cancel` (default):** The activity is asked to stop. The workflow starts its cleanup at once.
-- **`wait_cancellation_completed`:** The activity is asked to stop. The workflow waits until the activity has stopped, then starts its cleanup. The activity's own timeouts don't end this wait: if its worker has died, the workflow waits until its [time limit](#cleanup-steps) is over and closes without a cleanup. Use `try_cancel` if the cleanup has to run in any case.
+- **`wait_cancellation_completed`:** The activity is asked to stop. The workflow waits until the activity has stopped, then starts its cleanup. [The wait has a limit](#wait-limit), so the cleanup also runs if the activity's worker is lost.
 - **`abandon`:** The activity goes on. If it's still waiting for a worker, it starts all the same. The workflow starts its cleanup at once.
 
 A child workflow that the workflow waits for is cancelled too, unless it has the policy
 `abandon`. See [Cancellation policy](./child-workflows.md#child-cancellation-policy).
+
+### How long the workflow waits for an activity {#wait-limit}
+
+With `wait_cancellation_completed`, the wait ends with what comes first:
+
+- The activity has stopped.
+- Its heartbeat timeout, its start-to-close timeout or its schedule-to-close timeout is over.
+- Its worker is lost, and its [lease](./heartbeats.md) has ended.
+- A third of the cleanup time is over. That's 200 seconds of the usual 10 minutes. It's at least
+  15 seconds, but never more than half of the cleanup time.
+
+**So the activity may still be running while the workflow cleans up.** If the two must not
+overlap, let the activity send [heartbeats](./heartbeats.md) and give it a heartbeat timeout.
+Then the wait ends early only if its worker is silent, or when that third of the time is over.
 
 ## Terminate {#terminate}
 
@@ -285,10 +287,8 @@ set it when you cancel the scope, up to an hour:
 
 ### When the whole workflow is cancelled inside a scope {#cleanup-around-scope}
 
-Then two errors arrive: one at the step in the scope, and one at the next step after
-it. **So a cleanup after the scope needs a shield.** Without one, the second error
-stops the cleanup before it starts, and the workflow still reports its cleanup as
-`completed`. With a shield, the cleanup runs:
+Then the code after the scope gets the error once, for the scope and the workflow
+together. Clean up there and raise it again:
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -321,12 +321,10 @@ func shipOrder(ctx workflow.Context, order Order) (string, error) {
 	})
 	var cancelled *workflow.CancellationError
 	if errors.As(err, &cancelled) {
-		shield := workflow.CancellationScopeOptions{Shielded: true}
-		cleanupErr := workflow.WithCancellationScope(ctx, shield, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
-			_, err := workflow.CallActivity(ctx, ReleaseStock, order)
-			return err
-		})
-		return "", errors.Join(err, cleanupErr)
+		if _, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order); cleanupErr != nil {
+			return "", cleanupErr
+		}
+		return "", err
 	}
 	return shipment, err
 }
@@ -352,9 +350,7 @@ final class ShipOrderWorkflow
                 static fn (): string => $context->activity('orders.ship', [$orderId]),
             );
         } catch (WorkflowCancelled $request) {
-            $context->cancellationShield(
-                static fn () => $context->activity('inventory.release', [$orderId]),
-            );
+            $context->activity('inventory.release', [$orderId]);
 
             throw $request;
         }
@@ -379,8 +375,7 @@ class ShipOrder:
         try:
             return (yield from ctx.cancellation_scope(ship))
         except WorkflowCancelled:
-            with ctx.cancellation_shield():
-                yield ctx.schedule_activity("inventory.release", [order_id])
+            yield ctx.schedule_activity("inventory.release", [order_id])
             raise
 ```
 
@@ -401,7 +396,6 @@ pub fn register(worker: &mut Worker) {
             .await;
         match shipped {
             Err(error @ Error::CancellationScopeRequested(_)) => {
-                let _shield = ctx.cancellation_shield()?;
                 ctx.activity("inventory.release", json!([order_id])).await?;
                 Err(error)
             }
@@ -425,7 +419,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
   } catch (error) {
     if (error instanceof CancelledError) {
-      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+      await ctx.activity(releaseStock, orderId);
     }
     throw error;
   }
@@ -435,7 +429,32 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-In Go, the shield is a second scope with `Shielded: true`.
+**If your workflow goes on after a cancelled scope,** first check whether the whole workflow was
+cancelled. No later step tells you:
+
+| | The whole workflow was cancelled |
+| --- | --- |
+| Go | `cancelled.RunCancelled` |
+| PHP | `$context->isCancellationRequested()` |
+| Python | `ctx.is_cancellation_requested` |
+| Rust | `ctx.is_cancellation_requested()` |
+| TypeScript | `ctx.signal.aborted` |
+
+If the code in the scope catches the error and doesn't raise it again, the next step after the
+scope gets the cancellation.
+
+### Clean up inside a scope {#shield}
+
+A cancelled scope starts no new steps. If the cleanup has to be inside the scope, put it into a
+shield:
+
+| | A shield |
+| --- | --- |
+| Go | `workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{Shielded: true}, body)` |
+| PHP | `$context->cancellationShield($body)` |
+| Python | `with ctx.cancellation_shield():` |
+| Rust | `let _shield = ctx.cancellation_shield()?;` |
+| TypeScript | `await ctx.cancellationShield(body)` |
 
 ### If a shield is already open {#open-shield}
 

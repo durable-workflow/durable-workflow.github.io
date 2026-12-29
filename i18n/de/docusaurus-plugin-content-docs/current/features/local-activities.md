@@ -158,8 +158,9 @@ erstellt wurde, nutzt den vorbereiteten Pfad, der auch eine
 `cancellation_policy` erlaubt.
 
 **In einem offenen Abbruchbereich kann keine lokale Aktivität laufen.** Der Lauf bleibt dort
-stehen. Verwenden Sie stattdessen eine normale Aktivität. Nur das Aufräumen eines abgebrochenen
-Bereichs kann eine enthalten, in `$context->cancellationShield()`.
+stehen. Verwenden Sie stattdessen eine normale Aktivität, oder führen Sie die lokale nach dem
+Bereich aus. In einem abgebrochenen Bereich kann ein Aufräumen eine enthalten, in einem
+[Abbruchschutz](./cancel-and-terminate.md#shield).
 
 </TabItem>
 <TabItem value="python" label="Python">

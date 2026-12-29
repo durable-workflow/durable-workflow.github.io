@@ -350,7 +350,7 @@ activité. L’enfant peut faire son nettoyage. Pour qu’un enfant continue, do
 `abandon` à sa politique d’annulation :
 
 - **`try_cancel` (par défaut):** L’enfant est annulé. Le parent continue tout de suite.
-- **`wait_cancellation_completed`:** L’enfant est annulé. Le parent continue quand l’enfant est clôturé.
+- **`wait_cancellation_completed`:** L’enfant est annulé. Le parent continue quand l’enfant est clôturé, ou à la [limite de l’attente](./cancel-and-terminate.md#wait-limit).
 - **`abandon`:** L’enfant continue de s’exécuter. Le parent continue tout de suite.
 
 Qu’une annulation atteigne l’enfant dépend aussi de ce qui est annulé :

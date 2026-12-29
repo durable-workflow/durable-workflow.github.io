@@ -133,6 +133,9 @@ Lesen Sie die [Release
 Notes](https://github.com/durable-workflow/server/releases) aller Versionen
 zwischen Ihrer und der neuen. Dort steht, ob sich das Datenbankschema ändert.
 
+**Aktualisieren Sie den Server und die Worker zusammen:** Halten Sie die Worker an, aktualisieren
+Sie den Server, und starten Sie die neuen Worker.
+
 **Das Schema bleibt gleich:** Machen Sie ein Backup, ändern Sie
 `DW_SERVER_IMAGE` in den Einstellungen und führen Sie diesen Befehl aus:
 

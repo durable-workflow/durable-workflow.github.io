@@ -329,7 +329,8 @@ timeout, `cause`.
 ### `CooperativeCancellationDelivered` {#cooperativecancellationdelivered}
 
 Written by `POST /api/worker/workflow-tasks/{task_id}/deliver-cancellation`,
-when the worker delivers the cancellation to an awaited operation.
+when the worker delivers the cancellation to an awaited operation, or where the error
+of a cancelled scope leaves the outermost scope (`call_kind: "cancellation_scope"`).
 
 Payload: `workflow_command_id`, `workflow_run_id`, `sequence`, `call_kind`,
 `cancellation` and optional `sequence_span`, `operation_sequence` and
@@ -555,9 +556,15 @@ delivery that waited for it can then proceed.
 Payload: `sequence`, `activity_execution_id`, `activity_attempt_id`,
 `lease_owner`, `cancellation_history_event_id`, `request_id`,
 `root_request_id`, `cleanup_deadline_at`, `callback_state: "stopped"`,
-`evidence_source` (`activity_worker`, `activity_result` or
-`workflow_worker`), `acknowledged_at`, `cleanup_ends_at` and
+`evidence_source`, `acknowledged_at`, `cleanup_ends_at` and
 `received_after_deadline`, which is measured against `cleanup_ends_at`.
+
+`evidence_source` says why the wait ended:
+
+- **The activity has stopped:** `activity_worker`, `activity_result` or `workflow_worker`.
+- **Nobody confirmed the stop,** so the activity may still be running: `lease_expired`,
+  `heartbeat_timeout`, `start_to_close_timeout`, `schedule_to_close_timeout` or `wait_limit`. See
+  [How long the workflow waits](../features/cancel-and-terminate.md#wait-limit).
 
 ## Timers {#timers}
 

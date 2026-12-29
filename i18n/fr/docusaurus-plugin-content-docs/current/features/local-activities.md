@@ -158,8 +158,9 @@ construit avec `activityProcesses: true` et
 aussi une `cancellation_policy`.
 
 **Une activité locale ne peut pas s'exécuter dans une portée d'annulation ouverte.** L'exécution y
-reste arrêtée. Utilisez plutôt une activité normale. Seul le nettoyage d'une portée annulée peut en
-contenir une, dans `$context->cancellationShield()`.
+reste arrêtée. Utilisez plutôt une activité normale, ou exécutez l'activité locale après la
+portée. Dans une portée annulée, un nettoyage peut en contenir une, dans un
+[bouclier](./cancel-and-terminate.md#shield).
 
 </TabItem>
 <TabItem value="python" label="Python">

@@ -208,8 +208,7 @@ durable timer або очікування з тайм-аутом у коді wor
 - Старт потребує тайм-ауту виконання або запуску, а резерв має бути меншим за
   кожен заданий тайм-аут. З `execution_timeout_seconds: 3600` і
   `timeout_cleanup_seconds: 300` робота отримує 55 хвилин, а очищення —
-  останні 5. Обирайте значно більше за 60 секунд: деякі версії SDK
-  [можуть втратити коротше очищення](./cancel-and-terminate.md#cleanup-steps).
+  останні 5.
 - Server приймає старт, лише коли живий worker у task queue оголошує
   можливість `timeout_cleanup`. Інакше він відхиляє старт з
   `422 timeout_cleanup_not_supported` і нічого не записує.
@@ -217,7 +216,7 @@ durable timer або очікування з тайм-аутом у коді wor
   `WorkflowTimeoutCleanupStarted`, і workflow отримує переривання
   кооперативного скасування свого SDK з причиною `timeout` на наступному
   нерозв'язаному durable очікуванні. Тоді код workflow може виконати
-  компенсацію всередині cancellation shield.
+  компенсацію.
 - Запуск усе одно закривається як `failed` з причиною закриття `timed_out` і
   термінальною подією `WorkflowTimedOut`. Об'єкт `timeout_cleanup` у цій події
   та `run.timeout_cleanup` у describe записують результат очищення:

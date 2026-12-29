@@ -192,7 +192,7 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 ### `CooperativeCancellationDelivered` {#cooperativecancellationdelivered}
 
-由 `POST /api/worker/workflow-tasks/{task_id}/deliver-cancellation` 写入，即 Worker 将取消投递给一个被等待的操作时。
+由 `POST /api/worker/workflow-tasks/{task_id}/deliver-cancellation` 写入，即 Worker 将取消投递给一个被等待的操作时，或者在已取消作用域的错误离开最外层作用域的位置（`call_kind: "cancellation_scope"`）。
 
 负载：`workflow_command_id`、`workflow_run_id`、`sequence`、`call_kind`、`cancellation`，以及可选的 `sequence_span`、`operation_sequence` 和 `operation_sequence_span`。
 
@@ -314,7 +314,12 @@ recorded_at`。`ScheduleTriggered` 会同时写入两处：计划的历史以及
 
 在活动 Worker 通过 `POST /api/worker/activity-tasks/{task_id}/acknowledge-cancellation` 确认取消，或在尝试被取消后报告结果时写入。等待该确认的被暂停的取消投递随后可以继续。
 
-负载：`sequence`、`activity_execution_id`、`activity_attempt_id`、`lease_owner`、`cancellation_history_event_id`、`request_id`、`root_request_id`、`cleanup_deadline_at`、`callback_state: "stopped"`、`evidence_source`（`activity_worker`、`activity_result` 或 `workflow_worker`）、`acknowledged_at`、`cleanup_ends_at` 和 `received_after_deadline`，后者以 `cleanup_ends_at` 为准。
+负载：`sequence`、`activity_execution_id`、`activity_attempt_id`、`lease_owner`、`cancellation_history_event_id`、`request_id`、`root_request_id`、`cleanup_deadline_at`、`callback_state: "stopped"`、`evidence_source`、`acknowledged_at`、`cleanup_ends_at` 和 `received_after_deadline`，后者以 `cleanup_ends_at` 为准。
+
+`evidence_source` 说明等待为何结束：
+
+- **活动已停止：** `activity_worker`、`activity_result` 或 `workflow_worker`。
+- **没有人确认停止，** 因此活动可能仍在运行：`lease_expired`、`heartbeat_timeout`、`start_to_close_timeout`、`schedule_to_close_timeout` 或 `wait_limit`。参见[工作流等待多久](../features/cancel-and-terminate.md#wait-limit)。
 
 ## 定时器 {#timers}
 

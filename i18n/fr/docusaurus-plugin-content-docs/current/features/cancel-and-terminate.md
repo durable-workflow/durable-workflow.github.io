@@ -99,9 +99,7 @@ final class ShipOrderWorkflow
         try {
             return $context->activity('orders.ship', [$orderId]);
         } catch (WorkflowCancelled $request) {
-            $context->cancellationShield(
-                static fn () => $context->activity('inventory.release', [$orderId]),
-            );
+            $context->activity('inventory.release', [$orderId]);
 
             throw $request;
         }
@@ -123,8 +121,7 @@ class ShipOrder:
         try:
             return (yield ctx.schedule_activity("orders.ship", [order_id]))
         except WorkflowCancelled:
-            with ctx.cancellation_shield():
-                yield ctx.schedule_activity("inventory.release", [order_id])
+            yield ctx.schedule_activity("inventory.release", [order_id])
             raise
 ```
 
@@ -139,7 +136,6 @@ pub fn register(worker: &mut Worker) {
         let order_id = input.get(0).cloned().unwrap_or_default();
         match ctx.activity("orders.ship", json!([order_id.clone()])).await {
             Err(Error::CooperativeCancellationRequested(request)) => {
-                let _shield = ctx.cancellation_shield()?;
                 ctx.activity("inventory.release", json!([order_id])).await?;
                 Err(Error::CooperativeCancellationRequested(request))
             }
@@ -179,10 +175,6 @@ workflow.
 
 ### Ce que le nettoyage peut faire {#cleanup-steps}
 
-- **Après une [portée d’annulation](#cancellation-scopes), il lui faut un bouclier.** Si le
-  workflow est annulé pendant qu’il attend dans une portée, l’étape qui suit la portée
-  reçoit l’annulation une seconde fois. Sans bouclier, c’est la première étape de votre
-  nettoyage, et elle ne démarre jamais. [Voir comment l’écrire](#cleanup-around-scope).
 - **Il a une limite de temps,** 10 minutes si vous n’en fixez pas d’autre, une
   heure au plus. Une fois ce temps écoulé, le Server met fin à tout ce qui est encore
   ouvert dans le workflow et le clôt en `cancelled`, avec la raison `cleanup_timed_out`.
@@ -191,17 +183,13 @@ workflow.
   et, par défaut, continue.
 - **Il peut utiliser toutes les étapes** qu’un workflow peut utiliser autrement, sauf
   continue-as-new. Celui-ci termine le workflow en `cancelled`, et aucune nouvelle
-  exécution ne démarre. Après une [portée d’annulation](#cancellation-scopes), n’utilisez pas
-  continue-as-new dans le bouclier : une nouvelle exécution démarre et reçoit de nouveau
-  l’annulation.
+  exécution ne démarre.
 - **S’il échoue,** le workflow se termine quand même en `cancelled`, avec la raison
   `cleanup_failed`. L’erreur figure dans son dernier événement, dans Waterline et dans la
   réponse de l’API. Vous voyez ainsi, par exemple, qu’un remboursement a été refusé.
 
 Une [saga](./sagas.md) exécute d’elle-même ses étapes de compensation de cette
 façon.
-En Go, appelez `Compensate` dans une portée protégée si le workflow utilise une portée
-d’annulation.
 
 ### Quand il n’y a pas de nettoyage {#nothing-to-clean-up}
 
@@ -219,11 +207,26 @@ d’annulation.
 Chaque activité a une politique d’annulation dans ses options :
 
 - **`try_cancel` (par défaut):** L’activité est priée de s’arrêter. Le workflow commence son nettoyage tout de suite.
-- **`wait_cancellation_completed`:** L’activité est priée de s’arrêter. Le workflow attend que l’activité se soit arrêtée, puis commence son nettoyage. Les délais d’expiration de l’activité ne mettent pas fin à cette attente : si son worker est mort, le workflow attend la fin de sa [limite de temps](#cleanup-steps) et se ferme sans nettoyage. Utilisez `try_cancel` si le nettoyage doit s’exécuter dans tous les cas.
+- **`wait_cancellation_completed`:** L’activité est priée de s’arrêter. Le workflow attend que l’activité se soit arrêtée, puis commence son nettoyage. [L’attente a une limite](#wait-limit). Le nettoyage s’exécute donc aussi si le worker de l’activité est perdu.
 - **`abandon`:** L’activité continue. Si elle attend encore un worker, elle démarre quand même. Le workflow commence son nettoyage tout de suite.
 
 Un workflow enfant que le workflow attend est annulé aussi, sauf s’il a la politique
 `abandon`. Consultez [Politique d’annulation](./child-workflows.md#child-cancellation-policy).
+
+### Combien de temps le workflow attend une activité {#wait-limit}
+
+Avec `wait_cancellation_completed`, l’attente prend fin avec ce qui arrive en premier :
+
+- L’activité s’est arrêtée.
+- Son délai de heartbeat, son délai start-to-close ou son délai schedule-to-close est écoulé.
+- Son worker est perdu, et son [bail](./heartbeats.md) a expiré.
+- Un tiers du temps de nettoyage est écoulé, soit 200 secondes sur les 10 minutes habituelles. C’est
+  au moins 15 secondes, mais jamais plus de la moitié du temps de nettoyage.
+
+**L’activité peut donc être encore en cours pendant que le workflow fait son nettoyage.** Si les deux
+ne doivent pas se chevaucher, faites envoyer des [heartbeats](./heartbeats.md) à l’activité et
+donnez-lui un délai de heartbeat. L’attente ne prend alors fin plus tôt que si son worker reste
+silencieux, ou quand ce tiers du temps est écoulé.
 
 ## Arrêter de force {#terminate}
 
@@ -296,10 +299,8 @@ l’annulation en charge.
 
 ### Quand tout le workflow est annulé à l’intérieur d’une portée {#cleanup-around-scope}
 
-Deux erreurs arrivent alors : l’une à l’étape dans la portée, l’autre à l’étape
-qui suit la portée. **Un nettoyage après la portée a donc besoin d’un bouclier.** Sans lui, la
-seconde erreur arrête le nettoyage avant qu’il ne commence, et le workflow indique quand même
-que son nettoyage est `completed`. Avec un bouclier, le nettoyage s’exécute :
+Le code qui suit la portée reçoit alors l’erreur une seule fois, pour la portée et le workflow
+ensemble. Faites le nettoyage à cet endroit, puis relancez-la :
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -332,12 +333,10 @@ func shipOrder(ctx workflow.Context, order Order) (string, error) {
 	})
 	var cancelled *workflow.CancellationError
 	if errors.As(err, &cancelled) {
-		shield := workflow.CancellationScopeOptions{Shielded: true}
-		cleanupErr := workflow.WithCancellationScope(ctx, shield, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
-			_, err := workflow.CallActivity(ctx, ReleaseStock, order)
-			return err
-		})
-		return "", errors.Join(err, cleanupErr)
+		if _, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order); cleanupErr != nil {
+			return "", cleanupErr
+		}
+		return "", err
 	}
 	return shipment, err
 }
@@ -363,9 +362,7 @@ final class ShipOrderWorkflow
                 static fn (): string => $context->activity('orders.ship', [$orderId]),
             );
         } catch (WorkflowCancelled $request) {
-            $context->cancellationShield(
-                static fn () => $context->activity('inventory.release', [$orderId]),
-            );
+            $context->activity('inventory.release', [$orderId]);
 
             throw $request;
         }
@@ -390,8 +387,7 @@ class ShipOrder:
         try:
             return (yield from ctx.cancellation_scope(ship))
         except WorkflowCancelled:
-            with ctx.cancellation_shield():
-                yield ctx.schedule_activity("inventory.release", [order_id])
+            yield ctx.schedule_activity("inventory.release", [order_id])
             raise
 ```
 
@@ -412,7 +408,6 @@ pub fn register(worker: &mut Worker) {
             .await;
         match shipped {
             Err(error @ Error::CancellationScopeRequested(_)) => {
-                let _shield = ctx.cancellation_shield()?;
                 ctx.activity("inventory.release", json!([order_id])).await?;
                 Err(error)
             }
@@ -436,7 +431,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
   } catch (error) {
     if (error instanceof CancelledError) {
-      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+      await ctx.activity(releaseStock, orderId);
     }
     throw error;
   }
@@ -446,7 +441,32 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-En Go, le bouclier est une seconde portée avec `Shielded: true`.
+**Si votre workflow continue après une portée annulée,** vérifiez d’abord si tout le workflow a été
+annulé. Aucune étape ultérieure ne vous le dira :
+
+| | Tout le workflow a été annulé |
+| --- | --- |
+| Go | `cancelled.RunCancelled` |
+| PHP | `$context->isCancellationRequested()` |
+| Python | `ctx.is_cancellation_requested` |
+| Rust | `ctx.is_cancellation_requested()` |
+| TypeScript | `ctx.signal.aborted` |
+
+Si le code de la portée intercepte l’erreur sans la relancer, l’étape qui suit la portée reçoit
+l’annulation.
+
+### Faire le nettoyage dans une portée {#shield}
+
+Une portée annulée ne démarre plus d’étapes. Si le nettoyage doit se trouver dans la portée,
+placez-le dans un bouclier :
+
+| | Un bouclier |
+| --- | --- |
+| Go | `workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{Shielded: true}, body)` |
+| PHP | `$context->cancellationShield($body)` |
+| Python | `with ctx.cancellation_shield():` |
+| Rust | `let _shield = ctx.cancellation_shield()?;` |
+| TypeScript | `await ctx.cancellationShield(body)` |
 
 ### Si un bouclier est déjà ouvert {#open-shield}
 
