@@ -478,7 +478,15 @@ worker n’a encore démarrée :
 - **En PHP, Python, Rust et TypeScript,** attend que le workflow ait répondu à l’annulation. Cela
   prend environ deux secondes, ou jusqu’à ce qu’un worker soit libre pour le faire.
 
-Si une étape doit y démarrer tout de suite, placez-la dans une portée protégée :
+En PHP, Python, Rust et TypeScript :
+
+- **L’annulation d’une portée qui entoure le bouclier** attend aussi. Mais si le workflow a déjà
+  quitté une portée, le `cancel()` de cette portée atteint ses étapes, même dans le bouclier.
+- **Après le bouclier,** l’annulation arrive à la prochaine étape que le workflow attend. Elle
+  arrête toutes les étapes ouvertes qu’elle couvre, y compris celles démarrées dans le bouclier.
+
+Si une étape doit démarrer tout de suite dans le bouclier, ou continuer après lui, placez-la dans
+une portée protégée :
 
 | | Une portée protégée |
 | --- | --- |

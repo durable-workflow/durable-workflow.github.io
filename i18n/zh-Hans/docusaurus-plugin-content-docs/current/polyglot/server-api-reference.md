@@ -530,15 +530,7 @@ Worker 路由要求 worker 角色及 `X-Durable-Workflow-Protocol-Version: 1.20`
 
 Worker 应将租约 ID、尝试、任务 ID 和心跳端点视为 Server 签发的不透明值。过时租约或错误任务 ID 会返回具名 Worker 协议错误，不会悄悄完成工作。
 
-当 `worker_protocol.server_capabilities.poll_status` 为 `true` 时，每个工作流任务、活动任务和查询任务轮询响应都携带机器可读的 `poll_status` 字段。应先根据它分支，再检查路由专属负载字段：
-
-| `poll_status` | 典型 HTTP 状态 | 含义 |
-| --- | --- | --- |
-| `leased` | `200` | Server 已租出任务，`task` 包含任务负载。 |
-| `empty` | `200` | 轮询返回前没有匹配的就绪任务。 |
-| `throttled` | `200` | 队列可见，但租约或派发准入限制阻止本次轮询获得新任务。 |
-| `unavailable` | `503` 或 `200` | Server 无法安全协调队列轮询路径，返回类型化不可用结果，而不是悄悄表现为空队列。 |
-| `draining` | `409` | 已注册 Worker 群组正在排空，因此 Server 拒绝租出新工作，并返回 `reason: "worker_draining"`。 |
+当 `worker_protocol.server_capabilities.poll_status` 为 `true` 时，轮询响应携带机器可读的 `poll_status` 字段。请先根据它分支处理，再检查各路由特有的字段。[轮询响应状态](./worker-protocol.md#poll-response-status)列出了所有值及其 HTTP 状态码。
 
 ### SDK 行为标志 {#sdk-behavior-flags}
 

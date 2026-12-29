@@ -465,7 +465,14 @@ after a failure, the steps in the shield finish first. A step in the shield that
 - **In PHP, Python, Rust and TypeScript,** waits until the workflow has answered the
   cancellation. That takes about two seconds, or until a worker is free for it.
 
-If a step has to start at once there, put it into a shielded scope:
+In PHP, Python, Rust and TypeScript:
+
+- **The cancellation of a scope around the shield** waits too. But if the workflow has already
+  left a scope, that scope's own `cancel()` reaches its steps, also in the shield.
+- **After the shield,** the cancellation arrives at the next step the workflow waits for. It stops
+  all open steps that it covers, including those started in the shield.
+
+If a step has to start at once in the shield, or go on after it, put it into a shielded scope:
 
 | | A shielded scope |
 | --- | --- |

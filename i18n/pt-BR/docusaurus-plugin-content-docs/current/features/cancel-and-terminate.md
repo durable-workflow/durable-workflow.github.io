@@ -474,7 +474,15 @@ iniciou ainda:
 - **Em PHP, Python, Rust e TypeScript,** espera até o workflow ter respondido ao cancelamento. Isso
   leva cerca de dois segundos, ou até um worker estar livre para isso.
 
-Se uma etapa precisa começar ali imediatamente, coloque-a em um escopo protegido:
+Em PHP, Python, Rust e TypeScript:
+
+- **O cancelamento de um escopo em volta do escudo** também espera. Mas se o workflow já saiu de um
+  escopo, o `cancel()` do próprio escopo alcança suas etapas, também no escudo.
+- **Depois do escudo,** o cancelamento chega na próxima etapa que o workflow espera. Ele para todas
+  as etapas abertas que abrange, inclusive as iniciadas no escudo.
+
+Se uma etapa precisa começar imediatamente no escudo, ou continuar depois dele, coloque-a em um
+escopo protegido:
 
 | | Um escopo protegido |
 | --- | --- |

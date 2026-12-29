@@ -217,13 +217,8 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/task-queues/orders" \
 
 Worker 收不到任务时，应先检查任务队列可见性。它区分缺少 Worker、队列不匹配、不支持的工作流/活动类型过滤、Worker 槽位饱和、Server 活动租约上限、派发速率上限，以及查询任务背压。
 
-当 Server 在 `GET /api/cluster/info` 中公布 `worker_protocol.server_capabilities.poll_status = true` 时，轮询响应本身通过 `poll_status` 提供相同的机器可读结果。工作流任务、活动任务和查询任务轮询路由即使在 `task` 为 `null` 时也保留该字段，使 Worker 运行时能基于一个稳定接口分支处理：
-
-- `leased`：成功租用任务。
-- `empty`：轮询返回前没有就绪任务。
-- `throttled`：队列准入限制阻止本次轮询获得新任务。
-- `unavailable`：Server 无法安全协调队列，返回类型化的不可用结果，而不是假装队列为空。
-- `draining`：Worker 的构建 ID 群组正在排空，因此轮询以 HTTP `409` 和 `reason: "worker_draining"` 失败，直到群组恢复。
+当 Server 在 `GET /api/cluster/info` 中公布 `worker_protocol.server_capabilities.poll_status = true` 时，轮询响应本身通过 `poll_status` 提供相同的机器可读结果。工作流任务、活动任务和查询任务轮询路由即使在 `task` 为 `null` 时也保留该字段，使 Worker 运行时能基于一个稳定接口分支处理。
+[轮询响应状态](./worker-protocol.md#poll-response-status)列出了所有值及其 HTTP 状态码。
 
 ## 错误接口 {#error-surface}
 

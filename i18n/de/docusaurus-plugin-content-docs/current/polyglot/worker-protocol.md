@@ -81,8 +81,8 @@ Lesen Sie vor dem Senden optionaler Befehlsfelder diese Angaben:
 
 - `supported_workflow_task_commands`: beim Workflow-Task-Abschluss akzeptierte Befehlstypen.
 - `poll_status`: Abfrageantworten enthalten auch ohne geleasten Task einen
-  maschinenlesbaren Status. Er unterscheidet `leased`, `empty`, `throttled`
-  und `unavailable`, ohne Warteschlangenzustand aus `task: null` ableiten zu müssen.
+  maschinenlesbaren Status. Der Client muss den Zustand der Warteschlange also
+  nicht aus `task: null` ableiten. Siehe [Status von Abfrageantworten](#poll-response-status).
 - `activity_retry_policy` und `activity_timeouts`: Wiederholungs- und Timeout-Optionen von Aktivitätsbefehlen.
 - `worker_session_verbs` und `worker_sessions`: Worker-Sitzungslebenszyklus,
   Aktivitätsbefehlsfelder, Erneuerung, Fehlererkennung und terminale Zustände.
@@ -239,18 +239,8 @@ Verhalten:
 - Der Client sollte nach einer leeren Long-Poll-Antwort sofort erneut abfragen, sofern er nicht herunterfährt.
 - HTTP-Transport-Timeouts sollten über 60 Sekunden liegen, um vorzeitige Trennungen zu vermeiden.
 
-Jede Worker-Abfrageantwort enthält `poll_status`:
-
-| Wert | Bedeutung |
-|------|---------|
-| `leased` | Server hat diesem Worker einen Task geleast. |
-| `empty` | Vor Ende der kurzen Abfrage oder des Long-Poll-Timeouts war kein passender Task bereit. |
-| `throttled` | Zulassungsgrenzen verhinderten das Verleasen von Arbeit, obwohl bereite Tasks vorhanden sein können. |
-| `unavailable` | Warteschlange oder Matching-Pfad war vorübergehend nicht verfügbar. Worker sollten dies als vorübergehenden Infrastrukturfehler behandeln. |
-
-Prüfen Sie `poll_status`, bevor Sie eine leere Abfrage als freie Kapazität
-werten. `task: null` mit `poll_status: "throttled"` ist Rückstaukontrolle,
-nicht fehlende Arbeit.
+Werten Sie `poll_status` aus, bevor Sie eine leere Abfrage als freie Kapazität
+deuten. [Status von Abfrageantworten](#poll-response-status) listet alle Werte auf.
 
 ```php
 use Workflow\V2\Support\WorkerProtocolVersion;
@@ -277,11 +267,20 @@ Annahmen über `task` treffen:
 | `poll_status` | Typischer HTTP-Status | Bedeutung |
 | --- | --- | --- |
 | `leased` | `200` | Arbeit wurde geleast und `task` enthält die Nutzlast. |
-| `empty` | `200` | Vor Rückkehr der Abfrage war kein passender Task bereit. |
-| `throttled` | `200` | Warteschlangenzulassungsgrenzen hielten für diesen Versuch eine neue Lease zurück. |
-| `unavailable` | `503` oder `200` | Server konnte die Warteschlange nicht sicher koordinieren und lieferte ein typisiertes Nichtverfügbarkeitsergebnis. |
-| `draining` | `409` | Die Build-ID-Kohorte des Workers läuft aus. Server verweigert neue Leases mit `reason: "worker_draining"`. |
+| `empty` | `200` | Vor Rückkehr der Abfrage war kein passender Task bereit. Eine Abfrage nach Aktivitäten liefert diesen Wert auch, solange die Zuweisung der Warteschlange pausiert ist. |
+| `task_queue_changed` | `200` | Nur für einen Worker, der mit der Fähigkeit `cross_kind_poll_wake` registriert ist: In der Warteschlange ist andere Arbeit eingetroffen. Fragen Sie jede Task-Art erneut ab. |
+| `workflow_task_pending` | `200` | Nur beim Abrufen von Abfrage-Tasks. Ein Workflow-Task des Laufs muss vor der Abfrage verarbeitet werden. Rufen Sie Workflow-Tasks ab. |
+| `workflow_task_leased` | `200` | Nur beim Abrufen von Abfrage-Tasks. Ein Worker verarbeitet gerade einen Workflow-Task des Laufs, und die Abfrage wartet darauf. Versuchen Sie es erneut. |
 | `stale_worker_registration` | `200` | Die Registrierung des Workers wurde ersetzt, oder der Worker hat sich zu lange nicht gemeldet. Siehe [Worker-Heartbeats](#worker-heartbeats). |
+| `no_workflow_capability` | `200` | Beim Abrufen von Workflow-Tasks wurden auch Tasks zur Update-Validierung angefordert, aber der Worker hat keine Workflow-Typen registriert. |
+| `draining` | `409` | Die Build-ID-Kohorte des Workers läuft aus. Server verweigert neue Leases mit `reason: "worker_draining"`. |
+| `conflict` | `409` | Die `poll_request_id` wurde schon für andere Task-Arten verwendet. `reason` enthält die Einzelheiten. |
+| `unsupported` | `409` | Es wurden Tasks zur Update-Validierung angefordert, aber der Worker hat diese Fähigkeit nicht registriert. |
+| `long_poll_capacity_exhausted` | `429` | Der Server hält bereits so viele wartende Abfragen, wie er zulässt. Warten Sie die Zeit aus `Retry-After` ab und fragen Sie dann erneut ab. |
+| `storage_pressure`, `storage_admission_unavailable` | `503` | Der Speicher des Servers ist knapp, oder sein Zustand ist unbekannt. Warten Sie `retry_after_seconds` ab und fragen Sie dann mit derselben `poll_request_id` erneut ab. |
+
+Andere Ablehnungen können ohne `poll_status` kommen, zum Beispiel
+`worker_not_registered` oder `backend_unavailable`. Werten Sie dann `reason` aus.
 
 ### Abschluss-, Heartbeat- und Fehleranfragen {#completion-heartbeat-and-fail-requests}
 

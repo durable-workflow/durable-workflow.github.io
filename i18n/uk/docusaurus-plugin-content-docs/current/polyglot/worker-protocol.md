@@ -83,9 +83,9 @@ worker-протоколу](/platform-protocol-specs/worker-protocol-api.openapi.
 Прочитайте ці поля перед надсиланням необов'язкових полів команд:
 
 - `supported_workflow_task_commands`: типи команд, прийняті completion workflow task.
-- `poll_status`: poll-відповіді містять машиночитаний статус навіть без lease task,
-  розрізняючи `leased`, `empty`, `throttled` та `unavailable`
-  без виведення стану черги з `task: null`.
+- `poll_status`: відповіді poll містять машиночитаний статус навіть без виданого
+  task, тому клієнту не треба вгадувати стан черги за `task: null`. Див.
+  [Статус poll-відповіді](#poll-response-status).
 - `activity_retry_policy` і `activity_timeouts`: retry та timeout options activity.
 - `worker_session_verbs` і `worker_sessions`: операції життєвого циклу
   worker session, поля команд activity, поновлення, виявлення відмов
@@ -265,18 +265,9 @@ Native Server приймає `timeout_seconds` від 0 до 60. `0` повер�
 - HTTP timeouts транспорту мають перевищувати 60 секунд
   для запобігання передчасному disconnect.
 
-Кожна poll-відповідь worker містить `poll_status`:
-
-| Значення | Значення статусу |
-|------|---------|
-| `leased` | Server надав task у lease цьому worker. |
-| `empty` | Відповідний task не став готовим до завершення short poll чи timeout long poll. |
-| `throttled` | Обмеження приймання не дозволили Server видати lease, хоча черга може мати готові tasks. |
-| `unavailable` | Черга чи matching тимчасово недоступні. Worker має трактувати poll як тимчасову інфраструктурну невдачу. |
-
-Перевіряйте `poll_status` перед висновком, що порожній poll означає
-вільну місткість. `task: null` із `poll_status: "throttled"`
-означає backpressure, а не відсутність роботи.
+Перевіряйте `poll_status`, перш ніж вважати, що порожній poll означає
+вільну місткість. [Статус poll-відповіді](#poll-response-status) містить
+усі значення.
 
 ```php
 use Workflow\V2\Support\WorkerProtocolVersion;
@@ -304,11 +295,20 @@ Workers мають перевіряти `poll_status` перед припуще�
 | `poll_status` | Типовий HTTP status | Значення |
 | --- | --- | --- |
 | `leased` | `200` | Server видав lease роботи, `task` містить payload. |
-| `empty` | `200` | Відповідний task не став готовим до повернення poll. |
-| `throttled` | `200` | Обмеження приймання черги не дозволили новий lease цієї спроби poll. |
-| `unavailable` | `503` або `200` | Server не міг безпечно координувати чергу й повернув типізований unavailable. |
-| `draining` | `409` | Група build ID worker у drain. Server відмовляє в новому lease і повертає `reason: "worker_draining"`. |
+| `empty` | `200` | До повернення poll не було готового відповідного task. Poll для activity повертає це значення й тоді, коли видачу з черги призупинено. |
+| `task_queue_changed` | `200` | Лише для worker, зареєстрованого з можливістю `cross_kind_poll_wake`: у черзі з'явилася інша робота. Знову виконайте poll для кожного виду task. |
+| `workflow_task_pending` | `200` | Лише для poll query tasks. Спершу треба обробити workflow task цього запуску, а потім query. Виконайте poll для workflow tasks. |
+| `workflow_task_leased` | `200` | Лише для poll query tasks. Worker обробляє workflow task цього запуску, і query чекає на нього. Виконайте poll ще раз. |
 | `stale_worker_registration` | `200` | Реєстрацію воркера замінено, або воркер надто довго не виходив на зв'язок. Див. [Heartbeat воркера](#worker-heartbeats). |
+| `no_workflow_capability` | `200` | Poll для workflow tasks запитав також tasks перевірки update, але worker не зареєстрував жодного типу workflow. |
+| `draining` | `409` | Група build ID worker у drain. Server відмовляє в новому lease і повертає `reason: "worker_draining"`. |
+| `conflict` | `409` | Цей `poll_request_id` уже використано для інших видів task. Подробиці є в `reason`. |
+| `unsupported` | `409` | Poll запитав tasks перевірки update, але worker не зареєстрував цієї можливості. |
+| `long_poll_capacity_exhausted` | `429` | Server уже утримує стільки poll в очікуванні, скільки дозволено. Зачекайте час, указаний у `Retry-After`, і виконайте poll ще раз. |
+| `storage_pressure`, `storage_admission_unavailable` | `503` | Сховищу Server бракує місця, або його стан невідомий. Зачекайте `retry_after_seconds` і виконайте poll ще раз із тим самим `poll_request_id`. |
+
+Інші відмови можуть надходити без `poll_status`, наприклад
+`worker_not_registered` або `backend_unavailable`. Тоді перевіряйте `reason`.
 
 ### Запити completion, heartbeat і fail {#completion-heartbeat-and-fail-requests}
 

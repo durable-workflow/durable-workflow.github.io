@@ -442,7 +442,14 @@ refuse la complétion.
 Un enfant, un groupe d’enfants ou une attente de signal perdant continue de
 s’exécuter : l’enfant selon sa politique de clôture du parent, et l’attente de
 signal jusqu’à ce qu’une attente ultérieure du même signal reçoive le signal
-suivant. Seul un perdant activité ou temporisateur peut être annulé via son handle.
+suivant.
+
+**Seuls une activité ou un temporisateur perdants peuvent être annulés séparément.** Pour un
+enfant, un groupe d’enfants ou une attente de signal, l’appel d’annulation des
+exemples échoue et rien n’est envoyé. Pour
+arrêter un enfant ou un groupe d’enfants en PHP, Python, Rust et TypeScript, exécutez la course
+dans une [portée](./cancel-and-terminate.md#cancellation-scopes) et annulez la portée. En Python et Rust, attendez ensuite le handle du
+perdant.
 
 Pour une approbation avec une échéance, vous n’avez pas besoin d’une course. Donnez à la condition
 une [limite de temps](./condition-waits.md#wait-with-a-time-limit).

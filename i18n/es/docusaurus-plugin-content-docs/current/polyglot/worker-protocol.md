@@ -50,7 +50,7 @@ Un worker puede dejar de recibir ese objeto en cada respuesta. Envía `X-Durable
 Lee estos campos antes de enviar campos opcionales de comandos:
 
 - `supported_workflow_task_commands`: tipos de comando aceptados al completar tareas de workflow.
-- `poll_status`: estado legible por máquinas incluso sin tarea asignada, que distingue `leased`, `empty`, `throttled` y `unavailable` sin inferir el estado de `task: null`.
+- `poll_status`: estado legible por máquinas incluso sin tarea asignada, para no tener que inferir el estado de la cola de `task: null`. Consulta [Estado de respuesta al sondeo](#poll-response-status).
 - `activity_retry_policy` y `activity_timeouts`: opciones de reintento y tiempos de espera de comandos de actividad.
 - `worker_session_verbs` y `worker_sessions`: operaciones de sesión, campos de comando de actividad, renovación, detección de fallos y estados terminales. La estructura del runtime de sesiones está especificada en [`worker-sessions-runtime.schema.json`](/platform-protocol-specs/worker-sessions-runtime.schema.json).
 - `child_workflow_retry_policy` y `child_workflow_timeouts`: opciones de reintento y tiempos de espera de workflows hijos.
@@ -163,16 +163,7 @@ Comportamiento:
 - El cliente debe reintentar inmediatamente tras un sondeo largo vacío salvo que se esté apagando.
 - Los tiempos de espera HTTP del transporte deben superar 60 segundos para evitar desconexiones prematuras.
 
-Todas las respuestas de sondeo incluyen `poll_status`:
-
-| Valor | Significado |
-|------|---------|
-| `leased` | El servidor concedió una lease de tarea a este worker. |
-| `empty` | No hubo tarea coincidente lista antes de terminar el sondeo corto o la espera larga. |
-| `throttled` | Los límites de admisión impidieron conceder trabajo aunque pueda haber tareas listas. |
-| `unavailable` | La cola o ruta de asignación no estaba disponible temporalmente; el worker debe tratarlo como fallo transitorio de infraestructura. |
-
-Decide según `poll_status` antes de suponer que un sondeo vacío significa capacidad ociosa. `task: null` con `poll_status: "throttled"` es contrapresión, no ausencia de trabajo.
+Decide según `poll_status` antes de suponer que un sondeo vacío significa capacidad ociosa. [Estado de respuesta al sondeo](#poll-response-status) enumera todos los valores.
 
 ```php
 use Workflow\V2\Support\WorkerProtocolVersion;
@@ -197,11 +188,19 @@ Los workers deben decidir según `poll_status` antes de hacer suposiciones de ru
 | `poll_status` | Estado HTTP habitual | Significado |
 | --- | --- | --- |
 | `leased` | `200` | Se asignó trabajo mediante lease y `task` contiene la carga. |
-| `empty` | `200` | No hubo tarea coincidente lista antes de devolver el sondeo. |
-| `throttled` | `200` | La admisión de cola impidió una nueva lease en este intento. |
-| `unavailable` | `503` o `200` | No se pudo coordinar la cola con seguridad y se devuelve indisponibilidad tipada. |
-| `draining` | `409` | La cohorte por build id está drenando; se rechaza trabajo nuevo con `reason: "worker_draining"`. |
+| `empty` | `200` | No había ninguna tarea coincidente lista antes de que terminara el sondeo. Un sondeo de actividades también devuelve este valor mientras la entrega de la cola está en pausa. |
+| `task_queue_changed` | `200` | Solo para un worker registrado con la capacidad `cross_kind_poll_wake`: ha llegado otro trabajo a la cola. Vuelve a sondear cada tipo de tarea. |
+| `workflow_task_pending` | `200` | Solo en sondeos de consultas. Hay que procesar una tarea de workflow de la ejecución antes que la consulta. Sondea las tareas de workflow. |
+| `workflow_task_leased` | `200` | Solo en sondeos de consultas. Un worker está procesando una tarea de workflow de la ejecución y la consulta la espera. Vuelve a sondear. |
 | `stale_worker_registration` | `200` | El registro del worker fue reemplazado, o el worker estuvo demasiado tiempo sin dar señales. Consulta [Heartbeats del worker](#worker-heartbeats). |
+| `no_workflow_capability` | `200` | Un sondeo de workflow también pidió tareas de validación de actualizaciones, pero el worker no registró ningún tipo de workflow. |
+| `draining` | `409` | La cohorte por build id está drenando; se rechaza trabajo nuevo con `reason: "worker_draining"`. |
+| `conflict` | `409` | El `poll_request_id` ya se usó para otros tipos de tarea. `reason` da los detalles. |
+| `unsupported` | `409` | El sondeo pidió tareas de validación de actualizaciones, pero el worker no registró esa capacidad. |
+| `long_poll_capacity_exhausted` | `429` | El Server ya mantiene en espera todos los sondeos que permite. Espera el tiempo indicado en `Retry-After` y vuelve a sondear. |
+| `storage_pressure`, `storage_admission_unavailable` | `503` | El almacenamiento del Server está bajo presión o se desconoce su estado. Espera `retry_after_seconds` y vuelve a sondear con el mismo `poll_request_id`. |
+
+Otros rechazos pueden llegar sin `poll_status`, por ejemplo `worker_not_registered` o `backend_unavailable`. En ese caso, decide según `reason`.
 
 ### Solicitudes de finalización, latido y fallo {#completion-heartbeat-and-fail-requests}
 

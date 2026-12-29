@@ -50,7 +50,7 @@ Worker は、このオブジェクトをすべてのレスポンスで受け取�
 任意のコマンドフィールドを送る前に次を読みます。
 
 - `supported_workflow_task_commands`: ワークフロータスク完了が受け入れるコマンド型。
-- `poll_status`: リースなしでも機械可読状態を返し、`task: null` からキュー状態を推測させず `leased`、`empty`、`throttled`、`unavailable` を区別する。
+- `poll_status`: リースなしでも機械可読状態を返すため、`task: null` からキュー状態を推測する必要がない。[ポーリングレスポンスの状態](#poll-response-status)を参照。
 - `activity_retry_policy` と `activity_timeouts`: アクティビティコマンドの再試行・タイムアウト設定。
 - `worker_session_verbs` と `worker_sessions`: Worker セッションのライフサイクル操作、アクティビティコマンドフィールド、更新動作、失敗検出、終了状態。ランタイム構造は [`worker-sessions-runtime.schema.json`](/platform-protocol-specs/worker-sessions-runtime.schema.json) に定義する。
 - `child_workflow_retry_policy` と `child_workflow_timeouts`: 子ワークフローの再試行・タイムアウト設定。
@@ -163,16 +163,7 @@ Native Server は `timeout_seconds` を 0〜60 で受け入れます。`0` は�
 - 終了処理中でなければ、空のロングポーリングレスポンスに対し直ちに再試行するべき。
 - 早期切断を避けるため、HTTP トランスポートのタイムアウトは60秒より長くするべき。
 
-すべての Worker ポーリングレスポンスは `poll_status` を含みます。
-
-| 値 | 意味 |
-|------|---------|
-| `leased` | Server がこの Worker にタスクをリースした。 |
-| `empty` | 短いポーリングまたはロングポーリングの終了前に一致するタスクは実行可能にならなかった。 |
-| `throttled` | キューに実行可能タスクがあっても、受け入れ上限が Server のリースを妨げた。 |
-| `unavailable` | キューかマッチング経路が一時的に利用不能。Worker は一時的なインフラ上の取得失敗として扱う。 |
-
-空ポーリングをアイドル容量とみなす前に `poll_status` で分岐します。`task: null` と `poll_status: "throttled"` はバックプレッシャーであり、処理がないことではありません。
+空ポーリングをアイドル容量とみなす前に `poll_status` で分岐します。すべての値は[ポーリングレスポンスの状態](#poll-response-status)にあります。
 
 ```php
 use Workflow\V2\Support\WorkerProtocolVersion;
@@ -197,11 +188,19 @@ Worker は `task` についてルート固有の想定をする前に `poll_stat
 | `poll_status` | 典型的な HTTP ステータス | 意味 |
 | --- | --- | --- |
 | `leased` | `200` | リースに成功し、`task` にペイロードが入る。 |
-| `empty` | `200` | ポーリング終了前に一致するタスクは実行可能にならなかった。 |
-| `throttled` | `200` | キュー受け入れ上限がこの試行の新しいリースを保留した。 |
-| `unavailable` | `503` または `200` | Server がキューを安全に調整できず、型付き利用不能結果を返した。 |
-| `draining` | `409` | Worker の build-id コホートがドレイン中で、Server は新規リースを拒否し `reason: "worker_draining"` を返す。 |
+| `empty` | `200` | ポーリングが戻るまでに一致する実行可能なタスクがなかった。キューのディスパッチが一時停止されている間、アクティビティのポーリングもこの値を返す。 |
+| `task_queue_changed` | `200` | `cross_kind_poll_wake` 機能を付けて登録した Worker のみ。キューに別の処理が届いた。各種類のタスクをもう一度ポーリングする。 |
+| `workflow_task_pending` | `200` | クエリタスクのポーリングのみ。クエリの前に、その実行のワークフロータスクを処理する必要がある。ワークフロータスクをポーリングする。 |
+| `workflow_task_leased` | `200` | クエリタスクのポーリングのみ。Worker がその実行のワークフロータスクを処理中で、クエリはその完了を待っている。もう一度ポーリングする。 |
 | `stale_worker_registration` | `200` | Worker の登録が置き換えられたか、Worker からの連絡が長く途絶えた。[Worker のハートビート](#worker-heartbeats)を参照。 |
+| `no_workflow_capability` | `200` | ワークフローのポーリングで更新検証タスクも要求したが、Worker はワークフロー型を登録していない。 |
+| `draining` | `409` | Worker の build-id コホートがドレイン中で、Server は新規リースを拒否し `reason: "worker_draining"` を返す。 |
+| `conflict` | `409` | `poll_request_id` は別の種類のタスクですでに使われている。詳細は `reason` にある。 |
+| `unsupported` | `409` | ポーリングで更新検証タスクを要求したが、Worker はその機能を登録していない。 |
+| `long_poll_capacity_exhausted` | `429` | 待機中のポーリング数が Server の上限に達している。`Retry-After` の時間だけ待ってから、もう一度ポーリングする。 |
+| `storage_pressure`, `storage_admission_unavailable` | `503` | Server のストレージが逼迫しているか、状態が不明。`retry_after_seconds` だけ待ってから、同じ `poll_request_id` でもう一度ポーリングする。 |
+
+`worker_not_registered` や `backend_unavailable` など、ほかの拒否には `poll_status` が付かないことがあります。その場合は `reason` で分岐してください。
 
 ### 完了、ハートビート、失敗のリクエスト {#completion-heartbeat-and-fail-requests}
 

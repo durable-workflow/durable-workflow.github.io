@@ -475,7 +475,15 @@ ha iniciado todavía:
 - **En PHP, Python, Rust y TypeScript,** espera a que el workflow haya respondido a la
   cancelación. Eso tarda unos dos segundos, o hasta que un worker esté libre para ello.
 
-Si un paso tiene que iniciarse ahí de inmediato, ponlo en un ámbito protegido:
+En PHP, Python, Rust y TypeScript:
+
+- **La cancelación de un ámbito que rodea el escudo** también espera. Pero si el workflow ya ha
+  salido de un ámbito, el `cancel()` propio de ese ámbito llega a sus pasos, también en el escudo.
+- **Después del escudo,** la cancelación llega al siguiente paso que espera el workflow. Detiene
+  todos los pasos abiertos que abarca, incluidos los iniciados en el escudo.
+
+Si un paso tiene que iniciarse de inmediato en el escudo, o continuar después de él, ponlo en un
+ámbito protegido:
 
 | | Un ámbito protegido |
 | --- | --- |

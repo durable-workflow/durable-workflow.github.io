@@ -478,7 +478,16 @@ Schritt darin, den noch kein Worker gestartet hat:
 - **In PHP, Python, Rust und TypeScript** wartet er, bis der Workflow auf den Abbruch
   geantwortet hat. Das dauert etwa zwei Sekunden oder bis ein Worker dafür frei ist.
 
-Muss ein Schritt dort sofort starten, legen Sie ihn in einen geschützten Bereich:
+In PHP, Python, Rust und TypeScript gilt außerdem:
+
+- **Der Abbruch eines Bereichs um den Abbruchschutz herum** wartet ebenfalls. Hat der Workflow
+  einen Bereich aber schon verlassen, erreicht dessen eigenes `cancel()` seine Schritte, auch im
+  Abbruchschutz.
+- **Nach dem Abbruchschutz** kommt der Abbruch beim nächsten Schritt an, auf den der Workflow
+  wartet. Er stoppt alle offenen Schritte, für die er gilt, auch die im Abbruchschutz gestarteten.
+
+Muss ein Schritt im Abbruchschutz sofort starten oder danach weiterlaufen, legen Sie ihn in einen
+geschützten Bereich:
 
 | | Ein geschützter Bereich |
 | --- | --- |
