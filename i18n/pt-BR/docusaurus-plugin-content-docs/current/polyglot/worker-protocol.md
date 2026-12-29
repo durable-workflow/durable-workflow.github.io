@@ -81,9 +81,9 @@ workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
 Leia estes campos antes de enviar campos opcionais de comando:
 
 - `supported_workflow_task_commands`: tipos aceitos pela conclusão de tarefas de workflow.
-- `poll_status`: respostas de poll contêm status legível por máquina mesmo
-  sem tarefa sob lease, distinguindo `leased`, `empty`, `throttled` e
-  `unavailable` sem obrigar clientes a inferir o estado da fila de `task: null`.
+- `poll_status`: respostas de poll trazem um estado legível por máquina mesmo
+  sem tarefa sob lease, para que o cliente não precise inferir o estado da fila
+  de `task: null`. Veja [Status da resposta de poll](#poll-response-status).
 - `activity_retry_policy` e `activity_timeouts`: opções de novas tentativas e timeout de atividades.
 - `worker_session_verbs` e `worker_sessions`: operações do ciclo de vida de
   sessões, campos de comando de atividade, renovação, detecção de falha e
@@ -263,18 +263,9 @@ Comportamento:
 - Timeouts HTTP do transporte devem ser maiores que 60 segundos para evitar
   desconexões prematuras.
 
-Toda resposta de poll de worker inclui `poll_status`:
-
-| Valor | Significado |
-|------|---------|
-| `leased` | O servidor concedeu lease de uma tarefa a este worker. |
-| `empty` | Nenhuma tarefa correspondente ficou pronta antes de terminar o poll curto ou timeout de long poll. |
-| `throttled` | Limites de admissão impediram a concessão de lease, embora a fila ainda possa ter tarefas prontas. |
-| `unavailable` | A fila ou caminho de matching ficou temporariamente indisponível; o worker deve tratar o poll como falha transitória de infraestrutura. |
-
-Decida por `poll_status` antes de supor que um poll vazio significa capacidade
-ociosa. `task: null` com `poll_status: "throttled"` é controle de pressão,
-não ausência de trabalho.
+Decida com base em `poll_status` antes de supor que um poll vazio significa
+capacidade ociosa. [Status da resposta de poll](#poll-response-status) lista
+todos os valores.
 
 ```php
 use Workflow\V2\Support\WorkerProtocolVersion;
@@ -301,11 +292,21 @@ específico da rota:
 | `poll_status` | Status HTTP típico | Significado |
 | --- | --- | --- |
 | `leased` | `200` | O servidor concedeu trabalho, e `task` contém o payload. |
-| `empty` | `200` | Nenhuma tarefa correspondente ficou pronta antes do retorno. |
-| `throttled` | `200` | Limites de admissão retiveram um novo lease nesta tentativa. |
-| `unavailable` | `503` ou `200` | O servidor não conseguiu coordenar a fila com segurança e retornou indisponibilidade tipada. |
-| `draining` | `409` | A coorte de build id do worker está drenando; o servidor recusa novos leases e retorna `reason: "worker_draining"`. |
+| `empty` | `200` | Nenhuma tarefa correspondente ficou pronta antes de o poll retornar. Um poll de atividades também retorna este valor enquanto o despacho da fila está pausado. |
+| `task_queue_changed` | `200` | Somente para um worker registrado com a capacidade `cross_kind_poll_wake`: chegou outro trabalho à fila. Faça poll de cada tipo de tarefa novamente. |
+| `workflow_task_pending` | `200` | Somente em polls de consultas. Uma tarefa de workflow da execução precisa ser processada antes da consulta. Faça poll de tarefas de workflow. |
+| `workflow_task_leased` | `200` | Somente em polls de consultas. Um worker está processando uma tarefa de workflow da execução, e a consulta espera por ela. Faça poll novamente. |
 | `stale_worker_registration` | `200` | O registro do worker foi substituído, ou o worker ficou tempo demais sem dar sinal. Veja [Heartbeats do worker](#worker-heartbeats). |
+| `no_workflow_capability` | `200` | Um poll de workflow também pediu tarefas de validação de atualizações, mas o worker não registrou nenhum tipo de workflow. |
+| `draining` | `409` | A coorte de build id do worker está drenando; o servidor recusa novos leases e retorna `reason: "worker_draining"`. |
+| `conflict` | `409` | O `poll_request_id` já foi usado para outros tipos de tarefa. `reason` traz os detalhes. |
+| `unsupported` | `409` | O poll pediu tarefas de validação de atualizações, mas o worker não registrou essa capacidade. |
+| `long_poll_capacity_exhausted` | `429` | O Server já mantém em espera todos os polls que permite. Aguarde o tempo indicado em `Retry-After` e faça poll novamente. |
+| `storage_pressure`, `storage_admission_unavailable` | `503` | O armazenamento do Server está sob pressão ou seu estado é desconhecido. Aguarde `retry_after_seconds` e faça poll novamente com o mesmo `poll_request_id`. |
+
+Outras recusas podem vir sem `poll_status`, por exemplo
+`worker_not_registered` ou `backend_unavailable`. Nesse caso, decida com base em
+`reason`.
 
 ### Requisições de conclusão, heartbeat e falha {#completion-heartbeat-and-fail-requests}
 

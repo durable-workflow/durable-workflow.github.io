@@ -79,8 +79,8 @@ Read these fields before sending optional command fields:
 
 - `supported_workflow_task_commands`: command types accepted by workflow-task completion.
 - `poll_status`: poll responses carry a machine-readable status even when no
-  task is leased, distinguishing `leased`, `empty`, `throttled`, and
-  `unavailable` without forcing clients to infer queue state from `task: null`.
+  task is leased, so a client doesn't have to infer queue state from
+  `task: null`. See [Poll Response Status](#poll-response-status).
 - `activity_retry_policy` and `activity_timeouts`: activity command retry and timeout options.
 - `worker_session_verbs` and `worker_sessions`: worker-session lifecycle verbs,
   activity command fields, renewal behavior, failure detection, and terminal
@@ -240,18 +240,8 @@ Behavior:
 - The client should retry immediately on an empty long-poll response unless shutting down.
 - HTTP-level timeouts on the transport should be set above 60 seconds to avoid premature disconnects.
 
-Every worker poll response includes `poll_status`:
-
-| Value | Meaning |
-|------|---------|
-| `leased` | The server leased a task to this worker. |
-| `empty` | No matching task was ready before the short poll or long-poll timeout ended. |
-| `throttled` | Admission limits prevented the server from leasing work even though the queue may still have ready tasks. |
-| `unavailable` | The queue or matching path was temporarily unavailable, so the worker should treat the poll as a transient infrastructure miss. |
-
 Branch on `poll_status` before assuming an empty poll means idle capacity.
-`task: null` plus `poll_status: "throttled"` is backpressure, not absence of
-work.
+[Poll Response Status](#poll-response-status) lists every value.
 
 ```php
 use Workflow\V2\Support\WorkerProtocolVersion;
@@ -279,11 +269,20 @@ assumptions about `task`:
 | `poll_status` | Typical HTTP status | Meaning |
 | --- | --- | --- |
 | `leased` | `200` | The server leased work and `task` contains the payload. |
-| `empty` | `200` | No matching task was ready before the poll returned. |
-| `throttled` | `200` | Queue admission limits withheld a new lease for this poll attempt. |
-| `unavailable` | `503` or `200` | The server could not safely coordinate the queue and returned a typed unavailable outcome. |
-| `draining` | `409` | The worker's build-id cohort is draining, so the server refuses to lease new work and returns `reason: "worker_draining"`. |
+| `empty` | `200` | No matching task was ready before the poll returned. A poll for activities also returns this while dispatch on the queue is paused. |
+| `task_queue_changed` | `200` | Only for a worker registered with the `cross_kind_poll_wake` capability: other work arrived on the queue. Poll for each task kind again. |
+| `workflow_task_pending` | `200` | Query polls only. A workflow task of the run has to be processed before the query. Poll for workflow tasks. |
+| `workflow_task_leased` | `200` | Query polls only. A worker is processing a workflow task of the run, and the query waits for it. Poll again. |
 | `stale_worker_registration` | `200` | The worker's registration was replaced, or the worker was silent for too long. See [Worker heartbeats](#worker-heartbeats). |
+| `no_workflow_capability` | `200` | A workflow poll also asked for update validation tasks, but the worker registered no workflow types. |
+| `draining` | `409` | The worker's build-id cohort is draining, so the server refuses to lease new work and returns `reason: "worker_draining"`. |
+| `conflict` | `409` | The `poll_request_id` was already used for other task kinds. `reason` has the details. |
+| `unsupported` | `409` | The poll asked for update validation tasks, but the worker didn't register that capability. |
+| `long_poll_capacity_exhausted` | `429` | The Server already holds as many waiting polls as it allows. Wait for the time in `Retry-After`, then poll again. |
+| `storage_pressure`, `storage_admission_unavailable` | `503` | The Server's storage is under pressure, or its state is unknown. Wait `retry_after_seconds`, then poll again with the same `poll_request_id`. |
+
+Other refusals can come without `poll_status`, for example
+`worker_not_registered` or `backend_unavailable`. Branch on `reason` then.
 
 ### Completion, Heartbeat, and Fail Requests
 

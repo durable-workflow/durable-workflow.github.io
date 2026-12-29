@@ -87,8 +87,8 @@ Lisez ces champs avant d'envoyer des champs de commande facultatifs :
 - `supported_workflow_task_commands` : types de commandes acceptés par la
   finalisation d'une tâche de workflow.
 - `poll_status` : les réponses d'interrogation portent un état lisible par
-  machine même sans tâche louée, distinguant `leased`, `empty`, `throttled` et
-  `unavailable` sans imposer de déduire l'état de file de `task: null`.
+  machine même sans tâche louée, ce qui évite de déduire l'état de la file de
+  `task: null`. Voir [État des réponses d'interrogation](#poll-response-status).
 - `activity_retry_policy` et `activity_timeouts` : options de nouvelle
   tentative et de délai des commandes d'activité.
 - `worker_session_verbs` et `worker_sessions` : opérations du cycle de vie des
@@ -271,18 +271,9 @@ Comportement :
 - Le client devrait réessayer immédiatement après une réponse vide, sauf s'il s'arrête.
 - Les délais HTTP de transport devraient dépasser 60 secondes pour éviter les déconnexions prématurées.
 
-Chaque réponse d'interrogation worker inclut `poll_status` :
-
-| Valeur | Signification |
-|------|---------|
-| `leased` | Le serveur a loué une tâche à ce worker. |
-| `empty` | Aucune tâche correspondante n'était prête avant la fin de l'interrogation courte ou du délai d'interrogation longue. |
-| `throttled` | Les limites d'admission ont empêché la location malgré la présence possible de tâches prêtes dans la file. |
-| `unavailable` | La file ou le chemin d'appariement était temporairement indisponible ; le worker devrait traiter l'interrogation comme un échec transitoire d'infrastructure. |
-
-Examinez `poll_status` avant de supposer qu'une interrogation vide signifie une
-capacité inutilisée. `task: null` avec `poll_status: "throttled"` est de la
-contre-pression, pas une absence de travail.
+Basez-vous sur `poll_status` avant de supposer qu'une interrogation vide signifie
+une capacité inutilisée. [État des réponses d'interrogation](#poll-response-status)
+liste toutes les valeurs.
 
 ```php
 use Workflow\V2\Support\WorkerProtocolVersion;
@@ -309,11 +300,20 @@ Les workers devraient examiner `poll_status` avant toute supposition sur
 | `poll_status` | État HTTP habituel | Signification |
 | --- | --- | --- |
 | `leased` | `200` | Le serveur a loué du travail et `task` contient la charge utile. |
-| `empty` | `200` | Aucune tâche correspondante n'était prête avant le retour de l'interrogation. |
-| `throttled` | `200` | Les limites d'admission de la file ont retenu un nouveau bail pour cette tentative. |
-| `unavailable` | `503` ou `200` | Le serveur n'a pas pu coordonner la file en toute sécurité et a renvoyé un résultat typé d'indisponibilité. |
-| `draining` | `409` | La cohorte build-id du worker est en drainage ; le serveur refuse tout nouveau bail et renvoie `reason: "worker_draining"`. |
+| `empty` | `200` | Aucune tâche correspondante n'était prête avant le retour de l'interrogation. Une interrogation d'activités renvoie aussi cette valeur tant que la distribution de la file est en pause. |
+| `task_queue_changed` | `200` | Uniquement pour un worker inscrit avec la capacité `cross_kind_poll_wake` : un autre travail est arrivé dans la file. Interrogez de nouveau chaque type de tâche. |
+| `workflow_task_pending` | `200` | Uniquement pour les interrogations de requêtes de lecture. Une tâche de workflow de l'exécution doit être traitée avant la requête. Interrogez les tâches de workflow. |
+| `workflow_task_leased` | `200` | Uniquement pour les interrogations de requêtes de lecture. Un worker traite une tâche de workflow de l'exécution, et la requête l'attend. Interrogez de nouveau. |
 | `stale_worker_registration` | `200` | L'enregistrement du worker a été remplacé, ou le worker est resté silencieux trop longtemps. Voir [Heartbeats du worker](#worker-heartbeats). |
+| `no_workflow_capability` | `200` | Une interrogation de workflow demandait aussi des tâches de validation de mises à jour, mais le worker n'a inscrit aucun type de workflow. |
+| `draining` | `409` | La cohorte build-id du worker est en drainage ; le serveur refuse tout nouveau bail et renvoie `reason: "worker_draining"`. |
+| `conflict` | `409` | Le `poll_request_id` a déjà servi pour d'autres types de tâches. `reason` donne les détails. |
+| `unsupported` | `409` | L'interrogation demandait des tâches de validation de mises à jour, mais le worker n'a pas inscrit cette capacité. |
+| `long_poll_capacity_exhausted` | `429` | Le Server garde déjà en attente toutes les interrogations qu'il autorise. Attendez la durée indiquée par `Retry-After`, puis interrogez de nouveau. |
+| `storage_pressure`, `storage_admission_unavailable` | `503` | Le stockage du Server est sous pression, ou son état est inconnu. Attendez `retry_after_seconds`, puis interrogez de nouveau avec le même `poll_request_id`. |
+
+D'autres refus peuvent arriver sans `poll_status`, par exemple
+`worker_not_registered` ou `backend_unavailable`. Basez-vous alors sur `reason`.
 
 ### Requêtes de finalisation, de heartbeat et d'échec {#completion-heartbeat-and-fail-requests}
 

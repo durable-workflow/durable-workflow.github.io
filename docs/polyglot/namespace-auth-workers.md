@@ -294,15 +294,9 @@ Poll responses themselves expose the same machine-readable outcome through
 `worker_protocol.server_capabilities.poll_status = true` in
 `GET /api/cluster/info`. Workflow-task, activity-task, and query-task poll
 routes keep that field even when `task` is `null`, so worker runtimes can
-branch on one stable surface:
-
-- `leased`: a task was leased successfully.
-- `empty`: no task was ready before the poll returned.
-- `throttled`: queue admission limits withheld a new task for this poll.
-- `unavailable`: the server could not safely coordinate the queue and returned
-  a typed unavailable outcome instead of pretending the queue was empty.
-- `draining`: the worker's build-id cohort is draining, so the poll fails with
-  HTTP `409` and `reason: "worker_draining"` until the cohort resumes.
+branch on one stable surface.
+[Poll Response Status](./worker-protocol.md#poll-response-status) lists every
+value with its HTTP status.
 
 ## Error Surface
 

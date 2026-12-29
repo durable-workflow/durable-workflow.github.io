@@ -294,15 +294,9 @@ Abfrageantworten selbst zeigen dasselbe maschinenlesbare Ergebnis in
 `worker_protocol.server_capabilities.poll_status = true` meldet. Die Routen für
 Workflow-, Aktivitäts- und Abfrage-Tasks behalten dieses Feld auch bei
 `task: null`, damit Worker-Laufzeitumgebungen anhand einer stabilen Oberfläche
-verzweigen können:
-
-- `leased`: Ein Task wurde erfolgreich geleast.
-- `empty`: Kein Task war vor Rückkehr der Abfrage bereit.
-- `throttled`: Warteschlangenzulassungsgrenzen haben für diese Abfrage einen neuen Task zurückgehalten.
-- `unavailable`: Der Server konnte die Warteschlange nicht sicher koordinieren
-  und lieferte ein typisiertes Nichtverfügbarkeitsergebnis, statt eine leere Warteschlange vorzutäuschen.
-- `draining`: Die Build-ID-Kohorte des Workers läuft aus. Die Abfrage scheitert
-  mit HTTP `409` und `reason: "worker_draining"`, bis die Kohorte fortgesetzt wird.
+verzweigen können.
+[Status von Abfrageantworten](./worker-protocol.md#poll-response-status) listet
+alle Werte mit ihrem HTTP-Status auf.
 
 ## Fehleroberfläche {#error-surface}
 

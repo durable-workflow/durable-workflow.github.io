@@ -666,18 +666,7 @@ identifiants de tâches et points de heartbeat comme des valeurs opaques émises
 par le serveur. Un bail périmé ou un mauvais identifiant de tâche renvoie une
 erreur nommée du protocole au lieu de terminer silencieusement le travail.
 
-Quand `worker_protocol.server_capabilities.poll_status` vaut `true`, chaque
-réponse d'interrogation de tâche de workflow, d'activité et de requête porte
-un champ `poll_status` lisible par machine. Examinez-le avant les champs de
-charge utile propres à la route :
-
-| `poll_status` | État HTTP habituel | Signification |
-| --- | --- | --- |
-| `leased` | `200` | Le serveur a loué une tâche et `task` contient sa charge utile. |
-| `empty` | `200` | Aucune tâche correspondante n'était prête avant le retour. |
-| `throttled` | `200` | La file est visible, mais les limites d'admission des baux ou de distribution ont retenu une nouvelle tâche. |
-| `unavailable` | `503` ou `200` | Le serveur n'a pas pu coordonner sans risque un chemin d'interrogation et a renvoyé une indisponibilité typée plutôt qu'un résultat vide silencieux. |
-| `draining` | `409` | La cohorte inscrite du worker est en drainage ; le serveur refuse un nouveau bail et renvoie `reason: "worker_draining"`. |
+Lorsque `worker_protocol.server_capabilities.poll_status` vaut `true`, les réponses d'interrogation portent le champ `poll_status`, lisible par machine. Basez-vous d'abord sur ce champ, avant d'examiner les champs propres à chaque route. [État des réponses d'interrogation](./worker-protocol.md#poll-response-status) liste toutes les valeurs avec leur statut HTTP.
 
 ### Flags de comportement du SDK {#sdk-behavior-flags}
 

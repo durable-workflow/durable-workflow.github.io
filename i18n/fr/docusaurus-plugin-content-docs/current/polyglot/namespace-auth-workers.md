@@ -295,15 +295,9 @@ machine via `poll_status` lorsque le serveur annonce
 `worker_protocol.server_capabilities.poll_status = true` dans
 `GET /api/cluster/info`. Les routes d'interrogation des tâches de workflow,
 d'activité et de requête conservent ce champ même si `task` vaut `null`, pour
-que les runtimes worker puissent s'appuyer sur une interface stable :
-
-- `leased` : une tâche a été louée avec succès.
-- `empty` : aucune tâche n'était prête avant le retour de l'interrogation.
-- `throttled` : les limites d'admission de la file ont retenu une nouvelle tâche pour cette interrogation.
-- `unavailable` : le serveur n'a pas pu coordonner la file en toute sécurité
-  et a renvoyé un résultat typé d'indisponibilité plutôt que de prétendre la file vide.
-- `draining` : la cohorte build-id du worker est en drainage ; l'interrogation
-  échoue donc avec HTTP `409` et `reason: "worker_draining"` jusqu'à sa réactivation.
+que les runtimes worker puissent s'appuyer sur une interface stable.
+[État des réponses d'interrogation](./worker-protocol.md#poll-response-status)
+liste toutes les valeurs avec leur statut HTTP.
 
 ## Interface d'erreur {#error-surface}
 

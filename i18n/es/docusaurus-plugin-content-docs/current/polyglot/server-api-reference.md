@@ -535,15 +535,7 @@ Requiere rol worker y `X-Durable-Workflow-Protocol-Version: 1.20`. Los SDK usan 
 
 Los workers deben tratar ID de leases, intentos, ID de tareas y endpoints de latido como valores opacos emitidos por el servidor. Una lease obsoleta o un ID incorrecto devuelve un error de protocolo con nombre sin completar trabajo silenciosamente.
 
-Si `worker_protocol.server_capabilities.poll_status` es `true`, toda respuesta de sondeo de workflow, actividad y consulta incluye `poll_status` legible por máquinas. Utilízalo como primera decisión antes de inspeccionar campos específicos:
-
-| `poll_status` | Estado HTTP habitual | Significado |
-| --- | --- | --- |
-| `leased` | `200` | El servidor concedió una lease y `task` contiene la tarea. |
-| `empty` | `200` | No había tareas coincidentes listas antes de devolver el sondeo. |
-| `throttled` | `200` | La cola es visible, pero los límites de leases o despacho impidieron una tarea nueva. |
-| `unavailable` | `503` o `200` | No pudo coordinarse con seguridad el sondeo y se devuelve indisponibilidad tipada, sin simular una cola vacía. |
-| `draining` | `409` | La cohorte registrada está drenando; el servidor rechaza trabajo nuevo y devuelve `reason: "worker_draining"`. |
+Cuando `worker_protocol.server_capabilities.poll_status` es `true`, las respuestas de sondeo incluyen el campo legible por máquinas `poll_status`. Decide primero según este campo, antes de examinar los campos propios de cada ruta. [Estado de respuesta al sondeo](./worker-protocol.md#poll-response-status) enumera todos los valores con su estado HTTP.
 
 ### Flags de comportamiento del SDK {#sdk-behavior-flags}
 

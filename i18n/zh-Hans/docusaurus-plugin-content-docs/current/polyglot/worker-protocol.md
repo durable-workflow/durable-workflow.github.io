@@ -50,7 +50,7 @@ Worker 可以不再在每个响应中接收该对象。它在 Worker 平面请�
 发送可选命令字段前，读取以下字段：
 
 - `supported_workflow_task_commands`：工作流任务完成操作接受的命令类型。
-- `poll_status`：即使没有租用任务，轮询响应也携带机器可读状态，区分 `leased`、`empty`、`throttled` 和 `unavailable`，客户端无须从 `task: null` 推断队列状态。
+- `poll_status`：即使没有租用任务，轮询响应也携带机器可读状态，客户端无须从 `task: null` 推断队列状态。参见[轮询响应状态](#poll-response-status)。
 - `activity_retry_policy` 和 `activity_timeouts`：活动命令的重试及超时选项。
 - `worker_session_verbs` 和 `worker_sessions`：Worker 会话生命周期操作、活动命令字段、续期行为、故障检测和终态。Worker 会话运行时结构由 [`worker-sessions-runtime.schema.json`](/platform-protocol-specs/worker-sessions-runtime.schema.json)规定。
 - `child_workflow_retry_policy` 和 `child_workflow_timeouts`：子工作流重试及超时选项。
@@ -163,16 +163,7 @@ Native Server 接受 0 到 60 的 `timeout_seconds`。`0` 会立即返回。不�
 - 除非正在关闭，客户端收到空长轮询响应后应立即重试。
 - 传输层 HTTP 超时应设置为大于 60 秒，避免提前断开连接。
 
-每个 Worker 轮询响应都包含 `poll_status`：
-
-| 值 | 含义 |
-|------|---------|
-| `leased` | 服务器已将任务租给此 Worker。 |
-| `empty` | 短轮询或长轮询超时结束前，没有就绪的匹配任务。 |
-| `throttled` | 准入限制阻止服务器租用工作，即使队列中仍可能有就绪任务。 |
-| `unavailable` | 队列或匹配路径暂时不可用，Worker 应将其视为临时基础设施问题。 |
-
-先根据 `poll_status` 分支处理，再判断空轮询是否意味着空闲容量。`task: null` 与 `poll_status: "throttled"` 表示背压，不表示没有工作。
+先根据 `poll_status` 分支处理，再判断空轮询是否意味着空闲容量。[轮询响应状态](#poll-response-status)列出了所有值。
 
 ```php
 use Workflow\V2\Support\WorkerProtocolVersion;
@@ -197,11 +188,19 @@ Worker 应先按 `poll_status` 分支处理，再对 `task` 做路由专用假�
 | `poll_status` | 常见 HTTP 状态 | 含义 |
 | --- | --- | --- |
 | `leased` | `200` | 服务器已租用工作，`task` 包含负载。 |
-| `empty` | `200` | 轮询返回前没有就绪的匹配任务。 |
-| `throttled` | `200` | 队列准入限制阻止本次轮询获取新租约。 |
-| `unavailable` | `503` 或 `200` | 服务器无法安全协调队列，返回类型化的不可用结果。 |
-| `draining` | `409` | Worker 的构建 ID 群组正在排空，服务器拒绝租用新工作，返回 `reason: "worker_draining"`。 |
+| `empty` | `200` | 轮询返回前没有匹配的就绪任务。队列的派发暂停期间，活动轮询也返回此值。 |
+| `task_queue_changed` | `200` | 仅适用于注册时带有 `cross_kind_poll_wake` 能力的 Worker：队列中有其他工作到达。请重新轮询每种任务。 |
+| `workflow_task_pending` | `200` | 仅限查询任务轮询。必须先处理该运行的一个工作流任务，才能处理查询。请轮询工作流任务。 |
+| `workflow_task_leased` | `200` | 仅限查询任务轮询。某个 Worker 正在处理该运行的工作流任务，查询正在等待它完成。请再次轮询。 |
 | `stale_worker_registration` | `200` | Worker 的注册已被替换，或 Worker 失联时间过长。参见 [Worker 心跳](#worker-heartbeats)。 |
+| `no_workflow_capability` | `200` | 工作流轮询同时请求了更新验证任务，但该 Worker 没有注册任何工作流类型。 |
+| `draining` | `409` | Worker 的构建 ID 群组正在排空，服务器拒绝租用新工作，返回 `reason: "worker_draining"`。 |
+| `conflict` | `409` | 该 `poll_request_id` 已用于其他种类的任务。详情见 `reason`。 |
+| `unsupported` | `409` | 轮询请求了更新验证任务，但该 Worker 没有注册此能力。 |
+| `long_poll_capacity_exhausted` | `429` | Server 保持等待的轮询数已达上限。请等待 `Retry-After` 指定的时间，然后再次轮询。 |
+| `storage_pressure`, `storage_admission_unavailable` | `503` | Server 的存储空间紧张，或其状态未知。请等待 `retry_after_seconds`，然后使用相同的 `poll_request_id` 再次轮询。 |
+
+其他拒绝响应可能不带 `poll_status`，例如 `worker_not_registered` 或 `backend_unavailable`。此时请根据 `reason` 分支处理。
 
 ### 完成、心跳和失败请求 {#completion-heartbeat-and-fail-requests}
 
