@@ -117,7 +117,6 @@ Die CI der Dokumentationswebsite erzwingt folgende maschinelle Prüfungen:
 | format_known | Jedes verfügbare Artefakt lässt sich als sein deklariertes Format einlesen. |
 | public_spec_references_resolve | Jede verfügbare spec_url ist eine HTTPS-URL im öffentlichen Namespace für Protokollspezifikationen und führt zu einem ausgelieferten Artefakt mit einer zu spec_id passenden Identität. |
 | repository_local_authority_fields_rejected | Veröffentlichte Einträge enthalten keine repositorylokalen Pfade, Implementierungssymbole, Testreferenzen oder veralteten Autoritätsfelder. |
-| workflow_package_mirror_aligned | Der öffentliche Katalog stimmt mit dem im Workflow-Paket enthaltenen Katalog überein, sofern diese Veröffentlichungseingabe verfügbar ist. |
 | server_owned_spec_mirrors_aligned | Veröffentlichte Artefakte unter Server-Verantwortung stimmen mit den Spiegeln im verantwortlichen Repository überein, sofern diese Eingaben verfügbar sind. |
 | diagnostic_provenance_complete | Die ausschließlich zur Validierung verwendeten Herkunftsnachweise decken jeden Katalogeintrag und jede Objektfamilie ab. |
 | object_family_metadata_declared | Katalogeinträge und veröffentlichte Dokumente stimmen bei Namen und Verantwortlichen der Objektfamilien überein. |
@@ -127,7 +126,7 @@ Die CI der Dokumentationswebsite erzwingt folgende maschinelle Prüfungen:
 
 Die maschinelle Prüfung lädt den öffentlichen JSON-Katalog, validiert sein Vokabular und sichere Verbraucherreferenzen, liest ausgelieferte Spezifikationen ein, prüft Metadaten zu Objektfamilien und eingebetteten Schemas und vergleicht Paketspiegel, sofern verfügbar. Nach dem Erzeugen der Website und Modellbündel vergleicht eine semantische Prüfung die gerenderten Katalogwerte mit derselben maßgeblichen JSON-Quelle. Dokumentationsprosa und Überschriftentexte sind nicht Teil des Vergleichs.
 
-Wenn sich der Vertrag ändert, aktualisieren Sie gemeinsam den im Workflow-Paket enthaltenen Katalog, diesen öffentlichen JSON-Spiegel und die betroffenen veröffentlichten Spezifikationsartefakte. Menschliche Prüfung bestätigt, dass die erklärende Prosa nützlich bleibt, ohne sie als maschinell maßgeblich zu behandeln.
+Wenn sich der Vertrag ändert, kopieren Sie die Spezifikationsdateien des Servers auf diese Website, und aktualisieren Sie zusammen mit ihnen den öffentlichen JSON-Katalog. Menschliche Prüfung bestätigt, dass die erklärende Prosa nützlich bleibt, ohne sie als maschinell maßgeblich zu behandeln.
 
 Die Tests, die einen Server oder ein SDK prüfen, liegen im [Ordner
 `conformance`](https://github.com/durable-workflow/.github/tree/main/conformance)

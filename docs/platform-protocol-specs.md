@@ -143,7 +143,6 @@ Docs-site CI enforces the following machine checks:
 | format_known | Every available artifact parses as its declared format. |
 | public_spec_references_resolve | Every available spec_url is an HTTPS URL in the public protocol-spec namespace and resolves to a shipped artifact whose identity matches spec_id. |
 | repository_local_authority_fields_rejected | Published entries contain no repository-local paths, implementation symbols, test references, or legacy authority fields. |
-| workflow_package_mirror_aligned | The public catalog matches the packaged Workflow catalog when that release input is available. |
 | server_owned_spec_mirrors_aligned | Server-owned published artifacts match owner-repository mirrors when those inputs are available. |
 | diagnostic_provenance_complete | Validation-only provenance covers every catalog entry and object family. |
 | object_family_metadata_declared | Catalog entries and published documents agree on object-family names and owners. |
@@ -158,8 +157,8 @@ After the site and model bundles are generated, a semantic check compares their
 rendered catalog values to that same JSON authority. Documentation prose and
 heading text are not part of the comparison.
 
-When the contract changes, update the packaged Workflow catalog, this public
-JSON mirror, and affected published specification artifacts together. Human
+When the contract changes, copy the Server's specification files to this site
+and update the public JSON catalog together with them. Human
 review confirms that explanatory prose remains useful without treating it as
 machine authority.
 

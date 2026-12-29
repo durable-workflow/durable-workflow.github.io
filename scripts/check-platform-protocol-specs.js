@@ -2,11 +2,8 @@
 //
 // Release-check gate for the platform protocol-spec catalog.
 //
-// `static/platform-protocol-specs.json` is the machine-readable mirror of
-// the platform-wide normative protocol-spec catalog that
-// `Workflow\V2\Support\PlatformProtocolSpecs` emits and the standalone
-// server re-exports under `platform_protocol_specs` in
-// `GET /api/cluster/info`. The catalog is the single source of truth for
+// `static/platform-protocol-specs.json` is the platform-wide protocol-spec
+// catalog, and this site owns it. The catalog is the single source of truth for
 // which surfaces have a published machine-readable spec, what format
 // (OpenAPI / JSON Schema / AsyncAPI) the spec uses, which repository
 // owns it, and which public URL consumers can resolve.
@@ -15,9 +12,6 @@
 //
 // 1. `static/platform-protocol-specs.json` is well-formed and advertises
 //    the expected schema id, version, and authority URL. When the
-//    workflow repo is available beside this docs checkout (or via
-//    WORKFLOW_REPO_PATH), the static mirror must also be byte-equivalent
-//    to `workflow/resources/platform-protocol-specs.json`. When the
 //    server repo is available beside this docs checkout (or via
 //    SERVER_REPO_PATH), server-owned OpenAPI / AsyncAPI / JSON Schema
 //    files must also be byte-equivalent to the server's checked-in
@@ -146,7 +140,6 @@ const REQUIRED_RELEASE_GATES = [
   'format_known',
   'public_spec_references_resolve',
   'repository_local_authority_fields_rejected',
-  'workflow_package_mirror_aligned',
   'server_owned_spec_mirrors_aligned',
   'diagnostic_provenance_complete',
   'object_family_metadata_declared',
@@ -466,47 +459,6 @@ function assertReleaseCheckDescribesMachineValidation(catalog) {
           `surviving check: ${requiredClaim}.`,
       );
     }
-  }
-}
-
-function workflowCatalogMirrorPath() {
-  const configuredWorkflowRepo = process.env.WORKFLOW_REPO_PATH;
-  if (configuredWorkflowRepo) {
-    return path.join(configuredWorkflowRepo, 'resources', 'platform-protocol-specs.json');
-  }
-
-  const siblingWorkflowCatalogPath = path.join(
-    repoRoot,
-    '..',
-    'workflow',
-    'resources',
-    'platform-protocol-specs.json',
-  );
-
-  return fs.existsSync(siblingWorkflowCatalogPath) ? siblingWorkflowCatalogPath : null;
-}
-
-function assertWorkflowCatalogMirrorMatchesWhenAvailable() {
-  const workflowCatalogPath = workflowCatalogMirrorPath();
-  if (workflowCatalogPath === null) {
-    return;
-  }
-
-  if (!fs.existsSync(workflowCatalogPath)) {
-    throw new Error(
-      `WORKFLOW_REPO_PATH was set, but the workflow platform protocol-spec ` +
-        `catalog mirror does not exist at ${workflowCatalogPath}.`,
-    );
-  }
-
-  const docsCatalog = read(catalogPath);
-  const workflowCatalog = read(workflowCatalogPath);
-  if (docsCatalog !== workflowCatalog) {
-    throw new Error(
-      `static/platform-protocol-specs.json must be byte-equivalent to ` +
-        `${workflowCatalogPath}. Update the docs-site mirror and the ` +
-        `workflow package mirror in the same release change.`,
-    );
   }
 }
 
@@ -1044,7 +996,6 @@ function main() {
   assertCatalogDoesNotExposeRepositoryLocalAuthority(catalog);
   loadAndValidateProvenance(catalog);
   assertReleaseCheckDescribesMachineValidation(catalog);
-  assertWorkflowCatalogMirrorMatchesWhenAvailable();
   assertServerOwnedSpecMirrorsMatchWhenAvailable(catalog);
   assertCatalogEntriesAreWellFormed(catalog, surfaceFamilies);
   assertRelativeSpecReferencesResolve(
