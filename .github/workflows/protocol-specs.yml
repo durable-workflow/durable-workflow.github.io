@@ -33,11 +33,18 @@ jobs:
           sparse-checkout: resources
           sparse-checkout-cone-mode: true
 
-      - name: Check out the Native Server runtime source
+      # The site describes the released Server, so main can be ahead of it.
+      - name: Find the released Server
+        id: server
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "tag=$(gh api repos/durable-workflow/server/releases/latest --jq .tag_name)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the released Server
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
         with:
           repository: durable-workflow/server
-          ref: main
+          ref: ${{ steps.server.outputs.tag }}
           path: .server-authority
           persist-credentials: false
           sparse-checkout: |
@@ -54,7 +61,9 @@ jobs:
       - name: Check workflow contract mirrors match the workflow main branch
         run: node scripts/check-workflow-contract-mirrors.js .workflow-authority
 
-      - name: Check platform protocol specs
+      - name: Check platform protocol specs, also against the released Server's files
+        env:
+          SERVER_REPO_PATH: ${{ github.workspace }}/.server-authority
         run: node scripts/check-platform-protocol-specs.js
 
       - name: Test malformed platform protocol specs
@@ -69,5 +78,5 @@ jobs:
       - name: Test protocol reference check
         run: node scripts/check-protocol-references.test.js
 
-      - name: Check protocol references cover Native Server main
+      - name: Check protocol references cover the released Server
         run: node scripts/check-protocol-references.js --require-server
