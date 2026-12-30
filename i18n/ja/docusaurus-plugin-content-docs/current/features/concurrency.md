@@ -226,7 +226,7 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 | SDK | `cancel_remaining` | `settle` | Worker の設定 |
 | --- | --- | --- | --- |
 | Go | `workflow.ParallelWithOptions(ctx, workflow.ParallelOptions{FailurePolicy: workflow.ParallelCancelRemaining}, branches...)` | `workflow.ParallelSettled(ctx, branches...)`。メンバーごとに `workflow.ParallelOutcome` を返します | 不要です。Worker は Server が公開する各ポリシーを登録します。 |
-| PHP | `$context->all($calls, failurePolicy: 'cancel_remaining')` | `$context->all($calls, failurePolicy: 'settle')`。メンバーごとに `ParallelOutcome` を返します | Worker の `parallelGroupPolicies: [...]` |
+| PHP | `$context->all($calls, failurePolicy: 'cancel_remaining')` | `$context->all($calls, failurePolicy: 'settle')`。メンバーごとに `ParallelOutcome` を返します | 不要です。Worker は三つのポリシーをすべて登録します。 |
 | Python | `ctx.parallel(calls, on_failure="cancel_remaining")` | `ctx.parallel(calls, on_failure="settle")`。メンバーごとに `ParallelOutcome` を返します | Worker の `parallel_group_policies=[...]` |
 | Rust | `ctx.parallel_cancel_remaining(calls)` | `ctx.parallel_settled(calls)` | Worker の `.parallel_group_policies([...])` |
 | TypeScript | `ctx.all(members, { onFailure: 'cancel_remaining' })` | `ctx.allSettled(members)`。`PromiseSettledResult` の値を返します | 不要です。Worker は三つのポリシーをすべて登録します。 |

@@ -242,7 +242,7 @@ effectue un second appel est refusée avec `group_member_extra_call`. Consultez
 | SDK | `cancel_remaining` | `settle` | Configuration du worker |
 | --- | --- | --- | --- |
 | Go | `workflow.ParallelWithOptions(ctx, workflow.ParallelOptions{FailurePolicy: workflow.ParallelCancelRemaining}, branches...)` | `workflow.ParallelSettled(ctx, branches...)`, qui renvoie un `workflow.ParallelOutcome` par membre | Aucune. Le worker enregistre chaque politique que le Server annonce. |
-| PHP | `$context->all($calls, failurePolicy: 'cancel_remaining')` | `$context->all($calls, failurePolicy: 'settle')`, qui renvoie un `ParallelOutcome` par membre | `parallelGroupPolicies: [...]` sur le worker |
+| PHP | `$context->all($calls, failurePolicy: 'cancel_remaining')` | `$context->all($calls, failurePolicy: 'settle')`, qui renvoie un `ParallelOutcome` par membre | Aucune. Le worker enregistre les trois politiques. |
 | Python | `ctx.parallel(calls, on_failure="cancel_remaining")` | `ctx.parallel(calls, on_failure="settle")`, qui renvoie un `ParallelOutcome` par membre | `parallel_group_policies=[...]` sur le worker |
 | Rust | `ctx.parallel_cancel_remaining(calls)` | `ctx.parallel_settled(calls)` | `.parallel_group_policies([...])` sur le worker |
 | TypeScript | `ctx.all(members, { onFailure: 'cancel_remaining' })` | `ctx.allSettled(members)`, qui renvoie des valeurs `PromiseSettledResult` | Aucune. Le worker enregistre les trois politiques. |
