@@ -239,7 +239,7 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 | SDK | `cancel_remaining` | `settle` | Налаштування worker |
 | --- | --- | --- | --- |
 | Go | `workflow.ParallelWithOptions(ctx, workflow.ParallelOptions{FailurePolicy: workflow.ParallelCancelRemaining}, branches...)` | `workflow.ParallelSettled(ctx, branches...)`, що повертає `workflow.ParallelOutcome` для кожного учасника | Не потрібне. Worker реєструє кожну політику, яку оголошує Server. |
-| PHP | `$context->all($calls, failurePolicy: 'cancel_remaining')` | `$context->all($calls, failurePolicy: 'settle')`, що повертає `ParallelOutcome` для кожного учасника | `parallelGroupPolicies: [...]` на worker |
+| PHP | `$context->all($calls, failurePolicy: 'cancel_remaining')` | `$context->all($calls, failurePolicy: 'settle')`, що повертає `ParallelOutcome` для кожного учасника | Не потрібне. Worker реєструє всі три політики. |
 | Python | `ctx.parallel(calls, on_failure="cancel_remaining")` | `ctx.parallel(calls, on_failure="settle")`, що повертає `ParallelOutcome` для кожного учасника | `parallel_group_policies=[...]` на worker |
 | Rust | `ctx.parallel_cancel_remaining(calls)` | `ctx.parallel_settled(calls)` | `.parallel_group_policies([...])` на worker |
 | TypeScript | `ctx.all(members, { onFailure: 'cancel_remaining' })` | `ctx.allSettled(members)`, що повертає значення `PromiseSettledResult` | Не потрібне. Worker реєструє всі три політики. |
