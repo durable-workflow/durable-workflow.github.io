@@ -151,17 +151,14 @@ final class CheckAddressWorkflow
 
 Jeder PHP-Worker unterstützt lokale Aktivitäten; eine Aktivierung ist nicht
 nötig. `localActivity()` akzeptiert `retry_policy`, `start_to_close_timeout`,
-`schedule_to_close_timeout` und `heartbeat_timeout` und wirft für jede andere
-Option `InvalidArgumentException`. Ein Worker, der mit
-`activityProcesses: true` und `enablePreparedLocalActivities: true`
-erstellt wurde, nutzt den vorbereiteten Pfad, der auch eine
-`cancellation_policy` erlaubt. Schalten Sie diese Option nur ein oder aus, wenn kein Lauf offen ist.
+`schedule_to_close_timeout`, `heartbeat_timeout` und `cancellation_policy` und
+wirft für jede andere Option `InvalidArgumentException`.
 
-**Ohne `enablePreparedLocalActivities` kann in einem offenen Abbruchbereich keine lokale Aktivität
-laufen.** Der Lauf bleibt dort
-stehen. Verwenden Sie stattdessen eine normale Aktivität, oder führen Sie die lokale nach dem
-Bereich aus. In einem abgebrochenen Bereich kann ein Aufräumen eine enthalten, in einem
-[Abbruchschutz](./cancel-and-terminate.md#shield).
+Eine lokale Aktivität kann auch in einem Abbruchbereich und in einer Gruppe
+laufen, aber nicht in einem Rennen. In derselben Gruppe laufen lokale
+Aktivitäten nacheinander. Siehe
+[Run a local activity in a group or a scope](https://php.durable-workflow.com/build/workflows-activities/#run-a-local-activity-in-a-group-or-a-scope)
+in der Dokumentation des PHP-SDK.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -312,7 +309,8 @@ und wiederholt, wenn noch Versuche übrig sind.
 
 - **Go:** Lokale Aktivitäten laufen auch in Abbruchbereichen und
   parallelen Gruppen.
-- **PHP:** `enablePreparedLocalActivities` schaltet den vorbereiteten Pfad ein.
+- **PHP:** Lokale Aktivitäten laufen auch in Abbruchbereichen und Gruppen, aber
+  nicht in Rennen.
 - **TypeScript:** Lokale Aktivitäten laufen im Wurzelbereich, außerhalb von
   Kombinatoren.
 

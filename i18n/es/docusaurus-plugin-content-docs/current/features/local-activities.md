@@ -149,18 +149,15 @@ final class CheckAddressWorkflow
 
 Todos los workers de PHP soportan actividades locales; no hace falta
 habilitarlas. `localActivity()` acepta `retry_policy`,
-`start_to_close_timeout`, `schedule_to_close_timeout` y `heartbeat_timeout`, y
-lanza `InvalidArgumentException` ante cualquier otra opción. Un worker
-construido con `activityProcesses: true` y
-`enablePreparedLocalActivities: true` usa la ruta preparada, que también admite
-una `cancellation_policy`. Activa o desactiva esa opción solo cuando no haya ninguna ejecución
-abierta.
+`start_to_close_timeout`, `schedule_to_close_timeout`, `heartbeat_timeout` y
+`cancellation_policy`, y lanza `InvalidArgumentException` ante cualquier otra
+opción.
 
-**Sin `enablePreparedLocalActivities`, una actividad local no puede ejecutarse en un ámbito de
-cancelación abierto.** La ejecución se
-queda parada ahí. Usa una actividad normal en su lugar, o ejecuta la local después del
-ámbito. Dentro de un ámbito cancelado, una limpieza puede tener una en un
-[escudo](./cancel-and-terminate.md#shield).
+Una actividad local también puede ejecutarse en un ámbito de cancelación y en un
+grupo, pero no en una carrera. En un mismo grupo, las actividades locales se
+ejecutan una tras otra. Consulta
+[Run a local activity in a group or a scope](https://php.durable-workflow.com/build/workflows-activities/#run-a-local-activity-in-a-group-or-a-scope)
+en la documentación del SDK de PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -309,7 +306,8 @@ intentos.
 
 - **Go:** las actividades locales también se ejecutan en ámbitos de cancelación
   y grupos paralelos.
-- **PHP:** `enablePreparedLocalActivities` activa la ruta preparada.
+- **PHP:** las actividades locales también se ejecutan en ámbitos de cancelación
+  y grupos, pero no en carreras.
 - **TypeScript:** las actividades locales se ejecutan en el ámbito raíz, fuera
   de los combinadores.
 

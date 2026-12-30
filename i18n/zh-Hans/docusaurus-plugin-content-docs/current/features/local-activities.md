@@ -126,11 +126,11 @@ final class CheckAddressWorkflow
 
 每个 PHP Worker 都支持本地活动，无需选择启用。
 `localActivity()` 接受 `retry_policy`、`start_to_close_timeout`、
-`schedule_to_close_timeout` 和 `heartbeat_timeout`，对任何其他选项都会抛出
-`InvalidArgumentException`。以 `activityProcesses: true` 和
-`enablePreparedLocalActivities: true` 构造的 Worker 使用预备路径，该路径还允许设置 `cancellation_policy`。只有在没有打开的运行时，才能开启或关闭该选项。
+`schedule_to_close_timeout`、`heartbeat_timeout` 和 `cancellation_policy`，对任何其他选项都会抛出
+`InvalidArgumentException`。
 
-**未开启 `enablePreparedLocalActivities` 时，本地活动不能在打开的取消作用域中运行。** 运行会停在那里。请改用普通活动，或者在作用域之后运行本地活动。在已取消的作用域内，清理可以在[屏蔽](./cancel-and-terminate.md#shield)中使用本地活动。
+本地活动也可以在取消作用域和组中运行，但不能在竞速中运行。在同一个组中，本地活动依次运行。参见 PHP SDK 文档中的
+[Run a local activity in a group or a scope](https://php.durable-workflow.com/build/workflows-activities/#run-a-local-activity-in-a-group-or-a-scope)。
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -260,7 +260,7 @@ SDK 的普通活动失败到达工作流代码，与排队活动相同；参见
 <SdkSupport features="local_activities" />
 
 - **Go**：本地活动也可在取消作用域和并行组中运行。
-- **PHP**：`enablePreparedLocalActivities` 会开启预备路径。
+- **PHP**：本地活动也可在取消作用域和组中运行，但不能在竞速中运行。
 - **TypeScript**：本地活动在根作用域中、组合器之外运行。
 
 何时使用本地活动，参见[选择哪种活动](../defining-workflows/activities.md#choosing-a-primitive)。

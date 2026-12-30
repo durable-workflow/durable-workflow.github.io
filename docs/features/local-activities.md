@@ -142,16 +142,13 @@ final class CheckAddressWorkflow
 
 Every PHP worker supports local activities; no opt-in is needed.
 `localActivity()` accepts `retry_policy`, `start_to_close_timeout`,
-`schedule_to_close_timeout` and `heartbeat_timeout`, and throws
-`InvalidArgumentException` for any other option. A worker constructed with
-`activityProcesses: true` and `enablePreparedLocalActivities: true`
-uses the prepared path, which also allows a `cancellation_policy`.
-Switch that option on or off only when no run is open.
+`schedule_to_close_timeout`, `heartbeat_timeout` and `cancellation_policy`, and
+throws `InvalidArgumentException` for any other option.
 
-**Without `enablePreparedLocalActivities`, a local activity can't run in an open cancellation
-scope.** The run stands still there. Use a
-normal activity instead, or run the local activity after the scope. Inside a cancelled scope, a
-cleanup can have one in a [shield](./cancel-and-terminate.md#shield).
+A local activity can also run in a cancellation scope and in a group, but not in
+a race. In the same group, local activities run one after the other. See
+[Run a local activity in a group or a scope](https://php.durable-workflow.com/build/workflows-activities/#run-a-local-activity-in-a-group-or-a-scope)
+in the PHP SDK documentation.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -293,7 +290,7 @@ as interrupted once its lease runs out, and retried if attempts remain.
 <SdkSupport features="local_activities" />
 
 - **Go:** local activities also run in cancellation scopes and parallel groups.
-- **PHP:** `enablePreparedLocalActivities` turns on the prepared path.
+- **PHP:** local activities also run in cancellation scopes and groups, but not in races.
 - **TypeScript:** local activities run in the root scope, outside combinators.
 
 See [Which kind of activity](../defining-workflows/activities.md#choosing-a-primitive)

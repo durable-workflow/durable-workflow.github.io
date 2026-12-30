@@ -135,11 +135,10 @@ final class CheckAddressWorkflow
 
 すべての PHP Worker がローカルアクティビティに対応しており、オプトインは不要です。
 `localActivity()` は `retry_policy`、`start_to_close_timeout`、`schedule_to_close_timeout`、
-`heartbeat_timeout` を受け付け、それ以外のオプションには `InvalidArgumentException` を投げます。
-`activityProcesses: true` と `enablePreparedLocalActivities: true` を指定して構築した
-Worker は準備済みパスを使い、このパスでは `cancellation_policy` も指定できます。このオプションの有効と無効は、開いている実行がないときにだけ切り替えてください。
+`heartbeat_timeout`、`cancellation_policy` を受け付け、それ以外のオプションには
+`InvalidArgumentException` を投げます。
 
-**`enablePreparedLocalActivities` を指定しない場合、開いているキャンセルスコープの中ではローカルアクティビティを実行できません。** 実行はそこで止まったままになります。代わりに通常のアクティビティを使うか、ローカルアクティビティをスコープの後で実行してください。キャンセルされたスコープの中では、クリーンアップを[シールド](./cancel-and-terminate.md#shield)に入れれば使えます。
+ローカルアクティビティはキャンセルスコープとグループの中でも実行できますが、競争の中では実行できません。同じグループの中では、ローカルアクティビティは一つずつ順に実行されます。PHP SDK ドキュメントの[Run a local activity in a group or a scope](https://php.durable-workflow.com/build/workflows-activities/#run-a-local-activity-in-a-group-or-a-scope)を参照してください。
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -275,7 +274,7 @@ Worker は、ワークフロータスクを保持している間に各試行を�
 
 - **Go**：キャンセルスコープと並列グループの中でもローカルアクティビティを
   実行できます。
-- **PHP**：`enablePreparedLocalActivities` で準備済みパスを有効にします。
+- **PHP**：キャンセルスコープとグループの中でもローカルアクティビティを実行できますが、競争の中では実行できません。
 - **TypeScript**：ローカルアクティビティは、ルートスコープの中、コンビネーターの外側で実行されます。
 
 ローカルアクティビティを使う場面については、[どの種類のアクティビティを使うか](../defining-workflows/activities.md#choosing-a-primitive)を
