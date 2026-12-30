@@ -151,18 +151,15 @@ final class CheckAddressWorkflow
 
 Tous les workers PHP prennent en charge les activités locales ; aucune
 activation n’est nécessaire. `localActivity()` accepte `retry_policy`,
-`start_to_close_timeout`, `schedule_to_close_timeout` et `heartbeat_timeout`,
-et lève `InvalidArgumentException` pour toute autre option. Un worker
-construit avec `activityProcesses: true` et
-`enablePreparedLocalActivities: true` utilise le chemin préparé, qui autorise
-aussi une `cancellation_policy`. N'activez ou ne désactivez cette option que lorsqu'aucune
-exécution n'est ouverte.
+`start_to_close_timeout`, `schedule_to_close_timeout`, `heartbeat_timeout` et
+`cancellation_policy`, et lève `InvalidArgumentException` pour toute autre
+option.
 
-**Sans `enablePreparedLocalActivities`, une activité locale ne peut pas s'exécuter dans une portée
-d'annulation ouverte.** L'exécution y
-reste arrêtée. Utilisez plutôt une activité normale, ou exécutez l'activité locale après la
-portée. Dans une portée annulée, un nettoyage peut en contenir une, dans un
-[bouclier](./cancel-and-terminate.md#shield).
+Une activité locale peut aussi s’exécuter dans une portée d’annulation et dans un
+groupe, mais pas dans une course. Dans un même groupe, les activités locales
+s’exécutent l’une après l’autre. Consultez
+[Run a local activity in a group or a scope](https://php.durable-workflow.com/build/workflows-activities/#run-a-local-activity-in-a-group-or-a-scope)
+dans la documentation du SDK PHP.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -312,7 +309,8 @@ reste des tentatives.
 
 - **Go :** les activités locales s’exécutent aussi dans les portées d’annulation
   et les groupes parallèles.
-- **PHP :** `enablePreparedLocalActivities` active le chemin préparé.
+- **PHP :** les activités locales s’exécutent aussi dans les portées d’annulation
+  et les groupes, mais pas dans les courses.
 - **TypeScript :** les activités locales s’exécutent dans la portée racine, en
   dehors des combinateurs.
 

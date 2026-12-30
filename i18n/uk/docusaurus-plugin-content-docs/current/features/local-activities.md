@@ -148,16 +148,13 @@ final class CheckAddressWorkflow
 
 Кожен PHP worker підтримує локальні activity; вмикати нічого не потрібно.
 `localActivity()` приймає `retry_policy`, `start_to_close_timeout`,
-`schedule_to_close_timeout` і `heartbeat_timeout` та викидає
-`InvalidArgumentException` для будь-якого іншого параметра. Worker, створений
-з `activityProcesses: true` і `enablePreparedLocalActivities: true`,
-використовує підготовлений шлях, який також дозволяє `cancellation_policy`.
-Вмикайте або вимикайте цей параметр, лише коли немає відкритих run.
+`schedule_to_close_timeout`, `heartbeat_timeout` і `cancellation_policy` та
+викидає `InvalidArgumentException` для будь-якого іншого параметра.
 
-**Без `enablePreparedLocalActivities` локальна activity не може виконуватися у відкритій області
-скасування.** Run там зупиняється.
-Використовуйте натомість звичайну activity або виконайте локальну після області. У скасованій
-області очищення може мати локальну в [щиті](./cancel-and-terminate.md#shield).
+Локальна activity може виконуватися також в області скасування та в групі, але не
+в перегонах. В одній групі локальні activity виконуються одна за одною. Див.
+[Run a local activity in a group or a scope](https://php.durable-workflow.com/build/workflows-activities/#run-a-local-activity-in-a-group-or-a-scope)
+у документації PHP SDK.
 
 </TabItem>
 <TabItem value="python" label="Python">
@@ -304,7 +301,8 @@ activity. На це він має [стільки ж часу](../deployment.md#
 
 - **Go:** локальні activity виконуються також в областях
   скасування й паралельних групах.
-- **PHP:** `enablePreparedLocalActivities` вмикає підготовлений шлях.
+- **PHP:** локальні activity виконуються також в областях скасування й групах, але
+  не в перегонах.
 - **TypeScript:** локальні activity виконуються в кореневій області, поза
   комбінаторами.
 
