@@ -229,7 +229,7 @@ Sticky 実行には Server イメージ専用の環境変数はありません�
 
 | 変数 | 既定値 | 用途 |
 | --- | --- | --- |
-| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `10000` | continue-as-new を推奨する履歴イベント数。 |
+| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `5000` | continue-as-new を推奨する履歴イベント数。 |
 | `DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` | `5242880` | continue-as-new を推奨する、シリアライズ済み履歴のバイト数。 |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY` | 未設定 | 履歴エクスポートの認証に使用する任意の HMAC キー。 |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` | 未設定 | 署名付き履歴エクスポートと一緒に記録するキー識別子。 |

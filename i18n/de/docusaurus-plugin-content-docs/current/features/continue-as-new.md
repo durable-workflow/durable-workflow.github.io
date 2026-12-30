@@ -246,14 +246,14 @@ Aufräumen. Große Historien machen außerdem das
 Laden und erneute Abspielen jedes Workflow-Tasks langsamer.
 
 Die Laufdetails melden `history_event_count`, `history_size_bytes`,
-`history_fan_out` und `history_budget_pressure`. Der Druck wird bei 8.000
+`history_fan_out` und `history_budget_pressure`. Der Druck wird bei 4.000
 Ereignissen, 4 MiB Historie oder einem Fan-out von 160 zu `approaching`, und
-Continue-as-new wird bei 10.000 Ereignissen, 5 MiB oder einem Fan-out von 200
+Continue-as-new wird bei 5.000 Ereignissen, 5 MiB oder einem Fan-out von 200
 empfohlen, je nachdem, was zuerst eintritt. Waterline markiert Läufe unter
 Druck.
 
-Die Empfehlung des Servers kommt bei denselben 10.000 Ereignissen, und das ist zu
-spät. Gehen Sie vor wie in den Beispielen: Zählen Sie im Workflow-Code und setzen
+Die Empfehlung des Servers ist nur ein Hinweis: Fortgesetzt wird der Lauf erst durch
+Ihren Workflow-Code. Gehen Sie vor wie in den Beispielen: Zählen Sie im Workflow-Code und setzen
 Sie nach einer festen Anzahl fort, die so gewählt ist, dass ein Lauf deutlich
 unter 10.000 Ereignissen bleibt.
 

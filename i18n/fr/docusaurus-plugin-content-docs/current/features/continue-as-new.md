@@ -246,13 +246,13 @@ lente à charger et à rejouer.
 
 Le détail d’une exécution indique `history_event_count`,
 `history_size_bytes`, `history_fan_out` et `history_budget_pressure`. La
-pression passe à `approaching` à 8 000 événements, 4 Mio d’historique ou un
-fan-out de 160, et continue-as-new est recommandé à 10 000 événements, 5 Mio
+pression passe à `approaching` à 4 000 événements, 4 Mio d’historique ou un
+fan-out de 160, et continue-as-new est recommandé à 5 000 événements, 5 Mio
 ou un fan-out de 200, selon le premier seuil atteint. Waterline signale les
 exécutions sous pression.
 
-La recommandation du Server arrive à ces mêmes 10 000 événements, ce qui est trop
-tard. Faites comme dans les exemples : comptez dans le code de workflow et
+La recommandation du Server n’est qu’une information : l’exécution ne continue comme
+nouvelle que si votre code de workflow le fait. Faites comme dans les exemples : comptez dans le code de workflow et
 continuez après un nombre fixe, choisi pour qu’une exécution reste bien en dessous
 de 10 000 événements.
 

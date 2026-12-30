@@ -311,7 +311,7 @@ Cluster info повертає цей бюджет як `limits.max_workflow_task
 
 | Змінна | Стандартне значення | Призначення |
 | --- | --- | --- |
-| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `10000` | Кількість подій історії, за якої рекомендовано continue-as-new. |
+| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `5000` | Кількість подій історії, за якої рекомендовано continue-as-new. |
 | `DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` | `5242880` | Розмір серіалізованої історії у bytes, за якого рекомендовано continue-as-new. |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY` | не задано | Необов'язковий ключ HMAC для автентифікації архівів експорту історії. |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` | не задано | Ідентифікатор ключа, записаний поруч із підписаними exports історії. |

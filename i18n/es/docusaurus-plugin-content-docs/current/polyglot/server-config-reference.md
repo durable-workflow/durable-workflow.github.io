@@ -240,7 +240,7 @@ Estos ajustes del motor de workflows usan el prefijo `DW_V2_*`.
 
 | Variable | Valor predeterminado | Propósito |
 | --- | --- | --- |
-| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `10000` | Número de eventos de historial a partir del que se recomienda continue-as-new. |
+| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `5000` | Número de eventos de historial a partir del que se recomienda continue-as-new. |
 | `DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` | `5242880` | Bytes del historial serializado a partir de los que se recomienda continue-as-new. |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY` | sin definir | Clave HMAC opcional para autenticar los archivos de exportación del historial. |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` | sin definir | Identificador de clave registrado junto con las exportaciones firmadas del historial. |

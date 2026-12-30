@@ -117,7 +117,6 @@ experimental_any_release 仅适用于明确标记为实验性的规范，允许�
 | format_known | 每个可用产物都能按照其声明的格式解析。 |
 | public_spec_references_resolve | 每个可用 spec_url 都是公开协议规范命名空间中的 HTTPS URL，并可解析到随发行交付且身份与 spec_id 匹配的产物。 |
 | repository_local_authority_fields_rejected | 已发布条目不含仓库本地路径、实现符号、测试引用或旧版权威字段。 |
-| workflow_package_mirror_aligned | 当相应发布输入可用时，公开目录与 Workflow 软件包内目录一致。 |
 | server_owned_spec_mirrors_aligned | 当所属仓库输入可用时，Server 所属的已发布产物与所属仓库镜像一致。 |
 | diagnostic_provenance_complete | 仅用于验证的来源信息覆盖每个目录条目和对象族。 |
 | object_family_metadata_declared | 目录条目和已发布文档对对象族名称及所属方的声明一致。 |
@@ -127,6 +126,6 @@ experimental_any_release 仅适用于明确标记为实验性的规范，允许�
 
 机器检查加载公开 JSON 目录，验证其词汇表和对使用方安全的引用，解析随发行交付的规范，检查对象族和嵌入 schema 元数据，并在软件包镜像可用时比较它们。站点和模型包生成后，语义检查将其渲染的目录值与同一个 JSON 权威来源比较。文档正文和标题文字不参与比较。
 
-契约变更时，一起更新 Workflow 软件包内目录、此公开 JSON 镜像以及受影响的已发布规范产物。人工审查确认解释性正文仍然有用，但不将其当作机器权威来源。
+契约变更时，请将 Server 的规范文件复制到本站点，并同时更新公开的 JSON 目录。人工审查确认解释性正文仍然有用，但不将其当作机器权威来源。
 
 用于检查 Server 或 SDK 的测试位于项目共享仓库的 [`conformance` 文件夹](https://github.com/durable-workflow/.github/tree/main/conformance)中。

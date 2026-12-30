@@ -33,10 +33,10 @@ beschriebenen festen Obergrenzen.
 
 Ein Lauf bleibt bei 10.000 Ereignissen in der Historie stehen: Danach lässt er
 sich nur noch abbrechen oder mit `terminate` beenden, und es läuft kein Aufräumen. Der Server empfiehlt
-[Continue-as-new](../features/continue-as-new.md) bei derselben Zahl
+[Continue-as-new](../features/continue-as-new.md) bei 5.000 Ereignissen
 (`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) oder bei 5 MiB Historie
-(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Setzen Sie früher fort, nach einer
-festen Zahl von Schritten; siehe
+(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Am besten setzen Sie nach einer
+festen Zahl von Schritten fort; siehe
 [Historienbudget](../features/continue-as-new.md#history-budget).
 
 ## Durchsetzung {#enforcement}

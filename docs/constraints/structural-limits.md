@@ -31,9 +31,9 @@ A value of `0` or below turns that limit off. Memo and search attributes also ha
 the fixed caps below.
 
 A run stops at 10,000 history events: after that you can only cancel or terminate
-it, and no cleanup runs. The Server recommends [continue-as-new](../features/continue-as-new.md) at the same
-number (`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) or at 5 MiB of history
-(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Continue earlier, after a fixed
+it, and no cleanup runs. The Server recommends [continue-as-new](../features/continue-as-new.md) at 5,000
+events (`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) or at 5 MiB of history
+(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). It's best to continue after a fixed
 number of steps; see [History budget](../features/continue-as-new.md#history-budget).
 
 ## Enforcement {#enforcement}
