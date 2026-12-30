@@ -117,7 +117,6 @@ experimental_any_release は、実験的であると明示した仕様にだけ�
 | format_known | 利用可能な各成果物を宣言された形式として解析できる。 |
 | public_spec_references_resolve | 利用可能な各 spec_url が公開プロトコル仕様の名前空間内の HTTPS URL であり、spec_id と一致する識別情報を持つ配布済み成果物に解決する。 |
 | repository_local_authority_fields_rejected | 公開エントリに、リポジトリ内のパス、実装シンボル、テスト参照、古い規範フィールドが含まれない。 |
-| workflow_package_mirror_aligned | 当該リリース入力が利用できる場合、公開カタログがパッケージ化された Workflow カタログと一致する。 |
 | server_owned_spec_mirrors_aligned | 入力が利用できる場合、Server 所有の公開成果物が担当リポジトリのミラーと一致する。 |
 | diagnostic_provenance_complete | 検証専用の由来情報が、全カタログエントリとオブジェクト分類を網羅する。 |
 | object_family_metadata_declared | カタログエントリと公開ドキュメントで、オブジェクト分類名と担当が一致する。 |
@@ -127,6 +126,6 @@ experimental_any_release は、実験的であると明示した仕様にだけ�
 
 機械チェックは公開 JSON カタログを読み込み、語彙と利用者に安全な参照を検証し、配布済み仕様を解析し、オブジェクト分類と埋め込みスキーマのメタデータを確認し、利用可能な場合はパッケージミラーを比較します。サイトとモデル用バンドルの生成後、意味に基づくチェックが、描画されたカタログ値を同じ JSON の規範と比較します。ドキュメントの文章や見出しは比較対象ではありません。
 
-契約が変わる場合は、パッケージ化された Workflow カタログ、この公開 JSON ミラー、影響する公開仕様成果物をまとめて更新してください。人によるレビューでは、説明文を機械の規範とせずに、有用性が保たれていることを確認します。
+契約が変わる場合は、Server の仕様ファイルをこのサイトにコピーし、あわせて公開 JSON カタログを更新してください。人によるレビューでは、説明文を機械の規範とせずに、有用性が保たれていることを確認します。
 
 Server や SDK を検査するテストは、プロジェクトの共有リポジトリの [`conformance` フォルダー](https://github.com/durable-workflow/.github/tree/main/conformance)にあります。

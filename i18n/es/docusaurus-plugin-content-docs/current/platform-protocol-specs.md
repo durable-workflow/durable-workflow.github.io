@@ -148,7 +148,6 @@ El CI del sitio de documentación impone estas comprobaciones automáticas:
 | format_known | Cada artefacto disponible se puede analizar con el formato que declara. |
 | public_spec_references_resolve | Cada spec_url disponible es una URL HTTPS del espacio público de especificaciones de protocolos y resuelve a un artefacto distribuido cuya identidad coincide con spec_id. |
 | repository_local_authority_fields_rejected | Las entradas publicadas no contienen rutas locales del repositorio, símbolos de implementación, referencias de pruebas ni campos de autoridad heredados. |
-| workflow_package_mirror_aligned | El catálogo público coincide con el del paquete Workflow cuando esa entrada de publicación está disponible. |
 | server_owned_spec_mirrors_aligned | Los artefactos publicados propiedad de Server coinciden con sus copias en el repositorio responsable cuando esas entradas están disponibles. |
 | diagnostic_provenance_complete | La procedencia usada solo para validación cubre todas las entradas del catálogo y familias de objetos. |
 | object_family_metadata_declared | Las entradas del catálogo y los documentos publicados coinciden en los nombres y responsables de las familias de objetos. |
@@ -164,8 +163,8 @@ los paquetes para modelos, una comprobación semántica compara sus valores de
 catálogo renderizados con la misma autoridad JSON. El texto de la documentación
 y los encabezados no forman parte de la comparación.
 
-Cuando cambie el contrato, actualiza juntos el catálogo del paquete Workflow,
-esta copia JSON pública y los artefactos de especificaciones publicados afectados.
+Cuando cambie el contrato, copia los archivos de especificación del Server a
+este sitio y actualiza junto con ellos el catálogo JSON público.
 La revisión humana confirma que las explicaciones siguen siendo útiles sin
 tratarlas como autoridad para las máquinas.
 

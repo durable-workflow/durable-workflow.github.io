@@ -22,11 +22,6 @@ const MIRRORS = [
     packaged: 'resources/compatibility-contract.json',
     owner: 'Workflow\\V2\\Support\\SurfaceStabilityContract',
   },
-  {
-    mirror: 'static/platform-protocol-specs.json',
-    packaged: 'resources/platform-protocol-specs.json',
-    owner: 'Workflow\\V2\\Support\\PlatformProtocolSpecs',
-  },
 ];
 
 function sha256(bytes) {
