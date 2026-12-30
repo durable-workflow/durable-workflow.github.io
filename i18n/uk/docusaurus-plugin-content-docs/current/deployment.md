@@ -157,8 +157,8 @@ docker compose --env-file durable-workflow.prod.env \
 3. Змініть `DW_SERVER_IMAGE` у налаштуваннях і запустіть Server, як описано вище.
    Він сам оновить схему.
 
-Версії можна пропускати, якщо немає відкритих запусків. Лише версія, старіша за 3.59.0, спершу потребує
-[кроку із Server 3.75.1](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older).
+Версії можна пропускати, якщо немає відкритих запусків. Деякі старіші версії спершу потребують
+[проміжного кроку](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md).
 
 ## Workflow, які чекають місяцями {#long-waits}
 

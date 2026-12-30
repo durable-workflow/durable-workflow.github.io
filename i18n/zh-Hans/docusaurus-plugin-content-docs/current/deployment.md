@@ -132,7 +132,7 @@ docker compose --env-file durable-workflow.prod.env \
 2. 做好备份。这是唯一的退路，因为旧版本的 Server 会拒绝新的数据库结构。
 3. 修改设置中的 `DW_SERVER_IMAGE`，然后按上面的方式启动 Server。它会自行升级数据库结构。
 
-如果没有打开的运行，你可以跳过中间的版本。只有 3.59.0 之前的版本需要先[用 Server 3.75.1 执行一步](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older)。
+如果没有打开的运行，你可以跳过中间的版本。部分较旧的版本需要先[执行一个中间步骤](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md)。
 
 ## 等待数月的工作流 {#long-waits}
 

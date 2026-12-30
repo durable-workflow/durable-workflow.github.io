@@ -521,11 +521,12 @@ weiterläuft.
 
 **Welche Signale ein Lauf annimmt.** Ein Lauf nimmt ein Signal an, wenn eine
 Warteoperation dafür offen ist, wenn irgendeine Bedingung offen ist oder wenn der
-Workflow einen Handler dafür deklariert. Die Deklarationen stehen als
-`declared_signals` im `WorkflowStarted`-Ereignis des Laufs und stammen aus
-`workflow_command_contracts` in der Worker-Registrierung. Ein Lauf, der begann,
-bevor ein Worker einen Vertrag registriert hatte, übernimmt den Vertrag des ersten
-Workers, dessen Abschluss der Server annimmt.
+Workflow einen Handler dafür deklariert. Die Deklarationen stammen aus
+`workflow_command_contracts` in der Worker-Registrierung. Beim Start stehen sie als
+`declared_signals` im `WorkflowStarted`-Ereignis des Laufs. Ab dem ersten Abschluss,
+den der Server annimmt, zählen die Deklarationen des Workers, der den letzten
+Workflow-Task abgeschlossen hat. Ein Worker, der für den Workflow-Typ nichts
+deklariert, lässt sie, wie sie sind.
 
 Für einen späteren Task bleiben:
 

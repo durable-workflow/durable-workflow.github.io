@@ -238,12 +238,9 @@ enden](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuat
 
 ## Historienbudget {#history-budget}
 
-Ein Lauf bleibt bei 10.000 Ereignissen in der Historie stehen. Beginnt ein
-Workflow-Task mit mehr als dieser Zahl, lehnt der Server jeden weiteren Schritt
-ab, auch das Abschließen und das Fortsetzen als neuer Lauf. Der Lauf bleibt dann
-offen, bis Sie ihn abbrechen oder mit `terminate` beenden, und es läuft kein
-Aufräumen. Große Historien machen außerdem das
-Laden und erneute Abspielen jedes Workflow-Tasks langsamer.
+Ein Lauf hat keine feste Obergrenze für Ereignisse in der Historie. Aber jeder weitere
+Schritt eines langen Laufs dauert länger, weil seine Historie geladen und erneut
+abgespielt wird. Setzen Sie deshalb rechtzeitig in einem neuen Lauf fort.
 
 Die Laufdetails melden `history_event_count`, `history_size_bytes`,
 `history_fan_out` und `history_budget_pressure`. Der Druck wird bei 4.000
@@ -254,8 +251,8 @@ Druck.
 
 Die Empfehlung des Servers ist nur ein Hinweis: Fortgesetzt wird der Lauf erst durch
 Ihren Workflow-Code. Gehen Sie vor wie in den Beispielen: Zählen Sie im Workflow-Code und setzen
-Sie nach einer festen Anzahl fort, die so gewählt ist, dass ein Lauf deutlich
-unter 10.000 Ereignissen bleibt.
+Sie nach einer festen Anzahl fort, die so gewählt ist, dass ein Lauf unter
+5.000 Ereignissen bleibt.
 
 **Ein Workflow, der viele Nachrichten abarbeitet, sollte nach etwa 500 davon als
 neuer Lauf fortsetzen.** Jede Nachricht fügt mehrere Ereignisse hinzu:

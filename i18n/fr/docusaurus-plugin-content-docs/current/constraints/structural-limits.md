@@ -31,8 +31,8 @@ limite lisible par une machine, la valeur actuelle et la limite configurée.
 Une valeur de `0` ou moins désactive la limite correspondante. Le mémo et les attributs de recherche ont aussi les
 plafonds fixes décrits ci-dessous.
 
-Une exécution s’arrête à 10 000 événements d’historique : ensuite, on ne peut plus
-que l’annuler ou l’arrêter avec `terminate`, et aucun nettoyage n’a lieu. Le Server recommande
+Une exécution n’a pas de limite fixe d’événements d’historique, mais chaque étape d’une
+longue exécution prend plus de temps. Le Server recommande
 [continue-as-new](../features/continue-as-new.md) à 5 000 événements
 (`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) ou à 5 Mio d’historique
 (`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Le mieux est de continuer après un nombre

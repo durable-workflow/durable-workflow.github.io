@@ -149,8 +149,8 @@ With several Servers, [replace one after the other](./polyglot/worker-build-id-r
 3. Change `DW_SERVER_IMAGE` in the settings, and start the Server as above. It upgrades the
    schema itself.
 
-You can skip versions if no run is open. Only a version before 3.59.0 first needs
-[a step with Server 3.75.1](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older).
+You can skip versions if no run is open. Some older versions first need
+[a step in between](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md).
 
 ## Workflows that wait for months {#long-waits}
 

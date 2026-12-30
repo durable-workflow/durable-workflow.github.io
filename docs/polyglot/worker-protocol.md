@@ -566,10 +566,11 @@ handlers there, in the same order, before the workflow goes on.
 
 **Which signals a run takes.** A run takes a signal if a wait for it is open, if
 any condition is open, or if the workflow declares a handler for it. The
-declarations are `declared_signals` on the run's `WorkflowStarted` event, from
-`workflow_command_contracts` in the worker registration. A run that started
-before any worker registered a contract takes the contract of the first worker
-whose completion the Server accepts.
+declarations come from `workflow_command_contracts` in the worker registration. At
+the start, they are `declared_signals` on the run's `WorkflowStarted` event. From
+the first completion that the Server accepts, the declarations of the worker that
+completed the last workflow task count. A worker that declares nothing for the
+workflow type leaves them as they are.
 
 These stay for a later task:
 

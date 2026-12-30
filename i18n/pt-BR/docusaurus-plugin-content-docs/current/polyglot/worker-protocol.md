@@ -545,10 +545,10 @@ antes que o workflow continue.
 
 **Quais sinais uma execução recebe.** Uma execução recebe um sinal quando há uma espera
 aberta para ele, quando há qualquer condição aberta ou quando o workflow declara um handler
-para ele. As declarações são `declared_signals` no evento `WorkflowStarted` da execução,
-tiradas de `workflow_command_contracts` no registro do worker. Uma execução que começou
-antes de algum worker registrar um contrato recebe o contrato do primeiro worker cuja
-conclusão o Server aceita.
+para ele. As declarações vêm de `workflow_command_contracts` no registro do worker. No
+início, são `declared_signals` no evento `WorkflowStarted` da execução. A partir da primeira
+conclusão que o Server aceita, valem as declarações do worker que concluiu a última tarefa
+de workflow. Um worker que não declara nada para o tipo de workflow as deixa como estão.
 
 Ficam para uma tarefa posterior:
 

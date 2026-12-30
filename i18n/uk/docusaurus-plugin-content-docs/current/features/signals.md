@@ -472,7 +472,7 @@ signal (`rejected`). Це не помилка, яка зупиняє ваш work
 | --- | --- |
 | `instance_not_found` | У namespace немає workflow з таким ідентифікатором. |
 | `run_not_active` | Workflow завершився. |
-| `unknown_signal` | Workflow не оголосив цей signal під час запуску. Запуск зберігає оголошення, з якими він почався. |
+| `unknown_signal` | Workflow не оголошує цей signal. Враховується код воркера, який завершив останній workflow task запуску. |
 | `invalid_signal_arguments` | Кількість або типи аргументів неправильні. |
 | `structural_limit_exceeded` | Забагато signal-ів очікують, або цей завеликий. Див. [Структурні обмеження](../constraints/structural-limits.md#pending-signals-and-updates). |
 

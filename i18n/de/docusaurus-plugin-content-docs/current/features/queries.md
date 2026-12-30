@@ -335,9 +335,10 @@ fehlgeschlagener Handler wirft im Client `WorkflowQueryFailedError`. Siehe
   Werte in der [Payload-Hülle](../polyglot/avro-value-protocol.md)
   übertragen.
 - Deklarieren Sie die Abfrage. Sobald der Lauf irgendeine Abfrage deklariert,
-  lehnt der Server Namen ab, die er nicht deklariert. Ein Lauf behält die
-  Deklarationen, mit denen er gestartet ist, daher ist eine Abfrage, die ein
-  neuer Worker hinzufügt, auf früher gestarteten Läufen nicht verfügbar.
+  lehnt der Server Namen ab, die er nicht deklariert. Es zählen die
+  Deklarationen des Workers, der den letzten Workflow-Task des Laufs abgeschlossen
+  hat. Eine Abfrage, die ein neuer Worker hinzufügt, ist also verfügbar, sobald
+  dieser Worker einen Task des Laufs abgeschlossen hat.
 
 Eine Abfrage liest den Lauf über einen Worker. Um viele Läufe zu filtern oder
 aufzulisten, zeichnen Sie den Wert stattdessen als

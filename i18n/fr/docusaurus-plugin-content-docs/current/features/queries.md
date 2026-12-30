@@ -335,10 +335,10 @@ façon synchrone. Il ne doit pas modifier l’état. Un gestionnaire en échec l
   l’[enveloppe de charge utile](../polyglot/avro-value-protocol.md) comme les
   autres valeurs.
 - Déclarez la requête de lecture. Quand l’exécution déclare au moins une
-  requête de lecture, le Server refuse les noms qu’elle ne déclare pas. Une
-  exécution garde les déclarations avec lesquelles elle a démarré ; une
-  requête de lecture ajoutée par un nouveau worker n’est donc pas disponible
-  sur les exécutions démarrées plus tôt.
+  requête de lecture, le Server refuse les noms qu’elle ne déclare pas. Ce
+  sont les déclarations du worker qui a terminé la dernière tâche de workflow
+  de l’exécution qui comptent. Une requête de lecture ajoutée par un nouveau
+  worker est donc disponible dès que ce worker a terminé une tâche de l’exécution.
 
 Une requête de lecture lit l’exécution par l’intermédiaire d’un worker. Pour
 filtrer ou lister de nombreuses exécutions, enregistrez plutôt la valeur comme

@@ -393,7 +393,7 @@ Server 一旦接受，就会将信号记录为 `SignalReceived`，将更新记�
 
 Worker 从任务的历史中读取它们。任务的其他字段都不指明信号或更新。这些事件的位置说明工作流何时看到消息：在历史记录的下一个步骤之前。重放时，处理器在该位置按相同顺序运行，然后工作流才继续。
 
-**运行接收哪些信号。** 当某个信号有打开的等待、有任何条件打开，或工作流为它声明了处理器时，运行会接收该信号。声明即运行 `WorkflowStarted` 事件上的 `declared_signals`，取自 Worker 注册中的 `workflow_command_contracts`。在任何 Worker 注册契约之前启动的运行，采用 Server 接受其完成的第一个 Worker 的契约。
+**运行接收哪些信号。** 当某个信号有打开的等待、有任何条件打开，或工作流为它声明了处理器时，运行会接收该信号。声明取自 Worker 注册中的 `workflow_command_contracts`。启动时，声明是运行 `WorkflowStarted` 事件上的 `declared_signals`。从 Server 接受的第一次完成起，以完成最近一个工作流任务的 Worker 的声明为准。如果 Worker 没有为该工作流类型声明任何内容，声明保持不变。
 
 以下内容会留给之后的任务：
 

@@ -32,8 +32,8 @@ Un valor de `0` o inferior desactiva ese límite. El
 memo y los atributos de búsqueda también tienen los topes fijos que se describen
 abajo.
 
-Una ejecución se detiene a los 10.000 eventos de historial: después solo se puede
-cancelar o terminar con `terminate`, y no se ejecuta ninguna limpieza. El Server recomienda
+Una ejecución no tiene un límite fijo de eventos de historial, pero cada paso de una
+ejecución larga tarda más. El Server recomienda
 [continue-as-new](../features/continue-as-new.md) a los 5.000 eventos
 (`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) o con 5 MiB de historial
 (`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Lo mejor es continuar tras un número fijo

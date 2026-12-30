@@ -226,10 +226,9 @@ task's retry path. See
 
 ## History budget {#history-budget}
 
-A run stops at 10,000 history events. When a workflow task begins with more
-than that, the Server refuses every further step, and also completing and
-continuing as new. The run then stays open until you cancel or terminate it,
-and no cleanup runs. Large histories also make every workflow task slower to load and replay.
+A run has no fixed limit on history events. But every further step of a long run
+takes longer, because its history is loaded and replayed. So go on in a new run
+in good time.
 
 Run detail reports
 `history_event_count`, `history_size_bytes`, `history_fan_out` and
@@ -240,7 +239,7 @@ first. Waterline flags runs under pressure.
 
 The Server's recommendation only informs: the run continues as new when your
 workflow code does it. Use the way of the examples: count in workflow code and
-continue after a fixed number, chosen so that one run stays well below 10,000 events.
+continue after a fixed number, chosen so that one run stays below 5,000 events.
 
 **A workflow that works off many messages should continue as new after about
 500 of them.** Each message adds several events:

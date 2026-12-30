@@ -558,10 +558,12 @@ continue.
 
 **Les signaux qu'une exécution prend.** Une exécution prend un signal quand une attente
 est ouverte pour lui, quand une condition quelconque est ouverte ou quand le workflow
-déclare un gestionnaire pour lui. Les déclarations sont `declared_signals` dans
-l'événement `WorkflowStarted` de l'exécution, issues de `workflow_command_contracts` dans
-l'enregistrement du worker. Une exécution commencée avant qu'un worker ait enregistré un
-contrat prend celui du premier worker dont le Server accepte la finalisation.
+déclare un gestionnaire pour lui. Les déclarations viennent de
+`workflow_command_contracts` dans l'enregistrement du worker. Au démarrage, ce sont
+`declared_signals` dans l'événement `WorkflowStarted` de l'exécution. À partir de la première
+finalisation que le Server accepte, ce sont les déclarations du worker qui a terminé la
+dernière tâche de workflow qui comptent. Un worker qui ne déclare rien pour le type de
+workflow les laisse telles quelles.
 
 Restent pour une tâche ultérieure :
 
