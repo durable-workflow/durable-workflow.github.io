@@ -30,13 +30,18 @@ from that list.
 ## How the Server reads a completion {#how-the-server-reads-a-completion}
 
 Native Server checks the whole completion before it changes anything. A
-refused completion records nothing, and the task stays leased to the worker.
-There is one exception: if a `422` names only fields of `commands`, no repeat
-can make them valid. The Server then records the commands up to the last
-finished local activity before the refused command, and
-[marks the run as blocked](../monitoring.md#invalid-step) with the text of the
-refusal. The worker reports the failed task through the `fail` route, as after
-any other refusal, and the next try comes after a growing pause.
+refused completion records nothing, and the task stays leased to the worker,
+which reports the failed task through the `fail` route.
+
+Finished local activities are kept, so that none runs again: if a `409` or
+`422` refuses a command, the Server records the commands up to the last
+finished local activity before it. That ends the claim. The task is offered
+again at once, and any further request for the old claim gets a `409` and
+records nothing.
+
+If a `422` names only fields of `commands`, no repeat can make them valid. The
+Server then [marks the run as blocked](../monitoring.md#invalid-step) with the text of the
+refusal, and the next try comes after a growing pause.
 
 1. **Field rules.** The Server checks the top-level fields and each command's
    field types and bounds. A failure is `422` with

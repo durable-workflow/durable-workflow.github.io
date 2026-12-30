@@ -32,14 +32,17 @@ Befehle aus dieser Liste.
 
 Native Server prüft den gesamten Abschluss, bevor er etwas ändert. Ein
 abgelehnter Abschluss zeichnet nichts auf, und der Task bleibt an den Worker
-geleast.
-Es gibt eine Ausnahme: Nennt ein `422` nur Felder von `commands`, kann keine
-Wiederholung sie gültig machen. Der Server zeichnet dann die Befehle bis zur
-letzten fertigen lokalen Aktivität vor dem abgelehnten Befehl auf und
-[markiert den Lauf als blockiert](../monitoring.md#invalid-step), mit dem Text der
-Ablehnung. Der Worker meldet den fehlgeschlagenen Task wie nach jeder anderen
-Ablehnung über die Route `fail`, und der nächste Versuch kommt nach einer
-wachsenden Pause.
+geleast, der den fehlgeschlagenen Task über die Route `fail` meldet.
+
+Fertige lokale Aktivitäten bleiben erhalten, damit keine noch einmal läuft: Lehnt
+ein `409` oder `422` einen Befehl ab, zeichnet der Server die Befehle bis zur
+letzten fertigen lokalen Aktivität davor auf. Damit endet der Claim. Der Task wird
+sofort wieder angeboten, und jede weitere Anfrage für den alten Claim bekommt ein
+`409` und zeichnet nichts auf.
+
+Nennt ein `422` nur Felder von `commands`, kann keine Wiederholung sie gültig
+machen. Der Server [markiert den Lauf dann als blockiert](../monitoring.md#invalid-step), mit
+dem Text der Ablehnung, und der nächste Versuch kommt nach einer wachsenden Pause.
 
 1. **Feldregeln.** Der Server prüft die Felder der obersten Ebene sowie die
    Feldtypen und Grenzen jedes Befehls. Ein Fehler ist `422` mit

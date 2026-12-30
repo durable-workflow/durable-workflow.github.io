@@ -21,7 +21,11 @@ Worker 通过 `POST /api/worker/workflow-tasks/{task_id}/complete` 和一组命�
 
 ## Server 如何读取一次完成 {#how-the-server-reads-a-completion}
 
-Native Server 在做出任何更改之前检查整个完成请求。被拒绝的完成不记录任何内容，任务仍租给该 Worker。有一个例外：如果 `422` 只列出了 `commands` 的字段，那么无论重复多少次，这些命令都不会变得有效。这时 Server 会记录被拒绝的命令之前、直到最后一个已完成的本地活动为止的命令，并[把该运行标记为受阻](../monitoring.md#invalid-step)，附上拒绝的说明。Worker 像在其他拒绝之后一样，通过 `fail` 路由报告失败的任务；下一次尝试之前的间隔会逐渐变长。
+Native Server 在做出任何更改之前检查整个完成请求。被拒绝的完成不记录任何内容，任务仍租给该 Worker，由它通过 `fail` 路由报告失败的任务。
+
+已完成的本地活动会保留，因此不会再次运行：如果 `409` 或 `422` 拒绝了某个命令，Server 会记录该命令之前、直到最后一个已完成的本地活动为止的命令。该认领随即结束。任务会立即重新分发，旧认领的任何后续请求都会得到 `409`，并且不记录任何内容。
+
+如果 `422` 只列出了 `commands` 的字段，那么无论重复多少次，这些命令都不会变得有效。这时 Server 会[把该运行标记为受阻](../monitoring.md#invalid-step)，附上拒绝的说明；下一次尝试之前的间隔会逐渐变长。
 
 1. **字段规则。** Server 检查顶层字段，以及每个命令的字段类型和取值范围。检查失败返回 `422`，带 `reason: "validation_failed"` 和一个按字段索引的 `errors` 对象，例如 `commands.0.delay_seconds`。整数字段也接受由数字组成的字符串，例如 `"7"`。
 2. **字段归属。** 属于其他命令的字段会以 `422` 拒绝，例如 `schedule_activity` 上的 `timeout_seconds`，或 `start_timer` 上的 `retry_policy`。错误消息会指出接受该字段的命令。
