@@ -137,9 +137,9 @@ final class CheckAddressWorkflow
 `localActivity()` は `retry_policy`、`start_to_close_timeout`、`schedule_to_close_timeout`、
 `heartbeat_timeout` を受け付け、それ以外のオプションには `InvalidArgumentException` を投げます。
 `activityProcesses: true` と `enablePreparedLocalActivities: true` を指定して構築した
-Worker は準備済みパスを使い、このパスでは `cancellation_policy` も指定できます。
+Worker は準備済みパスを使い、このパスでは `cancellation_policy` も指定できます。このオプションの有効と無効は、開いている実行がないときにだけ切り替えてください。
 
-**開いているキャンセルスコープの中では、ローカルアクティビティを実行できません。** 実行はそこで止まったままになります。代わりに通常のアクティビティを使ってください。使えるのは、キャンセルされたスコープのクリーンアップの `$context->cancellationShield()` の中だけです。
+**`enablePreparedLocalActivities` を指定しない場合、開いているキャンセルスコープの中ではローカルアクティビティを実行できません。** 実行はそこで止まったままになります。代わりに通常のアクティビティを使うか、ローカルアクティビティをスコープの後で実行してください。キャンセルされたスコープの中では、クリーンアップを[シールド](./cancel-and-terminate.md#shield)に入れれば使えます。
 
 </TabItem>
 <TabItem value="python" label="Python">

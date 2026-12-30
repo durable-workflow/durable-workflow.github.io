@@ -17,7 +17,7 @@ keywords:
 
 Workflow можуть бути відкриті цілими днями, тож завжди є такий, що почався зі
 старим кодом. Чекати на нього не потрібно. Worker-и й Server замінюються окремо.
-Якщо нові worker-и використовують нову версію SDK, [спочатку оновіть
+Якщо нові worker-и використовують нову версію SDK, [оновіть разом із ними
 Server](../compatibility.md#runtime-protocol-compatibility).
 
 ## Заміна worker-ів {#replace-workers}

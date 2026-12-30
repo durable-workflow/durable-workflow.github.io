@@ -132,6 +132,9 @@ Lee las [notas de versión](https://github.com/durable-workflow/server/releases)
 de todas las versiones entre la tuya y la nueva. Indican si cambia el esquema de
 la base de datos.
 
+**Actualiza el Server y los workers juntos:** detén los workers, actualiza el Server e inicia los
+workers nuevos.
+
 **El esquema no cambia:** haz una copia de seguridad, cambia `DW_SERVER_IMAGE`
 en los ajustes y ejecuta:
 

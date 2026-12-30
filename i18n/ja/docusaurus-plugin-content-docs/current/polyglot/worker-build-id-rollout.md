@@ -15,7 +15,7 @@ keywords:
 
 # 停止せずに Worker と Server をデプロイする {#worker-build-id-rollout}
 
-ワークフローは何日も開いていることがあるため、古いコードで始まったものが常に残っています。その終了を待つ必要はありません。Worker と Server は別々に置き換えます。新しい Worker が新しいバージョンの SDK を使う場合は、[先に Server をアップグレードしてください](../compatibility.md#runtime-protocol-compatibility)。
+ワークフローは何日も開いていることがあるため、古いコードで始まったものが常に残っています。その終了を待つ必要はありません。Worker と Server は別々に置き換えます。新しい Worker が新しいバージョンの SDK を使う場合は、[Server も同時にアップグレードしてください](../compatibility.md#runtime-protocol-compatibility)。
 
 ## Worker を置き換える {#replace-workers}
 

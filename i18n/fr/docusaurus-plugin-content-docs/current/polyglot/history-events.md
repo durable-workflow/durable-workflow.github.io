@@ -349,7 +349,8 @@ contexte d'annulation avec `schema`, `request_id`, `root_request_id`,
 ### `CooperativeCancellationDelivered` {#cooperativecancellationdelivered}
 
 Écrit par `POST /api/worker/workflow-tasks/{task_id}/deliver-cancellation`,
-quand le worker livre l'annulation à une opération attendue.
+quand le worker livre l'annulation à une opération attendue, ou là où l'erreur d'une portée
+annulée quitte la portée la plus externe (`call_kind: "cancellation_scope"`).
 
 Charge utile : `workflow_command_id`, `workflow_run_id`, `sequence`,
 `call_kind`, `cancellation` et, en option, `sequence_span`,
@@ -580,9 +581,15 @@ d'annulation retenue qui l'attendait peut alors se poursuivre.
 Charge utile : `sequence`, `activity_execution_id`, `activity_attempt_id`,
 `lease_owner`, `cancellation_history_event_id`, `request_id`,
 `root_request_id`, `cleanup_deadline_at`, `callback_state: "stopped"`,
-`evidence_source` (`activity_worker`, `activity_result` ou
-`workflow_worker`), `acknowledged_at`, `cleanup_ends_at` et
+`evidence_source`, `acknowledged_at`, `cleanup_ends_at` et
 `received_after_deadline`, qui se mesure par rapport à `cleanup_ends_at`.
+
+`evidence_source` indique pourquoi l'attente a pris fin :
+
+- **L'activité s'est arrêtée :** `activity_worker`, `activity_result` ou `workflow_worker`.
+- **Personne n'a confirmé l'arrêt,** l'activité peut donc être encore en cours : `lease_expired`,
+  `heartbeat_timeout`, `start_to_close_timeout`, `schedule_to_close_timeout` ou `wait_limit`. Voir
+  [Combien de temps le workflow attend](../features/cancel-and-terminate.md#wait-limit).
 
 ## Temporisateurs {#timers}
 

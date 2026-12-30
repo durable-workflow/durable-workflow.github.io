@@ -155,11 +155,13 @@ nötig. `localActivity()` akzeptiert `retry_policy`, `start_to_close_timeout`,
 Option `InvalidArgumentException`. Ein Worker, der mit
 `activityProcesses: true` und `enablePreparedLocalActivities: true`
 erstellt wurde, nutzt den vorbereiteten Pfad, der auch eine
-`cancellation_policy` erlaubt.
+`cancellation_policy` erlaubt. Schalten Sie diese Option nur ein oder aus, wenn kein Lauf offen ist.
 
-**In einem offenen Abbruchbereich kann keine lokale Aktivität laufen.** Der Lauf bleibt dort
-stehen. Verwenden Sie stattdessen eine normale Aktivität. Nur das Aufräumen eines abgebrochenen
-Bereichs kann eine enthalten, in `$context->cancellationShield()`.
+**Ohne `enablePreparedLocalActivities` kann in einem offenen Abbruchbereich keine lokale Aktivität
+laufen.** Der Lauf bleibt dort
+stehen. Verwenden Sie stattdessen eine normale Aktivität, oder führen Sie die lokale nach dem
+Bereich aus. In einem abgebrochenen Bereich kann ein Aufräumen eine enthalten, in einem
+[Abbruchschutz](./cancel-and-terminate.md#shield).
 
 </TabItem>
 <TabItem value="python" label="Python">

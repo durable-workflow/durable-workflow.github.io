@@ -37,8 +37,7 @@ import TabItem from '@theme/TabItem';
 
 ## Чи потрібно оновлювати все одразу? {#runtime-protocol-compatibility}
 
-Ні. **Спочатку оновіть Server,** а потім worker-и й клієнтів, коли вам буде
-зручно.
+Server і worker-и — так: зупиніть worker-и, оновіть Server і запустіть нові worker-и.
 
 **Server, занадто старий або занадто новий для SDK,** відхиляє його ще на
 старті з `unsupported_protocol_version`, а не посеред workflow.

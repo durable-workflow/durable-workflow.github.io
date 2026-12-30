@@ -109,6 +109,8 @@ Server は `127.0.0.1:8080` でのみ待ち受け、MySQL には外部から接�
 
 現在のバージョンから新しいバージョンまでの、すべての[リリースノート](https://github.com/durable-workflow/server/releases)を読んでください。データベーススキーマが変わるかどうかが書かれています。
 
+**Server と Worker は一緒にアップグレードしてください。** Worker を止め、Server をアップグレードし、新しい Worker を起動します。
+
 **スキーマが変わらない場合：** バックアップを取り、設定の `DW_SERVER_IMAGE` を変更して、次を実行します。
 
 ```bash

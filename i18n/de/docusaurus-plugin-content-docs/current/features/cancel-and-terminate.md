@@ -100,9 +100,7 @@ final class ShipOrderWorkflow
         try {
             return $context->activity('orders.ship', [$orderId]);
         } catch (WorkflowCancelled $request) {
-            $context->cancellationShield(
-                static fn () => $context->activity('inventory.release', [$orderId]),
-            );
+            $context->activity('inventory.release', [$orderId]);
 
             throw $request;
         }
@@ -124,8 +122,7 @@ class ShipOrder:
         try:
             return (yield ctx.schedule_activity("orders.ship", [order_id]))
         except WorkflowCancelled:
-            with ctx.cancellation_shield():
-                yield ctx.schedule_activity("inventory.release", [order_id])
+            yield ctx.schedule_activity("inventory.release", [order_id])
             raise
 ```
 
@@ -140,7 +137,6 @@ pub fn register(worker: &mut Worker) {
         let order_id = input.get(0).cloned().unwrap_or_default();
         match ctx.activity("orders.ship", json!([order_id.clone()])).await {
             Err(Error::CooperativeCancellationRequested(request)) => {
-                let _shield = ctx.cancellation_shield()?;
                 ctx.activity("inventory.release", json!([order_id])).await?;
                 Err(Error::CooperativeCancellationRequested(request))
             }
@@ -179,10 +175,6 @@ dahin ist er offen. `cancel` kehrt also meist zurück, bevor der Workflow zu End
 
 ### Was beim Aufräumen möglich ist {#cleanup-steps}
 
-- **Nach einem [Abbruchbereich](#cancellation-scopes) braucht es einen Abbruchschutz.**
-  Wird der Workflow abgebrochen, während er in einem Bereich wartet, erhält der nächste
-  Schritt nach dem Bereich den Abbruch ein zweites Mal. Ohne Schutz ist das der erste
-  Schritt Ihres Aufräumens, und er startet nie. [So schreiben Sie es](#cleanup-around-scope).
 - **Das Aufräumen hat ein Zeitlimit,** 10 Minuten, wenn Sie kein anderes setzen,
   höchstens eine Stunde. Danach beendet der Server alles, was im Workflow noch offen
   ist, und schließt ihn als `cancelled`, mit dem Grund `cleanup_timed_out`. Ein zweiter
@@ -191,16 +183,12 @@ dahin ist er offen. `cancel` kehrt also meist zurück, bevor der Workflow zu End
   läuft standardmäßig weiter.
 - **Jeder Schritt ist möglich,** den ein Workflow auch sonst verwenden kann, außer
   Continue-as-new. Das beendet den Workflow als `cancelled`, und kein neuer Lauf beginnt.
-  Verwenden Sie Continue-as-new nach einem [Abbruchbereich](#cancellation-scopes) nicht im Abbruchschutz:
-  Ein neuer Lauf beginnt, und er erhält den Abbruch noch einmal.
 - **Wenn es fehlschlägt,** endet der Workflow trotzdem als `cancelled`, mit dem Grund
   `cleanup_failed`. Der Fehler steht in seinem letzten Ereignis, in Waterline und in der
   Antwort der API. So sehen Sie zum Beispiel, dass eine Erstattung abgelehnt wurde.
 
 Eine [Saga](./sagas.md) führt ihre Kompensationsschritte von selbst auf diese
 Weise aus.
-Rufen Sie in Go `Compensate` in einem geschützten Bereich auf, wenn der Workflow einen
-Abbruchbereich verwendet.
 
 ### Wenn nicht aufgeräumt wird {#nothing-to-clean-up}
 
@@ -219,11 +207,26 @@ Abbruchbereich verwendet.
 Jede Aktivität hat in ihren Optionen eine Abbruchrichtlinie:
 
 - **`try_cancel` (Standard):** Die Aktivität wird aufgefordert anzuhalten. Der Workflow beginnt sofort mit dem Aufräumen.
-- **`wait_cancellation_completed`:** Die Aktivität wird aufgefordert anzuhalten. Der Workflow wartet, bis die Aktivität angehalten hat, und beginnt dann mit dem Aufräumen. Die Timeouts der Aktivität beenden dieses Warten nicht: Ist ihr Worker abgestürzt, wartet der Workflow, bis sein [Zeitlimit](#cleanup-steps) abgelaufen ist, und wird ohne Aufräumen geschlossen. Nehmen Sie `try_cancel`, wenn das Aufräumen auf jeden Fall laufen muss.
+- **`wait_cancellation_completed`:** Die Aktivität wird aufgefordert anzuhalten. Der Workflow wartet, bis die Aktivität angehalten hat, und beginnt dann mit dem Aufräumen. [Das Warten hat eine Grenze](#wait-limit). Deshalb läuft das Aufräumen auch, wenn der Worker der Aktivität verloren ist.
 - **`abandon`:** Die Aktivität läuft weiter. Wartet sie noch auf einen Worker, startet sie trotzdem. Der Workflow beginnt sofort mit dem Aufräumen.
 
 Ein Kind-Workflow, auf den der Workflow wartet, wird ebenfalls abgebrochen, außer er hat die
 Richtlinie `abandon`. Siehe [Abbruchrichtlinie](./child-workflows.md#child-cancellation-policy).
+
+### Wie lange der Workflow auf eine Aktivität wartet {#wait-limit}
+
+Mit `wait_cancellation_completed` endet das Warten mit dem, was zuerst eintritt:
+
+- Die Aktivität hat angehalten.
+- Ihr Heartbeat-Timeout, ihr Start-to-close-Timeout oder ihr Schedule-to-close-Timeout ist abgelaufen.
+- Ihr Worker ist verloren, und ihre [Lease](./heartbeats.md) ist abgelaufen.
+- Ein Drittel der Zeit zum Aufräumen ist vorbei. Bei den üblichen 10 Minuten sind das
+  200 Sekunden. Es sind mindestens 15 Sekunden, aber nie mehr als die Hälfte der Zeit.
+
+**Die Aktivität kann also noch laufen, während der Workflow aufräumt.** Darf sich beides nicht
+überschneiden, lassen Sie die Aktivität [Heartbeats](./heartbeats.md) senden und geben Sie ihr
+einen Heartbeat-Timeout. Dann endet das Warten nur vorzeitig, wenn ihr Worker schweigt oder
+wenn dieses Drittel der Zeit vorbei ist.
 
 ## Beenden {#terminate}
 
@@ -296,10 +299,8 @@ denselben Bereich kein `CancellationScopeDelivered`, hat noch kein Worker den Ab
 
 ### Wenn der ganze Workflow innerhalb eines Bereichs abgebrochen wird {#cleanup-around-scope}
 
-Dann treffen zwei Fehler ein: einer an dem Schritt im Bereich und einer am
-nächsten Schritt danach. **Ein Aufräumen nach dem Bereich braucht deshalb einen
-Abbruchschutz.** Ohne ihn stoppt der zweite Fehler das Aufräumen, bevor es beginnt, und der
-Workflow meldet sein Aufräumen trotzdem als `completed`. Mit Abbruchschutz läuft es:
+Dann erhält der Code nach dem Bereich den Fehler einmal, für den Bereich und den Workflow
+zusammen. Räumen Sie dort auf, und werfen Sie ihn erneut:
 
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
@@ -332,12 +333,10 @@ func shipOrder(ctx workflow.Context, order Order) (string, error) {
 	})
 	var cancelled *workflow.CancellationError
 	if errors.As(err, &cancelled) {
-		shield := workflow.CancellationScopeOptions{Shielded: true}
-		cleanupErr := workflow.WithCancellationScope(ctx, shield, func(ctx workflow.Context, _ *workflow.CancellationScope) error {
-			_, err := workflow.CallActivity(ctx, ReleaseStock, order)
-			return err
-		})
-		return "", errors.Join(err, cleanupErr)
+		if _, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order); cleanupErr != nil {
+			return "", cleanupErr
+		}
+		return "", err
 	}
 	return shipment, err
 }
@@ -363,9 +362,7 @@ final class ShipOrderWorkflow
                 static fn (): string => $context->activity('orders.ship', [$orderId]),
             );
         } catch (WorkflowCancelled $request) {
-            $context->cancellationShield(
-                static fn () => $context->activity('inventory.release', [$orderId]),
-            );
+            $context->activity('inventory.release', [$orderId]);
 
             throw $request;
         }
@@ -390,8 +387,7 @@ class ShipOrder:
         try:
             return (yield from ctx.cancellation_scope(ship))
         except WorkflowCancelled:
-            with ctx.cancellation_shield():
-                yield ctx.schedule_activity("inventory.release", [order_id])
+            yield ctx.schedule_activity("inventory.release", [order_id])
             raise
 ```
 
@@ -412,7 +408,6 @@ pub fn register(worker: &mut Worker) {
             .await;
         match shipped {
             Err(error @ Error::CancellationScopeRequested(_)) => {
-                let _shield = ctx.cancellation_shield()?;
                 ctx.activity("inventory.release", json!([order_id])).await?;
                 Err(error)
             }
@@ -436,7 +431,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
     return await ctx.cancellationScope((scope) => scope.activity(ship, orderId));
   } catch (error) {
     if (error instanceof CancelledError) {
-      await ctx.cancellationShield(() => ctx.activity(releaseStock, orderId));
+      await ctx.activity(releaseStock, orderId);
     }
     throw error;
   }
@@ -446,7 +441,32 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 </TabItem>
 </Tabs>
 
-In Go ist der Abbruchschutz ein zweiter Bereich mit `Shielded: true`.
+**Wenn Ihr Workflow nach einem abgebrochenen Bereich weitergeht,** prüfen Sie zuerst, ob der ganze
+Workflow abgebrochen wurde. Kein späterer Schritt meldet es Ihnen:
+
+| | Der ganze Workflow wurde abgebrochen |
+| --- | --- |
+| Go | `cancelled.RunCancelled` |
+| PHP | `$context->isCancellationRequested()` |
+| Python | `ctx.is_cancellation_requested` |
+| Rust | `ctx.is_cancellation_requested()` |
+| TypeScript | `ctx.signal.aborted` |
+
+Fängt der Code im Bereich den Fehler ab, ohne ihn erneut zu werfen, erhält der nächste Schritt
+nach dem Bereich den Abbruch.
+
+### Innerhalb eines Bereichs aufräumen {#shield}
+
+Ein abgebrochener Bereich startet keine neuen Schritte. Muss das Aufräumen innerhalb des Bereichs
+stehen, legen Sie es in einen Abbruchschutz:
+
+| | Ein Abbruchschutz |
+| --- | --- |
+| Go | `workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{Shielded: true}, body)` |
+| PHP | `$context->cancellationShield($body)` |
+| Python | `with ctx.cancellation_shield():` |
+| Rust | `let _shield = ctx.cancellation_shield()?;` |
+| TypeScript | `await ctx.cancellationShield(body)` |
 
 ### Wenn ein Abbruchschutz schon offen ist {#open-shield}
 
@@ -458,7 +478,16 @@ Schritt darin, den noch kein Worker gestartet hat:
 - **In PHP, Python, Rust und TypeScript** wartet er, bis der Workflow auf den Abbruch
   geantwortet hat. Das dauert etwa zwei Sekunden oder bis ein Worker dafür frei ist.
 
-Muss ein Schritt dort sofort starten, legen Sie ihn in einen geschützten Bereich:
+In PHP, Python, Rust und TypeScript gilt außerdem:
+
+- **Der Abbruch eines Bereichs um den Abbruchschutz herum** wartet ebenfalls. Hat der Workflow
+  einen Bereich aber schon verlassen, erreicht dessen eigenes `cancel()` seine Schritte, auch im
+  Abbruchschutz.
+- **Nach dem Abbruchschutz** kommt der Abbruch beim nächsten Schritt an, auf den der Workflow
+  wartet. Er stoppt alle offenen Schritte, für die er gilt, auch die im Abbruchschutz gestarteten.
+
+Muss ein Schritt im Abbruchschutz sofort starten oder danach weiterlaufen, legen Sie ihn in einen
+geschützten Bereich:
 
 | | Ein geschützter Bereich |
 | --- | --- |

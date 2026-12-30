@@ -187,14 +187,13 @@ Server 不会先恢复工作流代码。当 Server 强制执行截止时间时�
 
 - 启动时需要设置执行超时或运行超时，而且预留必须短于每个已设置的超时。
   在 `execution_timeout_seconds: 3600` 和 `timeout_cleanup_seconds: 300` 的情况下，
-  正常工作获得 55 分钟，清理获得最后 5 分钟。请设置得明显大于 60 秒：某些 SDK 版本
-  [可能会丢失时间更短的清理](./cancel-and-terminate.md#cleanup-steps)。
+  正常工作获得 55 分钟，清理获得最后 5 分钟。
 - 只有当任务队列上有一个存活的 Worker 声明了 `timeout_cleanup` 能力时，
   Server 才会接纳这次启动。否则它会以 `422 timeout_cleanup_not_supported` 拒绝，
   并且不写入任何内容。
 - 当某个 Worker 观察到工作截止时间时，Server 会记录 `WorkflowTimeoutCleanupStarted`，
   工作流会在其下一个尚未解决的持久等待处，收到其 SDK 的协作式取消中断，原因为 `timeout`。
-  随后工作流代码可以在取消屏蔽内执行补偿。
+  随后工作流代码可以执行补偿。
 - 运行仍然以 `failed` 关闭，关闭原因为 `timed_out`，并带有终态 `WorkflowTimedOut`。
   该事件上的 `timeout_cleanup` 对象以及 describe 中的 `run.timeout_cleanup`
   记录清理结果：`completed`、`failed`、`expired`（超时本身在清理完成之前已过）

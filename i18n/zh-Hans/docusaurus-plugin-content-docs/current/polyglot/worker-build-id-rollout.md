@@ -15,7 +15,7 @@ keywords:
 
 # 不停机部署 Worker 和 Server {#worker-build-id-rollout}
 
-工作流可能会持续数天不关闭，因此总有一些是从旧代码开始的。你不必等它们结束。Worker 和 Server 分别替换。如果新 Worker 使用新版本的 SDK，请[先升级 Server](../compatibility.md#runtime-protocol-compatibility)。
+工作流可能会持续数天不关闭，因此总有一些是从旧代码开始的。你不必等它们结束。Worker 和 Server 分别替换。如果新 Worker 使用新版本的 SDK，请[同时升级 Server](../compatibility.md#runtime-protocol-compatibility)。
 
 ## 替换 Worker {#replace-workers}
 

@@ -211,9 +211,7 @@ sai do timeout existente e nunca acrescenta tempo depois dele:
 - O início precisa de um timeout de execução completa ou de cada execução, e
   a reserva precisa ser menor que cada timeout definido. Com
   `execution_timeout_seconds: 3600` e `timeout_cleanup_seconds: 300`, o trabalho
-  recebe 55 minutos e a limpeza os últimos 5. Escolha bem mais de 60 segundos:
-  algumas versões dos SDKs
-  [podem perder uma limpeza mais curta](./cancel-and-terminate.md#cleanup-steps).
+  recebe 55 minutos e a limpeza os últimos 5.
 - O Server só admite o início quando um worker ativo na fila de tarefas
   anuncia a capacidade `timeout_cleanup`. Caso contrário, recusa com
   `422 timeout_cleanup_not_supported` e não grava nada.
@@ -221,7 +219,7 @@ sai do timeout existente e nunca acrescenta tempo depois dele:
   `WorkflowTimeoutCleanupStarted`, e o workflow recebe a interrupção de
   cancelamento cooperativo do seu SDK, com a causa `timeout`, na próxima
   espera durável não resolvida. O código de workflow pode então executar a
-  compensação, dentro de uma proteção contra cancelamento.
+  compensação.
 - A execução ainda fecha como `failed`, com o motivo de fechamento
   `timed_out` e um `WorkflowTimedOut` terminal. O objeto `timeout_cleanup`
   nesse evento, e `run.timeout_cleanup` no describe, registram o resultado da

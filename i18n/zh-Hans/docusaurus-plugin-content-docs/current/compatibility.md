@@ -36,7 +36,7 @@ import TabItem from '@theme/TabItem';
 
 ## 必须一次升级所有组件吗？ {#runtime-protocol-compatibility}
 
-不必。**先升级 Server**，然后在方便的时候再升级 Worker 和客户端。
+Server 和 Worker 需要一起升级：停止 Worker，升级 Server，然后启动新的 Worker。
 
 **如果 Server 对某个 SDK 来说太旧或太新**，它会在启动时就以 `unsupported_protocol_version` 拒绝，而不是等到工作流运行到一半。
 

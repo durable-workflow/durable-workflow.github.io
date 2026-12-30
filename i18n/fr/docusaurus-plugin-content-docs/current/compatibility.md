@@ -38,8 +38,8 @@ La même liste pour les programmes :
 
 ## Faut-il tout mettre à niveau en même temps ? {#runtime-protocol-compatibility}
 
-Non. **Mettez d’abord le Server à niveau,** puis les workers et les clients
-quand cela vous convient.
+Le Server et les workers, oui : arrêtez les workers, mettez le Server à niveau, puis démarrez les
+nouveaux workers.
 
 **Un Server trop ancien ou trop récent pour un SDK** le refuse dès le
 démarrage avec `unsupported_protocol_version`, et non au milieu d’un workflow.

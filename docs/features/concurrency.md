@@ -432,8 +432,13 @@ refuses the completion.
 
 A losing child, child group or signal wait keeps running: the child under its
 parent-close policy, and the signal wait until a later wait for the same
-signal receives the next signal. Only an activity or timer loser can be cancelled through
-its handle.
+signal receives the next signal.
+
+**Only a losing activity or timer can be cancelled on its own.** For a child, a
+child group or a signal wait, the cancel call from the examples fails and
+nothing is sent. To stop a child or a child group in PHP, Python, Rust and
+TypeScript, run the race in a [cancellation scope](./cancel-and-terminate.md#cancellation-scopes)
+and cancel the scope. In Python and Rust, await the loser's handle after that.
 
 For an approval with a deadline you don't need a race. Give the condition a
 [time limit](./condition-waits.md#wait-with-a-time-limit).

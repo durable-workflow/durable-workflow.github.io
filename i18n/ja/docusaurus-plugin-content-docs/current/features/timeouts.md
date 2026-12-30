@@ -199,16 +199,13 @@ catch ブロック、`finally` ブロック、Saga の補償処理は実行さ�
 
 - 開始には実行タイムアウトまたはランタイムアウトが必要で、猶予は設定された各タイムアウトより
   短くなければなりません。`execution_timeout_seconds: 3600` と `timeout_cleanup_seconds: 300` の
-  場合、作業には 55 分、クリーンアップには最後の 5 分が割り当てられます。60 秒より十分に長く
-  してください。一部の SDK バージョンでは、
-  [それより短いクリーンアップが失われることがあります](./cancel-and-terminate.md#cleanup-steps)。
+  場合、作業には 55 分、クリーンアップには最後の 5 分が割り当てられます。
 - Server が開始を受け付けるのは、タスクキュー上の稼働中の Worker が `timeout_cleanup`
   ケイパビリティを広告している場合だけです。そうでなければ `422 timeout_cleanup_not_supported`
   で拒否し、何も書き込みません。
 - Worker が作業期限を検出すると、Server は `WorkflowTimeoutCleanupStarted` を記録し、
   ワークフローは次の未解決の永続待機で、その SDK の協調キャンセルの割り込みを原因 `timeout`
-  付きで受け取ります。その後、ワークフローコードはキャンセルシールドの中で補償処理を実行
-  できます。
+  付きで受け取ります。その後、ワークフローコードは補償処理を実行できます。
 - ランは引き続き、終了理由 `timed_out` の `failed` として、終端の `WorkflowTimedOut` とともに
   閉じます。そのイベントの `timeout_cleanup` オブジェクトと、describe の `run.timeout_cleanup`
   が、クリーンアップの結果を記録します。結果は `completed`、`failed`、`expired`（クリーン

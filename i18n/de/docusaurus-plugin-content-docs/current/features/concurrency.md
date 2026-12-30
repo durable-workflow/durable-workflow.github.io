@@ -442,9 +442,13 @@ den Abschluss ablehnt.
 
 Ein unterlegenes Kind, eine unterlegene Kindgruppe oder ein unterlegenes
 Signalwarten läuft weiter: das Kind unter seiner Parent-Close-Richtlinie und das
-Signalwarten, bis ein späteres Warten auf dasselbe Signal das nächste Signal erhält. Nur
-eine unterlegene Aktivität oder ein unterlegener Timer kann über sein Handle
-abgebrochen werden.
+Signalwarten, bis ein späteres Warten auf dasselbe Signal das nächste Signal erhält.
+
+**Nur eine unterlegene Aktivität oder ein unterlegener Timer kann einzeln abgebrochen werden.**
+Bei einem Kind, einer Kindgruppe oder einem Signalwarten schlägt der Abbruchaufruf aus den
+Beispielen fehl, und es wird nichts gesendet. Um ein Kind oder eine Kindgruppe in PHP, Python, Rust und TypeScript zu
+stoppen, führen Sie den Wettlauf in einem [Bereich](./cancel-and-terminate.md#cancellation-scopes) aus und brechen Sie den Bereich ab.
+Warten Sie danach in Python und Rust auf das Handle des Verlierers.
 
 Für eine Freigabe mit Frist brauchen Sie keinen Wettlauf. Geben Sie der Bedingung ein
 [Zeitlimit](./condition-waits.md#wait-with-a-time-limit).

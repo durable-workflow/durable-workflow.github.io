@@ -32,13 +32,17 @@ commandes de cette liste.
 
 Native Server vérifie toute la finalisation avant de modifier quoi que ce
 soit. Une finalisation refusée n'enregistre rien, et la tâche reste sous bail
-du worker.
-Il y a une exception : si un `422` ne nomme que des champs de `commands`, aucune
-répétition ne peut les rendre valides. Le Server enregistre alors les commandes
-jusqu'à la dernière activité locale terminée avant la commande refusée, et
-[marque l'exécution comme bloquée](../monitoring.md#invalid-step) avec le texte du
-refus. Le worker signale la tâche échouée par la route `fail`, comme après tout
-autre refus, et l'essai suivant vient après une pause croissante.
+du worker, qui signale la tâche échouée par la route `fail`.
+
+Les activités locales terminées sont conservées, pour qu'aucune ne s'exécute de
+nouveau : si un `409` ou un `422` refuse une commande, le Server enregistre les
+commandes jusqu'à la dernière activité locale terminée avant elle. Cela met fin au
+claim. La tâche est aussitôt proposée de nouveau, et toute autre requête de l'ancien
+claim reçoit un `409` et n'enregistre rien.
+
+Si un `422` ne nomme que des champs de `commands`, aucune répétition ne peut les
+rendre valides. Le Server [marque alors l'exécution comme bloquée](../monitoring.md#invalid-step)
+avec le texte du refus, et l'essai suivant vient après une pause croissante.
 
 1. **Règles des champs.** Le Server vérifie les champs de niveau supérieur
    ainsi que les types et les bornes des champs de chaque commande. Un échec

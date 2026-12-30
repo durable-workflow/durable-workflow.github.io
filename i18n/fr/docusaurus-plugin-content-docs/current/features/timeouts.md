@@ -218,9 +218,7 @@ jamais de temps après celui-ci :
 - Le démarrage exige un délai d’expiration global ou d’exécution, et la marge
   doit être plus courte que chaque délai d’expiration fixé. Avec
   `execution_timeout_seconds: 3600` et `timeout_cleanup_seconds: 300`, le travail
-  dispose de 55 minutes et le nettoyage des 5 dernières. Choisissez nettement
-  plus de 60 secondes : certaines versions des SDK
-  [peuvent perdre un nettoyage plus court](./cancel-and-terminate.md#cleanup-steps).
+  dispose de 55 minutes et le nettoyage des 5 dernières.
 - Le Server n’admet le démarrage que si un worker actif sur la file de tâches
   annonce la capacité `timeout_cleanup`. Sinon, il refuse avec
   `422 timeout_cleanup_not_supported` et n’écrit rien.
@@ -228,7 +226,7 @@ jamais de temps après celui-ci :
   `WorkflowTimeoutCleanupStarted`, et le workflow reçoit l’interruption
   d’annulation coopérative de son SDK, avec la cause `timeout`, à sa prochaine
   attente durable non résolue. Le code de workflow peut alors exécuter une
-  compensation, à l’intérieur d’un bouclier d’annulation.
+  compensation.
 - L’exécution se clôt toujours comme `failed` avec le motif de clôture
   `timed_out` et un `WorkflowTimedOut` terminal. L’objet `timeout_cleanup` de
   cet événement, et `run.timeout_cleanup` dans describe, enregistrent le

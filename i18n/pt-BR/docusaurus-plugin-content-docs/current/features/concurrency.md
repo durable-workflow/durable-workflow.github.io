@@ -436,8 +436,13 @@ Python e Rust deixam a verificação para o Server, que recusa a conclusão.
 
 Um filho, grupo de filhos ou espera por sinal perdedor continua rodando: o
 filho segundo sua política de encerramento do pai, e a espera por sinal até
-que uma espera posterior pelo mesmo sinal receba o próximo sinal. Só um perdedor de
-atividade ou de temporizador pode ser cancelado pelo seu handle.
+que uma espera posterior pelo mesmo sinal receba o próximo sinal.
+
+**Só uma atividade ou um temporizador perdedor pode ser cancelado separadamente.** Para um filho,
+um grupo de filhos ou uma espera por sinal, a chamada de cancelamento dos
+exemplos falha e nada é enviado. Para parar um
+filho ou um grupo de filhos em PHP, Python, Rust e TypeScript, execute a disputa em um
+[escopo](./cancel-and-terminate.md#cancellation-scopes) e cancele o escopo. Em Python e Rust, espere depois o handle do perdedor.
 
 Para uma aprovação com prazo você não precisa de uma disputa. Dê à condição um
 [limite de tempo](./condition-waits.md#wait-with-a-time-limit).

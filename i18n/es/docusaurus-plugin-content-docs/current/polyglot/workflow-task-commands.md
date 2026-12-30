@@ -31,13 +31,17 @@ esa lista.
 
 Native Server comprueba la finalización completa antes de cambiar nada. Una
 finalización rechazada no registra nada, y la tarea sigue con lease para el
-worker.
-Hay una excepción: si un `422` nombra solo campos de `commands`, ninguna
-repetición puede hacerlos válidos. El Server registra entonces los comandos hasta
-la última actividad local terminada antes del comando rechazado y
-[marca la ejecución como bloqueada](../monitoring.md#invalid-step) con el texto del
-rechazo. El worker informa de la tarea fallida por la ruta `fail`, como después de
-cualquier otro rechazo, y el siguiente intento llega tras una pausa creciente.
+worker, que informa de la tarea fallida por la ruta `fail`.
+
+Las actividades locales terminadas se conservan, para que ninguna se ejecute otra
+vez: si un `409` o un `422` rechaza un comando, el Server registra los comandos
+hasta la última actividad local terminada antes de él. Con eso termina el claim. La
+tarea se ofrece de nuevo enseguida, y cualquier otra solicitud del claim anterior
+recibe un `409` y no registra nada.
+
+Si un `422` nombra solo campos de `commands`, ninguna repetición puede hacerlos
+válidos. El Server [marca entonces la ejecución como bloqueada](../monitoring.md#invalid-step)
+con el texto del rechazo, y el siguiente intento llega tras una pausa creciente.
 
 1. **Reglas de campos.** El Server comprueba los campos de nivel superior y los
    tipos y límites de los campos de cada comando. Un fallo es `422` con

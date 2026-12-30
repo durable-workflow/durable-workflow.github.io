@@ -109,6 +109,8 @@ Server 只监听 `127.0.0.1:8080`，从外部也无法访问 MySQL。在其他�
 
 阅读从当前版本到新版本之间每个版本的[发布说明](https://github.com/durable-workflow/server/releases)，其中会说明数据库结构是否变化。
 
+**请同时升级 Server 和 Worker：** 停止 Worker，升级 Server，然后启动新的 Worker。
+
 **数据库结构不变：** 做好备份，修改设置中的 `DW_SERVER_IMAGE`，然后运行：
 
 ```bash

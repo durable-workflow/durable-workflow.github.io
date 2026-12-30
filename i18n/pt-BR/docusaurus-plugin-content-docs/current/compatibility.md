@@ -37,8 +37,7 @@ A mesma lista para programas: [`stable-releases.json`](/stable-releases.json).
 
 ## Preciso atualizar tudo de uma vez? {#runtime-protocol-compatibility}
 
-Não. **Atualize primeiro o Server** e depois os workers e clientes, quando for
-conveniente.
+O Server e os workers, sim: pare os workers, atualize o Server e inicie os workers novos.
 
 **Um Server antigo demais ou novo demais para um SDK** o recusa logo na
 inicialização com `unsupported_protocol_version`, e não no meio de um

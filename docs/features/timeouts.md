@@ -204,16 +204,14 @@ of the existing timeout and never adds time after it:
 - The start needs an execution or run timeout, and the allowance must be
   shorter than each timeout that is set. With
   `execution_timeout_seconds: 3600` and `timeout_cleanup_seconds: 300`, work
-  gets 55 minutes and cleanup the last 5. Choose well over 60 seconds: some
-  SDK versions [can lose a shorter cleanup](./cancel-and-terminate.md#cleanup-steps).
+  gets 55 minutes and cleanup the last 5.
 - The Server admits the start only when a live worker on the task queue
   advertises the `timeout_cleanup` capability. Otherwise it refuses with
   `422 timeout_cleanup_not_supported` and writes nothing.
 - When a worker observes the work deadline, the Server records
   `WorkflowTimeoutCleanupStarted`, and the workflow receives its SDK's
   cooperative-cancellation interruption with cause `timeout` at its next
-  unresolved durable wait. Workflow code can then run compensation, inside a
-  cancellation shield.
+  unresolved durable wait. Workflow code can then run compensation.
 - The run still closes as `failed` with closed reason `timed_out` and a
   terminal `WorkflowTimedOut`. The `timeout_cleanup` object on that event,
   and `run.timeout_cleanup` in describe, record the cleanup outcome:

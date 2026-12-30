@@ -192,7 +192,7 @@ Worker 履歴では、シグナルが適用済みの `SignalReceived` イベン�
 
 ### `CooperativeCancellationDelivered` {#cooperativecancellationdelivered}
 
-Worker が待機中の操作にキャンセルを配信するときに、`POST /api/worker/workflow-tasks/{task_id}/deliver-cancellation` が書き込みます。
+Worker が待機中の操作にキャンセルを配信するとき、またはキャンセルされたスコープのエラーが最も外側のスコープを出る場所で（`call_kind: "cancellation_scope"`）、`POST /api/worker/workflow-tasks/{task_id}/deliver-cancellation` が書き込みます。
 
 ペイロード: `workflow_command_id`、`workflow_run_id`、`sequence`、`call_kind`、`cancellation`、任意の `sequence_span`、`operation_sequence`、`operation_sequence_span`。
 
@@ -314,7 +314,12 @@ Worker が待機中の操作にキャンセルを配信するときに、`POST /
 
 アクティビティ Worker が `POST /api/worker/activity-tasks/{task_id}/acknowledge-cancellation` でキャンセルを確認したとき、または試行がキャンセルされた後に結果を報告したときに書き込まれます。それを待っていた保留中のキャンセル配信は、その後に進めます。
 
-ペイロード: `sequence`、`activity_execution_id`、`activity_attempt_id`、`lease_owner`、`cancellation_history_event_id`、`request_id`、`root_request_id`、`cleanup_deadline_at`、`callback_state: "stopped"`、`evidence_source`（`activity_worker`、`activity_result` または `workflow_worker`）、`acknowledged_at`、`cleanup_ends_at`、`received_after_deadline`。`received_after_deadline` は `cleanup_ends_at` を基準にします。
+ペイロード: `sequence`、`activity_execution_id`、`activity_attempt_id`、`lease_owner`、`cancellation_history_event_id`、`request_id`、`root_request_id`、`cleanup_deadline_at`、`callback_state: "stopped"`、`evidence_source`、`acknowledged_at`、`cleanup_ends_at`、`received_after_deadline`。`received_after_deadline` は `cleanup_ends_at` を基準にします。
+
+`evidence_source` は、待機が終わった理由を示します。
+
+- **アクティビティが止まった：** `activity_worker`、`activity_result`、`workflow_worker`。
+- **停止が確認されていない**ため、アクティビティがまだ動いている可能性がある： `lease_expired`、`heartbeat_timeout`、`start_to_close_timeout`、`schedule_to_close_timeout`、`wait_limit`。[ワークフローが待つ時間](../features/cancel-and-terminate.md#wait-limit)を参照してください。
 
 ## タイマー {#timers}
 

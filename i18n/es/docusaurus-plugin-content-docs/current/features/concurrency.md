@@ -441,9 +441,13 @@ la finalización.
 
 Un hijo, un grupo de hijos o una espera de señal perdedores siguen en
 ejecución: el hijo según su política de cierre del padre, y la espera de señal
-hasta que una espera posterior de la misma señal recibe la siguiente señal. Solo un perdedor
-que sea una actividad o un temporizador puede cancelarse a través de su
-handle.
+hasta que una espera posterior de la misma señal recibe la siguiente señal.
+
+**Solo una actividad o un temporizador perdedores pueden cancelarse por separado.** Con un hijo,
+un grupo de hijos o una espera de señal, la llamada de cancelación de los
+ejemplos falla y no se envía nada. Para detener un
+hijo o un grupo de hijos en PHP, Python, Rust y TypeScript, ejecuta la carrera en un
+[ámbito](./cancel-and-terminate.md#cancellation-scopes) y cancela el ámbito. En Python y Rust, espera después el handle del perdedor.
 
 Para una aprobación con plazo no necesitas una carrera. Pon a la condición un
 [límite de tiempo](./condition-waits.md#wait-with-a-time-limit).

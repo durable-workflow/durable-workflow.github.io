@@ -330,7 +330,7 @@ activity is. The child can clean up. To let a child go on, set its cancellation
 policy to `abandon`:
 
 - **`try_cancel` (default):** The child is cancelled. The parent goes on at once.
-- **`wait_cancellation_completed`:** The child is cancelled. The parent goes on when the child has closed.
+- **`wait_cancellation_completed`:** The child is cancelled. The parent goes on when the child has closed, or at the [limit of the wait](./cancel-and-terminate.md#wait-limit).
 - **`abandon`:** The child keeps running. The parent goes on at once.
 
 Whether a cancellation reaches the child also depends on what is cancelled:

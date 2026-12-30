@@ -18,8 +18,7 @@ keywords:
 Workflows podem ficar abertos por dias, então sempre há algum que começou no
 código antigo. Você não precisa esperar por ele. Workers e Servers são
 substituídos separadamente. Se os workers novos usam uma versão nova do SDK,
-[atualize primeiro o
-Server](../compatibility.md#runtime-protocol-compatibility).
+[atualize o Server junto com eles](../compatibility.md#runtime-protocol-compatibility).
 
 ## Substitua os workers {#replace-workers}
 

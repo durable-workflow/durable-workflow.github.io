@@ -36,7 +36,7 @@ import TabItem from '@theme/TabItem';
 
 ## すべてを一度にアップグレードする必要はありますか？ {#runtime-protocol-compatibility}
 
-いいえ。**まず Server をアップグレードし**、Worker とクライアントは都合のよいときにアップグレードしてください。
+Server と Worker については、はい。Worker を止め、Server をアップグレードし、新しい Worker を起動してください。
 
 **SDK に対して古すぎる、または新しすぎる Server** は、ワークフローの途中ではなく、開始時に `unsupported_protocol_version` で SDK を拒否します。
 

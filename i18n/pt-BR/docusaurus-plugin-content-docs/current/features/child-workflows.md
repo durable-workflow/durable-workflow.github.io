@@ -339,7 +339,7 @@ atividade. O filho pode fazer a limpeza. Para deixar um filho continuar, defina 
 cancelamento dele como `abandon`:
 
 - **`try_cancel` (padrão):** O filho é cancelado. O pai continua imediatamente.
-- **`wait_cancellation_completed`:** O filho é cancelado. O pai continua quando o filho foi encerrado.
+- **`wait_cancellation_completed`:** O filho é cancelado. O pai continua quando o filho foi encerrado ou no [limite da espera](./cancel-and-terminate.md#wait-limit).
 - **`abandon`:** O filho continua rodando. O pai continua imediatamente.
 
 Se um cancelamento chega ao filho também depende do que é cancelado:
