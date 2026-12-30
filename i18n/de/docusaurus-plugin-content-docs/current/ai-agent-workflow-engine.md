@@ -27,7 +27,7 @@ möchten.** Ein Agent, der innerhalb einer Anfrage antwortet, braucht es nicht.
 | Ein Modell oder ein Werkzeug schlägt hin und wieder fehl | Jeder Aufruf hat eigene [Wiederholungen und Zeitlimits](./defining-workflows/activities.md#options) |
 | Jemand muss einen Schritt freigeben | Der Agent wartet auf ein [Signal](./features/signals.md), Minuten oder Wochen lang, und kein Prozess muss dafür laufen |
 | Der Benutzer schreibt, während der Agent arbeitet | [Nachrichtenströme](./features/message-streams.md) behalten die Reihenfolge bei, und nichts geht verloren |
-| Der Benutzer möchte die Antwort sehen, während sie entsteht | [Workflow-Streams](./polyglot/workflow-streams.md) geben jeden Teil weiter. Im TypeScript SDK gibt es sie nicht |
+| Der Benutzer möchte die Antwort sehen, während sie entsteht | [Workflow-Streams](./polyglot/workflow-streams.md) geben jeden Teil weiter |
 | Niemand weiß, warum der Agent etwas getan hat | Jeder Schritt steht mit Eingabe und Ergebnis in der [Historie](./monitoring.md#built-in-waterline) |
 
 Den Code finden Sie unter [KI-Agentenschleifen, die

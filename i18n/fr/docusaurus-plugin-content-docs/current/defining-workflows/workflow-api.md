@@ -84,14 +84,14 @@ dépasseraient une [limite structurelle](../constraints/structural-limits.md).
 | Prendre la première qui se termine | `workflow.Select` | `$context->select()` | `ctx.select()` | `ctx.select()`, `ctx.select_keyed()` | `ctx.race()`, `ctx.any()` |
 | Enregistrer un effet de bord | `workflow.SideEffect` | `$context->sideEffect()` | `ctx.side_effect()` | `ctx.side_effect()` | `ctx.sideEffect()` |
 | Valeurs aléatoires sûres à la relecture | `workflow.RandomInt64`, `workflow.RandomUUID` | `$context->sideEffect()` | `ctx.random()`, `ctx.uuid4()`, `ctx.uuid7()` | `ctx.uuid_v4()` | `ctx.sideEffect()` |
-| Heure sûre à la relecture | `ctx.Now()` | `$context->replayNow()` | `ctx.replay_now()` | `ctx.replay_now()` | Non fourni ; transmettez les heures en entrée |
+| Heure sûre à la relecture | `ctx.Now()` | `$context->replayNow()` | `ctx.replay_now()` | `ctx.replay_now()` | `ctx.now()` |
 | Versionner une modification de code | `workflow.Patched`, `workflow.DeprecatePatch` | `$context->getVersion()`, `$context->patched()`, `$context->deprecatePatch()` | `ctx.get_version()`, `ctx.patched()`, `ctx.deprecate_patch()` | `ctx.get_version()`, `ctx.patched()`, `ctx.deprecate_patch()` | `ctx.getVersion()`, `ctx.patched()` |
-| Mettre à jour le mémo | Non fourni | `$context->upsertMemo()` | `ctx.upsert_memo()` | `ctx.upsert_memo()` | `ctx.upsertMemo()` |
-| Mettre à jour les attributs de recherche | Non fourni | `$context->upsertSearchAttributes()` | `ctx.upsert_search_attributes()` | `ctx.upsert_search_attributes()` | `ctx.upsertSearchAttributes()` |
+| Mettre à jour le mémo | `workflow.UpsertMemo` | `$context->upsertMemo()` | `ctx.upsert_memo()` | `ctx.upsert_memo()` | `ctx.upsertMemo()` |
+| Mettre à jour les attributs de recherche | `workflow.UpsertSearchAttributes` | `$context->upsertSearchAttributes()` | `ctx.upsert_search_attributes()` | `ctx.upsert_search_attributes()` | `ctx.upsertSearchAttributes()` |
 | Continuer sous une nouvelle exécution | `workflow.ContinueAsNew` | `$context->continueAsNew()` | `ctx.continue_as_new()` | `ctx.continue_as_new()` | `ctx.continueAsNew()` |
-| Lire les identifiants de workflow et d’exécution | Non fourni | `$context->workflowId`, `$context->runId` | `ctx.workflow_id`, `ctx.run_id` | `ctx.workflow_identity()` | `ctx.workflowId`, `ctx.runId` |
+| Lire les identifiants de workflow et d’exécution | `ctx.WorkflowID()`, `ctx.RunID()` | `$context->workflowId`, `$context->runId` | `ctx.workflow_id`, `ctx.run_id` | `ctx.workflow_identity()` | `ctx.workflowId`, `ctx.runId` |
 | Journaliser sans doublons à la relecture | `ctx.Logger()` | `$context->logger()` | `ctx.logger` | `ctx.logger()` | `ctx.logger` |
-| Compenser avec une saga | `workflow.NewSaga` | `$context->saga()` | `ctx.saga()` | `ctx.saga()` | Non fourni |
+| Compenser avec une saga | `workflow.NewSaga` | `$context->saga()` | `ctx.saga()` | `ctx.saga()` | `ctx.saga()` |
 
 Revenir de la fonction de workflow enregistre `complete_workflow`, et un échec
 non intercepté enregistre `fail_workflow`. Les portées d’annulation, les flux

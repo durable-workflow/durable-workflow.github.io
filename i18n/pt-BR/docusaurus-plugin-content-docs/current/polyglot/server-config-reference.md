@@ -322,14 +322,3 @@ schema-upgrade.
 
 O Server grava seus logs na saída de erro padrão, para que `docker logs` ou
 `kubectl logs` possa coletá-los.
-
-# Before
-WORKFLOW_SERVER_AUTH_DRIVER=token
-WORKFLOW_SERVER_OPERATOR_TOKEN=operator-secret
-
-# After
-DW_AUTH_DRIVER=token
-DW_OPERATOR_TOKEN=operator-secret
-```
-
-Após a migração, execute a imagem do Server com `DW_ENV_AUDIT_STRICT=1` para detectar variáveis com erros de digitação, aliases obsoletos e opções copiadas de procedimentos antigos.

@@ -136,9 +136,10 @@ docker network rm -f durable-workflow
 ## Токени {#authentication}
 
 Кожен клієнт і кожен worker надсилає токен як `Authorization: Bearer <token>`.
-`dw` і SDK для Go, PHP та Python беруть його з `DURABLE_WORKFLOW_AUTH_TOKEN`, а
-їхні worker-и спершу перевіряють `DURABLE_WORKFLOW_WORKER_TOKEN`. У Rust і
-TypeScript токен передає ваша програма.
+`dw` бере його з `DURABLE_WORKFLOW_AUTH_TOKEN`, так само як `Client.from_env()` у
+Python та інтеграції з Laravel. Для worker-а вони спершу перевіряють
+`DURABLE_WORKFLOW_WORKER_TOKEN`. В усіх інших випадках токен передає ваша
+програма.
 
 Лише з `DW_AUTH_TOKEN` будь-хто може робити все. Перш ніж Server
 користуватимуться інші, дайте кожній програмі [лише той токен, який їй

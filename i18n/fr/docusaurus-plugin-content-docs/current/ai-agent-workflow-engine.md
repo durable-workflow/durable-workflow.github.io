@@ -28,7 +28,7 @@ besoin.
 | Un modèle ou un outil échoue de temps en temps | Chaque appel a ses propres [relances et délais](./defining-workflows/activities.md#options) |
 | Quelqu’un doit approuver une étape | L’agent attend un [signal](./features/signals.md), pendant des minutes ou des semaines, sans qu’aucun processus doive rester actif |
 | L’utilisateur écrit pendant que l’agent travaille | Les [flux de messages](./features/message-streams.md) conservent l’ordre, et rien ne se perd |
-| L’utilisateur veut voir la réponse à mesure qu’elle s’écrit | Les [flux de workflow](./polyglot/workflow-streams.md) transmettent chaque partie. Le SDK TypeScript ne les propose pas |
+| L’utilisateur veut voir la réponse à mesure qu’elle s’écrit | Les [flux de workflow](./polyglot/workflow-streams.md) transmettent chaque partie |
 | Personne ne sait pourquoi l’agent a fait quelque chose | Chaque étape figure dans l’[historique](./monitoring.md#built-in-waterline), avec son entrée et son résultat |
 
 Vous trouverez le code sous [Des boucles d’agent IA qui
