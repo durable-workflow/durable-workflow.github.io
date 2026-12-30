@@ -240,7 +240,7 @@ segunda chamada é recusado com `group_member_extra_call`. Consulte
 | --- | --- | --- | --- |
 | Go | `workflow.ParallelWithOptions(ctx, workflow.ParallelOptions{FailurePolicy: workflow.ParallelCancelRemaining}, branches...)` | `workflow.ParallelSettled(ctx, branches...)`, que devolve um `workflow.ParallelOutcome` por membro | Nenhuma. O worker registra cada política que o Server anuncia. |
 | PHP | `$context->all($calls, failurePolicy: 'cancel_remaining')` | `$context->all($calls, failurePolicy: 'settle')`, que devolve um `ParallelOutcome` por membro | Nenhuma. O worker registra as três políticas. |
-| Python | `ctx.parallel(calls, on_failure="cancel_remaining")` | `ctx.parallel(calls, on_failure="settle")`, que devolve um `ParallelOutcome` por membro | `parallel_group_policies=[...]` no worker |
+| Python | `ctx.parallel(calls, on_failure="cancel_remaining")` | `ctx.parallel(calls, on_failure="settle")`, que devolve um `ParallelOutcome` por membro | Nenhuma. O worker registra as três políticas. |
 | Rust | `ctx.parallel_cancel_remaining(calls)` | `ctx.parallel_settled(calls)` | `.parallel_group_policies([...])` no worker |
 | TypeScript | `ctx.all(members, { onFailure: 'cancel_remaining' })` | `ctx.allSettled(members)`, que devolve valores `PromiseSettledResult` | Nenhuma. O worker registra as três políticas. |
 
