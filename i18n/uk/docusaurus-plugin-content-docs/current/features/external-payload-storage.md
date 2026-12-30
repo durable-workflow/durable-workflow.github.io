@@ -239,30 +239,13 @@ Rust `Client` і `Worker` автоматично завантажують і о�
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-```ts title="payload-offload.ts"
-import { Client } from '@durable-workflow/sdk/client';
-import { Worker } from '@durable-workflow/sdk/worker';
-
-export const client = new Client({
-  endpoint: 'http://localhost:8080',
-  token: process.env.DW_OPERATOR_TOKEN,
-  externalPayloads: { offload: true },
-});
-
-export const worker = new Worker({
-  endpoint: 'http://localhost:8080',
-  token: process.env.DW_WORKER_TOKEN,
-  taskQueue: 'billing',
-  externalPayloads: { offload: true },
-});
-```
-
-Клієнти й worker-и TypeScript завжди отримують дані за посиланнями.
-Завантаження вмикається явно: `externalPayloads: { offload: true }` дотримується
-порогу простору імен, а `thresholdBytes` задає нижчий поріг. Запит, який не
-можна надіслати, відхиляється з `external_payload_oversized`,
-`payload_too_large` або `external_payload_unavailable`; він ніколи не
-повертається до вбудованих значень.
+TypeScript `Client` і `Worker` автоматично завантажують і отримують дані щоразу,
+коли сховище простору імен має статус `available`; налаштовувати нічого не
+потрібно. `externalPayloads: { thresholdBytes }` задає нижчий поріг, ніж у
+простору імен. Запит, який не можна надіслати, відхиляється з
+`external_payload_oversized`, `payload_too_large` або
+`external_payload_unavailable`; він ніколи не повертається до вбудованих
+значень.
 
 </TabItem>
 </Tabs>

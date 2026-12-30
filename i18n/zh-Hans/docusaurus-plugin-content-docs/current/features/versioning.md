@@ -395,7 +395,7 @@ test('a recorded order still replays', async () => {
 
 ### 暂存补丁 {#staged-patches}
 
-使用暂存补丁时，在你下达指令之前，没有任何运行会走新分支。只有当任务队列上每个运行中的 Worker 都知道这项修改时，Server 才允许这样做。
+使用暂存补丁时，在你下达指令之前，没有任何运行会走新分支。只有当任务队列上每个运行中的 Worker 都知道这项修改时，Server 才允许这样做。TypeScript 没有暂存补丁：请先停止旧 Worker。
 
 首先，在每个 Server 节点上设置 `DW_WORKFLOW_TURN_ENROLLMENT=true`。只有在此之后启动的运行才能使用暂存补丁。
 
@@ -407,7 +407,6 @@ test('a recorded order still replays', async () => {
    | PHP | `Worker::create($client, 'orders', supportedPatchIds: ['orders.fraud-check'])` |
    | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
    | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
-   | TypeScript | `new Worker({ taskQueue: 'orders', supportedPatchIds: ['orders.fraud-check'] })` |
 
 2. **注册该修改**，使用操作员令牌为任务队列注册：
 

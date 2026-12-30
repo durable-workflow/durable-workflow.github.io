@@ -435,7 +435,7 @@ Server controla la retención. No hay ruta de borrado para el cliente. Desalojar
 | SDK PHP | Subida y descarga automáticas descubiertas con referencias opacas. | Server. |
 | SDK Python | Subida y descarga automáticas descubiertas con referencias opacas. | Server. |
 | SDK Rust | Subida y descarga automáticas descubiertas con referencias opacas. | Server. |
-| SDK de TypeScript | Descarga automática en runtime con referencias verificadas; subida cuando la descarga `externalPayloads` está activada. | Server. |
+| SDK de TypeScript | Subida y descarga automáticas descubiertas con referencias verificadas. | Server. |
 | HTTP directo | Subida y descarga explícitas del runtime y referencia devuelta en un campo de carga admitido. | Server. |
 
 Todos los SDK requieren un transporte del runtime compatible y disponible. Los helpers de drivers de proveedores de un SDK sirven para almacenamiento propiedad de la aplicación. Su disponibilidad no convierte los sobres de proveedor en un formato de entrada admitido por Server.

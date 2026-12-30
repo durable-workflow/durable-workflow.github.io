@@ -196,26 +196,8 @@ Python SDK 文档中的[外部载荷存储](https://python.durable-workflow.com/
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-```ts title="payload-offload.ts"
-import { Client } from '@durable-workflow/sdk/client';
-import { Worker } from '@durable-workflow/sdk/worker';
-
-export const client = new Client({
-  endpoint: 'http://localhost:8080',
-  token: process.env.DW_OPERATOR_TOKEN,
-  externalPayloads: { offload: true },
-});
-
-export const worker = new Worker({
-  endpoint: 'http://localhost:8080',
-  token: process.env.DW_WORKER_TOKEN,
-  taskQueue: 'billing',
-  externalPayloads: { offload: true },
-});
-```
-
-TypeScript 客户端和 Worker 始终会获取引用。上传需要选择启用：
-`externalPayloads: { offload: true }` 遵循命名空间阈值，`thresholdBytes` 可设置一个更低的阈值。
+只要命名空间的存储为 `available`，TypeScript `Client` 和 `Worker` 就会自动上传和获取；无需任何配置。
+`externalPayloads: { thresholdBytes }` 可设置一个比命名空间更低的阈值。
 无法发送的请求会以 `external_payload_oversized`、`payload_too_large` 或
 `external_payload_unavailable` 被拒绝；它永远不会回退为内联。
 

@@ -229,28 +229,11 @@ task's lease.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-```ts title="payload-offload.ts"
-import { Client } from '@durable-workflow/sdk/client';
-import { Worker } from '@durable-workflow/sdk/worker';
-
-export const client = new Client({
-  endpoint: 'http://localhost:8080',
-  token: process.env.DW_OPERATOR_TOKEN,
-  externalPayloads: { offload: true },
-});
-
-export const worker = new Worker({
-  endpoint: 'http://localhost:8080',
-  token: process.env.DW_WORKER_TOKEN,
-  taskQueue: 'billing',
-  externalPayloads: { offload: true },
-});
-```
-
-TypeScript clients and workers always fetch references. Uploading is opt-in:
-`externalPayloads: { offload: true }` follows the namespace threshold, and
-`thresholdBytes` sets a lower one. A request that can't be sent is refused
-with `external_payload_oversized`, `payload_too_large` or
+The TypeScript `Client` and `Worker` upload and fetch automatically whenever
+the namespace's storage is `available`; there is nothing to configure.
+`externalPayloads: { thresholdBytes }` sets a lower threshold than the
+namespace's. A request that can't be sent is refused with
+`external_payload_oversized`, `payload_too_large` or
 `external_payload_unavailable`; it never falls back to inline.
 
 </TabItem>

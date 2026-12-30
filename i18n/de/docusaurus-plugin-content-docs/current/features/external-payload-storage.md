@@ -244,28 +244,11 @@ regelmäßig und halten Worker-Uploads innerhalb der Lease des Tasks.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-```ts title="payload-offload.ts"
-import { Client } from '@durable-workflow/sdk/client';
-import { Worker } from '@durable-workflow/sdk/worker';
-
-export const client = new Client({
-  endpoint: 'http://localhost:8080',
-  token: process.env.DW_OPERATOR_TOKEN,
-  externalPayloads: { offload: true },
-});
-
-export const worker = new Worker({
-  endpoint: 'http://localhost:8080',
-  token: process.env.DW_WORKER_TOKEN,
-  taskQueue: 'billing',
-  externalPayloads: { offload: true },
-});
-```
-
-TypeScript-Clients und -Worker rufen Referenzen immer ab. Das Hochladen muss
-aktiviert werden: `externalPayloads: { offload: true }` folgt dem
-Schwellenwert des Namespace, und `thresholdBytes` setzt einen niedrigeren. Eine
-Anfrage, die nicht gesendet werden kann, wird mit `external_payload_oversized`,
+Der TypeScript-`Client` und der TypeScript-`Worker` laden automatisch hoch und
+rufen automatisch ab, wann immer der Speicher des Namespace `available` ist; es
+gibt nichts zu konfigurieren. `externalPayloads: { thresholdBytes }` setzt einen
+niedrigeren Schwellenwert als den des Namespace. Eine Anfrage, die nicht
+gesendet werden kann, wird mit `external_payload_oversized`,
 `payload_too_large` oder `external_payload_unavailable` abgelehnt; sie fällt
 nie auf inline zurück.
 

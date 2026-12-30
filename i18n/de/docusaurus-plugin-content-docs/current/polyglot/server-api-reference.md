@@ -474,7 +474,7 @@ Der Server steuert die Aufbewahrung. Es gibt keine Client-Löschroute. Cache-Ver
 | PHP-SDK | Automatisch ermittelter Runtime-Upload/-Abruf mit opaken Referenzen. | Server. |
 | Python-SDK | Automatisch ermittelter Runtime-Upload/-Abruf mit opaken Referenzen. | Server. |
 | Rust-SDK | Automatisch ermittelter Runtime-Upload/-Abruf mit opaken Referenzen. | Server. |
-| TypeScript-SDK | Automatischer Runtime-Abruf mit geprüften Referenzen; Upload, wenn das Auslagern über `externalPayloads` aktiviert ist. | Server. |
+| TypeScript-SDK | Automatisch ermittelter Runtime-Upload/-Abruf mit geprüften Referenzen. | Server. |
 | Direktes HTTP | Expliziter Runtime-Upload/-Abruf und zurückgegebene Referenz in einem unterstützten Nutzlastfeld. | Server. |
 
 Alle SDK-Zeilen benötigen einen verfügbaren kompatiblen Runtime-Transport. Anbieter-Treiberhelfer in einem SDK bedienen Speicher, den die Anwendung verwaltet. Ihre Verfügbarkeit macht Anbieter-Envelopes nicht zu einem unterstützten Eingangsformat des Servers.

@@ -426,6 +426,7 @@ SDK має також значення «off» і «block». Зі значенн
 
 З поетапним патчем жоден запуск не йде новою гілкою, доки ви не дасте команди.
 Server дозволяє це, лише коли зміну знає кожен запущений worker цієї task queue.
+У TypeScript немає поетапних патчів: спершу зупиніть старі worker.
 
 Спершу встановіть `DW_WORKFLOW_TURN_ENROLLMENT=true` на кожному вузлі Server.
 Поетапний патч можуть використати лише запуски, розпочаті після цього.
@@ -439,7 +440,6 @@ Server дозволяє це, лише коли зміну знає кожен �
    | PHP | `Worker::create($client, 'orders', supportedPatchIds: ['orders.fraud-check'])` |
    | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
    | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
-   | TypeScript | `new Worker({ taskQueue: 'orders', supportedPatchIds: ['orders.fraud-check'] })` |
 
 2. **Зареєструйте зміну** для task queue за допомогою токена оператора:
 

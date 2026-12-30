@@ -546,7 +546,7 @@ export containing a reference is not a self-contained backup of its bytes.
 | PHP SDK | Automatic discovered runtime upload/fetch with opaque references. | Server. |
 | Python SDK | Automatic discovered runtime upload/fetch with opaque references. | Server. |
 | Rust SDK | Automatic discovered runtime upload/fetch with opaque references. | Server. |
-| TypeScript SDK | Automatic runtime fetch with verified references; upload when `externalPayloads` offloading is turned on. | Server. |
+| TypeScript SDK | Automatic discovered runtime upload/fetch with verified references. | Server. |
 | Direct HTTP | Explicit runtime upload/fetch plus the returned runtime reference in a supported payload slot. | Server. |
 
 All SDK rows require an available compatible runtime transport. Provider driver

@@ -434,6 +434,7 @@ einen gestuften Patch.
 Bei einem gestuften Patch nimmt kein Lauf den neuen Zweig, bevor Sie es sagen.
 Der Server erlaubt das erst, wenn jeder laufende Worker der Task-Queue die
 Änderung kennt.
+In TypeScript gibt es keine gestuften Patches: Halten Sie dort zuerst die alten Worker an.
 
 Setzen Sie zuerst auf jedem Server-Knoten `DW_WORKFLOW_TURN_ENROLLMENT=true`.
 Nur Läufe, die danach starten, können einen gestuften Patch nehmen.
@@ -447,7 +448,6 @@ Nur Läufe, die danach starten, können einen gestuften Patch nehmen.
    | PHP | `Worker::create($client, 'orders', supportedPatchIds: ['orders.fraud-check'])` |
    | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
    | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
-   | TypeScript | `new Worker({ taskQueue: 'orders', supportedPatchIds: ['orders.fraud-check'] })` |
 
 2. **Registrieren Sie die Änderung** mit einem Operator-Token für die
    Task-Queue:

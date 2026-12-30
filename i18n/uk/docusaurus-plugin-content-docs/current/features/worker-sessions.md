@@ -335,12 +335,11 @@ export function buildWorker(activities: ActivityImplementation<readonly never[],
 }
 ```
 
-Worker вмикає сесії через `workerSessions`:
+Кожен TypeScript worker підтримує сесії worker. У `workerSessions`
 `capabilities` перелічує вимоги, які він задовольняє, а
 `maxConcurrentSessions` обмежує кількість сесій, які він утримує (типово 10).
-Worker, який лише виконує workflow, потребує `workerSessions: true`. Усередині
-activity `ctx.closeWorkerSession(reason)` закриває сесію. Локальні activity не
-можуть використовувати маршрутизацію сесій. Див.
+Усередині activity `ctx.closeWorkerSession(reason)` закриває сесію. Локальні
+activity не можуть використовувати маршрутизацію сесій. Див.
 [`WorkerSessionOptions`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkerSessionOptions/) у довіднику TypeScript API.
 
 </TabItem>
