@@ -24,7 +24,7 @@ in another. Most features exist in all of them.
 | SDK | Runs with |
 | --- | --- |
 | [Go](./polyglot/go.md) | Go 1.26 or newer |
-| [PHP](./polyglot/php.md) | PHP 8.1 or newer. For Laravel 12 and 13, PHP 8.2 or newer |
+| [PHP](./polyglot/php.md) | PHP 8.1 or newer. For Laravel 12, PHP 8.2 or newer, and for Laravel 13, PHP 8.3 or newer |
 | [Python](./polyglot/python.md) | Python 3.10 or newer |
 | [Rust](./polyglot/rust.md) | Rust 1.89 or newer |
 | [TypeScript](./polyglot/typescript.md) | Node.js 22.18 or newer, Bun, or Deno. The client also runs on Cloudflare Workers and in browsers |

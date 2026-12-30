@@ -23,7 +23,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 | SDK | 运行环境 |
 | --- | --- |
 | [Go](./polyglot/go.md) | Go 1.26 或更高版本 |
-| [PHP](./polyglot/php.md) | PHP 8.1 或更高版本。Laravel 12 和 13 需要 PHP 8.2 或更高版本 |
+| [PHP](./polyglot/php.md) | PHP 8.1 或更高版本。Laravel 12 需要 PHP 8.2 或更高版本，Laravel 13 需要 PHP 8.3 或更高版本 |
 | [Python](./polyglot/python.md) | Python 3.10 或更高版本 |
 | [Rust](./polyglot/rust.md) | Rust 1.89 或更高版本 |
 | [TypeScript](./polyglot/typescript.md) | Node.js 22.18 或更高版本、Bun 或 Deno。客户端也可以在 Cloudflare Workers 和浏览器中运行 |

@@ -131,9 +131,9 @@ The [settings reference](./server-config-reference.md) has all of them.
 
 ## Tokens {#authentication}
 
-Every client and worker sends a token as `Authorization: Bearer <token>`. `dw` and
-the SDKs for Go, PHP and Python take it from `DURABLE_WORKFLOW_AUTH_TOKEN`, and their workers look at
-`DURABLE_WORKFLOW_WORKER_TOKEN` first. In Rust and TypeScript, your program passes the token.
+Every client and worker sends a token as `Authorization: Bearer <token>`. `dw` takes it from
+`DURABLE_WORKFLOW_AUTH_TOKEN`, as do Python's `Client.from_env()` and the Laravel integrations. For a
+worker, those two look at `DURABLE_WORKFLOW_WORKER_TOKEN` first. Everywhere else, your program passes the token.
 
 With `DW_AUTH_TOKEN` alone, everybody can do everything. Before others use the Server, give each
 program [only the token it needs](../deployment.md#security):

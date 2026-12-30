@@ -294,8 +294,10 @@ spec:
               memory: 512Mi
 ```
 
-Go, PHP und Python lesen [diese Variablen](./polyglot/sdk-environment.md)
-selbst. In Rust und TypeScript liest Ihr Programm sie. Ein Worker hat keinen
+`Client.from_env()` in Python und die Laravel-Integrationen lesen
+[diese Variablen](./polyglot/sdk-environment.md) selbst. Überall sonst liest Ihr
+Programm sie und übergibt sie dem SDK.
+Ein Worker hat keinen
 HTTP-Port und deshalb auch keinen Health Check. Ob er arbeitet, zeigt
 `dw task-queue:describe orders`.
 

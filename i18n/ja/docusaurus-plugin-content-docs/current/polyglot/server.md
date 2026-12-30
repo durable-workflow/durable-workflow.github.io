@@ -123,7 +123,7 @@ docker network rm -f durable-workflow
 
 ## トークン {#authentication}
 
-クライアントと Worker は、トークンを `Authorization: Bearer <token>` として送ります。`dw` と、Go、PHP、Python の SDK は、`DURABLE_WORKFLOW_AUTH_TOKEN` からトークンを読み取ります。これらの SDK の Worker は、先に `DURABLE_WORKFLOW_WORKER_TOKEN` を確認します。Rust と TypeScript では、プログラムからトークンを渡します。
+クライアントと Worker は、トークンを `Authorization: Bearer <token>` として送ります。`dw` は `DURABLE_WORKFLOW_AUTH_TOKEN` からトークンを読み取ります。Python の `Client.from_env()` と Laravel 連携も同じです。この 2 つは、Worker では先に `DURABLE_WORKFLOW_WORKER_TOKEN` を確認します。それ以外では、プログラムからトークンを渡します。
 
 `DW_AUTH_TOKEN` だけでは、誰でも何でもできてしまいます。ほかの人が Server を使い始める前に、各プログラムに[必要なトークンだけ](../deployment.md#security)を渡してください。
 
