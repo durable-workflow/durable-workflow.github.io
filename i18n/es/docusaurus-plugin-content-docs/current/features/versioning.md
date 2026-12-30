@@ -430,6 +430,7 @@ antiguos antes de arrancar los nuevos, o usa un parche escalonado.
 Con un parche escalonado, ninguna ejecución toma la rama nueva hasta que tú lo
 digas. El Server solo lo permite cuando todos los workers en marcha de la cola
 de tareas conocen el cambio.
+En TypeScript no hay parches escalonados: detén primero los workers antiguos.
 
 Antes de nada, pon `DW_WORKFLOW_TURN_ENROLLMENT=true` en todos los nodos del
 Server. Solo las ejecuciones que se inicien después pueden tomar un parche
@@ -444,7 +445,6 @@ escalonado.
    | PHP | `Worker::create($client, 'orders', supportedPatchIds: ['orders.fraud-check'])` |
    | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
    | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
-   | TypeScript | `new Worker({ taskQueue: 'orders', supportedPatchIds: ['orders.fraud-check'] })` |
 
 2. **Registra el cambio** para la cola de tareas, con un token de operador:
 

@@ -241,28 +241,11 @@ worker dentro del lease de la tarea.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-```ts title="payload-offload.ts"
-import { Client } from '@durable-workflow/sdk/client';
-import { Worker } from '@durable-workflow/sdk/worker';
-
-export const client = new Client({
-  endpoint: 'http://localhost:8080',
-  token: process.env.DW_OPERATOR_TOKEN,
-  externalPayloads: { offload: true },
-});
-
-export const worker = new Worker({
-  endpoint: 'http://localhost:8080',
-  token: process.env.DW_WORKER_TOKEN,
-  taskQueue: 'billing',
-  externalPayloads: { offload: true },
-});
-```
-
-Los clientes y workers de TypeScript siempre recuperan las referencias. La
-subida es opcional: `externalPayloads: { offload: true }` sigue el umbral del
-namespace, y `thresholdBytes` fija uno más bajo. Una petición que no puede
-enviarse se rechaza con `external_payload_oversized`, `payload_too_large` o
+El `Client` y el `Worker` de TypeScript suben y recuperan automáticamente siempre
+que el almacenamiento del namespace está `available`; no hay nada que
+configurar. `externalPayloads: { thresholdBytes }` fija un umbral más bajo que el
+del namespace. Una petición que no puede enviarse se rechaza con
+`external_payload_oversized`, `payload_too_large` o
 `external_payload_unavailable`; nunca recurre a enviar el valor en línea.
 
 </TabItem>

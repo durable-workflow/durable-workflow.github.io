@@ -323,9 +323,9 @@ export function buildWorker(activities: ActivityImplementation<readonly never[],
 }
 ```
 
-Worker は `workerSessions` でオプトインします。`capabilities` には Worker が
-満たす要件を列挙し、`maxConcurrentSessions` は保持するセッションの数を制限します（既定値は 10）。
-ワークフローだけを実行する Worker には `workerSessions: true` が必要です。アクティビティの中では、
+すべての TypeScript Worker が Worker セッションに対応しています。`workerSessions` の
+`capabilities` には Worker が満たす要件を列挙し、`maxConcurrentSessions` は保持するセッションの数を
+制限します（既定値は 10）。アクティビティの中では、
 `ctx.closeWorkerSession(reason)` がセッションを閉じます。ローカルアクティビティはセッションの
 ルーティングを使えません。TypeScript API リファレンスの
 [`WorkerSessionOptions`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkerSessionOptions/)を参照してください。

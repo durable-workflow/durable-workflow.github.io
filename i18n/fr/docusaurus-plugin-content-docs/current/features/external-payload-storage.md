@@ -248,29 +248,11 @@ gardent les téléversements du worker dans le bail de la tâche.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-```ts title="payload-offload.ts"
-import { Client } from '@durable-workflow/sdk/client';
-import { Worker } from '@durable-workflow/sdk/worker';
-
-export const client = new Client({
-  endpoint: 'http://localhost:8080',
-  token: process.env.DW_OPERATOR_TOKEN,
-  externalPayloads: { offload: true },
-});
-
-export const worker = new Worker({
-  endpoint: 'http://localhost:8080',
-  token: process.env.DW_WORKER_TOKEN,
-  taskQueue: 'billing',
-  externalPayloads: { offload: true },
-});
-```
-
-Les clients et workers TypeScript récupèrent toujours les références. Le
-téléversement est facultatif : `externalPayloads: { offload: true }` suit le
-seuil de l’espace de noms, et `thresholdBytes` en définit un plus bas. Une
-requête qui ne peut pas être envoyée est refusée avec
-`external_payload_oversized`, `payload_too_large` ou
+Le `Client` et le `Worker` TypeScript téléversent et récupèrent automatiquement
+dès que le stockage de l’espace de noms est `available` ; il n’y a rien à
+configurer. `externalPayloads: { thresholdBytes }` définit un seuil plus bas que
+celui de l’espace de noms. Une requête qui ne peut pas être envoyée est refusée
+avec `external_payload_oversized`, `payload_too_large` ou
 `external_payload_unavailable` ; elle ne se replie jamais sur une valeur
 intégrée.
 

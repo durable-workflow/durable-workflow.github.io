@@ -339,11 +339,10 @@ export function buildWorker(activities: ActivityImplementation<readonly never[],
 }
 ```
 
-O worker opta pelo recurso com
-`workerSessions`: `capabilities` lista os requisitos que ele atende, e
-`maxConcurrentSessions` limita as sessões que ele mantém (10 por padrão). Um
-worker que só executa o workflow precisa de `workerSessions: true`. Dentro de
-uma atividade, `ctx.closeWorkerSession(reason)` fecha a sessão. Atividades
+Todo worker de TypeScript oferece suporte a sessões de worker. Em
+`workerSessions`, `capabilities` lista os requisitos que ele atende, e
+`maxConcurrentSessions` limita as sessões que ele mantém (10 por padrão). Dentro
+de uma atividade, `ctx.closeWorkerSession(reason)` fecha a sessão. Atividades
 locais não podem usar roteamento por sessão. Consulte
 [`WorkerSessionOptions`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkerSessionOptions/) na referência da API de TypeScript.
 

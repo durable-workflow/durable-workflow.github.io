@@ -430,7 +430,7 @@ Server 管理保留，没有客户端删除路由。缓存淘汰不能删除底�
 | PHP SDK | 自动发现的运行时上传、获取及不透明引用。 | Server。 |
 | Python SDK | 自动发现的运行时上传、获取及不透明引用。 | Server。 |
 | Rust SDK | 自动发现的运行时上传、获取及不透明引用。 | Server。 |
-| TypeScript SDK | 通过已验证引用自动获取运行时负载；开启 `externalPayloads` 卸载时上传。 | Server。 |
+| TypeScript SDK | 通过已验证引用自动发现并上传/获取运行时负载。 | Server。 |
 | 直接 HTTP | 显式运行时上传、获取，并把返回引用放入受支持的负载字段。 | Server。 |
 
 所有 SDK 行都要求有一个可用且兼容的运行时传输。SDK 中的提供商驱动辅助工具服务于应用自有的存储。它们的存在并不会让提供商封装成为 Server 支持的入口格式。

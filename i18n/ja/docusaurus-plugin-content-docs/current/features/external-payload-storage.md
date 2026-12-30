@@ -215,28 +215,11 @@ Rust の `Client` と `Worker` は、名前空間のストレージが `availabl
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-```ts title="payload-offload.ts"
-import { Client } from '@durable-workflow/sdk/client';
-import { Worker } from '@durable-workflow/sdk/worker';
-
-export const client = new Client({
-  endpoint: 'http://localhost:8080',
-  token: process.env.DW_OPERATOR_TOKEN,
-  externalPayloads: { offload: true },
-});
-
-export const worker = new Worker({
-  endpoint: 'http://localhost:8080',
-  token: process.env.DW_WORKER_TOKEN,
-  taskQueue: 'billing',
-  externalPayloads: { offload: true },
-});
-```
-
-TypeScript のクライアントと Worker は常に参照を取得します。アップロードはオプトインです。
-`externalPayloads: { offload: true }` は名前空間のしきい値に従い、`thresholdBytes` はそれより低い
-しきい値を設定します。送信できないリクエストは `external_payload_oversized`、`payload_too_large`、
-`external_payload_unavailable` のいずれかで拒否され、インラインにフォールバックすることはありません。
+TypeScript の `Client` と `Worker` は、名前空間のストレージが `available` であれば自動的に
+アップロードと取得を行い、設定は不要です。`externalPayloads: { thresholdBytes }` は、名前空間の
+しきい値より低いしきい値を設定します。送信できないリクエストは `external_payload_oversized`、
+`payload_too_large`、`external_payload_unavailable` のいずれかで拒否され、インラインに
+フォールバックすることはありません。
 
 </TabItem>
 </Tabs>

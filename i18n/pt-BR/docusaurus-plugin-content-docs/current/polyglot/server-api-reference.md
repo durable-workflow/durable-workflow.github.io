@@ -475,7 +475,7 @@ O Server controla a retenção. Não há rota de exclusão para clientes. Uma re
 | SDK PHP | Envio e busca automáticos descobertos com referências opacas. | Server. |
 | SDK Python | Envio e busca automáticos descobertos com referências opacas. | Server. |
 | SDK Rust | Envio e busca automáticos descobertos com referências opacas. | Server. |
-| SDK TypeScript | Busca automática em runtime com referências verificadas; envio quando o descarregamento `externalPayloads` está ativado. | Server. |
+| SDK TypeScript | Envio e busca automáticos descobertos com referências verificadas. | Server. |
 | HTTP direto | Envio e busca explícitos do runtime e referência retornada em um campo de payload suportado. | Server. |
 
 Todos os SDKs exigem transporte do runtime compatível e disponível. Helpers de driver de provedor em um SDK servem para armazenamento que pertence à aplicação. A disponibilidade deles não torna os envelopes de provedor um formato de entrada suportado pelo Server.

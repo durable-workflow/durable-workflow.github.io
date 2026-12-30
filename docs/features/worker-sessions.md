@@ -334,12 +334,11 @@ export function buildWorker(activities: ActivityImplementation<readonly never[],
 }
 ```
 
-The worker opts in with `workerSessions`:
+Every TypeScript worker supports worker sessions. In `workerSessions`,
 `capabilities` lists the requirements it satisfies, and
-`maxConcurrentSessions` caps the sessions it holds (10 by default). A worker
-that only runs the workflow needs `workerSessions: true`. Inside an activity,
-`ctx.closeWorkerSession(reason)` closes the session. Local activities can't
-use session routing. See
+`maxConcurrentSessions` caps the sessions it holds (10 by default). Inside an
+activity, `ctx.closeWorkerSession(reason)` closes the session. Local activities
+can't use session routing. See
 [`WorkerSessionOptions`](https://typescript.durable-workflow.com/api/sdk/workflow/WorkerSessionOptions/) in the TypeScript
 API reference.
 

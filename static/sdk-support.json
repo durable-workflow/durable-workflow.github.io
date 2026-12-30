@@ -14,7 +14,7 @@
       "php": {},
       "python": {"since": "2.3.0"},
       "rust": {"since": "3.2.0", "opt_in": "Worker::worker_sessions(true)"},
-      "typescript": {"since": "0.4.0", "opt_in": "workerSessions"}
+      "typescript": {"since": "0.10.0"}
     },
     "sticky_execution": {
       "go": {"since": "1.13.0", "opt_in": "worker.Config.StickyExecution"},

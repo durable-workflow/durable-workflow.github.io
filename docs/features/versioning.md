@@ -424,6 +424,7 @@ start the new ones, or use a staged patch.
 
 With a staged patch, no run takes the new branch until you say so. The Server
 allows it only when every running worker of the task queue knows the change.
+In TypeScript there are no staged patches: stop the old workers first.
 
 Set `DW_WORKFLOW_TURN_ENROLLMENT=true` on every Server node first. Only runs that
 start after that can take a staged patch.
@@ -437,7 +438,6 @@ start after that can take a staged patch.
    | PHP | `Worker::create($client, 'orders', supportedPatchIds: ['orders.fraud-check'])` |
    | Python | `Worker(client, task_queue="orders", supported_patch_ids=["orders.fraud-check"])` |
    | Rust | `Worker::new(client, "orders").supported_patch_ids(&["orders.fraud-check"])?` |
-   | TypeScript | `new Worker({ taskQueue: 'orders', supportedPatchIds: ['orders.fraud-check'] })` |
 
 2. **Register the change** for the task queue, with an operator token:
 

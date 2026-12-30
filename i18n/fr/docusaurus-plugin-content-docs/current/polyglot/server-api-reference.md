@@ -527,7 +527,7 @@ Server gère la rétention. Aucune route de suppression cliente n’existe. L’
 | SDK PHP | Téléversement/récupération automatiques découverts avec références opaques. | Server. |
 | SDK Python | Téléversement/récupération automatiques découverts avec références opaques. | Server. |
 | SDK Rust | Téléversement/récupération automatiques découverts avec références opaques. | Server. |
-| SDK TypeScript | Récupération automatique au runtime avec références vérifiées ; téléversement quand le déchargement `externalPayloads` est activé. | Server. |
+| SDK TypeScript | Téléversement/récupération automatiques découverts avec références vérifiées. | Server. |
 | HTTP direct | Téléversement/récupération explicites et référence renvoyée dans un champ de charge pris en charge. | Server. |
 
 Tous les SDK exigent un transport du runtime compatible et disponible. Les utilitaires de pilote fournisseur d’un SDK servent au stockage dont l’application est propriétaire. Leur disponibilité ne fait pas des enveloppes fournisseur un format d’entrée pris en charge par Server.
