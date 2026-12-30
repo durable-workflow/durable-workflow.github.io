@@ -420,15 +420,3 @@ Server pods and in the schema-upgrade hook.
 
 The Server writes its logs to standard error, so `docker logs` or `kubectl logs`
 can collect them.
-
-# Before
-WORKFLOW_SERVER_AUTH_DRIVER=token
-WORKFLOW_SERVER_OPERATOR_TOKEN=operator-secret
-
-# After
-DW_AUTH_DRIVER=token
-DW_OPERATOR_TOKEN=operator-secret
-```
-
-Run the server image with `DW_ENV_AUDIT_STRICT=1` after migration to catch
-misspelled variables, stale aliases, and settings copied from older runbooks.

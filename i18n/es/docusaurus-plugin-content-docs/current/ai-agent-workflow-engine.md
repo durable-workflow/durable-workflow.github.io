@@ -27,7 +27,7 @@ responde dentro de una sola solicitud no lo necesita.
 | Un modelo o una herramienta falla de vez en cuando | Cada llamada tiene sus propios [reintentos y tiempos límite](./defining-workflows/activities.md#options) |
 | Alguien tiene que aprobar un paso | El agente espera una [señal](./features/signals.md), durante minutos o semanas, sin que ningún proceso tenga que seguir en marcha |
 | El usuario escribe mientras el agente trabaja | Los [flujos de mensajes](./features/message-streams.md) mantienen el orden, y no se pierde nada |
-| El usuario quiere ver la respuesta mientras se escribe | Los [flujos de salida de workflows](./polyglot/workflow-streams.md) transmiten cada parte. El SDK de TypeScript no los tiene |
+| El usuario quiere ver la respuesta mientras se escribe | Los [flujos de salida de workflows](./polyglot/workflow-streams.md) transmiten cada parte |
 | Nadie sabe por qué el agente hizo algo | Cada paso está en el [historial](./monitoring.md#built-in-waterline), con su entrada y su resultado |
 
 El código está en [Bucles de agentes de IA que se

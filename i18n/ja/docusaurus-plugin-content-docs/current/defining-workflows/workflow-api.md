@@ -79,14 +79,14 @@ keywords:
 | 最初に終わったものを採用する | `workflow.Select` | `$context->select()` | `ctx.select()` | `ctx.select()`、`ctx.select_keyed()` | `ctx.race()`、`ctx.any()` |
 | 副作用を記録する | `workflow.SideEffect` | `$context->sideEffect()` | `ctx.side_effect()` | `ctx.side_effect()` | `ctx.sideEffect()` |
 | リプレイ安全なランダム値 | `workflow.RandomInt64`、`workflow.RandomUUID` | `$context->sideEffect()` | `ctx.random()`、`ctx.uuid4()`、`ctx.uuid7()` | `ctx.uuid_v4()` | `ctx.sideEffect()` |
-| リプレイ安全な時刻 | `ctx.Now()` | `$context->replayNow()` | `ctx.replay_now()` | `ctx.replay_now()` | 提供されていません。時刻は引数で渡します |
+| リプレイ安全な時刻 | `ctx.Now()` | `$context->replayNow()` | `ctx.replay_now()` | `ctx.replay_now()` | `ctx.now()` |
 | コードの変更をバージョン管理する | `workflow.Patched`、`workflow.DeprecatePatch` | `$context->getVersion()`、`$context->patched()`、`$context->deprecatePatch()` | `ctx.get_version()`、`ctx.patched()`、`ctx.deprecate_patch()` | `ctx.get_version()`、`ctx.patched()`、`ctx.deprecate_patch()` | `ctx.getVersion()`、`ctx.patched()` |
-| メモを更新する | 提供されていません | `$context->upsertMemo()` | `ctx.upsert_memo()` | `ctx.upsert_memo()` | `ctx.upsertMemo()` |
-| 検索属性を更新する | 提供されていません | `$context->upsertSearchAttributes()` | `ctx.upsert_search_attributes()` | `ctx.upsert_search_attributes()` | `ctx.upsertSearchAttributes()` |
+| メモを更新する | `workflow.UpsertMemo` | `$context->upsertMemo()` | `ctx.upsert_memo()` | `ctx.upsert_memo()` | `ctx.upsertMemo()` |
+| 検索属性を更新する | `workflow.UpsertSearchAttributes` | `$context->upsertSearchAttributes()` | `ctx.upsert_search_attributes()` | `ctx.upsert_search_attributes()` | `ctx.upsertSearchAttributes()` |
 | Continue as new | `workflow.ContinueAsNew` | `$context->continueAsNew()` | `ctx.continue_as_new()` | `ctx.continue_as_new()` | `ctx.continueAsNew()` |
-| ワークフロー ID と実行 ID を読み取る | 提供されていません | `$context->workflowId`、`$context->runId` | `ctx.workflow_id`、`ctx.run_id` | `ctx.workflow_identity()` | `ctx.workflowId`、`ctx.runId` |
+| ワークフロー ID と実行 ID を読み取る | `ctx.WorkflowID()`、`ctx.RunID()` | `$context->workflowId`、`$context->runId` | `ctx.workflow_id`、`ctx.run_id` | `ctx.workflow_identity()` | `ctx.workflowId`、`ctx.runId` |
 | リプレイ時に重複せずにログを出す | `ctx.Logger()` | `$context->logger()` | `ctx.logger` | `ctx.logger()` | `ctx.logger` |
-| saga で補償する | `workflow.NewSaga` | `$context->saga()` | `ctx.saga()` | `ctx.saga()` | 提供されていません |
+| saga で補償する | `workflow.NewSaga` | `$context->saga()` | `ctx.saga()` | `ctx.saga()` | `ctx.saga()` |
 
 ワークフロー関数から戻ると `complete_workflow` が記録され、捕捉されない失敗は
 `fail_workflow` を記録します。キャンセルスコープ、ワークフローストリーム、サービス操作は

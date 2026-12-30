@@ -396,16 +396,3 @@ DB_SSLROOTCERT=/run/database-ca/ca.pem
 
 Server пише журнали в стандартний потік помилок, тож їх можна збирати через
 `docker logs` або `kubectl logs`.
-
-# Before
-WORKFLOW_SERVER_AUTH_DRIVER=token
-WORKFLOW_SERVER_OPERATOR_TOKEN=operator-secret
-
-# After
-DW_AUTH_DRIVER=token
-DW_OPERATOR_TOKEN=operator-secret
-```
-
-Після міграції запускайте образ Server з `DW_ENV_AUDIT_STRICT=1`,
-щоб виявити помилки в назвах змінних, старі aliases та налаштування,
-скопійовані з попередніх runbooks.

@@ -24,7 +24,7 @@ actividades y workflows en otro. La mayoría de las funciones están en todos.
 | SDK | Funciona con |
 | --- | --- |
 | [Go](./polyglot/go.md) | Go 1.26 o posterior |
-| [PHP](./polyglot/php.md) | PHP 8.1 o posterior. Para Laravel 12 y 13, PHP 8.2 o posterior |
+| [PHP](./polyglot/php.md) | PHP 8.1 o posterior. Para Laravel 12, PHP 8.2 o posterior, y para Laravel 13, PHP 8.3 o posterior |
 | [Python](./polyglot/python.md) | Python 3.10 o posterior |
 | [Rust](./polyglot/rust.md) | Rust 1.89 o posterior |
 | [TypeScript](./polyglot/typescript.md) | Node.js 22.18 o posterior, Bun o Deno. El cliente también funciona en Cloudflare Workers y en navegadores |

@@ -82,14 +82,14 @@ ungültig ist (`422` mit den fehlerhaften Feldern) oder die Befehle eine
 | Den zuerst fertigen Zweig nehmen | `workflow.Select` | `$context->select()` | `ctx.select()` | `ctx.select()`, `ctx.select_keyed()` | `ctx.race()`, `ctx.any()` |
 | Einen Seiteneffekt aufzeichnen | `workflow.SideEffect` | `$context->sideEffect()` | `ctx.side_effect()` | `ctx.side_effect()` | `ctx.sideEffect()` |
 | Replay-sichere Zufallswerte | `workflow.RandomInt64`, `workflow.RandomUUID` | `$context->sideEffect()` | `ctx.random()`, `ctx.uuid4()`, `ctx.uuid7()` | `ctx.uuid_v4()` | `ctx.sideEffect()` |
-| Replay-sichere Zeit | `ctx.Now()` | `$context->replayNow()` | `ctx.replay_now()` | `ctx.replay_now()` | Nicht vorhanden; Zeiten übergeben |
+| Replay-sichere Zeit | `ctx.Now()` | `$context->replayNow()` | `ctx.replay_now()` | `ctx.replay_now()` | `ctx.now()` |
 | Eine Codeänderung versionieren | `workflow.Patched`, `workflow.DeprecatePatch` | `$context->getVersion()`, `$context->patched()`, `$context->deprecatePatch()` | `ctx.get_version()`, `ctx.patched()`, `ctx.deprecate_patch()` | `ctx.get_version()`, `ctx.patched()`, `ctx.deprecate_patch()` | `ctx.getVersion()`, `ctx.patched()` |
-| Das Memo aktualisieren | Nicht vorhanden | `$context->upsertMemo()` | `ctx.upsert_memo()` | `ctx.upsert_memo()` | `ctx.upsertMemo()` |
-| Suchattribute aktualisieren | Nicht vorhanden | `$context->upsertSearchAttributes()` | `ctx.upsert_search_attributes()` | `ctx.upsert_search_attributes()` | `ctx.upsertSearchAttributes()` |
+| Das Memo aktualisieren | `workflow.UpsertMemo` | `$context->upsertMemo()` | `ctx.upsert_memo()` | `ctx.upsert_memo()` | `ctx.upsertMemo()` |
+| Suchattribute aktualisieren | `workflow.UpsertSearchAttributes` | `$context->upsertSearchAttributes()` | `ctx.upsert_search_attributes()` | `ctx.upsert_search_attributes()` | `ctx.upsertSearchAttributes()` |
 | Als neuer Lauf fortsetzen | `workflow.ContinueAsNew` | `$context->continueAsNew()` | `ctx.continue_as_new()` | `ctx.continue_as_new()` | `ctx.continueAsNew()` |
-| Workflow- und Lauf-ID lesen | Nicht vorhanden | `$context->workflowId`, `$context->runId` | `ctx.workflow_id`, `ctx.run_id` | `ctx.workflow_identity()` | `ctx.workflowId`, `ctx.runId` |
+| Workflow- und Lauf-ID lesen | `ctx.WorkflowID()`, `ctx.RunID()` | `$context->workflowId`, `$context->runId` | `ctx.workflow_id`, `ctx.run_id` | `ctx.workflow_identity()` | `ctx.workflowId`, `ctx.runId` |
 | Ohne Duplikate beim Replay loggen | `ctx.Logger()` | `$context->logger()` | `ctx.logger` | `ctx.logger()` | `ctx.logger` |
-| Mit einer Saga kompensieren | `workflow.NewSaga` | `$context->saga()` | `ctx.saga()` | `ctx.saga()` | Nicht vorhanden |
+| Mit einer Saga kompensieren | `workflow.NewSaga` | `$context->saga()` | `ctx.saga()` | `ctx.saga()` | `ctx.saga()` |
 
 Die Rückkehr aus der Workflow-Funktion zeichnet `complete_workflow` auf, und ein
 nicht abgefangener Fehler zeichnet `fail_workflow` auf. Abbruchbereiche,

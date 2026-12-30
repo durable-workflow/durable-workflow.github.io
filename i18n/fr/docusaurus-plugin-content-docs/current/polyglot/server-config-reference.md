@@ -337,14 +337,3 @@ dans les pods du Server et dans le hook de mise à niveau du schéma.
 
 Le Server écrit ses journaux sur la sortie d'erreur standard, où `docker logs` ou
 `kubectl logs` peuvent les récupérer.
-
-# Before
-WORKFLOW_SERVER_AUTH_DRIVER=token
-WORKFLOW_SERVER_OPERATOR_TOKEN=operator-secret
-
-# After
-DW_AUTH_DRIVER=token
-DW_OPERATOR_TOKEN=operator-secret
-```
-
-Après la migration, exécutez l’image Server avec `DW_ENV_AUDIT_STRICT=1` pour détecter les fautes de frappe, les anciens alias et les paramètres copiés d’anciens guides d’exploitation.

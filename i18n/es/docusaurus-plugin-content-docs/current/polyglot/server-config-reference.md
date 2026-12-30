@@ -325,14 +325,3 @@ actualización del esquema.
 
 El Server escribe sus logs en la salida de error estándar, así que `docker logs` o
 `kubectl logs` pueden recogerlos.
-
-# Before
-WORKFLOW_SERVER_AUTH_DRIVER=token
-WORKFLOW_SERVER_OPERATOR_TOKEN=operator-secret
-
-# After
-DW_AUTH_DRIVER=token
-DW_OPERATOR_TOKEN=operator-secret
-```
-
-Tras la migración, ejecute la imagen de Server con `DW_ENV_AUDIT_STRICT=1` para detectar variables mal escritas, alias obsoletos y opciones copiadas de procedimientos antiguos.

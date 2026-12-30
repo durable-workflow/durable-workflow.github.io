@@ -296,9 +296,10 @@ spec:
               memory: 512Mi
 ```
 
-Go, PHP et Python lisent eux-mêmes [ces
-variables](./polyglot/sdk-environment.md). En Rust et TypeScript, c’est votre
-programme qui les lit. Un worker n’a pas de port HTTP, donc pas non plus de
+`Client.from_env()` en Python et les intégrations Laravel lisent eux-mêmes
+[ces variables](./polyglot/sdk-environment.md). Partout ailleurs, votre programme
+les lit et les transmet au SDK.
+Un worker n’a pas de port HTTP, donc pas non plus de
 contrôle de santé. Pour voir s’il fonctionne, exécutez
 `dw task-queue:describe orders`.
 

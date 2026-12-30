@@ -140,10 +140,11 @@ Alle weiteren stehen in der
 ## Tokens {#authentication}
 
 Jeder Client und jeder Worker sendet ein Token als
-`Authorization: Bearer <token>`. `dw` und die SDKs für Go, PHP und Python lesen
-es aus `DURABLE_WORKFLOW_AUTH_TOKEN`; ihre Worker sehen zuerst in
-`DURABLE_WORKFLOW_WORKER_TOKEN` nach. In Rust und TypeScript übergibt Ihr
-Programm das Token.
+`Authorization: Bearer <token>`. `dw` liest es aus
+`DURABLE_WORKFLOW_AUTH_TOKEN`, ebenso `Client.from_env()` in Python und die
+Laravel-Integrationen. Für einen Worker sehen diese beiden zuerst in
+`DURABLE_WORKFLOW_WORKER_TOKEN` nach. Überall sonst übergibt Ihr Programm das
+Token.
 
 Mit `DW_AUTH_TOKEN` allein darf jeder alles. Bevor andere den Server benutzen,
 geben Sie jedem Programm [nur das Token, das es

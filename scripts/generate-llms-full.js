@@ -6,11 +6,7 @@ const {
   isLlmDocFile,
   shouldExcludeFromLlm,
 } = require('./llms-source-inventory');
-const {
-  expandPlatformProtocolCatalog,
-} = require('./render-platform-protocol-catalog');
-const { expandSdkSupport } = require('./render-sdk-support');
-const { expandCliCommands } = require('./update-cli-commands');
+const { expandDocComponents } = require('./render-doc-components');
 
 function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
@@ -29,10 +25,10 @@ function shouldExclude(filePath) {
 }
 
 function extractFrontmatterAndContent(filePath) {
-  const raw = expandCliCommands(expandSdkSupport(expandPlatformProtocolCatalog(replaceArtifactTokens(
+  const raw = expandDocComponents(replaceArtifactTokens(
     fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, ''),
     getRepoRelativePath(filePath),
-  )))); // strip BOM and render generated public contract data
+  )); // strip BOM and render generated public contract data
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
   if (!match) return { frontmatter: '', content: raw };
   return { frontmatter: match[1], content: match[2] };
@@ -76,102 +72,64 @@ function stripHtmlTags(value) {
     .trim();
 }
 
+// The Markdown for one line outside a code block, or null to leave the line out.
+function cleanLine(line) {
+  if (/^\s*import\s+.*\s+from\s+['"]/.test(line)) return null;
+  if (/^\s*!\[.*?\]\(.*?\)\s*$/.test(line)) return null;
+  if (/^\s*<\/?details\b[^>]*>\s*$/.test(line)) return null;
+  if (/^\s*(<Tabs\b[^>]*>|<\/Tabs>|<\/TabItem>)\s*$/.test(line)) return null;
+
+  const tab = line.match(/^\s*<TabItem\b[^>]*\blabel="([^"]+)"[^>]*>\s*$/);
+  if (tab) return `**${tab[1]}:**`;
+
+  const summary = line.match(/^\s*<summary[^>]*>([\s\S]*?)<\/summary>\s*$/);
+  if (summary) {
+    const text = stripHtmlTags(summary[1]);
+    return text ? `**${text}**` : null;
+  }
+
+  const component = line.match(/^\s*<\/?([A-Z][a-zA-Z0-9]*)/);
+  if (component) {
+    throw new Error(`No Markdown form for <${component[1]}>; add one to scripts/render-doc-components.js`);
+  }
+  return line;
+}
+
+// Drops page markup and keeps every code block exactly as written.
 function cleanContent(content) {
-  let lines = content.split('\n');
-  let cleaned = [];
-  let i = 0;
-  
-  while (i < lines.length) {
-    const line = lines[i];
-    
-    // Skip MDX import lines
-    if (/^\s*import\s+.*\s+from\s+['"]/.test(line)) {
-      i++;
-      continue;
-    }
-    
-    // Skip markdown image-only lines
-    if (/^\s*!\[.*?\]\(.*?\)\s*$/.test(line)) {
-      i++;
-      continue;
-    }
-    
-    // Skip Mermaid Ink/Live blob lines
-    if (/mermaid\.(ink|live)/.test(line)) {
-      i++;
-      continue;
-    }
+  const result = [];
+  let fence = null;
 
-    if (/^\s*<details\b[^>]*>\s*$/.test(line) || /^\s*<\/details>\s*$/.test(line)) {
-      i++;
-      continue;
-    }
-
-    const summaryMatch = line.match(/^\s*<summary[^>]*>([\s\S]*?)<\/summary>\s*$/);
-    if (summaryMatch) {
-      const summaryText = stripHtmlTags(summaryMatch[1]);
-
-      if (summaryText) {
-        cleaned.push(`## ${summaryText}`);
-      }
-
-      i++;
-      continue;
-    }
-    
-    // Check for MDX component renders (starts with <CapitalLetter)
-    const componentMatch = line.match(/^\s*<([A-Z][a-zA-Z0-9]*)/);
-    if (componentMatch) {
-      const tagName = componentMatch[1];
-      
-      // Check if it's a self-closing tag that ends on the same line
-      if (/\/>\s*$/.test(line)) {
-        i++;
-        continue;
-      }
-      
-      // Check if there's a closing tag on the same line
-      const closingTag = `</${tagName}>`;
-      if (line.includes(closingTag)) {
-        i++;
-        continue;
-      }
-      
-      // It's a multiline component, skip until we find the closing
-      i++;
-      while (i < lines.length) {
-        if (lines[i].includes('/>') || lines[i].includes(closingTag)) {
-          i++;
-          break;
-        }
-        i++;
-      }
-      continue;
-    }
-    
-    cleaned.push(line);
-    i++;
-  }
-  
-  // Collapse multiple consecutive blank lines into single blank lines
-  let result = [];
-  let prevWasBlank = false;
-  
-  for (const line of cleaned) {
-    const isBlank = line.trim() === '';
-    
-    if (isBlank) {
-      if (!prevWasBlank) {
-        result.push(line);
-        prevWasBlank = true;
-      }
-    } else {
+  for (const line of content.split('\n')) {
+    const marker = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+    if (fence) {
       result.push(line);
-      prevWasBlank = false;
+      if (marker && marker[1].startsWith(fence) && marker[2].trim() === '') fence = null;
+      continue;
     }
+    if (marker) {
+      fence = marker[1];
+      result.push(line);
+      continue;
+    }
+
+    const cleaned = cleanLine(line);
+    if (cleaned === null) continue;
+    if (cleaned.trim() === '' && result.at(-1)?.trim() === '') continue;
+    result.push(cleaned);
   }
-  
+
+  if (fence) throw new Error('A code block is never closed');
   return result.join('\n');
+}
+
+function renderPage(filePath) {
+  const { content } = extractFrontmatterAndContent(filePath);
+  try {
+    return `${cleanContent(content).trim()}\n`;
+  } catch (error) {
+    throw new Error(`${getRepoRelativePath(filePath)}: ${error.message}`, { cause: error });
+  }
 }
 
 function collectContent(rootDir, dirPath = rootDir) {
@@ -200,10 +158,8 @@ function collectContent(rootDir, dirPath = rootDir) {
     }
 
     if (isDocFile(item)) {
-      const { content } = extractFrontmatterAndContent(item);
-      const cleaned = cleanContent(content);
       combined += `<!-- Source: ${getRepoRelativePath(item)} -->\n`;
-      combined += cleaned.trimEnd() + '\n\n';
+      combined += `\n${renderPage(item)}\n`;
     }
   }
 
@@ -250,4 +206,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { ALIASES, RETIRED, collectContent, retiredNotice, stripHtmlTags };
+module.exports = { ALIASES, RETIRED, cleanContent, collectContent, renderPage, retiredNotice, stripHtmlTags };
