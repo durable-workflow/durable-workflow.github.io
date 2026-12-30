@@ -229,12 +229,12 @@ export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string =
 すべてのワークフロータスクの読み込みとリプレイが遅くなります。
 
 実行の詳細は `history_event_count`、`history_size_bytes`、
-`history_fan_out`、`history_budget_pressure` を報告します。逼迫度は、8,000 イベント、
-4 MiB の履歴、160 のファンアウトのいずれかで `approaching` になり、10,000 イベント、5 MiB、
+`history_fan_out`、`history_budget_pressure` を報告します。逼迫度は、4,000 イベント、
+4 MiB の履歴、160 のファンアウトのいずれかで `approaching` になり、5,000 イベント、5 MiB、
 200 のファンアウトのうち最初に達したもので continue-as-new が推奨されます。Waterline は
 逼迫している実行に印を付けます。
 
-Server の推奨は同じ 10,000 イベントで出るため、それでは遅すぎます。例で示した方法を使って
+Server の推奨は通知にすぎず、実行が継続されるのはワークフローコードがそうしたときだけです。例で示した方法を使って
 ください。ワークフローコードで回数を数え、一つの実行が 10,000 イベントを十分に下回るように
 選んだ一定回数の後で継続します。
 

@@ -33,9 +33,9 @@ abaixo.
 
 Uma execução para aos 10.000 eventos de histórico: depois disso, só é possível
 cancelá-la ou encerrá-la com `terminate`, e nenhuma limpeza é executada. O Server recomenda
-[continue-as-new](../features/continue-as-new.md) nesse mesmo número
+[continue-as-new](../features/continue-as-new.md) aos 5.000 eventos
 (`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) ou aos 5 MiB de histórico
-(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Continue antes, após um número fixo de
+(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). O melhor é continuar após um número fixo de
 passos; consulte
 [Orçamento de histórico](../features/continue-as-new.md#history-budget).
 

@@ -30,11 +30,11 @@ description: Durable Workflow Server が実行ごとに保留中の作業、ペ�
 固定の上限もあります。
 
 実行は履歴が 10,000 イベントになると先へ進めなくなり、その後はキャンセルするか
-`terminate` で終了させることしかできず、クリーンアップは実行されません。Server は、同じイベント数
+`terminate` で終了させることしかできず、クリーンアップは実行されません。Server は、5,000 イベント
 （`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`）または 5 MiB の履歴
 （`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`）で
-[continue-as-new](../features/continue-as-new.md) を推奨します。それより早く、一定のステップ数の
-後で継続してください。[履歴の使用量上限](../features/continue-as-new.md#history-budget)を参照して
+[continue-as-new](../features/continue-as-new.md) を推奨します。一定のステップ数の
+後で継続するのが最善です。[履歴の使用量上限](../features/continue-as-new.md#history-budget)を参照して
 ください。
 
 ## 適用 {#enforcement}

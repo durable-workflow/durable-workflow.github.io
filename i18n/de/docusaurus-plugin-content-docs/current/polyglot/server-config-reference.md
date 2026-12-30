@@ -248,7 +248,7 @@ Diese Einstellungen der Workflow-Engine verwenden das Präfix `DW_V2_*`.
 
 | Variable | Standardwert | Zweck |
 | --- | --- | --- |
-| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `10000` | Zahl der Historienereignisse, ab der Continue-as-new empfohlen wird. |
+| `DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD` | `5000` | Zahl der Historienereignisse, ab der Continue-as-new empfohlen wird. |
 | `DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD` | `5242880` | Bytezahl der serialisierten Historie, ab der Continue-as-new empfohlen wird. |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY` | nicht gesetzt | Optionaler HMAC-Schlüssel zur Authentifizierung exportierter Historienarchive. |
 | `DW_V2_HISTORY_EXPORT_SIGNING_KEY_ID` | nicht gesetzt | Zusammen mit signierten Historienexporten gespeicherte Schlüsselkennung. |

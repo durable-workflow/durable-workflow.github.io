@@ -233,14 +233,14 @@ and no cleanup runs. Large histories also make every workflow task slower to loa
 
 Run detail reports
 `history_event_count`, `history_size_bytes`, `history_fan_out` and
-`history_budget_pressure`. The pressure becomes `approaching` at 8,000
+`history_budget_pressure`. The pressure becomes `approaching` at 4,000
 events, 4 MiB of history or a fan-out of 160, and continue-as-new is
-recommended at 10,000 events, 5 MiB or a fan-out of 200, whichever comes
+recommended at 5,000 events, 5 MiB or a fan-out of 200, whichever comes
 first. Waterline flags runs under pressure.
 
-The Server's recommendation comes at the same 10,000 events, which is too late.
-Use the way of the examples: count in workflow code and continue after a fixed
-number, chosen so that one run stays well below 10,000 events.
+The Server's recommendation only informs: the run continues as new when your
+workflow code does it. Use the way of the examples: count in workflow code and
+continue after a fixed number, chosen so that one run stays well below 10,000 events.
 
 **A workflow that works off many messages should continue as new after about
 500 of them.** Each message adds several events:
