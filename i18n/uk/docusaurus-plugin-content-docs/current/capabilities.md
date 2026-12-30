@@ -24,7 +24,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 | SDK | Працює з |
 | --- | --- |
 | [Go](./polyglot/go.md) | Go 1.26 або новіша версія |
-| [PHP](./polyglot/php.md) | PHP 8.1 або новіша версія. Для Laravel 12 і 13 потрібна PHP 8.2 або новіша |
+| [PHP](./polyglot/php.md) | PHP 8.1 або новіша версія. Для Laravel 12 потрібна PHP 8.2 або новіша, а для Laravel 13 — PHP 8.3 або новіша |
 | [Python](./polyglot/python.md) | Python 3.10 або новіша версія |
 | [Rust](./polyglot/rust.md) | Rust 1.89 або новіша версія |
 | [TypeScript](./polyglot/typescript.md) | Node.js 22.18 або новіша версія, Bun чи Deno. Клієнт працює також на Cloudflare Workers і в браузерах |

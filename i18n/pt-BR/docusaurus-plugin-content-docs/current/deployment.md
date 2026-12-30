@@ -292,8 +292,10 @@ spec:
               memory: 512Mi
 ```
 
-Go, PHP e Python leem [essas variáveis](./polyglot/sdk-environment.md) por conta
-própria. Em Rust e TypeScript, seu programa as lê. Um worker não tem porta HTTP,
+`Client.from_env()` em Python e as integrações com Laravel leem
+[essas variáveis](./polyglot/sdk-environment.md) por conta própria. Nos demais
+casos, seu programa as lê e as passa ao SDK.
+Um worker não tem porta HTTP,
 então também não tem verificação de saúde. Para ver se ele funciona, execute
 `dw task-queue:describe orders`.
 

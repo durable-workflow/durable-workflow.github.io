@@ -155,9 +155,11 @@ activation n’est nécessaire. `localActivity()` accepte `retry_policy`,
 et lève `InvalidArgumentException` pour toute autre option. Un worker
 construit avec `activityProcesses: true` et
 `enablePreparedLocalActivities: true` utilise le chemin préparé, qui autorise
-aussi une `cancellation_policy`.
+aussi une `cancellation_policy`. N'activez ou ne désactivez cette option que lorsqu'aucune
+exécution n'est ouverte.
 
-**Une activité locale ne peut pas s'exécuter dans une portée d'annulation ouverte.** L'exécution y
+**Sans `enablePreparedLocalActivities`, une activité locale ne peut pas s'exécuter dans une portée
+d'annulation ouverte.** L'exécution y
 reste arrêtée. Utilisez plutôt une activité normale, ou exécutez l'activité locale après la
 portée. Dans une portée annulée, un nettoyage peut en contenir une, dans un
 [bouclier](./cancel-and-terminate.md#shield).

@@ -278,8 +278,9 @@ spec:
               memory: 512Mi
 ```
 
-Go, PHP and Python read [these variables](./polyglot/sdk-environment.md) themselves. In Rust and
-TypeScript, your program reads them. A worker has no HTTP port, so it has no health check either. To see whether it works, run
+Python's `Client.from_env()` and the Laravel integrations read [these variables](./polyglot/sdk-environment.md)
+themselves. Everywhere else, your program reads them and passes them to the SDK.
+A worker has no HTTP port, so it has no health check either. To see whether it works, run
 `dw task-queue:describe orders`.
 
 ### Stop a worker without losing work {#sdk-worker-pod-shutdown}

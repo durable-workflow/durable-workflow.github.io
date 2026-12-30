@@ -241,7 +241,7 @@ spec:
               memory: 512Mi
 ```
 
-Go、PHP 和 Python 会自行读取[这些变量](./polyglot/sdk-environment.md)。在 Rust 和 TypeScript 中，由你的程序读取。Worker 没有 HTTP 端口，因此也没有健康检查。要查看它是否正常工作，请运行 `dw task-queue:describe orders`。
+Python 的 `Client.from_env()` 和 Laravel 集成会自行读取[这些变量](./polyglot/sdk-environment.md)。在其他情况下，由你的程序读取并传给 SDK。Worker 没有 HTTP 端口，因此也没有健康检查。要查看它是否正常工作，请运行 `dw task-queue:describe orders`。
 
 ### 停止 Worker 而不丢失工作 {#sdk-worker-pod-shutdown}
 

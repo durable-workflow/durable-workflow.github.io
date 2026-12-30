@@ -152,9 +152,11 @@ pelo recurso. `localActivity()` aceita `retry_policy`,
 lança `InvalidArgumentException` para qualquer outra opção. Um worker criado
 com `activityProcesses: true` e
 `enablePreparedLocalActivities: true` usa o caminho preparado, que também
-permite uma `cancellation_policy`.
+permite uma `cancellation_policy`. Ative ou desative essa opção somente quando nenhuma execução
+estiver aberta.
 
-**Uma atividade local não pode rodar em um escopo de cancelamento aberto.** A execução fica parada
+**Sem `enablePreparedLocalActivities`, uma atividade local não pode rodar em um escopo de
+cancelamento aberto.** A execução fica parada
 ali. Use uma atividade normal no lugar, ou rode a local depois do escopo. Dentro de um escopo
 cancelado, uma limpeza pode ter uma em um [escudo](./cancel-and-terminate.md#shield).
 

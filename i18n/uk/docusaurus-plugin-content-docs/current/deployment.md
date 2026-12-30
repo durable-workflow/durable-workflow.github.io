@@ -291,8 +291,10 @@ spec:
               memory: 512Mi
 ```
 
-Go, PHP і Python самі читають [ці змінні](./polyglot/sdk-environment.md). У Rust
-і TypeScript їх читає ваша програма. Worker не має HTTP-порту, тож і перевірки
+`Client.from_env()` у Python та інтеграції з Laravel самі читають
+[ці змінні](./polyglot/sdk-environment.md). В усіх інших випадках їх читає ваша
+програма й передає до SDK.
+Worker не має HTTP-порту, тож і перевірки
 стану в нього немає. Щоб побачити, чи він працює, виконайте
 `dw task-queue:describe orders`.
 

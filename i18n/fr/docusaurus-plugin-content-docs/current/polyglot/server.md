@@ -138,10 +138,11 @@ La [référence de configuration](./server-config-reference.md) les contient tou
 ## Jetons {#authentication}
 
 Chaque client et chaque worker envoie un jeton sous la forme
-`Authorization: Bearer <token>`. `dw` et les SDK pour Go, PHP et Python le
-lisent dans `DURABLE_WORKFLOW_AUTH_TOKEN`, et leurs workers regardent d’abord
-dans `DURABLE_WORKFLOW_WORKER_TOKEN`. En Rust et TypeScript, c’est votre
-programme qui transmet le jeton.
+`Authorization: Bearer <token>`. `dw` le lit dans
+`DURABLE_WORKFLOW_AUTH_TOKEN`, tout comme `Client.from_env()` en Python et les
+intégrations Laravel. Pour un worker, ces deux derniers regardent d’abord dans
+`DURABLE_WORKFLOW_WORKER_TOKEN`. Partout ailleurs, c’est votre programme qui
+transmet le jeton.
 
 Avec `DW_AUTH_TOKEN` seul, tout le monde peut tout faire. Avant que d’autres
 personnes utilisent le Server, donnez à chaque programme [uniquement le jeton

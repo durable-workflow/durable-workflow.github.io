@@ -152,8 +152,10 @@ final class CheckAddressWorkflow
 `InvalidArgumentException` для будь-якого іншого параметра. Worker, створений
 з `activityProcesses: true` і `enablePreparedLocalActivities: true`,
 використовує підготовлений шлях, який також дозволяє `cancellation_policy`.
+Вмикайте або вимикайте цей параметр, лише коли немає відкритих run.
 
-**У відкритій області скасування локальна activity не може виконуватися.** Run там зупиняється.
+**Без `enablePreparedLocalActivities` локальна activity не може виконуватися у відкритій області
+скасування.** Run там зупиняється.
 Використовуйте натомість звичайну activity або виконайте локальну після області. У скасованій
 області очищення може мати локальну в [щиті](./cancel-and-terminate.md#shield).
 

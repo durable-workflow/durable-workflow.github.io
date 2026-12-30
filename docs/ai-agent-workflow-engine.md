@@ -27,7 +27,7 @@ within one request doesn't need it.
 | A model or a tool fails now and then | Each call has its own [retries and time limits](./defining-workflows/activities.md#options) |
 | Somebody has to approve a step | The agent waits for a [signal](./features/signals.md), for minutes or weeks, and no process has to stay up |
 | The user writes while the agent is working | [Message streams](./features/message-streams.md) keep the order, and nothing gets lost |
-| The user wants to see the answer as it's written | [Workflow streams](./polyglot/workflow-streams.md) pass on each part. The TypeScript SDK doesn't have them |
+| The user wants to see the answer as it's written | [Workflow streams](./polyglot/workflow-streams.md) pass on each part |
 | Nobody knows why the agent did something | Every step is in the [history](./monitoring.md#built-in-waterline), with its input and result |
 
 [AI agent loops that resume](./workflow-patterns.md#ai-agent-loop) has the code. You write the loop in

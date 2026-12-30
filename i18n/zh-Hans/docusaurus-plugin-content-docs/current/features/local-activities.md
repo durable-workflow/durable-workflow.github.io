@@ -128,9 +128,9 @@ final class CheckAddressWorkflow
 `localActivity()` 接受 `retry_policy`、`start_to_close_timeout`、
 `schedule_to_close_timeout` 和 `heartbeat_timeout`，对任何其他选项都会抛出
 `InvalidArgumentException`。以 `activityProcesses: true` 和
-`enablePreparedLocalActivities: true` 构造的 Worker 使用预备路径，该路径还允许设置 `cancellation_policy`。
+`enablePreparedLocalActivities: true` 构造的 Worker 使用预备路径，该路径还允许设置 `cancellation_policy`。只有在没有打开的运行时，才能开启或关闭该选项。
 
-**本地活动不能在打开的取消作用域中运行。** 运行会停在那里。请改用普通活动，或者在作用域之后运行本地活动。在已取消的作用域内，清理可以在[屏蔽](./cancel-and-terminate.md#shield)中使用本地活动。
+**未开启 `enablePreparedLocalActivities` 时，本地活动不能在打开的取消作用域中运行。** 运行会停在那里。请改用普通活动，或者在作用域之后运行本地活动。在已取消的作用域内，清理可以在[屏蔽](./cancel-and-terminate.md#shield)中使用本地活动。
 
 </TabItem>
 <TabItem value="python" label="Python">

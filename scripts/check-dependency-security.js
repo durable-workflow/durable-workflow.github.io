@@ -20,7 +20,7 @@ const EXPECTED_DEEPMERGE_VERSION = "4.3.1";
 const EXPECTED_DEEPMERGE_PARENT = "node_modules/@svgr/plugin-svgo";
 const EXPECTED_ADVISORIES = [
   "GHSA-42h4-gpjh-8xhf", "GHSA-5p2g-fcmc-qvqq", "GHSA-67qx-9g9r-35qr",
-  "GHSA-gcqx-w48m-w2h4", "GHSA-w3rx-r6r6-pgpr",
+  "GHSA-8hjf-fpv2-qp3w", "GHSA-fqqw-8w82-9whr", "GHSA-gcqx-w48m-w2h4", "GHSA-w3rx-r6r6-pgpr",
 ];
 const VULNERABLE_IMAGE_EXTENSIONS = new Set([
   ".avif",
@@ -179,16 +179,16 @@ function checkDependencyGraph(lockfile = lockfileManifest) {
     [EXPECTED_DEEPMERGE_PARENT],
     "the deepmerge disposition requires review when its consumers change",
   );
-  for (const domutils of securityPolicy.advisory_dispositions.filter(({dependency}) => dependency === "domutils")) {
+  for (const accepted of securityPolicy.advisory_dispositions.filter(({locked_versions: versions}) => versions)) {
     assert.deepEqual(
-      lockedEntries("domutils", lockfile).map(({entry}) => entry.version).sort((a, b) => a.localeCompare(b)),
-      domutils.locked_versions,
-      "the domutils disposition requires review when its versions or copy count change",
+      lockedEntries(accepted.dependency, lockfile).map(({entry}) => entry.version).sort((a, b) => a.localeCompare(b)),
+      accepted.locked_versions,
+      `the ${accepted.dependency} disposition requires review when its versions or copy count change`,
     );
     assert.deepEqual(
-      dependencyParents("domutils", lockfile),
-      domutils.dependency_parents,
-      "the domutils disposition requires review when its consumers change",
+      dependencyParents(accepted.dependency, lockfile),
+      accepted.dependency_parents,
+      `the ${accepted.dependency} disposition requires review when its consumers change`,
     );
   }
 }
@@ -228,12 +228,15 @@ function checkRecordedDispositions(policy = securityPolicy) {
   assert.equal(deepmerge.published_site_node_runtime, false);
   assert.ok(deepmerge.justification.length > 0);
   assert.ok(deepmerge.review_when.length > 0);
-  const domutils = dispositions.filter(({dependency}) => dependency === "domutils");
+  const accepted = dispositions.filter(({locked_versions: versions}) => versions);
   assert.deepEqual(
-    domutils.map(({disposition}) => disposition),
-    ["accepted_trusted_build_input", "accepted_unused_function"],
+    accepted.map(({dependency, disposition}) => `${dependency} ${disposition}`),
+    [
+      "domutils accepted_trusted_build_input", "domutils accepted_unused_function",
+      "html-minifier-terser accepted_trusted_build_input", "html-minifier-terser accepted_trusted_build_input",
+    ],
   );
-  for (const disposition of domutils) {
+  for (const disposition of accepted) {
     assert.equal(disposition.published_site_node_runtime, false);
     assert.ok(disposition.justification.length > 0);
     assert.ok(disposition.review_when.length > 0);

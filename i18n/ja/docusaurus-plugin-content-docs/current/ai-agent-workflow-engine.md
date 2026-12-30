@@ -26,7 +26,7 @@ keywords:
 | モデルやツールがときどき失敗する | 呼び出しごとに[リトライとタイムアウト](./defining-workflows/activities.md#options)を設定できます |
 | 誰かがステップを承認する必要がある | エージェントは[シグナル](./features/signals.md)を数分でも数週間でも待ちます。その間、プロセスを動かし続ける必要はありません |
 | エージェントの作業中にユーザーが書き込む | [メッセージストリーム](./features/message-streams.md)が順序を保ち、何も失われません |
-| ユーザーが、生成中の応答を見たい | [ワークフローストリーム](./polyglot/workflow-streams.md)が少しずつ届けます。TypeScript SDK にはありません |
+| ユーザーが、生成中の応答を見たい | [ワークフローストリーム](./polyglot/workflow-streams.md)が少しずつ届けます |
 | エージェントの行動の理由が誰にもわからない | すべてのステップが、入力と結果とともに[履歴](./monitoring.md#built-in-waterline)に残ります |
 
 コードは[途中から再開できる AI エージェントのループ](./workflow-patterns.md#ai-agent-loop)にあります。ループは Go、PHP、Python、Rust、TypeScript のいずれかで書き、モデルは普段使っているライブラリで呼び出します。

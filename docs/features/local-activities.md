@@ -146,8 +146,10 @@ Every PHP worker supports local activities; no opt-in is needed.
 `InvalidArgumentException` for any other option. A worker constructed with
 `activityProcesses: true` and `enablePreparedLocalActivities: true`
 uses the prepared path, which also allows a `cancellation_policy`.
+Switch that option on or off only when no run is open.
 
-**A local activity can't run in an open cancellation scope.** The run stands still there. Use a
+**Without `enablePreparedLocalActivities`, a local activity can't run in an open cancellation
+scope.** The run stands still there. Use a
 normal activity instead, or run the local activity after the scope. Inside a cancelled scope, a
 cleanup can have one in a [shield](./cancel-and-terminate.md#shield).
 
