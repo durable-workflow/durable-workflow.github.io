@@ -412,7 +412,6 @@
       "format_known": "Every entry uses OpenAPI, JSON Schema, or AsyncAPI and its published artifact parses as that format.",
       "public_spec_references_resolve": "Every spec_url is an HTTPS URL under the public protocol-spec namespace and resolves to a shipped static artifact. Published artifacts carry an identity matching spec_id.",
       "repository_local_authority_fields_rejected": "Catalog entries reject repository-local paths, implementation symbols, test references, and the legacy authority fields that exposed them to consumers.",
-      "workflow_package_mirror_aligned": "When the workflow package checkout is available, the public catalog is byte-equivalent to the packaged catalog loaded by the runtime manifest.",
       "server_owned_spec_mirrors_aligned": "When a server-owned specification mirror is available, it is byte-equivalent to the public artifact.",
       "diagnostic_provenance_complete": "Non-published validation data retains implementation and test provenance for every entry and object family without making it consumer authority.",
       "object_family_metadata_declared": "Every entry declares a non-empty object-family list, and published artifacts carry matching family names and owners. Embedded agent-tooling schema identifiers are also checked for matching family rows and equivalent definitions.",

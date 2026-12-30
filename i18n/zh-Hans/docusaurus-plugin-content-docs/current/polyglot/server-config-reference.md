@@ -301,14 +301,3 @@ DB_SSLROOTCERT=/run/database-ca/ca.pem
 ## 容器日志 {#container-logs}
 
 Server 将日志写入标准错误输出，因此可以用 `docker logs` 或 `kubectl logs` 收集。
-
-# Before
-WORKFLOW_SERVER_AUTH_DRIVER=token
-WORKFLOW_SERVER_OPERATOR_TOKEN=operator-secret
-
-# After
-DW_AUTH_DRIVER=token
-DW_OPERATOR_TOKEN=operator-secret
-```
-
-迁移后以 `DW_ENV_AUDIT_STRICT=1` 启动 Server 镜像，检查拼写错误、过时别名和从旧运行手册复制的设置。

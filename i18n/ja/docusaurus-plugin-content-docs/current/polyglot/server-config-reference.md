@@ -301,14 +301,3 @@ DB_SSLROOTCERT=/run/database-ca/ca.pem
 ## コンテナのログ {#container-logs}
 
 Server はログを標準エラーに書き込むため、`docker logs` または `kubectl logs` で収集できます。
-
-# Before
-WORKFLOW_SERVER_AUTH_DRIVER=token
-WORKFLOW_SERVER_OPERATOR_TOKEN=operator-secret
-
-# After
-DW_AUTH_DRIVER=token
-DW_OPERATOR_TOKEN=operator-secret
-```
-
-移行後は `DW_ENV_AUDIT_STRICT=1` で Server イメージを起動し、変数の誤記、古いエイリアス、旧手順書からコピーされた設定を検出してください。

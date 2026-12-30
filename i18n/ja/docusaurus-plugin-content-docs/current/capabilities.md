@@ -23,7 +23,7 @@ import SdkSupport from '@site/src/components/SdkSupport';
 | SDK | 動作環境 |
 | --- | --- |
 | [Go](./polyglot/go.md) | Go 1.26 以降 |
-| [PHP](./polyglot/php.md) | PHP 8.1 以降。Laravel 12 と 13 では PHP 8.2 以降 |
+| [PHP](./polyglot/php.md) | PHP 8.1 以降。Laravel 12 では PHP 8.2 以降、Laravel 13 では PHP 8.3 以降 |
 | [Python](./polyglot/python.md) | Python 3.10 以降 |
 | [Rust](./polyglot/rust.md) | Rust 1.89 以降 |
 | [TypeScript](./polyglot/typescript.md) | Node.js 22.18 以降、Bun、または Deno。クライアントは Cloudflare Workers とブラウザーでも動作します |

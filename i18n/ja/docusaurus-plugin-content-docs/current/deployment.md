@@ -239,7 +239,7 @@ spec:
               memory: 512Mi
 ```
 
-Go、PHP、Python の SDK は、[これらの変数](./polyglot/sdk-environment.md)を自動で読み取ります。Rust と TypeScript では、プログラムの中で読み取ります。Worker には HTTP ポートがないため、ヘルスチェックもありません。動いているかどうかは `dw task-queue:describe orders` で確認します。
+Python の `Client.from_env()` と Laravel 連携は、[これらの変数](./polyglot/sdk-environment.md)を自動で読み取ります。それ以外では、プログラムの中で読み取って SDK に渡します。Worker には HTTP ポートがないため、ヘルスチェックもありません。動いているかどうかは `dw task-queue:describe orders` で確認します。
 
 ### 作業を失わずに Worker を止める {#sdk-worker-pod-shutdown}
 

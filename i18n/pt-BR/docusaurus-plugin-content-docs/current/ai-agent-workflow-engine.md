@@ -28,7 +28,7 @@ dele.
 | Um modelo ou uma ferramenta falha de vez em quando | Cada chamada tem suas próprias [retentativas e limites de tempo](./defining-workflows/activities.md#options) |
 | Alguém precisa aprovar uma etapa | O agente espera por um [sinal](./features/signals.md), por minutos ou semanas, e nenhum processo precisa ficar no ar |
 | O usuário escreve enquanto o agente trabalha | Os [fluxos de mensagens](./features/message-streams.md) mantêm a ordem, e nada se perde |
-| O usuário quer ver a resposta enquanto ela é escrita | Os [streams de workflow](./polyglot/workflow-streams.md) repassam cada parte. O SDK TypeScript não tem esse recurso |
+| O usuário quer ver a resposta enquanto ela é escrita | Os [streams de workflow](./polyglot/workflow-streams.md) repassam cada parte |
 | Ninguém sabe por que o agente fez algo | Cada etapa está no [histórico](./monitoring.md#built-in-waterline), com a entrada e o resultado |
 
 O código está em [Loops de agentes de IA que continuam de onde

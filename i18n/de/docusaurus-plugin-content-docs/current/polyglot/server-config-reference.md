@@ -334,14 +334,3 @@ in den Server-Pods und im Hook für das Schema-Upgrade.
 
 Der Server schreibt seine Protokolle nach Standardfehler, sodass `docker logs`
 oder `kubectl logs` sie erfassen kann.
-
-# Before
-WORKFLOW_SERVER_AUTH_DRIVER=token
-WORKFLOW_SERVER_OPERATOR_TOKEN=operator-secret
-
-# After
-DW_AUTH_DRIVER=token
-DW_OPERATOR_TOKEN=operator-secret
-```
-
-Führen Sie das Server-Image nach der Migration mit `DW_ENV_AUDIT_STRICT=1` aus, um Tippfehler, veraltete Aliasse und aus alten Betriebshandbüchern übernommene Einstellungen zu erkennen.

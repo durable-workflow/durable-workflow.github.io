@@ -146,7 +146,6 @@ La CI du site documentaire impose les contrôles machine suivants :
 | format_known | Chaque artefact disponible s'analyse dans le format déclaré. |
 | public_spec_references_resolve | Chaque spec_url disponible est une URL HTTPS de l'espace public des spécifications et se résout en un artefact livré dont l'identité correspond à spec_id. |
 | repository_local_authority_fields_rejected | Les entrées publiées ne contiennent aucun chemin local au dépôt, symbole d'implémentation, référence de test ni ancien champ d'autorité. |
-| workflow_package_mirror_aligned | Le catalogue public correspond au catalogue Workflow empaqueté lorsque cette entrée de publication est disponible. |
 | server_owned_spec_mirrors_aligned | Les artefacts publiés relevant de Server correspondent aux miroirs du dépôt responsable lorsque ces entrées sont disponibles. |
 | diagnostic_provenance_complete | La provenance réservée à la validation couvre chaque entrée du catalogue et famille d'objets. |
 | object_family_metadata_declared | Les entrées du catalogue et documents publiés concordent sur les noms et responsables des familles d'objets. |
@@ -162,8 +161,8 @@ du site et des ensembles pour modèles, un contrôle sémantique compare leurs
 valeurs de catalogue rendues à la même autorité JSON. Le texte de la
 documentation et des titres ne participe pas à cette comparaison.
 
-Si le contrat change, mettez à jour ensemble le catalogue Workflow empaqueté,
-ce miroir JSON public et les artefacts publiés des spécifications affectées.
+Si le contrat change, copiez les fichiers de spécification du Server sur ce
+site et mettez à jour en même temps le catalogue JSON public.
 La revue humaine confirme que les explications restent utiles sans les
 traiter comme autorité machine.
 

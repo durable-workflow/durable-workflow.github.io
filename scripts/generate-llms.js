@@ -7,8 +7,7 @@ const {
   isLlmDocFile,
   shouldExcludeFromLlm,
 } = require('./llms-source-inventory');
-
-const FALLBACK_BRANCH = 'main';
+const { renderPage } = require('./generate-llms-full');
 
 function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
@@ -181,38 +180,43 @@ function getSiteBaseUrl() {
 }
 
 
-
-
-
-
-function getRepoRawBaseUrl() {
-  const preset = Array.isArray(config.presets)
-    ? config.presets.find(entry => Array.isArray(entry) && entry[0] === 'classic')
-    : null;
-  const editUrl = preset && preset[1] && preset[1].docs ? preset[1].docs.editUrl : null;
-
-  if (typeof editUrl === 'string') {
-    const match = editUrl.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/edit\/([^/]+)\/?$/);
-
-    if (match) {
-      const [, owner, repo, branch] = match;
-      return `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/`;
-    }
-  }
-
-  const owner = config.organizationName || 'owner';
-  const repo = config.projectName || 'repo';
-
-  return `https://raw.githubusercontent.com/${owner}/${repo}/${FALLBACK_BRANCH}/`;
-}
-
 function getRepoRelativePath(filePath) {
   return path.relative(path.join(__dirname, '..'), filePath).replace(/\\/g, '/');
 }
 
-function buildDocLink(filePath, repoRawBaseUrl) {
-  const repoRelativePath = getRepoRelativePath(filePath);
-  return new URL(repoRelativePath, repoRawBaseUrl).toString();
+// Each page is published as Markdown beside its HTML: docs/polyglot/cli.mdx is /docs/polyglot/cli.md.
+function getPublishedPath(filePath) {
+  return getRepoRelativePath(filePath).replace(/\.mdx$/, '.md');
+}
+
+function buildDocLink(filePath, siteBaseUrl) {
+  return new URL(getPublishedPath(filePath), siteBaseUrl).toString();
+}
+
+// Points links at the published Markdown pages, and at the website for a page that has none.
+function publishedLinks(markdown, filePath) {
+  return markdown.replace(/\]\((\.{1,2}\/[^)#\s]+?)\.mdx?(#[^)\s]*)?\)/g, (link, target, anchor = '') => {
+    const source = ['.md', '.mdx']
+      .map(extension => path.resolve(path.dirname(filePath), target + extension))
+      .find(candidate => fs.existsSync(candidate));
+    if (source && !shouldExclude(source)) return `](${target}.md${anchor})`;
+    if (!source) return link;
+    const page = getRepoRelativePath(source).replace(/\.mdx?$/, '/');
+    return `](${new URL(page, getSiteBaseUrl())}${anchor})`;
+  });
+}
+
+function writeMarkdownPages(docsDir, buildDir) {
+  let count = 0;
+  for (const entry of fs.readdirSync(docsDir, { recursive: true, withFileTypes: true })) {
+    const filePath = path.join(entry.parentPath, entry.name);
+    if (!entry.isFile() || !isDocFile(filePath) || shouldExclude(filePath)) continue;
+    const output = path.join(buildDir, getPublishedPath(filePath));
+    ensureDir(path.dirname(output));
+    fs.writeFileSync(output, publishedLinks(renderPage(filePath), filePath), 'utf8');
+    count += 1;
+  }
+  return count;
 }
 
 function buildDocNote(filePath) {
@@ -231,7 +235,7 @@ function buildDocNote(filePath) {
   return noteParts.join(' ');
 }
 
-function collectDocLinks(dirPath, repoRawBaseUrl) {
+function collectDocLinks(dirPath, siteBaseUrl) {
   const items = sortItems(
     fs.readdirSync(dirPath)
       .map(name => path.join(dirPath, name))
@@ -247,13 +251,13 @@ function collectDocLinks(dirPath, repoRawBaseUrl) {
     const stat = fs.statSync(item);
 
     if (stat.isDirectory()) {
-      links.push(...collectDocLinks(item, repoRawBaseUrl));
+      links.push(...collectDocLinks(item, siteBaseUrl));
       continue;
     }
 
     links.push({
       title: getDocTitle(item),
-      url: buildDocLink(item, repoRawBaseUrl),
+      url: buildDocLink(item, siteBaseUrl),
       note: buildDocNote(item),
     });
   }
@@ -261,7 +265,7 @@ function collectDocLinks(dirPath, repoRawBaseUrl) {
   return links;
 }
 
-function collectSections(docsDir, repoRawBaseUrl) {
+function collectSections(docsDir, siteBaseUrl) {
   const topLevelItems = sortItems(
     fs.readdirSync(docsDir)
       .map(name => path.join(docsDir, name))
@@ -279,7 +283,7 @@ function collectSections(docsDir, repoRawBaseUrl) {
 
     if (stat.isDirectory()) {
       const category = getCategoryMetadata(item);
-      const links = collectDocLinks(item, repoRawBaseUrl);
+      const links = collectDocLinks(item, siteBaseUrl);
 
       if (links.length > 0) {
         sections.push({
@@ -293,7 +297,7 @@ function collectSections(docsDir, repoRawBaseUrl) {
 
     rootDocs.push({
       title: getDocTitle(item),
-      url: buildDocLink(item, repoRawBaseUrl),
+      url: buildDocLink(item, siteBaseUrl),
       note: buildDocNote(item),
     });
   }
@@ -321,10 +325,9 @@ function renderSection(section) {
 
 function generateManifest(docsDir, outputPath, fullManifestUrl, options = {}) {
   const siteBaseUrl = getSiteBaseUrl();
-  const repoRawBaseUrl = getRepoRawBaseUrl();
   const siteTitle = config.title || 'Documentation';
   const siteTagline = options.tagline || config.tagline || 'Documentation index.';
-  const sections = collectSections(docsDir, repoRawBaseUrl);
+  const sections = collectSections(docsDir, siteBaseUrl);
   const optionalSection = {
     title: 'Optional',
     links: [
@@ -367,6 +370,8 @@ function main() {
 
   ensureDir(buildDir);
 
+  console.log(`Generated ${writeMarkdownPages(docsDir, buildDir)} Markdown pages under /docs/`);
+
   const outputFile = path.join(buildDir, 'llms.txt');
   generateManifest(docsDir, outputFile, new URL('llms-full.txt', siteBaseUrl).toString());
   console.log('Generated /llms.txt:', outputFile);
@@ -389,4 +394,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { collectSections, generateManifest };
+module.exports = { collectSections, generateManifest, writeMarkdownPages };

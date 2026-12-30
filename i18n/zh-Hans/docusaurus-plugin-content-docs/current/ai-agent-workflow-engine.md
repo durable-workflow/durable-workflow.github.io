@@ -26,7 +26,7 @@ keywords:
 | 模型或工具偶尔会失败 | 每次调用都有自己的[重试和超时](./defining-workflows/activities.md#options) |
 | 某个步骤需要有人审批 | 智能体等待[信号](./features/signals.md)，几分钟或几周都可以，期间不需要任何进程保持运行 |
 | 智能体工作时，用户又发来消息 | [消息流](./features/message-streams.md)保持顺序，不会丢失任何内容 |
-| 用户想在回答生成的过程中就看到它 | [工作流输出流](./polyglot/workflow-streams.md)会逐段传递内容。TypeScript SDK 没有这项功能 |
+| 用户想在回答生成的过程中就看到它 | [工作流输出流](./polyglot/workflow-streams.md)会逐段传递内容 |
 | 没有人知道智能体为什么做了某件事 | 每个步骤及其输入和结果都在[历史](./monitoring.md#built-in-waterline)中 |
 
 代码见[能接着跑的 AI 智能体循环](./workflow-patterns.md#ai-agent-loop)。你用 Go、PHP、Python、Rust 或 TypeScript 编写循环，并用你已经在用的库调用模型。

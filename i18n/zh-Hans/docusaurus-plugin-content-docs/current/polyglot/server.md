@@ -123,7 +123,7 @@ docker network rm -f durable-workflow
 
 ## 令牌 {#authentication}
 
-每个客户端和 Worker 都以 `Authorization: Bearer <token>` 的形式发送令牌。`dw` 以及 Go、PHP 和 Python 的 SDK 从 `DURABLE_WORKFLOW_AUTH_TOKEN` 读取它，这些 SDK 的 Worker 会先查看 `DURABLE_WORKFLOW_WORKER_TOKEN`。在 Rust 和 TypeScript 中，由你的程序传入令牌。
+每个客户端和 Worker 都以 `Authorization: Bearer <token>` 的形式发送令牌。`dw` 从 `DURABLE_WORKFLOW_AUTH_TOKEN` 读取它，Python 的 `Client.from_env()` 和 Laravel 集成也是如此。对于 Worker，后两者会先查看 `DURABLE_WORKFLOW_WORKER_TOKEN`。在其他情况下，由你的程序传入令牌。
 
 如果只有 `DW_AUTH_TOKEN`，任何人都可以执行任何操作。在其他人使用 Server 之前，请[只给每个程序它需要的令牌](../deployment.md#security)：
 
