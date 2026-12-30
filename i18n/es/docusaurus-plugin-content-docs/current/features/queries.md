@@ -328,9 +328,9 @@ de forma síncrona. No debe cambiar el estado. Un manejador que falla lanza
 - Devuelve solo lo que necesita quien llama. La respuesta viaja en el
   [sobre de payload](../polyglot/avro-value-protocol.md) como los demás valores.
 - Declara la consulta. Cuando la ejecución declara alguna consulta, el Server
-  rechaza los nombres que no declara. Una ejecución conserva las declaraciones
-  con las que se inició, así que una consulta que añade un worker nuevo no está
-  disponible en las ejecuciones que se iniciaron antes.
+  rechaza los nombres que no declara. Cuentan las declaraciones del worker que
+  completó la última tarea de workflow de la ejecución. Así, una consulta que añade
+  un worker nuevo está disponible en cuanto ese worker completa una tarea de la ejecución.
 
 Una consulta lee la ejecución a través de un worker. Para filtrar o listar
 muchas ejecuciones, registra el valor como un

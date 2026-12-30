@@ -320,8 +320,9 @@ synchronously. It must not change state. A failed handler throws
 - Return only what the caller needs. The answer travels in the
   [payload envelope](../polyglot/avro-value-protocol.md) like other values.
 - Declare the query. When the run declares any query, the Server refuses names
-  it doesn't declare. A run keeps the declarations it started with, so a query
-  that a new worker adds is not available on runs that started earlier.
+  it doesn't declare. The declarations of the worker that completed the
+  run's last workflow task count. So a query that a new worker adds is available
+  once that worker has completed a task of the run.
 
 A query reads the run through a worker. To filter or list many runs, record the
 value as a [search attribute](./search-attributes.md) instead, and use

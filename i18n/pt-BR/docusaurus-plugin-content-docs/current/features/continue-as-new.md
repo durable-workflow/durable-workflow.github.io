@@ -237,11 +237,9 @@ terminam](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-contin
 
 ## Orçamento de histórico {#history-budget}
 
-Uma execução para aos 10.000 eventos de histórico. Quando uma tarefa de workflow
-começa com mais do que isso, o Server recusa qualquer novo passo, e também
-concluir e continuar como novo. A execução fica então aberta até que você a
-cancele ou a encerre com `terminate`, e nenhuma limpeza é executada. Históricos grandes também tornam mais lentos o
-carregamento e o replay de cada tarefa de workflow.
+Uma execução não tem um limite fixo de eventos de histórico. Mas cada novo passo de uma
+execução longa demora mais, porque o histórico dela é carregado e reproduzido. Por isso,
+continue a tempo em uma nova execução.
 
 Os detalhes da execução informam `history_event_count`, `history_size_bytes`,
 `history_fan_out` e `history_budget_pressure`. A pressão passa a
@@ -251,7 +249,7 @@ continuar como novo é recomendado com 5.000 eventos, 5 MiB ou um fan-out de
 
 A recomendação do Server é só um aviso: a execução continua como nova quando o seu
 código de workflow faz isso. Faça como nos exemplos: conte no código de workflow e continue após um número fixo,
-escolhido para que uma execução fique bem abaixo de 10.000 eventos.
+escolhido para que uma execução fique abaixo de 5.000 eventos.
 
 **Um workflow que processa muitas mensagens deve continuar como novo depois de
 cerca de 500 delas.** Cada mensagem acrescenta vários eventos:

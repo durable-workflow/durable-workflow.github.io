@@ -31,8 +31,8 @@ konfigurierten Grenze.
 Ein Wert von `0` oder darunter schaltet die jeweilige Grenze ab. Memo und Suchattribute haben außerdem die unten
 beschriebenen festen Obergrenzen.
 
-Ein Lauf bleibt bei 10.000 Ereignissen in der Historie stehen: Danach lässt er
-sich nur noch abbrechen oder mit `terminate` beenden, und es läuft kein Aufräumen. Der Server empfiehlt
+Ein Lauf hat keine feste Obergrenze für Ereignisse in der Historie, aber jeder Schritt
+eines langen Laufs dauert länger. Der Server empfiehlt
 [Continue-as-new](../features/continue-as-new.md) bei 5.000 Ereignissen
 (`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) oder bei 5 MiB Historie
 (`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`). Am besten setzen Sie nach einer

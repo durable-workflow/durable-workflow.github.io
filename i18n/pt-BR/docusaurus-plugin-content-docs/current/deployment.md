@@ -159,8 +159,8 @@ outro](./polyglot/worker-build-id-rollout.md#replace-servers).
 3. Altere `DW_SERVER_IMAGE` nas configurações e inicie o Server como acima. Ele
    mesmo atualiza o esquema.
 
-Você pode pular versões se nenhuma execução estiver aberta. Só uma versão anterior à 3.59.0 precisa antes de
-[uma etapa com o Server 3.75.1](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older).
+Você pode pular versões se nenhuma execução estiver aberta. Algumas versões antigas precisam antes de
+[uma etapa intermediária](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md).
 
 ## Workflows que esperam por meses {#long-waits}
 

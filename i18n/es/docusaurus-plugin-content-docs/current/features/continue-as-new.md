@@ -238,11 +238,9 @@ nunca terminan](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-
 
 ## Presupuesto de historial {#history-budget}
 
-Una ejecución se detiene a los 10.000 eventos de historial. Cuando una tarea de
-workflow empieza con más, el Server rechaza cualquier paso, y también completar y
-continuar como nueva ejecución. La ejecución queda entonces abierta hasta que la
-cancelas o la terminas con `terminate`, y no se ejecuta ninguna limpieza. Además, los historiales grandes hacen que cada tarea de
-workflow tarde más en cargarse y en hacer el replay.
+Una ejecución no tiene un límite fijo de eventos de historial. Pero cada paso más de una
+ejecución larga tarda más, porque su historial se carga y se reproduce. Por eso, continúa
+a tiempo en una ejecución nueva.
 
 El detalle de la ejecución informa de `history_event_count`, `history_size_bytes`,
 `history_fan_out` y `history_budget_pressure`. La presión pasa a `approaching` a
@@ -252,8 +250,8 @@ lo que ocurra primero. Waterline marca las ejecuciones bajo presión.
 
 La recomendación del Server es solo un aviso: la ejecución continúa como nueva cuando lo
 hace tu código de workflow. Hazlo como en los ejemplos: cuenta en el código de workflow y
-continúa tras un número fijo, elegido para que una ejecución quede muy por debajo
-de los 10.000 eventos.
+continúa tras un número fijo, elegido para que una ejecución quede por debajo
+de los 5.000 eventos.
 
 **Un workflow que procesa muchos mensajes debería continuar como nueva ejecución
 después de unos 500.** Cada mensaje añade varios eventos:

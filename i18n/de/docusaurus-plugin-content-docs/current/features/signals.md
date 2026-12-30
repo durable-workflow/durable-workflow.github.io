@@ -475,7 +475,7 @@ einer [Service-Operation](../polyglot/service-operations.md).
 | --- | --- |
 | `instance_not_found` | Im Namespace gibt es keinen Workflow mit dieser ID. |
 | `run_not_active` | Der Workflow ist beendet. |
-| `unknown_signal` | Der Workflow hat dieses Signal bei seinem Start nicht deklariert. Ein Lauf behält die Deklarationen, mit denen er begonnen hat. |
+| `unknown_signal` | Der Workflow deklariert dieses Signal nicht. Es zählt der Code des Workers, der den letzten Workflow-Task des Laufs abgeschlossen hat. |
 | `invalid_signal_arguments` | Anzahl oder Typen der Argumente stimmen nicht. |
 | `structural_limit_exceeded` | Zu viele Signale warten, oder dieses ist zu groß. Siehe [Strukturelle Grenzen](../constraints/structural-limits.md#pending-signals-and-updates). |
 

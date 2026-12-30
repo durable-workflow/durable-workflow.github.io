@@ -328,9 +328,9 @@ forma síncrona. Ele não pode alterar o estado. Um handler que falha lança
   [envelope de payload](../polyglot/avro-value-protocol.md) como os outros
   valores.
 - Declare a consulta. Quando a execução declara alguma consulta, o Server
-  recusa os nomes que ela não declara. Uma execução mantém as declarações com
-  que começou, então uma consulta que um worker novo acrescenta não fica
-  disponível nas execuções iniciadas antes.
+  recusa os nomes que ela não declara. Valem as declarações do worker que concluiu
+  a última tarefa de workflow da execução. Assim, uma consulta que um worker novo
+  acrescenta fica disponível quando esse worker conclui uma tarefa da execução.
 
 Uma consulta lê a execução por meio de um worker. Para filtrar ou listar
 muitas execuções, registre o valor como um

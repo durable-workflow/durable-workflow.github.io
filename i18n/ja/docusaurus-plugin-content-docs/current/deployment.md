@@ -132,7 +132,7 @@ Server が複数ある場合は、[1 台ずつ置き換えます](./polyglot/wor
 2. バックアップを取ります。古い Server は新しいスキーマを拒否するため、元に戻す手段はこれだけです。
 3. 設定の `DW_SERVER_IMAGE` を変更し、上と同じように Server を起動します。スキーマは Server が自分でアップグレードします。
 
-開いている実行がなければ、途中のバージョンは飛ばせます。3.59.0 より前のバージョンだけは、先に [Server 3.75.1 での手順](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md#from-358-or-older)が必要です。
+開いている実行がなければ、途中のバージョンは飛ばせます。一部の古いバージョンでは、先に[途中の手順](https://github.com/durable-workflow/server/blob/main/docs/upgrading.md)が必要です。
 
 ## 何か月も待つワークフロー {#long-waits}
 

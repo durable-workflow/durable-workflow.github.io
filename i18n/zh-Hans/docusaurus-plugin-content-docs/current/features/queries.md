@@ -300,8 +300,8 @@ const stage = await client.handle<string>('order-1042').query(currentStage);
 - 处理器不能启动活动、定时器或其他持久操作，它所做的任何事情都不会被记录。
 - 只返回调用方需要的内容。答案和其他值一样，通过
   [负载信封](../polyglot/avro-value-protocol.md)传输。
-- 声明查询。当运行声明了任何查询时，Server 会拒绝它未声明的名称。运行会保留它启动时的声明，
-  因此新 Worker 添加的查询在之前启动的运行上不可用。
+- 声明查询。当运行声明了任何查询时，Server 会拒绝它未声明的名称。以完成该运行最近一个工作流任务的
+  Worker 的声明为准。因此，新 Worker 完成该运行的一个任务后，它添加的查询即可使用。
 
 查询通过 Worker 读取运行。要筛选或列出许多运行，请改为把该值记录为
 [搜索属性](./search-attributes.md)；要获取运行的状态，请使用

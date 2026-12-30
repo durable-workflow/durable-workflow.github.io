@@ -472,7 +472,7 @@ servicio](../polyglot/service-operations.md).
 | --- | --- |
 | `instance_not_found` | No hay ningún workflow con este ID en el namespace. |
 | `run_not_active` | El workflow ha terminado. |
-| `unknown_signal` | El workflow no declaró esta señal cuando se inició. Una ejecución conserva las declaraciones con las que empezó. |
+| `unknown_signal` | El workflow no declara esta señal. Cuenta el código del worker que completó la última tarea de workflow de la ejecución. |
 | `invalid_signal_arguments` | El número o los tipos de los argumentos son incorrectos. |
 | `structural_limit_exceeded` | Hay demasiadas señales esperando, o esta es demasiado grande. Consulta [Límites estructurales](../constraints/structural-limits.md#pending-signals-and-updates). |
 

@@ -451,7 +451,7 @@ export const approver = defineWorkflow('orders.approver', async (ctx, orderId: s
 | --- | --- |
 | `instance_not_found` | 命名空间中没有该 ID 的工作流。 |
 | `run_not_active` | 工作流已经结束。 |
-| `unknown_signal` | 工作流启动时没有声明该信号。运行会一直保留启动时的声明。 |
+| `unknown_signal` | 工作流没有声明该信号。以完成该运行最近一个工作流任务的 Worker 的代码为准。 |
 | `invalid_signal_arguments` | 参数的数量或类型有误。 |
 | `structural_limit_exceeded` | 等待处理的信号过多，或这个信号太大。参见[结构限制](../constraints/structural-limits.md#pending-signals-and-updates)。 |
 

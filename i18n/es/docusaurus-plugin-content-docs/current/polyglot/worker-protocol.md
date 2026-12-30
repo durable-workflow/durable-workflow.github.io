@@ -393,7 +393,7 @@ Al entregar una tarea de workflow, el Server aplica primero cada señal y cada a
 
 El worker los lee en el historial de la tarea. Ningún otro campo de la tarea indica una señal o una actualización. El lugar de estos eventos dice cuándo vio el workflow el mensaje: antes del siguiente paso que registra el historial. En la reproducción, los manejadores se ejecutan ahí, en el mismo orden, antes de que el workflow continúe.
 
-**Qué señales toma una ejecución.** Una ejecución toma una señal cuando hay una espera abierta para ella, cuando hay cualquier condición abierta o cuando el workflow declara un manejador para ella. Las declaraciones son `declared_signals` en el evento `WorkflowStarted` de la ejecución, tomadas de `workflow_command_contracts` en el registro del worker. Una ejecución que empezó antes de que ningún worker registrara un contrato toma el contrato del primer worker cuya finalización acepta el Server.
+**Qué señales toma una ejecución.** Una ejecución toma una señal cuando hay una espera abierta para ella, cuando hay cualquier condición abierta o cuando el workflow declara un manejador para ella. Las declaraciones se toman de `workflow_command_contracts` en el registro del worker. Al inicio son `declared_signals` en el evento `WorkflowStarted` de la ejecución. Desde la primera finalización que acepta el Server, cuentan las declaraciones del worker que completó la última tarea de workflow. Un worker que no declara nada para el tipo de workflow las deja como están.
 
 Quedan para una tarea posterior:
 

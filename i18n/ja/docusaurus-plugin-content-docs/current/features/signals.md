@@ -451,7 +451,7 @@ export const approver = defineWorkflow('orders.approver', async (ctx, orderId: s
 | --- | --- |
 | `instance_not_found` | 名前空間に、この ID のワークフローがありません。 |
 | `run_not_active` | ワークフローは終了しています。 |
-| `unknown_signal` | ワークフローは開始時にこのシグナルを宣言していませんでした。実行は、始まったときの宣言を保ち続けます。 |
+| `unknown_signal` | ワークフローがこのシグナルを宣言していません。実行の最後のワークフロータスクを完了した Worker のコードが基準になります。 |
 | `invalid_signal_arguments` | 引数の数または型が正しくありません。 |
 | `structural_limit_exceeded` | 待機中のシグナルが多すぎるか、このシグナルが大きすぎます。[構造上の制限](../constraints/structural-limits.md#pending-signals-and-updates)を参照してください。 |
 

@@ -467,7 +467,7 @@ This works within one namespace. To reach another one, use a
 | --- | --- |
 | `instance_not_found` | There is no workflow with this ID in the namespace. |
 | `run_not_active` | The workflow has ended. |
-| `unknown_signal` | The workflow didn't declare this signal when it started. A run keeps the declarations it began with. |
+| `unknown_signal` | The workflow doesn't declare this signal. The code of the worker that completed the run's last workflow task counts. |
 | `invalid_signal_arguments` | The number or types of the arguments are wrong. |
 | `structural_limit_exceeded` | Too many signals are waiting, or this one is too large. See [Structural Limits](../constraints/structural-limits.md#pending-signals-and-updates). |
 
