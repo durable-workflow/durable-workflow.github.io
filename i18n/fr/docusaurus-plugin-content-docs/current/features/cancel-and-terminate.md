@@ -259,7 +259,9 @@ commande ».
 | TypeScript | `ctx.cancellationScope(body)` | `scope.cancel(reason)` |
 
 - L’étape que le workflow attend dans la portée reçoit l’annulation comme une
-  erreur. Interceptez-la en dehors de la portée et continuez.
+  erreur. Interceptez-la en dehors de la portée et continuez. Toute autre étape encore ouverte
+  dans la portée se termine avec la même erreur, où que vous l’attendiez ; une étape déjà terminée
+  garde son résultat ou son erreur.
 - Ne démarrez aucune nouvelle étape dans une portée annulée. Faites le nettoyage
   après elle.
 - Les workflows enfants d’une portée annulée ont 30 secondes pour leur nettoyage, sauf si vous
@@ -481,6 +483,8 @@ En PHP, Python, Rust et TypeScript :
   quitté une portée, le `cancel()` de cette portée atteint ses étapes, même dans le bouclier.
 - **Après le bouclier,** l’annulation arrive à la prochaine étape que le workflow attend. Elle
   arrête toutes les étapes ouvertes qu’elle couvre, y compris celles démarrées dans le bouclier.
+  Si cette étape est la première d’un nettoyage, le nettoyage ne démarre pas : donnez-lui donc son
+  propre bouclier.
 
 Si une étape doit démarrer tout de suite dans le bouclier, ou continuer après lui, placez-la dans
 une portée protégée :

@@ -259,7 +259,9 @@ Bestellung abschließen.“
 | TypeScript | `ctx.cancellationScope(body)` | `scope.cancel(reason)` |
 
 - Der Schritt, auf den der Workflow im Bereich wartet, bekommt den Abbruch als
-  Fehler. Fangen Sie ihn außerhalb des Bereichs ab und machen Sie weiter.
+  Fehler. Fangen Sie ihn außerhalb des Bereichs ab und machen Sie weiter. Jeder andere Schritt,
+  der im Bereich noch offen ist, endet mit demselben Fehler, egal wo Sie auf ihn warten; ein
+  Schritt, der schon beendet ist, behält sein Ergebnis oder seinen Fehler.
 - Beginnen Sie in einem abgebrochenen Bereich keine neuen Schritte. Räumen Sie
   danach auf.
 - Kind-Workflows in einem abgebrochenen Bereich haben 30 Sekunden zum Aufräumen, außer Sie
@@ -482,6 +484,8 @@ In PHP, Python, Rust und TypeScript gilt außerdem:
   Abbruchschutz.
 - **Nach dem Abbruchschutz** kommt der Abbruch beim nächsten Schritt an, auf den der Workflow
   wartet. Er stoppt alle offenen Schritte, für die er gilt, auch die im Abbruchschutz gestarteten.
+  Ist das der erste Schritt eines Aufräumens, beginnt das Aufräumen nicht. Geben Sie ihm deshalb
+  einen eigenen Abbruchschutz.
 
 Muss ein Schritt im Abbruchschutz sofort starten oder danach weiterlaufen, legen Sie ihn in einen
 geschützten Bereich:
