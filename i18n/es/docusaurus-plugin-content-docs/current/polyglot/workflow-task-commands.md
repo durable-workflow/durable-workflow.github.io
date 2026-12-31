@@ -381,7 +381,7 @@ reproducción lo devuelva. El Server registra `SideEffectRecorded` con `result`.
 
 Una directiva `workflow_stream` tiene `operation` (`append`, `close` o
 `error`), `stream_name`, `command_identity`, `command_ordinal` y, según la
-operación, `items` (hasta 100, cada uno con `payload` o `payload_reference`,
+operación, `items` (hasta 100, cada uno con `payload`,
 `payload_codec`, `idempotency_key`, `item_type` y `content_type`),
 `max_pending_items` (de 1 a 10.000), `error_reason` y `retention_seconds`
 (de 1 a 2.592.000). Sus rechazos son `422 invalid_workflow_stream_command`,

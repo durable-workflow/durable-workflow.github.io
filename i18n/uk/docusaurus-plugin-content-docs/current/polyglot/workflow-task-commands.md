@@ -375,7 +375,7 @@ activity програє timer. Інакше команда — це
 
 Директива `workflow_stream` має `operation` (`append`, `close` або `error`),
 `stream_name`, `command_identity`, `command_ordinal` і, залежно від
-операції, `items` (до 100, кожен із `payload` або `payload_reference`,
+операції, `items` (до 100, кожен із `payload`,
 `payload_codec`, `idempotency_key`, `item_type` і `content_type`),
 `max_pending_items` (від 1 до 10 000), `error_reason` і `retention_seconds`
 (від 1 до 2 592 000). Її відмови — `422 invalid_workflow_stream_command`,

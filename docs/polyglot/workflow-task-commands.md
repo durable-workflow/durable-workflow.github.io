@@ -376,7 +376,7 @@ records `SideEffectRecorded` with `result`.
 
 A `workflow_stream` directive has `operation` (`append`, `close` or `error`),
 `stream_name`, `command_identity`, `command_ordinal` and, by operation,
-`items` (up to 100, each with `payload` or `payload_reference`,
+`items` (up to 100, each with `payload`,
 `payload_codec`, `idempotency_key`, `item_type` and `content_type`),
 `max_pending_items` (1 to 10,000), `error_reason` and `retention_seconds`
 (1 to 2,592,000). Its refusals are `422 invalid_workflow_stream_command`,

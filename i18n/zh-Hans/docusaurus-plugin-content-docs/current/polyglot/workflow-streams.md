@@ -88,17 +88,9 @@ export const report = defineWorkflow('reports.daily', async (ctx) => {
 
 生命周期状态为 `open`、`closed` 和 `errored`。类型化描述还提供 `last_offset`、`total_items`、`pending_items` 及 `error_reason`。向终态流追加会被拒绝。达到配置的待处理条目上限时，追加返回 `stream_full`；生产者必须降低速度，或等待消费者清空流。
 
-## 外部载荷引用 {#external-payload-references}
+## 大型条目 {#large-items}
 
-内联值使用共享的 Avro Value 信封。外部引用遵循各 SDK 现有的存储契约，不引入另一种传输方式：
-
-| SDK | 外部引用行为 |
-| --- | --- |
-| Go | 追加并返回不透明的 `PayloadReference`；存储上传和获取仍由应用负责。 |
-| PHP | 追加并返回不透明的 `payload_reference`；存储上传和获取仍由应用负责。 |
-| Python | 使用配置的外部存储驱动上传、校验完整性、缓存、获取及解码外部 Avro 信封。未配置驱动时，调用方可以追加或检查不透明的 `payload_reference`。 |
-| Rust | 追加并返回不透明引用及其元数据。当前 Rust SDK 不声明支持外部存储驱动。 |
-| TypeScript | 读取不透明引用。追加的条目始终为内联形式。 |
+每个条目编码后最大为 2 MiB，使用[外部载荷存储](../features/external-payload-storage.md)时也是如此。更大的值请自行存储，并追加对它的引用，例如其 URL。
 
 ## 从嵌入式 MessageStream 迁移 {#workflow-streams-and-embedded-messagestream}
 

@@ -115,19 +115,12 @@ typée expose également `last_offset`, `total_items`, `pending_items` et
 configurée d'éléments en attente est atteinte, l'ajout renvoie `stream_full`.
 Les producteurs doivent ralentir ou attendre que les consommateurs vident le flux.
 
-## Références aux charges utiles externes {#external-payload-references}
+## Éléments volumineux {#large-items}
 
-Les valeurs en ligne utilisent l'enveloppe Avro Value commune. Les références
-externes suivent le contrat de stockage existant de chaque SDK au lieu
-d'introduire un nouveau transport :
-
-| SDK | Comportement des références externes |
-| --- | --- |
-| Go | Ajoute et renvoie un `PayloadReference` opaque ; le téléversement et la récupération depuis le stockage restent à la charge de l'application. |
-| PHP | Ajoute et renvoie un `payload_reference` opaque ; le téléversement et la récupération depuis le stockage restent à la charge de l'application. |
-| Python | Utilise le pilote de stockage externe configuré pour téléverser, vérifier l'intégrité, mettre en cache, récupérer et décoder une enveloppe Avro externe. Sans pilote, les appelants peuvent ajouter ou inspecter un `payload_reference` opaque. |
-| Rust | Ajoute et renvoie une référence opaque et ses métadonnées. Le SDK Rust actuel ne revendique aucun pilote de stockage externe. |
-| TypeScript | Lit une référence opaque. Les éléments ajoutés sont toujours en ligne. |
+Un élément encodé peut avoir au plus 2 Mio, même avec un
+[stockage externe des charges utiles](../features/external-payload-storage.md).
+Stockez vous-même une valeur plus grande et ajoutez une référence vers elle, par
+exemple son URL.
 
 ## Venir du MessageStream embarqué {#workflow-streams-and-embedded-messagestream}
 

@@ -389,8 +389,7 @@ la relecture la renvoie. Le Server enregistre `SideEffectRecorded` avec
 
 Une directive `workflow_stream` comporte `operation` (`append`, `close` ou
 `error`), `stream_name`, `command_identity`, `command_ordinal` et, selon
-l'opération, `items` (jusqu'à 100, chacun avec `payload` ou
-`payload_reference`, `payload_codec`, `idempotency_key`, `item_type` et
+l'opération, `items` (jusqu'à 100, chacun avec `payload`, `payload_codec`, `idempotency_key`, `item_type` et
 `content_type`), `max_pending_items` (de 1 à 10 000), `error_reason` et
 `retention_seconds` (de 1 à 2 592 000). Ses refus sont
 `422 invalid_workflow_stream_command`, `429 stream_full`,

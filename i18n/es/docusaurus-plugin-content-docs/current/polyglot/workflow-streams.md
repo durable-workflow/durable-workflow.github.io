@@ -115,19 +115,12 @@ tipada también expone `last_offset`, `total_items`, `pending_items` y
 límite configurado de elementos pendientes, la adición devuelve `stream_full`;
 los productores deben reducir el ritmo o esperar a que los consumidores vacíen el flujo.
 
-## Referencias a cargas útiles externas {#external-payload-references}
+## Elementos grandes {#large-items}
 
-Los valores en línea utilizan el sobre compartido Avro Value. Las referencias
-externas siguen el contrato de almacenamiento existente de cada SDK, sin
-inventar otro transporte:
-
-| SDK | Comportamiento de las referencias externas |
-| --- | --- |
-| Go | Añade y devuelve un `PayloadReference` opaco; la aplicación sigue encargándose de subir y recuperar los datos del almacenamiento. |
-| PHP | Añade y devuelve un `payload_reference` opaco; la aplicación sigue encargándose de subir y recuperar los datos del almacenamiento. |
-| Python | Utiliza el controlador de almacenamiento externo configurado para subir, verificar la integridad, almacenar en caché, recuperar y decodificar un sobre Avro externo. Sin controlador, se puede añadir o inspeccionar un `payload_reference` opaco. |
-| Rust | Añade y devuelve una referencia opaca y sus metadatos. El SDK actual de Rust no ofrece un controlador de almacenamiento externo. |
-| TypeScript | Lee una referencia opaca. Los elementos añadidos siempre van en línea. |
+Un elemento puede ocupar como máximo 2 MiB una vez codificado, también con
+[almacenamiento externo de cargas útiles](../features/external-payload-storage.md).
+Guarda tú mismo un valor más grande y añade una referencia a él, por ejemplo su
+URL.
 
 ## Si vienes del MessageStream integrado {#workflow-streams-and-embedded-messagestream}
 

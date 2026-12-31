@@ -257,7 +257,7 @@ Server 要求已记录一个胜出者为另一成员的 `SelectionResolved`，�
 | `payload_codec` | `avro` | 否 | |
 | `workflow_stream` | 对象 | 否 | 与副作用一起提交的[工作流流](./workflow-streams.md)指令。 |
 
-`workflow_stream` 指令包含 `operation`（`append`、`close` 或 `error`）、`stream_name`、`command_identity`、`command_ordinal`，并按操作包含 `items`（最多 100 项，每项带 `payload` 或 `payload_reference`、`payload_codec`、`idempotency_key`、`item_type` 和 `content_type`）、`max_pending_items`（1 到 10,000）、`error_reason` 和 `retention_seconds`（1 到 2,592,000）。其拒绝为 `422 invalid_workflow_stream_command`、`429 stream_full`、`409 stream_closed`、`409 stream_errored` 和 `404 stream_not_found`。
+`workflow_stream` 指令包含 `operation`（`append`、`close` 或 `error`）、`stream_name`、`command_identity`、`command_ordinal`，并按操作包含 `items`（最多 100 项，每项带 `payload`、`payload_codec`、`idempotency_key`、`item_type` 和 `content_type`）、`max_pending_items`（1 到 10,000）、`error_reason` 和 `retention_seconds`（1 到 2,592,000）。其拒绝为 `422 invalid_workflow_stream_command`、`429 stream_full`、`409 stream_closed`、`409 stream_errored` 和 `404 stream_not_found`。
 
 ### `record_version_marker` {#record_version_marker}
 

@@ -393,8 +393,7 @@ auf.
 
 Eine `workflow_stream`-Anweisung hat `operation` (`append`, `close` oder
 `error`), `stream_name`, `command_identity`, `command_ordinal` und je nach
-Operation `items` (bis zu 100, jeweils mit `payload` oder
-`payload_reference`, `payload_codec`, `idempotency_key`, `item_type` und
+Operation `items` (bis zu 100, jeweils mit `payload`, `payload_codec`, `idempotency_key`, `item_type` und
 `content_type`), `max_pending_items` (1 bis 10.000), `error_reason` und
 `retention_seconds` (1 bis 2.592.000). Ihre Ablehnungen sind
 `422 invalid_workflow_stream_command`, `429 stream_full`,

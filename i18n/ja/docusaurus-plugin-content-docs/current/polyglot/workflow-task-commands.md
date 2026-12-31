@@ -257,7 +257,7 @@ Server は、もう一方のメンバーを勝者とする `SelectionResolved` �
 | `payload_codec` | `avro` | いいえ | |
 | `workflow_stream` | object | いいえ | 副作用とともにコミットされる[ワークフローストリーム](./workflow-streams.md)のディレクティブ。 |
 
-`workflow_stream` ディレクティブは `operation`（`append`、`close` または `error`）、`stream_name`、`command_identity`、`command_ordinal` を持ち、操作に応じて `items`（最大100個。それぞれ `payload` または `payload_reference`、`payload_codec`、`idempotency_key`、`item_type`、`content_type` を持つ）、`max_pending_items`（1〜10,000）、`error_reason`、`retention_seconds`（1〜2,592,000）を持ちます。拒否は `422 invalid_workflow_stream_command`、`429 stream_full`、`409 stream_closed`、`409 stream_errored`、`404 stream_not_found` です。
+`workflow_stream` ディレクティブは `operation`（`append`、`close` または `error`）、`stream_name`、`command_identity`、`command_ordinal` を持ち、操作に応じて `items`（最大100個。それぞれ `payload`、`payload_codec`、`idempotency_key`、`item_type`、`content_type` を持つ）、`max_pending_items`（1〜10,000）、`error_reason`、`retention_seconds`（1〜2,592,000）を持ちます。拒否は `422 invalid_workflow_stream_command`、`429 stream_full`、`409 stream_closed`、`409 stream_errored`、`404 stream_not_found` です。
 
 ### `record_version_marker` {#record_version_marker}
 
