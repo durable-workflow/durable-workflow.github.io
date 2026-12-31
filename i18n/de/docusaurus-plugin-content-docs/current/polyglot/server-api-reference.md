@@ -470,7 +470,7 @@ Der Server steuert die Aufbewahrung. Es gibt keine Client-Löschroute. Cache-Ver
 
 | Client oder Worker | Speicherweg | Anbieter-Zugangsdaten |
 | --- | --- | --- |
-| Go-SDK | Automatischer Runtime-Abruf mit geprüften Referenzen; Upload, wenn `OffloadLargePayloads` am Client oder Worker gesetzt ist. | Server. |
+| Go-SDK | Automatisch ermittelter Runtime-Upload/-Abruf mit opaken Referenzen. | Server. |
 | PHP-SDK | Automatisch ermittelter Runtime-Upload/-Abruf mit opaken Referenzen. | Server. |
 | Python-SDK | Automatisch ermittelter Runtime-Upload/-Abruf mit opaken Referenzen. | Server. |
 | Rust-SDK | Automatisch ermittelter Runtime-Upload/-Abruf mit opaken Referenzen. | Server. |

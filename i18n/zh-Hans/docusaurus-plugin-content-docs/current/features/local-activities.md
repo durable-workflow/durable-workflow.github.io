@@ -92,12 +92,10 @@ func checkAddress(ctx workflow.Context, address Address) (bool, error) {
 }
 
 func newWorker(registry *worker.Registry) *worker.Worker {
-	return worker.New(registry, worker.Config{TaskQueue: "addresses", LocalActivities: true})
+	return worker.New(registry, worker.Config{TaskQueue: "addresses"})
 }
 ```
 
-Worker 通过 `worker.Config.LocalActivities` 选择启用；
-在不声明本地活动的 Server 上，注册会以 `local_activities_unavailable` 失败。
 本地活动也可以通过预备路径在取消作用域或 `workflow.Parallel` 分支中运行。
 配置了载荷 `Protector` 的 Worker 会拒绝本地活动。参见 Go 文档中的
 [本地活动](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity)。
@@ -161,8 +159,7 @@ class CheckAddress:
 use durable_workflow::{ActivityRetryPolicy, LocalActivityOptions, Worker, json};
 use std::time::Duration;
 
-pub fn configure(worker: Worker) -> Worker {
-    let mut worker = worker.local_activities(true);
+pub fn configure(mut worker: Worker) -> Worker {
     worker.register_workflow("addresses.check", |ctx, input| async move {
         let address = input.get(0).cloned().unwrap_or_default();
         ctx.local_activity_with_options(
@@ -178,8 +175,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Worker 通过 `Worker::local_activities(true)` 选择启用，
-并用普通的注册方法注册该活动。异步回调必须让出给 Tokio。参见 Rust 文档中的
+用普通的注册方法注册该活动。异步回调必须让出给 Tokio。参见 Rust 文档中的
 [本地活动](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)。
 
 </TabItem>

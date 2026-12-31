@@ -523,7 +523,7 @@ Server gère la rétention. Aucune route de suppression cliente n’existe. L’
 
 | Client ou worker | Chemin de stockage | Identifiants fournisseur |
 | --- | --- | --- |
-| SDK Go | Récupération automatique au runtime avec références vérifiées ; téléversement quand `OffloadLargePayloads` est défini sur le client ou le worker. | Server. |
+| SDK Go | Téléversement/récupération automatiques découverts avec références opaques. | Server. |
 | SDK PHP | Téléversement/récupération automatiques découverts avec références opaques. | Server. |
 | SDK Python | Téléversement/récupération automatiques découverts avec références opaques. | Server. |
 | SDK Rust | Téléversement/récupération automatiques découverts avec références opaques. | Server. |

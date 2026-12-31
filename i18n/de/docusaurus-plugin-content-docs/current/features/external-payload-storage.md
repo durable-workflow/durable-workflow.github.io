@@ -190,26 +190,21 @@ import (
 )
 
 func newClient(endpoint, token string) (*client.Client, error) {
-	return client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+	return client.New(client.Config{Endpoint: endpoint, Token: token})
 }
 
 func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker {
 	return worker.New(registry, worker.Config{
-		Endpoint:             endpoint,
-		Token:                token,
-		TaskQueue:            "billing",
-		OffloadLargePayloads: true,
+		Endpoint:  endpoint,
+		Token:     token,
+		TaskQueue: "billing",
 	})
 }
 ```
 
-Go-Worker und `Handle.Result` rufen Referenzen immer ab. Das Hochladen muss
-aktiviert werden: `client.Config.OffloadLargePayloads` speichert große Start-,
-Signal-, Query- und Update-Eingaben, und `worker.Config.OffloadLargePayloads`
-speichert große Ergebnisse von Aktivitäten, Workflows, Updates und
-Seiteneffekten. Ohne diese Option lädt ein Client eine Eingabe nur hoch, wenn
-Sie `Offload` auf einem vorbereiteten Signal oder Update aufrufen. Siehe
-[Externer
+Der Go-Client und der Go-Worker laden automatisch hoch und rufen automatisch
+ab, wann immer der Speicher des Namespace `available` ist; es gibt nichts zu
+konfigurieren. Siehe [Externer
 Payload-Speicher](https://go.durable-workflow.com/sdk/client/#Config) in der
 Go-Dokumentation.
 

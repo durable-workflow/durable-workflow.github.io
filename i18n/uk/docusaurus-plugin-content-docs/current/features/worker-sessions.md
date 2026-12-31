@@ -175,14 +175,12 @@ func convertDocument(ctx workflow.Context, job Job) (string, error) {
 func newWorker(registry *worker.Registry) *worker.Worker {
 	return worker.New(registry, worker.Config{
 		TaskQueue:           "documents",
-		WorkerSessions:      true,
 		SessionCapabilities: []string{"fs:documents"},
 	})
 }
 ```
 
-Задайте `WorkerSessions` для worker activity і для worker workflow. Activity
-може закрити свою сесію через `worker.CloseWorkerSession(ctx)`, а activity, що
+Activity може закрити свою сесію через `worker.CloseWorkerSession(ctx)`, а activity, що
 виконується і втратила сесію, зупиняється з причиною, яка відповідає
 `worker.ErrWorkerSessionLost`. Див. [Сесії
 worker](https://go.durable-workflow.com/sdk/worker/#CloseWorkerSession) у
@@ -279,7 +277,7 @@ SDK, де є рецепт відтворення локального ресур
 use durable_workflow::{Worker, WorkerSessionOptions, json};
 
 pub fn configure(worker: Worker) -> Worker {
-    let mut worker = worker.worker_sessions(true).capabilities(["fs:documents"]);
+    let mut worker = worker.capabilities(["fs:documents"]);
     worker.register_workflow("documents.convert-document", |ctx, input| async move {
         let job_id = input.get(0).and_then(|value| value.as_str()).unwrap_or_default().to_owned();
         let session = WorkerSessionOptions::new(format!("documents:{job_id}"))
@@ -296,8 +294,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Worker вмикає сесії через `Worker::worker_sessions(true)` і перелічує вимоги,
-які він задовольняє, через `capabilities(...)`. Усередині activity
+Worker перелічує вимоги, які він задовольняє, через `capabilities(...)`. Усередині activity
 `ctx.worker_session()` повертає дескриптор сесії. Локальні activity не можуть
 використовувати маршрутизацію сесій. Див. [Сесії
 worker](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)

@@ -107,15 +107,12 @@ func checkAddress(ctx workflow.Context, address Address) (bool, error) {
 }
 
 func newWorker(registry *worker.Registry) *worker.Worker {
-	return worker.New(registry, worker.Config{TaskQueue: "addresses", LocalActivities: true})
+	return worker.New(registry, worker.Config{TaskQueue: "addresses"})
 }
 ```
 
-The worker opts in with `worker.Config.LocalActivities`,
-and registration fails with `local_activities_unavailable` on a Server that
-doesn't advertise them. A local activity can also run in a
-cancellation scope or a `workflow.Parallel` branch, through the prepared path.
-A worker with a payload `Protector` refuses local activities. See
+A local activity can also run in a cancellation scope or a `workflow.Parallel` branch,
+through the prepared path. A worker with a payload `Protector` refuses local activities. See
 [Local activities](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity) in the Go documentation.
 
 </TabItem>
@@ -181,8 +178,7 @@ protection can't call one.
 use durable_workflow::{ActivityRetryPolicy, LocalActivityOptions, Worker, json};
 use std::time::Duration;
 
-pub fn configure(worker: Worker) -> Worker {
-    let mut worker = worker.local_activities(true);
+pub fn configure(mut worker: Worker) -> Worker {
     worker.register_workflow("addresses.check", |ctx, input| async move {
         let address = input.get(0).cloned().unwrap_or_default();
         ctx.local_activity_with_options(
@@ -198,9 +194,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-The worker opts in with
-`Worker::local_activities(true)` and registers the activity with the ordinary
-registration methods. Async callbacks must yield to Tokio. See
+Register the activity with the ordinary registration methods. Async callbacks must yield to Tokio. See
 [Local activities](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html) in the Rust documentation.
 
 </TabItem>

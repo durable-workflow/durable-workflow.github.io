@@ -189,26 +189,22 @@ import (
 )
 
 func newClient(endpoint, token string) (*client.Client, error) {
-	return client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+	return client.New(client.Config{Endpoint: endpoint, Token: token})
 }
 
 func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker {
 	return worker.New(registry, worker.Config{
-		Endpoint:             endpoint,
-		Token:                token,
-		TaskQueue:            "billing",
-		OffloadLargePayloads: true,
+		Endpoint:  endpoint,
+		Token:     token,
+		TaskQueue: "billing",
 	})
 }
 ```
 
-Os workers de Go e `Handle.Result` sempre buscam referências. O envio é
-opcional: `client.Config.OffloadLargePayloads` armazena entradas grandes de
-início, sinal, consulta e atualização, e `worker.Config.OffloadLargePayloads`
-armazena resultados grandes de atividades, workflows, atualizações e efeitos
-colaterais. Sem ele, um cliente envia uma entrada apenas quando você chama
-`Offload` em um sinal ou uma atualização preparados. Consulte [Armazenamento
-externo de payloads](https://go.durable-workflow.com/sdk/client/#Config) na
+O cliente e o worker de Go enviam e buscam automaticamente sempre que o
+armazenamento do namespace está `available`; não há nada a configurar. Consulte
+[Armazenamento externo de
+payloads](https://go.durable-workflow.com/sdk/client/#Config) na
 documentação do Go.
 
 </TabItem>

@@ -193,26 +193,21 @@ import (
 )
 
 func newClient(endpoint, token string) (*client.Client, error) {
-	return client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+	return client.New(client.Config{Endpoint: endpoint, Token: token})
 }
 
 func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker {
 	return worker.New(registry, worker.Config{
-		Endpoint:             endpoint,
-		Token:                token,
-		TaskQueue:            "billing",
-		OffloadLargePayloads: true,
+		Endpoint:  endpoint,
+		Token:     token,
+		TaskQueue: "billing",
 	})
 }
 ```
 
-Les workers Go et `Handle.Result` récupèrent toujours les références. Le
-téléversement est facultatif : `client.Config.OffloadLargePayloads` stocke les
-grandes entrées de démarrage, de signal, de requête et de mise à jour, et
-`worker.Config.OffloadLargePayloads` stocke les grands résultats d’activité, de
-workflow, de mise à jour et d’effet de bord. Sans cette option, un client ne
-téléverse une entrée que lorsque vous appelez `Offload` sur un signal ou une
-mise à jour préparés. Consultez [Stockage externe des charges
+Le client et le worker Go téléversent et récupèrent automatiquement dès que le
+stockage de l’espace de noms est `available` ; il n’y a rien à configurer.
+Consultez [Stockage externe des charges
 utiles](https://go.durable-workflow.com/sdk/client/#Config) dans la
 documentation Go.
 

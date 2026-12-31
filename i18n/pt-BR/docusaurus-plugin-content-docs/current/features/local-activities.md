@@ -112,14 +112,12 @@ func checkAddress(ctx workflow.Context, address Address) (bool, error) {
 }
 
 func newWorker(registry *worker.Registry) *worker.Worker {
-	return worker.New(registry, worker.Config{TaskQueue: "addresses", LocalActivities: true})
+	return worker.New(registry, worker.Config{TaskQueue: "addresses"})
 }
 ```
 
-O worker opta pelo recurso com `worker.Config.LocalActivities`, e o registro
-falha com `local_activities_unavailable` em um Server que não as anuncia. Uma
-atividade local também pode rodar em um escopo de cancelamento ou em um ramo de
-`workflow.Parallel`, pelo caminho preparado. Um worker com um `Protector` de
+Uma atividade local também pode rodar em um escopo de cancelamento ou em um ramo
+de `workflow.Parallel`, pelo caminho preparado. Um worker com um `Protector` de
 payload recusa atividades locais. Consulte [Atividades
 locais](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity) na
 documentação do Go.
@@ -189,8 +187,7 @@ workflow que exige proteção de payload não pode chamar uma.
 use durable_workflow::{ActivityRetryPolicy, LocalActivityOptions, Worker, json};
 use std::time::Duration;
 
-pub fn configure(worker: Worker) -> Worker {
-    let mut worker = worker.local_activities(true);
+pub fn configure(mut worker: Worker) -> Worker {
     worker.register_workflow("addresses.check", |ctx, input| async move {
         let address = input.get(0).cloned().unwrap_or_default();
         ctx.local_activity_with_options(
@@ -206,8 +203,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-O worker opta pelo recurso com `Worker::local_activities(true)` e registra a
-atividade com os métodos de registro comuns. Callbacks assíncronos precisam
+Registre a atividade com os métodos de registro comuns. Callbacks assíncronos precisam
 ceder o controle ao Tokio. Consulte [Atividades
 locais](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)
 na documentação do Rust.

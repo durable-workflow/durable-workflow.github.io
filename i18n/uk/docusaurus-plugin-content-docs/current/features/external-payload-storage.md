@@ -186,26 +186,21 @@ import (
 )
 
 func newClient(endpoint, token string) (*client.Client, error) {
-	return client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+	return client.New(client.Config{Endpoint: endpoint, Token: token})
 }
 
 func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker {
 	return worker.New(registry, worker.Config{
-		Endpoint:             endpoint,
-		Token:                token,
-		TaskQueue:            "billing",
-		OffloadLargePayloads: true,
+		Endpoint:  endpoint,
+		Token:     token,
+		TaskQueue: "billing",
 	})
 }
 ```
 
-Go worker-и та `Handle.Result` завжди отримують дані за посиланнями.
-Завантаження вмикається явно: `client.Config.OffloadLargePayloads` зберігає
-великі вхідні дані старту, signal, query та update, а
-`worker.Config.OffloadLargePayloads` зберігає великі результати activity,
-workflow, update і побічних ефектів. Без цього клієнт завантажує вхідні дані,
-лише коли ви викликаєте `Offload` для підготовленого signal або update. Див.
-[Зовнішнє сховище payload](https://go.durable-workflow.com/sdk/client/#Config)
+Клієнт і worker Go автоматично завантажують і отримують дані щоразу, коли
+сховище простору імен має статус `available`; налаштовувати нічого не потрібно.
+Див. [Зовнішнє сховище payload](https://go.durable-workflow.com/sdk/client/#Config)
 у документації Go.
 
 </TabItem>

@@ -154,14 +154,12 @@ func convertDocument(ctx workflow.Context, job Job) (string, error) {
 func newWorker(registry *worker.Registry) *worker.Worker {
 	return worker.New(registry, worker.Config{
 		TaskQueue:           "documents",
-		WorkerSessions:      true,
 		SessionCapabilities: []string{"fs:documents"},
 	})
 }
 ```
 
-请在活动 Worker 和工作流 Worker
-上都设置 `WorkerSessions`。活动可以用 `worker.CloseWorkerSession(ctx)` 关闭其会话；
+活动可以用 `worker.CloseWorkerSession(ctx)` 关闭其会话；
 会话丢失的运行中活动会停止，其原因与 `worker.ErrWorkerSessionLost` 匹配。
 参见 Go 文档中的 [Worker 会话](https://go.durable-workflow.com/sdk/worker/#CloseWorkerSession)。
 
@@ -250,7 +248,7 @@ def build_worker(client, activities):
 use durable_workflow::{Worker, WorkerSessionOptions, json};
 
 pub fn configure(worker: Worker) -> Worker {
-    let mut worker = worker.worker_sessions(true).capabilities(["fs:documents"]);
+    let mut worker = worker.capabilities(["fs:documents"]);
     worker.register_workflow("documents.convert-document", |ctx, input| async move {
         let job_id = input.get(0).and_then(|value| value.as_str()).unwrap_or_default().to_owned();
         let session = WorkerSessionOptions::new(format!("documents:{job_id}"))
@@ -267,8 +265,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Worker 通过 `Worker::worker_sessions(true)` 选择启用，
-并用 `capabilities(...)` 列出它满足的要求。在活动内部，`ctx.worker_session()` 返回会话的句柄。
+Worker 用 `capabilities(...)` 列出它满足的要求。在活动内部，`ctx.worker_session()` 返回会话的句柄。
 本地活动不能使用会话路由。参见 Rust 文档中的 [Worker 会话](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)。
 
 </TabItem>

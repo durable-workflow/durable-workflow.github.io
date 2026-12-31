@@ -426,7 +426,7 @@ Server 管理保留，没有客户端删除路由。缓存淘汰不能删除底�
 
 | 客户端或 Worker | 存储路径 | 提供商凭据 |
 | --- | --- | --- |
-| Go SDK | 通过已验证引用自动获取运行时载荷；在客户端或 Worker 上设置 `OffloadLargePayloads` 时上传。 | Server。 |
+| Go SDK | 自动发现的运行时上传、获取及不透明引用。 | Server。 |
 | PHP SDK | 自动发现的运行时上传、获取及不透明引用。 | Server。 |
 | Python SDK | 自动发现的运行时上传、获取及不透明引用。 | Server。 |
 | Rust SDK | 自动发现的运行时上传、获取及不透明引用。 | Server。 |

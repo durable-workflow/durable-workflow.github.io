@@ -169,14 +169,12 @@ func convertDocument(ctx workflow.Context, job Job) (string, error) {
 func newWorker(registry *worker.Registry) *worker.Worker {
 	return worker.New(registry, worker.Config{
 		TaskQueue:           "documents",
-		WorkerSessions:      true,
 		SessionCapabilities: []string{"fs:documents"},
 	})
 }
 ```
 
-アクティビティ Worker とワークフロー Worker の
-両方に `WorkerSessions` を設定します。アクティビティは `worker.CloseWorkerSession(ctx)` で自分の
+アクティビティは `worker.CloseWorkerSession(ctx)` で自分の
 セッションを閉じることができ、セッションを失った実行中のアクティビティは、
 `worker.ErrWorkerSessionLost` に一致する原因で停止します。Go ドキュメントの
 [Worker セッション](https://go.durable-workflow.com/sdk/worker/#CloseWorkerSession)を参照してください。
@@ -269,7 +267,7 @@ def build_worker(client, activities):
 use durable_workflow::{Worker, WorkerSessionOptions, json};
 
 pub fn configure(worker: Worker) -> Worker {
-    let mut worker = worker.worker_sessions(true).capabilities(["fs:documents"]);
+    let mut worker = worker.capabilities(["fs:documents"]);
     worker.register_workflow("documents.convert-document", |ctx, input| async move {
         let job_id = input.get(0).and_then(|value| value.as_str()).unwrap_or_default().to_owned();
         let session = WorkerSessionOptions::new(format!("documents:{job_id}"))
@@ -286,8 +284,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Worker は `Worker::worker_sessions(true)` でオプトインし、満たす要件を
-`capabilities(...)` で列挙します。アクティビティの中では、`ctx.worker_session()` がセッションの
+Worker は満たす要件を `capabilities(...)` で列挙します。アクティビティの中では、`ctx.worker_session()` がセッションの
 ハンドルを返します。ローカルアクティビティはセッションのルーティングを使えません。Rust ドキュメントの
 [Worker セッション](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html)を参照してください。
 

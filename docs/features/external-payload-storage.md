@@ -179,26 +179,21 @@ import (
 )
 
 func newClient(endpoint, token string) (*client.Client, error) {
-	return client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+	return client.New(client.Config{Endpoint: endpoint, Token: token})
 }
 
 func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker {
 	return worker.New(registry, worker.Config{
-		Endpoint:             endpoint,
-		Token:                token,
-		TaskQueue:            "billing",
-		OffloadLargePayloads: true,
+		Endpoint:  endpoint,
+		Token:     token,
+		TaskQueue: "billing",
 	})
 }
 ```
 
-Go workers and `Handle.Result` always fetch references. Uploading is opt-in:
-`client.Config.OffloadLargePayloads` stores large start, signal, query and
-update inputs, and `worker.Config.OffloadLargePayloads` stores large activity,
-workflow, update and side-effect results. Without it, a client uploads an input only when you
-call `Offload` on a prepared signal or update. See
-[External payload storage](https://go.durable-workflow.com/sdk/client/#Config) in the
-Go documentation.
+The Go client and worker upload and fetch automatically whenever the
+namespace's storage is `available`; there is nothing to configure. See
+[External payload storage](https://go.durable-workflow.com/sdk/client/#Config) in the Go documentation.
 
 </TabItem>
 <TabItem value="php" label="PHP">

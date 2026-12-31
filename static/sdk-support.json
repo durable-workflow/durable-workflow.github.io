@@ -3,17 +3,17 @@
   "version": 1,
   "features": {
     "local_activities": {
-      "go": {"since": "1.10.0", "opt_in": "worker.Config.LocalActivities"},
+      "go": {"since": "1.10.0"},
       "php": {},
       "python": {"since": "2.2.0"},
-      "rust": {"since": "3.1.0", "opt_in": "Worker::local_activities(true)"},
+      "rust": {"since": "3.1.0"},
       "typescript": {}
     },
     "worker_sessions": {
-      "go": {"since": "1.14.0", "opt_in": "worker.Config.WorkerSessions"},
+      "go": {"since": "1.14.0"},
       "php": {},
       "python": {"since": "2.3.0"},
-      "rust": {"since": "3.2.0", "opt_in": "Worker::worker_sessions(true)"},
+      "rust": {"since": "3.2.0"},
       "typescript": {"since": "0.10.0"}
     },
     "sticky_execution": {

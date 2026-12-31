@@ -100,12 +100,10 @@ func checkAddress(ctx workflow.Context, address Address) (bool, error) {
 }
 
 func newWorker(registry *worker.Registry) *worker.Worker {
-	return worker.New(registry, worker.Config{TaskQueue: "addresses", LocalActivities: true})
+	return worker.New(registry, worker.Config{TaskQueue: "addresses"})
 }
 ```
 
-Worker は `worker.Config.LocalActivities` でオプトインします。ローカル
-アクティビティを通知していない Server では、登録が `local_activities_unavailable` で失敗します。
 ローカルアクティビティは、キャンセルスコープや `workflow.Parallel` のブランチの中でも
 準備済みパスを通じて実行できます。ペイロードの `Protector` を持つ Worker はローカルアクティビティを
 拒否します。Go ドキュメントの[ローカルアクティビティ](https://go.durable-workflow.com/sdk/workflow/#CallLocalActivity)を参照して
@@ -171,8 +169,7 @@ class CheckAddress:
 use durable_workflow::{ActivityRetryPolicy, LocalActivityOptions, Worker, json};
 use std::time::Duration;
 
-pub fn configure(worker: Worker) -> Worker {
-    let mut worker = worker.local_activities(true);
+pub fn configure(mut worker: Worker) -> Worker {
     worker.register_workflow("addresses.check", |ctx, input| async move {
         let address = input.get(0).cloned().unwrap_or_default();
         ctx.local_activity_with_options(
@@ -188,8 +185,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-Worker は `Worker::local_activities(true)` でオプトインし、アクティビティは
-通常の登録メソッドで登録します。非同期コールバックは Tokio に制御を譲る必要があります。Rust ドキュメントの[ローカルアクティビティ](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)を参照してください。
+アクティビティは通常の登録メソッドで登録します。非同期コールバックは Tokio に制御を譲る必要があります。Rust ドキュメントの[ローカルアクティビティ](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html)を参照してください。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">

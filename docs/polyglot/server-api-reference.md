@@ -542,7 +542,7 @@ export containing a reference is not a self-contained backup of its bytes.
 
 | Caller or worker | Storage path | Provider credentials |
 | --- | --- | --- |
-| Go SDK | Automatic runtime fetch with verified references; upload when `OffloadLargePayloads` is set on the client or worker. | Server. |
+| Go SDK | Automatic discovered runtime upload/fetch with opaque references. | Server. |
 | PHP SDK | Automatic discovered runtime upload/fetch with opaque references. | Server. |
 | Python SDK | Automatic discovered runtime upload/fetch with opaque references. | Server. |
 | Rust SDK | Automatic discovered runtime upload/fetch with opaque references. | Server. |

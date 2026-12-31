@@ -155,23 +155,20 @@ import (
 )
 
 func newClient(endpoint, token string) (*client.Client, error) {
-	return client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+	return client.New(client.Config{Endpoint: endpoint, Token: token})
 }
 
 func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker {
 	return worker.New(registry, worker.Config{
-		Endpoint:             endpoint,
-		Token:                token,
-		TaskQueue:            "billing",
-		OffloadLargePayloads: true,
+		Endpoint:  endpoint,
+		Token:     token,
+		TaskQueue: "billing",
 	})
 }
 ```
 
-Go Worker 和 `Handle.Result` 始终会获取引用。上传需要选择启用：
-`client.Config.OffloadLargePayloads` 存储大型的启动、信号、查询和更新输入，
-`worker.Config.OffloadLargePayloads` 存储大型的活动、工作流、更新和副作用结果。未启用时，只有在你对准备好的信号或更新调用 `Offload` 时，
-客户端才会上传输入。参见 Go 文档中的[外部载荷存储](https://go.durable-workflow.com/sdk/client/#Config)。
+只要命名空间的存储为 `available`，Go 客户端和 Worker 就会自动上传和获取；无需任何配置。
+参见 Go 文档中的[外部载荷存储](https://go.durable-workflow.com/sdk/client/#Config)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

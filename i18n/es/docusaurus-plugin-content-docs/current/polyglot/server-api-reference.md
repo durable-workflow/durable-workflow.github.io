@@ -431,7 +431,7 @@ Server controla la retención. No hay ruta de borrado para el cliente. Desalojar
 
 | Cliente o worker | Ruta de almacenamiento | Credenciales del proveedor |
 | --- | --- | --- |
-| SDK de Go | Descarga automática en runtime con referencias verificadas; subida cuando `OffloadLargePayloads` está activado en el cliente o el worker. | Server. |
+| SDK de Go | Subida y descarga automáticas descubiertas con referencias opacas. | Server. |
 | SDK PHP | Subida y descarga automáticas descubiertas con referencias opacas. | Server. |
 | SDK Python | Subida y descarga automáticas descubiertas con referencias opacas. | Server. |
 | SDK Rust | Subida y descarga automáticas descubiertas con referencias opacas. | Server. |

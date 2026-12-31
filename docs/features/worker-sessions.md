@@ -177,14 +177,12 @@ func convertDocument(ctx workflow.Context, job Job) (string, error) {
 func newWorker(registry *worker.Registry) *worker.Worker {
 	return worker.New(registry, worker.Config{
 		TaskQueue:           "documents",
-		WorkerSessions:      true,
 		SessionCapabilities: []string{"fs:documents"},
 	})
 }
 ```
 
-Set `WorkerSessions` on the activity worker and
-on the workflow worker. An activity can close its
+An activity can close its
 session with `worker.CloseWorkerSession(ctx)`, and a running activity whose
 session is lost stops with a cause that matches `worker.ErrWorkerSessionLost`.
 See [Worker sessions](https://go.durable-workflow.com/sdk/worker/#CloseWorkerSession) in the Go documentation.
@@ -279,7 +277,7 @@ documentation for a recipe that rebuilds the local resource after holder loss.
 use durable_workflow::{Worker, WorkerSessionOptions, json};
 
 pub fn configure(worker: Worker) -> Worker {
-    let mut worker = worker.worker_sessions(true).capabilities(["fs:documents"]);
+    let mut worker = worker.capabilities(["fs:documents"]);
     worker.register_workflow("documents.convert-document", |ctx, input| async move {
         let job_id = input.get(0).and_then(|value| value.as_str()).unwrap_or_default().to_owned();
         let session = WorkerSessionOptions::new(format!("documents:{job_id}"))
@@ -296,8 +294,7 @@ pub fn configure(worker: Worker) -> Worker {
 }
 ```
 
-The worker opts in with
-`Worker::worker_sessions(true)` and lists the requirements it satisfies with
+The worker lists the requirements it satisfies with
 `capabilities(...)`. Inside an activity, `ctx.worker_session()` returns the
 session's handle. Local activities can't use session routing. See
 [Worker sessions](https://rust.durable-workflow.com/durable_workflow/struct.WorkerSessionOptions.html) in the Rust documentation.

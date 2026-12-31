@@ -187,26 +187,21 @@ import (
 )
 
 func newClient(endpoint, token string) (*client.Client, error) {
-	return client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+	return client.New(client.Config{Endpoint: endpoint, Token: token})
 }
 
 func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker {
 	return worker.New(registry, worker.Config{
-		Endpoint:             endpoint,
-		Token:                token,
-		TaskQueue:            "billing",
-		OffloadLargePayloads: true,
+		Endpoint:  endpoint,
+		Token:     token,
+		TaskQueue: "billing",
 	})
 }
 ```
 
-Los workers de Go y `Handle.Result` siempre recuperan las referencias. La subida
-es opcional: `client.Config.OffloadLargePayloads` almacena las entradas grandes
-de inicios, señales, consultas y actualizaciones, y
-`worker.Config.OffloadLargePayloads` almacena los resultados grandes de
-actividades, workflows, actualizaciones y efectos secundarios. Sin ella, un
-cliente sube una entrada solo cuando llamas a `Offload` en una señal o
-actualización preparada. Consulta [Almacenamiento externo de
+El cliente y el worker de Go suben y recuperan automáticamente siempre que el
+almacenamiento del namespace está `available`; no hay nada que configurar.
+Consulta [Almacenamiento externo de
 payloads](https://go.durable-workflow.com/sdk/client/#Config) en la
 documentación de Go.
 
