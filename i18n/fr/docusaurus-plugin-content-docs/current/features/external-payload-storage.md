@@ -226,9 +226,7 @@ de la tâche.
 
 Le `Client` et le `Worker` Python téléversent et récupèrent automatiquement
 dès que le stockage de l’espace de noms est `available` ; il n’y a rien à
-configurer. Les utilitaires `ExternalStorageDriver` du paquet écrivent dans
-un stockage que détient l’application, et le Server refuse les enveloppes
-qu’ils produisent. Consultez
+configurer. Consultez
 [Stockage externe des charges utiles](https://python.durable-workflow.com/guides/values/#large-values)
 dans la documentation du SDK Python.
 

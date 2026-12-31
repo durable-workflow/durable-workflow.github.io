@@ -222,9 +222,7 @@ Anfrage passt, hoch und halten Worker-Uploads innerhalb der Lease des Tasks.
 
 Der Python-`Client` und der Python-`Worker` laden automatisch hoch und rufen
 automatisch ab, wann immer der Speicher des Namespace `available` ist; es gibt
-nichts zu konfigurieren. Die `ExternalStorageDriver`-Helfer im Paket schreiben
-in Speicher, den die Anwendung verwaltet, und der Server lehnt die Umschläge
-ab, die sie erzeugen. Siehe
+nichts zu konfigurieren. Siehe
 [Externer Payload-Speicher](https://python.durable-workflow.com/guides/values/#large-values) in
 der Dokumentation des Python SDK.
 

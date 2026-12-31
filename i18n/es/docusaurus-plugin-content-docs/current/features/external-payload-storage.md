@@ -219,9 +219,7 @@ subidas del worker dentro del lease de la tarea.
 
 El `Client` y el `Worker` de Python suben y recuperan automáticamente siempre
 que el almacenamiento del namespace está `available`; no hay nada que
-configurar. Los helpers `ExternalStorageDriver` del paquete escriben en un
-almacenamiento propiedad de la aplicación, y el Server rechaza los sobres que
-producen. Consulta
+configurar. Consulta
 [Almacenamiento externo de payloads](https://python.durable-workflow.com/guides/values/#large-values)
 en la documentación del SDK de Python.
 

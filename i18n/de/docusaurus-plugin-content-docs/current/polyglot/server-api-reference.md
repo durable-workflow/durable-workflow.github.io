@@ -376,9 +376,7 @@ die einen anderen Treiber wie `s3`, `gcs` oder `azure` nennt, wird mit
 
 ### Externe Nutzlastreferenz-Envelope {#external-payload-reference-envelope}
 
-Server akzeptiert **Runtime-Referenzen**, nicht die Anbieter-URI-Referenzen eingebetteter Speicherhelfer. Eine Anfrage mit `external_storage` wird mit HTTP `422` und `external_payload_unsupported` abgelehnt. Übernehmen Sie keine Anbieterreferenz mit `file://`, `s3://`, `gs://` oder `azure://` in Server-Anfragen.
-
-Der Runtime-Envelope enthält genau `codec` und `external_payload`:
+Der Server nimmt nur Referenzen auf Werte an, die er selbst speichert. Der Umschlag enthält genau `codec` und `external_payload`:
 
 ```json
 {

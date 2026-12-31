@@ -377,9 +377,7 @@ política que indique outro driver, como `s3`, `gcs` ou `azure`, é recusada com
 
 ### Envelope de referência a payload externo {#external-payload-reference-envelope}
 
-O Server aceita referências do **runtime**, diferentes das referências com URI de provedor dos helpers embutidos. Uma solicitação com `external_storage` é recusada com HTTP `422` e `external_payload_unsupported`. Não copie referências `file://`, `s3://`, `gs://` ou `azure://` para solicitações ao Server.
-
-O envelope do runtime contém exatamente `codec` e `external_payload`:
+O Server aceita apenas referências a valores que ele mesmo armazena. O envelope contém exatamente `codec` e `external_payload`:
 
 ```json
 {

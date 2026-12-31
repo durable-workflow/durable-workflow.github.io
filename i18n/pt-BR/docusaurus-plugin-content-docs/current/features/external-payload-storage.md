@@ -220,9 +220,7 @@ worker dentro do lease da tarefa.
 <TabItem value="python" label="Python">
 
 O `Client` e o `Worker` de Python enviam e buscam automaticamente sempre que
-o armazenamento do namespace está `available`; não há nada a configurar. Os
-helpers `ExternalStorageDriver` do pacote gravam em um armazenamento que
-pertence à aplicação, e o Server recusa os envelopes que eles produzem.
+o armazenamento do namespace está `available`; não há nada a configurar.
 Consulte
 [Armazenamento externo de payloads](https://python.durable-workflow.com/guides/values/#large-values)
 na documentação do SDK de Python.

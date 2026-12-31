@@ -332,9 +332,7 @@ curl -X POST "$SERVER/api/activities" \
 
 ### 外部负载引用封装 {#external-payload-reference-envelope}
 
-Server 接受**运行时引用**，不接受嵌入式存储辅助函数使用的提供商 URI 引用。包含 `external_storage` 的请求会以 HTTP `422` 和 `external_payload_unsupported` 拒绝。不要把 `file://`、`s3://`、`gs://` 或 `azure://` 提供商引用复制到 Server 请求中。
-
-运行时负载封装仅包含 `codec` 和 `external_payload`：
+Server 只接受对其自身所存储值的引用。封装仅包含 `codec` 和 `external_payload`：
 
 ```json
 {

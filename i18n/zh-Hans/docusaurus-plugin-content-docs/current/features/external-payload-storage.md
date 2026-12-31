@@ -180,8 +180,7 @@ func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker
 </TabItem>
 <TabItem value="python" label="Python">
 
-只要命名空间的存储为 `available`，Python `Client` 和 `Worker` 就会自动上传和获取；无需任何配置。
-包中的 `ExternalStorageDriver` 辅助工具写入的是应用自有的存储，Server 会拒绝它们生成的封装。参见
+只要命名空间的存储为 `available`，Python `Client` 和 `Worker` 就会自动上传和获取；无需任何配置。参见
 Python SDK 文档中的[外部载荷存储](https://python.durable-workflow.com/guides/values/#large-values)。
 
 </TabItem>

@@ -207,9 +207,7 @@ or needed to fit a request, and keep worker uploads within the task's lease.
 <TabItem value="python" label="Python">
 
 The Python `Client` and `Worker` upload and fetch automatically whenever the
-namespace's storage is `available`; there is nothing to configure. The
-`ExternalStorageDriver` helpers in the package write to storage the
-application owns, and the Server refuses the envelopes they produce. See
+namespace's storage is `available`; there is nothing to configure. See
 [External Payload Storage](https://python.durable-workflow.com/guides/values/#large-values) in
 the Python SDK documentation.
 
