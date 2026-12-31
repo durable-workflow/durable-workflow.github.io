@@ -177,7 +177,9 @@ worker qui ne lit que du JSON :
    exécution annulée, un bail dure au plus 60 secondes, et moins si le nettoyage se termine avant. Sans ce
    renouvellement, le Server relance l’activité alors qu’elle est encore en
    cours. Envoyez aussi `/heartbeat` si le workflow a fixé un délai de heartbeat.
-6. **Conservez l’ordre des membres d’une map,** à la lecture comme à l’écriture.
+6. **Lisez toutes les pages de l’historique,** jusqu’à ce que
+   `next_history_page_token` soit `null`.
+7. **Conservez l’ordre des membres d’une map,** à la lecture comme à l’écriture.
    Ne les triez pas.
 
 Une valeur se présente ainsi, avec un nom pour chaque type :

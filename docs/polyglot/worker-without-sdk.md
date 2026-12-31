@@ -152,7 +152,8 @@ pattern. The [worker protocol](./worker-protocol.md) describes each request. Wha
 5. **Renew its lease** every five seconds with `/renew-lease` while it runs, beside your code. In the
    cleanup of a cancelled run, a lease lasts at most 60 seconds, and less if the cleanup ends sooner. Without the renewal, the Server starts the
    activity again while it is still running. Send `/heartbeat` too if the workflow set a heartbeat timeout.
-6. **Keep the order of a map's members,** when you read and when you write. Don't sort them.
+6. **Read every page of the history,** until `next_history_page_token` is `null`.
+7. **Keep the order of a map's members,** when you read and when you write. Don't sort them.
 
 A value looks like this, with one name for each type:
 
