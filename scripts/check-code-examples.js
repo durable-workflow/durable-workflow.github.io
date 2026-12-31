@@ -11,7 +11,7 @@ const {execFileSync} = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
 const docs = path.join(root, 'docs');
-const FENCE = /^( *)```(\w+)[^\n]*\n([\s\S]*?)^\1```[ \t]*$/gm;
+const FENCE = /^( *)```([^\n]*)\n([\s\S]*?)^\1```$/gm;
 
 const OTHER_CODE = 'names a workflow or an activity that the reader has already defined';
 const LARAVEL = 'needs the Laravel integration, which has its own guide and version';
@@ -39,7 +39,7 @@ const LANGUAGES = {
     },
   },
   rust: {
-    complete: /^use durable_workflow|\bdurable_workflow::/m,
+    complete: /(?:^use durable_workflow)|(?:\bdurable_workflow::)/m,
     alone: [
       ['defining-workflows/activities.md', 'ledger.period_closed', FRAGMENT],
       ['features/schedules.md', 'nightly-report', FRAGMENT],
@@ -86,7 +86,7 @@ function examplesOf(language, {complete, alone}) {
     const source = fs.readFileSync(path.join(docs, file), 'utf8');
     for (const match of source.matchAll(FENCE)) {
       const code = match[3];
-      if (match[2] !== language || !complete.test(code)) continue;
+      if (match[2].split(' ')[0] !== language || !complete.test(code)) continue;
       const exception = alone.find(([guide, text]) => guide === file && code.includes(text));
       if (exception) {
         assert.ok(!used.has(exception), `Two examples of ${file} contain "${exception[1]}"`);
@@ -111,7 +111,7 @@ try {
 } catch (error) {
   console.error(`An example doesn't compile with SDK ${version}. The examples are:`);
   examples.forEach((example, index) => console.error(`  ${name(index)} ${example.at}`));
-  process.exitCode = 1;
+  throw error;
 } finally {
   fs.rmSync(directory, {recursive: true, force: true});
 }
