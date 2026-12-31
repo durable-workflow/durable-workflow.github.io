@@ -252,7 +252,9 @@ on. This is the way to say "stop shipping, but finish the order".
 | TypeScript | `ctx.cancellationScope(body)` | `scope.cancel(reason)` |
 
 - The step the workflow is waiting for in the scope gets the cancellation as an
-  error. Catch it outside the scope and go on.
+  error. Catch it outside the scope and go on. Any other step that is still open in the scope ends
+  with the same error, wherever you wait for it; a step that has already ended keeps its result or
+  error.
 - Start no new steps in a cancelled scope. Clean up after it.
 - Child workflows in a cancelled scope have 30 seconds to clean up, unless you [give them more time](#scope-time-limit).
 - Cancelling a scope also cancels the scopes inside it, except shielded ones.
@@ -467,7 +469,8 @@ In PHP, Python, Rust and TypeScript:
 - **The cancellation of a scope around the shield** waits too. But if the workflow has already
   left a scope, that scope's own `cancel()` reaches its steps, also in the shield.
 - **After the shield,** the cancellation arrives at the next step the workflow waits for. It stops
-  all open steps that it covers, including those started in the shield.
+  all open steps that it covers, including those started in the shield. If this next step
+  is the first of a cleanup, the cleanup doesn't start, so give it a shield of its own.
 
 If a step has to start at once in the shield, or go on after it, put it into a shielded scope:
 

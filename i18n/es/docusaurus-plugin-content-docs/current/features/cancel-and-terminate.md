@@ -257,7 +257,9 @@ la forma de decir «detén el envío, pero termina el pedido».
 | TypeScript | `ctx.cancellationScope(body)` | `scope.cancel(reason)` |
 
 - El paso que el workflow espera dentro del ámbito recibe la cancelación como un
-  error. Captúralo fuera del ámbito y sigue.
+  error. Captúralo fuera del ámbito y sigue. Cualquier otro paso que siga abierto en el ámbito
+  termina con el mismo error, sin importar dónde lo esperes; un paso que ya ha terminado conserva
+  su resultado o su error.
 - No inicies pasos nuevos en un ámbito cancelado. Haz la limpieza después de él.
 - Los workflows hijos de un ámbito cancelado tienen 30 segundos para su limpieza, salvo que les
   [des más tiempo](#scope-time-limit).
@@ -477,7 +479,8 @@ En PHP, Python, Rust y TypeScript:
 - **La cancelación de un ámbito que rodea el escudo** también espera. Pero si el workflow ya ha
   salido de un ámbito, el `cancel()` propio de ese ámbito llega a sus pasos, también en el escudo.
 - **Después del escudo,** la cancelación llega al siguiente paso que espera el workflow. Detiene
-  todos los pasos abiertos que abarca, incluidos los iniciados en el escudo.
+  todos los pasos abiertos que abarca, incluidos los iniciados en el escudo. Si ese paso es el
+  primero de una limpieza, la limpieza no empieza, así que ponla en un escudo propio.
 
 Si un paso tiene que iniciarse de inmediato en el escudo, o continuar después de él, ponlo en un
 ámbito protegido:

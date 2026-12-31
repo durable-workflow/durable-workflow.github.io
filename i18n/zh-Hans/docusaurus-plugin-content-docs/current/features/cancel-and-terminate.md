@@ -227,7 +227,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 | Rust | `ctx.cancellation_scope(false, body)` | `scope.cancel(Some(reason))?` |
 | TypeScript | `ctx.cancellationScope(body)` | `scope.cancel(reason)` |
 
-- 工作流在作用域内等待的步骤会以错误的形式收到取消。请在作用域之外捕获它，然后继续。
+- 工作流在作用域内等待的步骤会以错误的形式收到取消。请在作用域之外捕获它，然后继续。作用域内其他仍未完成的步骤也会以同样的错误结束，无论你在哪里等待它们；已经结束的步骤会保留自己的结果或错误。
 - 不要在已取消的作用域内启动新步骤。请在作用域之后执行清理。
 - 已取消的作用域中的子工作流有 30 秒的清理时间，除非你[给它们更多时间](#scope-time-limit)。
 - 取消一个作用域也会取消其内部的作用域，但受屏蔽的作用域除外。
@@ -429,7 +429,7 @@ export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId
 在 PHP、Python、Rust 和 TypeScript 中：
 
 - **屏蔽外层作用域的取消**同样会等待。但如果工作流已经离开某个作用域，该作用域自己的 `cancel()` 会到达它的步骤，在屏蔽内也是如此。
-- **屏蔽结束之后，** 取消会在工作流等待的下一个步骤处到达。它会停止其涵盖的所有未完成步骤，包括在屏蔽内启动的步骤。
+- **屏蔽结束之后，** 取消会在工作流等待的下一个步骤处到达。它会停止其涵盖的所有未完成步骤，包括在屏蔽内启动的步骤。如果该步骤是清理的第一步，清理就不会开始，因此请为清理单独加一层屏蔽。
 
 如果某个步骤必须在屏蔽内立即启动，或者必须在屏蔽之后继续运行，请把它放进受屏蔽的作用域：
 

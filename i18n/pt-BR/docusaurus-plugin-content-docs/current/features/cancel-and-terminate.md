@@ -257,7 +257,9 @@ continua. É a maneira de dizer “pare o envio, mas conclua o pedido”.
 | TypeScript | `ctx.cancellationScope(body)` | `scope.cancel(reason)` |
 
 - A etapa que o workflow está esperando dentro do escopo recebe o cancelamento
-  como um erro. Capture-o fora do escopo e siga em frente.
+  como um erro. Capture-o fora do escopo e siga em frente. Qualquer outra etapa ainda aberta no
+  escopo termina com o mesmo erro, não importa onde você espere por ela; uma etapa que já terminou
+  mantém seu resultado ou erro.
 - Não inicie novas etapas em um escopo cancelado. Faça a limpeza depois dele.
 - Os workflows filhos em um escopo cancelado têm 30 segundos para a limpeza, a menos que você
   [dê mais tempo a eles](#scope-time-limit).
@@ -476,7 +478,8 @@ Em PHP, Python, Rust e TypeScript:
 - **O cancelamento de um escopo em volta do escudo** também espera. Mas se o workflow já saiu de um
   escopo, o `cancel()` do próprio escopo alcança suas etapas, também no escudo.
 - **Depois do escudo,** o cancelamento chega na próxima etapa que o workflow espera. Ele para todas
-  as etapas abertas que abrange, inclusive as iniciadas no escudo.
+  as etapas abertas que abrange, inclusive as iniciadas no escudo. Se essa etapa for a primeira de
+  uma limpeza, a limpeza não começa; por isso, dê a ela um escudo próprio.
 
 Se uma etapa precisa começar imediatamente no escudo, ou continuar depois dele, coloque-a em um
 escopo protegido:
